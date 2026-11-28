@@ -17701,14 +17701,6 @@ struct ImgTextBlockView: View {
     final class ImgTextUI: ObservableObject {
         @Published var editing = false
         @Published var draft = ""
-        /// 图区实测卡宽（fix_imgtextcard_fill_
-        /// corners 量测通道）：图区容器背景
-        /// GeometryReader 回写——容器宽由
-        /// maxWidth 恒定为卡宽、与图高无关，
-        /// 量测只喂高派生、不回授成环（与
-        /// BlockRow faceW / exportPanelH 同
-        /// 纪律）。
-        @Published var areaW: CGFloat = 0
     }
 
     var body: some View {
@@ -17896,29 +17888,41 @@ struct ImgTextBlockView: View {
 
     /// 图区单点（fix_imgtextcard_fill_corners）：
     /// 成图/加载/空态三态共用本容器——宽恒满
-    /// 卡、高由 imageAreaHeight 派生、接缝裁
-    /// 切只此一处（CornerRect 贴顶取角、与文
-    /// 交界直角，内角规矩）。三态内容一律前
-    /// 景层平铺（成图 AnimImageView fill、占
-    /// 位 Rectangle 填充 + 空态文案居中），
-    /// 不再分支各写一份角值；空态旧式
-    /// Text.background 出面与显式裁切的栅格
-    /// 化交互使底角真机呈圆（≈13–17pt、显式
-    /// 裁切一代未动，fix_lift_spacing.md 记
-    /// 机理 unknown），本批以「占位面改前景
-    /// 填充 + 裁切收口容器单点」构造性退役
-    /// 该出面方式（定案与分级见批报告）。
+    /// 卡、高由各态自洽（成图 HeightCapped-
+    /// Layout 同步派生 min(全宽自然高, 468)、
+    /// 占位恒 160 = Web .itc-placeholder）、
+    /// 接缝裁切只此一处（CornerRect 贴顶取
+    /// 角、与文交界直角，内角规矩）。三态内
+    /// 容一律前景层平铺（成图 AnimImageView
+    /// fill、占位 Rectangle 填充 + 空态文案
+    /// 居中），不再分支各写一份角值；空态旧
+    /// 式 Text.background 出面与显式裁切的
+    /// 栅格化交互使底角真机呈圆（≈13–17pt、
+    /// 显式裁切一代未动，fix_lift_spacing.md
+    /// 记机理 unknown），本批以「占位面改前
+    /// 景填充 + 裁切收口容器单点」构造性退
+    /// 役该出面方式（定案与分级见批报告）。
+    /// 高度口径沿革：初版以背景 Geometry-
+    /// Reader 量卡宽回写通道 + 首帧未量得
+    /// 不钳高的兜底特例派生，用户
+    /// 2026-11-28 18:50 补定「高度限制按原
+    /// 有」后核查改 Layout 同步派生——首帧
+    /// 即按容器宽出高、兜底特例与量测通道
+    /// 一并退役（核查账见批报告沿革段）。
     private var imageArea: some View {
         ZStack {
             if let img = loader.image {
                 // 动图承载（AUD-D-01）：fill 语
                 // 义由 AnimImageView 复刻、GIF
                 // 逐帧由 UIImageView 驱动。
-                AnimImageView(image: img,
-                              mode: .scaleAspectFill)
+                HeightCappedLayout(cap: 468) {
+                    AnimImageView(image: img,
+                                  mode: .scaleAspectFill)
+                }
             } else {
                 Rectangle()
                     .fill(T.fillSubtle)
+                    .frame(height: 160)
                 if block.fileId == nil
                     && block.imageURL == nil {
                     Text(Lang.t("media.add_image"))
@@ -17928,7 +17932,6 @@ struct ImgTextBlockView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: imageAreaHeight)
         .clipShape(CornerRect(tl: Radius.cardS,
                               tr: Radius.cardS))
         .contentShape(Rectangle())
@@ -17943,39 +17946,54 @@ struct ImgTextBlockView: View {
                 tapImageArea()
             }
         }
-        .background {
-            // 卡宽量测（喂 imageAreaHeight 的
-            // 单向通道）：容器宽由 maxWidth 恒
-            // 定为卡宽、与高无关，不成环。
-            GeometryReader { geo in
-                Color.clear
-                    .onAppear {
-                        ui.areaW = geo.size.width
-                    }
-                    .onChange(of: geo.size.width) { w in
-                        ui.areaW = w
-                    }
-            }
-        }
+    }
+}
+
+/// 图区高钳布局（fix_imgtextcard_fill_corners
+/// 高度核查改判）：子视图以「宽 = 提议宽、高
+/// 不限」量自然尺寸，容器高 = min(自然高,
+/// cap)，子视图按自然高垂直居中置入、超出
+/// 部分由容器 clipShape 裁去——Web .itc-
+/// img-wrap/img 的 max-height + overflow:
+/// hidden + object-fit:cover 的同步等价：
+/// 布局当场以容器宽派生高，无量测回写通道、
+/// 无首帧未钳特例（与 FlowLayout 同为本仓
+/// Layout 先例）。
+struct HeightCappedLayout: Layout {
+    var cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize,
+                      subviews: Subviews,
+                      cache: inout ()) -> CGSize {
+        guard let v = subviews.first
+        else { return .zero }
+        let nat = v.sizeThatFits(
+            ProposedViewSize(width: proposal.width,
+                             height: nil))
+        return CGSize(width: proposal.width
+                        ?? nat.width,
+                      height: min(nat.height, cap))
     }
 
-    /// 图区高派生（Web .itc-img-wrap/img 口
-    /// 径：宽 100%、自然高、468 钳、cover）：
-    /// 成图 = min(实测卡宽 × 图高/图宽, 468)；
-    /// 卡宽未量得（首帧且图已在手）返回 nil
-    /// 不钳高——ZStack 按承载自然高（全宽自
-    /// 然高、与量得后同宽，钳只晚一帧生效；
-    /// 图经异步加载抵达时量测恒已先行，本
-    /// 路仅兜底）；占位（加载/空态/失败）
-    /// 恒 160（Web .itc-placeholder）。
-    private var imageAreaHeight: CGFloat? {
-        if let img = loader.image {
-            guard ui.areaW > 0 else { return nil }
-            let nat = ui.areaW * img.size.height
-                / max(img.size.width, 1)
-            return min(nat, 468)
-        }
-        return 160
+    func placeSubviews(in bounds: CGRect,
+                       proposal: ProposedViewSize,
+                       subviews: Subviews,
+                       cache: inout ()) {
+        guard let v = subviews.first else { return }
+        let nat = v.sizeThatFits(
+            ProposedViewSize(width: bounds.width,
+                             height: nil))
+        // 垂直居中置入：钳高时上下对称裁切
+        // （cover 居中口径），未钳时 nat 高
+        // == 容器高、y 落 minY 不变。
+        v.place(at: CGPoint(
+                    x: bounds.minX,
+                    y: bounds.minY
+                        + (bounds.height
+                           - nat.height) / 2),
+                proposal: ProposedViewSize(
+                    width: bounds.width,
+                    height: nat.height))
     }
 }
 

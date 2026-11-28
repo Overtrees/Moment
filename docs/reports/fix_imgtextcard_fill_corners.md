@@ -133,6 +133,58 @@ verify_ios.sh：
 致（6 项均为本机无构建产物的既存产物红，tree 构建自解）。Swift
 编译级自检按分工归 tree 冒烟（组版时随版跑）。
 
+## 沿革：高度口径合规核查（2026-11-28 18:50 用户补定）
+
+用户补定：图片容器的高度限制按原有，本批主要解决没铺满。对
+0c6f7bf 的图区高度规则与「原有」（Web editor.css 口径 + 改前
+原生）逐项核查如下。
+
+### 核查 1：高度上限仍为 468（proven）
+
+Web 原文（styles/editor.css:38/44）：`.itc-img-wrap { width:
+100%; max-height:468px; overflow:hidden }`、`img { width:100%;
+height:auto; max-height:468px; object-fit:cover }`——上限 468
+两处同值。改前原生同为 468 高钳。本批改判后上限仍 468
+（HeightCappedLayout cap），未抬高/降低/取消；占位高 160
+（Web .itc-placeholder height:160px）亦未动。
+
+### 核查 2：全宽高度派生逐值对账（W = 栏宽，r = 图高/图宽）
+
+| 情形 | Web 原口径 | 改前原生 | 本批（改判后） |
+|---|---|---|---|
+| 横/方/矮图（W·r ≤ 468） | 高 W·r、满宽、全图可见 | 高 W·r、满宽、全图可见 | 同 Web |
+| 竖/长图（W·r > 468） | 高 468、满宽、cover 居中裁切 | 高 468、宽缩为 468/r、全图可见不裁 | 同 Web |
+| 极端长图（r → 大） | 高 468、满宽、cover 居中裁切 | 高 468、宽极窄、全图可见 | 同 Web |
+
+唯一呈现差异在竖/长图一行：改前原生「全图可见」无 Web 出处
+（CSS height:auto + max-height + object-fit:cover 的语义恒为
+满宽钳高居中裁），属改前原生对 Web 的偏离；本批与 Web 逐值
+一致，该差异按出处保留。满宽问题本身只动宽度，不动高度口径。
+
+### 核查 3：首帧兜底特例——已消（改判）
+
+初版派生依赖背景 GeometryReader 回写卡宽（量测通道），首帧
+图已在手而宽未量得时返回 nil 不钳高（钳晚一帧）。可达性分
+级：新视图首帧 proven 不可达（ImageLoader.image 只经异步
+publish 赋值、reload 先置 nil，量测回写恒先于任何 publish
+落定）；行↔卡类型翻转到已载图视图时 inferred 可达一帧。
+该兜底无 Web 出处（CSS 无未钳态），按补定改判消除：
+
+- 高度改 HeightCappedLayout 同步派生：子视图以提议宽量自然
+  高，容器高 = min(自然高, 468)，子视图按自然高垂直居中置
+  入、超出由容器 clipShape 裁去（cover 居中与 CSS 同义）；
+  布局当场以容器宽出高，首帧即钳、无一帧过渡。
+- 量测通道（ImgTextUI 卡宽回写 @Published + 图区背景
+  GeometryReader 双写点）与 imageAreaHeight 派生函数整段退
+  役，grep 零残留；满宽帧与接缝收口逐字未动。
+- IT79 同步改判：量测双写点在位 → 通道零残留；高公式锁改
+  「HeightCappedLayout(cap: 468) 调用 + min(nat.height,
+  cap) 钳式 + 占位 .frame(height: 160)」。
+- 负对照（提取 IT79 python 对变异副本实跑）：调用点钳
+  468→400 恰红（layout call missing）、钳式 468 语义改 400
+  恰红（formula missing）、量测通道标识复活恰红（channel
+  residue）；基线绿、工作区源码未被变异触碰。
+
 ## 四、装机验收格（0.9.69 桥自办 + 用户目检）
 
 1. 竖图图文卡：卡宽 == 栏内容宽（左右缘与同篇文本块共线）、图

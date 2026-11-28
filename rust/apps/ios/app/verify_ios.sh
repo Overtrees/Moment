@@ -11389,12 +11389,15 @@ echo "[79] 图文卡满宽 + 图区单点（fix_imgtextcard_fill_corners：卡�
 # IT79 普查（ImgTextBlockView 段内，期望独立
 # 写于本断言）：① 满宽单点——卡分支 VStack 的
 # maxWidth 帧恰一处、图区容器定义恰一处、卡
-# 宽量测回写（onAppear + onChange 双写点）在
-# 位；② 接缝单点——图区容器段内 CornerRect
-# 恰 1 且为容器 clipShape、卡分支旧 fit 量法
-# （aspectRatio）零残留、占位 .background 出
-# 面全段零残留；③ 高派生——min 钳 468 公式
-# 与占位 160 在位。负对照见批报告。
+# 宽量测通道（areaW）全段零残留（高度核查改
+# 判：Layout 同步派生取代量测回写 + 首帧兜
+# 底，见批报告沿革段）；② 接缝单点——图区容
+# 器段内 CornerRect 恰 1 且为容器 clipShape、
+# 卡分支旧 fit 量法（aspectRatio）零残留、占
+# 位 .background 出面全段零残留；③ 高派生——
+# HeightCappedLayout(cap: 468) 调用与
+# min(nat.height, cap) 钳式、占位高 160 在
+# 位。负对照见批报告。
 IT79OUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -11403,15 +11406,14 @@ seg = text.split("struct ImgTextBlockView", 1)[1] \
 card = seg.split('if block.type == "imgTextCard"', 1)[1] \
           .split("} else {", 1)[0]
 area = seg.split("private var imageArea: some View", 1)[1] \
-          .split("private var imageAreaHeight", 1)[0]
+          .split("struct HeightCappedLayout", 1)[0]
 bad = []
 if seg.count("private var imageArea: some View") != 1:
     bad.append("imageArea def != 1")
 if card.count(".frame(maxWidth: .infinity,") != 1:
     bad.append("card maxWidth frame != 1")
-if "ui.areaW = geo.size.width" not in seg \
-   or "ui.areaW = w" not in seg:
-    bad.append("areaW probe writes missing")
+if "areaW" in seg:
+    bad.append("areaW measurement channel residue")
 n_cr = len(re.findall(r"CornerRect\(", area))
 if n_cr != 1:
     bad.append(f"imageArea CornerRect {n_cr} != 1")
@@ -11421,9 +11423,11 @@ if ".aspectRatio(" in card:
     bad.append("fit sizing residue in card branch")
 if ".background(T.fillSubtle)" in seg:
     bad.append("background fillSubtle residue")
-if "return min(nat, 468)" not in seg:
+if "HeightCappedLayout(cap: 468)" not in area:
+    bad.append("height cap layout call missing")
+if "min(nat.height, cap)" not in seg:
     bad.append("height cap formula missing")
-if "return 160" not in seg:
+if ".frame(height: 160)" not in area:
     bad.append("placeholder height 160 missing")
 print(f"IT79 census: areaCornerRect={n_cr}")
 for b in bad:
