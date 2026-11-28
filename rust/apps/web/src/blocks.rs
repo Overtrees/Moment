@@ -396,7 +396,18 @@ pub fn BlobMedia(
                 } else {
                     None
                 };
-                media.set(idb::blob_url(&bytes).map(|u| (u, size)));
+                // SVG 字节须带 MIME 建 Blob URL：无类型
+                // Blob 在 <img> 中不被嗅探为 SVG、永不解
+                // 码（图区高塌 0，fix_web_imgtext_fill 实
+                // 证）；与列表封面 D-21 的 typed 口径统一
+                // 到本共用呈现点。位图格式浏览器嗅探可靠
+                // （D-22 探针实证），仍走无类型路。
+                let url = if crate::imgsize::is_svg(&bytes) {
+                    idb::blob_url_typed(&bytes, "image/svg+xml")
+                } else {
+                    idb::blob_url(&bytes)
+                };
+                media.set(url.map(|u| (u, size)));
             } else {
                 crate::diag::log_once(
                     &format!("att-missing-{fid}"),
