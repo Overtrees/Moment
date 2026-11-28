@@ -5465,6 +5465,76 @@ if echo "$SEP30" | grep -qF '.frame(height: 6)' \
 else
   bad "F30-14 分隔行或空行 insets 漂移（合成间距失守）"
 fi
+# F30-25 最小行高归零锁（fix_home_spacer_
+# minrow）：F30-14 的 12 合成账（3+6+3）在
+# 源码层成立、真机却量得 58.47——List 的
+# defaultMinListRowHeight（名义 44、随
+# Dynamic Type 缩放、真机 ≈52.4）把矮行
+# 槽整槽钳至 ≈52.3–52.47（间隔行 6→
+# 52.47、组头行 45.5→52.3、底部留白行
+# 17→52.47），F30-13 的「全行显式 insets」
+# 只锁了行内声明、锁不到 List 本体的环境
+# 默认。本条以 python 机制普查锁三件：①
+# 全 app Swift 中 .environment(\.default-
+# MinListRowHeight, …) 写点恰一处；② 其值
+# 恒 0；③ 写点位于 ListView 段内首页 List
+# 本体的修饰链区间（List { 之后、.list-
+# Style(.plain) 与 .scrollContentBack-
+# ground(.hidden) 之间）——挂到行上/别的
+# 视图上即红。普查形态不入 [73] 棘轮存量
+# （与 [74] BG74 同纪律）。负对照：摘除该
+# 修饰行本条恰红、余组不变（实证见
+# fix_home_spacer_minrow.md）。
+F30MR25OUT=$(python3 - "$SRC" <<'PYEOF'
+import glob, re, sys
+src_path = sys.argv[1]
+mod_re = re.compile(
+    r"\.environment\(\\\.defaultMinListRowHeight,"
+    r"\s*([^)]*)\)")
+sites = []
+for fn in sorted(glob.glob("*.swift")):
+    text = open(fn, encoding="utf-8").read()
+    for m in mod_re.finditer(text):
+        sites.append((fn, m.group(1).strip()))
+problems = []
+if len(sites) != 1:
+    problems.append(f"F30-25 sites={sites}")
+elif sites[0][1] != "0":
+    problems.append(
+        f"F30-25 value={sites[0][1]!r} != 0")
+src = open(src_path, encoding="utf-8").read()
+lv = src[src.index("struct ListView: View {"):
+         src.index("struct CompactTitle")]
+try:
+    i_list = lv.index("List {")
+    i_mod = lv.index(
+        ".environment(\\.defaultMinListRowHeight, 0)")
+    i_style = lv.index(".listStyle(.plain)")
+    i_end = lv.index(
+        ".scrollContentBackground(.hidden)", i_list)
+    if not (i_list < i_mod < i_end
+            and i_list < i_style < i_end):
+        problems.append(
+            "F30-25 modifier outside home List chain")
+    line_list = lv[:i_list].count("\n") + 1
+    line_mod = lv[:i_mod].count("\n") + 1
+except ValueError:
+    problems.append("F30-25 chain anchor missing")
+    line_list = line_mod = -1
+for p in problems:
+    print(p)
+print(f"F30-25 census: sites={sites} "
+      f"lv_lines list={line_list} mod={line_mod}")
+sys.exit(1 if problems else 0)
+PYEOF
+)
+F30MR25CODE=$?
+echo "$F30MR25OUT" | sed 's/^/  /'
+if [ "$F30MR25CODE" = 0 ]; then
+  ok "F30-25 最小行高归零（List 本体单点、值 0、全 app 恰一处）"
+else
+  bad "F30-25 最小行高归零缺失/漂移（见上 F30-25 行）"
+fi
 # F30-15 网格框序（审计 L-1）：gridHome 段内左
 # 右内距 24 必须先于 1240 框（1240 含内距、内
 # 容宽 1192、框缘与页眉收轴同轴）；框在内距前

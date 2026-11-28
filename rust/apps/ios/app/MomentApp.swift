@@ -20897,6 +20897,28 @@ struct ListView: View {
                         emptyRow
                     }
                 }
+                // 最小行高归零（fix_home_spacer_
+                // minrow）：List 的 defaultMinList-
+                // RowHeight（名义 44、随 Dynamic
+                // Type 缩放，真机 ≈52.4）会把一切
+                // 矮行槽钳到该值——0.9.68 真机实
+                // 测（桥 home_geometry 探针 + 用
+                // 户截图同组对读）：组内图/文间隔
+                // 行设计 6 被钳成 52.47（卡到卡
+                // 58.47 ≠ F30-14 账面 12）、组头
+                // 行 45.5 被钳成 ≈52.3（跨组
+                // 58.33 ≠ 账面 51.5）、底部留白
+                // 行 17 被钳成 52.47（末卡下
+                // ≈55.5 ≠ C-A8 账面 20）、notice/
+                // 横幅行同钳。本 List 全行高均由
+                // insets + 内容显式合成（F30-13
+                // 零默认依赖），最小行高是唯一未
+                // 声明的系统默认——在此单点归
+                // 零，全行按设计高落位；锁 verify
+                // F30-25，定因与全行对账见
+                // docs/reports/fix_home_spacer_
+                // minrow.md。
+                .environment(\.defaultMinListRowHeight, 0)
                 .listStyle(.plain)
                 .scrollDismissesKeyboard(.interactively)
                 .scrollContentBackground(.hidden)
