@@ -23095,12 +23095,12 @@ struct SettingsView: View {
                     // 卡 = Web .backup-card 口径
                     // margin-bottom 16 + page-gap 12
                     // + 组头内联 4 = 32。命名处置：
-                    // 组头与入口行同用 gestures.title
-                    // ——组头是分区标签、行是唯一目
-                    // 的地入口，不另造键（天气组旧例
-                    // 同构）。
+                    // 组头栏标签用 settings.tips
+                    // （「使用技巧」，用户 2026-11-28
+                    // 改判拆键）、入口行保留
+                    // gestures.title，两键分工。
                     SectionHeader(
-                        text: Lang.t("gestures.title"),
+                        text: Lang.t("settings.tips"),
                         topPad: 32)
                     SetRow(title: Lang.t("gestures.title"),
                            meta: Lang.t(

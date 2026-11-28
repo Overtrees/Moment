@@ -353,11 +353,11 @@ pub(crate) fn SettingsView(
                 }
                 div { class: "page-gap" }
                 // 手势评估独立栏（fix_settings_reorg，用户
-                // 2026-11-28 定案单独成栏）：栏名与行同用
-                // 手势标题键（组头是分区标签、行是唯一目
-                // 的地入口，不另造键）；行本体与数据卡原
-                // 行逐字同构，只改归属。
-                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"gestures.title\")}" }
+                // 2026-11-28 定案单独成栏）：栏标签改用
+                // 「使用技巧」新键（同日改判、与行拆键）、
+                // 行保留手势标题键；行本体与数据卡原行逐
+                // 字同构，只改归属。
+                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.tips\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_gestures.call(()),
                         div { class: "item-left",

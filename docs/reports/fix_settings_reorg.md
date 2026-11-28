@@ -66,3 +66,14 @@ Web 设置页**本就无天气卡、无天气单独栏**：天气 key 为部署�
 
 - 装机目检格（随 0.9.69）：设置页四栏序与成员目检；语言行在外观卡内点按进语言页、天气行在数据卡末位点按进天气页、手势行独立栏点按进手势页，三路由与改前一致；桥 settings_surface_roundtrip 景的 sections 断言随新串跑通。
 - plan_selftest_coverage.md SET-01 行（「主设置分组结构呈现」）未枚举分区名，文本仍成立，未改。
+
+## 七、改名笔：手势栏标签改「使用技巧」（用户 2026-11-28 追加定，叠 1cf9126）
+
+只改**栏标签（组头）**：原生 SectionHeader 与 Web section-header 的文案由手势标题改「使用技巧」；栏内行本体（行题、meta、图标、路由 `.gestures`/`on_gestures`）零改动；自检 sections 串的 id 仍为 `gestures`，只改呈现标签。
+
+- **拆键**：原组头与行同用 `gestures.title`，本笔拆开——组头用新键 **`settings.tips`**（沿 `settings.*` 分区标签命名规约：appearance/data/about 同族；包内无等价现成键，故新造），行保留 `gestures.title`。语言包单源（rust/apps/web/lang/*.json，构建时拷入原生 .app），五语同笔落值：zh-CN「使用技巧」、zh-TW「使用技巧」、en「Tips」、ja「使い方のヒント」、ko「사용 팁」；五包键集齐平 465 键。
+- **连带登记**：zh-TW 值与 zh-CN 同值且含汉字（繁简同形、TW 用法成立），按 7c 棘轮登记 `zh-TW:settings.tips` 入 scripts/i18n_7c_exemptions.txt（同值集 60→61）。
+- **断言改判**：verify_ios 的 G 组序 ln_ges、S1 手势组头 topPad 定位、SR-1 组头键序等式（…data, **settings.tips**, about）、SR-2 手势头定位改用新键；SR-3（sections id 串）不动。verify_rustweb §24：手势头定位改 `settings.tips`，计数改判 tips 恰一 / gestures.title 恰一（只剩行题），section-header 形态检查改查 tips 行。PD73 棘轮零增量（CNT 406 / PRES 1408 不变）。
+- **对账（同机实测基线，非报告旧数）**：纯 1cf9126 基线本机为原生 757 ✓ / 7 ✗、Web 152 ✓ / 14 ✗；改后原生 757 ✓ / 7 ✗、Web 152 ✓ / 14 ✗，红集逐字一致，✓ 差异仅预期文本（SR-1 标签、§24 文案、键数 464→465、7c 登记 60→61）。Web `cargo check -p moment-web` 通过（仅存量 warnings）。
+- **负对照**（/tmp 变异副本，两端组头回用 `gestures.title`）：原生 G/S1/SR-1/SR-2 四锁恰红（SR-1 实算序列回显 gestures.title）；Web §24 恰红（手势头定位为空）；连带僵尸键扫描因新键失引用同红，属预期半径。恢复后全绿。
+- 踩坑登记：Web settings.rs 注释内勿写键名字面量——§24 的段内计数按子串计，注释含键名即虚增（本笔初版注释含两键名致计数 2、§24 误红，已改述不含键名；原生侧断言用带引号模式，不受此限）。

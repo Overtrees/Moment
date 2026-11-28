@@ -861,7 +861,7 @@ echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
 ln_app=$(grep -n '"settings.appearance"' "$SRC" | head -1 | cut -d: -f1)
 ln_dat=$(grep -n '"settings.data"' "$SRC" | head -1 | cut -d: -f1)
 ln_wea=$(grep -n '"settings.weather"' "$SRC" | head -1 | cut -d: -f1)
-ln_ges=$(grep -n '"gestures.title"' "$SRC" | head -1 | cut -d: -f1)
+ln_ges=$(grep -n '"settings.tips"' "$SRC" | head -1 | cut -d: -f1)
 ln_abo=$(grep -n '"settings.about"' "$SRC" | head -1 | cut -d: -f1)
 if [ -n "$ln_app" ] && [ -n "$ln_dat" ] && [ -n "$ln_wea" ] \
    && [ -n "$ln_ges" ] && [ -n "$ln_abo" ] \
@@ -881,15 +881,17 @@ SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SRC")
 # 关于组头原对天气卡（0.9.51 重推 40→32）、
 # fix_settings_reorg 后对同型手势卡，值不变。）
 if echo "$SV" | grep -A1 '"settings.data"' | grep -q 'topPad: 40' \
-   && echo "$SV" | grep -A1 '"gestures.title"' | grep -q 'topPad: 32' \
+   && echo "$SV" | grep -A1 '"settings.tips"' | grep -q 'topPad: 32' \
    && echo "$SV" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
   ok "S1 组头 topPad 分档 40/32/32（数据/手势/关于）"
 else
   bad "S1 组头 topPad 分档缺失"
 fi
 # SR 设置分区重组归属锁（fix_settings_reorg）：
-# SR-1 组头键序恰为 外观/数据/手势/关于 四个
-# （天气组头零残留即在此等式内——天气复活独立
+# SR-1 组头键序恰为 外观/数据/使用技巧/关于 四个
+# （手势栏组头键 = settings.tips，用户 2026-11-28
+# 改判拆键；行键仍 gestures.title。天气组头零残
+# 留即在此等式内——天气复活独立
 # 栏则序列不等、恰红）；SR-2 行归属序：语言行
 # 在外观段（外观组头<语言行<数据组头）、天气行
 # 在数据段（数据组头<天气行<手势组头）、手势行
@@ -900,8 +902,8 @@ fi
 sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
   | grep -o 'Lang\.t("[^"]*")' \
   | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
-if [ "$sr_hdrs" = "settings.appearance settings.data gestures.title settings.about " ]; then
-  ok "SR-1 设置组头键序恰 外观/数据/手势/关于（天气组头零残留）"
+if [ "$sr_hdrs" = "settings.appearance settings.data settings.tips settings.about " ]; then
+  ok "SR-1 设置组头键序恰 外观/数据/使用技巧/关于（天气组头零残留）"
 else
   bad "SR-1 设置组头键序漂移：[$sr_hdrs]"
 fi
@@ -911,7 +913,7 @@ p_app=$(sv_ln '"settings.appearance"')
 p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
 p_dat=$(sv_ln '"settings.data"')
 p_wea=$(sv_ln 'SetRow(title: Lang.t("settings.weather")')
-p_ges=$(sv_ln '"gestures.title"')
+p_ges=$(sv_ln '"settings.tips"')
 p_grow=$(sv_ln 'SetRow(title: Lang.t("gestures.title")')
 p_abo=$(sv_ln '"settings.about"')
 if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \

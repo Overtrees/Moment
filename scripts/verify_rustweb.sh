@@ -1299,10 +1299,12 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 
 # --- 24) 设置页分区重组锁（fix_settings_reorg，2026-11-28 定案） ---
 # 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/
-# 诊断）→ 手势（独立栏）→ 关于。锁 SettingsView 段内键序：
+# 诊断）→ 使用技巧（独立栏）→ 关于。锁 SettingsView 段内键序：
 # appearance 组头 < 语言行 < data 组头 < 手势组头 < 手势行
 # （settings_sub）< about 组头；语言键恰一（只在外观行）、
-# gestures.title 恰二（组头 + 行题）、on_language/on_gestures
+# 手势栏组头键 = settings.tips 恰一（栏标签「使用技巧」，用户
+# 2026-11-28 改判拆键）、gestures.title 恰一（只剩行题）、
+# on_language/on_gestures
 # 各恰二（签名 + 唯一调用点）。任一行回旧归属（语言/手势回
 # 数据卡）键序即不等、恰红。Web 无天气设置卡（key 为部署
 # 注入、无自填 UI），天气两项只在原生落，本节不锁天气。
@@ -1313,7 +1315,7 @@ sp_cnt() { echo "$SETSPAN" | grep -c "$1"; }
 sp_app=$(sp_ln 'settings.appearance')
 sp_lang=$(sp_ln 'settings.language')
 sp_dat=$(sp_ln 'settings.data')
-sp_ges=$(sp_ln 'gestures.title')
+sp_ges=$(sp_ln 'settings.tips')
 sp_gsub=$(sp_ln 'gestures.settings_sub')
 sp_abo=$(sp_ln 'settings.about')
 if [ -n "$sp_app" ] && [ -n "$sp_lang" ] && [ -n "$sp_dat" ] \
@@ -1322,11 +1324,12 @@ if [ -n "$sp_app" ] && [ -n "$sp_lang" ] && [ -n "$sp_dat" ] \
    && [ "$sp_dat" -lt "$sp_ges" ] && [ "$sp_ges" -lt "$sp_gsub" ] \
    && [ "$sp_gsub" -lt "$sp_abo" ] \
    && [ "$(sp_cnt 'settings.language')" = 1 ] \
-   && [ "$(sp_cnt 'gestures.title')" = 2 ] \
+   && [ "$(sp_cnt 'gestures.title')" = 1 ] \
+   && [ "$(sp_cnt 'settings.tips')" = 1 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ] \
    && [ "$(sp_cnt 'on_gestures')" = 2 ] \
-   && echo "$SETSPAN" | grep 'gestures.title' | head -1 | grep -q 'section-header'; then
-  ok "设置分区重组锁：外观<语言<数据<手势栏<关于（语言∈外观、手势独立栏、各行恰一）"
+   && echo "$SETSPAN" | grep 'settings.tips' | head -1 | grep -q 'section-header'; then
+  ok "设置分区重组锁：外观<语言<数据<使用技巧栏<关于（语言∈外观、手势独立栏、组头 tips/行 gestures 拆键、各行恰一）"
 else
   bad "设置分区重组漂移：外观=$sp_app 语言=$sp_lang 数据=$sp_dat 手势头=$sp_ges 手势行=$sp_gsub 关于=$sp_abo"
 fi
