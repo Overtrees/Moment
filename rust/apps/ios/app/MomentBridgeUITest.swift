@@ -5086,8 +5086,8 @@ enum UITestProbes {
         let first = engine.currentStyle
         func statusbarLines() -> [String] {
             DiagLog.shared.today.filter {
-                $0.contains("STATUSBAR")
-            }
+                $0.text.contains("STATUSBAR")
+            }.map { $0.text }
         }
         func pump(until deadline: TimeInterval,
                   cond: () -> Bool) {
@@ -5176,22 +5176,27 @@ enum UITestProbes {
                 StatusBarEngine.shared.currentStyle),
         ]
         switch outcome {
-        case .measured(let color, let covered):
+        case .measured(let color):
             var r: CGFloat = 0, g: CGFloat = 0
             var b: CGFloat = 0, a: CGFloat = 0
             color.getRed(&r, green: &g, blue: &b,
                          alpha: &a)
-            let lum = StatusBarEngine.luminance(color)
             out["outcome"] = "measured"
             out["rgb"] = [
                 "r": Double(r), "g": Double(g),
                 "b": Double(b),
             ]
-            out["covered"] = covered
-            out["lum"] = lum
-            out["sampleStyle"] = lum
-                > StatusBarParams.luminanceThreshold
-                ? "dark" : "light"
+            // 覆盖语义已折进 outcome 本身（覆盖
+            // < 半幅回 .notCovered，见 bandStrip
+            // 口径），无独立 covered 读数。
+            if let lum = StatusBarEngine
+                .luminance(of: color) {
+                out["lum"] = lum
+                out["sampleStyle"] = lum
+                    > StatusBarParams
+                        .luminanceThreshold
+                    ? "dark" : "light"
+            }
         case .notReady:
             out["outcome"] = "notReady"
         case .notCovered:
@@ -5200,9 +5205,9 @@ enum UITestProbes {
             out["outcome"] = "failed:\(reason.rawValue)"
         }
         let lines = DiagLog.shared.today.filter {
-            $0.contains("STATUSBAR")
+            $0.text.contains("STATUSBAR")
         }
-        out["lastLine"] = lines.last ?? ""
+        out["lastLine"] = lines.last?.text ?? ""
         return .success(out)
     }
 
