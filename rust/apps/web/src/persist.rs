@@ -1180,6 +1180,10 @@ mod sqlite {
             .await
             .unwrap_or(serde_json::Value::Null);
         let migrated = status.get("done").and_then(|v| v.as_bool()).unwrap_or(false);
+        let epoch_stale = status
+            .get("epoch_stale")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         let idb_state = crate::idb::load_state().await;
         // 会话降级恢复判读：IDB kv 有降级标记且标记新于
         // SQLite 迁移戳 → 降级期写入只在 IDB，必须先
@@ -1188,6 +1192,7 @@ mod sqlite {
         // 盖，过期即清。
         let marker = crate::idb::load_fallback_marker().await;
         let mut force_migrate = false;
+        let mut marker_forced = false;
         if let Some(marker_ts) = marker {
             let stamp_at = status
                 .get("stamp")
@@ -1197,9 +1202,37 @@ mod sqlite {
                 .unwrap_or(0);
             if marker_ts > stamp_at {
                 force_migrate = true;
+                marker_forced = true;
             } else {
                 let _ = crate::idb::clear_fallback_marker().await;
                 crate::diag::log("SQLITE", "session fallback marker stale, cleared");
+            }
+        }
+        // 口径恢复门（2026-11-28 定案，见
+        // docs/reports/fix_sqlite_caliber_restore.md）：
+        // 库已建立而纪元非现行 = 恢复带旗标前的旧库
+        // （2026-11-25~28 窗口期落盘、内容冻结，其后
+        // 生产默认构建纯 IDB 单写、IDB 续写至今）——
+        // 与降级标记同落点：强制以 IDB 为源重迁，绝不
+        // 凭旧戳直读（直读后冷启对账以 SQLite 为准，
+        // 会把 IDB 向下收敛到旧库 = 静默回滚窗口后全
+        // 部编辑）。IDB 无存量时无源可迁，保留旧库直
+        // 读并留痕（站点数据同清口径下此态不可达，仅
+        // 防御）。
+        let mut epoch_forced = false;
+        if epoch_stale {
+            if idb_state.is_some() {
+                epoch_forced = true;
+                force_migrate = true;
+                crate::diag::log_warn(
+                    "SQLITE",
+                    "caliber gate: pre-restore library epoch stale, force re-migrate from idb",
+                );
+            } else {
+                crate::diag::log_warn(
+                    "SQLITE",
+                    "caliber gate: library epoch stale but idb empty, keeping sqlite library",
+                );
             }
         }
         let mut migrated_now = false;
@@ -1207,11 +1240,17 @@ mod sqlite {
             match run_migration(&idb_state).await {
                 MigrateFlow::Done { migrated: did } => {
                     migrated_now = did;
-                    if did && force_migrate {
+                    if did && marker_forced {
                         let _ = crate::idb::clear_fallback_marker().await;
                         crate::diag::log(
                             "SQLITE",
                             "session fallback recovered: idb re-migrated to sqlite",
+                        );
+                    }
+                    if did && epoch_forced {
+                        crate::diag::log(
+                            "SQLITE",
+                            "caliber gate recovered: idb re-migrated to sqlite",
                         );
                     }
                 }

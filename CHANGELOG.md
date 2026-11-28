@@ -17,6 +17,10 @@ Rust 版自 2026-11-21 架构转向（Rust Core + Dioxus DOM Web）起步，
 以下按生产戳倒序记用户可感知的变化；生产前批次记录见下方
 Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 
+### 2026-11-28 · ff075cf0a1 — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）
+- 生产恢复带旗标构建（MOMENT_SQLITE=1，AF `c0431ad3ef`）：SQLite 双写口径回归；build.sh 旗标默认翻 1 防呆（=0 仅本地调试、禁部署）。
+- 新鲜度门（库纪元）：恢复前建立的 SQLite 库（2026-11-25~28 窗口期冻结内容）在新构建首启必被判旧、强制以当前 IDB 为源重迁（validate-then-swap 不破），绝不旧库直读、绝不对账向下收敛；观察期计数自本部署重新累计，14 天出口顺延至 2026-12-12。细节见 docs/reports/fix_sqlite_caliber_restore.md。
+
 ### 2026-11-28 · 09b75a3d2d — 启动缓存面根治 + 画廊添加/几何根治（两线合并统一部署）
 - 启动慢根治：胶水 JS 与 wasm 改内容指纹命名（AF `19fdfe520f`）+ immutable 长缓存 + SW 指纹资产缓存优先，稳态冷启脱离 4MB wasm 网络路径。细节见 docs/reports/fix_web_boot_latency.md。
 - 画廊有图态补添加瓦（卡编辑态、格网末格）+ 格网非图区兜底路由；三个常驻 file input 选后复位 value（同文件可重选）；画廊瓦卡内对半分填满、媒体几何统一 `--media-gap: 4px` 单令牌。细节见 docs/reports/fix_web_gallery_add.md。

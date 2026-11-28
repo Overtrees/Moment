@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `09b75a3d2d`
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `ff075cf0a1`
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
@@ -46,7 +46,7 @@
 
 ## 构建 / 验证 / 部署（一行版）
 
-- 构建：`bash rust/apps/web/build.sh`（SQLite 构建加 `MYNOTE_SQLITE=1`）
+- 构建：`bash rust/apps/web/build.sh`（生产恒带 `MOMENT_SQLITE=1`、build.sh 默认即 1；`=0` 仅本地调试、产物禁部署）
 - 静态门：`bash scripts/verify_rustweb.sh`（15 节）
 - 单元：`cargo test`（workspace）
 - 浏览器全量：`bash tests/run_all_tests.sh`（在 Simular Box 跑，见测试分工）
