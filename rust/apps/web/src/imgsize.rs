@@ -173,6 +173,40 @@ fn parse_webp(b: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
+/// SVG 字节嗅探：SVG 是文本格式、无二进制签名，
+/// parse_image_size 对它恒失败；且无 MIME 类型的 Blob
+/// URL 在 <img> 中不会被当作 SVG 解码（浏览器不嗅探
+/// 文本格式，实证见 fix_web_imgtext_fill）——BlobMedia
+/// 据此为 SVG 字节改走带类型 Blob URL（idb.rs
+/// blob_url_typed 的 D-21 口径，此前只惠及列表封面）。
+/// 判定：去 BOM 与前导空白后以 `<svg` 起头，或以
+/// `<?xml` 起头且前 1024 字节内含 `<svg` 标签。
+pub fn is_svg(bytes: &[u8]) -> bool {
+    let b = if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        &bytes[3..]
+    } else {
+        bytes
+    };
+    let start = b
+        .iter()
+        .position(|c| !matches!(c, b' ' | b'\t' | b'\r' | b'\n'))
+        .unwrap_or(b.len());
+    let b = &b[start..];
+    let tag_at = |s: &[u8]| -> bool {
+        // `<svg` 后须紧跟空白 / > / /，防 <svgx 类伪命中
+        s.starts_with(b"<svg")
+            && matches!(s.get(4), Some(b' ' | b'\t' | b'\r' | b'\n' | b'>' | b'/'))
+    };
+    if tag_at(b) {
+        return true;
+    }
+    if b.starts_with(b"<?xml") {
+        let head = &b[..b.len().min(1024)];
+        return head.windows(5).any(|w| tag_at(w));
+    }
+    false
+}
+
 /// data:image/*;base64 图：解码头部前缀（≤1024 个
 /// base64 字符 ≈ 768 字节，覆盖 PNG/GIF/WebP 定长头
 /// 与绝大多数 JPEG 的 SOF 位置）后走同一解析器。
@@ -530,6 +564,20 @@ mod tests {
             out.push(if chunk.len() > 2 { T[n as usize & 63] as char } else { '=' });
         }
         out
+    }
+
+    #[test]
+    fn svg_sniff() {
+        assert!(is_svg(b"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"6\"></svg>"));
+        assert!(is_svg(b"  \n<svg></svg>"));
+        assert!(is_svg(b"\xEF\xBB\xBF<svg></svg>"));
+        assert!(is_svg(b"<?xml version=\"1.0\"?>\n<svg></svg>"));
+        assert!(is_svg(b"<svg/>"));
+        assert!(!is_svg(b"<svgx></svgx>"));
+        assert!(!is_svg(b"<?xml version=\"1.0\"?><html></html>"));
+        assert!(!is_svg(&png_bytes(10, 10)));
+        assert!(!is_svg(b""));
+        assert!(!is_svg(b"<sv"));
     }
 
     #[test]

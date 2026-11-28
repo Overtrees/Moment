@@ -1297,6 +1297,34 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
 [ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：添加瓦编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
 
+# --- 24) 图文卡满宽 + SVG 解码锁（fix_web_imgtext_fill，2026-11-28） ---
+# 与原生统一口径（fix_imgtextcard_fill_corners）：卡满宽须是
+# 显式声明而非块级排版默认的副产品——同族 .img-text-row 与
+# .itc-text 均已显式 width:100%，独 .img-text-card 缺失，卡一旦
+# 落入收缩拟合上下文即按内容缩宽（原生同病机理）。图高派生
+# = min(图区宽×自然高宽比, 468)：CSS 侧由 .itc-img-wrap 的
+# width:100%/max-height:468px 与其 img 的 width:100%/
+# height:auto/max-height:468px/object-fit:cover 承载（预留
+# aspect-ratio 定比，probe_itc_fill 四形态逐值实证），468 钳
+# 值两处同值锁。SVG 解码：BlobMedia 建 Blob URL 必须对 SVG
+# 字节走 blob_url_typed——无类型 Blob 在 <img> 中不被嗅探为
+# SVG、永不解码、图区高塌 0（probe_svg_blob 决定性实验 +
+# probe_itc_fill 四形态实证）；位图嗅探可靠不走 typed。
+# 注意 width 判据必须以声明边界锚定（'; width: 100%;' /
+# '{ width: 100%;'）：裸串 'width: 100%;' 会命中同规则的
+# 'max-width: 100%;' 子串、摘除真 width 后仍假绿（NC1 首
+# 轮实证，2026-11-28）。
+BLKC="$WEB/src/blocks.rs"
+ISZ="$WEB/src/imgsize.rs"
+grep '^\.editor-body \.img-text-card {' "$EDC" | grep -q '; width: 100%;' || bad ".img-text-card 缺显式 width: 100%（满宽单点声明）"
+ITCWRAP=$(grep '^\.editor-body \.img-text-card \.itc-img-wrap {' "$EDC")
+echo "$ITCWRAP" | grep -q '{ width: 100%;' || bad ".itc-img-wrap 缺 width: 100%"
+echo "$ITCWRAP" | grep -q 'max-height: 468px;' || bad ".itc-img-wrap 高钳应为 468px（与 img 侧同值）"
+grep '^\.editor-body \.img-text-card \.itc-img-wrap img {' "$EDC" | grep -q 'width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover;' || bad ".itc-img-wrap img 几何四件漂移（width:100%/height:auto/max-height:468px/object-fit:cover）"
+[ "$(grep -c 'blob_url_typed(&bytes, "image/svg+xml")' "$BLKC")" -eq 1 ] || bad "blocks.rs BlobMedia 的 SVG typed Blob URL 须恰一处"
+grep -q 'crate::imgsize::is_svg(&bytes)' "$BLKC" || bad "blocks.rs BlobMedia 未以 imgsize::is_svg 分流 SVG"
+grep -q 'pub fn is_svg' "$ISZ" || bad "imgsize.rs 缺 is_svg 嗅探单点"
+[ $FAIL -eq 0 ] && ok "图文卡满宽/SVG 解码锁：卡 width:100% 显式、图区 468 钳双处同值、cover 四件在位、BlobMedia SVG typed 单点"
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
