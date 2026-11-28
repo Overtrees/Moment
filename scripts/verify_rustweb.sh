@@ -664,8 +664,9 @@ PYEOF
 #   (i) 遮罩 #mn-rescue 的 background 必须 transparent
 #       （与 .backup-modal-scrim 同口径、无压暗）；退
 #       役值（0.45 压暗、0.92 旧玻璃浅值）全文件零残
-#       留；底表玻璃两值（0.84 浅 / 0.94 深）在外壳
-#       只许各出现三次（卡 + 两条提示条同款复刻处）；
+#       留；底表玻璃两值（浅/深均 0.55，2026-11-28
+#       透出改判值）在外壳只许各出现三次（卡 + 两
+#       条提示条同款复刻处）；
 #   (ii) 面板卡 .mn-rescue-card 六条规则（基础浅/深 +
 #       @supports 浅/深 + @supports-not + reduced-
 #       transparency，级联序同 tokens.css）的
@@ -727,7 +728,8 @@ else:
 
 # 令牌侧：--glass-overlay-bg 在 tokens.css 出现四次，顺
 # 序即级联序：基础浅 #ffffff、深 #1c1c1e、@supports
-# 浅 rgba(255,255,255,0.84)、深 rgba(28,28,30,0.94)。
+# 浅/深 rgba 0.55/0.55（2026-11-28 透出改判值，
+# 改判前 0.84/0.94）。
 toks = [norm(v) for v in re.findall(r"--glass-overlay-bg\s*:\s*(#[0-9a-fA-F]{6}|rgba\([^)]*\))", tokens)]
 if len(toks) != 4:
     print(f"✗ 救援呈现静态锁：tokens.css 的 --glass-overlay-bg 出现 {len(toks)} 次（应 4：基础浅/深 + @supports 浅/深），无法对齐")
@@ -753,10 +755,11 @@ if resid:
     fail = True
 else:
     print("✓ 救援呈现静态锁 (i)：退役压暗/旧玻璃浅值零残留")
-# 底表玻璃两值原在退役清单（0.94 深值曾是卡旧玻璃值），
-# 现为底表/toast 同款值——只许在同款复刻处出现：面板
-# 卡 @supports 一处 + 两条提示条 @supports 各一处。
-for gv in ["rgba(255, 255, 255, 0.84)", "rgba(28, 28, 30, 0.94)"]:
+# 底表玻璃两值现为底表/toast 同款值（2026-11-28 透出
+# 改判：浅/深均 0.55，改判前 0.84/0.94）——只许在同
+# 款复刻处出现：面板卡 @supports 一处 + 两条提示条
+# @supports 各一处。
+for gv in ["rgba(255, 255, 255, 0.55)", "rgba(28, 28, 30, 0.55)"]:
     n = html_nc.count(gv)
     if n != 3:
         print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰 3：卡底色复刻 1 + 两条提示条 @supports 复刻各 1），不得在外壳他处复用")
@@ -1296,6 +1299,41 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 [ "$(grep -c 'margin: 8px 36px' "$EDC")" -eq 0 ] || bad "editor.css 残留 36px 媒体边距声明（已改判归零，须零残留）"
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
 [ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：添加瓦编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
+
+# --- 24) 玻璃单点锁（fix_glass_blur_census） ---
+# 玻璃数值单源 = tokens.css 三档（overlay/content/
+# control）：基础段实色 + @supports 段半透罩层 + blur
+# 滤镜。罩层值已经用户 2026-11-28 改判覆盖原版
+# parity：透出率 content 50% / control 40% /
+# overlay 45%（两外观同值），@supports 段罩层
+# alpha = 1 − 透出 = 0.5 / 0.6 / 0.55；base.css 的
+# 不支持模糊回退段与减透明度回退段不在改判面、
+# 仍为近实色。双引擎实测（tests/probe_glass_
+# blur.mjs：Chromium 与 WebKit/WPE 同读）：饱和红
+# 背板上玻璃钮 G 通道改判后预测 = 0.6 罩层 × 255
+# ≈ 153（改判前 0.9 罩层实测 230 = 预测 229.5）。
+# 本节锁住数值级联与标准/前缀成对声明，防未来
+# 漂移（任一档罩层被改实、滤镜半径被改、-webkit
+# 孪生丢失都会让真机玻璃静默失效且无其他断言
+# 拦截）。overlay 级联锁为改判批补齐（三档齐锁）。
+TOK="$WEB/styles/tokens.css"
+CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
+[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.5)|rgba(32, 32, 36, 0.5)" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
+KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
+[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.6)|rgba(56, 56, 60, 0.6)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
+OBG=$(grep -oE '\--glass-overlay-bg: [^;]+' "$TOK" | sed 's/--glass-overlay-bg: //' | paste -sd'|')
+[ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.55)|rgba(28, 28, 30, 0.55)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
+CFT=$(grep -oE '\--glass-content-filter: [^;]+' "$TOK" | sed 's/--glass-content-filter: //' | paste -sd'|')
+[ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
+KFT=$(grep -oE '\--glass-control-filter: [^;]+' "$TOK" | sed 's/--glass-control-filter: //' | paste -sd'|')
+[ "$KFT" = "blur(12px) saturate(1.5)|blur(12px) saturate(1.25)" ] || bad "§24 --glass-control-filter 级联漂移（现 $KFT）"
+grep -qF '@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))' "$TOK" || bad "§24 tokens.css @supports 半透段守卫行缺失"
+for CSSF in base.css editor.css panels.css; do
+  ALLBF=$(grep -o 'backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
+  WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
+  [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
+done
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联 = 用户改判透出值（50/40/45）、滤镜级联不变、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
 
 
 echo "---"

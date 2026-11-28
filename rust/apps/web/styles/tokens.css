@@ -276,15 +276,15 @@
 /* 半透明只在浏览器实际支持背景模糊时启用；不支持时前面的实色默认值即为回退。 */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root {
-    --glass-overlay-bg: rgba(255, 255, 255, 0.84);
-    --glass-content-bg: rgba(255, 255, 255, 0.74);
-    --glass-control-bg: rgba(255, 255, 255, 0.9);
+    --glass-overlay-bg: rgba(255, 255, 255, 0.55);
+    --glass-content-bg: rgba(255, 255, 255, 0.5);
+    --glass-control-bg: rgba(255, 255, 255, 0.6);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --glass-overlay-bg: rgba(28, 28, 30, 0.94);
-      --glass-content-bg: rgba(32, 32, 36, 0.86);
-      --glass-control-bg: rgba(56, 56, 60, 0.96);
+      --glass-overlay-bg: rgba(28, 28, 30, 0.55);
+      --glass-content-bg: rgba(32, 32, 36, 0.5);
+      --glass-control-bg: rgba(56, 56, 60, 0.6);
     }
   }
 }

@@ -5696,13 +5696,16 @@ if ! grep -qE 'cornerRadius: (28|30|999|20)([^0-9]|$)' "$SRC" \
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 14
-# （收口 12 + 既有 2）、controlS 恰 4（AUD-
-# A-06 批 6：图文方卡内联自绘收起钮并入
-# squareFoldPill 单点、内联一份消灭，5→4）。
-if [ "$(grep -cF 'glassControl(radius: Radius.pill)' "$SRC")" = 14 ] \
+# R31-3 glassControl 只许令牌：pill 总锚 16
+# （收口 12 + 既有 2；fix_glass_blur_census
+# +2：slash 最近丸与备份类型徽章两枚手写 tint
+# 填充收编入 glassControl 单点）、controlS
+# 恰 4（AUD-A-06 批 6：图文方卡内联自绘收起
+# 钮并入 squareFoldPill 单点、内联一份消灭，
+# 5→4）。
+if [ "$(grep -cF 'glassControl(radius: Radius.pill)' "$SRC")" = 16 ] \
    && [ "$(grep -cF 'glassControl(radius: Radius.controlS)' "$SRC")" = 4 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 14 / controlS 4）"
+  ok "R31-3 glassControl 令牌计数锚（pill 16 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
@@ -5743,14 +5746,17 @@ else
   bad "R31-7 未经评审引入容器同心新 API"
 fi
 # R31-8 隐式形状计数锚：Capsule()/Circle()
-# 与盘点值 13/8 对账，增减须改锚即须过目。
+# 与盘点值 9/8 对账，增减须改锚即须过目。
 # 改判（impl_dt_layout_resilience）：错误徽章钮
 # 底由 RoundedRectangle(18) 改 Capsule（定尺寸
 # 圆改最小尺寸胶囊、随计数文案生长），Capsule
-# 12 → 13。
-if [ "$(grep -c 'Capsule()' "$SRC")" = 13 ] \
+# 12 → 13。再改判（fix_glass_blur_census）：
+# slash 最近丸与备份类型徽章的手写 Capsule 玻
+# 璃填充各 2 处收编入 glassControl 单点，
+# Capsule 13 → 9。
+if [ "$(grep -c 'Capsule()' "$SRC")" = 9 ] \
    && [ "$(grep -c 'Circle()' "$SRC")" = 8 ]; then
-  ok "R31-8 Capsule 13 / Circle 8 计数锚"
+  ok "R31-8 Capsule 9 / Circle 8 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
 fi
@@ -11502,6 +11508,63 @@ if [ "$IT79CODE" = 0 ]; then
   ok "IT79 图文卡满宽单点 + 图区三态收口 + 高派生公式"
 else
   bad "IT79 图文卡满宽/图区单点漂移（见上 IT79 行）"
+fi
+
+echo "[80] 玻璃模糊收口（fix_glass_blur_census：玻璃栈单点 / 罩层补偿值 / 浮层入栈 / 手写填充清零；组号沿革：本线自带 [79] GL80，0.9.69 合并时 IT79 先到留 [79]、本组改号 [80] GL80）"
+# GL80-1 玻璃栈单点：Material 采样层全 App 恰 2 处
+# （GlassCard 与 OverlayCard 两修饰器本体），三档
+# 罩层只许经 GlassCard 的 control 三元分派消费。
+GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$SRC")
+if [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ] \
+   && echo "$GCSEG" | grep -qF 'control ? T.glassControlTint' \
+   && echo "$GCSEG" | grep -qF ': T.glassTint)'; then
+  ok "GL80-1 玻璃栈单点（Material 恰 2 处 + GlassCard 三元分派罩层）"
+else
+  bad "GL80-1 玻璃栈单点漂移（material=$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' '))"
+fi
+# GL80-2 罩层值（用户 2026-11-28 透出改判）：
+# 目标透出 content 50% / control 40% / overlay
+# 45%（覆盖 parity 26/10/16），按补偿式 t = 1 −
+# 透出/(1−m)（m 浅 0.60 / 暗 0.65）逐档反推：
+# content −0.25/−0.43、control 0/−0.14、overlay
+# −0.13/−0.29——均为负、钳至 0，合成透出 = 面
+# 纱上限 40%/35%。两代旧值 dynA 全串零残留：
+# parity 补偿代（0.35/0.55、0.75/0.88、0.60/
+# 0.83）与照抄代（0.74/0.86、0.90/0.96）回潮
+# 任一即红（照抄代回潮 = 合成 ≥0.92 读作实色）。
+if grep -qF 'dynA(0xFFFFFF, 0.0, 0x202024, 0.0)' "$SRC" \
+   && grep -qF 'dynA(0xFFFFFF, 0.0, 0x38383C, 0.0)' "$SRC" \
+   && grep -qF 'dynA(0xFFFFFF, 0.0, 0x1C1C1E, 0.0)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.35, 0x202024, 0.55)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.75, 0x38383C, 0.88)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.83)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.74, 0x202024, 0.86)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)' "$SRC"; then
+  ok "GL80-2 罩层改判值三档在位（t 钳 0）+ 两代旧值清零"
+else
+  bad "GL80-2 罩层值漂移（补偿式见 GlassCard 注释）"
+fi
+# GL80-3 浮层入栈：OverlayCard 本体含 Material +
+# glassOverlayTint；旧实色令牌 overlayBg 定义与
+# 消费零残留（沿革注释提及旧名不在此列）。
+OCSEG=$(awk '/^struct OverlayCard/,/^extension View/' "$SRC")
+if echo "$OCSEG" | grep -qF '.fill(.ultraThinMaterial)' \
+   && echo "$OCSEG" | grep -qF 'T.glassOverlayTint' \
+   && [ "$(grep -rh 'T\.overlayBg' --include='*.swift' . | wc -l | tr -d ' ')" = 0 ] \
+   && ! grep -qF 'static var overlayBg' "$SRC"; then
+  ok "GL80-3 浮层入玻璃栈 + overlayBg 清零"
+else
+  bad "GL80-3 浮层形态漂移（OverlayCard 未入栈或 overlayBg 残留）"
+fi
+# GL80-4 手写玻璃填充清零：罩层令牌的消费点全 App
+# 恰 GlassCard 三元 1 处；任何 .background/.fill 直
+# 填罩层（无材质层的近似玻璃）零残留。
+if [ "$(grep -rh 'T\.glassControlTint' --include='*.swift' . | wc -l | tr -d ' ')" = 1 ] \
+   && ! grep -rqF 'background(T.glassControlTint' --include='*.swift' . \
+   && ! grep -rqF '.fill(T.glassTint)' --include='*.swift' .; then
+  ok "GL80-4 手写罩层填充清零（消费单点 = GlassCard）"
+else
+  bad "GL80-4 手写罩层填充残留（glassControlTint 消费=$(grep -rh 'T\.glassControlTint' --include='*.swift' . | wc -l | tr -d ' '))"
 fi
 
 echo
