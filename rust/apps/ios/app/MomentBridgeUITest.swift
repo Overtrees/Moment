@@ -4473,6 +4473,13 @@ enum UITestScenarioGalleryFollow {
 // tone 不变 → 落盘回读（notesGet）同序 → 关
 // 编重进仍在。夹具自洁走驱动快照复原（同
 // EDT-60/61 口径，附件字节只摘引用不另清）。
+// 块数不变式（fix_gallery_skeleton_spawn 扩）：
+// 摘/加/落盘/重进四点全文档块清单（id:type
+// 序）逐值对账——加图只许改目标块 items，
+// 块清单恒等；任一新块（含空 gallery）混入
+// 即红。此景旧版只断言目标块 items，块总数
+// 不在断言面内，用户实报的「加图后下方多出
+// 空画廊」形态在景内不可见，扩面于此。
 
 enum UITestScenarioGalleryAddAppend {
 
@@ -4536,6 +4543,32 @@ enum UITestScenarioGalleryAddAppend {
         }
     }
 
+    /// 全文档块清单（模型面，id:type 序）：
+    /// 块数不变式的对账基线与逐点读数同式。
+    static func blockList(
+        _ ed: EditorModel) -> [String] {
+        ed.blocks.map { "\($0.id):\($0.type)" }
+    }
+
+    /// 全文档块清单（落盘面，notesGet 正式读
+    /// 面）：id:type 序，与模型面同式对账。
+    static func persistedBlockList(
+        _ ctx: UITestRunContext) -> [String] {
+        switch BridgeReadTools.notesGet(
+            ["id": ctx.fixtureId],
+            library: ctx.library) {
+        case .success(let p):
+            let blocks = p["blocks"]
+                as? [[String: Any]] ?? []
+            return blocks.map {
+                "\(($0["id"] as? String) ?? "?")"
+                + ":\(($0["type"] as? String) ?? "?")"
+            }
+        case .failure:
+            return []
+        }
+    }
+
     static let newFids = ["att-uitest-gx",
                           "att-uitest-gy"]
     static let newColors: [(Int, Int, Int)] = [
@@ -4572,6 +4605,10 @@ enum UITestScenarioGalleryAddAppend {
                 done(out)
                 return
             }
+            // 块清单基线在摘项前立（摘/加同为
+            // items 面变更、不许动块清单）。
+            let base = blockList(ed)
+            ctx.store["gaBlockList"] = base
             ed.applyGalleryRemove(
                 blockId: gid, index: 2)
             ed.applyGalleryRemove(
@@ -4584,6 +4621,12 @@ enum UITestScenarioGalleryAddAppend {
                 left == want,
                 want.joined(separator: "/"),
                 left.joined(separator: "/")))
+            let afterTrim = blockList(ed)
+            out.assertions.append(a(
+                "block_list_unchanged_after_trim",
+                afterTrim == base,
+                base.joined(separator: "/"),
+                afterTrim.joined(separator: "/")))
             out.ok = out.assertions
                 .allSatisfy { $0.pass }
             done(out)
@@ -4640,6 +4683,14 @@ enum UITestScenarioGalleryAddAppend {
                 now == want,
                 want.joined(separator: "/"),
                 now.joined(separator: "/")))
+            let base = ctx.store["gaBlockList"]
+                as? [String] ?? []
+            let afterAdd = blockList(ed)
+            out.assertions.append(a(
+                "block_list_unchanged_after_add",
+                afterAdd == base,
+                base.joined(separator: "/"),
+                afterAdd.joined(separator: "/")))
             ctx.waitDiag(
                 pattern: "EDIT gallery add "
                     + "\(gid) +2",
@@ -4716,6 +4767,17 @@ enum UITestScenarioGalleryAddAppend {
                     want.joined(separator: "/"),
                     persistedFids(ctx, gid)
                         .joined(separator: "/")))
+                // 落盘块清单与基线逐值对账（与
+                // items 同一次落盘写、items 已达
+                // 即清单同批落定）。
+                let base = ctx.store["gaBlockList"]
+                    as? [String] ?? []
+                let persisted = persistedBlockList(ctx)
+                out.assertions.append(a(
+                    "persisted_block_list_unchanged",
+                    persisted == base,
+                    base.joined(separator: "/"),
+                    persisted.joined(separator: "/")))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
@@ -4746,6 +4808,14 @@ enum UITestScenarioGalleryAddAppend {
                 now == want,
                 want.joined(separator: "/"),
                 now.joined(separator: "/")))
+            let base = ctx.store["gaBlockList"]
+                as? [String] ?? []
+            let afterReenter = blockList(ed)
+            out.assertions.append(a(
+                "block_list_unchanged_after_reenter",
+                afterReenter == base,
+                base.joined(separator: "/"),
+                afterReenter.joined(separator: "/")))
             out.ok = out.assertions
                 .allSatisfy { $0.pass }
             done(out)
