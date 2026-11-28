@@ -45,8 +45,10 @@ enum ImageLoadDecision: Equatable {
     case skip
     /// 本 loader 首次呈键：照常加载。
     case start
-    /// 键已变：复位已发布图与失败态后重载，
-    /// 并记 IMG reload 行。
+    /// 键已变：复位失败态后重载，并记 IMG
+    /// reload 行。已发布图的去留在执行侧
+    /// （fix_card_edit_image_transitions 起
+    /// 保留旧图至新图就绪、不断画）。
     case reload
 }
 

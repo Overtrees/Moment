@@ -1770,6 +1770,14 @@ final class Library: ObservableObject {
                 attachmentNames[id] = name
                 touchManifest()
             }
+            // 选图回程预热（fix_card_edit_image_
+            // transitions）：全部选图/导入流都经
+            // 本写入单点——字节在手边时先解码入
+            // 呈现缓存，呈现层呈新 fid 时缓存直
+            // 达、首帧即图面（机制在 MediaDecode
+            // .prime；非图字节解码失败不入缓存、
+            // 无副作用）。
+            MediaDecode.prime(fileId: id, data: data)
             return true
         } catch {
             DiagLog.shared.log(.error,
@@ -4073,6 +4081,42 @@ enum MediaDecode {
         return img
     }
 
+    /// 缓存只读探针（fix_card_edit_image_transi-
+    /// tions）：不取数、不解码——loader 在发异步
+    /// 加载前先探，命中即同步直达发布（选图回程
+    /// 的图在写入时已预热本缓存，加图/换图首帧
+    /// 即图面、无占位空窗）。未命中恒走旧异步路，
+    /// 进入路径的加载决策不经本探针改判（与进入
+    /// 首帧骨架线的分工界）。
+    static func cachedImage(
+        for key: ImageSourceKey, maxPixel: CGFloat?
+    ) -> UIImage? {
+        cache.object(forKey: cacheKey(key,
+                                      maxPixel: maxPixel))
+    }
+
+    /// 选图回程预热（同上批）：附件写入成功后以
+    /// 刚到手的内存字节在后台解码入块内桶——字
+    /// 节本就在手边，不等呈现层再经存储读回 +
+    /// 解码的异步全程。SVG 不走本管线（loader
+    /// 汇合点自有光栅路），嗅探命中直接跳过；解
+    /// 码失败不入缓存（沿 image(for:) 失败不存
+    /// 口径），呈现层自会走常规路并记失败行。
+    static func prime(fileId: String, data: Data) {
+        if isSvgData(data) { return }
+        let key = ImageSourceKey(fileId: fileId,
+                                 urlString: nil)
+        if cachedImage(for: key,
+                       maxPixel: blockMaxPixel) != nil {
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated)
+            .async {
+                _ = image(for: key, data: data,
+                          maxPixel: blockMaxPixel)
+            }
+    }
+
     /// 解码本体（用户 2026-11-26 裁定补 GIF 播
     /// 放的逐帧路在此延续）：多帧逐帧组
     /// animatedImage、单帧常规路；带 maxPixel
@@ -4210,7 +4254,27 @@ struct AnimImageView: UIViewRepresentable {
 
     func updateUIView(_ iv: UIImageView,
                       context: Context) {
-        if iv.image !== image { iv.image = image }
+        if iv.image !== image {
+            // 换面交叉淡化（fix_card_edit_image_
+            // transitions）：本承载是块内各图面的
+            // 唯一换图点——旧图已在面时换新图走
+            // UIView 交叉淡化（0.2 easeInOut，
+            // 沿徽章/toast 一族的既有动效值），
+            // 不再硬切；首图上面（旧图为 nil）与
+            // 动画被事务禁用时直换（进入路径的首
+            // 帧呈现不经本路改判）。
+            if iv.image != nil,
+               !context.transaction.disablesAnimations {
+                UIView.transition(
+                    with: iv, duration: 0.2,
+                    options: [.transitionCrossDissolve,
+                              .curveEaseInOut]) {
+                    iv.image = image
+                }
+            } else {
+                iv.image = image
+            }
+        }
         iv.contentMode = mode
     }
 
@@ -4290,12 +4354,35 @@ final class ImageLoader: ObservableObject {
             ?? ImageSourceKey(fileId: fileId,
                               urlString: urlString)
         if decision == .reload {
-            image = nil
+            // 换图不断画（fix_card_edit_image_
+            // transitions）：已发布图保留至新图
+            // 就绪、由 deliver 单点替换——旧形态
+            // 在此先清图，呈现面在新图异步到达
+            // 前落占位/塌高，是编辑态换图闪白与
+            // 高度跳变的源头。失败态先复位：重载
+            // 期呈现回加载态而非旧失败面。
             failed = false
             if key.hasSource {
                 DiagLog.shared.log(.info,
                     "IMG reload \(key.diagTag)")
             }
+        }
+        // 缓存直达（同批）：解码缓存命中即同步
+        // 发布、不发异步取数——选图回程的图已
+        // 由写入侧预热（MediaDecode.prime），
+        // 加图/换图首帧即图面；未命中恒走下文
+        // 旧路，本探针不改判进入路径的加载
+        // 决策（与进入首帧骨架线的分工界）。
+        if key.hasSource,
+           let hit = MediaDecode.cachedImage(
+            for: key, maxPixel: maxPixel) {
+            image = hit
+            failed = false
+            if decision == .reload {
+                DiagLog.shared.log(.info,
+                    "IMG reload cache \(key.diagTag)")
+            }
+            return
         }
         if let fid = fileId {
             DispatchQueue.global(qos: .userInitiated).async {
@@ -4615,6 +4702,15 @@ struct ItemImageView: View {
     var library: Library
     @StateObject private var loader = ImageLoader()
 
+    /// 换面动画键（fix_card_edit_image_transi-
+    /// tions）：图身份一变，Group 内随图派生的
+    /// 几何（附件单图等高随图比的面）走既有
+    /// 0.2 easeInOut 动画、不跳变；定高面
+    /// （gallery 瓦/封面）几何恒定、无感。
+    private var swapID: ObjectIdentifier? {
+        loader.image.map(ObjectIdentifier.init)
+    }
+
     var body: some View {
         Group {
             if let img = loader.image {
@@ -4625,7 +4721,11 @@ struct ItemImageView: View {
                               mode: .scaleAspectFill)
             } else {
                 Rectangle()
-                    .fill(Color.secondary.opacity(0.15))
+                    // 占位面走卡面令牌（同批改判：
+                    // 旧 Color.secondary 0.15 为无
+                    // 令牌散写、与空瓦/图区占位的
+                    // fillSubtle 族分叉）。
+                    .fill(T.fillSubtle)
                     .overlay {
                         Image(systemName: loader.failed
                             ? "photo.badge.exclamationmark"
@@ -4635,6 +4735,8 @@ struct ItemImageView: View {
             }
         }
         .clipped()
+        .animation(.easeInOut(duration: 0.2),
+                   value: swapID)
         .onAppear {
             loader.load(fileId: fileId, urlString: urlString,
                         library: library,
@@ -4686,6 +4788,14 @@ struct ImageBlockView: View {
     // 同表；下同各视图）。
     @ScaledMetric(relativeTo: .subheadline)
     private var f15: CGFloat = 15
+
+    /// 换面动画键（fix_card_edit_image_transi-
+    /// tions）：图块高随图比派生——换图/加图
+    /// 落图时高变化走既有 0.2 easeInOut 动画
+    /// （与承载内像素交叉淡化同拍），不跳变。
+    private var swapID: ObjectIdentifier? {
+        loader.image.map(ObjectIdentifier.init)
+    }
 
     var body: some View {
         Group {
@@ -4749,6 +4859,8 @@ struct ImageBlockView: View {
                     .padding(.vertical, 16)
             }
         }
+        .animation(.easeInOut(duration: 0.2),
+                   value: swapID)
         .onAppear {
             loader.load(block: block, library: library,
                         maxPixel: MediaDecode.blockMaxPixel)
@@ -17969,6 +18081,15 @@ struct ImgTextBlockView: View {
         .clipShape(CornerRect(tl: Radius.cardS,
                               tr: Radius.cardS))
         .contentShape(Rectangle())
+        // 换面动画（fix_card_edit_image_transi-
+        // tions）：图区高由图比派生（钳 468）——
+        // 加图/换图落图时 160 占位高与旧图高到
+        // 新图高的变化走既有 0.2 easeInOut 动
+        // 画（与承载内像素交叉淡化同拍），不塌
+        // 不跳。键 = 当前图身份、无图为 nil。
+        .animation(.easeInOut(duration: 0.2),
+                   value: loader.image
+                    .map(ObjectIdentifier.init))
         .onTapGesture {
             // 点按门与旧三分支接线逐项等价：
             // 成图/空态可点（tapImageArea 内
