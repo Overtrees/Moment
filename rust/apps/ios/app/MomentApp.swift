@@ -13458,14 +13458,11 @@ struct EditorView: View {
                                 .foregroundStyle(T.glassLabel)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(
-                                    T.glassControlTint,
-                                    in: Capsule())
-                                .overlay {
-                                    Capsule().strokeBorder(
-                                        T.glassBorder,
-                                        lineWidth: 0.5)
-                                }
+                                // 玻璃面单点（GL79）：旧
+                                // 手写 tint 填充无材质层、
+                                // 与单点分叉，改走
+                                // glassControl 同栈。
+                                .glassControl(radius: Radius.pill)
                         }
                     }
                     slashHlText(cmd.sub, query: query,
@@ -18003,18 +18000,35 @@ enum T {
     /// 单点定义、明暗同值）：备份 toast 成功图标专用——
     /// 此前误用 accent 蓝（审计二轮 S4）。
     static var success: Color { dyn(0x34C759, 0x34C759) }
+    /// 玻璃罩层（内容档）：本 alpha 是「Material 面纱
+    /// 之上的罩层」而非合成不透明度——合成口径与补
+    /// 偿式见 GlassCard 注释（fix_glass_blur_census）：
+    /// 合成 ≈ Web --glass-content-bg 的 @supports 值
+    /// 0.74 / 0.86（tokens.css），罩层由此反推为
+    /// 0.35 / 0.55。旧值直接照抄 Web 罩层数（0.74 /
+    /// 0.86）叠在材质自带面纱上、合成 ≥0.92，真机
+    /// 读作实色——数值只许在此处与 GlassCard 注释
+    /// 的补偿式同步改，GL79 锁。
     static var glassTint: Color {
-        dynA(0xFFFFFF, 0.74, 0x202024, 0.86)
+        dynA(0xFFFFFF, 0.35, 0x202024, 0.55)
     }
+    /// 玻璃罩层（控件档）：同 glassTint 补偿口径，
+    /// 合成 ≈ Web --glass-control-bg 0.90 / 0.96，
+    /// 罩层 0.75 / 0.88。
     static var glassControlTint: Color {
-        dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)
+        dynA(0xFFFFFF, 0.75, 0x38383C, 0.88)
+    }
+    /// 玻璃罩层（浮层档）：同补偿口径，合成 ≈ Web
+    /// --glass-overlay-bg 0.84 / 0.94，罩层
+    /// 0.60 / 0.83。OverlayCard 专用（旧浮层走
+    /// overlayBg 实色、无材质，0.9.68 前与 Web
+    /// 「不支持模糊」回退形态同构而非支持形态）。
+    static var glassOverlayTint: Color {
+        dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.83)
     }
     static var glassBorder: Color {
         dynA(0x000000, 0.16, 0xFFFFFF, 0.16)
     }
-    /// 浮层档底（Web --glass-overlay-bg：实白/深 #1C1C1E；
-    /// 菜单/导出/斜杠/卡菜单四浮层专用，与内容档分开）。
-    static var overlayBg: Color { dyn(0xFFFFFF, 0x1C1C1E) }
     /// 色点未选边（Web --color-black-12）。
     static var dotBorder: Color {
         dynA(0x000000, 0.12, 0xFFFFFF, 0.14)
@@ -18369,6 +18383,25 @@ extension View {
     }
 }
 
+/// 玻璃面单点（三档共用）：Material 采样层 + 罩层
+/// + 0.5 边 + 圆角裁切，全 App 玻璃面只许经此
+/// （glassCard/glassControl/OverlayCard 三入口同
+/// 栈，GL79 锁）。
+/// 合成口径（fix_glass_blur_census 定因）：Web 玻
+/// 璃 = 纯背板模糊（blur+saturate、无面纱）之上叠
+/// 罩层，合成不透明度即罩层值（content 0.74 /
+/// control 0.90 / overlay 0.84，暗档 0.86 / 0.96
+/// / 0.94，tokens.css @supports 段）。原生
+/// Material 自带面纱（ultraThin 浅档等效不透明度
+/// 约 0.6、暗档约 0.65，平台实现值、非规范值），
+/// 罩层若照抄 Web 数，合成 = 1−(1−m)(1−t) ≥ 0.92
+/// （控件档 0.97+），背板透出 ≤3%、真机读作实色
+/// ——用户 2026-11-28 实报「跟没有一样」。故罩层
+/// 按 t = 1−(1−目标)/(1−m) 反推（T 玻璃三令牌），
+/// 合成回 Web 目标；m 在 0.5–0.7 间漂移时控件档
+/// 透出率恒在 7.5%–12.5%（目标 10%），结论对估
+/// 值不敏感。终判 = 装机像素格（深色图压钮、钮面
+/// 应透出图色，见自检矩阵玻璃格）。
 struct GlassCard: ViewModifier {
     var radius: CGFloat = Radius.cardL
     var control: Bool = false
@@ -18499,15 +18532,26 @@ struct ContentCard: ViewModifier {
     }
 }
 
-/// 浮层面（Web --glass-overlay 口径）：实色底 + 0.5 边
-/// + 圆角裁切。菜单/导出/斜杠/卡菜单专用；Web 的
-/// --glass-overlay-shadow 变量从未定义、实际无阴影，
-/// 故此处同样无阴影。
+/// 浮层面（Web --glass-overlay 口径）：与 GlassCard
+/// 同栈（Material + glassOverlayTint 罩层）+ 0.5 边
+/// + 圆角裁切。菜单/导出/斜杠/卡菜单/底表专用；
+/// Web 的 --glass-overlay-shadow 变量从未定义、实
+/// 际无阴影，故此处同样无阴影。旧形态为实色底
+/// （overlayBg 已删）——那是 Web 在「不支持
+/// backdrop-filter」时的回退形态，不是支持形态，
+/// fix_glass_blur_census 改判入玻璃栈。
 struct OverlayCard: ViewModifier {
     var radius: CGFloat = Radius.cardS
     func body(content: Content) -> some View {
         content
-            .background(T.overlayBg)
+            .background {
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: radius)
+                            .fill(T.glassOverlayTint)
+                    }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: radius)
                     .strokeBorder(T.overlayBorder,
@@ -23751,10 +23795,9 @@ struct BackupView: View {
                 .foregroundStyle(T.textSecondary)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
-                .background(T.glassControlTint, in: Capsule())
-                .overlay(
-                    Capsule().stroke(T.glassBorder,
-                                     lineWidth: 0.5))
+                // 玻璃面单点（GL79）：同 slash 最近丸，
+                // 手写 tint 填充改走 glassControl 同栈。
+                .glassControl(radius: Radius.pill)
         }
         // 行内距（M4）：Web 历史行 padding 12/14。
         .padding(.horizontal, 14)

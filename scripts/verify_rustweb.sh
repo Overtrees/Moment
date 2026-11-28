@@ -1297,6 +1297,34 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
 [ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：添加瓦编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
 
+# --- 24) 玻璃单点锁（fix_glass_blur_census） ---
+# 玻璃数值单源 = tokens.css 三档（overlay/content/
+# control）：基础段实色 + @supports 段半透罩层 + blur
+# 滤镜，与原版逐值一致（原版归档 tokens.css 同段同
+# 值）。双引擎实测（tests/probe_glass_blur.mjs：
+# Chromium 与 WebKit/WPE 同读）证明交付与合成均按
+# 设计工作：饱和红背板上玻璃钮 G 通道 = 230 =
+# 0.9 罩层合成预测值——Web 侧无移植缺陷，本节锁住
+# 数值级联与标准/前缀成对声明，防未来漂移（任一档
+# 罩层被改实、滤镜半径被改、-webkit 孪生丢失都会
+# 让真机玻璃静默失效且无其他断言拦截）。
+TOK="$WEB/styles/tokens.css"
+CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
+[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.74)|rgba(32, 32, 36, 0.86)" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
+KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
+[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.9)|rgba(56, 56, 60, 0.96)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
+CFT=$(grep -oE '\--glass-content-filter: [^;]+' "$TOK" | sed 's/--glass-content-filter: //' | paste -sd'|')
+[ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
+KFT=$(grep -oE '\--glass-control-filter: [^;]+' "$TOK" | sed 's/--glass-control-filter: //' | paste -sd'|')
+[ "$KFT" = "blur(12px) saturate(1.5)|blur(12px) saturate(1.25)" ] || bad "§24 --glass-control-filter 级联漂移（现 $KFT）"
+grep -qF '@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))' "$TOK" || bad "§24 tokens.css @supports 半透段守卫行缺失"
+for CSSF in base.css editor.css panels.css; do
+  ALLBF=$(grep -o 'backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
+  WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
+  [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
+done
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层/滤镜级联与原版逐值一致、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
+
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
