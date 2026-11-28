@@ -95,14 +95,24 @@
      （--motion-sheet）+ 弹簧曲线（--motion-spring）
      仅 opacity 淡入、无位移（mnRescueIn）。外壳不能
      引用应用令牌，数值在此同值复刻、由
-     verify_rustweb.sh 第 13 节静态锁与令牌逐值对齐。 */
-  #mn-rescue-bar { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 6001; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 28px; background: #ffffff; -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); border: 0.5px solid rgba(0, 0, 0, 0.18); font-size: 14px; color: #1a1a1a; box-sizing: border-box; overflow: hidden; animation: mnSwupdIn 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+     verify_rustweb.sh 第 13 节静态锁与令牌逐值对齐。
+     安全区口径（fix_rescue_safearea_census）：面板与
+     救援条的安全距四边一律 env(safe-area-inset-*)
+     运行时取值 + 设计常量——面板四边 env+20、救援
+     条底 env+16、两侧 max(16px, env)。此前两侧写死
+     （面板 20 / 条 16）：竖屏左右 inset 恒 0 无感，
+     横屏挖孔侧 inset 约 59 时卡/条钻入挖孔区（本
+     线定因）。swupd 条与应用内浮层（toast/只读横
+     幅/底表等）两侧同为写死值——不在救援层内、本
+     线只登记不改（报告 §3），待另线按同式收口；
+     本口径由第 13 节 (vii) 锁守。 */
+  #mn-rescue-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 6001; display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 28px; background: #ffffff; -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); border: 0.5px solid rgba(0, 0, 0, 0.18); font-size: 14px; color: #1a1a1a; box-sizing: border-box; overflow: hidden; animation: mnSwupdIn 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   #mn-rescue-bar .mn-rescue-bar-text { flex: 1; min-width: 0; font-weight: 500; line-height: 1.35; }
   #mn-rescue-bar .mn-rescue-bar-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; margin: -6px -4px -6px 0; font-size: 14px; font-weight: 600; color: #007aff; cursor: pointer; font-family: inherit; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
   #mn-rescue-bar .mn-rescue-bar-btn:active { background: rgba(0, 122, 255, 0.10); }
   #mn-rescue-bar .mn-rescue-bar-close { flex-shrink: 0; background: none; border: none; padding: 6px 8px; margin-right: -8px; font-size: 16px; line-height: 1; color: #8e8e93; cursor: pointer; font-family: inherit; border-radius: 999px; -webkit-tap-highlight-color: transparent; }
   #mn-rescue-bar .mn-rescue-bar-close:active { background: rgba(127, 127, 127, 0.10); }
-  #mn-rescue { position: fixed; inset: 0; z-index: 10000; background: transparent; display: flex; align-items: center; justify-content: center; padding: 20px; padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: calc(env(safe-area-inset-bottom) + 20px); box-sizing: border-box; }
+  #mn-rescue { position: fixed; inset: 0; z-index: 10000; background: transparent; display: flex; align-items: center; justify-content: center; padding-top: calc(env(safe-area-inset-top) + 20px); padding-right: calc(env(safe-area-inset-right) + 20px); padding-bottom: calc(env(safe-area-inset-bottom) + 20px); padding-left: calc(env(safe-area-inset-left) + 20px); box-sizing: border-box; }
   #mn-rescue .mn-rescue-card { width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto; border-radius: 24px; background: #ffffff; border: 0.5px solid rgba(0, 0, 0, 0.08); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28); padding: 22px 20px; box-sizing: border-box; color: #1c1c1e; font-size: 14px; animation: mnRescueIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both; -webkit-backdrop-filter: none; backdrop-filter: none; }
   @keyframes mnRescueIn { from { opacity: 0; } to { opacity: 1; } }
   #mn-rescue .mn-rescue-title { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
