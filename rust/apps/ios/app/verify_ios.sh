@@ -890,7 +890,9 @@ fi
 # SR 设置分区重组归属锁（fix_settings_reorg）：
 # SR-1 组头键序恰为 外观/数据/使用技巧/关于 四个
 # （手势栏组头键 = settings.tips，用户 2026-11-28
-# 改判拆键；行键仍 gestures.title。天气组头零残
+# 改判拆键；行键再拆为 settings.gesture_quick_view
+# （「手势速览」），页标题键 gestures.title 值改判
+# 「手势预览」（同日续定，SR-4 锁值）。天气组头零残
 # 留即在此等式内——天气复活独立
 # 栏则序列不等、恰红）；SR-2 行归属序：语言行
 # 在外观段（外观组头<语言行<数据组头）、天气行
@@ -914,7 +916,7 @@ p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
 p_dat=$(sv_ln '"settings.data"')
 p_wea=$(sv_ln 'SetRow(title: Lang.t("settings.weather")')
 p_ges=$(sv_ln '"settings.tips"')
-p_grow=$(sv_ln 'SetRow(title: Lang.t("gestures.title")')
+p_grow=$(sv_ln 'SetRow(title: Lang.t("settings.gesture_quick_view")')
 p_abo=$(sv_ln '"settings.about"')
 if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
    && [ -n "$p_wea" ] && [ -n "$p_ges" ] && [ -n "$p_grow" ] \
@@ -924,8 +926,8 @@ if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
    && [ "$p_ges" -lt "$p_grow" ] && [ "$p_grow" -lt "$p_abo" ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
    && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.weather")')" = 1 ] \
-   && [ "$(sv_cnt 'SetRow(title: Lang.t("gestures.title")')" = 1 ]; then
-  ok "SR-2 行归属：语言∈外观 / 天气∈数据末位 / 手势∈独立栏（各恰一）"
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.gesture_quick_view")')" = 1 ]; then
+  ok "SR-2 行归属：语言∈外观 / 天气∈数据末位 / 手势速览行∈使用技巧栏（各恰一）"
 else
   bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 天气=$p_wea 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
 fi
@@ -944,6 +946,38 @@ then
   ok "SR-3 自检 sections 串改判 gestures（旧串双文件零残留）"
 else
   bad "SR-3 自检 sections 串未改判或旧串残留"
+fi
+# SR-4 手势三级命名值锁（用户 2026-11-28 续定）：
+# 行键 settings.gesture_quick_view 五语 = 手势速览组、
+# 页标题键 gestures.title 五语 = 手势预览组，两组逐
+# 值锁（速览/预览不可混同；任一回旧值/旧名恰红）。
+if python3 - "$LANGDIR" <<'PYEOF'
+import json, pathlib, sys
+exp = {
+    "settings.gesture_quick_view": {
+        "zh-CN": "手势速览", "zh-TW": "手勢速覽",
+        "en-US": "Gesture Quick View",
+        "ja-JP": "ジェスチャー早見",
+        "ko-KR": "제스처 빠른 보기"},
+    "gestures.title": {
+        "zh-CN": "手势预览", "zh-TW": "手勢預覽",
+        "en-US": "Gesture Preview",
+        "ja-JP": "ジェスチャープレビュー",
+        "ko-KR": "제스처 미리보기"},
+}
+d = pathlib.Path(sys.argv[1])
+ok = True
+for key, per in exp.items():
+    for code, want in per.items():
+        pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
+        if pack.get(key) != want:
+            ok = False
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "SR-4 手势命名值锁：行=手势速览组 / 页题=手势预览组（五语逐值）"
+else
+  bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
 SHDR=$(awk '/^struct SectionHeader/,/^struct BackupSectionTitle/' "$SRC")

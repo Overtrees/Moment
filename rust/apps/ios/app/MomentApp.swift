@@ -23097,12 +23097,17 @@ struct SettingsView: View {
                     // + 组头内联 4 = 32。命名处置：
                     // 组头栏标签用 settings.tips
                     // （「使用技巧」，用户 2026-11-28
-                    // 改判拆键）、入口行保留
-                    // gestures.title，两键分工。
+                    // 改判拆键）、入口行原与目标
+                    // 页共用 gestures.title、本笔
+                    // 再拆：行用
+                    // settings.gesture_quick_view
+                    // （「手势速览」，用户
+                    // 2026-11-28 定）、页标题保留
+                    // gestures.title，三键分工。
                     SectionHeader(
                         text: Lang.t("settings.tips"),
                         topPad: 32)
-                    SetRow(title: Lang.t("gestures.title"),
+                    SetRow(title: Lang.t("settings.gesture_quick_view"),
                            meta: Lang.t(
                                "gestures.settings_sub")) {
                         nav.route = .gestures
@@ -23777,7 +23782,7 @@ struct BackupView: View {
     }
 }
 
-// ── 手势速览页（文案走 Web 语言包 gestures.*，
+// ── 手势预览页（文案走 Web 语言包 gestures.*，
 // 原生 i18n I2 换键） ────────────────────────────
 struct GesturesView: View {
     @Environment(\.dismiss) private var dismiss

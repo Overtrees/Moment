@@ -1303,8 +1303,10 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 # appearance 组头 < 语言行 < data 组头 < 手势组头 < 手势行
 # （settings_sub）< about 组头；语言键恰一（只在外观行）、
 # 手势栏组头键 = settings.tips 恰一（栏标签「使用技巧」，用户
-# 2026-11-28 改判拆键）、gestures.title 恰一（只剩行题）、
-# on_language/on_gestures
+# 2026-11-28 改判拆键）、行键 settings.gesture_quick_view
+# 恰一（行题「手势速览」，同日续定再拆）、段内 gestures.title
+# 零残留且全文件恰一（只剩 GesturesView 页题，其值五语改判
+# 「手势预览」组，值锁附后）、on_language/on_gestures
 # 各恰二（签名 + 唯一调用点）。任一行回旧归属（语言/手势回
 # 数据卡）键序即不等、恰红。Web 无天气设置卡（key 为部署
 # 注入、无自填 UI），天气两项只在原生落，本节不锁天气。
@@ -1324,14 +1326,47 @@ if [ -n "$sp_app" ] && [ -n "$sp_lang" ] && [ -n "$sp_dat" ] \
    && [ "$sp_dat" -lt "$sp_ges" ] && [ "$sp_ges" -lt "$sp_gsub" ] \
    && [ "$sp_gsub" -lt "$sp_abo" ] \
    && [ "$(sp_cnt 'settings.language')" = 1 ] \
-   && [ "$(sp_cnt 'gestures.title')" = 1 ] \
+   && [ "$(sp_cnt 'settings.gesture_quick_view')" = 1 ] \
+   && [ "$(sp_cnt 'gestures.title')" = 0 ] \
+   && [ "$(grep -c 'gestures.title' "$SET")" = 1 ] \
    && [ "$(sp_cnt 'settings.tips')" = 1 ] \
    && [ "$(sp_cnt 'on_language')" = 2 ] \
    && [ "$(sp_cnt 'on_gestures')" = 2 ] \
    && echo "$SETSPAN" | grep 'settings.tips' | head -1 | grep -q 'section-header'; then
-  ok "设置分区重组锁：外观<语言<数据<使用技巧栏<关于（语言∈外观、手势独立栏、组头 tips/行 gestures 拆键、各行恰一）"
+  ok "设置分区重组锁：外观<语言<数据<使用技巧栏<关于（语言∈外观、手势独立栏、组头 tips/行速览键/页题 gestures 三分、各行恰一）"
 else
   bad "设置分区重组漂移：外观=$sp_app 语言=$sp_lang 数据=$sp_dat 手势头=$sp_ges 手势行=$sp_gsub 关于=$sp_abo"
+fi
+# §24 附 手势三级命名值锁（与原生 SR-4 同账）：行键
+# settings.gesture_quick_view 五语 = 手势速览组、页标题键
+# gestures.title 五语 = 手势预览组，逐值锁。
+if python3 - "$WEB/lang" <<'PYEOF'
+import json, pathlib, sys
+exp = {
+    "settings.gesture_quick_view": {
+        "zh-CN": "手势速览", "zh-TW": "手勢速覽",
+        "en-US": "Gesture Quick View",
+        "ja-JP": "ジェスチャー早見",
+        "ko-KR": "제스처 빠른 보기"},
+    "gestures.title": {
+        "zh-CN": "手势预览", "zh-TW": "手勢預覽",
+        "en-US": "Gesture Preview",
+        "ja-JP": "ジェスチャープレビュー",
+        "ko-KR": "제스처 미리보기"},
+}
+d = pathlib.Path(sys.argv[1])
+ok = True
+for key, per in exp.items():
+    for code, want in per.items():
+        pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
+        if pack.get(key) != want:
+            ok = False
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "手势命名值锁：行=手势速览组 / 页题=手势预览组（五语逐值）"
+else
+  bad "手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 
 

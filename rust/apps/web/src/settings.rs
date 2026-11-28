@@ -355,14 +355,15 @@ pub(crate) fn SettingsView(
                 // 手势评估独立栏（fix_settings_reorg，用户
                 // 2026-11-28 定案单独成栏）：栏标签改用
                 // 「使用技巧」新键（同日改判、与行拆键）、
-                // 行保留手势标题键；行本体与数据卡原行逐
-                // 字同构，只改归属。
+                // 行再拆用「手势速览」新键（同日续定、与
+                // 页标题分工）；行本体与数据卡原行逐字
+                // 同构，只改归属。
                 div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.tips\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_gestures.call(()),
                         div { class: "item-left",
                             div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"gestures.title\")}" }
+                                span { class: "item-title-text", "{i18n::t(\"settings.gesture_quick_view\")}" }
                             }
                             div { class: "item-meta", "{i18n::t(\"gestures.settings_sub\")}" }
                         }
@@ -394,7 +395,7 @@ pub(crate) fn SettingsView(
 /// 另设机制——现有导出（分享面板「存储到文件」）与导入
 /// （文件选择器）本就可达 iCloud Drive，只以一行静态说明
 /// 把路径讲清，不加按钮/管线。
-/// 手势速览页（批 12 P-U1）：设置页入口进入的只读说明页，
+/// 手势预览页（批 12 P-U1）：设置页入口进入的只读说明页，
 /// 五个核心手势各一行（图标 + 名称 + 说明），文案走语言
 /// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
 #[component]
