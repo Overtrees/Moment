@@ -1297,6 +1297,66 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
 [ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：添加瓦编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
 
+# --- 24) 诊断归档胶囊几何锁（2026-11-28） ---
+# 定案见 docs/reports/fix_diag_archive_capsule.md：胶囊
+# 本已 hug + 左右对称（tree 实测 L=R=17.00），用户观感
+# 失衡源于药丸端半圆光学放大 + 本体偏小；本体调大对齐
+# 同页 .diag-export-btn 口径（横距 18、字 14、纵距 12
+# 使视觉高 ≈44）。本节锁三件（派生普查、非子串在位）：
+#   (i) .diag-capsule 的 padding 必须为两值简写
+#       「12px 18px」——简写构造使左右内距恒等，不许
+#       逐边调数（四值/逐边声明出现即红）；
+#   (ii) 字号必须 var(--font-14)，且规则内不得有
+#       width/min-width/flex 声明（贴合内容、无拉伸）；
+#   (iii) .diag-archives 容器必须仍为 flex + wrap +
+#       gap 8px，且全表不得出现以 grid 列拉伸胶囊的
+#       声明（grid-template-columns 挂到本容器即红）。
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+css = (web / "styles/panels.css").read_text(encoding="utf-8")
+
+def rule(sel):
+    m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
+    return m.group(1) if m else None
+
+cap = rule(".diag-capsule")
+if cap is None:
+    print("✗ §24 诊断胶囊锁：panels.css 未找到 .diag-capsule 规则")
+    fail = True
+else:
+    pad = re.search(r"padding\s*:\s*([^;]+);", cap)
+    if not pad or pad.group(1).strip() != "12px 18px":
+        print("✗ §24 诊断胶囊锁 (i) 违反：.diag-capsule padding 须为两值简写「12px 18px」（左右恒等构造），现为 "
+              + (pad.group(1).strip() if pad else "无"))
+        fail = True
+    if "font-size: var(--font-14);" not in cap:
+        print("✗ §24 诊断胶囊锁 (ii) 违反：.diag-capsule 字号须 var(--font-14)（本体调大口径）")
+        fail = True
+    for decl in ("width:", "min-width:", "flex:"):
+        if decl in cap:
+            print(f"✗ §24 诊断胶囊锁 (ii) 违反：.diag-capsule 含 {decl} 声明——胶囊须贴合内容、无固定宽/拉伸")
+            fail = True
+    if not fail:
+        print("✓ §24 诊断胶囊锁 (i)(ii)：padding 两值简写 12px 18px 左右恒等、字 14、无固定宽/拉伸声明")
+
+wrap = rule(".diag-archives")
+if wrap is None:
+    print("✗ §24 诊断胶囊锁：panels.css 未找到 .diag-archives 规则")
+    fail = True
+else:
+    if "display: flex" not in wrap or "flex-wrap: wrap" not in wrap or "gap: 8px" not in wrap:
+        print("✗ §24 诊断胶囊锁 (iii) 违反：.diag-archives 须保持 flex + wrap + gap 8px 流式排列")
+        fail = True
+    if "grid" in wrap:
+        print("✗ §24 诊断胶囊锁 (iii) 违反：.diag-archives 出现 grid 声明——列拉伸是本批明禁的失衡源")
+        fail = True
+    if not fail:
+        print("✓ §24 诊断胶囊锁 (iii)：容器 flex/wrap/gap 8px 流式、无 grid 拉伸")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
