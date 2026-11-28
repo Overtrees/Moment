@@ -983,21 +983,25 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                                     }
                                 }
                             }
-                            // 有图态添加瓦（2026-11-28 根治）：仅卡编辑态
-                            // 呈现，挂格网末格，几何/视觉复用空态瓦类
-                            // （.gallery-empty-tile：高 366 / radius 22 /
-                            // fill-subtle），点按由编辑器点击桥
-                            // .gallery-add-tile 分支直达现成 galleryAdd
-                            // 选图链（与空态同链、index=None 追加）。
-                            // 此前有图态无任何添加入口：菜单「编辑」只切
-                            // 占位文案、格网空白区点按无路由，追加只能
-                            // 靠删光重加。非编辑态不露瓦。瓦不带
-                            // data-liftsurface（格网整体已标记）。
-                            if card_editing {
-                                div { class: "gallery-empty-tile gallery-add-tile",
-                                    span { class: "gallery-empty-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"image\", 18, \"2.5\", \"currentColor\")}" }
-                                    span { class: "gallery-empty-label", "{crate::i18n::t(gallery_add_key)}" }
-                                }
+                        }
+                        // 有图态追加入口（2026-11-28 改判，与原生
+                        // addBar 同形，fix_web_gallery_add_bar）：
+                        // 格网下方整宽操作条（.gallery-add-bar），
+                        // 仅卡编辑态呈现——本分支 items 非空恒成
+                        // 立，呈现门 = card_editing && 非空，与原生
+                        // addEntryShown（editing && !items.isEmpty）
+                        // 同义。旧格网内添加瓦在偶数张时独占格网
+                        // 新行、366 高占位形与空态骨架瓦同形（形
+                        // 如图卡下方多出一张空卡），已退役；格网
+                        // 只承载图片本体。点按由编辑器点击桥
+                        // .gallery-add-bar 分支直达现成 galleryAdd
+                        // 选图链（与空态同链、index=None 追加）。
+                        // 非编辑态不露条。条不带 data-liftsurface
+                        // （格网整体已标记、条在格网之外）。
+                        if card_editing {
+                            div { class: "gallery-add-bar",
+                                span { class: "gallery-add-bar-icon", dangerous_inner_html: "{crate::icons::svg_markup(\"image\", 15, \"2.5\", \"currentColor\")}" }
+                                span { class: "gallery-add-bar-label", "{crate::i18n::t(gallery_add_key)}" }
                             }
                         }
                     }

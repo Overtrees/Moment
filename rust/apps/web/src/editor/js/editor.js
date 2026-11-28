@@ -1511,7 +1511,10 @@
     const wtype = wrap.getAttribute('data-wtype') || '';
     const CARD_TYPES = ['imgTextCard', 'imageTextRow', 'image', 'gallery', 'musicCard', 'divider'];
     const isCard = CARD_TYPES.indexOf(wtype) >= 0;
-    if (isCard && x > r.width * 0.85) {
+    // 画廊操作条整条即追加入口（原生 addBar 整条可点同
+    // 口径）：条上点按不走右 15% 插段区，下方 gallery 分
+    // 支的 .gallery-add-bar 路由接住。
+    if (isCard && x > r.width * 0.85 && !t.closest('.gallery-add-bar')) {
       // kind=card 标记供 Rust 侧区分落段语义：卡片右区恒
       // 新插一段（原版「新增一行」），附件右区才是聚焦既有
       // 下一段（见 editor.rs insertPara 臂）。
@@ -1548,6 +1551,14 @@
       }
     } else if (wtype === 'gallery') {
       if (cardEditing) {
+        // 有图态追加入口 = 格网下方整宽操作条（2026-11-28
+        // 改判，与原生 addBar 同形）：整条直达 galleryAdd
+        // 追加链（index=None），与空态瓦同链同 op。
+        if (t.closest('.gallery-add-bar')) {
+          e.stopPropagation();
+          dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryAdd' }));
+          return;
+        }
         if (t.closest('.gallery-empty-tile')) {
           e.stopPropagation();
           dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryAdd' }));
@@ -1563,9 +1574,9 @@
         }
         // 格网内非图区（含末行空格）同归添加链：原版画廊点按
         // 语义即「非图区点按打开选图器追加」（use-editor-dom
-        // pendingImageBlock 路）；有图态添加瓦自身带
-        // .gallery-empty-tile 类、已由上方空态分支同链接住，
-        // 此处兜住瓦外空白，消除编辑态格网死区。
+        // pendingImageBlock 路）；有图态追加入口已改格网下
+        // 方操作条（.gallery-add-bar、上方分支接住），此处
+        // 兜住格网内图外空白，消除编辑态格网死区。
         if (t.closest('.gallery-grid')) {
           e.stopPropagation();
           dioxus.send(JSON.stringify({ op: 'cardPick', id: bid, kind: 'galleryAdd' }));

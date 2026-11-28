@@ -1282,35 +1282,43 @@ if fail: sys.exit(1)
 print("✓ 启动缓存面锁：指纹 AF 与内容对复算一致、三面同指、_headers 三条 immutable、sw 指纹分支在先、构建口径三键在位")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
-# --- 23) 画廊有图态添加瓦 + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
-# 定案见 docs/reports/fix_web_gallery_add.md：添加 machinery 完好，
-# 唯一触发点曾被空态门死（有图态无瓦、格网空白区无路由）；三个
-# 常驻 file input 选后从不复位 value、同文件二次选择不触发
-# change（复现 proven）。本节锁四件事：添加瓦呈现门（编辑态、
-# 末格）、添加路由同源（空态瓦与有图态瓦共用 .gallery-empty-tile
-# 分支 + 格网非图区兜底、同发 galleryAdd）、三 input 复位在位、
-# 媒体几何单一令牌（--media-gap 恰一定义、两 gap 恰两消费、
-# 36px 边距声明与宽屏死覆盖零残留）。
+# --- 23) 画廊有图态追加入口（操作条） + file input 复位 + 媒体几何令牌锁（2026-11-28） ---
+# 定案见 docs/reports/fix_web_gallery_add.md（添加 machinery 完
+# 好、唯一触发点曾被空态门死；三 input 选后复位）与
+# docs/reports/fix_web_gallery_add_bar.md（追加入口改判：格网
+# 内添加瓦与空态骨架瓦同形、偶数张独占格网新行，已退役；改
+# 格网下方整宽操作条，与原生 addBar 同形）。本节锁五件事：
+# 瓦形零残留（gallery-add-tile 全域归零）、操作条形态/呈现门
+# （blocks.rs 恰一处、挂 if card_editing、CSS min-height 44px
+# + margin-top 走 --media-gap）、添加路由同源（空态瓦分支 +
+# 操作条分支 + 格网非图区兜底、三发 galleryAdd；操作条整条
+# 可点、右 15% 插段区对条让路）、三 input 复位在位、媒体几
+# 何单一令牌（--media-gap 恰一定义、三消费、36px 边距声明
+# 与宽屏死覆盖零残留）。
 BLK="$WEB/src/blocks.rs"
 EJS="$WEB/src/editor/js/editor.js"
 OPS="$WEB/src/editor/ops.rs"
 LAY="$WEB/src/editor/layers.rs"
 EDC="$WEB/styles/editor.css"
-[ "$(grep -c 'class: "gallery-empty-tile gallery-add-tile"' "$BLK")" -eq 1 ] || bad "blocks.rs 有图态添加瓦（.gallery-add-tile）须恰一处"
-grep -B4 'gallery-add-tile' "$BLK" | grep -q 'if card_editing' || bad "添加瓦未挂卡编辑态门（if card_editing）"
-[ "$(grep -c "kind: 'galleryAdd'" "$EJS")" -eq 2 ] || bad "editor.js galleryAdd 发送须恰两处（空态/添加瓦共用分支 + 格网非图区兜底）"
+[ "$(grep -rn 'gallery-add-tile' "$WEB/src" "$WEB/styles" | wc -l)" -eq 0 ] || bad "格网内添加瓦（gallery-add-tile）须全域零残留（已退役、改操作条）"
+[ "$(grep -c 'class: "gallery-add-bar"' "$BLK")" -eq 1 ] || bad "blocks.rs 有图态追加入口须为格网下方操作条（.gallery-add-bar）恰一处"
+grep -B4 'class: "gallery-add-bar"' "$BLK" | grep -q 'if card_editing' || bad "操作条未挂卡编辑态门（if card_editing）"
+grep -q '.gallery-add-bar { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: var(--media-gap);' "$EDC" || bad ".gallery-add-bar 形态漂移（须整宽 flex 条、min-height 44px、margin-top 走 --media-gap）"
+[ "$(grep -c "kind: 'galleryAdd'" "$EJS")" -eq 3 ] || bad "editor.js galleryAdd 发送须恰三处（空态瓦分支 + 操作条分支 + 格网非图区兜底）"
+grep -A2 "t.closest('.gallery-add-bar')" "$EJS" | grep -q "galleryAdd" || bad "editor.js 缺操作条添加路由（.gallery-add-bar → galleryAdd）"
+grep -q "!t.closest('.gallery-add-bar')" "$EJS" || bad "editor.js 右 15% 插段区未对操作条让路（条整条须可点）"
 grep -q "t.closest('.gallery-grid')" "$EJS" || bad "editor.js 缺格网非图区添加兜底路由（.gallery-grid）"
 [ "$(grep -c 'input.set_value("");' "$OPS")" -eq 2 ] || bad "ops.rs input 复位须恰两处（#file-media / #file-attach）"
 [ "$(grep -c "f.value = '';" "$LAY")" -eq 1 ] || bad "layers.rs 头像 eval 复位须恰一处（#file-avatar）"
 [ "$(grep -c 'input.set_value("");' "$WEB/src/backup.rs")" -eq 1 ] || bad "backup.rs 导入 input 复位应保持一处（#file-import 健康范式）"
 [ "$(grep -c -- '--media-gap: 4px;' "$TOK")" -eq 1 ] || bad "tokens.css --media-gap: 4px 定义须恰一处"
-[ "$(grep -c 'var(--media-gap)' "$EDC")" -eq 2 ] || bad "editor.css var(--media-gap) 消费须恰两处（.gallery-grid / .gallery-empty 的 gap）"
+[ "$(grep -c 'var(--media-gap)' "$EDC")" -eq 3 ] || bad "editor.css var(--media-gap) 消费须恰三处（.gallery-grid / .gallery-empty 的 gap + .gallery-add-bar 的 margin-top）"
 grep -q '.gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap);' "$EDC" || bad ".gallery-grid gap 未走 --media-gap 令牌"
 grep -q '.gallery-empty { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap);' "$EDC" || bad ".gallery-empty gap 未走 --media-gap 令牌"
 grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体原子块边距应为 8px 0（贴卡内缘全宽）"
 [ "$(grep -c 'margin: 8px 36px' "$EDC")" -eq 0 ] || bad "editor.css 残留 36px 媒体边距声明（已改判归零，须零残留）"
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
-[ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：添加瓦编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
+[ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：瓦形零残留、操作条编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
 
 # --- 24) 玻璃单点锁（fix_glass_blur_census） ---
 # 玻璃数值单源 = tokens.css 三档（overlay/content/

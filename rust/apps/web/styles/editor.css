@@ -1356,6 +1356,17 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .gallery-empty-tile.alt .gallery-empty-icon { opacity: 0.3; }
 .gallery-empty-label { font-size: var(--font-11); margin-top: 4px; opacity: 0.5; }
 .gallery-empty-tile.alt .gallery-empty-label { opacity: 0.4; }
+/* 有图态追加入口（2026-11-28 改判，与原生 addBar 同形）：
+   格网下方整宽操作条，不入格网——旧格网内添加瓦在偶数张
+   时独占格网新行、与空态骨架瓦同形，已退役。最小高 44px
+   = 原生 minHeight 44（DT36 触达面口径；.bg-remove 同值
+   先例），底 --fill-subtle、radius --radius-22、前景
+   --text-secondary（原生 textSecondary 同义）、与格网间距
+   及图标/文案间隙走既有口径（--media-gap 单令牌 / 6px 同
+   .bg-remove 行内间隙）。 */
+.gallery-add-bar { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: var(--media-gap); background: var(--fill-subtle); border-radius: var(--radius-22); color: var(--text-secondary); cursor: pointer; }
+.gallery-add-bar-icon { display: inline-flex; }
+.gallery-add-bar-label { font-size: var(--font-12); }
 /* 斜杠面板（原版度量，定位由 JS 按光标设置） */
 .slash-panel { position: fixed; z-index: 9999; max-width: calc(100vw - 24px); max-height: 320px; overflow-y: auto; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); padding: 8px; box-sizing: border-box; animation: slashIn var(--motion-slash) ease both; }
 @keyframes slashIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
