@@ -11707,5 +11707,53 @@ fi
 
 echo
 
+echo "[81] 诊断归档胶囊几何（fix_diag_archive_capsule：本体调大 + 左右恒等，与 Web §26 同值；组号沿革：本线自带 [79] DC79，0.9.69 合并时 IT79/GL80 先到、本组改号 [81] DC81）"
+# DC81-1 派生普查（弱形态计点为零、不入 [73]
+# 棘轮存量，同 [74] 组纪律）：DiagView 段内
+# 历史归档 FlowLayout 胶囊块——① 横/纵内距
+# 18/12 各恰一处（单点同值、左右恒等构造）；
+# ② 旧值 16/10 在本块零残留；③ 字号喂点
+# f14；④ 块内无固定宽 frame（贴合内容）；
+# ⑤ FlowLayout(spacing: 8) 流式 wrap 不变。
+DC81OUT=$(python3 - "$SRC" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+a = src.find("struct DiagView")
+b = src.find("struct DiagLogPage", a)
+seg = src[a:b] if a >= 0 and b > a else ""
+problems = []
+if not seg:
+    problems.append("DiagView segment missing")
+else:
+    f = seg.find("FlowLayout(spacing: 8)")
+    if f < 0:
+        problems.append("archive FlowLayout(spacing: 8) missing")
+        block = ""
+    else:
+        block = seg[f:f + 1400]
+    if block:
+        if block.count(".padding(.horizontal, 18)") != 1:
+            problems.append("horizontal padding 18 count != 1")
+        if block.count(".padding(.vertical, 12)") != 1:
+            problems.append("vertical padding 12 count != 1")
+        if ".padding(.horizontal, 16)" in block \
+                or ".padding(.vertical, 10)" in block:
+            problems.append("old padding 16/10 residue in capsule block")
+        if ".font(.system(size: f14))" not in block:
+            problems.append("capsule font f14 missing")
+        if ".frame(width:" in block:
+            problems.append("fixed width frame in capsule block")
+if problems:
+    print("DC81-1 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("DC81-1 OK")
+PYEOF
+)
+if [ "$DC81OUT" = "DC81-1 OK" ]; then
+  ok "DC81-1 归档胶囊内距 18/12 单点同值 + 字 f14 + 无固定宽（贴合内容、左右恒等）"
+else
+  bad "DC81-1 归档胶囊几何漂移（内距/字号/固定宽）：$DC81OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79])"; else echo "FAIL"; exit 1; fi

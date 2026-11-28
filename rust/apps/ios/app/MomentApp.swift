@@ -6191,8 +6191,14 @@ struct DiagView: View {
                             .padding(.horizontal, 4)
                     } else {
                         // 胶囊横向流式 wrap（F8）：内距
-                        // 10/16、13px regular、glass-
+                        // 12/18、14px regular、glass-
                         // control 面、radius 999、gap 8。
+                        // 本体调大与 Web 同值（fix_diag_
+                        // archive_capsule：原 10/16 +
+                        // f13 数值本已 hug + 对称，失
+                        // 衡感源于药丸端半圆光学放大与
+                        // 本体偏小；横距对齐同页导出钮
+                        // 18、纵距 12 使高 ≈44）。
                         FlowLayout(spacing: 8) {
                             ForEach(Array(ui.archSnap
                                 .enumerated()), id: \.offset) {
@@ -6201,10 +6207,10 @@ struct DiagView: View {
                                     ui.route = .archive(idx)
                                 } label: {
                                     Text(arch.stamp)
-                                        .font(.system(size: f13))
+                                        .font(.system(size: f14))
                                         .foregroundStyle(T.textMain)
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 10)
+                                        .padding(.horizontal, 18)
+                                        .padding(.vertical, 12)
                                         .glassControl(radius: Radius.pill)
                                 }
                                 .buttonStyle(CardPressStyle())
