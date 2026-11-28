@@ -7746,7 +7746,7 @@ enum UITestScenarioTapMatrix {
                      "show="
                      + "\(ed.showGalleryReplacePicker) "
                      + "ix="
-                     + "\(ed.galleryReplaceIndex "
+                     + (ed.galleryReplaceIndex
                         .map(String.init) ?? "nil"))
             }
         case .none:
