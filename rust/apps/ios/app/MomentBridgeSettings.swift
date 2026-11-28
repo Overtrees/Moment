@@ -214,7 +214,13 @@ struct BridgeSettingsView: View {
 
                     // 最近调用（协调器环形留痕，只
                     // 记工具名/结果码/耗时，不记参数
-                    // 与结果正文）。
+                    // 与结果正文）。卡片式（fix_
+                    // bridge_recent_calls_cards）：
+                    // 每条记录独立玻璃小卡（panelS，
+                    // 内距与设置族紧凑卡同值）；容器
+                    // 高随条数增长、上限与 Diag 当天
+                    // 日志卡同算式（屏高 × 0.52）封
+                    // 顶后卡内滚动、滚动指示器隐藏。
                     VStack(alignment: .leading, spacing: 10) {
                         Text(Lang.t("bridge.recent_calls"))
                             .font(.system(size: f16, weight: .semibold))
@@ -224,36 +230,44 @@ struct BridgeSettingsView: View {
                                 .font(.system(size: f13))
                                 .foregroundStyle(T.textSecondary)
                         } else {
-                            ForEach(bridge.recentCalls) {
-                                call in
-                                HStack(spacing: 8) {
-                                    Text(call.tool)
-                                        .font(.system(size: f13,
-                                                      design: .monospaced))
-                                        .foregroundStyle(
-                                            T.textMain)
-                                    Spacer()
-                                    Text(call.code)
-                                        .font(.system(size: f12))
-                                        .foregroundStyle(
-                                            call.code == "ok"
-                                            ? T.textSecondary
-                                            : T.warning)
-                                    Text("\(call.ms)ms")
-                                        .font(.system(size: f12))
-                                        .foregroundStyle(
-                                            T.textSecondary)
-                                    Text(timeText(call.atMs))
-                                        .font(.system(size: f12))
-                                        .foregroundStyle(
-                                            T.textSecondary)
+                            ScrollView(.vertical,
+                                       showsIndicators: false) {
+                                VStack(spacing: 8) {
+                                    ForEach(bridge.recentCalls) {
+                                        call in
+                                        HStack(spacing: 8) {
+                                            Text(call.tool)
+                                                .font(.system(size: f13,
+                                                              design: .monospaced))
+                                                .foregroundStyle(
+                                                    T.textMain)
+                                            Spacer()
+                                            Text(call.code)
+                                                .font(.system(size: f12))
+                                                .foregroundStyle(
+                                                    call.code == "ok"
+                                                    ? T.textSecondary
+                                                    : T.warning)
+                                            Text("\(call.ms)ms")
+                                                .font(.system(size: f12))
+                                                .foregroundStyle(
+                                                    T.textSecondary)
+                                            Text(timeText(call.atMs))
+                                                .font(.system(size: f12))
+                                                .foregroundStyle(
+                                                    T.textSecondary)
+                                        }
+                                        .padding(.horizontal, 16)
+                                        .padding(.vertical, 12)
+                                        .glassCard(radius: Radius.panelS)
+                                    }
                                 }
+                                .frame(maxWidth: .infinity)
                             }
+                            .frame(maxHeight: UIScreen.main.bounds
+                                .height * 0.52)
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .glassCard(radius: Radius.panel)
                     .padding(.top, 24)
                 }
                 .settingsContentFrame()

@@ -272,7 +272,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | SET-03 | 天气自填 key 保存/清除（设置页 UI 路径） | UI | 已落码（U5 本批：settings_surface_roundtrip 天气 UI 段——settings.weather 面同体保存/清除；桥侧 clear_weather_key 工具级已验） | U5 |
 | SET-04 | 天气二级页逐字段保存（WeatherView，0.9.51 待终判项） | UI | 已落码（U5 本批：同 SET-03 景二级页字段段） | U5 |
 | SET-05 | 诊断自动清理开关（diagAutodel） | 2L | 桥工具可直判（settings_set_toggle）；UI 入口腿已落码（U5 本批：settings_surface_roundtrip 开关段） | U5（UI 腿） |
-| SET-06 | 桥配对区呈现（连接状态/scopes/最近调用） | UI | 已落码（U5 本批：settings_surface_roundtrip 桥区结构读段） | U5（抽样） |
+| SET-06 | 桥配对区呈现（连接状态/scopes/最近调用） | UI | 已落码（U5 本批：settings_surface_roundtrip 桥区结构读段）；最近调用卡片式 + 高度自适应内滚已落码（fix_bridge_recent_calls_cards，verify [82] BC82 锁），装机目检格：少条时矮、多条时封顶内滚、无滚动条、卡片观感 | U5（抽样） |
 | SET-07 | 备份导出 ZIP（生成 + 清单回读） | 2L | 桥快照链已验同源 exportBackup；UI 状态腿已落码（U5 本批：备份页入口/导出行在位状态读；分享面归人工）；注记：导出 toast 锚在生成成功而非分享完成（与 Web 同义不同真，audit_home §4.8 P3 登记） | U5（状态腿） |
 | SET-08 | 备份导入 ZIP（校验→整库替换→计数对账） | BK | 构建期已覆盖（core backup validate/import cargo）；导入需系统文件选择器，运行面归人工 | —（人工配合，§7） |
 | SET-09 | 语言页五语切换呈现 | 2L | 桥腿已覆盖（M3a language_roundtrip 已落）；UI 呈现腿已落码（U5 本批：settings_surface_roundtrip 语言段） | M3a（桥腿）+ U5（UI 腿） |

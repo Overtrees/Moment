@@ -11789,5 +11789,63 @@ else
   bad "DC81-1 归档胶囊几何漂移（内距/字号/固定宽）：$DC81OUT"
 fi
 
+echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_calls_cards：记录独立玻璃小卡 / 容器高上限与 Diag 当天日志卡同算式 / 滚动指示器隐藏）"
+# BC82-1 高度与内滚（作用域 = MomentBridgeSettings
+# 最近调用块：标题键 → settingsContentFrame）：① 内
+# 滚 ScrollView 在位且 showsIndicators: false 恰一
+# 处；② 高上限算式与 Diag 当天日志卡同源——空白归
+# 一后 UIScreen.main.bounds.height*0.52 在本块恰一
+# 处、DiagView 段内恰一处（同算式单点对）；③ 块内
+# 无写死固定高（.frame(height: 零残留）。
+# BC82-2 卡片构造与行为锚：① 记录行走 glassCard
+# (Radius.panelS) 恰一处、旧整卡 glassCard(Radius.
+# panel) 在本块零残留；② 数据面锚不变（ForEach(
+# bridge.recentCalls) / 空态 bridge.no_calls 各一）。
+BC82OUT=$(python3 - "$BSET" "$SRC" <<'PYEOF'
+import re, sys
+bset = open(sys.argv[1], encoding="utf-8").read()
+src = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+a = bset.find('Lang.t("bridge.recent_calls")')
+b = bset.find(".settingsContentFrame()", a)
+block = bset[a:b] if a >= 0 and b > a else ""
+if not block:
+    problems.append("recent-calls block missing")
+else:
+    if block.count("ScrollView(.vertical,") != 1:
+        problems.append("inner ScrollView count != 1")
+    if block.count("showsIndicators: false") != 1:
+        problems.append("showsIndicators: false count != 1")
+    flat = re.sub(r"\s+", "", block)
+    if flat.count("UIScreen.main.bounds.height*0.52") != 1:
+        problems.append("height formula count != 1 in block")
+    if ".frame(height:" in block:
+        problems.append("fixed height frame in block")
+    da = src.find("struct DiagView")
+    db = src.find("struct DiagLogPage", da)
+    dseg = src[da:db] if da >= 0 and db > da else ""
+    dflat = re.sub(r"\s+", "", dseg)
+    if dflat.count("UIScreen.main.bounds.height*0.52") != 1:
+        problems.append("Diag log card formula count != 1")
+    if block.count(".glassCard(radius: Radius.panelS)") != 1:
+        problems.append("record glassCard panelS count != 1")
+    if ".glassCard(radius: Radius.panel)" in block:
+        problems.append("old outer glassCard(panel) residue")
+    if block.count("ForEach(bridge.recentCalls)") != 1:
+        problems.append("ForEach(bridge.recentCalls) count != 1")
+    if block.count('Lang.t("bridge.no_calls")') != 1:
+        problems.append("empty-state no_calls count != 1")
+if problems:
+    print("BC82 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BC82 OK")
+PYEOF
+)
+if [ "$BC82OUT" = "BC82 OK" ]; then
+  ok "BC82-1/2 最近调用卡片式（panelS 独立卡）+ 高上限与日志卡同算式 0.52 + 内滚无指示器 + 数据面锚不变"
+else
+  bad "BC82 最近调用呈现漂移（卡式/高度算式/指示器/数据锚）：$BC82OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82])"; else echo "FAIL"; exit 1; fi
