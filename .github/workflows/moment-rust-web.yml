@@ -32,8 +32,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # 工具链钉版 1.99.0（不浮动 stable）：verify_rustweb
+      # 第 8 节体积预算是绝对字节阈值、按 1.99.0 构建实测
+      # 标定，浮动 stable 会把编译器代码生成漂移误报为体
+      # 积回归——2026-11-28 实证：stable 升 1.100.1 后同
+      # 源码 wasm +33,058 B 超预算、CI 误红（定因见
+      # docs/reports/fix_ci_red_0969.md）。钉版同时使 CI
+      # 与生产构建（tree，1.99.0）同尺。升级工具链须与
+      # 按第 8 节口径重定体积预算同笔 deliberate 变更，
+      # 不许只改此处版本号。
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.99.0
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
