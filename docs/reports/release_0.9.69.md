@@ -20,7 +20,9 @@
 | 12 | 救援安区（8164752，fix/rescue-safearea-census，仅 Web，用户裁定原生不做） | 救援条/面板顶底 env 本对；硬伤在左右写死——横屏条端钻挖孔区 43px。改：条两侧 max(16px, env)、面板四边逐边 calc(env+20px)；竖屏改前改后逐值相同零回归 | fix_rescue_safearea_census.md |
 | 13 | Web 浮动面收口（a1e05c9，fix/web-float-safearea-sides） | 救援普查 §3 层外同病八面（swupd 条 / toast / 只读横幅 / 手势提示条 / storage-blocked / 错误徽章/面板 / 诊断导出钮）两侧改 max/calc env 公式，写死零残留；备份底表已定案公式不动 | fix_web_float_safearea_sides.md |
 
-**不含**：编辑器顶行簇线（未开）、批六登记表（B-5/B-6/B-7/B-10/M-3 + M-1/M-2，未开）、玻璃分数模糊换构造（待装机实测面纱值后由用户再裁）、小组件/iCloud/APNs（等个人 Developer 账号）。
+**不含**：编辑器顶行簇线（未开）、批六登记表（B-5/B-6/B-7/B-10/M-3 + M-1/M-2，未开）、玻璃分数模糊换构造（待装机实测面纱值后由用户再裁）、小组件/iCloud/APNs（等个人 Developer 账号）、**设置改名续笔 ae3f722 的原生面**（行「手势速览」新键 settings.gesture_quick_view + 页题 gestures.title 改判「手势预览」）——该笔落码时 0.9.69 ipa 已构建定版（构建源 = c256676 + c9edb55 冒烟修复笔），按主线口径不回炉重冒烟，**仅 Web 面随本批并入**（合并 42d5bb5），原生面随下一版补发。
+
+**补入（清单外，生产口径保全）**：fix/sqlite-caliber-restore（cfc059f，合并 e6dd6ea）——生产 Web 现行戳 ff075cf0a1 即此笔部署（含新鲜度门 library_epoch 与 build.sh 默认 MOMENT_SQLITE=1 防呆），但该笔未入 main；若 Web 部署以 main 为基将丢新鲜度门、重回旧库直读口径（用户已定案否决），故随本版补入。它与批五同触 persist.rs 而区域不重叠（原笔已注记合并归主线），合并零冲突。
 
 ## 二、合并对账（逐项实测）
 
