@@ -15295,6 +15295,13 @@ struct GalleryBlockView: View {
     private var f11: CGFloat = 11
     @ScaledMetric(relativeTo: .title2)
     private var f22: CGFloat = 22
+    // 语义字体喂点（fix_dynamic_type_follow；
+    // addBar 图标/文案用，fix_gallery_skeleton_spawn
+    // 落码时漏声明、0.9.69 冒烟编译红后补齐）。
+    @ScaledMetric(relativeTo: .subheadline)
+    private var f15: CGFloat = 15
+    @ScaledMetric(relativeTo: .caption)
+    private var f12: CGFloat = 12
 
     var items: [[String: Any]] {
         (block.node["attrs"] as? [String: Any])?["items"]
