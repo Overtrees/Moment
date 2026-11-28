@@ -4117,6 +4117,22 @@ enum MediaDecode {
             }
     }
 
+    /// 解码产物回存（SVG 光栅路专用）：光栅产
+    /// 物不经 image(for:data:) 汇合点，旧形态
+    /// 永不入缓存、每次进入重走 WKWebView 光
+    /// 栅（数百 ms 级、骨架必闪）；回存后与位图
+    /// 同享探查直达。只在成功时调（失败不存、
+    /// 沿 publish 既有口径）。
+    static func store(_ img: UIImage,
+                      for key: ImageSourceKey,
+                      maxPixel: CGFloat?) {
+        let cost = Int(img.size.width
+            * img.size.height
+            * img.scale * img.scale * 4)
+        cache.setObject(img, forKey: cacheKey(
+            key, maxPixel: maxPixel), cost: cost)
+    }
+
     /// 解码本体（用户 2026-11-26 裁定补 GIF 播
     /// 放的逐帧路在此延续）：多帧逐帧组
     /// animatedImage、单帧常规路；带 maxPixel
@@ -4334,6 +4350,11 @@ final class ImageLoader: ObservableObject {
     /// 新、publish 汇合点消费，作解码与缓存的
     /// 尺寸桶。
     private var activeMaxPixel: CGFloat?
+    /// 本轮图是否经解码缓存同步直达发布（fix_
+    /// image_card_skeleton_flash）：注册面 via-
+    /// Cache 键读此值作机制判读（重进备忘首帧
+    /// 即图面的证据面，不靠时序猜）。
+    private(set) var viaCache = false
 
     func load(block: BlockState, library: Library,
               maxPixel: CGFloat? = nil) {
@@ -4367,17 +4388,27 @@ final class ImageLoader: ObservableObject {
                     "IMG reload \(key.diagTag)")
             }
         }
-        // 缓存直达（同批）：解码缓存命中即同步
-        // 发布、不发异步取数——选图回程的图已
-        // 由写入侧预热（MediaDecode.prime），
-        // 加图/换图首帧即图面；未命中恒走下文
-        // 旧路，本探针不改判进入路径的加载
-        // 决策（与进入首帧骨架线的分工界）。
+        // 解码缓存同步直达（fix_image_card_
+        // skeleton_flash 根治点 + fix_card_edit_
+        // image_transitions 选图回程）：源键已
+        // 有解码产物（同进程此前任一面载过、或
+        // 选图回程由写入侧 MediaDecode.prime 预
+        // 热）时在 load 调用内同步发布、整段跳
+        // 过异步取数——onAppear/onChange 触发
+        // 点与首帧同拍，占位/骨架零可见帧。未
+        // 命中才走下方既有异步路（冷载/远端/
+        // 缺失语义全不变）。
+        viaCache = false
         if key.hasSource,
            let hit = MediaDecode.cachedImage(
             for: key, maxPixel: maxPixel) {
             image = hit
             failed = false
+            viaCache = true
+            DiagLog.shared.logOnce(
+                "img:cachehit", .info,
+                "IMG cachehit（解码缓存同步直达，"
+                + "首帧即图面）")
             if decision == .reload {
                 DiagLog.shared.log(.info,
                     "IMG reload cache \(key.diagTag)")
@@ -4435,6 +4466,15 @@ final class ImageLoader: ObservableObject {
         if isSvgData(data) {
             SvgRasterizer.shared.rasterize(data: data) {
                 [weak self] img in
+                // 光栅产物回存解码缓存（fix_image_
+                // card_skeleton_flash）：与位图同
+                // 享 load 同步探查，重进不再重走
+                // WKWebView 光栅。失败（nil）不存。
+                if let self, let img {
+                    MediaDecode.store(
+                        img, for: key,
+                        maxPixel: self.activeMaxPixel)
+                }
                 self?.deliver(img, isSvg: true,
                               failNote: failNote,
                               serial: serial, key: key,
@@ -4771,6 +4811,9 @@ struct ItemImageView: View {
                     "failed": {
                         loader.failed ? "true" : "false"
                     },
+                    "viaCache": {
+                        loader.viaCache ? "true" : "false"
+                    },
                     "tone": { imgToneHex(loader.image) },
                 ])
         })
@@ -4890,6 +4933,9 @@ struct ImageBlockView: View {
                     },
                     "failed": {
                         loader.failed ? "true" : "false"
+                    },
+                    "viaCache": {
+                        loader.viaCache ? "true" : "false"
                     },
                     "tone": { imgToneHex(loader.image) },
                 ])
@@ -17973,6 +18019,30 @@ struct ImgTextBlockView: View {
             ui.draft = block.text
             ui.editing = true
         }
+        // 图文卡图面注册面（fix_image_card_
+        // skeleton_flash 补面：此前图文卡无注册
+        // 面、重进首帧判读无从取证；与 image.
+        // block 同键集）。
+        .background(UITestAnchor(providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "image.imgtext", kind: "image",
+                instance: block.id,
+                state: [
+                    "fid": { block.fileId ?? "" },
+                    "url": { block.imageURL ?? "" },
+                    "hasImage": {
+                        loader.image != nil
+                            ? "true" : "false"
+                    },
+                    "failed": {
+                        loader.failed ? "true" : "false"
+                    },
+                    "viaCache": {
+                        loader.viaCache ? "true" : "false"
+                    },
+                    "tone": { imgToneHex(loader.image) },
+                ])
+        })
         .sheet(isPresented: Binding(
             get: { ui.editing },
             set: { ui.editing = $0 })) {

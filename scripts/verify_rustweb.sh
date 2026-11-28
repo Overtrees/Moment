@@ -1865,6 +1865,53 @@ OPSX="$WEB/src/editor/ops.rs"
 [ "$(grep -c 'crate::imgsize::record_fid_size(&fid, w, h)' "$OPSX")" -eq 1 ] || bad "§30 ops.rs 选图预登记尺寸须恰一组"
 [ $FAIL -eq 0 ] && ok "§30 编辑态选图换面锁：BlobMedia 反应式重载 + 代际守卫、gallery 瓦随项键、选图预登记尺寸"
 
+# --- 31) 图片重进占位闪根治锁（fix_image_card_skeleton_flash，2026-11-28；节号沿革：本线自带 §30，0.9.70 合并时选图动效 §30 先到、本节改号 §31） ---
+# BlobMedia 此前每次挂载恒回 IDB 取字节、新铸 Blob
+# URL：进入/重进含图备忘首帧恒占位（.atomic-
+# placeholder 或无 src 的预留 img）、图随后才到，
+# 与原生 ImageLoader 异步首帧同病。本节锁管线单
+# 点：已解析媒体缓存 (fid, gen) 键 + 信号初值同
+# 步种子 + effect 探查先于取字节 + 成功回填；
+# 摘任一环（回退恒异步）须恰红。行为侧 probe_
+# img_firstframe.mjs（tree 实测：重进占位节点零
+# 插入、首批 img 入 DOM 即带 src）。
+python3 - "$BLKC" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+fail = False
+
+def bad(msg):
+    global fail
+    print("✗ 图片直达缓存锁：" + msg)
+    fail = True
+
+if "static MEDIA_URL_CACHE" not in src:
+    bad("MEDIA_URL_CACHE 未定义")
+if "HashMap<(String, u32), (String, Option<(u32, u32)>)" not in src:
+    bad("缓存键未含 (fid, gen) 代际")
+a = src.find("pub fn BlobMedia(")
+b = src.find("pub fn callout_variant", a)
+seg = src[a:b] if a >= 0 and b > a else ""
+if not seg:
+    bad("BlobMedia 段缺失")
+else:
+    if "use_signal(|| cached_media(" not in seg:
+        bad("media 信号未以缓存同步种子初值")
+    p = seg.find("cached_media(&fid, g)")
+    f = seg.find("persist::get_attachment(&fid).await")
+    if p < 0:
+        bad("effect 内缓存探查缺失")
+    elif f < 0 or f < p:
+        bad("探查未先于取字节")
+    r = seg.find("record_media(&fid, g,")
+    if r < 0 or (f >= 0 and r < f):
+        bad("成功回填缺失或不在取字节之后")
+if not fail:
+    print("✓ 图片直达缓存锁：(fid, gen) 缓存 + 同步种子 + 探查先行 + 成功回填")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -364,13 +364,52 @@ fn kids_of(node: &Node) -> Vec<Node> {
     node.children.clone().unwrap_or_default()
 }
 
+/// 已解析媒体缓存（fix_image_card_skeleton_flash）：
+/// (fid, gen) → (Blob URL, 自然尺寸)。BlobMedia 此
+/// 前每次挂载都回 IDB 取字节、新铸 Blob URL——进
+/// 入/重进含图备忘首帧恒占位、图随后才到（与原生
+/// ImageLoader 异步首帧同病）。附件字节按 id 写一
+/// 次读多次、内容不可变；gen 为数据代际（导入/恢
+/// 复即翻），键含 gen 与既有失效口径同构：代际内
+/// 同 fid 同步直达（首帧即带 src 的 img、无占位
+/// 帧），翻代自动失效重取。Blob URL 铸后本就不撤
+/// 销（现行口径），缓存只是把其生命期显式化；失
+/// 败不入缓存（缺失语义沿 effect 内 ATT 留痕）。
+thread_local! {
+    static MEDIA_URL_CACHE: std::cell::RefCell<
+        std::collections::HashMap<(String, u32), (String, Option<(u32, u32)>)>,
+    > = std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+fn cached_media(
+    fid: &str,
+    gen: u32,
+) -> Option<(String, Option<(u32, u32)>)> {
+    MEDIA_URL_CACHE.with(|c| {
+        c.borrow().get(&(fid.to_string(), gen)).cloned()
+    })
+}
+
+fn record_media(
+    fid: &str,
+    gen: u32,
+    url: String,
+    size: Option<(u32, u32)>,
+) {
+    MEDIA_URL_CACHE.with(|c| {
+        c.borrow_mut()
+            .insert((fid.to_string(), gen), (url, size));
+    });
+}
+
 /// 附件媒体：从 IndexedDB 取字节生成 Blob URL 后渲染图片，
 /// 点击打开图片页（原版图片点击行为）。图片在建 URL 前
 /// 先经 imgsize 解析自然尺寸（D-22 续项共用机制）：尺寸
 /// 与 URL 同次落定，img 首帧即带预留几何（rsv 为该呈现
 /// 上下文的预留型），lazy 才真正生效；解析结果按 fid
 /// 回填缓存，下次进入时占位态（无 src 的同元素 img 盒）
-/// 即有预留。
+/// 即有预留。已解析 URL 走 MEDIA_URL_CACHE 同步直
+/// 达（见上），占位只剩代际内首载。
 #[component]
 pub fn BlobMedia(
     file_id: String,
@@ -379,7 +418,9 @@ pub fn BlobMedia(
     alt: String,
     rsv: crate::imgsize::Reserve,
 ) -> Element {
-    let mut media = use_signal(|| Option::<(String, Option<(u32, u32)>)>::None);
+    // 同步种子（fix_image_card_skeleton_flash）：
+    // 代际内已解析过的 fid 首帧即带 src、无占位帧。
+    let mut media = use_signal(|| cached_media(&file_id, *gen.peek()));
     let is_image = kind == "image";
     // 加载代际（换图竞态守卫，与原生 ImageLoader
     // 的代际守卫同义）：每次（重）加载自增，晚到
@@ -394,10 +435,17 @@ pub fn BlobMedia(
     // 改以 use_reactive 把 prop 纳入效应依赖。
     // 保留语义：加载期不清空 media，新（URL，
     // 尺寸）就绪才一次落定——旧图持续在面、无
-    // 占位空窗、几何随尺寸同帧落定。
+    // 占位空窗、几何随尺寸同帧落定。效应首步先
+    // 探 MEDIA_URL_CACHE（fix_image_card_skeleton_
+    // flash）：命中即同步落定返回，未命中才取字节。
     use_effect(use_reactive((&file_id,), move |(fid,)| {
         let serial = *load_serial.peek() + 1;
         load_serial.set(serial);
+        let g = *gen.peek();
+        if let Some(hit) = cached_media(&fid, g) {
+            media.set(Some(hit));
+            return;
+        }
         spawn(async move {
             if let Some(bytes) = persist::get_attachment(&fid).await {
                 let size = if is_image {
@@ -421,6 +469,15 @@ pub fn BlobMedia(
                 } else {
                     idb::blob_url(&bytes)
                 };
+                // 解析成功回填缓存（fix_image_card_
+                // skeleton_flash）：同代际重挂载同步
+                // 直达；失败（url None）不入、沿旧路
+                // 下次重试。落定仍过代际守卫（fix_
+                // card_edit_image_transitions）：晚到
+                // 的旧任务结果不覆新图。
+                if let Some(u) = &url {
+                    record_media(&fid, g, u.clone(), size);
+                }
                 if *load_serial.peek() == serial {
                     media.set(url.map(|u| (u, size)));
                 }

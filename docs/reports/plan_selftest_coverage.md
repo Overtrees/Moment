@@ -252,6 +252,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | EDT-61 | gallery 删首项/换图后图随项完整性（逐瓦 fid↔图对应、存量不串件） | UI | **已覆盖**（场景 gallery_items_follow 已落，同批） | 本批 ✓ |
 | EDT-63 | gallery 有图态追加（1 项 → 经选图 sheet 消费同路追加 2 项 → 尾附序/新瓦出图/落盘回读/重进仍在 + 摘/加/落盘/重进四点全文档块清单逐值对账） | UI | **已落码待装机首跑**（场景 gallery_add_append，fix_native_gallery_batch 落码、fix_gallery_skeleton_spawn 扩块清单对账；追加入口呈现与点按投递不在场景证据面——入口接线由 verify [77] GA77 源码锁、点按归真机终判 §7） | 本批 ✓ |
 | EDT-64 | 编辑态选图换面观感（逐卡型加图/换图：单图块空图加图与换图、画廊操作条多选加图逐张上屏、画廊瓦换图、图文卡/图文行图区加图与换图、附件单图加图——全程无闪白、无高度跳、换面交叉淡化顺滑） | HM | 机制已落码（fix_card_edit_image_transitions：loader 保留 + 写入预热 + 缓存直达 + AnimImageView 交叉淡化 + 三面几何动画，verify [83] IX83-1..5 源码锁）；观感为真机终判、本机/场景证据不冒充 | 真机终判（0.9.70 装机格） |
+| EDT-62 | 含本地图备忘重进首帧（冷进预热 → 关篇 → 重进：图块/图文卡出图经解码缓存同步直达、无骨架闪） | UI | **已落码待装机首跑**（场景 image_reentry_cache_direct，fix_image_card_skeleton_flash；机制面 = 注册面 viaCache 键 + tone 身份、构建期 [84] SF84 锁管线（本线自带号 [82] SF82，0.9.70 合并改号）；首帧像素可见帧数不在场景证据面，归装机格真机终判 §7） | 本批 ✓ |
 
 ---
 
