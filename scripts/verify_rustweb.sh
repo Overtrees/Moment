@@ -1002,6 +1002,47 @@ elif "box-shadow" in gm.group(1):
 else:
     print("✓ 救援呈现静态锁 (vi)：.gesture-hint 无 box-shadow")
 
+# (vii) 救援层安全区锁（fix_rescue_safearea_census，
+# 用户 2026-11-28 实报救援弹窗安全区适配问题）：
+# 面板与救援条的安全距必须逐边消费运行时
+# env(safe-area-inset-*)——面板四边 env+20、救援
+# 条底 env+16、两侧 max(16px, env)；写死边距
+# （面板 padding:20px 简写 / 条 left:16px 直写）
+# 判红。病灶：旧形态只在顶/底消费 env、两侧写
+# 死——竖屏左右 inset 恒 0 无感，横屏挖孔侧
+# inset 约 59 时卡/条钻入挖孔区。本锁守四边消
+# 费形态（机制面），不守任何设备数值。
+def rule_of(sel):
+    mm = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", html_nc)
+    return norm(mm.group(1)) if mm else None
+
+sa_fail = []
+rp = rule_of("#mn-rescue")
+if rp is None:
+    sa_fail.append("#mn-rescue 规则缺失")
+else:
+    for edge in ["top", "right", "bottom", "left"]:
+        if f"padding-{edge}:calc(env(safe-area-inset-{edge})+20px)" not in rp:
+            sa_fail.append(f"#mn-rescue padding-{edge} 未消费 env(safe-area-inset-{edge})")
+    if "padding:20px" in rp:
+        sa_fail.append("#mn-rescue 残留 padding:20px 简写（四边须逐边 env+20）")
+rb = rule_of("#mn-rescue-bar")
+if rb is None:
+    sa_fail.append("#mn-rescue-bar 规则缺失")
+else:
+    if "bottom:calc(env(safe-area-inset-bottom)+16px)" not in rb:
+        sa_fail.append("#mn-rescue-bar bottom 未消费 env(safe-area-inset-bottom)")
+    for edge in ["left", "right"]:
+        if f"{edge}:max(16px,env(safe-area-inset-{edge}))" not in rb:
+            sa_fail.append(f"#mn-rescue-bar {edge} 未取 max(16px, env(safe-area-inset-{edge}))")
+    if "left:16px" in rb or "right:16px" in rb:
+        sa_fail.append("#mn-rescue-bar 残留 left/right:16px 写死边距")
+if sa_fail:
+    print("✗ 救援呈现静态锁 (vii) 违反：救援层安全距未按四边 env 口径消费——" + "、".join(sa_fail))
+    fail = True
+else:
+    print("✓ 救援呈现静态锁 (vii)：面板四边 env+20、救援条底 env+16/两侧 max(16px, env)，无写死边距")
+
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
