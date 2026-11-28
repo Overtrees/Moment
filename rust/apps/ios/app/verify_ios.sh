@@ -11694,25 +11694,28 @@ if [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -
 else
   bad "GL80-1 玻璃栈单点漂移（material=$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' '))"
 fi
-# GL80-2 罩层值（用户 2026-11-28 透出改判）：
-# 目标透出 content 50% / control 40% / overlay
-# 45%（覆盖 parity 26/10/16），按补偿式 t = 1 −
-# 透出/(1−m)（m 浅 0.60 / 暗 0.65）逐档反推：
-# content −0.25/−0.43、control 0/−0.14、overlay
-# −0.13/−0.29——均为负、钳至 0，合成透出 = 面
-# 纱上限 40%/35%。两代旧值 dynA 全串零残留：
-# parity 补偿代（0.35/0.55、0.75/0.88、0.60/
-# 0.83）与照抄代（0.74/0.86、0.90/0.96）回潮
-# 任一即红（照抄代回潮 = 合成 ≥0.92 读作实色）。
-if grep -qF 'dynA(0xFFFFFF, 0.0, 0x202024, 0.0)' "$SRC" \
-   && grep -qF 'dynA(0xFFFFFF, 0.0, 0x38383C, 0.0)' "$SRC" \
-   && grep -qF 'dynA(0xFFFFFF, 0.0, 0x1C1C1E, 0.0)' "$SRC" \
+# GL80-2 罩层值（用户 2026-11-28 透出再改判）：
+# 三档统一目标透出 16%（废止初改判 50/40/45 分
+# 档与 parity 26/10/16），按补偿式 t = 1 −
+# 0.16/(1−m)（m 浅 0.60 / 暗 0.65）反推：浅
+# 0.60、暗 ≈0.543，三档同值；合成透出 16% 在
+# 面纱上限（40%/35%）内、无钳制。三代旧值 dynA
+# 全串零残留：parity 补偿代（0.35/0.55、0.75/
+# 0.88、0.60/0.83）、照抄代（0.74/0.86、0.90/
+# 0.96）、初改判钳 0 代（0.0/0.0 三档）回潮任
+# 一即红（照抄代回潮 = 合成 ≥0.92 读作实色）。
+if grep -qF 'dynA(0xFFFFFF, 0.60, 0x202024, 0.543)' "$SRC" \
+   && grep -qF 'dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)' "$SRC" \
+   && grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)' "$SRC" \
    && ! grep -qF 'dynA(0xFFFFFF, 0.35, 0x202024, 0.55)' "$SRC" \
    && ! grep -qF 'dynA(0xFFFFFF, 0.75, 0x38383C, 0.88)' "$SRC" \
    && ! grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.83)' "$SRC" \
    && ! grep -qF 'dynA(0xFFFFFF, 0.74, 0x202024, 0.86)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)' "$SRC"; then
-  ok "GL80-2 罩层改判值三档在位（t 钳 0）+ 两代旧值清零"
+   && ! grep -qF 'dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x202024, 0.0)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x38383C, 0.0)' "$SRC" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x1C1C1E, 0.0)' "$SRC"; then
+  ok "GL80-2 罩层再改判值三档在位（统一透出 16%、t 浅 0.60 / 暗 0.543）+ 三代旧值清零"
 else
   bad "GL80-2 罩层值漂移（补偿式见 GlassCard 注释）"
 fi
