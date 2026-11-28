@@ -1072,18 +1072,6 @@ fn is_open_key(e: &Event<KeyboardData>) -> bool {
     }
 }
 
-/// manifest 原文 → 某附件登记的 MIME 类型（编辑器入仓三处与
-/// 导入路径都把 {name, type} 写进 attachments[id]，与原版
-/// files 记录的 stored.type 同位）。
-fn manifest_att_type(manifest_raw: &str, fid: &str) -> Option<String> {
-    let v: serde_json::Value = serde_json::from_str(manifest_raw).ok()?;
-    v.get("attachments")?
-        .get(fid)?
-        .get("type")?
-        .as_str()
-        .map(|s| s.to_string())
-}
-
 /// setTimeout 延时（封面重试节拍用，与原版 300ms 同值）。
 async fn sleep_ms(ms: i32) {
     let promise = js_sys::Promise::new(&mut |resolve, _| {
@@ -1113,7 +1101,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
         spawn(async move {
             for attempt in 0..5 {
                 let raw = manifest.read().clone();
-                let ty = manifest_att_type(&raw, &fid);
+                let ty = crate::blocks::att_type_in_manifest(&raw, &fid);
                 let bytes = crate::persist::get_attachment(&fid).await;
                 match (ty.as_deref(), bytes) {
                     (Some(t), _) if !t.starts_with("image/") => break,

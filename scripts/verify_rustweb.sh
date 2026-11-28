@@ -1358,9 +1358,20 @@ if "moment_core::escape_attr(&html_style)" not in exp:
 if "moment_core::escape_text" not in exp:
     bad("B-1 导出文本面未走 escape_text 单点")
 
+# B-2 清单 MIME 查询单点：att_type_in_manifest 定义恰一
+#（blocks.rs）；list.rs 本地同体 manifest_att_type 零残
+# 留、封面改调单点。
+if count("fn att_type_in_manifest", web_rs) != 1:
+    bad("B-2 att_type_in_manifest 定义应恰一处（blocks.rs 单点）")
+lst = read(src / "list.rs")
+if "fn manifest_att_type" in lst:
+    bad("B-2 list.rs 本地 manifest_att_type 残留（应删、改调 blocks 单点）")
+if "crate::blocks::att_type_in_manifest(" not in lst:
+    bad("B-2 list.rs 封面未改调 blocks::att_type_in_manifest")
+
 for m in fail: print(f"✗ {m}")
 if fail: sys.exit(1)
-print("✓ Web 收口单点锁（批五进行中）：B-1 转义单点在位、本地转义零残留")
+print("✓ Web 收口单点锁（批五进行中）：B-1 转义单点、B-2 清单 MIME 单点在位、旧份零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
