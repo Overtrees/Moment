@@ -653,9 +653,14 @@
    的 220ms 上滑进场曾按浮层动效统一线移除，后经确认作为
    有意保留的产品动效恢复（有意偏离原版组件口径，不再以
    1:1 为由删除）；时长/曲线走浮层动效令牌，transition 声明
-   保留（与原版组件的终态声明同形态）。 */
+   保留（与原版组件的终态声明同形态）。
+   两侧定位 2026-11-28 改安全区公式 max(16px,
+   env(safe-area-inset-left/right))（层外同病收口
+   fix_web_float_safearea_sides，verify_rustweb §25
+   锁）：竖屏 inset 恒 0、与原 16px 逐值相同，横屏
+   条端退出挖孔区。 */
 .backup-toast {
-  position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px);
+  position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px);
   z-index: 5000; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter);
   border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28);
   padding: 14px 16px; display: flex; align-items: center; gap: 10px; overflow: hidden;
@@ -684,12 +689,12 @@
    其上方（bottom = 108px + 安全区）展开，宽 320、高上限
    360 滚动。原版徽章以 opacity 0.2s 过渡显隐，此处以同长
    淡入关键帧等价呈现（挂载即有条目、无条目不渲染）。 */
-.eb-badge { position: fixed; right: 16px; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 99999; cursor: pointer; width: 36px; height: 36px; border-radius: var(--radius-18); display: flex; align-items: center; justify-content: center; animation: ebFadeIn 0.2s ease both; }
+.eb-badge { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 99999; cursor: pointer; width: 36px; height: 36px; border-radius: var(--radius-18); display: flex; align-items: center; justify-content: center; animation: ebFadeIn 0.2s ease both; }
 @keyframes ebFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .eb-dot { display: flex; align-items: center; gap: 2px; }
 .eb-bang { color: var(--color-white); font-size: var(--font-12); font-weight: 700; line-height: 1; }
 .eb-count { color: var(--color-white); font-size: var(--font-10); font-weight: 600; line-height: 1; }
-.eb-panel { position: fixed; right: 16px; bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 99998; width: 320px; max-height: 360px; overflow-y: auto; background: var(--surface-overlay); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid var(--color-white-12); border-radius: var(--radius-20); padding: 14px; font-size: var(--font-12); color: var(--color-panel-muted); box-sizing: border-box; }
+.eb-panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 99998; width: 320px; max-height: 360px; overflow-y: auto; background: var(--surface-overlay); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid var(--color-white-12); border-radius: var(--radius-20); padding: 14px; font-size: var(--font-12); color: var(--color-panel-muted); box-sizing: border-box; }
 .eb-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .eb-title { font-weight: 700; font-size: var(--font-13); }
 .eb-clear { color: var(--text-secondary); font-size: var(--font-11); cursor: pointer; padding: 2px 6px; border-radius: var(--radius-6); }

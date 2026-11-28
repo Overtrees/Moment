@@ -136,6 +136,20 @@
 #      选后复位 value 在位；媒体几何单一令牌
 #      --media-gap 恰一定义、两 gap 恰两消费，36px
 #      媒体边距与宽屏死覆盖零残留。
+#  25) 浮动面安全区两侧公式锁（fix_web_float_safearea_
+#      sides，2026-11-28）：救援普查 §3 登记的层外同病
+#      面（外壳 #mn-swupd、应用 .backup-toast、只读横幅
+#      .storage-readonly-banner、手势提示条 .gesture-hint、
+#      存储阻断面 .storage-blocked、错误徽章/面板
+#      .eb-badge/.eb-panel、诊断导出钮 .diag-export-btn）
+#      两侧不得再写死 px——贴边条/横幅两侧须
+#      max(16px, env(safe-area-inset-left/right))、单右
+#      锚面右须同式、阻断面 padding 两侧须
+#      calc(env + 24px)（与其顶/底同式），写死残留判
+#      红。编号说明：本树末节为 §23、§24 已被三条在跑
+#      线各自占用，故取 §25；合并时若再撞号按后到改号
+#      先例顺延。行为侧由 tests/probe_float_safearea.mjs
+#      守（tree 刘海视口实测）。
 #
 # 【文案规矩（后续批次有据可依）】
 # - 任何文案变更必须五个语言包同提交：键齐平只是底线，
@@ -1297,6 +1311,91 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 [ "$(grep -c 'editor-spread.*atomic\[data-type="image"\]' "$EDC")" -eq 0 ] || bad "editor.css 残留宽屏媒体边距死覆盖（子组合子对不上 blk-wrap 结构，已随基线归零删除）"
 [ $FAIL -eq 0 ] && ok "画廊添加/复位/几何锁：添加瓦编辑态在位、路由同源、三 input 复位、--media-gap 单令牌、36px 零残留"
 
+# --- 25) 浮动面安全区两侧公式锁（fix_web_float_safearea_sides，2026-11-28） ---
+# 救援普查（fix_rescue_safearea_census §3）登记的层外同
+# 病面：浮动条/横幅类两侧写死 px，横屏条端钻挖孔区。
+# 本节逐面锁公式在位 + 写死零残留（按规则块作用域提取、
+# 先剥注释，防注释 prose 干扰）：
+#   贴边双侧条（#mn-swupd / .backup-toast /
+#   .storage-readonly-banner / .gesture-hint）：
+#     left/right = max(16px, env(safe-area-inset-*))；
+#   单右锚面（.eb-badge / .eb-panel / .diag-export-btn）：
+#     right = max(16px, env(safe-area-inset-right))；
+#   全屏阻断面 .storage-blocked（padding 守距形态）：
+#     padding 两侧 = calc(env(safe-area-inset-*) + 24px)
+#     （与其顶/底既有公式同式）。
+# 救援条/面板本体由 fix_rescue_safearea_census 线
+# §13 (vii) 守，不在本节面内。行为侧 probe_float_
+# safearea.mjs（tree 实测：横屏 16→59、blocked 24→83、
+# 竖屏改前改后逐值相同）。
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+
+html = strip_css(re.sub(r"<!--.*?-->", "",
+    (web / "index.html").read_text(encoding="utf-8"), flags=re.S))
+base = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
+panels = strip_css((web / "styles/panels.css").read_text(encoding="utf-8"))
+
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+
+def rule(text, sel_pat):
+    m = re.search(sel_pat + r"\s*\{([^}]*)\}", text)
+    return norm(m.group(1)) if m else None
+
+MAXL = "left:max(16px,env(safe-area-inset-left))"
+MAXR = "right:max(16px,env(safe-area-inset-right))"
+
+def check_bar(name, text, sel_pat, sides):
+    global fail
+    r = rule(text, sel_pat)
+    if r is None:
+        print(f"✗ 浮动面安全区锁：未找到 {name} 规则")
+        fail = True
+        return
+    miss = []
+    if "L" in sides:
+        if MAXL not in r: miss.append("left 应为 max(16px, env(safe-area-inset-left))")
+        if re.search(r"(?<![\w-])left:16px", r): miss.append("left 写死 16px 残留")
+    if "R" in sides:
+        if MAXR not in r: miss.append("right 应为 max(16px, env(safe-area-inset-right))")
+        if re.search(r"(?<![\w-])right:16px", r): miss.append("right 写死 16px 残留")
+    if miss:
+        print(f"✗ 浮动面安全区锁违反：{name}——" + "；".join(miss))
+        fail = True
+    else:
+        print(f"✓ 浮动面安全区锁：{name} 两侧公式在位、写死零残留")
+
+check_bar("#mn-swupd（外壳更新条）", html, r"#mn-swupd", "LR")
+check_bar(".backup-toast（应用 toast）", base, r"\.backup-toast", "LR")
+check_bar(".storage-readonly-banner（只读横幅）", panels, r"\.storage-readonly-banner", "LR")
+check_bar(".gesture-hint（手势提示条）", panels, r"\.gesture-hint", "LR")
+check_bar(".eb-badge（错误徽章）", base, r"\.eb-badge", "R")
+check_bar(".eb-panel（错误面板）", base, r"\.eb-panel", "R")
+check_bar(".diag-export-btn（诊断导出钮）", panels, r"\.diag-export-btn", "R")
+
+r = rule(panels, r"\.storage-blocked")
+want_pad = ("padding:calc(env(safe-area-inset-top)+24px)"
+            "calc(env(safe-area-inset-right)+24px)"
+            "calc(env(safe-area-inset-bottom)+24px)"
+            "calc(env(safe-area-inset-left)+24px)")
+if r is None:
+    print("✗ 浮动面安全区锁：未找到 .storage-blocked 规则")
+    fail = True
+elif want_pad not in r:
+    print("✗ 浮动面安全区锁违反：.storage-blocked padding 四边应逐边 calc(env + 24px)（两侧不得写死 24px）")
+    fail = True
+else:
+    print("✓ 浮动面安全区锁：.storage-blocked padding 两侧 calc(env + 24px) 在位")
+
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
