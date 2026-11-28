@@ -4888,7 +4888,8 @@ enum UITestProbes {
         "card_alignment", "lift_gaps",
         "menu_panel", "slash_panel",
         "radius_derivation", "home_geometry",
-        "title_geometry",
+        "title_geometry", "statusbar_appearance",
+        "statusbar_band",
     ]
 
     static func run(
@@ -4909,6 +4910,10 @@ enum UITestProbes {
             return twoRead { homeGeometry() }
         case "title_geometry":
             return twoRead { titleGeometry() }
+        case "statusbar_appearance":
+            return statusbarAppearance()
+        case "statusbar_band":
+            return twoRead { statusbarBand() }
         default:
             return .failure(.invalidParams(
                 "unknown probe: \(probe)"))
@@ -5029,6 +5034,161 @@ enum UITestProbes {
         return frameDict(minX: b.faceMinX,
                          minY: b.faceMinY,
                          w: b.faceW, h: b.faceH)
+    }
+
+    // ── SB statusbar_appearance /
+    // statusbar_band（fix_statusbar_appearance_
+    // toggle）──
+    // 状态栏两格：appearance 格编程翻转窗口外
+    // 观覆盖（不滚动、不调任何引擎入口），量测
+    // 引擎现答翻转的延迟与 Diag 外观翻转行——
+    // 零滚动由构造保证（探针从不调 input-
+    // Changed/滚动入口），旧形态下带内容面永
+    // 不翻转（延迟 = ∞）即红；band 格对 key
+    // window 图层直采带区条带，回采样实色/亮
+    // 度/采样口径决议与引擎现答——文本类深色
+    // 面（日志视窗）误判的仲裁仪器。
+
+    /// key window（镜像根面读取法：已连接场
+    /// 景的窗口集中取 isKeyWindow 优先）。
+    private static func keyWindow() -> UIWindow? {
+        let windows = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        return windows.first(where: { $0.isKeyWindow })
+            ?? windows.first
+    }
+
+    private static func statusbarAppearance()
+        -> Result<[String: Any], BridgeToolError> {
+        let engine = StatusBarEngine.shared
+        guard let win = keyWindow() else {
+            return .failure(missing(
+                "key window unavailable"))
+        }
+        let original = win.overrideUserInterfaceStyle
+        let first = engine.currentStyle
+        func statusbarLines() -> [String] {
+            DiagLog.shared.today.filter {
+                $0.contains("STATUSBAR")
+            }
+        }
+        func pump(until deadline: TimeInterval,
+                  cond: () -> Bool) {
+            let end = Date().addingTimeInterval(deadline)
+            while Date() < end {
+                if cond() { return }
+                RunLoop.current.run(
+                    until: Date()
+                        .addingTimeInterval(0.02))
+            }
+        }
+        func styleLabel(
+            _ s: UIUserInterfaceStyle) -> String {
+            switch s {
+            case .dark: return "dark"
+            case .light: return "light"
+            default: return "unspecified"
+            }
+        }
+        // 两相：按有效 trait 翻到对侧 → 量测翻
+        // 转；恢复原覆盖 → 再量测。翻转判据 =
+        // 引擎现答变化（内容决定目标值，探针不
+        // 预设目标风格）。
+        let effective = win.traitCollection
+            .userInterfaceStyle
+        var phases: [[String: Any]] = []
+        for target in [
+            effective == .dark
+                ? UIUserInterfaceStyle.light : .dark,
+            original,
+        ] {
+            let before = engine.currentStyle
+            let linesBefore = statusbarLines().count
+            let t0 = Date()
+            win.overrideUserInterfaceStyle = target
+            pump(until: 1.0) {
+                engine.currentStyle != before
+            }
+            let latencyMs = Int(Date()
+                .timeIntervalSince(t0) * 1000)
+            let flipLines = statusbarLines()
+                .dropFirst(linesBefore).filter {
+                    $0.contains("STATUSBAR flip")
+                        && $0.contains(
+                            "trigger=appearance")
+                }
+            phases.append([
+                "target": styleLabel(target),
+                "from": StatusBarEngine.name(before),
+                "to": StatusBarEngine.name(
+                    engine.currentStyle),
+                "flipped": engine.currentStyle != before,
+                "latencyMs": latencyMs,
+                "withinBound": engine.currentStyle
+                    != before && latencyMs <= 500,
+                "appearanceFlipLines": flipLines.count,
+            ])
+        }
+        win.overrideUserInterfaceStyle = original
+        pump(until: 0.3) { false }
+        let lines = statusbarLines()
+        return .success([
+            "firstStyle": StatusBarEngine.name(first),
+            "restoredStyle": StatusBarEngine.name(
+                engine.currentStyle),
+            "boundMs": 500,
+            "phases": phases,
+            "lastLine": lines.last ?? "",
+        ])
+    }
+
+    private static func statusbarBand()
+        -> Result<[String: Any], BridgeToolError> {
+        guard let win = keyWindow() else {
+            return .failure(missing(
+                "key window unavailable"))
+        }
+        let bandH = win.windowScene?
+            .statusBarManager?.statusBarFrame.height
+            ?? 0
+        let outcome = StatusBarPixel.bandStrip(
+            layer: win.layer, bandH: bandH)
+        var out: [String: Any] = [
+            "bandH": Double(bandH),
+            "engineStyle": StatusBarEngine.name(
+                StatusBarEngine.shared.currentStyle),
+        ]
+        switch outcome {
+        case .measured(let color, let covered):
+            var r: CGFloat = 0, g: CGFloat = 0
+            var b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b,
+                         alpha: &a)
+            let lum = StatusBarEngine.luminance(color)
+            out["outcome"] = "measured"
+            out["rgb"] = [
+                "r": Double(r), "g": Double(g),
+                "b": Double(b),
+            ]
+            out["covered"] = covered
+            out["lum"] = lum
+            out["sampleStyle"] = lum
+                > StatusBarParams.luminanceThreshold
+                ? "dark" : "light"
+        case .notReady:
+            out["outcome"] = "notReady"
+        case .notCovered:
+            out["outcome"] = "notCovered"
+        case .failed(let reason):
+            out["outcome"] = "failed:\(reason.rawValue)"
+        }
+        let lines = DiagLog.shared.today.filter {
+            $0.contains("STATUSBAR")
+        }
+        out["lastLine"] = lines.last ?? ""
+        return .success(out)
     }
 
     // ── P5 title_geometry（fix_title_center_

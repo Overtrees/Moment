@@ -578,6 +578,15 @@ S2 三探针 P1/P2/P3 = EDT-35/EDT-27 与编辑页几何行的技术底座
   card_alignment / lift_gaps / menu_panel / slash_panel /
   radius_derivation；face 通道扩为五字段。桥上实跑待 BRG-09
   门后另派。
+- **落码注记（2026-11-28 晚，fix_statusbar_appearance_
+  toggle）**：探针清单增两件（同 UITestProbes 家族）：
+  `statusbar_appearance`——编程翻转窗口外观覆盖（不滚动、
+  不调引擎入口），量测引擎现答双向翻转的延迟（界 500ms，
+  payload 回 latencyMs/withinBound/外观翻转行数）；
+  `statusbar_band`——对 key window 图层直采带区条带，回
+  采样实色/亮度/采样口径决议/引擎现答（文本类深色面误判
+  的仲裁仪器）。构建期由 verify [53] SB-20 锁注册与机制
+  接线；装机判读格见 §7 状态栏四行。
 
 ### 6.2 U3 拖拽半面批（既定）
 
@@ -743,6 +752,10 @@ S1（EDT-05）+ LCH-01 + BRG-06 + BRG-03 抽样；**增量子集** =
 | 编辑页带下内容翻转（浅色模式滚深色封面/深色图过带 → 状态栏翻白字；滚回浅色区 → 复黑字） | SB-19（构建期接线锁） | 采样与消费链构建期可锁（verify [53] SB-19），带区实际栅格与翻转时序只能装机判读：桥回读 STATUSBAR flip 行须见 surface=editor src=pixel（滚动触发、lum 为封面带区实测值），用户目检字色跟随；归下一版装机格（fix_statusbar_band_content §五） |
 | 首页带下内容复核（图文卡/封面滚至顶部穿行带区时字色跟随带下实景） | SB-19（构建期接线锁） | 同上：桥回读 surface=root src=pixel 行 + 用户目检；归下一版装机格（fix_statusbar_band_content §五） |
 | 图片页采样四格不回退（适配/满幅 × 覆盖/未覆盖的 src/px 分账与 0.9.68 一致） | SB-18（构建期三态锁） | 暂缓泛化后图片面 defer/fallback 读数须仍为 surface=image 逐字形；装机回读核对，归下一版装机格（fix_statusbar_band_content §五） |
+| 外观双向零滚动翻转（浅→深、深→浅各一次，切换后不滚动、状态栏字色即时翻转） | SB-20（构建期收敛接线锁） | 桥探针 statusbar_appearance 自办：两相 flipped 皆真、latencyMs ≤ 500（界值论证见 fix_statusbar_appearance_toggle §六；实测值入账）、appearanceFlipLines ≥ 1；用户目检字色即时跟随。归 0.9.70 装机格 |
+| 冷进日志视窗即时答对（自设置族冷进 DiagLogPage，不滚动、不切后台，状态栏答与其带下实景一致） | SB-20（构建期收敛接线锁） | 桥探针 statusbar_band 仲裁：回采样 lum 与 sampleStyle 决议 vs 引擎现答三者对账（日志面带内实景构成与离屏渲染畸变之争以此格为终判，见 fix_statusbar_appearance_toggle §三留账）；用户目检字色。归 0.9.70 装机格 |
+| 回前台往返稳定性（任意面挂后台再回前台，答案即时且与往返前一致——往返不构成纠正手段） | SB-20（构建期前台单点锁） | 桥回读 STATUSBAR 行：往返后无迟到翻转（flip 行的 trigger 非前台迟到纠正）、现答与往返前一致；用户目检无闪变。归 0.9.70 装机格 |
+| 状态栏精度格（稀疏亮字黑底=日志面格 / 混合带半图半字 / 渐变半透明罩 / 深浅临界带，四格分类正确） | SB-19/SB-20（构建期采样与收敛锁） | 每格以 statusbar_band 回采样 lum/sampleStyle 与引擎现答对账 + 用户目检；误判一例即不算收口、须回聚合口径（分辨率/取样域/权重/阈值）校准。归 0.9.70 装机格 |
 | 玻璃模糊质感（深色/饱和图滚至编辑页眉钮与完成胶囊下、钮面应明显透出模糊图色——2026-11-28 再改判目标透出两端三档统一 16%：Web 罩层 alpha 0.84、原生反推 t 浅 0.60/暗 ≈0.543（合成 16% 在 Material 面纱上限浅 40%/暗 35% 内、构造可达），逐档账见 fix_glass_showthrough_16 与 fix_glass_blur_census 改判节；标题胶囊压图同判；首页头部压图文卡封面同判；浮层菜单/底表压内容应透出罩下内容色） | GL80（构建期玻璃栈单点 + 罩层再改判值锁；本线自带号 GL79，0.9.69 合并改号 GL80）/ §24（Web 玻璃单点锁） | 原生 Material 合成像素与 Web 真机 WKWebView 合成均不在驱动/无头证据面：无头侧已证 Web 合成按再改判值工作（probe_glass_blur 再改判后钮环红侧点 (255,214,214) 逐值命中 0.84 罩层预测 214、环 G 均值 215、胶囊压红点同值命中，Chromium 本机跑；WebKit/WPE 环境阻断待复跑——与初改判轮同因），原生侧合成式由构建期锁 + 补偿式账支撑；最终栅格观感只能装机同位复拍（与 18:19 截图同位：红封面压编辑钮；装机格与面纱 m 终判格合并登记：实测透出对 16% 账面核，偏离则按实测 m 重算 t），归下一版装机格（fix_glass_showthrough_16） |
 
 ---
