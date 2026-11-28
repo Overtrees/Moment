@@ -5,6 +5,7 @@
 pub mod backup;
 pub mod backup_zip;
 pub mod escape;
+pub mod hash;
 pub mod inline_editor;
 pub mod inline_html;
 pub mod mathml;
@@ -14,6 +15,7 @@ pub mod model;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
 pub use escape::{escape_attr, escape_text};
+pub use hash::{fnv1a_64, library_hash};
 pub use backup_zip::{
     read_backup_zip, read_backup_zip_migrated, write_backup_zip,
     write_backup_zip_with_quarantine, BackupPackage, BackupZipError, QUARANTINE_ENTRY,

@@ -79,31 +79,11 @@ pub type Result<T> = std::result::Result<T, StoreError>;
 /// 不兼容变更时递增此值，旧库在下次开库时自动整库重归一。
 pub const NORMALIZE_VERSION: u32 = 1;
 
-/// FNV-1a 64 位哈希（对账专用，非安全用途）：跨进程/跨
-/// 语言可复算（JS 侧探针以同算法独立核验），供迁移对账
-/// 的逐篇内容哈希与全库聚合哈希使用。
-pub fn fnv1a_64(bytes: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in bytes {
-        h ^= *b as u64;
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    h
-}
-
-/// 全库聚合哈希：逐篇 (id, memo_json 哈希）按 id 排序后
-/// 再 FNV 串联——顺序无关、内容敏感，对账两侧同口径。
-pub fn library_hash(per_memo: &[(String, u64)]) -> u64 {
-    let mut sorted: Vec<&(String, u64)> = per_memo.iter().collect();
-    sorted.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut buf = Vec::new();
-    for (id, h) in sorted {
-        buf.extend_from_slice(id.as_bytes());
-        buf.push(0);
-        buf.extend_from_slice(&h.to_le_bytes());
-    }
-    fnv1a_64(&buf)
-}
+/// 对账哈希（fnv1a_64 / library_hash）真源在
+/// moment_core::hash（补丁债 B-9 收口），此处保名再
+/// 出口——ffi / storage-worker / 本 crate 测试的
+/// moment_storage:: 路径与签名不变。
+pub use moment_core::{fnv1a_64, library_hash};
 
 /// sync_library 的差量统计（阶段二保存路径：全量快照入、
 /// 单行差量落库）。

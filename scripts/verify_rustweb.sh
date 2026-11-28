@@ -1408,9 +1408,38 @@ for name in ("blocks.rs", "diag.rs", "backup.rs"):
 if count("dioxus.send('fallback')", web_rs) or count("!navigator.share", web_rs):
     bad("B-3 JS-eval 分享串残留（backup 旧 try_share_zip 脚本形态应整删）")
 
+# B-9 对账哈希单点：core hash.rs 两函数在位；storage
+# 只许保名再出口（无本地定义）；persist 本地复刻零残
+# 留、改调单点；FNV 素数常量在对账面三文件（core /
+# storage / persist）中只许 hash.rs 一处（editor/model
+# 的 wiki 会话内指纹是同算法族的本地增量变体、无跨侧
+# 对账面，登记排除、不入本锁）。
+hsh = core / "hash.rs"
+if not hsh.exists():
+    bad("B-9 对账哈希单点缺失：crates/core/src/hash.rs")
+else:
+    ht = read(hsh)
+    if "pub fn fnv1a_64" not in ht: bad("B-9 fnv1a_64 定义缺失（core/hash.rs）")
+    if "pub fn library_hash" not in ht: bad("B-9 library_hash 定义缺失（core/hash.rs）")
+sto = read(root / "rust/crates/storage/src/lib.rs")
+if "pub fn fnv1a_64" in sto or "pub fn library_hash(per_memo" in sto:
+    bad("B-9 storage 本地哈希定义残留（应只保名再出口 core 单点）")
+if "pub use moment_core::{fnv1a_64, library_hash}" not in sto:
+    bad("B-9 storage 未保名再出口 moment_core::{fnv1a_64, library_hash}")
+per = read(src / "persist.rs")
+if "fn fnv1a_64" in per:
+    bad("B-9 persist 本地 fnv1a_64 复刻残留（应整删、改调 core 单点）")
+if "moment_core::fnv1a_64(" not in per:
+    bad("B-9 persist 未改调 moment_core::fnv1a_64")
+PRIME = "0000_0100_0000_01b3"
+n_prime = read(hsh).count(PRIME) if hsh.exists() else 0
+n_prime += sto.count(PRIME) + per.count(PRIME)
+if n_prime != 1:
+    bad(f"B-9 FNV 素数常量在对账面应恰 1 处（core/hash.rs，现 {n_prime}）")
+
 for m in fail: print(f"✗ {m}")
 if fail: sys.exit(1)
-print("✓ Web 收口单点锁（批五进行中）：B-1 转义、B-2 清单 MIME、B-3 分享/下载、B-4 时间基础单点在位、旧份零残留")
+print("✓ Web 收口单点锁（批五）：B-1 转义、B-2 清单 MIME、B-3 分享/下载、B-4 时间基础、B-9 对账哈希单点在位、旧份零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 

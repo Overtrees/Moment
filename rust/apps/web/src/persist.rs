@@ -514,10 +514,12 @@ mod tests {
 
     #[cfg(feature = "sqlite-backend")]
     #[test]
-    fn fnv1a_matches_storage_vectors() {
-        // 与 moment-storage::fnv1a_64 同口径的已知向量。
-        assert_eq!(fnv1a_64(b""), 0xcbf2_9ce4_8422_2325);
-        assert_eq!(fnv1a_64(b"a"), 0xaf63_dc4c_8601_ec8c);
+    fn fnv1a_matches_core_vectors() {
+        // 与 moment_core::fnv1a_64（对账哈希单点）同口径
+        // 的已知向量；实现已收口 core，本测守 web 消费面
+        // 引用的就是单点（补丁债 B-9）。
+        assert_eq!(moment_core::fnv1a_64(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(moment_core::fnv1a_64(b"a"), 0xaf63_dc4c_8601_ec8c);
     }
 
     #[cfg(feature = "sqlite-backend")]
@@ -541,20 +543,6 @@ mod tests {
         i.clear();
         assert_eq!(drift_counts(&s, &i), (2, 0));
     }
-}
-
-/// FNV-1a 64（对账口径）：与 moment-storage::fnv1a_64 同
-/// 常量同算法——web 包不依赖 storage crate（避免把
-/// rusqlite 拉进主 wasm），在此复刻并以 storage 原生测
-/// 试为口径源。
-#[cfg(feature = "sqlite-backend")]
-fn fnv1a_64(bytes: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in bytes {
-        h ^= *b as u64;
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    h
 }
 
 #[cfg(feature = "sqlite-backend")]
@@ -1491,7 +1479,7 @@ mod sqlite {
                 serde_json::from_str(&memos_json).map_err(|e| format!("idb parse: {e}"))?;
             for m in &backup.memos {
                 let typed = serde_json::to_string(m).map_err(|e| format!("reserialize: {e}"))?;
-                idb_hashes.insert(m.id.to_string(), fnv1a_64(typed.as_bytes()));
+                idb_hashes.insert(m.id.to_string(), moment_core::fnv1a_64(typed.as_bytes()));
             }
         }
         let (put, del) = drift_counts(&sqlite_hashes, &idb_hashes);
