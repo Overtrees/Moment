@@ -17734,69 +17734,19 @@ struct ImgTextBlockView: View {
                 // 卡，上图（整幅、高上限 468）下文（内边
                 // 距 12/14、14 号、行高 1.7）。
                 VStack(alignment: .leading, spacing: 0) {
-                    if block.fileId != nil
-                        || block.imageURL != nil {
-                        if let img = loader.image {
-                            // 整幅出血、直角（卡面裁外
-                            // 角）：自然高、上限 468 裁切。
-                            Color.clear
-                                .aspectRatio(
-                                    img.size.width
-                                        / max(img.size.height,
-                                              1),
-                                    contentMode: .fit)
-                                .frame(maxHeight: 468)
-                                .overlay {
-                                    // 动图承载（AUD-D-01）：
-                                    // fill 语义由 AnimImage-
-                                    // View 复刻、GIF 逐帧由
-                                    // UIImageView 驱动。
-                                    AnimImageView(
-                                        image: img,
-                                        mode: .scaleAspectFill)
-                                }
-                                // 图区子面按位取角（贴顶
-                                // 只圆上角、与文交界直角，
-                                // 内角规矩）。
-                                .clipShape(CornerRect(
-                                    tl: Radius.cardS,
-                                    tr: Radius.cardS))
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    tapImageArea()
-                                }
-                        } else {
-                            // 加载占位子面按位取角（贴
-                            // 顶只圆上角、交界直角）。
-                            CornerRect(tl: Radius.cardS,
-                                       tr: Radius.cardS)
-                                .fill(T.fillSubtle)
-                                .frame(height: 160)
-                        }
-                    } else {
-                        Text(Lang.t("media.add_image"))
-                            .font(.system(size: f13))
-                            .foregroundStyle(T.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 160)
-                            .background(T.fillSubtle)
-                            // 空占位子面按位取角（贴顶
-                            // 只圆上角）：真机实证无显
-                            // 式裁切时底角呈圆、与文条
-                            // 交界露白缺口（截图三，内
-                            // 角规矩 fix_lift_spacing.md）。
-                            .clipShape(CornerRect(
-                                tl: Radius.cardS,
-                                tr: Radius.cardS))
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                tapImageArea()
-                            }
-                    }
+                    imageArea
                     textLabel
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                 }
+                // 卡宽恒满栏（Web .img-text-card
+                // 块级 width 口径）：旧形态卡宽随
+                // 图区 fit 尺寸走、竖图被高钳反算
+                // 缩宽（真机约 78%、右侧露页底
+                // 空带），收口于此（fix_imgtext-
+                // card_fill_corners.md）。
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
                 .contentCard(radius: Radius.cardS)
             } else {
                 // Web .img-text-row 口径：左图占半幅整高、
@@ -17958,6 +17908,116 @@ struct ImgTextBlockView: View {
                 ui.draft = block.text
                 ui.editing = true
             }
+    }
+
+    /// 图区单点（fix_imgtextcard_fill_corners）：
+    /// 成图/加载/空态三态共用本容器——宽恒满
+    /// 卡、高由各态自洽（成图 HeightCapped-
+    /// Layout 同步派生 min(全宽自然高, 468)、
+    /// 占位恒 160 = Web .itc-placeholder）、
+    /// 接缝裁切只此一处（CornerRect 贴顶取
+    /// 角、与文交界直角，内角规矩）。三态内
+    /// 容一律前景层平铺（成图 AnimImageView
+    /// fill、占位 Rectangle 填充 + 空态文案
+    /// 居中），不再分支各写一份角值；空态旧
+    /// 式 Text.background 出面与显式裁切的
+    /// 栅格化交互使底角真机呈圆（≈13–17pt、
+    /// 显式裁切一代未动，fix_lift_spacing.md
+    /// 记机理 unknown），本批以「占位面改前
+    /// 景填充 + 裁切收口容器单点」构造性退
+    /// 役该出面方式（定案与分级见批报告）。
+    /// 高度口径沿革：初版以背景 Geometry-
+    /// Reader 量卡宽回写通道 + 首帧未量得
+    /// 不钳高的兜底特例派生，用户
+    /// 2026-11-28 18:50 补定「高度限制按原
+    /// 有」后核查改 Layout 同步派生——首帧
+    /// 即按容器宽出高、兜底特例与量测通道
+    /// 一并退役（核查账见批报告沿革段）。
+    private var imageArea: some View {
+        ZStack {
+            if let img = loader.image {
+                // 动图承载（AUD-D-01）：fill 语
+                // 义由 AnimImageView 复刻、GIF
+                // 逐帧由 UIImageView 驱动。
+                HeightCappedLayout(cap: 468) {
+                    AnimImageView(image: img,
+                                  mode: .scaleAspectFill)
+                }
+            } else {
+                Rectangle()
+                    .fill(T.fillSubtle)
+                    .frame(height: 160)
+                if block.fileId == nil
+                    && block.imageURL == nil {
+                    Text(Lang.t("media.add_image"))
+                        .font(.system(size: f13))
+                        .foregroundStyle(T.textSecondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .clipShape(CornerRect(tl: Radius.cardS,
+                              tr: Radius.cardS))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            // 点按门与旧三分支接线逐项等价：
+            // 成图/空态可点（tapImageArea 内
+            // 分流），加载态旧无手势、此态门
+            // 闭不点。
+            if loader.image != nil
+                || (block.fileId == nil
+                    && block.imageURL == nil) {
+                tapImageArea()
+            }
+        }
+    }
+}
+
+/// 图区高钳布局（fix_imgtextcard_fill_corners
+/// 高度核查改判）：子视图以「宽 = 提议宽、高
+/// 不限」量自然尺寸，容器高 = min(自然高,
+/// cap)，子视图按自然高垂直居中置入、超出
+/// 部分由容器 clipShape 裁去——Web .itc-
+/// img-wrap/img 的 max-height + overflow:
+/// hidden + object-fit:cover 的同步等价：
+/// 布局当场以容器宽派生高，无量测回写通道、
+/// 无首帧未钳特例（与 FlowLayout 同为本仓
+/// Layout 先例）。
+struct HeightCappedLayout: Layout {
+    var cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize,
+                      subviews: Subviews,
+                      cache: inout ()) -> CGSize {
+        guard let v = subviews.first
+        else { return .zero }
+        let nat = v.sizeThatFits(
+            ProposedViewSize(width: proposal.width,
+                             height: nil))
+        return CGSize(width: proposal.width
+                        ?? nat.width,
+                      height: min(nat.height, cap))
+    }
+
+    func placeSubviews(in bounds: CGRect,
+                       proposal: ProposedViewSize,
+                       subviews: Subviews,
+                       cache: inout ()) {
+        guard let v = subviews.first else { return }
+        let nat = v.sizeThatFits(
+            ProposedViewSize(width: bounds.width,
+                             height: nil))
+        // 垂直居中置入：钳高时上下对称裁切
+        // （cover 居中口径），未钳时 nat 高
+        // == 容器高、y 落 minY 不变。
+        v.place(at: CGPoint(
+                    x: bounds.minX,
+                    y: bounds.minY
+                        + (bounds.height
+                           - nat.height) / 2),
+                proposal: ProposedViewSize(
+                    width: bounds.width,
+                    height: nat.height))
     }
 }
 

@@ -3602,18 +3602,23 @@ else
   bad "S23-3 引用行内条回潮或文内缩漂移"
 fi
 # S23-4 内角规矩机制：CornerRect 按位取角形状
-# 在位；图文卡六子面、链接/音乐封面 + 骨架、
+# 在位；图文卡子面、链接/音乐封面 + 骨架、
 # gallery 瓦按位、首页图卡图区全走按位取角。
 # 沿革：2026-11-28 fix_native_gallery_batch——
 # gallery 图瓦角位改走 displayCount（含编辑态
 # 添加瓦的计数派生，逐项角位锁见 [77] GA77-4）；
 # 同日 fix_gallery_skeleton_spawn——添加瓦退
 # 役、角位计数回恒 items.count（逐项锁 GA77-1）。
+# 沿革二：2026-11-28 fix_imgtextcard_fill_
+# corners——图文卡（上下布局）三态子面收口图
+# 区容器单点，段内 CornerRect 总数 6→4（卡图
+# 区 3→1、混排 3 不变），下限同步改 4；逐点
+# 位与容器结构锁见 GA77-4 改判与 [79] IT79。
 IT=$(awk '/^struct ImgTextBlockView/,/^struct GlassCard/' "$SRC")
 CB=$(awk '/^struct CardBlockView/,/^struct InlinePlayerView/' "$SRC")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$SRC")
 if has 'struct CornerRect: Shape' "$SRC" \
-   && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 6 ] \
+   && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 4 ] \
    && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
    && echo "$GB" | grep -q '.clipShape(tileCorners(ix, items.count))' \
    && echo "$GB" | grep -q 'tileCorners(ix, 2)' \
@@ -5708,12 +5713,15 @@ if ! grep -qF 'overlayCard(radius: 22)' "$SRC" "$RESCUE" "$BSET"; then
 else
   bad "R31-4 overlayCard(radius: 22) 回潮"
 fi
-# R31-5 CornerRect 入参合法集：调用恰 10 处、
+# R31-5 CornerRect 入参合法集：调用恰 8 处、
 # 逐角入参只许 Radius.* / 0 / 条件式（裸数字
-# 直入即红，承 [23] 内角规矩）。
-if [ "$(grep -c 'CornerRect(' "$SRC")" = 10 ] \
+# 直入即红，承 [23] 内角规矩）。沿革：2026-
+# 11-28 fix_imgtextcard_fill_corners 图文卡
+# 三态收口图区容器单点、调用 10→8（卡图区
+# 3→1、余 7 处不变）。
+if [ "$(grep -c 'CornerRect(' "$SRC")" = 8 ] \
    && ! grep -qE '(tl|tr|bl|br): [0-9]' "$SRC"; then
-  ok "R31-5 CornerRect 10 处入参合法集（令牌/0）"
+  ok "R31-5 CornerRect 8 处入参合法集（令牌/0）"
 else
   bad "R31-5 CornerRect 计数或入参漂移"
 fi
@@ -11371,14 +11379,19 @@ else
 fi
 # GA77-4 复合卡接缝角逐点位普查（S23-4 计数锁
 # 的逐点位升级）：各复合卡段内 CornerRect 角位
-# 多重集与期望恒等——图文卡六子面（上下布局
-# 已填/加载/空占位只圆上角 tl+tr ×3；左右布局
-# 只圆左角 tl+bl ×3）、链接/音乐卡封面 + 骨架
+# 多重集与期望恒等——图文卡（上下布局图区收
+# 口容器单点 tl+tr ×1；左右布局只圆左角
+# tl+bl ×3）、链接/音乐卡封面 + 骨架
 # （tl+tr cardL ×2）、gallery tileCorners 四角
 # 条件式全在位、首页图卡图区（tl+tr grid ×1）。
 # 任一子面角位漂移（含接缝角误加圆角）即红；
 # 期望写于本断言内、独立于被测代码（实测基线
 # 2026-11-28 fix_native_gallery_batch 普查）。
+# 沿革：2026-11-28 fix_imgtextcard_fill_
+# corners 改判——图文卡三态（成图/加载/空态）
+# 子面各写一份角值的形态退役、三态收口图区
+# 容器单点，tl+tr 期望 ×3→×1；逐点位保护由
+# 本普查与 [79] IT79 容器结构锁双持、不降。
 GA77COUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 from collections import Counter
@@ -11394,7 +11407,7 @@ bad = []
 it = corners(seg("struct ImgTextBlockView",
                  "enum MediaGeom"))
 want_it = Counter({
-    "tl: Radius.cardS, tr: Radius.cardS": 3,
+    "tl: Radius.cardS, tr: Radius.cardS": 1,
     "tl: Radius.cardS, bl: Radius.cardS": 3})
 if it != want_it:
     bad.append(f"ImgText corners {dict(it)}")
@@ -11428,12 +11441,70 @@ PYEOF
 GA77CCODE=$?
 echo "$GA77COUT" | sed 's/^/  /'
 if [ "$GA77CCODE" = 0 ]; then
-  ok "GA77-4 接缝角逐点位（图文六面/链接音乐两面/gallery 四条件/首页图区）"
+  ok "GA77-4 接缝角逐点位（图文四面/链接音乐两面/gallery 四条件/首页图区）"
 else
   bad "GA77-4 接缝角点位漂移（见上 GA77-4 行）"
+fi
+
+echo "[79] 图文卡满宽 + 图区单点（fix_imgtextcard_fill_corners：卡宽恒满栏 / 图区三态收口容器单点 / 占位改前景出面 / 高派生公式）"
+# IT79 普查（ImgTextBlockView 段内，期望独立
+# 写于本断言）：① 满宽单点——卡分支 VStack 的
+# maxWidth 帧恰一处、图区容器定义恰一处、卡
+# 宽量测通道（areaW）全段零残留（高度核查改
+# 判：Layout 同步派生取代量测回写 + 首帧兜
+# 底，见批报告沿革段）；② 接缝单点——图区容
+# 器段内 CornerRect 恰 1 且为容器 clipShape、
+# 卡分支旧 fit 量法（aspectRatio）零残留、占
+# 位 .background 出面全段零残留；③ 高派生——
+# HeightCappedLayout(cap: 468) 调用与
+# min(nat.height, cap) 钳式、占位高 160 在
+# 位。负对照见批报告。
+IT79OUT=$(python3 - "$SRC" <<'PYEOF'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+seg = text.split("struct ImgTextBlockView", 1)[1] \
+          .split("enum MediaGeom", 1)[0]
+card = seg.split('if block.type == "imgTextCard"', 1)[1] \
+          .split("} else {", 1)[0]
+area = seg.split("private var imageArea: some View", 1)[1] \
+          .split("struct HeightCappedLayout", 1)[0]
+bad = []
+if seg.count("private var imageArea: some View") != 1:
+    bad.append("imageArea def != 1")
+if card.count(".frame(maxWidth: .infinity,") != 1:
+    bad.append("card maxWidth frame != 1")
+if "areaW" in seg:
+    bad.append("areaW measurement channel residue")
+n_cr = len(re.findall(r"CornerRect\(", area))
+if n_cr != 1:
+    bad.append(f"imageArea CornerRect {n_cr} != 1")
+if ".clipShape(CornerRect(tl: Radius.cardS," not in area:
+    bad.append("container clip missing")
+if ".aspectRatio(" in card:
+    bad.append("fit sizing residue in card branch")
+if ".background(T.fillSubtle)" in seg:
+    bad.append("background fillSubtle residue")
+if "HeightCappedLayout(cap: 468)" not in area:
+    bad.append("height cap layout call missing")
+if "min(nat.height, cap)" not in seg:
+    bad.append("height cap formula missing")
+if ".frame(height: 160)" not in area:
+    bad.append("placeholder height 160 missing")
+print(f"IT79 census: areaCornerRect={n_cr}")
+for b in bad:
+    print("IT79 DRIFT:", b)
+sys.exit(1 if bad else 0)
+PYEOF
+)
+IT79CODE=$?
+echo "$IT79OUT" | sed 's/^/  /'
+if [ "$IT79CODE" = 0 ]; then
+  ok "IT79 图文卡满宽单点 + 图区三态收口 + 高派生公式"
+else
+  bad "IT79 图文卡满宽/图区单点漂移（见上 IT79 行）"
 fi
 
 echo
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79])"; else echo "FAIL"; exit 1; fi
