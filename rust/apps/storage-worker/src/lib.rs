@@ -31,6 +31,32 @@ use moment_storage::{fnv1a_64, library_hash, Store};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
+/// 库纪元（口径恢复门，2026-11-28 定案，见
+/// docs/reports/fix_sqlite_caliber_restore.md）：meta
+/// `library_epoch` 记「本库最近一次被哪个纪元的构建
+/// 全量写入/收敛」。无此 meta = 纪元 0（2026-11-25~28
+/// 观察期构建及更早的库）——其后生产转入默认构建
+/// （纯 IDB 单写），那些库内容冻结在彼时而 IDB 续写
+/// 至今；恢复带旗标构建首启若凭旧迁移戳直读，旧库成
+/// 数据面、对账再以 SQLite 为准把 IDB 向下收敛 =
+/// 静默回滚。故判读：库已建立（迁移戳在位或
+/// has_library=1）而纪元非现行 → 判旧，门面强制以
+/// IDB 为源重迁（persist.rs load_state 的 caliber
+/// gate）。三个全量写入面（migrate / import_library /
+/// save_sync，皆全量收敛语义）在写入同笔盖现行纪元
+/// ——盖戳即断言「库内容已与应用当前库对齐」。
+/// 与 normalize_version 升戳同型；下次再遇同类口径
+/// 断裂，递增本常数即令全部存量库再判旧一次。
+pub const LIBRARY_EPOCH: &str = "1";
+pub const LIBRARY_EPOCH_KEY: &str = "library_epoch";
+
+/// 纪元判旧（纯函数，单测覆盖）：库已建立且纪元值非
+/// 现行（缺失/旧值/坏值同判）→ 旧；库未建立（全新）
+/// 不判旧（无库可旧，走常规首迁/种子路径）。
+pub fn library_epoch_stale(established: bool, epoch: Option<&str>) -> bool {
+    established && epoch != Some(LIBRARY_EPOCH)
+}
+
 const DB_NAME: &str = "moment.db";
 /// 改名前旧库文件名（2026-11-26 改名批 2）：仅作存量池
 /// 搬运来源，搬运校验通过即从旧池删除（见 migrate_pool）。
@@ -592,7 +618,14 @@ mod imp {
         };
         with_store(|store| {
             store
-                .replace_library(&backup, manifest_opt, &[("migration_stamp", &stamp)])
+                .replace_library(
+                    &backup,
+                    manifest_opt,
+                    &[
+                        ("migration_stamp", &stamp),
+                        (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                    ],
+                )
                 .map_err(|e| format!("replace: {e}"))?;
             // 回读对账：篇数与聚合哈希须与源侧逐值相等。
             let back = store.memo_hashes().map_err(|e| format!("readback: {e}"))?;
@@ -657,6 +690,12 @@ mod imp {
             store
                 .set_meta("has_library", "1")
                 .map_err(|e| format!("has_library: {e}"))?;
+            // sync 是全量收敛：落盘后库内容即应用当前
+            // 库，盖现行纪元（口径恢复门口径，见文件头
+            // LIBRARY_EPOCH 注）。
+            store
+                .set_meta(LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)
+                .map_err(|e| format!("library_epoch: {e}"))?;
             Ok(json!({
                 "upserted": stats.upserted,
                 "deleted": stats.deleted,
@@ -684,6 +723,11 @@ mod imp {
             store
                 .set_meta("has_library", "1")
                 .map_err(|e| format!("has_library: {e}"))?;
+            // 整库替换即全量写入面：盖现行纪元（同
+            // cmd_save_sync 口径）。
+            store
+                .set_meta(LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)
+                .map_err(|e| format!("library_epoch: {e}"))?;
             Ok(json!({ "memos": n, "ms": now_ms() - t0 }))
         })
     }
@@ -752,14 +796,27 @@ mod imp {
                 let has_library = store
                     .get_meta("has_library")
                     .map_err(|e| format!("has_library: {e}"))?;
+                let epoch = store
+                    .get_meta(LIBRARY_EPOCH_KEY)
+                    .map_err(|e| format!("library_epoch: {e}"))?;
                 // done 语义（阶段三）：迁移戳在位，或库已由
                 // 导入/保存路径建立（has_library）——后者同
                 // 为「迁移已无待办」状态，避免种子首存后次
                 // 启把自有库再当存量迁一遍。
+                // epoch_stale（口径恢复门）：库已建立而纪
+                // 元非现行 = 恢复前旧库，done 照旧回报、
+                // 由门面据 epoch_stale 强制重迁（见文件头
+                // LIBRARY_EPOCH 注）。
+                let established =
+                    stamp.is_some() || has_library.as_deref() == Some("1");
                 Ok(json!({
-                    "done": stamp.is_some() || has_library.as_deref() == Some("1"),
+                    "done": established,
                     "stamp": stamp,
                     "has_library": has_library,
+                    "epoch_stale": library_epoch_stale(
+                        established,
+                        epoch.as_deref(),
+                    ),
                 }))
             }),
             "memo_hashes" => cmd_memo_hashes(),
@@ -783,6 +840,133 @@ mod imp {
             }),
             other => Err(format!("unknown cmd {other}")),
         }
+    }
+}
+
+#[cfg(test)]
+mod caliber_epoch_tests {
+    use super::*;
+    use moment_core::{BackupFile, Memo};
+
+    fn memo(id: &str, title: &str) -> Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id,
+            "title": title,
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-01-01T00:00:00.000Z",
+            "doc": [{ "type": "paragraph", "children": [{ "text": "x" }] }]
+        }))
+        .unwrap()
+    }
+
+    fn backup(memos: Vec<Memo>) -> BackupFile {
+        BackupFile {
+            version: 2,
+            exported_at: None,
+            memos,
+            avatars: None,
+        }
+    }
+
+    /// status 判读入参复算（与 dispatch 的
+    /// migration_status 同口径：established 与纪元值
+    /// 都取自 meta 实读）。
+    fn stale_of(store: &Store) -> bool {
+        let stamp = store.get_meta("migration_stamp").unwrap();
+        let has_library = store.get_meta("has_library").unwrap();
+        let epoch = store.get_meta(LIBRARY_EPOCH_KEY).unwrap();
+        let established = stamp.is_some() || has_library.as_deref() == Some("1");
+        library_epoch_stale(established, epoch.as_deref())
+    }
+
+    #[test]
+    fn epoch_predicate() {
+        assert!(library_epoch_stale(true, None));
+        assert!(library_epoch_stale(true, Some("0")));
+        assert!(library_epoch_stale(true, Some("garbage")));
+        assert!(!library_epoch_stale(true, Some(LIBRARY_EPOCH)));
+        assert!(!library_epoch_stale(false, None));
+        assert!(!library_epoch_stale(false, Some("0")));
+    }
+
+    /// 夹具：旧戳 SQLite 库（窗口期迁移落盘形态：只有
+    /// migration_stamp、无纪元，内容冻结在旧态）+ 其
+    /// 后 IDB 续写的新态——门判旧 → 按 cmd_migrate 同
+    /// 口径（replace + stamp/纪元同笔）重迁 → 读到的
+    /// 必须是 IDB 侧新内容、纪元盖现行、再判不旧。
+    #[test]
+    fn stale_library_is_remigrated_from_idb() {
+        let mut store = Store::open_in_memory().unwrap();
+        let old_stamp =
+            "{\"source\":\"idb\",\"memos\":1,\"hash\":\"111\",\"at\":1764000000000}";
+        store
+            .replace_library(
+                &backup(vec![memo("m-old", "旧篇")]),
+                None,
+                &[("migration_stamp", old_stamp)],
+            )
+            .unwrap();
+        assert!(stale_of(&store), "旧戳库必须判旧");
+        // IDB 当前态：旧篇已改题 + 新增一篇（默认构建
+        // 期 IDB 单写续写）。
+        let idb_now = backup(vec![memo("m-old", "旧篇改"), memo("m-new", "新篇")]);
+        let new_stamp =
+            "{\"source\":\"idb\",\"memos\":2,\"hash\":\"222\",\"at\":1764600000000}";
+        store
+            .replace_library(
+                &idb_now,
+                None,
+                &[
+                    ("migration_stamp", new_stamp),
+                    (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                ],
+            )
+            .unwrap();
+        let memos_now = store.list_memos().unwrap();
+        let titles: Vec<&str> = memos_now
+            .iter()
+            .map(|m| m.title.as_deref().unwrap_or(""))
+            .collect();
+        assert!(
+            titles.contains(&"新篇"),
+            "重迁后必须读到 IDB 新内容: {titles:?}"
+        );
+        assert!(
+            titles.contains(&"旧篇改"),
+            "IDB 侧改题必须生效: {titles:?}"
+        );
+        assert!(
+            !titles.contains(&"旧篇"),
+            "冻结旧态不得残留: {titles:?}"
+        );
+        assert!(!stale_of(&store), "重迁盖戳后不得再判旧");
+    }
+
+    /// 导入建立的库（无迁移戳、has_library=1、无纪
+    /// 元）同判旧；全量收敛盖纪元后判不旧。
+    #[test]
+    fn import_established_library_stale_until_stamped() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .replace_library(&backup(vec![memo("m-imp", "导入篇")]), None, &[])
+            .unwrap();
+        store.set_meta("has_library", "1").unwrap();
+        assert!(stale_of(&store));
+        store
+            .sync_library(&backup(vec![memo("m-imp", "导入篇")]))
+            .unwrap();
+        store.set_meta("has_library", "1").unwrap();
+        store
+            .set_meta(LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)
+            .unwrap();
+        assert!(!stale_of(&store));
+    }
+
+    /// 全新库（什么都没有）不判旧。
+    #[test]
+    fn fresh_store_not_stale() {
+        let store = Store::open_in_memory().unwrap();
+        assert!(!stale_of(&store));
     }
 }
 

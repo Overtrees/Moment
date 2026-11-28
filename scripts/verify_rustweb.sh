@@ -389,7 +389,13 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4211959
+WASM_BUDGET=4220151
+# 2026-11-28 口径恢复批续更：sqlite 构建自 0.9.63
+# （9b2efd68ee 实测 4,210,674 B）后未再出包，其间 Web
+# 各批（浅色背景/画廊添加瓦/启动指纹缓存等，均只在默
+# 认构建上量过）与本批 caliber gate 门代码使带旗标
+# 主 wasm 实测 4,215,642 B，较上代 sqlite 实测增长
+# 4,968 B，逐项可归因；主预算按归因增长续加 8 KiB。
 # 2026-11-25 无痕被挡根治批续更：install 结构化分类 +
 # 会话 IDB 降级 + 默认池探用 + 池指纹 Web Locks 串行化使
 # 主 wasm 较生产 3a0665fb96（4,183,634 B）增长 15,947 B
@@ -1072,6 +1078,21 @@ grep -q 'moment_pool_v1' "$WEB/src/persist.rs" || bad "persist 缺池分区指�
 grep -q 'fn resolve_pool_id' "$WEB/src/persist.rs" || bad "persist 缺池 id 解析入口"
 grep -q 'opfs-moment-' "$ROOT/rust/apps/storage-worker/src/lib.rs" || bad "storage-worker 未按指纹参数化新名池目录"
 grep -q 'opfs-sahpool-' "$ROOT/rust/apps/storage-worker/src/lib.rs" || bad "storage-worker 缺旧名指纹池搬运来源"
+# 口径恢复门（2026-11-28 定案，fix_sqlite_caliber_
+# restore）：库纪元判旧 + 门面强制重迁——Worker 三个
+# 全量写入面（migrate/import_library/save_sync）盖纪
+# 元、migration_status 回报 epoch_stale、persist 据之
+# 触发 force_migrate 并分开记 caliber gate 两行；
+# build.sh 旗标默认 1（生产口径防呆，=0 仅本地调试、
+# 产物禁部署）。
+grep -q 'pub const LIBRARY_EPOCH' "$SWK/src/lib.rs" || bad "storage-worker 缺库纪元常数 LIBRARY_EPOCH（口径恢复门）"
+grep -q 'fn library_epoch_stale' "$SWK/src/lib.rs" || bad "storage-worker 缺纪元判旧纯函数 library_epoch_stale"
+grep -q '"epoch_stale"' "$SWK/src/lib.rs" || bad "storage-worker migration_status 未回报 epoch_stale"
+EPOCH_STAMPS="$(grep -c 'LIBRARY_EPOCH_KEY, LIBRARY_EPOCH' "$SWK/src/lib.rs")"
+[ "$EPOCH_STAMPS" -ge 3 ] || bad "storage-worker 盖纪元点位不足 3（migrate/import/save_sync 三面应齐）：$EPOCH_STAMPS"
+grep -q 'caliber gate: pre-restore library epoch stale' "$WEB/src/persist.rs" || bad "persist 缺 caliber gate 触发行（epoch_stale 应触发强制重迁）"
+grep -q 'caliber gate recovered' "$WEB/src/persist.rs" || bad "persist 缺 caliber gate 恢复行"
+grep -q 'SQLITE_BUILD="${MOMENT_SQLITE:-1}"' "$WEB/build.sh" || bad "build.sh 旗标默认不是 1（生产口径：默认带 MOMENT_SQLITE）"
 # 改名批 2 的 Web 侧两处搬运：localStorage 键由 index.html
 # 首个经典脚本逐键搬运（新为准、确认后才删旧）；IDB 库名
 # 由 idb.rs 首次开库时整库搬运（计数核对后删旧库、失败

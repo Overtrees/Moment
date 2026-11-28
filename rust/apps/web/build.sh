@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Rust Web 构建：cargo release → wasm-bindgen → dist（壳 +
 # 语言包）。部署：deploy_api.py dist canopies-moment
-# MOMENT_SQLITE=1：附加 sqlite-backend feature 与存储
-# Worker 构建段（阶段二演练构建；默认构建不带、行为不变）。
+# 构建口径（2026-11-28 定案，见 docs/reports/
+# fix_sqlite_caliber_restore.md）：生产恒带 MOMENT_SQLITE
+# ——sqlite-backend feature 与存储 Worker 构建段是生产
+# 形态（SQLite 双写观察期判据只在带旗标构建下可达），
+# 故默认即 1。MOMENT_SQLITE=0 仅本地调试用，其产物禁
+# 止部署；2026-11-28 浅色批起生产曾因旗标名漂移静默
+# 出默认构建、观察计数停计，勿再以「不带旗标」出包。
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
 WEB_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$WEB_DIR/../.."
-if [ "${MOMENT_SQLITE:-0}" = "1" ]; then
+SQLITE_BUILD="${MOMENT_SQLITE:-1}"
+if [ "$SQLITE_BUILD" = "1" ]; then
   cargo build -p moment-web --target wasm32-unknown-unknown --release --features sqlite-backend
 else
   cargo build -p moment-web --target wasm32-unknown-unknown --release
@@ -55,11 +61,11 @@ cat > dist/_headers <<EOF
 /snippets/*
   Cache-Control: public, max-age=31536000, immutable
 EOF
-if [ "${MOMENT_SQLITE:-0}" = "1" ]; then
+if [ "$SQLITE_BUILD" = "1" ]; then
   # 存储 Worker（Dedicated Worker + SAHPool + Store 本体，
   # 独立 workspace 的 moment-storage-worker）→
   # dist/storage-worker/；资产进 sw CORE 与主戳同代换版。
-  command -v clang >/dev/null || { echo "MOMENT_SQLITE=1 需要 clang（sqlite-wasm-rs 编 C 侧）" >&2; exit 1; }
+  command -v clang >/dev/null || { echo "带旗标构建需要 clang（sqlite-wasm-rs 编 C 侧）" >&2; exit 1; }
   (cd ../storage-worker && cargo build --release --target wasm32-unknown-unknown)
   mkdir -p dist/storage-worker/pkg
   wasm-bindgen --target web --out-dir dist/storage-worker/pkg --out-name moment_storage_worker ../storage-worker/target/wasm32-unknown-unknown/release/moment_storage_worker.wasm

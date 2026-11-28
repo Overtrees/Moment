@@ -283,8 +283,10 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 
 ### 3.9 Web 侧流程（一行版，细节见 CONTEXT.md 与开发规范第四节）
 
-构建 `bash rust/apps/web/build.sh`（SQLite 构建加
-`MYNOTE_SQLITE=1`）→ 静态门 `bash scripts/verify_rustweb.sh`
+构建 `bash rust/apps/web/build.sh`（生产口径恒带
+`MOMENT_SQLITE=1`，build.sh 默认即 1；`=0` 仅本地调试、
+产物禁部署——2026-11-28 口径对账定案，见
+docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_rustweb.sh`
 → 部署器出归档并以 `verify_live` 核对 LIVE == ARCHIVE →
 天气双 key 每次部署重新注入 → 浏览器全量回归
 `bash tests/run_all_tests.sh`（在 tree / box 上跑，不在本机）。
