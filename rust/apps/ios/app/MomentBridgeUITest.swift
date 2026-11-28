@@ -900,6 +900,21 @@ final class UITestDriver {
                 steps: UITestScenarioImageCards
                     .steps),
             UITestScenarioDef(
+                name: "image_reentry_cache_direct",
+                fixture: .mediaOpen,
+                grades: grades(
+                    "EDT-62（fix_image_card_"
+                    + "skeleton_flash）：含本地图备忘"
+                    + "首进预热后关篇重进——图块与图"
+                    + "文卡两面 hasImage + viaCache"
+                    + "（解码缓存同步直达机制键）+ "
+                    + "tone 判身份，注册面 proven；"
+                    + "首帧像素呈现（骨架可见帧数）"
+                    + "不在证据面——机制键锁直达路"
+                    + "径、可见帧由真机装机格终判。"),
+                steps: UITestScenarioImageReentry
+                    .steps),
+            UITestScenarioDef(
                 name: "settings_surface_roundtrip",
                 fixture: .title,
                 grades: grades(
@@ -6909,6 +6924,179 @@ enum UITestScenarioImageCards {
             openLeg(label: "imgTextCard area",
                     block: b, expectFid: b.fileId)
                 .body(ctx, done)
+        }
+    }
+}
+
+// ── image_reentry_cache_direct（EDT-62）──
+// 首进（冷）预热至两面出图 → 关篇 → 重进：断
+// 言两面（image.block 图块 / image.imgtext 图
+// 文卡）出图皆经解码缓存同步直达（viaCache 机
+// 制键）且 tone 为夹具本色。旧路（loader 恒异
+// 步取字节、缓存只在取后被咨询）下 viaCache 恒
+// false、此景必红；像素级骨架可见帧不在本景证
+// 据面（grades 注），由装机格真机终判。
+
+enum UITestScenarioImageReentry {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func faceState(
+        _ id: String, _ instance: String,
+        _ key: String) -> String? {
+        UITestRegistry.shared.entry(
+            id: id, instance: instance)?
+            .state[key]?()
+    }
+
+    /// 夹具两块 id（图块 fid 形 / 图文卡）。
+    static func blockIds(
+        _ ctx: UITestRunContext
+    ) -> (img: String, itc: String)? {
+        guard let ed = UITestShared
+                .seatedEditor(ctx),
+              let img = ed.blocks.first(where: {
+                  $0.type == "image"
+                      && $0.fileId != nil
+              }),
+              let itc = ed.blocks.first(where: {
+                  $0.type == "imgTextCard"
+              })
+        else { return nil }
+        return (img.id, itc.id)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            warmStep(),
+            UITestShared.closeStep(),
+            UITestShared.openStep(),
+            reentryStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 冷进预热：两面出图（异步路）即缓存就绪。
+    static func warmStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "cold entry warms decode cache") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let ids = blockIds(ctx) else {
+                out.ok = false
+                out.note = "fixture blocks missing"
+                done(out)
+                return
+            }
+            ctx.store["reentryImgId"] = ids.img
+            ctx.store["reentryItcId"] = ids.itc
+            ctx.poll(timeoutMs: 8000) {
+                faceState("image.block", ids.img,
+                          "hasImage") == "true"
+                    && faceState("image.imgtext",
+                                 ids.itc,
+                                 "hasImage") == "true"
+            } done: { ok in
+                out.assertions.append(a(
+                    "cold_images_ready", ok,
+                    "both hasImage=true",
+                    "block="
+                    + (faceState("image.block",
+                                 ids.img, "hasImage")
+                       ?? "none")
+                    + " itc="
+                    + (faceState("image.imgtext",
+                                 ids.itc, "hasImage")
+                       ?? "none")))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 重进判读：两面出图 + viaCache 机制键 +
+    /// tone 身份（图块 = 夹具红、图文卡 = 夹具
+    /// 绿，mediaOpen 夹具序）。
+    static func reentryStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "reentry via cache direct") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store[
+                    "reentryImgId"] as? String,
+                  let itcId = ctx.store[
+                    "reentryItcId"] as? String
+            else {
+                out.ok = false
+                out.note = "warm ids missing"
+                done(out)
+                return
+            }
+            ctx.poll(timeoutMs: 5000) {
+                faceState("image.block", imgId,
+                          "hasImage") == "true"
+                    && faceState("image.imgtext",
+                                 itcId,
+                                 "hasImage") == "true"
+            } done: { ok in
+                out.assertions.append(a(
+                    "reentry_images_ready", ok,
+                    "both hasImage=true",
+                    "block="
+                    + (faceState("image.block",
+                                 imgId, "hasImage")
+                       ?? "none")
+                    + " itc="
+                    + (faceState("image.imgtext",
+                                 itcId, "hasImage")
+                       ?? "none")))
+                let bVia = faceState(
+                    "image.block", imgId, "viaCache")
+                let iVia = faceState(
+                    "image.imgtext", itcId, "viaCache")
+                out.assertions.append(a(
+                    "reentry_block_via_cache",
+                    bVia == "true",
+                    "viaCache=true",
+                    bVia ?? "none"))
+                out.assertions.append(a(
+                    "reentry_itc_via_cache",
+                    iVia == "true",
+                    "viaCache=true",
+                    iVia ?? "none"))
+                let bTone = faceState(
+                    "image.block", imgId, "tone")
+                let iTone = faceState(
+                    "image.imgtext", itcId, "tone")
+                out.assertions.append(a(
+                    "reentry_block_tone",
+                    bTone
+                        == UITestFixtureTemplate
+                            .mediaTones[0],
+                    UITestFixtureTemplate
+                        .mediaTones[0],
+                    bTone ?? "none"))
+                out.assertions.append(a(
+                    "reentry_itc_tone",
+                    iTone
+                        == UITestFixtureTemplate
+                            .mediaTones[1],
+                    UITestFixtureTemplate
+                        .mediaTones[1],
+                    iTone ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
         }
     }
 }

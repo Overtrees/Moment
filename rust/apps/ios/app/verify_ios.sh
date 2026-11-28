@@ -4637,11 +4637,12 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 十九景名集与登记
+# patch_debt §九.4）：catalog 二十景名集与登记
 # 期望恒等（期望出处：plan_selftest_coverage
 # 矩阵 §6 + U4a/U2/U3/U5 各批报告 + 0.9.66 两
 # 景定案报告 + EDT-63（fix_native_gallery_
-# batch），写于本断言内、独立于被测代码）；
+# batch）+ EDT-62（fix_image_card_skeleton_
+# flash），写于本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
 # 逐名查注册在位，景体空转（steps 返回 [] 或
@@ -4671,6 +4672,7 @@ want = {
     "home_search_cycle", "home_surface_roundtrip",
     "home_list_actions", "image_page_open",
     "image_page_open_cards",
+    "image_reentry_cache_direct",
     "settings_surface_roundtrip",
 }
 bad = []
@@ -4704,7 +4706,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（十九景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -11789,5 +11791,102 @@ else
   bad "DC81-1 归档胶囊几何漂移（内距/字号/固定宽）：$DC81OUT"
 fi
 
+echo "[82] 图片重进骨架闪根治（fix_image_card_skeleton_flash：解码缓存同步探查直达 / SVG 光栅回存 / 注册面 viaCache 机制键 + EDT-62 场景）"
+# SF82-1/2/3 派生普查（python 计点为零、不入
+# [73] 棘轮存量，同 [81] 组纪律）：管线三件——
+# ① MediaDecode 同步探查（只查缓存、无解码/
+# 取字节）+ 回存在位；② ImageLoader.load 内
+# 探查点先于两条异步派发（全局队列取字节 /
+# URLSession）；③ publish 的 SVG 支回存恰一
+# 处且在光栅调用之后。
+SF82OUT=$(python3 - "$SRC" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+a = src.find("enum MediaDecode")
+b = src.find("/// 块内动图承载", a)
+md = src[a:b] if a >= 0 and b > a else ""
+if not md:
+    problems.append("MediaDecode segment missing")
+else:
+    if "static func cachedImage(" not in md:
+        problems.append("cachedImage probe missing")
+    if "static func store(" not in md:
+        problems.append("store missing")
+    ci = md.find("static func cachedImage(")
+    if ci >= 0:
+        cend = md.find("\n    static func", ci + 10)
+        cbody = md[ci:cend if cend > ci else len(md)]
+        if "cache.object(forKey:" not in cbody:
+            problems.append("probe does not read cache")
+        if "decode(" in cbody or "attachmentData" in cbody:
+            problems.append("probe decodes or fetches (not sync)")
+a = src.find("final class ImageLoader")
+b = src.find("/// 自检读面用图主色调", a)
+ld = src[a:b] if a >= 0 and b > a else ""
+if not ld:
+    problems.append("ImageLoader segment missing")
+else:
+    p = ld.find("MediaDecode.cachedImage(")
+    g = ld.find("DispatchQueue.global(qos: .userInitiated).async")
+    u = ld.find("URLSession.shared.dataTask")
+    if p < 0:
+        problems.append("loader probe call missing")
+    else:
+        if not (g > p and u > p):
+            problems.append("probe not before async dispatch")
+    if "viaCache = true" not in ld:
+        problems.append("viaCache mark missing in loader")
+    pa = ld.find("private func publish(")
+    pb = ld.find("private func deliver(", pa)
+    pub = ld[pa:pb] if pa >= 0 and pb > pa else ""
+    if not pub:
+        problems.append("publish segment missing")
+    else:
+        r = pub.find("SvgRasterizer.shared.rasterize")
+        s = pub.find("MediaDecode.store(")
+        if r < 0 or s < 0 or s < r:
+            problems.append("svg store missing or before rasterize")
+    if src.count("MediaDecode.store(") != 1:
+        problems.append("MediaDecode.store( count != 1")
+if problems:
+    print("SF82 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SF82 OK")
+PYEOF
+)
+if [ "$SF82OUT" = "SF82 OK" ]; then
+  ok "SF82-1/2/3 管线单点：同步探查（纯缓存读）先于异步派发 + SVG 回存恰一处"
+else
+  bad "SF82-1/2/3 图片直达管线漂移：$SF82OUT"
+fi
+# SF82-4 注册面与场景：viaCache 键三面在位
+# （item/block/imgtext）+ image.imgtext 面新
+# 设 + EDT-62 场景登记。
+SF82BOUT=$(python3 - "$SRC" "$UITEST" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+uit = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+if src.count('"viaCache"') < 3:
+    problems.append("viaCache surface keys < 3")
+if '"image.imgtext"' not in src:
+    problems.append("image.imgtext surface missing")
+if "image_reentry_cache_direct" not in uit:
+    problems.append("scenario not registered")
+if "UITestScenarioImageReentry" not in uit:
+    problems.append("scenario impl missing")
+if problems:
+    print("SF82-4 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SF82-4 OK")
+PYEOF
+)
+if [ "$SF82BOUT" = "SF82-4 OK" ]; then
+  ok "SF82-4 注册面 viaCache 三面 + image.imgtext 面 + EDT-62 场景登记"
+else
+  bad "SF82-4 注册面/场景漂移：$SF82BOUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82])"; else echo "FAIL"; exit 1; fi
