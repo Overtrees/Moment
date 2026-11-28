@@ -455,11 +455,7 @@ pub(super) fn handle_bridge_msg(
             } else if let Some((src, off)) =
                 op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit)
             {
-                let esc = src
-                    .replace('&', "&amp;")
-                    .replace('<', "&lt;")
-                    .replace('>', "&gt;")
-                    .replace('\n', "<br>");
+                let esc = moment_core::escape_text(&src).replace('\n', "<br>");
                 dom_set.set(Some((bid.to_string(), esc, off)));
             }
             persist.call(doc.read().clone(), title.read().clone(), data);

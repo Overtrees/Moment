@@ -118,20 +118,6 @@ fn marks_of(node: &Node) -> Marks {
     }
 }
 
-fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 fn unescape(text: &str) -> String {
     text.replace("&lt;", "<")
         .replace("&gt;", ">")
@@ -183,7 +169,7 @@ fn write_node(node: &Node, out: &mut String) {
         let safe = safe_http_url(url);
         if !safe.is_empty() {
             out.push_str("<a href=\"");
-            out.push_str(&escape(&safe));
+            out.push_str(&crate::escape::escape_attr(&safe));
             out.push_str("\">");
         }
         if let Some(kids) = &node.children {
@@ -218,7 +204,7 @@ fn write_node(node: &Node, out: &mut String) {
                 out.push_str("<mark class=\"moment-highlight\">");
             }
             out.push_str(&open);
-            out.push_str(&escape(&seg).replace('\n', "<br>"));
+            out.push_str(&crate::escape::escape_text(&seg).replace('\n', "<br>"));
             out.push_str(&close);
             if hi {
                 out.push_str("</mark>");

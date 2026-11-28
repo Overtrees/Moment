@@ -113,20 +113,6 @@ fn literal_wraps(node: &Node, text: &str) -> (String, String) {
     (open, close)
 }
 
-fn escape_html(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 /// 链接文字的字面转义（原版 inline_link 口径）：`\`、`[`、`]
 /// 反斜杠转义，换行折成空格。
 fn escape_link_text(text: &str) -> String {
@@ -205,7 +191,7 @@ fn any_underline(nodes: &[Node]) -> bool {
 /// 全字面：折字面后整段转义；仅下划线段以 <u> 元素承载。
 pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
     if !any_underline(nodes) {
-        return escape_html(&fold_literal(nodes, false)).replace('\n', "<br>");
+        return crate::escape::escape_text(&fold_literal(nodes, false)).replace('\n', "<br>");
     }
     let mut out = String::new();
     write_editor_nodes(nodes, &mut out);
@@ -219,7 +205,7 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String) {
     let flush = |plain: &mut Vec<&Node>, out: &mut String| {
         if !plain.is_empty() {
             let lit: Vec<Node> = plain.drain(..).cloned().collect();
-            out.push_str(&escape_html(&fold_literal(&lit, false)).replace('\n', "<br>"));
+            out.push_str(&crate::escape::escape_text(&fold_literal(&lit, false)).replace('\n', "<br>"));
         }
     };
     for n in nodes {
@@ -231,7 +217,7 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String) {
             inner.push_str(n.text.as_deref().unwrap_or(""));
             inner.push_str(&close);
             out.push_str("<u>");
-            out.push_str(&escape_html(&inner).replace('\n', "<br>"));
+            out.push_str(&crate::escape::escape_text(&inner).replace('\n', "<br>"));
             out.push_str("</u>");
         } else if n.text.is_some() || n.block_type() == Some("link") {
             plain.push(n);

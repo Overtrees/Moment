@@ -2182,33 +2182,6 @@ struct Ctx {
     frac_clamp: bool,
 }
 
-fn esc_text(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
-fn esc_attr(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 /// em 数值 → 属性字符串（最多 3 位小数，去尾零）。
 fn em_str(v: f32) -> String {
     let s = format!("{v:.3}");
@@ -2244,14 +2217,14 @@ fn variant_color_attrs(ctx: &Ctx) -> String {
         s.push_str(&format!(" mathvariant=\"{v}\""));
     }
     if let Some(c) = &ctx.color {
-        s.push_str(&format!(" mathcolor=\"{}\"", esc_attr(c)));
+        s.push_str(&format!(" mathcolor=\"{}\"", crate::escape::escape_attr(c)));
     }
     s
 }
 
 fn color_attr(ctx: &Ctx) -> String {
     match &ctx.color {
-        Some(c) => format!(" mathcolor=\"{}\"", esc_attr(c)),
+        Some(c) => format!(" mathcolor=\"{}\"", crate::escape::escape_attr(c)),
         None => String::new(),
     }
 }
@@ -2301,33 +2274,33 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
             }
         }
         Node::Ident(s) => {
-            out.push_str(&format!("<mi{}>{}</mi>", variant_color_attrs(ctx), esc_text(s)));
+            out.push_str(&format!("<mi{}>{}</mi>", variant_color_attrs(ctx), crate::escape::escape_text(s)));
         }
         Node::Num(s) => {
-            out.push_str(&format!("<mn{}>{}</mn>", variant_color_attrs(ctx), esc_text(s)));
+            out.push_str(&format!("<mn{}>{}</mn>", variant_color_attrs(ctx), crate::escape::escape_text(s)));
         }
         Node::Op(s) => {
-            out.push_str(&format!("<mo{}>{}</mo>", variant_color_attrs(ctx), esc_text(s)));
+            out.push_str(&format!("<mo{}>{}</mo>", variant_color_attrs(ctx), crate::escape::escape_text(s)));
         }
         Node::TextRun(s) => {
-            out.push_str(&format!("<mtext{}>{}</mtext>", color_attr(ctx), esc_text(s)));
+            out.push_str(&format!("<mtext{}>{}</mtext>", color_attr(ctx), crate::escape::escape_text(s)));
         }
         Node::Sym { glyph, mi } => {
             let tag = if *mi { "mi" } else { "mo" };
             out.push_str(&format!(
                 "<{tag}{}>{}</{tag}>",
                 variant_color_attrs(ctx),
-                esc_text(glyph)
+                crate::escape::escape_text(glyph)
             ));
         }
         Node::Func { name, .. } => {
-            out.push_str(&format!("<mo{}>{}</mo>", color_attr(ctx), esc_text(name)));
+            out.push_str(&format!("<mo{}>{}</mo>", color_attr(ctx), crate::escape::escape_text(name)));
         }
         Node::BigOp { glyph, .. } => {
             out.push_str(&format!(
                 "<mo largeop=\"true\"{}>{}</mo>",
                 color_attr(ctx),
-                esc_text(glyph)
+                crate::escape::escape_text(glyph)
             ));
         }
         Node::SizedDelim { glyph, level, form } => {
@@ -2366,7 +2339,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
             out.push_str(&format!(
                 "<mpadded height=\"{strut_h}\" depth=\"{strut_d}\"><mo{fence_attr}{form_attr} stretchy=\"false\" mathsize=\"{size}\"{}>{}</mo></mpadded>",
                 variant_color_attrs(ctx),
-                esc_text(glyph)
+                crate::escape::escape_text(glyph)
             ));
         }
         Node::Frac {
@@ -2505,14 +2478,14 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
             if let Some(o) = open {
                 out.push_str(&format!(
                     "<mo fence=\"true\" stretchy=\"true\">{}</mo>",
-                    esc_text(o)
+                    crate::escape::escape_text(o)
                 ));
             }
             emit(body, ctx, out);
             if let Some(c) = close {
                 out.push_str(&format!(
                     "<mo fence=\"true\" stretchy=\"true\">{}</mo>",
-                    esc_text(c)
+                    crate::escape::escape_text(c)
                 ));
             }
             out.push_str("</mrow>");
@@ -2530,7 +2503,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
                 out.push_str(&format!(
                     "<mo accent=\"true\"{}>{}</mo>",
                     color_attr(ctx),
-                    esc_text(glyph)
+                    crate::escape::escape_text(glyph)
                 ));
             } else {
                 out.push_str(&format!("<{tag}>"));
@@ -2538,7 +2511,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
                 out.push_str(&format!(
                     "<mo stretchy=\"true\"{}>{}</mo>",
                     color_attr(ctx),
-                    esc_text(glyph)
+                    crate::escape::escape_text(glyph)
                 ));
             }
             out.push_str(&format!("</{tag}>"));
@@ -2570,7 +2543,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
                 if let Some(o) = open {
                     out.push_str(&format!(
                         "<mo fence=\"true\" stretchy=\"true\">{}</mo>",
-                        esc_text(o)
+                        crate::escape::escape_text(o)
                     ));
                 }
             }
@@ -2697,7 +2670,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
             } else {
                 col_align.clone()
             };
-            let mut attrs = format!(" columnalign=\"{}\"", esc_attr(&col_align_attr));
+            let mut attrs = format!(" columnalign=\"{}\"", crate::escape::escape_attr(&col_align_attr));
             // 列距：展开形态用边界表；aligned 对内 0em / 对间 1em
             // （原版量测）；cases 首隙 1em、余 0.5em；其余单值。
             if cols_built {
@@ -2811,7 +2784,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
                 if let Some(c) = close {
                     out.push_str(&format!(
                         "<mo fence=\"true\" stretchy=\"true\">{}</mo>",
-                        esc_text(c)
+                        crate::escape::escape_text(c)
                     ));
                 }
                 out.push_str("</mrow>");
@@ -2831,7 +2804,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
                 attrs.push_str(&format!(" mathvariant=\"{v}\""));
             }
             attrs.push_str(&color_attr(ctx));
-            out.push_str(&format!("<mtext{attrs}>{}</mtext>", esc_text(text)));
+            out.push_str(&format!("<mtext{attrs}>{}</mtext>", crate::escape::escape_text(text)));
         }
         Node::Colored { color, body } => {
             let mut ctx2 = ctx.clone();
@@ -2855,7 +2828,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
             out.push_str("</mstyle>");
         }
         Node::Space(w) => {
-            out.push_str(&format!("<mspace width=\"{}\"/>", esc_attr(w)));
+            out.push_str(&format!("<mspace width=\"{}\"/>", crate::escape::escape_attr(w)));
         }
         Node::Phantom(body) => {
             out.push_str("<mphantom>");
@@ -2871,7 +2844,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
             let base = format!(
                 "<mo stretchy=\"true\"{}>{}</mo>",
                 color_attr(ctx),
-                esc_text(glyph)
+                crate::escape::escape_text(glyph)
             );
             match (under, over) {
                 (Some(u), Some(o)) => {
@@ -2904,7 +2877,7 @@ fn emit(node: &Node, ctx: &Ctx, out: &mut String) {
         Node::Unknown(name) => {
             out.push_str(&format!(
                 "<mtext mathcolor=\"{MATH_ERROR_COLOR}\">\\{}</mtext>",
-                esc_text(name)
+                crate::escape::escape_text(name)
             ));
         }
         Node::Empty => {}

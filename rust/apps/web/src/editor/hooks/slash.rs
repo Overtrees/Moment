@@ -78,11 +78,7 @@ pub(in crate::editor) fn use_slash_click(
                     let mut dom_set = dom_set;
                     if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
                         // md 源转换：DOM 回写为源码（<br> 换行）并聚焦
-                        let esc = src
-                            .replace('&', "&amp;")
-                            .replace('<', "&lt;")
-                            .replace('>', "&gt;")
-                            .replace('\n', "<br>");
+                        let esc = moment_core::escape_text(&src).replace('\n', "<br>");
                         dom_set.set(Some((bid.clone(), esc, off)));
                     }
                     persist.call(doc.read().clone(), title.read().clone(), data);
