@@ -8,7 +8,7 @@
 
 /* 编辑器首次手势提示（批 12 P-U1）：固定暗条（同 toast
    语言），安全区自适配；点「知道了」后永不再显。 */
-.gesture-hint { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); z-index: 450; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #1c1c1e; color: #fff; }
+.gesture-hint { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); z-index: 450; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #1c1c1e; color: #fff; }
 .gesture-hint-text { flex: 1; font-size: var(--font-13); line-height: 1.55; }
 
 /* P-U8 超期横幅：玻璃卡形态 + 警示色文字（与 .backup-hero
@@ -319,7 +319,7 @@
 .diag-log-page { background: var(--primary-bg); display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .diag-log-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .diag-fill { flex: 1; max-height: none; }
-.diag-export-btn { position: fixed; right: 16px; top: calc(env(safe-area-inset-top) + 7px); z-index: 3001; height: 46px; padding: 0 18px; display: flex; align-items: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); font-family: inherit; font-size: var(--font-14); font-weight: 500; cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }
+.diag-export-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top) + 7px); z-index: 3001; height: 46px; padding: 0 18px; display: flex; align-items: center; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); color: var(--text-main); font-family: inherit; font-size: var(--font-14); font-weight: 500; cursor: pointer; touch-action: manipulation; transition: transform var(--motion-fade) ease; }
 .diag-export-btn:active { transform: scale(0.975); }
 
 /* 存储独占提示（阶段二多标签口径，SQLite 后端）：SAHPool
@@ -334,7 +334,7 @@
    无位移）；③ 消失端即时移除——条件渲染随标记清除即卸
    载，与救援层关闭即 removeChild 的外壳口径一致，不设
    淡出。 */
-.storage-blocked { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+.storage-blocked { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
 
 /* 阻断页「立即重试」点击反馈：按压即时变暗（与外壳钮
    :active 的 opacity 口径同族）；忙碌期（催促已发、等
@@ -346,4 +346,4 @@
    璃条（与提示条同语言：glass 底 + 28px 圆角、无自有阴
    影），安全区自适配；仅告知，不拦截操作（写路径已在
    persist 门面拒绝，读/导出照常）。 */
-.storage-readonly-banner { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 3900; padding: 12px 16px; border-radius: 28px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--color-warning); color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
+.storage-readonly-banner { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 3900; padding: 12px 16px; border-radius: 28px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--color-warning); color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
