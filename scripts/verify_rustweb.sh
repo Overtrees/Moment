@@ -1827,6 +1827,31 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 30) 编辑态选图换面锁（fix_card_edit_image_transitions，2026-11-28） ---
+# Web 换图陈旧根治（probe_card_edit_swap 逐帧实证：旧形态
+# BlobMedia 的 use_effect 无反应依赖、只在挂载跑一次，
+# file_id 变化后永不重载——图文 set / 画廊格换 / 图块换
+# 落盘已更新而呈现恒旧图 2.6s 不变）。锁四件：
+#   (i) BlobMedia 以 use_reactive 把 file_id 纳入效应依赖
+#       恰一处（全站媒体呈现单点）；
+#   (ii) 加载代际守卫在位（load_serial 自增 + 落定前
+#       peek 对账恰一），晚到旧结果不覆新图；保留语义
+#       由 (i)(ii) 与探针轨迹共守（加载期不清空 media、
+#       新值一次落定）；
+#   (iii) gallery 瓦身份 = 项身份：item_keys 定义 + 两
+#       消费（File/Url 两臂），旧按位键 "g{ix}" 零残留；
+#   (iv) 选图预登记尺寸：ops.rs handle_media_files 在
+#       写入成功后 parse + record 恰一组（加图首帧 /
+#       换图重挂落预留盒、不落文字占位）。
+BLKC="$WEB/src/blocks.rs"
+OPSX="$WEB/src/editor/ops.rs"
+[ "$(grep -c 'use_reactive((&file_id,)' "$BLKC")" -eq 1 ] || bad "§30 BlobMedia 未以 use_reactive 订阅 file_id（换图重载单点）"
+[ "$(grep -c 'if \*load_serial.peek() == serial' "$BLKC")" -eq 1 ] || bad "§30 BlobMedia 代际守卫落定对账须恰一处"
+[ "$(grep -c 'item_keys' "$BLKC")" -ge 3 ] || bad "§30 gallery item_keys 定义/消费缺失（瓦随项身份）"
+[ "$(grep -c 'key: "g{ix}"' "$BLKC")" -eq 0 ] || bad "§30 gallery 旧按位键 g{ix} 残留"
+[ "$(grep -c 'crate::imgsize::record_fid_size(&fid, w, h)' "$OPSX")" -eq 1 ] || bad "§30 ops.rs 选图预登记尺寸须恰一组"
+[ $FAIL -eq 0 ] && ok "§30 编辑态选图换面锁：BlobMedia 反应式重载 + 代际守卫、gallery 瓦随项键、选图预登记尺寸"
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -16,6 +16,10 @@
 > **2026-11-28 增补（fix_native_gallery_batch）**：编辑页媒体行群新增
 > EDT-63 一行（gallery 有图态追加，场景 gallery_add_append 已落码），
 > 全集 157 行；报告 fix_native_gallery_batch.md。
+> **2026-11-28 增补（fix_card_edit_image_transitions）**：编辑页媒体行群
+> 新增 EDT-64 一行（编辑态选图换面观感：换图不断画/加图直达/无闪白
+> 无跳变），全集 158 行；机制面由 verify [82] IX82 源码锁，观感终判
+> 归 §7 真机人工面；报告 fix_card_edit_image_transitions.md。
 >
 > 起因：用户 2026-11-27 指示——自检覆盖要及于**所有页面、模块、功能**，
 > 不止标题胶囊一处。此前场景清单散在两处：plan_ui_selftest_driver.md §4
@@ -247,6 +251,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | EDT-60 | 斜杠建空图片块→塞图不重进呈现（replaceImage 后键控重载当场出图） | UI | **已覆盖**（场景 image_block_seated_load 已落，fix_image_card_load 批；构建期 [55] 锁机制面） | 本批 ✓ |
 | EDT-61 | gallery 删首项/换图后图随项完整性（逐瓦 fid↔图对应、存量不串件） | UI | **已覆盖**（场景 gallery_items_follow 已落，同批） | 本批 ✓ |
 | EDT-63 | gallery 有图态追加（1 项 → 经选图 sheet 消费同路追加 2 项 → 尾附序/新瓦出图/落盘回读/重进仍在 + 摘/加/落盘/重进四点全文档块清单逐值对账） | UI | **已落码待装机首跑**（场景 gallery_add_append，fix_native_gallery_batch 落码、fix_gallery_skeleton_spawn 扩块清单对账；追加入口呈现与点按投递不在场景证据面——入口接线由 verify [77] GA77 源码锁、点按归真机终判 §7） | 本批 ✓ |
+| EDT-64 | 编辑态选图换面观感（逐卡型加图/换图：单图块空图加图与换图、画廊操作条多选加图逐张上屏、画廊瓦换图、图文卡/图文行图区加图与换图、附件单图加图——全程无闪白、无高度跳、换面交叉淡化顺滑） | HM | 机制已落码（fix_card_edit_image_transitions：loader 保留 + 写入预热 + 缓存直达 + AnimImageView 交叉淡化 + 三面几何动画，verify [82] IX82-1..5 源码锁）；观感为真机终判、本机/场景证据不冒充 | 真机终判（0.9.70 装机格） |
 
 ---
 

@@ -380,10 +380,24 @@ pub fn BlobMedia(
     rsv: crate::imgsize::Reserve,
 ) -> Element {
     let mut media = use_signal(|| Option::<(String, Option<(u32, u32)>)>::None);
-    let fid = file_id.clone();
     let is_image = kind == "image";
-    use_effect(move || {
-        let fid = fid.clone();
+    // 加载代际（换图竞态守卫，与原生 ImageLoader
+    // 的代际守卫同义）：每次（重）加载自增，晚到
+    // 的旧任务结果不覆新图。
+    let mut load_serial = use_signal(|| 0u32);
+    // fid 反应式重载（fix_card_edit_image_transi-
+    // tions）：旧形态 use_effect 无反应依赖、只在
+    // 挂载跑一次，file_id 变化后永不重载——编辑
+    // 态换图（图文 set / 画廊格换 / 图块换）落盘
+    // 已更新而呈现恒陈旧（probe_card_edit_swap
+    // 逐帧实证：换图后 2.6s 自然尺寸序恒为旧图）。
+    // 改以 use_reactive 把 prop 纳入效应依赖。
+    // 保留语义：加载期不清空 media，新（URL，
+    // 尺寸）就绪才一次落定——旧图持续在面、无
+    // 占位空窗、几何随尺寸同帧落定。
+    use_effect(use_reactive((&file_id,), move |(fid,)| {
+        let serial = *load_serial.peek() + 1;
+        load_serial.set(serial);
         spawn(async move {
             if let Some(bytes) = persist::get_attachment(&fid).await {
                 let size = if is_image {
@@ -407,7 +421,9 @@ pub fn BlobMedia(
                 } else {
                     idb::blob_url(&bytes)
                 };
-                media.set(url.map(|u| (u, size)));
+                if *load_serial.peek() == serial {
+                    media.set(url.map(|u| (u, size)));
+                }
             } else {
                 crate::diag::log_once(
                     &format!("att-missing-{fid}"),
@@ -416,7 +432,7 @@ pub fn BlobMedia(
                 );
             }
         });
-    });
+    }));
     let _ = gen.read();
     let img_page = try_use_context::<ImgPage>();
     let media_state = media.read().clone();
@@ -921,6 +937,34 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
         }
         "gallery" => {
             let items = gallery_items(&node);
+            // 瓦身份 = 项身份（fix_card_edit_image_
+            // transitions，与原生 tileEntries 同
+            // 义）：旧形态按位键 g{ix}——换图/删项/
+            // 排序后瓦按位存续、图随位置；改以项
+            // 的 fid/url + 同源出现序消歧为键，瓦
+            // 随项走（换图即重挂，落点经选图预登
+            // 记尺寸为预留盒、不落文字占位）。
+            let item_keys: Vec<String> = {
+                let mut seen: std::collections::HashMap<String, usize> =
+                    std::collections::HashMap::new();
+                items
+                    .iter()
+                    .map(|it| {
+                        let base = match it {
+                            GalleryItem::File(f) => format!("f:{f}"),
+                            GalleryItem::Url(u) => format!("u:{u}"),
+                        };
+                        let n = seen.entry(base.clone()).or_insert(0);
+                        let k = if *n == 0 {
+                            base
+                        } else {
+                            format!("{base}#{n}")
+                        };
+                        *n += 1;
+                        k
+                    })
+                    .collect()
+            };
             if items.is_empty() {
                 // D-17 空态：原版双占位格（左「点击添加」、
                 // 右「多张图片」），几何由 .gallery-empty 规则
@@ -953,7 +997,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                             for (ix, item) in items.iter().enumerate() {
                                 match item {
                                     GalleryItem::File(fid) => rsx! {
-                                        BlobMedia { file_id: fid.clone(), gen, kind: "image".to_string(), alt: String::new(), key: "g{ix}", rsv: crate::imgsize::Reserve::Fill }
+                                        BlobMedia { file_id: fid.clone(), gen, kind: "image".to_string(), alt: String::new(), key: "{item_keys[ix]}", rsv: crate::imgsize::Reserve::Fill }
                                     },
                                     GalleryItem::Url(u) => {
                                         // 直链图过 safeImageUrl 白名单
@@ -977,7 +1021,7 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
                                             img {
                                                 class: "img-rsv",
                                                 src: "{src}",
-                                                key: "g{ix}",
+                                                key: "{item_keys[ix]}",
                                                 style: "{rsv_style}",
                                                 onmounted: move |evt| crate::imgsize::track_img_load(evt),
                                                 // D-22：同 BlobMedia 口径懒加载

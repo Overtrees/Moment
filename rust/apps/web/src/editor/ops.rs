@@ -2198,6 +2198,17 @@ pub(super) async fn handle_media_files(
             continue;
         }
         man["attachments"][&fid] = json!({"name": name, "type": mime});
+        // 选图预登记尺寸（fix_card_edit_image_transi-
+        // tions，与原生写入侧预热同义）：字节在手边
+        // 先解析自然尺寸回填预留缓存——呈现面呈新
+        // fid 时（加图首帧 / 画廊换图后瓦随项重挂）
+        // 即有预留几何，不落「加载中」文字占位、
+        // 高度不跳。解析失败（异常字节）不登记、
+        // 呈现面回退现行行为。
+        if let Some((w, h)) = crate::imgsize::parse_image_size(&bytes) {
+            crate::imgsize::record_fid_size(&fid, w, h);
+            crate::imgsize::note_parsed(&fid, w, h);
+        }
         fids.push(fid);
     }
     if rejected_non_image {

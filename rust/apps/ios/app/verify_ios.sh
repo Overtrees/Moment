@@ -11789,5 +11789,66 @@ else
   bad "DC81-1 归档胶囊几何漂移（内距/字号/固定宽）：$DC81OUT"
 fi
 
+echo "[82] 卡片编辑态选图换面（fix_card_edit_image_transitions：换图不断画 / 加图直达 / 换面过渡单点 / 占位令牌）"
+# IX82-1 保留语义（机制级）：ImageLoader 段内
+# 清图赋值零残留——reload 期已发布图保留至
+# deliver 替换；缓存直达行（IMG reload cache）
+# 与探针调用在位。负对照：reload 分支回填清
+# 图行即红本条。
+IXSEG=$(sed -n '/^final class ImageLoader/,/^\/\/\/ 自检读面用图主色调/p' "$SRC")
+if [ "$(printf '%s' "$IXSEG" | grep -c 'image = nil')" = 0 ] \
+   && printf '%s' "$IXSEG" | grep -qF 'MediaDecode.cachedImage(' \
+   && printf '%s' "$IXSEG" | grep -qF 'IMG reload cache'; then
+  ok "IX82-1 换图保留（loader 段清图 0 + 缓存直达探针/Diag 行在位）"
+else
+  bad "IX82-1 换图保留漂移（清图=$(printf '%s' "$IXSEG" | grep -c 'image = nil') 探针=$(printf '%s' "$IXSEG" | grep -cF 'MediaDecode.cachedImage(')）"
+fi
+# IX82-2 预热单点：putAttachment 成功路恰一处
+# prime 调用 + MediaDecode 内 prime/cachedImage
+# 定义各一 + prime 的 SVG 跳过守卫在位。
+IXPRIME=$(awk '/static func prime\(fileId/,/^    }$/' "$SRC")
+if [ "$(grep -cF 'MediaDecode.prime(fileId: id, data: data)' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'static func prime(fileId:' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'static func cachedImage(' "$SRC")" = 1 ] \
+   && printf '%s' "$IXPRIME" | grep -qF 'isSvgData(data)'; then
+  ok "IX82-2 加图预热单点（写入侧 prime 恰一 + 定义/SVG 守卫在位）"
+else
+  bad "IX82-2 预热单点漂移（调用=$(grep -cF 'MediaDecode.prime(fileId: id, data: data)' "$SRC") 定义=$(grep -cF 'static func prime(fileId:' "$SRC")）"
+fi
+# IX82-3 像素换面单点：交叉淡化全文件恰一处且
+# 在 AnimImageView 段内（块内图面唯一承载）+
+# 时长 0.2 与既有 easeInOut 一族同值。
+IXANIM=$(sed -n '/^struct AnimImageView/,/^final class/p' "$SRC")
+if [ "$(grep -cF 'transitionCrossDissolve' "$SRC")" = 1 ] \
+   && printf '%s' "$IXANIM" | grep -qF 'transitionCrossDissolve' \
+   && printf '%s' "$IXANIM" | grep -qF 'duration: 0.2'; then
+  ok "IX82-3 像素交叉淡化单点（AnimImageView 内恰一 + 0.2）"
+else
+  bad "IX82-3 交叉淡化漂移（全文件=$(grep -cF 'transitionCrossDissolve' "$SRC")）"
+fi
+# IX82-4 几何换面动画三面：ItemImageView 与
+# ImageBlockView 各有 swapID 键 + .animation
+# 挂接、ImgTextBlockView 图区以图身份为键挂接
+# ——高随图比的三面落图不跳变；定高面不在此列。
+IXITEM=$(sed -n '/^struct ItemImageView/,/^struct [A-Z]/p' "$SRC")
+IXBLOCK=$(sed -n '/^struct ImageBlockView/,/^struct [A-Z]/p' "$SRC")
+IXIT=$(sed -n '/^struct ImgTextBlockView/,/^struct [A-Z]/p' "$SRC")
+if [ "$(grep -cF 'private var swapID' "$SRC")" = 2 ] \
+   && printf '%s' "$IXITEM" | grep -qF 'value: swapID' \
+   && printf '%s' "$IXBLOCK" | grep -qF 'value: swapID' \
+   && printf '%s' "$IXIT" | grep -qF '.map(ObjectIdentifier.init)'; then
+  ok "IX82-4 几何换面动画三面（swapID ×2 + 图文图区身份键）"
+else
+  bad "IX82-4 换面动画漂移（swapID=$(grep -cF 'private var swapID' "$SRC")）"
+fi
+# IX82-5 占位令牌：ItemImageView 占位面走
+# T.fillSubtle、旧散写值段内零残留。
+if printf '%s' "$IXITEM" | grep -qF '.fill(T.fillSubtle)' \
+   && [ "$(printf '%s' "$IXITEM" | grep -cF 'Color.secondary.opacity(0.15)')" = 0 ]; then
+  ok "IX82-5 占位面令牌（fillSubtle 在位 + 散写 0.15 清零）"
+else
+  bad "IX82-5 占位面漂移（fillSubtle=$(printf '%s' "$IXITEM" | grep -cF '.fill(T.fillSubtle)') 散写=$(printf '%s' "$IXITEM" | grep -cF 'Color.secondary.opacity(0.15)')）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82])"; else echo "FAIL"; exit 1; fi
