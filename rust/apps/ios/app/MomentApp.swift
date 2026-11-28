@@ -7219,6 +7219,41 @@ final class EditorModel: ObservableObject {
     /// EditorView.blockMenuLayer。
     @Published var blockMenuBlockId: String?
 
+    /// 蓝框出现谓词（单点，fix_card_edit_chrome_
+    /// lifecycle）：卡编辑态的唯一判定——呈现
+    /// （BlockRow 蓝框）与各消费面（拖拽退场/图
+    /// 区点按分流/图库编辑门）只读本谓词，不再各
+    /// 写 cardEditBlockId == id（手写出现条件曾
+    /// 散在六处、任一处漂移即框与状态脱钩）。
+    func isCardEditing(_ id: String) -> Bool {
+        cardEditBlockId == id
+    }
+
+    /// 进入卡编辑态（状态机写单点）：卡菜单「编
+    /// 辑」项唯一进入口（EditorView.cardMenuEdit-
+    /// Action 消费），与 exitCardEdit 成对、Diag
+    /// 同前缀。
+    func enterCardEdit(_ block: BlockState) {
+        cardEditBlockId = block.id
+        DiagLog.shared.log(.info,
+            "EDIT card edit enter \(block.id) "
+            + "(\(block.type))")
+    }
+
+    /// 行点按的卡编辑态退出汇聚（单点）：任一行
+    /// 被点按时，若正编辑的是别的卡则退出（Web
+    /// 点卡外退出编辑态口径）；点编辑卡自身行不
+    /// 退（行内分流自理）。BlockRow 的
+    /// simultaneousGesture 与自检驱动行面 tap 动
+    /// 作同体调用本点；内容区惰性区域（行间空
+    /// 白/热区）的点按由 EditorView 容器级 tap
+    /// 直调 exitCardEdit。
+    func noteRowTap(_ id: String) {
+        if let eid = cardEditBlockId, eid != id {
+            exitCardEdit(via: "tapRow")
+        }
+    }
+
     func exitCardEdit(via: String) {
         guard let id = cardEditBlockId else { return }
         cardEditBlockId = nil
@@ -8539,6 +8574,19 @@ final class EditorModel: ObservableObject {
 
     func deleteBlock(_ b: BlockState) {
         pushHistory()
+        // 卡状态机卫生（fix_card_edit_chrome_
+        // lifecycle）：删的正是编辑/菜单在席块时
+        // 在本单点收口——旧形态只有卡菜单删除项
+        // 一处手动预清，经其他路径删块（撤销链/
+        // 块菜单）后 cardEditBlockId 悬空指向已删
+        // 块：框无处呈现而状态非空、撤销复活该块
+        // 时框无由重现。收口后菜单项不再手动预清。
+        if cardEditBlockId == b.id {
+            exitCardEdit(via: "delete")
+        }
+        if cardMenuBlockId == b.id {
+            cardMenuBlockId = nil
+        }
         if selectedBlockId == b.id {
             selectedBlockId = nil
         }
@@ -11636,6 +11684,13 @@ struct BlockRow: View {
                         },
                         "drop": { _ in dragDrop() },
                         "cancel": { _ in dragCancel() },
+                        // 行点按的卡编辑态退出汇聚
+                        // （与 simultaneousGesture
+                        // 同体，fix_card_edit_
+                        // chrome_lifecycle）。
+                        "tap": { _ in
+                            editor.noteRowTap(block.id)
+                        },
                     ],
                     state: [
                         "type": { block.type },
@@ -11656,8 +11711,35 @@ struct BlockRow: View {
                         "faceRadius": {
                             "\(block.faceRadius)"
                         },
+                        // 蓝框出现与实际半径回读
+                        // （fix_card_edit_chrome_
+                        // lifecycle 场景断言源：出
+                        // 现走状态机谓词、半径走
+                        // EditStroke 同心派生，与
+                        // 渲染同源）。
+                        "editStroke": {
+                            editor.isCardEditing(block.id)
+                                ? "on" : "off"
+                        },
+                        "editRadius": {
+                            editor.isCardEditing(block.id)
+                                ? "\(editStrokeRadius)"
+                                : ""
+                        },
                     ])
             })
+            // 卡编辑态点外退出（行级汇聚，fix_
+            // card_edit_chrome_lifecycle）：与行内
+            // 一切自身动作并行识别的点按——点别的
+            // 行即退出编辑态（noteRowTap 单点判
+            // 定，点编辑卡自身行不退）。旧形态只
+            // 靠 EditorView 容器级 onTapGesture：
+            // 子面手势/按钮/文本视图截断后父级收
+            // 不到，点其他块恒退不出（用户实报）。
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    editor.noteRowTap(block.id)
+                })
     }
 
     private var rowMain: some View {
@@ -11742,7 +11824,7 @@ struct BlockRow: View {
                             }
                     })
                     .onTapGesture {
-                        if editor.cardEditBlockId == block.id {
+                        if editor.isCardEditing(block.id) {
                             // 卡编辑态点图 = 换图（Web
                             // cardPick kind=set 同口径）。
                             editor.replaceImageBlockId = block.id
@@ -12106,16 +12188,17 @@ struct BlockRow: View {
             editor.clearDragState(for: block.id)
         }
         .overlay {
-            // 卡编辑态描边（Web .card-editing：2px
-            // accent、offset 3；图文 radius 22、余 32）。
-            if editor.cardEditBlockId == block.id {
-                RoundedRectangle(cornerRadius:
-                    block.type == "imgTextCard"
-                        || block.type == "imageTextRow"
-                        ? Radius.cardS : Radius.cardL)
-                    .stroke(T.accent, lineWidth: 2)
-                    .padding(-3)
-                    .allowsHitTesting(false)
+            // 卡编辑态蓝框（Web .card-editing）：
+            // 出现由状态机谓词单点判定、半径由面
+            // 半径同心派生（EditStroke 构件）。旧
+            // 行内手写半径表（图文 22/余 32）已清
+            // 零——该表与真实面三处漂移（gallery
+            // 面 22 误作 32、image 有图面 22 误作
+            // 32、且外扩 3 未入同心换算恒差 3），
+            // 即用户实报的圆角对不上（fix_card_
+            // edit_chrome_lifecycle）。
+            if editor.isCardEditing(block.id) {
+                EditStroke(faceRadius: editStrokeFaceRadius)
             }
         }
     }
@@ -12268,6 +12351,36 @@ struct BlockRow: View {
         }
     }
 
+    /// 蓝框面半径派生（fix_card_edit_chrome_
+    /// lifecycle，单点）：与呈现面同令牌同判据——
+    /// 面即行盒的块型直读 liftFaceRadius（与拾起
+    /// 面同源的面半径表，只读不改）；面在子视图
+    /// 的两型在此按呈现分支同判据给值：image 有
+    /// 媒体 = 图本体 cardS、无媒体 = 空占位面
+    /// cardL（与 ImageBlockView 两分支的面令牌逐
+    /// 值同），gallery = 格网面 cardS（与格网裁
+    /// 切同令牌）。蓝框实际半径由 EditStroke 以
+    /// 同心式自本值派生，本点只给面半径。
+    private var editStrokeFaceRadius: CGFloat {
+        if let r = liftFaceRadius { return r }
+        switch block.type {
+        case "image":
+            return (block.fileId != nil
+                || block.imageURL != nil)
+                ? Radius.cardS : Radius.cardL
+        case "gallery":
+            return Radius.cardS
+        default:
+            return Radius.cardL
+        }
+    }
+
+    /// 蓝框实际半径（EditStroke 同心派生同源，
+    /// 自检回读 editRadius 的读面）。
+    private var editStrokeRadius: CGFloat {
+        EditStroke.radius(face: editStrokeFaceRadius)
+    }
+
     /// 卡片拾起面半径：面型经 CardFace.derive 单
     /// 点派生（与呈现同值），本点只把面型的半径
     /// 令牌绑到 Radius 数值（文件行面经 Radius.
@@ -12379,7 +12492,7 @@ struct BlockRow: View {
     /// 退出编辑态（点卡外）即恢复武装。
     private var dragAllowed: Bool {
         !(block.isText && editor.editingBlockId == block.id)
-            && editor.cardEditBlockId != block.id
+            && !editor.isCardEditing(block.id)
     }
 
 }
@@ -12657,10 +12770,16 @@ struct EditorView: View {
             contentArea
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .onTapGesture {
-                    // 卡编辑态：点按任意处先退出（Web
-                    // 点卡外退出编辑态的近似——容器级
-                    // tap 与子点按共存触发，编辑卡图区
-                    // 的换图动作已先行置位、不受影响）。
+                    // 卡编辑态点外退出（惰性区域路）：
+                    // 本容器级 tap 只达行间空白/热区
+                    // 等无自有手势的区域；行上点按由
+                    // BlockRow 的 simultaneousGesture
+                    // 汇聚 noteRowTap（fix_card_edit_
+                    // chrome_lifecycle——旧形态只有
+                    // 本路，子面手势/按钮/文本视图截
+                    // 断后父级收不到、点其他块恒退出
+                    // 不能）。两路同归 exitCardEdit
+                    // 单点。
                     if editor.cardEditBlockId != nil {
                         editor.exitCardEdit(via: "tap")
                     }
@@ -13139,6 +13258,42 @@ struct EditorView: View {
                             + 108,
                           y: panelTop + panelH / 2)
         }
+        // 自检驱动注册（fix_card_edit_chrome_
+        // lifecycle）：卡菜单面——edit 动作与菜单
+        // 「编辑」项同体（cardMenuEditAction），
+        // 面只在菜单在席时存在（与手指可达性同
+        // 条件），场景经 拾起→本面 edit 完成进入
+        // 卡编辑态的真链。
+        .background(UITestAnchor(providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "editor.cardMenu", kind: "menu",
+                instance: editor.cardMenuBlockId ?? "-",
+                actions: [
+                    "edit": { _ in
+                        if let blk = editor.blocks.first(
+                            where: {
+                                $0.id
+                                    == editor.cardMenuBlockId
+                            }) {
+                            cardMenuEditAction(blk)
+                        }
+                    },
+                ],
+                state: [
+                    "blockId": {
+                        editor.cardMenuBlockId ?? ""
+                    },
+                    "hasEdit": {
+                        (editor.blocks.first {
+                            $0.id
+                                == editor.cardMenuBlockId
+                        }.map {
+                            EditorModel.editCardTypes
+                                .contains($0.type)
+                        } ?? false) ? "true" : "false"
+                    },
+                ])
+        })
     }
 
     /// 浮层面板左缘（屏幕坐标）：锚触发块所在栏左缘，
@@ -13175,28 +13330,16 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 0) {
             if hasEdit, let block {
                 menuItem(icon: "pencil", title: Lang.t("cardmenu.edit")) {
-                    editor.cardMenuBlockId = nil
-                    if block.type == "musicCard" {
-                        // 音乐卡编辑 = 即时输 URL 动作
-                        // （Web 口径，无持续编辑态）。
-                        ui.musicURLDraft =
-                            block.node["url"] as? String ?? ""
-                        ui.musicEditBlockId = block.id
-                    } else {
-                        editor.cardEditBlockId = block.id
-                        DiagLog.shared.log(.info,
-                            "EDIT card edit enter \(block.id) "
-                            + "(\(block.type))")
-                    }
+                    cardMenuEditAction(block)
                 }
             }
             if let block {
                 menuItem(icon: "trash", title: Lang.t("editor.delete_block"),
                          danger: true) {
-                    editor.cardMenuBlockId = nil
-                    if editor.cardEditBlockId == block.id {
-                        editor.cardEditBlockId = nil
-                    }
+                    // 菜单/编辑态的收口已随 delete-
+                    // Block 模型单点（fix_card_edit_
+                    // chrome_lifecycle），本项不再手
+                    // 动预清。
                     editor.deleteBlock(block)
                     DiagLog.shared.log(.info,
                         "EDIT card menu delete \(block.id)")
@@ -13205,6 +13348,23 @@ struct EditorView: View {
         }
         .padding(7)
         .overlayCard()
+    }
+
+    /// 卡菜单「编辑」项入口（具名单点，fix_card_
+    /// edit_chrome_lifecycle）：菜单项点按与自检
+    /// 驱动 editor.view 的 cardEditEnter 动作同体
+    /// ——关菜单后，音乐卡走即时输 URL 动作（Web
+    /// 口径、无持续编辑态），余者经状态机
+    /// enterCardEdit 进入。
+    private func cardMenuEditAction(_ block: BlockState) {
+        editor.cardMenuBlockId = nil
+        if block.type == "musicCard" {
+            ui.musicURLDraft =
+                block.node["url"] as? String ?? ""
+            ui.musicEditBlockId = block.id
+        } else {
+            editor.enterCardEdit(block)
+        }
     }
 
     /// 块类型转换菜单呈现层（0.9.47）：锚定/翻转/钳
@@ -13929,6 +14089,12 @@ struct EditorHeaderView: View {
                     "draggingId": {
                         editor.draggingId ?? ""
                     },
+                    // 卡编辑态在席回读（fix_card_
+                    // edit_chrome_lifecycle 场景断
+                    // 言源：状态机单点直读）。
+                    "cardEditBlockId": {
+                        editor.cardEditBlockId ?? ""
+                    },
                     // U4a 注册面扩展：坞态与滚动量
                     // （EDT-06 紧凑变体断言源——坞态
                     // 是页眉派生、滚动量在独立滚动
@@ -14136,14 +14302,22 @@ private func finishEditing() {
     UIApplication.shared.sendAction(
         #selector(UIResponder.resignFirstResponder),
         to: nil, from: nil, for: nil)
+    // 「完成」语义收全（fix_card_edit_chrome_
+    // lifecycle）：卡编辑态与键盘编辑同为本页编
+    // 辑态，完成一并退出（经状态机单点，非在席
+    // 时 exitCardEdit 自守卫 no-op、行为不变）。
+    editor.exitCardEdit(via: "done")
 }
 
 /// 标题提交（Web 口径）：仅失焦/回车提交，编辑中不落
 /// 盘；非编辑态超 10 字截断显示。
 /// Esc 收口（E5，Web 口径）：硬件键盘 Esc 按浮层
-/// 优先级关闭——链接表单 > 斜杠面板 > 背景色底表 >
-/// 菜单/导出面板 > 标题编辑（还原草稿并失焦，标题
-/// Esc 还原为 Web 标题控制器口径）。
+/// 优先级关闭——链接表单 > 斜杠面板 > 卡菜单 >
+/// 卡编辑态 > 背景色底表 > 菜单/导出面板 > 标题
+/// 编辑（还原草稿并失焦，标题 Esc 还原为 Web
+/// 标题控制器口径）。卡两支为 fix_card_edit_
+/// chrome_lifecycle 补入（Web overlay.rs 同序，
+/// 旧链缺失、Esc 对卡编辑态无出口）。
 private func handleEscape() {
     if editor.linkFormBlockId != nil {
         editor.linkFormBlockId = nil
@@ -14151,6 +14325,18 @@ private func handleEscape() {
     }
     if editor.slashBlockId != nil {
         editor.slashBlockId = nil
+        return
+    }
+    // 卡菜单/卡编辑态（fix_card_edit_chrome_
+    // lifecycle，Web overlay.rs Esc 链同序）：
+    // 先关菜单、其次退出编辑态——旧链无此两支，
+    // 硬件键盘 Esc 对卡编辑态恒无出口。
+    if editor.cardMenuBlockId != nil {
+        editor.cardMenuBlockId = nil
+        return
+    }
+    if editor.cardEditBlockId != nil {
+        editor.exitCardEdit(via: "esc")
         return
     }
     if ui.showBgSheet {
@@ -15512,7 +15698,7 @@ struct GalleryBlockView: View {
     /// 本块卡编辑态（追加入口呈现门与图瓦编
     /// 辑动作的共同前提，单点派生）。
     private var editing: Bool {
-        editor.cardEditBlockId == block.id
+        editor.isCardEditing(block.id)
     }
 
     /// 有图态追加入口在位：只在卡编辑态露出
@@ -15569,8 +15755,8 @@ struct GalleryBlockView: View {
                                     .opacity(ix == 0
                                         ? 0.4 : 0.3)
                                 Text(ix == 0
-                                    ? (editor.cardEditBlockId
-                                        == block.id
+                                    ? (editor.isCardEditing(
+                                        block.id)
                                         ? Lang.t("media.gallery_add")
                                         : Lang.t("media.gallery_add_hint"))
                                     : Lang.t("media.gallery_multi"))
@@ -15584,8 +15770,8 @@ struct GalleryBlockView: View {
                         .onTapGesture {
                             // 编辑态点空瓦 = 加图（Web
                             // cardPick galleryAdd 同口径）。
-                            if editor.cardEditBlockId
-                                == block.id {
+                            if editor.isCardEditing(
+                                block.id) {
                                 editor.galleryPickBlockId =
                                     block.id
                                 editor.showGalleryAddPicker =
@@ -15669,7 +15855,7 @@ struct GalleryBlockView: View {
         .clipped()
         .clipShape(tileCorners(ix, items.count))
         .onTapGesture {
-            if editor.cardEditBlockId == block.id {
+            if editor.isCardEditing(block.id) {
                 // 编辑态点图 = 换该张（Web
                 // cardPick galleryItem 同口径）。
                 editor.galleryPickBlockId = block.id
@@ -18080,7 +18266,7 @@ struct ImgTextBlockView: View {
     /// 点图区 = 换图（cardPick kind=set）；常态有图
     /// 进图片页、无图不动作（占位文案即引导走编辑态）。
     private func tapImageArea() {
-        if editor.cardEditBlockId == block.id {
+        if editor.isCardEditing(block.id) {
             editor.replaceImageBlockId = block.id
             editor.showReplacePicker = true
         } else if block.fileId != nil || block.imageURL != nil {
@@ -18819,6 +19005,33 @@ struct LiftFrame: View {
         Color.clear
             .glassCard(radius: Radius.lift(face: faceRadius))
             .padding(-Radius.liftInset)
+    }
+}
+
+/// 卡编辑态蓝框（Web .card-editing 口径，fix_
+/// card_edit_chrome_lifecycle）：2px accent、面
+/// 外 offset 3；框半径由面半径同心派生——
+/// Radius.concentric(outer:inset:) 以 −offset
+/// 反算（= 面半径 + 3），与 Web outline 随
+/// border-radius + offset 同几何。面半径由调
+/// 用方单点派生（BlockRow.editStrokeFace-
+/// Radius），本构件只做同心换算与描边；出现
+/// 与否由调用方以状态机谓词（EditorModel.
+/// isCardEditing）判定，本构件不读状态。
+struct EditStroke: View {
+    var faceRadius: CGFloat
+    /// 面外偏移（Web outline-offset 3px）。
+    static let offset: CGFloat = 3
+    /// 框实际圆角半径（渲染与自检回读同源）。
+    static func radius(face: CGFloat) -> CGFloat {
+        Radius.concentric(outer: face, inset: -offset)
+    }
+    var body: some View {
+        RoundedRectangle(
+            cornerRadius: Self.radius(face: faceRadius))
+            .stroke(T.accent, lineWidth: 2)
+            .padding(-Self.offset)
+            .allowsHitTesting(false)
     }
 }
 

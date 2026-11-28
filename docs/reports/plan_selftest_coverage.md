@@ -20,6 +20,11 @@
 > 新增 EDT-64 一行（编辑态选图换面观感：换图不断画/加图直达/无闪白
 > 无跳变），全集 158 行；机制面由 verify [83] IX83 源码锁，观感终判
 > 归 §7 真机人工面；报告 fix_card_edit_image_transitions.md。
+> **2026-11-28 增补（fix_card_edit_chrome_lifecycle）**：编辑页媒体行群
+> 新增 EDT-65 一行（卡编辑态蓝框三轴：几何同心派生/出现谓词/退出
+> 达性），全集 159 行；状态机面由 verify [85] CE85 源码锁，场景
+> card_edit_chrome_lifecycle + card_edit_chrome_gallery 已落码；
+> 报告 fix_card_edit_chrome_lifecycle.md。
 >
 > 起因：用户 2026-11-27 指示——自检覆盖要及于**所有页面、模块、功能**，
 > 不止标题胶囊一处。此前场景清单散在两处：plan_ui_selftest_driver.md §4

@@ -915,6 +915,35 @@ final class UITestDriver {
                 steps: UITestScenarioImageReentry
                     .steps),
             UITestScenarioDef(
+                name: "card_edit_chrome_lifecycle",
+                fixture: .mediaOpen,
+                grades: grades(
+                    "EDT-65（fix_card_edit_"
+                    + "chrome_lifecycle）：卡编辑"
+                    + "态三轴——进入真链（拾起→卡"
+                    + "菜单 edit 同体）/蓝框出现谓"
+                    + "词与实际半径回读（同心派生"
+                    + "同源）/点他行退出（行面 tap "
+                    + "与 simultaneousGesture 同"
+                    + "体 noteRowTap），注册面 "
+                    + "proven；手指点按的物理投递"
+                    + "（手势越子面命中）不在证据"
+                    + "面，归真机终判（§7）。"),
+                steps: UITestScenarioCardEditChrome
+                    .steps),
+            UITestScenarioDef(
+                name: "card_edit_chrome_gallery",
+                fixture: .media,
+                grades: grades(
+                    "EDT-65 图库格：同主景步序"
+                    + "（夹具仅 gallery 一卡，切"
+                    + "换格不适用、步内注明），蓝"
+                    + "框半径 25（格网面 22 + 同"
+                    + "心 3）回读 proven；投递面"
+                    + "同主景归真机终判。"),
+                steps: UITestScenarioCardEditChrome
+                    .steps),
+            UITestScenarioDef(
                 name: "settings_surface_roundtrip",
                 fixture: .title,
                 grades: grades(
@@ -7943,5 +7972,261 @@ enum BridgeUITestTools {
         let sub = args["args"] as? [String: Any]
             ?? [:]
         return UITestProbes.run(probe, args: sub)
+    }
+}
+
+// ── card_edit_chrome_lifecycle / card_edit_
+// chrome_gallery（EDT-65）──
+// fix_card_edit_chrome_lifecycle：卡编辑态三轴
+// 的状态机证据面。逐编辑卡（夹具内 editCard-
+// Types 非 musicCard 者）走真链进入——行拾起
+// → 卡菜单面 edit（与菜单「编辑」项同体
+// cardMenuEditAction）→ 断言蓝框在席（状态机
+// 谓词回读 editStroke）+ 实际半径回读
+// （editRadius，EditStroke 同心派生同源；夹具
+// 卡面皆 22、期望 25.0）+ 他行全 off（出现排
+// 他）；再经行面 tap（与行 simultaneous-
+// Gesture 同体 noteRowTap）点段落行退出、断
+// 言框灭。末段切换格（≥2 卡时）：A 在席 → 进
+// B → 只 B 在席；点 B 自身行不退；点段落行
+// 退。手指点按的物理投递（simultaneous-
+// Gesture 越子面手势/文本视图的命中）不在本
+// 景证据面，归真机终判（grades 注）。
+
+enum UITestScenarioCardEditChrome {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func rowEntry(
+        _ id: String) -> UITestSurfaceEntry? {
+        UITestRegistry.shared.entry(
+            id: "editor.blockRow", instance: id)
+    }
+
+    static func rowState(
+        _ id: String, _ key: String) -> String? {
+        rowEntry(id)?.state[key]?()
+    }
+
+    static func viewState(_ key: String) -> String? {
+        UITestRegistry.shared.entry(
+            id: "editor.view", instance: "-")?
+            .state[key]?()
+    }
+
+    static func menuEntry(
+        _ id: String) -> UITestSurfaceEntry? {
+        UITestRegistry.shared.entry(
+            id: "editor.cardMenu", instance: id)
+    }
+
+    /// 夹具内可进持续编辑态的卡（musicCard 为
+    /// 即时动作、无持续态，不入）。
+    static func editCards(
+        _ ctx: UITestRunContext) -> [BlockState] {
+        guard let ed = UITestShared
+                .seatedEditor(ctx) else { return [] }
+        return ed.blocks.filter {
+            EditorModel.editCardTypes.contains($0.type)
+                && $0.type != "musicCard"
+        }
+    }
+
+    static func paragraphId(
+        _ ctx: UITestRunContext) -> String? {
+        UITestShared.seatedEditor(ctx)?.blocks
+            .first { $0.type == "paragraph" }?.id
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            cycleStep(),
+            switchStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 经真链进入指定卡的编辑态（拾起 → 菜单
+    /// 面在席 → edit 动作），完成回调回是否在席。
+    static func enter(
+        _ ctx: UITestRunContext, _ id: String,
+        done: @escaping (Bool) -> Void) {
+        guard let r = rowEntry(id) else {
+            done(false)
+            return
+        }
+        r.actions["pickup"]?(nil)
+        ctx.poll(timeoutMs: 5000) {
+            menuEntry(id)?.state["blockId"]?() == id
+        } done: { ok in
+            guard ok else { done(false); return }
+            menuEntry(id)?.actions["edit"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                viewState("cardEditBlockId") == id
+            } done: { done($0) }
+        }
+    }
+
+    /// 逐卡循环：进入 → 框在席/半径/排他 →
+    /// 点段落行退出 → 框灭。
+    static func cycleStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "per-card enter/exit cycle") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            let cards = editCards(ctx)
+            guard !cards.isEmpty,
+                  let para = paragraphId(ctx),
+                  let ed = UITestShared
+                    .seatedEditor(ctx) else {
+                out.ok = false
+                out.note = "fixture cards missing"
+                done(out)
+                return
+            }
+            func next(_ ix: Int) {
+                if ix >= cards.count {
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                    return
+                }
+                let card = cards[ix]
+                enter(ctx, card.id) { entered in
+                    out.assertions.append(a(
+                        "enter_\(card.type)",
+                        entered,
+                        "cardEditBlockId=\(card.id)",
+                        "cardEditBlockId="
+                        + (viewState("cardEditBlockId")
+                           ?? "none")))
+                    out.assertions.append(a(
+                        "stroke_on_\(card.type)",
+                        rowState(card.id, "editStroke")
+                            == "on",
+                        "on",
+                        rowState(card.id, "editStroke")
+                            ?? "none"))
+                    out.assertions.append(a(
+                        "radius_\(card.type)",
+                        rowState(card.id, "editRadius")
+                            == "25.0",
+                        "25.0 (face 22 + concentric 3)",
+                        rowState(card.id, "editRadius")
+                            ?? "none"))
+                    let othersOff = ed.blocks
+                        .filter { $0.id != card.id }
+                        .allSatisfy {
+                            rowState($0.id, "editStroke")
+                                == "off"
+                        }
+                    out.assertions.append(a(
+                        "exclusive_\(card.type)",
+                        othersOff,
+                        "all other rows off",
+                        "some row on"))
+                    rowEntry(para)?.actions["tap"]?(nil)
+                    ctx.poll(timeoutMs: 5000) {
+                        viewState("cardEditBlockId")
+                            == ""
+                    } done: { exited in
+                        out.assertions.append(a(
+                            "exit_tap_other_\(card.type)",
+                            exited
+                                && rowState(
+                                    card.id, "editStroke")
+                                    == "off",
+                            "exited + stroke off",
+                            "cardEditBlockId="
+                            + (viewState(
+                                "cardEditBlockId")
+                               ?? "none")))
+                        next(ix + 1)
+                    }
+                }
+            }
+            next(0)
+        }
+    }
+
+    /// 切换格：A 在席 → 进 B → 只 B 在席；点 B
+    /// 自身行不退；点段落行退。夹具卡数 < 2 时
+    /// 本格不适用（步内注明、不断言切换语义）。
+    static func switchStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "switch card + self tap") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            let cards = editCards(ctx)
+            guard cards.count >= 2,
+                  let para = paragraphId(ctx) else {
+                out.assertions.append(a(
+                    "switch_not_applicable", true,
+                    "single-card fixture",
+                    "\(cards.count) edit cards"))
+                out.ok = true
+                done(out)
+                return
+            }
+            let aCard = cards[0], bCard = cards[1]
+            enter(ctx, aCard.id) { _ in
+                enter(ctx, bCard.id) { enteredB in
+                    out.assertions.append(a(
+                        "switch_to_second",
+                        enteredB
+                            && rowState(aCard.id,
+                                        "editStroke")
+                                == "off"
+                            && rowState(bCard.id,
+                                        "editStroke")
+                                == "on",
+                        "only second on",
+                        "view="
+                        + (viewState("cardEditBlockId")
+                           ?? "none")))
+                    rowEntry(bCard.id)?
+                        .actions["tap"]?(nil)
+                    ctx.poll(timeoutMs: 2000) {
+                        viewState("cardEditBlockId")
+                            == bCard.id
+                    } done: { stillOn in
+                        out.assertions.append(a(
+                            "self_tap_keeps_edit",
+                            stillOn,
+                            "still editing second",
+                            "cardEditBlockId="
+                            + (viewState(
+                                "cardEditBlockId")
+                               ?? "none")))
+                        rowEntry(para)?
+                            .actions["tap"]?(nil)
+                        ctx.poll(timeoutMs: 5000) {
+                            viewState("cardEditBlockId")
+                                == ""
+                        } done: { exited in
+                            out.assertions.append(a(
+                                "exit_after_switch",
+                                exited,
+                                "exited",
+                                "cardEditBlockId="
+                                + (viewState(
+                                    "cardEditBlockId")
+                                   ?? "none")))
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
