@@ -1369,9 +1369,48 @@ if "fn manifest_att_type" in lst:
 if "crate::blocks::att_type_in_manifest(" not in lst:
     bad("B-2 list.rs 封面未改调 blocks::att_type_in_manifest")
 
+# B-4 时间基础单点：timeutil 三函数各恰一定义；旧名
+#（day_num / day_number）与 to_iso_string 本地表达式
+# 在 timeutil 之外零残留。
+tu = src / "timeutil.rs"
+if not tu.exists():
+    bad("B-4 时间基础单点缺失：src/timeutil.rs")
+else:
+    tt = read(tu)
+    for fn in ("fn now_iso", "fn days_from_civil", "fn format_local_datetime"):
+        if fn not in tt: bad(f"B-4 timeutil 缺 {fn} 定义")
+if count("fn now_iso", web_rs) != 1: bad("B-4 now_iso 定义应恰一处（timeutil）")
+if count("fn days_from_civil", web_rs) != 1: bad("B-4 days_from_civil 定义应恰一处（timeutil）")
+if count("fn day_num", web_rs) or count("fn day_number", web_rs):
+    bad("B-4 旧日序数函数名残留（day_num/day_number 应整删）")
+n_iso_expr = 0
+for f in web_rs:
+    if f == tu: continue
+    n_iso_expr += read(f).count("to_iso_string()")
+if n_iso_expr: bad(f"B-4 now_iso 本地表达式残留 {n_iso_expr} 处（to_iso_string 应只在 timeutil）")
+
+# B-3 分享/下载单点：share 模块在位、js_error_name 恰
+# 一定义；三消费文件内 create_object_url 零残留（下载
+# 形态只许 share::download_blob）；JS-eval 分享串（旧
+# backup try_share_zip 的脚本形态）零残留；三处改调
+# begin_share_file 在位。
+shr = src / "share.rs"
+if not shr.exists():
+    bad("B-3 分享单点缺失：src/share.rs")
+if count("fn js_error_name", web_rs) != 1:
+    bad("B-3 js_error_name 定义应恰一处（share.rs 单点）")
+for name in ("blocks.rs", "diag.rs", "backup.rs"):
+    t = read(src / name)
+    if "create_object_url_with_blob" in t:
+        bad(f"B-3 {name} 内下载形态残留（create_object_url 应只在 share.rs）")
+    if "crate::share::begin_share_file" not in t:
+        bad(f"B-3 {name} 未改调 share::begin_share_file")
+if count("dioxus.send('fallback')", web_rs) or count("!navigator.share", web_rs):
+    bad("B-3 JS-eval 分享串残留（backup 旧 try_share_zip 脚本形态应整删）")
+
 for m in fail: print(f"✗ {m}")
 if fail: sys.exit(1)
-print("✓ Web 收口单点锁（批五进行中）：B-1 转义单点、B-2 清单 MIME 单点在位、旧份零残留")
+print("✓ Web 收口单点锁（批五进行中）：B-1 转义、B-2 清单 MIME、B-3 分享/下载、B-4 时间基础单点在位、旧份零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 

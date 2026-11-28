@@ -1050,32 +1050,19 @@ pub fn purge_old_archives() {
 }
 
 // ── 视窗页导出（系统分享链）──────────────────────────
-// 与附件打开的分享链同构（blocks::open_js_file）：点
-// 击手势内同步构造 File → canShare 通过走 navigator
-// .share({files, title=文件名})，Promise 结局异步回
-// 记；API 缺失/canShare 不过 → 同步降级 <a download>。
-// 导出内容 = 该份日志全量行（不按等级门槛过滤——导
-// 出是取证动作，过滤只是呈现）。结局一律记 DIAG
-// export 结果行（ok/cancelled/err），不静默。
-
-fn js_error_name(e: &wasm_bindgen::JsValue) -> String {
-    js_sys::Reflect::get(e, &wasm_bindgen::JsValue::from_str("name"))
-        .ok()
-        .and_then(|v| v.as_string())
-        .unwrap_or_else(|| "Error".to_string())
-}
+// 分享/下载链走 crate::share 单点（与附件打开同链）：
+// 点击手势内同步构造 File → canShare 通过走系统分享，
+// Promise 结局异步回记；API 缺失/canShare 不过 → 同步
+// 降级 <a download>。导出内容 = 该份日志全量行（不按
+// 等级门槛过滤——导出是取证动作，过滤只是呈现）。结
+// 局一律记 DIAG export 结果行（ok/cancelled/err），
+// 不静默。
 
 pub fn export_log(stamp: &str, lines: &[String]) {
     let fname = format!("{stamp}.log");
     let body = lines.join("\n");
     let bytes = body.as_bytes();
-    let arr = js_sys::Uint8Array::from(bytes);
-    let parts = js_sys::Array::new();
-    parts.push(&arr);
-    let opts = web_sys::FilePropertyBag::new();
-    opts.set_type("text/plain");
-    let Ok(file) = web_sys::File::new_with_u8_array_sequence_and_options(&parts, &fname, &opts)
-    else {
+    let Some(file) = crate::share::make_js_file(bytes, &fname, "text/plain") else {
         log("DIAG", &format!("export err {fname} file-construct"));
         return;
     };
@@ -1084,53 +1071,25 @@ pub fn export_log(stamp: &str, lines: &[String]) {
         log("DIAG", &format!("export err {fname} no-window"));
         return;
     };
-    let nav = window.navigator();
-    let nav_js: wasm_bindgen::JsValue = nav.clone().into();
-    let has_fn = |key: &str| {
-        js_sys::Reflect::get(&nav_js, &wasm_bindgen::JsValue::from_str(key))
-            .map(|v| v.is_function())
-            .unwrap_or(false)
-    };
-    if has_fn("share") && has_fn("canShare") {
-        let data = web_sys::ShareData::new();
-        let files = js_sys::Array::new();
-        files.push(&file);
-        data.set_files(&wasm_bindgen::JsValue::from(files));
-        data.set_title(&fname);
-        if nav.can_share_with_data(&data) {
-            let promise = nav.share_with_data(&data);
-            let fname2 = fname.clone();
-            dioxus::prelude::spawn(async move {
-                use wasm_bindgen_futures::JsFuture;
-                match JsFuture::from(promise).await {
-                    Ok(_) => log("DIAG", &format!("export ok {fname2} {size}B")),
-                    Err(e) => {
-                        let en = js_error_name(&e);
-                        if en == "AbortError" {
-                            log("DIAG", &format!("export cancelled {fname2}"));
-                        } else {
-                            log("DIAG", &format!("export err {fname2} {en}"));
-                        }
-                    }
+    if let Some(promise) = crate::share::begin_share_file(&window.navigator(), &file, &fname) {
+        let fname2 = fname.clone();
+        dioxus::prelude::spawn(async move {
+            match crate::share::share_outcome(promise).await {
+                crate::share::ShareOutcome::Shared => {
+                    log("DIAG", &format!("export ok {fname2} {size}B"))
                 }
-            });
-            return;
-        }
-    }
-    // 下载兜底（与 blocks::download_js_file 同形态）。
-    let mut delivered = false;
-    if let Some(doc) = window.document() {
-        if let Ok(url) = web_sys::Url::create_object_url_with_blob(file.unchecked_ref()) {
-            if let Ok(el) = doc.create_element("a") {
-                let a: web_sys::HtmlAnchorElement = el.unchecked_into();
-                a.set_href(&url);
-                a.set_download(&fname);
-                a.click();
-                delivered = true;
+                crate::share::ShareOutcome::Cancelled => {
+                    log("DIAG", &format!("export cancelled {fname2}"))
+                }
+                crate::share::ShareOutcome::Failed(en) => {
+                    log("DIAG", &format!("export err {fname2} {en}"))
+                }
             }
-            let _ = web_sys::Url::revoke_object_url(&url);
-        }
+        });
+        return;
     }
+    // 下载兜底（share::download_blob 单点）。
+    let delivered = crate::share::download_blob(file.unchecked_ref(), &fname);
     if delivered {
         log("DIAG", &format!("export ok {fname} {size}B (download)"));
     } else {

@@ -16,6 +16,8 @@ mod imgsize;
 mod list;
 mod persist;
 mod settings;
+mod share;
+mod timeutil;
 mod warmup;
 mod weather;
 mod wiki;
