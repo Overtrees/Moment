@@ -14955,6 +14955,11 @@ private var metaLine: String {
         if v > s.maxScrollY { s.maxScrollY = v }
         if abs(v - s.scrollY) > 0.5 {
             s.scrollY = v
+            // 状态栏带下内容随滚动变（单列/flow
+            // 探针覆盖形态）：同点送引擎重估，答
+            // 案跟带下实景（fix_statusbar_band_
+            // content）。
+            StatusBarEngine.shared.inputChanged()
         }
     }
 
@@ -14970,6 +14975,24 @@ private var metaLine: String {
                 geo.frame(in: .named("editorScroll")).minY
             } action: { y in
                 updateScrollY(y)
+            }
+    }
+
+    /// 带区触发探针（双栏 independent 右栏专用）：
+    /// 右栏无 scrollProbe 喂点（其滚动不入共享
+    /// scrollY 基线账），带下内容随其滚动变、答
+    /// 案须跟——本探针只送状态栏引擎重估（栏内
+    /// 容全局帧纵移即滚动），不写 scrollState
+    /// （fix_statusbar_band_content）。左栏与单
+    /// 列/flow 已由 scrollProbe 的 updateScrollY
+    /// 同点送达，不在此重复挂。
+    private var bandTriggerProbe: some View {
+        Color.clear
+            .frame(height: 1)
+            .onGeometryChange(for: CGFloat.self) { geo in
+                geo.frame(in: .global).minY
+            } action: { _ in
+                StatusBarEngine.shared.inputChanged()
             }
     }
 
@@ -15163,6 +15186,7 @@ private var metaLine: String {
                                 showBacklinks: b < n)
                         .padding(.leading, gap + 15)
                         .padding(.bottom, 24 + ui.kbPad)
+                        .background(bandTriggerProbe)
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .frame(maxHeight: .infinity)
@@ -21112,7 +21136,7 @@ struct ListView: View {
             // 真值写 nav.scrollOffset（compactP 唯
             // 一输入），见 HomeScrollProbe。
             .background(HomeScrollProbe { d in
-                nav.scrollOffset = d
+                noteHomeScrolled(d)
             })
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: Binding(
@@ -21142,6 +21166,16 @@ struct ListView: View {
                 }
             }
         }
+    }
+
+    /// 首页滚动送达（HomeScrollProbe 出口单点）：
+    /// 距顶量喂页眉紧凑派生；同点送状态栏引擎重
+    /// 估——带下内容随滚动变（卡片穿行带区），答
+    /// 案须跟带下实景（fix_statusbar_band_
+    /// content）。
+    private func noteHomeScrolled(_ d: CGFloat) {
+        nav.scrollOffset = d
+        StatusBarEngine.shared.inputChanged()
     }
 
     private func syncHomeSize(_ s: CGSize) {
