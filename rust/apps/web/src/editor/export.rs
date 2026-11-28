@@ -254,24 +254,15 @@ fn link_card_count_text(node: &Node) -> String {
     format!("{title}{subtitle}{source}")
 }
 
-fn esc_html(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
-/// 属性值转义（原版 escapeHTML 全集：& < > " '）。导出文档
-/// 的 <html style="…"> 里钉着 --font-family-base 等变量，其值
-/// 含引号（"SF Pro Display"）——只用 esc_html 时引号会提前
-/// 终结属性：变量被截成尾随逗号的坏值，其后的变量整段丢失，
-/// font 简写计算期失效，导出全文行高塌成 normal（混排夹具
-/// 实测：每块 lh normal vs 原版 28px）。原版 toHTMLDocument
-/// 对 style 属性走 escapeHTML（export.js:445），此处补齐。
-fn esc_attr(s: &str) -> String {
-    esc_html(s)
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
-}
+/// 转义走 core 单点（moment_core::escape_text /
+/// escape_attr，补丁债 B-1 收口）：属性面必须用
+/// escape_attr 全集——导出文档 <html style="…"> 里钉着
+/// --font-family-base 等含引号的值（"SF Pro Display"），
+/// 属性面漏转引号会提前终结属性、其后变量整段丢失、
+/// font 简写失效、导出全文行高塌成 normal（混排夹具
+/// 实测教训；原版 toHTMLDocument 对 style 属性走
+/// escapeHTML 全集，export.js:445）。本地旧 esc_html /
+/// esc_attr 两份已删，勿再复刻。
 
 /// 导出 HTML：独立网页（原版导出面板的 HTML 路径），PDF 导出
 /// 复用同一份 HTML 走打印窗。
@@ -670,7 +661,7 @@ pub(super) fn doc_to_html(
                     if safe.is_empty() {
                         export_avatar_fallback()
                     } else {
-                        format!("<img src=\"{}\" alt=\"avatar\">", esc_html(&safe))
+                        format!("<img src=\"{}\" alt=\"avatar\">", moment_core::escape_attr(&safe))
                     }
                 }
                 None => export_avatar_fallback(),
@@ -685,8 +676,8 @@ pub(super) fn doc_to_html(
                  <div class=\"moment-export-meta\">{}</div></div>\
                  <span class=\"moment-export-control moment-export-more\" aria-hidden=\"true\">{}</span></header>",
                 crate::icons::export_back_markup(),
-                esc_html(name),
-                esc_html(subtitle),
+                moment_core::escape_text(name),
+                moment_core::escape_text(subtitle),
                 crate::icons::export_dots_markup()
             )
         }
@@ -703,12 +694,12 @@ pub(super) fn doc_to_html(
     }
     let body_style = format!(
         " style=\"background-color:{};color:var(--text-main,CanvasText)\"",
-        esc_attr(page_bg)
+        moment_core::escape_attr(page_bg)
     );
     format!(
         "<!doctype html>\n<html lang=\"zh-CN\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}><main class=\"moment-export-shell\">{}<div class=\"editor-body\">{}</div></main></body></html>",
-        esc_attr(&html_style),
-        esc_html(name),
+        moment_core::escape_attr(&html_style),
+        moment_core::escape_text(name),
         css,
         body_style,
         header,
@@ -740,7 +731,7 @@ fn export_img_html(
             "<img class=\"{}\" src=\"{}\" alt=\"{}\">",
             class,
             f.data_url,
-            esc_html(&f.name)
+            moment_core::escape_attr(&f.name)
         )),
         None => out.push_str("<div class=\"media-placeholder\">图片未能导出</div>"),
     }
@@ -795,18 +786,18 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
     if cover_ok {
         card.push_str(&format!(
             "<span class=\"lkc-cover\"><img class=\"lkc-cover-image\" src=\"{}\" alt=\"\"></span>",
-            esc_html(&cover)
+            moment_core::escape_attr(&cover)
         ));
     }
     card.push_str(&format!(
         "<span class=\"lkc-body{}\"><span class=\"lkc-title\">{}</span>",
         if cover_ok { " has-cover" } else { "" },
-        esc_html(&title)
+        moment_core::escape_text(&title)
     ));
     if !subtitle.is_empty() {
         card.push_str(&format!(
             "<span class=\"lkc-subtitle\">{}</span>",
-            esc_html(&subtitle)
+            moment_core::escape_text(&subtitle)
         ));
     }
     card.push_str(&format!(
@@ -815,7 +806,7 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
     if !source.is_empty() {
         card.push_str(&format!(
             "<span class=\"lkc-source-dot\"></span><span class=\"lkc-source-text\">{}</span>",
-            esc_html(&source)
+            moment_core::escape_text(&source)
         ));
     }
     card.push_str("</span></span></span>");
@@ -827,7 +818,7 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
         } else {
             format!(
                 "<a class=\"lkc-link\" href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">{}</a>",
-                esc_html(&url),
+                moment_core::escape_attr(&url),
                 card
             )
         }
@@ -858,7 +849,7 @@ fn block_html(
             // 审计 E-16：原版 quote 走 div.note-text 包
             // blockquote，内容为纯文本转义（不带行内
             // 标记）、\n→<br>。
-            let t = esc_html(&node.plain_text()).replace('\n', "<br>");
+            let t = moment_core::escape_text(&node.plain_text()).replace('\n', "<br>");
             out.push_str(&format!(
                 "<div class=\"note-text\"><blockquote>{t}</blockquote></div>"
             ));
@@ -878,7 +869,7 @@ fn block_html(
             // span.todo-checkbox[.is-checked]（勾选含
             // ✓）+ span.todo-text（纯文本转义、\n→<br>）。
             let c = crate::blocks::todo_checked(node);
-            let t = esc_html(&node.plain_text()).replace('\n', "<br>");
+            let t = moment_core::escape_text(&node.plain_text()).replace('\n', "<br>");
             out.push_str(&format!(
                 "<div class=\"note-text note-todo{}\"><span class=\"todo-checkbox{}\" aria-hidden=\"true\">{}</span><span class=\"todo-text\">{}</span></div>",
                 if c { " is-checked" } else { "" },
@@ -926,7 +917,7 @@ fn block_html(
                             } else {
                                 out.push_str(&format!(
                                     "<img class=\"gallery-image\" src=\"{}\" alt=\"图片\">",
-                                    esc_html(&safe)
+                                    moment_core::escape_attr(&safe)
                                 ));
                             }
                         }
@@ -957,10 +948,10 @@ fn block_html(
                     });
                     let card = format!(
                         "<span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">{}</span>{}</span><span class=\"attachment-hint\">下载附件</span>",
-                        esc_html(&name),
+                        moment_core::escape_text(&name),
                         meta.map(|m| format!(
                             "<span class=\"attachment-meta\">{}</span>",
-                            esc_html(&m)
+                            moment_core::escape_text(&m)
                         ))
                         .unwrap_or_default()
                     );
@@ -969,7 +960,7 @@ fn block_html(
                         Some(file) => out.push_str(&format!(
                             "<a href=\"{}\" download=\"{}\">{}</a>",
                             file.data_url,
-                            esc_html(&file.name),
+                            moment_core::escape_attr(&file.name),
                             card
                         )),
                         None => out.push_str(&format!(
@@ -991,7 +982,7 @@ fn block_html(
                 if text.is_empty() {
                     "<span class=\"muted\">点击查看完整文本</span>".to_string()
                 } else {
-                    esc_html(&text)
+                    moment_core::escape_text(&text)
                 }
             ));
         }
@@ -1005,14 +996,14 @@ fn block_html(
                 if text.is_empty() {
                     "<span class=\"muted\">点击查看完整文本</span>".to_string()
                 } else {
-                    esc_html(&text)
+                    moment_core::escape_text(&text)
                 }
             ));
         }
         "link-card" => export_link_card_html(node, false, out),
         "musicCard" => export_link_card_html(node, true, out),
         "codeBlock" => {
-            out.push_str(&format!("<pre>{}</pre>", esc_html(&node.plain_text())));
+            out.push_str(&format!("<pre>{}</pre>", moment_core::escape_text(&node.plain_text())));
         }
         "divider" => out.push_str("<div class=\"note-text\"><hr></div>"),
         "decorative_divider" => {
@@ -1026,7 +1017,7 @@ fn block_html(
                 });
             out.push_str(&format!(
                 "<div class=\"note-text note-decorative-divider\"><hr><span>{}</span></div>",
-                esc_html(&t)
+                moment_core::escape_text(&t)
             ));
         }
         "bulleted-list" | "numbered-list" => {

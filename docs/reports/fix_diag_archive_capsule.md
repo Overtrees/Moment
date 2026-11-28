@@ -65,7 +65,7 @@
 
 ## 四、断言与负对照
 
-- Web verify_rustweb 新增 **§24**（派生普查）：① padding
+- Web verify_rustweb 新增 **§26**（本线自带号 §24，0.9.69 合并改号 §26；派生普查）：① padding
   须两值简写「12px 18px」；② 字 var(--font-14) 且规则内无
   width/min-width/flex 声明；③ 容器保持 flex+wrap+gap 8px
   且无 grid 声明。负对照（/tmp 变异副本）：四值不对称

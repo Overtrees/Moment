@@ -202,7 +202,7 @@ fn push_history(kind: &str, ok: bool, title: &str, detail: &str) {
             "ok": ok,
             "title": title,
             "detail": detail,
-            "at": now_iso(),
+            "at": crate::timeutil::now_iso(),
         }),
     );
     arr.truncate(20);
@@ -831,7 +831,7 @@ async fn handle_export(
     manifest_json: String,
     toast: Toast,
 ) {
-    backup.exported_at = Some(Timestamp(now_iso()));
+    backup.exported_at = Some(Timestamp(crate::timeutil::now_iso()));
     // avatars 只在本篇头像功能写过时带出（editor pick_avatar 写
     // backup.avatars[memoId]，导入时随 BackupFile 整体落库，见
     // apply_import）。旧口径曾为与原版 buildBackupPayload 互通在
@@ -912,38 +912,16 @@ fn format_history_ts(iso: &str) -> String {
         return String::new();
     }
     let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_str(iso));
-    format!(
-        "{}-{:02}-{:02} {:02}:{:02}",
-        d.get_full_year() as i64,
-        d.get_month() + 1,
-        d.get_date(),
-        d.get_hours(),
-        d.get_minutes()
-    )
-}
-
-fn now_iso() -> String {
-    js_sys::Date::new_0().to_iso_string().as_string().unwrap_or_default()
+    crate::timeutil::format_local_datetime(&d)
 }
 
 /// 导出文件名（原版 BackupView.js:170）：`此刻备份_<UTC 日期>.zip`，
 /// 日期取 ISO 串前 10 位。同日多次导出原版同名（不做去重，
 /// 浏览器下载层面的重名处理与原版一致）。
 fn export_filename() -> String {
-    let iso = now_iso();
+    let iso = crate::timeutil::now_iso();
     let day = iso.get(..10).unwrap_or(&iso);
     format!("此刻备份_{day}.zip")
-}
-
-/// 公历日序数（days-from-civil），供本地日期差比较。
-fn day_number(y: i64, m: i64, d: i64) -> i64 {
-    let y_adj = if m <= 2 { y - 1 } else { y };
-    let era = if y_adj >= 0 { y_adj } else { y_adj - 399 } / 400;
-    let yoe = y_adj - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146097 + doe - 719468
 }
 
 /// 「上次备份」时间格式化（原版 BackupView.js:83-110）：
@@ -953,7 +931,7 @@ fn format_last_backup(iso: &str) -> String {
     let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_str(iso));
     let now = js_sys::Date::new_0();
     let day_of = |dt: &js_sys::Date| {
-        day_number(
+        crate::timeutil::days_from_civil(
             dt.get_full_year() as i64,
             dt.get_month() as i64 + 1,
             dt.get_date() as i64,

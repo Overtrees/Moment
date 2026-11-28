@@ -78,7 +78,7 @@ impl BackupProvider for FileProvider {
             ShareOutcome::Shared => StoreOutcome::Shared,
             ShareOutcome::Cancelled => StoreOutcome::Cancelled,
             ShareOutcome::Fallback => {
-                download_zip(bytes, filename);
+                crate::share::download_bytes(bytes, filename, "application/zip");
                 StoreOutcome::Downloaded
             }
         };
@@ -120,61 +120,29 @@ enum ShareOutcome {
     Fallback,
 }
 
-/// 系统分享：字节 → Blob URL → JS fetch 转 File → canShare
-/// 判定 → navigator.share。返回 shared/cancelled/fallback。
+/// 系统分享（crate::share 单点）：字节 → File →
+/// canShare 判定 → 系统分享。返回 shared/cancelled/
+/// fallback。旧实现走 JS eval 串在 JS 侧 fetch Blob
+/// URL 重建 File（文件名经 JSON 转义拼进脚本串），与
+/// 其余两处分享链同形态不同实现；B-3 收口后改调单点
+/// 的 Rust 链，结局口径不变（拒绝非取消 → fallback
+/// 走下载）。
 async fn try_share_zip(bytes: &[u8], filename: &str) -> ShareOutcome {
+    let Some(file) = crate::share::make_js_file(bytes, filename, "application/zip") else {
+        return ShareOutcome::Fallback;
+    };
     let Some(window) = web_sys::window() else {
         return ShareOutcome::Fallback;
     };
-    let Some(_doc) = window.document() else {
+    let Some(promise) = crate::share::begin_share_file(&window.navigator(), &file, filename)
+    else {
         return ShareOutcome::Fallback;
     };
-    let arr = js_sys::Uint8Array::from(bytes);
-    let parts = js_sys::Array::new();
-    parts.push(&arr);
-    let opts = web_sys::BlobPropertyBag::new();
-    opts.set_type("application/zip");
-    let Ok(blob) = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts) else {
-        return ShareOutcome::Fallback;
-    };
-    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else {
-        return ShareOutcome::Fallback;
-    };
-    let fname_js = serde_json::to_string(filename).unwrap_or_else(|_| "\"backup.zip\"".to_string());
-    let js = format!(
-        "(async () => {{ try {{ if (!navigator.share || !navigator.canShare) {{ dioxus.send('fallback'); return; }} const r = await fetch('{url}'); const b = await r.blob(); const f = new File([b], {fname_js}, {{ type: 'application/zip' }}); if (!navigator.canShare({{ files: [f] }})) {{ dioxus.send('fallback'); return; }} await navigator.share({{ files: [f] }}); dioxus.send('shared'); }} catch (e) {{ dioxus.send(e && e.name === 'AbortError' ? 'cancelled' : 'fallback'); }} }})();"
-    );
-    let mut eval = dioxus::document::eval(&js);
-    let outcome = match eval.recv::<String>().await {
-        Ok(v) if v == "shared" => ShareOutcome::Shared,
-        Ok(v) if v == "cancelled" => ShareOutcome::Cancelled,
-        _ => ShareOutcome::Fallback,
-    };
-    let _ = web_sys::Url::revoke_object_url(&url);
-    outcome
-}
-
-fn download_zip(bytes: &[u8], filename: &str) {
-    let Some(window) = web_sys::window() else { return };
-    let Some(doc) = window.document() else { return };
-    let arr = js_sys::Uint8Array::from(bytes);
-    let parts = js_sys::Array::new();
-    parts.push(&arr);
-    let opts = web_sys::BlobPropertyBag::new();
-    opts.set_type("application/zip");
-    let Ok(blob) = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts) else {
-        return;
-    };
-    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else {
-        return;
-    };
-    if let Ok(el) = doc.create_element("a") {
-        let a: web_sys::HtmlAnchorElement = el.unchecked_into();
-        a.set_href(&url);
-        a.set_download(filename);
-        a.click();
+    match crate::share::share_outcome(promise).await {
+        crate::share::ShareOutcome::Shared => ShareOutcome::Shared,
+        crate::share::ShareOutcome::Cancelled => ShareOutcome::Cancelled,
+        crate::share::ShareOutcome::Failed(_) => ShareOutcome::Fallback,
     }
-    let _ = web_sys::Url::revoke_object_url(&url);
 }
 
 /// 读导入文件：返回 (文件名, 字节)。文件名供历史条目 detail

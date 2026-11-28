@@ -136,6 +136,18 @@
 #      选后复位 value 在位；媒体几何单一令牌
 #      --media-gap 恰一定义、两 gap 恰两消费，36px
 #      媒体边距与宽屏死覆盖零残留。
+#  24) 补丁债批五·Web 收口单点锁（repay_patch_debt_5）：
+#      五个 proven 逐字重复的单点归属与零残留——B-1
+#      HTML 转义只许 core escape_text/escape_attr（本地
+#      转义 fn 与内联 replace 链全域零残留）；B-2 清单
+#      MIME 查询只许 blocks::att_type_in_manifest；
+#      B-3 分享/下载链只许 share 模块（js_error_name
+#      恰一、JS-eval 分享串零残留）；B-4 时间基础只许
+#      timeutil（now_iso / days_from_civil / 本地戳格
+#      式各恰一定义）；B-9 fnv1a_64 / library_hash 只
+#      许 moment_core::hash（storage 保名再出口、web
+#      本地复刻零残留）。行为面由各单点的单元测试与
+#      tree 浏览器回归守（见报告）。
 #
 # 【文案规矩（后续批次有据可依）】
 # - 任何文案变更必须五个语言包同提交：键齐平只是底线，
@@ -1430,6 +1442,138 @@ else:
     if not fail:
         print("✓ §26 诊断胶囊锁 (iii)：容器 flex/wrap/gap 8px 流式、无 grid 拉伸")
 sys.exit(1 if fail else 0)
+
+# --- 27) 补丁债批五·Web 收口单点锁（2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时 §24 玻璃/§25 设置/§26 胶囊先到、本节改号 §27） ---
+# 五项逐字重复的归属单点 + 旧份零残留。期望全部来自
+# 总账登记的单点归属（docs/reports/audit_patch_debt.md
+# B-1/B-2/B-3/B-4/B-9），非被测代码自产；任一旧份回潮
+# 或单点被摘即点名红。
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, sys
+web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+src = web / "src"
+core = root / "rust/crates/core/src"
+fail = []
+def bad(m): fail.append(m)
+def read(p): return p.read_text(encoding="utf-8")
+def rs_files(base): return sorted(base.rglob("*.rs"))
+def count(pat, files, regex=False):
+    n = 0
+    for f in files:
+        t = read(f)
+        n += len(re.findall(pat, t)) if regex else t.count(pat)
+    return n
+
+web_rs = rs_files(src)
+core_rs = rs_files(core)
+
+# B-1 转义单点：core escape.rs 两函数在位；本地转义 fn
+#（fn escape / fn esc_，escape_link_text 为 MD 域不计）
+# 与内联 & 转义 replace 链在 core/web 全域零残留。
+esc = core / "escape.rs"
+if not esc.exists():
+    bad("B-1 core 转义单点缺失：crates/core/src/escape.rs")
+else:
+    t = read(esc)
+    if "pub fn escape_text" not in t: bad("B-1 escape_text 定义缺失")
+    if "pub fn escape_attr" not in t: bad("B-1 escape_attr 定义缺失")
+local_esc = []
+for f in core_rs + web_rs:
+    if f == esc: continue
+    for m in re.finditer(r"fn (escape\w*|esc_\w*)\s*\(", read(f)):
+        if m.group(1) != "escape_link_text":
+            local_esc.append(f"{f.relative_to(root)}:{m.group(1)}")
+if local_esc: bad(f"B-1 本地转义 fn 残留（应全经 core 单点）：{local_esc}")
+n_chain = count(".replace('&', \"&amp;\")", core_rs + web_rs)
+if n_chain: bad(f"B-1 内联 & 转义 replace 链残留 {n_chain} 处（应全经 escape_text）")
+exp = read(src / "editor/export.rs")
+if "moment_core::escape_attr(&html_style)" not in exp:
+    bad("B-1 导出 <html style> 属性面未走 escape_attr 单点（行高塌陷事故面）")
+if "moment_core::escape_text" not in exp:
+    bad("B-1 导出文本面未走 escape_text 单点")
+
+# B-2 清单 MIME 查询单点：att_type_in_manifest 定义恰一
+#（blocks.rs）；list.rs 本地同体 manifest_att_type 零残
+# 留、封面改调单点。
+if count("fn att_type_in_manifest", web_rs) != 1:
+    bad("B-2 att_type_in_manifest 定义应恰一处（blocks.rs 单点）")
+lst = read(src / "list.rs")
+if "fn manifest_att_type" in lst:
+    bad("B-2 list.rs 本地 manifest_att_type 残留（应删、改调 blocks 单点）")
+if "crate::blocks::att_type_in_manifest(" not in lst:
+    bad("B-2 list.rs 封面未改调 blocks::att_type_in_manifest")
+
+# B-4 时间基础单点：timeutil 三函数各恰一定义；旧名
+#（day_num / day_number）与 to_iso_string 本地表达式
+# 在 timeutil 之外零残留。
+tu = src / "timeutil.rs"
+if not tu.exists():
+    bad("B-4 时间基础单点缺失：src/timeutil.rs")
+else:
+    tt = read(tu)
+    for fn in ("fn now_iso", "fn days_from_civil", "fn format_local_datetime"):
+        if fn not in tt: bad(f"B-4 timeutil 缺 {fn} 定义")
+if count("fn now_iso", web_rs) != 1: bad("B-4 now_iso 定义应恰一处（timeutil）")
+if count("fn days_from_civil", web_rs) != 1: bad("B-4 days_from_civil 定义应恰一处（timeutil）")
+if count("fn day_num", web_rs) or count("fn day_number", web_rs):
+    bad("B-4 旧日序数函数名残留（day_num/day_number 应整删）")
+n_iso_expr = 0
+for f in web_rs:
+    if f == tu: continue
+    n_iso_expr += read(f).count("to_iso_string()")
+if n_iso_expr: bad(f"B-4 now_iso 本地表达式残留 {n_iso_expr} 处（to_iso_string 应只在 timeutil）")
+
+# B-3 分享/下载单点：share 模块在位、js_error_name 恰
+# 一定义；三消费文件内 create_object_url 零残留（下载
+# 形态只许 share::download_blob）；JS-eval 分享串（旧
+# backup try_share_zip 的脚本形态）零残留；三处改调
+# begin_share_file 在位。
+shr = src / "share.rs"
+if not shr.exists():
+    bad("B-3 分享单点缺失：src/share.rs")
+if count("fn js_error_name", web_rs) != 1:
+    bad("B-3 js_error_name 定义应恰一处（share.rs 单点）")
+for name in ("blocks.rs", "diag.rs", "backup.rs"):
+    t = read(src / name)
+    if "create_object_url_with_blob" in t:
+        bad(f"B-3 {name} 内下载形态残留（create_object_url 应只在 share.rs）")
+    if "crate::share::begin_share_file" not in t:
+        bad(f"B-3 {name} 未改调 share::begin_share_file")
+if count("dioxus.send('fallback')", web_rs) or count("!navigator.share", web_rs):
+    bad("B-3 JS-eval 分享串残留（backup 旧 try_share_zip 脚本形态应整删）")
+
+# B-9 对账哈希单点：core hash.rs 两函数在位；storage
+# 只许保名再出口（无本地定义）；persist 本地复刻零残
+# 留、改调单点；FNV 素数常量在对账面三文件（core /
+# storage / persist）中只许 hash.rs 一处（editor/model
+# 的 wiki 会话内指纹是同算法族的本地增量变体、无跨侧
+# 对账面，登记排除、不入本锁）。
+hsh = core / "hash.rs"
+if not hsh.exists():
+    bad("B-9 对账哈希单点缺失：crates/core/src/hash.rs")
+else:
+    ht = read(hsh)
+    if "pub fn fnv1a_64" not in ht: bad("B-9 fnv1a_64 定义缺失（core/hash.rs）")
+    if "pub fn library_hash" not in ht: bad("B-9 library_hash 定义缺失（core/hash.rs）")
+sto = read(root / "rust/crates/storage/src/lib.rs")
+if "pub fn fnv1a_64" in sto or "pub fn library_hash(per_memo" in sto:
+    bad("B-9 storage 本地哈希定义残留（应只保名再出口 core 单点）")
+if "pub use moment_core::{fnv1a_64, library_hash}" not in sto:
+    bad("B-9 storage 未保名再出口 moment_core::{fnv1a_64, library_hash}")
+per = read(src / "persist.rs")
+if "fn fnv1a_64" in per:
+    bad("B-9 persist 本地 fnv1a_64 复刻残留（应整删、改调 core 单点）")
+if "moment_core::fnv1a_64(" not in per:
+    bad("B-9 persist 未改调 moment_core::fnv1a_64")
+PRIME = "0000_0100_0000_01b3"
+n_prime = read(hsh).count(PRIME) if hsh.exists() else 0
+n_prime += sto.count(PRIME) + per.count(PRIME)
+if n_prime != 1:
+    bad(f"B-9 FNV 素数常量在对账面应恰 1 处（core/hash.rs，现 {n_prime}）")
+
+for m in fail: print(f"✗ {m}")
+if fail: sys.exit(1)
+print("✓ Web 收口单点锁（批五）：B-1 转义、B-2 清单 MIME、B-3 分享/下载、B-4 时间基础、B-9 对账哈希单点在位、旧份零残留")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 

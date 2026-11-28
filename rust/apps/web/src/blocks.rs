@@ -11,7 +11,6 @@ use moment_core::{safe_http_url, safe_image_url, split_highlight, Node};
 pub use moment_core::md::{InlineSeg, MdBlock, MdKind};
 
 use wasm_bindgen::JsCast;
-use wasm_bindgen_futures::JsFuture;
 
 use crate::idb;
 use crate::persist;
@@ -561,93 +560,37 @@ fn manifest_att_type(ctx: Option<&Manifest>, fid: &str) -> Option<String> {
     att_type_in_manifest(&raw, fid)
 }
 
-/// 附件字节 → web_sys::File（原版 dataURLtoBlob + new
-/// File 的等价构造）。mime 空时不设 type，File.type 为空
-/// 串、canShare 与分享目标按文件名扩展兜底（原版 fi.type
-/// 缺省走 application/octet-stream 的终态等价）。
-fn make_js_file(bytes: &[u8], name: &str, mime: &str) -> Option<web_sys::File> {
-    let arr = js_sys::Uint8Array::from(bytes);
-    let parts = js_sys::Array::new();
-    parts.push(&arr);
-    let opts = web_sys::FilePropertyBag::new();
-    if !mime.is_empty() {
-        opts.set_type(mime);
-    }
-    web_sys::File::new_with_u8_array_sequence_and_options(&parts, name, &opts).ok()
-}
-
-/// JS 异常的 name 字段（share 拒绝分级：AbortError = 用
-/// 户取消、NotAllowedError = 激活失效/未授权，其余原名记
-/// 录）。
-fn js_error_name(e: &wasm_bindgen::JsValue) -> String {
-    js_sys::Reflect::get(e, &wasm_bindgen::JsValue::from_str("name"))
-        .ok()
-        .and_then(|v| v.as_string())
-        .unwrap_or_else(|| "Error".to_string())
-}
-
-/// 下载兜底（原版 att-hint 分支的 else 路径）：File →
-/// 对象 URL → a[download] 程序化点击 → 即刻 revoke（与
-/// 原版及 backup.rs download_zip 同形态）。
-fn download_js_file(f: &web_sys::File, name: &str) {
-    let Some(window) = web_sys::window() else { return };
-    let Some(doc) = window.document() else { return };
-    let Ok(url) = web_sys::Url::create_object_url_with_blob(f.unchecked_ref()) else { return };
-    if let Ok(el) = doc.create_element("a") {
-        let a: web_sys::HtmlAnchorElement = el.unchecked_into();
-        a.set_href(&url);
-        a.set_download(name);
-        a.click();
-    }
-    let _ = web_sys::Url::revoke_object_url(&url);
-}
-
-/// 附件打开·分享路（在行 onclick 调用栈内同步执行）：
-/// API 在场且 canShare({files}) 通过 → navigator.share
-/// ({files, title=文件名})，Promise 结局异步回记 Diag 结
-/// 果行（shared / cancelled / error <name>）；API 缺失或
-/// canShare 不过 → 同步降级下载并回记。share 与下载的发
-/// 起都不跨 await，手势激活有效（与原版 att-hint 同步链
-/// 同构）。
+/// 附件打开·分享路（在行 onclick 调用栈内同步执行，
+/// 链本体在 crate::share 单点）：API 在场且
+/// canShare({files}) 通过 → 系统分享，Promise 结局异步
+/// 回记 Diag 结果行（shared / cancelled / error
+/// <name>）；API 缺失或 canShare 不过 → 同步降级下载
+/// 并回记。share 与下载的发起都不跨 await，手势激活
+/// 有效（与原版 att-hint 同步链同构）。
 fn open_js_file(f: &web_sys::File, name: &str, fid: &str) {
     let meta = format!("{name} {} {}B", f.type_(), f.size() as u64);
     let Some(window) = web_sys::window() else {
         crate::diag::log("ATT", &format!("open {fid} {meta} -> no-window"));
         return;
     };
-    let nav = window.navigator();
-    let nav_js: wasm_bindgen::JsValue = nav.clone().into();
-    let has_fn = |key: &str| {
-        js_sys::Reflect::get(&nav_js, &wasm_bindgen::JsValue::from_str(key))
-            .map(|v| v.is_function())
-            .unwrap_or(false)
-    };
-    if has_fn("share") && has_fn("canShare") {
-        let data = web_sys::ShareData::new();
-        let files = js_sys::Array::new();
-        files.push(f);
-        data.set_files(&wasm_bindgen::JsValue::from(files));
-        data.set_title(name);
-        if nav.can_share_with_data(&data) {
-            let promise = nav.share_with_data(&data);
-            let fid = fid.to_string();
-            spawn(async move {
-                match JsFuture::from(promise).await {
-                    Ok(_) => crate::diag::log("ATT", &format!("open {fid} {meta} -> shared")),
-                    Err(e) => {
-                        let en = js_error_name(&e);
-                        if en == "AbortError" {
-                            crate::diag::log("ATT", &format!("open {fid} {meta} -> cancelled"));
-                        } else {
-                            crate::diag::log("ATT", &format!("open {fid} {meta} -> error {en}"));
-                        }
-                    }
+    if let Some(promise) = crate::share::begin_share_file(&window.navigator(), f, name) {
+        let fid = fid.to_string();
+        spawn(async move {
+            match crate::share::share_outcome(promise).await {
+                crate::share::ShareOutcome::Shared => {
+                    crate::diag::log("ATT", &format!("open {fid} {meta} -> shared"))
                 }
-            });
-            return;
-        }
+                crate::share::ShareOutcome::Cancelled => {
+                    crate::diag::log("ATT", &format!("open {fid} {meta} -> cancelled"))
+                }
+                crate::share::ShareOutcome::Failed(en) => {
+                    crate::diag::log("ATT", &format!("open {fid} {meta} -> error {en}"))
+                }
+            }
+        });
+        return;
     }
-    download_js_file(f, name);
+    crate::share::download_blob(f.unchecked_ref(), name);
     crate::diag::log("ATT", &format!("open {fid} {meta} -> download"));
 }
 
@@ -700,7 +643,7 @@ pub fn AttachmentFileRow(
             let mime_c = mime_c.clone();
             spawn(async move {
                 match crate::persist::get_attachment(&fid).await {
-                    Some(bytes) => match make_js_file(&bytes, &share_name, &mime_c) {
+                    Some(bytes) => match crate::share::make_js_file(&bytes, &share_name, &mime_c) {
                         Some(f) => file.set(Some(f)),
                         None => {
                             crate::diag::log("ATT", &format!("prefetch {fid} -> file-error"));
@@ -754,7 +697,7 @@ pub fn AttachmentFileRow(
                     spawn(async move {
                         match crate::persist::get_attachment(&fid).await {
                             Some(bytes) => {
-                                match make_js_file(&bytes, &share_name, &mime_c) {
+                                match crate::share::make_js_file(&bytes, &share_name, &mime_c) {
                                     Some(f) => {
                                         let meta = format!(
                                             "{} {} {}B",
@@ -762,7 +705,7 @@ pub fn AttachmentFileRow(
                                             f.type_(),
                                             f.size() as u64
                                         );
-                                        download_js_file(&f, &share_name);
+                                        crate::share::download_blob(f.unchecked_ref(), &share_name);
                                         crate::diag::log(
                                             "ATT",
                                             &format!("open {fid} {meta} -> download (prefetch pending)"),

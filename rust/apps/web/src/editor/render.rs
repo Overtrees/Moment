@@ -213,10 +213,7 @@ pub(super) fn MergedListPreview(
 #[component]
 pub(super) fn MusicInputPill(bid: String) -> Element {
     let init_html = use_hook(|| {
-        crate::i18n::t("media.music_paste_hint")
-            .replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
+        moment_core::escape_text(&crate::i18n::t("media.music_paste_hint"))
     });
     rsx! {
         div {
@@ -288,11 +285,7 @@ pub(super) fn EditorBlock(
             // flow_runs 同一趟分类），不在此重跑 md_classify。
             if editing || (!active && para_md) {
                 if editing {
-                    let esc = plain
-                        .replace('&', "&amp;")
-                        .replace('<', "&lt;")
-                        .replace('>', "&gt;")
-                        .replace('\n', "<br>");
+                    let esc = moment_core::escape_text(&plain).replace('\n', "<br>");
                     rsx! {
                         EditableDiv {
                             node,
