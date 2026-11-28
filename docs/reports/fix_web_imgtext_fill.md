@@ -70,3 +70,5 @@
 - rust/apps/web/src/blocks.rs：BlobMedia 建 URL 单点按 is_svg 分流 typed。
 - scripts/verify_rustweb.sh：新增 §24。
 - tests/probe_itc_fill.mjs、tests/probe_svg_blob.mjs：新增探针；tests/run_all_tests.sh 登记；TESTING.md 登记一行。
+
+- **合并改号落定（0.9.69 组版）**：本线 verify_rustweb 锁自带号 §24，合并时 §24 玻璃 / §25 设置 / §26 胶囊 / §27 批五先到、本锁改号 **§28**（脚本节头与索引注释已同步）；文中 §24 指本线锁处一律以 §28 读。
