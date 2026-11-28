@@ -7388,7 +7388,7 @@ enum UITestScenarioTapMatrix {
         UITestShared.a(name, pass, expected, actual)
     }
 
-    enum Expect {
+    enum Expect: Equatable {
         case page
         case replacePicker
         case galleryAdd
