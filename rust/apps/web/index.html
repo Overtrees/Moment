@@ -83,8 +83,9 @@
      取页根色）——即 .backup-modal 的 background:
      var(--glass-overlay-bg)，同值复刻其 tokens.css
      级联：基础实色浅 #ffffff / 深 #1c1c1e，支持背景
-     模糊时浅 rgba(255, 255, 255, 0.84) / 深 rgba(28,
-     28, 30, 0.94)（外壳以同套 prefers-color-scheme +
+     模糊时浅 rgba(255, 255, 255, 0.55) / 深 rgba(28,
+     28, 30, 0.55)（2026-11-28 透出改判值，外壳以
+     同套 prefers-color-scheme +
      @supports 判定取值）；卡与底表同口径带
      backdrop-filter（2026-11-25 用户指示补模糊）：
      --glass-overlay-filter 同值复刻——玻璃段浅
@@ -132,13 +133,13 @@
      条与面板卡（卡在降级段只置滤镜 none、底色仍取
      基础实色不另复刻）。 */
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    #mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.84); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
-    #mn-swupd { background: rgba(255, 255, 255, 0.84); }
-    #mn-rescue-bar { background: rgba(255, 255, 255, 0.84); }
+    #mn-rescue .mn-rescue-card { background: rgba(255, 255, 255, 0.55); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+    #mn-swupd { background: rgba(255, 255, 255, 0.55); }
+    #mn-rescue-bar { background: rgba(255, 255, 255, 0.55); }
     @media (prefers-color-scheme: dark) {
-      #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.94); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
-      #mn-swupd { background: rgba(28, 28, 30, 0.94); }
-      #mn-rescue-bar { background: rgba(28, 28, 30, 0.94); }
+      #mn-rescue .mn-rescue-card { background: rgba(28, 28, 30, 0.55); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35); }
+      #mn-swupd { background: rgba(28, 28, 30, 0.55); }
+      #mn-rescue-bar { background: rgba(28, 28, 30, 0.55); }
     }
   }
   @supports not (backdrop-filter: blur(1px)) and not (-webkit-backdrop-filter: blur(1px)) {
