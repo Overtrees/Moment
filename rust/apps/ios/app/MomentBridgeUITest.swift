@@ -2328,12 +2328,19 @@ enum UITestScenarioCommitEscape {
 // 之消失，故不清提交、以 escape 还原草稿收
 // 口。占位墨迹无文本输入面可量，判读 = 字段
 // 帧偏差 + 插入点偏差 + 段落样式锁（T24-11）
-// 合成，grades 已钉。caret 环（fix_title_
-// caret_center）：占位格插入点偏差守中心
-// （≤1.0）；短编辑格另单独量真字选区插入
-// 点——须骑在字形块内（块外偏差 ≤1.0），
-// 与字形环分工（字形量块两缘、caret 量实
-// 际落点是否同环）。
+// 合成，grades 已钉。caret 环沿革：0.9.68
+// （fix_title_caret_center）曾以占位格插入
+// 点守中心（≤1.0）为期望并落字段覆盖强制
+// 居中；用户 2026-11-28 18:28 裁定覆盖
+// （fix_title_caret_start）：空占位时光标
+// 插在占位字中间属怪异、正解为系统原行为
+// 的占位块起始缘（开头位）——占位格量法
+// 改以占位字形块为参照：插入点对块起始缘
+// 偏差 ≤1.0。短编辑格另单独量真字选区插
+// 入点——须骑在字形块内（块外偏差
+// ≤1.0），与字形环分工（字形量块两缘、
+// caret 量实际落点是否同环），此格不随
+// 占位格改判。
 
 enum UITestScenarioTitleCenter {
 
@@ -2342,18 +2349,22 @@ enum UITestScenarioTitleCenter {
             UITestShared.openStep(),
             setShortStep(),
             measureStep(cell: "shortDisplay",
-                        glyph: true, caret: false),
+                        glyph: true,
+                        placeholderCaret: false),
             focusStep(),
             measureStep(cell: "shortEdit",
-                        glyph: true, caret: false,
+                        glyph: true,
+                        placeholderCaret: false,
                         selCaret: true),
             resignStep(),
             UITestShared.setLongTruncatedStep(),
             measureStep(cell: "longTruncated",
-                        glyph: false, caret: false),
+                        glyph: false,
+                        placeholderCaret: false),
             placeholderStep(),
             measureStep(cell: "placeholderEdit",
-                        glyph: false, caret: true),
+                        glyph: false,
+                        placeholderCaret: true),
             escapeStep(),
             UITestShared.closeStep(),
         ]
@@ -2528,7 +2539,8 @@ enum UITestScenarioTitleCenter {
     /// 偏差断言 + 判别力守卫；原始 payload 存
     /// ctx.store 供回读（键 titleCenter_<cell>）。
     private static func measureStep(
-        cell: String, glyph: Bool, caret: Bool,
+        cell: String, glyph: Bool,
+        placeholderCaret: Bool,
         selCaret: Bool = false
     ) -> UITestStep {
         UITestStep(
@@ -2587,14 +2599,27 @@ enum UITestScenarioTitleCenter {
                             "rowW-glyphW ≥10",
                             "\((num("rowW") ?? 0) - (num("glyphW") ?? 999))"))
                 }
-                if caret {
+                if placeholderCaret {
+                    // 占位格量法（fix_title_
+                    // caret_start 改判）：参照
+                    // = 占位字形块起始缘，不再
+                    // 以胶囊中心量光标——系统
+                    // 原行为落块起始缘（开头
+                    // 位）即期望态，偏差
+                    // ≤1.0。块两缘由探针 p=
+                    // 派生（占位串实测宽 + 文
+                    // 本矩形中心），caretX 为
+                    // caretRect 设备真读。
+                    let cx = num("caretX") ?? -9999
+                    let pl = num("placeholderL")
+                        ?? 9999
                     out.assertions.append(
                         UITestShared.a(
-                            "caret_centered",
-                            (num("caretDev")
-                                ?? 99) <= 1.0,
-                            "≤1.0",
-                            show("caretDev")))
+                            "placeholder_caret_at_block_start",
+                            abs(cx - pl) <= 1.0,
+                            "|c-blockL| ≤1.0",
+                            "c=\(cx) blockL="
+                            + "\(pl)"))
                 }
                 if selCaret {
                     // 真字 caret 单独量：选区起
@@ -5020,7 +5045,14 @@ enum UITestProbes {
     // false 时有判读义；空标题（占位呈现）字
     // 形块无文本输入面可量，回 caretDev 与字
     // 段帧偏差（占位墨迹的居中由帧 + 段落样
-    // 式 T24-11 合成判读）。非空时另透
+    // 式 T24-11 合成判读）。空标题时另透
+    // placeholderL/R（读源 p=：占位字形块
+    // 两缘派生，fix_title_caret_start）：
+    // 占位格据此以块起始缘为参照判读插入
+    // 点落点（系统原行为 = 开头位）；caretDev
+    // 只作读数保留、场景不再以之判占位格
+    // （以胶囊中心量光标的旧量法已随用户
+    // 裁定退役）。非空时另透
     // selectionCaretX（当前选区起点插入点
     // 的窗口 x，fix_title_caret_center）：
     // 短编辑格据此单独判读真字 caret 是否
@@ -5054,6 +5086,8 @@ enum UITestProbes {
         var glyphR: Double?
         var caretX: Double?
         var selectionCaretX: Double?
+        var placeholderL: Double?
+        var placeholderR: Double?
         var textRectX: Double?
         var textRectW: Double?
         for part in raw.split(separator: ";") {
@@ -5081,6 +5115,11 @@ enum UITestProbes {
             case "s":
                 if vals.count == 1 {
                     selectionCaretX = vals[0]
+                }
+            case "p":
+                if vals.count == 2 {
+                    placeholderL = vals[0]
+                    placeholderR = vals[1]
                 }
             case "t":
                 if vals.count == 2 {
@@ -5134,6 +5173,12 @@ enum UITestProbes {
         }
         if let sx = selectionCaretX {
             payload["selectionCaretX"] = sx
+        }
+        if let pl = placeholderL,
+           let pr = placeholderR {
+            payload["placeholderL"] = pl
+            payload["placeholderR"] = pr
+            payload["placeholderW"] = pr - pl
         }
         if let tx = textRectX, let tw = textRectW {
             payload["textRectX"] = tx
