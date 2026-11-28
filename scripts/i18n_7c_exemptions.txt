@@ -69,6 +69,7 @@ zh-TW:settings.font_large
 zh-TW:settings.font_medium
 zh-TW:settings.font_size
 zh-TW:settings.font_small
+zh-TW:settings.tips
 zh-TW:settings.version
 zh-TW:slash.bold
 zh-TW:slash.callout_sub

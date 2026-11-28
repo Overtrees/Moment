@@ -23172,29 +23172,46 @@ struct SettingsView: View {
                     SectionHeader(
                         text: Lang.t("settings.appearance"),
                         topPad: 4)
-                    // 文字大小跟随系统（Dynamic Type）：Web
-                    // 的分级是接不到系统设置时的替代，原生
-                    // 有系统 API 走更优路，不再自设分级。
-                    HStack {
-                        // 标题→副文案盒距 4（M1）：
-                        // Web 外观行只有 .item-left
-                        // gap 4、无 meta margin-top。
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(Lang.t("settings.font_size"))
-                                .font(.system(size: f16, weight: .semibold))
-                                .foregroundStyle(T.textMain)
-                            Text(Lang.t(
-                                "settings.font_system_note"))
-                                .font(.system(size: f12))
+                    // 外观卡（fix_settings_reorg）：文字
+                    // 大小 + 语言两行同卡——语言行自数据
+                    // 组迁入（用户 2026-11-28 定案：语言
+                    // 归外观栏），行本体/路由/meta 派生
+                    // 零改动、只改归属。
+                    VStack(spacing: 0) {
+                        // 文字大小跟随系统（Dynamic
+                        // Type）：Web 的分级是接不到系统
+                        // 设置时的替代，原生有系统 API
+                        // 走更优路，不再自设分级。
+                        HStack {
+                            // 标题→副文案盒距 4（M1）：
+                            // Web 外观行只有 .item-left
+                            // gap 4、无 meta margin-top。
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(Lang.t("settings.font_size"))
+                                    .font(.system(size: f16, weight: .semibold))
+                                    .foregroundStyle(T.textMain)
+                                Text(Lang.t(
+                                    "settings.font_system_note"))
+                                    .font(.system(size: f12))
+                                    .foregroundStyle(T.textSecondary)
+                            }
+                            Spacer()
+                            Text(Lang.t("settings.follow_system"))
+                                .font(.system(size: f13))
                                 .foregroundStyle(T.textSecondary)
                         }
-                        Spacer()
-                        Text(Lang.t("settings.follow_system"))
-                            .font(.system(size: f13))
-                            .foregroundStyle(T.textSecondary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        rowDivider
+                        // 语言行 meta = 当前生效语言本
+                        // 名（随 store 解析/选定走，不
+                        // 再写死「简体中文」，立项 I2）。
+                        SetRow(title: Lang.t("settings.language"),
+                               meta: LangStore.nativeName(
+                                   langStore.code)) {
+                            nav.route = .language
+                        }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
                     .glassCard(radius: Radius.cardL)
 
                     // 组距账（S1）：外观卡 = Web
@@ -23208,21 +23225,6 @@ struct SettingsView: View {
                                meta: freshnessMain,
                                warnSuffix: freshnessWarn) {
                             nav.route = .backup
-                        }
-                        rowDivider
-                        // 语言行 meta = 当前生效语言本
-                        // 名（随 store 解析/选定走，不
-                        // 再写死「简体中文」，立项 I2）。
-                        SetRow(title: Lang.t("settings.language"),
-                               meta: LangStore.nativeName(
-                                   langStore.code)) {
-                            nav.route = .language
-                        }
-                        rowDivider
-                        SetRow(title: Lang.t("gestures.title"),
-                               meta: Lang.t(
-                                   "gestures.settings_sub")) {
-                            nav.route = .gestures
                         }
                         rowDivider
                         SetRow(title: Lang.t("settings.diag")) {
@@ -23246,37 +23248,50 @@ struct SettingsView: View {
                                    "perm.settings_sub")) {
                             nav.route = .permissions
                         }
+                        rowDivider
+                        // 天气行移入数据组末位
+                        // （fix_settings_reorg）：原独立
+                        // 天气组整栏退役（组头/独立卡零
+                        // 残留），行本体/副标题键/路由零
+                        // 改动。落点 = 末位：低频令牌配
+                        // 置、权重最末，且与其原位于数
+                        // 据组之后的相对序等价。
+                        SetRow(title: Lang.t("settings.weather"),
+                               meta: Lang.t(
+                                   "settings.weather_sub")) {
+                            nav.route = .weather
+                        }
                     }
                     .glassCard(radius: Radius.panel)
 
-                    // 天气组（分组方案 A）：整组下移至
-                    // 数据组之后、关于组之前，恢复 Web
-                    // 「外观 → 数据 → 关于」主序。主页
-                    // 只留入口行（副标题 = 固定说明键
-                    // settings.weather_sub），表单移入
-                    // WeatherView
-                    // 二级页（与数据组同为导航行形态）。
-                    // 组距账（S1）：数据卡 = Web
-                    // .backup-card 口径 margin-bottom
-                    // 16 + page-gap 12 + 组头内联 4
-                    // = 32。命名处置：组头与入口行同用
-                    // settings.weather——组头是分区标
-                    // 签、行是唯一目的地入口，不另造
-                    // 「天气 Key」键（键数净账锁定）。
+                    // 手势评估独立栏
+                    // （fix_settings_reorg，用户
+                    // 2026-11-28 定案单独成栏）：自数
+                    // 据组迁出、栏内只此一行；行本体/
+                    // 路由零改动。组距账（S1）：数据
+                    // 卡 = Web .backup-card 口径
+                    // margin-bottom 16 + page-gap 12
+                    // + 组头内联 4 = 32。命名处置：
+                    // 组头栏标签用 settings.tips
+                    // （「使用技巧」，用户 2026-11-28
+                    // 改判拆键）、入口行保留
+                    // gestures.title，两键分工。
                     SectionHeader(
-                        text: Lang.t("settings.weather"),
+                        text: Lang.t("settings.tips"),
                         topPad: 32)
-                    SetRow(title: Lang.t("settings.weather"),
+                    SetRow(title: Lang.t("gestures.title"),
                            meta: Lang.t(
-                               "settings.weather_sub")) {
-                        nav.route = .weather
+                               "gestures.settings_sub")) {
+                        nav.route = .gestures
                     }
                     .glassCard(radius: Radius.panel)
 
-                    // 组距账（S1 重推）：天气卡改与
-                    // 数据组同型导航行卡（.backup-card
-                    // 口径 margin-bottom 16）+ page-gap
-                    // 12 + 组头内联 4 = 32。
+                    // 组距账（S1）：手势卡与数据组
+                    // 同型导航行卡（.backup-card 口径
+                    // margin-bottom 16）+ page-gap
+                    // 12 + 组头内联 4 = 32（前置卡
+                    // 由天气卡改手势卡、同口径值不
+                    // 变）。
                     SectionHeader(text: Lang.t("settings.about"),
                                   topPad: 32)
                     VStack(spacing: 0) {
@@ -23385,7 +23400,7 @@ struct SettingsView: View {
                     "lang": { langStore.code },
                     "bridgeLink": { bridge.linkState },
                     "sections": {
-                        "appearance,data,weather,about"
+                        "appearance,data,gestures,about"
                     },
                     "version": {
                         Bundle.main.object(
