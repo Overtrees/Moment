@@ -179,6 +179,16 @@
 
   /* 尺寸与安全区 */
   --safe-bottom: env(safe-area-inset-bottom);
+  /* 编辑器顶行横向 inset 单点（fix_web_editor_toprow_safearea）：
+     顶行三面的横向边距全出此对变量——.editor-fab 左右、
+     .editor-menu-panel/.editor-export-panel 右、
+     .editor-title-dock 预留距（本变量 + fab 宽 46 的 calc
+     派生）。设计距 16 与安全区取大：竖屏 inset 0 时恒 16、
+     与原写死值逐值相同；横屏刘海下整簇同移，面板右缘与
+     右 fab 右缘的对齐由同引一变量构造保持，不靠各处同数
+     巧合。纵向 top（安全区 + 7）不在此面、仍归各面原式。 */
+  --editor-top-inset-left: max(16px, env(safe-area-inset-left));
+  --editor-top-inset-right: max(16px, env(safe-area-inset-right));
   --page-padding-x: 20px;
   /* 媒体卡几何单一令牌（用户 2026-11-28 改判）：画廊瓦间缝唯一出处
      （.gallery-grid / .gallery-empty 的 gap 只准引此令牌）；媒体原子块

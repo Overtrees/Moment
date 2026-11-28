@@ -178,6 +178,23 @@
 #      §24–§28 先到、本节顺延改号 §29。行为侧由
 #      tests/probe_float_safearea.mjs 守（tree 刘海视口
 #      实测）。
+#  30) 编辑态选图换面锁（fix_card_edit_image_transitions）：
+#      BlobMedia 反应式重载 + 代际守卫、gallery 瓦随项
+#      键、选图预登记尺寸。
+#  31) 图片重进占位闪根治锁（fix_image_card_skeleton_
+#      flash）：BlobMedia (fid, gen) 媒体缓存 + 同步种
+#      子 + 探查先行 + 成功回填。
+#  32) 编辑器顶行簇安全区派生静态锁
+#      （fix_web_editor_toprow_safearea；编号说明：本线
+#      自带 §26，0.9.70 合并时 §24–§31 先到、本节顺延
+#      改号 §32）：顶行横向 inset 变量对（--editor-top-
+#      inset-left/right）tokens.css 单点定义、值 =
+#      max(16px, env(safe-area-inset-*))；三类消费方
+#      （.editor-fab 左右、菜单/导出面板共享规则 right、
+#      .editor-title-dock 两侧 calc(+46px)）全走变量派
+#      生；簇内规则块（剥注释后作用域提取）left/right
+#      写死数值零残留。行为量测由 tests/probe_editor_
+#      toprow_safearea.mjs 守（tree Chromium 横竖屏）。
 #
 # 【文案规矩（后续批次有据可依）】
 # - 任何文案变更必须五个语言包同提交：键齐平只是底线，
@@ -1911,6 +1928,80 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 32) 编辑器顶行簇安全区派生静态锁（fix_web_editor_toprow_safearea；节号沿革：本线自带 §26，0.9.70 合并时 §24–§31 先到、本节改号 §32） ---
+# 定案见 docs/reports/fix_web_editor_toprow_safearea.md：顶行三面
+# （fab 左右 / 菜单+导出面板右 / 标题坞预留）原各写死 16/62、
+# 横屏不消费安全区（浮动面线报告 §5 表外登记的耦合簇）。本节
+# 锁：① 变量对在 tokens.css 恰一定义、值形态恒等、其余三样式
+# 文件零定义（单点）；② 三类消费方声明全走变量派生（dock 为
+# calc(变量 + 46px)，46 = .editor-fab 宽）；③ 簇内四规则块
+# （剥注释后按选择器作用域提取）left/right 写死数值零残留；
+# ④ 消费计数（left 变量恰两处、right 变量恰三处）。作用域外
+# 不锁：export.rs EXPORT_SHELL_CSS 为原版逐字导出文档样式
+# （独立文档、无令牌环境），其 16/62 是导出快照值、不在本锁面。
+python3 - "$WEB/styles" <<'PYEOF'
+import re, sys, pathlib
+sty = pathlib.Path(sys.argv[1])
+def load(n):
+    return re.sub(r'/\*.*?\*/', '', (sty / n).read_text(encoding='utf-8'), flags=re.S)
+tok, base, edc, pan = load('tokens.css'), load('base.css'), load('editor.css'), load('panels.css')
+errs = []
+for side in ('left', 'right'):
+    var = f'--editor-top-inset-{side}'
+    defs = re.findall(re.escape(var) + r'\s*:\s*([^;]+);', tok)
+    if len(defs) != 1:
+        errs.append(f'tokens.css {var} 定义须恰一处（现 {len(defs)}）')
+    elif defs[0].strip() != f'max(16px, env(safe-area-inset-{side}))':
+        errs.append(f'tokens.css {var} 值应为 max(16px, env(safe-area-inset-{side}))（现 {defs[0].strip()}）')
+    for name, css in (('base.css', base), ('editor.css', edc), ('panels.css', pan)):
+        if re.search(re.escape(var) + r'\s*:', css):
+            errs.append(f'{name} 不得另行定义 {var}（单点在 tokens.css）')
+def block(css, sel):
+    m = re.search(sel + r'\s*\{([^}]*)\}', css)
+    return m.group(1) if m else None
+fab_l = block(edc, r'\.editor-fab\.left')
+fab_r = block(edc, r'\.editor-fab\.right')
+dock = block(edc, r'\.editor-title-dock')
+panel = block(edc, r'\.editor-menu-panel,\s*\.editor-export-panel')
+scopes = {'.editor-fab.left': (fab_l, ('left',)),
+          '.editor-fab.right': (fab_r, ('right',)),
+          '菜单/导出面板共享规则': (panel, ('right',)),
+          '.editor-title-dock': (dock, ('left', 'right'))}
+for name, (b, _props) in scopes.items():
+    if b is None:
+        errs.append(f'editor.css 缺 {name} 规则块')
+if fab_l is not None and 'left: var(--editor-top-inset-left);' not in fab_l:
+    errs.append('.editor-fab.left 的 left 未走 var(--editor-top-inset-left)')
+if fab_r is not None and 'right: var(--editor-top-inset-right);' not in fab_r:
+    errs.append('.editor-fab.right 的 right 未走 var(--editor-top-inset-right)')
+if panel is not None and 'right: var(--editor-top-inset-right);' not in panel:
+    errs.append('菜单/导出面板共享规则的 right 未走 var(--editor-top-inset-right)')
+if dock is not None:
+    if 'left: calc(var(--editor-top-inset-left) + 46px);' not in dock:
+        errs.append('.editor-title-dock 的 left 未走 calc(var(--editor-top-inset-left) + 46px)')
+    if 'right: calc(var(--editor-top-inset-right) + 46px);' not in dock:
+        errs.append('.editor-title-dock 的 right 未走 calc(var(--editor-top-inset-right) + 46px)')
+for name, (b, props) in scopes.items():
+    if b is None:
+        continue
+    for p in props:
+        if re.search(r'(?<![\w-])' + p + r':\s*[0-9]', b):
+            errs.append(f'{name} 的 {p} 残留写死数值（须走顶行 inset 变量派生）')
+nl = len(re.findall(r'var\(--editor-top-inset-left\)', edc))
+nr = len(re.findall(r'var\(--editor-top-inset-right\)', edc))
+if nl != 2:
+    errs.append(f'editor.css var(--editor-top-inset-left) 消费须恰两处（fab.left + dock left，现 {nl}）')
+if nr != 3:
+    errs.append(f'editor.css var(--editor-top-inset-right) 消费须恰三处（fab.right + 面板 + dock right，现 {nr}）')
+if errs:
+    for e in errs:
+        print('✗ ' + e)
+    sys.exit(1)
+print('✓ 编辑器顶行簇派生锁：inset 变量对单点定义、三面消费全走派生、簇内写死零残留')
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 
 echo "---"
 if [ $FAIL -eq 0 ]; then

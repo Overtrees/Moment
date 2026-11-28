@@ -224,11 +224,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     touch-action: manipulation;
 }
 .editor-fab.left {
-    left: 16px;
+    left: var(--editor-top-inset-left);
     top: calc(env(safe-area-inset-top) + 7px);
 }
 .editor-fab.right {
-    right: 16px;
+    right: var(--editor-top-inset-right);
     top: calc(env(safe-area-inset-top) + 7px);
 }
 
@@ -1179,8 +1179,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .detail { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
 .editor-pad { padding: calc(env(safe-area-inset-top) + 155px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 @media (max-width: 430px) { .editor-pad { padding-left: 16px; padding-right: 16px; } }
-/* 标题坞（原版 .editor-title-dock 的行/列两态由 .scrolled 切换） */
-.editor-title-dock { position: fixed; z-index: 3000; top: calc(env(safe-area-inset-top) + 7px); left: 62px; right: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; transition: all 0.25s ease; pointer-events: none; }
+/* 标题坞（原版 .editor-title-dock 的行/列两态由 .scrolled 切换）。
+   两侧预留 = 顶行 inset 变量 + fab 宽 46（原写死 62 = 16 + 46 的
+   派生化，fix_web_editor_toprow_safearea）：横屏 inset 增大时预留
+   同步增、坞心恒居两 fab 之间。 */
+.editor-title-dock { position: fixed; z-index: 3000; top: calc(env(safe-area-inset-top) + 7px); left: calc(var(--editor-top-inset-left) + 46px); right: calc(var(--editor-top-inset-right) + 46px); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; transition: all 0.25s ease; pointer-events: none; }
 .editor-title-dock.scrolled { flex-direction: row; gap: 8px; }
 .editor-avatar-button { flex-shrink: 0; pointer-events: auto; width: 72px; height: 72px; border-radius: var(--radius-circle); border: 0.5px solid var(--glass-control-border); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); cursor: pointer; padding: 0; overflow: hidden; }
 .editor-avatar-button .dino-wrap { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
@@ -1216,8 +1219,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    关键帧：opacity 走 --motion-fade ease、transform 走
    --motion-pop 弹簧，起点 (0, -10px, 0.92) 与原版 closing 态
    一致；导出面板在 panels.css 关掉 animation、由 editor.rs 的
-   closing 态 + 内联 transition 承担（数值同令牌）。 */
-.editor-menu-panel, .editor-export-panel { position: fixed; z-index: 3002; right: 16px; top: calc(env(safe-area-inset-top) + 7px + 46px + 6px); width: 246px; max-width: calc(100vw - 24px); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); overflow: hidden; overflow-y: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 64px); transform-origin: 85% -18px; box-sizing: border-box; }
+   closing 态 + 内联 transition 承担（数值同令牌）。右距已
+   派生化（fix_web_editor_toprow_safearea）：right 引顶行
+   inset 变量 --editor-top-inset-right、与右 fab 同源同移，
+   竖屏恒 16 与原值逐值相同，上文「右 16」为原版出处沿革。 */
+.editor-menu-panel, .editor-export-panel { position: fixed; z-index: 3002; right: var(--editor-top-inset-right); top: calc(env(safe-area-inset-top) + 7px + 46px + 6px); width: 246px; max-width: calc(100vw - 24px); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-22); overflow: hidden; overflow-y: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 64px); transform-origin: 85% -18px; box-sizing: border-box; }
 /* 菜单进出场（原版 openEditorMenu/closeEditorMenu 的
    closing 态 + transition 口径，与导出面板同机制）：挂载
    即 closing 态、双 rAF 撤下入场；关闭置 closing 态播到
