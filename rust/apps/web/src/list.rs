@@ -679,17 +679,6 @@ pub(crate) fn has_image(memo: &Memo, manifest_raw: &str) -> bool {
     }) || cover_source(memo, manifest_raw).is_some()
 }
 
-/// 天数（days-from-civil，纯算术避免时区库）。
-fn day_num(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146097 + doe - 719468
-}
-
 fn local_ymd(ms: i64) -> (i64, i64, i64) {
     let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
     (
@@ -704,7 +693,7 @@ thread_local! {
         std::cell::Cell::new(None);
 }
 
-/// 今日 (day_num, 年)：按分钟分桶缓存——旧实现每行/每备忘都新建
+/// 今日 (days_from_civil 日序数, 年)：按分钟分桶缓存——旧实现每行/每备忘都新建
 /// 多个 JS Date 对象重算今日，列表一渲染就是数百次跨界调用；
 /// 分桶键取 Date::now() 本身，跨分钟自动失效，标签口径不变。
 fn today_info() -> (i64, i64) {
@@ -716,7 +705,7 @@ fn today_info() -> (i64, i64) {
             }
         }
         let (y, m, d) = local_ymd(js_sys::Date::now() as i64);
-        let day = day_num(y, m, d);
+        let day = crate::timeutil::days_from_civil(y, m, d);
         c.set(Some((bucket, day, y)));
         (day, y)
     })
@@ -729,11 +718,11 @@ fn today_day() -> i64 {
 /// 原版 getSectionLabel（日期边界与原版一致）。
 fn section_label(ms: i64) -> String {
     let (y, m, dd) = local_ymd(ms);
-    // today_info 返回 (day_num, year)：年比较必须取第二分量
-    // （W-2：此前误取 day_num，y == ty 永假，同年旧月份全落
+    // today_info 返回 (日序数, 年)：年比较必须取第二分量
+    // （W-2：此前误取日序数，y == ty 永假，同年旧月份全落
     // 「YYYY年」分支、月份粒度丢失；time_ago 取分量本来就对）
     let (_, ty) = today_info();
-    let diff = today_day() - day_num(y, m, dd);
+    let diff = today_day() - crate::timeutil::days_from_civil(y, m, dd);
     if diff <= 0 {
         i18n::t("group.today")
     } else if diff == 1 {
@@ -927,7 +916,7 @@ pub(crate) fn time_ago(ts: &moment_core::model::Timestamp) -> String {
         return i18n::t("list.now");
     }
     let (y, m, d) = local_ymd(ms);
-    let diff = today_day() - day_num(y, m, d);
+    let diff = today_day() - crate::timeutil::days_from_civil(y, m, d);
     if diff <= 0 {
         let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
         let h = date.get_hours();

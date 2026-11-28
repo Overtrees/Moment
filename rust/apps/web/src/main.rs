@@ -2435,7 +2435,7 @@ fn App() -> Element {
                                                                     // 翻 pinned 的同时刷新 updatedAt，
                                                                     // 组内排序与落库口径随之对齐
                                                                     m.updated_at = moment_core::model::Timestamp(
-                                                                        js_sys::Date::new_0().to_iso_string().as_string().unwrap_or_default(),
+                                                                        crate::timeutil::now_iso(),
                                                                     );
                                                                 }
                                                                 data.set(backup.clone());
@@ -2473,7 +2473,7 @@ fn App() -> Element {
                                                                     // 翻 pinned 的同时刷新 updatedAt，
                                                                     // 组内排序与落库口径随之对齐
                                                                     m.updated_at = moment_core::model::Timestamp(
-                                                                        js_sys::Date::new_0().to_iso_string().as_string().unwrap_or_default(),
+                                                                        crate::timeutil::now_iso(),
                                                                     );
                                                                 }
                                                                 data.set(backup.clone());

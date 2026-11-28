@@ -235,14 +235,7 @@ fn today_str() -> String {
 /// 胶囊文本与视窗页标题的统一口径。
 pub fn stamp_of(ms: i64) -> String {
     let d = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64));
-    format!(
-        "{:04}-{:02}-{:02} {:02}:{:02}",
-        d.get_full_year(),
-        d.get_month() + 1,
-        d.get_date(),
-        d.get_hours(),
-        d.get_minutes()
-    )
+    crate::timeutil::format_local_datetime(&d)
 }
 
 /// 当前时刻的 stamp（当天卡打开视窗页时取标题用）。
