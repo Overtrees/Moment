@@ -137,9 +137,9 @@
 #      --media-gap 恰一定义、两 gap 恰两消费，36px
 #      媒体边距与宽屏死覆盖零残留。
 #  24) 玻璃单点锁（fix_glass_blur_census）：tokens.css
-#      三档罩层级联 = 用户改判透出值（50/40/45）、滤镜
-#      级联、@supports 守卫、三样式文件 backdrop-filter
-#      标准/前缀成对。
+#      三档罩层级联 = 用户再改判透出值（三档统一
+#      16%）、滤镜级联、@supports 守卫、三样式文件
+#      backdrop-filter 标准/前缀成对。
 #  25) 设置页分区重组锁（fix_settings_reorg）：外观（文字
 #      大小/语言）→ 数据 → 使用技巧（独立栏）→ 关于的
 #      段内键序与拆键（组头 settings.tips / 行
@@ -721,9 +721,9 @@ PYEOF
 #   (i) 遮罩 #mn-rescue 的 background 必须 transparent
 #       （与 .backup-modal-scrim 同口径、无压暗）；退
 #       役值（0.45 压暗、0.92 旧玻璃浅值）全文件零残
-#       留；底表玻璃两值（浅/深均 0.55，2026-11-28
-#       透出改判值）在外壳只许各出现三次（卡 + 两
-#       条提示条同款复刻处）；
+#       留；底表玻璃两值（浅/深均 0.84，2026-11-28
+#       透出再改判值：三档统一 16%）在外壳只许各出
+#       现三次（卡 + 两条提示条同款复刻处）；
 #   (ii) 面板卡 .mn-rescue-card 六条规则（基础浅/深 +
 #       @supports 浅/深 + @supports-not + reduced-
 #       transparency，级联序同 tokens.css）的
@@ -785,8 +785,9 @@ else:
 
 # 令牌侧：--glass-overlay-bg 在 tokens.css 出现四次，顺
 # 序即级联序：基础浅 #ffffff、深 #1c1c1e、@supports
-# 浅/深 rgba 0.55/0.55（2026-11-28 透出改判值，
-# 改判前 0.84/0.94）。
+# 浅/深 rgba 0.84/0.84（2026-11-28 透出再改判值：
+# 三档统一 16%；初改判 0.55/0.55、parity 代
+# 0.84/0.94）。
 toks = [norm(v) for v in re.findall(r"--glass-overlay-bg\s*:\s*(#[0-9a-fA-F]{6}|rgba\([^)]*\))", tokens)]
 if len(toks) != 4:
     print(f"✗ 救援呈现静态锁：tokens.css 的 --glass-overlay-bg 出现 {len(toks)} 次（应 4：基础浅/深 + @supports 浅/深），无法对齐")
@@ -813,10 +814,10 @@ if resid:
 else:
     print("✓ 救援呈现静态锁 (i)：退役压暗/旧玻璃浅值零残留")
 # 底表玻璃两值现为底表/toast 同款值（2026-11-28 透出
-# 改判：浅/深均 0.55，改判前 0.84/0.94）——只许在同
-# 款复刻处出现：面板卡 @supports 一处 + 两条提示条
-# @supports 各一处。
-for gv in ["rgba(255, 255, 255, 0.55)", "rgba(28, 28, 30, 0.55)"]:
+# 再改判：浅/深均 0.84；初改判 0.55/0.55、parity 代
+# 0.84/0.94）——只许在同款复刻处出现：面板卡
+# @supports 一处 + 两条提示条 @supports 各一处。
+for gv in ["rgba(255, 255, 255, 0.84)", "rgba(28, 28, 30, 0.84)"]:
     n = html_nc.count(gv)
     if n != 3:
         print(f"✗ 救援呈现静态锁 (i) 违反：底表玻璃值 {gv} 在 index.html 出现 {n} 次（应恰 3：卡底色复刻 1 + 两条提示条 @supports 复刻各 1），不得在外壳他处复用")
@@ -1424,26 +1425,29 @@ grep -q 'atomic\[data-type="gallery"\] { margin: 8px 0; }' "$EDC" || bad "媒体
 # --- 24) 玻璃单点锁（fix_glass_blur_census） ---
 # 玻璃数值单源 = tokens.css 三档（overlay/content/
 # control）：基础段实色 + @supports 段半透罩层 + blur
-# 滤镜。罩层值已经用户 2026-11-28 改判覆盖原版
-# parity：透出率 content 50% / control 40% /
-# overlay 45%（两外观同值），@supports 段罩层
-# alpha = 1 − 透出 = 0.5 / 0.6 / 0.55；base.css 的
-# 不支持模糊回退段与减透明度回退段不在改判面、
-# 仍为近实色。双引擎实测（tests/probe_glass_
-# blur.mjs：Chromium 与 WebKit/WPE 同读）：饱和红
-# 背板上玻璃钮 G 通道改判后预测 = 0.6 罩层 × 255
-# ≈ 153（改判前 0.9 罩层实测 230 = 预测 229.5）。
-# 本节锁住数值级联与标准/前缀成对声明，防未来
-# 漂移（任一档罩层被改实、滤镜半径被改、-webkit
-# 孪生丢失都会让真机玻璃静默失效且无其他断言
-# 拦截）。overlay 级联锁为改判批补齐（三档齐锁）。
+# 滤镜。罩层值已经用户两轮改判：初改判（2026-11-28
+# 晚）覆盖原版 parity，透出率 content 50% / control
+# 40% / overlay 45%（alpha 0.5 / 0.6 / 0.55）；再
+# 改判（同日晚）废止分档、三档统一透出 16%（两外
+# 观同值），@supports 段罩层 alpha = 1 − 0.16 =
+# 0.84 三档统一；base.css 的不支持模糊回退段与减
+# 透明度回退段不在改判面、仍为近实色。双引擎实
+# 测（tests/probe_glass_blur.mjs：Chromium 与
+# WebKit/WPE 同读）：饱和红背板上玻璃钮 G 通道
+# 预测 = 罩层 alpha × 255——照抄代 0.9 罩层实测
+# 230（预测 229.5）、初改判 control 0.6 罩层 ≈153、
+# 再改判 0.84 罩层 ≈214。本节锁住数值级联与标准/
+# 前缀成对声明，防未来漂移（任一档罩层被改实、滤
+# 镜半径被改、-webkit 孪生丢失都会让真机玻璃静默
+# 失效且无其他断言拦截）。overlay 级联锁为初改判
+# 批补齐（三档齐锁）。
 TOK="$WEB/styles/tokens.css"
 CBG=$(grep -oE '\--glass-content-bg: [^;]+' "$TOK" | sed 's/--glass-content-bg: //' | paste -sd'|')
-[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.5)|rgba(32, 32, 36, 0.5)" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
+[ "$CBG" = "#ffffff|#202024|rgba(255, 255, 255, 0.84)|rgba(32, 32, 36, 0.84)" ] || bad "§24 --glass-content-bg 级联漂移（现 $CBG）"
 KBG=$(grep -oE '\--glass-control-bg: [^;]+' "$TOK" | sed 's/--glass-control-bg: //' | paste -sd'|')
-[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.6)|rgba(56, 56, 60, 0.6)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
+[ "$KBG" = "#ffffff|#38383c|rgba(255, 255, 255, 0.84)|rgba(56, 56, 60, 0.84)" ] || bad "§24 --glass-control-bg 级联漂移（现 $KBG）"
 OBG=$(grep -oE '\--glass-overlay-bg: [^;]+' "$TOK" | sed 's/--glass-overlay-bg: //' | paste -sd'|')
-[ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.55)|rgba(28, 28, 30, 0.55)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
+[ "$OBG" = "#ffffff|#1c1c1e|rgba(255, 255, 255, 0.84)|rgba(28, 28, 30, 0.84)" ] || bad "§24 --glass-overlay-bg 级联漂移（现 $OBG）"
 CFT=$(grep -oE '\--glass-content-filter: [^;]+' "$TOK" | sed 's/--glass-content-filter: //' | paste -sd'|')
 [ "$CFT" = "blur(24px) saturate(1.7)|blur(24px) saturate(1.35)" ] || bad "§24 --glass-content-filter 级联漂移（现 $CFT）"
 KFT=$(grep -oE '\--glass-control-filter: [^;]+' "$TOK" | sed 's/--glass-control-filter: //' | paste -sd'|')
@@ -1454,7 +1458,7 @@ for CSSF in base.css editor.css panels.css; do
   WEBKITBF=$(grep -o '\-webkit-backdrop-filter:' "$WEB/styles/$CSSF" | wc -l)
   [ $((ALLBF - WEBKITBF)) -eq "$WEBKITBF" ] || bad "§24 $CSSF backdrop-filter 标准/前缀声明不成对（标准 $((ALLBF - WEBKITBF)) vs -webkit $WEBKITBF）"
 done
-[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联 = 用户改判透出值（50/40/45）、滤镜级联不变、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
+[ $FAIL -eq 0 ] && ok "玻璃单点锁：三档罩层级联 = 用户再改判透出值（三档统一 16%、alpha 0.84）、滤镜级联不变、@supports 守卫在位、三样式文件 backdrop-filter 标准/前缀成对"
 
 # --- 25) 设置页分区重组锁（fix_settings_reorg，2026-11-28 定案；节号沿革：本线自带 §24，0.9.69 合并时玻璃先到留 §24、本节改号 §25） ---
 # 分区归属（与原生同构）：外观（文字大小/语言）→ 数据（备份/
