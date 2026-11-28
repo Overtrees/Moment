@@ -214,8 +214,11 @@ fn push_history(kind: &str, ok: bool, title: &str, detail: &str) {
 
 /// 设置页（原版 SettingsView 逐项复刻）：玻璃返回圆钮 + 紧凑
 /// 标题 + 顶距内容（.page-content 单点：安全区 + 81px，见
-/// panels.css）；外观（文字大小分段）/ 数据（备份与
-/// 恢复；语言、诊断为按用户要求加入的同组入口）/ 关于卡。
+/// panels.css）；外观（文字大小分段、语言）/ 数据（备份与
+/// 恢复、诊断）/ 手势（独立栏）/ 关于卡。分区归属经
+/// fix_settings_reorg 改判（用户 2026-11-28 定案：语言归
+/// 外观、手势单独成栏；Web 无天气设置卡——天气 key 为部署
+/// 注入、无自填 UI，该项只在原生落）。
 #[component]
 pub(crate) fn SettingsView(
     data: Signal<BackupFile>,
@@ -302,6 +305,21 @@ pub(crate) fn SettingsView(
                             }
                         }
                     }
+                    // 语言行迁入外观组（fix_settings_reorg，
+                    // 用户 2026-11-28 定案）：行本体与数据
+                    // 卡原行同构（item-left 标题 + 当前语言
+                    // 本名 meta + chevron），只改归属。
+                    div { class: "swipe-wrapper",
+                        div { class: "list-item", onclick: move |_| on_language.call(()),
+                            div { class: "item-left",
+                                div { class: "item-title",
+                                    span { class: "item-title-text", "{i18n::t(\"settings.language\")}" }
+                                }
+                                div { class: "item-meta", "{cur_lang_native}" }
+                            }
+                            span { class: "row-chevron", "›" }
+                        }
+                    }
                 }
                 div { class: "page-gap" }
                 div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.data\")}" }
@@ -324,31 +342,29 @@ pub(crate) fn SettingsView(
                         span { class: "row-chevron", "›" }
                     }
                     div { class: "about-div" }
-                    div { class: "set-row", onclick: move |_| on_language.call(()),
+                    div { class: "set-row", onclick: move |_| on_diag.call(()),
                         div { class: "item-left",
                             div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"settings.language\")}" }
+                                span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
                             }
-                            div { class: "item-meta", "{cur_lang_native}" }
                         }
                         span { class: "row-chevron", "›" }
                     }
-                    div { class: "about-div" }
+                }
+                div { class: "page-gap" }
+                // 手势评估独立栏（fix_settings_reorg，用户
+                // 2026-11-28 定案单独成栏）：栏名与行同用
+                // 手势标题键（组头是分区标签、行是唯一目
+                // 的地入口，不另造键）；行本体与数据卡原
+                // 行逐字同构，只改归属。
+                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"gestures.title\")}" }
+                div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_gestures.call(()),
                         div { class: "item-left",
                             div { class: "item-title",
                                 span { class: "item-title-text", "{i18n::t(\"gestures.title\")}" }
                             }
                             div { class: "item-meta", "{i18n::t(\"gestures.settings_sub\")}" }
-                        }
-                        span { class: "row-chevron", "›" }
-                    }
-                    div { class: "about-div" }
-                    div { class: "set-row", onclick: move |_| on_diag.call(()),
-                        div { class: "item-left",
-                            div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
-                            }
                         }
                         span { class: "row-chevron", "›" }
                     }

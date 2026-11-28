@@ -853,31 +853,95 @@ else
 fi
 
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
-# G 分组方案 A：组序 外观→数据→天气→关于（组头
-# 键在文件中的源码次序）。
+# G 分组序（fix_settings_reorg 改判，用户
+# 2026-11-28 定案）：外观→数据→手势→关于；天气
+# 不再是分区——天气行在数据组内（数据组头之后、
+# 手势组头之前）。旧账「外观→数据→天气→关于」
+# （分组方案 A）随天气独立栏退役作废。
 ln_app=$(grep -n '"settings.appearance"' "$SRC" | head -1 | cut -d: -f1)
 ln_dat=$(grep -n '"settings.data"' "$SRC" | head -1 | cut -d: -f1)
 ln_wea=$(grep -n '"settings.weather"' "$SRC" | head -1 | cut -d: -f1)
+ln_ges=$(grep -n '"gestures.title"' "$SRC" | head -1 | cut -d: -f1)
 ln_abo=$(grep -n '"settings.about"' "$SRC" | head -1 | cut -d: -f1)
 if [ -n "$ln_app" ] && [ -n "$ln_dat" ] && [ -n "$ln_wea" ] \
-   && [ -n "$ln_abo" ] && [ "$ln_app" -lt "$ln_dat" ] \
+   && [ -n "$ln_ges" ] && [ -n "$ln_abo" ] \
+   && [ "$ln_app" -lt "$ln_dat" ] \
    && [ "$ln_dat" -lt "$ln_wea" ] \
-   && [ "$ln_wea" -lt "$ln_abo" ]; then
-  ok "G 设置组序 外观<数据<天气<关于"
+   && [ "$ln_wea" -lt "$ln_ges" ] \
+   && [ "$ln_ges" -lt "$ln_abo" ]; then
+  ok "G 设置组序 外观<数据<天气行（数据内）<手势<关于"
 else
-  bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 天气=$ln_wea 关于=$ln_abo"
+  bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 天气=$ln_wea 手势=$ln_ges 关于=$ln_abo"
 fi
 SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SRC")
-# S1 组距分档：数据组头 40 / 天气组头 32 / 关于
-# 组头 32（0.9.51 天气批：天气组改导航卡后关于
-# 组头按导航卡口径重推 40→32，impl_weather_settings
-# 记账；本期望由主线合流时同步）。
+# S1 组距分档：数据组头 40 / 手势组头 32 / 关于
+# 组头 32（推导同旧账：数据 = 外观卡 .list-group
+# 口径 24+12+4 = 40；手势/关于 = 前置导航行卡
+# .backup-card 口径 16+12+4 = 32。前置卡沿革：
+# 关于组头原对天气卡（0.9.51 重推 40→32）、
+# fix_settings_reorg 后对同型手势卡，值不变。）
 if echo "$SV" | grep -A1 '"settings.data"' | grep -q 'topPad: 40' \
-   && echo "$SV" | grep -A1 '"settings.weather"' | grep -q 'topPad: 32' \
+   && echo "$SV" | grep -A1 '"gestures.title"' | grep -q 'topPad: 32' \
    && echo "$SV" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
-  ok "S1 组头 topPad 分档 40/32/32"
+  ok "S1 组头 topPad 分档 40/32/32（数据/手势/关于）"
 else
   bad "S1 组头 topPad 分档缺失"
+fi
+# SR 设置分区重组归属锁（fix_settings_reorg）：
+# SR-1 组头键序恰为 外观/数据/手势/关于 四个
+# （天气组头零残留即在此等式内——天气复活独立
+# 栏则序列不等、恰红）；SR-2 行归属序：语言行
+# 在外观段（外观组头<语言行<数据组头）、天气行
+# 在数据段（数据组头<天气行<手势组头）、手势行
+# 在手势段（手势组头<手势行<关于组头），且三行
+# 在 SettingsView 内各恰一；SR-3 自检 sections
+# 串 = appearance,data,gestures,about（提供方与
+# UITest 断言方同串、旧串零残留）。
+sr_hdrs=$(echo "$SV" | grep -A1 'SectionHeader(' \
+  | grep -o 'Lang\.t("[^"]*")' \
+  | sed -e 's/Lang\.t("//' -e 's/")$//' | tr '\n' ' ')
+if [ "$sr_hdrs" = "settings.appearance settings.data gestures.title settings.about " ]; then
+  ok "SR-1 设置组头键序恰 外观/数据/手势/关于（天气组头零残留）"
+else
+  bad "SR-1 设置组头键序漂移：[$sr_hdrs]"
+fi
+sv_ln() { echo "$SV" | grep -n "$1" | head -1 | cut -d: -f1; }
+sv_cnt() { echo "$SV" | grep -c "$1"; }
+p_app=$(sv_ln '"settings.appearance"')
+p_lang=$(sv_ln 'SetRow(title: Lang.t("settings.language")')
+p_dat=$(sv_ln '"settings.data"')
+p_wea=$(sv_ln 'SetRow(title: Lang.t("settings.weather")')
+p_ges=$(sv_ln '"gestures.title"')
+p_grow=$(sv_ln 'SetRow(title: Lang.t("gestures.title")')
+p_abo=$(sv_ln '"settings.about"')
+if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
+   && [ -n "$p_wea" ] && [ -n "$p_ges" ] && [ -n "$p_grow" ] \
+   && [ -n "$p_abo" ] \
+   && [ "$p_app" -lt "$p_lang" ] && [ "$p_lang" -lt "$p_dat" ] \
+   && [ "$p_dat" -lt "$p_wea" ] && [ "$p_wea" -lt "$p_ges" ] \
+   && [ "$p_ges" -lt "$p_grow" ] && [ "$p_grow" -lt "$p_abo" ] \
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.language")')" = 1 ] \
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("settings.weather")')" = 1 ] \
+   && [ "$(sv_cnt 'SetRow(title: Lang.t("gestures.title")')" = 1 ]; then
+  ok "SR-2 行归属：语言∈外观 / 天气∈数据末位 / 手势∈独立栏（各恰一）"
+else
+  bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 天气=$p_wea 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
+fi
+if python3 - "$SRC" "$UITEST" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+uit = open(sys.argv[2], encoding="utf-8").read()
+new = "appearance,data,gestures,about"
+old = "appearance,data,weather,about"
+ok = (src.count(new) == 1 and uit.count(new) == 0
+      and src.count(old) == 0 and uit.count(old) == 0
+      and uit.count('"gestures,about"') == 1)
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "SR-3 自检 sections 串改判 gestures（旧串双文件零残留）"
+else
+  bad "SR-3 自检 sections 串未改判或旧串残留"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
 SHDR=$(awk '/^struct SectionHeader/,/^struct BackupSectionTitle/' "$SRC")
@@ -2990,8 +3054,10 @@ if echo "$WV" | grep -q 'SET weather enter' \
 else
   bad "W18-4 WeatherView 交互面缺件（提交/粘贴/清除/显隐）"
 fi
-# W18-5 关于组头组距重推：天气卡改导航行卡后，
-# 关于组头 topPad 应为 32（.backup-card 口径）。
+# W18-5 关于组头组距重推：前置卡为导航行卡时
+# 关于组头 topPad 应为 32（.backup-card 口径；
+# 前置卡沿革：天气卡 → fix_settings_reorg 后
+# 手势卡，同型同值）。
 SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SRC")
 if echo "$SV2" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
   ok "W18-5 关于组头 topPad 32（天气导航卡口径）"

@@ -6855,7 +6855,7 @@ enum UITestScenarioSettings {
                     ctx.state("settings.view",
                               "sections")
                         == "appearance,data,"
-                        + "weather,about",
+                        + "gestures,about",
                     "4 sections",
                     ctx.state("settings.view",
                         "sections") ?? "none"))
