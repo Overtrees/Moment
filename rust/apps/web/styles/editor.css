@@ -1344,6 +1344,13 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    （.sel 描边已按用户 2026-11-24 裁定删除，本规则原 .sel
    选择器随之退役。） */
 .blk-wrap[data-wtype="imgTextCard"].card-editing, .blk-wrap[data-wtype="imageTextRow"].card-editing { border-radius: var(--radius-22); }
+/* 同上跟随卡面（fix_card_edit_chrome_lifecycle 扩围）：图库
+   格网面与单图成图面同为 --radius-22，通用 32 同样错位，一
+   并收口；单图空态/加载占位面为 --radius-32
+   （.atomic-placeholder），wrap 内含占位时保持 32（与原生
+   image 面半径按媒体有无同判据）。 */
+.blk-wrap[data-wtype="gallery"].card-editing, .blk-wrap[data-wtype="image"].card-editing { border-radius: var(--radius-22); }
+.blk-wrap[data-wtype="image"].card-editing:has(.atomic-placeholder) { border-radius: var(--radius-32); }
 /* D-17 图库几何（原版 editor.render.js 图库分支）：2 列、
    图高 366px、radius 22；外层 .atomic 边距 8px 0（2026-11-28
    改判前为 8px 36px），网格层不再叠加（此前内层再叠 36px、

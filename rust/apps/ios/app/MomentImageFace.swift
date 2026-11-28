@@ -89,7 +89,7 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "IMG face tap \(kind) route=\(route) "
             + "edit="
-            + (cardEditBlockId == block.id
+            + (isCardEditing(block.id)
                 ? "1" : "0")
             + " block=\(block.id)")
     }
@@ -99,7 +99,7 @@ extension EditorModel {
     /// 加图 / 常态有源进图片页）。
     func tapImageBlockFace(_ block: BlockState) {
         let route = ImageFaceRoute.resolve(
-            cardEditing: cardEditBlockId == block.id,
+            cardEditing: isCardEditing(block.id),
             hasSource: block.fileId != nil
                 || block.imageURL != nil,
             emptyOpensPicker: true)
@@ -126,7 +126,7 @@ extension EditorModel {
     /// 常态有源进图片页——与图块口径一致）。
     func tapImgTextFace(_ block: BlockState) {
         let route = ImageFaceRoute.resolve(
-            cardEditing: cardEditBlockId == block.id,
+            cardEditing: isCardEditing(block.id),
             hasSource: block.fileId != nil
                 || block.imageURL != nil,
             emptyOpensPicker: false)
@@ -161,7 +161,7 @@ extension EditorModel {
         let url = (it["url"] as? String)
             ?? (it["src"] as? String)
         let route = ImageFaceRoute.resolve(
-            cardEditing: cardEditBlockId == block.id,
+            cardEditing: isCardEditing(block.id),
             hasSource: fid != nil || url != nil,
             emptyOpensPicker: false)
         logFaceTap("galleryTile", route, block)
@@ -181,7 +181,7 @@ extension EditorModel {
     /// 径——旧手势在位、门在分流内）。
     func tapGalleryEmptyFace(_ block: BlockState) {
         let route = ImageFaceRoute.resolve(
-            cardEditing: cardEditBlockId == block.id,
+            cardEditing: isCardEditing(block.id),
             hasSource: false,
             emptyOpensPicker: false)
         logFaceTap("galleryEmpty", route, block)

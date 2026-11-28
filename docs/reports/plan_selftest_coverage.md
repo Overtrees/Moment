@@ -25,6 +25,12 @@
 > 态的分流与命中单点），全集 159 行；场景 image_area_tap_matrix 已
 > 落码、构建期 [85] TM85 锁命中/分流单点与分支自带手势零残留，真
 > 实 tap 投递归 §7 装机格；报告 fix_image_area_tap_matrix.md。
+> **2026-11-28 增补（fix_card_edit_chrome_lifecycle，0.9.71 组版改号
+> EDT-66 / verify [86] CE86）**：编辑页媒体行群新增 EDT-66 一行（卡
+> 编辑态蓝框三轴：几何同心派生/出现谓词/退出达性），全集 160 行；
+> 状态机面由 verify [86] CE86 源码锁，场景 card_edit_chrome_
+> lifecycle + card_edit_chrome_gallery 已落码；报告
+> fix_card_edit_chrome_lifecycle.md。
 >
 > 起因：用户 2026-11-27 指示——自检覆盖要及于**所有页面、模块、功能**，
 > 不止标题胶囊一处。此前场景清单散在两处：plan_ui_selftest_driver.md §4

@@ -4646,14 +4646,15 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十一景名集与
+# patch_debt §九.4）：catalog 二十三景名集与
 # 登记期望恒等（期望出处：plan_selftest_
 # coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
 # + 0.9.66 两景定案报告 + EDT-63（fix_native_
 # gallery_batch）+ EDT-62（fix_image_card_
 # skeleton_flash）+ EDT-65（fix_image_area_
-# tap_matrix），写于本断言内、独立于被测
-# 代码）；
+# tap_matrix）+ EDT-66 两景（fix_card_edit_
+# chrome_lifecycle，0.9.71 组版改号），写于
+# 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
 # 逐名查注册在位，景体空转（steps 返回 [] 或
@@ -4685,6 +4686,8 @@ want = {
     "image_page_open_cards",
     "image_reentry_cache_direct",
     "image_area_tap_matrix",
+    "card_edit_chrome_lifecycle",
+    "card_edit_chrome_gallery",
     "settings_surface_roundtrip",
 }
 bad = []
@@ -4718,7 +4721,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十一景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十三景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -6032,7 +6035,10 @@ else
 fi
 # M33-3 卡编辑态行拾起退场：dragAllowed 含卡编辑
 # 排除（瓦拖拽与块拾起同触点竞抢的源头收口）。
-if has 'editor.cardEditBlockId != block.id' "$SRC"; then
+# 沿革：2026-11-28 fix_card_edit_chrome_lifecycle
+# ——排除判据收成状态机谓词 isCardEditing（与旧
+# cardEditBlockId != id 逐值同义），锁随之迁移。
+if has '!editor.isCardEditing(block.id)' "$SRC"; then
   ok "M33-3 卡编辑态行不拾起（dragAllowed 排除在位）"
 else
   bad "M33-3 卡编辑态仍武装拾起（瓦拖拽将与拾起竞抢）"
@@ -11541,7 +11547,10 @@ echo
 echo "[77] 原生画廊批（fix_native_gallery_batch：添加缺口 / 卡内几何改判 / 图文卡接缝角，定案 audit_native_gallery_add.md §5 + fix_native_gallery_batch.md）"
 # GA77-1 追加入口接线普查：GalleryBlockView 段
 # 内——addEntryShown 呈现门（editing && !items.
-# isEmpty、editing 单点派生自 cardEditBlockId）、
+# isEmpty、editing 单点派生自状态机谓词
+# isCardEditing；2026-11-28 fix_card_edit_
+# chrome_lifecycle 迁移、旧裸读 cardEditBlockId
+# == block.id 与谓词逐值同义）、
 # body 内 if addEntryShown 挂 addBar（格网下方
 # 整宽操作条、最小高 44）、addBar 点按与空态瓦同一
 # 对赋值（setter=true 全段恰 2 处：空态瓦 +
@@ -11571,8 +11580,8 @@ def body_of(name, src):
                   src, re.S)
     return m.group(1) if m else ""
 ed = body_of("private var editing: Bool", seg)
-if "cardEditBlockId == block.id" not in ed:
-    bad.append("editing not derived from cardEditBlockId")
+if "isCardEditing(block.id)" not in ed:
+    bad.append("editing not derived from isCardEditing")
 at = body_of("private var addEntryShown: Bool", seg)
 if "editing && !items.isEmpty" not in at:
     bad.append("addEntryShown gate drift: " + at.strip()[:60])
@@ -12270,5 +12279,126 @@ else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
 
+echo "[86] 卡编辑态蓝框三轴（fix_card_edit_chrome_lifecycle，0.9.71 组版改号：同心派生单点 / 出现谓词单点 / 退出接线全集 + EDT-66 场景；拾起框 LiftFrame 逐字不动、本组只断言其在位）"
+# CE86-1/2 几何与谓词单点（python 计点）：EditStroke
+# 同心派生在位、手写半径表零残留；isCardEditing 谓
+# 词单点、消费面裸读 cardEditBlockId == block.id
+# 零残留；进入经 cardMenuEditAction → enterCardEdit
+# 单点（含 musicCard 即时分支）。0.9.71 组版改判：
+# 谓词普查面扩为双文件（主文件 + MomentImageFace）
+# ——点按矩阵线把三处旧手势消费点收口 Face 入口、
+# Face 五处读面（四 resolve + logFaceTap）组版时
+# 同步改走谓词，裸读零残留与消费计数按双文件合
+# 计判（GA77/TM85 双文件普查同式），锁面只宽不窄。
+CE86OUT=$(python3 - "$SRC" "$FACE" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+face = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+if "struct EditStroke" not in src:
+    problems.append("EditStroke missing")
+if src.count("Radius.concentric(outer: face, inset: -offset)") != 1:
+    problems.append("concentric derivation != 1")
+if "static let offset: CGFloat = 3" not in src:
+    problems.append("EditStroke offset token missing")
+if "EditStroke(faceRadius: editStrokeFaceRadius)" not in src:
+    problems.append("overlay does not use EditStroke")
+if "editRadius: CGFloat {" in src:
+    problems.append("handwritten radius table residue")
+if "Radius.cardL) : Radius.cardS" in src:
+    problems.append("handwritten radius ternary residue")
+if "if let r = liftFaceRadius { return r }" not in src:
+    problems.append("face radius does not reuse lift table")
+if "glassCard(radius: Radius.lift(face: faceRadius))" not in src:
+    problems.append("LiftFrame body drifted")
+if "func isCardEditing(_ id: String) -> Bool" not in src:
+    problems.append("predicate missing")
+if src.count("cardEditBlockId == block.id") != 0 \
+        or face.count("cardEditBlockId == block.id") != 0:
+    problems.append("raw predicate reads residue")
+if src.count("editor.isCardEditing(block.id)") \
+        + face.count("isCardEditing(block.id)") < 6:
+    problems.append("predicate consumers < 6")
+if "func enterCardEdit(_ block: BlockState)" not in src:
+    problems.append("enterCardEdit missing")
+a = src.find("func cardMenuEditAction(_ block: BlockState)")
+seg = src[a:a + 1600] if a >= 0 else ""
+if not seg:
+    problems.append("cardMenuEditAction segment missing")
+else:
+    if "musicCard" not in seg or "enterCardEdit(block)" not in seg:
+        problems.append("menu edit action branches incomplete")
+    if "editor.cardMenuBlockId = nil" not in seg:
+        problems.append("menu edit action does not close menu")
+if problems:
+    print("CE86 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CE86 OK")
+PYEOF
+)
+if [ "$CE86OUT" = "CE86 OK" ]; then
+  ok "CE86-1/2 蓝框同心派生单点（手写表零残留）+ 出现谓词单点 + 进入单点"
+else
+  bad "CE86-1/2 蓝框几何/谓词漂移：$CE86OUT"
+fi
+# CE86-3/4 退出接线全集与场景/Web：行点按汇聚
+# （手势 + 驱动面同体）、容器 tap、菜单 scrim、
+# Esc、完成胶囊、删除收口、编辑行禁拖；注册面
+# 回读键 + EDT-66 双场景 + Web CSS 同式规则。
+CE86BOUT=$(python3 - "$SRC" "$UITEST" <<'PYEOF'
+import sys, os
+src = open(sys.argv[1], encoding="utf-8").read()
+uit = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+if "func noteRowTap(_ id: String)" not in src:
+    problems.append("noteRowTap missing")
+if src.count("editor.noteRowTap(block.id)") < 2:
+    problems.append("row tap convergence < 2 (gesture+surface)")
+if "simultaneousGesture" not in src:
+    problems.append("simultaneousGesture missing")
+for via in ['"tap"', '"scrim"', '"esc"', '"done"', '"delete"',
+            '"tapRow"']:
+    if "exitCardEdit(via: %s)" % via not in src:
+        problems.append("exit via %s missing" % via)
+if "!editor.isCardEditing(block.id)" not in src:
+    problems.append("dragAllowed predicate missing")
+a = src.find("func deleteBlock(_ b: BlockState)")
+b = src.find("\n    }", a)
+seg = src[a:b] if a >= 0 and b > a else ""
+if 'exitCardEdit(via: "delete")' not in seg:
+    problems.append("deleteBlock does not close card state")
+if '"cardEditBlockId": {' not in src:
+    problems.append("editor.view cardEditBlockId readback missing")
+if '"editStroke"' not in src or '"editRadius"' not in src:
+    problems.append("row stroke readback missing")
+if '"editor.cardMenu"' not in src:
+    problems.append("cardMenu surface missing")
+if "card_edit_chrome_lifecycle" not in uit:
+    problems.append("EDT-66 scenario missing")
+if "card_edit_chrome_gallery" not in uit:
+    problems.append("EDT-66 gallery scenario missing")
+if "UITestScenarioCardEditChrome" not in uit:
+    problems.append("scenario impl missing")
+css = os.path.join(os.path.dirname(os.path.abspath(
+    sys.argv[1])), "..", "..", "web", "styles",
+    "editor.css")
+if os.path.exists(css):
+    web = open(css, encoding="utf-8").read()
+    if 'data-wtype="gallery"].card-editing' not in web:
+        problems.append("web gallery radius rule missing")
+    if ":has(.atomic-placeholder)" not in web:
+        problems.append("web image placeholder rule missing")
+if problems:
+    print("CE86-3/4 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CE86-3/4 OK")
+PYEOF
+)
+if [ "$CE86BOUT" = "CE86-3/4 OK" ]; then
+  ok "CE86-3/4 退出接线全集（tapRow/tap/scrim/esc/done/delete）+ 注册面 + EDT-66 场景 + Web 同式"
+else
+  bad "CE86-3/4 退出接线/场景漂移：$CE86BOUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86])"; else echo "FAIL"; exit 1; fi
