@@ -11848,6 +11848,9 @@ echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_
 # (Radius.panelS) 恰一处、旧整卡 glassCard(Radius.
 # panel) 在本块零残留；② 数据面锚不变（ForEach(
 # bridge.recentCalls) / 空态 bridge.no_calls 各一）。
+# BC82-3 空态居中（fix_bridge_nocalls_center 补
+# 记）：no_calls 文案锚后窗口内满宽帧 + 文本居中
+# 构造在位（标题胶囊显式居中同式）；改回左排恰红。
 BC82OUT=$(python3 - "$BSET" "$SRC" <<'PYEOF'
 import re, sys
 bset = open(sys.argv[1], encoding="utf-8").read()
@@ -11882,6 +11885,12 @@ else:
         problems.append("ForEach(bridge.recentCalls) count != 1")
     if block.count('Lang.t("bridge.no_calls")') != 1:
         problems.append("empty-state no_calls count != 1")
+    ni = block.find('Lang.t("bridge.no_calls")')
+    nwin = re.sub(r"\s+", "", block[ni:ni + 350]) \
+        if ni >= 0 else ""
+    if "multilineTextAlignment(.center)" not in nwin \
+            or ".frame(maxWidth:.infinity)" not in nwin:
+        problems.append("empty-state no_calls not centered")
 if problems:
     print("BC82 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -11889,9 +11898,9 @@ print("BC82 OK")
 PYEOF
 )
 if [ "$BC82OUT" = "BC82 OK" ]; then
-  ok "BC82-1/2 最近调用卡片式（panelS 独立卡）+ 高上限与日志卡同算式 0.52 + 内滚无指示器 + 数据面锚不变"
+  ok "BC82-1/2/3 最近调用卡片式（panelS 独立卡）+ 高上限与日志卡同算式 0.52 + 内滚无指示器 + 数据面锚不变 + 空态文案居中"
 else
-  bad "BC82 最近调用呈现漂移（卡式/高度算式/指示器/数据锚）：$BC82OUT"
+  bad "BC82 最近调用呈现漂移（卡式/高度算式/指示器/数据锚/空态居中）：$BC82OUT"
 fi
 
 echo "[83] 卡片编辑态选图换面（fix_card_edit_image_transitions：换图不断画 / 加图直达 / 换面过渡单点 / 占位令牌；组号沿革：本线自带 [82] IX82，0.9.70 合并时 BC82 先到留 [82]、本组改号 [83] IX83）"

@@ -47,3 +47,11 @@ DiagView 当天日志卡（MomentApp.swift，F6 终端形态）：卡内 ScrollV
 
 - 原生 Swift 编译归 0.9.70 组版 tree 冒烟（本机仅 verify 文本面 + 结构普查）。
 - 内滚与页面外层 ScrollView 的手势嵌套沿日志卡同构先例（Diag 页同为页滚 + 卡内滚），装机格②一并验手势不打架。
+
+## 七、补记：空态文案居中（fix_bridge_nocalls_center，2026-11-28 用户定）
+
+改动一行账：最近调用空态 `bridge.no_calls` 文案原随段内左排，现改水平居中——`MomentBridgeSettings.swift` 该 Text 增 `.multilineTextAlignment(.center)` + `.frame(maxWidth: .infinity)` 两修饰，与标题胶囊预览态的显式居中构造同式（本 App 既有单行文本居中先例）。仅对齐：文案、字号（f13）、颜色（T.textSecondary）、段结构、数据逻辑零改动。
+
+断言处理：BC82 新增 BC82-3——no_calls 锚后 350 字符窗口内满宽帧 + 文本居中构造须在位；原 BC82-1/2 锁（含 no_calls 锚恰一）保持全过。负对照（实跑 BC82 python 段）：摘除两居中修饰的副本 → 恰红一条「empty-state no_calls not centered」，其余谓词不受扰；改后文件 BC82 OK。本机 verify 全量：776 ✓ / 6 ✗，红集与基线 8e96946 逐字一致（全产物缺失类），PD73 棘轮 406/1408/34 零增量。
+
+目检格：自检矩阵 SET-06 行已补记——无调用记录时「暂无调用」居中显示，随下一批装机一并目检。
