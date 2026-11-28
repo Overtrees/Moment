@@ -53,6 +53,10 @@ SPLASH=MomentSplashHost.swift
 # fix_image_card_load 批新文件（[55] 取段来源）：
 # 图片加载身份键控纯核心（源键/裁定/闸门）。
 IMGCORE=MomentImageLoad.swift
+# fix_image_area_tap_matrix 批新文件（[85] 取
+# 段来源）：图区命中修饰器 + 分流纯函数 + 各
+# 面点按入口（EditorModel 扩展）。
+FACE=MomentImageFace.swift
 # 补丁债偿还批一新文件（[71] 取段来源）：入树
 # 等待共享工具（逐帧复查单点）。
 TREEWAIT=MomentTreeWait.swift
@@ -2405,7 +2409,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 34 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 35 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -3716,11 +3720,16 @@ fi
 # 区容器单点，段内 CornerRect 总数 6→4（卡图
 # 区 3→1、混排 3 不变），下限同步改 4；逐点
 # 位与容器结构锁见 GA77-4 改判与 [79] IT79。
+# 沿革三：2026-11-28 fix_image_area_tap_
+# matrix——图文行（左右布局）四态子面同式
+# 收口图半容器单点，段内总数 4→3（行图半
+# 3→2、卡图区 1 不变），下限同步改 3；逐
+# 点位见 GA77-4 沿革二。
 IT=$(awk '/^struct ImgTextBlockView/,/^struct GlassCard/' "$SRC")
 CB=$(awk '/^struct CardBlockView/,/^struct InlinePlayerView/' "$SRC")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$SRC")
 if has 'struct CornerRect: Shape' "$SRC" \
-   && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 4 ] \
+   && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 3 ] \
    && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
    && echo "$GB" | grep -q '.clipShape(tileCorners(ix, items.count))' \
    && echo "$GB" | grep -q 'tileCorners(ix, 2)' \
@@ -4637,12 +4646,14 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十景名集与登记
-# 期望恒等（期望出处：plan_selftest_coverage
-# 矩阵 §6 + U4a/U2/U3/U5 各批报告 + 0.9.66 两
-# 景定案报告 + EDT-63（fix_native_gallery_
-# batch）+ EDT-62（fix_image_card_skeleton_
-# flash），写于本断言内、独立于被测代码）；
+# patch_debt §九.4）：catalog 二十一景名集与
+# 登记期望恒等（期望出处：plan_selftest_
+# coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
+# + 0.9.66 两景定案报告 + EDT-63（fix_native_
+# gallery_batch）+ EDT-62（fix_image_card_
+# skeleton_flash）+ EDT-65（fix_image_area_
+# tap_matrix），写于本断言内、独立于被测
+# 代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
 # 逐名查注册在位，景体空转（steps 返回 [] 或
@@ -4673,6 +4684,7 @@ want = {
     "home_list_actions", "image_page_open",
     "image_page_open_cards",
     "image_reentry_cache_direct",
+    "image_area_tap_matrix",
     "settings_surface_roundtrip",
 }
 bad = []
@@ -4706,7 +4718,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十一景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -5895,10 +5907,13 @@ fi
 # 直入即红，承 [23] 内角规矩）。沿革：2026-
 # 11-28 fix_imgtextcard_fill_corners 图文卡
 # 三态收口图区容器单点、调用 10→8（卡图区
-# 3→1、余 7 处不变）。
-if [ "$(grep -c 'CornerRect(' "$SRC")" = 8 ] \
+# 3→1、余 7 处不变）。沿革二：同日 fix_
+# image_area_tap_matrix 图文行四态收口图半
+# 容器单点、调用 8→7（行图半 3→2、余 5 处
+# 不变）。
+if [ "$(grep -c 'CornerRect(' "$SRC")" = 7 ] \
    && ! grep -qE '(tl|tr|bl|br): [0-9]' "$SRC"; then
-  ok "R31-5 CornerRect 8 处入参合法集（令牌/0）"
+  ok "R31-5 CornerRect 7 处入参合法集（令牌/0）"
 else
   bad "R31-5 CornerRect 计数或入参漂移"
 fi
@@ -6777,9 +6792,17 @@ fi
 # 计数改锁 editor.presentImagePage 调用恰 5
 # （图块/gallery/附件整幅/文件行分发/图文卡图
 # 区），防入口分流补丁混入的意图不变。
+# 沿革二（fix_image_area_tap_matrix）：五入口
+# 中四面（图块/gallery 瓦/附件整幅/图文两形
+# 态）收口 MomentImageFace.swift 的 Editor-
+# Model 扩展入口（扩展内无 editor. 前缀），
+# 主文件只剩文件行分发 1 处——计数改跨文件
+# 求和恒等（合计仍 5 = 主文件 1 + 新文件
+# 4；逐面归属由 [70] TP70-1 点名普查锁、
+# 强于本计数），任一面绕行/新增入口即红。
 if has '"bmp", "svg", "avif", "heic", "heif"' "$SRC" \
-   && [ "$(grep -c 'editor\.presentImagePage(' "$SRC")" = 5 ]; then
-  ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口调用恰 5）"
+   && [ "$(( $(grep -c 'editor\.presentImagePage(' "$SRC") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
+  ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
 else
   bad "SVG42-3 判图口径或图片页入口计数漂移"
 fi
@@ -7645,10 +7668,12 @@ fi
 # （repay_patch_debt_1 沿革）；其后补丁
 # 债偿还批二增 blockkind primary 遍至
 # 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件 primary
-# 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 34 ] \
+# 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
+# fix_image_area_tap_matrix 增 imageface primary
+# 遍至 35（本批沿革）。
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 35 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
-  ok "E47-8 MomentUndo 构建接线 34 + undo.o ×2"
+  ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
   bad "E47-8 构建接线漂移（MomentUndo.swift=$(grep -c 'MomentUndo.swift' build-app2.sh) undo.o=$(grep -c 'undo.o' build-app2.sh)）"
 fi
@@ -8144,12 +8169,13 @@ fi
 # 各 30（repay_patch_debt_1 沿革）；其后
 # 补丁债偿还批二增 blockkind primary 遍
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
-# primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 34 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 34 ] \
+# primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
+# fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 35 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 35 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
-  ok "X50-7 构建接线（双文件各 34 + xsel.o/xsel_bridge.o 各 ×2）"
+  ok "X50-7 构建接线（双文件各 35 + xsel.o/xsel_bridge.o 各 ×2）"
 else
   bad "X50-7 构建接线漂移（XSel=$(grep -c 'MomentXSel.swift' build-app2.sh) Bridge=$(grep -c 'MomentXSelBridge.swift' build-app2.sh)）"
 fi
@@ -8594,14 +8620,15 @@ fi
 # 文件口径——采样去除后 29、偿还批一
 # treewait 遍后 30、本批状态栏三文件各增
 # 自有 primary 遍后 33；0.9.67 合并再入 blockkind 遍实测至 34
-# （全文件同口径——FontFactory 经偿还批三 SvgRaster 遍补接后亦为 34）；splash_host.o 恰 2、状态栏三 .o 各
+# （全文件同口径——FontFactory 经偿还批三 SvgRaster 遍补接后亦为 34）；其后
+# fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 34 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 35 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 34 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 34 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 34 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 35 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 35 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 35 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -8609,7 +8636,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 34 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 34 遍 + splash_host.o ×2、状态栏三文件各 34 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 35 遍 + splash_host.o ×2、状态栏三文件各 35 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -10585,7 +10612,17 @@ echo "[70] 图片页点按路由与命中形（fix_image_tap_regression：批 3 
 # 义 1/调用 6/直拼 1）同数异点不可辨，改
 # 判后任一入口摘除/新增/绕行皆点名红（负
 # 对照见 repay_patch_debt_3.md）。
-TP70OUT=$(python3 - "$SRC" <<'PYEOF'
+# 沿革（fix_image_area_tap_matrix 改判）：
+# 四面入口收口 MomentImageFace.swift 的
+# EditorModel 扩展（tapImageBlockFace /
+# tapImgTextFace / tapGalleryTileFace /
+# tapAttachmentFace 各一调），主文件只剩定
+# 义与文件行分发——普查改跨文件点名集恒
+# 等：主文件 {def, AttachmentBlockView.
+# filerow} + 新文件四入口各 1；直拼单点检
+# 查不变。任一入口摘除/新增/绕行皆点名红
+# 的意图不变。
+TP70OUT=$(python3 - "$SRC" "$FACE" <<'PYEOF'
 import re, sys
 from collections import Counter
 SRC = open(sys.argv[1], encoding="utf-8").read().splitlines()
@@ -10604,25 +10641,37 @@ for i, l in enumerate(SRC):
     elif "presentImagePage(" in l:
         above = "\n".join(SRC[max(0, i - 12):i])
         if cur == "AttachmentBlockView" \
-                and "cardFace == .singleImage" in above:
-            sites["AttachmentBlockView.full"] += 1
-        elif cur == "AttachmentBlockView" \
                 and "attIsImage(" in above:
             sites["AttachmentBlockView.filerow"] += 1
         elif cur:
             sites[cur] += 1
         else:
             sites[f"UNNAMED@{i + 1}"] += 1
-want = Counter({"def": 1, "BlockRow": 1, "GalleryBlockView": 1,
-                "AttachmentBlockView.full": 1,
-                "AttachmentBlockView.filerow": 1,
-                "ImgTextBlockView": 1})
+want = Counter({"def": 1,
+                "AttachmentBlockView.filerow": 1})
+FACE = open(sys.argv[2], encoding="utf-8").read().splitlines()
+fsites = Counter()
+curf = None
+for l in FACE:
+    m = re.search(r"func (tap\w+Face)\(", l)
+    if m:
+        curf = m.group(1)
+    if l.strip().startswith("//"):
+        continue
+    if "presentImagePage(" in l:
+        fsites[curf or "UNNAMED"] += 1
+fwant = Counter({"tapImageBlockFace": 1,
+                 "tapImgTextFace": 1,
+                 "tapGalleryTileFace": 1,
+                 "tapAttachmentFace": 1})
 cons = [i for i, l in enumerate(SRC)
         if "imageTarget = ImageTarget(" in l
         and not l.strip().startswith("//")]
 bad = []
 if sites != want:
     bad.append(f"sites {dict(sites)}")
+if fsites != fwant:
+    bad.append(f"face sites {dict(fsites)}")
 if len(cons) != 1 or def_line is None \
         or not (def_line <= cons[0] <= def_line + 8):
     bad.append(f"construction {cons} def@{def_line}")
@@ -10634,7 +10683,7 @@ PYEOF
 TP70CODE=$?
 [ -n "$TP70OUT" ] && echo "$TP70OUT" | sed 's/^/  /'
 if [ "$TP70CODE" = 0 ]; then
-  ok "TP70-1 图片页路由单点点名集恒等（定义 + 五入口 + 直拼单点本体）"
+  ok "TP70-1 图片页路由单点点名集恒等（定义 + 文件行 + 图面四入口跨文件 + 直拼单点本体）"
 else
   bad "TP70-1 路由单点漂移（见上 TP70-1 行）"
 fi
@@ -10644,13 +10693,25 @@ fi
 # AnimImageView makeUIView 恒 isUserInteraction
 # Enabled = false（其被动性正是命中形必须由容
 # 器面声明的机制前提，翻转它会改拾起仲裁面）。
+# 沿革（fix_image_area_tap_matrix 改判）：命
+# 中形声明随点按一并收口面根 imageFaceHit
+# 单点（四态共用、声明位于居中帧之前——成
+# 图态命中域 = 图幅的旧声明位语义由修饰器
+# 链序保持）；段内旧 contentShape 与行级
+# onTapGesture 双处接线退役。本条改锁：段
+# 内 imageFaceHit(Rectangle()) 恰 1、
+# contentShape( 与 .onTapGesture 恒 0、承
+# 载被动不变量不变；全图面口径由 [85]
+# TM85 普查。
 TPSEG_IMG=$(sed -n '/^struct ImageBlockView/,/^struct [A-Z]/p' "$SRC")
 TPSEG_ANIM=$(sed -n '/^struct AnimImageView/,/^final class/p' "$SRC")
-if [ "$(printf '%s' "$TPSEG_IMG" | grep -c 'contentShape(Rectangle())')" = 1 ] \
+if [ "$(printf '%s' "$TPSEG_IMG" | grep -c 'imageFaceHit(Rectangle())')" = 1 ] \
+   && [ "$(printf '%s' "$TPSEG_IMG" | grep -c 'contentShape(')" = 0 ] \
+   && [ "$(printf '%s' "$TPSEG_IMG" | grep -cE '\.onTapGesture ?\{|\.onTapGesture\(')" = 0 ] \
    && printf '%s' "$TPSEG_ANIM" | grep -q 'isUserInteractionEnabled = false'; then
-  ok "TP70-2 图块命中形（contentShape 恰 1 + 承载被动不变量）"
+  ok "TP70-2 图块命中形（面根 imageFaceHit 恰 1 + 段内自带命中/手势 0 + 承载被动不变量）"
 else
-  bad "TP70-2 命中形漂移（shape=$(printf '%s' "$TPSEG_IMG" | grep -c 'contentShape(Rectangle())') passive=$(printf '%s' "$TPSEG_ANIM" | grep -c 'isUserInteractionEnabled = false')）"
+  bad "TP70-2 命中形漂移（faceHit=$(printf '%s' "$TPSEG_IMG" | grep -c 'imageFaceHit(Rectangle())') shape=$(printf '%s' "$TPSEG_IMG" | grep -c 'contentShape(') tap=$(printf '%s' "$TPSEG_IMG" | grep -cE '\.onTapGesture ?\{|\.onTapGesture\(') passive=$(printf '%s' "$TPSEG_ANIM" | grep -c 'isUserInteractionEnabled = false')）"
 fi
 # TP70-3 不可开集负空间：music/link 卡、MD 图、
 # 视频三段内 presentImagePage/imageTarget 恒 0
@@ -10730,10 +10791,11 @@ fi
 # 沿革：补丁债偿还批二增 blockkind primary
 # 遍后全文件遍数各 +1、本条基数随之 31
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
-# 0.9.67 合并实测至 34（release_0.9.67 沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 34 ] \
+# 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
+# tap_matrix 增 imageface primary 遍至 35（本批沿革）。
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 35 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（34 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（35 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -10907,10 +10969,12 @@ fi
 # 31）+ blockkind.o 恰 2（自有遍 -o + 主链
 # 接行）。其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至 34（release_
-# 0.9.67 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 34 ] \
+# 0.9.67 沿革）；其后 fix_image_area_tap_
+# matrix 增 imageface primary 遍至 35（本批
+# 沿革）。
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 35 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（34 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（35 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -11487,11 +11551,20 @@ echo "[77] 原生画廊批（fix_native_gallery_batch：添加缺口 / 卡内几
 # 366 高占位形与空态骨架瓦同形、呈现为图卡下
 # 方另起一张空卡（fix_gallery_skeleton_spawn
 # 退役，沿革：本锁初版锁添加瓦形态、同日改判）。
-GA77OUT=$(python3 - "$SRC" <<'PYEOF'
+# 沿革（fix_image_area_tap_matrix 改判）：
+# 同一对赋值收口 MomentImageFace 的
+# tapGalleryAddFace 单一入口——空态瓦与
+# addBar 改经各自入口调用（tapGallery-
+# EmptyFace / tapGalleryAddFace 各恰 1
+# 处、段内 setter=true 归 0），赋值对本
+# 体在新文件入口内恰 1 组；「两入口同路」
+# 的意图由入口单点构造性成立、强于计数。
+GA77OUT=$(python3 - "$SRC" "$FACE" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 seg = text.split("struct GalleryBlockView", 1)[1] \
     .split("struct GalleryTileDropDelegate", 1)[0]
+face = open(sys.argv[2], encoding="utf-8").read()
 bad = []
 def body_of(name, src):
     m = re.search(re.escape(name) + r"\s*\{(.*?)\n    \}",
@@ -11506,8 +11579,8 @@ if "editing && !items.isEmpty" not in at:
 if "if addEntryShown {" not in seg:
     bad.append("add entry not rendered under gate")
 bar = body_of("private var addBar: some View", seg)
-if "galleryPickBlockId = block.id" not in bar:
-    bad.append("addBar missing pick id assignment")
+if "tapGalleryAddFace(" not in bar:
+    bad.append("addBar not via tapGalleryAddFace")
 if ".frame(minHeight: 44)" not in bar:
     bad.append("addBar not a min-44 bar")
 if "private var addTile" in seg:
@@ -11518,13 +11591,22 @@ if "displayCount" in seg:
     bad.append("displayCount remnant")
 n_set = len(re.findall(
     r"showGalleryAddPicker\s*=\s*true", seg))
-if n_set != 2:
-    bad.append(f"setter=true census {n_set} != 2")
+if n_set != 0:
+    bad.append(f"setter=true in segment {n_set} != 0")
+if seg.count("tapGalleryEmptyFace(") != 1:
+    bad.append("empty tile entry call != 1")
+if seg.count("tapGalleryAddFace(") != 1:
+    bad.append("addBar entry call != 1")
+addfn = face.split("func tapGalleryAddFace", 1)[1] \
+    .split("\n    }", 1)[0]
+if "galleryPickBlockId = block.id" not in addfn \
+        or "showGalleryAddPicker = true" not in addfn:
+    bad.append("tapGalleryAddFace assignment pair missing")
 if ".clipShape(tileCorners(ix, items.count))" not in seg:
     bad.append("galleryTile clip not via items.count")
 if "tileCorners(ix, displayCount)" in seg:
     bad.append("tileCorners(displayCount) remnant")
-print(f"GA77-1 census: setterTrue={n_set}")
+print(f"GA77-1 census: setterTrue={n_set} (in entry)")
 for b in bad:
     print("GA77-1 DRIFT:", b)
 sys.exit(1 if bad else 0)
@@ -11533,7 +11615,7 @@ PYEOF
 GA77CODE=$?
 echo "$GA77OUT" | sed 's/^/  /'
 if [ "$GA77CODE" = 0 ]; then
-  ok "GA77-1 追加入口接线（呈现门/同对赋值恰 2/操作条形态/瓦形入口零残留）"
+  ok "GA77-1 追加入口接线（呈现门/两入口同调单点 + 赋值对在入口内/操作条形态/瓦形入口零残留）"
 else
   bad "GA77-1 追加入口接线漂移（见上 GA77-1 行）"
 fi
@@ -11614,6 +11696,14 @@ fi
 # 子面各写一份角值的形态退役、三态收口图区
 # 容器单点，tl+tr 期望 ×3→×1；逐点位保护由
 # 本普查与 [79] IT79 容器结构锁双持、不降。
+# 沿革二：2026-11-28 fix_image_area_tap_
+# matrix 改判——图文行四态（成图/加载/失败/
+# 空）子面各写一份角值的形态同式退役、四
+# 态收口图半容器单点（容器 clip tl+bl ×1 +
+# 加载/失败占位 fill tl+bl ×1），tl+bl 期
+# 望 ×3→×2；角位语义不变（贴左只圆左角、
+# 交界直角），逐点位保护由本普查与 [85]
+# TM85 行容器结构锁双持、不降。
 GA77COUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 from collections import Counter
@@ -11630,7 +11720,7 @@ it = corners(seg("struct ImgTextBlockView",
                  "enum MediaGeom"))
 want_it = Counter({
     "tl: Radius.cardS, tr: Radius.cardS": 1,
-    "tl: Radius.cardS, bl: Radius.cardS": 3})
+    "tl: Radius.cardS, bl: Radius.cardS": 2})
 if it != want_it:
     bad.append(f"ImgText corners {dict(it)}")
 cb = corners(seg("struct CardBlockView",
@@ -12062,5 +12152,123 @@ else
   bad "SF84-4 注册面/场景漂移：$SF84BOUT"
 fi
 
+echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix：图面命中/分流收口共享构件单点 + 四态共用 + 分支自带手势零残留 + EDT-65 点按矩阵场景）"
+# TM85 普查（python 计点为零、不入 [73] 棘轮
+# 存量，同 [81]/[84] 组纪律）：① 共享构件单
+# 点——MomentImageFace.swift 内分流纯函数
+# resolve、命中修饰器 ImageFaceHit（content-
+# Shape 与 onTapGesture 全文件各恰 1、只在
+# 修饰器体内）、六面入口各恰 1 定义、点按留
+# 痕单点；② 各面根调用点——主文件 .image-
+# FaceHit( 恰 7 且按 struct 归属 {ImageBlock-
+# View 1, ImgTextBlockView 2, GalleryBlock-
+# View 3, AttachmentBlockView 1}；③ 零残留
+# ——各面段内自带 .onTapGesture 计数恒等旧
+# 非图面手势存量 {ImageBlockView 0, ImgText-
+# BlockView 1（textLabel）, GalleryBlockView
+# 1（删项角标）, AttachmentBlockView 1（文
+# 件行）}、replaceImageBlockId 直赋在主文件
+# 恒 0（收口新文件入口恰 2）、旧图文行本地
+# 分流 tapImageArea 恒 0；④ 场景与驱动同
+# 体——EDT-65 场景 24 腿 + blockRow 四图面
+# 动作登记。负对照：摘修饰器 contentShape
+# → TM85-1 红；任一面恢复自带 onTapGesture
+# → TM85-3 红（见批报告）。
+TM85OUT=$(python3 - "$SRC" "$FACE" "$UITEST" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+face = open(sys.argv[2], encoding="utf-8").read()
+uit = open(sys.argv[3], encoding="utf-8").read()
+bad = []
+# ① 共享构件单点
+for sym in ["enum ImageFaceRoute",
+            "static func resolve(cardEditing:",
+            "struct ImageFaceHit",
+            "func imageFaceHit",
+            "func logFaceTap"]:
+    if face.count(sym) != 1:
+        bad.append(f"face symbol {sym} x{face.count(sym)}")
+if face.count(".contentShape(") != 1:
+    bad.append(f"face contentShape x{face.count('.contentShape(')}")
+if face.count(".onTapGesture(") != 1:
+    bad.append(f"face onTapGesture x{face.count('.onTapGesture(')}")
+for fn in ["tapImageBlockFace", "tapImgTextFace",
+           "tapGalleryTileFace", "tapGalleryEmptyFace",
+           "tapGalleryAddFace", "tapAttachmentFace"]:
+    if face.count("func " + fn + "(") != 1:
+        bad.append(f"entry {fn} def x{face.count('func ' + fn + '(')}")
+if "IMG face tap" not in face:
+    bad.append("face tap Diag line missing")
+# ② 各面根调用点（按 struct 段归属）
+def seg(text, a, b):
+    return text.split(a, 1)[1].split(b, 1)[0]
+segs = {
+    "ImageBlockView": seg(src, "struct ImageBlockView",
+                          "struct PhotoPicker"),
+    "ImgTextBlockView": seg(src, "struct ImgTextBlockView",
+                            "struct HeightCappedLayout"),
+    "GalleryBlockView": seg(src, "struct GalleryBlockView",
+                            "struct GalleryTileDropDelegate"),
+    "AttachmentBlockView": seg(src, "struct AttachmentBlockView",
+                               "struct ImgTextBlockView"),
+}
+want_hit = {"ImageBlockView": 1, "ImgTextBlockView": 2,
+            "GalleryBlockView": 3, "AttachmentBlockView": 1}
+for k, s in segs.items():
+    n = s.count(".imageFaceHit(")
+    if n != want_hit[k]:
+        bad.append(f"{k} imageFaceHit x{n} != {want_hit[k]}")
+if src.count(".imageFaceHit(") != 7:
+    bad.append(f"src imageFaceHit total x{src.count('.imageFaceHit(')}")
+# ③ 零残留（自带手势计数 = 非图面存量）
+tap_pat = re.compile(r"\.onTapGesture ?\{|\.onTapGesture\(")
+want_tap = {"ImageBlockView": 0, "ImgTextBlockView": 1,
+            "GalleryBlockView": 1, "AttachmentBlockView": 1}
+for k, s in segs.items():
+    n = len(tap_pat.findall(s))
+    if n != want_tap[k]:
+        bad.append(f"{k} own onTapGesture x{n} != {want_tap[k]}")
+if src.count("replaceImageBlockId = block.id") != 0:
+    bad.append("src replaceImageBlockId direct assign residue")
+if face.count("replaceImageBlockId = block.id") != 2:
+    bad.append("face replaceImageBlockId assign != 2")
+if "tapImageArea" in src:
+    bad.append("tapImageArea residue")
+# ④ 场景与驱动同体
+if uit.count("out.append(leg(") != 24:
+    bad.append(f"matrix legs x{uit.count('out.append(leg(')} != 24")
+for sym in ['name: "image_area_tap_matrix"',
+            "case tapMatrix",
+            "enum UITestScenarioTapMatrix"]:
+    if sym not in uit:
+        bad.append(f"uitest missing {sym}")
+brow = seg(src, "struct BlockRow", "struct EditorView")
+for act in ['"tapFace"', '"tapTile"',
+            '"tapEmptyTile"', '"tapAddBar"']:
+    if act not in brow:
+        bad.append(f"blockRow action missing {act}")
+print("TM85 census: " + ("OK" if not bad
+      else "DRIFT: " + "; ".join(bad)))
+sys.exit(1 if bad else 0)
+PYEOF
+)
+TM85CODE=$?
+echo "$TM85OUT" | sed 's/^/  /'
+if [ "$TM85CODE" = 0 ]; then
+  ok "TM85-1/2/3/5 图面单点普查（构件/六入口/各面根 7 调用/自带手势零残留/矩阵场景 24 腿 + 驱动四动作）"
+else
+  bad "TM85 图面单点普查漂移（见上 TM85 行）"
+fi
+# TM85-4 构建接线：新文件全遍登记（34 遍次
+# 级输入 + 自有 primary 遍 = 35）+ image-
+# face.o 恰 2（自有遍产出 + 主链接行）。
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 35 ] \
+   && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
+  ok "TM85-4 图面文件构建接线（35 遍 + imageface.o ×2 + primary 在位）"
+else
+  bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85])"; else echo "FAIL"; exit 1; fi
