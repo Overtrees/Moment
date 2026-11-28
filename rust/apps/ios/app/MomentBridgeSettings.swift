@@ -226,9 +226,17 @@ struct BridgeSettingsView: View {
                             .font(.system(size: f16, weight: .semibold))
                             .foregroundStyle(T.textMain)
                         if bridge.recentCalls.isEmpty {
+                            // 空态文案居中（fix_bridge_
+                            // nocalls_center，用户定）：
+                            // 满宽帧 + 文本居中，与标题
+                            // 胶囊预览态显式居中构造同
+                            // 式；仅对齐，文案/字号/色
+                            // 不动。
                             Text(Lang.t("bridge.no_calls"))
                                 .font(.system(size: f13))
                                 .foregroundStyle(T.textSecondary)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
                         } else {
                             ScrollView(.vertical,
                                        showsIndicators: false) {
