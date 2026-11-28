@@ -261,20 +261,28 @@ enum StatusBarPixel {
 /// （与引擎去抖 48ms 同量级，渲染开销不随滚动
 /// 帧率放大）；带高/层宽变化即重采。节流窗是
 /// 采样层内部量、非手感参数（手感四值仍单源
-/// 于引擎 StatusBarParams）。
+/// 于引擎 StatusBarParams）。缓存键含外观
+/// （style）：旧形态只以几何为键，外观切换后
+/// 40ms 内会把旧外观的采样结果喂给新外观的
+/// 评估——外观入键后构造上不可复用（fix_
+/// statusbar_appearance_toggle）。
 final class StatusBarBandSampler {
     private var cached: StatusBarPixelOutcome?
     private var cachedAt: CFAbsoluteTime = 0
     private var cachedBandH: CGFloat = 0
     private var cachedWidth: CGFloat = 0
+    private var cachedStyle: UIUserInterfaceStyle
+        = .unspecified
     private let minInterval: TimeInterval = 0.04
 
-    func sample(layer: CALayer, bandH: CGFloat)
+    func sample(layer: CALayer, bandH: CGFloat,
+                style: UIUserInterfaceStyle)
         -> StatusBarPixelOutcome {
         let width = layer.bounds.width
         let now = CFAbsoluteTimeGetCurrent()
         if let cached,
            cachedBandH == bandH, cachedWidth == width,
+           cachedStyle == style,
            now - cachedAt < minInterval {
             return cached
         }
@@ -284,6 +292,7 @@ final class StatusBarBandSampler {
         cachedAt = now
         cachedBandH = bandH
         cachedWidth = width
+        cachedStyle = style
         return out
     }
 }

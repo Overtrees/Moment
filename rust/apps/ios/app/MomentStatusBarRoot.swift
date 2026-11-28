@@ -8,9 +8,10 @@ import UIKit
 // BarStyle 的控制器，且 childForStatusBarStyle
 // 恒 nil（系统不会再向下问子控制器，容器之答
 // 即全应用之答）；判定本体在 StatusBarEngine
-// 单点，容器只负责回答与送达触发（布局/外观变
-// 化）。UIApplication 旧 setter 在 iOS 27 为空
-// 操作，全仓不用（既有口径）。
+// 单点，容器只负责回答与送达触发（布局/外观/
+// 前台 + 托管树布局失效，fix_statusbar_
+// appearance_toggle）。UIApplication 旧 setter
+// 在 iOS 27 为空操作，全仓不用（既有口径）。
 //
 // 承载形态（与三轮根容器换根的区别，即本批不
 // 重蹈闪现覆辙的构造）：容器不是启动后换上的
@@ -33,6 +34,22 @@ import UIKit
 // 读有此行即链活、无此行即链断（届时改走每页
 // 自答的回退评估，不在此预埋第二机制）。
 
+/// 根托管控制器（fix_statusbar_appearance_
+/// toggle）：托管树的每一次布局 pass（页面
+/// push/内容加载/外观重渲/列表行物化）都是
+/// 「带下内容可能已变」的框架级信号——本类
+/// 以布局回调单点送引擎失效（武装落定收
+/// 敛），使答案跟随内容落定，不再依赖逐面
+/// 接线或偶发事件（与 Editor/Image 两承载
+/// 同为 UIHostingController 子类先例）。
+final class StatusBarHostingController<Content: View>:
+    UIHostingController<Content> {
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        StatusBarEngine.shared.invalidate()
+    }
+}
+
 /// 根容器呈现体：WindowGroup 根视图包一层本容
 /// 器，原根视图整体作 content 嵌入。
 struct StatusBarRootContainer<Content: View>:
@@ -47,7 +64,8 @@ struct StatusBarRootContainer<Content: View>:
     func makeUIViewController(
         context: Context) -> ContainerViewController {
         let vc = ContainerViewController()
-        let host = UIHostingController(rootView: content())
+        let host = StatusBarHostingController(
+            rootView: content())
         vc.embed(host)
         StatusBarEngine.shared.attach(answerer: vc,
                                       base: initialSurface)
@@ -65,7 +83,8 @@ struct StatusBarRootContainer<Content: View>:
                   view.window != nil
             else { return .notReady }
             return vc.bandSampler.sample(
-                layer: view.layer, bandH: ctx.bandH)
+                layer: view.layer, bandH: ctx.bandH,
+                style: ctx.trait.userInterfaceStyle)
         }
         return vc
     }
@@ -81,12 +100,39 @@ struct StatusBarRootContainer<Content: View>:
     /// 引擎），其余控制器行为全走系统默认。
     final class ContainerViewController:
         UIViewController {
-        private(set) var host: UIHostingController<Content>?
+        private(set) var host:
+            StatusBarHostingController<Content>?
         /// 带区条带采样器（随容器存续：节流缓存
         /// 在此持有，fix_statusbar_band_content）。
         let bandSampler = StatusBarBandSampler()
 
-        func embed(_ host: UIHostingController<Content>) {
+        /// 回前台订阅令牌（fix_statusbar_
+        /// appearance_toggle）：全应用唯一前台
+        /// 订阅点，与外观订阅同位——回前台即送
+        /// 引擎显式重估，不再靠布局回调的偶发
+        /// 评估被动纠正。
+        private var foregroundToken: NSObjectProtocol?
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            foregroundToken = NotificationCenter.default
+                .addObserver(
+                    forName: UIApplication
+                        .didBecomeActiveNotification,
+                    object: nil, queue: .main) { _ in
+                    StatusBarEngine.shared.noteForeground()
+                }
+        }
+
+        deinit {
+            if let foregroundToken {
+                NotificationCenter.default
+                    .removeObserver(foregroundToken)
+            }
+        }
+
+        func embed(
+            _ host: StatusBarHostingController<Content>) {
             addChild(host)
             // 同引擎侧：view 在本工具链 SDK 接
             // 口为 Optional，先 loadViewIfNeeded

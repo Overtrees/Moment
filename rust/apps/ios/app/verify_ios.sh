@@ -8751,14 +8751,20 @@ fi
 # 未就绪超时 1.0 为 fix_statusbar_sampling_
 # integrity 对照案 L3 口径补入、同单源）：
 # 五常数在引擎文件各恰一定义；阈值名
-# luminanceThreshold 全仓仅引擎文件出现；
-# 相对明度函数 func luminance( 全仓恰一。
+# luminanceThreshold 的定义单点仍在引擎
+# （定义行计数恰一守恒）——引用面改判
+# （fix_statusbar_appearance_toggle 注
+# 明）：桥探针 statusbar_band 作为量测仪
+# 器只读引用该常数回采样口径决议，不构成
+# 第二定义，故引用文件集 = 引擎 + 探针文
+# 件恰二；相对明度函数 func luminance(
+# 全仓恰一。
 if [ "$(grep -c 'luminanceThreshold: CGFloat = 0.45' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'debounce: TimeInterval = 0.048' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'minDwell: TimeInterval = 0.120' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'fade: TimeInterval = 0.160' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -v '^[[:space:]]*//' MomentStatusBarEngine.swift | grep -c 'pixelReadyTimeout: TimeInterval = 1.0')" = 1 ] \
-   && [ "$(grep -l 'luminanceThreshold' ./*.swift | tr '\n' ' ')" = "./MomentStatusBarEngine.swift " ] \
+   && [ "$(grep -l 'luminanceThreshold' ./*.swift | tr '\n' ' ')" = "./MomentBridgeUITest.swift ./MomentStatusBarEngine.swift " ] \
    && [ "$(for f in ./*.swift; do cat "$f"; done | grep -c 'func luminance(')" = 1 ]; then
   ok "SB-13 参数单源（五常数引擎各恰一 + 阈值名/明度函数全仓单点）"
 else
@@ -8927,6 +8933,42 @@ else
   bad "SB-19 带下内容采样漂移（strip=$(echo "$SBPIX" | grep -c 'func bandStrip(') reg=$(echo "$SBROOT" | grep -c 'setBandContentSource') consume=$(echo "$SBENG" | grep -c 'func consumeBandOutcome(') trig=$(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()'))"
 fi
 
+# SB-20 落定收敛机制锁（fix_statusbar_
+# appearance_toggle）：触发与内容落定解耦
+# 的构造单点——评估单点武装收敛链
+# （armSettle 出现 = 定义 + 评估入口 + 失
+# 效入口）、帧驱动类、收敛二常数（预算/
+# 节拍）、带面失败暂缓分账（pixelDeferPx
+# 六点 + failed 分账调用）、采样缓存外观
+# 键、托管控制器布局失效接线、回前台单点
+# 订阅、两件桥探针注册。负对照：摘评估入
+# 口的 armSettle 调用 / 摘采样缓存 style
+# 键 / 摘托管控制器 invalidate 接线，三处
+# 各恰红本组（/tmp 变异副本实跑）。
+SBUIT=$(grep -v '^[[:space:]]*//' "$UITEST")
+if [ "$(echo "$SBENG" | grep -c 'func invalidate()')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'func noteForeground()')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'armSettle()')" = 3 ] \
+   && [ "$(echo "$SBENG" | grep -c 'func settleTick()')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'StatusBarSettleDriver')" = 2 ] \
+   && [ "$(echo "$SBENG" | grep -c 'settleBudget')" = 2 ] \
+   && [ "$(echo "$SBENG" | grep -c 'settleCadence')" = 2 ] \
+   && [ "$(echo "$SBENG" | grep -c 'pixelDeferPx')" = 6 ] \
+   && [ "$(echo "$SBENG" | grep -c 'px: "failed:')" = 1 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'cachedStyle')" = 3 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'style: UIUserInterfaceStyle')" = 1 ] \
+   && [ "$(echo "$SBROOT" | grep -c 'noteForeground()')" = 1 ] \
+   && [ "$(echo "$SBROOT" | grep -c 'StatusBarHostingController')" = 4 ] \
+   && [ "$(echo "$SBROOT" | grep -c 'override func viewDidLayoutSubviews')" = 2 ] \
+   && [ "$(echo "$SBROOT" | grep -c 'StatusBarEngine.shared.invalidate()')" = 1 ] \
+   && [ "$(echo "$SBUIT" | grep -c '"statusbar_appearance"')" = 2 ] \
+   && [ "$(echo "$SBUIT" | grep -c '"statusbar_band"')" = 2 ] \
+   && [ "$(echo "$SBUIT" | grep -c 'func statusbarAppearance()')" = 1 ] \
+   && [ "$(echo "$SBUIT" | grep -c 'func statusbarBand()')" = 1 ]; then
+  ok "SB-20 settle-convergence wiring (evaluate-armed loop, hosting-layout invalidation, foreground entry, sampler style key, band-failure deferral, two probes)"
+else
+  bad "SB-20 settle-convergence lock broken (fix_statusbar_appearance_toggle)"
+fi
 # SB-17 根容器满幅锁（fix_statusbar_root_
 # fullbleed）：根段 representable 须挂
 # .ignoresSafeArea() 满幅承载（@main 段内

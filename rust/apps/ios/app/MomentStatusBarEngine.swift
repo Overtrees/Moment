@@ -24,6 +24,19 @@ import UIKit
 // 纯色的面（splash/rescue）与图片页口径不变。
 // 与数据优先定案的边界对账见该报告 §一。
 //
+// 落定收敛（fix_statusbar_appearance_toggle，
+// 用户 2026-11-28 三症状统一收口：外观切换须
+// 滚动 / 日志面误答 / 回前台才被动纠正）：三
+// 者同根——评估只在触发点当场采样，触发与内
+// 容落定无绑定，旧帧/未就绪的答案一经锁存便
+// 无再采机制，只能等下一次偶发事件。本引擎
+// 现以落定收敛为统一形态：每次评估武装帧时
+// 钟收敛链（逐帧复评至判定稳定），宿主托管
+// 树的布局回调与回前台各有单点失效入口（根
+// 容器文件），采样缓存以外观为键（采样器文
+// 件）——答案收敛为「已落定内容 + 当前
+// trait」的单点函数，详见该报告。
+//
 // 手感参数（用户给定、沿用网页层口径）单源于
 // StatusBarParams：阈值 0.45、去抖 48ms、最短
 // 驻留 120ms、淡变 160ms，全仓仅此一份（SB-13
@@ -55,6 +68,15 @@ enum StatusBarParams {
     /// 带因（fix_statusbar_sampling_integrity，
     /// 对照案 L3 口径 1 秒）。
     static let pixelReadyTimeout: TimeInterval = 1.0
+    /// 落定收敛预算：收敛帧链自武装起的最长存
+    /// 续——链内逐帧复评直至判定稳定（连续两
+    /// 次同判），预算耗尽即以当轮评估收口（与
+    /// pixelReadyTimeout 同族、小于之；fix_
+    /// statusbar_appearance_toggle）。
+    static let settleBudget: TimeInterval = 0.8
+    /// 落定收敛节拍：链内两次评估的最小间隔
+    /// （与去抖同值、对齐采样器 40ms 节流）。
+    static let settleCadence: TimeInterval = 0.048
 }
 
 /// 可达顶层的面（普查表与报告 §普查同名）。
@@ -95,7 +117,11 @@ typealias StatusBarPixelSource
 
 final class StatusBarEngine {
     static let shared = StatusBarEngine()
-    private init() {}
+    private init() {
+        settleDriver.onTick = { [weak self] in
+            self?.settleTick()
+        }
+    }
 
     /// 回答者（根容器）：全应用唯一向系统回答
     /// preferredStatusBarStyle 的控制器。
@@ -120,6 +146,30 @@ final class StatusBarEngine {
     /// 可为滚动媒体内容，fix_statusbar_band_
     /// content）。
     private var bandContentSource: StatusBarPixelSource?
+
+    /// 当前已生效判定（容器回答本体）。
+    /// 未就绪窗的分账（开窗因）：notready 或
+    /// failed:<码>，开窗时定、窗内沿用（带内
+    /// 容面失败改走暂缓后由此入账，见
+    /// consumeBandOutcome）。
+    private var pixelDeferPx = "notready"
+
+    /// 落定收敛状态（fix_statusbar_appearance_
+    /// toggle）：武装标/外观标（置位时收敛评估
+    /// 走确定性通道）/预算到期/上次收敛评估时
+    /// 刻/前次判定/连续同判计数/链内标；最近一
+    /// 次评估的判定（produced=false = 本轮无判
+    /// 定：暂缓/无面）。
+    private var settleArmed = false
+    private var settleAppearance = false
+    private var settleDeadline: CFAbsoluteTime = 0
+    private var settleLastAt: CFAbsoluteTime = 0
+    private var settlePrevRaw: UIStatusBarStyle?
+    private var settleStable = 0
+    private var inSettleTick = false
+    private var lastEvalRaw: UIStatusBarStyle?
+    private var lastEvalProduced = false
+    private let settleDriver = StatusBarSettleDriver()
 
     /// 当前已生效判定（容器回答本体）。
     private(set) var currentStyle: UIStatusBarStyle = .default
@@ -239,6 +289,20 @@ final class StatusBarEngine {
     func noteLayout() { evaluate() }
     func noteTrait() { evaluate() }
 
+    /// 内容失效（fix_statusbar_appearance_
+    /// toggle）：宿主托管树布局等「带下内容可
+    /// 能已变」的框架级信号单点入口——只武装
+    /// 落定收敛链、不当场评估：触发点不等内容
+    /// 落定，采样由收敛链在已提交帧上完成。
+    func invalidate() { armSettle() }
+
+    /// 回前台（fix_statusbar_appearance_
+    /// toggle）：前台恢复即以当前已落定内容重
+    /// 估（评估自带收敛武装）——回前台是显式
+    /// 触发，不再靠布局回调的偶发评估被动纠
+    /// 正（用户实报「挂后台再回前台才变白」）。
+    func noteForeground() { evaluate() }
+
     /// 外观切换补遗（fix_statusbar_appearance_
     /// trigger，用户 2026-11-28 15:02 裁定）：
     /// 外观切换是确定性事件、不是抖动源——不进
@@ -247,8 +311,77 @@ final class StatusBarEngine {
     /// 并直落。订阅点唯一：根容器 traitCollect-
     /// ionDidChange 在 style 变化时调本入口（同
     /// 帧重复触发由容器侧 style 变化过滤合并）。
+    /// 带内容面在本入口的即时评估只能读到切换
+    /// 前已提交的帧（trait 传播父先子后、内容
+    /// 重渲尚未提交）——故同时置外观收敛标：
+    /// 评估武装的收敛链以确定性通道逐帧复评，
+    /// 直至已提交帧的判定落定（fix_statusbar_
+    /// appearance_toggle）。
     func noteAppearanceChanged() {
+        settleAppearance = true
         evaluate(deterministic: true)
+    }
+
+    // ── 落定收敛（fix_statusbar_appearance_
+    // toggle）──────────────────────────────
+    // 每次评估（evaluate 单点）在链外调用时武
+    // 装/续期本链；链以 CADisplayLink 帧时钟
+    // 驱动、按 settleCadence 节拍复评，直至连
+    // 续两次判定一致（内容已落定）或 settle-
+    // Budget 耗尽。链内评估读的恒是已提交帧，
+    // 且不再重武装——收敛由此与触发时机解耦：
+    // 触发只需发生，答案在内容落定后一至数帧
+    // 内收敛，不等下一次事件。
+
+    /// 武装/续期收敛链（链内评估不重武装）。
+    private func armSettle() {
+        if inSettleTick { return }
+        settleArmed = true
+        settlePrevRaw = nil
+        settleStable = 0
+        settleDeadline = CFAbsoluteTimeGetCurrent()
+            + StatusBarParams.settleBudget
+        settleDriver.start()
+    }
+
+    /// 收敛链帧回调：节拍到点复评一次并记落定
+    /// 账（连续两次同判 = 已落定，停链）。
+    private func settleTick() {
+        guard settleArmed else {
+            stopSettle()
+            return
+        }
+        let now = CFAbsoluteTimeGetCurrent()
+        if now > settleDeadline {
+            stopSettle()
+            return
+        }
+        if now - settleLastAt
+            < StatusBarParams.settleCadence { return }
+        settleLastAt = now
+        inSettleTick = true
+        evaluate(deterministic: settleAppearance)
+        inSettleTick = false
+        if lastEvalProduced, let raw = lastEvalRaw {
+            if raw == settlePrevRaw {
+                settleStable += 1
+            } else {
+                settlePrevRaw = raw
+                settleStable = 0
+            }
+        } else {
+            settlePrevRaw = nil
+            settleStable = 0
+        }
+        if settleStable >= 2 { stopSettle() }
+    }
+
+    private func stopSettle() {
+        settleArmed = false
+        settleAppearance = false
+        settlePrevRaw = nil
+        settleStable = 0
+        settleDriver.stop()
     }
 
     // ── 判定 ──────────────────────────────────
@@ -264,6 +397,8 @@ final class StatusBarEngine {
             }
             return
         }
+        lastEvalProduced = false
+        armSettle()
         guard let answerer else { return }
         // 本工具链 SDK 接口里 UIViewController.
         // view 为 Optional（非 IUO）：按仓内成例
@@ -299,6 +434,8 @@ final class StatusBarEngine {
         let raw: UIStatusBarStyle = lum
             > StatusBarParams.luminanceThreshold
             ? .darkContent : .lightContent
+        lastEvalRaw = raw
+        lastEvalProduced = true
         // 首判直落（启动期无既存生效值可抖，初始
         // 回答在容器首问前就位）。
         if !hasApplied {
@@ -314,7 +451,7 @@ final class StatusBarEngine {
             // 据（切换已达引擎且按新外观重算过），
             // 免得「无翻转」与「没触发」在 Diag 里
             // 不可分辨（补遗验收对账点）。
-            if deterministic {
+            if deterministic && !inSettleTick {
                 // 子表达式先落 let：整链内嵌三元 +
                 // format 时类型检查器超时（tree 首
                 // 编译实证），拆分后输出逐字不变。
@@ -507,9 +644,11 @@ final class StatusBarEngine {
 
     /// 带内容三态消费单点（图片面与 root/editor
     /// 带内容面共用）：.measured 直入判定（px
-    /// 分账空）；.notCovered / .failed 以该面数
-    /// 据色兜底并带分账（notcovered / failed:
-    /// <原因码>）；.notReady 进暂缓集（见
+    /// 分账空）；.notCovered 以该面数据色兜底
+    /// 并带分账（notcovered）；.failed 图片面
+    /// 同式兜底（failed:<原因码>）、带内容面进
+    /// 暂缓集（瞬态不锁存、到期以 failed:<原因
+    /// 码> 入账）；.notReady 进暂缓集（见
     /// deferBandFallback）。
     private func consumeBandOutcome(
         _ outcome: StatusBarPixelOutcome,
@@ -524,9 +663,22 @@ final class StatusBarEngine {
             clearPixelDefer()
             return (fallback, false, "notcovered")
         case .failed(let reason):
-            clearPixelDefer()
-            return (fallback, false,
-                    "failed:\(reason.rawValue)")
+            // 图片面失败即定态（无栅格等结构因不
+            // 自愈），当场兜底入账；带内容面的失
+            // 败只有几何退化/上下文失败两码、多
+            // 为转场瞬态——与未就绪同走暂缓：落
+            // 定期内自愈则实测收口，到期才以
+            // failed:<码> 分账兜底（fix_statusbar_
+            // appearance_toggle：采样落空不许静
+            // 默锁存为最终答案）。
+            if surface == .image {
+                clearPixelDefer()
+                return (fallback, false,
+                        "failed:\(reason.rawValue)")
+            }
+            return deferBandFallback(
+                surface: surface, fallback: fallback,
+                px: "failed:\(reason.rawValue)")
         case .notReady:
             return deferBandFallback(
                 surface: surface, fallback: fallback)
@@ -544,14 +696,15 @@ final class StatusBarEngine {
     /// 许上一个面的未就绪窗污染下一个面。
     private func deferBandFallback(
         surface: StatusBarSurface,
-        fallback: UIColor)
+        fallback: UIColor,
+        px: String = "notready")
         -> (color: UIColor, pixel: Bool, px: String?)? {
         if bandDeferSurface != surface {
             clearPixelDefer()
             bandDeferSurface = surface
         }
         if pixelDeferServed {
-            return (fallback, false, "notready")
+            return (fallback, false, pixelDeferPx)
         }
         let now = CFAbsoluteTimeGetCurrent()
         if let since = pixelDeferSince {
@@ -564,10 +717,11 @@ final class StatusBarEngine {
             pixelDeferServed = true
             DiagLog.shared.log(.info,
                 "STATUSBAR fallback surface="
-                + "\(surface.rawValue) px=notready")
-            return (fallback, false, "notready")
+                + "\(surface.rawValue) px=\(pixelDeferPx)")
+            return (fallback, false, pixelDeferPx)
         }
         pixelDeferSince = now
+        pixelDeferPx = px
         if pendingMeta?.surface == surface {
             pendingStyle = nil
             pendingMeta = nil
@@ -576,7 +730,7 @@ final class StatusBarEngine {
         }
         DiagLog.shared.log(.info,
             "STATUSBAR defer surface="
-            + "\(surface.rawValue) px=notready")
+            + "\(surface.rawValue) px=\(px)")
         let work = DispatchWorkItem { [weak self] in
             self?.evaluate()
         }
@@ -595,6 +749,7 @@ final class StatusBarEngine {
         pixelDeferWork?.cancel()
         pixelDeferWork = nil
         pixelDeferServed = false
+        pixelDeferPx = "notready"
         bandDeferSurface = nil
     }
 
@@ -622,4 +777,28 @@ final class StatusBarEngine {
         default: return "default"
         }
     }
+}
+
+/// 落定收敛帧驱动（fix_statusbar_appearance_
+/// toggle）：CADisplayLink 挂主 runloop
+/// .common、闲置即注销（与 ViewTreeWait 同形
+/// 态）；只报帧、不持判定（判定恒在引擎）。
+private final class StatusBarSettleDriver: NSObject {
+    var onTick: (() -> Void)?
+    private var link: CADisplayLink?
+
+    func start() {
+        guard link == nil else { return }
+        let l = CADisplayLink(target: self,
+                              selector: #selector(fire))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    @objc private func fire() { onTick?() }
 }
