@@ -13,19 +13,32 @@ import UIKit
 // 承载不再各自 override，只登记面与输入、触发
 // 重估（verify [53] SB-11 锁此唯一性）。
 //
+// 带下内容口径（fix_statusbar_band_content，
+// 用户 2026-11-28 18:22）：带下可为滚动媒体内
+// 容的面（root/editor），数据答的是页面「有效
+// 背景」、不是带下实景——深色封面滚到带下时数
+// 据色即不再是实际亮度。故这两面改带内容优先：
+// 内容图层带区条带采样（bandStrip）实测驱动判
+// 定，数据面退为未覆盖/失败/未就绪超时时的兜
+// 底（同一套三态消费与 px 分账）；带下恒为已知
+// 纯色的面（splash/rescue）与图片页口径不变。
+// 与数据优先定案的边界对账见该报告 §一。
+//
 // 手感参数（用户给定、沿用网页层口径）单源于
 // StatusBarParams：阈值 0.45、去抖 48ms、最短
 // 驻留 120ms、淡变 160ms，全仓仅此一份（SB-13
 // 锁）。翻转必记 Diag 一行（面/来源/判定明度；
-// 图片面兜底另带 px 分账——未覆盖/未就绪超时/
-// 失败原因码，fix_statusbar_sampling_integrity），
-// 供装机后桥回读核翻转行为。
+// 非实测兜底另带 px 分账——未覆盖/未就绪超时/
+// 失败原因码，fix_statusbar_sampling_integrity
+// 起、带内容面沿用），供装机后桥回读核翻转。
 //
 // 沿革：旧背景色采样家族已于 71b6354 整套退
 // 役、其符号集持续禁绝（SB-1 改判锁全仓零命
 // 中、本文件不复述）；本引擎是其后的新架构，
-// 不复活任何旧符号：度量换相对明度、无带区
-// 平均、无整屏渲染采样。
+// 不复活任何旧符号：度量换相对明度、无整屏
+// 渲染采样。带区条带采样是内容图层自身的离
+// 屏渲染（非整屏抓取、无自反馈论证见采样器
+// 文件头），与旧家族的截图面采样不同科。
 
 /// 手感参数单源（用户 2026-11-28 给定值）。
 enum StatusBarParams {
@@ -47,9 +60,9 @@ enum StatusBarParams {
 /// 可达顶层的面（普查表与报告 §普查同名）。
 enum StatusBarSurface: String {
     case splash   // 开屏层（根 ZStack 内，渐变数据自答）
-    case root     // 首页 + 设置族（根令牌色数据自答）
+    case root     // 首页 + 设置族（带内容优先，数据兜底）
     case rescue   // 救援页（根令牌色数据自答）
-    case editor   // 编辑页（备忘底色数据自答）
+    case editor   // 编辑页（带内容优先，备忘底色兜底）
     case image    // 图片页（像素保底、覆盖门后回落数据）
 }
 
@@ -64,10 +77,11 @@ struct StatusBarEvalContext {
 
 /// 面输入：给定上下文回（底色, 是否像素来源,
 /// 像素分账）；nil = 本次无判定（保持现状、不
-/// 翻转）。px 分账仅图片面非实测时非空（未覆盖
+/// 翻转）。px 分账在非实测兜底时非空（未覆盖
 /// / 未就绪超时 / 失败原因码），随判定进 Diag
-/// 读数——兜底不再与实测、与数据面同貌（fix_
-/// statusbar_sampling_integrity，SB-18 锁）。
+/// 读数——兜底不再与实测、与纯数据面同貌（fix_
+/// statusbar_sampling_integrity，SB-18 锁；
+/// 带内容面沿用，fix_statusbar_band_content）。
 typealias StatusBarInputProvider
     = (StatusBarEvalContext)
         -> (color: UIColor, pixel: Bool, px: String?)?
@@ -101,6 +115,11 @@ final class StatusBarEngine {
     private var overlayStack: [Entry] = []
     /// 图片页像素保底源（图面注册/注销）。
     private var imagePixelSource: StatusBarPixelSource?
+    /// 带下内容采样源（根容器登记：内容图层带
+    /// 区条带渲染，服务 root/editor 两面——带下
+    /// 可为滚动媒体内容，fix_statusbar_band_
+    /// content）。
+    private var bandContentSource: StatusBarPixelSource?
 
     /// 当前已生效判定（容器回答本体）。
     private(set) var currentStyle: UIStatusBarStyle = .default
@@ -112,18 +131,23 @@ final class StatusBarEngine {
     private var pendingWork: DispatchWorkItem?
     private var lastFlipAt: CFAbsoluteTime = 0
 
-    /// 像素未就绪暂缓集（图片面）：集起于首次报
-    /// 未就绪（源未注册 / 图未备好），集内不下判
-    /// 定、保持现答；源报出任何定态（实测/未覆盖
-    /// /失败）或超时到期即终结——超时以页背景兜
-    /// 底且读数带 px=notready。集起/超时各记一行
-    /// Diag（集内重复触发不重复记）。
+    /// 像素未就绪暂缓集（按面记账）：集起于该面
+    /// 采样首次报未就绪（源未注册 / 图或视图未备
+    /// 好），集内不下判定、保持现答；源报出任何
+    /// 定态（实测/未覆盖/失败）或超时到期即终结
+    /// ——超时以该面数据色兜底且读数带 px=
+    /// notready。集起/超时各记一行 Diag（集内重
+    /// 复触发不重复记）。集只属当前集面：换面消
+    /// 费先清集（bandDeferSurface 对账），不许上
+    /// 一个面的未就绪窗污染下一个面。
     private var pixelDeferSince: CFAbsoluteTime?
     private var pixelDeferWork: DispatchWorkItem?
     /// 超时兜底已服务闩：同一未就绪长窗内超时只
     /// 起集一次，其后未就绪直回兜底值（分账不变
     /// ），定态到达或面进出才复位。
     private var pixelDeferServed = false
+    /// 当前暂缓集所属面（换面清集对账键）。
+    private var bandDeferSurface: StatusBarSurface?
 
     // ── 回答者在位与回答 ──────────────────────
 
@@ -192,6 +216,16 @@ final class StatusBarEngine {
         evaluate()
     }
 
+    /// 带下内容采样源登记（根容器创建时单点）：
+    /// root/editor 两面带内容优先消费此源，源
+    /// 缺位时两面回纯数据面（登记前的启动窗与
+    /// 异常态不臆测）。
+    func setBandContentSource(
+        _ source: StatusBarPixelSource?) {
+        bandContentSource = source
+        evaluate()
+    }
+
     // ── 触发点（全部收敛到 evaluate）──────────
     // 语义与网页层触发逻辑等价：内容切换/滚动跨
     // 区 → inputChanged；布局落定（带高/尺寸变）
@@ -242,8 +276,24 @@ final class StatusBarEngine {
             trait: answerer.traitCollection,
             viewSize: view.bounds.size,
             bandH: view.safeAreaInsets.top)
-        guard let entry = activeEntry,
-              let out = entry.provider(ctx),
+        guard let entry = activeEntry else { return }
+        let out: (color: UIColor, pixel: Bool,
+                  px: String?)?
+        if entry.surface == .root || entry.surface == .editor,
+           let band = bandContentSource,
+           let fb = entry.provider(ctx) {
+            // 带下可为媒体内容的面（root/editor）
+            // 带内容优先：带区条带实测驱动判定，
+            // 该面数据色只作未覆盖/失败/未就绪超
+            // 时的兜底（consumeBandOutcome 单点；
+            // fix_statusbar_band_content）。
+            out = consumeBandOutcome(
+                band(ctx), surface: entry.surface,
+                fallback: fb.color)
+        } else {
+            out = entry.provider(ctx)
+        }
+        guard let out,
               let lum = Self.luminance(of: out.color)
         else { return }
         let raw: UIStatusBarStyle = lum
@@ -423,7 +473,11 @@ final class StatusBarEngine {
         case .editor:
             // 编辑面须由承载以备忘底色闭包登记
             // （beginSurface 带 provider）；缺登记时
-            // 回根令牌色，不臆测。
+            // 回根令牌色，不臆测。本数据答在带内容
+            // 优先下是兜底位：带区条带实测在位时
+            // 由实测驱动（evaluate 带内容支），数
+            // 据色只在未覆盖/失败/未就绪超时时作答
+            // （fix_statusbar_band_content）。
             return { ctx in
                 (T.bgUI.resolvedColor(with: ctx.trait),
                  false, nil)
@@ -431,49 +485,73 @@ final class StatusBarEngine {
         }
     }
 
-    // ── 图片面输入（像素三态消费单点）────────
+    // ── 带内容输入（像素三态消费单点）────────
 
-    /// 图片面判定输入：像素源三态在此收口——
-    /// .measured 直入判定（px 分账空）；.notCovered
-    /// / .failed 以页背景（根令牌色）兜底并带分
-    /// 账（notcovered / failed:<原因码>）；.notReady
-    /// 与源未注册（图面未就绪窗）进暂缓集（见
-    /// deferPixelFallback）。页背景色在此单点解
-    /// 析一次供各兜底支共用（SB-16 计数口径）。
+    /// 图片面判定输入：像素源在此入共享三态消
+    /// 费（consumeBandOutcome）——兜底色为页背
+    /// 景（根令牌色，在此单点解析一次供各兜底
+    /// 支共用，SB-16 计数口径）；源未注册（图
+    /// 面未就绪窗）同走未就绪暂缓。
     private func imageInput(
         _ ctx: StatusBarEvalContext)
         -> (color: UIColor, pixel: Bool, px: String?)? {
         let bg = T.bgUI.resolvedColor(with: ctx.trait)
         guard let source = imagePixelSource else {
-            return deferPixelFallback(bg)
+            return deferBandFallback(surface: .image,
+                                     fallback: bg)
         }
-        switch source(ctx) {
+        return consumeBandOutcome(source(ctx),
+                                  surface: .image,
+                                  fallback: bg)
+    }
+
+    /// 带内容三态消费单点（图片面与 root/editor
+    /// 带内容面共用）：.measured 直入判定（px
+    /// 分账空）；.notCovered / .failed 以该面数
+    /// 据色兜底并带分账（notcovered / failed:
+    /// <原因码>）；.notReady 进暂缓集（见
+    /// deferBandFallback）。
+    private func consumeBandOutcome(
+        _ outcome: StatusBarPixelOutcome,
+        surface: StatusBarSurface,
+        fallback: UIColor)
+        -> (color: UIColor, pixel: Bool, px: String?)? {
+        switch outcome {
         case .measured(let color):
             clearPixelDefer()
             return (color, true, nil)
         case .notCovered:
             clearPixelDefer()
-            return (bg, false, "notcovered")
+            return (fallback, false, "notcovered")
         case .failed(let reason):
             clearPixelDefer()
-            return (bg, false,
+            return (fallback, false,
                     "failed:\(reason.rawValue)")
         case .notReady:
-            return deferPixelFallback(bg)
+            return deferBandFallback(
+                surface: surface, fallback: fallback)
         }
     }
 
-    /// 未就绪暂缓：集内回 nil（evaluate 保持现
-    /// 答、不翻转），集起记 defer 一行并挂超时重
-    /// 估一枚；图片面既有候选在集起时取消（候选
-    /// 证据属集前形态，不跨未就绪窗落定）。超时
-    /// 仍未就绪 → 以页背景兜底、记 fallback 一
-    /// 行、判定 px 分账 notready。
-    private func deferPixelFallback(
-        _ bg: UIColor)
+    /// 未就绪暂缓（按面记账）：集内回 nil
+    /// （evaluate 保持现答、不翻转），集起记
+    /// defer 一行并挂超时重估一枚；该面既有候
+    /// 选在集起时取消（候选证据属集前形态，不
+    /// 跨未就绪窗落定）。超时仍未就绪 → 以该面
+    /// 数据色兜底、记 fallback 一行、判定 px
+    /// 分账 notready。暂缓集只属当前集面：换面
+    /// 消费先清集（bandDeferSurface 对账），不
+    /// 许上一个面的未就绪窗污染下一个面。
+    private func deferBandFallback(
+        surface: StatusBarSurface,
+        fallback: UIColor)
         -> (color: UIColor, pixel: Bool, px: String?)? {
+        if bandDeferSurface != surface {
+            clearPixelDefer()
+            bandDeferSurface = surface
+        }
         if pixelDeferServed {
-            return (bg, false, "notready")
+            return (fallback, false, "notready")
         }
         let now = CFAbsoluteTimeGetCurrent()
         if let since = pixelDeferSince {
@@ -485,19 +563,20 @@ final class StatusBarEngine {
             pixelDeferWork = nil
             pixelDeferServed = true
             DiagLog.shared.log(.info,
-                "STATUSBAR fallback surface=image "
-                + "px=notready")
-            return (bg, false, "notready")
+                "STATUSBAR fallback surface="
+                + "\(surface.rawValue) px=notready")
+            return (fallback, false, "notready")
         }
         pixelDeferSince = now
-        if pendingMeta?.surface == .image {
+        if pendingMeta?.surface == surface {
             pendingStyle = nil
             pendingMeta = nil
             pendingWork?.cancel()
             pendingWork = nil
         }
         DiagLog.shared.log(.info,
-            "STATUSBAR defer surface=image px=notready")
+            "STATUSBAR defer surface="
+            + "\(surface.rawValue) px=notready")
         let work = DispatchWorkItem { [weak self] in
             self?.evaluate()
         }
@@ -510,12 +589,13 @@ final class StatusBarEngine {
     }
 
     /// 暂缓集终结（定态到达 / 面进出）：清计时、
-    /// 挂起的超时重估与已服务闩。
+    /// 挂起的超时重估、已服务闩与集面归属。
     private func clearPixelDefer() {
         pixelDeferSince = nil
         pixelDeferWork?.cancel()
         pixelDeferWork = nil
         pixelDeferServed = false
+        bandDeferSurface = nil
     }
 
     // ── 度量（相对明度，sRGB 线性化加权）─────

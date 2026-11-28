@@ -8659,6 +8659,14 @@ fi
 # 释口径的管道普查形态（SBENG/SBZOOM 既有
 # 段复用 + 本锁 SBPIX 段；与 SB-11/15/16 同
 # 形态、PD73 弱形态零增量）。
+# 沿革（fix_statusbar_band_content 改判）：
+# 暂缓泛化为按面记账后 defer/fallback 两行
+# 词形由 surface=image 字面改为参数化形
+# （surface= + 面名插值，image 面输出逐字不
+# 变）；SBPIX 三态回点计数随 bandStrip 条带
+# 采样器入列上调（签名 2→4、degenerate
+# 1→2、crop 2→3、notCovered 1→2）——新增
+# 采样面的三态回点与既有面同账，仍恰数。
 SBPIX=$(grep -v '^[[:space:]]*//' MomentStatusBarPixel.swift)
 if [ "$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome')" = 1 ] \
    && [ "$(echo "$SBPIX" | grep -c 'enum StatusBarPixelFailure')" = 1 ] \
@@ -8668,12 +8676,12 @@ if [ "$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome')" = 1 ] \
    && [ "$(echo "$SBPIX" | grep -c 'case transparent')" = 1 ] \
    && [ "$(echo "$SBPIX" | grep -c 'func imagePoint(')" = 1 ] \
    && [ "$(echo "$SBPIX" | grep -c 'func readSinglePixel(')" = 1 ] \
-   && [ "$(echo "$SBPIX" | grep -c '\-> StatusBarPixelOutcome')" = 2 ] \
+   && [ "$(echo "$SBPIX" | grep -c '\-> StatusBarPixelOutcome')" = 4 ] \
    && [ "$(echo "$SBPIX" | grep -c 'return .failed(.noRaster)')" = 1 ] \
-   && [ "$(echo "$SBPIX" | grep -c 'return .failed(.degenerate)')" = 1 ] \
-   && [ "$(echo "$SBPIX" | grep -c 'return .failed(.crop)')" = 2 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'return .failed(.degenerate)')" = 2 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'return .failed(.crop)')" = 3 ] \
    && [ "$(echo "$SBPIX" | grep -c 'return .failed(.transparent)')" = 1 ] \
-   && [ "$(echo "$SBPIX" | grep -c 'return .notCovered')" = 1 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'return .notCovered')" = 2 ] \
    && [ "$(echo "$SBPIX" | grep -c 'return .measured(color)')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c '\-> StatusBarPixelOutcome')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'func imageInput(')" = 1 ] \
@@ -8681,8 +8689,8 @@ if [ "$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'case .notCovered:')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'case .failed(let reason):')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'case .notReady:')" = 1 ] \
-   && [ "$(echo "$SBENG" | grep -c 'STATUSBAR defer surface=image')" = 1 ] \
-   && [ "$(echo "$SBENG" | grep -c 'STATUSBAR fallback surface=image')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'STATUSBAR defer surface=')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'STATUSBAR fallback surface=')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'pixelDeferServed')" -ge 3 ] \
    && [ "$(echo "$SBENG" | grep -c 'px=\\(\$0)')" = 2 ] \
    && [ "$(echo "$SBZOOM" | grep -c 'intersection(sv.convert')" = 1 ] \
@@ -8690,7 +8698,44 @@ if [ "$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome')" = 1 ] \
    && [ "$(echo "$SBZOOM" | grep -c 'return .notReady')" = 2 ]; then
   ok "SB-18 采样完整性（三态成型 + 引擎四态消费 + 裁剪感知覆盖门 + 暂缓两行 + 读数 px 分账）"
 else
-  bad "SB-18 采样完整性漂移（outcome=$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome') imageInput=$(echo "$SBENG" | grep -c 'func imageInput(') gate=$(echo "$SBZOOM" | grep -c 'intersection(sv.convert') defer=$(echo "$SBENG" | grep -c 'STATUSBAR defer surface=image'))"
+  bad "SB-18 采样完整性漂移（outcome=$(echo "$SBPIX" | grep -c 'enum StatusBarPixelOutcome') imageInput=$(echo "$SBENG" | grep -c 'func imageInput(') gate=$(echo "$SBZOOM" | grep -c 'intersection(sv.convert') defer=$(echo "$SBENG" | grep -c 'STATUSBAR defer surface='))"
+fi
+# SB-19 带下内容采样（fix_statusbar_band_
+# content）：带下可为媒体内容的面（root/
+# editor）答案由带下实景驱动——条带采样器
+# 在采样层成型（bandStrip + 节流持有类）；
+# 根容器单点登记带内容源（setBandContent
+# Source 调用恰一 + 采样器持有/消费各一位）；
+# 引擎带内容优先支在位（面判形 + 共享三态
+# 消费单点 + 暂缓按面记账键四位）；滚动触发
+# 三线接线（编辑 updateScrollY 段内送达恰
+# 一 + independent 右栏 bandTriggerProbe
+# 定义/挂载各一 + 首页 noteHomeScrolled 定
+# 义/调用各一），inputChanged 全文件普查
+# 恰 8（图片面既有 5 + 本批 3）作回潮兜底。
+# 计数全走去注释口径的管道普查形态（既有
+# SBENG/SBROOT/SBPIX 段 + 本锁 SBAPP2/
+# SBEDT 段），PD73 弱形态零增量。
+SBAPP2=$(grep -v '^[[:space:]]*//' "$SRC")
+SBEDT=$(awk '/private func updateScrollY/,/^    }$/' "$SRC")
+if [ "$(echo "$SBPIX" | grep -c 'func bandStrip(')" = 1 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'class StatusBarBandSampler')" = 1 ] \
+   && [ "$(echo "$SBPIX" | grep -c 'func sample(layer:')" = 1 ] \
+   && [ "$(echo "$SBROOT" | grep -c 'setBandContentSource')" = 1 ] \
+   && [ "$(echo "$SBROOT" | grep -c 'bandSampler')" = 2 ] \
+   && [ "$(echo "$SBENG" | grep -c 'func setBandContentSource(')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'func consumeBandOutcome(')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'entry.surface == .root || entry.surface == .editor')" = 1 ] \
+   && [ "$(echo "$SBENG" | grep -c 'bandDeferSurface')" = 4 ] \
+   && [ "$(echo "$SBEDT" | grep -c 'StatusBarEngine.shared.inputChanged()')" = 1 ] \
+   && [ "$(echo "$SBAPP2" | grep -c 'var bandTriggerProbe')" = 1 ] \
+   && [ "$(echo "$SBAPP2" | grep -c '\.background(bandTriggerProbe)')" = 1 ] \
+   && [ "$(echo "$SBAPP2" | grep -c 'func noteHomeScrolled(')" = 1 ] \
+   && [ "$(echo "$SBAPP2" | grep -c 'noteHomeScrolled(d)')" = 1 ] \
+   && [ "$(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()')" = 8 ]; then
+  ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线 + inputChanged 普查 8）"
+else
+  bad "SB-19 带下内容采样漂移（strip=$(echo "$SBPIX" | grep -c 'func bandStrip(') reg=$(echo "$SBROOT" | grep -c 'setBandContentSource') consume=$(echo "$SBENG" | grep -c 'func consumeBandOutcome(') trig=$(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()'))"
 fi
 
 # SB-17 根容器满幅锁（fix_statusbar_root_

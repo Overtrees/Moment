@@ -51,6 +51,22 @@ struct StatusBarRootContainer<Content: View>:
         vc.embed(host)
         StatusBarEngine.shared.attach(answerer: vc,
                                       base: initialSurface)
+        // 带下内容采样源登记（单点，fix_statusbar_
+        // band_content）：采样对象 = 本容器视图图
+        // 层（应用内容图层全体，含内嵌托管视图与
+        // 承载面）；视图未入窗（未挂到窗口）即未
+        // 就绪，不臆测。系统状态栏不在应用图层树
+        // 内，渲染本层无自反馈（采样器文件头）。
+        StatusBarEngine.shared.setBandContentSource {
+            [weak vc] ctx in
+            guard let vc else { return .notReady }
+            vc.loadViewIfNeeded()
+            guard let view = vc.view,
+                  view.window != nil
+            else { return .notReady }
+            return vc.bandSampler.sample(
+                layer: view.layer, bandH: ctx.bandH)
+        }
         return vc
     }
 
@@ -66,6 +82,9 @@ struct StatusBarRootContainer<Content: View>:
     final class ContainerViewController:
         UIViewController {
         private(set) var host: UIHostingController<Content>?
+        /// 带区条带采样器（随容器存续：节流缓存
+        /// 在此持有，fix_statusbar_band_content）。
+        let bandSampler = StatusBarBandSampler()
 
         func embed(_ host: UIHostingController<Content>) {
             addChild(host)

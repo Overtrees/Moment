@@ -1,22 +1,31 @@
 import UIKit
 import AVFoundation
 
-// ── 状态栏像素保底采样器（impl_statusbar_native_
-// adaptation）──────────────────────────────────
-// 用户 2026-11-28 方案第二条：像素只做保底——仅
-// 数据层回答不了的媒体面才读实际像素，且只读一
-// 个点。本文件是全仓唯一的像素读取面，三采样器
-// 按介质分工：
+// ── 状态栏像素采样器（impl_statusbar_native_
+// adaptation；带区条带 fix_statusbar_band_
+// content）────────────────────────────────────
+// 像素读实际渲染、只喂判定引擎：图片页经覆盖
+// 门读带中心一个点；带下可为滚动媒体内容的面
+// （root/editor）读内容图层在带区内的条带平均
+// （bandStrip）——带下实景已非页面底色时，数据
+// 色不再是实际亮度，答案须由带下内容驱动（用
+// 户口径 2026-11-28 18:22；与数据优先定案的边
+// 界对账见 fix_statusbar_band_content §一）。
+// 本文件是全仓唯一的像素读取面，采样器按介质
+// 分工：
 //   · 图片：CGImage 1×1 裁剪（同步、低开销）；
 //   · 图层/渐变：CALayer.render(in:) 离屏渲染读
 //     目标点所在像素；
+//   · 带区条带：CALayer.render(in:) 离屏渲染内
+//     容图层的带区条带（48×8 平均）；
 //   · 视频：AVPlayerItemVideoOutput 取当前帧中
 //     心像素。
 // 红线：严禁整屏截图——本文件不出现 drawHierarchy
 // / snapshotView / UIWindow 引用（verify [53]
-// SB-12 锁）；采样点恒为调用方给定的单点（状态
-// 栏带中心），不在此放大采样面。采样结果只喂判
-// 定引擎的保底面，不扩散回数据面。
+// SB-12 锁）；采样对象恒为应用内容图层自身——
+// 系统状态栏不在应用图层树内（系统窗口绘制），
+// 渲染本树天然不含状态栏字形，无自反馈。采样
+// 结果只喂判定引擎，不扩散回数据面。
 //
 // 结果语义（fix_statusbar_sampling_integrity，
 // 对照壳 App 采样翻车案 L1/L2）：采样不许静默
@@ -99,6 +108,60 @@ enum StatusBarPixel {
             to: CGRect(x: rx, y: ry, width: 1, height: 1))
         else { return .failed(.crop) }
         return readSinglePixel(cg: crop)
+    }
+
+    /// 带区条带采样：layer 在状态栏带区（其本地
+    /// 坐标顶部 bandH 高、全宽）内的实际渲染 →
+    /// 48×8 位图平均色。透明像素不计覆盖（带下在
+    /// 该处非本图层内容）；有效覆盖 < 半幅回
+    /// .notCovered、成色回 .measured（覆盖像素的
+    /// alpha 加权平均色）、尺寸退化回 .failed
+    /// (.degenerate)、上下文失败回 .failed(.crop)。
+    static func bandStrip(layer: CALayer, bandH: CGFloat)
+        -> StatusBarPixelOutcome {
+        let w = layer.bounds.width
+        guard w >= 1, bandH >= 1
+        else { return .failed(.degenerate) }
+        let cols = 48
+        let rows = 8
+        let px = UnsafeMutablePointer<UInt8>
+            .allocate(capacity: cols * rows * 4)
+        defer { px.deallocate() }
+        px.initialize(repeating: 0,
+                      count: cols * rows * 4)
+        guard let ctx = CGContext(
+            data: px, width: cols, height: rows,
+            bitsPerComponent: 8, bytesPerRow: cols * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return .failed(.crop) }
+        // 图层本地坐标（点、y 向下）→ 位图坐标：先
+        // 做与系统画布同式的 y 翻转，再按带区压缩
+        // ——带区（y ∈ [0, bandH]、全宽）恰铺满位
+        // 图，带外内容被上下文裁掉。平均与行序无
+        // 关，只认映射进位图的区域即带区本身。
+        ctx.translateBy(x: 0, y: CGFloat(rows))
+        ctx.scaleBy(x: CGFloat(cols) / w,
+                    y: -CGFloat(rows) / bandH)
+        layer.render(in: ctx)
+        var alphaSum: CGFloat = 0
+        var sr: CGFloat = 0
+        var sg: CGFloat = 0
+        var sb: CGFloat = 0
+        for i in 0 ..< cols * rows {
+            let a = CGFloat(px[i * 4 + 3]) / 255
+            guard a > 0 else { continue }
+            alphaSum += a
+            sr += CGFloat(px[i * 4]) / 255
+            sg += CGFloat(px[i * 4 + 1]) / 255
+            sb += CGFloat(px[i * 4 + 2]) / 255
+        }
+        guard alphaSum * 2 >= CGFloat(cols * rows)
+        else { return .notCovered }
+        return .measured(UIColor(
+            red: sr / alphaSum, green: sg / alphaSum,
+            blue: sb / alphaSum, alpha: 1))
     }
 
     /// 图层点采样：把 layer 在 point（layer 本地
@@ -189,5 +252,38 @@ enum StatusBarPixel {
                        green: CGFloat(px[1]) / 255 / a,
                        blue: CGFloat(px[2]) / 255 / a,
                        alpha: 1)
+    }
+}
+
+/// 带区条带采样器（持有式，根容器在位期间存
+/// 续）：对内容图层的带区条带采样做节流与缓存
+/// ——滚动高频重估下 40ms 内同几何复用上次结果
+/// （与引擎去抖 48ms 同量级，渲染开销不随滚动
+/// 帧率放大）；带高/层宽变化即重采。节流窗是
+/// 采样层内部量、非手感参数（手感四值仍单源
+/// 于引擎 StatusBarParams）。
+final class StatusBarBandSampler {
+    private var cached: StatusBarPixelOutcome?
+    private var cachedAt: CFAbsoluteTime = 0
+    private var cachedBandH: CGFloat = 0
+    private var cachedWidth: CGFloat = 0
+    private let minInterval: TimeInterval = 0.04
+
+    func sample(layer: CALayer, bandH: CGFloat)
+        -> StatusBarPixelOutcome {
+        let width = layer.bounds.width
+        let now = CFAbsoluteTimeGetCurrent()
+        if let cached,
+           cachedBandH == bandH, cachedWidth == width,
+           now - cachedAt < minInterval {
+            return cached
+        }
+        let out = StatusBarPixel.bandStrip(
+            layer: layer, bandH: bandH)
+        cached = out
+        cachedAt = now
+        cachedBandH = bandH
+        cachedWidth = width
+        return out
     }
 }
