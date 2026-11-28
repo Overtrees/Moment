@@ -46,6 +46,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/moment_ffi.o"
@@ -78,6 +79,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/app.o"
@@ -117,6 +119,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/launch.o"
@@ -149,6 +152,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/ops.o"
@@ -182,6 +186,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/rescue.o"
@@ -214,6 +219,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/drag.o"
@@ -248,6 +254,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_protocol.o"
@@ -280,6 +287,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_transport.o"
@@ -313,6 +321,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge.o"
@@ -346,6 +355,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_tools.o"
@@ -378,6 +388,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_ops.o"
@@ -410,6 +421,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_settings.o"
@@ -444,6 +456,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/transition.o"
@@ -480,6 +493,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_uitest.o"
@@ -513,6 +527,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/title_field.o"
@@ -545,6 +560,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/title_caret.o"
@@ -580,6 +596,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/liveops.o"
@@ -612,6 +629,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/liveops_attr.o"
@@ -647,6 +665,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_scenarios.o"
@@ -682,6 +701,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/bridge_qr.o"
@@ -712,6 +732,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentBridgeRestore.swift" \
@@ -754,6 +775,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   $COMMON -o "$OUT/svg_raster.o"
@@ -784,6 +806,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentPermissions.swift" \
@@ -820,6 +843,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentFontFactory.swift" \
@@ -856,6 +880,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentUndo.swift" \
@@ -900,6 +925,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   $COMMON -o "$OUT/xsel.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -925,6 +951,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -958,6 +985,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageFace.swift" \
   -primary-file "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -965,6 +993,41 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
   $COMMON -o "$OUT/imageload.o"
+# 图区点按单点拆分文件（fix_image_area_tap_
+# matrix 立）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  -primary-file "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  $COMMON -o "$OUT/imageface.o"
 # 开屏独立承载拆分文件（fix_statusbar_dynamic
 # 立）：primary 一遍。（状态栏采样两文件的
 # primary 遍已随采样整套去除拆除，remove_
@@ -993,6 +1056,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   -primary-file "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -1029,6 +1093,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
@@ -1065,6 +1130,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -1101,6 +1167,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
@@ -1137,6 +1204,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
@@ -1173,6 +1241,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
@@ -1205,6 +1274,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/font_factory.o" "$OUT/undo.o" \
   "$OUT/xsel.o" "$OUT/xsel_bridge.o" \
   "$OUT/imageload.o" \
+  "$OUT/imageface.o" \
   "$OUT/splash_host.o" "$OUT/treewait.o" \
   "$OUT/blockkind.o" \
   "$OUT/statusbar_engine.o" "$OUT/statusbar_root.o" \

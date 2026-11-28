@@ -4822,6 +4822,7 @@ struct ItemImageView: View {
 
 struct ImageBlockView: View {
     @ObservedObject var block: BlockState
+    @ObservedObject var editor: EditorModel
     var library: Library
     /// 拾起态（图本体即视觉面，框挂图上、半径 22）。
     var lifted: Bool = false
@@ -4869,25 +4870,24 @@ struct ImageBlockView: View {
                 // ImageView（AUD-D-01）：fit 尺寸协
                 // 商由其 sizeThatFits 复刻上列口径、
                 // GIF 逐帧由 UIImageView 驱动。
-                // 命中形（fix_image_tap_regression）：
-                // 承载恒被动（isUserInteractionEnabled
-                // = false）不提供命中体，行级点按手势
-                // 的命中域须由本链显式声明——批 3 换
-                // 承载前由 SwiftUI Image 叶子天然提
-                // 供，换后缺此行图面点按恒不达（真机
-                // 实证）；与图文行面同式收口于此。
+                // 命中形不在本链：承载恒被动
+                // （isUserInteractionEnabled =
+                // false）不提供命中体，命中形与
+                // 点按已收口面根 imageFaceHit 单
+                // 点（fix_image_area_tap_matrix，
+                // 沿革见该批报告——旧行级手势 +
+                // 本链 contentShape 的双处接线已
+                // 退役）。
                 AnimImageView(image: img,
                               mode: .scaleAspectFit,
                               fitMaxHeight: 668)
                     .clipShape(RoundedRectangle(
                         cornerRadius: Radius.cardS))
-                    .contentShape(Rectangle())
                     .background {
                         if lifted {
                             LiftFrame(faceRadius: Radius.cardS)
                         }
                     }
-                    .frame(maxWidth: .infinity)
             } else if loader.failed {
                 HStack(spacing: 6) {
                     Image(systemName: "photo.badge.exclamationmark")
@@ -4896,12 +4896,33 @@ struct ImageBlockView: View {
                 }
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 10)
+                // 面宽恒满行（内容保持左对齐）：
+                // 旧形态面宽随字形条收缩、面根命
+                // 中形只剩字形域、失败态点按大半
+                // 落空（fix_image_area_tap_
+                // matrix 普查死格）。
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
             }
         }
+        // 图面命中单点（fix_image_area_tap_
+        // matrix）：四态共用本声明、分流经
+        // tapImageBlockFace 单点；状态分支永不
+        // 自带手势（verify [85] TM85 锁本段
+        // onTapGesture 零残留）。声明序与旧成
+        // 图链同机制：命中形先于下方居中帧声
+        // 明——成图态命中域 = 图幅本身（旧
+        // contentShape 声明位逐项等价），空/
+        // 失败/加载三态各分支自带满宽帧、命中
+        // 域恒满面。
+        .imageFaceHit(Rectangle()) {
+            editor.tapImageBlockFace(block)
+        }
+        .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 0.2),
                    value: swapID)
         .onAppear {
@@ -11636,6 +11657,24 @@ struct BlockRow: View {
                         },
                         "drop": { _ in dragDrop() },
                         "cancel": { _ in dragCancel() },
+                        // 图面点按驱动同体（点按
+                        // 矩阵场景 EDT-65）：与各
+                        // 图面手势同调 MomentImage-
+                        // Face 分流入口，驱动不构
+                        // 造命中事件（单一来源规
+                        // 则；命中投递不在证据面）。
+                        "tapFace": { _ in tapFaceAction() },
+                        "tapTile": { d in
+                            tapTileAction(d)
+                        },
+                        "tapEmptyTile": { _ in
+                            editor.tapGalleryEmptyFace(
+                                block)
+                        },
+                        "tapAddBar": { _ in
+                            editor.tapGalleryAddFace(
+                                block)
+                        },
                     ],
                     state: [
                         "type": { block.type },
@@ -11703,6 +11742,7 @@ struct BlockRow: View {
             }
             if block.type == "image" {
                 ImageBlockView(block: block,
+                               editor: editor,
                                library: editor.library,
                                lifted: editor.draggingId
                                    == block.id)
@@ -11741,24 +11781,13 @@ struct BlockRow: View {
                                 block.faceH = h
                             }
                     })
-                    .onTapGesture {
-                        if editor.cardEditBlockId == block.id {
-                            // 卡编辑态点图 = 换图（Web
-                            // cardPick kind=set 同口径）。
-                            editor.replaceImageBlockId = block.id
-                            editor.showReplacePicker = true
-                        } else if block.fileId == nil
-                            && block.imageURL == nil {
-                            editor.replaceImageBlockId = block.id
-                            editor.showReplacePicker = true
-                        } else {
-                            editor.presentImagePage(
-                                fileId: block.fileId,
-                                urlString: block.imageURL,
-                                name: block.node["name"]
-                                    as? String)
-                        }
-                    }
+                    // 图面点按不在行级：已收口
+                    // ImageBlockView 面根 image-
+                    // FaceHit 单点（fix_image_area_
+                    // tap_matrix）——旧行级手势的
+                    // 命中域随状态分支浮动（失败/
+                    // 加载态落空），与面根双处接线
+                    // 一并退役。
             } else if block.type == "gallery" {
                 // 卡内几何改判（2026-11-28，用户裁
                 // 定、两端同规）：旧 Web 口径的图库
@@ -12118,6 +12147,40 @@ struct BlockRow: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    // ── 图面点按驱动同体（fix_image_area_tap_
+    // matrix）：editor.blockRow 面的 tapFace/
+    // tapTile 动作体——按块型分发到 MomentImage-
+    // Face 的分流入口，与各图面手势逐字同调
+    // （单一来源规则）。附件只覆盖单图面形态
+    // （文件行点按不是图面、不入矩阵）。
+
+    /// 图面点按（图块/图文两形态/附件单图面）。
+    private func tapFaceAction() {
+        switch block.type {
+        case "image":
+            editor.tapImageBlockFace(block)
+        case "imgTextCard", "imageTextRow":
+            editor.tapImgTextFace(block)
+        case "attachment":
+            let attrs = block.node["attrs"]
+                as? [String: Any] ?? [:]
+            if block.cardFace == .singleImage,
+               let fid = attrs["fileId"] as? String {
+                editor.tapAttachmentFace(
+                    fileId: fid,
+                    name: attrs["name"] as? String)
+            }
+        default:
+            break
+        }
+    }
+
+    /// 画廊瓦点按（参数 = 瓦序）。
+    private func tapTileAction(_ d: Double?) {
+        editor.tapGalleryTileFace(
+            block, index: Int(d ?? 0))
     }
 
     // ── 拖拽四入口（U3 单点化）──
@@ -15581,16 +15644,15 @@ struct GalleryBlockView: View {
                             .foregroundStyle(
                                 T.textSecondary)
                         }
-                        .onTapGesture {
-                            // 编辑态点空瓦 = 加图（Web
-                            // cardPick galleryAdd 同口径）。
-                            if editor.cardEditBlockId
-                                == block.id {
-                                editor.galleryPickBlockId =
-                                    block.id
-                                editor.showGalleryAddPicker =
-                                    true
-                            }
+                        // 图面命中单点（fix_image_
+                        // area_tap_matrix）：分流经
+                        // tapGalleryEmptyFace（编辑
+                        // 态加图、常态惰性——旧本地
+                        // 门内移分流单点）。
+                        .imageFaceHit(
+                            tileCorners(ix, 2)) {
+                            editor.tapGalleryEmptyFace(
+                                block)
                         }
                 }
             }
@@ -15636,11 +15698,11 @@ struct GalleryBlockView: View {
         .background(T.fillSubtle, in:
             RoundedRectangle(
                 cornerRadius: Radius.cardS))
-        .contentShape(RoundedRectangle(
-            cornerRadius: Radius.cardS))
-        .onTapGesture {
-            editor.galleryPickBlockId = block.id
-            editor.showGalleryAddPicker = true
+        // 图面命中单点（fix_image_area_tap_
+        // matrix）：分流经 tapGalleryAddFace。
+        .imageFaceHit(RoundedRectangle(
+            cornerRadius: Radius.cardS)) {
+            editor.tapGalleryAddFace(block)
         }
     }
 
@@ -15668,21 +15730,17 @@ struct GalleryBlockView: View {
         .frame(height: 366)
         .clipped()
         .clipShape(tileCorners(ix, items.count))
-        .onTapGesture {
-            if editor.cardEditBlockId == block.id {
-                // 编辑态点图 = 换该张（Web
-                // cardPick galleryItem 同口径）。
-                editor.galleryPickBlockId = block.id
-                editor.galleryReplaceIndex = ix
-                editor.showGalleryReplacePicker =
-                    true
-            } else {
-                editor.presentImagePage(
-                    fileId: it["fileId"] as? String,
-                    urlString: (it["url"] as? String)
-                        ?? (it["src"] as? String),
-                    name: it["name"] as? String)
-            }
+        // 图面命中单点（fix_image_area_tap_
+        // matrix）：旧形态瓦上手势无命中形——
+        // 成图态承载 ItemImageView 被动、整链
+        // 无 contentShape，点按落空（与图块换
+        // 承载回归同构）；现命中形由本声明恒
+        // 供、分流经 tapGalleryTileFace。删项
+        // 角标 overlay 自带手势在后、独立命中
+        // 不叠触发（旧序不变）。
+        .imageFaceHit(tileCorners(ix, items.count)) {
+            editor.tapGalleryTileFace(
+                block, index: ix)
         }
         .overlay(alignment: .topTrailing) {
             if editing {
@@ -17816,10 +17874,12 @@ struct AttachmentBlockView: View {
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(
                         cornerRadius: Radius.cardL))
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        editor.presentImagePage(
-                            fileId: first.0, urlString: nil,
+                    // 图面命中单点（fix_image_
+                    // area_tap_matrix）：分流经
+                    // tapAttachmentFace（恒图片页）。
+                    .imageFaceHit(Rectangle()) {
+                        editor.tapAttachmentFace(
+                            fileId: first.0,
                             name: first.1)
                     }
             } else {
@@ -17922,59 +17982,9 @@ struct ImgTextBlockView: View {
                 // 6 行；整卡高 181–196。
                 GeometryReader { geo in
                     HStack(spacing: 10) {
-                        if block.fileId != nil
-                            || block.imageURL != nil {
-                            if let img = loader.image {
-                                // 图区整幅出血、直角（卡面
-                                // 裁外角），占半幅整高。动图
-                                // 承载换 AnimImageView
-                                // （AUD-D-01）。
-                                AnimImageView(
-                                    image: img,
-                                    mode: .scaleAspectFill)
-                                    .frame(
-                                        width: geo.size.width
-                                            * 0.5,
-                                        height: geo.size
-                                            .height)
-                                    // 图半子面按位取角（贴
-                                    // 左只圆左角、与文半交
-                                    // 界直角，内角规矩）。
-                                    .clipShape(CornerRect(
-                                        tl: Radius.cardS,
-                                        bl: Radius.cardS))
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        tapImageArea()
-                                    }
-                            } else {
-                                // 加载占位子面按位取角
-                                // （贴左只圆左角）。
-                                CornerRect(tl: Radius.cardS,
-                                           bl: Radius.cardS)
-                                    .fill(T.pressBg)
-                                    .frame(
-                                        width: geo.size.width
-                                            * 0.5)
-                            }
-                        } else {
-                            ZStack {
-                                Rectangle()
-                                    .fill(T.fillSubtle)
-                                Image(systemName: "photo")
-                                    .font(.system(size: f24))
-                                    .foregroundStyle(
-                                        T.textSecondary
-                                            .opacity(0.3))
-                            }
-                            .frame(width: geo.size.width
-                                * 0.5)
-                            // 空占位子面按位取角（贴
-                            // 左只圆左角、交界直角）。
-                            .clipShape(CornerRect(
-                                tl: Radius.cardS,
-                                bl: Radius.cardS))
-                        }
+                        rowImageFace(
+                            width: geo.size.width * 0.5,
+                            height: geo.size.height)
                         textLabel
                             .lineLimit(6)
                             .padding(.horizontal, 14)
@@ -18070,21 +18080,45 @@ struct ImgTextBlockView: View {
         }
     }
 
-    private func openImagePage() {
-        editor.presentImagePage(
-            fileId: block.fileId, urlString: block.imageURL,
-            name: block.node["name"] as? String)
-    }
-
-    /// 图区点按分流（Web card-editing 口径）：编辑态
-    /// 点图区 = 换图（cardPick kind=set）；常态有图
-    /// 进图片页、无图不动作（占位文案即引导走编辑态）。
-    private func tapImageArea() {
-        if editor.cardEditBlockId == block.id {
-            editor.replaceImageBlockId = block.id
-            editor.showReplacePicker = true
-        } else if block.fileId != nil || block.imageURL != nil {
-            openImagePage()
+    /// 图文行图半（fix_image_area_tap_matrix）：
+    /// 四态（成图/加载/失败/空）共用同一容器与
+    /// 命中——旧形态只有成图分支挂手势，加载与
+    /// 空占位分支无处理：编辑态点占位落到编辑
+    /// 器容器退出手势、无图选不了图（用户实
+    /// 报），加载/失败同死。现四态内容只作前景
+    /// 入同一 ZStack，命中形与点按由面根
+    /// imageFaceHit 单点声明、分流经 tapImg-
+    /// TextFace（卡形态同入口）。视觉逐项保
+    /// 持：成图 AnimImageView fill 整幅、加载/
+    /// 失败 pressBg 占位、空 fillSubtle + photo
+    /// 图标，贴左只圆左角（按位取角）。
+    private func rowImageFace(width: CGFloat,
+                              height: CGFloat)
+        -> some View {
+        ZStack {
+            if let img = loader.image {
+                AnimImageView(
+                    image: img,
+                    mode: .scaleAspectFill)
+            } else if block.fileId != nil
+                        || block.imageURL != nil {
+                CornerRect(tl: Radius.cardS,
+                           bl: Radius.cardS)
+                    .fill(T.pressBg)
+            } else {
+                Rectangle()
+                    .fill(T.fillSubtle)
+                Image(systemName: "photo")
+                    .font(.system(size: f24))
+                    .foregroundStyle(
+                        T.textSecondary.opacity(0.3))
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(CornerRect(tl: Radius.cardS,
+                              bl: Radius.cardS))
+        .imageFaceHit(Rectangle()) {
+            editor.tapImgTextFace(block)
         }
     }
 
@@ -18150,7 +18184,17 @@ struct ImgTextBlockView: View {
         .frame(maxWidth: .infinity)
         .clipShape(CornerRect(tl: Radius.cardS,
                               tr: Radius.cardS))
-        .contentShape(Rectangle())
+        // 图面命中单点（fix_image_area_tap_
+        // matrix）：四态共用本声明、分流经
+        // tapImgTextFace。旧形态此处有一道本地
+        // 门（成图/空态才调分流、加载/失败门
+        // 闭）——守恒自更早的三分支无手势形
+        // 态，使加载/失败态点按恒不达（编辑态
+        // 失败图不能重选、与图块口径分叉）；
+        // 门退役后两态按同分流可达。
+        .imageFaceHit(Rectangle()) {
+            editor.tapImgTextFace(block)
+        }
         // 换面动画（fix_card_edit_image_transi-
         // tions）：图区高由图比派生（钳 468）——
         // 加图/换图落图时 160 占位高与旧图高到
@@ -18160,17 +18204,6 @@ struct ImgTextBlockView: View {
         .animation(.easeInOut(duration: 0.2),
                    value: loader.image
                     .map(ObjectIdentifier.init))
-        .onTapGesture {
-            // 点按门与旧三分支接线逐项等价：
-            // 成图/空态可点（tapImageArea 内
-            // 分流），加载态旧无手势、此态门
-            // 闭不点。
-            if loader.image != nil
-                || (block.fileId == nil
-                    && block.imageURL == nil) {
-                tapImageArea()
-            }
-        }
     }
 }
 
