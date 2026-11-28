@@ -15341,26 +15341,24 @@ struct GalleryBlockView: View {
     /// 两态同缝（fix_native_gallery_batch.md）。
     private var gridGap: CGFloat { MediaGeom.gap }
 
-    /// 本块卡编辑态（添加瓦呈现门、瓦角位计数
-    /// 与图瓦编辑动作的共同前提，单点派生）。
+    /// 本块卡编辑态（追加入口呈现门与图瓦编
+    /// 辑动作的共同前提，单点派生）。
     private var editing: Bool {
         editor.cardEditBlockId == block.id
     }
 
-    /// 有图态添加瓦在位（fix_native_gallery_
-    /// batch，审计 audit_native_gallery_add §5）：
-    /// 只在卡编辑态露出——非编辑态无追加入口，
-    /// 与空态占位瓦的编辑态点按门同口径。
-    private var addTileShown: Bool {
+    /// 有图态追加入口在位：只在卡编辑态露出
+    /// ——非编辑态无追加入口，与空态占位瓦的
+    /// 编辑态点按门同口径。入口形态 = 格网下
+    /// 方整宽操作条（addBar），不入格网：图
+    /// 瓦形入口（旧 addTile）在偶数张时独占
+    /// 格网新行、366 高占位形与空态骨架瓦同
+    /// 形，呈现为图卡下方另起一张空卡（用户
+    /// 实报定性，fix_gallery_skeleton_spawn）
+    /// ——格网只承载图片本体、追加入口独立
+    /// 成条，瓦角位计数恒 = items.count。
+    private var addEntryShown: Bool {
         editing && !items.isEmpty
-    }
-
-    /// 角位计数（tileCorners 的 count 语义 =
-    /// 网格总瓦数）：添加瓦在位时网格外轮廓随
-    /// 之扩展，图瓦角位按含添加瓦的总数算；
-    /// 不在位时恒 = items.count（常态逐值不变）。
-    private var displayCount: Int {
-        items.count + (addTileShown ? 1 : 0)
     }
 
     /// 瓦按位取角（内角规矩）：只有网格外轮廓四角
@@ -15385,6 +15383,7 @@ struct GalleryBlockView: View {
         // #33——原先正方形瓦高差 200 量级）；点任
         // 一图进图片页；空图库出双占位瓦（高 366、
         // 同缝、双底交替、标签随编辑态，#34）。
+        VStack(spacing: gridGap) {
         LazyVGrid(columns: [
             GridItem(.flexible(), spacing: gridGap),
             GridItem(.flexible(), spacing: gridGap),
@@ -15430,9 +15429,6 @@ struct GalleryBlockView: View {
             ForEach(tileEntries) { e in
                 galleryTile(ix: e.ix, item: e.item)
             }
-            if addTileShown {
-                addTile
-            }
         }
         .clipShape(RoundedRectangle(
             cornerRadius: Radius.cardS))
@@ -15443,37 +15439,41 @@ struct GalleryBlockView: View {
                 LiftFrame(faceRadius: Radius.cardS)
             }
         }
+        if addEntryShown {
+            addBar
+        }
+        }
     }
 
-    /// 有图态添加瓦（fix_native_gallery_batch）：
-    /// 卡编辑态下缀于末项后（单图时恰落原右格
-    /// 死区），点按复用空态占位瓦的同一对赋值
-    /// （galleryPickBlockId + showGalleryAddPicker）
-    /// 直达 CardEditSheets 的 add 消费链
-    /// （applyGalleryAdd 追加语义、模型层零改动）。
-    /// 底色随瓦位奇偶与空态双占位同式交替，角位
-    /// 按 displayCount 走既有 tileCorners。
-    private var addTile: some View {
-        let ix = items.count
-        return tileCorners(ix, displayCount)
-            .fill(ix % 2 == 0 ? T.fillSubtle
-                : T.fillSubtle2)
-            .frame(height: 366)
-            .overlay {
-                VStack(spacing: 4) {
-                    Image(systemName: "photo")
-                        .font(.system(size: f18))
-                        .opacity(0.4)
-                    Text(Lang.t("media.gallery_add"))
-                        .font(.system(size: f11))
-                        .opacity(0.5)
-                }
-                .foregroundStyle(T.textSecondary)
-            }
-            .onTapGesture {
-                editor.galleryPickBlockId = block.id
-                editor.showGalleryAddPicker = true
-            }
+    /// 有图态追加入口（卡编辑态）：格网下方整
+    /// 宽操作条，最小高 44（装文字容器生长式、
+    /// DT36 口径）——形态为操作条而非图瓦：
+    /// 不占格网行、不与空态骨架瓦同形
+    /// （fix_gallery_skeleton_spawn）。点按复
+    /// 用空态占位瓦的同一对赋值直达 add 消费
+    /// 链（galleryPickBlockId +
+    /// showGalleryAddPicker 两写，CardEdit
+    /// Sheets 消费、applyGalleryAdd 追加语
+    /// 义、模型层零改动）。
+    private var addBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "photo")
+                .font(.system(size: f15))
+            Text(Lang.t("media.gallery_add"))
+                .font(.system(size: f12))
+        }
+        .foregroundStyle(T.textSecondary)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 44)
+        .background(T.fillSubtle, in:
+            RoundedRectangle(
+                cornerRadius: Radius.cardS))
+        .contentShape(RoundedRectangle(
+            cornerRadius: Radius.cardS))
+        .onTapGesture {
+            editor.galleryPickBlockId = block.id
+            editor.showGalleryAddPicker = true
+        }
     }
 
     /// 单瓦：常态点瓦进图片页、编辑态点瓦换图（既
@@ -15499,7 +15499,7 @@ struct GalleryBlockView: View {
         }
         .frame(height: 366)
         .clipped()
-        .clipShape(tileCorners(ix, displayCount))
+        .clipShape(tileCorners(ix, items.count))
         .onTapGesture {
             if editor.cardEditBlockId == block.id {
                 // 编辑态点图 = 换该张（Web

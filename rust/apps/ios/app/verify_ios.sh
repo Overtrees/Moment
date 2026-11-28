@@ -199,13 +199,14 @@ else
   bad "段距前提组缺项：栏 spacing / 拖拽 gap / UITextView inset 三者须同改"
 fi
 # gallery 瓦高前提：图瓦与空瓦同高 366（0.9.33 #33/#34）；
-# 2026-11-28 fix_native_gallery_batch 增补有图态添加瓦
-# 同高入册（3 处）。
+# 2026-11-28 fix_native_gallery_batch 曾增补有图态添加瓦
+# 同高入册（3 处），同日 fix_gallery_skeleton_spawn 随
+# 瓦形追加入口退役回 2 处（图瓦 + 空瓦源行）。
 n_g366=$(echo "$CODE" | grep -c 'frame(height: 366)')
-if [ "$n_g366" = 3 ]; then
-  ok "gallery 图瓦/空瓦/添加瓦同高 366"
+if [ "$n_g366" = 2 ]; then
+  ok "gallery 图瓦/空瓦同高 366"
 else
-  bad "gallery 366 高出现 $n_g366 处（应 3：图瓦 + 空瓦 + 添加瓦）"
+  bad "gallery 366 高出现 $n_g366 处（应 2：图瓦 + 空瓦）"
 fi
 # 图片页判定前提：小/大图判定用可用高，与呈现
 # 同高（0.9.35 排查修复的同源口径）；让位数值
@@ -3605,14 +3606,16 @@ fi
 # gallery 瓦按位、首页图卡图区全走按位取角。
 # 沿革：2026-11-28 fix_native_gallery_batch——
 # gallery 图瓦角位改走 displayCount（含编辑态
-# 添加瓦的计数派生，逐项角位锁见 [77] GA77-4）。
+# 添加瓦的计数派生，逐项角位锁见 [77] GA77-4）；
+# 同日 fix_gallery_skeleton_spawn——添加瓦退
+# 役、角位计数回恒 items.count（逐项锁 GA77-1）。
 IT=$(awk '/^struct ImgTextBlockView/,/^struct GlassCard/' "$SRC")
 CB=$(awk '/^struct CardBlockView/,/^struct InlinePlayerView/' "$SRC")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$SRC")
 if has 'struct CornerRect: Shape' "$SRC" \
    && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 6 ] \
    && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
-   && echo "$GB" | grep -q '.clipShape(tileCorners(ix, displayCount))' \
+   && echo "$GB" | grep -q '.clipShape(tileCorners(ix, items.count))' \
    && echo "$GB" | grep -q 'tileCorners(ix, 2)' \
    && has 'clipShape(CornerRect(tl: Radius.grid,' "$SRC"; then
   ok "S23-4 复合卡子面按位取角全点位（外圆内直）"
@@ -6135,16 +6138,17 @@ fi
 # resilience §白名单）——216 菜单面板 ×2（行最小
 # 高 + 内滚/自然高）、246 编辑菜单/导出面板 ×3
 # （换行 + 内滚）、188 图文行 ×1（设计截断、全
-# 文经编辑可达）、366 图库瓦 ×3（占位瓦 ×2 + 有
-# 图态添加瓦 ×1，2026-11-28 fix_native_gallery_
-# batch 增补、白名单已先行更新）、救援状态行键
-# 列 104 ×1（MomentRescue、键值换行）。计数漂
-# 移须先改报告白名单再改此锁。
+# 文经编辑可达）、366 图库瓦 ×2（空态占位瓦
+# 源行 ×1 + 图瓦源行 ×1；有图态添加瓦曾 +1、
+# 2026-11-28 fix_gallery_skeleton_spawn 随瓦
+# 形入口退役回 2、白名单同步见该报告）、救援
+# 状态行键列 104 ×1（MomentRescue、键值换
+# 行）。计数漂移须先改报告白名单再改此锁。
 RS36=MomentRescue.swift
 if [ "$(grep -cF 'frame(width: 216' "$SRC")" = 2 ] \
    && [ "$(grep -cF 'frame(width: 246' "$SRC")" = 3 ] \
    && [ "$(grep -cF 'frame(height: 188)' "$SRC")" = 1 ] \
-   && [ "$(grep -cF 'frame(height: 366)' "$SRC")" = 3 ] \
+   && [ "$(grep -cF 'frame(height: 366)' "$SRC")" = 2 ] \
    && [ "$(grep -cF 'frame(width: 104' "$RS36")" = 1 ]; then
   ok "DT36-7 固定尺寸文字容器白名单计数守恒（5 类在册）"
 else
@@ -11242,13 +11246,18 @@ fi
 echo
 
 echo "[77] 原生画廊批（fix_native_gallery_batch：添加缺口 / 卡内几何改判 / 图文卡接缝角，定案 audit_native_gallery_add.md §5 + fix_native_gallery_batch.md）"
-# GA77-1 添加瓦接线普查：GalleryBlockView 段内
-# ——addTileShown 呈现门（editing && !items.
+# GA77-1 追加入口接线普查：GalleryBlockView 段
+# 内——addEntryShown 呈现门（editing && !items.
 # isEmpty、editing 单点派生自 cardEditBlockId）、
-# body 内 if addTileShown 挂瓦、addTile 点按与
-# 空态瓦同一对赋值（setter=true 全段恰 2 处：
-# 空态瓦 + 添加瓦）、图瓦角位走 displayCount
-# （含添加瓦计数），items.count 直算角位零残留。
+# body 内 if addEntryShown 挂 addBar（格网下方
+# 整宽操作条、最小高 44）、addBar 点按与空态瓦同一
+# 对赋值（setter=true 全段恰 2 处：空态瓦 +
+# addBar）、图瓦角位恒走 items.count；格网内图
+# 瓦形入口（addTile/addTileShown/displayCount）
+# 零残留——瓦形入口在偶数张时独占格网新行、
+# 366 高占位形与空态骨架瓦同形、呈现为图卡下
+# 方另起一张空卡（fix_gallery_skeleton_spawn
+# 退役，沿革：本锁初版锁添加瓦形态、同日改判）。
 GA77OUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -11262,27 +11271,30 @@ def body_of(name, src):
 ed = body_of("private var editing: Bool", seg)
 if "cardEditBlockId == block.id" not in ed:
     bad.append("editing not derived from cardEditBlockId")
-at = body_of("private var addTileShown: Bool", seg)
+at = body_of("private var addEntryShown: Bool", seg)
 if "editing && !items.isEmpty" not in at:
-    bad.append("addTileShown gate drift: " + at.strip()[:60])
-dc = body_of("private var displayCount: Int", seg)
-if "addTileShown ? 1 : 0" not in dc:
-    bad.append("displayCount drift: " + dc.strip()[:60])
-if "if addTileShown {" not in seg:
-    bad.append("add tile not rendered under gate")
-tile = body_of("private var addTile: some View", seg)
-if "galleryPickBlockId = block.id" not in tile:
-    bad.append("addTile missing pick id assignment")
-if "tileCorners(ix, displayCount)" not in tile:
-    bad.append("addTile corners not via displayCount")
+    bad.append("addEntryShown gate drift: " + at.strip()[:60])
+if "if addEntryShown {" not in seg:
+    bad.append("add entry not rendered under gate")
+bar = body_of("private var addBar: some View", seg)
+if "galleryPickBlockId = block.id" not in bar:
+    bad.append("addBar missing pick id assignment")
+if ".frame(minHeight: 44)" not in bar:
+    bad.append("addBar not a min-44 bar")
+if "private var addTile" in seg:
+    bad.append("in-grid add tile remnant")
+if "addTileShown" in seg:
+    bad.append("addTileShown remnant")
+if "displayCount" in seg:
+    bad.append("displayCount remnant")
 n_set = len(re.findall(
     r"showGalleryAddPicker\s*=\s*true", seg))
 if n_set != 2:
     bad.append(f"setter=true census {n_set} != 2")
-if ".clipShape(tileCorners(ix, displayCount))" not in seg:
-    bad.append("galleryTile clip not via displayCount")
-if "tileCorners(ix, items.count)" in seg:
-    bad.append("tileCorners(items.count) remnant")
+if ".clipShape(tileCorners(ix, items.count))" not in seg:
+    bad.append("galleryTile clip not via items.count")
+if "tileCorners(ix, displayCount)" in seg:
+    bad.append("tileCorners(displayCount) remnant")
 print(f"GA77-1 census: setterTrue={n_set}")
 for b in bad:
     print("GA77-1 DRIFT:", b)
@@ -11292,9 +11304,9 @@ PYEOF
 GA77CODE=$?
 echo "$GA77OUT" | sed 's/^/  /'
 if [ "$GA77CODE" = 0 ]; then
-  ok "GA77-1 添加瓦接线（呈现门/同对赋值恰 2/角位 displayCount）"
+  ok "GA77-1 追加入口接线（呈现门/同对赋值恰 2/操作条形态/瓦形入口零残留）"
 else
-  bad "GA77-1 添加瓦接线漂移（见上 GA77-1 行）"
+  bad "GA77-1 追加入口接线漂移（见上 GA77-1 行）"
 fi
 # GA77-2 消费链与场景：CardEditSheets 的 add
 # 消费恰 1（applyGalleryAdd(blockId: bid）、场
@@ -11324,7 +11336,12 @@ for needle in ["applyGalleryAdd(blockId: gid",
                "persistedFids",
                "notesGet",
                "items_1_to_3_appended",
-               "reenter_items"]:
+               "reenter_items",
+               "blockList",
+               "persistedBlockList",
+               "block_list_unchanged_after_add",
+               "persisted_block_list_unchanged",
+               "block_list_unchanged_after_reenter"]:
     if needle not in seg:
         bad.append("scenario missing: " + needle)
 print(f"GA77-2b scenario segment {len(seg)} chars")
@@ -11336,7 +11353,7 @@ PYEOF
 GA77BCODE=$?
 echo "$GA77BOUT" | sed 's/^/  /'
 if [ "$GA77BCODE" = 0 ]; then
-  ok "GA77-2b 场景体同路（putAttachment + applyGalleryAdd + 落盘回读 + 重进断言）"
+  ok "GA77-2b 场景体同路（putAttachment + applyGalleryAdd + 落盘回读 + 重进断言 + 块清单对账）"
 else
   bad "GA77-2b 场景体漂移（见上 GA77-2b 行）"
 fi
