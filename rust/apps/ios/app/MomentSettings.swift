@@ -315,7 +315,11 @@ struct SettingsView: View {
     @ObservedObject private var bridge =
         BridgeCoordinator.shared
 
-    enum Sub: Identifiable {
+    // Hashable 显式声明（fix_settings_bridge_
+    // return_step4）：navigationDestination
+    // (item:) 的 item 型约束；无关联值枚举本
+    // 有自动一致性，显式写明供约束面直读。
+    enum Sub: Identifiable, Hashable {
         case backup, gestures, language, diag, bridge,
              weather, permissions
         var id: String {
@@ -531,10 +535,27 @@ struct SettingsView: View {
                 .settingsContentFrame()
             }
         }
-        .navigationDestination(isPresented: Binding(
-            get: { nav.route != nil },
-            set: { if !$0 { nav.route = nil } })) {
-            switch nav.route {
+        // 呈现形态改判（fix_settings_bridge_
+        // return_step4）：旧形 isPresented 派生
+        // 绑定 + switch 现读 nav.route 构造目标
+        // 页——呈现态有两份表示（布尔绑定与路
+        // 由值），桥腿装机实证 closeRoute 写
+        // nil 后呈现不退（桥页双次 onAppear=
+        // 目标页构造身份抖动、根面 onAppear 不
+        // 再触发、5s 轮询全窗桥面在席；同跑天
+        // 气/诊断腿同形可回，缺陷专栖本层与桥
+        // 目标的组合，定因见报告）。改 item 形
+        // 态：呈现态即路由值本身（单份表示），
+        // 目标页由 item 值构造（身份随 item），
+        // route=nil 即退场、无派生绑定可失同步。
+        // 行为等价：七页本体/系统 push-pop 转
+        // 场/返回钮 dismiss（写 item=nil 同路）
+        // /行点按与自检动作的 route 写入点全
+        // 不变。
+        .navigationDestination(item: Binding(
+            get: { nav.route },
+            set: { nav.route = $0 })) { sub in
+            switch sub {
             case .backup:
                 BackupView(library: library)
             case .gestures:
@@ -549,9 +570,17 @@ struct SettingsView: View {
                 WeatherView()
             case .permissions:
                 PermissionsView()
-            case nil:
-                EmptyView()
             }
+        }
+        // 路由迁移打点（同批）：回根判读须分
+        // 「写 nil 未落」与「写已落而呈现未
+        // 退」——前两轮红格皆因缺此行只能定层
+        // 不能定点；route 每变一行、回根记
+        // (root)。
+        .onChange(of: nav.route?.id ?? "") { id in
+            DiagLog.shared.log(.info,
+                "SET route ->"
+                + (id.isEmpty ? "(root)" : id))
         }
         .onAppear {
             // 页进入行（G5，Web SET settings enter 口

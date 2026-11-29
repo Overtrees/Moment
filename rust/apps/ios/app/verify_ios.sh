@@ -17710,6 +17710,127 @@ else
 fi
 rm -rf "$U125D"
 
+echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，0.9.76 装机步 4 再红定因批；组号沿革：[122]–[125] 已预留他线，本组自 [126] 起编）"
+# BR126 口径：0.9.76 复跑步 4 三元组
+# route=surface_absent bridgeSurface=
+# present dest=surface_absent——按 [115]
+# 已校准口径 + Diag 旁证（桥页双次
+# onAppear、根面 onAppear 不再触发、同
+# 跑天气/诊断腿同驱动可回）定层 = app
+# 呈现层：isPresented 派生绑定 + switch
+# 现读 route 构造目标页的双份表示形态
+# 下，桥目标写 nil 后呈现不退。根治落
+# app 单点：目的地改 item 形态（呈现态
+# 即路由值、目标页由 item 构造、转发绑
+# 定直通 nav.route），七页本体与全部
+# route 写入点不变（行为等价）；另加
+# SET route 迁移打点使复跑可分「写未
+# 落/写已落呈现未退」。本组锁：item 形
+# 态与转发绑定在位、旧派生绑定形态零
+# 残留、目的地七页普查恒等、路由打点
+# 在位、Sub Hashable 显式声明、场景侧
+# 桥步驱动不增点（防消费方补丁：回根
+# 驱动恒为根面 openBridge/closeRoute
+# 两点，桥面动作调用零）。负对照口径：
+# 目的地改回 isPresented 恰红；目的地
+# 摘一页恰红；摘路由打点恰红；桥步加
+# 桥面 close 调用恰红。定因全文见报告
+# fix_settings_bridge_return_step4.md。
+BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
+import sys
+sv = open(sys.argv[1], encoding="utf-8").read()
+uit = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+# 目的地段：自 item 形态声明至路由打点。
+di = sv.find("navigationDestination(item:")
+dest = ""
+if di < 0:
+    problems.append(
+        "BR126-1 item destination missing")
+else:
+    dj = sv.find(".onChange(of: nav.route", di)
+    dest = sv[di:dj if dj > 0 else len(sv)]
+    if "navigationDestination(item: Binding(" \
+            not in dest:
+        problems.append(
+            "BR126-1 item binding header missing")
+    if "get: { nav.route }" not in dest \
+            or "set: { nav.route = $0 }" not in dest:
+        problems.append(
+            "BR126-1 forwarding binding missing")
+# 旧派生绑定形态零残留（设置文件全域）。
+if "get: { nav.route != nil }" in sv:
+    problems.append(
+        "BR126-2 legacy isPresented get residue")
+if dest:
+    if "switch nav.route" in dest:
+        problems.append(
+            "BR126-2 destination reads route live")
+    if "EmptyView()" in dest:
+        problems.append(
+            "BR126-2 destination nil case residue")
+    if "switch sub" not in dest:
+        problems.append(
+            "BR126-3 destination switch over item "
+            "missing")
+    for page in ("BackupView(library:",
+                 "GesturesView()",
+                 "LanguageView()",
+                 "DiagView(library:",
+                 "BridgeSettingsView()",
+                 "WeatherView()",
+                 "PermissionsView()"):
+        if page not in dest:
+            problems.append(
+                "BR126-3 destination page missing: "
+                + page)
+# 路由迁移打点。
+if '.onChange(of: nav.route?.id ?? "")' not in sv \
+        or '"SET route ->"' not in sv \
+        or '"(root)"' not in sv:
+    problems.append("BR126-4 route diag line missing")
+# Sub Hashable 显式声明（item 型约束面）。
+if "enum Sub: Identifiable, Hashable" not in sv:
+    problems.append("BR126-5 Sub Hashable missing")
+# 场景侧：桥步驱动恒两点（根面开/关），
+# 不得新增桥面动作调用（消费方补丁形态）。
+i = uit.find("enum UITestScenarioSettings")
+seg = ""
+if i < 0:
+    problems.append("BR126-6 settings segment missing")
+else:
+    j = uit.find("\nenum ", i + 10)
+    seg = uit[i:j] if j > 0 else uit[i:]
+    x = seg.find("static func bridgeStep()")
+    y = seg.find("static func ensureSettingsRoot", x)
+    bs = seg[x:y] if x >= 0 and y > x else ""
+    if not bs:
+        problems.append("BR126-6 bridgeStep missing")
+    else:
+        if 'actions["openBridge"]' not in bs \
+                or '"closeRoute"]' not in bs:
+            problems.append(
+                "BR126-6 root drive points missing")
+        if bs.count("actions[") != 2:
+            problems.append(
+                "BR126-6 bridgeStep drive count %d != 2"
+                % bs.count("actions["))
+    if 'actions["close"]' in seg \
+            or 'actions["dismiss"]' in seg:
+        problems.append(
+            "BR126-6 consumer-side close drive residue")
+if problems:
+    print("BR126 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BR126 OK")
+PYEOF
+)
+if [ "$BR126OUT" = "BR126 OK" ]; then
+  ok "BR126-1..6 目的地 item 形态+转发绑定 / 旧派生绑定零残留 / 七页普查恒等 / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
+else
+  bad "BR126 设置栈呈现形态漂移：$BR126OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
