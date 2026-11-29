@@ -5885,16 +5885,18 @@ if ! grep -qE 'cornerRadius: (28|30|999|20)([^0-9]|$)' "$SRC" \
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
 fi
-# R31-3 glassControl 只许令牌：pill 总锚 16
+# R31-3 glassControl 只许令牌：pill 总锚 15
 # （收口 12 + 既有 2；fix_glass_blur_census
 # +2：slash 最近丸与备份类型徽章两枚手写 tint
-# 填充收编入 glassControl 单点）、controlS
+# 填充收编入 glassControl 单点；feat_diag_
+# archive_date_cards −1：历史归档胶囊退役、其
+# pill 消费随之消灭，16→15）、controlS
 # 恰 4（AUD-A-06 批 6：图文方卡内联自绘收起
 # 钮并入 squareFoldPill 单点、内联一份消灭，
 # 5→4）。
-if [ "$(grep -cF 'glassControl(radius: Radius.pill)' "$SRC")" = 16 ] \
+if [ "$(grep -cF 'glassControl(radius: Radius.pill)' "$SRC")" = 15 ] \
    && [ "$(grep -cF 'glassControl(radius: Radius.controlS)' "$SRC")" = 4 ]; then
-  ok "R31-3 glassControl 令牌计数锚（pill 16 / controlS 4）"
+  ok "R31-3 glassControl 令牌计数锚（pill 15 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
 fi
@@ -11887,52 +11889,88 @@ fi
 
 echo
 
-echo "[81] 诊断归档胶囊几何（fix_diag_archive_capsule：本体调大 + 左右恒等，与 Web §26 同值；组号沿革：本线自带 [79] DC79，0.9.69 合并时 IT79/GL80 先到、本组改号 [81] DC81）"
-# DC81-1 派生普查（弱形态计点为零、不入 [73]
-# 棘轮存量，同 [74] 组纪律）：DiagView 段内
-# 历史归档 FlowLayout 胶囊块——① 横/纵内距
-# 18/12 各恰一处（单点同值、左右恒等构造）；
-# ② 旧值 16/10 在本块零残留；③ 字号喂点
-# f14；④ 块内无固定宽 frame（贴合内容）；
-# ⑤ FlowLayout(spacing: 8) 流式 wrap 不变。
+echo "[81] 诊断归档日期卡片（feat_diag_archive_date_cards：一行一卡 + 右侧当日总计 Fmt.count 紧缩单点；组号沿革：本组原锁胶囊几何（fix_diag_archive_capsule），2026-11-29 用户改判日期卡片、同组改判续锁，与 Web §26 同步）"
+# DC81-1 日期卡片形态（作用域 = DiagView 段）：
+# ① 历史节后归档块走 VStack(spacing: 8) 纵列、
+# 胶囊流 FlowLayout 在本段零残留；② 块内点入
+# route = .archive(idx) 恰一、计数 Fmt.count(
+# arch.entries.count) 恰一（与 route 同 idx 同
+# arch——右侧计数与当日明细恒等为构造性成立）、
+# 日期 Text(arch.stamp) 恰一；③ 卡面 glassCard
+# (Radius.panelS) 恰一、内距 16/12 各恰一、胶囊
+# 面 glassControl(Radius.pill) 与横距 18 在块内
+# 零残留。
+# DC81-2 格式器单点：Fmt 段内 static func count
+# 恰一，式含阈值 10_000、整数式 (n * 10 + 500)
+# / 1000、模板 "\(t / 10).\(t % 10)k"（空白归一
+# 后判）；全文件 Fmt.count( 消费恰一（归档卡）。
+# 边界值行为由 Web 同式 count_label 的 Rust 测
+# 试逐值守（两端同式同值、§26 锁测试表在位）。
 DC81OUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
 a = src.find("struct DiagView")
 b = src.find("struct DiagLogPage", a)
 seg = src[a:b] if a >= 0 and b > a else ""
-problems = []
 if not seg:
     problems.append("DiagView segment missing")
+    block = ""
 else:
-    f = seg.find("FlowLayout(spacing: 8)")
+    if "FlowLayout" in seg:
+        problems.append("capsule FlowLayout residue in DiagView")
+    h = seg.find('Lang.t("diag.history")')
+    f = seg.find("VStack(spacing: 8)", h) if h >= 0 else -1
     if f < 0:
-        problems.append("archive FlowLayout(spacing: 8) missing")
+        problems.append("archive VStack(spacing: 8) missing")
         block = ""
     else:
-        block = seg[f:f + 1400]
-    if block:
-        if block.count(".padding(.horizontal, 18)") != 1:
-            problems.append("horizontal padding 18 count != 1")
-        if block.count(".padding(.vertical, 12)") != 1:
-            problems.append("vertical padding 12 count != 1")
-        if ".padding(.horizontal, 16)" in block \
-                or ".padding(.vertical, 10)" in block:
-            problems.append("old padding 16/10 residue in capsule block")
-        if ".font(.system(size: f14))" not in block:
-            problems.append("capsule font f14 missing")
-        if ".frame(width:" in block:
-            problems.append("fixed width frame in capsule block")
+        block = seg[f:f + 1500]
+if block:
+    flat = re.sub(r"\s+", "", block)
+    if block.count("ui.route = .archive(idx)") != 1:
+        problems.append("route .archive(idx) count != 1")
+    if flat.count("Fmt.count(arch.entries.count)") != 1:
+        problems.append("Fmt.count(arch.entries.count) != 1")
+    if block.count("Text(arch.stamp)") != 1:
+        problems.append("Text(arch.stamp) count != 1")
+    if block.count(".glassCard(radius: Radius.panelS)") != 1:
+        problems.append("glassCard panelS count != 1")
+    if block.count(".padding(.horizontal, 16)") != 1:
+        problems.append("horizontal padding 16 count != 1")
+    if block.count(".padding(.vertical, 12)") != 1:
+        problems.append("vertical padding 12 count != 1")
+    if ".glassControl(radius: Radius.pill)" in block:
+        problems.append("capsule glassControl pill residue")
+    if ".padding(.horizontal, 18)" in block:
+        problems.append("capsule padding 18 residue")
+fa = src.find("enum Fmt {")
+fb = src.find("\n}\n", fa)
+fseg = src[fa:fb] if fa >= 0 and fb > fa else ""
+if not fseg:
+    problems.append("Fmt segment missing")
+else:
+    if fseg.count("static func count(") != 1:
+        problems.append("Fmt.count definition count != 1")
+    fflat = re.sub(r"\s+", "", fseg)
+    if "n<10_000" not in fflat:
+        problems.append("Fmt.count threshold 10_000 missing")
+    if "(n*10+500)/1000" not in fflat:
+        problems.append("Fmt.count integer formula missing")
+    if '"\\(t/10).\\(t%10)k"' not in fflat:
+        problems.append("Fmt.count template missing")
+if src.count("Fmt.count(") != 1:
+    problems.append("Fmt.count( consumers != 1")
 if problems:
-    print("DC81-1 FAIL: " + "; ".join(problems))
+    print("DC81 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("DC81-1 OK")
+print("DC81 OK")
 PYEOF
 )
-if [ "$DC81OUT" = "DC81-1 OK" ]; then
-  ok "DC81-1 归档胶囊内距 18/12 单点同值 + 字 f14 + 无固定宽（贴合内容、左右恒等）"
+if [ "$DC81OUT" = "DC81 OK" ]; then
+  ok "DC81 归档日期卡片纵列（一行一卡/右计数与明细同源）+ Fmt.count 紧缩单点（阈值/整数式/模板）"
 else
-  bad "DC81-1 归档胶囊几何漂移（内距/字号/固定宽）：$DC81OUT"
+  bad "DC81 归档日期卡片形态漂移（纵列/计数同源/格式器单点）：$DC81OUT"
 fi
 
 echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_calls_cards：记录独立玻璃小卡 / 容器高上限与 Diag 当天日志卡同算式 / 滚动指示器隐藏）"

@@ -144,10 +144,10 @@
 #      大小/语言）→ 数据 → 使用技巧（独立栏）→ 关于的
 #      段内键序与拆键（组头 settings.tips / 行
 #      gestures.title）单点归属。
-#  26) 诊断归档胶囊几何锁（fix_diag_archive_capsule）：
-#      .diag-capsule padding 两值简写 12px 18px（左右恒
-#      等构造）、字 var(--font-14)、无固定宽/拉伸声明；
-#      容器 flex + wrap + gap 8px、无 grid 拉伸。
+#  26) 诊断归档日期卡片锁（feat_diag_archive_date_
+#      cards）：胶囊零残留、容器纵列、一行一卡（内距
+#      12px 16px、radius-20、计数右置次级色）；计数走
+#      diag::count_label 紧缩单点（式与边界测试表锁）。
 #  27) 补丁债批五·Web 收口单点锁（repay_patch_debt_5）：
 #      五个 proven 逐字重复的单点归属与零残留——B-1
 #      HTML 转义只许 core escape_text/escape_attr（本地
@@ -1560,63 +1560,110 @@ else
   bad "手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 
-# --- 26) 诊断归档胶囊几何锁（2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时玻璃 §24、设置 §25 先到、本节改号 §26） ---
-# 定案见 docs/reports/fix_diag_archive_capsule.md：胶囊
-# 本已 hug + 左右对称（tree 实测 L=R=17.00），用户观感
-# 失衡源于药丸端半圆光学放大 + 本体偏小；本体调大对齐
-# 同页 .diag-export-btn 口径（横距 18、字 14、纵距 12
-# 使视觉高 ≈44）。本节锁三件（派生普查、非子串在位）：
-#   (i) .diag-capsule 的 padding 必须为两值简写
-#       「12px 18px」——简写构造使左右内距恒等，不许
-#       逐边调数（四值/逐边声明出现即红）；
-#   (ii) 字号必须 var(--font-14)，且规则内不得有
-#       width/min-width/flex 声明（贴合内容、无拉伸）；
-#   (iii) .diag-archives 容器必须仍为 flex + wrap +
-#       gap 8px，且全表不得出现以 grid 列拉伸胶囊的
-#       声明（grid-template-columns 挂到本容器即红）。
+# --- 26) 诊断归档日期卡片锁（2026-11-29 改判；节号沿革：本节原锁胶囊几何（fix_diag_archive_capsule，本线自带 §24、0.9.69 合并改号 §26），feat_diag_archive_date_cards 同节改判续锁） ---
+# 定案见 docs/reports/feat_diag_archive_date_cards.md：
+# 用户 2026-11-29 改判历史归档为日期卡片纵列（一行
+# 一卡、右侧当日总计条数、≥10000 紧缩 x.xk 一位小
+# 数）。本节锁五件：
+#   (i) 胶囊退役零残留：panels.css 与 main.rs 全文
+#       不得再现 diag-capsule；
+#   (ii) .diag-archives 容器 = flex 纵列 + gap 8px，
+#       不得再现 flex-wrap；
+#   (iii) .diag-archive-card：padding 两值简写
+#       「12px 16px」、border-radius var(--radius-20)、
+#       justify-content: space-between、字 var(--font
+#       -14)、glass-content 面；.diag-archive-count
+#       须次级色 var(--text-secondary)；
+#   (iv) main.rs 渲染：class diag-archive-card 恰一、
+#       计数 diag::count_label(a.lines.len()) 恰一
+#       （与点入 req 同 a——计数与当日明细恒等）；
+#   (v) diag.rs 格式器单点：count_label 定义恰一、
+#       式含阈值 10_000 与整数式 (n * 10 + 500) /
+#       1000、边界值测试表关键行在位（逐值行为由
+#       该 Rust 测试守）。
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
 fail = False
 css = (web / "styles/panels.css").read_text(encoding="utf-8")
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 
 def rule(sel):
     m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
     return m.group(1) if m else None
 
-cap = rule(".diag-capsule")
-if cap is None:
-    print("✗ §26 诊断胶囊锁：panels.css 未找到 .diag-capsule 规则")
+if "diag-capsule" in css or "diag-capsule" in main:
+    print("✗ §26 日期卡片锁 (i) 违反：diag-capsule 残留（胶囊已退役）")
     fail = True
 else:
-    pad = re.search(r"padding\s*:\s*([^;]+);", cap)
-    if not pad or pad.group(1).strip() != "12px 18px":
-        print("✗ §26 诊断胶囊锁 (i) 违反：.diag-capsule padding 须为两值简写「12px 18px」（左右恒等构造），现为 "
-              + (pad.group(1).strip() if pad else "无"))
-        fail = True
-    if "font-size: var(--font-14);" not in cap:
-        print("✗ §26 诊断胶囊锁 (ii) 违反：.diag-capsule 字号须 var(--font-14)（本体调大口径）")
-        fail = True
-    for decl in ("width:", "min-width:", "flex:"):
-        if decl in cap:
-            print(f"✗ §26 诊断胶囊锁 (ii) 违反：.diag-capsule 含 {decl} 声明——胶囊须贴合内容、无固定宽/拉伸")
-            fail = True
-    if not fail:
-        print("✓ §26 诊断胶囊锁 (i)(ii)：padding 两值简写 12px 18px 左右恒等、字 14、无固定宽/拉伸声明")
+    print("✓ §26 日期卡片锁 (i)：胶囊零残留")
 
 wrap = rule(".diag-archives")
 if wrap is None:
-    print("✗ §26 诊断胶囊锁：panels.css 未找到 .diag-archives 规则")
+    print("✗ §26 日期卡片锁：panels.css 未找到 .diag-archives 规则")
     fail = True
 else:
-    if "display: flex" not in wrap or "flex-wrap: wrap" not in wrap or "gap: 8px" not in wrap:
-        print("✗ §26 诊断胶囊锁 (iii) 违反：.diag-archives 须保持 flex + wrap + gap 8px 流式排列")
+    if "display: flex" not in wrap or "flex-direction: column" not in wrap or "gap: 8px" not in wrap:
+        print("✗ §26 日期卡片锁 (ii) 违反：.diag-archives 须 flex 纵列 + gap 8px")
         fail = True
-    if "grid" in wrap:
-        print("✗ §26 诊断胶囊锁 (iii) 违反：.diag-archives 出现 grid 声明——列拉伸是本批明禁的失衡源")
+    if "flex-wrap" in wrap:
+        print("✗ §26 日期卡片锁 (ii) 违反：.diag-archives 出现 flex-wrap（胶囊流残留）")
         fail = True
     if not fail:
-        print("✓ §26 诊断胶囊锁 (iii)：容器 flex/wrap/gap 8px 流式、无 grid 拉伸")
+        print("✓ §26 日期卡片锁 (ii)：容器 flex 纵列/gap 8px、无 wrap")
+
+card = rule(".diag-archive-card")
+if card is None:
+    print("✗ §26 日期卡片锁：panels.css 未找到 .diag-archive-card 规则")
+    fail = True
+else:
+    pad = re.search(r"padding\s*:\s*([^;]+);", card)
+    if not pad or pad.group(1).strip() != "12px 16px":
+        print("✗ §26 日期卡片锁 (iii) 违反：.diag-archive-card padding 须为两值简写「12px 16px」，现为 "
+              + (pad.group(1).strip() if pad else "无"))
+        fail = True
+    for need in ("border-radius: var(--radius-20);",
+                 "justify-content: space-between;",
+                 "font-size: var(--font-14);",
+                 "background: var(--glass-content-bg);"):
+        if need not in card:
+            print(f"✗ §26 日期卡片锁 (iii) 违反：.diag-archive-card 缺 {need}")
+            fail = True
+    if not fail:
+        print("✓ §26 日期卡片锁 (iii)：卡面 padding 12px 16px、radius-20、两端分置、字 14、glass-content 面")
+
+cnt = rule(".diag-archive-count")
+if cnt is None or "color: var(--text-secondary);" not in cnt:
+    print("✗ §26 日期卡片锁 (iii) 违反：.diag-archive-count 须次级色 var(--text-secondary)")
+    fail = True
+else:
+    print("✓ §26 日期卡片锁 (iii)：计数次级色")
+
+if main.count('class: "diag-archive-card"') != 1:
+    print("✗ §26 日期卡片锁 (iv) 违反：main.rs diag-archive-card 渲染点 != 1")
+    fail = True
+if main.count("diag::count_label(a.lines.len())") != 1:
+    print("✗ §26 日期卡片锁 (iv) 违反：main.rs count_label(a.lines.len()) 消费 != 1")
+    fail = True
+if not fail:
+    print("✓ §26 日期卡片锁 (iv)：渲染单点、计数与明细同源 a.lines")
+
+if diag.count("pub fn count_label(") != 1:
+    print("✗ §26 日期卡片锁 (v) 违反：diag.rs count_label 定义 != 1")
+    fail = True
+dflat = re.sub(r"\s+", "", diag)
+if "(n*10+500)/1000" not in dflat or "n<10_000" not in dflat:
+    print("✗ §26 日期卡片锁 (v) 违反：count_label 阈值/整数式漂移")
+    fail = True
+for row in ('(9999,"9999")', '(10000,"10.0k")',
+            '(10499,"10.5k")', '(10500,"10.5k")',
+            '(999949,"999.9k")'):
+    if row not in dflat:
+        print(f"✗ §26 日期卡片锁 (v) 违反：边界测试表缺行 {row}")
+        fail = True
+if not fail:
+    print("✓ §26 日期卡片锁 (v)：count_label 单点同式、边界测试表在位")
 sys.exit(1 if fail else 0)
 
 # --- 27) 补丁债批五·Web 收口单点锁（2026-11-28；节号沿革：本线自带 §24，0.9.69 合并时 §24 玻璃/§25 设置/§26 胶囊先到、本节改号 §27） ---

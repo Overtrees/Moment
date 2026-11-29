@@ -295,7 +295,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | SET-08 | 备份导入 ZIP（校验→整库替换→计数对账） | BK | 构建期已覆盖（core backup validate/import cargo）；导入需系统文件选择器，运行面归人工 | —（人工配合，§7） |
 | SET-09 | 语言页五语切换呈现 | 2L | 桥腿已覆盖（M3a language_roundtrip 已落）；UI 呈现腿已落码（U5 本批：settings_surface_roundtrip 语言段） | M3a（桥腿）+ U5（UI 腿） |
 | SET-10 | 手势速览页呈现 | UI | 已落码（U5 本批：settings_surface_roundtrip 手势页结构读抽样） | U5（抽样） |
-| SET-11 | 诊断页（列表/导出/自动清理执行） | UI | 状态腿已落码（U5 本批：诊断页列表/开关在位读；导出分享面归人工） | U5（状态腿） |
+| SET-11 | 诊断页（列表/导出/自动清理执行） | UI | 状态腿已落码（U5 本批：诊断页列表/开关在位读；导出分享面归人工）；历史归档日期卡目检格（feat_diag_archive_date_cards）：一行一卡纵列、右计数与点入当日明细条数一致、大数紧缩 x.xk 呈现——verify [81] DC81/§26 源码锁已守，呈现终判归装机目检 | U5（状态腿）+ 人工（归档卡目检） |
 | SET-12 | 日志视窗页（滚动/呈现） | UI | 已落码（U5 本批：settings_surface_roundtrip 日志页结构读抽样） | U5（抽样） |
 | SET-13 | 文字大小实效（Dynamic Type 覆盖面回读：默认档 pt 对账 + 大档缩放抽样） | UI | 构建期已覆盖（真跟随全量实装，verify [36] 锁：固定字号仅余 2 处缩放基准白名单、标题三件套同源化——audit_editor 标题字号耦合登记随之销账）；运行时抽样并入 GLB-04 | U5（抽样） |
 | SET-14 | 天气 key 改/清后换源刷新（返回首页天气块即时刷新断言） | 2L | 缺口（audit_home §4.7：commit/clear 只删缓存、生效依赖 ListView onAppear 重入，代码不能证；修复提案 commit 后直调 refresh） | 天气小批 + U5 |

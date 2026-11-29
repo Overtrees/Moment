@@ -5173,6 +5173,17 @@ enum Fmt {
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f.string(from: Date(timeIntervalSince1970: ts))
     }
+
+    /// 条数紧缩格式（feat_diag_archive_date_cards，
+    /// 全端单点）：<10000 原数；≥10000 紧缩为 x.xk
+    /// （一位小数恒显、含 .0；整数算术四舍五入、无
+    /// 浮点）。Web 同式 diag::count_label，两端同值，
+    /// verify [81]/§26 双锁 + Rust 边界值测试守。
+    static func count(_ n: Int) -> String {
+        if n < 10_000 { return "\(n)" }
+        let t = (n * 10 + 500) / 1000
+        return "\(t / 10).\(t % 10)k"
+    }
 }
 
 // ── 诊断日志管线（Web 口径：2000 行环 + 落盘持久 +
@@ -5833,9 +5844,11 @@ func diagFiltered(_ entries: [DiagEntry],
     return entries.filter { rank($0.level) >= minRank }
 }
 
-/// 横向流式 wrap 布局（F8 历史归档胶囊）：子视图
-/// 左起逐个排、超宽换行，行距/间距同 spacing。
-/// Layout 协议部署目标 16.0 可用。
+/// 横向流式 wrap 布局：子视图左起逐个排、超宽换
+/// 行，行距/间距同 spacing。Layout 协议部署目标
+/// 16.0 可用。（原 F8 历史归档胶囊的载体，胶囊流
+/// 已随 feat_diag_archive_date_cards 退役；本布局
+/// 暂留为通用原语 + verify 段界地标，见该报告留账。）
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
@@ -6369,29 +6382,42 @@ struct DiagView: View {
                                    alignment: .center)
                             .padding(.horizontal, 4)
                     } else {
-                        // 胶囊横向流式 wrap（F8）：内距
-                        // 12/18、14px regular、glass-
-                        // control 面、radius 999、gap 8。
-                        // 本体调大与 Web 同值（fix_diag_
-                        // archive_capsule：原 10/16 +
-                        // f13 数值本已 hug + 对称，失
-                        // 衡感源于药丸端半圆光学放大与
-                        // 本体偏小；横距对齐同页导出钮
-                        // 18、纵距 12 使高 ≈44）。
-                        FlowLayout(spacing: 8) {
+                        // 日期卡片纵列（feat_diag_
+                        // archive_date_cards，用户
+                        // 2026-11-29 改判，取代 F8 胶囊
+                        // 流）：一行一卡——左日期戳、右
+                        // 当日总计条数（Fmt.count 紧缩
+                        // 单点，与计数同源 arch.entries.
+                        // count）；卡面 glassCard panelS
+                        // 与同页导出行同式，内距 16/12
+                        // 同页行口径；点入当日明细语义
+                        // 不变（route 同 idx 同 arch）。
+                        VStack(spacing: 8) {
                             ForEach(Array(ui.archSnap
                                 .enumerated()), id: \.offset) {
                                 idx, arch in
                                 Button {
                                     ui.route = .archive(idx)
                                 } label: {
-                                    Text(arch.stamp)
-                                        .font(.system(size: f14))
-                                        .foregroundStyle(T.textMain)
-                                        .padding(.horizontal, 18)
-                                        .padding(.vertical, 12)
-                                        .glassControl(radius: Radius.pill)
+                                    HStack {
+                                        Text(arch.stamp)
+                                            .font(.system(
+                                                size: f14))
+                                            .foregroundStyle(
+                                                T.textMain)
+                                        Spacer()
+                                        Text(Fmt.count(
+                                            arch.entries.count))
+                                            .font(.system(
+                                                size: f14))
+                                            .foregroundStyle(
+                                                T.textSecondary)
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 12)
+                                    .contentShape(Rectangle())
                                 }
+                                .glassCard(radius: Radius.panelS)
                                 .buttonStyle(CardPressStyle())
                             }
                         }
