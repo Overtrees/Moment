@@ -245,6 +245,13 @@ struct DiagView: View {
                         // bridge_calls_safearea：与桥
                         // 最近调用同值同源，字面式收
                         // 口 MomentCappedScroll）。
+                        // 滚动指示器隐藏（同症同修：
+                        // 与桥最近调用卡同口径——
+                        // fix_bridge_calls_hide_
+                        // scrollbar 全局一致）；只隐
+                        // 指示器，滚动行为与限高不变。
+                        .scrollIndicators(.hidden,
+                                          axes: .vertical)
                         .frame(maxHeight:
                             CappedScrollMetrics.cardListCap)
                         .font(.system(size: f11,
