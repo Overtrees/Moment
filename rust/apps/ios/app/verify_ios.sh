@@ -17246,5 +17246,39 @@ else
   bad "GS123-2 构建接线漂移（IMGV=$(grep -c 'MomentImageViews.swift' "$SH") o=$(grep -c '"$OUT/imgviews.o"' "$SH")）"
 fi
 
+echo "[124] Color hex 解析单源（拆分附带收编 B17：MomentApp 段 45 private Color(hex:) 收编 MomentTokens 的 T.rgbOf 解析核，行为逐值等价；报告 docs/reports/refactor_colorhex_consolidate.md；合流改判：原 [116] CH124 与 SF116/GS122/GS123 撞号，0.9.77 合流改判 [124] CH124，锁值/判据一字不动）"
+# CH124-1 定义单源 + 原文件零残留：init(hex:
+# 全仓（./*.swift）恒恰 1、在 $TOKENS 恒恰 1、
+# 在 $SRC 恒 0；private extension Color 全仓
+# 恒 0（回植旧 private 扩展恰红：定义面与私
+# 有面两腿同破）。消费点 9 处全在 $SRC 段 45
+# 开屏族、文本未动（签名同形收编）。
+if [ "$(grep -h 'init(hex:' ./*.swift | wc -l | tr -d ' ')" = 1 ] \
+   && [ "$(grep -c 'init(hex:' "$TOKENS")" = 1 ] \
+   && [ "$(grep -c 'init(hex:' "$SRC")" = 0 ] \
+   && [ "$(grep -h 'private extension Color' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && [ "$(grep -c 'Color(hex:' "$SRC")" = 9 ]; then
+  ok "CH124-1 Color(hex:) 定义单源（全仓恰 1 @ MomentTokens、MomentApp 定义零残留、private 扩展零残留、消费 9 点在位）"
+else
+  bad "CH124-1 Color(hex:) 单源漂移（全仓定义=$(grep -h 'init(hex:' ./*.swift | wc -l | tr -d ' ') TOKENS=$(grep -c 'init(hex:' "$TOKENS") SRC定义=$(grep -c 'init(hex:' "$SRC") 消费=$(grep -c 'Color(hex:' "$SRC")）"
+fi
+# CH124-2 等价语义锁（机制而非文本巧合）：单
+# 源体内规范形支走 T.rgbOf 解析核、旧支保留
+# UInt64 低 24 位掩码 + 失败回退 0xFFFFFF
+# 白（改坏回退值恰红）；回白与 T.colorOf 的
+# 回 .clear 分工不互代（colorOf 回清腿恒在）。
+CH124SEG=$(awk '/^extension Color \{/,/^extension UIColor/' "$TOKENS")
+if echo "$CH124SEG" | grep -q 'T\.rgbOf(hex)' \
+   && echo "$CH124SEG" | grep -q 'UInt64(raw, radix: 16) ?? 0xFFFFFF' \
+   && echo "$CH124SEG" | grep -q 'opacity: 1' \
+   && grep -q 'guard let rgb = rgbOf(hex) else { return .clear }' "$TOKENS"; then
+  ok "CH124-2 单源双支等价（规范形走 T.rgbOf 核 + 旧支 UInt64 掩码回白 0xFFFFFF、colorOf 回清分工不变）"
+else
+  bad "CH124-2 Color(hex:) 等价语义漂移（rgbOf 支/回白支/回清分工任一缺失）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124])"; else echo "FAIL"; exit 1; fi
