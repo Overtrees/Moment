@@ -17,11 +17,6 @@ struct BridgeSettingsView: View {
     @ObservedObject private var bridge =
         BridgeCoordinator.shared
     @StateObject private var ui = BridgeSettingsUI()
-    // 最近调用限高面的量测回写面（fix_bridge_
-    // calls_safearea）：呈现高/内容高经共享构
-    // 件回写，注册面与 Diag 三态对账读此。
-    @StateObject private var callsMeasure =
-        CappedScrollMeasure()
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：本页为设置页导航目标、同宿同
     // 链，与 ListView 同式）。
@@ -56,11 +51,6 @@ struct BridgeSettingsView: View {
         @Published var grantOps = false
         /// 密钥卡「已复制」瞬时态（同批）。
         @Published var keyCopied = false
-        /// 页滚动代理（fix_bridge_calls_
-        /// safearea）：ScrollViewReader 在位时
-        /// 写入，自检面 scrollToCalls 动作经此
-        /// 驱动页滚（与手指滚动同体）。
-        var pageProxy: ScrollViewProxy?
     }
 
     /// 授权勾选行（配对 App 内确认批）：与设置
@@ -117,7 +107,6 @@ struct BridgeSettingsView: View {
     var body: some View {
         ChromeView(title: Lang.t("bridge.title"),
                    onBack: { dismiss() }) {
-            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     // 开关卡：系统 Toggle（行为等价、
@@ -233,47 +222,34 @@ struct BridgeSettingsView: View {
 
                     // 最近调用（协调器环形留痕，只
                     // 记工具名/结果码/耗时，不记参数
-                    // 与结果正文）。卡片式（fix_
-                    // bridge_recent_calls_cards）：
-                    // 每条记录独立玻璃小卡（panelS，
-                    // 内距与设置族紧凑卡同值）；容器
-                    // 高随条数增长、上限与 Diag 当天
-                    // 日志卡同令牌（屏高 × 0.52）封
-                    // 顶后卡内滚动、滚动指示器隐藏。
-                    // 高度权威（fix_bridge_calls_
-                    // safearea）：走共享限高构件的
-                    // 实测内容高派生——旧上限式首入
-                    // 可取上限值留空带（底部实心
-                    // 栏），派生式下呈现高恒等
-                    // min(内容高, 上限)、构造无空带。
+                    // 与结果正文）。一卡式（用户
+                    // 2026-11-29 改判，refactor_
+                    // bridge_calls_one_card）：全部
+                    // 记录收进一张整卡、卡内裸行平
+                    // 铺，构造与诊断页当天日志卡同
+                    // 式——普通内滚 + 惰性行栈 + 高
+                    // 上限只引限高令牌；独立小卡列
+                    // 与量测派生构造整体退役（底部
+                    // 实心栏随旧构造一并去除）。
                     VStack(alignment: .leading, spacing: 10) {
                         Text(Lang.t("bridge.recent_calls"))
                             .font(.system(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
-                        if bridge.recentCalls.isEmpty {
-                            // 空态文案居中（fix_bridge_
-                            // nocalls_center，用户定）：
-                            // 满宽帧 + 文本居中，与标题
-                            // 胶囊预览态显式居中构造同
-                            // 式；仅对齐，文案/字号/色
-                            // 不动。
-                            Text(Lang.t("bridge.no_calls"))
-                                .font(.system(size: f13))
-                                .foregroundStyle(T.textSecondary)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-                        } else {
-                            CappedScrollView(
-                                measure: callsMeasure,
-                                estimatedH:
-                                    CGFloat(bridge
-                                        .recentCalls.count)
-                                        * 41
-                                    + CGFloat(max(
-                                        bridge.recentCalls
-                                            .count - 1, 0))
-                                        * 8) {
-                                VStack(spacing: 8) {
+                        ScrollView {
+                            LazyVStack(alignment: .leading,
+                                       spacing: 8) {
+                                if bridge.recentCalls.isEmpty {
+                                    // 空态居中（fix_
+                                    // bridge_nocalls_
+                                    // center 口径不变、
+                                    // 随新结构入卡）：
+                                    // 满宽帧 + 文本居中。
+                                    Text(Lang.t("bridge.no_calls"))
+                                        .font(.system(size: f13))
+                                        .foregroundStyle(T.textSecondary)
+                                        .multilineTextAlignment(.center)
+                                        .frame(maxWidth: .infinity)
+                                } else {
                                     ForEach(bridge.recentCalls) {
                                         call in
                                         HStack(spacing: 8) {
@@ -298,21 +274,21 @@ struct BridgeSettingsView: View {
                                                 .foregroundStyle(
                                                     T.textSecondary)
                                         }
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 12)
-                                        .glassCard(radius: Radius.panelS)
                                     }
                                 }
-                                .frame(maxWidth: .infinity)
                             }
+                            .frame(maxWidth: .infinity,
+                                   alignment: .leading)
                         }
+                        .frame(maxHeight:
+                            CappedScrollMetrics.cardListCap)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .glassCard(radius: Radius.panel)
                     }
                     .padding(.top, 24)
-                    .id("bridgeCallsSection")
                 }
                 .settingsContentFrame()
-            }
-            .onAppear { ui.pageProxy = proxy }
             }
         }
         .onAppear {
@@ -321,22 +297,6 @@ struct BridgeSettingsView: View {
             // 不等前台轮询窗口（定案
             // fix_bridge_pairing_state.md）。
             bridge.revalidatePairing()
-        }
-        // 限高面三态留痕（fix_bridge_calls_
-        // safearea）：呈现高每次落定变更记一行
-        // （回写阈值 0.5 已在构件内去抖），桥侧
-        // 以本行对账首入/滚动后/重入呈现高恒等
-        // min(内容高, 上限)。
-        .onChange(of: callsMeasure.renderedH) { h in
-            DiagLog.shared.log(.info,
-                "SET bridge calls layout renderedH="
-                + String(format: "%.1f", h)
-                + " contentH="
-                + String(format: "%.1f",
-                         callsMeasure.contentH)
-                + " cap="
-                + String(format: "%.1f",
-                         CappedScrollMetrics.cardListCap))
         }
         .onDisappear {
             ui.confirmRevoke = false
@@ -350,16 +310,6 @@ struct BridgeSettingsView: View {
             UITestSurfaceEntry(
                 id: "settings.bridge", kind: "page",
                 instance: "-",
-                actions: [
-                    // 页滚至调用区（fix_bridge_
-                    // calls_safearea 三态腿）：经
-                    // 页滚动代理与手指滚动同体。
-                    "scrollToCalls": { _ in
-                        ui.pageProxy?.scrollTo(
-                            "bridgeCallsSection",
-                            anchor: .bottom)
-                    },
-                ],
                 state: [
                     "enabled": {
                         bridge.enabled
@@ -375,23 +325,11 @@ struct BridgeSettingsView: View {
                             .sorted()
                             .joined(separator: ",")
                     },
-                    // 限高面三态回读（同批）：呈
-                    // 现高/内容高/上限与 Diag 留
-                    // 痕同源（共享构件量测面）。
+                    // 调用记录条数直读（数据面
+                    // 锚）：限高量测三态回读已随
+                    // 一卡式重构整体退役。
                     "callsCount": {
                         "\(bridge.recentCalls.count)"
-                    },
-                    "callsRenderedH": {
-                        String(format: "%.1f",
-                               callsMeasure.renderedH)
-                    },
-                    "callsContentH": {
-                        String(format: "%.1f",
-                               callsMeasure.contentH)
-                    },
-                    "callsCap": {
-                        String(format: "%.1f",
-                            CappedScrollMetrics.cardListCap)
                     },
                 ])
         })
