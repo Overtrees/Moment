@@ -57,3 +57,14 @@
 ---
 
 **附注**：本版为结构版（拆分 + 单源收编）与 0.9.74 验收根治的合流版，无新功能面；装机终判积压（0.9.63 §四、0.9.59 §七、0.9.58 余项、横屏 V-1~V-6）继续挂账、不在本版收口范围。
+
+---
+
+**收口附注（冒烟机位 + Web 部署 + 推送，2026-11-29）**：
+
+- **冒烟执行机位 = tree**（§三原记本机跑，收口改判）：本机冒烟三跑三败——前两跑均败于 [2/4] FFI 重建段（首跑 serde_core 编译错误），第三跑 FFI 过而 [3/4] 链接段败（本机 ld64.lld 版本不支持 iOS 平台链接）。改判切 tree：合流树经 bundle 通道同步 tree 后，smoke_ios.sh 全量在 tree 终跑 **ALL GREEN（853 ✓ / 0 ✗）**，ipa 在 tree 构建后拉回本机交付。
+- **种子线合流两件沿革**（合并笔 8c143c5，main dd23e52 的种子 demo 补入线并入 release 分支）：① 原生种子面按拆分后布局移植——种子代码在 main 基线居 MomentApp.swift，合流时按拆分链终态改落 MomentLibrary.swift；② verify SD97 组回填 [97] 槽，与拆分链组号序列对齐。
+- **ipa**：`~/workspace/your_files/Moment-0.9.75.ipa`，12,492,879 B，md5 `8eccc818ec488986014df190fd9fcdb8`，无 PlugIns（口径同前版）。
+- **Web 部署**：合流树本机重建 dist（RUSTUP_TOOLCHAIN=1.99.0、MOMENT_SQLITE=1 默认旗标、storage-worker 在位）——主 wasm 4,258,809 B（md5 `484a669af1ba9f717bf4c54ca25e6ab1`），§8 预算 4,261,111 内、预算未动；verify_rustweb **ALL PASS（199 ✓ / 0 ✗）**。归档 `releases/484a669af1`（净版）；staging 注入天气双 key（仓外源 `~/ios-native/weather-keys.json`，指纹与部署前现网逐一一致，staging 部署后 shred 销毁）；deploy_api 部署至 canopies-moment 生产（deployment `ef237f13`）；verify_live 首跑 **LIVE == ARCHIVE**（sw 戳 + wasm md5 双同）；线上 index `__APP_CONFIG__` ×1、胶水指纹 `moment-web.f3d35a6689.js` 与 dist 一致。生产戳 `07cb6a0a69` → **`484a669af1`**（AF `d72d0f6fc4` → `f3d35a6689`），CONTEXT.md 戳记已同步（5ec2163）。
+- **部署段补改一笔**（448a43e）：verify_rustweb §20 双端容量锁取段自 MomentApp.swift 改指 MomentDiag.swift（拆分 B4 迁段漏改的消费方，沿革注在脚本内，锁值 2000 不变），经此 verify_rustweb ALL PASS。
+- **推送**：组版全笔 + §20 补改笔 + 本收口两笔以钥匙串经典 PAT 快进推送（禁 force），`git ls-remote` 与本地 HEAD 逐字一致为完成判据（推送后核）。
