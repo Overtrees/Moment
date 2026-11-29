@@ -206,7 +206,6 @@ fn SearchCapsule(
                             let _ = e.set_focus(true).await;
                         });
                     },
-                    style: "width:140px;height:40px;border:none;background:transparent;font-size:var(--font-15);color:var(--text-main);outline:none;font-family:inherit;",
                 }
             }
         } else {
@@ -2978,14 +2977,14 @@ fn ImagePage(
     closing: bool,
     on_back: EventHandler<()>,
 ) -> Element {
-    let title = crate::blocks::att_name_in_manifest(
+    let title_full = crate::blocks::att_name_in_manifest(
         &manifest.read(),
         req.file_id.as_deref().unwrap_or(""),
     )
     .filter(|s| !s.trim().is_empty())
     .unwrap_or_else(|| i18n::t("imgpage.untitled"));
     {
-        let title = title.clone();
+        let title = title_full.clone();
         use_hook(move || {
             if closing {
                 return;
@@ -3004,6 +3003,18 @@ fn ImagePage(
             });
         });
     }
+    // 标题呈现截断（用户 2026-11-26 定规、原生已
+    // 落；audit_full_20261129 F-1 Web 补齐）：真实
+    // 文件名超 12 字只显前 12 字 + …（仅呈现、单
+    // 行不折行）；IMGPAGE open 行记全名（上方
+    // title_full），与原生逐值对齐。
+    let title = if title_full.chars().count() > 12 {
+        let mut s: String = title_full.chars().take(12).collect();
+        s.push('…');
+        s
+    } else {
+        title_full
+    };
     let content_class = if closing {
         "page-content page-slide-out img-page-content"
     } else {

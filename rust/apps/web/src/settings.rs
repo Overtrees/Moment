@@ -281,7 +281,7 @@ pub(crate) fn SettingsView(
                 "{i18n::t(\"settings.title\")}"
             }
             div { class: "{content_class}",
-                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.appearance\")}" }
+                div { class: "section-header section-head-tight", "{i18n::t(\"settings.appearance\")}" }
                 div { class: "list-group",
                     div { class: "swipe-wrapper",
                         div { class: "list-item", style: "cursor:default;",
@@ -325,7 +325,7 @@ pub(crate) fn SettingsView(
                     }
                 }
                 div { class: "page-gap" }
-                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.data\")}" }
+                div { class: "section-header section-head-tight", "{i18n::t(\"settings.data\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_backup.call(()),
                         div { class: "item-left",
@@ -361,7 +361,7 @@ pub(crate) fn SettingsView(
                 // 行再拆用「手势速览」新键（同日续定、与
                 // 页标题分工）；行本体与数据卡原行逐字
                 // 同构，只改归属。
-                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.tips\")}" }
+                div { class: "section-header section-head-tight", "{i18n::t(\"settings.tips\")}" }
                 div { class: "backup-card",
                     div { class: "set-row", onclick: move |_| on_gestures.call(()),
                         div { class: "item-left",
@@ -374,7 +374,7 @@ pub(crate) fn SettingsView(
                     }
                 }
                 div { class: "page-gap" }
-                div { class: "section-header", style: "padding-top:4px;", "{i18n::t(\"settings.about\")}" }
+                div { class: "section-header section-head-tight", "{i18n::t(\"settings.about\")}" }
                 div { class: "backup-card",
                     div { class: "about-row",
                         div { class: "item-title", "{i18n::t(\"settings.version\")}" }

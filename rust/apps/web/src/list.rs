@@ -1381,11 +1381,11 @@ pub(crate) fn MemoRow(
                     {cover_el}
                     div { class: "img-body",
                         div { class: "img-text",
-                            div { class: "t", style: "display:flex;align-items:center;gap:6px;width:100%;",
+                            div { class: "t",
                                 span { class: "img-card-title-text", "{title_text}" }
                                 TagList { tags: summary.tags.clone() }
                             }
-                            div { class: "m", style: "display:flex;align-items:center;gap:6px;",
+                            div { class: "m",
                                 span { "{ago}" }
                                 span { class: "glass-label", style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;", "· {summary.preview}" }
                                 if let Some(et) = expand_text.clone() {

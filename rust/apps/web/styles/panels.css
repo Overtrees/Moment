@@ -294,6 +294,12 @@
    4px，与设置页同值同口径（全局表落法，不用内联
    样式）；仅当天节，历史节维持原距。 */
 .diag-today-head { padding-top: 4px; }
+/* 设置页节标题同值收口（audit_full_20261129
+   F-2）：settings.rs 四节标题原各挂内联
+   padding-top:4px，迁全局表修饰类，与
+   .diag-today-head 同值同口径、遵样式立规
+   （不用内联样式）。 */
+.section-head-tight { padding-top: 4px; }
 .diag-today { cursor: pointer; transition: transform var(--motion-fade) ease; }
 .diag-today:active { transform: scale(0.975); }
 /* 历史归档日期卡片纵列（feat_diag_archive_date_
