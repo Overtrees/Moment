@@ -554,13 +554,19 @@ struct PermissionsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var center = PermCenter()
-    // 语义字体喂点（fix_dynamic_type_follow：
-    // relativeTo = 被替样式本身、与 UIFontMetrics
-    // 同表）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：本页为设置页导航目标、同宿同
+    // 链，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革：
+    // relativeTo = 被替样式本身，现为派生 style；
+    // 派生与 UIFontMetrics 同表）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
 
     var body: some View {
         ChromeView(title: Lang.t("perm.title"),

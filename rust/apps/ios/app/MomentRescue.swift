@@ -29,21 +29,30 @@ struct RescueView: View {
     @StateObject private var ops = OpsDirectives.shared
     @StateObject private var ui = RescueUI()
     @EnvironmentObject private var langStore: LangStore
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：本页为根 ZStack 分流面、同宿
+    // 同链，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装，
     // impl_dynamic_type_full）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    // 语义字体喂点（fix_dynamic_type_follow：
-    // relativeTo = 被替样式本身、与 UIFontMetrics
-    // 同表）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
-    @ScaledMetric(relativeTo: .title)
-    private var f28: CGFloat = 28
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革：
+    // relativeTo = 被替样式本身，现为派生 style；
+    // 派生与 UIFontMetrics 同表）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f28: CGFloat {
+        FontFactory.scaledSize(28, style: .title)
+    }
 
     final class RescueUI: ObservableObject {
         @Published var shareURL: URL?
@@ -482,12 +491,18 @@ enum RescueCacheCleaner {
 // onChange 自动撤条（Library.dismissWatchdog）。
 struct WatchdogBar: View {
     @ObservedObject var library: Library
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：根 ZStack 同宿面，与 ListView
+    // 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
 
     var body: some View {
         HStack(spacing: 12) {

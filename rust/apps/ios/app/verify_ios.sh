@@ -6315,9 +6315,11 @@ echo "[36] 文字大小真跟随防回潮（Dynamic Type 全量实装，impl_dyn
 # 改判注（fix_dynamic_type_follow，2026-11-27）：
 # 「改走语义样式」一路已被 0.9.58 真机推翻——
 # 语义样式面改系统字号纹丝不动；现行口径见
-# [46]：SwiftUI 面一律 @ScaledMetric 喂点、
-# UIKit 面经 FontFactory + FontHub epoch 重
-# 刷。本条只锁数字字面防回潮，机制锁在 [46]。
+# [46]：SwiftUI 面一律喂点（编辑链 @Scaled
+# Metric、根宿主链 FontHub 派生，fix_home_
+# font_hub_follow 改判，见 DT46-7）、UIKit
+# 面经 FontFactory + FontHub epoch 重刷。
+# 本条只锁数字字面防回潮，机制锁在 [46]。
 DT_LIT=$(for f in MomentApp.swift MomentRescue.swift \
     MomentBridgeSettings.swift TitleTextField.swift; do
   tr '\n' ' ' < "$f"
@@ -7268,14 +7270,18 @@ fi
 # DT46-4 语义字体零残留：四文件（主 App / 桥
 # 设置 / 救援 / 权限）代码行内 .font(.样式 与
 # .font(.system(.样式 两式恒 0——语义样式通道
-# 已被真机推翻，全量改走 @ScaledMetric 喂点。
+# 已被真机推翻，全量改走喂点。改判注（fix_
+# home_font_hub_follow）：喂点形态两分——编
+# 辑链仍 @ScaledMetric、根宿主链改 FontHub
+# 派生（DT46-7）；本条只锁语义样式零残留、
+# 判定逻辑不变，ok 串随改判更新。
 SEM46=0
 for f in "$SRC" "$BSET" "$RESCUE" "$PERMF"; do
   SEM46=$((SEM46 + $(grep -v '^[[:space:]]*//' "$f" \
     | grep -cE '\.font\([[:space:]]*\.(caption2|caption|footnote|subheadline|callout|body|headline|title3|title2|title|largeTitle)\b|\.font\([[:space:]]*\.system\([[:space:]]*\.(caption2|caption|footnote|subheadline|callout|body|headline|title3|title2|title|largeTitle)\b')))
 done
 if [ "$SEM46" = 0 ]; then
-  ok "DT46-4 四文件语义字体零残留（全走 ScaledMetric 喂点）"
+  ok "DT46-4 四文件语义字体零残留（全走喂点：ScaledMetric / hub 派生）"
 else
   bad "DT46-4 语义字体残留 $SEM46 处（须改走喂点）"
 fi
@@ -7300,8 +7306,19 @@ fi
 # 名单独漏工厂文件、基数恰把「全遍减一」
 # 编码在内而无人察觉（本批已补接线，见
 # repay_patch_debt_3.md）。改集合对账：
-# 观察点按所属 struct 点名集 {EditorView,
-# EditorHeaderView, MdBlockView} 各恰一；
+# 观察点按所属 struct 点名集各恰一（集合
+# 沿革：原 {EditorView, EditorHeaderView,
+# MdBlockView} 三点为编辑链；fix_home_font_
+# hub_follow 起根宿主链 15 面同式接入——
+# ListView / ErrBadgeOverlay / DiagView /
+# DiagLogPage / CompactTitle / ChromeView /
+# SectionHeader / BackupSectionTitle /
+# SetRow / BackupRow / SettingsView /
+# BackupView / GesturesView / WeatherView /
+# LanguageView，名集共 18；根宿主链的派生
+# 喂点与零 ScaledMetric 残留由 DT46-7 锁，
+# 桥设置 / 权限 / 救援三文件的观察点不在
+# 本扫描面（$SRC only）、同归 DT46-7）；
 # 构建接线逐遍解析——主目标每遍输入集与
 # primary 集恒等期望集 E（本目录 *.swift
 # − appex 专属 MomentLiveOpsWidget.swift
@@ -7325,7 +7342,15 @@ for ln in open(src_path, encoding="utf-8").read().splitlines():
         continue
     if "@ObservedObject private var fontHub = FontHub.shared" in ln:
         obs[cur] = obs.get(cur, 0) + 1
-want_obs = {"EditorView": 1, "EditorHeaderView": 1, "MdBlockView": 1}
+want_obs = {"EditorView": 1, "EditorHeaderView": 1,
+            "MdBlockView": 1, "ListView": 1,
+            "ErrBadgeOverlay": 1, "DiagView": 1,
+            "DiagLogPage": 1, "CompactTitle": 1,
+            "ChromeView": 1, "SectionHeader": 1,
+            "BackupSectionTitle": 1, "SetRow": 1,
+            "BackupRow": 1, "SettingsView": 1,
+            "BackupView": 1, "GesturesView": 1,
+            "WeatherView": 1, "LanguageView": 1}
 if obs != want_obs:
     fail.append(f"observers {obs} != {want_obs}")
 WIDGET_ONLY = {"MomentLiveOpsWidget.swift"}
@@ -7373,6 +7398,104 @@ if [ "$DT46CODE" = 0 ] && has 'FontFactory.uiFont(' "$SRC"; then
   ok "DT46-6 FontHub 观察点名集 + 构建接线集合对账 + dynFont 委托在位"
 else
   bad "DT46-6 观察点/构建接线集合漂移或 dynFont 委托缺失"
+fi
+# DT46-7 根宿主链 hub 派生喂点锁（fix_home_
+# font_hub_follow）：根 ZStack 宿主（StatusBar
+# HostingController）整树——ListView + 设置
+# 族导航目标全集（SettingsView/SetRow 等族
+# 构件 + Backup/Gestures/Language/Diag/
+# BridgeSettings/Weather/Permissions 各页）
+# + 根面（RescueView / WatchdogBar / Err
+# BadgeOverlay）——喂点全数经 FontFactory
+# .scaledSize 以 FontHub traits 派生、每面
+# FontHub 观察恰一、@ScaledMetric 零残留
+# （diag_home_system_follow §4 根治：绕开
+# 环境穿透嵌套承载与 List 细胞物化两嫌疑）。
+# 判外面守恒：编辑链（独立 EditorHosting
+# Controller 承载 + FontHub 双通道既有）与
+# 图片页（独立 Image 承载）的 @ScaledMetric
+# 计数逐名守恒、不得被顺手改动。计数口径
+# 与 DT46-6 同法：顶层类型段内计数（列首
+# 类型声明切换归属、enum/extension/func 复
+# 位、注释行不计）。负对照：摘任一面观察行
+# 或任一喂点改回 @ScaledMetric 即红。
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" <<'PYEOF'
+import re, sys
+want = {
+    "ListView": 14, "ErrBadgeOverlay": 6,
+    "DiagView": 7, "DiagLogPage": 2,
+    "CompactTitle": 1, "ChromeView": 1,
+    "SectionHeader": 1, "BackupSectionTitle": 1,
+    "SetRow": 3, "BackupRow": 4,
+    "SettingsView": 5, "BackupView": 6,
+    "GesturesView": 3, "WeatherView": 5,
+    "LanguageView": 2, "BridgeSettingsView": 5,
+    "PermissionsView": 2, "RescueView": 5,
+    "WatchdogBar": 2,
+}
+want_sm = {
+    "EditorView": 14, "EditorHeaderView": 8,
+    "MdBlockView": 2, "BlockRow": 5,
+    "CardBlockView": 6, "GalleryBlockView": 5,
+    "ListBlockView": 4, "MdCalloutView": 3,
+    "ImgTextBlockView": 3, "AttachmentRow": 3,
+    "ImageBlockView": 1, "VideoBlockView": 1,
+    "MusicPillView": 1, "MdPreviewView": 1,
+    "MdMathView": 1, "AttachmentBlockView": 1,
+    "ImagePageView": 1,
+}
+want_tot = [60, 0, 0, 0]
+der, obs, sm = {}, {}, {}
+fail = []
+for idx, p in enumerate(sys.argv[1:5]):
+    cur = None
+    tot = 0
+    for ln in open(p, encoding="utf-8").read().splitlines():
+        m = re.match(
+            r"(?:private\s+)?(struct|final class|class"
+            r"|enum|extension|func)\s+(\w+)", ln)
+        if m:
+            cur = m.group(2) if m.group(1) in (
+                "struct", "final class", "class") else None
+        if ln.strip().startswith("//"):
+            continue
+        if "@ScaledMetric(relativeTo" in ln:
+            tot += 1
+            if cur:
+                sm[cur] = sm.get(cur, 0) + 1
+        if "FontFactory.scaledSize(" in ln:
+            if cur:
+                der[cur] = der.get(cur, 0) + 1
+        if "@ObservedObject private var fontHub" in ln:
+            if cur:
+                obs[cur] = obs.get(cur, 0) + 1
+    if tot != want_tot[idx]:
+        fail.append(
+            f"{p} ScaledMetric total {tot} != {want_tot[idx]}")
+for name, n in want.items():
+    if der.get(name, 0) != n:
+        fail.append(f"{name} derived {der.get(name, 0)} != {n}")
+    if obs.get(name, 0) != 1:
+        fail.append(f"{name} fontHub obs {obs.get(name, 0)} != 1")
+    if sm.get(name, 0) != 0:
+        fail.append(f"{name} ScaledMetric residue {sm.get(name, 0)}")
+for name, n in want_sm.items():
+    if sm.get(name, 0) != n:
+        fail.append(
+            f"{name} ScaledMetric {sm.get(name, 0)} != {n} (判外面守恒)")
+for f in fail[:5]:
+    print("DT46-7:", f)
+if len(fail) > 5:
+    print(f"DT46-7: …共 {len(fail)} 处漂移")
+sys.exit(1 if fail else 0)
+PYEOF
+)
+DT467CODE=$?
+[ -n "$DT467OUT" ] && echo "$DT467OUT" | sed 's/^/  /'
+if [ "$DT467CODE" = 0 ]; then
+  ok "DT46-7 根宿主链喂点全数 hub 派生 + 每面观察恰一 + ScaledMetric 零残留（判外面计数守恒）"
+else
+  bad "DT46-7 根宿主链 hub 派生喂点漂移"
 fi
 
 echo "[47] 撤销体系机制锁（E2 impl_editor_undo_e2：漏斗单点 / 爆发合并·去重·钳制 / 选区恢复 / 快捷面单轨）"
@@ -12931,7 +13054,11 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # （B2 已落、本组改判为恒锁：灰字回潮即红）。
 # HB91-3 搜索图标：专用喂点 searchIconIn=18 /
 # searchIconOut=20 各定义恰一、消费恰一；两图标
-# 不再借 f15/f17（恒小 3 回潮即红）。
+# 不再借 f15/f17（恒小 3 回潮即红）。改判注
+# （fix_home_font_hub_follow）：喂点定义形态
+# 由 @ScaledMetric 存储属性改 hub 派生计算属
+# 性，定义锁改锚派生式（基准 18/20 与样式
+# subheadline/body 不变、消费恰一不变）。
 HB91OUT=$(python3 - "$SRC" "$FF46" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -12949,9 +13076,9 @@ if src.count("weight: FontFactory.weight650") != 4:
     problems.append("weight650 consumers != 4 (titleRow/square/imageCard/weather)")
 if src.count("T.glassLabelAccent") < 3:
     problems.append("chip accent consumers < 3")
-if src.count("private var searchIconIn: CGFloat = 18") != 1:
+if src.count("FontFactory.scaledSize(18, style: .subheadline)") != 1:
     problems.append("searchIconIn definition != 1")
-if src.count("private var searchIconOut: CGFloat = 20") != 1:
+if src.count("FontFactory.scaledSize(20, style: .body)") != 1:
     problems.append("searchIconOut definition != 1")
 if src.count("size: searchIconIn,") != 1:
     problems.append("searchIconIn consumer != 1")
