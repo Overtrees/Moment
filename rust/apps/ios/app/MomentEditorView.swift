@@ -266,7 +266,7 @@ struct BlockRow: View {
                         // 44 命中槽压正文——封顶 30（槽
                         // 内余量 7/侧），命中域 44 与默
                         // 认档逐值不变。
-                        .font(.system(size: min(f22, 30)))
+                        .font(FontFactory.font(size: min(f22, 30), weight: .regular))
                         .foregroundStyle(block.checked
                             ? T.checkChecked : T.checkBorder)
                         // M27：勾选过渡 0.15s（Web
@@ -456,7 +456,7 @@ struct BlockRow: View {
                 // 与 Rust Web 均为兜底段落）：显示
                 // children 文本拼接，不露开发文案。
                 Text(block.text)
-                    .font(.system(size: f14))
+                    .font(FontFactory.font(size: f14, weight: .regular))
                     .foregroundStyle(T.textMain)
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
@@ -470,11 +470,11 @@ struct BlockRow: View {
                 // 传），本支只改呈现、不动 node。
                 VStack(alignment: .leading, spacing: 4) {
                     Text(block.type)
-                        .font(.system(size: f11, weight: .regular))
+                        .font(FontFactory.font(size: f11, weight: .regular))
                         .foregroundStyle(.secondary)
                     if !block.text.isEmpty {
                         Text(block.text)
-                            .font(.system(size: f14))
+                            .font(FontFactory.font(size: f14, weight: .regular))
                             .foregroundStyle(T.textMain)
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
@@ -2186,12 +2186,12 @@ struct EditorView: View {
     private var slashEmptyState: some View {
         VStack(spacing: 0) {
             Image(systemName: Icons.magnifyingglass)
-                .font(.system(size: f28))
+                .font(FontFactory.font(size: f28, weight: .regular))
                 .foregroundStyle(
                     T.textSecondary.opacity(0.45))
                 .padding(.bottom, 8)
             Text(Lang.t("slash.no_match"))
-                .font(.system(size: f13))
+                .font(FontFactory.font(size: f13, weight: .regular))
                 .foregroundStyle(T.textSecondary)
             HStack(spacing: 4) {
                 Text(Lang.t("slash.empty_hint_lead"))
@@ -2202,7 +2202,7 @@ struct EditorView: View {
                 slashKbd("yykp")
                 Text(Lang.t("slash.empty_hint_3"))
             }
-            .font(.system(size: f11))
+            .font(FontFactory.font(size: f11, weight: .regular))
             .foregroundStyle(T.textSecondary)
             .opacity(0.75)
             .padding(.top, 8)
@@ -2260,9 +2260,28 @@ struct EditorView: View {
                              size: CGFloat,
                              weight: Font.Weight,
                              color: Color) -> Text {
+        // 字体走工厂出口（fix_search_text_font_
+        // factory）：旧 .system(size:weight:) 裸构
+        // 造不响应 legibility；入参 size 为已缩放
+        // 喂点、工厂 SwiftUI 出口不二次缩放。
+        // Font.Weight → UIFont.Weight 同名档映射
+        // （工厂出口的入参域）。
+        let uiWeight: UIFont.Weight
+        switch weight {
+        case .ultraLight: uiWeight = .ultraLight
+        case .thin: uiWeight = .thin
+        case .light: uiWeight = .light
+        case .medium: uiWeight = .medium
+        case .semibold: uiWeight = .semibold
+        case .bold: uiWeight = .bold
+        case .heavy: uiWeight = .heavy
+        case .black: uiWeight = .black
+        default: uiWeight = .regular
+        }
         func seg(_ s: String) -> AttributedString {
             var a = AttributedString(s)
-            a.font = .system(size: size, weight: weight)
+            a.font = FontFactory.font(size: size,
+                                      weight: uiWeight)
             a.foregroundColor = color
             return a
         }
@@ -2270,7 +2289,7 @@ struct EditorView: View {
             text, SlashCmds.normQuery(query))
         guard let mid else { return Text(seg(text)) }
         var m = AttributedString(mid)
-        m.font = .system(size: size, weight: .bold)
+        m.font = FontFactory.font(size: size, weight: .bold)
         m.foregroundColor = T.textMain
         m.backgroundColor = T.fillAccent18
         return Text(seg(pre) + m + seg(post))
@@ -2288,7 +2307,7 @@ struct EditorView: View {
                 Image(systemName: cmd.icon)
                     // 字形封顶（impl_dt_layout_resilience）：
                     // 同 menuItem 口径，封顶至槽宽 24。
-                    .font(.system(size: min(f20, 24)))
+                    .font(FontFactory.font(size: min(f20, 24), weight: .regular))
                     .foregroundStyle(T.accent)
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
@@ -2304,7 +2323,7 @@ struct EditorView: View {
                             // 2/6、胶囊 glass-control 底 +
                             // 0.5 glass-control 边。
                             Text(Lang.t("slash.recent_pill"))
-                                .font(.system(size: f11))
+                                .font(FontFactory.font(size: f11, weight: .regular))
                                 .foregroundStyle(T.glassLabel)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -2383,7 +2402,7 @@ struct EditorView: View {
                         get: { ui.linkDraft },
                         set: { ui.linkDraft = $0
                                ui.linkError = false }))
-                .font(.system(size: f14))
+                .font(FontFactory.font(size: f14, weight: .regular))
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -2406,7 +2425,7 @@ struct EditorView: View {
                 .onSubmit { submitLinkForm() }
             if ui.linkError {
                 Text(Lang.t("slash.link_invalid"))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.danger)
             }
             HStack(spacing: 8) {
@@ -3124,7 +3143,7 @@ private func titleCapsule(compact: Bool) -> some View {
         // display:none 的等价），不留占位、不外漏。
         if !compact {
             Text(metaLine)
-                .font(.system(size: f10))
+                .font(FontFactory.font(size: f10, weight: .regular))
                 .foregroundStyle(T.textSecondary)
                 .lineLimit(1)
         }
@@ -3300,7 +3319,7 @@ private var metaLine: String {
                     .tracking(-0.3)
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("bg.sub"))
-                    .font(.system(size: f13))
+                    .font(FontFactory.font(size: f13, weight: .regular))
                     .foregroundStyle(
                         T.textMain.opacity(0.7))
             }
@@ -3356,13 +3375,13 @@ private var metaLine: String {
                     VStack(spacing: 2) {
                         HStack(spacing: 6) {
                             Image(systemName: Icons.trash)
-                                .font(.system(size: f20))
+                                .font(FontFactory.font(size: f20, weight: .regular))
                             Text(Lang.t("bg.remove"))
                                 .font(.system(size: f15, weight: .bold))
                                 .tracking(-0.1)
                         }
                         Text(Lang.t("bg.note"))
-                            .font(.system(size: f11))
+                            .font(FontFactory.font(size: f11, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
                     .foregroundStyle(T.dangerBright)
@@ -3600,7 +3619,7 @@ private var metaLine: String {
             // iOS 口径改写（Web 原文是浏览器打印口径、
             // 不适用，已登记改判）。
             Text(Lang.t("export.pdf_file_note"))
-                .font(.system(size: f10))
+                .font(FontFactory.font(size: f10, weight: .regular))
                 .lineSpacing(f10 * 0.45)
                 .foregroundStyle(T.textSecondary)
                 .frame(maxWidth: .infinity,
@@ -3671,12 +3690,12 @@ private var metaLine: String {
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(detail)
-                        .font(.system(size: f11))
+                        .font(FontFactory.font(size: f11, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
                 Spacer()
                 Text("›")
-                    .font(.system(size: f19))
+                    .font(FontFactory.font(size: f19, weight: .regular))
                     .foregroundStyle(T.placeholderStrong)
                     .padding(.leading, 4)
             }
@@ -3706,7 +3725,7 @@ private var metaLine: String {
                     // title3 字形在大字号档达 ≈63pt、溢出
                     // 24 槽压住标题文字——封顶至槽宽 24，
                     // 槽与行几何不动、默认档逐值不变。
-                    .font(.system(size: min(f20, 24)))
+                    .font(FontFactory.font(size: min(f20, 24), weight: .regular))
                     .foregroundStyle(danger ? T.danger
                                      : (iconColor ?? T.accent))
                     .frame(width: 24, height: 24)
@@ -3718,14 +3737,14 @@ private var metaLine: String {
                                          : T.textMain)
                     if let sub {
                         Text(sub)
-                            .font(.system(size: f11))
+                            .font(FontFactory.font(size: f11, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
                 }
                 Spacer()
                 if chevron {
                     Text("›")
-                        .font(.system(size: f18))
+                        .font(FontFactory.font(size: f18, weight: .regular))
                         .foregroundStyle(
                             T.textSecondary.opacity(0.45))
                 }
@@ -3925,12 +3944,12 @@ private var metaLine: String {
                         } label: {
                             HStack(spacing: 8) {
                                 Text("↗")
-                                    .font(.system(size: f14))
+                                    .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(
                                         T.textSecondary)
                                 Text(memo.title.isEmpty
                                      ? Lang.t("editor.untitled") : memo.title)
-                                    .font(.system(size: f14))
+                                    .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(T.linkBlue)
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
@@ -4124,7 +4143,7 @@ private var metaLine: String {
             Image(systemName: Icons.rectangleSplit2x1)
                 // 字形封顶（impl_dt_layout_resilience）：
                 // 同 menuItem 口径，封顶至槽宽 24。
-                .font(.system(size: min(f17, 24)))
+                .font(FontFactory.font(size: min(f17, 24), weight: .regular))
                 .foregroundStyle(T.accent)
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
@@ -4132,7 +4151,7 @@ private var metaLine: String {
                     .font(.system(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("menu.twopane_sub"))
-                    .font(.system(size: f11))
+                    .font(FontFactory.font(size: f11, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
             Spacer()
