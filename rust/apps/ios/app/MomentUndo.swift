@@ -201,12 +201,37 @@ struct UndoHistoryCore<Payload> {
     /// 撤销一步：弹撤销栈顶为应用目标，当前态压
     /// 重做栈（去重/钳制同 appendRedo）；断链。
     /// 栈空返回 nil（调用方无操作）。
+    ///
+    /// 同态前缀跳步（fix_undo_view_sync_step7）：
+    /// 栈顶条目键 == 当前键时应用它无任何变化——
+    /// 会话锚在「编辑后辞焦再入」时以当前态入栈、
+    /// 其后无新编辑即成栈顶，下一次撤销先消费它
+    /// 呈「无事发生」（0.9.76 真机实证：菜单撤销
+    /// 步行 focus=@0+0、文档不动）。步进前整段丢
+    /// 弃同态前缀（step-skip 行留痕），只对第一个
+    /// 异态条目走既有步进口径：一次调用恰一步可
+    /// 见变化、当前态只压 redo 一次；全同态则栈
+    /// 抽干返回 nil、redo 不动（无事发生不伪造重
+    /// 做尾）。判据 = 规范键相等（与去重同源），
+    /// 不看载荷。
     mutating func performUndo(
         currentPayload: Payload, currentKey: String,
         currentSel: UndoSel?) -> UndoEntry<Payload>? {
+        var skipped = 0
+        while let top = undoStack.last,
+              top.key == currentKey {
+            undoStack.removeLast()
+            skipped += 1
+        }
+        if skipped > 0 {
+            eventSink?("step-skip side=undo "
+                       + "n=\(skipped)")
+        }
         guard let target = undoStack.popLast()
         else {
-            eventSink?("step-empty side=undo")
+            if skipped == 0 {
+                eventSink?("step-empty side=undo")
+            }
             return nil
         }
         appendRedo(UndoEntry(payload: currentPayload,
@@ -218,12 +243,28 @@ struct UndoHistoryCore<Payload> {
 
     /// 重做一步：弹重做栈顶为应用目标，当前态压
     /// 撤销栈（去重/钳制同 appendUndo）；断链。
+    /// 同态前缀跳步同 performUndo（重做侧镜像：
+    /// 键 == 当前键的重做条目应用无变化、整段丢
+    /// 弃后只走第一个异态条目，全同态返回 nil、
+    /// undo 不动）。
     mutating func performRedo(
         currentPayload: Payload, currentKey: String,
         currentSel: UndoSel?) -> UndoEntry<Payload>? {
+        var skipped = 0
+        while let top = redoStack.last,
+              top.key == currentKey {
+            redoStack.removeLast()
+            skipped += 1
+        }
+        if skipped > 0 {
+            eventSink?("step-skip side=redo "
+                       + "n=\(skipped)")
+        }
         guard let target = redoStack.popLast()
         else {
-            eventSink?("step-empty side=redo")
+            if skipped == 0 {
+                eventSink?("step-empty side=redo")
+            }
             return nil
         }
         appendUndo(UndoEntry(payload: currentPayload,
