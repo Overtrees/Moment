@@ -84,7 +84,7 @@ verify 红集对账零新红）。
   本批定：并入设置文件或天气二期）。中。（已落，记录见四之十二）
 - B12：段 2+3+4 数据层 → MomentLibrary.swift。高（Library 消费面最广、
   桥直读，单独成批且只做这一件事）。（已落，记录见四之十三）
-- B13：段 18+19+20+21 编辑器视图族 → MomentEditorView.swift。高。
+- B13：段 18+19+20+21 编辑器视图族 → MomentEditorView.swift。高。（已落，记录见四之十四）
 - B14（末批）：段 15+16 EditorModel → MomentEditorModel.swift。最高
   （4,151 行单类、状态共享最密），全文件其余段落定后最后动。
 
@@ -1061,6 +1061,142 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   ~/workspace/.scratch/b12（落码前三文件备份、段文本、
   基线/首跑/复跑/负对照/终跑输出、双轮扫掠脚本与结
   果、构建登记脚本、删除行存证全量留存）。
+
+## 四之十四、B13 落地记录（分支 refactor/godfile-split-b13，基线 1968d07）
+
+- 段界（符号锚）：段 18+19+20+21 = 基线 MomentApp.swift
+  第 5068–9211 行（起于 CardEditSheets 文档注释、终于
+  EditorHeaderView 闭合），共 4,144 行，sha256
+  `9c386a4ba1bb4f35978f3c95945ae7a47af38597e4a1e6efd57272c30eebeab1`。
+  段内顶层声明恰 5 个：CardEditSheets / BlockRow /
+  scalarPrefix / EditorView / EditorHeaderView。段前邻 =
+  DragPressEngine 墓碑注释（留 $SRC）、段后邻 = 首页派
+  生 extension MemoItem（留 $SRC）。
+- 搬移恒等：新文件 MomentEditorView.swift 4,154 行 = 文
+  件头 10 行（沿革注释 + import Foundation/SwiftUI/
+  UIKit/UniformTypeIdentifiers；段内 UTType 直用 1 处）
+  + 段原文 4,144 行，尾段（第 11 行起）sha256 与段哈希
+  逐值恒等；MomentApp.swift 13,813 → 9,668 行，git diff
+  纯删 4,145 行（段 4,144 + 接缝空行 1）、零新增，以备
+  份重构期望文件 cmp 逐字节一致，接缝 = Drag 注释 + 空
+  行 + 首页派生节注释。
+- 段耦合普查：@ScaledMetric 27（EditorView 14 /
+  EditorHeaderView 8 / BlockRow 5）；fontHub 观察
+  EditorView、EditorHeaderView 各 1；@State 仅
+  @StateObject 与一处注释（禁区安全）；段内 min(f…)
+  封顶 5 处与 DT36-2 首组四 spec 恰合。
+- 构建登记：build-app2.sh 纯增 106 行、零删改——全 52
+  主遍次级输入各加 MomentEditorView.swift 一行、自有
+  primary 遍（editorview.o）、主链接行加 editorview.o；
+  各文件提及数齐 53。DT46-6 同口径：53 主遍输入集全 ==
+  目录派生期望集 E、widget 两遍以输入集判别未动（补规七）。
+- verify 改判总账（新文件变量 EVIEW，定义块置 LIBRARY
+  之后，变量名已普查与 EVSTART 等无同名覆盖）：
+  - 计数锁 52→53：grep -c 检查值 27 处、ok 串 21 处、
+    TS95 python `!= 52` 与消息、GS110-2 注释改判（52 遍
+    次级 + primary = 53）；沿革链续句四处（CS88 ok 串、
+    GS93-2 注释链、TS95-7 注释、B16-23 后置注释）。
+  - $CODE 派生面扩为四文件拼接（+$EVIEW）；errBadgeLayer
+    负腿同行折入两文件。
+  - 取段改指 $EVIEW：前提组 hstart/hend/HDR/HDR2（hend
+    无后继以文件尾兜底）、BROW、BR、LF、MP、CAP、HDR、
+    HDR29、HDR36（尾锚在 $EVIEW 无对、抽至文件尾等价）、
+    EDHDR、WC（T17-11）、SL（J20-13）、ACTSEG、ent
+    （T26-3）、CW、DOCKDEF、EXP29、FIN29、CT37、
+    E43SEG_ESC、SLASHROW、EB63SEG_DS、EB63SEG_SL、
+    OL66、SBEDT。
+  - IB 尾锚改判（两处：R21-6、S23-7）：EditorHeaderView
+    随段迁出后，IB（ImageBlockView 段，留 $SRC）尾锚由
+    EditorHeaderView 改判其后继 extension MemoItem（三
+    腿命中皆在 ImageBlockView 本体、锁内容不变）。
+  - 直查/计数改指 $EVIEW（逐处注沿革）：AUD-C-04
+    EVSTART/EVLANG、J14-5 两打点腿、J14-6 三腿、
+    PFSEG_EDIT、段距前提组 gap/VStack 两腿、拾起框前
+    提组 (dim−8)/dim 腿、#52 斜杠两腿（负腿折入两文
+    件）、J1-2 五腿（负腿折入）、J1-7 形态腿、T15-4
+    三腿、T15-8 三腿、T17-9 两腿、T17-11 原点账两腿、
+    T17-12 155 两计数 + viewH 三腿（168 零残留两腿改
+    两文件合计恒 0）、J20-1 三腿、J20-3 两腿、J20-4
+    公式两腿（slashAnchorX/SLASH 打点在 EditorModel
+    留 $SRC）、J20-5 四腿、J20-14、R21-9 两三元腿
+    （写死负腿同扩）、S23-8 menuPanelH 腿（撑满负腿
+    同扩）、T24-12 同源计数 + titleGeometry 腿、B25-5
+    三腿、B25-U4a-5 五腿、B25-U4a-6 调用腿、F29-2 四
+    计数腿（旧喂入零腿改两文件合计恒 0）、F29-6 两计
+    数腿、F29-7 三计数腿、E4-3 两腿、M33-3、M33-5
+    allowVideo 计数（UTType/loadFileRepresentation 留
+    $SRC）、DT36-5 正腿（零腿改两文件合计恒 0）、
+    DT36-6 四计数腿、DT36-7 216/246 两腿、TC37-2 计
+    数、IPAD39-2 两腿、IPAD39-3 计数、IPAD39-4 两腿、
+    E47-5 onUndoKey 接线腿（keyboardZ 留 $SRC）、
+    EB63-5 四腿、EB63-6 调用计数、U68-2 三腿、U68-4
+    五腿、PD71-8 双消费两腿、PD72-5 分发两腿、
+    SA78-2 safeBottom 写点、SA78-3 键盘式、SA78-4 顶
+    59、GA77-2 消费计数、DT46-1 SF46A 改自 $EVIEW 计
+    数（白名单 2 随 capsuleHeight 同迁）。
+  - 合计改判（同行算术和式）：R21-4 旧判别零残留两腿
+    两文件合计恒 0 + 共消费腿改指、CG66-4
+    cardMenuTypes.contains 三文件合计恒 2、R31-2
+    panel 计数三文件合计恒 3（清零腿同扩）、R31-3
+    pill 五文件合计恒 15、R31-8 Capsule/Circle 含
+    $EVIEW 合计恒 9/8、R31-9（4/14 改指 $EVIEW；
+    6/10/18 改判含 $EVIEW 合计恒 5/3/0；1.5 改判
+    $SRC+$MDVIEWS+$EVIEW 合计恒 2）、M33-4 调用计数
+    两文件合计恒 3 + movie 判据腿改指、DM45-2
+    onAccent 四文件合计恒 5、DM45-7 checkBorder 三
+    文件合计恒 2、IPAD39-1 600 三文件合计恒 2、
+    IPAD39-7 fileImporter 三文件合计 ≥2、IPAD39-8
+    46 四文件合计恒 8、X50-6 令牌四文件合计恒 7 +
+    覆盖判定计数改指、SA78-2 底读六文件合计恒 10 /
+    顶读六文件合计恒 0、SA78-3 裸式两文件合计恒 5、
+    SA78-4 三零腿两文件合计恒 0、SB-19 inputChanged
+    两文件去注释合计恒 8 + bandTriggerProbe 两腿改
+    自 SBAPP2E、U68-8 两写腿改指 + 负腿同扩。
+  - python 普查面扩：E47-1 行集扩 $SRC+$ETEXT+$EVIEW
+    拼接（菜单两入口随 EditorHeaderView 同迁、点名集
+    与归名口径不变）；CE86 源扩 $SRC+$BVIEWS+$EVIEW
+    拼接、CE86B 源扩 $SRC+$EVIEW 拼接（计数与零残留
+    期望不变）；TM85 源已含 $EVIEW 拼接，ImgText 段
+    尾锚由 extension MemoItem 改判 $EVIEW 首声明
+    struct CardEditSheets（B9 的「抽至拼接尾」口径随
+    拼接序变更失效，锚前仅新文件头、计数期望不变）；
+    DT46-5 同行加 $EVIEW 项（总量恒 9）；DT46-6 argv
+    增 $EVIEW、切片 [4:8]→[4:9]；DT46-7 argv 增
+    $EVIEW、切片 [1:16]→[1:17]、want_tot 改判
+    [1,0,0,0,1,1,0,0,0,0,7,23,0,0,0,27]（$SRC
+    ScaledMetric 28−27=1 仅 ImageBlockView）；DT36-1
+    普查文件集扩 MomentEditorView.swift（白名单 2 处
+    随 capsuleHeight 同迁、口径不变）；DT36-2 首组四
+    spec 整组改自 $EVIEW 计数。
+  - 判外注记：F30 census / F30MR25 / HM65 / R19-15 /
+    SK89 / DV90 / HB91 / TP70——python 普查源内段内
+    字面虽有下降，逐锁核对其锚与计数域皆不涉段内落
+    点（F30 census 锚在 ListView、SK89/DV90 body 提
+    取在 $BVIEWS、HB91 段内检查为零残留式、TP70 段
+    归属计数口径不变），全跑实证不红、锁不动。
+- 补规三机械扫掠：壳面 1,092 模式 + python 面 66 块
+  （双通道提取防嵌套引号吞模式），计数下降 148 条逐
+  一对账至上列改指/合计/扩面/判外，余皆泛词碎片提取
+  伪影；首跑 758 ✓ / 82 ✗（环境红 6 + 新红 76）→ 逐
+  组处置后终跑收口。
+- 新组 [111] GS111：-1 编辑器视图族单点落位（五锚
+  $SRC 恒 0 / $EVIEW 恒 1）、-2 构建接线（53 遍 +
+  editorview.o ×2 + primary 在位）；ALL PASS 清单同
+  步增 [111]。
+- 双跑对账：基线（B12 worktree）832 ✓ / 6 ✗（产物缺
+  失类环境红）→ B13 终跑 834 ✓ / 6 ✗；红集逐字一致，
+  绿差集恰 = 计数改判 ok 串（52→53，21 条）+ GS111
+  新组 2 绿，棘轮同值 CNT=406 / FLOOR=34 / PRES=1408。
+- 负对照两件（落码后文件副本突变、副本还原后
+  sha256 恒等）：EditorView 定义桩回植 $SRC →
+  GS111-1 恰红；摘一遍 MomentEditorView.swift 次级
+  登记（53→52）→ GS111-2 + DT46-6 恰红。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+- 操作注记：本批备份与各跑输出按补规六置持久目录
+  ~/workspace/.scratch/b13（落码前三文件备份、段文
+  本、基线/首跑/三轮复跑/负对照/终跑输出、扫掠脚本
+  与结果、计数锁与构建登记脚本、落码后副本全量留存）。
 
 ## 五、留账
 
