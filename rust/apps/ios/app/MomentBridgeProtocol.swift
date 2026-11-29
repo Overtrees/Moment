@@ -56,7 +56,21 @@ enum BridgeProto {
     /// ops 层 + 两段提交 + 事前用户指令 + 恢复
     /// 前强制再快照，本体在 MomentBridgeRestore
     /// .swift）——清单合计 37 件，manifestHash
-    /// 随之更新（1c2fe22e…）。新错误码：
+    /// 随之更新（1c2fe22e…）。M3c 入册：运维
+    /// 命令四件（ops_command_preview / issue /
+    /// revoke / status——单机限时、只能收紧的
+    /// 桥命令投递面，本体在 MomentBridgeOps
+    /// .swift 的 BridgeOpsCommandStore；issue /
+    /// revoke 为 ops 层 + 两段提交，preview /
+    /// status 为 read 级）+ 救援两件（rescue_
+    /// clear_caches / rescue_open_readonly——
+    /// R3/R2 本地动作的桥适配，ops 层 + 两段
+    /// 提交；open_readonly 仅安全模式可调、入
+    /// 安全模式受限集，与 rescue_try_normal_
+    /// start 同族）——清单合计 43 件，
+    /// manifestHash 随之更新（f03d9c45…，规
+    /// 范式复算值，待下版装机桥自办实读复核，
+    /// 与快照批改法一致）。新错误码：
     /// snapshot_not_found（目标快照不在清单或
     /// 已被保留策略清掉）；恢复链失败复用既有
     /// snapshot_failed。安全模式受限集不收本
@@ -96,9 +110,15 @@ enum BridgeProto {
         "ops_get_sources",
         "ops_refresh",
         "ops_validate",
+        "ops_command_preview",
+        "ops_command_issue",
+        "ops_command_revoke",
+        "ops_command_status",
         "rescue_status",
         "rescue_try_normal_start",
         "rescue_arm_safe_mode",
+        "rescue_clear_caches",
+        "rescue_open_readonly",
         "settings_get",
         "settings_set_language",
         "settings_set_toggle",

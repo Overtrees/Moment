@@ -994,6 +994,20 @@ final class Library: ObservableObject {
     /// lastRescue）。
     private func judgePreviousLaunch() {
         bootAppliedOps = OpsDirectives.cached()
+        // 桥运维命令合并（M3c，方案 §6.2b 消费
+        // 点前移）：启动判定读合并指令（源头缓
+        // 存 ∪ 未到期桥命令，合并单点在
+        // BridgeOpsCommandStore.merged，只能收
+        // 紧）；在位即记消费账 + LAUNCH 摘要行
+        // （与 lastRescue 并列可查）。命令文件
+        // 已在本地时断网照样生效，无网络依赖。
+        if let bcmd = BridgeOpsCommandStore
+            .noteAppliedAtLaunch() {
+            bootAppliedOps = BridgeOpsCommandStore
+                .merged(bootAppliedOps, bcmd)
+            DiagLog.shared.log(.info,
+                "LAUNCH bridgeOps=\(bcmd.commandId)")
+        }
         var s = LaunchSentinelStore.load()
         if s.busy {
             let prevStep = s.step.isEmpty ? "?" : s.step
