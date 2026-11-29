@@ -2085,9 +2085,11 @@ final class Library: ObservableObject {
     }
 
     /// 桥快照恢复提交点（M3，与用户导入同一条
-    /// 链的内部同路：validateBackup 整包校验 →
-    /// importBackup validate-then-swap 换库 →
-    /// reload 呈现重载 → FFI 直读对账）。与
+    /// 链的内部同路：validateBackupOwn 整包校验 →
+    /// importBackupOwn validate-then-swap 换库 →
+    /// reload 呈现重载 → FFI 直读对账）。与用户
+    /// 导入的分工只在读取面：本路走 Own 面（自产
+    /// 包不设体积限额，fix_backup_zip_cap）。与
     /// commitStagedImport 的分工：后者吃暂存路
     /// 径 + 备份页记账/实况/统计回执；本路吃桥快
     /// 照 zip 路径，回执只走对账值，记账以
@@ -2107,7 +2109,7 @@ final class Library: ObservableObject {
             return .failed(reason: "closed")
         }
         do {
-            _ = try lib.validateBackup(
+            _ = try lib.validateBackupOwn(
                 zipPath: zipPath)
         } catch {
             DiagLog.shared.log(.error,
@@ -2117,7 +2119,7 @@ final class Library: ObservableObject {
         }
         let result: String
         do {
-            result = try lib.importBackup(
+            result = try lib.importBackupOwn(
                 zipPath: zipPath)
         } catch {
             recordOp(kind: "import", ok: false,

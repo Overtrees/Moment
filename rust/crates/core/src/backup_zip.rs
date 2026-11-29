@@ -1,6 +1,14 @@
 //! 备份 ZIP 的读写：包结构 = memos.json + manifest.json +
-//! attachments/<id> 原始字节。上限沿用原版备份校验（包 50MiB /
-//! 条目 3000 / 单文件 50MiB / 解压总量 200MiB），超限直接拒绝。
+//! attachments/<id> 原始字节。体积限额按读取面分级（见
+//! [`BackupReadPolicy`]）：外来文件沿用原版校验限额（条目
+//! 3000 / 单文件 50MiB / 解压总量 200MiB）防解压炸弹；自产
+//! 包（桥快照铸造/回读/恢复）不限额——限额若加在自产面，
+//! 库长过限额当天导出与快照即被自己的校验拒（2026-11-29
+//! 桥验收实证：52MiB 自产 zip 回读 TooLarge、全部写前快照
+//! 门瘫痪，见 docs/reports/fix_backup_zip_cap.md）。
+//! 旧「整包 50MiB」限额已删：压缩后字节数不是风险维度
+//! （字节在调用方已整段驻留内存，膨胀风险由解压总量计
+//! 账单独管），且它正是顶穿点。
 //! 本模块只依赖 zip 的 deflate（纯 Rust 后端），可在 wasm 目标
 //! 下编译——Web 端与原生端共用同一套包格式代码。
 
@@ -10,10 +18,32 @@ use std::io::{Cursor, Read, Write};
 use crate::backup::{BackupFile, Manifest};
 use crate::migrate::MigrationStats;
 
-pub const MAX_ZIP_BYTES: u64 = 50 * 1024 * 1024;
+/// 外来文件限额（仅 [`BackupReadPolicy::External`] 生效）：
+/// 解压炸弹防线——条目数、单条目解压后大小、全部内容解压
+/// 后总量。内存里成包的体积与库本体同阶，这三项管的是
+/// 「小文件解压成大内存」的放大比，不是库的合法规模。
 pub const MAX_ENTRIES: usize = 3000;
 pub const MAX_ENTRY_BYTES: u64 = 50 * 1024 * 1024;
 pub const MAX_EXPANDED_BYTES: u64 = 200 * 1024 * 1024;
+
+/// 备份包读取面分级：同一个解析器、两套限额口径，按包的
+/// 出处在调用点声明，不按内容猜。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackupReadPolicy {
+    /// 外来文件（用户经文件选择器导入的备份，来源不可
+    /// 信）：全套限额生效。
+    External,
+    /// 自产包（本应用经同一构建器写出、存放在应用沙盒
+    /// 内的桥快照）：不限额。自产包的体积由库本体决定，
+    /// 读不回自产包等于备份/快照功能随库增长自动失效。
+    Own,
+}
+
+impl BackupReadPolicy {
+    fn enforces_limits(self) -> bool {
+        matches!(self, BackupReadPolicy::External)
+    }
+}
 
 /// 一个完整解析校验过的备份包。manifest 已建模（第五步）：
 /// 读入即 `Manifest` 模型、写出由模型序列化，原文透传退役。
@@ -30,7 +60,9 @@ pub enum BackupZipError {
     Json(serde_json::Error),
     Io(std::io::Error),
     MissingEntry(&'static str),
-    TooLarge(&'static str),
+    /// 超限说明在构造点按限额常量拼成完整句子（哪个维度、
+    /// 上限多少），调用方原样透出即为用户可读错误。
+    TooLarge(String),
 }
 
 impl std::fmt::Display for BackupZipError {
@@ -68,7 +100,7 @@ pub type Result<T> = std::result::Result<T, BackupZipError>;
 /// 校验不过，调用方一行数据都不该动。旧备份走
 /// [`read_backup_zip_migrated`]（D2 迁移通道入口）。
 pub fn read_backup_zip(bytes: &[u8]) -> Result<BackupPackage> {
-    Ok(read_package(bytes, false)?.0)
+    Ok(read_package(bytes, false, BackupReadPolicy::External)?.0)
 }
 
 /// 经迁移通道解析一个备份 ZIP：memos.json 与 manifest.json
@@ -79,23 +111,36 @@ pub fn read_backup_zip(bytes: &[u8]) -> Result<BackupPackage> {
 pub fn read_backup_zip_migrated(
     bytes: &[u8],
 ) -> Result<(BackupPackage, MigrationStats)> {
-    let (pkg, stats) = read_package(bytes, true)?;
+    let (pkg, stats) = read_package(bytes, true, BackupReadPolicy::External)?;
+    Ok((pkg, stats.unwrap_or_default()))
+}
+
+/// 自产包的迁移通道读（[`BackupReadPolicy::Own`]）：桥快照
+/// 的回读校验与按快照恢复专用——包由本应用自产、存沙盒
+/// 内，出处可信，不设体积限额。除限额面外与
+/// [`read_backup_zip_migrated`] 逐项同口径（结构校验、旧
+/// 形态归一、validate-then-swap 的校验全量不变）。
+pub fn read_backup_zip_migrated_own(
+    bytes: &[u8],
+) -> Result<(BackupPackage, MigrationStats)> {
+    let (pkg, stats) = read_package(bytes, true, BackupReadPolicy::Own)?;
     Ok((pkg, stats.unwrap_or_default()))
 }
 
 fn read_package(
     bytes: &[u8],
     migrated: bool,
+    policy: BackupReadPolicy,
 ) -> Result<(BackupPackage, Option<MigrationStats>)> {
-    if bytes.len() as u64 > MAX_ZIP_BYTES {
-        return Err(BackupZipError::TooLarge("zip file"));
-    }
+    let limited = policy.enforces_limits();
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
-    if archive.len() > MAX_ENTRIES {
-        return Err(BackupZipError::TooLarge("entry count"));
+    if limited && archive.len() > MAX_ENTRIES {
+        return Err(BackupZipError::TooLarge(format!(
+            "entry count over the {MAX_ENTRIES}-entry limit"
+        )));
     }
 
-    let memos_json = read_entry(&mut archive, "memos.json")?;
+    let memos_json = read_entry(&mut archive, "memos.json", limited)?;
     let (backup, mut mig_stats) = if migrated {
         let mut value: serde_json::Value = serde_json::from_slice(&memos_json)?;
         let stats = crate::migrate::normalize_value(&mut value);
@@ -104,7 +149,7 @@ fn read_package(
         (serde_json::from_slice(&memos_json)?, None)
     };
 
-    let manifest_bytes = read_entry(&mut archive, "manifest.json")?;
+    let manifest_bytes = read_entry(&mut archive, "manifest.json", limited)?;
     let manifest: Manifest = if let Some(stats) = mig_stats.as_mut() {
         let mut value: serde_json::Value = serde_json::from_slice(&manifest_bytes)?;
         crate::migrate::normalize_manifest_value(&mut value, stats);
@@ -122,14 +167,20 @@ fn read_package(
             if id.is_empty() {
                 continue;
             }
-            if entry.size() > MAX_ENTRY_BYTES {
-                return Err(BackupZipError::TooLarge("attachment"));
+            if limited && entry.size() > MAX_ENTRY_BYTES {
+                return Err(BackupZipError::TooLarge(format!(
+                    "attachment over the {} MiB per-file limit",
+                    MAX_ENTRY_BYTES / 1024 / 1024
+                )));
             }
             let mut buf = Vec::new();
             entry.read_to_end(&mut buf)?;
             expanded += buf.len() as u64;
-            if expanded > MAX_EXPANDED_BYTES {
-                return Err(BackupZipError::TooLarge("expanded total"));
+            if limited && expanded > MAX_EXPANDED_BYTES {
+                return Err(BackupZipError::TooLarge(format!(
+                    "expanded content over the {} MiB limit",
+                    MAX_EXPANDED_BYTES / 1024 / 1024
+                )));
             }
             attachments.insert(id.to_string(), buf);
         }
@@ -200,11 +251,15 @@ fn write_backup_zip_impl(
 fn read_entry(
     archive: &mut zip::ZipArchive<Cursor<&[u8]>>,
     name: &'static str,
+    limited: bool,
 ) -> Result<Vec<u8>> {
     match archive.by_name(name) {
         Ok(mut entry) => {
-            if entry.size() > MAX_ENTRY_BYTES {
-                return Err(BackupZipError::TooLarge(name));
+            if limited && entry.size() > MAX_ENTRY_BYTES {
+                return Err(BackupZipError::TooLarge(format!(
+                    "{name} over the {} MiB per-file limit",
+                    MAX_ENTRY_BYTES / 1024 / 1024
+                )));
             }
             let mut buf = Vec::new();
             entry.read_to_end(&mut buf)?;

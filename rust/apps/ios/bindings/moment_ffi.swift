@@ -549,6 +549,14 @@ public protocol MomentLibraryProtocol : AnyObject {
     func importBackup(zipPath: String) throws  -> String
     
     /**
+     * 导入自产快照 ZIP 恢复全库（桥按快照恢复专用）：
+     * 与 import_backup 的 validate-then-swap 口径逐项
+     * 相同，只差读取面走 Own 不设体积限额（理由同
+     * validate_backup_own）。外来文件不得经此入口。
+     */
+    func importBackupOwn(zipPath: String) throws  -> String
+    
+    /**
      * 全库聚合哈希（逐篇 FNV-1a 串联，跨端对账口径）。
      */
     func libraryHash() throws  -> UInt64
@@ -594,6 +602,15 @@ public protocol MomentLibraryProtocol : AnyObject {
      * 导入确认流程先校验、后确认、再导入的口径需要它。
      */
     func validateBackup(zipPath: String) throws  -> String
+    
+    /**
+     * 只校验自产快照 ZIP（桥快照回读计数专用）：与
+     * validate_backup 同口径，只差读取面——快照由本应用
+     * 自产、存沙盒内，走 core 的 Own 面不设体积限额
+     * （限额加在自产面会让库长大后快照回读自拒，
+     * fix_backup_zip_cap）。外来文件不得经此入口。
+     */
+    func validateBackupOwn(zipPath: String) throws  -> String
     
 }
 
@@ -760,6 +777,20 @@ open func importBackup(zipPath: String)throws  -> String {
 }
     
     /**
+     * 导入自产快照 ZIP 恢复全库（桥按快照恢复专用）：
+     * 与 import_backup 的 validate-then-swap 口径逐项
+     * 相同，只差读取面走 Own 不设体积限额（理由同
+     * validate_backup_own）。外来文件不得经此入口。
+     */
+open func importBackupOwn(zipPath: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_import_backup_own(self.uniffiClonePointer(),
+        FfiConverterString.lower(zipPath),$0
+    )
+})
+}
+    
+    /**
      * 全库聚合哈希（逐篇 FNV-1a 串联，跨端对账口径）。
      */
 open func libraryHash()throws  -> UInt64 {
@@ -851,6 +882,21 @@ open func upsertMemoJson(json: String)throws  {try rustCallWithError(FfiConverte
 open func validateBackup(zipPath: String)throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_validate_backup(self.uniffiClonePointer(),
+        FfiConverterString.lower(zipPath),$0
+    )
+})
+}
+    
+    /**
+     * 只校验自产快照 ZIP（桥快照回读计数专用）：与
+     * validate_backup 同口径，只差读取面——快照由本应用
+     * 自产、存沙盒内，走 core 的 Own 面不设体积限额
+     * （限额加在自产面会让库长大后快照回读自拒，
+     * fix_backup_zip_cap）。外来文件不得经此入口。
+     */
+open func validateBackupOwn(zipPath: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_validate_backup_own(self.uniffiClonePointer(),
         FfiConverterString.lower(zipPath),$0
     )
 })
@@ -1088,6 +1134,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_import_backup() != 8107) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_import_backup_own() != 16934) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_library_hash() != 36935) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1113,6 +1162,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup() != 7040) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup_own() != 56110) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_constructor_momentlibrary_open() != 39671) {

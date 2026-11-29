@@ -217,6 +217,39 @@ impl MomentLibrary {
         ))
     }
 
+    /// 只校验自产快照 ZIP（桥快照回读计数专用）：与
+    /// validate_backup 同口径，只差读取面——快照由本应用
+    /// 自产、存沙盒内，走 core 的 Own 面不设体积限额
+    /// （限额加在自产面会让库长大后快照回读自拒，
+    /// fix_backup_zip_cap）。外来文件不得经此入口。
+    pub fn validate_backup_own(&self, zip_path: String) -> Result<String, FfiError> {
+        let bytes = std::fs::read(&zip_path).map_err(|e| {
+            FfiError::Store { message: e.to_string() }
+        })?;
+        let (pkg, _mig) = moment_core::read_backup_zip_migrated_own(&bytes)
+            .map_err(|e| FfiError::Store {
+                message: e.to_string(),
+            })?;
+        Ok(format!(
+            "memos={} attachments={}",
+            pkg.backup.memos.len(),
+            pkg.attachments.len()
+        ))
+    }
+
+    /// 导入自产快照 ZIP 恢复全库（桥按快照恢复专用）：
+    /// 与 import_backup 的 validate-then-swap 口径逐项
+    /// 相同，只差读取面走 Own 不设体积限额（理由同
+    /// validate_backup_own）。外来文件不得经此入口。
+    pub fn import_backup_own(&self, zip_path: String) -> Result<String, FfiError> {
+        let mut store = self.store.lock().expect("store mutex poisoned");
+        let stats = store.import_backup_own(Path::new(&zip_path))?;
+        Ok(format!(
+            "memos={} attachments={}",
+            stats.memos, stats.attachments
+        ))
+    }
+
     /// 导出备份 ZIP 到 zip_path（与 Web 版同格式互通）。
     pub fn export_backup(&self, zip_path: String) -> Result<(), FfiError> {
         let store = self.store.lock().expect("store mutex poisoned");
@@ -580,6 +613,8 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 7040);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_backup_own(), 16934);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup_own(), 56110);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open_readonly(), 7751);
         }

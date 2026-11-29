@@ -189,11 +189,34 @@ impl Store {
     /// 全部内容解析校验完毕，再在单个事务里换库，坏包不污染
     /// 现有数据。
     pub fn import_backup(&mut self, zip_path: &Path) -> Result<ImportStats> {
+        self.import_backup_impl(zip_path, false)
+    }
+
+    /// 自产快照的恢复导入：与 [`Store::import_backup`] 的
+    /// validate-then-swap 口径逐项相同，只差读取面——快照
+    /// 由本应用自产、存沙盒内，走 core 的 Own 面不设体积
+    /// 限额（限额加在自产面会让库长大后快照恢复自拒，
+    /// fix_backup_zip_cap）。用户经文件选择器导入的外来
+    /// 备份仍走 import_backup 的限额面，不得经此入口。
+    pub fn import_backup_own(&mut self, zip_path: &Path) -> Result<ImportStats> {
+        self.import_backup_impl(zip_path, true)
+    }
+
+    fn import_backup_impl(
+        &mut self,
+        zip_path: &Path,
+        own: bool,
+    ) -> Result<ImportStats> {
         // 包的解析校验全在 core 的迁移通道读里完成（含
-        // manifest 结构校验与体积上限、旧形态归一）；这里拿到
-        // 的是已校验的完整包，之后只剩单事务换库。
+        // manifest 结构校验、旧形态归一；体积限额按读取
+        // 面分级，见 core::backup_zip 的 BackupReadPolicy）；
+        // 这里拿到的是已校验的完整包，之后只剩单事务换库。
         let bytes = std::fs::read(zip_path)?;
-        let (pkg, _mig) = moment_core::read_backup_zip_migrated(&bytes)?;
+        let (pkg, _mig) = if own {
+            moment_core::read_backup_zip_migrated_own(&bytes)?
+        } else {
+            moment_core::read_backup_zip_migrated(&bytes)?
+        };
         self.apply_package(&pkg, true)
     }
 
@@ -977,6 +1000,61 @@ mod avatar_tests {
         assert_eq!(
             store2.get_avatar("m9").unwrap().as_deref(),
             Some(b"data:image/png;base64,ZZZ".as_slice())
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn own_import_accepts_oversize_snapshot_external_rejects() {
+        // 读取面分级在 storage 入口的接线锁（fix_backup_
+        // zip_cap）：同一份单附件 51MiB 的自产形 zip，
+        // 外来面 import_backup 拒、自产面 import_backup_
+        // own 收且附件逐字节落库——桥快照恢复走的正是
+        // own 面，库长过旧限后恢复不得自拒。
+        use std::collections::BTreeMap;
+        let dir = std::env::temp_dir().join(format!(
+            "moment-own-import-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("snap.zip");
+        let backup = moment_core::BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: Vec::new(),
+            avatars: None,
+        };
+        let mut meta = BTreeMap::new();
+        meta.insert(
+            "big".to_string(),
+            moment_core::AttachmentMeta {
+                name: "big.bin".to_string(),
+                mime: "application/octet-stream".to_string(),
+            },
+        );
+        let manifest = moment_core::Manifest {
+            version: 1,
+            attachments: meta,
+        };
+        let payload = vec![9u8; 51 * 1024 * 1024];
+        let mut files = BTreeMap::new();
+        files.insert("big".to_string(), payload.clone());
+        let bytes =
+            moment_core::write_backup_zip(&backup, &manifest, &files).unwrap();
+        std::fs::write(&zip_path, &bytes).unwrap();
+
+        let mut store = Store::open_in_memory().unwrap();
+        assert!(
+            store.import_backup(&zip_path).is_err(),
+            "external import must keep the per-file limit"
+        );
+        let stats = store
+            .import_backup_own(&zip_path)
+            .expect("own import must accept a self-produced oversize snapshot");
+        assert_eq!(stats.attachments, 1);
+        assert_eq!(
+            store.attachment_data("big").unwrap().as_deref(),
+            Some(payload.as_slice())
         );
         std::fs::remove_dir_all(&dir).ok();
     }

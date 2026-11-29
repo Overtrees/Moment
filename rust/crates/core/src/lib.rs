@@ -17,7 +17,7 @@ pub use backup::{AttachmentMeta, BackupFile, Manifest};
 pub use escape::{escape_attr, escape_text};
 pub use hash::{fnv1a_64, library_hash};
 pub use backup_zip::{
-    read_backup_zip, read_backup_zip_migrated, write_backup_zip,
+    read_backup_zip, read_backup_zip_migrated, read_backup_zip_migrated_own, write_backup_zip,
     write_backup_zip_with_quarantine, BackupPackage, BackupZipError, QUARANTINE_ENTRY,
 };
 pub use migrate::{

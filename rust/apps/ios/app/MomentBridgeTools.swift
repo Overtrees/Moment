@@ -1144,7 +1144,7 @@ final class BridgeWriteSupport {
             let ro = try MomentLibrary.openReadonly(
                 path: library.storeDir + "/moment.db")
             try ro.exportBackup(zipPath: path)
-            let stats = try ro.validateBackup(
+            let stats = try ro.validateBackupOwn(
                 zipPath: path)
             guard let n = Self.parseValidateCount(
                 stats, key: "memos") else {
@@ -1197,7 +1197,7 @@ final class BridgeWriteSupport {
         guard let record = snapshotRecord(id: id),
               let ro = try? MomentLibrary.openReadonly(
                 path: library.storeDir + "/moment.db"),
-              let stats = try? ro.validateBackup(
+              let stats = try? ro.validateBackupOwn(
                 zipPath: record.path)
         else { return nil }
         return Self.parseValidateCount(

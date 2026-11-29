@@ -16,8 +16,8 @@ use std::io::{Read, Write as _};
 use std::path::PathBuf;
 
 use moment_core::{
-    read_backup_zip, read_backup_zip_migrated, write_backup_zip, AttachmentMeta, BackupFile,
-    Manifest,
+    read_backup_zip, read_backup_zip_migrated, read_backup_zip_migrated_own, write_backup_zip,
+    AttachmentMeta, BackupFile, Manifest,
 };
 use serde_json::Value;
 
@@ -245,6 +245,132 @@ fn callout_rename_is_channel_only_and_export_is_native() {
     assert!(!memos_json.contains(r#""kind""#), "export must not carry old name: {memos_json}");
     assert!(!memos_json.contains(r#""variant""#), "export must not carry old name: {memos_json}");
     assert!(read_backup_zip(&out).is_ok());
+}
+
+// ---------- 体积限额分级（fix_backup_zip_cap） ----------
+// 背景：旧整包 50MiB 上限长在读侧，库长过 50MiB 后自产
+// zip 回读被拒——桥写前快照全灭、用户备份只出不进。根治
+// 口径：整包压缩字节不限额（非风险维度）；外来面保留解
+// 压炸弹三限（条目/单文件/解压总量）；自产面（Own）不
+// 限额。以下断言锁三件事：越旧限的包两面可回读、外来
+// 三限仍拒且错误可读、自产面读得回外来面拒的包。
+
+const MIB: usize = 1024 * 1024;
+
+/// 不可压缩字节（LCG 伪随机）：zip 体积 ≈ 原始体积，
+/// 用来把「整包字节」单独顶过旧 50MiB 线而不碰解压总量。
+fn noise_bytes(n: usize, mut state: u64) -> Vec<u8> {
+    let mut out = Vec::with_capacity(n);
+    while out.len() < n {
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        out.extend_from_slice(&(state >> 11).to_le_bytes());
+    }
+    out.truncate(n);
+    out
+}
+
+fn package_zip(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
+    let backup = BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+    };
+    let manifest = Manifest {
+        version: 1,
+        attachments: files
+            .keys()
+            .map(|id| {
+                (
+                    id.clone(),
+                    AttachmentMeta {
+                        name: format!("{id}.bin"),
+                        mime: "application/octet-stream".to_string(),
+                    },
+                )
+            })
+            .collect(),
+    };
+    write_backup_zip(&backup, &manifest, files).unwrap()
+}
+
+#[test]
+fn zip_over_old_50mib_cap_roundtrips() {
+    // 3 × 18MiB 不可压缩附件：整包 ≈54MiB 越旧线，单文件
+    // 与解压总量都在外来限内——旧实现在此 TooLarge。
+    let mut files = BTreeMap::new();
+    for i in 0..3 {
+        files.insert(format!("big{i}"), noise_bytes(18 * MIB, 0x5eed + i));
+    }
+    let bytes = package_zip(&files);
+    assert!(
+        bytes.len() > 50 * MIB,
+        "fixture must exceed the old cap: {}",
+        bytes.len()
+    );
+    let pkg = read_backup_zip(&bytes).expect("external read must accept own-scale zip");
+    assert_eq!(pkg.attachments, files);
+    let (pkg2, _) = read_backup_zip_migrated_own(&bytes).expect("own read");
+    assert_eq!(pkg2.attachments, files);
+}
+
+#[test]
+fn external_limits_still_reject_bombs() {
+    // 单文件越限：51MiB 零字节（zip 本身很小，解压才大）。
+    let mut files = BTreeMap::new();
+    files.insert("huge".to_string(), vec![0u8; 51 * MIB]);
+    let bytes = package_zip(&files);
+    let err = read_backup_zip(&bytes).unwrap_err().to_string();
+    assert!(err.contains("50 MiB"), "readable limit error: {err}");
+
+    // 条目数越限：3001 个 1 字节附件。
+    let files: BTreeMap<String, Vec<u8>> = (0..3001)
+        .map(|i| (format!("t{i}"), vec![7u8]))
+        .collect();
+    let bytes = package_zip(&files);
+    let err = read_backup_zip(&bytes).unwrap_err().to_string();
+    assert!(err.contains("3000"), "readable limit error: {err}");
+
+    // 解压总量越限：5 × 41MiB 零字节（单文件与条目数合规）。
+    let files: BTreeMap<String, Vec<u8>> = (0..5)
+        .map(|i| (format!("z{i}"), vec![0u8; 41 * MIB]))
+        .collect();
+    let bytes = package_zip(&files);
+    let err = read_backup_zip(&bytes).unwrap_err().to_string();
+    assert!(err.contains("200 MiB"), "readable limit error: {err}");
+}
+
+#[test]
+fn own_policy_reads_what_external_rejects() {
+    // 自产面读得回外来面拒的包（快照/恢复的结构前提）：
+    // 单文件 51MiB、条目 3001、解压总量 205MiB 三形逐一。
+    let mut files = BTreeMap::new();
+    files.insert("huge".to_string(), vec![3u8; 51 * MIB]);
+    let bytes = package_zip(&files);
+    assert!(read_backup_zip(&bytes).is_err());
+    let (pkg, _) = read_backup_zip_migrated_own(&bytes).expect("own reads big single file");
+    assert_eq!(pkg.attachments, files);
+
+    let files: BTreeMap<String, Vec<u8>> = (0..3001)
+        .map(|i| (format!("t{i}"), vec![7u8]))
+        .collect();
+    let bytes = package_zip(&files);
+    assert!(read_backup_zip(&bytes).is_err());
+    let (pkg, _) = read_backup_zip_migrated_own(&bytes).expect("own reads many entries");
+    assert_eq!(pkg.attachments.len(), 3001);
+
+    let files: BTreeMap<String, Vec<u8>> = (0..5)
+        .map(|i| (format!("z{i}"), vec![0u8; 41 * MIB]))
+        .collect();
+    let bytes = package_zip(&files);
+    assert!(read_backup_zip(&bytes).is_err());
+    let (pkg, _) = read_backup_zip_migrated_own(&bytes).expect("own reads big expanded total");
+    assert_eq!(
+        pkg.attachments.values().map(Vec::len).sum::<usize>(),
+        205 * MIB
+    );
 }
 
 #[test]
