@@ -1017,7 +1017,8 @@ final class UITestDriver {
                     "SET-01/03/04/05/06/07/09/10/"
                     + "11/12 + GLB-04 抽样：分组/"
                     + "天气 UI 路径/开关 UI 腿/桥"
-                    + "区/语言呈现腿/备份状态腿/手"
+                    + "区/桥调用限高三态几何/语言"
+                    + "呈现腿/备份状态腿/手"
                     + "势/诊断/日志结构读以注册面 "
                     + "proven；分享面与系统面板归"
                     + "人工。GLB-04 只抽设备现档"
@@ -7806,6 +7807,7 @@ enum UITestScenarioSettings {
             weatherStep(),
             diagStep(),
             bridgeStep(),
+            bridgeCallsLayoutStep(),
             languageStep(),
             backupGesturesDtStep(),
             exitStep(),
@@ -8139,6 +8141,136 @@ enum UITestScenarioSettings {
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)
+                }
+            }
+        }
+    }
+
+    /// 桥最近调用限高面三态几何（SET-06 补格，
+    /// fix_bridge_calls_safearea）：首入/页滚
+    /// 后/重入三态各读呈现高、内容高、上限，逐
+    /// 态断言呈现高恒等 min(内容高, 上限)（容
+    /// 差 1.5）——旧上限式首入可取上限值、在卡
+    /// 下留整段空带（底部实心栏），三态任一偏
+    /// 离即红。调用环由场景受理本身的工具调用
+    /// 喂入（受理即记一条），环空时前置断言如
+    /// 实红、不伪造。页滚经注册面 scrollToCalls
+    /// 与手指滚动同体（页滚动代理）。
+    static func bridgeCallsLayoutStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "bridge calls layout 3-state") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let settings = ctx.surface(
+                "settings.view") else {
+                out.ok = false
+                out.note = "surface_missing: "
+                    + "settings.view"
+                done(out)
+                return
+            }
+            func triple() -> (Double, Double, Double)? {
+                guard let r = ctx.state(
+                        "settings.bridge",
+                        "callsRenderedH"),
+                      let c = ctx.state(
+                        "settings.bridge",
+                        "callsContentH"),
+                      let p = ctx.state(
+                        "settings.bridge",
+                        "callsCap"),
+                      let rd = Double(r),
+                      let cd = Double(c),
+                      let pd = Double(p)
+                else { return nil }
+                return (rd, cd, pd)
+            }
+            func holds(
+                _ t: (Double, Double, Double)?
+            ) -> Bool {
+                guard let t else { return false }
+                return t.1 > 0
+                    && abs(t.0 - min(t.1, t.2)) <= 1.5
+            }
+            func desc(
+                _ t: (Double, Double, Double)?
+            ) -> String {
+                guard let t else { return "none" }
+                return "rendered=\(t.0) content=\(t.1)"
+                    + " cap=\(t.2)"
+            }
+            func finish() {
+                settings.actions["closeRoute"]?(nil)
+                ctx.poll(timeoutMs: 5000) {
+                    ctx.state("settings.view",
+                              "route") == ""
+                } done: { _ in
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            }
+            settings.actions["openBridge"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                ctx.surface("settings.bridge")
+                    != nil
+                    && (Double(ctx.state(
+                        "settings.bridge",
+                        "callsContentH") ?? "") ?? 0)
+                        > 0
+            } done: { ok in
+                let t1 = triple()
+                out.assertions.append(a(
+                    "calls_first_entry",
+                    ok && holds(t1),
+                    "rendered == min(content, cap)"
+                    + " on first entry",
+                    desc(t1)))
+                guard let bridge = ctx.surface(
+                    "settings.bridge") else {
+                    finish()
+                    return
+                }
+                bridge.actions["scrollToCalls"]?(nil)
+                ctx.poll(timeoutMs: 5000) {
+                    triple() != nil
+                } done: { _ in
+                    let t2 = triple()
+                    out.assertions.append(a(
+                        "calls_after_scroll",
+                        holds(t2),
+                        "rendered == min(content,"
+                        + " cap) after page scroll",
+                        desc(t2)))
+                    settings.actions[
+                        "closeRoute"]?(nil)
+                    ctx.poll(timeoutMs: 5000) {
+                        ctx.state("settings.view",
+                                  "route") == ""
+                    } done: { _ in
+                        settings.actions[
+                            "openBridge"]?(nil)
+                        ctx.poll(timeoutMs: 5000) {
+                            ctx.surface(
+                                "settings.bridge")
+                                != nil
+                                && (Double(ctx.state(
+                                    "settings.bridge",
+                                    "callsContentH")
+                                    ?? "") ?? 0) > 0
+                        } done: { ok3 in
+                            let t3 = triple()
+                            out.assertions.append(a(
+                                "calls_reentry",
+                                ok3 && holds(t3),
+                                "rendered == min("
+                                + "content, cap) on"
+                                + " re-entry",
+                                desc(t3)))
+                            finish()
+                        }
+                    }
                 }
             }
         }

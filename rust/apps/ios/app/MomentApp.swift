@@ -6366,8 +6366,12 @@ struct DiagView: View {
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
                         }
-                        .frame(maxHeight: UIScreen.main.bounds
-                            .height * 0.52)
+                        // 上限走限高令牌单点（fix_
+                        // bridge_calls_safearea：与桥
+                        // 最近调用同值同源，字面式收
+                        // 口 MomentCappedScroll）。
+                        .frame(maxHeight:
+                            CappedScrollMetrics.cardListCap)
                         .font(.system(size: f11,
                                       design: .monospaced))
                         .lineSpacing(6)

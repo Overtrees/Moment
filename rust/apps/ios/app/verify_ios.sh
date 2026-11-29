@@ -57,6 +57,10 @@ IMGCORE=MomentImageLoad.swift
 # 段来源）：图区命中修饰器 + 分流纯函数 + 各
 # 面点按入口（EditorModel 扩展）。
 FACE=MomentImageFace.swift
+# fix_bridge_calls_safearea 批新文件（[87]
+# 取段来源）：限高算式令牌 + 实测内容高派生
+# 帧高的内滚构件 + 量测回写面。
+CAPF=MomentCappedScroll.swift
 # 补丁债偿还批一新文件（[71] 取段来源）：入树
 # 等待共享工具（逐帧复查单点）。
 TREEWAIT=MomentTreeWait.swift
@@ -2409,7 +2413,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 35 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 36 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -7679,7 +7683,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 35 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 36 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -8179,11 +8183,11 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 35 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 35 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 36 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 36 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
-  ok "X50-7 构建接线（双文件各 35 + xsel.o/xsel_bridge.o 各 ×2）"
+  ok "X50-7 构建接线（双文件各 36 + xsel.o/xsel_bridge.o 各 ×2）"
 else
   bad "X50-7 构建接线漂移（XSel=$(grep -c 'MomentXSel.swift' build-app2.sh) Bridge=$(grep -c 'MomentXSelBridge.swift' build-app2.sh)）"
 fi
@@ -8632,11 +8636,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 35 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 36 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 35 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 35 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 35 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 36 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 36 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 36 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -8644,7 +8648,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 35 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 35 遍 + splash_host.o ×2、状态栏三文件各 35 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 36 遍 + splash_host.o ×2、状态栏三文件各 36 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -10801,9 +10805,9 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 35 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 36 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（35 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（36 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -10980,9 +10984,9 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 35 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 36 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（35 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（36 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -11973,14 +11977,16 @@ else
   bad "DC81 归档日期卡片形态漂移（纵列/计数同源/格式器单点）：$DC81OUT"
 fi
 
-echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_calls_cards：记录独立玻璃小卡 / 容器高上限与 Diag 当天日志卡同算式 / 滚动指示器隐藏）"
+echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_calls_cards：记录独立玻璃小卡 / 容器高上限与 Diag 当天日志卡同算式 / 滚动指示器隐藏；高度权威改判 fix_bridge_calls_safearea：实测内容高派生、算式收口令牌单点）"
 # BC82-1 高度与内滚（作用域 = MomentBridgeSettings
 # 最近调用块：标题键 → settingsContentFrame）：① 内
-# 滚 ScrollView 在位且 showsIndicators: false 恰一
-# 处；② 高上限算式与 Diag 当天日志卡同源——空白归
-# 一后 UIScreen.main.bounds.height*0.52 在本块恰一
-# 处、DiagView 段内恰一处（同算式单点对）；③ 块内
-# 无写死固定高（.frame(height: 零残留）。
+# 滚走共享限高构件 CappedScrollView 恰一处（构件内
+# ScrollView + showsIndicators: false 由 [87] 锁）；
+# ② 高上限算式收口令牌单点——空白归一后字面式
+# UIScreen.main.bounds.height*0.52 在本块与 DiagView
+# 段内均零残留、只在限高构件定义恰一处；Diag 段改
+# 引用 CappedScrollMetrics.cardListCap 恰一处；③ 块
+# 内无写死固定高（.frame(height: 零残留）。
 # BC82-2 卡片构造与行为锚：① 记录行走 glassCard
 # (Radius.panelS) 恰一处、旧整卡 glassCard(Radius.
 # panel) 在本块零残留；② 数据面锚不变（ForEach(
@@ -11988,10 +11994,11 @@ echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_
 # BC82-3 空态居中（fix_bridge_nocalls_center 补
 # 记）：no_calls 文案锚后窗口内满宽帧 + 文本居中
 # 构造在位（标题胶囊显式居中同式）；改回左排恰红。
-BC82OUT=$(python3 - "$BSET" "$SRC" <<'PYEOF'
+BC82OUT=$(python3 - "$BSET" "$SRC" "$CAPF" <<'PYEOF'
 import re, sys
 bset = open(sys.argv[1], encoding="utf-8").read()
 src = open(sys.argv[2], encoding="utf-8").read()
+capf = open(sys.argv[3], encoding="utf-8").read()
 problems = []
 a = bset.find('Lang.t("bridge.recent_calls")')
 b = bset.find(".settingsContentFrame()", a)
@@ -11999,21 +12006,24 @@ block = bset[a:b] if a >= 0 and b > a else ""
 if not block:
     problems.append("recent-calls block missing")
 else:
-    if block.count("ScrollView(.vertical,") != 1:
-        problems.append("inner ScrollView count != 1")
-    if block.count("showsIndicators: false") != 1:
-        problems.append("showsIndicators: false count != 1")
+    if block.count("CappedScrollView(") != 1:
+        problems.append("CappedScrollView count != 1")
     flat = re.sub(r"\s+", "", block)
-    if flat.count("UIScreen.main.bounds.height*0.52") != 1:
-        problems.append("height formula count != 1 in block")
+    if flat.count("UIScreen.main.bounds.height*0.52") != 0:
+        problems.append("height formula residue in block")
     if ".frame(height:" in block:
         problems.append("fixed height frame in block")
     da = src.find("struct DiagView")
     db = src.find("struct DiagLogPage", da)
     dseg = src[da:db] if da >= 0 and db > da else ""
     dflat = re.sub(r"\s+", "", dseg)
-    if dflat.count("UIScreen.main.bounds.height*0.52") != 1:
-        problems.append("Diag log card formula count != 1")
+    if dflat.count("UIScreen.main.bounds.height*0.52") != 0:
+        problems.append("Diag log card formula residue")
+    if dseg.count("CappedScrollMetrics.cardListCap") != 1:
+        problems.append("Diag cap token count != 1")
+    cflat = re.sub(r"\s+", "", capf)
+    if cflat.count("UIScreen.main.bounds.height*0.52") != 1:
+        problems.append("cap formula definition count != 1")
     if block.count(".glassCard(radius: Radius.panelS)") != 1:
         problems.append("record glassCard panelS count != 1")
     if ".glassCard(radius: Radius.panel)" in block:
@@ -12035,7 +12045,7 @@ print("BC82 OK")
 PYEOF
 )
 if [ "$BC82OUT" = "BC82 OK" ]; then
-  ok "BC82-1/2/3 最近调用卡片式（panelS 独立卡）+ 高上限与日志卡同算式 0.52 + 内滚无指示器 + 数据面锚不变 + 空态文案居中"
+  ok "BC82-1/2/3 最近调用卡片式（panelS 独立卡）+ 高上限令牌单点（与日志卡同源 0.52）+ 内滚无指示器 + 数据面锚不变 + 空态文案居中"
 else
   bad "BC82 最近调用呈现漂移（卡式/高度算式/指示器/数据锚/空态居中）：$BC82OUT"
 fi
@@ -12380,11 +12390,13 @@ else
 fi
 # TM85-4 构建接线：新文件全遍登记（34 遍次
 # 级输入 + 自有 primary 遍 = 35）+ image-
-# face.o 恰 2（自有遍产出 + 主链接行）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 35 ] \
+# face.o 恰 2（自有遍产出 + 主链接行）。沿
+# 革：fix_bridge_calls_safearea 增 capped-
+# scroll primary 遍后全文件计数 35 → 36。
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 36 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
-  ok "TM85-4 图面文件构建接线（35 遍 + imageface.o ×2 + primary 在位）"
+  ok "TM85-4 图面文件构建接线（36 遍 + imageface.o ×2 + primary 在位）"
 else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
@@ -12589,6 +12601,81 @@ if [ "$SK87OUT" = "SK87 OK" ]; then
   ok "SK87-1..6 占位面供色单点（ItemImageView 双支/图文卡 3 面/画廊瓦+条/视频 2 面/链接卡封面+骨架线分工/散写灰清零）"
 else
   bad "SK87 占位面供色漂移：$SK87OUT"
+fi
+
+echo "[87] 桥调用区限高面安全区根治（fix_bridge_calls_safearea：限高算式令牌单点 / 实测内容高派生帧高 / 三态回读与场景腿）"
+# CS87-1 构件单点：限高令牌定义恰一（static var
+# cardListCap）、构件 struct 恰一、构件内内滚
+# ScrollView + showsIndicators: false 各恰一；
+# 字面算式在构件外两消费文件零残留（与 BC82-1
+# 对锁同源）。
+# CS87-2 派生机制：帧高走 .frame(height: min( 实
+# 测派生式且含 contentH>0 回退三元；构件内
+# .frame(maxHeight: 零残留（回退上限式即红）；
+# 内容/呈现两量测回写 onGeometryChange 恰二。
+# CS87-3 消费与回读面：桥页量测面 StateObject
+# 恰一 + 注册面三态键（callsRenderedH /
+# callsContentH / callsCap）与 scrollToCalls 动
+# 作各恰一 + Diag 留痕行恰一；Diag 段令牌引用
+# 由 BC82-1 对锁、本组不重复。
+# CS87-4 构建接线：新文件 36 遍（35 遍次级输
+# 入 + 自有 primary 遍）+ capped_scroll.o 恰
+# 2 + primary 在位（全文件计数 35 → 36 的沿
+# 革见 TM85-4 注）。
+# CS87-5 场景腿：三态步 bridgeCallsLayoutStep
+# 定义 + steps() 接入合计恰二、三断言名
+# （calls_first_entry / calls_after_scroll /
+# calls_reentry）各恰一。
+CS87OUT=$(python3 - "$CAPF" "$BSET" "$UITEST" <<'PYEOF'
+import re, sys
+capf = open(sys.argv[1], encoding="utf-8").read()
+bset = open(sys.argv[2], encoding="utf-8").read()
+uitest = open(sys.argv[3], encoding="utf-8").read()
+problems = []
+if capf.count("static var cardListCap") != 1:
+    problems.append("cap token definition != 1")
+if capf.count("struct CappedScrollView") != 1:
+    problems.append("CappedScrollView struct != 1")
+if capf.count("ScrollView(.vertical,") != 1:
+    problems.append("component ScrollView != 1")
+if capf.count("showsIndicators: false") != 1:
+    problems.append("component indicators != 1")
+cflat = re.sub(r"\s+", "", capf)
+if ".frame(maxHeight:" in capf:
+    problems.append("component maxHeight sizing residue")
+if ".frame(height:min(" not in cflat:
+    problems.append("derived height frame missing")
+if "measure.contentH>0" not in cflat:
+    problems.append("content fallback ternary missing")
+if capf.count(".onGeometryChange(") != 2:
+    problems.append("measure writebacks != 2")
+if bset.count("CappedScrollMeasure()") != 1:
+    problems.append("bridge measure StateObject != 1")
+for key in ("callsRenderedH", "callsContentH",
+            "callsCap", "scrollToCalls"):
+    if bset.count('"' + key + '"') != 1:
+        problems.append("bridge surface " + key + " != 1")
+if bset.count("SET bridge calls layout") != 1:
+    problems.append("bridge layout Diag line != 1")
+if uitest.count("bridgeCallsLayoutStep") != 2:
+    problems.append("scenario step wiring != 2")
+for name in ("calls_first_entry",
+             "calls_after_scroll", "calls_reentry"):
+    if uitest.count('"' + name + '"') != 1:
+        problems.append("assertion " + name + " != 1")
+if problems:
+    print("CS87 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CS87 OK")
+PYEOF
+)
+if [ "$CS87OUT" = "CS87 OK" ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 36 ] \
+   && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
+  ok "CS87-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 36 遍 + 三态场景腿"
+else
+  bad "CS87 限高面机制漂移：$CS87OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
 
 echo
