@@ -2329,15 +2329,18 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 
-# --- 37) 字重两档普查锁（feat_font_weight_system_two_grade，2026-11-29；用户裁定全局字重只留系统正常/粗体两档、与原生 [94] FW94 两端同义） ---
-echo "§37 字重两档普查锁（feat_font_weight_system_two_grade）"
+# --- 38) 字重两档普查锁（feat_font_weight_system_two_grade，2026-11-29；用户裁定全局字重只留系统正常/粗体两档、与原生 [94] FW94 两端同义） ---
+# 组版 0.9.74 顺号沿革：本节落线时编号 §37（报告中称 FW37），
+# 与首帧线 §37（首帧种子渲染体咨询锁）撞号；组版对账裁定首
+# 帧节保留 §37、本节顺延 §38（FW37 → FW38），判定逻辑不变。
+echo "§38 字重两档普查锁（feat_font_weight_system_two_grade）"
 python3 - "$WEB" <<'PYEOF'
 import re, sys, os
 web = sys.argv[1]
 fail = False
 def bad(msg):
     global fail
-    print("✗ §37 " + msg)
+    print("✗ §38 " + msg)
     fail = True
 tok = open(os.path.join(web, "styles/tokens.css"), encoding="utf-8").read()
 if tok.count("--font-weight-normal: 400;") != 1:
@@ -2379,7 +2382,7 @@ for root, _dirs, fnames in os.walk(os.path.join(web, "src")):
             if pat in t:
                 bad("src/%s 残留中间值 %s" % (fn, pat))
 if not fail:
-    print("✓ §37 字重两档：tokens 双变量单点、styles 裸值零残留（.att-name 待裁锚点除外）、救援壳两档字面、src 中间值清零")
+    print("✓ §38 字重两档：tokens 双变量单点、styles 裸值零残留（.att-name 待裁锚点除外）、救援壳两档字面、src 中间值清零")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
