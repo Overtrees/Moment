@@ -17097,5 +17097,106 @@ else
   bad "UR121 撤销应用链机制漂移：$UR121OUT"
 fi
 
+echo "[127] 权限页两项根治（fix_permissions_page：动作标示去圆形包裹 + 本地网络结论留存/进页活检复检；组号沿革：[122]–[126] 已由在飞批次预留，本组自 [127] 起编）"
+# PP127-1 去包裹形态：actionMark 段内玻璃零
+# 残留、36 占位盒与字形/描边/无障碍标签恒定
+# （只摘底形）；全文件 pill 玻璃零残留与
+# PU60-3 改判同向、此处锁段内机制。
+# PP127-2 首帧种子：init 段以已定论标记为门
+# 解码落盘结论写入本地网络状态；解码表三值
+# 齐全（可用/已拒绝/未能确定）。
+# PP127-3 复检门与发起分流：refreshAll 段内
+# 标记门 + 自动探恰一；点按探恰一；探针定
+# 义单点。
+# PP127-4 探针状态机：进行中标志守卫（探针
+# 与收口各一）、点按才呈检测中、结论落盘 +
+# 定论立标记、自动复检未能定论的保留判据
+# （含 Diag 行）在位。
+# PP127-5 Diag 三段：发起（tap/auto）/ 浏
+# 览器回调状态（ready/waiting/failed + 策
+# 略拒绝位）/ 保留行三类字面齐全。
+PP127OUT=$(python3 - "$PERMF" <<'PYEOF'
+import sys
+perm = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+# PP127-1
+am = seg(perm, "private func actionMark",
+         "private func openAppSettings")
+if not am:
+    problems.append("PP127-1 actionMark missing")
+else:
+    if "glassControl" in am:
+        problems.append("PP127-1 wrap residue in actionMark")
+    if ".frame(width: 36, height: 36)" not in am \
+            or "PermGuideGlyph()" not in am \
+            or "accessibilityLabel(label)" not in am:
+        problems.append("PP127-1 box/glyph/label drift")
+if "glassControl(radius: Radius.pill)" in perm:
+    problems.append("PP127-1 pill wrap residue in PERMF")
+# PP127-2
+ini = seg(perm, "override init()",
+          "// ── 状态真读")
+if "Self.lanAskedKey" not in ini \
+        or "Self.lanSeed(token)" not in ini \
+        or "statuses[.localNetwork] = seed" not in ini:
+    problems.append("PP127-2 init seed missing")
+sd = seg(perm, "private static func lanSeed",
+         "// ── 状态真读")
+for tok, st in (('"lan_ok"', ".lanOK"),
+                ('"denied"', ".denied"),
+                ('"inconclusive"', ".inconclusive")):
+    if ("case " + tok + ": return " + st) not in sd:
+        problems.append("PP127-2 seed map missing " + tok)
+# PP127-3
+ra = seg(perm, "func refreshAll()",
+         "private func refreshOne")
+if "forKey: Self.lanAskedKey" not in ra \
+        or "probeLocalNetwork(userInitiated: false)" not in ra:
+    problems.append("PP127-3 refreshAll recheck gate missing")
+if perm.count("probeLocalNetwork(userInitiated: false)") != 1 \
+        or perm.count("probeLocalNetwork(userInitiated: true)") != 1 \
+        or perm.count("func probeLocalNetwork(") != 1:
+    problems.append("PP127-3 probe call sites drift")
+# PP127-4
+pb = seg(perm, "private func probeLocalNetwork(",
+         "private func finishLan")
+if "if lanProbing { return }" not in pb \
+        or "lanProbing = true" not in pb \
+        or "if userInitiated {" not in pb \
+        or "apply(.localNetwork, .probing, log: false)" not in pb:
+    problems.append("PP127-4 probe state machine drift")
+fl = seg(perm, "private func finishLan",
+         "static func isPolicyDenied")
+if "guard lanProbing else { return }" not in fl \
+        or "forKey: Self.lanLastKey" not in fl \
+        or "forKey: Self.lanAskedKey" not in fl \
+        or "status == .lanOK || status == .denied" not in fl \
+        or "!lanProbeUser" not in fl:
+    problems.append("PP127-4 finishLan persist/guard drift")
+# PP127-5
+for lit in ("SET perm lan probe source=",
+            "SET perm lan browser state=ready",
+            "state=waiting policy_denied=",
+            "state=failed policy_denied=",
+            "SET perm lan recheck inconclusive"):
+    if lit not in perm:
+        problems.append("PP127-5 diag literal missing: " + lit)
+if problems:
+    print("PP127 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("PP127 OK")
+PYEOF
+)
+if [ "$PP127OUT" = "PP127 OK" ]; then
+  ok "PP127-1..5 去包裹形态 + 首帧种子 + 复检门 + 探针状态机/落盘 + Diag 三段"
+else
+  bad "PP127 权限页两项机制漂移：$PP127OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127])"; else echo "FAIL"; exit 1; fi
