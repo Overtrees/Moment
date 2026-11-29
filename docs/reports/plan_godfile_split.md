@@ -1406,3 +1406,57 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
   先回读本计划四的落点定性。
 - WeatherView（段 41）去向已由 B11 定判并落：随设置族入
   MomentSettings.swift（定判证据见四之十二），本条销账。
+
+## 四之十七、B15 落地记录（分支 refactor/godfile-split-b15，基线 418daec）
+
+- 段界（现行行号复核）：段 30–36 = 基线 MomentApp.swift 第
+  818–4519 行（起于「首页派生」节注释头——任务口径 819 为首
+  声明 extension MemoItem、节头按历批惯例入段；终于 ListView
+  闭合），共 3,702 行，sha256
+  `47521730e1c6c78bb7bfe7126d738bb91e5f5d2a07c8c894c90a0e8b89e64680`。
+  段内地标：MemoItem 首页派生扩展 819、DinoView 1711、
+  AvatarHolder 1788、AvatarView 1805、Notification.Name 扩展
+  1877、HomeScrollProbe 1917、HomeHeaderMath 2107、
+  ScrollOffsetSanitizer 2179、ListView 2235–4519。段前邻 =
+  ShareSheet（B9 定判留置、不在本批），段后邻 = @main 段 44。
+- 搬移恒等：新文件 MomentHome.swift 3,713 行 = 文件头 11 行
+  （沿革注释 + import Foundation/SwiftUI/UIKit）+ 段原文
+  3,702 行，尾段 sha256 与段哈希逐值恒等；MomentApp.swift
+  5,425 → 1,722 行，git diff 纯删 3,703 行（段 + 接缝空行
+  1）、零新增。app 目录 .swift 55 → 56。
+- 构建登记：build-app2.sh 纯增 111 行——全 55 主遍次级输入
+  + 自有 primary 遍（home.o）+ 主链接行；56 主遍输入集逐遍
+  复算全一致（目录 56 − widget 自持）。
+- 桥面普查：桥文件对本段符号引用仅 2 处（UITest 直读
+  HomeHeaderMath.compactP 编译期引用、BridgeSettings 注释
+  提及），零文件名/段位置假设 → 桥文件不动、无停点。
+- verify 改判总账（新文件变量 HOMEF，避环境变量 HOME）：
+  计数锁 55→56 共 32 条件位 + ok 串 24 行；取段改指 27 处
+  （尾锚 @main 改判文件尾、IB 尾锚改判 ShareSheet）；has 直
+  查改指 41 腿；合计改判（R13-7/R31-2/3/5/8/DM45-2/SB-19/
+  IPAD39-6 等同行算术和式）；python 改指/扩面（I3/R13-17/
+  R19-15b/F30-2/24/25/HM65-5/GA77-4/SK89/BF87/HB91/FW94/
+  DT46-6/DT46-7）；$CODE 扩六文件；派生文本面 1 处
+  （MomentIcons 判外注释 DinoView 所在文件改指）。补规三机
+  械扫掠：旧 verify 全部 $SRC 壳模式 297 条，计数下降逐一
+  对账、终轮未解释下降 0 条。I5 CJK 门 FUNC_SPANS 全文件
+  口径随迁自动归类、实跑绿。
+- 新组 [116] GS116（[114]/[115] 已被 IF114/BR115 占用顺
+  延）：-1 八锚单点落位、-2 构建接线（56 遍 + home.o ×2 +
+  primary 在位）；ALL PASS 清单同步增 [116]。
+- 双跑对账：基线（独立 worktree @418daec）843 ✓ / 6 ✗（产
+  物缺失类环境红）→ 本批 845 ✓ / 6 ✗；红集逐字一致，绿差
+  集恰 = 计数改判 ok 串 + GS116 新组 2 绿，棘轮同值
+  CNT=406 / FLOOR=34 / PRES=1408。
+- 负对照两件（文件副本突变、还原 sha256 恒等）：ListView
+  桩回植 $SRC → GS116-1 恰红；摘一遍 MomentHome 次级登记
+  （56→55）→ GS116-2 + DT46-6 恰红。
+- swiftc -parse 全 56 文件全过；Swift 真编译归组版 smoke。
+- 路径注记：指定 worktree 路径 Moment-godfile-b15 已被图标
+  批 worktree 占用，本批改置 Moment-godfile-b15home（分支名
+  不变）。
+- **待合流对账项**：本批不合流、不推送、不出包；0.9.76 组
+  版尖落 main 后 rebase，段恒等以新基线（搜索字重线改后
+  searchCapsule 文本）为准重跑；组版另有 +1 文件在飞，计数
+  锁与 GS116-2 遍数以合流时新尖实数（或 57）再对齐。全文
+  见 docs/reports/refactor_home_split.md。
