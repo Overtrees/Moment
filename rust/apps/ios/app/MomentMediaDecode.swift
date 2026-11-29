@@ -56,24 +56,51 @@ enum MediaDecode {
         return "\(src)|\(bucket)" as NSString
     }
 
+    /// 在途解码合流（fix_image_first_entry_
+    /// flash）：同键解码只许一份在途——封面与
+    /// 编辑器面（或预取与面自身加载）同图相遇
+    /// 时旧形态各读各解、解码双付；现后到者在
+    /// NSCondition 上等先行者落缓存后直读。解
+    /// 码本体在锁外跑（不堵异键）；先行者失败
+    /// （未存）时等待者醒来见缓存仍空、自任解
+    /// 码以自身数据重试，失败语义与旧单路一致。
+    private static let decodeGate = NSCondition()
+    private static var decodeInFlight:
+        Set<NSString> = []
+
     /// 汇合点：缓存命中直出（data 不再解码）；
     /// 未命中解码后存入（失败不存——失败行由
-    /// loader 沿旧口径记）。
+    /// loader 沿旧口径记）。同键在途时合流等
+    /// 待（见 decodeInFlight 注）。
     static func image(for key: ImageSourceKey,
                       data: Data,
                       maxPixel: CGFloat?) -> UIImage? {
         let ck = cacheKey(key, maxPixel: maxPixel)
-        if let hit = cache.object(forKey: ck) {
-            return hit
+        decodeGate.lock()
+        while true {
+            if let hit = cache.object(forKey: ck) {
+                decodeGate.unlock()
+                return hit
+            }
+            if !decodeInFlight.contains(ck) {
+                decodeInFlight.insert(ck)
+                break
+            }
+            decodeGate.wait()
         }
-        guard let img = decode(data,
-                               maxPixel: maxPixel)
-        else { return nil }
-        let cost = Int(img.size.width
-            * img.size.height
-            * img.scale * img.scale * 4)
-        cache.setObject(img, forKey: ck,
-                        cost: cost)
+        decodeGate.unlock()
+        let img = decode(data, maxPixel: maxPixel)
+        decodeGate.lock()
+        if let img {
+            let cost = Int(img.size.width
+                * img.size.height
+                * img.scale * img.scale * 4)
+            cache.setObject(img, forKey: ck,
+                            cost: cost)
+        }
+        decodeInFlight.remove(ck)
+        decodeGate.broadcast()
+        decodeGate.unlock()
         return img
     }
 
@@ -110,6 +137,50 @@ enum MediaDecode {
             .async {
                 _ = image(for: key, data: data,
                           maxPixel: blockMaxPixel)
+            }
+    }
+
+    /// 开篇预解码（fix_image_first_entry_
+    /// flash）：编辑器打开单点（EditorModel.
+    /// init）把本篇全部附件图 fid 呈来，后台
+    /// 逐个读字节 + 解码入块内桶——各图面
+    /// onAppear 时同步探针即命中，首入不闪骨
+    /// 架（旧形态只有封面 fid 被首页封面顺带
+    /// 预热、且须封面解码先落；篇内其余图首
+    /// 入恒冷解码、占位面全程可见）。已缓存
+    /// 跳过（探针只读、廉价）；SVG 不在此解
+    /// （呈现层自有光栅路，与 prime 同口径）；
+    /// 读空/解码失败静默跳过（呈现层自会走常
+    /// 规路并记失败行）。与面自身加载同键相
+    /// 遇由 image(for:) 在途合流只解一份。
+    static func prefetch(fileIds: [String],
+                         library: Library) {
+        let pending = Set(fileIds).filter {
+            cachedImage(for: ImageSourceKey(
+                fileId: $0, urlString: nil),
+                        maxPixel: blockMaxPixel) == nil
+        }
+        guard !pending.isEmpty else { return }
+        DiagLog.shared.log(.info,
+            "IMG prefetch n=\(pending.count)")
+        DispatchQueue.global(qos: .userInitiated)
+            .async {
+                for fid in pending {
+                    let key = ImageSourceKey(
+                        fileId: fid, urlString: nil)
+                    if cachedImage(
+                        for: key,
+                        maxPixel: blockMaxPixel) != nil {
+                        continue
+                    }
+                    let data = library
+                        .attachmentData(fid)
+                    guard !data.isEmpty,
+                          !isSvgData(data)
+                    else { continue }
+                    _ = image(for: key, data: data,
+                              maxPixel: blockMaxPixel)
+                }
             }
     }
 
@@ -346,6 +417,19 @@ final class ImageLoader: ObservableObject {
     /// 新、publish 汇合点消费，作解码与缓存的
     /// 尺寸桶。
     private var activeMaxPixel: CGFloat?
+    /// 本轮冷载计时（fix_image_first_entry_
+    /// flash 度量补齐）：load 起点（调用线程
+    /// 记）+ 解码段耗时（publish 后台量、deliver
+    /// 消费）+ 字节数——首载完成行 IMG load ok
+    /// 的数据源。旧形态首载全程无完成行、命中
+    /// 只有进程级 logOnce 一行，逐面 hit/miss/
+    /// 间隔在真机日志上无从判读（0.9.75 实证
+    /// 缺口）。与 activeMaxPixel 同模式：随
+    /// serial 同拍更新、代际守卫保消费侧不串。
+    private var loadStartAt: CFAbsoluteTime = 0
+    private var loadWasStart = false
+    private var decodeMs = -1
+    private var loadBytes = 0
     /// 本轮图是否经解码缓存同步直达发布（fix_
     /// image_card_skeleton_flash）：注册面 via-
     /// Cache 键读此值作机制判读（重进备忘首帧
@@ -367,6 +451,10 @@ final class ImageLoader: ObservableObject {
         loadSerial += 1
         let serial = loadSerial
         activeMaxPixel = maxPixel
+        loadStartAt = CFAbsoluteTimeGetCurrent()
+        loadWasStart = decision == .start
+        decodeMs = -1
+        loadBytes = 0
         let key = gate.currentKey
             ?? ImageSourceKey(fileId: fileId,
                               urlString: urlString)
@@ -405,6 +493,14 @@ final class ImageLoader: ObservableObject {
                 "img:cachehit", .info,
                 "IMG cachehit（解码缓存同步直达，"
                 + "首帧即图面）")
+            // 逐面命中行（fix_image_first_entry_
+            // flash 度量补齐）：进程级 logOnce 只
+            // 证「有过命中」、不证哪面命中——逐
+            // fid 进程内首行补齐判读面（key 为有
+            // 界 id、沿 logOnce 模板纪律）。
+            DiagLog.shared.logOnce(
+                "img:hit:" + key.diagTag, .info,
+                "IMG hit \(key.diagTag)")
             if decision == .reload {
                 DiagLog.shared.log(.info,
                     "IMG reload cache \(key.diagTag)")
@@ -459,6 +555,7 @@ final class ImageLoader: ObservableObject {
                     isReload: isReload)
             return
         }
+        loadBytes = data.count
         if isSvgData(data) {
             SvgRasterizer.shared.rasterize(data: data) {
                 [weak self] img in
@@ -477,9 +574,18 @@ final class ImageLoader: ObservableObject {
                               isReload: isReload)
             }
         } else {
-            deliver(MediaDecode.image(
-                        for: key, data: data,
-                        maxPixel: activeMaxPixel),
+            // 解码段计时（fix_image_first_entry_
+            // flash 度量补齐）：含在途合流等待——
+            // 等待本身即合流生效的证据，与总耗时
+            // 并读可分「解码慢」与「排队慢」。
+            let decT0 = CFAbsoluteTimeGetCurrent()
+            let img = MediaDecode.image(
+                for: key, data: data,
+                maxPixel: activeMaxPixel)
+            decodeMs = Int(
+                (CFAbsoluteTimeGetCurrent() - decT0)
+                * 1000)
+            deliver(img,
                     isSvg: false,
                     failNote: failNote,
                     serial: serial, key: key,
@@ -501,6 +607,20 @@ final class ImageLoader: ObservableObject {
             if img != nil, isReload {
                 DiagLog.shared.log(.info,
                     "IMG reload ok \(key.diagTag)")
+            }
+            // 首载完成行（fix_image_first_entry_
+            // flash 度量补齐）：旧形态只有重载记
+            // 完成行、首载成功全程无行——逐面
+            // register→ready 间隔（注册行 ts 与
+            // 本行 ts 对读）与冷载耗时自此可证。
+            if img != nil, self.loadWasStart {
+                let ms = Int(
+                    (CFAbsoluteTimeGetCurrent()
+                     - self.loadStartAt) * 1000)
+                DiagLog.shared.log(.info,
+                    "IMG load ok \(key.diagTag) "
+                    + "ms=\(ms) dec=\(self.decodeMs) "
+                    + "bytes=\(self.loadBytes)")
             }
             // 加载失败结果侧记行（批 C）：附件缺
             // 失/坏图不再只有空白占位无痕。
