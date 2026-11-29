@@ -3508,19 +3508,25 @@ enum UITestScenarioBlockMatrix {
 // 形态为压同 key 锚 + 去重消费）、选区恢复
 // （Diag focus= 回读串 + 焦点真落回）、新编辑
 // 清重做尾、100 上限钳制、漏斗单消费（一次调
-// 用恰一步）、视图同步（真实 insertText 委托
-// 链键入 → 漏斗撤销 → 持焦视图即时回退 + 光
-// 标恢复 + 续打回车不丢字，fix_undo_redo_
-// apply）。喂入与真实链同构：键入经 noteText-
+// 用恰一步）、视图同步（委托链直调键入 →
+// 漏斗撤销 → 持焦视图即时回退 + 光标恢复 +
+// 续打回车不丢字，fix_undo_redo_apply 立、
+// fix_undo_view_sync_step7 量法更正：insert-
+// Text 绕过 shouldChange、非键盘路径等价
+// 物）。喂入与真实链同构：键入经 noteText-
 // WillChange 检查点（shouldChangeTextIn 普通
 // 文本放行点的同一馈入口）+ didChange 的模型
 // 侧同步（text/runs 重建 + updateSlash）；会
 // 话开始经焦点请求面（focusBlockId/pending*
 // 投递 → 真实 textViewDidBeginEditing 压锚）。
-// Cmd+Z 的物理投递不在证据面；三指手势经
-// undoManager 转发面投递（EngineUndoManager
-// → 漏斗），其物理识别为装机终判面（单轨接
-// 线由构建期 [47] 锁、转发面由 [117] 锁）。
+// Cmd+Z 的物理投递不在证据面；三指手势由
+// 编辑器滚动视图级 UndoSwipeEngine 单主投
+// 递（fix_undo_view_sync_step7：系统编辑手
+// 势面真机从未达 undoManager 转发面、已关
+// 闭退场；摇一摇/菜单撤销项仍经 Engine-
+// UndoManager 转发），其物理识别为装机终判
+// 面（接线由构建期 [125] 锁、判读 = Diag 路
+// 线行 + 余栈变化对账）。
 
 enum UITestScenarioUndoRedo {
 
@@ -3614,6 +3620,34 @@ enum UITestScenarioUndoRedo {
                     .length,
                 length: 0),
             ch)
+    }
+
+    /// 真实委托链键入（fix_undo_view_sync_
+    /// step7 量法更正）：UITextView.insertText
+    /// 直写文本存储——didChange 照常触发、模型
+    /// 照常入字，却绕过 shouldChangeTextIn（真
+    /// 机计数器实证：0.9.76 场景步 7 庚入模而
+    /// 检查点馈入零发生〔merged/dedup/深度全
+    /// 不动〕、撤销弹的是更早的旧条目、视图回
+    /// 退过一格）。真机键盘路径 = shouldChange
+    /// （检查点馈入/结构分流）→ 放行才落字 →
+    /// didChange 同步；本面按同序直调委托二法
+    /// 复刻该链——被调的是应用本体代码，合成
+    /// 的只有调用动作本身。shouldChange 返假
+    /// （回车拆块等结构支自行落模）即止：不代
+    /// 落字、不补 didChange（与 UIKit 同序）。
+    static func typeViaDelegateChain(
+        _ tv: UITextView, _ s: String) {
+        guard let del = tv.delegate else { return }
+        let range = tv.selectedRange
+        guard del.textView?(
+            tv, shouldChangeTextIn: range,
+            replacementText: s) ?? true
+        else { return }
+        if let sel = tv.selectedTextRange {
+            tv.replace(sel, withText: s)
+        }
+        del.textViewDidChange?(tv)
     }
 
     // ── Diag 判读 ──
@@ -4151,14 +4185,19 @@ enum UITestScenarioUndoRedo {
         }
     }
 
-    /// 视图同步步（fix_undo_redo_apply）：症 2/3
-    /// 的真实路径面——焦点真落块 A 后经 UIText-
-    /// View.insertText 走真实委托链（shouldChange
-    /// 检查点 + didChange 同步）键入，再经漏斗
-    /// undo（菜单同入口）：持焦中视图文本必须即
-    /// 时回退（不辞焦）、光标落恢复点；其后原地
-    /// 续打 + 回车拆块，新字必须留存于模型（旧
-    /// 形态：协调器指整表替换前的孤儿块——did-
+    /// 视图同步步（fix_undo_redo_apply 立、
+    /// fix_undo_view_sync_step7 量法更正）：
+    /// 症 2/3 的真实路径面——焦点真落块 A 后
+    /// 经委托链键入（typeViaDelegateChain：
+    /// shouldChange 检查点 + didChange 同步；
+    /// 旧量法 tv.insertText 绕过 shouldChange、
+    /// 馈入零发生、撤销弹旧条目回退过一格，
+    /// 0.9.76 真机实证——insertText 不是键盘
+    /// 路径的等价物），再经漏斗 undo（菜单同
+    /// 入口）：持焦中视图文本必须即时回退（不
+    /// 辞焦）、光标落恢复点；其后原地续打 +
+    /// 回车拆块，新字必须留存于模型（旧形态：
+    /// 协调器指整表替换前的孤儿块——did-
     /// Change 写孤儿、拆块把 before 写进孤儿，
     /// 新字整段消失；且持焦重载门落空、视图须
     /// 失焦才刷新）。
@@ -4194,7 +4233,7 @@ enum UITestScenarioUndoRedo {
                     done(out)
                     return
                 }
-                tv.insertText("庚")
+                typeViaDelegateChain(tv, "庚")
                 let typedText = baseText + "庚"
                 let liveAfterType = Self.block(ed, pid)
                 out.assertions.append(a(
@@ -4234,8 +4273,10 @@ enum UITestScenarioUndoRedo {
                         "sel=\(wantCaret)+0",
                         "sel=\(now?.selectedRange.location ?? -1)"
                             + "+\(now?.selectedRange.length ?? -1)"))
-                    now?.insertText("辛")
-                    now?.insertText("\n")
+                    if let now {
+                        typeViaDelegateChain(now, "辛")
+                        typeViaDelegateChain(now, "\n")
+                    }
                     ctx.poll(timeoutMs: 5000) {
                         ed.blocks.contains {
                             $0.text.contains("辛")
