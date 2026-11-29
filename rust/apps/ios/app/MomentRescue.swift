@@ -91,7 +91,7 @@ struct RescueView: View {
                     .foregroundStyle(T.textMain)
                     .padding(.top, 72)
                 Text(Lang.t("rescue.boundary"))
-                    .font(.system(size: f14))
+                    .font(FontFactory.font(size: f14, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     .lineSpacing(4)
                     .frame(maxWidth: .infinity,
