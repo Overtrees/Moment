@@ -44,6 +44,15 @@
 > 口、settings 桥步回根断言 + 语言腿回根前置；行数不变（160），
 > 详 §4.14；构建期锁 verify [87] BF87 + T24-14 扩 ④；四项均待
 > 0.9.72 装机复跑。
+> **2026-11-29 再增补（fix_image_item_face_registry，0.9.74 装
+> 机验收红格一）**：EDT-63/61/60 三景 image.item 色调采样在
+> 分键修复（28840b6）已入包后仍恒 missing——定性注册面触发
+> 面缺陷（真值押 UIKit 锚点细胞生命周期、同型 home.row 定
+> 案先例），修：image.item 注册改由 ItemImageView 自身
+> SwiftUI 生命周期驱动（onAppear 注册/源键 onChange 重注
+> 册/onDisappear 注销 + 注册注销 Diag 行），键空间与判据不
+> 变；行数不变（160），详 §4.15；构建期锁 verify [114] IF114；
+> 复跑随下版装机（口径见报告）。
 >
 > 起因：用户 2026-11-27 指示——自检覆盖要及于**所有页面、模块、功能**，
 > 不止标题胶囊一处。此前场景清单散在两处：plan_ui_selftest_driver.md §4
@@ -556,6 +565,51 @@ image.item 地标域普查 / BF87-3/4 场景驱动形态）+ T24-14 扩
   root 断言（回根成败归本步）；语言腿加 ensureSettingsRoot
   回根前置（先回根面再进语言腿、失败归本步）。复跑格：全
   景七步。
+
+### 4.15 增补记录（2026-11-29，0.9.74 装机验收红格一 fix_image_item_face_registry）
+
+本节为本批并入的对账留痕，后续增补同例续记。报告：
+fix_image_item_face_registry.md；verify 新组 **[114]**（0.9.75 合流改判，原 [98]）
+（IF114-1..3 注册触发面机制锁）。场景集与判据零改动（行数
+不变 160）——本批只换 image.item 注册面的触发面。
+
+- **症状**：0.9.74 装机全量 13 景仅一红格：gallery_add_
+  append step4 `appended_tiles_render`（分层 actual =
+  missing×3）、gallery_items_follow step2 `baseline_tones`
+  （none/none/none）、image_block_seated_load step4
+  `stock_tones_intact`（none/none/none）；三景的模型/落盘/
+  序面断言全过。同症状在 0.9.71 已见（EDT-63 两跑全
+  none），§4.14 的分键修复（anchorScope，28840b6）已入
+  0.9.74 包、症状不变——旧定性（封面夺键）至多为次因，
+  其具体夺键序列本为 inferred 且从未被绿跑确认，本批按
+  新证据改判（分级见报告）。
+- **定性**：app 注册面真缺陷（采样面，非渲染面）——
+  image.item 是唯一把注册真值押在「LazyVGrid 细胞 +
+  GeometryReader 包裹下 .background 的 UIViewRepresen-
+  table 锚点 updateUIView/dismantle」上的面；同运行内
+  image.block/image.imgtext/editor.blockRow（块行直属锚
+  点）与 home.row（容器对账）皆可读。同型缺陷已经
+  fix_home_row_registry 设备实证定案：「注册面契约是
+  在位 ⇔ 在呈现集内，实现却把真值押在细胞实现/拆卸
+  上，真值源选错本身即缺陷」。
+- **修**：ItemImageView 摘除 UITestAnchor 注册，改由视
+  图自身生命周期单点驱动——registerFace（onAppear 与
+  loader.load 同钩 + fileId/urlString 两 onChange 重注
+  册）/ unregisterFace（onDisappear），属主 FaceOwner-
+  Box（@StateObject 稳定 UUID）；状态闭包恒读本视图
+  loader 现值（注册只需在位、内容永不陈旧）；注册/注
+  销各记 Diag 一行（UITEST face image.item register/
+  unregister instance=…）。键空间（BF87-1 裸键/分域）
+  与三景判据逐值不变；条目 frameInWindow 不再提供
+  （旧锚点 providesFrame=false、无消费方读 image.item
+  帧，普查在位）。
+- **复跑格**：下版装机后三景全步——重点 step4/step2/
+  integrity 三格转绿且 actual 为逐瓦 tone 值；Diag 应见
+  每瓦 register 行（instance=裸 fid）。判读分叉：若仍
+  missing 且 Diag 无 register 行 → 瓦视图未在席
+  （LazyVGrid 实现窗面），按格网实现面另行定案；若
+  register 在位而 tone 不符 → 转加载面（IMG55 闸门）
+  定案。本批不预判。
 
 ## 5. 与 plan_bridge_m3.md 十景逐条对账（合并/去重/改层点名）
 

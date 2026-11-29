@@ -254,6 +254,17 @@ struct ZoomableImageView: UIViewRepresentable {
     }
 }
 
+/// 自检注册属主盒（fix_image_item_face_
+/// registry）：ItemImageView 的 image.item
+/// 注册属主——稳定 UUID 随视图身份存续
+/// （@StateObject 托管；@State 宏在本工
+/// 具链缺失、不可用）。注册表按属主认领/
+/// 注销，本盒使「注册与注销必为同一属主」
+/// 不依赖视图结构体值身份。
+final class FaceOwnerBox: ObservableObject {
+    let id = UUID()
+}
+
 struct ItemImageView: View {
     let fileId: String?
     let urlString: String?
@@ -280,6 +291,78 @@ struct ItemImageView: View {
     /// 空域：实例键 = 域 + ":" + 裸键；结构
     /// 由 verify [87] BF87-1 普查锁。
     var anchorScope: String = ""
+    /// 注册面触发面（fix_image_item_face_
+    /// registry）：注册/注销不再押 .back-
+    /// ground 的 UITestAnchor（UIViewRepre-
+    /// sentable 的 updateUIView/dismantle
+    /// 是 UIKit 细胞生命周期——本面嵌在
+    /// LazyVGrid 细胞 + GeometryReader 最
+    /// 深处，0.9.71/0.9.74 两代构建三景采
+    /// 样恒 missing；同型缺陷 home.row 已
+    /// 于 fix_home_row_registry 定案：真值
+    /// 押细胞实现/拆卸即缺陷）。改由视图自
+    /// 身 SwiftUI 生命周期驱动：onAppear
+    /// 注册（与 loader.load 同钩、同位）、
+    /// onDisappear 注销、源键 onChange 重
+    /// 注册——「条目在位 ⇔ 本视图在席」由
+    /// 构造保证；属主盒（@StateObject 托
+    /// 管，@State 宏缺失口径）稳定 UUID，
+    /// 状态闭包恒读本视图 loader 现值。注
+    /// 册/注销各记一行 Diag（UITEST face
+    /// image.item …），采样断层复跑可判。
+    /// 结构由 verify [114] IF114 锁。
+    @StateObject private var faceOwnerBox =
+        FaceOwnerBox()
+
+    /// 注册实例键（地标域组合，单点）：裸
+    /// 键 = fid ?? url ?? "none"，带域 =
+    /// 域 + ":" + 裸键（BF87-1 口径不变）。
+    private var faceInstance: String {
+        anchorScope.isEmpty
+            ? (fileId ?? urlString ?? "none")
+            : anchorScope + ":"
+                + (fileId ?? urlString ?? "none")
+    }
+
+    /// 注册本面（生命周期单点）：条目状态
+    /// 闭包捕获本视图 loader（@StateObject
+    /// 稳定身份），读时恒现值——注册只需
+    /// 在位、内容永不陈旧。
+    private func registerFace() {
+        UITestRegistry.shared.register(
+            UITestSurfaceEntry(
+                id: "image.item", kind: "image",
+                instance: faceInstance,
+                state: [
+                    "fid": { fileId ?? "" },
+                    "url": { urlString ?? "" },
+                    "hasImage": {
+                        loader.image != nil
+                            ? "true" : "false"
+                    },
+                    "failed": {
+                        loader.failed ? "true" : "false"
+                    },
+                    "viaCache": {
+                        loader.viaCache ? "true" : "false"
+                    },
+                    "tone": { imgToneHex(loader.image) },
+                ]),
+            owner: faceOwnerBox.id)
+        DiagLog.shared.log(.info,
+            "UITEST face image.item register "
+            + "instance=\(faceInstance)")
+    }
+
+    /// 注销本面（只认属主，注册表语义防误
+    /// 摘他面条目）。
+    private func unregisterFace() {
+        UITestRegistry.shared.unregister(
+            owner: faceOwnerBox.id)
+        DiagLog.shared.log(.info,
+            "UITEST face image.item unregister "
+            + "instance=\(faceInstance)")
+    }
     /// 接缝分割线（fix_card_zone_divider）：
     /// 复合卡图区在占位态与相邻文区同引卡面
     /// 变量后无界——本面底缘即图/文接缝的调
@@ -360,46 +443,38 @@ struct ItemImageView: View {
             loader.load(fileId: fileId, urlString: urlString,
                         library: library,
                         maxPixel: MediaDecode.blockMaxPixel)
+            // 注册面同钩在位（fix_image_item_
+            // face_registry）：视图在席即注册，
+            // 与加载触发同点——条目缺失从此只
+            // 剩「视图从未在席」一义。
+            registerFace()
         }
         // 源键变化重呈 loader（fix_image_card_
         // load）：gallery 换图/删项移位后瓦随项走
         // 靠此钩 + 闸门键控，旧图不再按位留守。
+        // 注册面同钩重注册（实例键随源键走，
+        // 注册表按属主移键、旧键不留残）。
         .onChange(of: fileId) { _ in
             loader.load(fileId: fileId,
                         urlString: urlString,
                         library: library,
                         maxPixel: MediaDecode.blockMaxPixel)
+            registerFace()
         }
         .onChange(of: urlString) { _ in
             loader.load(fileId: fileId,
                         urlString: urlString,
                         library: library,
                         maxPixel: MediaDecode.blockMaxPixel)
+            registerFace()
         }
-        .background(UITestAnchor(providesFrame: false) {
-            UITestSurfaceEntry(
-                id: "image.item", kind: "image",
-                instance: anchorScope.isEmpty
-                    ? (fileId ?? urlString ?? "none")
-                    : anchorScope + ":"
-                        + (fileId ?? urlString
-                            ?? "none"),
-                state: [
-                    "fid": { fileId ?? "" },
-                    "url": { urlString ?? "" },
-                    "hasImage": {
-                        loader.image != nil
-                            ? "true" : "false"
-                    },
-                    "failed": {
-                        loader.failed ? "true" : "false"
-                    },
-                    "viaCache": {
-                        loader.viaCache ? "true" : "false"
-                    },
-                    "tone": { imgToneHex(loader.image) },
-                ])
-        })
+        // 离席注销（fix_image_item_face_
+        // registry）：与 onAppear 注册成对，
+        // 不留跨场残影（锚点 dismantle 时机
+        // 无保证的前科见文件头注册面注）。
+        .onDisappear {
+            unregisterFace()
+        }
     }
 }
 

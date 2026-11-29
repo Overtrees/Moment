@@ -15931,5 +15931,74 @@ else
   bad "GS113-3 构建接线漂移（ICONS=$(grep -c 'MomentIcons.swift' "$SH") o=$(grep -c '"$OUT/icons.o"' "$SH")）"
 fi
 
+echo "[114] image.item 注册面触发面改判（fix_image_item_face_registry：注册真值由 UIKit 锚点细胞生命周期改押视图自身 SwiftUI 生命周期——0.9.71/0.9.74 三景采样恒 missing 的根治；键空间口径仍归 [87] BF87-1；组号沿革：本线自带 [98] IF98，0.9.75 合流时主线 [98] 已归拆分 B2 GS98，本组改判 [114] IF114）"
+# IF114-1 构造单点：image.item 条目构造全仓
+#   恰一（registerFace 内）、register/unreg-
+#   ister 定义各恰一、属主 @State UUID 恰一。
+# IF114-2 触发面对账：registerFace() 调用恰
+#   3（onAppear + fileId/urlString 两 onChange
+#   重注册）、unregisterFace() 调用恰 1
+#   （onDisappear）、段内 UITestAnchor 零残
+#   留（锚点注册退役——负对照：复入锚点或摘
+#   任一触发点即红）。
+# IF114-3 证据面：注册/注销 Diag 行各恰一，
+#   复跑时序可判（register 在位而 tone 不符
+#   = 加载面、register 全无 = 视图未在席）。
+IF114OUT=$(python3 - "$SRC" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+i = src.find("struct ItemImageView")
+j = src.find("\nstruct ", i + 1) if i >= 0 else -1
+seg = src[i:j] if i >= 0 and j > i else ""
+if not seg:
+    problems.append("ItemImageView segment missing")
+if src.count('id: "image.item"') != 1:
+    problems.append("image.item construction != 1")
+if seg.count("private func registerFace()") != 1:
+    problems.append("registerFace def != 1")
+if seg.count("private func unregisterFace()") != 1:
+    problems.append("unregisterFace def != 1")
+if src.count("final class FaceOwnerBox: ObservableObject") != 1:
+    problems.append("FaceOwnerBox class != 1")
+if seg.count("@StateObject private var faceOwnerBox") != 1:
+    problems.append("faceOwnerBox stateObject != 1")
+if seg.count("owner: faceOwnerBox.id") != 2:
+    problems.append("faceOwnerBox.id owner uses != 2")
+if seg.count("UITestRegistry.shared.register(") != 1:
+    problems.append("registry register != 1")
+if seg.count("UITestRegistry.shared.unregister(") != 1:
+    problems.append("registry unregister != 1")
+reg_calls = len(re.findall(r"(?<!un)registerFace\(\)", seg))
+if reg_calls != 4:
+    problems.append(
+        "registerFace occurrences %d != 4 (def+3 hooks)"
+        % reg_calls)
+if seg.count("unregisterFace()") != 2:
+    problems.append(
+        "unregisterFace occurrences %d != 2 (def+onDisappear)"
+        % seg.count("unregisterFace()"))
+if ".onDisappear" not in seg:
+    problems.append("onDisappear hook missing")
+if "UITestAnchor(" in seg:
+    problems.append("UITestAnchor call residue in ItemImageView")
+if "instance: faceInstance" not in seg:
+    problems.append("faceInstance composition not wired")
+if src.count("UITEST face image.item register ") != 1:
+    problems.append("register diag != 1")
+if src.count("UITEST face image.item unregister ") != 1:
+    problems.append("unregister diag != 1")
+if problems:
+    print("IF114 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("IF114 OK")
+PYEOF
+)
+if [ "$IF114OUT" = "IF114 OK" ]; then
+  ok "IF114-1..3 image.item 注册触发面改判（构造单点/定义各一/属主盒稳定 UUID + 触发 3 注册 1 注销 + 锚点零残留 + 注册注销 Diag 各一）"
+else
+  bad "IF114 image.item 注册面漂移：$IF114OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114])"; else echo "FAIL"; exit 1; fi
