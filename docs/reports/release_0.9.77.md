@@ -33,4 +33,7 @@
 
 ## 收口附注
 
-（组版完成后补：tree 冒烟结果、ipa 字节/md5、推送尖与远端对账。）
+- **tree 冒烟**：合流树经 bundle 通道同步 tree（bundle md5 `a87bce239d28fc6b229dafe373a3d23c`，tree 克隆自 2ab4da0 fetch 入 release/0.9.77 切 dc5c8c4），smoke_ios.sh 全量一跑 **ALL GREEN**（cargo test 全过 → FFI 重建 → ipa 构建 → verify ALL PASS，含新组 [122][123][124]；本轮无类型错误拦停、无小修笔）。
+- **ipa**：~/workspace/your_files/Moment-0.9.77.ipa，**12,544,633 B，md5 `b061ff6e663293395f58a8cf60b42edf`**，与 tree 原文件逐值核对一致；包内 PlugIns 零（卖家路线关闭口径不变）。
+- **推送**：本收口笔即推送尖，经典 PAT 快进推 main（禁 force）；远端 == 本地尖为完成判据，推送后以 ls-remote 核验。Web 不重部署，生产戳仍 `484a669af1`。
+- **tree 容量**：/data 余 6.5G，全程未告急，未触发清理（旧 r0975/r0976 bundle 留置未动）。
