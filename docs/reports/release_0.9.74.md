@@ -67,3 +67,7 @@
 12. **桥单卡目检（SET-06 改判口径）**：全部记录同处一卡、行裸行无独立面、首入/重入/页滚后底部无实心栏、满 20 条卡内封顶滚动、「暂无调用」空态卡内居中。
 
 **结转余项（0.9.73 §四未跑完、继续挂）**：SET-11 归档目检、EDT-67 骨架采样 + 同篇四卡同屏取色互等、EDT-68 分割线目检、EDT-64 选图动效逐卡、statusbar_band 带内玻璃压深色图、home_geometry 余三格（img→txt ≈12 / 跨组 ≈51.5 / 底留白 ≈20）、图文卡空态接缝、Web 横屏三格（本版 Web 部署后可跑）、bridge_status 实读 manifestHash == f03d9c45b2cd92b61f349aa303bc757e082ae6f31c7bcbd9503812bafe5eed84（口径不变）。
+
+---
+
+**附注（组版后段，本机冒烟实证补笔）**：编译机位按用户 2026-11-29 新裁改本机优先、tree 兜底。本机首跑 smoke 于 [3/4] 构建段实证一处真缺陷：6fa54fc 转换喂点时把 SwiftUI Font.TextStyle 的成员名 `.caption` / `.title` 直搬到 UIFont.TextStyle 参数上（该类型只有 caption1/caption2、title1/title2/title3），共 15 处（.caption×13 / .title×2，分布 MomentApp / MomentBridgeSettings / MomentPermissions / MomentRescue），grep 级断言无感、首次真编译才红——此前「本机环境伪影」判读作废，此为全机构性缺陷、tree 同跑亦红。修复按规范映射落码：.caption → .caption1、.title → .title1（UIFontMetrics 同表、逐值等价，行为不变）；verify_ios 新增 DT46-8 锁 scaledSize 样式名合法集（负对照恰红、caption1 不误伤）。

@@ -7503,6 +7503,24 @@ if [ "$DT467CODE" = 0 ]; then
 else
   bad "DT46-7 根宿主链 hub 派生喂点漂移"
 fi
+# DT46-8 scaledSize 样式名合法集锁（0.9.74 组版
+# 本机冒烟实证补）：FontFactory.scaledSize 的
+# style 参数类型是 UIFont.TextStyle，其成员集
+# 只有 caption1/caption2、title1/title2/title3
+# 等，SwiftUI Font.TextStyle 的 .caption /
+# .title 在此不存在——6fa54fc 转换时按名直搬
+# 15 处（.caption×13 / .title×2），grep 级断言
+# 无感、首次真编译才红。规范映射：SwiftUI
+# .caption ↔ UIFont .caption1、.title ↔
+# .title1（UIFontMetrics 同表逐值等价）。本条
+# 锁 scaledSize 调用点禁用此二名（全 app 目录
+# 扫描），防同型再犯。
+TSBAD=$(grep -rn 'scaledSize([^)]*style: \.\(caption\|title\))' . --include='*.swift' | wc -l | tr -d ' ')
+if [ "$TSBAD" = 0 ]; then
+  ok "DT46-8 scaledSize 样式名合法集（.caption/.title 禁用，映射 caption1/title1）"
+else
+  bad "DT46-8 scaledSize 非法样式名 $TSBAD 处（UIFont.TextStyle 无 .caption/.title）"
+fi
 
 echo "[47] 撤销体系机制锁（E2 impl_editor_undo_e2：漏斗单点 / 爆发合并·去重·钳制 / 选区恢复 / 快捷面单轨）"
 # E47-1 漏斗单点普查（F-12；点名集版，补丁

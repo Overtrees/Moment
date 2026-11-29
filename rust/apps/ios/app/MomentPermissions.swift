@@ -562,7 +562,7 @@ struct PermissionsView: View {
     // relativeTo = 被替样式本身，现为派生 style；
     // 派生与 UIFontMetrics 同表）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)

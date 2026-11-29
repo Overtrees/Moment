@@ -42,7 +42,7 @@ struct RescueView: View {
     // relativeTo = 被替样式本身，现为派生 style；
     // 派生与 UIFontMetrics 同表）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -51,7 +51,7 @@ struct RescueView: View {
         FontFactory.scaledSize(16, style: .callout)
     }
     private var f28: CGFloat {
-        FontFactory.scaledSize(28, style: .title)
+        FontFactory.scaledSize(28, style: .title1)
     }
 
     final class RescueUI: ObservableObject {
@@ -501,7 +501,7 @@ struct WatchdogBar: View {
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
 
     var body: some View {

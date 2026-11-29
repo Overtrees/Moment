@@ -5456,7 +5456,7 @@ struct ErrBadgeOverlay: View {
         FontFactory.scaledSize(11, style: .caption2)
     }
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -6254,7 +6254,7 @@ struct DiagView: View {
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -20971,7 +20971,7 @@ struct ListView: View {
     // 语义字体喂点（fix_dynamic_type_follow 沿革：
     // relativeTo = 被替样式本身，现为派生 style）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -23302,7 +23302,7 @@ struct SetRow: View {
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
 
     var body: some View {
@@ -23440,7 +23440,7 @@ struct SettingsView: View {
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -23790,7 +23790,7 @@ struct BackupView: View {
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -24312,14 +24312,14 @@ struct GesturesView: View {
     @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     private var f25: CGFloat {
-        FontFactory.scaledSize(25, style: .title)
+        FontFactory.scaledSize(25, style: .title1)
     }
     private var f14: CGFloat {
         FontFactory.scaledSize(14, style: .body)
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
 
     private var rows: [(String, String, String)] {
@@ -24429,7 +24429,7 @@ struct WeatherView: View {
     }
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f13: CGFloat {
         FontFactory.scaledSize(13, style: .footnote)
@@ -24802,7 +24802,7 @@ struct LanguageView: View {
     @ObservedObject private var fontHub = FontHub.shared
     // 语义字体喂点（fix_dynamic_type_follow 沿革）。
     private var f12: CGFloat {
-        FontFactory.scaledSize(12, style: .caption)
+        FontFactory.scaledSize(12, style: .caption1)
     }
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
