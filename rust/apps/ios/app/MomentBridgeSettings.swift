@@ -66,7 +66,7 @@ struct BridgeSettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.system(size: f14,
-                                  weight: .semibold))
+                                  weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(note)
                     .font(.system(size: f12))
@@ -118,7 +118,7 @@ struct BridgeSettingsView: View {
                         VStack(alignment: .leading,
                                spacing: 4) {
                             Text(Lang.t("bridge.enable"))
-                                .font(.system(size: f16, weight: .semibold))
+                                .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Text(Lang.t("bridge.enable_note"))
                                 .font(.system(size: f12))
@@ -141,7 +141,7 @@ struct BridgeSettingsView: View {
                         VStack(alignment: .leading,
                                spacing: 4) {
                             Text(Lang.t("bridge.notify"))
-                                .font(.system(size: f16, weight: .semibold))
+                                .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Text(Lang.t("bridge.notify_note"))
                                 .font(.system(size: f12))
@@ -162,7 +162,7 @@ struct BridgeSettingsView: View {
                     // 状态文案与设置主页桥行 meta 同源）。
                     HStack {
                         Text(Lang.t("bridge.fingerprint"))
-                            .font(.system(size: f16, weight: .semibold))
+                            .font(.system(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
                         Spacer()
                         Text(bridge.deviceFingerprint ?? "-")
@@ -189,7 +189,7 @@ struct BridgeSettingsView: View {
                         VStack(alignment: .leading,
                                spacing: 10) {
                             Text(Lang.t("bridge.key_title"))
-                                .font(.system(size: f16, weight: .semibold))
+                                .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Text(clientKey)
                                 .font(.system(size: f13,
@@ -207,7 +207,7 @@ struct BridgeSettingsView: View {
                                         .string = clientKey
                                     ui.keyCopied = true
                                 }
-                                .font(.system(size: f14, weight: .semibold))
+                                .font(.system(size: f14, weight: .bold))
                                 .foregroundStyle(T.accent)
                                 Button(Lang.t("bridge.key_saved")) {
                                     bridge.dismissClientKey()
@@ -240,7 +240,7 @@ struct BridgeSettingsView: View {
                     // min(内容高, 上限)、构造无空带。
                     VStack(alignment: .leading, spacing: 10) {
                         Text(Lang.t("bridge.recent_calls"))
-                            .font(.system(size: f16, weight: .semibold))
+                            .font(.system(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
                         if bridge.recentCalls.isEmpty {
                             // 空态文案居中（fix_bridge_
@@ -394,7 +394,7 @@ struct BridgeSettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(Lang.t("bridge.scopes"))
-                    .font(.system(size: f16, weight: .semibold))
+                    .font(.system(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
                 Text(Lang.t(bridge.linkStateKey))
@@ -414,7 +414,7 @@ struct BridgeSettingsView: View {
             if let pending = bridge.pendingPairing {
                 Text(pending.fingerprint)
                     .font(.system(size: f20, design: .monospaced)
-                        .weight(.semibold))
+                        .weight(.bold))
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("bridge.pair_hint"))
                     .font(.system(size: f12))
@@ -503,7 +503,7 @@ struct BridgeSettingsView: View {
                         }
                         bridge.confirmPairing(scopes: sel)
                     }
-                    .font(.system(size: f14, weight: .semibold))
+                    .font(.system(size: f14, weight: .bold))
                     .foregroundStyle(T.accent)
                     .disabled(bridge.pairConfirming
                         || Library.epochMs()
@@ -554,7 +554,7 @@ struct BridgeSettingsView: View {
                         ui.confirmRevoke = true
                     }
                 }
-                .font(.system(size: f14, weight: .semibold))
+                .font(.system(size: f14, weight: .bold))
                 .foregroundStyle(T.warning)
             } else {
                 // 吊销回执行（桥呈现小批 ①）：协调
@@ -575,7 +575,7 @@ struct BridgeSettingsView: View {
                 Button(Lang.t("bridge.pair_start")) {
                     bridge.beginPairing()
                 }
-                .font(.system(size: f14, weight: .semibold))
+                .font(.system(size: f14, weight: .bold))
                 .foregroundStyle(T.accent)
                 .disabled(!bridge.enabled
                           || bridge.opsDisabled)

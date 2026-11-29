@@ -984,7 +984,8 @@ else:
         else:
             print(f"✓ 救援呈现静态锁 (v)：{sel} 圆角/内距/边框/滤镜/字色/安全区/进场与 toast 同值、无阴影")
         bm = re.search(re.escape(btnsel) + r"\s*\{([^}]*)\}", html_nc)
-        bwant = [f"color:{accent}", "font-weight:600", "padding:6px10px", f"font-size:{font14}", "margin:-6px-4px-6px0"]
+        # 改判注（feat_font_weight_system_two_grade，2026-11-29）：字重两档改判后救援壳钮与 .undo-toast-btn 同归粗体 700，本项期望随改判 600 → 700（应用侧为 var(--font-weight-bold) 形态、壳内独立面直用字面 700，同值关系不变）。
+        bwant = [f"color:{accent}", "font-weight:700", "padding:6px10px", f"font-size:{font14}", "margin:-6px-4px-6px0"]
         if not bm or [w for w in bwant if w not in norm(bm.group(1))]:
             print(f"✗ 救援呈现静态锁 (v) 违反：{btnsel} 未与 toast 动作钮 .undo-toast-btn 同值（色/字重/内距/字号/负边距）")
             fail = True
@@ -2251,6 +2252,61 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+
+# --- 37) 字重两档普查锁（feat_font_weight_system_two_grade，2026-11-29；用户裁定全局字重只留系统正常/粗体两档、与原生 [94] FW94 两端同义） ---
+echo "§37 字重两档普查锁（feat_font_weight_system_two_grade）"
+python3 - "$WEB" <<'PYEOF'
+import re, sys, os
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §37 " + msg)
+    fail = True
+tok = open(os.path.join(web, "styles/tokens.css"), encoding="utf-8").read()
+if tok.count("--font-weight-normal: 400;") != 1:
+    bad("tokens --font-weight-normal 定义 != 1")
+if tok.count("--font-weight-bold: 700;") != 1:
+    bad("tokens --font-weight-bold 定义 != 1")
+styles = {}
+for name in ("base.css", "editor.css", "panels.css"):
+    styles[name] = open(os.path.join(web, "styles", name), encoding="utf-8").read()
+for name, css in styles.items():
+    nums = re.findall(r"font-weight:\s*[0-9]", css)
+    want = 1 if name == "editor.css" else 0
+    if len(nums) != want:
+        bad("%s 裸数字 font-weight %d 处（应 %d，唯一登记例外为 editor .att-name 待裁 500）" % (name, len(nums), want))
+ed = styles["editor.css"]
+i = ed.find(".att-name")
+seg = ed[i:i + 400] if i >= 0 else ""
+if "font-weight: 500" not in seg:
+    bad(".att-name 待裁 500 锚点漂移")
+bold_refs = sum(css.count("font-weight: var(--font-weight-bold)") for css in styles.values())
+normal_refs = sum(css.count("font-weight: var(--font-weight-normal)") for css in styles.values())
+if bold_refs < 50:
+    bad("bold 变量消费 %d 处（<50，收口回潮）" % bold_refs)
+if normal_refs < 3:
+    bad("normal 变量消费 %d 处（<3，收口回潮）" % normal_refs)
+html = open(os.path.join(web, "index.html"), encoding="utf-8").read()
+vals = re.findall(r"font-weight:\s*([0-9]+)", html)
+if any(v not in ("400", "700") for v in vals) or len(vals) != 7:
+    bad("index.html 救援壳字重非两档或总数漂移：%s" % vals)
+for root, _dirs, fnames in os.walk(os.path.join(web, "src")):
+    for fn in fnames:
+        if not fn.endswith(".rs"):
+            continue
+        t = open(os.path.join(root, fn), encoding="utf-8").read()
+        for pat in ("font-weight:500", "font-weight: 500", "font-weight:600",
+                    "font-weight: 600", "font-weight:650", "font-weight: 650",
+                    "font-weight:750", "font-weight: 750", "font-weight:800",
+                    "font-weight: 800", "font:600"):
+            if pat in t:
+                bad("src/%s 残留中间值 %s" % (fn, pat))
+if not fail:
+    print("✓ §37 字重两档：tokens 双变量单点、styles 裸值零残留（.att-name 待裁锚点除外）、救援壳两档字面、src 中间值清零")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 
 echo "---"
 if [ $FAIL -eq 0 ]; then

@@ -2747,9 +2747,10 @@ enum Marks {
             }
             let style: UIFont.TextStyle = block.level <= 1
                 ? .title1 : block.level == 2 ? .title2 : .title3
-            // 字重 750：SF 无此档，以 .heavy 近似（线 1
-            // #3；.bold 700 偏轻 50）。
-            return dynFont(size: size, weight: .heavy,
+            // 字重：原 750 以 .heavy 近似（线 1
+            // #3）；2026-11-29 两档改判后标题恒
+            // 系统粗体（.bold 700），heavy 退役。
+            return dynFont(size: size, weight: .bold,
                            style: style)
         case "quote", "callout":
             return dynFont(size: 14, style: .subheadline)
@@ -2885,7 +2886,7 @@ enum Marks {
                             .traits: [
                                 UIFontDescriptor.TraitKey
                                     .weight:
-                                    UIFont.Weight.semibold,
+                                    UIFont.Weight.bold,
                             ],
                         ])
                     attrs[.font] = UIFont(
@@ -5479,7 +5480,7 @@ struct ErrBadgeOverlay: View {
                                     : "\(badge.entries.count)")
                                     .font(.system(
                                         size: f10,
-                                        weight: .semibold))
+                                        weight: .bold))
                             }
                             .foregroundStyle(T.onAccent)
                             // 韧性（impl_dt_layout_resilience）：
@@ -5560,7 +5561,7 @@ struct ErrBadgeOverlay: View {
                                 // eb-entry-msg 同口径）。
                                 Text(String(
                                     e.message.prefix(120)))
-                                    .font(.system(size: f12, weight: .semibold))
+                                    .font(.system(size: f12, weight: .bold))
                                     .foregroundStyle(
                                         T.textMain)
                                 // meta 行（Web eb-
@@ -6286,7 +6287,7 @@ struct DiagView: View {
                             VStack(alignment: .leading,
                                    spacing: 2) {
                                 Text(Lang.t("diag.autodel"))
-                                    .font(.system(size: f16, weight: .semibold))
+                                    .font(.system(size: f16, weight: .bold))
                                     .foregroundStyle(T.textMain)
                             }
                             Spacer()
@@ -6331,7 +6332,7 @@ struct DiagView: View {
                         } label: {
                             HStack {
                                 Text(Lang.t("diag.level"))
-                                    .font(.system(size: f16, weight: .semibold))
+                                    .font(.system(size: f16, weight: .bold))
                                     .foregroundStyle(T.textMain)
                                 Spacer()
                                 Text(levelName)
@@ -6461,10 +6462,10 @@ struct DiagView: View {
                             Image(systemName:
                                 "square.and.arrow.up")
                                 .font(.system(size: f14,
-                                               weight: .semibold))
+                                               weight: .bold))
                             Text(Lang.t("diag.export_all"))
                                 .font(.system(size: f14,
-                                               weight: .semibold))
+                                               weight: .bold))
                             Spacer()
                             Text(Lang.t("diag.export_all_sub"))
                                 .font(.system(size: f12))
@@ -6560,7 +6561,7 @@ struct DiagView: View {
                                 DiagLog.shared.log(.info,
                                     "DIAG cache cleared")
                             }
-                            .font(.system(size: f13, weight: .semibold))
+                            .font(.system(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)
                             Button(Lang.t("diag.verify_store")) {
                                 if let v = library
@@ -6574,7 +6575,7 @@ struct DiagView: View {
                                         "DIAG verify failed")
                                 }
                             }
-                            .font(.system(size: f13, weight: .semibold))
+                            .font(.system(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)
                         }
                         .padding(.top, 6)
@@ -6588,7 +6589,7 @@ struct DiagView: View {
                         Button(Lang.t("diag.enter_rescue")) {
                             library.enterRescueManually()
                         }
-                        .font(.system(size: f13, weight: .semibold))
+                        .font(.system(size: f13, weight: .bold))
                         .foregroundStyle(T.accent)
                         .padding(.top, 10)
                     }
@@ -6790,7 +6791,7 @@ struct DiagView: View {
         -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(k)
-                .font(.system(size: f13, weight: .semibold))
+                .font(.system(size: f13, weight: .bold))
                 .foregroundStyle(T.textSecondary)
                 .frame(width: 44, alignment: .leading)
             Text(v)
@@ -6887,7 +6888,7 @@ struct DiagLogPage: View {
             HStack(alignment: .top) {
                 Button(action: { dismiss() }) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: f17, weight: .semibold))
+                        .font(.system(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
@@ -6909,7 +6910,7 @@ struct DiagLogPage: View {
                     // Diag 打点（exportAll 内 G6 行）
                     // 不变。
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: f17, weight: .semibold))
+                        .font(.system(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
@@ -12081,7 +12082,7 @@ struct BlockRow: View {
                     HStack(spacing: 8) {
                         Image(systemName: block.calloutIcon)
                             .font(.system(size: f18,
-                                          weight: .semibold))
+                                          weight: .bold))
                             .foregroundStyle(
                                 block.calloutAccent)
                         Text(block.calloutTitle)
@@ -12143,7 +12144,7 @@ struct BlockRow: View {
                 // 传），本支只改呈现、不动 node。
                 VStack(alignment: .leading, spacing: 4) {
                     Text(block.type)
-                        .font(.system(size: f11, weight: .medium))
+                        .font(.system(size: f11, weight: .regular))
                         .foregroundStyle(.secondary)
                     if !block.text.isEmpty {
                         Text(block.text)
@@ -13924,8 +13925,8 @@ struct EditorView: View {
     }
 
     /// 斜杠行命中高亮文本（Web .slash-match）：命
-    /// 中段 fill-accent-18 底 + 字重 650（semibold
-    /// 近似）+ 主色；padding 0 2px/radius 3 在
+    /// 中段 fill-accent-18 底 + 字重粗体（原 650、
+    /// 2026-11-29 两档改判归粗体）+ 主色；padding 0 2px/radius 3 在
     /// AttributedString 无对应面（同 == 高亮先例，
     /// 登记近似：仅底色+字重+字色）。
     private func slashHlText(_ text: String,
@@ -13943,7 +13944,7 @@ struct EditorView: View {
             text, SlashCmds.normQuery(query))
         guard let mid else { return Text(seg(text)) }
         var m = AttributedString(mid)
-        m.font = .system(size: size, weight: .semibold)
+        m.font = .system(size: size, weight: .bold)
         m.foregroundColor = T.textMain
         m.backgroundColor = T.fillAccent18
         return Text(seg(pre) + m + seg(post))
@@ -13968,7 +13969,7 @@ struct EditorView: View {
                     HStack(spacing: 6) {
                         slashHlText(cmd.title, query: query,
                                     size: f14,
-                                    weight: .semibold,
+                                    weight: .bold,
                                     color: T.textMain)
                         if recent {
                             // 最近丸（Web .slash-recent-
@@ -14049,7 +14050,7 @@ struct EditorView: View {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
             Text(Lang.t("slash.link_form_title"))
-                .font(.system(size: f14, weight: .semibold))
+                .font(.system(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
             TextField("https://example.com",
                       text: Binding(
@@ -14093,7 +14094,7 @@ struct EditorView: View {
                     // 回命令列表（Web 口径，与 Esc 同）。
                     editor.linkFormBlockId = nil
                 }
-                .font(.system(size: f13, weight: .semibold))
+                .font(.system(size: f13, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
@@ -14104,7 +14105,7 @@ struct EditorView: View {
                                            lineWidth: 1)
                 }
                 Button(Lang.t("slash.link_insert")) { submitLinkForm() }
-                    .font(.system(size: f13, weight: .semibold))
+                    .font(.system(size: f13, weight: .bold))
                     .foregroundStyle(T.onAccent)
                     .padding(.horizontal, 14)
                     .frame(minWidth: 76, minHeight: 44)
@@ -14176,7 +14177,7 @@ struct EditorHeaderView: View {
     // impl_dynamic_type_full）：页眉内无语义样式
     // 等值的字号走 ScaledMetric——f14 与标题字
     // 段字体（Marks.dynFont(size: 14, weight:
-    // .semibold)，.body 样式）同缩放比、f10 与
+    // .bold)，.body 样式）同缩放比、f10 与
     // meta 量测字体（dynFont(size: 10, style:
     // .caption2)）同缩放比，渲染与量测恒同源。
     @ScaledMetric(relativeTo: .body)
@@ -14342,7 +14343,7 @@ private var headerOverlay: some View {
             closeEditor()
         } label: {
             Image(systemName: "chevron.left")
-                .font(.system(size: f22, weight: .semibold))
+                .font(.system(size: f22, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: 46, height: 46)
                 .glassControl(radius: Radius.pill)
@@ -14435,7 +14436,7 @@ private var moreCapsule: some View {
                 // 内余量 6/侧），帧公式 46↔92 不动、
                 // 默认档逐值不变（22 < 34 不触发）。
                 .font(.system(size: min(f22, 34),
-                              weight: .semibold))
+                              weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: 46, height: 46)
                 .contentShape(Rectangle())
@@ -14639,7 +14640,7 @@ private func activateTitleFromCapsule(
 }
 
 /// 显示串逐前缀宽量测：属性集与 capsuleWidth
-/// 现行量测同源（14 semibold + kern −0.2，
+/// 现行量测同源（14 粗体 + kern −0.2，
 /// 方案 P2）。耦合钉子已随 Dynamic Type 全量
 /// 实装拔除：标题字体三方（字段本体/胶囊量
 /// 测/本量测）同走 TitleTextField.fieldFont()
@@ -14779,7 +14780,7 @@ private func titleCapsule(compact: Bool) -> some View {
                 // 手势坐标系（行左缘原点）不变，
                 // 落点映射守恒。
                 Text(scalarPrefix(ui.titleDraft, 10) + "…")
-                    .font(.system(size: f14, weight: .semibold))
+                    .font(.system(size: f14, weight: .bold))
                     .tracking(-0.2)
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
@@ -14869,7 +14870,7 @@ private func titleCapsule(compact: Bool) -> some View {
 
 /// 胶囊高（布局账，Dynamic Type 全量实装）：
 /// 前提——默认档帧高 66 = 标题行行高（14
-/// semibold 字体）+ 间距 3 + meta 行行高
+/// 粗体字体）+ 间距 3 + meta 行行高
 /// （10 字体）+ 纵向留白（约 34），内容在帧
 /// 内纵向居中。字号随系统放大后两行行高增
 /// 长，定高 66 会先裁 meta 行；故帧高 = 66
@@ -14879,7 +14880,7 @@ private func titleCapsule(compact: Bool) -> some View {
 private var capsuleHeight: CGFloat {
     let t = TitleTextField.fieldFont().lineHeight
     let t0 = UIFont.systemFont(
-        ofSize: 14, weight: .semibold).lineHeight
+        ofSize: 14, weight: .bold).lineHeight
     var delta = t - t0
     if !dockCompact {
         let m = Marks.dynFont(
@@ -15005,7 +15006,7 @@ private var metaLine: String {
                                             ? 2 : 0.5))
                             if editor.bgColor == hex {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: f20, weight: .semibold))
+                                    .font(.system(size: f20, weight: .bold))
                                     .foregroundStyle(T.accent)
                             }
                         }
@@ -15031,7 +15032,7 @@ private var metaLine: String {
                             Image(systemName: "trash")
                                 .font(.system(size: f20))
                             Text(Lang.t("bg.remove"))
-                                .font(.system(size: f15, weight: .semibold))
+                                .font(.system(size: f15, weight: .bold))
                                 .tracking(-0.1)
                         }
                         Text(Lang.t("bg.note"))
@@ -15226,13 +15227,13 @@ private var metaLine: String {
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: f22,
-                                      weight: .semibold))
+                                      weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }
                 Text(Lang.t("export.title"))
-                    .font(.system(size: f15, weight: .semibold))
+                    .font(.system(size: f15, weight: .bold))
                     .foregroundStyle(T.textMain)
                     .frame(maxWidth: .infinity)
                 Color.clear.frame(width: 46, height: 46)
@@ -15341,7 +15342,7 @@ private var metaLine: String {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
                         .font(.system(size: f14,
-                                      weight: .semibold))
+                                      weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(detail)
                         .font(.system(size: f11))
@@ -15385,7 +15386,7 @@ private var metaLine: String {
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: f15, weight: .semibold))
+                        .font(.system(size: f15, weight: .bold))
                         .tracking(-0.1)
                         .foregroundStyle(danger ? T.danger
                                          : T.textMain)
@@ -15585,7 +15586,7 @@ private var metaLine: String {
                     .fill(T.borderSoft)
                     .frame(height: 1)
                 Text(Lang.t("editor.backlinks"))
-                    .font(.system(size: f12, weight: .semibold))
+                    .font(.system(size: f12, weight: .bold))
                     .foregroundStyle(T.textSecondary)
                     .padding(.top, 14)
                     .padding(.bottom, 6)
@@ -15802,7 +15803,7 @@ private var metaLine: String {
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(Lang.t("menu.twopane"))
-                    .font(.system(size: f14, weight: .semibold))
+                    .font(.system(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("menu.twopane_sub"))
                     .font(.system(size: f11))
@@ -16616,7 +16617,8 @@ struct MdBlockView: View {
             let level = lv["level"] as? Int ?? 2
             // 字号梯（tokens --md-heading-h1..h4 +
             // h5/h6 按审计口径 13/11），容器内按比例
-            // 缩放；字重 .heavy 近似 750（#47）。
+            // 缩放；字重原 .heavy 近似 750（#47），
+            // 2026-11-29 两档改判归系统粗体。
             let size: CGFloat = (level <= 1 ? 28
                 : level == 2 ? 23
                 : level == 3 ? 20
@@ -16631,7 +16633,7 @@ struct MdBlockView: View {
                 MdSegsView(
                     segs: lv["segs"] as? [Any] ?? [],
                     base: Marks.dynFont(
-                        size: size, weight: .heavy,
+                        size: size, weight: .bold,
                         style: style),
                     block: block, library: library)
                 if level <= 1 && baseSize == 16 {
@@ -16815,7 +16817,7 @@ struct MdBlockView: View {
                                     cell,
                                     base: Marks.dynFont(
                                         size: 12,
-                                        weight: .semibold),
+                                        weight: .bold),
                                     block: block,
                                     baseColor: T.quoteTextUI),
                                 interactive:
@@ -17010,7 +17012,7 @@ struct MdCalloutView: View {
                 HStack(spacing: 8) {
                     Image(systemName: icon)
                         .font(.system(size: f18,
-                                      weight: .semibold))
+                                      weight: .bold))
                         .foregroundStyle(
                             T.calloutAccent(style))
                     Text(title)
@@ -17019,7 +17021,7 @@ struct MdCalloutView: View {
                     if folding != nil {
                         Spacer()
                         Image(systemName: "chevron.down")
-                            .font(.system(size: f11, weight: .semibold))
+                            .font(.system(size: f11, weight: .bold))
                             .foregroundStyle(
                                 T.calloutAccent(style))
                             .rotationEffect(.degrees(
@@ -17506,7 +17508,7 @@ struct CardBlockView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.system(size: f14, weight: .semibold))
+                    .font(.system(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineSpacing(f14 * 0.4)
                     .lineLimit(2)
@@ -17590,7 +17592,7 @@ struct CardBlockView: View {
     private var errCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(host.isEmpty ? cardURL : host)
-                .font(.system(size: f14, weight: .semibold))
+                .font(.system(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .lineLimit(2)
             HStack(spacing: 5) {
@@ -17706,7 +17708,7 @@ struct CardBlockView: View {
                 editor.startResolveCard(block)
             } label: {
                 Text(Lang.t("media.retry"))
-                    .font(.system(size: f13, weight: .semibold))
+                    .font(.system(size: f13, weight: .bold))
                     .foregroundStyle(T.accent)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
@@ -19227,7 +19229,7 @@ struct GlassCompositeFace<S: Shape>: View {
 /// 不用字符/SF 字形，纯 Path 三点折线（起笔左
 /// 中、谷点左下、收笔右上，短长臂比约 1:2.2）；
 /// 描边由使用点以 StrokeStyle 给（线宽 2.8、圆
-/// 头圆角，与页眉 SF 图标 semibold 22 的描边量
+/// 头圆角，与页眉 SF 图标粗体 22 的描边量
 /// 级对齐、光学大小同为 22 框）。坐标按设计框
 /// 取相对值，frame 缩放即等比。
 struct CheckmarkGlyph: Shape {
@@ -21709,13 +21711,13 @@ struct ListView: View {
                 .font(.system(size: f11))
                 .foregroundStyle(T.warning)
             Text(Lang.t("rescue.readonly_banner"))
-                .font(.system(size: f12, weight: .semibold))
+                .font(.system(size: f12, weight: .bold))
                 .foregroundStyle(T.textMain)
             Spacer(minLength: 0)
             Button(Lang.t("rescue.enter")) {
                 library.exitReadOnlyToRescue()
             }
-            .font(.system(size: f12, weight: .semibold))
+            .font(.system(size: f12, weight: .bold))
             .foregroundStyle(T.accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -22116,7 +22118,7 @@ struct ListView: View {
                 .foregroundStyle(T.textMain)
             Text(Lang.t("list.deleted_toast"))
                 .font(.system(size: groupFontSize,
-                              weight: .medium))
+                              weight: .regular))
                 .foregroundStyle(T.textMain)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
@@ -22124,7 +22126,7 @@ struct ListView: View {
                 library.undoDeletion()
             }
                 .font(.system(size: groupFontSize,
-                              weight: .semibold))
+                              weight: .bold))
                 .foregroundStyle(T.accent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
@@ -22211,7 +22213,7 @@ struct ListView: View {
                             // Secondary、无负底距 →
                             // 合成 14（B9 登记项）。
                             Text(group.title)
-                                .font(.system(size: f13, weight: .semibold))
+                                .font(.system(size: f13, weight: .bold))
                                 .foregroundStyle(T.glassLabel)
                                 .tracking(0.3)
                                 // 大写呈现对齐 Web 网格
@@ -22319,7 +22321,7 @@ struct ListView: View {
                 .foregroundStyle(
                     T.textSecondary.opacity(0.55))
             Text(state.title)
-                .font(.system(size: f16, weight: .semibold))
+                .font(.system(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
             Text(state.desc)
                 .font(.system(size: f13))
@@ -22332,7 +22334,7 @@ struct ListView: View {
             } label: {
                 Text(state.action)
                     .font(.system(size: groupFontSize,
-                                  weight: .semibold))
+                                  weight: .bold))
                     .foregroundStyle(T.onAccent)
                     .padding(.horizontal, 22)
                     .padding(.vertical, 9)
@@ -22350,7 +22352,7 @@ struct ListView: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(Lang.t("list.new_note"))
-                    .font(.system(size: f16, weight: .semibold))
+                    .font(.system(size: f16, weight: .bold))
                     .foregroundStyle(T.textSecondary)
                 Text("\(Lang.t("list.now"))\u{00A0}\u{00A0}"
                      + "\(Lang.t("list.new_note_sub"))")
@@ -22363,7 +22365,7 @@ struct ListView: View {
                     // 右下两行堆叠为自创形态。
                     HStack {
                         Text("\(w.temp)°")
-                            .font(.system(size: f16, weight: .semibold))
+                            .font(.system(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
                         Spacer()
                         Text([w.city, w.text]
@@ -22499,11 +22501,11 @@ struct ListView: View {
                     // 标题字重 650（Web .item-title
                     // 口径，feat_home_b_tuning_
                     // coverimg 定案）：经工厂单点
-                    // 取真 650，不再以 semibold
-                    // 近似（批 6 线 B 候选落码）。
+                    // 字重两档改判（2026-11-29）：
+                    // 原真 650 退役、标题归粗体。
                     .font(FontFactory.font(
                         size: f16,
-                        weight: FontFactory.weight650))
+                        weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineLimit(3)
                     .lineSpacing(5.6)
@@ -22563,7 +22565,7 @@ struct ListView: View {
                     // 注，走工厂单点）。
                     .font(FontFactory.font(
                         size: f13,
-                        weight: FontFactory.weight650))
+                        weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
                 squareTags(memo, small: true)
@@ -22692,7 +22694,7 @@ struct ListView: View {
             HStack(alignment: .center, spacing: 6) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Lang.t("list.new_note"))
-                        .font(.system(size: f16, weight: .semibold))
+                        .font(.system(size: f16, weight: .bold))
                         .foregroundStyle(T.textSecondary)
                     Text("\(Lang.t("list.now"))\u{00A0}\u{00A0}"
                          + "\(Lang.t("list.new_note_sub"))")
@@ -22711,10 +22713,10 @@ struct ListView: View {
                             // .weather-temp 口径，
                             // 走工厂单点；同卡新建
                             // 标题 Web 本为 600、
-                            // 恒 semibold 不在此列）。
+                            // 两档改判后同归粗体）。
                             .font(FontFactory.font(
                                 size: f16,
-                                weight: FontFactory.weight650))
+                                weight: .bold))
                             .tracking(-0.5)
                             .foregroundStyle(T.textMain)
                         Text([w.city, w.text]
@@ -22741,7 +22743,7 @@ struct ListView: View {
                              topInset: CGFloat) -> some View {
         Text(title)
             .font(.system(size: groupFontSize,
-                          weight: .semibold))
+                          weight: .bold))
             .foregroundStyle(T.textSecondary)
             // 字距与大写（Web .section-header：
             // letter-spacing 0.3 + text-transform
@@ -22925,7 +22927,7 @@ struct ListView: View {
                     // coverimg 定案）。
                     .font(FontFactory.font(
                         size: size * titleFontScale,
-                        weight: FontFactory.weight650))
+                        weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
                     .frame(maxWidth: titleCap,
@@ -23060,7 +23062,7 @@ struct ListView: View {
                 .font(.system(size: f44))
                 .foregroundStyle(T.textSecondary.opacity(0.55))
             Text(state.title)
-                .font(.system(size: f16, weight: .semibold))
+                .font(.system(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
             Text(state.desc)
                 .font(.system(size: f13))
@@ -23074,7 +23076,7 @@ struct ListView: View {
                 .multilineTextAlignment(.center)
             Button(state.action) { state.run() }
                 .font(.system(size: groupFontSize,
-                              weight: .semibold))
+                              weight: .bold))
                 .foregroundStyle(T.onAccent)
                 // 动作钮度量（Web：padding 9/22、
                 // margin-top 10，editor.css:138；
@@ -23103,7 +23105,7 @@ struct ListView: View {
 struct CompactTitle: View {
     var text: String
     // 语义字体喂点（fix_dynamic_type_follow）：
-    // headline = body 尺寸 + semibold 字重。
+    // headline = body 尺寸 + 粗体字重。
     @ScaledMetric(relativeTo: .body)
     private var f17: CGFloat = 17
     var body: some View {
@@ -23114,7 +23116,7 @@ struct CompactTitle: View {
             // ——用户实报的图片页标题异形（排查 #2 只
             // 对了「无截断」一半、漏了 nowrap 一半）。
             .lineLimit(1)
-            .font(.system(size: f17, weight: .semibold))
+            .font(.system(size: f17, weight: .bold))
             .tracking(-0.3)
             .foregroundStyle(T.textMain)
             .padding(.horizontal, 16)
@@ -23143,7 +23145,7 @@ struct ChromeView<Content: View>: View {
             HStack {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: f17, weight: .semibold))
+                        .font(.system(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
@@ -23173,7 +23175,7 @@ struct SectionHeader: View {
     private var f14: CGFloat = 14
     var body: some View {
         Text(text)
-            .font(.system(size: f14, weight: .semibold))
+            .font(.system(size: f14, weight: .bold))
             .foregroundStyle(tint)
             .tracking(0.3)
             // 组头大写（S8）：Web .section-header 带
@@ -23188,9 +23190,10 @@ struct SectionHeader: View {
 }
 
 /// 备份页专用节标题（S3，Web .backup-section-title
-/// panels.css:57）：13px/500、glass-label、uppercase、
+/// panels.css:57）：13px/正常档（原 500、两档改
+/// 判归正常）、glass-label、uppercase、
 /// 字距 0.5、padding 0/4、上下 margin 8——与通用
-/// SectionHeader（14/600）是两个形态，不可代用。
+/// SectionHeader（14/粗体）是两个形态，不可代用。
 struct BackupSectionTitle: View {
     var text: String
     // 语义字体喂点（fix_dynamic_type_follow）。
@@ -23198,7 +23201,7 @@ struct BackupSectionTitle: View {
     private var f13: CGFloat = 13
     var body: some View {
         Text(text)
-            .font(.system(size: f13, weight: .medium))
+            .font(.system(size: f13, weight: .regular))
             .foregroundStyle(T.glassLabel)
             .tracking(0.5)
             .textCase(.uppercase)
@@ -23245,7 +23248,7 @@ struct SetRow: View {
                 // .item-meta margin-top 2 合成。
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
-                        .font(.system(size: f16, weight: .semibold))
+                        .font(.system(size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     if let meta {
                         // meta 色（C2）：Web .item-meta
@@ -23316,7 +23319,7 @@ struct BackupRow: View {
                 // margin-bottom 6）。
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
-                        .font(.system(size: f16, weight: .semibold))
+                        .font(.system(size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(desc)
                         .font(.system(size: f13))
@@ -23446,7 +23449,7 @@ struct SettingsView: View {
                             // gap 4、无 meta margin-top。
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(Lang.t("settings.font_size"))
-                                    .font(.system(size: f16, weight: .semibold))
+                                    .font(.system(size: f16, weight: .bold))
                                     .foregroundStyle(T.textMain)
                                 Text(Lang.t(
                                     "settings.font_system_note"))
@@ -23560,7 +23563,7 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         HStack {
                             Text(Lang.t("settings.version"))
-                                .font(.system(size: f16, weight: .semibold))
+                                .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
                             Text("0.9.73")
@@ -23572,7 +23575,7 @@ struct SettingsView: View {
                         rowDivider
                         HStack {
                             Text(Lang.t("settings.contact"))
-                                .font(.system(size: f16, weight: .semibold))
+                                .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
                             Text("overcanopies@gmail.com")
@@ -23905,7 +23908,7 @@ struct BackupView: View {
                             ? T.danger : T.success)
                     Text(toast.text)
                         .font(.system(size: f14,
-                                      weight: .medium))
+                                      weight: .regular))
                         .lineSpacing(5)
                         .foregroundStyle(T.textMain)
                         .frame(maxWidth: .infinity,
@@ -24101,7 +24104,7 @@ struct BackupView: View {
                                 // 14/600 定案口径。
                                 .font(.system(
                                     size: f14,
-                                    weight: .semibold))
+                                    weight: .bold))
                                 .foregroundStyle(T.onAccent)
                                 .frame(maxWidth: .infinity)
                                 // 定高改最小高（布局韧性批）：
@@ -24122,7 +24125,7 @@ struct BackupView: View {
                             Text(Lang.t("action.cancel"))
                                 .font(.system(
                                     size: f14,
-                                    weight: .semibold))
+                                    weight: .bold))
                                 .foregroundStyle(T.textMain)
                                 .frame(maxWidth: .infinity)
                                 // 定高改最小高（布局韧性批）：
@@ -24188,7 +24191,7 @@ struct BackupView: View {
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(opMessage(op))
-                    .font(.system(size: f14, weight: .semibold))
+                    .font(.system(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(opSub(op))
                     .font(.system(size: f12))
@@ -24273,7 +24276,7 @@ struct GesturesView: View {
                                    spacing: 6) {
                                 Text(row.1)
                                     .font(.system(
-                                        size: f14, weight: .semibold))
+                                        size: f14, weight: .bold))
                                     .lineSpacing(5.6)
                                     .foregroundStyle(T.textMain)
                                 Text(row.2)
@@ -24595,7 +24598,7 @@ struct WeatherView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Text(Lang.t(titleKey))
-                    .font(.system(size: f16, weight: .semibold))
+                    .font(.system(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
                 Text(showSaved
@@ -24759,7 +24762,7 @@ struct LanguageView: View {
     }
 
     /// 行卡形态（Web .list-item 口径）：名 16
-    /// semibold + 英文名副文案 12 次级；状态纯文字
+    /// 粗体 + 英文名副文案 12 次级；状态纯文字
     /// 12px，当前 accent/700、余次级常规。
     private func rowCard(name: String, sub: String,
                          status: String,
@@ -24767,7 +24770,7 @@ struct LanguageView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.system(size: f16, weight: .semibold))
+                    .font(.system(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(sub)
                     .font(.system(size: f12))

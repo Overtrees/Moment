@@ -661,9 +661,9 @@ pub(crate) fn BackupView(
                                         style: "{row_style}",
                                         span { style: "width:8px;height:8px;border-radius:var(--radius-circle);background:{dot};flex-shrink:0;" }
                                         div { style: "flex:1;min-width:0;",
-                                            div { style: "font-size:var(--font-14);font-weight:600;display:flex;align-items:center;gap:6px;",
+                                            div { style: "font-size:var(--font-14);font-weight:var(--font-weight-bold);display:flex;align-items:center;gap:6px;",
                                                 span { "{title}" }
-                                                span { style: "font-size:var(--font-9);font-weight:700;padding:1px 6px;border-radius:var(--radius-999);text-transform:uppercase;letter-spacing:0.3px;background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);color:var(--glass-label-color);", "{kind_label}" }
+                                                span { style: "font-size:var(--font-9);font-weight:var(--font-weight-bold);padding:1px 6px;border-radius:var(--radius-999);text-transform:uppercase;letter-spacing:0.3px;background:var(--glass-control-bg);border:0.5px solid var(--glass-control-border);color:var(--glass-label-color);", "{kind_label}" }
                                             }
                                             div { style: "font-size:var(--font-12);color:var(--text-secondary);margin-top:2px;display:flex;align-items:center;gap:6px;",
                                                 span { "{ts}" }
