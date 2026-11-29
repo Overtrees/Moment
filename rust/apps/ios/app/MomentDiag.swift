@@ -665,6 +665,22 @@ final class DiagLog: ObservableObject {
         else { DispatchQueue.main.async(execute: work) }
     }
 
+    /// 立即刷盘（fix_consecutive_delete_crash）：
+    /// 普通行走 1s 节流合并写——进程在节流窗内
+    /// 死亡即丢行（2026-11-29 连删事故中第 4 篇
+    /// 的 delete tap 行正因此缺失、删除链一度无
+    /// 从稽考）。删除链的意图/落盘/定删/撤销行
+    /// 记完后经本出口同步落盘；语义与
+    /// schedulePersist(immediate:) 恒等（结构脏
+    /// 未清时并入结构 flush、受其 guard 辖制）。
+    func flushNow() {
+        let work = { [weak self] in
+            self?.schedulePersist(immediate: true)
+        }
+        if Thread.isMainThread { work() }
+        else { DispatchQueue.main.async(execute: work) }
+    }
+
     /// 入环主体（log 与 once 原语共用，防节流/冻结
     /// 逻辑两份分叉）。调用方须在主队列上。
     private func appendEntry(_ entry: DiagEntry) {
