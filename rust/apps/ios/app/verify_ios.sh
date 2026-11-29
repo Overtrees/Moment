@@ -16409,6 +16409,181 @@ if [ "$SF116OUT" = "SF116 OK" ]; then
 else
   bad "SF116 搜索文本字重跟随漂移：$SF116OUT"
 fi
+echo "[116] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：解码在途合流 + 开篇预解码 + 首载度量）"
+# PF116 口径：首入闪的机制面三件——① 解码合
+# 流（同键只许一份在途：insert/wait/remove/
+# broadcast 四点同在 image(for:) 段内）；② 预
+# 解码单点（prefetch 定义恰一、含探针跳过/
+# 字节读/SVG 跳过三件 + EditorModel.init 段
+# 内调用恰一、附件经 attIsImage 过滤）；③ 度
+# 量（首载完成行 IMG load ok 恰一、逐 fid 命
+# 中行 IMG hit 恰一、既有 reload ok/cachehit
+# 行各恰一不漂移）。负对照口径：摘 decode-
+# InFlight.insert 恰红；摘 init 内 prefetch
+# 调用恰红；IMG load ok 行改名恰红。
+PF116OUT=$(python3 - "$MDEC" "$EMODEL" <<'PYEOF'
+import sys
+mdec = open(sys.argv[1], encoding="utf-8").read()
+emodel = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+def seg(src, a, b):
+    i = src.find(a)
+    if i < 0:
+        return ""
+    j = src.find(b, i + len(a)) if b else len(src)
+    return src[i:j if j >= 0 else len(src)]
+img = seg(mdec, "static func image(for key: ImageSourceKey,",
+          "/// 缓存只读探针")
+if not img:
+    problems.append("image(for:) segment missing")
+else:
+    for token in ("decodeInFlight.insert(ck)",
+                  "decodeGate.wait()",
+                  "decodeInFlight.remove(ck)",
+                  "decodeGate.broadcast()"):
+        if token not in img:
+            problems.append("coalesce token missing: "
+                            + token)
+if mdec.count("private static var decodeInFlight") != 1:
+    problems.append("decodeInFlight decl != 1")
+pf = seg(mdec, "static func prefetch(fileIds:",
+         "/// 解码产物回存")
+if not pf:
+    problems.append("prefetch segment missing")
+else:
+    for token in ("cachedImage(", "attachmentData(fid)",
+                  "isSvgData(data)"):
+        if token not in pf:
+            problems.append("prefetch token missing: "
+                            + token)
+if mdec.count("static func prefetch(fileIds:") != 1:
+    problems.append("prefetch def != 1")
+ldr = seg(mdec, "final class ImageLoader",
+          "/// 自检读面用图主色调")
+if not ldr:
+    problems.append("ImageLoader segment missing")
+else:
+    if ldr.count('"IMG load ok ') != 1:
+        problems.append("IMG load ok line != 1")
+    if ldr.count('"IMG hit ') != 1:
+        problems.append("IMG hit line != 1")
+    if ldr.count('"IMG reload ok') != 1:
+        problems.append("IMG reload ok drifted")
+    if ldr.count('"IMG cachehit（') != 1:
+        problems.append("IMG cachehit drifted")
+    if "loadWasStart" not in ldr:
+        problems.append("loadWasStart missing")
+init = seg(emodel, "init(item: MemoItem, library: Library) {",
+           "/// 空段落节点")
+if not init:
+    problems.append("EditorModel.init segment missing")
+else:
+    if init.count("MediaDecode.prefetch(fileIds: pfIds") != 1:
+        problems.append("init prefetch call != 1")
+    if "MemoItem.attIsImage(" not in init:
+        problems.append("init attIsImage filter missing")
+    if 'b.type == "gallery"' not in init:
+        problems.append("init gallery collection missing")
+if problems:
+    print("PF116 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("PF116 OK")
+PYEOF
+)
+if [ "$PF116OUT" = "PF116 OK" ]; then
+  ok "PF116-1..3 解码合流四点 + 预解码单点（定义/探针/读字节/SVG 跳过）与 init 触发（调用恰一/判图过滤/画廊收集）+ 度量行（load ok/hit 各恰一、旧行不漂移）"
+else
+  bad "PF116 图片首入根治机制漂移：$PF116OUT"
+fi
+
+echo "[117] 首启静默与看门狗前台计时（fix_image_first_entry_flash 线二：加载链括号 + 两段式 + Clock 锚定）"
+# LW117 口径：① 加载链括号三行同在 load() 段
+# （begin/open ok/reload ok），且开库/种子补
+# 入/reload 三件全在 DispatchQueue.global 派
+# 发之后（「首启一次性工作不在主线程同步执
+# 行」的结构锁）；② 看门狗两段式（pending 行
+# + grace 复查 + fired 行同在 armWatchdog 段）
+# + 前台计时钩子定义各一、根视图 scenePhase
+# 段内与 launchSuspend/launchResume 同点接
+# 线；③ Clock 原点锚定在 Library.init 段。
+# 负对照口径：摘 pending 行恰红；摘 scene-
+# Phase 内 resumed 调用恰红；begin 行移出
+# load 段恰红。
+LW117OUT=$(python3 - "$LIBRARY" "$SRC" <<'PYEOF'
+import re, sys
+lib = open(sys.argv[1], encoding="utf-8").read()
+src = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+def seg(s, a, b):
+    i = s.find(a)
+    if i < 0:
+        return ""
+    j = s.find(b, i + len(a)) if b else len(s)
+    return s[i:j if j >= 0 else len(s)]
+init = seg(lib, "    init() {", "    private func judgePreviousLaunch")
+if not init:
+    problems.append("Library.init segment missing")
+elif "_ = Clock.ms()" not in init:
+    problems.append("Clock anchor missing in init")
+load = seg(lib, "    func load() {", "    private func reload(")
+if not load:
+    problems.append("load() segment missing")
+else:
+    for token in ('"LAUNCH load begin"',
+                  '"LAUNCH open ok ms=',
+                  '"LAUNCH reload ok ms='):
+        if token not in load:
+            problems.append("load bracket missing: "
+                            + token)
+    disp = load.find("DispatchQueue.global")
+    for token in ("MomentLibrary.open(",
+                  "backfillDemoSeeds(",
+                  "self.reload(lib:"):
+        k = load.find(token)
+        if k < 0:
+            problems.append("load work missing: "
+                            + token)
+        elif disp < 0 or k < disp:
+            problems.append(
+                "one-time work not off-main: " + token)
+arm = seg(lib, "private func armWatchdog()",
+          "private func cancelWatchdog()")
+if not arm:
+    problems.append("armWatchdog segment missing")
+else:
+    for token in ('"RESCUE watchdog pending step="',
+                  '"RESCUE watchdog fired step="',
+                  "watchdogGraceSeconds",
+                  "watchdogRecheckWork = recheck"):
+        if token not in arm:
+            problems.append("watchdog token missing: "
+                            + token)
+if lib.count("func watchdogSceneSuspended()") != 1:
+    problems.append("watchdogSceneSuspended != 1")
+if lib.count("func watchdogSceneResumed()") != 1:
+    problems.append("watchdogSceneResumed != 1")
+if not re.search(
+        r"Library\.launchSuspend\(\)"
+        r"[\s\S]{0,800}library\.watchdogSceneSuspended\(\)",
+        src):
+    problems.append("scenePhase suspend hook unwired")
+if not re.search(
+        r"Library\.launchResume\(\)"
+        r"[\s\S]{0,400}library\.watchdogSceneResumed\(\)",
+        src):
+    problems.append("scenePhase resume hook unwired")
+if problems:
+    print("LW117 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("LW117 OK")
+PYEOF
+)
+if [ "$LW117OUT" = "LW117 OK" ]; then
+  ok "LW117-1..3 加载链括号三行 + 一次性工作全在后台派发后 + 看门狗两段式（pending/grace/fired）与前台计时钩子同点接线 + Clock 锚定 init"
+else
+  bad "LW117 首启机制漂移：$LW117OUT"
+fi
+
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117])"; else echo "FAIL"; exit 1; fi

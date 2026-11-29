@@ -4679,8 +4679,14 @@ struct MomentApp: App {
                             + "memo=\(mid)")
                     }
                     Library.launchSuspend()
+                    // 看门狗前台计时（fix_image_
+                    // first_entry_flash）：挂起期
+                    // 不计入挂死窗、回前台重布防，
+                    // 与哨兵停/续同点。
+                    library.watchdogSceneSuspended()
                 } else if phase == .active {
                     Library.launchResume()
+                    library.watchdogSceneResumed()
                 }
             }
     }

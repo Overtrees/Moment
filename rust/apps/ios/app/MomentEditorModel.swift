@@ -772,6 +772,61 @@ final class EditorModel: ObservableObject {
         // MD 块级预览段的尾随空段物化（打开时先行一趟，
         // 与 Web init 口径一致）。
         materializeMdTrails()
+        // 开篇预解码（fix_image_first_entry_flash）：
+        // 本篇全部附件图 fid 在打开单点呈 Media-
+        // Decode.prefetch 后台预热共享解码缓存——
+        // 手指/桥/关联三路打开全经本 init、是唯一
+        // 汇合点。收集口径与呈现面同源：图块/图文
+        // （fileId）、画廊（items fileId）、附件
+        // （items/attrs fileId 中判图者——非图附件
+        // 字节可能很大、预读纯浪费，按 attIsImage
+        // 清单优先口径过滤，枚举与 Attachment-
+        // BlockView.files 同形）。URL 图不预取
+        // （远端面、呈现层自有异步路）。
+        var pfIds: [String] = []
+        for b in blocks {
+            let attrs = b.node["attrs"]
+                as? [String: Any]
+            let items = attrs?["items"]
+                as? [[String: Any]]
+            if b.type == "attachment" {
+                var cand: [(String, String?)] = []
+                if let items {
+                    cand = items.compactMap { it in
+                        (it["fileId"] as? String)
+                            .map {
+                                ($0, it["name"]
+                                    as? String)
+                            }
+                    }
+                } else if let fid = b.fileId {
+                    cand = [(fid, attrs?["name"]
+                        as? String)]
+                }
+                for (fid, nodeName) in cand {
+                    let nm = library
+                        .attachmentNames[fid]
+                        ?? nodeName ?? fid
+                    if MemoItem.attIsImage(
+                        name: nm,
+                        type: library
+                            .attachmentTypes[fid]) {
+                        pfIds.append(fid)
+                    }
+                }
+                continue
+            }
+            if let fid = b.fileId {
+                pfIds.append(fid)
+            }
+            if b.type == "gallery", let items {
+                pfIds += items.compactMap {
+                    $0["fileId"] as? String
+                }
+            }
+        }
+        MediaDecode.prefetch(fileIds: pfIds,
+                             library: library)
         // CREATE 计时认领：本篇恰为刚新建的那篇时取
         // 走计时痕（按 id 对位），普通打开零命中。
         if let tr = library.consumeCreateTrace(
