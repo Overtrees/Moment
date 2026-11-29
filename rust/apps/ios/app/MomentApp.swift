@@ -5435,21 +5435,30 @@ final class ErrBadge: ObservableObject {
 struct ErrBadgeOverlay: View {
     @ObservedObject private var badge = ErrBadge.shared
     @EnvironmentObject private var langStore: LangStore
-    // 文字大小跟随系统（Dynamic Type 全量实装）：
-    // 无语义等值的字号走 ScaledMetric。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    @ScaledMetric(relativeTo: .caption2)
-    private var f10: CGFloat = 10
-    @ScaledMetric(relativeTo: .caption2)
-    private var f9: CGFloat = 9
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption2)
-    private var f11: CGFloat = 11
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：根 ZStack 同宿面，与 ListView
+    // 同式——下同各根宿主链面，不再逐处复述）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 文字大小跟随系统（Dynamic Type 全量实装）。
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f10: CGFloat {
+        FontFactory.scaledSize(10, style: .caption2)
+    }
+    private var f9: CGFloat {
+        FontFactory.scaledSize(9, style: .caption2)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f11: CGFloat {
+        FontFactory.scaledSize(11, style: .caption2)
+    }
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -6228,22 +6237,32 @@ struct DiagView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("diagAutodel") private var autodel = false
     @AppStorage("diagLevel") private var level = "all"
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    @ScaledMetric(relativeTo: .body)
-    private var f18: CGFloat = 18
-    @ScaledMetric(relativeTo: .caption2)
-    private var f11: CGFloat = 11
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f18: CGFloat {
+        FontFactory.scaledSize(18, style: .body)
+    }
+    private var f11: CGFloat {
+        FontFactory.scaledSize(11, style: .caption2)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
 
     final class DiagUI: ObservableObject {
         @Published var levelOpen = false
@@ -6812,11 +6831,16 @@ struct DiagLogPage: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var ui = PageUI()
     @AppStorage("diagLevel") private var level = "all"
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption2)
-    private var f11: CGFloat = 11
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f11: CGFloat {
+        FontFactory.scaledSize(11, style: .caption2)
+    }
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
 
     final class PageUI: ObservableObject {
         @Published var shareURL: URL?
@@ -20852,6 +20876,14 @@ struct ListView: View {
     @EnvironmentObject private var langStore: LangStore
     @ObservedObject private var weather =
         WeatherService.shared
+    // 字体代次观察（fix_home_font_hub_follow）：
+    // 首页字号原只剩 SwiftUI 环境 → @ScaledMetric
+    // 单通道，根容器嵌套承载下类别变更的送达无
+    // 在仓证据（diag_home_system_follow §1 定
+    // 性）；改与编辑链同式——观察 FontHub（UIKit
+    // 通知直达），epoch 一变整树重演，下方喂点
+    // 由 hub 显式 traits 派生、与环境穿透脱钩。
+    @ObservedObject private var fontHub = FontHub.shared
     @StateObject private var nav = NavState()
     @StateObject private var groupsCache = GroupsCache()
     /// 首页行帧通道（U5）：行 GeometryReader 回报
@@ -20907,44 +20939,62 @@ struct ListView: View {
         var value: [MemoGroup] = []
     }
     // 文字大小跟随系统 Dynamic Type（Web 分级是无系统
-    // API 时的替代口径，原生走更优路）。
-    @ScaledMetric(relativeTo: .body)
-    private var groupFontSize: CGFloat = 14
-    @ScaledMetric(relativeTo: .body)
-    private var metaFontSize: CGFloat = 12
-    @ScaledMetric(relativeTo: .body)
-    private var titleFontScale: CGFloat = 1.0
-    // 文字大小跟随系统（Dynamic Type 全量实装，
-    // 续既有三枚 ScaledMetric 口径补齐本视图余面）。
-    @ScaledMetric(relativeTo: .largeTitle)
-    private var f44: CGFloat = 44
-    @ScaledMetric(relativeTo: .title3)
-    private var f19: CGFloat = 19
-    @ScaledMetric(relativeTo: .caption2)
-    private var f11: CGFloat = 11
-    @ScaledMetric(relativeTo: .caption2)
-    private var f10: CGFloat = 10
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .subheadline)
-    private var f15: CGFloat = 15
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
+    // API 时的替代口径，原生走更优路）。喂点派生
+    // （fix_home_font_hub_follow）：全数经 FontFactory
+    // .scaledSize 以 FontHub 显式 traits 计算——与
+    // @ScaledMetric 共用 UIFontMetrics 同一张缩放
+    // 表、类别正确时逐值不变；刷新由上方 fontHub
+    // 观察驱动，不再押 SwiftUI 环境穿透嵌套承载。
+    private var groupFontSize: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var metaFontSize: CGFloat {
+        FontFactory.scaledSize(12, style: .body)
+    }
+    private var titleFontScale: CGFloat {
+        FontFactory.scaledSize(1.0, style: .body)
+    }
+    private var f44: CGFloat {
+        FontFactory.scaledSize(44, style: .largeTitle)
+    }
+    private var f19: CGFloat {
+        FontFactory.scaledSize(19, style: .title3)
+    }
+    private var f11: CGFloat {
+        FontFactory.scaledSize(11, style: .caption2)
+    }
+    private var f10: CGFloat {
+        FontFactory.scaledSize(10, style: .caption2)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革：
+    // relativeTo = 被替样式本身，现为派生 style）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f15: CGFloat {
+        FontFactory.scaledSize(15, style: .subheadline)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
     // 搜索图标专用喂点（feat_home_b_tuning_
     // coverimg）：Web 搜索 SVG 展开 18 / 触发 20
     // （main.rs:190/225 区），SF 此前借 f15/f17
     // 恒小 3（批 6 线 B 候选）——图标自立喂点、
     // 与同胶囊的字段文字（f15）/触发文字解耦，
     // f15/f17 本体不动。
-    @ScaledMetric(relativeTo: .subheadline)
-    private var searchIconIn: CGFloat = 18
-    @ScaledMetric(relativeTo: .body)
-    private var searchIconOut: CGFloat = 20
+    private var searchIconIn: CGFloat {
+        FontFactory.scaledSize(18, style: .subheadline)
+    }
+    private var searchIconOut: CGFloat {
+        FontFactory.scaledSize(20, style: .body)
+    }
 
     final class NavState: ObservableObject {
         @Published var dest: Dest?
@@ -23104,10 +23154,14 @@ struct ListView: View {
 // 胶囊 + 内容 81 顶距） ─────────────────────────────
 struct CompactTitle: View {
     var text: String
-    // 语义字体喂点（fix_dynamic_type_follow）：
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）：
     // headline = body 尺寸 + 粗体字重。
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
     var body: some View {
         Text(text)
             // 单行不折（Web .page-title.compact 的
@@ -23134,9 +23188,13 @@ struct CompactTitle: View {
 struct ChromeView<Content: View>: View {
     var title: String
     var onBack: () -> Void
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -23170,9 +23228,13 @@ struct SectionHeader: View {
     /// 标题色覆盖（默认次级不变）：备份页节标题按
     /// C2 级联口径走 glass-label（批 E）。
     var tint: Color = T.textSecondary
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
     var body: some View {
         Text(text)
             .font(.system(size: f14, weight: .bold))
@@ -23196,9 +23258,13 @@ struct SectionHeader: View {
 /// SectionHeader（14/粗体）是两个形态，不可代用。
 struct BackupSectionTitle: View {
     var text: String
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
     var body: some View {
         Text(text)
             .font(.system(size: f13, weight: .regular))
@@ -23221,15 +23287,21 @@ struct SetRow: View {
     var icon: String? = nil
     var chevron: Bool = true
     var action: () -> Void
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f18: CGFloat = 18
+    private var f18: CGFloat {
+        FontFactory.scaledSize(18, style: .body)
+    }
     // 字形封顶同源度量（impl_dt_layout_resilience）。
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
 
     var body: some View {
         Button(action: action) {
@@ -23292,17 +23364,24 @@ struct BackupRow: View {
     var desc: String
     var icon: String
     var action: () -> Void
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f18: CGFloat = 18
+    private var f18: CGFloat {
+        FontFactory.scaledSize(18, style: .body)
+    }
     // 字形封顶同源度量（impl_dt_layout_resilience）。
-    @ScaledMetric(relativeTo: .body)
-    private var f17: CGFloat = 17
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
 
     var body: some View {
         Button(action: action) {
@@ -23347,18 +23426,26 @@ struct SettingsView: View {
     @StateObject private var nav = SettingsNav()
     @AppStorage("lastExportTs") private var lastExportTs: Double = 0
     @AppStorage("lastEditTs") private var lastEditTs: Double = 0
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13_6: CGFloat = 13.6
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f13_6: CGFloat {
+        FontFactory.scaledSize(13.6, style: .footnote)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
 
     final class SettingsNav: ObservableObject {
         @Published var route: Sub?
@@ -23698,20 +23785,29 @@ struct BackupView: View {
     @StateObject private var ui = BackupUI()
     @AppStorage("lastExportTs") private var lastExportTs: Double = 0
     @AppStorage("lastEditTs") private var lastEditTs: Double = 0
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f18: CGFloat = 18
-    @ScaledMetric(relativeTo: .title3)
-    private var f19: CGFloat = 19
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    @ScaledMetric(relativeTo: .caption2)
-    private var f9: CGFloat = 9
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
+    private var f18: CGFloat {
+        FontFactory.scaledSize(18, style: .body)
+    }
+    private var f19: CGFloat {
+        FontFactory.scaledSize(19, style: .title3)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f9: CGFloat {
+        FontFactory.scaledSize(9, style: .caption2)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
 
     final class BackupUI: ObservableObject {
         @Published var confirmExport = false
@@ -24224,14 +24320,20 @@ struct BackupView: View {
 struct GesturesView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .title)
-    private var f25: CGFloat = 25
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
+    private var f25: CGFloat {
+        FontFactory.scaledSize(25, style: .title)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
 
     private var rows: [(String, String, String)] {
         [
@@ -24327,19 +24429,27 @@ struct WeatherView: View {
     @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = WeatherKeyEditor()
     @FocusState private var focusedField: Field?
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
     // 字形封顶同源度量（impl_dt_layout_resilience）。
-    @ScaledMetric(relativeTo: .subheadline)
-    private var f15: CGFloat = 15
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
+    private var f15: CGFloat {
+        FontFactory.scaledSize(15, style: .subheadline)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
 
     enum Field: Hashable {
         case qweather
@@ -24700,11 +24810,16 @@ struct WeatherView: View {
 struct LanguageView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
-    // 语义字体喂点（fix_dynamic_type_follow）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
 
     var body: some View {
         ChromeView(title: Lang.t("lang.title"),

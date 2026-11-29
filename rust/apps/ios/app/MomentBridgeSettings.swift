@@ -22,22 +22,30 @@ struct BridgeSettingsView: View {
     // 件回写，注册面与 Diag 三态对账读此。
     @StateObject private var callsMeasure =
         CappedScrollMeasure()
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：本页为设置页导航目标、同宿同
+    // 链，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
     // 文字大小跟随系统（Dynamic Type 全量实装，
-    // impl_dynamic_type_full）：无语义样式等值的
-    // 字号走 ScaledMetric 相对缩放（基准值不变）。
-    @ScaledMetric(relativeTo: .body)
-    private var f14: CGFloat = 14
-    // 语义字体喂点（fix_dynamic_type_follow：
-    // relativeTo = 被替样式本身、与 UIFontMetrics
-    // 同表）。
-    @ScaledMetric(relativeTo: .caption)
-    private var f12: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote)
-    private var f13: CGFloat = 13
-    @ScaledMetric(relativeTo: .callout)
-    private var f16: CGFloat = 16
-    @ScaledMetric(relativeTo: .title3)
-    private var f20: CGFloat = 20
+    // impl_dynamic_type_full；派生与 UIFontMetrics
+    // 同表、基准值不变）。
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革：
+    // relativeTo = 被替样式本身，现为派生 style）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+    private var f20: CGFloat {
+        FontFactory.scaledSize(20, style: .title3)
+    }
 
     final class BridgeSettingsUI: ObservableObject {
         @Published var confirmRevoke = false
