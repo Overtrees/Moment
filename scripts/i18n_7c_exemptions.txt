@@ -16,7 +16,9 @@ ja-JP:group.year
 ja-JP:lang.active
 ja-JP:perm.item_notifications
 ja-JP:settings.font_large
+ja-JP:settings.font_max_label
 ja-JP:settings.font_medium
+ja-JP:settings.font_min_label
 ja-JP:settings.font_small
 ja-JP:slash.italic
 ja-JP:slash.quote
@@ -66,8 +68,14 @@ zh-TW:perm.status_unavailable
 zh-TW:rescue.status_prev_step
 zh-TW:settings.backup_days_ago
 zh-TW:settings.font_large
+zh-TW:settings.font_max_label
 zh-TW:settings.font_medium
+zh-TW:settings.font_min_label
 zh-TW:settings.font_size
+zh-TW:settings.font_step_m
+zh-TW:settings.font_step_xl
+zh-TW:settings.font_step_xs
+zh-TW:settings.font_step_xxxl
 zh-TW:settings.font_small
 zh-TW:settings.tips
 zh-TW:settings.version

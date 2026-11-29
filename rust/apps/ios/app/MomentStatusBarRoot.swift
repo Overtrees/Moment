@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -44,6 +45,13 @@ import UIKit
 /// 同为 UIHostingController 子类先例）。
 final class StatusBarHostingController<Content: View>:
     UIHostingController<Content> {
+    /// 文字大小 App 档的宿主 trait 同步订阅
+    /// （feat_text_size）：根托管树是全应用缩
+    /// 放喂点与 SwiftUI 环境类别的取值源——订
+    /// 阅由 makeUIViewController 在创建时挂上、
+    /// 随宿主存续（FontHub.traitOverrideSink）。
+    var fontTraitSink: AnyCancellable?
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         StatusBarEngine.shared.invalidate()
@@ -66,6 +74,8 @@ struct StatusBarRootContainer<Content: View>:
         let vc = ContainerViewController()
         let host = StatusBarHostingController(
             rootView: content())
+        host.fontTraitSink = FontHub.shared
+            .traitOverrideSink(for: host)
         vc.embed(host)
         StatusBarEngine.shared.attach(answerer: vc,
                                       base: initialSurface)

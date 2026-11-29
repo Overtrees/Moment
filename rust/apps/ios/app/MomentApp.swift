@@ -23528,30 +23528,15 @@ struct SettingsView: View {
                     // 归外观栏），行本体/路由/meta 派生
                     // 零改动、只改归属。
                     VStack(spacing: 0) {
-                        // 文字大小跟随系统（Dynamic
-                        // Type）：Web 的分级是接不到系统
-                        // 设置时的替代，原生有系统 API
-                        // 走更优路，不再自设分级。
-                        HStack {
-                            // 标题→副文案盒距 4（M1）：
-                            // Web 外观行只有 .item-left
-                            // gap 4、无 meta margin-top。
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(Lang.t("settings.font_size"))
-                                    .font(.system(size: f16, weight: .bold))
-                                    .foregroundStyle(T.textMain)
-                                Text(Lang.t(
-                                    "settings.font_system_note"))
-                                    .font(.system(size: f12))
-                                    .foregroundStyle(T.textSecondary)
-                            }
-                            Spacer()
-                            Text(Lang.t("settings.follow_system"))
-                                .font(.system(size: f13))
-                                .foregroundStyle(T.textSecondary)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
+                        // 文字大小行（feat_text_size，
+                        // 用户 2026-11-29 改判）：默认
+                        // 跟随系统（Dynamic Type）仍是
+                        // 底座，行改为可点击行内展开 +
+                        // 可选 App 自定义档（FontHub 单
+                        // 点覆盖）——行本体/展开/控件全
+                        // 在 MomentTextSize.swift，本处
+                        // 只留落点，行构造与喂点已迁出。
+                        TextSizeRow()
                         rowDivider
                         // 语言行 meta = 当前生效语言本
                         // 名（随 store 解析/选定走，不

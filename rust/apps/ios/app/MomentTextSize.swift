@@ -1,0 +1,308 @@
+// ── 文字大小行 + 行内展开调节（feat_text_size，
+// 用户 2026-11-29 裁定）──────────────────────
+// 呈现（用户两方案评估后定行内展开）：设置页
+// 「文字大小」行可点击，调节 UI 在外观卡内、
+// 本行下方原地展开，语言行随 withAnimation 栈
+// 内回流下沉让位；再点收起。展开区自上而下：
+// 说明一句 / 「跟随系统」归位行 / 滑杆（小/大
+// + 刻度）/ 「无障碍设置中的更多内容…」链接
+// 行。不单设预览行——设置页本身即预览（行文
+// 字与全页随拖动实时变），取舍见报告。
+//
+// 里子单点：档位归属与有效类别全在 FontHub
+// （MomentFontFactory.swift）——本文件只读
+// hub 发布值、经 setTextSizeOverride 写档，
+// 不自持类别状态、不落盘。
+//
+// 控件固定度量（有意判外，[95] 锁）：滑杆控
+// 件（TextSizeSliderControl）自身字号/高度不
+// 随有效类别缩放（系统同口径——系统滑杆不缩
+// 放自身），防拖动中靶心漂移；段内零缩放派
+// 生（无喂点/无工厂调用），高度钉 58。此豁免
+// 只限控件本体，展开区其余行与设置行本体仍
+// 走喂点随类别缩放（页面即预览的前提）。
+//
+// 方案一（底部弹窗）备选规格保留在报告
+// docs/reports/feat_text_size_sheet.md 专节：
+// 翻案只换本文件的呈现层，里子不动。
+
+import SwiftUI
+import UIKit
+
+/// App 档阶梯的呈现侧映射：档位序 / 档位名键。
+/// 阶梯本体在 FontHub.ladder（单点），本处只
+/// 管「类别 ↔ 滑杆位置 ↔ 语言键」的换算。
+enum TextSizeLadder {
+    /// 滑杆位置（0…6）：标准档精确落位；无障
+    /// 碍档（跟随系统时可达）钳到大端——滑杆只
+    /// 辖标准阶梯，AX 档的精确大小由系统类别
+    /// 本体承载（工厂 traits 直读有效类别）。
+    static func index(
+        of c: UIContentSizeCategory) -> Int {
+        if let i = FontHub.ladder.firstIndex(of: c) {
+            return i
+        }
+        return FontHub.ladder.count - 1
+    }
+
+    /// 位置 → 档位（钳入阶梯域）。
+    static func category(at i: Int)
+        -> UIContentSizeCategory {
+        let clamped = min(max(i, 0),
+                          FontHub.ladder.count - 1)
+        return FontHub.ladder[clamped]
+    }
+
+    /// 档位名语言键（设置行值文案 / 滑杆无障碍
+    /// 值共用）。
+    static func nameKey(
+        for c: UIContentSizeCategory) -> String {
+        switch c {
+        case .extraSmall:
+            return "settings.font_step_xs"
+        case .small:
+            return "settings.font_step_s"
+        case .medium:
+            return "settings.font_step_m"
+        case .large:
+            return "settings.font_step_l"
+        case .extraLarge:
+            return "settings.font_step_xl"
+        case .extraExtraLarge:
+            return "settings.font_step_xxl"
+        default:
+            return "settings.font_step_xxxl"
+        }
+    }
+}
+
+/// 展开态持有（本工具链无 @State 宏插件，
+/// 视图状态一律走 ObservableObject 既有口径）。
+final class TextSizeRowModel: ObservableObject {
+    @Published var expanded = false
+}
+
+/// 设置页「文字大小」行（行本体 + 行内展开）：
+/// 设置页外观卡内只留一个落点 TextSizeRow()，
+/// 行构造/展开状态/控件全在此文件。
+struct TextSizeRow: View {
+    @ObservedObject private var hub = FontHub.shared
+    @StateObject private var model =
+        TextSizeRowModel()
+    // 语义字体喂点（fix_dynamic_type_follow）：
+    // 行本体是内容面、随有效类别缩放（宿主
+    // trait 同步腿送达）。
+    @ScaledMetric(relativeTo: .callout)
+    private var f16: CGFloat = 16
+    @ScaledMetric(relativeTo: .caption)
+    private var f12: CGFloat = 12
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .body)
+    private var f18: CGFloat = 18
+
+    /// 行右值文案：跟随系统 / 当前 App 档名。
+    private var valueText: String {
+        if let ovr = hub.textSizeOverride {
+            let key = TextSizeLadder.nameKey(for: ovr)
+            return Lang.t(key)
+        }
+        return Lang.t("settings.follow_system")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                let target = !model.expanded
+                withAnimation(
+                    .easeInOut(duration: 0.28)) {
+                    model.expanded = target
+                }
+                DiagLog.shared.log(
+                    .info,
+                    "SET textsize "
+                        + (target ? "expand" : "collapse"))
+            } label: {
+                HStack {
+                    // 标题→副文案盒距 4（与原静态
+                    // 行同账，Web 外观行口径）。
+                    VStack(alignment: .leading,
+                           spacing: 4) {
+                        Text(Lang.t("settings.font_size"))
+                            .font(.system(size: f16,
+                                          weight: .bold))
+                            .foregroundStyle(T.textMain)
+                        Text(Lang.t(
+                            "settings.font_system_note"))
+                            .font(.system(size: f12))
+                            .foregroundStyle(T.textSecondary)
+                    }
+                    Spacer()
+                    Text(valueText)
+                        .font(.system(size: f13))
+                        .foregroundStyle(T.textSecondary)
+                    // 展开指示：与 SetRow 同字形，
+                    // 展开时转 90°（同动画事务）。
+                    Text("›")
+                        .font(.system(size: f18))
+                        .foregroundStyle(
+                            T.textSecondary.opacity(0.45))
+                        .rotationEffect(
+                            .degrees(model.expanded ? 90 : 0))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RowPressStyle(radius: 0))
+            if model.expanded {
+                TextSizeControls(hub: hub)
+                    .transition(.opacity)
+            }
+        }
+    }
+}
+
+/// 展开区内容（自上而下）：说明 / 归位行 /
+/// 滑杆 / 更多内容链接行。行字号走喂点随有效
+/// 类别缩放（内容面）；唯滑杆控件固定度量
+/// （TextSizeSliderControl 段内登记）。
+struct TextSizeControls: View {
+    @ObservedObject var hub: FontHub
+    // 语义字体喂点（fix_dynamic_type_follow）。
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .callout)
+    private var f16: CGFloat = 16
+
+    private var hairline: some View {
+        Rectangle()
+            .fill(T.borderSoft)
+            .frame(height: 0.5)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Lang.t("settings.font_app_note"))
+                .font(.system(size: f13))
+                .lineSpacing(5)
+                .foregroundStyle(T.textSecondary)
+                .padding(.bottom, 4)
+            // 归位行：在位（跟随系统）时显勾；点
+            // 按清 App 档、即时回归系统类别。
+            Button {
+                hub.setTextSizeOverride(nil)
+            } label: {
+                HStack {
+                    Text(Lang.t("settings.follow_system"))
+                        .font(.system(size: f16))
+                        .foregroundStyle(T.textMain)
+                    Spacer()
+                    if hub.textSizeOverride == nil {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: f13,
+                                              weight: .bold))
+                            .foregroundStyle(T.accent)
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RowPressStyle(radius: 0))
+            hairline
+            TextSizeSliderControl(hub: hub)
+            hairline
+            // 更多内容：跳系统设置（openSettings
+            // URLString 只能达本 App 设置页、达不
+            // 到无障碍子页——如实口径见报告；与权
+            // 限页 openAppSettings 同式）。
+            Button {
+                if let url = URL(string: UIApplication
+                        .openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Text(Lang.t("settings.font_more"))
+                    .font(.system(size: f16))
+                    .foregroundStyle(T.accent)
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(RowPressStyle(radius: 0))
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 14)
+    }
+}
+
+/// 滑杆控件（固定度量判外段）：字号/高度全为
+/// 字面值、本段零缩放派生——拖动改档时控件本
+/// 体纹丝不动（靶心恒定），只有页面其余文字
+/// 实时变。跟随系统在位时整体置灰（0.55）但
+/// 仍可拖：拖动即选 App 档、置灰随之解除；
+/// 滑杆位置恒反映当前有效档（跟随系统时 =
+/// 系统档，AX 档钳大端）。
+struct TextSizeSliderControl: View {
+    @ObservedObject var hub: FontHub
+
+    private var stepBinding: Binding<Double> {
+        Binding(
+            get: {
+                Double(TextSizeLadder.index(
+                    of: hub.textSizeOverride
+                        ?? hub.systemCategory))
+            },
+            set: { v in
+                hub.setTextSizeOverride(
+                    TextSizeLadder.category(
+                        at: Int(v.rounded())))
+            })
+    }
+
+    private var stepValueText: String {
+        if let ovr = hub.textSizeOverride {
+            let key = TextSizeLadder.nameKey(for: ovr)
+            return Lang.t(key)
+        }
+        return Lang.t("settings.follow_system")
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 10) {
+                Text(Lang.t("settings.font_min_label"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(T.textSecondary)
+                Slider(value: stepBinding,
+                       in: 0...6, step: 1)
+                    .tint(T.accent)
+                    .accessibilityLabel(
+                        Lang.t("settings.font_size"))
+                    .accessibilityValue(stepValueText)
+                Text(Lang.t("settings.font_max_label"))
+                    .font(.system(size: 21))
+                    .foregroundStyle(T.textSecondary)
+            }
+            .frame(height: 36)
+            // 刻度点（7 档）：横向内缩对滑杆拇指
+            // 行程两端（左 = 小标签宽 + 间距 + 拇
+            // 指半径、右镜像），近似对齐拇指中心。
+            HStack(spacing: 0) {
+                ForEach(0..<7, id: \.self) { i in
+                    Circle()
+                        .fill(T.textSecondary
+                            .opacity(0.35))
+                        .frame(width: 4, height: 4)
+                    if i < 6 { Spacer() }
+                }
+            }
+            .padding(.leading, 37)
+            .padding(.trailing, 45)
+        }
+        .frame(height: 58)
+        .opacity(hub.textSizeOverride == nil
+                     ? 0.55 : 1)
+    }
+}

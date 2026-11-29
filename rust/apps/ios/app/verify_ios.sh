@@ -65,6 +65,9 @@ CAPF=MomentCappedScroll.swift
 # 天气服务 WeatherService 自 MomentApp.swift
 # 整段迁出（纯搬移、行为等价）。
 WEATHER=MomentWeather.swift
+# feat_text_size 新文件（[95] 取段来源）：文
+# 字大小行 + 行内展开 + 固定度量滑杆控件。
+TSIZE=MomentTextSize.swift
 # 补丁债偿还批一新文件（[71] 取段来源）：入树
 # 等待共享工具（逐帧复查单点）。
 TREEWAIT=MomentTreeWait.swift
@@ -2433,7 +2436,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 37 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 38 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -7875,7 +7878,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 37 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 38 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -8375,8 +8378,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 37 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 37 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 38 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 38 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -8828,11 +8831,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 37 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 38 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 37 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 37 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 37 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 38 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 38 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 38 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -8840,7 +8843,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 37 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 37 遍 + splash_host.o ×2、状态栏三文件各 37 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 38 遍 + splash_host.o ×2、状态栏三文件各 38 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -10999,9 +11002,9 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 37 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 38 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（37 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（38 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -11186,9 +11189,9 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 37 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 38 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（37 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（38 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -12607,10 +12610,10 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 37 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 38 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
-  ok "TM85-4 图面文件构建接线（37 遍 + imageface.o ×2 + primary 在位）"
+  ok "TM85-4 图面文件构建接线（38 遍 + imageface.o ×2 + primary 在位）"
 else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
@@ -12882,10 +12885,10 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 37 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 38 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 37 遍"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 38 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流）"
 else
   bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -13326,10 +13329,15 @@ fi
 # GS93-2 构建接线：新文件全遍登记（36 遍次级
 # 输入 + 自有 primary 遍 = 37）+ weather.o 恰
 # 2（自有遍产出 + 主链接行）+ primary 在位。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 37 ] \
+# 沿革：feat_text_size 新增 MomentTextSize
+# .swift 后全遍基数 37→38（每遍输入集多一
+# 文件 + 新文件自有 primary 遍），本锁与其余
+# 12 处同式计数锁同步改判 38（集合对账本体
+# 在 DT46-6，本锁只守计数面）。
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 38 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
-  ok "GS93-2 天气文件构建接线（37 遍 + weather.o ×2 + primary 在位）"
+  ok "GS93-2 天气文件构建接线（38 遍 + weather.o ×2 + primary 在位）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
 fi
@@ -13403,5 +13411,156 @@ else
   bad "FW94 字重两档漂移：$FW94OUT"
 fi
 
+echo "[95] 文字大小 App 档机制锁（feat_text_size，用户 2026-11-29 裁定：默认跟随系统 + 可选 App 自定义档、覆盖只经 FontHub 单点；呈现为行内展开、底部弹窗方案留备选；段提取走 python 普查、不入 [73] 棘轮存量）"
+# TS95-1 覆盖单点：textSizeOverride 的引用面
+# 只许 {工厂, 文字大小文件} 两文件；写点
+# setTextSizeOverride 定义恰一且体内落盘两写
+# （档值/"system"）+ 有效类别合并式在位；
+# init 复原合并式恰一；overrideTrait 钉点只
+# 在工厂 traitOverrideSink 一处。
+# TS95-2 宿主 trait 同步接线：根托管 1 + 编
+# 辑/图片承载 2，定义恰一。
+# TS95-3 阶梯守恒：FontHub.ladder 标准 7 档
+# 顺序全列、无障碍档不入。
+# TS95-4 设置行接线：MomentApp 只留落点
+# TextSizeRow() 恰一、旧静态行两键在主 App
+# 归零（已迁新文件）；展开动画/归位写/设置
+# 跳转三接线在新文件在位。
+# TS95-5 控件固定度量：滑杆控件段内零缩放派
+# 生（喂点/工厂/缩放调用皆无）+ 高度钉 58 +
+# 滑杆→hub 写链在段内。
+# TS95-6 五语新键 11 × 5 包齐备。
+# TS95-7 构建接线：新文件 38 遍 + primary +
+# textsize.o ×2（与 GS93-2 同式）。
+TS95OUT=$(python3 - <<'PYEOF'
+import glob, json, sys
+problems = []
+texts = {}
+for path in sorted(glob.glob("*.swift")):
+    texts[path] = open(path, encoding="utf-8").read()
+ff = texts.get("MomentFontFactory.swift", "")
+ts = texts.get("MomentTextSize.swift", "")
+app = texts.get("MomentApp.swift", "")
+sh = open("build-app2.sh", encoding="utf-8").read()
+
+def seg(text, start_pat, oc="{", cc="}"):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find(oc, i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == oc:
+            depth += 1
+        elif text[k] == cc:
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+# TS95-1
+refs = [n for n, t in texts.items()
+        if "textSizeOverride" in t]
+if sorted(refs) != ["MomentFontFactory.swift",
+                    "MomentTextSize.swift"]:
+    problems.append("override refs %s" % refs)
+if ff.count("func setTextSizeOverride") != 1:
+    problems.append("setter def != 1")
+setter = seg(ff, "func setTextSizeOverride")
+if setter.count("UserDefaults.standard.set") != 2:
+    problems.append("setter persist writes != 2")
+if "?? systemCategory" not in setter:
+    problems.append("setter effective coalesce missing")
+if ff.count("category = ovr ?? sys") != 1:
+    problems.append("init restore coalesce != 1")
+key_refs = [n for n, t in texts.items()
+            if "fontSizePref" in t]
+if key_refs != ["MomentFontFactory.swift"]:
+    problems.append("pref key refs %s" % key_refs)
+otc = {n: t.count("traitOverrides")
+       for n, t in texts.items()
+       if "traitOverrides" in t}
+if otc != {"MomentFontFactory.swift": 1}:
+    problems.append("traitOverrides sites %s" % otc)
+# TS95-2
+if ff.count("func traitOverrideSink") != 1:
+    problems.append("trait sink def != 1")
+if texts.get("MomentStatusBarRoot.swift", "") \
+        .count("traitOverrideSink(for:") != 1:
+    problems.append("root host sink != 1")
+if texts.get("MomentEditorTransition.swift", "") \
+        .count("traitOverrideSink(for:") != 2:
+    problems.append("editor/image host sinks != 2")
+# TS95-3
+li = ff.find("static let ladder")
+lad = seg(ff[li:], "= [", "[", "]") if li >= 0 else ""
+ladder_want = [".extraSmall", ".small", ".medium",
+               ".large", ".extraLarge",
+               ".extraExtraLarge",
+               ".extraExtraExtraLarge"]
+pos = [lad.find(x) for x in ladder_want]
+if any(p < 0 for p in pos) or pos != sorted(pos) \
+        or ".accessibility" in lad:
+    problems.append("ladder drift: %s" % lad[:120])
+# TS95-4
+if app.count("TextSizeRow()") != 1:
+    problems.append("settings row anchor != 1")
+if app.count("settings.font_size") != 0 \
+        or app.count("settings.font_system_note") != 0:
+    problems.append("old static row keys remain in app")
+for anchor in ["withAnimation",
+               "setTextSizeOverride(nil)",
+               "openSettingsURLString",
+               "settings.font_app_note",
+               "settings.font_more"]:
+    if anchor not in ts:
+        problems.append("textsize anchor missing: " + anchor)
+# TS95-5
+ctl = seg(ts, "struct TextSizeSliderControl")
+for banned in ["@ScaledMetric", "FontFactory",
+               "scaledSize", "UIFontMetrics"]:
+    if banned in ctl:
+        problems.append("slider control derives: " + banned)
+if "frame(height: 58" not in ctl:
+    problems.append("slider height pin missing")
+if "setTextSizeOverride" not in ctl:
+    problems.append("slider write chain missing")
+# TS95-6
+new_keys = ["settings.font_app_note", "settings.font_more",
+            "settings.font_min_label",
+            "settings.font_max_label",
+            "settings.font_step_xs", "settings.font_step_s",
+            "settings.font_step_m", "settings.font_step_l",
+            "settings.font_step_xl",
+            "settings.font_step_xxl",
+            "settings.font_step_xxxl"]
+for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    pack = json.load(open(
+        "../../web/lang/%s.json" % code,
+        encoding="utf-8"))
+    miss = [k for k in new_keys if k not in pack]
+    if miss:
+        problems.append("lang %s missing %s" % (code, miss))
+# TS95-7
+if sh.count("MomentTextSize.swift") != 38:
+    problems.append("build passes != 38")
+if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
+    problems.append("textsize primary missing")
+if sh.count("textsize.o") != 2:
+    problems.append("textsize.o != 2")
+if problems:
+    print("TS95 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("TS95 OK")
+PYEOF
+)
+if [ "$TS95OUT" = "TS95 OK" ]; then
+  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 38 遍"
+else
+  bad "TS95 文字大小 App 档漂移：$TS95OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95])"; else echo "FAIL"; exit 1; fi
