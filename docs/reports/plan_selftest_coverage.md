@@ -611,6 +611,27 @@ fix_image_item_face_registry.md；verify 新组 **[114]**（0.9.75 合流改判�
   register 在位而 tone 不符 → 转加载面（IMG55 闸门）
   定案。本批不预判。
 
+### 4.16 增补记录（2026-11-29，0.9.74 装机验收红格二 fix_settings_bridge_root_witness）
+
+报告：fix_settings_bridge_root_witness.md；verify 新组
+**[115]**（BR115：0.9.75 合流改判、原 [98] BR98；三态读/回根见证两支/三元组 actual/前置留痕
+普查 + 负对照三件）。
+
+- **SET 群步 4（bridge_returned_to_root）**：0.9.74 首跑红、
+  actual=route=none——定因探针回读面（proven）：读 nil 只可
+  能是根面条目缺席（route 闭包恒非空、注册点单点），none 是
+  缺席的渲染而非路由值，期望 "" 未写错；现象先于一卡式重构
+  （0.9.71 步 5 guard 同形态）故非单卡漂移；导航模型层回根
+  写入权威无回写（proven），app 视觉层是否回根现仪器测不到
+  （unknown，待复跑三元组定界）。修（仪器层）：routeRead 三
+  态读（缺席令牌 surface_absent、缺席支绝不回 ""）+
+  rootReached 回根见证（直读支 + 缺席时旁证合取：桥面注销
+  ∧ home dest=settings）+ 桥步 actual 改见证三元组自分类 +
+  ensureSettingsRoot 判定不放宽、失败留痕带三元组与
+  rootReached 分流。复跑格：全景七步（重点步 4 转绿、步 5
+  语言腿补跑）；若步 4 仍红，按三元组定界——bridgeSurface=
+  present 为 app 停桥页、dest="" 为整栈回首页，另立 app 线。
+
 ## 5. 与 plan_bridge_m3.md 十景逐条对账（合并/去重/改层点名）
 
 M3 十景**全部保留、无一删除**；本矩阵只做三件事：给每景钉上矩阵行

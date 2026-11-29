@@ -16000,5 +16000,112 @@ else
   bad "IF114 image.item 注册面漂移：$IF114OUT"
 fi
 
+echo "[115] 桥腿回根见证口径（fix_settings_bridge_root_witness，0.9.74 装机步 4 route=none 定因批；组号沿革：本线自带 [98] BR98，0.9.75 合流时主线 [98] 已归拆分 B2 GS98，本组改判 [115] BR115）"
+# BR115 口径：bridge_returned_to_root 的红格定
+# 因 = 探针回读面——根面条目在桥腿时段持续缺
+# 席（读 nil 只可能是条目缺席：route 闭包恒非
+# 空、注册点单点），?? "none" 把仪器缺席伪装成
+# 路由读数；导航模型层回根写入权威无回写、现
+# 象先于一卡式重构（定因全文见报告）。本组锁
+# 仪器修法不回潮：三态读（缺席令牌与 route 值
+# 域不相交、缺席支绝不回 ""）+ 回根见证两支
+# （直读支 + 缺席时旁证合取：桥面注销且 home
+# dest=settings）+ 断言 actual 见证三元组 +
+# ensureSettingsRoot 失败留痕分类。负对照口
+# 径：桥步轮询改回裸 route=="" 恰红；摘 dest
+# 旁证恰红；routeRead 缺席支改回 "" 恰红。
+BR115OUT=$(python3 - "$UITEST" <<'PYEOF'
+import sys
+uit = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+i = uit.find("enum UITestScenarioSettings")
+seg = ""
+if i < 0:
+    problems.append("settings scenario segment missing")
+else:
+    j = uit.find("\nenum ", i + 10)
+    seg = uit[i:j] if j > 0 else uit[i:]
+def slc(a, b):
+    x = seg.find(a)
+    if x < 0:
+        return ""
+    y = seg.find(b, x + len(a)) if b else len(seg)
+    return seg[x:y if y >= 0 else len(seg)]
+rr = slc("static func routeRead(", "static func rootReached(")
+if not rr:
+    problems.append("routeRead missing")
+else:
+    if 'return "surface_absent"' not in rr:
+        problems.append("routeRead absent token missing")
+    if 'return ""' in rr:
+        problems.append(
+            "routeRead absent branch must not return empty")
+    if '?? "none"' in rr:
+        problems.append("routeRead none rendering residue")
+    if 'guard ctx.surface("settings.view")' not in rr:
+        problems.append("routeRead surface guard missing")
+rc = slc("static func rootReached(", "static func witnessText(")
+if not rc:
+    problems.append("rootReached missing")
+else:
+    if 'r == ""' not in rc:
+        problems.append("rootReached direct branch missing")
+    if 'r == "surface_absent"' not in rc:
+        problems.append("rootReached absent branch missing")
+    if 'ctx.surface("settings.bridge")' not in rc \
+            or "== nil" not in rc:
+        problems.append(
+            "rootReached bridge-absent witness missing")
+    if 'ctx.state("home.view", "dest")' not in rc \
+            or '== "settings"' not in rc:
+        problems.append(
+            "rootReached dest witness missing")
+wt = slc("static func witnessText(", "static func bridgeStep(")
+if not wt:
+    problems.append("witnessText missing")
+else:
+    if "bridgeSurface=" not in wt or "dest=" not in wt \
+            or "routeRead(ctx)" not in wt:
+        problems.append("witnessText triple incomplete")
+bs = slc("static func bridgeStep()", "static func ensureSettingsRoot")
+if not bs:
+    problems.append("bridgeStep missing")
+else:
+    if "rootReached(ctx)" not in bs:
+        problems.append("bridgeStep does not poll witness")
+    if "witnessText(ctx)" not in bs:
+        problems.append("bridgeStep actual lacks witness")
+    if '"bridge_returned_to_root"' not in bs:
+        problems.append("bridge return assertion missing")
+    if 'route=\\"\\" after leg' in bs:
+        problems.append("bridgeStep legacy readback residue")
+es = slc("static func ensureSettingsRoot(", "static func languageStep(")
+if not es:
+    problems.append("ensureSettingsRoot missing")
+else:
+    if 'actions["closeRoute"]' not in es:
+        problems.append("ensureSettingsRoot drive missing")
+    if "witnessText(ctx)" not in es \
+            or "rootReached=" not in es:
+        problems.append(
+            "ensureSettingsRoot witness trace missing")
+if "leg; witness: " not in seg:
+    problems.append("language leg note witness missing")
+if seg.count('"surface_absent"') < 4:
+    problems.append(
+        "surface_absent census %d < 4"
+        % seg.count('"surface_absent"'))
+if problems:
+    print("BR115 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BR115 OK")
+PYEOF
+)
+if [ "$BR115OUT" = "BR115 OK" ]; then
+  ok "BR115-1..4 三态读（缺席令牌/缺席支不回空）+ 回根见证两支（直读 + 桥面注销∧dest=settings 旁证）+ 桥步 actual 三元组/旧读法零残留 + 回根前置失败留痕分类"
+else
+  bad "BR115 桥腿回根见证口径漂移：$BR115OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115])"; else echo "FAIL"; exit 1; fi

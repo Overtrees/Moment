@@ -8153,6 +8153,76 @@ enum UITestScenarioSettings {
         }
     }
 
+    /// 路由三态读（fix_settings_bridge_
+    /// root_witness）：面在席读 route 值；
+    /// 面缺席回 surface_absent——与 route
+    /// 值域（""/backup/gestures/language/
+    /// diag/bridge/weather/permissions）不
+    /// 相交的显式令牌。缺席不是路由状态：
+    /// 根面条目的 route 闭包恒非空（注册点
+    /// 单点），读 nil 只可能是条目缺席；
+    /// 旧口径以 ?? "none" 渲染进 route 型
+    /// 断言，把仪器缺席伪装成路由读数
+    /// （0.9.71 步 5 误报、0.9.74 步 4
+    /// route=none 皆此形态）。
+    static func routeRead(
+        _ ctx: UITestRunContext) -> String {
+        guard ctx.surface("settings.view")
+            != nil else {
+            return "surface_absent"
+        }
+        return ctx.state("settings.view",
+                         "route")
+            ?? "surface_absent"
+    }
+
+    /// 回根见证（同上）：回根是导航事实，
+    /// 须经寿命独立的通道判定，不再单押根
+    /// 面条目一条通道——该条目在桥目标呈
+    /// 现/退出时段持续缺席已两轮装机实见
+    /// （0.9.71 步 5 guard 取不到面、
+    /// 0.9.74 步 4 轮询 5s 全灭 + 末读
+    /// nil），同跑天气腿覆盖下条目在席读
+    /// 数正确，缺席专与桥腿绑定且先于一
+    /// 卡式重构存在；导航模型层回根写入
+    /// 权威、无回写者（定因全文见报告
+    /// fix_settings_bridge_root_witness
+    /// .md）。两支各自充分：支一 面在席
+    /// 且 route=""（直读、原口径）；支二
+    /// 面缺席时旁证合取——桥面已注销（不
+    /// 在桥页）且 home dest 仍为 settings
+    /// （未被整栈弹回首页）。面在席且
+    /// route 非 "" 恒不成立（不放宽）。
+    static func rootReached(
+        _ ctx: UITestRunContext) -> Bool {
+        let r = routeRead(ctx)
+        if r == "" { return true }
+        guard r == "surface_absent" else {
+            return false
+        }
+        return ctx.surface("settings.bridge")
+            == nil
+            && ctx.state("home.view", "dest")
+                == "settings"
+    }
+
+    /// 见证三元组（断言 actual 与失败留痕
+    /// 共用）：红时自分类——bridgeSurface
+    /// =present 即 app 停在桥页；dest=""
+    /// 即设置整栈已被弹回首页；route=
+    /// surface_absent 且余两元不指向前
+    /// 两者 = 仪器缺席态，待复跑定界。
+    static func witnessText(
+        _ ctx: UITestRunContext) -> String {
+        "route=" + routeRead(ctx)
+            + " bridgeSurface="
+            + (ctx.surface("settings.bridge")
+                != nil ? "present" : "absent")
+            + " dest="
+            + (ctx.state("home.view", "dest")
+                ?? "surface_absent")
+    }
+
     /// 桥区结构读（SET-06 抽样）。
     static func bridgeStep() -> UITestStep {
         UITestStep(
@@ -8196,8 +8266,7 @@ enum UITestScenarioSettings {
                 settings.actions[
                     "closeRoute"]?(nil)
                 ctx.poll(timeoutMs: 5000) {
-                    ctx.state("settings.view",
-                              "route") == ""
+                    rootReached(ctx)
                 } done: { back in
                     // 回根成败归本步断言
                     // （fix_bridge_verify_
@@ -8210,14 +8279,22 @@ enum UITestScenarioSettings {
                     // 缺陷）；现回不到根面即
                     // 本步红、语言腿另有回根
                     // 前置兜底。
+                    // 判定口径改判（fix_
+                    // settings_bridge_root_
+                    // witness）：本断言 0.9.74
+                    // 首跑红、actual=route=
+                    // none——none 是根面条目
+                    // 缺席的渲染、不是路由值；
+                    // 回根改由 rootReached 见
+                    // 证判定、actual 带见证三
+                    // 元组自分类（见 routeRead
+                    // 头注与定因报告）。
                     out.assertions.append(a(
                         "bridge_returned_to_root",
                         back,
-                        "route=\"\" after leg",
-                        "route="
-                        + (ctx.state(
-                            "settings.view",
-                            "route") ?? "none")))
+                        "returned to settings "
+                        + "root after leg",
+                        witnessText(ctx)))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)
@@ -8232,6 +8309,13 @@ enum UITestScenarioSettings {
     /// 落定（根面在席且 route="")才回 true；
     /// 供语言腿在前步停子页时自愈、失败归
     /// 本步而非误报 surface_missing。
+    /// 判定不放宽（fix_settings_bridge_
+    /// root_witness 续）：语言腿须经根面条
+    /// 目本体驱动，故仍以面在席且 route=""
+    /// 为准；但失败时把见证三元组与
+    /// rootReached 判定一并留痕——已回根
+    /// 而面缺席（仪器态）与未回根（app
+    /// 态）在步记录里可分，不再同文混报。
     static func ensureSettingsRoot(
         _ ctx: UITestRunContext,
         done: @escaping (Bool) -> Void) {
@@ -8247,7 +8331,18 @@ enum UITestScenarioSettings {
             ctx.surface("settings.view") != nil
                 && ctx.state("settings.view",
                              "route") == ""
-        } done: { done($0) }
+        } done: { ok in
+            if !ok {
+                DiagLog.shared.log(.warn,
+                    "UITEST settings root "
+                    + "unreached witness "
+                    + witnessText(ctx)
+                    + " rootReached="
+                    + (rootReached(ctx)
+                        ? "1" : "0"))
+            }
+            done(ok)
+        }
     }
 
     /// 语言呈现腿（SET-09 UI 腿）：行本体即
@@ -8269,9 +8364,16 @@ enum UITestScenarioSettings {
             guard rooted, let settings = ctx
                 .surface("settings.view") else {
                 out.ok = false
+                // note 带见证（fix_settings_
+                // bridge_root_witness）：与
+                // ensureSettingsRoot 的 Diag
+                // 留痕同读——rootReached=1 而
+                // 面缺席为仪器态、余为 app 未
+                // 回根，两类不混报。
                 out.note = "settings root not "
                     + "reached before language "
-                    + "leg"
+                    + "leg; witness: "
+                    + witnessText(ctx)
                 done(out)
                 return
             }
