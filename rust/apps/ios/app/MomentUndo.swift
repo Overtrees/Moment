@@ -178,6 +178,21 @@ struct UndoHistoryCore<Payload> {
         let r = appendUndo(UndoEntry(
             payload: e.payload, key: e.key, sel: sel))
             ? UndoFeedResult.pushed : .deduped
+        // 去重命中时选区刷新（fix_undo_redo_apply）：
+        // 与栈顶同键 = 本次爆发的返回点已在栈（多
+        // 为编辑会话开始时由 didBeginEditing 抢先
+        // 压入）——其 sel 捕获于会话开始瞬间，可能
+        // 早于点按落点落位（实测恒 @0+0）；本馈入
+        // 的 sel 是爆发首键的被替换范围 = 变更前
+        // 选区的真值，故以之刷新栈顶条目 sel（载
+        // 荷/键不动，去重语义不变），撤销恢复的落
+        // 点据此归真。sel 为 nil 时不刷新（不以空
+        // 覆有）。
+        if r == .deduped, let sel,
+           !undoStack.isEmpty {
+            undoStack[undoStack.count - 1].sel = sel
+            eventSink?("selrefresh side=undo")
+        }
         lastTextAt = now
         chainLive = true
         return r
