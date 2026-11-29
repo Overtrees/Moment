@@ -4762,6 +4762,17 @@ struct ItemImageView: View {
     /// 空域：实例键 = 域 + ":" + 裸键；结构
     /// 由 verify [87] BF87-1 普查锁。
     var anchorScope: String = ""
+    /// 接缝分割线（fix_card_zone_divider）：
+    /// 复合卡图区在占位态与相邻文区同引卡面
+    /// 变量后无界——本面底缘即图/文接缝的调
+    /// 用点（链接/音乐卡封面）传 true、占位
+    /// 支底缘恒挂发丝线（供色 T.borderSoft
+    /// 单点）；成图态本支不达、天然无线（以
+    /// 图边为界）。面族由调用点声明、本视图
+    /// 不自判（与 glassFace 同式）；纯图区调
+    /// 用点（画廊瓦/附件单图/首页封面）不
+    /// 传、恒无线。
+    var bottomSeam: Bool = false
     @StateObject private var loader = ImageLoader()
 
     /// 换面动画键（fix_card_edit_image_transi-
@@ -4810,6 +4821,17 @@ struct ItemImageView: View {
                         ? "photo.badge.exclamationmark"
                         : "photo")
                         .foregroundStyle(.secondary)
+                }
+                .overlay(alignment: .bottom) {
+                    // 接缝分割线（fix_card_
+                    // zone_divider）：仅
+                    // bottomSeam 声明面（复合
+                    // 卡封面）在占位态底缘挂线。
+                    if bottomSeam {
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(height: 0.5)
+                    }
                 }
             }
         }
@@ -17433,10 +17455,14 @@ struct CardBlockView: View {
                 // 2.4:1 盒定几何、图满幅 cover、直角
                 // （卡面裁外角）。
                 GeometryReader { geo in
+                    // bottomSeam（fix_card_zone_
+                    // divider）：封面占位态底缘
+                    // 与文区接缝恒挂分割线。
                     ItemImageView(fileId: nil,
                                   urlString: cover,
                                   library: library,
-                                  anchorScope: "link")
+                                  anchorScope: "link",
+                                  bottomSeam: true)
                         .frame(width: geo.size.width,
                                height: geo.size.height)
                 }
@@ -17578,6 +17604,19 @@ struct CardBlockView: View {
             CornerRect(tl: Radius.cardL, tr: Radius.cardL)
                 .fill(T.contentBg)
                 .aspectRatio(2.4, contentMode: .fit)
+                // 接缝分割线（fix_card_zone_
+                // divider）：骨架封面（图区占
+                // 位面）与下方字形线条区同卡
+                // 面无界——封面底缘（既有接
+                // 缝裁切点）恒挂发丝线、供色
+                // T.borderSoft 单点（与三线
+                // 同令牌，SK89-5 计数随本批
+                // 改判 3→4）。
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(T.borderSoft)
+                        .frame(height: 0.5)
+                }
             GeometryReader { geo in
                 VStack(alignment: .leading, spacing: 8) {
                     RoundedRectangle(cornerRadius: 6)
@@ -18432,6 +18471,20 @@ struct ImgTextBlockView: View {
         .frame(width: width, height: height)
         .clipShape(CornerRect(tl: Radius.cardS,
                               bl: Radius.cardS))
+        // 接缝分割线（fix_card_zone_divider）：
+        // 无图态（成图支以外三态）图半与文区
+        // 同引卡面变量后无界——图半右缘（既
+        // 有接缝裁切点、与文交界的直角边）恒
+        // 挂 0.5 发丝竖线、供色 T.borderSoft
+        // 单点；成图态无线（以图边为界，与图
+        // 文卡横线同式）。
+        .overlay(alignment: .trailing) {
+            if loader.image == nil {
+                Rectangle()
+                    .fill(T.borderSoft)
+                    .frame(width: 0.5)
+            }
+        }
         .imageFaceHit(Rectangle()) {
             editor.tapImgTextFace(block)
         }
@@ -18493,6 +18546,24 @@ struct ImgTextBlockView: View {
                     // fillSubtle 灰 patch 退役）。
                     .fill(T.contentBg)
                     .frame(height: 160)
+                    // 接缝分割线（fix_card_zone_
+                    // divider）：无图态（空/加
+                    // 载/失败同在本支）图区与文
+                    // 区同引卡面变量后无界、用
+                    // 户看不出哪边是图片占位
+                    // （0.9.72 装机实报）——占
+                    // 位底缘（既有接缝裁切点、
+                    // 与文交界的直角边）恒挂
+                    // 0.5 发丝线、供色走分隔线
+                    // 令牌 T.borderSoft 单点；
+                    // 成图态本支不达、无线（以
+                    // 图边为界，Web 现行同式、
+                    // 定案见该批报告）。
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(height: 0.5)
+                    }
                 if block.fileId == nil
                     && block.imageURL == nil {
                     // 空态文案状态感知（Web

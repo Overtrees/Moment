@@ -2118,6 +2118,37 @@ print("✓ §33 占位面供色单点：七面同引 --glass-content-bg、旧供
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 34) 复合卡图/文接缝分割线锁（fix_card_zone_divider，2026-11-29） ---
+# 口径：复合卡（图文卡/图文行/链接·音乐骨架）无图态在既有
+# 接缝裁切点恒绘发丝线、供色走分隔线变量 --border-color
+# 单点；以 inset 阴影绘、不入布局占位；成图态无线（wrap/
+# 图半内有带 src 的成图 img 即不命中 :not(:has(...))、构
+# 造上同判）。锁机制：三条规则的 selector 形态 + 阴影值
+# 逐字在位；任一摘除/改色须恰红本节（负对照）。
+echo "§34 复合卡图/文接缝分割线锁（fix_card_zone_divider）"
+python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
+import sys, os
+d = sys.argv[1]
+ed = open(os.path.join(d, "editor.css"), encoding="utf-8").read()
+errs = []
+for sel, name in [
+    (".itc-img-wrap:not(:has(> img.blk-media[src])) { box-shadow: inset 0 -1px var(--border-color); }",
+     "图文卡接缝横线"),
+    (".itr-img:not(:has(> img.blk-media[src])) { box-shadow: inset -1px 0 var(--border-color); }",
+     "图文行接缝竖线"),
+    (".link-card-skeleton-cover { width: 100%; aspect-ratio: 2.4 / 1; background: var(--glass-content-bg); box-shadow: inset 0 -1px var(--border-color); }",
+     "骨架封面接缝线"),
+]:
+    if sel not in ed:
+        errs.append(f"{name} 规则缺失或形态漂移")
+if errs:
+    for e in errs:
+        print("✗ §34 " + e)
+    sys.exit(1)
+print("✓ §34 接缝分割线三面在位：图文卡横线/图文行竖线/骨架封面线、--border-color 单点、inset 不入布局、成图态构造无线")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
