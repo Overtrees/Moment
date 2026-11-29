@@ -574,7 +574,7 @@ struct PermissionsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Lang.t("perm.intro"))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         // 长文行距（手势页 12pt 说明
                         // 6.6 口径 = 0.55 倍字号，写成
                         // 喂点倍数随 DT 缩放）。
@@ -659,7 +659,7 @@ struct PermissionsView: View {
                 // 字形封顶（SetRow 同式）：大字号档
                 // 字形溢出 24 槽压标题，封顶至槽宽，
                 // 默认档逐值不变。
-                .font(.system(size: min(f16, 24)))
+                .font(FontFactory.font(size: min(f16, 24), weight: .regular))
                 .foregroundStyle(T.accent)
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 6) {
@@ -668,7 +668,7 @@ struct PermissionsView: View {
                     .foregroundStyle(T.textMain)
                 if showsNote(kind, status) {
                     Text(Lang.t(kind.noteKey))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         // 长注行距（手势页说明口径，
                         // 0.55 倍字号随 DT 缩放）。
                         .lineSpacing(f12 * 0.55)
@@ -705,7 +705,7 @@ struct PermissionsView: View {
                     // 常规字重的信息呈现，着色只表
                     // 状态分组、不作操作强调（操作在
                     // 标示）。
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(statusTint(status))
             }
             if showsRequest(kind, status) {
