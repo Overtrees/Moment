@@ -578,23 +578,31 @@ struct BlockTextView: UIViewRepresentable {
             // 聚焦请求消费（拆块落新块、并块落接合
             // 处等）。
             tv.becomeFirstResponder()
-            let caret: Int
+            let text = tv.text ?? ""
+            let caretChar: Int
             if let off = ed.pendingCaretOffset {
-                caret = min(off, tv.text.count)
+                caretChar = min(off, text.count)
                 DispatchQueue.main.async {
                     ed.pendingCaretOffset = nil
                 }
             } else if ed.focusCaretEnd {
-                caret = tv.text.count
+                caretChar = text.count
             } else {
-                caret = 0
+                caretChar = 0
             }
             // E2/F-11：选区长度随落点一并投递（撤销
             // 恢复的非零选区；其余路径恒 0 = 纯光标）。
+            // 落点/选长经字符→UTF-16 换算单点投递
+            // （audit_full_20261129 A-1）。
+            let caret = EditorModel.utf16Offset(
+                text: text, charOffset: caretChar)
+            let selEnd = EditorModel.utf16Offset(
+                text: text,
+                charOffset: min(
+                    caretChar + ed.pendingSelectionLength,
+                    text.count))
             tv.selectedRange = NSRange(
-                location: caret,
-                length: min(ed.pendingSelectionLength,
-                            tv.text.count - caret))
+                location: caret, length: selEnd - caret)
             DispatchQueue.main.async {
                 ed.pendingSelectionLength = 0
                 if ed.focusBlockId == block.id {
@@ -607,11 +615,19 @@ struct BlockTextView: UIViewRepresentable {
         if let ed = editor, ed.focusBlockId == block.id,
            let off = ed.pendingCaretOffset,
            tv.isFirstResponder {
-            let caretNow = min(off, tv.text.count)
+            // 落点/选长经字符→UTF-16 换算单点投递
+            // （audit_full_20261129 A-1）。
+            let text = tv.text ?? ""
+            let caretChar = min(off, text.count)
+            let caretNow = EditorModel.utf16Offset(
+                text: text, charOffset: caretChar)
+            let selEnd = EditorModel.utf16Offset(
+                text: text,
+                charOffset: min(
+                    caretChar + ed.pendingSelectionLength,
+                    text.count))
             tv.selectedRange = NSRange(
-                location: caretNow,
-                length: min(ed.pendingSelectionLength,
-                            tv.text.count - caretNow))
+                location: caretNow, length: selEnd - caretNow)
             DispatchQueue.main.async {
                 ed.pendingCaretOffset = nil
                 ed.pendingSelectionLength = 0
@@ -685,17 +701,22 @@ struct BlockTextView: UIViewRepresentable {
             ed.recordCreateClaim(ok: true,
                                  inWindow: tv.window != nil)
             ed.logCreateFocusTiming()
-            let caret: Int
+            let text = tv.text ?? ""
+            let caretChar: Int
             if let off = ed.pendingCaretOffset {
-                caret = min(off, tv.text.count)
+                caretChar = min(off, text.count)
                 DispatchQueue.main.async {
                     ed.pendingCaretOffset = nil
                 }
             } else if ed.focusCaretEnd {
-                caret = tv.text.count
+                caretChar = text.count
             } else {
-                caret = 0
+                caretChar = 0
             }
+            // 落点经字符→UTF-16 换算单点投递
+            // （audit_full_20261129 A-1）。
+            let caret = EditorModel.utf16Offset(
+                text: text, charOffset: caretChar)
             tv.selectedRange = NSRange(location: caret,
                                        length: 0)
         } else {

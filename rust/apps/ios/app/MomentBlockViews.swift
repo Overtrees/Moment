@@ -70,9 +70,11 @@ struct ListBlockView: View {
 
     private func marker(_ i: Int) -> String {
         if block.type == "numbered-list" {
-            let attrs = block.node["attrs"] as? [String: Any]
-            let start = attrs?["start"] as? Int ?? 1
-            return "\(start + i)."
+            // 起始号走 EditorModel.listStart 单点
+            // （audit_full_20261129 A-5）：旧形态直
+            // 读 attrs 无 <1 钳制，异常存量呈现
+            // 0./-1. 与模型运算分叉。
+            return "\(editor.listStart(of: block) + i)."
         }
         return "•"
     }

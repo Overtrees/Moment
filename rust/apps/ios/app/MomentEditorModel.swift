@@ -1095,7 +1095,15 @@ final class EditorModel: ObservableObject {
             }
             i += 1
         }
-        if inserted > 0 { scheduleSave() }
+        if inserted > 0 {
+            scheduleSave()
+            // 物化是真实改文档（会落盘）：补一行可稽
+            // （audit_full_20261129 A-6）——同类物化
+            // （空篇种子/落锚）皆有 Diag 行，独此路旧
+            // 形态无行，空段去向无从对账。
+            DiagLog.shared.log(.info,
+                "EDIT md trails materialized +\(inserted)")
+        }
     }
 
     /// 双栏开关（Web toggle_twopane 口径）：翻转模式、
@@ -1139,6 +1147,22 @@ final class EditorModel: ObservableObject {
                                encoding: .utf8)
         else { return UUID().uuidString }
         return str
+    }
+
+    /// 字符口径偏移 → UTF-16 偏移（charOffset 的
+    /// 逆，audit_full_20261129 A-1）：pendingCaret-
+    /// Offset/pendingSelectionLength 全链为字符计
+    /// 数，消费面 NSRange 为 UTF-16 单位——旧形态
+    /// 消费面直用字符值作 NSRange，落点之前出现
+    /// astral（emoji）/ZWJ 序列/分解型组合字符时
+    /// 落点按差值提前、甚至落进代理对中间由系统
+    /// 自行钳制。经 prefix 的 utf16.count 求值
+    /// （钳制在全文界内），BMP 文本恒等。
+    static func utf16Offset(text: String,
+                            charOffset: Int) -> Int {
+        let clamped = min(max(charOffset, 0),
+                          text.count)
+        return text.prefix(clamped).utf16.count
     }
 
     /// UTF-16 偏移 → 字符口径偏移（与 pendingCaret-
@@ -1530,7 +1554,15 @@ final class EditorModel: ObservableObject {
     /// 有序列表起始号读取（Web list_start 口
     /// 径）：非 numbered 恒 1；字段缺失/非法
     /// （<1）读 1（存量无 start 按 1，读取不回写）。
-    private func listStart(of list: BlockState) -> Int {
+    /// 有序列表起始号单点：非 numbered 恒 1、<1
+    /// 钳 1。可见性为内部级（audit_full_20261129
+    /// A-5）：呈现面 marker（MomentBlockViews）与
+    /// promoteListItem 尾表共用此单点——旧形态两
+    /// 处手写直读 attrs 无钳制，异常存量（start
+    /// ≤0）下呈现显 0./-1.、尾表把未钳值写回落
+    /// 盘，与模型运算口径分叉。与 shiftListStart
+    /// 跨文件共用同式。
+    func listStart(of list: BlockState) -> Int {
         guard list.type == "numbered-list" else { return 1 }
         let attrs = list.node["attrs"] as? [String: Any]
         let s = attrs?["start"] as? Int ?? 1
@@ -2765,7 +2797,12 @@ final class EditorModel: ObservableObject {
             guard let tv2 = tvForBlock(unit.block.id) else {
                 // 目标视图未注册（理论不可达：整页同
                 // 帧渲染）：退 focusBlockId 块首落焦。
+                // 落点旗同置块首（audit_full_20261129
+                // A-4）：旧形态只写 focusBlockId，
+                // focusCaretEnd 吃模型级残留值，落点
+                // 随上次操作漂移、与本注不符。
                 focusBlockId = unit.block.id
+                focusCaretEnd = false
                 DiagLog.shared.log(
                     .info,
                     "EDIT caret cross-block \(dir) from \(blockId)")
@@ -2798,7 +2835,12 @@ final class EditorModel: ObservableObject {
                           from: String, dir: String) -> Bool {
         guard let tv2 = known ?? tvForBlock(unit.block.id)
         else {
+            // 未注册兜底（A-4）：落点旗按本函数口径
+            // 显式置（offset nil = 文末、非 nil = 块
+            // 首近似）——旧形态不写 focusCaretEnd，
+            // 落点吃模型级残留旗随上次操作漂移。
             focusBlockId = unit.block.id
+            focusCaretEnd = offset == nil
             DiagLog.shared.log(
                 .info,
                 "EDIT caret cross-block \(dir) from \(from)")
@@ -3329,8 +3371,10 @@ final class EditorModel: ObservableObject {
             if list.type == "numbered-list" {
                 var attrs = n["attrs"] as? [String: Any]
                     ?? [:]
-                let start0 = attrs["start"] as? Int ?? 1
-                attrs["start"] = start0 + before.count + 1
+                // 起始号走 listStart 单点（A-5）：未
+                // 钳值不再写回落盘。
+                attrs["start"] = listStart(of: list)
+                    + before.count + 1
                 n["attrs"] = attrs
             }
             let tail = BlockState(node: n)

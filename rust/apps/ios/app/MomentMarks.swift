@@ -131,9 +131,15 @@ enum Marks {
     static func font(base: UIFont, bold: Bool, italic: Bool,
                      code: Bool) -> UIFont {
         if code {
-            // 行内代码 0.85em（线 1 #9）。
-            return .monospacedSystemFont(
-                ofSize: base.pointSize * 0.85,
+            // 行内代码 0.85em（线 1 #9）。字重经工厂
+            // derivedMono 单点（audit_full_20261129
+            // G-7）：旧形态直造 monospacedSystemFont
+            // 绕 effectiveWeight——系统粗体开启时正
+            // 文 regular 档经工厂变粗、行内代码不响
+            // 应，同行两态分叉（.bold 支恒等不受
+            // 影响）。
+            return FontFactory.derivedMono(
+                pointSize: base.pointSize * 0.85,
                 weight: bold ? .bold : .regular)
         }
         var traits = base.fontDescriptor.symbolicTraits

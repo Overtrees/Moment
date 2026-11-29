@@ -17271,4 +17271,90 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128])"; else echo "FAIL"; exit 1; fi
+echo "[129] 全面排查批 γ（audit_full_20261129：光标偏移单位 A-1 + 跨块兜底落点旗 A-4 + 起始号单点 A-5 + 物化打点 A-6 + 行内代码字重 G-7）"
+# AU129-1 A-1：EditorModel.utf16Offset 定义恰
+#   一；ETEXT 消费调用恰 5（三落点面：聚焦消费
+#   2 + 持焦落点 2 + 初始认领 1）；旧直用形
+#   min(off, tv.text.count) 零残留。
+# AU129-2 A-4：crossBlockArrow 兜底支置
+#   focusCaretEnd = false；navFocus 兜底支按
+#   offset == nil 置旗。
+# AU129-3 A-5：listStart 非 private 定义恰一；
+#   marker 走 editor.listStart；EMODEL 内尾表
+#   直读形 attrs["start"] as? Int 仅存 listStart
+#   本体一处（attrs?["start"] 带问号形不计）。
+# AU129-4 A-6：物化 Diag 行恰一。
+# AU129-5 G-7：Marks 走 FontFactory.derivedMono
+#   且直造 monospacedSystemFont 零残留。
+AU129OUT=$(python3 - "$EMODEL" "$ETEXT" "$BVIEWS" "$MARKS" <<'PYEOF'
+import sys
+emodel = open(sys.argv[1], encoding="utf-8").read()
+etext = open(sys.argv[2], encoding="utf-8").read()
+bviews = open(sys.argv[3], encoding="utf-8").read()
+marks = open(sys.argv[4], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if emodel.count("static func utf16Offset") != 1:
+    problems.append("AU129-1 utf16Offset def != 1")
+if etext.count("EditorModel.utf16Offset(") != 5:
+    problems.append("AU129-1 utf16Offset uses != 5 (%d)"
+                    % etext.count("EditorModel.utf16Offset("))
+if "min(off, tv.text.count)" in etext:
+    problems.append("AU129-1 legacy direct caret residue")
+
+cb = seg(emodel, "func crossBlockArrow")
+if "focusCaretEnd = false" not in cb:
+    problems.append("AU129-2 crossBlockArrow flag missing")
+nf = seg(emodel, "private func navFocus")
+if "focusCaretEnd = offset == nil" not in nf:
+    problems.append("AU129-2 navFocus flag missing")
+
+if emodel.count("func listStart(of list: BlockState)") != 1:
+    problems.append("AU129-3 listStart def != 1")
+if "private func listStart" in emodel:
+    problems.append("AU129-3 listStart still private")
+mk = seg(bviews, "private func marker")
+if "editor.listStart(of: block)" not in mk:
+    problems.append("AU129-3 marker not routed")
+if emodel.count('attrs["start"] as? Int') != 0:
+    problems.append("AU129-3 tail raw read residue")
+
+if emodel.count("EDIT md trails materialized") != 1:
+    problems.append("AU129-4 materialize diag != 1")
+
+if "FontFactory.derivedMono(" not in marks:
+    problems.append("AU129-5 derivedMono not used")
+if ".monospacedSystemFont(" in marks:
+    problems.append("AU129-5 direct mono construction residue")
+
+if problems:
+    print("AU129 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU129 OK")
+PYEOF
+)
+if [ "$AU129OUT" = "AU129 OK" ]; then
+  ok "AU129-1..5 光标字符→UTF-16 换算单点 + 跨块兜底落点旗 + 起始号三读收一 + 物化打点 + 行内代码走工厂"
+else
+  bad "AU129 全面排查批 γ 机制漂移：$AU129OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129])"; else echo "FAIL"; exit 1; fi
