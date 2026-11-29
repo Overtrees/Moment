@@ -378,6 +378,11 @@ fn kids_of(node: &Node) -> Vec<Node> {
 /// 消费点恰二：BlobMedia 与列表封面 CoverImg
 /// （feat_home_b_tuning_coverimg 并入——封面此前
 /// 自立管线、同病未并，见 list.rs CoverImg 注）。
+/// 咨询点口径（fix_web_firstframe_sync_seed 补）：
+/// 两消费点的帧由各自渲染体决定，故渲染体在信号
+/// 为空时以现行 (fid, gen) 同步直查本缓存（与尺
+/// 寸缓存的渲染体直读同点）；信号初值种子与 effect
+/// 探查保留为状态落定路径，不再是首帧的唯一依据。
 thread_local! {
     static MEDIA_URL_CACHE: std::cell::RefCell<
         std::collections::HashMap<(String, u32), (String, Option<(u32, u32)>)>,
@@ -495,7 +500,23 @@ pub fn BlobMedia(
     }));
     let _ = gen.read();
     let img_page = try_use_context::<ImgPage>();
-    let media_state = media.read().clone();
+    // 渲染体同步探查（fix_web_firstframe_sync_seed）：
+    // 帧由渲染体决定，URL 缓存的咨询点须落在渲染体、
+    // 与尺寸缓存同点（下方 None 支的 size_for_fid 即渲
+    // 染体直读、首帧即落预留几何——probe_img_first-
+    // frame ② 实证同帧内尺寸命中而 URL 未命中）。此前
+    // URL 只在信号初值（钩子创建时的一次性快照）与
+    // effect（渲染提交后经 queue_effect 才跑）两处咨
+    // 询：页面过渡的挂载序列里钩子首遍与提交帧一旦跨
+    // 遍，初值快照即与提交帧的缓存状态分叉，空面先行
+    // 提交、effect 隔一跳才填（②④ 红态）。信号为空时
+    // 在此以现行 (fid, gen) 直查缓存，命中即首帧带
+    // src；信号已有值（异步落定 / 换图保留旧图）时不
+    // 查、口径不变；冷载（缓存无条目）仍走原占位支。
+    let media_state = media
+        .read()
+        .clone()
+        .or_else(|| cached_media(&file_id, *gen.peek()));
     match media_state.as_ref() {
         Some((u, size)) => {
             let u = u.clone();

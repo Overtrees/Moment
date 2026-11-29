@@ -2251,6 +2251,82 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 37) 首帧种子渲染体咨询锁（fix_web_firstframe_sync_seed，2026-11-29） ---
+# §31/§36 的同步种子只在信号初值（钩子创建时的
+# 一次性快照）与 effect（渲染提交后经 queue_
+# effect 才跑）两处咨询 MEDIA_URL_CACHE：页面过
+# 渡的挂载序列里钩子首遍与提交帧一旦跨遍，初值
+# 快照与提交帧的缓存状态分叉，空面先行提交、
+# effect 隔一跳才填（probe_img_firstframe ②④ 于
+# 0.9.73 dist 实跑红：重进无 src img 先行、回列
+# div.img-cover 先行，数 ms 后被带 src 版替换；
+# 同帧内尺寸缓存因在渲染体直读而命中、URL 未命
+# 中，咨询点不对称即判别证据）。本节锁咨询点收
+# 敛：两消费点（BlobMedia / CoverImg）的渲染体在
+# 信号为空时以现行 (fid, gen) 同步直查缓存——
+# ① 段内 cached_media(&file_id, *gen.peek()) 恰
+# 两处（信号种子 + 渲染体咨询，摘任一即红）；
+# ② 渲染体咨询位于帧决定点（BlobMedia 的 let
+# media_state 绑定内、match 之前；CoverImg 的
+# let url_state 绑定内、rsx 之前且 rsx 消费
+# url_state 而非直读信号）。行为侧 probe_img_
+# firstframe.mjs 六腿（tree 对新 dist 实跑全绿
+# 才算过门，归组版续行）。
+python3 - "$BLKC" "$WEB/src/list.rs" <<'PYEOF'
+import sys
+blk = open(sys.argv[1], encoding="utf-8").read()
+lst = open(sys.argv[2], encoding="utf-8").read()
+fail = False
+
+def bad(msg):
+    global fail
+    print("✗ 首帧种子渲染体咨询锁：" + msg)
+    fail = True
+
+KEY = "cached_media(&file_id, *gen.peek())"
+
+a = blk.find("pub fn BlobMedia(")
+b = blk.find("pub fn callout_variant", a)
+seg = blk[a:b] if a >= 0 and b > a else ""
+if not seg:
+    bad("BlobMedia 段缺失")
+else:
+    if seg.count(KEY) != 2:
+        bad(f"BlobMedia 段缓存咨询应恰两处（种子+渲染体），现 {seg.count(KEY)}")
+    fb = seg.find(".or_else(|| cached_media(&file_id, *gen.peek()))")
+    lm = seg.find("let media_state")
+    mm = seg.find("match media_state.as_ref()")
+    if fb < 0:
+        bad("BlobMedia 渲染体同步探查缺失（信号为空时未直查缓存）")
+    elif not (0 <= lm < fb < mm):
+        bad("BlobMedia 渲染体探查不在帧决定点（let media_state 绑定内、match 之前）")
+
+a = lst.find("pub(crate) fn CoverImg(")
+b = lst.find("/// 标签 chips", a)
+seg = lst[a:b] if a >= 0 and b > a else ""
+if not seg:
+    bad("CoverImg 段缺失")
+else:
+    if seg.count(KEY) != 2:
+        bad(f"CoverImg 段缓存咨询应恰两处（种子+渲染体），现 {seg.count(KEY)}")
+    fb = seg.find("cached_media(&file_id, *gen.peek())",
+                  seg.find("let url_state") if "let url_state" in seg else 0)
+    lu = seg.find("let url_state")
+    rx = seg.find("rsx!", lu if lu >= 0 else 0)
+    if lu < 0:
+        bad("CoverImg 渲染体咨询绑定（let url_state）缺失")
+    elif fb < 0 or not (lu < fb < rx):
+        bad("CoverImg 渲染体探查不在帧决定点（let url_state 绑定内、rsx 之前）")
+    if "if let Some(u) = url_state.as_ref()" not in seg:
+        bad("CoverImg rsx 未消费渲染体咨询结果（url_state）")
+    if "if let Some(u) = url.read().as_ref()" in seg:
+        bad("CoverImg rsx 仍直读信号定帧（渲染体咨询被绕过）")
+if not fail:
+    print("✓ 首帧种子渲染体咨询锁：两消费点种子+渲染体双咨询、咨询点在帧决定点")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
