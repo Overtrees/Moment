@@ -2929,12 +2929,18 @@ fn DiagView(
                 if archives.is_empty() {
                     div { class: "diag-empty", "{i18n::t(\"diag.empty\")}" }
                 } else {
-                    // 胶囊流：新→旧（存储序倒置），文本 =
-                    // 冻结时刻「YYYY-MM-DD HH:mm」。
+                    // 日期卡片纵列（feat_diag_archive_
+                    // date_cards，用户 2026-11-29 改判，
+                    // 取代胶囊流）：一行一卡，新→旧（存
+                    // 储序倒置）——左 = 冻结时刻「YYYY-
+                    // MM-DD HH:mm」、右 = 当日总计条数
+                    // （diag::count_label 紧缩单点，与计
+                    // 数同源 a.lines.len()）；点入视窗页
+                    // 语义不变（req 同 a）。
                     div { class: "diag-archives",
                         for a in archives.iter().rev() {
                             button {
-                                class: "diag-capsule",
+                                class: "diag-archive-card",
                                 key: "{a.at}",
                                 onclick: {
                                     let req = diag::LogViewReq {
@@ -2943,7 +2949,8 @@ fn DiagView(
                                     };
                                     move |_| on_open_log.call(req.clone())
                                 },
-                                "{diag::stamp_of(a.at)}"
+                                span { class: "diag-archive-date", "{diag::stamp_of(a.at)}" }
+                                span { class: "diag-archive-count", "{diag::count_label(a.lines.len())}" }
                             }
                         }
                     }

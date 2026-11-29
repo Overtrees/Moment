@@ -243,6 +243,47 @@ pub fn now_stamp() -> String {
     stamp_of(now_ms())
 }
 
+/// 条数紧缩格式（feat_diag_archive_date_cards，全端
+/// 单点）：<10000 原数；≥10000 紧缩为 x.xk（一位小数
+/// 恒显、含 .0；整数算术四舍五入、无浮点）。原生
+/// Fmt.count 同式，两端同值，verify §26/[81] 双锁 +
+/// 下方边界值测试守。
+pub fn count_label(n: usize) -> String {
+    if n < 10_000 {
+        return n.to_string();
+    }
+    let t = (n * 10 + 500) / 1000;
+    format!("{}.{}k", t / 10, t % 10)
+}
+
+#[cfg(test)]
+mod count_label_tests {
+    use super::count_label;
+
+    /// 边界值表（feat_diag_archive_date_cards 定案）：
+    /// 阈值下原数、阈值整点、一位小数四舍五入进位、
+    /// 千位内进位与满千进位逐值守。
+    #[test]
+    fn count_label_boundaries() {
+        let cases: [(usize, &str); 11] = [
+            (0, "0"),
+            (999, "999"),
+            (9999, "9999"),
+            (10000, "10.0k"),
+            (10449, "10.4k"),
+            (10499, "10.5k"),
+            (10500, "10.5k"),
+            (10999, "11.0k"),
+            (999949, "999.9k"),
+            (999950, "1000.0k"),
+            (1234567, "1234.6k"),
+        ];
+        for (n, want) in cases {
+            assert_eq!(count_label(n), want, "count_label({n})");
+        }
+    }
+}
+
 fn storage() -> Option<web_sys::Storage> {
     web_sys::window()
         .and_then(|w| w.local_storage().ok())
