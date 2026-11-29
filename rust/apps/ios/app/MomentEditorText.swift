@@ -7,6 +7,44 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// 引擎转发 UndoManager（fix_undo_redo_apply）：
+/// 系统手势面（三指滑动撤销/重做、摇一摇、编辑
+/// 菜单的撤销/重做项）的投递终点只有 undoManager
+/// ——undo()/redo() 在此直达 EditorModel 漏斗、
+/// canUndo/canRedo 直读引擎旗（手势可用性与菜单
+/// 置灰同源）。注册面空转：UITextView 为键入登记
+/// 的系统撤销动作一概不存——存之即成第二轨（系
+/// 统动作回放会与模型栈对同一步各撤一次），本
+/// 管理器只投递、不记账，撤销账仍只在模型栈。
+final class EngineUndoManager: UndoManager {
+    weak var engine: EditorModel?
+
+    override func undo() {
+        DiagLog.shared.log(.info,
+            "EDIT undo route system-gesture")
+        engine?.undo()
+    }
+
+    override func redo() {
+        DiagLog.shared.log(.info,
+            "EDIT redo route system-gesture")
+        engine?.redo()
+    }
+
+    override var canUndo: Bool {
+        engine?.canUndo ?? false
+    }
+
+    override var canRedo: Bool {
+        engine?.canRedo ?? false
+    }
+
+    override func registerUndo(
+        withTarget target: Any,
+        selector: Selector,
+        object anObject: Any?) {}
+}
+
 // ── 自适应高度 UITextView（系统输入法组字） ─────────
 /// 编辑器文本视图：粘贴先过分流（成卡判定），消费则
 /// 不走原生粘贴（Web paste 口径）。
@@ -71,48 +109,21 @@ final class EditorTextView: UITextView {
         xselPrevSel = cur
     }
 
-    // E2/F-12 单轨：系统撤销轨（UITextView 的
-    // undoManager 摇一摇/系统手势撤销）钉 nil——
-    // 撤销只走模型栈（EditorModel.undo/redo 漏
-    // 斗），双轨并存会同一步撤两次或撤到幽灵态。
-    override var undoManager: UndoManager? { nil }
-
-    override init(frame: CGRect,
-                  textContainer: NSTextContainer?) {
-        super.init(frame: frame,
-                   textContainer: textContainer)
-        installUndoSwipes()
+    // E2/F-12 单轨（fix_undo_redo_apply 改判）：
+    // 系统手势面（三指滑/摇一摇/编辑菜单撤销项）
+    // 只投 undoManager——旧形态钉 nil 等于把手势
+    // 投进虚空；自加的三指 UISwipeGestureRecog-
+    // nizer 与文本交互/滚动手势竞争、真机从未达
+    // 漏斗（0.9.75 复现窗内无撤销步行、只有会话
+    // 边界去重行），整套退役。现返回转发管理器
+    // （EngineUndoManager）：投递直达模型漏斗、
+    // 注册面空转，记账仍只在模型栈——单轨不变、
+    // 无双撤，手势第一次真正接通。
+    override var undoManager: UndoManager? {
+        engineUndo.engine = navEditor
+        return engineUndo
     }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        installUndoSwipes()
-    }
-
-    /// 三指手势撤销/重做（F-12 菜单文案所宣称的
-    /// 入口，此前从未接线）：左滑 = 撤销、右滑 =
-    /// 重做，与菜单/Cmd+Z 同走模型漏斗（不经
-    /// undoManager，无双轨）。
-    private func installUndoSwipes() {
-        let undoSwipe = UISwipeGestureRecognizer(
-            target: self, action: #selector(undoSwipeFired))
-        undoSwipe.direction = .left
-        undoSwipe.numberOfTouchesRequired = 3
-        addGestureRecognizer(undoSwipe)
-        let redoSwipe = UISwipeGestureRecognizer(
-            target: self, action: #selector(redoSwipeFired))
-        redoSwipe.direction = .right
-        redoSwipe.numberOfTouchesRequired = 3
-        addGestureRecognizer(redoSwipe)
-    }
-
-    @objc private func undoSwipeFired() {
-        navEditor?.undo()
-    }
-
-    @objc private func redoSwipeFired() {
-        navEditor?.redo()
-    }
+    private let engineUndo = EngineUndoManager()
 
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
@@ -465,6 +476,19 @@ struct BlockTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ tv: UITextView, context: Context) {
+        // 协调器父级保鲜（fix_undo_redo_apply）：
+        // Coordinator 在 makeCoordinator 时一次性
+        // 捕获 parent——撤销/重做整表换 BlockState
+        // 实例（applySnapshot）后，协调器若仍指旧
+        // 实例，其全部委托回调（didChange 写 runs/
+        // text、shouldChange 的拆/并块传参）都落到
+        // 已脱离模型的孤儿块上：撤销后原地打字只
+        // 活在视图与孤儿里、回车拆块把 before 段
+        // 写进孤儿即丢字（0.9.75 真机实证）。每轮
+        // 更新先把 parent 刷到当前结构体（与
+        // MomentMdViews 同式），模型替换后首轮更
+        // 新即归位、后续输入无从落孤儿。
+        context.coordinator.parent = self
         // 导航钩保鲜（editor 实例/块身份随重组更新）。
         if let etv = tv as? EditorTextView {
             etv.navEditor = editor
@@ -504,6 +528,50 @@ struct BlockTextView: UIViewRepresentable {
         // 形由因果事件兜底，宿主旧 0.2s 定时重开门
         // 已删（补丁债偿还批一 A-1）。
         let initialClaim = attemptInitialClaim(tv)
+        // 内容重载前置（fix_undo_redo_apply）：重
+        // 载门原在下方焦点/光标消费支之后——撤销
+        // 恢复先按旧视图文本钳制落点、再换文本，
+        // 落点所据非恢复后文本。本段前置后（字体
+        // 代次注见段内），焦点置位与光标投递一律
+        // 按已重载的新文本钳制/落位。
+        // 字体代次（fix_dynamic_type_follow）：系统
+        // 类别变更经 FontHub.epoch 到达——attributed
+        // 快照的重建门此前只认内容/类型变化，类别变
+        // 更永不触发重建、编辑器正文定格旧档（0.9.58
+        // 真机实报的整类根因）。epochChanged 并入重
+        // 建门：未持焦块即时整串重建；持焦块不打断
+        // 编辑（组字/选区安全），只先换 font/typing-
+        // Attributes 并登记 pendingFontRefresh，失
+        // 焦时由 Coordinator 补整串重建。
+        let epoch = FontHub.shared.epoch
+        let epochChanged =
+            context.coordinator.fontEpoch != epoch
+        if (tv.text != block.text || typeChanged
+                || epochChanged)
+            && tv.markedTextRange == nil
+            && (!tv.isFirstResponder || versionChanged) {
+            reloadContent(tv)
+            context.coordinator.fontEpoch = epoch
+            context.coordinator.pendingFontRefresh = false
+        } else if epochChanged && tv.isFirstResponder
+                    && tv.markedTextRange == nil {
+            // epoch 登记同置于处理点：组字中两支都
+            // 不入、epoch 保持未消费，组字结束后的
+            // 更新轮次再处理（防该块永久漏刷）。
+            context.coordinator.fontEpoch = epoch
+            let base = Marks.baseFont(for: block)
+            tv.font = base
+            // typingAttributes 与 reloadContent 同
+            // 构成（字体 + 基准色，fix_dark_mode_
+            // full）：持焦块类别变更时不整串重建，
+            // 键入新字的前景靠此面跟上。
+            tv.typingAttributes = [
+                .font: base,
+                .foregroundColor: Self.baseColorUI(
+                    for: block),
+            ]
+            context.coordinator.pendingFontRefresh = true
+        }
         if !initialClaim, let ed = editor,
                   ed.focusBlockId == block.id,
                   !tv.isFirstResponder {
@@ -551,44 +619,6 @@ struct BlockTextView: UIViewRepresentable {
                     ed.focusBlockId = nil
                 }
             }
-        }
-        // 字体代次（fix_dynamic_type_follow）：系统
-        // 类别变更经 FontHub.epoch 到达——attributed
-        // 快照的重建门此前只认内容/类型变化，类别变
-        // 更永不触发重建、编辑器正文定格旧档（0.9.58
-        // 真机实报的整类根因）。epochChanged 并入重
-        // 建门：未持焦块即时整串重建；持焦块不打断
-        // 编辑（组字/选区安全），只先换 font/typing-
-        // Attributes 并登记 pendingFontRefresh，失
-        // 焦时由 Coordinator 补整串重建。
-        let epoch = FontHub.shared.epoch
-        let epochChanged =
-            context.coordinator.fontEpoch != epoch
-        if (tv.text != block.text || typeChanged
-                || epochChanged)
-            && tv.markedTextRange == nil
-            && (!tv.isFirstResponder || versionChanged) {
-            reloadContent(tv)
-            context.coordinator.fontEpoch = epoch
-            context.coordinator.pendingFontRefresh = false
-        } else if epochChanged && tv.isFirstResponder
-                    && tv.markedTextRange == nil {
-            // epoch 登记同置于处理点：组字中两支都
-            // 不入、epoch 保持未消费，组字结束后的
-            // 更新轮次再处理（防该块永久漏刷）。
-            context.coordinator.fontEpoch = epoch
-            let base = Marks.baseFont(for: block)
-            tv.font = base
-            // typingAttributes 与 reloadContent 同
-            // 构成（字体 + 基准色，fix_dark_mode_
-            // full）：持焦块类别变更时不整串重建，
-            // 键入新字的前景靠此面跟上。
-            tv.typingAttributes = [
-                .font: base,
-                .foregroundColor: Self.baseColorUI(
-                    for: block),
-            ]
-            context.coordinator.pendingFontRefresh = true
         }
         // F-09 二期段内分段着色刷新（状态机见
         // refreshXSelHighlight）：置于内容重灌判
@@ -714,8 +744,11 @@ struct BlockTextView: UIViewRepresentable {
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。
             parent.editor?.selectedBlockId = nil
-            // 文本编辑会话开始压一帧历史（撤销回到会话始）。
-            parent.editor?.pushHistory()
+            // 文本编辑会话开始压一帧历史（撤销回到
+            // 会话始）；经会话专用面——撤销/重做刚
+            // 应用之态上的焦点回落不压幻影锚、不清
+            // 重做尾（fix_undo_redo_apply）。
+            parent.editor?.pushHistorySessionStart()
         }
 
         func textViewDidEndEditing(_ tv: UITextView) {
