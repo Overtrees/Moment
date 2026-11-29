@@ -8196,13 +8196,56 @@ enum UITestScenarioSettings {
                 ctx.poll(timeoutMs: 5000) {
                     ctx.state("settings.view",
                               "route") == ""
-                } done: { _ in
+                } done: { back in
+                    // 回根成败归本步断言
+                    // （fix_bridge_verify_
+                    // followups）：旧形态忽略
+                    // 轮询结果、步内恒 ok，停
+                    // 在桥子页的失败被推到下
+                    // 一步以 surface_missing
+                    // 误报（0.9.71 装机步 5 定
+                    // 性=场景导航时序、非 app
+                    // 缺陷）；现回不到根面即
+                    // 本步红、语言腿另有回根
+                    // 前置兜底。
+                    out.assertions.append(a(
+                        "bridge_returned_to_root",
+                        back,
+                        "route=\"\" after leg",
+                        "route="
+                        + (ctx.state(
+                            "settings.view",
+                            "route") ?? "none")))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)
                 }
             }
         }
+    }
+
+    /// 回根前置（fix_bridge_verify_
+    /// followups）：根面不在席或 route 非空
+    /// 时先经根面 closeRoute 驱动回根、轮询
+    /// 落定（根面在席且 route="")才回 true；
+    /// 供语言腿在前步停子页时自愈、失败归
+    /// 本步而非误报 surface_missing。
+    static func ensureSettingsRoot(
+        _ ctx: UITestRunContext,
+        done: @escaping (Bool) -> Void) {
+        if ctx.surface("settings.view") != nil,
+           ctx.state("settings.view", "route")
+            == "" {
+            done(true)
+            return
+        }
+        ctx.surface("settings.view")?
+            .actions["closeRoute"]?(nil)
+        ctx.poll(timeoutMs: 5000) {
+            ctx.surface("settings.view") != nil
+                && ctx.state("settings.view",
+                             "route") == ""
+        } done: { done($0) }
     }
 
     /// 语言呈现腿（SET-09 UI 腿）：行本体即
@@ -8215,11 +8258,18 @@ enum UITestScenarioSettings {
             label: "language presentation leg") {
             ctx, done in
             var out = UITestStepOutcome()
-            guard let settings = ctx.surface(
-                "settings.view") else {
+            // 回根前置（fix_bridge_verify_
+            // followups）：前步停在子页时先
+            // 回根面再进语言腿——旧形态直取
+            // 根面、缺失即以 surface_missing
+            // 误报在本步（实为前步导航时序）。
+            ensureSettingsRoot(ctx) { rooted in
+            guard rooted, let settings = ctx
+                .surface("settings.view") else {
                 out.ok = false
-                out.note = "surface_missing: "
-                    + "settings.view"
+                out.note = "settings root not "
+                    + "reached before language "
+                    + "leg"
                 done(out)
                 return
             }
@@ -8290,6 +8340,7 @@ enum UITestScenarioSettings {
                         }
                     }
                 }
+            }
             }
         }
     }
