@@ -9,6 +9,12 @@
 分支 fix/font-weight-two-bold-spots，基线本地 main dd23e52。只落码 +
 自检，未推送、不出包，随 0.9.75 组版并入。
 
+> **0.9.75 合流注记**：并入时主线已完成上帝文件拆分——附件文件名
+> 落点（AttachmentRow）随拆分 B9 迁 MomentBlockViews.swift，本笔该
+> 面改落新文件、形态逐字不变；搜索胶囊两面仍居 MomentApp.swift。
+> verify 对齐终态：FW94-3 = 值钉 $BVIEWS 附件段 + 出口钉
+> FontFactory；HB91 工厂面计数扩至 $SRC + $BVIEWS 合计恰 7。
+
 ## 一、原生两处（MomentApp.swift）
 
 落法统一：三面皆改走 FontFactory.font(size:weight:) 工厂 SwiftUI 出口
