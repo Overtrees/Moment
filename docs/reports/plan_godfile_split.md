@@ -86,7 +86,7 @@ verify 红集对账零新红）。
   桥直读，单独成批且只做这一件事）。（已落，记录见四之十三）
 - B13：段 18+19+20+21 编辑器视图族 → MomentEditorView.swift。高。（已落，记录见四之十四）
 - B14（末批）：段 15+16 EditorModel → MomentEditorModel.swift。最高
-  （4,151 行单类、状态共享最密），全文件其余段落定后最后动。
+  （4,151 行单类、状态共享最密），全文件其余段落定后最后动。（已落，记录见四之十五）
 
 **批序补记（2026-11-29 用户裁定：样式变量与图标集各独立成文件、做
 全局统一环境）**：
@@ -111,6 +111,27 @@ MomentLiveOpsWidget 的 LiveOpStyle.symbol（扩展目标跨进程、天
 然不可引主 App 文件）；CheckmarkGlyph 已随 B7 迁 MomentTokens
 .swift（属既定段界、不预支图标批）；开屏 NativeFailureSplash
 Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
+
+**拆分链收官小结（2026-11-29，B14 落地同笔）**：B1–B14 全链办结，
+提交链（基线 d4447e7 → 末批）：B1 da44df6（段 34 天气）→ B2 e2ab151
+（段 17 导出）→ B3 62ac6c8（段 26 视频 + 段 43 图片页）→ B4 fbcac00
+（段 9+10+11+13 诊断）→ B5 1d487b5（段 5 标记 + 段 12 语言）→
+B6 dd51e2e（段 7 媒体解码）→ B7 eccdfd1（段 29 令牌与玻璃，立全局
+样式变量单源）→ B8 ba84500（段 24 Md 族）→ B9 4c37734（段
+14+22+23+25+27+28 块视图余族）→ B10 8e32ed1（段 6 编辑器文本）→
+B11 da701f4（段 37–42 设置族）→ B12 1968d07（段 2+3+4 数据层）→
+B13 eaeeeed（段 18+19+20+21 编辑器视图族）→ B14 本笔（段 15+16
+编辑器模型层）。MomentApp.swift 自基线 26,289 行降至 **5,336 行**，
+拆出 17 个按作用独立的文件（行数见四之十五）。终态构成与留置理由：
+段 1 文件头 + Clock（1–66，计划定留原文件）；段 8 图像视图族
+（67–706）与段 30–36 首页族（737–4431：首页派生/DinoView/头像/
+Notification.Name/探针页眉数学/ListView）为**首页冻结区**——首页线
+（字重/chip/搜索图标/CoverImg）落码与装机收官前不动，解冻后另排
+MomentHome.swift + MomentImageViews.swift 两批；ShareSheet（707 起）
+为 B9 定判留置的薄封装残留；段 44 App 入口（4432–4593，计划定留
+原文件）；段 45 开屏族（4594–5336）裁定不拆（开屏暂时不动、
+MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
+.swift（批序补记 ⑤，定义收编 + 消费面引单源 + 散落零残留）。
 
 每批固定动作（准入清单，缺一不落码）：
 1. 段耦合普查：verify_ios.sh 中该段符号提及数 + 全部 `$SRC` 取段点列全。
@@ -1197,6 +1218,157 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   ~/workspace/.scratch/b13（落码前三文件备份、段文
   本、基线/首跑/三轮复跑/负对照/终跑输出、扫掠脚本
   与结果、计数锁与构建登记脚本、落码后副本全量留存）。
+
+## 四之十五、B14 落地记录（分支 refactor/godfile-split-b14，基线 eaeeeed）
+
+- 段界（符号锚）：段 15+16 = 基线 MomentApp.swift 第
+  731–5061 行（起于「斜杠命令表」节注释、终于 EditorModel
+  闭合），共 4,331 行，sha256
+  `ceabb30e61f6d8f562d4156e1420a2184f30f6597acbab75e5b2b9c77afcda97`。
+  段内顶层声明恰 5 个：SlashCmd / SlashCmds / ImageTarget /
+  EditorScrollState / EditorModel。段前邻 = ShareSheet
+  （留 $SRC）、段后邻 = DragPressEngine 墓碑注释 + 首页派
+  生 extension MemoItem（留 $SRC、冻结区）。
+- 搬移恒等：新文件 MomentEditorModel.swift 4,341 行 = 文件
+  头 10 行（沿革注释 + import Foundation/SwiftUI/UIKit；
+  段内 UTType 仅注释提及、无直用，不引 UniformTypeIden-
+  tifiers）+ 段原文 4,331 行，尾段 sha256 与段哈希逐值恒
+  等；MomentApp.swift 9,668 → 5,336 行，git diff 纯删
+  4,332 行（段 4,331 + 接缝空行 1）、零新增，删除内容与
+  「段 + 空行」逐字节一致，接缝 = ShareSheet 闭合 + 空行
+  + Drag 墓碑注释。
+- 桥面普查（本批特别项，结论：不动、无停点）：桥三文件
+  （UITest/Tools/Scenarios）对 EditorModel 提及 17/1/2 处、
+  SlashCmd(s) 2/0/0 处——全为同模块编译期类型/成员引用
+  （函数签名形参、扩展归属注释）；桥全文件零
+  `MomentApp.swift` 文件名引用、无段位置假设 → 桥文件不动。
+- 构建登记：build-app2.sh 纯增 106 行、零删改——全 53 主
+  遍次级输入各加 MomentEditorModel.swift 一行、自有 primary
+  遍（editormodel.o）、主链接行加 editormodel.o；各文件提
+  及数齐 54。DT46-6 同口径本地复算：54 主遍输入集全 ==
+  目录派生期望集 E、widget 两遍以输入集判别未动（补规七；
+  登记脚本首轮漏 editorview 自有遍的次级输入一行、复算当
+  场抓出补正——主遍输入集逐遍复算不可省）。
+- verify 改判总账（新文件变量 EMODEL，定义块置 EVIEW 之
+  后，变量名已普查无同名覆盖）：
+  - 计数锁 53→54：grep -c 条件位 28 处（$SH 21 +
+    build-app2.sh 直引 7）、ok 串「53 遍」23 处、TS95
+    python `!= 53` 与消息、GS110-2/GS111-2 头注基数改判
+    （53 遍次级 + primary = 54）；沿革链续句四处（CS88
+    ok 串、GS93-2 注释链、TS95-7 注释、B16-23 后置注释）。
+  - 取段改指 $SRC → $EMODEL（24 处，改指后取段与基线逐
+    字节同值）：SLSEG、E3SEG_MENU/SLASH/SMART、SEG35B、
+    SEG35C、SS37、E43SEG_SMART/SLASH/PASTE、FD58SEG_B/L、
+    EB63SEG_US/AL/MB/AIS/AS/CD、CM66、EC66、MB66、MF66、
+    LB66、LF66。IB 两处（R21-6/S23-7）区间因段迁出收缩
+    （166,264 → 11,954 字）——三腿命中皆在 ImageBlockView
+    本体、锁内容不变，补 B14 沿革注、不改指。
+  - 直查改指 $EMODEL（逐处注沿革，含脚本批量注 55 锁）：
+    I4/J1-1/J1-4/0.9.46 斜杠面、J20-4 两腿（slashAnchorX/
+    SLASH 打点）、T15-5 两腿、T15-7 两腿、T17-4/T17-8、
+    B25-U4a-6、B25-E3-1/3/4/5/6（含 swappos/prompos/
+    calloutpos 位置提取与 sed 窗口同迁）、E4-2/E4-4、
+    M33-1/M33-2、E43-2/E43-3（第三腿转义模式
+    `blocks\[li - 1\]` 定串扫掠漏网、终轮红集抓出补指）、
+    EB63-4/6/9、FD58-1/4/5、E47-2/4/5/6/9、AU54-2、
+    J14-6/J14-11 相关腿、DM45-6、PD71-7/PD71-8、PD72-2
+    三腿、CG66 取段面、X50-4、TC37-3（SS37 已含）。
+  - 合计改判（同行算术和式、项换文件、合计值不变）：
+    M33-4 addVideoBlock(fileId: 计数 $SRC 项 → $EMODEL
+    项（定义随段迁、调用留 $EVIEW）；X50-3 三式
+    （selectAllXSel/replaceXSel/collapseXSel）$SRC 项 →
+    $EMODEL 项；FD58-2 两式（mergeBlockForward(/
+    mergeListItemForward()$SRC 项 → $EMODEL 项；TP70-1
+    直拼计数式 $SRC 项 → $EMODEL 项（editor.presentImage-
+    Page( 定义随段迁）。
+  - T15-6 七腿分流：dest 日志本体在 $EMODEL（$SRC 仅余
+    注释提及）改指 $EMODEL；claim/kb/settle/traceBody-
+    Passes 改指 $EMODEL；listpass 留 $SRC；avatar 留
+    $LIBRARY（B12 口径不变）。
+  - T-1 改判：正腿（imgpage.untitled 恰 1）改指 $EMODEL；
+    负腿（?? "图片" 零残留）扩查 $SRC + $EMODEL 两文件。
+  - E47-7 第二腿 merged= 计数改指 $EMODEL（承接行腿已随
+    批量改指）。
+  - X50-1 点名集改判：xsel 声明登记集文件名 MomentApp
+    .swift → MomentEditorModel.swift（声明行逐字不变、
+    头注同步改判）。
+  - python 普查面扩：CE86 源 +$EMODEL 拼接（谓词本体
+    isCardEditing/enterCardEdit 随段迁）、CE86B 源
+    +$EMODEL 拼接（noteRowTap/退出接线随段迁）、E47-1
+    行集 +$EMODEL 拼接（undo/redo 定义 + handleKey 段随
+    段迁）、TP70 行集 +$EMODEL 拼接（presentImagePage
+    定义 + ImageTarget 构造点随段迁；段内无调用点、归属
+    口径不变）、X51-3 行集 +$EMODEL 拼接（tvForBlock/
+    hitOffset 两定义随段迁）；Lang 键齐全 python 增收
+    $EMODEL（段独占键 errbadge.pdf_failed/imgpage.
+    untitled/slash.recent 三键防覆盖静默丢失）。
+  - I5 文件名限定分类面随迁：kw 行豁免（SlashCmds 24 条
+    关键词行）与 PH_TEMPLATES 两值（图文卡占位模板）随
+    迁 MomentEditorModel.swift；AUTONYMS/平台名/timing/
+    failNote/此刻备份_ 五面段内实测零命中、不迁。
+    FUNC_SPANS 中 applyInlineSlash/applyLink 两函数段随
+    段迁出后由全文件口径自动归类（口径不变）。
+  - $CODE 派生面扩为五文件拼接（+$EMODEL）；段内全部
+    $CODE 消费模式实测含量恒 0（Section/@State/Photos-
+    Picker/VideoPlayer/frame366/Color(red:/linkBlueUI/
+    launchMark( 等逐项为 0），扩面零计数影响、禁区牙口
+    不变。
+  - 普查面扩读：DT46-7 argv 增 $EMODEL（17→18 文件、切
+    片 [1:17]→[1:18]，want_tot 尾加 0——段内 Scaled-
+    Metric/scaledSize/fontHub 皆 0 实测）；DT46-6 不扩面
+    （同三项段内皆 0、观察点名集不涉段内落点、新文件经
+    DT46-6 集合对账自动在册，同 B12 处置）。
+  - 判外注记：F30 census/F30MR25（锚在 ListView、计数域
+    不涉段内落点）、R19-15b（段内 readonlyEntryBlocked
+    调用恒 0）、[6] I3 块（范围为 Fmt/ErrBadge/MemoItem
+    扩展/ListView/Library notice，段不在域内）、TM85/
+    BF87A/DV90/HB91/SK89（全跑实证不红、计数域不涉段内
+    落点）、D7 动态键深检（全文件扫描、48 条 slash.* 键
+    归属随段自动改挂新文件、键集不变）——各锁不动、理由
+    如注。
+- 补规三机械扫掠：四通道——定串通道（486 模式、下降 108
+  条全 MOVED-ALL 零丢失）、双引号 + 正则通道（225 模式、
+  下降 41 条全 MOVED-ALL，1 条字符级提取伪影）、取段通
+  道（53 处 $SRC 取段逐一实跑对账：24 处改指、IB 2 处判
+  外、余不变）、负腿专项通道（零残留腿模式在段内者仅
+  GS112-1 自身五腿）；双落点模式仅 'CREATE dest' 一条
+  （已按 T15-6 分流处置）。首跑 740 ✓ / 100 ✗ → 逐组处
+  置后终跑收口（中途红集 94 → 53 → 4 → 0 新红）。
+- 新组 [112] GS112：-1 编辑器模型层迁出单点 + 原文件零
+  残留（五锚 $SRC 恒 0 / $EMODEL 恒 1）、-2 构建接线
+  （54 遍 + editormodel.o ×2 + primary 在位）；ALL PASS
+  清单同步增 [112]。
+- 双跑对账：基线（B13 worktree）834 ✓ / 6 ✗（产物缺失类
+  环境红）→ B14 终跑 836 ✓ / 6 ✗；红集逐字一致，绿差集
+  恰 = 计数改判 ok 串 21 条 + D7 动态键归属改挂 48 条 +
+  GS112 新组 2 绿，棘轮同值 CNT=406 / FLOOR=34 /
+  PRES=1408。
+- 负对照两件（落码后文件副本突变、副本还原后 sha256 恒
+  等）：EditorModel 定义桩回植 $SRC → GS112-1 恰红；摘
+  一遍 MomentEditorModel.swift 次级登记（54→53）→
+  GS112-2 + DT46-6 恰红。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全过；
+  Swift 真编译归组版 smoke，同前批口径。
+- 拆分后文件清单（app 目录 *.swift 全 54 件，行数）：
+  MomentApp.swift 5,336（终态构成见收官小结）；
+  拆分链产物 17 件——MomentWeather.swift 514、
+  MomentExport.swift 297、MomentVideoViews.swift 270、
+  MomentImagePage.swift 227、MomentDiag.swift 790、
+  MomentDiagView.swift 800、MomentMarks.swift 329、
+  MomentLang.swift 217、MomentMediaDecode.swift 537、
+  MomentTokens.swift 803、MomentMdViews.swift 1,190、
+  MomentBlockViews.swift 1,449、MomentEditorText.swift
+  1,011、MomentSettings.swift 1,753、MomentLibrary.swift
+  2,657、MomentEditorView.swift 4,154、MomentEditorModel
+  .swift 4,341；其余 36 件为既有独立文件（桥族 11、状态
+  栏 3、LiveOps 3、XSel 2、Title 2 与 Launch/Ops/Rescue/
+  Drag/EditorTransition/FontFactory/ImageFace/ImageLoad/
+  CappedScroll/SplashHost/Permissions/SvgRaster/TextSize/
+  TreeWait/Undo/BlockKind 各 1），全目录合计 55,925 行。
+- 操作注记：本批备份与各跑输出按补规六置持久目录
+  ~/workspace/.scratch/b14（落码前三文件备份、段文本、
+  基线/四轮跑/负对照/终跑输出、四通道扫掠脚本与结果、
+  处置表、构建登记与改指脚本、落码后副本全量留存）。
 
 ## 五、留账
 
