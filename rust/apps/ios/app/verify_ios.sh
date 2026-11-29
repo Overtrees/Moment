@@ -105,6 +105,17 @@ LANGF=MomentLang.swift
 # 量名 MDEC 已查与全部文件变量/取段变量
 # 互不覆盖。
 MDEC=MomentMediaDecode.swift
+# 上帝文件拆分 B7（[105] 取段来源）：令牌
+# 与玻璃族（HeightCappedLayout/MediaGeom/
+# T/UIColor 扩展/Radius/View 扩展/Glass
+# 族/形状/按压样式）自 MomentApp.swift
+# 整段迁出（纯搬移、行为等价）。Moment-
+# Tokens.swift 定位 = 全局样式变量单源
+# （用户 2026-11-29 裁定：样式变量独立
+# 成文件做全局统一环境、消费面全量引此
+# 单源）。变量名 TOKENS 已查与全部文件
+# 变量/取段变量互不覆盖。
+TOKENS=MomentTokens.swift
 # feat_text_size 新文件（[95] 取段来源）：文
 # 字大小行 + 行内展开 + 固定度量滑杆控件。
 TSIZE=MomentTextSize.swift
@@ -318,7 +329,10 @@ fi
 # 公式 (dim - 8) 必须同在。外扩量 0.9.52 起走
 # Radius.liftInset 派生（原字面 padding(-4)），前
 # 提不变、断言随单源口径同步（fix_card_radius.md）。
-if has 'struct LiftFrame' "$SRC" && has 'padding(-Radius.liftInset)' "$SRC" \
+# 沿革：拆分 B7 后 LiftFrame 本体随令牌与玻璃
+# 族迁 MomentTokens.swift，前两腿改指 $TOKENS
+# （锁内容不变；缩放公式腿仍在 $SRC）。
+if has 'struct LiftFrame' "$TOKENS" && has 'padding(-Radius.liftInset)' "$TOKENS" \
    && has '(dim - 8) / dim' "$SRC"; then
   ok "拾起框 + 双轴缩放公式前提组在位"
 else
@@ -1126,7 +1140,9 @@ if echo "$BV" | grep -q 'overlayCard(radius: Radius.panel)' \
 else
   bad "S4/S5 备份 toast/hero 形态不对"
 fi
-if has 'dyn(0x34C759, 0x34C759)' "$SRC"; then
+# （沿革：拆分 B7 后 T.success 定义随令牌族
+# 迁 MomentTokens.swift，该腿改指 $TOKENS。）
+if has 'dyn(0x34C759, 0x34C759)' "$TOKENS"; then
   ok "S4 成功色令牌 T.success = #34C759"
 else
   bad "S4 成功色令牌 T.success 缺失"
@@ -1281,11 +1297,15 @@ fi
 # J1-4 斜杠四缺：rows 单源（旧 filtered 零残留）、
 # slashSel + moveSel、命中高亮令牌 fillAccent18、
 # ty 字段进 haystack。
+# （令牌腿沿革：拆分 B7 后 fillAccent18 定义
+# 随令牌族迁 MomentTokens.swift，该腿改指
+# $TOKENS——原 $SRC 仅余消费点、同名在位
+# 不证定义，不留弱化。）
 if has 'static func rows' "$SRC" \
    && ! grep -q 'static func filtered' "$SRC" \
    && has 'func slashMoveSel' "$SRC" \
    && has 'slashSel' "$SRC" \
-   && has 'fillAccent18' "$SRC" \
+   && has 'fillAccent18' "$TOKENS" \
    && has 'c.ty' "$SRC"; then
   ok "J1-4 斜杠 rows 单源 + 键盘选中 + 命中高亮"
 else
@@ -1295,9 +1315,12 @@ fi
 # Marks fillHighlightUI 渲染 + 令牌值对 Web。
 # 沿革：拆分 B5 后 Marks 迁
 # MomentMarks.swift，渲染腿改指 $MARKS。
+# 令牌值腿沿革：拆分 B7 后 fillHighlight
+# 定义随令牌族迁 MomentTokens.swift，该
+# 腿改指 $TOKENS（锁内容不变）。
 if has '"highlight": true' "$SRC" \
    && has 'fillHighlightUI' "$MARKS" \
-   && has 'dynA(0xFFCC00, 0.25, 0xFFCC00, 0.25)' "$SRC"; then
+   && has 'dynA(0xFFCC00, 0.25, 0xFFCC00, 0.25)' "$TOKENS"; then
   ok "J1-5 == 高亮渲染（fill-highlight 底 + 600）"
 else
   bad "J1-5 高亮渲染缺件"
@@ -2556,7 +2579,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 46 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -3338,11 +3361,15 @@ fi
 # DiagLogPage 迁 MomentDiagView.swift，调用
 # 计数改判 $SRC+$DIAGVIEW 合计恒 8（照
 # SA78-2 合计式，不增棘轮存量）。
-if [ "$(grep -c 'func settingsContentFrame' "$SRC")" = 1 ] \
-   && [ "$(( $(grep -c 'settingsContentFrame()' "$SRC") + $(grep -c 'settingsContentFrame()' "$DIAGVIEW") ))" = 8 ] \
+# 沿革：拆分 B7 后内容框定义随令牌族迁
+# MomentTokens.swift——定义腿与顶 81 腿
+# 改指 $TOKENS、调用计数改判三文件合计
+# 恒 8（定义 1 随迁、调用面不变）。
+if [ "$(grep -c 'func settingsContentFrame' "$TOKENS")" = 1 ] \
+   && [ "$(( $(grep -c 'settingsContentFrame()' "$SRC") + $(grep -c 'settingsContentFrame()' "$DIAGVIEW") + $(grep -c 'settingsContentFrame()' "$TOKENS") ))" = 8 ] \
    && [ "$(grep -c 'settingsContentFrame()' "$BSET")" = 1 ] \
    && [ "$(grep -c 'padding(.top, 126)' "$IPAGE")" = 1 ] \
-   && [ "$(grep -c 'padding(.top, 81)' "$SRC")" = 1 ] \
+   && [ "$(grep -c 'padding(.top, 81)' "$TOKENS")" = 1 ] \
    && [ "$(grep -c 'padding(.top, 126)' "$BSET")" = 0 ]; then
   ok "W18-8 设置族收敛 SettingsContainer（720 居中单源，诊断/视窗页已入面）"
 else
@@ -3402,10 +3429,12 @@ else
   bad "J20-1 menuItem 共享度量缺失"
 fi
 # J20-2 新令牌四件（F08/F13/F29/M04）。
-if has 'static var purple: Color { dyn(0xAF52DE, 0xAF52DE) }' "$SRC" \
-   && has 'static var dangerLight: Color { dyn(0xFF6B6B, 0xFF6B6B) }' "$SRC" \
-   && has 'static var cardBg: Color { dyn(0xFFFFFF, 0x1C1C1E) }' "$SRC" \
-   && hasE 'placeholderStrong: Color' "$SRC"; then
+# （沿革：拆分 B7 后四令牌定义随段 29 迁
+# MomentTokens.swift，全腿改指 $TOKENS。）
+if has 'static var purple: Color { dyn(0xAF52DE, 0xAF52DE) }' "$TOKENS" \
+   && has 'static var dangerLight: Color { dyn(0xFF6B6B, 0xFF6B6B) }' "$TOKENS" \
+   && has 'static var cardBg: Color { dyn(0xFFFFFF, 0x1C1C1E) }' "$TOKENS" \
+   && hasE 'placeholderStrong: Color' "$TOKENS"; then
   ok "J20-2 新令牌 purple/placeholderStrong/dangerLight/cardBg 在位"
 else
   bad "J20-2 新令牌缺失"
@@ -3453,7 +3482,9 @@ else
 fi
 # J20-7 Callout 图标令牌（M06）：新值在位、旧系统
 # 色值在 calloutAccent 段内零残留。
-CA=$(awk '/static func calloutAccent/,/^    }/' "$SRC")
+# （取段沿革：拆分 B7 后 calloutAccent 随令牌
+# 族迁 MomentTokens.swift，改指 $TOKENS。）
+CA=$(awk '/static func calloutAccent/,/^    }/' "$TOKENS")
 if echo "$CA" | grep -q '0x8436AA' \
    && echo "$CA" | grep -q '0x75E29A' \
    && ! echo "$CA" | grep -q '0x8250DF'; then
@@ -3570,23 +3601,30 @@ echo "[21] 卡片圆角派生机制（0.9.52 根治，定案 fix_card_radius.md�
 # R21-1 派生机制本体：Radius 令牌表（与 Web
 # tokens.css --radius-* 同源）+ concentric/lift
 # 派生函数在位。
-if has 'enum Radius' "$SRC" \
-   && has 'static let cardS: CGFloat = 22' "$SRC" \
-   && has 'static let cardL: CGFloat = 32' "$SRC" \
-   && has 'static let grid: CGFloat = 26' "$SRC" \
-   && has 'static let pill: CGFloat = 999' "$SRC" \
-   && has 'static func concentric(outer: CGFloat,' "$SRC" \
-   && has 'max(outer - inset, 0)' "$SRC" \
-   && has 'static func lift(face: CGFloat)' "$SRC"; then
+# 沿革：拆分 B7 后令牌表本体随段 29 迁
+# MomentTokens.swift，全腿改指 $TOKENS
+# （锁内容不变）。
+if has 'enum Radius' "$TOKENS" \
+   && has 'static let cardS: CGFloat = 22' "$TOKENS" \
+   && has 'static let cardL: CGFloat = 32' "$TOKENS" \
+   && has 'static let grid: CGFloat = 26' "$TOKENS" \
+   && has 'static let pill: CGFloat = 999' "$TOKENS" \
+   && has 'static func concentric(outer: CGFloat,' "$TOKENS" \
+   && has 'max(outer - inset, 0)' "$TOKENS" \
+   && has 'static func lift(face: CGFloat)' "$TOKENS"; then
   ok "R21-1 Radius 令牌表 + concentric/lift 派生在位"
 else
   bad "R21-1 Radius 派生机制缺失"
 fi
 # R21-2 拾起框走派生：LiftFrame 半径 = Radius.lift
 # （面 + liftInset 同心外扩），旧写死 +4/-4 零残留。
-if has 'Radius.lift(face: faceRadius)' "$SRC" \
-   && has '.padding(-Radius.liftInset)' "$SRC" \
-   && ! has 'faceRadius + 4' "$SRC"; then
+# 沿革：拆分 B7 后 LiftFrame 本体随令牌族迁
+# MomentTokens.swift，正腿改指 $TOKENS、
+# 零残留腿扩为两文件单 grep（锁内容不变、
+# 不增 [73] 棘轮存量）。
+if has 'Radius.lift(face: faceRadius)' "$TOKENS" \
+   && has '.padding(-Radius.liftInset)' "$TOKENS" \
+   && ! grep -q -- 'faceRadius + 4' "$SRC" "$TOKENS"; then
   ok "R21-2 LiftFrame 半径/外扩走 Radius 派生"
 else
   bad "R21-2 LiftFrame 仍写死外扩量"
@@ -3622,7 +3660,12 @@ fi
 # R21-5 卡面单源：图文/混排两面走 cardS、链接/音
 # 乐四面走 cardL、链接丸走 pill；全文件 contentCard
 # 写死半径（22/32/999）零残留。
-IT=$(awk '/^struct ImgTextBlockView/,/^struct GlassCard/' "$SRC")
+# IT 段尾锚沿革（拆分 B7）：令牌与玻璃族迁出后
+# ImgTextBlockView 后即首页派生段，尾锚由
+# GlassCard 改 extension MemoItem（段内容不变：
+# 本组与 [23] 的段内计数模式在迁出段内恒零、
+# 普查在案；[23] 的 IT 定义同锚同步）。
+IT=$(awk '/^struct ImgTextBlockView/,/^extension MemoItem/' "$SRC")
 # 段尾锚沿革（拆分 B3）：视频族迁出后
 # CardBlockView 后即 ShareState，本组与
 # K22/S23-4/PD72-5/GA77-4 的 CardBlockView
@@ -3657,10 +3700,14 @@ else
 fi
 # R21-7 修饰器默认值单源：三修饰器 struct 默认与
 # View 扩展默认全走 Radius（无 = 22/32 写死默认）。
-if [ "$(grep -c 'radius: CGFloat = Radius.cardL' "$SRC")" -ge 3 ] \
-   && has 'func overlayCard(radius: CGFloat = Radius.cardS)' "$SRC" \
-   && ! grep -qE 'radius: CGFloat = (22|32)\)' "$SRC" \
-   && ! grep -qE 'radius: CGFloat = (22|32)$' "$SRC"; then
+# 沿革：拆分 B7 后三修饰器与 View 扩展本体随
+# 令牌族迁 MomentTokens.swift，正腿改指
+# $TOKENS、写死默认零残留腿同扩两文件
+# （锁内容不变）。
+if [ "$(grep -c 'radius: CGFloat = Radius.cardL' "$TOKENS")" -ge 3 ] \
+   && has 'func overlayCard(radius: CGFloat = Radius.cardS)' "$TOKENS" \
+   && ! grep -qE 'radius: CGFloat = (22|32)\)' "$SRC" "$TOKENS" \
+   && ! grep -qE 'radius: CGFloat = (22|32)$' "$SRC" "$TOKENS"; then
   ok "R21-7 修饰器默认值全走 Radius 单源"
 else
   bad "R21-7 修饰器默认值仍有写死"
@@ -3684,11 +3731,14 @@ fi
 # （改判注，偿还批二 A-2：拾起面单图判据已收口
 # CardFace 面型，本组该条改锁 cardFace.radius
 # Token 经段内绑至 attachmentFile 派生。）
+# （定义腿沿革：拆分 B7 后 attachmentFile 派生
+# 本体随 Radius 迁 MomentTokens.swift，定义
+# 腿与派生本体唯一计数改指 $TOKENS。）
 AR=$(awk '/^struct AttachmentRow/,/^struct AttachmentBlockView/' "$SRC")
 if has '? Radius.quote : Radius.block' "$SRC" \
    && has '? Radius.cardS : Radius.cardL' "$SRC" \
-   && has 'static func attachmentFile(wide: Bool)' "$SRC" \
-   && [ "$(grep -c 'wide ? cardS : cardL' "$SRC")" -eq 1 ] \
+   && has 'static func attachmentFile(wide: Bool)' "$TOKENS" \
+   && [ "$(grep -c 'wide ? cardS : cardL' "$TOKENS")" -eq 1 ] \
    && echo "$AR" | grep -q 'contentCard(radius: Radius.attachmentFile(wide: wide))' \
    && ! echo "$AR" | grep -q 'contentCard(radius: Radius.cardL)' \
    && echo "$LF" | grep -q 'Radius.attachmentFile(' \
@@ -3909,10 +3959,14 @@ fi
 # 收口图半容器单点，段内总数 4→3（行图半
 # 3→2、卡图区 1 不变），下限同步改 3；逐
 # 点位见 GA77-4 沿革二。
-IT=$(awk '/^struct ImgTextBlockView/,/^struct GlassCard/' "$SRC")
+# 沿革四：拆分 B7 后 CornerRect 定义随令牌族
+# 迁 MomentTokens.swift，该腿改指 $TOKENS；
+# IT 尾锚同步改 extension MemoItem（同 [21]
+# R21-5 沿革）。
+IT=$(awk '/^struct ImgTextBlockView/,/^extension MemoItem/' "$SRC")
 CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$SRC")
 GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$SRC")
-if has 'struct CornerRect: Shape' "$SRC" \
+if has 'struct CornerRect: Shape' "$TOKENS" \
    && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 3 ] \
    && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
    && echo "$GB" | grep -q '.clipShape(tileCorners(ix, items.count))' \
@@ -5373,7 +5427,10 @@ echo "[29] 编辑页完成胶囊（••• 圆钮键盘态向下延展成竖�
 HDR29=$(awk '/^struct EditorHeaderView/,/^    \/\/\/ 背景色底表/' "$SRC")
 EXP29=$(awk '/private var doneExpanded/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
 FIN29=$(awk '/private func finishEditing/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
-GLY29=$(awk '/struct CheckmarkGlyph/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
+# GLY29 取段沿革：拆分 B7 后 CheckmarkGlyph
+# 随令牌与玻璃族迁 MomentTokens.swift，改指
+# $TOKENS（段内容不变）。
+GLY29=$(awk '/struct CheckmarkGlyph/{f=1} f{print} f&&/^}$/{exit}' "$TOKENS")
 # F29-1 单容器结构：尾随位只挂 moreCapsule 一处
 # （HDR 内出现 2 次 = 调用点 + 定义）、帧宽 46 /
 # 高 46↔92 / 顶锚、玻璃半径 pill 在 HDR 内恰 2
@@ -5683,7 +5740,10 @@ fi
 # 档托底恒 18/20 逐值不变、AX 随字生长），
 # 本锚字面随之改 minHeight 形，机制锁转
 # DT36-8。
-if grep -qF 'dyn(0x005BBB, 0x72B7FF)' "$SRC" \
+# （令牌值腿沿革：拆分 B7 后 glassLabelAccent
+# 定义随令牌族迁 MomentTokens.swift，该腿
+# 改指 $TOKENS。）
+if grep -qF 'dyn(0x005BBB, 0x72B7FF)' "$TOKENS" \
    && [ "$(echo "$LV" | grep -cF 'T.glassLabelAccent')" = 3 ] \
    && [ "$(echo "$LV" | grep -cF '.frame(minHeight: small ? 18 : 20)')" = 2 ]; then
   ok "F30-8 chip 令牌/三处色/最小高（18·20/18）在位"
@@ -6088,12 +6148,15 @@ echo "[31] 圆角令牌单源收口（定案 impl_radius_consolidation.md / plan
 # R31-1 令牌完备：新令牌四枚在表；三文件（主/
 # 桥设置/救援）内修饰器半径数字字面零残留——
 # 任何一处新写 radius: <数字> 即红。
-if has 'static let panel: CGFloat = 28' "$SRC" \
-   && has 'static let panelHero: CGFloat = 30' "$SRC" \
-   && has 'static let panelS: CGFloat = 20' "$SRC" \
-   && has 'static let controlS: CGFloat = 14' "$SRC" \
-   && ! grep -qE '(glassCard|glassControl|overlayCard|contentCard)\(radius: [0-9]' "$SRC" "$RESCUE" "$BSET"; then
-  ok "R31-1 令牌四枚在表 + 三文件修饰器数字半径零残留"
+# 沿革：拆分 B7 后令牌四枚定义随 Radius 迁
+# MomentTokens.swift，定义四腿改指 $TOKENS、
+# 零残留扫描面同扩 $TOKENS（四文件）。
+if has 'static let panel: CGFloat = 28' "$TOKENS" \
+   && has 'static let panelHero: CGFloat = 30' "$TOKENS" \
+   && has 'static let panelS: CGFloat = 20' "$TOKENS" \
+   && has 'static let controlS: CGFloat = 14' "$TOKENS" \
+   && ! grep -qE '(glassCard|glassControl|overlayCard|contentCard)\(radius: [0-9]' "$SRC" "$RESCUE" "$BSET" "$TOKENS"; then
+  ok "R31-1 令牌四枚在表 + 四文件修饰器数字半径零残留"
 else
   bad "R31-1 令牌缺失或修饰器数字半径回潮"
 fi
@@ -7294,9 +7357,16 @@ echo "[45] 深色模式颜色单源（fix_dark_mode_full.md：正文显式前景
 # 两行，子串同计）、UIColor(red: 恒 2、35 恒 1、
 # 31 恒 2（深支红绿两分量同值）。新增任何裸字面
 # 必破计数；改值必破点名子锚。
+# 改判沿革（拆分 B7）：白名单中 T 工厂 2 +
+# 令牌定义 2（Color(red: 面 4 行）与 UIColor
+# (red: 3 行全量随令牌族迁 MomentTokens
+# .swift——两计数改判 CODE($SRC)+去注释
+# $TOKENS 合计恒 6/3（照 DM45-2/DM45-3
+# 合计式，不增棘轮存量）；子锚 35/31 在
+# 开屏艺术段（留 $SRC）不变。
 SPLASHCODE=$(grep -v '^[[:space:]]*//' "$SPLASH")
-if [ "$(echo "$CODE" | grep -c 'Color(red:')" = 6 ] \
-   && [ "$(echo "$CODE" | grep -c 'UIColor(red:')" = 3 ] \
+if [ "$(( $(echo "$CODE" | grep -c 'Color(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'Color(red:') ))" = 6 ] \
+   && [ "$(( $(echo "$CODE" | grep -c 'UIColor(red:') + $(grep -v '^[[:space:]]*//' "$TOKENS" | grep -c 'UIColor(red:') ))" = 3 ] \
    && [ "$(echo "$CODE" | grep -c '35.0 / 255')" = 1 ] \
    && [ "$(echo "$CODE" | grep -c '31.0 / 255')" = 1 ] \
    && [ "$(echo "$SPLASHCODE" | grep -c 'Color(red:')" = 2 ] \
@@ -7369,10 +7439,13 @@ fi
 # 腿沿革：拆分 B5 后一用点随 Marks.attributed
 # 迁 $MARKS，计数改判 CODE($SRC)+去注释
 # $MARKS 合计恒 2，照 DM45-2/DM45-3 合计式。）
-if has 'dyn(0x73737A, 0xB5B5BB)' "$SRC" \
-   && has 'static var doneTextUI' "$SRC" \
-   && has 'static var codeBgUI' "$SRC" \
-   && has 'static var onAccent' "$SRC" \
+# （定义四腿沿革：拆分 B7 后 checkBorder/
+# doneTextUI/codeBgUI/onAccent 定义随令牌
+# 族迁 MomentTokens.swift，四腿改指 $TOKENS。）
+if has 'dyn(0x73737A, 0xB5B5BB)' "$TOKENS" \
+   && has 'static var doneTextUI' "$TOKENS" \
+   && has 'static var codeBgUI' "$TOKENS" \
+   && has 'static var onAccent' "$TOKENS" \
    && [ "$(grep -c 'T\.termText' "$DIAGVIEW")" = 2 ] \
    && [ "$(grep -c 'T\.termBg' "$DIAGVIEW")" = 2 ] \
    && [ "$(grep -c 'value: T.doneTextUI' "$SRC")" = 1 ] \
@@ -7627,8 +7700,11 @@ fi
 # 拆分 B6 媒体解码族（段内 ScaledMetric/
 # scaledSize/fontHub 皆 0）迁出 $SRC——普查
 # 扩读 $MDEC、总量随之 → 58+1+1+0+0+0（逐
-# 名守恒不变）。
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" <<'PYEOF'
+# 名守恒不变）。其后拆分 B7 令牌族（段内
+# ScaledMetric/scaledSize/fontHub 皆 0）迁
+# 出 $SRC——普查扩读 $TOKENS、总量随之
+# → 58+1+1+0+0+0+0（逐名守恒不变）。
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" <<'PYEOF'
 import re, sys
 want = {
     "ListView": 14, "ErrBadgeOverlay": 6,
@@ -7653,10 +7729,10 @@ want_sm = {
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
 }
-want_tot = [58, 0, 0, 0, 1, 1, 0, 0, 0]
+want_tot = [58, 0, 0, 0, 1, 1, 0, 0, 0, 0]
 der, obs, sm = {}, {}, {}
 fail = []
-for idx, p in enumerate(sys.argv[1:10]):
+for idx, p in enumerate(sys.argv[1:11]):
     cur = None
     tot = 0
     for ln in open(p, encoding="utf-8").read().splitlines():
@@ -8154,7 +8230,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 46 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 47 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -8623,9 +8699,14 @@ fi
 # UIColor 变体令牌（段内分段着色：定义 + 属性
 # 层消费 + 注记）后为 7/3——期望合法变更（同
 # J20-12 先例），分段面明细由 [51] X51-4 分锁。
+# 改判沿革（拆分 B7）：xselHighlight 家族定义
+# （含 xselHighlightUI 与 0x0069D9 三值）随
+# 令牌族迁 MomentTokens.swift——令牌计数
+# 改判 $SRC+$TOKENS 合计恒 7、色值计数扩
+# 两文件（照合计式，不增棘轮存量）。
 if [ "$(grep -c 'xselRowCovered(block)' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'xselHighlight' "$SRC")" = 7 ] \
-   && [ "$(grep -o '0x0069D9' "$SRC" | wc -l | tr -d ' ')" = 3 ]; then
+   && [ "$(( $(grep -c 'xselHighlight' "$SRC") + $(grep -c 'xselHighlight' "$TOKENS") ))" = 7 ] \
+   && [ "$(grep -o '0x0069D9' "$SRC" "$TOKENS" | wc -l | tr -d ' ')" = 3 ]; then
   ok "X50-6 行面高亮接线（覆盖判定 1/令牌定义+消费+注记 7/Web 同值 0x0069D9 ×3）"
 else
   bad "X50-6 呈现接线漂移"
@@ -8654,8 +8735,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 46 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 46 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 47 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 47 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -8958,11 +9039,16 @@ fi
 # 分段查询单点且位于 refreshXSelHighlight
 # 段内、桥接层行面收窄严格不等式单点，恒
 # 等（负对照见 repay_patch_debt_3.md）。
-X514OUT=$(python3 - "$SRC" "$XSELB" <<'PYEOF'
+# 沿革（拆分 B7）：xselHighlightUI 定义随令牌
+# 族迁 MomentTokens.swift——ui 具名集扩读
+# $TOKENS（定义在令牌文件、消费在 $SRC，
+# 具名集恒等不变）；refresh/seg 仍只读 $SRC。
+X514OUT=$(python3 - "$SRC" "$XSELB" "$TOKENS" <<'PYEOF'
 import re, sys
 from collections import Counter
 SRC = open(sys.argv[1], encoding="utf-8").read().splitlines()
 XSELB = open(sys.argv[2], encoding="utf-8").read().splitlines()
+TOK = open(sys.argv[3], encoding="utf-8").read().splitlines()
 def code(lines):
     return [(i, l) for i, l in enumerate(lines)
             if not l.strip().startswith("//")]
@@ -8971,6 +9057,10 @@ for _, l in code(SRC):
     if "refreshXSelHighlight" in l:
         r4["refresh.def" if "private func refreshXSelHighlight(" in l
            else "refresh.call"] += 1
+    if "xselHighlightUI" in l:
+        r4["ui.def" if "static var xselHighlightUI" in l
+           else "ui.use"] += 1
+for _, l in code(TOK):
     if "xselHighlightUI" in l:
         r4["ui.def" if "static var xselHighlightUI" in l
            else "ui.use"] += 1
@@ -9107,11 +9197,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 46 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 47 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 46 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 46 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 46 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 47 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 47 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 47 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -9119,7 +9209,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 46 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 46 遍 + splash_host.o ×2、状态栏三文件各 46 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 47 遍 + splash_host.o ×2、状态栏三文件各 47 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -9339,6 +9429,9 @@ fi
 # 动态色形态（UIColor { traits in 恰一
 # + 深色变体分支 traits.userInterface
 # Style == .dark 恰一，均在 MomentApp）。
+# （所在沿革：拆分 B7 后 memoBgUI 与 UIColor
+# 动态色工厂随令牌族迁 MomentTokens.swift，
+# 末两腿改指 $TOKENS。）
 # 改判沿革：基线计数 3 的第三点实为编辑
 # 缺登记回落——图片回落当时跨行书写不在
 # 计数内、注释归因有误；fix_statusbar_
@@ -9347,11 +9440,11 @@ fi
 if [ "$(echo "$SBENG" | grep -c 'resolvedColor(with:')" = 4 ] \
    && [ "$(echo "$SBENG" | grep -c 'userInterfaceStyle')" = 1 ] \
    && [ "$(grep -c 'resolvedColor(with:' "$TRANS")" = 1 ] \
-   && [ "$(grep -c 'UIColor { traits in' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'traits.userInterfaceStyle == .dark' "$SRC")" = 1 ]; then
+   && [ "$(grep -c 'UIColor { traits in' "$TOKENS")" = 1 ] \
+   && [ "$(grep -c 'traits.userInterfaceStyle == .dark' "$TOKENS")" = 1 ]; then
   ok "SB-16 数据面 trait 解析（引擎 resolved ×4 + 开屏 trait 选数 + 编辑闭包 resolved ×1 + memoBgUI 动态色形态）"
 else
-  bad "SB-16 数据面 trait 解析漂移（eng=$(echo "$SBENG" | grep -c 'resolvedColor(with:') trans=$(grep -c 'resolvedColor(with:' "$TRANS") dyn=$(grep -c 'UIColor { traits in' "$SRC"))"
+  bad "SB-16 数据面 trait 解析漂移（eng=$(echo "$SBENG" | grep -c 'resolvedColor(with:') trans=$(grep -c 'resolvedColor(with:' "$TRANS") dyn=$(grep -c 'UIColor { traits in' "$TOKENS"))"
 fi
 # SB-18 采样完整性（fix_statusbar_sampling_
 # integrity，对照壳 App 采样翻车案 L1–L4）：
@@ -9820,15 +9913,17 @@ echo "[56] 诊断/日志页宽屏收窄（AUD-C-02，用户 2026-11-28 裁定；
 # （用户实报，fix_diaglog_header_spacing.md）
 # 视窗页改经设置框整框接入、间接入钳——计数
 # 3→2，钳仍全仓唯一、无第二套收窄逻辑。
-DGDEF=$(awk '/func wideNarrowClamp/,/^    }$/' "$SRC")
-SCFDEF=$(awk '/func settingsContentFrame/,/^    }$/' "$SRC")
-if [ "$(grep -cF '.frame(maxWidth: 720)' "$SRC")" = 1 ] \
+# （取段沿革：拆分 B7 后两定义随令牌族迁
+# MomentTokens.swift，取段与计数改指 $TOKENS。）
+DGDEF=$(awk '/func wideNarrowClamp/,/^    }$/' "$TOKENS")
+SCFDEF=$(awk '/func settingsContentFrame/,/^    }$/' "$TOKENS")
+if [ "$(grep -cF '.frame(maxWidth: 720)' "$TOKENS")" = 1 ] \
    && echo "$DGDEF" | grep -qF '.frame(maxWidth: 720)' \
    && echo "$SCFDEF" | grep -q 'wideNarrowClamp()' \
-   && [ "$(grep -c 'wideNarrowClamp()' "$SRC")" = 2 ]; then
+   && [ "$(grep -c 'wideNarrowClamp()' "$TOKENS")" = 2 ]; then
   ok "DG56-1 收窄钳单点（720 字面恰一处 + 设置框单点入钳）"
 else
-  bad "DG56-1 收窄钳单点漂移（720 字面=$(grep -cF '.frame(maxWidth: 720)' "$SRC") 钳调用=$(grep -c 'wideNarrowClamp()' "$SRC")）"
+  bad "DG56-1 收窄钳单点漂移（720 字面=$(grep -cF '.frame(maxWidth: 720)' "$TOKENS") 钳调用=$(grep -c 'wideNarrowClamp()' "$TOKENS")）"
 fi
 # DG56-2 诊断页经设置族内容框单点接入：Diag-
 # View 段内含内容框调用、且原手抄顶距零残留
@@ -11328,9 +11423,9 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（46 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（47 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -11515,9 +11610,9 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（46 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（47 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -11749,23 +11844,30 @@ echo "[74] 根背景浅色默认色（2026-11-28 改判：浅 #DAE3F0，深色�
 # 豁免区外新增任何一处即红。本组为 python
 # 机制检查（集合恒等而非计数/在位），弱形
 # 态计点为零、不入 [73] 棘轮存量。
+# 沿革（拆分 B7）：T.bg/T.bgUI 定义随令牌族
+# 迁 MomentTokens.swift——BG74-1 三读面
+# （bg 定义/bgUI 块/0xDAE3F0 写点计数）
+# 改读令牌文件；BG74-2 豁免窗（开屏降级
+# 件仍在 MomentApp.swift）不变。
 BG74OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 app_lines = open("MomentApp.swift",
                  encoding="utf-8").read().splitlines()
+tok_lines = open("MomentTokens.swift",
+                 encoding="utf-8").read().splitlines()
 problems = []
-bg_def = [ln for ln in app_lines
+bg_def = [ln for ln in tok_lines
           if "static var bg: Color" in ln]
 if len(bg_def) != 1 or \
         "dyn(0xDAE3F0, 0x000000)" not in bg_def[0]:
     problems.append("BG74-1 T.bg 定义浅/深值不符")
-ui_at = [i for i, ln in enumerate(app_lines)
+ui_at = [i for i, ln in enumerate(tok_lines)
          if "static var bgUI" in ln]
 ui_block = "\n".join(
-    app_lines[ui_at[0]:ui_at[0] + 8]) if ui_at else ""
+    tok_lines[ui_at[0]:ui_at[0] + 8]) if ui_at else ""
 if "0x000000 : 0xDAE3F0" not in ui_block:
     problems.append("BG74-1 T.bgUI 定义浅/深值不符")
-n_new = sum(ln.count("0xDAE3F0") for ln in app_lines)
+n_new = sum(ln.count("0xDAE3F0") for ln in tok_lines)
 if n_new != 2:
     problems.append(
         f"BG74-1 0xDAE3F0 写点集异常 count={n_new}")
@@ -12003,14 +12105,17 @@ echo "[78] 安全区全面普查收口（fix_safearea_census：各面自答口�
 # 头与编辑页眉的 +7 各恰一（安全区相对自
 # 答）。任一漂移即某面口径被改或新面绕过
 # 单点，回普查表对账。
-SETDEF=$(awk '/func settingsContentFrame\(\)/{f=1} f{print} f&&/^    \}$/{exit}' "$SRC")
+# （沿革：拆分 B7 后定义随令牌族迁 Moment
+# Tokens.swift——SETDEF 改指 $TOKENS、调
+# 用普查文件表扩至五文件、总量恒 9。）
+SETDEF=$(awk '/func settingsContentFrame\(\)/{f=1} f{print} f&&/^    \}$/{exit}' "$TOKENS")
 IMGPAGE=$(awk '/^struct ImagePageView/{f=1} f{print} f&&/^}$/{exit}' "$IPAGE")
 CHROME=$(awk '/^struct ChromeView/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
 EDHDR=$(awk '/^struct EditorHeaderView/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
 if [ "$(echo "$SETDEF" | grep -c 'padding(.top, 81)')" = 1 ] \
    && [ "$(echo "$SETDEF" | grep -c 'padding(.bottom, 40)')" = 1 ] \
    && [ "$(echo "$SETDEF" | grep -c 'padding(.horizontal, 20)')" = 1 ] \
-   && [ "$(grep -h 'settingsContentFrame()' MomentApp.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift | grep -vc 'func settingsContentFrame')" = 9 ] \
+   && [ "$(grep -h 'settingsContentFrame()' MomentApp.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 9 ] \
    && [ "$(echo "$IMGPAGE" | grep -c 'geo.size.height - 126')" = 1 ] \
    && [ "$(echo "$IMGPAGE" | grep -c 's.height - 126')" = 1 ] \
    && [ "$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)')" = 1 ] \
@@ -12018,7 +12123,7 @@ if [ "$(echo "$SETDEF" | grep -c 'padding(.top, 81)')" = 1 ] \
    && [ "$(echo "$EDHDR" | grep -c 'padding(.top, 7)')" = 1 ]; then
   ok "SA78-1 顶距口径表（设置框 81/40/20 单点 + 调用 9 / 图片页 126 三式 / 页头页眉 +7 各一）"
 else
-  bad "SA78-1 顶距口径漂移（set81=$(echo "$SETDEF" | grep -c 'padding(.top, 81)') calls=$(grep -h 'settingsContentFrame()' MomentApp.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift | grep -vc 'func settingsContentFrame') img126=$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)') chrome7=$(echo "$CHROME" | grep -c 'padding(.top, 7)') edhdr7=$(echo "$EDHDR" | grep -c 'padding(.top, 7)'))"
+  bad "SA78-1 顶距口径漂移（set81=$(echo "$SETDEF" | grep -c 'padding(.top, 81)') calls=$(grep -h 'settingsContentFrame()' MomentApp.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame') img126=$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)') chrome7=$(echo "$CHROME" | grep -c 'padding(.top, 7)') edhdr7=$(echo "$EDHDR" | grep -c 'padding(.top, 7)'))"
 fi
 # SA78-2 显式读数消费点普查（守恒）：geo
 # 底 inset 读点恰 10（ErrBadge/Diag 终端/
@@ -12236,13 +12341,15 @@ fi
 # 元式（? 0 : 36）全文件零残留——瓦对半分填
 # 满卡宽的结构前提（GridItem.flexible 双列 +
 # 行内零内缩由 S23-2 守恒）。
-if [ "$(grep -c 'enum MediaGeom' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'static let gap: CGFloat = 4' "$SRC")" = 1 ] \
+# （定义两腿沿革：拆分 B7 后 MediaGeom 随令牌
+# 族迁 MomentTokens.swift，两腿改指 $TOKENS。）
+if [ "$(grep -c 'enum MediaGeom' "$TOKENS")" = 1 ] \
+   && [ "$(grep -c 'static let gap: CGFloat = 4' "$TOKENS")" = 1 ] \
    && [ "$(grep -c '? 0 : 36' "$SRC")" = 0 ] \
    && [ "$(grep -c 'gridGap: CGFloat { MediaGeom.gap }' "$SRC")" = 1 ]; then
   ok "GA77-3 媒体几何单一令牌（MediaGeom.gap = 4）+ 36 内缩零残留"
 else
-  bad "GA77-3 媒体几何令牌/内缩残留漂移（MediaGeom=$(grep -c 'enum MediaGeom' "$SRC") 三元36=$(grep -c '? 0 : 36' "$SRC")）"
+  bad "GA77-3 媒体几何令牌/内缩残留漂移（MediaGeom=$(grep -c 'enum MediaGeom' "$TOKENS") 三元36=$(grep -c '? 0 : 36' "$SRC")）"
 fi
 # GA77-4 复合卡接缝角逐点位普查（S23-4 计数锁
 # 的逐点位升级）：各复合卡段内 CornerRect 角位
@@ -12270,6 +12377,11 @@ fi
 # 沿革（拆分 B3）：视频族迁出后 CardBlock
 # View 段尾锚由 InlinePlayerView 改
 # ShareState（段内容与角位期望不变）。
+# 沿革（拆分 B7）：令牌族迁出后 ImgText-
+# BlockView 段尾锚由 enum MediaGeom 改
+# extension MemoItem（段内容与角位期望
+# 不变：迁出段内 CornerRect 调用恒零、
+# 普查在案）。
 GA77COUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 from collections import Counter
@@ -12283,7 +12395,7 @@ def corners(s):
             r"CornerRect\(([^)]*)\)", s, re.S))
 bad = []
 it = corners(seg("struct ImgTextBlockView",
-                 "enum MediaGeom"))
+                 "extension MemoItem"))
 want_it = Counter({
     "tl: Radius.cardS, tr: Radius.cardS": 1,
     "tl: Radius.cardS, bl: Radius.cardS": 2})
@@ -12337,15 +12449,22 @@ echo "[79] 图文卡满宽 + 图区单点（fix_imgtextcard_fill_corners：卡�
 # HeightCappedLayout(cap: 468) 调用与
 # min(nat.height, cap) 钳式、占位高 160 在
 # 位。负对照见批报告。
-IT79OUT=$(python3 - "$SRC" <<'PYEOF'
+# 沿革（拆分 B7）：令牌族迁出后段尾锚由
+# enum MediaGeom 改 extension MemoItem、
+# 图区尾锚由 struct HeightCappedLayout 同
+# 改；高钳式本体（min(nat.height, cap)）
+# 随 HeightCappedLayout 迁 MomentTokens
+# .swift，该锁改读 $TOKENS。
+IT79OUT=$(python3 - "$SRC" "$TOKENS" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
+tok = open(sys.argv[2], encoding="utf-8").read()
 seg = text.split("struct ImgTextBlockView", 1)[1] \
-          .split("enum MediaGeom", 1)[0]
+          .split("extension MemoItem", 1)[0]
 card = seg.split('if block.type == "imgTextCard"', 1)[1] \
           .split("} else {", 1)[0]
 area = seg.split("private var imageArea: some View", 1)[1] \
-          .split("struct HeightCappedLayout", 1)[0]
+          .split("extension MemoItem", 1)[0]
 bad = []
 if seg.count("private var imageArea: some View") != 1:
     bad.append("imageArea def != 1")
@@ -12364,7 +12483,7 @@ if ".background(T.fillSubtle)" in seg:
     bad.append("background fillSubtle residue")
 if "HeightCappedLayout(cap: 468)" not in area:
     bad.append("height cap layout call missing")
-if "min(nat.height, cap)" not in seg:
+if "min(nat.height, cap)" not in tok:
     bad.append("height cap formula missing")
 if ".frame(height: 160)" not in area:
     bad.append("placeholder height 160 missing")
@@ -12386,7 +12505,12 @@ echo "[80] 玻璃模糊收口（fix_glass_blur_census：玻璃栈单点 / 罩层
 # GL80-1 玻璃栈单点：Material 采样层全 App 恰 2 处
 # （GlassCard 与 OverlayCard 两修饰器本体），三档
 # 罩层只许经 GlassCard 的 control 三元分派消费。
-GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$SRC")
+# （取段沿革：拆分 B7 后 GlassCard/OverlayCard
+# 与三档罩层令牌随令牌族迁 MomentTokens
+# .swift——GCSEG/OCSEG 取段改指 $TOKENS、
+# GL80-2 全腿改指 $TOKENS、GL80-3 定义零
+# 残留腿同扩 $TOKENS；锁内容不变。）
+GCSEG=$(awk '/^struct GlassCard/,/^struct CheckmarkGlyph/' "$TOKENS")
 if [ "$(grep -rh 'fill(.ultraThinMaterial)' --include='*.swift' . | wc -l | tr -d ' ')" = 2 ] \
    && echo "$GCSEG" | grep -qF 'control ? T.glassControlTint' \
    && echo "$GCSEG" | grep -qF ': T.glassTint)'; then
@@ -12404,17 +12528,17 @@ fi
 # 0.88、0.60/0.83）、照抄代（0.74/0.86、0.90/
 # 0.96）、初改判钳 0 代（0.0/0.0 三档）回潮任
 # 一即红（照抄代回潮 = 合成 ≥0.92 读作实色）。
-if grep -qF 'dynA(0xFFFFFF, 0.60, 0x202024, 0.543)' "$SRC" \
-   && grep -qF 'dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)' "$SRC" \
-   && grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.35, 0x202024, 0.55)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.75, 0x38383C, 0.88)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.83)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.74, 0x202024, 0.86)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x202024, 0.0)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x38383C, 0.0)' "$SRC" \
-   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x1C1C1E, 0.0)' "$SRC"; then
+if grep -qF 'dynA(0xFFFFFF, 0.60, 0x202024, 0.543)' "$TOKENS" \
+   && grep -qF 'dynA(0xFFFFFF, 0.60, 0x38383C, 0.543)' "$TOKENS" \
+   && grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.543)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.35, 0x202024, 0.55)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.75, 0x38383C, 0.88)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.60, 0x1C1C1E, 0.83)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.74, 0x202024, 0.86)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.90, 0x38383C, 0.96)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x202024, 0.0)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x38383C, 0.0)' "$TOKENS" \
+   && ! grep -qF 'dynA(0xFFFFFF, 0.0, 0x1C1C1E, 0.0)' "$TOKENS"; then
   ok "GL80-2 罩层再改判值三档在位（统一透出 16%、t 浅 0.60 / 暗 0.543）+ 三代旧值清零"
 else
   bad "GL80-2 罩层值漂移（补偿式见 GlassCard 注释）"
@@ -12422,11 +12546,12 @@ fi
 # GL80-3 浮层入栈：OverlayCard 本体含 Material +
 # glassOverlayTint；旧实色令牌 overlayBg 定义与
 # 消费零残留（沿革注释提及旧名不在此列）。
-OCSEG=$(awk '/^struct OverlayCard/,/^extension View/' "$SRC")
+OCSEG=$(awk '/^struct OverlayCard/,/^extension View/' "$TOKENS")
 if echo "$OCSEG" | grep -qF '.fill(.ultraThinMaterial)' \
    && echo "$OCSEG" | grep -qF 'T.glassOverlayTint' \
    && [ "$(grep -rh 'T\.overlayBg' --include='*.swift' . | wc -l | tr -d ' ')" = 0 ] \
-   && ! grep -qF 'static var overlayBg' "$SRC"; then
+   && ! grep -qF 'static var overlayBg' "$SRC" \
+   && ! grep -qF 'static var overlayBg' "$TOKENS"; then
   ok "GL80-3 浮层入玻璃栈 + overlayBg 清零"
 else
   bad "GL80-3 浮层形态漂移（OverlayCard 未入栈或 overlayBg 残留）"
@@ -12827,6 +12952,10 @@ echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix + fix_image_edit
 # 语言键新键在位旧键已删）。负对照：resolve
 # 非编辑支改回任一 picker 路径 → 体形锁红；
 # 任一面文案改回旧键 → 文案锁红（见批报告）。
+# 段界锚沿革（拆分 B7）：令牌族迁出后 ImgText-
+# BlockView 段尾锚由 struct HeightCappedLayout
+# 改 extension MemoItem（段内计数期望不变：
+# 迁出段内 imageFaceHit/onTapGesture 恒零）。
 TM85OUT=$(python3 - "$SRC" "$FACE" "$UITEST" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -12871,7 +13000,7 @@ segs = {
     "ImageBlockView": seg(src, "struct ImageBlockView",
                           "struct PhotoPicker"),
     "ImgTextBlockView": seg(src, "struct ImgTextBlockView",
-                            "struct HeightCappedLayout"),
+                            "extension MemoItem"),
     "GalleryBlockView": seg(src, "struct GalleryBlockView",
                             "struct GalleryTileDropDelegate"),
     "AttachmentBlockView": seg(src, "struct AttachmentBlockView",
@@ -12973,10 +13102,10 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
-  ok "TM85-4 图面文件构建接线（46 遍 + imageface.o ×2 + primary 在位）"
+  ok "TM85-4 图面文件构建接线（47 遍 + imageface.o ×2 + primary 在位）"
 else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
@@ -12992,17 +13121,23 @@ echo "[86] 卡编辑态蓝框三轴（fix_card_edit_chrome_lifecycle，0.9.71 �
 # Face 五处读面（四 resolve + logFaceTap）组版时
 # 同步改走谓词，裸读零残留与消费计数按双文件合
 # 计判（GA77/TM85 双文件普查同式），锁面只宽不窄。
+# 沿革（拆分 B7）：EditStroke/LiftFrame 本体随
+# 令牌族迁 MomentTokens.swift——四读面（定
+# 义/同心派生式/offset 令牌/LiftFrame 体）
+# 改读 $TOKENS，谓词与消费面仍在 $SRC/$FACE
+# 不变。
 
-CE86OUT=$(python3 - "$SRC" "$FACE" <<'PYEOF'
+CE86OUT=$(python3 - "$SRC" "$FACE" "$TOKENS" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 face = open(sys.argv[2], encoding="utf-8").read()
+tok = open(sys.argv[3], encoding="utf-8").read()
 problems = []
-if "struct EditStroke" not in src:
+if "struct EditStroke" not in tok:
     problems.append("EditStroke missing")
-if src.count("Radius.concentric(outer: face, inset: -offset)") != 1:
+if tok.count("Radius.concentric(outer: face, inset: -offset)") != 1:
     problems.append("concentric derivation != 1")
-if "static let offset: CGFloat = 3" not in src:
+if "static let offset: CGFloat = 3" not in tok:
     problems.append("EditStroke offset token missing")
 if "EditStroke(faceRadius: editStrokeFaceRadius)" not in src:
     problems.append("overlay does not use EditStroke")
@@ -13012,7 +13147,7 @@ if "Radius.cardL) : Radius.cardS" in src:
     problems.append("handwritten radius ternary residue")
 if "if let r = liftFaceRadius { return r }" not in src:
     problems.append("face radius does not reuse lift table")
-if "glassCard(radius: Radius.lift(face: faceRadius))" not in src:
+if "glassCard(radius: Radius.lift(face: faceRadius))" not in tok:
     problems.append("LiftFrame body drifted")
 if "func isCardEditing(_ id: String) -> Bool" not in src:
     problems.append("predicate missing")
@@ -13119,10 +13254,15 @@ echo "[89] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用�
 # MomentVideoViews.swift 后，普查源扩为
 # $SRC+$VIDEO 拼接（类型定义全仓唯一、
 # body 提取与全文本计数口径不变）。
-SK89OUT=$(python3 - "$SRC" "$VIDEO" <<'PYEOF'
+# 沿革（拆分 B7）：GlassCard/GlassComposite
+# Face 本体随令牌族迁 MomentTokens.swift，
+# 普查源再扩 $TOKENS（三文件拼接；段内
+# 负面字面贡献恒零、计数口径不变）。
+SK89OUT=$(python3 - "$SRC" "$VIDEO" "$TOKENS" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
-    + open(sys.argv[2], encoding="utf-8").read()
+    + open(sys.argv[2], encoding="utf-8").read() \
+    + open(sys.argv[3], encoding="utf-8").read()
 def body(name):
     m = re.search(r"\bstruct %s\b" % name, src)
     if not m:
@@ -13253,10 +13393,10 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 46 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 46 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46）"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 47 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47）"
 else
   bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -13711,11 +13851,13 @@ fi
 # marks/lang 两 primary 遍，基数 43→45（同
 # 式计数锁同步改判）。其后拆分 B6 增
 # mediadecode primary 遍，基数 45→46（同式
+# 计数锁同步改判）。其后拆分 B7 增
+# tokens primary 遍，基数 46→47（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
-  ok "GS93-2 天气文件构建接线（46 遍 + weather.o ×2 + primary 在位）"
+  ok "GS93-2 天气文件构建接线（47 遍 + weather.o ×2 + primary 在位）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
 fi
@@ -13808,10 +13950,11 @@ echo "[95] 文字大小 App 档机制锁（feat_text_size，用户 2026-11-29 �
 # 生（喂点/工厂/缩放调用皆无）+ 高度钉 58 +
 # 滑杆→hub 写链在段内。
 # TS95-6 五语新键 11 × 5 包齐备。
-# TS95-7 构建接线：新文件 46 遍 + primary +
+# TS95-7 构建接线：新文件 47 遍 + primary +
 # textsize.o ×2（与 GS93-2 同式；基数沿革见
 # GS93-2 注，拆分 B4 后 41→43、拆分 B5 后
-# 43→45、拆分 B6 后 45→46）。
+# 43→45、拆分 B6 后 45→46、拆分 B7 后
+# 46→47）。
 TS95OUT=$(python3 - <<'PYEOF'
 import glob, json, sys
 problems = []
@@ -13924,8 +14067,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 46:
-    problems.append("build passes != 46")
+if sh.count("MomentTextSize.swift") != 47:
+    problems.append("build passes != 47")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -13937,7 +14080,7 @@ print("TS95 OK")
 PYEOF
 )
 if [ "$TS95OUT" = "TS95 OK" ]; then
-  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 46 遍"
+  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 47 遍"
 else
   bad "TS95 文字大小 App 档漂移：$TS95OUT"
 fi
@@ -13964,10 +14107,10 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'export.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
-  ok "GS96-2 导出文件构建接线（46 遍 + export.o ×2 + primary 在位）"
+  ok "GS96-2 导出文件构建接线（47 遍 + export.o ×2 + primary 在位）"
 else
   bad "GS96-2 构建接线漂移（Export=$(grep -c 'MomentExport.swift' "$SH") o=$(grep -c 'export.o' "$SH")）"
 fi
@@ -13994,10 +14137,10 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
-  ok "GS98-2 视频文件构建接线（46 遍 + video.o ×2 + primary 在位）"
+  ok "GS98-2 视频文件构建接线（47 遍 + video.o ×2 + primary 在位）"
 else
   bad "GS98-2 构建接线漂移（Video=$(grep -c 'MomentVideoViews.swift' "$SH") o=$(grep -c 'video.o' "$SH")）"
 fi
@@ -14022,10 +14165,10 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
-  ok "GS99-2 图片页文件构建接线（46 遍 + imgpage.o ×2 + primary 在位）"
+  ok "GS99-2 图片页文件构建接线（47 遍 + imgpage.o ×2 + primary 在位）"
 else
   bad "GS99-2 构建接线漂移（ImgPage=$(grep -c 'MomentImagePage.swift' "$SH") o=$(grep -c 'imgpage.o' "$SH")）"
 fi
@@ -14054,10 +14197,10 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
-  ok "GS100-2 诊断管线文件构建接线（46 遍 + diag.o ×2 + primary 在位）"
+  ok "GS100-2 诊断管线文件构建接线（47 遍 + diag.o ×2 + primary 在位）"
 else
   bad "GS100-2 构建接线漂移（Diag=$(grep -c 'MomentDiag.swift' "$SH") o=$(grep -c 'diag\.o' "$SH")）"
 fi
@@ -14082,10 +14225,10 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
-  ok "GS101-2 诊断页文件构建接线（46 遍 + diagview.o ×2 + primary 在位）"
+  ok "GS101-2 诊断页文件构建接线（47 遍 + diagview.o ×2 + primary 在位）"
 else
   bad "GS101-2 构建接线漂移（DiagView=$(grep -c 'MomentDiagView.swift' "$SH") o=$(grep -c 'diagview\.o' "$SH")）"
 fi
@@ -14111,10 +14254,10 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
-  ok "GS102-2 行内标记文件构建接线（46 遍 + marks.o ×2 + primary 在位）"
+  ok "GS102-2 行内标记文件构建接线（47 遍 + marks.o ×2 + primary 在位）"
 else
   bad "GS102-2 构建接线漂移（Marks=$(grep -c 'MomentMarks.swift' "$SH") o=$(grep -c 'marks\.o' "$SH")）"
 fi
@@ -14140,10 +14283,10 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
-  ok "GS103-2 语言文件构建接线（46 遍 + lang.o ×2 + primary 在位）"
+  ok "GS103-2 语言文件构建接线（47 遍 + lang.o ×2 + primary 在位）"
 else
   bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c 'lang\.o' "$SH")）"
 fi
@@ -14169,13 +14312,62 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 46 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 47 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
-  ok "GS104-2 媒体解码文件构建接线（46 遍 + mediadecode.o ×2 + primary 在位）"
+  ok "GS104-2 媒体解码文件构建接线（47 遍 + mediadecode.o ×2 + primary 在位）"
 else
   bad "GS104-2 构建接线漂移（MDEC=$(grep -c 'MomentMediaDecode.swift' "$SH") o=$(grep -c 'mediadecode\.o' "$SH")）"
 fi
 
+echo "[105] 上帝文件拆分 B7（refactor_godfile_split：段 29 令牌与玻璃族整段迁 MomentTokens.swift 立全局样式变量单源，纯搬移零数值变更；总图见 docs/reports/plan_godfile_split.md）"
+# GS105-1 迁出单点 + 原文件零残留：段内十四
+# 锚符号在 $SRC 恒零、在 $TOKENS 恒恰一（回
+# 迁或复制第二份皆红）。
+if [ "$(grep -cF 'struct HeightCappedLayout' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct HeightCappedLayout' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'enum MediaGeom' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'enum MediaGeom' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'enum T {' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'enum T {' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'enum Radius' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'enum Radius' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct GlassCard' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct GlassCard' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct GlassCompositeFace' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct GlassCompositeFace' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct CheckmarkGlyph' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct CheckmarkGlyph' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct CornerRect' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct CornerRect' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct LiftFrame' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct LiftFrame' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct EditStroke' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct EditStroke' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct ContentCard' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct ContentCard' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct OverlayCard' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct OverlayCard' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct RowPressStyle' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct RowPressStyle' "$TOKENS")" = 1 ] \
+   && [ "$(grep -cF 'struct CardPressStyle' "$SRC")" = 0 ] \
+   && [ "$(grep -cF 'struct CardPressStyle' "$TOKENS")" = 1 ]; then
+  ok "GS105-1 令牌与玻璃族单点落位（原文件段锚零残留 + 新文件定义恰一）"
+else
+  bad "GS105-1 拆分落位漂移（SRC Radius 定义=$(grep -cF 'enum Radius' "$SRC") TOKENS=$(grep -cF 'enum Radius' "$TOKENS")）"
+fi
+# GS105-2 构建接线：新文件全遍登记（46 遍次
+# 级输入 + 自有 primary 遍 = 47）+ tokens.o
+# 恰 2（自有遍产出 + 主链接行）+ primary 在
+# 位（集合对账本体在 DT46-6，本锁只守计数
+# 面）。
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 47 ] \
+   && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
+  ok "GS105-2 令牌文件构建接线（47 遍 + tokens.o ×2 + primary 在位）"
+else
+  bad "GS105-2 构建接线漂移（TOKENS=$(grep -c 'MomentTokens.swift' "$SH") o=$(grep -c 'tokens\.o' "$SH")）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105])"; else echo "FAIL"; exit 1; fi

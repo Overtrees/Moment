@@ -76,7 +76,7 @@ verify 红集对账零新红）。
 - B5：段 5 Marks → MomentMarks.swift；段 12 Lang 族 → MomentLang.swift。中低。（已落，记录见四之六）
 - B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。（已落，记录见四之七）
 - B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
-  修饰器面，搬移本身低危，但断言面广，单独成批）。
+  修饰器面，搬移本身低危，但断言面广，单独成批）。（已落，记录见四之八）
 - B8：段 24 Md 族 → MomentMdViews.swift。中。
 - B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。
 - B10：段 6 编辑器文本族 → MomentEditorText.swift。中。
@@ -98,6 +98,19 @@ verify 红集对账零新红）。
 ③ 形态参照 = Web 既有 styles/tokens.css + src/icons.rs；
 ④ 两批均须带「消费面全量收口 + 散落字面量零残留」断言（与下述
 七项准入并行）。
+⑤ 图标批位（B7 附带普查定，2026-11-29）：图标批排 B14 之后独立
+成批——全文件拆分收官、各图标定义点随段落定后再做「定义收编 +
+消费面引单源 + 散落零残留」一次到位。普查要点：消费面
+Image(systemName:) 全仓 55 处 / 8 文件、字面量符号 17 种 + 变量
+驱动约 21 处，SF 符号名全仓约 122 个不同值；定义点散落且与未拆
+段深度绑定（SlashCmds.all 24 条 icon 字段在段 15、B14 才迁；
+BlockState.calloutIcon 在段 2、B12 迁；多处视图内 var icon 局部
+派生），若 B7 后立即成批只能收字面量直写面、定义面仍散在未拆段
+内，且后续每批拆分都要与图标批交叉改指、返工面大。判外自持：
+MomentLiveOpsWidget 的 LiveOpStyle.symbol（扩展目标跨进程、天
+然不可引主 App 文件）；CheckmarkGlyph 已随 B7 迁 MomentTokens
+.swift（属既定段界、不预支图标批）；开屏 NativeFailureSplash
+Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
 
 每批固定动作（准入清单，缺一不落码）：
 1. 段耦合普查：verify_ios.sh 中该段符号提及数 + 全部 `$SRC` 取段点列全。
@@ -464,6 +477,103 @@ verify 红集对账零新红）。
   恰红（819 ✓）；摘一遍 MediaDecode 次级登记（46→45）
   → GS104-2 恰红 + DT46-6 集合对账（全量口径、代码
   面 proven，同 B5 先例）。还原后复跑与首跑一致。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+
+## 四之八、B7 落地记录（分支 refactor/godfile-split-b7，基线 dd51e2e）
+
+- 迁出一段（符号锚定位，计划行号为拆分前口径不用）：段 29
+  令牌与玻璃族（基线行 15481–16271）791 行，sha256
+  `050a60a2d622f2e67c326e3b419d1da92c7664f9aa38d4151806799c7ec1a5a5`。
+  内容：HeightCappedLayout + MediaGeom（gap=4）+ enum T
+  （约 60 令牌，含 bg/bgUI=0xDAE3F0、玻璃三档 dynA 浅
+  0.60/暗 0.543）+ extension UIColor init(rgb:) + enum
+  Radius + View 扩展一（wideNarrowClamp/settingsContent
+  Frame）+ GlassCard/GlassCompositeFace/CheckmarkGlyph/
+  CornerRect/LiftFrame/EditStroke/ContentCard/OverlayCard
+  + View 扩展二 + RowPressStyle/CardPressStyle。
+  MomentTokens.swift 803 行（文件头 12 行 + 段原文），文件
+  头载明定位 = 全局样式变量单源（用户 2026-11-29 裁定：
+  样式变量独立成文件做全局统一环境、消费面全量引此单
+  源、不散落字面量）；本批只搬移立单源、不改任何数值。
+  落码后段哈希复验恒等（cmp 逐字节一致）。原文件
+  22,615 → 21,823 行，git diff 纯删 792 行（791 + 接缝空
+  行 1）、零新增（以基线减段重构期望文件 cmp 复证）。
+- 构建登记：新文件以全遍次级输入（46 遍）+ 自有 primary
+  遍（置 mediadecode primary 遍之后）+ tokens.o 入主链接
+  行（mediadecode.o 之后）登记（build-app2.sh 纯增 94
+  行、零删改）；登记计数 46→47 改判 18 处既有锁
+  （B16-23、E47-8、X50-7、SB-2、PD71-4、PD72-3、TM85-4、
+  CS88、GS93-2、TS95-7（python 内计数）、GS96-2、GS98-2、
+  GS99-2、GS100-2、GS101-2、GS102-2、GS103-2、GS104-2），
+  带当前基数的 ok 串与 GS93-2/TS95-7 基数沿革注同步，
+  历史沿革数字（E47-8 串首「35」、X50-7「各 37」）不动；
+  widget 两遍未动。结构复核：47 主遍 × 文件集全一致
+  （DT46-6 集合对账）。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段改
+  指（[21]/[23] IT 两处尾锚 GlassCard→extension MemoItem；
+  F29 GLY29 → $TOKENS；DG56 DGDEF/SCFDEF → $TOKENS；
+  GL80 GCSEG/OCSEG → $TOKENS；J20-7 CA → $TOKENS；
+  SA78-1 SETDEF → $TOKENS 且调用普查文件表扩至五文件、
+  总量恒 9）；$SRC 直查改指（前提组 LiftFrame 两腿、J1-5
+  令牌值腿、S4 success 值、J20-2 四令牌、F30-8 chip 值、
+  W18-8 定义/顶 81 两腿、R21-1 全腿、R21-2 正腿、R21-7
+  正腿 + 负腿扩两文件、R21-9 定义两腿、S23-4 定义腿、
+  R31-1 定义四腿 + 零残留扫描扩 $TOKENS（ok 串三文件→
+  四文件）、GA77-3 定义两腿、GL80-2 全 11 腿、GL80-3 负
+  腿扩 $TOKENS、SB-16 末两腿）；合计改判（DM45-1 两计数
+  = CODE($SRC) + 去注释 $TOKENS 合计恒 6/3；X50-6 令牌
+  计数 $SRC+$TOKENS 合计恒 7 + 色值计数扩两文件；W18-8
+  调用计数三文件合计恒 8——皆同行算术和式、不增棘轮存
+  量）；python 改指（GA77-4 尾锚、IT79 入参 + 双尾锚 +
+  高钳式改读 $TOKENS、TM85 尾锚、BG74 三读面、CE86 四
+  读面、SK89 普查源扩三文件拼接、X51-4 ui 具名集扩读
+  $TOKENS、DT46-7 普查扩读 $TOKENS（段内 ScaledMetric/
+  scaledSize/fontHub 皆 0，want_tot 同行尾加 0））。新文
+  件变量 TOKENS 落码前普查与全部文件变量及取段变量无
+  同名。
+- 普查补规三（本批实证立规，后续批沿用）：首轮人工枚举
+  符号名的普查漏掉 9 处「令牌值字面」面锁（S4/J20-2/
+  J20-7/F30-8/X50-6/X51-4/SB-16/SA78-1/PD73 连带）与
+  1 处假绿弱化（J1-4 fillAccent18：$SRC 仅余消费点同名
+  在位、不证定义，已改指定义所在 $TOKENS）。根因：断言
+  模式多为令牌的「值」（dyn(0x34C759, …) 类）而非「名」，
+  按名枚举必漏。补规：每批改指后须以旧/新两版原文件对
+  verify 全部 $SRC 字面模式做计数差机械扫掠（shell 模
+  式 + python 块字面两面），凡计数下降者逐一处置（改指
+  /合计改判/判外注记），再以 verify 全跑红集对基线收
+  口——双保险，不只依赖人工枚举。
+- 棘轮处置：R21-2 零残留腿由两行 has 合并为两文件单
+  grep（PRES 净 0）；终值 CNT=406 / FLOOR=34 /
+  PRES=1408 与基线同值。
+- 段外散落样式字面量列账（同源/重复候选，本批不收编、
+  另派收编线）：全仓已近单源，段外仅 3 点——①
+  MomentApp.swift 约 22227 行 `private extension Color
+  { init(hex:) }`（含回落字面 0xFFFFFF），与 T.rgbOf/
+  colorOf 功能同源，属收编候选；② MomentLiveOpsWidget
+  .swift 约 38 行 0x007AFF 仅注释提及、非代码（扩展跨进
+  程自持判外）；③ MomentSplashHost.swift 开屏色十进制
+  字面对（DM45-1 已单源锁于开屏文件，用户裁定开屏暂不
+  动，判外）。其余文件无 extension UIColor / init(rgb:)
+  第二定义，段外无 dyn/dynA 定义、无 0xDAE3F0 第三写点。
+- 图标集普查（只查不迁）：结论与批位建议见批序补记
+  ⑤——排 B14 之后独立成批。
+- 新断言组 [105] GS105（令牌与玻璃族）：-1 迁出单点 +
+  原文件零残留（十四锚：HeightCappedLayout / MediaGeom
+  / enum T / Radius / GlassCard / GlassCompositeFace /
+  CheckmarkGlyph / CornerRect / LiftFrame / EditStroke /
+  ContentCard / OverlayCard / RowPressStyle / CardPress
+  Style）、-2 构建接线（47 遍 + tokens.o ×2 + primary
+  在位）。ALL PASS 清单同步增 [105]。
+- 双跑对账：基线（B6 worktree）820 ✓ / 6 ✗（产物缺失类
+  环境红）→ B7 两跑皆 822 ✓ / 6 ✗；红集逐字一致，绿差
+  集恰 = 计数改判 ok 串 15 行 + R31-1 ok 串（四文件）+
+  新组 2 绿，棘轮同值 CNT=406 / FLOOR=34 / PRES=1408。
+- 负对照两件（worktree 内突变、还原后 sha256 复验恒
+  等）：enum Radius 桩回植 $SRC → GS105-1 恰红；摘一
+  遍 MomentTokens.swift 次级登记（47→46）→ GS105-2 恰
+  红 + DT46-6 集合对账连带红（全量口径，同 B5/B6 先
+  例）。还原后终跑与首跑逐字一致（822 ✓ / 6 ✗）。
 - swiftc -parse 两文件（新文件 + MomentApp.swift）全
   过；Swift 真编译归组版 smoke，同前批口径。
 
