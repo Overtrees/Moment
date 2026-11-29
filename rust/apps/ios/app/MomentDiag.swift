@@ -339,8 +339,8 @@ struct ErrBadgeOverlay: View {
                         HStack(alignment: .top, spacing: 6) {
                             Image(systemName:
                                 e.kind == "ERROR"
-                                    ? "xmark.octagon.fill"
-                                    : "exclamationmark.triangle.fill")
+                                    ? Icons.xmarkOctagonFill
+                                    : Icons.exclamationmarkTriangleFill)
                                 .font(.system(size: f14))
                                 .foregroundStyle(
                                     e.kind == "ERROR"

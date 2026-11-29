@@ -1,0 +1,102 @@
+import Foundation
+import SwiftUI
+
+// ── 图标集全局单源（图标批 refactor/icons-single-
+// source，用户 2026-11-29 裁定：样式变量与图标集
+// 各独立成文件、做全局统一环境，消费面全量引此
+// 单源、不散落字面量；形态参照 Web src/icons.rs）──
+//
+// 本文件是主 App 全部 SF Symbol 名的唯一定义点：
+// 消费面（Image(systemName:) / Label(systemImage:) /
+// icon 字段定义点）只引 Icons.<名>，符号名字面量
+// 不得散落他文件（verify [113] GS113 零残留锁）。
+// 只收编「符号名」一维：字号/字重/颜色/渲染模式等
+// 呈现参数留在各消费点不动。
+// 判外自持（不在本单源面内，理由逐项）：
+// ① MomentLiveOpsWidget.swift 的 LiveOpStyle
+//    .symbol/kindSymbol——小组件扩展单独编译
+//    （build-app2.sh 扩展遍只含 Widget + Attributes
+//    两文件）、跨进程不可引主 App 文件；
+// ② 开屏 NativeFailureSplashIcon——Canvas 路径
+//    绘制、无 SF Symbol 字面，自持于 MomentApp
+//    .swift 段 45（裁定不拆）；
+// ③ DinoView——SVG path 线稿、无 SF Symbol 字
+//    面，自持于 MomentApp.swift 首页族。
+enum Icons {
+    static let photo = "photo"
+    static let photoBadgePlus = "photo.badge.plus"
+    static let photoBadgeExclamationmark = "photo.badge.exclamationmark"
+    static let photoOnRectangleAngled = "photo.on.rectangle.angled"
+    static let lockFill = "lock.fill"
+    static let magnifyingglass = "magnifyingglass"
+    static let xmarkCircleFill = "xmark.circle.fill"
+    static let xmarkOctagonFill = "xmark.octagon.fill"
+    static let trash = "trash"
+    static let pencil = "pencil"
+    static let pin = "pin"
+    static let pinSlash = "pin.slash"
+    static let exclamationmarkTriangle = "exclamationmark.triangle"
+    static let exclamationmarkTriangleFill = "exclamationmark.triangle.fill"
+    static let exclamationmarkCircle = "exclamationmark.circle"
+    static let exclamationmarkCircleFill = "exclamationmark.circle.fill"
+    static let exclamationmarkOctagonFill = "exclamationmark.octagon.fill"
+    static let exclamationmarkBubble = "exclamationmark.bubble"
+    static let infoCircleFill = "info.circle.fill"
+    static let lightbulbFill = "lightbulb.fill"
+    static let noteText = "note.text"
+    static let link = "link"
+    static let musicNote = "music.note"
+    static let playRectangle = "play.rectangle"
+    static let playCircleFill = "play.circle.fill"
+    static let videoBadgeExclamationmark = "video.badge.exclamationmark"
+    static let paperclip = "paperclip"
+    static let squareAndArrowUp = "square.and.arrow.up"
+    static let squareAndArrowDown = "square.and.arrow.down"
+    static let chevronLeft = "chevron.left"
+    static let chevronDown = "chevron.down"
+    static let chevronLeftForwardslashChevronRight = "chevron.left.forwardslash.chevron.right"
+    static let ellipsis = "ellipsis"
+    static let checkmark = "checkmark"
+    static let checkmarkCircle = "checkmark.circle"
+    static let checkmarkCircleFill = "checkmark.circle.fill"
+    static let checkmarkSquareFill = "checkmark.square.fill"
+    static let rectangleSplit2x1 = "rectangle.split.2x1"
+    static let xmark = "xmark"
+    static let circle = "circle"
+    static let square = "square"
+    static let textformatSize = "textformat.size"
+    static let textAlignleft = "text.alignleft"
+    static let textCursor = "text.cursor"
+    static let quoteOpening = "quote.opening"
+    static let checklist = "checklist"
+    static let minus = "minus"
+    static let bold = "bold"
+    static let italic = "italic"
+    static let highlighter = "highlighter"
+    static let sum = "sum"
+    static let listBullet = "list.bullet"
+    static let listNumber = "list.number"
+    static let function = "function"
+    static let strikethrough = "strikethrough"
+    static let docRichtext = "doc.richtext"
+    static let docTextMagnifyingglass = "doc.text.magnifyingglass"
+    static let arrowUturnBackward = "arrow.uturn.backward"
+    static let arrowUturnForward = "arrow.uturn.forward"
+    static let arrowTriangle2Circlepath = "arrow.triangle.2.circlepath"
+    static let arrowCounterclockwiseCircle = "arrow.counterclockwise.circle"
+    static let paintpalette = "paintpalette"
+    static let bellBadge = "bell.badge"
+    static let location = "location"
+    static let camera = "camera"
+    static let mic = "mic"
+    static let faceid = "faceid"
+    static let network = "network"
+    static let calendar = "calendar"
+    static let timer = "timer"
+    static let paperplane = "paperplane"
+    static let eye = "eye"
+    static let eyeSlash = "eye.slash"
+    static let archivebox = "archivebox"
+    static let handDraw = "hand.draw"
+    static let handTap = "hand.tap"
+}

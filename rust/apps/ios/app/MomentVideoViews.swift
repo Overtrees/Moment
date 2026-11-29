@@ -76,7 +76,7 @@ struct VideoBlockView: View {
                                  contentMode: .fit)
                     .overlay {
                         Image(systemName:
-                            "video.badge.exclamationmark")
+                            Icons.videoBadgeExclamationmark)
                             .font(.system(size: f40))
                             .foregroundStyle(T.textSecondary)
                     }
@@ -92,7 +92,7 @@ struct VideoBlockView: View {
                     .aspectRatio(holder.aspect,
                                  contentMode: .fit)
                     .overlay {
-                        Image(systemName: "play.circle.fill")
+                        Image(systemName: Icons.playCircleFill)
                             .font(.system(size: f40))
                             .foregroundStyle(T.textSecondary)
                     }

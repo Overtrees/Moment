@@ -176,11 +176,11 @@ final class BlockState: ObservableObject, Identifiable {
     }
     var calloutIcon: String {
         switch calloutVariant {
-        case "tip": return "lightbulb.fill"
-        case "warning": return "exclamationmark.triangle.fill"
-        case "important": return "exclamationmark.circle.fill"
-        case "caution": return "exclamationmark.octagon.fill"
-        default: return "info.circle.fill"
+        case "tip": return Icons.lightbulbFill
+        case "warning": return Icons.exclamationmarkTriangleFill
+        case "important": return Icons.exclamationmarkCircleFill
+        case "caution": return Icons.exclamationmarkOctagonFill
+        default: return Icons.infoCircleFill
         }
     }
     var calloutAccent: Color { T.calloutAccent(calloutVariant) }

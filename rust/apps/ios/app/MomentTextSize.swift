@@ -199,7 +199,7 @@ struct TextSizeControls: View {
                         .foregroundStyle(T.textMain)
                     Spacer()
                     if hub.textSizeOverride == nil {
-                        Image(systemName: "checkmark")
+                        Image(systemName: Icons.checkmark)
                             .font(.system(size: f13,
                                               weight: .bold))
                             .foregroundStyle(T.accent)

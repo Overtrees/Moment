@@ -131,7 +131,8 @@ MomentHome.swift + MomentImageViews.swift 两批；ShareSheet（707 起）
 为 B9 定判留置的薄封装残留；段 44 App 入口（4432–4593，计划定留
 原文件）；段 45 开屏族（4594–5336）裁定不拆（开屏暂时不动、
 MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
-.swift（批序补记 ⑤，定义收编 + 消费面引单源 + 散落零残留）。
+.swift（批序补记 ⑤，定义收编 + 消费面引单源 + 散落零残留；
+已落，见四之十六）。
 
 每批固定动作（准入清单，缺一不落码）：
 1. 段耦合普查：verify_ios.sh 中该段符号提及数 + 全部 `$SRC` 取段点列全。
@@ -1369,6 +1370,28 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
   ~/workspace/.scratch/b14（落码前三文件备份、段文本、
   基线/四轮跑/负对照/终跑输出、四通道扫掠脚本与结果、
   处置表、构建登记与改指脚本、落码后副本全量留存）。
+
+## 四之十六、图标批落地记录（分支 refactor/icons-single-source，基线 90d029e）
+
+- 批序补记 ⑤ 销账：图标集 MomentIcons.swift 独立成批办结，全文
+  见 docs/reports/refactor_icons_single_source.md。现行重普查
+  （54 文件）：直接消费 43 点 + 定义点 86 点 = 129 点 / 76 个
+  不同符号值 / 13 个消费文件；`enum Icons` 静态常量 76 个为唯
+  一定义点，消费面改引后 Icons.* 引用 138 处、两形态字面量零
+  残留；只收符号名一维，呈现参数（字号/字重/颜色/渲染模式）
+  留消费点不动。判外三类自持不变（widget LiveOpStyle 单独编
+  译不可引、开屏 Canvas 路径、DinoView SVG 路径，均零或自持
+  SF 字面）。
+- 构建登记 54→55（build-app2.sh 纯增 110 行）；verify 计数锁
+  改判 29 条件位 + ok 串 23 行，新组 [113] GS113（单源定义/
+  零残留普查/判外自持/构建接线）；既有锁改指 5 组（W18-4/
+  M33-1/DL59-1/PU60-1/MD64-5，锁值不变、值腿折入同行）。
+- 双跑对账：基线 836 ✓ / 6 ✗ → 终跑 840 ✓ / 6 ✗，红集逐字
+  一致、绿差集恰为预期，棘轮同值 CNT=406 / FLOOR=34 /
+  PRES=1408。负对照三件恰红（消费点回植字面 → GS113-1b；
+  摘 bellBadge 定义 → GS113-1a + PU60-1；摘一遍登记 →
+  GS113-3 + DT46-6）。swiftc -parse 14 文件全过，真编译归
+  组版 smoke。证据 ~/workspace/.scratch/b15。
 
 ## 五、留账
 

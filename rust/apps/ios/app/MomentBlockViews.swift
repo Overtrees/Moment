@@ -211,7 +211,7 @@ struct GalleryBlockView: View {
                         .frame(height: 366)
                         .overlay {
                             VStack(spacing: 4) {
-                                Image(systemName: "photo")
+                                Image(systemName: Icons.photo)
                                     .font(.system(size: f18))
                                     .opacity(ix == 0
                                         ? 0.4 : 0.3)
@@ -275,7 +275,7 @@ struct GalleryBlockView: View {
     /// 义、模型层零改动）。
     private var addBar: some View {
         HStack(spacing: 6) {
-            Image(systemName: "photo")
+            Image(systemName: Icons.photo)
                 .font(.system(size: f15))
             Text(Lang.t("media.gallery_add"))
                 .font(.system(size: f12))
@@ -339,7 +339,7 @@ struct GalleryBlockView: View {
         }
         .overlay(alignment: .topTrailing) {
             if editing {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: Icons.xmarkCircleFill)
                     .font(.system(size: f22))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(
@@ -637,11 +637,11 @@ struct CardBlockView: View {
     }
 
     private var sourceIcon: String {
-        if isMusic { return "music.note" }
+        if isMusic { return Icons.musicNote }
         switch meta["type"] as? String {
-        case "music": return "music.note"
-        case "video": return "play.rectangle"
-        default: return "link"
+        case "music": return Icons.musicNote
+        case "video": return Icons.playRectangle
+        default: return Icons.link
         }
     }
 
@@ -668,7 +668,7 @@ struct CardBlockView: View {
                 .foregroundStyle(T.textMain)
                 .lineLimit(2)
             HStack(spacing: 5) {
-                Image(systemName: "link")
+                Image(systemName: Icons.link)
                     .font(.system(size: f12))
                 Circle()
                     .fill(T.textSecondary.opacity(0.4))
@@ -756,7 +756,7 @@ struct CardBlockView: View {
     // ── 音乐 error 卡（图标 + URL + 重试钮） ───────
     private var errorCard: some View {
         HStack(spacing: 10) {
-            Image(systemName: "music.note")
+            Image(systemName: Icons.musicNote)
                 .font(.system(size: f20))
                 .foregroundStyle(T.textMain)
             // URL 本身可点开（Web error 卡锚口径，
@@ -812,7 +812,7 @@ struct CardBlockView: View {
     // 底；Web 为纯呈现 div、无点按行为） ──────────
     private var emptyPill: some View {
         HStack(spacing: 10) {
-            Image(systemName: "music.note")
+            Image(systemName: Icons.musicNote)
                 .font(.system(size: f17))
                 .foregroundStyle(T.textMain)
             Text(Lang.t("media.music_click_hint"))
@@ -833,7 +833,7 @@ struct CardBlockView: View {
     // 替换 URL 文本，链接本体不可见。
     private var urlPill: some View {
         HStack(spacing: 10) {
-            Image(systemName: "music.note")
+            Image(systemName: Icons.musicNote)
                 .font(.system(size: f17))
                 .foregroundStyle(T.textMain)
             Text(cardURL)
@@ -877,7 +877,7 @@ struct CardBlockView: View {
             ?? (block.node["name"] as? String)
             ?? (block.node["title"] as? String)
             ?? Lang.t("media.audio")
-        return AttachmentRow(icon: "music.note", name: name,
+        return AttachmentRow(icon: Icons.musicNote, name: name,
                              hint: Lang.t("media.music"),
                              wide: editor.columnsActive)
             .contentShape(Rectangle())
@@ -1074,7 +1074,7 @@ struct AttachmentBlockView: View {
             } else {
                 ForEach(files, id: \.0) { fid, name in
                     AttachmentRow(
-                        icon: "paperclip",
+                        icon: Icons.paperclip,
                         name: name, hint: Lang.t("list.open"),
                         wide: editor.columnsActive)
                         .contentShape(Rectangle())
@@ -1300,7 +1300,7 @@ struct ImgTextBlockView: View {
             } else {
                 Rectangle()
                     .fill(T.contentBg)
-                Image(systemName: "photo")
+                Image(systemName: Icons.photo)
                     .font(.system(size: f24))
                     .foregroundStyle(
                         T.textSecondary.opacity(0.3))

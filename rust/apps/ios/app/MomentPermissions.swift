@@ -77,19 +77,19 @@ enum PermKind: String, CaseIterable {
     /// 期可用的系统符号，与各项系统设置面语义对应。
     var icon: String {
         switch self {
-        case .notifications: return "bell.badge"
-        case .location: return "location"
-        case .camera: return "camera"
-        case .photoRead: return "photo.on.rectangle.angled"
-        case .photoAdd: return "photo.badge.plus"
-        case .microphone: return "mic"
-        case .faceID: return "faceid"
-        case .localNetwork: return "network"
-        case .calendar: return "calendar"
-        case .reminders: return "checklist"
-        case .liveActivities: return "timer"
-        case .background: return "arrow.triangle.2.circlepath"
-        case .pushEnv: return "paperplane"
+        case .notifications: return Icons.bellBadge
+        case .location: return Icons.location
+        case .camera: return Icons.camera
+        case .photoRead: return Icons.photoOnRectangleAngled
+        case .photoAdd: return Icons.photoBadgePlus
+        case .microphone: return Icons.mic
+        case .faceID: return Icons.faceid
+        case .localNetwork: return Icons.network
+        case .calendar: return Icons.calendar
+        case .reminders: return Icons.checklist
+        case .liveActivities: return Icons.timer
+        case .background: return Icons.arrowTriangle2Circlepath
+        case .pushEnv: return Icons.paperplane
         }
     }
 

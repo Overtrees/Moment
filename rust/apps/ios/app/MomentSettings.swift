@@ -62,7 +62,7 @@ struct ChromeView<Content: View>: View {
             content()
             HStack {
                 Button(action: onBack) {
-                    Image(systemName: "chevron.left")
+                    Image(systemName: Icons.chevronLeft)
                         .font(.system(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
@@ -774,7 +774,7 @@ struct BackupView: View {
                                     "backup.export_title"),
                                 desc: Lang.t(
                                     "backup.export_desc"),
-                                icon: "square.and.arrow.up") {
+                                icon: Icons.squareAndArrowUp) {
                                 ui.confirmExport = true
                             }
                             Rectangle()
@@ -786,7 +786,7 @@ struct BackupView: View {
                                     "backup.import_title"),
                                 desc: Lang.t(
                                     "backup.import_desc"),
-                                icon: "square.and.arrow.down") {
+                                icon: Icons.squareAndArrowDown) {
                                 ui.showImporter = true
                             }
                         }
@@ -842,8 +842,8 @@ struct BackupView: View {
                 // 自创形态（前轮 C8 残余）。
                 HStack(spacing: 10) {
                     Image(systemName: toast.isError
-                        ? "exclamationmark.circle"
-                        : "checkmark.circle")
+                        ? Icons.exclamationmarkCircle
+                        : Icons.checkmarkCircle)
                         .font(.system(size: f19))
                         .foregroundStyle(toast.isError
                             ? T.danger : T.success)
@@ -1182,16 +1182,16 @@ struct GesturesView: View {
 
     private var rows: [(String, String, String)] {
         [
-            ("hand.draw", Lang.t("gestures.swipe_name"),
+            (Icons.handDraw, Lang.t("gestures.swipe_name"),
              Lang.t("gestures.swipe_desc")),
-            ("hand.tap", Lang.t("gestures.longpress_name"),
+            (Icons.handTap, Lang.t("gestures.longpress_name"),
              Lang.t("gestures.longpress_desc")),
-            ("text.cursor", Lang.t("gestures.slash_name"),
+            (Icons.textCursor, Lang.t("gestures.slash_name"),
              Lang.t("gestures.slash_desc")),
-            ("rectangle.split.2x1",
+            (Icons.rectangleSplit2x1,
              Lang.t("gestures.columns_name"),
              Lang.t("gestures.columns_desc")),
-            ("magnifyingglass",
+            (Icons.magnifyingglass,
              Lang.t("gestures.search_name"),
              Lang.t("gestures.search_desc")),
         ]
@@ -1597,7 +1597,7 @@ struct WeatherView: View {
                     ui.toggleRevealed(for: name)
                 } label: {
                     Image(systemName: ui.revealed(for: name)
-                          ? "eye.slash" : "eye")
+                          ? Icons.eyeSlash : Icons.eye)
                         // 字形封顶（布局韧性批）：subhead-
                         // line 字形在大字号档达 ≈49pt、
                         // 溢出 28 槽——封顶至槽宽 28，

@@ -336,8 +336,8 @@ struct ItemImageView: View {
                 }
                 .overlay {
                     Image(systemName: loader.failed
-                        ? "photo.badge.exclamationmark"
-                        : "photo")
+                        ? Icons.photoBadgeExclamationmark
+                        : Icons.photo)
                         .foregroundStyle(.secondary)
                 }
                 .overlay(alignment: .bottom) {
@@ -445,7 +445,7 @@ struct ImageBlockView: View {
                 // delta 改判 contentCard 实色、与
                 // 卡面变量同源，SK89-7 / S23-7 锁。
                 HStack(spacing: 6) {
-                    Image(systemName: "photo.badge.plus")
+                    Image(systemName: Icons.photoBadgePlus)
                     // 空态文案状态感知（与图文
                     // 卡同式、Web add_image_
                     // key 同式）：卡编辑态示
@@ -496,7 +496,7 @@ struct ImageBlockView: View {
                     }
             } else if loader.failed {
                 HStack(spacing: 6) {
-                    Image(systemName: "photo.badge.exclamationmark")
+                    Image(systemName: Icons.photoBadgeExclamationmark)
                     Text(Lang.t("media.image_unavailable"))
                         .font(.system(size: f15))
                 }
@@ -3036,7 +3036,7 @@ struct ListView: View {
     /// 复位），横幅本身不提供切可写钮（防误触）。
     private var readonlyBannerContent: some View {
         HStack(spacing: 8) {
-            Image(systemName: "lock.fill")
+            Image(systemName: Icons.lockFill)
                 .font(.system(size: f11))
                 .foregroundStyle(T.warning)
             Text(Lang.t("rescue.readonly_banner"))
@@ -3159,7 +3159,7 @@ struct ListView: View {
             // 常驻层（展开面）：字段恒在层级，置焦
             // 请求永远有活目标。
             HStack(spacing: 0) {
-                Image(systemName: "magnifyingglass")
+                Image(systemName: Icons.magnifyingglass)
                     .font(.system(size: searchIconIn,
                                   weight: .medium))
                     .foregroundStyle(T.textMain)
@@ -3185,7 +3185,7 @@ struct ListView: View {
                         nav.searchCloseSrc = "clear"
                         searchFocused = false
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Icons.xmarkCircleFill)
                             .foregroundStyle(T.textSecondary)
                     }
                     .padding(.leading, 8)
@@ -3204,7 +3204,7 @@ struct ListView: View {
                     activateSearch()
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "magnifyingglass")
+                        Image(systemName: Icons.magnifyingglass)
                             .font(.system(size: searchIconOut,
                                           weight: .medium))
                         Text(Lang.t("search.trigger"))
@@ -3442,7 +3442,7 @@ struct ListView: View {
         // 删除图标 19、文字 14/500、撤销钮 14/600 带
         // padding 6/10。此前居中胶囊无图标为自创形态。
         HStack(spacing: 10) {
-            Image(systemName: "trash")
+            Image(systemName: Icons.trash)
                 .font(.system(size: f19))
                 .foregroundStyle(T.textMain)
             Text(Lang.t("list.deleted_toast"))
@@ -3621,14 +3621,14 @@ struct ListView: View {
                     desc: String, action: String,
                     run: () -> Void) = {
             if library.loadFailed {
-                return ("exclamationmark.triangle",
+                return (Icons.exclamationmarkTriangle,
                         Lang.t("empty.load_error_title"),
                         Lang.t("empty.load_error_sub"),
                         Lang.t("empty.retry"),
                         { library.retryLoad() })
             }
             if library.searchHits != nil {
-                return ("magnifyingglass",
+                return (Icons.magnifyingglass,
                         Lang.tf("empty.search_title",
                                 ["q": nav.query]),
                         Lang.t("empty.search_sub"),
@@ -3637,7 +3637,7 @@ struct ListView: View {
                             library.search("")
                         })
             }
-            return ("note.text",
+            return (Icons.noteText,
                     Lang.t("empty.library_title"),
                     Lang.t("list.empty_tip"),
                     Lang.t("empty.new_memo"), {
@@ -3774,7 +3774,7 @@ struct ListView: View {
                     openMemo(memo)
                 } label: {
                     Label(Lang.t("list.open"),
-                          systemImage: "pencil")
+                          systemImage: Icons.pencil)
                 }
                 Button {
                     resignSearch()
@@ -3784,7 +3784,7 @@ struct ListView: View {
                           ? Lang.t("action.unpin")
                           : Lang.t("action.pin"),
                           systemImage: memo.pinned
-                            ? "pin.slash" : "pin")
+                            ? Icons.pinSlash : Icons.pin)
                 }
                 Button(role: .destructive) {
                     // 网格菜单同辞焦（AUD-A-07）。
@@ -3792,7 +3792,7 @@ struct ListView: View {
                     library.softRemove(memo)
                 } label: {
                     Label(Lang.t("action.delete"),
-                          systemImage: "trash")
+                          systemImage: Icons.trash)
                 }
             }
         }
@@ -4185,7 +4185,7 @@ struct ListView: View {
                 library.softRemove(memo)
             } label: {
                 Label(Lang.t("action.delete"),
-                      systemImage: "trash")
+                      systemImage: Icons.trash)
             }
             .tint(T.danger)
             Button {
@@ -4196,7 +4196,7 @@ struct ListView: View {
                       ? Lang.t("action.unpin")
                       : Lang.t("action.pin"),
                       systemImage: memo.pinned
-                        ? "pin.slash" : "pin")
+                        ? Icons.pinSlash : Icons.pin)
             }
             .tint(.orange)
         }
@@ -4363,14 +4363,14 @@ struct ListView: View {
         let state: (icon: String, title: String, desc: String,
                     action: String, run: () -> Void) = {
             if library.loadFailed {
-                return ("exclamationmark.triangle",
+                return (Icons.exclamationmarkTriangle,
                         Lang.t("empty.load_error_title"),
                         Lang.t("empty.load_error_sub"),
                         Lang.t("empty.retry"),
                         { library.retryLoad() })
             }
             if library.searchHits != nil {
-                return ("magnifyingglass",
+                return (Icons.magnifyingglass,
                         Lang.tf("empty.search_title",
                                 ["q": nav.query]),
                         Lang.t("empty.search_sub"),
@@ -4379,7 +4379,7 @@ struct ListView: View {
                             library.search("")
                         })
             }
-            return ("note.text",
+            return (Icons.noteText,
                     Lang.t("empty.library_title"),
                     Lang.t("list.empty_tip"),
                     Lang.t("empty.new_memo"), {

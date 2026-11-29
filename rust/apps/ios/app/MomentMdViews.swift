@@ -164,8 +164,8 @@ struct MdImageView: View {
                     .frame(height: 120)
                     .overlay {
                         Image(systemName: loader.failed
-                            ? "photo.badge.exclamationmark"
-                            : "photo")
+                            ? Icons.photoBadgeExclamationmark
+                            : Icons.photo)
                             .foregroundStyle(T.textSecondary)
                     }
             }
@@ -552,8 +552,8 @@ struct MdBlockView: View {
                         if let checked = item["checked"]
                             as? Bool {
                             Image(systemName: checked
-                                ? "checkmark.square.fill"
-                                : "square")
+                                ? Icons.checkmarkSquareFill
+                                : Icons.square)
                                 .font(.system(size: f15))
                                 // 未选标记与编辑面同走
                                 // checkBorder 单源（Web
@@ -826,7 +826,7 @@ struct MdCalloutView: View {
                         .foregroundStyle(T.textMain)
                     if folding != nil {
                         Spacer()
-                        Image(systemName: "chevron.down")
+                        Image(systemName: Icons.chevronDown)
                             .font(.system(size: f11, weight: .bold))
                             .foregroundStyle(
                                 T.calloutAccent(style))
@@ -862,11 +862,11 @@ struct MdCalloutView: View {
 
     private var icon: String {
         switch style {
-        case "tip": return "lightbulb.fill"
-        case "warning": return "exclamationmark.triangle.fill"
-        case "important": return "exclamationmark.circle.fill"
-        case "caution": return "exclamationmark.octagon.fill"
-        default: return "info.circle.fill"
+        case "tip": return Icons.lightbulbFill
+        case "warning": return Icons.exclamationmarkTriangleFill
+        case "important": return Icons.exclamationmarkCircleFill
+        case "caution": return Icons.exclamationmarkOctagonFill
+        default: return Icons.infoCircleFill
         }
     }
 }

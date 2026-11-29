@@ -259,8 +259,8 @@ struct BlockRow: View {
                     editor.toggleTodoChecked(block)
                 } label: {
                     Image(systemName: block.checked
-                        ? "checkmark.circle.fill"
-                        : "circle")
+                        ? Icons.checkmarkCircleFill
+                        : Icons.circle)
                         // 字形封顶（布局韧性批）：title2
                         // 字形在大字号档达 ≈69pt、溢出
                         // 44 命中槽压正文——封顶 30（槽
@@ -1855,12 +1855,12 @@ struct EditorView: View {
                                hasEdit: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if hasEdit, let block {
-                menuItem(icon: "pencil", title: Lang.t("cardmenu.edit")) {
+                menuItem(icon: Icons.pencil, title: Lang.t("cardmenu.edit")) {
                     cardMenuEditAction(block)
                 }
             }
             if let block {
-                menuItem(icon: "trash", title: Lang.t("editor.delete_block"),
+                menuItem(icon: Icons.trash, title: Lang.t("editor.delete_block"),
                          danger: true) {
                     // 菜单/编辑态的收口已随 delete-
                     // Block 模型单点（fix_card_edit_
@@ -1938,46 +1938,46 @@ struct EditorView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let block, block.isText {
-                    menuItem(icon: "text.alignleft",
+                    menuItem(icon: Icons.textAlignleft,
                              title: Lang.t("menu.paragraph")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
                                             type: "paragraph")
                     }
-                    menuItem(icon: "textformat.size",
+                    menuItem(icon: Icons.textformatSize,
                              title: Lang.t("slash.heading1")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
                                             type: "heading",
                                             level: 1)
                     }
-                    menuItem(icon: "textformat.size",
+                    menuItem(icon: Icons.textformatSize,
                              title: Lang.t("slash.heading2")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
                                             type: "heading",
                                             level: 2)
                     }
-                    menuItem(icon: "textformat.size",
+                    menuItem(icon: Icons.textformatSize,
                              title: Lang.t("slash.heading3")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
                                             type: "heading",
                                             level: 3)
                     }
-                    menuItem(icon: "checklist",
+                    menuItem(icon: Icons.checklist,
                              title: Lang.t("slash.todo")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
                                             type: "todo")
                     }
-                    menuItem(icon: "quote.opening",
+                    menuItem(icon: Icons.quoteOpening,
                              title: Lang.t("slash.quote")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
                                             type: "quote")
                     }
-                    menuItem(icon: "exclamationmark.bubble",
+                    menuItem(icon: Icons.exclamationmarkBubble,
                              title: Lang.t("callout.tip")) {
                         editor.blockMenuBlockId = nil
                         editor.setBlockType(block,
@@ -1985,7 +1985,7 @@ struct EditorView: View {
                     }
                 }
                 if let block {
-                    menuItem(icon: "trash", title: Lang.t("menu.delete_block"),
+                    menuItem(icon: Icons.trash, title: Lang.t("menu.delete_block"),
                              danger: true) {
                         editor.blockMenuBlockId = nil
                         editor.deleteBlock(block)
@@ -2185,7 +2185,7 @@ struct EditorView: View {
     /// opacity 0.75 + 上距 8。
     private var slashEmptyState: some View {
         VStack(spacing: 0) {
-            Image(systemName: "magnifyingglass")
+            Image(systemName: Icons.magnifyingglass)
                 .font(.system(size: f28))
                 .foregroundStyle(
                     T.textSecondary.opacity(0.45))
@@ -2668,7 +2668,7 @@ private var headerOverlay: some View {
         Button {
             closeEditor()
         } label: {
-            Image(systemName: "chevron.left")
+            Image(systemName: Icons.chevronLeft)
                 .font(.system(size: f22, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: 46, height: 46)
@@ -2754,7 +2754,7 @@ private var moreCapsule: some View {
         Button {
             toggleEditorMenu()
         } label: {
-            Image(systemName: "ellipsis")
+            Image(systemName: Icons.ellipsis)
                 // 字形封顶（impl_dt_layout_resilience）：
                 // 椭圆字形宽 ≈ 1.0em，f22 在大字号档达
                 // ≈69pt、超 46 槽且玻璃 clipShape 裁切
@@ -3331,7 +3331,7 @@ private var metaLine: String {
                                         editor.bgColor == hex
                                             ? 2 : 0.5))
                             if editor.bgColor == hex {
-                                Image(systemName: "checkmark")
+                                Image(systemName: Icons.checkmark)
                                     .font(.system(size: f20, weight: .bold))
                                     .foregroundStyle(T.accent)
                             }
@@ -3355,7 +3355,7 @@ private var metaLine: String {
                 } label: {
                     VStack(spacing: 2) {
                         HStack(spacing: 6) {
-                            Image(systemName: "trash")
+                            Image(systemName: Icons.trash)
                                 .font(.system(size: f20))
                             Text(Lang.t("bg.remove"))
                                 .font(.system(size: f15, weight: .bold))
@@ -3431,14 +3431,14 @@ private var metaLine: String {
                     if ui.wide {
                         twoPaneRow
                     }
-                    menuItem(icon: "arrow.uturn.backward",
+                    menuItem(icon: Icons.arrowUturnBackward,
                              title: Lang.t("menu.undo"),
                              sub: Lang.t("menu.undo_sub"),
                              dimmed: !editor.canUndo) {
                         editor.undo()
                         ui.showMenu = false
                     }
-                    menuItem(icon: "arrow.uturn.forward",
+                    menuItem(icon: Icons.arrowUturnForward,
                              title: Lang.t("menu.redo"),
                              sub: Lang.t("menu.redo_sub"),
                              dimmed: !editor.canRedo) {
@@ -3447,7 +3447,7 @@ private var metaLine: String {
                     }
                     // 附件行上距 4（Web layers.rs 内联
                     // margin-top:4px，J2-F06）。
-                    menuItem(icon: "paperclip",
+                    menuItem(icon: Icons.paperclip,
                              title: Lang.t("menu.attach"),
                              sub: Lang.t("menu.attach_sub"),
                              chevron: true) {
@@ -3455,7 +3455,7 @@ private var metaLine: String {
                         ui.showAttachChoice = true
                     }
                     .padding(.top, 4)
-                    menuItem(icon: "square.and.arrow.up",
+                    menuItem(icon: Icons.squareAndArrowUp,
                              title: Lang.t("menu.export"),
                              sub: Lang.t("menu.export_sub"),
                              chevron: true) {
@@ -3465,7 +3465,7 @@ private var metaLine: String {
                     // layers.rs 内联 margin-top:4px、
                     // palette stroke --color-purple，
                     // J2-F07/F08）。
-                    menuItem(icon: "paintpalette",
+                    menuItem(icon: Icons.paintpalette,
                              title: Lang.t("menu.bg"),
                              sub: Lang.t("menu.bg_sub"),
                              chevron: true,
@@ -3551,7 +3551,7 @@ private var metaLine: String {
                 Button {
                     ui.showExport = false
                 } label: {
-                    Image(systemName: "chevron.left")
+                    Image(systemName: Icons.chevronLeft)
                         .font(.system(size: f22,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
@@ -4121,7 +4121,7 @@ private var metaLine: String {
     /// 双栏开关行（Web 菜单首行口径）：仅宽屏呈现。
     private var twoPaneRow: some View {
         HStack(spacing: 11) {
-            Image(systemName: "rectangle.split.2x1")
+            Image(systemName: Icons.rectangleSplit2x1)
                 // 字形封顶（impl_dt_layout_resilience）：
                 // 同 menuItem 口径，封顶至槽宽 24。
                 .font(.system(size: min(f17, 24)))

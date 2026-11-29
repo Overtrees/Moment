@@ -268,7 +268,7 @@ struct DiagView: View {
                     } label: {
                         HStack {
                             Image(systemName:
-                                "square.and.arrow.up")
+                                Icons.squareAndArrowUp)
                                 .font(.system(size: f14,
                                                weight: .bold))
                             Text(Lang.t("diag.export_all"))
@@ -700,7 +700,7 @@ struct DiagLogPage: View {
             .padding(.bottom, geo.safeAreaInsets.bottom)
             HStack(alignment: .top) {
                 Button(action: { dismiss() }) {
-                    Image(systemName: "chevron.left")
+                    Image(systemName: Icons.chevronLeft)
                         .font(.system(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
@@ -722,7 +722,7 @@ struct DiagLogPage: View {
                     // 键转此一消费），导出行为与
                     // Diag 打点（exportAll 内 G6 行）
                     // 不变。
-                    Image(systemName: "square.and.arrow.up")
+                    Image(systemName: Icons.squareAndArrowUp)
                         .font(.system(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)

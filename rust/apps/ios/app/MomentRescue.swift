@@ -172,14 +172,14 @@ struct RescueView: View {
                 VStack(spacing: 0) {
                     SetRow(title: Lang.t(
                             "rescue.export_diag"),
-                           icon: "doc.text.magnifyingglass",
+                           icon: Icons.docTextMagnifyingglass,
                            chevron: false) {
                         exportDiag()
                     }
                     rowDivider
                     SetRow(title: Lang.t(
                             "rescue.check_ops"),
-                           icon: "arrow.triangle.2.circlepath",
+                           icon: Icons.arrowTriangle2Circlepath,
                            chevron: false) {
                         checkOps()
                     }
@@ -190,7 +190,7 @@ struct RescueView: View {
                     // 在 Diag 的 RESCUE readonly 行）。
                     SetRow(title: Lang.t(
                             "rescue.open_readonly"),
-                           icon: "eye",
+                           icon: Icons.eye,
                            chevron: false) {
                         openReadonly()
                     }
@@ -206,7 +206,7 @@ struct RescueView: View {
                             ? nil
                             : Lang.t(
                                 "rescue.export_zip_unavailable"),
-                           icon: "archivebox",
+                           icon: Icons.archivebox,
                            chevron: false) {
                         exportZipAction()
                     }
@@ -217,7 +217,7 @@ struct RescueView: View {
                     // 据，见 RescueCacheCleaner）。
                     SetRow(title: Lang.t(
                             "rescue.cache_clear"),
-                           icon: "arrow.counterclockwise.circle",
+                           icon: Icons.arrowCounterclockwiseCircle,
                            chevron: false) {
                         ui.cacheConfirm = true
                     }
@@ -518,7 +518,7 @@ struct WatchdogBar: View {
             Button {
                 library.dismissWatchdog()
             } label: {
-                Image(systemName: "xmark")
+                Image(systemName: Icons.xmark)
                     .font(.system(size: f12, weight: .bold))
                     .foregroundStyle(T.textSecondary)
             }
