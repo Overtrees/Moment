@@ -79,7 +79,7 @@ verify 红集对账零新红）。
   修饰器面，搬移本身低危，但断言面广，单独成批）。（已落，记录见四之八）
 - B8：段 24 Md 族 → MomentMdViews.swift。中。（已落，记录见四之九）
 - B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。（已落，记录见四之十）
-- B10：段 6 编辑器文本族 → MomentEditorText.swift。中。
+- B10：段 6 编辑器文本族 → MomentEditorText.swift。中。（已落，记录见四之十一）
 - B11：段 37–42 设置族 → MomentSettings.swift（段 41 WeatherView 去向
   本批定：并入设置文件或天气二期）。中。
 - B12：段 2+3+4 数据层 → MomentLibrary.swift。高（Library 消费面最广、
@@ -742,6 +742,90 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   6 ✗、红集逐字同）重建证据链，终态不受影响。负对照一
   的首次突变亦被重启打断于还原前，以尾行精确摘除恢复
   并以 diff 纯删形态复验后重做全程。
+
+## 四之十一、B10 落地记录（分支 refactor/godfile-split-b10，基线 4c37734）
+
+- 迁出一段（符号锚定位，计划行号为拆分前口径不用）：段 6
+  编辑器文本族（基线行 2708–3709）1,002 行，sha256
+  `1fc8001221ff17bad8b5b578a9906789b8da63cb6a8be08aeed99798f26db458`。
+  内容：节头注释 + EditorTextView（自适应高度 UITextView，
+  系统输入法组字：粘贴分流/三指撤销重做手势/undoManager
+  钉 nil/noteXSelSelection）+ BlockTextView（UIViewRepre-
+  sentable + Coordinator：didChange 组字守卫/认领入窗/
+  智能前缀调用/前向合并 delegate 支/xsel 分段着色/
+  contentH 自守卫）。下锚为段 8 ZoomableImageView 文档注释。
+  MomentEditorText.swift 1,011 行（文件头 9 行 = 沿革注释
+  + Foundation/SwiftUI/UIKit + 段原文），落码后段哈希在新
+  文件复验恒等。原文件 19,205 → 18,202 行，git diff 纯删
+  1,003 行（段 1,002 + 接缝空行 1）、零新增（删除前后头尾
+  分段哈希复证）。本段为编辑器核心文本面、拼音组字生死
+  门所在——纯搬移零行为变更，段哈希恒等即等价证据。
+- 构建登记：新文件以全遍次级输入（49 遍）+ 自有 primary
+  遍（置 blockviews primary 遍之后）+ editortext.o 入主
+  链接行（blockviews.o 之后）登记（build-app2.sh 纯增 100
+  行、零删改）；登记计数 49→50 改判 25 处检查值（B16-23、
+  E47-8、X50-7×2、SB-2×4、PD71-4、PD72-3、TM85-4、
+  CS88、GS93-2、TS95-7（python 内 sh.count）、GS96-2、
+  GS98-2、GS99-2、GS100-2、GS101-2、GS102-2、GS103-2、
+  GS104-2、GS105-2、GS106-2、GS107-2），带当前基数的
+  ok 串同步 18 行，GS93-2 与 TS95-7 基数沿革链续 B10 句、
+  CS88 ok 串沿革链续 B10 句；历史沿革数字（E47-8「35」、
+  X50-7「各 37」）与 GS 组创建时基数注释照前批先例不动。
+  结构复核：50 主遍 × 文件集全一致（DT46-6 集合对账）、
+  2 widget 遍未动。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段改
+  指（T17-4 CLAIMSEG → $ETEXT；PD71-6 ETSEG → $ETEXT
+  且 attemptInitialClaim/installWindowClaim 两计数改指；
+  E43-1 E43SEG_DIDCHANGE → $ETEXT）；$SRC 直查改指（段
+  距前提组 inset 腿、J14-11 dragInteraction 腿、T15-5
+  claimInitialFocus 腿、J20-6 T.linkBlueUI 腿、DM45-3 三
+  腿（.foregroundColor/baseColorUI/baseColor 喂点）、
+  DM45-4 喂点腿、DT46-3 协调器四腿、E47-4 消费末腿、
+  E47-5 正文侧两腿、E47-6 feedUndoCheckpoint 腿（bad 回
+  显同步）、X50-3 菜单覆写四腿 + 在位分流腿、X50-4 收
+  拢点/对账入口腿、EB63-9 传参腿、U68-8 contentH 腿）；
+  合计改判（E43-2 调用点 $SRC+$ETEXT 恒 11、DM45-5
+  doneTextUI 改指 $ETEXT + linkBlueUI 改判 CODE($SRC)+
+  去注释 $MARKS+去注释 $ETEXT 恒 2、DT46-2 adjustsFont
+  $SRC+$MDVIEWS+$ETEXT 恒 2、X50-3 全选/替换 $SRC+
+  $ETEXT 恒 3/6、X50-4 收拢全集 $SRC+$ETEXT 恒 5、
+  X50-6 令牌计数 $SRC+$TOKENS+$ETEXT 恒 7、FD58-2 两
+  计数 $SRC+$ETEXT 恒 3——皆同行算术和式、不增棘轮存
+  量）；python 改指/扩源（E47-1 普查行集改 $SRC+$ETEXT
+  拼接（手势两入口随迁、点名集不变）、X51-3 普查行集改
+  $SRC+$ETEXT 拼接、X51-4 主读面改指 $ETEXT（refresh/
+  seg/ui.use 随 BlockTextView 迁）、DT46-7 扩读 $ETEXT、
+  want_tot 尾加 0（段内 ScaledMetric/scaledSize/fontHub
+  皆 0））。DT46-6 扫描面经段普查核实不扩（段内 fontHub
+  观察 0、want_obs 无段内类型；集合对账为目录派生自动
+  入集）。新文件变量 ETEXT 落码前普查与全部文件变量及
+  取段变量（ETSEG 等）无同名。
+- 普查补规三本批实证：壳面 + python 字面面机械扫掠（旧
+  verify 全部 $SRC 字面模式 1,345 条，新旧原文件计数差）
+  下降 72 条：空白/泛词碎片为提取伪影（非锁模式），其余
+  逐一对应上列改指/合计/拼接处置；首跑真实新红 23 条全
+  数在扫掠清单内、处置后复跑零新红。I5 CJK 门：段内
+  CJK 字面量随全文件口径自动归类，无文件名限定豁免随
+  迁，双跑无漂移。
+- 新断言组 [108] GS108（编辑器文本族）：-1 迁出单点 +
+  原文件零残留（两锚：EditorTextView / BlockTextView）、
+  -2 构建接线（50 遍 + editortext.o ×2 + primary 在位）。
+  ALL PASS 清单同步增 [108]。
+- 双跑对账：基线（B9 worktree）826 ✓ / 6 ✗（产物缺失类
+  环境红）→ B10 终跑 828 ✓ / 6 ✗；红集逐字一致，绿差
+  集恰 = 计数 ok 串改判 18 行 + 新组 2 绿，棘轮同值
+  CNT=406 / FLOOR=34 / PRES=1408。
+- 负对照两件（落码后文件副本突变、副本还原后 sha256 复
+  验恒等）：EditorTextView 桩回植 $SRC → GS108-1 恰红
+  （827 ✓）；摘一遍 EditorText 次级登记（50→49）→
+  GS108-2 + DT46-6 恰红（826 ✓，全量口径、同 B5/B6/B9
+  先例）。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+- 操作注记：本批备份与基线/各跑输出按补规六置持久目录
+  ~/workspace/.scratch/b10（落码前三文件备份、段文本、
+  基线与首跑/复跑/负对照/终跑输出全量留存），未用 /tmp
+  承载证据件（/tmp 仅作文件头临时拼接、即用即弃）。
 
 ## 五、留账
 
