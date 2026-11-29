@@ -5,7 +5,7 @@
 // 赖）：输入只是 id → deletedAt 时刻的标记集与
 // 时刻，输出是裁定——副作用（落盘标记、真删、
 // 计时器、列表变更）全在 Library 执行面。故可
-// 独立编译做表驱动压测（verify [116] DC116-3），
+// 独立编译做表驱动压测（verify [120] DC120-3），
 // 沿 MomentUndo 先例。
 //
 // 模型口径（与 Web U3 同构，main.rs soft_delete_

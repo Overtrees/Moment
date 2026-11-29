@@ -9070,7 +9070,7 @@ fi
 # 从未达漏斗、整套退役）——第三腿由识别器
 # 计数改指转发类在位，标题侧钉 nil 不变、
 # 单轨语义不变（记账仍只在模型栈），转发面
-# 细锁见 [117] UR117-5。
+# 细锁见 [121] UR121-5。
 if [ "$(grep -c 'override var undoManager' "$ETEXT")" = 1 ] \
    && [ "$(grep -c 'override var undoManager' "$TFIELD")" = 1 ] \
    && [ "$(grep -c 'final class EngineUndoManager' "$ETEXT")" = 1 ] \
@@ -16482,8 +16482,9 @@ if [ "$SF116OUT" = "SF116 OK" ]; then
 else
   bad "SF116 搜索文本字重跟随漂移：$SF116OUT"
 fi
-echo "[116] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：解码在途合流 + 开篇预解码 + 首载度量）"
-# PF116 口径：首入闪的机制面三件——① 解码合
+echo "[118] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：解码在途合流 + 开篇预解码 + 首载度量）"
+# renumber-note: was [116] PF116, renumbered to [118] PF118 at 0.9.76 assembly (group-number collision closeout; [116] kept by SF116; lock values and criteria unchanged).
+# PF118 口径：首入闪的机制面三件——① 解码合
 # 流（同键只许一份在途：insert/wait/remove/
 # broadcast 四点同在 image(for:) 段内）；② 预
 # 解码单点（prefetch 定义恰一、含探针跳过/
@@ -16494,7 +16495,7 @@ echo "[116] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：�
 # 行各恰一不漂移）。负对照口径：摘 decode-
 # InFlight.insert 恰红；摘 init 内 prefetch
 # 调用恰红；IMG load ok 行改名恰红。
-PF116OUT=$(python3 - "$MDEC" "$EMODEL" <<'PYEOF'
+PF118OUT=$(python3 - "$MDEC" "$EMODEL" <<'PYEOF'
 import sys
 mdec = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -16558,15 +16559,15 @@ else:
     if 'b.type == "gallery"' not in init:
         problems.append("init gallery collection missing")
 if problems:
-    print("PF116 FAIL: " + "; ".join(problems))
+    print("PF118 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("PF116 OK")
+print("PF118 OK")
 PYEOF
 )
-if [ "$PF116OUT" = "PF116 OK" ]; then
-  ok "PF116-1..3 解码合流四点 + 预解码单点（定义/探针/读字节/SVG 跳过）与 init 触发（调用恰一/判图过滤/画廊收集）+ 度量行（load ok/hit 各恰一、旧行不漂移）"
+if [ "$PF118OUT" = "PF118 OK" ]; then
+  ok "PF118-1..3 解码合流四点 + 预解码单点（定义/探针/读字节/SVG 跳过）与 init 触发（调用恰一/判图过滤/画廊收集）+ 度量行（load ok/hit 各恰一、旧行不漂移）"
 else
-  bad "PF116 图片首入根治机制漂移：$PF116OUT"
+  bad "PF118 图片首入根治机制漂移：$PF118OUT"
 fi
 
 echo "[117] 首启静默与看门狗前台计时（fix_image_first_entry_flash 线二：加载链括号 + 两段式 + Clock 锚定）"
@@ -16657,8 +16658,9 @@ else
   bad "LW117 首启机制漂移：$LW117OUT"
 fi
 
-echo "[116] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种子卡 meta null + status loading 被旧谓词整类排除、骨架永恒的根治；组号 MC116）"
-# MC116 口径：打开补拉谓词与 Web cards_fx 逐项等
+echo "[119] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种子卡 meta null + status loading 被旧谓词整类排除、骨架永恒的根治；组号 MC119）"
+# renumber-note: was [116] MC116, renumbered to [119] MC119 at 0.9.76 assembly (group-number collision closeout; lock values and criteria unchanged).
+# MC119 口径：打开补拉谓词与 Web cards_fx 逐项等
 # 价——跳过仅限「已有标题 meta 且 status 非
 # loading」，loading 恒为待拉（打开时无在途进程
 # 的 loading 是存量待拉、非真在途：真在途只存于
@@ -16668,7 +16670,7 @@ echo "[116] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种�
 # + fetchLinkMeta 超时 20s 对齐原版 + 失败三因分
 # 立打点。负对照口径：谓词改回排除 loading 恰
 # 红；超时改回 10 恰红；摘任一 MUSIC 行恰红。
-MC116OUT=$(python3 - "$EMODEL" <<'PYEOF'
+MC119OUT=$(python3 - "$EMODEL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -16726,27 +16728,28 @@ else:
         if frag not in tag:
             problems.append("platform tag missing: " + frag)
 if problems:
-    print("MC116 FAIL: " + "; ".join(problems))
+    print("MC119 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("MC116 OK")
+print("MC119 OK")
 PYEOF
 )
-if [ "$MC116OUT" = "MC116 OK" ]; then
-  ok "MC116-1..4 补拉谓词 Web 等价（loading 恒待拉/旧排除集零残留）+ MUSIC 全链打点（hydrate/start/迁移/放弃）+ meta 超时 20s 与失败三因分立 + 平台标四类"
+if [ "$MC119OUT" = "MC119 OK" ]; then
+  ok "MC119-1..4 补拉谓词 Web 等价（loading 恒待拉/旧排除集零残留）+ MUSIC 全链打点（hydrate/start/迁移/放弃）+ meta 超时 20s 与失败三因分立 + 平台标四类"
 else
-  bad "MC116 音乐卡补拉机制漂移：$MC116OUT"
+  bad "MC119 音乐卡补拉机制漂移：$MC119OUT"
 fi
 
 
 echo
-echo "[116] 连删闪退根治（fix_consecutive_delete_crash：待删决策核心值键控/身份键控 + 删除链 Diag 耐久化 + 连删压测景；事故复盘与负对照见 docs/reports/fix_consecutive_delete_crash.md）"
-# DC116-1 机制接线（段内普查）：softRemove
+echo "[120] 连删闪退根治（fix_consecutive_delete_crash：待删决策核心值键控/身份键控 + 删除链 Diag 耐久化 + 连删压测景；事故复盘与负对照见 docs/reports/fix_consecutive_delete_crash.md）"
+# renumber-note: was [116] DC116, renumbered to [120] DC120 at 0.9.76 assembly (group-number collision closeout; lock values and criteria unchanged).
+# DC120-1 机制接线（段内普查）：softRemove
 # 身份键控（按 id 回模型现行项）+ 落盘失败中
 # 止（guard persistDeletionMark）+ 落盘行与
 # 刷盘点；arm 闭包捕获 armedAtMs；两参
 # commit 值键控裁定 + 只读拦截先于摘登记
 # （顺序断言）；reload/派生经核心三符号。
-DC116OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+DC120OUT=$(python3 - "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -16791,26 +16794,26 @@ for needle in [
     if needle not in src:
         problems.append("library: " + needle)
 if problems:
-    print("DC116-1 FAIL: " + "; ".join(problems))
+    print("DC120-1 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("DC116-1 OK")
+print("DC120-1 OK")
 PYEOF
 )
-if [ "$DC116OUT" = "DC116-1 OK" ]; then
-  ok "DC116-1 待删机制接线（身份键控/落盘中止/arm 捕获轮次/值键控裁定/只读先拦后摘/核心三符号消费）"
+if [ "$DC120OUT" = "DC120-1 OK" ]; then
+  ok "DC120-1 待删机制接线（身份键控/落盘中止/arm 捕获轮次/值键控裁定/只读先拦后摘/核心三符号消费）"
 else
-  bad "DC116-1 待删机制接线漂移：$DC116OUT"
+  bad "DC120-1 待删机制接线漂移：$DC120OUT"
 fi
-# DC116-2 Diag 耐久面：flushNow 定义在位 +
+# DC120-2 Diag 耐久面：flushNow 定义在位 +
 # Library 删除链三落点（softRemove/commit/
 # undoDeletion）各一。
 if has 'func flushNow()' "$DIAG" \
    && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")" = 3 ]; then
-  ok "DC116-2 删除链 Diag 耐久化（flushNow 定义 + 三落点刷盘）"
+  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 三落点刷盘）"
 else
-  bad "DC116-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")）"
+  bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")）"
 fi
-# DC116-3 核心行为表驱动 + 连删压测：
+# DC120-3 核心行为表驱动 + 连删压测：
 # MomentPendingDeletion.swift 与内嵌断言体
 # 一起以宿主 swiftc 编译运行——值键控三态、
 # 最近篇定序、多待删并存连删模拟（连删 4 →
@@ -16819,9 +16822,9 @@ fi
 # 任一不符即红。断言体内含旧形态（在位键控）
 # 对照：同场输入下旧形态会误提新轮、核心拒
 # ——回植在位键控即红（负对照同源）。
-DC116D=$(mktemp -d)
-cat > "$DC116D/main.swift" <<'PDCEOF'
-// 连删压测（verify [116] DC116-3）：待删核
+DC120D=$(mktemp -d)
+cat > "$DC120D/main.swift" <<'PDCEOF'
+// 连删压测（verify [116] DC120-3）：待删核
 // 心在合成标记集上的全程模拟。Library 的
 // 副作用（落盘/真删/计时）不在此面——本面
 // 只锁裁定与派生的机制真值。
@@ -16937,46 +16940,47 @@ for c116 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
   fi
 done
 if [ -n "$SWIFTC116" ] \
-   && "$SWIFTC116" -O -o "$DC116D/pd_test" \
-        "$PDCORE" "$DC116D/main.swift" 2>"$DC116D/err.log" \
-   && [ "$("$DC116D/pd_test" 2>/dev/null)" = "PENDING_DEL_PASS" ]; then
-  ok "DC116-3 待删核心表驱动 + 连删压测全过（值键控三态/定序/连删模拟/再水化对账）"
+   && "$SWIFTC116" -O -o "$DC120D/pd_test" \
+        "$PDCORE" "$DC120D/main.swift" 2>"$DC120D/err.log" \
+   && [ "$("$DC120D/pd_test" 2>/dev/null)" = "PENDING_DEL_PASS" ]; then
+  ok "DC120-3 待删核心表驱动 + 连删压测全过（值键控三态/定序/连删模拟/再水化对账）"
 else
-  bad "DC116-3 待删核心表驱动失败（swiftc=$SWIFTC116，详见编译/运行输出）"
-  sed 's/^/    DC116-3: /' "$DC116D/err.log" | head -5
-  "$DC116D/pd_test" 2>/dev/null | sed 's/^/    DC116-3: /' | head -5
+  bad "DC120-3 待删核心表驱动失败（swiftc=$SWIFTC116，详见编译/运行输出）"
+  sed 's/^/    DC120-3: /' "$DC120D/err.log" | head -5
+  "$DC120D/pd_test" 2>/dev/null | sed 's/^/    DC120-3: /' | head -5
 fi
-rm -rf "$DC116D"
-# DC116-4 构建接线：新文件 56 遍（54 次级 +
+rm -rf "$DC120D"
+# DC120-4 构建接线：新文件 56 遍（54 次级 +
 # Undo 遍次级 + 自有 primary 遍）+ .o 两处
 # （出 .o + 链接行）。
 if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 56 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
-  ok "DC116-4 待删核心文件构建接线（56 遍 + pendingdeletion.o ×2 + primary 在位）"
+  ok "DC120-4 待删核心文件构建接线（56 遍 + pendingdeletion.o ×2 + primary 在位）"
 else
-  bad "DC116-4 构建接线漂移（PD=$(grep -c 'MomentPendingDeletion.swift' "$SH") o=$(grep -c 'pendingdeletion.o' "$SH")）"
+  bad "DC120-4 构建接线漂移（PD=$(grep -c 'MomentPendingDeletion.swift' "$SH") o=$(grep -c 'pendingdeletion.o' "$SH")）"
 fi
-# DC116-5 连删压测景在位：注册（B27-2 守基
+# DC120-5 连删压测景在位：注册（B27-2 守基
 # 数）+ 分发 + 核心断言名（值键控探针/计数
 # 对账）在景体内。
 if has 'case "delete_burst_roundtrip"' "$BSCEN" \
    && has 'func deleteBurstSteps' "$BSCEN" \
    && has 'stale_commit_refused' "$BSCEN" \
    && has 'counts_reconciled' "$BSCEN"; then
-  ok "DC116-5 连删压测景（注册/分发/值键控探针/计数对账断言）"
+  ok "DC120-5 连删压测景（注册/分发/值键控探针/计数对账断言）"
 else
-  bad "DC116-5 连删压测景缺失或断言漂移"
+  bad "DC120-5 连删压测景缺失或断言漂移"
 fi
-echo "[117] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编）"
-# UR117 机制普查（点名/段位式，非计数）：三症
+echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编）"
+# renumber-note: was [117] UR117, renumbered to [121] UR121 at 0.9.76 assembly (group-number collision closeout; [117] kept by LW117; lock values and criteria unchanged).
+# UR121 机制普查（点名/段位式，非计数）：三症
 # 根治的七个机制面逐项在位且段位关系正确——
 # 任一回植旧形态（协调器不保鲜/重载后置/无版
 # 本承接/会话直压 pushHistory/滑动识别器回
 # 潮/undoManager 钉 nil/去重不刷 sel/场景旧
 # 账）皆点名红。负对照见 fix_undo_redo_
 # apply.md。
-UR117OUT=$(python3 - "$ETEXT" "$EMODEL" "$UNDO" "$UITEST" <<'PYEOF'
+UR121OUT=$(python3 - "$ETEXT" "$EMODEL" "$UNDO" "$UITEST" <<'PYEOF'
 import sys
 etext = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -16988,79 +16992,79 @@ def seg(text, start, end):
     if i < 0: return ""
     j = text.find(end, i + len(start))
     return text[i:j] if j >= 0 else text[i:]
-# UR117-1 协调器 parent 每轮保鲜（updateUIView
+# UR121-1 协调器 parent 每轮保鲜（updateUIView
 # 段内在位且先于认领）。
 uv = seg(etext, "func updateUIView(_ tv: UITextView",
          "func makeCoordinator()")
 if uv.count("context.coordinator.parent = self") != 1:
-    problems.append("UR117-1 parent refresh missing")
+    problems.append("UR121-1 parent refresh missing")
 elif uv.find("context.coordinator.parent = self") \
         > uv.find("attemptInitialClaim(tv)"):
-    problems.append("UR117-1 parent refresh not first")
-# UR117-2 内容重载前置于焦点消费支（重载调用
+    problems.append("UR121-1 parent refresh not first")
+# UR121-2 内容重载前置于焦点消费支（重载调用
 # 先于 !initialClaim 支）。
 if not uv or uv.find("reloadContent(tv)") < 0 \
         or uv.find("reloadContent(tv)") \
         > uv.find("if !initialClaim"):
-    problems.append("UR117-2 reload not ahead of focus branches")
-# UR117-3 applySnapshot 版本承接（+1、递归
+    problems.append("UR121-2 reload not ahead of focus branches")
+# UR121-3 applySnapshot 版本承接（+1、递归
 # itemStates/nestedList、接线在位）。
 ap = seg(emodel, "private func applySnapshot",
          "private func textUnit(")
 cv = seg(emodel, "private static func carryVersions",
          "private func applySnapshot")
 if "carryVersions(into: fresh, from: blocks)" not in ap:
-    problems.append("UR117-3 carryVersions not wired")
+    problems.append("UR121-3 carryVersions not wired")
 if "b.nodeVersion = v + 1" not in cv \
         or "collect(b.itemStates)" not in cv \
         or "b.nestedList" not in cv:
-    problems.append("UR117-3 carryVersions body drift")
-# UR117-4 历史屏障（会话专用面 + undo/redo
+    problems.append("UR121-3 carryVersions body drift")
+# UR121-4 历史屏障（会话专用面 + undo/redo
 # 置键各一 + 真实编辑面清键 + didBeginEditing
 # 改走专用面、直压零残留）。
 if emodel.count("func pushHistorySessionStart()") != 1:
-    problems.append("UR117-4 session-start face missing")
+    problems.append("UR121-4 session-start face missing")
 if emodel.count(
         "historyBarrierKey = snapshotKey(target.payload)") != 2:
-    problems.append("UR117-4 barrier not set in undo/redo")
+    problems.append("UR121-4 barrier not set in undo/redo")
 ph = seg(emodel, "func pushHistory() {",
          "func pushHistorySessionStart()")
 if "historyBarrierKey = nil" not in ph:
-    problems.append("UR117-4 pushHistory does not clear barrier")
+    problems.append("UR121-4 pushHistory does not clear barrier")
 nt = seg(emodel, "func noteTextWillChange(blockId",
          "private func syncHistoryFlags()")
 if "historyBarrierKey = nil" not in nt:
-    problems.append("UR117-4 text feed does not clear barrier")
+    problems.append("UR121-4 text feed does not clear barrier")
 dbe = seg(etext, "func textViewDidBeginEditing",
           "func textViewDidEndEditing")
 if "pushHistorySessionStart()" not in dbe:
-    problems.append("UR117-4 didBeginEditing not on session face")
+    problems.append("UR121-4 didBeginEditing not on session face")
 if "?.pushHistory()" in etext:
-    problems.append("UR117-4 direct pushHistory residue in ETEXT")
-# UR117-5 手势转发面（转发类/覆写/注册空转/
+    problems.append("UR121-4 direct pushHistory residue in ETEXT")
+# UR121-5 手势转发面（转发类/覆写/注册空转/
 # 视图返回转发实例 + 滑动识别器全仓零残留）。
 mgr = seg(etext, "final class EngineUndoManager",
           "// ── 自适应高度 UITextView")
 if "final class EngineUndoManager: UndoManager" not in etext:
-    problems.append("UR117-5 manager class missing")
+    problems.append("UR121-5 manager class missing")
 if mgr.count("engine?.undo()") != 1 \
         or mgr.count("engine?.redo()") != 1:
-    problems.append("UR117-5 manager does not forward to funnel")
+    problems.append("UR121-5 manager does not forward to funnel")
 if "override func registerUndo(" not in mgr:
-    problems.append("UR117-5 registerUndo not inert")
+    problems.append("UR121-5 registerUndo not inert")
 if "return engineUndo" not in etext:
-    problems.append("UR117-5 undoManager does not return forwarder")
+    problems.append("UR121-5 undoManager does not return forwarder")
 for token in ("installUndoSwipes", "undoSwipeFired",
               "numberOfTouchesRequired"):
     if token in etext or token in emodel:
-        problems.append("UR117-5 swipe residue: " + token)
-# UR117-6 核心去重 sel 刷新（文本馈入段内）。
+        problems.append("UR121-5 swipe residue: " + token)
+# UR121-6 核心去重 sel 刷新（文本馈入段内）。
 nf = seg(undo, "mutating func noteTextWillChange",
          "mutating func performUndo")
 if "undoStack[undoStack.count - 1].sel = sel" not in nf \
         or "selrefresh side=undo" not in nf:
-    problems.append("UR117-6 dedup sel refresh missing")
-# UR117-7 场景新账（屏障/重做存活/视图同步
+    problems.append("UR121-6 dedup sel refresh missing")
+# UR121-7 场景新账（屏障/重做存活/视图同步
 # 断言名在位、旧幻影账零残留）。
 scn = seg(uitest, "enum UITestScenarioUndoRedo",
           "enum UITestScenario")
@@ -17072,21 +17076,21 @@ for name in ("barrier_skips_3",
              "post_undo_type_survives_split",
              "viewSyncStep()"):
     if name not in scn:
-        problems.append("UR117-7 scenario assertion missing: "
+        problems.append("UR121-7 scenario assertion missing: "
                         + name)
 if "dedup_lines_3" in scn:
-    problems.append("UR117-7 legacy phantom accounting residue")
+    problems.append("UR121-7 legacy phantom accounting residue")
 if problems:
-    print("UR117 FAIL: " + "; ".join(problems))
+    print("UR121 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("UR117 OK")
+print("UR121 OK")
 PYEOF
 )
-if [ "$UR117OUT" = "UR117 OK" ]; then
-  ok "UR117-1..7 协调器保鲜 + 重载前置 + 版本承接 + 历史屏障 + 手势转发（识别器零残留） + 去重选区刷新 + 场景新账"
+if [ "$UR121OUT" = "UR121 OK" ]; then
+  ok "UR121-1..7 协调器保鲜 + 重载前置 + 版本承接 + 历史屏障 + 手势转发（识别器零残留） + 去重选区刷新 + 场景新账"
 else
-  bad "UR117 撤销应用链机制漂移：$UR117OUT"
+  bad "UR121 撤销应用链机制漂移：$UR121OUT"
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121])"; else echo "FAIL"; exit 1; fi
