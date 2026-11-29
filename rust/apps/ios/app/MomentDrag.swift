@@ -301,6 +301,114 @@ final class DragPressEngine: NSObject,
     }
 }
 
+/// 三指滑动撤销/重做引擎（fix_undo_view_sync_
+/// step7）：每编辑器滚动视图一个，与 DragPress-
+/// Engine 同挂载点（行锚点找祖先滚动视图时一并
+/// 把在席 EditorModel 绑定进来）。职责单一：三
+/// 指左滑 = 撤销、右滑 = 重做，识别即直达
+/// EditorModel 漏斗并落路线行留痕。
+///
+/// 沿革（两代死路，定因见 fix_undo_view_sync_
+/// step7.md）：E2 的自加识别器装在单块文本视图
+/// 小条上——三指触点大多落在条外、识别器收不
+/// 齐三指，且触发点零打点、死活不可证；0.9.76
+/// 的 EngineUndoManager 转发面接线无误，但真机
+/// 全天 Diag 路线行零命中——系统编辑手势在本
+/// 应用层级（SwiftUI 滚动视图内嵌小块文本视
+/// 图）从未把 undo() 投到该管理器。本引擎把识
+/// 别面提到整页滚动视图：编辑面内任意落点的触
+/// 点都在祖先识别器的追踪内，投递不经 undo-
+/// Manager 解析、与焦点落在哪个块无关；系统面
+/// 由 EditorTextView.editingInteractionConfig-
+/// uration = .none 退场防双投（单主口径）。
+final class UndoSwipeEngine: NSObject,
+    UIGestureRecognizerDelegate {
+
+    private static var engineKey: UInt8 = 0
+
+    private weak var scrollView: UIScrollView?
+    private weak var editor: EditorModel?
+    private var swipeUndo: UISwipeGestureRecognizer!
+    private var swipeRedo: UISwipeGestureRecognizer!
+
+    /// 取（或建）某滚动视图的引擎：全程恰一对
+    /// 识别器（与 DragPressEngine 同关联对象式）。
+    static func engine(for sv: UIScrollView)
+        -> UndoSwipeEngine {
+        if let e = objc_getAssociatedObject(
+            sv, &engineKey) as? UndoSwipeEngine {
+            return e
+        }
+        let e = UndoSwipeEngine(scrollView: sv)
+        objc_setAssociatedObject(sv, &engineKey, e,
+                                 .OBJC_ASSOCIATION_RETAIN)
+        return e
+    }
+
+    private init(scrollView sv: UIScrollView) {
+        super.init()
+        scrollView = sv
+        let l = UISwipeGestureRecognizer(
+            target: self, action: #selector(fired(_:)))
+        l.direction = .left
+        l.numberOfTouchesRequired = 3
+        l.cancelsTouchesInView = false
+        l.delegate = self
+        sv.addGestureRecognizer(l)
+        swipeUndo = l
+        let r = UISwipeGestureRecognizer(
+            target: self, action: #selector(fired(_:)))
+        r.direction = .right
+        r.numberOfTouchesRequired = 3
+        r.cancelsTouchesInView = false
+        r.delegate = self
+        sv.addGestureRecognizer(r)
+        swipeRedo = r
+        // 三指序列的滚动仲裁（单点收口）：宿主
+        // pan 触点上限钳 1——三指滑动不再被 pan
+        // 抢成滚动（单指滚动口径不变；双指滚动
+        // 在编辑面无消费方）。与 DragPress-
+        // Engine 拾起锁 isScrollEnabled 同属滚
+        // 动让行面。
+        sv.panGestureRecognizer
+            .maximumNumberOfTouches = 1
+        DiagLog.shared.log(.info,
+            "EDIT gesture swipe armed")
+    }
+
+    /// 在席编辑器绑定（行锚点每次 attach 以最新
+    /// anchor 刷新；同体重复绑定无副作用）。
+    func bind(editor ed: EditorModel?) {
+        if editor !== ed { editor = ed }
+    }
+
+    @objc private func fired(
+        _ r: UISwipeGestureRecognizer) {
+        guard let ed = editor else { return }
+        if r === swipeUndo {
+            DiagLog.shared.log(.info,
+                "EDIT undo route system-gesture")
+            ed.undo()
+        } else if r === swipeRedo {
+            DiagLog.shared.log(.info,
+                "EDIT redo route system-gesture")
+            ed.redo()
+        }
+    }
+
+    /// 与宿主 pan/长按并行放行（与 DragPress-
+    /// Engine 的并行姿态同口径）：三指滑动是离
+    /// 散 flick、与连续手势的共存由 pan 触点钳
+    /// 制兜底，本面不参与互斥仲裁。
+    func gestureRecognizer(
+        _ gr: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith
+            other: UIGestureRecognizer
+    ) -> Bool {
+        return gr === swipeUndo || gr === swipeRedo
+    }
+}
+
 /// 行级注册锚点（DragPressInstaller 的后继，旧路整
 /// 段已删）：0 尺寸寄生视图撑满行背景，只负责把本
 /// 行（命中视图 + 武装判定 + 四回调）注册进其祖先
@@ -312,6 +420,10 @@ struct DragPressAnchor: UIViewRepresentable {
     var onDrag: (CGFloat) -> Void
     var onDrop: () -> Void
     var onCancel: () -> Void
+    /// 在席编辑器（UndoSwipeEngine 绑定源）：与
+    /// 四回调同出 EditorView 行构建点，attach 时
+    /// 随行注册一并刷新。
+    var editor: EditorModel? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -403,6 +515,11 @@ struct DragPressAnchor: UIViewRepresentable {
                 scrollView = sv
                 engine = DragPressEngine.engine(for: sv)
             }
+            // 三指撤销引擎同点绑定（fix_undo_view_
+            // sync_step7）：与按压引擎共用祖先滚动
+            // 视图发现点，在席编辑器随行注册保鲜。
+            UndoSwipeEngine.engine(for: sv)
+                .bind(editor: anchor.editor)
             blockId = anchor.blockId
             engine?.register(id: anchor.blockId,
                 row: DragPressEngine.Row(

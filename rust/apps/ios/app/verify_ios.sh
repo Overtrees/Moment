@@ -17445,6 +17445,271 @@ else
   bad "CH124-2 Color(hex:) 等价语义漂移（rgbOf 支/回白支/回清分工任一缺失）"
 fi
 
+echo "[125] 撤销步进同态跳步 + 三指手势单主 + 场景委托链量法（fix_undo_view_sync_step7：核心消费侧跳幻影 / UndoSwipeEngine 滚动视图级投递 + 系统编辑手势面退场 / viewSyncStep 弃 insertText；组号沿革：[122]–[124] 已由在飞批次预留，本组自 [125] 起编）"
+# UR125 机制普查 + 核心表驱动：一次撤销/
+# 重做调用必须恰落一个可见步（同态条目在核
+# 心步进单点整段跳过、不在消费方打补丁）；
+# 三指手势的识别与投递在滚动视图级单主（文
+# 本视图小条识别器与 undoManager 转发两代死
+# 路不许回潮）；场景视图同步步的量法必须走
+# 委托链（insertText 绕过 shouldChange、非
+# 键盘等价物，零残留）。负对照见
+# fix_undo_view_sync_step7.md。
+UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXT" "$EVIEW" "$EMODEL" "$UITEST" <<'PYEOF'
+import sys
+undo = open(sys.argv[1], encoding="utf-8").read()
+drag = open(sys.argv[2], encoding="utf-8").read()
+etext = open(sys.argv[3], encoding="utf-8").read()
+eview = open(sys.argv[4], encoding="utf-8").read()
+emodel = open(sys.argv[5], encoding="utf-8").read()
+uitest = open(sys.argv[6], encoding="utf-8").read()
+problems = []
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+# UR125-1 撤销侧同态跳步（核心步进段内：键
+# 等判据 + 整段丢弃 + step-skip 留痕）。
+pu = seg(undo, "mutating func performUndo",
+         "mutating func performRedo")
+if "top.key == currentKey" not in pu \
+        or "undoStack.removeLast()" not in pu \
+        or "step-skip side=undo" not in pu:
+    problems.append("UR125-1 undo phantom skip missing")
+# UR125-2 重做侧镜像跳步。
+pr = seg(undo, "mutating func performRedo",
+         "\n}\n")
+if "top.key == currentKey" not in pr \
+        or "redoStack.removeLast()" not in pr \
+        or "step-skip side=redo" not in pr:
+    problems.append("UR125-2 redo phantom skip missing")
+# UR125-4 三指手势引擎（滚动视图级单主：双
+# 向三指识别器 + 路线行 + armed 行 + pan 触
+# 点钳 + 锚点绑定与行构建点传参）。
+eng = seg(drag, "final class UndoSwipeEngine",
+          "/// 行级注册锚点")
+if "final class UndoSwipeEngine" not in drag:
+    problems.append("UR125-4 swipe engine missing")
+if eng.count("numberOfTouchesRequired = 3") != 2 \
+        or ".left" not in eng or ".right" not in eng:
+    problems.append("UR125-4 swipe recognizers drift")
+if "EDIT undo route system-gesture" not in eng \
+        or "EDIT redo route system-gesture" not in eng \
+        or "EDIT gesture swipe armed" not in eng:
+    problems.append("UR125-4 swipe route/arm lines missing")
+if "maximumNumberOfTouches = 1" not in eng:
+    problems.append("UR125-4 pan touch cap missing")
+if "UndoSwipeEngine.engine(for: sv)" not in drag \
+        or ".bind(editor: anchor.editor)" not in drag:
+    problems.append("UR125-4 swipe bind not wired in anchor")
+if "var editor: EditorModel?" not in drag:
+    problems.append("UR125-4 anchor editor field missing")
+if "editor: editor" not in eview[eview.find(
+        "DragPressAnchor("):eview.find(
+        "DragPressAnchor(") + 400]:
+    problems.append("UR125-4 call site does not pass editor")
+# UR125-5 系统编辑手势面退场（文本视图 .none
+# 单处 + 转发面保留：摇一摇/菜单面不误伤）。
+if etext.count(
+        "override var editingInteractionConfiguration") != 1 \
+        or ".none }" not in seg(
+            etext,
+            "override var editingInteractionConfiguration",
+            "override func paste"):
+    problems.append("UR125-5 editing gestures not retired")
+if "final class EngineUndoManager" not in etext:
+    problems.append("UR125-5 forwarding manager removed")
+# UR125-6 场景量法（委托链驱动在位且视图同
+# 步步三处调用、insertText 调用零残留）。
+scn = seg(uitest, "enum UITestScenarioUndoRedo",
+          "enum UITestScenario")
+if "static func typeViaDelegateChain" not in scn:
+    problems.append("UR125-6 chain driver missing")
+vs = seg(scn, "static func viewSyncStep()",
+         "static func clampStep()")
+if vs.count("typeViaDelegateChain(") < 3:
+    problems.append("UR125-6 viewSyncStep not on chain driver")
+if ".insertText(" in scn:
+    problems.append("UR125-6 insertText residue in undo scenario")
+# UR125-7 漏斗单点不移（跳步只在核心：模型
+# undo/redo 仍各直调核心步进一次、无消费方
+# 预剥栈）。
+mu = seg(emodel, "func undo() {", "func redo() {")
+mr = seg(emodel, "func redo() {", "/// 正文字数")
+if mu.count("history.performUndo(") != 1 \
+        or mr.count("history.performRedo(") != 1:
+    problems.append("UR125-7 funnel call drift")
+if "undoStack.removeLast" in emodel \
+        or "redoStack.removeLast" in emodel:
+    problems.append("UR125-7 consumer-side stack peel residue")
+if problems:
+    print("UR125 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("UR125 OK")
+PYEOF
+)
+if [ "$UR125OUT" = "UR125 OK" ]; then
+  ok "UR125-1/2/4/5/6/7 同态跳步（核心双侧） + 手势引擎接线 + 系统面退场 + 场景委托链量法 + 漏斗单点"
+else
+  bad "UR125 撤销步进/手势机制漂移：$UR125OUT"
+fi
+# UR125-3 核心同态跳步表驱动：MomentUndo
+# .swift 与内嵌断言体一起以宿主 swiftc 编
+# 译运行——单幻影跳过落真实步（当前态只压
+# redo 一次）、全幻影抽干返 nil 且 redo 不
+# 动、无幻影时零跳步、重做侧镜像、打字又删
+# 回的净零爆发不留幻影步，任一不符即红。
+U125D=$(mktemp -d)
+cat > "$U125D/main.swift" <<'U125EOF'
+// 同态跳步表驱动（verify [125] UR125-3）。
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+
+// 单幻影：真实步 A 之上压同态锚 S，当前 = S
+// → 一次撤销跳过锚、恰落 A；当前态只压
+// redo 一次（redo 深 1、顶 = S）。
+var ev1: [String] = []
+var g1 = UndoHistoryCore<String>()
+g1.eventSink = { ev1.append($0) }
+_ = g1.recordOpBoundary(payload: "A", key: "A",
+                        sel: nil)
+_ = g1.recordOpBoundary(payload: "S", key: "S",
+                        sel: nil)
+let t1 = g1.performUndo(currentPayload: "S",
+                        currentKey: "S",
+                        currentSel: nil)
+check(t1?.payload == "A", "g1 skip lands real step")
+check(g1.undoDepth == 0 && g1.redoDepth == 1,
+      "g1 depths after skip-step")
+check(ev1.contains { $0.contains("step-skip side=undo n=1") },
+      "g1 skip event logged")
+let r1 = g1.performRedo(currentPayload: "A",
+                        currentKey: "A",
+                        currentSel: nil)
+check(r1?.payload == "S", "g1 redo returns to S")
+
+// 全幻影：栈内只有同态锚 → 抽干返 nil、
+// redo 不动（不伪造重做尾）、canUndo 归假。
+var g2 = UndoHistoryCore<String>()
+_ = g2.recordOpBoundary(payload: "S", key: "S",
+                        sel: nil)
+let t2 = g2.performUndo(currentPayload: "S",
+                        currentKey: "S",
+                        currentSel: nil)
+check(t2 == nil && g2.undoDepth == 0
+      && !g2.canRedo && !g2.canUndo,
+      "g2 all-phantom drains, redo untouched")
+
+// 无幻影：栈顶异态 → 零跳步、照常一步、
+// 无 step-skip 事件。
+var ev3: [String] = []
+var g3 = UndoHistoryCore<String>()
+g3.eventSink = { ev3.append($0) }
+_ = g3.recordOpBoundary(payload: "A", key: "A",
+                        sel: nil)
+let t3 = g3.performUndo(currentPayload: "B",
+                        currentKey: "B",
+                        currentSel: nil)
+check(t3?.payload == "A", "g3 plain step")
+check(!ev3.contains { $0.contains("step-skip") },
+      "g3 no skip event")
+
+// 混合链不受扰：连续 undo×2 → redo×1 的
+// 常规往返（每步栈顶皆异态）深度与落点与
+// 旧语义逐值一致、零跳步事件。
+var ev4: [String] = []
+var g4 = UndoHistoryCore<String>()
+g4.eventSink = { ev4.append($0) }
+_ = g4.recordOpBoundary(payload: "A", key: "A",
+                        sel: nil)
+_ = g4.recordOpBoundary(payload: "B", key: "B",
+                        sel: nil)
+_ = g4.performUndo(currentPayload: "C",
+                   currentKey: "C", currentSel: nil)
+_ = g4.performUndo(currentPayload: "B",
+                   currentKey: "B", currentSel: nil)
+let r4 = g4.performRedo(currentPayload: "A",
+                        currentKey: "A",
+                        currentSel: nil)
+check(r4?.payload == "B" && g4.redoDepth == 1
+      && g4.undoDepth == 1, "g4 mixed chain sane")
+check(!ev4.contains { $0.contains("step-skip") },
+      "g4 no skip event")
+
+// g5：redo 同态直构——recordOpBoundary
+// 压 A；performUndo（当前 B）→ redo [B]；
+// 外部把文档改回 B 态后（键 = B）再调
+// performRedo（当前 B）：栈顶 B 同态应跳
+// 过、其下无条目 → nil、redo 抽干、undo
+// 不动（深 0）。
+var ev5: [String] = []
+var g5 = UndoHistoryCore<String>()
+g5.eventSink = { ev5.append($0) }
+_ = g5.recordOpBoundary(payload: "A", key: "A",
+                        sel: nil)
+_ = g5.performUndo(currentPayload: "B",
+                   currentKey: "B", currentSel: nil)
+let t5 = g5.performRedo(currentPayload: "B",
+                        currentKey: "B",
+                        currentSel: nil)
+check(t5 == nil && g5.redoDepth == 0
+      && g5.undoDepth == 0,
+      "g5 redo phantom skipped to empty")
+check(ev5.contains { $0.contains("step-skip side=redo n=1") },
+      "g5 redo skip event logged")
+
+// 净零爆发：锚 K0 → 键入（首键去重）→ 窗
+// 内续键 → 文档被删回 K0（当前键 = K0）：
+// 撤销不得弹出同态锚呈无事发生——跳过后
+// 栈空返 nil、canUndo 归假。
+var g6 = UndoHistoryCore<String>()
+_ = g6.recordOpBoundary(payload: "K0", key: "K0",
+                        sel: nil)
+_ = g6.noteTextWillChange(entry: { ("K0", "K0") },
+                          sel: nil, now: 100.0)
+_ = g6.noteTextWillChange(entry: { ("K0x", "K0x") },
+                          sel: nil, now: 100.2)
+let t6 = g6.performUndo(currentPayload: "K0",
+                        currentKey: "K0",
+                        currentSel: nil)
+check(t6 == nil && !g6.canUndo,
+      "g6 net-zero burst leaves no phantom")
+
+if failures == 0 {
+    print("UNDO_SKIP_PASS")
+} else {
+    print("UNDO_SKIP_FAIL \(failures)")
+    exit(1)
+}
+U125EOF
+SWIFTC125=""
+for c125 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c125" ] && [ -x "$c125" ]; then
+    SWIFTC125="$c125"; break
+  fi
+done
+if [ -n "$SWIFTC125" ] \
+   && "$SWIFTC125" -O -o "$U125D/skip_test" \
+        "$UNDO" "$U125D/main.swift" 2>"$U125D/err.log" \
+   && [ "$("$U125D/skip_test" 2>/dev/null)" = "UNDO_SKIP_PASS" ]; then
+  ok "UR125-3 核心同态跳步表驱动全过（单幻影落真步/全幻影抽干/无幻影零跳/重做镜像/净零爆发）"
+else
+  bad "UR125-3 核心同态跳步表驱动失败（swiftc=$SWIFTC125）"
+  sed 's/^/    UR125-3: /' "$U125D/err.log" | head -5
+  "$U125D/skip_test" 2>/dev/null | sed 's/^/    UR125-3: /' | head -5
+fi
+rm -rf "$U125D"
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
