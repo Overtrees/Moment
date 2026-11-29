@@ -326,6 +326,9 @@ final class BridgeCoordinator: ObservableObject {
     private var heldChallengeNonce: String?
 
     var isPaired: Bool { identity.pairingId != nil }
+    /// 当前配对 id（M3c 运维命令签发面记账用：
+    /// 命令信封记签发 pairing，状态回读同源）。
+    var pairingId: String? { identity.pairingId }
     var deviceFingerprint: String? { identity.fingerprint() }
     /// 分发器形态：安全模式 = 受限（可用集见
     /// BridgeDispatcher.safeLimitedTools），

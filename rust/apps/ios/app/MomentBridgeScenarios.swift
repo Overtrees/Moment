@@ -24,6 +24,14 @@
 // snapshot 工具批落地，武装门 arm_required 取
 // 代原 wiring_missing 现形，见 impl_bridge_
 // backup_restore.md）。
+// M3c 追加（同方案 §2.3）：运维打通三景
+// （safe_mode_drill 跨模式 / ops_command_
+// drill 运维命令全链 / cache_clear_drill
+// 条件项转正）随运维命令四件 + 救援两件工具
+// 批落地；safe_mode_drill 的只读打开腿仍为
+// 条件项（退出只读的景内收口口径未定，见
+// feat_bridge_m3c.md 留账），本景先落布防→
+// 安全模式→尝试正常启动→留痕回读主链。
 
 import Foundation
 
@@ -325,6 +333,66 @@ enum BridgeScenarioRegistry {
                 + "活、哈希/计数与清单逐值一致"
                 + "；武装门与 drill 同集"
                 + "（armGatedIds）"),
+        BridgeScenarioDescriptor(
+            id: "safe_mode_drill",
+            requiredScopes: ["ops"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "crossRestart",
+            fixture: "none",
+            params: [],
+            grades: [
+                "launchStateMachine": "proven",
+            ],
+            summary: "布防→人工重开进安全模式"
+                + "→（安全模式内自检腿为助手侧"
+                + "编排，引擎不执行）→尝试正常"
+                + "启动→模式翻转/下次正常启动后"
+                + "引擎续跑回读布防消费留痕关单"
+                + "（跨模式景；只读打开腿为条"
+                + "件项未含）"),
+        BridgeScenarioDescriptor(
+            id: "ops_command_drill",
+            requiredScopes: ["ops"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "crossRestart",
+            fixture: "none",
+            params: [
+                BridgeScenarioParam(
+                    key: "stepName",
+                    kind: "string", required: false),
+                BridgeScenarioParam(
+                    key: "awaitReopen",
+                    kind: "bool", required: false),
+            ],
+            grades: [
+                "opsChain": "proven",
+            ],
+            summary: "桥运维命令全链演练：预检"
+                + "→签发→状态回读→撤销→失效确"
+                + "认（点名对象恒为无影响非核心"
+                + "步，缺省公式预热）；await"
+                + "Reopen=true 时签发后挂起，重"
+                + "开后验合并生效（bootApplied "
+                + "+ LAUNCH bridgeOps 摘要 + 消"
+                + "费计数）再撤销关单"),
+        BridgeScenarioDescriptor(
+            id: "cache_clear_drill",
+            requiredScopes: ["ops"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "single",
+            fixture: "none",
+            params: [],
+            grades: [
+                "cacheBytes": "proven",
+            ],
+            summary: "清缓存演练（M3c 条件项转"
+                + "正）：经 rescue_clear_caches "
+                + "内部同路清可再生缓存，回清"
+                + "前/清后字节 + 动作留痕断言"
+                + "（清单 S7 口径，不动数据）"),
     ]
 
     static func descriptor(
@@ -389,6 +457,20 @@ enum BridgeScenarioRegistry {
                 + "must be one of "
                 + LangStore.codes.joined(
                     separator: "/"))
+        }
+        // 运维命令演练的点名步必须是可 guard
+        // 步（方案 §2.3：点名对象选对当前验证
+        // 无影响的非核心步）——核心步/未登记步
+        // 在受理层即拒，不许演练景把命令签到
+        // 无效步上假成功。
+        if desc.id == "ops_command_drill",
+           let step = params["stepName"] as? String,
+           !BridgeOpsTools.guardableOpsSteps
+            .contains(step) {
+            return .invalidParams(
+                "scenario ops_command_drill: "
+                + "stepName must be a guardable "
+                + "non-core step")
         }
         return nil
     }
@@ -994,9 +1076,18 @@ final class BridgeScenarioEngine {
             return // 同进程，非重开
         }
         if via == "modeflip",
-           run.originBootSessionId != boot {
+           run.originBootSessionId != boot,
+           run.scenarioId != "safe_mode_drill" {
             return // 非本进程挂起的 run
         }
+        // safe_mode_drill 例外（M3c）：run 在布
+        // 防前的正常会话挂起、用户重开进安全模
+        // 式是另一 boot 会话，try_normal 的模式
+        // 翻转发生在安全会话进程内——origin 与
+        // 当前 boot 天然不同，跨模式景按场景豁
+        // 免同会话要求，续跑条件由收尾步回读布
+        // 防审计逐项验（审计不在/ id 不符即步
+        // 失败，不在此处先行放行结论）。
         guard let desc = BridgeScenarioRegistry
             .descriptor(run.scenarioId) else {
             run.status = "failed"
@@ -1026,6 +1117,20 @@ final class BridgeScenarioEngine {
         // normal 重开（ops_convergence 的 boot
         // Applied 在安全模式判定下不构成收敛证
         // 据）；modeflip 路径到达此处即已 normal。
+        // safe_mode_drill 例外（M3c）：重开进安
+        // 全模式正是本景的预期中段（布防就是为
+        // 此）——不判 mismatch、不消费 run，留
+        // awaiting 待模式翻转/下次正常启动的钩
+        // 子续跑（引擎在安全模式本就不执行，留
+        // 待是唯一诚实形态）。
+        if via == "boot", library.bootIsSafe,
+           run.scenarioId == "safe_mode_drill" {
+            DiagLog.shared.log(.info,
+                "SCENARIO resume deferred run="
+                + "\(String(run.runId.prefix(8))) "
+                + "reason=safe_mode_expected")
+            return
+        }
         if via == "boot", library.bootIsSafe {
             run.status = "failed"
             run.code = "resume_condition_mismatch"
@@ -1214,6 +1319,12 @@ enum BridgeScenarios {
             return snapshotPendingWindowRestoreSteps()
         case "snapshot_deleted_rows_restore":
             return snapshotDeletedRowsRestoreSteps()
+        case "safe_mode_drill":
+            return safeModeDrillMainSteps()
+        case "ops_command_drill":
+            return opsCommandDrillMainSteps()
+        case "cache_clear_drill":
+            return cacheClearDrillSteps()
         default:
             return []
         }
@@ -1224,6 +1335,10 @@ enum BridgeScenarios {
         switch id {
         case "ops_convergence":
             return opsConvergenceResumeSteps()
+        case "safe_mode_drill":
+            return safeModeDrillResumeSteps()
+        case "ops_command_drill":
+            return opsCommandDrillResumeSteps()
         default:
             return []
         }
@@ -3951,6 +4066,624 @@ enum BridgeCreateSettleParser {
         }
         guard !memoId.isEmpty else { return nil }
         return (memoId, segments)
+    }
+
+    // ── safe_mode_drill（ops，跨模式，M3c）──
+    // A 段（正常会话）：经 rescue_arm_safe_mode
+    // 内部同路布防（场级两段令牌已在受理层验
+    // 足，内部步不重复取令牌——方案 §5.2 场级
+    // 继承）→ 验标记在位 → 挂起。安全模式内自
+    // 检腿是助手侧编排（方案 §3.2 例外二，引擎
+    // 在安全模式不执行），journal 只记挂起态；
+    // 助手以受限集工具逐个回读后调 rescue_try_
+    // normal_start 回正常模式。B 段（模式翻转
+    // 或下次正常启动后续跑）：回读布防审计
+    // （消费恰一次的留痕）+ RESCUE 留痕行 +
+    // 哨兵 lastRescueAction 关单。
+
+    private static func safeModeDrillMainSteps()
+        -> [BridgeScenarioStep] {
+        [
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "arm safe mode (internal "
+                    + "rescue_arm_safe_mode)"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                switch BridgeOpsTools
+                    .rescueArmSafeMode([
+                        "reason": "safe_mode_drill "
+                            + "run \(ctx.runId)",
+                        "idempotencyKey":
+                            "safedrill-\(ctx.runId)",
+                    ]) {
+                case .success(let p):
+                    let cid = p["commandId"]
+                        as? String ?? ""
+                    ctx.detail["phaseA"] = [
+                        "armCommandId": cid,
+                        "armedAtMs":
+                            p["armedAtMs"]
+                                ?? NSNull(),
+                    ]
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "arm_armed",
+                            pass: (p["armed"]
+                                as? Bool) == true
+                                && !cid.isEmpty,
+                            expected: "armed + id",
+                            actual: cid),
+                    ]
+                    out.ok = (p["armed"] as? Bool)
+                        == true && !cid.isEmpty
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "arm failed: "
+                        + e.code
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "arm marker pending"
+            ) { ctx, done in
+                let phaseA = ctx.detail["phaseA"]
+                    as? [String: Any] ?? [:]
+                let cid = phaseA["armCommandId"]
+                    as? String ?? ""
+                let pending = BridgeSafeModeArmStore
+                    .load()
+                var out = BridgeScenarioStepOutcome()
+                out.assertions = [
+                    UITestAssertion(
+                        name: "marker_matches_arm",
+                        pass: pending?.commandId
+                            == cid && !cid.isEmpty,
+                        expected: cid,
+                        actual: pending?.commandId
+                            ?? "none"),
+                ]
+                out.ok = pending?.commandId == cid
+                    && !cid.isEmpty
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "suspend",
+                label: "suspend for manual reopen "
+                    + "into safe mode"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                out.suspend = true
+                out.note = "布防已落：请用户手动重"
+                    + "开 App 进安全模式；安全模式"
+                    + "内自检腿由助手以受限集工具编"
+                    + "排，其后 rescue_try_normal_"
+                    + "start 回正常模式触发续跑"
+                done(out)
+            },
+        ]
+    }
+
+    private static func safeModeDrillResumeSteps()
+        -> [BridgeScenarioStep] {
+        [
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "verify arm consumption "
+                    + "audit") { ctx, done in
+                let phaseA = ctx.detail["phaseA"]
+                    as? [String: Any] ?? [:]
+                let cid = phaseA["armCommandId"]
+                    as? String ?? ""
+                let audit = BridgeSafeModeArmStore
+                    .loadAudit()
+                let pending = BridgeSafeModeArmStore
+                    .load()
+                var armInfo: [String: Any] = [
+                    "commandId": cid,
+                    "consumed": audit != nil,
+                    "markerGone": pending == nil,
+                ]
+                if let audit {
+                    armInfo["applied"] =
+                        audit.applied
+                }
+                ctx.measurements["arm"] = armInfo
+                ctx.detail["rescueLines"] =
+                    DiagLog.shared.today
+                        .filter {
+                            $0.text.hasPrefix(
+                                "RESCUE ")
+                        }
+                        .suffix(20).map { $0.line }
+                var out = BridgeScenarioStepOutcome()
+                out.assertions = [
+                    UITestAssertion(
+                        name: "audit_matches_arm",
+                        pass: audit != nil
+                            && audit?.commandId
+                                == cid
+                            && !cid.isEmpty,
+                        expected: cid,
+                        actual: audit?.commandId
+                            ?? "none"),
+                    UITestAssertion(
+                        name: "marker_consumed",
+                        pass: pending == nil,
+                        expected: "marker gone",
+                        actual: pending == nil
+                            ? "gone" : "pending"),
+                ]
+                out.ok = audit != nil
+                    && audit?.commandId == cid
+                    && !cid.isEmpty
+                    && pending == nil
+                if !out.ok {
+                    out.note = "布防消费留痕与本景布"
+                        + "防不一致（见 measurements"
+                        + ".arm）"
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "back in normal mode + "
+                    + "normal-retry recorded"
+            ) { ctx, done in
+                let sentinel = LaunchSentinelStore
+                    .load()
+                ctx.measurements["resume"] = [
+                    "bootIsSafe":
+                        ctx.library.bootIsSafe,
+                    "lastRescueAction":
+                        sentinel.lastRescueAction,
+                    "armApplied":
+                        (ctx.measurements["arm"]
+                            as? [String: Any])?[
+                                "applied"]
+                            ?? NSNull(),
+                ]
+                // 定源与否如实入结论：布防被
+                // streak/OPS 抢先定源时 applied
+                // =false，消费链仍 proven、定源
+                // 归因降为 partial（不冒充）。
+                let applied = (ctx.measurements[
+                    "arm"] as? [String: Any])?[
+                        "applied"] as? Bool
+                ctx.conclusion = [
+                    "chain": "proven",
+                    "sourcedByBridgeArm":
+                        applied ?? false,
+                    "verdict": applied == true
+                        ? "drill_complete"
+                        : "drill_complete_partial"
+                            + "_source",
+                ]
+                var out = BridgeScenarioStepOutcome()
+                out.assertions = [
+                    UITestAssertion(
+                        name: "boot_normal",
+                        pass: !ctx.library.bootIsSafe,
+                        expected: "normal",
+                        actual: ctx.library.bootIsSafe
+                            ? "safe" : "normal"),
+                    UITestAssertion(
+                        name: "normal_retry_recorded",
+                        pass: sentinel
+                            .lastRescueAction
+                            == "normal-retry",
+                        expected: "normal-retry",
+                        actual: sentinel
+                            .lastRescueAction),
+                ]
+                out.ok = !ctx.library.bootIsSafe
+                    && sentinel.lastRescueAction
+                        == "normal-retry"
+                done(out)
+            },
+        ]
+    }
+
+    // ── ops_command_drill（ops，M3c）──
+    // 预检→签发→状态→（默认）撤销→失效确认，
+    // 全程经运维命令工具的内部实现函数（场级
+    // 两段在受理层，内部步不重复取令牌）。
+    // awaitReopen=true：签发后挂起，用户重开
+    // 后续跑验合并生效三件（bootApplied 含点
+    // 名步 / LAUNCH bridgeOps= 行 / 消费计数
+    // ≥1），再撤销关单。点名步缺省公式预热
+    // （无消费点、零影响；受理层已验可 guard）。
+
+    private static func opsCommandDrillStepName(
+        _ ctx: BridgeScenarioContext) -> String {
+        if let s = ctx.params["stepName"]
+            as? String, !s.isEmpty {
+            return s
+        }
+        let phaseA = ctx.detail["phaseA"]
+            as? [String: Any] ?? [:]
+        return phaseA["stepName"] as? String
+            ?? OpsStep.mathPreheat
+    }
+
+    private static func opsCommandDrillMainSteps()
+        -> [BridgeScenarioStep] {
+        [
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "preview command"
+            ) { ctx, done in
+                let step = opsCommandDrillStepName(
+                    ctx)
+                var out = BridgeScenarioStepOutcome()
+                switch BridgeOpsCommandTools
+                    .preview([
+                        "directive": [
+                            "disableSteps": [step],
+                            "forceSafeMode": false,
+                        ],
+                        "ttlMinutes": 60,
+                    ]) {
+                case .success(let p):
+                    let newly = p[
+                        "newlyDisabledSteps"]
+                        as? [String] ?? []
+                    ctx.detail["phaseA"] = [
+                        "stepName": step,
+                        "previewHash":
+                            p["sha256"] as? String
+                                ?? "",
+                    ]
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "preview_valid",
+                            pass: (p["valid"]
+                                as? Bool) == true,
+                            expected: "valid",
+                            actual: (p["valid"]
+                                as? Bool) == true
+                                ? "valid"
+                                : "invalid"),
+                        UITestAssertion(
+                            name: "preview_diff_names"
+                                + "_step",
+                            pass: newly
+                                .contains(step),
+                            expected: step,
+                            actual: newly.joined(
+                                separator: ",")),
+                    ]
+                    out.ok = (p["valid"] as? Bool)
+                        == true
+                        && newly.contains(step)
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "preview failed: "
+                        + e.code
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "issue command"
+            ) { ctx, done in
+                let step = opsCommandDrillStepName(
+                    ctx)
+                var out = BridgeScenarioStepOutcome()
+                switch BridgeOpsCommandTools.issue(
+                    [
+                        "directive": [
+                            "disableSteps": [step],
+                            "forceSafeMode": false,
+                        ],
+                        "ttlMinutes": 60,
+                        "idempotencyKey":
+                            "opscmd-drill-"
+                            + "\(ctx.runId)",
+                    ],
+                    pairingId: BridgeCoordinator
+                        .shared.pairingId ?? "") {
+                case .success(let p):
+                    let cid = p["commandId"]
+                        as? String ?? ""
+                    var phaseA = ctx.detail[
+                        "phaseA"]
+                        as? [String: Any] ?? [:]
+                    phaseA["commandId"] = cid
+                    ctx.detail["phaseA"] = phaseA
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "issued_delivered",
+                            pass: !cid.isEmpty
+                                && (p[
+                                    "deliveryState"]
+                                    as? String)
+                                    == "delivered",
+                            expected: "delivered + id",
+                            actual: cid),
+                    ]
+                    out.ok = !cid.isEmpty
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "issue failed: "
+                        + e.code
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "status shows active command"
+            ) { ctx, done in
+                let phaseA = ctx.detail["phaseA"]
+                    as? [String: Any] ?? [:]
+                let cid = phaseA["commandId"]
+                    as? String ?? ""
+                let st = BridgeOpsCommandTools
+                    .status(["commandId": cid])
+                var out = BridgeScenarioStepOutcome()
+                out.assertions = [
+                    UITestAssertion(
+                        name: "status_active",
+                        pass: (st["active"]
+                            as? Bool) == true
+                            && (st["found"]
+                                as? String)
+                                == "active",
+                        expected: "active",
+                        actual: (st["found"]
+                            as? String) ?? "none"),
+                ]
+                out.ok = (st["active"] as? Bool)
+                    == true
+                    && (st["found"] as? String)
+                        == "active"
+                if (ctx.params["awaitReopen"]
+                    as? Bool) == true {
+                    out.suspend = true
+                    out.note = "命令已签发：请用户"
+                        + "重开 App，续跑验合并生效"
+                        + "后撤销关单"
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "revoke + confirm inactive"
+            ) { ctx, done in
+                // awaitReopen 路径已在上一步挂起，
+                // 本步只在单会话路径被执行到。
+                let phaseA = ctx.detail["phaseA"]
+                    as? [String: Any] ?? [:]
+                let cid = phaseA["commandId"]
+                    as? String ?? ""
+                var out = BridgeScenarioStepOutcome()
+                switch BridgeOpsCommandTools
+                    .revoke(["commandId": cid]) {
+                case .success:
+                    let st = BridgeOpsCommandTools
+                        .status(
+                            ["commandId": cid])
+                    ctx.conclusion = [
+                        "verdict":
+                            "drill_complete",
+                        "foundAfterRevoke":
+                            (st["found"]
+                                as? String)
+                                ?? "none",
+                    ]
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "revoked_terminal",
+                            pass: (st["found"]
+                                as? String)
+                                == "terminal"
+                                && (st["active"]
+                                    as? Bool)
+                                    != true,
+                            expected: "terminal",
+                            actual: (st["found"]
+                                as? String)
+                                ?? "none"),
+                    ]
+                    out.ok = (st["found"]
+                        as? String) == "terminal"
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "revoke failed: "
+                        + e.code
+                }
+                done(out)
+            },
+        ]
+    }
+
+    private static func opsCommandDrillResumeSteps()
+        -> [BridgeScenarioStep] {
+        [
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "merged directive applied "
+                    + "at launch") { ctx, done in
+                let phaseA = ctx.detail["phaseA"]
+                    as? [String: Any] ?? [:]
+                let cid = phaseA["commandId"]
+                    as? String ?? ""
+                let step = opsCommandDrillStepName(
+                    ctx)
+                let inBoot = ctx.library
+                    .bootAppliedOps
+                    .isDisabled(step)
+                let launchLine = DiagLog.shared
+                    .today.contains {
+                        $0.text.hasPrefix(
+                            "LAUNCH bridgeOps=")
+                            && $0.text.contains(cid)
+                    }
+                let st = BridgeOpsCommandTools
+                    .status(["commandId": cid])
+                let cmdDict = (st["command"]
+                    as? [String: Any]) ?? [:]
+                let launches = cmdDict[
+                    "appliedLaunches"] as? NSNumber
+                var appliedInfo: [String: Any] = [
+                    "inBootApplied": inBoot,
+                    "launchLinePresent": launchLine,
+                    "deliveryState":
+                        cmdDict["deliveryState"]
+                            as? String ?? "none",
+                ]
+                if let launches {
+                    appliedInfo["appliedLaunches"]
+                        = launches
+                }
+                ctx.measurements["applied"] =
+                    appliedInfo
+                var out = BridgeScenarioStepOutcome()
+                out.assertions = [
+                    UITestAssertion(
+                        name: "boot_applied_merged",
+                        pass: inBoot,
+                        expected: step + " disabled",
+                        actual: inBoot
+                            ? "disabled" : "absent"),
+                    UITestAssertion(
+                        name: "launch_bridgeops_line",
+                        pass: launchLine,
+                        expected:
+                            "LAUNCH bridgeOps="
+                            + cid,
+                        actual: launchLine
+                            ? "present" : "missing"),
+                    UITestAssertion(
+                        name: "applied_counted",
+                        pass: (launches?.intValue
+                            ?? 0) >= 1,
+                        expected: ">=1",
+                        actual: launches.map {
+                            "\($0.intValue)"
+                        } ?? "none"),
+                ]
+                out.ok = inBoot && launchLine
+                    && (launches?.intValue ?? 0)
+                        >= 1
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "revoke after reopen + "
+                    + "confirm inactive"
+            ) { ctx, done in
+                let phaseA = ctx.detail["phaseA"]
+                    as? [String: Any] ?? [:]
+                let cid = phaseA["commandId"]
+                    as? String ?? ""
+                var out = BridgeScenarioStepOutcome()
+                switch BridgeOpsCommandTools
+                    .revoke(["commandId": cid]) {
+                case .success:
+                    let st = BridgeOpsCommandTools
+                        .status(
+                            ["commandId": cid])
+                    ctx.conclusion = [
+                        "verdict":
+                            "drill_complete",
+                        "foundAfterRevoke":
+                            (st["found"]
+                                as? String)
+                                ?? "none",
+                    ]
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "revoked_terminal",
+                            pass: (st["found"]
+                                as? String)
+                                == "terminal",
+                            expected: "terminal",
+                            actual: (st["found"]
+                                as? String)
+                                ?? "none"),
+                    ]
+                    out.ok = (st["found"]
+                        as? String) == "terminal"
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "revoke failed: "
+                        + e.code
+                }
+                done(out)
+            },
+        ]
+    }
+
+    // ── cache_clear_drill（ops，单会话，M3c
+    // 条件项转正）──
+    // 经 rescue_clear_caches 的内部实现函数同
+    // 路清理（场级两段在受理层）；断言三件：
+    // 清后字节不增、动作留痕同名、数据面零触
+    // 碰（libraryHash 由引擎卫生对账兜底）。
+
+    private static func cacheClearDrillSteps()
+        -> [BridgeScenarioStep] {
+        [
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "clear caches (internal "
+                    + "rescue_clear_caches)"
+            ) { ctx, done in
+                let p = BridgeOpsTools
+                    .rescueClearCaches()
+                let before = (p["beforeBytes"]
+                    as? NSNumber)?.int64Value ?? -1
+                let after = (p["afterBytes"]
+                    as? NSNumber)?.int64Value ?? -1
+                ctx.measurements["cache"] = [
+                    "beforeBytes": before,
+                    "afterBytes": after,
+                    "freedBytes":
+                        (p["freedBytes"]
+                            as? NSNumber)?
+                            .int64Value ?? 0,
+                ]
+                let sentinel = LaunchSentinelStore
+                    .load()
+                ctx.conclusion = [
+                    "verdict": "drill_complete",
+                    "lastRescueAction":
+                        sentinel.lastRescueAction,
+                ]
+                var out = BridgeScenarioStepOutcome()
+                out.assertions = [
+                    UITestAssertion(
+                        name: "cleared_flag",
+                        pass: (p["cleared"]
+                            as? Bool) == true,
+                        expected: "true",
+                        actual: (p["cleared"]
+                            as? Bool) == true
+                            ? "true" : "false"),
+                    UITestAssertion(
+                        name: "after_not_greater",
+                        pass: before >= 0
+                            && after >= 0
+                            && after <= before,
+                        expected: "after <= before",
+                        actual: "\(after) <= "
+                            + "\(before)"),
+                    UITestAssertion(
+                        name: "action_recorded",
+                        pass: sentinel
+                            .lastRescueAction
+                            == "cache-clear",
+                        expected: "cache-clear",
+                        actual: sentinel
+                            .lastRescueAction),
+                ]
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+        ]
     }
 }
 

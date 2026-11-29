@@ -325,12 +325,12 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 |---|---|---|---|---|
 | LCH-01 | 冷启健康（SMOKE/LAUNCH 行、首帧/数据分段） | BR | 桥工具可直判（diag_tail/app_state），历版发版已在做——**固化为发版清单项** | —（发版清单） |
 | LCH-02 | 上次异常收尾检出（哨兵：停在编辑页/疑似强杀） | BR | 构建期 [13]（R13-13..15 锁锚定/墓碑/兜底）；运行判读已实证（0.9.55 卡死会话即由此检出）；现行口径（LCH-02 根治批，fix_launch_verdict_lch02.md）：streak 同一步锚定计数——同一步连续死亡 ≥2 才进安全模式，跨步散射外部终止换锚重计、不合并；加载中挂起留墓碑（suspendedStep）只留痕不计数；残余不可分面：同一步内强杀/jetsam/真崩溃代码上不可分（iOS 无退出原因 API，平台事实），呈现销账点 = 救援页 streak 锚步行 + LAUNCH 行尾注记，终判归真机 Diag 抽样（§7 同族） | —（BK 判读，配合人工强杀） |
-| LCH-03 | 安全模式进入 + 受限集 8 件逐个可用/其余拒 | BR | 计划覆盖（M3 safe_mode_drill，安全模式内腿为助手侧编排，§5 对账） | M3c |
+| LCH-03 | 安全模式进入 + 受限集逐个可用/其余拒 | BR | **已落**（M3c safe_mode_drill 落码 2026-11-29，feat_bridge_m3c.md；安全模式内腿为助手侧编排，§5 对账）；受限集 M3c 起 9 件（rescue_open_readonly 入集） | M3c ✓（运行验收随下版装机） |
 | LCH-04 | 救援页动作（导出诊断/修复启动/清缓存入口） | HM | try_normal 已桥化（M2）；手动救援入口已落（救援完整性批：Diag 页 enterRescueManually、source=manual，BootMode 注记已补 watchdog/manual）；救援页宽屏收窄已落（E-2：720 居中 / WatchdogBar 600）；救援页 UI 操作归人工 + 桥判读留痕 | 人工主 |
-| LCH-05 | 只读打开（R2）态下各面只读口径 | 2L | 构建期 [19]；只读态编辑入口已禁用（审计裁定②：openMemo/createAndOpen 双漏斗 readonlyEntryBlocked 守卫，0.9.58）；只读期桥分发回码一致化单列 LCH-13；场景为 M3c 条件项（只读腿） | M3c（条件） |
-| LCH-06 | 清除可再生缓存（R3 S7，清前/清后字节回读） | BR | 清缓存与只读副本互斥已落（救援完整性批：清缓存跳过只读副本目录）；M3c 条件项（cache_clear_drill，随工具同批） | M3c（条件） |
+| LCH-05 | 只读打开（R2）态下各面只读口径 | 2L | 构建期 [19]；只读态编辑入口已禁用（审计裁定②：openMemo/createAndOpen 双漏斗 readonlyEntryBlocked 守卫，0.9.58）；只读期桥分发回码一致化单列 LCH-13；工具腿 rescue_open_readonly 已落（M3c，安全模式内可调、入受限集）；景内只读腿仍条件项——退出只读唯一路径是正常启动、景内自收口会翻转 bootMode 语义，收口口径未定（feat_bridge_m3c.md 留账） | M3c（条件，工具腿已落） |
+| LCH-06 | 清除可再生缓存（R3 S7，清前/清后字节回读） | BR | 清缓存与只读副本互斥已落（救援完整性批：清缓存跳过只读副本目录）；**已转正落码**（M3c 2026-11-29：工具 rescue_clear_caches + 场景 cache_clear_drill 同批，feat_bridge_m3c.md） | M3c ✓（运行验收随下版装机） |
 | LCH-07 | OPS 双源拉取/合并/bootApplied 收敛 | BR | **已覆盖**（M3a ops_convergence 景已落，跨重启挂起续跑）；生效口径双轨表述与 effectiveScope 回读单列 LCH-14 | M3a ✓ |
-| LCH-08 | OPS 源头发布（改源→回桥确认链） | — | **非场景**：助手侧 runbook（M3 §3.2 例外一），随 M3c 入 CONNECTOR.md；注记：sanitize 不校验 disableSteps 步名合法性（guard 精确匹配、惰性无害），合法性由 ops_validate 事后报——runbook 注记随 LCH-14 一并收口 | M3c（文档） |
+| LCH-08 | OPS 源头发布（改源→回桥确认链） | — | **非场景**：助手侧 runbook（M3 §3.2 例外一），**已入 CONNECTOR.md**（M3c 2026-11-29，「OPS source publishing runbook」节）；注记：sanitize 不校验 disableSteps 步名合法性（guard 精确匹配、惰性无害），合法性由 ops_validate 事后报——runbook 内已明示此步不可省 | M3c ✓（文档） |
 | LCH-09 | 启动看门狗 12s / 快照环留痕 | BR | 构建期 [19] + 救援完整性批（arm 前移 Library.init 末尾、脱离 ListView.onAppear 依赖，R13 组锚）；桥工具可直判留痕；注记：12s 阈值不随库量缩放、误伤仅呈现层，enterRescue 前 load 在途标记（inFlight=）为登记候选未落 | —（BK 按需） |
 | LCH-10 | Diag guard 真隔离（初始化环防回归） | BK | 构建期已覆盖（[12]） | — |
 | LCH-11 | 冷启失败路径 SMOKE 行在位（发版清单按 SMOKE 检索不漏计失败冷启） | BK | 构建期已覆盖（救援完整性批：`SMOKE 冷启失败` 行与成功行同前缀同格式，verify R13-12；首帧双口径注记同批落） | —（发版清单） |
@@ -349,7 +349,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | BRG-04 | 两段提交全链（令牌绑定/60s 过期/异参拒绝） | BR | 构建期 [16]；运行级全链判读缺口 | M3b（永删段景内继承验） |
 | BRG-05 | 写安全底座（快照先行/幂等回放/docHash 守卫/写后回读） | BR | 构建期 [16]；运行级由 M3b 两景验 | M3b |
 | BRG-06 | manifestHash 三方对账（App/中继/连接器逐名一致） | BR | 桥工具可直判（bridge_status），0.9.54/55 已实证——**固化为发版清单项** | —（发版清单） |
-| BRG-07 | 安全模式受限分发（8 件集外一律 safe_mode_limited） | BR | 构建期 [16]；运行级随 LCH-03 景验 | M3c |
+| BRG-07 | 安全模式受限分发（集外一律 safe_mode_limited） | BR | 构建期 [16]；运行级随 LCH-03 景验；受限集 M3c 起 9 件（rescue_open_readonly 入集，B16-14 改判） | M3c ✓（落码） |
 | BRG-08 | 在席守卫三处（删块/移块/软删，在席即拒不分脏净） | BR | 构建期 [25]；运行判读缺口 | M3b（两景内顺带）+ BK 抽样 |
 | BRG-09 | uitest 作业面自检（并发门/漂移检测/复原链/卫生对账本身可信） | UI | 落码 + [25]；运行级验收已执行（0.9.57 真机 S1 两遍）：两遍同点 step_failed 定性为产品缺陷（EDT-05）已根治，**复跑两遍待 0.9.58 装后**（U2 开工门） | U1 验收（复跑待行） |
 | BRG-10 | scenarios 引擎自检（journal 落盘/跨重启续跑/run 互斥） | BR | **已覆盖**（M3a 引擎已落：journal 落盘/跨重启续跑/互斥锁，verify [27]；清单 31→35 件） | M3a ✓ |
@@ -573,9 +573,9 @@ S3 的对账附于表后。
 | `drag_semantic_reorder`（M3b） | EDT-24 的数据面 / BRG-08 | **保留·桥层为主**。与 U3 `drag_pickup_statemachine` 边界点名：本景验**语义块序与落盘**（经 editor_move_block 内部路径），U3 验**拾起后的编辑器状态机**（经 DragPress 回调）——同为「拖拽」但入口、证据面完全不同，各记一行。与 BRG-08 的关系：本景运行即顺带验在席守卫（重开腿经导航通道）。**2026-11-28 状态：已落码**，运行验收随 0.9.64 装后行 |
 | `create_transition`（M3b） | EDT-02 / HOM-12（桥腿） | **保留·桥层**。其 settle 解析依赖 metrics_create_settle——M3 §8.6 留主线裁的归批问题，**本矩阵裁定：随 M3a 补出**（与 M3 方案建议一致；U3 只管 drag trace 一件，不再捆绑）。**2026-11-28 状态：已落码**（护栏 degraded 口径），运行验收随 0.9.64 装后行 |
 | `snapshot_restore_drill`（M3b） | DAT-04（运行腿）/ BRG-05 | **保留·桥层**。与构建期 core backup 测试分工：cargo 验格式往返，本景验真机快照→恢复→verifyStore 全链。**2026-11-28 状态：已落码转正**——工具 `backup_restore_snapshot` 已落（清单 37 件/分发三集/内部同路恢复，定案 impl_bridge_backup_restore.md），本景步表已建（自取快照→软删变更→哈希守卫→内部同路恢复→三面断言），availability 改现形 `arm_required`（武装门，§8 风险 3）、run 未武装即拒；运行验收（连跑两遍口径）随下版装机后行 |
-| `safe_mode_drill`（M3c） | LCH-03 / BRG-07 / LCH-05（只读腿条件项） | **保留·桥层（跨模式）**。安全模式内自检腿维持助手侧编排例外（M3 §3.2 例外二）；只读打开腿维持条件项，随 R2 既有落地直接可加，不再等前置 |
-| `ops_command_drill`（M3c） | —（运维命令本体未入矩阵行，属 M3c 工具批） | **保留·桥层**。前置不变：桥运维命令四件先落地 |
-| 条件项 `cache_clear_drill`（M3c） | LCH-06 | **保留为条件项**，随 rescue_clear_caches 工具同批转正 |
+| `safe_mode_drill`（M3c） | LCH-03 / BRG-07 / LCH-05（只读腿条件项） | **保留·桥层（跨模式）**。**2026-11-29 状态：已落码**（A 段内部同路布防 + 续跑分判：落入安全模式不判 mismatch；定源被 streak/OPS 抢先时降 partial 结论）。安全模式内自检腿维持助手侧编排例外（M3 §3.2 例外二）；只读打开腿维持条件项（工具已落、景内退出收口口径未定） |
+| `ops_command_drill`（M3c） | —（运维命令本体未入矩阵行，属 M3c 工具批） | **保留·桥层**。**2026-11-29 状态：已落码**（preview→issue→status 主链 + awaitReopen 跨重启消费验 + revoke 关单），随工具批同笔 |
+| `cache_clear_drill`（M3c） | LCH-06 | **已转正落码**（2026-11-29，随 rescue_clear_caches 工具同批；内部同路 + before/after 与哨兵断言） |
 | 例外：OPS 源头发布 runbook | LCH-08 | **维持非场景**（助手侧 runbook，M3 §3.2 例外一），矩阵登记只为防遗忘，不转场景 |
 
 **U 方案三景对账**：S1 = EDT-05（已落，变体与扩展见 EDT-06/07/08）；
@@ -786,6 +786,16 @@ S2 三探针 P1/P2/P3 = EDT-35/EDT-27 与编辑页几何行的技术底座
   不许临场发现）；R2/R3 已落 ✓（0.9.51）。
 - **工作量**：沿 M3 §6.3 估——场景 +300 行 + 运维命令工具批
   （另账）+ [27] 扩运维项。
+- **2026-11-29 状态：已落码**（feat_bridge_m3c.md）：工具批六件
+  入册（清单 37→43 件、manifestHash f03d9c45…），运维命令合并
+  单点 = 源头 ∪ 命令（只收紧构造）、消费点 = 启动判定 + 分发器
+  三处深查；三景注册（注册表 10→13 景）；受限集 8→9 件
+  （rescue_open_readonly 入集，B16-14 改判）；runbook 已入
+  CONNECTOR.md。**未落两项**：① 运维命令离线投递腿——缺配对级
+  共享密钥的既定来源，不发明密码协议，issue 走在线鉴权通道；
+  ② safe_mode_drill 只读腿——工具已落，景内退出收口口径未定，
+  维持条件项。运行验收（装机桥实读 manifestHash + 三景各跑一
+  遍）随下一批出包。
 
 ### 6.8 出包回归子集（每版固定动作，非批）
 

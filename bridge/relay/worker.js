@@ -48,7 +48,12 @@ const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // 件 [metrics_create_settle]；U3 入册：量测一
 // 件 [metrics_drag_trace]；快照恢复批入册：
 // backup_restore_snapshot [ops 层 + 两段提
-// 交]，合计 37 件）。
+// 交]；M3c 入册：运维命令四件 [ops_command_*：
+// preview/status 为 read 级，issue/revoke 为
+// ops 层 + 两段提交] + 救援两件 [rescue_clear_
+// caches / rescue_open_readonly，ops 层 + 两
+// 段提交；open_readonly 仅安全模式可调、入
+// App 安全模式受限集]，合计 43 件）。
 // 场景门归属：scenarios_list / scenarios_get_
 // result / metrics_create_settle /
 // metrics_drag_trace 为 read 级；
@@ -176,6 +181,60 @@ const TOOLS = [
     },
   },
   {
+    name: "ops_command_preview",
+    description: "桥运维命令预检（M3c，read 级，纯校验不落盘不下发）：对单机限时命令的 directive 做规范化，回规范形/哈希/到期时刻、非法步名与不可 guard 的核心步、与当前合并生效集的差异（将新增禁用哪些步 / 是否新增 forceSafe）。命令只能收紧不能放松（与源头指令取并集），核心步点名不可签发。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        directive: { type: "object" },
+        ttlMinutes: { type: "integer", minimum: 1, maximum: 1440 },
+      },
+      required: ["directive"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "ops_command_issue",
+    description: "签发桥运维命令（M3c，运维高危，需 ops 能力位 + 两段提交：先以 dryRun=true 取 actionToken，60 秒内回带执行）。单机限时（TTL ≤ 1440 分钟）、只能收紧：命令落 App 的 diag 域文件，永不改写 OPS 源头缓存，生效 = 源头 ∪ 命令（disableSteps 并集 / forceSafeMode 取或），会话深查即时、启动判定下次启动消费并在 LAUNCH 行留 bridgeOps 摘要。同一设备至多一条活动命令，在位时回 ops_command_active（先 revoke 再签）。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        directive: { type: "object" },
+        ttlMinutes: { type: "integer", minimum: 1, maximum: 1440 },
+        idempotencyKey: { type: "string" },
+        dryRun: { type: "boolean" },
+        actionToken: { type: "string" },
+      },
+      required: ["directive", "idempotencyKey"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "ops_command_revoke",
+    description: "撤销桥运维命令（M3c，运维高危，需 ops 能力位 + 两段提交）。只认活动命令本人 commandId；安全模式内不可调（救援面禁区：远程撤销/放松只能在正常模式或改源头）。撤销后转审计留痕，status 可回读终态。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        commandId: { type: "string" },
+        dryRun: { type: "boolean" },
+        actionToken: { type: "string" },
+      },
+      required: ["commandId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "ops_command_status",
+    description: "桥运维命令状态回读（M3c，read 级）：活动命令（至多一条）的内容、签发 pairing、签发/到期时刻、投递态（delivered/applied）与被启动判定消费的次数，外加最近一条终态（revoked/expired）审计。带 commandId 时附 found 三态判定。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        commandId: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "rescue_try_normal_start",
     description: "安全模式内尝试正常启动（运维高危，需 ops 能力位 + 两段提交：先以 dryRun=true 取 actionToken，60 秒内回带执行）。仅当前处于安全模式时可调；forceSafeMode 仍在位时会在返回中明示。",
     inputSchema: {
@@ -199,6 +258,30 @@ const TOOLS = [
         actionToken: { type: "string" },
       },
       required: ["reason", "idempotencyKey"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "rescue_clear_caches",
+    description: "清除可再生缓存（M3c，运维高危，需 ops 能力位 + 两段提交：先以 dryRun=true 取 actionToken，60 秒内回带执行）。清理清单与救援页 S7 逐字一致（URLCache / Library/Caches / tmp 内本 App 残留，只读副本目录跳过），桥不扩大清单；回清前/清后字节数。安全模式内回 safe_mode_limited（本地救援页覆盖该语境）。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dryRun: { type: "boolean" },
+        actionToken: { type: "string" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "rescue_open_readonly",
+    description: "只读打开资料库（M3c，运维高危，需 ops 能力位 + 两段提交）。仅当前处于安全模式时可调（非安全模式回 not_in_safe_mode），走救援页 S4 同一路径：直开只读句柄（direct），失败回退副本模式（copy），源库零触碰。进入只读态后全部写工具回 read_only_mode，退出唯一路径为正常启动。本工具在 App 安全模式受限集内（出安全模式方向的救援动作）。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        dryRun: { type: "boolean" },
+        actionToken: { type: "string" },
+      },
       additionalProperties: false,
     },
   },
@@ -491,7 +574,7 @@ const TOOLS = [
   },
 ];
 const TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
-const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot"]);
+const OPS_SCOPE_TOOLS = new Set(["ops_refresh", "notes_delete_permanent", "rescue_try_normal_start", "rescue_arm_safe_mode", "backup_restore_snapshot", "ops_command_issue", "ops_command_revoke", "rescue_clear_caches", "rescue_open_readonly"]);
 const WRITE_SCOPE_TOOLS = new Set([
   "settings_set_language", "settings_set_toggle", "settings_clear_weather_key",
   "notes_soft_delete", "notes_restore_deleted",

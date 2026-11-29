@@ -2076,11 +2076,12 @@ else
   bad "B16-2 默认关/凭据落点不对"
 fi
 # B16-3 工具集边界（M3a 改写，U3 批增补，
-# 快照恢复批再增补）：
-# 协议清单 37 件逐名在 BPROTO（M2 的 22 +
+# 快照恢复批再增补，M3c 批再增补）：
+# 协议清单 43 件逐名在 BPROTO（M2 的 22 +
 # 在席 4 + uitest 4 + rescue_arm_safe_mode 1
 # + M3a 场景 3 + 量测 1 + metrics_drag_trace
-# 1 + backup_restore_snapshot 1）；正文级 4 名（待端到端加密专项评
+# 1 + backup_restore_snapshot 1 + M3c 运维
+# 命令 4 + M3c 救援 2）；正文级 4 名（待端到端加密专项评
 # 审，方案 §12.1/附录 B.3）在桥文件与中继的
 # 代码行零注册（注释提及不算，与 [2] 的代码
 # 行口径一致）。
@@ -2088,8 +2089,11 @@ toolsok=1
 for t in bridge_status app_state diag_tail \
          diag_search notes_list notes_search notes_get \
          ops_get_effective ops_get_sources ops_refresh \
-         ops_validate rescue_status \
+         ops_validate ops_command_preview \
+         ops_command_issue ops_command_revoke \
+         ops_command_status rescue_status \
          rescue_try_normal_start rescue_arm_safe_mode \
+         rescue_clear_caches rescue_open_readonly \
          settings_get \
          settings_set_language settings_set_toggle \
          settings_clear_weather_key notes_soft_delete \
@@ -2112,7 +2116,7 @@ for t in notes_create editor_insert_block \
   echo "$bcode" | grep -q "\"$t\"" && forbidok=0
 done
 if [ "$toolsok" = 1 ] && [ "$forbidok" = 1 ]; then
-  ok "B16-3 工具清单 37 件齐全、正文级未评审工具零注册"
+  ok "B16-3 工具清单 43 件齐全、正文级未评审工具零注册"
 else
   bad "B16-3 工具清单漂移或未开放工具混入注册"
 fi
@@ -2246,33 +2250,38 @@ else
   bad "B16-13 幂等/守卫机制缺失"
 fi
 # B16-14 安全模式受限集（M2，方案 §9.6 八件逐
-# 名）；try_normal 桥路径：非安全模式拒绝 +
-# via=bridge 标记 + 救援动作留痕同点。
+# 名；M3c 改判九件：rescue_open_readonly 入
+# 集——出安全模式方向的救援动作、与 try_
+# normal 同族，其语境只在安全模式、不入集
+# 永不可达；运维命令签发/撤销与清缓存仍在
+# 集外，见 feat_bridge_m3c.md）；try_normal
+# 桥路径：非安全模式拒绝 + via=bridge 标记
+# + 救援动作留痕同点。
 safeset=$(sed -n '/static let safeLimitedTools/,/\]/p' "$BTOOLS" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort | tr '\n' ' ')
-if [ "$safeset" = "app_state bridge_status diag_search diag_tail ops_get_effective ops_refresh rescue_status rescue_try_normal_start " ] \
+if [ "$safeset" = "app_state bridge_status diag_search diag_tail ops_get_effective ops_refresh rescue_open_readonly rescue_status rescue_try_normal_start " ] \
    && has 'code: "not_in_safe_mode"' "$BOPS" \
    && has 'RESCUE action normal-retry via=bridge' "$BOPS" \
    && has 'recordRescueAction("normal-retry")' "$BOPS"; then
-  ok "B16-14 受限集 §9.6 八件 + try_normal 桥路径留痕"
+  ok "B16-14 受限集九件（§9.6 八件 + M3c 只读打开）+ try_normal 桥路径留痕"
 else
   bad "B16-14 受限集漂移或 try_normal 路径缺失"
 fi
 # B16-15 清单三方一致（仓内两侧）：BPROTO
 # toolNames 与中继 TOOLS 名集合 diff 为空且同
-# 为 37 件（连接器 ALLOWED_TOOLS 已由快照恢
-# 复批同步 backup_restore_snapshot，仓外不
-# 查）。
-# manifestHash 注记：1c2fe22e…（sha256(
-# "2025-06-18|" + 37 名排序连接)，运行时两
+# 为 43 件（连接器 ALLOWED_TOOLS 已由快照恢
+# 复批同步 backup_restore_snapshot、M3c 批
+# 同步运维命令四件与救援两件，仓外不查）。
+# manifestHash 注记：f03d9c45…（sha256(
+# "2025-06-18|" + 43 名排序连接)，运行时两
 # 边计算对账）。
 protonames=$(sed -n '/static let toolNames/,/\]/p' "$BPROTO" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort)
 relaynames=$(awk '/^const TOOLS = \[/{f=1} f{print} f&&/^\];/{exit}' "$RELAY" \
   | grep -o 'name: "[a-z_]*"' | sed 's/name: "//; s/"$//' | sort)
 if [ "$protonames" = "$relaynames" ] \
-   && [ "$(echo "$protonames" | wc -l | tr -d ' ')" = 37 ]; then
-  ok "B16-15 App/中继工具清单一致（37 件，diff 空）"
+   && [ "$(echo "$protonames" | wc -l | tr -d ' ')" = 43 ]; then
+  ok "B16-15 App/中继工具清单一致（43 件，diff 空）"
 else
   bad "B16-15 App/中继工具清单不一致"
 fi
@@ -2538,7 +2547,7 @@ else
   bad "B16-22 漂移文本残留（本次不生效/生效点恒为下次启动）"
 fi
 # B16-24 清单四方对账（偿还批四 C-3，audit_
-# patch_debt §九.4）：B16-3 只验 37 名在 BPROTO
+# patch_debt §九.4）：B16-3 只验 43 名在 BPROTO
 # 在位、B16-15 只对 App↔中继两方——本条立全链
 # 集合恒等（任一方单向多出/漏失即红并点名）：
 # ① 端内 toolNames == 中继 TOOLS == 连接器
@@ -2555,9 +2564,14 @@ fi
 # ⑤ 两段集 ⊆ ops∪uitest 门（两段件必先过能力
 # 门的登记不变量）；⑥ 清单哈希外部锚：以
 # BPROTO 同式（protocolVersion + "|" + 排序名
-# 逗号连接）复算 sha256，须与 0.9.66 装机桥自
-# 办实读的运行时清单哈希全串相等（部署面实证
-# 值，非被测代码自产）。
+# 逗号连接）复算 sha256，须与装机桥自办实读
+# 的运行时清单哈希全串相等（部署面实证值，
+# 非被测代码自产）。锚值沿革：37 件锚
+# 1c2fe22e… 为 0.9.66 装机实读值；M3c 清单
+# 扩 43 件后锚改 f03d9c45…——新值以同一规
+# 范式复算（旧 37 名以同式复算恰回旧锚、方
+# 法自证），待下版装机桥自办实读复核（与快
+# 照批入册时改法一致）。
 B1624OUT=$(python3 - "$BPROTO" "$BTOOLS" "$RELAY" <<'PYEOF'
 import hashlib, os, re, sys
 proto = open(sys.argv[1], encoding="utf-8").read()
@@ -2629,8 +2643,8 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-want_hash = ("1c2fe22e22d3ee08ff4d2ef739098ae8"
-             "5feee0ffd445ef53cd46b7cc0b75639b")
+want_hash = ("f03d9c45b2cd92b61f349aa303bc757e"
+             "082ae6f31c7bcbd9503812bafe5eed84")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"
@@ -4893,13 +4907,15 @@ if [ -f "$BSCEN" ] \
 else
   bad "B27-1 场景文件缺失或构建/传输名单不全"
 fi
-# B27-2 注册表与清单：十景 id 在注册表逐个在
-# 位（M3a 四 + M3b 四 + 快照线回归景二，计数
-# 与注册表条目数一致口径，方案 §7；基数改判
-# 沿革：回归景 snapshot_pending_window_
-# restore 随 fix_snapshot_restore_domains
-# 入册 8→9；snapshot_deleted_rows_restore
-# 随 fix_snapshot_zip_domain 入册 9→10）；
+# B27-2 注册表与清单：十三景 id 在注册表逐个
+# 在位（M3a 四 + M3b 四 + 快照线回归景二 +
+# M3c 运维三，计数与注册表条目数一致口径，
+# 方案 §7；基数改判沿革：回归景 snapshot_
+# pending_window_restore 随 fix_snapshot_
+# restore_domains 入册 8→9；snapshot_
+# deleted_rows_restore 随 fix_snapshot_zip_
+# domain 入册 9→10；M3c 三景随 feat_bridge_
+# m3c 入册 10→13）；
 # 场景三件 + 量测件在 BPROTO 清单（逐名由
 # B16-3 守，本条查注册表侧）。
 regok=1
@@ -4909,12 +4925,14 @@ for s in drag_trace_review weather_settings_flow \
          drag_semantic_reorder create_transition \
          snapshot_restore_drill \
          snapshot_pending_window_restore \
-         snapshot_deleted_rows_restore; do
+         snapshot_deleted_rows_restore \
+         safe_mode_drill ops_command_drill \
+         cache_clear_drill; do
   grep -q "\"$s\"" "$BSCEN" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 10 ]; then
-  ok "B27-2 场景注册表十景齐全（M3a 四 + M3b 四 + 回归景二）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 13 ]; then
+  ok "B27-2 场景注册表十三景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi
@@ -10433,17 +10451,19 @@ if has 'BridgeCreateSettleParser.parseLine' "$BSCEN" \
 else
   bad "B67-5 新建景形态漂移"
 fi
-# B67-6 高危声明：整场两段的景恰四条（删除恢
+# B67-6 高危声明：整场两段的景恰七条（删除恢
 # 复 + 快照恢复 drill + 待删窗恢复回归景 +
-# 已删态行恢复回归景；分发器无参数条件两
-# 段，永删段在场内故整景从严。基数改判沿
-# 革：snapshot_pending_window_restore 随
-# fix_snapshot_restore_domains 入册 2→3；
-# snapshot_deleted_rows_restore 随 fix_
-# snapshot_zip_domain 入册同为全库恢复类高
-# 危 3→4）。
-if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 4 ]; then
-  ok "B67-6 高危声明恰四景（场级两段从严口径）"
+# 已删态行恢复回归景 + M3c 运维三景；分发器
+# 无参数条件两段，永删段在场内故整景从严。
+# 基数改判沿革：snapshot_pending_window_
+# restore 随 fix_snapshot_restore_domains
+# 入册 2→3；snapshot_deleted_rows_restore
+# 随 fix_snapshot_zip_domain 入册同为全库
+# 恢复类高危 3→4；M3c 三景（布防/运维命令
+# 签发/清缓存皆高危段）随 feat_bridge_m3c
+# 入册 4→7）。
+if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 7 ]; then
+  ok "B67-6 高危声明恰七景（场级两段从严口径）"
 else
   bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCEN")）"
 fi
@@ -12936,6 +12956,203 @@ if [ "$HB90OUT" = "HB90 OK" ]; then
   ok "HB90-1/2/3 字重 650 工厂单点（定义恰一/消费恰四）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
 else
   bad "HB90 首页线 B 三项漂移：$HB90OUT"
+fi
+echo "[90] 桥 M3c 运维打通（feat_bridge_m3c：运维命令四件 + 救援两件 + 运维三景；清单 43 件的四方对账归 [16] B16-3/15/24、本组锁机制面）"
+# MC90-1/2 命令存储/合并单点/消费点（python
+# 取段）：merged 并集语义（步并集 + forceSafe
+# 取或、无放松路径）、到期收口、三态 BRIDGEOPS
+# 打点、判定消费记账；启动判定合并在 boot
+# Applied 赋值后 + LAUNCH bridgeOps 摘要行；
+# ops_get_effective 命令层并列；分发器深查三
+# 处走 effectiveNow 合并口径。
+MC90OUT=$(python3 - "$BOPS" "$BTOOLS" "$SRC" <<'PYEOF'
+import sys
+ops = open(sys.argv[1], encoding="utf-8").read()
+tools = open(sys.argv[2], encoding="utf-8").read()
+src = open(sys.argv[3], encoding="utf-8").read()
+problems = []
+for frag in ["bridge-ops-command.json",
+             "bridge-ops-command-book.json",
+             "bridge-ops-command-audit.json",
+             "enum BridgeOpsCommandStore",
+             "BRIDGEOPS issued id=",
+             "BRIDGEOPS applied id=",
+             "BRIDGEOPS revoked id=",
+             "BRIDGEOPS expired id=",
+             "func noteAppliedAtLaunch()",
+             '"bridgeCommand"', '"effectiveMerged"',
+             'code: "ops_command_active"',
+             'code: "command_not_found"']:
+    if frag not in ops:
+        problems.append("BOPS missing: " + frag)
+a = ops.find("static func merged(")
+seg = ops[a:a + 900] if a >= 0 else ""
+if not seg:
+    problems.append("merged() missing")
+else:
+    if "out.disableSteps.append" not in seg:
+        problems.append("merged lacks step union")
+    if "|| cmd.directive.forceSafeMode" not in seg:
+        problems.append("merged lacks forceSafe OR")
+    if "removeAll" in seg or ".subtract" in seg:
+        problems.append("merged has a relax path")
+    if "OpsDirectives.cachePath" in ops[
+            ops.find("enum BridgeOpsCommandStore"):]:
+        problems.append("command store writes "
+                        "source cache")
+j = src.find("private func judgePreviousLaunch()")
+jseg = src[j:j + 1500] if j >= 0 else ""
+if "bootAppliedOps = OpsDirectives.cached()" \
+        not in jseg:
+    problems.append("judge anchor line drifted")
+if "noteAppliedAtLaunch()" not in jseg:
+    problems.append("judge lacks command merge")
+if "LAUNCH bridgeOps=" not in jseg:
+    problems.append("judge lacks LAUNCH summary")
+if tools.count(
+        "BridgeOpsCommandStore.effectiveNow()") < 3:
+    problems.append("dispatcher merged checks < 3")
+if problems:
+    print("MC90-1/2 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("MC90-1/2 OK")
+PYEOF
+)
+if [ "$MC90OUT" = "MC90-1/2 OK" ]; then
+  ok "MC90-1/2 运维命令存储/合并单点（并集+取或、无放松）+ 到期收口 + 判定消费/LAUNCH 摘要 + 分发深查合并口径"
+else
+  bad "MC90-1/2 运维命令机制漂移：$MC90OUT"
+fi
+# MC90-3/4 门集与救援实装（python 集提取）：
+# ops 门/两段集恰含 M3c 四件、preview/status
+# 不入 ops 门（read 级）、issue 入 dataWrite
+# 取幂等、受限集只收 open_readonly 一件；
+# 清缓存走 RescueCacheCleaner 同面、只读打
+# 开走 enterReadOnly + 安全模式守卫。
+MC90BOUT=$(python3 - "$BTOOLS" "$BOPS" "$RESCUE" <<'PYEOF'
+import re, sys
+tools = open(sys.argv[1], encoding="utf-8").read()
+ops = open(sys.argv[2], encoding="utf-8").read()
+rescue = open(sys.argv[3], encoding="utf-8").read()
+problems = []
+
+def quoted(seg):
+    return set(re.findall(r'"([a-z_]+)"', seg))
+
+def app_set(name):
+    start = re.search(
+        r"static let " + name + r": Set<String>",
+        tools).start()
+    ends = [i for i in (
+        tools.find("\n    ]", start),
+        tools.find("\n        ])", start)) if i > 0]
+    seg = tools[start:min(ends)]
+    out = quoted(seg)
+    ref = re.search(r"(\w+)\.union", seg)
+    if ref:
+        out |= app_set(ref.group(1))
+    return out
+
+m3c_ops = {"ops_command_issue", "ops_command_revoke",
+           "rescue_clear_caches",
+           "rescue_open_readonly"}
+if not m3c_ops <= app_set("opsScopeTools"):
+    problems.append("ops scope missing M3c tools")
+if not m3c_ops <= app_set("twoStageTools"):
+    problems.append("two-stage missing M3c tools")
+if "ops_command_issue" not in app_set(
+        "dataWriteTools"):
+    problems.append("issue not in dataWriteTools")
+if {"ops_command_preview", "ops_command_status"} \
+        & app_set("opsScopeTools"):
+    problems.append("preview/status in ops scope "
+                    "(must stay read-level)")
+limited = app_set("safeLimitedTools")
+if "rescue_open_readonly" not in limited:
+    problems.append("open_readonly not in "
+                    "safe-limited set")
+if {"ops_command_issue", "ops_command_revoke",
+        "rescue_clear_caches"} & limited:
+    problems.append("command/clear tools leaked "
+                    "into safe-limited set")
+for frag in ["RescueCacheCleaner.measure()",
+             "RescueCacheCleaner.clear()",
+             'recordRescueAction("cache-clear")',
+             "library.enterReadOnly()",
+             'recordRescueAction("readonly")',
+             'code: "not_in_safe_mode"',
+             'code: "readonly_open_failed"']:
+    if frag not in ops:
+        problems.append("BOPS missing: " + frag)
+if "static func measure()" not in rescue \
+        or "static func clear()" not in rescue:
+    problems.append("cleaner single source moved")
+for name in ["ops_command_preview",
+             "ops_command_issue",
+             "ops_command_revoke",
+             "ops_command_status",
+             "rescue_clear_caches",
+             "rescue_open_readonly"]:
+    if 'case "' + name + '":' not in tools:
+        problems.append("dispatch case missing: "
+                        + name)
+if problems:
+    print("MC90-3/4 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("MC90-3/4 OK")
+PYEOF
+)
+if [ "$MC90BOUT" = "MC90-3/4 OK" ]; then
+  ok "MC90-3/4 M3c 门集（ops/两段/dataWrite/受限集单收只读打开）+ 救援两件同面实装 + 六件分发 case"
+else
+  bad "MC90-3/4 门集/救援实装漂移：$MC90BOUT"
+fi
+# MC90-5/6 三景接线与续跑预期（python 取段）：
+# 注册↔分发恒等由 B27-10 守（crossRestart 集
+# == resume 集），本条锁 M3c 具体面：三景步
+# 函数齐、续跑预期两处按景分判（modeflip 跨
+# 会话豁免 + 安全重开留 awaiting）、点名步受
+# 理层验 guardable、内部同路调用点齐。
+MC90COUT=$(python3 - "$BSCEN" <<'PYEOF'
+import sys
+scen = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+for frag in ["safeModeDrillMainSteps",
+             "safeModeDrillResumeSteps",
+             "opsCommandDrillMainSteps",
+             "opsCommandDrillResumeSteps",
+             "cacheClearDrillSteps",
+             "BridgeOpsCommandTools.issue(",
+             '.revoke(["commandId": cid])',
+             ".preview([",
+             ".rescueClearCaches()",
+             ".rescueArmSafeMode([",
+             "let audit = BridgeSafeModeArmStore",
+             ".loadAudit()",
+             "reason=safe_mode_expected"]:
+    if frag not in scen:
+        problems.append("BSCEN missing: " + frag)
+ev = scen[scen.find("private func evaluateResume"):]
+ev = ev[:ev.find("private func retryResumeLater")]
+if ev.count('"safe_mode_drill"') < 2:
+    problems.append("resume expectation branches "
+                    "< 2 for safe_mode_drill")
+vp = scen[scen.find("static func validateParams"):]
+vp = vp[:vp.find("static func availability")]
+if "ops_command_drill" not in vp \
+        or "guardableOpsSteps" not in vp:
+    problems.append("stepName guardable check "
+                    "missing in validateParams")
+if problems:
+    print("MC90-5/6 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("MC90-5/6 OK")
+PYEOF
+)
+if [ "$MC90COUT" = "MC90-5/6 OK" ]; then
+  ok "MC90-5/6 运维三景步表/内部同路 + 续跑按景分判 + 点名步 guardable 受理验"
+else
+  bad "MC90-5/6 三景接线漂移：$MC90COUT"
 fi
 
 echo

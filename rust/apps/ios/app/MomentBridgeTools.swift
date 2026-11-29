@@ -35,13 +35,20 @@ final class BridgeDispatcher {
         "editor_focus_block",
         "editor_save_now",
     ]
-    /// ops 层工具：须 ops 能力位。
+    /// ops 层工具：须 ops 能力位。M3c 增补：
+    /// 运维命令签发/撤销与救援两件（清缓存/
+    /// 只读打开）；preview/status 为 read 级
+    /// 不入本集（与 ops_validate 同口径）。
     static let opsScopeTools: Set<String> = [
         "ops_refresh",
         "notes_delete_permanent",
         "rescue_try_normal_start",
         "rescue_arm_safe_mode",
         "backup_restore_snapshot",
+        "ops_command_issue",
+        "ops_command_revoke",
+        "rescue_clear_caches",
+        "rescue_open_readonly",
     ]
     /// UI 自检驱动工具（U 批，方案
     /// plan_ui_selftest_driver.md §2.2）：全件
@@ -63,17 +70,30 @@ final class BridgeDispatcher {
             "notes_delete_permanent",
             "rescue_arm_safe_mode",
             "backup_restore_snapshot",
+            // M3c：运维命令签发写 diag 域命令
+            // 文件（不写库），入集只取幂等回放
+            // + 只读门 + 禁桥门三项辖面（与布
+            // 防同为 ops 高危两段件的管线口径；
+            // 快照先行对 diag 域写无意义，记账
+            // 走 operations.jsonl 同账）。
+            "ops_command_issue",
         ])
     /// 两段提交工具（方案 §7.3）：先 dryRun 取得
     /// 绑定工具名 + 参数哈希的一次性 actionToken，
     /// 60 秒内回带执行；缺/错/过期一律
-    /// confirmation_required。
+    /// confirmation_required。M3c 增补运维命令
+    /// 签发/撤销与救援两件（方案 §6.2b/§6.3
+    /// 逐件标两段）。
     static let twoStageTools: Set<String> = [
         "notes_delete_permanent",
         "rescue_try_normal_start",
         "rescue_arm_safe_mode",
         "backup_restore_snapshot",
         "uitest_run",
+        "ops_command_issue",
+        "ops_command_revoke",
+        "rescue_clear_caches",
+        "rescue_open_readonly",
     ]
     /// 实况长操作集（权限批 §5.3）：快照/恢复/硬删
     /// 类在执行开始起 Live Activity、回执时收口；
@@ -84,7 +104,17 @@ final class BridgeDispatcher {
         "notes_restore_deleted",
         "backup_restore_snapshot",
     ]
-    /// 受限分发器可用集（方案 §9.6）。
+    /// 受限分发器可用集（方案 §9.6 八件 +
+    /// M3c 增补一件）：rescue_open_readonly
+    /// 是出安全模式方向的救援动作（安全模式
+    /// →只读浏览态），与 rescue_try_normal_
+    /// start 同族——其使用语境只在安全模式，
+    /// 不入集则工具永不可达，故随 M3c 入集
+    /// （九件，B16-14 同步改判）。运维命令签
+    /// 发/撤销与清缓存不入集：签发/撤销在安
+    /// 全模式内属救援面禁区 5（远程解除/放
+    /// 松），清缓存的安全模式语境由本地救援
+    /// 页覆盖。
     static let safeLimitedTools: Set<String> = [
         "bridge_status",
         "app_state",
@@ -94,6 +124,7 @@ final class BridgeDispatcher {
         "ops_refresh",
         "rescue_status",
         "rescue_try_normal_start",
+        "rescue_open_readonly",
     ]
 
     private var actionTokens: [String: (
@@ -145,11 +176,14 @@ final class BridgeDispatcher {
                 message: "ops_get_sources is relay-executed"))
             return
         }
-        // 受限形态：安全模式，或当前会话新拉到的指
-        // 令已置 forceSafeMode（写面先于读面收紧，
-        // 方案 §9.6 纵深防御）。
+        // 受限形态：安全模式，或合并指令（源头缓
+        // 存 ∪ 未到期桥命令，M3c 合并单点）已置
+        // forceSafeMode（写面先于读面收紧，方案
+        // §9.6 纵深防御——§9.6 明文分发前复查合
+        // 并指令，本批起三处深查同走合并口径）。
         let limited = (library?.bootIsSafe ?? false)
-            || OpsDirectives.cached().forceSafeMode
+            || BridgeOpsCommandStore.effectiveNow()
+                .forceSafeMode
         if limited, !Self.safeLimitedTools.contains(name) {
             fail(BridgeToolError(
                 code: "safe_mode_limited",
@@ -231,7 +265,7 @@ final class BridgeDispatcher {
                         + "is unavailable"))
                 return
             }
-            if OpsDirectives.cached()
+            if BridgeOpsCommandStore.effectiveNow()
                 .isDisabled(OpsStep.bridge) {
                 fail(BridgeToolError(
                     code: "ops_disabled",
@@ -260,7 +294,7 @@ final class BridgeDispatcher {
                         + "write tools are unavailable"))
                 return
             }
-            if OpsDirectives.cached()
+            if BridgeOpsCommandStore.effectiveNow()
                 .isDisabled(OpsStep.bridge) {
                 fail(BridgeToolError(
                     code: "ops_disabled",
@@ -446,6 +480,41 @@ final class BridgeDispatcher {
             // （布防标记落 diag 域，不经库）。
             switch BridgeOpsTools.rescueArmSafeMode(
                 args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "ops_command_preview":
+            switch BridgeOpsCommandTools.preview(
+                args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "ops_command_issue":
+            // 库在位已由 dataWriteTools 前置门守
+            // （命令文件落 diag 域，不经库）。
+            switch BridgeOpsCommandTools.issue(
+                args,
+                pairingId: coordinator.pairingId
+                    ?? "") {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "ops_command_revoke":
+            switch BridgeOpsCommandTools.revoke(
+                args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "ops_command_status":
+            ok(BridgeOpsCommandTools.status(args))
+        case "rescue_clear_caches":
+            ok(BridgeOpsTools.rescueClearCaches())
+        case "rescue_open_readonly":
+            guard let library else {
+                fail(.libraryUnavailable); return
+            }
+            switch BridgeOpsTools.rescueOpenReadonly(
+                library: library) {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
