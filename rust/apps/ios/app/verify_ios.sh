@@ -11303,7 +11303,12 @@ fi
 # 请求 / 去系统设置），字形 PermGuideGlyph
 # 全页同一枚（定义 1、实例化仅 actionMark 内
 # 1 处），无障碍标签经 accessibilityLabel
-# 保留原文语义，玻璃圆形态在位。
+# 保留原文语义。
+# 改判（fix_permissions_page，用户 2026-11-
+# 29 明令）：玻璃圆包裹退役——pill 玻璃在
+# PERMF 内应为零残留（原 = 1 锁「玻璃圆形态
+# 在位」同行改判 = 0，棘轮同行改字净 0）；
+# 字形裸呈、36 占位盒恒定（盒锁见 PP127-1）。
 if [ "$(grep -c 'pillLabel' "$PERMF")" = 0 ] \
    && [ "$(grep -c 'private var f13' "$PERMF")" = 0 ] \
    && [ "$(grep -c 'func actionMark' "$PERMF")" = 1 ] \
@@ -11311,10 +11316,10 @@ if [ "$(grep -c 'pillLabel' "$PERMF")" = 0 ] \
    && [ "$(grep -c 'struct PermGuideGlyph: Shape' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'PermGuideGlyph()' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'accessibilityLabel(label)' "$PERMF")" = 1 ] \
-   && [ "$(grep -c 'glassControl(radius: Radius.pill)' "$PERMF")" = 1 ]; then
-  ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚）"
+   && [ "$(grep -c 'glassControl(radius: Radius.pill)' "$PERMF")" = 0 ]; then
+  ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
 else
-  bad "PU60-3 动作标示形态漂移（文字胶囊回潮或字形不统一）"
+  bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮
 # （RowPressStyle radius 0）恰一，胶囊不再自

@@ -795,7 +795,7 @@ struct PermissionsView: View {
     /// 动作标示（用户 2026-11-28 装机反馈改判，
     /// 取代 fix_permissions_uiux 的文字胶囊）：
     /// 「请求」与「去系统设置」文字一律退役，全
-    /// 页动作行统一为玻璃圆 + SVG 引导字形
+    /// 页动作行统一为 SVG 引导字形
     /// （PermGuideGlyph）一枚——尺寸/视觉重量与
     /// 设置族图标列对齐（字形 f16 喂点、描边主
     /// 文字色）。本体不是按钮——点按由整行钮承
@@ -804,6 +804,11 @@ struct PermissionsView: View {
     /// （请求 / 去系统设置，与日志页导出图钮先
     /// 例同口径：图钮呈现、accessibilityLabel
     /// 留原文），实况行深链动作本身不变。
+    /// 圆形包裹退役（用户 2026-11-29 改判）：
+    /// 原玻璃圆底（36 盒 + pill 玻璃）去除、字
+    /// 形裸呈；占位盒 36×36 恒定不摘——去包裹
+    /// 只摘底形，行高/尾随间距/字形视觉重心
+    /// （盒心）逐值不变。
     private func actionMark(label: String) -> some View {
         PermGuideGlyph()
             .stroke(T.textMain, style: StrokeStyle(
@@ -811,7 +816,6 @@ struct PermissionsView: View {
                 lineJoin: .round))
             .frame(width: f16, height: f16)
             .frame(width: 36, height: 36)
-            .glassControl(radius: Radius.pill)
             .accessibilityLabel(label)
     }
 
