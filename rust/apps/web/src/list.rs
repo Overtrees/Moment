@@ -1159,8 +1159,18 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
         });
     }));
     let _ = gen.read();
+    // 渲染体同步探查（fix_web_firstframe_sync_seed，
+    // 与 BlobMedia 同点同理）：信号为空时在渲染体以
+    // 现行 (fid, gen) 直查共享缓存，命中即首帧带 src
+    // 的 img、不先行提交空占位 div（probe_img_first-
+    // frame ④ 红态：回列先插 div.img-cover、约 3ms
+    // 后才被 img 替换）。
+    let url_state = url.read().clone().or_else(|| {
+        crate::blocks::cached_media(&file_id, *gen.peek())
+            .map(|(u, _)| u)
+    });
     rsx! {
-        if let Some(u) = url.read().as_ref() {
+        if let Some(u) = url_state.as_ref() {
             // draggable=false：封面为真实 IMG 后，鼠标按下拖动会触发
             // 浏览器原生图片拖拽（dragstart+pointercancel）劫持行左滑
             // 手势；禁原生拖拽使指针事件完整归行手势（probe_root_dim ③ 锁）。
