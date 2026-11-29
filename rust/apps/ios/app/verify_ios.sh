@@ -61,6 +61,10 @@ FACE=MomentImageFace.swift
 # 取段来源）：限高算式令牌 + 实测内容高派生
 # 帧高的内滚构件 + 量测回写面。
 CAPF=MomentCappedScroll.swift
+# 上帝文件拆分第一步新文件（[90] 取段来源）：
+# 天气服务 WeatherService 自 MomentApp.swift
+# 整段迁出（纯搬移、行为等价）。
+WEATHER=MomentWeather.swift
 # 补丁债偿还批一新文件（[71] 取段来源）：入树
 # 等待共享工具（逐帧复查单点）。
 TREEWAIT=MomentTreeWait.swift
@@ -816,26 +820,33 @@ for p in sorted(app.glob("*.swift")):
     diag_spans = call_spans(
         text, r"DiagLog\.shared\.log(?:Once)?\(")
     fspans = []
+    # 拆分第一步沿革：FUNC_SPANS 归类原仅对
+    # MomentApp.swift 计算——cityToCn/caiyun-
+    # Condition 随 WeatherService 迁出后，其字
+    # 面量在新文件失去归类。改判为全文件计算
+    # FUNC_SPANS 函数段（归类口径不变：命名函
+    # 数段内字面量恒归类）；seedMemos 段仍仅
+    # MomentApp.swift。
+    for fn in FUNC_SPANS:
+        s = func_span(text, fn)
+        if s: fspans.append((fn, s))
     if p.name == "MomentApp.swift":
-        for fn in FUNC_SPANS:
-            s = func_span(text, fn)
-            if s: fspans.append((fn, s))
         sd = decl_array_span(text, "seedMemos")
         if sd: fspans.append(("seedMemos", sd))
     lines = text.splitlines()
     for val, st, en, ln in literals(text):
         if not CJK.search(val): continue
         if any(a <= st < b for a, b in diag_spans): continue
+        hit = next((fn for fn, (a, b) in fspans
+                    if a <= st < b), None)
+        if hit:
+            if hit in ("applyInlineSlash", "applyLink") \
+                    and val not in TEMPLATE_VALUES \
+                    and not val.startswith("[链接文字]("):
+                unclassified.append(
+                    (p.name, ln, val[:50]))
+            continue
         if p.name == "MomentApp.swift":
-            hit = next((fn for fn, (a, b) in fspans
-                        if a <= st < b), None)
-            if hit:
-                if hit in ("applyInlineSlash", "applyLink") \
-                        and val not in TEMPLATE_VALUES \
-                        and not val.startswith("[链接文字]("):
-                    unclassified.append(
-                        (p.name, ln, val[:50]))
-                continue
             if val in AUTONYMS: continue
             if val in PH_TEMPLATES: continue
             if val in PLATFORM_NAMES: continue
@@ -2413,7 +2424,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 36 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -3079,10 +3090,12 @@ else
 fi
 # W18-3 来源派生单一真源 + bundle 进程级缓存：
 # keySource/customKey/bundleKeys 三件齐，key() 走派生。
-if has 'enum KeySource' "$SRC" \
-   && has 'static func keySource' "$SRC" \
-   && has 'static func customKey' "$SRC" \
-   && has 'private static let bundleKeys' "$SRC"; then
+# （拆分第一步改指：WeatherService 已迁 MomentWeather
+# .swift，本组取段来源随迁为 $WEATHER，锁内容不变。）
+if has 'enum KeySource' "$WEATHER" \
+   && has 'static func keySource' "$WEATHER" \
+   && has 'static func customKey' "$WEATHER" \
+   && has 'private static let bundleKeys' "$WEATHER"; then
   ok "W18-3 keySource 派生 + bundleKeys 单次缓存 在位"
 else
   bad "W18-3 keySource/缓存缺失（状态判据可能分叉或重复读盘）"
@@ -3204,7 +3217,9 @@ fi
 # W18-10 失效单点本体四件（设计 W18-9 顺延）：
 # 世代自增 / 清呈现 now=nil / 删缓存 / 主动
 # 重拉 refreshIfNeeded + Diag 失效行在位。
-INV=$(awk '/func invalidateAfterKeyChange/,/^    }/' "$SRC")
+# （拆分第一步改指：取段来源随 WeatherService
+# 迁出改为 $WEATHER，锁内容不变。）
+INV=$(awk '/func invalidateAfterKeyChange/,/^    }/' "$WEATHER")
 if echo "$INV" | grep -q 'keyGeneration += 1' \
    && echo "$INV" | grep -q 'now = nil' \
    && echo "$INV" | grep -q 'weatherCacheV1' \
@@ -3220,10 +3235,10 @@ fi
 # 点（均主线程串行校验）；在飞期间刷新请求
 # 的接续（refreshPending 置位 + 收口后续跑）
 # 在位，防失效刷新被 inFlight 守卫吞掉。
-if [ "$(grep -c 'let gen = keyGeneration' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'gen == self.keyGeneration' "$SRC")" = 4 ] \
-   && has 'refreshPending = true' "$SRC" \
-   && has 'self.refreshPending = false' "$SRC"; then
+if [ "$(grep -c 'let gen = keyGeneration' "$WEATHER")" = 1 ] \
+   && [ "$(grep -c 'gen == self.keyGeneration' "$WEATHER")" = 4 ] \
+   && has 'refreshPending = true' "$WEATHER" \
+   && has 'self.refreshPending = false' "$WEATHER"; then
   ok "W18-11 世代守卫四落点 + 在飞刷新接续 在位"
 else
   bad "W18-11 世代守卫落点漂移（旧 key 结果可回写/接续缺失）"
@@ -3641,12 +3656,14 @@ fi
 # K22-11 F11：IP 兜底城名过英转中表——cityToCn
 # 在位、fetch 生产点单点应用、表 60 条（抽核首
 # 尾与港台条目）。
-if has 'static func cityToCn(_ name: String)' "$SRC" \
-   && has 'ipCity = Self.cityToCn(' "$SRC" \
-   && has 'case "Beijing": return "北京"' "$SRC" \
-   && has 'case "Hong Kong": return "香港"' "$SRC" \
-   && has 'case "Tainan": return "台南"' "$SRC" \
-   && [ "$(grep -c 'case ".*": return "' "$SRC")" -ge 60 ]; then
+# （拆分第一步改指：取段来源随 WeatherService
+# 迁出改为 $WEATHER，锁内容不变。）
+if has 'static func cityToCn(_ name: String)' "$WEATHER" \
+   && has 'ipCity = Self.cityToCn(' "$WEATHER" \
+   && has 'case "Beijing": return "北京"' "$WEATHER" \
+   && has 'case "Hong Kong": return "香港"' "$WEATHER" \
+   && has 'case "Tainan": return "台南"' "$WEATHER" \
+   && [ "$(grep -c 'case ".*": return "' "$WEATHER")" -ge 60 ]; then
   ok "K22-11 F11 IP 城名英转中表 + 生产点单点应用"
 else
   bad "K22-11 F11 IP 城名未转中文"
@@ -7707,7 +7724,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 36 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 37 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -8207,11 +8224,11 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 36 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 36 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 37 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 37 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
-  ok "X50-7 构建接线（双文件各 36 + xsel.o/xsel_bridge.o 各 ×2）"
+  ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
 else
   bad "X50-7 构建接线漂移（XSel=$(grep -c 'MomentXSel.swift' build-app2.sh) Bridge=$(grep -c 'MomentXSelBridge.swift' build-app2.sh)）"
 fi
@@ -8660,11 +8677,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 36 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 37 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 36 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 36 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 36 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 37 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 37 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 37 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -8672,7 +8689,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 36 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 36 遍 + splash_host.o ×2、状态栏三文件各 36 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 37 遍 + splash_host.o ×2、状态栏三文件各 37 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -10829,9 +10846,9 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 36 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（36 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（37 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -11008,9 +11025,9 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 36 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（36 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（37 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -12416,11 +12433,13 @@ fi
 # 级输入 + 自有 primary 遍 = 35）+ image-
 # face.o 恰 2（自有遍产出 + 主链接行）。沿
 # 革：fix_bridge_calls_safearea 增 capped-
-# scroll primary 遍后全文件计数 35 → 36。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 36 ] \
+# scroll primary 遍后全文件计数 35 → 36；
+# refactor_godfile_split 第一步增 weather
+# primary 遍后 36 → 37（各计数锁同批改判）。
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
-  ok "TM85-4 图面文件构建接线（36 遍 + imageface.o ×2 + primary 在位）"
+  ok "TM85-4 图面文件构建接线（37 遍 + imageface.o ×2 + primary 在位）"
 else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
@@ -12645,7 +12664,7 @@ echo "[88] 桥调用区限高面安全区根治（fix_bridge_calls_safearea：�
 # CS88-4 构建接线：新文件 36 遍（35 遍次级输
 # 入 + 自有 primary 遍）+ capped_scroll.o 恰
 # 2 + primary 在位（全文件计数 35 → 36 的沿
-# 革见 TM85-4 注）。
+# 革见 TM85-4 注；拆分第一步后基数 37）。
 # CS88-5 场景腿：三态步 bridgeCallsLayoutStep
 # 定义 + steps() 接入合计恰二、三断言名
 # （calls_first_entry / calls_after_scroll /
@@ -12694,10 +12713,10 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 36 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 36 遍 + 三态场景腿"
+  ok "CS88-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 37 遍 + 三态场景腿"
 else
   bad "CS88 限高面机制漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -12790,5 +12809,30 @@ else
   bad "BF87-3/4 场景驱动形态漂移：$BF87BOUT"
 fi
 
+echo "[90] 上帝文件拆分第一步（refactor_godfile_split：WeatherService 整段迁 MomentWeather.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+# GS90-1 迁出单点 + 原文件零残留：类定义与段内
+# 锚符号在 $SRC 恒零、在 $WEATHER 恒恰一（回迁
+# 或复制第二份皆红）。
+if [ "$(grep -c 'final class WeatherService' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'final class WeatherService' "$WEATHER")" = 1 ] \
+   && [ "$(grep -c 'func cityToCn' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'func invalidateAfterKeyChange' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'kCLLocationAccuracyKilometer' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'enum KeySource' "$WEATHER")" = 1 ]; then
+  ok "GS90-1 WeatherService 单点落位（原文件段锚零残留 + 新文件定义恰一）"
+else
+  bad "GS90-1 拆分落位漂移（SRC 类定义=$(grep -c 'final class WeatherService' "$SRC") WEATHER=$(grep -c 'final class WeatherService' "$WEATHER")）"
+fi
+# GS90-2 构建接线：新文件全遍登记（36 遍次级
+# 输入 + 自有 primary 遍 = 37）+ weather.o 恰
+# 2（自有遍产出 + 主链接行）+ primary 在位。
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 37 ] \
+   && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
+  ok "GS90-2 天气文件构建接线（37 遍 + weather.o ×2 + primary 在位）"
+else
+  bad "GS90-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90])"; else echo "FAIL"; exit 1; fi
