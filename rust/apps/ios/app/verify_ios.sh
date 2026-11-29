@@ -10910,12 +10910,17 @@ echo "[72] 补丁债偿还批二·分类单点（audit_patch_debt §九.2：A-3 
 # BlockKind.swift 与内嵌断言体一起以宿主
 # swiftc 编译运行——三派生集（文末尾随/预
 # 览尾随后继/普查已知）逐集与登记集恒等
-# （登记集 = 收口前三处字面表的有效成员、
-# 独立于被测代码写在本断言内）、行数与宇
-# 宙恒等、类型无重复、关键分叉成员（video
-# 只入文末集、embedCard 只入后继集、todo
-# 两集皆不入）逐点验。表内任一成员漂移即
-# 红（期望来自被测代码之外）。
+# （登记集独立于被测代码写在本断言内）、
+# 行数与宇宙恒等、类型无重复、关键分叉成
+# 员（todo 只入文末集、embedCard 与 divider
+# 只入后继集、video 两集皆不入）逐点验。
+# 表内任一成员漂移即红（期望来自被测代码
+# 之外）。沿革：文末集登记集原为收口前字
+# 面表有效成员（与 Web 有 +video +divider
+# −todo 三成员出入）；2026-11-29 用户拍板
+# 统一改判为与 Web TRAIL_END_ATOMIC 恒等
+# （fix_trailing_atomic_weather_archive），
+# 两端互比由 verify_rustweb §34 同锁。
 PD72D=$(mktemp -d)
 cat > "$PD72D/main.swift" <<'KINDEOF'
 // 块型分类表派生集合表驱动（verify [72] PD72-1）。
@@ -10929,9 +10934,9 @@ func check(_ cond: Bool, _ name: String) {
     }
 }
 
-let wantTrailEnd: Set<String> = ["image", "gallery", "video",
+let wantTrailEnd: Set<String> = ["image", "gallery",
     "musicCard", "link-card", "attachment", "imgTextCard",
-    "imageTextRow", "divider"]
+    "imageTextRow", "todo"]
 let wantTrailAfter: Set<String> = ["image", "gallery",
     "imgTextCard", "imageTextRow", "attachment", "link-card",
     "musicCard", "embedCard", "divider"]
@@ -10950,10 +10955,13 @@ check(BlockKind.censusKnown == BlockKind.allTypes,
 check(BlockKind.rows.count == wantUniverse.count, "row count")
 check(Set(BlockKind.rows.map(\.type)).count
       == BlockKind.rows.count, "row types unique")
-check(BlockKind.isTrailEndAtomic("video"), "video trailEnd")
+check(!BlockKind.isTrailEndAtomic("video"),
+      "video not trailEnd")
 check(!BlockKind.isTrailEndAtomic("embedCard"),
       "embedCard not trailEnd")
-check(!BlockKind.isTrailEndAtomic("todo"), "todo not trailEnd")
+check(BlockKind.isTrailEndAtomic("todo"), "todo trailEnd")
+check(!BlockKind.isTrailEndAtomic("divider"),
+      "divider not trailEnd")
 check(BlockKind.trailAfterAtomic.contains("embedCard"),
       "embedCard trailAfter")
 check(!BlockKind.trailAfterAtomic.contains("video"),

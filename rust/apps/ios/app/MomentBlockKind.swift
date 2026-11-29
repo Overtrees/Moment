@@ -17,13 +17,20 @@ import Foundation
 //   逐字同集——系 Web 口径的忠实移植，其与文末
 //   集的出入（无 video、有 embedCard）在 Web 侧
 //   同样存在、为两语义刻意不同，非漂移。
-// · trailEnd 与 Web TRAIL_END_ATOMIC 有三成员
-//   出入（+video +divider −todo）：该出入已经
-//   audit_markdown_full.md 登记为已知低危差异
-//   （原生插入路径 trailingParagraph 覆盖主要
-//   场景、落焦热区兜底），本批只收口不改成员——
-//   文末集成员直接决定打开时落盘文档结构，改
-//   成员须另行立项裁定，不在偿债批内顺手变更。
+// · trailEnd 与 Web TRAIL_END_ATOMIC 的三成员
+//   出入（旧 +video +divider −todo）已于 2026-11-29
+//   经用户拍板另行立项统一：todo 入集、video 与
+//   divider 出集，现两端逐成员恒等。依据 = 原版
+//   规格双证——init 字面表（原版 editor.js:428）
+//   含 todo、不含 video/divider，且渲染 data-
+//   type 交叉核定（todo 带 data-type="todo" 触
+//   发推入；divider 裸 <hr> 无 data-type、video
+//   无渲染 case 落 <p> 兜底，均不触发）。原生插
+//   入路径 trailingParagraph 不经本集、行为不
+//   变；对账全表与行为后果见 docs/reports/fix_
+//   trailing_atomic_weather_archive.md。两端恒
+//   等由 verify_ios PD72-1 与 verify_rustweb
+//   §34 双锁、改一成员恰红。
 // · censusKnown 取全宇宙：普查 unknown 过滤先
 //   以 isText/isList 短路、后查本集，故文本/列表
 //   型在集内与否对计数恒无影响（旧 11 成员表中
@@ -50,7 +57,7 @@ enum BlockKind {
     static let rows: [Row] = [
         Row(type: "paragraph",     trailEnd: false, trailAfterNext: false),
         Row(type: "heading",       trailEnd: false, trailAfterNext: false),
-        Row(type: "todo",          trailEnd: false, trailAfterNext: false),
+        Row(type: "todo",          trailEnd: true,  trailAfterNext: false),
         Row(type: "quote",         trailEnd: false, trailAfterNext: false),
         Row(type: "callout",       trailEnd: false, trailAfterNext: false),
         Row(type: "codeBlock",     trailEnd: false, trailAfterNext: false),
@@ -58,13 +65,13 @@ enum BlockKind {
         Row(type: "numbered-list", trailEnd: false, trailAfterNext: false),
         Row(type: "image",         trailEnd: true,  trailAfterNext: true),
         Row(type: "gallery",       trailEnd: true,  trailAfterNext: true),
-        Row(type: "video",         trailEnd: true,  trailAfterNext: false),
+        Row(type: "video",         trailEnd: false, trailAfterNext: false),
         Row(type: "musicCard",     trailEnd: true,  trailAfterNext: true),
         Row(type: "link-card",     trailEnd: true,  trailAfterNext: true),
         Row(type: "attachment",    trailEnd: true,  trailAfterNext: true),
         Row(type: "imgTextCard",   trailEnd: true,  trailAfterNext: true),
         Row(type: "imageTextRow",  trailEnd: true,  trailAfterNext: true),
-        Row(type: "divider",       trailEnd: true,  trailAfterNext: true),
+        Row(type: "divider",       trailEnd: false, trailAfterNext: true),
         Row(type: "embedCard",     trailEnd: false, trailAfterNext: true),
     ]
 

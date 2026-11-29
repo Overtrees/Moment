@@ -2118,6 +2118,53 @@ print("✓ §33 占位面供色单点：七面同引 --glass-content-bg、旧供
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 34) 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive，2026-11-29） ---
+# 口径：文末原子集以原版 init 口径为规格源（原版 editor.js:428
+# 字面表 ∩ 渲染 data-type 有效集），Web TRAIL_END_ATOMIC 与原生
+# BlockKind.trailEnd 逐成员恒等（2026-11-29 用户拍板统一：原生
+# todo 入集、video/divider 出集）。锁机制不锁单侧文本：两端各自
+# 从源码单点（model.rs 常量 / MomentBlockKind.swift 分类表行）
+# 解析成员集，与本节独立登记集三方互比恒等；任一端增删一成员
+# 即恰红本节。原生侧行为锁为 verify_ios PD72-1（同登记集、宿主
+# swiftc 实跑派生集）。负对照：两端各改一成员须恰红。
+echo "§34 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive）"
+python3 - "$ROOT/rust/apps/web/src/editor/model.rs" "$ROOT/rust/apps/ios/app/MomentBlockKind.swift" <<'PYEOF'
+import re, sys
+web_src = open(sys.argv[1], encoding="utf-8").read()
+swift_src = open(sys.argv[2], encoding="utf-8").read()
+errs = []
+m = re.search(r"const TRAIL_END_ATOMIC: \[&str; \d+\] = \[(.*?)\];",
+              web_src, re.S)
+if not m:
+    errs.append("Web TRAIL_END_ATOMIC 定义未找到")
+    web_set = set()
+else:
+    web_set = set(re.findall(r'"([^"]+)"', m.group(1)))
+rows = re.findall(r'Row\(type: "([^"]+)",\s*trailEnd: (true|false)',
+                  swift_src)
+if not rows:
+    errs.append("原生 BlockKind rows 未解析到")
+native_set = {t for t, te in rows if te == "true"}
+want = {"musicCard", "link-card", "attachment", "image",
+        "gallery", "imgTextCard", "imageTextRow", "todo"}
+if web_set != want:
+    errs.append("Web 集漂移：%s != 登记集 %s"
+                % (sorted(web_set), sorted(want)))
+if native_set != want:
+    errs.append("原生 trailEnd 集漂移：%s != 登记集 %s"
+                % (sorted(native_set), sorted(want)))
+if web_set != native_set:
+    errs.append("两端不恒等：Web=%s 原生=%s"
+                % (sorted(web_set), sorted(native_set)))
+if errs:
+    for e in errs:
+        print("✗ §34 " + e)
+    sys.exit(1)
+print("✓ §34 文末原子集两端恒等：Web TRAIL_END_ATOMIC == 原生 "
+      "BlockKind.trailEnd == 登记集（8 成员）")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
