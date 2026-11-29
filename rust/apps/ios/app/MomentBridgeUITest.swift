@@ -3503,17 +3503,24 @@ enum UITestScenarioBlockMatrix {
 // 被测面 = E2 撤销漏斗（EditorModel.undo()/redo()
 // + UndoHistoryCore，impl_editor_undo_e2.md）：
 // 爆发合并（600ms 窗内连续键入一撤整段）、幻影
-// 去重（无变更会话不产步）、选区恢复（Diag
-// focus= 回读串 + 焦点真落回）、新编辑清重做
-// 尾、100 上限钳制、漏斗单消费（一次调用恰一
-// 步）。喂入与真实链同构：键入经 noteTextWill-
-// Change 检查点（shouldChangeTextIn 普通文本放
-// 行点的同一馈入口）+ didChange 的模型侧同步
-// （text/runs 重建 + updateSlash）；会话开始经
-// 焦点请求面（focusBlockId/pending* 投递 → 真
-// 实 textViewDidBeginEditing 压锚）。Cmd+Z/三
-// 指的物理投递与识别器仲裁不在证据面（grades
-// 已钉；单轨接线由构建期 [47] 锁）。
+// 屏障（撤销刚应用之态上无变更会话整跳记录、
+// 重做尾存活，fix_undo_redo_apply 改判——旧
+// 形态为压同 key 锚 + 去重消费）、选区恢复
+// （Diag focus= 回读串 + 焦点真落回）、新编辑
+// 清重做尾、100 上限钳制、漏斗单消费（一次调
+// 用恰一步）、视图同步（真实 insertText 委托
+// 链键入 → 漏斗撤销 → 持焦视图即时回退 + 光
+// 标恢复 + 续打回车不丢字，fix_undo_redo_
+// apply）。喂入与真实链同构：键入经 noteText-
+// WillChange 检查点（shouldChangeTextIn 普通
+// 文本放行点的同一馈入口）+ didChange 的模型
+// 侧同步（text/runs 重建 + updateSlash）；会
+// 话开始经焦点请求面（focusBlockId/pending*
+// 投递 → 真实 textViewDidBeginEditing 压锚）。
+// Cmd+Z 的物理投递不在证据面；三指手势经
+// undoManager 转发面投递（EngineUndoManager
+// → 漏斗），其物理识别为装机终判面（单轨接
+// 线由构建期 [47] 锁、转发面由 [117] 锁）。
 
 enum UITestScenarioUndoRedo {
 
@@ -3688,6 +3695,7 @@ enum UITestScenarioUndoRedo {
             redoTailStep(),
             selectionStep(),
             phantomStep(),
+            viewSyncStep(),
             clampStep(),
             UITestShared.closeStep(),
         ]
@@ -3901,9 +3909,13 @@ enum UITestScenarioUndoRedo {
     /// 内合并）——撤销后文本回退、Diag 步行
     /// focus= 回读串恰为 A@1+2、焦点真落回 A；
     /// 撤销后 undo 深度记入 store 供幻影步判
-    /// 据。注：恢复认领的 didBeginEditing 会再
-    /// 压一个与恢复后文档同 key 的锚（栈顶新
-    /// 锚），幻影步的深度账以此为前提。
+    /// 据。注：恢复认领的 didBeginEditing 经会
+    /// 话专用面（pushHistorySessionStart）——
+    /// 当前态恰为刚应用之撤销态（屏障命中）时
+    /// 不压锚、不清重做尾（fix_undo_redo_
+    /// apply；旧形态在此压同 key 锚、后续撤销
+    /// 先消费锚且重做尾被 recordOpBoundary 清
+    /// 空，0.9.75 真机菜单撤销实证，已退役）。
     static func selectionStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -3938,6 +3950,7 @@ enum UITestScenarioUndoRedo {
                         in: NSRange(
                             location: 1, length: 2),
                         with: "甲乙") + "丙"
+                ctx.store["undoReplacedText"] = expected
                 out.assertions.append(a(
                     "replace_typed",
                     block.text == expected,
@@ -3990,12 +4003,17 @@ enum UITestScenarioUndoRedo {
         }
     }
 
-    /// 幻影步：三次「开会话→辞焦」全程零变更——
-    /// 栈顶已是选区步恢复认领所压的同 key 锚，
-    /// 三次会话压锚必须全被去重（dedup 行恰
-    /// 3）；其后一次撤销只消费该锚：文档不变、
-    /// 深度恰回到选区步基线（去重失效则深度多
-    /// 出 3）。
+    /// 幻影步（fix_undo_redo_apply 改判）：三次
+    /// 「开会话→辞焦」全程零变更，且当前态恰为
+    /// 选区步撤销刚应用之态——三次会话开始记录
+    /// 必须全被屏障整跳（barrier 行恰 3）、不压
+    /// 任何锚、重做尾（选区步被撤的替换态）全程
+    /// 存活；其后 redo 必须真达替换态（旧形态：
+    /// 恢复认领先压同 key 锚并清掉重做尾，会话
+    /// 压锚靠去重、后续撤销先消费锚——真机呈
+    /// 「撤销无事发生 + 重做消失」），redo 步行
+    /// 深度恰 n0+1（会话零压栈的深度证明），末
+    /// 次 undo 回稳态、深度恰回 n0。
     static func phantomStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -4007,6 +4025,8 @@ enum UITestScenarioUndoRedo {
                     as? String,
                   let n0 = ctx.store["undoDepthBase"]
                     as? Int,
+                  let replaced = ctx.store[
+                    "undoReplacedText"] as? String,
                   let block = block(ed, pid)
             else {
                 out.ok = false
@@ -4044,54 +4064,194 @@ enum UITestScenarioUndoRedo {
                                         "editing=\(pid)",
                                         ed.editingBlockId
                                             ?? "none"))
-                                    let dedups = ctx
+                                    let skips = ctx
                                         .windowEntries()
                                         .filter {
                                             $0.text.contains(
-                                                "EDIT undo core dedup")
+                                                "EDIT undo barrier")
                                         }
                                     out.assertions.append(a(
-                                        "dedup_lines_3",
-                                        dedups.count == 3,
+                                        "barrier_skips_3",
+                                        skips.count == 3,
                                         "3",
-                                        "\(dedups.count)"))
-                                    ed.undo()
+                                        "\(skips.count)"))
+                                    out.assertions.append(a(
+                                        "redo_tail_survives_sessions",
+                                        ed.canRedo,
+                                        "true",
+                                        "\(ed.canRedo)"))
+                                    ed.redo()
                                     ctx.waitDiag(
-                                        pattern: "EDIT undo 余栈",
+                                        pattern: "EDIT redo 余栈",
                                         timeoutMs: 5000) { _ in
-                                        let line =
+                                        let rline =
                                             lastStepLine(
                                                 ctx,
-                                                "EDIT undo")
+                                                "EDIT redo")
                                         let after = Self
                                             .block(ed, pid)
                                         out.assertions
                                             .append(a(
-                                                "doc_unchanged_by_anchor_undo",
+                                                "redo_reaches_replaced",
                                                 after?.text
-                                                    == stableText,
-                                                stableText,
+                                                    == replaced,
+                                                replaced,
                                                 after?.text
                                                     ?? "none"))
                                         out.assertions
                                             .append(a(
-                                                "depth_back_to_base",
-                                                field(line,
+                                                "redo_depth_n0_plus_1",
+                                                field(rline,
                                                       "undo")
-                                                    == n0,
-                                                "undo=\(n0)",
-                                                line
+                                                    == n0 + 1,
+                                                "undo=\(n0 + 1)",
+                                                rline
                                                     ?? "none"))
-                                        out.ok = out
-                                            .assertions
-                                            .allSatisfy {
-                                                $0.pass
-                                            }
-                                        done(out)
+                                        ed.undo()
+                                        ctx.waitDiag(
+                                            pattern: "EDIT undo 余栈",
+                                            timeoutMs: 5000) { _ in
+                                            let uline =
+                                                lastStepLine(
+                                                    ctx,
+                                                    "EDIT undo")
+                                            let back = Self
+                                                .block(ed, pid)
+                                            out.assertions
+                                                .append(a(
+                                                    "undo_back_to_stable",
+                                                    back?.text
+                                                        == stableText,
+                                                    stableText,
+                                                    back?.text
+                                                        ?? "none"))
+                                            out.assertions
+                                                .append(a(
+                                                    "depth_back_to_base",
+                                                    field(uline,
+                                                          "undo")
+                                                        == n0,
+                                                    "undo=\(n0)",
+                                                    uline
+                                                        ?? "none"))
+                                            out.ok = out
+                                                .assertions
+                                                .allSatisfy {
+                                                    $0.pass
+                                                }
+                                            done(out)
+                                        }
                                     }
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 视图同步步（fix_undo_redo_apply）：症 2/3
+    /// 的真实路径面——焦点真落块 A 后经 UIText-
+    /// View.insertText 走真实委托链（shouldChange
+    /// 检查点 + didChange 同步）键入，再经漏斗
+    /// undo（菜单同入口）：持焦中视图文本必须即
+    /// 时回退（不辞焦）、光标落恢复点；其后原地
+    /// 续打 + 回车拆块，新字必须留存于模型（旧
+    /// 形态：协调器指整表替换前的孤儿块——did-
+    /// Change 写孤儿、拆块把 before 写进孤儿，
+    /// 新字整段消失；且持焦重载门落空、视图须
+    /// 失焦才刷新）。
+    static func viewSyncStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "undo syncs focused view") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let pid = ctx.store["undoBlockA"]
+                    as? String,
+                  let block = block(ed, pid)
+            else {
+                out.ok = false
+                out.note = "view-sync state missing"
+                done(out)
+                return
+            }
+            let baseText = block.text
+            requestFocus(
+                ctx, ed, blockId: pid,
+                caret: baseText.count, selLen: 0
+            ) { ok in
+                out.assertions.append(a(
+                    "focus_claimed", ok,
+                    "editing=\(pid)",
+                    ed.editingBlockId ?? "none"))
+                guard let tv = ed.tvForBlock(pid)
+                else {
+                    out.ok = false
+                    out.note = "no text view for block"
+                    done(out)
+                    return
+                }
+                tv.insertText("庚")
+                let typedText = baseText + "庚"
+                let liveAfterType = Self.block(ed, pid)
+                out.assertions.append(a(
+                    "real_path_type_in_model",
+                    liveAfterType?.text == typedText,
+                    typedText,
+                    liveAfterType?.text ?? "none"))
+                ed.undo()
+                var streak = 0
+                ctx.poll(timeoutMs: 5000) {
+                    // 整表换实例后视图以现取为准
+                    // （行身份恒 id、实例恒同体，
+                    // 现取只防陈旧引用误判）。
+                    if let now = ed.tvForBlock(pid),
+                       now.text == baseText
+                        && now.isFirstResponder {
+                        streak += 1
+                    } else {
+                        streak = 0
+                    }
+                    return streak >= 2
+                } done: { ok2 in
+                    let now = ed.tvForBlock(pid)
+                    out.assertions.append(a(
+                        "view_reverts_while_focused",
+                        ok2, "tv=\(baseText) focused",
+                        "tv=\(now?.text ?? "nil") "
+                            + "fr=\(now?.isFirstResponder ?? false)"))
+                    let wantCaret = (baseText as NSString)
+                        .length
+                    out.assertions.append(a(
+                        "caret_restored",
+                        now?.selectedRange.location
+                            == wantCaret
+                            && now?.selectedRange.length
+                                == 0,
+                        "sel=\(wantCaret)+0",
+                        "sel=\(now?.selectedRange.location ?? -1)"
+                            + "+\(now?.selectedRange.length ?? -1)"))
+                    now?.insertText("辛")
+                    now?.insertText("\n")
+                    ctx.poll(timeoutMs: 5000) {
+                        ed.blocks.contains {
+                            $0.text.contains("辛")
+                        }
+                    } done: { ok3 in
+                        let joined = ed.blocks
+                            .map { $0.text }
+                            .joined(separator: "|")
+                        out.assertions.append(a(
+                            "post_undo_type_survives_split",
+                            ok3,
+                            "辛 retained in model",
+                            joined))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
                     }
                 }
             }
