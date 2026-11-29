@@ -16584,6 +16584,86 @@ else
   bad "LW117 首启机制漂移：$LW117OUT"
 fi
 
+echo "[116] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种子卡 meta null + status loading 被旧谓词整类排除、骨架永恒的根治；组号 MC116）"
+# MC116 口径：打开补拉谓词与 Web cards_fx 逐项等
+# 价——跳过仅限「已有标题 meta 且 status 非
+# loading」，loading 恒为待拉（打开时无在途进程
+# 的 loading 是存量待拉、非真在途：真在途只存于
+# 本会话内的 Task、init 快照每开篇只跑一趟）。
+# 锁面：谓词等价式在位 + 旧排除集零残留 + MUSIC
+# 全链打点（hydrate/resolve start/迁移/竞态放弃）
+# + fetchLinkMeta 超时 20s 对齐原版 + 失败三因分
+# 立打点。负对照口径：谓词改回排除 loading 恰
+# 红；超时改回 10 恰红；摘任一 MUSIC 行恰红。
+MC116OUT=$(python3 - "$EMODEL" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+def slc(a, b):
+    x = src.find(a)
+    if x < 0:
+        return ""
+    y = src.find(b, x + len(a)) if b else len(src)
+    return src[x:y if y >= 0 else len(src)]
+hyd = slc("// 卡片补拉（Web hydrate 口径）",
+          "materializeMdTrails()")
+if not hyd:
+    problems.append("hydrate segment missing")
+else:
+    if 'return metaTitle.isEmpty || status == "loading"' \
+            not in hyd:
+        problems.append("hydrate predicate not Web-equivalent")
+    if '["ready", "input", "loading"]' in hyd:
+        problems.append("legacy loading exclusion residue")
+    if '"MUSIC hydrate memo=' not in hyd:
+        problems.append("MUSIC hydrate diag missing")
+    if "startResolveCard(b)" not in hyd:
+        problems.append("hydrate does not drive resolve")
+flm = slc("func fetchLinkMeta(", "func startResolveCard(")
+if not flm:
+    problems.append("fetchLinkMeta missing")
+else:
+    if "req.timeoutInterval = 20" not in flm:
+        problems.append("meta fetch timeout not 20s")
+    if "req.timeoutInterval = 10" in flm:
+        problems.append("meta fetch legacy 10s residue")
+    for frag in ["CARD meta fetch", "transport ",
+                 "-> http ", "bad json"]:
+        if frag not in flm:
+            problems.append(
+                "meta fetch failure diag missing: " + frag)
+src2 = slc("func startResolveCard(", "func submitMusicInput(")
+if not src2:
+    problems.append("startResolveCard missing")
+else:
+    for frag in ["MUSIC resolve start", "platform=",
+                 "reason=url-changed", "scheduleSave()",
+                 '"ready"', '"error"']:
+        if frag not in src2:
+            problems.append(
+                "resolve chain fragment missing: " + frag)
+    if "\\(fromStatus)->\\(newStatus)" not in src2:
+        problems.append("MUSIC status migration diag missing")
+tag = slc("static func musicPlatformTag(", "func fetchLinkMeta(")
+if not tag:
+    problems.append("musicPlatformTag missing")
+else:
+    for frag in ['"netease"', '"qq"', '"apple"',
+                 '"spotify"']:
+        if frag not in tag:
+            problems.append("platform tag missing: " + frag)
+if problems:
+    print("MC116 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("MC116 OK")
+PYEOF
+)
+if [ "$MC116OUT" = "MC116 OK" ]; then
+  ok "MC116-1..4 补拉谓词 Web 等价（loading 恒待拉/旧排除集零残留）+ MUSIC 全链打点（hydrate/start/迁移/放弃）+ meta 超时 20s 与失败三因分立 + 平台标四类"
+else
+  bad "MC116 音乐卡补拉机制漂移：$MC116OUT"
+fi
+
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117])"; else echo "FAIL"; exit 1; fi

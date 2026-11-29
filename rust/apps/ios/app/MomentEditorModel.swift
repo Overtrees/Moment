@@ -749,16 +749,35 @@ final class EditorModel: ObservableObject {
                 self?.scheduleSave()
             }
         }
-        // 卡片补拉（Web hydrate 口径）：有 url、未就绪的
-        // 音乐/链接卡打开时补走解析链。
-        let pending = blocks.filter {
-            ($0.type == "musicCard" || $0.type == "link-card")
-                && ($0.node["url"] as? String)
-                    .map({ !$0.isEmpty }) ?? false
-                && !["ready", "input", "loading"].contains(
-                    $0.node["status"] as? String ?? "")
+        // 卡片补拉（Web hydrate 口径）：有 url 的音乐/
+        // 链接卡打开时补走解析链，跳过条件与 Web 逐项
+        // 等价——仅「已有标题 meta 且 status 非
+        // loading」跳过；其余（meta 缺失/无标题、
+        // status=loading、error 无标题）全补拉。旧原
+        // 生口径把 loading 整类排除在补拉外：种子卡
+        // （meta null + status loading）永不达解析、
+        // 骨架永恒（fix_music_card_hydrate 定因）。
+        let pending = blocks.filter { b in
+            guard b.type == "musicCard"
+                || b.type == "link-card" else { return false }
+            let url = b.node["url"] as? String ?? ""
+            if url.isEmpty { return false }
+            let status = b.node["status"] as? String ?? ""
+            let metaTitle = (b.node["meta"]
+                as? [String: Any])?["title"] as? String
+                ?? ""
+            return metaTitle.isEmpty || status == "loading"
         }
         if !pending.isEmpty {
+            let musicPending = pending.filter {
+                $0.type == "musicCard" }
+            if !musicPending.isEmpty {
+                DiagLog.shared.log(.info,
+                    "MUSIC hydrate memo=\(item.id) "
+                    + "pending=\(musicPending.count) ids="
+                    + musicPending.map { $0.id }
+                        .joined(separator: ","))
+            }
             DispatchQueue.main.async { [weak self] in
                 for b in pending {
                     var n = b.node
@@ -3729,7 +3748,26 @@ final class EditorModel: ObservableObject {
         "y.qq.com", "i.y.qq.com", "open.spotify.com",
         "music.apple.com"]
 
+    /// 音乐平台标（Diag 用；按 url 域名归类，域名集
+    /// 与 musicHosts 同源）。
+    static func musicPlatformTag(_ url: String) -> String {
+        if url.contains("163cn.tv")
+            || url.contains("music.163.com") {
+            return "netease"
+        }
+        if url.contains("qq.com") { return "qq" }
+        if url.contains("music.apple.com") { return "apple" }
+        if url.contains("open.spotify.com") {
+            return "spotify"
+        }
+        return "other"
+    }
+
     /// 链接元数据（Web fetchLinkMeta：GET Worker /meta）。
+    /// 失败分因打点（传输错 / HTTP 非 2xx / 响应非
+    /// JSON 对象三因分立），不再静默回 nil——旧形态
+    /// 令「端点死 / 拉失败 / 拉到不合形」在 Diag 里
+    /// 不可分辨（fix_music_card_hydrate）。
     func fetchLinkMeta(_ url: String) async
         -> [String: Any]? {
         let allowed = CharacterSet.alphanumerics.union(
@@ -3740,26 +3778,70 @@ final class EditorModel: ObservableObject {
             "https://mynote.overtrees.workers.dev/meta"
             + "?url=\(enc)") else { return nil }
         var req = URLRequest(url: u)
-        req.timeoutInterval = 10
-        guard let (data, resp) = try? await
-            URLSession.shared.data(for: req),
-              let http = resp as? HTTPURLResponse,
-              (200..<300).contains(http.statusCode) else {
+        // 超时对齐原版 fetchLinkMeta 的 20s
+        // （AbortController 口径）：QQ 短链活探实测
+        // 15.6s 才落定，旧 10s 会把健康端点误判失败
+        // （fix_music_card_hydrate 活探账）。
+        req.timeoutInterval = 20
+        let host = URL(string: url)?.host ?? "?"
+        let data: Data
+        let resp: URLResponse
+        do {
+            (data, resp) = try await
+                URLSession.shared.data(for: req)
+        } catch {
+            DiagLog.shared.log(.info,
+                "CARD meta fetch \(host) -> transport "
+                + "error \(error.localizedDescription)")
             return nil
         }
-        return (try? JSONSerialization.jsonObject(
+        guard let http = resp as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode) else {
+            DiagLog.shared.log(.info,
+                "CARD meta fetch \(host) -> http "
+                + "\((resp as? HTTPURLResponse)?.statusCode ?? -1)")
+            return nil
+        }
+        let obj = (try? JSONSerialization.jsonObject(
             with: data)) as? [String: Any]
+        if obj == nil {
+            DiagLog.shared.log(.info,
+                "CARD meta fetch \(host) -> bad json")
+        }
+        return obj
     }
 
     /// 解析一张卡：拉 meta → title 非空 ready、否则
     /// error；竞态守卫 = 回写时 url 仍与发起时一致。
+    /// 音乐卡全链 MUSIC 打点（发起/平台/状态迁移/耗
+    /// 时/竞态放弃），与 CARD 行并行（CARD 为 Web 对
+    /// 账口径不动）——旧形态 Diag 搜 MUSIC 零命中、
+    /// 音乐路径在日志里不可见（fix_music_card_
+    /// hydrate）。
     func startResolveCard(_ block: BlockState) {
         guard let url = block.node["url"] as? String,
               !url.isEmpty else { return }
+        let isMusic = block.type == "musicCard"
+        let fromStatus = block.node["status"] as? String
+            ?? ""
+        let platform = Self.musicPlatformTag(url)
+        let t0 = CFAbsoluteTimeGetCurrent()
+        if isMusic {
+            DiagLog.shared.log(.info,
+                "MUSIC resolve start \(block.id) "
+                + "platform=\(platform) from=\(fromStatus)")
+        }
         Task { @MainActor in
             let meta = await self.fetchLinkMeta(url)
             guard (block.node["url"] as? String) == url
-            else { return }
+            else {
+                if isMusic {
+                    DiagLog.shared.log(.info,
+                        "MUSIC resolve \(block.id) abort "
+                        + "reason=url-changed")
+                }
+                return
+            }
             var n = block.node
             if let meta,
                let t = meta["title"] as? String,
@@ -3776,6 +3858,20 @@ final class EditorModel: ObservableObject {
             DiagLog.shared.log(.info,
                 "CARD resolve \(block.id) -> "
                 + (n["status"] as? String ?? ""))
+            if isMusic {
+                let ms = Int((CFAbsoluteTimeGetCurrent()
+                    - t0) * 1000)
+                let newStatus = n["status"] as? String
+                    ?? ""
+                let title = (n["meta"]
+                    as? [String: Any])?["title"] as? String
+                    ?? ""
+                DiagLog.shared.log(.info,
+                    "MUSIC resolve \(block.id) "
+                    + "platform=\(platform) "
+                    + "\(fromStatus)->\(newStatus) "
+                    + "ms=\(ms) title=\(title)")
+            }
         }
     }
 
