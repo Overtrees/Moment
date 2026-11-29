@@ -94,7 +94,7 @@ final class FontHub: ObservableObject {
     /// 档按 preferredFont 标准响应取重（见
     /// FontFactory.effectiveWeight），粗体档恒粗。
     @Published private(set) var legibility:
-        UITraitLegibilityWeight
+        UILegibilityWeight
     /// 字体代次：每次类别变更 +1。初值 0 与各视图
     /// 协调器的初始登记值（-1）恒不同，首帧即对齐
     /// 一次现行类别。
@@ -163,7 +163,7 @@ final class FontHub: ObservableObject {
                     .boldTextStatusDidChangeNotification,
                 object: nil, queue: .main) { [weak self] _ in
                 guard let self else { return }
-                let new: UITraitLegibilityWeight =
+                let new: UILegibilityWeight =
                     UIAccessibility.isBoldTextEnabled
                         ? .bold : .regular
                 guard new != self.legibility else { return }

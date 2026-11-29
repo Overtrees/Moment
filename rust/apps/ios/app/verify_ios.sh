@@ -7515,11 +7515,66 @@ fi
 # .title1（UIFontMetrics 同表逐值等价）。本条
 # 锁 scaledSize 调用点禁用此二名（全 app 目录
 # 扫描），防同型再犯。
-TSBAD=$(grep -rn 'scaledSize([^)]*style: \.\(caption\|title\))' . --include='*.swift' | wc -l | tr -d ' ')
-if [ "$TSBAD" = 0 ]; then
+DT468OUT=$(python3 - <<'PYEOF'
+import glob, re, sys
+pat = re.compile(r'scaledSize\([^)]*style: \.(?:caption|title)\)')
+fail = []
+for f in sorted(glob.glob("*.swift")):
+    for i, ln in enumerate(
+            open(f, encoding="utf-8").read().splitlines(), 1):
+        if ln.strip().startswith("//"):
+            continue
+        if pat.search(ln):
+            fail.append(f"{f}:{i}")
+for f in fail:
+    print("DT46-8:", f)
+if fail:
+    print(f"DT46-8: …共 {len(fail)} 处非法样式名")
+sys.exit(1 if fail else 0)
+PYEOF
+)
+DT468CODE=$?
+[ -n "$DT468OUT" ] && echo "$DT468OUT" | sed 's/^/  /'
+if [ "$DT468CODE" = 0 ]; then
   ok "DT46-8 scaledSize 样式名合法集（.caption/.title 禁用，映射 caption1/title1）"
 else
-  bad "DT46-8 scaledSize 非法样式名 $TSBAD 处（UIFont.TextStyle 无 .caption/.title）"
+  bad "DT46-8 scaledSize 非法样式名（UIFont.TextStyle 无 .caption/.title）"
+fi
+# DT46-9 legibility 发布量类型锁（同批冒烟实证
+# 补）：FontHub.legibility 的值类型是
+# UILegibilityWeight（.bold/.regular 所属、
+# iOS 8 起可用）；UITraitLegibilityWeight 是
+# iOS 17 的 trait 定义结构体（Value 才是
+# UILegibilityWeight），df42ced 曾把发布量与
+# 局部量标注成后者——类型无 .bold/.regular
+# 成员且带 17+ 可用性，真编译才红。本条锁
+# （普查形态）：工厂文件内 UITraitLegibility
+# Weight 零出现且 legibility 标注恒
+# UILegibilityWeight。
+DT469OUT=$(python3 - <<'PYEOF'
+import sys
+ff = open("MomentFontFactory.swift", encoding="utf-8").read()
+fail = []
+if "UITraitLegibilityWeight" in ff:
+    fail.append("UITraitLegibilityWeight 出现")
+lines = ff.splitlines()
+leg_ok = any(
+    "var legibility:" in lines[i]
+    and "UILegibilityWeight" in lines[i + 1]
+    for i in range(len(lines) - 1))
+if not leg_ok:
+    fail.append("legibility 标注非 UILegibilityWeight")
+for f in fail:
+    print("DT46-9:", f)
+sys.exit(1 if fail else 0)
+PYEOF
+)
+DT469CODE=$?
+[ -n "$DT469OUT" ] && echo "$DT469OUT" | sed 's/^/  /'
+if [ "$DT469CODE" = 0 ]; then
+  ok "DT46-9 legibility 发布量类型恒 UILegibilityWeight（trait 定义类型禁用）"
+else
+  bad "DT46-9 legibility 类型漂移（须 UILegibilityWeight，禁 UITraitLegibilityWeight）"
 fi
 
 echo "[47] 撤销体系机制锁（E2 impl_editor_undo_e2：漏斗单点 / 爆发合并·去重·钳制 / 选区恢复 / 快捷面单轨）"
