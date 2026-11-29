@@ -77,7 +77,7 @@ struct VideoBlockView: View {
                     .overlay {
                         Image(systemName:
                             Icons.videoBadgeExclamationmark)
-                            .font(.system(size: f40))
+                            .font(FontFactory.font(size: f40, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
             } else if let player = holder.player {
@@ -93,7 +93,7 @@ struct VideoBlockView: View {
                                  contentMode: .fit)
                     .overlay {
                         Image(systemName: Icons.playCircleFill)
-                            .font(.system(size: f40))
+                            .font(FontFactory.font(size: f40, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
             }
