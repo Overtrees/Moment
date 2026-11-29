@@ -72,3 +72,13 @@
 
 **附注（组版后段，本机冒烟实证补笔）**：编译机位按用户 2026-11-29 新裁改本机优先、tree 兜底。本机首跑 smoke 于 [3/4] 构建段实证一处真缺陷：6fa54fc 转换喂点时把 SwiftUI Font.TextStyle 的成员名 `.caption` / `.title` 直搬到 UIFont.TextStyle 参数上（该类型只有 caption1/caption2、title1/title2/title3），共 15 处（.caption×13 / .title×2，分布 MomentApp / MomentBridgeSettings / MomentPermissions / MomentRescue），grep 级断言无感、首次真编译才红——此前「本机环境伪影」判读作废，此为全机构性缺陷、tree 同跑亦红。修复按规范映射落码：.caption → .caption1、.title → .title1（UIFontMetrics 同表、逐值等价，行为不变）；verify_ios 新增 DT46-8 锁 scaledSize 样式名合法集（负对照恰红、caption1 不误伤）。
 **附注二（同批续）**：真编译第二簇缺陷——df42ced 的 legibility 发布量把值类型误写为 UITraitLegibilityWeight（iOS 17 trait 定义结构体、其 Value 才是 UILegibilityWeight），共 2 处标注（MomentFontFactory 发布量 + 通知局部量），同为真编译才红、tree 同跑亦红。修复：两处标注改 UILegibilityWeight（.bold/.regular 本属此类型、iOS 8 起可用，行为不变）；verify_ios 新增 DT46-9 类型锁。DT46-8/9 均以普查（python）形态落锁，PD73 棘轮零增量（CNT 406 / PRES 1408 守恒）。另：链接段实证公开 SDK 镜像的独立 UIKitCore.tbd 不含任何 Swift 符号，textsize 线新用的 traitOverrides 簇符号（6 个）只存在于 UIKit.tbd 内嵌的 UIKitCore 文档中，ld64.lld 走独立文件解析 reexport 故报未定义——本机已把 6 符号按内嵌文档原样补进本机 SDK 副本的 UIKitCore.tbd exports（原文件备份在 ~/ios-native/tmp/），最小链接实证 + 全量构建均过；tree 的同名文件 md5 不同但同缺此 6 符号，日后 tree 构建 ≥0.9.74 前须同法修复。
+
+---
+
+**收口附注（Web 部署 + 推送，2026-11-29）**：用户裁定用本机 ipa、不回 tree 复建，Web 段随之本机执行。
+
+- **Web 构建**：本机以 ad70796 重建 dist。口径钉版：本机默认 stable 已升 rustc 1.100.0，构建显式以 RUSTUP_TOOLCHAIN 钉 1.99.0（与生产/tree 同口径，防编译器漂移混入 §8 归因——首轮未钉版构建已废弃重建）。产物：戳 `07cb6a0a69`、AF `d72d0f6fc4`、主 wasm 4,256,505 B（md5 `07cb6a0a6928b4eaa03c458c042d9cd2`）、dist 总 7,158,805 B、storage-worker 在位、MOMENT_SQLITE=1 默认口径。
+- **部署门**：probe_img_firstframe 六腿本机实跑 **全绿**（本机 serve_headers 8901 + 本机 Chromium headless shell；计数 placeholder 0 / imgNoSrc 0 / imgWithSrc 3 / coverPlaceholder 0 / coverImg 1）——0.9.73 的 ②④ 两红转绿，首帧根治行为门达成。verify_rustweb 对新 dist 除 §8 外全绿。
+- **§8 独立笔（a48a85e）**：定标链同路径逐点实测归因——对 0.9.72 生产 wasm 4,232,352 B 增 +24,153 B = 0.9.73 CoverImg 并入共享管线 +7,527（tree 实测、既有超额 3,344 在内）+ 字重两档 Web 面 +1,664 + 备份流式重构（core）+12,702 + 首帧同步种子 +1,364 + 本机/tree 口径残差 896；②③⑤线与两笔真编译修复 wasm 零增量（定标链 ad70796 与 df4e9ec 同值实证）。WASM_BUDGET 4,236,535 → **4,261,111**（+24 KiB，3×8 KiB 沿先例粒度）；DIST 未触顶不动。续更后 verify_rustweb **ALL PASS**。
+- **部署**：归档 `releases/07cb6a0a69`（净版）；staging 注入天气双 key（仓外源 `~/ios-native/weather-keys.json`，长度/指纹与现行生产注入值逐一一致，staging 部署后 shred 销毁）；deploy_api 部署至 canopies-moment 生产；verify_live 首跑 **LIVE == ARCHIVE**（sw 戳 + wasm md5 双同）；线上 index `__APP_CONFIG__` ×1、胶水指纹名与 dist 一致。
+- **推送**：0.9.73 全链 + 0.9.74 至本收口笔以钥匙串经典 PAT 快进推送（禁 force），`git ls-remote` 与本地 HEAD 逐字一致为完成判据（推送后核）。

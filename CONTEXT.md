@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `f1f285f2d8`（0.9.72 Web 批，AF `43415ffbfc`，verify_live LIVE == ARCHIVE）
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `07cb6a0a69`（0.9.74 Web 批，AF `d72d0f6fc4`，verify_live LIVE == ARCHIVE）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
@@ -64,8 +64,11 @@
   续跑并出横幅明示不保存（生产 ffdc0845e2，真机确认通过）。
 - 天气：和风主用 + 彩云兜底（已恢复上线）；彩云 key 免费配额曾耗尽，
   兜底真出数待配额恢复后以 Diag 行判读。
-- 仓库已更名 Overtrees/Moment；本地 main 与远端同步至 `251486e` 起
-  的文档整理批（以 git 实际为准）。
+- 仓库已更名 Overtrees/Moment；本地 main 与远端同步至 0.9.74 收口
+  （§8 续更笔 + 本戳记笔，以 git 实际为准）。
+- 0.9.74（build 101）ipa 本机出包（编译机位改判：本机优先、tree
+  兜底）：12,496,890 B，md5 `469d1ee041d394f4767ba028591093dd`，
+  本机冒烟 ALL GREEN 后交付。
 
 ## 待办大项
 
