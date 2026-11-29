@@ -168,17 +168,57 @@ final class PermCenter: NSObject, ObservableObject,
     private var locRequestPending = false
     private var lanBrowser: NWBrowser?
     private var lanTimeout: DispatchWorkItem?
+    /// 本地网络探针进行中（与呈现状态分离：自
+    /// 动复检期间呈现保持上次结论、不闪检测中，
+    /// 结论到达才换值；点按探针仍呈检测中）。
+    private var lanProbing = false
+    /// 本次探针是否点按发起（复检未能定论时
+    /// 的结论保留判据，见 finishLan）。
+    private var lanProbeUser = false
+
+    /// 本地网络落盘键：结论缓存（进页首帧种
+    /// 子）+ 已定论标记（自动复检门）。两者只
+    /// 作呈现种子与复检开关，状态真值恒由活
+    /// 检探针给出（见探针段注）。
+    private static let lanAskedKey = "permLanAsked"
+    private static let lanLastKey = "permLanLast"
 
     override init() {
         super.init()
         locManager.delegate = self
+        // 本地网络首帧种子：已定论过时以落盘
+        // 结论先行呈现（进页活检随即校正，见
+        // refreshAll）；未定论过保持空缺——呈
+        // 现「未检测」、由点按首探。
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: Self.lanAskedKey),
+           let token = defaults.string(
+            forKey: Self.lanLastKey),
+           let seed = Self.lanSeed(token) {
+            statuses[.localNetwork] = seed
+        }
+    }
+
+    /// 落盘结论 token → 状态（种子解码；未知
+    /// token 视为无种子）。
+    private static func lanSeed(
+        _ token: String) -> PermStatus? {
+        switch token {
+        case "lan_ok": return .lanOK
+        case "denied": return .denied
+        case "inconclusive": return .inconclusive
+        default: return nil
+        }
     }
 
     // ── 状态真读 ─────────────────────────────────
 
     /// 逐项重读（进页 / 回前台 / 请求回调共用）。
-    /// 本地网络不在此列：无状态接口，其状态只由
-    /// 探针推进（未探针时呈现「未检测」）。
+    /// 本地网络无状态接口、状态只由探针推进：
+    /// 已定论过的（落盘标记在位）在末尾自动活
+    /// 检校正；未定论过的不自动探——保持「未
+    /// 检测」、由点按首探（点按才请求口径，
+    /// 见探针段注）。
     func refreshAll() {
         for kind in PermKind.allCases
         where kind != .localNetwork {
@@ -191,6 +231,13 @@ final class PermCenter: NSObject, ObservableObject,
                                 s.authorizationStatus),
                             log: false)
             }
+        // 本地网络复检门：已定论才自动活检
+        // （已定论态下启动浏览不触发系统弹
+        // 窗，与点按才请求不冲突）。
+        if UserDefaults.standard.bool(
+            forKey: Self.lanAskedKey) {
+            probeLocalNetwork(userInitiated: false)
+        }
     }
 
     private func refreshOne(_ kind: PermKind) {
@@ -394,7 +441,7 @@ final class PermCenter: NSObject, ObservableObject,
                 self?.finishRequest(kind)
             }
         case .localNetwork:
-            probeLocalNetwork()
+            probeLocalNetwork(userInitiated: true)
         case .calendar:
             if #available(iOS 17.0, *) {
                 eventStore.requestFullAccessToEvents {
@@ -455,17 +502,38 @@ final class PermCenter: NSObject, ObservableObject,
 
     // ── 本地网络探针（Bonjour 浏览） ─────────────
     // iOS 无本地网络的状态查询/请求 API：浏览我方
-    // 自有服务类型（NSBonjourServices 已声明）即
+    // 自有服务类型（声明在 plist 构造段齐备）即
     // 触发系统弹窗。读回口径：浏览器达 .ready 或
     // 收到结果 = 浏览可用；策略拒绝错误（kDNS-
     // ServiceErr_PolicyDenied）= 已拒绝；8 秒内
     // 无定论 = 未能确定。这是探针结果、不是系统
     // 状态接口（口径出处：impl_permission_center
     // §五/§八）。
+    // 留存与复检（fix_permissions_page 根治）：
+    // 旧形态结论只存内存、随页销毁即失，且
+    // refreshAll 永不复检——请求并允许后退页
+    // 重进恒落「未检测」（用户 2026-11-29 实
+    // 报）。现行三件：① 结论落盘作进页首帧种
+    // 子（缓存呈现、非真值）；② 定论（可用/
+    // 已拒绝）立「已定论」标记，此后每次
+    // refreshAll 自动活检校正（已定论态启动
+    // 浏览不弹窗）；③ 未能确定不立标记——系
+    // 统问答可能尚未发生，自动探即成进页自动
+    // 索取、违点按才请求口径。自动复检未能定
+    // 论时不推翻既有定论（保留并下次再检，见
+    // finishLan），点按探针的未能确定如实呈现。
 
-    private func probeLocalNetwork() {
-        if statuses[.localNetwork] == .probing { return }
-        apply(.localNetwork, .probing, log: false)
+    private func probeLocalNetwork(
+        userInitiated: Bool) {
+        if lanProbing { return }
+        lanProbing = true
+        lanProbeUser = userInitiated
+        if userInitiated {
+            apply(.localNetwork, .probing, log: false)
+        }
+        DiagLog.shared.log(.info,
+            "SET perm lan probe source="
+            + (userInitiated ? "tap" : "auto"))
         let browser = NWBrowser(
             for: .bonjour(type: "_moment._tcp",
                           domain: nil),
@@ -475,13 +543,26 @@ final class PermCenter: NSObject, ObservableObject,
             guard let self else { return }
             switch st {
             case .ready:
+                DiagLog.shared.log(.info,
+                    "SET perm lan browser state=ready")
                 self.finishLan(.lanOK)
-            case .waiting(let err), .failed(let err):
-                if Self.isPolicyDenied(err) {
+            case .waiting(let err):
+                let denied = Self.isPolicyDenied(err)
+                DiagLog.shared.log(.info,
+                    "SET perm lan browser"
+                    + " state=waiting policy_denied="
+                    + (denied ? "1" : "0"))
+                if denied {
                     self.finishLan(.denied)
-                } else if case .failed(_) = st {
-                    self.finishLan(.inconclusive)
                 }
+            case .failed(let err):
+                let denied = Self.isPolicyDenied(err)
+                DiagLog.shared.log(.info,
+                    "SET perm lan browser"
+                    + " state=failed policy_denied="
+                    + (denied ? "1" : "0"))
+                self.finishLan(denied ? .denied
+                               : .inconclusive)
             default:
                 break
             }
@@ -494,8 +575,7 @@ final class PermCenter: NSObject, ObservableObject,
         }
         browser.start(queue: .main)
         let timeout = DispatchWorkItem { [weak self] in
-            guard let self,
-                  self.statuses[.localNetwork] == .probing
+            guard let self, self.lanProbing
             else { return }
             self.finishLan(.inconclusive)
         }
@@ -505,12 +585,32 @@ final class PermCenter: NSObject, ObservableObject,
     }
 
     private func finishLan(_ status: PermStatus) {
-        guard statuses[.localNetwork] == .probing
-        else { return }
+        guard lanProbing else { return }
+        lanProbing = false
         lanTimeout?.cancel()
         lanTimeout = nil
         lanBrowser?.cancel()
         lanBrowser = nil
+        // 自动复检未能定论：不推翻既有定论（保
+        // 留呈现与落盘种子、下次进页再检）；点
+        // 按探针不走此保留、如实落未能确定。
+        if status == .inconclusive, !lanProbeUser,
+           let current = statuses[.localNetwork],
+           (current == .lanOK || current == .denied) {
+            DiagLog.shared.log(.info,
+                "SET perm lan recheck inconclusive"
+                + " kept=\(current.token)")
+            return
+        }
+        // 结论落盘（下次进页首帧种子）；定论同
+        // 时立已定论标记（此后自动复检）。
+        let defaults = UserDefaults.standard
+        defaults.set(status.token,
+                     forKey: Self.lanLastKey)
+        if status == .lanOK || status == .denied {
+            defaults.set(true,
+                         forKey: Self.lanAskedKey)
+        }
         apply(.localNetwork, status, log: true)
     }
 
