@@ -540,7 +540,7 @@ struct ImageBlockView: View {
                             block.id)
                         ? Lang.t("media.add_image")
                         : Lang.t("media.edit_add_hint"))
-                        .font(.system(size: f15))
+                        .font(FontFactory.font(size: f15, weight: .regular))
                 }
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
@@ -580,7 +580,7 @@ struct ImageBlockView: View {
                 HStack(spacing: 6) {
                     Image(systemName: Icons.photoBadgeExclamationmark)
                     Text(Lang.t("media.image_unavailable"))
-                        .font(.system(size: f15))
+                        .font(FontFactory.font(size: f15, weight: .regular))
                 }
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 10)
@@ -3103,7 +3103,7 @@ struct ListView: View {
 
     private var noticeRow: some View {
         Text(library.notice)
-            .font(.system(size: f12))
+            .font(FontFactory.font(size: f12, weight: .regular))
             .foregroundStyle(T.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .listRowBackground(Color.clear)
@@ -3119,7 +3119,7 @@ struct ListView: View {
     private var readonlyBannerContent: some View {
         HStack(spacing: 8) {
             Image(systemName: Icons.lockFill)
-                .font(.system(size: f11))
+                .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.warning)
             Text(Lang.t("rescue.readonly_banner"))
                 .font(.system(size: f12, weight: .bold))
@@ -3257,7 +3257,15 @@ struct ListView: View {
                     get: { nav.query },
                     set: { nav.query = $0
                            library.search($0) }))
-                    .font(.system(size: f15))
+                    // 字段文字走工厂常规档出口
+                    // （fix_search_text_font_
+                    // factory）：旧裸 .system
+                    // (size:) 不响应系统粗体开关、
+                    // 与同胶囊图标分叉；字号 f15
+                    // 已缩放喂点、工厂出口不二次
+                    // 缩放，呈现只多 legibility
+                    // 字重响应一维。
+                    .font(FontFactory.font(size: f15, weight: .regular))
                     .frame(width: searchFocused ? 140 : 0,
                            height: 40)
                     .focused($searchFocused)
@@ -3297,7 +3305,9 @@ struct ListView: View {
                                 size: searchIconOut,
                                 weight: .bold))
                         Text(Lang.t("search.trigger"))
-                            .font(.system(size: groupFontSize))
+                            // 触发文字同字段面口径走
+                            // 工厂常规档（同上注）。
+                            .font(FontFactory.font(size: groupFontSize, weight: .regular))
                             .tracking(-0.1)
                             .foregroundStyle(T.glassLabel)
                     }
@@ -3532,11 +3542,10 @@ struct ListView: View {
         // padding 6/10。此前居中胶囊无图标为自创形态。
         HStack(spacing: 10) {
             Image(systemName: Icons.trash)
-                .font(.system(size: f19))
+                .font(FontFactory.font(size: f19, weight: .regular))
                 .foregroundStyle(T.textMain)
             Text(Lang.t("list.deleted_toast"))
-                .font(.system(size: groupFontSize,
-                              weight: .regular))
+                .font(FontFactory.font(size: groupFontSize, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
@@ -3607,7 +3616,7 @@ struct ListView: View {
                     }
                     if !library.notice.isEmpty {
                         Text(library.notice)
-                            .font(.system(size: f12))
+                            .font(FontFactory.font(size: f12, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
@@ -3735,14 +3744,14 @@ struct ListView: View {
         }()
         return VStack(spacing: 8) {
             Image(systemName: state.icon)
-                .font(.system(size: f44))
+                .font(FontFactory.font(size: f44, weight: .regular))
                 .foregroundStyle(
                     T.textSecondary.opacity(0.55))
             Text(state.title)
                 .font(.system(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
             Text(state.desc)
-                .font(.system(size: f13))
+                .font(FontFactory.font(size: f13, weight: .regular))
                 .lineSpacing(7)
                 .foregroundStyle(T.textSecondary)
                 .frame(maxWidth: 280)
@@ -3774,7 +3783,7 @@ struct ListView: View {
                     .foregroundStyle(T.textSecondary)
                 Text("\(Lang.t("list.now"))\u{00A0}\u{00A0}"
                      + "\(Lang.t("list.new_note_sub"))")
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.glassLabel)
                 Spacer(minLength: 0)
                 if let w = weather.now {
@@ -3789,7 +3798,7 @@ struct ListView: View {
                         Text([w.city, w.text]
                             .filter { !$0.isEmpty }
                             .joined(separator: " "))
-                            .font(.system(size: f12))
+                            .font(FontFactory.font(size: f12, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -3934,7 +3943,7 @@ struct ListView: View {
             // 在行右端，与窄屏 metaRow 同构）。
             HStack(alignment: .bottom, spacing: 6) {
                 Text("\(memo.ago)  \(memo.summary(isImage: false))")
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.glassLabel)
                     .lineLimit(3)
                     .lineSpacing(5.4)
@@ -3997,7 +4006,7 @@ struct ListView: View {
                 // 同一 MemoRow、药丸无分类差）。
                 HStack(spacing: 6) {
                     Text("\(memo.ago) · \(memo.summary(isImage: true))")
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.glassLabel)
                         .lineLimit(1)
                     if expand != nil || collapse != nil {
@@ -4049,7 +4058,7 @@ struct ListView: View {
                 // 纵向裁字（旧定高在 AX5 行高
                 // ≈42/47 下必裁）。
                 Text("#\(tag)")
-                    .font(.system(size: small ? f10 : f11))
+                    .font(FontFactory.font(size: small ? f10 : f11, weight: .regular))
                     .foregroundStyle(T.glassLabelAccent)
                     .lineLimit(1)
                     .padding(.horizontal, small ? 6 : 7)
@@ -4058,7 +4067,7 @@ struct ListView: View {
             }
             if memo.tags.count > 2 {
                 Text("+\(memo.tags.count - 2)")
-                    .font(.system(size: small ? f10 : f11))
+                    .font(FontFactory.font(size: small ? f10 : f11, weight: .regular))
                     .foregroundStyle(T.glassLabelAccent)
                     .lineLimit(1)
                     .padding(.horizontal, small ? 6 : 7)
@@ -4083,7 +4092,7 @@ struct ListView: View {
         if let expand {
             Button(Lang.tf("list.expand_n",
                            ["n": "\(total)"])) { expand() }
-                .font(.system(size: f11))
+                .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.glassLabel)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
@@ -4091,7 +4100,7 @@ struct ListView: View {
                 .buttonStyle(.plain)
         } else if let collapse {
             Button(Lang.t("list.collapse")) { collapse() }
-                .font(.system(size: f11))
+                .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.glassLabel)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
@@ -4116,7 +4125,7 @@ struct ListView: View {
                         .foregroundStyle(T.textSecondary)
                     Text("\(Lang.t("list.now"))\u{00A0}\u{00A0}"
                          + "\(Lang.t("list.new_note_sub"))")
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         // 副行在 .item-meta 内，同 H4
                         // 走 glass-label 色。
                         .foregroundStyle(T.glassLabel)
@@ -4140,7 +4149,7 @@ struct ListView: View {
                         Text([w.city, w.text]
                             .filter { !$0.isEmpty }
                             .joined(separator: " "))
-                            .font(.system(size: f12))
+                            .font(FontFactory.font(size: f12, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
                     .padding(.leading, 12)
@@ -4374,7 +4383,7 @@ struct ListView: View {
                             // 行盒 20×titleFontScale
                             // 同步缩放、恒容得下。
                             Text("#\(tag)")
-                                .font(.system(size: f10))
+                                .font(FontFactory.font(size: f10, weight: .regular))
                                 .foregroundStyle(
                                     T.glassLabelAccent)
                                 .lineLimit(1)
@@ -4419,7 +4428,7 @@ struct ListView: View {
                                ["n": "\(hint.0)"])) {
                     hint.1()
                 }
-                    .font(.system(size: f11))
+                    .font(FontFactory.font(size: f11, weight: .regular))
                     .foregroundStyle(T.glassLabel)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
@@ -4428,7 +4437,7 @@ struct ListView: View {
             }
             if let collapse = collapseHint {
                 Button(Lang.t("list.collapse")) { collapse() }
-                    .font(.system(size: f11))
+                    .font(FontFactory.font(size: f11, weight: .regular))
                     .foregroundStyle(T.glassLabel)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
@@ -4436,7 +4445,7 @@ struct ListView: View {
                     .buttonStyle(.plain)
             }
         }
-        .font(.system(size: metaFontSize))
+        .font(FontFactory.font(size: metaFontSize, weight: .regular))
         // meta 色（H4）：Web .item-meta 由 base.css
         // 后部组规则定为 --glass-label-color（覆盖
         // 同文件先行的 --text-secondary 声明，归档
@@ -4477,13 +4486,13 @@ struct ListView: View {
         }()
         VStack(spacing: 8) {
             Image(systemName: state.icon)
-                .font(.system(size: f44))
+                .font(FontFactory.font(size: f44, weight: .regular))
                 .foregroundStyle(T.textSecondary.opacity(0.55))
             Text(state.title)
                 .font(.system(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
             Text(state.desc)
-                .font(.system(size: f13))
+                .font(FontFactory.font(size: f13, weight: .regular))
                 // 说明度量（Web .empty-state p：
                 // 13 / line-height 1.55 / max-width
                 // 280，editor.css:137；与 gridEmpty
