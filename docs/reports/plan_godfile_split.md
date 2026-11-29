@@ -74,7 +74,7 @@ verify 红集对账零新红）。
   中（DiagLog 提及 37 为全文件最高耦合之一：逐组改指取段来源；FlowLayout
   是 verify 两处段界地标，迁出须同步迁地标）。（已落，记录见四之五）
 - B5：段 5 Marks → MomentMarks.swift；段 12 Lang 族 → MomentLang.swift。中低。（已落，记录见四之六）
-- B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。
+- B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。（已落，记录见四之七）
 - B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
   修饰器面，搬移本身低危，但断言面广，单独成批）。
 - B8：段 24 Md 族 → MomentMdViews.swift。中。
@@ -404,6 +404,67 @@ verify 红集对账零新红）。
   合对账，代码面 proven）；LangStore 锚回植 → GS103-1 恰
   红；摘一遍 Lang 登记 → GS103-2 恰红。还原后四项全绿。
 - swiftc -parse 三文件（两新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+
+## 四之七、B6 落地记录（分支 refactor/godfile-split-b6，基线 1d487b5）
+
+- 迁出一段（符号锚定位，计划行号为拆分前口径不用）：段 7
+  媒体解码族（基线行 3711–4236）526 行，sha256
+  `3ab6c726dfd31cd26ca5a318c7a622f94d4a42350719d94720b014d3f80b682f`。
+  内容：节头注释 + kCGImagePropertyAPNGDictionary 自备
+  常量 + MediaDecode + AnimImageView + ImageLoader +
+  imgToneHex；下锚为段 8 ZoomableImageView 文档注释。
+  MomentMediaDecode.swift 537 行（文件头 11 行 + 段原
+  文），落码后段哈希复验恒等（cmp 逐字节一致）。原文件
+  23,142 → 22,615 行，git diff 纯删 527 行（526 + 接缝
+  空行 1）、零新增。
+- 构建登记：新文件以全遍次级输入（45 遍，含 lang
+  primary 遍内 MomentMarks.swift 行后一位）+ 自有
+  primary 遍（置 lang primary 遍之后）+ mediadecode.o
+  入主链接行（lang.o 之后）登记（build-app2.sh 纯增 92
+  行、零删改）；登记计数 45→46 改判 17 处锁（B16-23、
+  E47-8、X50-7、SB-2、PD71-4、PD72-3、TM85-4、CS88、
+  GS93-2、TS95-7、GS96-2、GS98-2、GS99-2、GS100-2、
+  GS101-2、GS102-2、GS103-2），带当前基数的 ok 串与基
+  数沿革注同步，历史沿革数字（E47-8 串首「35」等）照
+  前批先例不动。结构复核：46 主遍 × 文件集全一致
+  （DT46-6 集合对账）、2 widget 遍未动。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段
+  改指（SVG42-1 PUB42 → $MDEC；TP70-2 TPSEG_ANIM →
+  $MDEC；IX83-1 IXSEG / IX83-2 IXPRIME / IX83-3 IXANIM
+  → $MDEC；SF84-1/2/3 python 入参 → $MDEC）；$SRC 直
+  查改指（SVG42-1 MediaDecode.image( 全文件计数；
+  IMG55-1 ImageLoadGate 接闸门点；IMG55-5 IMG 三 Diag
+  行计数；MD64-1 管线六 has；MD64-3 AnimImageView 定
+  义；MD64-4 双入口默认参数；IX83-2 prime/cachedImage
+  定义；IX83-3 transitionCrossDissolve 全文件计数）；
+  留 $SRC 不动面逐一核实（消费/调用点：MediaDecode
+  .prime 调用点、带桶 10 调用点、AnimImageView( 消费
+  5、decodeImage( 恒零哨兵、SF84-4 经 $UITEST 读
+  viaCache）。I5 CJK 分类器 failNote 行豁免随
+  ImageLoader 迁 MomentMediaDecode.swift（文件名限定
+  分支新增，口径不变：同行 failNote: 标记）。B5 普查补
+  规两面本批去向：派生文本面（$CODE 类计数模式）段内
+  全零、无合计改判；文件名限定分类面即此 failNote 豁
+  免，本批真实命中并随迁。DT46-7 普查扩读 $MDEC（段
+  内 ScaledMetric/scaledSize/fontHub 皆 0，want_tot 同
+  行尾加 0）。新文件变量 MDEC 落码前普查与全部文件变
+  量及取段变量无同名。
+- 新断言组 [104] GS104（媒体解码族）：-1 迁出单点 +
+  原文件零残留（四锚：MediaDecode / AnimImageView /
+  ImageLoader / imgToneHex）、-2 构建接线（46 遍 +
+  mediadecode.o ×2 + primary 在位）。ALL PASS 清单同
+  步增 [104]。
+- 双跑对账：基线（B5 worktree）818 ✓ / 6 ✗（产物缺失
+  类环境红）→ B6 两跑皆 820 ✓ / 6 ✗；红集逐字一致，
+  绿差集恰 = 新组 2 绿，棘轮同值 CNT=406 / FLOOR=34
+  / PRES=1408。
+- 负对照两件（worktree 内突变、还原后行数与 diff 逐值
+  复验恒等）：enum MediaDecode 锚回植 $SRC → GS104-1
+  恰红（819 ✓）；摘一遍 MediaDecode 次级登记（46→45）
+  → GS104-2 恰红 + DT46-6 集合对账（全量口径、代码
+  面 proven，同 B5 先例）。还原后复跑与首跑一致。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
   过；Swift 真编译归组版 smoke，同前批口径。
 
 ## 五、留账
