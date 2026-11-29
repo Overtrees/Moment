@@ -498,6 +498,15 @@ final class EditorModel: ObservableObject {
     private var history = UndoHistoryCore<[String: Any]>()
     @Published var canUndo = false
     @Published var canRedo = false
+    /// 撤销/重做刚应用文档态的规范键（fix_undo_
+    /// redo_apply）：undo()/redo() 应用快照后置
+    /// 位，供会话开始记录面（pushHistorySession-
+    /// Start）识别「当前态 = 刚被历史应用的态」并
+    /// 整跳记录——防焦点事件在该态上压幻影锚 +
+    /// 清重做尾。任一真实编辑面（pushHistory /
+    /// noteTextWillChange）进入即清（新分支自此
+    /// 起步、标记使命终了）。
+    private var historyBarrierKey: String?
 
     /// 新建篇初始落焦意图（创建方置位）：由首个文本
     /// 块视图认领（BlockTextView.updateUIView），不经
@@ -1109,10 +1118,38 @@ final class EditorModel: ObservableObject {
     /// 做尾、断文本合并链。语义全在 UndoHistory-
     /// Core（E2/F-10）。
     func pushHistory() {
+        historyBarrierKey = nil
         let s = snapshot()
         _ = history.recordOpBoundary(
             payload: s, key: snapshotKey(s),
             sel: currentSel())
+        syncHistoryFlags()
+    }
+
+    /// 会话开始记录（fix_undo_redo_apply）：did-
+    /// BeginEditing 的专用记录面，与结构 op 的
+    /// pushHistory 分立。当前文档恰为撤销/重做刚
+    /// 应用之态（historyBarrierKey 命中）时整跳：
+    /// 压锚会造「撤销后下一次撤销无事发生」的幻
+    /// 影步，且 recordOpBoundary 的恒清 redo 会
+    /// 把刚应用之撤销的重做尾无声销毁（0.9.75
+    /// 真机菜单撤销实证：撤销后焦点回落再压锚、
+    /// 重做尾被清、后续撤销只消费锚）。跳过时不
+    /// 清 redo、不压栈、不动合并链；其后真实键
+    /// 入由 noteTextWillChange 馈入自记返回点
+    /// （= 本标记态），撤销粒度不缺。
+    func pushHistorySessionStart() {
+        let s = snapshot()
+        let k = snapshotKey(s)
+        if let barrier = historyBarrierKey,
+           k == barrier {
+            DiagLog.shared.log(.info,
+                "EDIT undo barrier skip session anchor")
+            return
+        }
+        historyBarrierKey = nil
+        _ = history.recordOpBoundary(
+            payload: s, key: k, sel: currentSel())
         syncHistoryFlags()
     }
 
@@ -1132,6 +1169,10 @@ final class EditorModel: ObservableObject {
                             text: String,
                             range: NSRange,
                             replacement: String) {
+        // 真实文本编辑起步：历史应用标记使命终
+        // 了（fix_undo_redo_apply，本函数的返回
+        // 点记录/清 redo 即新分支语义本体）。
+        historyBarrierKey = nil
         let loc = Self.charOffset(
             text: text, utf16Offset: range.location)
         let end = Self.charOffset(
@@ -1156,10 +1197,46 @@ final class EditorModel: ObservableObject {
         canRedo = history.canRedo
     }
 
+    /// 快照应用的版本承接（fix_undo_redo_apply）：
+    /// applySnapshot 整表换实例时新 BlockState 的
+    /// nodeVersion 恒自 0 起——与协调器 lastVersion
+    /// （旧实例的版本、纯打字块恒 0）相等时 update-
+    /// UIView 的 versionChanged 判假，持焦块的外部
+    /// 变更重载门落空（撤销已落模型、视图须等失焦
+    /// 才刷新，0.9.75 真机实证）。按 id 承接旧版本
+    /// +1（列表项/嵌套列表递归同规），使每个存活
+    /// 块在视图侧恰呈一次「版本已变」、重载门按既
+    /// 有口径放行；快照外新出现的块保持 0。
+    private static func carryVersions(
+        into newBlocks: [BlockState],
+        from oldBlocks: [BlockState]) {
+        var old: [String: Int] = [:]
+        func collect(_ bs: [BlockState]) {
+            for b in bs {
+                old[b.id] = b.nodeVersion
+                collect(b.itemStates)
+                if let n = b.nestedList { collect([n]) }
+            }
+        }
+        func apply(_ bs: [BlockState]) {
+            for b in bs {
+                if let v = old[b.id] {
+                    b.nodeVersion = v + 1
+                }
+                apply(b.itemStates)
+                if let n = b.nestedList { apply([n]) }
+            }
+        }
+        collect(oldBlocks)
+        apply(newBlocks)
+    }
+
     private func applySnapshot(_ s: [String: Any]) {
         title = s["title"] as? String ?? title
         let doc = s["doc"] as? [[String: Any]] ?? []
-        blocks = doc.map { BlockState(node: $0) }
+        let fresh = doc.map { BlockState(node: $0) }
+        Self.carryVersions(into: fresh, from: blocks)
+        blocks = fresh
         // 历史与 doc+layout 成对回退（Web 口径）：锚随
         // 快照恢复；模式开关状态本身不入历史。
         layout = s["layout"] as? [String: Any]
@@ -1235,6 +1312,7 @@ final class EditorModel: ObservableObject {
             currentKey: snapshotKey(cur),
             currentSel: currentSel()) else { return }
         applySnapshot(target.payload)
+        historyBarrierKey = snapshotKey(target.payload)
         let restored = restoreSelection(target.sel)
         syncHistoryFlags()
         DiagLog.shared.log(.info,
@@ -1252,6 +1330,7 @@ final class EditorModel: ObservableObject {
             currentKey: snapshotKey(cur),
             currentSel: currentSel()) else { return }
         applySnapshot(target.payload)
+        historyBarrierKey = snapshotKey(target.payload)
         let restored = restoreSelection(target.sel)
         syncHistoryFlags()
         DiagLog.shared.log(.info,
