@@ -3782,291 +3782,6 @@ enum BridgeScenarios {
             },
         ]
     }
-}
-
-// ── DRAG 链归组解析（drag_trace_review 本体）──
-// 事件分类与尝试（attempt）切分：press target
-// 开新尝试，尝试内收 press state/pickup/
-// converge/menu/drop/cancel；完整性 = 有 pickup
-// 且有终局（drop 或 cancel），缺环逐项点名。
-// press reject/disarmed/norow 是「按压未达目
-// 标」的独立结局，不入尝试、只入汇总计数。
-
-enum BridgeDragTraceParser {
-
-    /// DRAG 行收集（景与 metrics_drag_trace 工
-    /// 具共用单一来源，矩阵 §5/§4.13）：今日
-    /// Diag 中 DRAG 前缀行，按 sinceTs（毫秒，
-    /// 含界）与 blockId（行内 id= 匹配）过滤；
-    /// limit 不在此钳（回行上限由消费方按各自
-    /// 口径取，parse 吃全集保归组完整）。
-    static func collect(
-        _ params: [String: Any]) -> [DiagEntry] {
-        DiagLog.shared.loadIfNeeded()
-        var entries = DiagLog.shared.today
-            .filter {
-                $0.text.hasPrefix("DRAG ")
-            }
-        if let since = (params["sinceTs"]
-            as? NSNumber)?.doubleValue {
-            entries = entries.filter {
-                $0.ts * 1000 >= since
-            }
-        }
-        if let bid = params["blockId"] as? String {
-            entries = entries.filter {
-                $0.text.contains("id=\(bid)")
-            }
-        }
-        return entries
-    }
-
-    struct Parsed {
-        var attempts: [[String: Any]] = []
-        var summary: [String: Any] = [:]
-        var conclusion: [String: Any] = [:]
-    }
-
-    private static func kind(
-        of text: String) -> String {
-        switch true {
-        case text.hasPrefix("DRAG engine attached"):
-            return "attached"
-        case text.hasPrefix("DRAG press target"):
-            return "press_target"
-        case text.hasPrefix("DRAG press reject"):
-            return "press_reject"
-        case text.hasPrefix("DRAG press disarmed"):
-            return "press_disarmed"
-        case text.hasPrefix("DRAG press norow"):
-            return "press_norow"
-        case text.hasPrefix("DRAG press state="):
-            return "press_state"
-        case text.hasPrefix("DRAG pickup"):
-            return "pickup"
-        case text.hasPrefix("DRAG converge"):
-            return "converge"
-        case text.hasPrefix("DRAG menu show"):
-            return "menu_show"
-        case text.hasPrefix("DRAG menu delete"):
-            return "menu_delete"
-        case text.hasPrefix("DRAG drop"):
-            return "drop"
-        case text.hasPrefix("DRAG cancel"):
-            return "cancel"
-        case text.hasPrefix("DRAG began orphan"):
-            return "began_orphan"
-        case text.hasPrefix(
-            "DRAG anchor attach deferred"):
-            return "anchor_deferred"
-        default:
-            return "other"
-        }
-    }
-
-    private static func field(
-        _ text: String, _ key: String) -> String? {
-        guard let r = text.range(of: "\(key)=") else {
-            return nil
-        }
-        let rest = text[r.upperBound...]
-        return rest.split(separator: " ").first
-            .map(String.init)
-    }
-
-    static func parse(
-        _ entries: [DiagEntry]) -> Parsed {
-        var parsed = Parsed()
-        var attempts: [[String: Any]] = []
-        var cur: [String: Any]?
-        var counts: [String: Int] = [:]
-        func flush() {
-            if let c = cur { attempts.append(c) }
-            cur = nil
-        }
-        for e in entries {
-            let k = kind(of: e.text)
-            counts[k, default: 0] += 1
-            switch k {
-            case "press_target":
-                flush()
-                cur = [
-                    "blockId": field(e.text, "id")
-                        ?? "",
-                    "startTsMs": Int64(e.ts * 1000),
-                    "events": ["press_target"],
-                    "pressStates": [] as [String],
-                    "hasPickup": false,
-                    "terminal": "",
-                ]
-            case "press_state", "pickup",
-                 "converge", "menu_show",
-                 "menu_delete", "drop", "cancel":
-                guard var c = cur else { continue }
-                var events = c["events"]
-                    as? [String] ?? []
-                events.append(k)
-                c["events"] = events
-                if k == "press_state",
-                   let s = field(e.text, "state") {
-                    var states = c["pressStates"]
-                        as? [String] ?? []
-                    states.append(s)
-                    c["pressStates"] = states
-                }
-                if k == "pickup" {
-                    c["hasPickup"] = true
-                }
-                if k == "drop" || k == "cancel" {
-                    c["terminal"] = k
-                }
-                cur = c
-            default:
-                continue
-            }
-        }
-        flush()
-        var incomplete: [[String: Any]] = []
-        for i in attempts.indices {
-            let hasPickup = attempts[i]["hasPickup"]
-                as? Bool ?? false
-            let terminal = attempts[i]["terminal"]
-                as? String ?? ""
-            var missing: [String] = []
-            if !hasPickup { missing.append("pickup") }
-            if terminal.isEmpty {
-                missing.append("drop_or_cancel")
-            }
-            attempts[i]["missing"] = missing
-            attempts[i]["complete"] = missing.isEmpty
-            if !missing.isEmpty {
-                incomplete.append([
-                    "blockId": attempts[i]["blockId"]
-                        as? String ?? "",
-                    "missing": missing,
-                ])
-            }
-        }
-        parsed.attempts = attempts
-        parsed.summary = [
-            "totalLines": entries.count,
-            "attempts": attempts.count,
-            "completeAttempts":
-                attempts.count - incomplete.count,
-            "incompleteAttempts": incomplete.count,
-            "pressRejects":
-                counts["press_reject"] ?? 0,
-            "pressDisarmed":
-                counts["press_disarmed"] ?? 0,
-            "pressNorow": counts["press_norow"] ?? 0,
-            "pickups": counts["pickup"] ?? 0,
-            "drops": counts["drop"] ?? 0,
-            "cancels": counts["cancel"] ?? 0,
-        ]
-        let verdict: String
-        if entries.isEmpty {
-            verdict = "no_drag_records"
-        } else if !attempts.isEmpty
-                    && incomplete.isEmpty {
-            verdict = "chains_complete"
-        } else {
-            verdict = "chains_incomplete"
-        }
-        parsed.conclusion = [
-            "verdict": verdict,
-            "incomplete": incomplete,
-        ]
-        return parsed
-    }
-
-    /// 原始行回传（字节守卫同 diag_tail 口径：
-    /// 整包超 maxDiagBytes 从最旧端裁，保最新）。
-    static func guardedRawLines(
-        _ entries: [DiagEntry], limit: Int
-    ) -> [[String: Any]] {
-        var tail = Array(entries.suffix(limit))
-        func dicts() -> [[String: Any]] {
-            tail.map {
-                ["ts": Int64($0.ts * 1000),
-                 "level": $0.level, "text": $0.text]
-                    as [String: Any]
-            }
-        }
-        while tail.count > 1 {
-            let payload: [String: Any] = [
-                "entries": dicts(),
-            ]
-            let size = BridgeCanonical
-                .data(payload)?.count ?? 0
-            if size <= BridgeProto.maxDiagBytes {
-                break
-            }
-            tail.removeFirst()
-        }
-        return dicts()
-    }
-}
-
-// ── CREATE settle 解析（metrics_create_settle
-// 本体；create_transition 景 M3b 复用同一解析
-// 器，单一来源——矩阵 §5 裁定）──
-// settle 行形态（EditorModel.logCreateSettle）：
-// CREATE settle id=<id> create=<n|na>ms model=
-// <n|na>ms dest=<n|na>ms appear=<n|na>ms list
-// pass=<趟>x<ms>ms avatar=<n|na>ms bodypass=<n>
-// claim=<ok<0|1>/inwindow<0|1>|na> kb=<n|na>ms。
-
-enum BridgeCreateSettleParser {
-
-    static func parseLine(
-        _ text: String
-    ) -> (memoId: String,
-          segments: [String: Any])? {
-        guard text.hasPrefix("CREATE settle ")
-        else { return nil }
-        var memoId = ""
-        var segments: [String: Any] = [:]
-        func msValue(_ raw: String) -> Any {
-            let v = raw.hasSuffix("ms")
-                ? String(raw.dropLast(2)) : raw
-            if v == "na" { return NSNull() }
-            return Int(v) ?? NSNull()
-        }
-        for token in text.split(separator: " ") {
-            let parts = token.split(
-                separator: "=", maxSplits: 1)
-            guard parts.count == 2 else { continue }
-            let key = String(parts[0])
-            let raw = String(parts[1])
-            switch key {
-            case "id":
-                memoId = raw
-            case "create", "model", "dest",
-                 "appear", "avatar", "kb":
-                segments[key] = msValue(raw)
-            case "listpass":
-                let v = raw.hasSuffix("ms")
-                    ? String(raw.dropLast(2)) : raw
-                let xy = v.split(separator: "x")
-                if xy.count == 2 {
-                    segments["listpassPasses"] =
-                        Int(xy[0]) ?? NSNull()
-                    segments["listpassMs"] =
-                        Int(xy[1]) ?? NSNull()
-                }
-            case "bodypass":
-                segments["bodypass"] =
-                    Int(raw) ?? NSNull()
-            case "claim":
-                segments["claim"] = raw == "na"
-                    ? NSNull() : raw
-            default:
-                continue
-            }
-        }
-        guard !memoId.isEmpty else { return nil }
-        return (memoId, segments)
-    }
 
     // ── safe_mode_drill（ops，跨模式，M3c）──
     // A 段（正常会话）：经 rescue_arm_safe_mode
@@ -4685,6 +4400,292 @@ enum BridgeCreateSettleParser {
             },
         ]
     }
+}
+
+// ── DRAG 链归组解析（drag_trace_review 本体）──
+// 事件分类与尝试（attempt）切分：press target
+// 开新尝试，尝试内收 press state/pickup/
+// converge/menu/drop/cancel；完整性 = 有 pickup
+// 且有终局（drop 或 cancel），缺环逐项点名。
+// press reject/disarmed/norow 是「按压未达目
+// 标」的独立结局，不入尝试、只入汇总计数。
+
+enum BridgeDragTraceParser {
+
+    /// DRAG 行收集（景与 metrics_drag_trace 工
+    /// 具共用单一来源，矩阵 §5/§4.13）：今日
+    /// Diag 中 DRAG 前缀行，按 sinceTs（毫秒，
+    /// 含界）与 blockId（行内 id= 匹配）过滤；
+    /// limit 不在此钳（回行上限由消费方按各自
+    /// 口径取，parse 吃全集保归组完整）。
+    static func collect(
+        _ params: [String: Any]) -> [DiagEntry] {
+        DiagLog.shared.loadIfNeeded()
+        var entries = DiagLog.shared.today
+            .filter {
+                $0.text.hasPrefix("DRAG ")
+            }
+        if let since = (params["sinceTs"]
+            as? NSNumber)?.doubleValue {
+            entries = entries.filter {
+                $0.ts * 1000 >= since
+            }
+        }
+        if let bid = params["blockId"] as? String {
+            entries = entries.filter {
+                $0.text.contains("id=\(bid)")
+            }
+        }
+        return entries
+    }
+
+    struct Parsed {
+        var attempts: [[String: Any]] = []
+        var summary: [String: Any] = [:]
+        var conclusion: [String: Any] = [:]
+    }
+
+    private static func kind(
+        of text: String) -> String {
+        switch true {
+        case text.hasPrefix("DRAG engine attached"):
+            return "attached"
+        case text.hasPrefix("DRAG press target"):
+            return "press_target"
+        case text.hasPrefix("DRAG press reject"):
+            return "press_reject"
+        case text.hasPrefix("DRAG press disarmed"):
+            return "press_disarmed"
+        case text.hasPrefix("DRAG press norow"):
+            return "press_norow"
+        case text.hasPrefix("DRAG press state="):
+            return "press_state"
+        case text.hasPrefix("DRAG pickup"):
+            return "pickup"
+        case text.hasPrefix("DRAG converge"):
+            return "converge"
+        case text.hasPrefix("DRAG menu show"):
+            return "menu_show"
+        case text.hasPrefix("DRAG menu delete"):
+            return "menu_delete"
+        case text.hasPrefix("DRAG drop"):
+            return "drop"
+        case text.hasPrefix("DRAG cancel"):
+            return "cancel"
+        case text.hasPrefix("DRAG began orphan"):
+            return "began_orphan"
+        case text.hasPrefix(
+            "DRAG anchor attach deferred"):
+            return "anchor_deferred"
+        default:
+            return "other"
+        }
+    }
+
+    private static func field(
+        _ text: String, _ key: String) -> String? {
+        guard let r = text.range(of: "\(key)=") else {
+            return nil
+        }
+        let rest = text[r.upperBound...]
+        return rest.split(separator: " ").first
+            .map(String.init)
+    }
+
+    static func parse(
+        _ entries: [DiagEntry]) -> Parsed {
+        var parsed = Parsed()
+        var attempts: [[String: Any]] = []
+        var cur: [String: Any]?
+        var counts: [String: Int] = [:]
+        func flush() {
+            if let c = cur { attempts.append(c) }
+            cur = nil
+        }
+        for e in entries {
+            let k = kind(of: e.text)
+            counts[k, default: 0] += 1
+            switch k {
+            case "press_target":
+                flush()
+                cur = [
+                    "blockId": field(e.text, "id")
+                        ?? "",
+                    "startTsMs": Int64(e.ts * 1000),
+                    "events": ["press_target"],
+                    "pressStates": [] as [String],
+                    "hasPickup": false,
+                    "terminal": "",
+                ]
+            case "press_state", "pickup",
+                 "converge", "menu_show",
+                 "menu_delete", "drop", "cancel":
+                guard var c = cur else { continue }
+                var events = c["events"]
+                    as? [String] ?? []
+                events.append(k)
+                c["events"] = events
+                if k == "press_state",
+                   let s = field(e.text, "state") {
+                    var states = c["pressStates"]
+                        as? [String] ?? []
+                    states.append(s)
+                    c["pressStates"] = states
+                }
+                if k == "pickup" {
+                    c["hasPickup"] = true
+                }
+                if k == "drop" || k == "cancel" {
+                    c["terminal"] = k
+                }
+                cur = c
+            default:
+                continue
+            }
+        }
+        flush()
+        var incomplete: [[String: Any]] = []
+        for i in attempts.indices {
+            let hasPickup = attempts[i]["hasPickup"]
+                as? Bool ?? false
+            let terminal = attempts[i]["terminal"]
+                as? String ?? ""
+            var missing: [String] = []
+            if !hasPickup { missing.append("pickup") }
+            if terminal.isEmpty {
+                missing.append("drop_or_cancel")
+            }
+            attempts[i]["missing"] = missing
+            attempts[i]["complete"] = missing.isEmpty
+            if !missing.isEmpty {
+                incomplete.append([
+                    "blockId": attempts[i]["blockId"]
+                        as? String ?? "",
+                    "missing": missing,
+                ])
+            }
+        }
+        parsed.attempts = attempts
+        parsed.summary = [
+            "totalLines": entries.count,
+            "attempts": attempts.count,
+            "completeAttempts":
+                attempts.count - incomplete.count,
+            "incompleteAttempts": incomplete.count,
+            "pressRejects":
+                counts["press_reject"] ?? 0,
+            "pressDisarmed":
+                counts["press_disarmed"] ?? 0,
+            "pressNorow": counts["press_norow"] ?? 0,
+            "pickups": counts["pickup"] ?? 0,
+            "drops": counts["drop"] ?? 0,
+            "cancels": counts["cancel"] ?? 0,
+        ]
+        let verdict: String
+        if entries.isEmpty {
+            verdict = "no_drag_records"
+        } else if !attempts.isEmpty
+                    && incomplete.isEmpty {
+            verdict = "chains_complete"
+        } else {
+            verdict = "chains_incomplete"
+        }
+        parsed.conclusion = [
+            "verdict": verdict,
+            "incomplete": incomplete,
+        ]
+        return parsed
+    }
+
+    /// 原始行回传（字节守卫同 diag_tail 口径：
+    /// 整包超 maxDiagBytes 从最旧端裁，保最新）。
+    static func guardedRawLines(
+        _ entries: [DiagEntry], limit: Int
+    ) -> [[String: Any]] {
+        var tail = Array(entries.suffix(limit))
+        func dicts() -> [[String: Any]] {
+            tail.map {
+                ["ts": Int64($0.ts * 1000),
+                 "level": $0.level, "text": $0.text]
+                    as [String: Any]
+            }
+        }
+        while tail.count > 1 {
+            let payload: [String: Any] = [
+                "entries": dicts(),
+            ]
+            let size = BridgeCanonical
+                .data(payload)?.count ?? 0
+            if size <= BridgeProto.maxDiagBytes {
+                break
+            }
+            tail.removeFirst()
+        }
+        return dicts()
+    }
+}
+
+// ── CREATE settle 解析（metrics_create_settle
+// 本体；create_transition 景 M3b 复用同一解析
+// 器，单一来源——矩阵 §5 裁定）──
+// settle 行形态（EditorModel.logCreateSettle）：
+// CREATE settle id=<id> create=<n|na>ms model=
+// <n|na>ms dest=<n|na>ms appear=<n|na>ms list
+// pass=<趟>x<ms>ms avatar=<n|na>ms bodypass=<n>
+// claim=<ok<0|1>/inwindow<0|1>|na> kb=<n|na>ms。
+
+enum BridgeCreateSettleParser {
+
+    static func parseLine(
+        _ text: String
+    ) -> (memoId: String,
+          segments: [String: Any])? {
+        guard text.hasPrefix("CREATE settle ")
+        else { return nil }
+        var memoId = ""
+        var segments: [String: Any] = [:]
+        func msValue(_ raw: String) -> Any {
+            let v = raw.hasSuffix("ms")
+                ? String(raw.dropLast(2)) : raw
+            if v == "na" { return NSNull() }
+            return Int(v) ?? NSNull()
+        }
+        for token in text.split(separator: " ") {
+            let parts = token.split(
+                separator: "=", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            let key = String(parts[0])
+            let raw = String(parts[1])
+            switch key {
+            case "id":
+                memoId = raw
+            case "create", "model", "dest",
+                 "appear", "avatar", "kb":
+                segments[key] = msValue(raw)
+            case "listpass":
+                let v = raw.hasSuffix("ms")
+                    ? String(raw.dropLast(2)) : raw
+                let xy = v.split(separator: "x")
+                if xy.count == 2 {
+                    segments["listpassPasses"] =
+                        Int(xy[0]) ?? NSNull()
+                    segments["listpassMs"] =
+                        Int(xy[1]) ?? NSNull()
+                }
+            case "bodypass":
+                segments["bodypass"] =
+                    Int(raw) ?? NSNull()
+            case "claim":
+                segments["claim"] = raw == "na"
+                    ? NSNull() : raw
+            default:
+                continue
+            }
+        }
+        guard !memoId.isEmpty else { return nil }
+        return (memoId, segments)
+    }
+
 }
 
 // ── 场景工具面（分发器 case 背后）──
