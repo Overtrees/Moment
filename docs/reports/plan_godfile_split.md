@@ -1460,3 +1460,54 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
   searchCapsule 文本）为准重跑；组版另有 +1 文件在飞，计数
   锁与 GS116-2 遍数以合流时新尖实数（或 57）再对齐。全文
   见 docs/reports/refactor_home_split.md。
+
+## 四之十八、B16 落地记录（分支 refactor/godfile-split-b16，基线 418daec）
+
+- 段界（符号锚复核）：段 8 = 基线 MomentApp.swift 第 68–787 行
+  （720 行，sha256 `84e49f405ba97eff7c276ba5fe798322952793f69
+  d5778e54c14c379c5450705`），起于 ZoomableImageView 文档注释、
+  终于 MultiPhotoPicker 闭合；段内地标 ZoomableImageView 74 /
+  FaceOwnerBox 271 / ItemImageView 275 / ImageBlockView 488 /
+  pickerFileName 660 / PhotoPicker 675 / MultiPhotoPicker 743。
+  ShareSheet（789 起，B9 定判留置）不在本批。全文见
+  docs/reports/refactor_imageviews_split.md。
+- 搬移恒等：新文件 MomentImageViews.swift 732 行 = 文件头 12 行
+  （沿革注释 + Foundation/SwiftUI/UIKit/PhotosUI/UniformType-
+  Identifiers）+ 段原文，尾段 sha256 与段哈希逐值恒等；
+  MomentApp.swift 5,425 → 4,704 行，git diff 纯删 721 行（段
+  720 + 接缝空行 1）、零新增。
+- 桥面普查：桥文件对本段符号仅 UITest 1 处注释提及、其余皆 0，
+  零 `MomentApp.swift` 文件名引用、无段位置假设 → 桥文件不动。
+  image.item 注册面专列：FaceOwnerBox/IF 注册表构造面整段随
+  迁、文本一字不动，专锁 [114] IF114 普查改读 $IMGV、计数口
+  径逐值不变；BF87-1 键空间普查源扩 $IMGV 拼接。
+- 构建登记：build-app2.sh 纯增 110 行——全遍次级输入 + 自有
+  primary 遍（imgviews.o）+ 主链接行；各文件提及数齐 56，
+  DT46-6 本地复算 56 主遍输入集全 == 目录派生期望集、widget
+  两遍未动。计数锁随实数改判 55→56（.swift 文件 55→56）。
+- verify 改指总账（新文件变量 IMGV）：计数锁 30 条件位 + TS95
+  python + ok 串 25 处 55→56（CS88/B16-23 沿革链续 B16 句）；
+  取段改指（IB ×2 尾锚改判 pickerFileName、SBZOOM、IXITEM、
+  IXBLOCK、TPSEG_IMG）；直查改指（SVG42-5、K22-2、K22-13、
+  M33-5 两腿、IPAD39-7 PHPicker 腿、IMG55-3 瓦面双钩、SB-14
+  imagePoint 腿、IX83-4 swapID 计数）；合计改判（IMG55-3 块
+  钩四文件恒 3、MD64-3 消费四文件恒 5、MD64-4 带桶四文件恒
+  10、SB-19 inputChanged 三文件去注释合计恒 8）；普查源扩
+  （TM85/SK89/DV90/BF87A/SF84B 拼接 +$IMGV、$CODE 扩六文件
+  拼接、DT46-7 扩读 $IMGV——want_tot 首项 1→0 尾加 1，
+  ImageBlockView 的 @ScaledMetric 恰 1 随段守恒）。
+- 新断言组 [116] GS116：-1 图像视图族单点落位（七锚）、-2 构
+  建接线（56 遍 + imgviews.o ×2 + primary 在位）；ALL PASS
+  清单同步增 [116]。
+- 双跑对账：基线 843 ✓ / 6 ✗（产物缺失类环境红）→ B16 终跑
+  845 ✓ / 6 ✗；红集逐字一致，绿差集恰 = CS88 沿革串 + GS116
+  新组 2 绿，棘轮同值 CNT=406 / FLOOR=34 / PRES=1408；I5
+  CJK 门实跑绿。
+- 负对照两件（落码前文件副本回植）：ItemImageView 桩回植
+  $SRC → GS116-1 恰红（SK89-1/DV90-2 连带红，body 提取先遇
+  桩体的机制耦合，同 B9 先例口径）；摘一遍 IMGV 次级登记
+  （56→55）→ GS116-2 + DT46-6 恰红。还原后 sha256 恒等。
+- swiftc -parse 两文件全过；Swift 真编译归组版 smoke。
+- 待合流：本批未合流、未推送、未出包；组版尖落 main 后
+  rebase、段恒等对新基线重跑，计数基数与组号 [116] 与
+  0.9.76 组版/B17 在飞变动合流时按序再对齐（预期）。
