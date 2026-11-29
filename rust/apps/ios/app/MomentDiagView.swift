@@ -240,6 +240,19 @@ struct DiagView: View {
                             }
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
+                            // 横向留白内移（用户
+                            // 2026-11-29 补充裁定，
+                            // 与桥最近调用卡同式）：
+                            // ScrollView 横向贴满卡
+                            // 内宽、右缘贴卡右内缘，
+                            // 行内容左右留白改由内容
+                            // 栈自担——与原外层
+                            // padding 横向分量 12 逐
+                            // 值恒等，行视觉位置与滚
+                            // 动范围不变；指示器（已
+                            // 隐藏）的结构落点随之回
+                            // 到卡右内缘、不悬压内容。
+                            .padding(.horizontal, 12)
                         }
                         // 上限走限高令牌单点（fix_
                         // bridge_calls_safearea：与桥
@@ -258,7 +271,7 @@ struct DiagView: View {
                                       design: .monospaced))
                         .lineSpacing(6)
                         .foregroundStyle(T.termText)
-                        .padding(12)
+                        .padding(.vertical, 12)
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
                         .background(

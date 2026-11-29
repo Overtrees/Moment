@@ -13748,7 +13748,7 @@ else
   bad "DC81 归档日期卡片形态漂移（纵列/计数同源/格式器单点）：$DC81OUT"
 fi
 
-echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包全部记录 + 卡内裸行平铺 + 与诊断页当天日志卡同式内滚 + BC82-4 滚动指示器隐藏 + BC82-6 指示器贴卡右内缘结构 + BC82-5 当天卡滚动指示器隐藏；沿革：本组原锁独立小卡卡片式（fix_bridge_recent_calls_cards）与量测派生高度（fix_bridge_calls_safearea），用户 2026-11-29 改判后整组改判）"
+echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包全部记录 + 卡内裸行平铺 + 与诊断页当天日志卡同式内滚 + BC82-4 滚动指示器隐藏 + BC82-6 指示器贴卡右内缘结构 + BC82-5 当天卡滚动指示器隐藏 + BC82-7 当天卡指示器贴卡右内缘结构；沿革：本组原锁独立小卡卡片式（fix_bridge_recent_calls_cards）与量测派生高度（fix_bridge_calls_safearea），用户 2026-11-29 改判后整组改判）"
 # BC82-1 一卡构造（作用域 = MomentBridgeSettings
 # 最近调用块：标题键 → settingsContentFrame）：①
 # 整卡 .glassCard(Radius.panel) 恰一处且块内
@@ -13792,9 +13792,21 @@ echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包
 # .hidden, axes: .vertical) 空白归一全串恰
 # 一；摘除或改轴恰红。同段全串恰一即锁页级
 # 外滚不得擅自带此声明。
+# BC82-7 当天卡指示器贴卡右内缘结构（用户
+# 2026-11-29 补充裁定，与桥卡 BC82-6 同式）：
+# 旧构造 ScrollView 被外层 .padding(12) 全向
+# 内缩，指示器悬压内容——改横向贴满卡内宽、
+# 横向留白内移由内容栈承担：以当天卡
+# LazyVStack → .scrollIndicators 为头窗查
+# .padding(.horizontal, 12) 恰一；以
+# .scrollIndicators 后 600 字为尾窗查横向/
+# 全向 padding 零残留 + .padding(.vertical,
+# 12) 恰一（纵向口径不变）；行视觉位置与改
+# 前逐值恒等（左右 inset 和 = 原外层 padding
+# 横向分量 12）。还原任一腿恰红。
 # （对锁取段沿革：拆分 B4 后 DiagView 迁
 # MomentDiagView.swift，第二入参改指 $DIAGVIEW，
-# BC82-5 当天卡段同自该文件取段、锁内容不变。）
+# BC82-5/7 当天卡段同自该文件取段、锁内容不变。）
 BC82OUT=$(python3 - "$BSET" "$DIAGVIEW" "$CAPF" <<'PYEOF'
 import re, sys
 bset = open(sys.argv[1], encoding="utf-8").read()
@@ -13841,6 +13853,19 @@ else:
         problems.append("Diag cap token count != 1")
     if dflat.count(".scrollIndicators(.hidden,axes:.vertical)") != 1:
         problems.append("Diag today-card scroll indicators hidden(vertical) != 1")
+    dsi = dseg.find(".scrollIndicators(")
+    dlz = dseg.find("LazyVStack")
+    dheadf = re.sub(r"\s+", "", dseg[dlz:dsi]) \
+        if dlz >= 0 and dsi > dlz else ""
+    dtailf = re.sub(r"\s+", "", dseg[dsi:dsi + 600]) \
+        if dsi >= 0 else ""
+    if dheadf.count(".padding(.horizontal,12)") != 1:
+        problems.append("Diag today-card content-stack horizontal inset != 1")
+    if ".padding(.horizontal" in dtailf \
+            or ".padding(12)" in dtailf:
+        problems.append("Diag today-card outer horizontal/all padding residue")
+    if dtailf.count(".padding(.vertical,12)") != 1:
+        problems.append("Diag today-card outer vertical padding 12 != 1")
     cflat = re.sub(r"\s+", "", capf)
     if cflat.count("UIScreen.main.bounds.height*0.52") != 1:
         problems.append("cap formula definition count != 1")
@@ -13867,9 +13892,9 @@ print("BC82 OK")
 PYEOF
 )
 if [ "$BC82OUT" = "BC82 OK" ]; then
-  ok "BC82-1/2/3/4/5/6 最近调用一卡式（整卡 panel + 卡内裸行 + 普通内滚/惰性行栈 + 上限令牌单点与当天卡同源 + 数据面锚不变 + 空态卡内居中 + 滚动指示器隐藏 + 贴卡右内缘结构 + 当天卡滚动指示器隐藏）"
+  ok "BC82-1/2/3/4/5/6/7 最近调用一卡式（整卡 panel + 卡内裸行 + 普通内滚/惰性行栈 + 上限令牌单点与当天卡同源 + 数据面锚不变 + 空态卡内居中 + 滚动指示器隐藏 + 贴卡右内缘结构 + 当天卡滚动指示器隐藏 + 当天卡贴卡右内缘结构）"
 else
-  bad "BC82 最近调用呈现漂移（一卡构造/裸行/上限令牌/数据锚/空态居中/指示器隐藏/贴边结构/当天卡指示器隐藏）：$BC82OUT"
+  bad "BC82 最近调用呈现漂移（一卡构造/裸行/上限令牌/数据锚/空态居中/指示器隐藏/贴边结构/当天卡指示器隐藏/当天卡贴边结构）：$BC82OUT"
 fi
 
 echo "[83] 卡片编辑态选图换面（fix_card_edit_image_transitions：换图不断画 / 加图直达 / 换面过渡单点 / 占位令牌；组号沿革：本线自带 [82] IX82，0.9.70 合并时 BC82 先到留 [82]、本组改号 [83] IX83）"
