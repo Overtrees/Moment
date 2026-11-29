@@ -3478,6 +3478,12 @@ fi
 # 沿革：拆分 B12 后 armWatchdog 三点随
 # Library 迁 MomentLibrary.swift，普查入参
 # 改指 $LIBRARY（归名口径不变）。
+# 沿革二（fix_image_first_entry_flash）：看门
+# 狗改前台计时——回前台重布防是第四个合法
+# arm 点（watchdogSceneResumed 段），归名集
+# 扩为 {定义， init, load, resume} 各恰一；
+# 机制本体（两段式 + 前台计时）由 [117]
+# LW117 锁，本组只管 arm 点位普查。
 R1913OUT=$(python3 - "$LIBRARY" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read() \
@@ -3495,7 +3501,10 @@ def seg_of(start_pat):
 
 init_s, init_e = seg_of(r"^    init\(\) \{")
 load_s, load_e = seg_of(r"^    func load\(\) \{")
-roles = {"def": 0, "init": 0, "load": 0, "other": 0}
+res_s, res_e = seg_of(
+    r"^    func watchdogSceneResumed\(\) \{")
+roles = {"def": 0, "init": 0, "load": 0,
+         "resume": 0, "other": 0}
 for i in hits:
     ln = lines[i]
     if "func armWatchdog()" in ln:
@@ -3504,11 +3513,13 @@ for i in hits:
         roles["init"] += 1
     elif load_s < i < load_e:
         roles["load"] += 1
+    elif res_s < i < res_e:
+        roles["resume"] += 1
     else:
         roles["other"] += 1
 bad = []
 if roles != {"def": 1, "init": 1, "load": 1,
-             "other": 0}:
+             "resume": 1, "other": 0}:
     bad.append(f"roles={roles}")
 print(f"R19-13 arm census: {roles}")
 for b in bad:
@@ -3519,7 +3530,7 @@ PYEOF
 R1913CODE=$?
 echo "$R1913OUT" | sed 's/^/  /'
 if [ "$R1913CODE" = 0 ]; then
-  ok "R19-13 看门狗 arm 前移 init（点名普查：定义/init/load 三段各一）"
+  ok "R19-13 看门狗 arm 前移 init（点名普查：定义/init/load/resume 四段各一）"
 else
   bad "R19-13 看门狗 arm 点位异常（见上 R19-13 行）"
 fi

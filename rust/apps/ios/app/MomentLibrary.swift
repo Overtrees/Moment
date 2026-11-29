@@ -466,9 +466,20 @@ final class Library: ObservableObject {
     /// onChange 调 dismissWatchdog）。
     @Published var watchdogFired = false
     private var watchdogWork: DispatchWorkItem?
+    /// 两段式复查项与代际（fix_image_first_
+    /// entry_flash）：首响只记 pending、宽限后
+    /// 复查仍未 didLoad 才正式响；代际令重布
+    /// 防/取消后的旧项自弃（与图片代际闸同式）。
+    private var watchdogRecheckWork: DispatchWorkItem?
+    private var watchdogGen = 0
     /// 看门狗阈值单一定义点（S8，与 Web 救援层
     /// 12 秒口径对齐）。
     static let watchdogSeconds: Double = 12
+    /// 两段式宽限（同上批）：挂起回前台的逾期
+    /// 响与加载完成同窗（真机实证 250ms 级）—
+    /// 2 秒足够真挂死与假阳性分流、浮条至多
+    /// 迟响 2 秒。
+    static let watchdogGraceSeconds: Double = 2
     /// 待删集（Web U3 口径，二轮微差 16）：id →
     /// (备忘, 删除时刻 epoch 毫秒)。每篇独立打标落
     /// 盘、各自 8 秒到期真删，杀进程重开按标记再
@@ -522,6 +533,16 @@ final class Library: ObservableObject {
     // （G2 全会话口径）；打开库失败属已留痕的已知
     // 失败，清标记不计入连续次数。
     init() {
+        // Clock 原点锚定（fix_image_first_entry_
+        // flash）：Clock.t0 是惰性静态、首触才起
+        // 算——无人触碰时 SMOKE/SPLASH 的「进程
+        // 起算」ms 整体漂移（0.9.75 真机实证：
+        // 首触迟至回前台排队窗才发生，「数据
+        // 98ms」与墙钟 20 秒静默并存、误导判
+        // 读）。Library 是 App 最早构造的单例
+        // 之一，init 首行触碰即锚、口径回归注
+        // 释自述（SplashHost 相位行「进程起算」）。
+        _ = Clock.ms()
         judgePreviousLaunch()
         writeBootSnapshot()
         // 看门狗 arm 前移至此（救援完整性批，P2-2）：
@@ -861,6 +882,10 @@ final class Library: ObservableObject {
     private func armWatchdog() {
         watchdogWork?.cancel()
         watchdogWork = nil
+        watchdogRecheckWork?.cancel()
+        watchdogRecheckWork = nil
+        watchdogGen += 1
+        let gen = watchdogGen
         guard !bootIsSafe else { return }
         if OpsDirectives.cached().isDisabled(
             OpsStep.watchdog) {
@@ -871,12 +896,43 @@ final class Library: ObservableObject {
         }
         let work = DispatchWorkItem { [weak self] in
             guard let self, !self.didLoad,
-                  !self.bootIsSafe else { return }
+                  !self.bootIsSafe,
+                  gen == self.watchdogGen else { return }
             let step = LaunchSentinelStore.load().step
-            DiagLog.shared.log(.error,
-                "RESCUE watchdog fired step="
+            // 两段式（fix_image_first_entry_
+            // flash）：首响只记 pending + 宽限复
+            // 查——进程被系统挂起（后台启动/启
+            // 动即切后台）时墙钟期限在挂起中流
+            // 逝、回前台排队首拍即「逾期」，而加
+            // 载随即数百 ms 内走完（0.9.75 真机
+            // 实证：逾期响与 SEED/BOOT/SMOKE 同
+            // 在回前台 250ms 窗内）——直接置位
+            // 出浮条是假阳性。真前台挂死在宽限
+            // 后仍未 didLoad、复查才正式响
+            // （fired 行格式不变）；前台计时另
+            // 由 scenePhase 钩子停/续（见
+            // watchdogSceneSuspended/Resumed）。
+            DiagLog.shared.log(.warn,
+                "RESCUE watchdog pending step="
                 + (step.isEmpty ? "-" : step))
-            self.watchdogFired = true
+            let recheck = DispatchWorkItem {
+                [weak self] in
+                guard let self, !self.didLoad,
+                      !self.bootIsSafe,
+                      gen == self.watchdogGen
+                else { return }
+                let step2 = LaunchSentinelStore
+                    .load().step
+                DiagLog.shared.log(.error,
+                    "RESCUE watchdog fired step="
+                    + (step2.isEmpty ? "-" : step2))
+                self.watchdogFired = true
+            }
+            self.watchdogRecheckWork = recheck
+            DispatchQueue.main.asyncAfter(
+                deadline: .now()
+                    + Self.watchdogGraceSeconds,
+                execute: recheck)
         }
         watchdogWork = work
         DispatchQueue.main.asyncAfter(
@@ -887,6 +943,28 @@ final class Library: ObservableObject {
     private func cancelWatchdog() {
         watchdogWork?.cancel()
         watchdogWork = nil
+        watchdogRecheckWork?.cancel()
+        watchdogRecheckWork = nil
+    }
+
+    /// 看门狗前台计时（fix_image_first_entry_
+    /// flash）：退后台取消待响——挂起期墙钟流
+    /// 逝不计入「前台挂死」窗；回前台未 didLoad
+    /// 时重布防满窗。与 launchSuspend/launch-
+    /// Resume 同点调用（根视图 scenePhase）。
+    /// 已 fired 的浮条自撤仍走 dismissWatchdog
+    /// 旧路、本钩子不碰。
+    func watchdogSceneSuspended() {
+        watchdogWork?.cancel()
+        watchdogWork = nil
+        watchdogRecheckWork?.cancel()
+        watchdogRecheckWork = nil
+        watchdogGen += 1
+    }
+
+    func watchdogSceneResumed() {
+        guard !didLoad, !bootIsSafe else { return }
+        armWatchdog()
     }
 
     /// 应用晚到就绪（didLoad 变真）时浮条自撤
@@ -1084,9 +1162,19 @@ final class Library: ObservableObject {
         // 若某步硬崩，列表头会停在该步文案上（或下次启动
         // 能看到），不至于黑箱。开库延迟一拍同理。上次
         // 启动判定已前移 init（S2），此处不再重复判定。
+        // 加载链 Diag 括号（fix_image_first_entry_
+        // flash）：旧形态 load 入口至 reload 收尾
+        // 全程无行——开库/计数/种子任一段堵住时
+        // 日志只有静默（0.9.75 首启 20 秒静默无
+        // 从归因的实证缺口）。begin/open ok/
+        // reload ok 三行括住三段、ms 为本链墙钟
+        // （CFAbsoluteTime 直量、不经 Clock 相对
+        // 原点），下次静默按缺行位置定段。
+        DiagLog.shared.log(.info, "LAUNCH load begin")
         armWatchdog()
         launchMark(LaunchStep.open)
         timing = "启动中 · 开库…"
+        let loadT0 = CFAbsoluteTimeGetCurrent()
         DispatchQueue.global(qos: .userInitiated).asyncAfter(
             deadline: .now() + 0.05) {
             do {
@@ -1095,6 +1183,11 @@ final class Library: ObservableObject {
                     path: self.storeDir + "/moment.db")
                 self.lib = lib
                 self.openMode = .readWrite
+                let openMs = Int(
+                    (CFAbsoluteTimeGetCurrent()
+                     - loadT0) * 1000)
+                DiagLog.shared.log(.info,
+                    "LAUNCH open ok ms=\(openMs)")
                 DispatchQueue.main.async {
                     self.timing = "启动中 · 已开库，读数据…"
                 }
@@ -1136,6 +1229,11 @@ final class Library: ObservableObject {
                     }
                 }
                 try self.reload(lib: lib)
+                let reloadMs = Int(
+                    (CFAbsoluteTimeGetCurrent()
+                     - loadT0) * 1000)
+                DiagLog.shared.log(.info,
+                    "LAUNCH reload ok ms=\(reloadMs)")
                 let ready = Clock.ms()
                 DispatchQueue.main.async {
                     // 「首帧」步痕口径注记（救援完整
