@@ -64,7 +64,7 @@ Scale）、squareTextCard（f16）、squareImageCard
 squareTags（文本/图文共用），注释均记「B2 登记项」
 （审计二轮已落：accent 蓝字 + glassControl 底边、
 高度口径同批收口）。批 6 §5 登记写于其前、已过时。
-本批无代码改动，只把该状态升为恒锁：HB90-2 断言
+本批无代码改动，只把该状态升为恒锁：HB91-2 断言
 `T.glassLabelAccent` 消费 ≥3 且随组常跑，灰字回潮
 （改回 T.textSecondary）即红。
 
@@ -135,15 +135,15 @@ D-21 取图语义逐项保留、只换管线：manifest type
 明确非图即停的闸门、按登记 type typed 建 URL
 （未登记无类型嗅探）、type 为图而字节未到时
 5 次 × 300ms 重试、两侧皆无即停渲染空封面——
-四项均在 §34 锁内。行为等价面：Url 形封面
+四项均在 §36 锁内。行为等价面：Url 形封面
 （MemoRow 直出 img 支）未动；封面派生
 cover_source 未动；.img-cover 几何与供色
 （--glass-content-bg，§33）未动。
 
 ## 三、断言账（锁机制 + 负对照，全实跑）
 
-- **verify_ios 新组 [90] HB90**（尾部追加、ALL
-  PASS 清单扩 [90]）：weight650 定义恰一 +
+- **verify_ios 新组 [91] HB91**（尾部追加、ALL
+  PASS 清单扩 [91]）：weight650 定义恰一 +
   rawValue 0.35 + 工厂 Font 单点经 baseFont +
   消费恰四处；chip glassLabelAccent 消费 ≥3 恒
   锁；searchIconIn/Out 定义恰一/消费恰一 + 胶囊
@@ -153,7 +153,7 @@ cover_source 未动；.img-cover 几何与供色
   ② 展开图标突变回借 f15 → 「searchIconIn
   consumer != 1; expanded search icon still
   borrows f15」恰红。还原后复绿。
-- **verify_rustweb 新节 §34**（封面并入管线锁）：
+- **verify_rustweb 新节 §36**（封面并入管线锁）：
   CoverImg 段内同步种子/探查先于取字节/成功回
   填/fid 反应式 + 恒空起步零残留 + D-21 四项语
   义在位。
@@ -168,7 +168,7 @@ cover_source 未动；.img-cover 几何与供色
   零插入、⑤ 封面 img 带 src ≥1。旧构建下 ④ 必
   红（基线形态：先插 div 后替换 img）。探针本机
   无 dist 未实跑（本机不构建 dist 的既有分工），
-  随下批 tree 全量回归带跑；构建期由 §34 锁住
+  随下批 tree 全量回归带跑；构建期由 §36 锁住
   管线形态。
 - **自检矩阵登记**：HOM-24 新行（线 B 三项 + 封
   面同管线：构建期已锁、装机目检格）；HOM-07
@@ -179,7 +179,7 @@ cover_source 未动；.img-cover 几何与供色
 
 - verify_ios：基线 784 ✓ / 6 ✗（产物缺失类）→
   改后 785 ✓ / 6 ✗ 预期，实测 784 ✓ / 7 ✗——
-  HB90 新绿 +1 的同时 B16-24 一格转红：该格读
+  HB91 新绿 +1 的同时 B16-24 一格转红：该格读
   仓外连接器 custom.moment-bridge/bin/client.py
   （四方对账），其文件于本线自检期间（01:14
   UTC）被并行 M3c 线改动（M3c 增补 ops 工具
@@ -190,7 +190,7 @@ cover_source 未动；.img-cover 几何与供色
   时自清。棘轮 CNT 406 / PRES 1408 / FLOOR 34
   零增量。
 - verify_rustweb：基线 171 ✓ / 14 ✗（dist 缺失
-  类）→ 改后 172 ✓ / 14 ✗，增量恰 §34 一条，红
+  类）→ 改后 172 ✓ / 14 ✗，增量恰 §36 一条，红
   集逐字一致。
 - cargo check -p moment-web：通过（23 warnings
   全为存量）。

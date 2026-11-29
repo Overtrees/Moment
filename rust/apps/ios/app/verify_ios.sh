@@ -61,7 +61,7 @@ FACE=MomentImageFace.swift
 # 取段来源）：限高算式令牌 + 实测内容高派生
 # 帧高的内滚构件 + 量测回写面。
 CAPF=MomentCappedScroll.swift
-# 上帝文件拆分第一步新文件（[90] 取段来源）：
+# 上帝文件拆分第一步新文件（[93] 取段来源；本线自带号 [90]，0.9.73 组版顺号 GS93）：
 # 天气服务 WeatherService 自 MomentApp.swift
 # 整段迁出（纯搬移、行为等价）。
 WEATHER=MomentWeather.swift
@@ -12917,21 +12917,22 @@ if [ "$DV90OUT" = "DV90 OK" ]; then
 else
   bad "DV90 接缝分割线漂移：$DV90OUT"
 fi
-echo "[90] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_coverimg，用户 2026-11-29 拍板：批 6 线 B 候选落码）"
-# HB90-1 字重 650 单点：工厂 weight650 定义恰一
+echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_coverimg，用户 2026-11-29 拍板：批 6 线 B 候选落码）"
+# 编号沿革：本线自带号 [90] HB90，0.9.73 组版四组同号顺号为 [91] HB91（DV90 留 [90]）。
+# HB91-1 字重 650 单点：工厂 weight650 定义恰一
 # （rawValue 0.35 = 600/700 命名档中点）+ SwiftUI
 # Font 单点 font(size:weight:) 在位；首页标题族
 # 四面（titleRow / 方卡标题 / 图文方卡标题 / 天
 # 气温度）消费 weight650 恰 4 处；新建卡标题 Web
 # 本为 600（base.css .new-card-title）、不在此
 # 列、恒 semibold——weight650 消费面外溢即红。
-# HB90-2 chip 文字色：三面 chip（行卡 titleRow /
+# HB91-2 chip 文字色：三面 chip（行卡 titleRow /
 # 方卡 squareTags）文字恒 T.glassLabelAccent
 # （B2 已落、本组改判为恒锁：灰字回潮即红）。
-# HB90-3 搜索图标：专用喂点 searchIconIn=18 /
+# HB91-3 搜索图标：专用喂点 searchIconIn=18 /
 # searchIconOut=20 各定义恰一、消费恰一；两图标
 # 不再借 f15/f17（恒小 3 回潮即红）。
-HB90OUT=$(python3 - "$SRC" "$FF46" <<'PYEOF'
+HB91OUT=$(python3 - "$SRC" "$FF46" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 ff = open(sys.argv[2], encoding="utf-8").read()
@@ -12966,25 +12967,26 @@ else:
     if "size: f17, weight: .medium" in seg:
         problems.append("trigger search icon still borrows f17")
 if problems:
-    print("HB90 FAIL: " + "; ".join(problems))
+    print("HB91 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("HB90 OK")
+print("HB91 OK")
 PYEOF
 )
-if [ "$HB90OUT" = "HB90 OK" ]; then
-  ok "HB90-1/2/3 字重 650 工厂单点（定义恰一/消费恰四）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
+if [ "$HB91OUT" = "HB91 OK" ]; then
+  ok "HB91-1/2/3 字重 650 工厂单点（定义恰一/消费恰四）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
 else
-  bad "HB90 首页线 B 三项漂移：$HB90OUT"
+  bad "HB91 首页线 B 三项漂移：$HB91OUT"
 fi
-echo "[90] 桥 M3c 运维打通（feat_bridge_m3c：运维命令四件 + 救援两件 + 运维三景；清单 43 件的四方对账归 [16] B16-3/15/24、本组锁机制面）"
-# MC90-1/2 命令存储/合并单点/消费点（python
+echo "[92] 桥 M3c 运维打通（feat_bridge_m3c：运维命令四件 + 救援两件 + 运维三景；清单 43 件的四方对账归 [16] B16-3/15/24、本组锁机制面）"
+# 编号沿革：本线自带号 [90] MC90，0.9.73 组版四组同号顺号为 [92] MC92（DV90 留 [90]、HB91、GS93）。
+# MC92-1/2 命令存储/合并单点/消费点（python
 # 取段）：merged 并集语义（步并集 + forceSafe
 # 取或、无放松路径）、到期收口、三态 BRIDGEOPS
 # 打点、判定消费记账；启动判定合并在 boot
 # Applied 赋值后 + LAUNCH bridgeOps 摘要行；
 # ops_get_effective 命令层并列；分发器深查三
 # 处走 effectiveNow 合并口径。
-MC90OUT=$(python3 - "$BOPS" "$BTOOLS" "$SRC" <<'PYEOF'
+MC92OUT=$(python3 - "$BOPS" "$BTOOLS" "$SRC" <<'PYEOF'
 import sys
 ops = open(sys.argv[1], encoding="utf-8").read()
 tools = open(sys.argv[2], encoding="utf-8").read()
@@ -13032,23 +13034,23 @@ if tools.count(
         "BridgeOpsCommandStore.effectiveNow()") < 3:
     problems.append("dispatcher merged checks < 3")
 if problems:
-    print("MC90-1/2 FAIL: " + "; ".join(problems))
+    print("MC92-1/2 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("MC90-1/2 OK")
+print("MC92-1/2 OK")
 PYEOF
 )
-if [ "$MC90OUT" = "MC90-1/2 OK" ]; then
-  ok "MC90-1/2 运维命令存储/合并单点（并集+取或、无放松）+ 到期收口 + 判定消费/LAUNCH 摘要 + 分发深查合并口径"
+if [ "$MC92OUT" = "MC92-1/2 OK" ]; then
+  ok "MC92-1/2 运维命令存储/合并单点（并集+取或、无放松）+ 到期收口 + 判定消费/LAUNCH 摘要 + 分发深查合并口径"
 else
-  bad "MC90-1/2 运维命令机制漂移：$MC90OUT"
+  bad "MC92-1/2 运维命令机制漂移：$MC92OUT"
 fi
-# MC90-3/4 门集与救援实装（python 集提取）：
+# MC92-3/4 门集与救援实装（python 集提取）：
 # ops 门/两段集恰含 M3c 四件、preview/status
 # 不入 ops 门（read 级）、issue 入 dataWrite
 # 取幂等、受限集只收 open_readonly 一件；
 # 清缓存走 RescueCacheCleaner 同面、只读打
 # 开走 enterReadOnly + 安全模式守卫。
-MC90BOUT=$(python3 - "$BTOOLS" "$BOPS" "$RESCUE" <<'PYEOF'
+MC92BOUT=$(python3 - "$BTOOLS" "$BOPS" "$RESCUE" <<'PYEOF'
 import re, sys
 tools = open(sys.argv[1], encoding="utf-8").read()
 ops = open(sys.argv[2], encoding="utf-8").read()
@@ -13116,23 +13118,23 @@ for name in ["ops_command_preview",
         problems.append("dispatch case missing: "
                         + name)
 if problems:
-    print("MC90-3/4 FAIL: " + "; ".join(problems))
+    print("MC92-3/4 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("MC90-3/4 OK")
+print("MC92-3/4 OK")
 PYEOF
 )
-if [ "$MC90BOUT" = "MC90-3/4 OK" ]; then
-  ok "MC90-3/4 M3c 门集（ops/两段/dataWrite/受限集单收只读打开）+ 救援两件同面实装 + 六件分发 case"
+if [ "$MC92BOUT" = "MC92-3/4 OK" ]; then
+  ok "MC92-3/4 M3c 门集（ops/两段/dataWrite/受限集单收只读打开）+ 救援两件同面实装 + 六件分发 case"
 else
-  bad "MC90-3/4 门集/救援实装漂移：$MC90BOUT"
+  bad "MC92-3/4 门集/救援实装漂移：$MC92BOUT"
 fi
-# MC90-5/6 三景接线与续跑预期（python 取段）：
+# MC92-5/6 三景接线与续跑预期（python 取段）：
 # 注册↔分发恒等由 B27-10 守（crossRestart 集
 # == resume 集），本条锁 M3c 具体面：三景步
 # 函数齐、续跑预期两处按景分判（modeflip 跨
 # 会话豁免 + 安全重开留 awaiting）、点名步受
 # 理层验 guardable、内部同路调用点齐。
-MC90COUT=$(python3 - "$BSCEN" <<'PYEOF'
+MC92COUT=$(python3 - "$BSCEN" <<'PYEOF'
 import sys
 scen = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -13163,18 +13165,19 @@ if "ops_command_drill" not in vp \
     problems.append("stepName guardable check "
                     "missing in validateParams")
 if problems:
-    print("MC90-5/6 FAIL: " + "; ".join(problems))
+    print("MC92-5/6 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("MC90-5/6 OK")
+print("MC92-5/6 OK")
 PYEOF
 )
-if [ "$MC90COUT" = "MC90-5/6 OK" ]; then
-  ok "MC90-5/6 运维三景步表/内部同路 + 续跑按景分判 + 点名步 guardable 受理验"
+if [ "$MC92COUT" = "MC92-5/6 OK" ]; then
+  ok "MC92-5/6 运维三景步表/内部同路 + 续跑按景分判 + 点名步 guardable 受理验"
 else
-  bad "MC90-5/6 三景接线漂移：$MC90COUT"
+  bad "MC92-5/6 三景接线漂移：$MC92COUT"
 fi
-echo "[90] 上帝文件拆分第一步（refactor_godfile_split：WeatherService 整段迁 MomentWeather.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
-# GS90-1 迁出单点 + 原文件零残留：类定义与段内
+echo "[93] 上帝文件拆分第一步（refactor_godfile_split：WeatherService 整段迁 MomentWeather.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+# 编号沿革：本线自带号 [90] GS90，0.9.73 组版四组同号顺号为 [93] GS93（DV90 留 [90]、HB91、MC92）。
+# GS93-1 迁出单点 + 原文件零残留：类定义与段内
 # 锚符号在 $SRC 恒零、在 $WEATHER 恒恰一（回迁
 # 或复制第二份皆红）。
 if [ "$(grep -c 'final class WeatherService' "$SRC")" = 0 ] \
@@ -13183,20 +13186,20 @@ if [ "$(grep -c 'final class WeatherService' "$SRC")" = 0 ] \
    && [ "$(grep -c 'func invalidateAfterKeyChange' "$SRC")" = 0 ] \
    && [ "$(grep -c 'kCLLocationAccuracyKilometer' "$SRC")" = 0 ] \
    && [ "$(grep -c 'enum KeySource' "$WEATHER")" = 1 ]; then
-  ok "GS90-1 WeatherService 单点落位（原文件段锚零残留 + 新文件定义恰一）"
+  ok "GS93-1 WeatherService 单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
-  bad "GS90-1 拆分落位漂移（SRC 类定义=$(grep -c 'final class WeatherService' "$SRC") WEATHER=$(grep -c 'final class WeatherService' "$WEATHER")）"
+  bad "GS93-1 拆分落位漂移（SRC 类定义=$(grep -c 'final class WeatherService' "$SRC") WEATHER=$(grep -c 'final class WeatherService' "$WEATHER")）"
 fi
-# GS90-2 构建接线：新文件全遍登记（36 遍次级
+# GS93-2 构建接线：新文件全遍登记（36 遍次级
 # 输入 + 自有 primary 遍 = 37）+ weather.o 恰
 # 2（自有遍产出 + 主链接行）+ primary 在位。
 if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
-  ok "GS90-2 天气文件构建接线（37 遍 + weather.o ×2 + primary 在位）"
+  ok "GS93-2 天气文件构建接线（37 遍 + weather.o ×2 + primary 在位）"
 else
-  bad "GS90-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
+  bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93])"; else echo "FAIL"; exit 1; fi

@@ -79,7 +79,7 @@ Web `model.rs` 注释称现行 8 成员为「渲染时带 data-type 的类型才
 ### 3.1 文末集（任务 1）
 
 - **原生 verify_ios PD72-1 改判**：登记集 `wantTrailEnd` 换为统一 8 成员；逐点检查换向（video 不入、todo 入、divider 不入新增一条），组头注释登记沿革。宿主 swiftc 与 `MomentBlockKind.swift` 同编实跑：正对照 `KIND_SETS_PASS`；负对照（todo 翻回 `false` 副本）恰红 `FAIL trailEnd set` + `FAIL todo trailEnd` 两条、exit 1。worktree 全量 verify_ios：783 ✓ / 7 ✗——红集 = 产物缺失类 6（ipa/Assets.car/开屏向量 ×2/产物语言包/SG49-4 样本，新鲜 worktree 无 build 产物）+ B16-24 基线既有红 1（见 §3.3），本线零新增红；PD72-1..5 全 ✓。
-- **Web verify_rustweb 新增 §34**：从两端源码单点解析成员集（`model.rs` 常量 / `MomentBlockKind.swift` 分类表行），与独立登记集三方互比恒等。worktree 全量实跑 §34 ✓（总 172 ✓ / 14 ✗，14 红皆 dist 缺失类、与既有新鲜 worktree 口径逐项一致）。负对照两组（/tmp 副本突变、worktree 不落痕）：原生 video 翻回 `true` → §34 恰红 2 条（集漂移 + 两端不恒等）；Web 删 `todo` → §34 恰红 2 条（集漂移 + 两端不恒等）；还原后复绿。
+- **Web verify_rustweb 新增 §35**：从两端源码单点解析成员集（`model.rs` 常量 / `MomentBlockKind.swift` 分类表行），与独立登记集三方互比恒等。worktree 全量实跑 §35 ✓（总 172 ✓ / 14 ✗，14 红皆 dist 缺失类、与既有新鲜 worktree 口径逐项一致）。负对照两组（/tmp 副本突变、worktree 不落痕）：原生 video 翻回 `true` → §35 恰红 2 条（集漂移 + 两端不恒等）；Web 删 `todo` → §35 恰红 2 条（集漂移 + 两端不恒等）；还原后复绿。
 
 ### 3.2 天气 key（任务 2）
 

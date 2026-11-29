@@ -2150,7 +2150,7 @@ print("✓ §34 接缝分割线三面在位：图文卡横线/图文行竖线/�
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-# --- 34) 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive，2026-11-29） ---
+# --- 35) 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive，2026-11-29；节号沿革：本线自带 §34，0.9.73 组版三节同号顺号为 §35——分割线留 §34、封面 §36） ---
 # 口径：文末原子集以原版 init 口径为规格源（原版 editor.js:428
 # 字面表 ∩ 渲染 data-type 有效集），Web TRAIL_END_ATOMIC 与原生
 # BlockKind.trailEnd 逐成员恒等（2026-11-29 用户拍板统一：原生
@@ -2159,7 +2159,7 @@ PYEOF
 # 解析成员集，与本节独立登记集三方互比恒等；任一端增删一成员
 # 即恰红本节。原生侧行为锁为 verify_ios PD72-1（同登记集、宿主
 # swiftc 实跑派生集）。负对照：两端各改一成员须恰红。
-echo "§34 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive）"
+echo "§35 文末原子集两端恒等锁（fix_trailing_atomic_weather_archive）"
 python3 - "$ROOT/rust/apps/web/src/editor/model.rs" "$ROOT/rust/apps/ios/app/MomentBlockKind.swift" <<'PYEOF'
 import re, sys
 web_src = open(sys.argv[1], encoding="utf-8").read()
@@ -2190,15 +2190,15 @@ if web_set != native_set:
                 % (sorted(web_set), sorted(native_set)))
 if errs:
     for e in errs:
-        print("✗ §34 " + e)
+        print("✗ §35 " + e)
     sys.exit(1)
-print("✓ §34 文末原子集两端恒等：Web TRAIL_END_ATOMIC == 原生 "
+print("✓ §35 文末原子集两端恒等：Web TRAIL_END_ATOMIC == 原生 "
       "BlockKind.trailEnd == 登记集（8 成员）")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 
-# --- 34) 列表封面并入共享媒体管线锁（feat_home_b_tuning_coverimg，承 §31 与 fix_image_card_skeleton_flash 留账 3） ---
+# --- 36) 列表封面并入共享媒体管线锁（feat_home_b_tuning_coverimg，承 §31 与 fix_image_card_skeleton_flash 留账 3；节号沿革：本线自带 §34，0.9.73 组版三节同号顺号为 §36——分割线留 §34、原子集 §35） ---
 # CoverImg 此前自立管线：信号恒空起步、每次挂载自
 # 行取字节新铸 URL、不入 MEDIA_URL_CACHE——列表重
 # 呈封面必先出 .img-cover 空占位、图随后替换（与编
