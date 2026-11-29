@@ -15518,6 +15518,11 @@ echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户
 #   恰 2（播种 + 补入）；标记落点（set true）
 #   恰 2（空库播种 + 存量补入）；补入 Diag 行
 #   在位、backfillDemoSeeds 调用恰 1。
+#   沿革（audit_full_20261129 E-6）：首灌改逐篇
+#   容错 + incomplete 旗 + backfillAllSeeds 修
+#   复支，demoSeedMemos 调用增至 3（播种 + 补
+#   入 + 修复）；标记两落点口径不变（首灌全成
+#   + 补入/修复收口），计数改正则容多行形。
 SD97OUT=$(python3 - "$SRC" "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
@@ -15589,12 +15594,13 @@ if "existing.contains(id)" not in bf:
     problems.append("backfill id guard missing")
 if "upsertMemoJson" not in bf:
     problems.append("backfill upsert missing")
-if src.count("true, forKey: Self.demoBackfillKey") != 2:
+import re
+if len(re.findall(r"set\(\s*true,\s*forKey: Self\.demoBackfillKey\)", src)) != 2:
     problems.append("backfill marker writes != 2")
 if src.count("Self.backfillDemoSeeds(") != 1:
     problems.append("backfill call != 1")
-if src.count("Self.demoSeedMemos(now:") != 2:
-    problems.append("demoSeedMemos calls != 2")
+if src.count("Self.demoSeedMemos(now:") != 3:
+    problems.append("demoSeedMemos calls != 3")
 if "SEED demo backfill inserted=" not in src:
     problems.append("backfill diag missing")
 if problems:
@@ -17093,4 +17099,108 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121])"; else echo "FAIL"; exit 1; fi
+echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1/E-2 + 种子自愈 E-6/E-7 + 列表序与身份 B-9/B-10；组号沿革：[122]–[126] 为在飞五线预留，本线自 [127] 起编）"
+# AU127-1 E-1：undoDeletion 摘标落盘以 guard
+#   前置于摘登记（落盘失败整支中止），裸调用零。
+# AU127-2 E-2：commitPendingDeletion 的摘登记
+#   恰一且位于 removeMemo 之后；armDeletion 在
+#   段内恰 3（只读保留支 + 失败支 + 库未开支）。
+# AU127-3 E-7：parse 委派 parseStrict；backfill
+#   两函数均走 parseStrict（失败整支中止）。
+# AU127-4 E-6：seedIncompleteKey 定义 + 置旗 +
+#   清旗各一；backfillAllSeeds 定义/调用各一；
+#   首灌逐篇容错行（SEED first fill failed）≥1。
+# AU127-5 B-9：memoOrder 定义恰一、sort(by:)
+#   消费恰 3（parse/撤销回列表/保存回排），旧字
+#   符串比较器形（$0.updatedAt > $1.updatedAt）
+#   零残留。
+# AU127-6 B-10：parseStrict 段内 id 派生走
+#   derivedId，UUID().uuidString 在该段零残留。
+AU127OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+undo = seg(src, "func undoDeletion()")
+if "guard persistDeletionMark(it, atMs: nil)" not in undo:
+    problems.append("AU127-1 undo persist guard missing")
+if undo.count("persistDeletionMark(it, atMs: nil)") != 1:
+    problems.append("AU127-1 undo persist call != 1")
+gi = undo.find("guard persistDeletionMark")
+ni = undo.find("pendingDeletions[target.id] = nil")
+if not (0 <= gi < ni):
+    problems.append("AU127-1 persist not before unregister")
+
+commit = seg(src, "func commitPendingDeletion(id: String,")
+if commit.count("pendingDeletions[id] = nil") != 1:
+    problems.append("AU127-2 unregister count != 1")
+ri = commit.find("try lib.removeMemo(id: id)")
+ui = commit.find("pendingDeletions[id] = nil")
+if not (0 <= ri < ui):
+    problems.append("AU127-2 unregister not after removeMemo")
+if commit.count("armDeletion(") != 3:
+    problems.append("AU127-2 armDeletion != 3 (%d)"
+                    % commit.count("armDeletion("))
+
+if "parseStrict(json) ?? ([], 0)" not in src:
+    problems.append("AU127-3 parse delegation missing")
+for fn in ["static func backfillDemoSeeds",
+           "static func backfillAllSeeds"]:
+    if "parseStrict" not in seg(src, fn):
+        problems.append("AU127-3 %s not strict" % fn)
+
+if src.count('"moment_seed_incomplete_v1"') != 1:
+    problems.append("AU127-4 incomplete key != 1")
+if src.count("forKey: Self.seedIncompleteKey") != 3:
+    problems.append("AU127-4 incomplete key uses != 3")
+if src.count("static func backfillAllSeeds") != 1:
+    problems.append("AU127-4 backfillAllSeeds def != 1")
+if src.count("Self.backfillAllSeeds(") != 1:
+    problems.append("AU127-4 backfillAllSeeds call != 1")
+if src.count("SEED first fill failed:") < 1:
+    problems.append("AU127-4 first fill tolerance diag missing")
+
+if src.count("static func memoOrder") != 1:
+    problems.append("AU127-5 memoOrder def != 1")
+if src.count("sort(by: Self.memoOrder)") != 3:
+    problems.append("AU127-5 memoOrder uses != 3")
+if src.count("return $0.updatedAt > $1.updatedAt") != 0:
+    problems.append("AU127-5 legacy string comparator residue")
+
+ps = seg(src, "static func parseStrict")
+if "Self.derivedId(for: m)" not in ps:
+    problems.append("AU127-6 derivedId not used in parseStrict")
+if "UUID().uuidString" in ps:
+    problems.append("AU127-6 random UUID residue in parseStrict")
+
+if problems:
+    print("AU127 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU127 OK")
+PYEOF
+)
+if [ "$AU127OUT" = "AU127 OK" ]; then
+  ok "AU127-1..6 撤销落盘前置 + 定删成功才摘登记/失败重 arm + backfill 严格解析 + 首灌容错与修复支 + 列表序单点 + 确定性 id"
+else
+  bad "AU127 全面排查批 α 机制漂移：$AU127OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127])"; else echo "FAIL"; exit 1; fi
