@@ -21343,6 +21343,16 @@ struct ListView: View {
     private var f16: CGFloat = 16
     @ScaledMetric(relativeTo: .body)
     private var f17: CGFloat = 17
+    // 搜索图标专用喂点（feat_home_b_tuning_
+    // coverimg）：Web 搜索 SVG 展开 18 / 触发 20
+    // （main.rs:190/225 区），SF 此前借 f15/f17
+    // 恒小 3（批 6 线 B 候选）——图标自立喂点、
+    // 与同胶囊的字段文字（f15）/触发文字解耦，
+    // f15/f17 本体不动。
+    @ScaledMetric(relativeTo: .subheadline)
+    private var searchIconIn: CGFloat = 18
+    @ScaledMetric(relativeTo: .body)
+    private var searchIconOut: CGFloat = 20
 
     final class NavState: ObservableObject {
         @Published var dest: Dest?
@@ -22229,7 +22239,8 @@ struct ListView: View {
             // 请求永远有活目标。
             HStack(spacing: 0) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: f15, weight: .medium))
+                    .font(.system(size: searchIconIn,
+                                  weight: .medium))
                     .foregroundStyle(T.textMain)
                     .padding(.trailing, 8)
                 TextField(Lang.t("search.placeholder"),
@@ -22273,7 +22284,8 @@ struct ListView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass")
-                            .font(.system(size: f17, weight: .medium))
+                            .font(.system(size: searchIconOut,
+                                          weight: .medium))
                         Text(Lang.t("search.trigger"))
                             .font(.system(size: groupFontSize))
                             .tracking(-0.1)
@@ -22894,7 +22906,14 @@ struct ListView: View {
                 }
                 Text(memo.title.isEmpty
                      ? Lang.t("list.untitled") : memo.title)
-                    .font(.system(size: f16, weight: .semibold))
+                    // 标题字重 650（Web .item-title
+                    // 口径，feat_home_b_tuning_
+                    // coverimg 定案）：经工厂单点
+                    // 取真 650，不再以 semibold
+                    // 近似（批 6 线 B 候选落码）。
+                    .font(FontFactory.font(
+                        size: f16,
+                        weight: FontFactory.weight650))
                     .foregroundStyle(T.textMain)
                     .lineLimit(3)
                     .lineSpacing(5.6)
@@ -22949,7 +22968,12 @@ struct ListView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(memo.title.isEmpty
                      ? Lang.t("list.untitled") : memo.title)
-                    .font(.system(size: f13, weight: .semibold))
+                    // 标题字重 650（Web .img-text
+                    // .t 口径，同 squareTextCard
+                    // 注，走工厂单点）。
+                    .font(FontFactory.font(
+                        size: f13,
+                        weight: FontFactory.weight650))
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
                 squareTags(memo, small: true)
@@ -23093,7 +23117,14 @@ struct ListView: View {
                 if let w = weather.now {
                     VStack(alignment: .trailing, spacing: 4) {
                         Text("\(w.temp)°")
-                            .font(.system(size: f16, weight: .semibold))
+                            // 温度字重 650（Web
+                            // .weather-temp 口径，
+                            // 走工厂单点；同卡新建
+                            // 标题 Web 本为 600、
+                            // 恒 semibold 不在此列）。
+                            .font(FontFactory.font(
+                                size: f16,
+                                weight: FontFactory.weight650))
                             .tracking(-0.5)
                             .foregroundStyle(T.textMain)
                         Text([w.city, w.text]
@@ -23297,8 +23328,14 @@ struct ListView: View {
                 }
                 Text(memo.title.isEmpty
                      ? Lang.t("list.untitled") : memo.title)
-                    .font(.system(size: size * titleFontScale,
-                                  weight: .semibold))
+                    // 标题字重 650（Web .item-
+                    // title / .img-text .t 口径，
+                    // 窄屏两卡共用本行；走工厂单
+                    // 点，feat_home_b_tuning_
+                    // coverimg 定案）。
+                    .font(FontFactory.font(
+                        size: size * titleFontScale,
+                        weight: FontFactory.weight650))
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
                     .frame(maxWidth: titleCap,
