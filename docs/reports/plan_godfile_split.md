@@ -73,7 +73,7 @@ verify 红集对账零新红）。
 - B4：段 9+10+11+13 诊断族 → MomentDiag.swift + MomentDiagView.swift。
   中（DiagLog 提及 37 为全文件最高耦合之一：逐组改指取段来源；FlowLayout
   是 verify 两处段界地标，迁出须同步迁地标）。（已落，记录见四之五）
-- B5：段 5 Marks → MomentMarks.swift；段 12 Lang 族 → MomentLang.swift。中低。
+- B5：段 5 Marks → MomentMarks.swift；段 12 Lang 族 → MomentLang.swift。中低。（已落，记录见四之六）
 - B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。
 - B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
   修饰器面，搬移本身低危，但断言面广，单独成批）。
@@ -345,6 +345,64 @@ verify 红集对账零新红）。
   （43→42）→ GS100-2 + DT46-6 红；DiagView 锚回植 →
   GS101-1 单点红；摘一遍 DiagView 登记 → GS101-2 +
   DT46-6 红（与 B2/B3 先例同型）。
+- swiftc -parse 三文件（两新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+
+## 四之六、B5 落地记录（分支 refactor/godfile-split-b5，基线 fbcac00）
+
+- 迁出两段（符号锚定位，计划行号为拆分前口径不用）：段 5
+  Marks（基线行 2708–3028）321 行，sha256
+  `b2ec169f327e0761ddea8a38976c3e917b7343a05e81b0399b07cadc
+  3b481946`；段 12 Lang 族（LangStore + Lang；基线行
+  5230–5438）209 行，sha256 `c202fe3ca937845c9077207ec462
+  a11c4ccb705532500edac2ca42630cf78c50`。段 12 在 B4 后与诊
+  断段相邻，段界按现行符号锚（段 8 收尾至 ListBlockView 节
+  注释头）定位。MomentMarks.swift 329 行、MomentLang.swift
+  217 行（各文件头 8 行 + 段原文），拼接后段哈希复验恒
+  等（cmp 逐字节一致）。原文件 23,674 → 23,142 行，git
+  diff 纯删 532 行（321+209 + 接缝空行 2）、零新增。
+- 构建登记：两新文件各以全遍次级输入 + 自有 primary 遍 +
+  .o 入主链接行登记（build-app2.sh 纯增 178 行）；登记计数
+  43→45 改判 15 处锁（B16-23、E47-8、X50-7、SB-2、PD71-4、
+  PD72-3、TM85-4、CS88、GS93-2、TS95-7、GS96-2、GS98-2、
+  GS99-2、GS100-2、GS101-2），带当前基数的 ok 串同步 12
+  行，历史沿革数字（E47-8 串首「35」、X50-7「各 37」）照
+  前批先例不动。结构复核：45 主遍 × 文件集全一致（DT46-6
+  集合对账）、2 widget 遍未动。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段改指
+  （T-4 LANGSEG → $LANGF）；$SRC 直查改指（[4]
+  launchInProgress 哨兵腿 → $LANGF；LV 检查 LANG 三打点腿
+  → $LANGF；J1-5 fillHighlightUI → $MARKS；J20-6
+  patternDash / T.fillHoverUI → $MARKS；DT46-6 委托在位腿
+  FontFactory.uiFont( → $MARKS）；合计改判（DM45-3
+  baseColor 签名计数 $SRC+$MARKS 合计恒 2；DM45-5
+  linkBlueUI 计数改判合计恒 2，见下条）；I5 CJK 分类器
+  AUTONYMS 豁免随数据迁 MomentLang.swift（文件名限定、集
+  合与三值不变，照 FUNC_SPANS 全文件化先例的随迁法）。新
+  文件变量 MARKS/LANGF 落码前普查与全部文件变量及取段变
+  量（LANGSEG/EVLANG 等）无同名；语言文件不用 LANG 名
+  （避 shell 环境变量同名）。
+- 普查漏项教训（本批新增）：首轮双跑出两件预期外新红——
+  DM45-5 的 linkBlueUI 腿数的是 $CODE（去注释 $SRC）派
+  生面而非 $SRC 原文，Marks 的一用点随迁出使合计 2→1；
+  I5 分类器的 AUTONYMS 豁免按文件名 MomentApp.swift 限
+  定，数据迁出后三值失去归类。两面皆不在「$SRC 取段点 +
+  grep 计数模式」普查口径内。规矩：拆分批普查面须含派生
+  文本面（$CODE 类去注释全文计数）与文件名限定分类面
+  （I5 分类器豁免表）。两红按合计式改判 / 豁免随迁根治后
+  复跑归零，棘轮同值 CNT=406 / FLOOR=34 / PRES=1408。
+- 新断言组 [102] GS102（行内标记）/ [103] GS103（语言
+  族）：各 -1 迁出单点 + 原文件零残留（四锚）、-2 构建接
+  线（45 遍 + .o ×2 + primary 在位）。ALL PASS 清单同步
+  增 [102][103]。
+- 双跑对账：基线（B4 worktree）814 ✓ / 6 ✗（产物缺失类
+  环境红）→ B5 818 ✓ / 6 ✗；红集逐字一致，绿差集恰 =
+  计数 ok 串改判 12 行 + 新组 4 绿，零预期外变化。
+- 负对照四件（/tmp 副本突变，worktree 文件 sha256 复验
+  恒等）：enum Marks 锚回植 → GS102-1 恰红；摘一遍 Marks
+  登记（45→44）→ GS102-2 恰红（全量口径另触 DT46-6 集
+  合对账，代码面 proven）；LangStore 锚回植 → GS103-1 恰
+  红；摘一遍 Lang 登记 → GS103-2 恰红。还原后四项全绿。
 - swiftc -parse 三文件（两新文件 + MomentApp.swift）全
   过；Swift 真编译归组版 smoke，同前批口径。
 
