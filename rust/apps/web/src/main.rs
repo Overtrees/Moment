@@ -1164,6 +1164,204 @@ fn seed_pin_swap(data: &mut BackupFile) -> bool {
     true
 }
 
+/// 原版示例 5 条的 id 集（demo-memos.js buildBuiltinMemos
+/// 的固定 id；种子集本体 sample_data_at 的同名篇即其原形）。
+const DEMO_SEED_IDS: [&str; 5] = [
+    "demo_exhibit",
+    "demo_home",
+    "demo_tools",
+    "demo_book",
+    "demo_music",
+];
+
+/// 原版示例 5 条的一次性守卫补入（2026-11-29 用户指示
+/// 「原来那几条也要」）：种子集本体自 2026-11-21 起即含
+/// demo 5 条，但种子只在无存量时作初始值——骨架种子期
+/// （2026-11-21 前）建的库与外部导入的库永远拿不到。本
+/// 函数在加载期把缺失的 demo 篇按 id 补入（参照种子以
+/// 加载时刻构造，相对时间分布与首启播种一致：今天 /
+/// −1 / −3 / −7 / −14 天）：
+///   · 只按 id 判存：已存在（含用户改过标题/正文、含待
+///     删标记）的篇逐字不碰；
+///   · 空库不补（无存量可言，首启播种自有全集）；
+///   · 插入篇 = 种子原形（demo_home 按 pin-guide 定案
+///     不置顶）。
+/// 一次性语义经调用方 localStorage 标记承载（标记在写
+/// 回成功后才落，见 load 处）：插入型调整没有可自止的
+/// 状态（与 seed_pin_swap 的状态自止不同），若无标记，
+/// 用户日后删掉某条 demo 会被逐启复活；标记先落、数据
+/// 未写的故障形态（2026-11-24）则以「写回成功后落标
+/// 记」避开。返回插入篇数，供调用方并入写回收敛并记
+/// Diag。
+fn seed_demo_backfill(data: &mut BackupFile, now: i64) -> usize {
+    if data.memos.is_empty() {
+        return 0;
+    }
+    let existing: HashSet<String> =
+        data.memos.iter().map(|m| m.id.to_string()).collect();
+    let reference = sample_data_at(now);
+    let mut inserted = 0usize;
+    for m in reference.memos {
+        let id = m.id.to_string();
+        if DEMO_SEED_IDS.contains(&id.as_str())
+            && !existing.contains(&id)
+        {
+            data.memos.push(m);
+            inserted += 1;
+        }
+    }
+    inserted
+}
+
+/// 补入一次性标记（localStorage，与原生侧同名键、各存
+/// 各的）：在 = 本设备已补过（或已确认无需补）。
+fn seed_demo_backfill_marked() -> bool {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| {
+            s.get_item("moment_seed_demo_backfill_v1")
+                .ok()
+                .flatten()
+        })
+        .is_some()
+}
+
+fn mark_seed_demo_backfill() {
+    if let Some(s) = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+    {
+        let _ = s.set_item("moment_seed_demo_backfill_v1", "1");
+    }
+}
+
+#[cfg(test)]
+mod seed_backfill_tests {
+    use super::*;
+
+    const NOW: i64 = 1_763_961_600_000;
+
+    fn ids(b: &BackupFile) -> Vec<String> {
+        b.memos.iter().map(|m| m.id.to_string()).collect()
+    }
+
+    /// 存量只有指南：5 条全补、集内相对序与种子集同序，
+    /// 且补入后全库与同刻种子逐值一致（相对时间戳口径
+    /// 0/−1/−3/−7/−14 天随参照构造一并锁住）。
+    #[test]
+    fn backfill_inserts_all_five_into_stock_without_demos() {
+        let mut stock = sample_data_at(NOW);
+        stock
+            .memos
+            .retain(|m| !DEMO_SEED_IDS.contains(&m.id.to_string().as_str()));
+        assert_eq!(ids(&stock), vec!["demo_guide".to_string()]);
+        assert_eq!(seed_demo_backfill(&mut stock, NOW), 5);
+        assert_eq!(
+            ids(&stock),
+            vec![
+                "demo_guide".to_string(),
+                "demo_exhibit".to_string(),
+                "demo_home".to_string(),
+                "demo_tools".to_string(),
+                "demo_book".to_string(),
+                "demo_music".to_string(),
+            ]
+        );
+        assert_eq!(
+            serde_json::to_value(&stock).unwrap(),
+            serde_json::to_value(sample_data_at(NOW)).unwrap()
+        );
+        // 幂等：再跑插入 0 条、全库逐值不变。
+        let before = serde_json::to_value(&stock).unwrap();
+        assert_eq!(seed_demo_backfill(&mut stock, NOW), 0);
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+    }
+
+    /// 负对照一：已存在的 demo 哪怕被用户改过（标题 +
+    /// 正文清空），逐字不碰；只补其余缺失。
+    #[test]
+    fn backfill_never_overwrites_existing_demo() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.retain(|m| m.id.to_string() != "demo_music");
+        for m in stock.memos.iter_mut() {
+            if m.id.to_string() == "demo_home" {
+                m.title = Some("我家的装修清单".to_string());
+                m.doc.clear();
+            }
+        }
+        let home_before = serde_json::to_value(
+            stock
+                .memos
+                .iter()
+                .find(|m| m.id.to_string() == "demo_home")
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(seed_demo_backfill(&mut stock, NOW), 1);
+        let home_after = serde_json::to_value(
+            stock
+                .memos
+                .iter()
+                .find(|m| m.id.to_string() == "demo_home")
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(home_before, home_after);
+        assert_eq!(
+            ids(&stock)
+                .iter()
+                .filter(|i| *i == "demo_home")
+                .count(),
+            1
+        );
+    }
+
+    /// 负对照二：待删（deletedAt）中的 demo 仍算在册——
+    /// 不重复插入、标记原样保留。
+    #[test]
+    fn backfill_counts_pending_deleted_as_existing() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.retain(|m| m.id.to_string() != "demo_tools");
+        for m in stock.memos.iter_mut() {
+            if m.id.to_string() == "demo_book" {
+                m.deleted_at = Some(NOW);
+            }
+        }
+        assert_eq!(seed_demo_backfill(&mut stock, NOW), 1);
+        let books: Vec<_> = stock
+            .memos
+            .iter()
+            .filter(|m| m.id.to_string() == "demo_book")
+            .collect();
+        assert_eq!(books.len(), 1);
+        assert_eq!(books[0].deleted_at, Some(NOW));
+    }
+
+    /// 负对照三：同名不同 id 的用户篇不算 demo 在册——
+    /// 判定只认 id，该补仍补、用户篇不动。
+    #[test]
+    fn backfill_keys_on_id_not_title() {
+        let mut stock = sample_data_at(NOW);
+        stock
+            .memos
+            .retain(|m| !DEMO_SEED_IDS.contains(&m.id.to_string().as_str()));
+        let mut user = stock.memos[0].clone();
+        user.id = moment_core::model::Id("user-1".to_string());
+        user.title = Some("装修踩坑清单".to_string());
+        stock.memos.push(user);
+        assert_eq!(seed_demo_backfill(&mut stock, NOW), 5);
+        assert!(ids(&stock).contains(&"user-1".to_string()));
+    }
+
+    /// 空库不补：无存量时补入无对象（首启播种自有全集）。
+    #[test]
+    fn backfill_skips_empty_library() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.clear();
+        assert_eq!(seed_demo_backfill(&mut stock, NOW), 0);
+        assert!(stock.memos.is_empty());
+    }
+}
+
 #[cfg(test)]
 mod seed_pin_tests {
     use super::*;
@@ -1731,6 +1929,33 @@ fn App() -> Element {
                                     "seed pin retargeted: demo_guide pinned, demo_home unpinned",
                                 );
                             }
+                            // 原版示例 5 条一次性守卫补入
+                            // （seed_demo_backfill）：标记未
+                            // 落时才查。插入 0 条（存量已全）
+                            // 即刻落标记——该状态本已在盘
+                            // 上、无待写数据；插入 >0 时标
+                            // 记等下方写回成功后再落（见写
+                            // 回处），防「标记先落、数据未
+                            // 写」后永不重试。
+                            let mut demo_mark_pending = false;
+                            let demo_backfilled =
+                                if seed_demo_backfill_marked() {
+                                    0
+                                } else {
+                                    let n = seed_demo_backfill(
+                                        &mut parsed, now_ms);
+                                    if n == 0 {
+                                        mark_seed_demo_backfill();
+                                    } else {
+                                        demo_mark_pending = true;
+                                        diag::log(
+                                            "APP",
+                                            &format!(
+                                                "seed demo backfilled ({n} memos)"),
+                                        );
+                                    }
+                                    n
+                                };
                             data.set(parsed.clone());
                             if recovered > 0 {
                                 diag::log(
@@ -1791,9 +2016,20 @@ fn App() -> Element {
                                 && (stock.changed
                                     || recovered > 0
                                     || purged_pending > 0
-                                    || pin_swapped)
+                                    || pin_swapped
+                                    || demo_backfilled > 0)
                             {
-                                let _ = persist::save_backup_full(&parsed).await;
+                                let saved = persist::save_backup_full(
+                                    &parsed)
+                                    .await;
+                                // 补入标记只在写回成功后落
+                                // （seed_demo_backfill 的一次
+                                // 性语义）：失败则下轮加载重
+                                // 试补入（按 id 判存、天然幂
+                                // 等）。
+                                if demo_mark_pending && saved.is_ok() {
+                                    mark_seed_demo_backfill();
+                                }
                             }
                             if !manifest_raw.is_empty() {
                                 manifest.set(manifest_raw);
