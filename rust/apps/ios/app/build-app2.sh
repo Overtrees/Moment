@@ -1496,6 +1496,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
+  "$HERE/MomentHome.swift" \
   $COMMON -o "$OUT/pendingdeletion.o"
 # F-09 一期跨块选区新文件（impl_cross_block_
 # selection_p1：纯核心 MomentXSel + 桥接层
@@ -2886,6 +2887,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
