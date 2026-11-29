@@ -135,6 +135,7 @@
   "editor.back_aria": "노트 목록으로 돌아가기",
   "editor.delete_block": "이 블록 삭제",
   "editor.done_aria": "완료",
+  "common.back_aria": "뒤로",
   "editor.meta_line": "{ago} · 총 {n}자",
   "editor.menu_aria": "더보기 메뉴 열기",
   "editor.missing": "메모가 없습니다",

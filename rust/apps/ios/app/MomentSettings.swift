@@ -68,6 +68,12 @@ struct ChromeView<Content: View>: View {
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }
+                // 无障碍标签（audit_full_20261129
+                // G-9）：纯图标钮 VoiceOver 只读
+                // 图形名——设置族通用返回钮补通用
+                // 返回键（五语 common.back_aria）。
+                .accessibilityLabel(
+                    Lang.t("common.back_aria"))
                 Spacer()
             }
             .padding(.horizontal, 16)
@@ -898,6 +904,25 @@ struct BackupView: View {
                         Lang.t("status.import_invalid"),
                         isError: true)
                 }
+            } else if case .failure(let error) = result {
+                // 选包失败收口（audit_full_20261129
+                // C-1）：旧形态 .failure 完全静默——
+                // 系统层选包失败（文件提供方错误/
+                // 权限）时用户点完毫无反应、无从排
+                // 障。取消静默，其余与校验失败同形
+                // 收口（记账 + toast + Diag）。
+                if error is CancellationError {
+                    DiagLog.shared.log(.info,
+                        "IMPORT pick cancelled")
+                } else {
+                    library.recordOp(kind: "import",
+                                     ok: false, detail: "")
+                    DiagLog.shared.log(.error,
+                        "IMPORT pick failed: \(error)")
+                    showToast(
+                        Lang.t("status.import_invalid"),
+                        isError: true)
+                }
             }
         }
         .sheet(isPresented: Binding(
@@ -966,6 +991,10 @@ struct BackupView: View {
                            maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
+                        // 导入确认取消收口暂存（C-2）。
+                        if ui.confirmImport {
+                            library.discardStagedImport()
+                        }
                         ui.confirmExport = false
                         ui.confirmImport = false
                     }
@@ -1059,6 +1088,10 @@ struct BackupView: View {
                         }
                         .buttonStyle(.plain)
                         Button {
+                            // 导入确认取消收口暂存（C-2）。
+                            if ui.confirmImport {
+                                library.discardStagedImport()
+                            }
                             ui.confirmExport = false
                             ui.confirmImport = false
                         } label: {

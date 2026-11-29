@@ -96,6 +96,15 @@ final class OpsDirectives: ObservableObject {
         guard let obj = try? JSONSerialization
                 .jsonObject(with: data)
                 as? [String: Any] else { return nil }
+        // 有效包判据（audit_full_20261129 E-12）：
+        // 至少含一个已知键才算指令包——旧形态对
+        // 任意合法 JSON 对象（含 {} 空对象/边缘层
+        // 占位响应）都判成功停链，备源永不被试、
+        // 救援指令可被一份空包静默吞掉。
+        guard obj["version"] != nil
+                || obj["disableSteps"] != nil
+                || obj["forceSafeMode"] != nil
+        else { return nil }
         var set = OpsDirectiveSet()
         if let v = obj["version"] as? Int {
             set.version = v

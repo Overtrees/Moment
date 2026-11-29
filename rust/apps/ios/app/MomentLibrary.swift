@@ -2153,7 +2153,19 @@ final class Library: ObservableObject {
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = TimeZone(secondsFromGMT: 0)
         f.dateFormat = "yyyy-MM-dd"
-        let path = dir + "/此刻备份_\(f.string(from: Date())).zip"
+        // 文件名带时分秒（audit_full_20261129
+        // C-3/E-14）：旧形态日粒度——同日两次导出
+        // 同名覆写（先导出已分享/已存档的那份被
+        // 悄悄换内容），且 exports 目录只增不减。
+        // 现名含时刻、同日多份并存，成功出口再按
+        // 名序（= 时序）只保留最近 3 份回收旧包。
+        let tf = DateFormatter()
+        tf.calendar = Calendar(identifier: .gregorian)
+        tf.timeZone = TimeZone(secondsFromGMT: 0)
+        tf.dateFormat = "HHmmss"
+        let now = Date()
+        let path = dir + "/此刻备份_\(f.string(from: now))"
+            + "-\(tf.string(from: now)).zip"
         // lib == nil 守卫（批 A）：旧路 try lib?. 可选
         // 链不抛错、直落成功分支记 ok 并返回不存在的
         // 文件 URL——开库失败时救援导出恰不可用。
@@ -2176,6 +2188,28 @@ final class Library: ObservableObject {
                      detail: url.lastPathComponent)
             DiagLog.shared.log(.info,
                 "导出备份 \(url.lastPathComponent)")
+            // 旧包回收（C-3）：同前缀 zip 按名序
+            // 保留最近 3 份（含本份），余者删除；
+            // 回收失败不扰导出成败、只记一行。
+            let fm = FileManager.default
+            let names = ((try? fm.contentsOfDirectory(
+                atPath: dir)) ?? [])
+                .filter { $0.hasPrefix("此刻备份_")
+                    && $0.hasSuffix(".zip") }
+                .sorted()
+            if names.count > 3 {
+                var pruned = 0
+                for old in names.dropLast(3) {
+                    if (try? fm.removeItem(
+                        atPath: dir + "/" + old)) != nil {
+                        pruned += 1
+                    }
+                }
+                if pruned > 0 {
+                    DiagLog.shared.log(.info,
+                        "EXPORT prune old=\(pruned) keep=3")
+                }
+            }
             return url
         } catch {
             lastExportError = "\(error)"
@@ -2234,6 +2268,16 @@ final class Library: ObservableObject {
 
     private var pendingImportPath: String {
         storeDir + "/import-pending.zip"
+    }
+
+    /// 暂存清理单点（audit_full_20261129 C-2）：
+    /// 暂存包是用户整库数据的完整副本，旧形态只
+    /// 在下一次 stage 开头顺手删——导入完成/失
+    /// 败/确认取消后恒在盘上滞留到下次导入。现
+    /// commit 全出口与确认取消点都经此收口。
+    func discardStagedImport() {
+        try? FileManager.default.removeItem(
+            atPath: pendingImportPath)
     }
 
     /// 导入第一步（Web 口径）：先把所选文件暂存并整包
@@ -2297,6 +2341,9 @@ final class Library: ObservableObject {
 
     /// 导入第二步：确认后整库替换（校验已过）。
     func commitStagedImport() -> ImportOutcome {
+        // 暂存收口（C-2）：全出口（只读拦截/库未
+        // 开/提交失败/成功）统一清暂存副本。
+        defer { discardStagedImport() }
         if writeBlocked("import") { return .failure }
         // 实况挂点（权限批 §5.3）：整库替换（恢复
         // 类）起实况，成功/失败出口收口。

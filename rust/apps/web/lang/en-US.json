@@ -135,6 +135,7 @@
   "editor.back_aria": "Back to note list",
   "editor.delete_block": "Delete block",
   "editor.done_aria": "Done",
+  "common.back_aria": "Back",
   "editor.meta_line": "{ago} · {n} words",
   "editor.menu_aria": "Open more options menu",
   "editor.missing": "Memo not found",

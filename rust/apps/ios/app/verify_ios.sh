@@ -10520,13 +10520,17 @@ fi
 # 口的 armSettle 调用 / 摘采样缓存 style
 # 键 / 摘托管控制器 invalidate 接线，三处
 # 各恰红本组（/tmp 变异副本实跑）。
+# 沿革（audit_full_20261129 B-2）：armSettle
+# 已武装续期支新增一处 settleBudget 引用
+# （续 deadline），计数 2 → 3；收敛二常数
+# 本体与连 2 同判口径不变。
 SBUIT=$(grep -v '^[[:space:]]*//' "$UITEST")
 if [ "$(echo "$SBENG" | grep -c 'func invalidate()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'func noteForeground()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'armSettle()')" = 3 ] \
    && [ "$(echo "$SBENG" | grep -c 'func settleTick()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'StatusBarSettleDriver')" = 2 ] \
-   && [ "$(echo "$SBENG" | grep -c 'settleBudget')" = 2 ] \
+   && [ "$(echo "$SBENG" | grep -c 'settleBudget')" = 3 ] \
    && [ "$(echo "$SBENG" | grep -c 'settleCadence')" = 2 ] \
    && [ "$(echo "$SBENG" | grep -c 'pixelDeferPx')" = 6 ] \
    && [ "$(echo "$SBENG" | grep -c 'px: "failed:')" = 1 ] \
@@ -17441,4 +17445,113 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129][130])"; else echo "FAIL"; exit 1; fi
+echo "[131] 全面排查批 ε（audit_full_20261129：选包失败收口 C-1 + 暂存清理 C-2 + 导出命名/回收 C-3 + 诊断导出取现值 C-5 + ops 有效包判据 E-12 + 状态栏收敛续期 B-2 + Diag 落盘后台化/救援页去观察 G-13 + 无障碍标签 G-9）"
+# AU131-1 C-1：fileImporter 段含 .failure 收口
+#   （CancellationError 分流 + IMPORT pick
+#   failed 行）。
+# AU131-2 C-2：discardStagedImport 在位、commit
+#   段含 defer 收口、设置页取消点恰 2 处调用。
+# AU131-3 C-3：exportZip 段含 HHmmss 与回收
+#   （EXPORT prune + dropLast(3)）。
+# AU131-4 C-5：DiagLogPage 含 isTodayPage 与
+#   liveEntries，exportAll 段吃 liveEntries。
+# AU131-5 E-12：sanitize 段含已知键判据。
+# AU131-6 B-2：armSettle 段含 if settleArmed
+#   续期支且段内 settleStable = 0 恰 1（只在
+#   新武装路）。
+# AU131-7 G-13a：persistToday 段含 persistQueue
+#   .async、persist 段含 drainPersistQueue()。
+# AU131-8 G-13b：RescueView 无 DiagLog 直观察
+#   且含快照直读计数。
+# AU131-9 G-9：三标签键消费在位。
+AU131OUT=$(python3 - "$SETVIEWS" "$LIBRARY" "$DIAGVIEW" "$OPS" MomentStatusBarEngine.swift "$DIAG" "$RESCUE" "$EVIEW" <<'PYEOF'
+import sys
+settings = open(sys.argv[1], encoding="utf-8").read()
+library = open(sys.argv[2], encoding="utf-8").read()
+diagview = open(sys.argv[3], encoding="utf-8").read()
+ops = open(sys.argv[4], encoding="utf-8").read()
+sbeng = open(sys.argv[5], encoding="utf-8").read()
+diag = open(sys.argv[6], encoding="utf-8").read()
+rescue = open(sys.argv[7], encoding="utf-8").read()
+eview = open(sys.argv[8], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+# fileImporter 段含 Binding 闭包、seg 花括号
+# 配平会截断，改定长窗口检索结果闭包。
+_at = settings.find(".fileImporter(isPresented:")
+imp = settings[_at:_at + 2600] if _at >= 0 else ""
+if "CancellationError" not in imp:
+    problems.append("AU131-1 cancel split missing")
+if "IMPORT pick failed" not in imp:
+    problems.append("AU131-1 pick failure log missing")
+if "func discardStagedImport" not in library:
+    problems.append("AU131-2 discard missing")
+if "defer { discardStagedImport() }" not in seg(
+        library, "func commitStagedImport"):
+    problems.append("AU131-2 commit defer missing")
+if settings.count("library.discardStagedImport()") != 2:
+    problems.append("AU131-2 cancel call sites != 2")
+ez = seg(library, "func exportZip")
+if "HHmmss" not in ez:
+    problems.append("AU131-3 timestamp name missing")
+if "EXPORT prune" not in ez or "dropLast(3)" not in ez:
+    problems.append("AU131-3 prune missing")
+if "var isTodayPage" not in diagview:
+    problems.append("AU131-4 isTodayPage missing")
+if "liveEntries" not in seg(diagview, "private func exportAll"):
+    problems.append("AU131-4 export not live")
+if 'obj["disableSteps"] != nil' not in seg(
+        ops, "static func sanitize"):
+    problems.append("AU131-5 known-key gate missing")
+arm = seg(sbeng, "private func armSettle")
+if "if settleArmed" not in arm:
+    problems.append("AU131-6 renew branch missing")
+if arm.count("settleStable = 0") != 1:
+    problems.append("AU131-6 stable resets != 1 (%d)"
+                    % arm.count("settleStable = 0"))
+if "persistQueue.async" not in seg(diag, "private func persistToday"):
+    problems.append("AU131-7 async persist missing")
+if "drainPersistQueue()" not in seg(diag, "private func persist"):
+    problems.append("AU131-7 persist drain missing")
+if "@StateObject private var diag" in rescue:
+    problems.append("AU131-8 rescue still observes DiagLog")
+if "DiagLog.shared.today.count" not in rescue:
+    problems.append("AU131-8 snapshot read missing")
+if 'Lang.t("common.back_aria")' not in settings:
+    problems.append("AU131-9 chrome back label missing")
+if 'Lang.t("editor.back_aria")' not in eview:
+    problems.append("AU131-9 editor back label missing")
+if 'Lang.t("editor.menu_aria")' not in eview:
+    problems.append("AU131-9 menu label missing")
+
+if problems:
+    print("AU131 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU131 OK")
+PYEOF
+)
+if [ "$AU131OUT" = "AU131 OK" ]; then
+  ok "AU131-1..9 选包失败收口 + 暂存全出口清理 + 导出时刻命名/保留 3 份 + 诊断导出动作时刻取数 + ops 已知键判据 + armSettle 续期不清计数 + Diag 后台串行写/救援页快照读 + 图标钮无障碍标签"
+else
+  bad "AU131 全面排查批 ε 机制漂移：$AU131OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129][130][131])"; else echo "FAIL"; exit 1; fi

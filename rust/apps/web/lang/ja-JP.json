@@ -135,6 +135,7 @@
   "editor.back_aria": "ノートリストに戻る",
   "editor.delete_block": "このブロックを削除",
   "editor.done_aria": "完了",
+  "common.back_aria": "戻る",
   "editor.meta_line": "{ago} · 全 {n} 文字",
   "editor.menu_aria": "その他のオプションメニューを開く",
   "editor.missing": "メモがありません",
