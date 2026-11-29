@@ -67,7 +67,7 @@ struct BridgeSettingsView: View {
                                   weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(note)
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
             Spacer()
@@ -118,7 +118,7 @@ struct BridgeSettingsView: View {
                                 .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Text(Lang.t("bridge.enable_note"))
-                                .font(.system(size: f12))
+                                .font(FontFactory.font(size: f12, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
                         Spacer()
@@ -141,7 +141,7 @@ struct BridgeSettingsView: View {
                                 .font(.system(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Text(Lang.t("bridge.notify_note"))
-                                .font(.system(size: f12))
+                                .font(FontFactory.font(size: f12, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
                         Spacer()
@@ -194,7 +194,7 @@ struct BridgeSettingsView: View {
                                 .foregroundStyle(T.textMain)
                                 .textSelection(.enabled)
                             Text(Lang.t("bridge.key_note"))
-                                .font(.system(size: f12))
+                                .font(FontFactory.font(size: f12, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                             HStack(spacing: 16) {
                                 Button(ui.keyCopied
@@ -210,7 +210,7 @@ struct BridgeSettingsView: View {
                                     bridge.dismissClientKey()
                                     ui.keyCopied = false
                                 }
-                                .font(.system(size: f14))
+                                .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(T.textMain)
                             }
                         }
@@ -245,7 +245,7 @@ struct BridgeSettingsView: View {
                                     // 随新结构入卡）：
                                     // 满宽帧 + 文本居中。
                                     Text(Lang.t("bridge.no_calls"))
-                                        .font(.system(size: f13))
+                                        .font(FontFactory.font(size: f13, weight: .regular))
                                         .foregroundStyle(T.textSecondary)
                                         .multilineTextAlignment(.center)
                                         .frame(maxWidth: .infinity)
@@ -260,17 +260,17 @@ struct BridgeSettingsView: View {
                                                     T.textMain)
                                             Spacer()
                                             Text(call.code)
-                                                .font(.system(size: f12))
+                                                .font(FontFactory.font(size: f12, weight: .regular))
                                                 .foregroundStyle(
                                                     call.code == "ok"
                                                     ? T.textSecondary
                                                     : T.warning)
                                             Text("\(call.ms)ms")
-                                                .font(.system(size: f12))
+                                                .font(FontFactory.font(size: f12, weight: .regular))
                                                 .foregroundStyle(
                                                     T.textSecondary)
                                             Text(timeText(call.atMs))
-                                                .font(.system(size: f12))
+                                                .font(FontFactory.font(size: f12, weight: .regular))
                                                 .foregroundStyle(
                                                     T.textSecondary)
                                         }
@@ -361,7 +361,7 @@ struct BridgeSettingsView: View {
                     .foregroundStyle(T.textMain)
                 Spacer()
                 Text(Lang.t(bridge.linkStateKey))
-                    .font(.system(size: f13))
+                    .font(FontFactory.font(size: f13, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
             // 断开原因行（桥呈现小批 ③）：映射派
@@ -371,7 +371,7 @@ struct BridgeSettingsView: View {
             // 词，判读面收敛在本页。
             if let reasonKey = bridge.stateReasonKey {
                 Text(Lang.t(reasonKey))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
             if let pending = bridge.pendingPairing {
@@ -380,7 +380,7 @@ struct BridgeSettingsView: View {
                         .weight(.bold))
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("bridge.pair_hint"))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                 // 授权勾选（配对 App 内确认批）：与
                 // 中继配对页旧表单同语义——read 必
@@ -409,14 +409,14 @@ struct BridgeSettingsView: View {
                 }
                 if bridge.pairConfirming {
                     Text(Lang.t("bridge.pair_waiting"))
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
                 if let err = bridge.pairConfirmError {
                     Text(Lang.tf(
                         "bridge.pair_confirm_failed",
                         ["error": err]))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.warning)
                 }
                 // 配对二维码（impl_pairing_qr）：与中
@@ -435,7 +435,7 @@ struct BridgeSettingsView: View {
                         .clipShape(RoundedRectangle(
                             cornerRadius: Radius.controlS))
                     Text(Lang.t("bridge.pair_qr_hint"))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
                 // 过期呈现：超过 expiresAtMs 改显
@@ -446,13 +446,13 @@ struct BridgeSettingsView: View {
                 // 而非删键。未过期形态逐值不变。
                 if Library.epochMs() > pending.expiresAtMs {
                     Text(Lang.t("bridge.pair_expired"))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 } else {
                     Text(Lang.tf("bridge.pair_expires",
                                  ["time": timeText(
                                      pending.expiresAtMs)]))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
                 HStack(spacing: 16) {
@@ -474,7 +474,7 @@ struct BridgeSettingsView: View {
                     Button(Lang.t("bridge.pair_cancel")) {
                         bridge.cancelPairing()
                     }
-                    .font(.system(size: f14))
+                    .font(FontFactory.font(size: f14, weight: .regular))
                     .foregroundStyle(T.warning)
                 }
             } else if bridge.isPaired {
@@ -486,12 +486,12 @@ struct BridgeSettingsView: View {
                 // 本页不做集合运算）。
                 if bridge.scopes.isEmpty {
                     Text(Lang.t("bridge.scopes_none"))
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 } else {
                     Text(bridge.scopes.map(scopeName)
                         .joined(separator: " · "))
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                     if !bridge.ungrantedScopes.isEmpty {
                         Text(Lang.tf(
@@ -500,12 +500,12 @@ struct BridgeSettingsView: View {
                                 .ungrantedScopes
                                 .map(scopeName)
                                 .joined(separator: " · ")]))
-                            .font(.system(size: f12))
+                            .font(FontFactory.font(size: f12, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
                 }
                 Text(Lang.t("bridge.disconnect_note"))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                 Button(ui.confirmRevoke
                        ? Lang.t("bridge.disconnect") + "?"
@@ -527,13 +527,13 @@ struct BridgeSettingsView: View {
                 // 实示警，不粉饰为断开干净。
                 if let outcome = bridge.revokeOutcome {
                     Text(Lang.t(revokeOutcomeKey(outcome)))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(
                             outcome == .unconfirmed
                             ? T.warning : T.textSecondary)
                 }
                 Text(Lang.t("bridge.unpaired_note"))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                 Button(Lang.t("bridge.pair_start")) {
                     bridge.beginPairing()
