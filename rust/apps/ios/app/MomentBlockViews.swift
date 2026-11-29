@@ -996,7 +996,14 @@ struct AttachmentRow: View {
                 .font(.system(size: f24))
                 .foregroundStyle(T.textMain)
             Text(name)
-                .font(.system(size: f14, weight: .medium))
+                // 文件名字重：字重两档待裁项终裁
+                // （用户 2026-11-29）归粗体（标题
+                // 档），经工厂单点出口（legibility
+                // 随系统派生，不写死 .bold 直填；
+                // 锁 FW94-3）。
+                .font(FontFactory.font(
+                    size: f14,
+                    weight: .bold))
                 .foregroundStyle(T.textMain)
                 .lineLimit(1)
             Spacer(minLength: 0)

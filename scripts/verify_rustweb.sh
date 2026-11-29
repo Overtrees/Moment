@@ -2346,6 +2346,10 @@ PYEOF
 # 组版 0.9.74 顺号沿革：本节落线时编号 §37（报告中称 FW37），
 # 与首帧线 §37（首帧种子渲染体咨询锁）撞号；组版对账裁定首
 # 帧节保留 §37、本节顺延 §38（FW37 → FW38），判定逻辑不变。
+# 改判注（fix_font_weight_two_bold_spots，2026-11-29）：唯一
+# 登记例外 editor .att-name 待裁 500 已终裁归粗体——改经
+# var(--font-weight-bold) 变量单点，裸数字期望全文件归 0、
+# 锚点改钉变量形态。
 echo "§38 字重两档普查锁（feat_font_weight_system_two_grade）"
 python3 - "$WEB" <<'PYEOF'
 import re, sys, os
@@ -2365,14 +2369,16 @@ for name in ("base.css", "editor.css", "panels.css"):
     styles[name] = open(os.path.join(web, "styles", name), encoding="utf-8").read()
 for name, css in styles.items():
     nums = re.findall(r"font-weight:\s*[0-9]", css)
-    want = 1 if name == "editor.css" else 0
+    want = 0
     if len(nums) != want:
-        bad("%s 裸数字 font-weight %d 处（应 %d，唯一登记例外为 editor .att-name 待裁 500）" % (name, len(nums), want))
+        bad("%s 裸数字 font-weight %d 处（应 %d，中间档零残留、.att-name 例外已退役）" % (name, len(nums), want))
 ed = styles["editor.css"]
 i = ed.find(".att-name")
 seg = ed[i:i + 400] if i >= 0 else ""
-if "font-weight: 500" not in seg:
-    bad(".att-name 待裁 500 锚点漂移")
+if "font-weight: var(--font-weight-bold)" not in seg:
+    bad(".att-name 未经 bold 变量单点（终裁归粗体）")
+if "font-weight: 500" in ed:
+    bad(".att-name 500 残留")
 bold_refs = sum(css.count("font-weight: var(--font-weight-bold)") for css in styles.values())
 normal_refs = sum(css.count("font-weight: var(--font-weight-normal)") for css in styles.values())
 if bold_refs < 50:
@@ -2395,7 +2401,7 @@ for root, _dirs, fnames in os.walk(os.path.join(web, "src")):
             if pat in t:
                 bad("src/%s 残留中间值 %s" % (fn, pat))
 if not fail:
-    print("✓ §38 字重两档：tokens 双变量单点、styles 裸值零残留（.att-name 待裁锚点除外）、救援壳两档字面、src 中间值清零")
+    print("✓ §38 字重两档：tokens 双变量单点、styles 裸值零残留（.att-name 终裁归粗体经 bold 变量单点）、救援壳两档字面、src 中间值清零")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

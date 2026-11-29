@@ -3235,8 +3235,14 @@ struct ListView: View {
             // 请求永远有活目标。
             HStack(spacing: 0) {
                 Image(systemName: Icons.magnifyingglass)
-                    .font(.system(size: searchIconIn,
-                                  weight: .medium))
+                    // 搜索图标描边字重：字重两档待裁
+                    // 项终裁（用户 2026-11-29）归粗
+                    // 体，经工厂单点出口（legibility
+                    // 随系统派生，不写死 .bold 直
+                    // 填；锁 FW94-3）。
+                    .font(FontFactory.font(
+                        size: searchIconIn,
+                        weight: .bold))
                     .foregroundStyle(T.textMain)
                     .padding(.trailing, 8)
                 TextField(Lang.t("search.placeholder"),
@@ -3280,8 +3286,9 @@ struct ListView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: Icons.magnifyingglass)
-                            .font(.system(size: searchIconOut,
-                                          weight: .medium))
+                            .font(FontFactory.font(
+                                size: searchIconOut,
+                                weight: .bold))
                         Text(Lang.t("search.trigger"))
                             .font(.system(size: groupFontSize))
                             .tracking(-0.1)

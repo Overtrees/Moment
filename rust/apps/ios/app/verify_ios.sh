@@ -14771,6 +14771,15 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # / 方卡标题 / 图文方卡标题 / 天气温度）经工厂
 # 出口恒 weight: .bold（逐面块内断言）。全仓中
 # 间档普查锁归 [94] FW94。
+# 改判注（fix_font_weight_two_bold_spots，
+# 2026-11-29）：字重两档待裁两项终裁皆粗体、
+# 同经工厂单点出口——附件文件名（Attachment-
+# Row）与搜索图标对（searchCapsule 两面）并入
+# 工厂面计数，四面 → 七面，逐面粗体断言不变。
+# （0.9.75 合流对齐：AttachmentRow 随拆分 B9
+# 迁 MomentBlockViews.swift，工厂面计数面扩
+# 至 $SRC + $BVIEWS 两文件合计恰 7、逐面粗体
+# 断言口径不变。）
 # HB91-2 chip 文字色：三面 chip（行卡 titleRow /
 # 方卡 squareTags）文字恒 T.glassLabelAccent
 # （B2 已落、本组改判为恒锁：灰字回潮即红）。
@@ -14781,10 +14790,11 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # 由 @ScaledMetric 存储属性改 hub 派生计算属
 # 性，定义锁改锚派生式（基准 18/20 与样式
 # subheadline/body 不变、消费恰一不变）。
-HB91OUT=$(python3 - "$SRC" "$FF46" <<'PYEOF'
+HB91OUT=$(python3 - "$SRC" "$FF46" "$BVIEWS" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 ff = open(sys.argv[2], encoding="utf-8").read()
+bviews = open(sys.argv[3], encoding="utf-8").read()
 problems = []
 if ff.count("static let weight650") != 0:
     problems.append("weight650 definition resurrected")
@@ -14797,17 +14807,18 @@ if "Font(baseFont(" not in ff:
 if src.count("weight: FontFactory.weight650") != 0:
     problems.append("weight650 consumers remain")
 faces = 0
-idx = 0
-while True:
-    i = src.find("FontFactory.font(", idx)
-    if i < 0:
-        break
-    faces += 1
-    if "weight: .bold" not in src[i:i + 160]:
-        problems.append("factory face not bold (titleRow/square/imageCard/weather)")
-    idx = i + 1
-if faces != 4:
-    problems.append("factory faces != 4")
+for text in (src, bviews):
+    idx = 0
+    while True:
+        i = text.find("FontFactory.font(", idx)
+        if i < 0:
+            break
+        faces += 1
+        if "weight: .bold" not in text[i:i + 160]:
+            problems.append("factory face not bold (titleRow/square/imageCard/weather/attName/searchIcons)")
+        idx = i + 1
+if faces != 7:
+    problems.append("factory faces != 7")
 if src.count("T.glassLabelAccent") < 3:
     problems.append("chip accent consumers < 3")
 if src.count("FontFactory.scaledSize(18, style: .subheadline)") != 1:
@@ -14834,7 +14845,7 @@ print("HB91 OK")
 PYEOF
 )
 if [ "$HB91OUT" = "HB91 OK" ]; then
-  ok "HB91-1/2/3 字重两档改判（650 退役零残留/工厂四面恒粗体）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
+  ok "HB91-1/2/3 字重两档改判（650 退役零残留/工厂七面恒粗体）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
 else
   bad "HB91 首页线 B 三项漂移：$HB91OUT"
 fi
@@ -15100,11 +15111,19 @@ echo "[94] 字重两档普查锁（feat_font_weight_system_two_grade，用户 20
 # FW94-1 中间档字面量普查：全 *.swift 中间档模式
 # （semibold/heavy/black/light/thin/ultraLight 的
 # weight: 与 .weight() 与 UIFont.Weight. 拼写 +
-# weight650 + Weight(rawValue）恒零；唯一登记例
-# 外 = weight: .medium 恰 3 处待裁项（附件行文件
-# 名 AttachmentRow 1 + 搜索图标对 searchCapsule
-# 段 2），锚点漂移或新增中间档即红。UIFont.
-# Weight( 构造全仓恰一 = 工厂 legibility 派生点。
+# weight650 + Weight(rawValue）恒零；weight:
+# .medium 亦恒零——原登记例外 3 处待裁项（附件
+# 行文件名 1 + 搜索图标对 2）已终裁归粗体、例
+# 外退役（fix_font_weight_two_bold_spots，
+# 2026-11-29）。UIFont.Weight( 构造全仓恰一 =
+# 工厂 legibility 派生点。
+# FW94-3 两面粗体单点钉（同上终裁）：附件行文
+# 件名与搜索胶囊两图标的字重只许经 FontFactory
+# .font(size:weight:) 出口取粗体档——段内工厂
+# 出口计数（附件行 1 / 胶囊 2）+ 每出口 160 字
+# 内 weight: .bold + 段内 weight: 总数恒等
+# （附件行 1 / 胶囊 2）；直填 .system 字重或
+# 回退 .medium 即红。
 # FW94-2 legibility 单点：preferredFont 标准响应
 # 派生点恰一 + isBoldTextEnabled 读取恰二（Hub
 # 初值 + 变更通知再查）+ 变更通知订阅恰一 +
@@ -15130,18 +15149,37 @@ for name, t in texts.items():
 if sum(t.count("UIFont.Weight(") for t in texts.values()) != 1:
     problems.append("UIFont.Weight( constructions != 1 (legibility derivation only)")
 src = texts.get("MomentApp.swift", "")
-if sum(t.count("weight: .medium") for t in texts.values()) != 3:
-    problems.append("medium exceptions != 3 (registered pending items)")
+if sum(t.count("weight: .medium") for t in texts.values()) != 0:
+    problems.append("medium residue != 0 (pending exceptions retired)")
+def factory_bold_faces(seg):
+    # 段内工厂出口逐面断言（HB91-1 同法）：返
+    # 出口数；任一出口 160 字内未取粗体档返 -1。
+    idx = 0
+    n = 0
+    while True:
+        i = seg.find("FontFactory.font(", idx)
+        if i < 0:
+            break
+        n += 1
+        if "weight: .bold" not in seg[i:i + 160]:
+            return -1
+        idx = i + 1
+    return n
 # 拆分 B9 沿革：AttachmentRow 随块视图余族
-# 迁 MomentBlockViews.swift，文件名锚改读
-# 新文件（窗口与计数口径不变）。
+# 迁 MomentBlockViews.swift，附件段改读新
+# 文件（窗口与计数口径不变）；FW94-3 终态 =
+# 值钉 $BVIEWS 附件段 + 出口钉 FontFactory。
 bviews = texts.get("MomentBlockViews.swift", "")
 a = bviews.find("struct AttachmentRow")
-if a < 0 or bviews[a:a + 4500].count("weight: .medium") != 1:
-    problems.append("att-name medium anchor drift (AttachmentRow)")
+aseg = bviews[a:a + 4500] if a >= 0 else ""
+if a < 0 or factory_bold_faces(aseg) != 1 \
+        or aseg.count("weight:") != 1:
+    problems.append("att-name factory bold outlet drift (AttachmentRow)")
 b = src.find("private var searchCapsule")
-if b < 0 or src[b:b + 6000].count("weight: .medium") != 2:
-    problems.append("search-icon medium anchors drift (searchCapsule)")
+bseg = src[b:b + 6000] if b >= 0 else ""
+if b < 0 or factory_bold_faces(bseg) != 2 \
+        or bseg.count("weight:") != 2:
+    problems.append("search-icon factory bold outlets drift (searchCapsule)")
 ff = texts.get("MomentFontFactory.swift", "")
 if ff.count("UIFont.preferredFont(") != 1:
     problems.append("legibility preferredFont read point != 1")
@@ -15164,7 +15202,7 @@ print("FW94 OK")
 PYEOF
 )
 if [ "$FW94OUT" = "FW94 OK" ]; then
-  ok "FW94-1/2 字重两档普查（中间档零残留 + 待裁 medium 锚点 3）+ legibility 单点（preferredFont 派生恰一/三出口映射）"
+  ok "FW94-1/2/3 字重两档普查（中间档零残留、medium 例外退役）+ legibility 单点（preferredFont 派生恰一/三出口映射）+ 两面工厂粗体钉（附件文件名 1 + 搜索图标 2）"
 else
   bad "FW94 字重两档漂移：$FW94OUT"
 fi
