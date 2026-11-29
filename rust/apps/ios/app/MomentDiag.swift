@@ -675,7 +675,8 @@ final class DiagLog: ObservableObject {
     /// 未清时并入结构 flush、受其 guard 辖制）。
     func flushNow() {
         let work = { [weak self] in
-            self?.schedulePersist(immediate: true)
+            guard let self else { return }
+            self.schedulePersist(immediate: true)
         }
         if Thread.isMainThread { work() }
         else { DispatchQueue.main.async(execute: work) }
