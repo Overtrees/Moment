@@ -632,6 +632,39 @@ fix_image_item_face_registry.md；verify 新组 **[114]**（0.9.75 合流改判�
   语言腿补跑）；若步 4 仍红，按三元组定界——bridgeSurface=
   present 为 app 停桥页、dest="" 为整栈回首页，另立 app 线。
 
+### 4.17 增补记录（2026-11-29，0.9.76 装机复跑步 4 再红 fix_settings_bridge_return_step4）
+
+报告：fix_settings_bridge_return_step4.md；verify 新组
+**[126]**（BR126：目的地 item 形态/旧形态零残留/七页普查/
+路由打点/Sub Hashable/桥步驱动恒两点 + 负对照四件）。
+
+- **SET 群步 4（bridge_returned_to_root）**：0.9.76 复跑
+  （runId b26aa871）步 1–3 全过、步 4 再红，三元组
+  route=surface_absent bridgeSurface=present dest=
+  surface_absent——恰命中 §4.16 预判的 app 分支。三分定因
+  （本轮证据重立）：见证无残余（Diag 根面 onAppear 独立通
+  道互证：诊断腿回根再触发、桥腿全窗不触发）；场景驱动无
+  缺陷（与天气/诊断腿同驱动面、同条目同 nav，诊断腿同跑
+  回根 proven）；模型层无缺陷（写入点仍仅三类、桥页无回
+  写者、revalidatePairing 已配对 no-op 复核）。缺陷层 =
+  设置栈呈现层（proven）：closeRoute 写 route=nil 后 5s
+  全窗桥面在席、根面不再现——isPresented 派生绑定 +
+  switch 现读 route 构造目标页的双份表示形态未把路由清
+  空翻译成退场；桥目标专属相关项 = 桥页双次 onAppear
+  （构造身份抖动，同跑天气单次）与协调器观察双面相交。
+  呈现层内部时序留 unknown（不猜测落码）。前批「仪器
+  层」定因不推翻（none 读数面）；其 §二.7 unknown 本轮定
+  界为「未回根」，「模型无缺陷」细化为「模型无缺陷、呈
+  现有缺陷」。修（app 单点）：目的地改
+  navigationDestination(item:) + 转发绑定（呈现态单份表
+  示、目标页由 item 构造），七页本体与全部 route 写入点
+  不变（行为等价）；新增 `SET route -><id>/(root)` 路由
+  迁移打点。场景侧改驱动回根（消费方补丁）已否决并由
+  BR126-6 锁驱动点数。复跑格：全景七步（步 4 转绿 + 步
+  5–7 补跑）+ 同窗路由迁移序对读；仍红时按报告 §五以
+  SET route 行定点（无 (root) 行 = 写未落；有行桥面仍在
+  席 = 升级导航栈宿主层另立线）。
+
 ## 5. 与 plan_bridge_m3.md 十景逐条对账（合并/去重/改层点名）
 
 M3 十景**全部保留、无一删除**；本矩阵只做三件事：给每景钉上矩阵行
