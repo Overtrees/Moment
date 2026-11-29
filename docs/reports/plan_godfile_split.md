@@ -1393,6 +1393,32 @@ MomentSplashHost 已承载宿主面）。后续独立批：图标集 MomentIcons
   GS113-3 + DT46-6）。swiftc -parse 14 文件全过，真编译归
   组版 smoke。证据 ~/workspace/.scratch/b15。
 
+## 四之十九、B17（Color(hex:) 收编）落地记录（分支 refactor/godfile-split-b17，基线 418daec）
+
+- 性质：拆分附带收编（非整段迁移）——段 45 开屏族「不拆」裁定不动，只删
+  MomentApp.swift 内的重复 hex 解析器（原 5034–5048 的 `private extension
+  Color { init(hex:) }`，14 行整段删除），在 MomentTokens.swift 立全仓单源
+  `extension Color { init(hex:) }`（T 枚举后、extension UIColor 前）。
+- 等价要点（报告 refactor_colorhex_consolidate.md 有三处语义对表）：旧 init
+  与 T.rgbOf/colorOf 有两处分叉——失败回退旧回白 0xFFFFFF、colorOf 回
+  .clear；接受形态旧为任意长度 UInt64 低 24 位掩码、rgbOf 只收规范 6 位。
+  单源采双支：规范形（去 # 恰 6 位全 hex 数字）走 T.rgbOf 同一解析核；其余
+  形态走旧本体 UInt64 掩码支 + 回白，逐值等价、不借收编改判。colorOf 回清
+  分工保持不动。
+- 消费面：9 点全在段 45 开屏族、签名同形、文本一字未动（2 运行时入参实查
+  捆绑资源：tagline fill 两值 + 渐变停点 100 值，全规范 6 位）。
+- 残留 grep：`init(hex:` 全仓恰 1 @ MomentTokens；`private extension Color`
+  全仓 0；`Color(hex:` 消费恰 9 @ MomentApp。
+- 断言：verify 新组 [116] CH116 两锁（定义单源/零残留/消费 9 点 + 双支
+  等价与回白锁）；既有 DM45-1 涉面计数无需改指（实现避 `Color(red:` 形、
+  双跑不变）；负对照两件恰红（回植 private 扩展 → CH116-1；改坏回退值
+  → CH116-2）。棘轮同值 CNT=406 / FLOOR=34 / PRES=1408。
+- 双跑对账：基线 843 ✓ / 6 ✗（产物缺失类）→ 终跑 845 ✓ / 6 ✗，红集逐字
+  一致、绿差集恰 CH116 两锁；swiftc -parse 全文件过。证据
+  ~/workspace/.scratch/b17。
+- 待合流：本笔不合流、不推送、不出包；与 B15/B16 段范围互斥（本笔动段 45
+  的 5034–5048 与 MomentTokens.swift + verify [116] 组 + 本计划本节）。
+
 ## 五、留账
 
 - B16-24 外部红：本批 pre/post 两跑之间，仓外连接器
