@@ -1098,7 +1098,8 @@ final class Library: ObservableObject {
                 DispatchQueue.main.async {
                     self.timing = "启动中 · 已开库，读数据…"
                 }
-                if try lib.memoCount() == 0 {
+                let memoCount = try lib.memoCount()
+                if memoCount == 0 {
                     // 种子写入是写面（S4 拒写清单）：
                     // 只读态本函数已被入口守卫拦下，
                     // 此处再经 writeBlocked 双保险。
@@ -1107,6 +1108,31 @@ final class Library: ObservableObject {
                         for m in Self.seedMemos {
                             try lib.upsertMemoJson(json: m)
                         }
+                        for m in Self.demoSeedMemos(now: Date()) {
+                            try lib.upsertMemoJson(json: m)
+                        }
+                        // 补入标记同置：本库种子自带
+                        // demo 5 条、无需再补（用户日后
+                        // 删条不复活，见 backfillDemoSeeds）。
+                        UserDefaults.standard.set(
+                            true, forKey: Self.demoBackfillKey)
+                    }
+                } else if !UserDefaults.standard.bool(
+                    forKey: Self.demoBackfillKey) {
+                    // 原版示例 5 条一次性守卫补入：存
+                    // 量库（旧种子库只有 guide/welcome
+                    // 等）按 id 缺失才插；标记在补入完
+                    // 成后落（抛错则不落、下次启动重试）。
+                    if !self.writeBlocked("seed") {
+                        let inserted = try Self.backfillDemoSeeds(
+                            lib: lib, now: Date())
+                        if inserted > 0 {
+                            DiagLog.shared.log(.info,
+                                "SEED demo backfill inserted="
+                                + "\(inserted)")
+                        }
+                        UserDefaults.standard.set(
+                            true, forKey: Self.demoBackfillKey)
                     }
                 }
                 try self.reload(lib: lib)
@@ -2654,4 +2680,137 @@ final class Library: ObservableObject {
            "children":[{"text":"点右上角 + 新建一篇，或点开这篇直接改。所有修改自动保存。"}]}]}
         """,
     ]
+
+    /// 原版示例 5 条的一次性补入标记（UserDefaults，
+    /// 与 Web 侧 localStorage 同名键、各存各的）。
+    static let demoBackfillKey = "moment_seed_demo_backfill_v1"
+
+    /// 原版示例 5 条的 id 集（demo-memos.js
+    /// buildBuiltinMemos 固定 id，与 Web 种子集同源）。
+    static let demoSeedIds: [String] = [
+        "demo_exhibit", "demo_home", "demo_tools",
+        "demo_book", "demo_music",
+    ]
+
+    /// 原版示例 5 条（2026-11-29 用户指示补齐）：原生
+    /// 种子集此前只有 guide/welcome 两篇（阶段 2 首版
+    /// 欢迎集），demo 5 条只在 Web 种子集里。本函数按
+    /// 写入时刻生成：时间戳相对偏移 0/−1/−3/−7/−14
+    /// 天（与原版及 Web sample_data_at 同分布，created
+    /// 与 updated 同刻）；内容逐字以原版 demo-memos.js
+    /// 为准，块 id 与 Web 种子集同名（de/dh/dt/db/dm）。
+    /// demo_home 原版 pinned=true，但种子置顶只留
+    /// guide（2026-11-25 pin-guide 定案，与 Web 现行
+    /// 种子同口径），此处恒 false、不推翻定案。
+    /// 高亮沿现行模型口径：字面 == 住在文本里（core
+    /// split_highlight 渲染时切 <mark>），与 Web 种子
+    /// de2 逐字一致。musicCard 的 meta 恒 null、status
+    /// 恒 loading（现行模型等价编码，url 逐字保留）。
+    static func demoSeedMemos(now: Date) -> [String] {
+        let day: TimeInterval = 86_400
+        func ts(_ back: Double) -> String {
+            Clock.iso(now.addingTimeInterval(-back * day))
+        }
+        let t0 = ts(0), t1 = ts(1), t3 = ts(3),
+            t7 = ts(7), t14 = ts(14)
+        return [
+            """
+            {"id":"demo_exhibit","title":"周末看展记录","pinned":false,
+             "createdAt":"\(t0)","updatedAt":"\(t0)",
+             "doc":[
+              {"id":"de1","type":"paragraph",
+               "children":[{"text":"今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。"}]},
+              {"id":"de2","type":"paragraph",
+               "children":[{"text":"想起上周看的书里那句话：==所谓的边界，只是我们还没习惯的过渡带=="}]},
+              {"id":"de3","type":"heading","attrs":{"level":2},
+               "children":[{"text":"实用信息"}]},
+              {"id":"de4","type":"paragraph",
+               "children":[{"text":"地址：798 艺术区 UCCA。票价 100 元。"}]}]}
+            """,
+            """
+            {"id":"demo_home","title":"装修踩坑清单","pinned":false,
+             "createdAt":"\(t1)","updatedAt":"\(t1)",
+             "doc":[
+              {"id":"dh1","type":"todo","attrs":{"checked":true},
+               "children":[{"text":"厨房插座至少留 6 个，台面要带开关"}]},
+              {"id":"dh2","type":"todo","attrs":{"checked":true},
+               "children":[{"text":"卫生间防水刷到 1.8m，闭水试验做满 48h"}]},
+              {"id":"dh3","type":"todo","attrs":{"checked":false},
+               "children":[{"text":"地板和瓷砖之间用极窄收边条，不要过门石"}]},
+              {"id":"dh4","type":"todo","attrs":{"checked":false},
+               "children":[{"text":"衣柜做到顶，不要成品柜，顶部积灰严重"}]}]}
+            """,
+            """
+            {"id":"demo_tools","title":"好用的工具网站","pinned":false,
+             "createdAt":"\(t3)","updatedAt":"\(t3)",
+             "doc":[
+              {"id":"dt1","type":"paragraph",
+               "children":[{"text":"几个日常高频用到的小工具，免费无广告。"}]},
+              {"id":"dt2","type":"paragraph",
+               "children":[{"text":"Excalidraw — 画架构图和流程图最顺手的白板。"}]},
+              {"id":"dt3","type":"paragraph",
+               "children":[{"text":"Carbon — 把代码生成漂亮的分享图，支持 20+ 主题。"}]}]}
+            """,
+            """
+            {"id":"demo_book","title":"读书笔记｜设计的觉醒","pinned":false,
+             "createdAt":"\(t7)","updatedAt":"\(t7)",
+             "doc":[
+              {"id":"db1","type":"paragraph",
+               "children":[{"text":"田中一光的随笔集，断断续续读了一个月。"}]},
+              {"id":"db2","type":"paragraph",
+               "children":[{"text":"「设计不是一种技能，而是捕捉事物本质的感觉和洞察力。」"}]},
+              {"id":"db3","type":"paragraph",
+               "children":[{"text":"「整理、排布、思考——设计的本质就是这三件事的循环。」"}]}]}
+            """,
+            """
+            {"id":"demo_music","title":"最近在听的歌","pinned":false,
+             "createdAt":"\(t14)","updatedAt":"\(t14)",
+             "doc":[
+              {"id":"dm1","type":"heading","attrs":{"level":2},
+               "children":[{"text":"上周循环最多的几首"}]},
+              {"id":"dm2","type":"paragraph",
+               "children":[{"text":"She Her Her Hers — Arrows — 吉他前奏一响整个人都松下来了。适合下雨天窝在沙发上单曲循环。"}]},
+              {"id":"dm3","type":"musicCard",
+               "url":"https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO",
+               "meta":null,"status":"loading"},
+              {"id":"dm4","type":"paragraph",
+               "children":[{"text":"陶喆 — 月亮代表谁的心 — 晚上十一点半的地铁上听到这首歌，老歌新唱居然听出了不一样的味道。原来有些旋律不管过多少年都不会过期。"}]},
+              {"id":"dm5","type":"musicCard",
+               "url":"https://music.apple.com/cn/album/%E6%9C%88%E4%BA%AE%E4%BB%A3%E8%A1%A8%E8%B0%81%E7%9A%84%E5%BF%83/914664926?i=914664941",
+               "meta":null,"status":"loading"},
+              {"id":"dm6","type":"paragraph",
+               "children":[{"text":"黑裙子 — Our Own Summer — 前奏的鼓点一出来就感觉回到了某个无所事事的夏天傍晚，风吹在脸上是热的，但心里是凉的。"}]},
+              {"id":"dm7","type":"musicCard",
+               "url":"https://163cn.tv/7ceoWN8",
+               "meta":null,"status":"loading"},
+              {"id":"dm8","type":"paragraph",
+               "children":[{"text":"落日飞车 — My Jinji — 适合晚上开车听，吉他音色软软的，像夏天的风从车窗缝里吹进来。"}]},
+              {"id":"dm9","type":"musicCard",
+               "url":"https://open.spotify.com/track/7npPPrZEDmeHMk6mxvIeFa?si=zp0-QuSsTBWvhaGVKVUfjg",
+               "meta":null,"status":"loading"}]}
+            """,
+        ]
+    }
+
+    /// 存量库一次性守卫补入：demo 5 条按 id 缺失才插
+    /// （已存在——含用户改过、含待删——逐字不碰），
+    /// 插入集与 demoSeedMemos 同序。调用方在补入完成
+    /// 后落 demoBackfillKey 标记（本函数抛错则不落、
+    /// 下次启动重试；按 id 判存使重试天然幂等）。返
+    /// 回实际插入篇数。
+    static func backfillDemoSeeds(
+        lib: MomentLibrary, now: Date
+    ) throws -> Int {
+        let (items, _) = Self.parse(try lib.listMemosJson())
+        let existing = Set(items.map { $0.id })
+        var inserted = 0
+        for (id, json) in zip(Self.demoSeedIds,
+                              Self.demoSeedMemos(now: now)) {
+            if !existing.contains(id) {
+                try lib.upsertMemoJson(json: json)
+                inserted += 1
+            }
+        }
+        return inserted
+    }
 }

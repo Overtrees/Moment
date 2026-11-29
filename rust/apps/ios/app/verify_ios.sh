@@ -961,7 +961,8 @@ fi
 #  行/值豁免：SlashCmds kw 过滤字段、timing 读数赋值
 #    （含续行）、语言本名三值、平台名匹配（哔哩哔哩）、
 #    导出文件名（此刻备份_ 前缀）、救援锚步读数、
-#    seedMemos 种子声明域（多行串整块、示例内容）。
+#    seedMemos 种子声明域（多行串整块、示例内容）、
+#    demoSeedMemos 函数体（种子示例生成、同数据面）。
 #  （原 W2「此刻启动图标」开屏图标 a11y 白名单已于
 #  0.9.64 组版换键 app.splash_icon_aria 后销账。）
 if python3 - . <<'PYEOF'
@@ -1052,7 +1053,8 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn", "caiyunCondition",
               "mdBlock", "htmlBlock",
-              "applyInlineSlash", "applyLink"}
+              "applyInlineSlash", "applyLink",
+              "demoSeedMemos"}
 TEMPLATE_VALUES = {"==文字==", "$文字$", "文字"}
 PH_TEMPLATES = {"点击输入文字", "点击输入说明文字"}
 AUTONYMS = {"繁體中文", "日本語", "简体中文"}
@@ -15396,6 +15398,114 @@ else
   bad "GS96-2 构建接线漂移（Export=$(grep -c 'MomentExport.swift' "$SH") o=$(grep -c 'export.o' "$SH")）"
 fi
 
+echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户指示：原生种子集补原版示例 5 条 + 存量一次性守卫补入；组号沿革：[96] 为上帝文件拆分 B2 预留 GS96、本组取 [97] SD97；合流注：0.9.75 组版并入 main 时种子段已随拆分 B12 迁 MomentLibrary.swift，本组取段改读 $SRC + $LIBRARY 拼接、锁内容不变）"
+# SD97-1 既有种子守恒：seedMemos 段内 guide /
+#   welcome 两 id 各恰一（原生欢迎集不动）。
+# SD97-2 demo 集锁：demoSeedIds 恰 5 id、
+#   demoSeedMemos 段内 5 标题各恰一、4 个
+#   musicCard url 逐字在位、meta null / status
+#   loading 各 4、段内 pinned:true 零（demo_home
+#   不推翻 pin-guide 定案）、pinned:false 恰 5。
+# SD97-3 时间分布：相对偏移 ts(0/1/3/7/14) 五
+#   点各恰一 + Clock.iso 助手定义恰一。
+# SD97-4 补入接线：backfillDemoSeeds 段内按
+#   id 判存 + upsert 在位；demoSeedMemos 调用
+#   恰 2（播种 + 补入）；标记落点（set true）
+#   恰 2（空库播种 + 存量补入）；补入 Diag 行
+#   在位、backfillDemoSeeds 调用恰 1。
+SD97OUT=$(python3 - "$SRC" "$LIBRARY" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read() \
+    + open(sys.argv[2], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat, oc="{", cc="}"):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find(oc, i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == oc:
+            depth += 1
+        elif text[k] == cc:
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+def arr_seg(text, name):
+    i = text.find(name)
+    if i < 0:
+        return ""
+    eq = text.find("=", i)
+    if eq < 0:
+        return ""
+    return seg(text[eq:], "[", "[", "]")
+
+seed_span = arr_seg(src, "static let seedMemos")
+for mid in ['"id":"guide"', '"id":"welcome"']:
+    if seed_span.count(mid) != 1:
+        problems.append("seedMemos %s != 1" % mid)
+ids_span = arr_seg(src, "static let demoSeedIds")
+for did in ["demo_exhibit", "demo_home", "demo_tools",
+            "demo_book", "demo_music"]:
+    if ids_span.count('"%s"' % did) != 1:
+        problems.append("demoSeedIds %s != 1" % did)
+demo = seg(src, "static func demoSeedMemos")
+for title in ["周末看展记录", "装修踩坑清单",
+              "好用的工具网站", "读书笔记｜设计的觉醒",
+              "最近在听的歌"]:
+    if demo.count(title) != 1:
+        problems.append("demo title %s != 1" % title)
+for url in ["https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO",
+            "https://music.apple.com/cn/album/%E6%9C%88%E4%BA%AE%E4%BB%A3%E8%A1%A8%E8%B0%81%E7%9A%84%E5%BF%83/914664926?i=914664941",
+            "https://163cn.tv/7ceoWN8",
+            "https://open.spotify.com/track/7npPPrZEDmeHMk6mxvIeFa?si=zp0-QuSsTBWvhaGVKVUfjg"]:
+    if demo.count(url) != 1:
+        problems.append("music url missing %s" % url[:40])
+if demo.count('"meta":null') != 4:
+    problems.append("meta null != 4")
+if demo.count('"status":"loading"') != 4:
+    problems.append("status loading != 4")
+if demo.count('"pinned":true') != 0:
+    problems.append("demo pinned true present")
+if demo.count('"pinned":false') != 5:
+    problems.append("demo pinned false != 5")
+for call in ["ts(0)", "ts(1)", "ts(3)", "ts(7)", "ts(14)"]:
+    if demo.count(call) != 1:
+        problems.append("offset %s != 1" % call)
+if src.count("static func iso(_ date: Date)") != 1:
+    problems.append("Clock.iso != 1")
+bf = seg(src, "static func backfillDemoSeeds")
+if "existing.contains(id)" not in bf:
+    problems.append("backfill id guard missing")
+if "upsertMemoJson" not in bf:
+    problems.append("backfill upsert missing")
+if src.count("true, forKey: Self.demoBackfillKey") != 2:
+    problems.append("backfill marker writes != 2")
+if src.count("Self.backfillDemoSeeds(") != 1:
+    problems.append("backfill call != 1")
+if src.count("Self.demoSeedMemos(now:") != 2:
+    problems.append("demoSeedMemos calls != 2")
+if "SEED demo backfill inserted=" not in src:
+    problems.append("backfill diag missing")
+if problems:
+    print("SD97 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SD97 OK")
+PYEOF
+)
+if [ "$SD97OUT" = "SD97 OK" ]; then
+  ok "SD97-1..4 既有种子 guide/welcome 守恒 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 补入判存/标记两落点/Diag 接线"
+else
+  bad "SD97 种子 demo 补齐漂移：$SD97OUT"
+fi
+
+echo
+
 echo "[98] 上帝文件拆分 B3（refactor_godfile_split：视频族 VideoHolder + InlinePlayerView + VideoBlockView 整段迁 MomentVideoViews.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
 # GS98-1 迁出单点 + 原文件零残留：三类型定义
 # 与段内锚符号在 $SRC 恒零、在 $VIDEO 恒恰
@@ -16146,4 +16256,4 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115])"; else echo "FAIL"; exit 1; fi

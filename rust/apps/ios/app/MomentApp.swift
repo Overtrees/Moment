@@ -50,6 +50,13 @@ enum Clock {
         defer { isoLock.unlock() }
         return isoFull.string(from: Date())
     }
+    /// 任意时刻的同形 ISO 串（种子相对时间戳生成用，
+    /// 与 isoNow 共用共享 formatter 与锁）。
+    static func iso(_ date: Date) -> String {
+        isoLock.lock()
+        defer { isoLock.unlock() }
+        return isoFull.string(from: date)
+    }
     static func parseISO(_ s: String) -> Date? {
         isoLock.lock()
         defer { isoLock.unlock() }
