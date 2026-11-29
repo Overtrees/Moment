@@ -38,7 +38,7 @@ struct ListBlockView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .top, spacing: 8) {
                         Text(marker(i))
-                            .font(.system(size: f16))
+                            .font(FontFactory.font(size: f16, weight: .regular))
                             .foregroundStyle(T.textMain)
                             .frame(width: markerW,
                                    alignment: .trailing)
@@ -212,7 +212,7 @@ struct GalleryBlockView: View {
                         .overlay {
                             VStack(spacing: 4) {
                                 Image(systemName: Icons.photo)
-                                    .font(.system(size: f18))
+                                    .font(FontFactory.font(size: f18, weight: .regular))
                                     .opacity(ix == 0
                                         ? 0.4 : 0.3)
                                 Text(ix == 0
@@ -221,7 +221,7 @@ struct GalleryBlockView: View {
                                         ? Lang.t("media.gallery_add")
                                         : Lang.t("media.edit_add_hint"))
                                     : Lang.t("media.gallery_multi"))
-                                    .font(.system(size: f11))
+                                    .font(FontFactory.font(size: f11, weight: .regular))
                                     .opacity(ix == 0
                                         ? 0.5 : 0.4)
                             }
@@ -276,9 +276,9 @@ struct GalleryBlockView: View {
     private var addBar: some View {
         HStack(spacing: 6) {
             Image(systemName: Icons.photo)
-                .font(.system(size: f15))
+                .font(FontFactory.font(size: f15, weight: .regular))
             Text(Lang.t("media.gallery_add"))
-                .font(.system(size: f12))
+                .font(FontFactory.font(size: f12, weight: .regular))
         }
         .foregroundStyle(T.textSecondary)
         .frame(maxWidth: .infinity)
@@ -340,7 +340,7 @@ struct GalleryBlockView: View {
         .overlay(alignment: .topTrailing) {
             if editing {
                 Image(systemName: Icons.xmarkCircleFill)
-                    .font(.system(size: f22))
+                    .font(FontFactory.font(size: f22, weight: .regular))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(
                         .white, Color.black.opacity(0.55))
@@ -430,7 +430,7 @@ struct MusicPillView: View {
                 }),
                 prompt: Text(Lang.t("media.music_paste_hint"))
                     .foregroundColor(T.textSecondary))
-                .font(.system(size: f14))
+                .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -586,7 +586,7 @@ struct CardBlockView: View {
                     .lineLimit(2)
                 if !subtitleText.isEmpty {
                     Text(subtitleText)
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                         .lineSpacing(f12 * 0.3)
                         .lineLimit(2)
@@ -648,12 +648,12 @@ struct CardBlockView: View {
     private var sourceRow: some View {
         HStack(spacing: 5) {
             Image(systemName: sourceIcon)
-                .font(.system(size: f12))
+                .font(FontFactory.font(size: f12, weight: .regular))
             Circle()
                 .fill(T.textSecondary.opacity(0.4))
                 .frame(width: 3, height: 3)
             Text(sourceText)
-                .font(.system(size: f11))
+                .font(FontFactory.font(size: f11, weight: .regular))
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
@@ -669,12 +669,12 @@ struct CardBlockView: View {
                 .lineLimit(2)
             HStack(spacing: 5) {
                 Image(systemName: Icons.link)
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                 Circle()
                     .fill(T.textSecondary.opacity(0.4))
                     .frame(width: 3, height: 3)
                 Text(cardURL)
-                    .font(.system(size: f11))
+                    .font(FontFactory.font(size: f11, weight: .regular))
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -757,7 +757,7 @@ struct CardBlockView: View {
     private var errorCard: some View {
         HStack(spacing: 10) {
             Image(systemName: Icons.musicNote)
-                .font(.system(size: f20))
+                .font(FontFactory.font(size: f20, weight: .regular))
                 .foregroundStyle(T.textMain)
             // URL 本身可点开（Web error 卡锚口径，
             // 批 K F8）：openCard 内含 http(s) 前缀
@@ -765,7 +765,7 @@ struct CardBlockView: View {
             // 等价（不过闸则点按无动作）；卡面其余
             // 部分不挂手势（Web cursor default）。
             Text(cardURL)
-                .font(.system(size: f14))
+                .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
@@ -799,7 +799,7 @@ struct CardBlockView: View {
     // 14 号主色、纯文本无图标） ───────────────────
     private var inputPill: some View {
         Text(Lang.t("media.music_paste_hint"))
-            .font(.system(size: f14))
+            .font(FontFactory.font(size: f14, weight: .regular))
             .foregroundStyle(T.textMain)
             .lineLimit(1)
             .padding(.horizontal, 18)
@@ -813,10 +813,10 @@ struct CardBlockView: View {
     private var emptyPill: some View {
         HStack(spacing: 10) {
             Image(systemName: Icons.musicNote)
-                .font(.system(size: f17))
+                .font(FontFactory.font(size: f17, weight: .regular))
                 .foregroundStyle(T.textMain)
             Text(Lang.t("media.music_click_hint"))
-                .font(.system(size: f14))
+                .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .lineLimit(1)
             Spacer(minLength: 0)
@@ -834,15 +834,15 @@ struct CardBlockView: View {
     private var urlPill: some View {
         HStack(spacing: 10) {
             Image(systemName: Icons.musicNote)
-                .font(.system(size: f17))
+                .font(FontFactory.font(size: f17, weight: .regular))
                 .foregroundStyle(T.textMain)
             Text(cardURL)
-                .font(.system(size: f14))
+                .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .lineLimit(1)
             if status == "error" {
                 Text(Lang.t("media.preview_unavailable"))
-                    .font(.system(size: f11))
+                    .font(FontFactory.font(size: f11, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     .lineLimit(1)
             }
@@ -993,7 +993,7 @@ struct AttachmentRow: View {
     var body: some View {
         HStack(spacing: wide ? 8 : 10) {
             Image(systemName: icon)
-                .font(.system(size: f24))
+                .font(FontFactory.font(size: f24, weight: .regular))
                 .foregroundStyle(T.textMain)
             Text(name)
                 // 文件名字重：字重两档待裁项终裁
@@ -1008,7 +1008,7 @@ struct AttachmentRow: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(hint)
-                .font(.system(size: f11))
+                .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.textSecondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 2)
@@ -1109,7 +1109,7 @@ struct AttachmentBlockView: View {
                 }
                 if files.isEmpty {
                     Text(Lang.t("media.att_none"))
-                        .font(.system(size: f14))
+                        .font(FontFactory.font(size: f14, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
             }
@@ -1308,7 +1308,7 @@ struct ImgTextBlockView: View {
                 Rectangle()
                     .fill(T.contentBg)
                 Image(systemName: Icons.photo)
-                    .font(.system(size: f24))
+                    .font(FontFactory.font(size: f24, weight: .regular))
                     .foregroundStyle(
                         T.textSecondary.opacity(0.3))
             }
@@ -1337,7 +1337,7 @@ struct ImgTextBlockView: View {
 
     private var textLabel: some View {
         Text(block.text.isEmpty ? Lang.t("sheet.view_full") : block.text)
-            .font(.system(size: f14))
+            .font(FontFactory.font(size: f14, weight: .regular))
             .lineSpacing(f14 * 0.7)
             .foregroundStyle(block.text.isEmpty
                 ? T.textSecondary : T.textMain)
@@ -1424,7 +1424,7 @@ struct ImgTextBlockView: View {
                             block.id)
                         ? Lang.t("media.add_image")
                         : Lang.t("media.edit_add_hint"))
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                 }
             }
