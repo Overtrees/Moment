@@ -582,7 +582,13 @@ struct CardBlockView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.system(size: f14, weight: .bold))
+                    // 粗体经 FontFactory 按系统
+                    // legibility 派生（audit_full_
+                    // 20261129 D-1：卡标题/重试钮三
+                    // 处旧形态直填 .system .bold 绕
+                    // 工厂、与全 App 字重面脱钩，同
+                    // 文件 AttachmentRow 已收口形）。
+                    .font(FontFactory.font(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineSpacing(f14 * 0.4)
                     .lineLimit(2)
@@ -666,7 +672,7 @@ struct CardBlockView: View {
     private var errCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(host.isEmpty ? cardURL : host)
-                .font(.system(size: f14, weight: .bold))
+                .font(FontFactory.font(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .lineLimit(2)
             HStack(spacing: 5) {
@@ -782,7 +788,7 @@ struct CardBlockView: View {
                 editor.startResolveCard(block)
             } label: {
                 Text(Lang.t("media.retry"))
-                    .font(.system(size: f13, weight: .bold))
+                    .font(FontFactory.font(size: f13, weight: .bold))
                     .foregroundStyle(T.accent)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
@@ -1075,7 +1081,11 @@ struct AttachmentBlockView: View {
                     // 图面命中单点（fix_image_
                     // area_tap_matrix）：分流经
                     // tapAttachmentFace（恒图片页）。
-                    .imageFaceHit(Rectangle()) {
+                    // 命中形随裁形（audit_full_
+                    // 20261129 D-9）：旧形态 Rectangle
+                    // 使圆角外不可见四角仍可点。
+                    .imageFaceHit(RoundedRectangle(
+                        cornerRadius: Radius.cardL)) {
                         editor.tapAttachmentFace(
                             fileId: first.0,
                             name: first.1)
@@ -1142,6 +1152,13 @@ struct ImgTextBlockView: View {
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .title2)
     private var f24: CGFloat = 24
+    // 空态图标量测（audit_full_20261129 D-6）：
+    // 行空态 camera 30 / 卡空态 camera 15（Web
+    // blocks.rs 同值）。
+    @ScaledMetric(relativeTo: .title2)
+    private var f30: CGFloat = 30
+    @ScaledMetric(relativeTo: .subheadline)
+    private var f15: CGFloat = 15
     @ScaledMetric(relativeTo: .body)
     private var f14: CGFloat = 14
     // 语义字体喂点（fix_dynamic_type_follow）。
@@ -1309,8 +1326,11 @@ struct ImgTextBlockView: View {
             } else {
                 Rectangle()
                     .fill(T.contentBg)
-                Image(systemName: Icons.photo)
-                    .font(FontFactory.font(size: f24, weight: .regular))
+                // 空态图标与 Web 同形（D-6）：camera
+                // 30——旧形态 photo 24，种类与尺寸
+                // 均分叉。
+                Image(systemName: Icons.camera)
+                    .font(FontFactory.font(size: f30, weight: .regular))
                     .foregroundStyle(
                         T.textSecondary.opacity(0.3))
             }
@@ -1410,6 +1430,21 @@ struct ImgTextBlockView: View {
                         Rectangle()
                             .fill(T.borderSoft)
                             .frame(height: 0.5)
+                    }
+                    // 空态图标（audit_full_20261129
+                    // D-6）：Web 卡面 camera 15 + 文
+                    // 案——旧形态图区只有底色、图标
+                    // 缺失（行形态同批对齐 camera
+                    // 30）。仅真空态（无源）呈，加载
+                    // /失败态不入。
+                    .overlay {
+                        if block.fileId == nil
+                            && block.imageURL == nil {
+                            Image(systemName: Icons.camera)
+                                .font(FontFactory.font(
+                                    size: f15, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                        }
                     }
                 if block.fileId == nil
                     && block.imageURL == nil {

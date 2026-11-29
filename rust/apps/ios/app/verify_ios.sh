@@ -8551,13 +8551,17 @@ want_sm = {
     "MdBlockView": 2, "BlockRow": 5,
     "CardBlockView": 6, "GalleryBlockView": 5,
     "ListBlockView": 4, "MdCalloutView": 3,
-    "ImgTextBlockView": 3, "AttachmentRow": 3,
-    "ImageBlockView": 1, "VideoBlockView": 1,
+    "ImgTextBlockView": 5, "AttachmentRow": 3,
+    "ImageBlockView": 1, "VideoBlockView": 2,
     "MusicPillView": 1, "MdPreviewView": 1,
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
 }
-want_tot = [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0, 0, 27, 0]
+# want_tot/want_sm 沿革（audit_full_20261129
+# 批 δ）：ImgTextBlockView +2（D-6 空态图标
+# f30/f15）、VideoBlockView +1（D-2/D-3 文案
+# f13）——判外面计数随新喂点改判，守恒口径不变。
+want_tot = [1, 0, 0, 0, 2, 1, 0, 0, 0, 0, 7, 25, 0, 0, 0, 27, 0]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:18]):
@@ -14593,7 +14597,9 @@ if not (gal.count(".fill(T.contentBg)") == 1
         and ".fill(T.fillSubtle)" not in gal):
     problems.append("SK89-3 GalleryBlockView faces")
 vid = body("VideoBlockView")
-if not (vid.count(".fill(T.contentBg)") == 2
+# SK89-4 沿革（audit_full_20261129 D-2）：视频
+# 无源独立成态新增一 contentBg 面，计数 2 → 3。
+if not (vid.count(".fill(T.contentBg)") == 3
         and ".fill(T.borderSoft)" not in vid):
     problems.append("SK89-4 VideoBlockView faces")
 card = body("CardBlockView")
@@ -14897,6 +14903,11 @@ if src.count("weight: FontFactory.weight650") != 0:
 # 存；七面规格不变、改逐面身份钉——粗体出口总
 # 计恰 7 + 六锚逐面计数（f16 两面同形合计 2、
 # 余各 1）。常规档出口的白名单归 [116] SF116。
+# 改判（audit_full_20261129 D-1）：卡面三处直
+# 填 .system .bold 收编工厂（readyCard 标题
+# f14 / errCard 标题 f14 / errorCard 重试 f13），
+# 粗体出口总计 7 → 10、f14 锚 1 → 3、f13 锚
+# 1 → 2；七面原规格逐面计数不变。
 import re
 def bold_outlets(text, anchor=None):
     n = 0
@@ -14909,14 +14920,14 @@ def bold_outlets(text, anchor=None):
         n += 1
     return n
 both = src + bviews
-if bold_outlets(both) != 7:
-    problems.append("factory bold faces != 7")
+if bold_outlets(both) != 10:
+    problems.append("factory bold faces != 10")
 for anchor, want in (
         ("size: searchIconIn,", 1),
         ("size: searchIconOut,", 1),
         ("size: f16,", 2),
-        ("size: f13,", 1),
-        ("size: f14,", 1),
+        ("size: f13,", 2),
+        ("size: f14,", 3),
         ("size: size * titleFontScale,", 1)):
     if bold_outlets(both, anchor) != want:
         problems.append(
@@ -16448,8 +16459,11 @@ for fn in sorted(glob.glob("*.swift")):
             continue
         problems.append(
             f"unregistered bare font literal {fn}:{ln}")
-if residue != 106:
-    problems.append(f"residue census {residue} != 106")
+# 残留普查沿革：106 → 103（audit_full_20261129
+# D-1：MomentBlockViews 三处 .bold 直填收编工
+# 厂、退出残留集；白名单形态口径不变）。
+if residue != 103:
+    problems.append(f"residue census {residue} != 103")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""
@@ -16484,7 +16498,7 @@ print("SF116 OK")
 PYEOF
 )
 if [ "$SF116OUT" = "SF116 OK" ]; then
-  ok "SF116-1 搜索两面工厂常规档钉 + 段内裸字面零残留；SF116-2 残留 106 处全落白名单形态（粗体档/等宽/滑杆判外段/Widget）；SF116-3 AttributedString 构造收口 + 量测基准 UIFont.systemFont 锁 capsuleHeight 段内恰 2"
+  ok "SF116-1 搜索两面工厂常规档钉 + 段内裸字面零残留；SF116-2 残留 103 处全落白名单形态（粗体档/等宽/滑杆判外段/Widget）；SF116-3 AttributedString 构造收口 + 量测基准 UIFont.systemFont 锁 capsuleHeight 段内恰 2"
 else
   bad "SF116 搜索文本字重跟随漂移：$SF116OUT"
 fi
@@ -17357,4 +17371,74 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129])"; else echo "FAIL"; exit 1; fi
+echo "[130] 全面排查批 δ（audit_full_20261129：卡面字重收口 D-1 + 视频无源/失败面 D-2/D-3 + 图文空态图标 D-6 + 附件图命中形 D-9；原 D-5 经 SK89 判外口径核证为登记保留点、撤销，见报告）"
+# AU130-1 D-1：MomentBlockViews 内 .system(size:
+#   直填零残留（卡标题/err 标题/重试钮已走工厂）。
+# AU130-2 D-2：VideoHolder.noSource 在位、
+#   prepare 无源支置真、body 有 noSource 支且
+#   呈 media.video_no_src。
+# AU130-3 D-3：失败面含 media.retry 文案与清
+#   键重试（preparedKey = nil 在 VideoViews 恰一）。
+# AU130-4 D-6：ImgTextBlockView 段内 Icons.
+#   camera 恰 2（行 f30 / 卡 f15 两面）。
+# AU130-5 D-9：单图附件面 imageFaceHit 命中形
+#   为 RoundedRectangle（空白归一后比对）。
+AU130OUT=$(python3 - "$BVIEWS" "$VIDEO" <<'PYEOF'
+import sys, re
+bviews = open(sys.argv[1], encoding="utf-8").read()
+video = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if ".system(size:" in bviews:
+    problems.append("AU130-1 system(size:) residue in BlockViews")
+if "@Published var noSource" not in video:
+    problems.append("AU130-2 noSource state missing")
+if "holder.noSource = true" not in video:
+    problems.append("AU130-2 noSource not set in prepare")
+if "holder.noSource" not in seg(video, "var body: some View"):
+    problems.append("AU130-2 noSource branch missing")
+if 'Lang.t("media.video_no_src")' not in video:
+    problems.append("AU130-2 no-source copy missing")
+if 'Lang.t("media.retry")' not in video:
+    problems.append("AU130-3 retry copy missing")
+if video.count("holder.preparedKey = nil") != 1:
+    problems.append("AU130-3 retry key reset != 1")
+itv = seg(bviews, "struct ImgTextBlockView")
+if itv.count("Icons.camera") != 2:
+    problems.append("AU130-4 camera icons != 2 (%d)"
+                    % itv.count("Icons.camera"))
+flat = re.sub(r"\s+", "", bviews)
+if ".imageFaceHit(RoundedRectangle(cornerRadius:Radius.cardL))" not in flat:
+    problems.append("AU130-5 attachment hit shape not rounded")
+
+if problems:
+    print("AU130 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU130 OK")
+PYEOF
+)
+if [ "$AU130OUT" = "AU130 OK" ]; then
+  ok "AU130-1..5 卡面字重走工厂 + 视频无源文案面/失败点按重试 + 图文空态 camera 双面 + 附件图命中随裁形"
+else
+  bad "AU130 全面排查批 δ 机制漂移：$AU130OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129][130])"; else echo "FAIL"; exit 1; fi
