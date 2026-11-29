@@ -46,7 +46,7 @@
 脉冲）**不改**【决定①】：线是面上的字形占位、非面本身；改同面色则
 骨架不可见、加载读性全失。
 - MdImageView 占位 fillSubtle **判外**【决定③】：MD 行内嵌图、非卡类
-块、无卡面对照面；为全文件唯一保留的 fillSubtle 面消费点，SK87-6
+块、无卡面对照面；为全文件唯一保留的 fillSubtle 面消费点，SK89-6
 以「恰 1 处且在 MdImageView 段内」入锁、圈定射程。
 - MD 表格 cardBg、代码 codeBg、引用 quoteBg = 内容面专令，非骨架。
 - borderSoft 作边框/分隔线/渐变线的全部用法、斜杠链接输入框
@@ -80,10 +80,10 @@ export.rs 的自带 CSS 不在本线范围（其 --fill-subtle 为导出文档�
 边色/分隔/骨架线条）。
 - pressBg 退出占位面：其本义为按下/选中态（编辑器行 .background、
 画廊选中瓦条件 .fill 的瞬时反馈），借作静态占位面属误用，本批收口
-后其静态面消费清零（SK87-6 锁 `.fill(T.pressBg)` 直填形为零；条件
+后其静态面消费清零（SK89-6 锁 `.fill(T.pressBg)` 直填形为零；条件
 式按下/选中消费为本义、不在锁面）。
 - 【决定①】骨架线条保留旧色：定性为字形占位非面。Web 骨架封面原与线
-共用脉冲，封面改判后退出脉冲、线保留——两侧读性分工以 §33/SK87-5
+共用脉冲，封面改判后退出脉冲、线保留——两侧读性分工以 §33/SK89-5
 入锁。
 - 【决定②】画廊操作条纳入口径：条与空瓦同属画廊块「未成图呈现面」
 族、同截图 patch 观感，父任务普查面明列「操作条区」，故同收卡面
@@ -115,18 +115,18 @@ Web（styles/）：editor.css 五面 + base.css.img-cover 改引
 
 ## 六、断言与负对照
 
-- verify_ios 新增 **[87] SK87**（花括号配平段提取）：SK87-1 ItemImageView
+- verify_ios 新增 **[89] SK89**（0.9.72 组版改号，原 [87]；花括号配平段提取）：SK89-1 ItemImageView
 双支 + 玻璃合成单点（GlassCompositeFace 配方 + GlassCard 委托）；
-SK87-2 图文卡三面；SK87-3 画廊瓦 + 操作条；SK87-4 视频两面；
-SK87-5 链接卡封面/衬底 + 骨架线分工（borderSoft 恰 3 = 三线）；
-SK87-6 散写灰全域清零（fillSubtle 恰 1 处且在 MdImageView 段内、
+SK89-2 图文卡三面；SK89-3 画廊瓦 + 操作条；SK89-4 视频两面；
+SK89-5 链接卡封面/衬底 + 骨架线分工（borderSoft 恰 3 = 三线）；
+SK89-6 散写灰全域清零（fillSubtle 恰 1 处且在 MdImageView 段内、
 pressBg.fill 零、fillSubtle2 零）。IX83-5 随改判迁移（fillSubtle →
-contentBg 口径、带沿革注）。ALL PASS 清单补 [87]。
+contentBg 口径、带沿革注）。ALL PASS 清单补 [89]（组版改号后）。
 - verify_rustweb 新增 **§33**：七面逐条锁 background 变量身份 + 旧供色
 零残留 + 封面退出脉冲/线条保留脉冲分工 + --fill-subtle-2 退役清零。
-- **负对照已验**：原生空瓦改回 fillSubtle → SK87-3/6 恰红；Web
+- **负对照已验**：原生空瓦改回 fillSubtle → SK89-3/6 恰红；Web
 .itr-img 改回 --fill-subtle → §33 点名该面恰红；还原后复绿。
-- 本机对账：verify_ios 781 ✓（基线 780 + SK87 净增 1）/ 红 6 = 基线
+- 本机对账：verify_ios 781 ✓（基线 780 + SK89 净增 1）/ 红 6 = 基线
 产物缺失类逐字同集；verify_rustweb 167 ✓（基线 166 + §33）/ 红 14
 = 基线 dist 缺失类逐字同集。[73] 棘轮 CNT/PRES/FLOOR 零增量。
 
@@ -135,7 +135,7 @@ contentBg 口径、带沿革注）。ALL PASS 清单补 [87]。
 - 原生像素终判登记 plan_selftest_coverage.md **EDT-67**（编辑表）+
 §7 像素取色行：0.9.72 装机后桥截图逐面采样——编辑器各面比
 contentBg 实色、首页封面加载面比玻璃合成、深浅两态、无 patch 残留。
-本机无截图面，本线不冒充像素结论；供色同源性由 SK87 结构锁在构建
+本机无截图面，本线不冒充像素结论；供色同源性由 SK89 结构锁在构建
 期成立（同一令牌/同一合成件引用 ⇒ 同源为构造性事实，待采样格证
 栅格化层无意外）。
 - Web 探针同理：§33 锁变量身份（同变量引用 ⇒ 计算值同值、构造性

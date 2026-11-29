@@ -57,7 +57,7 @@ IMGCORE=MomentImageLoad.swift
 # 段来源）：图区命中修饰器 + 分流纯函数 + 各
 # 面点按入口（EditorModel 扩展）。
 FACE=MomentImageFace.swift
-# fix_bridge_calls_safearea 批新文件（[87]
+# fix_bridge_calls_safearea 批新文件（[88]
 # 取段来源）：限高算式令牌 + 实测内容高派生
 # 帧高的内滚构件 + 量测回写面。
 CAPF=MomentCappedScroll.swift
@@ -12005,7 +12005,7 @@ echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_
 # BC82-1 高度与内滚（作用域 = MomentBridgeSettings
 # 最近调用块：标题键 → settingsContentFrame）：① 内
 # 滚走共享限高构件 CappedScrollView 恰一处（构件内
-# ScrollView + showsIndicators: false 由 [87] 锁）；
+# ScrollView + showsIndicators: false 由 [88] 锁）；
 # ② 高上限算式收口令牌单点——空白归一后字面式
 # UIScreen.main.bounds.height*0.52 在本块与 DiagView
 # 段内均零残留、只在限高构件定义恰一处；Diag 段改
@@ -12130,7 +12130,7 @@ fi
 # 在位——fix_card_skeleton_face_color 改判占
 # 位面引卡面变量后随迁：占位支引 T.contentBg、
 # fillSubtle 段内退场、旧散写值仍零残留；占位
-# 面全域单点锁见 [87] SK87）。
+# 面全域单点锁见 [89] SK89）。
 if printf '%s' "$IXITEM" | grep -qF '.fill(T.contentBg)' \
    && [ "$(printf '%s' "$IXITEM" | grep -cF '.fill(T.fillSubtle)')" = 0 ] \
    && [ "$(printf '%s' "$IXITEM" | grep -cF 'Color.secondary.opacity(0.15)')" = 0 ]; then
@@ -12547,8 +12547,8 @@ else
   bad "CE86-3/4 退出接线/场景漂移：$CE86BOUT"
 fi
 
-echo "[87] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用户 2026-11-29 定：卡类块一切未成图/未填内容呈现面与卡面同一变量同源；段提取走花括号配平、不入 [73] 棘轮存量）"
-# SK87 普查口径：编辑器卡面 = ContentCard →
+echo "[89] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用户 2026-11-29 定：卡类块一切未成图/未填内容呈现面与卡面同一变量同源；段提取走花括号配平、不入 [73] 棘轮存量）"
+# SK89 普查口径：编辑器卡面 = ContentCard →
 # T.contentBg；首页卡面 = GlassCard 合成（面纱
 # + T.glassTint）。占位面须随所在卡面同源：
 # 编辑器各面引 T.contentBg、首页封面占位走
@@ -12556,7 +12556,7 @@ echo "[87] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用�
 # 入锁：MdImageView（MD 行内嵌图、非卡类块）
 # 的 fillSubtle 为全文件唯一保留点、骨架文字
 # 线条（字形占位）保留 T.borderSoft。
-SK87OUT=$(python3 - "$SRC" <<'PYEOF'
+SK89OUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 def body(name):
@@ -12580,77 +12580,77 @@ if not ("var glassFace: Bool = false" in item
         and ".fill(.ultraThinMaterial)" not in item
         and ".fill(T.glassTint)" not in item
         and ".fill(T.fillSubtle)" not in item):
-    problems.append("SK87-1 ItemImageView placeholder faces")
+    problems.append("SK89-1 ItemImageView placeholder faces")
 face = body("GlassCompositeFace")
 gc = body("GlassCard")
 if not (face.count(".fill(.ultraThinMaterial)") == 1
         and "control ? T.glassControlTint" in face
         and ": T.glassTint)" in face
         and gc.count("GlassCompositeFace(") == 1):
-    problems.append("SK87-1 glass composite single point")
+    problems.append("SK89-1 glass composite single point")
 if src.count("glassFace: true") != 2:
-    problems.append("SK87-1 home cover call sites glassFace")
+    problems.append("SK89-1 home cover call sites glassFace")
 it = body("ImgTextBlockView")
 if not (it.count(".fill(T.contentBg)") == 3
         and ".fill(T.fillSubtle)" not in it
         and ".fill(T.pressBg)" not in it):
-    problems.append("SK87-2 ImgTextBlockView faces")
+    problems.append("SK89-2 ImgTextBlockView faces")
 gal = body("GalleryBlockView")
 if not (gal.count(".fill(T.contentBg)") == 1
         and gal.count(".background(T.contentBg, in:") == 1
         and ".fill(T.fillSubtle)" not in gal):
-    problems.append("SK87-3 GalleryBlockView faces")
+    problems.append("SK89-3 GalleryBlockView faces")
 vid = body("VideoBlockView")
 if not (vid.count(".fill(T.contentBg)") == 2
         and ".fill(T.borderSoft)" not in vid):
-    problems.append("SK87-4 VideoBlockView faces")
+    problems.append("SK89-4 VideoBlockView faces")
 card = body("CardBlockView")
 if not (card.count(".fill(T.contentBg)") == 1
         and card.count(".background(T.contentBg)") == 1
         and card.count(".fill(T.borderSoft)") == 3):
-    problems.append("SK87-5 CardBlockView faces/lines")
+    problems.append("SK89-5 CardBlockView faces/lines")
 md = body("MdImageView")
 if not (src.count(".fill(T.fillSubtle)") == 1
         and md.count(".fill(T.fillSubtle)") == 1
         and src.count(".fill(T.pressBg)") == 0
         and "fillSubtle2" not in src):
-    problems.append("SK87-6 scattered gray residue")
+    problems.append("SK89-6 scattered gray residue")
 if problems:
-    print("SK87 FAIL: " + "; ".join(problems))
+    print("SK89 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("SK87 OK")
+print("SK89 OK")
 PYEOF
 )
-if [ "$SK87OUT" = "SK87 OK" ]; then
-  ok "SK87-1..6 占位面供色单点（ItemImageView 双支/图文卡 3 面/画廊瓦+条/视频 2 面/链接卡封面+骨架线分工/散写灰清零）"
+if [ "$SK89OUT" = "SK89 OK" ]; then
+  ok "SK89-1..6 占位面供色单点（ItemImageView 双支/图文卡 3 面/画廊瓦+条/视频 2 面/链接卡封面+骨架线分工/散写灰清零）"
 else
-  bad "SK87 占位面供色漂移：$SK87OUT"
+  bad "SK89 占位面供色漂移：$SK89OUT"
 fi
 
-echo "[87] 桥调用区限高面安全区根治（fix_bridge_calls_safearea：限高算式令牌单点 / 实测内容高派生帧高 / 三态回读与场景腿）"
-# CS87-1 构件单点：限高令牌定义恰一（static var
+echo "[88] 桥调用区限高面安全区根治（fix_bridge_calls_safearea：限高算式令牌单点 / 实测内容高派生帧高 / 三态回读与场景腿）"
+# CS88-1 构件单点：限高令牌定义恰一（static var
 # cardListCap）、构件 struct 恰一、构件内内滚
 # ScrollView + showsIndicators: false 各恰一；
 # 字面算式在构件外两消费文件零残留（与 BC82-1
 # 对锁同源）。
-# CS87-2 派生机制：帧高走 .frame(height: min( 实
+# CS88-2 派生机制：帧高走 .frame(height: min( 实
 # 测派生式且含 contentH>0 回退三元；构件内
 # .frame(maxHeight: 零残留（回退上限式即红）；
 # 内容/呈现两量测回写 onGeometryChange 恰二。
-# CS87-3 消费与回读面：桥页量测面 StateObject
+# CS88-3 消费与回读面：桥页量测面 StateObject
 # 恰一 + 注册面三态键（callsRenderedH /
 # callsContentH / callsCap）与 scrollToCalls 动
 # 作各恰一 + Diag 留痕行恰一；Diag 段令牌引用
 # 由 BC82-1 对锁、本组不重复。
-# CS87-4 构建接线：新文件 36 遍（35 遍次级输
+# CS88-4 构建接线：新文件 36 遍（35 遍次级输
 # 入 + 自有 primary 遍）+ capped_scroll.o 恰
 # 2 + primary 在位（全文件计数 35 → 36 的沿
 # 革见 TM85-4 注）。
-# CS87-5 场景腿：三态步 bridgeCallsLayoutStep
+# CS88-5 场景腿：三态步 bridgeCallsLayoutStep
 # 定义 + steps() 接入合计恰二、三断言名
 # （calls_first_entry / calls_after_scroll /
 # calls_reentry）各恰一。
-CS87OUT=$(python3 - "$CAPF" "$BSET" "$UITEST" <<'PYEOF'
+CS88OUT=$(python3 - "$CAPF" "$BSET" "$UITEST" <<'PYEOF'
 import re, sys
 capf = open(sys.argv[1], encoding="utf-8").read()
 bset = open(sys.argv[2], encoding="utf-8").read()
@@ -12688,18 +12688,18 @@ for name in ("calls_first_entry",
     if uitest.count('"' + name + '"') != 1:
         problems.append("assertion " + name + " != 1")
 if problems:
-    print("CS87 FAIL: " + "; ".join(problems))
+    print("CS88 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("CS87 OK")
+print("CS88 OK")
 PYEOF
 )
-if [ "$CS87OUT" = "CS87 OK" ] \
+if [ "$CS88OUT" = "CS88 OK" ] \
    && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 36 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS87-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 36 遍 + 三态场景腿"
+  ok "CS88-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 36 遍 + 三态场景腿"
 else
-  bad "CS87 限高面机制漂移：$CS87OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
+  bad "CS88 限高面机制漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
 
 echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机验收定性批）"
@@ -12791,4 +12791,4 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89])"; else echo "FAIL"; exit 1; fi

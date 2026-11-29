@@ -26,7 +26,7 @@ import UIKit
 
 /// 限高算式单点（用户 2026-11-28 定值）：屏
 /// 高 × 0.52。字面式全仓恰一处（本定义），两
-/// 消费面只许引用本令牌（BC82/CS87 锁）。
+/// 消费面只许引用本令牌（BC82/CS88 锁）。
 enum CappedScrollMetrics {
     static var cardListCap: CGFloat {
         UIScreen.main.bounds.height * 0.52
