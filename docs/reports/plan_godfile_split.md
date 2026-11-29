@@ -83,7 +83,7 @@ verify 红集对账零新红）。
 - B11：段 37–42 设置族 → MomentSettings.swift（段 41 WeatherView 去向
   本批定：并入设置文件或天气二期）。中。（已落，记录见四之十二）
 - B12：段 2+3+4 数据层 → MomentLibrary.swift。高（Library 消费面最广、
-  桥直读，单独成批且只做这一件事）。
+  桥直读，单独成批且只做这一件事）。（已落，记录见四之十三）
 - B13：段 18+19+20+21 编辑器视图族 → MomentEditorView.swift。高。
 - B14（末批）：段 15+16 EditorModel → MomentEditorModel.swift。最高
   （4,151 行单类、状态共享最密），全文件其余段落定后最后动。
@@ -939,6 +939,128 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   ~/workspace/.scratch/b11（落码前三文件备份、段文本与
   六分块、基线/首跑/复跑/负对照/终跑输出、扫掠脚本与
   结果、落码后 sha 清单全量留存）。
+
+## 四之十三、B12 落地记录（分支 refactor/godfile-split-b12，基线 da701f4）
+
+- 段界（符号锚）：段 2+3+4 = 基线 MomentApp.swift 第
+  61–2706 行（起于「块状态」节注释、终于 Library 闭
+  合），共 2,646 行，sha256
+  `7b93059a86ee06f9a7065acda45200975e882bfda176c7f495857eefb08a5ffc`。
+  段内顶层声明恰 4 个：BlockState / MemoItem / BootMode /
+  Library（嵌套 BridgeRestoreOutcome、ImportOutcome、
+  OpenMode、BackupOp 随行）。段前邻 = Clock（留 $SRC）、
+  段后邻 = ZoomableImageView（留 $SRC）。
+- 搬移恒等：新文件 MomentLibrary.swift 2,657 行 = 文件头
+  11 行（沿革注释 + import Foundation/SwiftUI/UIKit；段内
+  无框架符号直用、仅注释提及 UITextView）+ 段原文 2,646
+  行，尾段 sha256 与段哈希逐值恒等；MomentApp.swift
+  16,460 → 13,813 行，git diff 纯删 2,647 行（段 2,646 +
+  接缝空行 1）、零新增，删除内容与「段 + 空行」逐字节一
+  致（两侧哈希同值），接缝 = Clock 闭合 + 空行 +
+  ZoomableImageView 文档注释。
+- 桥面普查（本批特别项）：MomentBridgeUITest / Tools /
+  Scenarios 对 Library / BlockState / MemoItem 提及
+  44 / 52 / 38 处、Library 成员引用 30 个互异名——全为
+  同模块编译期引用；桥三文件零 `MomentApp.swift` 文件
+  名引用、无段位置假设 → 桥文件不动、无停点。
+- 构建登记：build-app2.sh 纯增 104 行、零删改（3,002 →
+  3,106 行）——全 51 主遍次级输入各加 MomentLibrary.swift
+  一行、自有 primary 遍（library.o）、主链接行加
+  library.o；各文件提及数齐 52。DT46-6 同口径本地复算：
+  52 主遍输入集全 == 目录派生期望集 E、widget 两遍未动。
+- verify 改判总账（新文件变量 LIBRARY，定义块置 SETVIEWS
+  之后，变量名已普查无同名覆盖）：
+  - 计数锁 51→52 共 25 个条件位：B16-23（BridgeRestore）、
+    E47-8、X50-7 ×2、SB-2 ×4、PD71-4、PD72-3、TM85-4、
+    CS88、GS93-2、TS95-7（python）、GS96-2/GS98-2/GS99-2/
+    GS100-2/GS101-2/GS102-2/GS103-2/GS104-2/GS105-2/
+    GS106-2/GS107-2/GS108-2/GS109-2；带当前基数的 ok 串
+    同步改判，CS88/GS93-2/TS95-7 沿革链续 B12 句；E47-8
+    「35」、X50-7「各 37」为历史沿革数字不动；`-ge` 型下
+    限锁不受影响。
+  - 取段改指 $SRC → $LIBRARY：TP（H5）、RL13、JUDGE13、
+    BOOTSEG、LD13、SUSP13、RESU13、PS37、CSI40、STG40、
+    HS54、AVT、RL73、BR73、SEG35A、RF30；python 入参改
+    指：R13-2、R13-18、R19-3、R19-13、MC92（第三入参）、
+    [6] CJK 普查（增第三入参、Library 块改自 liblines）。
+  - 直查改指 $LIBRARY：[4] quarantined/SMOKE/
+    attachmentNamesJson、H5 updatedAt 腿、微差16 两腿、
+    J1-7 三腿、J1-8 两腿、R13-11 三腿、R13-12 两腿、
+    SH-1/2/3 三计数、T15-1 两计数 + memosVersion 腿、
+    T15-6 CREATE avatar 腿、B16-6 两腿、B16-23 内部同路
+    腿、R19-2 五腿、R19-4、R19-5 四腿、R19-6 四腿、
+    R19-7 两腿、R19-11 两腿、R19-14（P2-4）两腿、
+    R19-15a 两腿、BK40-1 ImportOutcome 计数、U68-1 两定
+    义腿、U68-8 contentH 腿、IX83-2 prime 计数、LV62-4
+    三计数、PD72-5 cardFace 计数、CG66-4 两定义腿、
+    MD35-1 计数。
+  - 合计改判（同行算术和式）：R13-7 guard 计数
+    $SRC+$LIBRARY ≥3（段 2 + 原文件 1）、CG66-4
+    cardMenuTypes.contains 两文件合计恒 2（各 1）、
+    B34-6 LiveOps start/end 四文件合计（基数 4/5 不
+    变）、BK40-2 stagedStats 零残留和式增 $LIBRARY 项
+    （恒 0）。
+  - 负腿折入两文件同查（零残留保牙口、段内现皆 0）：
+    微差16 deletionWork、J1-7 inner.count、J1-8
+    imageExts、MD35-2 点式散写两腿、LV62-4 step 机器词
+    两腿、PD72-5 isImageAttachment；R19-11 横幅键腿改两
+    文件 OR 在位（Library 同源文案函数 + ListView 渲染
+    点、与原 has 等价）。
+  - $CODE 派生面重定义：$SRC + $SETVIEWS + $LIBRARY 三
+    文件去注释行拼接；段内全部 $CODE 消费模式实测含量
+    恒 0（frame366/wantsInitialFocus/Color(red:/linkBlueUI/
+    launchMark( 等逐项为 0），扩面零计数影响、禁区牙口
+    不变。
+  - 普查面扩读：DT46-7 argv 增 $LIBRARY（14→15 文件、
+    切片 [1:15]→[1:16]，want_tot 尾加 0——段内
+    fontHub/ScaledMetric/scaledSize 皆 0 实测）；DT46-6
+    不扩面（同三项段内皆 0、其禁区集为文件名字面集、
+    新文件经 DT46-6 集合对账自动在册）；R13-17 配对扫
+    描增 $LIBRARY 为第三入参拼接（attachTypes/watchdog
+    两 skip 行随段迁出）。
+  - I5 文件名限定分类面随迁：seedMemos 声明域自
+    MomentApp.swift 扩至 MomentLibrary.swift（段归类同
+    迁）；文件名限定豁免中 timing 赋值与「此刻备份_」
+    前缀两面随迁 MomentLibrary.swift；AUTONYMS/哔哩哔
+    哩/点击输入/failNote/kw 五面段内实测零命中、不迁；
+    「无标题」经 wikiKey（FUNC_SPANS 全文件口径）自动
+    归类。
+  - 判外注记：F30 census（ListView 段内定义锚 find、
+    段内同名提及为调用/注释伪影）、SK89/DV90（段内提及
+    为纯文本、锚提取在 $BVIEWS）、E47-1（段内 undo()
+    恒 0）、HM65-5/TM85（机制模式段内恒 0）、CE86B
+    （"delete" 为 UITEST 侧检查）、T-1/F29/DT36-2（段内
+    模式恒 0）、R19-15b（段内 readonlyEntryBlocked 调
+    用恒 0）、TS95（段内无文字大小面）——各锁不动、理
+    由已注于相关锁注释或本记录。
+- 补规三机械扫掠：两轮（首轮正则在 `"$(...' 嵌套引号处
+  漏提 IX83-2 prime 一条、双通道重扫补正——扫掠脚本提
+  取口径本身亦须防嵌套引号吞模式，本批立此注记）：壳
+  面 849 + 双通道 1,174 模式、python 面 66 块两轮，计数
+  下降逐一对账至上列改指/合计/扩读/判外；首跑 830 ✓ /
+  8 ✗，预期外红 2 格（B16-6 bootApplied 两腿漏改指、
+  PD73-1 棘轮 +5 CNT/+3 PRES——新增两文件负腿分行所
+  致，按 B5 先例改同行算术和式/同行折入收口、不抬帽）
+  处置后全绿、棘轮复原 406/34/1408。
+- 新组 [110] GS110：-1 数据层迁出单点 + 原文件零残留
+  （四锚 $SRC 恒 0 / $LIBRARY 恒 1）、-2 构建接线
+  （52 遍 + library.o ×2 + primary 在位）；ALL PASS
+  清单同步增 [110]。
+- 双跑对账：基线（B11 worktree）830 ✓ / 6 ✗（产物缺失
+  类环境红）→ B12 终跑 832 ✓ / 6 ✗；红集逐字一致，绿
+  差集恰 = 计数改判 ok 串（51→52）+ GS110 新组 2 绿，
+  棘轮同值 CNT=406 / FLOOR=34 / PRES=1408。
+- 负对照两件（落码后文件副本突变、副本还原后 cmp 恒
+  等）：Library 定义回植 $SRC → GS110-1 恰红；摘一遍
+  MomentLibrary.swift 次级登记（52→51）→ GS110-2 +
+  DT46-6 恰红（余文件计数锁不受扰——摘单文件单遍只
+  降该文件计数，判别精确）。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+- 操作注记：本批备份与各跑输出按补规六置持久目录
+  ~/workspace/.scratch/b12（落码前三文件备份、段文本、
+  基线/首跑/复跑/负对照/终跑输出、双轮扫掠脚本与结
+  果、构建登记脚本、删除行存证全量留存）。
 
 ## 五、留账
 

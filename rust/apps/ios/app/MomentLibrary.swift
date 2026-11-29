@@ -1,0 +1,2657 @@
+// 数据层（上帝文件拆分 B12 自 MomentApp.swift 迁出，
+// 纯搬移零行为变更；拆分总图见 docs/reports/
+// plan_godfile_split.md）。BlockState + MemoItem +
+// BootMode + Library（库门面：加载/持久化/种子/
+// 备份导入导出/只读模式/启动判定）整段迁出。本段
+// 为全仓消费面最广的数据层，同模块引用恒等、
+// 段哈希为等价据。
+import Foundation
+import SwiftUI
+import UIKit
+
+// ── 块状态：包着原始节点字典，编辑只改 text/checked ──
+final class BlockState: ObservableObject, Identifiable {
+    let id: String
+    var node: [String: Any]
+    @Published var text: String
+    @Published var checked: Bool
+    /// 行盒高（单点口径，fix_drag_pickup_quote_face
+    /// 定案）：BlockRow 行盒 GeometryReader 全块型
+    /// 无条件喂入——含行竖向 padding 与块内非文
+    /// 构件（标题顶距/提示标题行）的整槽高。全仓
+    /// 消费方同此口径：拖拽 pitch 累加（commitDrag/
+    /// dragShift 的 height + 6）、菜单层贴面定位
+    /// （frameMinY + height + 8）、liftScale 纵轴
+    /// 输入、UITest rowFrame。旧双喂（文本块由
+    /// UITextView 内容高喂入）令含 padding 块型
+    /// （quote/callout/codeBlock/heading）整列少
+    /// 算 padding 量、face==row 断言逐值差 20，
+    /// 已废。
+    @Published var height: CGFloat = 24
+    /// UITextView 内容高（仅 BlockTextView.
+    /// sizeThatFits 自守卫记录：同签名重复量测的
+    /// 写抑制判据）：不喂 height——内容高 ≠ 行盒
+    /// 高（差 = 行 padding + 非文构件），混喂即
+    /// 上条双喂回潮。
+    var contentH: CGFloat = 0
+    /// 块顶在 editorScroll 坐标中的位置（斜杠面板锚定
+    /// 用；非 Published——滚动每帧变化不触发重演算，
+    /// 面板打开时读当前值）。
+    var frameMinY: CGFloat = 0
+    /// 行实测宽（非 Published；拾起双轴缩放的宽度基
+    /// 准，与 height 同路由 GeometryReader 回报）。
+    var rowW: CGFloat = 0
+    /// 块左缘在 editorScroll 坐标中的位置（面板横向
+    /// 锚栏用；independent 右栏为该栏自身空间坐标）。
+    var frameMinX: CGFloat = 0
+    /// 卡面量测通道（U2 地基，矩阵 §6.1）：卡面在
+    /// editorScroll 坐标中的帧（minX/minY/W/H）与
+    /// 面半径派生回读。回报分工：行级面块型（面 ≡
+    /// 行槽）由 BlockRow 行盒 GeometryReader 与
+    /// frameMinX 同点回报；image/gallery 的面在行
+    /// 内分支（内缩后卡槽）由分支面 GeometryReader
+    /// 回报。非 Published（量测面不触发重演算，与
+    /// frameMinX 同口径）。未回报判据：faceW == 0
+    /// （帧未到）；faceRadius 哨兵：−2 = 未回报、
+    /// −1 = 面在子视图（image/gallery，半径在子视
+    /// 图 LiftFrame 调用点、无行级单值）、0 = 无面
+    /// （纯文本行）、>0 = 面半径派生值。探针据哨兵
+    /// 回 surface_missing 语义，不拿旧值充数。
+    var faceMinX: CGFloat = 0
+    var faceMinY: CGFloat = 0
+    var faceW: CGFloat = 0
+    var faceH: CGFloat = 0
+    var faceRadius: CGFloat = -2
+    @Published var nodeVersion = 0
+    /// 图文块「编辑」信号（长按菜单 → ImgTextBlockView 开
+    /// 全文编辑面板）。
+    @Published var imgTextEditSignal = 0
+    /// MD 预览缓存（按源码文本键，文本变即失效）：分类
+    /// 标识与解析树（core 同一解析器产物）。
+    var mdCacheText: String?
+    var mdCacheKind = "none"
+    var mdCacheBlocks: [Any] = []
+    /// R10：空解析结果也是有效缓存（此前以数组非空兼
+    /// 任命中判定，空结果每次重解析）。
+    var mdCacheDone = false
+    /// 缓存失效单点（fix_md_cache_stale）：解析树与
+    /// 完成标记必须同点作废。不变量：mdCacheDone
+    /// == true ⟹ mdCacheBlocks 是 mdCacheText 的解
+    /// 析树。只清树不复位 done，后继 mdBlocks 会把
+    /// 空树当有效缓存命中返回、预览恒落原文兜底。
+    /// 一切失效只许经此函数，不许散点直写两字段。
+    func invalidateMdCache() {
+        mdCacheBlocks = []
+        mdCacheDone = false
+    }
+    let originalText: String
+
+    var type: String { node["type"] as? String ?? "paragraph" }
+    var isText: Bool {
+        type == "paragraph" || type == "heading" || type == "todo"
+            || type == "quote" || type == "callout"
+            || type == "codeBlock"
+    }
+    var isList: Bool {
+        type == "bulleted-list" || type == "numbered-list"
+    }
+    /// 列表块的子项状态（list-item 节点逐个成状态）。
+    var itemStates: [BlockState] = []
+    /// 列表项内的嵌套列表（list-item 的子列表块）。
+    var nestedList: BlockState?
+    static func isListNode(_ n: [String: Any]) -> Bool {
+        let t = n["type"] as? String ?? ""
+        return t == "bulleted-list" || t == "numbered-list"
+    }
+    /// 结构原子性（卡片防误触机制的分类单点，
+    /// impl_card_guard_unify）：合并/选中面按原子块
+    /// 对待——非文本块恒是；文本块中仅卡片机制成员
+    /// （cardMenuTypes，当前为 codeBlock：源码态字
+    /// 面内容、结构溶解即内容损毁）入列。纯文本流
+    /// 块（段落/标题/待办/引用/提示与列表项）不入：
+    /// 跨块合并即其编辑模型本身。isText 回答「内容
+    /// 可否打字编辑」，本谓词回答「结构可否被键盘
+    /// 合并/溶解」，两问分立、勿混用。
+    var isStructuralAtomic: Bool {
+        !isText || EditorModel.cardMenuTypes.contains(type)
+    }
+    var fileId: String? {
+        (node["attrs"] as? [String: Any])?["fileId"] as? String
+    }
+    /// 卡片面型（补丁债偿还批二 A-2）：判别收口
+    /// CardFace.derive 单点（MomentBlockKind），
+    /// 本适配只按呈现侧口径喂字段——status/url/
+    /// title 取 node 顶层与 meta（CardBlockView
+    /// 同源读法）、fileCount 与 AttachmentBlock
+    /// View.files 同口径（items 中带 fileId 者
+    /// 计数、无 items 时 attrs.fileId 兜底一
+    /// 件）。呈现分发/本与拾起面三方共消费。
+    var cardFace: CardFace {
+        let attrs = node["attrs"] as? [String: Any]
+        var fileCount = 0
+        if let items = attrs?["items"]
+            as? [[String: Any]] {
+            fileCount = items.filter {
+                ($0["fileId"] as? String) != nil
+            }.count
+        } else if fileId != nil {
+            fileCount = 1
+        }
+        return CardFace.derive(CardFaceInput(
+            type: type,
+            status: node["status"] as? String ?? "",
+            url: node["url"] as? String ?? "",
+            title: (node["meta"] as? [String: Any])?[
+                "title"] as? String ?? "",
+            hasFileId: fileId != nil,
+            nodeImage: (node["image"] as? Bool) == true,
+            fileCount: fileCount))
+    }
+    var imageURL: String? {
+        let attrs = node["attrs"] as? [String: Any]
+        return attrs?["url"] as? String ?? attrs?["src"] as? String
+    }
+    var level: Int {
+        (node["attrs"] as? [String: Any])?["level"] as? Int ?? 2
+    }
+
+    var calloutVariant: String {
+        var v = node["calloutType"] as? String
+        if v == nil,
+           let attrs = node["attrs"] as? [String: Any] {
+            v = attrs["calloutType"] as? String
+        }
+        let l = (v ?? "note").lowercased()
+        return ["note", "warning", "tip", "important",
+                "caution"].contains(l) ? l : "note"
+    }
+    var calloutTitle: String {
+        switch calloutVariant {
+        case "tip": return Lang.t("callout.tip")
+        case "warning": return Lang.t("callout.warning")
+        case "important": return Lang.t("callout.important")
+        case "caution": return Lang.t("callout.caution")
+        default: return Lang.t("callout.note")
+        }
+    }
+    var calloutIcon: String {
+        switch calloutVariant {
+        case "tip": return "lightbulb.fill"
+        case "warning": return "exclamationmark.triangle.fill"
+        case "important": return "exclamationmark.circle.fill"
+        case "caution": return "exclamationmark.octagon.fill"
+        default: return "info.circle.fill"
+        }
+    }
+    var calloutAccent: Color { T.calloutAccent(calloutVariant) }
+    var calloutBg: Color { T.calloutBg(calloutVariant) }
+
+    init(node: [String: Any]) {
+        self.node = node
+        id = node["id"] as? String ?? UUID().uuidString
+        let kids = node["children"] as? [[String: Any]] ?? []
+        let joined = kids.compactMap {
+            $0["text"] as? String
+        }.joined()
+        // 图文卡文本在 node.text/caption（core 口径），不在
+        // children——读错源会让 Web 导入的图文卡显示为空。
+        let ty = node["type"] as? String ?? ""
+        if ty == "imgTextCard" || ty == "imageTextRow",
+           let t = (node["text"] as? String)
+            ?? (node["caption"] as? String) {
+            text = t
+            originalText = t
+        } else {
+            text = joined
+            originalText = joined
+        }
+        runs = Self.runsFrom(children: kids)
+        let attrs = node["attrs"] as? [String: Any]
+        checked = attrs?["checked"] as? Bool ?? false
+        if type == "heading" { height = 34 }
+        // 列表结构：子项逐个成状态；列表项的 runs 只取
+        // 行内子节点（嵌套列表单独成 nestedList 状态）。
+        if isList {
+            itemStates = kids.map { BlockState(node: $0) }
+        } else if type == "list-item" {
+            // runs/joined 天然只含行内子节点（嵌套列表节点
+            // 无 text 键、非 link 型，解析时已跳过）。
+            if let nested = kids.first(
+                where: { Self.isListNode($0) }) {
+                nestedList = BlockState(node: nested)
+            }
+        }
+    }
+
+    // 行内标记段：children 的文本节点序列（bool 标记键
+    // bold/italic/underline/strikethrough/code）。link 子
+    // 节点拍平成带下划线的文本段——未改动时走原样保留，
+    // 改动后链接 url 丢失（已知口径差）。
+    var runs: [[String: Any]] = []
+
+    static func runsFrom(children: [[String: Any]])
+        -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        for c in children {
+            if let t = c["text"] as? String {
+                out.append(c)
+            } else if c["type"] as? String == "link" {
+                let lattrs = c["attrs"] as? [String: Any]
+                let url = lattrs?["url"] as? String ?? ""
+                let kids = c["children"] as? [[String: Any]] ?? []
+                for k in kids {
+                    if let t = k["text"] as? String {
+                        var r = k
+                        r["text"] = t
+                        r["underline"] = true
+                        r["_link"] = url
+                        out.append(r)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    func flushedNode() -> [String: Any] {
+        var n = node
+        if isList {
+            n["children"] = itemStates.map {
+                $0.flushedNode()
+            }
+            return n
+        }
+        if type == "list-item" {
+            let kids = node["children"] as? [[String: Any]]
+                ?? []
+            let inline = kids.filter {
+                !Self.isListNode($0)
+            }
+            let original = Self.runsFrom(children: inline)
+            var out: [[String: Any]] = Self.runsEqual(
+                runs, original)
+                ? inline : Self.childrenFrom(runs: runs)
+            if let nl = nestedList {
+                out.append(nl.flushedNode())
+            } else if let orig = kids.first(
+                where: { Self.isListNode($0) }) {
+                out.append(orig)
+            }
+            n["children"] = out
+            return n
+        }
+        guard isText else { return n }
+        let original = Self.runsFrom(
+            children: node["children"] as? [[String: Any]] ?? [])
+        let runsChanged = !Self.runsEqual(runs, original)
+        if runsChanged {
+            n["children"] = Self.childrenFrom(runs: runs)
+        }
+        if type == "todo" {
+            var attrs = n["attrs"] as? [String: Any] ?? [:]
+            attrs["checked"] = checked
+            n["attrs"] = attrs
+        }
+        return n
+    }
+
+    static func runsEqual(_ a: [[String: Any]],
+                          _ b: [[String: Any]]) -> Bool {
+        guard a.count == b.count else { return false }
+        let keys = ["text", "bold", "italic", "underline",
+                    "strikethrough", "code"]
+        for i in a.indices {
+            for k in keys {
+                let av = a[i][k], bv = b[i][k]
+                if k == "text" {
+                    if (av as? String) != (bv as? String) {
+                        return false
+                    }
+                } else if (av as? Bool ?? false)
+                            != (bv as? Bool ?? false) {
+                    return false
+                }
+            }
+            if (a[i]["_link"] as? String)
+                != (b[i]["_link"] as? String) {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// runs → 模型 children：连续同 _link 段重组为 link
+    /// 节点（attrs.url），其余段直出（剥 _link 私有键）。
+    static func childrenFrom(runs: [[String: Any]])
+        -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        var i = 0
+        while i < runs.count {
+            let url = runs[i]["_link"] as? String
+            if let url, !url.isEmpty {
+                var kids: [[String: Any]] = []
+                while i < runs.count
+                        && (runs[i]["_link"] as? String) == url {
+                    var r = runs[i]
+                    r.removeValue(forKey: "_link")
+                    kids.append(r)
+                    i += 1
+                }
+                out.append([
+                    "id": "l-" + UUID().uuidString
+                        .prefix(8).lowercased(),
+                    "type": "link",
+                    "attrs": ["url": url],
+                    "children": kids,
+                ])
+            } else {
+                var r = runs[i]
+                r.removeValue(forKey: "_link")
+                out.append(r)
+                i += 1
+            }
+        }
+        return out
+    }
+}
+
+struct MemoItem: Identifiable {
+    let id: String
+    var title: String
+    var pinned: Bool
+    var createdAt: String
+    var updatedAt: String
+    var blocks: [BlockState]
+    /// 原始备忘 JSON 全量：persist 时以此为底覆写已知键，
+    /// bgColor/layout 等未建模字段原样带回（防编辑丢字段）。
+    var raw: [String: Any] = [:]
+
+    var bgColor: String? { raw["bgColor"] as? String }
+
+    /// 待删标记（epoch 毫秒，Web deletedAt 键）：
+    /// 在 = 处于删除撤销窗口内。
+    var deletedAtMs: Int64? {
+        (raw["deletedAt"] as? NSNumber)?.int64Value
+    }
+
+    var snippet: String {
+        blocks.first(where: { $0.isText && !$0.text.isEmpty })?.text
+            ?? ""
+    }
+    var updatedDate: Date { Clock.parseISO(updatedAt) ?? Date() }
+    var createdDate: Date { Clock.parseISO(createdAt) ?? Date() }
+}
+
+/// 启动模式（S2）：判定在 Library.init 同步完成，
+/// 根 ZStack 按此分流——.safe 时先渲染 RescueView、
+/// 不构建 ListView（拆 0.9.43 式确定性启动死循环）。
+enum BootMode: Equatable {
+    case normal
+    /// source: "streak"（连续未完成）| "ops"（热更
+    /// 新指令 forceSafeMode，S13）| "bridge"（桥
+    /// 布防一次性标记，M2 §7.3 接线批）| "watchdog"
+    /// （看门狗浮条入口，S8）| "manual"（Diag 页手
+    /// 动入口，救援完整性批——注记补齐，原注记漏
+    /// 记 watchdog 一值已与代码漂移）。
+    case safe(streak: Int, step: String, source: String)
+}
+
+// ── 库门面 ──────────────────────────────────────────
+final class Library: ObservableObject {
+    @Published var memos: [MemoItem] = []
+    @Published var timing = "启动中…"
+    @Published var searchHits: [String]? = nil
+    /// 搜索命中集失效账（P3）：searchQuery 记最
+    /// 近一次 search 的查询串（沉到 Library，收
+    /// 口重算的前提）；searchHitsVersion 记命中
+    /// 集算出时的 memosVersion。两者与 searchHits
+    /// 在 search 内三同步（空查询同清），版本不等
+    /// 即陈旧——由 refreshSearchHitsIfStale 在
+    /// touchMemos 的版本 bump 后单点重算替换；
+    /// 不得置 nil 失效（会塌搜索态呈现且与视图
+    /// 侧 query 失同步）。
+    private(set) var searchQuery: String?
+    private(set) var searchHitsVersion: Int = -1
+    @Published var loadFailed = false
+    /// 冷启加载已收尾（成功或失败均置位；开屏消散与
+    /// 就绪判定用，retryLoad 成功路径亦经 load 收口）。
+    @Published var didLoad = false
+    /// 启动模式（S2）：init 内判定前移的结果，根
+    /// ZStack 按此分流（.safe 先渲染 RescueView）。
+    @Published var bootMode: BootMode = .normal
+    /// 本次启动判定实际消费的 OPS 指令集快照：
+    /// 启动判定入口落点（判定与消费同
+    /// 一份），桥 ops_get_effective 的 bootApplied
+    /// 层回读源——与 fetch 后更新的 current 严格
+    /// 区分（三层回读口径，方案 §6.5）。
+    private(set) var bootAppliedOps = OpsDirectiveSet()
+    /// 判定留痕：上次启动停步与连续未完成次数（判
+    /// 定后值），RescueView 状态区消费。
+    @Published var prevLaunchStep: String = ""
+    @Published var prevLaunchStreak: Int = 0
+    /// 判定留痕（LCH-02 根治批）：prevLaunchStreak
+    /// 的锚步——判定点与上两字段同点赋值，救援页
+    /// streak 行附带呈现（F2 呈现销账面）。
+    @Published var prevLaunchStreakStep: String = ""
+    /// streak == 1 时本次正常启动成功后提示一次
+    /// （notice.launch_once），判定点只置标、load
+    /// 成功后兑现（防与隔离 notice 互踩：空才写）。
+    private var launchOnceNoticePending = false
+
+    var bootIsSafe: Bool {
+        if case .safe = bootMode { return true }
+        return false
+    }
+
+    /// 库是否已打开（RescueView 的 ZIP 置灰判据；
+    /// 只读句柄 R2 落地后只读态亦为 true）。
+    var isDbOpen: Bool { lib != nil }
+
+    /// 库打开模式（S4，R2）：只读态经门面拒写层
+    /// 拦全部写路径（writeBlocked），呈现走只读横
+    /// 幅；退出只读唯一路径 = 回安全模式页点「尝试
+    /// 正常启动」（prepareNormalStart 复位）。
+    enum OpenMode: Equatable {
+        case none, readWrite, readOnly, readOnlyCopy
+    }
+    @Published var openMode: OpenMode = .none
+    var isReadOnly: Bool {
+        openMode == .readOnly || openMode == .readOnlyCopy
+    }
+    /// 进只读前的安全模式来源（横幅「进入救援」
+    /// 回页时原样恢复 bootMode 的 safe 上下文）。
+    private var rescueReturnSource = "streak"
+    /// 看门狗（S8，R3）：冷启 12 秒未 didLoad 时置
+    /// 真出救援浮条；didLoad 变真自动撤（根视图
+    /// onChange 调 dismissWatchdog）。
+    @Published var watchdogFired = false
+    private var watchdogWork: DispatchWorkItem?
+    /// 看门狗阈值单一定义点（S8，与 Web 救援层
+    /// 12 秒口径对齐）。
+    static let watchdogSeconds: Double = 12
+    /// 待删集（Web U3 口径，二轮微差 16）：id →
+    /// (备忘, 删除时刻 epoch 毫秒)。每篇独立打标落
+    /// 盘、各自 8 秒到期真删，杀进程重开按标记再
+    /// 水化；撤销条只跟最近一篇（pendingDeletion
+    /// 派生）。旧实现为单槽——再删一篇即把前一篇
+    /// 立即真删，与 Web 分叉。
+    @Published var pendingDeletions:
+        [String: (item: MemoItem, atMs: Int64)] = [:]
+    private var deletionWorks:
+        [String: DispatchWorkItem] = [:]
+
+    /// 撤销条绑定面：最近一篇待删（Web pending_del
+    /// 单 toast 口径——各篇到期各自独立，toast 与
+    /// 撤销动作只对最近一篇）。
+    var pendingDeletion: MemoItem? {
+        pendingDeletions.values
+            .max { $0.atMs < $1.atMs }?.item
+    }
+
+    static let undoWindowMs: Int64 = 8_000
+
+    static func epochMs() -> Int64 {
+        Int64(Date().timeIntervalSince1970 * 1000)
+    }
+    private var lib: MomentLibrary?
+    private var firstFrameMs: Int?
+
+    /// 首帧渲染时刻量测（ListView 探针调用）：与哨
+    /// 兵「首帧」步痕（load 收尾面包屑）是两个口径，
+    /// 区分见 load() 内步痕处注记（§5.1 b）。
+    func markFirstFrame() {
+        if firstFrameMs == nil { firstFrameMs = Clock.ms() }
+    }
+
+    var storeDir: String {
+        let d = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask
+        )[0].appendingPathComponent("library").path
+        try? FileManager.default.createDirectory(
+            atPath: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    // ── 启动守卫（批 B + S1/S2 加密前移）──
+    // 哨兵落 diag 域文件直写（LaunchSentinelStore）；
+    // 判定在 init 同步执行（S2 前移——旧判定点埋在
+    // load() 内、由 ListView.onAppear 触发，ListView
+    // 构建不出来时判定根本不执行、提示永远看不到，
+    // 是 0.9.43 确定性启动死循环的一环）。load 开始
+    // 逐步落面包屑，成功收尾推进「会话中」不清标记
+    // （G2 全会话口径）；打开库失败属已留痕的已知
+    // 失败，清标记不计入连续次数。
+    init() {
+        judgePreviousLaunch()
+        writeBootSnapshot()
+        // 看门狗 arm 前移至此（救援完整性批，P2-2）：
+        // 原 arm 只在 load() 起点、load() 由 ListView
+        // .onAppear 触发——根视图构建期挂死时看门狗
+        // 从未 arm、救援浮条永不出。init 末尾恒 arm
+        // 使其独立于任何视图出现；load() 起点保留调
+        // 用只作续期（armWatchdog 自带取消旧项）。
+        armWatchdog()
+        // MCP 桥启动接线（M1）：异步派发出 init 同
+        // 步链（守 0.9.43 单例 init 纪律）；安全模
+        // 式下亦启动——桥分发器转受限形态，
+        // rescue_status 仍可回读。
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            BridgeCoordinator.shared.start(library: self)
+        }
+    }
+
+    private func launchMark(_ step: String) {
+        // 读-改-写经哨兵串行 update（救援完整性批，
+        // §5.2 c：无锁 RMW 交错可致步名回退/丢失）。
+        if !LaunchSentinelStore.update({ s in
+            s.busy = true
+            s.step = step
+        }) {
+            // 留痕层自身失效也要留痕（S1）。
+            DiagLog.shared.logOnce(
+                "sentinel-write", .warn,
+                "LAUNCH sentinel write failed")
+        }
+    }
+
+    /// reload 内步点专用：只在哨兵处于加载态（未置
+    /// 或加载步）时记——会话中触发的 reload（导入换
+    /// 库）不得把步从「会话中」倒退回加载步，否则前
+    /// 台死亡会被误判成启动死亡。
+    private func loadStepMark(_ step: String) {
+        let s = LaunchSentinelStore.load()
+        if s.busy && !LaunchStep.isLoadStep(s.step) {
+            return
+        }
+        launchMark(step)
+    }
+
+    private func launchDone() {
+        // G2 全会话哨兵：加载完成不清标记，步骤推进
+        // 到「会话中」——前台使用中进程终止（崩溃/
+        // 被杀）时下次启动能留痕；正常退后台由
+        // launchSuspend 清除，不误报。streak 与锚步
+        // 一并清零（LCH-02 根治批：成功收尾 = 证据
+        // 链断开，锚不残留）。
+        LaunchSentinelStore.update {
+            $0.streak = 0
+            $0.streakStep = ""
+        }
+        launchMark(LaunchStep.session)
+    }
+
+    /// 场景标记（首页/编辑页/救援页出现时更新哨兵
+    /// 步骤，崩溃留痕能定位到场景）。哨兵未置时不动。
+    static func markScene(_ scene: String) {
+        LaunchSentinelStore.update { s in
+            guard s.busy else { return }
+            s.step = scene
+        }
+    }
+
+    /// 正常退后台：清哨兵（不算未收尾）。清标前
+    /// 先把当前步名记为墓碑（LCH-02 根治批 F3，
+    /// 与 launchResume 成保存/恢复对）：加载未完
+    /// 即挂起、其后被后台回收时，下次判定凭墓碑
+    /// 留痕（只记 warn、不计数，G2「退后台不误
+    /// 报」守恒）；会话中挂起的墓碑为非加载步、
+    /// 判定不消费、无痕。
+    static func launchSuspend() {
+        LaunchSentinelStore.update { s in
+            s.suspendedStep = s.step
+            s.busy = false
+        }
+    }
+
+    /// 从后台回前台：续上哨兵（若已清）。步名恢
+    /// 复挂起前步（LCH-02 根治批 F4）：加载中挂
+    /// 起恢复回原加载步，在途 load 的步痕自然接
+    /// 续、不再被伪造为「会话中」错分；无墓碑时
+    /// 沿用「会话中」。恢复后清墓碑。
+    static func launchResume() {
+        LaunchSentinelStore.update { s in
+            if !s.busy {
+                s.busy = true
+                s.step = s.suspendedStep.isEmpty
+                    ? LaunchStep.session : s.suspendedStep
+                s.suspendedStep = ""
+            }
+        }
+    }
+
+    private func launchFailed() {
+        LaunchSentinelStore.update { $0.busy = false }
+    }
+
+    /// S6：救援动作跨启动留痕（RescueView 各动作调
+    /// 用）：写哨兵 lastRescueAction，下次启动 LAUNCH
+    /// 行尾附 lastRescue=。R3 起同步给快照环打标
+    /// （S5 折行面：下次启动 RESCUE log 行的来源）。
+    static func recordRescueAction(_ action: String) {
+        LaunchSentinelStore.update { s in
+            s.lastRescueAction = action
+            s.lastRescueAt = Date().timeIntervalSince1970
+        }
+        RescueLogStore.markAction(action)
+    }
+
+    /// 状态快照环记账（S5，R3；init 内判定后调）：
+    /// 先折上次启动快照上的救援动作标（有动作才记
+    /// RESCUE log 行，纯快照静默——对位 Web W8），
+    /// 再追加本次启动的判定点快照（计数面开库后由
+    /// load 成功段 updateLatest 补写）。只读文件元
+    /// 数据，不开库。
+    private func writeBootSnapshot() {
+        let drained = RescueLogStore.drainActionMarks()
+        if !drained.actions.isEmpty {
+            let last = drained.snap
+            let desc = last.map {
+                "mode=\($0.bootMode) db=\($0.dbBytes) "
+                + "memos="
+                + ($0.memoCount.map(String.init) ?? "-")
+            } ?? "-"
+            DiagLog.shared.log(.info,
+                "RESCUE log actions="
+                + drained.actions.joined(separator: ",")
+                + " lastSnap=\(desc)")
+        }
+        DiagLog.shared.loadIfNeeded()
+        let fm = FileManager.default
+        let dbPath = storeDir + "/moment.db"
+        let dbBytes = ((try? fm.attributesOfItem(
+            atPath: dbPath))?[.size] as? NSNumber)?
+            .int64Value ?? -1
+        let fsAttrs = try? fm.attributesOfFileSystem(
+            forPath: NSHomeDirectory())
+        let diskFree = (fsAttrs?[.systemFreeSize]
+            as? NSNumber)?.int64Value ?? -1
+        let info = Bundle.main.infoDictionary
+        let ver = (info?["CFBundleShortVersionString"]
+            as? String ?? "?")
+            + " (" + (info?["CFBundleVersion"]
+                      as? String ?? "?") + ")"
+        var mode = "normal"
+        if case .safe = bootMode { mode = "safe" }
+        RescueLogStore.append(RescueSnapshot(
+            ts: Date().timeIntervalSince1970,
+            appVersion: ver,
+            systemVersion: ProcessInfo.processInfo
+                .operatingSystemVersionString,
+            prevStep: prevLaunchStep,
+            streak: prevLaunchStreak,
+            streakStep: prevLaunchStreakStep,
+            bootMode: mode,
+            dbBytes: dbBytes,
+            diagToday: DiagLog.shared.today.count,
+            diagArchives: DiagLog.shared.archives.count,
+            diskFreeBytes: diskFree))
+    }
+
+    // ── 只读门面（S4，R2）──────────────────────
+    // 只读态全部写入口首行经此拦截：记 READONLY
+    // 行（同 kind 进程内只记一行）+ notice 告知，
+    // 返回 true = 已拦截、调用方立即收手。写入口
+    // 全集：persist / persistDeletionMark /
+    // softRemove / undoDeletion /
+    // commitPendingDeletion / remove（kind=
+    // persist|delete）、种子（seed）、
+    // putAttachment / setAvatar（attach）、导入
+    // （import）。reload 内待删过期真删不经此（其
+    // 在后台线程且语义为「仅隐藏」，单独记行）。
+    private func writeBlocked(_ kind: String) -> Bool {
+        guard isReadOnly else { return false }
+        DiagLog.shared.logOnce(
+            "readonly-block-\(kind)", .warn,
+            "READONLY write-blocked kind=\(kind)")
+        let text = Lang.t("rescue.readonly_write_blocked")
+        if Thread.isMainThread {
+            notice = text
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.notice = text
+            }
+        }
+        return true
+    }
+
+    /// 只读态编辑入口守卫（救援完整性批，P2-5 用
+    /// 户裁定落码）：UI 进编辑页的两条漏斗
+    /// （ListView 的 openMemo / createAndOpen）在只
+    /// 读态首行经此拦截——记行 + notice（文案与只
+    /// 读横幅同源 rescue.readonly_banner），返回
+    /// true = 已拦截、入口立即收手。消除「能进编
+    /// 辑页打字、persist 时才被 writeBlocked 拦下、
+    /// 编辑成果当场丢失」；门面拒写仍是最终兜底。
+    func readonlyEntryBlocked(_ kind: String) -> Bool {
+        guard isReadOnly else { return false }
+        DiagLog.shared.logOnce(
+            "readonly-entry-\(kind)", .warn,
+            "READONLY entry-blocked kind=\(kind)")
+        let text = Lang.t("rescue.readonly_banner")
+        if Thread.isMainThread {
+            notice = text
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.notice = text
+            }
+        }
+        return true
+    }
+
+    /// 只读打开资料库（S4；RescueView 动作 3 调
+    /// 用，动作记行在 RescueView 侧）：先直开只读
+    /// 句柄，失败回退副本模式——db 三件套拷到 tmp
+    /// 救援目录后以可写方式打开副本、门面按只读
+    /// 对待（源库零触碰、副本可弃）。成功后进
+    /// ListView 只读态（bootMode 切 .normal），退
+    /// 出唯一路径 = 横幅回安全模式页点正常启动。
+    func enterReadOnly() -> Bool {
+        if case .safe(_, _, let source) = bootMode {
+            rescueReturnSource = source
+        }
+        if openMode == .readOnlyCopy {
+            removeReadOnlyCopyDir()
+        }
+        let dbPath = storeDir + "/moment.db"
+        do {
+            let ro = try MomentLibrary.openReadonly(
+                path: dbPath)
+            lib = ro
+            openMode = .readOnly
+            try reload(lib: ro)
+            finishEnterReadOnly(mode: "direct")
+            return true
+        } catch {
+            DiagLog.shared.log(.warn,
+                "RESCUE readonly direct failed: \(error)")
+        }
+        do {
+            let dir = readOnlyCopyDir()
+            let fm = FileManager.default
+            try? fm.removeItem(atPath: dir)
+            try fm.createDirectory(
+                atPath: dir, withIntermediateDirectories: true)
+            for suffix in ["", "-wal", "-shm"] {
+                let src = dbPath + suffix
+                if fm.fileExists(atPath: src) {
+                    try fm.copyItem(
+                        atPath: src,
+                        toPath: dir + "/moment.db" + suffix)
+                }
+            }
+            let cp = try MomentLibrary.open(
+                path: dir + "/moment.db")
+            lib = cp
+            openMode = .readOnlyCopy
+            try reload(lib: cp)
+            finishEnterReadOnly(mode: "copy")
+            return true
+        } catch {
+            DiagLog.shared.log(.error,
+                "RESCUE readonly open fail err=\(error)")
+            lib = nil
+            openMode = .none
+            return false
+        }
+    }
+
+    private func finishEnterReadOnly(mode: String) {
+        didLoad = true
+        DiagLog.shared.log(.info,
+            "RESCUE readonly open ok mode=\(mode)")
+        DiagLog.shared.log(.info, "RESCUE exit to=readonly")
+        bootMode = .normal
+    }
+
+    /// 只读副本目录名单点（救援完整性批）：救援页
+    /// 清缓存须按此名跳过该目录（P2-4），名字只许
+    /// 在此定义、消费方引用常量不散写字面。
+    static let readOnlyCopyDirName = "moment-rescue-ro"
+
+    /// 只读副本目录（tmp 域；退出/重进时可删）。
+    private func readOnlyCopyDir() -> String {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent(
+                Self.readOnlyCopyDirName).path
+    }
+
+    private func removeReadOnlyCopyDir() {
+        try? FileManager.default.removeItem(
+            atPath: readOnlyCopyDir())
+    }
+
+    /// 横幅「进入救援」：回安全模式页（只读句柄
+    /// 保留打开——救援页 ZIP 动作可继续用它导
+    /// 出；正常启动时由 prepareNormalStart 复位）。
+    func exitReadOnlyToRescue() {
+        bootMode = .safe(streak: prevLaunchStreak,
+                         step: prevLaunchStep,
+                         source: rescueReturnSource)
+    }
+
+    /// 尝试正常启动前复位（RescueView.tryNormal
+    /// 调用）：只读句柄关停、副本清掉、列表与待删
+    /// 集清空——ListView 重建后 onAppear 以空列表
+    /// 触发常规 load()。非只读态无操作。
+    func prepareNormalStart() {
+        guard isReadOnly else { return }
+        if openMode == .readOnlyCopy {
+            removeReadOnlyCopyDir()
+        }
+        lib = nil
+        openMode = .none
+        didLoad = false
+        for w in deletionWorks.values { w.cancel() }
+        deletionWorks.removeAll()
+        pendingDeletions.removeAll()
+        memos = []
+        touchMemos()
+    }
+
+    // ── 看门狗（S8，R3）────────────────────────
+    // 只管「活着但挂住」：Library.init 末尾恒 arm
+    // （救援完整性批前移，P2-2——独立于任何视图出
+    // 现，根视图构建期挂死亦有覆盖）、load() 起点
+    // 调用只作续期（armWatchdog 自带取消旧项）；
+    // didLoad（成功/失败两路）即取消；进程已死由
+    // S2 哨兵在下次启动管。OPS 可点名禁用本步（热
+    // 修面：浮条自身异常时远程关停，步名
+    // OpsStep.watchdog 已在 MomentOps 登记）。
+    private func armWatchdog() {
+        watchdogWork?.cancel()
+        watchdogWork = nil
+        guard !bootIsSafe else { return }
+        if OpsDirectives.cached().isDisabled(
+            OpsStep.watchdog) {
+            DiagLog.shared.logOnce(
+                "ops-skip-watchdog", .info,
+                "OPS skip step=" + OpsStep.watchdog)
+            return
+        }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.didLoad,
+                  !self.bootIsSafe else { return }
+            let step = LaunchSentinelStore.load().step
+            DiagLog.shared.log(.error,
+                "RESCUE watchdog fired step="
+                + (step.isEmpty ? "-" : step))
+            self.watchdogFired = true
+        }
+        watchdogWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Self.watchdogSeconds,
+            execute: work)
+    }
+
+    private func cancelWatchdog() {
+        watchdogWork?.cancel()
+        watchdogWork = nil
+    }
+
+    /// 应用晚到就绪（didLoad 变真）时浮条自撤
+    /// （根视图 onChange 调用，对位 Web 轮询自撤）。
+    func dismissWatchdog() {
+        if watchdogFired { watchdogFired = false }
+    }
+
+    /// 浮条「进入救援」：切安全模式页（来源标
+    /// watchdog，RESCUE enter 行在此补记——判定点
+    /// 的同名行只覆盖启动判定来源）。
+    func enterRescueFromWatchdog() {
+        watchdogFired = false
+        let step = LaunchSentinelStore.load().step
+        bootMode = .safe(streak: prevLaunchStreak,
+                         step: step,
+                         source: "watchdog")
+        DiagLog.shared.log(.error,
+            "RESCUE enter streak=\(prevLaunchStreak) "
+            + "step=\(step.isEmpty ? "-" : step) "
+            + "src=watchdog")
+    }
+
+    /// 手动进入救援（救援完整性批，P2-3）：Diag 页
+    /// 入口调用——正常模式的手动通道，与 Web
+    /// ?rescue=1 等价（App 能跑但劣化时用户可达救
+    /// 援页，不必等 streak 攒满）。机制与看门狗入
+    /// 口同：直接切 bootMode、根分流即时呈现
+    /// RescueView；不写哨兵、不动数据。RESCUE
+    /// enter 行在此补记（src=manual）。
+    func enterRescueManually() {
+        let step = LaunchSentinelStore.load().step
+        bootMode = .safe(streak: prevLaunchStreak,
+                         step: step,
+                         source: "manual")
+        DiagLog.shared.log(.error,
+            "RESCUE enter streak=\(prevLaunchStreak) "
+            + "step=\(step.isEmpty ? "-" : step) "
+            + "src=manual")
+    }
+
+    /// 上次启动判定（S2，init 内同步执行）：停在加
+    /// 载步 = 启动期死亡，streak 按锚步落盘（LCH-02
+    /// 根治批：同一步复现才递增、异步换锚重计）；
+    /// ≥2 进安全模式、≥3 沿用 notice、==1 本次成功
+    /// 后提示一次。停在会话/场景/首帧步 = 前台终
+    /// 止，warn 留痕不计数、永不触发安全模式。
+    /// busy 已清但墓碑停在加载步 = 加载未完即挂起
+    /// 后被回收，只留痕不计数（同批 F3）。判定同时读热更
+    /// 新指令缓存（S13）：forceSafeMode 在位直接进
+    /// 安全模式（来源标 ops）。第三路读桥布防一次
+    /// 性标记（M2 §7.3）：判定点无条件消费恰一次，
+    /// 前两路未定 safe 时由它定源（来源标
+    /// bridge）。三路互不覆盖、任一成立即 safe。
+    /// LAUNCH 行在此记（行文沿旧格式 + 附
+    /// lastRescue）。
+    private func judgePreviousLaunch() {
+        bootAppliedOps = OpsDirectives.cached()
+        // 桥运维命令合并（M3c，方案 §6.2b 消费
+        // 点前移）：启动判定读合并指令（源头缓
+        // 存 ∪ 未到期桥命令，合并单点在
+        // BridgeOpsCommandStore.merged，只能收
+        // 紧）；在位即记消费账 + LAUNCH 摘要行
+        // （与 lastRescue 并列可查）。命令文件
+        // 已在本地时断网照样生效，无网络依赖。
+        if let bcmd = BridgeOpsCommandStore
+            .noteAppliedAtLaunch() {
+            bootAppliedOps = BridgeOpsCommandStore
+                .merged(bootAppliedOps, bcmd)
+            DiagLog.shared.log(.info,
+                "LAUNCH bridgeOps=\(bcmd.commandId)")
+        }
+        var s = LaunchSentinelStore.load()
+        if s.busy {
+            let prevStep = s.step.isEmpty ? "?" : s.step
+            let rescueSuffix = s.lastRescueAction.isEmpty
+                ? "" : " lastRescue=\(s.lastRescueAction)"
+            if LaunchStep.isLoadStep(prevStep) {
+                // streak 同一步锚定（LCH-02 根治批
+                // F1）：计数语义是「同一步确定性死
+                // 亡循环」，故同一步复现才递增；停
+                // 步与锚步不同 = 换锚重计为 1，旧锚
+                // 证据作废——跨步散射的外部终止
+                // （强杀/jetsam 各一）不再合并凑满
+                // 阈值。落盘经串行 update（救援完整
+                // 性批，§5.2 c；判定在 init 同步段、
+                // 无并发写者，此处与全批同口径）。
+                let sameStep = prevStep == s.streakStep
+                let newStreak = sameStep
+                    ? s.streak + 1 : 1
+                LaunchSentinelStore.update {
+                    $0.streak = newStreak
+                    $0.streakStep = prevStep
+                }
+                prevLaunchStep = prevStep
+                prevLaunchStreak = newStreak
+                prevLaunchStreakStep = prevStep
+                DiagLog.shared.log(.error,
+                    "LAUNCH 上次启动未完成（停在步骤："
+                    + "\(prevStep)），"
+                    + (sameStep
+                        ? "同一步连续第 \(newStreak) 次"
+                        : "锚步变更、本步第 1 次")
+                    + rescueSuffix
+                    + "（注：同一步内强杀/系统回收与"
+                    + "崩溃不可分，平台事实）")
+                if newStreak >= 3 {
+                    notice = Lang.tf(
+                        "notice.launch_streak",
+                        ["n": "\(newStreak)"])
+                }
+                if newStreak == 1 {
+                    launchOnceNoticePending = true
+                }
+                if newStreak >= 2 {
+                    bootMode = .safe(streak: newStreak,
+                                     step: prevStep,
+                                     source: "streak")
+                }
+            } else {
+                DiagLog.shared.log(.warn,
+                    "LAUNCH 上次会话未正常收尾（停在："
+                    + "\(prevStep)），疑似前台崩溃或被系统终止"
+                    + rescueSuffix)
+            }
+        } else if !s.suspendedStep.isEmpty,
+                  LaunchStep.isLoadStep(s.suspendedStep) {
+            // 墓碑留痕（LCH-02 根治批 F3）：上次加
+            // 载未完即退后台、其后未回前台收尾
+            // （挂起后被系统回收或直接冷启）——只
+            // 记 warn 留痕并清墓碑，不计数、不定
+            // bootMode：后台回收不是死亡证据（升
+            // 级计数会反向制造误报面）。busy 在位
+            // 时不走此支（resume 已清墓碑或已被
+            // launchMark 链覆盖，防重复记行）。
+            DiagLog.shared.log(.warn,
+                "LAUNCH 上次加载未完成即退后台（停在："
+                + "\(s.suspendedStep)），其后未回前台收尾"
+                + "——后台回收不计数")
+            LaunchSentinelStore.update {
+                $0.suspendedStep = ""
+            }
+        }
+        if bootMode == .normal,
+           bootAppliedOps.forceSafeMode {
+            bootMode = .safe(streak: prevLaunchStreak,
+                             step: prevLaunchStep,
+                             source: "ops")
+        }
+        // 第三路（桥布防，M2 §7.3 接线批）：diag
+        // 域一次性标记——判定点无条件消费恰一次
+        // （take 取走即清、随后转审计留痕），防
+        // 「布防→进安全→尝试正常→下次启动被旧标
+        // 记拽回」的循环布防；仅当前两路未定
+        // safe 时由布防定源，已 safe 时只消费不
+        // 改源（效果已达、标记不跨启动残留）。
+        // 与 OPS forceSafeMode 分工：源头指令持
+        // 续型（每启必读、改源头才放松），桥布防
+        // 一次型（消费即清），互不覆盖。
+        if let arm = BridgeSafeModeArmStore.take() {
+            let applied = bootMode == .normal
+            if applied {
+                bootMode = .safe(
+                    streak: prevLaunchStreak,
+                    step: prevLaunchStep,
+                    source: "bridge")
+            }
+            let auditOk = BridgeSafeModeArmStore
+                .recordAudit(arm, applied: applied)
+            DiagLog.shared.log(.info,
+                "RESCUE arm consumed id="
+                + "\(arm.commandId) applied="
+                + (applied ? "1" : "0"))
+            DiagLog.shared.log(.info,
+                "RESCUE arm cleared id="
+                + "\(arm.commandId) audit="
+                + (auditOk ? "1" : "0"))
+        }
+        if case .safe(let n, let step, let source)
+            = bootMode {
+            DiagLog.shared.log(.error,
+                "RESCUE enter streak=\(n) "
+                + "step=\(step.isEmpty ? "-" : step) "
+                + "src=\(source)")
+        }
+    }
+
+    func load() {
+        // 只读态守卫（S4）：只读句柄在位时常规加载
+        // 不得顶替（ListView 以空列表 onAppear 触发
+        // 本函数，只读空库会误入）——退出只读只经
+        // prepareNormalStart 复位后由此重走。
+        guard openMode == .none else { return }
+        // 面包屑分步：先让首帧把当前步显示出来，再走 FFI；
+        // 若某步硬崩，列表头会停在该步文案上（或下次启动
+        // 能看到），不至于黑箱。开库延迟一拍同理。上次
+        // 启动判定已前移 init（S2），此处不再重复判定。
+        armWatchdog()
+        launchMark(LaunchStep.open)
+        timing = "启动中 · 开库…"
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(
+            deadline: .now() + 0.05) {
+            do {
+                self.launchMark(LaunchStep.openFFI)
+                let lib = try MomentLibrary.open(
+                    path: self.storeDir + "/moment.db")
+                self.lib = lib
+                self.openMode = .readWrite
+                DispatchQueue.main.async {
+                    self.timing = "启动中 · 已开库，读数据…"
+                }
+                if try lib.memoCount() == 0 {
+                    // 种子写入是写面（S4 拒写清单）：
+                    // 只读态本函数已被入口守卫拦下，
+                    // 此处再经 writeBlocked 双保险。
+                    if !self.writeBlocked("seed") {
+                        self.launchMark(LaunchStep.seed)
+                        for m in Self.seedMemos {
+                            try lib.upsertMemoJson(json: m)
+                        }
+                    }
+                }
+                try self.reload(lib: lib)
+                let ready = Clock.ms()
+                DispatchQueue.main.async {
+                    // 「首帧」步痕口径注记（救援完整
+                    // 性批，§5.1 b）：此步痕是加载链收
+                    // 尾面包屑（数据就绪后写），与
+                    // ListView 量测的 firstFrameMs（真
+                    // 实首帧渲染时刻）是两个口径——
+                    // Diag 并读时勿混（步痕看进度、
+                    // firstFrameMs 看耗时）。
+                    self.launchMark(LaunchStep.firstFrame)
+                    self.didLoad = true
+                    self.cancelWatchdog()
+                    self.launchDone()
+                    // S5 快照补写：判定点快照回填篇
+                    // 数/附件数 + BOOT snap 证据行。
+                    RescueLogStore.updateLatest { s in
+                        s.memoCount = self.memos.count
+                        s.attachCount = self.attachmentCount()
+                    }
+                    let snapDb = ((try? FileManager.default
+                        .attributesOfItem(
+                            atPath: self.storeDir
+                                + "/moment.db"))?[.size]
+                        as? NSNumber)?.int64Value ?? -1
+                    DiagLog.shared.logOnce(
+                        "boot-snap", .info,
+                        "BOOT snap db=\(snapDb) memos="
+                        + "\(self.memos.count) diag="
+                        + "\(DiagLog.shared.today.count)")
+                    // S9/S13 收尾：Diag 结构写盘提前
+                    // flush；热更新指令后台刷新一次备
+                    // 下次启动缓存（fire-and-forget）。
+                    DiagLog.shared.flushStructuralPersist()
+                    OpsDirectives.refreshInBackground()
+                    if self.launchOnceNoticePending,
+                       self.notice.isEmpty {
+                        self.notice = Lang.t(
+                            "notice.launch_once")
+                    }
+                    self.launchOnceNoticePending = false
+                    self.timing = "冷启 首帧 "
+                        + "\(self.firstFrameMs ?? -1)ms · 数据 "
+                        + "\(ready)ms · \(self.memos.count) 篇"
+                    // 真机冒烟证据行：冷启全程走完才记，
+                    // 带版本号——导出日志一看便知该版在
+                    // 真机冷启成功、数据篇数与耗时。
+                    let ver = Bundle.main.infoDictionary?[
+                        "CFBundleShortVersionString"]
+                        as? String ?? "?"
+                    DiagLog.shared.log(.info,
+                        "SMOKE 冷启完成 v=\(ver) memos="
+                        + "\(self.memos.count)"
+                        + " 首帧\(self.firstFrameMs ?? -1)ms"
+                        + " 数据\(ready)ms")
+                }
+            } catch {
+                self.launchFailed()
+                DispatchQueue.main.async {
+                    self.didLoad = true
+                    self.cancelWatchdog()
+                    self.timing = "打开库失败: \(error)"
+                    self.loadFailed = true
+                    DiagLog.shared.log(.error,
+                        "打开库失败: \(error)")
+                    // SMOKE 失败行（救援完整性批，
+                    // §5.1 a）：与成功行同前缀同格式，
+                    // 发版清单按 SMOKE 检索不漏计失败
+                    // 冷启（此前失败路只有 error 行）。
+                    let ver = Bundle.main.infoDictionary?[
+                        "CFBundleShortVersionString"]
+                        as? String ?? "?"
+                    DiagLog.shared.log(.error,
+                        "SMOKE 冷启失败 v=\(ver) "
+                        + "err=\(error)")
+                    ErrBadge.shared.addError(
+                        Lang.t("errbadge.open_db"),
+                        detail: "\(error)")
+                }
+            }
+        }
+    }
+
+    private func reload(lib: MomentLibrary) throws {
+        loadStepMark(LaunchStep.readList)
+        let json = try lib.listMemosJson()
+        loadStepMark(LaunchStep.readParse)
+        let (items, quarantined) = Self.parse(json)
+        if quarantined > 0 {
+            DiagLog.shared.log(.warn,
+                "加载隔离：\(quarantined) 篇数据损坏已隔离"
+                + "（原文保存在库内隔离区，导出备份随包附出）")
+            DispatchQueue.main.async {
+                self.notice = Lang.tf(
+                    "notice.quarantine",
+                    ["n": "\(quarantined)"])
+            }
+        }
+        // 待删再水化（Web U3，二轮微差 16）：标记随
+        // 备忘落盘，窗口内杀进程重开标记仍在——已
+        // 过期（≥8 秒）在此真删，未过期者不进列表、
+        // 登记待删集并按剩余时长重新 arm。
+        loadStepMark(LaunchStep.rehydrate)
+        let now = Self.epochMs()
+        var visible: [MemoItem] = []
+        var rehydrated: [(MemoItem, Int64)] = []
+        for it in items {
+            guard let at = it.deletedAtMs else {
+                visible.append(it)
+                continue
+            }
+            if now - at >= Self.undoWindowMs {
+                if isReadOnly {
+                    // S4：只读态跳过真删——仅隐藏
+                    // 并记行，删除标记原样留在库里，
+                    // 下次正常打开时按既有口径真删。
+                    DiagLog.shared.logOnce(
+                        "readonly-block-delete", .warn,
+                        "READONLY write-blocked kind=delete")
+                    DiagLog.shared.log(.info,
+                        "只读态待删过期仅隐藏 "
+                        + "id=\(it.id)")
+                } else {
+                    do {
+                        try lib.removeMemo(id: it.id)
+                        DiagLog.shared.log(.info,
+                            "待删过期真删（启动清理）"
+                            + "id=\(it.id)")
+                    } catch {
+                        DiagLog.shared.log(.error,
+                            "待删过期真删失败 "
+                            + "id=\(it.id): \(error)")
+                    }
+                }
+            } else {
+                rehydrated.append((it, at))
+            }
+        }
+        // 镜像发布（快照线缺陷一根治）：主线程调用
+        // 方（桥恢复/导入提交/重试/只读进入）在此同
+        // 步落定，后台调用方（开库链）仍异步——旧形
+        // 态恒异步派发时，恢复返回后同回合的同步消
+        // 费方（场景步断言、收尾清理）读到的仍是换
+        // 库前镜像，且迟到的发布块会反手覆盖清理结
+        // 果把已删夹具在列表里复活。不变量：主线程
+        // 上 reload 返回 ⇒ memos/pendingDeletions
+        // 已与库一致。
+        let publishMirror = {
+            self.memos = visible
+            self.touchMemos()
+            self.loadFailed = false
+            self.loadStepMark(LaunchStep.attachNames)
+            self.refreshAttachmentNames()
+            // S9 延后：附件类型表非首帧必需（列表先
+            // 出、类型回填后刷行），移出首帧前同步段。
+            self.deferRefreshAttachmentTypes()
+            // 待删集以本次落盘标记为唯一真相重建：
+            // 先撤旧计时（导入换库后旧 id 不得误删
+            // 新库同名篇），再登记再水化项。
+            for w in self.deletionWorks.values {
+                w.cancel()
+            }
+            self.deletionWorks.removeAll()
+            self.pendingDeletions.removeAll()
+            for (it, at) in rehydrated {
+                self.pendingDeletions[it.id] = (it, at)
+                let left = Self.undoWindowMs - (now - at)
+                self.armDeletion(id: it.id, afterMs: left)
+                DiagLog.shared.log(.info,
+                    "待删再水化 id=\(it.id) "
+                    + "剩余\(left)ms")
+            }
+        }
+        if Thread.isMainThread {
+            publishMirror()
+        } else {
+            DispatchQueue.main.async(execute: publishMirror)
+        }
+    }
+
+    func retryLoad() {
+        // 按结局置位：失败如实回到失败态并记行，不再
+        // 先清标志再 try? 吞错跌落假空态。
+        if lib == nil { load(); return }
+        guard let lib else { return }
+        do {
+            try reload(lib: lib)
+        } catch {
+            loadFailed = true
+            DiagLog.shared.log(.error,
+                "重试加载失败: \(error)")
+        }
+    }
+
+    /// 待删标记落盘：以 raw 为底只改 deletedAt 键
+    /// （置值 = 打标、传 nil = 摘标），不碰
+    /// updatedAt（Web soft_delete/undo 同——删与
+    /// 撤销不影响排序和时间显示）。失败记 error。
+    private func persistDeletionMark(_ item: MemoItem,
+                                     atMs: Int64?) {
+        if writeBlocked("delete") { return }
+        var memo = item.raw
+        memo["id"] = item.id
+        if let atMs {
+            memo["deletedAt"] = NSNumber(value: atMs)
+        } else {
+            memo.removeValue(forKey: "deletedAt")
+        }
+        guard let lib,
+              let data = try? JSONSerialization.data(
+                withJSONObject: memo),
+              let s = String(data: data, encoding: .utf8)
+        else {
+            DiagLog.shared.log(.error,
+                "待删标记落盘失败 id=\(item.id)")
+            return
+        }
+        do {
+            try lib.upsertMemoJson(json: s)
+        } catch {
+            DiagLog.shared.log(.error,
+                "待删标记落盘失败 id=\(item.id): \(error)")
+        }
+    }
+
+    private func armDeletion(id: String, afterMs: Int64) {
+        deletionWorks[id]?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.commitPendingDeletion(id: id)
+        }
+        deletionWorks[id] = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + .milliseconds(
+                Int(max(afterMs, 0))),
+            execute: work)
+    }
+
+    /// 软删（二轮微差 16，Web soft_delete_memo）：
+    /// 打标落盘 + 列表摘除 + 登记待删集 + 本篇独立
+    /// arm 8 秒到期——连删多篇互不影响，各自到期。
+    func softRemove(_ item: MemoItem) {
+        if writeBlocked("delete") { return }
+        // 删除点按意图行（G4），与 commit 结果行成对。
+        DiagLog.shared.log(.info,
+            "APP row delete tap \(item.id)")
+        var it = item
+        let now = Self.epochMs()
+        it.raw["deletedAt"] = NSNumber(value: now)
+        persistDeletionMark(it, atMs: now)
+        memos.removeAll { $0.id == item.id }
+        touchMemos()
+        pendingDeletions[item.id] = (it, now)
+        armDeletion(id: item.id,
+                    afterMs: Self.undoWindowMs)
+    }
+
+    /// 撤销最近一篇待删：摘标落盘 + 回列表（到期
+    /// 任务以待删集在册与否校验，摘除后自动作废）。
+    func undoDeletion() {
+        if writeBlocked("delete") { return }
+        guard let target = pendingDeletion else { return }
+        deletionWorks[target.id]?.cancel()
+        deletionWorks[target.id] = nil
+        pendingDeletions[target.id] = nil
+        var it = target
+        it.raw.removeValue(forKey: "deletedAt")
+        persistDeletionMark(it, atMs: nil)
+        memos.append(it)
+        memos.sort {
+            if $0.pinned != $1.pinned { return $0.pinned }
+            return $0.updatedAt > $1.updatedAt
+        }
+        touchMemos()
+    }
+
+    /// 单篇到期真删（批 C 结果口径沿用：删成功才
+    /// 记已删除，失败/lib 未开记 error）。
+    func commitPendingDeletion(id: String) {
+        deletionWorks[id]?.cancel()
+        deletionWorks[id] = nil
+        guard pendingDeletions[id] != nil else { return }
+        pendingDeletions[id] = nil
+        if writeBlocked("delete") { return }
+        if let lib {
+            do {
+                try lib.removeMemo(id: id)
+                DiagLog.shared.log(.info,
+                    "备忘已删除（撤销窗口结束）"
+                    + "id=\(id)")
+            } catch {
+                DiagLog.shared.log(.error,
+                    "删除失败 id=\(id): \(error)")
+            }
+        } else {
+            DiagLog.shared.log(.error,
+                "删除失败（库未打开）id=\(id)")
+        }
+    }
+
+    /// 双形兼容：现行包装形 {"memos":[...],
+    /// "quarantined":n} 与旧数组形（隔离数恒 0）。
+    static func parse(_ json: String)
+        -> (items: [MemoItem], quarantined: Int) {
+        guard let data = json.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(
+                with: data) else { return ([], 0) }
+        let arr: [[String: Any]]
+        var quarantined = 0
+        if let wrap = obj as? [String: Any],
+           let m = wrap["memos"] as? [[String: Any]] {
+            arr = m
+            quarantined = wrap["quarantined"] as? Int ?? 0
+        } else if let a = obj as? [[String: Any]] {
+            arr = a
+        } else {
+            return ([], 0)
+        }
+        var items = arr.map { m in
+            MemoItem(
+                id: m["id"] as? String ?? UUID().uuidString,
+                title: m["title"] as? String ?? "",
+                pinned: m["pinned"] as? Bool ?? false,
+                createdAt: m["createdAt"] as? String ?? "",
+                updatedAt: m["updatedAt"] as? String ?? "",
+                blocks: (m["doc"] as? [[String: Any]] ?? [])
+                    .map { BlockState(node: $0) },
+                raw: m)
+        }
+        items.sort {
+            if $0.pinned != $1.pinned { return $0.pinned }
+            return $0.updatedAt > $1.updatedAt
+        }
+        return (items, quarantined)
+    }
+
+    func persist(_ item: MemoItem) {
+        if writeBlocked("persist") { return }
+        // 最近编辑时刻（备份新鲜度判定：超 7 天且有新编辑）。
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970, forKey: "lastEditTs")
+        var it = item
+        it.updatedAt = Clock.isoNow()
+        // 以原始 JSON 为底覆写：未建模字段（bgColor/layout 等）
+        // 原样保留，避免原生编辑一字就抹掉 Web 侧数据。
+        var memo = it.raw
+        memo["id"] = it.id
+        memo["title"] = it.title
+        memo["pinned"] = it.pinned
+        memo["createdAt"] = it.createdAt
+        memo["updatedAt"] = it.updatedAt
+        memo["doc"] = it.blocks.map { $0.flushedNode() }
+        it.raw = memo
+        // 结果回路（批 A）：三段失败各自记 error 并经
+        // notice 告知——不再 guard 静默 return、try? 吞
+        // 错后照常更新内存列表装作已保存。写入成功后
+        // 才同步内存列表（列表 = 库的镜像）。
+        guard let data = try? JSONSerialization.data(
+                withJSONObject: memo),
+              let s = String(data: data, encoding: .utf8)
+        else {
+            DiagLog.shared.log(.error,
+                "保存失败（序列化）id=\(it.id)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.save_serialize"))
+            notice = Lang.t("notice.save_serialize")
+            return
+        }
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "保存失败（库未打开）id=\(it.id)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.save_db_closed"))
+            notice = Lang.t("notice.save_db_closed")
+            return
+        }
+        do {
+            try lib.upsertMemoJson(json: s)
+        } catch {
+            DiagLog.shared.log(.error,
+                "保存失败（写入）id=\(it.id): \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.save_write"),
+                detail: "\(error)")
+            notice = Lang.t("notice.save_write")
+            return
+        }
+        if !notice.isEmpty { notice = "" }
+        if let idx = memos.firstIndex(where: { $0.id == it.id }) {
+            memos[idx] = it
+            memos.sort {
+                if $0.pinned != $1.pinned { return $0.pinned }
+                return $0.updatedAt > $1.updatedAt
+            }
+            touchMemos()
+        }
+    }
+
+    /// 派生数据版本（0.9.48，治 S1 趟基数）：memos 与
+    /// 附件清单是列表归组（ListView.groups）的全部输
+    /// 入面，两者的每个写点同步 bump 对应版本，归组
+    /// 按版本读缓存——版本即失效真值源，漏 bump 即
+    /// 归组过期，故写点全集由 verify [15] 计数锁定。
+    /// 写点：memos = reload/create/persist/remove/
+    /// softRemove/undoDeletion 六处；manifest = 名表
+    /// 刷新/类型表刷新/putAttachment 登记三处。
+    private(set) var memosVersion = 0
+    private(set) var manifestVersion = 0
+    func touchMemos() {
+        memosVersion += 1
+        // 搜索命中集失效触发单点（P3）：版本 bump
+        // 后顺带核新鲜度——六写点与桥写同经本漏
+        // 斗，消费方零补刷。
+        refreshSearchHitsIfStale()
+    }
+    func touchManifest() { manifestVersion += 1 }
+
+    /// 搜索命中集陈旧重算（P3）：仅由 touchMemos
+    /// 在版本 bump 后调用（全仓唯一调用点）。守
+    /// 卫三条件：命中集在位（未搜索/空查询恒空
+    /// 转）、查询串非空、命中集版本与现行
+    /// memosVersion 不等。重算失败（库未开/FFI
+    /// 错）保持原集且不对齐版本——下个写点自动
+    /// 重试，不把暂态失败钉成陈旧集。命中集实
+    /// 际变化才记一行（结果侧量测，静默刷新不
+    /// 记行）。
+    func refreshSearchHitsIfStale() {
+        guard searchHits != nil,
+              let query = searchQuery, !query.isEmpty,
+              searchHitsVersion != memosVersion
+        else { return }
+        guard let newHits = try? computeSearchHits(query: query)
+        else { return }
+        let oldHits = searchHits
+        searchHits = newHits
+        searchHitsVersion = memosVersion
+        if newHits != oldHits {
+            DiagLog.shared.log(.info,
+                "APP search refresh "
+                + "hits=\(newHits.count) src=libchange")
+        }
+    }
+
+    /// CREATE 分段量测汇（0.9.48）：create() 置
+    /// createTraceActive 并清零累计，列表归组趟与头
+    /// 像 FFI 读在在位时累计并逐趟记行；EditorModel
+    /// 在 settle 汇总时读取并清 active。纯量测。
+    var createTraceActive = false
+    var createTraceListPasses = 0
+    var createTraceListMs = 0
+    var createTraceAvatarMs = -1
+
+    /// 最近一次新建的计时痕（CREATE timing）：create
+    /// 入口/出口时刻，同篇 EditorModel 在 init 时按
+    /// id 认领（认领即清），量测新建→首帧分段耗时。
+    /// 纯量测，不参与任何业务判定。
+    private(set) var createTrace:
+        (id: String, start: CFAbsoluteTime,
+         end: CFAbsoluteTime)?
+
+    /// 按 id 认领并清除新建计时痕（非本篇返回 nil）。
+    func consumeCreateTrace(for id: String)
+        -> (start: CFAbsoluteTime,
+            end: CFAbsoluteTime)? {
+        guard let tr = createTrace, tr.id == id else {
+            return nil
+        }
+        createTrace = nil
+        return (tr.start, tr.end)
+    }
+
+    @discardableResult
+    func create() -> MemoItem {
+        let traceStart = CFAbsoluteTimeGetCurrent()
+        // CREATE 分段量测开账（0.9.48）：本回合的归
+        // 组趟/头像读开始累计，settle 时收口。
+        createTraceActive = true
+        createTraceListPasses = 0
+        createTraceListMs = 0
+        createTraceAvatarMs = -1
+        let now = Clock.isoNow()
+        let item = MemoItem(
+            id: "m-" + UUID().uuidString.prefix(12).lowercased(),
+            title: "", pinned: false, createdAt: now,
+            updatedAt: now,
+            blocks: [BlockState(node: [
+                "id": "b-" + UUID().uuidString.prefix(8).lowercased(),
+                "type": "paragraph", "children": [["text": ""]],
+            ])])
+        persist(item)
+        // 只读态（S4）：persist 已被门面拦截，不得
+        // 再把未落库的新篇插进内存列表造假象。
+        if memos.firstIndex(where: { $0.id == item.id }) == nil
+            && !isReadOnly {
+            memos.insert(item, at: 0)
+            touchMemos()
+        }
+        DiagLog.shared.log(.info, "APP row new \(item.id)")
+        createTrace = (id: item.id, start: traceStart,
+                       end: CFAbsoluteTimeGetCurrent())
+        return item
+    }
+
+    func remove(_ item: MemoItem) {
+        if writeBlocked("delete") { return }
+        // 结果侧（批 C）：库删成功才同步内存列表，
+        // 失败记 error 并保留列表项（不造已删假象）；
+        // lib 为 nil 显式判失败（可选链假成功同型）。
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "删除失败（库未打开）id=\(item.id)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.delete_failed"))
+            return
+        }
+        do {
+            try lib.removeMemo(id: item.id)
+            memos.removeAll { $0.id == item.id }
+            touchMemos()
+            DiagLog.shared.log(.info,
+                "备忘已删除 id=\(item.id)")
+        } catch {
+            DiagLog.shared.log(.error,
+                "删除失败 id=\(item.id): \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.delete_failed"),
+                detail: "\(error)")
+        }
+    }
+
+    func togglePin(_ item: MemoItem) {
+        var it = item
+        it.pinned.toggle()
+        // 置顶同步刷新 updatedAt（H5，Web togglePin
+        // 同口径）：刷新点在 persist 内——其无条件
+        // it.updatedAt = Clock.isoNow() 并按 pinned/
+        // updatedAt 重排内存列表，故本函数只翻标记
+        // 即已达成（ago 变「现在」、置顶组内按更新
+        // 序置前）。审计二轮曾因只读本函数误判未刷，
+        // 特此明示；verify [10] 对此机制设断言。
+        persist(it)
+        DiagLog.shared.log(.info,
+            "APP row pin tap \(item.id) pinned=\(it.pinned)")
+    }
+
+    func attachmentData(_ id: String) -> Data {
+        (try? lib?.attachmentData(id: id)) ?? Data()
+    }
+
+    /// 附件清单文件名表缓存（fid → 真实文件名）：清
+    /// 单是文件名的唯一真值源（Web 口径），load 时经
+    /// FFI 拉全表、put 成功后同步增补。
+    @Published var attachmentNames: [String: String] = [:]
+
+    func refreshAttachmentNames() {
+        guard let json = try? lib?.attachmentNamesJson(),
+              let data = json.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(
+                with: data) as? [String: String] else { return }
+        attachmentNames = dict
+        touchManifest()
+    }
+
+    /// 附件清单 MIME 表缓存（fid → type，仅非空条
+    /// 目）：判图清单优先的真值源（Web att_type_in_
+    /// manifest 口径）——type 在位时以其为准（image/
+    /// 开头即图、非图否决），缺失才回落扩展名判定。
+    /// 原生 put 登记 type 恒空，本表通常只含导入项；
+    /// load/导入后随文件名表一并刷新。
+    @Published var attachmentTypes: [String: String] = [:]
+
+    /// S9 延后入口：didLoad 后 0.3s 再刷类型表（首
+    /// 帧先出列表）。reload 收尾统一经此，不再在首
+    /// 帧前同步段直调 refreshAttachmentTypes。
+    private func deferRefreshAttachmentTypes() {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.3) { [weak self] in
+            self?.refreshAttachmentTypes()
+        }
+    }
+
+    func refreshAttachmentTypes() {
+        // S13 guard 点：指令点名「附件类型」即跳过
+        // 本步（判图回落扩展名口径，列表照常出）。
+        if OpsDirectives.cached().isDisabled(
+            LaunchStep.attachTypes) {
+            DiagLog.shared.logOnce(
+                "ops-skip-attachtypes", .info,
+                "OPS skip step=\(LaunchStep.attachTypes)")
+            return
+        }
+        // 步痕只在加载期记（loadStepMark 守卫）：
+        // didLoad 后本步是会话内刷新，再记会把哨兵
+        // 步从「会话中」倒退回加载步、前台死亡被误
+        // 判启动死亡。
+        loadStepMark(LaunchStep.attachTypes)
+        guard let json = try? lib?.attachmentTypesJson(),
+              let data = json.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(
+                with: data) as? [String: String] else { return }
+        attachmentTypes = dict
+        touchManifest()
+    }
+
+    /// 附件写入结果回路（批 A）：失败记 error 并回
+    /// false 供调用点留痕——不再 try? 静默吞掉（块引
+    /// 用着不存在的 fileId、附件永久缺失的源头）。
+    /// name = 真实文件名（选图器/文件导入给出），非
+    /// 空时随写入登记进清单（图片页标题查名来源）；
+    /// 无名来源（粘贴图）传空串不登记。
+    @discardableResult
+    func putAttachment(_ id: String, _ data: Data,
+                       name: String = "") -> Bool {
+        if writeBlocked("attach") { return false }
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "附件写入失败（库未打开）id=\(id)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.attach_db_closed"))
+            return false
+        }
+        do {
+            try lib.putAttachment(id: id, data: data, name: name)
+            if !name.isEmpty {
+                attachmentNames[id] = name
+                touchManifest()
+            }
+            // 选图回程预热（fix_card_edit_image_
+            // transitions）：全部选图/导入流都经
+            // 本写入单点——字节在手边时先解码入
+            // 呈现缓存，呈现层呈新 fid 时缓存直
+            // 达、首帧即图面（机制在 MediaDecode
+            // .prime；非图字节解码失败不入缓存、
+            // 无副作用）。
+            MediaDecode.prime(fileId: id, data: data)
+            return true
+        } catch {
+            DiagLog.shared.log(.error,
+                "附件写入失败 id=\(id): \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.attach_failed"),
+                detail: "\(error)")
+            return false
+        }
+    }
+
+    func attachmentCount() -> Int {
+        guard let json = try? lib?.attachmentIdsJson(),
+              let data = json.data(using: .utf8),
+              let arr = try? JSONSerialization.jsonObject(
+                with: data) as? [String] else { return 0 }
+        return arr.count
+    }
+
+    func libraryHash() -> String {
+        if let h = try? lib?.libraryHash() { return String(h) }
+        return "-"
+    }
+
+    /// 只读校验（G14）：经 FFI 重读全库并重解析计数，
+    /// 与内存列表篇数对照；纯读不写库。库未打开或读
+    /// 失败返回 nil。
+    func verifyStore() -> (count: Int, hash: String)? {
+        guard let lib,
+              let json = try? lib.listMemosJson()
+        else { return nil }
+        let (items, _) = Self.parse(json)
+        return (items.count, libraryHash())
+    }
+
+    @Published var notice = ""
+
+    /// 最近一次导出失败的原因（供备份页 toast 拼
+    /// 「导出失败：{e}」，Web status.export_error
+    /// 口径）；成功时清空。
+    var lastExportError: String?
+
+    /// 导出文件名（Web 口径）：此刻备份_<UTC 日期>.zip。
+    func exportZip() -> URL? {
+        // 实况挂点（权限批 §5.3）：整库导出起实况，
+        // 函数出口统一收口（下方 defer 覆盖全部
+        // return 路径，含库未打开的失败路）。
+        let liveId = MomentLiveOps.shared.start(
+            kind: .export, title: Lang.t("liveops.export"),
+            step: Lang.t("liveops.running"), total: nil)
+        defer {
+            MomentLiveOps.shared.end(
+                id: liveId,
+                result: lastExportError == nil ? .ok : .failed,
+                step: lastExportError == nil
+                    ? Lang.t("liveops.done")
+                    : Lang.t("liveops.failed"))
+        }
+        let dir = storeDir + "/exports"
+        try? FileManager.default.createDirectory(
+            atPath: dir, withIntermediateDirectories: true)
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = TimeZone(secondsFromGMT: 0)
+        f.dateFormat = "yyyy-MM-dd"
+        let path = dir + "/此刻备份_\(f.string(from: Date())).zip"
+        // lib == nil 守卫（批 A）：旧路 try lib?. 可选
+        // 链不抛错、直落成功分支记 ok 并返回不存在的
+        // 文件 URL——开库失败时救援导出恰不可用。
+        guard let lib else {
+            lastExportError = Lang.t("status.db_not_open")
+            recordOp(kind: "export", ok: false, detail: "")
+            DiagLog.shared.log(.error, "导出失败: 库未打开")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.export_failed"))
+            return nil
+        }
+        do {
+            try lib.exportBackup(zipPath: path)
+            lastExportError = nil
+            UserDefaults.standard.set(
+                Date().timeIntervalSince1970,
+                forKey: "lastExportTs")
+            let url = URL(fileURLWithPath: path)
+            recordOp(kind: "export", ok: true,
+                     detail: url.lastPathComponent)
+            DiagLog.shared.log(.info,
+                "导出备份 \(url.lastPathComponent)")
+            return url
+        } catch {
+            lastExportError = "\(error)"
+            recordOp(kind: "export", ok: false, detail: "")
+            DiagLog.shared.log(.error, "导出失败: \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.export_failed"),
+                detail: "\(error)")
+            return nil
+        }
+    }
+
+    /// 备份操作记录（Web 口径）：存 20 条、成功失败都记；
+    /// 条目 = 状态 + 类型 + 时刻 + 详情（成功为文件名）。
+    struct BackupOp: Codable {
+        var ts: Double
+        var ok: Bool
+        var kind: String  // export | import
+        var detail: String
+    }
+
+    func recordOp(kind: String, ok: Bool, detail: String) {
+        var ops = Self.loadOps()
+        ops.insert(BackupOp(ts: Date().timeIntervalSince1970,
+                            ok: ok, kind: kind, detail: detail),
+                   at: 0)
+        if let data = try? JSONEncoder().encode(
+            Array(ops.prefix(20))) {
+            UserDefaults.standard.set(data, forKey: "backupOpsV2")
+        }
+    }
+
+    static func loadOps() -> [BackupOp] {
+        guard let data = UserDefaults.standard.data(
+                forKey: "backupOpsV2"),
+              let ops = try? JSONDecoder().decode(
+                [BackupOp].self, from: data) else { return [] }
+        return ops
+    }
+
+    /// FFI 统计行 `memos=N attachments=M` 解析。
+    static func parseStats(_ s: String) -> (Int, Int)? {
+        var m: Int?
+        var a: Int?
+        for part in s.split(separator: " ") {
+            let kv = part.split(separator: "=")
+            guard kv.count == 2, let v = Int(kv[1]) else {
+                continue
+            }
+            if kv[0] == "memos" { m = v }
+            if kv[0] == "attachments" { a = v }
+        }
+        guard let m, let a else { return nil }
+        return (m, a)
+    }
+
+    private var pendingImportPath: String {
+        storeDir + "/import-pending.zip"
+    }
+
+    /// 导入第一步（Web 口径）：先把所选文件暂存并整包
+    /// 校验，校验通过才进入确认；失败直接报错、数据未动。
+    /// 返回值只表达校验成败（BK-1 契约拆分）：校验统计
+    /// 是附带产物，解析不出不许反转成败——旧契约以
+    /// parseStats 的 nil 判失败，合法文件只因计数解析
+    /// 失败被误报无效。stage 侧计数无人读、不设承载
+    /// 字段（BK-2 清理）；计数对账在 commit 回读面。
+    func stageImport(from picked: URL) -> Bool {
+        let scoped = picked
+            .startAccessingSecurityScopedResource()
+        defer {
+            if scoped {
+                picked.stopAccessingSecurityScopedResource()
+            }
+        }
+        try? FileManager.default.removeItem(
+            atPath: pendingImportPath)
+        do {
+            // lib == nil 显式守卫（AUD-C-01，与
+            // exportZip 同口径）：旧路可选链
+            // 短路回空串、直落 return true——库未打
+            // 开时任何包都「校验通过」，假成功。抛
+            // 既有「库未打开」文案走下方 catch 的失
+            // 败收口（Diag + ErrBadge + false）。
+            guard let lib else {
+                throw NSError(
+                    domain: "Moment.Backup", code: 1,
+                    userInfo: [
+                        NSLocalizedDescriptionKey:
+                            Lang.t("status.db_not_open")])
+            }
+            try FileManager.default.copyItem(
+                at: picked,
+                to: URL(fileURLWithPath: pendingImportPath))
+            _ = try lib.validateBackup(
+                zipPath: pendingImportPath)
+            return true
+        } catch {
+            DiagLog.shared.log(.error,
+                "导入校验失败: \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"),
+                detail: "\(error)")
+            return false
+        }
+    }
+
+    /// 导入提交结果（BK-1 契约拆分）：成败只由
+    /// importBackup 本体决定；统计计数是附带产物，
+    /// 解析不出时降级为「计数未知」（stats = nil），
+    /// 不许反转成败。旧契约把两者耦合在 (Int, Int)?
+    /// 里：计数解析失败（边沿 A）或提交后重载失败
+    /// （边沿 B）都整体回 nil，消费方误报「导入失败
+    /// （现有数据未动）」——数据其实已换。
+    enum ImportOutcome {
+        case success(stats: (Int, Int)?)
+        case failure
+    }
+
+    /// 导入第二步：确认后整库替换（校验已过）。
+    func commitStagedImport() -> ImportOutcome {
+        if writeBlocked("import") { return .failure }
+        // 实况挂点（权限批 §5.3）：整库替换（恢复
+        // 类）起实况，成功/失败出口收口。
+        let liveId = MomentLiveOps.shared.start(
+            kind: .restore, title: Lang.t("liveops.import"),
+            step: Lang.t("liveops.running"), total: nil)
+        var importOk = false
+        defer {
+            MomentLiveOps.shared.end(
+                id: liveId,
+                result: importOk ? .ok : .failed,
+                step: importOk
+                    ? Lang.t("liveops.done")
+                    : Lang.t("liveops.failed"))
+        }
+        // lib == nil 显式守卫（AUD-C-01，与
+        // exportZip 同口径）：旧路可选链回
+        // 空串直落成功收口——库未打开时整库根本
+        // 没换却弹恢复成功，假成功。如实失败（与
+        // 下方 catch 同形态三件：记账 + Diag +
+        // ErrBadge）；位置在 liveId 建立后，defer
+        // 以 importOk=false 收 .failed。
+        guard let lib else {
+            recordOp(kind: "import", ok: false, detail: "")
+            DiagLog.shared.log(.error, "导入失败: 库未打开")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"))
+            return .failure
+        }
+        let result: String
+        do {
+            result = try lib.importBackup(
+                zipPath: pendingImportPath)
+        } catch {
+            recordOp(kind: "import", ok: false, detail: "")
+            DiagLog.shared.log(.error, "导入失败: \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"),
+                detail: "\(error)")
+            return .failure
+        }
+        // 提交点：importBackup 成功即整库已换，成败、
+        // 操作记录与实况收口都以此为准。其后的计数
+        // 解析与呈现重载不在成败域内（BK-1 根治）。
+        importOk = true
+        recordOp(kind: "import", ok: true,
+                 detail: pickedImportName ?? "")
+        DiagLog.shared.log(.info, "导入备份 \(result)")
+        let stats = Self.parseStats(result)
+        if stats == nil {
+            DiagLog.shared.log(.warn,
+                "IMPORT stats unparsed: \(result)")
+        }
+        // 呈现重载是提交后的独立故障面：失败只记
+        // Diag + notice（数据已换、列表可能不是最新），
+        // 不回滚成败、不再记 ok:false 覆盖真值。
+        // lib 已由上方 AUD-C-01 守卫确立非空，
+        // 直接重载（旧 if let 包装随守卫收敛）。
+        do {
+            try reload(lib: lib)
+        } catch {
+            DiagLog.shared.log(.error,
+                "导入后重载失败: \(error)")
+            DispatchQueue.main.async {
+                self.notice = Lang.t(
+                    "notice.import_reload_failed")
+            }
+        }
+        return .success(stats: stats)
+    }
+
+    /// 桥快照恢复的结局（M3 backup_restore_
+    /// snapshot）：restored 载恢复后对账值（在册
+    /// 未删篇数 + libraryHash，FFI 直读口径，与
+    /// 快照清单 appendManifest 的记账口径同
+    /// 源）；failed 的 reason 只回阶段名（closed/
+    /// readonly/validate/import/verify），细节
+    /// 在 Diag 行。
+    enum BridgeRestoreOutcome {
+        case restored(count: Int, hash: String)
+        case failed(reason: String)
+    }
+
+    /// 桥快照恢复提交点（M3，与用户导入同一条
+    /// 链的内部同路：validateBackup 整包校验 →
+    /// importBackup validate-then-swap 换库 →
+    /// reload 呈现重载 → FFI 直读对账）。与用户
+    /// 导入同一读取面：导入已无体积门、自产专用
+    /// 面随裁定退役（fix_backup_zip_cap §六）。与
+    /// commitStagedImport 的分工：后者吃暂存路
+    /// 径 + 备份页记账/实况/统计回执；本路吃桥快
+    /// 照 zip 路径，回执只走对账值，记账以
+    /// recordOp(kind: import) 同账留痕。成败口
+    /// 径沿 BK-1：换库成功即已恢复，其后 reload
+    /// 失败只是呈现面故障、单独记行不反转成败
+    /// （对账走 FFI 直读、不依赖 reload 后的内
+    /// 存镜像）。
+    func bridgeRestoreFromSnapshot(
+        zipPath: String) -> BridgeRestoreOutcome {
+        if writeBlocked("import") {
+            return .failed(reason: "readonly")
+        }
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "BRIDGE restore failed: 库未打开")
+            return .failed(reason: "closed")
+        }
+        do {
+            _ = try lib.validateBackup(
+                zipPath: zipPath)
+        } catch {
+            DiagLog.shared.log(.error,
+                "BRIDGE restore validate failed: "
+                + "\(error)")
+            return .failed(reason: "validate")
+        }
+        let result: String
+        do {
+            result = try lib.importBackup(
+                zipPath: zipPath)
+        } catch {
+            recordOp(kind: "import", ok: false,
+                     detail: "bridge-snapshot")
+            DiagLog.shared.log(.error,
+                "BRIDGE restore import failed: "
+                + "\(error)")
+            return .failed(reason: "import")
+        }
+        recordOp(kind: "import", ok: true,
+                 detail: "bridge-snapshot")
+        DiagLog.shared.log(.info,
+            "BRIDGE restore import \(result)")
+        do {
+            try reload(lib: lib)
+        } catch {
+            DiagLog.shared.log(.error,
+                "BRIDGE restore reload failed: "
+                + "\(error)")
+        }
+        guard let json = try? lib.listMemosJson()
+        else {
+            return .failed(reason: "verify")
+        }
+        let (items, _) = Self.parse(json)
+        let active = items.filter {
+            $0.deletedAtMs == nil
+        }.count
+        return .restored(count: active,
+                         hash: libraryHash())
+    }
+
+    var pickedImportName: String?
+
+    /// 附件计数（Web 口径）：全部备忘 doc 顶层 attachment
+    /// 块引用的 fileId 去重（不含库内孤儿附件）。
+    func referencedAttachmentCount() -> Int {
+        var ids = Set<String>()
+        for m in memos {
+            for b in m.blocks where b.type == "attachment" {
+                let attrs = b.node["attrs"] as? [String: Any]
+                    ?? [:]
+                if let f = attrs["fileId"] as? String {
+                    ids.insert(f)
+                }
+                let items = attrs["items"]
+                    as? [[String: Any]] ?? []
+                for it in items {
+                    if let f = it["fileId"] as? String {
+                        ids.insert(f)
+                    }
+                }
+            }
+        }
+        return ids.count
+    }
+
+    /// 按 fileId 查真实文件名（图片页标题口径）：查
+    /// 名序 = 附件清单（manifest）优先（Web att_
+    /// name_in_manifest 同序）→ 扫各备忘块节点
+    /// （attachment/gallery）带的名字 → 都无回
+    /// nil（AUD-D-03 注释对齐：旧注「唯一真值源」
+    /// 与实序不符——清单只是第一顺位）。
+    func attachmentName(for fid: String?) -> String? {
+        guard let fid else { return nil }
+        if let n = attachmentNames[fid], !n.isEmpty {
+            return n
+        }
+        for m in memos {
+            for b in m.blocks {
+                let attrs = b.node["attrs"] as? [String: Any]
+                    ?? [:]
+                if b.type == "attachment" {
+                    if attrs["fileId"] as? String == fid,
+                       let n = attrs["name"] as? String {
+                        return n
+                    }
+                    let items = attrs["items"]
+                        as? [[String: Any]] ?? []
+                    for it in items
+                        where it["fileId"] as? String == fid {
+                        if let n = it["name"] as? String {
+                            return n
+                        }
+                    }
+                }
+                if b.type == "gallery" {
+                    let items = attrs["items"]
+                        as? [[String: Any]] ?? []
+                    for it in items
+                        where it["fileId"] as? String == fid {
+                        if let n = it["name"] as? String {
+                            return n
+                        }
+                    }
+                }
+                if b.fileId == fid,
+                   let n = b.node["name"] as? String {
+                    return n
+                }
+            }
+        }
+        return nil
+    }
+
+    // ── 反向链接（Web wiki 口径）：他篇正文（跳过代码
+    // 块子树、剥反引号段）出现 [[标题]] 即引用本篇；键 =
+    // 标题去 # 后缀、去空白、小写；标题空/「无标题」无链。
+    static func wikiKey(_ title: String) -> String {
+        let t = title.trimmingCharacters(in: .whitespaces)
+        if t.isEmpty || t == "无标题" { return "" }
+        return (t.split(separator: "#").first
+            .map(String.init) ?? t)
+            .trimmingCharacters(in: .whitespaces)
+            .lowercased()
+    }
+
+    /// 反链目标提取（Web wiki.rs 管线逐趟移植，二
+    /// 轮 F12 整段重写）：① collect——递归收 text
+    /// 叶，code 系子树（code/codeblock/fencedcode/
+    /// inlinecode）整棵跳过，叶以 "\n" 拼源；② 反
+    /// 引号 run 配对整段剥；③ 转义 \[[…]] 整段剔
+    /// 除；④ 扫描 [[…]]。旧实现四分叉已除：管道式
+    /// 不拆 |、转义未剔、反引号单字奇偶切分（双反
+    /// 引号段内仍计、落单后全文被吞）、inner 含单
+    /// ]/换行仍成键另加 200 字上限——全按 Web 语义
+    /// 收口（200 字上限删除）。
+    static func wikiTargets(
+        inDoc doc: [[String: Any]]) -> Set<String> {
+        var texts: [String] = []
+        func walk(_ node: [String: Any]) {
+            let ty = (node["type"] as? String ?? "")
+                .lowercased()
+            if ["code", "codeblock", "fencedcode",
+                "inlinecode"].contains(ty) { return }
+            if let t = node["text"] as? String {
+                texts.append(t)
+            }
+            if let kids = node["children"]
+                as? [[String: Any]] {
+                kids.forEach(walk)
+            }
+            if let items = (node["attrs"]
+                as? [String: Any])?["items"]
+                as? [[String: Any]] {
+                items.forEach(walk)
+            }
+        }
+        doc.forEach(walk)
+        let joined = texts.joined(separator: "\n")
+        let clean = stripEscapedWiki(
+            stripBacktickSpans(joined))
+        return scanWikiTargets(clean)
+    }
+
+    /// 反引号 run 配对剥离（Web strip_backtick_spans
+    /// 逐字移植）：i 处量 run 长、其后找同形 run 子
+    /// 串——命中则 [i, 闭合 run 末) 整段删、从闭合
+    /// 处续扫；未命中 i 前进 1（下一位以更短 run 重
+    /// 试）。定界符只有 ASCII '`'，字符级与 Web 字
+    /// 节级等价。
+    private static func stripBacktickSpans(
+        _ s: String) -> String {
+        let chars = Array(s)
+        let n = chars.count
+        var out: [Character] = []
+        var seg = 0
+        var i = 0
+        while i < n {
+            if chars[i] == "`" {
+                var run = 1
+                while i + run < n && chars[i + run] == "`" {
+                    run += 1
+                }
+                var close: Int? = nil
+                var k = i + run
+                while k + run <= n {
+                    if Array(chars[k..<(k + run)])
+                        == Array(chars[i..<(i + run)]) {
+                        close = k
+                        break
+                    }
+                    k += 1
+                }
+                if let close {
+                    out.append(contentsOf: chars[seg..<i])
+                    i = close + run
+                    seg = i
+                    continue
+                }
+            }
+            i += 1
+        }
+        out.append(contentsOf: chars[seg..<n])
+        return String(out)
+    }
+
+    /// 转义 \[[…]] 剔除（Web remove_escaped_wiki
+    /// 逐字移植）：\[[ 起、inner 禁单 ]/换行、]] 闭
+    /// 合才整段删；不成立则逐字保留。
+    private static func stripEscapedWiki(
+        _ s: String) -> String {
+        let chars = Array(s)
+        let n = chars.count
+        var out: [Character] = []
+        var seg = 0
+        var i = 0
+        while i < n {
+            if chars[i] == "\\", i + 2 < n,
+               chars[i + 1] == "[", chars[i + 2] == "[" {
+                var j = i + 3
+                var ok = true
+                while j < n {
+                    if chars[j] == "]" {
+                        if j + 1 < n && chars[j + 1] == "]" {
+                            break
+                        }
+                        ok = false
+                        break
+                    }
+                    if chars[j] == "\n" || chars[j] == "\r" {
+                        ok = false
+                        break
+                    }
+                    j += 1
+                }
+                if ok && j < n {
+                    out.append(contentsOf: chars[seg..<i])
+                    i = j + 2
+                    seg = i
+                    continue
+                }
+            }
+            i += 1
+        }
+        out.append(contentsOf: chars[seg..<n])
+        return String(out)
+    }
+
+    /// [[…]] 目标扫描（Web wiki_targets_of_clean
+    /// 逐字移植）：inner 禁单 ]/换行；拆 | 取目标、
+    /// 带 | 时标签须非空、目标须非空（不成立也整段
+    /// 消费）；键经 wikiTargetKey 归一。
+    private static func scanWikiTargets(
+        _ clean: String) -> Set<String> {
+        let chars = Array(clean)
+        let n = chars.count
+        var out = Set<String>()
+        var i = 0
+        while i + 1 < n {
+            if chars[i] == "[" && chars[i + 1] == "[" {
+                var j = i + 2
+                var ok = true
+                while j < n {
+                    if chars[j] == "]" {
+                        if j + 1 < n && chars[j + 1] == "]" {
+                            break
+                        }
+                        ok = false
+                        break
+                    }
+                    if chars[j] == "\n" || chars[j] == "\r" {
+                        ok = false
+                        break
+                    }
+                    j += 1
+                }
+                if ok && j < n {
+                    let inner = String(chars[(i + 2)..<j])
+                    let parts = inner.split(
+                        separator: "|", maxSplits: 1,
+                        omittingEmptySubsequences: false)
+                    let target = parts.first
+                        .map(String.init) ?? ""
+                    let labelOk = parts.count < 2
+                        || !parts[1].isEmpty
+                    if labelOk && !target.isEmpty {
+                        let key = wikiTargetKey(target)
+                        if !key.isEmpty {
+                            out.insert(key)
+                        }
+                    }
+                    i = j + 2
+                    continue
+                }
+            }
+            i += 1
+        }
+        return out
+    }
+
+    /// 目标键归一（Web wiki_title_key）：取首个 #
+    /// 之前段 → trim → 小写。# 在首位时首段为空串
+    /// （Rust split 语义）——与标题侧 wikiKey 分开
+    /// 实现，后者的 Swift split 会吞首位空段。
+    private static func wikiTargetKey(
+        _ target: String) -> String {
+        let head = target.firstIndex(of: "#")
+            .map { String(target[..<$0]) } ?? target
+        return head.trimmingCharacters(in: .whitespaces)
+            .lowercased()
+    }
+
+    /// wiki 目标 → 备忘（标题经 wikiKey 归一后全等
+    /// 匹配；MD 预览内 wiki 点按跳篇用）。
+    func memo(forWikiTarget target: String) -> MemoItem? {
+        let key = Self.wikiKey(target)
+        guard !key.isEmpty else { return nil }
+        return memos.first {
+            Self.wikiKey($0.title) == key
+        }
+    }
+
+    func backlinks(forTitle title: String,
+                   excludeId: String) -> [MemoItem] {
+        let key = Self.wikiKey(title)
+        guard !key.isEmpty else { return [] }
+        return memos.filter { m in
+            m.id != excludeId
+                && Self.wikiTargets(
+                    inDoc: m.raw["doc"]
+                        as? [[String: Any]] ?? [])
+                    .contains(key)
+        }
+    }
+
+    // ── 备忘头像（avatars 通道，值 = data URL 字符串，
+    // 与 Web/ZIP 互通；空串缓存表示无头像） ──
+    @Published var avatarCache: [String: String] = [:]
+
+    func avatarDataURL(for id: String) -> String? {
+        guard let v = avatarCache[id], !v.isEmpty else {
+            return nil
+        }
+        return v
+    }
+
+    /// 头像首读在途集（同 id 去重：列表多行与编辑页
+    /// 页眉可同篇并发首读，只走一趟 FFI）。
+    private var avatarLoadsInFlight: Set<String> = []
+
+    /// 头像加载（0.9.48 根治 S1 触发源）：FFI 读改
+    /// 后台队列、主线程只回写缓存——旧实现是主线程
+    /// 同步 FFI + 写 avatarCache（@Published），新
+    /// 篇头像必未缓存，列表新行/编辑页页眉的
+    /// onAppear 在转场中段同步付一趟 FFI 并引爆
+    /// ListView 整趟归组重算。异步化后首帧只出占位
+    /// （恐龙线稿），回写发布仍会引 ListView 一趟
+    /// body，但归组已按版本缓存、是廉价读缓存（见
+    /// fix_new_note_transition_round2）。在途期间被
+    /// setAvatar 写过的值不覆盖；读到非空头像时经
+    /// 既有 .momentAvatarChanged 通道通知 AvatarView
+    /// 回读（空头像不发，避免无谓刷新）。
+    func loadAvatar(for id: String) {
+        if avatarCache[id] != nil { return }
+        if avatarLoadsInFlight.contains(id) { return }
+        avatarLoadsInFlight.insert(id)
+        let lib = self.lib
+        DispatchQueue.global(qos: .userInitiated).async {
+            let t0 = CFAbsoluteTimeGetCurrent()
+            let data = (try? lib?.avatarData(memoId: id))
+                ?? Data()
+            let ms = Int((CFAbsoluteTimeGetCurrent()
+                - t0) * 1000)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.avatarLoadsInFlight.remove(id)
+                if self.createTraceActive {
+                    self.createTraceAvatarMs = ms
+                    DiagLog.shared.log(.info,
+                        "CREATE avatar ms=\(ms)")
+                }
+                if self.avatarCache[id] != nil { return }
+                let url = String(data: data,
+                                 encoding: .utf8) ?? ""
+                self.avatarCache[id] = url
+                if !url.isEmpty {
+                    NotificationCenter.default.post(
+                        name: .momentAvatarChanged,
+                        object: id)
+                }
+            }
+        }
+    }
+
+    func setAvatar(for id: String, dataURL: String?) {
+        if writeBlocked("attach") { return }
+        let bytes = dataURL.map { Data($0.utf8) } ?? Data()
+        // 结果侧（批 C）：写入成功才更新缓存/发通知/
+        // 记成功行，失败记 error——不再 try? 后无条件
+        // 记成功（意图冒充结果）。
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "头像写入失败（库未打开）\(id)")
+            return
+        }
+        do {
+            try lib.setAvatar(memoId: id, data: bytes)
+            avatarCache[id] = dataURL ?? ""
+            NotificationCenter.default.post(
+                name: .momentAvatarChanged, object: id)
+            DiagLog.shared.log(.info, dataURL == nil
+                ? "头像恢复默认 \(id)" : "头像已设置 \(id)")
+        } catch {
+            DiagLog.shared.log(.error,
+                "头像写入失败 \(id): \(error)")
+        }
+    }
+
+    /// 搜索命中计算单点（P3）：FTS 加已加载
+    /// memos 的 haystack 补充扫描，结果按 memos
+    /// 序。库未开回 nil；FFI 失败抛错，由调用方
+    /// 决定呈现（search 层记行/徽标，桥与失效刷
+    /// 新静默收口）。匹配逻辑全仓一份，search、
+    /// bridgeSearchIds、失效刷新三路共用。
+    func computeSearchHits(query: String) throws -> [String]? {
+        guard let lib else { return nil }
+        let json = try lib.searchIdsJson(query: query)
+        let data = json.data(using: .utf8)
+        var hits = Set((try? JSONSerialization.jsonObject(
+            with: data ?? Data())) as? [String] ?? [])
+        // 补充扫描（Web matches_search 口径）：FTS 只覆
+        // 盖标题+正文 text，卡片 meta 白名单字段、attrs
+        // 与条目的 url 不在其中——对已加载备忘的 raw 按
+        // 同口径提取拼装文本做整串子串匹配，并入结果。
+        // 注：附件文件名与卡片顶层 url Web 亦不匹配，
+        // 不扩入（等价而非超过）。
+        let needle = query.lowercased()
+        for m in memos where !hits.contains(m.id) {
+            if Self.searchHaystack(of: m).contains(needle) {
+                hits.insert(m.id)
+            }
+        }
+        return memos.map(\.id).filter {
+            hits.contains($0)
+        }
+    }
+
+    func search(_ q: String) {
+        let query = q.trimmingCharacters(in: .whitespaces)
+        // 命中集三同步（P3）：每条置 hits 的路径
+        // 同步记 query 与当时 memosVersion，失效
+        // 判定才有据；空查询三者同清。
+        if query.isEmpty {
+            searchHits = nil
+            searchQuery = nil
+            searchHitsVersion = -1
+            return
+        }
+        guard let lib else {
+            searchHits = []
+            searchQuery = query
+            searchHitsVersion = memosVersion
+            DiagLog.shared.log(.error,
+                "搜索失败（库未打开）")
+            ErrBadge.shared.addWarn(
+                Lang.t("errbadge.search_failed"))
+            return
+        }
+        do {
+            // 计算单点共用（P3）：lib 在位时不回
+            // nil（nil 仅库未开，已由上方守卫排
+            // 除），?? [] 仅作可选收口。
+            searchHits = try computeSearchHits(query: query) ?? []
+            searchQuery = query
+            searchHitsVersion = memosVersion
+            // 结果侧（批 C）：0 命中记一行（排障关键
+            // 信号）；有命中走 logOnce 同查询只记首行
+            // （G4/G7，Web log_once("search:{q}") 口
+            // 径），逐键调用不刷屏。
+            if searchHits?.isEmpty == true {
+                DiagLog.shared.log(.info,
+                    "搜索无结果 qlen=\(query.count)")
+            } else {
+                DiagLog.shared.logOnce(
+                    "search:\(query)", .info,
+                    "APP search '\(query)' "
+                    + "hits=\(searchHits?.count ?? 0)")
+            }
+        } catch {
+            // FFI 失败不再静默吞成空结果（批 C）。
+            searchHits = []
+            searchQuery = query
+            searchHitsVersion = memosVersion
+            DiagLog.shared.log(.error,
+                "搜索失败: \(error)")
+            ErrBadge.shared.addWarn(
+                Lang.t("errbadge.search_failed"),
+                detail: "\(error)")
+        }
+    }
+
+    /// 桥只读搜索访问器（M1）：与 search(_:) 同口
+    /// 径（FTS + raw 补充扫描、结果按 memos 序），
+    /// 但不写 searchHits、不记 UI 侧日志/徽标——桥
+    /// 调用不扰动界面状态。库未开或 FFI 失败回
+    /// nil（与「搜过、无命中」的空数组区分）。
+    func bridgeSearchIds(_ q: String) -> [String]? {
+        let query = q.trimmingCharacters(
+            in: .whitespaces)
+        if query.isEmpty { return [] }
+        // 计算单点共用（P3）：库未开回 nil、FFI
+        // 失败抛错——桥口径两者同归 nil，try? 收口。
+        return try? computeSearchHits(query: query)
+    }
+
+    /// Web walk_node/walk_value 口径的拼装文本：标题 +
+    /// 节点 text（递归）+ attrs.text + attrs.url（非
+    /// data:）+ attrs.items[].url/text + meta 白名单键。
+    static func searchHaystack(of memo: MemoItem) -> String {
+        var parts: [String] = [memo.title]
+        func walkNode(_ n: [String: Any]) {
+            if let t = n["text"] as? String { parts.append(t) }
+            if let kids = n["children"] as? [[String: Any]] {
+                kids.forEach(walkNode)
+            }
+            if let attrs = n["attrs"] as? [String: Any] {
+                if let t = attrs["text"] as? String {
+                    parts.append(t)
+                }
+                if let u = attrs["url"] as? String,
+                   !u.hasPrefix("data:") {
+                    parts.append(u)
+                }
+                if let items = attrs["items"]
+                    as? [[String: Any]] {
+                    for it in items {
+                        if let u = it["url"] as? String,
+                           !u.hasPrefix("data:") {
+                            parts.append(u)
+                        }
+                        walkNode(it)
+                    }
+                }
+            }
+            if let meta = n["meta"] as? [String: Any] {
+                for key in ["text", "title", "subtitle",
+                            "source", "name", "label", "alt",
+                            "description", "content", "url"] {
+                    if let s = meta[key] as? String {
+                        // url 键与 attrs 两处同口径滤
+                        // data:（AUD-A-02 附记）：内嵌
+                        // 数据 URL 非可搜文本且体积巨
+                        // 大、会污染 haystack；meta 循
+                        // 环原为唯一漏滤面。
+                        if key == "url",
+                           s.hasPrefix("data:") { continue }
+                        parts.append(s)
+                    }
+                }
+            }
+        }
+        (memo.raw["doc"] as? [[String: Any]] ?? [])
+            .forEach(walkNode)
+        return parts.joined(separator: "\n").lowercased()
+    }
+
+    static let seedMemos: [String] = [
+        """
+        {"id":"guide","title":"使用指南","pinned":true,
+         "createdAt":"2026-11-26T00:00:00.000Z",
+         "updatedAt":"2026-11-26T00:00:00.000Z",
+         "doc":[
+          {"id":"g1","type":"heading","attrs":{"level":2},
+           "children":[{"text":"欢迎来到此刻（原生版）"}]},
+          {"id":"g2","type":"paragraph",
+           "children":[{"text":"这是原生阶段 2 首版：数据存在 Rust Core 的 SQLite 库里，与 Web 版同一套格式，ZIP 可互通（导入导出在后续轮）。"}]},
+          {"id":"g3","type":"todo","attrs":{"checked":true},
+           "children":[{"text":"列表：日期分组、搜索、下拉外手势都已接"}]},
+          {"id":"g4","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"编辑页：点开任意一篇，试拼音组字与长按拖块排序"}]},
+          {"id":"g5","type":"paragraph",
+           "children":[{"text":"图片、附件等非文本块本版先只读占位，后续轮补齐。"}]}]}
+        """,
+        """
+        {"id":"welcome","title":"第一篇备忘",
+         "createdAt":"2026-11-26T00:30:00.000Z",
+         "updatedAt":"2026-11-26T00:30:00.000Z",
+         "doc":[
+          {"id":"w1","type":"paragraph",
+           "children":[{"text":"点右上角 + 新建一篇，或点开这篇直接改。所有修改自动保存。"}]}]}
+        """,
+    ]
+}
