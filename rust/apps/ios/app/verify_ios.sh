@@ -11357,7 +11357,12 @@ fi
 # 请求 / 去系统设置），字形 PermGuideGlyph
 # 全页同一枚（定义 1、实例化仅 actionMark 内
 # 1 处），无障碍标签经 accessibilityLabel
-# 保留原文语义，玻璃圆形态在位。
+# 保留原文语义。
+# 改判（fix_permissions_page，用户 2026-11-
+# 29 明令）：玻璃圆包裹退役——pill 玻璃在
+# PERMF 内应为零残留（原 = 1 锁「玻璃圆形态
+# 在位」同行改判 = 0，棘轮同行改字净 0）；
+# 字形裸呈、36 占位盒恒定（盒锁见 PP135-1，0.9.78 合流自 PP127 改判）。
 if [ "$(grep -c 'pillLabel' "$PERMF")" = 0 ] \
    && [ "$(grep -c 'private var f13' "$PERMF")" = 0 ] \
    && [ "$(grep -c 'func actionMark' "$PERMF")" = 1 ] \
@@ -11365,10 +11370,10 @@ if [ "$(grep -c 'pillLabel' "$PERMF")" = 0 ] \
    && [ "$(grep -c 'struct PermGuideGlyph: Shape' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'PermGuideGlyph()' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'accessibilityLabel(label)' "$PERMF")" = 1 ] \
-   && [ "$(grep -c 'glassControl(radius: Radius.pill)' "$PERMF")" = 1 ]; then
-  ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚）"
+   && [ "$(grep -c 'glassControl(radius: Radius.pill)' "$PERMF")" = 0 ]; then
+  ok "PU60-3 动作标示统一图标（文字胶囊零残留、字形单点一枚、圆形包裹已退役）"
 else
-  bad "PU60-3 动作标示形态漂移（文字胶囊回潮或字形不统一）"
+  bad "PU60-3 动作标示形态漂移（文字胶囊回潮、字形不统一或圆形包裹回潮）"
 fi
 # PU60-4 整行命中锁：行动作收口单点 + 整行钮
 # （RowPressStyle radius 0）恰一，胶囊不再自
@@ -17829,6 +17834,107 @@ if [ "$BR126OUT" = "BR126 OK" ]; then
   ok "BR126-1..6 目的地 item 形态+转发绑定 / 旧派生绑定零残留 / 七页普查恒等 / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
 else
   bad "BR126 设置栈呈现形态漂移：$BR126OUT"
+fi
+
+echo "[135] 权限页两项根治（fix_permissions_page：动作标示去圆形包裹 + 本地网络结论留存/进页活检复检；组号沿革：原 [127] PP127 与审计线 [127] AU127 撞号，0.9.78 合流改判 [135] PP135，锁值/判据一字不动）"
+# PP135-1 去包裹形态：actionMark 段内玻璃零
+# 残留、36 占位盒与字形/描边/无障碍标签恒定
+# （只摘底形）；全文件 pill 玻璃零残留与
+# PU60-3 改判同向、此处锁段内机制。
+# PP135-2 首帧种子：init 段以已定论标记为门
+# 解码落盘结论写入本地网络状态；解码表三值
+# 齐全（可用/已拒绝/未能确定）。
+# PP135-3 复检门与发起分流：refreshAll 段内
+# 标记门 + 自动探恰一；点按探恰一；探针定
+# 义单点。
+# PP135-4 探针状态机：进行中标志守卫（探针
+# 与收口各一）、点按才呈检测中、结论落盘 +
+# 定论立标记、自动复检未能定论的保留判据
+# （含 Diag 行）在位。
+# PP135-5 Diag 三段：发起（tap/auto）/ 浏
+# 览器回调状态（ready/waiting/failed + 策
+# 略拒绝位）/ 保留行三类字面齐全。
+PP135OUT=$(python3 - "$PERMF" <<'PYEOF'
+import sys
+perm = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+# PP135-1
+am = seg(perm, "private func actionMark",
+         "private func openAppSettings")
+if not am:
+    problems.append("PP135-1 actionMark missing")
+else:
+    if "glassControl" in am:
+        problems.append("PP135-1 wrap residue in actionMark")
+    if ".frame(width: 36, height: 36)" not in am \
+            or "PermGuideGlyph()" not in am \
+            or "accessibilityLabel(label)" not in am:
+        problems.append("PP135-1 box/glyph/label drift")
+if "glassControl(radius: Radius.pill)" in perm:
+    problems.append("PP135-1 pill wrap residue in PERMF")
+# PP135-2
+ini = seg(perm, "override init()",
+          "// ── 状态真读")
+if "Self.lanAskedKey" not in ini \
+        or "Self.lanSeed(token)" not in ini \
+        or "statuses[.localNetwork] = seed" not in ini:
+    problems.append("PP135-2 init seed missing")
+sd = seg(perm, "private static func lanSeed",
+         "// ── 状态真读")
+for tok, st in (('"lan_ok"', ".lanOK"),
+                ('"denied"', ".denied"),
+                ('"inconclusive"', ".inconclusive")):
+    if ("case " + tok + ": return " + st) not in sd:
+        problems.append("PP135-2 seed map missing " + tok)
+# PP135-3
+ra = seg(perm, "func refreshAll()",
+         "private func refreshOne")
+if "forKey: Self.lanAskedKey" not in ra \
+        or "probeLocalNetwork(userInitiated: false)" not in ra:
+    problems.append("PP135-3 refreshAll recheck gate missing")
+if perm.count("probeLocalNetwork(userInitiated: false)") != 1 \
+        or perm.count("probeLocalNetwork(userInitiated: true)") != 1 \
+        or perm.count("func probeLocalNetwork(") != 1:
+    problems.append("PP135-3 probe call sites drift")
+# PP135-4
+pb = seg(perm, "private func probeLocalNetwork(",
+         "private func finishLan")
+if "if lanProbing { return }" not in pb \
+        or "lanProbing = true" not in pb \
+        or "if userInitiated {" not in pb \
+        or "apply(.localNetwork, .probing, log: false)" not in pb:
+    problems.append("PP135-4 probe state machine drift")
+fl = seg(perm, "private func finishLan",
+         "static func isPolicyDenied")
+if "guard lanProbing else { return }" not in fl \
+        or "forKey: Self.lanLastKey" not in fl \
+        or "forKey: Self.lanAskedKey" not in fl \
+        or "status == .lanOK || status == .denied" not in fl \
+        or "!lanProbeUser" not in fl:
+    problems.append("PP135-4 finishLan persist/guard drift")
+# PP135-5
+for lit in ("SET perm lan probe source=",
+            "SET perm lan browser state=ready",
+            "state=waiting policy_denied=",
+            "state=failed policy_denied=",
+            "SET perm lan recheck inconclusive"):
+    if lit not in perm:
+        problems.append("PP135-5 diag literal missing: " + lit)
+if problems:
+    print("PP135 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("PP135 OK")
+PYEOF
+)
+if [ "$PP135OUT" = "PP135 OK" ]; then
+  ok "PP135-1..5 去包裹形态 + 首帧种子 + 复检门 + 探针状态机/落盘 + Diag 三段"
+else
+  bad "PP135 权限页两项机制漂移：$PP135OUT"
 fi
 
 echo
