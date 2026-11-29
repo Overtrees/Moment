@@ -4740,6 +4740,14 @@ struct ItemImageView: View {
     let fileId: String?
     let urlString: String?
     var library: Library
+    /// 占位面族（fix_card_skeleton_face_color）：
+    /// 占位面恒与所在卡面同源同变量——编辑器内
+    /// 各面（画廊瓦/附件单图/链接卡封面）卡面为
+    /// 实色 T.contentBg（默认支）；首页卡面为玻
+    /// 璃合成（GlassCard 同式），其封面调用点传
+    /// true、占位走同合成。面族由调用点按所在
+    /// 卡面声明、本视图不自判。
+    var glassFace: Bool = false
     @StateObject private var loader = ImageLoader()
 
     /// 换面动画键（fix_card_edit_image_transi-
@@ -4760,18 +4768,35 @@ struct ItemImageView: View {
                 AnimImageView(image: img,
                               mode: .scaleAspectFill)
             } else {
-                Rectangle()
-                    // 占位面走卡面令牌（同批改判：
-                    // 旧 Color.secondary 0.15 为无
-                    // 令牌散写、与空瓦/图区占位的
-                    // fillSubtle 族分叉）。
-                    .fill(T.fillSubtle)
-                    .overlay {
-                        Image(systemName: loader.failed
-                            ? "photo.badge.exclamationmark"
-                            : "photo")
-                            .foregroundStyle(.secondary)
+                // 占位面 = 卡面同源（fix_card_
+                // skeleton_face_color，用户
+                // 2026-11-29 定：卡类块骨架/
+                // 占位面颜色统一为卡面同一变
+                // 量）：默认支引卡面令牌
+                // T.contentBg；glassFace 支走
+                // 玻璃合成面单点 GlassComposite-
+                // Face（与 GlassCard 同一合成、
+                // 无边——边与裁切由所在卡面本
+                // 体承担）。沿革：初代 Color.
+                // secondary 0.15 散写 →
+                // fillSubtle 族（黑 3% 叠备忘
+                // 底、与白卡面异色成灰 patch，
+                // 用户截图实报）→ 本批收口。
+                Group {
+                    if glassFace {
+                        GlassCompositeFace(
+                            shape: Rectangle())
+                    } else {
+                        Rectangle()
+                            .fill(T.contentBg)
                     }
+                }
+                .overlay {
+                    Image(systemName: loader.failed
+                        ? "photo.badge.exclamationmark"
+                        : "photo")
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .clipped()
@@ -15840,7 +15865,10 @@ struct GalleryBlockView: View {
         // 瓦高固定 366 cover 裁切、圆角 22（线 1
         // #33——原先正方形瓦高差 200 量级）；点任
         // 一图进图片页；空图库出双占位瓦（高 366、
-        // 同缝、双底交替、标签随编辑态，#34）。
+        // 同缝、标签随编辑态，#34；双底交替已随
+        // fix_card_skeleton_face_color 退役——
+        // 两瓦同引卡面变量 T.contentBg，图标/
+        // 文案的 opacity 差为字形层、不属面色）。
         VStack(spacing: gridGap) {
         LazyVGrid(columns: [
             GridItem(.flexible(), spacing: gridGap),
@@ -15849,8 +15877,15 @@ struct GalleryBlockView: View {
             if items.isEmpty {
                 ForEach(0..<2, id: \.self) { ix in
                     tileCorners(ix, 2)
-                        .fill(ix == 0 ? T.fillSubtle
-                            : T.fillSubtle2)
+                        // 空瓦面 = 卡面同源
+                        // （fix_card_skeleton_
+                        // face_color：两瓦同引
+                        // T.contentBg；旧双底交
+                        // 替 fillSubtle/fill-
+                        // Subtle2 退役——叠备忘
+                        // 底成蓝灰 patch、与卡
+                        // 面异色，用户实报）。
+                        .fill(T.contentBg)
                         .frame(height: 366)
                         .overlay {
                             VStack(spacing: 4) {
@@ -15926,7 +15961,11 @@ struct GalleryBlockView: View {
         .foregroundStyle(T.textSecondary)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 44)
-        .background(T.fillSubtle, in:
+        // 操作条面随空瓦同收卡面变量（fix_
+        // card_skeleton_face_color：条与空瓦
+        // 同属画廊块未成图呈现面族、同引
+        // T.contentBg；旧 fillSubtle 退役）。
+        .background(T.contentBg, in:
             RoundedRectangle(
                 cornerRadius: Radius.cardS))
         // 图面命中单点（fix_image_area_tap_
@@ -17383,7 +17422,12 @@ struct CardBlockView: View {
                 // 与正文交界直角，内角规矩）。
                 .clipShape(CornerRect(tl: Radius.cardL,
                                       tr: Radius.cardL))
-                .background(T.borderSoft)
+                // 封面未成图衬底 = 卡面同源
+                // （fix_card_skeleton_face_
+                // color：与卡面 contentCard
+                // 同引 T.contentBg；旧
+                // borderSoft 衬底退役）。
+                .background(T.contentBg)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
@@ -17501,9 +17545,15 @@ struct CardBlockView: View {
     private var skeleton: some View {
         VStack(alignment: .leading, spacing: 0) {
             // 骨架封面子面按位取角（贴顶只圆上角、
-            // 交界直角，内角规矩）。
+            // 交界直角，内角规矩）。封面 = 图区
+            // 占位面、随卡面变量（fix_card_
+            // skeleton_face_color 改判
+            // T.contentBg）；下方三行为字形占位
+            // （面上的线条、非面本身）保留
+            // T.borderSoft——与面同色则骨架不
+            // 可见，定性见该批报告。
             CornerRect(tl: Radius.cardL, tr: Radius.cardL)
-                .fill(T.borderSoft)
+                .fill(T.contentBg)
                 .aspectRatio(2.4, contentMode: .fit)
             GeometryReader { geo in
                 VStack(alignment: .leading, spacing: 8) {
@@ -17755,7 +17805,11 @@ struct VideoBlockView: View {
         Group {
             if holder.failed {
                 RoundedRectangle(cornerRadius: Radius.cardS)
-                    .fill(T.borderSoft)
+                    // 占位面 = 卡面同源（fix_
+                    // card_skeleton_face_
+                    // color：同引 T.contentBg；
+                    // 旧 borderSoft 退役）。
+                    .fill(T.contentBg)
                     .aspectRatio(holder.aspect,
                                  contentMode: .fit)
                     .overlay {
@@ -17772,7 +17826,7 @@ struct VideoBlockView: View {
                         cornerRadius: Radius.cardS))
             } else {
                 RoundedRectangle(cornerRadius: Radius.cardS)
-                    .fill(T.borderSoft)
+                    .fill(T.contentBg)
                     .aspectRatio(holder.aspect,
                                  contentMode: .fit)
                     .overlay {
@@ -18323,9 +18377,12 @@ struct ImgTextBlockView: View {
     /// 入同一 ZStack，命中形与点按由面根
     /// imageFaceHit 单点声明、分流经 tapImg-
     /// TextFace（卡形态同入口）。视觉逐项保
-    /// 持：成图 AnimImageView fill 整幅、加载/
-    /// 失败 pressBg 占位、空 fillSubtle + photo
-    /// 图标，贴左只圆左角（按位取角）。
+    /// 持：成图 AnimImageView fill 整幅、占位
+    /// + photo 图标，贴左只圆左角（按位取
+    /// 角）。占位供色沿革：加载/失败 pressBg、
+    /// 空 fillSubtle → fix_card_skeleton_
+    /// face_color 改判全态同引卡面变量
+    /// T.contentBg（与卡面 contentCard 同源）。
     private func rowImageFace(width: CGFloat,
                               height: CGFloat)
         -> some View {
@@ -18338,10 +18395,10 @@ struct ImgTextBlockView: View {
                         || block.imageURL != nil {
                 CornerRect(tl: Radius.cardS,
                            bl: Radius.cardS)
-                    .fill(T.pressBg)
+                    .fill(T.contentBg)
             } else {
                 Rectangle()
-                    .fill(T.fillSubtle)
+                    .fill(T.contentBg)
                 Image(systemName: "photo")
                     .font(.system(size: f24))
                     .foregroundStyle(
@@ -18405,7 +18462,12 @@ struct ImgTextBlockView: View {
                 }
             } else {
                 Rectangle()
-                    .fill(T.fillSubtle)
+                    // 占位面 = 卡面同源（fix_
+                    // card_skeleton_face_
+                    // color：卡面 contentCard
+                    // 同引 T.contentBg；旧
+                    // fillSubtle 灰 patch 退役）。
+                    .fill(T.contentBg)
                     .frame(height: 160)
                 if block.fileId == nil
                     && block.imageURL == nil {
@@ -18663,7 +18725,11 @@ enum T {
     /// 内容卡底（Web --glass-content-bg：实色白/深灰，
     /// 编辑器内卡片专用，与浮层玻璃的半透底分开）。
     static var contentBg: Color { dyn(0xFFFFFF, 0x202024) }
-    /// 骨架/封面占位底（Web --border-color）。
+    /// 边色/分隔/骨架线条（Web --border-color）。
+    /// 沿革：旧兼作骨架/封面占位底——占位面已随
+    /// fix_card_skeleton_face_color 改引卡面
+    /// 变量（contentBg / 玻璃合成），本令牌现只
+    /// 供边框、分隔线与骨架文字线条（字形占位）。
     static var borderSoft: Color {
         dynA(0x000000, 0.05, 0xFFFFFF, 0.10)
     }
@@ -18675,13 +18741,14 @@ enum T {
     static var fillHover: Color {
         dynA(0x7F7F7F, 0.06, 0x7F7F7F, 0.06)
     }
-    /// 微填充（Web --fill-subtle：图文行图区/空瓦底）。
+    /// 微填充（Web --fill-subtle：斜杠链接输入框
+    /// 底）。沿革：旧兼作图文行图区/空瓦占位底，
+    /// 已随 fix_card_skeleton_face_color 改引
+    /// 卡面变量 contentBg、本令牌退出占位面；
+    /// 其 2 号变体（空瓦右格底）同批零消费、已
+    /// 删除（Web --fill-subtle-2 同步删除）。
     static var fillSubtle: Color {
         dynA(0x000000, 0.03, 0xFFFFFF, 0.04)
-    }
-    /// 微填充 2（Web --fill-subtle-2：空瓦右格底）。
-    static var fillSubtle2: Color {
-        dynA(0x000000, 0.02, 0xFFFFFF, 0.03)
     }
     static var quoteBar: Color {
         dynA(0x005BBB, 0.62, 0x72B7FF, 0.72)
@@ -18993,19 +19060,44 @@ struct GlassCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                RoundedRectangle(cornerRadius: radius)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: radius)
-                            .fill(control ? T.glassControlTint
-                                  : T.glassTint)
-                    }
+                // 合成式本体在 GlassCompositeFace
+                // 单点（fix_card_skeleton_face_
+                // color 抽出：本修饰器与首页封面
+                // 占位共用同一合成、杜绝手写栈
+                // 回潮，GL80 单点纪律随迁该件）。
+                GlassCompositeFace(
+                    shape: RoundedRectangle(
+                        cornerRadius: radius),
+                    control: control)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: radius)
                     .strokeBorder(T.glassBorder, lineWidth: 0.5)
             }
             .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+/// 玻璃合成面单点（fix_card_skeleton_face_color
+/// 抽出）：「面纱 + 罩层」的合成式只此一处定义
+/// ——GlassCard 本体与首页封面占位（ItemImageView
+/// 的 glassFace 支）共用同一合成，占位面不另起
+/// 一色、也不手写第二份栈（GL80 玻璃栈单点纪
+/// 律的落点随迁本件：全 App Material 采样层仍
+/// 恰本件 + OverlayCard 两处）。形态与旧
+/// GlassCard 内联式逐项等价：材质形 + 罩层形
+/// 作其 overlay；罩层档位由 control 分派（内
+/// 容面走内容罩层令牌、控件面走控件罩层令牌，
+/// 与 GlassCard 旧三元同义）。
+struct GlassCompositeFace<S: Shape>: View {
+    let shape: S
+    var control: Bool = false
+    var body: some View {
+        shape.fill(.ultraThinMaterial)
+            .overlay {
+                shape.fill(control ? T.glassControlTint
+                                   : T.glassTint)
+            }
     }
 }
 
@@ -22819,7 +22911,8 @@ struct ListView: View {
                 ItemImageView(
                     fileId: pair.0,
                     urlString: pair.1,
-                    library: library)
+                    library: library,
+                    glassFace: true)
                     .frame(width: geo.size.width,
                            height: geo.size.height)
             }
@@ -23053,7 +23146,8 @@ struct ListView: View {
                         ItemImageView(
                             fileId: pair.0,
                             urlString: pair.1,
-                            library: library)
+                            library: library,
+                            glassFace: true)
                             .frame(width: geo.size.width,
                                    height: geo.size.height)
                     }

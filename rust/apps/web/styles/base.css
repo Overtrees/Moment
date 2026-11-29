@@ -190,7 +190,7 @@
     .weather-city { font-size: var(--font-12); color: var(--text-secondary); line-height: 1.2; }
 .img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; margin-bottom: 6px; }
     .img-card:last-child { margin-bottom: 0; }
-    .img-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--border-color); -webkit-touch-callout: none; border-radius: var(--radius-32) 32px 0 0; corner-shape: round; }
+    .img-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--glass-content-bg); -webkit-touch-callout: none; border-radius: var(--radius-32) 32px 0 0; corner-shape: round; }
     .img-body { padding: 10px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .img-text { flex: 1; min-width: 0; }
     .img-text .t { font-size: 0.9375rem; font-weight: 650;  }
