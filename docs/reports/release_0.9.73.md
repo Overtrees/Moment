@@ -64,3 +64,16 @@
 11. **EDT-68 分割线目检**（分割线线）：图文卡空态图区底缘横线、图文行无图态图半右缘竖线、链接/音乐卡封面占位态底缘线、音乐骨架封面底缘线——无图态恒可见、加图后线消失以图边为界；Web 同四面同式同窗抽判。
 12. **首页字重/搜索图标目检**（首页线）：标题族字重 650 观感（行卡/图文卡/方卡/图文方卡四面）、搜索图标大小（收起 20/展开 18）与 Web 对齐观感、回列封面无空占位闪（与 EDT-62 重进格同窗抽判）。
 13. **M3c 运维三景 + 手测**（M3c 线）：safe_mode_drill / ops_command_drill / cache_clear_drill 各跑一遍全绿；运维命令手测一轮（preview→issue→status→revoke、TTL 到期收口抽查）；安全模式受限集九件抽查（rescue_open_readonly 在集内可用、退出方向动作不在集）；**bridge_status 实读 manifestHash == f03d9c45b2cd92b61f349aa303bc757e082ae6f31c7bcbd9503812bafe5eed84**。
+
+## 五、组版续行补记（2026-11-29 10:04 用户批准 tree 构建后执行）
+
+- **tree 冒烟 ALL GREEN**：smoke_ios.sh 全量（cargo test 全仓 ok → FFI 重建 → build → verify_ios）在 rel0973fix @ 5a4ee27 一次全过——verify_ios **801 ✓ / 0 ✗、ALL PASS（incl [90][91][92][93]）**；本地合并树的 2 红（ipa 陈旧 + 产物语言包）随 tree 新构建自清。前任修复笔 5a4ee27（M3c 三景步表整块搬移入 BridgeScenarios）经本轮全量真编译证实成立（bridge_scenarios.o 产出、链接与打包成功）；本续行无新增编译错误暴露。
+- **ipa 已交付**：Moment-0.9.73.ipa，**12,441,901 B / md5 5d24b85c38709a30282611fcebb164f4 / 无 PlugIns**，拉回 ~/workspace/your_files/ 时 md5 与 tree 原件逐值对齐。
+- **probe_img_firstframe ④⑤ 实跑（tree、服务本版 dist）**：全探针 4 过 2 红——①③⑤ 过；**② 红**（重进观察窗内无 src 的 img 插入 2 次）、**④ 红**（回列封面空占位 div.img-cover 插入 1 次）。诊断变体逐节点归因（非探针伪影，proven）：④ 的占位 div 在回列 t≈392ms 于 .img-card 内插入、约 3ms 后被带 src 的 img.img-cover 替换；② 的两张无 src img 在重进 t≈1208ms 分别落 .atomic 与 .itc-img-wrap 两媒体面、约 9–11ms 后被带 src 版本替换。定性：CoverImg/BlobMedia 并入共享缓存后，种子未在首帧渲染前同步生效——首帧仍先出空面、隔一跳反应式填充（无 .atomic-placeholder、图面随即直达，故 ①③⑤ 过）。与首页线「同步种子」设计口径有差，处置（随版带账 / 另立修复线）待主线裁。
+- **Web 构建与 §8（部署待裁）**：tree 构建戳 **e13c480141**、AF **1b712f6911**，dist 已拉回本地（storage-worker 在位、五语齐、md5 对齐）；verify_rustweb 对本 dist **仅 §8 一红、其余全绿**（§34/§35/§36 新节全过）：**wasm 4,239,879 B 超预算 4,236,535 共 3,344 B**。逐项归因：对 0.9.72 生产 wasm 4,232,352 的增量 **+7,527 B 全归首页线**——本批唯一触 Web Rust 代码的改动即 CoverImg 并入共享管线（list.rs/blocks.rs）；分割线仅 CSS、面色差与原子集 Web 侧零 Rust 改动；两端同为 tree 钉版 rustc 1.99.0 实测、非编译器漂移。按组版纪律**预算不自改**：部署与推送停在本节，待裁定（0.9.72 先例 = 归因后独立笔续加预算、再部署）。
+- **中继重部署**：组版段已办结（前任回报：部署前后 list-tools 37 → 43 件、M3c 六件新工具全在），本续行引用该事实、不重复部署。
+
+### 留账
+
+- **教训（沉淀）：verify 绿 ≠ 可编译**——M3c 三景步表六函数误置 BridgeCreateSettleParser 段内，文本断言全绿、从未真编译，tree 首编才暴露 cannot find in scope（修复笔 5a4ee27）。规矩：桥场景类大文件落码线交付前，应在 tree 做一次编译级自检（至少涉事文件遍次真编译）再交组版，不以文本断言绿替代。
+- **待裁两项**：① §8 预算（+3,344 B 超限、归因见上）；② 探针 ②④ 首帧种子时序差（归因见上）。两项裁定后余步（Web 部署 → verify_live → PAT 推送 → CONTEXT 戳记笔 → MEMORY「Web 生产现行」条更新）按 §三口径续走；MEMORY 该条在部署落地前不预改（现行仍 0.9.72 戳 f1f285f2d8）。
