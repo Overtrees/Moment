@@ -4,10 +4,18 @@
 //! 语义不变、不被隔离放宽；隔离区合并去重与导出附带。
 
 use moment_core::migrate::{merge_quarantine, normalize_stock_value, normalize_value};
-use moment_core::{
-    read_backup_zip_migrated, write_backup_zip_with_quarantine, BackupFile, Manifest,
-};
+use moment_core::{write_backup_zip_with_quarantine, BackupFile, Manifest};
 use serde_json::{json, Value};
+
+/// 收集 sink 解析（测试便利层）：迁移通道流式读，附件在
+/// sink 侧集成内存字节。
+fn parse_migrated(
+    bytes: &[u8],
+) -> (moment_core::BackupPackage<Vec<u8>>, moment_core::MigrationStats) {
+    let mut sink = moment_core::CollectingSink;
+    moment_core::read_backup_zip_migrated_from(std::io::Cursor::new(bytes), &mut sink)
+        .unwrap()
+}
 
 fn good_memo(id: &str, text: &str) -> Value {
     json!({
@@ -219,7 +227,7 @@ fn quarantine_rides_backup_export_and_import_ignores_it() {
     assert_eq!(content, quarantine_doc);
     drop(entry);
     // 再导入：条目被忽略、好篇正常导入。
-    let (pkg, _) = read_backup_zip_migrated(&bytes).expect("导入应成功");
+    let (pkg, _) = parse_migrated(&bytes);
     assert_eq!(pkg.backup.memos.len(), 1);
     assert_eq!(pkg.backup.memos[0].id.as_str(), "good-a");
 }

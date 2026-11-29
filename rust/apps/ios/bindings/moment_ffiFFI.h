@@ -306,11 +306,6 @@ void uniffi_moment_ffi_fn_method_momentlibrary_export_backup(void*_Nonnull ptr, 
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_import_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_IMPORT_BACKUP_OWN
-#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_IMPORT_BACKUP_OWN
-RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_import_backup_own(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 uint64_t uniffi_moment_ffi_fn_method_momentlibrary_library_hash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -354,11 +349,6 @@ void uniffi_moment_ffi_fn_method_momentlibrary_upsert_memo_json(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_validate_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP_OWN
-#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP_OWN
-RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_validate_backup_own(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_FUNC_MD_CLASSIFY
@@ -738,12 +728,6 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_IMPORT_BACKUP_OWN
-#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_IMPORT_BACKUP_OWN
-uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_import_backup_own(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_LIBRARY_HASH
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(void
@@ -795,12 +779,6 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP_OWN
-#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_VALIDATE_BACKUP_OWN
-uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup_own(void
     
 );
 #endif

@@ -2,7 +2,7 @@
 //! （version 1）。去兼容第五步（D1，用户拍板）起备份格式定为
 //! Rust 原生形：模型即格式——导出由模型直出序列化，导入先经
 //! core::migrate 迁移通道把旧形态归一再入模型（入口见
-//! backup_zip::read_backup_zip_migrated）。avatars 的结构不
+//! backup_zip::read_backup_zip_migrated_from）。avatars 的结构不
 //! 建模、原样透传——它是首页/编辑页头像功能的数据通道，不属
 //! 兼容层（用户硬约束，不得误伤）。
 

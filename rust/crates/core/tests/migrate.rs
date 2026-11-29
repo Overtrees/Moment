@@ -8,8 +8,18 @@ use moment_core::migrate::{
     dry_run_value, manifest_parse_lenient, normalize_manifest_value, normalize_value,
     MigrationStats,
 };
-use moment_core::{read_backup_zip_migrated, BackupFile, Manifest};
+use moment_core::{BackupFile, Manifest};
 use serde_json::{json, Value};
+
+/// 收集 sink 解析（测试便利层）：迁移通道流式读，附件在
+/// sink 侧集成内存字节。
+fn parse_migrated(
+    bytes: &[u8],
+) -> (moment_core::BackupPackage<Vec<u8>>, MigrationStats) {
+    let mut sink = moment_core::CollectingSink;
+    moment_core::read_backup_zip_migrated_from(std::io::Cursor::new(bytes), &mut sink)
+        .unwrap()
+}
 
 /// 全旧形态夹具。doc 下标即断言坐标（见各用例注释）。
 fn legacy_backup() -> Value {
@@ -432,7 +442,7 @@ fn stock_scan_fixtures() {
         };
         // 验收 ZIP 经迁移通道读（D2 入口）：stats 即归一命中，
         // 通道读通本身就是旧形态可归一的回归证据。
-        let (_pkg, stats) = read_backup_zip_migrated(&bytes).unwrap();
+        let (_pkg, stats) = parse_migrated(&bytes);
         println!(
             "scan {name}: {} | census {}",
             stats.summary(),

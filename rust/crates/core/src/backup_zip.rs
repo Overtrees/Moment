@@ -1,57 +1,116 @@
 //! 备份 ZIP 的读写：包结构 = memos.json + manifest.json +
-//! attachments/<id> 原始字节。体积限额按读取面分级（见
-//! [`BackupReadPolicy`]）：外来文件沿用原版校验限额（条目
-//! 3000 / 单文件 50MiB / 解压总量 200MiB）防解压炸弹；自产
-//! 包（桥快照铸造/回读/恢复）不限额——限额若加在自产面，
-//! 库长过限额当天导出与快照即被自己的校验拒（2026-11-29
-//! 桥验收实证：52MiB 自产 zip 回读 TooLarge、全部写前快照
-//! 门瘫痪，见 docs/reports/fix_backup_zip_cap.md）。
-//! 旧「整包 50MiB」限额已删：压缩后字节数不是风险维度
-//! （字节在调用方已整段驻留内存，膨胀风险由解压总量计
-//! 账单独管），且它正是顶穿点。
+//! attachments/<id> 原始字节。
+//!
+//! 读取面口径（用户 2026-11-29 裁定组）：**不设任何体积
+//! 限额、防爆不靠体积门**——条目数、单文件大小、解压总
+//! 量、整包字节全不限，导入只剩结构校验（zip 格式、必
+//! 备条目、模型解析、迁移归一）；防解压炸弹靠解析的内
+//! 存模型本身：解析器从文件/游标**增量读**，逐条目以有
+//! 界缓冲解码，附件字节边解边交给调用方的
+//! [`AttachmentSink`]（原生落暂存文件），解析器自身不
+//! 持有任何附件字节——小包解出 GiB 级内容也只占一格
+//! 缓冲的内存。解压总量与条目数只**计账**（见
+//! [`BackupStats`]，供导入统计与 Diag），不作拒绝判据。
+//!
+//! 沿革：旧「整包 50MiB」限额长在读侧，库长过限额当天
+//! 自产 zip 回读即被自己的校验拒（2026-11-29 桥验收实
+//! 证：52MiB 自产 zip 回读 TooLarge、全部写前快照门瘫
+//! 痪、用户备份只出不进）；当日先按出处分级（外来保留
+//! 解压炸弹三限、自产不限），同日用户改判三限全删 +
+//! 防爆从根解决——分级（BackupReadPolicy）与自产专用
+//! 读面随之整组退役，整包驻留的解析模型同批换成流式
+//! （见 docs/reports/fix_backup_zip_cap.md §六）。
+//!
+//! 驻留边界（如实登记）：memos.json / manifest.json 两
+//! 个文本条目整条读入内存（备忘文本量级，结构累积的对
+//! 象本体）；附件永不整包驻留。写侧（write_backup_zip）
+//! 仍是整包内存构建——导出是用户主动触发的单向产出、
+//! 不构成校验门，其流式化另行留账（报告 §六）。
 //! 本模块只依赖 zip 的 deflate（纯 Rust 后端），可在 wasm 目标
 //! 下编译——Web 端与原生端共用同一套包格式代码。
 
 use std::collections::BTreeMap;
-use std::io::{Cursor, Read, Write};
+use std::io::{Cursor, Read, Seek, Write};
 
 use crate::backup::{BackupFile, Manifest};
 use crate::migrate::MigrationStats;
 
-/// 外来文件限额（仅 [`BackupReadPolicy::External`] 生效）：
-/// 解压炸弹防线——条目数、单条目解压后大小、全部内容解压
-/// 后总量。内存里成包的体积与库本体同阶，这三项管的是
-/// 「小文件解压成大内存」的放大比，不是库的合法规模。
-pub const MAX_ENTRIES: usize = 3000;
-pub const MAX_ENTRY_BYTES: u64 = 50 * 1024 * 1024;
-pub const MAX_EXPANDED_BYTES: u64 = 200 * 1024 * 1024;
-
-/// 备份包读取面分级：同一个解析器、两套限额口径，按包的
-/// 出处在调用点声明，不按内容猜。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BackupReadPolicy {
-    /// 外来文件（用户经文件选择器导入的备份，来源不可
-    /// 信）：全套限额生效。
-    External,
-    /// 自产包（本应用经同一构建器写出、存放在应用沙盒
-    /// 内的桥快照）：不限额。自产包的体积由库本体决定，
-    /// 读不回自产包等于备份/快照功能随库增长自动失效。
-    Own,
+/// 解码计账（只记不拦）：条目总数、全部条目解压字节总
+/// 量、附件解压字节量，随解析增量累积，供导入统计与
+/// Diag 报数。任何数值都不作拒绝判据——全仓不存在以
+/// 体积拒绝导入的分支。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BackupStats {
+    /// zip 内条目总数（含非附件条目）。
+    pub entries: usize,
+    /// 实际解压读出的字节总量（文本条目 + 附件）。
+    pub expanded_bytes: u64,
+    /// 附件条目数。
+    pub attachments: usize,
+    /// 附件解压字节量。
+    pub attachment_bytes: u64,
 }
 
-impl BackupReadPolicy {
-    fn enforces_limits(self) -> bool {
-        matches!(self, BackupReadPolicy::External)
+/// 附件接收端：解析器逐条目把解码流交给 sink，sink 决
+/// 定落点（暂存文件 / 计数丢弃 / 收集成内存），解析器
+/// 自身不持有任何附件字节。契约：`store` 必须把
+/// `reader` 读尽——读尽时 zip 层完成该条目的 CRC 校
+/// 验，损坏在此报错、整包解析失败。
+pub trait AttachmentSink {
+    /// sink 交回的附件句柄（暂存文件引用 / 字节数 /
+    /// 字节本体等），随包带回调用方。
+    type Output;
+    fn store(&mut self, id: &str, reader: &mut dyn Read) -> Result<Self::Output>;
+}
+
+/// 计数 sink：边解边计数、字节即弃——校验/计数面专用。
+/// 解码全程只有 io::copy 的一格缓冲在内存里。
+#[derive(Debug, Default)]
+pub struct CountingSink {
+    /// 已过的附件条目数。
+    pub files: usize,
+    /// 已过的附件字节总量。
+    pub bytes: u64,
+}
+
+impl AttachmentSink for CountingSink {
+    type Output = u64;
+    fn store(&mut self, _id: &str, reader: &mut dyn Read) -> Result<u64> {
+        let n = std::io::copy(reader, &mut std::io::sink())?;
+        self.files += 1;
+        self.bytes += n;
+        Ok(n)
+    }
+}
+
+/// 收集 sink：附件整条读入内存（小包消费方与测试用；
+/// Web 应用导入的落点是 OPFS 逐份写文件、其 persist 层
+/// 当前以整份字节为输入单位，故走本 sink——口径差登
+/// 记见报告 §六）。解析仍逐条目增量，只是字节在 sink
+/// 侧累积。
+#[derive(Debug, Default, Clone, Copy)]
+pub struct CollectingSink;
+
+impl AttachmentSink for CollectingSink {
+    type Output = Vec<u8>;
+    fn store(&mut self, _id: &str, reader: &mut dyn Read) -> Result<Vec<u8>> {
+        let mut buf = Vec::new();
+        reader.read_to_end(&mut buf)?;
+        Ok(buf)
     }
 }
 
 /// 一个完整解析校验过的备份包。manifest 已建模（第五步）：
 /// 读入即 `Manifest` 模型、写出由模型序列化，原文透传退役。
+/// 附件以 sink 交回的句柄 `T` 承载（暂存文件引用 / 字节
+/// 数 / 字节本体），包本体不预设附件在内存里。
 #[derive(Debug, Clone, PartialEq)]
-pub struct BackupPackage {
+pub struct BackupPackage<T> {
     pub backup: BackupFile,
     pub manifest: Manifest,
-    pub attachments: BTreeMap<String, Vec<u8>>,
+    pub attachments: BTreeMap<String, T>,
+    /// 解析期计账（只记不拦，见 [`BackupStats`]）。
+    pub stats: BackupStats,
 }
 
 #[derive(Debug)]
@@ -60,9 +119,6 @@ pub enum BackupZipError {
     Json(serde_json::Error),
     Io(std::io::Error),
     MissingEntry(&'static str),
-    /// 超限说明在构造点按限额常量拼成完整句子（哪个维度、
-    /// 上限多少），调用方原样透出即为用户可读错误。
-    TooLarge(String),
 }
 
 impl std::fmt::Display for BackupZipError {
@@ -72,7 +128,6 @@ impl std::fmt::Display for BackupZipError {
             BackupZipError::Json(e) => write!(f, "json: {e}"),
             BackupZipError::Io(e) => write!(f, "io: {e}"),
             BackupZipError::MissingEntry(n) => write!(f, "backup missing entry: {n}"),
-            BackupZipError::TooLarge(w) => write!(f, "backup too large: {w}"),
         }
     }
 }
@@ -95,52 +150,45 @@ impl From<std::io::Error> for BackupZipError {
 
 pub type Result<T> = std::result::Result<T, BackupZipError>;
 
-/// 解析并校验一个备份 ZIP 的全部内容（主线口径：memos.json
-/// 与 manifest.json 须为现行原生形，旧形态在此解析失败）。
-/// 校验不过，调用方一行数据都不该动。旧备份走
-/// [`read_backup_zip_migrated`]（D2 迁移通道入口）。
-pub fn read_backup_zip(bytes: &[u8]) -> Result<BackupPackage> {
-    Ok(read_package(bytes, false, BackupReadPolicy::External)?.0)
+/// 流式解析并校验一个备份 ZIP 的全部内容（主线口径：
+/// memos.json 与 manifest.json 须为现行原生形，旧形态在
+/// 此解析失败）。`src` 是文件或游标（增量读，不整包驻
+/// 留）；附件逐条目以解码流交给 `sink`，解析器不持有附
+/// 件字节。校验不过，调用方一行数据都不该动。旧备份走
+/// [`read_backup_zip_migrated_from`]（D2 迁移通道入口）。
+pub fn read_backup_zip_from<R: Read + Seek, S: AttachmentSink>(
+    src: R,
+    sink: &mut S,
+) -> Result<BackupPackage<S::Output>> {
+    Ok(read_package(src, false, sink)?.0)
 }
 
-/// 经迁移通道解析一个备份 ZIP：memos.json 与 manifest.json
-/// 先以原始 JSON 过 core::migrate 归一（旧形态只在此处
-/// 合法），再交模型解析；返回包与归一命中统计。用户导入
-/// 备份的唯一入口（去兼容第三步 D2 / 第四步收紧 / 第五步
-/// manifest 建模）。
-pub fn read_backup_zip_migrated(
-    bytes: &[u8],
-) -> Result<(BackupPackage, MigrationStats)> {
-    let (pkg, stats) = read_package(bytes, true, BackupReadPolicy::External)?;
+/// 经迁移通道流式解析一个备份 ZIP：memos.json 与
+/// manifest.json 先以原始 JSON 过 core::migrate 归一
+/// （旧形态只在此处合法），再交模型解析；返回包与归一
+/// 命中统计。用户导入备份的唯一入口（去兼容第三步 D2 /
+/// 第四步收紧 / 第五步 manifest 建模）。
+pub fn read_backup_zip_migrated_from<R: Read + Seek, S: AttachmentSink>(
+    src: R,
+    sink: &mut S,
+) -> Result<(BackupPackage<S::Output>, MigrationStats)> {
+    let (pkg, stats) = read_package(src, true, sink)?;
     Ok((pkg, stats.unwrap_or_default()))
 }
 
-/// 自产包的迁移通道读（[`BackupReadPolicy::Own`]）：桥快照
-/// 的回读校验与按快照恢复专用——包由本应用自产、存沙盒
-/// 内，出处可信，不设体积限额。除限额面外与
-/// [`read_backup_zip_migrated`] 逐项同口径（结构校验、旧
-/// 形态归一、validate-then-swap 的校验全量不变）。
-pub fn read_backup_zip_migrated_own(
-    bytes: &[u8],
-) -> Result<(BackupPackage, MigrationStats)> {
-    let (pkg, stats) = read_package(bytes, true, BackupReadPolicy::Own)?;
-    Ok((pkg, stats.unwrap_or_default()))
-}
-
-fn read_package(
-    bytes: &[u8],
+fn read_package<R: Read + Seek, S: AttachmentSink>(
+    src: R,
     migrated: bool,
-    policy: BackupReadPolicy,
-) -> Result<(BackupPackage, Option<MigrationStats>)> {
-    let limited = policy.enforces_limits();
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
-    if limited && archive.len() > MAX_ENTRIES {
-        return Err(BackupZipError::TooLarge(format!(
-            "entry count over the {MAX_ENTRIES}-entry limit"
-        )));
-    }
+    sink: &mut S,
+) -> Result<(BackupPackage<S::Output>, Option<MigrationStats>)> {
+    let mut archive = zip::ZipArchive::new(src)?;
+    let mut stats = BackupStats {
+        entries: archive.len(),
+        ..BackupStats::default()
+    };
 
-    let memos_json = read_entry(&mut archive, "memos.json", limited)?;
+    let memos_json = read_entry(&mut archive, "memos.json")?;
+    stats.expanded_bytes += memos_json.len() as u64;
     let (backup, mut mig_stats) = if migrated {
         let mut value: serde_json::Value = serde_json::from_slice(&memos_json)?;
         let stats = crate::migrate::normalize_value(&mut value);
@@ -149,7 +197,8 @@ fn read_package(
         (serde_json::from_slice(&memos_json)?, None)
     };
 
-    let manifest_bytes = read_entry(&mut archive, "manifest.json", limited)?;
+    let manifest_bytes = read_entry(&mut archive, "manifest.json")?;
+    stats.expanded_bytes += manifest_bytes.len() as u64;
     let manifest: Manifest = if let Some(stats) = mig_stats.as_mut() {
         let mut value: serde_json::Value = serde_json::from_slice(&manifest_bytes)?;
         crate::migrate::normalize_manifest_value(&mut value, stats);
@@ -158,8 +207,7 @@ fn read_package(
         serde_json::from_slice(&manifest_bytes)?
     };
 
-    let mut attachments: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-    let mut expanded: u64 = memos_json.len() as u64 + manifest_bytes.len() as u64;
+    let mut attachments: BTreeMap<String, S::Output> = BTreeMap::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
         let name = entry.name().to_string();
@@ -167,22 +215,17 @@ fn read_package(
             if id.is_empty() {
                 continue;
             }
-            if limited && entry.size() > MAX_ENTRY_BYTES {
-                return Err(BackupZipError::TooLarge(format!(
-                    "attachment over the {} MiB per-file limit",
-                    MAX_ENTRY_BYTES / 1024 / 1024
-                )));
-            }
-            let mut buf = Vec::new();
-            entry.read_to_end(&mut buf)?;
-            expanded += buf.len() as u64;
-            if limited && expanded > MAX_EXPANDED_BYTES {
-                return Err(BackupZipError::TooLarge(format!(
-                    "expanded content over the {} MiB limit",
-                    MAX_EXPANDED_BYTES / 1024 / 1024
-                )));
-            }
-            attachments.insert(id.to_string(), buf);
+            // 解码流先过计账读头再进 sink：字节计数在解
+            // 决面单点累积，与 sink 落点无关、只记不拦。
+            let mut counted = CountingReader {
+                inner: &mut entry,
+                count: 0,
+            };
+            let out = sink.store(id, &mut counted)?;
+            stats.attachment_bytes += counted.count;
+            stats.expanded_bytes += counted.count;
+            stats.attachments += 1;
+            attachments.insert(id.to_string(), out);
         }
     }
 
@@ -191,9 +234,24 @@ fn read_package(
             backup,
             manifest,
             attachments,
+            stats,
         },
         mig_stats,
     ))
+}
+
+/// 计账读头：包在条目解码流外层，只数流过的字节。
+struct CountingReader<'a> {
+    inner: &'a mut (dyn Read + 'a),
+    count: u64,
+}
+
+impl Read for CountingReader<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.count += n as u64;
+        Ok(n)
+    }
 }
 
 /// 隔离区条目名：存量加载隔离出的结构坏篇原文随备份导出
@@ -248,19 +306,12 @@ fn write_backup_zip_impl(
     Ok(cursor.into_inner())
 }
 
-fn read_entry(
-    archive: &mut zip::ZipArchive<Cursor<&[u8]>>,
+fn read_entry<R: Read + Seek>(
+    archive: &mut zip::ZipArchive<R>,
     name: &'static str,
-    limited: bool,
 ) -> Result<Vec<u8>> {
     match archive.by_name(name) {
         Ok(mut entry) => {
-            if limited && entry.size() > MAX_ENTRY_BYTES {
-                return Err(BackupZipError::TooLarge(format!(
-                    "{name} over the {} MiB per-file limit",
-                    MAX_ENTRY_BYTES / 1024 / 1024
-                )));
-            }
             let mut buf = Vec::new();
             entry.read_to_end(&mut buf)?;
             Ok(buf)
