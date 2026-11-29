@@ -88,6 +88,17 @@ verify 红集对账零新红）。
 - B14（末批）：段 15+16 EditorModel → MomentEditorModel.swift。最高
   （4,151 行单类、状态共享最密），全文件其余段落定后最后动。
 
+**批序补记（2026-11-29 用户裁定：样式变量与图标集各独立成文件、做
+全局统一环境）**：
+① 样式变量单源 = B7 的 MomentTokens.swift，定位升为全局样式环境
+（令牌 + 玻璃族全量收于此、消费面只引此源）；
+② 图标集新增独立批 → MomentIcons.swift（全局图标环境单源），批位
+在 B7 前后按图标现状普查的耦合定，普查为该批第一步（现图标定义散
+在大文件段内、无独立文件）；
+③ 形态参照 = Web 既有 styles/tokens.css + src/icons.rs；
+④ 两批均须带「消费面全量收口 + 散落字面量零残留」断言（与下述
+七项准入并行）。
+
 每批固定动作（准入清单，缺一不落码）：
 1. 段耦合普查：verify_ios.sh 中该段符号提及数 + 全部 `$SRC` 取段点列全。
 2. 段文本哈希搬移：迁出前后段 sha256 恒等；原文件 diff 只删不增
@@ -138,18 +149,18 @@ verify 红集对账零新红）。
   - I5 CJK 门：FUNC_SPANS 函数段归类由「仅 MomentApp.swift」改判
     为全文件计算（cityToCn/caiyunCondition 随迁归类，81 条字面量
     恢复归类）；seedMemos 段仍仅 MomentApp.swift；值集豁免不变。
-  - 新增组 [90] GS90：GS90-1 迁出单点 + 原文件段锚零残留；
-    GS90-2 构建接线（37 遍 + weather.o ×2 + primary 在位）；
-    ALL PASS 清单同步 [90]。
-- 负对照三件实跑恰红：① 摘除一遍次级登记 → DT46-6 + GS90-2 红；
-  ② `final class WeatherService` 回植 MomentApp.swift → GS90-1 红；
+  - 新增组 [93] GS93：GS93-1 迁出单点 + 原文件段锚零残留；
+    GS93-2 构建接线（37 遍 + weather.o ×2 + primary 在位）；
+    ALL PASS 清单同步 [93]。
+- 负对照三件实跑恰红：① 摘除一遍次级登记 → DT46-6 + GS93-2 红；
+  ② `final class WeatherService` 回植 MomentApp.swift → GS93-1 红；
   ③ MomentWeather.swift 内 cityToCn 段外植入未归类 CJK 字面量 →
   I5 红。还原后复绿。
 - 对账（本机，基线主仓 792 ✓ / 2 ✗ 产物陈旧类）：本批 worktree
   785 ✓ / 7 ✗——6 红为新 worktree 无构建产物的环境类（ipa 不存在/
   Assets.car/开屏向量 ×2/语言包/SG49-4，与历批新 worktree 同类），
   1 红 B16-24 为外部并发变更（见留账），与本批改动面无交集；
-  本批涉及的全部锁（计数 8 处、改指 4 组、I5、DT46-6、GS90）全绿。
+  本批涉及的全部锁（计数 8 处、改指 4 组、I5、DT46-6、GS93）全绿。
 
 ## 四之二、接手复核补记（2026-11-29，前任线中断后由接手线复核办结）
 
@@ -165,15 +176,15 @@ verify 红集对账零新红）。
   本批 785 ✓ / 7 ✗；**红集逐字一致**（6 红产物缺失类 + B16-24 外部
   漂移，两侧同红、与本批无交集）；绿集差集恰为预期 8 行——计数锁
   ok 串 36→37 改判 6 条（CS88/PD71-4/PD72-3/SB-2/TM85-4/X50-7）
-  + 新增 GS90-1/GS90-2。棘轮两侧逐字一致 CNT=406 / PRES=1408 /
+  + 新增 GS93-1/GS93-2。棘轮两侧逐字一致 CNT=406 / PRES=1408 /
   FLOOR=34，零增量。
   注：B16-24 的 connector 腿按仓相对路径解析连接器，基线 worktree
   须与主仓同置 ~/workspace 下才同口径（置 /tmp 时该腿 absent 跳过、
   呈假绿），后续各批双跑对账照此办理。
 - 负对照接手复跑两件（/tmp 副本突变）：回植
-  `final class WeatherService` 入 MomentApp.swift → GS90-1 恰红；
+  `final class WeatherService` 入 MomentApp.swift → GS93-1 恰红；
   摘除 build-app2.sh 一遍 MomentWeather.swift 次级登记（37→36）
-  → GS90-2 恰红。还原口径与前任记录一致。
+  → GS93-2 恰红。还原口径与前任记录一致。
 
 ## 五、留账
 
