@@ -1312,10 +1312,13 @@ if grep '^\.img-page-content {' "$WEB/styles/panels.css" | grep -q 'padding-left
 # docs/reports/diag_reachback_attribution.md），用户
 # 裁定双端同步扩容 2000；任一端漂移即红（与
 # verify_ios [12] J12-2 同锁对侧）。
+# 取源沿革：DiagLog 原在 MomentApp.swift，上帝文件
+# 拆分 B4（fbcac00）整段迁 MomentDiag.swift 时
+# verify_ios 已改指、本脚本此行漏改，8c143c5 的 CI
+# 复跑（账号 flagged 后首跑）即因此空提取假红——
+# 2026-11-29 改指 MomentDiag.swift，锁值不变
+# （定因见 docs/reports/ci_diag_8c143c5.md）。
 WEBCAP=$(grep -oE 'const CAP: usize = [0-9]+' "$WEB/src/diag.rs" | grep -oE '[0-9]+$')
-# 取段沿革：DiagLog 段已随上帝文件拆分 B4 迁
-# MomentDiag.swift，本行改指新文件、锁值不变
-#（0.9.75 Web 部署时补改，拆分链漏改的消费方）。
 NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag.swift" | grep -oE '[0-9]+$' | head -1)
 [ "$WEBCAP" = "2000" ] || bad "Web diag CAP 应为 2000（现 $WEBCAP）"
 [ "$NATIVECAP" = "2000" ] || bad "原生 DiagLog 当天环上限应为 2000（现 $NATIVECAP）"
