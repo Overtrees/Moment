@@ -279,6 +279,18 @@ struct BridgeSettingsView: View {
                             }
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
+                            // 横向留白内移（用户
+                            // 2026-11-29 补充裁定）：
+                            // ScrollView 横向贴满卡
+                            // 内宽、右缘贴卡右内缘，
+                            // 行内容左右留白改由内容
+                            // 栈自担——与原外层横向
+                            // padding 16 逐值恒等，
+                            // 行视觉位置与滚动范围
+                            // 不变；指示器（已隐藏）
+                            // 的结构落点随之回到卡
+                            // 右内缘、不再悬压内容。
+                            .padding(.horizontal, 16)
                         }
                         // 滚动指示器隐藏（用户
                         // 2026-11-29 截图指认：内滚
@@ -288,7 +300,6 @@ struct BridgeSettingsView: View {
                                           axes: .vertical)
                         .frame(maxHeight:
                             CappedScrollMetrics.cardListCap)
-                        .padding(.horizontal, 16)
                         .padding(.vertical, 14)
                         .glassCard(radius: Radius.panel)
                     }

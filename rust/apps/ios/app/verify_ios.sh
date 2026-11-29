@@ -13748,7 +13748,7 @@ else
   bad "DC81 归档日期卡片形态漂移（纵列/计数同源/格式器单点）：$DC81OUT"
 fi
 
-echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包全部记录 + 卡内裸行平铺 + 与诊断页当天日志卡同式内滚 + BC82-4 滚动指示器隐藏；沿革：本组原锁独立小卡卡片式（fix_bridge_recent_calls_cards）与量测派生高度（fix_bridge_calls_safearea），用户 2026-11-29 改判后整组改判）"
+echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包全部记录 + 卡内裸行平铺 + 与诊断页当天日志卡同式内滚 + BC82-4 滚动指示器隐藏 + BC82-6 指示器贴卡右内缘结构；沿革：本组原锁独立小卡卡片式（fix_bridge_recent_calls_cards）与量测派生高度（fix_bridge_calls_safearea），用户 2026-11-29 改判后整组改判）"
 # BC82-1 一卡构造（作用域 = MomentBridgeSettings
 # 最近调用块：标题键 → settingsContentFrame）：①
 # 整卡 .glassCard(Radius.panel) 恰一处且块内
@@ -13771,6 +13771,18 @@ echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包
 # .vertical) 恰一（空白归一全串锁）；摘除或改
 # 轴恰红。只锁本卡，页级外滚与诊断当天卡不在
 # 本组作用域。
+# BC82-6 指示器贴卡右内缘结构（用户 2026-11-29
+# 补充裁定）：旧构造 ScrollView 被外层横向
+# padding 16 内缩，指示器悬在内容上方、离卡右
+# 缘尚有 padding 距离——改为 ScrollView 横向
+# 贴满卡内宽、横向留白内移由内容栈承担：以
+# .scrollIndicators 为界分块两段查——界前（内
+# 容栈）.padding(.horizontal, 16) 恰一、界后
+# （ScrollView 外链）.padding(.horizontal 零
+# 残留且 .padding(.vertical, 14) 恰一（纵向口
+# 径不变）；行视觉位置与改前逐值恒等（左右
+# inset 和 = 原外层横向 padding）。还原任一
+# 腿恰红。
 # 同源对锁：DiagView 当天卡段字面式零残留 +
 # 令牌引用恰一处、令牌定义在限高文件恰一处。
 # （对锁取段沿革：拆分 B4 后 DiagView 迁
@@ -13798,6 +13810,15 @@ else:
     flat = re.sub(r"\s+", "", block)
     if flat.count(".scrollIndicators(.hidden,axes:.vertical)") != 1:
         problems.append("scroll indicators hidden(vertical) != 1")
+    si = block.find(".scrollIndicators(")
+    headf = re.sub(r"\s+", "", block[:si]) if si >= 0 else ""
+    tailf = re.sub(r"\s+", "", block[si:]) if si >= 0 else ""
+    if headf.count(".padding(.horizontal,16)") != 1:
+        problems.append("content-stack horizontal inset inside ScrollView != 1")
+    if ".padding(.horizontal" in tailf:
+        problems.append("outer horizontal padding residue on ScrollView chain")
+    if tailf.count(".padding(.vertical,14)") != 1:
+        problems.append("outer vertical padding 14 != 1")
     if flat.count("UIScreen.main.bounds.height*0.52") != 0:
         problems.append("height formula residue in block")
     if ".frame(height:" in block:
@@ -13836,9 +13857,9 @@ print("BC82 OK")
 PYEOF
 )
 if [ "$BC82OUT" = "BC82 OK" ]; then
-  ok "BC82-1/2/3/4 最近调用一卡式（整卡 panel + 卡内裸行 + 普通内滚/惰性行栈 + 上限令牌单点与当天卡同源 + 数据面锚不变 + 空态卡内居中 + 滚动指示器隐藏）"
+  ok "BC82-1/2/3/4/6 最近调用一卡式（整卡 panel + 卡内裸行 + 普通内滚/惰性行栈 + 上限令牌单点与当天卡同源 + 数据面锚不变 + 空态卡内居中 + 滚动指示器隐藏 + 贴卡右内缘结构）"
 else
-  bad "BC82 最近调用呈现漂移（一卡构造/裸行/上限令牌/数据锚/空态居中/指示器隐藏）：$BC82OUT"
+  bad "BC82 最近调用呈现漂移（一卡构造/裸行/上限令牌/数据锚/空态居中/指示器隐藏/贴边结构）：$BC82OUT"
 fi
 
 echo "[83] 卡片编辑态选图换面（fix_card_edit_image_transitions：换图不断画 / 加图直达 / 换面过渡单点 / 占位令牌；组号沿革：本线自带 [82] IX82，0.9.70 合并时 BC82 先到留 [82]、本组改号 [83] IX83）"
