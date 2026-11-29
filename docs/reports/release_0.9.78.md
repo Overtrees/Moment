@@ -106,4 +106,36 @@ audit_full_20261129.md。
 
 ## 收口附注
 
-（组版完成后补：tree 冒烟结果、ipa 账、Web 部署新戳、推送尖。）
+- **本机全验**：swiftc -parse 58/58；verify_ios 终树双跑 871 ✓ / 6 环境红
+  （红集与 0.9.77 基线逐字相同、零新红，唯一绿行差异 = 版本行自身
+  0.9.77/104 → 0.9.78/105）；cargo test --workspace 全绿（两件审计新
+  测试 `put_attachment_preserves_existing_mime`、
+  `swap_library_clears_quarantine` 在列）；verify_rustweb 构建后全量
+  **ALL PASS（200 ✓ / 0 ✗）**。
+- **构建门修复二笔**（冒烟构建段拦下、同 0.9.76 flushNow 先例形态）：
+  ① `5eddbaf`——EDT-62 磁盘相 Diag 窗口过滤把 `DiagEntry.ts`（Double
+  纪元秒）误包 `Date(timeIntervalSince1970:)`，改直比 `$0.ts >= mark`，
+  语义逐值等价；② `9fb6bd9`——设置目的地 `navigationDestination
+  (item:)` 为 iOS 17+ API、与构建 target 恒 iOS 16.0 冲突，改可用性
+  双形 `SettingsDestinationModifier`（iOS 17+ 走 item 单份表示 = 桥线
+  根治形态、现行设备全覆盖；iOS 16 回退旧派生形），目标页构造收单点
+  `SettingsSubPage`（七页逐项同序同体、双形共用）；BR126-2 改判「旧形
+  隔离单例」锁（全文件恰一处且在回退支内、构造点计数 = 2），本机
+  verify 871 不变。**target 是否抬 iOS 17 属产品裁定**，留用户一词：
+  抬后回退支与隔离锁可整组退役。
+- **tree 冒烟**：bundle 通道同步（/data 余 6.5G、未触发清理），
+  `smoke_ios.sh` 全量 **ALL GREEN**（cargo test → FFI → ipa 构建 →
+  verify 组 [65]–[135] ALL PASS）。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.78.ipa`，12,609,099 B，
+  md5 `e82f26dae2eb1f8cb293dcfede23005d`（与 tree 原文件逐值一致），
+  无 PlugIns。
+- **Web 腿**：合流树本机重建 dist（RUSTUP_TOOLCHAIN=1.99.0、
+  MOMENT_SQLITE=1）——主 wasm 4,260,204 B（§8 预算 4,261,111 内、
+  余 907 B、预算未放宽），归档 `releases/e332c6c04f`（净版）；staging
+  注入天气双 key 后 deploy_api 部署生产（deployment 子域
+  `cbc20c11`），staging 已 shred 销毁；verify_live **LIVE == ARCHIVE**
+  （sw 戳 + wasm md5 双同），线上 index `__APP_CONFIG__` ×1。生产戳
+  `484a669af1` → **`e332c6c04f`**（AF `f3d35a6689` → `367f940d9e`），
+  CONTEXT.md 戳记同步。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端 == 本地尖为
+  准）；CI 结果以 github-mail-watch 邮件为准、本报告不冒充已验。
