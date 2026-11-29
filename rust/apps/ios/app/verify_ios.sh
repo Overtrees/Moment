@@ -16971,6 +16971,96 @@ if has 'case "delete_burst_roundtrip"' "$BSCEN" \
 else
   bad "DC120-5 连删压测景缺失或断言漂移"
 fi
+echo "[124] IT124 派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）"
+# IT124 机制锁：内存解码缓存成本上限装不下整
+# 篇真实图集（0.9.76 真机定因：16 图 × 约
+# 12.6MB > 96MB 上限），跨开篇留存押磁盘派生
+# 层——锁其机制面：落盘层形制（Caches/
+# MediaThumbs、512MB 帽、LRU 记行、动图跳过、
+# 原子写）、写钩恰 2（解码汇合点 + SVG 光栅
+# store）、diskImage 解析点（读派生 + 回填内
+# 存 + 命中记行）、loader fid 支磁盘先行于原
+# 始字节读、prefetch 有界并发 + 完成行 + 磁盘
+# 级、prime 同 id 失效恰 1、逐出计数、EDT-62
+# 扩相场景面。摘任一写钩 / 摘 loader 磁盘先
+# 行 / 摘信号量恰红（负对照实跑留报告）。
+IT124OUT=$(python3 - <<'PYEOF'
+import sys
+mdec = open("MomentMediaDecode.swift",
+            encoding="utf-8").read()
+uit = open("MomentBridgeUITest.swift",
+           encoding="utf-8").read()
+
+def seg(s, a, b):
+    i = s.find(a)
+    j = s.find(b, i + 1) if i >= 0 else -1
+    return s[i:j] if i >= 0 and j > i else ""
+
+thumb = seg(mdec, "enum MediaThumbStore",
+            "final class ImageLoader")
+disk = seg(mdec, "static func diskImage(",
+           "/// 场景专用整表逐出")
+prime = seg(mdec, "static func prime(fileId:",
+            "static func prefetch(fileIds:")
+pf = seg(mdec, "static func prefetch(fileIds:",
+         "/// 解码产物回存")
+ldr = seg(mdec, "final class ImageLoader",
+          "\n}\n")
+
+problems = []
+if not ("MediaThumbs" in thumb
+        and ".cachesDirectory" in thumb
+        and "512 * 1024 * 1024" in thumb
+        and "IMG thumb write" in thumb
+        and "IMG thumb trim" in thumb
+        and "static func remove(fid:" in thumb
+        and "image.images == nil" in thumb
+        and ".atomic" in thumb):
+    problems.append("IT124-1 thumb store shape")
+if mdec.count("MediaThumbStore.write(") != 2:
+    problems.append("IT124-2 write hooks != 2")
+if not ("MediaThumbStore.read(" in disk
+        and "cache.setObject" in disk
+        and "IMG disk hit" in disk):
+    problems.append("IT124-3 diskImage resolve")
+di = ldr.find("MediaDecode.diskImage(")
+ad = ldr.find("library.attachmentData(fid)")
+if not (di >= 0 and ad > di):
+    problems.append("IT124-4 loader disk-first")
+if not ("DispatchSemaphore(value: 4)" in pf
+        and "IMG prefetch done" in pf
+        and "diskImage(" in pf
+        and "cachedImage(" in pf
+        and "attachmentData(fid)" in pf
+        and "isSvgData(data)" in pf):
+    problems.append("IT124-5 prefetch parallel")
+if not ("MediaThumbStore.remove(fid: fileId)"
+        in prime
+        and mdec.count("MediaThumbStore.remove(")
+        == 1):
+    problems.append("IT124-6 prime invalidation")
+if not ("willEvictObject" in mdec
+        and "IMG cache evict total=" in mdec
+        and "evictAllDecoded" in mdec):
+    problems.append("IT124-7 evict observability")
+if not ("evictAllDecoded" in uit
+        and "MediaThumbStore.exists" in uit
+        and "IMG disk hit fid=" in uit
+        and "thumbs_on_disk" in uit
+        and "disk_hit_" in uit):
+    problems.append("IT124-8 scenario disk phase")
+if problems:
+    print("IT124 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("IT124 OK")
+PYEOF
+)
+if [ "$IT124OUT" = "IT124 OK" ]; then
+  ok "IT124-1..8 派生图磁盘层（形制/写钩恰2/diskImage 回填/loader 磁盘先行/prefetch 有界并发+磁盘级/prime 失效/逐出计数/场景扩相）"
+else
+  bad "IT124 派生层机制漂移：$IT124OUT"
+fi
+
 echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编）"
 # renumber-note: was [117] UR117, renumbered to [121] UR121 at 0.9.76 assembly (group-number collision closeout; [117] kept by LW117; lock values and criteria unchanged).
 # UR121 机制普查（点名/段位式，非计数）：三症
@@ -17093,4 +17183,4 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][124])"; else echo "FAIL"; exit 1; fi
