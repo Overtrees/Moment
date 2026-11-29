@@ -134,17 +134,17 @@ struct TextSizeRow: View {
                             .foregroundStyle(T.textMain)
                         Text(Lang.t(
                             "settings.font_system_note"))
-                            .font(.system(size: f12))
+                            .font(FontFactory.font(size: f12, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
                     Spacer()
                     Text(valueText)
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                     // 展开指示：与 SetRow 同字形，
                     // 展开时转 90°（同动画事务）。
                     Text("›")
-                        .font(.system(size: f18))
+                        .font(FontFactory.font(size: f18, weight: .regular))
                         .foregroundStyle(
                             T.textSecondary.opacity(0.45))
                         .rotationEffect(
@@ -184,7 +184,7 @@ struct TextSizeControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Lang.t("settings.font_app_note"))
-                .font(.system(size: f13))
+                .font(FontFactory.font(size: f13, weight: .regular))
                 .lineSpacing(5)
                 .foregroundStyle(T.textSecondary)
                 .padding(.bottom, 4)
@@ -195,7 +195,7 @@ struct TextSizeControls: View {
             } label: {
                 HStack {
                     Text(Lang.t("settings.follow_system"))
-                        .font(.system(size: f16))
+                        .font(FontFactory.font(size: f16, weight: .regular))
                         .foregroundStyle(T.textMain)
                     Spacer()
                     if hub.textSizeOverride == nil {
@@ -223,7 +223,7 @@ struct TextSizeControls: View {
                 }
             } label: {
                 Text(Lang.t("settings.font_more"))
-                    .font(.system(size: f16))
+                    .font(FontFactory.font(size: f16, weight: .regular))
                     .foregroundStyle(T.accent)
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
