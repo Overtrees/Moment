@@ -237,6 +237,25 @@ enum BridgeScenarioRegistry {
                 + "段：另一夹具软删后永删，段内另"
                 + "验 ops；整场两段从严，见报告）"),
         BridgeScenarioDescriptor(
+            id: "delete_burst_roundtrip",
+            requiredScopes: ["write"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "data": "proven",
+                "persistence": "proven",
+            ],
+            summary: "连删压测：4 夹具同回合软删"
+                + "（多待删并存）→撤销最近一篇→"
+                + "同篇再删（轮次更替 + 旧轮时刻直"
+                + "提须被值键控拒）→直提一篇→余篇"
+                + "窗口到期真删，全程待删集与库计"
+                + "数对账（fix_consecutive_"
+                + "delete_crash）"),
+        BridgeScenarioDescriptor(
             id: "drag_semantic_reorder",
             requiredScopes: ["write"],
             containsHighRisk: false,
@@ -1309,6 +1328,8 @@ enum BridgeScenarios {
             return languageRoundtripSteps()
         case "delete_restore_roundtrip":
             return deleteRestoreSteps()
+        case "delete_burst_roundtrip":
+            return deleteBurstSteps()
         case "drag_semantic_reorder":
             return dragSemanticReorderSteps()
         case "create_transition":
@@ -2084,6 +2105,296 @@ enum BridgeScenarios {
                 done(out)
             }
         }
+    }
+
+    // ── delete_burst_roundtrip（write；fix_
+    // consecutive_delete_crash 连删压测）──
+    // 4 夹具同回合经 Library.softRemove 连删
+    // （多待删并存——2026-11-29 真机连删事故的
+    // 机制面复刻）→ 撤销最近一篇（守卫同删除
+    // 恢复景：最近待删须为夹具之一，非夹具即
+    // 跳过撤销/再删两腿、绝不替用户恢复错篇）
+    // → 同篇再删（轮次更替：新登记时刻须推进，
+    // 且以旧轮时刻直提须被值键控拒——本景的核
+    // 心断言）→ 直提另一篇 → 余篇等窗口到期真
+    // 删 → 待删集与库计数（列表 + 全集）对账回
+    // 基线。夹具收尾走引擎 sweep 兜底。
+
+    private static func burstIds(_ ctx: BridgeScenarioContext)
+        -> [String] {
+        ctx.scratch["burstIds"] as? [String] ?? []
+    }
+
+    private static func burstPendingCount(
+        _ ctx: BridgeScenarioContext) -> Int {
+        burstIds(ctx).filter {
+            ctx.library.pendingDeletions[$0] != nil
+        }.count
+    }
+
+    private static func deleteBurstSteps()
+        -> [BridgeScenarioStep] {
+        [
+            snapshotStep("delete_burst_roundtrip"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create 4 fixtures + record "
+                    + "baseline counts") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                ctx.scratch["burstMemos0"] =
+                    ctx.library.memos.count
+                ctx.scratch["burstAll0"] =
+                    BridgeReadTools
+                    .allMemos(ctx.library).count
+                var ids: [String] = []
+                for i in 0 ..< 4 {
+                    guard let id = createFixture(
+                        ctx, kind: nil,
+                        suffix: "连删\(i + 1)")
+                    else { break }
+                    ids.append(id)
+                }
+                ctx.scratch["burstIds"] = ids
+                let landed = ids.allSatisfy {
+                    ctx.fixtureGuard($0)
+                }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixtures_created",
+                        pass: ids.count == 4 && landed,
+                        expected: "4 registered",
+                        actual: "\(ids.count)"),
+                ]
+                out.ok = ids.count == 4 && landed
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "burst soft delete x4 "
+                    + "(same turn)") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = burstIds(ctx)
+                var atMap: [String: Int64] = [:]
+                for id in ids {
+                    if let item = ctx.library.memos
+                        .first(where: { $0.id == id }) {
+                        ctx.library.softRemove(item)
+                    }
+                    if let p = ctx.library
+                        .pendingDeletions[id] {
+                        atMap[id] = p.atMs
+                    }
+                }
+                ctx.scratch["burstAt1"] = atMap
+                let memos0 = ctx.scratch["burstMemos0"]
+                    as? Int ?? -1
+                let pend = burstPendingCount(ctx)
+                let stillInAll = ids.allSatisfy {
+                    fixtureItem(ctx, $0) != nil
+                }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "all_pending",
+                        pass: pend == 4,
+                        expected: "4 pending",
+                        actual: "\(pend)"),
+                    UITestAssertion(
+                        name: "list_back_to_baseline",
+                        pass: ctx.library.memos.count
+                            == memos0,
+                        expected: "\(memos0)",
+                        actual: "\(ctx.library.memos.count)"),
+                    UITestAssertion(
+                        name: "marked_not_deleted",
+                        pass: stillInAll,
+                        expected: "all in full set",
+                        actual: stillInAll
+                            ? "present" : "missing"),
+                ]
+                out.ok = pend == 4
+                    && ctx.library.memos.count == memos0
+                    && stillInAll
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "undo latest (guarded) + "
+                    + "re-delete (round 2) + stale "
+                    + "commit must be refused"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = burstIds(ctx)
+                let latest = ctx.library
+                    .pendingDeletion?.id ?? ""
+                guard ids.contains(latest) else {
+                    ctx.scratch["burstUndone"] = ""
+                    out.note = "最近待删非夹具（疑用户"
+                        + "间隙软删了自己的笔记），跳"
+                        + "过撤销/再删两腿；余腿按 4 篇"
+                        + "待删继续"
+                    done(out)
+                    return
+                }
+                let at1 = (ctx.scratch["burstAt1"]
+                    as? [String: Int64])?[latest] ?? -1
+                ctx.library.undoDeletion()
+                let backInList = ctx.library.memos
+                    .contains { $0.id == latest }
+                let pendAfterUndo =
+                    burstPendingCount(ctx)
+                var at2: Int64 = -1
+                if let item = ctx.library.memos
+                    .first(where: { $0.id == latest }) {
+                    ctx.library.softRemove(item)
+                    at2 = ctx.library
+                        .pendingDeletions[latest]?.atMs
+                        ?? -1
+                }
+                ctx.scratch["burstUndone"] = latest
+                // 值键控核心断言：以旧轮时刻直提，
+                // 新轮登记必须毫发无损（旧形态在位
+                // 键控下此提即真删新轮——负面对照
+                // 的真机形态）。
+                var staleRefused: Bool? = nil
+                if at2 > at1 {
+                    ctx.library.commitPendingDeletion(
+                        id: latest, armedAtMs: at1)
+                    staleRefused =
+                        ctx.library
+                        .pendingDeletions[latest]
+                        != nil
+                        && fixtureItem(ctx, latest)
+                        != nil
+                }
+                let pendFinal = burstPendingCount(ctx)
+                out.assertions = [
+                    UITestAssertion(
+                        name: "undo_restored_latest",
+                        pass: backInList
+                            && pendAfterUndo == 3,
+                        expected: "back + 3 pending",
+                        actual: "back=\(backInList) "
+                            + "pend=\(pendAfterUndo)"),
+                    UITestAssertion(
+                        name: "round2_registered",
+                        pass: at2 >= at1 && at2 > 0
+                            && pendFinal == 4,
+                        expected: "round2 + 4 pending",
+                        actual: "at1=\(at1) at2=\(at2) "
+                            + "pend=\(pendFinal)"),
+                    UITestAssertion(
+                        name: "stale_commit_refused",
+                        pass: staleRefused ?? true,
+                        expected: "refused (or same-ms "
+                            + "skip)",
+                        actual: staleRefused.map {
+                            $0 ? "refused" : "COMMITTED"
+                        } ?? "skipped same-ms"),
+                ]
+                out.ok = backInList
+                    && pendAfterUndo == 3
+                    && at2 >= at1 && at2 > 0
+                    && pendFinal == 4
+                    && (staleRefused ?? true)
+                if staleRefused == nil {
+                    out.note = "再删与首删同毫秒，值键"
+                        + "控探针跳过（轮次时刻未推进）"
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "direct commit one fixture"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = burstIds(ctx)
+                let undone = ctx.scratch["burstUndone"]
+                    as? String ?? ""
+                guard let target = ids.first(
+                    where: { $0 != undone })
+                else {
+                    out.ok = false
+                    out.note = "no commit target"
+                    done(out)
+                    return
+                }
+                ctx.scratch["burstCommitted"] = target
+                ctx.library.commitPendingDeletion(
+                    id: target)
+                let gone = fixtureItem(ctx, target)
+                    == nil
+                let pend = burstPendingCount(ctx)
+                out.assertions = [
+                    UITestAssertion(
+                        name: "committed_gone",
+                        pass: gone,
+                        expected: "absent everywhere",
+                        actual: gone
+                            ? "absent" : "present"),
+                    UITestAssertion(
+                        name: "pending_after_commit",
+                        pass: pend == 3,
+                        expected: "3 pending",
+                        actual: "\(pend)"),
+                ]
+                out.ok = gone && pend == 3
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "waitDiag",
+                label: "window expiry commits the "
+                    + "rest + counts reconcile"
+            ) { ctx, done in
+                let ids = burstIds(ctx)
+                ctx.poll(timeoutMs: 20_000) {
+                    ids.allSatisfy {
+                        ctx.library
+                            .pendingDeletions[$0]
+                            == nil
+                        && fixtureItem(ctx, $0)
+                            == nil
+                    }
+                } done: { ok in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let memos0 =
+                        ctx.scratch["burstMemos0"]
+                        as? Int ?? -2
+                    let all0 = ctx.scratch["burstAll0"]
+                        as? Int ?? -2
+                    let memosNow = ctx.library
+                        .memos.count
+                    let allNow = BridgeReadTools
+                        .allMemos(ctx.library).count
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "all_truly_deleted",
+                            pass: ok,
+                            expected: "absent "
+                                + "everywhere",
+                            actual: ok
+                                ? "absent"
+                                : "still present"),
+                        UITestAssertion(
+                            name: "counts_reconciled",
+                            pass: memosNow == memos0
+                                && allNow == all0,
+                            expected: "memos=\(memos0) "
+                                + "all=\(all0)",
+                            actual: "memos=\(memosNow) "
+                                + "all=\(allNow)"),
+                    ]
+                    out.ok = ok
+                        && memosNow == memos0
+                        && allNow == all0
+                    if !ok {
+                        out.note = "窗口过后仍有夹具"
+                            + "未真删（自动真删未落定）"
+                    }
+                    done(out)
+                }
+            },
+        ]
     }
 
     // ── delete_restore_roundtrip（write，整场

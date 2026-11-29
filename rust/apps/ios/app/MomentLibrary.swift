@@ -493,10 +493,14 @@ final class Library: ObservableObject {
 
     /// 撤销条绑定面：最近一篇待删（Web pending_del
     /// 单 toast 口径——各篇到期各自独立，toast 与
-    /// 撤销动作只对最近一篇）。
+    /// 撤销动作只对最近一篇）。派生经待删核心
+    /// （fix_consecutive_delete_crash）：同值时刻
+    /// 按 id 定序，不随字典迭代序漂移。
     var pendingDeletion: MemoItem? {
-        pendingDeletions.values
-            .max { $0.atMs < $1.atMs }?.item
+        guard let id = PendingDeletionCore.latestId(
+            in: pendingDeletions.mapValues { $0.atMs })
+        else { return nil }
+        return pendingDeletions[id]?.item
     }
 
     static let undoWindowMs: Int64 = 8_000
@@ -1338,39 +1342,57 @@ final class Library: ObservableObject {
         loadStepMark(LaunchStep.rehydrate)
         let now = Self.epochMs()
         var visible: [MemoItem] = []
-        var rehydrated: [(MemoItem, Int64)] = []
+        var marked: [(item: MemoItem, atMs: Int64)] = []
         for it in items {
-            guard let at = it.deletedAtMs else {
-                visible.append(it)
-                continue
-            }
-            if now - at >= Self.undoWindowMs {
-                if isReadOnly {
-                    // S4：只读态跳过真删——仅隐藏
-                    // 并记行，删除标记原样留在库里，
-                    // 下次正常打开时按既有口径真删。
-                    DiagLog.shared.logOnce(
-                        "readonly-block-delete", .warn,
-                        "READONLY write-blocked kind=delete")
-                    DiagLog.shared.log(.info,
-                        "只读态待删过期仅隐藏 "
-                        + "id=\(it.id)")
-                } else {
-                    do {
-                        try lib.removeMemo(id: it.id)
-                        DiagLog.shared.log(.info,
-                            "待删过期真删（启动清理）"
-                            + "id=\(it.id)")
-                    } catch {
-                        DiagLog.shared.log(.error,
-                            "待删过期真删失败 "
-                            + "id=\(it.id): \(error)")
-                    }
-                }
+            if let at = it.deletedAtMs {
+                marked.append((it, at))
             } else {
-                rehydrated.append((it, at))
+                visible.append(it)
             }
         }
+        // 过期/重 arm 分流经待删核心单点（fix_
+        // consecutive_delete_crash；边界 age ≥ 窗
+        // 与旧内联判定逐项等价，剩余量与 arm 时
+        // 刻由计划给出，publishMirror 只执行）。
+        let plan = PendingDeletionCore.rehydratePlan(
+            marks: marked.map {
+                (id: $0.item.id, atMs: $0.atMs)
+            },
+            now: now, windowMs: Self.undoWindowMs)
+        let expiredIds = Set(plan.expired)
+        for m in marked
+        where expiredIds.contains(m.item.id) {
+            if isReadOnly {
+                // S4：只读态跳过真删——仅隐藏
+                // 并记行，删除标记原样留在库里，
+                // 下次正常打开时按既有口径真删。
+                DiagLog.shared.logOnce(
+                    "readonly-block-delete", .warn,
+                    "READONLY write-blocked kind=delete")
+                DiagLog.shared.log(.info,
+                    "只读态待删过期仅隐藏 "
+                    + "id=\(m.item.id)")
+            } else {
+                do {
+                    try lib.removeMemo(id: m.item.id)
+                    DiagLog.shared.log(.info,
+                        "待删过期真删（启动清理）"
+                        + "id=\(m.item.id)")
+                } catch {
+                    DiagLog.shared.log(.error,
+                        "待删过期真删失败 "
+                        + "id=\(m.item.id): \(error)")
+                }
+            }
+        }
+        let rehydrated: [(item: MemoItem, atMs: Int64,
+                          remainingMs: Int64)] =
+            plan.rearm.compactMap { r in
+                guard let m = marked.first(
+                    where: { $0.item.id == r.id })
+                else { return nil }
+                return (m.item, r.atMs, r.remainingMs)
+            }
         // 镜像发布（快照线缺陷一根治）：主线程调用
         // 方（桥恢复/导入提交/重试/只读进入）在此同
         // 步落定，后台调用方（开库链）仍异步——旧形
@@ -1397,13 +1419,16 @@ final class Library: ObservableObject {
             }
             self.deletionWorks.removeAll()
             self.pendingDeletions.removeAll()
-            for (it, at) in rehydrated {
-                self.pendingDeletions[it.id] = (it, at)
-                let left = Self.undoWindowMs - (now - at)
-                self.armDeletion(id: it.id, afterMs: left)
+            for entry in rehydrated {
+                let it = entry.item
+                self.pendingDeletions[it.id] =
+                    (it, entry.atMs)
+                self.armDeletion(
+                    id: it.id, armedAtMs: entry.atMs,
+                    afterMs: entry.remainingMs)
                 DiagLog.shared.log(.info,
                     "待删再水化 id=\(it.id) "
-                    + "剩余\(left)ms")
+                    + "剩余\(entry.remainingMs)ms")
             }
         }
         if Thread.isMainThread {
@@ -1430,10 +1455,14 @@ final class Library: ObservableObject {
     /// 待删标记落盘：以 raw 为底只改 deletedAt 键
     /// （置值 = 打标、传 nil = 摘标），不碰
     /// updatedAt（Web soft_delete/undo 同——删与
-    /// 撤销不影响排序和时间显示）。失败记 error。
+    /// 撤销不影响排序和时间显示）。失败记 error
+    /// 并回 false——软删入口据此中止（fix_
+    /// consecutive_delete_crash：标记是软删的耐
+    /// 久前提，落盘失败不得继续摘除/登记）。
+    @discardableResult
     private func persistDeletionMark(_ item: MemoItem,
-                                     atMs: Int64?) {
-        if writeBlocked("delete") { return }
+                                     atMs: Int64?) -> Bool {
+        if writeBlocked("delete") { return false }
         var memo = item.raw
         memo["id"] = item.id
         if let atMs {
@@ -1448,20 +1477,30 @@ final class Library: ObservableObject {
         else {
             DiagLog.shared.log(.error,
                 "待删标记落盘失败 id=\(item.id)")
-            return
+            return false
         }
         do {
             try lib.upsertMemoJson(json: s)
+            return true
         } catch {
             DiagLog.shared.log(.error,
                 "待删标记落盘失败 id=\(item.id): \(error)")
+            return false
         }
     }
 
-    private func armDeletion(id: String, afterMs: Int64) {
+    /// 到期计时 arm：闭包捕获本轮标记时刻
+    /// （armedAtMs），提交时经待删核心值键控裁
+    /// 定——计时器与轮次绑定，旧轮计时即使漏
+    /// 取消也无权提交新轮（fix_consecutive_
+    /// delete_crash，Web arm_purge 同口径）。
+    private func armDeletion(id: String,
+                             armedAtMs: Int64,
+                             afterMs: Int64) {
         deletionWorks[id]?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            self?.commitPendingDeletion(id: id)
+            self?.commitPendingDeletion(
+                id: id, armedAtMs: armedAtMs)
         }
         deletionWorks[id] = work
         DispatchQueue.main.asyncAfter(
@@ -1478,14 +1517,38 @@ final class Library: ObservableObject {
         // 删除点按意图行（G4），与 commit 结果行成对。
         DiagLog.shared.log(.info,
             "APP row delete tap \(item.id)")
-        var it = item
+        // 身份键控（fix_consecutive_delete_
+        // crash）：以 id 回模型现行项为准——调用
+        // 方传入的是视图/桥读时刻的快照，其 raw
+        // 过期时 persistDeletionMark 的整篇
+        // upsert 会把存量文档静默回滚；Web
+        // soft_delete_memo 按 id 在模型内解析、
+        // 原生旧形态独吞快照，此分叉在此收口。
+        let live = memos.first { $0.id == item.id }
+            ?? item
+        var it = live
         let now = Self.epochMs()
         it.raw["deletedAt"] = NSNumber(value: now)
-        persistDeletionMark(it, atMs: now)
+        // 标记落盘是软删的耐久前提：失败即中止
+        // （列表不动、待删不登记、错误行已记）——
+        // 旧形态吞失败继续摘除登记，窗口内杀进
+        // 程重开无标记、本篇静默复活（与 remove
+        // 失败保留列表项同口径）。
+        guard persistDeletionMark(it, atMs: now)
+        else { return }
+        DiagLog.shared.log(.info,
+            "软删落盘 id=\(it.id) at=\(now)")
+        // 意图 + 落盘两行在列表变更前刷盘（fix_
+        // consecutive_delete_crash）：进程若死
+        // 于变更后的 UI 更新窗，磁盘日志仍能还
+        // 原删除链走到哪一步——2026-11-29 事故
+        // 中第 4 篇的 tap 行正是被普通行 1s 节流
+        // 吞没、死后无从稽考。
+        DiagLog.shared.flushNow()
         memos.removeAll { $0.id == item.id }
         touchMemos()
         pendingDeletions[item.id] = (it, now)
-        armDeletion(id: item.id,
+        armDeletion(id: item.id, armedAtMs: now,
                     afterMs: Self.undoWindowMs)
     }
 
@@ -1506,22 +1569,70 @@ final class Library: ObservableObject {
             return $0.updatedAt > $1.updatedAt
         }
         touchMemos()
+        // 撤销结果行（fix_consecutive_delete_
+        // crash：删除链全程可稽——tap/落盘/定删/
+        // 再水化/撤销各一步一行；Web undo 同有
+        // 「delete memo undone」行）。
+        DiagLog.shared.log(.info,
+            "撤销删除 id=\(target.id)")
+        DiagLog.shared.flushNow()
+    }
+
+    /// 直接提交入口（桥永删 / 场景清理 / 夹具收
+    /// 尾）：提交当前登记轮次——以现行登记时刻
+    /// 作 arm 时刻走值键控同路；未登记即无操作。
+    func commitPendingDeletion(id: String) {
+        guard let at = pendingDeletions[id]?.atMs
+        else { return }
+        commitPendingDeletion(id: id, armedAtMs: at)
     }
 
     /// 单篇到期真删（批 C 结果口径沿用：删成功才
-    /// 记已删除，失败/lib 未开记 error）。
-    func commitPendingDeletion(id: String) {
+    /// 记已删除，失败/lib 未开记 error）。提交先
+    /// 经待删核心值键控裁定（fix_consecutive_
+    /// delete_crash）：登记时刻与 arm 时刻不一
+    /// 致 = 已撤销后重删的新一轮，旧计时无权动
+    /// 新轮（不摘登记、不取消现行计时）；只读拦
+    /// 截时保留登记并重 arm 整窗（旧形态先摘登
+    /// 记后拦截：篇落「不在列表、不在待删集、
+    /// 标记在盘」的悬空态，撤销无从触及、窗内
+    /// 语义静默丢失），只读解除后自愈。
+    func commitPendingDeletion(id: String,
+                               armedAtMs: Int64) {
+        switch PendingDeletionCore.commitVerdict(
+            registeredAt: pendingDeletions[id]?.atMs,
+            armedAt: armedAtMs) {
+        case .absent:
+            return
+        case .stale:
+            DiagLog.shared.log(.info,
+                "定删跳过（轮次已变）id=\(id)")
+            return
+        case .commit:
+            break
+        }
         deletionWorks[id]?.cancel()
         deletionWorks[id] = nil
-        guard pendingDeletions[id] != nil else { return }
+        if writeBlocked("delete") {
+            DiagLog.shared.logOnce(
+                "commit-blocked-\(id)", .warn,
+                "定删被只读拦截（保留待删登记）"
+                + "id=\(id)")
+            armDeletion(id: id, armedAtMs: armedAtMs,
+                        afterMs: Self.undoWindowMs)
+            return
+        }
         pendingDeletions[id] = nil
-        if writeBlocked("delete") { return }
         if let lib {
             do {
                 try lib.removeMemo(id: id)
                 DiagLog.shared.log(.info,
                     "备忘已删除（撤销窗口结束）"
                     + "id=\(id)")
+                // 定删是删除链的破坏性落点：结果
+                // 行立即刷盘，进程随后死亡也不丢
+                // 这条事实（同 softRemove 口径）。
+                DiagLog.shared.flushNow()
             } catch {
                 DiagLog.shared.log(.error,
                     "删除失败 id=\(id): \(error)")
