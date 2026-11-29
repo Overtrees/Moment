@@ -255,7 +255,7 @@ CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
   grep -v '^[[:space:]]*//' "$LIBRARY"; \
   grep -v '^[[:space:]]*//' "$EVIEW"; \
   grep -v '^[[:space:]]*//' "$EMODEL"; \
-  grep -v '^[[:space:]]*//' "$HOMEF"; } )
+  grep -v '^[[:space:]]*//' "$HOMEF"; \
   grep -v '^[[:space:]]*//' "$IMGV"; } )
 if echo "$CODE" | grep -qE 'Section[[:space:]]*\(' \
    || echo "$CODE" | grep -qE '^[[:space:]]*Section[[:space:]]*\{'; then
@@ -8601,7 +8601,7 @@ want_sm = {
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
 }
-    want_tot = [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0, 0, 27, 0, 0, 1]
+want_tot = [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0, 0, 27, 0, 0, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:20]):
@@ -14618,7 +14618,8 @@ src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
     + open(sys.argv[4], encoding="utf-8").read() \
     + open(sys.argv[5], encoding="utf-8").read() \
-    + open(sys.argv[6], encoding="utf-8").read()
+    + open(sys.argv[6], encoding="utf-8").read() \
+    + open(sys.argv[7], encoding="utf-8").read()
 def body(name):
     m = re.search(r"\bstruct %s\b" % name, src)
     if not m:
@@ -14775,7 +14776,8 @@ BF87AOUT=$(python3 - "$SRC" "$BVIEWS" "$HOMEF" "$IMGV" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read() \
-    + open(sys.argv[3], encoding="utf-8").read()
+    + open(sys.argv[3], encoding="utf-8").read() \
+    + open(sys.argv[4], encoding="utf-8").read()
 problems = []
 if 'var anchorScope: String = ""' not in src:
     problems.append("anchorScope decl missing")
@@ -16095,8 +16097,8 @@ if [ "$(grep -c 'final class BlockState' "$SRC")" = 0 ] \
 else
   bad "GS110-1 拆分落位漂移（SRC Library 定义=$(grep -c 'final class Library' "$SRC") LIBRARY=$(grep -c 'final class Library' "$LIBRARY")）"
 fi
-# GS110-2 构建接线：新文件全遍登记（53 遍次
-# 级输入 + 自有 primary 遍 = 57）+ library
+# GS110-2 构建接线：新文件全遍登记（57 遍次
+# 级输入 + 自有 primary 遍 = 58）+ library
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16128,8 +16130,8 @@ if [ "$(grep -c 'struct CardEditSheets' "$SRC")" = 0 ] \
 else
   bad "GS111-1 拆分落位漂移（SRC EditorView 定义=$(grep -c 'struct EditorView' "$SRC") EVIEW=$(grep -c 'struct EditorView' "$EVIEW")）"
 fi
-# GS111-2 构建接线：新文件全遍登记（53 遍次
-# 级输入 + 自有 primary 遍 = 57）+ editorview
+# GS111-2 构建接线：新文件全遍登记（57 遍次
+# 级输入 + 自有 primary 遍 = 58）+ editorview
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16161,8 +16163,8 @@ if [ "$(grep -c 'struct SlashCmd' "$SRC")" = 0 ] \
 else
   bad "GS112-1 拆分落位漂移（SRC EditorModel 定义=$(grep -c 'final class EditorModel' "$SRC") EMODEL=$(grep -c 'final class EditorModel' "$EMODEL")）"
 fi
-# GS112-2 构建接线：新文件全遍登记（54 遍次
-# 级输入 + 自有 primary 遍 = 57）+ editormodel
+# GS112-2 构建接线：新文件全遍登记（57 遍次
+# 级输入 + 自有 primary 遍 = 58）+ editormodel
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16241,8 +16243,8 @@ if [ "$(grep -c 'static func symbol(kind' "$LIVEWIDGET")" = 1 ] \
 else
   bad "GS113-2 判外自持漂移"
 fi
-# GS113-3 构建接线：新文件全遍登记（54 遍次
-# 级输入 + 自有 primary 遍 = 57）+ icons.o
+# GS113-3 构建接线：新文件全遍登记（57 遍次
+# 级输入 + 自有 primary 遍 = 58）+ icons.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16277,15 +16279,15 @@ if [ "$(grep -c 'extension MemoItem {' "$SRC")" = 0 ] \
 else
   bad "GS122-1 拆分落位漂移（SRC ListView=$(grep -c 'struct ListView' "$SRC") HOMEF=$(grep -c 'struct ListView' "$HOMEF")）"
 fi
-# GS122-2 构建接线：新文件全遍登记（56 遍次
-# 级输入 + 自有 primary 遍 = 57）+ home.o
+# GS122-2 构建接线：新文件全遍登记（57 遍次
+# 级输入 + 自有 primary 遍 = 58）+ home.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 57 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 58 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
-  ok "GS122-2 首页文件构建接线（57 遍 + home.o ×2 + primary 在位）"
+  ok "GS122-2 首页文件构建接线（58 遍 + home.o ×2 + primary 在位）"
 else
   bad "GS122-2 构建接线漂移（HOMEF=$(grep -c 'MomentHome.swift' "$SH") o=$(grep -c '"$OUT/home.o"' "$SH")）"
 fi
@@ -17061,14 +17063,14 @@ else
   "$DC120D/pd_test" 2>/dev/null | sed 's/^/    DC120-3: /' | head -5
 fi
 rm -rf "$DC120D"
-# DC120-4 构建接线：新文件 57 遍（55 次级 +
+# DC120-4 构建接线：新文件 58 遍（56 次级 +
 # Undo 遍次级 + 自有 primary 遍；合流 0.9.77
-# 对账：B15 home 遍登记后 56→57）+ .o 两处
+# 对账：B15 home 遍登记后 56→57；B16 imgviews 遍登记后 57→58）+ .o 两处
 # （出 .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 57 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 58 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
-  ok "DC120-4 待删核心文件构建接线（57 遍 + pendingdeletion.o ×2 + primary 在位）"
+  ok "DC120-4 待删核心文件构建接线（58 遍 + pendingdeletion.o ×2 + primary 在位）"
 else
   bad "DC120-4 构建接线漂移（PD=$(grep -c 'MomentPendingDeletion.swift' "$SH") o=$(grep -c 'pendingdeletion.o' "$SH")）"
 fi
