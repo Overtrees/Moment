@@ -544,7 +544,7 @@ public protocol MomentLibraryProtocol : AnyObject {
     
     /**
      * 导入备份 ZIP（整包校验后单事务替换），返回统计行
-     * `memos=N attachments=M`。
+     * `memos=N attachments=M expanded=B`。
      */
     func importBackup(zipPath: String) throws  -> String
     
@@ -590,8 +590,13 @@ public protocol MomentLibraryProtocol : AnyObject {
     
     /**
      * 只校验备份 ZIP（走 core 迁移通道全量解析校验，
-     * 不落库），返回统计行 `memos=N attachments=M`。
-     * 导入确认流程先校验、后确认、再导入的口径需要它。
+     * 不落库），返回统计行 `memos=N attachments=M
+     * expanded=B`（expanded = 解压字节总量计账，只记
+     * 不拦）。导入确认流程先校验、后确认、再导入的口
+     * 径需要它。解析走文件流式读 + 计数 sink：整包不
+     * 驻留、附件边解边计数即弃（fix_backup_zip_cap
+     * §六），桥快照回读计数同走本面（自产专用面已随
+     * 无体积门裁定整组退役）。
      */
     func validateBackup(zipPath: String) throws  -> String
     
@@ -749,7 +754,7 @@ open func exportBackup(zipPath: String)throws  {try rustCallWithError(FfiConvert
     
     /**
      * 导入备份 ZIP（整包校验后单事务替换），返回统计行
-     * `memos=N attachments=M`。
+     * `memos=N attachments=M expanded=B`。
      */
 open func importBackup(zipPath: String)throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
@@ -845,8 +850,13 @@ open func upsertMemoJson(json: String)throws  {try rustCallWithError(FfiConverte
     
     /**
      * 只校验备份 ZIP（走 core 迁移通道全量解析校验，
-     * 不落库），返回统计行 `memos=N attachments=M`。
-     * 导入确认流程先校验、后确认、再导入的口径需要它。
+     * 不落库），返回统计行 `memos=N attachments=M
+     * expanded=B`（expanded = 解压字节总量计账，只记
+     * 不拦）。导入确认流程先校验、后确认、再导入的口
+     * 径需要它。解析走文件流式读 + 计数 sink：整包不
+     * 驻留、附件边解边计数即弃（fix_backup_zip_cap
+     * §六），桥快照回读计数同走本面（自产专用面已随
+     * 无体积门裁定整组退役）。
      */
 open func validateBackup(zipPath: String)throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
@@ -1085,7 +1095,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_export_backup() != 8333) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_import_backup() != 8107) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_import_backup() != 981) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_library_hash() != 36935) {
@@ -1112,7 +1122,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json() != 56811) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup() != 7040) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup() != 63050) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_constructor_momentlibrary_open() != 39671) {

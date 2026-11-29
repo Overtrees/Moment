@@ -2087,7 +2087,9 @@ final class Library: ObservableObject {
     /// 桥快照恢复提交点（M3，与用户导入同一条
     /// 链的内部同路：validateBackup 整包校验 →
     /// importBackup validate-then-swap 换库 →
-    /// reload 呈现重载 → FFI 直读对账）。与
+    /// reload 呈现重载 → FFI 直读对账）。与用户
+    /// 导入同一读取面：导入已无体积门、自产专用
+    /// 面随裁定退役（fix_backup_zip_cap §六）。与
     /// commitStagedImport 的分工：后者吃暂存路
     /// 径 + 备份页记账/实况/统计回执；本路吃桥快
     /// 照 zip 路径，回执只走对账值，记账以

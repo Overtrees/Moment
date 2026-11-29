@@ -10,7 +10,9 @@
 //!   LIKE 子串扫描。
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use moment_core::{BackupFile, Memo, Timestamp};
 use rusqlite::{params, Connection};
@@ -28,6 +30,115 @@ pub struct Store {
 pub struct ImportStats {
     pub memos: usize,
     pub attachments: usize,
+    /// 包内条目总数（core 解析计账，只记不拦）。
+    pub entries: usize,
+    /// 全部条目解压字节总量（core 解析计账，只记不拦）。
+    pub expanded_bytes: u64,
+}
+
+/// 暂存附件句柄：导入解析期落盘的单个附件（路径 + 字
+/// 节数）。附件字节不经内存集合——解析边解边落暂存文
+/// 件、入库时从暂存文件流式写 blob。
+#[derive(Debug)]
+pub struct StagedAttachment {
+    path: PathBuf,
+    len: u64,
+}
+
+impl StagedAttachment {
+    /// 暂存文件路径（同机消费方/测试对账用）。
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+    /// 附件解压字节数。
+    pub fn len(&self) -> u64 {
+        self.len
+    }
+    /// 是否为空附件。
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+}
+
+/// 暂存区：导入解析期附件的落盘处，Drop 时整目录删
+/// 除——校验失败/中途中断只弃暂存，活库零触碰
+/// （validate-then-swap 的文件面前半）。
+struct StagingArea {
+    dir: PathBuf,
+}
+
+impl StagingArea {
+    /// 在源 zip 旁建（与源同盘）。原生导入的 zip 恒在应
+    /// 用自有目录（暂存导入路径/快照目录），同盘可写。
+    fn beside(source: &Path) -> Result<Self> {
+        let base = source.parent().unwrap_or_else(|| Path::new("."));
+        Self::create_in(base)
+    }
+
+    /// 字节导入用：系统临时目录内建。
+    fn in_temp() -> Result<Self> {
+        Self::create_in(&std::env::temp_dir())
+    }
+
+    fn create_in(base: &Path) -> Result<Self> {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = base.join(format!(
+            ".moment-import-staging-{}-{n}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir)?;
+        Ok(Self { dir })
+    }
+}
+
+impl Drop for StagingArea {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// 暂存 sink：附件边解边以有界缓冲（64KiB）落暂存文
+/// 件。文件名走序号——包内条目 id 不进文件系统路径，
+/// 防条目名穿越。
+struct StagingSink<'a> {
+    area: &'a StagingArea,
+    counter: usize,
+}
+
+impl moment_core::AttachmentSink for StagingSink<'_> {
+    type Output = StagedAttachment;
+    fn store(
+        &mut self,
+        _id: &str,
+        reader: &mut dyn std::io::Read,
+    ) -> std::result::Result<StagedAttachment, moment_core::BackupZipError> {
+        let path = self.area.dir.join(format!("att-{:06}", self.counter));
+        self.counter += 1;
+        let mut file = std::fs::File::create(&path)?;
+        let mut buf = vec![0u8; 64 * 1024];
+        let mut len = 0u64;
+        loop {
+            let n = reader.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            file.write_all(&buf[..n])?;
+            len += n as u64;
+        }
+        Ok(StagedAttachment { path, len })
+    }
+}
+
+/// 测试便利层：收集 sink 解析（附件在 sink 侧集成内存
+/// 字节，便于逐值对账）。
+#[cfg(test)]
+fn parse_migrated_collect(
+    bytes: &[u8],
+) -> (moment_core::BackupPackage<Vec<u8>>, moment_core::MigrationStats) {
+    let mut sink = moment_core::CollectingSink;
+    moment_core::read_backup_zip_migrated_from(std::io::Cursor::new(bytes), &mut sink)
+        .unwrap()
 }
 
 #[derive(Debug)]
@@ -185,49 +296,90 @@ impl Store {
         self.read_only
     }
 
-    /// 全量替换式导入一个备份 ZIP（原版恢复语义）：先把包内
-    /// 全部内容解析校验完毕，再在单个事务里换库，坏包不污染
-    /// 现有数据。
+    /// 全量替换式导入一个备份 ZIP（原版恢复语义）：流式
+    /// 解析校验全包（附件边解边落暂存区，见
+    /// [`StagingArea`]），校验通过才在单个事务里换库；
+    /// 坏包/中途失败只弃暂存，活库逐字节不动。
     pub fn import_backup(&mut self, zip_path: &Path) -> Result<ImportStats> {
-        // 包的解析校验全在 core 的迁移通道读里完成（含
-        // manifest 结构校验与体积上限、旧形态归一）；这里拿到
-        // 的是已校验的完整包，之后只剩单事务换库。
-        let bytes = std::fs::read(zip_path)?;
-        let (pkg, _mig) = moment_core::read_backup_zip_migrated(&bytes)?;
+        let staging = StagingArea::beside(zip_path)?;
+        let mut sink = StagingSink {
+            area: &staging,
+            counter: 0,
+        };
+        let file = std::fs::File::open(zip_path)?;
+        let (pkg, _mig) = moment_core::read_backup_zip_migrated_from(
+            std::io::BufReader::new(file),
+            &mut sink,
+        )?;
         self.apply_package(&pkg, true)
     }
 
     /// 从字节导入备份 ZIP（Worker 桥与演练台用）：校验与
-    /// 落库口径与 import_backup 完全一致（core 迁移通道读
-    /// + 单事务全量替换），只差输入形态与附件落点选择。
-    /// `store_attachments=false` 时附件不入 SQLite（Web 端
-    /// 附件留文件式存储的口径，见阶段二报告），统计仍按
-    /// 包内附件数报。
+    /// 落库口径与 import_backup 完全一致（core 迁移通道流
+    /// 式读 + 单事务全量替换），只差输入形态与附件落点选
+    /// 择。`store_attachments=false` 时附件走计数 sink 只
+    /// 校验计数、不落盘不入库（Web 端附件留文件式存储的
+    /// 口径，见阶段二报告）；=true 时附件落暂存区再流式
+    /// 入库。统计仍按包内附件数报。
     pub fn import_backup_bytes(
         &mut self,
         bytes: &[u8],
         store_attachments: bool,
     ) -> Result<(ImportStats, moment_core::MigrationStats)> {
-        let (pkg, mig) = moment_core::read_backup_zip_migrated(bytes)?;
-        let stats = self.apply_package(&pkg, store_attachments)?;
-        Ok((stats, mig))
+        if store_attachments {
+            let staging = StagingArea::in_temp()?;
+            let mut sink = StagingSink {
+                area: &staging,
+                counter: 0,
+            };
+            let (pkg, mig) = moment_core::read_backup_zip_migrated_from(
+                std::io::Cursor::new(bytes),
+                &mut sink,
+            )?;
+            let stats = self.apply_package(&pkg, true)?;
+            Ok((stats, mig))
+        } else {
+            let mut sink = moment_core::CountingSink::default();
+            let (pkg, mig) = moment_core::read_backup_zip_migrated_from(
+                std::io::Cursor::new(bytes),
+                &mut sink,
+            )?;
+            let stats = self.swap_library(&pkg.backup, &pkg.manifest, None, pkg.stats)?;
+            Ok((stats, mig))
+        }
     }
 
-    /// 已校验包的单事务全量替换（import_backup 与
-    /// import_backup_bytes 共用）：清库 → 逐篇插入 →
-    /// （可选）附件入库 → manifest/avatars 落 meta →
-    /// 归一版本戳落 meta，同事务提交。
+    /// 已校验暂存包的落库（import_backup 与
+    /// import_backup_bytes 共用）：store_attachments 时附
+    /// 件从暂存文件流式入 blob。
     fn apply_package(
         &mut self,
-        pkg: &moment_core::BackupPackage,
+        pkg: &moment_core::BackupPackage<StagedAttachment>,
         store_attachments: bool,
     ) -> Result<ImportStats> {
-        let backup = &pkg.backup;
-        let attachments = &pkg.attachments;
+        self.swap_library(
+            &pkg.backup,
+            &pkg.manifest,
+            store_attachments.then_some(&pkg.attachments),
+            pkg.stats,
+        )
+    }
 
+    /// 单事务全量替换：清库 → 逐篇插入 →（有暂存附件
+    /// 时）附件流式入库 → manifest/avatars 落 meta →
+    /// 归一版本戳落 meta，同事务提交。
+    fn swap_library(
+        &mut self,
+        backup: &BackupFile,
+        manifest: &moment_core::Manifest,
+        staged: Option<&BTreeMap<String, StagedAttachment>>,
+        pkg_stats: moment_core::BackupStats,
+    ) -> Result<ImportStats> {
         let stats = ImportStats {
             memos: backup.memos.len(),
-            attachments: attachments.len(),
+            attachments: pkg_stats.attachments,
+            entries: pkg_stats.entries,
+            expanded_bytes: pkg_stats.expanded_bytes,
         };
 
         let tx = self.conn.transaction()?;
@@ -237,19 +389,16 @@ impl Store {
         for memo in &backup.memos {
             Self::insert_memo(&tx, memo)?;
         }
-        if store_attachments {
-            for (id, data) in attachments {
-                tx.execute(
-                    "INSERT INTO attachments (id, data) VALUES (?1, ?2)",
-                    params![id, data],
-                )?;
+        if let Some(attachments) = staged {
+            for (id, staged_att) in attachments {
+                Self::insert_attachment(&tx, id, staged_att)?;
             }
         }
         // manifest 存模型序列化（原生形，第五步建模）：库里
         // 从此只有原生形，导出直读直写、不再存原文。
         tx.execute(
             "INSERT OR REPLACE INTO meta (key, value) VALUES ('manifest_json', ?1)",
-            params![serde_json::to_string(&pkg.manifest)?],
+            params![serde_json::to_string(manifest)?],
         )?;
         let avatars_json = backup
             .avatars
@@ -263,6 +412,25 @@ impl Store {
         Self::set_meta_tx(&tx, "normalize_version", &NORMALIZE_VERSION.to_string())?;
         tx.commit()?;
         Ok(stats)
+    }
+
+    /// 暂存附件流式入库：zeroblob 占位后 blob 增量写——
+    /// 附件字节从暂存文件逐块过 SQLite blob 通道，不整
+    /// 份进内存。
+    fn insert_attachment(
+        tx: &rusqlite::Transaction,
+        id: &str,
+        staged_att: &StagedAttachment,
+    ) -> Result<()> {
+        tx.execute(
+            "INSERT INTO attachments (id, data) VALUES (?1, zeroblob(?2))",
+            params![id, staged_att.len as i64],
+        )?;
+        let rowid = tx.last_insert_rowid();
+        let mut blob = tx.blob_open("main", "attachments", "data", rowid, false)?;
+        let mut file = std::fs::File::open(&staged_att.path)?;
+        std::io::copy(&mut file, &mut blob)?;
+        Ok(())
     }
 
     fn insert_memo(conn: &Connection, memo: &Memo) -> Result<()> {
@@ -965,7 +1133,7 @@ mod avatar_tests {
         store.export_backup(&zip_path).unwrap();
 
         let bytes = std::fs::read(&zip_path).unwrap();
-        let (pkg, _mig) = moment_core::read_backup_zip_migrated(&bytes).unwrap();
+        let (pkg, _mig) = parse_migrated_collect(&bytes);
         assert_eq!(
             pkg.backup.avatars.as_ref().unwrap()["m9"],
             "data:image/png;base64,ZZZ"
@@ -978,6 +1146,197 @@ mod avatar_tests {
             store2.get_avatar("m9").unwrap().as_deref(),
             Some(b"data:image/png;base64,ZZZ".as_slice())
         );
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 暂存残留检查：目录内不得留 .moment-import-staging-*。
+    fn assert_no_staging_left(dir: &Path) {
+        let left: Vec<String> = std::fs::read_dir(dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with(".moment-import-staging-"))
+            .collect();
+        assert!(left.is_empty(), "staging dirs left behind: {left:?}");
+    }
+
+    #[test]
+    fn oversize_package_imports_via_standard_entry() {
+        // 无体积门在 storage 入口的接线锁（fix_backup_
+        // zip_cap §六）：单附件 51MiB（越旧单文件限）的包
+        // 经标准 import_backup 直接导入、附件逐字节落库、
+        // 计账如实、暂存区事后无残留。旧分级形态下本包只
+        // 能走自产专用面——该面已随裁定整组退役。
+        use std::collections::BTreeMap;
+        let dir = std::env::temp_dir().join(format!(
+            "moment-oversize-import-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("snap.zip");
+        let backup = moment_core::BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: Vec::new(),
+            avatars: None,
+        };
+        let mut meta = BTreeMap::new();
+        meta.insert(
+            "big".to_string(),
+            moment_core::AttachmentMeta {
+                name: "big.bin".to_string(),
+                mime: "application/octet-stream".to_string(),
+            },
+        );
+        let manifest = moment_core::Manifest {
+            version: 1,
+            attachments: meta,
+        };
+        let payload = vec![9u8; 51 * 1024 * 1024];
+        let mut files = BTreeMap::new();
+        files.insert("big".to_string(), payload.clone());
+        let bytes =
+            moment_core::write_backup_zip(&backup, &manifest, &files).unwrap();
+        std::fs::write(&zip_path, &bytes).unwrap();
+
+        let mut store = Store::open_in_memory().unwrap();
+        let stats = store
+            .import_backup(&zip_path)
+            .expect("standard import must accept an oversize package");
+        assert_eq!(stats.attachments, 1);
+        assert!(stats.expanded_bytes > 51 * 1024 * 1024);
+        assert_eq!(
+            store.attachment_data("big").unwrap().as_deref(),
+            Some(payload.as_slice())
+        );
+        assert_no_staging_left(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn failed_import_leaves_library_untouched() {
+        // validate-then-swap + 暂存隔离锁：附件中途损坏
+        // （CRC 不符）的包导入失败，活库哈希与篇数逐值
+        // 不动、暂存区无残留。
+        use std::io::Write as _;
+        let dir = std::env::temp_dir().join(format!(
+            "moment-failed-import-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let mut store = Store::open_in_memory().unwrap();
+        let seed: Memo = serde_json::from_str(
+            r#"{"id":"seed-1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&seed).unwrap();
+        let hash_before = store.library_hash().unwrap();
+        let count_before = store.memo_count().unwrap();
+
+        // Stored 直存附件后翻转一字节（CRC 必不符）。
+        let payload: Vec<u8> = (0..64 * 1024u32).map(|i| (i % 251) as u8).collect();
+        let zip_path = dir.join("corrupt.zip");
+        {
+            let mut writer =
+                zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+            let dopts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated);
+            let sopts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            writer.start_file("memos.json", dopts).unwrap();
+            writer
+                .write_all(br#"{"version":2,"memos":[]}"#)
+                .unwrap();
+            writer.start_file("manifest.json", dopts).unwrap();
+            writer
+                .write_all(br#"{"version":1,"attachments":{}}"#)
+                .unwrap();
+            writer.start_file("attachments/a1", sopts).unwrap();
+            writer.write_all(&payload).unwrap();
+            writer.finish().unwrap();
+        }
+        let mut bytes = std::fs::read(&zip_path).unwrap();
+        let pos = bytes
+            .windows(256)
+            .position(|w| w == &payload[..256])
+            .expect("stored payload locatable");
+        bytes[pos + 128] ^= 0xFF;
+        std::fs::write(&zip_path, &bytes).unwrap();
+
+        assert!(
+            store.import_backup(&zip_path).is_err(),
+            "crc-corrupt package must be rejected"
+        );
+        assert_eq!(store.library_hash().unwrap(), hash_before);
+        assert_eq!(store.memo_count().unwrap(), count_before);
+        assert_no_staging_left(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn bomb_package_imports_via_staging() {
+        // 炸弹形包（小压缩包、高膨胀比、逻辑展开 ≥1GiB）
+        // 按裁定正常导入完成：6 × 192MiB 零附件（deflate
+        // 后整包仅约 1MiB 级）。内存有界的结构证据在 core
+        // 层（sink 增量/落盘断言）；本测锁 storage 全链：
+        // 暂存导入成功、计账 ≥1GiB、附件尺寸落库如实、
+        // 暂存无残留。夹具与库都落在盘上（target 下），
+        // 不走 /tmp tmpfs。
+        use std::io::Write as _;
+        const MIB: u64 = 1024 * 1024;
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/test-storage-bomb")
+            .join(format!("run-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("bomb.zip");
+        {
+            let mut writer =
+                zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
+            let opts = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated);
+            writer.start_file("memos.json", opts).unwrap();
+            writer
+                .write_all(br#"{"version":2,"memos":[]}"#)
+                .unwrap();
+            writer.start_file("manifest.json", opts).unwrap();
+            writer
+                .write_all(br#"{"version":1,"attachments":{}}"#)
+                .unwrap();
+            let chunk = vec![0u8; MIB as usize];
+            for i in 0..6 {
+                writer
+                    .start_file(format!("attachments/bomb{i}"), opts)
+                    .unwrap();
+                for _ in 0..192 {
+                    writer.write_all(&chunk).unwrap();
+                }
+            }
+            writer.finish().unwrap();
+        }
+        // 压缩包本体须远小于展开量（炸弹形前提）。
+        let zip_len = std::fs::metadata(&zip_path).unwrap().len();
+        assert!(
+            zip_len < 16 * MIB,
+            "bomb zip must stay small: {zip_len}"
+        );
+
+        let db_path = dir.join("bomb.db");
+        let mut store = Store::open(&db_path).unwrap();
+        let stats = store
+            .import_backup(&zip_path)
+            .expect("bomb-shaped package must import to completion");
+        assert_eq!(stats.attachments, 6);
+        assert!(
+            stats.expanded_bytes >= 1024 * MIB,
+            "expanded accounting must reach 1GiB: {}",
+            stats.expanded_bytes
+        );
+        let one = store.attachment_data("bomb0").unwrap().unwrap();
+        assert_eq!(one.len() as u64, 192 * MIB);
+        drop(one);
+        assert_no_staging_left(&dir);
+        drop(store);
         std::fs::remove_dir_all(&dir).ok();
     }
 }
@@ -1091,7 +1450,7 @@ mod export_filter_tests {
         store.export_backup(&zip_path).unwrap();
         let bytes = std::fs::read(&zip_path).unwrap();
         let (pkg, _mig) =
-            moment_core::read_backup_zip_migrated(&bytes).unwrap();
+            parse_migrated_collect(&bytes);
         assert_eq!(pkg.backup.memos.len(), 1);
         assert_eq!(pkg.backup.memos[0].id.as_str(), "m-keep");
 
@@ -1361,7 +1720,7 @@ mod snapshot_zip_domain_tests {
     fn zip_memos(zip_path: &Path) -> Vec<Memo> {
         let bytes = std::fs::read(zip_path).unwrap();
         let (pkg, _mig) =
-            moment_core::read_backup_zip_migrated(&bytes).unwrap();
+            parse_migrated_collect(&bytes);
         pkg.backup.memos
     }
 
@@ -1463,7 +1822,7 @@ mod snapshot_zip_domain_tests {
         let (dir, zip_path) = export_to_dir(&store, "atts");
         let bytes = std::fs::read(&zip_path).unwrap();
         let (pkg, _mig) =
-            moment_core::read_backup_zip_migrated(&bytes).unwrap();
+            parse_migrated_collect(&bytes);
         let att_ids: std::collections::BTreeSet<String> =
             pkg.attachments.keys().cloned().collect();
         assert_eq!(

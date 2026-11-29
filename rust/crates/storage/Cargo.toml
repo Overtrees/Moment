@@ -12,11 +12,13 @@ chrono = { version = "0.4", default-features = false, features = ["std", "clock"
 # rusqlite 0.40（SQLite 接入阶段一升级）：原生走 bundled C 构建；
 # wasm32-unknown-unknown 走官方 ffi-sqlite-wasm-rs 集成
 # （sqlite-wasm-rs 后端，该 feature 仅存在于 0.40+）。
+# blob feature：备份导入的暂存附件经 blob 增量写流式入库
+# （fix_backup_zip_cap §六），两面同开。
 [target.'cfg(not(all(target_family = "wasm", target_os = "unknown")))'.dependencies]
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.40", features = ["bundled", "blob"] }
 
 [target.'cfg(all(target_family = "wasm", target_os = "unknown"))'.dependencies]
-rusqlite = { version = "0.40", features = ["ffi-sqlite-wasm-rs"] }
+rusqlite = { version = "0.40", features = ["ffi-sqlite-wasm-rs", "blob"] }
 
 [dev-dependencies]
 serde_json = "1"

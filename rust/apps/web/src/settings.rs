@@ -2,7 +2,10 @@
 //! BackupView.js 的文件分工）：设置页、备份页与导入/导出处理。
 
 use dioxus::prelude::*;
-use moment_core::{read_backup_zip_migrated, write_backup_zip, BackupFile, Timestamp};
+use moment_core::{
+    read_backup_zip_migrated_from, write_backup_zip, BackupFile, CollectingSink, CountingSink,
+    Timestamp,
+};
 
 use crate::backup::BackupProvider;
 use crate::diag;
@@ -606,8 +609,15 @@ pub(crate) fn BackupView(
                                 spawn(async move {
                                     if let Some((name, bytes)) = crate::backup::current().fetch().await {
                                         diag::log("IMPORT", &format!("zip {}B staged", bytes.len()));
-                                        match read_backup_zip_migrated(&bytes) {
-                                            Ok(_) => {
+                                        // 校验面走流式读 + 计数 sink：附件边解边
+                                        // 计数即弃、校验不驻留附件（core 流式
+                                        // 口径，fix_backup_zip_cap §六）。输入
+                                        // bytes 本体是浏览器文件 API 的驻留形
+                                        // 态（平台形态，口径差登记见报告 §六）。
+                                        let mut vsink = CountingSink::default();
+                                        match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut vsink) {
+                                            Ok((vpkg, _)) => {
+                                                diag::log("IMPORT", &format!("validate ok entries={} expanded={}", vpkg.stats.entries, vpkg.stats.expanded_bytes));
                                                 pending.set(Some(bytes));
                                                 pending_name.set(name);
                                                 modal.set(Some("import".to_string()));
@@ -778,17 +788,23 @@ async fn apply_import(
     toast: Toast,
     mut gen: Signal<u32>,
 ) {
-    match read_backup_zip_migrated(&bytes) {
+    // 解析走 core 流式读 + 收集 sink：逐条目增量解码；
+    // 附件字节在 sink 侧累积（persist::save_all 以整份字
+    // 节为输入单位，落 OPFS 时逐份写——Web 面口径差登记
+    // 见 fix_backup_zip_cap 报告 §六），计账入 Diag。
+    let mut sink = CollectingSink;
+    match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut sink) {
         Ok((pkg, mig)) => {
             // 导入经一次性迁移通道归一（去兼容第三步 D2、
-            // 第四步收紧）：read_backup_zip_migrated 在模型
-            // 解析前以原始 JSON 过 core::migrate，旧备份的旧
-            // 形态字段在入口一次转原生形，落库与应用的都是
-            // 归一后数据；avatars 等功能数据通道不触碰。
-            // 命中才记 Diag。
+            // 第四步收紧）：read_backup_zip_migrated_from 在
+            // 模型解析前以原始 JSON 过 core::migrate，旧备
+            // 份的旧形态字段在入口一次转原生形，落库与应用
+            // 的都是归一后数据；avatars 等功能数据通道不触
+            // 碰。命中才记 Diag。
             if mig.total_changes() > 0 {
                 diag::log("IMPORT", &format!("migrated {}", mig.summary()));
             }
+            diag::log("IMPORT", &format!("parsed entries={} expanded={}", pkg.stats.entries, pkg.stats.expanded_bytes));
             let memos_json = match serde_json::to_string(&pkg.backup) {
                 Ok(s) => s,
                 Err(e) => {

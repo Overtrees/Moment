@@ -12,13 +12,40 @@
 //! MOMENT_ZIP_ACCEPTANCE_DIR 覆盖。
 
 use std::collections::BTreeMap;
-use std::io::{Read, Write as _};
+use std::io::{Cursor, Read, Write as _};
 use std::path::PathBuf;
 
 use moment_core::{
-    read_backup_zip, read_backup_zip_migrated, write_backup_zip, AttachmentMeta, BackupFile,
-    Manifest,
+    read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip, AttachmentSink,
+    AttachmentMeta, BackupFile, BackupPackage, BackupZipError, CollectingSink, CountingSink,
+    Manifest, MigrationStats,
 };
+
+/// 收集 sink 解析（测试便利层）：附件在 sink 侧集成内存
+/// 字节，包形态与旧整包读等价，便于逐值对账。
+fn try_parse_collect(
+    bytes: &[u8],
+) -> Result<BackupPackage<Vec<u8>>, BackupZipError> {
+    let mut sink = CollectingSink;
+    read_backup_zip_from(Cursor::new(bytes), &mut sink)
+}
+
+fn parse_collect(bytes: &[u8]) -> BackupPackage<Vec<u8>> {
+    try_parse_collect(bytes).unwrap()
+}
+
+fn try_parse_collect_migrated(
+    bytes: &[u8],
+) -> Result<(BackupPackage<Vec<u8>>, MigrationStats), BackupZipError> {
+    let mut sink = CollectingSink;
+    read_backup_zip_migrated_from(Cursor::new(bytes), &mut sink)
+}
+
+fn parse_collect_migrated(
+    bytes: &[u8],
+) -> (BackupPackage<Vec<u8>>, MigrationStats) {
+    try_parse_collect_migrated(bytes).unwrap()
+}
 use serde_json::Value;
 
 fn acceptance_zip(name: &str) -> Option<Vec<u8>> {
@@ -51,13 +78,13 @@ fn normalize(v: &Value) -> Value {
 
 fn check_roundtrip(name: &str) {
     let Some(bytes) = acceptance_zip(name) else { return };
-    let pkg = read_backup_zip(&bytes).unwrap();
+    let pkg = parse_collect(&bytes);
     assert_eq!(pkg.backup.memos.len(), 2, "{name}: memo count");
     assert_eq!(pkg.attachments.len(), 17, "{name}: attachment count");
     assert_eq!(pkg.manifest.version, 1, "{name}: manifest version");
 
     let out = write_backup_zip(&pkg.backup, &pkg.manifest, &pkg.attachments).unwrap();
-    let pkg2 = read_backup_zip(&out).unwrap();
+    let pkg2 = parse_collect(&out);
 
     let a = normalize(&serde_json::to_value(&pkg.backup).unwrap());
     let b = normalize(&serde_json::to_value(&pkg2.backup).unwrap());
@@ -136,7 +163,7 @@ fn native_zip_roundtrip_model_direct() {
         serde_json::to_string(&manifest).unwrap().into_bytes(),
         "manifest.json in zip must be the model serialization"
     );
-    let pkg = read_backup_zip(&out).unwrap();
+    let pkg = parse_collect(&out);
     assert_eq!(pkg.backup, backup);
     assert_eq!(pkg.manifest, manifest);
     assert_eq!(pkg.attachments, files);
@@ -155,10 +182,10 @@ fn old_form_manifest_channel_only() {
         ]}"#,
     );
     assert!(
-        read_backup_zip(&bytes).is_err(),
+        try_parse_collect(&bytes).is_err(),
         "mainline must reject array-form manifest"
     );
-    let (pkg, stats) = read_backup_zip_migrated(&bytes).unwrap();
+    let (pkg, stats) = parse_collect_migrated(&bytes);
     assert_eq!(stats.manifest_form_fixes, 1);
     assert_eq!(stats.manifest_entries_dropped, 2);
     // 根级 legacy 剥离 1 + a1 的 junk 剥离 1 + b2 缺 type 补 1
@@ -187,7 +214,7 @@ fn old_form_manifest_channel_only() {
     );
     // 归一后可主线直读（原生形往返）。
     let out = write_backup_zip(&pkg.backup, &pkg.manifest, &pkg.attachments).unwrap();
-    assert!(read_backup_zip(&out).is_ok());
+    assert!(try_parse_collect(&out).is_ok());
 }
 
 fn zip_with_memos(memos_json: &str) -> Vec<u8> {
@@ -219,13 +246,13 @@ fn callout_rename_is_channel_only_and_export_is_native() {
     // 主线直读：不改名（§2.2 类型化后旧名不再被模型承载——
     // 解析即忽略，主线无双读、无改名）——改名是迁移通道的
     // 独占职责；原生 calloutType 直读入类型化字段。
-    let plain = read_backup_zip(&bytes).unwrap();
+    let plain = parse_collect(&bytes);
     let d = &plain.backup.memos[0].doc;
     assert_eq!(d[0].callout_type, None, "kind must not be read by the mainline model");
     assert_eq!(d[1].callout_type, None, "variant must not be read by the mainline model");
     assert_eq!(d[2].callout_type.as_deref(), Some("caution"));
     // 通道读：改名完成，旧名零残留。
-    let (pkg, stats) = read_backup_zip_migrated(&bytes).unwrap();
+    let (pkg, stats) = parse_collect_migrated(&bytes);
     assert_eq!(stats.callout_moved, 2);
     assert_eq!(stats.callout_cleared, 0);
     let d = &pkg.backup.memos[0].doc;
@@ -244,7 +271,275 @@ fn callout_rename_is_channel_only_and_export_is_native() {
     assert!(memos_json.contains(r#""calloutType":"tip""#));
     assert!(!memos_json.contains(r#""kind""#), "export must not carry old name: {memos_json}");
     assert!(!memos_json.contains(r#""variant""#), "export must not carry old name: {memos_json}");
-    assert!(read_backup_zip(&out).is_ok());
+    assert!(try_parse_collect(&out).is_ok());
+}
+
+// ---------- 无体积门 + 流式解析（fix_backup_zip_cap §六） ----------
+// 背景：旧整包 50MiB 上限长在读侧，库长过 50MiB 后自产
+// zip 回读被拒——桥写前快照全灭、用户备份只出不进。用
+// 户裁定组（2026-11-29）：三限全删、无限制；防爆不靠
+// 体积门、靠内存模型——解析增量读、附件经 sink 边解边
+// 走、计账只记不拦。以下断言锁四件事：越旧整包限与越
+// 旧三限的包两面（主线/迁移通道）可往返且计账如实；
+// 损坏/残缺包仍被结构校验拒（校验未空心化）；附件流经
+// sink 的增量形态（探针 sink 逐块拉流）；附件可边解边
+// 落盘、包只带回路径（文件 sink 证据）。
+
+const MIB: usize = 1024 * 1024;
+
+/// 不可压缩字节（LCG 伪随机）：zip 体积 ≈ 原始体积，
+/// 用来把「整包字节」单独顶过旧 50MiB 线而不碰解压总量。
+fn noise_bytes(n: usize, mut state: u64) -> Vec<u8> {
+    let mut out = Vec::with_capacity(n);
+    while out.len() < n {
+        state = state
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        out.extend_from_slice(&(state >> 11).to_le_bytes());
+    }
+    out.truncate(n);
+    out
+}
+
+fn package_zip(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
+    let backup = BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+    };
+    let manifest = Manifest {
+        version: 1,
+        attachments: files
+            .keys()
+            .map(|id| {
+                (
+                    id.clone(),
+                    AttachmentMeta {
+                        name: format!("{id}.bin"),
+                        mime: "application/octet-stream".to_string(),
+                    },
+                )
+            })
+            .collect(),
+    };
+    write_backup_zip(&backup, &manifest, files).unwrap()
+}
+
+#[test]
+fn zip_over_old_50mib_cap_roundtrips() {
+    // 3 × 18MiB 不可压缩附件：整包 ≈54MiB 越旧整包线——
+    // 旧读侧实现在此 TooLarge，现两面均可回读、逐字节等。
+    let mut files = BTreeMap::new();
+    for i in 0..3 {
+        files.insert(format!("big{i}"), noise_bytes(18 * MIB, 0x5eed + i));
+    }
+    let bytes = package_zip(&files);
+    assert!(
+        bytes.len() > 50 * MIB,
+        "fixture must exceed the old cap: {}",
+        bytes.len()
+    );
+    let pkg = parse_collect(&bytes);
+    assert_eq!(pkg.attachments, files);
+    assert_eq!(pkg.stats.attachment_bytes, 54 * MIB as u64);
+    assert_eq!(pkg.stats.attachments, 3);
+    let (pkg2, _) = parse_collect_migrated(&bytes);
+    assert_eq!(pkg2.attachments, files);
+}
+
+#[test]
+fn over_old_limits_roundtrip_all_faces() {
+    // 旧三限超限三形（单文件 51MiB / 条目 3001 / 解压总量
+    // 205MiB）：裁定后主线与迁移通道均可读回、内容逐值
+    // 等、计账如实——无任何体积拒绝分支残存。
+    let mut files = BTreeMap::new();
+    files.insert("huge".to_string(), vec![3u8; 51 * MIB]);
+    let bytes = package_zip(&files);
+    assert_eq!(parse_collect(&bytes).attachments, files);
+    assert_eq!(parse_collect_migrated(&bytes).0.attachments, files);
+
+    let files: BTreeMap<String, Vec<u8>> = (0..3001)
+        .map(|i| (format!("t{i}"), vec![7u8]))
+        .collect();
+    let bytes = package_zip(&files);
+    let pkg = parse_collect(&bytes);
+    assert_eq!(pkg.attachments.len(), 3001);
+    assert_eq!(pkg.attachments, files);
+    // 计账：条目总数 = 附件 3001 + memos/manifest 两条。
+    assert_eq!(pkg.stats.entries, 3003);
+    assert_eq!(pkg.stats.attachments, 3001);
+    assert_eq!(parse_collect_migrated(&bytes).0.attachments.len(), 3001);
+
+    let files: BTreeMap<String, Vec<u8>> = (0..5)
+        .map(|i| (format!("z{i}"), vec![0u8; 41 * MIB]))
+        .collect();
+    let bytes = package_zip(&files);
+    let pkg = parse_collect(&bytes);
+    assert_eq!(pkg.attachments, files);
+    assert_eq!(pkg.stats.attachment_bytes, 205 * MIB as u64);
+    assert!(pkg.stats.expanded_bytes > 205 * MIB as u64);
+    assert_eq!(parse_collect_migrated(&bytes).0.attachments, files);
+}
+
+fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack
+        .windows(needle.len())
+        .position(|w| w == needle)
+}
+
+#[test]
+fn corrupt_and_incomplete_packages_still_rejected() {
+    // 无体积门不等于校验空心化：非 zip 字节、缺必备条
+    // 目、附件数据中途损坏（CRC 不符）三形仍被结构校验
+    // 拒——且与 sink 无关（计数 sink 同拒）。
+    assert!(try_parse_collect(b"this is not a zip").is_err());
+    assert!(try_parse_collect_migrated(b"this is not a zip").is_err());
+
+    // 缺 manifest.json：错误须点名缺失条目。
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let opts = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    writer.start_file("memos.json", opts).unwrap();
+    writer
+        .write_all(br#"{"version":2,"memos":[]}"#)
+        .unwrap();
+    let bytes = writer.finish().unwrap().into_inner();
+    let err = try_parse_collect(&bytes).unwrap_err().to_string();
+    assert!(err.contains("manifest.json"), "missing entry named: {err}");
+
+    // 附件 Stored 直存后翻转一字节：读尽时 CRC 校验报错。
+    let payload = noise_bytes(64 * 1024, 0xbeef);
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let stored = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Stored);
+    writer.start_file("memos.json", opts).unwrap();
+    writer
+        .write_all(br#"{"version":2,"memos":[]}"#)
+        .unwrap();
+    writer.start_file("manifest.json", opts).unwrap();
+    writer
+        .write_all(br#"{"version":1,"attachments":{}}"#)
+        .unwrap();
+    writer.start_file("attachments/a1", stored).unwrap();
+    writer.write_all(&payload).unwrap();
+    let mut bytes = writer.finish().unwrap().into_inner();
+    let pos = find_subslice(&bytes, &payload[..256])
+        .expect("stored payload must be locatable in the zip");
+    bytes[pos + 128] ^= 0xFF;
+    assert!(
+        try_parse_collect(&bytes).is_err(),
+        "crc-corrupt attachment must be rejected"
+    );
+    let mut sink = CountingSink::default();
+    assert!(
+        read_backup_zip_from(Cursor::new(&bytes), &mut sink).is_err(),
+        "counting sink face must reject crc corruption too"
+    );
+}
+
+/// 探针 sink：不留字节，只记被拉流的次数与总量，交回计
+/// 数句柄——证解码流是逐块过 sink 的（增量），且包带回
+/// 的是句柄而非字节（句柄类型即结构证据）。
+#[derive(Default)]
+struct ProbeSink {
+    reads: usize,
+    total: u64,
+}
+
+impl AttachmentSink for ProbeSink {
+    type Output = u64;
+    fn store(
+        &mut self,
+        _id: &str,
+        reader: &mut dyn Read,
+    ) -> Result<u64, BackupZipError> {
+        let mut n = 0u64;
+        let mut buf = [0u8; 8192];
+        loop {
+            let r = reader.read(&mut buf)?;
+            if r == 0 {
+                break;
+            }
+            self.reads += 1;
+            n += r as u64;
+        }
+        self.total += n;
+        Ok(n)
+    }
+}
+
+#[test]
+fn parse_pulls_attachments_through_sink_incrementally() {
+    let mut files = BTreeMap::new();
+    files.insert("big".to_string(), noise_bytes(4 * MIB, 0x5eed));
+    let bytes = package_zip(&files);
+    let mut probe = ProbeSink::default();
+    let pkg = read_backup_zip_from(Cursor::new(&bytes), &mut probe).unwrap();
+    assert_eq!(probe.total, 4 * MIB as u64);
+    assert!(
+        probe.reads > 100,
+        "stream must be pulled in chunks, got {} reads",
+        probe.reads
+    );
+    // 包交回的是计数句柄（u64），不含附件字节——类型即证据。
+    assert_eq!(pkg.attachments["big"], 4 * MIB as u64);
+    assert_eq!(pkg.stats.attachment_bytes, 4 * MIB as u64);
+}
+
+/// 文件 sink（与 storage 暂存 sink 同形）：附件边解边落
+/// 盘、包只带回路径。
+struct FileSink {
+    dir: PathBuf,
+    n: usize,
+}
+
+impl AttachmentSink for FileSink {
+    type Output = PathBuf;
+    fn store(
+        &mut self,
+        _id: &str,
+        reader: &mut dyn Read,
+    ) -> Result<PathBuf, BackupZipError> {
+        let path = self.dir.join(format!("att-{}", self.n));
+        self.n += 1;
+        let mut f = std::fs::File::create(&path)?;
+        std::io::copy(reader, &mut f)?;
+        Ok(path)
+    }
+}
+
+#[test]
+fn parse_stages_attachments_to_files() {
+    // 暂存目录落在盘上（target 下），不走 /tmp tmpfs。
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../target/test-core-staging")
+        .join(format!("run-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut files = BTreeMap::new();
+    files.insert("a".to_string(), noise_bytes(2 * MIB, 0xa));
+    files.insert("b".to_string(), noise_bytes(3 * MIB, 0xb));
+    let bytes = package_zip(&files);
+    let mut sink = FileSink {
+        dir: dir.clone(),
+        n: 0,
+    };
+    let pkg = read_backup_zip_from(Cursor::new(&bytes), &mut sink).unwrap();
+    assert_eq!(pkg.attachments.len(), 2);
+    for (id, path) in &pkg.attachments {
+        let meta = std::fs::metadata(path).unwrap();
+        assert_eq!(
+            meta.len(),
+            files[id].len() as u64,
+            "staged size for {id}"
+        );
+        assert_eq!(
+            std::fs::read(path).unwrap(),
+            files[id],
+            "staged bytes for {id}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]

@@ -13,10 +13,24 @@
 use std::collections::BTreeMap;
 
 use moment_core::{
-    read_backup_zip, read_backup_zip_migrated, write_backup_zip, AttachmentMeta, BackupFile,
-    Manifest, Node,
+    write_backup_zip, AttachmentMeta, BackupFile, Manifest, Node,
 };
 use serde_json::{json, Value};
+
+/// 收集 sink 解析（测试便利层）：流式读，附件在 sink 侧
+/// 集成内存字节，包形态与旧整包读等价。
+fn parse(bytes: &[u8]) -> moment_core::BackupPackage<Vec<u8>> {
+    let mut sink = moment_core::CollectingSink;
+    moment_core::read_backup_zip_from(std::io::Cursor::new(bytes), &mut sink).unwrap()
+}
+
+fn parse_migrated(
+    bytes: &[u8],
+) -> (moment_core::BackupPackage<Vec<u8>>, moment_core::MigrationStats) {
+    let mut sink = moment_core::CollectingSink;
+    moment_core::read_backup_zip_migrated_from(std::io::Cursor::new(bytes), &mut sink)
+        .unwrap()
+}
 
 const DUMMY_AVATAR: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -224,7 +238,7 @@ fn native_fixture_zip_roundtrip_lossless() {
     let files = native_files();
 
     let out = write_backup_zip(&backup, &manifest, &files).unwrap();
-    let pkg = read_backup_zip(&out).unwrap();
+    let pkg = parse(&out);
     assert_eq!(pkg.backup, backup, "backup model after zip roundtrip");
     assert_eq!(pkg.manifest, manifest, "manifest model after zip roundtrip");
     assert_eq!(pkg.attachments, files, "attachment bytes after zip roundtrip");
@@ -257,7 +271,7 @@ fn native_fixture_is_migration_fixed_point() {
     let manifest = native_manifest();
     let files = native_files();
     let out = write_backup_zip(&backup, &manifest, &files).unwrap();
-    let (pkg, stats) = read_backup_zip_migrated(&out).unwrap();
+    let (pkg, stats) = parse_migrated(&out);
     assert_eq!(
         stats.total_changes(),
         0,

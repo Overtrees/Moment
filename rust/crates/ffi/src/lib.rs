@@ -189,31 +189,41 @@ impl MomentLibrary {
     }
 
     /// 只校验备份 ZIP（走 core 迁移通道全量解析校验，
-    /// 不落库），返回统计行 `memos=N attachments=M`。
-    /// 导入确认流程先校验、后确认、再导入的口径需要它。
+    /// 不落库），返回统计行 `memos=N attachments=M
+    /// expanded=B`（expanded = 解压字节总量计账，只记
+    /// 不拦）。导入确认流程先校验、后确认、再导入的口
+    /// 径需要它。解析走文件流式读 + 计数 sink：整包不
+    /// 驻留、附件边解边计数即弃（fix_backup_zip_cap
+    /// §六），桥快照回读计数同走本面（自产专用面已随
+    /// 无体积门裁定整组退役）。
     pub fn validate_backup(&self, zip_path: String) -> Result<String, FfiError> {
-        let bytes = std::fs::read(&zip_path).map_err(|e| {
+        let file = std::fs::File::open(&zip_path).map_err(|e| {
             FfiError::Store { message: e.to_string() }
         })?;
-        let (pkg, _mig) = moment_core::read_backup_zip_migrated(&bytes)
-            .map_err(|e| FfiError::Store {
-                message: e.to_string(),
-            })?;
+        let mut sink = moment_core::CountingSink::default();
+        let (pkg, _mig) = moment_core::read_backup_zip_migrated_from(
+            std::io::BufReader::new(file),
+            &mut sink,
+        )
+        .map_err(|e| FfiError::Store {
+            message: e.to_string(),
+        })?;
         Ok(format!(
-            "memos={} attachments={}",
+            "memos={} attachments={} expanded={}",
             pkg.backup.memos.len(),
-            pkg.attachments.len()
+            pkg.attachments.len(),
+            pkg.stats.expanded_bytes
         ))
     }
 
     /// 导入备份 ZIP（整包校验后单事务替换），返回统计行
-    /// `memos=N attachments=M`。
+    /// `memos=N attachments=M expanded=B`。
     pub fn import_backup(&self, zip_path: String) -> Result<String, FfiError> {
         let mut store = self.store.lock().expect("store mutex poisoned");
         let stats = store.import_backup(Path::new(&zip_path))?;
         Ok(format!(
-            "memos={} attachments={}",
-            stats.memos, stats.attachments
+            "memos={} attachments={} expanded={}",
+            stats.memos, stats.attachments, stats.expanded_bytes
         ))
     }
 
@@ -570,7 +580,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json(), 4235);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_avatar_data(), 12219);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_export_backup(), 8333);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(), 8107);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(), 981);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(), 36935);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(), 24023);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(), 6449);
@@ -579,7 +589,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 4028);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 7040);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 63050);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open_readonly(), 7751);
         }
