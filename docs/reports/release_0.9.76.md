@@ -54,3 +54,12 @@
 ---
 
 **附注**：装机终判积压（0.9.63 §四、0.9.59 §七、0.9.58 余项、横屏 V-1~V-6）继续挂账、不在本版收口范围。冒烟 / 推送 / ipa 结果见收口附注。
+
+---
+
+**收口附注（冒烟 + 出包 + 推送，2026-11-29）**：
+
+- **冒烟 = tree 全量两跑**：首跑 [3/4] 构建段被一处真实类型错误拦停——连删线新增 `DiagLog.flushNow()` 的闭包 `{ [weak self] in self?.schedulePersist(immediate: true) }` 单表达式 + 可选链被推断为 `() -> ()?`，与 `DispatchQueue.main.async(execute:)` 期望的 `() -> Void` 不合（MomentDiag.swift:681）。各线门禁只到 swiftc -parse 语法层、不查类型，tree 冒烟全量类型检查为其首次真查，门禁按设计拦下；归属单线缺陷，非合流问题（flushNow 文本在连删分支尖与 release 树逐字相同）。修复笔 `2ab4da0`：闭包改 `guard let self` 多语句形、与同文件 log() 同形、行为等价，通读全函数确认语义无漂移；全仓同型闭包顺扫仅此一处。增量 bundle 重同步 tree 后从 [1/4] 全量重跑：**SMOKE ALL GREEN**（cargo test → FFI → 构建 → verify_ios.sh ALL PASS，组 [65]–[121] 全绿；构建日志零 error 行，无后续同型类型错误）。
+- **ipa**：`~/workspace/your_files/Moment-0.9.76.ipa`，12,541,585 B，md5 `2bb5b9dc77263961eb44c791a35afb0d`，无 PlugIns（tree 构建、分片拉回、md5 与 tree 原文件逐字一致）。
+- **Web**：本版无 Web 生产代码改动，未重部署；生产戳仍 `484a669af1`。
+- **推送**：组版全笔 + flushNow 修复笔 + 本收口附注笔以钥匙串经典 PAT 快进推送 main（禁 force），以 `git ls-remote` 与本地 HEAD 逐字一致为完成判据（推送后核）。
