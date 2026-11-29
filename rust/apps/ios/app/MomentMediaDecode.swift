@@ -28,6 +28,31 @@ import ImageIO
 private let kCGImagePropertyAPNGDictionary: CFString =
     "{APNG}" as CFString
 
+/// 解码缓存逐出计数（fix_editor_image_face_
+/// refactor 度量补齐）：NSCache 逐出此前无声
+/// ——「同 fid 跨开篇重复 load」在 0.9.76 真
+/// 机实证时只能靠 load 行反推、逐出本身无
+/// 行。现经 delegate 计数、每 32 次记一行汇
+/// 总（逐出可成批、逐条记行会冲 Diag 环）。
+private final class DecodeCacheEvictWatcher:
+    NSObject, NSCacheDelegate {
+    private let lock = NSLock()
+    private var evictions = 0
+
+    func cache(_ cache: NSCache<AnyObject,
+               AnyObject>,
+               willEvictObject obj: Any) {
+        lock.lock()
+        evictions += 1
+        let n = evictions
+        lock.unlock()
+        if n % 32 == 0 {
+            DiagLog.shared.log(.info,
+                "IMG cache evict total=\(n)")
+        }
+    }
+}
+
 enum MediaDecode {
     /// 块内呈现面降采样上限（纯核心口径的
     /// CGFloat 面，MediaDecodePolicy 单点）。
@@ -40,10 +65,14 @@ enum MediaDecode {
     /// 采样不互覆）；附件字节按 id 写一次读多
     /// 次、内容不可变，故键不含内容哈希。cost
     /// 按解码后像素估算，总量上限护内存。
+    private static let evictWatcher =
+        DecodeCacheEvictWatcher()
+
     private static let cache:
         NSCache<NSString, UIImage> = {
             let c = NSCache<NSString, UIImage>()
             c.totalCostLimit = 96 * 1024 * 1024
+            c.delegate = evictWatcher
             return c
         }()
 
@@ -97,6 +126,23 @@ enum MediaDecode {
                 * img.scale * img.scale * 4)
             cache.setObject(img, forKey: ck,
                             cost: cost)
+            // 派生图落盘（fix_editor_image_
+            // face_refactor）：解码成果同步呈
+            // 磁盘派生层——内存缓存成本上限
+            // 96MB 装不下整篇真实图集（16 图
+            // × 约 12.6MB ≈ 200MB），跨开篇/
+            // 跨进程留存只能押磁盘。写点在此
+            // 汇合点（面加载/预取/prime 三路
+            // 同经）；URL 源不落（远端内容可
+            // 变、键无不可变保证）、全尺寸桶
+            // 不落（maxPixel nil、图片页口径
+            // 自持）；动图在写点内自跳（见
+            // MediaThumbStore.write）。
+            if let fid = key.fileId, let maxPixel {
+                MediaThumbStore.write(
+                    image: img, fid: fid,
+                    bucket: Int(maxPixel))
+            }
         }
         decodeInFlight.remove(ck)
         decodeGate.broadcast()
@@ -126,13 +172,22 @@ enum MediaDecode {
     /// 码失败不入缓存（沿 image(for:) 失败不存
     /// 口径），呈现层自会走常规路并记失败行。
     static func prime(fileId: String, data: Data) {
-        if isSvgData(data) { return }
         let key = ImageSourceKey(fileId: fileId,
                                  urlString: nil)
-        if cachedImage(for: key,
-                       maxPixel: blockMaxPixel) != nil {
-            return
-        }
+        // 同 id 重写失效（fix_editor_image_
+        // face_refactor）：prime 是附件写入单
+        // 点（Library.putAttachment）的回程
+        // ——同 id 再次写入即内容已换，旧内存
+        // 产物与旧派生图先摘除、再按新字节预
+        // 热，防磁盘层跨进程供旧图（旧形态的
+        // 「已缓存即跳过」在同 id 换内容时同
+        // 型陈旧、并入此处收口）。新 id 时两
+        // 摘皆空转；SVG 新字节不走本管线（呈
+        // 现层自有光栅路），失效两摘仍先行。
+        cache.removeObject(forKey: cacheKey(
+            key, maxPixel: blockMaxPixel))
+        MediaThumbStore.remove(fid: fileId)
+        if isSvgData(data) { return }
         DispatchQueue.global(qos: .userInitiated)
             .async {
                 _ = image(for: key, data: data,
@@ -155,7 +210,16 @@ enum MediaDecode {
     /// 遇由 image(for:) 在途合流只解一份。
     static func prefetch(fileIds: [String],
                          library: Library) {
-        let pending = Set(fileIds).filter {
+        // 文档序去重（fix_editor_image_face_
+        // refactor）：旧形态 Set 去重后迭代序
+        // 不定、首屏图与篇尾图同权；现保序去
+        // 重，派发序 = 文档序（编辑器纵列自上
+        // 而下、文档序即首屏序）。
+        var seen = Set<String>()
+        let ordered = fileIds.filter {
+            seen.insert($0).inserted
+        }
+        let pending = ordered.filter {
             cachedImage(for: ImageSourceKey(
                 fileId: $0, urlString: nil),
                         maxPixel: blockMaxPixel) == nil
@@ -163,25 +227,65 @@ enum MediaDecode {
         guard !pending.isEmpty else { return }
         DiagLog.shared.log(.info,
             "IMG prefetch n=\(pending.count)")
-        DispatchQueue.global(qos: .userInitiated)
-            .async {
-                for fid in pending {
+        // 有界并发解析（同上批）：旧形态单块
+        // 串行全篇——16 图 × 单图 66–309ms
+        // 串成数秒，首屏图排队尾、与面自身加
+        // 载同等慢（0.9.76 真机时序账：首图
+        // ready 滞后 SCROLL open 约 100ms、
+        // 末图约 270ms，闪窗即此段）。现逐
+        // fid 独立派发、信号量钳 4 并发；解
+        // 析三级：内存探针 → 磁盘派生直读 →
+        // 原始字节解码（写盘钩子在 image
+        // (for:) 内）。面自身加载同键相遇仍
+        // 由 image(for:) 在途合流只解一份。
+        // 完成行补齐（旧形态预取无完成行、
+        // 全程耗时在日志上不可判读）。
+        let gate = DispatchSemaphore(value: 4)
+        let group = DispatchGroup()
+        let counter = PrefetchCounter()
+        for fid in pending {
+            group.enter()
+            DispatchQueue.global(qos: .userInitiated)
+                .async {
+                    gate.wait()
+                    defer {
+                        gate.signal()
+                        group.leave()
+                    }
                     let key = ImageSourceKey(
                         fileId: fid, urlString: nil)
                     if cachedImage(
                         for: key,
                         maxPixel: blockMaxPixel) != nil {
-                        continue
+                        counter.hit()
+                        return
+                    }
+                    if diskImage(
+                        for: key,
+                        maxPixel: blockMaxPixel) != nil {
+                        counter.hit()
+                        return
                     }
                     let data = library
                         .attachmentData(fid)
                     guard !data.isEmpty,
                           !isSvgData(data)
-                    else { continue }
-                    _ = image(for: key, data: data,
-                              maxPixel: blockMaxPixel)
+                    else { return }
+                    if image(for: key, data: data,
+                             maxPixel: blockMaxPixel)
+                        != nil {
+                        counter.hit()
+                    }
                 }
-            }
+        }
+        group.notify(
+            queue: DispatchQueue.global(
+                qos: .utility)) {
+            DiagLog.shared.log(.info,
+                "IMG prefetch done "
+                + "n=\(counter.value)/"
+                + "\(pending.count)")
+        }
     }
 
     /// 解码产物回存（SVG 光栅路专用）：光栅产
@@ -198,6 +302,66 @@ enum MediaDecode {
             * img.scale * img.scale * 4)
         cache.setObject(img, forKey: cacheKey(
             key, maxPixel: maxPixel), cost: cost)
+        // SVG 光栅产物同享派生落盘（fix_
+        // editor_image_face_refactor）：光栅
+        // 一趟数百 ms、跨开篇重走即闪——落
+        // 盘后与位图同经 diskImage 直读（写
+        // 点口径与 image(for:) 同：仅 fid +
+        // 降采样桶）。
+        if let fid = key.fileId, let maxPixel {
+            MediaThumbStore.write(
+                image: img, fid: fid,
+                bucket: Int(maxPixel))
+        }
+    }
+
+    /// 磁盘派生解析点（fix_editor_image_face_
+    /// refactor）：内存探针未命中后的第二级
+    /// ——读派生 JPEG（已降采样桶尺寸、数百
+    /// KB）强制解码并回填内存缓存，替代原始
+    /// 字节（2.3–4.4MB）经 FFI 读回 + 12MP
+    /// 缩略解码全程（0.9.76 实测单图总耗时
+    /// 66–309ms、其中解码段外为 FFI 读与排
+    /// 队）。仅 fid + 降采样桶（URL 源内容可
+    /// 变不落盘、全尺寸桶口径自持）；未命中
+    /// 返回 nil、调用方走原始路（落盘钩子在
+    /// 解码汇合点，原始路走完即有派生图）。
+    /// 命中记行 IMG disk hit（逐 fid、与
+    /// load ok 对读可判来源）。
+    static func diskImage(
+        for key: ImageSourceKey,
+        maxPixel: CGFloat?
+    ) -> (image: UIImage, bytes: Int, ms: Int)? {
+        guard let fid = key.fileId,
+              let maxPixel else { return nil }
+        let t0 = CFAbsoluteTimeGetCurrent()
+        guard let got = MediaThumbStore.read(
+            fid: fid, bucket: Int(maxPixel))
+        else { return nil }
+        let ms = Int((CFAbsoluteTimeGetCurrent()
+            - t0) * 1000)
+        let cost = Int(got.image.size.width
+            * got.image.size.height
+            * got.image.scale * got.image.scale
+            * 4)
+        cache.setObject(
+            got.image,
+            forKey: cacheKey(key,
+                             maxPixel: maxPixel),
+            cost: cost)
+        DiagLog.shared.log(.info,
+            "IMG disk hit \(key.diagTag) "
+            + "ms=\(ms)")
+        return (got.image, got.bytes, ms)
+    }
+
+    /// 场景专用整表逐出（EDT-62 扩相）：构
+    /// 造「内存冷、磁盘热」的跨开篇条件——
+    /// 真机内存逐出（成本上限/内存压力）不
+    /// 可由场景调度，本钩子供场景复现该条
+    /// 件；呈现/加载路径永不调用。
+    static func evictAllDecoded() {
+        cache.removeAllObjects()
     }
 
     /// 解码本体（用户 2026-11-26 裁定补 GIF 播
@@ -400,6 +564,225 @@ struct AnimImageView: UIViewRepresentable {
     }
 }
 
+/// 预取完成计数（线程安全小盒）：并发解析
+/// 各 fid 自报命中，group 收口行读总数。
+private final class PrefetchCounter {
+    private let lock = NSLock()
+    private var n = 0
+
+    func hit() {
+        lock.lock()
+        n += 1
+        lock.unlock()
+    }
+
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return n
+    }
+}
+
+// ── 派生图磁盘层（fix_editor_image_face_
+// refactor）──
+// 解码缓存的第二层：块内桶（2048）解码产物
+// 以 JPEG 落 Library/Caches/MediaThumbs，
+// 键 = fid + 桶。立层理由（0.9.76 真机定
+// 因）：内存 NSCache 成本上限 96MB，而一篇
+// 16 图真实备忘的解码集约 200MB（单图 2048
+// 桶成本约 12.6MB）——整篇留存物理上不可
+// 能，逐出后跨开篇恒冷解码（同 fid 21:47
+// load ok、21:50/21:51 两次开篇各重 load
+// 一遍）；进程重启更全冷。派生图把「重解」
+// 换成「读数百 KB JPEG 直解」（含回填内存
+// 缓存），跨开篇与跨进程同享。
+// 边界：① 派生图是可再生缓存——定位在
+// Library/Caches（系统存储压力可清、救援
+// 「清除缓存」清单本就含 Library/Caches 全
+// 域、自动失效）；应用备份 ZIP 只经存储层
+// 导出附件原图、从不读文件系统 Caches，派
+// 生图不入备份包。② fid 内容不可变（附件
+// 按 id 写一次，存储层无同 id 改写路）为
+// 键前提；唯一写入单点 putAttachment 的回
+// 程 prime 已先摘旧派生（见 MediaDecode
+// .prime），同 id 重写不供旧图。③ 动图不
+// 落盘：派生是静态 JPEG、落盘会把动图钉
+// 成首帧——动图恒走原始解码路。④ 总量上
+// 限 512MB、LRU 按修改时刻（命中回读时刷
+// 新）淘汰，写后在写队列内顺手收口。
+enum MediaThumbStore {
+
+    /// 总量上限（字节）：真实库 52MB 级附件
+    /// 的派生集远在此下，帽只防异常膨胀。
+    static let byteCap: Int64 = 512 * 1024 * 1024
+
+    private static let queue =
+        DispatchQueue(label: "moment.thumbstore",
+                      qos: .utility)
+
+    private static let dirURL: URL? = {
+        guard let caches = FileManager.default
+            .urls(for: .cachesDirectory,
+                  in: .userDomainMask).first
+        else { return nil }
+        let dir = caches.appendingPathComponent(
+            "MediaThumbs", isDirectory: true)
+        try? FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
+
+    /// fid 文件名安全形（id 本为 UUID 族字
+    /// 符、防御性替换其余字符防路径逃逸）。
+    private static func safeName(_ fid: String)
+        -> String {
+        fid.unicodeScalars.map { scalar in
+            CharacterSet.alphanumerics
+                .contains(scalar)
+                || scalar == "-" || scalar == "_"
+                ? String(scalar) : "_"
+        }.joined()
+    }
+
+    static func fileURL(fid: String, bucket: Int)
+        -> URL? {
+        dirURL?.appendingPathComponent(
+            "\(safeName(fid))__\(bucket).jpg")
+    }
+
+    static func exists(fid: String, bucket: Int)
+        -> Bool {
+        guard let url = fileURL(fid: fid,
+                                bucket: bucket)
+        else { return false }
+        return FileManager.default.fileExists(
+            atPath: url.path)
+    }
+
+    /// 读派生图并强制解码（后台线程调用）：
+    /// 派生图已是桶尺寸、直解码即全成本，
+    /// 不再走缩略路。命中顺手刷新修改时刻
+    /// （LRU 依据）。失败（无文件/坏文件）
+    /// 返回 nil、调用方走原始路。
+    static func read(fid: String, bucket: Int)
+        -> (image: UIImage, bytes: Int)? {
+        guard let url = fileURL(fid: fid,
+                                bucket: bucket),
+              let data = try? Data(contentsOf: url),
+              !data.isEmpty,
+              let src = CGImageSourceCreateWithData(
+                data as CFData, nil),
+              let cg = CGImageSourceCreateImageAtIndex(
+                src, 0,
+                [kCGImageSourceShouldCacheImmediately:
+                    true] as CFDictionary)
+        else { return nil }
+        try? FileManager.default.setAttributes(
+            [.modificationDate: Date()],
+            ofItemAtPath: url.path)
+        return (UIImage(cgImage: cg), data.count)
+    }
+
+    /// 写派生图（异步、写队列）：已在不重
+    /// 写（内容不可变、同键同图）；JPEG
+    /// 0.82 与桶尺寸下单图数百 KB。写成记
+    /// 行（逐 fid logOnce、界 id 有界）并顺
+    /// 手总量收口。
+    static func write(image: UIImage, fid: String,
+                      bucket: Int) {
+        // 动图不落盘（文件头边界 ③）。
+        guard image.images == nil else { return }
+        guard let url = fileURL(fid: fid,
+                                bucket: bucket)
+        else { return }
+        queue.async {
+            let fm = FileManager.default
+            guard !fm.fileExists(atPath: url.path)
+            else { return }
+            guard let jpg = image.jpegData(
+                compressionQuality: 0.82)
+            else { return }
+            do {
+                try jpg.write(to: url,
+                              options: .atomic)
+                DiagLog.shared.logOnce(
+                    "img:thumbwrite:" + fid, .info,
+                    "IMG thumb write fid=\(fid) "
+                    + "bytes=\(jpg.count)")
+                trimLocked()
+            } catch {
+                // 写失败静默：派生层是加速面、
+                // 非正确性面，原始路恒在。
+            }
+        }
+    }
+
+    /// 摘除某 fid 全部桶派生图（prime 同 id
+    /// 重写失效的执行点；异步、写队列）。
+    static func remove(fid: String) {
+        queue.async {
+            guard let dir = dirURL else { return }
+            let prefix = safeName(fid) + "__"
+            let names = (try? FileManager.default
+                .contentsOfDirectory(
+                    atPath: dir.path)) ?? []
+            for name in names
+            where name.hasPrefix(prefix) {
+                try? FileManager.default.removeItem(
+                    at: dir.appendingPathComponent(
+                        name))
+            }
+        }
+    }
+
+    /// 总量收口（写队列内调用）：超帽时按
+    /// 修改时刻自旧删至帽下 90%，记一行。
+    private static func trimLocked() {
+        guard let dir = dirURL else { return }
+        let keys: [URLResourceKey] = [
+            .fileSizeKey, .contentModificationDateKey,
+        ]
+        guard let items = try? FileManager.default
+            .contentsOfDirectory(
+                at: dir,
+                includingPropertiesForKeys: keys)
+        else { return }
+        var total: Int64 = 0
+        var files: [(url: URL, size: Int64,
+                      mtime: Date)] = []
+        for u in items {
+            let v = try? u.resourceValues(
+                forKeys: Set(keys))
+            let size = Int64(v?.fileSize ?? 0)
+            total += size
+            files.append((
+                u, size,
+                v?.contentModificationDate
+                    ?? .distantPast))
+        }
+        guard total > byteCap else { return }
+        var freed: Int64 = 0
+        var n = 0
+        for f in files.sorted(by: {
+            $0.mtime < $1.mtime
+        }) {
+            if total - freed <= byteCap * 9 / 10 {
+                break
+            }
+            if (try? FileManager.default
+                .removeItem(at: f.url)) != nil {
+                freed += f.size
+                n += 1
+            }
+        }
+        if n > 0 {
+            DiagLog.shared.log(.info,
+                "IMG thumb trim n=\(n) "
+                + "freed=\(freed)")
+        }
+    }
+}
+
 final class ImageLoader: ObservableObject {
     @Published var image: UIImage?
     @Published var failed = false
@@ -509,6 +892,28 @@ final class ImageLoader: ObservableObject {
         }
         if let fid = fileId {
             DispatchQueue.global(qos: .userInitiated).async {
+                // 磁盘派生先行（fix_editor_
+                // image_face_refactor）：内存探
+                // 针未命中时先读派生图（数百 KB
+                // JPEG 直解、回填内存缓存），
+                // 命中即 deliver——免原始字节
+                // FFI 读回（2.3–4.4MB）+ 全尺寸
+                // 缩略解码全程。未命中走旧原始
+                // 路（publish 嗅探/解码/失败语
+                // 义全不变，解码汇合点自带落盘
+                // 钩子、下次即有派生图）。
+                if let disk = MediaDecode.diskImage(
+                    for: key, maxPixel: maxPixel) {
+                    self.decodeMs = disk.ms
+                    self.loadBytes = disk.bytes
+                    self.deliver(
+                        disk.image, isSvg: false,
+                        failNote: "图片加载失败 "
+                            + "fid=\(fid) bytes=0",
+                        serial: serial, key: key,
+                        isReload: decision == .reload)
+                    return
+                }
                 let data = library.attachmentData(fid)
                 self.publish(
                     data: data,
