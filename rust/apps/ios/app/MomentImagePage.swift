@@ -96,7 +96,7 @@ struct ImagePageView: View {
                                    maxHeight: .infinity)
                     } else if loader.failed {
                         Text(Lang.t("imgpage.load_failed"))
-                            .font(.system(size: f17))
+                            .font(FontFactory.font(size: f17, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                             .frame(maxWidth: .infinity,
                                    maxHeight: .infinity)
