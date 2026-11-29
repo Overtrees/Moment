@@ -184,7 +184,7 @@
 - 现象：storage-worker cmd_load_all 用严格 list_memos，SQLite 库中单篇 memo_json 损坏即 Web 首启整批失败——与原生加载链的逐篇容错 + 隔离口径分叉。
 - 证据：rust/apps/storage-worker/src/lib.rs cmd_load_all（原 :648）；storage 已有 list_memos_tolerant + quarantine_json 口径，原生在用。
 - 修法：worker 改 list_memos_tolerant，坏行数以 `quarantined` 字段随结果带回；Web 消费面（persist.rs）在 quarantined > 0 时记 Diag warn 行 `load_all quarantined=N`。隔离原文由 storage 侧落 quarantine_json（既有机制）。
-- 验证：moment-web wasm check 通过；worker 本体编译在本机被环境挡（见「环境与验证账」），其改动只用 storage 既有 pub API（list_memos_tolerant，与原 list_memos 同签名族），风险已如实标注、待组版构建复核。
+- 验证：moment-web wasm check 通过；worker 本体经生产同路（cargo check --release --target wasm32-unknown-unknown）编译通过（本机补装 clang 后取得，见「环境与验证账」）。
 
 **E-8 put_attachment 覆写清 mime + 两写非同事务（proven，数据面）**
 - 现象：原生端重存/改名一个经导入带 mime 的附件时，manifest 条目被以空 mime 覆写，mime 静默丢失（导出与按类型呈现降级）；且附件行与 manifest 登记两次独立写，中途失败成半态（有字节查无名或反之）。
@@ -327,6 +327,6 @@
 - 本机 verify_ios.sh：基线 853 ✓ / 6 环境红 → 终局 859 ✓ / 同 6 红（逐批 diff 红集全等；C-4 批后 /tmp 基线文件因服务重启丢失，终局红集 6 条与基线登记逐字比对一致）。
 - cargo test（RUSTUP_TOOLCHAIN=1.99.0）：moment-core + moment-storage 全套绿，含新测试 put_attachment_preserves_existing_mime、swap_library_clears_quarantine。
 - cargo check：moment-web（wasm32）通过；moment-ffi / moment-storage / moment-core（host, --tests）通过。
-- storage-worker 本体 check 在本机被环境挡死：sqlite-wasm-rs 构建脚本 bindgen 步失败 + cc-rs 缺 clang（apt install clang 首试包不可定位、apt update 后台执行中未及回收）。该 worker 的生产构建走 build.sh 的 release 路径（tree/CI 环境），本线改动仅调用 storage 既有 pub API list_memos_tolerant（与原 list_memos 同签名族、返回元组解构 + json 字段增补），已在报告 E-3 处标注待组版构建复核。
+- storage-worker 本体 check 起初在本机被环境挡：sqlite-wasm-rs 构建脚本 bindgen 步失败 + cc-rs 缺 clang。按「缺什么先自己补齐」红线 apt 装 clang（首试包不可定位、apt update 后成功，/usr/bin/clang），随后以生产同路 `cargo check --release --target wasm32-unknown-unknown` 复跑——moment-storage-worker 本体编译通过，E-3 改动的编译面证据已闭合（debug 路径的 bindgen 步失败属本机工具链环境差，与 release 生产路径无关）。
 - swiftc -parse：本线全部改动 Swift 文件逐个通过（parse 不查类型，类型面终验在组版冒烟）。
 - 棘轮：CNT/FLOOR/PRES 三帽未动；SF116 残留普查 106→103 为收编后的实算下调（非抬帽）；§39 普查为新增棘轮、基数即迁移后实算。
