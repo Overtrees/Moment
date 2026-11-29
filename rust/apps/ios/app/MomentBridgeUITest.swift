@@ -8533,8 +8533,11 @@ enum BridgeUITestTools {
 // chrome_gallery（EDT-66，0.9.71 组版改号）──
 // fix_card_edit_chrome_lifecycle：卡编辑态三轴
 // 的状态机证据面。逐编辑卡（夹具内 editCard-
-// Types 非 musicCard 者）走真链进入——行拾起
-// → 卡菜单面 edit（与菜单「编辑」项同体
+// Types 非 musicCard 者）走真链进入——进入前
+// 滚目标行入视口（ensureVisible，fix_bridge_
+// verify_followups：第 2/3 卡视口外不可达的
+// 场景修）→ 行拾起 → 卡菜单面 edit（与菜单
+// 「编辑」项同体
 // cardMenuEditAction）→ 断言蓝框在席（状态机
 // 谓词回读 editStroke）+ 实际半径回读
 // （editRadius，EditStroke 同心派生同源；夹具
@@ -8606,11 +8609,53 @@ enum UITestScenarioCardEditChrome {
         ]
     }
 
-    /// 经真链进入指定卡的编辑态（拾起 → 菜单
-    /// 面在席 → edit 动作），完成回调回是否在席。
+    /// 进入前把目标行滚入视口（fix_bridge_
+    /// verify_followups 场景修）：0.9.71 装
+    /// 机复跑第 2/3 卡（image 尾卡/imgText-
+    /// Card）进入超时——拾起与卡菜单呈现以
+    /// 目标行在编辑器视口内为前提，夹具内
+    /// 居后的卡在前卡进入/退出与内容位移后
+    /// 落在视口外、驱动不可达（机制本身已
+    /// 在首卡与 gallery 单卡景 proven、断点
+    /// 只在驱动可达性）。行帧经注册面
+    /// frameInWindow 真读，滚动经 editor.
+    /// scroll 驱动面（setContentOffset 同
+    /// 体），落点以复读帧入带为准；滚动面
+    /// 或行帧缺失（如双栏形态）时直通拾
+    /// 起、保持原行为不误杀。
+    static func ensureVisible(
+        _ ctx: UITestRunContext, _ id: String,
+        done: @escaping () -> Void) {
+        guard let sc = ctx.surface(
+                "editor.scroll"),
+              let f = rowEntry(id)?
+                .frameInWindow()
+        else { done(); return }
+        if f.minY >= 170 && f.minY <= 520 {
+            done()
+            return
+        }
+        let off = Double(sc.state["offsetY"]?()
+            ?? "") ?? 0
+        let target = max(
+            0, off + Double(f.minY) - 200)
+        sc.actions["to"]?(target)
+        ctx.poll(timeoutMs: 3000) {
+            guard let f2 = rowEntry(id)?
+                .frameInWindow()
+            else { return false }
+            return f2.minY >= 150
+                && f2.minY <= 560
+        } done: { _ in done() }
+    }
+
+    /// 经真链进入指定卡的编辑态（滚入视口 →
+    /// 拾起 → 菜单面在席 → edit 动作），完成
+    /// 回调回是否在席。
     static func enter(
         _ ctx: UITestRunContext, _ id: String,
         done: @escaping (Bool) -> Void) {
+        ensureVisible(ctx, id) {
         guard let r = rowEntry(id) else {
             done(false)
             return
@@ -8624,6 +8669,7 @@ enum UITestScenarioCardEditChrome {
             ctx.poll(timeoutMs: 5000) {
                 viewState("cardEditBlockId") == id
             } done: { done($0) }
+        }
         }
     }
 
@@ -8675,17 +8721,30 @@ enum UITestScenarioCardEditChrome {
                         "25.0 (face 22 + concentric 3)",
                         rowState(card.id, "editRadius")
                             ?? "none"))
-                    let othersOff = ed.blocks
-                        .filter { $0.id != card.id }
-                        .allSatisfy {
-                            rowState($0.id, "editStroke")
-                                == "off"
+                    // actual 随实测生成（fix_
+                    // bridge_verify_followups
+                    // 顺修）：旧形态硬编码
+                    // "some row on"，pass 时文
+                    // 案与实测相反、回报误导；
+                    // 现列实际在席行型、无则直
+                    // 述全 off。
+                    let onOthers = ed.blocks
+                        .filter {
+                            $0.id != card.id
+                                && rowState(
+                                    $0.id, "editStroke")
+                                    == "on"
                         }
+                        .map { $0.type }
                     out.assertions.append(a(
                         "exclusive_\(card.type)",
-                        othersOff,
+                        onOthers.isEmpty,
                         "all other rows off",
-                        "some row on"))
+                        onOthers.isEmpty
+                            ? "all other rows off"
+                            : "on: " + onOthers
+                                .joined(
+                                    separator: ",")))
                     rowEntry(para)?.actions["tap"]?(nil)
                     ctx.poll(timeoutMs: 5000) {
                         viewState("cardEditBlockId")
