@@ -840,12 +840,12 @@ pub fn BlockView(node: Node, gen: Signal<u32>) -> Element {
     let add_image_key = if card_editing {
         "media.add_image"
     } else {
-        "media.add_image_hint"
+        "media.edit_add_hint"
     };
     let gallery_add_key = if card_editing {
         "media.gallery_add"
     } else {
-        "media.gallery_add_hint"
+        "media.edit_add_hint"
     };
     match ty.as_str() {
         "paragraph" => {

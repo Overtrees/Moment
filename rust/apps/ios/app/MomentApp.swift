@@ -4851,7 +4851,18 @@ struct ImageBlockView: View {
                 // 随面派生（fix_lift_spacing.md）。
                 HStack(spacing: 6) {
                     Image(systemName: "photo.badge.plus")
-                    Text(Lang.t("media.add_image"))
+                    // 空态文案状态感知（与图文
+                    // 卡同式、Web add_image_
+                    // key 同式）：卡编辑态示
+                    // 「点击添加图片」、非卡编
+                    // 辑态示统一引导键「长按编
+                    // 辑添加」（统一门禁下非编
+                    // 辑态点按惰性，fix_image_
+                    // edit_gate_uniform）。
+                    Text(editor.isCardEditing(
+                            block.id)
+                        ? Lang.t("media.add_image")
+                        : Lang.t("media.edit_add_hint"))
                         .font(.system(size: f15))
                 }
                 .foregroundStyle(.secondary)
@@ -15851,7 +15862,7 @@ struct GalleryBlockView: View {
                                     ? (editor.isCardEditing(
                                         block.id)
                                         ? Lang.t("media.gallery_add")
-                                        : Lang.t("media.gallery_add_hint"))
+                                        : Lang.t("media.edit_add_hint"))
                                     : Lang.t("media.gallery_multi"))
                                     .font(.system(size: f11))
                                     .opacity(ix == 0
@@ -18398,7 +18409,19 @@ struct ImgTextBlockView: View {
                     .frame(height: 160)
                 if block.fileId == nil
                     && block.imageURL == nil {
-                    Text(Lang.t("media.add_image"))
+                    // 空态文案状态感知（Web
+                    // add_image_key 同式）：卡
+                    // 编辑态点按确实加图、示
+                    // 「点击添加图片」；非卡编
+                    // 辑态点按惰性（统一门禁、
+                    // fix_image_edit_gate_
+                    // uniform），示统一引导键
+                    // 「长按编辑添加」——旧形态
+                    // 恒示直达文案、与行为脱钩。
+                    Text(editor.isCardEditing(
+                            block.id)
+                        ? Lang.t("media.add_image")
+                        : Lang.t("media.edit_add_hint"))
                         .font(.system(size: f13))
                         .foregroundStyle(T.textSecondary)
                 }

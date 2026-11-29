@@ -12199,7 +12199,7 @@ else
   bad "SF84-4 注册面/场景漂移：$SF84BOUT"
 fi
 
-echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix：图面命中/分流收口共享构件单点 + 四态共用 + 分支自带手势零残留 + EDT-65 点按矩阵场景）"
+echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix + fix_image_edit_gate_uniform：图面命中/分流收口共享构件单点 + 添加门禁全图面统一 + 四态共用 + 分支自带手势零残留 + EDT-65 点按矩阵场景）"
 # TM85 普查（python 计点为零、不入 [73] 棘轮
 # 存量，同 [81]/[84] 组纪律）：① 共享构件单
 # 点——MomentImageFace.swift 内分流纯函数
@@ -12221,6 +12221,20 @@ echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix：图面命中/�
 # 动作登记。负对照：摘修饰器 contentShape
 # → TM85-1 红；任一面恢复自带 onTapGesture
 # → TM85-3 红（见批报告）。
+# fix_image_edit_gate_uniform 沿革（用户
+# 2026-11-29 改判）：添加/更新图片统一门禁
+# ——resolve 二谓词体形锁（.picker 恒只在卡
+# 编辑支、非编辑支恒 hasSource ? .page :
+# .none、旧例外谓词 emptyOpensPicker 零残
+# 留）；场景 image_empty_normal 改判 .none
+# （图块常态空态直达选图器的旧例外腿退役、
+# 其余 23 腿逐值不变）；空态文案统一锁（原
+# 生三面非编辑态只引新键 media.edit_add_
+# hint、旧引导键 add_image_hint/gallery_
+# add_hint 在原生与 Web 消费面零残留、五包
+# 语言键新键在位旧键已删）。负对照：resolve
+# 非编辑支改回任一 picker 路径 → 体形锁红；
+# 任一面文案改回旧键 → 文案锁红（见批报告）。
 TM85OUT=$(python3 - "$SRC" "$FACE" "$UITEST" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -12235,6 +12249,18 @@ for sym in ["enum ImageFaceRoute",
             "func logFaceTap"]:
     if face.count(sym) != 1:
         bad.append(f"face symbol {sym} x{face.count(sym)}")
+# 统一门禁体形锁：resolve 函数体内 .picker
+# 恒恰 1（只在卡编辑支）、非编辑支恒
+# hasSource ? .page : .none、旧例外谓词零残留。
+rseg = face.split("static func resolve(", 1)[1] \
+    .split("\n    }", 1)[0] \
+    if "static func resolve(" in face else ""
+if rseg.count(".picker") != 1:
+    bad.append(f"resolve picker branches x{rseg.count('.picker')} != 1")
+if "hasSource ? .page : .none" not in rseg:
+    bad.append("resolve non-edit branch drift")
+if "emptyOpensPicker" in face:
+    bad.append("emptyOpensPicker exception residue")
 if face.count(".contentShape(") != 1:
     bad.append(f"face contentShape x{face.count('.contentShape(')}")
 if face.count(".onTapGesture(") != 1:
@@ -12284,6 +12310,48 @@ if "tapImageArea" in src:
 # ④ 场景与驱动同体
 if uit.count("out.append(leg(") != 24:
     bad.append(f"matrix legs x{uit.count('out.append(leg(')} != 24")
+# 门禁改判腿锁：image_empty_normal 期望恒
+# .none（旧直达腿退役的锚）。
+ileg = uit.split('"image_empty_normal"', 1)[1] \
+    .split("out.append(leg(", 1)[0] \
+    if '"image_empty_normal"' in uit else ""
+if "expect: .none" not in ileg:
+    bad.append("image_empty_normal leg not none")
+# 空态文案统一锁：原生三面引新键（图块/图
+# 文卡/画廊空瓦各 1）、旧引导键在原生与 Web
+# 消费面零残留；五包新键在位、旧键已删。
+import os, json as _json
+if src.count("media.edit_add_hint") != 3:
+    bad.append(f"src edit_add_hint x{src.count('media.edit_add_hint')} != 3")
+for old in ["media.add_image_hint",
+            "media.gallery_add_hint"]:
+    if old in src:
+        bad.append(f"src old hint key residue {old}")
+webroot = os.path.join(os.path.dirname(
+    os.path.abspath(sys.argv[1])), "..", "..", "web")
+try:
+    blocks_rs = open(os.path.join(
+        webroot, "src", "blocks.rs"),
+        encoding="utf-8").read()
+    if blocks_rs.count("media.edit_add_hint") != 2:
+        bad.append("web edit_add_hint != 2")
+    for old in ["media.add_image_hint",
+                "media.gallery_add_hint"]:
+        if old in blocks_rs:
+            bad.append(f"web old hint key residue {old}")
+    for lf in ["zh-CN", "en-US", "zh-TW",
+               "ja-JP", "ko-KR"]:
+        pack = _json.load(open(os.path.join(
+            webroot, "lang", lf + ".json"),
+            encoding="utf-8"))
+        if "media.edit_add_hint" not in pack:
+            bad.append(f"lang {lf} missing edit_add_hint")
+        for old in ["media.add_image_hint",
+                    "media.gallery_add_hint"]:
+            if old in pack:
+                bad.append(f"lang {lf} old key {old} not removed")
+except OSError as e:
+    bad.append(f"web/lang read fail {e}")
 for sym in ['name: "image_area_tap_matrix"',
             "case tapMatrix",
             "enum UITestScenarioTapMatrix"]:
@@ -12302,7 +12370,7 @@ PYEOF
 TM85CODE=$?
 echo "$TM85OUT" | sed 's/^/  /'
 if [ "$TM85CODE" = 0 ]; then
-  ok "TM85-1/2/3/5 图面单点普查（构件/六入口/各面根 7 调用/自带手势零残留/矩阵场景 24 腿 + 驱动四动作）"
+  ok "TM85-1/2/3/5 图面单点普查（构件/六入口/门禁体形/各面根 7 调用/自带手势零残留/矩阵场景 24 腿 + 驱动四动作/文案统一锁）"
 else
   bad "TM85 图面单点普查漂移（见上 TM85 行）"
 fi
@@ -12328,6 +12396,7 @@ echo "[86] 卡编辑态蓝框三轴（fix_card_edit_chrome_lifecycle，0.9.71 �
 # Face 五处读面（四 resolve + logFaceTap）组版时
 # 同步改走谓词，裸读零残留与消费计数按双文件合
 # 计判（GA77/TM85 双文件普查同式），锁面只宽不窄。
+
 CE86OUT=$(python3 - "$SRC" "$FACE" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()

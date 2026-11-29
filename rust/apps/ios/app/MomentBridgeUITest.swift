@@ -7364,7 +7364,8 @@ enum UITestScenarioImageReentry {
 }
 
 // ── image_area_tap_matrix（EDT-65，fix_image_
-// area_tap_matrix）──
+// area_tap_matrix；门禁统一改判 fix_image_
+// edit_gate_uniform）──
 // 六图面 × 状态（空/成图/失败）× 语境（常态/
 // 卡编辑态）的可达格逐格一腿：经 editor.
 // blockRow 注册面动作（tapFace/tapTile/
@@ -7431,7 +7432,7 @@ enum UITestScenarioTapMatrix {
             find: { $0.type == "image"
                 && !hasSrc($0) },
             edit: false, action: "tapFace",
-            expect: .replacePicker))
+            expect: .none))
         out.append(leg(
             "image_empty_edit",
             find: { $0.type == "image"
