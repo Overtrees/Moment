@@ -140,7 +140,7 @@ struct RescueView: View {
                 // 回本页。
                 Button(action: tryNormal) {
                     Text(Lang.t("rescue.try_normal"))
-                        .font(.system(size: f16, weight: .semibold))
+                        .font(.system(size: f16, weight: .bold))
                         .foregroundStyle(T.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -273,7 +273,7 @@ struct RescueView: View {
         -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(k)
-                .font(.system(size: f13, weight: .semibold))
+                .font(.system(size: f13, weight: .bold))
                 .foregroundStyle(T.textSecondary)
                 .frame(width: 104, alignment: .leading)
             Text(v)
@@ -492,19 +492,19 @@ struct WatchdogBar: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(Lang.t("rescue.watchdog_bar"))
-                .font(.system(size: f14, weight: .semibold))
+                .font(.system(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
             Spacer(minLength: 0)
             Button(Lang.t("rescue.enter")) {
                 library.enterRescueFromWatchdog()
             }
-            .font(.system(size: f14, weight: .semibold))
+            .font(.system(size: f14, weight: .bold))
             .foregroundStyle(T.accent)
             Button {
                 library.dismissWatchdog()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: f12, weight: .semibold))
+                    .font(.system(size: f12, weight: .bold))
                     .foregroundStyle(T.textSecondary)
             }
         }

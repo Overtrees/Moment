@@ -4856,10 +4856,13 @@ else
   bad "T26-5 落点施加链缺失"
 fi
 # T26-6 量测同源：titlePrefixWidths 在位且段内
-# semibold 量测口径多处同源（capsuleWidth 与本
-# 量测同为 14 semibold + kern -0.2，P2 耦合钉
-# 子在函数注释）。
-if [ "$(echo "$HDR" | grep -c 'weight: .semibold')" -ge 2 ] \
+# 粗体量测口径多处同源（capsuleWidth 与本量测
+# 同为 14 粗体 + kern -0.2，P2 耦合钉子在函
+# 数注释）。改判注（feat_font_weight_system_
+# two_grade，2026-11-29）：原锁 14 semibold，
+# 字重两档改判后标题归粗体、量测与呈现同源
+# 关系不变，锁面随改判为 weight: .bold。
+if [ "$(echo "$HDR" | grep -c 'weight: .bold')" -ge 2 ] \
    && echo "$HDR" | grep -q 'func titlePrefixWidths'; then
   ok "T26-6 前缀宽量测与呈现属性同源"
 else
@@ -6307,7 +6310,7 @@ echo "[36] 文字大小真跟随防回潮（Dynamic Type 全量实装，impl_dyn
 # 救援 / 桥设置 / 标题字段）内 .system(size:<数
 # 字 与 UIFont.systemFont(ofSize:<数字 合计恒
 # 为白名单 2——MomentApp.capsuleHeight 的行高
-# delta 基准字体（未缩放 14 semibold / 10 各
+# delta 基准字体（未缩放 14 粗体 / 10 各
 # 一：缩放基准本身不可缩放，否则 delta 恒
 # 零）。跨行写法以 tr 合行后计数；新增字面字
 # 号须先改走语义样式 / ScaledMetric / dynFont
@@ -12919,13 +12922,15 @@ else
 fi
 echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_coverimg，用户 2026-11-29 拍板：批 6 线 B 候选落码）"
 # 编号沿革：本线自带号 [90] HB90，0.9.73 组版四组同号顺号为 [91] HB91（DV90 留 [90]）。
-# HB91-1 字重 650 单点：工厂 weight650 定义恰一
-# （rawValue 0.35 = 600/700 命名档中点）+ SwiftUI
-# Font 单点 font(size:weight:) 在位；首页标题族
-# 四面（titleRow / 方卡标题 / 图文方卡标题 / 天
-# 气温度）消费 weight650 恰 4 处；新建卡标题 Web
-# 本为 600（base.css .new-card-title）、不在此
-# 列、恒 semibold——weight650 消费面外溢即红。
+# HB91-1 字重两档改判（feat_font_weight_system_
+# two_grade，2026-11-29，用户裁定全局字重只留
+# 系统正常/粗体两档、supersede 本组原 650 定
+# 案）：工厂 weight650 定义与 rawValue 0.35 恒
+# 零残留、消费面恒零；SwiftUI Font 单点 font
+# (size:weight:) 在位；首页标题族四面（titleRow
+# / 方卡标题 / 图文方卡标题 / 天气温度）经工厂
+# 出口恒 weight: .bold（逐面块内断言）。全仓中
+# 间档普查锁归 [94] FW94。
 # HB91-2 chip 文字色：三面 chip（行卡 titleRow /
 # 方卡 squareTags）文字恒 T.glassLabelAccent
 # （B2 已落、本组改判为恒锁：灰字回潮即红）。
@@ -12937,16 +12942,28 @@ import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 ff = open(sys.argv[2], encoding="utf-8").read()
 problems = []
-if ff.count("static let weight650") != 1:
-    problems.append("weight650 definition != 1")
-if "UIFont.Weight(rawValue: 0.35)" not in ff:
-    problems.append("weight650 rawValue 0.35 missing")
+if ff.count("static let weight650") != 0:
+    problems.append("weight650 definition resurrected")
+if "UIFont.Weight(rawValue: 0.35)" in ff:
+    problems.append("weight650 rawValue 0.35 resurrected")
 if "static func font(size: CGFloat," not in ff:
     problems.append("factory SwiftUI font entry missing")
-if "Font(baseFont(size: size, weight: weight)" not in ff:
+if "Font(baseFont(" not in ff:
     problems.append("factory font does not route baseFont")
-if src.count("weight: FontFactory.weight650") != 4:
-    problems.append("weight650 consumers != 4 (titleRow/square/imageCard/weather)")
+if src.count("weight: FontFactory.weight650") != 0:
+    problems.append("weight650 consumers remain")
+faces = 0
+idx = 0
+while True:
+    i = src.find("FontFactory.font(", idx)
+    if i < 0:
+        break
+    faces += 1
+    if "weight: .bold" not in src[i:i + 160]:
+        problems.append("factory face not bold (titleRow/square/imageCard/weather)")
+    idx = i + 1
+if faces != 4:
+    problems.append("factory faces != 4")
 if src.count("T.glassLabelAccent") < 3:
     problems.append("chip accent consumers < 3")
 if src.count("private var searchIconIn: CGFloat = 18") != 1:
@@ -12973,7 +12990,7 @@ print("HB91 OK")
 PYEOF
 )
 if [ "$HB91OUT" = "HB91 OK" ]; then
-  ok "HB91-1/2/3 字重 650 工厂单点（定义恰一/消费恰四）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
+  ok "HB91-1/2/3 字重两档改判（650 退役零残留/工厂四面恒粗体）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
 else
   bad "HB91 首页线 B 三项漂移：$HB91OUT"
 fi
@@ -13201,5 +13218,74 @@ else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
 fi
 
+echo "[94] 字重两档普查锁（feat_font_weight_system_two_grade，用户 2026-11-29 裁定：全局字重只留跟随系统的正常/粗体两档、自定梯度退役；段提取走 python 计数、不入 [73] 棘轮存量）"
+# FW94-1 中间档字面量普查：全 *.swift 中间档模式
+# （semibold/heavy/black/light/thin/ultraLight 的
+# weight: 与 .weight() 与 UIFont.Weight. 拼写 +
+# weight650 + Weight(rawValue）恒零；唯一登记例
+# 外 = weight: .medium 恰 3 处待裁项（附件行文件
+# 名 AttachmentRow 1 + 搜索图标对 searchCapsule
+# 段 2），锚点漂移或新增中间档即红。UIFont.
+# Weight( 构造全仓恰一 = 工厂 legibility 派生点。
+# FW94-2 legibility 单点：preferredFont 标准响应
+# 派生点恰一 + isBoldTextEnabled 读取恰二（Hub
+# 初值 + 变更通知再查）+ 变更通知订阅恰一 +
+# 工厂三出口（uiFont / font / derivedMono）皆
+# 经 effectiveWeight 映射（段内断言）。
+FW94OUT=$(python3 - <<'PYEOF'
+import glob, sys
+problems = []
+texts = {}
+for path in sorted(glob.glob("*.swift")):
+    texts[path] = open(path, encoding="utf-8").read()
+INTER = ["weight: .semibold", "weight: .heavy", "weight: .black",
+         "weight: .light", "weight: .thin", "weight: .ultraLight",
+         ".weight(.semibold)", ".weight(.medium)", ".weight(.heavy)",
+         "UIFont.Weight.semibold", "UIFont.Weight.medium",
+         "UIFont.Weight.heavy", "UIFont.Weight.black",
+         "weight650", "Weight(rawValue"]
+for name, t in texts.items():
+    for pat in INTER:
+        c = t.count(pat)
+        if c:
+            problems.append("%s %s x%d" % (name, pat, c))
+if sum(t.count("UIFont.Weight(") for t in texts.values()) != 1:
+    problems.append("UIFont.Weight( constructions != 1 (legibility derivation only)")
+src = texts.get("MomentApp.swift", "")
+if sum(t.count("weight: .medium") for t in texts.values()) != 3:
+    problems.append("medium exceptions != 3 (registered pending items)")
+a = src.find("struct AttachmentRow")
+if a < 0 or src[a:a + 4500].count("weight: .medium") != 1:
+    problems.append("att-name medium anchor drift (AttachmentRow)")
+b = src.find("private var searchCapsule")
+if b < 0 or src[b:b + 6000].count("weight: .medium") != 2:
+    problems.append("search-icon medium anchors drift (searchCapsule)")
+ff = texts.get("MomentFontFactory.swift", "")
+if ff.count("UIFont.preferredFont(") != 1:
+    problems.append("legibility preferredFont read point != 1")
+if ff.count("UIAccessibility.isBoldTextEnabled") != 2:
+    problems.append("boldText reads != 2 (hub init + change re-query)")
+if ff.count("boldTextStatusDidChangeNotification") != 1:
+    problems.append("boldText observer != 1")
+if "effectiveWeight(weight," not in ff:
+    problems.append("uiFont exit legibility mapping missing")
+i = ff.find("static func font(size: CGFloat,")
+if i < 0 or "effectiveWeight" not in ff[i:i + 500]:
+    problems.append("SwiftUI font exit legibility mapping missing")
+j = ff.find("static func derivedMono")
+if j < 0 or "effectiveWeight" not in ff[j:j + 500]:
+    problems.append("derivedMono exit legibility mapping missing")
+if problems:
+    print("FW94 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("FW94 OK")
+PYEOF
+)
+if [ "$FW94OUT" = "FW94 OK" ]; then
+  ok "FW94-1/2 字重两档普查（中间档零残留 + 待裁 medium 锚点 3）+ legibility 单点（preferredFont 派生恰一/三出口映射）"
+else
+  bad "FW94 字重两档漂移：$FW94OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94])"; else echo "FAIL"; exit 1; fi

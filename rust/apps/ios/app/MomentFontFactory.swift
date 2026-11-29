@@ -8,11 +8,13 @@
 // string 构建时定格、重建门只认内容变化。
 //
 // 本文件收口为单源：
-// - FontHub：类别变更的唯一发布源——监听
+// - FontHub：字体环境变更的唯一发布源——监听
 //   UIContentSizeCategory.didChangeNotification
-//   （UIKit 通道，不经 SwiftUI 环境），发布
-//   category 与单调递增 epoch；变更记 Diag 一行，
-//   下次同类回归在日志里可见。
+//   与 UIAccessibility.boldTextStatusDidChange-
+//   Notification（UIKit 通道，不经 SwiftUI 环
+//   境），发布 category / legibility 与单调递
+//   增 epoch；变更记 Diag 一行，下次同类回归
+//   在日志里可见。
 // - FontFactory：缩放数学唯一出处——UIFontMetrics
 //   以 hub 的显式 trait collection 计算（不依赖
 //   调用点当时的环境 trait），UIFont 构造全应用
@@ -35,16 +37,25 @@ final class FontHub: ObservableObject {
     static let shared = FontHub()
 
     @Published private(set) var category: UIContentSizeCategory
+    /// 系统「粗体文本」可达性档（legibility）：
+    /// 与类别同为字体环境输入——开启时工厂正常
+    /// 档按 preferredFont 标准响应取重（见
+    /// FontFactory.effectiveWeight），粗体档恒粗。
+    @Published private(set) var legibility:
+        UITraitLegibilityWeight
     /// 字体代次：每次类别变更 +1。初值 0 与各视图
     /// 协调器的初始登记值（-1）恒不同，首帧即对齐
     /// 一次现行类别。
     @Published private(set) var epoch: Int = 0
 
     private var observer: NSObjectProtocol?
+    private var legibilityObserver: NSObjectProtocol?
 
     private init() {
         category = UIApplication.shared
             .preferredContentSizeCategory
+        legibility = UIAccessibility.isBoldTextEnabled
+            ? .bold : .regular
         observer = NotificationCenter.default.addObserver(
             forName: UIContentSizeCategory
                 .didChangeNotification,
@@ -62,13 +73,35 @@ final class FontHub: ObservableObject {
                 "FONT category -> \(new.rawValue) "
                     + "epoch=\(self.epoch)")
         }
+        legibilityObserver = NotificationCenter.default
+            .addObserver(
+                forName: UIAccessibility
+                    .boldTextStatusDidChangeNotification,
+                object: nil, queue: .main) { [weak self] _ in
+                guard let self else { return }
+                let new: UITraitLegibilityWeight =
+                    UIAccessibility.isBoldTextEnabled
+                        ? .bold : .regular
+                guard new != self.legibility else { return }
+                self.legibility = new
+                self.epoch += 1
+                DiagLog.shared.log(
+                    .info,
+                    "FONT legibility -> "
+                        + "\(new == .bold ? "bold" : "regular") "
+                        + "epoch=\(self.epoch)")
+            }
     }
 
-    /// 当前类别的显式 trait collection：工厂全部
-    /// 缩放计算以此为准，调用点环境不参与。
+    /// 当前字体环境的显式 trait collection（类别
+    /// + legibility 合成）：工厂全部缩放计算以此
+    /// 为准，调用点环境不参与。
     var traits: UITraitCollection {
-        UITraitCollection(
-            preferredContentSizeCategory: category)
+        UITraitCollection(traitsFrom: [
+            UITraitCollection(
+                preferredContentSizeCategory: category),
+            UITraitCollection(legibilityWeight: legibility),
+        ])
     }
 }
 
@@ -102,27 +135,77 @@ enum FontFactory {
     /// 派生等宽字体：输入已是缩放后的点数（由工厂
     /// 字体的 pointSize 派生，如公式源码回退 = 基
     /// 字 × 0.85）——不再过 metrics 二次缩放，仅
-    /// 收口构造点。
+    /// 收口构造点。字重经 effectiveWeight 归档
+    /// （入参若已是响应后字重、非 .regular，映射
+    /// 恒等不二次施加）。
     static func derivedMono(pointSize: CGFloat,
                             weight: UIFont.Weight) -> UIFont {
-        UIFont.monospacedSystemFont(ofSize: pointSize,
-                                    weight: weight)
+        UIFont.monospacedSystemFont(
+            ofSize: pointSize,
+            weight: effectiveWeight(weight, style: .body))
     }
 
-    /// CSS 字重 650（Web 标题口径：.item-title /
-    /// .img-text .t / .weather-temp 恒 650，
-    /// base.css:166/196/189）：UIFont.Weight 命名
-    /// 档只有 600=semibold（rawValue 0.30）与
-    /// 700=bold（0.40），650 无命名档——按两档
-    /// 中点 0.35 以 rawValue 构造。SF 系统字体为
-    /// 可变字重、轴上连续可达，此为真 650 而非
-    /// 近似档（feat_home_b_tuning_coverimg 定
-    /// 案：批 6 线 B 候选经用户 2026-11-29 拍板
-    /// 落 650、新建卡标题 Web 本为 600 不在此
-    /// 列）。字重数值只许在此一处定义，消费点
-    /// 经 font(size:weight:) 取 Font。
-    static let weight650: UIFont.Weight =
-        UIFont.Weight(rawValue: 0.35)
+    /// legibility 映射（字重「跟随系统粗体开关」
+    /// 的唯一落点）：系统「粗体文本」开启时，正
+    /// 常档按系统口径响应——响应值不自造，运行
+    /// 时向 UIFont.preferredFont 实取该样式在
+    /// legibility=.bold 下的描述符 weight trait
+    /// （preferredFont 族的标准响应本体）；粗体
+    /// 档恒粗、开关关闭时全档恒等。派生值按样
+    /// 式缓存（进程内恒定），锁见 verify [94]。
+    static func effectiveWeight(
+        _ weight: UIFont.Weight,
+        style: UIFont.TextStyle) -> UIFont.Weight {
+        guard weight == .regular,
+              FontHub.shared.legibility == .bold
+        else { return weight }
+        return legibilityResponseWeight(for: style)
+    }
+
+    private static let legibilityLock = NSLock()
+    private static var legibilityCache:
+        [String: UIFont.Weight] = [:]
+
+    private static func legibilityResponseWeight(
+        for style: UIFont.TextStyle) -> UIFont.Weight {
+        legibilityLock.lock()
+        defer { legibilityLock.unlock() }
+        if let cached = legibilityCache[style.rawValue] {
+            return cached
+        }
+        let traits = UITraitCollection(traitsFrom: [
+            UITraitCollection(
+                preferredContentSizeCategory: .large),
+            UITraitCollection(legibilityWeight: .bold),
+        ])
+        let preferred = UIFont.preferredFont(
+            forTextStyle: style, compatibleWith: traits)
+        var result: UIFont.Weight = .bold
+        if let traitDict = preferred.fontDescriptor
+                .object(forKey: .traits)
+                as? [UIFontDescriptor.TraitKey: Any],
+           let num = traitDict[.weight] as? NSNumber {
+            result = UIFont.Weight(
+                rawValue: CGFloat(truncating: num))
+        }
+        legibilityCache[style.rawValue] = result
+        return result
+    }
+
+    /// 字重两档（用户 2026-11-29 改判，feat_
+    /// font_weight_system_two_grade）：全局字重
+    /// 只留跟随系统的正常（.regular）与粗体
+    /// （.bold）两档，自定梯度一律退役——原 CSS
+    /// 650 口径的真 650 定义（rawValue 0.35）与
+    /// 一切中间档（semibold / medium / heavy 等）
+    /// 已全量按语义归档改判（强调/标题→粗体、
+    /// 正文/次级→正常），普查锁在 verify [94]。
+    /// 本工厂不另立字重常量：消费点经
+    /// font(size:weight:) / uiFont 传 .regular
+    /// 或 .bold 字面档。「粗体文本」可达性档不
+    /// 由显式字重字体自响应（diag_home_system_
+    /// follow §二 proven），由 effectiveWeight
+    /// 在本工厂出口单点映射（见下）。
 
     /// SwiftUI 字体单点（喂点字号面）：入参 size
     /// 已由调用点 @ScaledMetric 喂点缩放（与
@@ -133,7 +216,9 @@ enum FontFactory {
     /// 桥接正路）。
     static func font(size: CGFloat,
                      weight: UIFont.Weight) -> Font {
-        Font(baseFont(size: size, weight: weight)
+        Font(baseFont(
+            size: size,
+            weight: effectiveWeight(weight, style: .body))
             as CTFont)
     }
 
@@ -148,8 +233,11 @@ enum FontFactory {
                        mono: Bool = false) -> UIFont {
         UIFontMetrics(forTextStyle: style)
             .scaledFont(
-                for: baseFont(size: size, weight: weight,
-                              mono: mono),
+                for: baseFont(
+                    size: size,
+                    weight: effectiveWeight(weight,
+                                            style: style),
+                    mono: mono),
                 compatibleWith: FontHub.shared.traits)
     }
 }

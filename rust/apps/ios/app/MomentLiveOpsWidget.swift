@@ -98,7 +98,7 @@ private struct LiveOpBadge: View {
         Image(systemName: LiveOpStyle.symbol(
             kind: kind, phase: phase))
             .font(.system(size: size * 0.52,
-                          weight: .semibold))
+                          weight: .bold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(
@@ -209,7 +209,7 @@ struct MomentLiveOpsWidget: Widget {
                             size: 30)
                         Text(a.opTitle)
                             .font(.subheadline
-                                .weight(.semibold))
+                                .weight(.bold))
                             .lineLimit(2)
                     }
                 }
@@ -260,7 +260,7 @@ struct MomentLiveOpsWidget: Widget {
             } compactLeading: {
                 Image(systemName: LiveOpStyle.symbol(
                     kind: a.opKind, phase: s.phase))
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(tint)
             } compactTrailing: {
                 if let total = s.total, total > 0 {
@@ -270,7 +270,7 @@ struct MomentLiveOpsWidget: Widget {
                 } else if s.phase != .running {
                     Image(systemName: LiveOpStyle.symbol(
                         kind: a.opKind, phase: s.phase))
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption2.weight(.bold))
                         .foregroundStyle(tint)
                 } else {
                     EmptyView()

@@ -276,14 +276,16 @@ struct TitleTextField: UIViewRepresentable {
         Coordinator(control: control)
     }
 
-    /// 标题字体单源：14 semibold 经 UIFontMetrics
-    /// 按 .body 样式缩放（文字大小跟随系统
-    /// Dynamic Type，impl_dynamic_type_full）——
-    /// 与 capsuleWidth / titlePrefixWidths 的量测
-    /// 字体同为 Marks.dynFont(size: 14, weight:
-    /// .semibold)，三方恒同源（T26-6 耦合钉子）。
+    /// 标题字体单源：14 粗体（原 semibold、
+    /// 2026-11-29 字重两档改判归粗体）经
+    /// UIFontMetrics 按 .body 样式缩放（文字
+    /// 大小跟随系统 Dynamic Type，impl_dynamic_
+    /// type_full）——与 capsuleWidth / title-
+    /// PrefixWidths 的量测字体同为 Marks.
+    /// dynFont(size: 14, weight: .bold)，三方
+    /// 恒同源（T26-6 耦合钉子）。
     static func fieldFont() -> UIFont {
-        Marks.dynFont(size: 14, weight: .semibold)
+        Marks.dynFont(size: 14, weight: .bold)
     }
 
     /// 字体三面（本体/缺省属性/占位）在建场与每
@@ -350,7 +352,7 @@ struct TitleTextField: UIViewRepresentable {
         // 宿主重演算。
         f.adjustsFontForContentSizeCategory = true
         // 呈现与现行 SwiftUI 字段逐项对齐：居中、
-        // 14 semibold（经 fieldFont 随系统字号缩
+        // 14 粗体（经 fieldFont 随系统字号缩
         // 放）、字距 −0.2（经 typing 属性与缺省属
         // 性）、占位「无标题」同字体。
         Self.applyFont(f)
