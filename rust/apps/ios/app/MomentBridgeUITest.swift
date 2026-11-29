@@ -2719,9 +2719,21 @@ enum UITestScenarioTitleCenter {
                     // 原行为落块起始缘（开头
                     // 位）即期望态，偏差
                     // ≤1.0。块两缘由探针 p=
-                    // 派生（占位串实测宽 + 文
-                    // 本矩形中心），caretX 为
-                    // caretRect 设备真读。
+                    // 派生，caretX 为 caretRect
+                    // 设备真读。派生基线修正
+                    // （fix_bridge_verify_
+                    // followups）：旧派生以占
+                    // 位属性串 ph.size() 宽 +
+                    // 文本矩形中心合成，与
+                    // caret 的治理字体（字段
+                    // 现行字体）不同基、类别
+                    // 差一档恒偏 2.7（0.9.71
+                    // 两跑同值）；现 p= 经
+                    // TextKit 以字段现行字体
+                    // 布局派生（TitleTextField
+                    // 头注），判据不变；actual
+                    // 附 pf/phf 两字体基读数
+                    // 供复跑对照。
                     let cx = num("caretX") ?? -9999
                     let pl = num("placeholderL")
                         ?? 9999
@@ -2731,7 +2743,11 @@ enum UITestScenarioTitleCenter {
                             abs(cx - pl) <= 1.0,
                             "|c-blockL| ≤1.0",
                             "c=\(cx) blockL="
-                            + "\(pl)"))
+                            + "\(pl) pf="
+                            + show("fieldFontSize")
+                            + " phf="
+                            + show(
+                                "placeholderFontSize")))
                 }
                 if selCaret {
                     // 真字 caret 单独量：选区起
@@ -5395,6 +5411,8 @@ enum UITestProbes {
         var selectionCaretX: Double?
         var placeholderL: Double?
         var placeholderR: Double?
+        var fieldFontSize: Double?
+        var placeholderFontSize: Double?
         var textRectX: Double?
         var textRectW: Double?
         for part in raw.split(separator: ";") {
@@ -5427,6 +5445,14 @@ enum UITestProbes {
                 if vals.count == 2 {
                     placeholderL = vals[0]
                     placeholderR = vals[1]
+                }
+            case "pf":
+                if vals.count == 1 {
+                    fieldFontSize = vals[0]
+                }
+            case "ph":
+                if vals.count == 1 {
+                    placeholderFontSize = vals[0]
                 }
             case "t":
                 if vals.count == 2 {
@@ -5486,6 +5512,12 @@ enum UITestProbes {
             payload["placeholderL"] = pl
             payload["placeholderR"] = pr
             payload["placeholderW"] = pr - pl
+        }
+        if let v = fieldFontSize {
+            payload["fieldFontSize"] = v
+        }
+        if let v = placeholderFontSize {
+            payload["placeholderFontSize"] = v
         }
         if let tx = textRectX, let tw = textRectW {
             payload["textRectX"] = tx

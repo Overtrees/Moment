@@ -4200,7 +4200,17 @@ fi
 # 性串派生）、探针透 placeholderL、场景
 # 断言 placeholder_caret_at_block_start
 # 以 num("placeholderL") 为参照；③ 旧量
-# 法断言名 caret_centered 退役零残留。
+# 法断言名 caret_centered 退役零残留；
+# ④ 派生基线修正（2026-11-29 fix_bridge_
+# verify_followups）：p= 改经 TextKit
+# usedRect 以字段现行字体布局派生——旧
+# ph.size() advance 和与 caret 治理字体
+# 不同基、类别差一档恒偏 2.7pt（0.9.71
+# 装机两跑同值定性为量法漂移、非光标回
+# 归）；判据（块起始缘参照、≤1.0）不变，
+# 本款锁派生形态：usedRect 在位且
+# ph.size() 零残留、pf/ph 字体基对照段
+# 在位。
 T24COUT=$(python3 - <<'PYEOF'
 import glob, sys
 total = 0
@@ -4232,6 +4242,20 @@ if "placeholder_caret_at_block_start" \
 if "caret_centered" in uit:
     problems.append(
         "retired caret_centered still present")
+if "ph.size()" in ttf:
+    problems.append(
+        "size()-sum block derivation residue")
+if "usedRect(for:" not in ttf:
+    problems.append(
+        "TextKit usedRect derivation missing")
+if ";pf=" not in ttf or ";ph=" not in ttf:
+    problems.append(
+        "font-basis readback segments missing")
+if 'payload["fieldFontSize"]' not in uit \
+        or 'payload["placeholderFontSize"]' \
+        not in uit:
+    problems.append(
+        "font-basis payload keys missing")
 if problems:
     print("T24-14 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -4239,7 +4263,7 @@ print("T24-14 OK")
 PYEOF
 )
 if [ "$T24COUT" = "T24-14 OK" ]; then
-  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖零残留、占位格以块起始缘为参照、旧居中量法退役）"
+  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖零残留、占位格以块起始缘为参照、旧居中量法退役、p= 派生经 TextKit 字段字体基）"
 else
   bad "T24-14 空文本插入点口径破裂（覆盖回潮或占位格量法漂移回胶囊中心）：$T24COUT"
 fi
