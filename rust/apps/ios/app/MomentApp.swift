@@ -4888,10 +4888,22 @@ struct ImageBlockView: View {
         Group {
             if block.fileId == nil && block.imageURL == nil {
                 // 空图占位面（Web .atomic-placeholder
-                // 口径：玻璃面 + padding 24 + radius
-                // 32）——旧实现只是无面文案行、拾起框
-                // 只能挂行盒借位；现面在子视图内、框
-                // 随面派生（fix_lift_spacing.md）。
+                // 口径：实色卡面 + padding 24 +
+                // radius 32）——旧实现只是无面文案
+                // 行、拾起框只能挂行盒借位；现面在子
+                // 视图内、框随面派生（fix_lift_
+                // spacing.md）。面族沿革：初版误把
+                // Web「glass-content」命名读作玻璃
+                // 合成、落 glassCard（面纱 + 罩层、
+                // 透出 16% 页底）——Web 该变量实值
+                // 为实色（tokens.css #FFFFFF），且
+                // 编辑器其余卡面恒实色 contentBg，
+                // 本面独透、与同篇诸卡色差（用户
+                // 2026-11-29 实报）；SK89 普查以
+                // fill 形态枚举、本面为修饰器形态
+                // 未入普查。fix_image_card_face_
+                // delta 改判 contentCard 实色、与
+                // 卡面变量同源，SK89-7 / S23-7 锁。
                 HStack(spacing: 6) {
                     Image(systemName: "photo.badge.plus")
                     // 空态文案状态感知（与图文
@@ -4911,7 +4923,7 @@ struct ImageBlockView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(24)
-                .glassCard(radius: Radius.cardL)
+                .contentCard(radius: Radius.cardL)
                 .background {
                     if lifted {
                         LiftFrame(faceRadius: Radius.cardL)
