@@ -17761,7 +17761,8 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # SET route 迁移打点使复跑可分「写未
 # 落/写已落呈现未退」。本组锁：item 形
 # 态与转发绑定在位、旧派生绑定形态零
-# 残留、目的地七页普查恒等、路由打点
+# 残留（0.9.78 组版改判隔离单例、见
+# 下）、目的地七页普查恒等、路由打点
 # 在位、Sub Hashable 显式声明、场景侧
 # 桥步驱动不增点（防消费方补丁：回根
 # 驱动恒为根面 openBridge/closeRoute
@@ -17770,40 +17771,77 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # 摘一页恰红；摘路由打点恰红；桥步加
 # 桥面 close 调用恰红。定因全文见报告
 # fix_settings_bridge_return_step4.md。
+# 组版构建门改判（0.9.78）：构建 target
+# 恒 iOS 16.0、item 形态为 iOS 17+ API
+# 直用构建报错——目的地改可用性双形
+# （SettingsDestinationModifier：17+
+# item 单份表示、16 回退旧派生形），目
+# 标页构造收单点 SettingsSubPage；
+# BR126-2 自「旧形零残留」改判「旧形
+# 隔离单例」（全文件恰一处且在回退支
+# 内），判据强度不变（双形共用构造点
+# 计数锁 = 2）。
 BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
 problems = []
-# 目的地段：自 item 形态声明至路由打点。
-di = sv.find("navigationDestination(item:")
-dest = ""
-if di < 0:
+# 目的地段（0.9.78 组版构建门改判后形态）：
+# modifier 段 = SettingsDestinationModi-
+# fier 结构体至下一节头注释；构造段 =
+# SettingsSubPage 至 modifier 结构体。
+mi = sv.find("struct SettingsDestinationModifier")
+si = sv.find("struct SettingsSubPage")
+mod = ""
+subp = ""
+if mi < 0 or si < 0:
     problems.append(
-        "BR126-1 item destination missing")
+        "BR126-1 dual-form structure missing")
 else:
-    dj = sv.find(".onChange(of: nav.route", di)
-    dest = sv[di:dj if dj > 0 else len(sv)]
-    if "navigationDestination(item: Binding(" \
-            not in dest:
+    mj = sv.find("\n// ──", mi)
+    mod = sv[mi:mj if mj > 0 else len(sv)]
+    subp = sv[si:mi if mi > si else len(sv)]
+    if ".modifier(SettingsDestinationModifier(" \
+            not in sv:
         problems.append(
-            "BR126-1 item binding header missing")
-    if "get: { nav.route }" not in dest \
-            or "set: { nav.route = $0 }" not in dest:
+            "BR126-1 destination call site missing")
+    av = mod.find("if #available(iOS 17.0, *)")
+    it = mod.find(
+        "navigationDestination(item: Binding(")
+    if av < 0 or it < 0 or av > it:
+        problems.append(
+            "BR126-1 item form not availability-"
+            "gated")
+    if "get: { nav.route }" not in mod \
+            or "set: { nav.route = $0 }" not in mod:
         problems.append(
             "BR126-1 forwarding binding missing")
-# 旧派生绑定形态零残留（设置文件全域）。
-if "get: { nav.route != nil }" in sv:
+# 旧派生绑定形态隔离单例（改判口径）：全
+# 文件恰一处、且位于 modifier 的 iOS 16
+# 回退支（else 之后）；switch 现读 route
+# 全文件零；回退支 nil 兜底 EmptyView 恰
+# 一处同在回退支。
+if sv.count("get: { nav.route != nil }") != 1:
     problems.append(
-        "BR126-2 legacy isPresented get residue")
-if dest:
-    if "switch nav.route" in dest:
+        "BR126-2 legacy get not quarantined "
+        "singleton")
+elif mod:
+    els = mod.find("} else {")
+    leg = mod.find("get: { nav.route != nil }")
+    if els < 0 or leg < els:
         problems.append(
-            "BR126-2 destination reads route live")
-    if "EmptyView()" in dest:
+            "BR126-2 legacy get outside fallback "
+            "branch")
+    if mod.count("EmptyView()") != 1 \
+            or mod.find("EmptyView()") < els:
         problems.append(
-            "BR126-2 destination nil case residue")
-    if "switch sub" not in dest:
+            "BR126-2 fallback nil case not "
+            "quarantined")
+if "switch nav.route" in sv:
+    problems.append(
+        "BR126-2 destination reads route live")
+if subp:
+    if "switch sub" not in subp:
         problems.append(
             "BR126-3 destination switch over item "
             "missing")
@@ -17814,10 +17852,14 @@ if dest:
                  "BridgeSettingsView()",
                  "WeatherView()",
                  "PermissionsView()"):
-        if page not in dest:
+        if page not in subp:
             problems.append(
                 "BR126-3 destination page missing: "
                 + page)
+    if mod.count("SettingsSubPage(sub:") != 2:
+        problems.append(
+            "BR126-3 dual forms must share the "
+            "single construction point")
 # 路由迁移打点。
 if '.onChange(of: nav.route?.id ?? "")' not in sv \
         or '"SET route ->"' not in sv \
@@ -17860,7 +17902,7 @@ print("BR126 OK")
 PYEOF
 )
 if [ "$BR126OUT" = "BR126 OK" ]; then
-  ok "BR126-1..6 目的地 item 形态+转发绑定 / 旧派生绑定零残留 / 七页普查恒等 / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
+  ok "BR126-1..6 目的地 item 形态+转发绑定（17+ 可用性门） / 旧派生绑定隔离单例（16 回退支恰一处） / 七页普查恒等（单一构造点） / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
 else
   bad "BR126 设置栈呈现形态漂移：$BR126OUT"
 fi

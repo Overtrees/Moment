@@ -558,26 +558,20 @@ struct SettingsView: View {
         // 场/返回钮 dismiss（写 item=nil 同路）
         // /行点按与自检动作的 route 写入点全
         // 不变。
-        .navigationDestination(item: Binding(
-            get: { nav.route },
-            set: { nav.route = $0 })) { sub in
-            switch sub {
-            case .backup:
-                BackupView(library: library)
-            case .gestures:
-                GesturesView()
-            case .language:
-                LanguageView()
-            case .diag:
-                DiagView(library: library)
-            case .bridge:
-                BridgeSettingsView()
-            case .weather:
-                WeatherView()
-            case .permissions:
-                PermissionsView()
-            }
-        }
+        // 组版构建门改判（0.9.78 组版）：构建
+        // target 恒 iOS 16.0，navigationDest-
+        // ination(item:) 为 iOS 17+ API、直用
+        // 构建段类型面报错——改经 Settings-
+        // DestinationModifier 可用性双形：iOS
+        // 17+ 走 item 单份表示（本线根治形
+        // 态、现行设备全覆盖），iOS 16 回退旧
+        // 派生形；目标页构造收单点 Settings-
+        // SubPage（两形共用、七页只此一处），
+        // BR126-2 改判为旧形隔离单例锁（回退
+        // 支恰一处）。target 抬 17 与否属产品
+        // 裁定、不在本批。
+        .modifier(SettingsDestinationModifier(
+            nav: nav, library: library))
         // 路由迁移打点（同批）：回根判读须分
         // 「写 nil 未落」与「写已落而呈现未
         // 退」——前两轮红格皆因缺此行只能定层
@@ -653,6 +647,68 @@ struct SettingsView: View {
             .fill(T.borderSoft)
             .frame(height: 0.5)
             .padding(.horizontal, 16)
+    }
+}
+
+// 设置二级页单一构造点（0.9.78 组版构建门
+// 改判）：呈现双形的目标页构造收此一处，
+// 七页本体与原 switch 逐项同序同体。
+private struct SettingsSubPage: View {
+    let sub: SettingsView.Sub
+    let library: Library
+
+    var body: some View {
+        switch sub {
+        case .backup:
+            BackupView(library: library)
+        case .gestures:
+            GesturesView()
+        case .language:
+            LanguageView()
+        case .diag:
+            DiagView(library: library)
+        case .bridge:
+            BridgeSettingsView()
+        case .weather:
+            WeatherView()
+        case .permissions:
+            PermissionsView()
+        }
+    }
+}
+
+// 设置目的地可用性双形（同上）：iOS 17+
+// item 单份表示（fix_settings_bridge_
+// return_step4 根治形态）；iOS 16 回退旧
+// isPresented 派生形（构建 target 16.0 的
+// 兼容支、BR126-2 隔离单例锁此一处）。
+private struct SettingsDestinationModifier:
+    ViewModifier {
+    let nav: SettingsView.SettingsNav
+    let library: Library
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.navigationDestination(item: Binding(
+                get: { nav.route },
+                set: { nav.route = $0 })) { sub in
+                SettingsSubPage(sub: sub,
+                                library: library)
+            }
+        } else {
+            content.navigationDestination(
+                isPresented: Binding(
+                    get: { nav.route != nil },
+                    set: { if !$0 { nav.route = nil } })) {
+                if let sub = nav.route {
+                    SettingsSubPage(sub: sub,
+                                    library: library)
+                } else {
+                    EmptyView()
+                }
+            }
+        }
     }
 }
 
