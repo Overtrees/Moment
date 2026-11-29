@@ -125,6 +125,20 @@ final class EditorTextView: UITextView {
     }
     private let engineUndo = EngineUndoManager()
 
+    // 三指编辑手势单主（fix_undo_view_sync_
+    // step7）：系统编辑手势（三指滑/捏合/三指
+    // 点按）在本应用层级从未投递达漏斗——
+    // 0.9.76 真机全天路线行零命中（定因见报
+    // 告）。文本面关系统面：三指滑改由编辑器
+    // 滚动视图级 UndoSwipeEngine 单主投递
+    // （MomentDrag.swift），防同一手势双投；
+    // 捏合复制/粘贴与三指点按菜单随系统面同
+    // 关（复制/粘贴与编辑菜单仍有长按选区菜
+    // 单面；摇一摇与菜单撤销项走 undoManager
+    // 解析、不经本面、不受影响）。
+    override var editingInteractionConfiguration:
+        UIEditingInteractionConfiguration { .none }
+
     override func paste(_ sender: Any?) {
         let pb = UIPasteboard.general
         // F-09 一期：跨块选区在位时粘贴 = 整段替换

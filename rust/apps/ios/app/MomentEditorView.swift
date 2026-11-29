@@ -635,7 +635,8 @@ struct BlockRow: View {
             onPickup: dragPickup,
             onDrag: dragMove,
             onDrop: dragDrop,
-            onCancel: dragCancel))
+            onCancel: dragCancel,
+            editor: editor))
         .background {
             // 拾起框（行级面）：面即行盒的块型在此挂
             // 框；image（有图）/gallery 的面在子视图内
