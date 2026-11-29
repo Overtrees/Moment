@@ -15289,8 +15289,10 @@ echo "[94] 字重两档普查锁（feat_font_weight_system_two_grade，用户 20
 # .medium 亦恒零——原登记例外 3 处待裁项（附件
 # 行文件名 1 + 搜索图标对 2）已终裁归粗体、例
 # 外退役（fix_font_weight_two_bold_spots，
-# 2026-11-29）。UIFont.Weight( 构造全仓恰一 =
-# 工厂 legibility 派生点。
+# 2026-11-29）。UIFont.Weight( 构造原恰一 =
+# 工厂 legibility 委托派生点，该派生已整组
+# 退役（fix_search_capsule_align 改判两档互
+# 换），构造面改判恒零。
 # FW94-3 两面粗体单点钉（同上终裁）：附件行文
 # 件名与搜索胶囊两图标的字重只许经 FontFactory
 # .font(size:weight:) 出口取粗体档——段内工厂
@@ -15298,11 +15300,18 @@ echo "[94] 字重两档普查锁（feat_font_weight_system_two_grade，用户 20
 # 内 weight: .bold + 段内 weight: 总数恒等
 # （附件行 1 / 胶囊 2）；直填 .system 字重或
 # 回退 .medium 即红。
-# FW94-2 legibility 单点：preferredFont 标准响应
-# 派生点恰一 + isBoldTextEnabled 读取恰二（Hub
-# 初值 + 变更通知再查）+ 变更通知订阅恰一 +
-# 工厂三出口（uiFont / font / derivedMono）皆
-# 经 effectiveWeight 映射（段内断言）。
+# FW94-2 legibility 单点：映射点 effectiveWeight
+# 内两档互换字面（正常档 + legibility==.bold
+# → return .bold）+ preferredFont 委托派生整
+# 组退役零残留（改指沿革：fix_search_capsule_
+# align，2026-11-29 真机终判委托响应为中间量
+# 级、与两档互换裁定不符，改判直取粗体档；
+# 旧锁「preferredFont 派生恰一」随之改判为
+# 「preferredFont 全仓零 + 互换字面在位」）+
+# isBoldTextEnabled 读取恰二（Hub 初值 + 变
+# 更通知再查）+ 变更通知订阅恰一 + 工厂三出
+# 口（uiFont / font / derivedMono）皆经
+# effectiveWeight 映射（段内断言）。
 FW94OUT=$(python3 - <<'PYEOF'
 import glob, sys
 problems = []
@@ -15320,8 +15329,8 @@ for name, t in texts.items():
         c = t.count(pat)
         if c:
             problems.append("%s %s x%d" % (name, pat, c))
-if sum(t.count("UIFont.Weight(") for t in texts.values()) != 1:
-    problems.append("UIFont.Weight( constructions != 1 (legibility derivation only)")
+if sum(t.count("UIFont.Weight(") for t in texts.values()) != 0:
+    problems.append("UIFont.Weight( constructions != 0 (raw-value weight construction retired with legibility delegation)")
 src = texts.get("MomentHome.swift", "")
 if sum(t.count("weight: .medium") for t in texts.values()) != 0:
     problems.append("medium residue != 0 (pending exceptions retired)")
@@ -15360,8 +15369,19 @@ if b < 0 or factory_bold_faces(bseg) != 2 \
         or bseg.count("weight:") != 4:
     problems.append("search-icon factory bold outlets drift (searchCapsule)")
 ff = texts.get("MomentFontFactory.swift", "")
-if ff.count("UIFont.preferredFont(") != 1:
-    problems.append("legibility preferredFont read point != 1")
+# FW94-2 改指（fix_search_capsule_align）：委
+# 托派生退役——preferredFont 全仓零残留、旧派
+# 生函数名零残留；互换字面在 effectiveWeight
+# 段内钉（guard 两条件 + return .bold）。
+if sum(t.count("UIFont.preferredFont(") for t in texts.values()) != 0:
+    problems.append("legibility delegation residue: preferredFont != 0")
+if sum(t.count("legibilityResponseWeight") for t in texts.values()) != 0:
+    problems.append("legibility delegation residue: legibilityResponseWeight != 0")
+ei = ff.find("static func effectiveWeight(")
+eb = ff[ei:ei + 600] if ei >= 0 else ""
+if ei < 0 or "FontHub.shared.legibility == .bold" not in eb \
+        or "return .bold" not in eb:
+    problems.append("legibility swap literal missing in effectiveWeight")
 if ff.count("UIAccessibility.isBoldTextEnabled") != 2:
     problems.append("boldText reads != 2 (hub init + change re-query)")
 if ff.count("boldTextStatusDidChangeNotification") != 1:
@@ -15381,7 +15401,7 @@ print("FW94 OK")
 PYEOF
 )
 if [ "$FW94OUT" = "FW94 OK" ]; then
-  ok "FW94-1/2/3 字重两档普查（中间档零残留、medium 例外退役）+ legibility 单点（preferredFont 派生恰一/三出口映射）+ 两面工厂粗体钉（附件文件名 1 + 搜索图标 2）"
+  ok "FW94-1/2/3 字重两档普查（中间档零残留、medium 例外退役）+ legibility 单点（两档互换字面 + 委托派生零残留/三出口映射）+ 两面工厂粗体钉（附件文件名 1 + 搜索图标 2）"
 else
   bad "FW94 字重两档漂移：$FW94OUT"
 fi
@@ -17204,6 +17224,64 @@ if [ "$UR121OUT" = "UR121 OK" ]; then
   ok "UR121-1..7 协调器保鲜 + 重载前置 + 版本承接 + 历史屏障 + 手势转发（识别器零残留） + 去重选区刷新 + 场景新账"
 else
   bad "UR121 撤销应用链机制漂移：$UR121OUT"
+fi
+echo "[133] 搜索胶囊图标定高正方盒对齐（fix_search_capsule_align：SF 符号裸排的盒是字体排版盒、不等名义边长且字形在盒内按基线偏置，与文本行盒按 HStack 盒中心对齐后字形错位、呈现高度不一，用户 2026-11-29 真机实报；组号沿革：原 [123] CA123 与 0.9.77 的 [123] GS123 撞号，0.9.78 合流改判 [133] CA133，锁值/判据一字不动；取段随 searchCapsule 迁 MomentHome.swift 改读同文件，与 SF116-1 同形）"
+# CA133 口径：锁机制不锁像素——两面搜索图标
+# 必须带定高正方盒、且盒边与该面图标字号同喂
+# 点（展开 searchIconIn / 触发 searchIconOut，
+# 与 Web SVG 盒边 = 其 size 参数同源同值），与
+# 设置行定槽口径（SetRow 24 / BackupRow 28）同
+# 型；盒在全文件各恰一（防第二处分叉副本）。
+# 负对照：摘任一面 .frame 定盒 → 对应支恰红。
+CA133OUT=$(python3 - <<'PYEOF'
+import re, sys
+problems = []
+app = open("MomentHome.swift", encoding="utf-8").read()
+i = app.find("private var searchCapsule")
+j = app.find("private func shownInSublist", i)
+seg = app[i:j] if i >= 0 and j > i else ""
+if not seg:
+    problems.append("searchCapsule segment missing")
+else:
+    flat = re.sub(r'\s+', ' ', seg)
+    parts = flat.split("Image(systemName: "
+                       "Icons.magnifyingglass)")
+    if len(parts) != 3:
+        problems.append(
+            f"capsule magnifier count {len(parts) - 1} != 2")
+    else:
+        # CA133-1 展开面：字号喂点与定盒边同点。
+        if "size: searchIconIn," not in parts[1]:
+            problems.append("expanded icon feed missing")
+        if parts[1].count(".frame(width: searchIconIn,"
+                          " height: searchIconIn)") != 1:
+            problems.append(
+                "expanded icon fixed box != 1 in its block")
+        # CA133-2 触发面：字号喂点与定盒边同点。
+        if "size: searchIconOut," not in parts[2]:
+            problems.append("trigger icon feed missing")
+        if parts[2].count(".frame(width: searchIconOut,"
+                           " height: searchIconOut)") != 1:
+            problems.append(
+                "trigger icon fixed box != 1 in its block")
+    # CA133-3 定盒全文件各恰一（防分叉副本）。
+    aflat = re.sub(r'\s+', ' ', app)
+    if aflat.count(".frame(width: searchIconIn,"
+                   " height: searchIconIn)") != 1:
+        problems.append("searchIconIn fixed box census != 1")
+    if aflat.count(".frame(width: searchIconOut,"
+                   " height: searchIconOut)") != 1:
+        problems.append("searchIconOut fixed box census != 1")
+if problems:
+    print("CA133 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CA133 OK")
+PYEOF
+)
+if [ "$CA133OUT" = "CA133 OK" ]; then
+  ok "CA133-1 展开面图标定盒边与字号同喂点 searchIconIn；CA133-2 触发面同 searchIconOut；CA133-3 两定盒全文件各恰一"
+else
+  bad "CA133 搜索胶囊图标定盒对齐漂移：$CA133OUT"
 fi
 
 echo "[123] 上帝文件拆分 B16（refactor_godfile_split：段 8 图像视图族整段迁 MomentImageViews.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md；合流改判：原 [116] GS116 与 SF116/GS122(B15) 撞号，0.9.77 合流改判 [123] GS123，锁值/判据一字不动）"

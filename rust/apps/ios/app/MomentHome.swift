@@ -2445,6 +2445,18 @@ struct ListView: View {
                         size: searchIconIn,
                         weight: .bold))
                     .foregroundStyle(T.textMain)
+                    // 图标定高正方盒（fix_search_
+                    // capsule_align）：与触发面同
+                    // 病同口径——SF 符号裸排的盒是
+                    // 字体排版盒、不等名义边长且字
+                    // 形在盒内偏置；盒边与字号同喂
+                    // 点 searchIconIn（Web 面板
+                    // SVG 盒边 18 同源），定盒后居
+                    // 40 高字段盒中心；锁 CA133
+                    // （0.9.78 合流自 CA123 改判、
+                    // 本段自 MomentApp 对位迁入）。
+                    .frame(width: searchIconIn,
+                           height: searchIconIn)
                     .padding(.trailing, 8)
                 TextField(Lang.t("search.placeholder"),
                           text: Binding(
@@ -2498,6 +2510,31 @@ struct ListView: View {
                             .font(FontFactory.font(
                                 size: searchIconOut,
                                 weight: .bold))
+                            // 图标定高正方盒（fix_
+                            // search_capsule_align）：
+                            // SF 符号裸排的盒是字体排
+                            // 版盒——高不等名义字号、
+                            // 字形在盒内按基线排布偏
+                            // 置，与文本行盒（汉字满
+                            // 格、视觉中心≈盒中心）按
+                            // HStack 盒中心对齐后字
+                            // 形错位、呈现高度不一
+                            // （用户 2026-11-29 实
+                            // 报）。改与设置行同口径
+                            // 定盒（SetRow 24 槽 /
+                            // BackupRow 28 槽）：盒边
+                            // 与图标字号同喂点
+                            // searchIconOut（Web SVG
+                            // 盒边 = 其 size 参数 20
+                            // 同源同值），符号居盒中
+                            // 心、HStack 盒中心对齐与
+                            // Web flex align-items:
+                            // center 逐项等价；锁
+                            // CA133（0.9.78 合流自
+                            // CA123 改判、本段自
+                            // MomentApp 对位迁入）。
+                            .frame(width: searchIconOut,
+                                   height: searchIconOut)
                         Text(Lang.t("search.trigger"))
                             // 触发文字同字段面口径走
                             // 工厂常规档（同上注）。
