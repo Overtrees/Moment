@@ -400,6 +400,44 @@ enum T {
     }
 }
 
+/// hex 色解析单源（上帝文件拆分附带收编 B17，
+/// 自 MomentApp.swift 段 45 开屏族的 private
+/// Color(hex:) 收编，B7 列账项）：全仓 Color
+/// (hex:) 定义只此一处，消费点签名同形、一字
+/// 未改。解析分两支、逐值等价于旧 private init：
+/// 规范形（去 # 后恰 6 位十六进制数字）走
+/// T.rgbOf 同一解析核；其余一切形态（3/8 位、
+/// 空串、非法字、带空白、超长溢出等）走旧本
+/// 体的 UInt64(radix:16) 低 24 位掩码支，失
+/// 败回退恒 0xFFFFFF 白——旧 init 的回白是既
+/// 有行为，不随收编改判为 T.colorOf 的回
+/// .clear（两者消费面不同、不可互代）。两支
+/// 恒 sRGB + opacity 1，与旧 init 逐项同。
+extension Color {
+    init(hex: String) {
+        let raw = hex.hasPrefix("#")
+            ? String(hex.dropFirst()) : hex
+        if raw.count == 6,
+           raw.allSatisfy({ $0.isHexDigit }),
+           let rgb = T.rgbOf(hex) {
+            self.init(
+                .sRGB,
+                red: Double(rgb.0),
+                green: Double(rgb.1),
+                blue: Double(rgb.2),
+                opacity: 1)
+            return
+        }
+        let value = UInt64(raw, radix: 16) ?? 0xFFFFFF
+        self.init(
+            .sRGB,
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255,
+            opacity: 1)
+    }
+}
+
 extension UIColor {
     convenience init(rgb: UInt32) {
         self.init(

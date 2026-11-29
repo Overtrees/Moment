@@ -613,20 +613,6 @@ private struct NativeSplashTagline {
     let color: Color
 }
 
-private extension Color {
-    init(hex: String) {
-        let raw = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
-        let value = UInt64(raw, radix: 16) ?? 0xFFFFFF
-        self.init(
-            .sRGB,
-            red: Double((value >> 16) & 0xFF) / 255,
-            green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255,
-            opacity: 1
-        )
-    }
-}
-
 private enum NativeSVGPath {
     private static let tokenRegex = try! NSRegularExpression(
         pattern: "[-+]?(?:\\d*\\.\\d+|\\d+\\.?\\d*)(?:[eE][-+]?\\d+)?|[A-Za-z]"
