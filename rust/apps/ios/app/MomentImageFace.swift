@@ -15,10 +15,17 @@ import SwiftUI
 //     手势。承载（AnimImageView 等被动视图）
 //     永不承担命中。
 //  2. 分流：ImageFaceRoute.resolve 纯函数单
-//     点判（编辑态/源有无/空态口径三谓词），
-//     各面入口（EditorModel 扩展）只把 route
-//     映射到本面的呈现动作（选图器种类/图片
-//     页），不再有面内自写门控。
+//     点判（卡编辑态/源有无二谓词），各面入
+//     口（EditorModel 扩展）只把 route 映射
+//     到本面的呈现动作（选图器种类/图片
+//     页），不再有面内自写门控。门禁语义
+//     （fix_image_edit_gate_uniform，用户
+//     2026-11-29 钉死）：添加/更新图片必须
+//     先经长按菜单进入卡编辑态——非卡编辑
+//     态点图面绝不开选图器（防误触设计本
+//     身）；全图面严格统一、无面例外（图块
+//     旧「斜杠建空块常态直达选图器」例外已
+//     收口删除）。
 // 命中投递本身不在桥证据面：本文件锁「声明在
 // 位 + 分流同体」，真实 tap 达性归真机终判
 // （plan_selftest_coverage §7 装机格）。
@@ -31,19 +38,22 @@ enum ImageFaceRoute: Equatable {
     case page
     case none
 
-    /// 分流单点（三谓词）：
-    /// - 卡编辑态恒 picker（换图/加图，既有口径）；
-    /// - 常态有源恒 page（图片页）；
-    /// - 常态无源按面口径：图块开选图器（斜杠
-    ///   建空块当场塞图的既有路），图文/画廊空
-    ///   瓦惰性（占位文案引导走编辑态，既有口径）。
+    /// 分流单点（二谓词），全图面严格统一
+    /// （fix_image_edit_gate_uniform）：
+    /// - 卡编辑态恒 picker（添加/更新图片的
+    ///   唯一入口——须先经长按菜单「编辑」进
+    ///   入，防误触设计本身）；
+    /// - 非卡编辑态：有源 page（看图），无源
+    ///   恒 none——绝不开选图器、不进任何添
+    ///   加路径，无面例外（图块旧 empty-
+    ///   OpensPicker 例外已删：其「斜杠建空
+    ///   块当场塞图」与统一门禁冲突、用户
+    ///   2026-11-29 改判收口）。
     static func resolve(cardEditing: Bool,
-                        hasSource: Bool,
-                        emptyOpensPicker: Bool)
+                        hasSource: Bool)
         -> ImageFaceRoute {
         if cardEditing { return .picker }
-        if hasSource { return .page }
-        return emptyOpensPicker ? .picker : .none
+        return hasSource ? .page : .none
     }
 }
 
@@ -94,15 +104,15 @@ extension EditorModel {
             + " block=\(block.id)")
     }
 
-    /// 单图块图面（常态空源亦开选图器——既有
-    /// 行级分流逐项等价：编辑态换图 / 常态空
-    /// 加图 / 常态有源进图片页）。
+    /// 单图块图面（分流逐项：卡编辑态选/换
+    /// 图、非卡编辑态有源进图片页、无源惰性
+    /// ——旧常态空源开选图器为例外、已按统一
+    /// 门禁收口，见 resolve 注）。
     func tapImageBlockFace(_ block: BlockState) {
         let route = ImageFaceRoute.resolve(
             cardEditing: isCardEditing(block.id),
             hasSource: block.fileId != nil
-                || block.imageURL != nil,
-            emptyOpensPicker: true)
+                || block.imageURL != nil)
         logFaceTap("image", route, block)
         switch route {
         case .picker:
@@ -120,16 +130,15 @@ extension EditorModel {
 
     /// 图文（卡 imgTextCard / 行 imageTextRow）
     /// 图区：两形态共用本入口（旧行形态本地
-    /// tapImageArea 与卡形态同式、已并）。常态
-    /// 无源惰性（既有口径）；加载/失败态旧被
-    /// 门挡死、现按同分流可达（编辑态可重选、
-    /// 常态有源进图片页——与图块口径一致）。
+    /// tapImageArea 与卡形态同式、已并）。非卡
+    /// 编辑态无源惰性、有源进图片页；加载/失
+    /// 败态旧被门挡死、现按同分流可达（卡编辑
+    /// 态可重选——与全图面统一门禁一致）。
     func tapImgTextFace(_ block: BlockState) {
         let route = ImageFaceRoute.resolve(
             cardEditing: isCardEditing(block.id),
             hasSource: block.fileId != nil
-                || block.imageURL != nil,
-            emptyOpensPicker: false)
+                || block.imageURL != nil)
         logFaceTap(block.type, route, block)
         switch route {
         case .picker:
@@ -145,10 +154,12 @@ extension EditorModel {
         }
     }
 
-    /// 画廊瓦：编辑态换该张、常态进图片页（既
-    /// 有口径）。退化项（无 fid/url、实际不可
-    /// 达）resolve 出 .none 时仍开页——旧瓦点
-    /// 按无条件开页、逐项等价。
+    /// 画廊瓦：卡编辑态换该张、非卡编辑态进
+    /// 图片页（既有口径）。退化项（无 fid/
+    /// url、无图可呈）resolve 出 .none 时恒无
+    /// 动作——旧形态 .none 仍强开空图片页，与
+    /// 统一门禁下「无源恒惰性」冲突、本批收
+    /// 口（该项实际不可达、行为面无感）。
     func tapGalleryTileFace(_ block: BlockState,
                             index: Int) {
         let items = (block.node["attrs"]
@@ -162,28 +173,28 @@ extension EditorModel {
             ?? (it["src"] as? String)
         let route = ImageFaceRoute.resolve(
             cardEditing: isCardEditing(block.id),
-            hasSource: fid != nil || url != nil,
-            emptyOpensPicker: false)
+            hasSource: fid != nil || url != nil)
         logFaceTap("galleryTile", route, block)
         switch route {
         case .picker:
             galleryPickBlockId = block.id
             galleryReplaceIndex = index
             showGalleryReplacePicker = true
-        case .page, .none:
+        case .page:
             presentImagePage(
                 fileId: fid, urlString: url,
                 name: it["name"] as? String)
+        case .none:
+            break
         }
     }
 
-    /// 画廊空瓦：编辑态加图、常态惰性（既有口
-    /// 径——旧手势在位、门在分流内）。
+    /// 画廊空瓦：卡编辑态加图、非卡编辑态惰
+    /// 性（既有口径——旧手势在位、门在分流内）。
     func tapGalleryEmptyFace(_ block: BlockState) {
         let route = ImageFaceRoute.resolve(
             cardEditing: isCardEditing(block.id),
-            hasSource: false,
-            emptyOpensPicker: false)
+            hasSource: false)
         logFaceTap("galleryEmpty", route, block)
         if route == .picker {
             galleryPickBlockId = block.id
