@@ -127,7 +127,7 @@ struct BackupSectionTitle: View {
     }
     var body: some View {
         Text(text)
-            .font(.system(size: f13, weight: .regular))
+            .font(FontFactory.font(size: f13, weight: .regular))
             .foregroundStyle(T.glassLabel)
             .tracking(0.5)
             .textCase(.uppercase)
@@ -171,7 +171,7 @@ struct SetRow: View {
                         // 字形封顶：callout 字形在大字号
                         // 档达 ≈52pt、溢出 24 槽压标题——
                         // 封顶至槽宽 24，默认档逐值不变。
-                        .font(.system(size: min(f16, 24)))
+                        .font(FontFactory.font(size: min(f16, 24), weight: .regular))
                         .foregroundStyle(T.accent)
                         .frame(width: 24, height: 24)
                 }
@@ -194,13 +194,13 @@ struct SetRow: View {
                                     .foregroundStyle(T.warning)
                             }
                         }
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                     }
                 }
                 Spacer()
                 if chevron {
                     Text("›")
-                        .font(.system(size: f18))
+                        .font(FontFactory.font(size: f18, weight: .regular))
                         .foregroundStyle(
                             T.textSecondary.opacity(0.45))
                 }
@@ -250,7 +250,7 @@ struct BackupRow: View {
                     // 字形封顶：body 字形在大字号档达
                     // ≈55pt、溢出 28 槽压标题——封顶至
                     // 槽宽 28，默认档逐值不变。
-                    .font(.system(size: min(f17, 28)))
+                    .font(FontFactory.font(size: min(f17, 28), weight: .regular))
                     .foregroundStyle(T.accent)
                     .frame(width: 28, height: 28,
                            alignment: .leading)
@@ -261,12 +261,12 @@ struct BackupRow: View {
                         .font(.system(size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(desc)
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .foregroundStyle(T.glassLabel)
                 }
                 Spacer()
                 Text("›")
-                    .font(.system(size: f18))
+                    .font(FontFactory.font(size: f18, weight: .regular))
                     .foregroundStyle(
                         T.textSecondary.opacity(0.45))
             }
@@ -499,7 +499,7 @@ struct SettingsView: View {
                                 .foregroundStyle(T.textMain)
                             Spacer()
                             Text("0.9.75")
-                                .font(.system(size: f14))
+                                .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
                         .padding(.horizontal, 16)
@@ -513,7 +513,7 @@ struct SettingsView: View {
                             Text("overcanopies@gmail.com")
                                 // 值字号（M7）：Web 关于
                                 // 行内联 0.85rem ≈ 13.6。
-                                .font(.system(size: f13_6))
+                                .font(FontFactory.font(size: f13_6, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
                         .padding(.horizontal, 16)
@@ -522,7 +522,7 @@ struct SettingsView: View {
                     .glassCard(radius: Radius.panel)
 
                     Text(Lang.t("settings.footer"))
-                        .font(.system(size: f12).italic())
+                        .font(FontFactory.font(size: f12, weight: .regular).italic())
                         .foregroundStyle(
                             T.textSecondary.opacity(0.8))
                         .frame(maxWidth: .infinity)
@@ -730,7 +730,7 @@ struct BackupView: View {
                             // 拼接承接（各段自带色，外层
                             // 只给字号避免覆盖段色）。
                             heroDesc
-                                .font(.system(size: f13))
+                                .font(FontFactory.font(size: f13, weight: .regular))
                         }
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
@@ -743,7 +743,7 @@ struct BackupView: View {
                         // warning 色，hero 后下距 18。
                         if stale {
                             Text(Lang.t("backup.stale_banner"))
-                                .font(.system(size: f13))
+                                .font(FontFactory.font(size: f13, weight: .regular))
                                 .lineSpacing(6.5)
                                 .foregroundStyle(T.warning)
                                 .frame(maxWidth: .infinity,
@@ -794,7 +794,7 @@ struct BackupView: View {
                         .padding(.top, 18)
 
                         Text(Lang.t("backup.icloud_note"))
-                            .font(.system(size: f13))
+                            .font(FontFactory.font(size: f13, weight: .regular))
                             // 行高/顶距（M5）：Web
                             // .backup-note 13px/1.55、
                             // margin-top 10。
@@ -844,12 +844,11 @@ struct BackupView: View {
                     Image(systemName: toast.isError
                         ? Icons.exclamationmarkCircle
                         : Icons.checkmarkCircle)
-                        .font(.system(size: f19))
+                        .font(FontFactory.font(size: f19, weight: .regular))
                         .foregroundStyle(toast.isError
                             ? T.danger : T.success)
                     Text(toast.text)
-                        .font(.system(size: f14,
-                                      weight: .regular))
+                        .font(FontFactory.font(size: f14, weight: .regular))
                         .lineSpacing(5)
                         .foregroundStyle(T.textMain)
                         .frame(maxWidth: .infinity,
@@ -980,7 +979,7 @@ struct BackupView: View {
                     Text(isExport
                         ? Lang.t("backup.export_msg")
                         : Lang.t("backup.import_msg"))
-                        .font(.system(size: f13))
+                        .font(FontFactory.font(size: f13, weight: .regular))
                         .lineSpacing(6)
                         .foregroundStyle(T.textSecondary)
                         .multilineTextAlignment(.center)
@@ -1135,7 +1134,7 @@ struct BackupView: View {
                     .font(.system(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(opSub(op))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     .lineLimit(1)
             }
@@ -1212,7 +1211,7 @@ struct GesturesView: View {
                                 // 明文字——封顶至槽宽 25（图
                                 // 示不随字号胀，平台行图标惯
                                 // 例），默认档逐值不变。
-                                .font(.system(size: min(f25, 25)))
+                                .font(FontFactory.font(size: min(f25, 25), weight: .regular))
                                 .foregroundStyle(T.textMain)
                                 .frame(width: 25, height: 25)
                             // 名称→说明盒距 6（M1）：
@@ -1227,7 +1226,7 @@ struct GesturesView: View {
                                     .lineSpacing(5.6)
                                     .foregroundStyle(T.textMain)
                                 Text(row.2)
-                                    .font(.system(size: f12))
+                                    .font(FontFactory.font(size: f12, weight: .regular))
                                     .lineSpacing(6.6)
                                     .foregroundStyle(T.textSecondary)
                             }
@@ -1423,7 +1422,7 @@ struct WeatherView: View {
                                 hintKey:
                                     "settings.weather_len_hint_cy")
                     Text(Lang.t("settings.weather_note"))
-                        .font(.system(size: f12))
+                        .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.textSecondary)
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
@@ -1559,15 +1558,13 @@ struct WeatherView: View {
                 Text(showSaved
                      ? Lang.t("settings.weather_saved")
                      : sourceWord(source))
-                    .font(.system(size: f12, weight:
-                        (showSaved || source == .custom)
-                            ? .bold : .regular))
+                    .font(FontFactory.font(size: f12, weight: (showSaved || source == .custom) ? .bold : .regular))
                     .foregroundStyle(
                         (showSaved || source == .custom)
                             ? T.accent : T.textSecondary)
             }
             Text(effectiveText(source))
-                .font(.system(size: f12))
+                .font(FontFactory.font(size: f12, weight: .regular))
                 .foregroundStyle(T.glassLabel)
             HStack(spacing: 8) {
                 Group {
@@ -1582,7 +1579,7 @@ struct WeatherView: View {
                             text: binding(for: name))
                     }
                 }
-                .font(.system(size: f14))
+                .font(FontFactory.font(size: f14, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -1602,7 +1599,7 @@ struct WeatherView: View {
                         // line 字形在大字号档达 ≈49pt、
                         // 溢出 28 槽——封顶至槽宽 28，
                         // 默认档逐值不变。
-                        .font(.system(size: min(f15, 28)))
+                        .font(FontFactory.font(size: min(f15, 28), weight: .regular))
                         .foregroundStyle(T.textSecondary)
                         .frame(width: 28, height: 28)
                 }
@@ -1618,7 +1615,7 @@ struct WeatherView: View {
                 // 32 位、彩云 16 位，非格式契约）：
                 // 照常保存，不硬拦。
                 Text(Lang.t(hintKey))
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.warning)
             }
             HStack(spacing: 16) {
@@ -1634,7 +1631,7 @@ struct WeatherView: View {
                     }
                 }
             }
-            .font(.system(size: f13))
+            .font(FontFactory.font(size: f13, weight: .regular))
             .foregroundStyle(T.accent)
             .buttonStyle(.plain)
         }
@@ -1733,14 +1730,13 @@ struct LanguageView: View {
                     .font(.system(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(sub)
-                    .font(.system(size: f12))
+                    .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.textSecondary)
             }
             Spacer()
             if !status.isEmpty {
                 Text(status)
-                    .font(.system(size: f12, weight:
-                        active ? .bold : .regular))
+                    .font(FontFactory.font(size: f12, weight: active ? .bold : .regular))
                     .foregroundStyle(active
                         ? T.accent : T.textSecondary)
             }
