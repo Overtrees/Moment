@@ -77,7 +77,7 @@ verify 红集对账零新红）。
 - B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。（已落，记录见四之七）
 - B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
   修饰器面，搬移本身低危，但断言面广，单独成批）。（已落，记录见四之八）
-- B8：段 24 Md 族 → MomentMdViews.swift。中。
+- B8：段 24 Md 族 → MomentMdViews.swift。中。（已落，记录见四之九）
 - B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。
 - B10：段 6 编辑器文本族 → MomentEditorText.swift。中。
 - B11：段 37–42 设置族 → MomentSettings.swift（段 41 WeatherView 去向
@@ -574,6 +574,79 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   遍 MomentTokens.swift 次级登记（47→46）→ GS105-2 恰
   红 + DT46-6 集合对账连带红（全量口径，同 B5/B6 先
   例）。还原后终跑与首跑逐字一致（822 ✓ / 6 ✗）。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+
+## 四之九、B8 落地记录（分支 refactor/godfile-split-b8，基线 eccdfd1）
+
+- 迁出一段（符号锚定位，计划行号为拆分前口径不用）：段 24
+  Md 族（基线行 13309–14486）1,178 行，sha256
+  `757cbd4cdaf5b5b2a777b62429212bcd85265e88ccd280f87b84681836b74c23`。
+  内容：MdRender + EnvironmentValues 扩展（wikiTap）+
+  MdImageView + MdTextGroupView + MdSegsView + MdBlockView
+  + MdCalloutView + MathImageStore + MathHeightBox +
+  MdMathView + MdPreviewView。MomentMdViews.swift 1,190 行
+  （文件头 12 行 = 沿革注释 + Foundation/SwiftUI/UIKit/
+  WebKit + 段原文），落码后段哈希复验恒等（tail 段 cmp
+  逐字节一致）。原文件 21,823 → 20,644 行，git diff 纯删
+  1,179 行（1,178 + 接缝空行 1）、零新增。
+- 构建登记：新文件以全遍次级输入（47 遍）+ 自有 primary
+  遍（置 tokens primary 遍之后）+ mdviews.o 入主链接行
+  （tokens.o 之后）登记（build-app2.sh 纯增 96 行、零删
+  改）；登记计数 47→48 改判 19 处锁（B16-23、E47-8、
+  X50-7、SB-2、PD71-4、PD72-3、TM85-4、CS88、GS93-2、
+  TS95-7（python 内计数）、GS96-2、GS98-2、GS99-2、
+  GS100-2、GS101-2、GS102-2、GS103-2、GS104-2、
+  GS105-2），带当前基数的 ok 串同步 16 行，历史沿革数字
+  （E47-8 串首「35」、X50-7「各 37」）不动；widget 两遍
+  未动。结构复核：48 主遍 × 文件集全一致（DT46-6 集合
+  对账）。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段
+  改指（J1-6 MDJ1、J1-10 SEG1/SEG2、J20-9 TB、J20-15
+  MB、TP70-3 MdImageView 腿 → $MDVIEWS）；$SRC 直查改指
+  （J1-3 七腿、J1-5 highlight 键、J1-6 两 has、J1-10 四
+  has、J20-6 wiki 键、J20-8 两腿、J20-10 两腿、J20-12
+  三腿、R21-6 mdImage 半径腿、DT36-4 scaledBase 首腿）；
+  合计改判（DM45-3 baseColor 签名计数 $SRC+$MARKS+
+  $MDVIEWS 合计恒 2 + quoteTextUI 喂点腿改指；DT46-2
+  adjustsFont $SRC+$MDVIEWS 合计恒 2；DM45-7
+  checkBorder 合计恒 2；R31-9 cornerRadius 1.5 合计
+  恒 2；DT36-4 markerW 框合计恒 2；MD64-3 AnimImageView
+  消费合计恒 5；MD64-4 带桶调用合计恒 10——皆同行算术
+  和式、不增棘轮存量）；python 改指（DT46-6 扫描面扩
+  $MDVIEWS（argv + 切片 4:7）；DT46-7 扩读 $MDVIEWS、
+  want_tot 58→51 尾加 7（段内 @ScaledMetric 恰 7 逐名
+  守恒）；SK89 普查源扩四文件拼接）。判外注记（计数下
+  降而锁语义在段外、has 恒立）：段距前提组 VStack
+  spacing 6（段内 2 处系 MdSegsView/Quote 巧合面）、
+  DM45-3 'baseColor: baseColor' has（$SRC 仍 1）、
+  J20-15 外 'topLevel' 派生面。新文件变量 MDVIEWS 落码
+  前普查与全部文件变量及取段变量无同名。
+- 普查补规三本批实证：符号名普查外，机械扫掠（verify
+  全部 $SRC 壳模式 598 条正则计数 + 84 条 -F 定串计数，
+  新旧原文件计数差）另抓出 6 处值字面/消费面锁
+  （R21-6、DM45-7、R31-9、DT36-4、MD64-3、MD64-4），
+  皆在首轮全跑前处置毕——首跑即零预期外新红。I5 CJK
+  门：段内 CJK 字面量仅符号类（•/↩，不在归类面），
+  无豁免随迁、双跑无漂移。
+- 新断言组 [106] GS106（Md 族）：-1 迁出单点 + 原文件
+  零残留（十锚：MdRender / MdImageView / MdTextGroupView
+  / MdSegsView / MdBlockView / MdCalloutView /
+  MathImageStore / MathHeightBox / MdMathView /
+  MdPreviewView）、-2 构建接线（48 遍 + mdviews.o ×2 +
+  primary 在位）。ALL PASS 清单同步增 [106]。
+- 双跑对账：基线（B7 worktree）822 ✓ / 6 ✗（产物缺失类
+  环境红）→ B8 两跑皆 824 ✓ / 6 ✗ 且逐字一致；红集逐
+  字一致，绿差集恰 = 计数 ok 串改判 16 行 + 新组 2 绿，
+  棘轮同值 CNT=406 / FLOOR=34 / PRES=1408。
+- 负对照两件（副本/备份突变、还原 sha256 复验恒等）：
+  enum MdRender 桩回植 $SRC → GS106-1 恰红（823 ✓）；
+  摘一遍 MdViews 次级登记（48→47）→ GS106-2 + DT46-6
+  恰红。操作教训：本批负对照一曾误用 git checkout 还原
+  ——未提交的段删除被一并回退，当场以段哈希重删并逐值
+  复验恢复（终态哈希与双跑时一致）；规矩：批内负对照
+  还原一律用落码前文件副本，不用 git checkout（本批
+  改动未提交时 HEAD 即基线）。
 - swiftc -parse 两文件（新文件 + MomentApp.swift）全
   过；Swift 真编译归组版 smoke，同前批口径。
 

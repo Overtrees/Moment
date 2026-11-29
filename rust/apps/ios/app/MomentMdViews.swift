@@ -1,0 +1,1190 @@
+// MD 渲染族（上帝文件拆分 B8 自 MomentApp.swift 迁出，
+// 纯搬移零行为变更；拆分总图见 docs/reports/
+// plan_godfile_split.md）。MdRender（core 解析树
+// → 行内 runs/分段）+ MdImageView + MdTextGroupView
+// + MdSegsView + MdBlockView + MdCalloutView +
+// MathImageStore/MathHeightBox + MdMathView +
+// MdPreviewView 整段迁出。
+import Foundation
+import SwiftUI
+import UIKit
+import WebKit
+
+/// MD 预览渲染（E16）：core 解析树（serde 外部标签
+/// JSON）→ SwiftUI。行内段先转 runs 字典走 Marks 既有
+/// 标记管线（粗/斜/下划线/删除/行内码/链接）；高亮
+/// ==…== 只渲正文 + highlight run（Web .moment-
+/// highlight，二轮 E7）；行内公式走 MathML 快照附件
+/// （MathImageStore，J1/E5），块级公式由 MdSegsView
+/// 分段走 MdMathView。
+enum MdRender {
+    static func runs(_ segs: [Any]) -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        func push(_ text: String,
+                  _ extra: [String: Any] = [:]) {
+            guard !text.isEmpty else { return }
+            var r: [String: Any] = ["text": text]
+            for (k, v) in extra { r[k] = v }
+            out.append(r)
+        }
+        func styled(_ v: Any, key: String) {
+            for r in runs(v as? [Any] ?? []) {
+                var r = r
+                r[key] = true
+                out.append(r)
+            }
+        }
+        for s in segs {
+            guard let d = s as? [String: Any],
+                  let k = d.keys.first, let v = d[k]
+            else { continue }
+            switch k {
+            case "Text": push(v as? String ?? "")
+            case "Code": push(v as? String ?? "",
+                              ["code": true])
+            case "Strong": styled(v, key: "bold")
+            case "Em": styled(v, key: "italic")
+            case "Underline": styled(v, key: "underline")
+            case "Del": push(v as? String ?? "",
+                             ["strikethrough": true])
+            case "Highlight":
+                // 只渲正文（Web .moment-highlight）：
+                // == 定界符不进呈现，底色/字重由
+                // Marks 的 highlight run 兑现。
+                push(v as? String ?? "",
+                     ["highlight": true])
+            case "Sup": push(v as? String ?? "",
+                             ["sup": true])
+            case "Sub": push(v as? String ?? "",
+                             ["sub": true])
+            case "Link":
+                let lv = v as? [String: Any] ?? [:]
+                let href = lv["href"] as? String ?? ""
+                for r in runs(lv["children"] as? [Any]
+                                ?? []) {
+                    var r = r
+                    r["_link"] = href
+                    r["underline"] = true
+                    out.append(r)
+                }
+            case "Wiki":
+                let lv = v as? [String: Any] ?? [:]
+                // target 经百分号编码才成合法 URL（中文
+                // 标题裸拼会让 URL(string:) 失败、链接
+                // 属性挂不上）。wiki 标记供 Marks 区分
+                // 虚线下划线（J2-M01）。
+                let enc = (lv["target"] as? String ?? "")
+                    .addingPercentEncoding(
+                        withAllowedCharacters:
+                            .urlPathAllowed) ?? ""
+                push(lv["label"] as? String ?? "",
+                     ["_link": "wiki:" + enc, "wiki": true])
+            case "FootRef":
+                let lv = v as? [String: Any] ?? [:]
+                push("\(lv["number"] as? Int ?? 0)",
+                     ["sup": true])
+            case "Math":
+                // 行内公式（display 段由 MdSegsView 分
+                // 段走块级）：tex 入 mathTex run，呈现
+                // 由 Marks 的快照附件/失败红码兑现。
+                let lv = v as? [String: Any] ?? [:]
+                push(lv["tex"] as? String ?? "",
+                     ["mathTex": lv["tex"] as? String ?? ""])
+            case "Break": push("\n")
+            default: break  // Image 由 MdSegsView 分段处理
+            }
+        }
+        return out
+    }
+
+    static func attributed(_ segs: [Any], base: UIFont,
+                           block: BlockState,
+                           baseColor: UIColor = T.textMainUI)
+        -> NSAttributedString {
+        // 基准色随串构建（fix_dark_mode_full）：与
+        // 承载 MdTextGroupView 的 textColor 同值同
+        // 喂——textColor 通道不达 attributedText
+        // 渲染（见 Marks.attributed 头注），串内显
+        // 式前景才是真源。表格头调用点传
+        // quoteTextUI 与其视图面同账。
+        Marks.withRhythm(
+            Marks.attributed(runs: runs(segs), base: base,
+                             baseColor: baseColor),
+            block: block)
+    }
+
+    /// 组是否需要交互：含链接（点按）或行内公式
+    /// （附件）的组才开交互；无链无公式的组由承
+    /// 载关交互，避免 UITextView 吞编辑块的长按
+    /// 拾起/落焦手势（deepdive_inline_math 风险 1
+    /// 缓解）。
+    static func hasInteractive(_ segs: [Any]) -> Bool {
+        runs(segs).contains {
+            $0["_link"] != nil || $0["mathTex"] != nil
+        }
+    }
+}
+
+/// MD 预览内 wiki 点按通道（EditorView 注入、MdSegsView
+/// 消费；环境值穿透 MdBlockView 递归层）。
+private struct WikiTapKey: EnvironmentKey {
+    static let defaultValue: ((String) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var wikiTap: ((String) -> Void)? {
+        get { self[WikiTapKey.self] }
+        set { self[WikiTapKey.self] = newValue }
+    }
+}
+
+/// MD 预览专用图（Web .markdown-render img 口径）：
+/// max-width 100%、height auto（自然比例、不放
+/// 大）、radius 10、margin 由组间 spacing 兑现。与
+/// 编辑块 ItemImageView 分开——后者是填充裁切口
+/// 径（封面共用），预览借用会裁切变形（二轮 E8）。
+struct MdImageView: View {
+    var urlString: String
+    var library: Library
+    @StateObject private var loader = ImageLoader()
+
+    var body: some View {
+        Group {
+            if let img = loader.image {
+                // 动图承载（AUD-D-01）：fit + 自然
+                // 宽上限由 AnimImageView 复刻，GIF
+                // 逐帧由 UIImageView 驱动。
+                AnimImageView(image: img,
+                              mode: .scaleAspectFit)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: Radius.mdImage))
+            } else {
+                RoundedRectangle(cornerRadius: Radius.mdImage)
+                    .fill(T.fillSubtle)
+                    .frame(height: 120)
+                    .overlay {
+                        Image(systemName: loader.failed
+                            ? "photo.badge.exclamationmark"
+                            : "photo")
+                            .foregroundStyle(T.textSecondary)
+                    }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear {
+            loader.load(fileId: nil, urlString: urlString,
+                        library: library,
+                        maxPixel: MediaDecode.blockMaxPixel)
+        }
+    }
+}
+
+/// MD 文本组承载（deepdive_inline_math 定性）：
+/// SwiftUI Text 无 NSTextAttachment 渲染路径，
+/// 行内公式附件穿 Text 必空白——只换承载不动
+/// 上游，NSAttributedString（附件/段落节奏/链
+/// 接全在内）喂只读 UITextView，TextKit 原生
+/// 排附件。inset/padding 清零是与 SwiftUI Text
+/// 布局盒对齐的关键（默认上下 8 + 行片段 5 不
+/// 清会系统性多出偏移）。无链无公式的组关交互
+/// （interactive=false），免吞编辑块长按拾起/
+/// 落焦手势；MathImageStore version 通知经
+/// MdSegsView 的 @ObservedObject 触发 body 重
+/// 估 → updateUIView 换串，不另建通知。
+struct MdTextGroupView: UIViewRepresentable {
+    var attr: NSAttributedString
+    var interactive: Bool
+    var textColor: UIColor = T.textMainUI
+    var onOpenURL: (URL) -> OpenURLAction.Result
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(parent: self)
+    }
+
+    func makeUIView(context: Context) -> UITextView {
+        let tv = UITextView()
+        // 字体类别自适应（fix_dynamic_type_follow）：
+        // 纯字体面随类别自动缩放；attributed 串内的
+        // 快照字体由 MdBlockView 的 hub 观察重建新串
+        // 后经 updateUIView 换入。
+        tv.adjustsFontForContentSizeCategory = true
+        tv.isEditable = false
+        tv.isScrollEnabled = false
+        tv.backgroundColor = nil
+        tv.textContainerInset = .zero
+        tv.textContainer.lineFragmentPadding = 0
+        tv.dataDetectorTypes = []
+        tv.delegate = context.coordinator
+        tv.textColor = textColor
+        tv.isSelectable = interactive
+        tv.isUserInteractionEnabled = interactive
+        tv.attributedText = attr
+        DiagLog.shared.logOnce(
+            "md-textgroup-carrier", .info,
+            "MD textgroup carrier uitextview")
+        return tv
+    }
+
+    func updateUIView(_ tv: UITextView,
+                      context: Context) {
+        context.coordinator.parent = self
+        tv.textColor = textColor
+        tv.isSelectable = interactive
+        tv.isUserInteractionEnabled = interactive
+        if tv.attributedText != attr {
+            tv.attributedText = attr
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize,
+                      uiView: UITextView,
+                      context: Context) -> CGSize? {
+        let w = proposal.width ?? .infinity
+        let fit = uiView.sizeThatFits(
+            CGSize(width: w, height: .infinity))
+        return CGSize(width: w.isFinite ? w : fit.width,
+                      height: fit.height)
+    }
+
+    final class Coordinator: NSObject,
+        UITextViewDelegate {
+        var parent: MdTextGroupView
+
+        init(parent: MdTextGroupView) {
+            self.parent = parent
+        }
+
+        // 链接点按全由 onOpenURL 闭包接管（wiki
+        // 拦截语义在闭包内逐字保留），恒 false
+        // 不让 UITextView 自行打开。
+        func textView(_ textView: UITextView,
+                      shouldInteractWith URL: URL,
+                      in characterRange: NSRange,
+                      interaction: UITextItemInteraction)
+            -> Bool {
+            let r = parent.onOpenURL(URL)
+            DiagLog.shared.log(
+                .info,
+                "MD link tap \(URL.absoluteString) -> \(r)")
+            return false
+        }
+    }
+}
+
+/// 行内段序列：文本段聚成组，Image 段独立成图、
+/// display 公式独立成块（纵排）。
+struct MdSegsView: View {
+    var segs: [Any]
+    var base: UIFont
+    var block: BlockState
+    var library: Library
+    @Environment(\.wikiTap) private var wikiTap
+    @Environment(\.openURL) private var openURL
+    // 行内公式快照就绪通知：store 发布后重渲换图。
+    @ObservedObject private var mathStore =
+        MathImageStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(groups.enumerated()),
+                    id: \.offset) { _, g in
+                if let src = g.image {
+                    MdImageView(urlString: src,
+                                library: library)
+                } else if let tex = g.math {
+                    MdMathView(tex: tex)
+                } else {
+                    // 承载换只读 UITextView（附件穿
+                    // SwiftUI Text 必空白，见
+                    // MdTextGroupView 头注）；链接点
+                    // 按闭包逐字承接原 OpenURLAction
+                    // 语义：wiki 拦截 → wikiTap、余
+                    // 由环境 openURL 执行系统打开
+                    // （原 .systemAction 等价）。
+                    MdTextGroupView(
+                        attr: MdRender.attributed(
+                            g.segs, base: base, block: block),
+                        interactive: MdRender.hasInteractive(
+                            g.segs),
+                        onOpenURL: { url in
+                            if url.scheme == "wiki" {
+                                let t = String(
+                                    url.absoluteString
+                                        .dropFirst(5))
+                                    .removingPercentEncoding
+                                    ?? ""
+                                wikiTap?(t)
+                                return .handled
+                            }
+                            openURL(url)
+                            return .handled
+                        })
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private struct Group {
+        var segs: [Any] = []
+        var image: String?
+        var math: String?
+    }
+
+    private var groups: [Group] {
+        var out: [Group] = []
+        var cur = Group()
+        for s in segs {
+            if let d = s as? [String: Any],
+               let src = (d["Image"] as? [String: Any])?["src"]
+                   as? String {
+                if !cur.segs.isEmpty {
+                    out.append(cur)
+                    cur = Group()
+                }
+                out.append(Group(image: src))
+            } else if let d = s as? [String: Any],
+                      let mv = d["Math"] as? [String: Any],
+                      mv["display"] as? Bool == true {
+                // 段中 $$…$$（Web MathSpan display 分
+                // 支）：独立成块居中呈现，与块级公式
+                // 同路 MdMathView。
+                if !cur.segs.isEmpty {
+                    out.append(cur)
+                    cur = Group()
+                }
+                out.append(Group(
+                    math: mv["tex"] as? String ?? ""))
+            } else {
+                cur.segs.append(s)
+            }
+        }
+        if !cur.segs.isEmpty { out.append(cur) }
+        return out
+    }
+}
+
+/// 解析树单块渲染（递归：Quote/Callout/List 子块）。
+struct MdBlockView: View {
+    var raw: Any
+    var block: BlockState
+    var library: Library
+    /// 容器字号（线 1 #49/#51/#54）：引用/Callout 子
+    /// 块 14、脚注子块 13，顶层 16；Para 与标题梯按
+    /// 此缩放。
+    var baseSize: CGFloat = 16
+    /// 是否为预览顶层块（MdPreviewView 直子）：Web
+    /// 宽屏段的 pre/引用/表格规则只命中顶层（选择
+    /// 器 .md-preview.block > * 与 .editor-body >
+    /// *），递归子块不带此标记。
+    var topLevel = false
+    /// 宽屏顶层判据：宽屏信号与 EditorView.syncWide
+    /// 同源（Marks.spreadWidth）。
+    private var wideTop: Bool {
+        topLevel && Marks.spreadWidth > 0
+    }
+    // 字体代次观察（fix_dynamic_type_follow）：类
+    // 别变更时本视图重演算，body 内的 dynFont 以
+    // 新档重算、base 变化驱动 MdSegsView 重建
+    // attributed 串（MdTextGroupView 随之换串）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow）。
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .subheadline)
+    private var f15: CGFloat = 15
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if let name = raw as? String {
+            // 单元变体（serde 外部标签为纯字符串）。
+            if name == "Divider" {
+                // 渐变线（同编辑块 #55；上下距在预览
+                // spacing 之外以 padding 近似）。
+                LinearGradient(
+                    colors: [.clear, T.borderSoft, .clear],
+                    startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 1)
+                    .padding(.vertical, 6)
+            }
+        } else if let d = raw as? [String: Any],
+                  let k = d.keys.first, let v = d[k] {
+            content(kind: k, v: v)
+        }
+    }
+
+    @ViewBuilder
+    private func content(kind k: String, v: Any)
+        -> some View {
+        let lv = v as? [String: Any] ?? [:]
+        switch k {
+        case "Heading":
+            let level = lv["level"] as? Int ?? 2
+            // 字号梯（tokens --md-heading-h1..h4 +
+            // h5/h6 按审计口径 13/11），容器内按比例
+            // 缩放；字重原 .heavy 近似 750（#47），
+            // 2026-11-29 两档改判归系统粗体。
+            let size: CGFloat = (level <= 1 ? 28
+                : level == 2 ? 23
+                : level == 3 ? 20
+                : level == 4 ? 17
+                : level == 5 ? 13 : 11) * baseSize / 16
+            let style: UIFont.TextStyle = level <= 1 ? .title1
+                : level == 2 ? .title2
+                : level == 3 ? .title3
+                : level == 4 ? .headline
+                : level == 5 ? .subheadline : .footnote
+            VStack(alignment: .leading, spacing: 0) {
+                MdSegsView(
+                    segs: lv["segs"] as? [Any] ?? [],
+                    base: Marks.dynFont(
+                        size: size, weight: .bold,
+                        style: style),
+                    block: block, library: library)
+                if level <= 1 && baseSize == 16 {
+                    // H1 下边线（#47，同编辑标题口径）。
+                    Rectangle()
+                        .fill(T.borderSoft)
+                        .frame(height: 1)
+                        .padding(.top, 7)
+                }
+            }
+        case "Para":
+            MdSegsView(segs: lv["segs"] as? [Any] ?? [],
+                       base: Marks.dynFont(size: baseSize),
+                       block: block, library: library)
+        case "Code":
+            Text(lv["code"] as? String ?? "")
+                .font(.system(size: f13, design: .monospaced))
+                .lineSpacing(7.8)
+                .foregroundStyle(T.textMain)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+                .padding(.vertical, wideTop ? 10 : 12)
+                .padding(.horizontal, wideTop ? 12 : 14)
+                .background(T.codeBg,
+                            in: RoundedRectangle(
+                                cornerRadius: Radius.block))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.block)
+                        .strokeBorder(T.borderSoft,
+                                      lineWidth: 1)
+                }
+        case "Math":
+            MdMathView(tex: lv["tex"] as? String ?? "")
+        case "Quote":
+            // Web blockquote 口径（#49/#50）：子块字
+            // 号 14、文距盒左缘 3+14=17、左 3px 条贴
+            // 盒边、三边 1px 描边、padding 上下 10。
+            // 宽屏顶层（审计 L-8，Web 宽屏段 block-
+            // quote padding 9/12）：纵 9、左 = 条 3
+            // + 12 = 15、右 12。
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(Array(
+                    (lv["blocks"] as? [Any] ?? [])
+                        .enumerated()), id: \.offset) {
+                    _, sub in
+                    MdBlockView(raw: sub, block: block,
+                                library: library,
+                                baseSize: 14)
+                }
+            }
+            .padding(.vertical, wideTop ? 9 : 10)
+            .padding(.leading, wideTop ? 15 : 17)
+            .padding(.trailing, wideTop ? 12 : 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(T.quoteBg,
+                        in: RoundedRectangle(
+                            cornerRadius: Radius.quote))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.quote)
+                    .strokeBorder(T.borderSoft, lineWidth: 1)
+            }
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(T.quoteBar)
+                    .frame(width: 3)
+            }
+        case "Callout":
+            MdCalloutView(
+                style: lv["style"] as? String ?? "note",
+                title: lv["title"] as? String ?? "",
+                folding: lv["folding"] as? String,
+                blocks: lv["blocks"] as? [Any] ?? [],
+                block: block, library: library)
+        case "List":
+            let ordered = lv["ordered"] as? Bool ?? false
+            let start = lv["start"] as? Int ?? 1
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(
+                    (lv["items"] as? [Any] ?? [])
+                        .enumerated()), id: \.offset) {
+                    idx, itemAny in
+                    let item = itemAny as? [String: Any]
+                        ?? [:]
+                    // 文起点（J2-M09）：非任务支 HStack
+                    // 间距 = Web padding-left（ul 1.2em /
+                    // ol 1.4em，按容器字号缩放）− 标记框
+                    // markerW，基字 16 时为 1.2/4.4；任务
+                    // 勾选支维持 8 不动。小字号容器下钳 0。
+                    // 标记框（impl_dt_layout_resilience）：
+                    // markerW = 1.125em（基字 16 时 = 旧
+                    // 定值 18、逐值不变）——旧定宽 18 在
+                    // 字号放大时两位数标记溢出框外，现框
+                    // 宽随 baseSize 同源缩放、文起点 em
+                    // 账恒成立。
+                    let isTask = item["checked"] != nil
+                    // em 账基字与同行正文同档（fix_
+                    // dynamic_type_follow）：正文经
+                    // dynFont 按类别缩放，此前标记字/
+                    // markerW/文起点用未缩放 baseSize、
+                    // 类别变更后与正文脱档；现以工厂缩
+                    // 放基字立账（默认档 = baseSize、
+                    // 逐值不变，em 账恒成立）。
+                    let scaledBase = FontFactory.scaledSize(
+                        baseSize, style: .body)
+                    let markerW = scaledBase * 1.125
+                    HStack(alignment: .top,
+                           spacing: isTask ? 8
+                               : max(0, (ordered ? 1.4 : 1.2)
+                                     * scaledBase - markerW)) {
+                        if let checked = item["checked"]
+                            as? Bool {
+                            Image(systemName: checked
+                                ? "checkmark.square.fill"
+                                : "square")
+                                .font(.system(size: f15))
+                                // 未选标记与编辑面同走
+                                // checkBorder 单源（Web
+                                // MD 与编辑面同一 checkbox
+                                // 令牌；此前误用 text-
+                                // Secondary——浅值近似不可
+                                // 见、深值分叉，fix_dark_
+                                // mode_full 归令）。
+                                .foregroundStyle(checked
+                                    ? T.checkChecked
+                                    : T.checkBorder)
+                        } else {
+                            Text(ordered
+                                 ? "\(start + idx)."
+                                 : "•")
+                                .font(.system(size: scaledBase))
+                                .foregroundStyle(T.textMain)
+                                .frame(width: markerW,
+                                       alignment: .trailing)
+                        }
+                        VStack(alignment: .leading,
+                               spacing: 4) {
+                            MdSegsView(
+                                segs: item["segs"] as? [Any]
+                                    ?? [],
+                                base: Marks.dynFont(
+                                    size: baseSize),
+                                block: block,
+                                library: library)
+                            ForEach(Array(
+                                (item["sub"] as? [Any] ?? [])
+                                    .enumerated()),
+                                    id: \.offset) { _, sub in
+                                MdBlockView(
+                                    raw: sub, block: block,
+                                    library: library,
+                                    baseSize: baseSize)
+                            }
+                        }
+                    }
+                }
+            }
+        case "Table":
+            let head = lv["head"] as? [[Any]] ?? []
+            let rows = lv["rows"] as? [[[Any]]] ?? []
+            let aligns = lv["align"] as? [Int] ?? []
+            // Web table 口径（editor.css:2-16，J2-M04）：
+            // 横滚、宽 max-content（min 160）、--card-bg
+            // 底、1px --border-color 边、radius 12；th
+            // 12/600 --md-text-muted、cell 横 pad 12、
+            // 纵 9、td max-width 18rem=288、列对齐按
+            // align、行间分隔。字号更正（规格 §三.4 裁
+            // 定并入本项）：table 字号 14、td 无独立覆
+            // 盖继承 14——原生旧值 16 系 audit2 #53 误
+            // 读，本项一并改 14。宽屏顶层（审计 L-8，
+            // Web 宽屏段）：th/td min-width 5rem=80、
+            // cell pad 改纵 7 横 9。
+            ScrollView(.horizontal, showsIndicators: false) {
+                Grid(alignment: .leading,
+                     horizontalSpacing: 0,
+                     verticalSpacing: 0) {
+                    GridRow {
+                        ForEach(Array(head.enumerated()),
+                                id: \.offset) { ci, cell in
+                            MdTextGroupView(
+                                attr: MdRender.attributed(
+                                    cell,
+                                    base: Marks.dynFont(
+                                        size: 12,
+                                        weight: .bold),
+                                    block: block,
+                                    baseColor: T.quoteTextUI),
+                                interactive:
+                                    MdRender.hasInteractive(cell),
+                                textColor: T.quoteTextUI,
+                                onOpenURL: { url in
+                                    openURL(url)
+                                    return .handled
+                                })
+                                .frame(minWidth: wideTop
+                                           ? 80 : nil,
+                                       maxWidth: 288,
+                                       alignment: tableAlign(
+                                           aligns, ci))
+                                .padding(.horizontal,
+                                         wideTop ? 9 : 12)
+                                .padding(.vertical,
+                                         wideTop ? 7 : 9)
+                        }
+                    }
+                    Divider().gridCellColumns(
+                        max(1, head.count))
+                    ForEach(Array(rows.enumerated()),
+                            id: \.offset) { ri, row in
+                        GridRow {
+                            ForEach(Array(row.enumerated()),
+                                    id: \.offset) { ci, cell in
+                                MdTextGroupView(
+                                    attr: MdRender.attributed(
+                                        cell,
+                                        base: Marks.dynFont(
+                                            size: 14),
+                                        block: block),
+                                    interactive:
+                                        MdRender.hasInteractive(
+                                            cell),
+                                    onOpenURL: { url in
+                                        openURL(url)
+                                        return .handled
+                                    })
+                                    .frame(minWidth: wideTop
+                                               ? 80 : nil,
+                                           maxWidth: 288,
+                                           alignment:
+                                               tableAlign(
+                                                   aligns, ci))
+                                    .padding(.horizontal,
+                                             wideTop ? 9 : 12)
+                                    .padding(.vertical,
+                                             wideTop ? 7 : 9)
+                            }
+                        }
+                        if ri < rows.count - 1 {
+                            Divider()
+                                .gridCellColumns(
+                                    max(1, head.count))
+                        }
+                    }
+                }
+                .frame(minWidth: 160, alignment: .leading)
+                .background(T.cardBg,
+                            in: RoundedRectangle(
+                                cornerRadius: Radius.block))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.block)
+                        .strokeBorder(T.borderSoft,
+                                      lineWidth: 1)
+                }
+                .clipShape(RoundedRectangle(
+                    cornerRadius: Radius.block))
+            }
+        case "Footnotes":
+            // Web 口径（#54）：字 13、--text-secondary、
+            // 上边 1px 线、项距 0.2em。
+            VStack(alignment: .leading, spacing: 10) {
+                Rectangle()
+                    .fill(T.borderSoft)
+                    .frame(height: 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(Array(
+                        (lv["items"] as? [Any] ?? [])
+                            .enumerated()), id: \.offset) {
+                        idx, itemAny in
+                        let item = itemAny as? [String: Any]
+                            ?? [:]
+                        HStack(alignment: .top, spacing: 6) {
+                            // 标签按序号呈现（内部 id 不
+                            // 出画，与正文 FootRef 的
+                            // number 同源）。
+                            Text("\(idx + 1).")
+                                .font(.system(size: f13))
+                                .foregroundStyle(
+                                    T.textSecondary)
+                            VStack(alignment: .leading,
+                                   spacing: 4) {
+                                ForEach(Array(
+                                    (item["blocks"] as? [Any]
+                                        ?? []).enumerated()),
+                                        id: \.offset) {
+                                    _, sub in
+                                    MdBlockView(
+                                        raw: sub, block: block,
+                                        library: library,
+                                        baseSize: 13)
+                                }
+                                // 回链（Web .footnote-
+                                // backlinks 口径，J2-M02）：
+                                // 按 core 的 ref_ids 逐个
+                                // 出 ↩，32×32 命中盒、link
+                                // 色、行 gap 4、左距 0.35em
+                                // （13 号字 ≈ 4.6）。点击跳
+                                // 转为动作子项存疑（预览整
+                                // 块点按回源码、无锚点滚动
+                                // 面），此处只落视觉形态。
+                                let refIds = item["ref_ids"]
+                                    as? [String] ?? []
+                                if !refIds.isEmpty {
+                                    HStack(spacing: 4) {
+                                        ForEach(Array(
+                                            refIds.enumerated()),
+                                                id: \.offset) {
+                                            _, _ in
+                                            Text("↩")
+                                                .font(.system(size: f13))
+                                                .foregroundStyle(
+                                                    T.linkBlue)
+                                                .frame(width: 32,
+                                                       height: 32)
+                                        }
+                                    }
+                                    .padding(.leading, 4.6)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func tableAlign(_ aligns: [Int], _ ci: Int)
+        -> Alignment {
+        switch aligns.indices.contains(ci) ? aligns[ci] : 0 {
+        case 1: return .center
+        case 2: return .trailing
+        default: return .leading
+        }
+    }
+}
+
+/// MD Callout（折叠兑现）：folding 为 "-"/"+" 时标题
+/// 行可开合（"-" 默认收起、"+" 默认展开），无折叠符
+/// 恒展开；开合只动呈现、正文点按仍由预览层回源码。
+struct MdCalloutView: View {
+    var style: String
+    var title: String
+    var folding: String?
+    var blocks: [Any]
+    var block: BlockState
+    var library: Library
+    @StateObject private var state = CalloutState()
+    // 文字大小跟随系统（Dynamic Type 全量实装）。
+    @ScaledMetric(relativeTo: .body)
+    private var f18: CGFloat = 18
+    // 语义字体喂点（fix_dynamic_type_follow）。
+    @ScaledMetric(relativeTo: .caption2)
+    private var f11: CGFloat = 11
+    @ScaledMetric(relativeTo: .subheadline)
+    private var f15: CGFloat = 15
+
+    private final class CalloutState: ObservableObject {
+        @Published var open: Bool?
+    }
+
+    private var isOpen: Bool {
+        state.open ?? (folding != "-")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Button {
+                if folding != nil {
+                    // M28：箭头旋转 0.16s（Web summary
+                    // ::after transition 口径）。
+                    withAnimation(.easeInOut(duration: 0.16)) {
+                        state.open = !isOpen
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: icon)
+                        .font(.system(size: f18,
+                                      weight: .bold))
+                        .foregroundStyle(
+                            T.calloutAccent(style))
+                    Text(title)
+                        .font(.system(size: f15, weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    if folding != nil {
+                        Spacer()
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: f11, weight: .bold))
+                            .foregroundStyle(
+                                T.calloutAccent(style))
+                            .rotationEffect(.degrees(
+                                isOpen ? 180 : 0))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(folding == nil)
+            if isOpen {
+                ForEach(Array(blocks.enumerated()),
+                        id: \.offset) { _, sub in
+                    MdBlockView(raw: sub, block: block,
+                                library: library,
+                                baseSize: 14)
+                }
+            }
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(T.calloutBg(style),
+                    in: RoundedRectangle(
+                        cornerRadius: Radius.block))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.block)
+                .strokeBorder(T.borderSoft, lineWidth: 1)
+        }
+    }
+
+    private var icon: String {
+        switch style {
+        case "tip": return "lightbulb.fill"
+        case "warning": return "exclamationmark.triangle.fill"
+        case "important": return "exclamationmark.circle.fill"
+        case "caution": return "exclamationmark.octagon.fill"
+        default: return "info.circle.fill"
+        }
+    }
+}
+
+/// 行内公式快照库（J1/E5，Web .math-inline 的原生
+/// 等价）：core MathML（FFI renderMathml display=
+/// false）经隐藏 WKWebView 排版后快照成图；JS 量
+/// 测宽/高/基线——strut 法（零尺寸 inline-block 以
+/// baseline 对齐、其顶边与 math 顶边的差即基线位
+/// 置，下沉量 = 高 − 基线）；按 (字号×2, 明暗,
+/// tex) 缓存、串行单 webview 逐个处理。就绪/失败
+/// 经 @Published version 通知预览面重渲（MdSegs-
+/// View 观察 shared）。失败 = FFI 空串或量测/快
+/// 照失败 → 调用方回退红色原码（.math-source）。
+/// S13 附着点：公式预热 guard 步名 OpsStep
+/// .mathPreheat 已登记——现无预热调用（entry 懒
+/// 加载、webview 首用才建）；将来新增预热必须先
+/// 查 OpsDirectives.cached().isDisabled(该步名)。
+final class MathImageStore: NSObject, ObservableObject,
+    WKNavigationDelegate {
+    static let shared = MathImageStore()
+
+    enum Entry {
+        case ready(UIImage, descent: CGFloat)
+        case failed
+        case pending
+    }
+
+    @Published private(set) var version = 0
+    private var entries: [String: Entry] = [:]
+    private var queue: [(key: String, tex: String,
+                         size: CGFloat, dark: Bool)] = []
+    private var busy = false
+    private var webView: WKWebView?
+    private var currentKey: String?
+
+    func entry(tex: String, fontSize: CGFloat) -> Entry {
+        let dark = UITraitCollection.current
+            .userInterfaceStyle == .dark
+        let key = "\(Int(fontSize * 2))|\(dark ? 1 : 0)|\(tex)"
+        if let e = entries[key] { return e }
+        if currentKey != key
+            && !queue.contains(where: { $0.key == key }) {
+            queue.append((key: key, tex: tex,
+                          size: fontSize, dark: dark))
+            pump()
+        }
+        return .pending
+    }
+
+    private func pump() {
+        guard !busy, !queue.isEmpty else { return }
+        let job = queue.removeFirst()
+        let ml = renderMathml(tex: job.tex, display: false)
+        guard !ml.isEmpty else {
+            entries[job.key] = .failed
+            DiagLog.shared.logOnce(
+                "math-inline-fail:\(job.key)", .warn,
+                "MATH inline render failed '\(job.tex)'")
+            version += 1
+            pump()
+            return
+        }
+        busy = true
+        currentKey = job.key
+        let wv = ensureWebView()
+        wv.overrideUserInterfaceStyle = job.dark
+            ? .dark : .light
+        wv.loadHTMLString(Self.html(ml, size: job.size),
+                          baseURL: nil)
+    }
+
+    private func ensureWebView() -> WKWebView {
+        if let wv = webView { return wv }
+        let wv = WKWebView(frame: CGRect(
+            x: -4000, y: -4000, width: 900, height: 300))
+        wv.isOpaque = false
+        wv.backgroundColor = .clear
+        wv.scrollView.isScrollEnabled = false
+        wv.navigationDelegate = self
+        // 离屏挂载（快照需要渲染树）：挂关键窗口、移
+        // 出可视区，不入任何页面层级。
+        let scenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        let win = scenes.flatMap { $0.windows }
+            .first(where: { $0.isKeyWindow })
+            ?? scenes.flatMap { $0.windows }.first
+        win?.addSubview(wv)
+        webView = wv
+        return wv
+    }
+
+    private static func html(_ ml: String,
+                             size: CGFloat) -> String {
+        """
+        <meta name="viewport" content="width=device-width, \
+        initial-scale=1">
+        <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; font-size: \(size)px; }
+        math { font-size: 1em; }
+        </style>
+        <span id="mnstrut" style="display:inline-block; \
+        width:0; height:0; vertical-align:baseline"></span>\(ml)
+        """
+    }
+
+    private func finishCurrent(_ entry: Entry?) {
+        guard let key = currentKey else { return }
+        entries[key] = entry ?? .failed
+        if entry == nil {
+            DiagLog.shared.logOnce(
+                "math-inline-fail:\(key)", .warn,
+                "MATH inline snapshot failed")
+        }
+        version += 1
+        busy = false
+        currentKey = nil
+        pump()
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFinish navigation: WKNavigation!) {
+        guard let key = currentKey else { return }
+        let js = """
+        (() => { const m = document.querySelector('math');
+        const s = document.getElementById('mnstrut');
+        if (!m || !s) return null;
+        const r = m.getBoundingClientRect();
+        const b = s.getBoundingClientRect();
+        return {x: r.x, y: r.y, w: r.width, h: r.height,
+                base: b.top - r.top}; })()
+        """
+        webView.evaluateJavaScript(js) { [weak self] res, _ in
+            guard let self, self.currentKey == key else {
+                return
+            }
+            func num(_ d: [String: Any], _ k: String)
+                -> CGFloat? {
+                (d[k] as? NSNumber).map {
+                    CGFloat($0.doubleValue)
+                }
+            }
+            guard let d = res as? [String: Any],
+                  let x = num(d, "x"), let y = num(d, "y"),
+                  let w = num(d, "w"), let h = num(d, "h"),
+                  let base = num(d, "base"),
+                  w > 0, h > 0 else {
+                self.finishCurrent(nil)
+                return
+            }
+            let descent = min(max(h - base, 0), h)
+            let cfg = WKSnapshotConfiguration()
+            cfg.rect = CGRect(x: x, y: y, width: w,
+                              height: h)
+            webView.takeSnapshot(with: cfg) { img, _ in
+                guard self.currentKey == key else { return }
+                if let img {
+                    self.finishCurrent(
+                        .ready(img, descent: descent))
+                } else {
+                    self.finishCurrent(nil)
+                }
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFail navigation: WKNavigation!,
+                 withError error: Error) {
+        finishCurrent(nil)
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFailProvisionalNavigation
+                     navigation: WKNavigation!,
+                 withError error: Error) {
+        finishCurrent(nil)
+    }
+}
+
+/// 块级公式：core render_mathml 过 FFI 出 MathML，
+/// WKWebView 渲染（透明底、随明暗配色、高度回读）；
+/// 渲染失败（空串）回退红色源码（Web .math-source
+/// 失败态语义）。
+final class MathHeightBox: ObservableObject {
+    @Published var height: CGFloat = 28
+}
+
+struct MdMathView: View {
+    var tex: String
+    @StateObject private var box = MathHeightBox()
+    // 文字大小跟随系统（Dynamic Type 全量实装）。
+    @ScaledMetric(relativeTo: .body)
+    private var f14: CGFloat = 14
+
+    var body: some View {
+        let ml = renderMathml(tex: tex, display: true)
+        if ml.isEmpty {
+            Text(tex)
+                .font(.system(size: f14, design: .monospaced))
+                .foregroundStyle(T.mathFail)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 6)
+        } else {
+            MathWebView(mathml: ml, box: box)
+                .frame(height: box.height)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+private struct MathWebView: UIViewRepresentable {
+    var mathml: String
+    var box: MathHeightBox
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        var box: MathHeightBox
+        init(_ b: MathHeightBox) { box = b }
+        func webView(_ webView: WKWebView,
+                     didFinish navigation: WKNavigation!) {
+            webView.evaluateJavaScript(
+                "document.body.scrollHeight") { r, _ in
+                if let h = r as? CGFloat, h > 0 {
+                    DispatchQueue.main.async {
+                        if abs(self.box.height - (h + 4)) > 0.5 {
+                            self.box.height = h + 4
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(box)
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let wv = WKWebView()
+        wv.isOpaque = false
+        wv.backgroundColor = .clear
+        // 横滚开（Web .math-block overflow-x auto）：
+        // 长公式可达；纵向由高度回读恰容、不滚。此
+        // 前禁滚动把长公式截断不可达（二轮 E6）。
+        wv.scrollView.isScrollEnabled = true
+        wv.scrollView.showsHorizontalScrollIndicator = false
+        wv.scrollView.showsVerticalScrollIndicator = false
+        wv.navigationDelegate = context.coordinator
+        wv.loadHTMLString(html, baseURL: nil)
+        return wv
+    }
+
+    func updateUIView(_ wv: WKWebView, context: Context) {}
+
+    private var html: String {
+        """
+        <meta name="viewport" content="width=device-width, \
+        initial-scale=1">
+        <style>
+        :root { color-scheme: light dark; }
+        body { margin: 0; font-size: 16px; }
+        .mnwrap { width: max-content; min-width: 100%; \
+        margin: 0 auto; padding: 2px 0; \
+        box-sizing: border-box; text-align: center; }
+        math { font-size: 1em; }
+        </style>
+        <div class="mnwrap">\(mathml)</div>
+        """
+    }
+}
+
+/// MD 源段落的预览面：整块点按回源码编辑。
+struct MdPreviewView: View {
+    @ObservedObject var editor: EditorModel
+    var block: BlockState
+    // 语义字体喂点（fix_dynamic_type_follow）。
+    @ScaledMetric(relativeTo: .callout)
+    private var f16: CGFloat = 16
+
+    /// 标题块的额外顶距（#46，J2-M07 补满）：标题
+    /// margin-top 1.25em 按各级字号（28/23/20/17）
+    /// 折净距 35/28.75/25/21.25，段下距 0.65em=10.4
+    /// 被其压过；预览统一 spacing 10 之上按级补差
+    /// 25/18.75/15/11.25（首块不补）。
+    private func headingExtraTop(_ raw: Any, _ idx: Int)
+        -> CGFloat {
+        guard idx > 0, let d = raw as? [String: Any],
+              let hv = d["Heading"] as? [String: Any]
+        else { return 0 }
+        let level = hv["level"] as? Int ?? 2
+        return level <= 1 ? 25 : level == 2 ? 18.75
+            : level == 3 ? 15 : level == 4 ? 11.25 : 7
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if editor.mdBlocks(for: block).isEmpty {
+                // 解析为空（如全文是未被引用的定义行）：
+                // 原文兜底呈现，避免空白块被误认内容
+                // 丢失（审计 D-R1；Web 有原文兜底）。
+                Text(block.text)
+                    .font(.system(size: f16))
+                    .foregroundStyle(T.textMain)
+                    .frame(maxWidth: .infinity,
+                           alignment: .leading)
+            }
+            ForEach(Array(editor.mdBlocks(for: block)
+                .enumerated()), id: \.offset) { idx, raw in
+                MdBlockView(raw: raw, block: block,
+                            library: editor.library,
+                            topLevel: true)
+                    .padding(.top,
+                             headingExtraTop(raw, idx))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture { editor.beginMdEdit(block) }
+    }
+}
