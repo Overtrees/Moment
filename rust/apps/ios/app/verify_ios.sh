@@ -8688,6 +8688,13 @@ echo "[47] 撤销体系机制锁（E2 impl_editor_undo_e2：漏斗单点 / 爆�
 # EditorModel 迁 MomentEditorModel.swift，
 # 普查行集扩 +$EMODEL 拼接（点名集与归名
 # 口径不变）。
+# 改判沿革（fix_undo_redo_apply）：手势两入
+# 口的投递体由自加 UISwipeGestureRecognizer
+# （undoSwipeFired/redoSwipeFired，真机从未
+# 达漏斗）改判 EngineUndoManager 转发覆写
+# （override func undo()/redo() → engine?.
+# undo()/redo()）——点名集与归名（gesture）
+# 不变、锚改指转发覆写行，细节见 [117]。
 E47OUT=$(python3 - "$SRC" "$ETEXT" "$EVIEW" "$EMODEL" <<'PYEOF'
 import re, sys
 from collections import Counter
@@ -8703,8 +8710,8 @@ for i in range(hk_a + 1, len(SRC)):
     if re.match(r"    func ", SRC[i]):
         hk_b = i
         break
-ANCH = [("func undoSwipeFired", "gesture"),
-        ("func redoSwipeFired", "gesture"),
+ANCH = [("override func undo()", "gesture"),
+        ("override func redo()", "gesture"),
         ("onUndoKey: { isRedo in", "title"),
         ('Lang.t("menu.undo")', "menu"),
         ('Lang.t("menu.redo")', "menu")]
@@ -8945,6 +8952,38 @@ let r8 = h8.noteTextWillChange(
 check(r8 == .withinBurst && h8.undoDepth == 1,
       "h8 plain insert still merges")
 
+// 去重 sel 刷新（fix_undo_redo_apply）：会话
+// 锚以待定 sel 入栈（落点未落位、如 @0+0），
+// 爆发首键馈入同 key 去重——栈顶条目 sel 须
+// 被馈入的真值 sel 刷新（撤销恢复落点据
+// 此）；载荷/深度不变；nil sel 不覆有。
+var h9 = UndoHistoryCore<String>()
+let selStale = UndoSel(blockId: "b1", location: 0,
+                       length: 0)
+let selTrue = UndoSel(blockId: "b1", location: 7,
+                      length: 0)
+_ = h9.recordOpBoundary(payload: "A", key: "A",
+                        sel: selStale)
+let r9 = h9.noteTextWillChange(
+    entry: { ("A", "A") }, sel: selTrue, now: 400.0)
+check(r9 == .deduped && h9.undoDepth == 1,
+      "h9 burst start dedup")
+let t9 = h9.performUndo(currentPayload: "A1",
+                        currentKey: "A1",
+                        currentSel: nil)
+check(t9?.payload == "A" && t9?.sel == selTrue,
+      "h9 dedup refreshes anchor sel")
+var h10 = UndoHistoryCore<String>()
+_ = h10.recordOpBoundary(payload: "A", key: "A",
+                         sel: selTrue)
+_ = h10.noteTextWillChange(
+    entry: { ("A", "A") }, sel: nil, now: 500.0)
+let t10 = h10.performUndo(currentPayload: "A1",
+                          currentKey: "A1",
+                          currentSel: nil)
+check(t10?.sel == selTrue,
+      "h10 nil sel does not erase")
+
 if failures == 0 {
     print("UNDO_CORE_PASS")
 } else {
@@ -8964,7 +9003,7 @@ if [ -n "$SWIFTC47" ] \
    && "$SWIFTC47" -O -o "$E47D/undo_test" \
         "$UNDO" "$E47D/main.swift" 2>"$E47D/err.log" \
    && [ "$("$E47D/undo_test" 2>/dev/null)" = "UNDO_CORE_PASS" ]; then
-  ok "E47-3 核心行为表驱动全过（合并/去重/钳制/选区往返/断链/替换断链）"
+  ok "E47-3 核心行为表驱动全过（合并/去重/钳制/选区往返/断链/替换断链/去重选区刷新）"
 else
   bad "E47-3 核心行为表驱动失败（swiftc=$SWIFTC47，详见编译/运行输出）"
   sed 's/^/    E47-3: /' "$E47D/err.log" | head -5
@@ -8988,26 +9027,33 @@ else
   bad "E47-4 选区恢复接线缺失"
 fi
 # E47-5 快捷面单轨接线（F-12）：正文与标题
-# 两视图 undoManager 钉 nil 各一；三指手势
-# 两枚（左滑撤销/右滑重做）；Cmd+Z 拦截在
-# 正文 handleKey 与标题 TitleField 两处；
-# 标题回调 onUndoKey 定义与接线在位。沿革：
-# 拆分 B10 后正文侧两腿随 EditorTextView 迁
-# MomentEditorText.swift，改指 $ETEXT（锁内
-# 容不变）。
+# 两视图 undoManager 覆写各一；三指手势经转
+# 发面投递；Cmd+Z 拦截在正文 handleKey 与标
+# 题 TitleField 两处；标题回调 onUndoKey 定
+# 义与接线在位。沿革：拆分 B10 后正文侧两腿
+# 随 EditorTextView 迁 MomentEditorText.swift，
+# 改指 $ETEXT（锁内容不变）。
 # 再沿革：拆分 B13 后标题侧 onUndoKey 接线
 # 随 EditorHeaderView 迁 MomentEditorView
 # .swift 改指 $EVIEW（keyboardZ 腿在 $SRC
 # 不动）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# 改判沿革（fix_undo_redo_apply）：正文侧
+# undoManager 由钉 nil 改判 EngineUndo-
+# Manager 转发（系统手势面只投 undoManager、
+# 钉 nil 即投虚空；自加三指滑动识别器真机
+# 从未达漏斗、整套退役）——第三腿由识别器
+# 计数改指转发类在位，标题侧钉 nil 不变、
+# 单轨语义不变（记账仍只在模型栈），转发面
+# 细锁见 [117] UR117-5。
 if [ "$(grep -c 'override var undoManager' "$ETEXT")" = 1 ] \
    && [ "$(grep -c 'override var undoManager' "$TFIELD")" = 1 ] \
-   && [ "$(grep -c 'numberOfTouchesRequired = 3' "$ETEXT")" = 2 ] \
+   && [ "$(grep -c 'final class EngineUndoManager' "$ETEXT")" = 1 ] \
    && has '.keyboardZ' "$EMODEL" \
    && has '.keyboardZ' "$TFIELD" \
    && has 'var onUndoKey' "$TFIELD" \
    && has 'onUndoKey:' "$EVIEW"; then
-  ok "E47-5 单轨接线：undoManager 钉 nil ×2 + 三指手势 ×2 + Cmd+Z 两面 + 标题回调"
+  ok "E47-5 单轨接线：undoManager 正文转发/标题钉 nil + 三指经转发面 + Cmd+Z 两面 + 标题回调"
 else
   bad "E47-5 快捷面单轨接线缺失"
 fi
@@ -9122,11 +9168,16 @@ else
   bad "U4b-2 场景未接漏斗/检查点"
 fi
 # U4b-3 断言锚：六面判据字面在位（合并计数/
-# focus 回读串/去重行/钳制深/余栈步行/单消费
+# focus 回读串/幻影行/钳制深/余栈步行/单消费
 # 计数）。
+# 改指沿革（fix_undo_redo_apply）：幻影面判
+# 据由去重行改指屏障行——幻影步改判屏障语义
+# 后场景不再数 dedup 行（判据 = barrier 跳
+# 步行 + 重做存活），字面改 'EDIT undo
+# barrier'，六面构成不变。
 u4bok=1
 for s in 'burst_merged_4' 'focus_restored_sel' \
-         'EDIT undo core dedup' 'depth=100' \
+         'EDIT undo barrier' 'depth=100' \
          'EDIT undo 余栈' 'single_undo_one_line'; do
   echo "$ucode" | grep -q "$s" || u4bok=0
 done
@@ -16255,5 +16306,125 @@ else
   bad "BR115 桥腿回根见证口径漂移：$BR115OUT"
 fi
 
+echo "[117] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编）"
+# UR117 机制普查（点名/段位式，非计数）：三症
+# 根治的七个机制面逐项在位且段位关系正确——
+# 任一回植旧形态（协调器不保鲜/重载后置/无版
+# 本承接/会话直压 pushHistory/滑动识别器回
+# 潮/undoManager 钉 nil/去重不刷 sel/场景旧
+# 账）皆点名红。负对照见 fix_undo_redo_
+# apply.md。
+UR117OUT=$(python3 - "$ETEXT" "$EMODEL" "$UNDO" "$UITEST" <<'PYEOF'
+import sys
+etext = open(sys.argv[1], encoding="utf-8").read()
+emodel = open(sys.argv[2], encoding="utf-8").read()
+undo = open(sys.argv[3], encoding="utf-8").read()
+uitest = open(sys.argv[4], encoding="utf-8").read()
+problems = []
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+# UR117-1 协调器 parent 每轮保鲜（updateUIView
+# 段内在位且先于认领）。
+uv = seg(etext, "func updateUIView(_ tv: UITextView",
+         "func makeCoordinator()")
+if uv.count("context.coordinator.parent = self") != 1:
+    problems.append("UR117-1 parent refresh missing")
+elif uv.find("context.coordinator.parent = self") \
+        > uv.find("attemptInitialClaim(tv)"):
+    problems.append("UR117-1 parent refresh not first")
+# UR117-2 内容重载前置于焦点消费支（重载调用
+# 先于 !initialClaim 支）。
+if not uv or uv.find("reloadContent(tv)") < 0 \
+        or uv.find("reloadContent(tv)") \
+        > uv.find("if !initialClaim"):
+    problems.append("UR117-2 reload not ahead of focus branches")
+# UR117-3 applySnapshot 版本承接（+1、递归
+# itemStates/nestedList、接线在位）。
+ap = seg(emodel, "private func applySnapshot",
+         "private func textUnit(")
+cv = seg(emodel, "private static func carryVersions",
+         "private func applySnapshot")
+if "carryVersions(into: fresh, from: blocks)" not in ap:
+    problems.append("UR117-3 carryVersions not wired")
+if "b.nodeVersion = v + 1" not in cv \
+        or "collect(b.itemStates)" not in cv \
+        or "b.nestedList" not in cv:
+    problems.append("UR117-3 carryVersions body drift")
+# UR117-4 历史屏障（会话专用面 + undo/redo
+# 置键各一 + 真实编辑面清键 + didBeginEditing
+# 改走专用面、直压零残留）。
+if emodel.count("func pushHistorySessionStart()") != 1:
+    problems.append("UR117-4 session-start face missing")
+if emodel.count(
+        "historyBarrierKey = snapshotKey(target.payload)") != 2:
+    problems.append("UR117-4 barrier not set in undo/redo")
+ph = seg(emodel, "func pushHistory() {",
+         "func pushHistorySessionStart()")
+if "historyBarrierKey = nil" not in ph:
+    problems.append("UR117-4 pushHistory does not clear barrier")
+nt = seg(emodel, "func noteTextWillChange(blockId",
+         "private func syncHistoryFlags()")
+if "historyBarrierKey = nil" not in nt:
+    problems.append("UR117-4 text feed does not clear barrier")
+dbe = seg(etext, "func textViewDidBeginEditing",
+          "func textViewDidEndEditing")
+if "pushHistorySessionStart()" not in dbe:
+    problems.append("UR117-4 didBeginEditing not on session face")
+if "?.pushHistory()" in etext:
+    problems.append("UR117-4 direct pushHistory residue in ETEXT")
+# UR117-5 手势转发面（转发类/覆写/注册空转/
+# 视图返回转发实例 + 滑动识别器全仓零残留）。
+mgr = seg(etext, "final class EngineUndoManager",
+          "// ── 自适应高度 UITextView")
+if "final class EngineUndoManager: UndoManager" not in etext:
+    problems.append("UR117-5 manager class missing")
+if mgr.count("engine?.undo()") != 1 \
+        or mgr.count("engine?.redo()") != 1:
+    problems.append("UR117-5 manager does not forward to funnel")
+if "override func registerUndo(" not in mgr:
+    problems.append("UR117-5 registerUndo not inert")
+if "return engineUndo" not in etext:
+    problems.append("UR117-5 undoManager does not return forwarder")
+for token in ("installUndoSwipes", "undoSwipeFired",
+              "numberOfTouchesRequired"):
+    if token in etext or token in emodel:
+        problems.append("UR117-5 swipe residue: " + token)
+# UR117-6 核心去重 sel 刷新（文本馈入段内）。
+nf = seg(undo, "mutating func noteTextWillChange",
+         "mutating func performUndo")
+if "undoStack[undoStack.count - 1].sel = sel" not in nf \
+        or "selrefresh side=undo" not in nf:
+    problems.append("UR117-6 dedup sel refresh missing")
+# UR117-7 场景新账（屏障/重做存活/视图同步
+# 断言名在位、旧幻影账零残留）。
+scn = seg(uitest, "enum UITestScenarioUndoRedo",
+          "enum UITestScenario")
+for name in ("barrier_skips_3",
+             "redo_tail_survives_sessions",
+             "redo_reaches_replaced",
+             "view_reverts_while_focused",
+             "caret_restored",
+             "post_undo_type_survives_split",
+             "viewSyncStep()"):
+    if name not in scn:
+        problems.append("UR117-7 scenario assertion missing: "
+                        + name)
+if "dedup_lines_3" in scn:
+    problems.append("UR117-7 legacy phantom accounting residue")
+if problems:
+    print("UR117 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("UR117 OK")
+PYEOF
+)
+if [ "$UR117OUT" = "UR117 OK" ]; then
+  ok "UR117-1..7 协调器保鲜 + 重载前置 + 版本承接 + 历史屏障 + 手势转发（识别器零残留） + 去重选区刷新 + 场景新账"
+else
+  bad "UR117 撤销应用链机制漂移：$UR117OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][117])"; else echo "FAIL"; exit 1; fi
