@@ -7765,9 +7765,7 @@ enum UITestScenarioImageReentry {
                        ?? "none")))
                 let window = DiagLog.shared.today
                     .filter {
-                        $0.ts >= Date(
-                            timeIntervalSince1970:
-                                mark)
+                        $0.ts >= mark
                     }
                 for (name, fid) in [
                     ("block", fidImg),
