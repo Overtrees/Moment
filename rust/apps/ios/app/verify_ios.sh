@@ -17203,4 +17203,72 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127])"; else echo "FAIL"; exit 1; fi
+echo "[128] 全面排查批 β（audit_full_20261129：斜杠会话陈旧与软件回车分叉 A-2 + 列表项粘图穿透 A-3）"
+# AU128-1 A-2a：refreshSlash 定义恰一，didChange
+#   与 didChangeSelection 两段均调用；选区段带
+#   slashBlockId 在位守卫。
+# AU128-2 A-2b：shouldChange 段内斜杠回车守卫
+#   （slashApplySelected）在 splitBlock 之前。
+# AU128-3 A-3：handlePasteImage 段含父列表锚形
+#   且旧「listParent == nil 才消费」守卫零残留。
+AU128OUT=$(python3 - "$ETEXT" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if src.count("func refreshSlash(_ tv: UITextView)") != 1:
+    problems.append("AU128-1 refreshSlash def != 1")
+dc = seg(src, "func textViewDidChange(_ tv: UITextView)")
+if "refreshSlash(tv)" not in dc:
+    problems.append("AU128-1 didChange not routed")
+ds = seg(src, "func textViewDidChangeSelection")
+if "refreshSlash(tv)" not in ds:
+    problems.append("AU128-1 didChangeSelection not routed")
+if "ed.slashBlockId == parent.block.id" not in ds:
+    problems.append("AU128-1 selection slash guard missing")
+
+sc = seg(src, "shouldChangeTextIn range: NSRange")
+gi = sc.find("ed.slashApplySelected()")
+si = sc.find("ed.splitBlock(parent.block")
+if gi < 0:
+    problems.append("AU128-2 slash enter guard missing")
+elif not (gi < si):
+    problems.append("AU128-2 slash enter guard not before split")
+
+hp = seg(src, "func handlePasteImage")
+if "parent.listParent ?? parent.block" not in hp:
+    problems.append("AU128-3 list anchor missing")
+if "guard parent.listParent == nil" in hp:
+    problems.append("AU128-3 legacy reject guard residue")
+
+if problems:
+    print("AU128 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU128 OK")
+PYEOF
+)
+if [ "$AU128OUT" = "AU128 OK" ]; then
+  ok "AU128-1..3 斜杠量测单点双路刷新 + 软件回车执行命令守卫 + 列表粘图父锚恒消费"
+else
+  bad "AU128 全面排查批 β 机制漂移：$AU128OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128])"; else echo "FAIL"; exit 1; fi
