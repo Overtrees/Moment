@@ -7977,9 +7977,15 @@ fi
 # 经 fix_permissions_feedback63 退役改图标标
 # 示（字形走 frame 喂点、不经 .system(size:)），
 # 故改判 4）。
+# 改指（fix_search_text_font_factory）：权限页
+# 常规档 4 面改走工厂出口，计数改按全形态合计
+# ——原模式漏计 min( 形（基数 4 为少计），改指
+# 后三式合计恰 5（工厂直形 3 + 工厂 min 形 1 +
+# 裸 .system 粗体 1）；「无固定字号、字号全经
+# 喂点」的锁意不变，数字字面 0 不变。
 if [ "$(grep -c 'SET perm request kind=' "$PERMF")" = 3 ] \
    && [ "$(grep -c 'SET permissions enter' "$PERMF")" = 1 ] \
-   && [ "$(grep -c '\.system(size: f' "$PERMF")" = 4 ] \
+   && [ "$(( $(grep -c '\.system(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: f' "$PERMF") + $(grep -c 'FontFactory\.font(size: min(f' "$PERMF") ))" = 5 ] \
    && [ "$(grep -cE '\.system\(size: [0-9]' "$PERMF")" = 0 ]; then
   ok "PC44-5 权限 Diag 单点（请求结果行 + 进页行）"
 else
@@ -14782,6 +14788,10 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # 迁 MomentBlockViews.swift，工厂面计数面扩
 # 至 $SRC + $BVIEWS 两文件合计恰 7、逐面粗体
 # 断言口径不变。）
+# 改指（fix_search_text_font_factory）：工厂
+# 出口推广为全仓常规档单点后，计数段改逐面身
+# 份钉（粗体出口恰 7 + 六锚计数），七面规格
+# 不变；详见 HB91OUT 内改指注与 [116]。
 # HB91-2 chip 文字色：三面 chip（行卡 titleRow /
 # 方卡 squareTags）文字恒 T.glassLabelAccent
 # （B2 已落、本组改判为恒锁：灰字回潮即红）。
@@ -14808,19 +14818,36 @@ if "Font(baseFont(" not in ff:
     problems.append("factory font does not route baseFont")
 if src.count("weight: FontFactory.weight650") != 0:
     problems.append("weight650 consumers remain")
-faces = 0
-for text in (src, bviews):
-    idx = 0
-    while True:
-        i = text.find("FontFactory.font(", idx)
-        if i < 0:
-            break
-        faces += 1
-        if "weight: .bold" not in text[i:i + 160]:
-            problems.append("factory face not bold (titleRow/square/imageCard/weather/attName/searchIcons)")
-        idx = i + 1
-if faces != 7:
-    problems.append("factory faces != 7")
+# 改指（fix_search_text_font_factory）：工厂出
+# 口已推广为全仓常规档单点（两文件新增常规档出
+# 口 53 处），「全出口皆粗体 + 总数恰 7」前提不
+# 存；七面规格不变、改逐面身份钉——粗体出口总
+# 计恰 7 + 六锚逐面计数（f16 两面同形合计 2、
+# 余各 1）。常规档出口的白名单归 [116] SF116。
+import re
+def bold_outlets(text, anchor=None):
+    n = 0
+    for m in re.finditer(r"FontFactory\.font\(", text):
+        win = text[m.start():m.start() + 160]
+        if "weight: .bold" not in win:
+            continue
+        if anchor is not None and anchor not in win:
+            continue
+        n += 1
+    return n
+both = src + bviews
+if bold_outlets(both) != 7:
+    problems.append("factory bold faces != 7")
+for anchor, want in (
+        ("size: searchIconIn,", 1),
+        ("size: searchIconOut,", 1),
+        ("size: f16,", 2),
+        ("size: f13,", 1),
+        ("size: f14,", 1),
+        ("size: size * titleFontScale,", 1)):
+    if bold_outlets(both, anchor) != want:
+        problems.append(
+            "factory bold face drift: %s" % anchor)
 if src.count("T.glassLabelAccent") < 3:
     problems.append("chip accent consumers < 3")
 if src.count("FontFactory.scaledSize(18, style: .subheadline)") != 1:
@@ -15154,17 +15181,22 @@ src = texts.get("MomentApp.swift", "")
 if sum(t.count("weight: .medium") for t in texts.values()) != 0:
     problems.append("medium residue != 0 (pending exceptions retired)")
 def factory_bold_faces(seg):
-    # 段内工厂出口逐面断言（HB91-1 同法）：返
-    # 出口数；任一出口 160 字内未取粗体档返 -1。
+    # 段内工厂粗体出口计数（HB91-1 同法）：只计
+    # 160 字内取粗体档的出口。改指（fix_search_
+    # text_font_factory）：同段新增常规档出口
+    # （附件段 2 / 搜索段 2）后「全出口皆粗体」
+    # 前提不存，改只计粗体出口；两面粗体规格不
+    # 变，weight: 段内总数同步改判（附件 1→3 =
+    # 粗体 1 + 常规档 2；胶囊 2→4 = 粗体 2 +
+    # 常规档 2），常规档出口归 [116] SF116 钉。
     idx = 0
     n = 0
     while True:
         i = seg.find("FontFactory.font(", idx)
         if i < 0:
             break
-        n += 1
-        if "weight: .bold" not in seg[i:i + 160]:
-            return -1
+        if "weight: .bold" in seg[i:i + 160]:
+            n += 1
         idx = i + 1
     return n
 # 拆分 B9 沿革：AttachmentRow 随块视图余族
@@ -15175,12 +15207,12 @@ bviews = texts.get("MomentBlockViews.swift", "")
 a = bviews.find("struct AttachmentRow")
 aseg = bviews[a:a + 4500] if a >= 0 else ""
 if a < 0 or factory_bold_faces(aseg) != 1 \
-        or aseg.count("weight:") != 1:
+        or aseg.count("weight:") != 3:
     problems.append("att-name factory bold outlet drift (AttachmentRow)")
 b = src.find("private var searchCapsule")
 bseg = src[b:b + 6000] if b >= 0 else ""
 if b < 0 or factory_bold_faces(bseg) != 2 \
-        or bseg.count("weight:") != 2:
+        or bseg.count("weight:") != 4:
     problems.append("search-icon factory bold outlets drift (searchCapsule)")
 ff = texts.get("MomentFontFactory.swift", "")
 if ff.count("UIFont.preferredFont(") != 1:
@@ -16255,5 +16287,128 @@ else
   bad "BR115 桥腿回根见证口径漂移：$BR115OUT"
 fi
 
+echo "[116] 搜索文本字重跟随系统（fix_search_text_font_factory：裸 .font(.system(size:)) 不经 FontFactory、不响应系统粗体开关（legibility）——搜索字段/触发文字与同胶囊已走工厂的图标分叉，用户 2026-11-29 实报定因；全仓同症普查 266 处分类：(a) 常规档 160 处全改工厂出口、(b) 粗体档 88 处按工厂映射表判非同症（effectiveWeight(.bold) 恒等、两态恒粗）、(c) 判外 18 处（等宽数据/代码面 16 + 文字大小滑杆固定度量段 2）与 Widget 独立进程 1 处）"
+# SF116 口径：锁机制不锁计数——残留裸字面必须
+# 逐处落入在册白名单形态（粗体档 / 等宽 design /
+# 滑杆判外段 / Widget 文件），任一常规档裸字面
+# 回植恰红（SF116-2 形态锁）；搜索两面经工厂出
+# 口在 searchCapsule 段内钉死且段内裸字面零残留
+# （SF116-1）；AttributedString 构造点同族收口 +
+# capsuleHeight 量测基准的 UIFont.systemFont 工
+# 厂外出现点锁在该段内恰 2（SF116-3，DT36-1 白
+# 名单同族）。负对照：搜索 TextField 回植裸
+# .system(size: f15) → SF116-1/2 双红。
+SF116OUT=$(python3 - <<'PYEOF'
+import glob, re, sys
+problems = []
+
+def balance(s, start):
+    depth = 0
+    i = start
+    while i < len(s):
+        c = s[i]
+        if c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
+
+def font_exprs(src):
+    """逐处产出 (行号, .font(...) 全式压平)。"""
+    for m in re.finditer(r'\.font\(\.system\(', src):
+        close = balance(src, m.start() + 5)
+        if close < 0:
+            continue
+        expr = re.sub(r'\s+', ' ',
+                      src[m.start():close + 1])
+        yield src[:m.start()].count('\n') + 1, expr
+
+app = open("MomentApp.swift", encoding="utf-8").read()
+# SF116-1 搜索段钉
+i = app.find("private var searchCapsule")
+j = app.find("private func shownInSublist", i)
+seg = app[i:j] if i >= 0 and j > i else ""
+if not seg:
+    problems.append("searchCapsule segment missing")
+else:
+    if ".system(size:" in seg:
+        problems.append(
+            "searchCapsule bare .system(size:) residue")
+    if seg.count("FontFactory.font(size: f15, "
+                 "weight: .regular)") != 1:
+        problems.append(
+            "search field factory regular outlet != 1")
+    if seg.count("FontFactory.font(size: "
+                 "groupFontSize, weight: .regular)") != 1:
+        problems.append(
+            "search trigger factory regular outlet != 1")
+
+# SF116-2 残留形态白名单普查
+ts = open("MomentTextSize.swift", encoding="utf-8").read()
+slider_at = ts[:ts.find("struct TextSizeSliderControl")] \
+    .count('\n') + 1 if "struct TextSizeSliderControl" in ts \
+    else 10 ** 9
+residue = 0
+for fn in sorted(glob.glob("*.swift")):
+    if fn == "MomentFontFactory.swift":
+        continue
+    src = open(fn, encoding="utf-8").read()
+    for ln, expr in font_exprs(src):
+        residue += 1
+        if fn == "MomentLiveOpsWidget.swift":
+            continue
+        if fn == "MomentTextSize.swift" and ln >= slider_at:
+            continue
+        if "design:" in expr:
+            continue
+        if "weight: .bold" in expr \
+                or ".weight(.bold)" in expr:
+            continue
+        problems.append(
+            f"unregistered bare font literal {fn}:{ln}")
+if residue != 106:
+    problems.append(f"residue census {residue} != 106")
+
+# SF116-3 AttributedString 构造 + 量测基准
+allswift = ""
+for fn in sorted(glob.glob("*.swift")):
+    allswift += open(fn, encoding="utf-8").read()
+if ".font = .system(" in allswift:
+    problems.append("AttributedString bare .system residue")
+ev = open("MomentEditorView.swift", encoding="utf-8").read()
+if ev.count("a.font = FontFactory.font") != 1 \
+        or ev.count("m.font = FontFactory.font") != 1:
+    problems.append("slashHlText factory outlets drift")
+hits = []
+for fn in sorted(glob.glob("*.swift")):
+    if fn == "MomentFontFactory.swift":
+        continue
+    src = open(fn, encoding="utf-8").read()
+    for m in re.finditer(r'UIFont\.systemFont\(', src):
+        hits.append((fn, src[:m.start()].count('\n') + 1))
+ci = ev.find("private var capsuleHeight")
+cj = ev.find("private var capsuleWidth", ci)
+lo = ev[:ci].count('\n') + 1 if ci >= 0 else -1
+hi = ev[:cj].count('\n') + 1 if cj >= 0 else -1
+if len(hits) != 2 or any(
+        fn != "MomentEditorView.swift"
+        or not (lo <= ln < hi) for fn, ln in hits):
+    problems.append(
+        f"UIFont.systemFont out-of-factory census {hits}")
+if problems:
+    print("SF116 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SF116 OK")
+PYEOF
+)
+if [ "$SF116OUT" = "SF116 OK" ]; then
+  ok "SF116-1 搜索两面工厂常规档钉 + 段内裸字面零残留；SF116-2 残留 106 处全落白名单形态（粗体档/等宽/滑杆判外段/Widget）；SF116-3 AttributedString 构造收口 + 量测基准 UIFont.systemFont 锁 capsuleHeight 段内恰 2"
+else
+  bad "SF116 搜索文本字重跟随漂移：$SF116OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
