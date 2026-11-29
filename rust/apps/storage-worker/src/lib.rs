@@ -645,7 +645,15 @@ mod imp {
 
     fn cmd_load_all() -> Result<Value, String> {
         with_store(|store| {
-            let memos = store.list_memos().map_err(|e| format!("list: {e}"))?;
+            // 逐篇容错（audit_full_20261129 E-3）：
+            // 旧形态严格 list_memos 单篇坏即整批
+            // 失败、Web 首启全灭——与原生加载链的
+            // tolerant + 隔离口径对齐；坏行数随结
+            // 果带回，消费面记 Diag（隔离原文由
+            // storage 侧落 quarantine_json）。
+            let (memos, quarantined) = store
+                .list_memos_tolerant()
+                .map_err(|e| format!("list: {e}"))?;
             let n = memos.len();
             let avatars: Option<Value> = store
                 .get_meta("avatars_json")
@@ -675,6 +683,7 @@ mod imp {
                 "memos_json": memos_json,
                 "manifest_raw": manifest_raw,
                 "memos": n,
+                "quarantined": quarantined,
                 "has_library": has_library,
             }))
         })
