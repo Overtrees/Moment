@@ -99,8 +99,9 @@ InstaBox 机器 **tree**（Debian 13，4 vCPU / 7 GiB，
 只列构成：
 
 - Swift 6.4.2 官方 Ubuntu 包：`$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04`
-- SDK 两份：`iPhoneOS27.2.sdk`（应用构建用）与
-  `iPhoneOS27.1.sdk`（FFI 交叉编译 sysroot，冒烟脚本引用）
+- SDK 一份：`iPhoneOS27.2.sdk`（应用构建与 FFI 交叉编译
+  sysroot 共用，冒烟脚本 CC 同指此份；2026-11-29 合并，
+  27.1 已删，verify_ios [2] 有零残留锁）
   ——**用仓库既有快照，不要新拉第三方 SDK 仓**：新拉的
   .tbd 含工具链不认的架构标记、任何 lld 都拒（迁移时实证）。
 - `$HOME/ios-native/swift-resource`（自建 Darwin resource-dir）、

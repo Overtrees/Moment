@@ -122,6 +122,16 @@ if echo "$CODE" | grep -q 'VideoPlayer'; then
 else
   ok "无 SwiftUI VideoPlayer"
 fi
+# SDK 单点锁（2026-11-29 合并定案）：构建脚本只许引用
+# iPhoneOS27.2.sdk（$HOME/ios-native 口径），27.1 与
+# .ios-sdk 布局零残留；部署目标由 -target ios16.0 钉住、
+# 与 sysroot 版本无关，改指行为等价。
+if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh build-app2.sh \
+     ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1; then
+  bad "构建脚本仍引用 iPhoneOS27.1/.ios-sdk（SDK 单点 27.2 定案）"
+else
+  ok "构建脚本 SDK 单点 27.2（无 27.1/.ios-sdk 残留）"
+fi
 
 echo "[3] FFI 契约（Swift 调用面在 bindings 中齐备）"
 BIND=../bindings/moment_ffi.swift
