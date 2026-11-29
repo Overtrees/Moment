@@ -81,9 +81,17 @@ final class EditorHostingController: UIHostingController<EditorView> {
     /// 备忘底色变化订阅（状态栏数据自答的输入触
     /// 发）：编辑中途换底色即重估。
     private var bgSink: AnyCancellable?
+    /// 文字大小 App 档的宿主 trait 同步订阅
+    /// （feat_text_size，与 bgSink 同挂载点）：
+    /// 本承载是独立呈现树，根托管的 trait 钉
+    /// 是否穿透至此归真机终判——本处自钉保底，
+    /// 与 FontHub 单点同值。
+    private var fontTraitSink: AnyCancellable?
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        fontTraitSink = FontHub.shared
+            .traitOverrideSink(for: self)
         navigationController?.setNavigationBarHidden(
             true, animated: false)
         // 状态栏面登记（impl_statusbar_native_
@@ -106,6 +114,7 @@ final class EditorHostingController: UIHostingController<EditorView> {
         super.viewDidDisappear(animated)
         if navigationController == nil {
             bgSink = nil
+            fontTraitSink = nil
             StatusBarEngine.shared.endSurface(.editor)
             onRemoved?()
         }
@@ -116,9 +125,15 @@ final class EditorHostingController: UIHostingController<EditorView> {
 /// 宿主接管，见 EditorTransitionHost.observeImage）。
 final class ImageHostingController: UIHostingController<ImagePageView> {
     var onRemoved: (() -> Void)?
+    /// 文字大小 App 档的宿主 trait 同步订阅
+    /// （feat_text_size）：与编辑承载同式自钉
+    /// （标题面随有效类别走）。
+    private var fontTraitSink: AnyCancellable?
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        fontTraitSink = FontHub.shared
+            .traitOverrideSink(for: self)
         navigationController?.setNavigationBarHidden(
             true, animated: false)
         // 状态栏面登记（impl_statusbar_native_
@@ -131,6 +146,7 @@ final class ImageHostingController: UIHostingController<ImagePageView> {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         if navigationController == nil {
+            fontTraitSink = nil
             StatusBarEngine.shared.endSurface(.image)
             onRemoved?()
         }

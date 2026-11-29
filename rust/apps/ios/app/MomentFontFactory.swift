@@ -15,6 +15,12 @@
 //   境），发布 category / legibility 与单调递
 //   增 epoch；变更记 Diag 一行，下次同类回归
 //   在日志里可见。
+// - 有效类别单点（feat_text_size）：category
+//   发布值 = App 自定义档（textSizeOverride，
+//   落盘 fontSizePref）?? 系统类别——默认跟随
+//   系统、选档后按自有档位走；工厂 traits 与
+//   宿主 trait 同步（traitOverrideSink）两腿
+//   同读此点，全部消费面零改动。
 // - FontFactory：缩放数学唯一出处——UIFontMetrics
 //   以 hub 的显式 trait collection 计算（不依赖
 //   调用点当时的环境 trait），UIFont 构造全应用
@@ -26,6 +32,7 @@
 // 义样式字体已全量改走 ScaledMetric 喂点（见报告
 // fix_dynamic_type_follow.md）。
 
+import Combine
 import SwiftUI
 import UIKit
 
@@ -36,7 +43,52 @@ import UIKit
 final class FontHub: ObservableObject {
     static let shared = FontHub()
 
+    /// 文字大小偏好键（LangStore.langPref 同式）：
+    /// 值 "system" = 跟随系统、类别 rawValue =
+    /// App 自定义档；缺省（从未裁定）= 跟随系统。
+    private static let kPref = "fontSizePref"
+
+    /// App 自定义档阶梯（标准 7 档）：与系统
+    /// 「文字大小」页默认形态同阶梯（XS…XXXL）；
+    /// 无障碍 5 档不入滑杆——其定位是常用范围
+    /// 微调，且跟随系统时无障碍档仍由系统类别
+    /// 全量驱动（取舍见 docs/reports/
+    /// feat_text_size_sheet.md）。
+    static let ladder: [UIContentSizeCategory] = [
+        .extraSmall, .small, .medium, .large,
+        .extraLarge, .extraExtraLarge,
+        .extraExtraExtraLarge,
+    ]
+
+    /// 落盘复原的合法类别域（标准 7 + 无障碍
+    /// 5）：域外 rawValue（旧版残值/损坏）不认，
+    /// 按跟随系统复原。
+    static func isKnownCategory(
+        _ c: UIContentSizeCategory) -> Bool {
+        ladder.contains(c)
+            || c == .accessibilityMedium
+            || c == .accessibilityLarge
+            || c == .accessibilityExtraLarge
+            || c == .accessibilityExtraExtraLarge
+            || c == .accessibilityExtraExtraExtraLarge
+    }
+
+    /// 系统类别（原始输入）：只由应用现值与系
+    /// 统变更通知更新；App 档在位时它变了有效
+    /// 类别也不动（通知处理内留痕）。
+    @Published private(set) var systemCategory:
+        UIContentSizeCategory
+    /// 有效类别 = App 档 ?? 系统类别——全应用
+    /// 字体类别的唯一发布值：工厂 traits 以此
+    /// 组、宿主 trait 同步以此钉 override、
+    /// epoch 随它递增（变更链单点，消费面零
+    /// 改动）。
     @Published private(set) var category: UIContentSizeCategory
+    /// App 自定义档（feat_text_size，用户
+    /// 2026-11-29）：nil = 跟随系统（默认）；
+    /// 非 nil 时 App 按自有档位走、不随系统变。
+    @Published private(set) var textSizeOverride:
+        UIContentSizeCategory?
     /// 系统「粗体文本」可达性档（legibility）：
     /// 与类别同为字体环境输入——开启时工厂正常
     /// 档按 preferredFont 标准响应取重（见
@@ -52,8 +104,26 @@ final class FontHub: ObservableObject {
     private var legibilityObserver: NSObjectProtocol?
 
     private init() {
-        category = UIApplication.shared
+        let sys = UIApplication.shared
             .preferredContentSizeCategory
+        systemCategory = sys
+        // App 档复原：落盘值经合法域校验，域外
+        // 不认（按跟随系统走）。
+        var ovr: UIContentSizeCategory? = nil
+        if let raw = UserDefaults.standard
+                .string(forKey: Self.kPref),
+           raw != "system" {
+            // 显式 Optional 承接（rawValue 初始化
+            // 的可失败性随 SDK 口径、两式皆编译）。
+            let parsed: UIContentSizeCategory? =
+                UIContentSizeCategory(rawValue: raw)
+            if let parsed,
+               Self.isKnownCategory(parsed) {
+                ovr = parsed
+            }
+        }
+        textSizeOverride = ovr
+        category = ovr ?? sys
         legibility = UIAccessibility.isBoldTextEnabled
             ? .bold : .regular
         observer = NotificationCenter.default.addObserver(
@@ -65,7 +135,21 @@ final class FontHub: ObservableObject {
             // 赖 userInfo 键名口径）。
             let new = UIApplication.shared
                 .preferredContentSizeCategory
-            guard new != self.category else { return }
+            guard new != self.systemCategory
+            else { return }
+            self.systemCategory = new
+            if let held = self.textSizeOverride {
+                // App 档在位：系统类别变了 App 不
+                // 动（有效类别/epoch 恒定），只留
+                // 痕——归位后即按新系统类别跟随。
+                DiagLog.shared.log(
+                    .info,
+                    "FONT system -> \(new.rawValue) "
+                        + "(override "
+                        + "\(held.rawValue) holds) "
+                        + "epoch=\(self.epoch)")
+                return
+            }
             self.category = new
             self.epoch += 1
             DiagLog.shared.log(
@@ -93,9 +177,72 @@ final class FontHub: ObservableObject {
             }
     }
 
-    /// 当前字体环境的显式 trait collection（类别
-    /// + legibility 合成）：工厂全部缩放计算以此
-    /// 为准，调用点环境不参与。
+    /// 设 App 自定义档（nil = 归位跟随系统）：
+    /// 落盘 + 有效类别重算的唯一写点。有效类别
+    /// 变了才递增 epoch 并留痕；档位恰与当前有
+    /// 效类别同值时只换归属（跟随↔自有），不扰
+    /// 动文本面（epoch 恒定、工厂 traits 同值），
+    /// 但归属变更本身留痕一行。
+    func setTextSizeOverride(
+        _ new: UIContentSizeCategory?) {
+        if let new {
+            UserDefaults.standard.set(
+                new.rawValue, forKey: Self.kPref)
+        } else {
+            UserDefaults.standard.set(
+                "system", forKey: Self.kPref)
+        }
+        textSizeOverride = new
+        let eff = new ?? systemCategory
+        guard eff != category else {
+            DiagLog.shared.log(
+                .info,
+                "FONT override -> "
+                    + "\(new?.rawValue ?? "system") "
+                    + "(effective unchanged) "
+                    + "epoch=\(epoch)")
+            return
+        }
+        category = eff
+        epoch += 1
+        DiagLog.shared.log(
+            .info,
+            "FONT override -> "
+                + "\(new?.rawValue ?? "system") "
+                + "epoch=\(epoch)")
+    }
+
+    /// 宿主 trait 同步（App 档的 SwiftUI 环境送
+    /// 达腿）：订阅有效类别——App 档在位时把宿
+    /// 主 trait 覆盖的类别钉为有效类别（各面
+    /// 缩放喂点与 SwiftUI 环境类别都自宿主
+    /// trait 取值），归位时钉回 .unspecified、
+    /// 系统类别直通。与工厂 traits 腿同源同值
+    /// （category 单点），订阅由宿主持有、随
+    /// 宿主存续。宿主 trait 覆盖为 iOS 17+ API
+    /// （旧钉法已被 SDK 移除），17 前此腿静默
+    /// 缺席（工厂腿仍在，见报告留账）。
+    func traitOverrideSink(
+        for vc: UIViewController) -> AnyCancellable {
+        // 钉值取闭包入参（发布在 willSet 发射，
+        // 闭包内直读 category 会慢一拍拿到旧值）；
+        // textSizeOverride 在 setter 内先于
+        // category 赋值、读时已是新值。
+        $category.sink { [weak self, weak vc] newCat in
+            guard let self, let vc else { return }
+            if #available(iOS 17.0, *) {
+                vc.traitOverrides
+                    .preferredContentSizeCategory =
+                        self.textSizeOverride == nil
+                            ? .unspecified
+                            : newCat
+            }
+        }
+    }
+
+    /// 当前字体环境的显式 trait collection（有效
+    /// 类别 + legibility 合成）：工厂全部缩放计
+    /// 算以此为准，调用点环境不参与。
     var traits: UITraitCollection {
         UITraitCollection(traitsFrom: [
             UITraitCollection(
