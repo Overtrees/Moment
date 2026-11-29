@@ -4523,9 +4523,21 @@ enum UITestScenarioGalleryFollow {
                 let gcOk = faceState(
                     "image.item", gc, "tone")
                     == "0000ff"
+                // 红残留扫描只认画廊瓦实例
+                // （裸 fid 键集）：image.item
+                // 键空间已按地标域分键（fix_
+                // bridge_verify_followups），
+                // 封面/链接/附件面实例带域前
+                // 缀、不入瓦面判读——封面派生
+                // 随项变色是首页自身语义。
                 let redLeft = UITestRegistry
                     .shared.all()
-                    .filter { $0.id == "image.item" }
+                    .filter {
+                        $0.id == "image.item"
+                            && UITestFixtureTemplate
+                                .mediaFids.contains(
+                                    $0.instance)
+                    }
                     .contains {
                         $0.state["tone"]?()
                             == "ff0000"
@@ -4867,10 +4879,28 @@ enum UITestScenarioGalleryAddAppend {
                     }
                 return stockOk && newOk
             } done: { ok in
+                // actual 分层复合读数（fix_
+                // bridge_verify_followups）：
+                // 条目缺失/未出图/失败/tone
+                // 逐瓦分开回报——旧形态只回
+                // tone 一值，条目缺失与未载
+                // 同印 none、断层不可定位。
                 let actual = ([ga] + newFids).map {
-                    faceState("image.item", $0,
-                              "tone") ?? "none"
-                }.joined(separator: "/")
+                    fid -> String in
+                    guard let e = UITestRegistry
+                        .shared.entry(
+                            id: "image.item",
+                            instance: fid)
+                    else { return "missing" }
+                    let hi = e.state["hasImage"]?()
+                        ?? "?"
+                    let fl = e.state["failed"]?()
+                        ?? "?"
+                    let tn = e.state["tone"]?()
+                        ?? "?"
+                    return "img=\(hi)/fail=\(fl)"
+                        + "/tone=\(tn)"
+                }.joined(separator: " | ")
                 out.assertions.append(a(
                     "appended_tiles_render", ok,
                     "ff0000/ff00ff/00ffff",

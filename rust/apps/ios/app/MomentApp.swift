@@ -4740,6 +4740,20 @@ struct ItemImageView: View {
     let fileId: String?
     let urlString: String?
     var library: Library
+    /// 注册面地标域（fix_bridge_verify_
+    /// followups）：image.item 的 instance 键
+    /// 此前由全部调用点共用裸 fid/url——同 fid
+    /// 的封面（首页 coverPair 派生 = 文档序首
+    /// 图、与画廊首瓦恒同 fid）与瓦面同键，后
+    /// 注册者夺键、属主注销后键悬空，场景按
+    /// fid 读 tone 时读到的可能是封面 loader
+    /// 或空缺（EDT-63 装机两跑 step4 全
+    /// none 定性：探针地标假设失配、非渲染
+    /// 缺陷）。现仅画廊瓦用裸键（全部既有场
+    /// 景读点皆指瓦面），其余调用点必须传非
+    /// 空域：实例键 = 域 + ":" + 裸键；结构
+    /// 由 verify [87] BF87-1 普查锁。
+    var anchorScope: String = ""
     @StateObject private var loader = ImageLoader()
 
     /// 换面动画键（fix_card_edit_image_transi-
@@ -4800,7 +4814,11 @@ struct ItemImageView: View {
         .background(UITestAnchor(providesFrame: false) {
             UITestSurfaceEntry(
                 id: "image.item", kind: "image",
-                instance: fileId ?? urlString ?? "none",
+                instance: anchorScope.isEmpty
+                    ? (fileId ?? urlString ?? "none")
+                    : anchorScope + ":"
+                        + (fileId ?? urlString
+                            ?? "none"),
                 state: [
                     "fid": { fileId ?? "" },
                     "url": { urlString ?? "" },
@@ -17337,7 +17355,8 @@ struct CardBlockView: View {
                 GeometryReader { geo in
                     ItemImageView(fileId: nil,
                                   urlString: cover,
-                                  library: library)
+                                  library: library,
+                                  anchorScope: "link")
                         .frame(width: geo.size.width,
                                height: geo.size.height)
                 }
@@ -18067,7 +18086,8 @@ struct AttachmentBlockView: View {
                 // 32，点按进图片页（Web 口径）。
                 ItemImageView(fileId: first.0,
                               urlString: nil,
-                              library: library)
+                              library: library,
+                              anchorScope: "att")
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(
                         cornerRadius: Radius.cardL))
@@ -22770,7 +22790,8 @@ struct ListView: View {
                 ItemImageView(
                     fileId: pair.0,
                     urlString: pair.1,
-                    library: library)
+                    library: library,
+                    anchorScope: "cover")
                     .frame(width: geo.size.width,
                            height: geo.size.height)
             }
@@ -23004,7 +23025,8 @@ struct ListView: View {
                         ItemImageView(
                             fileId: pair.0,
                             urlString: pair.1,
-                            library: library)
+                            library: library,
+                            anchorScope: "cover")
                             .frame(width: geo.size.width,
                                    height: geo.size.height)
                     }
