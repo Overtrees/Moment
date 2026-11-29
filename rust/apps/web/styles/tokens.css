@@ -93,7 +93,6 @@
   --fill-hover: rgba(127, 127, 127, 0.06);
   --fill-hover-strong: rgba(127, 127, 127, 0.10);
   --fill-subtle: rgba(0, 0, 0, 0.03);
-  --fill-subtle-2: rgba(0, 0, 0, 0.02);
   --fill-accent-08: rgba(0, 122, 255, 0.08);
   --fill-accent-10: rgba(0, 122, 255, 0.10);
   --fill-accent-16: rgba(0, 122, 255, 0.16);
@@ -277,7 +276,6 @@
     --glass-shadow: none;
     --glass-highlight: none;
     --fill-subtle: rgba(255, 255, 255, 0.04);
-    --fill-subtle-2: rgba(255, 255, 255, 0.03);
     --launch-bg: #000000;
     --launch-border: rgba(255, 255, 255, 0.1);
   }

@@ -12054,13 +12054,17 @@ if [ "$(grep -cF 'private var swapID' "$SRC")" = 2 ] \
 else
   bad "IX83-4 换面动画漂移（swapID=$(grep -cF 'private var swapID' "$SRC")）"
 fi
-# IX83-5 占位令牌：ItemImageView 占位面走
-# T.fillSubtle、旧散写值段内零残留。
-if printf '%s' "$IXITEM" | grep -qF '.fill(T.fillSubtle)' \
+# IX83-5 占位令牌（沿革：初版锁 T.fillSubtle
+# 在位——fix_card_skeleton_face_color 改判占
+# 位面引卡面变量后随迁：占位支引 T.contentBg、
+# fillSubtle 段内退场、旧散写值仍零残留；占位
+# 面全域单点锁见 [87] SK87）。
+if printf '%s' "$IXITEM" | grep -qF '.fill(T.contentBg)' \
+   && [ "$(printf '%s' "$IXITEM" | grep -cF '.fill(T.fillSubtle)')" = 0 ] \
    && [ "$(printf '%s' "$IXITEM" | grep -cF 'Color.secondary.opacity(0.15)')" = 0 ]; then
-  ok "IX83-5 占位面令牌（fillSubtle 在位 + 散写 0.15 清零）"
+  ok "IX83-5 占位面令牌（卡面变量 contentBg 在位 + fillSubtle/散写清零）"
 else
-  bad "IX83-5 占位面漂移（fillSubtle=$(printf '%s' "$IXITEM" | grep -cF '.fill(T.fillSubtle)') 散写=$(printf '%s' "$IXITEM" | grep -cF 'Color.secondary.opacity(0.15)')）"
+  bad "IX83-5 占位面漂移（contentBg=$(printf '%s' "$IXITEM" | grep -cF '.fill(T.contentBg)') fillSubtle=$(printf '%s' "$IXITEM" | grep -cF '.fill(T.fillSubtle)') 散写=$(printf '%s' "$IXITEM" | grep -cF 'Color.secondary.opacity(0.15)')）"
 fi
 
 
@@ -12400,5 +12404,85 @@ else
   bad "CE86-3/4 退出接线/场景漂移：$CE86BOUT"
 fi
 
+echo "[87] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用户 2026-11-29 定：卡类块一切未成图/未填内容呈现面与卡面同一变量同源；段提取走花括号配平、不入 [73] 棘轮存量）"
+# SK87 普查口径：编辑器卡面 = ContentCard →
+# T.contentBg；首页卡面 = GlassCard 合成（面纱
+# + T.glassTint）。占位面须随所在卡面同源：
+# 编辑器各面引 T.contentBg、首页封面占位走
+# ItemImageView.glassFace 同合成支。判外面不
+# 入锁：MdImageView（MD 行内嵌图、非卡类块）
+# 的 fillSubtle 为全文件唯一保留点、骨架文字
+# 线条（字形占位）保留 T.borderSoft。
+SK87OUT=$(python3 - "$SRC" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+def body(name):
+    m = re.search(r"\bstruct %s\b" % name, src)
+    if not m:
+        return ""
+    i = src.index("{", m.start())
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{": depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[m.start():j + 1]
+    return ""
+problems = []
+item = body("ItemImageView")
+if not ("var glassFace: Bool = false" in item
+        and item.count("GlassCompositeFace(") == 1
+        and item.count(".fill(T.contentBg)") == 1
+        and ".fill(.ultraThinMaterial)" not in item
+        and ".fill(T.glassTint)" not in item
+        and ".fill(T.fillSubtle)" not in item):
+    problems.append("SK87-1 ItemImageView placeholder faces")
+face = body("GlassCompositeFace")
+gc = body("GlassCard")
+if not (face.count(".fill(.ultraThinMaterial)") == 1
+        and "control ? T.glassControlTint" in face
+        and ": T.glassTint)" in face
+        and gc.count("GlassCompositeFace(") == 1):
+    problems.append("SK87-1 glass composite single point")
+if src.count("glassFace: true") != 2:
+    problems.append("SK87-1 home cover call sites glassFace")
+it = body("ImgTextBlockView")
+if not (it.count(".fill(T.contentBg)") == 3
+        and ".fill(T.fillSubtle)" not in it
+        and ".fill(T.pressBg)" not in it):
+    problems.append("SK87-2 ImgTextBlockView faces")
+gal = body("GalleryBlockView")
+if not (gal.count(".fill(T.contentBg)") == 1
+        and gal.count(".background(T.contentBg, in:") == 1
+        and ".fill(T.fillSubtle)" not in gal):
+    problems.append("SK87-3 GalleryBlockView faces")
+vid = body("VideoBlockView")
+if not (vid.count(".fill(T.contentBg)") == 2
+        and ".fill(T.borderSoft)" not in vid):
+    problems.append("SK87-4 VideoBlockView faces")
+card = body("CardBlockView")
+if not (card.count(".fill(T.contentBg)") == 1
+        and card.count(".background(T.contentBg)") == 1
+        and card.count(".fill(T.borderSoft)") == 3):
+    problems.append("SK87-5 CardBlockView faces/lines")
+md = body("MdImageView")
+if not (src.count(".fill(T.fillSubtle)") == 1
+        and md.count(".fill(T.fillSubtle)") == 1
+        and src.count(".fill(T.pressBg)") == 0
+        and "fillSubtle2" not in src):
+    problems.append("SK87-6 scattered gray residue")
+if problems:
+    print("SK87 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SK87 OK")
+PYEOF
+)
+if [ "$SK87OUT" = "SK87 OK" ]; then
+  ok "SK87-1..6 占位面供色单点（ItemImageView 双支/图文卡 3 面/画廊瓦+条/视频 2 面/链接卡封面+骨架线分工/散写灰清零）"
+else
+  bad "SK87 占位面供色漂移：$SK87OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87])"; else echo "FAIL"; exit 1; fi

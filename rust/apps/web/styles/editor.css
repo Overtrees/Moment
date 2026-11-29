@@ -37,15 +37,18 @@
 .editor-body .img-text-card { box-sizing: border-box; width: 100%; max-width: 100%; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-card .itc-img-wrap { width: 100%; line-height: 0; max-height: 468px; overflow: hidden; }
 /* C-14 无图占位盒（原版 imgTextCard 无图分支的内联样式落
-   类规则）：160px 高、--fill-subtle 底、居中、placeholder
-   色、font-13；line-height 归正文行高（外层 wrap 为 0）。 */
-.editor-body .img-text-card .itc-placeholder { height: 160px; background: var(--fill-subtle); display: flex; align-items: center; justify-content: center; color: var(--color-placeholder); font-size: var(--font-13); line-height: 1.4; }
+   类规则）：160px 高、居中、placeholder 色、font-13；
+   line-height 归正文行高（外层 wrap 为 0）。占位面供色
+   沿革：旧 --fill-subtle 底 → fix_card_skeleton_face_
+   color 改判卡面同一变量 --glass-content-bg（与卡本体
+   同源同值、深浅两态同跟随）。 */
+.editor-body .img-text-card .itc-placeholder { height: 160px; background: var(--glass-content-bg); display: flex; align-items: center; justify-content: center; color: var(--color-placeholder); font-size: var(--font-13); line-height: 1.4; }
 .itc-placeholder-icon { display: inline-flex; margin-right: 6px; }
 .editor-body .img-text-card .itc-img-wrap img { width: 100%; height: auto; display: block; max-height: 468px; object-fit: cover; }
 .editor-body .img-text-card .itc-text { box-sizing: border-box; width: 100%; min-width: 0; padding: 12px 14px; font-size: var(--font-14); line-height: 1.7; color: var(--text-main,#1a1a1a); min-height: 44px; outline: none; max-width: 100%; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
 .editor-body .img-text-card .itc-text:empty::before { content: '点击查看完整文本'; color: var(--color-placeholder); }
 .editor-body .img-text-row { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; display: flex; gap: 10px; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); min-height: 181px; max-height: 196px; backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
-.editor-body .img-text-row .itr-img { flex: 0 0 50%; min-width: 0; background: var(--fill-subtle); display: flex; align-items: center; justify-content: center; }
+.editor-body .img-text-row .itr-img { flex: 0 0 50%; min-width: 0; background: var(--glass-content-bg); display: flex; align-items: center; justify-content: center; }
 .editor-body .img-text-row .itr-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .editor-body .img-text-row .itr-placeholder { font-size: var(--font-24); opacity: 0.3; }
 .editor-body .img-text-row .itr-text { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; padding: 10px 14px; font-size: var(--font-14); line-height: 1.7; color: var(--text-main,#1a1a1a); min-height: 44px; outline: none; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
@@ -444,14 +447,14 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .music-card-retry { box-sizing: border-box; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-999); background: var(--fill-hover-strong); color: var(--color-accent); font: inherit; font-size: var(--font-13); font-weight: 600; cursor: pointer; }
     .editor-body .music-card-retry:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     /* 骨架屏（原版 cards.css 移植，加载动效按现行口径改脉冲）：
-       封面 2.4/1 + 三行骨架，封面块与三行按真实卡片布局整体
-       呼吸脉冲——填充在 --border-color（静息端）与
-       --glass-content-border（峰值端）之间过渡，两变量浅/深
-       双色均有定义（浅 0.05↔0.16 黑、深 0.10↔0.16 白），
-       深色下幅度同样可辨；封面区无转圈。脉冲时长 1.4s 无
-       既有 motion 令牌可对齐（令牌均为 ≤280ms 的浮层进出场
-       量级），按骨架脉冲惯例量级取字面值。 */
-    .link-card-skeleton-cover { width: 100%; aspect-ratio: 2.4 / 1; background: var(--border-color); animation: mynoteSkeletonPulse 1.4s ease-in-out infinite alternate; }
+       封面 2.4/1 + 三行骨架。供色沿革：初代封面与三行同走
+       呼吸脉冲（--border-color 静息端 ↔ --glass-content-
+       border 峰值端）——fix_card_skeleton_face_color 改判
+       后封面属图区占位面、恒引卡面变量 --glass-content-bg
+       且退出脉冲；三行属字形占位（面上的线条、非面本身，
+       与面同色即不可见）保留 --border-color 脉冲，脉冲时
+       长 1.4s 按骨架脉冲惯例量级取字面值；封面区无转圈。 */
+    .link-card-skeleton-cover { width: 100%; aspect-ratio: 2.4 / 1; background: var(--glass-content-bg); }
     @keyframes mynoteSkeletonPulse { from { background-color: var(--border-color); } to { background-color: var(--glass-content-border); } }
     @media (prefers-reduced-motion: reduce) { .editor-body .link-card-skeleton-cover, .editor-body .link-card-skeleton-line { animation: none; } }
     .link-card-skeleton-body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -463,7 +466,7 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        让 contenteditable 的光标与选区错位） */
     .editor-body .music-input-pill[data-btype="musicInput"] { display: block; cursor: text; white-space: nowrap; overflow: hidden; }
     .editor-body .music-pill { padding: 12px 16px; border-radius: var(--radius-999); background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); font-size: var(--font-14); color: var(--text-main); display: flex; align-items: center; gap: 10px; text-decoration: none; }
-    .editor-body .lkc-cover { box-sizing: border-box; width: 100%; max-width: 100%; aspect-ratio: 2.4/1; overflow: hidden; background: var(--border-color); }
+    .editor-body .lkc-cover { box-sizing: border-box; width: 100%; max-width: 100%; aspect-ratio: 2.4/1; overflow: hidden; background: var(--glass-content-bg); }
     .editor-body .lkc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; border-radius: 0; }
     .editor-body .lkc-body { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 10px 14px 12px; }
     .editor-body .lkc-body.has-cover { padding-top: 6px; }
@@ -1361,10 +1364,13 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap); border-radius: var(--radius-22); }
 .gallery-grid img { width: 100%; height: 366px; object-fit: cover; border-radius: var(--radius-22); display: block; }
 /* D-17 图库空态双占位格（原版内联样式落类规则）：2 列、
-   格高 366px、radius 22，右格底色 --fill-subtle-2。 */
+   格高 366px、radius 22。供色沿革：旧双瓦 --fill-subtle /
+   --fill-subtle-2 双底交替 → fix_card_skeleton_face_
+   color 改判两瓦同引卡面变量 --glass-content-bg（.alt
+   规则随之退役，--fill-subtle-2 令牌零消费同批删除）；
+   图标/文案的 opacity 差为字形层、保留。 */
 .gallery-empty { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--media-gap); padding: 6px 0 14px; }
-.gallery-empty-tile { height: 366px; background: var(--fill-subtle); border-radius: var(--radius-22); display: flex; align-items: center; justify-content: center; flex-direction: column; color: var(--color-placeholder); }
-.gallery-empty-tile.alt { background: var(--fill-subtle-2); }
+.gallery-empty-tile { height: 366px; background: var(--glass-content-bg); border-radius: var(--radius-22); display: flex; align-items: center; justify-content: center; flex-direction: column; color: var(--color-placeholder); }
 .gallery-empty-icon { font-size: var(--font-18); opacity: 0.4; }
 .gallery-empty-tile.alt .gallery-empty-icon { opacity: 0.3; }
 .gallery-empty-label { font-size: var(--font-11); margin-top: 4px; opacity: 0.5; }
@@ -1373,11 +1379,14 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    格网下方整宽操作条，不入格网——旧格网内添加瓦在偶数张
    时独占格网新行、与空态骨架瓦同形，已退役。最小高 44px
    = 原生 minHeight 44（DT36 触达面口径；.bg-remove 同值
-   先例），底 --fill-subtle、radius --radius-22、前景
-   --text-secondary（原生 textSecondary 同义）、与格网间距
-   及图标/文案间隙走既有口径（--media-gap 单令牌 / 6px 同
-   .bg-remove 行内间隙）。 */
-.gallery-add-bar { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: var(--media-gap); background: var(--fill-subtle); border-radius: var(--radius-22); color: var(--text-secondary); cursor: pointer; }
+   先例），radius --radius-22、前景 --text-secondary
+   （原生 textSecondary 同义）、与格网间距及图标/文案间
+   隙走既有口径（--media-gap 单令牌 / 6px 同 .bg-remove
+   行内间隙）。条面供色沿革：旧底 --fill-subtle →
+   fix_card_skeleton_face_color 改判与空瓦同引卡面
+   变量 --glass-content-bg（条与空瓦同属画廊块未成图
+   呈现面族）。 */
+.gallery-add-bar { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: var(--media-gap); background: var(--glass-content-bg); border-radius: var(--radius-22); color: var(--text-secondary); cursor: pointer; }
 .gallery-add-bar-icon { display: inline-flex; }
 .gallery-add-bar-label { font-size: var(--font-12); }
 /* 斜杠面板（原版度量，定位由 JS 按光标设置） */

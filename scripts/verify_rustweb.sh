@@ -2013,6 +2013,64 @@ print('✓ 编辑器顶行簇派生锁：inset 变量对单点定义、三面消
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 33) 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color，2026-11-29） ---
+# 口径：卡类块一切未成图/未填内容呈现面恒引卡面同一变量
+# --glass-content-bg（与卡本体同源同值、深浅两态同跟随）。
+# 锁机制不锁文本：逐面断言 background 变量身份 + 旧供色
+# （--fill-subtle 族 / --border-color）在这批面零残留；
+# 骨架文字线（字形占位）保留 --border-color 脉冲、与封面
+# 分工入锁；--fill-subtle-2 随空瓦双底交替退役零消费、
+# 令牌定义两态同删。负对照：任一面改回旧变量须恰红本节。
+echo "§33 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color）"
+python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
+import re, sys, os
+d = sys.argv[1]
+ed = open(os.path.join(d, "editor.css"), encoding="utf-8").read()
+base = open(os.path.join(d, "base.css"), encoding="utf-8").read()
+tok = open(os.path.join(d, "tokens.css"), encoding="utf-8").read()
+def rule(css, sel):
+    i = css.find(sel)
+    if i < 0:
+        return None
+    j = css.find("{", i)
+    k = css.find("}", j)
+    return css[j:k] if j >= 0 and k >= 0 else None
+errs = []
+CARD = "background: var(--glass-content-bg)"
+for css, sel, name in [
+    (ed, ".itc-placeholder", "图文卡图区占位"),
+    (ed, ".itr-img", "图文行图区"),
+    (ed, ".gallery-empty-tile {", "画廊空瓦"),
+    (ed, ".gallery-add-bar", "画廊操作条"),
+    (ed, ".lkc-cover", "链接卡封面"),
+    (ed, ".link-card-skeleton-cover", "链接卡骨架封面"),
+    (base, ".img-cover", "首页封面"),
+]:
+    r = rule(css, sel)
+    if r is None:
+        errs.append(f"{name} 规则缺失（{sel}）")
+    elif CARD not in r:
+        errs.append(f"{name} 未引卡面变量 --glass-content-bg")
+    elif "var(--fill-subtle" in r or "background: var(--border-color)" in r:
+        errs.append(f"{name} 旧供色残留")
+cov = rule(ed, ".link-card-skeleton-cover") or ""
+if "animation:" in cov:
+    errs.append("骨架封面仍挂脉冲动画（应退出、恒卡面色）")
+line = rule(ed, ".link-card-skeleton-line { height") or ""
+if "background: var(--border-color)" not in line or "mynoteSkeletonPulse" not in line:
+    errs.append("骨架文字线应保留 --border-color 脉冲（字形占位分工）")
+if re.search(r"\.gallery-empty-tile\.alt\s*\{[^}]*background", ed):
+    errs.append("空瓦 .alt 背景规则残留（双底交替应退役）")
+if "--fill-subtle-2" in tok or "var(--fill-subtle-2)" in ed + base:
+    errs.append("--fill-subtle-2 令牌/消费残留（应零消费同删）")
+if errs:
+    for e in errs:
+        print("✗ §33 " + e)
+    sys.exit(1)
+print("✓ §33 占位面供色单点：七面同引 --glass-content-bg、旧供色零残留、骨架线条分工在位、--fill-subtle-2 退役清零")
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 
 echo "---"
 if [ $FAIL -eq 0 ]; then
