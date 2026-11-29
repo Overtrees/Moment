@@ -67,7 +67,7 @@ verify 红集对账零新红）。
 
 - **B1（本批已落）**：段 34 WeatherService → MomentWeather.swift。低。
 - B2：段 17 导出族 → MomentExport.swift。低（verify 耦合：PdfMaker 提及
-  4、ExportGen 0，逐点审计取段来源后落）。
+  4、ExportGen 0，逐点审计取段来源后落）。（已落，记录见四之三）
 - B3：段 26 视频族 → MomentVideoViews.swift；段 43 ImagePageView →
   MomentImagePage.swift 可并入本批或紧随。低中。
 - B4：段 9+10+11+13 诊断族 → MomentDiag.swift + MomentDiagView.swift。
@@ -185,6 +185,47 @@ verify 红集对账零新红）。
   `final class WeatherService` 入 MomentApp.swift → GS93-1 恰红；
   摘除 build-app2.sh 一遍 MomentWeather.swift 次级登记（37→36）
   → GS93-2 恰红。还原口径与前任记录一致。
+
+## 四之三、B2 落地记录（分支 refactor/godfile-split-b2，基线 af9fb97）
+
+- 迁出段：段 17 导出族 PdfMaker + ExportGen（基线 11416–11704，
+  289 行），消费面仅 EditorView 导出动作 5 点（11363 属性 +
+  11375/11376/11395/11396），其他 .swift 零引用；verify 耦合 =
+  AU54-4 一处取段（PdfMaker 提及 4 含组题/注释/ok/bad，ExportGen 0）。
+- 段哈希：迁出前后 sha256 恒等
+  `4096518463722f00d802d8a891d8bb3ecb837ce61afbf4143b4c8d1010bd9dd1`；
+  MomentApp.swift 26,021 → 25,731 行，git diff 只删（290 行 =
+  段 289 + 接缝空行 1）零新增；新文件 MomentExport.swift 297 行
+  （8 行文件头含 import Foundation/WebKit + 289 行原段）。
+- 构建登记：build-app2.sh 38 遍全加次级输入 + 新增 primary 遍
+  （export.o）+ 主链接行；全文件计数 38 → 39（脚本 +78 行）。
+- verify 改判/改指（锁内容不变、逐处注沿革）：
+  - 计数锁 10 处 14 个值 38 → 39（B16-23 / E47-8 / X50-7×2 /
+    SB-2×4 / PD71-4 / PD72-3 / TM85-4 / CS88 / GS93-2 /
+    TS95-7）；带当前基数的 ok 串 7 处同步（SB-2 / PD71-4 /
+    PD72-3 / TM85-4 / CS88 / GS93-2 / TS95）；E47-8「35」、
+    X50-7「各 37」ok 串为历史沿革文案、与检查值脱钩已久，
+    照前批先例不动。
+  - 取段改指 1 处：AU54-4 两 grep 由 $SRC 改指 $EXPORT。
+  - 新增组 [96] GS96：GS96-1 迁出单点 + 原文件段锚零残留；
+    GS96-2 构建接线（39 遍 + export.o ×2 + primary 在位）；
+    ALL PASS 清单同步 [96]；文件变量新增 $EXPORT。
+- 负对照两件实跑恰红（/tmp 副本突变）：① `final class PdfMaker`
+  回植 MomentApp.swift → GS96-1 红、GS96-2 仍绿；② 摘除
+  build-app2.sh 一遍 MomentExport.swift 次级登记（39→38）→
+  GS96-2 红、GS96-1 仍绿。
+- 对账（本机，基线与本批 worktree 均无产物环境）：基线 804 ✓ /
+  6 ✗，本批 806 ✓ / 6 ✗；红集逐字一致（6 红产物缺失类）；
+  绿集差集恰为预期 9 行——计数锁 ok 串改判 7 行 + 新增
+  GS96-1/2，零新红；棘轮两侧逐字一致 CNT=406 / PRES=1408 /
+  FLOOR=34。I5 CJK 门随全文件口径自动归类（mdBlock/htmlBlock
+  的 CJK 字面量随迁），双跑无漂移。swiftc -parse 两文件均过；
+  Swift 真编译归下一批组版 smoke（同 B1 口径）。
+- 落码注记：段删除经 muse.edit 外科落码——old_text 先写 /tmp
+  候选文件与段原文 diff 至逐字节零差异（sha256 同为普查值）
+  后才落码；首试一处转写误（htmlBlock 图文卡行）被该 diff
+  抓出、未触文件。大段搬移照此办理：转写文本先机械对账、
+  不凭肉眼。
 
 ## 五、留账
 

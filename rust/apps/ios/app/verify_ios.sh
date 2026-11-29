@@ -65,6 +65,10 @@ CAPF=MomentCappedScroll.swift
 # 天气服务 WeatherService 自 MomentApp.swift
 # 整段迁出（纯搬移、行为等价）。
 WEATHER=MomentWeather.swift
+# 上帝文件拆分 B2 新文件（[96] 取段来源）：
+# 导出族 PdfMaker + ExportGen 自 MomentApp
+# .swift 整段迁出（纯搬移、行为等价）。
+EXPORT=MomentExport.swift
 # feat_text_size 新文件（[95] 取段来源）：文
 # 字大小行 + 行内展开 + 固定度量滑杆控件。
 TSIZE=MomentTextSize.swift
@@ -2446,7 +2450,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 38 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 39 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -7961,7 +7965,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 38 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 39 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -8461,8 +8465,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 38 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 38 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 39 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 39 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -8914,11 +8918,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 38 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 39 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 38 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 38 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 38 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 39 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 39 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 39 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -8926,7 +8930,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 38 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 38 遍 + splash_host.o ×2、状态栏三文件各 38 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 39 遍 + splash_host.o ×2、状态栏三文件各 39 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -9416,9 +9420,11 @@ fi
 # AU54-4 PdfMaker 失败原因行（AUD-E-05③）：
 # 两失败路径（导航失败 / createPDF 失败）各
 # 一行带原因，全文件各恰 1——上层只报成败、
-# 本体记因。
-if [ "$(grep -c 'PDF make nav failed' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'PDF make create failed' "$SRC")" = 1 ]; then
+# 本体记因。沿革：上帝文件拆分 B2 后
+# PdfMaker 迁 MomentExport.swift，取段改指
+# $EXPORT（锁内容不变）。
+if [ "$(grep -c 'PDF make nav failed' "$EXPORT")" = 1 ] \
+   && [ "$(grep -c 'PDF make create failed' "$EXPORT")" = 1 ]; then
   ok "AU54-4 PdfMaker 两失败路径带原因 Diag 行（各 1）"
 else
   bad "AU54-4 PdfMaker 失败原因行漂移"
@@ -11085,9 +11091,9 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 38 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 39 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（38 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（39 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -11272,9 +11278,9 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 38 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 39 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（38 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（39 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -12693,10 +12699,10 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 38 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 39 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
-  ok "TM85-4 图面文件构建接线（38 遍 + imageface.o ×2 + primary 在位）"
+  ok "TM85-4 图面文件构建接线（39 遍 + imageface.o ×2 + primary 在位）"
 else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
@@ -12968,10 +12974,10 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 38 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 39 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 38 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流）"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 39 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39）"
 else
   bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -13416,11 +13422,13 @@ fi
 # .swift 后全遍基数 37→38（每遍输入集多一
 # 文件 + 新文件自有 primary 遍），本锁与其余
 # 12 处同式计数锁同步改判 38（集合对账本体
-# 在 DT46-6，本锁只守计数面）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 38 ] \
+# 在 DT46-6，本锁只守计数面）。其后上帝文件
+# 拆分 B2 增 export primary 遍，基数 38→39
+# （同式计数锁同步改判）。
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 39 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
-  ok "GS93-2 天气文件构建接线（38 遍 + weather.o ×2 + primary 在位）"
+  ok "GS93-2 天气文件构建接线（39 遍 + weather.o ×2 + primary 在位）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
 fi
@@ -13513,7 +13521,7 @@ echo "[95] 文字大小 App 档机制锁（feat_text_size，用户 2026-11-29 �
 # 生（喂点/工厂/缩放调用皆无）+ 高度钉 58 +
 # 滑杆→hub 写链在段内。
 # TS95-6 五语新键 11 × 5 包齐备。
-# TS95-7 构建接线：新文件 38 遍 + primary +
+# TS95-7 构建接线：新文件 39 遍 + primary +
 # textsize.o ×2（与 GS93-2 同式）。
 TS95OUT=$(python3 - <<'PYEOF'
 import glob, json, sys
@@ -13627,8 +13635,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 38:
-    problems.append("build passes != 38")
+if sh.count("MomentTextSize.swift") != 39:
+    problems.append("build passes != 39")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -13640,10 +13648,37 @@ print("TS95 OK")
 PYEOF
 )
 if [ "$TS95OUT" = "TS95 OK" ]; then
-  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 38 遍"
+  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 39 遍"
 else
   bad "TS95 文字大小 App 档漂移：$TS95OUT"
 fi
 
+echo "[96] 上帝文件拆分 B2（refactor_godfile_split：导出族 PdfMaker + ExportGen 整段迁 MomentExport.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+# GS96-1 迁出单点 + 原文件零残留：两类型定义
+# 与段内锚符号在 $SRC 恒零、在 $EXPORT 恒恰
+# 一（回迁或复制第二份皆红）。
+if [ "$(grep -c 'final class PdfMaker' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'final class PdfMaker' "$EXPORT")" = 1 ] \
+   && [ "$(grep -c 'enum ExportGen' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'enum ExportGen' "$EXPORT")" = 1 ] \
+   && [ "$(grep -c 'PDF make nav failed' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'static func mdRuns' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'static func htmlRuns' "$EXPORT")" = 1 ]; then
+  ok "GS96-1 导出族单点落位（原文件段锚零残留 + 新文件定义恰一）"
+else
+  bad "GS96-1 拆分落位漂移（SRC 类定义=$(grep -c 'final class PdfMaker' "$SRC") EXPORT=$(grep -c 'final class PdfMaker' "$EXPORT")）"
+fi
+# GS96-2 构建接线：新文件全遍登记（38 遍次级
+# 输入 + 自有 primary 遍 = 39）+ export.o 恰
+# 2（自有遍产出 + 主链接行）+ primary 在位
+# （集合对账本体在 DT46-6，本锁只守计数面）。
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 39 ] \
+   && [ "$(grep -c 'export.o' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
+  ok "GS96-2 导出文件构建接线（39 遍 + export.o ×2 + primary 在位）"
+else
+  bad "GS96-2 构建接线漂移（Export=$(grep -c 'MomentExport.swift' "$SH") o=$(grep -c 'export.o' "$SH")）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96])"; else echo "FAIL"; exit 1; fi
