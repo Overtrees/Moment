@@ -9,8 +9,14 @@
 // MutationObserver → 返回列表 → 重进 → 断言观察窗内：
 //   ① .atomic-placeholder 节点零插入；
 //   ② 无 src 的 img 节点零插入；
-//   ③ 带 src 的 img 插入 ≥2（两 fid 呈现点均直达）。
-// 旧构建负对照：①② 必红（首帧恒占位）。
+//   ③ 带 src 的 img 插入 ≥2（两 fid 呈现点均直达）；
+//   ④ 列表封面空占位 div.img-cover 零插入；
+//   ⑤ 列表封面 img.img-cover 带 src 插入 ≥1。
+// ④⑤ 为封面管线并入格（feat_home_b_tuning_coverimg）：
+// CoverImg 此前自立管线（恒空信号起步、不入共享缓存），
+// 返回列表重呈封面必先插空占位 div、图随后替换——与
+// 编辑器图面同形异步。并入 MEDIA_URL_CACHE 后回列
+// 首帧即带 src 的 img。旧构建负对照：①②④ 必红。
 // 用法：node tests/probe_img_firstframe.mjs [baseUrl]
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -153,14 +159,18 @@ ok('⓪ 首进冷路两图最终上屏（预热成立）', (await editorBlobImgs
 
 // 装观察器：统计占位节点与无 src img 的插入
 await page.evaluate(() => {
-  window.__ff = { placeholder: 0, imgNoSrc: 0, imgWithSrc: 0 };
+  window.__ff = { placeholder: 0, imgNoSrc: 0, imgWithSrc: 0, coverPlaceholder: 0, coverImg: 0 };
   const scan = (node) => {
     if (node.nodeType !== 1) return;
     const els = [node, ...node.querySelectorAll('*')];
     for (const el of els) {
       if (el.classList && el.classList.contains('atomic-placeholder')) window.__ff.placeholder++;
+      if (el.tagName === 'DIV' && el.classList && el.classList.contains('img-cover')) window.__ff.coverPlaceholder++;
       if (el.tagName === 'IMG') {
-        if ((el.getAttribute('src') || '').length > 0) window.__ff.imgWithSrc++;
+        if ((el.getAttribute('src') || '').length > 0) {
+          window.__ff.imgWithSrc++;
+          if (el.classList && el.classList.contains('img-cover')) window.__ff.coverImg++;
+        }
         else window.__ff.imgNoSrc++;
       }
     }
@@ -192,6 +202,8 @@ console.log('firstframe counters:', JSON.stringify(ff));
 ok('① 重进观察窗内 .atomic-placeholder 零插入', ff.placeholder === 0, JSON.stringify(ff));
 ok('② 重进观察窗内无 src 的 img 零插入', ff.imgNoSrc === 0, JSON.stringify(ff));
 ok('③ 重进带 src 的 img 插入 ≥2（两呈现点直达）', ff.imgWithSrc >= 2, JSON.stringify(ff));
+ok('④ 回列封面空占位 div.img-cover 零插入（封面并入共享管线）', ff.coverPlaceholder === 0, JSON.stringify(ff));
+ok('⑤ 回列封面 img.img-cover 带 src 插入 ≥1（首帧即图面）', ff.coverImg >= 1, JSON.stringify(ff));
 
 await browser.close();
 console.log(`\nprobe_img_firstframe: ${pass} passed, ${fail} failed`);

@@ -109,6 +109,34 @@ enum FontFactory {
                                     weight: weight)
     }
 
+    /// CSS 字重 650（Web 标题口径：.item-title /
+    /// .img-text .t / .weather-temp 恒 650，
+    /// base.css:166/196/189）：UIFont.Weight 命名
+    /// 档只有 600=semibold（rawValue 0.30）与
+    /// 700=bold（0.40），650 无命名档——按两档
+    /// 中点 0.35 以 rawValue 构造。SF 系统字体为
+    /// 可变字重、轴上连续可达，此为真 650 而非
+    /// 近似档（feat_home_b_tuning_coverimg 定
+    /// 案：批 6 线 B 候选经用户 2026-11-29 拍板
+    /// 落 650、新建卡标题 Web 本为 600 不在此
+    /// 列）。字重数值只许在此一处定义，消费点
+    /// 经 font(size:weight:) 取 Font。
+    static let weight650: UIFont.Weight =
+        UIFont.Weight(rawValue: 0.35)
+
+    /// SwiftUI 字体单点（喂点字号面）：入参 size
+    /// 已由调用点 @ScaledMetric 喂点缩放（与
+    /// .system(size:) 同账、类别变更随喂点重演
+    /// 算），本处只收口字重构造——UIFont 构造仍
+    /// 经 baseFont 全应用单点、经 CTFont 桥入
+    /// SwiftUI Font（Font 的 CTFont 入口为系统
+    /// 桥接正路）。
+    static func font(size: CGFloat,
+                     weight: UIFont.Weight) -> Font {
+        Font(baseFont(size: size, weight: weight)
+            as CTFont)
+    }
+
     /// 随系统缩放的 UIFont：基准字号经 UIFont-
     /// Metrics 按 style 的缩放表、以 hub 类别显式
     /// 计算——构建时机与调用点 trait 无关，类别变

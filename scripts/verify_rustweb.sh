@@ -2198,6 +2198,60 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 
+# --- 34) 列表封面并入共享媒体管线锁（feat_home_b_tuning_coverimg，承 §31 与 fix_image_card_skeleton_flash 留账 3） ---
+# CoverImg 此前自立管线：信号恒空起步、每次挂载自
+# 行取字节新铸 URL、不入 MEDIA_URL_CACHE——列表重
+# 呈封面必先出 .img-cover 空占位、图随后替换（与编
+# 辑器图面同形异步）。本节锁并入单点：同步种子 +
+# effect 探查先于取字节 + 成功回填 + fid 反应式；
+# D-21 取图语义（type 闸门 / typed 建 URL / 5×
+# 300ms 重试）逐项保留、摘任一环须恰红。行为侧
+# probe_img_firstframe.mjs ④⑤（tree 实测：回列封
+# 面空占位零插入、封面 img 带 src 直达）。
+python3 - "$WEB/src/list.rs" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+fail = False
+
+def bad(msg):
+    global fail
+    print("✗ 封面并入管线锁：" + msg)
+    fail = True
+
+a = src.find("pub(crate) fn CoverImg(")
+b = src.find("/// 标签 chips", a)
+seg = src[a:b] if a >= 0 and b > a else ""
+if not seg:
+    bad("CoverImg 段缺失")
+else:
+    if "use_signal(|| Option::<String>::None)" in seg:
+        bad("信号仍恒空起步（自立管线回潮）")
+    if "crate::blocks::cached_media(&file_id, *gen.peek())" not in seg:
+        bad("信号未以共享缓存同步种子初值")
+    if "use_reactive((&file_id,)" not in seg:
+        bad("effect 未 fid 反应式（换封面留陈旧图）")
+    p = seg.find("cached_media(&fid, g)")
+    f = seg.find("get_attachment(&fid).await")
+    if p < 0:
+        bad("effect 内共享缓存探查缺失")
+    elif f < 0 or f < p:
+        bad("探查未先于取字节")
+    r = seg.find("record_media(", f if f >= 0 else 0)
+    if r < 0:
+        bad("成功回填共享缓存缺失")
+    if "for attempt in 0..5" not in seg or "sleep_ms(300)" not in seg:
+        bad("D-21 重试语义漂移（应 5 次 × 300ms）")
+    if '!t.starts_with("image/")' not in seg:
+        bad("D-21 type 闸门缺失（非图即停）")
+    if "blob_url_typed(&b, t)" not in seg:
+        bad("D-21 typed 建 URL 缺失")
+if not fail:
+    print("✓ 封面并入管线锁：同步种子 + 探查先行 + 成功回填 + fid 反应式；D-21 语义（闸门/typed/重试）保留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -1082,13 +1082,49 @@ async fn sleep_ms(ms: i32) {
 /// （PNG/JPEG/GIF/WebP 均可嗅探）；type 已知为图而字节未到
 /// （导入/入仓在途）时按原版 5 次 × 300ms 重试，两侧皆无
 /// （附件不存在）即停、渲染空封面占位（.img-cover 无图态）。
+/// 管线并入（feat_home_b_tuning_coverimg，承 fix_image_
+/// card_skeleton_flash 留账 3）：此前本组件自立管线——信
+/// 号恒空起步、每次挂载自行取字节新铸 URL、不入共享缓
+/// 存，列表每次呈现封面必先出空占位、图随后才到（与编
+/// 辑器图面同形异步）。现与 BlobMedia 共用 MEDIA_URL_
+/// CACHE 单点：信号以缓存同步种子初值、effect 先探查
+/// 后取字节、成功回填——封面与块内图互为预热，代际内
+/// 重呈首帧即带 src 的 img。D-21 取图语义（type 闸门 /
+/// typed 建 URL / 5×300ms 重试）逐项保留、只换管线；
+/// fid 反应式重载与代际守卫与 BlobMedia 同式（封面派
+/// 生随删图/换序变 fid 时不留陈旧图）。
 #[component]
 pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<String>) -> Element {
-    let mut url = use_signal(|| Option::<String>::None);
-    use_effect(move || {
-        let fid = file_id.clone();
+    // 同步种子：代际内已解析过的 fid 首帧即图面。
+    let mut url = use_signal(|| {
+        crate::blocks::cached_media(&file_id, *gen.peek())
+            .map(|(u, _)| u)
+    });
+    // 加载代际（换 fid 竞态守卫，与 BlobMedia 的
+    // load_serial 同义）：晚到的旧 fid 结果不覆新封面。
+    let mut load_serial = use_signal(|| 0u32);
+    use_effect(use_reactive((&file_id,), move |(fid,)| {
+        let serial = *load_serial.peek() + 1;
+        load_serial.set(serial);
+        let g = *gen.peek();
+        if let Some((hit, _)) = crate::blocks::cached_media(&fid, g) {
+            url.set(Some(hit));
+            return;
+        }
         spawn(async move {
             for attempt in 0..5 {
+                // 重试间隙他面（块内图）可能已解析
+                // 同 fid：先探共享缓存、命中即落定。
+                if attempt > 0 {
+                    if let Some((hit, _)) =
+                        crate::blocks::cached_media(&fid, g)
+                    {
+                        if *load_serial.peek() == serial {
+                            url.set(Some(hit));
+                        }
+                        return;
+                    }
+                }
                 let raw = manifest.read().clone();
                 let ty = crate::blocks::att_type_in_manifest(&raw, &fid);
                 let bytes = crate::persist::get_attachment(&fid).await;
@@ -1100,7 +1136,15 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                             None => crate::idb::blob_url(&b),
                         };
                         if let Some(u) = u {
-                            url.set(Some(u));
+                            // 成功回填共享缓存（与
+                            // BlobMedia 同点同式）：同
+                            // 代际内封面/块面互达；失
+                            // 败不入、沿重试/停语义。
+                            crate::blocks::record_media(
+                                &fid, g, u.clone(), None);
+                            if *load_serial.peek() == serial {
+                                url.set(Some(u));
+                            }
                         }
                         break;
                     }
@@ -1113,7 +1157,7 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                 }
             }
         });
-    });
+    }));
     let _ = gen.read();
     rsx! {
         if let Some(u) = url.read().as_ref() {

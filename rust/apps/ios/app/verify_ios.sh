@@ -12878,6 +12878,65 @@ if [ "$DV90OUT" = "DV90 OK" ]; then
 else
   bad "DV90 接缝分割线漂移：$DV90OUT"
 fi
+echo "[90] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_coverimg，用户 2026-11-29 拍板：批 6 线 B 候选落码）"
+# HB90-1 字重 650 单点：工厂 weight650 定义恰一
+# （rawValue 0.35 = 600/700 命名档中点）+ SwiftUI
+# Font 单点 font(size:weight:) 在位；首页标题族
+# 四面（titleRow / 方卡标题 / 图文方卡标题 / 天
+# 气温度）消费 weight650 恰 4 处；新建卡标题 Web
+# 本为 600（base.css .new-card-title）、不在此
+# 列、恒 semibold——weight650 消费面外溢即红。
+# HB90-2 chip 文字色：三面 chip（行卡 titleRow /
+# 方卡 squareTags）文字恒 T.glassLabelAccent
+# （B2 已落、本组改判为恒锁：灰字回潮即红）。
+# HB90-3 搜索图标：专用喂点 searchIconIn=18 /
+# searchIconOut=20 各定义恰一、消费恰一；两图标
+# 不再借 f15/f17（恒小 3 回潮即红）。
+HB90OUT=$(python3 - "$SRC" "$FF46" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+ff = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+if ff.count("static let weight650") != 1:
+    problems.append("weight650 definition != 1")
+if "UIFont.Weight(rawValue: 0.35)" not in ff:
+    problems.append("weight650 rawValue 0.35 missing")
+if "static func font(size: CGFloat," not in ff:
+    problems.append("factory SwiftUI font entry missing")
+if "Font(baseFont(size: size, weight: weight)" not in ff:
+    problems.append("factory font does not route baseFont")
+if src.count("weight: FontFactory.weight650") != 4:
+    problems.append("weight650 consumers != 4 (titleRow/square/imageCard/weather)")
+if src.count("T.glassLabelAccent") < 3:
+    problems.append("chip accent consumers < 3")
+if src.count("private var searchIconIn: CGFloat = 18") != 1:
+    problems.append("searchIconIn definition != 1")
+if src.count("private var searchIconOut: CGFloat = 20") != 1:
+    problems.append("searchIconOut definition != 1")
+if src.count("size: searchIconIn,") != 1:
+    problems.append("searchIconIn consumer != 1")
+if src.count("size: searchIconOut,") != 1:
+    problems.append("searchIconOut consumer != 1")
+a = src.find("private var searchCapsule")
+seg = src[a:a + 4200] if a >= 0 else ""
+if not seg:
+    problems.append("searchCapsule segment missing")
+else:
+    if "size: f15, weight: .medium" in seg:
+        problems.append("expanded search icon still borrows f15")
+    if "size: f17, weight: .medium" in seg:
+        problems.append("trigger search icon still borrows f17")
+if problems:
+    print("HB90 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("HB90 OK")
+PYEOF
+)
+if [ "$HB90OUT" = "HB90 OK" ]; then
+  ok "HB90-1/2/3 字重 650 工厂单点（定义恰一/消费恰四）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
+else
+  bad "HB90 首页线 B 三项漂移：$HB90OUT"
+fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90])"; else echo "FAIL"; exit 1; fi

@@ -375,13 +375,16 @@ fn kids_of(node: &Node) -> Vec<Node> {
 /// 帧），翻代自动失效重取。Blob URL 铸后本就不撤
 /// 销（现行口径），缓存只是把其生命期显式化；失
 /// 败不入缓存（缺失语义沿 effect 内 ATT 留痕）。
+/// 消费点恰二：BlobMedia 与列表封面 CoverImg
+/// （feat_home_b_tuning_coverimg 并入——封面此前
+/// 自立管线、同病未并，见 list.rs CoverImg 注）。
 thread_local! {
     static MEDIA_URL_CACHE: std::cell::RefCell<
         std::collections::HashMap<(String, u32), (String, Option<(u32, u32)>)>,
     > = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-fn cached_media(
+pub(crate) fn cached_media(
     fid: &str,
     gen: u32,
 ) -> Option<(String, Option<(u32, u32)>)> {
@@ -390,7 +393,7 @@ fn cached_media(
     })
 }
 
-fn record_media(
+pub(crate) fn record_media(
     fid: &str,
     gen: u32,
     url: String,
