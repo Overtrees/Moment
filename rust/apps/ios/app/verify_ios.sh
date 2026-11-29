@@ -141,6 +141,13 @@ BVIEWS=MomentBlockViews.swift
 # 为等价）。变量名 ETEXT 已查与全部文件变
 # 量/取段变量（ETSEG 等）互不覆盖。
 ETEXT=MomentEditorText.swift
+# 上帝文件拆分 B11（[109] 取段来源）：设置族
+# （段 37–42：设置原子 + SettingsView /
+# BackupView / GesturesView / WeatherView /
+# LanguageView）自 MomentApp.swift 整段迁出
+# （纯搬移、行为等价）。变量名 SETVIEWS 已
+# 查与全部文件变量/取段变量互不覆盖。
+SETVIEWS=MomentSettings.swift
 # feat_text_size 新文件（[95] 取段来源）：文
 # 字大小行 + 行内展开 + 固定度量滑杆控件。
 TSIZE=MomentTextSize.swift
@@ -165,7 +172,7 @@ v_sh=$(grep -o 'CFBundleShortVersionString</key><string>[^<]*' "$SH" | sed 's/.*
 # 取值锚定 settings.version 标签之后首个数字 Text
 # （AUD-C-06 改锚：旧法取全文件首个数字 Text、仅因
 # 现行文件恰一处而偶合正确，属锁文本不锁机制）。
-v_sw=$(awk '/settings\.version/{f=1} f' "$SRC" | grep -o 'Text("[0-9][0-9.]*")' | head -1 | sed 's/Text("//; s/")//')
+v_sw=$(awk '/settings\.version/{f=1} f' "$SETVIEWS" | grep -o 'Text("[0-9][0-9.]*")' | head -1 | sed 's/Text("//; s/")//')
 b_sh=$(grep -o 'CFBundleVersion</key><string>[^<]*' "$SH" | sed 's/.*<string>//')
 if [ -n "$v_sh" ] && [ "$v_sh" = "$v_sw" ]; then
   ok "版本 $v_sh（脚本与设置页一致，build $b_sh）"
@@ -175,7 +182,12 @@ fi
 
 echo "[2] 工具链禁区零回潮（本工具链 + iOS 27.2.1 定案）"
 # 只查代码行：整行注释里提及禁区词（交代口径）不算回潮。
-CODE=$(grep -v '^[[:space:]]*//' "$SRC")
+# 派生面沿革：拆分 B11 后设置族迁 MomentSettings
+# .swift，原对 $SRC 全文的去注释口径扩为 $SRC +
+# $SETVIEWS 两文件拼接——段只是换了文件、内容恒
+# 等，[2] 禁区与 W18-2 的计数口径不变。
+CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
+  grep -v '^[[:space:]]*//' "$SETVIEWS"; } )
 if echo "$CODE" | grep -qE 'Section[[:space:]]*\(' \
    || echo "$CODE" | grep -qE '^[[:space:]]*Section[[:space:]]*\{'; then
   bad "出现 Section builder（构建即 trap 的定案禁区）"
@@ -558,7 +570,11 @@ fi
 # 打点腿沿革：拆分 B5 后 LANG 三打点随
 # LangStore 迁 MomentLang.swift，三腿改指
 # $LANGF（锁内容不变：打点本体在位）。
-LV=$(awk '/^struct LanguageView/,/^@main/' "$SRC")
+# 取段沿革：拆分 B11 后 LanguageView 随设置
+# 族迁 MomentSettings.swift，LV 改指
+# $SETVIEWS；新文件内无 @main，awk 抽至文件
+# 尾即本段（段内容不变）。
+LV=$(awk '/^struct LanguageView/,/^@main/' "$SETVIEWS")
 if echo "$LV" | grep -q 'applyFollowSystem' \
    && echo "$LV" | grep -q 'langStore.apply(code)' \
    && has 'LANG applied' "$LANGF" \
@@ -573,7 +589,10 @@ if echo "$LV" | grep -q '使用中", true'; then
 else
   ok "语言页无旧硬编码行数组"
 fi
-if grep -q 'meta: "简体中文"' "$SRC"; then
+# 负腿沿革：拆分 B11 后设置行随段迁出，负腿
+# 扩查 $SRC + $SETVIEWS 两文件（只查 $SRC 会
+# 在段内回潮时假绿）。
+if grep -q 'meta: "简体中文"' "$SRC" "$SETVIEWS"; then
   bad "设置页语言行 meta 仍写死「简体中文」"
 else
   ok "设置页语言行 meta 已随 store 解析"
@@ -646,7 +665,9 @@ if 'langStore: LangStore' not in "\n".join(dlines[a:b]):
     bad.append(("ErrBadge", 0, "no langStore"))
 a, b = block(r'^extension MemoItem', r'^// ── 恐龙线稿')
 bad += [("MemoItem", ln, s) for ln, s in lits(a, b)]
-a, b = block(r'^struct ListView', r'^// ── 子页骨架')
+# 段尾锚沿革：拆分 B11 后「子页骨架」节随设
+# 置族迁出，ListView 段尾锚改 @main。
+a, b = block(r'^struct ListView', r'^@main')
 for ln, s in lits(a, b):
     if s != "场景·首页":
         bad.append(("ListView", ln, s))
@@ -1034,11 +1055,11 @@ echo "[10] 审计二轮 G+H 与追加项（0.9.43）"
 # 不再是分区——天气行在数据组内（数据组头之后、
 # 手势组头之前）。旧账「外观→数据→天气→关于」
 # （分组方案 A）随天气独立栏退役作废。
-ln_app=$(grep -n '"settings.appearance"' "$SRC" | head -1 | cut -d: -f1)
-ln_dat=$(grep -n '"settings.data"' "$SRC" | head -1 | cut -d: -f1)
-ln_wea=$(grep -n '"settings.weather"' "$SRC" | head -1 | cut -d: -f1)
-ln_ges=$(grep -n '"settings.tips"' "$SRC" | head -1 | cut -d: -f1)
-ln_abo=$(grep -n '"settings.about"' "$SRC" | head -1 | cut -d: -f1)
+ln_app=$(grep -n '"settings.appearance"' "$SETVIEWS" | head -1 | cut -d: -f1)
+ln_dat=$(grep -n '"settings.data"' "$SETVIEWS" | head -1 | cut -d: -f1)
+ln_wea=$(grep -n '"settings.weather"' "$SETVIEWS" | head -1 | cut -d: -f1)
+ln_ges=$(grep -n '"settings.tips"' "$SETVIEWS" | head -1 | cut -d: -f1)
+ln_abo=$(grep -n '"settings.about"' "$SETVIEWS" | head -1 | cut -d: -f1)
 if [ -n "$ln_app" ] && [ -n "$ln_dat" ] && [ -n "$ln_wea" ] \
    && [ -n "$ln_ges" ] && [ -n "$ln_abo" ] \
    && [ "$ln_app" -lt "$ln_dat" ] \
@@ -1049,7 +1070,7 @@ if [ -n "$ln_app" ] && [ -n "$ln_dat" ] && [ -n "$ln_wea" ] \
 else
   bad "G 设置组序不对：外观=$ln_app 数据=$ln_dat 天气=$ln_wea 手势=$ln_ges 关于=$ln_abo"
 fi
-SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SRC")
+SV=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETVIEWS")
 # S1 组距分档：数据组头 40 / 手势组头 32 / 关于
 # 组头 32（推导同旧账：数据 = 外观卡 .list-group
 # 口径 24+12+4 = 40；手势/关于 = 前置导航行卡
@@ -1107,7 +1128,7 @@ if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
 else
   bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 天气=$p_wea 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
 fi
-if python3 - "$SRC" "$UITEST" <<'PYEOF'
+if python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
@@ -1156,22 +1177,22 @@ else
   bad "SR-4 手势命名值漂移（行速览/页题预览五语值不符）"
 fi
 # S8 组头 uppercase 接线（SectionHeader 块内）。
-SHDR=$(awk '/^struct SectionHeader/,/^struct BackupSectionTitle/' "$SRC")
+SHDR=$(awk '/^struct SectionHeader/,/^struct BackupSectionTitle/' "$SETVIEWS")
 if echo "$SHDR" | grep -q 'textCase(.uppercase)'; then
   ok "S8 组头 uppercase 在位"
 else
   bad "S8 组头缺 textCase(.uppercase)"
 fi
 # S3/S6 备份专用组件在位。
-if has 'struct BackupSectionTitle' "$SRC" \
-   && has 'struct BackupRow' "$SRC"; then
+if has 'struct BackupSectionTitle' "$SETVIEWS" \
+   && has 'struct BackupRow' "$SETVIEWS"; then
   ok "S3/S6 BackupSectionTitle/BackupRow 在位"
 else
   bad "S3/S6 备份专用组件缺失"
 fi
 # S4/S5：备份 toast 全宽条（overlayCard panel、旧
 # 999 胶囊零残留）、hero radius panelHero、成功色令牌。
-BV=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SRC")
+BV=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETVIEWS")
 if echo "$BV" | grep -q 'overlayCard(radius: Radius.panel)' \
    && ! echo "$BV" | grep -q 'glassCard(radius: 999)' \
    && echo "$BV" | grep -q 'glassCard(radius: Radius.panelHero)'; then
@@ -1208,7 +1229,9 @@ else
 fi
 # M8：设置族分隔线 borderSoft 化——旧
 # glassBorder.opacity(0.5) 全文件零残留。
-if grep -q 'glassBorder.opacity(0.5)' "$SRC"; then
+# B11：设置段迁出后零残留腿扩查 $SRC +
+# $SETVIEWS 两文件（只查 $SRC 会假绿）。
+if grep -q 'glassBorder.opacity(0.5)' "$SRC" "$SETVIEWS"; then
   bad "M8 旧分隔线色 glassBorder.opacity(0.5) 残留"
 else
   ok "M8 分隔线已全换 T.borderSoft"
@@ -1412,7 +1435,7 @@ else
 fi
 # J1-9 底表 padding 账：BackupView 段内卡底距
 # 14+safe（Web panels.css 静态账）。
-BV2=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SRC")
+BV2=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETVIEWS")
 if echo "$BV2" | grep -q '14 + geo.safeAreaInsets.bottom'; then
   ok "J1-9 底表卡底距 14+safe 在位"
 else
@@ -1515,7 +1538,10 @@ fi
 # 现点逐个归名 {定义， init 调用}，init 调用须
 # 落在最近一处 init() { 之后 40 行内（init 段
 # 归属），且 ListView 段零出现（旧口径保留）。
-LV13=$(awk '/^struct ListView/,/^\/\/ ── 子页骨架/' "$SRC")
+# 段尾锚沿革：拆分 B11 后「子页骨架」节随
+# 设置族迁出 MomentApp.swift，ListView 段尾
+# 锚改 @main（段内容不变）。
+LV13=$(awk '/^struct ListView/,/^@main/' "$SRC")
 R132OUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read() \
@@ -2372,9 +2398,9 @@ else
   bad "B16-6 三层回读/bootApplied/逐源结果缺失"
 fi
 # B16-7 设置接线：Sub.bridge + 桥行 + 二级页。
-if has 'case .bridge' "$SRC" \
-   && has '"settings.bridge"' "$SRC" \
-   && has 'BridgeSettingsView()' "$SRC" \
+if has 'case .bridge' "$SETVIEWS" \
+   && has '"settings.bridge"' "$SETVIEWS" \
+   && has 'BridgeSettingsView()' "$SETVIEWS" \
    && has 'struct BridgeSettingsView' "$BSET"; then
   ok "B16-7 设置页桥行 + 二级页接线在位"
 else
@@ -2635,7 +2661,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$SRC" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 50 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -3281,14 +3307,14 @@ else
 fi
 
 echo "[18] 设置页天气分组重构（方案 plan_weather_settings.md + 差距账 S1–S7/I1–I7）"
-WV=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SRC")
+WV=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETVIEWS")
 # W18-1 二级页与路由接线：WeatherView 在位、Sub
 # .weather case、destination 构造、主页行副标题
 # 直引固定说明键 settings.weather_sub。
-if has 'struct WeatherView' "$SRC" \
-   && has 'case .weather' "$SRC" \
-   && has 'WeatherView()' "$SRC" \
-   && has '"settings.weather_sub"' "$SRC"; then
+if has 'struct WeatherView' "$SETVIEWS" \
+   && has 'case .weather' "$SETVIEWS" \
+   && has 'WeatherView()' "$SETVIEWS" \
+   && has '"settings.weather_sub"' "$SETVIEWS"; then
   ok "W18-1 WeatherView 二级页 + Sub 路由 + 主页副标题键在位"
 else
   bad "W18-1 天气二级页/路由/主页行缺失"
@@ -3337,7 +3363,7 @@ fi
 # 关于组头 topPad 应为 32（.backup-card 口径；
 # 前置卡沿革：天气卡 → fix_settings_reorg 后
 # 手势卡，同型同值）。
-SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SRC")
+SV2=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETVIEWS")
 if echo "$SV2" | grep -A1 '"settings.about"' | grep -q 'topPad: 32'; then
   ok "W18-5 关于组头 topPad 32（天气导航卡口径）"
 else
@@ -3423,8 +3449,12 @@ fi
 # MomentTokens.swift——定义腿与顶 81 腿
 # 改指 $TOKENS、调用计数改判三文件合计
 # 恒 8（定义 1 随迁、调用面不变）。
+# 沿革：拆分 B11 后设置族五面调用随段迁
+# MomentSettings.swift，调用计数改判
+# $SETVIEWS+$DIAGVIEW+$TOKENS 合计恒 8
+# （段内 5 + 诊断面 2 + 令牌面 1，总量不变）。
 if [ "$(grep -c 'func settingsContentFrame' "$TOKENS")" = 1 ] \
-   && [ "$(( $(grep -c 'settingsContentFrame()' "$SRC") + $(grep -c 'settingsContentFrame()' "$DIAGVIEW") + $(grep -c 'settingsContentFrame()' "$TOKENS") ))" = 8 ] \
+   && [ "$(( $(grep -c 'settingsContentFrame()' "$SETVIEWS") + $(grep -c 'settingsContentFrame()' "$DIAGVIEW") + $(grep -c 'settingsContentFrame()' "$TOKENS") ))" = 8 ] \
    && [ "$(grep -c 'settingsContentFrame()' "$BSET")" = 1 ] \
    && [ "$(grep -c 'padding(.top, 126)' "$IPAGE")" = 1 ] \
    && [ "$(grep -c 'padding(.top, 81)' "$TOKENS")" = 1 ] \
@@ -5651,7 +5681,10 @@ else
 fi
 
 echo "[30] 首页搜索胶囊同源派生 + 内容布局对齐（定案 fix_home_search_layout.md）"
-LV=$(awk '/^struct ListView: View \{/,/^struct CompactTitle/' "$SRC")
+# 段尾锚沿革：拆分 B11 后 CompactTitle 随设
+# 置族迁出，ListView 段尾锚改 @main（段内
+# 容不变；EMP30/PFSEG_HOME/F30-25 同改）。
+LV=$(awk '/^struct ListView: View \{/,/^@main/' "$SRC")
 CAP30=$(awk '/private var searchCapsule/,/private func sublist/' "$SRC")
 GH30=$(awk '/private func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$SRC")
 # GRIDH30 提取终点改锚（fix_home_grid_land-
@@ -5660,7 +5693,7 @@ GH30=$(awk '/private func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$SRC"
 # gridSublist 调用为界（组头块恒在其前）。
 GRIDH30=$(awk '/Text\(group\.title\)/,/gridSublist\(group: group, kind: "img"/' "$SRC")
 AV30=$(awk '/^struct AvatarView/,/^extension Notification/' "$SRC")
-CT30=$(awk '/^struct CompactTitle/,/^struct ChromeView/' "$SRC")
+CT30=$(awk '/^struct CompactTitle/,/^struct ChromeView/' "$SETVIEWS")
 # F30-1 搜索胶囊单一真相 + 字段常驻：展开态由
 # @FocusState 派生、旧 searchOpen 标志的代码残
 # 留（声明/读写）零——注释中的历史记述不计；
@@ -5980,7 +6013,7 @@ fi
 # 不许无声改数。空状态行显式零 insets（纵
 # 56 账面值不被默认继承放大）。
 SEP30=$(echo "$LV" | awk '/kind: "img"/,/kind: "txt"/')
-EMP30=$(awk '/private var emptyRow/,/^struct CompactTitle/' "$SRC")
+EMP30=$(awk '/private var emptyRow/,/^@main/' "$SRC")
 if echo "$SEP30" | grep -qF '.frame(height: 6)' \
    && echo "$SEP30" | grep -qF '.listRowInsets(EdgeInsets())' \
    && [ "$(echo "$EMP30" | grep -cF '.listRowInsets(EdgeInsets())')" = 1 ]; then
@@ -6026,8 +6059,10 @@ elif sites[0][1] != "0":
     problems.append(
         f"F30-25 value={sites[0][1]!r} != 0")
 src = open(src_path, encoding="utf-8").read()
+# 段尾锚沿革：拆分 B11 后设置族迁出，
+# ListView 段尾锚由 CompactTitle 改 @main。
 lv = src[src.index("struct ListView: View {"):
-         src.index("struct CompactTitle")]
+         src.index("@main")]
 try:
     i_list = lv.index("List {")
     i_mod = lv.index(
@@ -6279,8 +6314,11 @@ fi
 # Rectangle 字面（含跨行形）全清；背景色底表改
 # 走 overlayCard(panel)——SRC 内 panel 档
 # overlayCard 恰 3 处（首页吐司/备份吐司/底表）。
-if ! grep -qE 'cornerRadius: (28|30|999|20)([^0-9]|$)' "$SRC" \
-   && [ "$(grep -cF 'overlayCard(radius: Radius.panel)' "$SRC")" = 3 ]; then
+# 沿革：拆分 B11 后备份吐司随 BackupView 迁
+# MomentSettings.swift，panel 计数改判两文件
+# 合计恒 3、字面清零腿同扩两文件（同式）。
+if ! grep -qE 'cornerRadius: (28|30|999|20)([^0-9]|$)' "$SRC" "$SETVIEWS" \
+   && [ "$(( $(grep -cF 'overlayCard(radius: Radius.panel)' "$SRC") + $(grep -cF 'overlayCard(radius: Radius.panel)' "$SETVIEWS") ))" = 3 ]; then
   ok "R31-2 手搓 28 对清零 + 底表走 overlayCard(panel)"
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
@@ -6300,7 +6338,10 @@ fi
 # 拆分 B9 后 pill 两消费（MusicPillView 本
 # 体 + CardBlockView 胶囊）随块视图余族迁
 # $BVIEWS，计数改判三文件合计恒 15（同式）。
-if [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") ))" = 15 ] \
+# 再沿革：拆分 B11 后 pill 两消费（Chrome-
+# View 返回钮 + 备份类型徽章）随设置段迁
+# $SETVIEWS，计数改判四文件合计恒 15（同式）。
+if [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETVIEWS") ))" = 15 ] \
    && [ "$(grep -cF 'glassControl(radius: Radius.controlS)' "$SRC")" = 4 ]; then
   ok "R31-3 glassControl 令牌计数锚（pill 15 / controlS 4）"
 else
@@ -6365,9 +6406,12 @@ fi
 # 增棘轮存量）。再沿革：拆分 B9 后 Capsule
 # 2 处与 Circle 2 处随块视图余族迁
 # $BVIEWS，两计数改判含 $BVIEWS 合计恒
-# 9/8（同式）。
+# 9/8（同式）。再沿革：拆分 B11 后 Circle
+# 1 处（ChromeView 页头钮底）随设置段迁
+# $SETVIEWS，Circle 计数改判三文件合计恒
+# 8（同式）；Capsule 段内为 0、原合计不变。
 if [ "$(( $(grep -c 'Capsule()' "$SRC") + $(grep -c 'Capsule()' "$BVIEWS") + $(grep -c 'Capsule()' "$DIAG") ))" = 9 ] \
-   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWS") ))" = 8 ]; then
+   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWS") + $(grep -c 'Circle()' "$SETVIEWS") ))" = 8 ]; then
   ok "R31-8 Capsule 9 / Circle 8 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
@@ -6703,11 +6747,19 @@ fi
 # 封顶位点增减，须同步报告白名单。
 CAP_OK=1
 for spec in 'min(f20, 24):2' 'min(f22, 34):1' \
-  'min(f22, 30):1' 'min(f16, 24):1' \
-  'min(f17, 28):1' 'min(f17, 24):1' \
-  'min(f15, 28):1' 'min(f25, 25):1'; do
+  'min(f22, 30):1' 'min(f17, 24):1'; do
   tok=${spec%:*}; want=${spec#*:}
   [ "$(grep -cF "$tok" "$SRC")" = "$want" ] \
+    || CAP_OK=0
+done
+# 计数改指沿革：拆分 B11 后设置族四位点随段迁
+# MomentSettings.swift（SetRow/BackupRow 图标、
+# 天气可见性图标、手势图示，段内各恰一），改自
+# $SETVIEWS 计数；余四位点留 $SRC（计数不变）。
+for spec in 'min(f16, 24):1' 'min(f17, 28):1' \
+  'min(f15, 28):1' 'min(f25, 25):1'; do
+  tok=${spec%:*}; want=${spec#*:}
+  [ "$(grep -cF "$tok" "$SETVIEWS")" = "$want" ] \
     || CAP_OK=0
 done
 if [ "$CAP_OK" = 1 ]; then
@@ -6723,14 +6775,14 @@ fi
 # 改图标钮退役——用户 2026-11-28 改判，图标钮定
 # 尺寸 46 不装文字、形态由 [59] DL59 锁）、错误
 # 徽章钮（minWidth/minHeight 36 胶囊、旧定尺寸零）。
-BV36=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SRC")
+BV36=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETVIEWS")
 # 取段沿革：拆分 B4 后 DiagLogPage 迁 MomentDiagView
 # .swift 且居文件尾——DL36 改自 $DIAGVIEW 抽至文件尾
 # （尾锚 ListBlockView 留 $SRC、无对，语义不变）；
 # EB36 随 ErrBadgeOverlay 改指 $DIAG。
 DL36=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
 EB36=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
-if [ "$(grep -cF 'frame(height: 44)' "$SRC")" = 0 ] \
+if [ "$(( $(grep -cF 'frame(height: 44)' "$SRC") + $(grep -cF 'frame(height: 44)' "$SETVIEWS") ))" = 0 ] \
    && [ "$(echo "$BV36" | grep -cF 'frame(minHeight: 44)')" = 2 ] \
    && [ "$(echo "$DL36" | grep -cF 'frame(minHeight: 46)')" = 0 ] \
    && [ "$(echo "$DL36" | grep -cF 'frame(height: 46)')" = 0 ] \
@@ -6969,11 +7021,14 @@ echo "[39] iPad 大屏贴合新 8 项（定案 impl_ipad_fit8.md）"
 # bgSheet 在主文件各一处 maxWidth 600、WatchdogBar
 # 在救援文件一处——三者同为宽屏收窄居中口径，任一
 # 漂移即破 iPad 贴合账。
-if [ "$(grep -c 'frame(maxWidth: 600)' "$SRC")" = 2 ] \
+# 沿革：拆分 B11 后备份确认底表随 BackupView
+# 迁 MomentSettings.swift，600 计数改判
+# $SRC+$SETVIEWS 合计恒 2（照 SA78-2 合计式）。
+if [ "$(( $(grep -c 'frame(maxWidth: 600)' "$SRC") + $(grep -c 'frame(maxWidth: 600)' "$SETVIEWS") ))" = 2 ] \
    && [ "$(grep -c 'frame(maxWidth: 600)' "$RESCUE")" = 1 ]; then
   ok "IPAD39-1 底表 600 同口径（确认底表/bgSheet/WatchdogBar）"
 else
-  bad "IPAD39-1 底表 600 口径漂移（主文件须 2、救援文件须 1）"
+  bad "IPAD39-1 底表 600 口径漂移（主文件+设置文件须 2、救援文件须 1）"
 fi
 # IPAD39-2 斜杠面板宽公式守恒：内容量测钳
 # [220, 360] 且参与 viewW−24 同式（Web render.rs
@@ -7018,7 +7073,10 @@ fi
 # .backup-toast 引用恰 2 处（首页撤销条 C-A1 +
 # 备份页 toast S4）——同组件两实例、全宽条形态
 # 的出处锚，任一改回居中胶囊即丢锚。
-if [ "$(grep -c 'Web .backup-toast' "$SRC")" = 2 ]; then
+# 沿革：拆分 B11 后备份页 toast 引用随
+# BackupView 迁 MomentSettings.swift，计数
+# 改判两文件合计恒 2（照 SA78-2 合计式）。
+if [ "$(( $(grep -c 'Web .backup-toast' "$SRC") + $(grep -c 'Web .backup-toast' "$SETVIEWS") ))" = 2 ]; then
   ok "IPAD39-6 全宽 toast 条 Web 口径双实例守恒"
 else
   bad "IPAD39-6 toast 全宽条口径漂移（Web 引用须恰 2）"
@@ -7028,8 +7086,11 @@ fi
 # UIActivityViewController——iPad 上均为系统居
 # 中卡形态，App 侧不自绘弹窗几何（禁区 Photos-
 # Picker 由 [2] 另锁）。
+# （沿革：拆分 B11 后 fileImporter 一处随
+# BackupView 迁 MomentSettings.swift，该腿
+# 改判两文件合计 ≥2，照 SA78-2 合计式。）
 if [ "$(grep -c 'PHPickerViewController(configuration' "$SRC")" = 2 ] \
-   && [ "$(grep -c 'fileImporter(isPresented' "$SRC")" -ge 2 ] \
+   && [ "$(( $(grep -c 'fileImporter(isPresented' "$SRC") + $(grep -c 'fileImporter(isPresented' "$SETVIEWS") ))" -ge 2 ] \
    && [ "$(grep -c 'UIActivityViewController(' "$SRC")" -ge 1 ]; then
   ok "IPAD39-7 系统 sheet/PHPicker 呈现面守恒（系统居中卡）"
 else
@@ -7045,8 +7106,11 @@ fi
 # spacing.md）。沿革：拆分 B4 后其中 2 处
 # （视窗页返回/导出钮）随 DiagLogPage 迁
 # $DIAGVIEW，计数改判两文件合计恒 8（照
-# SA78-2 合计式，不增棘轮存量）。
-if [ "$(( $(grep -c 'width: 46, height: 46' "$SRC") + $(grep -c 'width: 46, height: 46' "$DIAGVIEW") ))" = 8 ]; then
+# SA78-2 合计式，不增棘轮存量）。再沿革：
+# 拆分 B11 后其中 1 处（ChromeView 返回钮）
+# 随设置段迁 $SETVIEWS，计数改判三文件合
+# 计恒 8（同式）。
+if [ "$(( $(grep -c 'width: 46, height: 46' "$SRC") + $(grep -c 'width: 46, height: 46' "$DIAGVIEW") + $(grep -c 'width: 46, height: 46' "$SETVIEWS") ))" = 8 ]; then
   ok "IPAD39-8 命中 46 方八处守恒（不随屏放大）"
 else
   bad "IPAD39-8 命中 46 方计数漂移（须恰 8，先改 fit8 账）"
@@ -7082,7 +7146,7 @@ fi
 STG40=$(awk '/^    func stageImport\(from picked: URL\) -> Bool \{/,/^    \}$/' "$SRC")
 if [ "$(echo "$STG40" | grep -cF 'validateBackup')" = 1 ] \
    && [ "$(echo "$STG40" | grep -cF 'parseStats')" = 0 ] \
-   && [ "$(grep -c 'stagedStats' "$SRC")" = 0 ]; then
+   && [ "$(( $(grep -c 'stagedStats' "$SRC") + $(grep -c 'stagedStats' "$SETVIEWS") ))" = 0 ]; then
   ok "BK40-2 stageImport 回 Bool + stagedStats 零残留"
 else
   bad "BK40-2 stageImport 契约或 stagedStats 残留漂移"
@@ -7092,8 +7156,8 @@ fi
 # 在段内恰 2 处（opMessage 记录口径 + onComplete
 # toast），确认底表段内零命中（生成成功不再即时
 # 报「文件已分享」，BK-3）。
-BV40=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SRC")
-SHT40=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' "$SRC")
+BV40=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETVIEWS")
+SHT40=$(awk '/private var backupConfirmSheet/,/^    private func showToast/' "$SETVIEWS")
 if [ "$(echo "$BV40" | grep -cF 'ShareSheet(url: url, onComplete:')" = 1 ] \
    && [ "$(echo "$BV40" | grep -cF '"status.shared"')" = 2 ] \
    && [ "$(echo "$SHT40" | grep -cF '"status.shared"')" = 0 ]; then
@@ -7454,14 +7518,16 @@ else
   bad "PC44-5 权限 Diag 打点漂移"
 fi
 # PC44-6 设置接线锁：权限子页在 Sub/导航/设置
-# 行三处接线齐备（MomentApp 侧；case 字面 2 处
+# 行三处接线齐备（设置族侧；case 字面 2 处
 # = Sub.id 映射 + 导航目标分派）。route 赋值
 # 基数 1→2（U5 批增补：settings.view 注册面
 # openPermissions 同体动作，与设置行同一赋值
 # 本体、非新入口）。
-if [ "$(grep -c 'case .permissions:' "$SRC")" = 2 ] \
-   && [ "$(grep -c 'PermissionsView()' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'nav.route = .permissions' "$SRC")" = 2 ]; then
+# 沿革：拆分 B11 后三腿随设置段迁 Moment
+# Settings.swift，改指 $SETVIEWS（锁内容不变）。
+if [ "$(grep -c 'case .permissions:' "$SETVIEWS")" = 2 ] \
+   && [ "$(grep -c 'PermissionsView()' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -c 'nav.route = .permissions' "$SETVIEWS")" = 2 ]; then
   ok "PC44-6 权限页设置族接线（枚举/导航/入口行）"
 else
   bad "PC44-6 权限页接线缺失"
@@ -7553,6 +7619,9 @@ fi
 # （错误徽章计数）随 ErrBadge 迁 $DIAG，计
 # 数改判 $SRC+$DIAG 合计恒 5，照 SA78-2
 # 合计式、不增棘轮存量。）
+# （再沿革：拆分 B11 后 5 用点中 1 点随设
+# 置段迁 $SETVIEWS，计数改判 $SRC+$DIAG+
+# $SETVIEWS 合计恒 5，同式。）
 # 改判沿革（实况设计批 impl_liveops_design）：
 # 扩展目标（MomentLiveOpsWidget）跨进程无 T 令
 # 牌，其徽章白字形（着色圆角底上的字形）与二
@@ -7561,7 +7630,7 @@ fi
 # 主 App 侧归零口径不变。
 if [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ] \
    && [ "$(grep -c 'foregroundStyle(\.white)' MomentLiveOpsWidget.swift)" = 1 ] \
-   && [ "$(( $(grep -c 'T\.onAccent' "$SRC") + $(grep -c 'T\.onAccent' "$DIAG") ))" = 5 ] \
+   && [ "$(( $(grep -c 'T\.onAccent' "$SRC") + $(grep -c 'T\.onAccent' "$DIAG") + $(grep -c 'T\.onAccent' "$SETVIEWS") ))" = 5 ] \
    && [ "$(grep -c 'T\.onAccent' "$RESCUE")" = 1 ] \
    && [ "$(grep -c 'Color\.white' "$BSET")" = 1 ]; then
   ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 6 用点、二维码白底板单点"
@@ -7748,10 +7817,13 @@ fi
 # 锁）：min(f<度量>, <槽宽>) 形态全集恒 9，
 # 新封顶位点不得静默新增——须先在报告给数
 # （哪一档起封顶）并同步 DT36-2 分项。
-if [ "$(grep -o 'min(f[0-9]*, [0-9]*)' "$SRC" | wc -l | tr -d ' ')" = 9 ]; then
+# 沿革：拆分 B11 后设置族 4 位点随段迁
+# MomentSettings.swift，总计数改判两文件
+# 出现次合计恒 9（与 DT36-2 分项同步）。
+if [ "$(( $(grep -o 'min(f[0-9]*, [0-9]*)' "$SRC" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, [0-9]*)' "$SETVIEWS" | wc -l | tr -d ' ') ))" = 9 ]; then
   ok "DT46-5 字形封顶位点全集 9（与 DT36-2 分项守恒）"
 else
-  bad "DT46-5 封顶位点总数漂移（现 $(grep -o 'min(f[0-9]*, [0-9]*)' "$SRC" | wc -l | tr -d ' ') 处）"
+  bad "DT46-5 封顶位点总数漂移（现 $(( $(grep -o 'min(f[0-9]*, [0-9]*)' "$SRC" | wc -l | tr -d ' ') + $(grep -o 'min(f[0-9]*, [0-9]*)' "$SETVIEWS" | wc -l | tr -d ' ') )) 处）"
 fi
 # DT46-6 SwiftUI 侧重演算触发三点 + 工厂接
 # 线（集合对账版，补丁债偿还批三改判，
@@ -7778,7 +7850,8 @@ fi
 # 喂点与零 ScaledMetric 残留由 DT46-7 锁，
 # 桥设置 / 权限 / 救援三文件的观察点不在
 # 本扫描面（扫描面 = $SRC + 拆分 B4 两诊断
-# 文件 + 拆分 B8 的 $MDVIEWS）、同归 DT46-7）；
+# 文件 + 拆分 B8 的 $MDVIEWS + 拆分 B11
+# 的 $SETVIEWS）、同归 DT46-7）；
 # 构建接线逐遍解析——主目标每遍输入集与
 # primary 集恒等期望集 E（本目录 *.swift
 # − appex 专属 MomentLiveOpsWidget.swift
@@ -7791,7 +7864,7 @@ fi
 # 沿革：拆分 B5 后 dynFont 随 Marks 迁
 # MomentMarks.swift（全文件 uiFont( 调用
 # 仅此一处），委托在位腿改指 $MARKS。
-DT46OUT=$(python3 - "$SRC" build-app2.sh . "$DIAG" "$DIAGVIEW" "$MDVIEWS" <<'PYEOF'
+DT46OUT=$(python3 - "$SRC" build-app2.sh . "$DIAG" "$DIAGVIEW" "$MDVIEWS" "$SETVIEWS" <<'PYEOF'
 import os, re, sys
 src_path, sh_path, appdir = sys.argv[1], sys.argv[2], sys.argv[3]
 fail = []
@@ -7802,7 +7875,9 @@ obs = {}
 # 观察点普查扩读两新文件（名集/恰一不变）。
 # 其后拆分 B8 后 MdBlockView 随 Md 族迁
 # $MDVIEWS，普查扩读三新文件（名集/恰一不变）。
-for path in [src_path] + sys.argv[4:7]:
+# 其后拆分 B11 后设置族 11 面随段迁
+# $SETVIEWS，普查扩读四新文件（名集/恰一不变）。
+for path in [src_path] + sys.argv[4:8]:
     for ln in open(path, encoding="utf-8").read().splitlines():
         m = re.match(r'(?:private\s+)?struct\s+(\w+)', ln)
         if m:
@@ -7921,7 +7996,13 @@ fi
 # Metric/scaledSize/fontHub 皆 0）迁出
 # $SRC——普查扩读 $ETEXT、总量随之
 # → 28+1+1+0+0+0+0+7+23+0（逐名守恒不变）。
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" <<'PYEOF'
+# 其后拆分 B11 设置族（段内 @ScaledMetric
+# 恰 0；scaledSize 派生 32 = 设置族 11 类
+# 型逐名守恒、fontHub 观察点 11 面各一）
+# 迁出 $SRC——普查扩读 $SETVIEWS、总量
+# 随之 → 28+1+1+0+0+0+0+7+23+0+0（逐名
+# 守恒不变）。
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" <<'PYEOF'
 import re, sys
 want = {
     "ListView": 14, "ErrBadgeOverlay": 6,
@@ -7946,10 +8027,10 @@ want_sm = {
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
 }
-want_tot = [28, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0]
+want_tot = [28, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0]
 der, obs, sm = {}, {}, {}
 fail = []
-for idx, p in enumerate(sys.argv[1:14]):
+for idx, p in enumerate(sys.argv[1:15]):
     cur = None
     tot = 0
     for ln in open(p, encoding="utf-8").read().splitlines():
@@ -8463,7 +8544,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 50 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 51 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -8981,8 +9062,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 50 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 50 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 51 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 51 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -9455,11 +9536,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 50 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 51 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 50 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 50 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 50 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 51 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 51 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 51 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -9467,7 +9548,7 @@ if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 50 ] \
    && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
    && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
-  ok "SB-2 构建接线（开屏承载 50 遍 + splash_host.o ×2、状态栏三文件各 50 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
+  ok "SB-2 构建接线（开屏承载 51 遍 + splash_host.o ×2、状态栏三文件各 51 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
   bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
 fi
@@ -10375,14 +10456,14 @@ echo "[61] 全页面内容框收敛（用户 2026-11-28 裁定：除编辑页/�
 # tentFrame() 调用；桥设置页、权限页各整文
 # 件恰一调用（两文件各只有该页一个整页结
 # 构）。任一页脱落，本断言即红。
-PFSEG_SET=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SRC")
-PFSEG_BAK=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SRC")
-PFSEG_GES=$(awk '/^struct GesturesView/,/^struct WeatherView/' "$SRC")
-PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SRC")
+PFSEG_SET=$(awk '/^struct SettingsView/,/^struct BackupView/' "$SETVIEWS")
+PFSEG_BAK=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETVIEWS")
+PFSEG_GES=$(awk '/^struct GesturesView/,/^struct WeatherView/' "$SETVIEWS")
+PFSEG_WEA=$(awk '/^struct WeatherView/,/^struct LanguageView/' "$SETVIEWS")
 # PFSEG_LAN 段尾锚沿革：拆分 B3 后
 # ImagePageView 迁出、语言页后即 @main，
 # 段尾锚改 @main（与 [13] LV 同步、段容不变）。
-PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SRC")
+PFSEG_LAN=$(awk '/^struct LanguageView/,/^@main/' "$SETVIEWS")
 # PFSEG_DIA 沿革：拆分 B4 后 DiagView 迁
 # MomentDiagView.swift，取段改指 $DIAGVIEW。
 PFSEG_DIA=$(awk '/^struct DiagView/,/^struct DiagLogPage/' "$DIAGVIEW")
@@ -10434,7 +10515,9 @@ fi
 # 定案、不被整框顶替）；救援页手抄横 20 +
 # 720 框在位且零单点调用（救援隔离：不依
 # 赖主应用单点，E-2/R19-14 登记）。
-PFSEG_HOME=$(awk '/^struct ListView/,/^struct CompactTitle/' "$SRC")
+# PFSEG_HOME 沿革：拆分 B11 后段尾锚由
+# CompactTitle 改 @main（段内容不变）。
+PFSEG_HOME=$(awk '/^struct ListView/,/^@main/' "$SRC")
 PFSEG_EDIT=$(awk '/^struct EditorView/,/^struct EditorHeaderView/' "$SRC")
 # PFSEG_IMG 沿革：拆分 B3 后取段改指
 # $IPAGE（段居新文件尾、抽至文件尾）。
@@ -11386,13 +11469,15 @@ fi
 # ImagePageView 迁 MomentImagePage.swift，
 # 该腿改指 $IPAGE（余腿不变）。沿革：拆分
 # B4 后 settings.diag 注册随 DiagView 迁
-# $DIAGVIEW，该腿改指新文件。
+# $DIAGVIEW，该腿改指新文件。沿革：拆分
+# B11 后 settings.view/settings.weather 两
+# 注册随设置段迁 $SETVIEWS，两腿改指新文件。
 if has 'id: "home.view"' "$SRC" \
    && has 'id: "home.row"' "$SRC" \
    && has 'final class RowFrameStore' "$SRC" \
-   && has 'id: "settings.view"' "$SRC" \
+   && has 'id: "settings.view"' "$SETVIEWS" \
    && has 'id: "settings.diag",' "$DIAGVIEW" \
-   && has 'id: "settings.weather",' "$SRC" \
+   && has 'id: "settings.weather",' "$SETVIEWS" \
    && has 'id: "image.view"' "$IPAGE" \
    && has 'id: "settings.bridge"' "$BSET"; then
   ok "U68-6 U5 注册面（home/settings/bridge/image）"
@@ -11727,9 +11812,9 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
-  ok "PD71-4 入树等待构建接线（50 遍 + treewait.o ×2）"
+  ok "PD71-4 入树等待构建接线（51 遍 + treewait.o ×2）"
 else
   bad "PD71-4 构建接线漂移（TreeWait=$(grep -c 'MomentTreeWait.swift' "$SH") o=$(grep -c 'treewait.o' "$SH")）"
 fi
@@ -11917,9 +12002,9 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
-  ok "PD72-3 分类表构建接线（50 遍 + blockkind.o ×2）"
+  ok "PD72-3 分类表构建接线（51 遍 + blockkind.o ×2）"
 else
   bad "PD72-3 构建接线漂移（Kind=$(grep -c 'MomentBlockKind.swift' "$SH") o=$(grep -c 'blockkind.o' "$SH")）"
 fi
@@ -12419,14 +12504,17 @@ echo "[78] 安全区全面普查收口（fix_safearea_census：各面自答口�
 # （沿革：拆分 B7 后定义随令牌族迁 Moment
 # Tokens.swift——SETDEF 改指 $TOKENS、调
 # 用普查文件表扩至五文件、总量恒 9。）
+# （沿革：拆分 B11 后设置族 5 调用随段迁
+# MomentSettings.swift，普查文件表扩至六
+# 文件、总量恒 9。）
 SETDEF=$(awk '/func settingsContentFrame\(\)/{f=1} f{print} f&&/^    \}$/{exit}' "$TOKENS")
 IMGPAGE=$(awk '/^struct ImagePageView/{f=1} f{print} f&&/^}$/{exit}' "$IPAGE")
-CHROME=$(awk '/^struct ChromeView/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
+CHROME=$(awk '/^struct ChromeView/{f=1} f{print} f&&/^}$/{exit}' "$SETVIEWS")
 EDHDR=$(awk '/^struct EditorHeaderView/{f=1} f{print} f&&/^}$/{exit}' "$SRC")
 if [ "$(echo "$SETDEF" | grep -c 'padding(.top, 81)')" = 1 ] \
    && [ "$(echo "$SETDEF" | grep -c 'padding(.bottom, 40)')" = 1 ] \
    && [ "$(echo "$SETDEF" | grep -c 'padding(.horizontal, 20)')" = 1 ] \
-   && [ "$(grep -h 'settingsContentFrame()' MomentApp.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 9 ] \
+   && [ "$(grep -h 'settingsContentFrame()' MomentApp.swift MomentSettings.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame')" = 9 ] \
    && [ "$(echo "$IMGPAGE" | grep -c 'geo.size.height - 126')" = 1 ] \
    && [ "$(echo "$IMGPAGE" | grep -c 's.height - 126')" = 1 ] \
    && [ "$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)')" = 1 ] \
@@ -12434,7 +12522,7 @@ if [ "$(echo "$SETDEF" | grep -c 'padding(.top, 81)')" = 1 ] \
    && [ "$(echo "$EDHDR" | grep -c 'padding(.top, 7)')" = 1 ]; then
   ok "SA78-1 顶距口径表（设置框 81/40/20 单点 + 调用 9 / 图片页 126 三式 / 页头页眉 +7 各一）"
 else
-  bad "SA78-1 顶距口径漂移（set81=$(echo "$SETDEF" | grep -c 'padding(.top, 81)') calls=$(grep -h 'settingsContentFrame()' MomentApp.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame') img126=$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)') chrome7=$(echo "$CHROME" | grep -c 'padding(.top, 7)') edhdr7=$(echo "$EDHDR" | grep -c 'padding(.top, 7)'))"
+  bad "SA78-1 顶距口径漂移（set81=$(echo "$SETDEF" | grep -c 'padding(.top, 81)') calls=$(grep -h 'settingsContentFrame()' MomentApp.swift MomentSettings.swift MomentBridgeSettings.swift MomentPermissions.swift MomentDiagView.swift MomentTokens.swift | grep -vc 'func settingsContentFrame') img126=$(echo "$IMGPAGE" | grep -c 'padding(.top, 126)') chrome7=$(echo "$CHROME" | grep -c 'padding(.top, 7)') edhdr7=$(echo "$EDHDR" | grep -c 'padding(.top, 7)'))"
 fi
 # SA78-2 显式读数消费点普查（守恒）：geo
 # 底 inset 读点恰 10（ErrBadge/Diag 终端/
@@ -12452,14 +12540,17 @@ fi
 # 拆分 B4 后 ErrBadge 1 读点随段迁 $DIAG、
 # Diag 终端 1 读点随段迁 $DIAGVIEW，底读
 # 改判四文件合计恒 10；顶读同口径合计恒
-# 0（两新文件段内基线恒 0）。
-if [ "$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") ))" = 10 ] \
+# 0（两新文件段内基线恒 0）。沿革：拆分
+# B11 后备份确认内+外 2 读点随段迁
+# $SETVIEWS，底读改判五文件合计恒 10；
+# 顶读同口径合计恒 0（段内基线恒 0）。
+if [ "$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$SETVIEWS") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") ))" = 10 ] \
    && [ "$(grep -cE 'ui.safeBottom =($| sb)' "$SRC")" = 2 ] \
-   && [ "$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") ))" = 0 ] \
+   && [ "$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$SETVIEWS") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") ))" = 0 ] \
    && [ "$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift)" = 1 ]; then
   ok "SA78-2 显式读数消费点普查（底读 10 / safeBottom 写 2 单点 / 顶读仅引擎 1）"
 else
-  bad "SA78-2 读数消费点漂移（bottom=$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") )) writes=$(grep -cE 'ui.safeBottom =($| sb)' "$SRC") top=$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") )) eng=$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift))"
+  bad "SA78-2 读数消费点漂移（bottom=$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$SETVIEWS") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") )) writes=$(grep -cE 'ui.safeBottom =($| sb)' "$SRC") top=$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$SETVIEWS") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") )) eng=$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift))"
 fi
 # SA78-3 ignoresSafeArea 点位普查（守恒）：
 # MomentApp 内裸式恰 5（选图 sheet ×4 独立
@@ -12468,7 +12559,9 @@ fi
 # 1（垫层）+ container 式恰 1（画布）。新
 # 增任何忽略点（尤其给某页根 ZStack 整体
 # 忽略——会击穿 SA78-5 前提式底条）须先
-# 登记普查表再改此锁。
+# 登记普查表再改此锁。（B11 普查：设置段
+# 内两式基线为 0、本锁「MomentApp 内」口
+# 径不变，判外不随迁。）
 if [ "$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC")" = 5 ] \
    && [ "$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$SRC")" = 1 ] \
    && [ "$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift)" = 1 ] \
@@ -12483,7 +12576,9 @@ fi
 # 红线）；顶 59 恰 2 为登记例外（编辑 •••
 # /导出面板的页眉几何和 7+46+6、安全区相
 # 对空间内的设计常量、非设备读数，见普
-# 查报告 §5）。
+# 查报告 §5）。（B11 普查：设置段内四式
+# 基线为 0、顶 59 段内亦 0，本锁口径不
+# 变，判外不随迁。）
 if [ "$(grep -c 'padding(.bottom, 34)' "$SRC")" = 0 ] \
    && [ "$(grep -c 'padding(.top, 47)' "$SRC")" = 0 ] \
    && [ "$(grep -c 'padding(.bottom, 59)' "$SRC")" = 0 ] \
@@ -12499,7 +12594,7 @@ fi
 # 位；前提的另一半（承载 ZStack 不整体忽
 # 略安全区）由 SA78-3 点位普查守恒。
 UNDOSEG=$(awk '/private var undoToast/{f=1} f{print} f&&/transition/{exit}' "$SRC")
-BTOASTSEG=$(awk '/if let toast = ui.toast/{f=1} f{print} f&&/if ui.confirmExport/{exit}' "$SRC")
+BTOASTSEG=$(awk '/if let toast = ui.toast/{f=1} f{print} f&&/if ui.confirmExport/{exit}' "$SETVIEWS")
 WDOGSEG=$(awk '/看门狗浮条（S8）：挂在开屏之上/{f=1} f{print} f&&/padding\(\.bottom, 16\)/{exit}' "$SRC")
 if [ "$(echo "$UNDOSEG" | grep -c 'padding(.bottom, 16)')" = 1 ] \
    && [ "$(echo "$UNDOSEG" | grep -c '根 ZStack 底即')" = 1 ] \
@@ -13445,10 +13540,10 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
-  ok "TM85-4 图面文件构建接线（50 遍 + imageface.o ×2 + primary 在位）"
+  ok "TM85-4 图面文件构建接线（51 遍 + imageface.o ×2 + primary 在位）"
 else
   bad "TM85-4 构建接线漂移（Face=$(grep -c 'MomentImageFace.swift' "$SH") o=$(grep -c 'imageface.o' "$SH")）"
 fi
@@ -13750,10 +13845,10 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 50 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 50 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50）"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 51 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51）"
 else
   bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -14226,11 +14321,13 @@ fi
 # blockviews primary 遍，基数 48→49（同式
 # 计数锁同步改判）。其后拆分 B10 增
 # editortext primary 遍，基数 49→50（同式
+# 计数锁同步改判）。其后拆分 B11 增
+# settings primary 遍，基数 50→51（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
-  ok "GS93-2 天气文件构建接线（50 遍 + weather.o ×2 + primary 在位）"
+  ok "GS93-2 天气文件构建接线（51 遍 + weather.o ×2 + primary 在位）"
 else
   bad "GS93-2 构建接线漂移（Weather=$(grep -c 'MomentWeather.swift' "$SH") o=$(grep -c 'weather.o' "$SH")）"
 fi
@@ -14319,10 +14416,11 @@ echo "[95] 文字大小 App 档机制锁（feat_text_size，用户 2026-11-29 �
 # 辑/图片承载 2，定义恰一。
 # TS95-3 阶梯守恒：FontHub.ladder 标准 7 档
 # 顺序全列、无障碍档不入。
-# TS95-4 设置行接线：MomentApp 只留落点
-# TextSizeRow() 恰一、旧静态行两键在主 App
-# 归零（已迁新文件）；展开动画/归位写/设置
-# 跳转三接线在新文件在位。
+# TS95-4 设置行接线：落点 TextSizeRow() 恰
+# 一（拆分 B11 后随 SettingsView 迁 Moment
+# Settings.swift，改自该文件计）、旧静态行
+# 两键在主 App 归零（已迁新文件）；展开动
+# 画/归位写/设置跳转三接线在新文件在位。
 # TS95-5 控件固定度量：滑杆控件段内零缩放派
 # 生（喂点/工厂/缩放调用皆无）+ 高度钉 58 +
 # 滑杆→hub 写链在段内。
@@ -14342,6 +14440,7 @@ for path in sorted(glob.glob("*.swift")):
 ff = texts.get("MomentFontFactory.swift", "")
 ts = texts.get("MomentTextSize.swift", "")
 app = texts.get("MomentApp.swift", "")
+stv = texts.get("MomentSettings.swift", "")
 sh = open("build-app2.sh", encoding="utf-8").read()
 
 def seg(text, start_pat, oc="{", cc="}"):
@@ -14406,7 +14505,7 @@ if any(p < 0 for p in pos) or pos != sorted(pos) \
         or ".accessibility" in lad:
     problems.append("ladder drift: %s" % lad[:120])
 # TS95-4
-if app.count("TextSizeRow()") != 1:
+if stv.count("TextSizeRow()") != 1:
     problems.append("settings row anchor != 1")
 if app.count("settings.font_size") != 0 \
         or app.count("settings.font_system_note") != 0:
@@ -14445,8 +14544,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 50:
-    problems.append("build passes != 50")
+if sh.count("MomentTextSize.swift") != 51:
+    problems.append("build passes != 51")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -14458,7 +14557,7 @@ print("TS95 OK")
 PYEOF
 )
 if [ "$TS95OUT" = "TS95 OK" ]; then
-  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 50 遍"
+  ok "TS95-1..7 覆盖单点（引用面两文件/写点恰一/落盘两写）+ 宿主 trait 同步（1+2）+ 阶梯 7 档守恒 + 设置行落点与三接线 + 控件零派生（高钉 58）+ 五语 11 键 + 构建 51 遍"
 else
   bad "TS95 文字大小 App 档漂移：$TS95OUT"
 fi
@@ -14485,10 +14584,10 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'export.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
-  ok "GS96-2 导出文件构建接线（50 遍 + export.o ×2 + primary 在位）"
+  ok "GS96-2 导出文件构建接线（51 遍 + export.o ×2 + primary 在位）"
 else
   bad "GS96-2 构建接线漂移（Export=$(grep -c 'MomentExport.swift' "$SH") o=$(grep -c 'export.o' "$SH")）"
 fi
@@ -14515,10 +14614,10 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
-  ok "GS98-2 视频文件构建接线（50 遍 + video.o ×2 + primary 在位）"
+  ok "GS98-2 视频文件构建接线（51 遍 + video.o ×2 + primary 在位）"
 else
   bad "GS98-2 构建接线漂移（Video=$(grep -c 'MomentVideoViews.swift' "$SH") o=$(grep -c 'video.o' "$SH")）"
 fi
@@ -14543,10 +14642,10 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
-  ok "GS99-2 图片页文件构建接线（50 遍 + imgpage.o ×2 + primary 在位）"
+  ok "GS99-2 图片页文件构建接线（51 遍 + imgpage.o ×2 + primary 在位）"
 else
   bad "GS99-2 构建接线漂移（ImgPage=$(grep -c 'MomentImagePage.swift' "$SH") o=$(grep -c 'imgpage.o' "$SH")）"
 fi
@@ -14575,10 +14674,10 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
-  ok "GS100-2 诊断管线文件构建接线（50 遍 + diag.o ×2 + primary 在位）"
+  ok "GS100-2 诊断管线文件构建接线（51 遍 + diag.o ×2 + primary 在位）"
 else
   bad "GS100-2 构建接线漂移（Diag=$(grep -c 'MomentDiag.swift' "$SH") o=$(grep -c 'diag\.o' "$SH")）"
 fi
@@ -14603,10 +14702,10 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
-  ok "GS101-2 诊断页文件构建接线（50 遍 + diagview.o ×2 + primary 在位）"
+  ok "GS101-2 诊断页文件构建接线（51 遍 + diagview.o ×2 + primary 在位）"
 else
   bad "GS101-2 构建接线漂移（DiagView=$(grep -c 'MomentDiagView.swift' "$SH") o=$(grep -c 'diagview\.o' "$SH")）"
 fi
@@ -14632,10 +14731,10 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
-  ok "GS102-2 行内标记文件构建接线（50 遍 + marks.o ×2 + primary 在位）"
+  ok "GS102-2 行内标记文件构建接线（51 遍 + marks.o ×2 + primary 在位）"
 else
   bad "GS102-2 构建接线漂移（Marks=$(grep -c 'MomentMarks.swift' "$SH") o=$(grep -c 'marks\.o' "$SH")）"
 fi
@@ -14661,10 +14760,10 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
-  ok "GS103-2 语言文件构建接线（50 遍 + lang.o ×2 + primary 在位）"
+  ok "GS103-2 语言文件构建接线（51 遍 + lang.o ×2 + primary 在位）"
 else
   bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c 'lang\.o' "$SH")）"
 fi
@@ -14690,10 +14789,10 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
-  ok "GS104-2 媒体解码文件构建接线（50 遍 + mediadecode.o ×2 + primary 在位）"
+  ok "GS104-2 媒体解码文件构建接线（51 遍 + mediadecode.o ×2 + primary 在位）"
 else
   bad "GS104-2 构建接线漂移（MDEC=$(grep -c 'MomentMediaDecode.swift' "$SH") o=$(grep -c 'mediadecode\.o' "$SH")）"
 fi
@@ -14739,10 +14838,10 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
-  ok "GS105-2 令牌文件构建接线（50 遍 + tokens.o ×2 + primary 在位）"
+  ok "GS105-2 令牌文件构建接线（51 遍 + tokens.o ×2 + primary 在位）"
 else
   bad "GS105-2 构建接线漂移（TOKENS=$(grep -c 'MomentTokens.swift' "$SH") o=$(grep -c 'tokens\.o' "$SH")）"
 fi
@@ -14780,10 +14879,10 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
-  ok "GS106-2 Md 文件构建接线（50 遍 + mdviews.o ×2 + primary 在位）"
+  ok "GS106-2 Md 文件构建接线（51 遍 + mdviews.o ×2 + primary 在位）"
 else
   bad "GS106-2 构建接线漂移（MDVIEWS=$(grep -c 'MomentMdViews.swift' "$SH") o=$(grep -c 'mdviews\.o' "$SH")）"
 fi
@@ -14819,10 +14918,10 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
-  ok "GS107-2 块视图文件构建接线（50 遍 + blockviews.o ×2 + primary 在位）"
+  ok "GS107-2 块视图文件构建接线（51 遍 + blockviews.o ×2 + primary 在位）"
 else
   bad "GS107-2 构建接线漂移（BVIEWS=$(grep -c 'MomentBlockViews.swift' "$SH") o=$(grep -c 'blockviews\.o' "$SH")）"
 fi
@@ -14844,13 +14943,51 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 50 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 51 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
-  ok "GS108-2 编辑器文本文件构建接线（50 遍 + editortext.o ×2 + primary 在位）"
+  ok "GS108-2 编辑器文本文件构建接线（51 遍 + editortext.o ×2 + primary 在位）"
 else
   bad "GS108-2 构建接线漂移（ETEXT=$(grep -c 'MomentEditorText.swift' "$SH") o=$(grep -c 'editortext\.o' "$SH")）"
 fi
 
+echo "[109] 上帝文件拆分 B11（refactor_godfile_split：段 37–42 设置族整段迁 MomentSettings.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
+# GS109-1 迁出单点 + 原文件零残留：段内六锚
+# 符号在 $SRC 恒零、在 $SETVIEWS 恒恰一（回
+# 迁或复制第二份皆红）。WeatherView 去向定
+# 判：随设置族入本文件（设置页导航引用与各
+# 子页同列、文案全走 settings.* 键、骨架用
+# 设置原子；与 MomentWeather.swift 仅服务
+# 消费关系，与 BackupView 消费备份引擎同
+# 型——计划文档 B11 记录）。
+if [ "$(grep -c 'struct CompactTitle' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct CompactTitle' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct SettingsView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct SettingsView' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct BackupView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct BackupView' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct GesturesView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct GesturesView' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct WeatherView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct WeatherView' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct LanguageView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct LanguageView' "$SETVIEWS")" = 1 ]; then
+  ok "GS109-1 设置族单点落位（原文件段锚零残留 + 新文件定义恰一）"
+else
+  bad "GS109-1 拆分落位漂移（SRC SettingsView 定义=$(grep -c 'struct SettingsView' "$SRC") SETVIEWS=$(grep -c 'struct SettingsView' "$SETVIEWS")）"
+fi
+# GS109-2 构建接线：新文件全遍登记（50 遍次
+# 级输入 + 自有 primary 遍 = 51）+ settings
+# .o 恰 2（自有遍产出 + 主链接行）+ primary
+# 在位（集合对账本体在 DT46-6，本锁只守计
+# 数面）。
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 51 ] \
+   && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
+  ok "GS109-2 设置族文件构建接线（51 遍 + settings.o ×2 + primary 在位）"
+else
+  bad "GS109-2 构建接线漂移（SETVIEWS=$(grep -c 'MomentSettings.swift' "$SH") o=$(grep -c '"$OUT/settings.o"' "$SH")）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][98][99][100][101][102][103][104][105][106][107][108][109])"; else echo "FAIL"; exit 1; fi

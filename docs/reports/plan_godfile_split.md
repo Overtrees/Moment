@@ -81,7 +81,7 @@ verify 红集对账零新红）。
 - B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。（已落，记录见四之十）
 - B10：段 6 编辑器文本族 → MomentEditorText.swift。中。（已落，记录见四之十一）
 - B11：段 37–42 设置族 → MomentSettings.swift（段 41 WeatherView 去向
-  本批定：并入设置文件或天气二期）。中。
+  本批定：并入设置文件或天气二期）。中。（已落，记录见四之十二）
 - B12：段 2+3+4 数据层 → MomentLibrary.swift。高（Library 消费面最广、
   桥直读，单独成批且只做这一件事）。
 - B13：段 18+19+20+21 编辑器视图族 → MomentEditorView.swift。高。
@@ -827,6 +827,119 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   基线与首跑/复跑/负对照/终跑输出全量留存），未用 /tmp
   承载证据件（/tmp 仅作文件头临时拼接、即用即弃）。
 
+## 四之十二、B11 落地记录（分支 refactor/godfile-split-b11，基线 8e32ed1）
+
+- 段界（符号锚）：段 37–42 = 基线 MomentApp.swift 第
+  15556–17296 行（起于「子页骨架」节注释、终于
+  LanguageView 闭合），共 1,741 行，sha256
+  `bcab41d6f0c52e85b930a16df6926756fbdaae56b035cdb3c1a177bedf3c99af`。
+  段内顶层声明恰 11 个：CompactTitle / ChromeView /
+  SectionHeader / BackupSectionTitle / SetRow / BackupRow /
+  SettingsView / BackupView / GesturesView / WeatherView /
+  LanguageView（嵌套 BackupUI、SettingsNav、Sub、Toast、
+  WeatherKeyEditor、Field 随行）。
+- WeatherView 去向定判：**随设置族入 MomentSettings.swift**。
+  普查证据：SettingsView 段内导航引用 WeatherView ×2、与各
+  设置子页同列；其全部文案走 settings.weather* 键 11 处；
+  骨架用设置原子 ChromeView + settingsContentFrame；嵌套
+  WeatherKeyEditor 随行；对 WeatherService 的引用仅
+  customKey / invalidateAfterKeyChange 消费关系（与
+  BackupView 消费备份引擎同型），MomentWeather.swift 为
+  纯服务、无视图——与设置族的耦合显著强于与服务文件。
+- 搬移恒等：新文件 MomentSettings.swift 1,753 行 = 文件头
+  12 行（沿革注释 + import Foundation/SwiftUI/UIKit）+ 段
+  原文 1,741 行，尾 1741 行 sha256 与段哈希逐值恒等；
+  MomentApp.swift 18,202 → 16,460 行，git diff 纯删 1,742
+  行（段 1,741 + 接缝空行 1）、零新增，接缝 = ListView
+  闭合 + 空行 + @main。
+- 构建登记：build-app2.sh 纯插入 104 行、零删改（2,898 →
+  3,002 行）——全 50 主遍次级输入各加 MomentSettings.swift
+  一行、自有 primary 遍（settings.o）、主链接行加
+  settings.o；各文件提及数齐 51。登记教训：
+  MomentLiveOpsAttributes.swift 同名 primary 既是主遍
+  （全量输入集）又是小组件遍（2 文件输入集）——widget 遍
+  判别须以输入集为准、不得以 primary 名为准（首版脚本按名
+  排除误伤主遍、计数 49/50 当场抓回）。
+- verify 改判总账（新文件变量 SETVIEWS，定义块置 ETEXT
+  之后，变量名已普查无同名覆盖）：
+  - 计数锁 50→51 共 25 个条件位：B16-23（BridgeRestore）、
+    E47-8、X50-7 ×2、SB-2 ×4、PD71-4、PD72-3、TM85-4、
+    CS88、GS93-2、TS95-7（python）、GS96-2/GS98-2/GS99-2/
+    GS100-2/GS101-2/GS102-2/GS103-2/GS104-2/GS105-2/
+    GS106-2/GS107-2/GS108-2；带当前基数的 ok 串同步改判，
+    CS88/GS93-2/TS95-7 沿革链续 B11 句；E47-8「35」、
+    X50-7「各 37」为历史沿革数字不动；`-ge` 型下限锁
+    （LiveOps/SvgRaster/Permissions 等）不受影响。
+  - 取段改指 $SRC → $SETVIEWS：LV、SV、SHDR、BV、BV2、
+    WV、SV2、CT30、BV36、BV40、SHT40、BTOASTSEG、
+    PFSEG_SET/BAK/GES/WEA/LAN、CHROME（SA78-1）；直查改
+    指：[1] 版本串 v_sw、[10] G 组序五行、S3/S6、W18-1
+    四腿、B16-7 三腿、PC44-6 三腿、U68-6 两腿、SR-3
+    python argv、TS95-4 落点计数（改自新文件计）。
+  - 尾锚随迁（段留 $SRC、尾锚原指段内符号）：LV13、[30]
+    LV、EMP30、PFSEG_HOME、I5 python ListView 块、F30-25
+    python——尾锚一律改 /^@main/（基线文件内恰一处）。
+  - $CODE 派生面重定义：$SRC + $SETVIEWS 两文件去注释行
+    拼接（段只是换文件、内容恒等），保 [2] 工具链禁区与
+    W18-2 对天气面的牙口；段内全部 $CODE 计数消费模式
+    基线为 0、计数不变（已逐一实查）。
+  - 合计改判（同行算术和式）：W18-8 调用合计（$SETVIEWS
+    项替换 $SRC 项、总量恒 8）、SA78-1 调用普查文件表扩
+    至六文件（恒 9）、SA78-2 底读/顶读合计各加 $SETVIEWS
+    项（恒 10 / 恒 0）、R31-2 panel 合计恒 3、R31-3 pill
+    合计恒 15、R31-8 Circle 合计恒 8、IPAD39-1 600 合计
+    恒 2、IPAD39-6 toast 引用合计恒 2、IPAD39-7
+    fileImporter 合计 ≥2、IPAD39-8 46 方合计恒 8、DM45-2
+    onAccent 合计恒 5、DT46-5 封顶出现次合计恒 9、DT36-3
+    frame(height: 44) 零残留腿扩两文件合计、BK40-2
+    stagedStats 零残留腿扩两文件合计。
+  - 分项改指：DT36-2 八 spec 拆两组——设置族四位点
+    （min(f16, 24)/min(f17, 28)/min(f15, 28)/min(f25,
+    25)，段内各恰一）改自 $SETVIEWS 计数，余四位点留
+    $SRC。
+  - 普查面扩读：DT46-6 扫描面 argv 增 $SETVIEWS（切片
+    [4:7]→[4:8]，段内 fontHub 观察点恰 11、want_obs 名集
+    不变）；DT46-7 argv 增 $SETVIEWS（13→14 文件、切片
+    [1:14]→[1:15]，want_tot 尾加 0——段内 @ScaledMetric
+    恰 0、scaledSize 派生 32 与 want 逐名守恒）。
+  - 负腿防假绿：[4] meta 写死负腿与 M8 零残留腿扩查两
+    文件（折入原 grep 行多文件形，PD73 PRES 不增、棘轮
+    1408 不动——首跑 PRES 1410 系两腿各增一行 grep -q
+    所致，折回后复原）。
+  - 判外注记：SA78-3 / SA78-4——段内其全部模式基线为 0
+    且 SA78-3 注释明定「MomentApp 内」口径，两锁不动、
+    判外理由已注于各锁注释。
+  - BK40 归属纠正：STG40/CSI40 留 $SRC——stageImport /
+    commitStagedImport 定义是 Library 方法（基线 1950 /
+    2003 行）、不在段内，段内仅调用点（普查一度误判、
+    以定义锚实查纠正）。
+- 补规三机械扫掠：基线 verify 字面模式 805 条（壳正则 +
+  定串 + python 字面面），新 $SRC 计数下降 50 条、union
+  （$SRC+$SETVIEWS）全部复原（唯一差 = 注释剔除模式本
+  身计入新文件头注释行，属预期）；下降条逐一对账至上列
+  改指/合计/取段消费/判外。首跑 817 ✓ / 19 ✗，预期外红
+  13 格（R31-2/R31-3/R31-8、IPAD39-1/6/7/8、PC44-6、
+  DM45-2、DT46-5、U68-6、PD73-1、TS95）逐格按上账处置
+  后全绿。
+- 新组 [109] GS109：-1 设置族迁出单点 + 原文件零残留
+  （六锚 $SRC 恒 0 / $SETVIEWS 恒 1）、-2 构建接线
+  （51 遍 + settings.o ×2 + primary 在位）；ALL PASS
+  清单同步增 [109]。
+- 双跑对账：基线（B10 worktree）828 ✓ / 6 ✗（产物缺失类
+  环境红）→ B11 终跑 830 ✓ / 6 ✗；红集逐字一致，绿差集
+  恰 = GS109 新组 2 绿，棘轮同值 CNT=406 / FLOOR=34 /
+  PRES=1408；终跑双跑输出逐字一致。
+- 负对照两件（落码后文件副本突变、副本还原后 sha256 复
+  验恒等）：SettingsView 桩回植 $SRC → GS109-1 恰红
+  （829 ✓）；摘一遍 MomentSettings.swift 次级登记
+  （51→50）→ GS109-2 + DT46-6 恰红（828 ✓）。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+- 操作注记：本批备份与各跑输出按补规六置持久目录
+  ~/workspace/.scratch/b11（落码前三文件备份、段文本与
+  六分块、基线/首跑/复跑/负对照/终跑输出、扫掠脚本与
+  结果、落码后 sha 清单全量留存）。
+
 ## 五、留账
 
 - B16-24 外部红：本批 pre/post 两跑之间，仓外连接器
@@ -838,5 +951,5 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
 - Swift 真编译归下一批组版 tree smoke（本机无工具链）：本批以
   段哈希 + 结构锁 + DT46-6 集合对账为等价证据，组版时若编译红
   先回读本计划四的落点定性。
-- WeatherView（段 41）仍在 MomentApp.swift：与服务分居两文件为
-  过渡态，B11 排批时定去向。
+- WeatherView（段 41）去向已由 B11 定判并落：随设置族入
+  MomentSettings.swift（定判证据见四之十二），本条销账。
