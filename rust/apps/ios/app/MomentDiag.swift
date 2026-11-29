@@ -561,9 +561,24 @@ final class DiagLog: ObservableObject {
         persist()
     }
 
+    /// 落盘串行队列（audit_full_20261129 G-13）：
+    /// 记行写盘每节流窗在主线程全量编码 today 环
+    /// （≤2000 条）+ 原子写，属周期性主线程卡顿
+    /// 源。现记行出口改快照值传递 + 本队列后台串
+    /// 行写；结构出口 persist() 与 flushNow 在
+    /// 写/返回前先 drain 本队列——写序（先记行
+    /// 后结构）与 flushNow 的同步耐久口径不变。
+    private let persistQueue = DispatchQueue(
+        label: "moment.diag.persist", qos: .utility)
+
+    private func drainPersistQueue() {
+        persistQueue.sync {}
+    }
+
     /// 双文件同写（结构出口专用）：today 与
     /// archives 一起落盘，磁盘恒为一致快照。
     private func persist() {
+        drainPersistQueue()
         write(today, to: todayPath)
         write(archives, to: archivePath)
     }
@@ -572,7 +587,11 @@ final class DiagLog: ObservableObject {
     /// 写出口是结构 flush（guard 辖区）——这是 R3
     /// 真隔离的落点。
     private func persistToday() {
-        write(today, to: todayPath)
+        let snapshot = today
+        let path = todayPath
+        persistQueue.async { [weak self] in
+            self?.write(snapshot, to: path)
+        }
     }
 
     /// 落盘节流（批 C，对 Web 1s 节流合并写口径）：
@@ -677,6 +696,10 @@ final class DiagLog: ObservableObject {
         let work = { [weak self] in
             guard let self else { return }
             self.schedulePersist(immediate: true)
+            // 同步耐久口径（G-13 改判后保持）：记
+            // 行写已移后台队列，本调用点（删除链等
+            // 破坏性变更前落盘）须等写实落才返回。
+            self.drainPersistQueue()
         }
         if Thread.isMainThread { work() }
         else { DispatchQueue.main.async(execute: work) }

@@ -1254,6 +1254,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-export-panel { max-height: calc(100dvh - env(safe-area-inset-top) - 7px - 46px - 6px - 8px); }
 .menu-inner { padding: 7px; }
 .menu-item { width: 100%; min-height: 50px; border: none; background: transparent; border-radius: var(--radius-17); display: flex; align-items: center; gap: 11px; padding: 8px 10px; color: var(--text-main); font-family: inherit; cursor: pointer; text-align: left; box-sizing: border-box; }
+/* 菜单项上距修饰（audit_full_20261129 F-2）：
+   layers.rs 两项原挂内联 margin-top:4px，迁
+   全局表修饰类、遵样式立规。 */
+.menu-item-spaced { margin-top: 4px; }
 .menu-item:hover { background: var(--fill-hover); }
 .menu-item:active { background: var(--fill-hover-strong); }
 .menu-item.dis { opacity: 0.3; cursor: default; }

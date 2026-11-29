@@ -2412,6 +2412,79 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§39 全面排查批 θ（audit_full_20261129：图片页标题截断 F-1 / 导出兜底 CSS 对齐 F-3 / 死令牌清零 F-4 / 内联样式迁移 + 普查棘轮 F-2）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §39 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+main = read("src/main.rs")
+# F-1：图片页标题呈现截断（前 12 字 + …），
+# IMGPAGE open 行仍记全名（title_full 克隆入
+# 打点闭包）。
+i = main.find("fn ImagePage(")
+seg = main[i:i + 5200] if i >= 0 else ""
+if "title_full" not in seg:
+    bad("F-1 title_full 缺失")
+if "title_full.chars().take(12)" not in seg:
+    bad("F-1 12 字截断缺失")
+if "let title = title_full.clone();" not in seg:
+    bad("F-1 打点全名路缺失")
+
+exp = read("src/editor/export.rs")
+if "8px 36px" in exp:
+    bad("F-3 导出兜底 CSS 36px 残留")
+if exp.count("margin:8px 0") < 2:
+    bad("F-3 导出兜底 margin 未对齐 8px 0")
+
+tok = read("styles/tokens.css")
+for t in ("--fs-body:", "--launch-bg:", "--launch-border:",
+          "--launch-filter:", "--diag-bg:", "--diag-fg:",
+          "--glass-bg:", "--blur-thin:", "--blur-regular:",
+          "--light-x:", "--light-y:"):
+    if t in tok:
+        bad("F-4 死令牌残留: " + t)
+
+# F-2 普查棘轮：各文件 style: " 出现数不得超
+# 过迁移后基数（只许减、减后随笔下调基数）；
+# 未登记文件基数 0。已迁落点类在位。
+ceil = {
+    "src/blocks.rs": 11,
+    "src/editor/layers.rs": 3,
+    "src/editor/render.rs": 2,
+    "src/errbadge.rs": 2,
+    "src/icons.rs": 1,
+    "src/list.rs": 13,
+    "src/main.rs": 11,
+    "src/settings.rs": 20,
+}
+for p in sorted(glob.glob(
+        os.path.join(web, "src/**/*.rs"), recursive=True)):
+    rel = os.path.relpath(p, web)
+    n = read(rel).count('style: "')
+    if n > ceil.get(rel, 0):
+        bad("F-2 内联样式普查增长: %s %d > %d"
+            % (rel, n, ceil.get(rel, 0)))
+if ".section-head-tight" not in read("styles/panels.css"):
+    bad("F-2 section-head-tight 落点缺失")
+if ".menu-item-spaced" not in read("styles/editor.css"):
+    bad("F-2 menu-item-spaced 落点缺失")
+if ".glass-search-input { width: 140px;" not in read("styles/base.css"):
+    bad("F-2 搜索输入全局规则缺失")
+
+if not fail:
+    print("✓ §39 图片页标题 12 字截断（Diag 记全名）+ 导出兜底 margin 对齐 + 死令牌 11 枚清零 + 内联样式 9 处迁全局表且普查棘轮在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

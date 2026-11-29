@@ -25,6 +25,12 @@ final class VideoHolder: ObservableObject {
     /// 与加载中不可分辨；现与 Diag 结果行成对
     /// 上屏（备源键变即复位）。
     @Published var failed = false
+    /// 无源态（audit_full_20261129 D-2）：块无
+    /// url/fileId 时旧形态落入与加载中同形的待
+    /// 播占位（可播假象、无文案）；现独立成态
+    /// 呈 media.video_no_src 文案面（Web 同形、
+    /// 五语键齐备）。备源键变即复位。
+    @Published var noSource = false
     /// 播放项失败观察句柄：键变重备时随新项
     /// 替换（旧句柄释放即注销观察）。
     var itemObservation: NSKeyValueObservation?
@@ -62,6 +68,9 @@ struct VideoBlockView: View {
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .largeTitle)
     private var f40: CGFloat = 40
+    // 无源/失败文案喂点（D-2/D-3）。
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
 
     var body: some View {
         Group {
@@ -75,9 +84,38 @@ struct VideoBlockView: View {
                     .aspectRatio(holder.aspect,
                                  contentMode: .fit)
                     .overlay {
-                        Image(systemName:
-                            Icons.videoBadgeExclamationmark)
-                            .font(FontFactory.font(size: f40, weight: .regular))
+                        VStack(spacing: 6) {
+                            Image(systemName:
+                                Icons.videoBadgeExclamationmark)
+                                .font(FontFactory.font(size: f40, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                            // 失败面文案 + 点按重试
+                            // （audit_full_20261129
+                            // D-3）：旧形态仅图标、无
+                            // 文案无重试，且 URL 源失
+                            // 败后 prepare 守卫恒挡、
+                            // 重进不自愈——失败面是死
+                            // 角。点按清备源键重走
+                            // prepare（与附件源 player
+                            // 为 nil 时可重备同口径）。
+                            Text(Lang.t("media.retry"))
+                                .font(FontFactory.font(size: f13, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        holder.preparedKey = nil
+                        prepare()
+                    }
+            } else if holder.noSource {
+                RoundedRectangle(cornerRadius: Radius.cardS)
+                    .fill(T.contentBg)
+                    .aspectRatio(holder.aspect,
+                                 contentMode: .fit)
+                    .overlay {
+                        Text(Lang.t("media.video_no_src"))
+                            .font(FontFactory.font(size: f13, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                     }
             } else if let player = holder.player {
@@ -124,8 +162,11 @@ struct VideoBlockView: View {
         // 兜底、失败态清、旧项观察随新项替换。
         holder.aspect = 16 / 9
         holder.failed = false
+        holder.noSource = false
         holder.itemObservation = nil
         guard let key else {
+            // 无源独立成态（D-2）：不再落入待播占位。
+            holder.noSource = true
             DiagLog.shared.logOnce(
                 "video:nosource", .info,
                 "VIDEO prepare nosource（视频块无源）")

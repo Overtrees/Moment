@@ -383,8 +383,15 @@ impl Store {
         };
 
         let tx = self.conn.transaction()?;
+        // 隔离键同事务清（audit_full_20261129
+        // E-9）：旧库的 quarantine_json 是旧数据
+        // 的坏行原文，换库后若不清，新库导出会
+        // 把旧库隔离原文随包外流、且与新库隔离
+        // 语义混淆。DELETE 只删该键，manifest/
+        // avatars/normalize 戳在下方同事务重写。
         tx.execute_batch(
-            "DELETE FROM memos; DELETE FROM attachments; DELETE FROM memos_fts;",
+            "DELETE FROM memos; DELETE FROM attachments; DELETE FROM memos_fts; \
+             DELETE FROM meta WHERE key = 'quarantine_json';",
         )?;
         for memo in &backup.memos {
             Self::insert_memo(&tx, memo)?;
@@ -587,29 +594,53 @@ impl Store {
         data: &[u8],
         name: Option<&str>,
     ) -> Result<()> {
-        self.conn.execute(
-            "INSERT INTO attachments (id, data) VALUES (?1, ?2)
-             ON CONFLICT(id) DO UPDATE SET data = excluded.data",
-            rusqlite::params![id, data],
-        )?;
-        if let Some(name) = name.filter(|n| !n.trim().is_empty()) {
+        // 既有 mime 先读出待合并（audit_full_
+        // 20261129 E-8）：旧形态登记名时以空串覆
+        // 盖既有 mime——经导入带 mime 的附件被原
+        // 生端重存/改名后 mime 静默丢失，导出与
+        // 按类型呈现随之降级。读在事务外先行
+        // （本库单写者纪律下无并发写窗口）。
+        let named = name.filter(|n| !n.trim().is_empty());
+        let manifest_json = if let Some(name) = named {
             let mut manifest = self
                 .meta("manifest_json")?
                 .and_then(|s| moment_core::manifest_parse_lenient(&s))
+                .unwrap_or_default();
+            let mime = manifest
+                .attachments
+                .get(id)
+                .map(|m| m.mime.clone())
                 .unwrap_or_default();
             manifest.attachments.insert(
                 id.to_string(),
                 moment_core::AttachmentMeta {
                     name: name.to_string(),
-                    mime: String::new(),
+                    mime,
                 },
             );
-            self.conn.execute(
+            Some(serde_json::to_string(&manifest)?)
+        } else {
+            None
+        };
+        // 两写同事务（E-8）：旧形态附件行与
+        // manifest 登记两次独立 execute，中途失
+        // 败/被杀即字节与名册半态（有字节查无名
+        // 或反之）。unchecked_transaction 与本
+        // 库 &self 写口径相容（单写者、无嵌套）。
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO attachments (id, data) VALUES (?1, ?2)
+             ON CONFLICT(id) DO UPDATE SET data = excluded.data",
+            rusqlite::params![id, data],
+        )?;
+        if let Some(manifest_json) = manifest_json {
+            tx.execute(
                 "INSERT OR REPLACE INTO meta (key, value) \
                  VALUES ('manifest_json', ?1)",
-                rusqlite::params![serde_json::to_string(&manifest)?],
+                rusqlite::params![manifest_json],
             )?;
         }
+        tx.commit()?;
         Ok(())
     }
 
@@ -1836,5 +1867,77 @@ mod snapshot_zip_domain_tests {
         // 不构成备忘复活面）。
         assert_eq!(pkg.backup.memos.len(), 1);
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod audit_full_tests {
+    use super::*;
+
+    /// E-8：put_attachment 登记新名时保留既有
+    /// mime；附件字节与名册同落。
+    #[test]
+    fn put_attachment_preserves_existing_mime() {
+        let store = Store::open_in_memory().unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO meta (key, value) \
+                 VALUES ('manifest_json', ?1)",
+                params![
+                    r#"{"version":1,"attachments":{"att1":{"name":"old.png","type":"image/png"}}}"#
+                ],
+            )
+            .unwrap();
+        store
+            .put_attachment("att1", b"bytes", Some("new.png"))
+            .unwrap();
+        let names = store.attachment_names().unwrap();
+        assert_eq!(
+            names.get("att1").map(|s| s.as_str()),
+            Some("new.png")
+        );
+        let raw = store.get_meta("manifest_json").unwrap().unwrap();
+        let m = moment_core::manifest_parse_lenient(&raw).unwrap();
+        assert_eq!(m.attachments["att1"].mime, "image/png");
+        // 无名写入不扰动名册、mime 仍在。
+        store.put_attachment("att1", b"bytes2", None).unwrap();
+        let raw2 = store.get_meta("manifest_json").unwrap().unwrap();
+        let m2 = moment_core::manifest_parse_lenient(&raw2).unwrap();
+        assert_eq!(m2.attachments["att1"].mime, "image/png");
+        assert_eq!(m2.attachments["att1"].name, "new.png");
+    }
+
+    /// E-9：换库同事务清旧库隔离原文，新库导出
+    /// 不再随包外流旧隔离。
+    #[test]
+    fn swap_library_clears_quarantine() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO meta (key, value) \
+                 VALUES ('quarantine_json', '[{\"id\":123}]')",
+                [],
+            )
+            .unwrap();
+        let backup = moment_core::BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: Vec::new(),
+            avatars: None,
+        };
+        let manifest = moment_core::Manifest::default();
+        store
+            .swap_library(
+                &backup,
+                &manifest,
+                None,
+                moment_core::BackupStats::default(),
+            )
+            .unwrap();
+        assert!(
+            store.get_meta("quarantine_json").unwrap().is_none()
+        );
     }
 }

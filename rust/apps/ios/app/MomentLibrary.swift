@@ -1202,17 +1202,51 @@ final class Library: ObservableObject {
                     // 此处再经 writeBlocked 双保险。
                     if !self.writeBlocked("seed") {
                         self.launchMark(LaunchStep.seed)
+                        // 逐篇容错（audit_full_
+                        // 20261129 E-6）：旧形态任一
+                        // upsert 抛错整支走 load
+                        // catch——guide 已入、welcome
+                        // 抛错时下次启动只走 demo 补
+                        // 入支，缺篇永不补。改逐篇记
+                        // 败整轮收口：全成才落补入标
+                        // 记（本库种子自带 demo 5 条、
+                        // 用户日后删条不复活，见
+                        // backfillDemoSeeds）；有败落
+                        // incomplete 旗，下次启动走
+                        // 全量修复支补齐。
+                        var seedFailures = 0
                         for m in Self.seedMemos {
-                            try lib.upsertMemoJson(json: m)
+                            do {
+                                try lib.upsertMemoJson(json: m)
+                            } catch {
+                                seedFailures += 1
+                                DiagLog.shared.log(.error,
+                                    "SEED first fill failed:"
+                                    + " \(error)")
+                            }
                         }
                         for m in Self.demoSeedMemos(now: Date()) {
-                            try lib.upsertMemoJson(json: m)
+                            do {
+                                try lib.upsertMemoJson(json: m)
+                            } catch {
+                                seedFailures += 1
+                                DiagLog.shared.log(.error,
+                                    "SEED first fill failed:"
+                                    + " \(error)")
+                            }
                         }
-                        // 补入标记同置：本库种子自带
-                        // demo 5 条、无需再补（用户日后
-                        // 删条不复活，见 backfillDemoSeeds）。
-                        UserDefaults.standard.set(
-                            true, forKey: Self.demoBackfillKey)
+                        if seedFailures == 0 {
+                            UserDefaults.standard.set(
+                                true,
+                                forKey: Self.demoBackfillKey)
+                        } else {
+                            UserDefaults.standard.set(
+                                true,
+                                forKey: Self.seedIncompleteKey)
+                            DiagLog.shared.log(.error,
+                                "SEED first fill incomplete"
+                                + " failures=\(seedFailures)")
+                        }
                     }
                 } else if !UserDefaults.standard.bool(
                     forKey: Self.demoBackfillKey) {
@@ -1220,13 +1254,31 @@ final class Library: ObservableObject {
                     // 量库（旧种子库只有 guide/welcome
                     // 等）按 id 缺失才插；标记在补入完
                     // 成后落（抛错则不落、下次启动重试）。
+                    // 首灌未竟（incomplete 旗在位）改走
+                    // 全量修复支：基础种子同纳入按 id
+                    // 补齐，补齐后清旗（E-6）。
                     if !self.writeBlocked("seed") {
-                        let inserted = try Self.backfillDemoSeeds(
-                            lib: lib, now: Date())
-                        if inserted > 0 {
-                            DiagLog.shared.log(.info,
-                                "SEED demo backfill inserted="
-                                + "\(inserted)")
+                        if UserDefaults.standard.bool(
+                            forKey: Self.seedIncompleteKey) {
+                            let inserted =
+                                try Self.backfillAllSeeds(
+                                    lib: lib, now: Date())
+                            if inserted > 0 {
+                                DiagLog.shared.log(.info,
+                                    "SEED repair inserted="
+                                    + "\(inserted)")
+                            }
+                            UserDefaults.standard.removeObject(
+                                forKey: Self.seedIncompleteKey)
+                        } else {
+                            let inserted =
+                                try Self.backfillDemoSeeds(
+                                    lib: lib, now: Date())
+                            if inserted > 0 {
+                                DiagLog.shared.log(.info,
+                                    "SEED demo backfill inserted="
+                                    + "\(inserted)")
+                            }
                         }
                         UserDefaults.standard.set(
                             true, forKey: Self.demoBackfillKey)
@@ -1554,20 +1606,25 @@ final class Library: ObservableObject {
 
     /// 撤销最近一篇待删：摘标落盘 + 回列表（到期
     /// 任务以待删集在册与否校验，摘除后自动作废）。
+    /// 摘标落盘是撤销的耐久前提（audit_full_
+    /// 20261129 E-1）：先落盘成功才摘登记/取消计
+    /// 时/回列表，失败整支中止——旧形态裸调用吞
+    /// 返回值，落盘失败时盘上 deletedAt 仍在而会
+    /// 话内已「撤销」，下次启动再水化按过期真删，
+    /// 用户以为已撤销的篇被静默删掉。与 softRemove
+    /// 的落盘失败中止同口径。
     func undoDeletion() {
         if writeBlocked("delete") { return }
         guard let target = pendingDeletion else { return }
+        var it = target
+        it.raw.removeValue(forKey: "deletedAt")
+        guard persistDeletionMark(it, atMs: nil)
+        else { return }
         deletionWorks[target.id]?.cancel()
         deletionWorks[target.id] = nil
         pendingDeletions[target.id] = nil
-        var it = target
-        it.raw.removeValue(forKey: "deletedAt")
-        persistDeletionMark(it, atMs: nil)
         memos.append(it)
-        memos.sort {
-            if $0.pinned != $1.pinned { return $0.pinned }
-            return $0.updatedAt > $1.updatedAt
-        }
+        memos.sort(by: Self.memoOrder)
         touchMemos()
         // 撤销结果行（fix_consecutive_delete_
         // crash：删除链全程可稽——tap/落盘/定删/
@@ -1622,10 +1679,17 @@ final class Library: ObservableObject {
                         afterMs: Self.undoWindowMs)
             return
         }
-        pendingDeletions[id] = nil
+        // 登记只在真删成功后摘除（audit_full_
+        // 20261129 E-2）：旧形态先摘登记后执行，
+        // removeMemo 失败时篇落「不在列表、不在待
+        // 删集、标记在盘」的会话内悬空态（撤销无
+        // 门、导出又被在盘标记排除），仅重启再水
+        // 化可收口。失败/库未开两路保留登记并重
+        // arm 整窗自愈，与只读拦截分支同形。
         if let lib {
             do {
                 try lib.removeMemo(id: id)
+                pendingDeletions[id] = nil
                 DiagLog.shared.log(.info,
                     "备忘已删除（撤销窗口结束）"
                     + "id=\(id)")
@@ -1636,20 +1700,71 @@ final class Library: ObservableObject {
             } catch {
                 DiagLog.shared.log(.error,
                     "删除失败 id=\(id): \(error)")
+                armDeletion(id: id, armedAtMs: armedAtMs,
+                            afterMs: Self.undoWindowMs)
             }
         } else {
             DiagLog.shared.log(.error,
                 "删除失败（库未打开）id=\(id)")
+            armDeletion(id: id, armedAtMs: armedAtMs,
+                        afterMs: Self.undoWindowMs)
         }
+    }
+
+    /// 列表序单点（audit_full_20261129 B-9）：置顶
+    /// 优先、其余按 updatedAt 的解析时刻降序。旧形
+    /// 态按 ISO 字符串字面降序——带/不带毫秒、Z 与
+    /// 时区偏移混排时字符串序 ≠ 时间序（导入/Web
+    /// 同步数据格式不齐即触发，归组与组内序同吃此
+    /// 序）。解析失败回退字符串比较兜底（相对序仍
+    /// 确定）。parse 与撤销回列表共用此点。
+    static func memoOrder(_ a: MemoItem,
+                          _ b: MemoItem) -> Bool {
+        if a.pinned != b.pinned { return a.pinned }
+        let da = Clock.parseISO(a.updatedAt)
+        let db = Clock.parseISO(b.updatedAt)
+        if let da, let db, da != db { return da > db }
+        return a.updatedAt > b.updatedAt
+    }
+
+    /// 无 id 记录的确定性身份（audit_full_20261129
+    /// B-10）：旧形态每次 load 随机 UUID——行身份、
+    /// 待删集、注册表键全部漂移，落盘即换篇。改按
+    /// 内容（排序键序列化）的 FNV-1a 哈希派生：同
+    /// 内容恒同 id、跨重载稳定。
+    static func derivedId(for memo: [String: Any])
+        -> String {
+        guard let data = try? JSONSerialization.data(
+            withJSONObject: memo, options: [.sortedKeys]),
+              let s = String(data: data, encoding: .utf8)
+        else { return "det-0" }
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in s.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return "det-\(String(hash, radix: 16))"
     }
 
     /// 双形兼容：现行包装形 {"memos":[...],
     /// "quarantined":n} 与旧数组形（隔离数恒 0）。
+    /// 本体解析失败按空集收口（显示面口径）；须区
+    /// 分失败与真空的消费方走 parseStrict。
     static func parse(_ json: String)
         -> (items: [MemoItem], quarantined: Int) {
+        parseStrict(json) ?? ([], 0)
+    }
+
+    /// parse 的可失败形（audit_full_20261129
+    /// E-7）：JSON 本体解析失败返回 nil，与真空库
+    /// 分开。backfillDemoSeeds 旧形态吃 parse 的
+    /// 「失败即空集」，existing 恒空 → 5 篇种子全量
+    /// upsert 覆盖用户已改的 demo 篇（静默回滚）。
+    static func parseStrict(_ json: String)
+        -> (items: [MemoItem], quarantined: Int)? {
         guard let data = json.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(
-                with: data) else { return ([], 0) }
+                with: data) else { return nil }
         let arr: [[String: Any]]
         var quarantined = 0
         if let wrap = obj as? [String: Any],
@@ -1659,11 +1774,12 @@ final class Library: ObservableObject {
         } else if let a = obj as? [[String: Any]] {
             arr = a
         } else {
-            return ([], 0)
+            return nil
         }
         var items = arr.map { m in
             MemoItem(
-                id: m["id"] as? String ?? UUID().uuidString,
+                id: m["id"] as? String
+                    ?? Self.derivedId(for: m),
                 title: m["title"] as? String ?? "",
                 pinned: m["pinned"] as? Bool ?? false,
                 createdAt: m["createdAt"] as? String ?? "",
@@ -1672,10 +1788,7 @@ final class Library: ObservableObject {
                     .map { BlockState(node: $0) },
                 raw: m)
         }
-        items.sort {
-            if $0.pinned != $1.pinned { return $0.pinned }
-            return $0.updatedAt > $1.updatedAt
-        }
+        items.sort(by: Self.memoOrder)
         return (items, quarantined)
     }
 
@@ -1733,10 +1846,7 @@ final class Library: ObservableObject {
         if !notice.isEmpty { notice = "" }
         if let idx = memos.firstIndex(where: { $0.id == it.id }) {
             memos[idx] = it
-            memos.sort {
-                if $0.pinned != $1.pinned { return $0.pinned }
-                return $0.updatedAt > $1.updatedAt
-            }
+            memos.sort(by: Self.memoOrder)
             touchMemos()
         }
     }
@@ -2043,7 +2153,19 @@ final class Library: ObservableObject {
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = TimeZone(secondsFromGMT: 0)
         f.dateFormat = "yyyy-MM-dd"
-        let path = dir + "/此刻备份_\(f.string(from: Date())).zip"
+        // 文件名带时分秒（audit_full_20261129
+        // C-3/E-14）：旧形态日粒度——同日两次导出
+        // 同名覆写（先导出已分享/已存档的那份被
+        // 悄悄换内容），且 exports 目录只增不减。
+        // 现名含时刻、同日多份并存，成功出口再按
+        // 名序（= 时序）只保留最近 3 份回收旧包。
+        let tf = DateFormatter()
+        tf.calendar = Calendar(identifier: .gregorian)
+        tf.timeZone = TimeZone(secondsFromGMT: 0)
+        tf.dateFormat = "HHmmss"
+        let now = Date()
+        let path = dir + "/此刻备份_\(f.string(from: now))"
+            + "-\(tf.string(from: now)).zip"
         // lib == nil 守卫（批 A）：旧路 try lib?. 可选
         // 链不抛错、直落成功分支记 ok 并返回不存在的
         // 文件 URL——开库失败时救援导出恰不可用。
@@ -2066,6 +2188,28 @@ final class Library: ObservableObject {
                      detail: url.lastPathComponent)
             DiagLog.shared.log(.info,
                 "导出备份 \(url.lastPathComponent)")
+            // 旧包回收（C-3）：同前缀 zip 按名序
+            // 保留最近 3 份（含本份），余者删除；
+            // 回收失败不扰导出成败、只记一行。
+            let fm = FileManager.default
+            let names = ((try? fm.contentsOfDirectory(
+                atPath: dir)) ?? [])
+                .filter { $0.hasPrefix("此刻备份_")
+                    && $0.hasSuffix(".zip") }
+                .sorted()
+            if names.count > 3 {
+                var pruned = 0
+                for old in names.dropLast(3) {
+                    if (try? fm.removeItem(
+                        atPath: dir + "/" + old)) != nil {
+                        pruned += 1
+                    }
+                }
+                if pruned > 0 {
+                    DiagLog.shared.log(.info,
+                        "EXPORT prune old=\(pruned) keep=3")
+                }
+            }
             return url
         } catch {
             lastExportError = "\(error)"
@@ -2124,6 +2268,16 @@ final class Library: ObservableObject {
 
     private var pendingImportPath: String {
         storeDir + "/import-pending.zip"
+    }
+
+    /// 暂存清理单点（audit_full_20261129 C-2）：
+    /// 暂存包是用户整库数据的完整副本，旧形态只
+    /// 在下一次 stage 开头顺手删——导入完成/失
+    /// 败/确认取消后恒在盘上滞留到下次导入。现
+    /// commit 全出口与确认取消点都经此收口。
+    func discardStagedImport() {
+        try? FileManager.default.removeItem(
+            atPath: pendingImportPath)
     }
 
     /// 导入第一步（Web 口径）：先把所选文件暂存并整包
@@ -2187,6 +2341,9 @@ final class Library: ObservableObject {
 
     /// 导入第二步：确认后整库替换（校验已过）。
     func commitStagedImport() -> ImportOutcome {
+        // 暂存收口（C-2）：全出口（只读拦截/库未
+        // 开/提交失败/成功）统一清暂存副本。
+        defer { discardStagedImport() }
         if writeBlocked("import") { return .failure }
         // 实况挂点（权限批 §5.3）：整库替换（恢复
         // 类）起实况，成功/失败出口收口。
@@ -2894,6 +3051,29 @@ final class Library: ObservableObject {
     /// 与 Web 侧 localStorage 同名键、各存各的）。
     static let demoBackfillKey = "moment_seed_demo_backfill_v1"
 
+    /// 首灌未竟旗（audit_full_20261129 E-6）：空库
+    /// 首灌逐篇容错后仍有失败时落此旗，下次启动走
+    /// backfillAllSeeds 全量修复支（含 guide/
+    /// welcome）；与 demoBackfillKey 分工——标记表
+    /// 「补入已收口」，此旗表「首灌欠账未清」。用户
+    /// 删篇不复活的口径不变：修复支只在本旗在位时
+    /// 触及基础种子，旗在补齐后即清。
+    static let seedIncompleteKey = "moment_seed_incomplete_v1"
+
+    /// 基础种子（guide/welcome）的 id 集：自种子
+    /// JSON 本体解析，与 seedMemos 同源、防两处手
+    /// 写 id 漂移。
+    static var baseSeedIds: [String] {
+        seedMemos.compactMap { json in
+            guard let d = json.data(using: .utf8),
+                  let o = try? JSONSerialization
+                    .jsonObject(with: d),
+                  let dict = o as? [String: Any]
+            else { return nil }
+            return dict["id"] as? String
+        }
+    }
+
     /// 原版示例 5 条的 id 集（demo-memos.js
     /// buildBuiltinMemos 固定 id，与 Web 种子集同源）。
     static let demoSeedIds: [String] = [
@@ -3010,9 +3190,57 @@ final class Library: ObservableObject {
     static func backfillDemoSeeds(
         lib: MomentLibrary, now: Date
     ) throws -> Int {
-        let (items, _) = Self.parse(try lib.listMemosJson())
+        // 解析失败整支中止（audit_full_20261129
+        // E-7）：parse 的失败即空集会让 existing 恒
+        // 空、种子全量 upsert 覆盖用户已改的 demo
+        // 篇；抛错使调用方不落标记、下次启动重试。
+        guard let (items, _) = Self.parseStrict(
+            try lib.listMemosJson()) else {
+            throw NSError(
+                domain: "MomentLibrary", code: 7,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "seed backfill aborted: "
+                    + "memo list parse failed"])
+        }
         let existing = Set(items.map { $0.id })
         var inserted = 0
+        for (id, json) in zip(Self.demoSeedIds,
+                              Self.demoSeedMemos(now: now)) {
+            if !existing.contains(id) {
+                try lib.upsertMemoJson(json: json)
+                inserted += 1
+            }
+        }
+        return inserted
+    }
+
+    /// 首灌未竟的全量修复（audit_full_20261129
+    /// E-6）：基础种子（guide/welcome）+ demo 5 条
+    /// 一并按 id 缺失才插，已存在逐字不碰（含用户
+    /// 改过的）；解析失败整支抛错（同 E-7 口径，
+    /// 调用方不落标记不清旗、下次启动重试）。仅在
+    /// seedIncompleteKey 在位时调用——用户主动删
+    /// 篇不在此复活面内。
+    static func backfillAllSeeds(
+        lib: MomentLibrary, now: Date
+    ) throws -> Int {
+        guard let (items, _) = Self.parseStrict(
+            try lib.listMemosJson()) else {
+            throw NSError(
+                domain: "MomentLibrary", code: 7,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "seed repair aborted: "
+                    + "memo list parse failed"])
+        }
+        let existing = Set(items.map { $0.id })
+        var inserted = 0
+        for (id, json) in zip(Self.baseSeedIds,
+                              Self.seedMemos) {
+            if !existing.contains(id) {
+                try lib.upsertMemoJson(json: json)
+                inserted += 1
+            }
+        }
         for (id, json) in zip(Self.demoSeedIds,
                               Self.demoSeedMemos(now: now)) {
             if !existing.contains(id) {

@@ -743,7 +743,7 @@ pub(super) fn MenuLayer(
                                 span { class: "menu-sub", "{crate::i18n::t(\"menu.redo_sub\")}" }
                             }
                         }
-                        label { class: "menu-item", style: "margin-top:4px", r#for: "file-attach",
+                        label { class: "menu-item menu-item-spaced", r#for: "file-attach",
                             // 审计 E-6（时机订正 2026-11-24，
                             // 确诊 diagnose_addatt_imgpage.md）：
                             // 关菜单须在 click 内启动，不得在
@@ -785,8 +785,7 @@ pub(super) fn MenuLayer(
                             }
                         }
                         button {
-                            class: "menu-item",
-                            style: "margin-top:4px",
+                            class: "menu-item menu-item-spaced",
                             onclick: move |_| {
                                 // 原版：closeEditorMenu 后 220ms
                                 // 才挂底表（菜单退场时序承接）

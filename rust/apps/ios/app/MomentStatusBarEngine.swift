@@ -336,6 +336,19 @@ final class StatusBarEngine {
     /// 武装/续期收敛链（链内评估不重武装）。
     private func armSettle() {
         if inSettleTick { return }
+        // 续期不重置（audit_full_20261129 B-2）：
+        // 已武装时只续 deadline——旧形态每次外部
+        // evaluate/布局回调都清稳定计数，滚动期
+        // 触发间隔 <48ms 时收敛判据（连 2 同判）
+        // 永不达成、恒靠 0.8s 预算耗尽停链，且
+        // 全程约 25 次/秒全层离屏采样。判定变化
+        // 的清零由 settleTick 本身在 raw 变化时
+        // 完成，续期不清不改变收敛语义。
+        if settleArmed {
+            settleDeadline = CFAbsoluteTimeGetCurrent()
+                + StatusBarParams.settleBudget
+            return
+        }
         settleArmed = true
         settlePrevRaw = nil
         settleStable = 0

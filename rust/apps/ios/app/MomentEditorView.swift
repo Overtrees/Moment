@@ -2694,6 +2694,9 @@ private var headerOverlay: some View {
                 .frame(width: 46, height: 46)
                 .glassControl(radius: Radius.pill)
         }
+        // 无障碍标签（audit_full_20261129 G-9）：
+        // 包内既有 editor.back_aria 键此前零消费。
+        .accessibilityLabel(Lang.t("editor.back_aria"))
         // 与坞紧贴（Spacer 0）：Web 坞 left/right 62
         // 恰与钮外缘紧贴（62 对 62）；留 8 间隔会使
         // 胶囊宽上限比横排实际可用多 16，长标题顶限
@@ -2775,6 +2778,10 @@ private var moreCapsule: some View {
             toggleEditorMenu()
         } label: {
             Image(systemName: Icons.ellipsis)
+                // 无障碍标签（G-9）：既有 editor.
+                // menu_aria 键此前零消费。
+                .accessibilityLabel(
+                    Lang.t("editor.menu_aria"))
                 // 字形封顶（impl_dt_layout_resilience）：
                 // 椭圆字形宽 ≈ 1.0em，f22 在大字号档达
                 // ≈69pt、超 46 槽且玻璃 clipShape 裁切

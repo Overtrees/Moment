@@ -68,6 +68,12 @@ struct ChromeView<Content: View>: View {
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }
+                // 无障碍标签（audit_full_20261129
+                // G-9）：纯图标钮 VoiceOver 只读
+                // 图形名——设置族通用返回钮补通用
+                // 返回键（五语 common.back_aria）。
+                .accessibilityLabel(
+                    Lang.t("common.back_aria"))
                 Spacer()
             }
             .padding(.horizontal, 16)
@@ -927,6 +933,25 @@ struct BackupView: View {
                         Lang.t("status.import_invalid"),
                         isError: true)
                 }
+            } else if case .failure(let error) = result {
+                // 选包失败收口（audit_full_20261129
+                // C-1）：旧形态 .failure 完全静默——
+                // 系统层选包失败（文件提供方错误/
+                // 权限）时用户点完毫无反应、无从排
+                // 障。取消静默，其余与校验失败同形
+                // 收口（记账 + toast + Diag）。
+                if error is CancellationError {
+                    DiagLog.shared.log(.info,
+                        "IMPORT pick cancelled")
+                } else {
+                    library.recordOp(kind: "import",
+                                     ok: false, detail: "")
+                    DiagLog.shared.log(.error,
+                        "IMPORT pick failed: \(error)")
+                    showToast(
+                        Lang.t("status.import_invalid"),
+                        isError: true)
+                }
             }
         }
         .sheet(isPresented: Binding(
@@ -995,6 +1020,10 @@ struct BackupView: View {
                            maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
+                        // 导入确认取消收口暂存（C-2）。
+                        if ui.confirmImport {
+                            library.discardStagedImport()
+                        }
                         ui.confirmExport = false
                         ui.confirmImport = false
                     }
@@ -1088,6 +1117,10 @@ struct BackupView: View {
                         }
                         .buttonStyle(.plain)
                         Button {
+                            // 导入确认取消收口暂存（C-2）。
+                            if ui.confirmImport {
+                                library.discardStagedImport()
+                            }
                             ui.confirmExport = false
                             ui.confirmImport = false
                         } label: {
@@ -1301,6 +1334,11 @@ struct WeatherView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = WeatherKeyEditor()
+    // 天气服务观察（audit_full_20261129 C-4）：
+    // 自填 key 拒绝集变化即重渲、生效文案随之
+    // 降级，不等下次进页。
+    @ObservedObject private var weatherService =
+        WeatherService.shared
     @FocusState private var focusedField: Field?
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
@@ -1558,7 +1596,14 @@ struct WeatherView: View {
     }
 
     private func effectiveText(
+        _ name: String,
         _ source: WeatherService.KeySource) -> String {
+        // 状态诚实（C-4）：自填 key 已被服务端拒
+        // 绝时降级警示，不再宣称「已生效」。
+        if source == .custom,
+           weatherService.customKeyRejected.contains(name) {
+            return Lang.t("settings.weather_custom_rejected")
+        }
         switch source {
         case .custom:
             return Lang.t("settings.weather_effective_custom")
@@ -1592,7 +1637,7 @@ struct WeatherView: View {
                         (showSaved || source == .custom)
                             ? T.accent : T.textSecondary)
             }
-            Text(effectiveText(source))
+            Text(effectiveText(name, source))
                 .font(FontFactory.font(size: f12, weight: .regular))
                 .foregroundStyle(T.glassLabel)
             HStack(spacing: 8) {

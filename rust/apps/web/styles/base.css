@@ -193,9 +193,12 @@
     .img-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--glass-content-bg); -webkit-touch-callout: none; border-radius: var(--radius-32) 32px 0 0; corner-shape: round; }
     .img-body { padding: 10px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .img-text { flex: 1; min-width: 0; }
-    .img-text .t { font-size: 0.9375rem; font-weight: var(--font-weight-bold);  }
+    /* 行内横排（audit_full_20261129 F-2）：原
+       list.rs 内联 display:flex 整串迁此（单
+       消费点、逐值不变），遵样式立规。 */
+    .img-text .t { font-size: 0.9375rem; font-weight: var(--font-weight-bold); display: flex; align-items: center; gap: 6px; width: 100%; }
     .img-card-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .img-text .m { font-size: 0.75rem; color: var(--text-secondary); }
+    .img-text .m { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
     .expand-btn {
         display: inline-flex; align-items: center; gap: 4px;
         background: var(--glass-control-bg); padding: 4px 10px; border-radius: var(--radius-14);
@@ -324,6 +327,10 @@
     outline: 3px solid var(--glass-focus-ring);
     outline-offset: 2px;
 }
+/* 搜索输入本体（audit_full_20261129 F-2）：
+   原 main.rs 内联整串迁全局表（单消费点、
+   逐值不变），遵样式立规。 */
+.glass-search-input { width: 140px; height: 40px; border: none; background: transparent; font-size: var(--font-15); color: var(--text-main); outline: none; font-family: inherit; }
 .glass-search-input:focus-visible { outline: none; }
 /* 深色切换玻璃胶囊根治（2026-11-22 重开线，取代第八批实色化——
    实色版已被裁定为临时缓解、非根治，玻璃构造按原版 1:1 保留）：

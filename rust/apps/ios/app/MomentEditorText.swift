@@ -592,23 +592,31 @@ struct BlockTextView: UIViewRepresentable {
             // 聚焦请求消费（拆块落新块、并块落接合
             // 处等）。
             tv.becomeFirstResponder()
-            let caret: Int
+            let text = tv.text ?? ""
+            let caretChar: Int
             if let off = ed.pendingCaretOffset {
-                caret = min(off, tv.text.count)
+                caretChar = min(off, text.count)
                 DispatchQueue.main.async {
                     ed.pendingCaretOffset = nil
                 }
             } else if ed.focusCaretEnd {
-                caret = tv.text.count
+                caretChar = text.count
             } else {
-                caret = 0
+                caretChar = 0
             }
             // E2/F-11：选区长度随落点一并投递（撤销
             // 恢复的非零选区；其余路径恒 0 = 纯光标）。
+            // 落点/选长经字符→UTF-16 换算单点投递
+            // （audit_full_20261129 A-1）。
+            let caret = EditorModel.utf16Offset(
+                text: text, charOffset: caretChar)
+            let selEnd = EditorModel.utf16Offset(
+                text: text,
+                charOffset: min(
+                    caretChar + ed.pendingSelectionLength,
+                    text.count))
             tv.selectedRange = NSRange(
-                location: caret,
-                length: min(ed.pendingSelectionLength,
-                            tv.text.count - caret))
+                location: caret, length: selEnd - caret)
             DispatchQueue.main.async {
                 ed.pendingSelectionLength = 0
                 if ed.focusBlockId == block.id {
@@ -621,11 +629,19 @@ struct BlockTextView: UIViewRepresentable {
         if let ed = editor, ed.focusBlockId == block.id,
            let off = ed.pendingCaretOffset,
            tv.isFirstResponder {
-            let caretNow = min(off, tv.text.count)
+            // 落点/选长经字符→UTF-16 换算单点投递
+            // （audit_full_20261129 A-1）。
+            let text = tv.text ?? ""
+            let caretChar = min(off, text.count)
+            let caretNow = EditorModel.utf16Offset(
+                text: text, charOffset: caretChar)
+            let selEnd = EditorModel.utf16Offset(
+                text: text,
+                charOffset: min(
+                    caretChar + ed.pendingSelectionLength,
+                    text.count))
             tv.selectedRange = NSRange(
-                location: caretNow,
-                length: min(ed.pendingSelectionLength,
-                            tv.text.count - caretNow))
+                location: caretNow, length: selEnd - caretNow)
             DispatchQueue.main.async {
                 ed.pendingCaretOffset = nil
                 ed.pendingSelectionLength = 0
@@ -699,17 +715,22 @@ struct BlockTextView: UIViewRepresentable {
             ed.recordCreateClaim(ok: true,
                                  inWindow: tv.window != nil)
             ed.logCreateFocusTiming()
-            let caret: Int
+            let text = tv.text ?? ""
+            let caretChar: Int
             if let off = ed.pendingCaretOffset {
-                caret = min(off, tv.text.count)
+                caretChar = min(off, text.count)
                 DispatchQueue.main.async {
                     ed.pendingCaretOffset = nil
                 }
             } else if ed.focusCaretEnd {
-                caret = tv.text.count
+                caretChar = text.count
             } else {
-                caret = 0
+                caretChar = 0
             }
+            // 落点经字符→UTF-16 换算单点投递
+            // （audit_full_20261129 A-1）。
+            let caret = EditorModel.utf16Offset(
+                text: text, charOffset: caretChar)
             tv.selectedRange = NSRange(location: caret,
                                        length: 0)
         } else {
@@ -833,6 +854,17 @@ struct BlockTextView: UIViewRepresentable {
                 from: NSRange(location: end,
                               length: full.length - end))
             if text.contains("\n") {
+                if text == "\n",
+                   ed.slashBlockId == parent.block.id {
+                    // 斜杠面板在位时软件键盘回车 = 执行
+                    // 选中命令（audit_full_20261129
+                    // A-2）：硬件回车经 handleKey 同路
+                    // 先行消费，软件回车旧形态直达拆块
+                    // 且 slashBlockId 不清、面板悬在旧块
+                    // 上——两路口径在此对齐。
+                    ed.slashApplySelected()
+                    return false
+                }
                 if parent.block.type == "codeBlock" {
                     // 代码块内换行是正文（E2 检查点：
                     // 普通文本放行前馈入撤销合并）。
@@ -924,13 +956,19 @@ struct BlockTextView: UIViewRepresentable {
             return true
         }
 
-        /// 粘贴图片成块（E17）：当前块后插图片块（仅顶层）。
+        /// 粘贴图片成块（E17）：当前块后插图片块。
+        /// 列表项内粘图以父列表块为锚（列表后插图
+        /// 片块）并恒消费（audit_full_20261129
+        /// A-3）：旧形态列表项两路皆拒又不消费，穿
+        /// 透 super.paste 把图片作 NSTextAttachment
+        /// 插入文本，附件位 U+FFFC 随 runs 回读落盘
+        /// 成不可见脏字符——图没成块、数据被污染。
         func handlePasteImage(data: Data) -> Bool {
-            guard parent.listParent == nil,
-                  let editor = parent.editor else {
+            guard let editor = parent.editor else {
                 return false
             }
-            editor.insertPastedImage(block: parent.block,
+            let anchor = parent.listParent ?? parent.block
+            editor.insertPastedImage(block: anchor,
                                      data: data)
             return true
         }
@@ -975,6 +1013,39 @@ struct BlockTextView: UIViewRepresentable {
                     suppressStrikethrough: suppress))
         }
 
+        /// 斜杠量测 + 刷新单点：文本变更与纯选区移动
+        /// 共用（audit_full_20261129 A-2）。斜杠面板触
+        /// 发/过滤跟随文本与选区（块内任意位置 token，
+        /// 含列表项；判定在 EditorModel）。横向锚
+        /// （J2-F18）：选区末端光标矩形换算到窗口 X，
+        /// 随本次更新一并交给 updateSlash。旧形态只有
+        /// didChange 刷：打出 /he 后点按同块别处或方
+        /// 向键移光标（无文本变更）面板不关、token 区
+        /// 间陈旧，其后点面板行/回车按旧区间删字——
+        /// didChangeSelection 对在位块同路补刷后，移
+        /// 开即关、移回重判，陈旧会话不复存在。
+        func refreshSlash(_ tv: UITextView) {
+            var caretX: CGFloat? = nil
+            var caretLineTop: CGFloat? = nil
+            var caretLineBottom: CGFloat? = nil
+            if let end = tv.position(
+                from: tv.beginningOfDocument,
+                offset: tv.selectedRange.location
+                    + tv.selectedRange.length) {
+                // 同一光标矩形一并给纵向行锚（B-03：
+                // 行上下缘窗口 Y，面板定顶吃光标行）。
+                let rect = tv.convert(
+                    tv.caretRect(for: end), to: nil)
+                caretX = rect.minX
+                caretLineTop = rect.minY
+                caretLineBottom = rect.maxY
+            }
+            parent.editor?.updateSlash(
+                for: parent.block, selUTF16: tv.selectedRange,
+                caretX: caretX, caretLineTop: caretLineTop,
+                caretLineBottom: caretLineBottom)
+        }
+
         func textViewDidChange(_ tv: UITextView) {
             // 文本变更散目标列会话（Web input 口径）。
             parent.editor?.resetArrowGoal()
@@ -1006,29 +1077,7 @@ struct BlockTextView: UIViewRepresentable {
                     == "todo" && parent.block.checked)
             parent.block.text = tv.text
             parent.onChange()
-            // 斜杠面板触发/过滤跟随文本与选区（块内任意
-            // 位置 token，含列表项；判定在 EditorModel）。
-            // 横向锚（J2-F18）：选区末端光标矩形换算到
-            // 窗口 X，随本次更新一并交给 updateSlash。
-            var caretX: CGFloat? = nil
-            var caretLineTop: CGFloat? = nil
-            var caretLineBottom: CGFloat? = nil
-            if let end = tv.position(
-                from: tv.beginningOfDocument,
-                offset: tv.selectedRange.location
-                    + tv.selectedRange.length) {
-                // 同一光标矩形一并给纵向行锚（B-03：
-                // 行上下缘窗口 Y，面板定顶吃光标行）。
-                let rect = tv.convert(
-                    tv.caretRect(for: end), to: nil)
-                caretX = rect.minX
-                caretLineTop = rect.minY
-                caretLineBottom = rect.maxY
-            }
-            parent.editor?.updateSlash(
-                for: parent.block, selUTF16: tv.selectedRange,
-                caretX: caretX, caretLineTop: caretLineTop,
-                caretLineBottom: caretLineBottom)
+            refreshSlash(tv)
             // 智能前缀尾扫（F-02，Web inputSync 消息
             // 尾 apply_smart_prefix 同位）：文本落模
             // 型后扫全 doc 转首个命中段落；组字期已
@@ -1046,6 +1095,14 @@ struct BlockTextView: UIViewRepresentable {
         // noteXSelSelection）。
         func textViewDidChangeSelection(_ tv: UITextView) {
             (tv as? EditorTextView)?.noteXSelSelection()
+            // 纯选区移动同路刷斜杠（A-2）：面板在位块
+            // 的 token 区间随光标重判；组字期不刷（与
+            // didChange 的组字守卫同口径）。
+            if tv.markedTextRange == nil,
+               let ed = parent.editor,
+               ed.slashBlockId == parent.block.id {
+                refreshSlash(tv)
+            }
             guard let ed = parent.editor, ed.xsel != nil
             else { return }
             ed.noteXSelNativeSelection(

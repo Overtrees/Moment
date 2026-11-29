@@ -25,7 +25,13 @@ import Foundation
 // 上次两条）。
 struct RescueView: View {
     @ObservedObject var library: Library
-    @StateObject private var diag = DiagLog.shared
+    // Diag 计数改快照直读（audit_full_20261129
+    // G-13）：旧形态 @StateObject 直观察 DiagLog，
+    // 每条日志入环（@Published 变更）都重跑本页
+    // body——救援页恰在日志高频期打开。实际消费
+    // 仅 today/archives 两计数，改 body 时刻直
+    // 读（与 DiagView 快照读同口径），随本页自
+    // 身状态变更刷新。
     @StateObject private var ops = OpsDirectives.shared
     @StateObject private var ui = RescueUI()
     @EnvironmentObject private var langStore: LangStore
@@ -121,9 +127,9 @@ struct RescueView: View {
                               "safe src=\(safeSource)")
                     statusRow("DB", "\(ui.dbBytes) B")
                     statusRow("Diag",
-                              "today=\(diag.today.count) "
+                              "today=\(DiagLog.shared.today.count) "
                               + "archives="
-                              + "\(diag.archives.count)")
+                              + "\(DiagLog.shared.archives.count)")
                     statusRow("OPS", opsSummary)
                     if !ui.snapLatest.isEmpty {
                         statusRow("snap", ui.snapLatest)

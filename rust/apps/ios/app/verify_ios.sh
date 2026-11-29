@@ -8595,13 +8595,22 @@ want_sm = {
     "MdBlockView": 2, "BlockRow": 5,
     "CardBlockView": 6, "GalleryBlockView": 5,
     "ListBlockView": 4, "MdCalloutView": 3,
-    "ImgTextBlockView": 3, "AttachmentRow": 3,
-    "ImageBlockView": 1, "VideoBlockView": 1,
+    "ImgTextBlockView": 5, "AttachmentRow": 3,
+    "ImageBlockView": 1, "VideoBlockView": 2,
     "MusicPillView": 1, "MdPreviewView": 1,
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
 }
-want_tot = [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0, 0, 27, 0, 0, 1]
+# want_tot/want_sm 沿革（audit_full_20261129
+# 批 δ）：ImgTextBlockView +2（D-6 空态图标
+# f30/f15）、VideoBlockView +1（D-2/D-3 文案
+# f13）——判外面计数随新喂点改判，守恒口径不变。
+# 0.9.78 合流对账：audit 侧数组为拆分前 17 元
+# 序（idx0 含已迁出段的 1），合流以 0.9.77 的
+# 19 元序为底叠加其实增（idx4 VIDEO 1→2、
+# idx11 BVIEWS 23→25），尾两元 HOMEF 0 /
+# IMGV 1 不变，终态实测复算为准。
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 7, 25, 0, 0, 0, 27, 0, 0, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:20]):
@@ -10567,13 +10576,17 @@ fi
 # 口的 armSettle 调用 / 摘采样缓存 style
 # 键 / 摘托管控制器 invalidate 接线，三处
 # 各恰红本组（/tmp 变异副本实跑）。
+# 沿革（audit_full_20261129 B-2）：armSettle
+# 已武装续期支新增一处 settleBudget 引用
+# （续 deadline），计数 2 → 3；收敛二常数
+# 本体与连 2 同判口径不变。
 SBUIT=$(grep -v '^[[:space:]]*//' "$UITEST")
 if [ "$(echo "$SBENG" | grep -c 'func invalidate()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'func noteForeground()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'armSettle()')" = 3 ] \
    && [ "$(echo "$SBENG" | grep -c 'func settleTick()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'StatusBarSettleDriver')" = 2 ] \
-   && [ "$(echo "$SBENG" | grep -c 'settleBudget')" = 2 ] \
+   && [ "$(echo "$SBENG" | grep -c 'settleBudget')" = 3 ] \
    && [ "$(echo "$SBENG" | grep -c 'settleCadence')" = 2 ] \
    && [ "$(echo "$SBENG" | grep -c 'pixelDeferPx')" = 6 ] \
    && [ "$(echo "$SBENG" | grep -c 'px: "failed:')" = 1 ] \
@@ -14667,7 +14680,9 @@ if not (gal.count(".fill(T.contentBg)") == 1
         and ".fill(T.fillSubtle)" not in gal):
     problems.append("SK89-3 GalleryBlockView faces")
 vid = body("VideoBlockView")
-if not (vid.count(".fill(T.contentBg)") == 2
+# SK89-4 沿革（audit_full_20261129 D-2）：视频
+# 无源独立成态新增一 contentBg 面，计数 2 → 3。
+if not (vid.count(".fill(T.contentBg)") == 3
         and ".fill(T.borderSoft)" not in vid):
     problems.append("SK89-4 VideoBlockView faces")
 card = body("CardBlockView")
@@ -14974,6 +14989,11 @@ if src.count("weight: FontFactory.weight650") != 0:
 # 存；七面规格不变、改逐面身份钉——粗体出口总
 # 计恰 7 + 六锚逐面计数（f16 两面同形合计 2、
 # 余各 1）。常规档出口的白名单归 [116] SF116。
+# 改判（audit_full_20261129 D-1）：卡面三处直
+# 填 .system .bold 收编工厂（readyCard 标题
+# f14 / errCard 标题 f14 / errorCard 重试 f13），
+# 粗体出口总计 7 → 10、f14 锚 1 → 3、f13 锚
+# 1 → 2；七面原规格逐面计数不变。
 import re
 def bold_outlets(text, anchor=None):
     n = 0
@@ -14986,14 +15006,14 @@ def bold_outlets(text, anchor=None):
         n += 1
     return n
 both = src + bviews
-if bold_outlets(both) != 7:
-    problems.append("factory bold faces != 7")
+if bold_outlets(both) != 10:
+    problems.append("factory bold faces != 10")
 for anchor, want in (
         ("size: searchIconIn,", 1),
         ("size: searchIconOut,", 1),
         ("size: f16,", 2),
-        ("size: f13,", 1),
-        ("size: f14,", 1),
+        ("size: f13,", 2),
+        ("size: f14,", 3),
         ("size: size * titleFontScale,", 1)):
     if bold_outlets(both, anchor) != want:
         problems.append(
@@ -15615,6 +15635,11 @@ echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户
 #   恰 2（播种 + 补入）；标记落点（set true）
 #   恰 2（空库播种 + 存量补入）；补入 Diag 行
 #   在位、backfillDemoSeeds 调用恰 1。
+#   沿革（audit_full_20261129 E-6）：首灌改逐篇
+#   容错 + incomplete 旗 + backfillAllSeeds 修
+#   复支，demoSeedMemos 调用增至 3（播种 + 补
+#   入 + 修复）；标记两落点口径不变（首灌全成
+#   + 补入/修复收口），计数改正则容多行形。
 SD97OUT=$(python3 - "$SRC" "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
@@ -15686,12 +15711,13 @@ if "existing.contains(id)" not in bf:
     problems.append("backfill id guard missing")
 if "upsertMemoJson" not in bf:
     problems.append("backfill upsert missing")
-if src.count("true, forKey: Self.demoBackfillKey") != 2:
+import re
+if len(re.findall(r"set\(\s*true,\s*forKey: Self\.demoBackfillKey\)", src)) != 2:
     problems.append("backfill marker writes != 2")
 if src.count("Self.backfillDemoSeeds(") != 1:
     problems.append("backfill call != 1")
-if src.count("Self.demoSeedMemos(now:") != 2:
-    problems.append("demoSeedMemos calls != 2")
+if src.count("Self.demoSeedMemos(now:") != 3:
+    problems.append("demoSeedMemos calls != 3")
 if "SEED demo backfill inserted=" not in src:
     problems.append("backfill diag missing")
 if problems:
@@ -16580,8 +16606,11 @@ for fn in sorted(glob.glob("*.swift")):
             continue
         problems.append(
             f"unregistered bare font literal {fn}:{ln}")
-if residue != 106:
-    problems.append(f"residue census {residue} != 106")
+# 残留普查沿革：106 → 103（audit_full_20261129
+# D-1：MomentBlockViews 三处 .bold 直填收编工
+# 厂、退出残留集；白名单形态口径不变）。
+if residue != 103:
+    problems.append(f"residue census {residue} != 103")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""
@@ -16616,7 +16645,7 @@ print("SF116 OK")
 PYEOF
 )
 if [ "$SF116OUT" = "SF116 OK" ]; then
-  ok "SF116-1 搜索两面工厂常规档钉 + 段内裸字面零残留；SF116-2 残留 106 处全落白名单形态（粗体档/等宽/滑杆判外段/Widget）；SF116-3 AttributedString 构造收口 + 量测基准 UIFont.systemFont 锁 capsuleHeight 段内恰 2"
+  ok "SF116-1 搜索两面工厂常规档钉 + 段内裸字面零残留；SF116-2 残留 103 处全落白名单形态（粗体档/等宽/滑杆判外段/Widget）；SF116-3 AttributedString 构造收口 + 量测基准 UIFont.systemFont 锁 capsuleHeight 段内恰 2"
 else
   bad "SF116 搜索文本字重跟随漂移：$SF116OUT"
 fi
@@ -17938,7 +17967,511 @@ else
 fi
 
 echo
+echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1/E-2 + 种子自愈 E-6/E-7 + 列表序与身份 B-9/B-10；组号沿革：[122]–[126] 为在飞五线预留，本线自 [127] 起编）"
+# AU127-1 E-1：undoDeletion 摘标落盘以 guard
+#   前置于摘登记（落盘失败整支中止），裸调用零。
+# AU127-2 E-2：commitPendingDeletion 的摘登记
+#   恰一且位于 removeMemo 之后；armDeletion 在
+#   段内恰 3（只读保留支 + 失败支 + 库未开支）。
+# AU127-3 E-7：parse 委派 parseStrict；backfill
+#   两函数均走 parseStrict（失败整支中止）。
+# AU127-4 E-6：seedIncompleteKey 定义 + 置旗 +
+#   清旗各一；backfillAllSeeds 定义/调用各一；
+#   首灌逐篇容错行（SEED first fill failed）≥1。
+# AU127-5 B-9：memoOrder 定义恰一、sort(by:)
+#   消费恰 3（parse/撤销回列表/保存回排），旧字
+#   符串比较器形（$0.updatedAt > $1.updatedAt）
+#   零残留。
+# AU127-6 B-10：parseStrict 段内 id 派生走
+#   derivedId，UUID().uuidString 在该段零残留。
+AU127OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+undo = seg(src, "func undoDeletion()")
+if "guard persistDeletionMark(it, atMs: nil)" not in undo:
+    problems.append("AU127-1 undo persist guard missing")
+if undo.count("persistDeletionMark(it, atMs: nil)") != 1:
+    problems.append("AU127-1 undo persist call != 1")
+gi = undo.find("guard persistDeletionMark")
+ni = undo.find("pendingDeletions[target.id] = nil")
+if not (0 <= gi < ni):
+    problems.append("AU127-1 persist not before unregister")
+
+commit = seg(src, "func commitPendingDeletion(id: String,")
+if commit.count("pendingDeletions[id] = nil") != 1:
+    problems.append("AU127-2 unregister count != 1")
+ri = commit.find("try lib.removeMemo(id: id)")
+ui = commit.find("pendingDeletions[id] = nil")
+if not (0 <= ri < ui):
+    problems.append("AU127-2 unregister not after removeMemo")
+if commit.count("armDeletion(") != 3:
+    problems.append("AU127-2 armDeletion != 3 (%d)"
+                    % commit.count("armDeletion("))
+
+if "parseStrict(json) ?? ([], 0)" not in src:
+    problems.append("AU127-3 parse delegation missing")
+for fn in ["static func backfillDemoSeeds",
+           "static func backfillAllSeeds"]:
+    if "parseStrict" not in seg(src, fn):
+        problems.append("AU127-3 %s not strict" % fn)
+
+if src.count('"moment_seed_incomplete_v1"') != 1:
+    problems.append("AU127-4 incomplete key != 1")
+if src.count("forKey: Self.seedIncompleteKey") != 3:
+    problems.append("AU127-4 incomplete key uses != 3")
+if src.count("static func backfillAllSeeds") != 1:
+    problems.append("AU127-4 backfillAllSeeds def != 1")
+if src.count("Self.backfillAllSeeds(") != 1:
+    problems.append("AU127-4 backfillAllSeeds call != 1")
+if src.count("SEED first fill failed:") < 1:
+    problems.append("AU127-4 first fill tolerance diag missing")
+
+if src.count("static func memoOrder") != 1:
+    problems.append("AU127-5 memoOrder def != 1")
+if src.count("sort(by: Self.memoOrder)") != 3:
+    problems.append("AU127-5 memoOrder uses != 3")
+if src.count("return $0.updatedAt > $1.updatedAt") != 0:
+    problems.append("AU127-5 legacy string comparator residue")
+
+ps = seg(src, "static func parseStrict")
+if "Self.derivedId(for: m)" not in ps:
+    problems.append("AU127-6 derivedId not used in parseStrict")
+if "UUID().uuidString" in ps:
+    problems.append("AU127-6 random UUID residue in parseStrict")
+
+if problems:
+    print("AU127 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU127 OK")
+PYEOF
+)
+if [ "$AU127OUT" = "AU127 OK" ]; then
+  ok "AU127-1..6 撤销落盘前置 + 定删成功才摘登记/失败重 arm + backfill 严格解析 + 首灌容错与修复支 + 列表序单点 + 确定性 id"
+else
+  bad "AU127 全面排查批 α 机制漂移：$AU127OUT"
+fi
+
+echo
+echo "[128] 全面排查批 β（audit_full_20261129：斜杠会话陈旧与软件回车分叉 A-2 + 列表项粘图穿透 A-3）"
+# AU128-1 A-2a：refreshSlash 定义恰一，didChange
+#   与 didChangeSelection 两段均调用；选区段带
+#   slashBlockId 在位守卫。
+# AU128-2 A-2b：shouldChange 段内斜杠回车守卫
+#   （slashApplySelected）在 splitBlock 之前。
+# AU128-3 A-3：handlePasteImage 段含父列表锚形
+#   且旧「listParent == nil 才消费」守卫零残留。
+AU128OUT=$(python3 - "$ETEXT" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if src.count("func refreshSlash(_ tv: UITextView)") != 1:
+    problems.append("AU128-1 refreshSlash def != 1")
+dc = seg(src, "func textViewDidChange(_ tv: UITextView)")
+if "refreshSlash(tv)" not in dc:
+    problems.append("AU128-1 didChange not routed")
+ds = seg(src, "func textViewDidChangeSelection")
+if "refreshSlash(tv)" not in ds:
+    problems.append("AU128-1 didChangeSelection not routed")
+if "ed.slashBlockId == parent.block.id" not in ds:
+    problems.append("AU128-1 selection slash guard missing")
+
+sc = seg(src, "shouldChangeTextIn range: NSRange")
+gi = sc.find("ed.slashApplySelected()")
+si = sc.find("ed.splitBlock(parent.block")
+if gi < 0:
+    problems.append("AU128-2 slash enter guard missing")
+elif not (gi < si):
+    problems.append("AU128-2 slash enter guard not before split")
+
+hp = seg(src, "func handlePasteImage")
+if "parent.listParent ?? parent.block" not in hp:
+    problems.append("AU128-3 list anchor missing")
+if "guard parent.listParent == nil" in hp:
+    problems.append("AU128-3 legacy reject guard residue")
+
+if problems:
+    print("AU128 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU128 OK")
+PYEOF
+)
+if [ "$AU128OUT" = "AU128 OK" ]; then
+  ok "AU128-1..3 斜杠量测单点双路刷新 + 软件回车执行命令守卫 + 列表粘图父锚恒消费"
+else
+  bad "AU128 全面排查批 β 机制漂移：$AU128OUT"
+fi
+
+echo
+echo "[129] 全面排查批 γ（audit_full_20261129：光标偏移单位 A-1 + 跨块兜底落点旗 A-4 + 起始号单点 A-5 + 物化打点 A-6 + 行内代码字重 G-7）"
+# AU129-1 A-1：EditorModel.utf16Offset 定义恰
+#   一；ETEXT 消费调用恰 5（三落点面：聚焦消费
+#   2 + 持焦落点 2 + 初始认领 1）；旧直用形
+#   min(off, tv.text.count) 零残留。
+# AU129-2 A-4：crossBlockArrow 兜底支置
+#   focusCaretEnd = false；navFocus 兜底支按
+#   offset == nil 置旗。
+# AU129-3 A-5：listStart 非 private 定义恰一；
+#   marker 走 editor.listStart；EMODEL 内尾表
+#   直读形 attrs["start"] as? Int 仅存 listStart
+#   本体一处（attrs?["start"] 带问号形不计）。
+# AU129-4 A-6：物化 Diag 行恰一。
+# AU129-5 G-7：Marks 走 FontFactory.derivedMono
+#   且直造 monospacedSystemFont 零残留。
+AU129OUT=$(python3 - "$EMODEL" "$ETEXT" "$BVIEWS" "$MARKS" <<'PYEOF'
+import sys
+emodel = open(sys.argv[1], encoding="utf-8").read()
+etext = open(sys.argv[2], encoding="utf-8").read()
+bviews = open(sys.argv[3], encoding="utf-8").read()
+marks = open(sys.argv[4], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if emodel.count("static func utf16Offset") != 1:
+    problems.append("AU129-1 utf16Offset def != 1")
+if etext.count("EditorModel.utf16Offset(") != 5:
+    problems.append("AU129-1 utf16Offset uses != 5 (%d)"
+                    % etext.count("EditorModel.utf16Offset("))
+if "min(off, tv.text.count)" in etext:
+    problems.append("AU129-1 legacy direct caret residue")
+
+cb = seg(emodel, "func crossBlockArrow")
+if "focusCaretEnd = false" not in cb:
+    problems.append("AU129-2 crossBlockArrow flag missing")
+nf = seg(emodel, "private func navFocus")
+if "focusCaretEnd = offset == nil" not in nf:
+    problems.append("AU129-2 navFocus flag missing")
+
+if emodel.count("func listStart(of list: BlockState)") != 1:
+    problems.append("AU129-3 listStart def != 1")
+if "private func listStart" in emodel:
+    problems.append("AU129-3 listStart still private")
+mk = seg(bviews, "private func marker")
+if "editor.listStart(of: block)" not in mk:
+    problems.append("AU129-3 marker not routed")
+if emodel.count('attrs["start"] as? Int') != 0:
+    problems.append("AU129-3 tail raw read residue")
+
+if emodel.count("EDIT md trails materialized") != 1:
+    problems.append("AU129-4 materialize diag != 1")
+
+if "FontFactory.derivedMono(" not in marks:
+    problems.append("AU129-5 derivedMono not used")
+if ".monospacedSystemFont(" in marks:
+    problems.append("AU129-5 direct mono construction residue")
+
+if problems:
+    print("AU129 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU129 OK")
+PYEOF
+)
+if [ "$AU129OUT" = "AU129 OK" ]; then
+  ok "AU129-1..5 光标字符→UTF-16 换算单点 + 跨块兜底落点旗 + 起始号三读收一 + 物化打点 + 行内代码走工厂"
+else
+  bad "AU129 全面排查批 γ 机制漂移：$AU129OUT"
+fi
+
+echo
+echo "[130] 全面排查批 δ（audit_full_20261129：卡面字重收口 D-1 + 视频无源/失败面 D-2/D-3 + 图文空态图标 D-6 + 附件图命中形 D-9；原 D-5 经 SK89 判外口径核证为登记保留点、撤销，见报告）"
+# AU130-1 D-1：MomentBlockViews 内 .system(size:
+#   直填零残留（卡标题/err 标题/重试钮已走工厂）。
+# AU130-2 D-2：VideoHolder.noSource 在位、
+#   prepare 无源支置真、body 有 noSource 支且
+#   呈 media.video_no_src。
+# AU130-3 D-3：失败面含 media.retry 文案与清
+#   键重试（preparedKey = nil 在 VideoViews 恰一）。
+# AU130-4 D-6：ImgTextBlockView 段内 Icons.
+#   camera 恰 2（行 f30 / 卡 f15 两面）。
+# AU130-5 D-9：单图附件面 imageFaceHit 命中形
+#   为 RoundedRectangle（空白归一后比对）。
+AU130OUT=$(python3 - "$BVIEWS" "$VIDEO" <<'PYEOF'
+import sys, re
+bviews = open(sys.argv[1], encoding="utf-8").read()
+video = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if ".system(size:" in bviews:
+    problems.append("AU130-1 system(size:) residue in BlockViews")
+if "@Published var noSource" not in video:
+    problems.append("AU130-2 noSource state missing")
+if "holder.noSource = true" not in video:
+    problems.append("AU130-2 noSource not set in prepare")
+if "holder.noSource" not in seg(video, "var body: some View"):
+    problems.append("AU130-2 noSource branch missing")
+if 'Lang.t("media.video_no_src")' not in video:
+    problems.append("AU130-2 no-source copy missing")
+if 'Lang.t("media.retry")' not in video:
+    problems.append("AU130-3 retry copy missing")
+if video.count("holder.preparedKey = nil") != 1:
+    problems.append("AU130-3 retry key reset != 1")
+itv = seg(bviews, "struct ImgTextBlockView")
+if itv.count("Icons.camera") != 2:
+    problems.append("AU130-4 camera icons != 2 (%d)"
+                    % itv.count("Icons.camera"))
+flat = re.sub(r"\s+", "", bviews)
+if ".imageFaceHit(RoundedRectangle(cornerRadius:Radius.cardL))" not in flat:
+    problems.append("AU130-5 attachment hit shape not rounded")
+
+if problems:
+    print("AU130 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU130 OK")
+PYEOF
+)
+if [ "$AU130OUT" = "AU130 OK" ]; then
+  ok "AU130-1..5 卡面字重走工厂 + 视频无源文案面/失败点按重试 + 图文空态 camera 双面 + 附件图命中随裁形"
+else
+  bad "AU130 全面排查批 δ 机制漂移：$AU130OUT"
+fi
+
+echo
+echo "[131] 全面排查批 ε（audit_full_20261129：选包失败收口 C-1 + 暂存清理 C-2 + 导出命名/回收 C-3 + 诊断导出取现值 C-5 + ops 有效包判据 E-12 + 状态栏收敛续期 B-2 + Diag 落盘后台化/救援页去观察 G-13 + 无障碍标签 G-9）"
+# AU131-1 C-1：fileImporter 段含 .failure 收口
+#   （CancellationError 分流 + IMPORT pick
+#   failed 行）。
+# AU131-2 C-2：discardStagedImport 在位、commit
+#   段含 defer 收口、设置页取消点恰 2 处调用。
+# AU131-3 C-3：exportZip 段含 HHmmss 与回收
+#   （EXPORT prune + dropLast(3)）。
+# AU131-4 C-5：DiagLogPage 含 isTodayPage 与
+#   liveEntries，exportAll 段吃 liveEntries。
+# AU131-5 E-12：sanitize 段含已知键判据。
+# AU131-6 B-2：armSettle 段含 if settleArmed
+#   续期支且段内 settleStable = 0 恰 1（只在
+#   新武装路）。
+# AU131-7 G-13a：persistToday 段含 persistQueue
+#   .async、persist 段含 drainPersistQueue()。
+# AU131-8 G-13b：RescueView 无 DiagLog 直观察
+#   且含快照直读计数。
+# AU131-9 G-9：三标签键消费在位。
+AU131OUT=$(python3 - "$SETVIEWS" "$LIBRARY" "$DIAGVIEW" "$OPS" MomentStatusBarEngine.swift "$DIAG" "$RESCUE" "$EVIEW" <<'PYEOF'
+import sys
+settings = open(sys.argv[1], encoding="utf-8").read()
+library = open(sys.argv[2], encoding="utf-8").read()
+diagview = open(sys.argv[3], encoding="utf-8").read()
+ops = open(sys.argv[4], encoding="utf-8").read()
+sbeng = open(sys.argv[5], encoding="utf-8").read()
+diag = open(sys.argv[6], encoding="utf-8").read()
+rescue = open(sys.argv[7], encoding="utf-8").read()
+eview = open(sys.argv[8], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+# fileImporter 段含 Binding 闭包、seg 花括号
+# 配平会截断，改定长窗口检索结果闭包。
+_at = settings.find(".fileImporter(isPresented:")
+imp = settings[_at:_at + 2600] if _at >= 0 else ""
+if "CancellationError" not in imp:
+    problems.append("AU131-1 cancel split missing")
+if "IMPORT pick failed" not in imp:
+    problems.append("AU131-1 pick failure log missing")
+if "func discardStagedImport" not in library:
+    problems.append("AU131-2 discard missing")
+if "defer { discardStagedImport() }" not in seg(
+        library, "func commitStagedImport"):
+    problems.append("AU131-2 commit defer missing")
+if settings.count("library.discardStagedImport()") != 2:
+    problems.append("AU131-2 cancel call sites != 2")
+ez = seg(library, "func exportZip")
+if "HHmmss" not in ez:
+    problems.append("AU131-3 timestamp name missing")
+if "EXPORT prune" not in ez or "dropLast(3)" not in ez:
+    problems.append("AU131-3 prune missing")
+if "var isTodayPage" not in diagview:
+    problems.append("AU131-4 isTodayPage missing")
+if "liveEntries" not in seg(diagview, "private func exportAll"):
+    problems.append("AU131-4 export not live")
+if 'obj["disableSteps"] != nil' not in seg(
+        ops, "static func sanitize"):
+    problems.append("AU131-5 known-key gate missing")
+arm = seg(sbeng, "private func armSettle")
+if "if settleArmed" not in arm:
+    problems.append("AU131-6 renew branch missing")
+if arm.count("settleStable = 0") != 1:
+    problems.append("AU131-6 stable resets != 1 (%d)"
+                    % arm.count("settleStable = 0"))
+if "persistQueue.async" not in seg(diag, "private func persistToday"):
+    problems.append("AU131-7 async persist missing")
+if "drainPersistQueue()" not in seg(diag, "private func persist"):
+    problems.append("AU131-7 persist drain missing")
+if "@StateObject private var diag" in rescue:
+    problems.append("AU131-8 rescue still observes DiagLog")
+if "DiagLog.shared.today.count" not in rescue:
+    problems.append("AU131-8 snapshot read missing")
+if 'Lang.t("common.back_aria")' not in settings:
+    problems.append("AU131-9 chrome back label missing")
+if 'Lang.t("editor.back_aria")' not in eview:
+    problems.append("AU131-9 editor back label missing")
+if 'Lang.t("editor.menu_aria")' not in eview:
+    problems.append("AU131-9 menu label missing")
+
+if problems:
+    print("AU131 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU131 OK")
+PYEOF
+)
+if [ "$AU131OUT" = "AU131 OK" ]; then
+  ok "AU131-1..9 选包失败收口 + 暂存全出口清理 + 导出时刻命名/保留 3 份 + 诊断导出动作时刻取数 + ops 已知键判据 + armSettle 续期不清计数 + Diag 后台串行写/救援页快照读 + 图标钮无障碍标签"
+else
+  bad "AU131 全面排查批 ε 机制漂移：$AU131OUT"
+fi
+
+echo
+echo "[132] 全面排查批 ε2（audit_full_20261129 C-4：天气自填 key 状态诚实——服务端拒绝记账 + 设置页文案降级）"
+# AU132-1：customKeyRejected 账本 + noteKeyOutcome
+#   记账点在位。
+# AU132-2：和风 401/403 判读、彩云 status 非 ok
+#   判读（空白归一后比对）。
+# AU132-3：invalidateAfterKeyChange 段含整集清。
+# AU132-4：设置页观察服务 + effectiveText 降级
+#   支 + 新键消费。
+AU132OUT=$(python3 - "$WEATHER" "$SETVIEWS" <<'PYEOF'
+import sys, re
+weather = open(sys.argv[1], encoding="utf-8").read()
+settings = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if "var customKeyRejected" not in weather:
+    problems.append("AU132-1 rejected ledger missing")
+if "func noteKeyOutcome" not in weather:
+    problems.append("AU132-1 noteKeyOutcome missing")
+flat = re.sub(r"\s+", "", weather)
+if 'qwCode=="401"||qwCode=="403"' not in flat:
+    problems.append("AU132-2 qweather auth codes missing")
+if 'noteKeyOutcome("caiyun",keyUsed:key,rejected:true)' \
+        not in flat:
+    problems.append("AU132-2 caiyun rejection note missing")
+if "customKeyRejected = []" not in seg(
+        weather, "func invalidateAfterKeyChange"):
+    problems.append("AU132-3 invalidate clear missing")
+if "@ObservedObject private var weatherService" \
+        not in settings:
+    problems.append("AU132-4 weather observation missing")
+if "weatherService.customKeyRejected.contains(name)" \
+        not in settings:
+    problems.append("AU132-4 downgrade check missing")
+if 'Lang.t("settings.weather_custom_rejected")' \
+        not in settings:
+    problems.append("AU132-4 rejected copy missing")
+
+if problems:
+    print("AU132 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU132 OK")
+PYEOF
+)
+if [ "$AU132OUT" = "AU132 OK" ]; then
+  ok "AU132-1..4 自填 key 拒绝记账（和风 401/403、彩云 status）+ 成功/变更清账 + 设置页观察降级文案"
+else
+  bad "AU132 全面排查 C-4 机制漂移：$AU132OUT"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135])"; else echo "FAIL"; exit 1; fi

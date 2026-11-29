@@ -22,6 +22,40 @@ final class WeatherService: NSObject, ObservableObject,
     }
 
     @Published var now: Now?
+    /// 自填 key 被服务端拒绝的提供方集（audit_
+    /// full_20261129 C-4）：设置页「已生效」文案
+    /// 此前纯按 keySource 派生——自填 key 被拒
+    /// （和风 code 401/403 / 彩云 status 非 ok）
+    /// 时页面仍宣称生效、实际走内置回退或无数
+    /// 据。现抓取链在拒绝点记名、成功清名、key
+    /// 变更整集清（invalidateAfterKeyChange），
+    /// 设置页据此降级文案。网络失败不记（区分
+    /// 「服务端拒绝」与「没连上」）。
+    @Published private(set) var customKeyRejected:
+        Set<String> = []
+
+    /// key 结局记账（C-4）：只记自填 key（keyUsed
+    /// 与当前自填值逐值相等才入账；内置 key 被拒
+    /// 属注入侧问题、不入设置页文案面）。
+    private func noteKeyOutcome(
+        _ name: String, keyUsed: String,
+        rejected: Bool) async {
+        guard !keyUsed.isEmpty,
+              keyUsed == Self.customKey(name)
+        else { return }
+        await MainActor.run {
+            if rejected {
+                if !customKeyRejected.contains(name) {
+                    customKeyRejected.insert(name)
+                    DiagLog.shared.log(.warn,
+                        "WEATHER custom key rejected "
+                        + "provider=\(name)")
+                }
+            } else {
+                customKeyRejected.remove(name)
+            }
+        }
+    }
     private let manager = CLLocationManager()
     private var inFlight = false
     /// 在飞期间到达的刷新请求待接续标记：本趟
@@ -125,6 +159,8 @@ final class WeatherService: NSObject, ObservableObject,
     func invalidateAfterKeyChange() {
         keyGeneration += 1
         now = nil
+        // key 已变更：旧 key 的拒绝账整集清（C-4）。
+        customKeyRejected = []
         UserDefaults.standard.removeObject(
             forKey: "weatherCacheV1")
         DiagLog.shared.log(.info,
@@ -240,8 +276,20 @@ final class WeatherService: NSObject, ObservableObject,
         let nowURL = "https://jq3dna235e.re.qweatherapi.com"
             + "/v7/weather/now?location=\(lng),\(lat)"
             + "&key=\(key)"
-        guard let qw = await fetchJSON(nowURL),
-              (qw["code"] as? String) == "200",
+        guard let qw = await fetchJSON(nowURL) else {
+            DiagLog.shared.log(.info,
+                "WEATHER qweather now failed")
+            return nil
+        }
+        // 拒绝判读（C-4）：有响应且 code 为 401/
+        // 403 = 服务端拒 key（与无响应的网络失败
+        // 分账）；自填 key 入拒绝集、设置页降级。
+        let qwCode = qw["code"] as? String
+        if qwCode == "401" || qwCode == "403" {
+            await noteKeyOutcome(
+                "qweather", keyUsed: key, rejected: true)
+        }
+        guard qwCode == "200",
               let n = qw["now"] as? [String: Any],
               let text = n["text"] as? String else {
             DiagLog.shared.log(.info,
@@ -285,6 +333,9 @@ final class WeatherService: NSObject, ObservableObject,
                 "WEATHER fetched provider=qweather "
                 + "\(temp)° \(city) \(text)")
         }
+        // 成功清拒绝账（C-4）。
+        await noteKeyOutcome(
+            "qweather", keyUsed: key, rejected: false)
         return w
     }
 
@@ -333,9 +384,23 @@ final class WeatherService: NSObject, ObservableObject,
         }
         guard let jdata = raw.data(using: .utf8),
               let j = (try? JSONSerialization.jsonObject(
-                with: jdata)) as? [String: Any],
-              (j["status"] as? String) == "ok",
-              let rt = (j["result"] as? [String: Any])?[
+                with: jdata)) as? [String: Any] else {
+            DiagLog.shared.log(.info,
+                "WEATHER caiyun fallback failed")
+            return nil
+        }
+        // 拒绝判读（C-4）：有响应而 status 非 ok
+        // = 服务端拒（含 key 无效）；自填 key 入
+        // 拒绝集。响应不可解析不入账（网络/网关
+        // 噪声与拒绝分账）。
+        if (j["status"] as? String) != "ok" {
+            await noteKeyOutcome(
+                "caiyun", keyUsed: key, rejected: true)
+            DiagLog.shared.log(.info,
+                "WEATHER caiyun fallback failed")
+            return nil
+        }
+        guard let rt = (j["result"] as? [String: Any])?[
                 "realtime"] as? [String: Any],
               let t = rt["temperature"] as? Double else {
             DiagLog.shared.log(.info,
@@ -357,6 +422,9 @@ final class WeatherService: NSObject, ObservableObject,
                 "WEATHER fetched provider=caiyun-fallback "
                 + "\(temp)° \(ipCity) \(w.text)")
         }
+        // 成功清拒绝账（C-4）。
+        await noteKeyOutcome(
+            "caiyun", keyUsed: key, rejected: false)
         return w
     }
 

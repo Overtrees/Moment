@@ -451,7 +451,8 @@ struct DiagView: View {
                 DiagLogPage(
                     stamp: Fmt.fullStamp(
                         Date().timeIntervalSince1970),
-                    entries: DiagLog.shared.today)
+                    entries: DiagLog.shared.today,
+                    isTodayPage: true)
             case .archive(let idx)
                 where idx < DiagLog.shared.archives.count:
                 DiagLogPage(
@@ -634,6 +635,21 @@ struct DiagView: View {
 struct DiagLogPage: View {
     var stamp: String
     var entries: [DiagEntry]
+    // 导出取数面（audit_full_20261129 C-5）：呈现
+    // 仍吃导航时刻快照（fix_diag_page_perf 设计），
+    // 但单日导出旧形态同吃快照——开页后新记的行
+    // （含本页打开行与期间活动）不进导出文件，
+    // 排障回传恰丢最新段。导出改动作时刻直读：
+    // 当天页读 DiagLog.today、归档页按 stamp 回
+    // 查 archives（查无回退快照）。
+    var isTodayPage = false
+
+    private var liveEntries: [DiagEntry] {
+        if isTodayPage { return DiagLog.shared.today }
+        return DiagLog.shared.archives
+            .first { $0.stamp == stamp }?.entries
+            ?? entries
+    }
     @EnvironmentObject private var langStore: LangStore
     @Environment(\.dismiss) private var dismiss
     @StateObject private var ui = PageUI()
@@ -795,7 +811,7 @@ struct DiagLogPage: View {
     }
 
     private func exportAll() {
-        let text = entries.map { $0.line }
+        let text = liveEntries.map { $0.line }
             .joined(separator: "\n")
         let safe = fileName.replacingOccurrences(
             of: ":", with: "-")

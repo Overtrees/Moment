@@ -1300,6 +1300,17 @@ mod sqlite {
                         ),
                     }
                 }
+                // 隔离计数随行（audit_full_20261129
+                // E-3）：load_all 已改逐篇容错，坏行
+                // 数在此入 Diag、不再整批失败。
+                let quarantined =
+                    v.get("quarantined").and_then(|x| x.as_u64()).unwrap_or(0);
+                if quarantined > 0 {
+                    crate::diag::log_warn(
+                        "SQLITE",
+                        &format!("load_all quarantined={quarantined}"),
+                    );
+                }
                 crate::diag::log("SQLITE", &format!("load source=sqlite memos={n}"));
                 Some((memos_json, manifest_raw))
             }

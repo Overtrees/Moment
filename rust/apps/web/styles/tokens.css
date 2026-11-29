@@ -57,7 +57,6 @@
   --glass-label-accent: #005bbb;
   --glass-focus-ring: #005bbb;
   /* 兼容尚未迁移的旧表面；新样式应使用上方语义令牌 */
-  --glass-bg: var(--glass-content-bg);
   --glass-blur: 24px;
   --glass-saturate: 1.7;
   --glass-brightness: 1;
@@ -68,10 +67,6 @@
   --glass-shadow: none;
   --glass-highlight: none;
   --glass-inner-border: none;
-  --light-x: 30%;
-  --light-y: 30%;
-  --blur-thin: blur(8px) saturate(160%);
-  --blur-regular: blur(16px) saturate(180%);
 
   /* 语义色 */
   --color-accent: #007aff;
@@ -226,11 +221,6 @@
   --motion-sheet-fade: 200ms;
   --motion-slash: 140ms;
   --motion-reorder: 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
-
-  /* 启动页专用 */
-  --launch-bg: #ffffff;
-  --launch-border: rgba(0, 0, 0, 0.08);
-  --launch-filter: blur(8px);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -275,7 +265,6 @@
     --glass-label-accent: #72b7ff;
     --glass-focus-ring: #72b7ff;
     --editor-column-switch-off-bg: #48484a;
-    --glass-bg: var(--glass-content-bg);
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;
     --glass-brightness: 1;
@@ -283,8 +272,6 @@
     --glass-shadow: none;
     --glass-highlight: none;
     --fill-subtle: rgba(255, 255, 255, 0.04);
-    --launch-bg: #000000;
-    --launch-border: rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -302,13 +289,6 @@
       --glass-control-bg: rgba(56, 56, 60, 0.84);
     }
   }
-}
-
-/* ===== 本应用补充令牌（原版没有的页面：诊断/语言） ===== */
-:root {
-  --fs-body: 16px;
-  --diag-bg: #111111;
-  --diag-fg: #7cfc9a;
 }
 
 /* 页面过渡时长（A-7 令牌单一出处：原散在 base.css，批 14
