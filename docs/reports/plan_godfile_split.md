@@ -1,0 +1,190 @@
+# 上帝文件拆分总图（plan_godfile_split）
+
+对象：`rust/apps/ios/app/MomentApp.swift`，基线 d4447e7（0.9.72）时 26,289 行，
+为全仓最大单文件。AGENTS.md 红线④「拒绝上帝文件、按作用分类独立成文件」
+的渐进执行计划：逐批整段外拆、每批纯搬移零行为变更，拆完一批验一批。
+既有先例模式（MomentImageFace / MomentCappedScroll / MomentFontFactory 等）：
+新文件按作用命名 `Moment<作用>.swift`，build-app2.sh 全遍登记（每遍次级
+输入 + 自有 primary 遍产出 .o + 主链接行），verify_ios.sh 立文件变量
+（如 `$FACE`/`$CAPF`）供取段锁引用，构建计数锁随文件实数改判并注沿革。
+
+## 一、基线结构普查（行号 = d4447e7 的 MomentApp.swift）
+
+| # | 段 | 行 | 行数 | 目标文件 | 风险 |
+|---|----|----|------|----------|------|
+| 1 | 文件头 + Clock | 1–61 | 61 | 留 MomentApp.swift | — |
+| 2 | BlockState | 62–406 | 345 | MomentLibrary.swift（与 4 同批） | 中 |
+| 3 | MemoItem + BootMode | 407–448 | 42 | MomentLibrary.swift | 中 |
+| 4 | Library | 449–2692 | 2,244 | MomentLibrary.swift | 高 |
+| 5 | Marks | 2693–3015 | 323 | MomentMarks.swift | 中低 |
+| 6 | EditorTextView + BlockTextView | 3016–4034 | 1,019 | MomentEditorText.swift | 中 |
+| 7 | MediaDecode + AnimImageView + ImageLoader + imgToneHex | 4035–4548 | 514 | MomentMediaDecode.swift | 中 |
+| 8 | ZoomableImageView + ItemImageView + ImageBlockView + 选图器族 | 4549–5181 | 633 | MomentImageViews.swift | 中（冻结，见三） |
+| 9 | Fmt | 5182–5244 | 63 | MomentDiag.swift（随 11）或独立 | 低 |
+| 10 | Diag 数据与日志（DiagLevel/DiagEntry/DiagArchive/ErrBadge/ErrBadgeOverlay/DiagLog/diagFiltered） | 5245–5905 | 661 | MomentDiag.swift | 中 |
+| 11 | FlowLayout | 5906–5960 | 55 | MomentDiag.swift（随 10） | 中 |
+| 12 | LangStore + Lang | 5961–6162 | 202 | MomentLang.swift | 中低 |
+| 13 | DiagView + DiagLogPage | 6163–6942 | 780 | MomentDiagView.swift | 中 |
+| 14 | ListBlockView | 6943–7011 | 69 | MomentBlockViews.swift（随块视图批） | 中 |
+| 15 | SlashCmd + SlashCmds | 7012–7190 | 179 | MomentEditorModel.swift（随 16） | 高 |
+| 16 | ImageTarget + EditorScrollState + EditorModel | 7191–11341 | 4,151 | MomentEditorModel.swift | 最高 |
+| 17 | PdfMaker + ExportGen | 11342–11638 | 297 | MomentExport.swift | 低 |
+| 18 | CardEditSheets | 11639–11722 | 84 | MomentEditorView.swift（随 20） | 高 |
+| 19 | BlockRow | 11723–12652 | 930 | MomentEditorView.swift | 高 |
+| 20 | EditorView（+ scalarPrefix） | 12653–14093 | 1,441 | MomentEditorView.swift | 高 |
+| 21 | EditorHeaderView | 14094–15781 | 1,688 | MomentEditorView.swift | 高 |
+| 22 | GalleryBlockView + GalleryTileDropDelegate | 15782–16103 | 322 | MomentBlockViews.swift | 中 |
+| 23 | MusicPillView | 16104–16164 | 61 | MomentBlockViews.swift | 中 |
+| 24 | Md 族（MdRender…MdPreviewView） | 16165–17335 | 1,171 | MomentMdViews.swift | 中 |
+| 25 | CardBlockView | 17336–17770 | 435 | MomentBlockViews.swift | 中 |
+| 26 | 视频族（VideoHolder/InlinePlayerView/VideoBlockView） | 17771–18032 | 262 | MomentVideoViews.swift | 低中 |
+| 27 | 分享/附件族（ShareState/shareAttachmentFile/AttachmentRow/AttachmentBlockView） | 18033–18250 | 218 | MomentBlockViews.swift | 中 |
+| 28 | ImgTextBlockView | 18251–18551 | 301 | MomentBlockViews.swift | 中 |
+| 29 | 令牌与玻璃族（HeightCappedLayout/MediaGeom/T/UIColor 扩展/Radius/View 扩展/Glass 族/形状/按压样式） | 18552–19334 | 783 | MomentTokens.swift | 中 |
+| 30 | MemoItem 首页派生扩展 | 19335–20226 | 892 | MomentHome.swift | 冻结 |
+| 31 | DinoView | 20227–20303 | 77 | MomentHome.swift | 冻结 |
+| 32 | AvatarHolder + AvatarView | 20304–20392 | 89 | MomentHome.swift | 冻结 |
+| 33 | Notification.Name 扩展（头像） | 20393–20396 | 4 | 随 32 同步 | 冻结 |
+| 34 | **WeatherService** | **20398–20903** | **506** | **MomentWeather.swift** | **低（第一步已落）** |
+| 35 | 首页探针/页眉数学/消毒器（HomeScrollProbe/HomeHeaderMath/ScrollOffsetSanitizer） | 20905–21257 | 353 | MomentHome.swift | 冻结 |
+| 36 | ListView（首页） | 21258–23475 | 2,218 | MomentHome.swift | 冻结 |
+| 37 | 设置原子（CompactTitle/ChromeView/SectionHeader/BackupSectionTitle/SetRow/BackupRow） | 23476–23712 | 237 | MomentSettings.swift | 中 |
+| 38 | SettingsView | 23713–24063 | 351 | MomentSettings.swift | 中 |
+| 39 | BackupView | 24064–24593 | 530 | MomentSettings.swift | 中 |
+| 40 | GesturesView | 24594–24694 | 101 | MomentSettings.swift | 中 |
+| 41 | WeatherView | 24695–25069 | 375 | MomentSettings.swift 或天气二期并入 MomentWeather.swift | 低中 |
+| 42 | LanguageView | 25070–25166 | 97 | MomentSettings.swift | 中 |
+| 43 | ImagePageView | 25167–25385 | 219 | MomentImagePage.swift | 低中 |
+| 44 | App 入口 MomentApp | 25386–25546 | 161 | 留 MomentApp.swift | — |
+| 45 | 开屏族（NativeMomentSplash/SplashBandData/NativeFailureSplashIcon） | 25547–26289 | 743 | 不拆（见三） | — |
+
+依赖方向（消费关系记账，同模块编译无 import）：视图族 → 模型/服务 →
+令牌/工具，单向。搬移不引入新引用：迁出段的符号引用集与被引用集在
+搬移前后恒等，是纯搬移的等价证据之一（另两项：段文本哈希一致、
+verify 红集对账零新红）。
+
+## 二、批序（风险升序，每批独立成笔、独立验收）
+
+- **B1（本批已落）**：段 34 WeatherService → MomentWeather.swift。低。
+- B2：段 17 导出族 → MomentExport.swift。低（verify 耦合：PdfMaker 提及
+  4、ExportGen 0，逐点审计取段来源后落）。
+- B3：段 26 视频族 → MomentVideoViews.swift；段 43 ImagePageView →
+  MomentImagePage.swift 可并入本批或紧随。低中。
+- B4：段 9+10+11+13 诊断族 → MomentDiag.swift + MomentDiagView.swift。
+  中（DiagLog 提及 37 为全文件最高耦合之一：逐组改指取段来源；FlowLayout
+  是 verify 两处段界地标，迁出须同步迁地标）。
+- B5：段 5 Marks → MomentMarks.swift；段 12 Lang 族 → MomentLang.swift。中低。
+- B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。
+- B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
+  修饰器面，搬移本身低危，但断言面广，单独成批）。
+- B8：段 24 Md 族 → MomentMdViews.swift。中。
+- B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。
+- B10：段 6 编辑器文本族 → MomentEditorText.swift。中。
+- B11：段 37–42 设置族 → MomentSettings.swift（段 41 WeatherView 去向
+  本批定：并入设置文件或天气二期）。中。
+- B12：段 2+3+4 数据层 → MomentLibrary.swift。高（Library 消费面最广、
+  桥直读，单独成批且只做这一件事）。
+- B13：段 18+19+20+21 编辑器视图族 → MomentEditorView.swift。高。
+- B14（末批）：段 15+16 EditorModel → MomentEditorModel.swift。最高
+  （4,151 行单类、状态共享最密），全文件其余段落定后最后动。
+
+每批固定动作（准入清单，缺一不落码）：
+1. 段耦合普查：verify_ios.sh 中该段符号提及数 + 全部 `$SRC` 取段点列全。
+2. 段文本哈希搬移：迁出前后段 sha256 恒等；原文件 diff 只删不增
+   （接缝空行整理除外）。
+3. 构建登记：全遍次级输入 + 自有 primary 遍 + .o 入主链接行；
+   计数锁随文件实数改判并注沿革（DT46-6 为目录派生集合对账，
+   新文件入目录自动入期望集，不改判、只须登记齐备）。
+4. 取段锁改指：凡从 `$SRC` 取该段内容的断言改指新文件变量，
+   锁内容逐字不变、逐组注沿革。
+5. I5 CJK 门：FUNC_SPANS 归类按函数段计算（B1 已改判为全文件口径），
+   迁出段若含归类函数（如 cityToCn）随迁自动归类，仍须实跑确认。
+6. verify 双跑对账：基线独立 worktree vs 本批 worktree 同法全跑，
+   红集差集恰为预期（计数改判/改指项转绿 + 新增组绿），零新红。
+7. 负对照至少两件：迁出段锚符号回植原文件须恰红（残留锁）；
+   摘除一遍构建登记须恰红（DT46-6/新组构建锁）。
+
+## 三、避让与不拆
+
+- **首页冻结区**（段 8、30、31、32、33、35、36）：首页线 B 在跑
+  （字重/chip/搜索图标/CoverImg），其落码与装机收官前一律不动；
+  解冻后按 B9/B12 之间的风险位另行排批。
+- **MomentBridgeUITest.swift**：桥场景文件，不在本计划动。
+- **开屏族（段 45）不拆**：开屏「暂时不动」为现行裁定（停点表/底色/
+  降级件不碰），且已有 MomentSplashHost.swift 承载宿主面；维持现状，
+  裁定变更后再议。
+- **留原文件**：段 1（Clock 与文件头）、段 44（App 入口）。
+
+## 四、第一步落地记录（B1，分支 refactor/godfile-split-step1）
+
+- 迁出段：WeatherService（基线 20398–20903，506 行，含节注释头），
+  选段理由：叶子服务（单例 + 定位/网络/缓存自闭环，外部依赖仅
+  DiagLog 同模块内引用）；verify 耦合全文件最低（符号提及 1 处且为
+  注释）；已有跨文件消费方（MomentBridgeTools/MomentBridgeScenarios
+  直读 WeatherService.shared），跨文件可见性已被现行代码证明；
+  与首页冻结区零交集。
+- 段哈希：迁出前后 sha256 恒等
+  `f58992644d5bb1a818645427bac07db5b5c574a440fa22477617ac157ee83d97`；
+  MomentApp.swift 26,289 → 25,782 行，git diff 只删（507 行含接缝
+  空行整理 1 行）零新增；新文件 MomentWeather.swift 514 行（8 行
+  文件头含 import Foundation/SwiftUI/CoreLocation + 506 行原段）。
+- 构建登记：build-app2.sh 36 遍全加次级输入 + 新增 primary 遍
+  （weather.o）+ 主链接行；全文件计数 36 → 37。
+- verify 改判/改指（内容不变、逐处注沿革）：
+  - 计数锁 8 处 12 个值 36 → 37（B16-23 / E47-8 / X50-7 / SB-2 /
+    PD71-4 / PD72-3 / TM85-4 / CS88-4），ok 串数字同步。
+  - 取段改指 4 组：W18-3、W18-10、W18-11、K22-11 的 `$SRC` 取段
+    改为 `$WEATHER`（新增文件变量），锁内容逐字不变。
+  - I5 CJK 门：FUNC_SPANS 函数段归类由「仅 MomentApp.swift」改判
+    为全文件计算（cityToCn/caiyunCondition 随迁归类，81 条字面量
+    恢复归类）；seedMemos 段仍仅 MomentApp.swift；值集豁免不变。
+  - 新增组 [90] GS90：GS90-1 迁出单点 + 原文件段锚零残留；
+    GS90-2 构建接线（37 遍 + weather.o ×2 + primary 在位）；
+    ALL PASS 清单同步 [90]。
+- 负对照三件实跑恰红：① 摘除一遍次级登记 → DT46-6 + GS90-2 红；
+  ② `final class WeatherService` 回植 MomentApp.swift → GS90-1 红；
+  ③ MomentWeather.swift 内 cityToCn 段外植入未归类 CJK 字面量 →
+  I5 红。还原后复绿。
+- 对账（本机，基线主仓 792 ✓ / 2 ✗ 产物陈旧类）：本批 worktree
+  785 ✓ / 7 ✗——6 红为新 worktree 无构建产物的环境类（ipa 不存在/
+  Assets.car/开屏向量 ×2/语言包/SG49-4，与历批新 worktree 同类），
+  1 红 B16-24 为外部并发变更（见留账），与本批改动面无交集；
+  本批涉及的全部锁（计数 8 处、改指 4 组、I5、DT46-6、GS90）全绿。
+
+## 四之二、接手复核补记（2026-11-29，前任线中断后由接手线复核办结）
+
+- 段哈希独立复算：基线 d4447e7 原段（20398–20903）与新文件
+  MomentWeather.swift 第 9–514 行 sha256 均为
+  `f58992644d5bb1a818645427bac07db5b5c574a440fa22477617ac157ee83d97`，
+  逐字恒等；git diff 对 MomentApp.swift 为单一连续删除块（507 行，
+  含接缝空行 1），零新增。迁出符号全仓恰定义一次（WeatherService，
+  含嵌套 Now/KeySource），消费面引用（MomentApp 内 10 处 + 桥文件
+  直读）同模块不断裂。
+- verify 双跑同类环境对账（基线 = ~/workspace 下同置新 worktree
+  @d4447e7，与本批 worktree 同为无产物环境）：基线 783 ✓ / 7 ✗，
+  本批 785 ✓ / 7 ✗；**红集逐字一致**（6 红产物缺失类 + B16-24 外部
+  漂移，两侧同红、与本批无交集）；绿集差集恰为预期 8 行——计数锁
+  ok 串 36→37 改判 6 条（CS88/PD71-4/PD72-3/SB-2/TM85-4/X50-7）
+  + 新增 GS90-1/GS90-2。棘轮两侧逐字一致 CNT=406 / PRES=1408 /
+  FLOOR=34，零增量。
+  注：B16-24 的 connector 腿按仓相对路径解析连接器，基线 worktree
+  须与主仓同置 ~/workspace 下才同口径（置 /tmp 时该腿 absent 跳过、
+  呈假绿），后续各批双跑对账照此办理。
+- 负对照接手复跑两件（/tmp 副本突变）：回植
+  `final class WeatherService` 入 MomentApp.swift → GS90-1 恰红；
+  摘除 build-app2.sh 一遍 MomentWeather.swift 次级登记（37→36）
+  → GS90-2 恰红。还原口径与前任记录一致。
+
+## 五、留账
+
+- B16-24 外部红：本批 pre/post 两跑之间，仓外连接器
+  `custom-connectors/custom.moment-bridge/bin/client.py` 被其他在跑
+  工作改动（mtime 2026-11-29 01:14 UTC，在本批两跑之间）：
+  ALLOWED_TOOLS 增至 43 件、比端内清单多 6 件 ops 工具，
+  B16-24 四方对账因此漂移。本批未触桥面与连接器任何文件，
+  该红随对应工作落定后端内清单对齐后自愈，不在本批处置。
+- Swift 真编译归下一批组版 tree smoke（本机无工具链）：本批以
+  段哈希 + 结构锁 + DT46-6 集合对账为等价证据，组版时若编译红
+  先回读本计划四的落点定性。
+- WeatherView（段 41）仍在 MomentApp.swift：与服务分居两文件为
+  过渡态，B11 排批时定去向。
