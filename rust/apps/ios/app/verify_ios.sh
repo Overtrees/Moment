@@ -12053,23 +12053,25 @@ else
   bad "DC81 归档日期卡片形态漂移（纵列/计数同源/格式器单点）：$DC81OUT"
 fi
 
-echo "[82] 桥最近调用卡片式 + 高度自适应内滚（fix_bridge_recent_calls_cards：记录独立玻璃小卡 / 容器高上限与 Diag 当天日志卡同算式 / 滚动指示器隐藏；高度权威改判 fix_bridge_calls_safearea：实测内容高派生、算式收口令牌单点）"
-# BC82-1 高度与内滚（作用域 = MomentBridgeSettings
-# 最近调用块：标题键 → settingsContentFrame）：① 内
-# 滚走共享限高构件 CappedScrollView 恰一处（构件内
-# ScrollView + showsIndicators: false 由 [88] 锁）；
-# ② 高上限算式收口令牌单点——空白归一后字面式
-# UIScreen.main.bounds.height*0.52 在本块与 DiagView
-# 段内均零残留、只在限高构件定义恰一处；Diag 段改
-# 引用 CappedScrollMetrics.cardListCap 恰一处；③ 块
-# 内无写死固定高（.frame(height: 零残留）。
-# BC82-2 卡片构造与行为锚：① 记录行走 glassCard
-# (Radius.panelS) 恰一处、旧整卡 glassCard(Radius.
-# panel) 在本块零残留；② 数据面锚不变（ForEach(
-# bridge.recentCalls) / 空态 bridge.no_calls 各一）。
-# BC82-3 空态居中（fix_bridge_nocalls_center 补
-# 记）：no_calls 文案锚后窗口内满宽帧 + 文本居中
-# 构造在位（标题胶囊显式居中同式）；改回左排恰红。
+echo "[82] 桥最近调用一卡式（refactor_bridge_calls_one_card：整卡包全部记录 + 卡内裸行平铺 + 与诊断页当天日志卡同式内滚；沿革：本组原锁独立小卡卡片式（fix_bridge_recent_calls_cards）与量测派生高度（fix_bridge_calls_safearea），用户 2026-11-29 改判后整组改判）"
+# BC82-1 一卡构造（作用域 = MomentBridgeSettings
+# 最近调用块：标题键 → settingsContentFrame）：①
+# 整卡 .glassCard(Radius.panel) 恰一处且块内
+# glassCard 总数恰一（无第二张面）；② 卡内普通
+# 内滚 ScrollView 恰一处 + LazyVStack 恰一处
+# （当天卡同式：只建可见行）；③ 高上限走
+# .frame(maxHeight:) + 限高令牌引用恰一处，字
+# 面式（空白归一 UIScreen.main.bounds.height
+# *0.52）块内零残留、块内无写死固定高。
+# BC82-2 裸行与数据锚：① 行胶囊面 glassCard
+# (Radius.panelS) 块内零残留（行无自有面、平
+# 铺卡内）；② 数据面锚不变（ForEach(bridge.
+# recentCalls) / 空态 bridge.no_calls 各一）。
+# BC82-3 空态居中（fix_bridge_nocalls_center 口
+# 径不变、随新结构入卡）：no_calls 文案锚后窗
+# 口内满宽帧 + 文本居中构造在位；改回左排恰红。
+# 同源对锁：DiagView 当天卡段字面式零残留 +
+# 令牌引用恰一处、令牌定义在限高文件恰一处。
 BC82OUT=$(python3 - "$BSET" "$SRC" "$CAPF" <<'PYEOF'
 import re, sys
 bset = open(sys.argv[1], encoding="utf-8").read()
@@ -12082,8 +12084,14 @@ block = bset[a:b] if a >= 0 and b > a else ""
 if not block:
     problems.append("recent-calls block missing")
 else:
-    if block.count("CappedScrollView(") != 1:
-        problems.append("CappedScrollView count != 1")
+    if block.count("ScrollView {") != 1:
+        problems.append("inner ScrollView != 1")
+    if block.count("LazyVStack") != 1:
+        problems.append("LazyVStack != 1")
+    if block.count("CappedScrollMetrics.cardListCap") != 1:
+        problems.append("cap token reference != 1")
+    if ".frame(maxHeight:" not in block:
+        problems.append("maxHeight cap frame missing")
     flat = re.sub(r"\s+", "", block)
     if flat.count("UIScreen.main.bounds.height*0.52") != 0:
         problems.append("height formula residue in block")
@@ -12100,10 +12108,12 @@ else:
     cflat = re.sub(r"\s+", "", capf)
     if cflat.count("UIScreen.main.bounds.height*0.52") != 1:
         problems.append("cap formula definition count != 1")
-    if block.count(".glassCard(radius: Radius.panelS)") != 1:
-        problems.append("record glassCard panelS count != 1")
-    if ".glassCard(radius: Radius.panel)" in block:
-        problems.append("old outer glassCard(panel) residue")
+    if block.count(".glassCard(radius: Radius.panel)") != 1:
+        problems.append("single-card glassCard(panel) != 1")
+    if block.count(".glassCard(") != 1:
+        problems.append("glassCard total in block != 1")
+    if block.count(".glassCard(radius: Radius.panelS)") != 0:
+        problems.append("capsule row face residue")
     if block.count("ForEach(bridge.recentCalls)") != 1:
         problems.append("ForEach(bridge.recentCalls) count != 1")
     if block.count('Lang.t("bridge.no_calls")') != 1:
@@ -12121,9 +12131,9 @@ print("BC82 OK")
 PYEOF
 )
 if [ "$BC82OUT" = "BC82 OK" ]; then
-  ok "BC82-1/2/3 最近调用卡片式（panelS 独立卡）+ 高上限令牌单点（与日志卡同源 0.52）+ 内滚无指示器 + 数据面锚不变 + 空态文案居中"
+  ok "BC82-1/2/3 最近调用一卡式（整卡 panel + 卡内裸行 + 普通内滚/惰性行栈 + 上限令牌单点与当天卡同源 + 数据面锚不变 + 空态卡内居中）"
 else
-  bad "BC82 最近调用呈现漂移（卡式/高度算式/指示器/数据锚/空态居中）：$BC82OUT"
+  bad "BC82 最近调用呈现漂移（一卡构造/裸行/上限令牌/数据锚/空态居中）：$BC82OUT"
 fi
 
 echo "[83] 卡片编辑态选图换面（fix_card_edit_image_transitions：换图不断画 / 加图直达 / 换面过渡单点 / 占位令牌；组号沿革：本线自带 [82] IX82，0.9.70 合并时 BC82 先到留 [82]、本组改号 [83] IX83）"
@@ -12700,29 +12710,19 @@ else
   bad "SK89 占位面供色漂移：$SK89OUT"
 fi
 
-echo "[88] 桥调用区限高面安全区根治（fix_bridge_calls_safearea：限高算式令牌单点 / 实测内容高派生帧高 / 三态回读与场景腿）"
-# CS88-1 构件单点：限高令牌定义恰一（static var
-# cardListCap）、构件 struct 恰一、构件内内滚
-# ScrollView + showsIndicators: false 各恰一；
-# 字面算式在构件外两消费文件零残留（与 BC82-1
-# 对锁同源）。
-# CS88-2 派生机制：帧高走 .frame(height: min( 实
-# 测派生式且含 contentH>0 回退三元；构件内
-# .frame(maxHeight: 零残留（回退上限式即红）；
-# 内容/呈现两量测回写 onGeometryChange 恰二。
-# CS88-3 消费与回读面：桥页量测面 StateObject
-# 恰一 + 注册面三态键（callsRenderedH /
-# callsContentH / callsCap）与 scrollToCalls 动
-# 作各恰一 + Diag 留痕行恰一；Diag 段令牌引用
-# 由 BC82-1 对锁、本组不重复。
-# CS88-4 构建接线：新文件 36 遍（35 遍次级输
-# 入 + 自有 primary 遍）+ capped_scroll.o 恰
-# 2 + primary 在位（全文件计数 35 → 36 的沿
+echo "[88] 限高上限令牌单点 + 量测组件退役零残留（沿革：本组原为 fix_bridge_calls_safearea 限高构件组——实测派生帧高/三态回读/场景腿；桥面 2026-11-29 改判一卡式（refactor_bridge_calls_one_card）后量测组件消费归零、整组件退役，本组改判，构建接线不变）"
+# CS88-1 令牌单点：限高文件内上限定义恰一
+# （static var cardListCap）；两消费面的令牌
+# 引用与字面式零残留由 BC82 对锁、本组不重复。
+# CS88-2 退役零残留：量测组件（内滚构件/量测
+# 回写面）在限高文件与桥页均零残留；桥页三态
+# 面（页滚动代理/调用段锚/滚至调用区动作/三
+# 态回读键/布局留痕行）零残留；场景三态步与
+# 三断言名在自检文件零残留。
+# CS88-3 构建接线（不变）：限高文件 37 遍
+# （次级输入 + 自有 primary 遍）+ capped_
+# scroll.o 恰 2 + primary 在位（文件计数沿
 # 革见 TM85-4 注；拆分第一步后基数 37）。
-# CS88-5 场景腿：三态步 bridgeCallsLayoutStep
-# 定义 + steps() 接入合计恰二、三断言名
-# （calls_first_entry / calls_after_scroll /
-# calls_reentry）各恰一。
 CS88OUT=$(python3 - "$CAPF" "$BSET" "$UITEST" <<'PYEOF'
 import re, sys
 capf = open(sys.argv[1], encoding="utf-8").read()
@@ -12731,35 +12731,24 @@ uitest = open(sys.argv[3], encoding="utf-8").read()
 problems = []
 if capf.count("static var cardListCap") != 1:
     problems.append("cap token definition != 1")
-if capf.count("struct CappedScrollView") != 1:
-    problems.append("CappedScrollView struct != 1")
-if capf.count("ScrollView(.vertical,") != 1:
-    problems.append("component ScrollView != 1")
-if capf.count("showsIndicators: false") != 1:
-    problems.append("component indicators != 1")
-cflat = re.sub(r"\s+", "", capf)
-if ".frame(maxHeight:" in capf:
-    problems.append("component maxHeight sizing residue")
-if ".frame(height:min(" not in cflat:
-    problems.append("derived height frame missing")
-if "measure.contentH>0" not in cflat:
-    problems.append("content fallback ternary missing")
-if capf.count(".onGeometryChange(") != 2:
-    problems.append("measure writebacks != 2")
-if bset.count("CappedScrollMeasure()") != 1:
-    problems.append("bridge measure StateObject != 1")
-for key in ("callsRenderedH", "callsContentH",
-            "callsCap", "scrollToCalls"):
-    if bset.count('"' + key + '"') != 1:
-        problems.append("bridge surface " + key + " != 1")
-if bset.count("SET bridge calls layout") != 1:
-    problems.append("bridge layout Diag line != 1")
-if uitest.count("bridgeCallsLayoutStep") != 2:
-    problems.append("scenario step wiring != 2")
+if "CappedScrollView" in capf:
+    problems.append("retired component residue in cap file")
+if "CappedScrollMeasure" in capf:
+    problems.append("retired measure residue in cap file")
+for name in ("CappedScrollView", "CappedScrollMeasure",
+             "pageProxy", "bridgeCallsSection",
+             "scrollToCalls", "callsRenderedH",
+             "callsContentH", "callsCap",
+             "SET bridge calls layout"):
+    if name in bset:
+        problems.append("bridge residue: " + name)
+if "bridgeCallsLayoutStep" in uitest:
+    problems.append("scenario 3-state step residue")
 for name in ("calls_first_entry",
              "calls_after_scroll", "calls_reentry"):
-    if uitest.count('"' + name + '"') != 1:
-        problems.append("assertion " + name + " != 1")
+    if name in uitest:
+        problems.append("scenario assertion residue: "
+                        + name)
 if problems:
     print("CS88 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -12770,9 +12759,9 @@ if [ "$CS88OUT" = "CS88 OK" ] \
    && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 37 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 37 遍 + 三态场景腿"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 37 遍"
 else
-  bad "CS88 限高面机制漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
+  bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
 
 echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机验收定性批）"
