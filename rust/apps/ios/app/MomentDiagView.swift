@@ -124,7 +124,7 @@ struct DiagView: View {
                         // Web .diag-note）：11px 次级、
                         // 内距横 16 底 12、行高 1.45。
                         Text(Lang.t("diag.autodel_note"))
-                            .font(.system(size: f11))
+                            .font(FontFactory.font(size: f11, weight: .regular))
                             .lineSpacing(f11 * 0.45)
                             .foregroundStyle(T.textSecondary)
                             .frame(maxWidth: .infinity,
@@ -144,11 +144,11 @@ struct DiagView: View {
                                     .foregroundStyle(T.textMain)
                                 Spacer()
                                 Text(levelName)
-                                    .font(.system(size: f14))
+                                    .font(FontFactory.font(size: f14, weight: .regular))
                                     .foregroundStyle(
                                         T.textSecondary)
                                 Text("›")
-                                    .font(.system(size: f18))
+                                    .font(FontFactory.font(size: f18, weight: .regular))
                                     .foregroundStyle(T.textSecondary
                                         .opacity(0.45))
                             }
@@ -222,7 +222,7 @@ struct DiagView: View {
                                         // 按默认档等值收口
                                         // 喂点（fix_dynamic_
                                         // type_follow）。
-                                        .font(.system(size: f17))
+                                        .font(FontFactory.font(size: f17, weight: .regular))
                                         .frame(
                                             maxWidth: .infinity,
                                             alignment: .center)
@@ -296,7 +296,7 @@ struct DiagView: View {
                                                weight: .bold))
                             Spacer()
                             Text(Lang.t("diag.export_all_sub"))
-                                .font(.system(size: f12))
+                                .font(FontFactory.font(size: f12, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
                         .foregroundStyle(T.textMain)
@@ -311,7 +311,7 @@ struct DiagView: View {
                         text: Lang.t("diag.history"))
                     if ui.archSnap.isEmpty {
                         Text(Lang.t("diag.empty"))
-                            .font(.system(size: f12))
+                            .font(FontFactory.font(size: f12, weight: .regular))
                             .foregroundStyle(T.textSecondary)
                             .frame(maxWidth: .infinity,
                                    alignment: .center)
@@ -336,15 +336,13 @@ struct DiagView: View {
                                 } label: {
                                     HStack {
                                         Text(arch.stamp)
-                                            .font(.system(
-                                                size: f14))
+                                            .font(FontFactory.font(size: f14, weight: .regular))
                                             .foregroundStyle(
                                                 T.textMain)
                                         Spacer()
                                         Text(Fmt.count(
                                             arch.entries.count))
-                                            .font(.system(
-                                                size: f14))
+                                            .font(FontFactory.font(size: f14, weight: .regular))
                                             .foregroundStyle(
                                                 T.textSecondary)
                                     }
