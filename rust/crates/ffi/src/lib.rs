@@ -558,6 +558,62 @@ mod tests {
     }
 
     #[test]
+    fn music_card_fields_roundtrip_through_upsert_and_list() {
+        // 字段保全（fix_music_card_hydrate）：musicCard
+        // 的 url/status/meta 经 FFI 写入 → core 模型往
+        // 返 → 读回 → 再覆写 → 再读回，逐字段逐值不
+        // 变。逐字段独立断言即负对照形态：任一字段被
+        // 归一/剥离，对应断言恰红。meta null 与键缺失
+        // 等价（模型 Option 承载、消费面同读），只许
+        // 两形、不得变成他值。
+        let dir = std::env::temp_dir().join(format!(
+            "moment-ffi-musiccard-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.db").to_string_lossy().into_owned();
+        let lib = super::MomentLibrary::open(path).unwrap();
+        let doc = r#"{"id":"demo_music","title":"最近在听的歌","pinned":false,"createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[
+            {"id":"dm3","type":"musicCard","url":"https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO","meta":null,"status":"loading"},
+            {"id":"dm5","type":"musicCard","url":"https://music.apple.com/cn/album/x/914664926?i=914664941","meta":{"title":"月亮代表谁的心","subtitle":"陶喆","source":"Apple Music","type":"music"},"status":"ready"}
+        ]}"#;
+        lib.upsert_memo_json(doc.into()).unwrap();
+        // 读回后整篇再覆写（模拟打开→保存的第二次往返）。
+        let json = lib.list_memos_json().unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&json).unwrap();
+        lib.upsert_memo_json(v["memos"][0].to_string())
+            .unwrap();
+        let json2 = lib.list_memos_json().unwrap();
+        let v2: serde_json::Value =
+            serde_json::from_str(&json2).unwrap();
+        let nodes = v2["memos"][0]["doc"].as_array().unwrap();
+        assert_eq!(nodes.len(), 2);
+        let dm3 = &nodes[0];
+        assert_eq!(
+            dm3["url"],
+            "https://c6.y.qq.com/base/fcgi-bin/u?__=1RE7gOYaMZgO"
+        );
+        assert_eq!(dm3["status"], "loading");
+        assert!(dm3
+            .get("meta")
+            .map(|m| m.is_null())
+            .unwrap_or(true));
+        let dm5 = &nodes[1];
+        assert_eq!(
+            dm5["url"],
+            "https://music.apple.com/cn/album/x/914664926?i=914664941"
+        );
+        assert_eq!(dm5["status"], "ready");
+        assert_eq!(dm5["meta"]["title"], "月亮代表谁的心");
+        assert_eq!(dm5["meta"]["subtitle"], "陶喆");
+        assert_eq!(dm5["meta"]["source"], "Apple Music");
+        assert_eq!(dm5["meta"]["type"], "music");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
