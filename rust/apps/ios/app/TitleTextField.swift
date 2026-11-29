@@ -75,22 +75,42 @@ final class TitleFieldControl: ObservableObject {
 
     /// 几何读数单串（窗口坐标，一次读成串保
     /// 同瞬）：「f=<x>,<w>;g=<l>,<r>;c=<x>;
-    /// t=<x>,<w>;s=<x>;p=<l>,<r>」——f 字
-    /// 段帧、g 字形块两缘（非空文本时经
-    /// caretRect 取首尾插入位 x，即字形块
-    /// 左右缘的布局真值）、c 空文本时插入
-    /// 点 x（系统原行为：落占位行起始缘，
-    /// fix_title_caret_start）、t 文本绘制
-    /// 矩形、s 非空文本时当前选区起点插入
-    /// 点 x（短编辑格 caret 单独量的读
-    /// 源）、p 空文本时占位字形块两缘（占
-    /// 位属性串实测宽 + 文本矩形中心派
-    /// 生：占位段落居中、绘制与量测同串同
-    /// 属性同点构造）。无字段/未挂窗回空
-    /// 串，探针据此判 surface_missing。占
-    /// 位块的居中由 f 的帧偏差 + 段落样式
-    /// （T24-11）合成判读，p 只供占位格以
-    /// 块起始缘为参照量光标落点。
+    /// t=<x>,<w>;s=<x>;p=<l>,<r>;pf=<pt>;
+    /// ph=<pt>」——f 字段帧、g 字形块两缘
+    /// （非空文本时经 caretRect 取首尾插入
+    /// 位 x，即字形块左右缘的布局真值）、
+    /// c 空文本时插入点 x（系统原行为：落
+    /// 占位行起始缘，fix_title_caret_
+    /// start）、t 文本绘制矩形、s 非空文
+    /// 本时当前选区起点插入点 x（短编辑格
+    /// caret 单独量的读源）、p 空文本时占
+    /// 位字形块两缘、pf 字段现行字体点数、
+    /// ph 占位属性串字体点数（两基对照读
+    /// 数，fix_bridge_verify_followups）。
+    /// 无字段/未挂窗回空串，探针据此判
+    /// surface_missing。占位块的居中由 f
+    /// 的帧偏差 + 段落样式（T24-11）合成
+    /// 判读，p 只供占位格以块起始缘为参照
+    /// 量光标落点。
+    ///
+    /// p 派生沿革（fix_bridge_verify_
+    /// followups 量法改判，判据不变）：旧
+    /// 派生以占位串的 advance 和（size()
+    /// 口径，字体经 FontHub 类别构造）为
+    /// 宽基、文本矩形中心 ± 半宽；
+    /// 而空字段 caret 由字段现行字体治理
+    /// ——f.font 经 adjustsFontForContent-
+    /// SizeCategory 按视图类别自动缩放，
+    /// 两基不同源：类别差一档时块缘恒偏
+    /// ≈2.7pt（0.9.71 装机两跑同值 c=
+    /// 173.3/blockL=176.0 定性为量法基线
+    /// 漂移；app 侧 caretRect 覆盖恒零、
+    /// 光标即系统原行为，非光标回归）。
+    /// 现派生改经 TextKit：以字段现行字
+    /// 体 + 占位串自带字距/段落样式、在
+    /// textRect 宽容器内布局占位串，取
+    /// usedRect 两缘——与 caret 同基同
+    /// 引擎，pf/ph 两读数留档对照字体基。
     func titleGeometryString() -> String {
         guard let f = fieldView, f.window != nil
         else { return "" }
@@ -105,6 +125,11 @@ final class TitleFieldControl: ObservableObject {
         var c = ""
         var s = ""
         var p = ""
+        var pf = ""
+        var phs = ""
+        if let font = f.font {
+            pf = n(font.pointSize)
+        }
         if let text = f.text, !text.isEmpty {
             let l = f.caretRect(
                 for: f.beginningOfDocument)
@@ -132,15 +157,61 @@ final class TitleFieldControl: ObservableObject {
                 to: nil).x)
             if let ph = f.attributedPlaceholder,
                ph.length > 0 {
-                let hw = ph.size().width / 2
-                p = "\(n(tr.midX - hw)),"
-                    + "\(n(tr.midX + hw))"
+                // TextKit 布局派生（函数头注
+                // 沿革）：字段现行字体 + 占
+                // 位串自带字距/段落样式，
+                // textRect 宽容器、usedRect
+                // 两缘换窗口坐标。
+                let tb = f.textRect(
+                    forBounds: f.bounds)
+                var attrs: [NSAttributedString
+                    .Key: Any] = [:]
+                if let font = f.font {
+                    attrs[.font] = font
+                }
+                if let kern = ph.attribute(
+                    .kern, at: 0,
+                    effectiveRange: nil) {
+                    attrs[.kern] = kern
+                }
+                if let para = ph.attribute(
+                    .paragraphStyle, at: 0,
+                    effectiveRange: nil) {
+                    attrs[.paragraphStyle] = para
+                }
+                let storage = NSTextStorage(
+                    string: ph.string,
+                    attributes: attrs)
+                let lm = NSLayoutManager()
+                let tc = NSTextContainer(
+                    size: CGSize(
+                        width: tb.width,
+                        height: CGFloat
+                            .greatestFiniteMagnitude))
+                tc.lineFragmentPadding = 0
+                storage.addLayoutManager(lm)
+                lm.addTextContainer(tc)
+                lm.ensureLayout(for: tc)
+                let used = lm.usedRect(for: tc)
+                let lx = f.convert(
+                    CGPoint(x: tb.minX + used.minX,
+                            y: 0), to: nil).x
+                let rx = f.convert(
+                    CGPoint(x: tb.minX + used.maxX,
+                            y: 0), to: nil).x
+                p = "\(n(lx)),\(n(rx))"
+                if let phf = ph.attribute(
+                    .font, at: 0,
+                    effectiveRange: nil) as? UIFont {
+                    phs = n(phf.pointSize)
+                }
             }
         }
         return "f=\(n(fr.minX)),\(n(fr.width))"
             + ";g=\(g);c=\(c)"
             + ";t=\(n(tr.minX)),\(n(tr.width))"
             + ";s=\(s);p=\(p)"
+            + ";pf=\(pf);ph=\(phs)"
     }
 }
 

@@ -2720,9 +2720,21 @@ enum UITestScenarioTitleCenter {
                     // 原行为落块起始缘（开头
                     // 位）即期望态，偏差
                     // ≤1.0。块两缘由探针 p=
-                    // 派生（占位串实测宽 + 文
-                    // 本矩形中心），caretX 为
-                    // caretRect 设备真读。
+                    // 派生，caretX 为 caretRect
+                    // 设备真读。派生基线修正
+                    // （fix_bridge_verify_
+                    // followups）：旧派生以占
+                    // 位属性串 ph.size() 宽 +
+                    // 文本矩形中心合成，与
+                    // caret 的治理字体（字段
+                    // 现行字体）不同基、类别
+                    // 差一档恒偏 2.7（0.9.71
+                    // 两跑同值）；现 p= 经
+                    // TextKit 以字段现行字体
+                    // 布局派生（TitleTextField
+                    // 头注），判据不变；actual
+                    // 附 pf/phf 两字体基读数
+                    // 供复跑对照。
                     let cx = num("caretX") ?? -9999
                     let pl = num("placeholderL")
                         ?? 9999
@@ -2732,7 +2744,11 @@ enum UITestScenarioTitleCenter {
                             abs(cx - pl) <= 1.0,
                             "|c-blockL| ≤1.0",
                             "c=\(cx) blockL="
-                            + "\(pl)"))
+                            + "\(pl) pf="
+                            + show("fieldFontSize")
+                            + " phf="
+                            + show(
+                                "placeholderFontSize")))
                 }
                 if selCaret {
                     // 真字 caret 单独量：选区起
@@ -4524,9 +4540,21 @@ enum UITestScenarioGalleryFollow {
                 let gcOk = faceState(
                     "image.item", gc, "tone")
                     == "0000ff"
+                // 红残留扫描只认画廊瓦实例
+                // （裸 fid 键集）：image.item
+                // 键空间已按地标域分键（fix_
+                // bridge_verify_followups），
+                // 封面/链接/附件面实例带域前
+                // 缀、不入瓦面判读——封面派生
+                // 随项变色是首页自身语义。
                 let redLeft = UITestRegistry
                     .shared.all()
-                    .filter { $0.id == "image.item" }
+                    .filter {
+                        $0.id == "image.item"
+                            && UITestFixtureTemplate
+                                .mediaFids.contains(
+                                    $0.instance)
+                    }
                     .contains {
                         $0.state["tone"]?()
                             == "ff0000"
@@ -4868,10 +4896,28 @@ enum UITestScenarioGalleryAddAppend {
                     }
                 return stockOk && newOk
             } done: { ok in
+                // actual 分层复合读数（fix_
+                // bridge_verify_followups）：
+                // 条目缺失/未出图/失败/tone
+                // 逐瓦分开回报——旧形态只回
+                // tone 一值，条目缺失与未载
+                // 同印 none、断层不可定位。
                 let actual = ([ga] + newFids).map {
-                    faceState("image.item", $0,
-                              "tone") ?? "none"
-                }.joined(separator: "/")
+                    fid -> String in
+                    guard let e = UITestRegistry
+                        .shared.entry(
+                            id: "image.item",
+                            instance: fid)
+                    else { return "missing" }
+                    let hi = e.state["hasImage"]?()
+                        ?? "?"
+                    let fl = e.state["failed"]?()
+                        ?? "?"
+                    let tn = e.state["tone"]?()
+                        ?? "?"
+                    return "img=\(hi)/fail=\(fl)"
+                        + "/tone=\(tn)"
+                }.joined(separator: " | ")
                 out.assertions.append(a(
                     "appended_tiles_render", ok,
                     "ff0000/ff00ff/00ffff",
@@ -5366,6 +5412,8 @@ enum UITestProbes {
         var selectionCaretX: Double?
         var placeholderL: Double?
         var placeholderR: Double?
+        var fieldFontSize: Double?
+        var placeholderFontSize: Double?
         var textRectX: Double?
         var textRectW: Double?
         for part in raw.split(separator: ";") {
@@ -5398,6 +5446,14 @@ enum UITestProbes {
                 if vals.count == 2 {
                     placeholderL = vals[0]
                     placeholderR = vals[1]
+                }
+            case "pf":
+                if vals.count == 1 {
+                    fieldFontSize = vals[0]
+                }
+            case "ph":
+                if vals.count == 1 {
+                    placeholderFontSize = vals[0]
                 }
             case "t":
                 if vals.count == 2 {
@@ -5457,6 +5513,12 @@ enum UITestProbes {
             payload["placeholderL"] = pl
             payload["placeholderR"] = pr
             payload["placeholderW"] = pr - pl
+        }
+        if let v = fieldFontSize {
+            payload["fieldFontSize"] = v
+        }
+        if let v = placeholderFontSize {
+            payload["placeholderFontSize"] = v
         }
         if let tx = textRectX, let tw = textRectW {
             payload["textRectX"] = tx
@@ -8137,7 +8199,26 @@ enum UITestScenarioSettings {
                 ctx.poll(timeoutMs: 5000) {
                     ctx.state("settings.view",
                               "route") == ""
-                } done: { _ in
+                } done: { back in
+                    // 回根成败归本步断言
+                    // （fix_bridge_verify_
+                    // followups）：旧形态忽略
+                    // 轮询结果、步内恒 ok，停
+                    // 在桥子页的失败被推到下
+                    // 一步以 surface_missing
+                    // 误报（0.9.71 装机步 5 定
+                    // 性=场景导航时序、非 app
+                    // 缺陷）；现回不到根面即
+                    // 本步红、语言腿另有回根
+                    // 前置兜底。
+                    out.assertions.append(a(
+                        "bridge_returned_to_root",
+                        back,
+                        "route=\"\" after leg",
+                        "route="
+                        + (ctx.state(
+                            "settings.view",
+                            "route") ?? "none")))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)
@@ -8276,6 +8357,30 @@ enum UITestScenarioSettings {
         }
     }
 
+    /// 回根前置（fix_bridge_verify_
+    /// followups）：根面不在席或 route 非空
+    /// 时先经根面 closeRoute 驱动回根、轮询
+    /// 落定（根面在席且 route="")才回 true；
+    /// 供语言腿在前步停子页时自愈、失败归
+    /// 本步而非误报 surface_missing。
+    static func ensureSettingsRoot(
+        _ ctx: UITestRunContext,
+        done: @escaping (Bool) -> Void) {
+        if ctx.surface("settings.view") != nil,
+           ctx.state("settings.view", "route")
+            == "" {
+            done(true)
+            return
+        }
+        ctx.surface("settings.view")?
+            .actions["closeRoute"]?(nil)
+        ctx.poll(timeoutMs: 5000) {
+            ctx.surface("settings.view") != nil
+                && ctx.state("settings.view",
+                             "route") == ""
+        } done: { done($0) }
+    }
+
     /// 语言呈现腿（SET-09 UI 腿）：行本体即
     /// LangStore.apply —— 景内直调同体，切后
     /// 设置根面 lang 状态与文案查表同变，随
@@ -8286,11 +8391,18 @@ enum UITestScenarioSettings {
             label: "language presentation leg") {
             ctx, done in
             var out = UITestStepOutcome()
-            guard let settings = ctx.surface(
-                "settings.view") else {
+            // 回根前置（fix_bridge_verify_
+            // followups）：前步停在子页时先
+            // 回根面再进语言腿——旧形态直取
+            // 根面、缺失即以 surface_missing
+            // 误报在本步（实为前步导航时序）。
+            ensureSettingsRoot(ctx) { rooted in
+            guard rooted, let settings = ctx
+                .surface("settings.view") else {
                 out.ok = false
-                out.note = "surface_missing: "
-                    + "settings.view"
+                out.note = "settings root not "
+                    + "reached before language "
+                    + "leg"
                 done(out)
                 return
             }
@@ -8361,6 +8473,7 @@ enum UITestScenarioSettings {
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -8604,8 +8717,11 @@ enum BridgeUITestTools {
 // chrome_gallery（EDT-66，0.9.71 组版改号）──
 // fix_card_edit_chrome_lifecycle：卡编辑态三轴
 // 的状态机证据面。逐编辑卡（夹具内 editCard-
-// Types 非 musicCard 者）走真链进入——行拾起
-// → 卡菜单面 edit（与菜单「编辑」项同体
+// Types 非 musicCard 者）走真链进入——进入前
+// 滚目标行入视口（ensureVisible，fix_bridge_
+// verify_followups：第 2/3 卡视口外不可达的
+// 场景修）→ 行拾起 → 卡菜单面 edit（与菜单
+// 「编辑」项同体
 // cardMenuEditAction）→ 断言蓝框在席（状态机
 // 谓词回读 editStroke）+ 实际半径回读
 // （editRadius，EditStroke 同心派生同源；夹具
@@ -8677,11 +8793,53 @@ enum UITestScenarioCardEditChrome {
         ]
     }
 
-    /// 经真链进入指定卡的编辑态（拾起 → 菜单
-    /// 面在席 → edit 动作），完成回调回是否在席。
+    /// 进入前把目标行滚入视口（fix_bridge_
+    /// verify_followups 场景修）：0.9.71 装
+    /// 机复跑第 2/3 卡（image 尾卡/imgText-
+    /// Card）进入超时——拾起与卡菜单呈现以
+    /// 目标行在编辑器视口内为前提，夹具内
+    /// 居后的卡在前卡进入/退出与内容位移后
+    /// 落在视口外、驱动不可达（机制本身已
+    /// 在首卡与 gallery 单卡景 proven、断点
+    /// 只在驱动可达性）。行帧经注册面
+    /// frameInWindow 真读，滚动经 editor.
+    /// scroll 驱动面（setContentOffset 同
+    /// 体），落点以复读帧入带为准；滚动面
+    /// 或行帧缺失（如双栏形态）时直通拾
+    /// 起、保持原行为不误杀。
+    static func ensureVisible(
+        _ ctx: UITestRunContext, _ id: String,
+        done: @escaping () -> Void) {
+        guard let sc = ctx.surface(
+                "editor.scroll"),
+              let f = rowEntry(id)?
+                .frameInWindow()
+        else { done(); return }
+        if f.minY >= 170 && f.minY <= 520 {
+            done()
+            return
+        }
+        let off = Double(sc.state["offsetY"]?()
+            ?? "") ?? 0
+        let target = max(
+            0, off + Double(f.minY) - 200)
+        sc.actions["to"]?(target)
+        ctx.poll(timeoutMs: 3000) {
+            guard let f2 = rowEntry(id)?
+                .frameInWindow()
+            else { return false }
+            return f2.minY >= 150
+                && f2.minY <= 560
+        } done: { _ in done() }
+    }
+
+    /// 经真链进入指定卡的编辑态（滚入视口 →
+    /// 拾起 → 菜单面在席 → edit 动作），完成
+    /// 回调回是否在席。
     static func enter(
         _ ctx: UITestRunContext, _ id: String,
         done: @escaping (Bool) -> Void) {
+        ensureVisible(ctx, id) {
         guard let r = rowEntry(id) else {
             done(false)
             return
@@ -8695,6 +8853,7 @@ enum UITestScenarioCardEditChrome {
             ctx.poll(timeoutMs: 5000) {
                 viewState("cardEditBlockId") == id
             } done: { done($0) }
+        }
         }
     }
 
@@ -8746,17 +8905,30 @@ enum UITestScenarioCardEditChrome {
                         "25.0 (face 22 + concentric 3)",
                         rowState(card.id, "editRadius")
                             ?? "none"))
-                    let othersOff = ed.blocks
-                        .filter { $0.id != card.id }
-                        .allSatisfy {
-                            rowState($0.id, "editStroke")
-                                == "off"
+                    // actual 随实测生成（fix_
+                    // bridge_verify_followups
+                    // 顺修）：旧形态硬编码
+                    // some-row-on 字面，pass 时文
+                    // 案与实测相反、回报误导；
+                    // 现列实际在席行型、无则直
+                    // 述全 off。
+                    let onOthers = ed.blocks
+                        .filter {
+                            $0.id != card.id
+                                && rowState(
+                                    $0.id, "editStroke")
+                                    == "on"
                         }
+                        .map { $0.type }
                     out.assertions.append(a(
                         "exclusive_\(card.type)",
-                        othersOff,
+                        onOthers.isEmpty,
                         "all other rows off",
-                        "some row on"))
+                        onOthers.isEmpty
+                            ? "all other rows off"
+                            : "on: " + onOthers
+                                .joined(
+                                    separator: ",")))
                     rowEntry(para)?.actions["tap"]?(nil)
                     ctx.poll(timeoutMs: 5000) {
                         viewState("cardEditBlockId")

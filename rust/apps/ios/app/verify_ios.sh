@@ -4204,7 +4204,17 @@ fi
 # 性串派生）、探针透 placeholderL、场景
 # 断言 placeholder_caret_at_block_start
 # 以 num("placeholderL") 为参照；③ 旧量
-# 法断言名 caret_centered 退役零残留。
+# 法断言名 caret_centered 退役零残留；
+# ④ 派生基线修正（2026-11-29 fix_bridge_
+# verify_followups）：p= 改经 TextKit
+# usedRect 以字段现行字体布局派生——旧
+# ph.size() advance 和与 caret 治理字体
+# 不同基、类别差一档恒偏 2.7pt（0.9.71
+# 装机两跑同值定性为量法漂移、非光标回
+# 归）；判据（块起始缘参照、≤1.0）不变，
+# 本款锁派生形态：usedRect 在位且
+# ph.size() 零残留、pf/ph 字体基对照段
+# 在位。
 T24COUT=$(python3 - <<'PYEOF'
 import glob, sys
 total = 0
@@ -4236,6 +4246,20 @@ if "placeholder_caret_at_block_start" \
 if "caret_centered" in uit:
     problems.append(
         "retired caret_centered still present")
+if "ph.size()" in ttf:
+    problems.append(
+        "size()-sum block derivation residue")
+if "usedRect(for:" not in ttf:
+    problems.append(
+        "TextKit usedRect derivation missing")
+if ";pf=" not in ttf or ";ph=" not in ttf:
+    problems.append(
+        "font-basis readback segments missing")
+if 'payload["fieldFontSize"]' not in uit \
+        or 'payload["placeholderFontSize"]' \
+        not in uit:
+    problems.append(
+        "font-basis payload keys missing")
 if problems:
     print("T24-14 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -4243,7 +4267,7 @@ print("T24-14 OK")
 PYEOF
 )
 if [ "$T24COUT" = "T24-14 OK" ]; then
-  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖零残留、占位格以块起始缘为参照、旧居中量法退役）"
+  ok "T24-14 空文本插入点口径改判在位（caretRect 覆盖零残留、占位格以块起始缘为参照、旧居中量法退役、p= 派生经 TextKit 字段字体基）"
 else
   bad "T24-14 空文本插入点口径破裂（覆盖回潮或占位格量法漂移回胶囊中心）：$T24COUT"
 fi
@@ -12676,6 +12700,94 @@ if [ "$CS87OUT" = "CS87 OK" ] \
   ok "CS87-1/2/3/4/5 限高构件单点（令牌/派生帧高/双回写）+ 桥页三态回读与 Diag 留痕 + 构建接线 36 遍 + 三态场景腿"
 else
   bad "CS87 限高面机制漂移：$CS87OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
+fi
+
+echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机验收定性批）"
+# BF87-1 image.item 地标域分键（python 普查）：
+# EDT-63 step4 全 none 定性 = 注册键被全部
+# ItemImageView 调用点共用、封面与瓦面同 fid
+# 夺键/悬空。本锁钉结构：anchorScope 声明与
+# 实例组合在位；调用点恰 5、带域恰 4（cover
+# ×2/link/att）；唯一裸键调用点 = 画廊瓦
+# （galleryTile 段内无 anchorScope）。任一调
+# 用点改回裸键或新增无域调用点即红（负对照
+# 口径：摘任一 anchorScope → 计数即破）。
+BF87AOUT=$(python3 - "$SRC" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+if 'var anchorScope: String = ""' not in src:
+    problems.append("anchorScope decl missing")
+if 'anchorScope + ":"' not in src:
+    problems.append("scoped instance composition missing")
+if src.count("ItemImageView(") != 5:
+    problems.append(
+        "ItemImageView call census %d != 5"
+        % src.count("ItemImageView("))
+if src.count('anchorScope: "cover"') != 2:
+    problems.append("cover scope census != 2")
+if src.count('anchorScope: "link"') != 1:
+    problems.append("link scope census != 1")
+if src.count('anchorScope: "att"') != 1:
+    problems.append("att scope census != 1")
+i = src.find("private func galleryTile")
+seg = src[i:i + 700] if i >= 0 else ""
+if "ItemImageView(" not in seg:
+    problems.append("gallery tile segment missing")
+elif "anchorScope" in seg:
+    problems.append("gallery tile must stay bare-key")
+if problems:
+    print("BF87-1 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BF87-1 OK")
+PYEOF
+)
+if [ "$BF87AOUT" = "BF87-1 OK" ]; then
+  ok "BF87-1 image.item 地标域分键（瓦裸键/封面 cover/链接 link/附件 att，调用点普查 5/4）"
+else
+  bad "BF87-1 image.item 地标键空间漂移：$BF87AOUT"
+fi
+# BF87-3/4 场景驱动形态（python 普查）：
+# EDT-66 进入前滚行入视口（ensureVisible 在
+# enter 内先于 pickup）+ exclusive actual 随
+# 实测生成（硬编码字面零残留）；settings 桥
+# 步回根断言 + 语言腿回根前置在位。
+BF87BOUT=$(python3 - "$UITEST" <<'PYEOF'
+import sys
+uit = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+if "static func ensureVisible(" not in uit:
+    problems.append("ensureVisible missing")
+j = uit.find("enum UITestScenarioCardEditChrome")
+seg = uit[j:j + 20000] if j >= 0 else ""
+if not seg:
+    problems.append("CardEditChrome segment missing")
+else:
+    a = seg.find("ensureVisible(ctx, id)")
+    b = seg.find('actions["pickup"]')
+    if a < 0 or b < 0 or a > b:
+        problems.append(
+            "enter does not ensure visible before pickup")
+if '"some row on"' in uit:
+    problems.append("hardcoded exclusive actual residue")
+if "onOthers.isEmpty" not in uit:
+    problems.append("measured exclusive actual missing")
+if '"bridge_returned_to_root"' not in uit:
+    problems.append("bridge return assertion missing")
+if "static func ensureSettingsRoot(" not in uit:
+    problems.append("ensureSettingsRoot missing")
+if "ensureSettingsRoot(ctx)" not in uit:
+    problems.append("language leg root prologue missing")
+if problems:
+    print("BF87-3/4 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BF87-3/4 OK")
+PYEOF
+)
+if [ "$BF87BOUT" = "BF87-3/4 OK" ]; then
+  ok "BF87-3/4 EDT-66 滚入视口 + exclusive 实测 actual + settings 回根断言/前置"
+else
+  bad "BF87-3/4 场景驱动形态漂移：$BF87BOUT"
 fi
 
 echo
