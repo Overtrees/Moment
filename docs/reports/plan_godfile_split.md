@@ -72,7 +72,7 @@ verify 红集对账零新红）。
   MomentImagePage.swift 可并入本批或紧随。低中。（已落，记录见四之四）
 - B4：段 9+10+11+13 诊断族 → MomentDiag.swift + MomentDiagView.swift。
   中（DiagLog 提及 37 为全文件最高耦合之一：逐组改指取段来源；FlowLayout
-  是 verify 两处段界地标，迁出须同步迁地标）。
+  是 verify 两处段界地标，迁出须同步迁地标）。（已落，记录见四之五）
 - B5：段 5 Marks → MomentMarks.swift；段 12 Lang 族 → MomentLang.swift。中低。
 - B6：段 7 媒体解码族 → MomentMediaDecode.swift。中（耦合提及 20）。
 - B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
@@ -284,6 +284,69 @@ verify 红集对账零新红）。
   GS99-2 + DT46-6 红。还原后复跑 810 ✓ / 6 ✗。
 - swiftc -parse 三文件（两新文件 + MomentApp.swift）全过；
   Swift 真编译归组版 smoke，同 B2 口径。
+
+## 四之五、B4 落地记录（分支 refactor/godfile-split-b4，基线 62ac6c8）
+
+- 迁出两段（符号锚定位，计划行号为拆分前口径不用）：段 A 诊断
+  管线（段 9 Fmt + 段 10 诊断数据/日志 DiagLevel/DiagEntry/
+  DiagArchive/ErrBadge/ErrBadgeOverlay/DiagLog/diagFiltered +
+  段 11 FlowLayout；基线行 5230–6010）781 行，sha256
+  `8f87452278a4c007d9af433e01537f85900d4ffefffd674c9c5359cb5167
+  9271`；段 B 诊断视图（段 13 DiagView + DiagLogPage；基线行
+  6222–7013）792 行，sha256 `b214a91a2efb0112b0c500da31066e80
+  95604e8cbae51935f4b8cee`。分工判据：段 12 Lang 夹在两段之间
+  留原文件（B5 迁出），诊断族按管线本体/视图两文件分置——段
+  9/10/11 入 MomentDiag.swift（790 行 = 文件头 9 + 段原文）、
+  段 13 入 MomentDiagView.swift（800 行 = 文件头 8 + 段原
+  文）；拼接后段哈希复验恒等。原文件 25,249 → 23,674 行，
+  git diff 纯删 1,575 行（781+792 + 接缝空行 2）、零新增。
+- 构建登记：两新文件各以全遍次级输入 + 自有 primary 遍 +
+  .o 入主链接行登记（build-app2.sh 纯增 170 行）；登记计数
+  41→43 改判 13 处锁（B16-23、E47-8、X50-7、SB-2、PD71-4、
+  PD72-3、TM85-4、CS88、GS93-2、TS95-7、GS96-2、GS98-2、
+  GS99-2），带当前基数的 ok 串同步 10 行，历史沿革数字
+  （E47-8 串首「35」、X50-7「各 37」等）照前批先例不动。
+  结构复核：43 主遍 × 文件集全一致、2 widget 遍未动。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段改指
+  （G7、G8 ErrBadgeOverlay 定义腿、S2 DV、J12 DIAGBODY、
+  R19-9 DIAGSEG、J20-11/K22-9/DT36-3 的 EB/EBK/EBO、IPAD39-5
+  SEG39、AU54-1 DW54、DG56-2/3、[59] DL59、L520 CJK python、
+  [76] DP76-1/2、DC81 python、BC82 python、R13-6 DIAGLD、
+  DT46-6/DT46-7 扫描面扩两文件）；段界地标随迁（DIAGBODY 与
+  DIAGSEG 的尾锚 FlowLayout 随段 11 同迁 $DIAG、锚文本不
+  变；DL36/DL73/DL59SEG 三处尾锚原为 ListBlockView（留
+  $SRC、无对）改判抽至 $DIAGVIEW 文件尾）；$SRC 直查改指
+  （R13-11 入口行、R19-7 导出附段、U68-6 settings.diag 注册、
+  DP76-4/5、R31-6 utsname、DM45-5 term 两腿）；全文件普查
+  合计改判（W18-8 调用合计 8、R31-3 pill 合计 15、R31-8
+  Capsule 合计 9、R31-9 cornerRadius 6 合计 5、DM45-2
+  onAccent 合计 5、IPAD39-8 46 方合计 8、SA78-1 普查文件
+  表扩四文件、SA78-2 底/顶读四文件合计、R13-17 skip 配对
+  扫描扩 $DIAG）。新文件变量名 DIAG/DIAGVIEW 落码前普查与
+  既有取段变量（DIAGSEG/DIAGBODY/DIAGLD/DL59SEG 等）无同
+  名（B3 命名冲突教训复核通过）。段内 DT_LIT 字面字号与
+  @ScaledMetric 皆 0：DT46-7 want_tot 尾加 0,0、DT46-6 观
+  察点扫描扩两文件（dynFont 委托段内恒 0）。
+- 棘轮教训（本批新增）：合计改判初版以双腿分行落码，PD73
+  CNT 406→412 超帽（六处各 +1）；改判照 SA78-2 合计式
+  （同行算术和、总量锁不变）后归零。规矩：拆分批普查合计
+  改判一律同行算术和式落码，不分行双腿。双跑棘轮同值
+  CNT=406 / FLOOR=34 / PRES=1408。
+- 新断言组 [100] GS100（诊断管线）/ [101] GS101（诊断
+  页）：各 -1 迁出单点 + 原文件零残留、-2 构建接线（43
+  遍 + .o ×2 + primary 在位）。组号承 [98]/[99] 顺延，
+  与 main 侧 [97] SD97 不撞。
+- 双跑对账：基线（B3 worktree）810 ✓ / 6 ✗（产物缺失类环
+  境红）→ B4 814 ✓ / 6 ✗；红集逐字一致，绿差集恰 = 计数
+  ok 串改判 10 行 + DP76-2 ok 改判 1 行 + 新组 4 绿，零
+  预期外变化。
+- 负对照四件（worktree 内突变 + 还原 sha256 复验恒等）：
+  DiagLog 锚回植 → GS100-1 单点红；摘一遍 Diag 登记
+  （43→42）→ GS100-2 + DT46-6 红；DiagView 锚回植 →
+  GS101-1 单点红；摘一遍 DiagView 登记 → GS101-2 +
+  DT46-6 红（与 B2/B3 先例同型）。
+- swiftc -parse 三文件（两新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
 
 ## 五、留账
 
