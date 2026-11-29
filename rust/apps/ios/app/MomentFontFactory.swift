@@ -91,8 +91,8 @@ final class FontHub: ObservableObject {
         UIContentSizeCategory?
     /// 系统「粗体文本」可达性档（legibility）：
     /// 与类别同为字体环境输入——开启时工厂正常
-    /// 档按 preferredFont 标准响应取重（见
-    /// FontFactory.effectiveWeight），粗体档恒粗。
+    /// 档直取粗体档（两档互换，见 FontFactory.
+    /// effectiveWeight 沿革），粗体档恒粗。
     @Published private(set) var legibility:
         UILegibilityWeight
     /// 字体代次：每次类别变更 +1。初值 0 与各视图
@@ -293,50 +293,29 @@ enum FontFactory {
     }
 
     /// legibility 映射（字重「跟随系统粗体开关」
-    /// 的唯一落点）：系统「粗体文本」开启时，正
-    /// 常档按系统口径响应——响应值不自造，运行
-    /// 时向 UIFont.preferredFont 实取该样式在
-    /// legibility=.bold 下的描述符 weight trait
-    /// （preferredFont 族的标准响应本体）；粗体
-    /// 档恒粗、开关关闭时全档恒等。派生值按样
-    /// 式缓存（进程内恒定），锁见 verify [94]。
+    /// 的唯一落点）：两档互换（字重两档裁定本
+    /// 义）——系统「粗体文本」开启时正常档直取
+    /// 粗体档，粗体档恒粗、开关关闭时全档恒等。
+    /// 沿革（fix_search_capsule_align 改判）：初
+    /// 版（feat_font_weight_system_two_grade
+    /// §四）把响应值委托系统偏好字体逐样式
+    /// 实取（自记「数值未实测」），真机终判
+    /// （用户 2026-11-29，0.9.76）证明该响应为
+    /// 中间量级——同胶囊内图标（粗体档）变粗
+    /// 明显、文本（正常档经委托响应）不明显，
+    /// 等于在两档之外再生一档，与「只留两档、
+    /// 随开关互换」不符；本批改判直取粗体档，
+    /// 委托派生（旧实取函数 + 缓存/锁）整组
+    /// 退役、零残留。映射与样式无关，style
+    /// 入参保留（三出口调用形恒定）。锁见
+    /// verify [94] FW94-2 改指。
     static func effectiveWeight(
         _ weight: UIFont.Weight,
         style: UIFont.TextStyle) -> UIFont.Weight {
         guard weight == .regular,
               FontHub.shared.legibility == .bold
         else { return weight }
-        return legibilityResponseWeight(for: style)
-    }
-
-    private static let legibilityLock = NSLock()
-    private static var legibilityCache:
-        [String: UIFont.Weight] = [:]
-
-    private static func legibilityResponseWeight(
-        for style: UIFont.TextStyle) -> UIFont.Weight {
-        legibilityLock.lock()
-        defer { legibilityLock.unlock() }
-        if let cached = legibilityCache[style.rawValue] {
-            return cached
-        }
-        let traits = UITraitCollection(traitsFrom: [
-            UITraitCollection(
-                preferredContentSizeCategory: .large),
-            UITraitCollection(legibilityWeight: .bold),
-        ])
-        let preferred = UIFont.preferredFont(
-            forTextStyle: style, compatibleWith: traits)
-        var result: UIFont.Weight = .bold
-        if let traitDict = preferred.fontDescriptor
-                .object(forKey: .traits)
-                as? [UIFontDescriptor.TraitKey: Any],
-           let num = traitDict[.weight] as? NSNumber {
-            result = UIFont.Weight(
-                rawValue: CGFloat(truncating: num))
-        }
-        legibilityCache[style.rawValue] = result
-        return result
+        return .bold
     }
 
     /// 字重两档（用户 2026-11-29 改判，feat_
