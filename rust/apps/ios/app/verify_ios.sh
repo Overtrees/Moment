@@ -12424,5 +12424,93 @@ else
   bad "CE86-3/4 退出接线/场景漂移：$CE86BOUT"
 fi
 
+echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机验收定性批）"
+# BF87-1 image.item 地标域分键（python 普查）：
+# EDT-63 step4 全 none 定性 = 注册键被全部
+# ItemImageView 调用点共用、封面与瓦面同 fid
+# 夺键/悬空。本锁钉结构：anchorScope 声明与
+# 实例组合在位；调用点恰 5、带域恰 4（cover
+# ×2/link/att）；唯一裸键调用点 = 画廊瓦
+# （galleryTile 段内无 anchorScope）。任一调
+# 用点改回裸键或新增无域调用点即红（负对照
+# 口径：摘任一 anchorScope → 计数即破）。
+BF87AOUT=$(python3 - "$SRC" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+if 'var anchorScope: String = ""' not in src:
+    problems.append("anchorScope decl missing")
+if 'anchorScope + ":"' not in src:
+    problems.append("scoped instance composition missing")
+if src.count("ItemImageView(") != 5:
+    problems.append(
+        "ItemImageView call census %d != 5"
+        % src.count("ItemImageView("))
+if src.count('anchorScope: "cover"') != 2:
+    problems.append("cover scope census != 2")
+if src.count('anchorScope: "link"') != 1:
+    problems.append("link scope census != 1")
+if src.count('anchorScope: "att"') != 1:
+    problems.append("att scope census != 1")
+i = src.find("private func galleryTile")
+seg = src[i:i + 700] if i >= 0 else ""
+if "ItemImageView(" not in seg:
+    problems.append("gallery tile segment missing")
+elif "anchorScope" in seg:
+    problems.append("gallery tile must stay bare-key")
+if problems:
+    print("BF87-1 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BF87-1 OK")
+PYEOF
+)
+if [ "$BF87AOUT" = "BF87-1 OK" ]; then
+  ok "BF87-1 image.item 地标域分键（瓦裸键/封面 cover/链接 link/附件 att，调用点普查 5/4）"
+else
+  bad "BF87-1 image.item 地标键空间漂移：$BF87AOUT"
+fi
+# BF87-3/4 场景驱动形态（python 普查）：
+# EDT-66 进入前滚行入视口（ensureVisible 在
+# enter 内先于 pickup）+ exclusive actual 随
+# 实测生成（硬编码字面零残留）；settings 桥
+# 步回根断言 + 语言腿回根前置在位。
+BF87BOUT=$(python3 - "$UITEST" <<'PYEOF'
+import sys
+uit = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+if "static func ensureVisible(" not in uit:
+    problems.append("ensureVisible missing")
+j = uit.find("enum UITestScenarioCardEditChrome")
+seg = uit[j:j + 20000] if j >= 0 else ""
+if not seg:
+    problems.append("CardEditChrome segment missing")
+else:
+    a = seg.find("ensureVisible(ctx, id)")
+    b = seg.find('actions["pickup"]')
+    if a < 0 or b < 0 or a > b:
+        problems.append(
+            "enter does not ensure visible before pickup")
+if '"some row on"' in uit:
+    problems.append("hardcoded exclusive actual residue")
+if "onOthers.isEmpty" not in uit:
+    problems.append("measured exclusive actual missing")
+if '"bridge_returned_to_root"' not in uit:
+    problems.append("bridge return assertion missing")
+if "static func ensureSettingsRoot(" not in uit:
+    problems.append("ensureSettingsRoot missing")
+if "ensureSettingsRoot(ctx)" not in uit:
+    problems.append("language leg root prologue missing")
+if problems:
+    print("BF87-3/4 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BF87-3/4 OK")
+PYEOF
+)
+if [ "$BF87BOUT" = "BF87-3/4 OK" ]; then
+  ok "BF87-3/4 EDT-66 滚入视口 + exclusive 实测 actual + settings 回根断言/前置"
+else
+  bad "BF87-3/4 场景驱动形态漂移：$BF87BOUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87])"; else echo "FAIL"; exit 1; fi

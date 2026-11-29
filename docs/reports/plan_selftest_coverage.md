@@ -31,6 +31,14 @@
 > 状态机面由 verify [86] CE86 源码锁，场景 card_edit_chrome_
 > lifecycle + card_edit_chrome_gallery 已落码；报告
 > fix_card_edit_chrome_lifecycle.md。
+> **2026-11-29 增补（fix_bridge_verify_followups，0.9.71 装机验收
+> 遗留四项）**：EDT-63 / EDT-62（标题）/ EDT-66 / SET 群四场景与
+> 量法修订——image.item 注册面按地标域分键（EDT-63 step4 全
+> none 定性）、title_geometry 占位格 p= 派生改 TextKit 字段字体
+> 基（EDT-62 占位格 2.7pt 恒偏定性）、EDT-66 进入前滚行入视
+> 口、settings 桥步回根断言 + 语言腿回根前置；行数不变（160），
+> 详 §4.14；构建期锁 verify [87] BF87 + T24-14 扩 ④；四项均待
+> 0.9.72 装机复跑。
 >
 > 起因：用户 2026-11-27 指示——自检覆盖要及于**所有页面、模块、功能**，
 > 不止标题胶囊一处。此前场景清单散在两处：plan_ui_selftest_driver.md §4
@@ -194,7 +202,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | EDT-10 | 编辑器滚动健康（滚动状态机/SCROLL 行完整性；间歇卡顿历史多轮未终判，audit_scroll_report） | UI | 缺口 | U4（editor_scroll_health）+ 人工体感（§7） |
 | EDT-11 | 整页落焦热区（点空白处落焦，E2 口径） | UI | 缺口 | U4 |
 | EDT-12 | 在席四工具语义（open/get_state/focus_block/save_now） | BR | 工具已入册（U1）；助手 BK 可直判，未成景 | —（BK 按需；M3b 两景复用其腿） |
-| EDT-62 | 标题胶囊居中设备量测（短标题展示/编辑两态 + 长标题截断对照 + 空占位：字段帧与字形块中心偏差数值） | UI | **已落码待装机首跑**（fix_title_center_short_text：探针 `title_geometry`（uitest_measure 第七件）+ 景 `title_center_geometry` 四格，短标题格带判别力守卫；量测为设备布局真读（caretRect/convert），占位墨迹经帧偏差 + 插入点 + 段落样式锁合成判读、像素栅格不在证据面） | U4a 扩展（0.9.66 装机后主线首跑） |
+| EDT-62 | 标题胶囊居中设备量测（短标题展示/编辑两态 + 长标题截断对照 + 空占位：字段帧与字形块中心偏差数值） | UI | **已落码待装机首跑**（fix_title_center_short_text：探针 `title_geometry`（uitest_measure 第七件）+ 景 `title_center_geometry` 四格，短标题格带判别力守卫；量测为设备布局真读（caretRect/convert），占位墨迹经帧偏差 + 插入点 + 段落样式锁合成判读、像素栅格不在证据面）；2026-11-29 量法基线修正（fix_bridge_verify_followups，§4.14）：0.9.71 首跑占位格 2.7pt 恒偏定性量法漂移，p= 派生改 TextKit 字段字体基、T24-14 扩 ④ 锁，待 0.9.72 复跑 | U4a 扩展（0.9.66 装机后主线首跑） |
 
 ### 4.3 编辑页 B：块与编辑语义（BlockRow、BlockTextView、Md 系、SlashCmds）
 
@@ -261,7 +269,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | EDT-52 | 编辑页头像点按功能（红线：有实际功能不得误伤） | UI | 缺口 | U4 |
 | EDT-60 | 斜杠建空图片块→塞图不重进呈现（replaceImage 后键控重载当场出图） | UI | **已覆盖**（场景 image_block_seated_load 已落，fix_image_card_load 批；构建期 [55] 锁机制面） | 本批 ✓ |
 | EDT-61 | gallery 删首项/换图后图随项完整性（逐瓦 fid↔图对应、存量不串件） | UI | **已覆盖**（场景 gallery_items_follow 已落，同批） | 本批 ✓ |
-| EDT-63 | gallery 有图态追加（1 项 → 经选图 sheet 消费同路追加 2 项 → 尾附序/新瓦出图/落盘回读/重进仍在 + 摘/加/落盘/重进四点全文档块清单逐值对账） | UI | **已落码待装机首跑**（场景 gallery_add_append，fix_native_gallery_batch 落码、fix_gallery_skeleton_spawn 扩块清单对账；追加入口呈现与点按投递不在场景证据面——入口接线由 verify [77] GA77 源码锁、点按归真机终判 §7） | 本批 ✓ |
+| EDT-63 | gallery 有图态追加（1 项 → 经选图 sheet 消费同路追加 2 项 → 尾附序/新瓦出图/落盘回读/重进仍在 + 摘/加/落盘/重进四点全文档块清单逐值对账） | UI | **已落码待装机首跑**（场景 gallery_add_append，fix_native_gallery_batch 落码、fix_gallery_skeleton_spawn 扩块清单对账；追加入口呈现与点按投递不在场景证据面——入口接线由 verify [77] GA77 源码锁、点按归真机终判 §7）；2026-11-29 装机首跑 step4 全 none 定性注册面地标共键（fix_bridge_verify_followups，§4.14：image.item 按域分键、verify [87] BF87-1 锁），待 0.9.72 复跑 | 本批 ✓ |
 | EDT-64 | 编辑态选图换面观感（逐卡型加图/换图：单图块空图加图与换图、画廊操作条多选加图逐张上屏、画廊瓦换图、图文卡/图文行图区加图与换图、附件单图加图——全程无闪白、无高度跳、换面交叉淡化顺滑） | HM | 机制已落码（fix_card_edit_image_transitions：loader 保留 + 写入预热 + 缓存直达 + AnimImageView 交叉淡化 + 三面几何动画，verify [83] IX83-1..5 源码锁）；观感为真机终判、本机/场景证据不冒充 | 真机终判（0.9.70 装机格） |
 | EDT-65 | 图区点按矩阵（六面——单图块/画廊瓦/画廊空瓦/画廊操作条/图文卡图区/图文行图区/附件单图面——× 状态空/成图/失败 × 语境常态/卡编辑态：分流逐格达既有语义——编辑态选/换图、常态有源进图片页、常态无源按面口径（图块开选图器、图文/空瓦惰性）；加载态与失败同容器同声明、由结构锁覆盖） | UI | **已落码待装机首跑**（场景 image_area_tap_matrix 24 腿，fix_image_area_tap_matrix 落码；命中形与分流单点由 verify [85] TM85 源码锁——面根 imageFaceHit 恰 7 调用 + 分支自带 onTapGesture 零残留 + 分流纯函数单点；驱动经 blockRow 动作与手指同调分流入口、命中投递不在场景证据面，逐格真实 tap 归 §7 装机格终判） | 本批 ✓ |
 | EDT-62 | 含本地图备忘重进首帧（冷进预热 → 关篇 → 重进：图块/图文卡出图经解码缓存同步直达、无骨架闪） | UI | **已落码待装机首跑**（场景 image_reentry_cache_direct，fix_image_card_skeleton_flash；机制面 = 注册面 viaCache 键 + tone 身份、构建期 [84] SF84 锁管线（本线自带号 [82] SF82，0.9.70 合并改号）；首帧像素可见帧数不在场景证据面，归装机格真机终判 §7） | 本批 ✓ |
@@ -499,6 +507,47 @@ U2 / U68-4..5 U3 / U68-6..7 U5）——组号改判留痕：初记 [63]/[64]/
 - **实跑门**：本批全部场景/探针的桥上实跑待 BRG-09（S1 复跑
   两遍 ok）后由主线另派；本批完成口径 = 落码 + verify 新组
   全绿 + 本机自检，未跑面在报告 §五逐项登记。
+
+### 4.14 增补记录（2026-11-29，0.9.71 装机验收遗留四项 fix_bridge_verify_followups）
+
+本节为本批并入的对账留痕，后续增补同例续记。报告：
+fix_bridge_verify_followups.md；verify 新组 **[87]**（BF87-1
+image.item 地标域普查 / BF87-3/4 场景驱动形态）+ T24-14 扩
+④（占位格派生形态锁）。四项定性均为探针/场景面、app 渲染与
+状态机无缺陷（证据分级见报告）；复跑统一随 0.9.72 装机。
+
+- **EDT-63（gallery_add_append）**：0.9.71 装机首跑 step4 色
+  调断言两跑全 none、模型/落盘断言全过——定性探针地标失
+  配：image.item 注册键（裸 fid）被 ItemImageView 全部调用
+  点共用，首页封面派生（文档序首图）与画廊首瓦恒同 fid、
+  后注册夺键/属主注销悬空。修：ItemImageView 加 anchorScope
+  ——瓦面独用裸键，封面 cover / 链接 link / 附件 att 分键；
+  gallery_items_follow 红残留扫描限定瓦面裸键集；
+  tilesStep actual 改分层复合读数（missing/img/fail/tone）。
+  复跑格：gallery_add_append 全步 + gallery_items_follow +
+  image_block_seated_load 存量格（integrity 同键读瓦面）。
+- **EDT-62（title_center_geometry 占位格）**：首跑 placeholder_
+  caret_at_block_start 两跑同值偏差 2.7pt、余四格全过——定
+  性量法基线漂移：p= 旧派生以占位串 advance 和为宽基，与
+  caret 治理字体（字段现行字体、经类别自动缩放）不同基、
+  差一档恒偏。修：p= 改经 TextKit 以字段现行字体布局派
+  生，判据（块起始缘参照、≤1.0）不变；几何串加 pf/ph 字
+  体基对照段、断言 actual 附两读数。复跑格：title_center_
+  geometry 全格。
+- **EDT-66（card_edit_chrome_lifecycle）**：首跑第 2/3 卡进
+  入超时——定性场景驱动可达性（机制已在首卡与 gallery 单
+  卡景 proven）：enter 前置 ensureVisible（行帧 frameIn-
+  Window 真读 + editor.scroll 驱动滚入带、落点复读帧判）；
+  exclusive_* actual 改实测生成（硬编码相反文案退役）。
+  复跑格：card_edit_chrome_lifecycle（cycle 三卡全轴 +
+  switch 格）+ card_edit_chrome_gallery 回归。
+- **SET 群（settings_surface_roundtrip）**：首跑步 5 surface_
+  missing——定性场景导航时序：桥步回根轮询结果旧形态被
+  `{ _ in }` 忽略、步内恒 ok，停桥子页的失败被推到语言腿
+  以 surface_missing 误报。修：桥步加 bridge_returned_to_
+  root 断言（回根成败归本步）；语言腿加 ensureSettingsRoot
+  回根前置（先回根面再进语言腿、失败归本步）。复跑格：全
+  景七步。
 
 ## 5. 与 plan_bridge_m3.md 十景逐条对账（合并/去重/改层点名）
 

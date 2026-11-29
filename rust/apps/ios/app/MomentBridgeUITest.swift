@@ -8775,7 +8775,7 @@ enum UITestScenarioCardEditChrome {
                     // actual 随实测生成（fix_
                     // bridge_verify_followups
                     // 顺修）：旧形态硬编码
-                    // "some row on"，pass 时文
+                    // some-row-on 字面，pass 时文
                     // 案与实测相反、回报误导；
                     // 现列实际在席行型、无则直
                     // 述全 off。
