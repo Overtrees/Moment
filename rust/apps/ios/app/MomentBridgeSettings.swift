@@ -280,6 +280,12 @@ struct BridgeSettingsView: View {
                             .frame(maxWidth: .infinity,
                                    alignment: .leading)
                         }
+                        // 滚动指示器隐藏（用户
+                        // 2026-11-29 截图指认：内滚
+                        // 条贴卡右缘可见）；只隐指
+                        // 示器，滚动行为与限高不变。
+                        .scrollIndicators(.hidden,
+                                          axes: .vertical)
                         .frame(maxHeight:
                             CappedScrollMetrics.cardListCap)
                         .padding(.horizontal, 16)
