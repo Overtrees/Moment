@@ -554,7 +554,7 @@ struct MdBlockView: View {
                             Image(systemName: checked
                                 ? Icons.checkmarkSquareFill
                                 : Icons.square)
-                                .font(.system(size: f15))
+                                .font(FontFactory.font(size: f15, weight: .regular))
                                 // 未选标记与编辑面同走
                                 // checkBorder 单源（Web
                                 // MD 与编辑面同一 checkbox
@@ -569,7 +569,7 @@ struct MdBlockView: View {
                             Text(ordered
                                  ? "\(start + idx)."
                                  : "•")
-                                .font(.system(size: scaledBase))
+                                .font(FontFactory.font(size: scaledBase, weight: .regular))
                                 .foregroundStyle(T.textMain)
                                 .frame(width: markerW,
                                        alignment: .trailing)
@@ -714,7 +714,7 @@ struct MdBlockView: View {
                             // 出画，与正文 FootRef 的
                             // number 同源）。
                             Text("\(idx + 1).")
-                                .font(.system(size: f13))
+                                .font(FontFactory.font(size: f13, weight: .regular))
                                 .foregroundStyle(
                                     T.textSecondary)
                             VStack(alignment: .leading,
@@ -747,7 +747,7 @@ struct MdBlockView: View {
                                                 id: \.offset) {
                                             _, _ in
                                             Text("↩")
-                                                .font(.system(size: f13))
+                                                .font(FontFactory.font(size: f13, weight: .regular))
                                                 .foregroundStyle(
                                                     T.linkBlue)
                                                 .frame(width: 32,
@@ -1169,7 +1169,7 @@ struct MdPreviewView: View {
                 // 原文兜底呈现，避免空白块被误认内容
                 // 丢失（审计 D-R1；Web 有原文兜底）。
                 Text(block.text)
-                    .font(.system(size: f16))
+                    .font(FontFactory.font(size: f16, weight: .regular))
                     .foregroundStyle(T.textMain)
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
