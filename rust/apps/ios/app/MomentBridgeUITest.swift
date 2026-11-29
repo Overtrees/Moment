@@ -959,7 +959,15 @@ final class UITestDriver {
                     + "tone 判身份，注册面 proven；"
                     + "首帧像素呈现（骨架可见帧数）"
                     + "不在证据面——机制键锁直达路"
-                    + "径、可见帧由真机装机格终判。"),
+                    + "径、可见帧由真机装机格终判。"
+                    + "扩相（fix_editor_image_face_"
+                    + "refactor）：整表逐出内存解码"
+                    + "缓存后（内存冷、磁盘热的跨开"
+                    + "篇条件）再重进——两面 hasImage"
+                    + " + tone + 窗口内 IMG disk hit"
+                    + "逐 fid 在位，派生层机制面 "
+                    + "proven；磁盘解析耗时与可见帧"
+                    + "同不在证据面。"),
                 steps: UITestScenarioImageReentry
                     .steps),
             UITestScenarioDef(
@@ -7421,6 +7429,15 @@ enum UITestScenarioImageCards {
 // 步取字节、缓存只在取后被咨询）下 viaCache 恒
 // false、此景必红；像素级骨架可见帧不在本景证
 // 据面（grades 注），由装机格真机终判。
+// 扩相（fix_editor_image_face_refactor）：重
+// 进判读后整表逐出内存解码缓存（构造真机跨开
+// 篇的「内存冷、磁盘热」条件——内存逐出在真
+// 机由成本上限/内存压力触发、场景不可调度，
+// 故以 evictAllDecoded 钩子复现条件本身），
+// 再关篇重进：断言两面仍出图、tone 不串、且
+// 窗口内逐 fid 有 IMG disk hit 行（派生层真
+// 供图、非原始重解）。无派生层时 disk hit 行
+// 无从产生、此相必红。
 
 enum UITestScenarioImageReentry {
 
@@ -7463,6 +7480,10 @@ enum UITestScenarioImageReentry {
             UITestShared.closeStep(),
             UITestShared.openStep(),
             reentryStep(),
+            evictStep(),
+            UITestShared.closeStep(),
+            UITestShared.openStep(),
+            diskReentryStep(),
             UITestShared.closeStep(),
         ]
     }
@@ -7578,6 +7599,164 @@ enum UITestScenarioImageReentry {
                     UITestFixtureTemplate
                         .mediaTones[1],
                     iTone ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 逐出相：记两面 fid 与窗口起点 → 等派
+    /// 生图落盘在位 → 整表逐出内存解码缓存
+    /// → 断言内存探针归零（条件构造完成）。
+    static func evictStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "evict memory cache, thumbs stay") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store[
+                    "reentryImgId"] as? String,
+                  let itcId = ctx.store[
+                    "reentryItcId"] as? String,
+                  let fidImg = faceState(
+                    "image.block", imgId, "fid"),
+                  let fidItc = faceState(
+                    "image.imgtext", itcId, "fid"),
+                  !fidImg.isEmpty, !fidItc.isEmpty
+            else {
+                out.ok = false
+                out.note = "face fids missing"
+                done(out)
+                return
+            }
+            ctx.store["diskFidImg"] = fidImg
+            ctx.store["diskFidItc"] = fidItc
+            ctx.store["diskMark"] =
+                Date().timeIntervalSince1970
+            let bucket = Int(MediaDecode
+                .blockMaxPixel)
+            ctx.poll(timeoutMs: 5000) {
+                MediaThumbStore.exists(
+                    fid: fidImg, bucket: bucket)
+                    && MediaThumbStore.exists(
+                        fid: fidItc, bucket: bucket)
+            } done: { thumbsOk in
+                out.assertions.append(a(
+                    "thumbs_on_disk", thumbsOk,
+                    "both thumbs exist",
+                    "img=" + String(MediaThumbStore
+                        .exists(fid: fidImg,
+                                bucket: bucket))
+                    + " itc=" + String(
+                        MediaThumbStore.exists(
+                            fid: fidItc,
+                            bucket: bucket))))
+                MediaDecode.evictAllDecoded()
+                let coldImg = MediaDecode
+                    .cachedImage(
+                        for: ImageSourceKey(
+                            fileId: fidImg,
+                            urlString: nil),
+                        maxPixel: MediaDecode
+                            .blockMaxPixel) == nil
+                let coldItc = MediaDecode
+                    .cachedImage(
+                        for: ImageSourceKey(
+                            fileId: fidItc,
+                            urlString: nil),
+                        maxPixel: MediaDecode
+                            .blockMaxPixel) == nil
+                out.assertions.append(a(
+                    "memory_evicted",
+                    coldImg && coldItc,
+                    "both probes nil",
+                    "img=\(coldImg) itc=\(coldItc)"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 磁盘重进判读：两面出图 + tone 身份 +
+    /// 窗口内（自逐出相起）逐 fid 的 IMG
+    /// disk hit 行——派生层供图证据。
+    static func diskReentryStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "reentry via disk thumbs") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store[
+                    "reentryImgId"] as? String,
+                  let itcId = ctx.store[
+                    "reentryItcId"] as? String,
+                  let fidImg = ctx.store[
+                    "diskFidImg"] as? String,
+                  let fidItc = ctx.store[
+                    "diskFidItc"] as? String,
+                  let mark = ctx.store[
+                    "diskMark"] as? TimeInterval
+            else {
+                out.ok = false
+                out.note = "disk phase state missing"
+                done(out)
+                return
+            }
+            ctx.poll(timeoutMs: 5000) {
+                faceState("image.block", imgId,
+                          "hasImage") == "true"
+                    && faceState("image.imgtext",
+                                 itcId,
+                                 "hasImage") == "true"
+            } done: { ok in
+                out.assertions.append(a(
+                    "disk_reentry_images_ready", ok,
+                    "both hasImage=true",
+                    "block="
+                    + (faceState("image.block",
+                                 imgId, "hasImage")
+                       ?? "none")
+                    + " itc="
+                    + (faceState("image.imgtext",
+                                 itcId, "hasImage")
+                       ?? "none")))
+                let window = DiagLog.shared.today
+                    .filter {
+                        $0.ts >= Date(
+                            timeIntervalSince1970:
+                                mark)
+                    }
+                for (name, fid) in [
+                    ("block", fidImg),
+                    ("itc", fidItc),
+                ] {
+                    let hit = window.contains {
+                        $0.text.contains(
+                            "IMG disk hit fid="
+                            + fid)
+                    }
+                    out.assertions.append(a(
+                        "disk_hit_" + name, hit,
+                        "IMG disk hit fid=" + fid,
+                        hit ? "present" : "absent"))
+                }
+                let bTone = faceState(
+                    "image.block", imgId, "tone")
+                let iTone = faceState(
+                    "image.imgtext", itcId, "tone")
+                out.assertions.append(a(
+                    "disk_reentry_tones",
+                    bTone
+                        == UITestFixtureTemplate
+                            .mediaTones[0]
+                        && iTone
+                            == UITestFixtureTemplate
+                                .mediaTones[1],
+                    "red/green",
+                    "block=\(bTone ?? "none") "
+                    + "itc=\(iTone ?? "none")"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
