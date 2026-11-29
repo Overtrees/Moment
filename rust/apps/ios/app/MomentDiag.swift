@@ -320,7 +320,7 @@ struct ErrBadgeOverlay: View {
                 Button(Lang.t("errbadge.clear")) {
                     badge.clear()
                 }
-                    .font(.system(size: f11))
+                    .font(FontFactory.font(size: f11, weight: .regular))
                     .foregroundStyle(T.textSecondary)
                     // 清除钮命中形（Web .eb-clear 口
                     // 径，J2-F30）：padding 2/6、radius
@@ -341,7 +341,7 @@ struct ErrBadgeOverlay: View {
                                 e.kind == "ERROR"
                                     ? Icons.xmarkOctagonFill
                                     : Icons.exclamationmarkTriangleFill)
-                                .font(.system(size: f14))
+                                .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(
                                     e.kind == "ERROR"
                                         ? T.dangerBright
@@ -364,7 +364,7 @@ struct ErrBadgeOverlay: View {
                                     }
                                     Text(e.time)
                                 }
-                                .font(.system(size: f10))
+                                .font(FontFactory.font(size: f10, weight: .regular))
                                 .foregroundStyle(
                                     T.textSecondary)
                                 // 堆栈块（Web eb-entry-
