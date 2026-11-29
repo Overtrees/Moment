@@ -267,6 +267,7 @@
   "settings.weather_sub": "Weather data source token settings",
   "settings.weather_effective_builtin": "Using the built-in key",
   "settings.weather_effective_custom": "Using your custom key",
+  "settings.weather_custom_rejected": "Custom key was rejected by the service and may be invalid",
   "settings.weather_paste": "Paste",
   "settings.weather_clear": "Remove custom",
   "settings.weather_len_hint_qw": "QWeather keys are usually 32 characters — please check",

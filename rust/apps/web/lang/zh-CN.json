@@ -267,6 +267,7 @@
   "settings.weather_sub": "天气数据源令牌配置",
   "settings.weather_effective_builtin": "当前生效：内置 Key",
   "settings.weather_effective_custom": "当前生效：自定义 Key",
+  "settings.weather_custom_rejected": "自填密钥未通过服务端校验，可能已失效",
   "settings.weather_paste": "粘贴",
   "settings.weather_clear": "清除自定义",
   "settings.weather_len_hint_qw": "和风 Key 通常为 32 位，请确认无误",

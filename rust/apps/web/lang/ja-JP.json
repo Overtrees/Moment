@@ -267,6 +267,7 @@
   "settings.weather_sub": "天気データソースのトークン設定",
   "settings.weather_effective_builtin": "現在有効：内蔵キー",
   "settings.weather_effective_custom": "現在有効：カスタムキー",
+  "settings.weather_custom_rejected": "カスタムキーがサービスに拒否されました。無効の可能性があります",
   "settings.weather_paste": "貼り付け",
   "settings.weather_clear": "カスタムを削除",
   "settings.weather_len_hint_qw": "QWeather キーは通常32文字です。ご確認ください",

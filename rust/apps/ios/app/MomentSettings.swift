@@ -1305,6 +1305,11 @@ struct WeatherView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = WeatherKeyEditor()
+    // 天气服务观察（audit_full_20261129 C-4）：
+    // 自填 key 拒绝集变化即重渲、生效文案随之
+    // 降级，不等下次进页。
+    @ObservedObject private var weatherService =
+        WeatherService.shared
     @FocusState private var focusedField: Field?
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
@@ -1562,7 +1567,14 @@ struct WeatherView: View {
     }
 
     private func effectiveText(
+        _ name: String,
         _ source: WeatherService.KeySource) -> String {
+        // 状态诚实（C-4）：自填 key 已被服务端拒
+        // 绝时降级警示，不再宣称「已生效」。
+        if source == .custom,
+           weatherService.customKeyRejected.contains(name) {
+            return Lang.t("settings.weather_custom_rejected")
+        }
         switch source {
         case .custom:
             return Lang.t("settings.weather_effective_custom")
@@ -1596,7 +1608,7 @@ struct WeatherView: View {
                         (showSaved || source == .custom)
                             ? T.accent : T.textSecondary)
             }
-            Text(effectiveText(source))
+            Text(effectiveText(name, source))
                 .font(FontFactory.font(size: f12, weight: .regular))
                 .foregroundStyle(T.glassLabel)
             HStack(spacing: 8) {

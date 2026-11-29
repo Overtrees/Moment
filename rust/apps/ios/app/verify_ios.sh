@@ -17554,4 +17554,71 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129][130][131])"; else echo "FAIL"; exit 1; fi
+echo "[132] 全面排查批 ε2（audit_full_20261129 C-4：天气自填 key 状态诚实——服务端拒绝记账 + 设置页文案降级）"
+# AU132-1：customKeyRejected 账本 + noteKeyOutcome
+#   记账点在位。
+# AU132-2：和风 401/403 判读、彩云 status 非 ok
+#   判读（空白归一后比对）。
+# AU132-3：invalidateAfterKeyChange 段含整集清。
+# AU132-4：设置页观察服务 + effectiveText 降级
+#   支 + 新键消费。
+AU132OUT=$(python3 - "$WEATHER" "$SETVIEWS" <<'PYEOF'
+import sys, re
+weather = open(sys.argv[1], encoding="utf-8").read()
+settings = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+if "var customKeyRejected" not in weather:
+    problems.append("AU132-1 rejected ledger missing")
+if "func noteKeyOutcome" not in weather:
+    problems.append("AU132-1 noteKeyOutcome missing")
+flat = re.sub(r"\s+", "", weather)
+if 'qwCode=="401"||qwCode=="403"' not in flat:
+    problems.append("AU132-2 qweather auth codes missing")
+if 'noteKeyOutcome("caiyun",keyUsed:key,rejected:true)' \
+        not in flat:
+    problems.append("AU132-2 caiyun rejection note missing")
+if "customKeyRejected = []" not in seg(
+        weather, "func invalidateAfterKeyChange"):
+    problems.append("AU132-3 invalidate clear missing")
+if "@ObservedObject private var weatherService" \
+        not in settings:
+    problems.append("AU132-4 weather observation missing")
+if "weatherService.customKeyRejected.contains(name)" \
+        not in settings:
+    problems.append("AU132-4 downgrade check missing")
+if 'Lang.t("settings.weather_custom_rejected")' \
+        not in settings:
+    problems.append("AU132-4 rejected copy missing")
+
+if problems:
+    print("AU132 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AU132 OK")
+PYEOF
+)
+if [ "$AU132OUT" = "AU132 OK" ]; then
+  ok "AU132-1..4 自填 key 拒绝记账（和风 401/403、彩云 status）+ 成功/变更清账 + 设置页观察降级文案"
+else
+  bad "AU132 全面排查 C-4 机制漂移：$AU132OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][127][128][129][130][131][132])"; else echo "FAIL"; exit 1; fi
