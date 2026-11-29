@@ -78,7 +78,7 @@ verify 红集对账零新红）。
 - B7：段 29 令牌与玻璃族 → MomentTokens.swift。中（消费面最广的纯值/
   修饰器面，搬移本身低危，但断言面广，单独成批）。（已落，记录见四之八）
 - B8：段 24 Md 族 → MomentMdViews.swift。中。（已落，记录见四之九）
-- B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。
+- B9：段 14+22+23+25+27+28 块视图余族 → MomentBlockViews.swift。中。（已落，记录见四之十）
 - B10：段 6 编辑器文本族 → MomentEditorText.swift。中。
 - B11：段 37–42 设置族 → MomentSettings.swift（段 41 WeatherView 去向
   本批定：并入设置文件或天气二期）。中。
@@ -649,6 +649,99 @@ Icon（段 45 不拆）与 DinoView（段 31 冻结）不在图标批面内。
   改动未提交时 HEAD 即基线）。
 - swiftc -parse 两文件（新文件 + MomentApp.swift）全
   过；Swift 真编译归组版 smoke，同前批口径。
+
+## 四之十、B9 落地记录（分支 refactor/godfile-split-b9，基线 ba84500）
+
+- 迁出两段（符号锚定位，计划行号为拆分前口径不用）：段 14
+  （基线行 4381–4448）68 行，sha256
+  `5557a479228e24fa12108649949c918f02844b432b58451da24e869c17a4a886`；
+  连片段 22+23+25+27+28（基线行 12932–14300）1,369 行，
+  sha256
+  `3eff4c13841332a5eb1fd345898cb56d43da201b67026abbe90372d478c57c03`。
+  内容：ListBlockView（段 14）+ GalleryBlockView /
+  GalleryTileDropDelegate / GalleryTileEntry + MusicPillView
+  （PillState / PulseState）+ CardBlockView + ShareState +
+  AttachmentRow + AttachmentBlockView + ImgTextBlockView
+  （ImgTextUI）。ShareSheet 不在本批、留原文件。
+  MomentBlockViews.swift 1,449 行（文件头 11 行 = 沿革注释
+  + Foundation/SwiftUI/UIKit + 段 14 + 空行 + 连片段），
+  落码后两段哈希在新文件复验恒等。原文件 20,644 → 19,205
+  行，git diff 纯删 1,439 行（段本体 1,437 + 接缝空行 2）、
+  零新增。
+- 构建登记：新文件以全遍次级输入（47 遍）+ mdviews
+  primary 遍内 1 次级 + 自有 primary 遍（置 mdviews 遍
+  之后）+ blockviews.o 入主链接行（mdviews.o 之后）登记
+  （build-app2.sh 纯增 98 行、零删改）；登记计数 48→49
+  改判 46 处精确替换（23 检查值，含 TS95 python 内
+  sh.count，ok 串同步；E47-8「35」、X50-7「各 37」等历史
+  数字不动，GS 组注释保留创建时基数）；GS93-2 / TS95-7 /
+  CS88 沿革链续 B9 句。结构复核：全主遍输入集 = 49 文件
+  期望集、零差集（DT46-6 集合对账口径本地复算）。
+- verify 改指总账（锁内容逐字不变、逐处注沿革）：取段
+  改指（R21-5 IT/CB、R21-6 GB、R21-9 AR、K22 CBK、
+  S23-4 IT/CB/GB、M33 GB 与 GalleryTileDropDelegate、
+  DT36-4 LB36、PD72-5 CB72/AB72、TP70-3 卡腿、IMG55-4、
+  IX83-4 IXIT → $BVIEWS；DT36-6 HDR36 尾锚改
+  extension MemoItem 留 $SRC）；$SRC 直查改指（K22-4
+  实现/ATT 行/shareCompletion 三腿 + 负腿扩两文件、
+  K22-5 paste_hint 与 click_hint、K22-6 retry、K22-7
+  preview_unavailable + 旧字面量负腿扩两文件、DT36-7
+  188/366 两腿、GA77-3 gridGap 腿）；合计改判（前提组
+  366 $CODE+$BVIEWS 恒 2、R31-3 pill 三文件合计恒 15、
+  R31-5 CornerRect 合计恒 7 + 裸数字负腿扩两文件、
+  R31-8 Capsule/Circle 合计恒 9/8、R31-9 cornerRadius 6
+  合计恒 5、GA77-3 36 内缩零残留腿合计恒 0、IMG55-3
+  双钩三文件合计恒 3、MD64-3 AnimImageView 消费三文件
+  合计恒 5、MD64-4 带桶调用三文件合计恒 10、SVG42-3
+  路由入口 $SRC+$BVIEWS+$FACE 合计恒 5、DT36-4 markerW
+  三文件合计恒 2——皆同行算术和式、不增棘轮存量）；
+  python 改指/扩源（DT46-7 argv 增 $BVIEWS、切片 1:13、
+  want_tot [51…] → [28,0,0,0,1,1,0,0,0,0,7,23]；
+  GA77-1/IT79 段源改 $BVIEWS；GA77-4 双源分读；TM85 /
+  CE86 / SK89 / BF87A / DV90 拼接扩 $BVIEWS；SF84B
+  普查源扩 $SRC+$BVIEWS（viaCache 三面键含
+  image.imgtext）；TP70-1 行集改 $SRC+$BVIEWS 拼接
+  （点名集不变）；FW94 AttachmentRow 锚改读
+  MomentBlockViews.swift 文本（searchCapsule 锚仍读原
+  文件））。DT46-6 扫描面经段普查核实不扩（段内
+  @ScaledMetric(relativeTo 23 处皆代码行、scaledSize 与
+  fontHub 观察皆 0）。新文件变量 BVIEWS 落码前普查与
+  全部文件变量及取段变量无同名。
+- 普查补规三本批实证：壳面机械扫掠（旧 verify 全部
+  $SRC 壳模式 593 条，新旧原文件计数差）下降 29 条全数
+  处置（上列改指/合计 + 判外注记三条：MemoItem
+  .attIsImage( 4→3、block.cardFace 5→3、
+  galleryDragTileIndex 5→2，BVIEWS 侧皆消费面、定义与
+  $SRC 消费在位、has 恒立）；python 字面面扫掠另抓
+  SF84B 与 TP70-1 两处扩源；CE86B / HB91 两 python 经
+  逐项计数核验与迁出段无关（BVIEWS 侧相关字面皆 0）。
+  全跑首轮新红恰 2：I5 CJK 门（平台名「哔哩哔哩」随
+  CardBlockView 迁出，PLATFORM_NAMES 豁免按 B5/B6 先例
+  随迁 MomentBlockViews.swift、口径不变）与 SVG42-3
+  （文件行分发腿求和扩 $BVIEWS），处置后复跑零新红。
+- 新断言组 [107] GS107（块视图余族）：-1 迁出单点 +
+  原文件零残留（九锚：ListBlockView / GalleryBlockView /
+  GalleryTileDropDelegate / MusicPillView / CardBlockView /
+  ShareState / AttachmentRow / AttachmentBlockView /
+  ImgTextBlockView）、-2 构建接线（49 遍 +
+  blockviews.o ×2 + primary 在位）。ALL PASS 清单同步
+  增 [107]。
+- 双跑对账：基线（B8 worktree）824 ✓ / 6 ✗（产物缺失类
+  环境红）→ B9 终跑 826 ✓ / 6 ✗；红集逐字一致，绿差集
+  恰 = 计数 ok 串改判 + 新组 2 绿，棘轮同值 CNT=406 /
+  FLOOR=34 / PRES=1408。
+- 负对照两件（落码后文件副本突变、还原 sha256 复验恒
+  等）：ListBlockView 桩回植 $SRC → GS107-1 恰红
+  （825 ✓）；摘一遍 BlockViews 次级登记（49→48）→
+  GS107-2 + DT46-6 恰红（824 ✓）。
+- swiftc -parse 两文件（新文件 + MomentApp.swift）全
+  过；Swift 真编译归组版 smoke，同前批口径。
+- 操作注记：执行中途运行环境重启一次，/tmp 临时件
+  （落码前备份与首轮基线输出）全失；以 git diff 纯删形
+  态、新文件段哈希复验与 B8 worktree 基线复生（824 ✓ /
+  6 ✗、红集逐字同）重建证据链，终态不受影响。负对照一
+  的首次突变亦被重启打断于还原前，以尾行精确摘除恢复
+  并以 diff 纯删形态复验后重做全程。
 
 ## 五、留账
 
