@@ -174,11 +174,21 @@ EMODEL=MomentEditorModel.swift
 # 一环境）。变量名 ICONS 已查与全部文件变
 # 量/取段变量互不覆盖。
 ICONS=MomentIcons.swift
-# 连删根治批新文件（[116] 取段来源）：待删集
+# 连删根治批新文件（[120] 取段来源）：待删集
 # 决策核心（PendingDeletionCore 纯状态机，
 # fix_consecutive_delete_crash）。变量名
 # PDCORE 已查与全部文件变量互不覆盖。
 PDCORE=MomentPendingDeletion.swift
+# 上帝文件拆分 B15（[116] 取段来源，合流改判
+# [122] GS122）：首页族（段 30–36：MemoItem
+# 首页派生扩展 + DinoView + AvatarHolder/
+# AvatarView + Notification.Name 扩展 +
+# HomeScrollProbe/HomeHeaderMath/
+# ScrollOffsetSanitizer + ListView）自
+# MomentApp.swift 整段迁出（纯搬移、行为
+# 等价）。变量名 HOMEF 已查与全部文件变量/
+# 取段变量互不覆盖（避 shell 环境变量 HOME）。
+HOMEF=MomentHome.swift
 # feat_text_size 新文件（[95] 取段来源）：文
 # 字大小行 + 行内展开 + 固定度量滑杆控件。
 TSIZE=MomentTextSize.swift
@@ -236,7 +246,8 @@ CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
   grep -v '^[[:space:]]*//' "$SETVIEWS"; \
   grep -v '^[[:space:]]*//' "$LIBRARY"; \
   grep -v '^[[:space:]]*//' "$EVIEW"; \
-  grep -v '^[[:space:]]*//' "$EMODEL"; } )
+  grep -v '^[[:space:]]*//' "$EMODEL"; \
+  grep -v '^[[:space:]]*//' "$HOMEF"; } )
 if echo "$CODE" | grep -qE 'Section[[:space:]]*\(' \
    || echo "$CODE" | grep -qE '^[[:space:]]*Section[[:space:]]*\{'; then
   bad "出现 Section builder（构建即 trap 的定案禁区）"
@@ -708,11 +719,12 @@ fi
 # $LIBRARY 为第三入参、Library 块改自
 # liblines 取段（锁内容不变；MemoItem 扩展
 # 与 ListView 两段仍在 $SRC 不动）。
-if python3 - "$SRC" "$DIAG" "$LIBRARY" <<'PYEOF'
+if python3 - "$SRC" "$DIAG" "$LIBRARY" "$HOMEF" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
 dlines = open(sys.argv[2], encoding="utf-8").read().splitlines()
 liblines = open(sys.argv[3], encoding="utf-8").read().splitlines()
+hlines = open(sys.argv[4], encoding="utf-8").read().splitlines()
 cjk = re.compile(r'[一-鿿]')
 strlit = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
@@ -750,15 +762,18 @@ a, b = block(r'^struct ErrBadgeOverlay',
 bad += [("ErrBadge", ln, s) for ln, s in lits(a, b, dlines)]
 if 'langStore: LangStore' not in "\n".join(dlines[a:b]):
     bad.append(("ErrBadge", 0, "no langStore"))
-a, b = block(r'^extension MemoItem', r'^// ── 恐龙线稿')
-bad += [("MemoItem", ln, s) for ln, s in lits(a, b)]
+a, b = block(r'^extension MemoItem', r'^// ── 恐龙线稿',
+             hlines)
+bad += [("MemoItem", ln, s) for ln, s in lits(a, b, hlines)]
 # 段尾锚沿革：拆分 B11 后「子页骨架」节随设
 # 置族迁出，ListView 段尾锚改 @main。
-a, b = block(r'^struct ListView', r'^@main')
-for ln, s in lits(a, b):
+a = next(i for i, l in enumerate(hlines)
+         if re.search(r'^struct ListView', l))
+b = len(hlines)
+for ln, s in lits(a, b, hlines):
     if s != "场景·首页":
         bad.append(("ListView", ln, s))
-if 'langStore: LangStore' not in "\n".join(lines[a:b]):
+if 'langStore: LangStore' not in "\n".join(hlines[a:b]):
     bad.append(("ListView", 0, "no langStore"))
 a = next(i for i, l in enumerate(liblines)
          if re.search(r'^final class Library', l))
@@ -1364,22 +1379,22 @@ else
   ok "M8 分隔线已全换 T.borderSoft"
 fi
 # H1 分组日期边界 ≤7/≤30。
-if has 'if days <= 7 { return "week" }' "$SRC" \
-   && has 'if days <= 30 { return "month" }' "$SRC"; then
+if has 'if days <= 7 { return "week" }' "$HOMEF" \
+   && has 'if days <= 30 { return "month" }' "$HOMEF"; then
   ok "H1 分组边界 ≤7/≤30"
 else
   bad "H1 分组边界口径缺失"
 fi
 # H2 折叠态整卡点按优先走展开提示。
-if has 'if let hint = expandHint' "$SRC"; then
+if has 'if let hint = expandHint' "$HOMEF"; then
   ok "H2 折叠卡整卡点按展开在位"
 else
   bad "H2 折叠卡整卡点按语义缺失"
 fi
 # H3 网格/窄屏空状态三态：搜索态键两处在位
 # （gridEmpty 与 emptyRow 各一）。
-n_st=$(grep -c 'empty.search_title' "$SRC")
-n_cs=$(grep -c 'empty.clear_search' "$SRC")
+n_st=$(grep -c 'empty.search_title' "$HOMEF")
+n_cs=$(grep -c 'empty.clear_search' "$HOMEF")
 if [ "$n_st" -ge 2 ] && [ "$n_cs" -ge 2 ]; then
   ok "H3 搜索零结果态两处在位（网格+窄屏）"
 else
@@ -1399,7 +1414,7 @@ else
 fi
 # 追加·小差 6：分组遇见序（byBucket 扫描成序、
 # 旧固定序辅助量零残留）。
-if has 'if byBucket\[b\] == nil { names.append(b) }' "$SRC" \
+if has 'if byBucket\[b\] == nil { names.append(b) }' "$HOMEF" \
    && ! grep -q 'bucketNewest' "$SRC"; then
   ok "小差6 分组遇见序在位、旧序辅助量零残留"
 else
@@ -1408,28 +1423,28 @@ fi
 # 追加·小差 9：方卡药丸（旧 squareFoldRow 零
 # 残留、squareFoldPill 在位）。
 if ! grep -q 'squareFoldRow' "$SRC" \
-   && has 'squareFoldPill' "$SRC"; then
+   && has 'squareFoldPill' "$HOMEF"; then
   ok "小差9 方卡展开药丸在位、旧实现零残留"
 else
   bad "小差9 方卡药丸形态不对"
 fi
 # 追加·微差 11/12：标题上限 flex 推导式在位。
-if has 'mainW \* 0.6' "$SRC"; then
+if has 'mainW \* 0.6' "$HOMEF"; then
   ok "微差11/12 标题上限 flex 推导在位"
 else
   bad "微差11/12 标题上限推导缺失"
 fi
 # 追加·小差 7：摘要 strip_markdown 全规则链在位。
-if has 'static func stripFootnoteDef' "$SRC" \
-   && has 'static func stripMarkdown' "$SRC" \
-   && has 'static func stripTagTokens' "$SRC"; then
+if has 'static func stripFootnoteDef' "$HOMEF" \
+   && has 'static func stripMarkdown' "$HOMEF" \
+   && has 'static func stripTagTokens' "$HOMEF"; then
   ok "小差7 摘要 strip 规则链在位"
 else
   bad "小差7 摘要 strip 规则链缺失"
 fi
 # 追加·小差 10：附件清单判图在位。
-if has 'static func attNameIsImage' "$SRC" \
-   && has 'manifestNames' "$SRC"; then
+if has 'static func attNameIsImage' "$HOMEF" \
+   && has 'manifestNames' "$HOMEF"; then
   ok "小差10 附件清单判图在位"
 else
   bad "小差10 附件清单判图缺失"
@@ -1576,7 +1591,7 @@ fi
 # attIsImage 本体（MemoItem 扩展）在 $SRC
 # 不动（锁内容不变）。
 if has 'attachmentTypesJson' "$LIBRARY" \
-   && has 'func attIsImage' "$SRC" \
+   && has 'func attIsImage' "$HOMEF" \
    && has 'refreshAttachmentTypes' "$LIBRARY" \
    && ! grep -q 'imageExts' "$SRC" && ! grep -q 'imageExts' "$LIBRARY"; then
   ok "J1-8 判图 MIME 优先（双表 + FFI 接线）"
@@ -1692,7 +1707,7 @@ fi
 # 段尾锚沿革：拆分 B11 后「子页骨架」节随
 # 设置族迁出 MomentApp.swift，ListView 段尾
 # 锚改 @main（段内容不变）。
-LV13=$(awk '/^struct ListView/,/^@main/' "$SRC")
+LV13=$(awk '/^struct ListView/,0' "$HOMEF")
 # 沿革：拆分 B12 后 judgePreviousLaunch 定义
 # 与 init 调用随 Library 迁 MomentLibrary
 # .swift，本普查入参改指 $LIBRARY（点名集与
@@ -1826,7 +1841,7 @@ if has 'https://moment-ops.overtrees.workers.dev/ops.json' "$OPS" \
    && echo "$OPSSEG" | grep -q '"forceSafeMode"' \
    && echo "$OPSSEG" | grep -q 'func sanitize' \
    && echo "$OPSSEG" | grep -q 'OPS directives fetched src=' \
-   && [ "$(( $(grep -c 'OPS skip step=' "$SRC") + $(grep -c 'OPS skip step=' "$LIBRARY") ))" -ge 3 ] \
+   && [ "$(( $(grep -c 'OPS skip step=' "$SRC") + $(grep -c 'OPS skip step=' "$LIBRARY") + $(grep -c 'OPS skip step=' "$HOMEF") ))" -ge 3 ] \
    && echo "$RV" | grep -q 'OpsDirectives.shared.fetch' \
    && has 'bootAppliedOps.forceSafeMode' "$LIBRARY"; then
   ok "R13-7 热更新指令通道（双源/白名单/guard ≥3/fetch 入口/判定消费）"
@@ -2074,7 +2089,7 @@ fi
 # skip 行随 Library 迁 MomentLibrary.swift，
 # 配对扫描增收 $LIBRARY 为第三入参拼接（点
 # 名集与配对口径不变）。
-R1317OUT=$(python3 - "$SRC" "$DIAG" "$LIBRARY" <<'PYEOF'
+R1317OUT=$(python3 - "$SRC" "$DIAG" "$LIBRARY" "$HOMEF" <<'PYEOF'
 import glob, re, sys
 pat = re.compile(
     r"isDisabled\(\s*(?:OpsStep|LaunchStep)\.(\w+)")
@@ -2096,6 +2111,10 @@ src += open(sys.argv[2], encoding="utf-8").read()
 # skip 行随 Library 迁 $LIBRARY，配对扫描再
 # 扩读第三文件（口径不变）。
 src += open(sys.argv[3], encoding="utf-8").read()
+# 沿革：拆分 B15 后 weatherRefresh 的 skip
+# 行随 ListView 迁 $HOMEF，配对扫描再扩读
+# 第四文件（口径不变）。
+src += open(sys.argv[4], encoding="utf-8").read()
 lines = src.split("\n")
 emitted = set()
 tok = re.compile(r"(?:OpsStep|LaunchStep)\.(\w+)")
@@ -2404,8 +2423,8 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # Groups/groupsCache 消费面在 $SRC 不动。
 n_tm=$(grep -c 'touchMemos()' "$LIBRARY")
 n_tf=$(grep -c 'touchManifest()' "$LIBRARY")
-if has 'private func assembleGroups' "$SRC" \
-   && has 'groupsCache.key == key' "$SRC" \
+if has 'private func assembleGroups' "$HOMEF" \
+   && has 'groupsCache.key == key' "$HOMEF" \
    && has 'private(set) var memosVersion' "$LIBRARY" \
    && [ "$n_tm" = 8 ] && [ "$n_tf" = 4 ]; then
   ok "T15-1 归组按版本缓存（bump 写点全集 memos 7 + manifest 3）"
@@ -2474,7 +2493,7 @@ fi
 # EditorModel.swift，改指 $EMODEL（dest 在
 # $SRC 仅余注释提及、日志本体在新文件）；
 # listpass 腿留 $SRC 不动。
-if has 'CREATE dest' "$EMODEL" && has 'CREATE listpass' "$SRC" \
+if has 'CREATE dest' "$EMODEL" && has 'CREATE listpass' "$HOMEF" \
    && has 'CREATE avatar' "$LIBRARY" && has 'CREATE claim' "$EMODEL" \
    && has 'CREATE kb' "$EMODEL" && has 'CREATE settle' "$EMODEL" \
    && has 'traceBodyPasses' "$EMODEL"; then
@@ -3205,8 +3224,8 @@ else
 fi
 # T17-6 新建入口收敛：落焦意图置位全文件恰一处
 # （createAndOpen），旧四处散写已收敛。
-n_flag=$(echo "$CODE" | grep -c 'wantsInitialFocus = true')
-if [ "$n_flag" = 1 ] && has 'func createAndOpen' "$SRC"; then
+n_flag=$( { grep -v '^[[:space:]]*//' "$SRC"; grep -v '^[[:space:]]*//' "$HOMEF"; } | grep -c 'wantsInitialFocus = true')
+if [ "$n_flag" = 1 ] && has 'func createAndOpen' "$HOMEF"; then
   ok "T17-6 新建四入口收敛 createAndOpen（置位恰 1）"
 else
   bad "T17-6 置位计数=$n_flag（应 1）或收敛函数缺失"
@@ -3242,8 +3261,8 @@ else
 fi
 # T17-10 列表侧共演抑制：新建回合包在
 # disablesAnimations 事务里（行插入不与转场共演）。
-if has 'tx.disablesAnimations = true' "$SRC" \
-   && has 'withTransaction(tx)' "$SRC"; then
+if has 'tx.disablesAnimations = true' "$HOMEF" \
+   && has 'withTransaction(tx)' "$HOMEF"; then
   ok "T17-10 新建回合禁动画事务（行插入不共演）在位"
 else
   bad "T17-10 列表共演抑制缺失"
@@ -3444,10 +3463,10 @@ fi
 # + ListView 渲染点），该腿改两文件同查
 # （OR 在位、与原 has 等价）；新建卡隐藏腿
 # 与救援页调用腿不动。
-if { has 'rescue.readonly_banner' "$SRC" || has 'rescue.readonly_banner' "$LIBRARY"; } \
+if { has 'rescue.readonly_banner' "$HOMEF" || has 'rescue.readonly_banner' "$LIBRARY"; } \
    && has 'func exitReadOnlyToRescue()' "$LIBRARY" \
    && has 'func prepareNormalStart()' "$LIBRARY" \
-   && has '!library.loadFailed && !library.isReadOnly' "$SRC" \
+   && has '!library.loadFailed && !library.isReadOnly' "$HOMEF" \
    && has 'library.prepareNormalStart()' "$RESCUE"; then
   ok "R19-11 只读横幅 + 退出唯一路径（回页/复位）在位"
 else
@@ -3575,7 +3594,7 @@ fi
 # ——旧式两条在位 + 总数恰 2 改集恒等：漏斗新
 # 增一路（第三个 kind）或任一路脱守卫皆点名
 # 即红。
-R1915OUT=$(python3 - "$SRC" <<'PYEOF'
+R1915OUT=$(python3 - "$HOMEF" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 kinds = set(re.findall(
@@ -4121,7 +4140,7 @@ GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWS")
 # 迁 $EMODEL，IB 区间不再跨编辑器模型层，
 # 三腿命中仍皆在 ImageBlockView 本体、锁
 # 内容与期望不变（本定义与 S23-7 定义同）。
-IB=$(awk '/^struct ImageBlockView/,/^extension MemoItem/' "$SRC")
+IB=$(awk '/^struct ImageBlockView/,/^struct ShareSheet/' "$SRC")
 # VB 取段沿革：拆分 B3 后 VideoBlockView
 # 迁 MomentVideoViews.swift，改指 $VIDEO
 # （段居新文件尾、尾锚无对、抽至文件尾）。
@@ -4158,8 +4177,8 @@ else
 fi
 # R21-8 首页方卡单源：26 写死零残留、Radius.grid
 # 覆盖主卡/幽灵层/图卡裁切。
-if ! grep -qE '(corner)?[Rr]adius: 26\)' "$SRC" \
-   && [ "$(grep -c 'Radius.grid' "$SRC")" -ge 6 ]; then
+if ! grep -qE '(corner)?[Rr]adius: 26\)' "$SRC" "$HOMEF" \
+   && [ "$(grep -c 'Radius.grid' "$HOMEF")" -ge 6 ]; then
   ok "R21-8 首页方卡半径全走 Radius.grid"
 else
   bad "R21-8 首页方卡仍有写死 26"
@@ -4207,9 +4226,9 @@ CBK=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWS")
 # K22-1 F1 销账（J1 已修、本批复核）：附件判图单
 # 一口径 attIsImage（清单 MIME 优先 + 扩展集含
 # svg/avif），旧本地扩展名表 imageExts 零残留。
-if has 'static func attIsImage(name: String,' "$SRC" \
-   && has '"bmp", "svg", "avif", "heic", "heif"' "$SRC" \
-   && has 'MemoItem.attIsImage(' "$SRC" \
+if has 'static func attIsImage(name: String,' "$HOMEF" \
+   && has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEF" \
+   && has 'MemoItem.attIsImage(' "$HOMEF" \
    && ! grep -q 'imageExts' "$SRC"; then
   ok "K22-1 F1 附件判图 attIsImage 单一口径（MIME 优先/svg/avif）"
 else
@@ -4447,7 +4466,7 @@ if has 'struct CornerRect: Shape' "$TOKENS" \
    && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
    && echo "$GB" | grep -q '.clipShape(tileCorners(ix, items.count))' \
    && echo "$GB" | grep -q 'tileCorners(ix, 2)' \
-   && has 'clipShape(CornerRect(tl: Radius.grid,' "$SRC"; then
+   && has 'clipShape(CornerRect(tl: Radius.grid,' "$HOMEF"; then
   ok "S23-4 复合卡子面按位取角全点位（外圆内直）"
 else
   bad "S23-4 子面按位取角缺失或回退全角裁切"
@@ -4481,7 +4500,7 @@ fi
 # fix_image_card_face_delta 改判实色；本
 # 段提取跨数个视图、玻璃零残留锁由 [89]
 # SK89-7 以花括号配平段单独承担。
-IB=$(awk '/^struct ImageBlockView/,/^extension MemoItem/' "$SRC")
+IB=$(awk '/^struct ImageBlockView/,/^struct ShareSheet/' "$SRC")
 if echo "$IB" | grep -q '.contentCard(radius: Radius.cardL)' \
    && echo "$IB" | grep -q 'LiftFrame(faceRadius: Radius.cardL)' \
    && echo "$IB" | grep -q '.padding(24)'; then
@@ -5033,7 +5052,7 @@ else
 fi
 # B25-U0-3 根视图接线：ListView 探针点把宿主/库
 # 交给通道（与 attach 同点位）。
-if has 'BridgeNavigationChannel.shared.wire(' "$SRC"; then
+if has 'BridgeNavigationChannel.shared.wire(' "$HOMEF"; then
   ok "B25-U0-3 根视图通道接线在位"
 else
   bad "B25-U0-3 根视图未接线导航通道"
@@ -6060,15 +6079,15 @@ echo "[30] 首页搜索胶囊同源派生 + 内容布局对齐（定案 fix_home
 # 段尾锚沿革：拆分 B11 后 CompactTitle 随设
 # 置族迁出，ListView 段尾锚改 @main（段内
 # 容不变；EMP30/PFSEG_HOME/F30-25 同改）。
-LV=$(awk '/^struct ListView: View \{/,/^@main/' "$SRC")
-CAP30=$(awk '/private var searchCapsule/,/private func sublist/' "$SRC")
-GH30=$(awk '/private func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$SRC")
+LV=$(awk '/^struct ListView: View \{/,0' "$HOMEF")
+CAP30=$(awk '/private var searchCapsule/,/private func sublist/' "$HOMEF")
+GH30=$(awk '/private func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEF")
 # GRIDH30 提取终点改锚（fix_home_grid_land-
 # scape）：组头已移出 LazyVGrid、gridCellColumns
 # 在首页网格退役，原终点锚失效；改以组内首个
 # gridSublist 调用为界（组头块恒在其前）。
-GRIDH30=$(awk '/Text\(group\.title\)/,/gridSublist\(group: group, kind: "img"/' "$SRC")
-AV30=$(awk '/^struct AvatarView/,/^extension Notification/' "$SRC")
+GRIDH30=$(awk '/Text\(group\.title\)/,/gridSublist\(group: group, kind: "img"/' "$HOMEF")
+AV30=$(awk '/^struct AvatarView/,/^extension Notification/' "$HOMEF")
 CT30=$(awk '/^struct CompactTitle/,/^struct ChromeView/' "$SETVIEWS")
 # F30-1 搜索胶囊单一真相 + 字段常驻：展开态由
 # @FocusState 派生、旧 searchOpen 标志的代码残
@@ -6103,7 +6122,7 @@ fi
 # 且总数守恒——段内缺一、段外添一皆红（负
 # 对照见 repay_patch_debt_3.md）。在席边界
 # seat 带参调用由 F30-16 单独锁、不入本集。
-F30CENSUS=$(python3 - "$SRC" <<'PYEOF'
+F30CENSUS=$(python3 - "$HOMEF" <<'PYEOF'
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
 def is_code(i):
@@ -6295,8 +6314,8 @@ fi
 # ±0.02）、底边越圆底（1.00–1.10，下巴/颈
 # 部由圆裁切贴下缘）。圆框本体不在本锁面。
 if echo "$AV30" | grep -qF 'DinoView(size: size * Self.dinoCanvasScale)' \
-   && ! grep -qF 'DinoView(size: size - 8)' "$SRC" \
-   && python3 - "$SRC" <<'PYEOF'
+   && ! grep -qF 'DinoView(size: size - 8)' "$SRC" "$HOMEF" \
+   && python3 - "$HOMEF" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding='utf-8').read()
 def const(name):
@@ -6329,7 +6348,7 @@ fi
 # 处直接置焦都会绕开 tap 打点与常驻前提。
 if echo "$CAP30" | grep -qF '.frame(width: searchFocused ? 140 : 0' \
    && echo "$CAP30" | grep -qF '.allowsHitTesting(searchFocused)' \
-   && [ "$(grep -cF 'searchFocused = true' "$SRC")" = 1 ]; then
+   && [ "$(grep -cF 'searchFocused = true' "$HOMEF")" = 1 ]; then
   ok "F30-10 字段常驻（宽派生/命中同源/置焦单点）"
 else
   bad "F30-10 字段常驻机制漂移"
@@ -6339,7 +6358,7 @@ fi
 # 三段定位：无 tap=命中未达、有 tap 无 open=
 # 置焦未立）；触发层 Button 动作即此入口、按
 # 压样式在位。
-ACT30=$(awk '/private func activateSearch\(\) \{/{f=1} f{print} f&&/^    \}$/{exit}' "$SRC")
+ACT30=$(awk '/private func activateSearch\(\) \{/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEF")
 if echo "$ACT30" | grep -qF 'APP search capsule tap' \
    && echo "$ACT30" | grep -qF 'searchFocused = true' \
    && echo "$CAP30" | grep -qF 'activateSearch()' \
@@ -6389,7 +6408,7 @@ fi
 # 不许无声改数。空状态行显式零 insets（纵
 # 56 账面值不被默认继承放大）。
 SEP30=$(echo "$LV" | awk '/kind: "img"/,/kind: "txt"/')
-EMP30=$(awk '/private var emptyRow/,/^@main/' "$SRC")
+EMP30=$(awk '/private var emptyRow/,0' "$HOMEF")
 if echo "$SEP30" | grep -qF '.frame(height: 6)' \
    && echo "$SEP30" | grep -qF '.listRowInsets(EdgeInsets())' \
    && [ "$(echo "$EMP30" | grep -cF '.listRowInsets(EdgeInsets())')" = 1 ]; then
@@ -6417,7 +6436,7 @@ fi
 # （与 [74] BG74 同纪律）。负对照：摘除该
 # 修饰行本条恰红、余组不变（实证见
 # fix_home_spacer_minrow.md）。
-F30MR25OUT=$(python3 - "$SRC" <<'PYEOF'
+F30MR25OUT=$(python3 - "$HOMEF" <<'PYEOF'
 import glob, re, sys
 src_path = sys.argv[1]
 mod_re = re.compile(
@@ -6437,8 +6456,7 @@ elif sites[0][1] != "0":
 src = open(src_path, encoding="utf-8").read()
 # 段尾锚沿革：拆分 B11 后设置族迁出，
 # ListView 段尾锚由 CompactTitle 改 @main。
-lv = src[src.index("struct ListView: View {"):
-         src.index("@main")]
+lv = src[src.index("struct ListView: View {"):]
 try:
     i_list = lv.index("List {")
     i_mod = lv.index(
@@ -6473,7 +6491,7 @@ fi
 # 右内距 24 必须先于 1240 框（1240 含内距、内
 # 容宽 1192、框缘与页眉收轴同轴）；框在内距前
 # 即内外反、≥1288 档卡宽与同轴同偏。
-GH30=$(awk '/private var gridHome/,/private var gridColumns/' "$SRC")
+GH30=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEF")
 p30=$(echo "$GH30" | grep -n 'padding(.horizontal, 24)' | head -1 | cut -d: -f1)
 f30=$(echo "$GH30" | grep -n 'frame(maxWidth: 1240)' | head -1 | cut -d: -f1)
 if [ -n "$p30" ] && [ -n "$f30" ] && [ "$p30" -lt "$f30" ]; then
@@ -6519,7 +6537,7 @@ fi
 # 本条的量测本体与写点计数不变，出口消毒与
 # 边沿 Diag 由 F30-20..23 分锁，「直读即充分」
 # 的旧结论作废。
-HSP30=$(awk '/^struct HomeScrollProbe/,/^struct ListView/' "$SRC")
+HSP30=$(awk '/^struct HomeScrollProbe/,/^struct ListView/' "$HOMEF")
 if [ "$(grep -cE 'nav\.firstRowMinY|var firstRowMinY' "$SRC")" = 0 ] \
    && [ "$(grep -cF 'probeAction' "$SRC")" = 0 ] \
    && [ "$(grep -cF 'momentList' "$SRC")" = 0 ] \
@@ -6590,7 +6608,7 @@ fi
 # 排），顺序锚 = 标题行 < 网格行 < img 子列
 # 调用行。任一回退（标题再入网格/修饰回潮）
 # 即真机重现「标题占一列、卡不满 3 列」。
-GHX30=$(awk '/private var gridHome/,/private var gridColumns/' "$SRC")
+GHX30=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEF")
 t30=$(echo "$GHX30" | grep -n 'Text(group.title)' | head -1 | cut -d: -f1)
 g30=$(echo "$GHX30" | awk -v t="$t30" 'NR > t && /LazyVGrid\(/ { print NR; exit }')
 s30=$(echo "$GHX30" | grep -n 'gridSublist(group: group,' | head -1 | cut -d: -f1)
@@ -6609,11 +6627,11 @@ fi
 # 费点（count: nav.homeCols 恰 1）、homeCols
 # 写点恰 1（syncHomeSize 本体，声明默认值
 # 不计）。第二推导点或第二写点即红。
-SHS30=$(awk '/private func syncHomeSize/,/^    }/' "$SRC")
+SHS30=$(awk '/private func syncHomeSize/,/^    }/' "$HOMEF")
 if echo "$SHS30" | grep -qF 's.width >= 1280 ? 4 : 3' \
    && echo "$SHS30" | grep -qF 's.width >= 768' \
    && echo "$SHS30" | grep -qF 's.height <= 560' \
-   && [ "$(grep -cF 'count: nav.homeCols' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'count: nav.homeCols' "$HOMEF")" = 1 ] \
    && [ "$(echo "$LV" | grep -cF 'nav.homeCols = ')" = 1 ]; then
   ok "F30-19 列数推导单点（逐档公式 + 写点/消费点各 1）"
 else
@@ -6626,7 +6644,7 @@ fi
 # 式零残留、定义恰 1。呈现层私自再算（消费方
 # 补丁式派生）即红。
 if echo "$LV" | grep -qF 'HomeHeaderMath.compactP(' \
-   && [ "$(grep -cF 'static func compactP(forOffset' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'static func compactP(forOffset' "$HOMEF")" = 1 ] \
    && [ "$(echo "$LV" | grep -cF 'min(max(nav.scrollOffset / 30, 0), 1)')" = 0 ]; then
   ok "F30-20 compactP 纯函数单源（内联公式零残留）"
 else
@@ -6642,7 +6660,7 @@ fi
 # 15 ⇔ compactP ≥0.5 关门，AUD-A-04 页眉命
 # 中阈值对齐 p<1 后关门点 = 满格点、本带联
 # 动改判 30（fix_audit_batch6_home）。
-HSPX30=$(awk '/^struct HomeScrollProbe/,/^struct ListView/' "$SRC")
+HSPX30=$(awk '/^struct HomeScrollProbe/,/^struct ListView/' "$HOMEF")
 if echo "$HSPX30" | grep -qF 'ScrollOffsetSanitizer' \
    && echo "$HSPX30" | grep -qF 'hitGateBand: CGFloat = 30' \
    && echo "$HSPX30" | grep -qF 'private var candidate' \
@@ -6701,8 +6719,8 @@ fi
 # 再沿革：拆分 B13 后底表消费随 EditorView
 # 迁 MomentEditorView.swift，计数改判三文
 # 件合计恒 3、清零腿同扩 $EVIEW（同式）。
-if ! grep -qE 'cornerRadius: (28|30|999|20)([^0-9]|$)' "$SRC" "$SETVIEWS" "$EVIEW" \
-   && [ "$(( $(grep -cF 'overlayCard(radius: Radius.panel)' "$SRC") + $(grep -cF 'overlayCard(radius: Radius.panel)' "$SETVIEWS") + $(grep -cF 'overlayCard(radius: Radius.panel)' "$EVIEW") ))" = 3 ]; then
+if ! grep -qE 'cornerRadius: (28|30|999|20)([^0-9]|$)' "$SRC" "$SETVIEWS" "$EVIEW" "$HOMEF" \
+   && [ "$(( $(grep -cF 'overlayCard(radius: Radius.panel)' "$SRC") + $(grep -cF 'overlayCard(radius: Radius.panel)' "$SETVIEWS") + $(grep -cF 'overlayCard(radius: Radius.panel)' "$EVIEW") + $(grep -cF 'overlayCard(radius: Radius.panel)' "$HOMEF") ))" = 3 ]; then
   ok "R31-2 手搓 28 对清零 + 底表走 overlayCard(panel)"
 else
   bad "R31-2 手搓圆角字面对回潮或底表未走修饰器"
@@ -6728,8 +6746,8 @@ fi
 # 再沿革：拆分 B13 后 pill 四消费（胶囊钮族）
 # 随编辑器视图族迁 MomentEditorView.swift，
 # 计数改判五文件合计恒 15（同式）。
-if [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEW") ))" = 15 ] \
-   && [ "$(grep -cF 'glassControl(radius: Radius.controlS)' "$SRC")" = 4 ]; then
+if [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEF") ))" = 15 ] \
+   && [ "$(grep -cF 'glassControl(radius: Radius.controlS)' "$HOMEF")" = 4 ]; then
   ok "R31-3 glassControl 令牌计数锚（pill 15 / controlS 4）"
 else
   bad "R31-3 glassControl 令牌计数漂移"
@@ -6754,8 +6772,8 @@ fi
 # 数改判 $SRC+$BVIEWS 合计恒 7（同行算术
 # 和式）、裸数字入参零残留腿同扩 $BVIEWS
 # （锁内容不变）。
-if [ "$(( $(grep -c 'CornerRect(' "$SRC") + $(grep -c 'CornerRect(' "$BVIEWS") ))" = 7 ] \
-   && ! grep -qE '(tl|tr|bl|br): [0-9]' "$SRC" "$BVIEWS"; then
+if [ "$(( $(grep -c 'CornerRect(' "$SRC") + $(grep -c 'CornerRect(' "$BVIEWS") + $(grep -c 'CornerRect(' "$HOMEF") ))" = 7 ] \
+   && ! grep -qE '(tl|tr|bl|br): [0-9]' "$SRC" "$BVIEWS" "$HOMEF"; then
   ok "R31-5 CornerRect 7 处入参合法集（令牌/0）"
 else
   bad "R31-5 CornerRect 计数或入参漂移"
@@ -6801,8 +6819,8 @@ fi
 # 2 处随编辑器视图族迁 MomentEditorView
 # .swift，两计数改判含 $EVIEW 合计恒 9/8
 # （同式）。
-if [ "$(( $(grep -c 'Capsule()' "$SRC") + $(grep -c 'Capsule()' "$BVIEWS") + $(grep -c 'Capsule()' "$DIAG") + $(grep -c 'Capsule()' "$EVIEW") ))" = 9 ] \
-   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWS") + $(grep -c 'Circle()' "$SETVIEWS") + $(grep -c 'Circle()' "$EVIEW") ))" = 8 ]; then
+if [ "$(( $(grep -c 'Capsule()' "$SRC") + $(grep -c 'Capsule()' "$BVIEWS") + $(grep -c 'Capsule()' "$DIAG") + $(grep -c 'Capsule()' "$EVIEW") + $(grep -c 'Capsule()' "$HOMEF") ))" = 9 ] \
+   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWS") + $(grep -c 'Circle()' "$SETVIEWS") + $(grep -c 'Circle()' "$EVIEW") + $(grep -c 'Circle()' "$HOMEF") ))" = 8 ]; then
   ok "R31-8 Capsule 9 / Circle 8 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
@@ -7327,10 +7345,10 @@ fi
 # 旧定高字面全文件零残留。Web 的 18/20 是行
 # 高本体——默认档 minHeight 托底逐值不变，
 # AX 档随字生长不被 glassControl 裁字。
-if [ "$(grep -cF 'frame(minHeight: small ? 18 : 20)' "$SRC")" = 2 ] \
-   && [ "$(grep -cF 'frame(minHeight: 18)' "$SRC")" = 1 ] \
-   && [ "$(grep -cF 'frame(height: small ? 18 : 20)' "$SRC")" = 0 ] \
-   && [ "$(grep -cF 'frame(height: 18)' "$SRC")" = 0 ]; then
+if [ "$(grep -cF 'frame(minHeight: small ? 18 : 20)' "$HOMEF")" = 2 ] \
+   && [ "$(grep -cF 'frame(minHeight: 18)' "$HOMEF")" = 1 ] \
+   && [ "$(grep -cF 'frame(height: small ? 18 : 20)' "$HOMEF")" = 0 ] \
+   && [ "$(grep -cF 'frame(height: 18)' "$HOMEF")" = 0 ]; then
   ok "DT36-8 首页标签 chip 三体最小高生长（18/20 托底）"
 else
   bad "DT36-8 chip 最小高缺失或旧定高残留"
@@ -7340,8 +7358,8 @@ fi
 # 恒 78、AX 随字生长、图区让位），旧定高
 # 78 零残留；整卡 aspect 与列表交界账
 # （22/16）不经此帧。
-if [ "$(grep -cF 'frame(minHeight: 78)' "$SRC")" = 1 ] \
-   && [ "$(grep -cF 'frame(height: 78)' "$SRC")" = 0 ]; then
+if [ "$(grep -cF 'frame(minHeight: 78)' "$HOMEF")" = 1 ] \
+   && [ "$(grep -cF 'frame(height: 78)' "$HOMEF")" = 0 ]; then
   ok "DT36-9 方卡文区 minHeight 78 内容驱动"
 else
   bad "DT36-9 方卡文区定高残留或最小高缺失"
@@ -7542,7 +7560,7 @@ fi
 # 沿革：拆分 B11 后备份页 toast 引用随
 # BackupView 迁 MomentSettings.swift，计数
 # 改判两文件合计恒 2（照 SA78-2 合计式）。
-if [ "$(( $(grep -c 'Web .backup-toast' "$SRC") + $(grep -c 'Web .backup-toast' "$SETVIEWS") ))" = 2 ]; then
+if [ "$(( $(grep -c 'Web .backup-toast' "$HOMEF") + $(grep -c 'Web .backup-toast' "$SETVIEWS") ))" = 2 ]; then
   ok "IPAD39-6 全宽 toast 条 Web 口径双实例守恒"
 else
   bad "IPAD39-6 toast 全宽条口径漂移（Web 引用须恰 2）"
@@ -7822,7 +7840,7 @@ fi
 # BlockViews.swift，求和扩 $BVIEWS 项（合
 # 计仍 5 = 主文件 0 + $BVIEWS 1 + 面文件
 # 4；同行算术和式，锁内容不变）。
-if has '"bmp", "svg", "avif", "heic", "heif"' "$SRC" \
+if has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEF" \
    && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODEL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWS") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
   ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
 else
@@ -8126,7 +8144,7 @@ fi
 # 主 App 侧归零口径不变。
 if [ "$(grep -h 'foregroundStyle(\.white)' $(ls ./*.swift | grep -v 'MomentLiveOpsWidget.swift') | wc -l | tr -d ' ')" = 0 ] \
    && [ "$(grep -c 'foregroundStyle(\.white)' MomentLiveOpsWidget.swift)" = 1 ] \
-   && [ "$(( $(grep -c 'T\.onAccent' "$SRC") + $(grep -c 'T\.onAccent' "$DIAG") + $(grep -c 'T\.onAccent' "$SETVIEWS") + $(grep -c 'T\.onAccent' "$EVIEW") ))" = 5 ] \
+   && [ "$(( $(grep -c 'T\.onAccent' "$SRC") + $(grep -c 'T\.onAccent' "$DIAG") + $(grep -c 'T\.onAccent' "$SETVIEWS") + $(grep -c 'T\.onAccent' "$EVIEW") + $(grep -c 'T\.onAccent' "$HOMEF") ))" = 5 ] \
    && [ "$(grep -c 'T\.onAccent' "$RESCUE")" = 1 ] \
    && [ "$(grep -c 'Color\.white' "$BSET")" = 1 ]; then
   ok "DM45-2 .white 前景归零（扩展徽章例外 1 处）、onAccent 6 用点、二维码白底板单点"
@@ -8372,7 +8390,7 @@ fi
 # 沿革：拆分 B5 后 dynFont 随 Marks 迁
 # MomentMarks.swift（全文件 uiFont( 调用
 # 仅此一处），委托在位腿改指 $MARKS。
-DT46OUT=$(python3 - "$SRC" build-app2.sh . "$DIAG" "$DIAGVIEW" "$MDVIEWS" "$SETVIEWS" "$EVIEW" <<'PYEOF'
+DT46OUT=$(python3 - "$SRC" build-app2.sh . "$DIAG" "$DIAGVIEW" "$MDVIEWS" "$SETVIEWS" "$EVIEW" "$HOMEF" <<'PYEOF'
 import os, re, sys
 src_path, sh_path, appdir = sys.argv[1], sys.argv[2], sys.argv[3]
 fail = []
@@ -8388,7 +8406,7 @@ obs = {}
 # 其后拆分 B13 后 EditorView/Editor-
 # HeaderView 随编辑器视图族迁 $EVIEW，普查
 # 扩读五新文件（名集/恰一不变）。
-for path in [src_path] + sys.argv[4:9]:
+for path in [src_path] + sys.argv[4:10]:
     for ln in open(path, encoding="utf-8").read().splitlines():
         m = re.match(r'(?:private\s+)?struct\s+(\w+)', ln)
         if m:
@@ -8532,7 +8550,7 @@ fi
 # 三项皆 0、其观察点名集不涉段内落点、新
 # 文件经 DT46-6 集合对账自动在册，同 B12
 # 数据层处置）。
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBRARY" "$EVIEW" "$EMODEL" <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBRARY" "$EVIEW" "$EMODEL" "$HOMEF" <<'PYEOF'
 import re, sys
 want = {
     "ListView": 14, "ErrBadgeOverlay": 6,
@@ -8557,10 +8575,10 @@ want_sm = {
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
 }
-want_tot = [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0, 0, 27, 0]
+want_tot = [1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 7, 23, 0, 0, 0, 27, 0, 0]
 der, obs, sm = {}, {}, {}
 fail = []
-for idx, p in enumerate(sys.argv[1:18]):
+for idx, p in enumerate(sys.argv[1:19]):
     cur = None
     tot = 0
     for ln in open(p, encoding="utf-8").read().splitlines():
@@ -10229,8 +10247,8 @@ if echo "$GATESEG" | grep -q 'library.didLoad' \
    && echo "$GATESEG" | grep -q 'state.timelineComplete' \
    && echo "$GATESEG" | grep -q 'gone = true' \
    && [ "$(for f in ./*.swift; do grep -v '^[[:space:]]*//' "$f"; done | grep -c 'gone = true')" = 1 ] \
-   && [ "$(grep -c '&& library.didLoad' "$SRC")" = 2 ] \
-   && [ "$(grep -A1 'if visibleMemos.isEmpty {$' "$SRC" | grep -c 'emptyRow\|gridEmpty')" = 0 ] \
+   && [ "$(grep -c '&& library.didLoad' "$HOMEF")" = 2 ] \
+   && [ "$(grep -A1 'if visibleMemos.isEmpty {$' "$HOMEF" | grep -c 'emptyRow\|gridEmpty')" = 0 ] \
    && [ "$sb9z" = 0 ] \
    && [ "$(grep -l 'window.backgroundColor' ./*.swift 2>/dev/null)" = "./MomentSplashHost.swift" ] \
    && [ "$(grep -c 'window.backgroundColor' "$SPLASH")" = 2 ] \
@@ -10241,7 +10259,7 @@ if echo "$GATESEG" | grep -q 'library.didLoad' \
    && has 'SPLASH phase end' "$SPLASH"; then
   ok "SB-9 开屏序列不变量（退出门单点双条件/gone 恰一写、空态就绪门 ×2、呈现式承载零残留、窗口底色单点 2 写、相位打点五点）"
 else
-  bad "SB-9 开屏序列不变量漂移（sb9z=$sb9z Gates=$(grep -c '&& library.didLoad' "$SRC") WinBg=$(grep -l 'window.backgroundColor' ./*.swift 2>/dev/null | tr '\n' ' ')）"
+  bad "SB-9 开屏序列不变量漂移（sb9z=$sb9z Gates=$(grep -c '&& library.didLoad' "$HOMEF") WinBg=$(grep -l 'window.backgroundColor' ./*.swift 2>/dev/null | tr '\n' ' ')）"
 fi
 # SB-10 开屏节奏构成锁（用户 2026-11-28 裁
 # 定：根治不动整体节奏）：节拍常数四件在位
@@ -10476,6 +10494,7 @@ fi
 # SBENG/SBROOT/SBPIX 段 + 本锁 SBAPP2/
 # SBEDT 段），PD73 弱形态零增量。
 SBAPP2=$(grep -v '^[[:space:]]*//' "$SRC")
+SBAPP2H=$(grep -v '^[[:space:]]*//' "$HOMEF")
 # SBEDT/SBAPP2E 沿革：拆分 B13 后 updateScrollY
 # 与 bandTriggerProbe 随 EditorView 迁
 # MomentEditorView.swift——SBEDT 取段改指
@@ -10496,9 +10515,9 @@ if [ "$(echo "$SBPIX" | grep -c 'func bandStrip(')" = 1 ] \
    && [ "$(echo "$SBEDT" | grep -c 'StatusBarEngine.shared.inputChanged()')" = 1 ] \
    && [ "$(echo "$SBAPP2E" | grep -c 'var bandTriggerProbe')" = 1 ] \
    && [ "$(echo "$SBAPP2E" | grep -c '\.background(bandTriggerProbe)')" = 1 ] \
-   && [ "$(echo "$SBAPP2" | grep -c 'func noteHomeScrolled(')" = 1 ] \
-   && [ "$(echo "$SBAPP2" | grep -c 'noteHomeScrolled(d)')" = 1 ] \
-   && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ]; then
+   && [ "$(echo "$SBAPP2H" | grep -c 'func noteHomeScrolled(')" = 1 ] \
+   && [ "$(echo "$SBAPP2H" | grep -c 'noteHomeScrolled(d)')" = 1 ] \
+   && [ "$(( $(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2E" | grep -c 'StatusBarEngine.shared.inputChanged()') + $(echo "$SBAPP2H" | grep -c 'StatusBarEngine.shared.inputChanged()') ))" = 8 ]; then
   ok "SB-19 带下内容采样（条带采样器 + 根容器登记 + 引擎带内容优先 + 滚动触发三线 + inputChanged 普查 8）"
 else
   bad "SB-19 带下内容采样漂移（strip=$(echo "$SBPIX" | grep -c 'func bandStrip(') reg=$(echo "$SBROOT" | grep -c 'setBandContentSource') consume=$(echo "$SBENG" | grep -c 'func consumeBandOutcome(') trig=$(echo "$SBAPP2" | grep -c 'StatusBarEngine.shared.inputChanged()'))"
@@ -10945,13 +10964,13 @@ echo "[57] 首组头顶距动态适应（AUD-A-08，用户 2026-11-28 裁定；�
 # 规则函数定义恰 1、全文件调用面 3（定义 +
 # gap 内调 + 组头调用点）；紧邻派生定义 +
 # 调用各 1。
-if [ "$(grep -c 'groupRhythm: CGFloat = 28' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'static func firstGroupTopInset' "$SRC")" = 1 ] \
-   && [ "$(grep -c 'firstGroupTopInset(' "$SRC")" = 3 ] \
-   && [ "$(grep -c 'firstGroupAboveBottomInset' "$SRC")" = 2 ]; then
+if [ "$(grep -c 'groupRhythm: CGFloat = 28' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'static func firstGroupTopInset' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'firstGroupTopInset(' "$HOMEF")" = 3 ] \
+   && [ "$(grep -c 'firstGroupAboveBottomInset' "$HOMEF")" = 2 ]; then
   ok "HG57-1 动态规则单点（节奏/函数/派生计数在位）"
 else
-  bad "HG57-1 动态规则单点漂移（节奏=$(grep -c 'groupRhythm: CGFloat = 28' "$SRC") 函数面=$(grep -c 'firstGroupTopInset(' "$SRC") 派生=$(grep -c 'firstGroupAboveBottomInset' "$SRC")）"
+  bad "HG57-1 动态规则单点漂移（节奏=$(grep -c 'groupRhythm: CGFloat = 28' "$HOMEF") 函数面=$(grep -c 'firstGroupTopInset(' "$HOMEF") 派生=$(grep -c 'firstGroupAboveBottomInset' "$HOMEF")）"
 fi
 # HG57-2 两态量测（本组核心，锁量测值不锁
 # 文本）：四种紧邻行的 bottom inset 一律从
@@ -10965,14 +10984,14 @@ fi
 # 43 ≥ 28）；网格侧同法提取统一 spacing 与
 # 组头顶 padding、断言两态间隔同值 22。任
 # 一行几何漂移 → 提取值变 → 量测即红。
-HH57=$(awk '/^enum HomeHeaderMath \{/{f=1} f{print} f&&/^\}$/{exit}' "$SRC")
-NC57=$(awk '/private var newCardRow/,/private func groupHeader/' "$SRC" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
-BN57=$(awk '/private var readonlyBannerRow/,/^    \}$/' "$SRC" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
-NT57=$(awk '/private var noticeRow/,/^    \}$/' "$SRC" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
+HH57=$(awk '/^enum HomeHeaderMath \{/{f=1} f{print} f&&/^\}$/{exit}' "$HOMEF")
+NC57=$(awk '/private var newCardRow/,/private func groupHeader/' "$HOMEF" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
+BN57=$(awk '/private var readonlyBannerRow/,/^    \}$/' "$HOMEF" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
+NT57=$(awk '/private var noticeRow/,/^    \}$/' "$HOMEF" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
 SP57=1
 echo "$LV" | awk '/private var spacerRow/,/^    \}$/' | grep -qF '.listRowInsets(EdgeInsets())' && SP57=0
-GS57=$(awk '/private var gridHome/,/private var gridColumns/' "$SRC" | awk '/VStack\(spacing: [0-9]+\)/ { match($0, /spacing: [0-9]+/); v = substr($0, RSTART + 9, RLENGTH - 9) } /if library\.isReadOnly/ { print v; exit }')
-GP57=$(awk '/private var gridHome/,/private var gridColumns/' "$SRC" | grep -oE 'padding\(\.top, [0-9]+\)' | head -1 | grep -oE '[0-9]+')
+GS57=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEF" | awk '/VStack\(spacing: [0-9]+\)/ { match($0, /spacing: [0-9]+/); v = substr($0, RSTART + 9, RLENGTH - 9) } /if library\.isReadOnly/ { print v; exit }')
+GP57=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEF" | grep -oE 'padding\(\.top, [0-9]+\)' | head -1 | grep -oE '[0-9]+')
 HG57D=$(mktemp -d)
 { printf 'import Foundation\n'; printf '%s\n' "$HH57"; } > "$HG57D/core.swift"
 cat > "$HG57D/main.swift" <<'HGEOF'
@@ -11065,7 +11084,7 @@ rm -rf "$HG57D"
 # （行序 = body 行序，notice 在横幅之下紧邻
 # 组头——序反则只读+notice 并存态误取横幅
 # 行、虽同值 6 亦属判定面漂移、锁序防混）。
-AB57=$(awk '/private var firstGroupAboveBottomInset/,/^    \}$/' "$SRC")
+AB57=$(awk '/private var firstGroupAboveBottomInset/,/^    \}$/' "$HOMEF")
 n57a=$(echo "$AB57" | grep -nF 'notice.isEmpty' | head -1 | cut -d: -f1)
 n57b=$(echo "$AB57" | grep -nF 'if library.isReadOnly { return 6 }' | head -1 | cut -d: -f1)
 if echo "$AB57" | grep -qF '!library.loadFailed && !library.isReadOnly' \
@@ -11148,7 +11167,7 @@ fi
 # 赖主应用单点，E-2/R19-14 登记）。
 # PFSEG_HOME 沿革：拆分 B11 后段尾锚由
 # CompactTitle 改 @main（段内容不变）。
-PFSEG_HOME=$(awk '/^struct ListView/,/^@main/' "$SRC")
+PFSEG_HOME=$(awk '/^struct ListView/,0' "$HOMEF")
 PFSEG_EDIT=$(awk '/^struct EditorView/,/^struct EditorHeaderView/' "$EVIEW")
 # PFSEG_IMG 沿革：拆分 B3 后取段改指
 # $IPAGE（段居新文件尾、抽至文件尾）。
@@ -11766,10 +11785,10 @@ rm -rf "$MD64D"
 # $MDVIEWS 合计恒 5（同式）。
 if [ "$(grep -c 'struct AnimImageView' "$MDEC")" = 1 ] \
    && [ "$(( $(grep -c 'AnimImageView(' "$SRC") + $(grep -c 'AnimImageView(' "$BVIEWS") + $(grep -c 'AnimImageView(' "$MDVIEWS") ))" = 5 ] \
-   && [ "$(grep -cF 'Image(uiImage:' "$SRC")" = 1 ]; then
+   && [ "$(grep -cF 'Image(uiImage:' "$HOMEF")" = 1 ]; then
   ok "MD64-3 动图承载五面统一（AnimImageView 定义 1 + 消费 5）"
 else
-  bad "MD64-3 动图承载漂移（AnimImageView=$(grep -c 'AnimImageView(' "$SRC") Image(uiImage:=$(grep -cF 'Image(uiImage:' "$SRC")）"
+  bad "MD64-3 动图承载漂移（AnimImageView=$(grep -c 'AnimImageView(' "$SRC") Image(uiImage:=$(grep -cF 'Image(uiImage:' "$HOMEF")）"
 fi
 # MD64-4 降采样接线（AUD-E-04/D-06）：块内四
 # 视图的 load 调用全带 blockMaxPixel 桶恰 10
@@ -11819,7 +11838,7 @@ echo "[65] 审计批 6 首页细项（AUD-A-01/04/05/06/07）"
 # 段内 image/gallery 两支过 safeCoverURL、img-
 # TextCard 支无 URL 路（与 Web cover_in_node 同
 # 序）。段界：safeCoverURL 定义至 attachment 支。
-CV65=$(awk '/static func safeCoverURL/,/case "attachment":/' "$SRC")
+CV65=$(awk '/static func safeCoverURL/,/case "attachment":/' "$HOMEF")
 ITC65=$(echo "$CV65" | awk '/case "imgTextCard", "imageTextRow":/,/case "gallery":/')
 if [ "$(echo "$CV65" | grep -cF 'MemoItem.safeCoverURL(')" = 2 ] \
    && ! echo "$ITC65" | grep -q 'url'; then
@@ -11830,15 +11849,15 @@ fi
 # HM65-2 页眉命中阈值（AUD-A-04）：< 1 恰两处
 # （头像/搜索胶囊）、< 0.5 零处（死区口径回潮
 # 即红）；Sanitizer 门带由 F30-21 锚 30。
-if [ "$(grep -cF 'allowsHitTesting(compactP < 1)' "$SRC")" = 2 ] \
-   && [ "$(grep -cF 'allowsHitTesting(compactP < 0.5)' "$SRC")" = 0 ]; then
+if [ "$(grep -cF 'allowsHitTesting(compactP < 1)' "$HOMEF")" = 2 ] \
+   && [ "$(grep -cF 'allowsHitTesting(compactP < 0.5)' "$HOMEF")" = 0 ]; then
   ok "HM65-2 页眉命中阈值 p<1 ×2、死区阈值零回潮"
 else
   bad "HM65-2 页眉命中阈值漂移（AUD-A-04）"
 fi
 # HM65-3 网格组头大写（AUD-A-05）：组头段（至
 # LazyVGrid）含 .textCase(.uppercase)。
-GH65=$(awk '/Text\(group.title\)/,/LazyVGrid/' "$SRC")
+GH65=$(awk '/Text\(group.title\)/,/LazyVGrid/' "$HOMEF")
 if echo "$GH65" | grep -qF '.textCase(.uppercase)'; then
   ok "HM65-3 网格组头大写呈现 在位"
 else
@@ -11847,7 +11866,7 @@ fi
 # HM65-4 图文方卡药丸单点（AUD-A-06）：段内走
 # squareFoldPill、无内联自绘收起钮。段界至
 # squareTags。
-SI65=$(awk '/private func squareImageCard/,/private func squareTags/' "$SRC")
+SI65=$(awk '/private func squareImageCard/,/private func squareTags/' "$HOMEF")
 if echo "$SI65" | grep -qF 'squareFoldPill(expand: expand,' \
    && ! echo "$SI65" | grep -qF 'Button(Lang.t("list.collapse"))'; then
   ok "HM65-4 图文方卡折叠药丸走 squareFoldPill 单点"
@@ -11864,7 +11883,7 @@ fi
 # 段 [delete, pin]、网格菜单段 [pin,
 # delete]；缺一、添一、换序皆红（负对照见
 # repay_patch_debt_3.md）。
-HM65OUT=$(python3 - "$SRC" <<'PYEOF'
+HM65OUT=$(python3 - "$HOMEF" <<'PYEOF'
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
 def is_code(i):
@@ -12171,9 +12190,9 @@ fi
 # $DIAGVIEW，该腿改指新文件。沿革：拆分
 # B11 后 settings.view/settings.weather 两
 # 注册随设置段迁 $SETVIEWS，两腿改指新文件。
-if has 'id: "home.view"' "$SRC" \
-   && has 'id: "home.row"' "$SRC" \
-   && has 'final class RowFrameStore' "$SRC" \
+if has 'id: "home.view"' "$HOMEF" \
+   && has 'id: "home.row"' "$HOMEF" \
+   && has 'final class RowFrameStore' "$HOMEF" \
    && has 'id: "settings.view"' "$SETVIEWS" \
    && has 'id: "settings.diag",' "$DIAGVIEW" \
    && has 'id: "settings.weather",' "$SETVIEWS" \
@@ -12230,28 +12249,28 @@ echo "[69] 首页行注册面对账（fix_home_row_registry：注册/注销脱�
 # HR69-1 注册构造单点：home.row 条目全仓恰
 # 一构造点（makeRowEntry）+ 对账存储盒在位；
 # 旧锚点制两处行内注册已摘除（计数即证）。
-if [ "$(grep -c 'id: "home.row"' "$SRC")" -eq 1 ] \
-   && has 'func makeRowEntry(' "$SRC" \
-   && has 'final class RowRegistryStore' "$SRC" \
-   && has 'func syncRowRegistry()' "$SRC"; then
+if [ "$(grep -c 'id: "home.row"' "$HOMEF")" -eq 1 ] \
+   && has 'func makeRowEntry(' "$HOMEF" \
+   && has 'final class RowRegistryStore' "$HOMEF" \
+   && has 'func syncRowRegistry()' "$HOMEF"; then
   ok "HR69-1 行注册构造/对账单点（锚点制摘除）"
 else
   bad "HR69-1 行注册单点漂移或锚点制残留"
 fi
 # HR69-2 对账触发面：在位对账 + 签名变化对
 # 账 + 离场全注销三触发齐全。
-if has '.onAppear { syncRowRegistry() }' "$SRC" \
-   && has '.onChange(of: rowSyncSignature)' "$SRC" \
-   && has '.onDisappear { clearRowRegistry() }' "$SRC" \
-   && has 'func clearRowRegistry()' "$SRC"; then
+if has '.onAppear { syncRowRegistry() }' "$HOMEF" \
+   && has '.onChange(of: rowSyncSignature)' "$HOMEF" \
+   && has '.onDisappear { clearRowRegistry() }' "$HOMEF" \
+   && has 'func clearRowRegistry()' "$HOMEF"; then
   ok "HR69-2 对账三触发（appear/change/disappear）"
 else
   bad "HR69-2 对账触发面缺件"
 fi
 # HR69-3 注销连帧清：unregisterRow 单点内注
 # 册摘除与帧清同笔（幽灵行带帧通道关闭）。
-if has 'func unregisterRow(_ id: String)' "$SRC" \
-   && has 'rowFrameStore.frames.id. = nil' "$SRC"; then
+if has 'func unregisterRow(_ id: String)' "$HOMEF" \
+   && has 'rowFrameStore.frames.id. = nil' "$HOMEF"; then
   ok "HR69-3 注销连帧清（unregisterRow 单点）"
 else
   bad "HR69-3 注销未连帧清"
@@ -12259,8 +12278,8 @@ fi
 # HR69-4 状态现查：条目状态/动作经 liveMemo
 # 现查模型（注册时刻快照退役），调用点 ≥4
 # （pin/delete/open + 状态四键共用漏斗）。
-if has 'func liveMemo(_ id: String)' "$SRC" \
-   && [ "$(grep -c 'liveMemo(id)' "$SRC")" -ge 4 ]; then
+if has 'func liveMemo(_ id: String)' "$HOMEF" \
+   && [ "$(grep -c 'liveMemo(id)' "$HOMEF")" -ge 4 ]; then
   ok "HR69-4 行面状态现查（liveMemo 漏斗）"
 else
   bad "HR69-4 行面状态仍吃快照"
@@ -12268,8 +12287,8 @@ fi
 # HR69-5 折叠派生同源：shownInSublist 定义 1
 # + 消费 4（List 子列/网格子列/shownRows 两
 # 子列）——渲染与注册的折叠集恒同源。
-if has 'func shownInSublist(' "$SRC" \
-   && [ "$(grep -c 'shownInSublist(' "$SRC")" -eq 5 ]; then
+if has 'func shownInSublist(' "$HOMEF" \
+   && [ "$(grep -c 'shownInSublist(' "$HOMEF")" -eq 5 ]; then
   ok "HR69-5 折叠派生单点（渲染/注册同源）"
 else
   bad "HR69-5 折叠派生分叉"
@@ -12291,11 +12310,11 @@ fi
 # 言无感、首次编译门抓出）。锁：sublist 签名紧
 # 邻上一行 == @ViewBuilder，且 shownInSublist
 # 签名上方 3 行内无 @ViewBuilder。
-SUBL_LINE=$(grep -n 'private func sublist(' "$SRC" | head -1 | cut -d: -f1)
-SHOWN_LINE=$(grep -n 'private func shownInSublist(' "$SRC" | head -1 | cut -d: -f1)
+SUBL_LINE=$(grep -n 'private func sublist(' "$HOMEF" | head -1 | cut -d: -f1)
+SHOWN_LINE=$(grep -n 'private func shownInSublist(' "$HOMEF" | head -1 | cut -d: -f1)
 if [ -n "$SUBL_LINE" ] && [ -n "$SHOWN_LINE" ] \
-   && [ "$(sed -n "$((SUBL_LINE-1))p" "$SRC" | grep -c '@ViewBuilder')" -eq 1 ] \
-   && [ "$(sed -n "$((SHOWN_LINE-3)),$((SHOWN_LINE-1))p" "$SRC" | grep -c '@ViewBuilder')" -eq 0 ]; then
+   && [ "$(sed -n "$((SUBL_LINE-1))p" "$HOMEF" | grep -c '@ViewBuilder')" -eq 1 ] \
+   && [ "$(sed -n "$((SHOWN_LINE-3)),$((SHOWN_LINE-1))p" "$HOMEF" | grep -c '@ViewBuilder')" -eq 0 ]; then
   ok "HR69-7 @ViewBuilder 归属 sublist（纯数据函数不挂）"
 else
   bad "HR69-7 @ViewBuilder 归属漂移"
@@ -12507,9 +12526,9 @@ fi
 # wait；探针与锚点各有 cancel 收口（离窗/达
 # 成注销），等待不悬挂。
 if [ "$(grep -c 'ViewTreeWait.shared.wait' "$TRANS")" = 1 ] \
-   && [ "$(grep -c 'ViewTreeWait.shared.wait' "$SRC")" = 1 ] \
+   && [ "$(grep -c 'ViewTreeWait.shared.wait' "$HOMEF")" = 1 ] \
    && [ "$(grep -c 'ViewTreeWait.shared.wait' "$DRAG")" = 1 ] \
-   && [ "$(grep -c 'ViewTreeWait.shared.cancel' "$SRC")" -ge 1 ] \
+   && [ "$(grep -c 'ViewTreeWait.shared.cancel' "$HOMEF")" -ge 1 ] \
    && [ "$(grep -c 'ViewTreeWait.shared.cancel' "$DRAG")" -ge 1 ]; then
   ok "PD71-3 三消费点收口（wait 各 1 + 探针/锚点 cancel 在位）"
 else
@@ -13336,7 +13355,7 @@ fi
 # safe + 16——条内平 16 恰一且前提注记在
 # 位；前提的另一半（承载 ZStack 不整体忽
 # 略安全区）由 SA78-3 点位普查守恒。
-UNDOSEG=$(awk '/private var undoToast/{f=1} f{print} f&&/transition/{exit}' "$SRC")
+UNDOSEG=$(awk '/private var undoToast/{f=1} f{print} f&&/transition/{exit}' "$HOMEF")
 BTOASTSEG=$(awk '/if let toast = ui.toast/{f=1} f{print} f&&/if ui.confirmExport/{exit}' "$SETVIEWS")
 WDOGSEG=$(awk '/看门狗浮条（S8）：挂在开屏之上/{f=1} f{print} f&&/padding\(\.bottom, 16\)/{exit}' "$SRC")
 if [ "$(echo "$UNDOSEG" | grep -c 'padding(.bottom, 16)')" = 1 ] \
@@ -13545,7 +13564,7 @@ fi
 # 段内容与角位期望不变）；首页封面 grid
 # 角计数面留在 $SRC（ListView 段）另读。
 # GA77-1 段源同批改读 $BVIEWS（锁内容不变）。
-GA77COUT=$(python3 - "$BVIEWS" "$SRC" <<'PYEOF'
+GA77COUT=$(python3 - "$BVIEWS" "$HOMEF" <<'PYEOF'
 import re, sys
 from collections import Counter
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -14544,13 +14563,14 @@ echo "[89] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用�
 # 沿革（拆分 B9）：块视图余族迁 MomentBlock-
 # Views.swift，普查源再扩 $BVIEWS（五文件拼
 # 接；body 提取与全文本计数口径不变）。
-SK89OUT=$(python3 - "$SRC" "$VIDEO" "$TOKENS" "$MDVIEWS" "$BVIEWS" <<'PYEOF'
+SK89OUT=$(python3 - "$SRC" "$VIDEO" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$HOMEF" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
     + open(sys.argv[4], encoding="utf-8").read() \
-    + open(sys.argv[5], encoding="utf-8").read()
+    + open(sys.argv[5], encoding="utf-8").read() \
+    + open(sys.argv[6], encoding="utf-8").read()
 def body(name):
     m = re.search(r"\bstruct %s\b" % name, src)
     if not m:
@@ -14684,7 +14704,7 @@ if [ "$CS88OUT" = "CS88 OK" ] \
    && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 56 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 56 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56）"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 57 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57）"
 else
   bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -14703,10 +14723,11 @@ echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机�
 # 随块视图余族迁 MomentBlockViews.swift，
 # 普查源扩为 $SRC+$BVIEWS 拼接，计数期望
 # 不变。）
-BF87AOUT=$(python3 - "$SRC" "$BVIEWS" <<'PYEOF'
+BF87AOUT=$(python3 - "$SRC" "$BVIEWS" "$HOMEF" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
-    + open(sys.argv[2], encoding="utf-8").read()
+    + open(sys.argv[2], encoding="utf-8").read() \
+    + open(sys.argv[3], encoding="utf-8").read()
 problems = []
 if 'var anchorScope: String = ""' not in src:
     problems.append("anchorScope decl missing")
@@ -14875,7 +14896,7 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # 由 @ScaledMetric 存储属性改 hub 派生计算属
 # 性，定义锁改锚派生式（基准 18/20 与样式
 # subheadline/body 不变、消费恰一不变）。
-HB91OUT=$(python3 - "$SRC" "$FF46" "$BVIEWS" <<'PYEOF'
+HB91OUT=$(python3 - "$HOMEF" "$FF46" "$BVIEWS" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 ff = open(sys.argv[2], encoding="utf-8").read()
@@ -15250,7 +15271,7 @@ for name, t in texts.items():
             problems.append("%s %s x%d" % (name, pat, c))
 if sum(t.count("UIFont.Weight(") for t in texts.values()) != 1:
     problems.append("UIFont.Weight( constructions != 1 (legibility derivation only)")
-src = texts.get("MomentApp.swift", "")
+src = texts.get("MomentHome.swift", "")
 if sum(t.count("weight: .medium") for t in texts.values()) != 0:
     problems.append("medium residue != 0 (pending exceptions retired)")
 def factory_bold_faces(seg):
@@ -16166,7 +16187,7 @@ fi
 if [ "$(grep -c 'static func symbol(kind' "$LIVEWIDGET")" = 1 ] \
    && [ "$(grep -c 'Image(systemName: LiveOpStyle.symbol' "$LIVEWIDGET")" = 5 ] \
    && has 'struct NativeFailureSplashIcon' "$SRC" \
-   && has 'struct DinoView' "$SRC"; then
+   && has 'struct DinoView' "$HOMEF"; then
   ok "GS113-2 判外三类仍自持（widget LiveOpStyle / 开屏图标 / DinoView）"
 else
   bad "GS113-2 判外自持漂移"
@@ -16182,6 +16203,42 @@ if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 56 ] \
   ok "GS113-3 图标文件构建接线（56 遍 + icons.o ×2 + primary 在位）"
 else
   bad "GS113-3 构建接线漂移（ICONS=$(grep -c 'MomentIcons.swift' "$SH") o=$(grep -c '"$OUT/icons.o"' "$SH")）"
+fi
+
+echo "[116] 上帝文件拆分 B15（段 30–36 首页冻结区整段迁 MomentHome.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md 四之十七）"
+# GS116-1 迁出单点 + 原文件零残留：段内八锚
+# 在 $SRC 恒 0、在 $HOMEF 恰 1（定义单点）。
+if [ "$(grep -c 'extension MemoItem {' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'extension MemoItem {' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'struct DinoView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct DinoView' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'final class AvatarHolder' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'final class AvatarHolder' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'struct AvatarView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct AvatarView' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'struct HomeScrollProbe' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct HomeScrollProbe' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'enum HomeHeaderMath' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'enum HomeHeaderMath' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'struct ScrollOffsetSanitizer' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct ScrollOffsetSanitizer' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'struct ListView' "$SRC")" = 0 ] \
+   && [ "$(grep -c 'struct ListView' "$HOMEF")" = 1 ]; then
+  ok "GS116-1 首页族单点落位（原文件段锚零残留 + 新文件定义恰一）"
+else
+  bad "GS116-1 拆分落位漂移（SRC ListView=$(grep -c 'struct ListView' "$SRC") HOMEF=$(grep -c 'struct ListView' "$HOMEF")）"
+fi
+# GS116-2 构建接线：新文件全遍登记（55 遍次
+# 级输入 + 自有 primary 遍 = 56）+ home.o
+# 恰 2（自有遍产出 + 主链接行）+ primary
+# 在位（集合对账本体在 DT46-6，本锁只守计
+# 数面）。
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 56 ] \
+   && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
+  ok "GS116-2 首页文件构建接线（56 遍 + home.o ×2 + primary 在位）"
+else
+  bad "GS116-2 构建接线漂移（HOMEF=$(grep -c 'MomentHome.swift' "$SH") o=$(grep -c '"$OUT/home.o"' "$SH")）"
 fi
 
 echo "[114] image.item 注册面触发面改判（fix_image_item_face_registry：注册真值由 UIKit 锚点细胞生命周期改押视图自身 SwiftUI 生命周期——0.9.71/0.9.74 三景采样恒 missing 的根治；键空间口径仍归 [87] BF87-1；组号沿革：本线自带 [98] IF98，0.9.75 合流时主线 [98] 已归拆分 B2 GS98，本组改判 [114] IF114）"

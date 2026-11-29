@@ -21,7 +21,8 @@ import SwiftUI
 //    绘制、无 SF Symbol 字面，自持于 MomentApp
 //    .swift 段 45（裁定不拆）；
 // ③ DinoView——SVG path 线稿、无 SF Symbol 字
-//    面，自持于 MomentApp.swift 首页族。
+//    面，自持于 MomentHome.swift 首页族（拆分
+//    B15 后所在文件）。
 enum Icons {
     static let photo = "photo"
     static let photoBadgePlus = "photo.badge.plus"
