@@ -12605,9 +12605,13 @@ if not (vid.count(".fill(T.contentBg)") == 2
         and ".fill(T.borderSoft)" not in vid):
     problems.append("SK89-4 VideoBlockView faces")
 card = body("CardBlockView")
+# 沿革：borderSoft 恰 3（三条骨架字形线）→ 恰 4
+# （+ 骨架封面接缝分割线，fix_card_zone_divider
+# 改判：封面底缘恒挂发丝线、与三线同令牌，接缝
+# 线在位由 [90] DV90 另锁）。
 if not (card.count(".fill(T.contentBg)") == 1
         and card.count(".background(T.contentBg)") == 1
-        and card.count(".fill(T.borderSoft)") == 3):
+        and card.count(".fill(T.borderSoft)") == 4):
     problems.append("SK89-5 CardBlockView faces/lines")
 md = body("MdImageView")
 if not (src.count(".fill(T.fillSubtle)") == 1
@@ -12790,5 +12794,60 @@ else
   bad "BF87-3/4 场景驱动形态漂移：$BF87BOUT"
 fi
 
+echo "[90] 复合卡图/文接缝分割线（fix_card_zone_divider，用户 2026-11-29 装机实报：骨架供色统一卡面后复合卡无图态图区/文区同色无界；段提取走花括号配平、不入 [73] 棘轮存量）"
+# DV90 口径：复合卡（图文卡/图文行/链接·音乐卡）
+# 无图态（空/加载/失败/骨架）在既有接缝裁切点恒
+# 挂 0.5 发丝线、供色走分隔线令牌 T.borderSoft
+# 单点；成图态无线（以图边为界，Web 现行同式）。
+# 纯图区（单图块/画廊/视频/附件单图）与首页封面
+# 不在射程：seam 声明只许出现在三复合面。
+DV90OUT=$(python3 - "$SRC" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+def body(name):
+    m = re.search(r"\bstruct %s\b" % name, src)
+    if not m:
+        return ""
+    i = src.index("{", m.start())
+    depth = 0
+    for j in range(i, len(src)):
+        if src[j] == "{": depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[m.start():j + 1]
+    return ""
+problems = []
+it = body("ImgTextBlockView")
+if not (it.count(".fill(T.borderSoft)") == 2
+        and ".overlay(alignment: .bottom)" in it
+        and ".overlay(alignment: .trailing)" in it
+        and "if loader.image == nil" in it):
+    problems.append("DV90-1 ImgTextBlockView seams")
+item = body("ItemImageView")
+if not (item.count("var bottomSeam: Bool = false") == 1
+        and "if bottomSeam" in item
+        and item.count(".fill(T.borderSoft)") == 1
+        and ".overlay(alignment: .bottom)" in item):
+    problems.append("DV90-2 ItemImageView bottomSeam")
+card = body("CardBlockView")
+if not (card.count("bottomSeam: true") == 1
+        and card.count(".fill(T.borderSoft)") == 4
+        and card.count(".overlay(alignment: .bottom)") == 1):
+    problems.append("DV90-3 CardBlockView seams")
+if src.count("bottomSeam: true") != 1:
+    problems.append("DV90-3 seam opt-in call sites")
+if problems:
+    print("DV90 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("DV90 OK")
+PYEOF
+)
+if [ "$DV90OUT" = "DV90 OK" ]; then
+  ok "DV90-1..3 接缝分割线单点（图文卡横线/图文行竖线/封面 bottomSeam 声明 + 骨架封面线、供色 borderSoft、成图态无线）"
+else
+  bad "DV90 接缝分割线漂移：$DV90OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90])"; else echo "FAIL"; exit 1; fi

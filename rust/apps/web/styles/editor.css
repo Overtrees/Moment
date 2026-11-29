@@ -36,6 +36,14 @@
 .markdown-render pre, .editor-body pre { box-sizing: border-box; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; white-space: pre; background: var(--code-bg); border: 1px solid var(--border-color); border-radius: var(--radius-12); padding: 12px 14px; font-size: var(--font-13); line-height: 1.6; margin: 0.75em 0; font-family: var(--font-family-mono); }
 .editor-body .img-text-card { box-sizing: border-box; width: 100%; max-width: 100%; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-card .itc-img-wrap { width: 100%; line-height: 0; max-height: 468px; overflow: hidden; }
+/* 接缝分割线（fix_card_zone_divider）：无图态（空占位/加载/
+   失败——wrap 内无带 src 的成图 img）图区与文区同引卡面
+   变量后无界、用户看不出哪边是图片占位（0.9.72 装机实
+   报）——wrap 底缘（既有接缝裁切点）恒绘发丝线、供色走
+   分隔线变量 --border-color 单点；以 inset 阴影绘、不入
+   布局占位（几何/接缝口径不动）；成图态以图边为界、无
+   线（现行全态无线为据、不自创，与原生同式）。 */
+.editor-body .img-text-card .itc-img-wrap:not(:has(> img.blk-media[src])) { box-shadow: inset 0 -1px var(--border-color); }
 /* C-14 无图占位盒（原版 imgTextCard 无图分支的内联样式落
    类规则）：160px 高、居中、placeholder 色、font-13；
    line-height 归正文行高（外层 wrap 为 0）。占位面供色
@@ -50,6 +58,10 @@
 .editor-body .img-text-row { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; display: flex; gap: 10px; border-radius: var(--radius-22); corner-shape: round; overflow: hidden; margin: 8px 0; background: var(--glass-content-bg); border: 0.5px solid var(--glass-content-border); min-height: 181px; max-height: 196px; backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); }
 .editor-body .img-text-row .itr-img { flex: 0 0 50%; min-width: 0; background: var(--glass-content-bg); display: flex; align-items: center; justify-content: center; }
 .editor-body .img-text-row .itr-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 接缝分割线（fix_card_zone_divider）：无图态图半右缘（既
+   有接缝裁切点）恒绘发丝竖线、--border-color 单点、inset
+   阴影不入布局；成图态无线（与图文卡横线同式）。 */
+.editor-body .img-text-row .itr-img:not(:has(> img.blk-media[src])) { box-shadow: inset -1px 0 var(--border-color); }
 .editor-body .img-text-row .itr-placeholder { font-size: var(--font-24); opacity: 0.3; }
 .editor-body .img-text-row .itr-text { box-sizing: border-box; flex: 1 1 0; min-width: 0; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; padding: 10px 14px; font-size: var(--font-14); line-height: 1.7; color: var(--text-main,#1a1a1a); min-height: 44px; outline: none; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
 .editor-body .img-text-row .itr-text:empty::before { content: '点击查看完整文本'; color: var(--color-placeholder); }
@@ -454,7 +466,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        且退出脉冲；三行属字形占位（面上的线条、非面本身，
        与面同色即不可见）保留 --border-color 脉冲，脉冲时
        长 1.4s 按骨架脉冲惯例量级取字面值；封面区无转圈。 */
-    .link-card-skeleton-cover { width: 100%; aspect-ratio: 2.4 / 1; background: var(--glass-content-bg); }
+    /* 接缝分割线（fix_card_zone_divider）：骨架封面（图区占位
+       面）与下方字形线条区同卡面无界——封面底缘（既有接缝裁
+       切点）恒绘发丝线、--border-color 单点、inset 阴影不入
+       布局（与原生音乐骨架封面同式）。 */
+    .link-card-skeleton-cover { width: 100%; aspect-ratio: 2.4 / 1; background: var(--glass-content-bg); box-shadow: inset 0 -1px var(--border-color); }
     @keyframes mynoteSkeletonPulse { from { background-color: var(--border-color); } to { background-color: var(--glass-content-border); } }
     @media (prefers-reduced-motion: reduce) { .editor-body .link-card-skeleton-cover, .editor-body .link-card-skeleton-line { animation: none; } }
     .link-card-skeleton-body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
