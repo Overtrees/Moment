@@ -2068,7 +2068,7 @@ PYEOF
 # 骨架文字线（字形占位）保留 --border-color 脉冲、与封面
 # 分工入锁；--fill-subtle-2 随空瓦双底交替退役零消费、
 # 令牌定义两态同删。负对照：任一面改回旧变量须恰红本节。
-echo "§33 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color）"
+echo "§33 卡骨架/占位面颜色统一锁（fix_card_skeleton_face_color；fix_image_card_face_delta 补入第八面 .atomic-placeholder——初版七面普查同漏此面，Web 本已同引卡面变量、本次只补锁）"
 python3 - "$ROOT/rust/apps/web/styles" <<'PYEOF'
 import re, sys, os
 d = sys.argv[1]
@@ -2092,6 +2092,7 @@ for css, sel, name in [
     (ed, ".lkc-cover", "链接卡封面"),
     (ed, ".link-card-skeleton-cover", "链接卡骨架封面"),
     (base, ".img-cover", "首页封面"),
+    (ed, ".atomic-placeholder", "单图块空占位"),
 ]:
     r = rule(css, sel)
     if r is None:
@@ -2114,7 +2115,7 @@ if errs:
     for e in errs:
         print("✗ §33 " + e)
     sys.exit(1)
-print("✓ §33 占位面供色单点：七面同引 --glass-content-bg、旧供色零残留、骨架线条分工在位、--fill-subtle-2 退役清零")
+print("✓ §33 占位面供色单点：八面同引 --glass-content-bg、旧供色零残留、骨架线条分工在位、--fill-subtle-2 退役清零")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 

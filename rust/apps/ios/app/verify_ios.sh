@@ -3762,15 +3762,22 @@ if echo "$IT" | grep -q 'maxHeight: .infinity,' \
 else
   bad "S23-6 混排文垂直居中回潮"
 fi
-# S23-7 图片空占位面：玻璃面 cardL + padding 24
-# + 面内 LiftFrame（Web .atomic-placeholder）。
+# S23-7 图片空占位面：实色卡面 cardL
+# （contentCard）+ padding 24 + 面内
+# LiftFrame（Web .atomic-placeholder）。
+# 改判沿革：初版锁 glassCard 玻璃面——Web
+# --glass-content-bg 实值为实色、本面独透
+# 与同篇诸卡色差（用户 2026-11-29 实报），
+# fix_image_card_face_delta 改判实色；本
+# 段提取跨数个视图、玻璃零残留锁由 [89]
+# SK89-7 以花括号配平段单独承担。
 IB=$(awk '/^struct ImageBlockView/,/^struct EditorHeaderView/' "$SRC")
-if echo "$IB" | grep -q '.glassCard(radius: Radius.cardL)' \
+if echo "$IB" | grep -q '.contentCard(radius: Radius.cardL)' \
    && echo "$IB" | grep -q 'LiftFrame(faceRadius: Radius.cardL)' \
    && echo "$IB" | grep -q '.padding(24)'; then
-  ok "S23-7 图片空占位成面、框随面派生"
+  ok "S23-7 图片空占位成面（实色卡面）、框随面派生"
 else
-  bad "S23-7 图片空占位无面或行级借位回潮"
+  bad "S23-7 图片空占位无面、玻璃面回潮或行级借位回潮"
 fi
 # S23-8 ••• 菜单内容定高：menuPanelH 实测回写
 # 在位、面板帧高 = min(内容, cap)、旧撑满式
@@ -12555,7 +12562,10 @@ echo "[89] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用�
 # ItemImageView.glassFace 同合成支。判外面不
 # 入锁：MdImageView（MD 行内嵌图、非卡类块）
 # 的 fillSubtle 为全文件唯一保留点、骨架文字
-# 线条（字形占位）保留 T.borderSoft。
+# 线条（字形占位）保留 T.borderSoft。补普查
+# （fix_image_card_face_delta）：单图块空态
+# 面为修饰器形态、不以 fill 呈现，初版未入
+# 普查而独走玻璃合成——SK89-7 补入并锁实色。
 SK89OUT=$(python3 - "$SRC" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -12619,6 +12629,18 @@ if not (src.count(".fill(T.fillSubtle)") == 1
         and src.count(".fill(T.pressBg)") == 0
         and "fillSubtle2" not in src):
     problems.append("SK89-6 scattered gray residue")
+# SK89-7（fix_image_card_face_delta 补普查）：
+# 单图块空态面是修饰器形态（contentCard /
+# glassCard）、不以 fill 呈现，初版 fill 形
+# 态普查未见、本面独走 glassCard 玻璃合成
+# 与同篇诸卡色差（用户实报）。现锁：段内
+# contentCard(cardL) 恰一、glassCard 零残
+# 留——编辑器块面玻璃合成仅许 LiftFrame /
+# 首页 / 设置族等判外面，本段不在其列。
+ibk = body("ImageBlockView")
+if not (ibk.count(".contentCard(radius: Radius.cardL)") == 1
+        and ".glassCard(" not in ibk):
+    problems.append("SK89-7 ImageBlockView empty face")
 if problems:
     print("SK89 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -12626,7 +12648,7 @@ print("SK89 OK")
 PYEOF
 )
 if [ "$SK89OUT" = "SK89 OK" ]; then
-  ok "SK89-1..6 占位面供色单点（ItemImageView 双支/图文卡 3 面/画廊瓦+条/视频 2 面/链接卡封面+骨架线分工/散写灰清零）"
+  ok "SK89-1..7 占位面供色单点（ItemImageView 双支/图文卡 3 面/画廊瓦+条/视频 2 面/链接卡封面+骨架线分工/散写灰清零/单图块空态实色面）"
 else
   bad "SK89 占位面供色漂移：$SK89OUT"
 fi
