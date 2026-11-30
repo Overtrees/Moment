@@ -10,6 +10,11 @@ license.workspace = true
 # 构建须同时置 MOMENT_SQLITE=1 让 build.sh 产 Worker 资产。
 sqlite-backend = []
 
+[build-dependencies]
+# build.rs 把内嵌 zh-CN.json 紧凑重序列化（剥排版空白），
+# 见 build.rs 头注。
+serde_json = "1"
+
 [dependencies]
 # default-features 关：dioxus 默认组含 devtools（热重载客户端）与
 # logger（dioxus-logger → tracing-subscriber/regex 全家），生产构建

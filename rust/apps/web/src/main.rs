@@ -35,11 +35,13 @@ const EMPTY_MANIFEST: &str = "{\"version\":1,\"attachments\":{}}";
 /// tokens.css 设计令牌（含深色令牌组）/ base.css 基础+列表 /
 /// editor.css 编辑器+块渲染 / panels.css 功能页。
 /// 组件里禁止再堆内联样式；动态值只走 CSS 变量注入。
+/// 装载走 build.rs 的 OUT_DIR 副本：源文件保留注释文档，
+/// 副本已剥注释（级联语义零变，见 build.rs 与 slim 报告）。
 const CSS: &str = concat!(
-    include_str!("../styles/tokens.css"),
-    include_str!("../styles/base.css"),
-    include_str!("../styles/editor.css"),
-    include_str!("../styles/panels.css"),
+    include_str!(concat!(env!("OUT_DIR"), "/tokens.css")),
+    include_str!(concat!(env!("OUT_DIR"), "/base.css")),
+    include_str!(concat!(env!("OUT_DIR"), "/editor.css")),
+    include_str!(concat!(env!("OUT_DIR"), "/panels.css")),
 );
 
 fn main() {

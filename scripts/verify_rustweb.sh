@@ -231,11 +231,14 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 # --- 2) 样式四模块齐全 + 拼接顺序 ---
+# 改判（slim/wasm-equal-cut）：装载经 build.rs 的 OUT_DIR 剥注释
+# 副本，include 形态随之变更；本节锁的是模块齐全与拼接顺序
+# 本体，判据不变。
 for m in tokens base editor panels; do
   [ -f "$WEB/styles/$m.css" ] || bad "样式模块缺失：styles/$m.css"
 done
-ORDER="$(grep -o 'include_str!("../styles/[a-z]*\.css")' "$WEB/src/main.rs" \
-  | sed 's/.*styles\///; s/\.css.*//' | tr '\n' ' ')"
+ORDER="$(grep -o 'OUT_DIR"), "/[a-z]*\.css"' "$WEB/src/main.rs" \
+  | sed 's/.*"\///; s/\.css.*//' | tr '\n' ' ')"
 if [ "$ORDER" = "tokens base editor panels " ]; then
   ok "样式四模块齐全且拼接顺序 tokens→base→editor→panels"
 else

@@ -57,7 +57,9 @@ static PACK: GlobalSignal<HashMap<String, String>> = Signal::global(HashMap::new
 fn zh_map() -> &'static HashMap<String, String> {
     static ZH: OnceLock<HashMap<String, String>> = OnceLock::new();
     ZH.get_or_init(|| {
-        serde_json::from_str(include_str!("../lang/zh-CN.json")).unwrap_or_default()
+        // 装载 build.rs 的紧凑副本（剥排版空白、解析逐值等价）。
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/zh-CN.json")))
+            .unwrap_or_default()
     })
 }
 
