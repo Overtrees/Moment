@@ -1433,7 +1433,8 @@ final class Library: ObservableObject {
                     + "id=\(m.item.id)")
             } else {
                 do {
-                    try lib.removeMemo(id: m.item.id)
+                    try removeMemoWithReclaim(
+                        id: m.item.id, via: lib)
                     DiagLog.shared.log(.info,
                         "待删过期真删（启动清理）"
                         + "id=\(m.item.id)")
@@ -1657,6 +1658,74 @@ final class Library: ObservableObject {
     /// delete_crash）：登记时刻与 arm 时刻不一
     /// 致 = 已撤销后重删的新一轮，旧计时无权动
     /// 新轮（不摘登记、不取消现行计时）；只读拦
+    /// 定删漏斗单点（fix_orphan_attachment_gc）：
+    /// FFI removeMemo 是全库唯一定删通道——删行
+    /// 与孤儿附件回收在 storage 同一事务内落定
+    /// （回收判据/失败口径见 storage reclaim_
+    /// orphans_tx）；本函数收口回收的端侧账：派
+    /// 生缩略图（MediaThumbStore 同 fid）随源一
+    /// 并清、回收件数/字节数记 Diag 行、扫描未成
+    /// （skipped）记 warn 留待下次定删。三条定删
+    /// 路径（窗结束 commitPendingDeletion、启动
+    /// 再水化过期清理、remove 直删）只经此点，
+    /// 桥永删经 commitPendingDeletion 同路，不
+    /// 许任何调用方直调 lib.removeMemo。
+    func removeMemoWithReclaim(id: String,
+                               via lib: MomentLibrary)
+        throws {
+        let line = try lib.removeMemo(id: id)
+        let r = Self.parseReclaim(line)
+        if r.skipped {
+            DiagLog.shared.log(.warn,
+                "ATTACH reclaim skipped memo=\(id)"
+                + "（引用扫描未成，孤儿保留"
+                + "待下次定删）")
+        } else if r.count > 0 {
+            for fid in r.ids {
+                MediaThumbStore.remove(fid: fid)
+            }
+            DiagLog.shared.log(.info,
+                "ATTACH reclaim memo=\(id) "
+                + "n=\(r.count) bytes=\(r.bytes) "
+                + "ids=\(r.ids.joined(separator: ","))")
+        }
+    }
+
+    /// 回收统计行解析（FFI removeMemo 结果串
+    /// `reclaimed=N bytes=B skipped=S ids=a,b,c`，
+    /// 按键扫描、未知键忽略，与 import 统计行同
+    /// 纪律）。解析不出按零回收对待——删除已落
+    /// 定，账面缺失不反转成败（缩略图残留由其
+    /// LRU 自行收口）。
+    static func parseReclaim(_ s: String)
+        -> (count: Int, bytes: Int,
+            skipped: Bool, ids: [String]) {
+        var count = 0
+        var bytes = 0
+        var skipped = false
+        var ids: [String] = []
+        for part in s.split(separator: " ") {
+            let kv = part.split(
+                separator: "=", maxSplits: 1)
+            guard kv.count == 2 else { continue }
+            switch kv[0] {
+            case "reclaimed":
+                count = Int(kv[1]) ?? 0
+            case "bytes":
+                bytes = Int(kv[1]) ?? 0
+            case "skipped":
+                skipped = kv[1] == "1"
+            case "ids":
+                ids = kv[1]
+                    .split(separator: ",")
+                    .map(String.init)
+            default:
+                break
+            }
+        }
+        return (count, bytes, skipped, ids)
+    }
+
     /// 截时保留登记并重 arm 整窗（旧形态先摘登
     /// 记后拦截：篇落「不在列表、不在待删集、
     /// 标记在盘」的悬空态，撤销无从触及、窗内
@@ -1695,7 +1764,7 @@ final class Library: ObservableObject {
         // arm 整窗自愈，与只读拦截分支同形。
         if let lib {
             do {
-                try lib.removeMemo(id: id)
+                try removeMemoWithReclaim(id: id, via: lib)
                 pendingDeletions[id] = nil
                 DiagLog.shared.log(.info,
                     "备忘已删除（撤销窗口结束）"
@@ -1981,7 +2050,7 @@ final class Library: ObservableObject {
             return
         }
         do {
-            try lib.removeMemo(id: item.id)
+            try removeMemoWithReclaim(id: item.id, via: lib)
             memos.removeAll { $0.id == item.id }
             touchMemos()
             DiagLog.shared.log(.info,
