@@ -18765,7 +18765,45 @@ else
 fi
 
 echo
+echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小批：字数同源口径 / lastEditTs 成功后推进 / verifyStore 待删拆分）"
+# PD148-1：wordCount 段 = paragraph 集 + 去
+#   \n + UTF-16 码元，isText 宽集零残留。
+# PD148-2：persist 段内 lastEditTs 写入点在
+#   upsertMemoJson 之后（行序锁：失败路不推
+#   进）；段内 lastEditTs 恰 1 处。
+# PD148-3：verifyStore 回 pending 拆分 + 两
+#   消费面（Diag 行 pending= / 桥 payload
+#   storePendingCount）同落。
+WC148=$(awk '/var wordCount: Int \{/,/^    }/' "$EMODEL")
+if echo "$WC148" | grep -qF 'type == "paragraph"' \
+   && echo "$WC148" | grep -qF 'utf16.count' \
+   && ! echo "$WC148" | grep -qF 'isText'; then
+  ok "PD148-1 字数同源口径（paragraph 集 + UTF-16 码元，isText 宽集退役）"
+else
+  bad "PD148-1 字数口径漂移"
+fi
+PS148=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBRARY")
+LN_UP=$(echo "$PS148" | grep -n 'upsertMemoJson' | head -1 | cut -d: -f1)
+LN_TS=$(echo "$PS148" | grep -n 'lastEditTs' | head -1 | cut -d: -f1)
+if [ -n "$LN_UP" ] && [ -n "$LN_TS" ] \
+   && [ "$LN_TS" -gt "$LN_UP" ] \
+   && [ "$(echo "$PS148" | grep -c 'lastEditTs')" = 1 ]; then
+  ok "PD148-2 lastEditTs 落盘成功后推进（行序锁，段内恰 1 处）"
+else
+  bad "PD148-2 lastEditTs 推进点漂移（up=$LN_UP ts=$LN_TS）"
+fi
+VS148=$(awk '/func verifyStore\(\)/,/^    }/' "$LIBRARY")
+if echo "$VS148" | grep -qF 'pending: Int' \
+   && echo "$VS148" | grep -qF 'deletedAtMs != nil' \
+   && [ "$(grep -cF 'pending=\(v.pending)' "$DIAGVIEW")" = 1 ] \
+   && [ "$(grep -cF '"storePendingCount"' "$BTOOLS")" = 1 ]; then
+  ok "PD148-3 verifyStore 待删拆分 + Diag/桥两消费面同落"
+else
+  bad "PD148-3 verifyStore 拆分或消费面缺失"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146][147])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146][147][148])"; else echo "FAIL"; exit 1; fi

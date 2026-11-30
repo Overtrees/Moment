@@ -1801,9 +1801,6 @@ final class Library: ObservableObject {
 
     func persist(_ item: MemoItem) {
         if writeBlocked("persist") { return }
-        // 最近编辑时刻（备份新鲜度判定：超 7 天且有新编辑）。
-        UserDefaults.standard.set(
-            Date().timeIntervalSince1970, forKey: "lastEditTs")
         var it = item
         it.updatedAt = Clock.isoNow()
         // 以原始 JSON 为底覆写：未建模字段（bgColor/layout 等）
@@ -1850,6 +1847,13 @@ final class Library: ObservableObject {
             notice = Lang.t("notice.save_write")
             return
         }
+        // 最近编辑时刻（备份新鲜度判定：超 7 天且有
+        // 新编辑）：落盘成功后才推进（audit_perf_
+        // data F7 C-7）——旧形态在函数头先行写，
+        // 序列化/库未开/写入三条失败路全都冒充已
+        // 编辑，备份过期提醒被失败保存污染。
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970, forKey: "lastEditTs")
         if !notice.isEmpty { notice = "" }
         if let idx = memos.firstIndex(where: { $0.id == it.id }) {
             memos[idx] = it
@@ -2122,13 +2126,21 @@ final class Library: ObservableObject {
 
     /// 只读校验（G14）：经 FFI 重读全库并重解析计数，
     /// 与内存列表篇数对照；纯读不写库。库未打开或读
-    /// 失败返回 nil。
-    func verifyStore() -> (count: Int, hash: String)? {
+    /// 失败返回 nil。计数口径（audit_perf_data
+    /// F7 A-1）：count 为库内全量（含待删标记篇）——
+    /// 内存列表 memos 不含待删篇，待删窗内两数恒差
+    /// pending 数、曾被误读为数据不一致；现同回
+    /// pending 拆分，消费方对照时先扣 pending。
+    func verifyStore() -> (count: Int, pending: Int,
+                           hash: String)? {
         guard let lib,
               let json = try? lib.listMemosJson()
         else { return nil }
         let (items, _) = Self.parse(json)
-        return (items.count, libraryHash())
+        let pending = items.filter {
+            $0.deletedAtMs != nil
+        }.count
+        return (items.count, pending, libraryHash())
     }
 
     @Published var notice = ""

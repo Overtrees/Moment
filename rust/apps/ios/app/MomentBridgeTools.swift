@@ -1756,6 +1756,10 @@ enum BridgeEditorTools {
         }
         if let store = library.verifyStore() {
             payload["storeMemoCount"] = store.count
+            // 待删拆分（audit_perf_data F7 A-1）：
+            // storeMemoCount 含待删标记篇，与
+            // app_state 的可见篇数对照须先扣此数。
+            payload["storePendingCount"] = store.pending
         }
         return .success(payload)
     }
