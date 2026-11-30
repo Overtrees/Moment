@@ -64,8 +64,21 @@ dist 总 7,185,419 ≤ DIST_BUDGET 8,105,580 ✓。
   ALL PASS——回收页全环与样式呈现（CSS 剥除后）在真浏览器
   （Chromium headless shell / WebKit）下行为不变。
 
-## 部署
+## 部署（追补，2026-11-30）
 
-（合入 main → 生产构建 → deploy_api.py 发 canopies-moment →
-验活：LIVE 戳与构建戳一致、回收页线上可达——结果见本报告
-追补行。）
+- 合入 main：07d59f29（verify §45 撞号解：斜杠节留 §45、回收
+  节顺延 §46，锁值/判据不动）；已推 origin/main（尖核对一致）。
+- 合流后生产构建（main 树）：wasm **4,235,938 B**（含 0.9.85
+  Web 侧改动，较瘦身线构建 +1,240），**§8 余量 25,173 B**；
+  verify_rustweb ALL PASS、单测全绿（moment-web 118）；三探针
+  对合流 dist 在 Simular Box 复跑全绿。
+- 生产戳 **31d34a597a**（旧戳 80fc0c1d6d），归档于
+  moment-ab/tools/releases/31d34a597a；deploy_api.py 部署
+  canopies-moment 成功（28 文件、16 上传）。
+- 验活：verify_live **LIVE == ARCHIVE**（线上 sw VERSION 与
+  wasm md5 与归档逐字一致）。
+- 线上功能探针一格如实记：Box 的 Chromium headless shell 对
+  pages.dev 两源（主域与部署子域）均 ERR_EMPTY_RESPONSE
+  （同机 curl 200）——Box 出口/无头指纹层面的环境阻塞、非产品
+  问题；线上即归档同一构建（字节级一致），其功能面已由本地
+  同构建三探针全绿覆盖。真机/WebKit 终判随用户日常使用。
