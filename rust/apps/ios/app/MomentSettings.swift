@@ -48,6 +48,16 @@ struct CompactTitle: View {
 struct ChromeView<Content: View>: View {
     var title: String
     var onBack: () -> Void
+    /// 页头左槽覆盖（默认 nil = 返回钮本形）：
+    /// 需以其他钮替换返回钮的页面传入（回收页
+    /// 多选模式的全选钮）——槽位与间距仍由本
+    /// HStack 单点承接，页头几何不 fork。
+    var leadingOverride: AnyView? = nil
+    /// 页头右槽（默认 nil = 无）：与左槽镜像的
+    /// 悬浮钮位（回收页编辑/确认钮），同
+    /// HStack、同横距 16 / 顶距 7、与左钮同层
+    /// 悬浮。其余页面不传、呈现逐值不变。
+    var trailing: AnyView? = nil
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -61,20 +71,27 @@ struct ChromeView<Content: View>: View {
         ZStack(alignment: .top) {
             content()
             HStack {
-                Button(action: onBack) {
-                    Image(systemName: Icons.chevronLeft)
-                        .font(.system(size: f17, weight: .bold))
-                        .foregroundStyle(T.textMain)
-                        .frame(width: 46, height: 46)
-                        .glassControl(radius: Radius.pill)
+                if let leadingOverride = leadingOverride {
+                    leadingOverride
+                } else {
+                    Button(action: onBack) {
+                        Image(systemName: Icons.chevronLeft)
+                            .font(.system(size: f17, weight: .bold))
+                            .foregroundStyle(T.textMain)
+                            .frame(width: 46, height: 46)
+                            .glassControl(radius: Radius.pill)
+                    }
+                    // 无障碍标签（audit_full_20261129
+                    // G-9）：纯图标钮 VoiceOver 只读
+                    // 图形名——设置族通用返回钮补通用
+                    // 返回键（五语 common.back_aria）。
+                    .accessibilityLabel(
+                        Lang.t("common.back_aria"))
                 }
-                // 无障碍标签（audit_full_20261129
-                // G-9）：纯图标钮 VoiceOver 只读
-                // 图形名——设置族通用返回钮补通用
-                // 返回键（五语 common.back_aria）。
-                .accessibilityLabel(
-                    Lang.t("common.back_aria"))
                 Spacer()
+                if let trailing = trailing {
+                    trailing
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 7)

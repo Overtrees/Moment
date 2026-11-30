@@ -1,25 +1,41 @@
-// ── 回收页（feat_recycle_bin）────────────────
+// ── 回收页（feat_recycle_bin / 多选改判
+// feat_recycle_multiselect）──────────────
 // 设置页数据区入口的二级页：回收集（Library
 // .pendingDeletions，软删打标落盘的持久集）的
-// 唯一呈现面——列表（标题 / 删除时间 / 块数）、
-// 单项恢复 / 彻底删除、清空回收页。两态模型
-// （用户 2026-11-30 裁定）：备忘只有在库 / 在
-// 回收页两态，本页「删除」才定删（走 Library
-// .commitPendingDeletion 全定删唯一漏斗，附件
-// 回收在漏斗内由孤儿回收线收口）、「恢复」走
-// Library.restorePendingDeletion 核心单点（与
-// 首页撤销 toast、桥 notes_restore_deleted 同
-// 体）。行集由待删集单点派生，不另起双源。
+// 唯一呈现面。两态模型（用户 2026-11-30 裁
+// 定）：备忘只有在库 / 在回收页两态，本页「删
+// 除」才定删（走 Library.commitPendingDeletion
+// 全定删唯一漏斗，附件回收在漏斗内由孤儿回收
+// 线收口）、「恢复」走 Library
+// .restorePendingDeletion 核心单点（与首页撤
+// 销 toast、桥 notes_restore_deleted 同体）。
+// 行集由待删集单点派生，不另起双源。
 //
-// 形态语言沿设置族：ChromeView 页头 +
-// settingsContentFrame 内容框 + glassCard 行
-// 卡；删除/清空二次确认沿备份确认底表 C6 定案
-// 形态（透明遮罩点按取消、标题居中、按钮纵列、
-// 进场仅淡入无位移），破坏性主钮走 danger 实色。
-// Diag 四动作打点：进页 RECYCLE enter / 恢复
-// RECYCLE restore / 定删 RECYCLE purge / 清空
-// RECYCLE purge_all（定删本体另有漏斗内的
-// 「备忘已删除（定删）」结果行，链路可稽）。
+// 交互改判（用户 2026-11-30 多选规格）：行内
+// 恢复/彻底删除钮与「清空回收页」整面退役——
+// 页头右上编辑钮（与返回钮镜像）进多选模式：
+// 左槽换全选/取消全选钮、右槽换确认钮（点确
+// 认退出并清勾选），行点按勾选/取消；底部悬
+// 浮胶囊钮（左恢复 / 右彻底删除，与页头悬浮
+// 钮同层同法、不占列表布局流，宽高随文本 +
+// 内距成形）作用于勾选集，未勾选置灰。批量
+// 恢复逐条走恢复核心、批量定删逐条走定删漏
+// 斗（定删保留 C6 形态二次确认、文案带已选
+// 篇数）；动作完成退出多选。页头三态由
+// headerState 单点派生（模式 + 全选态），页
+// 头两槽与全选钮文案只读此派生、不散写条件。
+// 回收集为空时保持空态、编辑钮不显示。
+//
+// 形态语言沿设置族：ChromeView 页头（左右
+// 槽单点）+ settingsContentFrame 内容框 +
+// glassCard 行卡；定删二次确认沿备份确认底
+// 表 C6 定案形态（透明遮罩点按取消、标题居
+// 中、按钮纵列、进场仅淡入无位移），破坏性
+// 主钮走 danger 实色。Diag 打点：RECYCLE
+// enter / select_begin / select_end /
+// select_all / select_none / restore_batch /
+// purge_batch（定删本体另有漏斗内的「备忘已
+// 删除（定删）」结果行，链路可稽）。
 
 import SwiftUI
 
@@ -33,6 +49,12 @@ struct RecycleBinView: View {
     private var f18: CGFloat {
         FontFactory.scaledSize(18, style: .body)
     }
+    private var f17: CGFloat {
+        FontFactory.scaledSize(17, style: .body)
+    }
+    private var f20: CGFloat {
+        FontFactory.scaledSize(20, style: .body)
+    }
     private var f16: CGFloat {
         FontFactory.scaledSize(16, style: .callout)
     }
@@ -43,18 +65,20 @@ struct RecycleBinView: View {
         FontFactory.scaledSize(13, style: .footnote)
     }
 
-    /// 确认面状态：定删单篇（带 id）/ 清空全集，
-    /// 二选一呈现（C6 底表单实例口径）。承载走
-    /// 工具链定案口径（@State 宏插件缺失、状态
-    /// 一律 ObservableObject + @StateObject，
-    /// 与 PillState/BackupUI 同式；本文件落线
-    /// 时误用 @State、0.9.81 组版 tree 冒烟构建
-    /// 段实红后改判至此）。
-    final class ConfirmState: ObservableObject {
-        @Published var confirmPurgeId: String?
-        @Published var confirmEmptyAll = false
+    /// 页态承载：多选模式 + 勾选集 + 批量定删
+    /// 确认面开关，三件同宿一处、页头/行/动作
+    /// 钮/确认面共读。承载走工具链定案口径
+    /// （@State 宏插件缺失、状态一律
+    /// ObservableObject + @StateObject，与
+    /// PillState/BackupUI 同式；旧 ConfirmState
+    /// 的单篇/清空两确认态随行内钮与清空面退
+    /// 役、多选批删确认收编至此）。
+    final class RecycleUIState: ObservableObject {
+        @Published var selecting = false
+        @Published var selection: Set<String> = []
+        @Published var confirmPurgeBatch = false
     }
-    @StateObject private var confirm = ConfirmState()
+    @StateObject private var ui = RecycleUIState()
 
     /// 行集单点派生：待删集按删除时刻降序（最近
     /// 删的在前），同值 id 升序定序——与核心登记
@@ -67,10 +91,187 @@ struct RecycleBinView: View {
         }
     }
 
+    /// 页头三态单点派生：普通（返回 + 编辑）/
+    /// 多选未全选（全选 + 确认）/ 多选已全选
+    /// （取消全选 + 确认）。页头两槽、全选钮文
+    /// 案、底部动作钮呈现只读此派生，不散写条
+    /// 件。回收集为空时恒普通态（无可编辑对
+    /// 象，编辑钮由 headerTrailing 同守隐藏）。
+    private enum HeaderState {
+        case normal
+        case selecting(allSelected: Bool)
+    }
+    private var headerState: HeaderState {
+        guard ui.selecting, !entries.isEmpty
+        else { return .normal }
+        return .selecting(allSelected:
+            ui.selection.count == entries.count)
+    }
+
+    /// 勾选集与行集对账：行集变化（批量动作/
+    /// 外部变更）后摘除已不在集的 id，防陈旧
+    /// 勾选指向已消失的篇。
+    private func pruneSelection() {
+        let live = Set(entries.map { $0.item.id })
+        if !ui.selection.isSubset(of: live) {
+            ui.selection.formIntersection(live)
+        }
+    }
+
+    /// 退出多选单点：确认钮与批量动作完成共用
+    /// ——勾选清空 + 模式退出 + Diag 出行。
+    private func exitSelecting() {
+        ui.selection.removeAll()
+        ui.selecting = false
+        DiagLog.shared.log(.info, "RECYCLE select_end")
+    }
+
+    /// 勾选集按行集呈现序定序：批量动作的执行
+    /// 序与列表自上而下一致，不随 Set 迭代序
+    /// 漂移。
+    private var selectedInOrder: [MemoItem] {
+        entries.filter {
+            ui.selection.contains($0.item.id)
+        }.map { $0.item }
+    }
+
+    /// 页头左槽：多选模式换全选/取消全选文字
+    /// 胶囊钮（宽随文本 + 左右内距、纵内距成
+    /// 形，与右槽圆钮同处页头行内对齐）；普通
+    /// 模式 nil（ChromeView 返回钮本形）。
+    private var headerLeading: AnyView? {
+        guard case .selecting(let all) = headerState
+        else { return nil }
+        return AnyView(
+            Button {
+                if all {
+                    ui.selection.removeAll()
+                    DiagLog.shared.log(.info,
+                        "RECYCLE select_none")
+                } else {
+                    ui.selection = Set(
+                        entries.map { $0.item.id })
+                    DiagLog.shared.log(.info,
+                        "RECYCLE select_all n="
+                        + "\(entries.count)")
+                }
+            } label: {
+                Text(Lang.t(all
+                    ? "recycle.deselect_all"
+                    : "recycle.select_all"))
+                    .font(.system(size: f14,
+                                  weight: .bold))
+                    .foregroundStyle(T.textMain)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .glassControl(radius: Radius.pill)
+            }
+            .buttonStyle(.plain))
+    }
+
+    /// 页头右槽：普通模式编辑钮（铅笔）、多选
+    /// 模式确认钮（勾），与返回钮同形同距（同
+    /// HStack 镜像位）；回收集为空不显示。
+    private var headerTrailing: AnyView? {
+        guard !entries.isEmpty else { return nil }
+        switch headerState {
+        case .normal:
+            return AnyView(
+                Button {
+                    ui.selecting = true
+                    DiagLog.shared.log(.info,
+                        "RECYCLE select_begin n="
+                        + "\(entries.count)")
+                } label: {
+                    headerIcon(Icons.pencil)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    Lang.t("recycle.edit")))
+        case .selecting:
+            return AnyView(
+                Button {
+                    exitSelecting()
+                } label: {
+                    headerIcon(Icons.checkmark)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    Lang.t("recycle.confirm")))
+        }
+    }
+
+    /// 页头图标圆钮本体：与 ChromeView 返回钮
+    /// 逐值同形（f17 bold 图标 + 46 槽 +
+    /// glassControl pill），编辑/确认两钮共用。
+    private func headerIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: f17, weight: .bold))
+            .foregroundStyle(T.textMain)
+            .frame(width: 46, height: 46)
+            .glassControl(radius: Radius.pill)
+    }
+
+    /// 底部悬浮动作钮（仅多选模式）：与页头悬
+    /// 浮钮同层同法——ZStack 底缘浮置、不占列
+    /// 表布局流；横距 16 / 底距 7 与页头
+    /// HStack 横距/顶距镜像。恢复左、定删右，
+    /// 作用于勾选集；未勾选时置灰不可点。
+    private var floatingActions: some View {
+        HStack {
+            actionCapsule(
+                title: Lang.t("recycle.restore"),
+                tint: T.accent,
+                enabled: !ui.selection.isEmpty) {
+                    let targets = selectedInOrder
+                    DiagLog.shared.log(.info,
+                        "RECYCLE restore_batch n="
+                        + "\(targets.count)")
+                    for item in targets {
+                        library.restorePendingDeletion(id: item.id)
+                    }
+                    exitSelecting()
+                }
+            Spacer()
+            actionCapsule(
+                title: Lang.t("recycle.purge"),
+                tint: T.danger,
+                enabled: !ui.selection.isEmpty) {
+                    ui.confirmPurgeBatch = true
+                }
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 7)
+    }
+
+    /// 悬浮胶囊钮单点：宽随标签文本 + 左右内
+    /// 距、高随文本 + 上下内距成形（横 18 / 纵
+    /// 12、f14 bold、glassControl pill，与诊
+    /// 断页归档胶囊同口径），不写死宽高；恢复
+    /// /定删两钮共用。置灰 = disabled + 文案
+    /// 转次级令牌色。
+    private func actionCapsule(
+        title: String, tint: Color, enabled: Bool,
+        action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: f14, weight: .bold))
+                .foregroundStyle(
+                    enabled ? tint : T.textSecondary)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .glassControl(radius: Radius.pill)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             ChromeView(title: Lang.t("recycle.title"),
-                       onBack: { dismiss() }) {
+                       onBack: { dismiss() },
+                       leadingOverride: headerLeading,
+                       trailing: headerTrailing) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         if entries.isEmpty {
@@ -100,36 +301,31 @@ struct RecycleBinView: View {
                                 }
                             }
                             .glassCard(radius: Radius.panel)
-                            // 清空行：整宽破坏性动作行
-                            // （与行卡同形态语言，独立
-                            // 卡承接，点按走二次确认）。
-                            Button {
-                                confirm.confirmEmptyAll = true
-                            } label: {
-                                Text(Lang.t("recycle.empty_all"))
-                                    .font(.system(
-                                        size: f14,
-                                        weight: .bold))
-                                    .foregroundStyle(T.danger)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(minHeight: 44)
-                            }
-                            .buttonStyle(.plain)
-                            .glassCard(radius: Radius.panel)
-                            .padding(.top, 18)
                         }
                     }
                     .settingsContentFrame()
+                    // 多选时内容底补悬浮动作钮的让
+                    // 位：钮浮于内容之上、不占布局
+                    // 流，末行滚至底时不被钮体遮
+                    // 挡（仅多选态加、普通态逐值
+                    // 不变）。
+                    .padding(.bottom,
+                             ui.selecting ? 64 : 0)
                 }
             }
-            if confirm.confirmPurgeId != nil
-                || confirm.confirmEmptyAll {
+            if case .selecting = headerState {
+                floatingActions
+                    .transition(.opacity)
+                    .animation(.spring(response: 0.25,
+                                       dampingFraction: 0.86),
+                               value: ui.selecting)
+            }
+            if ui.confirmPurgeBatch {
                 confirmSheet
                     .transition(.opacity)
                     .animation(.spring(response: 0.25,
                                        dampingFraction: 0.86),
-                               value: confirm.confirmPurgeId != nil
-                                   || confirm.confirmEmptyAll)
+                               value: ui.confirmPurgeBatch)
             }
         }
         .onAppear {
@@ -137,15 +333,30 @@ struct RecycleBinView: View {
                 "RECYCLE enter n="
                 + "\(library.pendingDeletions.count)")
         }
+        .onChange(of: entries.map { $0.item.id }) { _ in
+            pruneSelection()
+        }
     }
 
     /// 单行：标题（空回退无标题）+ 删除时间/块数
-    /// meta + 恢复/彻底删除两动作（行内直达，无
-    /// 滑动菜单——设置族行形态无滑动先例，且两
-    /// 动作皆高频目标）。
+    /// meta。普通模式纯展示（行内恢复/定删钮已
+    /// 退役）；多选模式行首出勾选圈（已选
+    /// checkmark.circle.fill 走 accent、未选
+    /// circle 走次级色，图标单源），整行点按勾
+    /// 选/取消勾选。
     private func recycleRow(_ item: MemoItem,
                             atMs: Int64) -> some View {
-        HStack(spacing: 12) {
+        let checked = ui.selection.contains(item.id)
+        return HStack(spacing: 12) {
+            if ui.selecting {
+                Image(systemName: checked
+                    ? Icons.checkmarkCircleFill
+                    : Icons.circle)
+                    .font(FontFactory.font(
+                        size: f20, weight: .regular))
+                    .foregroundStyle(checked
+                        ? T.accent : T.textSecondary)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.title.isEmpty
                     ? Lang.t("list.untitled") : item.title)
@@ -165,74 +376,49 @@ struct RecycleBinView: View {
             }
             .frame(maxWidth: .infinity,
                    alignment: .leading)
-            Button {
-                DiagLog.shared.log(.info,
-                    "RECYCLE restore id=\(item.id)")
-                library.restorePendingDeletion(id: item.id)
-            } label: {
-                Text(Lang.t("recycle.restore"))
-                    .font(.system(size: f14, weight: .bold))
-                    .foregroundStyle(T.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(CardPressStyle())
-            Button {
-                confirm.confirmPurgeId = item.id
-            } label: {
-                Text(Lang.t("recycle.purge"))
-                    .font(.system(size: f14, weight: .bold))
-                    .foregroundStyle(T.danger)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(CardPressStyle())
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard ui.selecting else { return }
+            if checked {
+                ui.selection.remove(item.id)
+            } else {
+                ui.selection.insert(item.id)
+            }
+        }
     }
 
     /// 二次确认底表（C6 定案形态，沿 BackupView
-    /// backupConfirmSheet）：透明遮罩点按取消；
-    /// 卡左右 14、底距 safe+14、max-width 600、
-    /// radius 28；标题 18 bold 居中、消息 13 次级
-    /// 居中；按钮纵列 gap 10、minHeight 44、
-    /// radius pill，主钮 danger 实色白字（破坏性
-    /// 定案色，与备份 accent 主钮分工）、取消钮
-    /// 内容档。进场 250ms 弹簧仅淡入无位移由外层
-    /// transition/animation 承接（同备份面）。
+    /// backupConfirmSheet）：批量定删专用——标
+    /// 题/消息走批量键（消息带已选篇数），确认
+    /// 后逐条按呈现序走定删漏斗并退出多选。透
+    /// 明遮罩点按取消；卡左右 14、底距 safe+14、
+    /// max-width 600、radius 28；标题 18 bold
+    /// 居中、消息 13 次级居中；按钮纵列 gap 10、
+    /// minHeight 44、radius pill，主钮 danger
+    /// 实色白字（破坏性定案色，与备份 accent 主
+    /// 钮分工）、取消钮内容档。进场 250ms 弹簧
+    /// 仅淡入无位移由外层 transition/animation
+    /// 承接（同备份面）。
     private var confirmSheet: some View {
-        let purgeItem = confirm.confirmPurgeId.flatMap {
-            library.pendingDeletions[$0]?.item
-        }
-        let isEmptyAll = confirm.confirmEmptyAll
-        return GeometryReader { geo in
+        GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 Color.clear
                     .frame(maxWidth: .infinity,
                            maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        confirm.confirmPurgeId = nil
-                        confirm.confirmEmptyAll = false
+                        ui.confirmPurgeBatch = false
                     }
                 VStack(spacing: 0) {
-                    Text(isEmptyAll
-                        ? Lang.t("recycle.empty_title")
-                        : Lang.t("recycle.purge_title"))
+                    Text(Lang.t("recycle.purge_batch_title"))
                         .font(.system(size: f18,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
-                    Text(isEmptyAll
-                        ? Lang.tf("recycle.empty_msg",
-                                  ["n": "\(entries.count)"])
-                        : Lang.tf("recycle.purge_msg", [
-                            "title": purgeItem.map {
-                                $0.title.isEmpty
-                                    ? Lang.t("list.untitled")
-                                    : $0.title
-                            } ?? "",
-                        ]))
+                    Text(Lang.tf("recycle.purge_batch_msg",
+                                 ["n": "\(ui.selection.count)"]))
                         .font(FontFactory.font(
                             size: f13, weight: .regular))
                         .lineSpacing(6)
@@ -241,30 +427,18 @@ struct RecycleBinView: View {
                         .padding(.top, 12)
                     VStack(spacing: 10) {
                         Button {
-                            if isEmptyAll {
-                                let ids = entries.map {
-                                    $0.item.id
-                                }
-                                DiagLog.shared.log(.info,
-                                    "RECYCLE purge_all n="
-                                    + "\(ids.count)")
-                                confirm.confirmEmptyAll = false
-                                for id in ids {
-                                    library
-                                        .commitPendingDeletion(
-                                            id: id)
-                                }
-                            } else if let id = confirm.confirmPurgeId {
-                                DiagLog.shared.log(.info,
-                                    "RECYCLE purge id=\(id)")
-                                confirm.confirmPurgeId = nil
+                            let targets = selectedInOrder
+                            DiagLog.shared.log(.info,
+                                "RECYCLE purge_batch n="
+                                + "\(targets.count)")
+                            ui.confirmPurgeBatch = false
+                            for item in targets {
                                 library.commitPendingDeletion(
-                                    id: id)
+                                    id: item.id)
                             }
+                            exitSelecting()
                         } label: {
-                            Text(isEmptyAll
-                                ? Lang.t("recycle.empty_all")
-                                : Lang.t("recycle.purge"))
+                            Text(Lang.t("recycle.purge"))
                                 .font(.system(
                                     size: f14,
                                     weight: .bold))
@@ -278,8 +452,7 @@ struct RecycleBinView: View {
                         }
                         .buttonStyle(.plain)
                         Button {
-                            confirm.confirmPurgeId = nil
-                            confirm.confirmEmptyAll = false
+                            ui.confirmPurgeBatch = false
                         } label: {
                             Text(Lang.t("action.cancel"))
                                 .font(.system(

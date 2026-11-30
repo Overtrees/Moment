@@ -20314,9 +20314,21 @@ echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不�
 #   BR126-3 八页普查同守）。
 # RB151-5 回收页形态：行集由待删集单点派
 #   生（values.sorted）、fontHub 观察恰一、
-#   Diag 四动作打点齐、ChromeView + 内容框
-#   在位；五语 recycle.* 十键齐备（集合恒
-#   等由 [9] 同守，本条锁族在位）。
+#   Diag 打点齐、ChromeView + 内容框在位；
+#   五语 recycle.* 键族齐备（集合恒等由
+#   [9] 同守，本条锁族在位）。改判沿革
+#   （feat_recycle_multiselect）：多选改判后
+#   页面 Diag 面由单篇四行（restore id= /
+#   purge id= / purge_all n=）改批量两行
+#   （restore_batch / purge_batch），本条针
+#   随之改指批量行（进页行不变）；键族由
+#   十键改十一键——清空三键（empty_all /
+#   empty_title / empty_msg）与单篇确认两
+#   键（purge_title / purge_msg）随面退役、
+#   多选六键（edit / confirm / select_all /
+#   deselect_all / purge_batch_title /
+#   purge_batch_msg）新立，锁族在位意图不
+#   变。多选机制全集由 [158] RM158 同守。
 # RB151-6 构建接线：新文件 61 遍 +
 #   recyclebin.o ×2 + primary 在位。
 # RB151-7 回收全环景：注册（B27-2 守基
@@ -20444,18 +20456,19 @@ if rbv.count("@ObservedObject private var "
              "fontHub") != 1:
     problems.append("RB151-5 fontHub observe != 1")
 for needle in ("RECYCLE enter n=",
-               "RECYCLE restore id=",
-               "RECYCLE purge id=",
-               "RECYCLE purge_all n=",
+               "RECYCLE restore_batch n=",
+               "RECYCLE purge_batch n=",
                "ChromeView(title:",
                ".settingsContentFrame()"):
     if needle not in rbv:
         problems.append("RB151-5 recycle: " + needle)
 keys = ["recycle.title", "recycle.empty",
         "recycle.meta", "recycle.restore",
-        "recycle.purge", "recycle.purge_title",
-        "recycle.purge_msg", "recycle.empty_all",
-        "recycle.empty_title", "recycle.empty_msg"]
+        "recycle.purge", "recycle.edit",
+        "recycle.confirm", "recycle.select_all",
+        "recycle.deselect_all",
+        "recycle.purge_batch_title",
+        "recycle.purge_batch_msg"]
 for c in ("zh-CN", "zh-TW", "en-US", "ja-JP",
           "ko-KR"):
     with open(os.path.join(langdir, c + ".json"),
@@ -21177,6 +21190,200 @@ if grep -q 'EDIT undo feed text block=' MomentEditorModel.swift \
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
 fi
+echo "[158] 回收页多选模式（feat_recycle_multiselect：行内钮/清空面退役、页头三态单点派生、批量恢复/定删经共享核心与单漏斗、底部悬浮胶囊钮文本成形；用户 2026-11-30 规格；组号沿革：本组在本线自编 [158] RM158，0.9.82 组版在飞线若先行占用 [158] 起组号，本组按撞号先例（RB137→RB151）在组版时顺延改判，锁值/判据一字不动）"
+# RM158-1 页头状态机单点：headerState 派
+#   生恰一（模式 + 全选态），左槽/右槽/
+#   动作钮呈现三消费面只读此派生。
+# RM158-2 卡片按钮零残留：行内钮的形态件
+#   （CardPressStyle/单篇确认态/单篇 Diag
+#   行）在回收页文件计数为 0；行改点按勾
+#   选形态（onTapGesture + 勾选圈图标）。
+# RM158-3 清空面零残留：清空三键 + 单篇
+#   确认两键 + purge_all Diag + 清空确认
+#   态在全部 app 源码计数为 0、五语包同
+#   步摘除（僵尸键反向扫描 [9] 同守）。
+# RM158-4 批量路径：批量恢复经呈现序选集
+#   + 恢复核心调用点恰一；批量定删在确认
+#   面内经定删漏斗 + 批量消息键 + 计数
+#   Diag 行。
+# RM158-5 ChromeView 槽位单点：双槽可选参
+#   数在 ChromeView 定义在位（默认 nil、
+#   既有页面行为不变）；回收页双槽接线 +
+#   编辑/确认图标 + 全选/取消全选键 + 空
+#   集右槽隐藏守在位。
+# RM158-6 Diag 多选全集：进/出多选、全选
+#   /取消全选四行齐（批量两行由 RB151-5
+#   同守）。
+# RM158-7 悬浮胶囊成形：actionCapsule 段
+#   内内距成形（横 18 / 纵 12）+ glassControl
+#   pill + disabled 置灰在位，段内无写死
+#   宽高 frame。
+RM158OUT=$(python3 - "$RBV" "$SETVIEWS" \
+    "$LANGDIR" <<'PYEOF'
+import glob, json, os, sys
+rbv = open(sys.argv[1], encoding="utf-8").read()
+sv = open(sys.argv[2], encoding="utf-8").read()
+langdir = sys.argv[3]
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+# RM158-1
+if rbv.count("private var headerState: "
+             "HeaderState") != 1:
+    problems.append(
+        "RM158-1 headerState derivation != 1")
+for needle in ("case selecting(allSelected: Bool)",
+               "guard case .selecting(let all) "
+               "= headerState",
+               "switch headerState",
+               "if case .selecting = headerState"):
+    if needle not in rbv:
+        problems.append(
+            "RM158-1 state consumer: " + needle)
+
+# RM158-2
+for token in ("CardPressStyle", "confirmPurgeId",
+              "RECYCLE restore id=",
+              "RECYCLE purge id="):
+    if token in rbv:
+        problems.append(
+            "RM158-2 row-button residue: " + token)
+row = seg(rbv, "private func recycleRow")
+if not row:
+    problems.append("RM158-2 recycleRow missing")
+else:
+    if "Button" in row:
+        problems.append(
+            "RM158-2 row still carries buttons")
+    if "onTapGesture" not in row \
+            or "Icons.checkmarkCircleFill" \
+            not in row:
+        problems.append(
+            "RM158-2 row select form missing")
+
+# RM158-3
+appdir = os.path.dirname(os.path.abspath(
+    sys.argv[1]))
+allsrc = ""
+for p in glob.glob(os.path.join(appdir,
+                                "*.swift")):
+    with open(p, encoding="utf-8") as f:
+        allsrc += f.read()
+for token in ("recycle.empty_all",
+              "recycle.empty_title",
+              "recycle.empty_msg",
+              "recycle.purge_title",
+              "recycle.purge_msg",
+              "RECYCLE purge_all",
+              "confirmEmptyAll"):
+    if token in allsrc:
+        problems.append(
+            "RM158-3 cleared-surface residue: "
+            + token)
+deadkeys = ("recycle.empty_all",
+            "recycle.empty_title",
+            "recycle.empty_msg",
+            "recycle.purge_title",
+            "recycle.purge_msg")
+for c in ("zh-CN", "zh-TW", "en-US", "ja-JP",
+          "ko-KR"):
+    with open(os.path.join(langdir, c + ".json"),
+              encoding="utf-8") as f:
+        pack = json.load(f)
+    for k in deadkeys:
+        if k in pack:
+            problems.append(
+                "RM158-3 cleared key residue "
+                "%s %s" % (c, k))
+
+# RM158-4
+fa = seg(rbv, "private var floatingActions")
+if "selectedInOrder" not in fa \
+        or "RECYCLE restore_batch n=" not in fa:
+    problems.append(
+        "RM158-4 batch restore path missing")
+cs = seg(rbv, "private var confirmSheet")
+if "commitPendingDeletion" not in cs \
+        or "RECYCLE purge_batch n=" not in cs \
+        or "recycle.purge_batch_msg" not in cs:
+    problems.append(
+        "RM158-4 batch purge path missing")
+if rbv.count("restorePendingDeletion(id:") != 1:
+    problems.append(
+        "RM158-4 restore core call sites != 1")
+
+# RM158-5
+for needle in ("var leadingOverride: "
+               "AnyView? = nil",
+               "var trailing: AnyView? = nil"):
+    if needle not in sv:
+        problems.append(
+            "RM158-5 chrome slot: " + needle)
+for needle in ("leadingOverride: headerLeading",
+               "trailing: headerTrailing",
+               "Icons.pencil", "Icons.checkmark",
+               "recycle.select_all",
+               "recycle.deselect_all",
+               "guard !entries.isEmpty else "
+               "{ return nil }"):
+    if needle not in rbv:
+        problems.append(
+            "RM158-5 recycle header: " + needle)
+
+# RM158-6
+for needle in ("RECYCLE select_begin n=",
+               "RECYCLE select_end",
+               "RECYCLE select_all n=",
+               "RECYCLE select_none"):
+    if needle not in rbv:
+        problems.append("RM158-6 diag: " + needle)
+
+# RM158-7
+ac = seg(rbv, "private func actionCapsule")
+if not ac:
+    problems.append("RM158-7 actionCapsule missing")
+else:
+    for needle in (".padding(.horizontal, 18)",
+                   ".padding(.vertical, 12)",
+                   "glassControl(radius: "
+                   "Radius.pill)",
+                   ".disabled(!enabled)"):
+        if needle not in ac:
+            problems.append(
+                "RM158-7 capsule form: " + needle)
+    if ".frame(width:" in ac \
+            or ".frame(height:" in ac:
+        problems.append(
+            "RM158-7 capsule fixed-size residue")
+
+if problems:
+    print("RM158 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RM158 OK")
+PYEOF
+)
+if [ "$RM158OUT" = "RM158 OK" ]; then
+  ok "RM158-1..7 页头三态单点 + 卡片钮零残留 + 清空面零残留 + 批量经恢复核心/定删漏斗 + ChromeView 双槽 + Diag 多选全集 + 悬浮胶囊文本成形"
+else
+  bad "RM158 回收页多选漂移：$RM158OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
