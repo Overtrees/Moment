@@ -877,7 +877,15 @@ final class MemoBackgroundLayerView: UIView {
     private var loader: BgVisualLoader?
     private var loaderSink: AnyCancellable?
     private var generation = 0
-    private var hasApplied = false
+    /// 当前视觉/加载器所绑的 fid（层的工作同一
+    /// 性）：apply 的分流只认它——成对值记忆账
+    /// （旧「已应用」标记 + (色, fid) 成对账）曾把迟到
+    /// 一拍的旧值同步判成「已应用」而吞掉新值，
+    /// fix_bg_apply_instant 整组退役。
+    private var boundFid: String?
+    /// 在飞重建的触发源（落定 BGAPPLY 行沿触发
+    /// 源记账：变更那一刻链走没走通以此判）。
+    private var pendingTrig = "initial"
     /// 落定钩子（宿主接带区自量测调度）：图落
     /// 定 / 回落色面 / 外观变更后各触发一次。
     var onSettled: (() -> Void)?
@@ -1040,39 +1048,61 @@ final class MemoBackgroundLayerView: UIView {
         }
     }
 
-    /// 值应用单点（命令式）：以模型现值同步背景
-    /// 两值。每次状态真变各记一行 BGAPPLY（应用
-    /// 实证：新 fid 的应用不靠重进页面、装机后
-    /// 桥读 Diag 即判）；异步落定时另记一行
-    /// src=async（落定时刻）。
+    /// 值应用单点（命令式）：以宿主传入的现值同
+    /// 步背景两值。本层无值记忆（fix_bg_apply_
+    /// instant）：每次调用按入参全量重申静态面
+    /// （底色/读数），图面分流只认工作同一性
+    /// boundFid——同 fid 视觉在位即真值在屏、在
+    /// 飞等其落定；异 fid 整组重建。每次调用各
+    /// 记一行 BGAPPLY 全账（trig 触发源 + 应用
+    /// 的 fid/色值 + via 派生来源）——新值的应
+    /// 用不靠重进页面、装机后桥读 Diag 即判变
+    /// 更那一刻链走没走通；异步落定沿触发源另
+    /// 记一行 via=async（落定时刻）。
     func apply(color: String?, fid: String?,
-               library: Library) {
-        if hasApplied, appliedColor == color,
-           appliedFid == fid,
-           fid == nil || visual != nil
-               || loader != nil {
-            return
-        }
-        hasApplied = true
+               library: Library, source: String) {
+        backgroundColor = T.memoBgUI(color)
         appliedColor = color
         appliedFid = fid
-        generation += 1
-        extendReady = false
-        extendRequestedGen = nil
-        backgroundColor = T.memoBgUI(color)
+        let hex = color ?? "-"
         guard let fid else {
-            loader = nil
-            loaderSink = nil
-            visual = nil
-            imageView.image = nil
-            veilView.isHidden = true
-            layoutContent()
+            // 无图面：视觉族确有绑定才整组回收；
+            // 纯色面每次重申底色即全量应用。
+            if boundFid != nil || loader != nil
+                || visual != nil {
+                generation += 1
+                boundFid = nil
+                loader = nil
+                loaderSink = nil
+                visual = nil
+                extendReady = false
+                extendRequestedGen = nil
+                imageView.image = nil
+                veilView.isHidden = true
+                layoutContent()
+            }
             DiagLog.shared.log(.info,
-                "BGAPPLY fid=- src="
+                "BGAPPLY trig=\(source) fid=-"
+                + " color=" + hex + " via="
                 + (color == nil ? "default" : "color"))
             onSettled?()
             return
         }
+        if fid == boundFid {
+            DiagLog.shared.log(.info,
+                "BGAPPLY trig=\(source)"
+                + " fid=\(fid) color=" + hex
+                + " via="
+                + (visual != nil ? "settled"
+                                  : "inflight"))
+            return
+        }
+        // 异 fid：整组重建（代际 +1、旧面即撤）。
+        generation += 1
+        boundFid = fid
+        pendingTrig = source
+        extendReady = false
+        extendRequestedGen = nil
         let key = ImageSourceKey(fileId: fid,
                                  urlString: nil)
         if let hit = MediaDecode.cachedBgVisual(
@@ -1083,7 +1113,9 @@ final class MemoBackgroundLayerView: UIView {
             imageView.image = hit.image
             presentSettled(fid: fid, fade: false)
             DiagLog.shared.log(.info,
-                "BGAPPLY fid=\(fid) src=cache")
+                "BGAPPLY trig=\(source)"
+                + " fid=\(fid) color=" + hex
+                + " via=cache")
             return
         }
         // 异步派生：每 fid 新铸加载器（派生管线
@@ -1107,7 +1139,11 @@ final class MemoBackgroundLayerView: UIView {
             self.imageView.image = v.image
             self.presentSettled(fid: fid, fade: true)
             DiagLog.shared.log(.info,
-                "BGAPPLY fid=\(fid) src=async")
+                "BGAPPLY trig="
+                + "\(self.pendingTrig)"
+                + " fid=\(fid) color="
+                + (self.appliedColor ?? "-")
+                + " via=async")
         }
         veilView.alpha = 0
         extendTopView.alpha = 0

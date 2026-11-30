@@ -231,7 +231,7 @@ recognizer / keyboard / rasterization 等），报告引用不得升级。本矩
 | EDT-18 | 斜杠菜单全链（触发/过滤含拼音首字母/最近使用/键盘导航/选中执行） | UI | **已覆盖**（U4a slash 景已落）；残项：F-13 链接表单延迟剥离（EDT-56）、M-01 触发守卫集（随 E1）、m-03 URL 抑制口径（随 E6） | U4a ✓ |
 | EDT-19 | 斜杠 20 命令逐个执行抽样（成块类型/行内标记） | UI | 部分覆盖（U4a 抽样块型命令两例；行内命令待 U4b 块面 setText 补）；m-04 图标 SF 近似为全表形态差（像素面归 §7） | U4（slash_menu_flow 扩展段） |
 | EDT-20 | MD 失焦预览切换与结构（MdBlockView 呈现入层级） | UI | 缺口；MD 预览缓存陈旧已根治（invalidateMdCache 失效单点，0.9.58） | U4 |
-| EDT-21 | MD 渲染项结构（标题/引用/代码/高亮 ==/行内公式，audit2 E5/E7 登记项） | UI | 构建期部分（core md cargo）；呈现结构缺口；L-8 宽屏残余已落（顶层宽屏 Code/Quote/Table 内距与单元格 min-width，宽屏批） | U4 |
+| EDT-21 | MD 渲染项结构（标题/引用/代码/高亮 ==/行内公式，audit2 E5/E7 登记项） | UI | 构建期部分（core md cargo）；呈现结构缺口；L-8 宽屏残余已落（顶层宽屏 Code/Quote/Table 内距与单元格 min-width，宽屏批）；呈现面场景已落码（fix_math_render_chain：math_render_roundtrip——对照五态 + Done/回车/斜杠三路 × 迁移行序与公式终态，B25-11 普查已登记为二十六景；桥上实跑归 0.9.88 装机格，见 fix_math_render_chain.md） | U4 |
 | EDT-22 | 公式块渲染（KaTeX→MathML） | BK | 构建期已覆盖（core render_mathml cargo + [11]）；像素呈现归人工 | —（像素 §7） |
 | EDT-23 | 跨块方向键导航（audit2 E1，外接键盘场景） | HM | audit2 登记缺失、待定性；触摸面无此路径 | 人工保留（iPad/外接键盘另行终判） |
 | EDT-53 | 组字面成组（组字期 didChange 守卫 / 结构操作拦截 / 提交后终态） | UI | 缺口（F-01 proven：marked 中间态可入模型、经防抖落盘并触发斜杠扫描；守卫随 E1 落码，组字过程本身归 §7 人工面） | E1（与 EDT-13 景组字段同验） |

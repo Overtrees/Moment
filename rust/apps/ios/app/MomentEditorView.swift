@@ -133,6 +133,27 @@ struct BlockRow: View {
         EditorModel.cardMenuTypes.contains(block.type)
     }
 
+    /// MD 段落行分支单源（fix_math_render_chain）：
+    /// rowMain 的预览分支判据、行面 branch 状态、
+    /// EDIT md branch 迁移记行三面共用本值——判
+    /// 据分叉即三面互相矛盾、判读失效，故收口
+    /// 一处。口径与旧行内联判据逐项等价（段落 ∧
+    /// 未编辑 ∧ 未聚焦 ∧ mdKind 非 none → pre-
+    /// view；编辑/聚焦中 → editing；余 → source；
+    /// 非段落 → na 不入本口径）。mdKind 求值在
+    /// 末位（与旧短路序一致、缓存副作用同位）。
+    private var mdBranch: String {
+        guard block.type == "paragraph" else {
+            return "na"
+        }
+        if editor.editingBlockId == block.id
+            || editor.focusBlockId == block.id {
+            return "editing"
+        }
+        return editor.mdKind(for: block) != "none"
+            ? "preview" : "source"
+    }
+
     // 行面口径（Web editor.css）：常态无底无框；引用 =
     // 淡底+3px 蓝竖条+10 圆角，提示 = 语义淡底+12 圆角；
     // 块操作收进长按菜单（与原版一致，常驻按钮已撤）。
@@ -189,9 +210,34 @@ struct BlockRow: View {
                         "tap": { _ in
                             editor.noteRowTap(block.id)
                         },
+                        // MD 预览点按回源码的驱动同
+                        // 体（fix_math_render_
+                        // chain）：与 MdPreviewView
+                        // 的 onTapGesture 同调
+                        // beginMdEdit 具名入口，驱
+                        // 动不构造命中事件（单一来
+                        // 源规则；命中投递不在证据
+                        // 面）。
+                        "beginMdEdit": { _ in
+                            editor.beginMdEdit(block)
+                        },
                     ],
                     state: [
                         "type": { block.type },
+                        // MD 行分支与公式呈现态
+                        // （fix_math_render_chain
+                        // 判读面）：branch 与 row-
+                        // Main 渲染同源（mdBranch
+                        // 单点）；math 走 peek 无
+                        // 副作用读态（unrequested
+                        // /pending/ready/failed/
+                        // display，见 EditorModel
+                        // .mdMathSurfaceState）。
+                        "branch": { mdBranch },
+                        "math": {
+                            editor.mdMathSurfaceState(
+                                for: block)
+                        },
                         "dragging": {
                             editor.draggingId == block.id
                                 ? "true" : "false"
@@ -238,6 +284,20 @@ struct BlockRow: View {
                 TapGesture().onEnded {
                     editor.noteRowTap(block.id)
                 })
+            // MD 分支迁移记行（fix_math_render_
+            // chain）：行真入选/退出预览在此留
+            // 痕——与 EDIT md leave（失焦链）成
+            // 对判读：leave 有而 branch 不至 =
+            // 行重评断；branch 到了而公式不出
+            // = 呈现链断（另有 MD parse / MATH
+            // inline / textgroup attach 三面）。
+            // na（非段落）不入账。
+            .onChange(of: mdBranch) { b in
+                if b != "na" {
+                    DiagLog.shared.log(.info,
+                        "EDIT md branch \(block.id) \(b)")
+                }
+            }
     }
 
     private var rowMain: some View {
@@ -396,12 +456,13 @@ struct BlockRow: View {
                     startPoint: .leading, endPoint: .trailing)
                     .frame(height: 1)
                     .padding(.vertical, 16)
-            } else if block.type == "paragraph",
-                      editor.editingBlockId != block.id,
-                      editor.focusBlockId != block.id,
-                      editor.mdKind(for: block) != "none" {
+            } else if mdBranch == "preview" {
                 // MD 源段落失焦预览（Web 口径）：未编辑时
                 // 渲染解析树，点按回源码、光标落末尾。
+                // 判据走 mdBranch 单源（fix_math_
+                // render_chain：与行面 branch 状态/
+                // 迁移记行同值，旧行内联四条件逐项
+                // 等价、求值序不变）。
                 MdPreviewView(editor: editor, block: block)
             } else if block.type == "callout" {
                 VStack(alignment: .leading, spacing: 5) {

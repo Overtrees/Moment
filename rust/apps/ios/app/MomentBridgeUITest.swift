@@ -510,6 +510,14 @@ enum UITestFixtureKind {
     /// 不入夹具）。与 .mediaOpen 分开——矩阵景
     /// 逐块设卡编辑态、块集与块序自有口径。
     case tapMatrix
+    /// MD 公式渲染链夹具（fix_math_render_
+    /// chain，EDT-21 呈现面兑现）：行内单式 /
+    /// 混排行内 / 块级式 / 非公式 MD / 纯文本
+    /// 五段 + 填充——对照段定「非聚焦块行内公
+    /// 式是否渲染」，三路（Done/回车/斜杠）定
+    /// 编辑→预览迁移与公式终态。无附件（公式
+    /// 图为进程内快照、不落附件库）。
+    case math
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -541,10 +549,15 @@ enum UITestFixtureTemplate {
     static let mediaTones = ["ff0000", "00ff00",
                              "0000ff"]
 
-    /// 纯色 PNG 夹具图（8x8 足够 tone 判读）。
+    /// 纯色 PNG 夹具图（默认 8x8 足够 tone 判
+    /// 读；背景景 bg_apply_instant 传显式尺寸
+    /// ——填充三态由宽高比决定，须真尺寸）。
     static func solidPNG(_ r: Int, _ g: Int,
-                         _ b: Int) -> Data? {
-        let size = CGSize(width: 8, height: 8)
+                         _ b: Int,
+                         width: Int = 8,
+                         height: Int = 8) -> Data? {
+        let size = CGSize(width: width,
+                          height: height)
         let img = UIGraphicsImageRenderer(
             size: size).image { _ in
             UIColor(red: CGFloat(r) / 255,
@@ -689,6 +702,26 @@ enum UITestFixtureTemplate {
                 tmAtt,
                 node("paragraph", text: "自检段落乙"),
             ]
+        case .math:
+            // 五段对照 + 填充：$q$ 单式（Done 路
+            // 标的、tex 与斜杠占位 $x$ 错开保记
+            // 行新鲜度）、混排行内（回车路）、块
+            // 级式（对照：MdMathView 路已证活）、
+            // 非公式 MD（预览分支对照）、纯文本
+            // （source 分支对照 + 斜杠路标的）。
+            nodes = [
+                node("paragraph", text: "$q$"),
+                node("paragraph",
+                     text: "自检混排 前文 $E=mc^2$ 后文"),
+                node("paragraph",
+                     text: "$$\n\\frac{a}{b}\n$$"),
+                node("paragraph",
+                     text: "**自检粗体** 与 ==自检高亮=="),
+                node("paragraph", text: "自检普通段落"),
+            ] + (1...3).map {
+                node("paragraph",
+                     text: "自检填充 \($0)")
+            }
         }
         let blocks = nodes.map { BlockState(node: $0) }
         var byType: [String: String] = [:]
@@ -795,6 +828,24 @@ final class UITestDriver {
                     + "逐字输入与 IME 不等价、行内命"
                     + "令抽样待 U4b 块面 setText。"),
                 steps: UITestScenarioSlash.steps),
+            UITestScenarioDef(
+                name: "math_render_roundtrip",
+                fixture: .math,
+                grades: grades(
+                    "EDT-21 呈现面兑现（fix_math_"
+                    + "render_chain）：MD 公式链的"
+                    + "状态机/Diag/注册面回路——对"
+                    + "照段（非聚焦块行内/块级/非公"
+                    + "式 MD/纯文本五态）与 Done/回"
+                    + "车/斜杠三路 × 编辑→预览迁移"
+                    + "与公式终态；驱动经具名入口"
+                    + "（beginMdEdit/finishEditing/"
+                    + "splitBlock/slashApply"
+                    + "Selected）与手势同体，触摸"
+                    + "投递与键盘呈现不在证据面，"
+                    + "像素形态归真机终判。"),
+                steps: UITestScenarioMathRender
+                    .steps),
             UITestScenarioDef(
                 name: "block_type_matrix",
                 fixture: .blocks,
@@ -3000,6 +3051,482 @@ enum UITestScenarioDoneCapsule {
             doneStep(),
             UITestShared.closeStep(),
         ]
+    }
+}
+
+// ── EDT-21 公式渲染链：math_render_roundtrip ──
+// 0.9.87 装机实报「点完成按钮后完全没有任何
+// 渲染效果」，而编辑→预览→公式出图全链零记
+// 行、零场景（fix_math_render_chain 定界）。
+// 对照步先在未编辑态读五段的行分支与公式态
+// （判别一：非聚焦块内的行内公式是否渲染；
+// 判别二：块级式 MdMathView 路对照），其后
+// Done/回车/斜杠三路各驱一段走完编辑→预览
+// 迁移，以迁移行序（donecapsule done → md
+// leave → md branch preview）+ 公式终态
+// （peek 面）+ 快照记行收官。驱动经具名入
+// 口与手势/回车/面板同体（beginMdEdit /
+// finishEditing / splitBlock / slashApply-
+// Selected），触摸投递与键盘呈现不在证据
+// 面（见目录 grades）。
+
+enum UITestScenarioMathRender {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func rowEntry(_ blockId: String)
+        -> UITestSurfaceEntry? {
+        UITestRegistry.shared.entry(
+            id: "editor.blockRow", instance: blockId)
+    }
+
+    static func rowState(_ blockId: String,
+                         _ key: String) -> String? {
+        rowEntry(blockId)?.state[key]?()
+    }
+
+    /// 行面状态等待（连续两轮同值才算落定，
+    /// 与 UITestRunContext.waitState 同口径；
+    /// ctx.waitState 只寻 instance "-"，块行
+    /// 面按实例注册、故在此直读注册表）。
+    static func waitRow(
+        _ ctx: UITestRunContext, _ blockId: String,
+        _ key: String, _ equals: String,
+        timeoutMs: Int = 8000,
+        done: @escaping (Bool, String?) -> Void) {
+        var streak = 0
+        var last: String?
+        ctx.poll(timeoutMs: timeoutMs) {
+            last = rowState(blockId, key)
+            if last == equals {
+                streak += 1
+            } else {
+                streak = 0
+            }
+            return streak >= 2
+        } done: { ok in done(ok, last) }
+    }
+
+    /// 迁移三行序断言（Done/斜杠两路共用）：
+    /// 窗口内 donecapsule done / md leave /
+    /// md branch preview 三行齐且时序递增。
+    static func doneOrder(
+        _ ctx: UITestRunContext, _ blockId: String,
+        _ prefix: String,
+        done: @escaping ([UITestAssertion]) -> Void) {
+        var dLine: DiagEntry?
+        var lLine: DiagEntry?
+        var bLine: DiagEntry?
+        ctx.poll(timeoutMs: 8000) {
+            let w = ctx.windowEntries()
+            dLine = w.first {
+                $0.text.contains(
+                    "EDIT donecapsule done")
+            }
+            lLine = w.first {
+                $0.text.contains(
+                    "EDIT md leave \(blockId)")
+            }
+            bLine = w.first {
+                $0.text.contains(
+                    "EDIT md branch \(blockId) preview")
+            }
+            return dLine != nil && lLine != nil
+                && bLine != nil
+        } done: { _ in
+            var asserts: [UITestAssertion] = []
+            asserts.append(a(
+                "\(prefix)_done_logged", dLine != nil,
+                "EDIT donecapsule done x1",
+                dLine?.text ?? "none"))
+            asserts.append(a(
+                "\(prefix)_leave_logged", lLine != nil,
+                "EDIT md leave x1",
+                lLine?.text ?? "none"))
+            asserts.append(a(
+                "\(prefix)_branch_logged", bLine != nil,
+                "EDIT md branch preview x1",
+                bLine?.text ?? "none"))
+            if let d = dLine, let l = lLine,
+               let b = bLine {
+                asserts.append(a(
+                    "\(prefix)_triple_ordered",
+                    d.ts <= l.ts && l.ts <= b.ts,
+                    "done <= leave <= branch",
+                    "done=\(d.ts) leave=\(l.ts) "
+                        + "branch=\(b.ts)"))
+            }
+            done(asserts)
+        }
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            controlStep(),
+            doneStep(),
+            enterStep(),
+            slashStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 对照步（判别一/二）：未编辑态五段的分支
+    /// 与公式终态——行内单式/混排须 preview +
+    /// ready、块级式 preview + display、非公
+    /// 式 MD preview + 无公式、纯文本 source。
+    static func controlStep() -> UITestStep {
+        UITestStep(
+            kind: "assert",
+            label: "control: unfocused branch + "
+                + "math states") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx) else {
+                out.ok = false
+                out.note = "no seated fixture editor"
+                done(out)
+                return
+            }
+            func find(_ t: String) -> BlockState? {
+                ed.blocks.first {
+                    $0.type == "paragraph"
+                        && $0.text == t
+                }
+            }
+            guard let q = find("$q$"),
+                  let mix = find(
+                    "自检混排 前文 $E=mc^2$ 后文"),
+                  let disp = find(
+                    "$$\n\\frac{a}{b}\n$$"),
+                  let md = find(
+                    "**自检粗体** 与 ==自检高亮=="),
+                  let plain = find("自检普通段落")
+            else {
+                out.ok = false
+                out.note = "fixture blocks missing"
+                done(out)
+                return
+            }
+            ctx.store["mr.q"] = q.id
+            ctx.store["mr.mix"] = mix.id
+            ctx.store["mr.plain"] = plain.id
+            let checks: [(String, String, String,
+                           String)] = [
+                ("q_branch", q.id, "branch",
+                 "preview"),
+                ("q_math", q.id, "math", "q=ready"),
+                ("mix_branch", mix.id, "branch",
+                 "preview"),
+                ("mix_math", mix.id, "math",
+                 "E=mc^2=ready"),
+                ("disp_branch", disp.id, "branch",
+                 "preview"),
+                ("disp_math", disp.id, "math",
+                 "\\frac{a}{b}=display"),
+                ("md_branch", md.id, "branch",
+                 "preview"),
+                ("md_math", md.id, "math", "-"),
+                ("plain_branch", plain.id, "branch",
+                 "source"),
+            ]
+            func run(_ i: Int) {
+                if i >= checks.count {
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                    return
+                }
+                let c = checks[i]
+                waitRow(ctx, c.1, c.2, c.3) {
+                    ok, act in
+                    out.assertions.append(a(
+                        c.0, ok, c.3, act ?? "none"))
+                    run(i + 1)
+                }
+            }
+            run(0)
+        }
+    }
+
+    /// Done 路（第一优先，用户实报跳）：$q$
+    /// 段经 beginMdEdit 入编辑 → 完成胶囊
+    /// done（finishEditing 本体）→ 迁移三行
+    /// 序 + 回预览 + 公式 ready。
+    static func doneStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "done path: $q$ re-renders") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let qid = ctx.store["mr.q"]
+                    as? String,
+                  let row = rowEntry(qid) else {
+                out.ok = false
+                out.note = "q row missing"
+                done(out)
+                return
+            }
+            row.actions["beginMdEdit"]?(nil)
+            waitRow(ctx, qid, "branch", "editing") {
+                ok, act in
+                out.assertions.append(a(
+                    "q_editing", ok, "editing",
+                    act ?? "none"))
+                guard let dc = ctx.surface(
+                    "editor.doneCapsule") else {
+                    out.ok = false
+                    out.note = "surface_missing: "
+                        + "editor.doneCapsule"
+                    done(out)
+                    return
+                }
+                dc.actions["done"]?(nil)
+                doneOrder(ctx, qid, "done") {
+                    asserts in
+                    out.assertions.append(
+                        contentsOf: asserts)
+                    waitRow(ctx, qid, "branch",
+                            "preview") { ok2, act2 in
+                        out.assertions.append(a(
+                            "q_preview", ok2,
+                            "preview", act2 ?? "none"))
+                        waitRow(ctx, qid, "math",
+                                "q=ready") { ok3, act3 in
+                            out.assertions.append(a(
+                                "q_math_ready", ok3,
+                                "q=ready",
+                                act3 ?? "none"))
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 回车路：混排段入编辑 → splitBlock 漏斗
+    /// （shouldChangeTextIn 回车同体、全文为
+    /// before）→ 新块认领 ok=1 且首试即中
+    /// （入窗驱动交付口径）→ 源段回预览 +
+    /// 公式 ready。
+    static func enterStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "enter path: split keeps "
+                + "render") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let mid = ctx.store["mr.mix"]
+                    as? String,
+                  let row = rowEntry(mid),
+                  let block = ed.blocks.first(
+                    where: { $0.id == mid }) else {
+                out.ok = false
+                out.note = "mix row/block missing"
+                done(out)
+                return
+            }
+            row.actions["beginMdEdit"]?(nil)
+            waitRow(ctx, mid, "branch", "editing") {
+                ok, act in
+                out.assertions.append(a(
+                    "mix_editing", ok, "editing",
+                    act ?? "none"))
+                let base = Marks.baseFont(for: block)
+                let before = Marks.withRhythm(
+                    Marks.attributed(
+                        runs: block.runs, base: base,
+                        baseColor: BlockTextView
+                            .baseColorUI(for: block)),
+                    block: block)
+                ed.splitBlock(
+                    block, before: before,
+                    after: NSAttributedString(
+                        string: ""))
+                guard let idx = ed.blocks
+                        .firstIndex(
+                            where: { $0.id == mid }),
+                      idx + 1 < ed.blocks.count
+                else {
+                    out.ok = false
+                    out.note = "split made no block"
+                    done(out)
+                    return
+                }
+                let newId = ed.blocks[idx + 1].id
+                ctx.waitDiag(
+                    pattern: "EDIT focus claim "
+                        + "\(newId) ok=1",
+                    timeoutMs: 8000) { lines in
+                    out.assertions.append(a(
+                        "claim_ok", !lines.isEmpty,
+                        "EDIT focus claim ok=1 x1",
+                        lines.first?.text ?? "none"))
+                    if let l = lines.first {
+                        out.assertions.append(a(
+                            "claim_first_try",
+                            l.text.contains("try=1"),
+                            "try=1（入窗驱动交付）",
+                            l.text))
+                    }
+                    waitRow(ctx, mid, "branch",
+                            "preview") { ok2, act2 in
+                        out.assertions.append(a(
+                            "mix_preview", ok2,
+                            "preview", act2 ?? "none"))
+                        waitRow(ctx, mid, "math",
+                                "E=mc^2=ready") {
+                            ok3, act3 in
+                            out.assertions.append(a(
+                                "mix_math_ready", ok3,
+                                "E=mc^2=ready",
+                                act3 ?? "none"))
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// 斜杠路：纯文本段入编辑 → 喂 "/inline"
+    /// 选中 mathInline → applySelected 插入
+    /// $x$ 占位 → Done → 迁移三行序 + 公式
+    /// ready + 本路首渲记行三件（queued /
+    /// ready / attach 换入；tex=x 与夹具其余
+    /// 段错开、记行必为本路首发）。
+    static func slashStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "slash path: mathInline "
+                + "renders after done") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let pid = ctx.store["mr.plain"]
+                    as? String,
+                  let row = rowEntry(pid),
+                  let block = ed.blocks.first(
+                    where: { $0.id == pid }) else {
+                out.ok = false
+                out.note = "plain row/block missing"
+                done(out)
+                return
+            }
+            row.actions["beginMdEdit"]?(nil)
+            waitRow(ctx, pid, "branch", "editing") {
+                ok, act in
+                out.assertions.append(a(
+                    "plain_editing", ok, "editing",
+                    act ?? "none"))
+                UITestShared.feedBlockText(
+                    ed, block, "/")
+                ctx.waitDiag(
+                    pattern: "SLASH open",
+                    timeoutMs: 5000) { lines in
+                    out.assertions.append(a(
+                        "slash_open", !lines.isEmpty,
+                        "SLASH open x1",
+                        lines.first?.text ?? "none"))
+                    UITestShared.feedBlockText(
+                        ed, block, "/inline")
+                    ctx.waitState(
+                        surface: "editor.slashPanel",
+                        key: "selAct",
+                        equals: "mathInline",
+                        timeoutMs: 5000) { ok2, act2 in
+                        out.assertions.append(a(
+                            "slash_sel_mathinline",
+                            ok2, "mathInline",
+                            act2 ?? "none"))
+                        ed.slashApplySelected()
+                        out.assertions.append(a(
+                            "text_is_placeholder",
+                            block.text == "$x$",
+                            "$x$", block.text))
+                        guard let dc = ctx.surface(
+                            "editor.doneCapsule")
+                        else {
+                            out.ok = false
+                            out.note =
+                                "surface_missing: "
+                                + "editor.doneCapsule"
+                            done(out)
+                            return
+                        }
+                        dc.actions["done"]?(nil)
+                        doneOrder(ctx, pid, "slash") {
+                            asserts in
+                            out.assertions.append(
+                                contentsOf: asserts)
+                            waitRow(ctx, pid, "math",
+                                    "x=ready") {
+                                ok3, act3 in
+                                out.assertions.append(a(
+                                    "x_math_ready", ok3,
+                                    "x=ready",
+                                    act3 ?? "none"))
+                                let w = ctx
+                                    .windowEntries()
+                                let queued = w.filter {
+                                    $0.text.contains(
+                                        "MATH inline "
+                                        + "queued 'x'")
+                                }
+                                let ready = w.filter {
+                                    $0.text.contains(
+                                        "MATH inline "
+                                        + "ready 'x'")
+                                }
+                                let attach = w.filter {
+                                    $0.text.contains(
+                                        "MD textgroup "
+                                        + "attach 0->1")
+                                }
+                                out.assertions.append(a(
+                                    "x_queued_logged",
+                                    !queued.isEmpty,
+                                    "MATH inline "
+                                        + "queued 'x' x1",
+                                    queued.first?.text
+                                        ?? "none"))
+                                out.assertions.append(a(
+                                    "x_ready_logged",
+                                    !ready.isEmpty,
+                                    "MATH inline "
+                                        + "ready 'x' x1",
+                                    ready.first?.text
+                                        ?? "none"))
+                                out.assertions.append(a(
+                                    "x_attach_logged",
+                                    !attach.isEmpty,
+                                    "MD textgroup "
+                                        + "attach 0->1 x1",
+                                    attach.first?.text
+                                        ?? "none"))
+                                out.ok = out
+                                    .assertions
+                                    .allSatisfy {
+                                        $0.pass
+                                    }
+                                done(out)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
