@@ -22636,6 +22636,49 @@ if grep -q 'own_attachment' "$BSCEN" \
 else
   bad "SH172-4 GC 语义断言面漂移"
 fi
+
+echo "[173] 聚焦请求认领硬化（fix_inline_math_enter_vanish：0.9.86 装机实报行内公式回车后渲染消失——定界 proven：core 分裂重解析往返保全（md.rs split_products_preserve_atomic_segs）与 splitBlock 数据面逐值保全，丢失环在焦点认领：拆块后新块视图首轮更新未入窗时 becomeFirstResponder 失败，而旧消费支丢弃返回值、无条件清 focusBlockId、源块滞留编辑态永不回 MD 预览分支；根治 = 认领收进 consumeFocusRequest 单点，成功才投递光标并清请求、失败记账 + 有界重试 + 入窗补认领，与 claimInitialFocus 的 0.9.48 硬化同口径）"
+# FC173-1 认领单点：定义恰一、调用四点（更
+# 新消费支/递归重试/入窗钩经 attemptPending-
+# FocusClaim/定义行）、入窗补认领定义+钩调用。
+if [ "$(grep -c 'consumeFocusRequest(' "$ETEXT")" = 4 ] \
+   && [ "$(grep -c 'attemptPendingFocusClaim(' "$ETEXT")" = 2 ] \
+   && grep -q 'func consumeFocusRequest' "$ETEXT"; then
+  ok "FC173-1 聚焦认领单点在位（定义+消费/重试/入窗三调用面）"
+else
+  bad "FC173-1 认领单点漂移"
+fi
+# FC173-2 成功校验 + 记账 + 负对照：返回值必
+# 入账（let ok =）、Diag 认领行恰一；旧形态的
+# 裸丢弃调用（行首 tv.becomeFirstResponder()）
+# 零残留——回加即红。
+if grep -q 'let ok = tv.becomeFirstResponder()' "$ETEXT" \
+   && [ "$(grep -c 'EDIT focus claim' "$ETEXT")" = 1 ] \
+   && [ "$(grep -cE '^[[:space:]]*tv\.becomeFirstResponder\(\)' "$ETEXT")" = 0 ]; then
+  ok "FC173-2 认领成功校验 + Diag 记账在位（裸丢弃调用零残留）"
+else
+  bad "FC173-2 成功校验/记账漂移（裸丢弃调用回潮即红）"
+fi
+# FC173-3 有界重试 + 耗尽清账：attempt 计数
+# 账（coordinator focusClaimFor/Attempts）、
+# ≥3 耗尽支、成功/耗尽双路清账在位。
+if grep -q 'if attempt >= 3' "$ETEXT" \
+   && grep -q 'coordinator.focusClaimFor = nil' "$ETEXT" \
+   && grep -q 'coordinator.focusClaimAttempts = 0' "$ETEXT"; then
+  ok "FC173-3 有界重试（≤3）+ 耗尽清账在位"
+else
+  bad "FC173-3 重试/清账漂移"
+fi
+# FC173-4 落点投递等价：认领成功后的光标投
+# 递仍走 utf16Offset 单点 + pendingCaret-
+# Offset/focusCaretEnd 既有分支（行为等价锁）。
+if grep -q 'EditorModel.utf16Offset' "$ETEXT" \
+   && grep -q 'ed.focusCaretEnd' "$ETEXT" \
+   && grep -q 'ed.pendingSelectionLength' "$ETEXT"; then
+  ok "FC173-4 落点/选长投递口径不变"
+else
+  bad "FC173-4 落点投递漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173])"; else echo "FAIL"; exit 1; fi
