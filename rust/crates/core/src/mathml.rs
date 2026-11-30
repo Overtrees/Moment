@@ -2945,6 +2945,23 @@ mod tests {
     }
 
     #[test]
+    fn render_ampersand_escaped() {
+        // & 在 MathML 文本位必须 &amp; 转义（escape 单
+        // 点），下游双端均逐字嵌入、无解码层——裸 & 或
+        // 双重转义都会让排版面出现实体碎片（2026-11-30
+        // 真机截图定界：碎片形态源于键入字符本身、非泄
+        // 漏；此锁防未来真泄漏）。
+        assert_eq!(
+            render_mathml("&", false).unwrap(),
+            "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mo>&amp;</mo></math>"
+        );
+        assert_eq!(
+            render_mathml("a & b", false).unwrap(),
+            "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>&amp;</mo><mi>b</mi></math>"
+        );
+    }
+
+    #[test]
     fn gate_inline_and_display() {
         assert!(has_math_syntax("$E=mc^2$"));
         assert!(has_math_syntax("$x$"));
