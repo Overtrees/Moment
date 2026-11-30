@@ -21851,8 +21851,8 @@ if [ "$GR163OUT" = "GR163 OK" ]; then
 else
   bad "GR163 静态锁漂移：$GR163OUT"
 fi
-echo "[160] 背景图片可选项方案 A（feat_bg_image_option，用户 2026-11-30 拍板：选图豁免长按门禁 + 固定面纱；core bgImage 类型化字段 + 普查双向由 cargo 测锁——core/tests/bg_image.rs 三测 + storage orphan_gc_tests::bg_image_reference_lifecycle；本组锁原生面；组号沿革：本组在线内自编 [160]，与回收多选线/步 4 线在飞自编号若撞，组版顺延、锁值不动）"
-# BG160-1 模型状态单点：bgImageFileId 状态 +
+echo "[164] 背景图片可选项方案 A（feat_bg_image_option，用户 2026-11-30 拍板：选图豁免长按门禁 + 固定面纱；core bgImage 类型化字段 + 普查双向由 cargo 测锁——core/tests/bg_image.rs 三测 + storage orphan_gc_tests::bg_image_reference_lifecycle；本组锁原生面；组号沿革：本组在线内自编 [160] BG160，0.9.84 组版按合流序顺延改判 [164] BG164（[160]–[163] 已由 0.9.83 四组在位、LA 线同批自编 [160] 顺延 [165]），锁值/判据一字不动）"
+# BG164-1 模型状态单点：bgImageFileId 状态 +
 # init 读入 + preparedItem 写回/摘除 + 颜色面
 # 生效清图（applyBgSheetColor 段内含清图行）
 # + setBgImage 三态 Diag 行。
@@ -21862,20 +21862,20 @@ if grep -q '@Published var bgImageFileId' "$EMODEL" \
    && grep -q 'it.raw.removeValue(forKey: "bgImage")' "$EMODEL" \
    && awk '/func applyBgSheetColor/,/^    }/' "$EMODEL" | grep -q 'bgImageFileId = nil' \
    && grep -q '"EDIT bg image ' "$EMODEL"; then
-  ok "BG160-1 背景图模型单点（状态/读入/写回摘除/选色清图/三态 Diag）"
+  ok "BG164-1 背景图模型单点（状态/读入/写回摘除/选色清图/三态 Diag）"
 else
-  bad "BG160-1 背景图模型面漂移"
+  bad "BG164-1 背景图模型面漂移"
 fi
-# BG160-2 读面形态：bgImage 恒 {fileId} 对象读
+# BG164-2 读面形态：bgImage 恒 {fileId} 对象读
 # （core 普查同形）；裸串读法零残留（裸串形态
 # 普查不认、会被误回收——负面对照）。
 if grep -q 'raw\["bgImage"\] as? \[String: Any\]' "$LIBRARY" \
    && ! grep -q 'raw\["bgImage"\] as? String' "$LIBRARY"; then
-  ok "BG160-2 背景引用读面（{fileId} 对象形态、裸串零残留）"
+  ok "BG164-2 背景引用读面（{fileId} 对象形态、裸串零残留）"
 else
-  bad "BG160-2 背景引用读面漂移"
+  bad "BG164-2 背景引用读面漂移"
 fi
-# BG160-3 呈现合成单点：MemoBackgroundView 在
+# BG164-3 呈现合成单点：MemoBackgroundView 在
 # 位（图层 + 面纱 + 背景桶）+ 编辑页 .background
 # 消费恰一 + 旧直引颜色面零残留（负面对照）。
 if grep -q 'struct MemoBackgroundView' "$IMGV" \
@@ -21883,22 +21883,22 @@ if grep -q 'struct MemoBackgroundView' "$IMGV" \
    && grep -q 'MediaDecode.backgroundMaxPixel' "$IMGV" \
    && [ "$(grep -c '.background(MemoBackgroundView(editor: editor))' "$EVIEW")" = 1 ] \
    && ! grep -q '.background(T.memoBg(editor.bgColor))' "$EVIEW"; then
-  ok "BG160-3 背景合成单点（三级合成在位、消费恰一、旧直引退役）"
+  ok "BG164-3 背景合成单点（三级合成在位、消费恰一、旧直引退役）"
 else
-  bad "BG160-3 背景合成面漂移"
+  bad "BG164-3 背景合成面漂移"
 fi
-# BG160-4 面纱令牌单源：定义在 TOKENS（色源
+# BG164-4 面纱令牌单源：定义在 TOKENS（色源
 # 派生根背景 bg、只 owns alpha 0.35）+ bgImageVeil
 # 全树只出现在定义与背景层两文件（消费点不散
 # 写第二份）。
 if grep -q 'static var bgImageVeil' "$TOKENS" \
    && grep -q 'bg.opacity(0.35)' "$TOKENS" \
    && [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 2 ]; then
-  ok "BG160-4 面纱令牌单源（TOKENS 根背景派生 + alpha 单点 + 消费仅背景层）"
+  ok "BG164-4 面纱令牌单源（TOKENS 根背景派生 + alpha 单点 + 消费仅背景层）"
 else
-  bad "BG160-4 面纱令牌漂移"
+  bad "BG164-4 面纱令牌漂移"
 fi
-# BG160-5 底表三路 + 豁免边界：选/换/移除三键
+# BG164-5 底表三路 + 豁免边界：选/换/移除三键
 # 在位 + 选图器呈现位 + 回程走 setBgImage +
 # 移除行条件含图 + setBgImage 调用面只在编辑
 # 页（卡面加图门禁不经此面——豁免只限底表）。
@@ -21909,11 +21909,11 @@ if grep -q 'Lang.t("bg.image_add")' "$EVIEW" \
    && grep -q 'editor.setBgImage(fid)' "$EVIEW" \
    && grep -q 'editor.bgImageFileId != nil' "$EVIEW" \
    && [ "$(grep -l 'setBgImage' ./*.swift | wc -l | tr -d ' ')" = 2 ]; then
-  ok "BG160-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面）"
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面）"
 else
-  bad "BG160-5 底表图面漂移"
+  bad "BG164-5 底表图面漂移"
 fi
-# BG160-6 五语新键齐平：bg.image_* 三键五包
+# BG164-6 五语新键齐平：bg.image_* 三键五包
 # 都在 + 五包键数互等。
 if python3 - <<'PYEOF'
 import json
@@ -21929,20 +21929,20 @@ ok = ok and len({len(p) for p in packs}) == 1
 raise SystemExit(0 if ok else 1)
 PYEOF
 then
-  ok "BG160-6 五语背景图键齐平（三键五包齐 + 键数互等）"
+  ok "BG164-6 五语背景图键齐平（三键五包齐 + 键数互等）"
 else
-  bad "BG160-6 五语背景图键缺失或不齐"
+  bad "BG164-6 五语背景图键缺失或不齐"
 fi
-# BG160-7 背景解码桶：纯核心 2800 单点 +
+# BG164-7 背景解码桶：纯核心 2800 单点 +
 # MediaDecode CGFloat 面同源派生。
 if grep -q 'backgroundMaxPixel: Double = 2800' "$IMGCORE" \
    && grep -q 'CGFloat(MediaDecodePolicy.backgroundMaxPixel)' "$MDEC"; then
-  ok "BG160-7 背景解码桶（2800 单点 + 解码面同源）"
+  ok "BG164-7 背景解码桶（2800 单点 + 解码面同源）"
 else
-  bad "BG160-7 背景解码桶漂移"
+  bad "BG164-7 背景解码桶漂移"
 fi
-echo "[160] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，合流若撞号按合流序顺延、锁值/判据一字不动）"
-# LA160-1 调度纯核心行为表驱动：MomentLive
+echo "[165] 桥实况调度根治（fix_live_activity_scheduling：连接态长驻退役——起落只归实际调用、静默窗 5s 收口、启动清扫遗留；组号沿革：本线自编 [160] LA160，0.9.84 组版按合流序顺延改判 [165] LA165（BG 线同批自编 [160] 先行顺延 [164]），锁值/判据一字不动）"
+# LA165-1 调度纯核心行为表驱动：MomentLive
 # Activity.swift 与内嵌断言体一起以宿主 swiftc
 # 编译运行——首工作 start 恰一次/活跃期 refresh
 # 不重建/末次结束落窗、窗前 tick 不收口、窗到
@@ -21954,8 +21954,8 @@ echo "[160] 桥实况调度根治（fix_live_activity_scheduling：连接态长�
 # 清扫裁定在管豁免（自有活动不被误扫）、静默
 # 窗取值锁 5（用户区间 5–10 取下限）。任一不
 # 符即红。
-LA160D=$(mktemp -d)
-cat > "$LA160D/main.swift" <<'LAEOF'
+LA165D=$(mktemp -d)
+cat > "$LA165D/main.swift" <<'LAEOF'
 import Foundation
 
 var failures = 0
@@ -22066,17 +22066,17 @@ for c160 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
   fi
 done
 if [ -n "$SWIFTC160" ] \
-   && "$SWIFTC160" -O -o "$LA160D/sched_test" \
-        "$LACT" "$LA160D/main.swift" 2>"$LA160D/err.log" \
-   && [ "$("$LA160D/sched_test" 2>/dev/null)" = "LIVE_SCHED_PASS" ]; then
-  ok "LA160-1 调度纯核心表驱动全过（start 恰一次/refresh 不重建/静默窗恰一次收口/突发合并/终局即刻/负对照三件）"
+   && "$SWIFTC160" -O -o "$LA165D/sched_test" \
+        "$LACT" "$LA165D/main.swift" 2>"$LA165D/err.log" \
+   && [ "$("$LA165D/sched_test" 2>/dev/null)" = "LIVE_SCHED_PASS" ]; then
+  ok "LA165-1 调度纯核心表驱动全过（start 恰一次/refresh 不重建/静默窗恰一次收口/突发合并/终局即刻/负对照三件）"
 else
-  bad "LA160-1 调度纯核心表驱动失败（swiftc=$SWIFTC160，详见编译/运行输出）"
-  sed 's/^/    LA160-1: /' "$LA160D/err.log" | head -5
-  "$LA160D/sched_test" 2>/dev/null | sed 's/^/    LA160-1: /' | head -5
+  bad "LA165-1 调度纯核心表驱动失败（swiftc=$SWIFTC160，详见编译/运行输出）"
+  sed 's/^/    LA165-1: /' "$LA165D/err.log" | head -5
+  "$LA165D/sched_test" 2>/dev/null | sed 's/^/    LA165-1: /' | head -5
 fi
-rm -rf "$LA160D"
-# LA160-2 三源钩子接线 + 清扫/终局接线 + 连接
+rm -rf "$LA165D"
+# LA165-2 三源钩子接线 + 清扫/终局接线 + 连接
 # 面零续命锁：分发器 began/ended 各 1、场景引
 # 擎 began 2（受理+续跑）/ended 1（release
 # Claim 收敛）、UITest began/ended 各 1；协调
@@ -22096,11 +22096,11 @@ if [ "$(grep -c 'bridgeWorkBegan' "$BTOOLS")" = 1 ] \
    && [ "$(echo "$SEG160A" | grep -c 'sweepBridgeActivitiesAtLaunch()')" = 1 ] \
    && [ "$(echo "$SEG160B" | grep -c 'MomentLiveOps')" = 0 ] \
    && [ "$(echo "$SEG160C" | grep -c 'MomentLiveOps')" = 1 ]; then
-  ok "LA160-2 三源钩子 + 启动清扫 + 心跳/前台零续命"
+  ok "LA165-2 三源钩子 + 启动清扫 + 心跳/前台零续命"
 else
-  bad "LA160-2 调度接线漂移"
+  bad "LA165-2 调度接线漂移"
 fi
-# LA160-3 壳层收口形态：桥收口走 .immediate
+# LA165-3 壳层收口形态：桥收口走 .immediate
 # （immediate: true 传参在位）、sweep 原因行、
 # 起止行 flushNow 出节流面（壳层内 ≥3：start/
 # end/sweep）、清扫与终局函数在位、静默窗常
@@ -22111,19 +22111,19 @@ if has 'immediate: true' "$LIVEOPS" \
    && has 'idleTimeout: TimeInterval = 5' "$LACT" \
    && has 'func sweepBridgeActivitiesAtLaunch' "$LIVEOPS" \
    && has 'func bridgeSessionEnded' "$LIVEOPS"; then
-  ok "LA160-3 壳层收口（.immediate + 原因行 + flushNow ×3 + 清扫/终局在位 + 窗 5 单点）"
+  ok "LA165-3 壳层收口（.immediate + 原因行 + flushNow ×3 + 清扫/终局在位 + 窗 5 单点）"
 else
-  bad "LA160-3 壳层收口形态漂移"
+  bad "LA165-3 壳层收口形态漂移"
 fi
-# LA160-4 构建接线：新文件 62 遍 + liveactivity
+# LA165-4 构建接线：新文件 62 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
 if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 62 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
-  ok "LA160-4 调度核心文件构建接线（62 遍 + liveactivity.o ×2 + primary 在位）"
+  ok "LA165-4 调度核心文件构建接线（62 遍 + liveactivity.o ×2 + primary 在位）"
 else
-  bad "LA160-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
+  bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
@@ -22131,4 +22131,4 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165])"; else echo "FAIL"; exit 1; fi
