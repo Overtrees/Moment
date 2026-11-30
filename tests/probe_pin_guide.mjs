@@ -9,6 +9,13 @@
 // 夹具 = fixtures/stock_seed_oldpin_persisted.json——改版
 // 前种子构造器（sample_data_at）直出的落盘形态原文（6 篇，
 // guide 未置顶 / home 置顶），非手写镜像。
+// 沿革（feat_web_recycle_bin）：删除模型改回收页两态后，
+// 种子 guide 的 dg3 段文案换新，加载期 seed_guide_refresh
+// 在 pin 互换之前把未被用户动过的存量 guide 原地刷新
+// （原生 guide-refresh 的 Web 等值）。场景 B 的完整性期
+// 望因此同步改判：期望 = 夹具翻两处 pinned + guide 的
+// dg3 段换新文案，其余逐值不变；刷新 Diag 行与互换行
+// 都须在场，boot2 两行都不得再现（双幂等）。
 // 场景：A 新种子首启（无存量）——置顶组为使用指南、装修
 // 踩坑清单不在置顶组；B 旧存量启动——Diag 互换行在场、
 // 盘上 guide/home pinned 互换且其余字段与其余篇逐值不变
@@ -177,6 +184,7 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
   await page.goto(BASE + '__seed.html', { waitUntil: 'load' }).catch(() => {});
   let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('persisted state applied') || l.includes('parse err')));
   ok('B 存量加载成功', lines.some((l) => l.includes('loaded persisted memos=6')) && lines.some((l) => l.includes('persisted state applied')));
+  ok('B Diag 指南刷新行在场（guide refresh 先行）', lines.some((l) => l.includes('seed guide text refreshed (recycle bin model)')), lines.filter((l) => l.includes('seed guide')).join(' | '));
   ok('B Diag 互换行在场', lines.some((l) => l.includes('seed pin retargeted: demo_guide pinned, demo_home unpinned')), lines.filter((l) => l.includes('seed pin')).join(' | '));
   ok('B 无 parse err / PANIC', !lines.some((l) => l.includes('parse err') || l.includes('PANIC')));
   const groups = await waitGroups(page);
@@ -189,13 +197,30 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
   if (after) {
     ok('B 盘上 guide 已置顶 / home 已取消置顶', pinOf(after, 'demo_guide') === true && pinOf(after, 'demo_home') === false,
       `guide=${pinOf(after, 'demo_guide')} home=${pinOf(after, 'demo_home')}`);
-    // 完整性：期望 = 夹具只翻两处 pinned，其余逐值不变。
+    // 完整性：期望 = 夹具只翻两处 pinned + guide 的 dg3
+    // 段换回收页新文案（guide refresh 改判，见文件头沿
+    // 革），其余逐值不变。memos 数组序不入对账：写回的
+    // 数组序走应用规范序（demo 种子构造序），基线与本
+    // 线构建实测逐字一致（2026-11-30 双构建对账），内
+    // 容完整性按 id 对齐判——顺序本身另由列表分组断言
+    // 覆盖（置顶组/普通组）。
     const expected = JSON.parse(FIXTURE);
     for (const m of expected.memos) {
-      if (m.id === 'demo_guide') m.pinned = true;
+      if (m.id === 'demo_guide') {
+        m.pinned = true;
+        for (const n of m.doc) {
+          if (n.id === 'dg3') {
+            n.children[0].text = '在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。';
+          }
+        }
+      }
       if (m.id === 'demo_home') m.pinned = false;
     }
-    ok('B 除两处 pinned 外全库逐值不变', deepEq(after, expected));
+    const byIdOrder = (b) => ({
+      ...b,
+      memos: [...b.memos].sort((x, y) => (x.id < y.id ? -1 : 1)),
+    });
+    ok('B 除两处 pinned 与 dg3 文案外全库逐值不变', deepEq(byIdOrder(after), byIdOrder(expected)));
   }
   // boot2：同 context 重载，互换不得再发生。
   await page.goto(BASE, { waitUntil: 'load' }).catch(() => {});
@@ -208,6 +233,7 @@ const pinOf = (backup, id) => (backup.memos.find((m) => m.id === id) || {}).pinn
   const seg2 = lines.slice(startIdx[startIdx.length - 1] ?? 0);
   ok('B boot2 加载成功', seg2.some((l) => l.includes('persisted state applied')));
   ok('B boot2 不再互换（幂等）', !seg2.some((l) => l.includes('seed pin retargeted')));
+  ok('B boot2 不再刷新指南（幂等）', !seg2.some((l) => l.includes('seed guide text refreshed')));
   const persisted2 = await readPersisted(page);
   let after2 = null;
   try { after2 = JSON.parse(persisted2); } catch { after2 = null; }
