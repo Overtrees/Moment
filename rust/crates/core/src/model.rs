@@ -67,7 +67,7 @@ impl std::fmt::Display for Timestamp {
 }
 
 /// 一条笔记。`doc` 是块数组；备忘级字段（layout/deletedAt/
-/// bgColor）已全部类型化（§2.2），未知键不再透传。
+/// bgColor/bgImage）已全部类型化（§2.2），未知键不再透传。
 /// Default 仅供结构体更新语法补齐可选字段（id/时间戳的
 /// 空默认不作真实值使用，构造点恒显式赋值）。
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -92,6 +92,24 @@ pub struct Memo {
     /// 编辑页背景色（原版备忘级 bgColor 字段）。
     #[serde(rename = "bgColor", default, skip_serializing_if = "Option::is_none")]
     pub bg_color: Option<String>,
+    /// 编辑页背景图引用（feat_bg_image_option 方案 A）：
+    /// `{"fileId": …}` 形态——fileId 键使原始 JSON 普查
+    /// （attachment_refs_in_memo_json 全树递归）零改动
+    /// 覆盖：在用时引用保留、定删后同漏斗回收；裸串
+    /// 形态普查不认、禁用。与 bgColor 并存：图在位时
+    /// 图优先、移除图回落颜色/默认（优先级派生在呈现
+    /// 单点，core 只承载、不判读）。
+    #[serde(rename = "bgImage", default, skip_serializing_if = "Option::is_none")]
+    pub bg_image: Option<BgImageRef>,
+}
+
+/// 背景图引用载体：只承载附件 id（与 GalleryEntry
+/// 的 fileId 词汇同族；url 不入——背景图恒为本地
+/// 附件，经选图落盘得 fileId）。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct BgImageRef {
+    #[serde(rename = "fileId", default, skip_serializing_if = "Option::is_none")]
+    pub file_id: Option<String>,
 }
 
 /// 备忘双栏布局锚：`{version, mode, left, right}`——left/right
@@ -262,7 +280,9 @@ impl Memo {
 ///    attachment/imgTextCard/音乐文件行等一切带
 ///    fileId 的块）、gallery/attachment 的
 ///    items 条目内 fileId、旧形顶层 fileId、旧形
-///    children 载体内的 fileId，都收敛于此一条；
+///    children 载体内的 fileId、备忘级 bgImage
+///    背景图引用（`{"fileId": …}` 形态，
+///    feat_bg_image_option），都收敛于此一条；
 /// 2. `items` 数组内的裸字符串条目——gallery 旧
 ///    形条目（归一通道转 {fileId} 对象前的存量
 ///    形态），裸串在 items 内只可能是 fileId。

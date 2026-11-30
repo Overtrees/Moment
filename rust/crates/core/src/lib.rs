@@ -36,6 +36,6 @@ pub use mathml::{
     has_math_syntax, looks_like_math_expression, render_mathml, split_math, MathError, MathSegment,
 };
 pub use model::{
-    attachment_refs_in_memo_json, Attrs, GalleryEntry, Id, Memo, MemoLayout,
-    Node, Timestamp,
+    attachment_refs_in_memo_json, Attrs, BgImageRef, GalleryEntry, Id, Memo,
+    MemoLayout, Node, Timestamp,
 };
