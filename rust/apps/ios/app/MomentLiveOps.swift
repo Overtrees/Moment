@@ -72,18 +72,19 @@ final class MomentLiveOps {
     // ── 可用性 ──────────────────────────────────────
 
     private var activitiesEnabled: Bool {
+        // 16.1 可用性门随部署目标 17.0（2026-
+        // 11-30 裁定）恒真退役；canImport 为
+        // SDK 编译面判据、保留（本文件同式）。
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            return ActivityAuthorizationInfo()
-                .areActivitiesEnabled
-        }
+        return ActivityAuthorizationInfo()
+            .areActivitiesEnabled
         #endif
         return false
     }
 
     private var osSupportsLive: Bool {
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) { return true }
+        return true
         #endif
         return false
     }
@@ -108,47 +109,38 @@ final class MomentLiveOps {
             return nil
         }
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            let attrs = OpsActivityAttributes(
-                opKind: kind, opTitle: title,
-                opDetail: detail)
-            let state = OpsActivityAttributes.ContentState(
-                phase: .running, stepLabel: step, done: 0,
-                total: total, updatedAt: Date())
-            do {
-                // ActivityContent 是 16.2+ API；16.1 走
-                // contentState 旧式（编译实证纠 A 段
-                // 「16.1 起」的版本口径）。
-                let activity: Activity<OpsActivityAttributes>
-                if #available(iOS 16.2, *) {
-                    activity = try Activity.request(
-                        attributes: attrs,
-                        content: ActivityContent(
-                            state: state,
-                            staleDate: Date()
-                                .addingTimeInterval(600)),
-                        pushType: nil)
-                } else {
-                    activity = try Activity.request(
-                        attributes: attrs,
-                        contentState: state,
-                        pushType: nil)
-                }
-                let id = activity.id
-                sessions[id] = Session(
-                    kind: kind, title: title,
-                    lastSentAt: Date(),
-                    lastSentState: (.running, step, 0, total),
-                    pending: nil, flushWork: nil)
-                DiagLog.shared.log(.info,
-                    "OPS live start kind=\(kind.rawValue) "
-                    + "id=\(String(id.prefix(8)))")
-                return id
-            } catch {
-                DiagLog.shared.log(.warn,
-                    "OPS live skip reason=request-failed")
-                return nil
-            }
+        let attrs = OpsActivityAttributes(
+            opKind: kind, opTitle: title,
+            opDetail: detail)
+        let state = OpsActivityAttributes.ContentState(
+            phase: .running, stepLabel: step, done: 0,
+            total: total, updatedAt: Date())
+        do {
+            // 请求走 ActivityContent 形态单点（原
+            // 16.1 contentState 旧式随部署目标
+            // 17.0 退役，2026-11-30 裁定；B38-2
+            // request 计数 2 → 1 随批改判）。
+            let activity = try Activity.request(
+                attributes: attrs,
+                content: ActivityContent(
+                    state: state,
+                    staleDate: Date()
+                        .addingTimeInterval(600)),
+                pushType: nil)
+            let id = activity.id
+            sessions[id] = Session(
+                kind: kind, title: title,
+                lastSentAt: Date(),
+                lastSentState: (.running, step, 0, total),
+                pending: nil, flushWork: nil)
+            DiagLog.shared.log(.info,
+                "OPS live start kind=\(kind.rawValue) "
+                + "id=\(String(id.prefix(8)))")
+            return id
+        } catch {
+            DiagLog.shared.log(.warn,
+                "OPS live skip reason=request-failed")
+            return nil
         }
         #endif
         return nil
@@ -200,25 +192,19 @@ final class MomentLiveOps {
         s.pending = nil
         sessions[id] = s
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            let state = OpsActivityAttributes.ContentState(
-                phase: frame.phase, stepLabel: frame.step,
-                done: frame.done, total: frame.total,
-                updatedAt: Date())
-            Task {
-                for activity in Activity<
-                    OpsActivityAttributes
-                >.activities where activity.id == id {
-                    if #available(iOS 16.2, *) {
-                        await activity.update(
-                            ActivityContent(
-                                state: state,
-                                staleDate: Date()
-                                    .addingTimeInterval(600)))
-                    } else {
-                        await activity.update(using: state)
-                    }
-                }
+        let state = OpsActivityAttributes.ContentState(
+            phase: frame.phase, stepLabel: frame.step,
+            done: frame.done, total: frame.total,
+            updatedAt: Date())
+        Task {
+            for activity in Activity<
+                OpsActivityAttributes
+            >.activities where activity.id == id {
+                await activity.update(
+                    ActivityContent(
+                        state: state,
+                        staleDate: Date()
+                            .addingTimeInterval(600)))
             }
         }
         #endif
@@ -240,33 +226,25 @@ final class MomentLiveOps {
         s.flushWork?.cancel()
         sessions[id] = nil
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            let state = OpsActivityAttributes.ContentState(
-                phase: result.phase, stepLabel: step,
-                done: s.lastSentState?.done ?? 0,
-                total: s.lastSentState?.total,
-                updatedAt: Date())
-            let dismissal: ActivityUIDismissalPolicy =
-                linger.map {
-                    .after(Date().addingTimeInterval($0))
-                } ?? (result == .ok
-                ? .after(Date().addingTimeInterval(15))
-                : .after(Date().addingTimeInterval(600)))
-            Task {
-                for activity in Activity<
-                    OpsActivityAttributes
-                >.activities where activity.id == id {
-                    if #available(iOS 16.2, *) {
-                        await activity.end(
-                            ActivityContent(
-                                state: state, staleDate: nil),
-                            dismissalPolicy: dismissal)
-                    } else {
-                        await activity.end(
-                            using: state,
-                            dismissalPolicy: dismissal)
-                    }
-                }
+        let state = OpsActivityAttributes.ContentState(
+            phase: result.phase, stepLabel: step,
+            done: s.lastSentState?.done ?? 0,
+            total: s.lastSentState?.total,
+            updatedAt: Date())
+        let dismissal: ActivityUIDismissalPolicy =
+            linger.map {
+                .after(Date().addingTimeInterval($0))
+            } ?? (result == .ok
+            ? .after(Date().addingTimeInterval(15))
+            : .after(Date().addingTimeInterval(600)))
+        Task {
+            for activity in Activity<
+                OpsActivityAttributes
+            >.activities where activity.id == id {
+                await activity.end(
+                    ActivityContent(
+                        state: state, staleDate: nil),
+                    dismissalPolicy: dismissal)
             }
         }
         #endif
@@ -351,22 +329,20 @@ final class MomentLiveOps {
     private func adoptBridgeActivity(
         step: String, phase: LiveOpPhase) -> String? {
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            for activity in Activity<
-                OpsActivityAttributes
-            >.activities
-            where activity.attributes.opKind == .bridge {
-                let id = activity.id
-                sessions[id] = Session(
-                    kind: .bridge,
-                    title: activity.attributes.opTitle,
-                    lastSentAt: .distantPast,
-                    lastSentState: nil, pending: nil,
-                    flushWork: nil)
-                update(id: id, step: step, done: 0,
-                       total: nil, phase: phase)
-                return id
-            }
+        for activity in Activity<
+            OpsActivityAttributes
+        >.activities
+        where activity.attributes.opKind == .bridge {
+            let id = activity.id
+            sessions[id] = Session(
+                kind: .bridge,
+                title: activity.attributes.opTitle,
+                lastSentAt: .distantPast,
+                lastSentState: nil, pending: nil,
+                flushWork: nil)
+            update(id: id, step: step, done: 0,
+                   total: nil, phase: phase)
+            return id
         }
         #endif
         return nil
@@ -377,24 +353,22 @@ final class MomentLiveOps {
     private func sweepStaleBridgeActivities(
         step: String, keeping: String?) {
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            for activity in Activity<
-                OpsActivityAttributes
-            >.activities
-            where activity.attributes.opKind == .bridge
-                && activity.id != keeping {
-                let id = activity.id
-                if sessions[id] == nil {
-                    sessions[id] = Session(
-                        kind: .bridge,
-                        title: activity.attributes.opTitle,
-                        lastSentAt: Date(),
-                        lastSentState: nil, pending: nil,
-                        flushWork: nil)
-                }
-                end(id: id, result: .aborted, step: step,
-                    linger: 15)
+        for activity in Activity<
+            OpsActivityAttributes
+        >.activities
+        where activity.attributes.opKind == .bridge
+            && activity.id != keeping {
+            let id = activity.id
+            if sessions[id] == nil {
+                sessions[id] = Session(
+                    kind: .bridge,
+                    title: activity.attributes.opTitle,
+                    lastSentAt: Date(),
+                    lastSentState: nil, pending: nil,
+                    flushWork: nil)
             }
+            end(id: id, result: .aborted, step: step,
+                linger: 15)
         }
         #endif
     }

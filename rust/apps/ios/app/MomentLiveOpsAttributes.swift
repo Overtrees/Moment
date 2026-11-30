@@ -31,7 +31,8 @@ enum LiveOpPhase: String, Codable, Hashable {
 }
 
 #if canImport(ActivityKit)
-@available(iOS 16.1, *)
+// 16.1 可用性标注随部署目标 17.0（2026-
+// 11-30 裁定）退役：类型恒可用。
 struct OpsActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         var phase: LiveOpPhase

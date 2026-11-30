@@ -7467,10 +7467,12 @@ else
   bad "B38-1 桥会话属性形态缺失"
 fi
 # B38-2 复用单栈：Activity.request 只许在封装
-# start 一处两式（16.2 content / 16.1 旧式）——
+# start 一处单式（ActivityContent 形态）——
 # 桥会话不许另起 request；同步段经 start 的
-# kind: .bridge 起。
-if [ "$(grep -c 'Activity.request' "$LIVEOPS")" = 2 ] \
+# kind: .bridge 起。沿革：原 16.2 content /
+# 16.1 旧式两式计数 2，2026-11-30 target 抬
+# 17 退役旧式后改判 1（单点判据不变、更严）。
+if [ "$(grep -c 'Activity.request' "$LIVEOPS")" = 1 ] \
    && has 'kind: .bridge' "$LIVEOPS" \
    && has 'func bridgeLiveSync' "$LIVEOPS"; then
   ok "B38-2 桥实况复用 LiveOps 单栈（request 单点）"
