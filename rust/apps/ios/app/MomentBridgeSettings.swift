@@ -322,11 +322,23 @@ struct BridgeSettingsView: View {
         // （SET-06 抽样）——连接状态/scopes/配对
         // 在位直读协调器；配对/吊销动作本体是
         // 用户显式点按面（人工主），本面不代行。
+        // 返回动作（fix_bridge_return_step4_
+        // adjudicate）：dismiss 即本页 Chrome-
+        // View 返回钮 onBack 本人（同环境值、同
+        // 调用）——场景回根断言经此驱动（产品
+        // 返回路径、单一来源规则）；根面
+        // closeRoute 的 route=nil 直写非产品路
+        // 径（全仓产品码零直写、唯一处即自检锚
+        // 自身），不得作断言级回根驱动，定因
+        // 见该报告。
         .background(UITestAnchor(
             providesFrame: false) {
             UITestSurfaceEntry(
                 id: "settings.bridge", kind: "page",
                 instance: "-",
+                actions: [
+                    "dismiss": { _ in dismiss() },
+                ],
                 state: [
                     "enabled": {
                         bridge.enabled

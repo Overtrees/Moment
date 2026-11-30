@@ -628,6 +628,14 @@ struct SettingsView: View {
         // 构读 + 二级页路由动作（与各 SetRow 点按
         // 同体：直写 nav.route）；语言呈现腿经
         // LangStore 读本面 lang 状态对读。
+        // closeRoute 语义注（fix_bridge_return_
+        // step4_adjudicate）：开页直写与行点按
+        // 同体；关页 nil 直写仅为模型层驱动——
+        // 产品返回恒经目标页返回钮 dismiss（全
+        // 仓产品码无直写 nil 处），断言级回根
+        // 须经目标页面条目的 dismiss 动作驱动
+        // （桥腿 bridgeStep 先例），不得以本动
+        // 作的模型读数冒充呈现回根。
         .background(UITestAnchor(
             providesFrame: false) {
             UITestSurfaceEntry(
