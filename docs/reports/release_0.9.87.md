@@ -145,4 +145,24 @@ hit 等）。
 
 ## 收口附注
 
-（待 tree 冒烟 / 出包 / 推送后补记。）
+- **tree 冒烟 ALL GREEN**（2026-11-30，tree 克隆对 release
+  尖 `4453c213` 实跑 smoke_ios.sh 全量）：cargo test
+  --workspace **302 passed / 0 failed**（tree 复跑实测；
+  冒烟脚本以 pipefail 为门；302 = 301 基线 + 公式线新单
+  测 split_products_preserve_atomic_segs 1）；verify_ios
+  **1003 ✓ / 0 ✗**，组 **[65]–[174] ALL PASS**——[173]
+  BG173 六锁（线 2 扩判 + BG173-6）、[174] FC174 四锁
+  （顺延改判）在类型级构建下全绿；判数与 §二对账预期
+  （993 基线 + 10 新判）逐值一致。
+- **ipa**：12,955,692 B，md5
+  `69018c3f4a416a624c233153b62a23b2`，无 PlugIns；包内
+  实读 0.9.87 / build 114 / com.canopies.moment /
+  MinimumOSVersion 17.0。已落
+  `~/workspace/your_files/Moment-0.9.87.ipa`（拉取后与
+  tree 原文件 md5 逐值一致）。
+- **推送**：组版期间 Web 回收页线先行入 main 并部署
+  （`07d59f29`，生产戳另进 `31d34a597a`、其账见该线报
+  告），故本版以合流笔 `5037213b` 入 main（非快进；两
+  面零交集、core 交集仅 model.rs 注释改判），附本收口
+  笔，PAT 通道推送、ls-remote 核远端尖与本地一致。本
+  版自身无 Web 构建/部署动作。
