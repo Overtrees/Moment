@@ -118,3 +118,33 @@ diag_coverage_census.md（覆盖矩阵 + 缺口归属总表 +
   116→117；设置页关于行 `Text("0.9.90")`（三面普查
   恒等由 verify 版本一致锁守）。
 - ipa / tree 冒烟 / 推送账：见收口附注。
+
+## 收口附注（2026-11-30）
+
+- **tree 冒烟 ALL GREEN**：tree 克隆 worktree reset 至组版
+  尖 `c0bfc36f` 实跑 smoke_ios.sh 全量：cargo test
+  --workspace **312 passed / 0 failed**（22 suites，tree 复跑
+  实测求和核实）；verify_ios **1034 ✓ / 0 ✗**，组 **[65]–[181]
+  ALL PASS**——[180] MD180、[181] DC181 在全量类型检构建下
+  全绿；判数与组版对账预期逐值一致（0.9.89 tree 1026 +
+  MD/DC 增量 8 = 1034）。
+- **首跑两事（如实账）**：① 首轮 cargo 步
+  `bomb_package_imports_via_staging` 红——定因 = /data
+  94% 满 ENOSPC（新 worktree target 落盘压顶所致、非代
+  码问题）：按自决口径清理可再生内容列账（release-0989
+  rust/target 2.0G + 其 app/build 132M + 主克隆
+  rust/target 2.7G，共约 4.8G；未动源码克隆/git 历史/
+  用户数据/钥匙串），单测复跑 ok 后整轮复跑全绿。② 构
+  建步抓出 MD 线声明序错误一处（组版修复笔 `c0bfc36f`：
+  MdTextGroupView 声明序与三调用点同形——该线本地仅
+  parse 级自检未及、tree 全量类型检首跑定点，与 0.9.89
+  骨架线类型误名同型教训），正序后复跑全绿。
+- **ipa**：13,145,094 B，md5
+  `3939517149170d99c104292ef8270d8a`，无 PlugIns；包内实读
+  0.9.90 / build 117 / com.canopies.moment /
+  MinimumOSVersion 17.0。已落
+  `~/workspace/your_files/Moment-0.9.90.ipa`（分片拉取后与
+  tree 原件 md5 双向一致）。
+- **合流与推送**：合流笔 `dbbd121e` 入 main；本附注笔后随
+  main 推送、ls-remote 核一致（推送实绩由组版线回报主线
+  为准）。
