@@ -1,7 +1,8 @@
 // 图像视图族（上帝文件拆分 B16 自 MomentApp.swift 迁出，
 // 纯搬移零行为变更；拆分总图见 docs/reports/
 // plan_godfile_split.md）。ZoomableImageView +
-// ItemImageView（image.item 注册面）+ ImageBlockView +
+// ItemImageView（image.item 注册面）+ MediaEmptyState
+// （媒体空态组合单点）+ ImageBlockView +
 // 选图器族（pickerFileName/PhotoPicker/
 // MultiPhotoPicker）整段迁出。
 import Foundation
@@ -427,6 +428,46 @@ struct ItemImageView: View {
         .onDisappear {
             unregisterFace()
         }
+    }
+}
+
+/// 媒体空态组合单点（fix_image_empty_state_
+/// overlap）：图片类卡块「真空态」（无源可加图）
+/// 的图标 + 状态文案只此一处构成——纵向成组
+/// （图标在上、文案在下，间距 = 媒体几何令牌
+/// MediaGeom.gap）、组级同引 T.textSecondary，
+/// 调用面只供图标/字号/文案/各自 opacity。
+/// 退役的构成：图文卡图区旧形态把图标放占位
+/// 面的 .overlay 居中、文案作 ZStack 直子级
+/// 居中——双层各自独立居中、中心恒重合，图标
+/// 压在文案正中糊成一团（用户 2026-11-30 截
+/// 图实报）；图文行图半旧形态只有图标单层、
+/// 无文案，与卡形态构成不一致（2026-11-29
+/// 门禁裁定的统一空态文案在行形态缺位）。本
+/// 组件使「同位重叠」在构成上不可能：组内元
+/// 素由栈布局纵向排开、无第二条居中通道。断
+/// 言由 verify [144] EO144 锁（构成单点 + 非
+/// 同位机制 + 消费面计数）。
+struct MediaEmptyState: View {
+    let icon: String
+    let iconSize: CGFloat
+    var iconOpacity: Double = 1
+    let text: String
+    let textSize: CGFloat
+    var textOpacity: Double = 1
+
+    var body: some View {
+        VStack(spacing: MediaGeom.gap) {
+            Image(systemName: icon)
+                .font(FontFactory.font(
+                    size: iconSize, weight: .regular))
+                .opacity(iconOpacity)
+            Text(text)
+                .font(FontFactory.font(
+                    size: textSize, weight: .regular))
+                .opacity(textOpacity)
+        }
+        .foregroundStyle(T.textSecondary)
     }
 }
 
