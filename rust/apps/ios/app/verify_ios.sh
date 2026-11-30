@@ -17781,62 +17781,60 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # 隔离单例」（全文件恰一处且在回退支
 # 内），判据强度不变（双形共用构造点
 # 计数锁 = 2）。
+# 急修再改判（fix_settings_tap_dead，
+# 0.9.78 装机实报）：双形形态装机全灭
+# ——设置页几乎所有行点按无呈现（Diag
+# route 写入全落、无一呈现留存，定因见
+# fix_settings_tap_dead.md）；用户已裁
+# target 抬 17 + 回退支退役，落码回
+# body 直挂 item 单份表示、双形 modif-
+# ier 整组删除。本组随之改判：BR126-1
+# 锁直挂形态（body 链内 item 调用 + 转
+# 发绑定、modifier 全文件零残留）、
+# BR126-2 回改「旧形零残留」（派生绑
+# 定 get 计数 = 0）、BR126-3 构造点计
+# 数 2 → 1（直挂单点）；判据强度不变
+# （回植双形/旧形任一恰红，[136] 另锁
+# 注册间接层全仓禁入）。
 BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
 problems = []
-# 目的地段（0.9.78 组版构建门改判后形态）：
-# modifier 段 = SettingsDestinationModi-
-# fier 结构体至下一节头注释；构造段 =
-# SettingsSubPage 至 modifier 结构体。
-mi = sv.find("struct SettingsDestinationModifier")
+# 目的地段（fix_settings_tap_dead 改判
+# 后形态）：body 链段 = struct Settings-
+# View 至 SettingsSubPage 结构体（直挂
+# 调用在此段内）；构造段 = SettingsSub-
+# Page 至备份页节头。
+vi = sv.find("struct SettingsView")
 si = sv.find("struct SettingsSubPage")
-mod = ""
+body = ""
 subp = ""
-if mi < 0 or si < 0:
+if vi < 0 or si < 0 or si < vi:
     problems.append(
-        "BR126-1 dual-form structure missing")
+        "BR126-1 direct-form structure missing")
 else:
-    mj = sv.find("\n// ──", mi)
-    mod = sv[mi:mj if mj > 0 else len(sv)]
-    subp = sv[si:mi if mi > si else len(sv)]
-    if ".modifier(SettingsDestinationModifier(" \
-            not in sv:
+    body = sv[vi:si]
+    sj = sv.find("\n// ──", si)
+    subp = sv[si:sj if sj > 0 else len(sv)]
+    if ".navigationDestination(item: Binding(" \
+            not in body:
         problems.append(
-            "BR126-1 destination call site missing")
-    av = mod.find("if #available(iOS 17.0, *)")
-    it = mod.find(
-        "navigationDestination(item: Binding(")
-    if av < 0 or it < 0 or av > it:
-        problems.append(
-            "BR126-1 item form not availability-"
-            "gated")
-    if "get: { nav.route }" not in mod \
-            or "set: { nav.route = $0 }" not in mod:
+            "BR126-1 destination not directly "
+            "attached in SettingsView body")
+    if "get: { nav.route }" not in body \
+            or "set: { nav.route = $0 }" not in body:
         problems.append(
             "BR126-1 forwarding binding missing")
-# 旧派生绑定形态隔离单例（改判口径）：全
-# 文件恰一处、且位于 modifier 的 iOS 16
-# 回退支（else 之后）；switch 现读 route
-# 全文件零；回退支 nil 兜底 EmptyView 恰
-# 一处同在回退支。
-if sv.count("get: { nav.route != nil }") != 1:
+    if "SettingsDestinationModifier" in sv:
+        problems.append(
+            "BR126-1 modifier indirection residue")
+# 旧派生绑定形态零残留（再改判口径）：全
+# 文件计数 = 0；switch 现读 route 全文件
+# 零（同前）。
+if sv.count("get: { nav.route != nil }") != 0:
     problems.append(
-        "BR126-2 legacy get not quarantined "
-        "singleton")
-elif mod:
-    els = mod.find("} else {")
-    leg = mod.find("get: { nav.route != nil }")
-    if els < 0 or leg < els:
-        problems.append(
-            "BR126-2 legacy get outside fallback "
-            "branch")
-    if mod.count("EmptyView()") != 1 \
-            or mod.find("EmptyView()") < els:
-        problems.append(
-            "BR126-2 fallback nil case not "
-            "quarantined")
+        "BR126-2 legacy derived binding residue")
 if "switch nav.route" in sv:
     problems.append(
         "BR126-2 destination reads route live")
@@ -17856,10 +17854,10 @@ if subp:
             problems.append(
                 "BR126-3 destination page missing: "
                 + page)
-    if mod.count("SettingsSubPage(sub:") != 2:
+    if sv.count("SettingsSubPage(sub:") != 1:
         problems.append(
-            "BR126-3 dual forms must share the "
-            "single construction point")
+            "BR126-3 construction point must be "
+            "the single direct call")
 # 路由迁移打点。
 if '.onChange(of: nav.route?.id ?? "")' not in sv \
         or '"SET route ->"' not in sv \
@@ -17902,7 +17900,7 @@ print("BR126 OK")
 PYEOF
 )
 if [ "$BR126OUT" = "BR126 OK" ]; then
-  ok "BR126-1..6 目的地 item 形态+转发绑定（17+ 可用性门） / 旧派生绑定隔离单例（16 回退支恰一处） / 七页普查恒等（单一构造点） / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
+  ok "BR126-1..6 目的地 body 直挂 item 形态+转发绑定（双形 modifier 零残留） / 旧派生绑定零残留 / 七页普查恒等（直挂单一构造点） / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
 else
   bad "BR126 设置栈呈现形态漂移：$BR126OUT"
 fi
@@ -18512,8 +18510,97 @@ else
   bad "AU132 全面排查 C-4 机制漂移：$AU132OUT"
 fi
 
+echo "[136] 设置目的地注册直挂锁（fix_settings_tap_dead：0.9.78 装机实报设置页几乎所有行点按无呈现急修；组号沿革：[133]–[135] 为 0.9.78 合流改判占用，本组自 [136] 起编）"
+# ST136 口径：0.9.78 的设置目的地注册
+# 经 SettingsDestinationModifier 间接层
+# （ViewModifier 体内 + 可用性条件分支
+# 二选一）后装机全灭——route 写入全落
+# （Diag SET route 逐值在行）而呈现无一
+# 留存；同 App 其余目的地（首页设置推入、
+# 诊断页内目的地）皆 body 直挂、同版无
+# 恙。本组锁注册机制本身（与 [126] 的
+# 表示形态锁分工：[126] 锁 item 单份表
+# 示与七页恒等、本组锁注册位置与间接层
+# 禁入）：ST136-1 全仓普查——任何 View-
+# Modifier 顺从结构体内不得出现 naviga-
+# tionDestination（注册间接层全仓禁
+# 入）；ST136-2 设置 body 链段内目的地
+# 调用恰一且为 item 形、段内无可用性条
+# 件分支；ST136-3 设置文件内 item 形注
+# 册全文件恰一（防第二注册点潜入）。
+# 负对照口径：回植 modifier 包裹恰红
+# ST136-1（且 BR126-1 同红）；目的地改
+# 回派生形恰红 BR126-1/2；body 链内加
+# 可用性分支包裹恰红 ST136-2。定因全
+# 文见报告 fix_settings_tap_dead.md。
+ST136OUT=$(python3 - "$SETVIEWS" <<'PYEOF'
+import glob, os, re, sys
+sv_path = sys.argv[1]
+sv = open(sv_path, encoding="utf-8").read()
+problems = []
+def modifier_spans(text):
+    out = []
+    for m in re.finditer(
+            r"struct\s+\w+\s*:[^{]*ViewModifier",
+            text):
+        i = text.find("{", m.end())
+        if i < 0:
+            continue
+        depth = 0
+        for j in range(i, len(text)):
+            c = text[j]
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    out.append(text[i:j + 1])
+                    break
+    return out
+for path in glob.glob(os.path.join(
+        os.path.dirname(sv_path), "*.swift")):
+    t = open(path, encoding="utf-8").read()
+    for sp in modifier_spans(t):
+        if "navigationDestination" in sp:
+            problems.append(
+                "ST136-1 destination inside "
+                "ViewModifier: "
+                + os.path.basename(path))
+vi = sv.find("struct SettingsView")
+si = sv.find("struct SettingsSubPage")
+if vi < 0 or si < 0 or si < vi:
+    problems.append("ST136-2 settings segment missing")
+else:
+    seg = sv[vi:si]
+    if seg.count("navigationDestination(") != 1 \
+            or "navigationDestination(item:" \
+            not in seg:
+        problems.append(
+            "ST136-2 destination call not single "
+            "item form in body chain")
+    if "#available" in seg:
+        problems.append(
+            "ST136-2 availability branch in "
+            "settings body chain")
+if sv.count(
+        "navigationDestination(item: Binding(") != 1:
+    problems.append(
+        "ST136-3 destination registration not "
+        "singleton")
+if problems:
+    print("ST136 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("ST136 OK")
+PYEOF
+)
+if [ "$ST136OUT" = "ST136 OK" ]; then
+  ok "ST136-1..3 目的地注册间接层全仓禁入（ViewModifier 体内零） / 设置 body 链直挂恰一且 item 形、无可用性分支 / 设置文件注册单点"
+else
+  bad "ST136 设置目的地注册机制漂移：$ST136OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136])"; else echo "FAIL"; exit 1; fi

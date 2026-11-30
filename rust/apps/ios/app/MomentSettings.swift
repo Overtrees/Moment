@@ -570,8 +570,31 @@ struct SettingsView: View {
         // BR126-2 改判为旧形隔离单例锁（回退
         // 支恰一处）。target 抬 17 与否属产品
         // 裁定、不在本批。
-        .modifier(SettingsDestinationModifier(
-            nav: nav, library: library))
+        // 急修再改判（fix_settings_tap_dead，
+        // 0.9.78 装机实报）：双形形态装机全
+        // 灭——设置页几乎所有行点按无呈现
+        // （Diag 实证 route 写入全落、1 秒内
+        // 连写四值而无一呈现留存；文字大小
+        // 行内展开同窗正常，命中面无恙）；
+        // 缺陷专栖「目的地注册经 ViewModi-
+        // fier 间接层 + 可用性条件分支」
+        // 这一全 App 唯一形态（其余目的地皆
+        // body 直挂）。用户 2026-11-30 已裁
+        // target 抬 17 + 回退支退役——本笔
+        // 先行：目的地回 body 直挂 item 单份
+        // 表示（桥线根治原形），双形 modif-
+        // ier 与 16 回退支整组删除（构建面
+        // target 抬升由 chore/ios-target-17
+        // 线同批承接，衔接账见报告）。行为
+        // 等价：七页本体/转场/写入点不变，
+        // 目标页构造仍收 SettingsSubPage
+        // 单点。
+        .navigationDestination(item: Binding(
+            get: { nav.route },
+            set: { nav.route = $0 })) { sub in
+            SettingsSubPage(sub: sub,
+                            library: library)
+        }
         // 路由迁移打点（同批）：回根判读须分
         // 「写 nil 未落」与「写已落而呈现未
         // 退」——前两轮红格皆因缺此行只能定层
@@ -651,8 +674,9 @@ struct SettingsView: View {
 }
 
 // 设置二级页单一构造点（0.9.78 组版构建门
-// 改判）：呈现双形的目标页构造收此一处，
-// 七页本体与原 switch 逐项同序同体。
+// 改判立、fix_settings_tap_dead 沿用）：目
+// 的地直挂形态的目标页构造收此一处，七页
+// 本体与原 switch 逐项同序同体。
 private struct SettingsSubPage: View {
     let sub: SettingsView.Sub
     let library: Library
@@ -673,41 +697,6 @@ private struct SettingsSubPage: View {
             WeatherView()
         case .permissions:
             PermissionsView()
-        }
-    }
-}
-
-// 设置目的地可用性双形（同上）：iOS 17+
-// item 单份表示（fix_settings_bridge_
-// return_step4 根治形态）；iOS 16 回退旧
-// isPresented 派生形（构建 target 16.0 的
-// 兼容支、BR126-2 隔离单例锁此一处）。
-private struct SettingsDestinationModifier:
-    ViewModifier {
-    let nav: SettingsView.SettingsNav
-    let library: Library
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 17.0, *) {
-            content.navigationDestination(item: Binding(
-                get: { nav.route },
-                set: { nav.route = $0 })) { sub in
-                SettingsSubPage(sub: sub,
-                                library: library)
-            }
-        } else {
-            content.navigationDestination(
-                isPresented: Binding(
-                    get: { nav.route != nil },
-                    set: { if !$0 { nav.route = nil } })) {
-                if let sub = nav.route {
-                    SettingsSubPage(sub: sub,
-                                    library: library)
-                } else {
-                    EmptyView()
-                }
-            }
         }
     }
 }
