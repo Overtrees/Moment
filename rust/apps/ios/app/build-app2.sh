@@ -74,6 +74,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/moment_ffi.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -132,6 +133,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/app.o"
 # 0.9.45 自救批拆分文件（拒绝上帝文件）：各自以
 # -primary-file 出一个 .o，其余全部 Swift 文件作
@@ -197,6 +199,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/launch.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -255,6 +258,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/ops.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -314,6 +318,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/rescue.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -372,6 +377,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/drag.o"
 # MCP 桥六文件（M1，plan_app_mcp_bridge.md §9.2）：
 # 同拆分例，各自以 -primary-file 出一个 .o。
@@ -432,6 +438,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_protocol.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -490,6 +497,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_transport.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -549,6 +557,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -608,6 +617,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_tools.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -666,6 +676,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_ops.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -724,6 +735,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_settings.o"
 # 编辑器转场宿主（0.9.50 呈现重构）：同拆分例，
 # 以 -primary-file 出 transition.o。
@@ -784,6 +796,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/transition.o"
 # U1 批新文件（UI 自检驱动 / 标题字段 representable /
 # 落点映射纯函数）：同拆分例，各自以 -primary-file
@@ -846,6 +859,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_uitest.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -905,6 +919,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/title_field.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -963,6 +978,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/title_caret.o"
 # 权限/实况批新文件（LiveOps 封装 / 实况共享属性）：
 # 同拆分例，各自以 -primary-file 出一个 .o；其余
@@ -1024,6 +1040,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/liveops.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1082,6 +1099,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/liveops_attr.o"
 # M3a 批新文件（桥场景库/引擎/journal/量测解析）：
 # 同拆分例，以 -primary-file 出一个 .o；其余 18
@@ -1143,6 +1161,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_scenarios.o"
 # 配对二维码批新文件（配对页 URL → 二维码图纯函
 # 数）：同拆分例，以 -primary-file 出一个 .o；其
@@ -1204,6 +1223,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_qr.o"
 # 快照恢复批新文件（M3 backup_restore_snapshot
 # 工具本体 BridgeBackupTools）：同拆分例，以
@@ -1266,6 +1286,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_restore.o"
 # SVG 光栅化批新文件（解码漏斗 SVG 内容嗅探分
 # 流 / 离屏 WKWebView 光栅化）：同拆分例，以
@@ -1328,6 +1349,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/svg_raster.o"
 # 权限中心批新文件（权限状态真读 / 请求分发 /
 # 本地网络探针 / 权限页）：同拆分例，以
@@ -1390,6 +1412,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/permissions.o"
 # 字体工厂批新文件（fix_dynamic_type_follow：类
 # 别中枢 FontHub + 缩放工厂 FontFactory）：同拆
@@ -1452,6 +1475,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/font_factory.o"
 # E2 撤销体系新文件（impl_editor_undo_e2：撤销
 # 历史纯状态机 UndoHistoryCore）：同拆分例，以
@@ -1514,6 +1538,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/undo.o"
 # 待删集决策核心新文件（fix_consecutive_delete_crash：PendingDeletionCore 纯状态机）：同拆分例，以
 # -primary-file 出一个 .o；其余各遍已把它作次级
@@ -1575,6 +1600,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/pendingdeletion.o"
 # 回收页新文件（feat_recycle_bin：RecycleBinView 设置二级页）：同拆分例，以
 # -primary-file 出一个 .o；其余各遍已把它作次级
@@ -1635,6 +1661,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/recyclebin.o"
 # F-09 一期跨块选区新文件（impl_cross_block_
 # selection_p1：纯核心 MomentXSel + 桥接层
@@ -1697,6 +1725,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/xsel.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1755,6 +1784,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/xsel_bridge.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -1813,6 +1843,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/imageload.o"
 # 图区点按单点拆分文件（fix_image_area_tap_
 # matrix 立）：primary 一遍。
@@ -1873,6 +1904,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/imageface.o"
 # 限高内滚面单点拆分文件（fix_bridge_
 # calls_safearea 立）：primary 一遍。
@@ -1933,6 +1965,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/capped_scroll.o"
 # 天气服务拆分文件（refactor_godfile_split
 # 第一步立）：primary 一遍。
@@ -1993,6 +2026,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/weather.o"
 # 文字大小行内展开拆分文件（feat_text_size
 # 立）：primary 一遍。
@@ -2053,6 +2087,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/textsize.o"
 # 导出族拆分文件（refactor_godfile_split
 # B2 立）：primary 一遍。
@@ -2113,6 +2148,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/export.o"
 # 视频族拆分文件（refactor_godfile_split
 # B3 立）：primary 一遍。
@@ -2173,6 +2209,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/video.o"
 # 图片页拆分文件（refactor_godfile_split
 # B3 立）：primary 一遍。
@@ -2233,6 +2270,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/imgpage.o"
 # 诊断管线拆分文件（refactor_godfile_split
 # B4 立）：primary 一遍。
@@ -2293,6 +2331,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/diag.o"
 # 诊断页拆分文件（refactor_godfile_split
 # B4 立）：primary 一遍。
@@ -2353,6 +2392,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/diagview.o"
 # 行内标记拆分文件（refactor_godfile_split
 # B5 立）：primary 一遍。
@@ -2413,6 +2453,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/marks.o"
 # 语言拆分文件（refactor_godfile_split
 # B5 立）：primary 一遍。
@@ -2473,6 +2514,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/lang.o"
 # 媒体解码拆分文件（refactor_godfile_split
 # B6 立）：primary 一遍。
@@ -2533,6 +2575,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/mediadecode.o"
 # 令牌与玻璃拆分文件（refactor_godfile_split
 # B7 立）：primary 一遍。
@@ -2593,6 +2636,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/tokens.o"
 # MD 渲染拆分文件（refactor_godfile_split
 # B8 立）：primary 一遍。
@@ -2653,6 +2697,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/mdviews.o"
 # 块视图余族拆分文件（refactor_godfile_split
 # B9 立）：primary 一遍。
@@ -2713,6 +2758,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/blockviews.o"
 # 编辑器文本族拆分文件（refactor_godfile_split
 # B10 立）：primary 一遍。
@@ -2773,6 +2819,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/editortext.o"
 # 开屏独立承载拆分文件（fix_statusbar_dynamic
 # 立）：primary 一遍。（状态栏采样两文件的
@@ -2835,6 +2882,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/settings.o"
 # 数据层拆分文件（refactor_godfile_split
 # B12 立）：primary 一遍。
@@ -2895,6 +2943,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/library.o"
 # 编辑器视图拆分文件（refactor_godfile_split
 # B13 立）：primary 一遍。
@@ -2955,6 +3004,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/editorview.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3013,6 +3063,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/editormodel.o"
 # 图标集单源文件（图标批 refactor/icons-single-
 # source 立）：primary 一遍。
@@ -3072,6 +3123,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$HERE/MomentIcons.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   "$HERE/MomentImageViews.swift" \
   $COMMON -o "$OUT/icons.o"
 # 首页族文件（上帝文件拆分 B15 立）：primary 一遍。
@@ -3131,6 +3183,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentHome.swift" \
   $COMMON -o "$OUT/home.o"
 # 首页行集派生核心（fix_single_delete_crash 立）：primary 一遍。
@@ -3157,6 +3210,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -3189,8 +3243,69 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentHomeRows.swift" \
   $COMMON -o "$OUT/homerows.o"
+# 头像长按识别拆分文件（fix_avatar_longpress_dead 立）：同拆分例，以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  -primary-file "$HERE/MomentAvatarPress.swift" \
+  $COMMON -o "$OUT/avatarpress.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
@@ -3247,6 +3362,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentImageViews.swift" \
   $COMMON -o "$OUT/imgviews.o"
 # 开屏独立承载拆分文件（fix_statusbar_dynamic
@@ -3310,6 +3426,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/splash_host.o"
 # 入树等待共享工具新文件（补丁债偿还批一 A-5：
 # ViewTreeWait 逐帧复查单点）：同拆分例，以
@@ -3372,6 +3489,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/treewait.o"
 # 块型分类表新文件（补丁债偿还批二 A-3/A-2：
 # BlockKind 分类表 + CardFace 面型派生）：同拆
@@ -3434,6 +3552,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/blockkind.o"
 # 状态栏判定引擎新文件（impl_statusbar_native_
 # adaptation：相对明度判定 + 去抖/驻留/淡变状
@@ -3496,6 +3615,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/statusbar_engine.o"
 # 状态栏根容器新文件（impl_statusbar_native_
 # adaptation：全应用唯一状态栏回答者）：同拆
@@ -3558,6 +3678,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/statusbar_root.o"
 # 状态栏像素保底新文件（impl_statusbar_native_
 # adaptation：CGImage 点取 / CALayer 离屏 /
@@ -3620,6 +3741,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/statusbar_pixel.o"
 echo "objects ok"
 
@@ -3670,6 +3792,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/icons.o" \
   "$OUT/home.o" \
   "$OUT/homerows.o" \
+  "$OUT/avatarpress.o" \
   "$OUT/imgviews.o" \
   "$OUT/splash_host.o" "$OUT/treewait.o" \
   "$OUT/blockkind.o" \

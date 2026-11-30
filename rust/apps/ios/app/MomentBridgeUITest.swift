@@ -1040,6 +1040,26 @@ final class UITestDriver {
                 steps: UITestScenarioCardEditChrome
                     .steps),
             UITestScenarioDef(
+                name: "avatar_longpress_gate",
+                fixture: .blocks,
+                grades: grades(
+                    "fix_avatar_longpress_dead："
+                    + "头像门禁全链——常态点按 "
+                    + "gated/长按进入（与 UIKit "
+                    + "识别器 .began 同体 "
+                    + "avatarLongPressFired）/蓝"
+                    + "环与哨兵回读/收尾窗后点按"
+                    + "达选图器呈现旗/点他行退出"
+                    + "/复归 gated，注册面 "
+                    + "proven；手指在真实触摸下"
+                    + "的识别器 began 投递不在证"
+                    + "据面——由识别器全程 Diag "
+                    + "打点（EDIT avatar press "
+                    + "target/state 行）+ 真机终"
+                    + "判覆盖。"),
+                steps: UITestScenarioAvatarGate
+                    .steps),
+            UITestScenarioDef(
                 name: "settings_surface_roundtrip",
                 fixture: .title,
                 grades: grades(
@@ -9715,6 +9735,274 @@ enum UITestScenarioCardEditChrome {
                             done(out)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+// ── avatar_longpress_gate ──
+// fix_avatar_longpress_dead：头像加图门禁全链
+// 的状态机证据面。常态点按 gated（与钮本体
+// 同体 avatarTapAction）→ 长按进入（与 UIKit
+// 识别器 .began 同体 avatarLongPressFired）→
+// 蓝环/哨兵回读 → 收尾窗过后点按达选图器呈
+// 现旗（夹具无自定义头像 → picker 面）→
+// dismiss 收面 → 点段落行退出汇聚 → 再点按
+// 复归 gated。手指物理投递（真实触摸下识别
+// 器 began）不在本景证据面，归识别器 Diag
+// 打点 + 真机终判（grades 注）。
+
+enum UITestScenarioAvatarGate {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func avatar(
+        _ ctx: UITestRunContext)
+        -> UITestSurfaceEntry? {
+        ctx.surface("editor.avatar")
+    }
+
+    static func aState(
+        _ ctx: UITestRunContext,
+        _ key: String) -> String? {
+        avatar(ctx)?.state[key]?()
+    }
+
+    static func viewState(
+        _ key: String) -> String? {
+        UITestRegistry.shared.entry(
+            id: "editor.view", instance: "-")?
+            .state[key]?()
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            gatedTapStep(),
+            longPressEnterStep(),
+            pickerTapStep(),
+            exitAndRegateStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 常态点按：只记 gated 行、不开任何换图
+    /// 面、不进编辑态。
+    static func gatedTapStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "avatar tap gated in normal state") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let av = avatar(ctx) else {
+                out.ok = false
+                out.note = "surface_missing: "
+                    + "editor.avatar"
+                done(out)
+                return
+            }
+            av.actions["tap"]?(nil)
+            ctx.waitDiag(
+                pattern: "EDIT avatar tap gated",
+                timeoutMs: 5000) { lines in
+                out.assertions.append(a(
+                    "gated_diag", !lines.isEmpty,
+                    "EDIT avatar tap gated x1",
+                    lines.first?.text ?? "none"))
+                out.assertions.append(a(
+                    "no_picker_when_gated",
+                    aState(ctx, "picker") == "off"
+                        && aState(ctx, "choice")
+                            == "off",
+                    "picker/choice off",
+                    "picker="
+                        + (aState(ctx, "picker")
+                           ?? "none")
+                        + " choice="
+                        + (aState(ctx, "choice")
+                           ?? "none")))
+                out.assertions.append(a(
+                    "not_editing",
+                    aState(ctx, "editing") == "off",
+                    "editing off",
+                    aState(ctx, "editing") ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 长按进入：哨兵入状态机、蓝环在席、enter
+    /// Diag 行在窗内。
+    static func longPressEnterStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "avatar long press enters edit "
+                + "state") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let av = avatar(ctx) else {
+                out.ok = false
+                out.note = "surface_missing: "
+                    + "editor.avatar"
+                done(out)
+                return
+            }
+            av.actions["longPress"]?(nil)
+            ctx.waitState(
+                surface: "editor.avatar",
+                key: "editing", equals: "on",
+                timeoutMs: 5000) { ok, actual in
+                out.assertions.append(a(
+                    "editing_on", ok, "on",
+                    actual ?? "none"))
+                out.assertions.append(a(
+                    "stroke_on",
+                    aState(ctx, "stroke") == "on",
+                    "on",
+                    aState(ctx, "stroke") ?? "none"))
+                out.assertions.append(a(
+                    "sentinel_in_view_state",
+                    viewState("cardEditBlockId")
+                        == EditorModel.avatarEditId,
+                    EditorModel.avatarEditId,
+                    viewState("cardEditBlockId")
+                        ?? "none"))
+                ctx.waitDiag(
+                    pattern: "EDIT card edit enter "
+                        + "__avatar__",
+                    timeoutMs: 2000) { lines in
+                    out.assertions.append(a(
+                        "enter_diag", !lines.isEmpty,
+                        "enter line x1",
+                        lines.first?.text ?? "none"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            }
+        }
+    }
+
+    /// 编辑态点按达选图器：先等收尾抬手窗
+    /// （0.3s）落定（窗内点按按设计被吞、本
+    /// 步不与之相争），再点按断言 picker 呈
+    /// 现旗、choice 不起（夹具无自定义头像）。
+    static func pickerTapStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "tap in edit state opens picker") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let av = avatar(ctx) else {
+                out.ok = false
+                out.note = "surface_missing: "
+                    + "editor.avatar"
+                done(out)
+                return
+            }
+            ctx.poll(timeoutMs: 5000) {
+                aState(ctx, "tail") == "off"
+            } done: { tailOff in
+                out.assertions.append(a(
+                    "tail_window_passed", tailOff,
+                    "tail off",
+                    aState(ctx, "tail") ?? "none"))
+                guard tailOff else {
+                    out.ok = false
+                    done(out)
+                    return
+                }
+                av.actions["tap"]?(nil)
+                ctx.waitState(
+                    surface: "editor.avatar",
+                    key: "picker", equals: "on",
+                    timeoutMs: 5000) { ok, actual in
+                    out.assertions.append(a(
+                        "picker_presented", ok, "on",
+                        actual ?? "none"))
+                    out.assertions.append(a(
+                        "choice_not_presented",
+                        aState(ctx, "choice") == "off",
+                        "off",
+                        aState(ctx, "choice")
+                            ?? "none"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            }
+        }
+    }
+
+    /// 退出与复归：dismiss 收选图面 → 点段落
+    /// 行（与行 simultaneousGesture 同体
+    /// noteRowTap）退出编辑态 → 再点按头像复
+    /// 归 gated、换图面不起。
+    static func exitAndRegateStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "exit via row tap + tap gated "
+                + "again") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let av = avatar(ctx),
+                  let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let para = ed.blocks.first(
+                    where: { $0.type == "paragraph" })?
+                    .id,
+                  let row = UITestRegistry.shared
+                    .entry(id: "editor.blockRow",
+                           instance: para)
+            else {
+                out.ok = false
+                out.note = "fixture paragraph/avatar "
+                    + "missing"
+                done(out)
+                return
+            }
+            av.actions["dismiss"]?(nil)
+            out.assertions.append(a(
+                "picker_dismissed",
+                aState(ctx, "picker") == "off",
+                "off",
+                aState(ctx, "picker") ?? "none"))
+            row.actions["tap"]?(nil)
+            ctx.waitState(
+                surface: "editor.avatar",
+                key: "editing", equals: "off",
+                timeoutMs: 5000) { ok, actual in
+                out.assertions.append(a(
+                    "exited_via_row_tap", ok, "off",
+                    actual ?? "none"))
+                av.actions["tap"]?(nil)
+                ctx.waitDiag(
+                    pattern: "EDIT avatar tap gated",
+                    timeoutMs: 5000) { lines in
+                    out.assertions.append(a(
+                        "gated_again", !lines.isEmpty,
+                        "EDIT avatar tap gated x1",
+                        lines.first?.text ?? "none"))
+                    out.assertions.append(a(
+                        "picker_stays_off",
+                        aState(ctx, "picker") == "off"
+                            && aState(ctx, "choice")
+                                == "off",
+                        "picker/choice off",
+                        "picker="
+                            + (aState(ctx, "picker")
+                               ?? "none")))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
                 }
             }
         }
