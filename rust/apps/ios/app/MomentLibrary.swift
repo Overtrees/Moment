@@ -1762,7 +1762,13 @@ final class Library: ObservableObject {
     /// 口径见 storage reclaim_orphans_tx）；
     /// 本函数收口回收的端侧账：派生缩略图
     /// （MediaThumbStore 同 fid）随源一并清、
-    /// 回收件数/字节数记 Diag 行、扫描未成
+    /// 名册/类型注册表缓存（attachmentNames /
+    /// attachmentTypes）按回收 id 集同摘（磁
+    /// 盘清单条目已在事务内摘除，端侧缓存是其
+    /// 会话镜像，不摘则会话内持续报已回收附
+    /// 件 present——fix_gc_scene_step5_
+    /// adjudicate 定界的产品面残留）、回收
+    /// 件数/字节数记 Diag 行、扫描未成
     /// （skipped）记 warn 留待下次定删。定删
     /// 唯一漏斗 commitPendingDeletion 经此点
     /// 落盘（回收页删除/清空、桥永删、场景清
@@ -1781,8 +1787,23 @@ final class Library: ObservableObject {
                 + "（引用扫描未成，孤儿保留"
                 + "待下次定删）")
         } else if r.count > 0 {
+            // 端侧派生/注册面随回收 id 集同摘：
+            // 缩略图磁盘缓存 + 名册/类型注册表
+            // 内存缓存（摘除键严格等于 FFI 回
+            // 串的实回收集——skipped 时回收未
+            // 发生、零摘除，保留待下次定删）。
+            var registryChanged = false
             for fid in r.ids {
                 MediaThumbStore.remove(fid: fid)
+                if attachmentNames.removeValue(forKey: fid) != nil {
+                    registryChanged = true
+                }
+                if attachmentTypes.removeValue(forKey: fid) != nil {
+                    registryChanged = true
+                }
+            }
+            if registryChanged {
+                touchManifest()
             }
             DiagLog.shared.log(.info,
                 "ATTACH reclaim memo=\(id) "
@@ -2172,7 +2193,9 @@ final class Library: ObservableObject {
 
     /// 附件清单文件名表缓存（fid → 真实文件名）：清
     /// 单是文件名的唯一真值源（Web 口径），load 时经
-    /// FFI 拉全表、put 成功后同步增补。
+    /// FFI 拉全表、put 成功后同步增补、定删回收时经
+    /// 漏斗收口点按实回收集同摘（fix_gc_scene_
+    /// step5_adjudicate）。
     @Published var attachmentNames: [String: String] = [:]
 
     func refreshAttachmentNames() {
