@@ -1292,12 +1292,23 @@ final class EditorModel: ObservableObject {
             utf16Offset: range.location + range.length)
         // 快照经惰性工厂传入：窗内合并的逐键馈入
         // 不求值（不付全量快照 + 规范序列化成本）。
+        // 编辑后选区（fix_undo_step7_adjudicate）：
+        // 本键落定后的光标 = 替换起点 + 插入文本
+        // 字符数（字符口径，与 sel 同面）——随守卫
+        // 条目记入 selAfter，重做恢复据此落点，不
+        // 再依赖撤销时刻的实时选区抓取（无抓取时
+        // 旧形态走兜底 @0，真机实证重做后光标落
+        // 开头）。
         let r = history.noteTextWillChange(
             entry: { let s = snapshot()
                      return (s, snapshotKey(s)) },
             sel: UndoSel(blockId: blockId,
                          location: loc,
                          length: end - loc),
+            selAfter: UndoSel(
+                blockId: blockId,
+                location: loc + replacement.count,
+                length: 0),
             now: ProcessInfo.processInfo.systemUptime,
             breaksBurst: range.length > 0
                 && !replacement.isEmpty)
