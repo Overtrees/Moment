@@ -42,12 +42,67 @@ struct UndoSel: Equatable {
 /// 头）；改由条目记录传递后，重做落点由编辑事
 /// 实决定、与调用情境无关，实时抓取降为无记
 /// 录时的兜底（结构 op 等未提供 selAfter 者）。
+/// 沿革（fix_redo_caret_real_path，0.9.81 真
+/// 机复报）：记录传递在场景路径全过、真实路径
+/// 仍落 @1——真实馈入面见到的可能只是组字会
+/// 话开头的单字符碎片（selAfter=1 被忠实记
+/// 录、忠实传递），整行提交不经馈入面、记录
+/// 无从修正。故重做落点改以步进时刻的载荷差
+/// 分派生为首选（见 UndoDerivedSels），本记
+/// 录面降为派生不可得时的第二顺位；sel（编
+/// 辑前选区）一面不动——碎片馈入的 range 恰
+/// 是编辑起点真值、步 5 选区恢复定案所锁。
 struct UndoEntry<Payload> {
     var payload: Payload
     var key: String
     var sel: UndoSel?
     var selAfter: UndoSel? = nil
     var selBefore: UndoSel? = nil
+}
+
+/// 步进落点派生对（fix_redo_caret_real_path 重
+/// 构）：由载荷前后态的文本差分算出——before =
+/// 前态内变更区间的选区、after = 后态内变更区
+/// 间之末的光标。派生与忠实馈入记录逐值等价
+/// （before == 馈入 sel 的被替换范围、after ==
+/// selAfter 的「替换起点 + 插入字符数」），但
+/// 不依赖馈入面是否见过这次编辑：真实路径上
+/// 决定性的文本变更（拼音组字提交）只经
+/// didChange 入模型、根本不经 shouldChange 馈
+/// 入面，存储偏移至多是组字会话开头一个单字
+/// 符碎片的落点（0.9.81 真机实证：整行重做落
+/// @1）——落点改由条目的 after 态在步进时刻
+/// 派生，存储记录与实时抓取依次降为兜底。
+struct UndoDerivedSels {
+    var before: UndoSel?
+    var after: UndoSel?
+}
+
+/// 单文本单元前后态 → 派生落点对（纯函数）：
+/// 公共前缀 p 与公共后缀 s（字符口径）之外的
+/// 区间即本次编辑的变更区间。两态相等 → 无文
+/// 本编辑 → nil（落点不由文本事实决定、交回
+/// 记录面裁量）。
+func undoDerivedSels(blockId: String,
+                     before: String,
+                     after: String) -> UndoDerivedSels? {
+    if before == after { return nil }
+    let b = Array(before), a = Array(after)
+    let m = min(b.count, a.count)
+    var p = 0
+    while p < m, b[p] == a[p] { p += 1 }
+    var s = 0
+    while s < m - p,
+          b[b.count - 1 - s] == a[a.count - 1 - s] {
+        s += 1
+    }
+    return UndoDerivedSels(
+        before: UndoSel(blockId: blockId,
+                        location: p,
+                        length: b.count - s - p),
+        after: UndoSel(blockId: blockId,
+                       location: a.count - s,
+                       length: 0))
 }
 
 /// 馈入结果（Diag 与调用方分流用）。
@@ -87,6 +142,19 @@ struct UndoHistoryCore<Payload> {
     /// （EditorModel）承接；nil = 不记（宿主测试
     /// 捕获本出口断言分支事件序列）。
     var eventSink: ((String) -> Void)?
+
+    /// 步进落点派生面（fix_redo_caret_real_
+    /// path）：宿主注入的载荷差分器——入参为
+    /// （变更前载荷, 变更后载荷)，返回后态内
+    /// 的落点（重做方向）；nil = 本步进不可由
+    /// 文本事实派生（结构变更/多单元变更等），
+    /// 落点交回存储记录 → 实时抓取的既有次序。
+    /// performUndo 在步进时刻以（被弹条目载
+    /// 荷, 当前载荷）调用：两态同在手边、差分
+    /// 即编辑事实本身，与编辑是否经馈入面到达
+    /// 无关（组字提交不经馈入面、其整行变更仍
+    /// 在两态之间完整可见）。
+    var selDeriver: ((Payload, Payload) -> UndoSel?)?
 
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
@@ -276,16 +344,32 @@ struct UndoHistoryCore<Payload> {
             }
             return nil
         }
-        // 重做条目的 sel 取被弹条目记录的编辑后
-        // 选区（selAfter）——当前态正是该编辑的产
-        // 物态，其选区由编辑事实算定；实时抓取
-        // （currentSel）只在无记录时兜底。selBefore
-        // 转存被弹条目的 sel，供 performRedo 把当
-        // 前态压回撤销栈时仍按记录落点（往返对称，
-        // 不再依赖重做时刻的实时抓取）。
+        // 重做条目的 sel = 本步进的后态落点，
+        // 取值次序（fix_redo_caret_real_path 重
+        // 构）：① 步进时刻以（被弹条目载荷, 当
+        // 前载荷）差分派生（selDeriver）——当前
+        // 态正是该编辑的产物态，差分即编辑事实，
+        // 组字提交等不经馈入面的变更同样成立；
+        // ② 被弹条目记录的编辑后选区（selAfter，
+        // [155] 记录传递）——派生不可得（结构/
+        // 多单元变更）时的记录面；③ 实时抓取
+        // （currentSel）——旧兜底。0.9.81 真机
+        // 实证存储面单独作主不可靠：真实馈入可
+        // 能只见组字会话开头的单字符碎片（sel-
+        // After=1），整行提交在其后静默入模型。
+        // selBefore 转存被弹条目的 sel，供
+        // performRedo 把当前态压回撤销栈时仍按
+        // 记录落点（往返对称，不再依赖重做时刻
+        // 的实时抓取）。
+        let derivedAfter = selDeriver?(target.payload,
+                                       currentPayload)
+        if derivedAfter != nil {
+            eventSink?("derive side=undo")
+        }
         appendRedo(UndoEntry(payload: currentPayload,
                              key: currentKey,
-                             sel: target.selAfter
+                             sel: derivedAfter
+                                 ?? target.selAfter
                                  ?? currentSel,
                              selBefore: target.sel))
         breakChain()
