@@ -115,6 +115,23 @@ struct BridgeLiveScheduler {
         return .end(reason: .sessionEnd)
     }
 
+    /// 系统侧结束（用户在锁屏/灵动岛划掉、或
+    /// 系统回收/到时收走）：活动已不在系统面，
+    /// 壳层经状态观察调此清账——在位账清零
+    /// （在飞计数不动：在飞工作的收尾照常走
+    /// workEnded，其后续新工作因 active=false
+    /// 重新 start——唤醒语义不因被划掉而死）。
+    /// 返回是否确曾在位（壳层据此记账：自家
+    /// end 的状态回声到达时已不在位、恒 false，
+    /// 不重复记行）。
+    @discardableResult
+    mutating func externalEnded() -> Bool {
+        guard active else { return false }
+        active = false
+        lastWorkEndAt = nil
+        return true
+    }
+
     /// 启动清扫裁定：现存桥活动 id 全集 × 本会
     /// 话调度在管 id 集 → 应结束集（在管者豁
     /// 免——本会话自有活动不被误扫）。启动时在
