@@ -242,7 +242,6 @@ struct MdTextGroupView: UIViewRepresentable {
     var attr: NSAttributedString
     var interactive: Bool
     var textColor: UIColor = T.textMainUI
-    var onOpenURL: (URL) -> OpenURLAction.Result
     /// 呈现判读面归属块（行面 display 键的数据
     /// 源）；nil = 不入册（无块归属的组）。
     var displayBlockId: String? = nil
@@ -250,6 +249,13 @@ struct MdTextGroupView: UIViewRepresentable {
     /// 归因构建）；仅含公式的组传入，非 nil 即
     /// 订阅 store——Coordinator 据此换串。
     var mathRebuild: (() -> NSAttributedString)? = nil
+    // 声明序与全部调用点同形（onOpenURL 末位）：
+    // 本线三调用点（段落组/表头/表体）皆以
+    // displayBlockId/mathRebuild 在前、onOpenURL
+    // 收尾传入——0.9.90 组版 tree 全量类型检首跑
+    // 抓出声明序不一致（本线本地仅 parse 级自检
+    // 未及），声明移位收口、行为等价。
+    var onOpenURL: (URL) -> OpenURLAction.Result
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
