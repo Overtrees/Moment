@@ -119,6 +119,17 @@ enum StatusBarPixel {
     /// (.degenerate)、上下文失败回 .failed(.crop)。
     static func bandStrip(layer: CALayer, bandH: CGFloat)
         -> StatusBarPixelOutcome {
+        // sbSample 桶（fix_home_scroll_perf 量
+        // 测）：一次带采样全程（离屏渲染 + 像素
+        // 归约）的主线程占用入桶——只量不改，采
+        // 样语义与节流口径逐字不动。
+        let sampleT0 = CFAbsoluteTimeGetCurrent()
+        defer {
+            ScrollPerfBuckets.add(
+                "sbSample",
+                seconds: CFAbsoluteTimeGetCurrent()
+                    - sampleT0)
+        }
         let w = layer.bounds.width
         guard w >= 1, bandH >= 1
         else { return .failed(.degenerate) }

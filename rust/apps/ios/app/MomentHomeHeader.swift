@@ -1,0 +1,298 @@
+import Foundation
+import SwiftUI
+
+// ── 首页浮动页眉（fix_home_scroll_perf 结构根治）──
+// 页眉（头像 + 搜索胶囊 + 紧凑小标题）原为 ListView
+// 的成员计算属性：ListView 以 @ObservedObject 观察
+// NavState，而 @Published 的订阅粒度是整个对象——
+// 滚动每送达一帧 scrollOffset，ListView 全 body
+// （含列表行阵派生）随之重演，页眉只是顺带。根治 =
+// 把距顶量拆到独立的 HomeScrollOffset 对象、页眉抽
+// 为只观察该对象的子视图：滚动帧的重演面收敛到页
+// 眉一棵小树，列表 body 不再进滚动关键路径。页眉本
+// 体（布局/口径/打点）自 ListView 逐字迁入，行为等
+// 价；两个 compact 迁移 Diag 钩随页眉同迁（其观察
+// 值 compactP 只在此树内变化，挂点随迁后触发面不
+// 变）。
+
+/// 距顶滚动量专属对象（页眉紧凑进度 compactP 的唯
+/// 一输入）：由 HomeScrollProbe 直读承载滚动视图的
+/// contentOffset + adjustedContentInset 写入
+/// （fix_home_regressions_0957 替代旧基线捕获制——
+/// 基线字段 firstRowMinY 已退役删除，零残留）。独
+/// 立成对象是订阅粒度根治：NavState 其余 @Published
+/// （导航/编辑器态）变化不惊动页眉，滚动送达也不惊
+/// 动 ListView。
+final class HomeScrollOffset: ObservableObject {
+    @Published var offset: CGFloat = 0
+}
+
+/// 首页浮动页眉：左侧 72 头像即标题区（点进设置，
+/// 无大文本标题）+ 右侧 66 高两态搜索胶囊；滚动紧
+/// 凑时头像渐缩淡出、搜索隐藏、中央出现「此刻」胶
+/// 囊。观察面 = scroll（每帧）+ nav/library（交互频
+/// 度）+ FontHub（字号代次）+ langStore（语言）。
+struct HomeFloatingHeader: View {
+    @ObservedObject var nav: ListView.NavState
+    @ObservedObject var library: Library
+    @ObservedObject var scroll: HomeScrollOffset
+    var searchFocused: FocusState<Bool>.Binding
+    var onResignSearch: () -> Void
+    var onActivateSearch: () -> Void
+    @EnvironmentObject private var langStore: LangStore
+    // 字体代次观察（与 ListView 同式）：字号喂点由
+    // FontHub 显式 traits 派生，epoch 一变本树重演。
+    @ObservedObject private var fontHub = FontHub.shared
+
+    private var f15: CGFloat {
+        FontFactory.scaledSize(15, style: .subheadline)
+    }
+    private var groupFontSize: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var searchIconIn: CGFloat { f15 }
+    private var searchIconOut: CGFloat { groupFontSize }
+
+    /// 紧凑进度：scrollY/30（Web 口径）；纯函数单
+    /// 源 HomeHeaderMath（fix_home_header_vanish：
+    /// 硬不变量与逐档期望见其定义处）。
+    private var compactP: CGFloat {
+        HomeHeaderMath.compactP(forOffset: scroll.offset)
+    }
+
+    var body: some View {
+        ZStack {
+            HStack(alignment: .top, spacing: 12) {
+                Button {
+                    onResignSearch()
+                    nav.dest = .settings
+                } label: {
+                    AvatarView(size: 72)
+                }
+                // 头像淡出口径（Web 真值）：区间内只降
+                // 至 0.7 + 上移 4，进度满才整隐——此前
+                // 全程淡没与小标题浮现叠加成整块顶栏
+                // 被「换掉」的硬切感。
+                .scaleEffect(1 - 0.45 * compactP,
+                             anchor: .leading)
+                .offset(y: -4 * compactP)
+                .opacity(compactP >= 1
+                         ? 0 : 1 - 0.3 * compactP)
+                // 命中阈值对齐 Web（AUD-A-04）：
+                // 头像/搜索在 p<1 全程可点、紧凑
+                // 胶囊 p≥1 接管——旧阈值 0.5 令
+                // p∈[0.5,1) 三件皆不可点成死区；
+                // Sanitizer 命中门带同步改判 30
+                // （两处同值联动，见彼处注）。
+                .allowsHitTesting(compactP < 1)
+                Spacer()
+                searchCapsule
+                    .opacity(1 - compactP)
+                    .allowsHitTesting(compactP < 1)
+                    // 搜索展开/收起交叉淡入（M5）：动
+                    // 画值 = 焦点派生展开态（单一真相）。
+                    .animation(.easeInOut(duration: 0.2),
+                               value: searchFocused.wrappedValue)
+            }
+            // 「此刻」小标题（Web 真值）：进度满才出现
+            // （Web 为 visibility 阈值切换），呈现加
+            // 180ms 淡入（系统惯例）；此前全程半透明
+            // 淡入，玻璃胶囊半透态最显「脏」，是硬切
+            // 感知的落点。
+            Button {
+                onResignSearch()
+                nav.dest = .settings
+            } label: {
+                CompactTitle(text: Lang.t("app.title"))
+            }
+            // 纵向顶对齐（C-A2）：Web 胶囊 fixed top =
+            // safe+7 与头像行顶同线；原先在 82 高页眉
+            // 框内双轴居中、低约 21–25pt。
+            .frame(maxHeight: .infinity, alignment: .top)
+            .opacity(compactP >= 1 ? 1 : 0)
+            .allowsHitTesting(compactP >= 1)
+            .animation(.easeOut(duration: 0.18),
+                       value: compactP >= 1)
+        }
+        // ≥1280 页眉同轴（C-A4，Web W-4 定案）：横内
+        // 距 = (W−1240)/2 与网格容器边框盒同轴；未满
+        // 或未量测时 20（1280 时恰 20、无缝衔接）。
+        .padding(.horizontal, nav.homeW >= 1280
+            ? (nav.homeW - 1240) / 2 : 20)
+        .padding(.top, 7)
+        .frame(height: 82)
+        // 页眉紧凑态迁移打点（fix_home_regres-
+        // sions_0957，与编辑页 dockflip 同式）：
+        // 头像/胶囊的可见与命中全由 compactP 决
+        // 定，其迁移必须在 Diag 可判读——旧基线
+        // 制下紧凑态为何卡死无一行证据。此后判
+        // 读：静止于顶应恒为 compact 0；出现
+        // compact 1 先看同窗 scrollprobe attach
+        // 行与 offset 值再定性。本钩原挂 ListView
+        // 根，fix_home_scroll_perf 随页眉迁入
+        // （观察值只在本树内变化，触发面不变）。
+        .onChange(of: compactP >= 1) { c in
+            DiagLog.shared.log(.info,
+                "APP home compact \(c ? 1 : 0) "
+                + "offset=\(Int(scroll.offset))")
+        }
+        // 静止带边沿打点（fix_home_header_van-
+        // ish 补全判读面）：旧打点只有满紧凑
+        // 0↔1 一条边，中间带（距顶 1–29、消毒
+        // 两读确认区；AUD-A-04 前此带后半段
+        // 为命中死区）迁移无任何留痕——用户
+        // 复报「偶尔不见」时无从分型。本行记
+        // compactP 离/入 0 的边沿（带当时距顶
+        // 量）：静止于顶应恒无本行；出现 0->p
+        // 先看同窗 scrollprobe spike discarded
+        // 行有无再定性（有 = 毛刺已被消毒挡下、
+        // 呈现异常另有其因；无且 offset 大 =
+        // 真滚动或探针目标漂移）。
+        .onChange(of: compactP == 0) { atTop in
+            DiagLog.shared.log(.info,
+                "APP home compactband "
+                + (atTop ? "->0" : "0->p")
+                + " offset=\(Int(scroll.offset))")
+        }
+    }
+
+    /// 搜索胶囊二态（展开 ⟺ 搜索字段持焦，单一真
+    /// 相派生）：展开态 = Web .glass-search-panel
+    /// （overlay 档、高 66、padding 0/14、gap 8、
+    /// 图标随正文色）；回车经 onSubmit 辞焦收起、
+    /// 查询词保留续滤（Web onblur 同口径）；清除
+    /// 钮为原生增强（清词 + 辞焦同收）。
+    /// 结构（fix_search_tap_dead 根治）：常驻层
+    /// （字段恒在层级）+ 触发层（收起态真 Button
+    /// 覆盖）——分支条件不得是焦点本身：点按同
+    /// 事务置焦并条件插入字段时，焦点请求因目标
+    /// 缺席被吞、FocusState 回滚、分支随之塌回，
+    /// 点按净效果为零（0.9.56 真机实报；与标题
+    /// 胶囊 0.9.54 已 proven 的同型故障同构，其
+    /// 根治同为字段常驻）。常驻层字段宽由焦点派
+    /// 生（0↔140），层命中与焦点同源（收起不可
+    /// 命中、展开才可命中）。
+    private var searchCapsule: some View {
+        ZStack(alignment: .leading) {
+            // 常驻层（展开面）：字段恒在层级，置焦
+            // 请求永远有活目标。
+            HStack(spacing: 0) {
+                Image(systemName: Icons.magnifyingglass)
+                    // 搜索图标描边字重：字重两档待裁
+                    // 项终裁（用户 2026-11-29）归粗
+                    // 体，经工厂单点出口（legibility
+                    // 随系统派生，不写死 .bold 直
+                    // 填；锁 FW94-3）。
+                    .font(FontFactory.font(
+                        size: searchIconIn,
+                        weight: .bold))
+                    .foregroundStyle(T.textMain)
+                    // 图标定高正方盒（fix_search_
+                    // capsule_align）：与触发面同
+                    // 病同口径——SF 符号裸排的盒是
+                    // 字体排版盒、不等名义边长且字
+                    // 形在盒内偏置；盒边与字号同喂
+                    // 点 searchIconIn（字形尺寸
+                    // 改判后与字段文字同值，见
+                    // 喂点注），定盒后居
+                    // 40 高字段盒中心；锁 CA133
+                    // （0.9.78 合流自 CA123 改判、
+                    // 本段自 MomentApp 对位迁入）。
+                    .frame(width: searchIconIn,
+                           height: searchIconIn)
+                    .padding(.trailing, 8)
+                TextField(Lang.t("search.placeholder"),
+                          text: Binding(
+                    get: { nav.query },
+                    set: { nav.query = $0
+                           library.search($0) }))
+                    // 字段文字走工厂常规档出口
+                    // （fix_search_text_font_
+                    // factory）：旧裸 .system
+                    // (size:) 不响应系统粗体开关、
+                    // 与同胶囊图标分叉；字号 f15
+                    // 已缩放喂点、工厂出口不二次
+                    // 缩放，呈现只多 legibility
+                    // 字重响应一维。
+                    .font(FontFactory.font(size: f15, weight: .regular))
+                    .frame(width: searchFocused.wrappedValue ? 140 : 0,
+                           height: 40)
+                    .focused(searchFocused)
+                    .onSubmit {
+                        nav.searchCloseSrc = "submit"
+                        searchFocused.wrappedValue = false
+                    }
+                    .accessibilityHidden(!searchFocused.wrappedValue)
+                if !nav.query.isEmpty {
+                    Button {
+                        nav.query = ""
+                        library.search("")
+                        nav.searchCloseSrc = "clear"
+                        searchFocused.wrappedValue = false
+                    } label: {
+                        Image(systemName: Icons.xmarkCircleFill)
+                            .foregroundStyle(T.textSecondary)
+                    }
+                    .padding(.leading, 8)
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 66)
+            .overlayCard(radius: Radius.pill)
+            .opacity(searchFocused.wrappedValue ? 1 : 0)
+            .allowsHitTesting(searchFocused.wrappedValue)
+            // 触发层（收起面）：点按走具名入口
+            // activateSearch（手指与驱动共用同一
+            // 闭包），字段不在此分支内。
+            if !searchFocused.wrappedValue {
+                Button {
+                    onActivateSearch()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: Icons.magnifyingglass)
+                            .font(FontFactory.font(
+                                size: searchIconOut,
+                                weight: .bold))
+                            // 图标定高正方盒（fix_
+                            // search_capsule_align）：
+                            // SF 符号裸排的盒是字体排
+                            // 版盒——高不等名义字号、
+                            // 字形在盒内按基线排布偏
+                            // 置，与文本行盒（汉字满
+                            // 格、视觉中心≈盒中心）按
+                            // HStack 盒中心对齐后字
+                            // 形错位、呈现高度不一
+                            // （用户 2026-11-29 实
+                            // 报）。改与设置行同口径
+                            // 定盒（SetRow 24 槽 /
+                            // BackupRow 28 槽）：盒边
+                            // 与图标字号同喂点
+                            // searchIconOut（字形尺寸
+                            // 改判后与触发文字同值，
+                            // 见喂点注），符号居盒中
+                            // 心、HStack 盒中心对齐与
+                            // Web flex align-items:
+                            // center 逐项等价；锁
+                            // CA133（0.9.78 合流自
+                            // CA123 改判、本段自
+                            // MomentApp 对位迁入）。
+                            .frame(width: searchIconOut,
+                                   height: searchIconOut)
+                        Text(Lang.t("search.trigger"))
+                            // 触发文字同字段面口径走
+                            // 工厂常规档（同上注）。
+                            .font(FontFactory.font(size: groupFontSize, weight: .regular))
+                            .tracking(-0.1)
+                            .foregroundStyle(T.glassLabel)
+                    }
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.horizontal, 18)
+                    .frame(height: 66)
+                    .glassControl(radius: Radius.pill)
+                }
+                .buttonStyle(CardPressStyle())
+                .transition(.opacity)
+            }
+        }
+    }
+}

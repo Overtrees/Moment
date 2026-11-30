@@ -1292,6 +1292,16 @@ final class ImageLoader: ObservableObject {
                          serial: Int, key: ImageSourceKey,
                          isReload: Bool) {
         let work = {
+            // imgMain 桶（fix_home_scroll_perf 量
+            // 测）：图片送达在主线程的占用（赋值 +
+            // 触发的视图更新同步段）入桶。
+            let deliverT0 = CFAbsoluteTimeGetCurrent()
+            defer {
+                ScrollPerfBuckets.add(
+                    "imgMain",
+                    seconds: CFAbsoluteTimeGetCurrent()
+                        - deliverT0)
+            }
             // 代际守卫（主线程单点）：呈新键后旧
             // 键的在途结果（含 SVG 异步光栅路）到
             // 此已过期，直接弃、不覆新图不记行。
