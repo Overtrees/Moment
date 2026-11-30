@@ -590,39 +590,16 @@ struct BlockTextView: UIViewRepresentable {
                   ed.focusBlockId == block.id,
                   !tv.isFirstResponder {
             // 聚焦请求消费（拆块落新块、并块落接合
-            // 处等）。
-            tv.becomeFirstResponder()
-            let text = tv.text ?? ""
-            let caretChar: Int
-            if let off = ed.pendingCaretOffset {
-                caretChar = min(off, text.count)
-                DispatchQueue.main.async {
-                    ed.pendingCaretOffset = nil
-                }
-            } else if ed.focusCaretEnd {
-                caretChar = text.count
-            } else {
-                caretChar = 0
-            }
-            // E2/F-11：选区长度随落点一并投递（撤销
-            // 恢复的非零选区；其余路径恒 0 = 纯光标）。
-            // 落点/选长经字符→UTF-16 换算单点投递
-            // （audit_full_20261129 A-1）。
-            let caret = EditorModel.utf16Offset(
-                text: text, charOffset: caretChar)
-            let selEnd = EditorModel.utf16Offset(
-                text: text,
-                charOffset: min(
-                    caretChar + ed.pendingSelectionLength,
-                    text.count))
-            tv.selectedRange = NSRange(
-                location: caret, length: selEnd - caret)
-            DispatchQueue.main.async {
-                ed.pendingSelectionLength = 0
-                if ed.focusBlockId == block.id {
-                    ed.focusBlockId = nil
-                }
-            }
+            // 处等）：认领成败在此定夺——旧形态丢弃
+            // becomeFirstResponder 返回值且无条件清
+            // 请求，视图未入窗时认领静默丢失、源块
+            // 滞留编辑态永不回预览（MD 段落呈「渲染
+            // 消失」）；成功校验/重试/记账见
+            // consumeFocusRequest（fix_inline_math_
+            // enter_vanish，与 claimInitialFocus 的
+            // 0.9.48 硬化同口径）。
+            consumeFocusRequest(
+                tv, ed: ed, coordinator: context.coordinator)
         }
         // 已聚焦块的光标落点请求（斜杠行内命令/转块后
         // 落 token 起点）：视图已持焦点时直接落选区。
@@ -691,6 +668,10 @@ struct BlockTextView: UIViewRepresentable {
         etv.onDidMoveToWindow = { [weak etv] in
             guard let etv else { return }
             self.attemptInitialClaim(etv)
+            // 未决聚焦请求同点补认领（fix_inline_
+            // math_enter_vanish）：入窗是认领失败的
+            // 因果解除时刻，与更新面共用认领单点。
+            self.attemptPendingFocusClaim(etv)
         }
     }
 
@@ -749,6 +730,110 @@ struct BlockTextView: UIViewRepresentable {
         }
     }
 
+    /// 聚焦请求认领单点（fix_inline_math_enter_
+    /// vanish）：focusBlockId 的全部生产者（拆块/
+    /// 并块/插行/转块/撤销恢复/跨块选区）只经
+    /// updateUIView 的消费支与入窗钩两面到达此
+    /// 处。旧消费形态丢弃 becomeFirstResponder
+    /// 返回值、随即异步无条件清 focusBlockId——
+    /// 新块视图首轮更新尚未入窗时认领失败即静默
+    /// 丢失：源块文本视图仍是第一响应者、
+    /// editingBlockId 滞留源块，其行永不回 MD
+    /// 预览分支，段落滞留源码态（行内公式/高亮
+    /// 等 MD 段落呈「渲染消失」，普通段落源码≈
+    /// 呈现故不可见——缺陷独在 MD 面显形）。与
+    /// claimInitialFocus 的 0.9.48 硬化同口径：
+    /// 成功才投递光标并清请求；失败记账（EDIT
+    /// focus claim 行）、不清请求、有界重试
+    /// （≤3，含入窗钩的因果重试面）；耗尽才清
+    /// 请求并记 ok=0 定账，不留无声失败。首试
+    /// 成功（常态）时落点/清账与旧形态逐字同。
+    private func consumeFocusRequest(
+        _ tv: UITextView, ed: EditorModel,
+        coordinator: Coordinator) {
+        if coordinator.focusClaimFor != block.id {
+            coordinator.focusClaimFor = block.id
+            coordinator.focusClaimAttempts = 0
+        }
+        let ok = tv.becomeFirstResponder()
+        coordinator.focusClaimAttempts += 1
+        let attempt = coordinator.focusClaimAttempts
+        DiagLog.shared.log(.info,
+            "EDIT focus claim \(block.id) "
+            + "ok=\(ok ? 1 : 0) try=\(attempt)")
+        guard ok else {
+            if attempt >= 3 {
+                // 有界耗尽：清请求防陈旧请求日后劫
+                // 持焦点，失败已记账可判读。
+                coordinator.focusClaimFor = nil
+                coordinator.focusClaimAttempts = 0
+                if ed.focusBlockId == block.id {
+                    ed.focusBlockId = nil
+                }
+                ed.pendingCaretOffset = nil
+                return
+            }
+            DispatchQueue.main.async { [weak tv] in
+                guard let tv, ed.focusBlockId == self.block.id,
+                      !tv.isFirstResponder
+                else { return }
+                self.consumeFocusRequest(
+                    tv, ed: ed, coordinator: coordinator)
+            }
+            return
+        }
+        coordinator.focusClaimFor = nil
+        coordinator.focusClaimAttempts = 0
+        let text = tv.text ?? ""
+        let caretChar: Int
+        if let off = ed.pendingCaretOffset {
+            caretChar = min(off, text.count)
+            DispatchQueue.main.async {
+                ed.pendingCaretOffset = nil
+            }
+        } else if ed.focusCaretEnd {
+            caretChar = text.count
+        } else {
+            caretChar = 0
+        }
+        // E2/F-11：选区长度随落点一并投递（撤销
+        // 恢复的非零选区；其余路径恒 0 = 纯光标）。
+        // 落点/选长经字符→UTF-16 换算单点投递
+        // （audit_full_20261129 A-1）。
+        let caret = EditorModel.utf16Offset(
+            text: text, charOffset: caretChar)
+        let selEnd = EditorModel.utf16Offset(
+            text: text,
+            charOffset: min(
+                caretChar + ed.pendingSelectionLength,
+                text.count))
+        tv.selectedRange = NSRange(
+            location: caret, length: selEnd - caret)
+        DispatchQueue.main.async {
+            ed.pendingSelectionLength = 0
+            if ed.focusBlockId == block.id {
+                ed.focusBlockId = nil
+            }
+        }
+    }
+
+    /// 入窗时补认领未决聚焦请求（与 attempt-
+    /// InitialClaim 的入窗面同位）：视图真入窗是
+    /// 「未入窗认领失败」的因果解除时刻，在此对
+    /// 仍挂账的 focusBlockId 同点重试（次数与更
+    /// 新面共用 coordinator 账）。
+    private func attemptPendingFocusClaim(
+        _ tv: UITextView) {
+        guard let ed = editor,
+              ed.focusBlockId == block.id,
+              !tv.isFirstResponder,
+              let coordinator = tv.delegate
+                as? Coordinator
+        else { return }
+        consumeFocusRequest(tv, ed: ed,
+                            coordinator: coordinator)
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     final class Coordinator: NSObject, UITextViewDelegate {
@@ -762,6 +847,11 @@ struct BlockTextView: UIViewRepresentable {
         /// 持焦期间类别变更的待补重建旗：失焦时由
         /// textViewDidEndEditing 消费（整串重建）。
         var pendingFontRefresh = false
+        /// 聚焦请求认领账（fix_inline_math_enter_
+        /// vanish）：当前认领请求的块 id 与已试次
+        /// 数——请求换块即归零，成功/耗尽同清。
+        var focusClaimFor: String?
+        var focusClaimAttempts = 0
         /// F-09 二期分段着色状态：当前已涂段
         /// （UTF-16）与涂前段内既有背景的快照
         /// （收段时逐段恢复——Marks 自有背景[行
