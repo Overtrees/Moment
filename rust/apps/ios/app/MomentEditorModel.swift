@@ -498,15 +498,6 @@ final class EditorModel: ObservableObject {
     private var history = UndoHistoryCore<[String: Any]>()
     @Published var canUndo = false
     @Published var canRedo = false
-    /// 撤销/重做刚应用文档态的规范键（fix_undo_
-    /// redo_apply）：undo()/redo() 应用快照后置
-    /// 位，供会话开始记录面（pushHistorySession-
-    /// Start）识别「当前态 = 刚被历史应用的态」并
-    /// 整跳记录——防焦点事件在该态上压幻影锚 +
-    /// 清重做尾。任一真实编辑面（pushHistory /
-    /// noteTextWillChange）进入即清（新分支自此
-    /// 起步、标记使命终了）。
-    private var historyBarrierKey: String?
 
     /// 新建篇初始落焦意图（创建方置位）：由首个文本
     /// 块视图认领（BlockTextView.updateUIView），不经
@@ -1209,45 +1200,32 @@ final class EditorModel: ObservableObject {
         return nil
     }
 
-    /// 操作边界记录（结构 op 与文本编辑会话开始的
-    /// 全部调用点共用单点，签名沿旧 pushHistory、
-    /// 调用点零改动）：变更前把当前状态记为返回
-    /// 点——去重（幻影步根治）、上限 100、恒清重
-    /// 做尾、断文本合并链。语义全在 UndoHistory-
-    /// Core（E2/F-10）。
+    /// 操作边界记录（结构 op 的全部调用点共用单
+    /// 点，签名沿旧 pushHistory、调用点零改动）：
+    /// 变更前把当前状态记为返回点——去重（幻影
+    /// 步根治）、上限 100、恒清重做尾、断文本合
+    /// 并链。语义全在 UndoHistoryCore（E2/F-10）。
+    /// 焦点事件不记账（refactor_undo_history_
+    /// core）：didBeginEditing 曾在每次落焦时压
+    /// 「会话锚」，锚与屏障（historyBarrierKey，
+    /// 一轮 fix_undo_redo_apply 立、二轮以同态跳
+    /// 步在消费侧收口）构成的生产侧污染——焦点
+    /// 抖动即压栈、recordOpBoundary 顺带清重做
+    /// 尾/断合并链——在 0.9.78 真机坐实（dedup
+    /// 一秒暴涨、重做尾无步进消失、merged 恒
+    /// 0）；本轮整组退役：会话的返回点由首键馈
+    /// 入（noteTextWillChange 的变更前快照）本
+    /// 身给出，粒度不缺，焦点面零历史副作用。
     func pushHistory() {
-        historyBarrierKey = nil
         let s = snapshot()
-        _ = history.recordOpBoundary(
+        let r = history.recordOpBoundary(
             payload: s, key: snapshotKey(s),
             sel: currentSel())
-        syncHistoryFlags()
-    }
-
-    /// 会话开始记录（fix_undo_redo_apply）：did-
-    /// BeginEditing 的专用记录面，与结构 op 的
-    /// pushHistory 分立。当前文档恰为撤销/重做刚
-    /// 应用之态（historyBarrierKey 命中）时整跳：
-    /// 压锚会造「撤销后下一次撤销无事发生」的幻
-    /// 影步，且 recordOpBoundary 的恒清 redo 会
-    /// 把刚应用之撤销的重做尾无声销毁（0.9.75
-    /// 真机菜单撤销实证：撤销后焦点回落再压锚、
-    /// 重做尾被清、后续撤销只消费锚）。跳过时不
-    /// 清 redo、不压栈、不动合并链；其后真实键
-    /// 入由 noteTextWillChange 馈入自记返回点
-    /// （= 本标记态），撤销粒度不缺。
-    func pushHistorySessionStart() {
-        let s = snapshot()
-        let k = snapshotKey(s)
-        if let barrier = historyBarrierKey,
-           k == barrier {
+        if r == .pushed {
             DiagLog.shared.log(.info,
-                "EDIT undo barrier skip session anchor")
-            return
+                "EDIT undo feed push depth="
+                + "\(history.undoDepth) src=op")
         }
-        historyBarrierKey = nil
-        _ = history.recordOpBoundary(
-            payload: s, key: k, sel: currentSel())
         syncHistoryFlags()
     }
 
@@ -1267,10 +1245,6 @@ final class EditorModel: ObservableObject {
                             text: String,
                             range: NSRange,
                             replacement: String) {
-        // 真实文本编辑起步：历史应用标记使命终
-        // 了（fix_undo_redo_apply，本函数的返回
-        // 点记录/清 redo 即新分支语义本体）。
-        historyBarrierKey = nil
         let loc = Self.charOffset(
             text: text, utf16Offset: range.location)
         let end = Self.charOffset(
@@ -1287,6 +1261,11 @@ final class EditorModel: ObservableObject {
             now: ProcessInfo.processInfo.systemUptime,
             breaksBurst: range.length > 0
                 && !replacement.isEmpty)
+        if r == .pushed {
+            DiagLog.shared.log(.info,
+                "EDIT undo feed push depth="
+                + "\(history.undoDepth) src=text")
+        }
         if r != .withinBurst { syncHistoryFlags() }
     }
 
@@ -1410,7 +1389,6 @@ final class EditorModel: ObservableObject {
             currentKey: snapshotKey(cur),
             currentSel: currentSel()) else { return }
         applySnapshot(target.payload)
-        historyBarrierKey = snapshotKey(target.payload)
         let restored = restoreSelection(target.sel)
         syncHistoryFlags()
         DiagLog.shared.log(.info,
@@ -1428,7 +1406,6 @@ final class EditorModel: ObservableObject {
             currentKey: snapshotKey(cur),
             currentSel: currentSel()) else { return }
         applySnapshot(target.payload)
-        historyBarrierKey = snapshotKey(target.payload)
         let restored = restoreSelection(target.sel)
         syncHistoryFlags()
         DiagLog.shared.log(.info,

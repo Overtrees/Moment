@@ -3511,9 +3511,13 @@ enum UITestScenarioBlockMatrix {
 // 被测面 = E2 撤销漏斗（EditorModel.undo()/redo()
 // + UndoHistoryCore，impl_editor_undo_e2.md）：
 // 爆发合并（600ms 窗内连续键入一撤整段）、幻影
-// 屏障（撤销刚应用之态上无变更会话整跳记录、
-// 重做尾存活，fix_undo_redo_apply 改判——旧
-// 形态为压同 key 锚 + 去重消费）、选区恢复
+// 免疫（焦点事件不记账——无变更会话零压栈、
+// 重做尾存活，refactor_undo_history_core 改
+// 判：会话锚 + 历史屏障整组退役，旧形态一轮
+// 为压同 key 锚 + 去重消费、二轮为屏障整跳
+// 记录；两轮都在记录侧留了生产污染面，本轮
+// 改判为焦点面根本不进历史——会话返回点由
+// 首键馈入的变更前快照给出）、选区恢复
 // （Diag focus= 回读串 + 焦点真落回）、新编辑
 // 清重做尾、100 上限钳制、漏斗单消费（一次调
 // 用恰一步）、视图同步（委托链直调键入 →
@@ -3526,7 +3530,8 @@ enum UITestScenarioBlockMatrix {
 // 文本放行点的同一馈入口）+ didChange 的模型
 // 侧同步（text/runs 重建 + updateSlash）；会
 // 话开始经焦点请求面（focusBlockId/pending*
-// 投递 → 真实 textViewDidBeginEditing 压锚）。
+// 投递 → 真实 textViewDidBeginEditing——该面
+// 现零历史副作用，幻影步以此为据改判）。
 // Cmd+Z 的物理投递不在证据面；三指手势由
 // 编辑器滚动视图级 UndoSwipeEngine 单主投
 // 递（fix_undo_view_sync_step7：系统编辑手
@@ -3790,11 +3795,13 @@ enum UITestScenarioUndoRedo {
         }
     }
 
-    /// 爆发合并：焦点请求开会话（真实压锚）后连
-    /// 续 5 键入（首键与锚同 key 去重、链照起；
-    /// 余 4 键窗内合并）——一次 undo 整段回退
-    /// （merged=4）且落盘回读同值，一次 redo 整
-    /// 段恢复。
+    /// 爆发合并：焦点请求开会话（焦点零记账——
+    /// 落焦后 canUndo 恒假，refactor_undo_
+    /// history_core 改判；旧形态在此压会话锚
+    /// 并断言落焦即可撤销）后连续 5 键入（首
+    /// 键馈入压爆发前快照起链；余 4 键窗内合
+    /// 并）——一次 undo 整段回退（merged=4）
+    /// 且落盘回读同值，一次 redo 整段恢复。
     static func burstStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -3824,8 +3831,9 @@ enum UITestScenarioUndoRedo {
                     "editing=\(pid)",
                     ed.editingBlockId ?? "none"))
                 out.assertions.append(a(
-                    "session_anchor_canUndo",
-                    ed.canUndo, "true", "\(ed.canUndo)"))
+                    "no_record_on_focus",
+                    !ed.canUndo, "false",
+                    "\(ed.canUndo)"))
                 for ch in ["甲", "乙", "丙", "丁", "戊"] {
                     typeAppend(ed, block, ch)
                 }
@@ -3951,13 +3959,13 @@ enum UITestScenarioUndoRedo {
     /// 内合并）——撤销后文本回退、Diag 步行
     /// focus= 回读串恰为 A@1+2、焦点真落回 A；
     /// 撤销后 undo 深度记入 store 供幻影步判
-    /// 据。注：恢复认领的 didBeginEditing 经会
-    /// 话专用面（pushHistorySessionStart）——
-    /// 当前态恰为刚应用之撤销态（屏障命中）时
-    /// 不压锚、不清重做尾（fix_undo_redo_
-    /// apply；旧形态在此压同 key 锚、后续撤销
-    /// 先消费锚且重做尾被 recordOpBoundary 清
-    /// 空，0.9.75 真机菜单撤销实证，已退役）。
+    /// 据。注：恢复认领的 didBeginEditing 现零
+    /// 历史副作用（refactor_undo_history_
+    /// core：会话锚/屏障整组退役）——焦点回落
+    /// 不压栈、不清重做尾；一轮形态在此压同
+    /// key 锚（后续撤销先消费锚且重做尾被
+    /// recordOpBoundary 清空，0.9.75 真机菜单
+    /// 撤销实证）、二轮以屏障整跳，均已退役。
     static func selectionStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -4045,17 +4053,22 @@ enum UITestScenarioUndoRedo {
         }
     }
 
-    /// 幻影步（fix_undo_redo_apply 改判）：三次
-    /// 「开会话→辞焦」全程零变更，且当前态恰为
-    /// 选区步撤销刚应用之态——三次会话开始记录
-    /// 必须全被屏障整跳（barrier 行恰 3）、不压
-    /// 任何锚、重做尾（选区步被撤的替换态）全程
-    /// 存活；其后 redo 必须真达替换态（旧形态：
-    /// 恢复认领先压同 key 锚并清掉重做尾，会话
-    /// 压锚靠去重、后续撤销先消费锚——真机呈
-    /// 「撤销无事发生 + 重做消失」），redo 步行
-    /// 深度恰 n0+1（会话零压栈的深度证明），末
-    /// 次 undo 回稳态、深度恰回 n0。
+    /// 幻影步（refactor_undo_history_core 改
+    /// 判）：三次「开会话→辞焦」全程零变更，且
+    /// 当前态恰为选区步撤销刚应用之态——焦点
+    /// 事件根本不记账：窗内退役机制行（barrier
+    /// 行）恰 0、不压任何条目、重做尾（选区步
+    /// 被撤的替换态）全程存活；其后 redo 必须
+    /// 真达替换态，redo 步行深度恰 n0+1（会话
+    /// 零压栈的深度证明），末次 undo 回稳态、
+    /// 深度恰回 n0。沿革：一轮形态为恢复认领
+    /// 先压同 key 锚并清掉重做尾、后续撤销先
+    /// 消费锚（真机呈「撤销无事发生 + 重做消
+    /// 失」）；二轮改判屏障整跳（barrier 行恰
+    /// 3）——屏障只罩「刚应用之态」，焦点在其
+    /// 他态上的压锚/清尾污染仍在（0.9.78 真机
+    /// dedup 暴涨 + 重做尾无步进消失），本轮
+    /// 连根退役。
     static func phantomStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -4113,9 +4126,9 @@ enum UITestScenarioUndoRedo {
                                                 "EDIT undo barrier")
                                         }
                                     out.assertions.append(a(
-                                        "barrier_skips_3",
-                                        skips.count == 3,
-                                        "3",
+                                        "no_phantom_records",
+                                        skips.count == 0,
+                                        "0",
                                         "\(skips.count)"))
                                     out.assertions.append(a(
                                         "redo_tail_survives_sessions",

@@ -779,11 +779,15 @@ struct BlockTextView: UIViewRepresentable {
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。
             parent.editor?.selectedBlockId = nil
-            // 文本编辑会话开始压一帧历史（撤销回到
-            // 会话始）；经会话专用面——撤销/重做刚
-            // 应用之态上的焦点回落不压幻影锚、不清
-            // 重做尾（fix_undo_redo_apply）。
-            parent.editor?.pushHistorySessionStart()
+            // 焦点事件不记账（refactor_undo_
+            // history_core）：旧形态在此压「会话
+            // 锚」（撤销回到会话始），锚的产生频
+            // 率由焦点抖动决定而非编辑事实，压栈
+            // 顺带清重做尾/断合并链——0.9.78 真
+            // 机三轮实证的生产侧污染源，整组退
+            // 役。会话返回点由首键馈入的变更前快
+            // 照给出（noteTextWillChange），撤销
+            // 粒度不缺。
         }
 
         func textViewDidEndEditing(_ tv: UITextView) {
