@@ -4014,18 +4014,17 @@ private var metaLine: String {
         .scrollDismissesKeyboard(.interactively)
         }
         }
-        // 背景合成单点（feat_bg_image_option）：图 >
-        // 色 > 默认的三级派生在 MemoBackgroundView，
-        // 本处只挂载（旧形态直引 T.memoBg 颜色面）。
-        // 背景两值在此直读模型现值作值输入呈下
-        // （fix_bg_image_not_applied 传播根治）：
-        // 本遍随模型发布重演算、值差分驱动合成面
-        // 原地刷新——选图/选色落值当场生效、不靠
-        // 重进页面。
-        .background(MemoBackgroundView(
-            library: editor.library,
-            bgColor: editor.bgColor,
-            bgFid: editor.bgImageFileId))
+        // 背景不在本树（fix_bg_bottom_edge 承载重
+        // 构）：合成面（图 > 色 > 默认三级派生，
+        // MemoBackgroundView）已下沉为承载宿主
+        // EditorHostingController 的宿主层专层
+        // （帧 = 承载 bounds 满幅），本树透明叠其
+        // 上。旧形态经 .background 挂本 Group——
+        // 合成面随本树同钳于安全区矩形、ignores-
+        // SafeArea 逐缘扩张底缘只达约 8pt（0.9.85
+        // 装机实报底部白带约 26pt 定因），逐缘打
+        // 仗三度发作后按结构根治、挂载整组退役，
+        // 见 docs/reports/fix_bg_bottom_edge.md。
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────

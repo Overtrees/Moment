@@ -783,23 +783,24 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
 // 独立成文件须动构建 61 遍接线与计数锁全集，本
 // 批不值当，寄居为有意取舍、报告已记）。
 
-/// 编辑页根背景（.background 消费点唯一）：底 =
+/// 编辑页根背景（消费点唯一 = 承载宿主的背景专层
+/// 根视图，fix_bg_bottom_edge 承载重构）：底 =
 /// T.memoBg(bgColor)（无色回根背景），视觉层随
 /// bgFid 在位挂载、按 fid 重建（换图不串旧图、
-/// 加载期底色占位）。合成面整体满幅出血
-/// （ignoresSafeArea，见 body 内注）：只背景
-/// 内容涨满整屏、前景布局口径不动。
+/// 加载期底色占位）。本面是 EditorHosting-
+/// Controller 内嵌背景托管的根视图：画幅 = 托管
+/// 视图 bounds 整屏（ignoresSafeArea 在根级生
+/// 效，见 body 内注），前景（编辑器本体树）透明
+/// 叠其上、布局口径不动。
 ///
 /// 背景两值是值输入（fix_bg_image_not_applied
-/// 传播根治）：由挂载点在 EditorView body 遍内
-/// 直读模型现值呈来，派生随宿主遍的值差分重演
-/// 算——与 0.9.84 前内联色面同一传播形态。旧
-/// 形态本视图自持 @ObservedObject 订模型：选图
-/// 落值后本面在页面存活期内不重
-/// 演算、图层不挂载，须返回首页重进编辑页才显
-/// 图（0.9.84 真机实报；定界见 feat_bg_blur_
-/// adaptive_veil 报告）。library 为恒定引用、
-/// 不入差分。
+/// 传播根治的宿主层承接形态）：由承载宿主的
+/// makeBgRoot 单点以模型现值构造、两值变更经
+/// 宿主订阅以现值重建根视图——落值当场生效的
+/// 语义逐值不变（旧形态本视图自持 @Observed-
+/// Object 订模型不重演算的定界见 feat_bg_
+/// blur_adaptive_veil 报告）。library 为恒定
+/// 引用、不入差分。
 struct MemoBackgroundView: View {
     var library: Library
     var bgColor: String?
@@ -816,18 +817,19 @@ struct MemoBackgroundView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        // 满幅出血（fix_bg_image_edges）：编辑承载
-        // 树被钳在安全区矩形内（承载控制器口径），
-        // 背景随同钳——设图/设色时状态栏带（59pt）
-        // 与底部小横条带（34pt）露承载底白带，
-        // 0.9.84 装机实报上下异常定因（证据图像素
-        // 量测：照片带恰为安全区矩形、带外纯白
-        // 255）。根容器 fix_statusbar_root_
-        // fullbleed（0.9.67）同型先例：钳制只以
-        // ignoresSafeArea 解。本面是 .background
-        // 承载的合成内容，只它忽略安全区——图/
-        // 色/面纱三级一同涨满整屏，前景（正文/
-        // 页眉）的安全区布局一字不动。
+        // 根级满幅（fix_bg_image_edges 出血的承载
+        // 重构承接，fix_bg_bottom_edge）：本面现为
+        // 背景托管的根视图——ignoresSafeArea 在根
+        // 级生效、画幅即托管视图 bounds 整屏。沿
+        // 革：0.9.84 本面是编辑内容树的 .back-
+        // ground 合成内容、随树同钳于安全区矩形，
+        // ignoresSafeArea 逐缘扩张顶缘全达（59pt）
+        // 而底缘只达约 8pt（0.9.85 装机量测：底
+        // 部白带约 26pt 独存）——同型第三度发作
+        // 后背景下沉宿主层专层（承载容器内嵌专层
+        // 托管、帧 = 承载 bounds），本修饰的语义
+        // 由「树内逐缘出血」变为「根级满幅钉子」，
+        // 三级合成与前景口径逐值不变。
         .ignoresSafeArea()
     }
 }

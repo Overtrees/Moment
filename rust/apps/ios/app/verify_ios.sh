@@ -21905,20 +21905,24 @@ else
   bad "BG164-2 背景引用读面漂移"
 fi
 # BG164-3 呈现合成单点：MemoBackgroundView 在
-# 位（图层 + 面纱 + 背景桶）+ 编辑页 .background
-# 消费恰一 + 旧直引颜色面零残留（负面对照）。
+# 位（图层 + 面纱 + 背景桶）+ 背景构造消费恰
+# 一 + 旧直引颜色面零残留（负面对照）。
 # 改判沿革（feat_bg_blur_adaptive_veil /
 # fix_bg_image_not_applied）：挂载字面随传播根
 # 治改值输入呈递（editor: → library:/bgColor:/
 # bgFid: 三参），判据由「旧字面恰一」改「挂载
 # 恰一 + 值输入面在 BG169-1 另锁」，三级合成
-# 在位与旧直引退役两判不变。
+# 在位与旧直引退役两判不变。再改判沿革
+# （fix_bg_bottom_edge 承载重构）：构造点已由
+# EVIEW 的 .background 挂载迁至承载宿主 TRANS
+# 的 makeBgRoot 单点——判据本体（构造恰一）
+# 不变、量面随迁。
 if grep -q 'struct MemoBackgroundView' "$IMGV" \
    && grep -q 'T.bgImageVeil' "$IMGV" \
    && grep -q 'MediaDecode.backgroundMaxPixel' "$IMGV" \
-   && [ "$(grep -c '.background(MemoBackgroundView(' "$EVIEW")" = 1 ] \
+   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ] \
    && ! grep -q '.background(T.memoBg(editor.bgColor))' "$EVIEW"; then
-  ok "BG164-3 背景合成单点（三级合成在位、消费恰一、旧直引退役）"
+  ok "BG164-3 背景合成单点（三级合成在位、构造恰一、旧直引退役）"
 else
   bad "BG164-3 背景合成面漂移"
 fi
@@ -22335,13 +22339,17 @@ else
 fi
 # BG168-2 出血不散 + 前景零扰动（负面对照）：
 # IMGV 内 ignoresSafeArea 恰一处（合成面独占、
-# 不许第二处出血）；EVIEW 挂载仍恰一且正文面
+# 不许第二处出血）；合成构造单点在位且正文面
 # 的键盘安全区口径原句在位（前景布局未被整体
-# 忽略安全区）。
+# 忽略安全区）。改判沿革（fix_bg_bottom_
+# edge 承载重构）：构造点已由 EVIEW 的 .back-
+# ground 挂载迁至承载宿主 TRANS 的 makeBgRoot
+# 单点——判据本体（构造恰一 + 前景口径不动）
+# 不变、量面随迁。
 if [ "$(grep -c '.ignoresSafeArea()' "$IMGV")" = 1 ] \
-   && [ "$(grep -c '.background(MemoBackgroundView(' "$EVIEW")" = 1 ] \
+   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ] \
    && grep -q '.ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEW"; then
-  ok "BG168-2 出血单点不散 + 前景安全区口径原样（挂载恰一/键盘口径在位）"
+  ok "BG168-2 出血单点不散 + 前景安全区口径原样（构造单点/键盘口径在位）"
 else
   bad "BG168-2 出血散布或前景口径漂移"
 fi
@@ -22356,15 +22364,20 @@ else
   bad "BG168-3 背景合成混入渐变/材质层"
 fi
 echo "[169] 换图不立即生效根治（fix_bg_image_not_applied：0.9.84 真机实报——底表选图落值后编辑页背景不原地刷新、须返回首页重进才显图；定界 = 写点/模型发布 proven（persist 含值、重进可见），断点在合成面派生段两节本面独有形态——.background 宿主内自持 @ObservedObject 的合成视图不随发布重演算 + 图层可见性经 BgFadeState/onChange 中介翻转；根治 = 传播单点收口：挂载点在 EditorView body 遍内直读模型现值作值输入（与 0.9.84 前内联色面同传播形态）、两图层可见性改 loader 在位直派生（与 ItemImageView 已验形态同构），中介整组退役；与 [168] 分账、报告 feat_bg_blur_adaptive_veil 专节；组号沿革：本组在线内自编 [167] BG167，0.9.85 组版按合流序顺延改判 [169] BG169（[166] SL166/[167] MG167/[168] BG168 已在位），锁值/判据一字不动）"
-# BG169-1 挂载值输入锁：背景两值在挂载点直读
+# BG169-1 挂载值输入锁：背景两值由呈递点直读
 # 模型现值（bgColor/bgFid/library 三参在位）+
-# 挂载恰一。负对照：任一值改回视图内自读（删
-# 呈递）即红。
-if grep -q 'bgColor: editor.bgColor' "$EVIEW" \
-   && grep -q 'bgFid: editor.bgImageFileId' "$EVIEW" \
-   && grep -q 'library: editor.library' "$EVIEW" \
-   && [ "$(grep -c '.background(MemoBackgroundView(' "$EVIEW")" = 1 ]; then
-  ok "BG169-1 挂载值输入（背景两值宿主遍直读呈递 + 挂载恰一）"
+# 构造恰一。负对照：任一值改回视图内自读（删
+# 呈递）即红。改判沿革（fix_bg_bottom_edge
+# 承载重构）：呈递点已由 EVIEW body 遍迁至承
+# 载宿主 TRANS 的 makeBgRoot 单点（初值构造 +
+# 订阅重建同出此点），EVIEW 侧构造归零——判据
+# 本体（直读现值呈递 + 恰一构造）不变、量面随迁。
+if grep -q 'bgColor: editor.bgColor' "$TRANS" \
+   && grep -q 'bgFid: editor.bgImageFileId' "$TRANS" \
+   && grep -q 'library: editor.library' "$TRANS" \
+   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ] \
+   && [ "$(grep -c 'MemoBackgroundView(' "$EVIEW")" = 0 ]; then
+  ok "BG169-1 挂载值输入（背景两值宿主单点直读呈递 + 构造恰一）"
 else
   bad "BG169-1 挂载呈递面漂移"
 fi
@@ -22527,6 +22540,44 @@ if grep -q 'blurRadius: Double = 40' "$IMGCORE" \
 else
   bad "BG170-4 半径单点漂移"
 fi
+echo "[171] 背景承载重构（fix_bg_bottom_edge：0.9.85 装机实报底部白带约 26pt 独存——像素量测照片止于 825.7pt、带内纯白 255 方差 0；桥 Diag 实读编辑根高 viewH=759 恒为安全区矩形；定界 = 合成面在钳制树内逐缘扩张底缘只达约 8pt 而顶缘 59pt 全达，同型三度发作（0.9.67 根容器 / BG168 出血 / 本次底缘）后按结构根治：背景下沉 EditorHostingController 宿主层专层——纯 UIKit 容器内嵌背景托管 + 本体托管、帧恒 = 承载 bounds、根级 ignoresSafeArea 满幅；内容树透明叠上、前景几何逐值不变）"
+# BG171-1 宿主专层结构锁：承载为纯 UIKit 容器
+# + 两托管内嵌（背景在下/本体在上）+ 背景层禁
+# 命中。负对照：承载退回 UIHostingController
+# 单托管形态（摘任一内嵌行）即红。
+if grep -q 'final class EditorHostingController: UIViewController' "$TRANS" \
+   && grep -q 'addChild(bgHost)' "$TRANS" \
+   && grep -q 'view.addSubview(bgHost.view)' "$TRANS" \
+   && grep -q 'addChild(editorHost)' "$TRANS" \
+   && grep -q 'view.addSubview(editorHost.view)' "$TRANS" \
+   && grep -q 'bgHost.view.isUserInteractionEnabled = false' "$TRANS"; then
+  ok "BG171-1 宿主专层结构（容器 + 背景/本体两托管内嵌 + 背景禁命中）"
+else
+  bad "BG171-1 宿主专层结构漂移"
+fi
+# BG171-2 满幅构造 + 透出钉子 + 帧打点：专层
+# 帧 = bounds（布局同步在位）、本体托管背景显
+# 式 clear（未画区域透出专层）、BGHOST 帧行在
+# 位。负对照：摘帧同步或 clear 行即红。
+if grep -q 'bgHost.view.frame = view.bounds' "$TRANS" \
+   && grep -q 'editorHost.view.backgroundColor = .clear' "$TRANS" \
+   && grep -q '"BGHOST frame=' "$TRANS"; then
+  ok "BG171-2 专层满幅构造（帧 = bounds/clear 透出/BGHOST 打点）"
+else
+  bad "BG171-2 专层构造漂移"
+fi
+# BG171-3 旧挂载退役锁（负对照）：内容树
+# MemoBackgroundView 零构造、.background 旧挂
+# 载形态全应用零残留、构造只在宿主单点。负对
+# 照：EVIEW 恢复旧挂载即红（与 BG171-1 的专层
+# 在位同红不同因，防双挂载双面并存）。
+if [ "$(grep -c 'MemoBackgroundView(' "$EVIEW")" = 0 ] \
+   && [ "$(grep -l '.background(MemoBackgroundView(' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ]; then
+  ok "BG171-3 旧挂载退役（内容树零构造/旧形态零残留/宿主构造单点）"
+else
+  bad "BG171-3 旧挂载残留或构造散布"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171])"; else echo "FAIL"; exit 1; fi
