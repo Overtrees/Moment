@@ -6811,6 +6811,291 @@ enum BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
+                label: "search index equivalence (D1)"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let lib = ctx.library
+                // 等价电池（fix_scroll_arch_debt
+                // D1）：候选验证路与保留的全扫真值
+                // 源逐针比对——同针结果集逐 id 相
+                // 等（Set 恒等）；未命中长针的候选
+                // 验证数应为 0（旧全扫口径恒为全
+                // 库篇数——增量/索引生效的活证）。
+                let needles = ["松", "松针",
+                               "松针泉",
+                               "绝不存在的词组qxq",
+                               "的", ""]
+                var mismatches: [String] = []
+                var candMiss = -1
+                var candHit = -1
+                for n in needles {
+                    let viaIndex =
+                        lib.computeSearchHits(n)
+                    let viaFull = lib
+                        .computeSearchHitsFullScan(n)
+                    if viaIndex != viaFull {
+                        mismatches.append(
+                            n.isEmpty ? "<empty>" : n)
+                    }
+                    if n == "绝不存在的词组qxq" {
+                        candMiss = lib.lastSearchPath
+                            .candidates
+                    }
+                    if n == "松针泉" {
+                        candHit = lib.lastSearchPath
+                            .candidates
+                    }
+                }
+                ctx.measurements["searchCandMiss"] =
+                    candMiss
+                ctx.measurements["searchCandHit"] =
+                    candHit
+                out.assertions = [
+                    UITestAssertion(
+                        name: "search_equiv_all_needles",
+                        pass: mismatches.isEmpty,
+                        expected: "0 mismatches",
+                        actual: mismatches.joined(
+                            separator: ",")),
+                    UITestAssertion(
+                        name: "search_miss_candidates_zero",
+                        pass: candMiss == 0,
+                        expected: "0",
+                        actual: "\(candMiss)"),
+                ]
+                out.ok = mismatches.isEmpty
+                    && candMiss == 0
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "incremental regroup (D2)"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let fixtureId =
+                    ctx.fixtureIds.first,
+                      let fixture = ctx.library.memos
+                        .first(where: {
+                            $0.id == fixtureId
+                        }) else {
+                    out.note = "skipped (no "
+                        + "fixtures; count=0 tier)"
+                    done(out)
+                    return
+                }
+                let lib = ctx.library
+                // 组装行解析：facts=H/M groups=R/T。
+                func parseAssemble(_ text: String)
+                    -> (miss: Int, reused: Int,
+                        total: Int)? {
+                    func pair(_ key: String)
+                        -> (Int, Int)? {
+                        guard let r = text.range(
+                            of: key) else {
+                            return nil
+                        }
+                        let tail = text[r.upperBound...]
+                        let nums = tail
+                            .split(separator: " ")
+                            .first?
+                            .split(separator: "/")
+                        guard let nums, nums.count == 2,
+                              let a = Int(nums[0]),
+                              let b = Int(nums[1]) else {
+                            return nil
+                        }
+                        return (a, b)
+                    }
+                    guard let f = pair("facts="),
+                          let g = pair("groups=")
+                    else { return nil }
+                    return (f.1, g.0, g.1)
+                }
+                func assembleLines() -> [String] {
+                    ctx.windowEntries()
+                        .map { $0.text }
+                        .filter {
+                            $0.hasPrefix(
+                                "HOME groups assemble")
+                        }
+                }
+                // 第一段：搜索改变成员集 → 组装；
+                // 事实层应全命中（本景此前的组装已
+                // 把全库事实备齐、其间无内容突变）。
+                lib.search("松针泉")
+                ctx.poll(timeoutMs: 10000) {
+                    assembleLines().count >= 1
+                } done: { settled1 in
+                    let line1 = assembleLines().last
+                    let p1 = line1.flatMap(
+                        parseAssemble)
+                    // 第二段：单篇置顶切换（产品路
+                    // persist，updatedAt 刷新）离开
+                    // rest 集 → 其原桶组与置顶组重
+                    // 建、未受影响组应整组复用；该
+                    // 篇已不在 rest，事实不被咨询。
+                    lib.togglePin(fixture)
+                    ctx.poll(timeoutMs: 10000) {
+                        assembleLines().count >= 2
+                    } done: { settled2 in
+                        let line2 = assembleLines()
+                            .last
+                        let p2 = line2.flatMap(
+                            parseAssemble)
+                        // 第三段：切回——该篇带新
+                        // updatedAt 重入 rest，事实
+                        // 恰 1 未命中（增量粒度 =
+                        // 单篇的活证）。
+                        if let cur = lib.memos.first(
+                            where: {
+                                $0.id == fixtureId
+                            }) {
+                            lib.togglePin(cur)
+                        }
+                        ctx.poll(timeoutMs: 10000) {
+                            assembleLines().count >= 3
+                        } done: { settled3 in
+                            let line3 = assembleLines()
+                                .last
+                            let p3 = line3.flatMap(
+                                parseAssemble)
+                            lib.search("")
+                            func reusedOK(
+                                _ p: (miss: Int,
+                                        reused: Int,
+                                        total: Int)?
+                            ) -> Bool {
+                                guard let p else {
+                                    return false
+                                }
+                                return p.total < 3
+                                    || p.reused >= 1
+                            }
+                            out.assertions = [
+                                UITestAssertion(
+                                    name: "regroup_facts_warm_on_membership_change",
+                                    pass: settled1
+                                        && p1?.miss == 0,
+                                    expected: "facts miss 0",
+                                    actual: line1
+                                        ?? "no line"),
+                                UITestAssertion(
+                                    name: "regroup_pin_out_reuses_groups",
+                                    pass: settled2
+                                        && p2?.miss == 0
+                                        && reusedOK(p2),
+                                    expected: "miss 0, reused>=1 (total>=3)",
+                                    actual: line2
+                                        ?? "no line"),
+                                UITestAssertion(
+                                    name: "regroup_pin_back_facts_miss_one",
+                                    pass: settled3
+                                        && p3?.miss == 1
+                                        && reusedOK(p3),
+                                    expected: "facts miss 1, reused>=1 (total>=3)",
+                                    actual: line3
+                                        ?? "no line"),
+                            ]
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "staged reload equivalence (D3)"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let lib = ctx.library
+                // 真值源：全量 parse（与 reload 同
+                // 路）的可见 id 序——第一段应恰为
+                // 其排序前缀段的可见子集、全量发
+                // 布后应逐 id 相等。前提：本景窗口
+                // 内无待删登记在途（本景不软删，
+                // 夹具由快照步统一恢复）。
+                let raws = BridgeReadTools
+                    .allMemos(lib).map { $0.raw }
+                let wrap: [String: Any] =
+                    ["memos": raws]
+                let json = BridgeJSON.stringify(
+                    wrap) ?? ""
+                let parsed = Library.parse(json)
+                let visibleTruth = parsed.items
+                    .filter { $0.deletedAtMs == nil }
+                    .map(\.id)
+                let firstTruth = Array(
+                    parsed.items.prefix(
+                        Library.stagedFirstCount)
+                        .filter {
+                            $0.deletedAtMs == nil
+                        }
+                        .map(\.id))
+                var firstIds: [String] = []
+                let started = lib
+                    .reloadStagedFromBridge(
+                        onFirst: {
+                            firstIds = lib.memos
+                                .map(\.id)
+                        },
+                        completion: {
+                            let finalIds = lib.memos
+                                .map(\.id)
+                            let lines = ctx
+                                .windowEntries()
+                                .map { $0.text }
+                            let hasFirst = lines
+                                .contains {
+                                    $0.hasPrefix(
+                                        "LAUNCH staged first")
+                                }
+                            let hasRest = lines
+                                .contains {
+                                    $0.hasPrefix(
+                                        "LAUNCH staged rest n=")
+                                }
+                            ctx.measurements[
+                                "stagedFirstCount"] =
+                                firstIds.count
+                            out.assertions = [
+                                UITestAssertion(
+                                    name: "staged_first_is_parse_prefix",
+                                    pass: firstIds
+                                        == firstTruth,
+                                    expected:
+                                        "\(firstTruth.count) ids",
+                                    actual:
+                                        "\(firstIds.count) ids"),
+                                UITestAssertion(
+                                    name: "staged_final_equals_full_parse",
+                                    pass: finalIds
+                                        == visibleTruth,
+                                    expected:
+                                        "\(visibleTruth.count) ids",
+                                    actual:
+                                        "\(finalIds.count) ids"),
+                                UITestAssertion(
+                                    name: "staged_diag_lines",
+                                    pass: hasFirst
+                                        && hasRest,
+                                    expected: "first+rest lines",
+                                    actual:
+                                        "first=\(hasFirst) rest=\(hasRest)"),
+                            ]
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        })
+                if !started {
+                    out.ok = false
+                    out.note = "staged reload "
+                        + "unavailable (core closed)"
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
                 label: "open fixture memo"
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()

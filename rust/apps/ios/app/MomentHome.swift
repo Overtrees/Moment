@@ -1450,6 +1450,10 @@ struct ListView: View {
     @ObservedObject private var fontHub = FontHub.shared
     @StateObject private var nav = NavState()
     @StateObject private var groupsCache = GroupsCache()
+    /// 归组增量事实盒（D2）：与 groupsCache 同持有
+    /// 形态，跨 ListView 值重构存续增量账。
+    @StateObject private var groupFactsStore =
+        GroupFactsStore()
     /// 首页行帧通道（U5）：行 GeometryReader 回报
     /// （window 坐标），供 home.row 注册面的
     /// frameInWindow 与 P4 home_geometry 探针量
@@ -1537,6 +1541,41 @@ struct ListView: View {
     final class GroupsCache: ObservableObject {
         var key: GroupsKey?
         var value: [MemoGroup] = []
+    }
+
+    /// 归组增量事实盒（fix_scroll_arch_debt D2）：
+    /// 与 GroupsCache 同例的引用盒，装两层增量账——
+    /// ① per-memo 桶事实：桶键只由（createdAt、
+    /// updatedAt、清单版本、本地日）决定，四者未变
+    /// 即命中，归组热路径（搜索逐键、单篇编辑）不
+    /// 再逐篇重跑日期分桶；② 组复用账：组 id →
+    /// （签名， 组值），签名 = 成员 id 序 + 成员
+    /// updatedAt 序 + 清单版本 + 语言——组的值
+    /// （分区/标题/清单引用）皆为签名的函数（清单
+    /// 内容经版本门、标题经桶键与语言门），签名
+    /// 一致即整组复用、只重建受影响组。等价前提：
+    /// 备忘内容突变必经 Library persist 刷新
+    /// updatedAt（全写点不变量），内容变而
+    /// updatedAt 不变不存在。
+    final class GroupFactsStore: ObservableObject {
+        struct Facts {
+            var createdAt: String
+            var updatedAt: String
+            var manifest: Int
+            var dayKey: String
+            var bucket: String
+        }
+        var byId: [String: Facts] = [:]
+        var groupsById: [String: (sig: GroupSig,
+                                  group: MemoGroup)] = [:]
+    }
+
+    /// 组复用签名（D2）：见 GroupFactsStore 注释。
+    struct GroupSig: Equatable {
+        var members: [String]
+        var stamps: [String]
+        var manifest: Int
+        var lang: String
     }
     // 文字大小跟随系统 Dynamic Type（Web 分级是无系统
     // API 时的替代口径，原生走更优路）。喂点派生
@@ -1743,38 +1782,103 @@ struct ListView: View {
 
     /// 归组按 createdAt（Web 口径）：置顶/今天/昨天/过去
     /// 7天/过去30天/{m}月（同年）/{y}年（跨年）。
-    private func assembleGroups() -> [MemoGroup] {
-        let pinned = visibleMemos.filter { $0.pinned }
-        let rest = visibleMemos.filter { !$0.pinned }
-        var out: [MemoGroup] = []
-        if !pinned.isEmpty {
-            out.append(MemoGroup(
-                id: "pinned", title: Lang.t("group.pinned"),
-                memos: pinned,
-                manifestNames: library.attachmentNames,
-                manifestTypes: library.attachmentTypes))
+    /// 分桶键（D2 抽共用）：归组键与语言无关（组
+    /// id / 展开键在语言切换前后稳定），标题在组
+    /// 装时经语言包解析。本体自原 assembleGroups
+    /// 局部 bucket 逐字迁出——事实缓存与组装扫描
+    /// 共用此单点，桶口径无第二实现。
+    private func groupBucketKey(_ d: Date, now: Date,
+                                cal: Calendar) -> String {
+        let days = cal.dateComponents(
+            [.day], from: cal.startOfDay(for: d),
+            to: cal.startOfDay(for: now)).day ?? 999
+        if days <= 0 { return "today" }
+        if days == 1 { return "yesterday" }
+        // 边界含端点（H1）：Web section_label 与
+        // 归档原版两真源同为 diff ≤7 入「过去
+        // 7天」、≤30 入「过去30天」；此前 <7/<30
+        // 把恰 7/30 天整的备忘错分下一档。
+        if days <= 7 { return "week" }
+        if days <= 30 { return "month" }
+        let y = cal.component(.year, from: d)
+        if y == cal.component(.year, from: now) {
+            return "m-\(cal.component(.month, from: d))"
         }
-        let cal = Calendar.current
+        return "y-\(y)"
+    }
+
+    private func assembleGroups() -> [MemoGroup] {
+        // 增量归组（fix_scroll_arch_debt D2）：
+        // GroupsKey 门未变时本函数根本不被调用
+        // （getter 命中缓存）；被调用时（搜索逐键、
+        // 单篇编辑等）旧实现全量重装——逐篇重跑
+        // 分桶 + 逐组重跑 MemoGroup.init（内含逐
+        // 篇封面探针）。现两层增量：桶走 per-memo
+        // 事实缓存（内容键未变即命中）、组走签名
+        // 复用（成员与版本签名未变即整组复用，
+        // init 不重跑）——只动受影响组，组序/组
+        // 内序/分区由构造保持逐值不变（组复用值
+        // 与同输入新建值恒等：MemoGroup 为不可变
+        // 值、其全部派生输入被签名覆盖）。
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let manifestNames = library.attachmentNames
+        let manifestTypes = library.attachmentTypes
+        let manifestV = library.manifestVersion
+        let lang = langStore.code
+        let dayKey = Self.localDayKey(Date())
         let now = Date()
-        // 归组键与语言无关（组 id / 展开键在语言切换
-        // 前后稳定），标题在组装时经语言包解析。
-        func bucket(_ d: Date) -> String {
-            let days = cal.dateComponents(
-                [.day], from: cal.startOfDay(for: d),
-                to: cal.startOfDay(for: now)).day ?? 999
-            if days <= 0 { return "today" }
-            if days == 1 { return "yesterday" }
-            // 边界含端点（H1）：Web section_label 与
-            // 归档原版两真源同为 diff ≤7 入「过去
-            // 7天」、≤30 入「过去30天」；此前 <7/<30
-            // 把恰 7/30 天整的备忘错分下一档。
-            if days <= 7 { return "week" }
-            if days <= 30 { return "month" }
-            let y = cal.component(.year, from: d)
-            if y == cal.component(.year, from: now) {
-                return "m-\(cal.component(.month, from: d))"
+        let cal = Calendar.current
+        var factsHit = 0
+        var factsMiss = 0
+        var groupsReused = 0
+        var groupsBuilt = 0
+        // 事实账防膨胀：已删篇的事实在账面超库量
+        // 两倍时按现行 id 集修剪（罕见路径）。
+        if groupFactsStore.byId.count
+            > library.memos.count * 2 + 16 {
+            let live = Set(library.memos.map(\.id))
+            groupFactsStore.byId = groupFactsStore.byId
+                .filter { live.contains($0.key) }
+        }
+        func facts(of m: MemoItem)
+            -> GroupFactsStore.Facts {
+            if let f = groupFactsStore.byId[m.id],
+               f.createdAt == m.createdAt,
+               f.updatedAt == m.updatedAt,
+               f.manifest == manifestV,
+               f.dayKey == dayKey {
+                factsHit += 1
+                return f
             }
-            return "y-\(y)"
+            factsMiss += 1
+            let f = GroupFactsStore.Facts(
+                createdAt: m.createdAt,
+                updatedAt: m.updatedAt,
+                manifest: manifestV,
+                dayKey: dayKey,
+                bucket: groupBucketKey(m.bucketDate,
+                                       now: now, cal: cal))
+            groupFactsStore.byId[m.id] = f
+            return f
+        }
+        func group(id: String, title: String,
+                   memos: [MemoItem]) -> MemoGroup {
+            let sig = GroupSig(
+                members: memos.map(\.id),
+                stamps: memos.map(\.updatedAt),
+                manifest: manifestV, lang: lang)
+            if let cached = groupFactsStore
+                .groupsById[id], cached.sig == sig {
+                groupsReused += 1
+                return cached.group
+            }
+            groupsBuilt += 1
+            let g = MemoGroup(
+                id: id, title: title, memos: memos,
+                manifestNames: manifestNames,
+                manifestTypes: manifestTypes)
+            groupFactsStore.groupsById[id] = (sig, g)
+            return g
         }
         func bucketTitle(_ key: String) -> String {
             switch key {
@@ -1794,6 +1898,15 @@ struct ListView: View {
                     ["y": String(key.dropFirst(2))])
             }
         }
+        let pinned = visibleMemos.filter { $0.pinned }
+        let rest = visibleMemos.filter { !$0.pinned }
+        var out: [MemoGroup] = []
+        if !pinned.isEmpty {
+            out.append(group(
+                id: "pinned",
+                title: Lang.t("group.pinned"),
+                memos: pinned))
+        }
         // 组序 = 扫描遇见序（审计二轮小差 6）：Web
         // build_groups 按标签遇见序成组、归档
         // groupedItems 同口径。rest 沿库序（置顶
@@ -1805,18 +1918,27 @@ struct ListView: View {
         var byBucket: [String: [MemoItem]] = [:]
         var names: [String] = []
         for m in rest {
-            let b = bucket(m.bucketDate)
+            let b = facts(of: m).bucket
             if byBucket[b] == nil { names.append(b) }
             byBucket[b, default: []].append(m)
         }
         for name in names {
             if let g = byBucket[name], !g.isEmpty {
-                out.append(MemoGroup(
+                out.append(group(
                     id: name, title: bucketTitle(name),
-                    memos: g,
-                    manifestNames: library.attachmentNames,
-                    manifestTypes: library.attachmentTypes))
+                    memos: g))
             }
+        }
+        // 量测行（D2 判读面）：有真实重算（事实未
+        // 命中或组重建）或耗时 ≥2ms 才记——搜索逐
+        // 键的全复用装配不刷屏；场景增量步以行内
+        // facts/groups 计数判读增量性。
+        let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
+        if factsMiss > 0 || groupsBuilt > 0 || ms >= 2 {
+            DiagLog.shared.log(.info,
+                "HOME groups assemble ms=\(Int(ms)) "
+                + "facts=\(factsHit)/\(factsMiss) "
+                + "groups=\(groupsReused)/\(out.count)")
         }
         return out
     }
