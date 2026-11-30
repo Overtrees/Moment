@@ -7,8 +7,9 @@ Moment-release-0981 / 分支 release/0.9.81。原生合流九线：性能/数据
 
 **Web 同班部署**：chore/web-wasm-slim（dioxus 默认 features 关停
 −105 KB + 图片页缩放查看合入）与 0.9.80 已入仓未部署的天气 Web 面
-一并上线；构建钉 rustc 1.99.0；§8 终态余量 74,921 B（口径：Web 无
-独立版本号，版本以生产戳为凭，部署结果见收口附注）。
+一并上线；构建钉 rustc 1.99.0；§8 终态余量 67,852 B（合流树实
+测；减重线单树口径 74,921 B，差 7,069 B 为天气/audit 合流增量，
+见收口附注。口径：Web 无独立版本号，版本以生产戳为凭）。
 
 ## 一、本版内容（逐线）
 
@@ -22,7 +23,7 @@ Moment-release-0981 / 分支 release/0.9.81。原生合流九线：性能/数据
 | 6 | fix/undo-step7-adjudicate | 撤销步 7 裁定（场景前提显式化）+ 重做光标根治（用户真机报：重做后光标落开头）：病灶 = 条目记录传递面——重做恢复的选区记录在条目传递中丢失/回退至 0；落码使 selAfter/selBefore 随条目记录完整传递，重做后光标回文末 | [154] US154、[155] UR155 |
 | 7 | fix/undo-system-ui-feedback | 三指提示条（用户真机报：三指未调起系统 UIUX 交互提示）：系统三指快捷条在自绘编辑面无呈现路径，落自持等价提示面 `UndoGestureBar`（三指点按呼出常驻条 + 三指滑步进后同条闪现；剪切/复制/粘贴随选区态呈现，五语 edit.cut/copy/paste 新键） | [156] UB156 |
 | 8 | fix/avatar-longpress-dead | 头像长按没反应根治（用户真机报）：SwiftUI 长按载体真机未触发整组退役，收编 DragPressEngine 同源 UIKit 单识别器（新文件 MomentAvatarPress.swift）+ 全程 Diag 打点；门禁全链（常态点按 gated、长按进编辑态）走桥景验收 | [157] AP157 |
-| 9 | chore/web-wasm-slim | Web 减重：dioxus 默认 features 关停（−105 KB wasm）+ 图片页缩放查看/GIF 播放合入（2026-11-26 裁定范围含 Web）；§8 预算 4,261,111 不动、终态余量 74,921 B | verify_rustweb §8 + §44（组版顺延，见 §二） |
+| 9 | chore/web-wasm-slim | Web 减重：dioxus 默认 features 关停（−105 KB wasm）+ 图片页缩放查看/GIF 播放合入（2026-11-26 裁定范围含 Web）；§8 预算 4,261,111 不动、单树终态余量 74,921 B（合流树实测 67,852 B，见卷首注） | verify_rustweb §8 + §44（组版顺延，见 §二） |
 
 各线定因、负对照与行为等价账全账见各自报告：audit_perf_data_
 20261130.md（十批分册）、fix_orphan_attachment_gc.md、feat_
@@ -136,4 +137,41 @@ wasm_slim.md。
 
 ## 收口附注
 
-（tree 冒烟 / ipa 账 / Web 部署 / 推送尖由收口附注笔补记。）
+- **tree 冒烟**：bundle 通道同步（基点取 tree 实存尖 `13e0475`
+  ——0.9.80 冒烟尖，delta bundle md5 `99adeda0` 对账一致；其后
+  两笔构建门修复各以增量 bundle 续推，/data 余量未触发清理），
+  `smoke_ios.sh` 全量终跑 **ALL GREEN**（cargo test → FFI 重建
+  → ipa 构建 → verify **941 ✓ / 0 ✗**、组 [65]–[157] ALL
+  PASS）。
+- **构建门修复两笔**（组版构建段实红定界，均行为等价、已注沿
+  革）：① `a6d7dc5`——审计 F10 的两 `.onReceive` 误接 Scene 级
+  链尾（onReceive 为 View 专属、Scene 无此成员），移回根 View
+  链尾；② `cb27669`——回收页 RecycleBinView 确认面误用 @State
+  （工具链宏插件缺失），改嵌套 ConfirmState + @StateObject 定
+  案口径承载，并把 verify [2] 的 @State 禁区由七文件拼接面改
+  全 app .swift 树扫描（新文件漏面根治）。两红均为各线落线时
+  本机 verify 测不到的类型面/覆盖面缺口，tree 冒烟构建段兜住
+  （对照 0.9.80 零笔、0.9.78 两笔）。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.81.ipa`，
+  12,787,647 B，md5 `8436dd2a9c8b79b46282ae84263ea5dc`（与
+  tree 原文件逐值一致），无 PlugIns；包内实读
+  CFBundleShortVersionString 0.9.81 / CFBundleVersion 108 /
+  MinimumOSVersion 17.0 / id com.canopies.moment。
+- **Web 腿**：合流树本机重建 dist（RUSTUP_TOOLCHAIN=1.99.0、
+  MOMENT_SQLITE=1；本机 clang 缺失已 apt 补装 18.1.3、blake3
+  已补）——主 wasm 4,193,259 B（§8 预算 4,261,111 内、余
+  67,852 B、预算未放宽；减重线单树口径余 74,921 B，差
+  7,069 B 为天气 + audit 合流增量），verify_rustweb **205 ✓ /
+  0 ✗ ALL PASS**（§8/§40 天气/§41 F8/§42 F9/§43 F10/§44
+  imgzoom 全绿）。归档 `releases/80fc0c1d6d`（净版）；staging
+  注入天气双 key 后 deploy_api 部署生产（deployment 子域
+  `c0273bba`），staging 已 shred 销毁；verify_live **LIVE ==
+  ARCHIVE**（sw 戳 + wasm md5 双同），线上 index
+  `__APP_CONFIG__` ×1。生产戳 `e332c6c04f` → **`80fc0c1d6d`**
+  （AF `367f940d9e` → `95881df0c1`），CONTEXT.md 戳记同步
+  （随 `cb27669` 入仓）。
+- **连接器文档**：custom.moment-bridge/CONNECTOR.md 的 restore
+  语义同步已落（见 §二），仓外文件、不随本仓推送。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端 == 本地
+  尖为准）；CI 结果以 github-mail-watch 邮件为准、本报告不冒
+  充已验。
