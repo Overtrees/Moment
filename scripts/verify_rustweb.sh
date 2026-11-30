@@ -2485,6 +2485,116 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§40 图片页缩放查看 + GIF 判读锁（feat_web_image_page_zoom，2026-11-30；用户 2026-11-26 裁定含 Web：状态机单点/默认呈现不变量/GIF 原图直呈）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §40 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+# 状态机单点：imgzoom.rs 独立成文件、main.rs 恰
+# 一处声明；机制入口各恰一（双击/捏合/平移/复位
+# 不许散落第二实现）。
+if not os.path.exists(os.path.join(web, "src/imgzoom.rs")):
+    bad("src/imgzoom.rs 缺失（状态机未独立成文件）")
+    print("✗ §40 状态机文件缺失，后续检查跳过")
+    sys.exit(1)
+iz = read("src/imgzoom.rs")
+main = read("src/main.rs")
+if main.count("mod imgzoom;") != 1:
+    bad("main.rs mod imgzoom 声明 != 1")
+for fn in ("pub fn set_geometry(", "pub fn double_tap(",
+           "pub fn pointer_down(", "pub fn pointer_move(",
+           "pub fn pointer_up(", "pub fn pointer_cancel(",
+           "pub fn transform(", "pub fn reset("):
+    if iz.count(fn) != 1:
+        bad("imgzoom 状态机入口 %s != 1" % fn)
+# 倍率口径（与原生 ZoomableImageView 逐值对齐）：
+# 双击 2.5、捏合上限相对 max(4, 1/base)、base 的
+# 小图不放大钳 .min(1.0)。
+if iz.count("DOUBLE_TAP_ZOOM: f64 = 2.5") != 1:
+    bad("双击倍率常量 2.5 缺失/漂移")
+if iz.count("MAX_ZOOM_FACTOR: f64 = 4.0") != 1:
+    bad("捏合上限基数常量 4.0 缺失/漂移")
+if "MAX_ZOOM_FACTOR.max(1.0 / self.base())" not in iz:
+    bad("z_max 保底式 max(4, 1/base) 缺失")
+if "self.vw / self.nat_w" not in iz or "self.vh / self.nat_h" not in iz \
+        or ".min(1.0)" not in iz:
+    bad("base 适配式（min(视口/图, 1)）缺失")
+# 默认呈现不变量：未缩放 transform 恒 none（默
+# 认 contain 呈现由 CSS 承载、状态机不介入）。
+if 'return "none".to_string()' not in iz:
+    bad("transform 默认 none 不变量缺失")
+if "#[cfg(test)]" not in iz:
+    bad("imgzoom 单元测试缺失")
+
+# ImagePage 接线段（fn ImagePage → fn diag_level_label）。
+i = main.find("fn ImagePage(")
+j = main.find("fn diag_level_label", i)
+seg = main[i:j] if i >= 0 and j > i else ""
+if not seg:
+    bad("ImagePage 段定位失败")
+else:
+    if seg.count("crate::imgzoom::ImgZoom::new") != 1:
+        bad("ImagePage 状态机实例化 != 1")
+    for ev in ("onpointerdown", "onpointermove",
+               "onpointerup", "onpointercancel"):
+        if seg.count(ev) != 1:
+            bad("ImagePage 手势入口 %s != 1" % ev)
+    if seg.count("set_geometry(") < 2:
+        bad("ImagePage 几何喂入（geo/view 两路）缺失")
+    # GIF 原图直呈：img 的 src 恒为 req.src 原值、
+    # 段内无 canvas 光栅化（动图由浏览器原生播
+    # 放）；GIF 判读只打点（is_gif 消费恰一处）。
+    if 'src: "{req.src}"' not in seg:
+        bad("ImagePage img 未直呈 req.src（GIF 直呈路断）")
+    if "canvas" in seg:
+        bad("ImagePage 段内出现 canvas（光栅化会压平 GIF）")
+    if seg.count("crate::imgzoom::is_gif(") != 1:
+        bad("GIF 判读打点消费 != 1")
+    if iz.count("pub fn parse_geo_msg(msg: &str) -> Option<GeoMsg>") != 1:
+        bad("量测通道定形解析单点缺失")
+    if seg.count("crate::imgzoom::parse_geo_msg(&msg)") != 1:
+        bad("ImagePage 量测解析消费 != 1")
+    if "zoom in z=" not in seg or "zoom reset" not in seg:
+        bad("IMGPAGE 缩放打点缺失")
+    if 'style: format!("transform:{};"' not in seg:
+        bad("img transform 呈现接线缺失")
+
+# CSS 落点（全局表）：内容盒掐浏览器手势、放大
+# 不溢出；img 规则保留 contain 不变量 + 原点居
+# 中；双击过渡类在位。
+panels = read("styles/panels.css")
+def rule(sel):
+    for line in panels.splitlines():
+        if line.startswith(sel):
+            return line
+    return ""
+c = rule(".img-page-content {")
+if "touch-action: none" not in c:
+    bad(".img-page-content 未掐浏览器手势（touch-action:none 缺失）")
+if "overflow: hidden" not in c:
+    bad(".img-page-content overflow:hidden 缺失（放大溢出压页头）")
+g = rule(".img-page-img {")
+if "max-width: 100%" not in g or "max-height: 100%" not in g:
+    bad(".img-page-img contain 不变量回退（max-width/max-height 缺失）")
+if "transform-origin: center center" not in g:
+    bad(".img-page-img transform-origin 居中缺失")
+a = rule(".img-page-content.zoom-anim .img-page-img {")
+if "transition: transform" not in a:
+    bad("双击过渡规则 .zoom-anim 缺失")
+if not fail:
+    print("✓ §40 图片页缩放：状态机单点（imgzoom.rs，倍率口径对齐原生）+ 默认呈现不变量 + pointer 整串接线 + GIF 原图直呈/判读打点 + CSS 掐手势落点")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -13,6 +13,7 @@ mod icons;
 mod idb;
 mod i18n;
 mod imgsize;
+mod imgzoom;
 mod list;
 mod persist;
 mod settings;
@@ -2970,6 +2971,15 @@ fn PageHead(title: String, on_back: EventHandler<()>) -> Element {
 /// 文件名与自然尺寸（图就绪后回读 naturalWidth/
 /// Height），close 行在返回钮点击时记（出场态
 /// closing 渲染不重复记）。
+/// 缩放查看（用户 2026-11-26 裁定、2026-11-30 明
+/// 确含 Web，与原生 ZoomableImageView 同规）：默
+/// 认呈现不变（上段 contain 口径），双击/捏合只在
+/// 用户手动时触发缩放、缩放后可拖移、再双击/换
+/// 图/视口变化/离页复位；状态机单点在 imgzoom.rs，
+/// 本组件只接线（量测 eval 回读自然尺寸 + 内容盒
+/// 几何、pointer 事件整串入机、transform 呈现）。
+/// GIF 走原图 <img> 直呈、浏览器原生播放（imgzoom::
+/// is_gif 仅判读打点，不参与呈现分支）。
 #[component]
 fn ImagePage(
     req: crate::blocks::ImgView,
@@ -2983,8 +2993,31 @@ fn ImagePage(
     )
     .filter(|s| !s.trim().is_empty())
     .unwrap_or_else(|| i18n::t("imgpage.untitled"));
+    // 标题呈现截断（用户 2026-11-26 定规、原生已
+    // 落；audit_full_20261129 F-1 Web 补齐）：真实
+    // 文件名超 12 字只显前 12 字 + …（仅呈现、单
+    // 行不折行）；IMGPAGE open 行记全名（下方 hook
+    // 内的 title_full 克隆），与原生逐值对齐。置
+    // 于 hook 前（纯计算、无依赖；§39 F-1 的段窗
+    // 口径亦要求其落在函数前段）。
+    let title = if title_full.chars().count() > 12 {
+        let mut s: String = title_full.chars().take(12).collect();
+        s.push('…');
+        s
+    } else {
+        title_full.clone()
+    };
+    // 缩放状态机（imgzoom.rs 单点）与内容盒原点
+    // （client 坐标 → 视口坐标的换算基点，随量测
+    // 通道更新）。
+    let mut zoom = use_signal(crate::imgzoom::ImgZoom::new);
+    let mut view_origin = use_signal(|| (0.0, 0.0));
+    // 双击切换的过渡动画开关（手势连续缩放/拖移
+    // 时关、双击落定时开，见 panels.css .zoom-anim）。
+    let mut zoom_anim = use_signal(|| false);
     {
         let title = title_full.clone();
+        let gif_src = req.src.clone();
         use_hook(move || {
             if closing {
                 return;
@@ -2992,33 +3025,105 @@ fn ImagePage(
             spawn(async move {
                 let mut eval = document::eval(
                     "const img = document.querySelector('.img-page-img'); \
-                     if (!img) { dioxus.send('none'); } \
-                     else if (img.complete && img.naturalWidth > 0) { dioxus.send(img.naturalWidth + 'x' + img.naturalHeight); } \
-                     else { img.addEventListener('load', () => dioxus.send(img.naturalWidth + 'x' + img.naturalHeight), { once: true }); \
-                            img.addEventListener('error', () => dioxus.send('error'), { once: true }); }",
+                     const box = document.querySelector('.img-page-content'); \
+                     if (!img || !box) { dioxus.send(JSON.stringify({t:'none'})); } \
+                     else { \
+                       const view = () => { const r = box.getBoundingClientRect(); return {vw: box.clientWidth, vh: box.clientHeight, ox: r.left, oy: r.top}; }; \
+                       const sendView = () => { if (!document.contains(img)) { window.removeEventListener('resize', sendView); return; } dioxus.send(JSON.stringify(Object.assign({t:'view'}, view()))); }; \
+                       const sendGeo = () => dioxus.send(JSON.stringify(Object.assign({t:'geo', nat:[img.naturalWidth, img.naturalHeight]}, view()))); \
+                       if (img.complete && img.naturalWidth > 0) { sendGeo(); } \
+                       else { img.addEventListener('load', sendGeo, { once: true }); \
+                              img.addEventListener('error', () => dioxus.send(JSON.stringify({t:'error'})), { once: true }); } \
+                       window.addEventListener('resize', sendView); \
+                     }",
                 );
-                if let Ok(nat) = eval.recv::<String>().await {
-                    diag::log("IMGPAGE", &format!("open name={title} nat={nat}"));
+                // open 打点只记一次（首个终局消息：
+                // geo/error/none，与旧单次 recv 的
+                // nat=WxH/error/none 逐值同口径）；
+                // 其后 geo/view 消息只喂状态机几何。
+                let mut logged = false;
+                let mut nat = (0.0, 0.0);
+                loop {
+                    let Ok(msg) = eval.recv::<String>().await else {
+                        break;
+                    };
+                    // 自产固定协议的定形解析（img-
+                    // zoom::parse_geo_msg，不引通用
+                    // JSON 解析）；协议外消息跳过。
+                    let Some(g) = crate::imgzoom::parse_geo_msg(&msg) else {
+                        continue;
+                    };
+                    match g.kind {
+                        crate::imgzoom::GeoKind::Geo => {
+                            if let Some(n) = g.nat {
+                                nat = n;
+                            }
+                            view_origin.set((g.ox, g.oy));
+                            zoom.write().set_geometry(g.vw, g.vh, nat.0, nat.1);
+                            if !logged {
+                                logged = true;
+                                diag::log(
+                                    "IMGPAGE",
+                                    &format!(
+                                        "open name={title} nat={}x{}",
+                                        nat.0 as i64, nat.1 as i64
+                                    ),
+                                );
+                                if crate::imgzoom::is_gif(&title, &gif_src) {
+                                    diag::log(
+                                        "IMGPAGE",
+                                        &format!("gif name={title}"),
+                                    );
+                                }
+                            }
+                        }
+                        crate::imgzoom::GeoKind::View => {
+                            view_origin.set((g.ox, g.oy));
+                            zoom.write().set_geometry(g.vw, g.vh, nat.0, nat.1);
+                        }
+                        crate::imgzoom::GeoKind::Error
+                        | crate::imgzoom::GeoKind::NoImg => {
+                            if !logged {
+                                logged = true;
+                                let kind = if g.kind == crate::imgzoom::GeoKind::Error {
+                                    "error"
+                                } else {
+                                    "none"
+                                };
+                                diag::log(
+                                    "IMGPAGE",
+                                    &format!("open name={title} nat={kind}"),
+                                );
+                            }
+                        }
+                        crate::imgzoom::GeoKind::Other => {}
+                    }
                 }
             });
         });
     }
-    // 标题呈现截断（用户 2026-11-26 定规、原生已
-    // 落；audit_full_20261129 F-1 Web 补齐）：真实
-    // 文件名超 12 字只显前 12 字 + …（仅呈现、单
-    // 行不折行）；IMGPAGE open 行记全名（上方
-    // title_full），与原生逐值对齐。
-    let title = if title_full.chars().count() > 12 {
-        let mut s: String = title_full.chars().take(12).collect();
-        s.push('…');
-        s
-    } else {
-        title_full
-    };
     let content_class = if closing {
         "page-content page-slide-out img-page-content"
     } else {
         "page-content page-slide-in img-page-content"
+    };
+    let content_class = if *zoom_anim.read() {
+        format!("{content_class} zoom-anim")
+    } else {
+        content_class.to_string()
+    };
+    // 双击切换的回效消费（过渡动画 + 打点）；连
+    // 续手势回 None 不经此路。
+    let mut apply_fx = move |fx: crate::imgzoom::Fx| match fx {
+        crate::imgzoom::Fx::ZoomIn => {
+            zoom_anim.set(true);
+            diag::log("IMGPAGE", &format!("zoom in z={:.2}", zoom.read().z()));
+        }
+        crate::imgzoom::Fx::Reset => {
+            zoom_anim.set(true);
+            diag::log("IMGPAGE", "zoom reset");
+        }
+        crate::imgzoom::Fx::None => {}
     };
     rsx! {
         div { class: "img-page", style: "background:var(--primary-bg);",
@@ -3031,8 +3136,59 @@ fn ImagePage(
                     on_back.call(());
                 },
             }
-            div { class: "{content_class}",
-                img { class: "img-page-img", src: "{req.src}" }
+            div {
+                class: "{content_class}",
+                // 手势整串单入口：pointer 事件（触摸
+                // 与鼠标同路）全入状态机；浏览器侧由
+                // .img-page-content 的 touch-action:
+                // none 掐断自身捏合/滚动与兼容回声，
+                // 双击识别在状态机内以点按链判定（不
+                // 依赖 dblclick 合成）。
+                onpointerdown: move |e: Event<PointerData>| {
+                    zoom_anim.set(false);
+                    // client 坐标 → 视口坐标（减内
+                    // 容盒原点，与 imgzoom 口径对齐；
+                    // 下同）。
+                    let (ox, oy) = *view_origin.read();
+                    let p = e.data.client_coordinates();
+                    zoom.write().pointer_down(
+                        e.data.pointer_id(),
+                        p.x - ox,
+                        p.y - oy,
+                        js_sys::Date::now(),
+                    );
+                },
+                onpointermove: move |e: Event<PointerData>| {
+                    let (ox, oy) = *view_origin.read();
+                    let p = e.data.client_coordinates();
+                    zoom.write().pointer_move(
+                        e.data.pointer_id(),
+                        p.x - ox,
+                        p.y - oy,
+                    );
+                },
+                onpointerup: move |e: Event<PointerData>| {
+                    let (ox, oy) = *view_origin.read();
+                    let p = e.data.client_coordinates();
+                    let fx = zoom.write().pointer_up(
+                        e.data.pointer_id(),
+                        p.x - ox,
+                        p.y - oy,
+                        js_sys::Date::now(),
+                    );
+                    apply_fx(fx);
+                },
+                onpointercancel: move |e: Event<PointerData>| {
+                    zoom.write().pointer_cancel(e.data.pointer_id());
+                },
+                // 鼠标拖移时掐浏览器原生图片拖拽
+                // （幽灵图会打断 pointer 链）。
+                ondragstart: move |e: Event<DragData>| e.prevent_default(),
+                img {
+                    class: "img-page-img",
+                    src: "{req.src}",
+                    style: format!("transform:{};", zoom.read().transform()),
+                }
             }
         }
     }

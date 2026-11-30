@@ -186,8 +186,19 @@
    flex 居中（上下留白均分）。适配后整图首屏完整可
    见、页面不再需要滚动。 */
 .img-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-.img-page-content { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.img-page-img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+/* 缩放查看（feat_web_image_page_zoom，2026-11-30；
+   用户 2026-11-26 裁定含 Web 落地）：内容盒 touch-
+   action:none 掐断浏览器自身捏合缩放/滚动与兼容
+   回声（pointer 事件整串单入口，状态机在 imgzoom.
+   rs）；overflow:hidden 使放大/平移后的图不溢出
+   内容盒压页头。默认（未缩放）呈现与上段 contain
+   口径逐值不变——transform 恒 none、图仍由 flex
+   居中。 */
+.img-page-content { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+.img-page-img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; transform-origin: center center; }
+/* 双击切换的过渡（状态机回 Fx 时呈现侧加类，手
+   势连续缩放/拖移期间无此类、无过渡不滞后）。 */
+.img-page-content.zoom-anim .img-page-img { transition: transform 0.25s ease; }
 .page-gap { height: 12px; }
 .seg-btn { height: 32px; min-width: 40px; padding: 0 12px; border-radius: var(--radius-16); border: 0.5px solid var(--glass-control-border); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); color: var(--text-main); font-weight: var(--font-weight-bold); font-family: inherit; cursor: pointer; transition: all 0.18s ease; line-height: 1; position: relative; }
 /* 点击域补齐（批 12 P-U5）：视觉 32px 高不变，命中区经
