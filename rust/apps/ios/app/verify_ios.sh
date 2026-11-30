@@ -19491,8 +19491,164 @@ else
   bad "US150-4 requestFocus 契约漂移"
 fi
 
+# ── [151] 重做选区记录传递（fix_undo_step7_
+# adjudicate 应用侧根治）：旧形态重做条目 sel
+# 只靠撤销时刻实时抓取、无抓取即 nil 走兜底
+# @0（真机：重做后光标落开头）。根治 = 条目
+# 记编辑后选区 selAfter（馈入算定）+ 前驱选区
+# selBefore 转存，步进间记录传递、实时抓取降
+# 兜底。本组锁核心传递表驱动 + 接线普查。
+UR151D=$(mktemp -d)
+cat > "$UR151D/main.swift" <<'UREOF'
+import Foundation
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func sel(_ loc: Int, _ len: Int = 0) -> UndoSel {
+    UndoSel(blockId: "A", location: loc, length: len)
+}
+// 单键：无实时选区往返，落点全由记录决定。
+var h = UndoHistoryCore<String>()
+_ = h.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+let u1 = h.performUndo(currentPayload: "S1",
+                       currentKey: "S1",
+                       currentSel: nil)
+check(u1?.sel == sel(6), "undo_target_pre_sel")
+let r1 = h.performRedo(currentPayload: "S0",
+                       currentKey: "S0",
+                       currentSel: nil)
+check(r1?.payload == "S1", "redo_target_payload")
+check(r1?.sel == sel(7), "redo_sel_from_record")
+// 爆发：selAfter 随末键刷新，重做落爆发末位。
+var hb = UndoHistoryCore<String>()
+let f1 = hb.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+check(f1 == .pushed, "burst_first_pushed")
+let f2 = hb.noteTextWillChange(
+    entry: { ("Sx", "Sx") },
+    sel: sel(7), selAfter: sel(8), now: 0.3)
+check(f2 == .withinBurst, "burst_second_merged")
+_ = hb.performUndo(currentPayload: "S2",
+                   currentKey: "S2", currentSel: nil)
+let rb = hb.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(rb?.sel == sel(8), "burst_redo_sel_last_key")
+// 往返对称：再撤销回编辑前、再重做回编辑后。
+var h3 = UndoHistoryCore<String>()
+_ = h3.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+_ = h3.performUndo(currentPayload: "S1",
+                   currentKey: "S1", currentSel: nil)
+_ = h3.performRedo(currentPayload: "S0",
+                   currentKey: "S0", currentSel: nil)
+let u3 = h3.performUndo(currentPayload: "S1",
+                        currentKey: "S1",
+                        currentSel: nil)
+check(u3?.sel == sel(6), "roundtrip_undo_sel")
+let r3 = h3.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r3?.sel == sel(7), "roundtrip_redo_sel")
+// 负对照：无记录 + 无抓取 → sel 恒 nil（降级
+// 只在真不可映射时发生，核心不伪造落点）。
+var h4 = UndoHistoryCore<String>()
+_ = h4.recordOpBoundary(payload: "S0", key: "S0",
+                        sel: sel(2))
+_ = h4.performUndo(currentPayload: "S1",
+                   currentKey: "S1", currentSel: nil)
+let r4 = h4.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r4?.sel == nil, "unrecorded_redo_sel_nil")
+// 无记录时实时抓取兜底仍在（旧行为不回退）。
+var h5 = UndoHistoryCore<String>()
+_ = h5.recordOpBoundary(payload: "S0", key: "S0",
+                        sel: sel(2))
+_ = h5.performUndo(currentPayload: "S1",
+                   currentKey: "S1",
+                   currentSel: sel(5))
+let r5 = h5.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r5?.sel == sel(5), "live_capture_fallback")
+// 去重刷新：sel/selAfter 同步刷新栈顶守卫。
+var h6 = UndoHistoryCore<String>()
+_ = h6.recordOpBoundary(payload: "S0", key: "S0",
+                        sel: sel(0))
+let f6 = h6.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+check(f6 == .deduped, "dedup_feed")
+let u6 = h6.performUndo(currentPayload: "S1",
+                        currentKey: "S1",
+                        currentSel: nil)
+check(u6?.sel == sel(6), "dedup_sel_refreshed")
+let r6 = h6.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r6?.sel == sel(7), "dedup_selafter_refreshed")
+if failures == 0 { print("REDO_SEL_PASS") }
+else { print("REDO_SEL_FAIL \(failures)") }
+UREOF
+SWIFTC151=""
+for c151 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c151" ] && [ -x "$c151" ]; then
+    SWIFTC151="$c151"; break
+  fi
+done
+if [ -n "$SWIFTC151" ] \
+   && "$SWIFTC151" -O -o "$UR151D/rs_test" \
+        "$UNDO" "$UR151D/main.swift" 2>"$UR151D/err.log" \
+   && [ "$("$UR151D/rs_test" 2>/dev/null)" = "REDO_SEL_PASS" ]; then
+  ok "UR151-1 重做选区记录传递表驱动全过（单键/爆发末位/往返对称/负对照 nil/抓取兜底/去重刷新）"
+else
+  bad "UR151-1 记录传递表驱动失败（swiftc=$SWIFTC151）"
+  sed 's/^/    UR151-1: /' "$UR151D/err.log" | head -5
+  "$UR151D/rs_test" 2>/dev/null | sed 's/^/    UR151-1: /' | head -5
+fi
+rm -rf "$UR151D"
+# UR151-2 模型接线：文本馈入恒传 selAfter（替
+# 换起点 + 插入字符数，字符口径）。
+UR151SEG=$(awk '/func noteTextWillChange\(blockId/,/func syncHistoryFlags/' MomentEditorModel.swift)
+if echo "$UR151SEG" | grep -q 'selAfter: UndoSel(' \
+   && echo "$UR151SEG" | grep -q 'location: loc + replacement.count'; then
+  ok "UR151-2 文本馈入 selAfter 接线（loc + replacement.count）"
+else
+  bad "UR151-2 文本馈入 selAfter 接线漂移"
+fi
+# UR151-3 核心传递点：performUndo 取 selAfter/
+# 转存 selBefore、performRedo 镜像。
+UR151PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
+UR151PR=$(awk '/mutating func performRedo/,/^}/' "$UNDO")
+if echo "$UR151PU" | grep -q 'sel: target.selAfter' \
+   && echo "$UR151PU" | grep -q 'selBefore: target.sel' \
+   && echo "$UR151PR" | grep -q 'sel: target.selBefore' \
+   && echo "$UR151PR" | grep -q 'selAfter: target.sel'; then
+  ok "UR151-3 步进选区记录传递点（undo 取 selAfter+转存 selBefore、redo 镜像）"
+else
+  bad "UR151-3 步进选区记录传递点漂移"
+fi
+# UR151-4 恢复面兜底形态不变：restoreSelection
+# 仍以「sel 在位且单元可映射」为映射门、余者
+# 才走 @0(fallback)（降级面不扩不缩）。
+UR151RS=$(awk '/private func restoreSelection/,/func undo\(\)/' MomentEditorModel.swift)
+if echo "$UR151RS" | grep -q 'if let sel, let unit = textUnit(id: sel.blockId)' \
+   && echo "$UR151RS" | grep -q '@0(fallback)'; then
+  ok "UR151-4 选区恢复映射门不变（可映射才落点、余者兜底）"
+else
+  bad "UR151-4 选区恢复映射门漂移"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][150])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][150][151])"; else echo "FAIL"; exit 1; fi
