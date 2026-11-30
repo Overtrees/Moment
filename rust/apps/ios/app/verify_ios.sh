@@ -9252,7 +9252,11 @@ fi
 # 据由去重行改指屏障行——幻影步改判屏障语义
 # 后场景不再数 dedup 行（判据 = barrier 跳
 # 步行 + 重做存活），字面改 'EDIT undo
-# barrier'，六面构成不变。
+# barrier'，六面构成不变。三轮改判沿革
+# （refactor_undo_history_core）：屏障整组
+# 退役后该字面在场景内只作「退役行缺席」的
+# 过滤针（no_phantom_records 断言窗内恰 0
+# 行），字面与六面构成仍不变。
 u4bok=1
 for s in 'burst_merged_4' 'focus_restored_sel' \
          'EDIT undo barrier' 'depth=100' \
@@ -17229,7 +17233,7 @@ else
   bad "IT134 派生层机制漂移：$IT134OUT"
 fi
 
-echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编）"
+echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜 / 持焦重载 / 历史屏障 / 手势转发 / 去重选区刷新；组号沿革：[116] 已由在飞批次 SF116/MC116 占用，本组自 [117] 起编；UR121-4/7 于 refactor_undo_history_core 改判：屏障退役零残留 + 焦点不记账，见各注）"
 # renumber-note: was [117] UR117, renumbered to [121] UR121 at 0.9.76 assembly (group-number collision closeout; [117] kept by LW117; lock values and criteria unchanged).
 # UR121 机制普查（点名/段位式，非计数）：三症
 # 根治的七个机制面逐项在位且段位关系正确——
@@ -17277,26 +17281,34 @@ if "b.nodeVersion = v + 1" not in cv \
         or "collect(b.itemStates)" not in cv \
         or "b.nestedList" not in cv:
     problems.append("UR121-3 carryVersions body drift")
-# UR121-4 历史屏障（会话专用面 + undo/redo
-# 置键各一 + 真实编辑面清键 + didBeginEditing
-# 改走专用面、直压零残留）。
-if emodel.count("func pushHistorySessionStart()") != 1:
-    problems.append("UR121-4 session-start face missing")
-if emodel.count(
-        "historyBarrierKey = snapshotKey(target.payload)") != 2:
-    problems.append("UR121-4 barrier not set in undo/redo")
-ph = seg(emodel, "func pushHistory() {",
-         "func pushHistorySessionStart()")
-if "historyBarrierKey = nil" not in ph:
-    problems.append("UR121-4 pushHistory does not clear barrier")
-nt = seg(emodel, "func noteTextWillChange(blockId",
-         "private func syncHistoryFlags()")
-if "historyBarrierKey = nil" not in nt:
-    problems.append("UR121-4 text feed does not clear barrier")
+# UR121-4 改判（refactor_undo_history_core）：
+# 历史屏障 + 会话锚整组退役——本项由「屏障
+# 四腿在位」改判为「退役零残留 + 焦点不记
+# 账」：会话专用面声明/调用、屏障键声明/赋
+# 值、屏障 Diag 字面在模型侧皆须为零；
+# didBeginEditing 段内不得出现任何历史记录
+# 调用形态。幻影免疫的正向行为锁在场景幻
+# 影步（no_phantom_records + 深度账）与
+# [137]。旧四腿判据的使命（撤销后焦点回落
+# 不造幻影步、不清重做尾）由「焦点根本不进
+# 历史」整类达成，不再逐腿设防。
+if "func pushHistorySessionStart" in emodel \
+        or "pushHistorySessionStart()" in emodel \
+        or "pushHistorySessionStart()" in etext:
+    problems.append("UR121-4 session-start face residue")
+if "var historyBarrierKey" in emodel \
+        or "historyBarrierKey =" in emodel:
+    problems.append("UR121-4 barrier key residue")
+if "EDIT undo barrier" in emodel:
+    problems.append("UR121-4 barrier diag residue")
 dbe = seg(etext, "func textViewDidBeginEditing",
           "func textViewDidEndEditing")
-if "pushHistorySessionStart()" not in dbe:
-    problems.append("UR121-4 didBeginEditing not on session face")
+for tok in ("pushHistory(", "recordOpBoundary(",
+            "noteTextWillChange("):
+    if tok in dbe:
+        problems.append(
+            "UR121-4 didBeginEditing records history: "
+            + tok)
 if "?.pushHistory()" in etext:
     problems.append("UR121-4 direct pushHistory residue in ETEXT")
 # UR121-5 手势转发面（转发类/覆写/注册空转/
@@ -17322,11 +17334,14 @@ nf = seg(undo, "mutating func noteTextWillChange",
 if "undoStack[undoStack.count - 1].sel = sel" not in nf \
         or "selrefresh side=undo" not in nf:
     problems.append("UR121-6 dedup sel refresh missing")
-# UR121-7 场景新账（屏障/重做存活/视图同步
-# 断言名在位、旧幻影账零残留）。
+# UR121-7 场景新账（幻影/重做存活/视图同步
+# 断言名在位、旧幻影账零残留；幻影断言名
+# 沿革：dedup_lines_3 → barrier_skips_3 →
+# no_phantom_records，refactor_undo_history_
+# core 改判）。
 scn = seg(uitest, "enum UITestScenarioUndoRedo",
           "enum UITestScenario")
-for name in ("barrier_skips_3",
+for name in ("no_phantom_records",
              "redo_tail_survives_sessions",
              "redo_reaches_replaced",
              "view_reverts_while_focused",
@@ -17345,7 +17360,7 @@ print("UR121 OK")
 PYEOF
 )
 if [ "$UR121OUT" = "UR121 OK" ]; then
-  ok "UR121-1..7 协调器保鲜 + 重载前置 + 版本承接 + 历史屏障 + 手势转发（识别器零残留） + 去重选区刷新 + 场景新账"
+  ok "UR121-1..7 协调器保鲜 + 重载前置 + 版本承接 + 屏障退役（焦点不记账） + 手势转发（识别器零残留） + 去重选区刷新 + 场景新账"
 else
   bad "UR121 撤销应用链机制漂移：$UR121OUT"
 fi
@@ -18512,8 +18527,178 @@ else
   bad "AU132 全面排查 C-4 机制漂移：$AU132OUT"
 fi
 
+echo "[137] 撤销载荷完整性 + 焦点不记账（refactor_undo_history_core：三轮实证病灶在生产侧——焦点事件经会话锚/屏障污染历史栈；核心状态机经 E47-3/UR125 证明无病、本轮不动；本组锁三轮来缺失的载荷完整性 + 模型快照/规范键契约 + 场景改判账）"
+# UR137-1 载荷完整性表驱动：以模型同规约
+# （[String: Any] 文档字典载荷 + JSON
+# sortedKeys 规范键，与 EditorModel 的
+# snapshot/snapshotKey 同式，契约本体由
+# UR137-2 普查锁定）驱动 UndoHistoryCore：
+# 连续两次真实编辑的条目载荷互不相等、键互
+# 不相等、且各自与当前态可区分；撤销/重做往
+# 返逐值回读载荷文本；同态馈入去重不产生新
+# 步。负对照：键函数回植常数（空键缺陷）→
+# pairwise distinct 与往返回读恰红（见报告）。
+U137D=$(mktemp -d)
+cat > "$U137D/main.swift" <<'U137EOF'
+// 撤销载荷完整性表驱动（verify [137] UR137-1）。
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+
+// 模型同规约：文档字典 + JSON sortedKeys 键
+func doc(_ text: String) -> [String: Any] {
+    ["title": "t",
+     "doc": [["id": "b1", "type": "paragraph",
+              "children": [["text": text]]]],
+     "layout": "single"]
+}
+func key(_ d: [String: Any]) -> String {
+    let data = try! JSONSerialization.data(
+        withJSONObject: d, options: [.sortedKeys])
+    return String(data: data, encoding: .utf8)!
+}
+func text(_ d: [String: Any]) -> String {
+    let blocks = d["doc"] as? [[String: Any]] ?? []
+    let kids = blocks.first?["children"]
+        as? [[String: Any]] ?? []
+    return kids.first?["text"] as? String ?? "<none>"
+}
+
+var h = UndoHistoryCore<[String: Any]>()
+let d0 = doc("基线")
+let d1 = doc("基线甲")
+let d2 = doc("基线甲乙")
+check(key(d0) != key(d1) && key(d1) != key(d2)
+      && key(d0) != key(d2),
+      "keys pairwise distinct")
+check(text(d0) != text(d1) && text(d1) != text(d2),
+      "payloads pairwise distinct")
+var r = h.noteTextWillChange(
+    entry: { (d0, key(d0)) }, sel: nil, now: 100.0)
+check(r == .pushed && h.undoDepth == 1,
+      "edit1 entry pushed")
+r = h.noteTextWillChange(
+    entry: { (d1, key(d1)) }, sel: nil, now: 100.3)
+check(r == .withinBurst && h.undoDepth == 1,
+      "burst merges")
+r = h.noteTextWillChange(
+    entry: { (d1, key(d1)) }, sel: nil, now: 101.5)
+check(r == .pushed && h.undoDepth == 2,
+      "edit2 entry pushed")
+r = h.noteTextWillChange(
+    entry: { (d1, key(d1)) }, sel: nil, now: 103.0)
+check(r == .deduped && h.undoDepth == 2,
+      "same-state feed deduped")
+var t = h.performUndo(currentPayload: d2,
+                      currentKey: key(d2),
+                      currentSel: nil)
+check(t != nil && text(t!.payload) == "基线甲",
+      "undo1 returns edit1 state")
+t = h.performUndo(currentPayload: d1,
+                  currentKey: key(d1),
+                  currentSel: nil)
+check(t != nil && text(t!.payload) == "基线",
+      "undo2 returns base state")
+check(h.undoDepth == 0 && h.redoDepth == 2,
+      "stacks after undos")
+t = h.performRedo(currentPayload: d0,
+                  currentKey: key(d0),
+                  currentSel: nil)
+check(t != nil && text(t!.payload) == "基线甲",
+      "redo returns edit1 state")
+t = h.performRedo(currentPayload: d1,
+                  currentKey: key(d1),
+                  currentSel: nil)
+check(t != nil && text(t!.payload) == "基线甲乙",
+      "redo returns edit2 state")
+
+if failures == 0 {
+    print("UNDO_PAYLOAD_PASS")
+} else {
+    print("UNDO_PAYLOAD_FAIL \(failures)")
+    exit(1)
+}
+U137EOF
+SWIFTC137=""
+for c137 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c137" ] && [ -x "$c137" ]; then
+    SWIFTC137="$c137"; break
+  fi
+done
+if [ -n "$SWIFTC137" ] \
+   && "$SWIFTC137" -O -o "$U137D/undo_payload_test" \
+        "$UNDO" "$U137D/main.swift" 2>"$U137D/err.log" \
+   && [ "$("$U137D/undo_payload_test" 2>/dev/null)" = "UNDO_PAYLOAD_PASS" ]; then
+  ok "UR137-1 载荷完整性表驱动全过（两编辑条目载荷/键互异 + 往返逐值回读 + 同态去重）"
+else
+  bad "UR137-1 载荷完整性表驱动失败（swiftc=$SWIFTC137，详见编译/运行输出）"
+  sed 's/^/    UR137-1: /' "$U137D/err.log" | head -5
+  "$U137D/undo_payload_test" 2>/dev/null | sed 's/^/    UR137-1: /' | head -5
+fi
+rm -rf "$U137D"
+# UR137-2/3 契约普查：模型快照/规范键与表驱
+# 动同式（snapshot 经 flushedNode 派生 doc、
+# snapshotKey = JSONSerialization sortedKeys、
+# 馈入惰性工厂同式）；馈入落栈打点两面在位
+# （装机判读链：feed push → route → 余栈）；
+# 场景改判账（新断言名在位、旧名零残留）。
+UR137OUT=$(python3 - "$EMODEL" "$UITEST" <<'PYEOF'
+import sys
+emodel = open(sys.argv[1], encoding="utf-8").read()
+uitest = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+snap = seg(emodel, "private func snapshot()",
+           "private func snapshotKey")
+if "flushedNode()" not in snap:
+    problems.append("UR137-2 snapshot doc not flushed")
+skey = seg(emodel, "private func snapshotKey",
+           "private func restoreSelection")
+if "JSONSerialization" not in skey \
+        or "sortedKeys" not in skey:
+    problems.append("UR137-2 snapshotKey drift")
+if "return (s, snapshotKey(s))" not in emodel:
+    problems.append("UR137-2 feed entry factory drift")
+if emodel.count('"EDIT undo feed push depth="') != 2:
+    problems.append("UR137-2 feed push diag faces != 2")
+scn = seg(uitest, "enum UITestScenarioUndoRedo",
+          "enum UITestScenario")
+for name in ("no_record_on_focus",
+             "no_phantom_records"):
+    if name not in scn:
+        problems.append("UR137-3 scenario assertion missing: "
+                        + name)
+for name in ("session_anchor_canUndo",
+             "barrier_skips_3"):
+    if name in scn:
+        problems.append("UR137-3 legacy assertion residue: "
+                        + name)
+if problems:
+    print("UR137 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("UR137 OK")
+PYEOF
+)
+if [ "$UR137OUT" = "UR137 OK" ]; then
+  ok "UR137-2/3 快照/规范键契约 + 馈入落栈打点 + 场景改判账（旧断言名零残留）"
+else
+  bad "UR137 契约漂移：$UR137OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][137])"; else echo "FAIL"; exit 1; fi
