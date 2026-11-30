@@ -22299,4 +22299,38 @@ if [ "$MG167OUT" = "MG167 OK" ]; then
 else
   bad "MG167 静态锁漂移：$MG167OUT"
 fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167])"; else echo "FAIL"; exit 1; fi
+echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图编辑页顶部/底部渲染异常——证据图像素量测：照片带恰为安全区矩形（上 59pt/下 34pt）、带外纯白 255；定因 = 编辑承载树被钳在安全区矩形内、.background 合成面随同钳，根容器 fix_statusbar_root_fullbleed（0.9.67）同型钳制在编辑承载面未解；根治 = 合成单点 MemoBackgroundView 自身 ignoresSafeArea 满幅出血，前景布局零动；组号沿革：本组在线内自编 [166] BG168（[165] 为 0.9.84 终组、未撞号）；0.9.85 组版改判：[166]/[167] 已由 SL166/MG167 在位，按合流序顺延改判 [168] BG168，锁值/判据一字不动）"
+# BG168-1 出血锁：MemoBackgroundView 段内三级
+# 合成在位 + .ignoresSafeArea() 恰在该段（出血
+# 只归合成面本体、位置漂移即红）。
+BGSEG=$(sed -n '/struct MemoBackgroundView/,/^struct MemoBgImageLayer/p' "$IMGV")
+if echo "$BGSEG" | grep -q 'T.memoBg(editor.bgColor)' \
+   && echo "$BGSEG" | grep -q 'MemoBgImageLayer(' \
+   && echo "$BGSEG" | grep -q '.ignoresSafeArea()'; then
+  ok "BG168-1 背景合成面满幅出血（三级合成 + ignoresSafeArea 在段内）"
+else
+  bad "BG168-1 背景出血面漂移"
+fi
+# BG168-2 出血不散 + 前景零扰动（负面对照）：
+# IMGV 内 ignoresSafeArea 恰一处（合成面独占、
+# 不许第二处出血）；EVIEW 挂载仍恰一且正文面
+# 的键盘安全区口径原句在位（前景布局未被整体
+# 忽略安全区）。
+if [ "$(grep -c '.ignoresSafeArea()' "$IMGV")" = 1 ] \
+   && [ "$(grep -c '.background(MemoBackgroundView(editor: editor))' "$EVIEW")" = 1 ] \
+   && grep -q '.ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEW"; then
+  ok "BG168-2 出血单点不散 + 前景安全区口径原样（挂载恰一/键盘口径在位）"
+else
+  bad "BG168-2 出血散布或前景口径漂移"
+fi
+# BG168-3 面纱均匀性守恒（负面对照）：背景合
+# 成两段（MemoBackgroundView + MemoBgImage
+# Layer）内无渐变/材质层——面纱恒 T.
+# bgImageVeil 均匀单层，渐变压暗混入即红。
+BGBOTH=$(sed -n '/struct MemoBackgroundView/,$p' "$IMGV")
+if ! echo "$BGBOTH" | grep -q 'LinearGradient\|RadialGradient\|\.ultraThinMaterial\|\.regularMaterial'; then
+  ok "BG168-3 背景合成无渐变/材质混入（面纱均匀单层守恒）"
+else
+  bad "BG168-3 背景合成混入渐变/材质层"
+fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168])"; else echo "FAIL"; exit 1; fi
