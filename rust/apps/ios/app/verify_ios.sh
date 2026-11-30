@@ -21832,10 +21832,103 @@ if [ "$GR163OUT" = "GR163 OK" ]; then
 else
   bad "GR163 静态锁漂移：$GR163OUT"
 fi
+
+echo "[166] 斜杠菜单新项渲染根治（fix_slash_menu_new_items：行内公式占位过门控 + 标题图标梯度；core \$\$ 围栏原子消费由 core 测 math_fence_blank_lines / slash_math_placeholder_contract 守；组号沿革：本组在本线自编 [164] SL164，0.9.84 已发（BG164/LA165 占 [164]/[165]），改判 [166] SL166，锁值/判据不动）"
+# SL166-1 占位契约：mathInline 无选区占位 = $x$
+# （过 core 内容门控、插入即渲染），光标落其后
+# at + 3；旧占位 $文字$ 全文件零残留（负对照——
+# CJK 占位过不了 looks_like_math_expression 门
+# 控、段落永不入预览，即用户所报「插入如无操作」）。
+# SL166-2 图标梯度机制：Marks.headingPointSize 为
+# 梯度单点（28/23/20/17），baseFont 非双栏支委托
+# 之；SlashCmd.iconScale 三档 = 梯度值/28、默认 1；
+# 由源码抽梯度值实算三档比例，断言互不相等、单
+# 调递减、相邻差 ≥ 0.10（行标准字号 20 计 ≥ 2pt、
+# 肉眼可辨）；slashRow 字号乘 iconScale 且旧无缩
+# 放形态零残留（负对照）；三标题图标名仍同指
+# Icons.textformatSize 单字形源（负对照：不逐项
+# 分叉字形）。
+SL166OUT=$(python3 - "$EMODEL" "$EVIEW" "$MARKS" <<'PYEOF'
+import re, sys
+model = open(sys.argv[1], encoding="utf-8").read()
+view = open(sys.argv[2], encoding="utf-8").read()
+marks = open(sys.argv[3], encoding="utf-8").read()
+problems = []
+segs = []
+pos = 0
+while True:
+    try:
+        k = model.index('act == "mathInline"', pos)
+    except ValueError:
+        break
+    s = model[k:]
+    segs.append(s[:s.index('} else {')])
+    pos = k + 1
+seg = next((s for s in segs if "insertRun(b, at: at" in s), "")
+if not seg:
+    problems.append("no-selection mathInline branch missing")
+if '["text": "$x$"]' not in seg:
+    problems.append("placeholder not $x$")
+if "pendingCaretOffset = at + 3" not in seg:
+    problems.append("caret not at+3")
+if "$文字$" in model:
+    problems.append("stale $ placeholder residue")
+m = re.search(
+    r"headingPointSize\(level: Int\) -> CGFloat \{\s*"
+    r"level <= 1 \? (\d+) : level == 2 \? (\d+)\s*"
+    r": level == 3 \? (\d+) : (\d+)", marks)
+if not m:
+    problems.append("headingPointSize ladder missing")
+    ladder = []
+else:
+    ladder = [int(g) for g in m.groups()]
+if "size = headingPointSize(level: block.level)" not in marks:
+    problems.append("baseFont not delegating to ladder")
+isc = model[model.index("var iconScale"):]
+isc = isc[:isc.index("\n    }\n") + 6]
+for lv in (1, 2, 3):
+    if ("headingPointSize(level: %d) / 28" % lv) not in isc:
+        problems.append("iconScale level %d missing" % lv)
+if "default: return 1" not in isc:
+    problems.append("iconScale default missing")
+if len(ladder) == 4:
+    top = ladder[0]
+    scales = [ladder[0] / top, ladder[1] / top, ladder[2] / top]
+    if not (scales[0] > scales[1] > scales[2]):
+        problems.append("scales not strictly decreasing %s" % scales)
+    if scales[0] - scales[1] < 0.10 or scales[1] - scales[2] < 0.10:
+        problems.append("scale steps too small %s" % scales)
+    eff = [20 * s for s in scales]
+    if not (eff[0] - eff[1] >= 2.0 and eff[1] - eff[2] >= 2.0):
+        problems.append("effective steps < 2pt %s" % eff)
+row_seg = view[view.index("func slashRow"):]
+row_seg = row_seg[:row_seg.index("\n    }\n") + 6] \
+    if "\n    }\n" in row_seg else row_seg
+if "min(f20, 24) * cmd.iconScale" not in row_seg:
+    problems.append("slashRow not scaled")
+if "size: min(f20, 24), weight: .regular" in row_seg:
+    problems.append("unscaled slashRow font residue")
+for act in ("heading1", "heading2", "heading3"):
+    row = [ln for ln in model.splitlines()
+           if ('act: "%s"' % act) in ln]
+    if len(row) != 1 or "Icons.textformatSize" not in row[0]:
+        problems.append("%s glyph source forked" % act)
+if problems:
+    print("SL166 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SL166 OK")
+PYEOF
+)
+if [ "$SL166OUT" = "SL166 OK" ]; then
+  ok "SL166-1 行内公式占位契约（\$x\$ + 光标 at+3 + 旧 CJK 占位零残留）"
+  ok "SL166-2 标题图标梯度机制（梯度单点 28/23/20 + iconScale 三档实算单调递减/步差 ≥2pt + slashRow 乘值接线 + 单字形源不分叉）"
+else
+  bad "SL166 静态锁漂移：$SL166OUT"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][166])"; else echo "FAIL"; exit 1; fi
