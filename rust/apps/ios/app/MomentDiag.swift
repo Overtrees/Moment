@@ -180,6 +180,20 @@ final class ErrBadge: ObservableObject {
     }
     private func add(kind: String, message: String,
                      detail: String?) {
+        // 线程收口（audit_perf_data_20261130
+        // F5）：entries 是 @Published、直改必须在
+        // 主线程；备份导出/导入改后台执行后其失
+        // 败收口经本面投递，桥线程等既有后台调用
+        // 面同理——离主线程一律跳回主线程再落
+        // （主队列 FIFO 保投递序；徽章呈现时机不
+        // 在任何契约内）。
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                self.add(kind: kind, message: message,
+                         detail: detail)
+            }
+            return
+        }
         // detail 行数上限（Web 口径：add_warn 取
         // 前 4 行、全局 add_error 前 8 行；原生
         // ERROR 为操作失败投递、按 8 行收）。

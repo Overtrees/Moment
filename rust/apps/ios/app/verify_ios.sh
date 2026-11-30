@@ -18687,7 +18687,49 @@ else
 fi
 
 echo
+echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份导出/校验/导入整包重活脱主线程）"
+# PD146-1：Library 备份串行队列 + 三异步入口
+#   （本体在队列执行、完成回主线程）。
+# PD146-2：设置页三调用点改异步消费、同步直
+#   调零残留；同步本体保留（救援页导出仍在）。
+# PD146-3：ErrBadge.add 主线程收口（后台投递
+#   跳主线程再落 @Published）。
+# PD146-4：busy 门（状态位 + 入口行 disabled）。
+if [ "$(grep -cF 'label: "moment.backup"' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'func exportZipAsync(' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'func stageImportAsync(' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'func commitStagedImportAsync(' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'backupQueue.async' "$LIBRARY")" = 3 ]; then
+  ok "PD146-1 备份串行队列 + 三异步入口在位"
+else
+  bad "PD146-1 备份异步入口漂移"
+fi
+if [ "$(grep -cF 'library.exportZipAsync' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF 'library.stageImportAsync' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF 'library.commitStagedImportAsync' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF 'library.commitStagedImport()' "$SETVIEWS")" = 0 ] \
+   && [ "$(grep -cF 'library.stageImport(from: url)' "$SETVIEWS")" = 0 ] \
+   && [ "$(grep -cF 'library.exportZip()' "$RESCUE")" = 1 ]; then
+  ok "PD146-2 设置页三点异步消费 + 同步直调零残留（救援同步本体保留）"
+else
+  bad "PD146-2 设置页备份调用形态漂移"
+fi
+EB146=$(awk '/private func add\(kind: String, message: String,/,/^    }/' "$DIAG")
+if echo "$EB146" | grep -qF 'guard Thread.isMainThread else' \
+   && echo "$EB146" | grep -qF 'DispatchQueue.main.async'; then
+  ok "PD146-3 ErrBadge.add 主线程收口（后台投递跳主线程）"
+else
+  bad "PD146-3 ErrBadge 线程收口缺失"
+fi
+if [ "$(grep -cF '@Published var backupBusy' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF '.disabled(ui.backupBusy)' "$SETVIEWS")" = 1 ]; then
+  ok "PD146-4 备份 busy 门（状态位 + 入口行禁用）"
+else
+  bad "PD146-4 备份 busy 门漂移"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146])"; else echo "FAIL"; exit 1; fi

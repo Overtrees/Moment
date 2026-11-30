@@ -747,6 +747,11 @@ struct BackupView: View {
 
     final class BackupUI: ObservableObject {
         @Published var confirmExport = false
+        /// 备份重活进行中（audit_perf_data F5）：
+        /// 导出/校验/导入在 Library.backupQueue
+        /// 后台执行期间置位，入口行禁用防并发重
+        /// 入；完成回主线程收口时落回。
+        @Published var backupBusy = false
         @Published var showImporter = false
         @Published var confirmImport = false
         @Published var shareURL: URL?
@@ -883,6 +888,9 @@ struct BackupView: View {
                         }
                         .glassCard(radius: Radius.panel)
                         .padding(.top, 18)
+                        // 备份重活进行中禁再入
+                        // （audit_perf_data F5）。
+                        .disabled(ui.backupBusy)
 
                         Text(Lang.t("backup.icloud_note"))
                             .font(FontFactory.font(size: f13, weight: .regular))
@@ -980,14 +988,23 @@ struct BackupView: View {
             if case .success(let url) = result {
                 library.pickedImportName =
                     url.lastPathComponent
-                if library.stageImport(from: url) {
-                    ui.confirmImport = true
-                } else {
-                    library.recordOp(kind: "import", ok: false,
-                                     detail: "")
-                    showToast(
-                        Lang.t("status.import_invalid"),
-                        isError: true)
+                // 整包校验走后台（audit_perf_data
+                // F5）：旧形态 fileImporter 回调里
+                // 主线程同步拷贝 + 整包解析，大包
+                // 冻结数秒；成败分支与收口不变、
+                // 回主线程执行。
+                ui.backupBusy = true
+                library.stageImportAsync(from: url) { ok in
+                    ui.backupBusy = false
+                    if ok {
+                        ui.confirmImport = true
+                    } else {
+                        library.recordOp(kind: "import", ok: false,
+                                         detail: "")
+                        showToast(
+                            Lang.t("status.import_invalid"),
+                            isError: true)
+                    }
                 }
             } else if case .failure(let error) = result {
                 // 选包失败收口（audit_full_20261129
@@ -1104,49 +1121,62 @@ struct BackupView: View {
                         Button {
                             ui.confirmExport = false
                             ui.confirmImport = false
+                            // 整包重活走后台（audit_
+                            // perf_data F5）：旧形态确
+                            // 认钮里主线程同步导出/换
+                            // 库，57MB 库冻结数秒；收
+                            // 口分支逐字不变、回主线
+                            // 程执行，busy 期间入口
+                            // 行禁用防重入。
+                            ui.backupBusy = true
                             if isExport {
-                                if let url = library
-                                    .exportZip() {
-                                    // 生成成功只呈现分享面板；
-                                    // 「文件已分享」toast 锚在
-                                    // 分享完成（.sheet 的
-                                    // onComplete，BK-3）。
-                                    ui.shareURL = url
-                                } else {
-                                    let reason = library
-                                        .lastExportError
-                                        ?? Lang.t(
-                                            "status.unknown_error")
-                                    showToast(
-                                        Lang.tf(
-                                            "status.export_failed",
-                                            ["e": reason]),
-                                        isError: true)
-                                }
-                            } else {
-                                // 成败按 ImportOutcome 分支
-                                // （BK-1）：计数未知走无计数
-                                // 成功文案（复用记录口径键
-                                // backup.hist_restored），不
-                                // 许误报失败——数据其实已换。
-                                switch library.commitStagedImport() {
-                                case .success(let stats):
-                                    if let stats {
+                                library.exportZipAsync { url in
+                                    ui.backupBusy = false
+                                    if let url {
+                                        // 生成成功只呈现分享面板；
+                                        // 「文件已分享」toast 锚在
+                                        // 分享完成（.sheet 的
+                                        // onComplete，BK-3）。
+                                        ui.shareURL = url
+                                    } else {
+                                        let reason = library
+                                            .lastExportError
+                                            ?? Lang.t(
+                                                "status.unknown_error")
                                         showToast(
                                             Lang.tf(
-                                                "status.imported",
-                                                ["n": "\(stats.0)",
-                                                 "m": "\(stats.1)"]),
-                                            isError: false)
-                                    } else {
-                                        showToast(
-                                            Lang.t("backup.hist_restored"),
-                                            isError: false)
+                                                "status.export_failed",
+                                                ["e": reason]),
+                                            isError: true)
                                     }
-                                case .failure:
-                                    showToast(
-                                        Lang.t("status.import_error"),
-                                        isError: true)
+                                }
+                            } else {
+                                library.commitStagedImportAsync { outcome in
+                                    ui.backupBusy = false
+                                    // 成败按 ImportOutcome 分支
+                                    // （BK-1）：计数未知走无计数
+                                    // 成功文案（复用记录口径键
+                                    // backup.hist_restored），不
+                                    // 许误报失败——数据其实已换。
+                                    switch outcome {
+                                    case .success(let stats):
+                                        if let stats {
+                                            showToast(
+                                                Lang.tf(
+                                                    "status.imported",
+                                                    ["n": "\(stats.0)",
+                                                     "m": "\(stats.1)"]),
+                                                isError: false)
+                                        } else {
+                                            showToast(
+                                                Lang.t("backup.hist_restored"),
+                                                isError: false)
+                                        }
+                                    case .failure:
+                                        showToast(
+                                            Lang.t("status.import_error"),
+                                            isError: true)
+                                    }
                                 }
                             }
                         } label: {

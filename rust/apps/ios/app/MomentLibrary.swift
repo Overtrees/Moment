@@ -2423,6 +2423,57 @@ final class Library: ObservableObject {
         return .success(stats: stats)
     }
 
+    /// 备份重活队列（audit_perf_data_20261130
+    /// F5）：导出/导入的整包 FFI（全篇解析 + 全
+    /// 部附件字节 + 整 zip 组装）与暂存拷贝旧形
+    /// 态在设置页点按里主线程同步执行——57MB
+    /// 库下整包驻留与解析冻结数秒（E-4 线程
+    /// 面）。三同步本体保留（救援页导出与契约
+    /// 不动），设置页改走下列异步入口：本体在
+    /// 本串行队列执行（两笔备份操作不并发——
+    /// 防同秒导出同名覆写、导入换库与导出读
+    /// 交叉），结果回主线程收口。本体内主线程
+    /// 亲和面已逐一核过：DiagLog 自带跳板、
+    /// ErrBadge add 已补主线程收口（MomentDiag
+    /// F5）、实况走 ActivityKit 队列无关、记账
+    /// 走 UserDefaults、reload 本就后台可跑
+    /// （load 同路）、notice 自带 main 跳。
+    private let backupQueue = DispatchQueue(
+        label: "moment.backup", qos: .userInitiated)
+
+    func exportZipAsync(
+        completion: @escaping (URL?) -> Void) {
+        backupQueue.async { [weak self] in
+            let url = self?.exportZip()
+            DispatchQueue.main.async {
+                completion(url)
+            }
+        }
+    }
+
+    func stageImportAsync(
+        from picked: URL,
+        completion: @escaping (Bool) -> Void) {
+        backupQueue.async { [weak self] in
+            let ok = self?.stageImport(from: picked)
+                ?? false
+            DispatchQueue.main.async {
+                completion(ok)
+            }
+        }
+    }
+
+    func commitStagedImportAsync(
+        completion: @escaping (ImportOutcome) -> Void) {
+        backupQueue.async { [weak self] in
+            let outcome = self?.commitStagedImport()
+                ?? .failure
+            DispatchQueue.main.async {
+                completion(outcome)
+            }
+        }
+    }
+
     /// 桥快照恢复的结局（M3 backup_restore_
     /// snapshot）：restored 载恢复后对账值（在册
     /// 未删篇数 + libraryHash，FFI 直读口径，与
