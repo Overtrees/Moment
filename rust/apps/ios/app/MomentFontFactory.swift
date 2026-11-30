@@ -220,8 +220,9 @@ final class FontHub: ObservableObject {
     /// 系统类别直通。与工厂 traits 腿同源同值
     /// （category 单点），订阅由宿主持有、随
     /// 宿主存续。宿主 trait 覆盖为 iOS 17+ API
-    /// （旧钉法已被 SDK 移除），17 前此腿静默
-    /// 缺席（工厂腿仍在，见报告留账）。
+    /// （旧钉法已被 SDK 移除）；部署目标 17.0
+    /// （2026-11-30 裁定）下恒在位，原「17 前
+    /// 静默缺席」可用性门随 target 抬升退役。
     func traitOverrideSink(
         for vc: UIViewController) -> AnyCancellable {
         // 钉值取闭包入参（发布在 willSet 发射，
@@ -230,13 +231,11 @@ final class FontHub: ObservableObject {
         // category 赋值、读时已是新值。
         $category.sink { [weak self, weak vc] newCat in
             guard let self, let vc else { return }
-            if #available(iOS 17.0, *) {
-                vc.traitOverrides
-                    .preferredContentSizeCategory =
-                        self.textSizeOverride == nil
-                            ? .unspecified
-                            : newCat
-            }
+            vc.traitOverrides
+                .preferredContentSizeCategory =
+                    self.textSizeOverride == nil
+                        ? .unspecified
+                        : newCat
         }
     }
 
