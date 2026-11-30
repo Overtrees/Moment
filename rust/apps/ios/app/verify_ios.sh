@@ -19440,7 +19440,329 @@ else
 fi
 
 echo
+echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 haystack 按版本缓存 + 命中集 Set 化——G-12 余量 / B-8）"
+# PD142-1：命中集 Set 持有（声明单点 + 数组形
+#   零残留）——visibleMemos 成员判定回 O(1)。
+# PD142-2：haystack 缓存接入计算单点（段内经
+#   haystack(of:) 且直建调用零残留；静态构建器
+#   定义恰 1）。
+# PD142-3：缓存代际键 = memosVersion（段内失
+#   效判定在位）——内容变更必失效、无陈旧窗。
+# PD142-4：GroupsKey 命中分量随 Set 化（归组
+#   相等比较口径不变）。
+CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBRARY")
+HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBRARY")
+if [ "$(grep -cF '@Published var searchHits: Set<String>? = nil' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'var searchHits: [String]?' "$LIBRARY")" = 0 ]; then
+  ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
+else
+  bad "PD142-1 命中集持有形态漂移（Set 声明缺失或数组形残留）"
+fi
+if echo "$CS142" | grep -qF 'haystack(of: m).contains(needle)' \
+   && [ "$(echo "$CS142" | grep -cF 'Self.searchHaystack(of:')" = 0 ] \
+   && [ "$(grep -cF 'static func searchHaystack(of memo: MemoItem)' "$LIBRARY")" = 1 ]; then
+  ok "PD142-2 haystack 缓存接入计算单点（直建零残留 + 构建器单点）"
+else
+  bad "PD142-2 haystack 缓存接线漂移（计算单点未走缓存或构建器分叉）"
+fi
+if echo "$HS142" | grep -qF 'haystackCacheVersion != memosVersion' \
+   && echo "$HS142" | grep -qF 'haystackCache = [:]'; then
+  ok "PD142-3 haystack 缓存代际失效（memosVersion 键 + 整表作废）"
+else
+  bad "PD142-3 haystack 缓存失效键漂移（陈旧窗风险）"
+fi
+if [ "$(grep -cF 'var hits: Set<String>?' "$HOMEF")" = 1 ]; then
+  ok "PD142-4 GroupsKey 命中分量 Set 化"
+else
+  bad "PD142-4 GroupsKey 命中分量形态漂移"
+fi
+
+echo
+echo "[143] 性能/数据四性审计 F2（audit_perf_data_20261130 R-6：归组缓存键加本地日期分量——跨午夜分桶不刷新）"
+# PD143-1：GroupsKey 日期分量在位（字段单点）。
+# PD143-2：键构造点喂日期（构造单点计数 1）。
+# PD143-3：日期键口径 = Calendar.current 本地
+#   日界三元（与分桶同一时区源，段内取核）。
+DK143=$(awk '/private static func localDayKey/,/^    }/' "$HOMEF")
+if [ "$(grep -cF 'var day: String' "$HOMEF")" = 1 ]; then
+  ok "PD143-1 GroupsKey 日期分量在位"
+else
+  bad "PD143-1 GroupsKey 日期分量缺失（跨午夜陈旧口径回潮）"
+fi
+if [ "$(grep -cF 'day: Self.localDayKey(Date())' "$HOMEF")" = 1 ]; then
+  ok "PD143-2 归组键构造喂本地日期（单点）"
+else
+  bad "PD143-2 归组键构造未喂日期或喂点分叉"
+fi
+if echo "$DK143" | grep -qF 'Calendar.current.dateComponents' \
+   && echo "$DK143" | grep -qF '[.year, .month, .day]'; then
+  ok "PD143-3 日期键口径（Calendar.current 本地日界）"
+else
+  bad "PD143-3 日期键口径漂移（时区源与分桶分叉）"
+fi
+
+echo
+echo "[144] 性能/数据四性审计 F3（audit_perf_data_20261130 D-4：SVG 光栅队列作业看门狗——单 job 楔死不再堵死全队列）"
+# PD144-1：看门狗状态 + 时限常数在位。
+# PD144-2：武装/撤销单点——pump 内武装、
+#   finish 内撤销（健康收口先行、看门狗只兜
+#   楔死）。
+# PD144-3：楔死处置三件——error 行留痕、
+#   webview 整只弃置（webView = nil）、
+#   finish(nil) 推进队列。
+PUMP144=$(awk '/private func pump\(\)/,/^    }/' "$SVGR")
+FIN144=$(awk '/private func finish\(_ img/,/^    }/' "$SVGR")
+WD144=$(awk '/private func armWatchdog/,/^    }/' "$SVGR")
+if [ "$(grep -cF 'private var watchdog: DispatchWorkItem?' "$SVGR")" = 1 ] \
+   && [ "$(grep -cF 'static let jobTimeout: TimeInterval = 15' "$SVGR")" = 1 ]; then
+  ok "PD144-1 光栅看门狗状态 + 15s 时限常数在位"
+else
+  bad "PD144-1 光栅看门狗缺失（楔死无兜底回潮）"
+fi
+if echo "$PUMP144" | grep -qF 'armWatchdog(seq: jobSeq)' \
+   && echo "$FIN144" | grep -qF 'watchdog?.cancel()'; then
+  ok "PD144-2 看门狗武装/撤销单点（pump 武装 + finish 撤销）"
+else
+  bad "PD144-2 看门狗武装/撤销点漂移"
+fi
+if echo "$WD144" | grep -qF 'SVG 光栅化超时' \
+   && echo "$WD144" | grep -qF 'self.webView = nil' \
+   && echo "$WD144" | grep -qF 'self.finish(nil)' \
+   && echo "$WD144" | grep -qF 'self.currentSeq == seq'; then
+  ok "PD144-3 楔死处置（留痕 + webview 重建 + 失败推进 + seq 同一性核）"
+else
+  bad "PD144-3 楔死处置不全（留痕/重建/推进/同一性缺一）"
+fi
+
+echo
+echo "[145] 性能/数据四性审计 F4（audit_perf_data_20261130 D-8：图片失败闸门级复位 + 图片页失败面点按重试）"
+# PD145-1：闸门复位单点 + loader.retry 接线
+#   （段内含 resetForRetry 调用与失败态先落）。
+# PD145-2：闸门复位行为表驱动（宿主 swiftc
+#   编译纯核心实跑：同键 skip → 复位 → 同键
+#   回 .start → 再 skip；复位不扰键变语义）。
+# PD145-3：图片页失败面消费（loader.retry
+#   调用 + media.retry 文案在位）。
+RT145=$(awk '/func retry\(fileId: String\?, urlString: String\?,/,/^    }/' "$MDEC")
+if [ "$(grep -cF 'mutating func resetForRetry()' "$IMGCORE")" = 1 ] \
+   && echo "$RT145" | grep -qF 'gate.resetForRetry()' \
+   && echo "$RT145" | grep -qF 'failed = false'; then
+  ok "PD145-1 闸门复位单点 + loader.retry 接线（复位 + 失败态先落）"
+else
+  bad "PD145-1 闸门复位/loader.retry 接线漂移"
+fi
+PD145D=$(mktemp -d)
+cat > "$PD145D/main.swift" <<'PDEOF'
+// 闸门复位行为表驱动（audit_perf_data F4）。
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+
+var g = ImageLoadGate()
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .start, "first start")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .skip, "same skip (pre-reset)")
+g.resetForRetry()
+check(g.currentKey == nil, "reset clears key")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .start, "same key start after reset")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .skip, "same skip after re-offer")
+g.resetForRetry()
+check(g.offer(fileId: "att-b", urlString: nil)
+        == .start, "other key start after reset")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .reload, "key swap still reload")
+
+if failures == 0 {
+    print("IMGLOAD_GATE_RESET_PASS")
+} else {
+    print("IMGLOAD_GATE_RESET_FAIL \(failures)")
+}
+PDEOF
+SWIFTC145=""
+for c145 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c145" ] && [ -x "$c145" ]; then
+    SWIFTC145="$c145"; break
+  fi
+done
+if [ -n "$SWIFTC145" ] \
+   && "$SWIFTC145" -O -o "$PD145D/gate_test" \
+        "$IMGCORE" "$PD145D/main.swift" 2>"$PD145D/err.log" \
+   && [ "$("$PD145D/gate_test" 2>/dev/null)" = "IMGLOAD_GATE_RESET_PASS" ]; then
+  ok "PD145-2 闸门复位行为表驱动全过（skip→复位→start 语义）"
+else
+  bad "PD145-2 闸门复位行为表驱动失败（swiftc=$SWIFTC145）"
+  sed 's/^/    PD145-2: /' "$PD145D/err.log" | head -5
+  "$PD145D/gate_test" 2>/dev/null | sed 's/^/    PD145-2: /' | head -5
+fi
+rm -rf "$PD145D"
+if [ "$(grep -cF 'loader.retry(' "$IPAGE")" = 1 ] \
+   && [ "$(grep -cF 'Lang.t("media.retry")' "$IPAGE")" = 1 ]; then
+  ok "PD145-3 图片页失败面点按重试（loader.retry + media.retry 文案）"
+else
+  bad "PD145-3 图片页失败面重试消费缺失"
+fi
+
+echo
+echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份导出/校验/导入整包重活脱主线程）"
+# PD146-1：Library 备份串行队列 + 三异步入口
+#   （本体在队列执行、完成回主线程）。
+# PD146-2：设置页三调用点改异步消费、同步直
+#   调零残留；同步本体保留（救援页导出仍在）。
+# PD146-3：ErrBadge.add 主线程收口（后台投递
+#   跳主线程再落 @Published）。
+# PD146-4：busy 门（状态位 + 入口行 disabled）。
+if [ "$(grep -cF 'label: "moment.backup"' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'func exportZipAsync(' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'func stageImportAsync(' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'func commitStagedImportAsync(' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'backupQueue.async' "$LIBRARY")" = 3 ]; then
+  ok "PD146-1 备份串行队列 + 三异步入口在位"
+else
+  bad "PD146-1 备份异步入口漂移"
+fi
+if [ "$(grep -cF 'library.exportZipAsync' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF 'library.stageImportAsync' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF 'library.commitStagedImportAsync' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF 'library.commitStagedImport()' "$SETVIEWS")" = 0 ] \
+   && [ "$(grep -cF 'library.stageImport(from: url)' "$SETVIEWS")" = 0 ] \
+   && [ "$(grep -cF 'library.exportZip()' "$RESCUE")" = 1 ]; then
+  ok "PD146-2 设置页三点异步消费 + 同步直调零残留（救援同步本体保留）"
+else
+  bad "PD146-2 设置页备份调用形态漂移"
+fi
+EB146=$(awk '/private func add\(kind: String, message: String,/,/^    }/' "$DIAG")
+if echo "$EB146" | grep -qF 'guard Thread.isMainThread else' \
+   && echo "$EB146" | grep -qF 'DispatchQueue.main.async'; then
+  ok "PD146-3 ErrBadge.add 主线程收口（后台投递跳主线程）"
+else
+  bad "PD146-3 ErrBadge 线程收口缺失"
+fi
+if [ "$(grep -cF '@Published var backupBusy' "$SETVIEWS")" = 1 ] \
+   && [ "$(grep -cF '.disabled(ui.backupBusy)' "$SETVIEWS")" = 1 ]; then
+  ok "PD146-4 备份 busy 门（状态位 + 入口行禁用）"
+else
+  bad "PD146-4 备份 busy 门漂移"
+fi
+
+echo
+echo "[147] 性能/数据四性审计 F6（audit_perf_data_20261130：Diag 归档解码脱冷启主线程 + 写出前载入纪律）"
+# PD147-1：归档状态机在位 + loadIfNeeded 段
+#   内全量同步解码已退役（只余后台解码启动）。
+# PD147-2：三变更/写出点（persist/freeze-
+#   Today/applyAutodelete）段内各有 ensure
+#   同步补完——未载入绝不写盘清档的构造锁。
+# PD147-3：落地合并形态（冻结在前 + 存量、
+#   60 天截断、自动删除补跑）。
+LD147=$(awk '/func loadIfNeeded\(\) \{/,/^    }/' "$DIAG")
+if [ "$(grep -cF 'private var archivesState' "$DIAG")" = 1 ] \
+   && echo "$LD147" | grep -qF 'startArchivesLoad()' \
+   && ! echo "$LD147" | grep -qF 'read(archivePath)'; then
+  ok "PD147-1 归档异步状态机 + loadIfNeeded 同步全解码退役"
+else
+  bad "PD147-1 归档加载形态漂移"
+fi
+PS147=$(awk '/private func persist\(\) \{/,/^    }/' "$DIAG")
+FZ147=$(awk '/private func freezeToday\(\) \{/,/^    }/' "$DIAG")
+AD147=$(awk '/func applyAutodelete\(\) \{/,/^    }/' "$DIAG")
+if echo "$PS147" | grep -qF 'ensureArchivesLoaded()' \
+   && echo "$FZ147" | grep -qF 'ensureArchivesLoaded()' \
+   && echo "$AD147" | grep -qF 'ensureArchivesLoaded()'; then
+  ok "PD147-2 三变更/写出点 ensure 补完纪律（persist/freeze/autodelete）"
+else
+  bad "PD147-2 ensure 纪律缺口（写盘清档风险回潮）"
+fi
+LA147=$(awk '/private func landArchives/,/^    }/' "$DIAG")
+if echo "$LA147" | grep -qF 'pendingFrozen + decoded' \
+   && echo "$LA147" | grep -qF 'prefix(60)' \
+   && echo "$LA147" | grep -qF 'applyAutodelete()'; then
+  ok "PD147-3 落地合并形态（冻结在前/60 截断/自动删除补跑）"
+else
+  bad "PD147-3 落地合并形态漂移"
+fi
+
+echo
+echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小批：字数同源口径 / lastEditTs 成功后推进 / verifyStore 待删拆分）"
+# PD148-1：wordCount 段 = paragraph 集 + 去
+#   \n + UTF-16 码元，isText 宽集零残留。
+# PD148-2：persist 段内 lastEditTs 写入点在
+#   upsertMemoJson 之后（行序锁：失败路不推
+#   进）；段内 lastEditTs 恰 1 处。
+# PD148-3：verifyStore 回 pending 拆分 + 两
+#   消费面（Diag 行 pending= / 桥 payload
+#   storePendingCount）同落。
+WC148=$(awk '/var wordCount: Int \{/,/^    }/' "$EMODEL")
+if echo "$WC148" | grep -qF 'type == "paragraph"' \
+   && echo "$WC148" | grep -qF 'utf16.count' \
+   && ! echo "$WC148" | grep -qF 'isText'; then
+  ok "PD148-1 字数同源口径（paragraph 集 + UTF-16 码元，isText 宽集退役）"
+else
+  bad "PD148-1 字数口径漂移"
+fi
+PS148=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBRARY")
+LN_UP=$(echo "$PS148" | grep -n 'upsertMemoJson' | head -1 | cut -d: -f1)
+LN_TS=$(echo "$PS148" | grep -n 'lastEditTs' | head -1 | cut -d: -f1)
+if [ -n "$LN_UP" ] && [ -n "$LN_TS" ] \
+   && [ "$LN_TS" -gt "$LN_UP" ] \
+   && [ "$(echo "$PS148" | grep -c 'lastEditTs')" = 1 ]; then
+  ok "PD148-2 lastEditTs 落盘成功后推进（行序锁，段内恰 1 处）"
+else
+  bad "PD148-2 lastEditTs 推进点漂移（up=$LN_UP ts=$LN_TS）"
+fi
+VS148=$(awk '/func verifyStore\(\)/,/^    }/' "$LIBRARY")
+if echo "$VS148" | grep -qF 'pending: Int' \
+   && echo "$VS148" | grep -qF 'deletedAtMs != nil' \
+   && [ "$(grep -cF 'pending=\(v.pending)' "$DIAGVIEW")" = 1 ] \
+   && [ "$(grep -cF '"storePendingCount"' "$BTOOLS")" = 1 ]; then
+  ok "PD148-3 verifyStore 待删拆分 + Diag/桥两消费面同落"
+else
+  bad "PD148-3 verifyStore 拆分或消费面缺失"
+fi
+
+echo
+echo "[149] 性能/数据四性审计 F10（audit_perf_data_20261130：桥回读在席分叉标 / 前台猝死冲刷补全 / 附件读失败留痕）"
+# PD149-1：notesGet 段含 editorDirty 置键 +
+#   isDiverged 判定（在席未落盘对读方可见）。
+# PD149-2：冲刷触发三源齐备（background 既
+#   有 + terminate + memwarn），同走 saveNow。
+# PD149-3：attachmentData 段抛错留痕
+#   （logErrorOnce + ATTACH 行），try? 吞错
+#   形态零残留。
+NG149=$(awk '/static func notesGet\(/,/^    }/' "$BTOOLS")
+if echo "$NG149" | grep -qF 'payload["editorDirty"] = true' \
+   && echo "$NG149" | grep -qF 'BridgeEditorSeat.isDiverged'; then
+  ok "PD149-1 notes_get 在席分叉标（editorDirty + isDiverged）"
+else
+  bad "PD149-1 notes_get 分叉标缺失"
+fi
+if [ "$(grep -cF 'EDIT flush src=background' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'EDIT flush src=terminate' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'EDIT flush src=memwarn' "$SRC")" = 1 ]; then
+  ok "PD149-2 冲刷三源齐备（background/terminate/memwarn 同走 saveNow）"
+else
+  bad "PD149-2 冲刷触发源不全"
+fi
+AD149=$(awk '/func attachmentData\(_ id: String\) -> Data \{/,/^    }/' "$LIBRARY")
+if echo "$AD149" | grep -qF 'ATTACH read failed' \
+   && echo "$AD149" | grep -qF 'logErrorOnce' \
+   && ! echo "$AD149" | grep -qF 'try? lib?.attachmentData'; then
+  ok "PD149-3 附件读失败留痕（抛错不再与缺失同形吞没）"
+else
+  bad "PD149-3 附件读失败诚实面漂移"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149])"; else echo "FAIL"; exit 1; fi

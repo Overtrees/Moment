@@ -1456,10 +1456,27 @@ final class EditorModel: ObservableObject {
             + "focus=\(restored)")
     }
 
-    /// 正文字数（Web 口径：只计正文文本块，不含标题）。
+    /// 正文字数（Web/原版同源口径：rust editor
+    /// model.rs orig_char_count 逐字对原版
+    /// editor.js:2454——只计顶层 paragraph 块、
+    /// 去 \n、长度按 UTF-16 码元即 JS String
+    /// .length，emoji 等星光平面字符算 2）。
+    /// 旧原生口径以 isText 宽集（heading/todo/
+    /// quote/callout/codeBlock 全入）+ 字素簇
+    /// 计数，同篇在 Web 与原生显示两个数
+    /// （audit_perf_data_20261130 F7 A-2）。
+    /// 与 Web 余差（登记待裁）：原版只计段落
+    /// 首叶子文本，原生文本模型无叶子分段、按
+    /// 整段计——带行内标记的段落两端可差首叶
+    /// 子外长度；复刻该 quirk 需叶子分段模型，
+    /// 不在本批。
     var wordCount: Int {
-        blocks.filter { $0.isText }
-            .reduce(0) { $0 + $1.text.count }
+        blocks.filter { $0.type == "paragraph" }
+            .reduce(0) {
+                $0 + $1.text
+                    .replacingOccurrences(
+                        of: "\n", with: "").utf16.count
+            }
     }
 
     private func preparedItem() -> MemoItem {

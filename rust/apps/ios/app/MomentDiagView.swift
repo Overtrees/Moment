@@ -395,6 +395,7 @@ struct DiagView: View {
                                     DiagLog.shared.log(.info,
                                         "DIAG verify memos="
                                         + "\(v.count) "
+                                        + "pending=\(v.pending) "
                                         + "hash=\(v.hash)")
                                 } else {
                                     DiagLog.shared.log(.error,

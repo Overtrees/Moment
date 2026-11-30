@@ -400,7 +400,14 @@ enum BootMode: Equatable {
 final class Library: ObservableObject {
     @Published var memos: [MemoItem] = []
     @Published var timing = "启动中…"
-    @Published var searchHits: [String]? = nil
+    /// 命中集以 Set 持有（audit_perf_data_20261130
+    /// F1）：消费面只有成员判定（visibleMemos 过
+    /// 滤）与计数/相等比较，无序消费——旧 [String]
+    /// 令 visibleMemos 每次求值付 O(N×命中数) 线
+    /// 性 contains（B-8）。有序结果仍由 compute-
+    /// SearchHits 以 [String] 产出（桥口径不变），
+    /// 本字段在赋值点转 Set。
+    @Published var searchHits: Set<String>? = nil
     /// 搜索命中集失效账（P3）：searchQuery 记最
     /// 近一次 search 的查询串（沉到 Library，收
     /// 口重算的前提）；searchHitsVersion 记命中
@@ -1808,9 +1815,6 @@ final class Library: ObservableObject {
 
     func persist(_ item: MemoItem) {
         if writeBlocked("persist") { return }
-        // 最近编辑时刻（备份新鲜度判定：超 7 天且有新编辑）。
-        UserDefaults.standard.set(
-            Date().timeIntervalSince1970, forKey: "lastEditTs")
         var it = item
         it.updatedAt = Clock.isoNow()
         // 以原始 JSON 为底覆写：未建模字段（bgColor/layout 等）
@@ -1857,6 +1861,13 @@ final class Library: ObservableObject {
             notice = Lang.t("notice.save_write")
             return
         }
+        // 最近编辑时刻（备份新鲜度判定：超 7 天且有
+        // 新编辑）：落盘成功后才推进（audit_perf_
+        // data F7 C-7）——旧形态在函数头先行写，
+        // 序列化/库未开/写入三条失败路全都冒充已
+        // 编辑，备份过期提醒被失败保存污染。
+        UserDefaults.standard.set(
+            Date().timeIntervalSince1970, forKey: "lastEditTs")
         if !notice.isEmpty { notice = "" }
         if let idx = memos.firstIndex(where: { $0.id == it.id }) {
             memos[idx] = it
@@ -1900,13 +1911,14 @@ final class Library: ObservableObject {
         else { return }
         guard let newHits = try? computeSearchHits(query: query)
         else { return }
+        let newSet = Set(newHits)
         let oldHits = searchHits
-        searchHits = newHits
+        searchHits = newSet
         searchHitsVersion = memosVersion
-        if newHits != oldHits {
+        if newSet != oldHits {
             DiagLog.shared.log(.info,
                 "APP search refresh "
-                + "hits=\(newHits.count) src=libchange")
+                + "hits=\(newSet.count) src=libchange")
         }
     }
 
@@ -2013,7 +2025,22 @@ final class Library: ObservableObject {
     }
 
     func attachmentData(_ id: String) -> Data {
-        (try? lib?.attachmentData(id: id)) ?? Data()
+        // 失败诚实（audit_perf_data_20261130
+        // K-4）：旧形态 try? 把 FFI 抛错（库故
+        // 障）与「无此附件」（FFI 以空 Data 表
+        // 达）一并吞成空——故障在消费面伪装成
+        // 图片解码失败、零留痕无从稽考。现抛错
+        // 经 logErrorOnce 留痕（同文去重防刷
+        // 屏），返回值口径不变（仍回空、消费
+        // 面失败形态不动）。
+        do {
+            return try lib?.attachmentData(id: id)
+                ?? Data()
+        } catch {
+            DiagLog.shared.logErrorOnce(
+                "ATTACH read failed id=\(id): \(error)")
+            return Data()
+        }
     }
 
     /// 附件清单文件名表缓存（fid → 真实文件名）：清
@@ -2128,13 +2155,21 @@ final class Library: ObservableObject {
 
     /// 只读校验（G14）：经 FFI 重读全库并重解析计数，
     /// 与内存列表篇数对照；纯读不写库。库未打开或读
-    /// 失败返回 nil。
-    func verifyStore() -> (count: Int, hash: String)? {
+    /// 失败返回 nil。计数口径（audit_perf_data
+    /// F7 A-1）：count 为库内全量（含待删标记篇）——
+    /// 内存列表 memos 不含待删篇，待删窗内两数恒差
+    /// pending 数、曾被误读为数据不一致；现同回
+    /// pending 拆分，消费方对照时先扣 pending。
+    func verifyStore() -> (count: Int, pending: Int,
+                           hash: String)? {
         guard let lib,
               let json = try? lib.listMemosJson()
         else { return nil }
         let (items, _) = Self.parse(json)
-        return (items.count, libraryHash())
+        let pending = items.filter {
+            $0.deletedAtMs != nil
+        }.count
+        return (items.count, pending, libraryHash())
     }
 
     @Published var notice = ""
@@ -2427,6 +2462,57 @@ final class Library: ObservableObject {
             }
         }
         return .success(stats: stats)
+    }
+
+    /// 备份重活队列（audit_perf_data_20261130
+    /// F5）：导出/导入的整包 FFI（全篇解析 + 全
+    /// 部附件字节 + 整 zip 组装）与暂存拷贝旧形
+    /// 态在设置页点按里主线程同步执行——57MB
+    /// 库下整包驻留与解析冻结数秒（E-4 线程
+    /// 面）。三同步本体保留（救援页导出与契约
+    /// 不动），设置页改走下列异步入口：本体在
+    /// 本串行队列执行（两笔备份操作不并发——
+    /// 防同秒导出同名覆写、导入换库与导出读
+    /// 交叉），结果回主线程收口。本体内主线程
+    /// 亲和面已逐一核过：DiagLog 自带跳板、
+    /// ErrBadge add 已补主线程收口（MomentDiag
+    /// F5）、实况走 ActivityKit 队列无关、记账
+    /// 走 UserDefaults、reload 本就后台可跑
+    /// （load 同路）、notice 自带 main 跳。
+    private let backupQueue = DispatchQueue(
+        label: "moment.backup", qos: .userInitiated)
+
+    func exportZipAsync(
+        completion: @escaping (URL?) -> Void) {
+        backupQueue.async { [weak self] in
+            let url = self?.exportZip()
+            DispatchQueue.main.async {
+                completion(url)
+            }
+        }
+    }
+
+    func stageImportAsync(
+        from picked: URL,
+        completion: @escaping (Bool) -> Void) {
+        backupQueue.async { [weak self] in
+            let ok = self?.stageImport(from: picked)
+                ?? false
+            DispatchQueue.main.async {
+                completion(ok)
+            }
+        }
+    }
+
+    func commitStagedImportAsync(
+        completion: @escaping (ImportOutcome) -> Void) {
+        backupQueue.async { [weak self] in
+            let outcome = self?.commitStagedImport()
+                ?? .failure
+            DispatchQueue.main.async {
+                completion(outcome)
+            }
+        }
     }
 
     /// 桥快照恢复的结局（M3 backup_restore_
@@ -2886,6 +2972,33 @@ final class Library: ObservableObject {
         }
     }
 
+    /// haystack 缓存（audit_perf_data_20261130
+    /// F1，G-12 余量根治）：补充扫描的拼装文本只
+    /// 随备忘内容变——旧形态每键对全库非命中篇
+    /// 现建一遍（递归 walk + join + 整串 lower-
+    /// cased，O(全库文本量) 的构建开销逐键重付）。
+    /// 本缓存以 memosVersion 为代：版本一变整表
+    /// 作废（与归组缓存同据——内容变更必经
+    /// touchMemos bump 是既有不变量），同代内每
+    /// 篇至多建一次、跨查询复用；扫描本体仍逐篇
+    /// contains（Web 子串口径不变，结果逐项等
+    /// 价）。
+    private var haystackCacheVersion: Int = -1
+    private var haystackCache: [String: String] = [:]
+
+    private func haystack(of memo: MemoItem) -> String {
+        if haystackCacheVersion != memosVersion {
+            haystackCacheVersion = memosVersion
+            haystackCache = [:]
+        }
+        if let cached = haystackCache[memo.id] {
+            return cached
+        }
+        let built = Self.searchHaystack(of: memo)
+        haystackCache[memo.id] = built
+        return built
+    }
+
     /// 搜索命中计算单点（P3）：FTS 加已加载
     /// memos 的 haystack 补充扫描，结果按 memos
     /// 序。库未开回 nil；FFI 失败抛错，由调用方
@@ -2906,7 +3019,7 @@ final class Library: ObservableObject {
         // 不扩入（等价而非超过）。
         let needle = query.lowercased()
         for m in memos where !hits.contains(m.id) {
-            if Self.searchHaystack(of: m).contains(needle) {
+            if haystack(of: m).contains(needle) {
                 hits.insert(m.id)
             }
         }
@@ -2940,7 +3053,7 @@ final class Library: ObservableObject {
             // 计算单点共用（P3）：lib 在位时不回
             // nil（nil 仅库未开，已由上方守卫排
             // 除），?? [] 仅作可选收口。
-            searchHits = try computeSearchHits(query: query) ?? []
+            searchHits = Set(try computeSearchHits(query: query) ?? [])
             searchQuery = query
             searchHitsVersion = memosVersion
             // 结果侧（批 C）：0 命中记一行（排障关键

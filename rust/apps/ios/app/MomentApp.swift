@@ -256,6 +256,37 @@ struct MomentApp: App {
                     library.watchdogSceneResumed()
                 }
             }
+            // 前台猝死冲刷补全（audit_perf_data_
+            // 20261130 R-1）：切后台冲刷覆盖不到的
+            // 两条死亡路径——前台被终止（willTermi-
+            // nate）与内存警告后回收（jetsam 前通
+            // 常先发内存警告、scenePhase 不变）。两
+            // 路都经在席注册表 saveNow 同一保存单
+            // 点冲刷防抖窗（<0.6s）的未落盘编辑，
+            // 不另起保存路；标题草稿口径与后台冲
+            // 刷一致（不连带 commit，待裁项 8）。
+            .onReceive(NotificationCenter.default
+                .publisher(for: UIApplication
+                    .willTerminateNotification)) { _ in
+                if let mid = EditorSeatRegistry.shared
+                    .currentMemoId,
+                   EditorSeatRegistry.shared.saveNow() {
+                    DiagLog.shared.log(.info,
+                        "EDIT flush src=terminate "
+                        + "memo=\(mid)")
+                }
+            }
+            .onReceive(NotificationCenter.default
+                .publisher(for: UIApplication
+                    .didReceiveMemoryWarningNotification)) { _ in
+                if let mid = EditorSeatRegistry.shared
+                    .currentMemoId,
+                   EditorSeatRegistry.shared.saveNow() {
+                    DiagLog.shared.log(.info,
+                        "EDIT flush src=memwarn "
+                        + "memo=\(mid)")
+                }
+            }
     }
 }
 import SwiftUI

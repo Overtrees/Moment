@@ -1003,6 +1003,18 @@ enum BridgeReadTools {
             payload["nextBlockCursor"] =
                 offset + blocks.count
         }
+        // 在席分叉标（audit_perf_data_20261130
+        // R-5）：本面回落盘镜像；目标篇正被编辑
+        // 且活态与落盘态分叉（防抖窗内未落盘）
+        // 时读方无从知晓回读已旧——置 editorDirty
+        // 供读方决定等落盘或改走编辑器面。无在
+        // 席/未分叉时不置键（回包形态不变）。
+        if let editor = EditorSeatRegistry.shared
+            .currentEditor, editor.item.id == id,
+           BridgeEditorSeat.isDiverged(
+               editor: editor, library: library) {
+            payload["editorDirty"] = true
+        }
         return .success(payload)
     }
 
@@ -1756,6 +1768,10 @@ enum BridgeEditorTools {
         }
         if let store = library.verifyStore() {
             payload["storeMemoCount"] = store.count
+            // 待删拆分（audit_perf_data F7 A-1）：
+            // storeMemoCount 含待删标记篇，与
+            // app_state 的可见篇数对照须先扣此数。
+            payload["storePendingCount"] = store.pending
         }
         return .success(payload)
     }

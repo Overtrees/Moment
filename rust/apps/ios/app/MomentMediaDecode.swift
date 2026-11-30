@@ -825,6 +825,25 @@ final class ImageLoader: ObservableObject {
              library: library, maxPixel: maxPixel)
     }
 
+    /// 失败重试（audit_perf_data_20261130 D-8）：
+    /// 闸门复位 + 失败态先落后重走 load 本体
+    /// （缓存/磁盘派生/原始路次序全不变）。消
+    /// 费面限失败面的显式点按（图片页），不在
+    /// onAppear/滚动路径自动触发。maxPixel 无
+    /// 默认值、调用点显式给（MD64-4 的 load 双
+    /// 入口默认 nil 计数锁不因此扩面）。
+    func retry(fileId: String?, urlString: String?,
+               library: Library,
+               maxPixel: CGFloat?) {
+        DiagLog.shared.log(.info,
+            "IMG retry "
+            + "\(gate.currentKey?.diagTag ?? "none")")
+        gate.resetForRetry()
+        failed = false
+        load(fileId: fileId, urlString: urlString,
+             library: library, maxPixel: maxPixel)
+    }
+
     func load(fileId: String?, urlString: String?,
               library: Library,
               maxPixel: CGFloat? = nil) {

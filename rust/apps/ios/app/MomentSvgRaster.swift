@@ -195,6 +195,21 @@ final class SvgRasterizer: NSObject,
     private var current: Job?
     private var jobSeq = 0
     private var currentSeq = 0
+    /// 作业看门狗（audit_perf_data_20261130
+    /// D-4）：旧形态 busy 只由导航三回调的
+    /// finish 复位——单 job 导航既不完成也不
+    /// 失败（WebContent 进程楔死/快照回调不
+    /// 达）即 busy 永置、后续全部 SVG 无限排
+    /// 队、对应图面恒骨架。看门狗到期仍同 seq
+    /// 在位即判楔死：记 error 行、以失败收口
+    /// 推进队列，并整只重建 webview（楔死的
+    /// 进程不许毒化后续 job）。时限取 15s：
+    /// 本地 SVG-as-image 渲染（含 16Mpx 快照）
+    /// 正常量级为亚秒至数秒，15s 只命中真楔
+    /// 死、不误伤慢渲染；健康 job 的行为与回
+    /// 调时序逐项不变。
+    private var watchdog: DispatchWorkItem?
+    private static let jobTimeout: TimeInterval = 15
 
     /// 入口（ImageLoader 汇合点调用）：状态只在
     /// 主队列收口（调用方可在任意队列）。
@@ -268,6 +283,34 @@ final class SvgRasterizer: NSObject,
                                           y: -4000),
                           size: job.frame)
         wv.loadHTMLString(job.html, baseURL: nil)
+        armWatchdog(seq: jobSeq)
+    }
+
+    /// 武装当前 job 的看门狗（pump 单点）：到期
+    /// 时 seq 已推进/队列已空即自消（健康收口
+    /// 先行 cancel，此处为双保险的同一性核）。
+    private func armWatchdog(seq: Int) {
+        watchdog?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.busy,
+                  self.currentSeq == seq,
+                  self.current != nil else { return }
+            DiagLog.shared.log(.error,
+                "SVG 光栅化超时 seq=\(seq) "
+                + "pending=\(self.queue.count)"
+                + "，队列推进 + webview 重建")
+            // 楔死面的 webview 整只弃置：停载、
+            // 离树、置 nil，下个 job 经 ensure-
+            // WebView 重建（不与楔死进程共命运）。
+            self.webView?.stopLoading()
+            self.webView?.removeFromSuperview()
+            self.webView = nil
+            self.finish(nil)
+        }
+        watchdog = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + Self.jobTimeout,
+            execute: work)
     }
 
     private func ensureWebView() -> WKWebView {
@@ -300,6 +343,8 @@ final class SvgRasterizer: NSObject,
 
     private func finish(_ img: UIImage?) {
         guard let job = current else { return }
+        watchdog?.cancel()
+        watchdog = nil
         current = nil
         busy = false
         job.done(img)

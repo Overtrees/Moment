@@ -70,7 +70,7 @@ fn run_pipeline(zip_name: &str) {
         .count();
 
     let mut store = Store::open_in_memory().unwrap();
-    let stats = store.import_backup(&src).unwrap();
+    let (stats, _mig) = store.import_backup(&src).unwrap();
     assert_eq!(stats.memos, 2);
     assert_eq!(stats.attachments, src_attachment_count);
     assert_eq!(store.memo_count().unwrap(), 2);

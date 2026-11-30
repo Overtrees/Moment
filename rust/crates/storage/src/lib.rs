@@ -300,18 +300,28 @@ impl Store {
     /// 解析校验全包（附件边解边落暂存区，见
     /// [`StagingArea`]），校验通过才在单个事务里换库；
     /// 坏包/中途失败只弃暂存，活库逐字节不动。
-    pub fn import_backup(&mut self, zip_path: &Path) -> Result<ImportStats> {
+    /// 文件导入：返回值与 import_backup_bytes 同形
+    /// （统计 + 迁移回执）。迁移回执旧形态在此被
+    /// 弃（_mig）——迁移通道剔除的条目（gallery 无
+    /// 效条目/manifest 无效条目）对导入方不可见、
+    /// 无从稽考（audit_perf_data_20261130 C-5）；
+    /// 现随回执上交，FFI 侧并入结果串回传。
+    pub fn import_backup(
+        &mut self,
+        zip_path: &Path,
+    ) -> Result<(ImportStats, moment_core::MigrationStats)> {
         let staging = StagingArea::beside(zip_path)?;
         let mut sink = StagingSink {
             area: &staging,
             counter: 0,
         };
         let file = std::fs::File::open(zip_path)?;
-        let (pkg, _mig) = moment_core::read_backup_zip_migrated_from(
+        let (pkg, mig) = moment_core::read_backup_zip_migrated_from(
             std::io::BufReader::new(file),
             &mut sink,
         )?;
-        self.apply_package(&pkg, true)
+        let stats = self.apply_package(&pkg, true)?;
+        Ok((stats, mig))
     }
 
     /// 从字节导入备份 ZIP（Worker 桥与演练台用）：校验与
@@ -861,7 +871,20 @@ impl Store {
                 &backup, &manifest, &attachments,
             )?,
         };
-        std::fs::write(zip_path, bytes)?;
+        // 原子落盘（audit_perf_data_20261130 F9）：
+        // 整包先写同目录 .tmp 再 rename 替换——旧
+        // 形态直写最终路径，写半被杀留同名残包：
+        // 占导出保留 3 份的名额、可被误分享（恢复
+        // 时校验会拒、数据安全，但用户先见坏包）。
+        // tmp 名以 .tmp 结尾，不匹配保留回收的
+        // 「备份前缀 + .zip」名序口径；rename 失
+        // 败顺手清 tmp 再报。
+        let tmp_path = zip_path.with_extension("zip.tmp");
+        std::fs::write(&tmp_path, &bytes)?;
+        if let Err(e) = std::fs::rename(&tmp_path, zip_path) {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(e.into());
+        }
         Ok(())
     }
 
@@ -985,7 +1008,17 @@ impl Store {
     /// 函数按逐篇哈希差量落库——内容未变的篇零写入，变
     /// 化的单行 upsert，快照里消失的删除；avatars 与归一
     /// 版本戳同事务更新。写放大从全库降到变更篇量级。
-    pub fn sync_library(&mut self, backup: &BackupFile) -> Result<SyncStats> {
+    /// extra_meta 与 replace_library 同形：调用方的库级
+    /// 戳记（has_library/纪元）随本事务同笔落盘
+    /// （audit_perf_data_20261130 F8）——旧形态由 worker
+    /// 在 sync 提交后另起 set_meta 两笔补盖，两笔间被杀
+    /// 即出现「内容新、戳记旧」，纪元门据此判旧强制重迁，
+    /// dual 口径下还可能把最后一笔保存向下收敛掉。
+    pub fn sync_library(
+        &mut self,
+        backup: &BackupFile,
+        extra_meta: &[(&str, &str)],
+    ) -> Result<SyncStats> {
         let existing: std::collections::HashMap<String, u64> =
             self.memo_hashes()?.into_iter().collect();
         let mut stats = SyncStats::default();
@@ -1018,6 +1051,9 @@ impl Store {
             .unwrap_or_else(|| "null".to_string());
         Self::set_meta_tx(&tx, "avatars_json", &avatars_json)?;
         Self::set_meta_tx(&tx, "normalize_version", &NORMALIZE_VERSION.to_string())?;
+        for (k, v) in extra_meta {
+            Self::set_meta_tx(&tx, k, v)?;
+        }
         tx.commit()?;
         Ok(stats)
     }
@@ -1089,7 +1125,7 @@ impl Store {
                 ),
             )));
         }
-        self.sync_library(&backup)?;
+        self.sync_library(&backup, &[])?;
         Ok(stats.total_changes())
     }
 }
@@ -1231,7 +1267,7 @@ mod avatar_tests {
         std::fs::write(&zip_path, &bytes).unwrap();
 
         let mut store = Store::open_in_memory().unwrap();
-        let stats = store
+        let (stats, _mig) = store
             .import_backup(&zip_path)
             .expect("standard import must accept an oversize package");
         assert_eq!(stats.attachments, 1);
@@ -1354,7 +1390,7 @@ mod avatar_tests {
 
         let db_path = dir.join("bomb.db");
         let mut store = Store::open(&db_path).unwrap();
-        let stats = store
+        let (stats, _mig) = store
             .import_backup(&zip_path)
             .expect("bomb-shaped package must import to completion");
         assert_eq!(stats.attachments, 6);
@@ -1570,7 +1606,7 @@ mod library_hash_domain_tests {
         store.export_backup(&zip_path).unwrap();
 
         let mut restored = Store::open_in_memory().unwrap();
-        let stats = restored.import_backup(&zip_path).unwrap();
+        let (stats, _mig) = restored.import_backup(&zip_path).unwrap();
         assert_eq!(stats.memos, 1);
         assert_eq!(restored.library_hash().unwrap(), minted);
         std::fs::remove_dir_all(&dir).ok();
@@ -1816,7 +1852,7 @@ mod snapshot_zip_domain_tests {
 
         let (dir, zip_path) = export_to_dir(&store, "restore");
         let mut restored = Store::open_in_memory().unwrap();
-        let stats = restored.import_backup(&zip_path).unwrap();
+        let (stats, _mig) = restored.import_backup(&zip_path).unwrap();
         assert_eq!(stats.memos, minted_count);
         assert_eq!(restored.library_hash().unwrap(), minted_hash);
         let all_rows: Vec<String> = restored
