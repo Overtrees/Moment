@@ -505,7 +505,11 @@ fn collapse_spaces(s: &str) -> String {
     out
 }
 
-/// 原版 looksLikeMathExpression 的移植。
+/// 原版 looksLikeMathExpression 的移植；与 core
+/// `looks_like_math_expression` 同规（本函数是该谓词在摘要
+/// 剥除面的移植，两处必须同步改、勿留分叉）。2026-11-30
+/// 用户裁定放宽：整串全由 Unicode 字母构成即认定（纯字母
+/// 词形也算公式），与原版有意分叉——与 core 同步落此条。
 fn looks_like_math(expr: &str) -> bool {
     let v = expr.trim();
     if v.is_empty() {
@@ -516,6 +520,10 @@ fn looks_like_math(expr: &str) -> bool {
         if c.is_ascii_alphabetic() {
             return true;
         }
+    }
+    // 裁定放宽条（与 core 同步）：整串全字母即认定。
+    if v.chars().all(|c| c.is_alphabetic()) {
+        return true;
     }
     let bytes: Vec<char> = v.chars().collect();
     for (i, &c) in bytes.iter().enumerate() {
@@ -1833,6 +1841,36 @@ mod cover_tests {
             { "id": "i2", "type": "image", "attrs": { "fileId": "f-out" } },
         ]));
         assert_eq!(cover_source(&m, ""), file("f-in"));
+    }
+}
+
+#[cfg(test)]
+mod math_gate_tests {
+    use super::{looks_like_math, strip_math_inline};
+
+    // 摘要剥除面门控与 core looks_like_math_expression 同规
+    // （2026-11-30 用户裁定放宽后全表）：纯字母词形剥 $、
+    // 含空格 / 纯标点不剥、旧规各条逐项回归。
+    #[test]
+    fn strip_inline_math_gate_table() {
+        // 裁定放宽正例：纯字母（拉丁 / 希腊 / CJK）剥 $。
+        assert_eq!(strip_math_inline("$abc$"), "abc");
+        assert_eq!(strip_math_inline("$jdjdjdj$"), "jdjdjdj");
+        assert_eq!(strip_math_inline("$αβγ$"), "αβγ");
+        assert_eq!(strip_math_inline("$文字$"), "文字");
+        // 旧规正例回归：单字母 / 数字 / 运算符照旧剥 $。
+        assert_eq!(strip_math_inline("$x$"), "x");
+        assert_eq!(strip_math_inline("$E=mc^2$"), "E=mc^2");
+        assert_eq!(strip_math_inline("$3$"), "3");
+        // 负对照：含空格、纯标点、未闭合、转义均原样保留。
+        assert_eq!(strip_math_inline("$hello world$"), "$hello world$");
+        assert_eq!(strip_math_inline("$!!!$"), "$!!!$");
+        assert_eq!(strip_math_inline("$abc"), "$abc");
+        assert_eq!(strip_math_inline("\\$abc$"), "\\$abc$");
+        // 谓词本体边界：空 / 纯空格不认定。
+        assert!(!looks_like_math(""));
+        assert!(!looks_like_math("  "));
+        assert!(looks_like_math("the"));
     }
 }
 
