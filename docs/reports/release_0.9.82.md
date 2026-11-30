@@ -108,4 +108,25 @@ fix_redo_caret_real_path.md、fix_delete_crash_0981.md。
 
 ## 收口附注
 
-（待 tree 冒烟 / ipa / 推送后补记。）
+- **tree 冒烟**：bundle 通道同步（基点取 tree 实存尖 `cb27669`
+  ——0.9.81 冒烟尖，delta bundle md5 `43441ab3` 对账一致），
+  `smoke_ios.sh` 全量终跑 **ALL GREEN**（cargo test → FFI 重建
+  → ipa 构建 → verify **950 ✓ / 0 ✗**、组 [65]–[159] ALL
+  PASS）。本版**构建门修复零笔**（两线落线时的类型面/覆盖面在
+  tree 构建段一次通过，对照 0.9.81 两笔）。
+- **本机对账呼应**：合流树本机 verify 940 ✓ / 6 ✗（6 红为产物
+  环境红同集）；tree 950 ✓ 的 +10 差与 0.9.81 同形态（产物在
+  位时多面计数展开），组号终态 [65]–[159] 两地一致。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.82.ipa`，
+  12,801,770 B，md5 `50a863926eb051c0d4bcb2b8b2dd9f85`（与
+  tree 原文件逐值一致），无 PlugIns；包内实读
+  CFBundleShortVersionString 0.9.82 / CFBundleVersion 109 /
+  MinimumOSVersion 17.0 / id com.canopies.moment。
+- **Web 腿**：本版未动——无构建、无部署，生产戳保持
+  `80fc0c1d6d`。
+- **第三线未并入（留待 0.9.83）**：`feat/recycle-multiselect`
+  （回收页多选模式，新组 RM158、五语 512→513 键）在本版 tree
+  冒烟已启动且 ipa 已出包后收官，按主线裁定不返工、未并入
+  0.9.82；其 [158] 撞号改判与键数锁对账随 0.9.83 组版台账。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端 == 本地
+  尖为准）。CI 结果以 github-mail-watch 邮件为准，未冒充已验。
