@@ -17,13 +17,17 @@ import UserNotifications
 // 挂起期不可达是平台事实，本文件不扩张稳定性批的
 // 保证域（§六诚实口径）。
 //
-// 桥会话实况（impl_bridge_live_keepalive 扩）：同一
-// 封装同栈再承一种会话级形态（kind=bridge）——桥连
-// 通期间长驻、锁屏呈现连接态（文案由协调器以语言包
-// 定格、与设置页同源、如实反映状态机）。它只做三件
-// 真事：短暂切后台时以在位实况申得后台宽限窗护在飞
-// 作业收口、状态在锁屏可见、回前台刷新即收敛；不改
-// 变连通语义、不延长挂起后的套接字寿命。
+// 桥实况（fix_live_activity_scheduling 改判，
+// 原 impl_bridge_live_keepalive 的连接态长驻口
+// 径退役）：同栈再承一种形态（kind=bridge）——
+// 起落只由实际桥工作驱动（调度纯核心
+// BridgeLiveScheduler，MomentLiveActivity.
+// swift），连接/心跳/重连一律不启动不续命；末
+// 次工作结束 5s 静默窗到期即 .immediate 收口。
+// 在位期间只做两件真事：切后台时以在位实况申
+// 得后台宽限窗护在飞作业收口、锁屏呈现当前工
+// 作；不改变连通语义、不延长挂起后的套接字
+// 寿命。
 //
 // 节制口径（§5.5）：步进更新最小间隔 5s、间隔内只留
 // 最新一帧；终态与 phase 翻转不节流；staleDate =
@@ -217,11 +221,15 @@ final class MomentLiveOps {
 
     /// 终态收口（不节流）：成功 15s 消退、失败留
     /// 10min（§5.5 结束策略）。linger 非空时覆盖
-    /// 消退时长（桥会话收口用：终态短留即可，不按
-    /// 操作失败的 10min 口径挂锁屏）。
+    /// 消退时长。immediate 时以 .immediate 即刻
+    /// 消退（桥实况收口专用：end 后系统默认口径
+    /// 可把终态滞留至多 4h，用户「停调后数秒内
+    /// 消失」规格下必须显式避开；操作类不传此
+    /// 参、§5.5 口径不变）。
     func end(id: String?, result: LiveOpResult,
              step: String,
-             linger: TimeInterval? = nil) {
+             linger: TimeInterval? = nil,
+             immediate: Bool = false) {
         guard let id, let s = sessions[id] else { return }
         s.flushWork?.cancel()
         sessions[id] = nil
@@ -232,7 +240,8 @@ final class MomentLiveOps {
             total: s.lastSentState?.total,
             updatedAt: Date())
         let dismissal: ActivityUIDismissalPolicy =
-            linger.map {
+            immediate ? .immediate
+            : linger.map {
                 .after(Date().addingTimeInterval($0))
             } ?? (result == .ok
             ? .after(Date().addingTimeInterval(15))
@@ -253,111 +262,188 @@ final class MomentLiveOps {
             + "result=\(result.diagWord)")
     }
 
-    // ── 桥会话实况（impl_bridge_live_keepalive）──
+    // ── 桥实况调度（fix_live_activity_scheduling）──
     //
     // 与操作类共用 sessions 栈与节流口径（步进 5s
     // 合并、phase 翻转立即发、staleDate +10min），
-    // 不另起第二套实况栈。协调器在每次状态迁移与
-    // 回前台时调 bridgeLiveSync 收敛：want 与在位
-    // 状态不一致才动——起（含认领上个进程残留的
-    // 一条）、刷新当前连接态、止（终态短留 15s）。
+    // 不另起第二套实况栈。起落判据收敛到调度纯
+    // 核心 BridgeLiveScheduler（MomentLive
+    // Activity.swift）一台状态机：本段只执行其
+    // 命令（request/update/end.immediate），不自
+    // 设第二判据。连接/心跳/重连/前后台在本段零
+    // 入口——旧 bridgeLiveSync 的连接态收敛与残
+    // 留认领（adopt）整组退役：无实际工作即无
+    // 条，末次工作结束 5s 静默窗到期即收口，会
+    // 话终局（协调器 setState 终局态）即刻收口，
+    // 跨进程遗留由启动清扫一次全清。
     // 实况被系统设置关闭/系统不支持时 start 返回
-    // nil：本段静默无实况运行，桥功能零依赖于它
-    // （降级口径，Diag 以 BRIDGE live unavailable
-    // 与 OPS live skip 成对留痕）。
-    // 桥会话同在 sessions 内，hasActive 恒含它：
-    // 切后台时 appDidEnterBackground 的宽限组合
-    // 自动覆盖桥会话——宽限窗（约 30s、系统给定）
-    // 内进程未挂起、套接字存活，在飞调用与场景
-    // journal 得以收口落盘；宽限过后照常挂起，
-    // 本段不宣称宽限窗之外的任何存活。
+    // nil：调度整机回滚为不在位（不留假账），后
+    // 续工作到达时重试 request，桥功能零依赖于
+    // 它（降级口径，Diag 以 BRIDGE live
+    // unavailable 与 OPS live skip 成对留痕）。
+    // 桥实况同在 sessions 内，hasActive 恒含它：
+    // 在位期间切后台时 appDidEnterBackground 的
+    // 宽限组合自动覆盖——宽限窗（约 30s、系统给
+    // 定）内进程未挂起，在飞调用与场景 journal
+    // 得以收口落盘（调用期间的后台保活增强面）；
+    // 宽限过后照常挂起，本段不宣称宽限窗之外的
+    // 任何存活。
+    // Diag：BRIDGE live start tool=<触发工作名>
+    // / BRIDGE live end reason=<idle-timeout|
+    // session-end|sweep>，起止行后 flushNow 出
+    // 1s 节流面（进程随后被杀亦留账）。
+    // 线程口径：三源钩子与协调器调用都经主队列
+    // 漏斗到达（分发在 handleFrameOnMain、引擎
+    // 步进在 main 跳板、协调器状态机在 main）；
+    // 入口仍以 isMainThread 兜底转发，调度状态
+    // 只在主线程被改写。
 
+    private var bridgeScheduler = BridgeLiveScheduler()
     private var bridgeLiveId: String?
+    private var bridgeIdleTimer: Timer?
+    /// 在位活动的步名（最近一次工作的标签）：收
+    /// 口终态帧沿用，不另造文案。
+    private var bridgeLiveStep = ""
 
     var bridgeLiveActive: Bool { bridgeLiveId != nil }
 
-    /// 收敛单点（协调器调用）：want = 桥开启 + 已
-    /// 配对 + 未被 OPS 禁用 + 处于连接态族
-    /// （connected / connecting / backoff）。
-    /// step/stateWord/phase 均为调用方按当前状态机
-    /// 定格的如实值，本段不加工不粉饰。
-    func bridgeLiveSync(want: Bool, title: String,
-                        detail: String, step: String,
-                        stateWord: String,
-                        phase: LiveOpPhase) {
-        if want {
-            if let id = bridgeLiveId,
-               sessions[id] != nil {
-                update(id: id, step: step, done: 0,
-                       total: nil, phase: phase)
-            } else if let adopted =
-                        adoptBridgeActivity(
-                            step: step, phase: phase) {
-                bridgeLiveId = adopted
-                DiagLog.shared.log(.info,
-                    "BRIDGE live start adopted=1 "
-                    + "fp=\(detail)")
-            } else if let id = start(
-                kind: .bridge, title: title, step: step,
-                total: nil, detail: detail) {
+    /// 工作开始（三源单点入口：分发器 dispatch /
+    /// 场景引擎受理 / UITest 作业受理）：调度裁
+    /// 定 start 才真 request（恰一次），refresh
+    /// 只步进刷新步名（不重建、不闪烁）。
+    /// title/detail 由调用方以当前语言包与指纹
+    /// 短记定格（与设置页同源），本段不加工。
+    func bridgeWorkBegan(label: String, title: String,
+                         detail: String) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.bridgeWorkBegan(
+                    label: label, title: title,
+                    detail: detail)
+            }
+            return
+        }
+        switch bridgeScheduler.workBegan(label: label) {
+        case .start:
+            stopBridgeIdleTimer()
+            bridgeLiveStep = label
+            if let id = start(
+                kind: .bridge, title: title,
+                step: label, total: nil,
+                detail: detail) {
                 bridgeLiveId = id
                 DiagLog.shared.log(.info,
-                    "BRIDGE live start fp=\(detail)")
+                    "BRIDGE live start tool=\(label)")
+                DiagLog.shared.flushNow()
             } else {
+                // request 失败：整机回滚（在飞计数
+                // 一并清零，本对工作钩子就此湮灭），
+                // 后续工作到达时从 .start 重试。
+                bridgeScheduler = BridgeLiveScheduler()
                 DiagLog.shared.log(.info,
                     "BRIDGE live unavailable")
             }
-            sweepStaleBridgeActivities(
-                step: step, keeping: bridgeLiveId)
-        } else {
-            let ended = bridgeLiveId
-            if let id = ended {
-                bridgeLiveId = nil
-                end(id: id, result: .aborted, step: step,
-                    linger: 15)
-                DiagLog.shared.log(.info,
-                    "BRIDGE live end state=\(stateWord)")
+        case .refresh:
+            bridgeLiveStep = label
+            update(id: bridgeLiveId, step: label,
+                   done: 0, total: nil, phase: .running)
+        case .none, .end:
+            break
+        }
+    }
+
+    /// 工作结束（三源单点出口）：只记账不收口；
+    /// 在飞归零且活动在位时起 1s tick 巡检静默
+    /// 窗（突发工作串的间隙在窗内合并）。
+    func bridgeWorkEnded() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.bridgeWorkEnded()
             }
-            sweepStaleBridgeActivities(
-                step: step, keeping: ended)
+            return
+        }
+        _ = bridgeScheduler.workEnded(now: Date())
+        if bridgeScheduler.active,
+           bridgeScheduler.inFlight == 0 {
+            startBridgeIdleTimerIfNeeded()
         }
     }
 
-    /// 认领上个进程残留的桥实况（App 被杀时实况不
-    /// 随进程消亡）：登记进 sessions 并立即刷新为
-    /// 当前态，避免重复 request 出第二条。
-    private func adoptBridgeActivity(
-        step: String, phase: LiveOpPhase) -> String? {
-        #if canImport(ActivityKit)
-        for activity in Activity<
-            OpsActivityAttributes
-        >.activities
-        where activity.attributes.opKind == .bridge {
-            let id = activity.id
-            sessions[id] = Session(
-                kind: .bridge,
-                title: activity.attributes.opTitle,
-                lastSentAt: .distantPast,
-                lastSentState: nil, pending: nil,
-                flushWork: nil)
-            update(id: id, step: step, done: 0,
-                   total: nil, phase: phase)
-            return id
+    /// 会话终局（协调器 setState 终局态单点调：
+    /// off/unpaired/revoked/opsDisabled）：活动
+    /// 在位即刻收口，不等静默窗。
+    func bridgeSessionEnded() {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.bridgeSessionEnded()
+            }
+            return
         }
-        #endif
-        return nil
+        if case .end(let reason) =
+            bridgeScheduler.sessionEnded() {
+            endBridgeLive(reason: reason)
+        }
     }
 
-    /// 收口非本会话的桥实况残留（重复条/已不该在
-    /// 的条）：临时登记后走同一 end 收口。
-    private func sweepStaleBridgeActivities(
-        step: String, keeping: String?) {
+    private func startBridgeIdleTimerIfNeeded() {
+        guard bridgeIdleTimer == nil else { return }
+        bridgeIdleTimer = Timer.scheduledTimer(
+            withTimeInterval: 1, repeats: true) {
+            [weak self] _ in
+            self?.bridgeIdleTick()
+        }
+    }
+
+    private func stopBridgeIdleTimer() {
+        bridgeIdleTimer?.invalidate()
+        bridgeIdleTimer = nil
+    }
+
+    private func bridgeIdleTick() {
+        if case .end(let reason) =
+            bridgeScheduler.tick(now: Date()) {
+            endBridgeLive(reason: reason)
+        } else if !bridgeScheduler.active {
+            stopBridgeIdleTimer()
+        }
+    }
+
+    /// 桥实况收口单点：.immediate 消退（避开 end
+    /// 后终态默认可滞留至多 4h 的系统口径），
+    /// Diag 记原因并 flushNow 出节流面。
+    private func endBridgeLive(
+        reason: BridgeLiveEndReason) {
+        stopBridgeIdleTimer()
+        let id = bridgeLiveId
+        bridgeLiveId = nil
+        end(id: id, result: .ok,
+            step: bridgeLiveStep, immediate: true)
+        DiagLog.shared.log(.info,
+            "BRIDGE live end reason=\(reason.rawValue)")
+        DiagLog.shared.flushNow()
+    }
+
+    /// 启动清扫（协调器 start 单点调、每进程恰
+    /// 一次）：现存 kind=bridge 活动按调度裁定
+    /// 全清——在管集启动时恒空（上个进程的活动
+    /// 无人能在新进程正当续管），逐条临时登记后
+    /// 走同一 end 收口、.immediate 消退，常驻存
+    /// 量装机首启即灭。
+    func sweepBridgeActivitiesAtLaunch() {
         #if canImport(ActivityKit)
-        for activity in Activity<
+        let existing = Activity<
             OpsActivityAttributes
-        >.activities
-        where activity.attributes.opKind == .bridge
-            && activity.id != keeping {
+        >.activities.filter {
+            $0.attributes.opKind == .bridge
+        }
+        let owned: Set<String> = bridgeLiveId
+            .map { [$0] } ?? []
+        let targets = BridgeLiveScheduler
+            .sweepTargets(
+                existing: existing.map { $0.id },
+                owned: owned)
+        for activity in existing
+        where targets.contains(activity.id) {
             let id = activity.id
             if sessions[id] == nil {
                 sessions[id] = Session(
@@ -367,8 +453,11 @@ final class MomentLiveOps {
                     lastSentState: nil, pending: nil,
                     flushWork: nil)
             }
-            end(id: id, result: .aborted, step: step,
-                linger: 15)
+            end(id: id, result: .aborted, step: "",
+                immediate: true)
+            DiagLog.shared.log(.info,
+                "BRIDGE live end reason=sweep")
+            DiagLog.shared.flushNow()
         }
         #endif
     }

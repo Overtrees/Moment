@@ -397,43 +397,34 @@ final class BridgeCoordinator: ObservableObject {
         if from != s {
             DiagLog.shared.log(.info,
                 "BRIDGE state \(from)->\(s) reason=\(reason)")
-            syncBridgeLive()
+            // 桥实况会话终局收口（fix_live_activity
+            // _scheduling）：终局态（关桥/未配对/吊
+            // 销/OPS 禁用）迁移即通知调度壳层即刻
+            // 收口在位活动；连接态族迁移一律不碰
+            // 实况——起落只归实际调用（分发器/引
+            // 擎工作钩子），连接、心跳、重连不启
+            // 动不续命（旧 syncBridgeLive 连接态收
+            // 敛整组退役）。
+            if s == "off" || s == "unpaired"
+                || s == "revoked"
+                || s == "opsDisabled" {
+                MomentLiveOps.shared.bridgeSessionEnded()
+            }
         }
     }
 
-    // ── 桥会话实况收敛（impl_bridge_live_keepalive）──
-    //
-    // 每次状态迁移与回前台刷新时调，把「应然在位」
-    // 与实况实际在位收敛到同一单点（MomentLiveOps
-    // .bridgeLiveSync）：应然 = 开启 + 已配对 + 未
-    // 被 OPS 禁用 + 连接态族（connected/connecting/
-    // backoff）。呈现文案与设置页同源（linkStateKey
-    // 经 Lang 定格），phase 只作粗粒度映射（已连接
-    // =running、其余连接态族=waiting），状态机本身
-    // 不因实况起落改变任何行为——实况不可用时
-    // bridgeLiveSync 静默降级，桥照常工作。
-    private func syncBridgeLive() {
-        let inFamily = linkState == "connected"
-            || linkState == "connecting"
-            || linkState == "backoff"
-        let want = enabled && isPaired && !opsDisabled
-            && inFamily
-        var detail = ""
-        if let fp = deviceFingerprint {
-            let groups = fp.split(separator: " ")
-            if let first = groups.first,
-               let last = groups.last {
-                detail = "\(first)…\(last)"
-            }
+    /// 桥实况呈现短记（设备指纹首尾组，供锁屏面
+    /// 区分配对轮次；只放公开寻址信息）：调度壳
+    /// 层起条时由工作钩子调用方经此取用——呈现定
+    /// 格随首个实际调用走，不再有连接态定格面。
+    var bridgeLiveDetail: String {
+        guard let fp = deviceFingerprint else {
+            return ""
         }
-        MomentLiveOps.shared.bridgeLiveSync(
-            want: want,
-            title: Lang.t("liveops.bridge_session"),
-            detail: detail,
-            step: Lang.t(linkStateKey),
-            stateWord: linkState,
-            phase: linkState == "connected"
-                ? .running : .waiting)
+        let groups = fp.split(separator: " ")
+        guard let first = groups.first,
+              let last = groups.last else { return "" }
+        return "\(first)…\(last)"
     }
 
     // ── 启动与开关 ──
@@ -442,6 +433,14 @@ final class BridgeCoordinator: ObservableObject {
         guard !started else { return }
         started = true
         self.library = library
+        // 桥实况启动清扫（fix_live_activity_
+        // scheduling）：活动不随进程消亡，上个进
+        // 程遗留的桥实况在本进程调度在管集恒空、
+        // 现存皆遗留——start 单点全清，常驻存量
+        // 首启即灭。置于 opsDisabled 早退路之
+        // 前：清扫不依赖桥功能可用性。
+        MomentLiveOps.shared
+            .sweepBridgeActivitiesAtLaunch()
         enabled = UserDefaults.standard.bool(
             forKey: "bridgeEnabled")
         scopes = identity.scopes
@@ -744,9 +743,10 @@ final class BridgeCoordinator: ObservableObject {
             // 实况后台组合点（权限批 §5.4）：有 active
             // 实况时申请宽限 + 续提 BGTask 调度（与
             // 下方 presence 发送相互独立、先行执行）。
-            // 桥会话实况在位时 sessions 恒非空，宽限
-            // 组合自动覆盖桥（见 MomentLiveOps 桥会
-            // 话段注）；驻留量测的起表在此同点落。
+            // 桥实况在位时 sessions 恒非空，宽限
+            // 组合自动覆盖桥（见 MomentLiveOps 桥
+            // 实况调度段注）；驻留量测的起表在此
+            // 同点落。
             self?.backgroundAt = Date()
             MomentLiveOps.shared.appDidEnterBackground()
             guard let self, self.transport.isOpen else { return }
@@ -794,11 +794,11 @@ final class BridgeCoordinator: ObservableObject {
                     self.revalidatePairing()
                 }
             }
-            // 实况刷新机会点：无状态迁移时也收敛一
-            // 次（刷新当前态与 staleDate）；连通收敛
+            // 回前台不碰桥实况（fix_live_activity_
+            // scheduling）：实况起落只归实际调用，
+            // 前台返回既不刷新也不续命；连通收敛
             // 本身仍走上方既有 presence/connectNow
             // 与 didBecomeActive 探活，不另起重连链。
-            self.syncBridgeLive()
         }
         NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification,

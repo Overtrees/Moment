@@ -1175,6 +1175,16 @@ final class UITestDriver {
             title: Lang.t("liveops.scenario"),
             step: scenario,
             total: def.steps().count)
+        // 桥实况调度钩子（fix_live_activity_
+        // scheduling）：UITest 作业是异步工作区
+        // 间——受理点记 began、finish 入口记
+        // ended（与场景引擎同例），桥实况覆盖
+        // 作业全程而非 uitest_run 调用的一瞬。
+        MomentLiveOps.shared.bridgeWorkBegan(
+            label: "uitest:\(scenario)",
+            title: Lang.t("liveops.bridge_session"),
+            detail: BridgeCoordinator.shared
+                .bridgeLiveDetail)
         setup(job: job, library: library, def: def)
         return .success(runId)
     }
@@ -1373,6 +1383,10 @@ final class UITestDriver {
         job: UITestJob, ctx: UITestRunContext?,
         failedStep: Int?, code: String?,
         unrestored: [String]?) {
+        // 桥实况调度钩子出口（与 run 受理点成
+        // 对）：finish 是作业终局单点（两形态出
+        // 口都在本函数内），工作区间到此为止。
+        MomentLiveOps.shared.bridgeWorkEnded()
         guard let ctx else {
             job.code = code ?? "step_failed"
             job.status = "failed"
