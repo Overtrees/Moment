@@ -578,6 +578,37 @@ enum UITestFixtureTemplate {
                    $0.0, $0.1, $0.2)
         }
     }
+
+    /// 取色身份容差（fix_scenario_adjudicate）：
+    /// imgToneHex 以 1x1 上下文重采样整图，解码/
+    /// 色彩转换管线对纯色面有实测 ≤2/通道的舍入
+    /// （0.9.89 真机 ff0000→fd0100、0000ff→
+    /// 0001fd）；逐值相等把舍入误判为串色。身份
+    /// 判读改逐通道 ±8 容差带：夹具色板（media-
+    /// Colors/bigColors）最小通道距 ≥127，带宽
+    /// 远小于色距、绝不跨色命中；Web 封面探针
+    /// 逐通道 ≤4 先例同向（彼为单像素直读、本面
+    /// 为整图重采样，故带放宽一档）。解析失败
+    /// （空串/nil）恒不命中。
+    static func toneMatches(_ actual: String?,
+                            _ expected: String) -> Bool {
+        guard let actual,
+              let a = toneRGB(actual),
+              let e = toneRGB(expected)
+        else { return false }
+        return abs(a.0 - e.0) <= 8
+            && abs(a.1 - e.1) <= 8
+            && abs(a.2 - e.2) <= 8
+    }
+
+    private static func toneRGB(
+        _ hex: String) -> (Int, Int, Int)? {
+        guard hex.count == 6,
+              let v = Int(hex, radix: 16)
+        else { return nil }
+        return ((v >> 16) & 0xff, (v >> 8) & 0xff,
+                v & 0xff)
+    }
     static func bigPNG(_ r: Int, _ g: Int,
                        _ b: Int) -> Data? {
         let size = CGSize(width: 2048,
@@ -8986,11 +9017,14 @@ enum UITestScenarioBigsetPin {
                         fid2, inst, "tone")
                     out.assertions.append(a(
                         "reentry_\(name)_tone",
-                        tone
-                            == UITestFixtureTemplate
-                                .bigTones[toneIdx],
                         UITestFixtureTemplate
-                            .bigTones[toneIdx],
+                            .toneMatches(
+                                tone,
+                                UITestFixtureTemplate
+                                    .bigTones[toneIdx]),
+                        UITestFixtureTemplate
+                            .bigTones[toneIdx]
+                            + " ±8/ch",
                         tone ?? "none"))
                 }
                 out.ok = out.assertions
