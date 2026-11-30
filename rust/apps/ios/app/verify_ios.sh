@@ -14429,12 +14429,16 @@ ileg = uit.split('"image_empty_normal"', 1)[1] \
     if '"image_empty_normal"' in uit else ""
 if "expect: .none" not in ileg:
     bad.append("image_empty_normal leg not none")
-# 空态文案统一锁：原生三面引新键（图块/图
-# 文卡/画廊空瓦各 1）、旧引导键在原生与 Web
-# 消费面零残留；五包新键在位、旧键已删。
+# 空态文案统一锁：原生四面引新键（图块/图
+# 文卡/图文行/画廊空瓦各 1）、旧引导键在原
+# 生与 Web 消费面零残留；五包新键在位、旧
+# 键已删。改判沿革：原锁三面——图文行图半
+# 旧形态只有图标、无文案，本锁与构成普查同
+# 盲；fix_image_empty_state_overlap 补齐行
+# 形态文案后改判四面，计数机制不变。
 import os, json as _json
-if src.count("media.edit_add_hint") != 3:
-    bad.append(f"src edit_add_hint x{src.count('media.edit_add_hint')} != 3")
+if src.count("media.edit_add_hint") != 4:
+    bad.append(f"src edit_add_hint x{src.count('media.edit_add_hint')} != 4")
 for old in ["media.add_image_hint",
             "media.gallery_add_hint"]:
     if old in src:
@@ -18647,8 +18651,88 @@ else
   bad "ST136 设置目的地注册机制漂移：$ST136OUT"
 fi
 
+# ── [144] EO144：媒体空态组合单点（fix_image_empty_state_overlap）──
+# EO144-1 构成单点：MediaEmptyState 全仓恰一、体内 VStack
+# （间距 = MediaGeom.gap）图标先于文案、无 ZStack 第二居中通道。
+# EO144-2 消费面计数：MomentBlockViews 内调用恰 3（gallery 空瓦 /
+# 图文卡图区 / 图文行图半）。
+# EO144-3 非同位机制：图文卡图区段内只有组件承载图标 + 文案（旧
+# 「图标 overlay 居中 + 文案 ZStack 直子级居中」签名零残留——
+# Image(systemName: Icons.camera) 全文件归零、图区段无 Text(editor
+# 直子级）；图文行图半段含组件与双态文案键。
+# EO144-4 文案口径守恒：edit_add_hint 全两文件恰 4、add_image 恰 3
+# （行形态本批补齐后计数，摘任一面文案即红）。
+EO144OUT=$(python3 - <<'PYEOF'
+import sys
+bv = open("MomentBlockViews.swift", encoding="utf-8").read()
+iv = open("MomentImageViews.swift", encoding="utf-8").read()
+problems = []
+if iv.count("struct MediaEmptyState") != 1:
+    problems.append("EO144-1 component not singleton")
+else:
+    seg = iv[iv.find("struct MediaEmptyState"):]
+    nxt = seg.find("\nstruct ")
+    if nxt >= 0:
+        seg = seg[:nxt]
+    if "VStack(spacing: MediaGeom.gap)" not in seg:
+        problems.append("EO144-1 group stack/token missing")
+    if "ZStack" in seg:
+        problems.append("EO144-1 second centering channel")
+    ii = seg.find("Image(systemName: icon)")
+    ti = seg.find("Text(text)")
+    if ii < 0 or ti < 0 or ti < ii:
+        problems.append("EO144-1 icon/text order broken")
+if bv.count("MediaEmptyState(") != 3:
+    problems.append(
+        "EO144-2 call sites != 3: %d"
+        % bv.count("MediaEmptyState("))
+gal = bv[bv.find("struct GalleryBlockView"):
+         bv.find("struct MusicPillView")]
+if gal.count("MediaEmptyState(") != 1:
+    problems.append("EO144-2 gallery call site missing")
+a0 = bv.find("private var imageArea")
+a1 = bv.find(".imageFaceHit(Rectangle())", a0)
+area = bv[a0:a1] if a0 >= 0 and a1 > a0 else ""
+if "MediaEmptyState(" not in area:
+    problems.append("EO144-3 card area not via component")
+if "Text(editor" in area or "Image(systemName:" in area:
+    problems.append("EO144-3 dual-layer residue in card area")
+if bv.count("Image(systemName: Icons.camera)") != 0:
+    problems.append("EO144-3 standalone camera image residue")
+r0 = bv.find("private func rowImageFace")
+r1 = bv.find("private var textLabel", r0)
+row = bv[r0:r1] if r0 >= 0 and r1 > r0 else ""
+if "MediaEmptyState(" not in row:
+    problems.append("EO144-3 row face not via component")
+if "media.edit_add_hint" not in row \
+        or "media.add_image" not in row:
+    problems.append("EO144-3 row state text missing")
+both = bv + iv
+if both.count('Lang.t("media.edit_add_hint")') != 4:
+    problems.append(
+        "EO144-4 edit_add_hint count != 4: %d"
+        % both.count('Lang.t("media.edit_add_hint")'))
+if both.count('Lang.t("media.add_image")') != 3:
+    problems.append(
+        "EO144-4 add_image count != 3: %d"
+        % both.count('Lang.t("media.add_image")'))
+if problems:
+    print("EO144 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("EO144 OK")
+PYEOF
+)
+if [ "$EO144OUT" = "EO144 OK" ]; then
+  ok "EO144-1..4 媒体空态组合单点（MediaEmptyState 恰一、VStack 纵向成组无第二居中通道） / 消费面恰 3（gallery/图文卡/图文行） / 双层独立居中签名零残留、行形态双态文案在位 / 门禁文案计数守恒（4/3）"
+else
+  bad "EO144 媒体空态构成漂移：$EO144OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136])"; else echo "FAIL"; exit 1; fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][144])"; else echo "FAIL"; exit 1; fi
