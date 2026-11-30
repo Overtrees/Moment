@@ -224,6 +224,44 @@ struct MomentApp: App {
             // 在安全区内、上下带区露底（0.9.67
             // 装机实报白带定因）。
             .ignoresSafeArea()
+            // 前台猝死冲刷补全（audit_perf_data_
+            // 20261130 R-1）：切后台冲刷覆盖不到的
+            // 两条死亡路径——前台被终止（willTermi-
+            // nate）与内存警告后回收（jetsam 前通
+            // 常先发内存警告、scenePhase 不变）。两
+            // 路都经在席注册表 saveNow 同一保存单
+            // 点冲刷防抖窗（<0.6s）的未落盘编辑，
+            // 不另起保存路；标题草稿口径与后台冲
+            // 刷一致（不连带 commit，待裁项 8）。
+            // 承载面改判（0.9.81 组版构建门）：本
+            // 两块落线时误接 Scene 级链尾（onChange
+            // (of: scenePhase) 之后）——onReceive 是
+            // View 专属修饰、Scene 无此成员，tree
+            // 冒烟构建段实红；移回根 View 链尾（本
+            // 点），行为等价（根视图与场景同生命周期
+            // 在席、订阅自挂载起生效）。
+            .onReceive(NotificationCenter.default
+                .publisher(for: UIApplication
+                    .willTerminateNotification)) { _ in
+                if let mid = EditorSeatRegistry.shared
+                    .currentMemoId,
+                   EditorSeatRegistry.shared.saveNow() {
+                    DiagLog.shared.log(.info,
+                        "EDIT flush src=terminate "
+                        + "memo=\(mid)")
+                }
+            }
+            .onReceive(NotificationCenter.default
+                .publisher(for: UIApplication
+                    .didReceiveMemoryWarningNotification)) { _ in
+                if let mid = EditorSeatRegistry.shared
+                    .currentMemoId,
+                   EditorSeatRegistry.shared.saveNow() {
+                    DiagLog.shared.log(.info,
+                        "EDIT flush src=memwarn "
+                        + "memo=\(mid)")
+                }
+            }
         }
             .onChange(of: scenePhase) { phase in
                 // G2 哨兵收尾：退后台=正常收尾清哨兵，
@@ -254,37 +292,6 @@ struct MomentApp: App {
                 } else if phase == .active {
                     Library.launchResume()
                     library.watchdogSceneResumed()
-                }
-            }
-            // 前台猝死冲刷补全（audit_perf_data_
-            // 20261130 R-1）：切后台冲刷覆盖不到的
-            // 两条死亡路径——前台被终止（willTermi-
-            // nate）与内存警告后回收（jetsam 前通
-            // 常先发内存警告、scenePhase 不变）。两
-            // 路都经在席注册表 saveNow 同一保存单
-            // 点冲刷防抖窗（<0.6s）的未落盘编辑，
-            // 不另起保存路；标题草稿口径与后台冲
-            // 刷一致（不连带 commit，待裁项 8）。
-            .onReceive(NotificationCenter.default
-                .publisher(for: UIApplication
-                    .willTerminateNotification)) { _ in
-                if let mid = EditorSeatRegistry.shared
-                    .currentMemoId,
-                   EditorSeatRegistry.shared.saveNow() {
-                    DiagLog.shared.log(.info,
-                        "EDIT flush src=terminate "
-                        + "memo=\(mid)")
-                }
-            }
-            .onReceive(NotificationCenter.default
-                .publisher(for: UIApplication
-                    .didReceiveMemoryWarningNotification)) { _ in
-                if let mid = EditorSeatRegistry.shared
-                    .currentMemoId,
-                   EditorSeatRegistry.shared.saveNow() {
-                    DiagLog.shared.log(.info,
-                        "EDIT flush src=memwarn "
-                        + "memo=\(mid)")
                 }
             }
     }
