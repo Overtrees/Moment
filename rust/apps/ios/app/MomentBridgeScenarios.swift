@@ -6897,7 +6897,7 @@ enum BridgeScenarios {
                     let viaIndex =
                         lib.computeSearchHits(n)
                     let viaFull = lib
-                        .computeSearchHitsFullScan(n)
+                        .computeSearchHitsFullScan(query: n)
                     if viaIndex != viaFull {
                         mismatches.append(
                             n.isEmpty ? "<empty>" : n)
