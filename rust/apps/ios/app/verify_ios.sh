@@ -19563,6 +19563,214 @@ else
   bad "SD141-7 呈现同步景缺件"
 fi
 
+# ── [150] undo 步 7 前提裁定（fix_undo_step7_
+# adjudicate）：0.9.80 装机步 7 两红定界为场景
+# 前提缺陷——「文末键入」的落点不在 requestFocus
+# 完成判据内（其契约只覆盖 editingBlockId）、场
+# 景未显式落点亦未回读；应用两面（键入馈入记
+# 0+0、撤销按所记恢复 0+0）忠实于记录、无缺陷，
+# 产品码零改动。本组锁场景前提显式化形态与原判
+# 据不放宽。组号 [150]：在飞分支预占 [142]–[149]
+# （审计 PD 族/[143] 桥裁定/[144] 空态），合流按
+# 实树对账。
+US150SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITEST")
+US150RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITEST")
+# US150-1 前提断言在位：步 7 段内含键入前选区
+# 回读断言名。
+if echo "$US150SEG" | grep -q '"caret_at_end_before_type"'; then
+  ok "US150-1 步 7 前提断言在位（caret_at_end_before_type）"
+else
+  bad "US150-1 步 7 前提断言缺失"
+fi
+# US150-2 落点次序：显式落文末（selectedRange
+# 直置）→ 前提断言 → 委托链键入，段内行序恒定。
+US150P=$(echo "$US150SEG" | grep -n 'tv.selectedRange = NSRange(' | head -1 | cut -d: -f1)
+US150A=$(echo "$US150SEG" | grep -n '"caret_at_end_before_type"' | head -1 | cut -d: -f1)
+US150T=$(echo "$US150SEG" | grep -n 'typeViaDelegateChain(tv, "庚")' | head -1 | cut -d: -f1)
+if [ -n "$US150P" ] && [ -n "$US150A" ] && [ -n "$US150T" ] \
+   && [ "$US150P" -lt "$US150A" ] && [ "$US150A" -lt "$US150T" ]; then
+  ok "US150-2 步 7 落点次序（显式落文末 → 回读断言 → 键入）"
+else
+  bad "US150-2 步 7 落点次序漂移（place=$US150P assert=$US150A type=$US150T）"
+fi
+# US150-3 原判据一字不放宽：期望式两条与 wantCaret
+# 单点声明恒在（real_path 期望 = baseText+庚、
+# caret_restored 期望 = wantCaret+0）。
+if echo "$US150SEG" | grep -q 'let typedText = baseText + "庚"' \
+   && echo "$US150SEG" | grep -q 'liveAfterType?.text == typedText' \
+   && echo "$US150SEG" | grep -q 'now?.selectedRange.location' \
+   && echo "$US150SEG" | grep -q '== wantCaret' \
+   && [ "$(echo "$US150SEG" | grep -c 'let wantCaret')" = 1 ]; then
+  ok "US150-3 步 7 原判据不放宽（期望式两条 + wantCaret 单点）"
+else
+  bad "US150-3 步 7 原判据漂移"
+fi
+# US150-4 共享 helper 契约不动：requestFocus 完
+# 成判据仍只认 editingBlockId、段内无 selectedRange
+# （前提不塞共享面、不扰选区/幻影两步）。
+if echo "$US150RF" | grep -q 'ed.editingBlockId == blockId' \
+   && ! echo "$US150RF" | grep -q 'selectedRange'; then
+  ok "US150-4 requestFocus 契约不动（判据只认 editingBlockId、无落点面）"
+else
+  bad "US150-4 requestFocus 契约漂移"
+fi
+
+# ── [151] 重做选区记录传递（fix_undo_step7_
+# adjudicate 应用侧根治）：旧形态重做条目 sel
+# 只靠撤销时刻实时抓取、无抓取即 nil 走兜底
+# @0（真机：重做后光标落开头）。根治 = 条目
+# 记编辑后选区 selAfter（馈入算定）+ 前驱选区
+# selBefore 转存，步进间记录传递、实时抓取降
+# 兜底。本组锁核心传递表驱动 + 接线普查。
+UR151D=$(mktemp -d)
+cat > "$UR151D/main.swift" <<'UREOF'
+import Foundation
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func sel(_ loc: Int, _ len: Int = 0) -> UndoSel {
+    UndoSel(blockId: "A", location: loc, length: len)
+}
+// 单键：无实时选区往返，落点全由记录决定。
+var h = UndoHistoryCore<String>()
+_ = h.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+let u1 = h.performUndo(currentPayload: "S1",
+                       currentKey: "S1",
+                       currentSel: nil)
+check(u1?.sel == sel(6), "undo_target_pre_sel")
+let r1 = h.performRedo(currentPayload: "S0",
+                       currentKey: "S0",
+                       currentSel: nil)
+check(r1?.payload == "S1", "redo_target_payload")
+check(r1?.sel == sel(7), "redo_sel_from_record")
+// 爆发：selAfter 随末键刷新，重做落爆发末位。
+var hb = UndoHistoryCore<String>()
+let f1 = hb.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+check(f1 == .pushed, "burst_first_pushed")
+let f2 = hb.noteTextWillChange(
+    entry: { ("Sx", "Sx") },
+    sel: sel(7), selAfter: sel(8), now: 0.3)
+check(f2 == .withinBurst, "burst_second_merged")
+_ = hb.performUndo(currentPayload: "S2",
+                   currentKey: "S2", currentSel: nil)
+let rb = hb.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(rb?.sel == sel(8), "burst_redo_sel_last_key")
+// 往返对称：再撤销回编辑前、再重做回编辑后。
+var h3 = UndoHistoryCore<String>()
+_ = h3.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+_ = h3.performUndo(currentPayload: "S1",
+                   currentKey: "S1", currentSel: nil)
+_ = h3.performRedo(currentPayload: "S0",
+                   currentKey: "S0", currentSel: nil)
+let u3 = h3.performUndo(currentPayload: "S1",
+                        currentKey: "S1",
+                        currentSel: nil)
+check(u3?.sel == sel(6), "roundtrip_undo_sel")
+let r3 = h3.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r3?.sel == sel(7), "roundtrip_redo_sel")
+// 负对照：无记录 + 无抓取 → sel 恒 nil（降级
+// 只在真不可映射时发生，核心不伪造落点）。
+var h4 = UndoHistoryCore<String>()
+_ = h4.recordOpBoundary(payload: "S0", key: "S0",
+                        sel: sel(2))
+_ = h4.performUndo(currentPayload: "S1",
+                   currentKey: "S1", currentSel: nil)
+let r4 = h4.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r4?.sel == nil, "unrecorded_redo_sel_nil")
+// 无记录时实时抓取兜底仍在（旧行为不回退）。
+var h5 = UndoHistoryCore<String>()
+_ = h5.recordOpBoundary(payload: "S0", key: "S0",
+                        sel: sel(2))
+_ = h5.performUndo(currentPayload: "S1",
+                   currentKey: "S1",
+                   currentSel: sel(5))
+let r5 = h5.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r5?.sel == sel(5), "live_capture_fallback")
+// 去重刷新：sel/selAfter 同步刷新栈顶守卫。
+var h6 = UndoHistoryCore<String>()
+_ = h6.recordOpBoundary(payload: "S0", key: "S0",
+                        sel: sel(0))
+let f6 = h6.noteTextWillChange(
+    entry: { ("S0", "S0") },
+    sel: sel(6), selAfter: sel(7), now: 0)
+check(f6 == .deduped, "dedup_feed")
+let u6 = h6.performUndo(currentPayload: "S1",
+                        currentKey: "S1",
+                        currentSel: nil)
+check(u6?.sel == sel(6), "dedup_sel_refreshed")
+let r6 = h6.performRedo(currentPayload: "S0",
+                        currentKey: "S0",
+                        currentSel: nil)
+check(r6?.sel == sel(7), "dedup_selafter_refreshed")
+if failures == 0 { print("REDO_SEL_PASS") }
+else { print("REDO_SEL_FAIL \(failures)") }
+UREOF
+SWIFTC151=""
+for c151 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c151" ] && [ -x "$c151" ]; then
+    SWIFTC151="$c151"; break
+  fi
+done
+if [ -n "$SWIFTC151" ] \
+   && "$SWIFTC151" -O -o "$UR151D/rs_test" \
+        "$UNDO" "$UR151D/main.swift" 2>"$UR151D/err.log" \
+   && [ "$("$UR151D/rs_test" 2>/dev/null)" = "REDO_SEL_PASS" ]; then
+  ok "UR151-1 重做选区记录传递表驱动全过（单键/爆发末位/往返对称/负对照 nil/抓取兜底/去重刷新）"
+else
+  bad "UR151-1 记录传递表驱动失败（swiftc=$SWIFTC151）"
+  sed 's/^/    UR151-1: /' "$UR151D/err.log" | head -5
+  "$UR151D/rs_test" 2>/dev/null | sed 's/^/    UR151-1: /' | head -5
+fi
+rm -rf "$UR151D"
+# UR151-2 模型接线：文本馈入恒传 selAfter（替
+# 换起点 + 插入字符数，字符口径）。
+UR151SEG=$(awk '/func noteTextWillChange\(blockId/,/func syncHistoryFlags/' MomentEditorModel.swift)
+if echo "$UR151SEG" | grep -q 'selAfter: UndoSel(' \
+   && echo "$UR151SEG" | grep -q 'location: loc + replacement.count'; then
+  ok "UR151-2 文本馈入 selAfter 接线（loc + replacement.count）"
+else
+  bad "UR151-2 文本馈入 selAfter 接线漂移"
+fi
+# UR151-3 核心传递点：performUndo 取 selAfter/
+# 转存 selBefore、performRedo 镜像。
+UR151PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
+UR151PR=$(awk '/mutating func performRedo/,/^}/' "$UNDO")
+if echo "$UR151PU" | grep -q 'sel: target.selAfter' \
+   && echo "$UR151PU" | grep -q 'selBefore: target.sel' \
+   && echo "$UR151PR" | grep -q 'sel: target.selBefore' \
+   && echo "$UR151PR" | grep -q 'selAfter: target.sel'; then
+  ok "UR151-3 步进选区记录传递点（undo 取 selAfter+转存 selBefore、redo 镜像）"
+else
+  bad "UR151-3 步进选区记录传递点漂移"
+fi
+# UR151-4 恢复面兜底形态不变：restoreSelection
+# 仍以「sel 在位且单元可映射」为映射门、余者
+# 才走 @0(fallback)（降级面不扩不缩）。
+UR151RS=$(awk '/private func restoreSelection/,/func undo\(\)/' MomentEditorModel.swift)
+if echo "$UR151RS" | grep -q 'if let sel, let unit = textUnit(id: sel.blockId)' \
+   && echo "$UR151RS" | grep -q '@0(fallback)'; then
+  ok "UR151-4 选区恢复映射门不变（可映射才落点、余者兜底）"
+else
+  bad "UR151-4 选区恢复映射门漂移"
+fi
+
 echo
 echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 haystack 按版本缓存 + 命中集 Set 化——G-12 余量 / B-8）"
 # PD142-1：命中集 Set 持有（声明单点 + 数组形

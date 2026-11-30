@@ -27,10 +27,27 @@ struct UndoSel: Equatable {
 }
 
 /// 历史条目：载荷 + 规范键 + 附带选区。
+/// sel = 本条目载荷态自身的选区（本条目被应用
+/// 为目标时恢复它）。selAfter / selBefore 为步
+/// 进时的选区传递面（fix_undo_step7_adjudicate
+/// 根治）：selAfter = 本载荷态在重做方向的后继
+/// 态选区（守卫编辑的「编辑后选区」，馈入方在
+/// 编辑发生前即可算定）；selBefore = 前驱态选
+/// 区（仅重做条目携带，performUndo 自被弹条目
+/// 的 sel 转存）。旧形态下重做条目的 sel 只能
+/// 靠 performUndo 时刻的实时选区抓取——撤销在
+/// 无实时编辑视图时被调用（辞焦后/菜单/手势路
+/// 径视图未注册）即抓空 nil、重做恢复走兜底落
+/// 点 @0（真机实证：重做后文本回来、光标落开
+/// 头）；改由条目记录传递后，重做落点由编辑事
+/// 实决定、与调用情境无关，实时抓取降为无记
+/// 录时的兜底（结构 op 等未提供 selAfter 者）。
 struct UndoEntry<Payload> {
     var payload: Payload
     var key: String
     var sel: UndoSel?
+    var selAfter: UndoSel? = nil
+    var selBefore: UndoSel? = nil
 }
 
 /// 馈入结果（Diag 与调用方分流用）。
@@ -133,11 +150,13 @@ struct UndoHistoryCore<Payload> {
     /// 重入栈。
     mutating func recordOpBoundary(
         payload: Payload, key: String,
-        sel: UndoSel?) -> UndoFeedResult {
+        sel: UndoSel?,
+        selAfter: UndoSel? = nil) -> UndoFeedResult {
         redoStack.removeAll()
         breakChain()
         return appendUndo(UndoEntry(
-            payload: payload, key: key, sel: sel))
+            payload: payload, key: key, sel: sel,
+            selAfter: selAfter))
             ? .pushed : .deduped
     }
 
@@ -164,19 +183,31 @@ struct UndoHistoryCore<Payload> {
     /// 一层、选区落到爆发锚点）。
     mutating func noteTextWillChange(
         entry: () -> (payload: Payload, key: String),
-        sel: UndoSel?, now: Double,
+        sel: UndoSel?,
+        selAfter: UndoSel? = nil,
+        now: Double,
         breaksBurst: Bool = false) -> UndoFeedResult {
         if !breaksBurst, chainLive,
            let last = lastTextAt,
            now - last < undoBurstWindow {
             lastTextAt = now
             mergedCount += 1
+            // 爆发续键：守卫条目恒在栈顶（链活期
+            // 间无其他入栈面——结构记录/步进恒断
+            // 链），其 selAfter 随每键刷新为最新
+            // 编辑后选区（爆发整体重做时落爆发末
+            // 位，而非首键后位置）。
+            if let selAfter, !undoStack.isEmpty {
+                undoStack[undoStack.count - 1]
+                    .selAfter = selAfter
+            }
             return .withinBurst
         }
         redoStack.removeAll()
         let e = entry()
         let r = appendUndo(UndoEntry(
-            payload: e.payload, key: e.key, sel: sel))
+            payload: e.payload, key: e.key, sel: sel,
+            selAfter: selAfter))
             ? UndoFeedResult.pushed : .deduped
         // 去重命中时选区刷新（fix_undo_redo_apply）：
         // 与栈顶同键 = 本次爆发的返回点已在栈（多
@@ -192,6 +223,14 @@ struct UndoHistoryCore<Payload> {
            !undoStack.isEmpty {
             undoStack[undoStack.count - 1].sel = sel
             eventSink?("selrefresh side=undo")
+        }
+        // 去重命中时 selAfter 同步刷新（与 sel 同
+        // 理：栈顶即本爆发的守卫条目，其后继态选
+        // 区以本馈入的编辑后选区为准；nil 不覆有）。
+        if r == .deduped, let selAfter,
+           !undoStack.isEmpty {
+            undoStack[undoStack.count - 1]
+                .selAfter = selAfter
         }
         lastTextAt = now
         chainLive = true
@@ -237,9 +276,18 @@ struct UndoHistoryCore<Payload> {
             }
             return nil
         }
+        // 重做条目的 sel 取被弹条目记录的编辑后
+        // 选区（selAfter）——当前态正是该编辑的产
+        // 物态，其选区由编辑事实算定；实时抓取
+        // （currentSel）只在无记录时兜底。selBefore
+        // 转存被弹条目的 sel，供 performRedo 把当
+        // 前态压回撤销栈时仍按记录落点（往返对称，
+        // 不再依赖重做时刻的实时抓取）。
         appendRedo(UndoEntry(payload: currentPayload,
                              key: currentKey,
-                             sel: currentSel))
+                             sel: target.selAfter
+                                 ?? currentSel,
+                             selBefore: target.sel))
         breakChain()
         return target
     }
@@ -270,9 +318,16 @@ struct UndoHistoryCore<Payload> {
             }
             return nil
         }
+        // 镜像 performUndo 的记录传递：压回撤销
+        // 栈的当前态条目 sel 取重做条目转存的前驱
+        // 选区（selBefore）、selAfter 取重做条目
+        // 自身的 sel（后继态选区）——撤销/重做往
+        // 返的落点全程由条目记录决定。
         appendUndo(UndoEntry(payload: currentPayload,
                              key: currentKey,
-                             sel: currentSel))
+                             sel: target.selBefore
+                                 ?? currentSel,
+                             selAfter: target.sel))
         breakChain()
         return target
     }
