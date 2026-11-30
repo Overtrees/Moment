@@ -226,4 +226,18 @@ reclaimed`（含名册半）全绿 ∧ 末步恢复 C 后 oc 仍在 →
 
 ## 收口附注
 
-（待 tree 冒烟 / ipa / 推送后补记。）
+- **tree 冒烟 ALL GREEN**（2026-11-30，用户 16:17
+  放行后执行）：cargo test --workspace 301 passed /
+  0 failed；verify_ios 986 ✓ / 0 ✗、组 [65]–[170]
+  ALL PASS（本机对账 976 ✓ + tree 产物面 10 项）。
+- **ipa**：12,908,106 B，md5
+  `b8cfdcbdc4eab16c0e483e88f8243772`（与 tree 原文件
+  逐值一致），无 PlugIns；包内实读
+  CFBundleShortVersionString 0.9.85 / CFBundleVersion
+  112 / MinimumOSVersion 17.0 / id com.canopies.moment。
+  交付物 `~/workspace/your_files/Moment-0.9.85.ipa`。
+- **Web 腿**：本版未动——无构建、无部署，生产戳保持
+  `80fc0c1d6d`（Web 回收页同步线独立在跑、另行部署）。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端
+  == 本地尖为准）。CI 结果以 github-mail-watch 邮件为
+  准，未冒充已验。
