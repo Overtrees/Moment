@@ -1467,6 +1467,16 @@ struct ListView: View {
     }
     @StateObject private var rowRegistryStore =
         RowRegistryStore()
+    /// 首页呈现段分段打点盒（fix_delete_crash_
+    /// 0981）：只存 List 行阵派生签名的上一值，
+    /// listRows 派生时签名真变才记耐久行（P1）；
+    /// 纯存储盒（无 @Published，与 RowFrameStore
+    /// 同例，写不触发重演算）。
+    final class PresentMarkStore: ObservableObject {
+        var lastDerivedSig: String?
+    }
+    @StateObject private var presentMarkStore =
+        PresentMarkStore()
     /// 搜索输入焦点 = 搜索胶囊展开态的单一真相
     /// （Web onblur 收起同构）：胶囊开合只由此派
     /// 生，任何让键盘消失的路径（回车 onSubmit、
@@ -1849,12 +1859,29 @@ struct ListView: View {
                 // 删集——集是持久状态（回收页），
                 // toast 只是软删后短时的纯反馈 + 快
                 // 捷撤销，退场不带动任何删除状态。
-                if library.undoToastId != nil {
-                    undoToast
-                        .frame(maxWidth: .infinity,
-                               maxHeight: .infinity,
-                               alignment: .bottom)
+                // toast 动画作用域（fix_delete_
+                // crash_0981）：进出场动画只挂本
+                // toast 子树——旧形态 .animation
+                // 挂在根 ZStack 上、以 undoToastId
+                // 为值，删除同周期内 List 的行移
+                // 除也被这支 spring 捕获进同一支
+                // 显式动画事务（呈现复合周期的放
+                // 大器）；收口后 List 的 diff 不再
+                // 被 toast 的动画值驱动，toast 自
+                // 身的 220ms 弹簧上滑 + 淡入口径
+                // （transition 在 undoToast 本体）
+                // 由本动画值原样提供、逐值不变。
+                Group {
+                    if library.undoToastId != nil {
+                        undoToast
+                            .frame(maxWidth: .infinity,
+                                   maxHeight: .infinity,
+                                   alignment: .bottom)
+                    }
                 }
+                .animation(.spring(response: 0.28,
+                                   dampingFraction: 0.86),
+                           value: library.undoToastId ?? "")
             }
             // 自检驱动注册（U5）：首页根面——状态
             // 读（搜索/命中/紧凑派生/目的地/空态/
@@ -1963,9 +1990,6 @@ struct ListView: View {
                 syncRowRegistry()
             }
             .onDisappear { clearRowRegistry() }
-            .animation(.spring(response: 0.28,
-                               dampingFraction: 0.86),
-                       value: library.undoToastId ?? "")
             // 搜索胶囊状态迁移打点（展开/回缩各一
             // 行、回缩带来源）：供桥 diag_tail 复核
             // 「键盘消失 ⇒ 胶囊回缩」的同源关系。
@@ -2573,7 +2597,7 @@ struct ListView: View {
     /// didLoad——空态就绪门 fix_splash_flash_
     /// sequence 口径不变）。
     private var listRows: [HomeListRow] {
-        HomeRows.listRows(
+        let rows = HomeRows.listRows(
             groups: groupShapes,
             expandedKeys: nav.expandedKeys,
             flags: HomeListFlags(
@@ -2584,6 +2608,25 @@ struct ListView: View {
                 hasVisible: !visibleMemos.isEmpty,
                 showEmpty: visibleMemos.isEmpty
                     && library.didLoad))
+        // 呈现段分段打点 P1（fix_delete_crash_
+        // 0981）：行阵签名真变的第一趟派生记耐
+        // 久行——本行在盘即证「派生已完成、List
+        // diff 未始」，与对账行 P2（rows sync）
+        // 之间隔的正是 List 内部差分段；普通行
+        // 走 1s 节流、进程在呈现段死亡即丢行，
+        // 故走 flushNow 耐久口径。签名只随行集
+        // 变（删除/展开/置顶/搜索等低频动作），
+        // 常态滚动不触发，同步落盘的代价只在
+        // 变更趟发生。
+        let sig = rows.map(\.id)
+            .joined(separator: ",")
+        if presentMarkStore.lastDerivedSig != sig {
+            presentMarkStore.lastDerivedSig = sig
+            DiagLog.shared.log(.info,
+                "APP home rows derived n=\(rows.count)")
+            DiagLog.shared.flushNow()
+        }
+        return rows
     }
 
     /// 行阵渲染单点：行视图本体逐项复用既有
@@ -2849,6 +2892,14 @@ struct ListView: View {
                 "APP home rows sync "
                 + "+\(added) -\(removed) "
                 + "n=\(shown.count)")
+            // 呈现段分段打点 P2（fix_delete_
+            // crash_0981）：对账行升耐久口径——
+            // 本行在盘即证呈现对账已跑完；旧形
+            // 态走 1s 节流时，进程死于对账后、
+            // 刷盘前与「未跑到对账」在盘上不可
+            // 分（0.9.81 事故定界的证据缺口），
+            // 本行起同点刷盘收口。
+            DiagLog.shared.flushNow()
         }
     }
 

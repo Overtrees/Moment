@@ -7260,6 +7260,21 @@ enum UITestScenarioHomeRowDelete {
                     registryRowCount()
                 ctx.store["hrdMemos0"] =
                     ctx.library.memos.count
+                // 待删集基线全集（fix_delete_
+                // crash_0981 场景量法修法）：开跑
+                // 前可已有用户真实待删条目（软删
+                // 后未处理即跑景的常态），撤销步
+                // 的对账口径是「集回基线全集」而
+                // 非「集为空」——旧判据 pending-
+                // DeletionId=="" 隐含集空假设，
+                // 2026-11-30 装机实跑被用户真实
+                // 待删篇判红（行已回基线、pending
+                // 读到用户篇），属量法缺陷、本步
+                // 起相对化（判据意图不变：撤销后
+                // 集与行集恰回开跑前状态）。
+                ctx.store["hrdPending0"] =
+                    Set(ctx.library.pendingDeletions
+                        .keys)
                 out.assertions.append(a(
                     "fixture_row_present", ok,
                     "home.row entry present",
@@ -7288,21 +7303,28 @@ enum UITestScenarioHomeRowDelete {
                 as? Int ?? -1
             row.actions["delete"]?(nil)
             ctx.poll(timeoutMs: 5000) {
-                ctx.state("home.view",
-                          "pendingDeletionId")
-                    == ctx.fixtureId
+                ctx.library
+                    .pendingDeletions[ctx.fixtureId]
+                    != nil
                     && UITestHomeSurfaces
                         .rowEntry(ctx.fixtureId)
                         == nil
                     && registryRowCount()
                         == rows0 - 1
             } done: { ok in
+                // pending 判据改集成员口径（fix_
+                // delete_crash_0981 量法修法）：
+                // home.view 的 pendingDeletionId
+                // 是待删集 latest 派生——集内有
+                // 更晚登记的用户篇时读不到夹具，
+                // 与「夹具已登记」的意图脱钩；直
+                // 查集成员才是本步的真判据。
                 out.assertions.append(a(
                     "pending_set",
-                    ctx.state("home.view",
-                              "pendingDeletionId")
-                        == ctx.fixtureId,
-                    "pendingDeletionId=fixture",
+                    ctx.library
+                        .pendingDeletions[ctx.fixtureId]
+                        != nil,
+                    "fixture in pending set",
                     "pending="
                     + (ctx.state("home.view",
                         "pendingDeletionId")
@@ -7329,27 +7351,34 @@ enum UITestScenarioHomeRowDelete {
         }
     }
 
-    /// 撤销恢复：行回位 + 注册行集回基线。
+    /// 撤销恢复：行回位 + 注册行集回基线 +
+    /// 待删集回基线全集。
+    /// 驱动与判据的量法修法（fix_delete_crash_
+    /// 0981）：旧形态经 home 面 undoDelete 动作
+    /// 驱动——其本体 undoDeletion() 取待删集
+    /// latest 派生，开跑前集内若有用户真实待删
+    /// 篇且登记晚于夹具，撤销会落到用户篇头上
+    /// （本景意图是恢复夹具，latest 只是旧窗单
+    /// 槽时代的等价物、两态模型下不再等价）；
+    /// 改直调恢复核心 restorePendingDeletion
+    /// (id: fixtureId) 定向恢复——与回收页/桥
+    /// 恢复同体。判据同步相对化：集回基线全集
+    /// （hrdPending0）而非集空。
     static func undoStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
             label: "undo -> row + registry "
                 + "restored") { ctx, done in
             var out = UITestStepOutcome()
-            guard let home = ctx.surface(
-                "home.view") else {
-                out.ok = false
-                out.note = "surface_missing: "
-                    + "home.view"
-                done(out)
-                return
-            }
             let rows0 = ctx.store["hrdRows0"]
                 as? Int ?? -1
-            home.actions["undoDelete"]?(nil)
+            let pending0 = ctx.store["hrdPending0"]
+                as? Set<String> ?? []
+            ctx.library.restorePendingDeletion(
+                id: ctx.fixtureId)
             ctx.poll(timeoutMs: 5000) {
-                ctx.state("home.view",
-                          "pendingDeletionId") == ""
+                Set(ctx.library.pendingDeletions
+                    .keys) == pending0
                     && UITestHomeSurfaces
                         .rowEntry(ctx.fixtureId)
                         != nil
@@ -7358,12 +7387,14 @@ enum UITestScenarioHomeRowDelete {
                 out.assertions.append(a(
                     "undo_restores", ok,
                     "row back + registry = "
-                    + "baseline (\(rows0))",
+                    + "baseline (\(rows0)) "
+                    + "+ pending = baseline set",
                     "rows=\(registryRowCount()) "
                     + "pending="
-                    + (ctx.state("home.view",
-                        "pendingDeletionId")
-                        ?? "none")))
+                    + Set(ctx.library
+                        .pendingDeletions.keys)
+                        .sorted()
+                        .joined(separator: ",")))
                 out.ok = ok
                 done(out)
             }

@@ -509,6 +509,16 @@ final class Library: ObservableObject {
     /// 册即在屏」的耦合来源。
     @Published var undoToastId: String?
     private var undoToastWork: DispatchWorkItem?
+    /// toast 待呈现调度（fix_delete_crash_0981
+    /// 呈现段重构）：呈现请求先落待呈现 work、
+    /// 下一主拍才真置 undoToastId——软删的模型
+    /// 变更（摘行/登记）与 toast 插入分属两个更
+    /// 新周期，List 行阵 diff 不再与 toast 插入
+    /// 同周期叠加（定因见该报告）。token 是呈
+    /// 现轮次：新请求/收起都递增，过期闭包自弃。
+    private var undoToastPresentWork:
+        DispatchWorkItem?
+    private var undoToastPresentToken = 0
 
     /// 撤销条绑定面：最近一篇待删（toast 撤销
     /// 动作与桥旧口径的目标派生）。派生经待删核
@@ -1529,29 +1539,71 @@ final class Library: ObservableObject {
     }
 
     /// toast 呈现 arm（纯呈现计时，用户
-    /// 2026-11-30 裁定）：闭包只收起 toast 本
-    /// 身——不提交、不摘登记、不触任何删除状
-    /// 态；过期零副作用是两态模型的硬约束，此
-    /// 处是其唯一执行点。
+    /// 2026-11-30 裁定）：收起闭包只收起 toast
+    /// 本身——不提交、不摘登记、不触任何删除
+    /// 状态；过期零副作用是两态模型的硬约束，
+    /// 此处是其唯一执行点。
+    /// 呈现时序（fix_delete_crash_0981 重构）：
+    /// 本函数只登记呈现请求，真呈现（置
+    /// undoToastId + 起收起计时）延到下一主
+    /// 拍——调用方 softRemove 的同步段刚改完
+    /// memos/pendingDeletions，List 行阵 diff
+    /// 在本周期内先行独占完成，toast 插入落
+    /// 后续周期，呈现段复合度收敛为每周期一
+    /// 件事（两次真机删除死亡同死于该复合周
+    /// 期，定界见该报告）。呈现轮次 token 防
+    /// 过期：连删时旧请求被新请求取消 + 轮次
+    /// 不符自弃；待呈现期被收起（恢复/定删/
+    /// reload）则永不呈现——终点与旧同步形
+    /// 态同为「toast 不在屏、状态正确」。
     private func presentUndoToast(id: String) {
-        undoToastWork?.cancel()
-        undoToastId = id
+        undoToastPresentWork?.cancel()
+        undoToastPresentToken += 1
+        let token = undoToastPresentToken
         let work = DispatchWorkItem { [weak self] in
-            guard let self, self.undoToastId == id
+            guard let self,
+                  self.undoToastPresentToken == token
             else { return }
-            self.undoToastId = nil
-            self.undoToastWork = nil
+            self.undoToastPresentWork = nil
+            self.undoToastWork?.cancel()
+            self.undoToastId = id
+            // 呈现段终点耐久行（fix_delete_
+            // crash_0981 分段打点 P3）：呈现执
+            // 行点同点记行 + 刷盘——与首页派生
+            // 段 P1、对账段 P2（rows sync）三
+            // 行把软删后的呈现段钉成三段，下
+            // 次同类事故读盘上最后一行即死亡
+            // 段上界（普通行 1s 节流、进程死即
+            // 丢，故本行走 flushNow 耐久口径，
+            // DC120-2 落点改判 4→5 注沿革）。
+            DiagLog.shared.log(.info,
+                "APP home toast present id=\(id)")
+            DiagLog.shared.flushNow()
+            let dismiss = DispatchWorkItem {
+                [weak self] in
+                guard let self,
+                      self.undoToastId == id
+                else { return }
+                self.undoToastId = nil
+                self.undoToastWork = nil
+            }
+            self.undoToastWork = dismiss
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + .milliseconds(
+                    Int(Self.undoToastMs)),
+                execute: dismiss)
         }
-        undoToastWork = work
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + .milliseconds(
-                Int(Self.undoToastMs)),
-            execute: work)
+        undoToastPresentWork = work
+        DispatchQueue.main.async(execute: work)
     }
 
-    /// toast 收起（恢复命中呈现篇 / 镜像换代时）：
-    /// 只清呈现态，待删集分毫不动。
+    /// toast 收起（恢复命中呈现篇 / 定删命中 /
+    /// 镜像换代时）：取消待呈现 + 收已呈现，只
+    /// 清呈现态，待删集分毫不动。
     private func dismissUndoToast() {
+        undoToastPresentWork?.cancel()
+        undoToastPresentWork = nil
+        undoToastPresentToken += 1
         undoToastWork?.cancel()
         undoToastWork = nil
         undoToastId = nil
