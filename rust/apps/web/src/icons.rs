@@ -53,9 +53,17 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "attach" => "M8.2 11.8l4.9-4.9a3 3 0 1 1 4.2 4.2l-6.5 6.5a5 5 0 1 1-7.1-7.1l7.1-7.1",
         "export" => "M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3",
         "columns" => "M3 4h18v16H3z|M12 4v16",
+        // 标题三档（2026-11-30 用户裁定，覆盖原版 svg.js
+        // 原形）：三者同槽同号渲染时无别，改为按编辑器标
+        // 题字号梯度（--md-heading 28/23/20）绕 viewBox 中
+        // 心 (12,12) 成比例缩放——heading 为梯度顶原形逐
+        // 字不变，heading2 ×23/28、heading3 ×20/28，单调
+        // 递减、肉眼可辨。三名仅斜杠面板消费（SLASH_CMDS
+        // icon 字段），改形不外溢。原生同口径见 SlashCmd
+        // .iconScale（字形字号成比例）。
         "heading" => "M5 5v14|M19 5v14|M5 12h14|M5 19h8",
-        "heading2" => "M5 5v14|M19 5v14|M5 12h14|M7 19h10",
-        "heading3" => "M6 6v12|M18 6v12|M6 12h12",
+        "heading2" => "M6.25 6.25v11.5|M17.75 6.25v11.5|M6.25 12h11.5|M7.89 17.75h8.21",
+        "heading3" => "M7 7v10|M17 7v10|M7 12h10",
         "paragraph" => "M10 6h10|M4 10h16|M4 14h16|M4 18h8",
         "quote" => "M6 17h5v-6H7v-1a2 2 0 0 1 2-2V6a5 5 0 0 0-5 5v6zm8 0h5v-6h-4v-1a2 2 0 0 1 2-2V6a5 5 0 0 0-5 5v6z",
         "todo" => "M5 5h14v14H5z|m8 12 3 3 5-6",
