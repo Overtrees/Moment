@@ -19439,8 +19439,60 @@ else
   bad "SD141-7 呈现同步景缺件"
 fi
 
+# ── [150] undo 步 7 前提裁定（fix_undo_step7_
+# adjudicate）：0.9.80 装机步 7 两红定界为场景
+# 前提缺陷——「文末键入」的落点不在 requestFocus
+# 完成判据内（其契约只覆盖 editingBlockId）、场
+# 景未显式落点亦未回读；应用两面（键入馈入记
+# 0+0、撤销按所记恢复 0+0）忠实于记录、无缺陷，
+# 产品码零改动。本组锁场景前提显式化形态与原判
+# 据不放宽。组号 [150]：在飞分支预占 [142]–[149]
+# （审计 PD 族/[143] 桥裁定/[144] 空态），合流按
+# 实树对账。
+US150SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITEST")
+US150RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITEST")
+# US150-1 前提断言在位：步 7 段内含键入前选区
+# 回读断言名。
+if echo "$US150SEG" | grep -q '"caret_at_end_before_type"'; then
+  ok "US150-1 步 7 前提断言在位（caret_at_end_before_type）"
+else
+  bad "US150-1 步 7 前提断言缺失"
+fi
+# US150-2 落点次序：显式落文末（selectedRange
+# 直置）→ 前提断言 → 委托链键入，段内行序恒定。
+US150P=$(echo "$US150SEG" | grep -n 'tv.selectedRange = NSRange(' | head -1 | cut -d: -f1)
+US150A=$(echo "$US150SEG" | grep -n '"caret_at_end_before_type"' | head -1 | cut -d: -f1)
+US150T=$(echo "$US150SEG" | grep -n 'typeViaDelegateChain(tv, "庚")' | head -1 | cut -d: -f1)
+if [ -n "$US150P" ] && [ -n "$US150A" ] && [ -n "$US150T" ] \
+   && [ "$US150P" -lt "$US150A" ] && [ "$US150A" -lt "$US150T" ]; then
+  ok "US150-2 步 7 落点次序（显式落文末 → 回读断言 → 键入）"
+else
+  bad "US150-2 步 7 落点次序漂移（place=$US150P assert=$US150A type=$US150T）"
+fi
+# US150-3 原判据一字不放宽：期望式两条与 wantCaret
+# 单点声明恒在（real_path 期望 = baseText+庚、
+# caret_restored 期望 = wantCaret+0）。
+if echo "$US150SEG" | grep -q 'let typedText = baseText + "庚"' \
+   && echo "$US150SEG" | grep -q 'liveAfterType?.text == typedText' \
+   && echo "$US150SEG" | grep -q 'now?.selectedRange.location' \
+   && echo "$US150SEG" | grep -q '== wantCaret' \
+   && [ "$(echo "$US150SEG" | grep -c 'let wantCaret')" = 1 ]; then
+  ok "US150-3 步 7 原判据不放宽（期望式两条 + wantCaret 单点）"
+else
+  bad "US150-3 步 7 原判据漂移"
+fi
+# US150-4 共享 helper 契约不动：requestFocus 完
+# 成判据仍只认 editingBlockId、段内无 selectedRange
+# （前提不塞共享面、不扰选区/幻影两步）。
+if echo "$US150RF" | grep -q 'ed.editingBlockId == blockId' \
+   && ! echo "$US150RF" | grep -q 'selectedRange'; then
+  ok "US150-4 requestFocus 契约不动（判据只认 editingBlockId、无落点面）"
+else
+  bad "US150-4 requestFocus 契约漂移"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][150])"; else echo "FAIL"; exit 1; fi

@@ -4228,7 +4228,11 @@ enum UITestScenarioUndoRedo {
     }
 
     /// 视图同步步（fix_undo_redo_apply 立、
-    /// fix_undo_view_sync_step7 量法更正）：
+    /// fix_undo_view_sync_step7 量法更正；
+    /// fix_undo_step7_adjudicate 前提补正：
+    /// 「文末键入」的落点前提不在 requestFocus
+    /// 完成判据内，键入前显式落文末并回读断
+    /// 言，见步内注）：
     /// 症 2/3 的真实路径面——焦点真落块 A 后
     /// 经委托链键入（typeViaDelegateChain：
     /// shouldChange 检查点 + didChange 同步；
@@ -4275,6 +4279,38 @@ enum UITestScenarioUndoRedo {
                     done(out)
                     return
                 }
+                // 前提显式化（fix_undo_step7_
+                // adjudicate 裁定，2026-11-30）：
+                // 本步意图「文末键入」，但入步选
+                // 区为步 6 终态 @0+0（幻影步会话
+                // 三连以 caret 0 认领、其末次
+                // undo 按条目所附 @0+0 恢复——
+                // 皆设计内行为）；requestFocus
+                // 的完成判据只覆盖 editingBlockId
+                // （其契约 = 等 didBeginEditing
+                // 落定），块已在编辑中时可零焦点
+                // 事件「成功」返回、落点不在判据
+                // 内。0.9.80 装机步 7 两红即此：
+                // 庚落在现光标 0 处入文本首，撤
+                // 销按馈入所记 0+0 恢复——应用两
+                // 面均按其记录忠实执行，坏的是
+                // 场景前提未立未验。故键入前显
+                // 式落文末并回读断言（判据本体
+                // real_path_type_in_model /
+                // caret_restored 一字未动）。
+                let wantCaret = (baseText as NSString)
+                    .length
+                tv.selectedRange = NSRange(
+                    location: wantCaret, length: 0)
+                out.assertions.append(a(
+                    "caret_at_end_before_type",
+                    tv.selectedRange.location
+                        == wantCaret
+                        && tv.selectedRange.length
+                            == 0,
+                    "sel=\(wantCaret)+0",
+                    "sel=\(tv.selectedRange.location)"
+                        + "+\(tv.selectedRange.length)"))
                 typeViaDelegateChain(tv, "庚")
                 let typedText = baseText + "庚"
                 let liveAfterType = Self.block(ed, pid)
@@ -4304,8 +4340,6 @@ enum UITestScenarioUndoRedo {
                         ok2, "tv=\(baseText) focused",
                         "tv=\(now?.text ?? "nil") "
                             + "fr=\(now?.isFirstResponder ?? false)"))
-                    let wantCaret = (baseText as NSString)
-                        .length
                     out.assertions.append(a(
                         "caret_restored",
                         now?.selectedRange.location
