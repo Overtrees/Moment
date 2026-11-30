@@ -2885,6 +2885,140 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§45 回收页两态模型（feat_web_recycle_bin，2026-11-30；用户定 Web 同步原生回收页：两态模型/定删漏斗单点/多选形态；旧 8 秒撤销窗整组退役零残留；注：斜杠菜单线在自身 worktree 亦自编 §45（Web 图标缩放），组版合流时按序顺延、本节锁值/判据不动）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §45 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+srcs = {}
+for p in glob.glob(os.path.join(web, "src", "*.rs")):
+    srcs[os.path.basename(p)] = open(p, encoding="utf-8").read()
+all_src = "\n".join(srcs.values())
+main = srcs.get("main.rs", "")
+settings = srcs.get("settings.rs", "")
+
+# 机制独立成文件 + main 恰一处声明。
+if "recycle.rs" not in srcs:
+    bad("src/recycle.rs 缺失（回收页机制未独立成文件）")
+    print("✗ §45 机制文件缺失，后续检查跳过")
+    sys.exit(1)
+rec = srcs["recycle.rs"]
+if main.count("mod recycle;") != 1:
+    bad("main.rs mod recycle 声明 != 1")
+
+# 旧 8 秒撤销窗整组退役零残留（机制标识全 src 计数 0；
+# 种子旧文案锚 LEGACY_DG3_TEXT 是对账常量、不在此列，
+# 其本体在下方单列锁定）。pending_del 以词边界匹配：
+# pending_deleted_at / is_pending_deleted 是两态模型
+# 的现行消费面判读、不算残留。
+import re
+for token in ("UNDO_WINDOW_MS", "arm_purge",
+              "undo window expired", "pending delete expired",
+              "pending delete rehydrated", "(swipe, undo window)",
+              "delete memo {id} undone"):
+    if token in all_src:
+        bad("旧撤销窗残留: %s" % token)
+if re.search(r"\bpending_del\b", all_src):
+    bad("旧撤销窗残留: pending_del 信号")
+
+# 纯核心与漏斗单点：各恰一定义（recycle.rs 内），
+# 定删出口全局唯一（commit 内的 retain 删行恰一处）。
+for fn in ("pub(crate) fn commit_verdict(", "pub(crate) fn recycle_entries(",
+           "pub(crate) fn registration_order(", "pub(crate) fn latest_pending_id(",
+           "pub(crate) fn recycle_count(", "pub(crate) fn orphan_attachment_ids(",
+           "pub(crate) fn soft_delete_memo(", "pub(crate) fn restore_pending_deletion(",
+           "pub(crate) fn commit_pending_deletion("):
+    if rec.count(fn) != 1:
+        bad("recycle.rs 核心/漏斗入口 %s != 1" % fn)
+if rec.count("backup.memos.retain(") != 1:
+    bad("定删删行点 != 1（漏斗外不得有第二真删点）")
+if "UNDO_TOAST_MS" not in rec:
+    bad("toast 呈现常量 UNDO_TOAST_MS 缺失（呈现节奏单点）")
+# 普查面：类型化遍历单点（整库序列化往返普查禁入
+# ——§8 实测约 15 KB 且每次定删整库双序列化）。
+if "fn collect_memo_refs(" not in rec or "fn collect_node_refs(" not in rec:
+    bad("类型化普查 collect_memo_refs/collect_node_refs 缺失")
+for pat in ("to_string(remaining)", "to_value(remaining)", "to_string(&backup)", "to_value(&backup)"):
+    if pat in rec:
+        bad("普查整库序列化往返残留: %s" % pat)
+# toast 借序：读判收敛 undo_toast_shows（读借函数内
+# 释放）；if 条件持读借跨体 set 同信号的形状禁入
+# （probe_delete_undo ② 实证 panic：if 临时借存活
+# 至 if 表达式结束）。
+if "fn undo_toast_shows(" not in rec:
+    bad("undo_toast_shows 借序单点缺失")
+rec_code = "\n".join(l for l in rec.splitlines() if not l.lstrip().startswith("//"))
+if re.search(r"if undo_toast\s*\n?\s*\.read\(\)", rec_code):
+    bad("toast 读借跨 if 体残留（set 撞借 panic 面）")
+# 同雷在消费方：撤销 handler 的 if let scrutinee 读
+# 借同样存活整个 if 体——读值必须先 let 落 owned。
+main_code = "\n".join(l for l in main.splitlines() if not l.lstrip().startswith("//"))
+if "if let Some((id, _)) = undo_toast.read()" in main_code:
+    bad("撤销 handler if let scrutinee 持读借调恢复（set 撞借 panic 面）")
+if "let target = undo_toast.read().clone();" not in main_code:
+    bad("撤销 handler 未走 let 落 owned 读值口径")
+
+# 消费面接线：首页两删除入口走软删单点、撤销走恢复
+# 同核心、路由与设置行在位。
+if main.count("recycle::soft_delete_memo(data, undo_toast, mid)") != 2:
+    bad("首页删除入口未双双收敛 recycle::soft_delete_memo")
+if "recycle::restore_pending_deletion(data, undo_toast, &id)" not in main:
+    bad("toast 撤销未走恢复同核心")
+if 'page.read() == "recycle"' not in main or 'nav.go("recycle")' not in main:
+    bad("回收页路由接线缺失")
+if "on_recycle: EventHandler<()>" not in settings or "on_recycle.call(())" not in settings:
+    bad("设置页回收行接线缺失")
+if "recycle::recycle_count(&data.read().memos)" not in settings:
+    bad("设置行计数未与回收集派生同源")
+
+# 加载路径：零到期判定（holds 计数行在位）+ guide
+# refresh 先于 pin swap（调用序锁定）。
+if "recycle bin holds" not in main:
+    bad("加载回收集计数行缺失")
+gi = main.find("seed_guide_refresh(&mut parsed)")
+pi = main.find("seed_pin_swap(&mut parsed)")
+if gi < 0 or pi < 0 or gi > pi:
+    bad("seed_guide_refresh 未在 seed_pin_swap 之前调用")
+
+# 种子文案：新 dg3 恰两处（类型直构 + 金标 JSON）、
+# 旧文案锚恰一处（LEGACY_DG3_TEXT 定义）。
+new_dg3 = "删除的备忘会进入设置页的回收页"
+if main.count(new_dg3) != 2:
+    bad("种子 dg3 新文案出现次数 != 2")
+if main.count("LEGACY_DG3_TEXT") < 2 or "删除后 8 秒内" not in main:
+    bad("LEGACY_DG3_TEXT 旧文案锚缺失")
+
+# 附件回收落点：idb 单删 + persist 门面双在位。
+if "pub async fn delete_attachments" not in srcs.get("idb.rs", ""):
+    bad("idb::delete_attachments 缺失")
+if "pub async fn delete_attachments" not in srcs.get("persist.rs", "") \
+   or "pub async fn attachment_ids" not in srcs.get("persist.rs", ""):
+    bad("persist 附件回收门面缺失")
+
+# 图标与 CSS 落点（全局表）：未选圈图标在册；回收页
+# 类齐备（页头胶囊/行/勾选圈/底部悬浮钮/定删实色钮）。
+if '"circle" =>' not in srcs.get("icons.rs", ""):
+    bad("icons 未选圈 circle 缺失")
+panels = read("styles/panels.css")
+for cls in (".recycle-page {", ".recycle-head-capsule {", ".recycle-row {", ".recycle-check {",
+            ".recycle-actions {", ".recycle-action-btn", ".backup-btn.danger-solid {"):
+    if cls not in panels:
+        bad("panels.css 回收页类缺失: %s" % cls)
+
+if not fail:
+    print("✓ §45 回收页两态模型：旧窗零残留 + 核心/漏斗单点（recycle.rs）+ 首页/设置/路由接线 + 加载零到期与 guide refresh 先行序 + 附件回收门面 + CSS/图标落点")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
