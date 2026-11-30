@@ -389,11 +389,25 @@ final class UndoSwipeEngine: NSObject,
             DiagLog.shared.log(.info,
                 "EDIT undo route system-gesture")
             ed.undo()
+            promptFlash(source: .flashUndo, editor: ed)
         } else if r === swipeRedo {
             DiagLog.shared.log(.info,
                 "EDIT redo route system-gesture")
             ed.redo()
+            promptFlash(source: .flashRedo, editor: ed)
         }
+    }
+
+    /// 步进后提示闪现（fix_undo_system_ui_feed-
+    /// back）：与漏斗步进同点触发——提示条呈步
+    /// 进后可用态（UndoGestureBar 段）；无滚动
+    /// 视图（已离树）则无呈现面、静默跳过。
+    private func promptFlash(
+        source: UndoGestureBar.Source,
+        editor ed: EditorModel) {
+        guard let sv = scrollView else { return }
+        UndoGestureBar.bar(for: sv)
+            .flash(source: source, editor: ed)
     }
 
     /// 与宿主 pan/长按并行放行（与 DragPress-
@@ -520,6 +534,11 @@ struct DragPressAnchor: UIViewRepresentable {
             // 视图发现点，在席编辑器随行注册保鲜。
             UndoSwipeEngine.engine(for: sv)
                 .bind(editor: anchor.editor)
+            // 三指提示条同点绑定（fix_undo_system_
+            // ui_feedback）：呈现面与投递面共用同
+            // 一发现点/同一在席编辑器，不另起绑定。
+            UndoGestureBar.bar(for: sv)
+                .bind(editor: anchor.editor)
             blockId = anchor.blockId
             engine?.register(id: anchor.blockId,
                 row: DragPressEngine.Row(
@@ -544,5 +563,342 @@ struct DragPressAnchor: UIViewRepresentable {
             engine = nil
             scrollView = nil
         }
+    }
+}
+
+// ── 三指提示条（fix_undo_system_ui_feedback）──
+/// 系统三指编辑手势的「提示面」在本应用的自持
+/// 等价实现。定因（报告 §二）：系统快捷条（三
+/// 指点按呼出、屏顶悬浮、撤销/剪切/复制/粘贴/
+/// 重做五钮）由系统识别器在呈现前查第一响应者
+/// 的 editingInteractionConfiguration——该面
+/// 已由 fix_undo_view_sync_step7 定案退场
+/// （.none：系统滑动识别器在本层级投递全天零
+/// 命中、且与 UndoSwipeEngine 双投无确定性仲
+/// 裁），提示面随投递面同关。本条在投递单主
+/// （UndoSwipeEngine）同面把提示补回：三指点
+/// 按呼出常驻条、三指滑步进后同条闪现，形态与
+/// 系统条同语言（屏顶居中悬浮胶囊、五钮同序同
+/// 符号、可用态实时派生）。
+///
+/// 单主纪律（本条只呈现与转发、永不记账）：
+/// 撤销/重做只调 EditorModel 漏斗（与滑动触发
+/// 同点同体）；剪切/复制/粘贴只经响应链标准编
+/// 辑动作投给第一响应者（与长按菜单同体、含
+/// EditorTextView 的 xsel 覆写面）；可用态只读
+/// 引擎旗（canUndo/canRedo）与第一响应者的
+/// canPerformAction，不持第二状态源。条本体
+/// 恒单实例：在席时再呼出只刷新可用态与计时、
+/// 不叠层；条外触点不拦截（cancelsTouchesIn-
+/// View = false），滚动与后续手势照常。
+///
+/// 与滑动识别器的互斥不设失败依赖（本文件仲裁
+/// 哨禁此形态，见 [14] 沿革）：点按识别器对触
+/// 点位移天然敏感——滑动必先位移、点按识别随
+/// 之失败；静止点按则滑动永不识别，两面以位移
+/// 自行分流（系统自家识别器同理）。
+final class UndoGestureBar: NSObject,
+    UIGestureRecognizerDelegate {
+
+    /// 呼出来源（Diag 判读面，与 show 行同字面）。
+    enum Source: String {
+        case tap = "tap"
+        case flashUndo = "flash-undo"
+        case flashRedo = "flash-redo"
+    }
+
+    private static var barKey: UInt8 = 0
+
+    private weak var scrollView: UIScrollView?
+    private weak var editor: EditorModel?
+    private var tapGesture: UITapGestureRecognizer!
+    /// 提示条本体（恒至多一枚；在席 = 非 nil）。
+    private var barView: UIView?
+    private var buttons: [UIButton] = []
+    private var outsideTap: UITapGestureRecognizer?
+    /// 计时世代：每次呈现/刷新自增，过期回调比
+    /// 对世代不符即弃（防旧计时误收刷新后的条）。
+    private var generation = 0
+    /// 常驻（三指点按呼出）或闪现（滑动步进后）；
+    /// 在席期间闪现不降级常驻、点按可把闪现升常驻。
+    private var sticky = false
+
+    /// 条几何（系统条同族：高 44 胶囊、五钮 44
+    /// 见方、钮间 4、两侧内距 6）。
+    private static let barWidth: CGFloat = 248
+    private static let barHeight: CGFloat = 44
+
+    /// 取（或建）某滚动视图的提示条：与两引擎同
+    /// 关联对象式，每滚动视图恰一。
+    static func bar(for sv: UIScrollView)
+        -> UndoGestureBar {
+        if let b = objc_getAssociatedObject(
+            sv, &barKey) as? UndoGestureBar {
+            return b
+        }
+        let b = UndoGestureBar(scrollView: sv)
+        objc_setAssociatedObject(sv, &barKey, b,
+                                 .OBJC_ASSOCIATION_RETAIN)
+        return b
+    }
+
+    private init(scrollView sv: UIScrollView) {
+        super.init()
+        scrollView = sv
+        let t = UITapGestureRecognizer(
+            target: self, action: #selector(tapFired))
+        t.numberOfTouchesRequired = 3
+        t.cancelsTouchesInView = false
+        t.delegate = self
+        sv.addGestureRecognizer(t)
+        tapGesture = t
+    }
+
+    /// 在席编辑器绑定（与 UndoSwipeEngine 同点
+    /// 刷新：DragPressAnchor 锚点 attach）。
+    func bind(editor ed: EditorModel?) {
+        if editor !== ed { editor = ed }
+    }
+
+    @objc private func tapFired() {
+        present(source: .tap, sticky: true)
+    }
+
+    /// 滑动步进后闪现（UndoSwipeEngine.fired 在
+    /// 漏斗步进同点调用；呈步进后可用态）。
+    func flash(source: Source,
+               editor ed: EditorModel?) {
+        if editor !== ed { editor = ed }
+        present(source: source, sticky: false)
+    }
+
+    private func present(source: Source,
+                         sticky wantSticky: Bool) {
+        guard let sv = scrollView,
+              let window = sv.window else { return }
+        sticky = barView == nil
+            ? wantSticky : (sticky || wantSticky)
+        generation += 1
+        if barView != nil {
+            // 在席刷新：只更可用态与计时，不叠层、
+            // 不重记 show 行。
+            refreshButtons()
+            scheduleDismiss()
+            return
+        }
+        let bar = buildBar()
+        barView = bar
+        bar.frame = CGRect(
+            x: (window.bounds.width
+                - Self.barWidth) / 2,
+            y: window.safeAreaInsets.top + 6,
+            width: Self.barWidth,
+            height: Self.barHeight)
+        window.addSubview(bar)
+        refreshButtons()
+        installOutsideTap(on: window)
+        bar.alpha = 0
+        bar.transform = CGAffineTransform(
+            scaleX: 0.96, y: 0.96)
+        UIView.animate(withDuration: 0.18) {
+            bar.alpha = 1
+            bar.transform = .identity
+        }
+        scheduleDismiss()
+        DiagLog.shared.log(.info,
+            "EDIT gesture bar show src="
+            + source.rawValue)
+    }
+
+    private func buildBar() -> UIView {
+        let host = UIView()
+        host.layer.shadowColor = UIColor.black.cgColor
+        host.layer.shadowOpacity = 0.18
+        host.layer.shadowRadius = 12
+        host.layer.shadowOffset = CGSize(
+            width: 0, height: 4)
+        let effect = UIVisualEffectView(effect:
+            UIBlurEffect(style: .systemChromeMaterial))
+        effect.frame = CGRect(
+            x: 0, y: 0, width: Self.barWidth,
+            height: Self.barHeight)
+        effect.layer.cornerRadius =
+            Self.barHeight / 2
+        effect.clipsToBounds = true
+        host.addSubview(effect)
+        // 五钮同系统条序：撤销/剪切/复制/粘贴/重做。
+        // 标签在此以 Lang.t 字面量解析（i18n 深检
+        // 7b 的引用面口径：键须以字面量出现在
+        // Lang.t 实参内、不得经变量间接引用）。
+        let specs: [(icon: String, label: String)] = [
+            (Icons.arrowUturnBackward,
+             Lang.t("menu.undo")),
+            (Icons.scissors, Lang.t("edit.cut")),
+            (Icons.docOnDoc, Lang.t("edit.copy")),
+            (Icons.docOnClipboard,
+             Lang.t("edit.paste")),
+            (Icons.arrowUturnForward,
+             Lang.t("menu.redo")),
+        ]
+        let cfg = UIImage.SymbolConfiguration(
+            pointSize: 16, weight: .regular)
+        var made: [UIButton] = []
+        for (i, spec) in specs.enumerated() {
+            let b = UIButton(type: .system)
+            b.frame = CGRect(
+                x: 6 + CGFloat(i) * 48, y: 0,
+                width: 44, height: Self.barHeight)
+            b.setImage(UIImage(
+                systemName: spec.icon,
+                withConfiguration: cfg),
+                       for: .normal)
+            b.tintColor = .label
+            b.accessibilityLabel = spec.label
+            b.tag = i
+            b.addTarget(self,
+                        action: #selector(barAction(_:)),
+                        for: .touchUpInside)
+            effect.contentView.addSubview(b)
+            made.append(b)
+        }
+        buttons = made
+        return host
+    }
+
+    /// 可用态单点派生：撤销/重做读引擎旗，剪切/
+    /// 复制/粘贴问第一响应者的 canPerformAction
+    /// （与系统条/长按菜单同一可用性来源）。
+    private func refreshButtons() {
+        let fr = firstResponder()
+        let states = [
+            editor?.canUndo ?? false,
+            fr?.canPerformAction(
+                Selector("cut:"),
+                withSender: nil) ?? false,
+            fr?.canPerformAction(
+                Selector("copy:"),
+                withSender: nil) ?? false,
+            fr?.canPerformAction(
+                Selector("paste:"),
+                withSender: nil) ?? false,
+            editor?.canRedo ?? false,
+        ]
+        for (i, b) in buttons.enumerated() {
+            b.isEnabled = states[i]
+        }
+    }
+
+    private func firstResponder() -> UIResponder? {
+        guard let window = scrollView?.window
+        else { return nil }
+        return Self.findFirstResponder(in: window)
+    }
+
+    private static func findFirstResponder(
+        in view: UIView) -> UIResponder? {
+        if view.isFirstResponder { return view }
+        for sub in view.subviews {
+            if let fr = findFirstResponder(in: sub) {
+                return fr
+            }
+        }
+        return nil
+    }
+
+    @objc private func barAction(_ sender: UIButton) {
+        let names = ["undo", "cut", "copy",
+                     "paste", "redo"]
+        DiagLog.shared.log(.info,
+            "EDIT gesture bar action "
+            + names[sender.tag])
+        switch sender.tag {
+        case 0:
+            editor?.undo()
+        case 4:
+            editor?.redo()
+        case 1, 2, 3:
+            // 标准编辑动作经响应链投给第一响应者
+            // （与长按菜单同体）；canPerformAction
+            // 已在可用态派生时同源判定，此处只投递。
+            if let fr = firstResponder() {
+                UIApplication.shared.sendAction(
+                    Selector(names[sender.tag] + ":"),
+                    to: fr, from: nil, for: nil)
+            }
+        default:
+            break
+        }
+        dismiss(reason: "action")
+    }
+
+    private func installOutsideTap(on window: UIWindow) {
+        if outsideTap != nil { return }
+        let t = UITapGestureRecognizer(
+            target: self,
+            action: #selector(outsideTapped(_:)))
+        t.cancelsTouchesInView = false
+        t.delegate = self
+        window.addGestureRecognizer(t)
+        outsideTap = t
+    }
+
+    @objc private func outsideTapped(
+        _ r: UITapGestureRecognizer) {
+        guard let bar = barView,
+              let window = scrollView?.window
+        else { return }
+        if !bar.frame.contains(
+            r.location(in: window)) {
+            dismiss(reason: "outside")
+        }
+    }
+
+    /// 收起计时：常驻 6s 兜底、闪现 1.6s；世代
+    /// 不符（已被刷新/收起）即弃；宿主滚动视图
+    /// 已离窗（编辑页已关）则按 gone 收净。
+    private func scheduleDismiss() {
+        let gen = generation
+        let delay = sticky ? 6.0 : 1.6
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + delay) { [weak self] in
+            guard let self else { return }
+            if self.scrollView?.window == nil {
+                self.dismiss(reason: "gone")
+                return
+            }
+            guard self.generation == gen
+            else { return }
+            self.dismiss(reason: "timeout")
+        }
+    }
+
+    private func dismiss(reason: String) {
+        guard let bar = barView else { return }
+        barView = nil
+        buttons = []
+        generation += 1
+        sticky = false
+        if let ot = outsideTap {
+            ot.view?.removeGestureRecognizer(ot)
+            outsideTap = nil
+        }
+        UIView.animate(withDuration: 0.15,
+            animations: { bar.alpha = 0 },
+            completion: { _ in
+                bar.removeFromSuperview()
+            })
+        DiagLog.shared.log(.info,
+            "EDIT gesture bar hide reason=" + reason)
+    }
+
+    /// 自家识别器与宿主手势并行放行（与 Undo-
+    /// SwipeEngine 同口径：不参与互斥仲裁、不
+    /// 吞触点）。
+    func gestureRecognizer(
+        _ gr: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith
+            other: UIGestureRecognizer
+    ) -> Bool {
+        return gr === tapGesture || gr === outsideTap
     }
 }
