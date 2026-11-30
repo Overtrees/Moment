@@ -400,7 +400,14 @@ enum BootMode: Equatable {
 final class Library: ObservableObject {
     @Published var memos: [MemoItem] = []
     @Published var timing = "启动中…"
-    @Published var searchHits: [String]? = nil
+    /// 命中集以 Set 持有（audit_perf_data_20261130
+    /// F1）：消费面只有成员判定（visibleMemos 过
+    /// 滤）与计数/相等比较，无序消费——旧 [String]
+    /// 令 visibleMemos 每次求值付 O(N×命中数) 线
+    /// 性 contains（B-8）。有序结果仍由 compute-
+    /// SearchHits 以 [String] 产出（桥口径不变），
+    /// 本字段在赋值点转 Set。
+    @Published var searchHits: Set<String>? = nil
     /// 搜索命中集失效账（P3）：searchQuery 记最
     /// 近一次 search 的查询串（沉到 Library，收
     /// 口重算的前提）；searchHitsVersion 记命中
@@ -1886,13 +1893,14 @@ final class Library: ObservableObject {
         else { return }
         guard let newHits = try? computeSearchHits(query: query)
         else { return }
+        let newSet = Set(newHits)
         let oldHits = searchHits
-        searchHits = newHits
+        searchHits = newSet
         searchHitsVersion = memosVersion
-        if newHits != oldHits {
+        if newSet != oldHits {
             DiagLog.shared.log(.info,
                 "APP search refresh "
-                + "hits=\(newHits.count) src=libchange")
+                + "hits=\(newSet.count) src=libchange")
         }
     }
 
@@ -2872,6 +2880,33 @@ final class Library: ObservableObject {
         }
     }
 
+    /// haystack 缓存（audit_perf_data_20261130
+    /// F1，G-12 余量根治）：补充扫描的拼装文本只
+    /// 随备忘内容变——旧形态每键对全库非命中篇
+    /// 现建一遍（递归 walk + join + 整串 lower-
+    /// cased，O(全库文本量) 的构建开销逐键重付）。
+    /// 本缓存以 memosVersion 为代：版本一变整表
+    /// 作废（与归组缓存同据——内容变更必经
+    /// touchMemos bump 是既有不变量），同代内每
+    /// 篇至多建一次、跨查询复用；扫描本体仍逐篇
+    /// contains（Web 子串口径不变，结果逐项等
+    /// 价）。
+    private var haystackCacheVersion: Int = -1
+    private var haystackCache: [String: String] = [:]
+
+    private func haystack(of memo: MemoItem) -> String {
+        if haystackCacheVersion != memosVersion {
+            haystackCacheVersion = memosVersion
+            haystackCache = [:]
+        }
+        if let cached = haystackCache[memo.id] {
+            return cached
+        }
+        let built = Self.searchHaystack(of: memo)
+        haystackCache[memo.id] = built
+        return built
+    }
+
     /// 搜索命中计算单点（P3）：FTS 加已加载
     /// memos 的 haystack 补充扫描，结果按 memos
     /// 序。库未开回 nil；FFI 失败抛错，由调用方
@@ -2892,7 +2927,7 @@ final class Library: ObservableObject {
         // 不扩入（等价而非超过）。
         let needle = query.lowercased()
         for m in memos where !hits.contains(m.id) {
-            if Self.searchHaystack(of: m).contains(needle) {
+            if haystack(of: m).contains(needle) {
                 hits.insert(m.id)
             }
         }
@@ -2926,7 +2961,7 @@ final class Library: ObservableObject {
             // 计算单点共用（P3）：lib 在位时不回
             // nil（nil 仅库未开，已由上方守卫排
             // 除），?? [] 仅作可选收口。
-            searchHits = try computeSearchHits(query: query) ?? []
+            searchHits = Set(try computeSearchHits(query: query) ?? [])
             searchQuery = query
             searchHitsVersion = memosVersion
             // 结果侧（批 C）：0 命中记一行（排障关键

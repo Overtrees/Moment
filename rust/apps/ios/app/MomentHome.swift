@@ -1482,7 +1482,7 @@ struct ListView: View {
     struct GroupsKey: Equatable {
         var memos: Int
         var manifest: Int
-        var hits: [String]?
+        var hits: Set<String>?
         var lang: String
     }
 

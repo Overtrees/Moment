@@ -18513,7 +18513,45 @@ else
 fi
 
 echo
+echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 haystack 按版本缓存 + 命中集 Set 化——G-12 余量 / B-8）"
+# PD142-1：命中集 Set 持有（声明单点 + 数组形
+#   零残留）——visibleMemos 成员判定回 O(1)。
+# PD142-2：haystack 缓存接入计算单点（段内经
+#   haystack(of:) 且直建调用零残留；静态构建器
+#   定义恰 1）。
+# PD142-3：缓存代际键 = memosVersion（段内失
+#   效判定在位）——内容变更必失效、无陈旧窗。
+# PD142-4：GroupsKey 命中分量随 Set 化（归组
+#   相等比较口径不变）。
+CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBRARY")
+HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBRARY")
+if [ "$(grep -cF '@Published var searchHits: Set<String>? = nil' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -cF 'var searchHits: [String]?' "$LIBRARY")" = 0 ]; then
+  ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
+else
+  bad "PD142-1 命中集持有形态漂移（Set 声明缺失或数组形残留）"
+fi
+if echo "$CS142" | grep -qF 'haystack(of: m).contains(needle)' \
+   && [ "$(echo "$CS142" | grep -cF 'Self.searchHaystack(of:')" = 0 ] \
+   && [ "$(grep -cF 'static func searchHaystack(of memo: MemoItem)' "$LIBRARY")" = 1 ]; then
+  ok "PD142-2 haystack 缓存接入计算单点（直建零残留 + 构建器单点）"
+else
+  bad "PD142-2 haystack 缓存接线漂移（计算单点未走缓存或构建器分叉）"
+fi
+if echo "$HS142" | grep -qF 'haystackCacheVersion != memosVersion' \
+   && echo "$HS142" | grep -qF 'haystackCache = [:]'; then
+  ok "PD142-3 haystack 缓存代际失效（memosVersion 键 + 整表作废）"
+else
+  bad "PD142-3 haystack 缓存失效键漂移（陈旧窗风险）"
+fi
+if [ "$(grep -cF 'var hits: Set<String>?' "$HOMEF")" = 1 ]; then
+  ok "PD142-4 GroupsKey 命中分量 Set 化"
+else
+  bad "PD142-4 GroupsKey 命中分量形态漂移"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142])"; else echo "FAIL"; exit 1; fi
