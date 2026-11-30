@@ -79,6 +79,21 @@ enum MediaFrameTiming {
 /// 即 nil）。纯值面、宿主可测。
 enum MediaDecodePolicy {
     static let blockMaxPixel: Double = 2048
+    /// 会话驻留层成本上限（字节，fix_img_
+    /// skeleton_audit）：打开中备忘的块图工作
+    /// 集驻留保证的封顶——定容依据 = 真机图篇
+    /// 分布（m-f62fe13d-911 / m-65b54256-95c
+    /// 两篇 12–16 fid、2048 桶单图成本 ≤12.6MB，
+    /// 整集 ≤ 约 200MB），取 256MB 覆盖分布 +
+    /// 余量；超限 fid 不驻留、走既有层（IMG
+    /// pin cap 记账）。驻留是会话级强持（关篇
+    /// 即释、内存警告即落），与共享解码缓存
+    /// 96MB 成本上限分账：后者管跨篇漫游驻留、
+    /// 前者管在席篇的整集保证，两者同为内存
+    /// 层、探针同点咨询（见 MediaDecode 驻留
+    /// 层注）。
+    static let pinCostLimit: Double =
+        256 * 1024 * 1024
     /// 背景图呈现面降采样长边上限（feat_bg_image_
     /// option 方案 A 立 2800、fix_bg_bottom_
     /// band_5 改判 4096）：纵向拉伸填充（BgFill-
