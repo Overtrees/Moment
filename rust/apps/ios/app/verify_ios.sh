@@ -13408,10 +13408,18 @@ fi
 # 迁 MomentLibrary.swift，RL73 改指
 # $LIBRARY（段锚不变；与 R13-6 的 RL13 同段
 # 两锁、各读各文件变量）。
+# 锁面迁移（fix_scroll_arch_debt D3）：发布
+# 段自 reload 局部闭包提炼为 publishMirror
+# (visible:marked:) 方法单点（reload 与分阶
+# reloadStaged 共用），双路派发随之迁为方法
+# 内的 block 同步/异步两路——锁意图（双路在
+# 位、恒异步即红）一字不变，grep 字面随单
+# 点形态改判（旧字面在本线落码后实测恰红、
+# 迁移后绿，锁咬合已证）。
 RL73=$(awk '/private func reload\(lib:/,/func retryLoad/' "$LIBRARY")
 if echo "$RL73" | grep -q 'Thread.isMainThread' \
-   && echo "$RL73" | grep -q 'publishMirror()' \
-   && echo "$RL73" | grep -q 'DispatchQueue.main.async(execute: publishMirror)'; then
+   && echo "$RL73" | grep -q 'publishMirror(visible:' \
+   && echo "$RL73" | grep -q 'DispatchQueue.main.async(execute: block)'; then
   ok "SR75-2 reload 镜像发布主线程同步/后台异步双路在位"
 else
   bad "SR75-2 reload 发布形态漂移"
@@ -17104,7 +17112,13 @@ echo "[117] 首启静默与看门狗前台计时（fix_image_first_entry_flash �
 # （begin/open ok/reload ok），且开库/种子补
 # 入/reload 三件全在 DispatchQueue.global 派
 # 发之后（「首启一次性工作不在主线程同步执
-# 行」的结构锁）；② 看门狗两段式（pending 行
+# 行」的结构锁）；
+# 锁面迁移（fix_scroll_arch_debt D3）：load
+# 的 reload 工作点改判分阶 reloadStaged（同
+# 位置、同在 global 派发后），工作 token 随
+# 之改判 self.reloadStaged(lib:；reload ok
+# 括号行随收尾迁入 completion 闭包、仍在
+# load 段内且字面连写。锁意图不变。② 看门狗两段式（pending 行
 # + grace 复查 + fired 行同在 armWatchdog 段）
 # + 前台计时钩子定义各一、根视图 scenePhase
 # 段内与 launchSuspend/launchResume 同点接
@@ -17141,7 +17155,7 @@ else:
     disp = load.find("DispatchQueue.global")
     for token in ("MomentLibrary.open(",
                   "backfillDemoSeeds(",
-                  "self.reload(lib:"):
+                  "self.reloadStaged(lib:"):
         k = load.find(token)
         if k < 0:
             problems.append("load work missing: "
@@ -18516,6 +18530,13 @@ echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1
 #   零残留。
 # AU127-6 B-10：parseStrict 段内 id 派生走
 #   derivedId，UUID().uuidString 在该段零残留。
+#   锁面迁移（fix_scroll_arch_debt D3）：
+#   parseStrict 的 map 本体逐字迁出为 makeItem
+#   （parseStrict 改组合壳：parseRawArray +
+#   makeItem + 排序），id 派生随本体迁至
+#   makeItem 段——取段锚随之改判 makeItem，
+#   判据（派生走 derivedId、随机 UUID 零残
+#   留）一字不变。
 AU127OUT=$(python3 - "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -18584,11 +18605,11 @@ if src.count("sort(by: Self.memoOrder)") != 3:
 if src.count("return $0.updatedAt > $1.updatedAt") != 0:
     problems.append("AU127-5 legacy string comparator residue")
 
-ps = seg(src, "static func parseStrict")
+ps = seg(src, "static func makeItem")
 if "Self.derivedId(for: m)" not in ps:
-    problems.append("AU127-6 derivedId not used in parseStrict")
+    problems.append("AU127-6 derivedId not used in makeItem")
 if "UUID().uuidString" in ps:
-    problems.append("AU127-6 random UUID residue in parseStrict")
+    problems.append("AU127-6 random UUID residue in makeItem")
 
 if problems:
     print("AU127 FAIL: " + "; ".join(problems))
@@ -21901,6 +21922,10 @@ rm -rf "$GR163D"
 # 键定义恰一 / forKey 计数 3=门读一 + 落标二 /
 # 执行调用恰一 / load 段序 门→执行→落标 /
 # 首灌段双标同落 / 只读守卫在位）、执行面
+# 锁面迁移（fix_scroll_arch_debt D3）：load
+# 段尾锚随 load 改判分阶 reloadStaged 迁为
+# try self.reloadStaged(lib: lib（段序判据
+# 门→执行→落标与段内相对位置一字不变）。
 # （待删同判 absent / raw 为底只换 doc+
 # updatedAt / title·pinned·createdAt 零写 /
 # Diag 行恰一 / parseStrict 中止面）、纯段
@@ -21945,7 +21970,7 @@ if src.count("forKey: Self.guideRefreshKey") != 3:
 if src.count("Self.refreshGuideSeed(lib: lib)") != 1:
     problems.append("refresh call != 1")
 load_seg = src[src.index("使用指南一次性刷新（feat_guide_refresh"):
-               src.index("try self.reload(lib: lib)")]
+               src.index("try self.reloadStaged(lib: lib")]
 p_gate = load_seg.find("bool(")
 p_call = load_seg.find("refreshGuideSeed(lib: lib)")
 p_mark = load_seg.find("forKey: Self.guideRefreshKey",
@@ -22327,6 +22352,80 @@ else
   bad "LA165-4 构建接线漂移（MomentLiveActivity.swift=$(grep -c 'MomentLiveActivity.swift' "$SH") liveactivity.o=$(grep -c 'liveactivity.o' "$SH")）"
 fi
 echo
+echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll_perf §7 登记 D1/D2/D3，用户 2026-11-30 21:37 批准「都做」——D1 搜索未命中线性扫改候选验证（索引+增量收窄、结果逐值等价、全扫只留对照源）、D2 归组全量重装改两层增量（per-memo 桶事实缓存 + 组签名复用、MemoGroup 构造收口单点）、D3 冷启全量 parse 改分阶（排序前缀首段先行发布、余篇后台整量发布、代次顶替判定）；机制细节与等价论证见 docs/reports/fix_scroll_arch_debt.md；组号合流定号 [187]（本线自编 [183] 顺延），锁值/判据一字不动；置位沿革：置于旧 [116] 汇总门之前（门后在本地环境红下不可达，[162] 先例），文件尾汇总列全组）"
+# SD187-1 D1 候选验证在位 + 全扫退役出产品路径：
+# computeSearchHitsFullScan 在 LIBRARY 恰 1（仅
+# 定义——产品路径任何一处接回全扫即计数变 2 红）、
+# BSCEN 恰 1（场景等价电池对照调用）。
+n_fs_lib=$(grep -c 'computeSearchHitsFullScan' "$LIBRARY")
+n_fs_scen=$(grep -c 'computeSearchHitsFullScan' "$BSCEN")
+if has 'searchIndexBigram' "$LIBRARY" \
+   && has 'supplementalCandidateIds' "$LIBRARY" \
+   && has 'ensureSearchIndex' "$LIBRARY" \
+   && [ "$n_fs_lib" = 1 ] && [ "$n_fs_scen" = 1 ]; then
+  ok "SD187-1 搜索候选验证在位（索引+收窄）、全扫仅存对照源（LIBRARY 恰 1/BSCEN 恰 1）"
+else
+  bad "SD187-1 搜索索引缺失或全扫回潮产品路径（LIBRARY=$n_fs_lib 应 1、BSCEN=$n_fs_scen 应 1）"
+fi
+# SD187-2 D1 耗时/候选账记行面：search 三路记行
+# 均带 searchPathSuffix（fts/scan/candidates）。
+if has 'searchPathSuffix' "$LIBRARY" \
+   && has 'cand=' "$LIBRARY" \
+   && has 'lastSearchPath' "$LIBRARY"; then
+  ok "SD187-2 搜索路耗时与候选数记行在位（lastSearchPath/searchPathSuffix）"
+else
+  bad "SD187-2 搜索耗时账缺失（未命中路成本将再度无判读面）"
+fi
+# SD187-3 D2 两层增量在位 + MemoGroup 构造收口：
+# HOMEF 内 MemoGroup( 恰 1（仅 group() 复用构建
+# 点——任何直构绕过复用即计数变 2 红）。
+n_mg=$(grep -c 'MemoGroup(' "$HOMEF")
+if has 'GroupFactsStore' "$HOMEF" \
+   && has 'groupsById' "$HOMEF" \
+   && has 'private func groupBucketKey' "$HOMEF" \
+   && has 'HOME groups assemble' "$HOMEF" \
+   && [ "$n_mg" = 1 ]; then
+  ok "SD187-3 归组增量在位（事实缓存+组签名复用）、MemoGroup 构造收口单点（恰 1）"
+else
+  bad "SD187-3 归组增量缺失或 MemoGroup 直构回潮（构造计数=$n_mg 应 1）"
+fi
+# SD187-4 D3 分阶在位 + load 接线 + 整量 reload
+# 保留（其余调用方的不变量不分阶）。
+if has 'private func reloadStaged' "$LIBRARY" \
+   && has 'reloadStaged(lib: lib,' "$LIBRARY" \
+   && has 'LAUNCH staged first' "$LIBRARY" \
+   && has 'LAUNCH staged rest' "$LIBRARY" \
+   && has 'stagedFirstCount = 48' "$LIBRARY" \
+   && has 'func reload(lib: MomentLibrary)' "$LIBRARY" \
+   && has 'mirrorPublishGeneration' "$LIBRARY"; then
+  ok "SD187-4 冷启分阶在位（首段 48+整量发布+代次顶替判定）、整量 reload 保留"
+else
+  bad "SD187-4 冷启分阶缺失或 load 接线漂移"
+fi
+# SD187-5 场景三步在位（等价电池/增量步/分阶步
+# 的断言名逐一锁）。
+if has 'search index equivalence (D1)' "$BSCEN" \
+   && has 'search_equiv_all_needles' "$BSCEN" \
+   && has 'search_miss_candidates_zero' "$BSCEN" \
+   && has 'incremental regroup (D2)' "$BSCEN" \
+   && has 'regroup_pin_back_facts_miss_one' "$BSCEN" \
+   && has 'staged reload equivalence (D3)' "$BSCEN" \
+   && has 'staged_final_equals_full_parse' "$BSCEN" \
+   && has 'reloadStagedFromBridge' "$BSCEN"; then
+  ok "SD187-5 场景三步在位（D1 等价电池/D2 增量步/D3 分阶等价步）"
+else
+  bad "SD187-5 场景三步缺失（机制无真机判读面）"
+fi
+# SD187-6 新记行已登记覆盖普查（DC181 双向对账的
+# 声明面先行锁：三锚须在清单内）。
+if has 'LAUNCH staged first' MomentDiagCoverage.swift \
+   && has 'LAUNCH staged rest' MomentDiagCoverage.swift \
+   && has 'HOME groups assemble' MomentDiagCoverage.swift; then
+  ok "SD187-6 新记行锚已登记诊断覆盖清单（staged first/rest、groups assemble）"
+else
+  bad "SD187-6 新记行未登记覆盖清单（DC181 普查将红）"
+fi
+
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
@@ -24276,4 +24375,4 @@ else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187])"; else echo "FAIL"; exit 1; fi

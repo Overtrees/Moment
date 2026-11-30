@@ -1353,67 +1353,88 @@ final class Library: ObservableObject {
                             + " \(error)")
                     }
                 }
-                try self.reload(lib: lib)
-                let reloadMs = Int(
-                    (CFAbsoluteTimeGetCurrent()
-                     - loadT0) * 1000)
-                DiagLog.shared.log(.info,
-                    "LAUNCH reload ok ms=\(reloadMs)")
-                let ready = Clock.ms()
-                DispatchQueue.main.async {
-                    // 「首帧」步痕口径注记（救援完整
-                    // 性批，§5.1 b）：此步痕是加载链收
-                    // 尾面包屑（数据就绪后写），与
-                    // ListView 量测的 firstFrameMs（真
-                    // 实首帧渲染时刻）是两个口径——
-                    // Diag 并读时勿混（步痕看进度、
-                    // firstFrameMs 看耗时）。
-                    self.launchMark(LaunchStep.firstFrame)
-                    self.didLoad = true
-                    self.cancelWatchdog()
-                    self.launchDone()
-                    // S5 快照补写：判定点快照回填篇
-                    // 数/附件数 + BOOT snap 证据行。
-                    RescueLogStore.updateLatest { s in
-                        s.memoCount = self.memos.count
-                        s.attachCount = self.attachmentCount()
-                    }
-                    let snapDb = ((try? FileManager.default
-                        .attributesOfItem(
-                            atPath: self.storeDir
-                                + "/moment.db"))?[.size]
-                        as? NSNumber)?.int64Value ?? -1
-                    DiagLog.shared.logOnce(
-                        "boot-snap", .info,
-                        "BOOT snap db=\(snapDb) memos="
-                        + "\(self.memos.count) diag="
-                        + "\(DiagLog.shared.today.count)")
-                    // S9/S13 收尾：Diag 结构写盘提前
-                    // flush；热更新指令后台刷新一次备
-                    // 下次启动缓存（fire-and-forget）。
-                    DiagLog.shared.flushStructuralPersist()
-                    OpsDirectives.refreshInBackground()
-                    if self.launchOnceNoticePending,
-                       self.notice.isEmpty {
-                        self.notice = Lang.t(
-                            "notice.launch_once")
-                    }
-                    self.launchOnceNoticePending = false
-                    self.timing = "冷启 首帧 "
-                        + "\(self.firstFrameMs ?? -1)ms · 数据 "
-                        + "\(ready)ms · \(self.memos.count) 篇"
-                    // 真机冒烟证据行：冷启全程走完才记，
-                    // 带版本号——导出日志一看便知该版在
-                    // 真机冷启成功、数据篇数与耗时。
-                    let ver = Bundle.main.infoDictionary?[
-                        "CFBundleShortVersionString"]
-                        as? String ?? "?"
-                    DiagLog.shared.log(.info,
-                        "SMOKE 冷启完成 v=\(ver) memos="
-                        + "\(self.memos.count)"
-                        + " 首帧\(self.firstFrameMs ?? -1)ms"
-                        + " 数据\(ready)ms")
-                }
+                // 分阶 reload（fix_scroll_arch_
+                // debt D3）：第一段（排序前缀）发
+                // 布后即走首帧收尾，全量发布后走
+                // 完备收尾——两回调都在主队列、且
+                // 各自在其段发布块之后（FIFO）。
+                try self.reloadStaged(lib: lib,
+                    onFirst: {
+                        // 「首帧」步痕口径注记（救援
+                        // 完整性批，§5.1 b）：此步痕
+                        // 是加载链收尾面包屑（数据就
+                        // 绪后写），与 ListView 量测
+                        // 的 firstFrameMs（真实首帧
+                        // 渲染时刻）是两个口径——
+                        // Diag 并读时勿混（步痕看进
+                        // 度、firstFrameMs 看耗时）。
+                        self.launchMark(
+                            LaunchStep.firstFrame)
+                        self.didLoad = true
+                        self.cancelWatchdog()
+                        self.launchDone()
+                        if self.launchOnceNoticePending,
+                           self.notice.isEmpty {
+                            self.notice = Lang.t(
+                                "notice.launch_once")
+                        }
+                        self.launchOnceNoticePending =
+                            false
+                    },
+                    completion: {
+                        let reloadMs = Int(
+                            (CFAbsoluteTimeGetCurrent()
+                             - loadT0) * 1000)
+                        DiagLog.shared.log(.info,
+                            "LAUNCH reload ok ms=\(reloadMs)")
+                        let ready = Clock.ms()
+                        // S5 快照补写：判定点快照回
+                        // 填篇数/附件数 + BOOT snap
+                        // 证据行（全量发布后取数，
+                        // 篇数为全库口径）。
+                        RescueLogStore.updateLatest { s in
+                            s.memoCount = self.memos.count
+                            s.attachCount =
+                                self.attachmentCount()
+                        }
+                        let snapDb = ((try?
+                            FileManager.default
+                            .attributesOfItem(
+                                atPath: self.storeDir
+                                    + "/moment.db"))?[.size]
+                            as? NSNumber)?.int64Value
+                            ?? -1
+                        DiagLog.shared.logOnce(
+                            "boot-snap", .info,
+                            "BOOT snap db=\(snapDb) memos="
+                            + "\(self.memos.count) diag="
+                            + "\(DiagLog.shared.today.count)")
+                        // S9/S13 收尾：Diag 结构写盘
+                        // 提前 flush；热更新指令后台
+                        // 刷新一次备下次启动缓存
+                        // （fire-and-forget）。
+                        DiagLog.shared
+                            .flushStructuralPersist()
+                        OpsDirectives.refreshInBackground()
+                        self.timing = "冷启 首帧 "
+                            + "\(self.firstFrameMs ?? -1)ms"
+                            + " · 数据 \(ready)ms · "
+                            + "\(self.memos.count) 篇"
+                        // 真机冒烟证据行：冷启全程走
+                        // 完才记，带版本号——导出日
+                        // 志一看便知该版在真机冷启成
+                        // 功、数据篇数与耗时。
+                        let ver = Bundle.main
+                            .infoDictionary?[
+                                "CFBundleShortVersionString"]
+                            as? String ?? "?"
+                        DiagLog.shared.log(.info,
+                            "SMOKE 冷启完成 v=\(ver) memos="
+                            + "\(self.memos.count)"
+                            + " 首帧"
+                            + "\(self.firstFrameMs ?? -1)ms"
+                            + " 数据\(ready)ms")
+                    })
             } catch {
                 self.launchFailed()
                 DispatchQueue.main.async {
@@ -1473,12 +1494,36 @@ final class Library: ObservableObject {
                 visible.append(it)
             }
         }
-        // 登记序经待删核心单点（确定性：atMs 升序、
-        // 同值 id 升序），publishMirror 只执行。
-        let registration = PendingDeletionCore.registrationOrder(
-            marks: marked.map {
-                (id: $0.item.id, atMs: $0.atMs)
-            })
+        publishMirror(visible: visible, marked: marked)
+    }
+
+    /// 镜像发布代次（fix_scroll_arch_debt D3）：
+    /// 每次 publishMirror 执行点自增——分阶
+    /// reload 的第二段发布以此判定窗口内镜像
+    /// 是否已被整量发布顶替（是则自弃，见
+    /// reloadStaged）。
+    private var mirrorPublishGeneration = 0
+
+    /// 镜像发布单点（自 reload 提炼，行为逐字
+    /// 不变）：登记序经待删核心单点（确定性：
+    /// atMs 升序、同值 id 升序），本函数据序
+    /// 执行。主线程调用方（桥恢复/导入提交/重
+    /// 试/只读进入）在此同步落定，后台调用方
+    /// （开库链）仍异步——旧形态恒异步派发时，
+    /// 恢复返回后同回合的同步消费方（场景步断
+    /// 言、收尾清理）读到的仍是换库前镜像，且
+    /// 迟到的发布块会反手覆盖清理结果把已删夹
+    /// 具在列表里复活。不变量：主线程上 reload
+    /// 返回 ⇒ memos/pendingDeletions 已与库
+    /// 一致。
+    private func publishMirror(
+        visible: [MemoItem],
+        marked: [(item: MemoItem, atMs: Int64)]) {
+        let registration =
+            PendingDeletionCore.registrationOrder(
+                marks: marked.map {
+                    (id: $0.item.id, atMs: $0.atMs)
+                })
         let rehydrated: [(item: MemoItem, atMs: Int64)] =
             registration.compactMap { r in
                 guard let m = marked.first(
@@ -1486,16 +1531,8 @@ final class Library: ObservableObject {
                 else { return nil }
                 return (m.item, r.atMs)
             }
-        // 镜像发布（快照线缺陷一根治）：主线程调用
-        // 方（桥恢复/导入提交/重试/只读进入）在此同
-        // 步落定，后台调用方（开库链）仍异步——旧形
-        // 态恒异步派发时，恢复返回后同回合的同步消
-        // 费方（场景步断言、收尾清理）读到的仍是换
-        // 库前镜像，且迟到的发布块会反手覆盖清理结
-        // 果把已删夹具在列表里复活。不变量：主线程
-        // 上 reload 返回 ⇒ memos/pendingDeletions
-        // 已与库一致。
-        let publishMirror = {
+        let block = {
+            self.mirrorPublishGeneration += 1
             self.memos = visible
             self.touchMemos()
             self.loadFailed = false
@@ -1519,10 +1556,201 @@ final class Library: ObservableObject {
             }
         }
         if Thread.isMainThread {
-            publishMirror()
+            block()
         } else {
-            DispatchQueue.main.async(execute: publishMirror)
+            DispatchQueue.main.async(execute: block)
         }
+    }
+
+    /// 冷启分阶 reload（fix_scroll_arch_debt
+    /// D3）：只供 load() 开库链——其余 reload
+    /// 调用方（桥恢复/导入/重试/只读进入）依
+    /// 赖「主线程返回即镜像一致」不变量，仍走
+    /// 整量 reload 不分阶。分阶两段：
+    /// 第一段——原始阵按 rawMemoOrder 排序后
+    /// 取首 stagedFirstCount 篇建 Item 并发布
+    /// （排序后前缀 = 整量 parse 序的前缀，首
+    /// 屏行集与整量逐项一致、不缺行），onFirst
+    /// 在第一段发布块之后经主队列派发（FIFO
+    /// 同队列 ⇒ 回调时首段已落镜像）；
+    /// 第二段——余篇在后台建完后整量发布：发
+    /// 布前以代次判定窗口内是否有整量发布顶
+    /// 替（有则自弃——顶替者已以库为真相整量
+    /// 发布，镜像完备），未被顶替则以现行镜
+    /// 像为准合并（窗口内编辑过的篇以镜像版
+    /// 本为准、窗口内软删的篇以现行待删集为
+    /// 准），completion 在第二段发布块之后派
+    /// 发。两段各记 LAUNCH staged 行（篇数/两
+    /// 段墙钟），整量口径由景 staged 等价步逐
+    /// id 对照 Library.parse 锁。窗口语义：
+    /// publishMirror 以传入 marked 重建待删登
+    /// 记——第一段窗口内 rest 段的待删登记暂
+    /// 缺（回收页该窗内少列），finish 发布以
+    /// 全集补齐；发布纯镜像面、不动盘面，窗
+    /// 口内进程终止下次冷启整量重 parse 自愈。
+    private func reloadStaged(
+        lib: MomentLibrary,
+        onFirst: @escaping () -> Void,
+        completion: @escaping () -> Void) throws {
+        loadStepMark(LaunchStep.readList)
+        let json = try lib.listMemosJson()
+        loadStepMark(LaunchStep.readParse)
+        let t0 = CFAbsoluteTimeGetCurrent()
+        guard let (raws, quarantined) =
+            Self.parseRawArray(json) else {
+            // 本体解析失败与 parse 的「失败即空
+            // 集」口径同收口：单段发布空集、两
+            // 回调同轮派发，不另立分叉。
+            publishMirror(visible: [], marked: [])
+            DispatchQueue.main.async {
+                onFirst()
+                completion()
+            }
+            return
+        }
+        if quarantined > 0 {
+            DiagLog.shared.log(.warn,
+                "加载隔离：\(quarantined) 篇数据损坏已隔离"
+                + "（原文保存在库内隔离区，导出备份随包附出）")
+            DispatchQueue.main.async {
+                self.notice = Lang.tf(
+                    "notice.quarantine",
+                    ["n": "\(quarantined)"])
+            }
+        }
+        loadStepMark(LaunchStep.rehydrate)
+        let sorted = raws.sorted(by: Self.rawMemoOrder)
+        // 全序单阵：两段同源于已排序原始阵的建
+        // Item 序——第一段为其前缀、第二段续建
+        // 拼接，拼接序即整量 parse 序（等价的
+        // 结构前提，景逐 id 锁）。
+        var allItems: [MemoItem] = []
+        allItems.reserveCapacity(sorted.count)
+        for raw in sorted.prefix(Self.stagedFirstCount) {
+            allItems.append(Self.makeItem(raw))
+        }
+        let firstCount = allItems.count
+        // 第一段：首屏前缀待删分流后发布。
+        var firstVisible: [MemoItem] = []
+        var firstMarked: [(item: MemoItem,
+                           atMs: Int64)] = []
+        for it in allItems {
+            if let at = it.deletedAtMs {
+                firstMarked.append((it, at))
+            } else {
+                firstVisible.append(it)
+            }
+        }
+        let firstMs = Int(
+            (CFAbsoluteTimeGetCurrent() - t0) * 1000)
+        publishMirror(visible: firstVisible,
+                      marked: firstMarked)
+        // 代次基线盒：基线只能在主队列上、第一
+        // 段发布块执行后读（发布块与下方两块同
+        // 队列 FIFO，盒的读写全在主队列、无竞
+        // 态）；第二段以基线判定窗口内顶替。
+        final class GenBox { var value = -1 }
+        let genBox = GenBox()
+        DispatchQueue.main.async {
+            genBox.value = self.mirrorPublishGeneration
+            DiagLog.shared.log(.info,
+                "LAUNCH staged first "
+                + "n=\(firstVisible.count) "
+                + "ms=\(firstMs)")
+            onFirst()
+        }
+        // 第二段：余篇续建（本函数在开库链的后
+        // 台队列上执行，就地续建即后台段）。
+        for raw in sorted.dropFirst(
+            Self.stagedFirstCount) {
+            allItems.append(Self.makeItem(raw))
+        }
+        let totalMs = Int(
+            (CFAbsoluteTimeGetCurrent() - t0) * 1000)
+        let restCount = sorted.count - firstCount
+        // 整量发布块（主队列）：代次已被顶替则
+        // 自弃；否则按全序单阵分流发布，分流以
+        // 执行点的现行镜像为准合并——窗口内被
+        // 软删的篇以现行待删登记为准、窗口内编
+        // 辑过的篇以镜像版本为准（persist 已写
+        // 库并同步镜像，旧解析版不得回滚它）。
+        let finish = {
+            if genBox.value < 0
+                || self.mirrorPublishGeneration
+                    != genBox.value {
+                DiagLog.shared.log(.info,
+                    "LAUNCH staged rest skipped "
+                    + "(mirror superseded)")
+            } else {
+                let mirrorById = Dictionary(
+                    self.memos.map { ($0.id, $0) },
+                    uniquingKeysWith: { first, _ in
+                        first })
+                var visible: [MemoItem] = []
+                var marked: [(item: MemoItem,
+                               atMs: Int64)] = []
+                for it in allItems {
+                    if let reg = self.pendingDeletions[
+                        it.id] {
+                        marked.append((reg.0, reg.1))
+                    } else if let at = it.deletedAtMs {
+                        marked.append((it, at))
+                    } else if let live =
+                        mirrorById[it.id] {
+                        visible.append(live)
+                    } else {
+                        visible.append(it)
+                    }
+                }
+                self.publishMirror(visible: visible,
+                                   marked: marked)
+                DiagLog.shared.log(.info,
+                    "LAUNCH staged rest "
+                    + "n=\(restCount) "
+                    + "ms=\(totalMs)")
+            }
+            completion()
+        }
+        // finish 恒异步派发：与第一段发布块、
+        // onFirst 块同队列 FIFO 串行——基线盒
+        // 必在 finish 前就绪，与调用线程无关
+        // （主线程同步调用时若在此直执 finish，
+        // 基线未设会令第二段恒自弃）。
+        DispatchQueue.main.async(execute: finish)
+    }
+
+    /// 分阶首段规模：排序后前缀篇数（首屏约
+    /// 十余行含组头，48 篇覆盖多屏且保证首屏
+    /// 所属组在前缀内成形）。
+    static let stagedFirstCount = 48
+
+    /// 场景判读入口（D3）：以现行句柄走分阶
+    /// reload（与 load() 同路、同为后台队列执
+    /// 行——分阶的段间 FIFO 协议以主队列串行
+    /// 为前提，调用线程同步执行会令第二段基
+    /// 线未设恒自弃，故入口整段派发后台）。
+    /// 库未开回 false；读失败记行后仍派发
+    /// completion（调用方以对账断言判读）。
+    func reloadStagedFromBridge(
+        onFirst: @escaping () -> Void,
+        completion: @escaping () -> Void) -> Bool {
+        guard let lib else { return false }
+        DispatchQueue.global(qos: .userInitiated)
+            .async {
+                do {
+                    try self.reloadStaged(
+                        lib: lib,
+                        onFirst: onFirst,
+                        completion: completion)
+                } catch {
+                    DiagLog.shared.log(.error,
+                        "分阶重载失败: \(error)")
+                    DispatchQueue.main.async {
+                        completion()
+                    }
+                }
+            }
+        return true
     }
 
     func retryLoad() {
@@ -1968,34 +2196,65 @@ final class Library: ObservableObject {
     /// upsert 覆盖用户已改的 demo 篇（静默回滚）。
     static func parseStrict(_ json: String)
         -> (items: [MemoItem], quarantined: Int)? {
+        guard let (arr, quarantined) = parseRawArray(json)
+        else { return nil }
+        var items = arr.map { makeItem($0) }
+        items.sort(by: Self.memoOrder)
+        return (items, quarantined)
+    }
+
+    /// 原始字典阵解析（fix_scroll_arch_debt D3
+    /// 分阶共用）：JSON 本体 → 备忘原始字典阵 +
+    /// 隔离数；本体失败回 nil（与 parseStrict
+    /// 的失败口径同源）。parseStrict 与分阶
+    /// reload 同源于此，解析口径全仓一份。
+    static func parseRawArray(_ json: String)
+        -> (raws: [[String: Any]], quarantined: Int)? {
         guard let data = json.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(
                 with: data) else { return nil }
-        let arr: [[String: Any]]
-        var quarantined = 0
         if let wrap = obj as? [String: Any],
            let m = wrap["memos"] as? [[String: Any]] {
-            arr = m
-            quarantined = wrap["quarantined"] as? Int ?? 0
-        } else if let a = obj as? [[String: Any]] {
-            arr = a
-        } else {
-            return nil
+            return (m, wrap["quarantined"] as? Int ?? 0)
         }
-        var items = arr.map { m in
-            MemoItem(
-                id: m["id"] as? String
-                    ?? Self.derivedId(for: m),
-                title: m["title"] as? String ?? "",
-                pinned: m["pinned"] as? Bool ?? false,
-                createdAt: m["createdAt"] as? String ?? "",
-                updatedAt: m["updatedAt"] as? String ?? "",
-                blocks: (m["doc"] as? [[String: Any]] ?? [])
-                    .map { BlockState(node: $0) },
-                raw: m)
+        if let a = obj as? [[String: Any]] {
+            return (a, 0)
         }
-        items.sort(by: Self.memoOrder)
-        return (items, quarantined)
+        return nil
+    }
+
+    /// 单篇原始字典 → MemoItem（parseStrict 的
+    /// map 本体逐字迁出，分阶两段同源调用）。
+    static func makeItem(_ m: [String: Any]) -> MemoItem {
+        MemoItem(
+            id: m["id"] as? String
+                ?? Self.derivedId(for: m),
+            title: m["title"] as? String ?? "",
+            pinned: m["pinned"] as? Bool ?? false,
+            createdAt: m["createdAt"] as? String ?? "",
+            updatedAt: m["updatedAt"] as? String ?? "",
+            blocks: (m["doc"] as? [[String: Any]] ?? [])
+                .map { BlockState(node: $0) },
+            raw: m)
+    }
+
+    /// 原始字典序（memoOrder 的字典形）：分阶
+    /// reload 先按本序排原始阵再分段建 Item——
+    /// 比较键（pinned / updatedAt 解析值 / 原
+    /// 串）与 memoOrder 逐项同源、稳定排序同
+    /// 输入序，故分段拼接与整量 parse 的序逐
+    /// 项等价（景的 staged 等价步逐 id 锁）。
+    static func rawMemoOrder(_ a: [String: Any],
+                             _ b: [String: Any]) -> Bool {
+        let pa = a["pinned"] as? Bool ?? false
+        let pb = b["pinned"] as? Bool ?? false
+        if pa != pb { return pa }
+        let ua = a["updatedAt"] as? String ?? ""
+        let ub = b["updatedAt"] as? String ?? ""
+        let da = Clock.parseISO(ua)
+        let db = Clock.parseISO(ub)
+        if let da, let db, da != db { return da > db }
+        return ua > ub
     }
 
     func persist(_ item: MemoItem) {
@@ -2103,7 +2362,8 @@ final class Library: ObservableObject {
         if newSet != oldHits {
             DiagLog.shared.log(.info,
                 "APP search refresh "
-                + "hits=\(newSet.count) src=libchange")
+                + "hits=\(newSet.count) src=libchange"
+                + searchPathSuffix)
         }
     }
 
@@ -3159,6 +3419,111 @@ final class Library: ObservableObject {
         return built
     }
 
+    /// 补充扫描候选索引（fix_scroll_arch_debt
+    /// D1）：F1 缓存只免了 haystack 的逐键重建，
+    /// 扫描本体仍逐篇 contains、每击键 O(全库
+    /// 文本) 主线程同步——规模档下单键扫 ~MB
+    /// 级文本。本索引把「可能命中集」先收窄到
+    /// 候选再逐篇以同一 contains 验证：结果与
+    /// 全扫逐项等价的构造论证——haystack 含
+    /// needle ⇒ 含 needle 的每个字符（单字路）
+    /// 与每个相邻字对（双字路），故真命中必在
+    /// 候选内；候选逐一以原谓词 contains 复验，
+    /// 假阳性全滤。索引以 memosVersion 为代
+    /// （与 haystack 缓存同据），首查惰性全建
+    /// （O(全库文本) 一次/代，与旧首扫建缓存
+    /// 同量级），此后逐键只付候选验证。
+    private var searchIndexVersion: Int = -1
+    private var searchIndexUnigram: [Character: Set<String>] = [:]
+    private var searchIndexBigram: [String: Set<String>] = [:]
+
+    private func ensureSearchIndex() {
+        if searchIndexVersion == memosVersion { return }
+        searchIndexVersion = memosVersion
+        searchIndexUnigram = [:]
+        searchIndexBigram = [:]
+        for m in memos {
+            let chars = Array(haystack(of: m))
+            for c in Set(chars) {
+                searchIndexUnigram[c, default: []]
+                    .insert(m.id)
+            }
+            if chars.count >= 2 {
+                var grams = Set<String>()
+                for i in 0..<(chars.count - 1) {
+                    grams.insert(String(
+                        [chars[i], chars[i + 1]]))
+                }
+                for g in grams {
+                    searchIndexBigram[g, default: []]
+                        .insert(m.id)
+                }
+            }
+        }
+    }
+
+    /// 增量收窄账（同线 D1）：上一查询（同代）
+    /// 的完整结果集。新查询以上一查询为前缀
+    /// 时，补充命中必在旧结果内——haystack 含
+    /// 新针 ⇒ 含旧针 ⇒ 该篇旧轮已命中（FTS 或
+    /// 补充任一路），故只须在旧结果内验证，逐
+    /// 键成本随结果集收缩。版本一变即弃（与
+    /// 索引同据）；非前缀查询走索引路。
+    private var searchNarrowVersion: Int = -1
+    private var searchNarrowNeedle: String = ""
+    private var searchNarrowResult: Set<String> = []
+
+    /// 搜索路耗时账（同线 D1 量测面）：最近一
+    /// 次 computeSearchHits 的 FTS 段 / 补充段
+    /// 墙钟（ms）与补充候选规模，由 search()
+    /// 与失效刷新的结果行同点带出（桥路静默
+    /// 不读、不另记行）。
+    private(set) var lastSearchPath:
+        (ftsMs: Double, scanMs: Double, candidates: Int)
+        = (0, 0, 0)
+
+    /// 搜索路耗时后缀（结果行同点带出，D1 量测
+    /// 面）：fts = FFI 命中路段、scan = 补充候
+    /// 选验证段、cand = 实际逐篇验证篇数。
+    private var searchPathSuffix: String {
+        let p = lastSearchPath
+        return " fts="
+            + String(format: "%.1f", p.ftsMs) + "ms"
+            + " scan="
+            + String(format: "%.1f", p.scanMs) + "ms"
+            + " cand=\(p.candidates)"
+    }
+
+    /// 补充扫描候选集（id 集；nil = 全集——空
+    /// 针的旧口径 contains("") 恒真、全篇皆候
+    /// 选）。收窄路优先（前缀扩展），否则索引
+    /// 路（单字查 unigram、双字以上查 bigram
+    /// 交集，任一 gram 无帖即空集）。
+    private func supplementalCandidateIds(
+        needle: String) -> Set<String>? {
+        if searchNarrowVersion == memosVersion,
+           !searchNarrowNeedle.isEmpty,
+           needle.hasPrefix(searchNarrowNeedle) {
+            return searchNarrowResult
+        }
+        let chars = Array(needle)
+        if chars.isEmpty { return nil }
+        ensureSearchIndex()
+        if chars.count == 1 {
+            return searchIndexUnigram[chars[0]] ?? []
+        }
+        var acc: Set<String>?
+        for i in 0..<(chars.count - 1) {
+            let g = String([chars[i], chars[i + 1]])
+            guard let posting = searchIndexBigram[g]
+            else { return [] }
+            acc = acc.map { $0.intersection(posting) }
+                ?? posting
+            if acc?.isEmpty == true { return [] }
+        }
+        return acc ?? []
+    }
+
     /// 搜索命中计算单点（P3）：FTS 加已加载
     /// memos 的 haystack 补充扫描，结果按 memos
     /// 序。库未开回 nil；FFI 失败抛错，由调用方
@@ -3167,16 +3532,69 @@ final class Library: ObservableObject {
     /// bridgeSearchIds、失效刷新三路共用。
     func computeSearchHits(query: String) throws -> [String]? {
         guard let lib else { return nil }
+        let ftsT0 = CFAbsoluteTimeGetCurrent()
         let json = try lib.searchIdsJson(query: query)
         let data = json.data(using: .utf8)
         var hits = Set((try? JSONSerialization.jsonObject(
             with: data ?? Data())) as? [String] ?? [])
+        let ftsMs = (CFAbsoluteTimeGetCurrent()
+            - ftsT0) * 1000
         // 补充扫描（Web matches_search 口径）：FTS 只覆
         // 盖标题+正文 text，卡片 meta 白名单字段、attrs
         // 与条目的 url 不在其中——对已加载备忘的 raw 按
         // 同口径提取拼装文本做整串子串匹配，并入结果。
         // 注：附件文件名与卡片顶层 url Web 亦不匹配，
         // 不扩入（等价而非超过）。
+        // 候选收窄（fix_scroll_arch_debt D1）：全扫改
+        // 候选验证——候选由索引/增量收窄给出（真命中
+        // 必在候选内的论证见 supplementalCandidateIds
+        // 上方），逐篇仍以同一 contains 复验，结果与
+        // 旧全扫逐项等价；等价由 home_scroll_perf 景
+        // 的全扫对照探针在真机逐针锁（computeSearch-
+        // HitsFullScan 为其对照源）。
+        let needle = query.lowercased()
+        let scanT0 = CFAbsoluteTimeGetCurrent()
+        let candidates = supplementalCandidateIds(
+            needle: needle)
+        var verified = 0
+        for m in memos where !hits.contains(m.id) {
+            if let candidates,
+               !candidates.contains(m.id) { continue }
+            verified += 1
+            if haystack(of: m).contains(needle) {
+                hits.insert(m.id)
+            }
+        }
+        let scanMs = (CFAbsoluteTimeGetCurrent()
+            - scanT0) * 1000
+        lastSearchPath = (ftsMs: ftsMs, scanMs: scanMs,
+                          candidates: verified)
+        let result = memos.map(\.id).filter {
+            hits.contains($0)
+        }
+        // 增量收窄账更新：本轮（针，结果）为下轮
+        // 前缀扩展的收窄源（空针不记——空针结果
+        // 为全集、无收窄义）。
+        if !needle.isEmpty {
+            searchNarrowVersion = memosVersion
+            searchNarrowNeedle = needle
+            searchNarrowResult = Set(result)
+        }
+        return result
+    }
+
+    /// 全扫参考实现（fix_scroll_arch_debt D1 的
+    /// 等价对照源）：computeSearchHits 在 D1 前
+    /// 的原算法逐字保留（FTS + 全篇 haystack
+    /// contains），只供 home_scroll_perf 景的等
+    /// 价探针逐针比对——产品路径不走本函数。
+    func computeSearchHitsFullScan(
+        query: String) throws -> [String]? {
+        guard let lib else { return nil }
+        let json = try lib.searchIdsJson(query: query)
+        let data = json.data(using: .utf8)
+        var hits = Set((try? JSONSerialization.jsonObject(
+            with: data ?? Data())) as? [String] ?? [])
         let needle = query.lowercased()
         for m in memos where !hits.contains(m.id) {
             if haystack(of: m).contains(needle) {
@@ -3222,12 +3640,14 @@ final class Library: ObservableObject {
             // 径），逐键调用不刷屏。
             if searchHits?.isEmpty == true {
                 DiagLog.shared.log(.info,
-                    "搜索无结果 qlen=\(query.count)")
+                    "搜索无结果 qlen=\(query.count)"
+                    + searchPathSuffix)
             } else {
                 DiagLog.shared.logOnce(
                     "search:\(query)", .info,
                     "APP search '\(query)' "
-                    + "hits=\(searchHits?.count ?? 0)")
+                    + "hits=\(searchHits?.count ?? 0)"
+                    + searchPathSuffix)
             }
         } catch {
             // FFI 失败不再静默吞成空结果（批 C）。
