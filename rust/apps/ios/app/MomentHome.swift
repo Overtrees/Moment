@@ -641,7 +641,12 @@ extension MemoItem {
         return String(out)
     }
 
-    /// Web looksLikeMathExpression。
+    /// Web looksLikeMathExpression。与 core
+    /// `looks_like_math_expression` 同规（本函数是该谓词在
+    /// 首页摘要剥除面的移植，三处必须同步改、勿留分叉）。
+    /// 2026-11-30 用户裁定放宽：整串全由 Unicode 字母构成
+    /// 即认定（纯字母词形也算公式），与原版有意分叉——与
+    /// core 同步落此条。
     static func stripLooksLikeMath(_ expr: String) -> Bool {
         let v = expr.trimmingCharacters(
             in: .whitespacesAndNewlines)
@@ -653,6 +658,10 @@ extension MemoItem {
                 || (97...122).contains(x)
         }
         if chars.count == 1 && isASCIILetter(chars[0]) {
+            return true
+        }
+        // 裁定放宽条（与 core 同步）：整串全字母即认定。
+        if chars.allSatisfy({ $0.isLetter }) {
             return true
         }
         for (idx, ch) in chars.enumerated() {

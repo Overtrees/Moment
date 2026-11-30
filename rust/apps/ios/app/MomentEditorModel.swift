@@ -3614,6 +3614,11 @@ final class EditorModel: ObservableObject {
                 // 渲染分叉）。单个 ASCII 字母恒过门
                 // 控，$x$ 插入即渲染、光标落其后（与
                 // 高亮占位同落点口径）。
+                // 改判注（2026-11-30）：门控已按用户
+                // 裁定放宽（纯字母词形也认定，见
+                // feat_math_gate_loosen），CJK 占位现
+                // 亦过门控；占位仍用 $x$——插入即渲染
+                // 的确定性口径不依赖放宽面。
                 insertRun(b, at: at, run: ["text": "$x$"])
                 pendingCaretOffset = at + 3
             } else {
