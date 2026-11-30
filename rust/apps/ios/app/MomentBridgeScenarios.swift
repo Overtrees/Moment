@@ -293,11 +293,15 @@ enum BridgeScenarioRegistry {
                 "persistence": "proven",
             ],
             summary: "孤儿附件回收：三夹具（独有"
-                + "/共享/待删附件）→软删→窗口定"
-                + "删→回收对账（独有件回收、共享"
-                + "件留至最后一份引用消失、待删"
-                + "窗内保留、恢复后仍在；fix_"
-                + "orphan_attachment_gc）"),
+                + "/共享/待删附件）→软删入回收"
+                + "集→经回收漏斗显式定删→回收"
+                + "对账（独有件回收、共享件留至"
+                + "最后一份引用消失、集内未定"
+                + "删保留、恢复后仍在；fix_"
+                + "orphan_attachment_gc；旧「窗"
+                + "口定删」驱动随 0.9.81 两态模"
+                + "型退役，fix_gc_scene_step4 "
+                + "改判显式定删、判据不变）"),
         BridgeScenarioDescriptor(
             id: "drag_semantic_reorder",
             requiredScopes: ["write"],
@@ -2161,13 +2165,16 @@ enum BridgeScenarios {
     // ob 为 A（gallery items）与 B（image
     // 块）共享、oc 仅 C 引用（attachment
     // 块）。步序：建具落附件并验在位 → 软删
-    // A → 窗口定删 → oa 回收（字节 + 名册
-    // 同消、Diag ATTACH reclaim 行含 oa）、
-    // ob/oc 保留 → 软删 B → 定删 → ob 回
-    // 收 → 软删 C → 待删窗内 oc 保留（负对
-    // 照）→ 恢复 C → oc 仍在。收尾 sweep
-    // 删 C 时 oc 经同漏斗回收（run 内不断
-    // 言）。
+    // A → 经回收漏斗显式定删（定删前先验负
+    // 对照：仍在集内、附件未回收）→ oa 回
+    // 收（字节 + 名册同消、Diag ATTACH
+    // reclaim 行含 oa）、ob/oc 保留 → 软删
+    // B → 定删 → ob 回收 → 软删 C → 集内
+    // oc 保留（负对照）→ 恢复 C → oc 仍在。
+    // 收尾 sweep 删 C 时 oc 经同漏斗回收
+    // （run 内不断言）。旧步序的「窗口定删」
+    // （等窗到期自动提交）随 0.9.81 两态模
+    // 型退役，fix_gc_scene_step4 改判。
 
     private static func gcNode(
         _ type: String, fid: String
@@ -2270,57 +2277,91 @@ enum BridgeScenarios {
         }
     }
 
-    /// 定删等待步：轮询待删登记消失 + 全集无
-    /// 此篇；完成时同验本步窗口内的 ATTACH
-    /// reclaim Diag 行含指定 fid（回收记账
-    /// 面——回收行在 commit 内先于摘登记落行，
-    /// 本步窗口必含）。
-    private static func gcCommitWaitStep(
+    /// 显式定删步（两态模型现行路径）：先验
+    /// 负对照——目标仍在待删集内、其附件尚未
+    /// 回收（软删不自动提交、集内引用保留，
+    /// 防自动提交回潮）；再经回收漏斗
+    /// commitPendingDeletion 显式定删（与
+    /// recycle_bin_roundtrip 定删步同一漏
+    /// 斗、同步落定）；其后验原两断言——全
+    /// 集无此篇 + 本步窗口内 ATTACH reclaim
+    /// Diag 行含指定 fid（回收行在 commit 内
+    /// 先于摘登记落行、本步窗口必含）。旧形
+    /// 态为轮询等窗到期自动提交，窗模型随
+    /// 0.9.81 两态模型退役，fix_gc_scene_
+    /// step4 改判驱动、两断言逐字保留（断言
+    /// 名 after_window 为沿革遗留词）。
+    private static func gcExplicitCommitStep(
         key: String, expectReclaimedFid: String
     ) -> BridgeScenarioStep {
         BridgeScenarioStep(
-            kind: "waitDiag",
-            label: "window expiry commits \(key)"
+            kind: "callInternal",
+            label: "explicit commit via "
+                + "recycle funnel \(key)"
         ) { ctx, done in
             let id = ctx.scratch[key]
                 as? String ?? ""
-            ctx.poll(timeoutMs: 20_000) {
-                ctx.library
-                    .pendingDeletions[id] == nil
-                    && fixtureItem(ctx, id) == nil
-            } done: { ok in
-                var out =
-                    BridgeScenarioStepOutcome()
-                let reclaimLine = ctx
-                    .windowEntries()
-                    .first {
-                        $0.text.hasPrefix(
-                            "ATTACH reclaim")
-                    }?.text ?? ""
-                out.assertions = [
-                    UITestAssertion(
-                        name: "truly_deleted"
-                            + "_after_window",
-                        pass: ok,
-                        expected: "absent "
-                            + "everywhere",
-                        actual: ok
-                            ? "absent" : "present"),
-                    UITestAssertion(
-                        name: "reclaim_diag_line",
-                        pass: reclaimLine.contains(
-                            expectReclaimedFid),
-                        expected: "ATTACH reclaim "
-                            + "line with "
-                            + expectReclaimedFid,
-                        actual: reclaimLine.isEmpty
-                            ? "no reclaim line"
-                            : reclaimLine),
-                ]
-                out.ok = ok && reclaimLine
-                    .contains(expectReclaimedFid)
-                done(out)
-            }
+            var out =
+                BridgeScenarioStepOutcome()
+            let stillPending = ctx.library
+                .pendingDeletions[id] != nil
+            let notReclaimed = !ctx.library
+                .attachmentData(
+                    expectReclaimedFid).isEmpty
+                && ctx.library
+                    .attachmentNames[
+                        expectReclaimedFid]
+                    != nil
+            ctx.library.commitPendingDeletion(
+                id: id)
+            let gone = ctx.library
+                .pendingDeletions[id] == nil
+                && fixtureItem(ctx, id) == nil
+            let reclaimLine = ctx
+                .windowEntries()
+                .first {
+                    $0.text.hasPrefix(
+                        "ATTACH reclaim")
+                }?.text ?? ""
+            out.assertions = [
+                UITestAssertion(
+                    name: "still_pending_before_commit",
+                    pass: stillPending,
+                    expected: "in pending set "
+                        + "(no auto commit)",
+                    actual: stillPending
+                        ? "pending" : "missing"),
+                UITestAssertion(
+                    name: "attachment_not_yet_reclaimed",
+                    pass: notReclaimed,
+                    expected: "bytes + name "
+                        + "present before "
+                        + "commit",
+                    actual: notReclaimed
+                        ? "present" : "gone"),
+                UITestAssertion(
+                    name: "truly_deleted"
+                        + "_after_window",
+                    pass: gone,
+                    expected: "absent "
+                        + "everywhere",
+                    actual: gone
+                        ? "absent" : "present"),
+                UITestAssertion(
+                    name: "reclaim_diag_line",
+                    pass: reclaimLine.contains(
+                        expectReclaimedFid),
+                    expected: "ATTACH reclaim "
+                        + "line with "
+                        + expectReclaimedFid,
+                    actual: reclaimLine.isEmpty
+                        ? "no reclaim line"
+                        : reclaimLine),
+            ]
+            out.ok = stillPending && notReclaimed
+                && gone && reclaimLine
+                .contains(expectReclaimedFid)
+            done(out)
         }
     }
 
@@ -2419,7 +2460,7 @@ enum BridgeScenarios {
             },
             gcSoftDeleteStep(
                 key: "gcA", detailKey: "gcSoftA"),
-            gcCommitWaitStep(
+            gcExplicitCommitStep(
                 key: "gcA",
                 expectReclaimedFid: fidA),
             BridgeScenarioStep(
@@ -2468,7 +2509,7 @@ enum BridgeScenarios {
             },
             gcSoftDeleteStep(
                 key: "gcB", detailKey: "gcSoftB"),
-            gcCommitWaitStep(
+            gcExplicitCommitStep(
                 key: "gcB",
                 expectReclaimedFid: fidShared),
             BridgeScenarioStep(
@@ -2507,7 +2548,7 @@ enum BridgeScenarios {
                 key: "gcC", detailKey: "gcSoftC"),
             BridgeScenarioStep(
                 kind: "assert",
-                label: "pending window: C "
+                label: "in recycle bin: C "
                     + "attachment retained"
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()
@@ -2531,7 +2572,7 @@ enum BridgeScenarios {
                         name: "pending_reference_retained",
                         pass: cKept,
                         expected: "bytes + name "
-                            + "present in window",
+                            + "present in bin",
                         actual: cKept
                             ? "present" : "gone"),
                 ]

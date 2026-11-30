@@ -20184,7 +20184,20 @@ echo "[150] 孤儿附件定删回收（fix_orphan_attachment_gc，用户 2026-11
 # OG150-6 桥景在册：attachment_gc_roundtrip
 #   注册 + 分发 + 步表 + 关键断言名（共享回
 #   收 / 待删保留）在位（基数由 B27-2/B67-6
-#   改判同守）。
+#   改判同守）。2026-11-30 fix_gc_scene_
+#   step4 改判注：步 4/7 定删驱动由「轮询
+#   等窗到期自动提交」（旧步函数 WaitStep
+#   形态）改「回收漏斗显式定删」（gcExplicit
+#   CommitStep）——窗模型随 0.9.81 回收页
+#   两态模型退役，0.9.82 装机实跑步 4 红定
+#   界为场景量法缺陷（app 行为与现行口径一
+#   致、判据意图不变）；原两断言（truly_
+#   deleted_after_window / reclaim_diag_
+#   line）逐字保留（前者名为沿革遗留词，
+#   同 snapshot_pending_window_restore 景
+#   id 口径），新增负对照两断言（定删前仍
+#   在集内 / 附件未回收，防自动提交回潮）
+#   同入本锁；旧步函数名与旧步标签零残留。
 OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBRARY" "$BSCEN" <<'PYEOF'
 import sys
 
@@ -20267,12 +20280,20 @@ if "manifest_dirty" not in rec:
 for marker in ['id: "attachment_gc_roundtrip"',
                'case "attachment_gc_roundtrip"',
                "func attachmentGcSteps",
+               "func gcExplicitCommitStep",
+               "still_pending_before_commit",
+               "attachment_not_yet_reclaimed",
                "shared_attachment_reclaimed",
                "pending_reference_retained",
                "reclaim_diag_line"]:
     if marker not in bscen:
         problems.append("OG150-6 scenario marker missing: "
                         + marker)
+for retired in ["gcCommitWaitStep",
+                "window expiry commits"]:
+    if retired in bscen:
+        problems.append("OG150-6 retired window-drive "
+                        + "residue: " + retired)
 
 if problems:
     print("OG150 FAIL: " + "; ".join(problems))
