@@ -6583,6 +6583,14 @@ enum BridgeScenarios {
                 ctx.measurements["seedMs"] = ms
                 ctx.measurements["seededCount"] =
                     ctx.fixtureIds.count
+                // 瞬态口径（fix_scenario_
+                // adjudicate）：此读紧贴快照组装 +
+                // 种子渲染/编码 + 首页首轮重渲的
+                // 峰值窗，phys_footprint 峰后不即
+                // 释（0.9.89 真机 712.7 vs 基线
+                // 79.1）——只作瞬态账，驻留判读以
+                // 下一步落定后的 footprintAfter-
+                // SettleMB 为准。
                 ctx.measurements[
                     "footprintAfterSeedMB"] =
                     HomePerfMemory.footprintMB()
@@ -6650,6 +6658,16 @@ enum BridgeScenarios {
                                 .timeIntervalSince1970)
                             * 1000
                     }
+                    // 落定复读（fix_scenario_
+                    // adjudicate）：rows sync 落定
+                    // 后进程驻留面——与 footprint-
+                    // StartMB（首页静息基线）同口径
+                    // 可比；若此值仍远超基线，种子
+                    // 驻留即真实占用、按缺陷另判，
+                    // 不许以瞬态读数为据结案。
+                    ctx.measurements[
+                        "footprintAfterSettleMB"] =
+                        HomePerfMemory.footprintMB()
                     out.assertions = [
                         UITestAssertion(
                             name: "parse_count_match",
@@ -6698,6 +6716,8 @@ enum BridgeScenarios {
                     Double(sv.contentSize.height)
                 ctx.measurements["driveDownPt"] =
                     Double(downDist)
+                let driveT0 =
+                    CFAbsoluteTimeGetCurrent()
                 ScrollFrameMeter.shared
                     .beginForcedSession(
                         source: "drive")
@@ -6715,6 +6735,33 @@ enum BridgeScenarios {
                         let snap = ScrollFrameMeter
                             .shared
                             .endForcedSession()
+                        // 帧率口径（fix_scenario_
+                        // adjudicate）：旧断言帧数
+                        // >50 为档位盲常量——驱动
+                        // 按 16ms 步进（900pt/s ≈
+                        // 14.4pt/步），13 档内容高
+                        // 1035pt 仅 275.7pt 行程、
+                        // 双向 ≈40 步 ≈0.64s，满帧
+                        // 亦只 ≈39 帧（0.9.89 真机
+                        // 实测、帧账无长帧构成）；
+                        // 改判「驱动窗内显示链跟上
+                        // 驱动节拍」= 帧数/驱动时长
+                        // ≥50fps，跨档恒等口径；行
+                        // 程过短（<50pt）驱动退化、
+                        // 本格按 note 豁免（与
+                        // count=0 档 skipped 同式）。
+                        let driveElapsed =
+                            CFAbsoluteTimeGetCurrent()
+                            - driveT0
+                        let driveFps = driveElapsed > 0
+                            ? Double(snap.frames)
+                                / driveElapsed
+                            : 0
+                        ctx.measurements[
+                            "driveElapsedMs"] =
+                            driveElapsed * 1000
+                        ctx.measurements["driveFps"] =
+                            driveFps
                         ctx.measurements["frames"] =
                             snap.frames
                         ctx.measurements["gt16"] =
@@ -6759,15 +6806,33 @@ enum BridgeScenarios {
                             "footprintAfterScrollMB"] =
                             HomePerfMemory
                                 .footprintMB()
+                        let driveDegenerate =
+                            downDist < 50
+                        if driveDegenerate {
+                            out.note = "drive "
+                                + "degenerate (downDist "
+                                + "< 50pt): frames "
+                                + "gate exempt"
+                        }
+                        let flowed = driveDegenerate
+                            || (driveFps >= 50
+                                && snap.frames >= 20)
                         out.assertions = [
                             UITestAssertion(
                                 name: "frames_flowed",
-                                pass: snap.frames > 50,
-                                expected: ">50 frames",
+                                pass: flowed,
+                                expected: "drive fps "
+                                    + ">= 50 (frames/"
+                                    + "driveElapsed)",
                                 actual:
-                                    "\(snap.frames)"),
+                                    "frames="
+                                    + "\(snap.frames) "
+                                    + "fps="
+                                    + String(format:
+                                        "%.1f",
+                                        driveFps)),
                         ]
-                        out.ok = snap.frames > 50
+                        out.ok = flowed
                         done(out)
                     }
                 }
