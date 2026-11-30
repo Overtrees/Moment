@@ -18090,7 +18090,7 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # 前、witness 判据一字未动。判据强
 # 度不变（摘 didSet 产线恰红、回植
 # onChange 产线恰红）；机制全锁见
-# 新组 [160] SW160，定因全文见报告
+# 新组 [161] SW161，定因全文见报告
 # fix_settings_step4_witness.md。
 BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
@@ -20413,7 +20413,7 @@ echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不�
 #   多选六键（edit / confirm / select_all /
 #   deselect_all / purge_batch_title /
 #   purge_batch_msg）新立，锁族在位意图不
-#   变。多选机制全集由 [158] RM158 同守。
+#   变。多选机制全集由 [160] RM160 同守。
 # RB151-6 构建接线：新文件 61 遍 +
 #   recyclebin.o ×2 + primary 在位。
 # RB151-7 回收全环景：注册（B27-2 守基
@@ -21275,35 +21275,35 @@ if grep -q 'EDIT undo feed text block=' MomentEditorModel.swift \
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
 fi
-echo "[158] 回收页多选模式（feat_recycle_multiselect：行内钮/清空面退役、页头三态单点派生、批量恢复/定删经共享核心与单漏斗、底部悬浮胶囊钮文本成形；用户 2026-11-30 规格；组号沿革：本组在本线自编 [158] RM158，0.9.82 组版在飞线若先行占用 [158] 起组号，本组按撞号先例（RB137→RB151）在组版时顺延改判，锁值/判据一字不动）"
-# RM158-1 页头状态机单点：headerState 派
+echo "[160] 回收页多选模式（feat_recycle_multiselect：行内钮/清空面退役、页头三态单点派生、批量恢复/定删经共享核心与单漏斗、底部悬浮胶囊钮文本成形；用户 2026-11-30 规格；组号沿革：本组在本线自编 [158] RM158，0.9.83 组版按合流序顺延改判 [160] RM160（[158] RC158 / [159] DC159 已在位），锁值/判据一字不动）"
+# RM160-1 页头状态机单点：headerState 派
 #   生恰一（模式 + 全选态），左槽/右槽/
 #   动作钮呈现三消费面只读此派生。
-# RM158-2 卡片按钮零残留：行内钮的形态件
+# RM160-2 卡片按钮零残留：行内钮的形态件
 #   （CardPressStyle/单篇确认态/单篇 Diag
 #   行）在回收页文件计数为 0；行改点按勾
 #   选形态（onTapGesture + 勾选圈图标）。
-# RM158-3 清空面零残留：清空三键 + 单篇
+# RM160-3 清空面零残留：清空三键 + 单篇
 #   确认两键 + purge_all Diag + 清空确认
 #   态在全部 app 源码计数为 0、五语包同
 #   步摘除（僵尸键反向扫描 [9] 同守）。
-# RM158-4 批量路径：批量恢复经呈现序选集
+# RM160-4 批量路径：批量恢复经呈现序选集
 #   + 恢复核心调用点恰一；批量定删在确认
 #   面内经定删漏斗 + 批量消息键 + 计数
 #   Diag 行。
-# RM158-5 ChromeView 槽位单点：双槽可选参
+# RM160-5 ChromeView 槽位单点：双槽可选参
 #   数在 ChromeView 定义在位（默认 nil、
 #   既有页面行为不变）；回收页双槽接线 +
 #   编辑/确认图标 + 全选/取消全选键 + 空
 #   集右槽隐藏守在位。
-# RM158-6 Diag 多选全集：进/出多选、全选
+# RM160-6 Diag 多选全集：进/出多选、全选
 #   /取消全选四行齐（批量两行由 RB151-5
 #   同守）。
-# RM158-7 悬浮胶囊成形：actionCapsule 段
+# RM160-7 悬浮胶囊成形：actionCapsule 段
 #   内内距成形（横 18 / 纵 12）+ glassControl
 #   pill + disabled 置灰在位，段内无写死
 #   宽高 frame。
-RM158OUT=$(python3 - "$RBV" "$SETVIEWS" \
+RM160OUT=$(python3 - "$RBV" "$SETVIEWS" \
     "$LANGDIR" <<'PYEOF'
 import glob, json, os, sys
 rbv = open(sys.argv[1], encoding="utf-8").read()
@@ -21328,11 +21328,11 @@ def seg(text, start_pat):
                 return text[i:k + 1]
     return text[i:]
 
-# RM158-1
+# RM160-1
 if rbv.count("private var headerState: "
              "HeaderState") != 1:
     problems.append(
-        "RM158-1 headerState derivation != 1")
+        "RM160-1 headerState derivation != 1")
 for needle in ("case selecting(allSelected: Bool)",
                "guard case .selecting(let all) "
                "= headerState",
@@ -21340,29 +21340,29 @@ for needle in ("case selecting(allSelected: Bool)",
                "if case .selecting = headerState"):
     if needle not in rbv:
         problems.append(
-            "RM158-1 state consumer: " + needle)
+            "RM160-1 state consumer: " + needle)
 
-# RM158-2
+# RM160-2
 for token in ("CardPressStyle", "confirmPurgeId",
               "RECYCLE restore id=",
               "RECYCLE purge id="):
     if token in rbv:
         problems.append(
-            "RM158-2 row-button residue: " + token)
+            "RM160-2 row-button residue: " + token)
 row = seg(rbv, "private func recycleRow")
 if not row:
-    problems.append("RM158-2 recycleRow missing")
+    problems.append("RM160-2 recycleRow missing")
 else:
     if "Button" in row:
         problems.append(
-            "RM158-2 row still carries buttons")
+            "RM160-2 row still carries buttons")
     if "onTapGesture" not in row \
             or "Icons.checkmarkCircleFill" \
             not in row:
         problems.append(
-            "RM158-2 row select form missing")
+            "RM160-2 row select form missing")
 
-# RM158-3
+# RM160-3
 appdir = os.path.dirname(os.path.abspath(
     sys.argv[1]))
 allsrc = ""
@@ -21379,7 +21379,7 @@ for token in ("recycle.empty_all",
               "confirmEmptyAll"):
     if token in allsrc:
         problems.append(
-            "RM158-3 cleared-surface residue: "
+            "RM160-3 cleared-surface residue: "
             + token)
 deadkeys = ("recycle.empty_all",
             "recycle.empty_title",
@@ -21394,32 +21394,32 @@ for c in ("zh-CN", "zh-TW", "en-US", "ja-JP",
     for k in deadkeys:
         if k in pack:
             problems.append(
-                "RM158-3 cleared key residue "
+                "RM160-3 cleared key residue "
                 "%s %s" % (c, k))
 
-# RM158-4
+# RM160-4
 fa = seg(rbv, "private var floatingActions")
 if "selectedInOrder" not in fa \
         or "RECYCLE restore_batch n=" not in fa:
     problems.append(
-        "RM158-4 batch restore path missing")
+        "RM160-4 batch restore path missing")
 cs = seg(rbv, "private var confirmSheet")
 if "commitPendingDeletion" not in cs \
         or "RECYCLE purge_batch n=" not in cs \
         or "recycle.purge_batch_msg" not in cs:
     problems.append(
-        "RM158-4 batch purge path missing")
+        "RM160-4 batch purge path missing")
 if rbv.count("restorePendingDeletion(id:") != 1:
     problems.append(
-        "RM158-4 restore core call sites != 1")
+        "RM160-4 restore core call sites != 1")
 
-# RM158-5
+# RM160-5
 for needle in ("var leadingOverride: "
                "AnyView? = nil",
                "var trailing: AnyView? = nil"):
     if needle not in sv:
         problems.append(
-            "RM158-5 chrome slot: " + needle)
+            "RM160-5 chrome slot: " + needle)
 for needle in ("leadingOverride: headerLeading",
                "trailing: headerTrailing",
                "Icons.pencil", "Icons.checkmark",
@@ -21429,20 +21429,20 @@ for needle in ("leadingOverride: headerLeading",
                "{ return nil }"):
     if needle not in rbv:
         problems.append(
-            "RM158-5 recycle header: " + needle)
+            "RM160-5 recycle header: " + needle)
 
-# RM158-6
+# RM160-6
 for needle in ("RECYCLE select_begin n=",
                "RECYCLE select_end",
                "RECYCLE select_all n=",
                "RECYCLE select_none"):
     if needle not in rbv:
-        problems.append("RM158-6 diag: " + needle)
+        problems.append("RM160-6 diag: " + needle)
 
-# RM158-7
+# RM160-7
 ac = seg(rbv, "private func actionCapsule")
 if not ac:
-    problems.append("RM158-7 actionCapsule missing")
+    problems.append("RM160-7 actionCapsule missing")
 else:
     for needle in (".padding(.horizontal, 18)",
                    ".padding(.vertical, 12)",
@@ -21451,62 +21451,62 @@ else:
                    ".disabled(!enabled)"):
         if needle not in ac:
             problems.append(
-                "RM158-7 capsule form: " + needle)
+                "RM160-7 capsule form: " + needle)
     if ".frame(width:" in ac \
             or ".frame(height:" in ac:
         problems.append(
-            "RM158-7 capsule fixed-size residue")
+            "RM160-7 capsule fixed-size residue")
 
 if problems:
-    print("RM158 FAIL: " + "; ".join(problems))
+    print("RM160 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("RM158 OK")
+print("RM160 OK")
 PYEOF
 )
-if [ "$RM158OUT" = "RM158 OK" ]; then
-  ok "RM158-1..7 页头三态单点 + 卡片钮零残留 + 清空面零残留 + 批量经恢复核心/定删漏斗 + ChromeView 双槽 + Diag 多选全集 + 悬浮胶囊文本成形"
+if [ "$RM160OUT" = "RM160 OK" ]; then
+  ok "RM160-1..7 页头三态单点 + 卡片钮零残留 + 清空面零残留 + 批量经恢复核心/定删漏斗 + ChromeView 双槽 + Diag 多选全集 + 悬浮胶囊文本成形"
 else
-  bad "RM158 回收页多选漂移：$RM158OUT"
+  bad "RM160 回收页多选漂移：$RM160OUT"
 fi
 
-echo "[160] 设置步 4 见证产线改判（fix_settings_step4_witness：0.9.82 装机步 4 dismiss 真回根而 return_diag_witness 红——SET route 产线原挂根面 .onChange 视图生命周期消费者、快速连续导航下 →nil 迁移不被采样成行；产线迁模型层单点 SettingsNav.route didSet 写时落行，判据/读面一字未动；BR126-4 同步改判见该块头注；定因全文见 docs/reports/fix_settings_step4_witness.md）"
-# SW160-1 全树单产线：SET route 行的产
+echo "[161] 设置步 4 见证产线改判（fix_settings_step4_witness：0.9.82 装机步 4 dismiss 真回根而 return_diag_witness 红——SET route 产线原挂根面 .onChange 视图生命周期消费者、快速连续导航下 →nil 迁移不被采样成行；产线迁模型层单点 SettingsNav.route didSet 写时落行，判据/读面一字未动；BR126-4 同步改判见该块头注；定因全文见 docs/reports/fix_settings_step4_witness.md；组号沿革：本组在线内自编 [160] SW160，0.9.83 组版按合流序顺延改判 [161] SW161，锁值/判据一字不动）"
+# SW161-1 全树单产线：SET route 行的产
 # 生字面全 app 恰一处且在设置文件（防双
 # 产线同迁移双行、防产线再漂移回视图
 # 层）。
-SW160PROD=$(grep -l '"SET route ->"' ./*.swift 2>/dev/null)
-if [ "$SW160PROD" = "./MomentSettings.swift" ] \
+SW161PROD=$(grep -l '"SET route ->"' ./*.swift 2>/dev/null)
+if [ "$SW161PROD" = "./MomentSettings.swift" ] \
    && [ "$(grep -c '"SET route ->"' MomentSettings.swift)" = 1 ]; then
-  ok "SW160-1 SET route 全树单产线（仅 MomentSettings.swift 恰一处）"
+  ok "SW161-1 SET route 全树单产线（仅 MomentSettings.swift 恰一处）"
 else
-  bad "SW160-1 SET route 产线单点漂移（files=$SW160PROD count=$(grep -c '"SET route ->"' MomentSettings.swift))"
+  bad "SW161-1 SET route 产线单点漂移（files=$SW161PROD count=$(grep -c '"SET route ->"' MomentSettings.swift))"
 fi
-# SW160-2 写时产线形态：didSet 内 id 变
+# SW161-2 写时产线形态：didSet 内 id 变
 # 化守卫 + (root) 映射——同值写不落行
 # （序列恒为真迁移序）、回根记 (root)。
-SW160NAV=$(awk '/final class SettingsNav/,/^    }/' MomentSettings.swift)
-if echo "$SW160NAV" | grep -q 'didSet' \
-   && echo "$SW160NAV" | grep -q 'guard oldId != newId' \
-   && echo "$SW160NAV" | grep -q '"(root)"'; then
-  ok "SW160-2 产线写时形态（didSet + id 变化守卫 + (root) 映射）"
+SW161NAV=$(awk '/final class SettingsNav/,/^    }/' MomentSettings.swift)
+if echo "$SW161NAV" | grep -q 'didSet' \
+   && echo "$SW161NAV" | grep -q 'guard oldId != newId' \
+   && echo "$SW161NAV" | grep -q '"(root)"'; then
+  ok "SW161-2 产线写时形态（didSet + id 变化守卫 + (root) 映射）"
 else
-  bad "SW160-2 产线写时形态漂移"
+  bad "SW161-2 产线写时形态漂移"
 fi
-# SW160-3 见证判据与读面原样：桥步
+# SW161-3 见证判据与读面原样：桥步
 # return_diag_witness 仍以全等匹配判
 # 逐步窗、windowEntries 仍读内存环
 # （ts ≥ stepStart）——本线只迁产线、
 # 判据不放宽、读面不换。
-SW160BS=$(awk '/static func bridgeStep\(\)/,/static func ensureSettingsRoot/' MomentBridgeUITest.swift)
-if echo "$SW160BS" | grep -q 'return_diag_witness' \
-   && echo "$SW160BS" | grep -q '== "SET route ->(root)"' \
+SW161BS=$(awk '/static func bridgeStep\(\)/,/static func ensureSettingsRoot/' MomentBridgeUITest.swift)
+if echo "$SW161BS" | grep -q 'return_diag_witness' \
+   && echo "$SW161BS" | grep -q '== "SET route ->(root)"' \
    && grep -q 'DiagLog.shared.today.filter' MomentBridgeUITest.swift; then
-  ok "SW160-3 见证判据原样（全等匹配 + 逐步窗 + 内存环读面未动）"
+  ok "SW161-3 见证判据原样（全等匹配 + 逐步窗 + 内存环读面未动）"
 else
-  bad "SW160-3 见证判据/读面漂移"
+  bad "SW161-3 见证判据/读面漂移"
 fi
-echo "[161] QQ 音乐封面糊根治（fix_qq_music_cover_blur：原生卡封面读侧向 Web proxy_img 的 QQ 分支对齐——CardCoverURL.upgradeQQ 纯核心逐位扫描 T002R\d+x\d+ → T002R800x800、LinkCardView.cover 单点接入，mzstatic 分支不动；组号沿革：[160] 已由 0.9.82 组版收口附注预留给回收页多选线 RM158，本组取 [161]，组版时如再撞号按先例顺延，锁值/判据不动；置位沿革：本组须置于旧 [116] 汇总门之前的组区——门后在本地环境红下不可达（RC158 同坑先例））"
-# QC161-1 行为表驱动：MomentImageLoad.swift 与
+echo "[162] QQ 音乐封面糊根治（fix_qq_music_cover_blur：原生卡封面读侧向 Web proxy_img 的 QQ 分支对齐——CardCoverURL.upgradeQQ 纯核心逐位扫描 T002R\d+x\d+ → T002R800x800、LinkCardView.cover 单点接入，mzstatic 分支不动；组号沿革：本组在线内自编 [161] QC161，0.9.83 组版按合流序顺延改判 [162] QC162（[160] 归回收页多选线 RM160），锁值/判据不动；置位沿革：本组须置于旧 [116] 汇总门之前的组区——门后在本地环境红下不可达（RC158 同坑先例））"
+# QC162-1 行为表驱动：MomentImageLoad.swift 与
 # 内嵌断言体一起以宿主 swiftc 编译运行——
 # Worker 活探实形（300x300 + 专辑 ID 保全）、
 # 各尺寸段升 800、已 800 幂等、查询串保全、
@@ -21515,8 +21515,8 @@ echo "[161] QQ 音乐封面糊根治（fix_qq_music_cover_blur：原生卡封面
 # 异主机/网易云/Spotify/空串恰原样。任一不
 # 符即红（目标尺寸回植 300 时改写六例恰红、
 # 已实测）。
-QC161D=$(mktemp -d)
-cat > "$QC161D/main.swift" <<'QQEOF'
+QC162D=$(mktemp -d)
+cat > "$QC162D/main.swift" <<'QQEOF'
 import Foundation
 var failures = 0
 func check(_ cond: Bool, _ name: String) {
@@ -21565,26 +21565,26 @@ if failures == 0 {
     exit(1)
 }
 QQEOF
-SWIFTC161=""
+SWIFTC162=""
 for c161 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
            "$(command -v swiftc 2>/dev/null)"; do
   if [ -n "$c161" ] && [ -x "$c161" ]; then
-    SWIFTC161="$c161"; break
+    SWIFTC162="$c161"; break
   fi
 done
-if [ -n "$SWIFTC161" ] \
-   && "$SWIFTC161" -O -o "$QC161D/qq_test" \
-        "$IMGCORE" "$QC161D/main.swift" 2>"$QC161D/err.log" \
-   && [ "$("$QC161D/qq_test" 2>/dev/null)" = "QQ_COVER_PASS" ]; then
-  ok "QC161-1 QQ 封面升尺寸行为表驱动全过（改写六形 + 透传八形、与 Web 逐位扫描同果）"
+if [ -n "$SWIFTC162" ] \
+   && "$SWIFTC162" -O -o "$QC162D/qq_test" \
+        "$IMGCORE" "$QC162D/main.swift" 2>"$QC162D/err.log" \
+   && [ "$("$QC162D/qq_test" 2>/dev/null)" = "QQ_COVER_PASS" ]; then
+  ok "QC162-1 QQ 封面升尺寸行为表驱动全过（改写六形 + 透传八形、与 Web 逐位扫描同果）"
 else
-  bad "QC161-1 QQ 封面升尺寸行为表驱动失败（swiftc=$SWIFTC161，详见编译/运行输出）"
-  sed 's/^/    QC161-1: /' "$QC161D/err.log" | head -5
-  "$QC161D/qq_test" 2>/dev/null | sed 's/^/    QC161-1: /' | head -5
+  bad "QC162-1 QQ 封面升尺寸行为表驱动失败（swiftc=$SWIFTC162，详见编译/运行输出）"
+  sed 's/^/    QC162-1: /' "$QC162D/err.log" | head -5
+  "$QC162D/qq_test" 2>/dev/null | sed 's/^/    QC162-1: /' | head -5
 fi
-rm -rf "$QC161D"
-# QC161-2 单点锁：纯核心在位且全 App 仅此一
+rm -rf "$QC162D"
+# QC162-2 单点锁：纯核心在位且全 App 仅此一
 # 文件含目标尺寸字面；getter 恰一处接入；纯
 # 核心保持 Foundation-only（无 SwiftUI 混入、
 # 宿主可测性不丢）。
@@ -21593,21 +21593,21 @@ if grep -q 'enum CardCoverURL' "$IMGCORE" \
    && [ "$(grep -l 'T002R800x800' ./*.swift)" = "./MomentImageLoad.swift" ] \
    && [ "$(grep -c '= CardCoverURL.upgradeQQ(raw)' "$BVIEWS")" = 1 ] \
    && ! grep -q 'import SwiftUI' "$IMGCORE"; then
-  ok "QC161-2 QQ 升尺寸单点（纯核心独占字面 + getter 恰一接入 + Foundation-only）"
+  ok "QC162-2 QQ 升尺寸单点（纯核心独占字面 + getter 恰一接入 + Foundation-only）"
 else
-  bad "QC161-2 QQ 升尺寸单点漂移"
+  bad "QC162-2 QQ 升尺寸单点漂移"
 fi
-# QC161-3 同 getter 邻支不动锁：mzstatic 归一
+# QC162-3 同 getter 邻支不动锁：mzstatic 归一
 # （600x600bb）逐字在位——本批只加 QQ 分支、
 # Apple 分支行为零漂移。
 if grep -Fq 'mzstatic.com' "$BVIEWS" \
    && grep -Fq '"600x600bb."' "$BVIEWS"; then
-  ok "QC161-3 mzstatic 归一邻支不动（600x600bb 在位）"
+  ok "QC162-3 mzstatic 归一邻支不动（600x600bb 在位）"
 else
-  bad "QC161-3 mzstatic 归一邻支漂移"
+  bad "QC162-3 mzstatic 归一邻支漂移"
 fi
-echo "[161] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh，用户 2026-11-30 拍板：种子指南换现行版；存量库 guide 与旧种子逐值等价才原地换新、改过/已删绝不碰、版本标记一次性；组号沿革：[160] 已由 0.9.83 组版预留给回收多选 RM 组顺延席位，本组取 [161] GR161，若组版另有安排按撞号先例顺延、锁值/判据不动）"
-# GR161-1 表驱动（抽段独立编译实跑）：纯段
+echo "[163] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh，用户 2026-11-30 拍板：种子指南换现行版；存量库 guide 与旧种子逐值等价才原地换新、改过/已删绝不碰、版本标记一次性；组号沿革：本组在线内自编 [161] GR161，0.9.83 组版按合流序顺延改判 [163] GR163（[160] 归回收页多选线 RM160），锁值/判据不动）"
+# GR163-1 表驱动（抽段独立编译实跑）：纯段
 # （legacyGuideSeedJson + seedDocValue +
 # canonicalJSONData + guideRefreshVerdict，
 # static 剥离后自包含）+ 现行种子 guide 本体
@@ -21616,8 +21616,8 @@ echo "[161] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh�
 # 御态 + 键序鲁棒（无序重序列化仍判等价）+
 # 内容基线（旧 5 块 / 新 15 块、关键行为词、
 # 过期词不在新版）。
-GR161D=$(mktemp -d)
-python3 - "$LIBRARY" "$GR161D/main.swift" <<'PYEOF'
+GR163D=$(mktemp -d)
+python3 - "$LIBRARY" "$GR163D/main.swift" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 b = src.index("// GUIDE-REFRESH-PURE-BEGIN")
@@ -21700,26 +21700,26 @@ else { print("GUIDE_REFRESH_FAIL \(failures)") }
 '''
 open(sys.argv[2], "w", encoding="utf-8").write(out)
 PYEOF
-SWIFTC161=""
+SWIFTC162=""
 for c161 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
            "$(command -v swiftc 2>/dev/null)"; do
   if [ -n "$c161" ] && [ -x "$c161" ]; then
-    SWIFTC161="$c161"; break
+    SWIFTC162="$c161"; break
   fi
 done
-if [ -n "$SWIFTC161" ] \
-   && "$SWIFTC161" -O -o "$GR161D/gr_test" \
-        "$GR161D/main.swift" 2>"$GR161D/err.log" \
-   && [ "$("$GR161D/gr_test" 2>/dev/null)" = "GUIDE_REFRESH_PASS" ]; then
-  ok "GR161-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→15 块/关键行为词/过期词零残留）"
+if [ -n "$SWIFTC162" ] \
+   && "$SWIFTC162" -O -o "$GR163D/gr_test" \
+        "$GR163D/main.swift" 2>"$GR163D/err.log" \
+   && [ "$("$GR163D/gr_test" 2>/dev/null)" = "GUIDE_REFRESH_PASS" ]; then
+  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→15 块/关键行为词/过期词零残留）"
 else
-  bad "GR161-1 刷新判定表驱动失败（swiftc=$SWIFTC161）"
-  sed 's/^/    GR161-1: /' "$GR161D/err.log" | head -5
-  "$GR161D/gr_test" 2>/dev/null | sed 's/^/    GR161-1: /' | head -5
+  bad "GR163-1 刷新判定表驱动失败（swiftc=$SWIFTC162）"
+  sed 's/^/    GR163-1: /' "$GR163D/err.log" | head -5
+  "$GR163D/gr_test" 2>/dev/null | sed 's/^/    GR163-1: /' | head -5
 fi
-rm -rf "$GR161D"
-# GR161-2..4 静态锁（python 单点）：接线（标记
+rm -rf "$GR163D"
+# GR163-2..4 静态锁（python 单点）：接线（标记
 # 键定义恰一 / forKey 计数 3=门读一 + 落标二 /
 # 执行调用恰一 / load 段序 门→执行→落标 /
 # 首灌段双标同落 / 只读守卫在位）、执行面
@@ -21728,7 +21728,7 @@ rm -rf "$GR161D"
 # Diag 行恰一 / parseStrict 中止面）、纯段
 # 四态字面齐 + 内容锁（新版 guide 关键行为词
 # 与过期词负断言 / 旧参照真实性 / welcome 未动）。
-GR161OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+GR163OUT=$(python3 - "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -21820,17 +21820,17 @@ if "点右上角 + 新建一篇" not in welcome_part \
         or "所有修改自动保存" not in welcome_part:
     problems.append("welcome drifted")
 if problems:
-    print("GR161 FAIL: " + "; ".join(problems))
+    print("GR163 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("GR161 OK")
+print("GR163 OK")
 PYEOF
 )
-if [ "$GR161OUT" = "GR161 OK" ]; then
-  ok "GR161-2 刷新接线（标记键恰一 + forKey 3 + load 段序 门→执行→落标 + 首灌双标 + 只读守卫）"
-  ok "GR161-3 刷新执行面（待删同判 absent + raw 为底只换 doc/updatedAt + 标题/置顶/创建时间零写 + Diag 恰一 + 解析中止面）"
-  ok "GR161-4 内容锁（四态字面齐 + 新版关键行为词在位/过期词零残留 + 旧参照真实 + welcome 未动）"
+if [ "$GR163OUT" = "GR163 OK" ]; then
+  ok "GR163-2 刷新接线（标记键恰一 + forKey 3 + load 段序 门→执行→落标 + 首灌双标 + 只读守卫）"
+  ok "GR163-3 刷新执行面（待删同判 absent + raw 为底只换 doc/updatedAt + 标题/置顶/创建时间零写 + Diag 恰一 + 解析中止面）"
+  ok "GR163-4 内容锁（四态字面齐 + 新版关键行为词在位/过期词零残留 + 旧参照真实 + welcome 未动）"
 else
-  bad "GR161 静态锁漂移：$GR161OUT"
+  bad "GR163 静态锁漂移：$GR163OUT"
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
@@ -21838,4 +21838,4 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163])"; else echo "FAIL"; exit 1; fi

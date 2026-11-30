@@ -13,7 +13,7 @@
 - 对回收页、加图门禁、三指撤销/重做与快捷条、头像长按、现行设置结构、图片页缩放/GIF、双栏只字未提。
 
 ### welcome 篇（普查，无过期，不改）
-「点右上角 + 新建一篇，或点开这篇直接改。所有修改自动保存。」——逐项仍与现行行为一致，按任务口径不动（GR161-4 锁其原文在位）。
+「点右上角 + 新建一篇，或点开这篇直接改。所有修改自动保存。」——逐项仍与现行行为一致，按任务口径不动（GR163-4 锁其原文在位）。
 
 ### 种子语言机制（照现行办）
 原生种子恒为 zh 单份（guide/welcome/demo 皆然），不随 App 语言变——新版指南沿此机制仍为 zh 单份，不另立多语种子面。
@@ -53,24 +53,24 @@ Web 种子 guide 在 `rust/apps/web/src/main.rs` 的 `sample_data_at`（id `demo
 
 ## 四、verify 改判账
 
-- **新组 [161] GR161**（组号沿革：[160] 已由 0.9.82 组版收口预留给回收多选 RM 组顺延席位，本组取 [161]；若组版另有安排按撞号先例顺延、锁值/判据不动）：
-  - GR161-1 表驱动（RC158 同形抽段独立编译实跑）：纯段 + 现行种子 guide 本体喂入——三态 + current + 键序鲁棒 + 内容基线（旧 5 块/新 15 块、关键行为词齐、过期词零残留、新旧规范不等价）；
-  - GR161-2 接线锁：标记键定义恰一、`forKey: Self.guideRefreshKey` 恰 3（门读一 + 落标二）、执行调用恰一、load 段序（门→执行→落标）、首灌段双标同落、只读守卫在位；
-  - GR161-3 执行面锁：待删同判 absent 判据在位、raw 为底只换 doc/updatedAt、`memo["title"|"pinned"|"createdAt"]` 零写、Diag 行恰一、parseStrict 中止面在位；
-  - GR161-4 内容锁：四态字面齐、新版 guide 关键行为词在位/过期词（含「欢迎来到此刻（原生版）」）零残留、旧参照常量真实性（旧词在参照内在位）、welcome 原文未动。
+- **新组 [163] GR163**（组号沿革：本组在线内自编 [161] GR161；0.9.83 组版按合流序顺延改判 [163] GR163——[160] 归回收多选 RM160、[161] 归 SW161、[162] 归 QC162，锁值/判据不动）：
+  - GR163-1 表驱动（RC158 同形抽段独立编译实跑）：纯段 + 现行种子 guide 本体喂入——三态 + current + 键序鲁棒 + 内容基线（旧 5 块/新 15 块、关键行为词齐、过期词零残留、新旧规范不等价）；
+  - GR163-2 接线锁：标记键定义恰一、`forKey: Self.guideRefreshKey` 恰 3（门读一 + 落标二）、执行调用恰一、load 段序（门→执行→落标）、首灌段双标同落、只读守卫在位；
+  - GR163-3 执行面锁：待删同判 absent 判据在位、raw 为底只换 doc/updatedAt、`memo["title"|"pinned"|"createdAt"]` 零写、Diag 行恰一、parseStrict 中止面在位；
+  - GR163-4 内容锁：四态字面齐、新版 guide 关键行为词在位/过期词（含「欢迎来到此刻（原生版）」）零残留、旧参照常量真实性（旧词在参照内在位）、welcome 原文未动。
 - **I5 CJK 门改判（注沿革）**：首跑新红一条——`legacyGuideSeedJson` 的 CJK 字面量未归类。该门按段归类（seedMemos 声明段内恒归类），参照常量与 seedMemos 同为种子数据字面量（判据参照系、非 UI 文案），故登记其声明段同面归类：新增 `decl_string_span` 助手 + 在 MomentLibrary.swift 面登记 `legacyGuideSeedJson` 段，门头注释同步注沿革。口径不变（段内恒归类、段外不豁免）；该门对本字面量的咬合已由首跑实证（改判前恰红此一条）。
 - **SD97 不动**：seedMemos 段内 `"id":"guide"`/`"id":"welcome"` 各恰一仍成立（参照常量在段外）；demoBackfillKey 落标计数、demoSeedMemos 调用计数均未触。
-- 末行 ALL PASS 清单补 [161]（[160] 待回收多选组合流时由组版对账）。
+- 末行 ALL PASS 清单补 [163]（组版改判后席位）。
 
 ## 五、验证结果
 
-- **verify_ios.sh 本机双跑对账**（本线 vs pristine 1944d80）：基线 940 ✓ / 6 ✗ → 本线 **944 ✓ / 6 ✗**；红集逐字同集（ipa 不存在 / Assets.car / 开屏双 json / 产物语言包 / SG49-4，皆本机无产物环境红）；绿集 diff 恰 +GR161 四条。零新红。
+- **verify_ios.sh 本机双跑对账**（本线 vs pristine 1944d80）：基线 940 ✓ / 6 ✗ → 本线 **944 ✓ / 6 ✗**；红集逐字同集（ipa 不存在 / Assets.car / 开屏双 json / 产物语言包 / SG49-4，皆本机无产物环境红）；绿集 diff 恰 +GR163 四条。零新红。
 - **cargo +1.99.0 test --workspace**：**293 passed / 0 failed**（与基线同数；本线零 Rust 改动，Web 种子金标 `seed_matches_legacy_json_shape` 等全绿）。
 - **verify_rustweb 未跑（不涉入）**：本线零 Web 代码改动（git diff 仅 MomentLibrary.swift + verify_ios.sh），§8 输入不变；Web 种子由 cargo 金标守绿。
 - **swiftc -parse**：MomentLibrary.swift 过（类型级检查随组版 tree 冒烟构建段）。
 - **负对照三件恰红、还原复绿**：
   1. 纯段 verdict 首个 `return "refreshed"` 变异为 skipped-edited → 表驱动恰红 2（untouched->refreshed / keyorder-robust），还原 PASS；
-  2. 执行面回植 `memo["title"]` 写 → GR161 静态锁恰红 `surgical breach`；
+  2. 执行面回植 `memo["title"]` 写 → GR163 静态锁恰红 `surgical breach`；
   3. 新版 guide 标题回植旧词「欢迎来到此刻（原生版）」→ 恰红 `guide stale`。
 
 ## 六、Web 分账
