@@ -194,7 +194,11 @@ enum MediaDecode {
     private static let bgCache:
         NSCache<NSString, BgVisualBox> = {
             let c = NSCache<NSString, BgVisualBox>()
-            c.totalCostLimit = 48 * 1024 * 1024
+            // 上限随解码桶 4096 改判（fix_bg_
+            // bottom_band_5）：单张派生物成本
+            // 4096×3072×4 ≈ 50MB，48MB 旧限会
+            // 让大图派生物入缓存即被逐。
+            c.totalCostLimit = 80 * 1024 * 1024
             return c
         }()
 
@@ -241,7 +245,9 @@ enum MediaDecode {
             decodeGate.wait()
         }
         decodeGate.unlock()
-        let shown = blurredImage(plain) ?? plain
+        let effR = effectiveBlurRadius(for: plain)
+        let shown = blurredImage(plain, radius: effR)
+            ?? plain
         let lum = StatusBarPixel
             .imageLuminance(shown) ?? 0.5
         let visual = BgVisual(image: shown,
@@ -261,7 +267,7 @@ enum MediaDecode {
             .info,
             "BGVEIL lum="
             + String(format: "%.3f", lum)
-            + " r=\(Int(BgVeilPolicy.blurRadius))"
+            + " r=\(Int(effR.rounded()))"
             + " aL=" + String(format: "%.2f",
                 BgVeilPolicy.veilAlpha(
                     luminance: lum, dark: false))
@@ -289,8 +295,27 @@ enum MediaDecode {
     private static let ciContext = CIContext(
         options: [.useSoftwareRenderer: false])
 
+    /// 有效模糊半径（fix_bg_bottom_band_5）：
+    /// 锚半径（BgVeilPolicy.blurRadius @ 参考
+    /// 长边 2800）按解码图实际长边缩放——渲染
+    /// 柔化量不随解码桶（现行 4096）漂移、与
+    /// 0.9.85 定档等价。
+    static func effectiveBlurRadius(
+        for image: UIImage) -> CGFloat {
+        let longSide = Double(
+            max(image.size.width, image.size.height)
+            * image.scale)
+        guard longSide > 0 else {
+            return backgroundBlurRadius
+        }
+        return backgroundBlurRadius * CGFloat(
+            longSide / BgVeilPolicy
+                .blurReferenceLongSide)
+    }
+
     private static func blurredImage(
-        _ image: UIImage) -> UIImage? {
+        _ image: UIImage, radius: CGFloat)
+        -> UIImage? {
         guard image.imageOrientation == .up,
               let cg = image.cgImage
         else { return nil }
@@ -300,7 +325,7 @@ enum MediaDecode {
         else { return nil }
         filter.setValue(ci.clampedToExtent(),
                         forKey: kCIInputImageKey)
-        filter.setValue(backgroundBlurRadius,
+        filter.setValue(radius,
                         forKey: kCIInputRadiusKey)
         guard let out = filter.outputImage,
               let ocg = ciContext.createCGImage(
