@@ -684,12 +684,17 @@ struct BlockTextView: UIViewRepresentable {
     /// claim 行记 ok/入窗位），成功才清旗并走原落
     /// 点/计时收口；失败不清旗、下一主线程回合有
     /// 界重试（总尝试 ≤3），耗尽才清旗并记 ok=0。
+    /// 入窗门（fix_math_render_chain，与 consume-
+    /// FocusRequest 同点同口径）：未入窗不投递、
+    /// 不计尝试——交付由入窗钩这一因果事件驱动，
+    /// 不把有界尝试烧在构造上必败的拍上。
     private func claimInitialFocus(_ tv: UITextView,
                                    ed: EditorModel) {
         if tv.isFirstResponder {
             ed.wantsInitialFocus = false
             return
         }
+        guard tv.window != nil else { return }
         let ok = tv.becomeFirstResponder()
         if ok {
             ed.wantsInitialFocus = false
@@ -748,6 +753,16 @@ struct BlockTextView: UIViewRepresentable {
     /// （≤3，含入窗钩的因果重试面）；耗尽才清
     /// 请求并记 ok=0 定账，不留无声失败。首试
     /// 成功（常态）时落点/清账与旧形态逐字同。
+    /// 入窗门（fix_math_render_chain）：0.9.87
+    /// 真机账显示认领恒呈 ok=0/ok=0/ok=1 try=3
+    /// ——前两拍烧在尚未入窗的视图上（未入窗的
+    /// becomeFirstResponder 构造上不可能成功），
+    /// 交付实际靠重试兜底碰运气。现以入窗为投
+    /// 递的构造前提：未入窗即留账返回（请求不
+    /// 清、尝试不计、不记行），交付由 didMoveTo-
+    /// Window 钩（attemptPendingFocusClaim）这
+    /// 一因果事件驱动；入窗后的真失败仍走下方
+    /// 有界重试，try 计数自此只计真投递。
     private func consumeFocusRequest(
         _ tv: UITextView, ed: EditorModel,
         coordinator: Coordinator) {
@@ -755,6 +770,7 @@ struct BlockTextView: UIViewRepresentable {
             coordinator.focusClaimFor = block.id
             coordinator.focusClaimAttempts = 0
         }
+        guard tv.window != nil else { return }
         let ok = tv.becomeFirstResponder()
         coordinator.focusClaimAttempts += 1
         let attempt = coordinator.focusClaimAttempts
@@ -890,6 +906,19 @@ struct BlockTextView: UIViewRepresentable {
                 parent.reloadContent(tv)
             }
             if parent.editor?.editingBlockId == parent.block.id {
+                // MD 段落的编辑→预览迁移记行
+                // （fix_math_render_chain）：Done/
+                // 失焦后「完全没有渲染效果」的定
+                // 界面——本行与 BlockRow 的 EDIT
+                // md branch 行成对，前者在而后者
+                // 不至 = 行重评断、本行缺失 = 失
+                // 焦链未达。仅 MD 段落记（常态段
+                // 落不入账、噪音有界）。
+                if parent.editor?.mdKind(
+                    for: parent.block) != "none" {
+                    DiagLog.shared.log(.info,
+                        "EDIT md leave \(parent.block.id)")
+                }
                 parent.editor?.editingBlockId = nil
                 // 失焦转预览时点补尾随空段（Web 口径）。
                 parent.editor?.materializeMdTrails()

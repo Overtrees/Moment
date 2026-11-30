@@ -232,8 +232,35 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
         if tv.attributedText != attr {
+            // 附件数变化记行（fix_math_render_
+            // chain）：公式快照就绪后占位串 →
+            // 附件串的换入在此兑现——本行在 =
+            // 渲染图真达文本视图（与 store 的
+            // ready 行成对，分清「图已生成」与
+            // 「图已上屏」）。仅附件数变化时记
+            // （普通文本组恒 0→0 不入账）。
+            let oldN = Self.attachmentCount(
+                tv.attributedText)
+            let newN = Self.attachmentCount(attr)
+            if oldN != newN {
+                DiagLog.shared.log(.info,
+                    "MD textgroup attach "
+                    + "\(oldN)->\(newN)")
+            }
             tv.attributedText = attr
         }
+    }
+
+    private static func attachmentCount(
+        _ s: NSAttributedString) -> Int {
+        var n = 0
+        s.enumerateAttribute(
+            .attachment,
+            in: NSRange(location: 0, length: s.length),
+            options: []) { v, _, _ in
+            if v != nil { n += 1 }
+        }
+        return n
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize,
@@ -881,6 +908,12 @@ struct MdCalloutView: View {
 /// 经 @Published version 通知预览面重渲（MdSegs-
 /// View 观察 shared）。失败 = FFI 空串或量测/快
 /// 照失败 → 调用方回退红色原码（.math-source）。
+/// 判读面（fix_math_render_chain）：请求/就绪/
+/// 失败逐键记行（MATH inline queued/ready/
+/// failed reason=*），在飞作业带 6s 看门狗
+/// （timeout 记行 + 强制失败收口，防回调丢失
+/// 的静默停滞）；peek 为无副作用读态面，供
+/// 行面/场景判读「未请求/在飞/终态」。
 /// S13 附着点：公式预热 guard 步名 OpsStep
 /// .mathPreheat 已登记——现无预热调用（entry 懒
 /// 加载、webview 首用才建）；将来新增预热必须先
@@ -902,19 +935,63 @@ final class MathImageStore: NSObject, ObservableObject,
     private var busy = false
     private var webView: WKWebView?
     private var currentKey: String?
+    private var currentTex: String?
+    /// 在飞作业看门狗（fix_math_render_chain）：
+    /// 导航回调/量测/快照任一环丢失回调时旧形
+    /// 态 busy 永置、队列永堵、公式恒占位且无
+    /// 任何记行（静默停滞）。看门狗到点强制收
+    /// 口为失败终态 + 记行，停滞从不可见变可
+    /// 判读；成功路在 finishCurrent 内取消，行
+    /// 为逐值不变。
+    private var jobWatchdog: DispatchWorkItem?
+
+    /// 缓存键单源（entry/peek 共用）：(字号×2,
+    /// 明暗, tex)。
+    static func cacheKey(tex: String,
+                         fontSize: CGFloat,
+                         dark: Bool) -> String {
+        "\(Int(fontSize * 2))|\(dark ? 1 : 0)|\(tex)"
+    }
 
     func entry(tex: String, fontSize: CGFloat) -> Entry {
         let dark = UITraitCollection.current
             .userInterfaceStyle == .dark
-        let key = "\(Int(fontSize * 2))|\(dark ? 1 : 0)|\(tex)"
+        let key = Self.cacheKey(tex: tex,
+                                fontSize: fontSize,
+                                dark: dark)
         if let e = entries[key] { return e }
         if currentKey != key
             && !queue.contains(where: { $0.key == key }) {
             queue.append((key: key, tex: tex,
                           size: fontSize, dark: dark))
+            // 请求记行（fix_math_render_chain）：
+            // 每键每进程恰一行（入队分支唯一），
+            // 与 ready/failed 行成链判读。
+            DiagLog.shared.log(.info,
+                "MATH inline queued '\(tex)'")
             pump()
         }
         return .pending
+    }
+
+    /// 无副作用判读（fix_math_render_chain）：
+    /// 只读缓存/在飞态，绝不入队——行面 math
+    /// 状态与场景据此读态而不改态（读态若触
+    /// 发请求会掩盖「预览从未请求」这一断点
+    /// 形态）。未请求过回 nil。
+    func peek(tex: String, fontSize: CGFloat)
+        -> Entry? {
+        let dark = UITraitCollection.current
+            .userInterfaceStyle == .dark
+        let key = Self.cacheKey(tex: tex,
+                                fontSize: fontSize,
+                                dark: dark)
+        if let e = entries[key] { return e }
+        if currentKey == key
+            || queue.contains(where: { $0.key == key }) {
+            return .pending
+        }
+        return nil
     }
 
     private func pump() {
@@ -923,20 +1000,35 @@ final class MathImageStore: NSObject, ObservableObject,
         let ml = renderMathml(tex: job.tex, display: false)
         guard !ml.isEmpty else {
             entries[job.key] = .failed
-            DiagLog.shared.logOnce(
-                "math-inline-fail:\(job.key)", .warn,
-                "MATH inline render failed '\(job.tex)'")
+            DiagLog.shared.log(.warn,
+                "MATH inline failed '\(job.tex)' "
+                + "reason=ffi")
             version += 1
             pump()
             return
         }
         busy = true
         currentKey = job.key
+        currentTex = job.tex
         let wv = ensureWebView()
         wv.overrideUserInterfaceStyle = job.dark
             ? .dark : .light
         wv.loadHTMLString(Self.html(ml, size: job.size),
                           baseURL: nil)
+        // 看门狗：6s 未收口 = 某环回调丢失，强
+        // 制失败收口（见 jobWatchdog 头注）。
+        let wd = DispatchWorkItem { [weak self] in
+            guard let self, self.busy,
+                  self.currentKey == job.key else {
+                return
+            }
+            DiagLog.shared.log(.warn,
+                "MATH inline timeout '\(job.tex)'")
+            self.finishCurrent(nil, reason: "timeout")
+        }
+        jobWatchdog = wd
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 6, execute: wd)
     }
 
     private func ensureWebView() -> WKWebView {
@@ -974,17 +1066,37 @@ final class MathImageStore: NSObject, ObservableObject,
         """
     }
 
-    private func finishCurrent(_ entry: Entry?) {
+    /// 作业收口单点：终态入缓存 + 记行（ready
+    /// 记尺寸/下沉、failed 记 reason）+ 看门狗
+    /// 取消 + version 发布 + 泵下一件。reason
+    /// 只在失败时有意义（ffi 在 pump 内直记、
+    /// 不经本点；measure/snapshot/nav/timeout
+    /// 经本点）。
+    private func finishCurrent(_ entry: Entry?,
+                               reason: String = "snapshot") {
         guard let key = currentKey else { return }
+        jobWatchdog?.cancel()
+        jobWatchdog = nil
+        let tex = currentTex ?? ""
         entries[key] = entry ?? .failed
-        if entry == nil {
-            DiagLog.shared.logOnce(
-                "math-inline-fail:\(key)", .warn,
-                "MATH inline snapshot failed")
+        switch entry {
+        case .ready(let img, let descent):
+            DiagLog.shared.log(.info,
+                "MATH inline ready '\(tex)' "
+                + "\(Int(img.size.width))x"
+                + "\(Int(img.size.height)) "
+                + "d=\(String(format: "%.1f", descent))")
+        case .failed, nil:
+            DiagLog.shared.log(.warn,
+                "MATH inline failed '\(tex)' "
+                + "reason=\(reason)")
+        case .pending:
+            break
         }
         version += 1
         busy = false
         currentKey = nil
+        currentTex = nil
         pump()
     }
 
@@ -1015,7 +1127,7 @@ final class MathImageStore: NSObject, ObservableObject,
                   let w = num(d, "w"), let h = num(d, "h"),
                   let base = num(d, "base"),
                   w > 0, h > 0 else {
-                self.finishCurrent(nil)
+                self.finishCurrent(nil, reason: "measure")
                 return
             }
             let descent = min(max(h - base, 0), h)
@@ -1037,14 +1149,14 @@ final class MathImageStore: NSObject, ObservableObject,
     func webView(_ webView: WKWebView,
                  didFail navigation: WKNavigation!,
                  withError error: Error) {
-        finishCurrent(nil)
+        finishCurrent(nil, reason: "nav")
     }
 
     func webView(_ webView: WKWebView,
                  didFailProvisionalNavigation
                      navigation: WKNavigation!,
                  withError error: Error) {
-        finishCurrent(nil)
+        finishCurrent(nil, reason: "nav")
     }
 }
 
