@@ -2885,6 +2885,65 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§45 斜杠菜单标题图标梯度锁（fix_slash_menu_new_items，2026-11-30 用户裁定：标题 1/2/3 图标按编辑器标题字号梯度 28/23/20 绕 viewBox 中心成比例缩放、单调递减肉眼可辨；原生同口径见 verify_ios [166] SL166）"
+python3 - <<'PYEOF'
+import re, sys
+src = open("rust/apps/web/src/icons.rs", encoding="utf-8").read()
+fail = 0
+def bad(msg):
+    global fail
+    fail = 1
+    print("✗ §45 " + msg)
+def glyph(name):
+    m = re.search(r'"%s" => "([^"]+)"' % name, src)
+    return m.group(1) if m else None
+def bbox(d):
+    # 三字形仅用 M/v/h 命令（一段可含多令，如 M17 7v10）：
+    # 逐命令分词走点算包围盒。
+    xs, ys = [], []
+    x = y = 0.0
+    for seg in d.split("|"):
+        for cmd, argstr in re.findall(r"([A-Za-z])([^A-Za-z]*)", seg):
+            nums = [float(t) for t in
+                    re.findall(r"-?\d+\.?\d*", argstr)]
+            if cmd == "M":
+                x, y = nums[0], nums[1]
+            elif cmd == "v":
+                y += nums[0]
+            elif cmd == "h":
+                x += nums[0]
+            else:
+                return None
+            xs.append(x); ys.append(y)
+    return (max(xs) - min(xs), max(ys) - min(ys))
+p1, p2, p3 = glyph("heading"), glyph("heading2"), glyph("heading3")
+if not all([p1, p2, p3]):
+    bad("标题三图标路径缺失")
+else:
+    # 梯度顶（H1）为原版原形、逐字不动（负对照：锚点不漂）。
+    if p1 != "M5 5v14|M19 5v14|M5 12h14|M5 19h8":
+        bad("heading 路径漂移（梯度顶须为原形）")
+    if len({p1, p2, p3}) != 3:
+        bad("三路径未互不相同")
+    b1, b2, b3 = bbox(p1), bbox(p2), bbox(p3)
+    if None in (b1, b2, b3):
+        bad("路径含 M/v/h 外命令，包围盒口径不适用")
+    else:
+        for i, (a, b) in enumerate([(b1, b2), (b2, b3)]):
+            if not (a[0] > b[0] and a[1] > b[1]):
+                bad("包围盒非单调递减（第 %d 步）" % (i + 1))
+        for got, want, tag in [(b2[0] / b1[0], 23 / 28, "H2 宽比"),
+                               (b3[0] / b1[0], 20 / 28, "H3 宽比"),
+                               (b2[1] / b1[1], 23 / 28, "H2 高比"),
+                               (b3[1] / b1[1], 20 / 28, "H3 高比")]:
+            if abs(got - want) > 0.02:
+                bad("%s %0.3f 与梯度比 %0.3f 不符" % (tag, got, want))
+if not fail:
+    print("✓ §45 标题图标梯度（H1 原形锚定 + 包围盒单调递减 + 宽高比合 23/28、20/28）")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -31,6 +31,26 @@ struct SlashCmd {
     var group: Int  // 0 基础、1 媒体
     var kw: String
     var py: String
+
+    /// 斜杠行图标相对字号（标题梯度派生单点）：标题三
+    /// 项共用同一 textformat.size 字形，此前与全表同号
+    /// 渲染、三档无别。按编辑器标题字号梯度成比例——
+    /// Marks.headingPointSize(level) / 28（梯度顶即 H1
+    /// 本值）：H1 恒 1（与其余行同大）、H2 = 23/28、
+    /// H3 = 20/28，单调递减且相邻差 ≥ 2.5pt（以行标准
+    /// 字号 20–24 计），肉眼可辨。其余命令恒 1。消费
+    /// 面（slashRow）只乘此值、不写档位数字。
+    var iconScale: CGFloat {
+        switch act {
+        case "heading1":
+            return Marks.headingPointSize(level: 1) / 28
+        case "heading2":
+            return Marks.headingPointSize(level: 2) / 28
+        case "heading3":
+            return Marks.headingPointSize(level: 3) / 28
+        default: return 1
+        }
+    }
 }
 
 enum SlashCmds {
@@ -3619,11 +3639,16 @@ final class EditorModel: ObservableObject {
                 insertRun(b, at: at, run: ["text": "==文字=="])
                 pendingCaretOffset = at + 6
             } else if act == "mathInline" {
-                // 无选区口径与高亮一致：字面标记 + 占
-                // 位「文字」、光标落其后（既有无选区口
-                // 径无「空标记光标居中」先例）。
-                insertRun(b, at: at, run: ["text": "$文字$"])
-                pendingCaretOffset = at + 4
+                // 无选区占位不用「文字」：core 内容启
+                // 发式（mathml looks_like_math_expr-
+                // ession）只认数学形态内容，CJK 占位
+                // 过不了门控——段落不入 MD 预览、插
+                // 入如无操作（与高亮 ==文字== 占位即
+                // 渲染分叉）。单个 ASCII 字母恒过门
+                // 控，$x$ 插入即渲染、光标落其后（与
+                // 高亮占位同落点口径）。
+                insertRun(b, at: at, run: ["text": "$x$"])
+                pendingCaretOffset = at + 3
             } else {
                 insertRun(b, at: at,
                           run: ["text": "文字", act: true])

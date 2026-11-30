@@ -2582,6 +2582,40 @@ fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
             i = if j < n { j + 1 } else { j };
             continue;
         }
+        // 块级公式围栏（$$ 独占行成对）：与代码围栏同层
+        // 原子消费。此前 $$ 围栏对只经段落收集 + 整段
+        // split_math 单式匹配成块，围栏内含空行时段落
+        // 收集按空行断段、围栏对被撕成字面 $$ 段——斜
+        // 杠公式块的产出形 $$\n\n$$ 正中此形态，含空行
+        // 的多行公式同病。接管条件钉死：整段围栏文本
+        // 经 split_math 恰切成单个 display 公式段才成
+        // Math 块；未闭合 / 段内另有公式外内容时不接
+        // 管、落回段落原路（与此前行为逐字一致）。
+        if line.trim() == "$$" {
+            let mut j = i + 1;
+            let mut close = None;
+            while j < n {
+                if lines[j].trim() == "$$" {
+                    close = Some(j);
+                    break;
+                }
+                j += 1;
+            }
+            if let Some(cl) = close {
+                let joined = lines[i..=cl].join("\n");
+                if let [MathSegment::Math {
+                    tex,
+                    display: true,
+                }] = split_math(&joined).as_slice()
+                {
+                    blocks.push(MdBlock::Math {
+                        tex: tex.clone(),
+                    });
+                    i = cl + 1;
+                    continue;
+                }
+            }
+        }
         // 引用 / Callout（含懒续行）
         if quote_strip(line).is_some() {
             let mut inner: Vec<String> = Vec::new();
@@ -3040,6 +3074,78 @@ mod md_render_tests {
         assert_eq!(dump("~~~js\nconst a = 1;\n~~~"), "Code(js)[\"const a = 1;\"]");
         assert_eq!(dump("```\n未闭合代码"), "Code(-)[\"未闭合代码\"]");
         assert_eq!(dump("````\na```b\n````"), "Code(-)[\"a```b\"]");
+    }
+
+    #[test]
+    fn math_fence_blank_lines() {
+        // $$ 围栏原子消费（与代码围栏同层）：围栏内空行
+        // 不撕段。斜杠公式块产出形 $$\n\n$$ 修复前被段
+        // 落收集撕成两段字面 $$。
+        assert_eq!(dump("$$\n\n$$"), "MathBlk(\n\n)");
+        assert_eq!(dump("$$\na+b\n\nc+d\n$$"), "MathBlk(\na+b\n\nc+d\n)");
+        assert_eq!(
+            dump("$$\n\n$$\n紧随文字"),
+            "MathBlk(\n\n) | P[T(\"紧随文字\")]"
+        );
+        // 无空行的既有形态逐字不变（整段单式匹配旧路）。
+        assert_eq!(dump("$$\nx^2\n$$"), "MathBlk(\nx^2\n)");
+        assert_eq!(dump("$$x^2$$"), "MathBlk(x^2)");
+        // 负对照：未闭合不接管（落回段落原路、字面呈现）。
+        assert_eq!(
+            dump("$$\n未闭合\n\n后续段落"),
+            "P[T(\"$$\") BR T(\"未闭合\")] | P[T(\"后续段落\")]"
+        );
+        // 负对照：围栏内另有公式外内容（char 级先闭合）
+        // 时不接管——split_math 非单式即回退段落路，呈
+        // 现与修复前逐字一致（段内 display 段 + 字面 $$）。
+        assert_eq!(
+            dump("$$\na $$ b\n\n$$"),
+            "P[M(\na ,true) T(\" b\")] | P[T(\"$$\")]"
+        );
+        // 段中 display 公式仍走段内切分（不被围栏分支吞）。
+        assert_eq!(
+            dump("行内 $$a+b$$ 块式混排"),
+            "P[T(\"行内 \") M(a+b,true) T(\" 块式混排\")]"
+        );
+        // 文档流中前后有段：围栏块居中独立、两段守恒。
+        assert_eq!(
+            dump("普通段落\n\n$$\nE=mc^2\n$$\n\n结尾段落"),
+            "P[T(\"普通段落\")] | MathBlk(\nE=mc^2\n) | P[T(\"结尾段落\")]"
+        );
+    }
+
+    #[test]
+    fn slash_math_placeholder_contract() {
+        // 斜杠行内公式占位契约（原生 applyInlineSlash 依
+        // 赖）：$x$ 恒过内容门控（单 ASCII 字母）→ 插入
+        // 即渲染；$文字$ 不过门控——纯 CJK 文本不算公式
+        // 是防误判的规格边界（与货币式 $5 和 $10 同族判
+        // 定），非缺陷，勿为占位放宽门控。
+        assert_eq!(gate("$x$"), "Rich");
+        assert_eq!(gate("$文字$"), "None");
+        assert_eq!(
+            dump("$x$"),
+            "P[M(x,false)]"
+        );
+        // 选区包裹真实公式同路渲染；包裹纯文本保持字面
+        // （同一门控、非插入路径特判）。
+        assert_eq!(gate("质能方程 $E=mc^2$ 很有名"), "Rich");
+        assert_eq!(gate("选中 $文字$ 保持"), "None");
+        // 门控与原版 looksLikeMathExpression 逐项同规
+        // （2026-11-30 真机截图定界）：纯字母连打不认
+        // （防误判设计、非缺陷，勿放宽——放宽即与原版
+        // 分叉且货币/词形文本误入公式）；含任一运算符/
+        // 数字即认。
+        assert_eq!(gate("$jdjdjdj$"), "None");
+        assert_eq!(gate("$abc$"), "None");
+        assert_eq!(gate("$a-b$"), "Rich");
+        assert_eq!(gate("$3$"), "Rich");
+        // display 公式不经内容门控（原版 preprocess-
+        // Math 同形）：任意非空内容成 Math 块——含 &
+        // 的测试串由此路渲染，& 的转义由 mathml 侧
+        // escape 单点守（escape.rs 既有测 + 下方渲染锁）。
+        assert_eq!(gate("$$&:&:&$$"), "Rich");
+        assert_eq!(dump("$$&:&:&$$"), "MathBlk(&:&:&)");
     }
 
     #[test]

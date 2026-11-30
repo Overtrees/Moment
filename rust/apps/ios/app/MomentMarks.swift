@@ -28,6 +28,15 @@ enum Marks {
     /// EditorView.syncWide 喂入，非双栏置 0。
     static var spreadWidth: CGFloat = 0
 
+    /// 标题字号梯度单点（Web --md-heading 同源）：非双栏
+    /// 基准梯 28 / 23 / 20 / 17（level 1/2/3/4+）。编辑
+    /// 器标题块字号（baseFont）与斜杠菜单标题图标的成
+    /// 比例映射共用此梯，不另立第二份数字。
+    static func headingPointSize(level: Int) -> CGFloat {
+        level <= 1 ? 28 : level == 2 ? 23
+            : level == 3 ? 20 : 17
+    }
+
     static func baseFont(for block: BlockState) -> UIFont {
         switch block.type {
         case "heading":
@@ -44,9 +53,7 @@ enum Marks {
                     ? min(23, max(20, vw * 0.020))
                     : min(20, max(17, vw * 0.017))
             } else {
-                size = block.level <= 1 ? 28
-                    : block.level == 2 ? 23
-                    : block.level == 3 ? 20 : 17
+                size = headingPointSize(level: block.level)
             }
             let style: UIFont.TextStyle = block.level <= 1
                 ? .title1 : block.level == 2 ? .title2 : .title3
