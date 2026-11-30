@@ -18803,7 +18803,39 @@ else
 fi
 
 echo
+echo "[149] 性能/数据四性审计 F10（audit_perf_data_20261130：桥回读在席分叉标 / 前台猝死冲刷补全 / 附件读失败留痕）"
+# PD149-1：notesGet 段含 editorDirty 置键 +
+#   isDiverged 判定（在席未落盘对读方可见）。
+# PD149-2：冲刷触发三源齐备（background 既
+#   有 + terminate + memwarn），同走 saveNow。
+# PD149-3：attachmentData 段抛错留痕
+#   （logErrorOnce + ATTACH 行），try? 吞错
+#   形态零残留。
+NG149=$(awk '/static func notesGet\(/,/^    }/' "$BTOOLS")
+if echo "$NG149" | grep -qF 'payload["editorDirty"] = true' \
+   && echo "$NG149" | grep -qF 'BridgeEditorSeat.isDiverged'; then
+  ok "PD149-1 notes_get 在席分叉标（editorDirty + isDiverged）"
+else
+  bad "PD149-1 notes_get 分叉标缺失"
+fi
+if [ "$(grep -cF 'EDIT flush src=background' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'EDIT flush src=terminate' "$SRC")" = 1 ] \
+   && [ "$(grep -cF 'EDIT flush src=memwarn' "$SRC")" = 1 ]; then
+  ok "PD149-2 冲刷三源齐备（background/terminate/memwarn 同走 saveNow）"
+else
+  bad "PD149-2 冲刷触发源不全"
+fi
+AD149=$(awk '/func attachmentData\(_ id: String\) -> Data \{/,/^    }/' "$LIBRARY")
+if echo "$AD149" | grep -qF 'ATTACH read failed' \
+   && echo "$AD149" | grep -qF 'logErrorOnce' \
+   && ! echo "$AD149" | grep -qF 'try? lib?.attachmentData'; then
+  ok "PD149-3 附件读失败留痕（抛错不再与缺失同形吞没）"
+else
+  bad "PD149-3 附件读失败诚实面漂移"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146][147][148])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146][147][148][149])"; else echo "FAIL"; exit 1; fi

@@ -2011,7 +2011,22 @@ final class Library: ObservableObject {
     }
 
     func attachmentData(_ id: String) -> Data {
-        (try? lib?.attachmentData(id: id)) ?? Data()
+        // 失败诚实（audit_perf_data_20261130
+        // K-4）：旧形态 try? 把 FFI 抛错（库故
+        // 障）与「无此附件」（FFI 以空 Data 表
+        // 达）一并吞成空——故障在消费面伪装成
+        // 图片解码失败、零留痕无从稽考。现抛错
+        // 经 logErrorOnce 留痕（同文去重防刷
+        // 屏），返回值口径不变（仍回空、消费
+        // 面失败形态不动）。
+        do {
+            return try lib?.attachmentData(id: id)
+                ?? Data()
+        } catch {
+            DiagLog.shared.logErrorOnce(
+                "ATTACH read failed id=\(id): \(error)")
+            return Data()
+        }
     }
 
     /// 附件清单文件名表缓存（fid → 真实文件名）：清
