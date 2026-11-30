@@ -23560,6 +23560,82 @@ if grep -q '"STATUSBAR flip surface=' MomentStatusBarEngine.swift \
 else
   bad "SP179-8 状态栏判定面漂移"
 fi
+echo "[180] 行内公式呈现末环根治（fix_math_display_link：0.9.88 真机实报斜杠插入行内公式回车后整行空白、回首页重进仍空白，状态链 leave/parse/queued/ready/branch 全绿——定罪（排除法）：重进冷挂载首帧即同步消费 ready 构建附件串、不经失效传播仍空白 ⇒ 失效链无罪、bounds 有实测值无罪，断点 = 快照图本身无墨：旧产图机制 didFinish 即快照、ready 不验内容，离屏（-4000）未绘制的空白捕获与真图同路 certify 成 ready；根治 = 整机制替换两件：① 产图验证式收口（在窗内底层 alpha 0 承载 + 绘制等待递增重拍 + ink 墨迹验证、ready 只经验证点写入、空白终败 reason=blank 落红码）② 呈现失效下沉承载（Coordinator 直订 store 终态经单点 swap 交付、MdSegsView @ObservedObject 观察链退役删除、表格单元格同得）；留痕 = MD build 构建行 + attach via 分面 + ready ink 入账 + 行面 display 键（活承载实态注册表）；场景升格 = 斜杠路第一优先 + 各路独立门禁 + 重进格 + disp 期望按产品原文（含字面换行、断言侧裁定）；组号沿革：本线自编 [178]，0.9.89 组版在他线已占 [178]/[179]、0.9.90 组版定号顺延 [180]、锁值/判据一字不动）"
+# MD180-1 承载直达交付（机制锁）：Coordina-
+# tor 直订 store $version + via=store 换串 +
+# swap 单点（attributedText 赋值点恰二 =
+# makeUIView 首设 + swap，updateUIView 无自
+# 有赋值）；摘订阅/旁路 swap 即红。
+if grep -q 'func attach(to tv' "$MDVIEWS" \
+   && grep -q '\$version' "$MDVIEWS" \
+   && grep -q 'via: "store"' "$MDVIEWS" \
+   && [ "$(grep -c 'static func swap' "$MDVIEWS")" = 1 ] \
+   && [ "$(grep -c 'tv.attributedText = attr' "$MDVIEWS")" = 2 ]; then
+  ok "MD180-1 承载直达交付（Coordinator 直订 + swap 单点）"
+else
+  bad "MD180-1 直达交付漂移（swap=$(grep -c 'static func swap' "$MDVIEWS") assign=$(grep -c 'tv.attributedText = attr' "$MDVIEWS"))"
+fi
+# MD180-2 旧观察链退役（零残留锁）：MdSegs-
+# View 的 mathStore 观察全文件零残留——观察
+# 链回潮（重加 @ObservedObject）即红。
+if [ "$(grep -c 'mathStore' "$MDVIEWS")" = 0 ]; then
+  ok "MD180-2 MdSegsView 观察链退役零残留"
+else
+  bad "MD180-2 观察链残留（mathStore=$(grep -c 'mathStore' "$MDVIEWS"))"
+fi
+# MD180-3 验证式收口（ink 门）：inkPixels +
+# captureAttempt + blank 记行/reason +
+# ready 行 ink 入账 + 离屏放置代码形（x:
+# -4000）零残留；摘 ink 门或离屏回潮即红。
+if grep -q 'static func inkPixels' "$MDVIEWS" \
+   && grep -q 'func captureAttempt' "$MDVIEWS" \
+   && grep -q 'MATH inline blank' "$MDVIEWS" \
+   && grep -q 'reason: "blank"' "$MDVIEWS" \
+   && grep -q 'ink=\\(ink)' "$MDVIEWS" \
+   && [ "$(grep -c 'x: -4000' "$MDVIEWS")" = 0 ]; then
+  ok "MD180-3 验证式收口（ink 门 + 重拍 + 在窗内承载）"
+else
+  bad "MD180-3 ink 门漂移（x:-4000=$(grep -c 'x: -4000' "$MDVIEWS"))"
+fi
+# MD180-4 呈现判读面：注册表 + 模型读面 +
+# 行面 display 键 + 承载同步点 ≥3（make/
+# update/直达换串）。
+if grep -q 'final class MdDisplayRegistry' "$MDVIEWS" \
+   && grep -q 'func mdDisplaySurfaceState' "$EMODEL" \
+   && grep -q '"display": {' "$EVIEW" \
+   && [ "$(grep -c 'MdDisplayRegistry.shared.sync' "$MDVIEWS")" -ge 3 ]; then
+  ok "MD180-4 display 判读面（注册表 + 行面键 + 同步点）"
+else
+  bad "MD180-4 判读面漂移（sync=$(grep -c 'MdDisplayRegistry.shared.sync' "$MDVIEWS"))"
+fi
+# MD180-5 呈现构建留痕：MD build 构建行 +
+# 步记录 diag 过滤含 MATH/MD 前缀（新留痕
+# 桥读可达）。
+if grep -q 'MD build' "$MDVIEWS" \
+   && grep -q 'logBuildIfMath' "$MDVIEWS" \
+   && grep -q '"MATH "' "$UITEST" \
+   && grep -q '"MD "' "$UITEST"; then
+  ok "MD180-5 MD build 构建行 + 步记录 MATH/MD 可达"
+else
+  bad "MD180-5 构建留痕缺件"
+fi
+# MD180-6 场景独立门禁（序锁 + 结构锁）：
+# continueOnFailure 机制在位、斜杠步先于对
+# 照步、重进格在册、disp 期望按产品原文
+# （含字面换行）、display 断言名在册。
+SL180=$(grep -n 'gated(slashStep())' "$UITEST" | head -1 | cut -d: -f1)
+CT180=$(grep -n 'gated(controlStep())' "$UITEST" | head -1 | cut -d: -f1)
+if grep -q 'continueOnFailure' "$UITEST" \
+   && [ -n "$SL180" ] && [ -n "$CT180" ] \
+   && [ "$SL180" -lt "$CT180" ] \
+   && grep -q 'static func reentryStep' "$UITEST" \
+   && grep -qF '"\n\\frac{a}{b}\n=display"' "$UITEST" \
+   && grep -q 'x_display_attach' "$UITEST" \
+   && grep -q 'reentry_display' "$UITEST"; then
+  ok "MD180-6 场景独立门禁（斜杠第一 + 重进格 + disp 原文期望）"
+else
+  bad "MD180-6 场景结构漂移（slash=$SL180 control=$CT180）"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180])"; else echo "FAIL"; exit 1; fi

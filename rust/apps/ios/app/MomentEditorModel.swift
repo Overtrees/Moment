@@ -1215,6 +1215,27 @@ final class EditorModel: ObservableObject {
         }.joined(separator: ",")
     }
 
+    /// 行面 display 判读（fix_math_display_
+    /// link，editor.blockRow 的 display 状态
+    /// 源）：活承载实际入串的附件合计（MdDis-
+    /// playRegistry，只由承载从其活 UITextView
+    /// 同步）——与 math 键（store 态）成对区分
+    /// 「图已生成」与「图已入串上屏」：math=
+    /// ready 而 display=-/attach:0 = 呈现环
+    /// 断。无活承载（编辑态/未挂载/纯块级公式
+    /// 块）回 "-"。
+    func mdDisplaySurfaceState(for block: BlockState)
+        -> String {
+        guard mdKind(for: block) != "none" else {
+            return "-"
+        }
+        if let n = MdDisplayRegistry.shared
+            .attachTotal(blockId: block.id) {
+            return "attach:\(n)"
+        }
+        return "-"
+    }
+
     private static func mdCollectMathPairs(
         _ node: Any,
         into out: inout [(tex: String, display: Bool)]) {

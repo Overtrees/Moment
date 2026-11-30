@@ -5,6 +5,7 @@
 // + MdSegsView + MdBlockView + MdCalloutView +
 // MathImageStore/MathHeightBox + MdMathView +
 // MdPreviewView 整段迁出。
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
@@ -123,6 +124,15 @@ enum MdRender {
             $0["_link"] != nil || $0["mathTex"] != nil
         }
     }
+
+    /// 段序列是否含行内公式段（承载 store 订阅
+    /// 开关单源：MdSegsView 组与表格单元格共用，
+    /// fix_math_display_link）。
+    static func hasInlineMath(_ segs: [Any]) -> Bool {
+        segs.contains { s in
+            (s as? [String: Any])?["Math"] != nil
+        }
+    }
 }
 
 /// MD 预览内 wiki 点按通道（EditorView 注入、MdSegsView
@@ -179,6 +189,36 @@ struct MdImageView: View {
     }
 }
 
+/// 呈现判读面注册表（fix_math_display_link）：
+/// 块 id → 各活承载的附件数。只由承载从其活
+/// UITextView 的当前 attributedText 同步——
+/// 「图已入串上屏」的唯一实态源（store 态只
+/// 证图已生成、不证行已呈现）。承载拆除时注
+/// 销；行面 display 键与场景据此判读。
+final class MdDisplayRegistry {
+    static let shared = MdDisplayRegistry()
+    private var byBlock: [String: [ObjectIdentifier: Int]] = [:]
+
+    func sync(blockId: String?,
+              token: ObjectIdentifier, attach: Int) {
+        guard let blockId else { return }
+        byBlock[blockId, default: [:]][token] = attach
+    }
+
+    func remove(token: ObjectIdentifier) {
+        for k in Array(byBlock.keys) {
+            byBlock[k]?.removeValue(forKey: token)
+        }
+    }
+
+    /// 块的活承载附件合计；无活承载回 nil。
+    func attachTotal(blockId: String) -> Int? {
+        guard let m = byBlock[blockId], !m.isEmpty
+        else { return nil }
+        return m.values.reduce(0, +)
+    }
+}
+
 /// MD 文本组承载（deepdive_inline_math 定性）：
 /// SwiftUI Text 无 NSTextAttachment 渲染路径，
 /// 行内公式附件穿 Text 必空白——只换承载不动
@@ -188,14 +228,28 @@ struct MdImageView: View {
 /// 布局盒对齐的关键（默认上下 8 + 行片段 5 不
 /// 清会系统性多出偏移）。无链无公式的组关交互
 /// （interactive=false），免吞编辑块长按拾起/
-/// 落焦手势；MathImageStore version 通知经
-/// MdSegsView 的 @ObservedObject 触发 body 重
-/// 估 → updateUIView 换串，不另建通知。
+/// 落焦手势。呈现失效模型（fix_math_display_
+/// link 替换）：旧形态靠 MdSegsView 单点观察
+/// store → SwiftUI 树重演 → updateUIView 换
+/// 串，传播四层任一层不重演即静默失效、且只
+/// 覆盖 MdSegsView 之下的组（表格单元格无观察
+/// 者恒无路）；新形态承载自持失效——含公式组
+/// 的 Coordinator 直订 store 终态、经 math-
+/// Rebuild 重建、由单点 swap 换入，全部消费
+/// 面（段落/引用/列表/表格）同得，MdSegsView
+/// 的 @ObservedObject 已退役删除。
 struct MdTextGroupView: UIViewRepresentable {
     var attr: NSAttributedString
     var interactive: Bool
     var textColor: UIColor = T.textMainUI
     var onOpenURL: (URL) -> OpenURLAction.Result
+    /// 呈现判读面归属块（行面 display 键的数据
+    /// 源）；nil = 不入册（无块归属的组）。
+    var displayBlockId: String? = nil
+    /// store 终态直达重建闭包（以当前输入重跑
+    /// 归因构建）；仅含公式的组传入，非 nil 即
+    /// 订阅 store——Coordinator 据此换串。
+    var mathRebuild: (() -> NSAttributedString)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -219,6 +273,11 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
         tv.attributedText = attr
+        context.coordinator.attach(to: tv, parent: self)
+        MdDisplayRegistry.shared.sync(
+            blockId: displayBlockId,
+            token: ObjectIdentifier(tv),
+            attach: Self.attachmentCount(attr))
         DiagLog.shared.logOnce(
             "md-textgroup-carrier", .info,
             "MD textgroup carrier uitextview")
@@ -231,27 +290,47 @@ struct MdTextGroupView: UIViewRepresentable {
         tv.textColor = textColor
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
-        if tv.attributedText != attr {
-            // 附件数变化记行（fix_math_render_
-            // chain）：公式快照就绪后占位串 →
-            // 附件串的换入在此兑现——本行在 =
-            // 渲染图真达文本视图（与 store 的
-            // ready 行成对，分清「图已生成」与
-            // 「图已上屏」）。仅附件数变化时记
-            // （普通文本组恒 0→0 不入账）。
-            let oldN = Self.attachmentCount(
-                tv.attributedText)
-            let newN = Self.attachmentCount(attr)
-            if oldN != newN {
-                DiagLog.shared.log(.info,
-                    "MD textgroup attach "
-                    + "\(oldN)->\(newN)")
-            }
-            tv.attributedText = attr
-        }
+        Self.swap(tv, to: attr, via: "ui")
+        MdDisplayRegistry.shared.sync(
+            blockId: displayBlockId,
+            token: ObjectIdentifier(tv),
+            attach: Self.attachmentCount(
+                tv.attributedText))
     }
 
-    private static func attachmentCount(
+    static func dismantleUIView(_ tv: UITextView,
+                                coordinator: Coordinator) {
+        coordinator.detach()
+        MdDisplayRegistry.shared.remove(
+            token: ObjectIdentifier(tv))
+    }
+
+    /// 换串单点（fix_math_display_link）：SwiftUI
+    /// 更新路（via=ui）与 store 直达路（via=
+    /// store）共用——不等才换、附件数变化记行
+    /// （公式快照就绪后占位串 → 附件串的换入在
+    /// 此兑现，本行在 = 渲染图真达文本视图，与
+    /// store 的 ready 行成对判读）、普通文本组
+    /// 恒 0→0 不入账。
+    @discardableResult
+    static func swap(_ tv: UITextView,
+                     to attr: NSAttributedString,
+                     via: String) -> Bool {
+        guard tv.attributedText != attr else {
+            return false
+        }
+        let oldN = attachmentCount(tv.attributedText)
+        let newN = attachmentCount(attr)
+        if oldN != newN {
+            DiagLog.shared.log(.info,
+                "MD textgroup attach "
+                + "\(oldN)->\(newN) via=\(via)")
+        }
+        tv.attributedText = attr
+        return true
+    }
+
+    static func attachmentCount(
         _ s: NSAttributedString) -> Int {
         var n = 0
         s.enumerateAttribute(
@@ -276,9 +355,49 @@ struct MdTextGroupView: UIViewRepresentable {
     final class Coordinator: NSObject,
         UITextViewDelegate {
         var parent: MdTextGroupView
+        /// store 终态直达订阅（fix_math_display_
+        /// link）：含公式组在 makeUIView 时建立、
+        /// dismantle 时取消——ready/failed 发布即
+        /// 经单点 swap 换串 + 同步判读面 + 失效
+        /// 布局，不依赖 SwiftUI 观察链重演。
+        private var storeSink: AnyCancellable?
+        private weak var textView: UITextView?
 
         init(parent: MdTextGroupView) {
             self.parent = parent
+        }
+
+        func attach(to tv: UITextView,
+                    parent: MdTextGroupView) {
+            self.parent = parent
+            textView = tv
+            guard parent.mathRebuild != nil else { return }
+            storeSink = MathImageStore.shared.$version
+                .dropFirst()
+                .sink { [weak self] _ in
+                    guard let self,
+                          let tv = self.textView,
+                          let rebuild =
+                            self.parent.mathRebuild
+                    else { return }
+                    if MdTextGroupView.swap(
+                        tv, to: rebuild(), via: "store") {
+                        MdDisplayRegistry.shared.sync(
+                            blockId: self.parent
+                                .displayBlockId,
+                            token: ObjectIdentifier(tv),
+                            attach: MdTextGroupView
+                                .attachmentCount(
+                                    tv.attributedText))
+                        tv.invalidateIntrinsicContentSize()
+                    }
+                }
+        }
+
+        func detach() {
+            storeSink?.cancel()
+            storeSink = nil
+            textView = nil
         }
 
         // 链接点按全由 onOpenURL 闭包接管（wiki
@@ -307,9 +426,10 @@ struct MdSegsView: View {
     var library: Library
     @Environment(\.wikiTap) private var wikiTap
     @Environment(\.openURL) private var openURL
-    // 行内公式快照就绪通知：store 发布后重渲换图。
-    @ObservedObject private var mathStore =
-        MathImageStore.shared
+    // 行内公式就绪交付已下沉承载（Coordinator
+    // 直订 store，fix_math_display_link）——本
+    // 视图不再观察 store，旧 @ObservedObject
+    // 观察链退役删除。
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -328,11 +448,18 @@ struct MdSegsView: View {
                     // 语义：wiki 拦截 → wikiTap、余
                     // 由环境 openURL 执行系统打开
                     // （原 .systemAction 等价）。
+                    let builtAttr = buildGroupAttr(g.segs)
                     MdTextGroupView(
-                        attr: MdRender.attributed(
-                            g.segs, base: base, block: block),
+                        attr: builtAttr,
                         interactive: MdRender.hasInteractive(
                             g.segs),
+                        displayBlockId: block.id,
+                        mathRebuild: MdRender.hasInlineMath(
+                            g.segs)
+                            ? { MdRender.attributed(
+                                g.segs, base: base,
+                                block: block) }
+                            : nil,
                         onOpenURL: { url in
                             if url.scheme == "wiki" {
                                 let t = String(
@@ -357,6 +484,67 @@ struct MdSegsView: View {
         var segs: [Any] = []
         var image: String?
         var math: String?
+    }
+
+    /// 组串构建单点：构建后即记呈现构建行（见
+    /// logBuildIfMath），body 与承载重建闭包同
+    /// 经 MdRender.attributed、口径一致。
+    private func buildGroupAttr(_ segs: [Any])
+        -> NSAttributedString {
+        let attr = MdRender.attributed(
+            segs, base: base, block: block)
+        logBuildIfMath(segs, attr: attr)
+        return attr
+    }
+
+    /// 呈现构建记行（fix_math_display_link 永
+    /// 久留痕）：含公式组每次构建记块 id、各
+    /// Math 段 store 态（构建后 peek）、附件是
+    /// 否入串与首附件 bounds——与 MATH inline
+    /// ready 行（图已生成）、MD textgroup
+    /// attach 行（图已换入）三点成链：ready 有
+    /// 而 build attach=0 = 构建时未就绪（看后
+    /// 续 attach 行）；ready 有、build attach
+    /// 已入串仍不可见 = 图内容问题（查 ready
+    /// 行 ink）。同签名（块+段态+附件数）只记
+    /// 一次，防滚动重演刷爆日志环。
+    private func logBuildIfMath(_ segs: [Any],
+                                attr: NSAttributedString) {
+        let texs: [String] = segs.compactMap { s in
+            ((s as? [String: Any])?["Math"]
+                as? [String: Any])?["tex"] as? String
+        }
+        guard !texs.isEmpty else { return }
+        let states = texs.map { tex -> String in
+            let st: String
+            switch MathImageStore.shared.peek(
+                tex: tex, fontSize: base.pointSize) {
+            case .ready: st = "ready"
+            case .failed: st = "failed"
+            case .pending: st = "pending"
+            case nil: st = "unrequested"
+            }
+            return "\(tex)=\(st)"
+        }
+        let n = MdTextGroupView.attachmentCount(attr)
+        var bounds = "-"
+        attr.enumerateAttribute(
+            .attachment,
+            in: NSRange(location: 0, length: attr.length),
+            options: []) { v, _, stop in
+            if let a = v as? NSTextAttachment {
+                bounds = "\(Int(a.bounds.width))x"
+                    + "\(Int(a.bounds.height))"
+                stop.pointee = true
+            }
+        }
+        DiagLog.shared.logOnce(
+            "mdbuild-\(block.id)-"
+                + "\(states.joined(separator: ","))-a\(n)",
+            .info,
+            "MD build \(block.id) math=["
+                + "\(states.joined(separator: ","))] "
+                + "attach=\(n) bounds=\(bounds)")
     }
 
     private var groups: [Group] {
@@ -656,6 +844,17 @@ struct MdBlockView: View {
                                 interactive:
                                     MdRender.hasInteractive(cell),
                                 textColor: T.quoteTextUI,
+                                displayBlockId: block.id,
+                                mathRebuild: MdRender
+                                    .hasInlineMath(cell)
+                                    ? { MdRender.attributed(
+                                        cell,
+                                        base: Marks.dynFont(
+                                            size: 12,
+                                            weight: .bold),
+                                        block: block,
+                                        baseColor: T.quoteTextUI) }
+                                    : nil,
                                 onOpenURL: { url in
                                     openURL(url)
                                     return .handled
@@ -687,6 +886,15 @@ struct MdBlockView: View {
                                     interactive:
                                         MdRender.hasInteractive(
                                             cell),
+                                    displayBlockId: block.id,
+                                    mathRebuild: MdRender
+                                        .hasInlineMath(cell)
+                                        ? { MdRender.attributed(
+                                            cell,
+                                            base: Marks.dynFont(
+                                                size: 14),
+                                            block: block) }
+                                        : nil,
                                     onOpenURL: { url in
                                         openURL(url)
                                         return .handled
@@ -905,9 +1113,17 @@ struct MdCalloutView: View {
 /// baseline 对齐、其顶边与 math 顶边的差即基线位
 /// 置，下沉量 = 高 − 基线）；按 (字号×2, 明暗,
 /// tex) 缓存、串行单 webview 逐个处理。就绪/失败
-/// 经 @Published version 通知预览面重渲（MdSegs-
-/// View 观察 shared）。失败 = FFI 空串或量测/快
-/// 照失败 → 调用方回退红色原码（.math-source）。
+/// 经 @Published version 发布，承载 Coordinator
+/// 直订交付（见 MdTextGroupView 头注）。收口为
+/// 验证式（fix_math_display_link）：快照须过墨
+/// 迹验证（ink>0）才入 ready——旧形态 didFinish
+/// 即快照、ready 不验内容，离屏未绘制的空白捕
+/// 获与真图同路 certify、整行恒空白且重进不恢
+/// 复（0.9.88 真机定罪）；空白在作业内重拍（绘
+/// 制等待递增、至多 3 次），终败 reason=blank
+/// 落红色原码——ready ⟹ 有墨，构造保证。
+/// 失败 = FFI 空串或量测/快照失败 → 调用方回
+/// 退红色原码（.math-source）。
 /// 判读面（fix_math_render_chain）：请求/就绪/
 /// 失败逐键记行（MATH inline queued/ready/
 /// failed reason=*），在飞作业带 6s 看门狗
@@ -1034,19 +1250,25 @@ final class MathImageStore: NSObject, ObservableObject,
     private func ensureWebView() -> WKWebView {
         if let wv = webView { return wv }
         let wv = WKWebView(frame: CGRect(
-            x: -4000, y: -4000, width: 900, height: 300))
+            x: 0, y: 0, width: 900, height: 300))
         wv.isOpaque = false
         wv.backgroundColor = .clear
         wv.scrollView.isScrollEnabled = false
         wv.navigationDelegate = self
-        // 离屏挂载（快照需要渲染树）：挂关键窗口、移
-        // 出可视区，不入任何页面层级。
+        // 在窗内承载（fix_math_display_link 改
+        // 判）：旧形态移出可视区（-4000,-4000）
+        // ——窗口外图层可被合成器整层剔除、永不
+        // 绘制，快照恒空白。现置关键窗口底层、
+        // alpha 0 且禁交互：图层在窗内正常绘制、
+        // 视觉与命中均无感，不入任何页面层级。
+        wv.alpha = 0
+        wv.isUserInteractionEnabled = false
         let scenes = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
         let win = scenes.flatMap { $0.windows }
             .first(where: { $0.isKeyWindow })
             ?? scenes.flatMap { $0.windows }.first
-        win?.addSubview(wv)
+        win?.insertSubview(wv, at: 0)
         webView = wv
         return wv
     }
@@ -1067,13 +1289,18 @@ final class MathImageStore: NSObject, ObservableObject,
     }
 
     /// 作业收口单点：终态入缓存 + 记行（ready
-    /// 记尺寸/下沉、failed 记 reason）+ 看门狗
-    /// 取消 + version 发布 + 泵下一件。reason
-    /// 只在失败时有意义（ffi 在 pump 内直记、
-    /// 不经本点；measure/snapshot/nav/timeout
-    /// 经本点）。
+    /// 记尺寸/下沉/墨迹、failed 记 reason）+ 看
+    /// 门狗取消 + version 发布 + 泵下一件。
+    /// reason 只在失败时有意义（ffi 在 pump 内
+    /// 直记、不经本点；measure/snapshot/nav/
+    /// timeout/blank 经本点）。ready 只从
+    /// captureAttempt 的墨迹验证点进入（ink>0
+    /// 由该点保证、随行入账）——本点是全仓唯
+    /// 一的 ready 写入点（fix_math_display_
+    /// link 验证式收口，断言 MD178 锁）。
     private func finishCurrent(_ entry: Entry?,
-                               reason: String = "snapshot") {
+                               reason: String = "snapshot",
+                               ink: Int = 0) {
         guard let key = currentKey else { return }
         jobWatchdog?.cancel()
         jobWatchdog = nil
@@ -1085,7 +1312,8 @@ final class MathImageStore: NSObject, ObservableObject,
                 "MATH inline ready '\(tex)' "
                 + "\(Int(img.size.width))x"
                 + "\(Int(img.size.height)) "
-                + "d=\(String(format: "%.1f", descent))")
+                + "d=\(String(format: "%.1f", descent)) "
+                + "ink=\(ink)")
         case .failed, nil:
             DiagLog.shared.log(.warn,
                 "MATH inline failed '\(tex)' "
@@ -1098,6 +1326,83 @@ final class MathImageStore: NSObject, ObservableObject,
         currentKey = nil
         currentTex = nil
         pump()
+    }
+
+    /// 验证式捕获（fix_math_display_link）：did-
+    /// Finish 只保 DOM 就绪、合成绘制未必落图
+    /// ——按次等待递增（0.15/0.4/0.9s，作业看
+    /// 门狗 6s 兜底）后快照并计墨；有墨才经
+    /// finishCurrent 入 ready（ink 随行），无墨
+    /// 记 blank 行重拍，3 次终败 reason=blank。
+    /// 快照本身失败（img=nil）仍走旧 snapshot
+    /// 失败收口、不入重拍（错误形态不同）。
+    private func captureAttempt(_ webView: WKWebView,
+                                key: String,
+                                rect: CGRect,
+                                descent: CGFloat,
+                                attempt: Int) {
+        let waits: [Double] = [0.15, 0.4, 0.9]
+        let wait = waits[min(attempt - 1, waits.count - 1)]
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + wait) { [weak self] in
+            guard let self, self.currentKey == key else {
+                return
+            }
+            let cfg = WKSnapshotConfiguration()
+            cfg.rect = rect
+            webView.takeSnapshot(with: cfg) { img, _ in
+                guard self.currentKey == key else { return }
+                guard let img else {
+                    self.finishCurrent(nil)
+                    return
+                }
+                let ink = Self.inkPixels(img)
+                if ink > 0 {
+                    self.finishCurrent(
+                        .ready(img, descent: descent),
+                        ink: ink)
+                } else if attempt < 3 {
+                    DiagLog.shared.log(.warn,
+                        "MATH inline blank "
+                        + "'\(self.currentTex ?? "")' "
+                        + "try=\(attempt)")
+                    self.captureAttempt(
+                        webView, key: key, rect: rect,
+                        descent: descent,
+                        attempt: attempt + 1)
+                } else {
+                    self.finishCurrent(nil, reason: "blank")
+                }
+            }
+        }
+    }
+
+    /// 墨迹计数：快照不透明像素数（alpha>16，
+    /// 预乘 RGBA 末通道）。ready 的内容证明单
+    /// 点——无墨图不得入 ready（空白呈现从静
+    /// 默终态变为重拍/可见失败）。
+    static func inkPixels(_ img: UIImage) -> Int {
+        guard let cg = img.cgImage else { return 0 }
+        let w = cg.width, h = cg.height
+        guard w > 0, h > 0 else { return 0 }
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(
+            data: &px, width: w, height: h,
+            bitsPerComponent: 8, bytesPerRow: w * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue) else {
+            return 0
+        }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0,
+                                width: w, height: h))
+        var n = 0
+        var i = 3
+        while i < px.count {
+            if px[i] > 16 { n += 1 }
+            i += 4
+        }
+        return n
     }
 
     func webView(_ webView: WKWebView,
@@ -1131,18 +1436,11 @@ final class MathImageStore: NSObject, ObservableObject,
                 return
             }
             let descent = min(max(h - base, 0), h)
-            let cfg = WKSnapshotConfiguration()
-            cfg.rect = CGRect(x: x, y: y, width: w,
-                              height: h)
-            webView.takeSnapshot(with: cfg) { img, _ in
-                guard self.currentKey == key else { return }
-                if let img {
-                    self.finishCurrent(
-                        .ready(img, descent: descent))
-                } else {
-                    self.finishCurrent(nil)
-                }
-            }
+            self.captureAttempt(
+                webView, key: key,
+                rect: CGRect(x: x, y: y, width: w,
+                             height: h),
+                descent: descent, attempt: 1)
         }
     }
 

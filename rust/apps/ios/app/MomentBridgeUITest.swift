@@ -291,6 +291,12 @@ struct UITestStepOutcome {
 struct UITestStep {
     let kind: String
     let label: String
+    /// 失败后续跑（fix_math_display_link）：多
+    /// 路独立门禁场景置 true——单路失败只记首
+    /// 败步、终码仍 step_failed，后续路照跑不
+    /// 被掩盖。默认 false = 旧语义（一步败即
+    /// 止），既有场景逐值不变。
+    var continueOnFailure: Bool = false
     let body: (UITestRunContext,
                @escaping (UITestStepOutcome) -> Void)
         -> Void
@@ -1465,21 +1471,20 @@ final class UITestDriver {
         job: UITestJob, ctx: UITestRunContext,
         steps: [UITestStep], index: Int,
         failedStep: Int?) {
-        if let failedStep {
+        // failedStep 自 fix_math_display_link 起
+        // 为「首败步」累计值：continueOnFailure
+        // 步失败后由此带入后续步、终局仍以它收
+        // step_failed；非续跑步失败仍在完成回调
+        // 内即时收尾（旧语义）。
+        guard index < steps.count else {
             finish(job: job, ctx: ctx,
                    failedStep: failedStep,
                    code: nil, unrestored: nil)
             return
         }
-        guard index < steps.count else {
-            finish(job: job, ctx: ctx,
-                   failedStep: nil,
-                   code: nil, unrestored: nil)
-            return
-        }
         if ctx.drifted() || ctx.timedOut {
             finish(job: job, ctx: ctx,
-                   failedStep: index + 1,
+                   failedStep: failedStep ?? index + 1,
                    code: nil, unrestored: nil)
             return
         }
@@ -1500,6 +1505,10 @@ final class UITestDriver {
                 "diag": ctx.windowEntries()
                     .filter { e in
                         e.text.hasPrefix("EDIT ")
+                            || e.text.hasPrefix(
+                                "MATH ")
+                            || e.text.hasPrefix(
+                                "MD ")
                             || e.text.hasPrefix(
                                 "UITEST ")
                             || e.text.hasPrefix(
@@ -1532,12 +1541,20 @@ final class UITestDriver {
             MomentLiveOps.shared.update(
                 id: job.liveId, step: step.label,
                 done: index + 1, total: steps.count)
+            let firstFailed = failedStep
+                ?? (outcome.ok ? nil : index + 1)
             DispatchQueue.main.async {
-                self.runSteps(
-                    job: job, ctx: ctx, steps: steps,
-                    index: index + 1,
-                    failedStep: outcome.ok
-                        ? nil : index + 1)
+                if !outcome.ok && !step.continueOnFailure {
+                    self.finish(
+                        job: job, ctx: ctx,
+                        failedStep: firstFailed,
+                        code: nil, unrestored: nil)
+                } else {
+                    self.runSteps(
+                        job: job, ctx: ctx, steps: steps,
+                        index: index + 1,
+                        failedStep: firstFailed)
+                }
             }
         }
     }
@@ -3188,6 +3205,15 @@ enum UITestScenarioDoneCapsule {
 // finishEditing / splitBlock / slashApply-
 // Selected），触摸投递与键盘呈现不在证据
 // 面（见目录 grades）。
+// fix_math_display_link 改序与升格：0.9.88
+// 真机实报斜杠路整行空白、且第 2 步一红整
+// 场中止使三路从未被收官门跑到——斜杠路
+// （用户实报路径）升第一优先，三路与对照步
+// 各自独立门禁（continueOnFailure、各自按
+// 文本定位夹具块、单路失败不掩后续路），判
+// 读加呈现末环 display 键（图已入串上屏）
+// 与 MD build 构建行，末尾加重进格（关编
+// 辑器重开、冷挂载同判）。
 
 enum UITestScenarioMathRender {
 
@@ -3284,13 +3310,23 @@ enum UITestScenarioMathRender {
         }
     }
 
+    /// 独立门禁包装：本场景各实步失败不掩后
+    /// 续路（runner 以首败步收 step_failed）。
+    static func gated(_ step: UITestStep)
+        -> UITestStep {
+        var s = step
+        s.continueOnFailure = true
+        return s
+    }
+
     static func steps() -> [UITestStep] {
         [
             UITestShared.openStep(),
-            controlStep(),
-            doneStep(),
-            enterStep(),
-            slashStep(),
+            gated(slashStep()),
+            gated(controlStep()),
+            gated(doneStep()),
+            gated(enterStep()),
+            gated(reentryStep()),
             UITestShared.closeStep(),
         ]
     }
@@ -3324,8 +3360,7 @@ enum UITestScenarioMathRender {
                   let disp = find(
                     "$$\n\\frac{a}{b}\n$$"),
                   let md = find(
-                    "**自检粗体** 与 ==自检高亮=="),
-                  let plain = find("自检普通段落")
+                    "**自检粗体** 与 ==自检高亮==")
             else {
                 out.ok = false
                 out.note = "fixture blocks missing"
@@ -3334,26 +3369,54 @@ enum UITestScenarioMathRender {
             }
             ctx.store["mr.q"] = q.id
             ctx.store["mr.mix"] = mix.id
-            ctx.store["mr.plain"] = plain.id
-            let checks: [(String, String, String,
+            // 块级 tex 键口径（fix_math_display_
+            // link 裁定）：产品全链（core 解析 →
+            // 行面 state）保留原始换行、cacheKey
+            // 单源无分叉，期望按原文构造——此前
+            // 期望手工去换行致本步假红、整场中止。
+            // display 键 = 呈现末环（图已入串上
+            // 屏），与 math 的 store 态成对判读。
+            var checks: [(String, String, String,
                            String)] = [
                 ("q_branch", q.id, "branch",
                  "preview"),
                 ("q_math", q.id, "math", "q=ready"),
+                ("q_display", q.id, "display",
+                 "attach:1"),
                 ("mix_branch", mix.id, "branch",
                  "preview"),
                 ("mix_math", mix.id, "math",
                  "E=mc^2=ready"),
+                ("mix_display", mix.id, "display",
+                 "attach:1"),
                 ("disp_branch", disp.id, "branch",
                  "preview"),
                 ("disp_math", disp.id, "math",
-                 "\\frac{a}{b}=display"),
+                 "\n\\frac{a}{b}\n=display"),
                 ("md_branch", md.id, "branch",
                  "preview"),
                 ("md_math", md.id, "math", "-"),
-                ("plain_branch", plain.id, "branch",
-                 "source"),
             ]
+            if let plain = find("自检普通段落") {
+                ctx.store["mr.plain"] = plain.id
+                checks.append(
+                    ("plain_branch", plain.id,
+                     "branch", "source"))
+            } else if let pid = ctx.store["mr.plain"]
+                        as? String {
+                // 斜杠路已先行（新序第一）：纯文
+                // 本段已被转为 $x$ 公式段，对照面
+                // 改判其未编辑态呈现三键。
+                checks.append(
+                    ("slash_plain_branch", pid,
+                     "branch", "preview"))
+                checks.append(
+                    ("slash_plain_math", pid,
+                     "math", "x=ready"))
+                checks.append(
+                    ("slash_plain_display", pid,
+                     "display", "attach:1"))
+            }
             func run(_ i: Int) {
                 if i >= checks.count {
                     out.ok = out.assertions
@@ -3383,14 +3446,25 @@ enum UITestScenarioMathRender {
             label: "done path: $q$ re-renders") {
             ctx, done in
             var out = UITestStepOutcome()
-            guard let qid = ctx.store["mr.q"]
-                    as? String,
-                  let row = rowEntry(qid) else {
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let qblock = ed.blocks.first(
+                    where: {
+                        $0.type == "paragraph"
+                            && $0.text == "$q$"
+                    }) ?? (ctx.store["mr.q"] as? String)
+                        .flatMap({ id in
+                            ed.blocks.first {
+                                $0.id == id
+                            }
+                        }),
+                  let row = rowEntry(qblock.id) else {
                 out.ok = false
                 out.note = "q row missing"
                 done(out)
                 return
             }
+            let qid = qblock.id
             row.actions["beginMdEdit"]?(nil)
             waitRow(ctx, qid, "branch", "editing") {
                 ok, act in
@@ -3421,9 +3495,18 @@ enum UITestScenarioMathRender {
                                 "q_math_ready", ok3,
                                 "q=ready",
                                 act3 ?? "none"))
-                            out.ok = out.assertions
-                                .allSatisfy { $0.pass }
-                            done(out)
+                            waitRow(ctx, qid,
+                                    "display",
+                                    "attach:1") {
+                                ok4, act4 in
+                                out.assertions.append(a(
+                                    "q_display_attach",
+                                    ok4, "attach:1",
+                                    act4 ?? "none"))
+                                out.ok = out.assertions
+                                    .allSatisfy { $0.pass }
+                                done(out)
+                            }
                         }
                     }
                 }
@@ -3444,16 +3527,24 @@ enum UITestScenarioMathRender {
             var out = UITestStepOutcome()
             guard let ed = UITestShared
                     .seatedEditor(ctx),
-                  let mid = ctx.store["mr.mix"]
-                    as? String,
-                  let row = rowEntry(mid),
                   let block = ed.blocks.first(
-                    where: { $0.id == mid }) else {
+                    where: {
+                        $0.type == "paragraph"
+                            && $0.text
+                                == "自检混排 前文 $E=mc^2$ 后文"
+                    }) ?? (ctx.store["mr.mix"] as? String)
+                        .flatMap({ id in
+                            ed.blocks.first {
+                                $0.id == id
+                            }
+                        }),
+                  let row = rowEntry(block.id) else {
                 out.ok = false
                 out.note = "mix row/block missing"
                 done(out)
                 return
             }
+            let mid = block.id
             row.actions["beginMdEdit"]?(nil)
             waitRow(ctx, mid, "branch", "editing") {
                 ok, act in
@@ -3509,9 +3600,18 @@ enum UITestScenarioMathRender {
                                 "mix_math_ready", ok3,
                                 "E=mc^2=ready",
                                 act3 ?? "none"))
-                            out.ok = out.assertions
-                                .allSatisfy { $0.pass }
-                            done(out)
+                            waitRow(ctx, mid,
+                                    "display",
+                                    "attach:1") {
+                                ok4, act4 in
+                                out.assertions.append(a(
+                                    "mix_display_attach",
+                                    ok4, "attach:1",
+                                    act4 ?? "none"))
+                                out.ok = out.assertions
+                                    .allSatisfy { $0.pass }
+                                done(out)
+                            }
                         }
                     }
                 }
@@ -3519,12 +3619,15 @@ enum UITestScenarioMathRender {
         }
     }
 
-    /// 斜杠路：纯文本段入编辑 → 喂 "/inline"
-    /// 选中 mathInline → applySelected 插入
-    /// $x$ 占位 → Done → 迁移三行序 + 公式
-    /// ready + 本路首渲记行三件（queued /
-    /// ready / attach 换入；tex=x 与夹具其余
-    /// 段错开、记行必为本路首发）。
+    /// 斜杠路（第一优先，用户实报路径）：纯
+    /// 文本段（自按文本定位）入编辑 → 喂
+    /// "/inline" 选中 mathInline → apply-
+    /// Selected 插入 $x$ 占位 → Done → 迁移
+    /// 三行序 + 公式 ready + 呈现末环
+    /// display attach:1 + 本路首渲记行（queued
+    /// / ready / attach 换入 / MD build 构建
+    /// 行）与 ready ≤ attach 时序；tex=x 与夹
+    /// 具其余段错开、记行必为本路首发。
     static func slashStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -3533,16 +3636,19 @@ enum UITestScenarioMathRender {
             var out = UITestStepOutcome()
             guard let ed = UITestShared
                     .seatedEditor(ctx),
-                  let pid = ctx.store["mr.plain"]
-                    as? String,
-                  let row = rowEntry(pid),
                   let block = ed.blocks.first(
-                    where: { $0.id == pid }) else {
+                    where: {
+                        $0.type == "paragraph"
+                            && $0.text == "自检普通段落"
+                    }),
+                  let row = rowEntry(block.id) else {
                 out.ok = false
                 out.note = "plain row/block missing"
                 done(out)
                 return
             }
+            let pid = block.id
+            ctx.store["mr.plain"] = pid
             row.actions["beginMdEdit"]?(nil)
             waitRow(ctx, pid, "branch", "editing") {
                 ok, act in
@@ -3596,6 +3702,14 @@ enum UITestScenarioMathRender {
                                     "x_math_ready", ok3,
                                     "x=ready",
                                     act3 ?? "none"))
+                                waitRow(ctx, pid,
+                                        "display",
+                                        "attach:1") {
+                                    ok4, act4 in
+                                out.assertions.append(a(
+                                    "x_display_attach",
+                                    ok4, "attach:1",
+                                    act4 ?? "none"))
                                 let w = ctx
                                     .windowEntries()
                                 let queued = w.filter {
@@ -3634,15 +3748,125 @@ enum UITestScenarioMathRender {
                                         + "attach 0->1 x1",
                                     attach.first?.text
                                         ?? "none"))
+                                if let r = ready.first,
+                                   let at = attach.first {
+                                    out.assertions.append(a(
+                                        "x_ready_before_attach",
+                                        r.ts <= at.ts,
+                                        "ready <= attach",
+                                        "ready=\(r.ts) "
+                                            + "attach="
+                                            + "\(at.ts)"))
+                                }
+                                let build = w.filter {
+                                    $0.text.contains(
+                                        "MD build \(pid)")
+                                }
+                                out.assertions.append(a(
+                                    "x_build_logged",
+                                    !build.isEmpty,
+                                    "MD build \(pid) x1",
+                                    build.first?.text
+                                        ?? "none"))
                                 out.ok = out
                                     .assertions
                                     .allSatisfy {
                                         $0.pass
                                     }
                                 done(out)
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /// 重进格（fix_math_display_link，用户实
+    /// 报「即时回到首页再进来也是看不到」）：
+    /// 斜杠路后关编辑器 → 重开同一夹具 →
+    /// 斜杠块在全新挂载下仍 preview + ready
+    /// + display attach:1——冷挂载路与编辑翻
+    /// 转路同判，结构性呈现失效在此格现形。
+    static func reentryStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "reentry: slash block "
+                + "still renders") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let pid = ctx.store["mr.plain"]
+                    as? String else {
+                out.ok = false
+                out.note = "slash block id missing"
+                done(out)
+                return
+            }
+            BridgeNavigationChannel.shared
+                .requestClose { result in
+                switch result {
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "reentry close "
+                        + "rejected code=\(e.code)"
+                    done(out)
+                case .success:
+                    ctx.expectSeat = false
+                    BridgeNavigationChannel.shared
+                        .requestOpen(
+                            memoId: ctx.fixtureId) {
+                            result2 in
+                            switch result2 {
+                            case .failure(let e):
+                                out.ok = false
+                                out.note = "reentry "
+                                    + "open rejected "
+                                    + "code=\(e.code)"
+                                done(out)
+                            case .success:
+                                ctx.expectSeat = true
+                                waitRow(ctx, pid,
+                                        "branch",
+                                        "preview") {
+                                    ok, act in
+                                    out.assertions
+                                        .append(a(
+                                            "reentry_branch",
+                                            ok, "preview",
+                                            act ?? "none"))
+                                    waitRow(ctx, pid,
+                                            "math",
+                                            "x=ready") {
+                                        ok2, act2 in
+                                        out.assertions
+                                            .append(a(
+                                                "reentry_math",
+                                                ok2,
+                                                "x=ready",
+                                                act2
+                                                    ?? "none"))
+                                        waitRow(ctx, pid,
+                                                "display",
+                                                "attach:1") {
+                                            ok3, act3 in
+                                            out.assertions
+                                                .append(a(
+                                                    "reentry_display",
+                                                    ok3,
+                                                    "attach:1",
+                                                    act3
+                                                        ?? "none"))
+                                            out.ok = out
+                                                .assertions
+                                                .allSatisfy {
+                                                    $0.pass
+                                                }
+                                            done(out)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                 }
             }
         }
