@@ -668,7 +668,9 @@ fix_image_item_face_registry.md；verify 新组 **[114]**（0.9.75 合流改判�
 ### 4.18 增补记录（2026-11-30，0.9.79 装机复跑步 4 同签名再红 fix_bridge_return_step4_adjudicate）
 
 报告：fix_bridge_return_step4_adjudicate.md；verify 新组
-**[143]**（BR143）+ BR126-6 裁定改判（沿革注于 [126]
+**[152]**（BR152；组号沿革：本组在裁定线自编 [143]
+BR143，与审计线 [143] PD143 撞号，0.9.81 组版改判
+[152] BR152）+ BR126-6 裁定改判（沿革注于 [126]
 块头）。
 
 - **SET 群步 4 归属裁定（甲为主）**：0.9.79 复跑

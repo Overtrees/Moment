@@ -111,3 +111,7 @@
 - 与孤儿回收线：见一.4 合并面注记（reload 调用点消失、漏斗保留）。
 - 与 0.9.80 在飞线：verify 计数锁（58→59）与组号 [137] 两处可能撞车，按上注收口；MomentLibrary 删除段与撤销线 [137] 若同改 undoDeletion 周边，以本线 restorePendingDeletion 单点为准合并（undoDeletion 薄包装签名不变，撤销线的调用面不受影响）。
 - 连接器文档 CONNECTOR.md 桥删除语义一行待同步（见行为账 4）。
+
+---
+
+**组版改判注（0.9.81，2026-11-30）**：本线 verify 新组 [137] RB137 与已发 [137] UR137 撞号，组版时改判 **[151] RB151**（组头沿革已同步，锁值/判据一字不动）；本报告内 [137]/RB137 字样为落线时原貌，以组版后编号为准。另：合流时孤儿线在 reload 段的 removeMemoWithReclaim 调用点已按本报告合并面注记收口（调用点随窗模型消失、commitPendingDeletion 漏斗内回收包装保留）；softRemove 尾段与 0.9.80 单删根治 [141] 的「软删提交」耐久行并集保留（arm 退役、toast 在位、耐久行在位）；连接器文档 custom.moment-bridge/CONNECTOR.md 第 44 行 restore 语义已由主线同步更新（见 release_0.9.81.md）。

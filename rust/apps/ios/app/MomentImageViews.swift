@@ -446,7 +446,7 @@ struct ItemImageView: View {
 /// 门禁裁定的统一空态文案在行形态缺位）。本
 /// 组件使「同位重叠」在构成上不可能：组内元
 /// 素由栈布局纵向排开、无第二条居中通道。断
-/// 言由 verify [144] EO144 锁（构成单点 + 非
+/// 言由 verify [153] EO153 锁（构成单点 + 非
 /// 同位机制 + 消费面计数）。
 struct MediaEmptyState: View {
     let icon: String

@@ -18024,7 +18024,7 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # 调用只许在桥步（恰一）。判据强度不
 # 变（回植 closeRoute 回根/他步冒用
 # dismiss 任一恰红）；机制全锁见新组
-# [143] BR143，定因全文见该报告。
+# [152] BR152，定因全文见该报告。
 BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
@@ -19121,7 +19121,7 @@ echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_g
 #   项改锁 UIKit 锚点承载（AvatarPress-
 #   Anchor + avatarLongPressFired 同体进
 #   入），旧载体段内零残留；0.48 同值锁移
-#   [150] AP150-2 跨文件对读。
+#   [157] AP157-2 跨文件对读。
 # AV139-4 头像面零引导文案：avatarButton
 #   段内无 Lang.t 消费、无 edit_add_hint。
 # AV139-5 手势页条目：GesturesView rows 内
@@ -19581,67 +19581,68 @@ else
   bad "SD141-7 呈现同步景缺件"
 fi
 
-# ── [150] undo 步 7 前提裁定（fix_undo_step7_
+# ── [154] undo 步 7 前提裁定（fix_undo_step7_
 # adjudicate）：0.9.80 装机步 7 两红定界为场景
 # 前提缺陷——「文末键入」的落点不在 requestFocus
 # 完成判据内（其契约只覆盖 editingBlockId）、场
 # 景未显式落点亦未回读；应用两面（键入馈入记
 # 0+0、撤销按所记恢复 0+0）忠实于记录、无缺陷，
 # 产品码零改动。本组锁场景前提显式化形态与原判
-# 据不放宽。组号 [150]：在飞分支预占 [142]–[149]
-# （审计 PD 族/[143] 桥裁定/[144] 空态），合流按
-# 实树对账。
-US150SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITEST")
-US150RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITEST")
-# US150-1 前提断言在位：步 7 段内含键入前选区
+# 据不放宽。组号沿革：本组在步 7 线自编
+# [150] US150，与孤儿线 [150] OG150、头像
+# 线 [150] AP150 三撞，0.9.81 组版改判
+# [154] US154，锁值/判据一字不动。
+US154SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITEST")
+US154RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITEST")
+# US154-1 前提断言在位：步 7 段内含键入前选区
 # 回读断言名。
-if echo "$US150SEG" | grep -q '"caret_at_end_before_type"'; then
-  ok "US150-1 步 7 前提断言在位（caret_at_end_before_type）"
+if echo "$US154SEG" | grep -q '"caret_at_end_before_type"'; then
+  ok "US154-1 步 7 前提断言在位（caret_at_end_before_type）"
 else
-  bad "US150-1 步 7 前提断言缺失"
+  bad "US154-1 步 7 前提断言缺失"
 fi
-# US150-2 落点次序：显式落文末（selectedRange
+# US154-2 落点次序：显式落文末（selectedRange
 # 直置）→ 前提断言 → 委托链键入，段内行序恒定。
-US150P=$(echo "$US150SEG" | grep -n 'tv.selectedRange = NSRange(' | head -1 | cut -d: -f1)
-US150A=$(echo "$US150SEG" | grep -n '"caret_at_end_before_type"' | head -1 | cut -d: -f1)
-US150T=$(echo "$US150SEG" | grep -n 'typeViaDelegateChain(tv, "庚")' | head -1 | cut -d: -f1)
-if [ -n "$US150P" ] && [ -n "$US150A" ] && [ -n "$US150T" ] \
-   && [ "$US150P" -lt "$US150A" ] && [ "$US150A" -lt "$US150T" ]; then
-  ok "US150-2 步 7 落点次序（显式落文末 → 回读断言 → 键入）"
+US154P=$(echo "$US154SEG" | grep -n 'tv.selectedRange = NSRange(' | head -1 | cut -d: -f1)
+US154A=$(echo "$US154SEG" | grep -n '"caret_at_end_before_type"' | head -1 | cut -d: -f1)
+US154T=$(echo "$US154SEG" | grep -n 'typeViaDelegateChain(tv, "庚")' | head -1 | cut -d: -f1)
+if [ -n "$US154P" ] && [ -n "$US154A" ] && [ -n "$US154T" ] \
+   && [ "$US154P" -lt "$US154A" ] && [ "$US154A" -lt "$US154T" ]; then
+  ok "US154-2 步 7 落点次序（显式落文末 → 回读断言 → 键入）"
 else
-  bad "US150-2 步 7 落点次序漂移（place=$US150P assert=$US150A type=$US150T）"
+  bad "US154-2 步 7 落点次序漂移（place=$US154P assert=$US154A type=$US154T）"
 fi
-# US150-3 原判据一字不放宽：期望式两条与 wantCaret
+# US154-3 原判据一字不放宽：期望式两条与 wantCaret
 # 单点声明恒在（real_path 期望 = baseText+庚、
 # caret_restored 期望 = wantCaret+0）。
-if echo "$US150SEG" | grep -q 'let typedText = baseText + "庚"' \
-   && echo "$US150SEG" | grep -q 'liveAfterType?.text == typedText' \
-   && echo "$US150SEG" | grep -q 'now?.selectedRange.location' \
-   && echo "$US150SEG" | grep -q '== wantCaret' \
-   && [ "$(echo "$US150SEG" | grep -c 'let wantCaret')" = 1 ]; then
-  ok "US150-3 步 7 原判据不放宽（期望式两条 + wantCaret 单点）"
+if echo "$US154SEG" | grep -q 'let typedText = baseText + "庚"' \
+   && echo "$US154SEG" | grep -q 'liveAfterType?.text == typedText' \
+   && echo "$US154SEG" | grep -q 'now?.selectedRange.location' \
+   && echo "$US154SEG" | grep -q '== wantCaret' \
+   && [ "$(echo "$US154SEG" | grep -c 'let wantCaret')" = 1 ]; then
+  ok "US154-3 步 7 原判据不放宽（期望式两条 + wantCaret 单点）"
 else
-  bad "US150-3 步 7 原判据漂移"
+  bad "US154-3 步 7 原判据漂移"
 fi
-# US150-4 共享 helper 契约不动：requestFocus 完
+# US154-4 共享 helper 契约不动：requestFocus 完
 # 成判据仍只认 editingBlockId、段内无 selectedRange
 # （前提不塞共享面、不扰选区/幻影两步）。
-if echo "$US150RF" | grep -q 'ed.editingBlockId == blockId' \
-   && ! echo "$US150RF" | grep -q 'selectedRange'; then
-  ok "US150-4 requestFocus 契约不动（判据只认 editingBlockId、无落点面）"
+if echo "$US154RF" | grep -q 'ed.editingBlockId == blockId' \
+   && ! echo "$US154RF" | grep -q 'selectedRange'; then
+  ok "US154-4 requestFocus 契约不动（判据只认 editingBlockId、无落点面）"
 else
-  bad "US150-4 requestFocus 契约漂移"
+  bad "US154-4 requestFocus 契约漂移"
 fi
 
-# ── [151] 重做选区记录传递（fix_undo_step7_
+# ── [155] 重做选区记录传递（fix_undo_step7_
 # adjudicate 应用侧根治）：旧形态重做条目 sel
 # 只靠撤销时刻实时抓取、无抓取即 nil 走兜底
 # @0（真机：重做后光标落开头）。根治 = 条目
 # 记编辑后选区 selAfter（馈入算定）+ 前驱选区
 # selBefore 转存，步进间记录传递、实时抓取降
 # 兜底。本组锁核心传递表驱动 + 接线普查。
-UR151D=$(mktemp -d)
-cat > "$UR151D/main.swift" <<'UREOF'
+UR155D=$(mktemp -d)
+cat > "$UR155D/main.swift" <<'UREOF'
 import Foundation
 var failures = 0
 func check(_ cond: Bool, _ name: String) {
@@ -19747,46 +19748,46 @@ for c151 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
   fi
 done
 if [ -n "$SWIFTC151" ] \
-   && "$SWIFTC151" -O -o "$UR151D/rs_test" \
-        "$UNDO" "$UR151D/main.swift" 2>"$UR151D/err.log" \
-   && [ "$("$UR151D/rs_test" 2>/dev/null)" = "REDO_SEL_PASS" ]; then
-  ok "UR151-1 重做选区记录传递表驱动全过（单键/爆发末位/往返对称/负对照 nil/抓取兜底/去重刷新）"
+   && "$SWIFTC151" -O -o "$UR155D/rs_test" \
+        "$UNDO" "$UR155D/main.swift" 2>"$UR155D/err.log" \
+   && [ "$("$UR155D/rs_test" 2>/dev/null)" = "REDO_SEL_PASS" ]; then
+  ok "UR155-1 重做选区记录传递表驱动全过（单键/爆发末位/往返对称/负对照 nil/抓取兜底/去重刷新）"
 else
-  bad "UR151-1 记录传递表驱动失败（swiftc=$SWIFTC151）"
-  sed 's/^/    UR151-1: /' "$UR151D/err.log" | head -5
-  "$UR151D/rs_test" 2>/dev/null | sed 's/^/    UR151-1: /' | head -5
+  bad "UR155-1 记录传递表驱动失败（swiftc=$SWIFTC151）"
+  sed 's/^/    UR155-1: /' "$UR155D/err.log" | head -5
+  "$UR155D/rs_test" 2>/dev/null | sed 's/^/    UR155-1: /' | head -5
 fi
-rm -rf "$UR151D"
-# UR151-2 模型接线：文本馈入恒传 selAfter（替
+rm -rf "$UR155D"
+# UR155-2 模型接线：文本馈入恒传 selAfter（替
 # 换起点 + 插入字符数，字符口径）。
-UR151SEG=$(awk '/func noteTextWillChange\(blockId/,/func syncHistoryFlags/' MomentEditorModel.swift)
-if echo "$UR151SEG" | grep -q 'selAfter: UndoSel(' \
-   && echo "$UR151SEG" | grep -q 'location: loc + replacement.count'; then
-  ok "UR151-2 文本馈入 selAfter 接线（loc + replacement.count）"
+UR155SEG=$(awk '/func noteTextWillChange\(blockId/,/func syncHistoryFlags/' MomentEditorModel.swift)
+if echo "$UR155SEG" | grep -q 'selAfter: UndoSel(' \
+   && echo "$UR155SEG" | grep -q 'location: loc + replacement.count'; then
+  ok "UR155-2 文本馈入 selAfter 接线（loc + replacement.count）"
 else
-  bad "UR151-2 文本馈入 selAfter 接线漂移"
+  bad "UR155-2 文本馈入 selAfter 接线漂移"
 fi
-# UR151-3 核心传递点：performUndo 取 selAfter/
+# UR155-3 核心传递点：performUndo 取 selAfter/
 # 转存 selBefore、performRedo 镜像。
-UR151PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
-UR151PR=$(awk '/mutating func performRedo/,/^}/' "$UNDO")
-if echo "$UR151PU" | grep -q 'sel: target.selAfter' \
-   && echo "$UR151PU" | grep -q 'selBefore: target.sel' \
-   && echo "$UR151PR" | grep -q 'sel: target.selBefore' \
-   && echo "$UR151PR" | grep -q 'selAfter: target.sel'; then
-  ok "UR151-3 步进选区记录传递点（undo 取 selAfter+转存 selBefore、redo 镜像）"
+UR155PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
+UR155PR=$(awk '/mutating func performRedo/,/^}/' "$UNDO")
+if echo "$UR155PU" | grep -q 'sel: target.selAfter' \
+   && echo "$UR155PU" | grep -q 'selBefore: target.sel' \
+   && echo "$UR155PR" | grep -q 'sel: target.selBefore' \
+   && echo "$UR155PR" | grep -q 'selAfter: target.sel'; then
+  ok "UR155-3 步进选区记录传递点（undo 取 selAfter+转存 selBefore、redo 镜像）"
 else
-  bad "UR151-3 步进选区记录传递点漂移"
+  bad "UR155-3 步进选区记录传递点漂移"
 fi
-# UR151-4 恢复面兜底形态不变：restoreSelection
+# UR155-4 恢复面兜底形态不变：restoreSelection
 # 仍以「sel 在位且单元可映射」为映射门、余者
 # 才走 @0(fallback)（降级面不扩不缩）。
-UR151RS=$(awk '/private func restoreSelection/,/func undo\(\)/' MomentEditorModel.swift)
-if echo "$UR151RS" | grep -q 'if let sel, let unit = textUnit(id: sel.blockId)' \
-   && echo "$UR151RS" | grep -q '@0(fallback)'; then
-  ok "UR151-4 选区恢复映射门不变（可映射才落点、余者兜底）"
+UR155RS=$(awk '/private func restoreSelection/,/func undo\(\)/' MomentEditorModel.swift)
+if echo "$UR155RS" | grep -q 'if let sel, let unit = textUnit(id: sel.blockId)' \
+   && echo "$UR155RS" | grep -q '@0(fallback)'; then
+  ok "UR155-4 选区恢复映射门不变（可映射才落点、余者兜底）"
 else
-  bad "UR151-4 选区恢复映射门漂移"
+  bad "UR155-4 选区恢复映射门漂移"
 fi
 
 echo
@@ -20247,38 +20248,38 @@ else
   bad "OG150 孤儿附件回收机制漂移：$OG150OUT"
 fi
 
-echo "[137] 回收页（feat_recycle_bin：两态模型——软删只进集不定删/定删只出 commitPendingDeletion 漏斗/toast 纯呈现过期零副作用/窗机制零残留/route 与入口/五语 recycle 族/构建接线/回收全环景；用户 2026-11-30 裁定；组号沿革：本树末组为 [136]，本组自 [137] 起编，在飞线先行合入占用时按撞号先例顺延）"
-# RB137-1 生命周期单点：softRemove 段内无
+echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不定删/定删只出 commitPendingDeletion 漏斗/toast 纯呈现过期零副作用/窗机制零残留/route 与入口/五语 recycle 族/构建接线/回收全环景；用户 2026-11-30 裁定；组号沿革：本组在回收线自编 [137] RB137，与已发 [137] UR137 撞号，0.9.81 组版改判 [151] RB151，锁值/判据一字不动）"
+# RB151-1 生命周期单点：softRemove 段内无
 #   定删调用（软删只登记）；全 Library 内
 #   try lib.removeMemo 恰一且在 commit 段
 #   （定删漏斗单点，孤儿直删 remove 已随尾
 #   巴清零删除）；回收页定删/恢复只走漏斗
 #   与恢复单点；桥 restore 走核心恢复单点、
 #   旧「仅最近一篇」守卫零残留。
-# RB137-2 窗机制零残留：窗状态机标识（arm/
+# RB151-2 窗机制零残留：窗状态机标识（arm/
 #   窗常量/计时字典/再水化分流）与窗语义字
 #   面（不支持错误码/到期字段键）在全部 app
 #   源码计数为 0；新呈现常量 undoToastMs 与
 #   presentUndoToast 在位。
-# RB137-3 toast 纯呈现：Home 呈现绑
+# RB151-3 toast 纯呈现：Home 呈现绑
 #   undoToastId、撤销钮按呈现 id 走恢复单
 #   点；presentUndoToast 段内不触待删集与
 #   定删（过期零副作用的执行面）。
-# RB137-4 route/入口：Sub.recycle + 数据区
+# RB151-4 route/入口：Sub.recycle + 数据区
 #   行（标题键 + 计数同源 pendingDeletions）
 #   + openRecycle 动作（目的地构造由
 #   BR126-3 八页普查同守）。
-# RB137-5 回收页形态：行集由待删集单点派
+# RB151-5 回收页形态：行集由待删集单点派
 #   生（values.sorted）、fontHub 观察恰一、
 #   Diag 四动作打点齐、ChromeView + 内容框
 #   在位；五语 recycle.* 十键齐备（集合恒
 #   等由 [9] 同守，本条锁族在位）。
-# RB137-6 构建接线：新文件 59 遍 +
+# RB151-6 构建接线：新文件 59 遍 +
 #   recyclebin.o ×2 + primary 在位。
-# RB137-7 回收全环景：注册（B27-2 守基
+# RB151-7 回收全环景：注册（B27-2 守基
 #   数）+ 分发 + 非最近篇恢复断言 + 负对照
 #   断言在景体内。
-RB137OUT=$(python3 - "$LIBRARY" "$RBV" "$BTOOLS" \
+RB151OUT=$(python3 - "$LIBRARY" "$RBV" "$BTOOLS" \
     "$SETVIEWS" "$HOMEF" "$BSCEN" "$LANGDIR" <<'PYEOF'
 import glob, json, os, sys
 lib = open(sys.argv[1], encoding="utf-8").read()
@@ -20307,43 +20308,43 @@ def seg(text, start_pat):
                 return text[i:k + 1]
     return text[i:]
 
-# RB137-1
+# RB151-1
 sr = seg(lib, "func softRemove(_ item: MemoItem)")
 if not sr:
-    problems.append("RB137-1 softRemove missing")
+    problems.append("RB151-1 softRemove missing")
 else:
     if "commitPendingDeletion" in sr \
             or "removeMemo" in sr:
         problems.append(
-            "RB137-1 softRemove must not commit")
+            "RB151-1 softRemove must not commit")
     if "pendingDeletions[item.id] = (it, now)" \
             not in sr:
         problems.append(
-            "RB137-1 softRemove registration missing")
+            "RB151-1 softRemove registration missing")
 if lib.count("try lib.removeMemo") != 1:
-    problems.append("RB137-1 removeMemo call != 1")
+    problems.append("RB151-1 removeMemo call != 1")
 commit = seg(lib, "func commitPendingDeletion(id: String,")
 if "try lib.removeMemo(id: id)" not in commit:
     problems.append(
-        "RB137-1 removeMemo not in commit funnel")
+        "RB151-1 removeMemo not in commit funnel")
 if "func remove(_ item: MemoItem)" in lib:
-    problems.append("RB137-1 orphan remove residue")
+    problems.append("RB151-1 orphan remove residue")
 if rbv.count("commitPendingDeletion") < 2:
     problems.append(
-        "RB137-1 recycle purge not via funnel")
+        "RB151-1 recycle purge not via funnel")
 if rbv.count("restorePendingDeletion(id:") != 1:
     problems.append(
-        "RB137-1 recycle restore not via core")
+        "RB151-1 recycle restore not via core")
 rst = seg(btools, "static func restoreDeleted(")
 if "library.restorePendingDeletion(id: id)" \
         not in rst:
     problems.append(
-        "RB137-1 bridge restore not via core")
+        "RB151-1 bridge restore not via core")
 if "library.undoDeletion()" in rst:
     problems.append(
-        "RB137-1 bridge restore still latest-only path")
+        "RB151-1 bridge restore still latest-only path")
 
-# RB137-2
+# RB151-2
 appdir = os.path.dirname(os.path.abspath(
     sys.argv[1]))
 allsrc = ""
@@ -20358,46 +20359,46 @@ for token in ("armDeletion", "undoWindowMs",
               '"undoExpiresAtMs"'):
     if token in allsrc:
         problems.append(
-            "RB137-2 window residue: " + token)
+            "RB151-2 window residue: " + token)
 if "static let undoToastMs" not in lib:
-    problems.append("RB137-2 undoToastMs missing")
+    problems.append("RB151-2 undoToastMs missing")
 if "func presentUndoToast" not in lib:
-    problems.append("RB137-2 presentUndoToast missing")
+    problems.append("RB151-2 presentUndoToast missing")
 
-# RB137-3
+# RB151-3
 if "library.undoToastId != nil" not in home:
     problems.append(
-        "RB137-3 toast not bound to undoToastId")
+        "RB151-3 toast not bound to undoToastId")
 toast = seg(lib, "func presentUndoToast")
 if not toast:
-    problems.append("RB137-3 toast arm missing")
+    problems.append("RB151-3 toast arm missing")
 else:
     if "pendingDeletions" in toast \
             or "commitPendingDeletion" in toast:
         problems.append(
-            "RB137-3 toast arm touches deletion state")
+            "RB151-3 toast arm touches deletion state")
 if "library.restorePendingDeletion(id: id)" \
         not in home:
     problems.append(
-        "RB137-3 toast undo not via restore core")
+        "RB151-3 toast undo not via restore core")
 
-# RB137-4
+# RB151-4
 for needle in ("case .recycle:",
                "nav.route = .recycle",
                '"openRecycle"',
                'Lang.t("recycle.title")',
                "library.pendingDeletions.count"):
     if needle not in sv:
-        problems.append("RB137-4 settings: " + needle)
+        problems.append("RB151-4 settings: " + needle)
 
-# RB137-5
+# RB151-5
 if "library.pendingDeletions.values.sorted" \
         not in rbv:
     problems.append(
-        "RB137-5 rows not derived from pending set")
+        "RB151-5 rows not derived from pending set")
 if rbv.count("@ObservedObject private var "
              "fontHub") != 1:
-    problems.append("RB137-5 fontHub observe != 1")
+    problems.append("RB151-5 fontHub observe != 1")
 for needle in ("RECYCLE enter n=",
                "RECYCLE restore id=",
                "RECYCLE purge id=",
@@ -20405,7 +20406,7 @@ for needle in ("RECYCLE enter n=",
                "ChromeView(title:",
                ".settingsContentFrame()"):
     if needle not in rbv:
-        problems.append("RB137-5 recycle: " + needle)
+        problems.append("RB151-5 recycle: " + needle)
 keys = ["recycle.title", "recycle.empty",
         "recycle.meta", "recycle.restore",
         "recycle.purge", "recycle.purge_title",
@@ -20419,75 +20420,75 @@ for c in ("zh-CN", "zh-TW", "en-US", "ja-JP",
     for k in keys:
         if k not in pack:
             problems.append(
-                "RB137-5 lang %s missing %s" % (c, k))
+                "RB151-5 lang %s missing %s" % (c, k))
 
-# RB137-7
+# RB151-7
 for needle in ('case "recycle_bin_roundtrip"',
                "func recycleBinSteps",
                "non_latest",
                "no_expiry_delete"):
     if needle not in bscen:
-        problems.append("RB137-7 scenario: " + needle)
+        problems.append("RB151-7 scenario: " + needle)
 
 if problems:
-    print("RB137 FAIL: " + "; ".join(problems))
+    print("RB151 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("RB137 OK")
+print("RB151 OK")
 PYEOF
 )
-if [ "$RB137OUT" = "RB137 OK" ] \
+if [ "$RB151OUT" = "RB151 OK" ] \
    && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 59 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
-  ok "RB137-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（59 遍 + recyclebin.o ×2） + 回收全环景"
+  ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（59 遍 + recyclebin.o ×2） + 回收全环景"
 else
-  bad "RB137 回收页机制漂移：$RB137OUT（RB=$(grep -c 'MomentRecycleBin.swift' "$SH") o=$(grep -c 'recyclebin.o' "$SH")）"
+  bad "RB151 回收页机制漂移：$RB151OUT（RB=$(grep -c 'MomentRecycleBin.swift' "$SH") o=$(grep -c 'recyclebin.o' "$SH")）"
 fi
 
-echo "[143] 桥腿回根驱动裁定（fix_bridge_return_step4_adjudicate：0.9.79 装机复跑步 4 同签名再红、同窗 SET route 全段无 (root) 行——归属裁定 = 场景驱动量法缺陷为主：关页 route=nil 直写非产品路径；组号沿革：[137]–[142] 已预留在飞各线，本组自 [143] 起编）"
-# BR143 口径：步 4 三轮红的常量因子 = 驱动
+echo "[152] 桥腿回根驱动裁定（fix_bridge_return_step4_adjudicate：0.9.79 装机复跑步 4 同签名再红、同窗 SET route 全段无 (root) 行——归属裁定 = 场景驱动量法缺陷为主：关页 route=nil 直写非产品路径；组号沿革：本组在裁定线自编 [143] BR143，与审计线 [143] PD143 撞号，0.9.81 组版改判 [152] BR152，锁值/判据一字不动）"
+# BR152 口径：步 4 三轮红的常量因子 = 驱动
 # 法 + 桥页本身（两代导航形态下签名不变）。
-# 本组锁裁定落码三件：BR143-1 桥面条目
+# 本组锁裁定落码三件：BR152-1 桥面条目
 # dismiss 动作在位且绑本页 dismiss() 本人
 # （与 ChromeView 返回钮 onBack 同调用、
-# 全文件恰一）；BR143-2 桥步回根经桥面条
+# 全文件恰一）；BR152-2 桥步回根经桥面条
 # 目本体驱动（guard 取桥面 + dismiss 调
-# 用）；BR143-3 判据不放宽——回根断言仍
+# 用）；BR152-3 判据不放宽——回根断言仍
 # 以 rootReached 见证判定、actual 仍带三
 # 元组，且新增同窗 Diag (root) 行见证断
 # 言（return_diag_witness：windowEntries
 # 内 SET route ->(root) 恰以步窗为界）；
-# BR143-4 桥步内 closeRoute 驱动零残留
+# BR152-4 桥步内 closeRoute 驱动零残留
 # （与 BR126-6 改判同向、本组自带一份）。
 # 负对照口径：桥步回根改回 closeRoute →
-# BR143-2/4 + BR126-6 恰红；摘桥面
-# dismiss 动作 → BR143-1 恰红；摘 Diag
-# 见证断言 → BR143-3 恰红。定因全文见
+# BR152-2/4 + BR126-6 恰红；摘桥面
+# dismiss 动作 → BR152-1 恰红；摘 Diag
+# 见证断言 → BR152-3 恰红。定因全文见
 # 报告 fix_bridge_return_step4_adjudicate
 # .md（含对 fix_settings_bridge_return_
 # step4 proven 驱动等价项的更正账）。
-BR143OUT=$(python3 - "$UITEST" "$BSET" <<'PYEOF'
+BR152OUT=$(python3 - "$UITEST" "$BSET" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
 bset = open(sys.argv[2], encoding="utf-8").read()
 problems = []
-# BR143-1 桥面 dismiss 动作（返回钮同体）。
+# BR152-1 桥面 dismiss 动作（返回钮同体）。
 if bset.count('"dismiss": { _ in dismiss() }') != 1:
     problems.append(
-        "BR143-1 bridge dismiss action missing "
+        "BR152-1 bridge dismiss action missing "
         "or not singleton")
 else:
     bi = bset.find('id: "settings.bridge"')
     di = bset.find('"dismiss": { _ in dismiss() }')
     if bi < 0 or di < bi:
         problems.append(
-            "BR143-1 dismiss action not inside "
+            "BR152-1 dismiss action not inside "
             "settings.bridge entry")
 # 场景段切片（与 BR115/BR126 同法）。
 i = uit.find("enum UITestScenarioSettings")
 seg = ""
 if i < 0:
-    problems.append("BR143 settings segment missing")
+    problems.append("BR152 settings segment missing")
 else:
     j = uit.find("\nenum ", i + 10)
     seg = uit[i:j] if j > 0 else uit[i:]
@@ -20495,124 +20496,124 @@ x = seg.find("static func bridgeStep()")
 y = seg.find("static func ensureSettingsRoot", x)
 bs = seg[x:y] if x >= 0 and y > x else ""
 if not bs:
-    problems.append("BR143 bridgeStep missing")
+    problems.append("BR152 bridgeStep missing")
 else:
-    # BR143-2 回根经桥面本体 dismiss 驱动。
+    # BR152-2 回根经桥面本体 dismiss 驱动。
     if "guard let bridge = ctx.surface(" not in bs \
             or '"settings.bridge") else {' not in bs:
         problems.append(
-            "BR143-2 bridge surface fetch missing")
+            "BR152-2 bridge surface fetch missing")
     if 'bridge.actions["dismiss"]' not in bs:
         problems.append(
-            "BR143-2 dismiss drive missing")
-    # BR143-3 判据与见证（不放宽 + Diag 同窗）。
+            "BR152-2 dismiss drive missing")
+    # BR152-3 判据与见证（不放宽 + Diag 同窗）。
     if "rootReached(ctx)" not in bs \
             or '"bridge_returned_to_root"' not in bs \
             or "witnessText(ctx)" not in bs:
         problems.append(
-            "BR143-3 root criterion weakened")
+            "BR152-3 root criterion weakened")
     if '"return_diag_witness"' not in bs \
             or '"SET route ->(root)"' not in bs \
             or "windowEntries()" not in bs:
         problems.append(
-            "BR143-3 diag root witness missing")
-    # BR143-4 模型直写回根零残留（桥步内）。
+            "BR152-3 diag root witness missing")
+    # BR152-4 模型直写回根零残留（桥步内）。
     if '"closeRoute"]' in bs:
         problems.append(
-            "BR143-4 closeRoute drive residue "
+            "BR152-4 closeRoute drive residue "
             "in bridgeStep")
 if problems:
-    print("BR143 FAIL: " + "; ".join(problems))
+    print("BR152 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("BR143 OK")
+print("BR152 OK")
 PYEOF
 )
-if [ "$BR143OUT" = "BR143 OK" ]; then
-  ok "BR143-1..4 桥面 dismiss 动作在位（返回钮同体、全文件恰一） / 桥步回根经桥面本体驱动 / 判据不放宽（rootReached + 三元组）+ Diag (root) 同窗见证断言 / 桥步 closeRoute 零残留"
+if [ "$BR152OUT" = "BR152 OK" ]; then
+  ok "BR152-1..4 桥面 dismiss 动作在位（返回钮同体、全文件恰一） / 桥步回根经桥面本体驱动 / 判据不放宽（rootReached + 三元组）+ Diag (root) 同窗见证断言 / 桥步 closeRoute 零残留"
 else
-  bad "BR143 桥腿回根驱动裁定漂移：$BR143OUT"
+  bad "BR152 桥腿回根驱动裁定漂移：$BR152OUT"
 fi
 
-# ── [144] EO144：媒体空态组合单点（fix_image_empty_state_overlap）──
-# EO144-1 构成单点：MediaEmptyState 全仓恰一、体内 VStack
+# ── [153] EO153：媒体空态组合单点（fix_image_empty_state_overlap；组号沿革：本组在空态线自编 [144] EO144，与审计线 [144] PD144 撞号，0.9.81 组版改判 [153] EO153，锁值/判据一字不动）──
+# EO153-1 构成单点：MediaEmptyState 全仓恰一、体内 VStack
 # （间距 = MediaGeom.gap）图标先于文案、无 ZStack 第二居中通道。
-# EO144-2 消费面计数：MomentBlockViews 内调用恰 3（gallery 空瓦 /
+# EO153-2 消费面计数：MomentBlockViews 内调用恰 3（gallery 空瓦 /
 # 图文卡图区 / 图文行图半）。
-# EO144-3 非同位机制：图文卡图区段内只有组件承载图标 + 文案（旧
+# EO153-3 非同位机制：图文卡图区段内只有组件承载图标 + 文案（旧
 # 「图标 overlay 居中 + 文案 ZStack 直子级居中」签名零残留——
 # Image(systemName: Icons.camera) 全文件归零、图区段无 Text(editor
 # 直子级）；图文行图半段含组件与双态文案键。
-# EO144-4 文案口径守恒：edit_add_hint 全两文件恰 4、add_image 恰 3
+# EO153-4 文案口径守恒：edit_add_hint 全两文件恰 4、add_image 恰 3
 # （行形态本批补齐后计数，摘任一面文案即红）。
-EO144OUT=$(python3 - <<'PYEOF'
+EO153OUT=$(python3 - <<'PYEOF'
 import sys
 bv = open("MomentBlockViews.swift", encoding="utf-8").read()
 iv = open("MomentImageViews.swift", encoding="utf-8").read()
 problems = []
 if iv.count("struct MediaEmptyState") != 1:
-    problems.append("EO144-1 component not singleton")
+    problems.append("EO153-1 component not singleton")
 else:
     seg = iv[iv.find("struct MediaEmptyState"):]
     nxt = seg.find("\nstruct ")
     if nxt >= 0:
         seg = seg[:nxt]
     if "VStack(spacing: MediaGeom.gap)" not in seg:
-        problems.append("EO144-1 group stack/token missing")
+        problems.append("EO153-1 group stack/token missing")
     if "ZStack" in seg:
-        problems.append("EO144-1 second centering channel")
+        problems.append("EO153-1 second centering channel")
     ii = seg.find("Image(systemName: icon)")
     ti = seg.find("Text(text)")
     if ii < 0 or ti < 0 or ti < ii:
-        problems.append("EO144-1 icon/text order broken")
+        problems.append("EO153-1 icon/text order broken")
 if bv.count("MediaEmptyState(") != 3:
     problems.append(
-        "EO144-2 call sites != 3: %d"
+        "EO153-2 call sites != 3: %d"
         % bv.count("MediaEmptyState("))
 gal = bv[bv.find("struct GalleryBlockView"):
          bv.find("struct MusicPillView")]
 if gal.count("MediaEmptyState(") != 1:
-    problems.append("EO144-2 gallery call site missing")
+    problems.append("EO153-2 gallery call site missing")
 a0 = bv.find("private var imageArea")
 a1 = bv.find(".imageFaceHit(Rectangle())", a0)
 area = bv[a0:a1] if a0 >= 0 and a1 > a0 else ""
 if "MediaEmptyState(" not in area:
-    problems.append("EO144-3 card area not via component")
+    problems.append("EO153-3 card area not via component")
 if "Text(editor" in area or "Image(systemName:" in area:
-    problems.append("EO144-3 dual-layer residue in card area")
+    problems.append("EO153-3 dual-layer residue in card area")
 if bv.count("Image(systemName: Icons.camera)") != 0:
-    problems.append("EO144-3 standalone camera image residue")
+    problems.append("EO153-3 standalone camera image residue")
 r0 = bv.find("private func rowImageFace")
 r1 = bv.find("private var textLabel", r0)
 row = bv[r0:r1] if r0 >= 0 and r1 > r0 else ""
 if "MediaEmptyState(" not in row:
-    problems.append("EO144-3 row face not via component")
+    problems.append("EO153-3 row face not via component")
 if "media.edit_add_hint" not in row \
         or "media.add_image" not in row:
-    problems.append("EO144-3 row state text missing")
+    problems.append("EO153-3 row state text missing")
 both = bv + iv
 if both.count('Lang.t("media.edit_add_hint")') != 4:
     problems.append(
-        "EO144-4 edit_add_hint count != 4: %d"
+        "EO153-4 edit_add_hint count != 4: %d"
         % both.count('Lang.t("media.edit_add_hint")'))
 if both.count('Lang.t("media.add_image")') != 3:
     problems.append(
-        "EO144-4 add_image count != 3: %d"
+        "EO153-4 add_image count != 3: %d"
         % both.count('Lang.t("media.add_image")'))
 if problems:
-    print("EO144 FAIL: " + "; ".join(problems))
+    print("EO153 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("EO144 OK")
+print("EO153 OK")
 PYEOF
 )
-if [ "$EO144OUT" = "EO144 OK" ]; then
-  ok "EO144-1..4 媒体空态组合单点（MediaEmptyState 恰一、VStack 纵向成组无第二居中通道） / 消费面恰 3（gallery/图文卡/图文行） / 双层独立居中签名零残留、行形态双态文案在位 / 门禁文案计数守恒（4/3）"
+if [ "$EO153OUT" = "EO153 OK" ]; then
+  ok "EO153-1..4 媒体空态组合单点（MediaEmptyState 恰一、VStack 纵向成组无第二居中通道） / 消费面恰 3（gallery/图文卡/图文行） / 双层独立居中签名零残留、行形态双态文案在位 / 门禁文案计数守恒（4/3）"
 else
-  bad "EO144 媒体空态构成漂移：$EO144OUT"
+  bad "EO153 媒体空态构成漂移：$EO153OUT"
 fi
 
 echo
-echo "[151] 三指提示条（fix_undo_system_ui_feedback：系统三指快捷条的自持等价提示面——三指点按呼出常驻条 + 三指滑步进后同条闪现；组号沿革：[142]–[150] 已由在飞批次预留占用（审计 PD/桥返回裁定/空态收口/孤儿回收），本组自 [151] 起编）"
-# UB151 机制普查：提示面与投递面同点同主——
+echo "[156] 三指提示条（fix_undo_system_ui_feedback：系统三指快捷条的自持等价提示面——三指点按呼出常驻条 + 三指滑步进后同条闪现；组号沿革：本组在提示条线自编 [151] UB151，与步 7 线 [151] UR151 撞号，0.9.81 组版改判 [156] UB156，锁值/判据一字不动）"
+# UB156 机制普查：提示面与投递面同点同主——
 # 呈现触发（点按呼出/滑后闪现）只在 UndoSwipe-
 # Engine 的既有触发点与条本体单点；条恒单实例
 # 不叠层（在席刷新 + 世代计时 + 收起单点）；动
@@ -20620,7 +20621,7 @@ echo "[151] 三指提示条（fix_undo_system_ui_feedback：系统三指快捷�
 # 响应链标准动作、条内无第二记账面）；Diag 三
 # 行（show/action/hide）与图标单源、五语新键在
 # 位。负对照见 fix_undo_system_ui_feedback.md。
-UB151OUT=$(python3 - "$DRAG" "$ICONS" <<'PYEOF'
+UB156OUT=$(python3 - "$DRAG" "$ICONS" <<'PYEOF'
 import json, sys
 drag = open(sys.argv[1], encoding="utf-8").read()
 icons = open(sys.argv[2], encoding="utf-8").read()
@@ -20636,66 +20637,66 @@ eng = seg(drag, "final class UndoSwipeEngine",
           "/// 行级注册锚点")
 fired = seg(drag, "@objc private func fired(",
             "/// 步进后提示闪现")
-# UB151-1 提示条单点 + 三指点按识别器（条段内
+# UB156-1 提示条单点 + 三指点按识别器（条段内
 # 三指点按恰一；引擎段三指计数恒 2 不受扰）。
 if drag.count("final class UndoGestureBar") != 1:
-    problems.append("UB151-1 bar class count drift")
+    problems.append("UB156-1 bar class count drift")
 if bar.count("numberOfTouchesRequired = 3") != 1 \
         or bar.count("sv.addGestureRecognizer(t)") != 1:
-    problems.append("UB151-1 tap recognizer drift")
+    problems.append("UB156-1 tap recognizer drift")
 if eng.count("numberOfTouchesRequired = 3") != 2:
-    problems.append("UB151-1 engine recognizers disturbed")
-# UB151-2 呈现触发与漏斗步进同点（fired 两向
+    problems.append("UB156-1 engine recognizers disturbed")
+# UB156-2 呈现触发与漏斗步进同点（fired 两向
 # 步进后各恰一闪现调用、闪现漏斗与点按呼出在位）。
 if fired.count("promptFlash(source: .flashUndo") != 1 \
         or fired.count("promptFlash(source: .flashRedo") != 1:
-    problems.append("UB151-2 flash calls drift")
+    problems.append("UB156-2 flash calls drift")
 if ".flash(source: source, editor: ed)" not in drag \
         or "present(source: .tap, sticky: true)" not in bar:
-    problems.append("UB151-2 present entries missing")
-# UB151-3 单实例不叠层（在席刷新分支 + 世代计
+    problems.append("UB156-2 present entries missing")
+# UB156-3 单实例不叠层（在席刷新分支 + 世代计
 # 时守卫 + 收起单点）。
 if bar.count("private var barView") != 1 \
         or "if barView != nil" not in bar \
         or "refreshButtons()" not in bar:
-    problems.append("UB151-3 single-instance drift")
+    problems.append("UB156-3 single-instance drift")
 if "generation += 1" not in bar \
         or "self.generation == gen" not in bar \
         or bar.count("private func dismiss(reason:") != 1:
-    problems.append("UB151-3 dismiss machinery drift")
-# UB151-4 动作单源（撤销/重做各恰一漏斗调用、
+    problems.append("UB156-3 dismiss machinery drift")
+# UB156-4 动作单源（撤销/重做各恰一漏斗调用、
 # 编辑动作经响应链投递、条内无第二记账面）。
 if bar.count("editor?.undo()") != 1 \
         or bar.count("editor?.redo()") != 1:
-    problems.append("UB151-4 funnel calls drift")
+    problems.append("UB156-4 funnel calls drift")
 if "sendAction(" not in bar \
         or "canPerformAction(" not in bar:
-    problems.append("UB151-4 responder dispatch missing")
+    problems.append("UB156-4 responder dispatch missing")
 for forbidden in ("performUndo(", "performRedo(",
                   "registerUndo", "noteTextWillChange"):
     if forbidden in bar:
-        problems.append("UB151-4 second ledger: "
+        problems.append("UB156-4 second ledger: "
                         + forbidden)
-# UB151-5 Diag 三行各恰一 + 图标单源三值 + 锚
+# UB156-5 Diag 三行各恰一 + 图标单源三值 + 锚
 # 点同点绑定（bar(for:) 调用恰二：闪现 + 锚点；
 # bind 同点恰二：引擎 + 提示条）。
 for line in ("EDIT gesture bar show src=",
              "EDIT gesture bar action ",
              "EDIT gesture bar hide reason="):
     if drag.count(line) != 1:
-        problems.append("UB151-5 diag line drift: "
+        problems.append("UB156-5 diag line drift: "
                         + line)
 for ic in ('static let scissors = "scissors"',
            'static let docOnDoc = "doc.on.doc"',
            'static let docOnClipboard = '
            '"doc.on.clipboard"'):
     if ic not in icons:
-        problems.append("UB151-5 icon missing: " + ic)
+        problems.append("UB156-5 icon missing: " + ic)
 if drag.count("UndoGestureBar.bar(for: sv)") != 2 \
         or drag.count(
             ".bind(editor: anchor.editor)") != 2:
-    problems.append("UB151-5 wiring count drift")
-# UB151-6 五语新键（edit.cut/copy/paste 五包齐
+    problems.append("UB156-5 wiring count drift")
+# UB156-6 五语新键（edit.cut/copy/paste 五包齐
 # 平在位——条按钮无障碍标签的单源）。
 for code in ("zh-CN", "zh-TW", "en-US",
              "ja-JP", "ko-KR"):
@@ -20704,27 +20705,27 @@ for code in ("zh-CN", "zh-TW", "en-US",
             "../../web/lang/" + code + ".json",
             encoding="utf-8"))
     except Exception:
-        problems.append("UB151-6 lang unreadable: "
+        problems.append("UB156-6 lang unreadable: "
                         + code)
         continue
     for k in ("edit.cut", "edit.copy", "edit.paste"):
         if k not in pack:
-            problems.append("UB151-6 lang key missing: "
+            problems.append("UB156-6 lang key missing: "
                             + code + " " + k)
 if problems:
-    print("UB151 FAIL: " + "; ".join(problems))
+    print("UB156 FAIL: " + "; ".join(problems))
 else:
-    print("UB151 OK")
+    print("UB156 OK")
 PYEOF
 )
-if [ "$UB151OUT" = "UB151 OK" ]; then
-  ok "UB151-1..6 提示条单点/同点触发/单实例不叠层/动作单源/Diag 三行/五语新键"
+if [ "$UB156OUT" = "UB156 OK" ]; then
+  ok "UB156-1..6 提示条单点/同点触发/单实例不叠层/动作单源/Diag 三行/五语新键"
 else
-  bad "UB151 三指提示条机制漂移：$UB151OUT"
+  bad "UB156 三指提示条机制漂移：$UB156OUT"
 fi
 
-echo "[150] 头像长按没反应根治（fix_avatar_longpress_dead：SwiftUI 长按载体真机未触发整组退役、收编 DragPressEngine 同源 UIKit 单识别器 + 全程打点 + 头像门禁全链桥景；组号沿革：[142]–[149] 为在飞线预留，本组自 [150] 起编）"
-# AP150-1 识别文件在位与构成：单识别器持
+echo "[157] 头像长按没反应根治（fix_avatar_longpress_dead：SwiftUI 长按载体真机未触发整组退役、收编 DragPressEngine 同源 UIKit 单识别器 + 全程打点 + 头像门禁全链桥景；组号沿革：本组在头像线自编 [150] AP150，与孤儿线 [150] OG150、步 7 线 [150] US150 三撞，0.9.81 组版改判 [157] AP157，锁值/判据一字不动）"
+# AP157-1 识别文件在位与构成：单识别器持
 # 有者 + 注册锚点 + 双框架导入。
 if [ -f "$APRESS" ] \
    && has 'final class AvatarPressRecognizer' "$APRESS" \
@@ -20732,21 +20733,21 @@ if [ -f "$APRESS" ] \
    && has 'struct AvatarPressAnchor' "$APRESS" \
    && has 'import SwiftUI' "$APRESS" \
    && has 'import UIKit' "$APRESS"; then
-  ok "AP150-1 头像长按识别文件在位（AvatarPressRecognizer + AvatarPressAnchor）"
+  ok "AP157-1 头像长按识别文件在位（AvatarPressRecognizer + AvatarPressAnchor）"
 else
-  bad "AP150-1 头像长按识别文件缺件"
+  bad "AP157-1 头像长按识别文件缺件"
 fi
-# AP150-2 参数同源：0.48/10 与 DragPress-
+# AP157-2 参数同源：0.48/10 与 DragPress-
 # Engine 逐值同（跨文件对读，不许单方漂移）。
 if has 'lp.minimumPressDuration = 0.48' "$APRESS" \
    && has 'lp.allowableMovement = 10' "$APRESS" \
    && has 'lp.minimumPressDuration = 0.48' "$DRAG" \
    && has 'lp.allowableMovement = 10' "$DRAG"; then
-  ok "AP150-2 长按参数同源（0.48s/10pt 与 DragPressEngine 逐值同）"
+  ok "AP157-2 长按参数同源（0.48s/10pt 与 DragPressEngine 逐值同）"
 else
-  bad "AP150-2 长按参数漂移（APRESS/DRAG 对读不一致）"
+  bad "AP157-2 长按参数漂移（APRESS/DRAG 对读不一致）"
 fi
-# AP150-3 仲裁姿态与命中过滤：并行全放开
+# AP157-3 仲裁姿态与命中过滤：并行全放开
 # （两 delegate 方法同式）、不取消触摸、
 # 头像帧过滤认领。
 if [ "$(grep -c 'gr === recognizer' "$APRESS")" -eq 2 ] \
@@ -20754,50 +20755,50 @@ if [ "$(grep -c 'gr === recognizer' "$APRESS")" -eq 2 ] \
    && has 'lp.cancelsTouchesInView = false' "$APRESS" \
    && has 'frame.contains(pt)' "$APRESS" \
    && has 'shouldRecognizeSimultaneouslyWith' "$APRESS"; then
-  ok "AP150-3 仲裁姿态全放开 + 帧过滤认领 + 点按不取消"
+  ok "AP157-3 仲裁姿态全放开 + 帧过滤认领 + 点按不取消"
 else
-  bad "AP150-3 识别器姿态/过滤漂移（simul=$(grep -c 'gr === recognizer' "$APRESS"))"
+  bad "AP157-3 识别器姿态/过滤漂移（simul=$(grep -c 'gr === recognizer' "$APRESS"))"
 fi
-# AP150-4 全程打点：认领/状态/装载/超时四
+# AP157-4 全程打点：认领/状态/装载/超时四
 # 行齐（[139] 零打点盲区根治的锁）。
 if has 'EDIT avatar press target' "$APRESS" \
    && has 'EDIT avatar press state=' "$APRESS" \
    && has 'EDIT avatar press attached' "$APRESS" \
    && has 'EDIT avatar press attach timeout' "$APRESS"; then
-  ok "AP150-4 长按全程打点（target/state/attached/timeout 四行）"
+  ok "AP157-4 长按全程打点（target/state/attached/timeout 四行）"
 else
-  bad "AP150-4 长按打点缺行"
+  bad "AP157-4 长按打点缺行"
 fi
-# AP150-5 接线与旧载体零残留：锚点挂钮 +
+# AP157-5 接线与旧载体零残留：锚点挂钮 +
 # 两单点（长按投递/点按分流）同体复用；
 # SwiftUI 长按调用形全文件归零。
 if has 'AvatarPressAnchor {' "$EVIEW" \
    && [ "$(grep -c 'avatarLongPressFired()' "$EVIEW")" -ge 3 ] \
    && [ "$(grep -c 'avatarTapAction()' "$EVIEW")" -ge 3 ] \
    && [ "$(grep -c 'onLongPressGesture(' "$EVIEW")" -eq 0 ]; then
-  ok "AP150-5 头像钮接线（锚点 + 两单点同体）+ SwiftUI 长按载体零残留"
+  ok "AP157-5 头像钮接线（锚点 + 两单点同体）+ SwiftUI 长按载体零残留"
 else
-  bad "AP150-5 接线漂移（fired=$(grep -c 'avatarLongPressFired()' "$EVIEW") tap=$(grep -c 'avatarTapAction()' "$EVIEW") swiftuiLP=$(grep -c 'onLongPressGesture(' "$EVIEW"))"
+  bad "AP157-5 接线漂移（fired=$(grep -c 'avatarLongPressFired()' "$EVIEW") tap=$(grep -c 'avatarTapAction()' "$EVIEW") swiftuiLP=$(grep -c 'onLongPressGesture(' "$EVIEW"))"
 fi
-# AP150-6 构建接线：新文件 60 遍 +
+# AP157-6 构建接线：新文件 60 遍 +
 # avatarpress.o 两处 + primary 在位。
 if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 61 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
-  ok "AP150-6 头像长按文件构建接线（61 遍 + avatarpress.o ×2 + primary 在位）"
+  ok "AP157-6 头像长按文件构建接线（61 遍 + avatarpress.o ×2 + primary 在位）"
 else
-  bad "AP150-6 构建接线漂移（AP=$(grep -c 'MomentAvatarPress.swift' "$SH") o=$(grep -c 'avatarpress.o' "$SH"))"
+  bad "AP157-6 构建接线漂移（AP=$(grep -c 'MomentAvatarPress.swift' "$SH") o=$(grep -c 'avatarpress.o' "$SH"))"
 fi
-# AP150-7 门禁全链桥景在位：目录 def + 景
+# AP157-7 门禁全链桥景在位：目录 def + 景
 # 体 + 头像注册面 + 核心断言名。
 if has 'name: "avatar_longpress_gate"' "$UITEST" \
    && has 'enum UITestScenarioAvatarGate' "$UITEST" \
    && has '"picker_presented"' "$UITEST" \
    && has '"gated_again"' "$UITEST" \
    && has 'id: "editor.avatar"' "$EVIEW"; then
-  ok "AP150-7 头像门禁全链景在位（avatar_longpress_gate + editor.avatar 面）"
+  ok "AP157-7 头像门禁全链景在位（avatar_longpress_gate + editor.avatar 面）"
 else
-  bad "AP150-7 门禁全链景缺件"
+  bad "AP157-7 门禁全链景缺件"
 fi
 
 echo
@@ -20805,4 +20806,4 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157])"; else echo "FAIL"; exit 1; fi
