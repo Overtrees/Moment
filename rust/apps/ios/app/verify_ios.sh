@@ -20845,8 +20845,8 @@ else
   bad "AP157-7 门禁全链景缺件"
 fi
 
-echo "[158] 单删闪退 0.9.81 复发根治（fix_delete_crash_0981：呈现段重构——toast 呈现延拍分周期 + 动画作用域收口 + 三段耐久打点；home_row_delete_sync 景量法修法；定界与装机判读见 docs/reports/fix_delete_crash_0981.md）"
-# DC158-1 toast 呈现延拍：presentUndoToast
+echo "[159] 单删闪退 0.9.81 复发根治（fix_delete_crash_0981：呈现段重构——toast 呈现延拍分周期 + 动画作用域收口 + 三段耐久打点；home_row_delete_sync 景量法修法；定界与装机判读见 docs/reports/fix_delete_crash_0981.md；组号沿革：本组在线内自编 [158] DC158，与重做落点线 [158] RC158 撞号，0.9.82 组版改判 [159] DC159，锁值/判据一字不动）"
+# DC159-1 toast 呈现延拍：presentUndoToast
 # 段内真呈现（undoToastId 赋值）只出现在
 # DispatchQueue.main.async 的待呈现闭包内、
 # 且呈现轮次 token 守卫在位；同步直置归零
@@ -20854,7 +20854,7 @@ echo "[158] 单删闪退 0.9.81 复发根治（fix_delete_crash_0981：呈现段
 # 处——以「async(execute: work) 在位 + 段内
 # DispatchWorkItem 计数与 token 引用」锁形
 # 态，负对照回植同步形态恰红，见报告）。
-DC158SEG=$(python3 - "$LIBRARY" <<'PYEOF'
+DC159SEG=$(python3 - "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 i = src.find("func presentUndoToast")
@@ -20874,25 +20874,25 @@ else:
     a = seg.find("DispatchQueue.main.async(execute: work)")
     if k < 0 or a < 0:
         problems.append("present/dispatch anchor missing")
-print("DC158SEG OK" if not problems else
-      "DC158SEG FAIL: " + "; ".join(problems))
+print("DC159SEG OK" if not problems else
+      "DC159SEG FAIL: " + "; ".join(problems))
 PYEOF
 )
-if [ "$DC158SEG" = "DC158SEG OK" ]; then
-  ok "DC158-1 toast 呈现延拍（待呈现调度 + 轮次守卫 + 置位恰一在调度面内）"
+if [ "$DC159SEG" = "DC159SEG OK" ]; then
+  ok "DC159-1 toast 呈现延拍（待呈现调度 + 轮次守卫 + 置位恰一在调度面内）"
 else
-  bad "DC158-1 呈现延拍漂移：$DC158SEG"
+  bad "DC159-1 呈现延拍漂移：$DC159SEG"
 fi
-# DC158-2 收起全清：dismissUndoToast 同步
+# DC159-2 收起全清：dismissUndoToast 同步
 # 取消待呈现 + 递增轮次 + 收已呈现（待呈现
 # 期收起则 toast 永不出现）。
 if awk '/func dismissUndoToast/,/^    }/' "$LIBRARY" | grep -q 'undoToastPresentWork?.cancel()' \
    && awk '/func dismissUndoToast/,/^    }/' "$LIBRARY" | grep -q 'undoToastPresentToken += 1'; then
-  ok "DC158-2 toast 收起全清（取消待呈现 + 轮次递增 + 收已呈现）"
+  ok "DC159-2 toast 收起全清（取消待呈现 + 轮次递增 + 收已呈现）"
 else
-  bad "DC158-2 收起面漂移"
+  bad "DC159-2 收起面漂移"
 fi
-# DC158-3 动画作用域收口：.animation(value:
+# DC159-3 动画作用域收口：.animation(value:
 # undoToastId) 全文恰一（toast 子树在位）+
 # 根 ZStack 尾旧挂点零残留（旧挂点紧跟
 # .onDisappear 之后——其后 3 行内无
@@ -20901,11 +20901,11 @@ fi
 if [ "$(grep -c 'value: library.undoToastId ?? ""' "$HOMEF")" = 1 ] \
    && has 'toast 动画作用域（fix_delete_' "$HOMEF" \
    && ! awk '/onDisappear { clearRowRegistry\(\) }/{f=3; next} f>0 {print; f--}' "$HOMEF" | grep -q '\.animation'; then
-  ok "DC158-3 toast 动画作用域收口（动画值恰一且在 toast 子树、List 不再被捕获）"
+  ok "DC159-3 toast 动画作用域收口（动画值恰一且在 toast 子树、List 不再被捕获）"
 else
-  bad "DC158-3 动画作用域漂移"
+  bad "DC159-3 动画作用域漂移"
 fi
-# DC158-4 呈现段三段耐久打点在位：P1 派生
+# DC159-4 呈现段三段耐久打点在位：P1 派生
 # 段行（Home listRows 签名变化点）+ P2 对
 # 账行升耐久（rows sync 同点 flushNow）+
 # P3 呈现执行点行（Library present 闭包
@@ -20913,11 +20913,11 @@ fi
 if has 'APP home rows derived n=' "$HOMEF" \
    && awk '/func syncRowRegistry/,/private func clearRowRegistry/' "$HOMEF" | grep -q 'DiagLog.shared.flushNow()' \
    && has 'APP home toast present id=' "$LIBRARY"; then
-  ok "DC158-4 呈现段三段耐久打点（派生 P1 / 对账 P2 / 呈现 P3）"
+  ok "DC159-4 呈现段三段耐久打点（派生 P1 / 对账 P2 / 呈现 P3）"
 else
-  bad "DC158-4 呈现打点缺段"
+  bad "DC159-4 呈现打点缺段"
 fi
-# DC158-5 景量法修法：home_row_delete_sync
+# DC159-5 景量法修法：home_row_delete_sync
 # 基线待删全集快照 + 步 3 定向恢复核心直
 # 调 + 全集对账判据；latest 派生驱动
 # （undoDeletion 直调 / pendingDeletionId
@@ -20926,9 +20926,9 @@ if has 'hrdPending0' "$UITEST" \
    && has 'restorePendingDeletion(' "$UITEST" \
    && awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITEST" | grep -q 'pending = baseline set' \
    && ! awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITEST" | grep -q 'actions\["undoDelete"\]'; then
-  ok "DC158-5 单删景量法修法（基线全集 + 定向恢复 + 全集对账）"
+  ok "DC159-5 单删景量法修法（基线全集 + 定向恢复 + 全集对账）"
 else
-  bad "DC158-5 景量法漂移"
+  bad "DC159-5 景量法漂移"
 fi
 
 echo
@@ -21183,4 +21183,4 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159])"; else echo "FAIL"; exit 1; fi

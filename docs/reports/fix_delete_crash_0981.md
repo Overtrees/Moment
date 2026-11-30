@@ -2,7 +2,7 @@
 
 - 日期：2026-11-30。基线：main `ed6c501`（原生 0.9.81）。分支：`fix/delete-crash-0981`（worktree `Moment-delete-crash-0981`）。不推送、不出包（随下版组版；与 fix/redo-caret-real-path 线文件面不交叠，verify/Diag 冲突留组版）。
 - 用户实报：0.9.81 首页单删又闪退（12:50）。[141] 曾在 0.9.80 修同名症状；0.9.81 回收页两态模型整条换过删除路径后复发。用户追加明令：定因显示呈现段结构脆弱即按红线重构，不打消费端补丁——本线据此授权执行呈现段重构。
-- 本报告含：定界账（主线桥实证 + 本线源码普查）、场景步 3 红裁定、[141] 不变量复核、终止形态分型、重构落码（R1–R4）、断言组 [158]、验证账、装机判读格。
+- 本报告含：定界账（主线桥实证 + 本线源码普查）、场景步 3 红裁定、[141] 不变量复核、终止形态分型、重构落码（R1–R4）、断言组 [159]、验证账、装机判读格。
 
 ## 一、定界账（证据分级）
 
@@ -80,25 +80,27 @@
 
 softRemove 本体（落盘/摘行/登记/提交耐久行）一字未动；定删漏斗、恢复核心、回收页、桥工具面未动；行集派生规则（HomeRows）未动；toast 视觉口径（尺寸/文案/弹簧参数/8s 时长）未动。
 
-## 五、断言组 [158] DC158（verify_ios.sh）
+## 五、断言组 [159] DC159（verify_ios.sh）
 
-- DC158-1 toast 呈现延拍：presentUndoToast 段内含待呈现调度（`DispatchQueue.main.async(execute: work)`）+ 轮次守卫（`undoToastPresentToken == token`）+ 置位 `self.undoToastId = id` 恰一处。
-- DC158-2 收起全清：dismissUndoToast 段含待呈现取消 + 轮次递增。
-- DC158-3 动画作用域：Home 全文 `value: library.undoToastId ?? ""` 恰 1（toast 子树）+ onDisappear 后 3 行内无 .animation（根挂点零残留）。
-- DC158-4 三段打点在位：P1 行模板（Home）+ P2 同点 flushNow（syncRowRegistry 段内）+ P3 行模板（Library）。
-- DC158-5 景量法修法：hrdPending0 快照 + restorePendingDeletion 直调 + 全集对账文案在位；景体内 `actions["undoDelete"]` 驱动零残留。
+> 组版改判注（0.9.82）：本组在线内自编 [158] DC158，与重做落点线 [158] RC158 撞号，0.9.82 组版改判 [159] DC159（RC158 保 [158]，按合流序顺延）；锁值/判据一字不动，下文验证账读数（936 ✓ 等）为改判前单线口径。
+
+- DC159-1 toast 呈现延拍：presentUndoToast 段内含待呈现调度（`DispatchQueue.main.async(execute: work)`）+ 轮次守卫（`undoToastPresentToken == token`）+ 置位 `self.undoToastId = id` 恰一处。
+- DC159-2 收起全清：dismissUndoToast 段含待呈现取消 + 轮次递增。
+- DC159-3 动画作用域：Home 全文 `value: library.undoToastId ?? ""` 恰 1（toast 子树）+ onDisappear 后 3 行内无 .animation（根挂点零残留）。
+- DC159-4 三段打点在位：P1 行模板（Home）+ P2 同点 flushNow（syncRowRegistry 段内）+ P3 行模板（Library）。
+- DC159-5 景量法修法：hrdPending0 快照 + restorePendingDeletion 直调 + 全集对账文案在位；景体内 `actions["undoDelete"]` 驱动零残留。
 - 改判一处注沿革：DC120-2 flushNow 落点 4→5（P3 呈现执行点入账），判据意图（删除链关键行耐久）不变、落点逐个登记在其注释沿革链。
 - [141] SD141 与 RB151 全组未改判、未回退（RB151-3 对 presentUndoToast 段的「不触待删集」检查在新段下仍成立——延拍闭包只读轮次与呈现态，正合其设计意图）。
 
 ## 六、验证账
 
 - swiftc -parse：MomentLibrary / MomentHome / MomentBridgeUITest 三文件全过；verify_ios.sh `bash -n` 过。
-- verify 双跑一致：**936 ✓ / 6 ✗**。基线（pristine ed6c501）为 931 ✓ / 6 ✗，净增 +5 恰为 DC158-1..5；6 红与基线逐字同集，全为本机无产物环境红（ipa 不存在、Assets.car、开屏向量 ×2、语言包、SG49-4）。DC120-2 改判后绿。
+- verify 双跑一致：**936 ✓ / 6 ✗**。基线（pristine ed6c501）为 931 ✓ / 6 ✗，净增 +5 恰为 DC159-1..5；6 红与基线逐字同集，全为本机无产物环境红（ipa 不存在、Assets.car、开屏向量 ×2、语言包、SG49-4）。DC120-2 改判后绿。
 - 负对照四件（变异后以判据同逻辑实测恰红、还原复绿）：
-  1. presentUndoToast 段去轮次守卫 → DC158-1 红（no token guard）。
-  2. .animation 动画值挂回第二处（根 ZStack 尾）→ DC158-3 双腿红（计数 2 + 尾挂检出）。
-  3. 景步 3 改回 `actions["undoDelete"]` 驱动 → DC158-5 否定腿红。
-  4. 摘 P1 派生行模板 → DC158-4 红。
+  1. presentUndoToast 段去轮次守卫 → DC159-1 红（no token guard）。
+  2. .animation 动画值挂回第二处（根 ZStack 尾）→ DC159-3 双腿红（计数 2 + 尾挂检出）。
+  3. 景步 3 改回 `actions["undoDelete"]` 驱动 → DC159-5 否定腿红。
+  4. 摘 P1 派生行模板 → DC159-4 红。
 - cargo test（+1.99.0，--workspace）：全绿，143 passed / 0 failed（本线零 Rust 改动，无扰动确认）。
 - 复现状态如实：本机无 iOS 运行时（Linux VM、无 SwiftUI），真实 List + 左滑入口的崩溃复现在本机 harness **不可得**（unknown 面）；tree 冒烟与装机桥景归组版/主线。本线不以场景步 2 的绿冒充复现结论——根治依据是 proven 的死亡窗定界 + 结构复合面收敛，终判在装机判读格。
 
