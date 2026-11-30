@@ -8641,38 +8641,71 @@ enum UITestScenarioSettings {
                     + (ctx.state(
                         "settings.bridge",
                         "scopes") ?? "none")))
-                settings.actions[
-                    "closeRoute"]?(nil)
+                // 回根驱动改判（fix_bridge_
+                // return_step4_adjudicate）：
+                // 产品返回路径 = 目标页返回钮
+                // 的 dismiss()（控制器先行、绑
+                // 定随之为 nil）；根面 close-
+                // Route 的 route=nil 直写不是
+                // 产品路径（全仓产品码零直写
+                // nil、唯一处即自检锚自身），
+                // 前批「同驱动面」等价声明只
+                // 对开页成立、关页自始虚构。
+                // 0.9.79 装机实证：场景段三次
+                // closeRoute 模型写全落（步
+                // 2/3 以 106/207ms 快过、其模
+                // 型读 poll 仅写落才成立）而
+                // 呈现零回根——SET route 全
+                // 段无 (root) 行、页间以直写
+                // 覆盖切换、桥页全窗在席；真
+                // 人同版逐页 dismiss 返回全
+                // 通（每页 (root) 行成对）。
+                // 前批 §五决策树首支（无
+                // (root) 行 → 回驱动层续查）
+                // 就此触发、前批 proven 驱动
+                // 等价项撤销，定因全文见报告。
+                // 驱动改经桥面条目 dismiss
+                // 动作（与返回钮同闭包、单一
+                // 来源规则）；判据不放宽：仍
+                // 须 rootReached 真回根，另加
+                // 同窗 Diag (root) 行见证断言
+                // （呈现层事实、与真人成对行
+                // 同式）——回根成败仍归本步
+                // （fix_bridge_verify_
+                // followups 口径沿用：在此红、
+                // 不推下一步误报）。
+                guard let bridge = ctx.surface(
+                    "settings.bridge") else {
+                    out.ok = false
+                    out.note = "bridge surface "
+                        + "lost before return "
+                        + "drive"
+                    done(out)
+                    return
+                }
+                bridge.actions["dismiss"]?(nil)
                 ctx.poll(timeoutMs: 5000) {
                     rootReached(ctx)
                 } done: { back in
-                    // 回根成败归本步断言
-                    // （fix_bridge_verify_
-                    // followups）：旧形态忽略
-                    // 轮询结果、步内恒 ok，停
-                    // 在桥子页的失败被推到下
-                    // 一步以 surface_missing
-                    // 误报（0.9.71 装机步 5 定
-                    // 性=场景导航时序、非 app
-                    // 缺陷）；现回不到根面即
-                    // 本步红、语言腿另有回根
-                    // 前置兜底。
-                    // 判定口径改判（fix_
-                    // settings_bridge_root_
-                    // witness）：本断言 0.9.74
-                    // 首跑红、actual=route=
-                    // none——none 是根面条目
-                    // 缺席的渲染、不是路由值；
-                    // 回根改由 rootReached 见
-                    // 证判定、actual 带见证三
-                    // 元组自分类（见 routeRead
-                    // 头注与定因报告）。
                     out.assertions.append(a(
                         "bridge_returned_to_root",
                         back,
                         "returned to settings "
                         + "root after leg",
                         witnessText(ctx)))
+                    let diagRoot = ctx
+                        .windowEntries()
+                        .contains {
+                            $0.text
+                                == "SET route ->(root)"
+                        }
+                    out.assertions.append(a(
+                        "return_diag_witness",
+                        diagRoot,
+                        "SET route ->(root) "
+                        + "in step window",
+                        diagRoot ? "seen"
+                            : "missing"))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)

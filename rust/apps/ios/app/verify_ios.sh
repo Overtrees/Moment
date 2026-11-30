@@ -17844,6 +17844,27 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # 数 2 → 1（直挂单点）；判据强度不变
 # （回植双形/旧形任一恰红，[136] 另锁
 # 注册间接层全仓禁入）。
+# 裁定再改判（fix_bridge_return_step4_
+# adjudicate，0.9.79 装机复跑）：步 4
+# 同签名再红且同窗 SET route 全段无
+# (root) 行——恰触发原报告 §五决策树
+# 首支（无 (root) 行 → 回模型/驱动层
+# 续查）；新证据（全段迁移序 + 步 2/3
+# 106/207ms 快过 = 其模型读 poll 仅写
+# 落才成立 + 全仓产品码 route=nil 直
+# 写零处、唯一处即自检锚自身）推翻原
+# 「驱动等价」前提：closeRoute 关页直
+# 写自始非产品路径（产品返回恒经目标
+# 页 dismiss），原 BR126-6 防补丁锁的
+# 归属前提（呈现层缺陷）就此撤销。
+# BR126-6 改判换形：桥步驱动恒两点 =
+# 开页根面 openBridge 直写 + 回根桥面
+# dismiss（产品返回路径本人）；桥步内
+# closeRoute 零残留、设置段 dismiss
+# 调用只许在桥步（恰一）。判据强度不
+# 变（回植 closeRoute 回根/他步冒用
+# dismiss 任一恰红）；机制全锁见新组
+# [143] BR143，定因全文见该报告。
 BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
@@ -17914,8 +17935,12 @@ if '.onChange(of: nav.route?.id ?? "")' not in sv \
 # Sub Hashable 显式声明（item 型约束面）。
 if "enum Sub: Identifiable, Hashable" not in sv:
     problems.append("BR126-5 Sub Hashable missing")
-# 场景侧：桥步驱动恒两点（根面开/关），
-# 不得新增桥面动作调用（消费方补丁形态）。
+# 场景侧：桥步驱动恒两点（改判后形态）：
+# 开页 = 根面 openBridge 直写（与行点按
+# 同体）；回根 = 桥面 dismiss（产品返回
+# 路径本人）；桥步内 closeRoute 零残
+# 留、设置段 dismiss 调用只许桥步恰一
+# （他步冒用即非产品路径回潮）。
 i = uit.find("enum UITestScenarioSettings")
 seg = ""
 if i < 0:
@@ -17930,17 +17955,28 @@ else:
         problems.append("BR126-6 bridgeStep missing")
     else:
         if 'actions["openBridge"]' not in bs \
-                or '"closeRoute"]' not in bs:
+                or 'actions["dismiss"]' not in bs:
             problems.append(
-                "BR126-6 root drive points missing")
+                "BR126-6 drive points missing "
+                "(openBridge + bridge dismiss)")
+        if '"closeRoute"]' in bs:
+            problems.append(
+                "BR126-6 model-write return "
+                "drive residue in bridgeStep")
         if bs.count("actions[") != 2:
             problems.append(
                 "BR126-6 bridgeStep drive count %d != 2"
                 % bs.count("actions["))
-    if 'actions["close"]' in seg \
-            or 'actions["dismiss"]' in seg:
+    if 'actions["close"]' in seg:
         problems.append(
-            "BR126-6 consumer-side close drive residue")
+            "BR126-6 fabricated close drive residue")
+    if seg.count('actions["dismiss"]') != 1 \
+            or bs.count('actions["dismiss"]') != 1:
+        problems.append(
+            "BR126-6 dismiss drive not confined "
+            "to bridgeStep (seg %d, step %d)"
+            % (seg.count('actions["dismiss"]'),
+               bs.count('actions["dismiss"]')))
 if problems:
     print("BR126 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -17948,7 +17984,7 @@ print("BR126 OK")
 PYEOF
 )
 if [ "$BR126OUT" = "BR126 OK" ]; then
-  ok "BR126-1..6 目的地 body 直挂 item 形态+转发绑定（双形 modifier 零残留） / 旧派生绑定零残留 / 七页普查恒等（直挂单一构造点） / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（防消费方补丁）"
+  ok "BR126-1..6 目的地 body 直挂 item 形态+转发绑定（双形 modifier 零残留） / 旧派生绑定零残留 / 七页普查恒等（直挂单一构造点） / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（开页根面直写 + 回根桥面 dismiss 产品路径；-6 裁定改判见块头注）"
 else
   bad "BR126 设置栈呈现形态漂移：$BR126OUT"
 fi
@@ -18647,8 +18683,100 @@ else
   bad "ST136 设置目的地注册机制漂移：$ST136OUT"
 fi
 
+echo "[143] 桥腿回根驱动裁定（fix_bridge_return_step4_adjudicate：0.9.79 装机复跑步 4 同签名再红、同窗 SET route 全段无 (root) 行——归属裁定 = 场景驱动量法缺陷为主：关页 route=nil 直写非产品路径；组号沿革：[137]–[142] 已预留在飞各线，本组自 [143] 起编）"
+# BR143 口径：步 4 三轮红的常量因子 = 驱动
+# 法 + 桥页本身（两代导航形态下签名不变）。
+# 本组锁裁定落码三件：BR143-1 桥面条目
+# dismiss 动作在位且绑本页 dismiss() 本人
+# （与 ChromeView 返回钮 onBack 同调用、
+# 全文件恰一）；BR143-2 桥步回根经桥面条
+# 目本体驱动（guard 取桥面 + dismiss 调
+# 用）；BR143-3 判据不放宽——回根断言仍
+# 以 rootReached 见证判定、actual 仍带三
+# 元组，且新增同窗 Diag (root) 行见证断
+# 言（return_diag_witness：windowEntries
+# 内 SET route ->(root) 恰以步窗为界）；
+# BR143-4 桥步内 closeRoute 驱动零残留
+# （与 BR126-6 改判同向、本组自带一份）。
+# 负对照口径：桥步回根改回 closeRoute →
+# BR143-2/4 + BR126-6 恰红；摘桥面
+# dismiss 动作 → BR143-1 恰红；摘 Diag
+# 见证断言 → BR143-3 恰红。定因全文见
+# 报告 fix_bridge_return_step4_adjudicate
+# .md（含对 fix_settings_bridge_return_
+# step4 proven 驱动等价项的更正账）。
+BR143OUT=$(python3 - "$UITEST" "$BSET" <<'PYEOF'
+import sys
+uit = open(sys.argv[1], encoding="utf-8").read()
+bset = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+# BR143-1 桥面 dismiss 动作（返回钮同体）。
+if bset.count('"dismiss": { _ in dismiss() }') != 1:
+    problems.append(
+        "BR143-1 bridge dismiss action missing "
+        "or not singleton")
+else:
+    bi = bset.find('id: "settings.bridge"')
+    di = bset.find('"dismiss": { _ in dismiss() }')
+    if bi < 0 or di < bi:
+        problems.append(
+            "BR143-1 dismiss action not inside "
+            "settings.bridge entry")
+# 场景段切片（与 BR115/BR126 同法）。
+i = uit.find("enum UITestScenarioSettings")
+seg = ""
+if i < 0:
+    problems.append("BR143 settings segment missing")
+else:
+    j = uit.find("\nenum ", i + 10)
+    seg = uit[i:j] if j > 0 else uit[i:]
+x = seg.find("static func bridgeStep()")
+y = seg.find("static func ensureSettingsRoot", x)
+bs = seg[x:y] if x >= 0 and y > x else ""
+if not bs:
+    problems.append("BR143 bridgeStep missing")
+else:
+    # BR143-2 回根经桥面本体 dismiss 驱动。
+    if "guard let bridge = ctx.surface(" not in bs \
+            or '"settings.bridge") else {' not in bs:
+        problems.append(
+            "BR143-2 bridge surface fetch missing")
+    if 'bridge.actions["dismiss"]' not in bs:
+        problems.append(
+            "BR143-2 dismiss drive missing")
+    # BR143-3 判据与见证（不放宽 + Diag 同窗）。
+    if "rootReached(ctx)" not in bs \
+            or '"bridge_returned_to_root"' not in bs \
+            or "witnessText(ctx)" not in bs:
+        problems.append(
+            "BR143-3 root criterion weakened")
+    if '"return_diag_witness"' not in bs \
+            or '"SET route ->(root)"' not in bs \
+            or "windowEntries()" not in bs:
+        problems.append(
+            "BR143-3 diag root witness missing")
+    # BR143-4 模型直写回根零残留（桥步内）。
+    if '"closeRoute"]' in bs:
+        problems.append(
+            "BR143-4 closeRoute drive residue "
+            "in bridgeStep")
+if problems:
+    print("BR143 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BR143 OK")
+PYEOF
+)
+if [ "$BR143OUT" = "BR143 OK" ]; then
+  ok "BR143-1..4 桥面 dismiss 动作在位（返回钮同体、全文件恰一） / 桥步回根经桥面本体驱动 / 判据不放宽（rootReached + 三元组）+ Diag (root) 同窗见证断言 / 桥步 closeRoute 零残留"
+else
+  bad "BR143 桥腿回根驱动裁定漂移：$BR143OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136])"; else echo "FAIL"; exit 1; fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][143])"; else echo "FAIL"; exit 1; fi
