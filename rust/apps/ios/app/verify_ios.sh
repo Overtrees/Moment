@@ -22527,6 +22527,63 @@ if grep -q 'blurRadius: Double = 40' "$IMGCORE" \
 else
   bad "BG170-4 半径单点漂移"
 fi
+
+echo "[171] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥验实证——GC 景定删经全库扫描式孤儿回收连带清掉用户换掉的两张背景图孤儿副本约 14MB、回收作用域从不入场景断言静默发生；根治 = GC 三 fid 本 run 新铸（固定 fid 退役）+ 种子步引用自检 + 定删步边界硬锁 + 末步全 run 对账，收尾清理全族三分入账（越界记 error、连带点名申报））"
+# SH171-1 新铸单点：全文件 "att-uitest 字面恰
+# 一（铸造派生行）、三 fid 均由 mint 派生、旧
+# 固定 fid 字面零残留（回加任一固定 fid 恰红）。
+if [ "$(grep -c '"att-uitest' "$BSCEN")" = 1 ] \
+   && grep -q 'let mint = "att-uitest-"' "$BSCEN" \
+   && grep -q 'mint + "-oa"' "$BSCEN" \
+   && grep -q 'mint + "-ob"' "$BSCEN" \
+   && grep -q 'mint + "-oc"' "$BSCEN" \
+   && [ "$(grep -c '"att-uitest-oa"' "$BSCEN")" = 0 ] \
+   && [ "$(grep -c '"att-uitest-ob"' "$BSCEN")" = 0 ] \
+   && [ "$(grep -c '"att-uitest-oc"' "$BSCEN")" = 0 ]; then
+  ok "SH171-1 GC fid 本 run 新铸单点（固定 fid 零残留）"
+else
+  bad "SH171-1 新铸单点漂移"
+fi
+# SH171-2 共享口径单点 + 种子自检：卫生口径
+# enum 恰一、普查/回收解析各恰一、种子引用自
+# 检断言与新铸集落账在位。
+if [ "$(grep -c 'enum ScenarioAttachmentHygiene' "$BSCEN")" = 1 ] \
+   && [ "$(grep -c 'static func census' "$BSCEN")" = 1 ] \
+   && [ "$(grep -c 'static func reclaimedIds' "$BSCEN")" = 1 ] \
+   && grep -q 'name: "fixture_refs_run_minted"' "$BSCEN" \
+   && grep -q '"gcMinted"' "$BSCEN"; then
+  ok "SH171-2 卫生口径单点 + 种子引用自检在位"
+else
+  bad "SH171-2 口径单点/自检漂移"
+fi
+# SH171-3 边界硬锁 + 对账入账面：步内边界断
+# 言、run 级对账断言、GC 连带记行、引擎起点
+# 普查、收尾三分入账各在位。
+if grep -q 'name: "reclaim_within_hygiene_bounds"' "$BSCEN" \
+   && grep -q 'name: "run_reclaim_accounting"' "$BSCEN" \
+   && grep -q 'SCENARIO gc collateral' "$BSCEN" \
+   && grep -q 'SCENARIO hygiene census' "$BSCEN" \
+   && grep -q 'SCENARIO cleanup collateral' "$BSCEN" \
+   && grep -q 'SCENARIO cleanup OUT-OF-BOUND' "$BSCEN"; then
+  ok "SH171-3 边界硬锁 + 全 run/收尾对账入账面齐全"
+else
+  bad "SH171-3 边界/对账面缺失"
+fi
+# SH171-4 用例语义不变：GC 景既有断言面（独
+# 有回收/共享保留/共享回收/待删保留/恢复完
+# 整 + 种子/定删前置对照）逐名在位。
+if grep -q 'own_attachment' "$BSCEN" \
+   && grep -q 'shared_attachment' "$BSCEN" \
+   && grep -q 'shared_attachment_reclaimed' "$BSCEN" \
+   && grep -q 'pending_reference_retained' "$BSCEN" \
+   && grep -q 'c_attachment' "$BSCEN" \
+   && grep -q 'attachments_seeded' "$BSCEN" \
+   && grep -q 'still_pending_before_commit' "$BSCEN" \
+   && grep -q 'reclaim_diag_line' "$BSCEN"; then
+  ok "SH171-4 GC 用例语义断言面不变"
+else
+  bad "SH171-4 GC 语义断言面漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171])"; else echo "FAIL"; exit 1; fi

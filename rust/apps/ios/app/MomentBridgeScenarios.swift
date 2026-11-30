@@ -865,6 +865,32 @@ final class BridgeScenarioEngine {
         DiagLog.shared.log(.info,
             "SCENARIO run begin run=\(ctx.shortId) "
             + "scenario=\(descriptor.id)")
+        // 场景卫生普查（fix_scenario_fixture_
+        // hygiene）：run 起点全库附件普查落
+        // scratch——收尾对账与 GC 景步内硬
+        // 锁的基线（在册集/引用集/存量孤儿
+        // 集）。每个 run 起点恰一份，续跑段
+        // 不复铸（其 ctx 另建、对账自然降
+        // 级，见收尾对账注）。
+        let hygieneCensus =
+            ScenarioAttachmentHygiene.census(
+                library: library)
+        ctx.scratch["hygieneAll"] =
+            Array(hygieneCensus.all)
+        ctx.scratch["hygieneReferenced"] =
+            Array(hygieneCensus.referenced)
+        ctx.scratch["hygienePreOrphans"] =
+            Array(hygieneCensus.all.subtracting(
+                hygieneCensus.referenced))
+        DiagLog.shared.log(.info,
+            "SCENARIO hygiene census "
+            + "run=\(ctx.shortId) "
+            + "attachments="
+            + "\(hygieneCensus.all.count) "
+            + "referenced="
+            + "\(hygieneCensus.referenced.count) "
+            + "preOrphans="
+            + "\(hygieneCensus.all.subtracting(hygieneCensus.referenced).count)")
         // 桥实况调度钩子（fix_live_activity_
         // scheduling）：场景 run 是异步工作区间
         // ——受理成功点记 began、releaseClaim 收
@@ -1314,6 +1340,99 @@ final class BridgeScenarioEngine {
     }
 }
 
+// ── 场景附件卫生（fix_scenario_fixture_
+// hygiene）──
+// 普查与回收对账的共享口径。引用普查与
+// core attachment_refs_in_memo_json 逐项同
+// 语义（备忘 raw JSON 递归：fileId 键的字
+// 符串值 + items 数组的字符串元素）；在册
+// 集 = 名册 ∪ 类型表（端侧注册表是磁盘清
+// 单的会话镜像，OG150-7 后同摘同登）。
+// 缺口实证（2026-11-30 桥验）：定删漏斗的
+// 孤儿回收是全库扫描式（storage reclaim_
+// orphans_tx——删行后全库无引用即收），场
+// 景每次定删都连带清掉库内既存孤儿（本次
+// 为用户换掉的两张背景图副本约 14MB），而
+// 回收的实际作用域从不入场景断言、静默发
+// 生。对账三分（以 run 起点普查为基线）：
+// 起点已被引用的附件被回收 = 越界（硬红/
+// 记 error——「碰到仍被引用的面」的落点）；
+// 起点存量孤儿被回收 = 连带（点名申报、
+// 不许静默）；run 内新铸附件被回收 = 夹
+// 具自有（正常）。对账读当日内存 Diag 环
+// （2000 行上限）：环溢出只会少计连带，步
+// 窗口内的硬锁不依赖全 run 对账。
+enum ScenarioAttachmentHygiene {
+
+    /// 任意 JSON 值递归引用普查（core 同
+    /// 语义：fileId 键 + items 字符串元素）。
+    static func collectRefs(
+        _ v: Any, into out: inout Set<String>
+    ) {
+        if let dict = v as? [String: Any] {
+            for (k, val) in dict {
+                if k == "fileId",
+                   let s = val as? String,
+                   !s.isEmpty {
+                    out.insert(s)
+                } else if k == "items",
+                          let arr = val as? [Any] {
+                    for el in arr {
+                        if let s = el as? String,
+                           !s.isEmpty {
+                            out.insert(s)
+                        }
+                    }
+                }
+                collectRefs(val, into: &out)
+            }
+        } else if let arr = v as? [Any] {
+            for el in arr {
+                collectRefs(el, into: &out)
+            }
+        }
+    }
+
+    static func refs(of item: MemoItem)
+        -> Set<String> {
+        var out = Set<String>()
+        collectRefs(item.raw, into: &out)
+        return out
+    }
+
+    /// 全库普查：在册附件集与被引用集（全
+    /// 集口径——列表 + 待删集，与回收扫描
+    /// 的存续域同面：待删篇行在位仍算引用
+    /// 方，回收在删行后重算）。
+    static func census(library: Library)
+        -> (all: Set<String>,
+            referenced: Set<String>) {
+        let all = Set(library.attachmentNames.keys)
+            .union(library.attachmentTypes.keys)
+        var referenced = Set<String>()
+        for m in BridgeReadTools
+            .allMemos(library) {
+            referenced.formUnion(refs(of: m))
+        }
+        return (all, referenced)
+    }
+
+    /// Diag 回收行（ATTACH reclaim memo=…
+    /// ids=a,b,c）的实回收 id 集（解析走
+    /// Library.parseReclaim 同口径）。
+    static func reclaimedIds(
+        in entries: [DiagEntry]) -> Set<String> {
+        var out = Set<String>()
+        for e in entries
+        where e.text.hasPrefix(
+            "ATTACH reclaim memo=") {
+            out.formUnion(
+                Library.parseReclaim(e.text).ids)
+        }
+        return out
+    }
+}
+
 // ── 夹具收尾清理（M3b，方案 §4.3）──
 // 与驱动清理同链：夹具正在编辑器在席时先经
 // 导航通道关编辑器，再逐篇走库级清理（待删
@@ -1379,6 +1498,50 @@ enum BridgeScenarioFixtureCleanup {
                     "SCENARIO fixture cleanup "
                     + "RESIDUE id=\(id)")
             }
+        }
+        // 卫生对账（fix_scenario_fixture_
+        // hygiene）：以 run 起点普查（引擎
+        // begin 落 scratch）为基线，把本
+        // run 全部回收行三分入账——连带
+        // （存量孤儿）点名记行、越界（起
+        // 点已被引用）记 error + 入
+        // detail，不许静默。续跑段 scratch
+        // 无普查时集合为空、自然降级为只
+        // 记 run 内新铸（无假红）。
+        let runEntries = DiagLog.shared.today
+            .filter {
+                $0.ts >= ctx.startedAt
+                    .timeIntervalSince1970
+            }
+        let reclaimed = ScenarioAttachmentHygiene
+            .reclaimedIds(in: runEntries)
+        let referenced0 = Set(
+            ctx.scratch["hygieneReferenced"]
+                as? [String] ?? [])
+        let preOrphans = Set(
+            ctx.scratch["hygienePreOrphans"]
+                as? [String] ?? [])
+        let collateral = reclaimed
+            .intersection(preOrphans)
+        let outOfBound = reclaimed
+            .intersection(referenced0)
+        if !collateral.isEmpty {
+            DiagLog.shared.log(.info,
+                "SCENARIO cleanup collateral "
+                + "reclaim n=\(collateral.count) "
+                + "ids=" + collateral.sorted()
+                    .joined(separator: ","))
+            ctx.detail["cleanupCollateral"] =
+                collateral.sorted()
+        }
+        if !outOfBound.isEmpty {
+            DiagLog.shared.log(.error,
+                "SCENARIO cleanup OUT-OF-BOUND "
+                + "reclaim ids=" + outOfBound
+                    .sorted()
+                    .joined(separator: ","))
+            ctx.detail["hygieneOutOfBound"] =
+                outOfBound.sorted()
         }
     }
 }
@@ -2198,6 +2361,14 @@ enum BridgeScenarios {
     // （run 内不断言）。旧步序的「窗口定删」
     // （等窗到期自动提交）随 0.9.81 两态模
     // 型退役，fix_gc_scene_step4 改判。
+    // 卫生批（fix_scenario_fixture_hygiene）：
+    // 三 fid 改本 run 新铸（步表构建时随机
+    // 后缀，固定 fid 退役——跨 run 同 fid 会
+    // 与历史 run 残留种子别名互串）；种子步
+    // 自检夹具落盘引用集恒等于新铸集；每步
+    // 定删的实回收集按种子前普查三分入账
+    // （越界硬红、连带点名申报），末步全
+    // run 对账收口。
 
     private static func gcNode(
         _ type: String, fid: String
@@ -2381,18 +2552,78 @@ enum BridgeScenarios {
                         ? "no reclaim line"
                         : reclaimLine),
             ]
+            // 卫生边界（fix_scenario_fixture_
+            // hygiene）：本步实回收集（窗口
+            // 内全部回收行解析）只许 ⊆ 新铸
+            // 集 ∪ 种子前存量孤儿集——命中
+            // 种子前已被引用的附件、或来历
+            // 不明（普查域外）即越界硬红；
+            // 连带（存量孤儿）点名记行并累
+            // 计入账，不许静默。
+            let reclaimed =
+                ScenarioAttachmentHygiene
+                    .reclaimedIds(
+                        in: ctx.windowEntries())
+            let mintedSet = Set(
+                ctx.scratch["gcMinted"]
+                    as? [String] ?? [])
+            let preOrphans = Set(
+                ctx.scratch["gcPreOrphans"]
+                    as? [String] ?? [])
+            let outOfBound = reclaimed
+                .subtracting(mintedSet)
+                .subtracting(preOrphans)
+            let collateral = reclaimed
+                .intersection(preOrphans)
+            if !collateral.isEmpty {
+                DiagLog.shared.log(.info,
+                    "SCENARIO gc collateral "
+                    + "reclaim ids=" + collateral
+                        .sorted()
+                        .joined(separator: ","))
+                var acc = ctx
+                    .scratch["gcCollateral"]
+                    as? [String] ?? []
+                acc.append(
+                    contentsOf: collateral)
+                ctx.scratch["gcCollateral"] = acc
+            }
+            out.assertions.append(
+                UITestAssertion(
+                    name: "reclaim_within_hygiene_bounds",
+                    pass: outOfBound.isEmpty,
+                    expected: "reclaimed ⊆ "
+                        + "run-minted ∪ "
+                        + "pre-existing orphans",
+                    actual: outOfBound.isEmpty
+                        ? "in bounds (collateral "
+                            + "\(collateral.count))"
+                        : "OUT-OF-BOUND: "
+                            + outOfBound.sorted()
+                                .joined(
+                                    separator: ",")))
             out.ok = stillPending && notReclaimed
                 && gone && reclaimLine
                 .contains(expectReclaimedFid)
+                && outOfBound.isEmpty
             done(out)
         }
     }
 
     private static func attachmentGcSteps()
         -> [BridgeScenarioStep] {
-        let fidA = "att-uitest-oa"
-        let fidShared = "att-uitest-ob"
-        let fidC = "att-uitest-oc"
+        // 本 run 新铸 fid（fix_scenario_
+        // fixture_hygiene）：步表每 run 构
+        // 建一次，随机后缀令三 fid 只属于
+        // 本 run——夹具引用面只许出自此集
+        // （种子步 fixture_refs_run_minted
+        // 自检锁），固定 fid 跨 run 复用退役。
+        let mint = "att-uitest-"
+            + UUID().uuidString
+                .prefix(8).lowercased()
+        let fidA = mint + "-oa"
+        let fidShared = mint + "-ob"
+        let fidC = mint + "-oc"
         return [
             snapshotStep(
                 "attachment_gc_roundtrip"),
@@ -2401,6 +2632,23 @@ enum BridgeScenarios {
                 label: "create fixtures + seed "
                     + "attachments") { ctx, done in
                 var out = BridgeScenarioStepOutcome()
+                // 卫生基线（fix_scenario_
+                // fixture_hygiene）：夹具创建
+                // 前普查——本景定删步的三分对
+                // 账（引用集/存量孤儿集）以此
+                // 为据，新铸集同时落账。
+                let census =
+                    ScenarioAttachmentHygiene
+                        .census(library: ctx.library)
+                ctx.scratch["gcReferenced0"] =
+                    Array(census.referenced)
+                ctx.scratch["gcPreOrphans"] =
+                    Array(census.all.subtracting(
+                        census.referenced))
+                ctx.scratch["gcMinted"] =
+                    [fidA, fidShared, fidC]
+                ctx.scratch["gcCollateral"] =
+                    [String]()
                 let fa = gcFixture(
                     ctx,
                     nodes: [
@@ -2474,11 +2722,47 @@ enum BridgeScenarios {
                             + "data=\(dataOk) "
                             + "names=\(namesOk)"),
                 ]
+                // 卫生自检：三夹具落盘回读的
+                // 引用集恒等于本 run 新铸集
+                // ——混入既有 fid（引用面消费
+                // 库内既有附件）即红。
+                var fixtureRefs = Set<String>()
+                for fid0 in [a, b, c] {
+                    if let item = fixtureItem(
+                        ctx, fid0) {
+                        fixtureRefs.formUnion(
+                            ScenarioAttachmentHygiene
+                                .refs(of: item))
+                    }
+                }
+                let mintedSet = Set(
+                    [fidA, fidShared, fidC])
+                let refsOk = fixtureRefs
+                    == mintedSet
+                out.assertions.append(
+                    UITestAssertion(
+                        name: "fixture_refs_run_minted",
+                        pass: refsOk,
+                        expected: "fixture refs "
+                            + "== run-minted set",
+                        actual: fixtureRefs
+                            .sorted()
+                            .joined(
+                                separator: ",")))
+                ctx.detail["gcHygiene"] = [
+                    "minted": [fidA, fidShared,
+                               fidC],
+                    "preExistingOrphans":
+                        census.all.subtracting(
+                            census.referenced)
+                            .sorted(),
+                ]
                 out.ok = ctx.fixtureGuard(a)
                     && ctx.fixtureGuard(b)
                     && ctx.fixtureGuard(c)
                     && putA && putB && putC
                     && dataOk && namesOk
+                    && refsOk
                 done(out)
             },
             gcSoftDeleteStep(
@@ -2656,6 +2940,89 @@ enum BridgeScenarios {
                     out.note = "restore failed: "
                         + e.code
                 }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "run hygiene accounting "
+                    + "(minted / collateral / "
+                    + "out-of-bound)"
+            ) { ctx, done in
+                // 全 run 对账收口（fix_
+                // scenario_fixture_hygiene）：
+                // 自 run 起全部回收行按种子
+                // 前普查三分——越界（命中已
+                // 引用/来历不明）在此终判硬
+                // 红（步内边界锁的 run 级复
+                // 核，覆盖步窗口外的回收行，
+                // 如恢复步同回合的连带）；连
+                // 带（存量孤儿）汇总入
+                // detail 申报。
+                var out =
+                    BridgeScenarioStepOutcome()
+                let entries = DiagLog.shared
+                    .today.filter {
+                        $0.ts >= ctx.startedAt
+                            .timeIntervalSince1970
+                    }
+                let reclaimedAll =
+                    ScenarioAttachmentHygiene
+                        .reclaimedIds(in: entries)
+                let mintedSet = Set(
+                    ctx.scratch["gcMinted"]
+                        as? [String] ?? [])
+                let preOrphans = Set(
+                    ctx.scratch["gcPreOrphans"]
+                        as? [String] ?? [])
+                let outOfBound = reclaimedAll
+                    .subtracting(mintedSet)
+                    .subtracting(preOrphans)
+                let collateralAll = reclaimedAll
+                    .intersection(preOrphans)
+                ctx.detail[
+                    "gcHygieneAccounting"] = [
+                    "mintedReclaimed":
+                        reclaimedAll
+                            .intersection(mintedSet)
+                            .sorted(),
+                    "collateralReclaimed":
+                        collateralAll.sorted(),
+                    "outOfBound":
+                        outOfBound.sorted(),
+                ]
+                DiagLog.shared.log(.info,
+                    "SCENARIO gc hygiene "
+                    + "accounting minted="
+                    + "\(reclaimedAll.intersection(mintedSet).count) "
+                    + "collateral="
+                    + "\(collateralAll.count) "
+                    + "outOfBound="
+                    + "\(outOfBound.count)")
+                out.assertions = [
+                    UITestAssertion(
+                        name: "run_reclaim_accounting",
+                        pass: outOfBound.isEmpty,
+                        expected: "whole-run "
+                            + "reclaimed ⊆ minted "
+                            + "∪ pre-orphans; "
+                            + "collateral declared",
+                        actual: "minted="
+                            + "\(reclaimedAll.intersection(mintedSet).count) "
+                            + "collateral="
+                            + (collateralAll.isEmpty
+                                ? "none"
+                                : collateralAll
+                                    .sorted()
+                                    .joined(
+                                        separator: ","))
+                            + " outOfBound="
+                            + (outOfBound.isEmpty
+                                ? "none"
+                                : outOfBound.sorted()
+                                    .joined(
+                                        separator: ","))),
+                ]
+                out.ok = outOfBound.isEmpty
                 done(out)
             },
         ]
