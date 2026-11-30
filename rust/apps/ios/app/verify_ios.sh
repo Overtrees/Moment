@@ -5839,6 +5839,7 @@ for s in drag_trace_review weather_settings_flow \
          attachment_gc_roundtrip \
          recycle_bin_roundtrip \
          drag_semantic_reorder create_transition \
+         bg_apply_instant \
          snapshot_restore_drill \
          snapshot_pending_window_restore \
          snapshot_deleted_rows_restore \
@@ -5847,8 +5848,8 @@ for s in drag_trace_review weather_settings_flow \
   grep -q "\"$s\"" "$BSCEN" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 16 ]; then
-  ok "B27-2 场景注册表十六景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 17 ]; then
+  ok "B27-2 场景注册表十七景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一；fix_bg_apply_instant 增景改判 16→17）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi
@@ -21965,16 +21966,23 @@ else
 fi
 # BG164-5 底表三路 + 豁免边界：选/换/移除三键
 # 在位 + 选图器呈现位 + 回程走 setBgImage +
-# 移除行条件含图 + setBgImage 调用面只在编辑
-# 页（卡面加图门禁不经此面——豁免只限底表）。
+# 移除行条件含图 + setBgImage 出现文件集恰为
+# {模型定义, 编辑页选图回调, 桥场景夹具}——
+# 豁免只限底表 UI 面（卡面加图门禁不经此
+# 面）；改判沿革（fix_bg_apply_instant）：桥
+# 场景 bg_apply_instant 经同一落值入口做真实
+# 路径防回归（测试夹具面、非用户面），计数锁
+# 升级为具名集锁、判据本体不变。
+BG164FILES=$(grep -l 'setBgImage' ./*.swift \
+  | xargs -n1 basename | sort | tr '\n' ' ')
 if grep -q 'Lang.t("bg.image_add")' "$EVIEW" \
    && grep -q 'Lang.t("bg.image_change")' "$EVIEW" \
    && grep -q 'Lang.t("bg.image_remove")' "$EVIEW" \
    && grep -q 'ui.showBgImagePicker = true' "$EVIEW" \
    && grep -q 'editor.setBgImage(fid)' "$EVIEW" \
    && grep -q 'editor.bgImageFileId != nil' "$EVIEW" \
-   && [ "$(grep -l 'setBgImage' ./*.swift | wc -l | tr -d ' ')" = 2 ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面）"
+   && [ "$BG164FILES" = "MomentBridgeScenarios.swift MomentEditorModel.swift MomentEditorView.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型/编辑页/桥场景夹具）"
 else
   bad "BG164-5 底表图面漂移"
 fi
@@ -22669,17 +22677,24 @@ fi
 echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥验实证——GC 景定删经全库扫描式孤儿回收连带清掉用户换掉的两张背景图孤儿副本约 14MB、回收作用域从不入场景断言静默发生；根治 = GC 三 fid 本 run 新铸（固定 fid 退役）+ 种子步引用自检 + 定删步边界硬锁 + 末步全 run 对账，收尾清理全族三分入账（越界记 error、连带点名申报））"
 # 组号沿革：本线自编 [171] SH171 与 [171] BG171 撞号，0.9.86 组版按合流序 BG 留 [171]、本组顺延 [172] SH172；锁名随组号改判，判据串/锁值一字不动。
 # SH172-1 新铸单点：全文件 "att-uitest 字面恰
-# 一（铸造派生行）、三 fid 均由 mint 派生、旧
-# 固定 fid 字面零残留（回加任一固定 fid 恰红）。
+# 一（铸造帮手 scenarioFidMint 定义内）、两景
+# 经帮手派生（let mint = scenarioFidMint() 恰
+# 二）、GC 三 fid 均由 mint 派生、旧固定 fid
+# 字面零残留（回加任一固定 fid 恰红）。改判
+# 沿革（fix_bg_apply_instant）：背景即时景同
+# 需新铸、三 fid 铸造抽共用帮手单点（原 GC
+# 步内字面迁入帮手），量面随迁、判据本体
+# （新铸单点 + 固定 fid 零残留）不变。
 if [ "$(grep -c '"att-uitest' "$BSCEN")" = 1 ] \
-   && grep -q 'let mint = "att-uitest-"' "$BSCEN" \
+   && grep -q 'func scenarioFidMint()' "$BSCEN" \
+   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCEN")" = 2 ] \
    && grep -q 'mint + "-oa"' "$BSCEN" \
    && grep -q 'mint + "-ob"' "$BSCEN" \
    && grep -q 'mint + "-oc"' "$BSCEN" \
    && [ "$(grep -c '"att-uitest-oa"' "$BSCEN")" = 0 ] \
    && [ "$(grep -c '"att-uitest-ob"' "$BSCEN")" = 0 ] \
    && [ "$(grep -c '"att-uitest-oc"' "$BSCEN")" = 0 ]; then
-  ok "SH172-1 GC fid 本 run 新铸单点（固定 fid 零残留）"
+  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 两景共用 + 固定 fid 零残留）"
 else
   bad "SH172-1 新铸单点漂移"
 fi
@@ -22736,14 +22751,22 @@ if grep -q 'final class MemoBackgroundLayerView: UIView' "$IMGV" \
 else
   bad "BG173-1 背景层结构漂移"
 fi
-# BG173-2 值应用单点 + 三触发：TRANS 内
+# BG173-2 值应用单点 + 触发面：TRANS 内
 # bgView.apply( 恰一（只在 syncBackground
-# 体内）+ syncBackground(editor) 调用恰三
-# （viewDidLoad 初值/订阅/ viewWillAppear
-# 重同步）——应用点散布或触发缺位即红。
+# 体内）+ syncBackground(editor, source: 调用
+# 恰二（viewDidLoad 初值/变更合并跳）。改判
+# 沿革（fix_bg_apply_instant）：0.9.87 的三触
+# 发（初值/订阅 sink 内同步/viewWillAppear
+# 重同步）装机四度不达——sink 内直读撞
+# @Published willSet 发射得旧值、被 apply
+# 成对值幂等吞掉，只剩出现支读到真值（「重
+# 进才生效」本体）；根治 = 变更支改下一主轮
+# 转合并跳读现值 + 出现支整支退役（掩盖路不
+# 许在位，细锁在 [175] BA175），触发面随迁
+# 三→二、判据本体（值应用单点）不变。
 if [ "$(grep -c 'bgView.apply(' "$TRANS")" = 1 ] \
-   && [ "$(grep -c 'syncBackground(editor)' "$TRANS")" = 3 ]; then
-  ok "BG173-2 值应用单点（apply 恰一 + 同步三触发齐）"
+   && [ "$(grep -c 'syncBackground(editor, source:' "$TRANS")" = 2 ]; then
+  ok "BG173-2 值应用单点（apply 恰一 + 同步两触发：初值/变更合并跳）"
 else
   bad "BG173-2 值应用单点漂移"
 fi
@@ -22754,7 +22777,7 @@ fi
 # 点（bottomStrip 定义在状态栏采样文件、
 # TRANS 消费在位）——装机桥读判读的静态
 # 前提，摘任一行即红。
-if grep -q '"BGAPPLY fid=' "$IMGV" \
+if grep -q '"BGAPPLY trig=' "$IMGV" \
    && grep -q '"BGFILL fid=' "$IMGV" \
    && grep -q '"BGBAND bottom=' "$TRANS" \
    && grep -q '"BGSEAM maxstep=' "$TRANS" \
@@ -22959,6 +22982,72 @@ if grep -q 'EditorModel.utf16Offset' "$ETEXT" \
 else
   bad "FC174-4 落点投递漂移"
 fi
+echo "[175] 换图即时生效根治（fix_bg_apply_instant：0.9.84 出生即坏、0.9.85/0.9.86/0.9.87 三轮新造传播机制皆装机不达——本线全链实证定界：断点在承载订阅一环，bgValueSink 丢弃发布值、在 sink 内同步回读模型，而 @Published 在 willSet 发射、回读恒得变更前旧值（本仓 FontHub traitOverrideSink 同语义注释在案、背景 sink 独犯），syncBackground 以旧值调 apply、被其 (色, fid) 成对幂等账判「已应用」静默吞掉、无 BGAPPLY 行，只剩 viewWillAppear 出现支在 setter 落定后读到真值——与装机症状（每次慢一拍、重进即好）逐项吻合；前三轮的静态锁只查接线在位、不查流经值的时序，故全绿放行。根治 = 传播链收为一条：sink 只置合并门、同步跳下一主轮转以模型现值经 syncBackground 单点直达层（触发面二：initial/change，BG173-2 改判分账）；出现支整支退役（掩盖路）；apply 去记忆化——成对值账退役、分流只认工作同一性 boundFid、每次全量重申静态面；BGAPPLY 扩全账（trig + fid/色值 + via 派生来源）；真实路径防回归 = 桥场景 bg_apply_instant（在席编辑器经选图落值入口连换三图三态、全程不关编辑器、判读面 + 账面双断、窗口内 trig=initial 零容忍）+ 判读面 editor.background）"
+# BA175-1 变更链时序结构（本线断点本体锁）：
+# armBgChangeSync 段内合并门 + 主轮转跳在位；
+# sink 本体（段首至 DispatchQueue.main.async
+# 行）零 syncBackground 直调——回改 sink 内同
+# 步即红（负对照：本地实证）。
+BACHG=$(awk '/func armBgChangeSync/{f=1} f{print} /DispatchQueue.main.async/{if(f) exit}' "$TRANS")
+BAHOP=$(sed -n '/private func armBgChangeSync/,/override func viewDidLoad/p' "$TRANS")
+if echo "$BAHOP" | grep -q 'bgSyncPending' \
+   && echo "$BAHOP" | grep -q 'bgChainAlive' \
+   && echo "$BAHOP" | grep -q 'DispatchQueue.main.async' \
+   && ! echo "$BACHG" | grep -q 'syncBackground(editor'; then
+  ok "BA175-1 变更链时序（合并门 + 下一主轮转读现值；sink 内零直调同步）"
+else
+  bad "BA175-1 变更链时序漂移（sink 内直读同步回潮即红）"
+fi
+# BA175-2 出现支退役（负对照）：编辑承载
+# viewWillAppear 段（首个出现钩至首个消失钩）
+# 零 syncBackground + beginSurface 本职保留
+# ——重加出现重同步即红（掩盖路不许回潮）。
+BAVWA=$(awk '/override func viewWillAppear/{f=1} f{print} /override func viewDidDisappear/{if(f) exit}' "$TRANS")
+if ! echo "$BAVWA" | grep -q 'syncBackground' \
+   && echo "$BAVWA" | grep -q 'beginSurface'; then
+  ok "BA175-2 出现支退役（viewWillAppear 零背景重同步 + 状态栏面登记保留）"
+else
+  bad "BA175-2 出现重同步回潮或状态栏面登记漂移"
+fi
+# BA175-3 apply 去记忆化：层段内 hasApplied
+# 零残留（负对照）+ boundFid 工作同一性 +
+# source 入参 + via 词表（cache/settled/
+# inflight 派生来源）+ 旧账格式全树零残留。
+if ! echo "$BGSEG2" | grep -q 'hasApplied' \
+   && echo "$BGSEG2" | grep -q 'private var boundFid' \
+   && echo "$BGSEG2" | grep -q 'source: String' \
+   && echo "$BGSEG2" | grep -q 'via=cache' \
+   && echo "$BGSEG2" | grep -q '"settled"' \
+   && echo "$BGSEG2" | grep -q '"inflight"' \
+   && ! grep -q '"BGAPPLY fid=' "$IMGV"; then
+  ok "BA175-3 apply 去记忆化（成对值账退役 + boundFid 分流 + BGAPPLY 全账格式）"
+else
+  bad "BA175-3 apply 记忆账回潮或全账格式漂移"
+fi
+# BA175-4 真实路径场景 + 判读面接线：场景步
+# 表在 BSCEN（落值入口 = 选图回调同点 setBg
+# Image + 选色提交 applyBgSheetColor + 判读
+# 面轮询 + trig=initial 零容忍断言）、判读面
+# 注册/注销在 TRANS（属主制）。
+if grep -q 'func bgApplyInstantSteps' "$BSCEN" \
+   && grep -q 'ed.setBgImage(fid)' "$BSCEN" \
+   && grep -q 'ed.applyBgSheetColor(' "$BSCEN" \
+   && grep -q 'no_reentry_heal' "$BSCEN" \
+   && grep -q '"editor.background"' "$TRANS" \
+   && grep -q 'bgSurfaceOwner' "$TRANS" \
+   && grep -q 'UITestRegistry.shared.unregister' "$TRANS"; then
+  ok "BA175-4 真实路径场景 bg_apply_instant + editor.background 判读面接线"
+else
+  bad "BA175-4 场景/判读面接线缺失"
+fi
+# BA175-5 链与层同寿：收口点落存活标志（待
+# 行合并跳让行）+ 订阅摘除在位。
+if grep -q 'bgChainAlive = false' "$TRANS" \
+   && grep -q 'bgValueSink = nil' "$TRANS"; then
+  ok "BA175-5 变更链收口（存活标志落 + 订阅摘除）"
+else
+  bad "BA175-5 变更链收口漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175])"; else echo "FAIL"; exit 1; fi
