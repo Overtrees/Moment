@@ -115,3 +115,5 @@
 ---
 
 **组版改判注（0.9.81，2026-11-30）**：本线 verify 新组 [137] RB137 与已发 [137] UR137 撞号，组版时改判 **[151] RB151**（组头沿革已同步，锁值/判据一字不动）；本报告内 [137]/RB137 字样为落线时原貌，以组版后编号为准。另：合流时孤儿线在 reload 段的 removeMemoWithReclaim 调用点已按本报告合并面注记收口（调用点随窗模型消失、commitPendingDeletion 漏斗内回收包装保留）；softRemove 尾段与 0.9.80 单删根治 [141] 的「软删提交」耐久行并集保留（arm 退役、toast 在位、耐久行在位）；连接器文档 custom.moment-bridge/CONNECTOR.md 第 44 行 restore 语义已由主线同步更新（见 release_0.9.81.md）。
+
+**组版构建门追注（0.9.81，2026-11-30）**：本线 RecycleBinView 确认面状态误用 `@State`——本工具链 @State 宏插件缺失（项目定案口径为 ObservableObject + @StateObject），且 verify [2] 禁区旧扫描面（七文件拼接）不含本新文件、漏过本机 verify，tree 冒烟构建段实红（StateMacro not found + 下游 self immutable 连环红）。组版根治：确认面状态改嵌套 `ConfirmState: ObservableObject` + `@StateObject` 承载（与 PillState/BackupUI 同式，行为等价）；verify [2] 的 @State 检查改全 app .swift 树扫描并注沿革（其余禁区校准面不动）。

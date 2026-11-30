@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `e332c6c04f`（0.9.78 Web 批，AF `367f940d9e`，verify_live LIVE == ARCHIVE）
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `80fc0c1d6d`（0.9.81 Web 批，AF `95881df0c1`，verify_live LIVE == ARCHIVE）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 

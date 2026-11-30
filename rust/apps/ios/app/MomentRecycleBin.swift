@@ -44,9 +44,17 @@ struct RecycleBinView: View {
     }
 
     /// 确认面状态：定删单篇（带 id）/ 清空全集，
-    /// 二选一呈现（C6 底表单实例口径）。
-    @State private var confirmPurgeId: String?
-    @State private var confirmEmptyAll = false
+    /// 二选一呈现（C6 底表单实例口径）。承载走
+    /// 工具链定案口径（@State 宏插件缺失、状态
+    /// 一律 ObservableObject + @StateObject，
+    /// 与 PillState/BackupUI 同式；本文件落线
+    /// 时误用 @State、0.9.81 组版 tree 冒烟构建
+    /// 段实红后改判至此）。
+    final class ConfirmState: ObservableObject {
+        @Published var confirmPurgeId: String?
+        @Published var confirmEmptyAll = false
+    }
+    @StateObject private var confirm = ConfirmState()
 
     /// 行集单点派生：待删集按删除时刻降序（最近
     /// 删的在前），同值 id 升序定序——与核心登记
@@ -96,7 +104,7 @@ struct RecycleBinView: View {
                             // （与行卡同形态语言，独立
                             // 卡承接，点按走二次确认）。
                             Button {
-                                confirmEmptyAll = true
+                                confirm.confirmEmptyAll = true
                             } label: {
                                 Text(Lang.t("recycle.empty_all"))
                                     .font(.system(
@@ -114,13 +122,14 @@ struct RecycleBinView: View {
                     .settingsContentFrame()
                 }
             }
-            if confirmPurgeId != nil || confirmEmptyAll {
+            if confirm.confirmPurgeId != nil
+                || confirm.confirmEmptyAll {
                 confirmSheet
                     .transition(.opacity)
                     .animation(.spring(response: 0.25,
                                        dampingFraction: 0.86),
-                               value: confirmPurgeId != nil
-                                   || confirmEmptyAll)
+                               value: confirm.confirmPurgeId != nil
+                                   || confirm.confirmEmptyAll)
             }
         }
         .onAppear {
@@ -169,7 +178,7 @@ struct RecycleBinView: View {
             }
             .buttonStyle(CardPressStyle())
             Button {
-                confirmPurgeId = item.id
+                confirm.confirmPurgeId = item.id
             } label: {
                 Text(Lang.t("recycle.purge"))
                     .font(.system(size: f14, weight: .bold))
@@ -193,10 +202,10 @@ struct RecycleBinView: View {
     /// 内容档。进场 250ms 弹簧仅淡入无位移由外层
     /// transition/animation 承接（同备份面）。
     private var confirmSheet: some View {
-        let purgeItem = confirmPurgeId.flatMap {
+        let purgeItem = confirm.confirmPurgeId.flatMap {
             library.pendingDeletions[$0]?.item
         }
-        let isEmptyAll = confirmEmptyAll
+        let isEmptyAll = confirm.confirmEmptyAll
         return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 Color.clear
@@ -204,8 +213,8 @@ struct RecycleBinView: View {
                            maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        confirmPurgeId = nil
-                        confirmEmptyAll = false
+                        confirm.confirmPurgeId = nil
+                        confirm.confirmEmptyAll = false
                     }
                 VStack(spacing: 0) {
                     Text(isEmptyAll
@@ -239,16 +248,16 @@ struct RecycleBinView: View {
                                 DiagLog.shared.log(.info,
                                     "RECYCLE purge_all n="
                                     + "\(ids.count)")
-                                confirmEmptyAll = false
+                                confirm.confirmEmptyAll = false
                                 for id in ids {
                                     library
                                         .commitPendingDeletion(
                                             id: id)
                                 }
-                            } else if let id = confirmPurgeId {
+                            } else if let id = confirm.confirmPurgeId {
                                 DiagLog.shared.log(.info,
                                     "RECYCLE purge id=\(id)")
-                                confirmPurgeId = nil
+                                confirm.confirmPurgeId = nil
                                 library.commitPendingDeletion(
                                     id: id)
                             }
@@ -269,8 +278,8 @@ struct RecycleBinView: View {
                         }
                         .buttonStyle(.plain)
                         Button {
-                            confirmPurgeId = nil
-                            confirmEmptyAll = false
+                            confirm.confirmPurgeId = nil
+                            confirm.confirmEmptyAll = false
                         } label: {
                             Text(Lang.t("action.cancel"))
                                 .font(.system(

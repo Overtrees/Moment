@@ -275,8 +275,21 @@ if echo "$CODE" | grep -qE 'Section[[:space:]]*\(' \
 else
   ok "无 Section builder"
 fi
-if echo "$CODE" | grep -qE '@State[[:space:]]' \
-   || echo "$CODE" | grep -qE '@State$'; then
+# @State 禁区改判（0.9.81 组版）：旧口径只扫
+# $CODE 七文件拼接面——feat_recycle_bin 的新
+# 文件 MomentRecycleBin.swift 不在面内、误用
+# @State 漏过本机 verify，tree 冒烟构建段实
+# 红（StateMacro 插件缺失 + 下游 self 不可变
+# 连环红）。@State 模式全仓无合法非注释用例
+# （定案口径 ObservableObject + @StateObject），
+# 本条改全 app .swift 树扫描（注释行同 $CODE
+# 口径先剥）；其余禁区（Section/PhotosPicker
+# 等）的 $CODE 校准面不动（linkBlueUI 等合法
+# 令牌在面外文件有用例、全扩面会误红）。
+CODEALL=$( { for f in ./*.swift; do \
+  grep -v '^[[:space:]]*//' "$f"; done; } )
+if echo "$CODEALL" | grep -qE '@State[[:space:]]' \
+   || echo "$CODEALL" | grep -qE '@State$'; then
   bad "出现 @State（宏插件缺失，须 ObservableObject）"
 else
   ok "无 @State"
