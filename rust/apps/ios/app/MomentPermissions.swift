@@ -279,16 +279,11 @@ final class PermCenter: NSObject, ObservableObject,
     }
 
     private func micStatus() -> PermStatus {
-        if #available(iOS 17.0, *) {
-            switch AVAudioApplication.shared
-                .recordPermission {
-            case .undetermined: return .notDetermined
-            case .denied: return .denied
-            case .granted: return .granted
-            @unknown default: return .notDetermined
-            }
-        }
-        switch AVAudioSession.sharedInstance()
+        // 部署目标 17.0（2026-11-30 裁定）：只读
+        // AVAudioApplication 当代面；原 AVAudio-
+        // Session 旧代读面随 target 抬升退役
+        // （PC44-2 计数 2 → 1 随批改判）。
+        switch AVAudioApplication.shared
             .recordPermission {
         case .undetermined: return .notDetermined
         case .denied: return .denied
@@ -307,12 +302,13 @@ final class PermCenter: NSObject, ObservableObject,
     }
 
     private func liveStatus() -> PermStatus {
+        // ActivityKit 可用性门（16.1）随部署目标
+        // 17.0（2026-11-30 裁定）恒真退役；canImport
+        // 为 SDK 编译面判据、保留。
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            return ActivityAuthorizationInfo()
-                .areActivitiesEnabled
-                ? .enabled : .disabled
-        }
+        return ActivityAuthorizationInfo()
+            .areActivitiesEnabled
+            ? .enabled : .disabled
         #endif
         return .unavailable
     }
@@ -373,8 +369,7 @@ final class PermCenter: NSObject, ObservableObject,
         case .restricted: return .restricted
         case .denied: return .denied
         default:
-            if #available(iOS 17.0, *),
-               s == .writeOnly {
+            if s == .writeOnly {
                 return .writeOnly
             }
             return .granted
@@ -413,19 +408,11 @@ final class PermCenter: NSObject, ObservableObject,
                     self?.finishRequest(kind)
                 }
         case .microphone:
-            if #available(iOS 17.0, *) {
-                AVAudioApplication
-                    .requestRecordPermission {
-                        [weak self] _ in
-                        self?.finishRequest(kind)
-                    }
-            } else {
-                AVAudioSession.sharedInstance()
-                    .requestRecordPermission {
-                        [weak self] _ in
-                        self?.finishRequest(kind)
-                    }
-            }
+            AVAudioApplication
+                .requestRecordPermission {
+                    [weak self] _ in
+                    self?.finishRequest(kind)
+                }
         case .faceID:
             // Face ID 无独立「请求授权」API：首次
             // 评估调用即系统同意弹窗的触发
@@ -443,28 +430,14 @@ final class PermCenter: NSObject, ObservableObject,
         case .localNetwork:
             probeLocalNetwork(userInitiated: true)
         case .calendar:
-            if #available(iOS 17.0, *) {
-                eventStore.requestFullAccessToEvents {
-                    [weak self] _, _ in
-                    self?.finishRequest(kind)
-                }
-            } else {
-                eventStore.requestAccess(to: .event) {
-                    [weak self] _, _ in
-                    self?.finishRequest(kind)
-                }
+            eventStore.requestFullAccessToEvents {
+                [weak self] _, _ in
+                self?.finishRequest(kind)
             }
         case .reminders:
-            if #available(iOS 17.0, *) {
-                eventStore.requestFullAccessToReminders {
-                    [weak self] _, _ in
-                    self?.finishRequest(kind)
-                }
-            } else {
-                eventStore.requestAccess(to: .reminder) {
-                    [weak self] _, _ in
-                    self?.finishRequest(kind)
-                }
+            eventStore.requestFullAccessToReminders {
+                [weak self] _, _ in
+                self?.finishRequest(kind)
             }
         case .liveActivities, .background, .pushEnv:
             break

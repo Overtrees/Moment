@@ -8004,13 +8004,15 @@ else
 fi
 # PC44-2 状态真读锁：各框架状态读面在新文件内
 # 各恰 1（通知走 getNotificationSettings 异步
-# 读面；麦克风 recordPermission 新旧两代读面合
-# 计 2；EventKit 日历/提醒两实体合计 2）。
+# 读面；麦克风 recordPermission 读面 1——沿革：
+# 原新旧两代读面合计 2，2026-11-30 target 抬
+# 17 退役 AVAudioSession 旧代读面后改判 1；
+# EventKit 日历/提醒两实体合计 2）。
 if [ "$(grep -c 'getNotificationSettings' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .video' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .readWrite' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .addOnly' "$PERMF")" = 1 ] \
-   && [ "$(grep -c 'recordPermission' "$PERMF")" = 2 ] \
+   && [ "$(grep -c 'recordPermission' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'canEvaluatePolicy' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'EKEventStore.authorizationStatus' "$PERMF")" = 2 ] \
    && [ "$(grep -c 'areActivitiesEnabled' "$PERMF")" = 1 ] \
@@ -8021,11 +8023,14 @@ else
 fi
 # PC44-3 请求正道锁：请求 API 与权限项一一对
 # 应、各恰 1（相册两路 requestAuthorization
-# (for:) 合计恰 2；麦克风新旧两代 API 各 1）。
+# (for:) 合计恰 2；麦克风请求 API 1——沿革：
+# 原新旧两代各 1 合计 2，2026-11-30 target
+# 抬 17 退役旧代后改判 1；日历/提醒同批退役
+# requestAccess(to:) 旧式、只留 fullAccess）。
 if [ "$(grep -c 'requestWhenInUseAuthorization' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestAccess(for: .video' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'PHPhotoLibrary.requestAuthorization' "$PERMF")" = 2 ] \
-   && [ "$(grep -c 'requestRecordPermission' "$PERMF")" = 2 ] \
+   && [ "$(grep -c 'requestRecordPermission' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'evaluatePolicy' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestFullAccessToEvents' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestFullAccessToReminders' "$PERMF")" = 1 ] \
