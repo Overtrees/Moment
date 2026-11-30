@@ -2673,9 +2673,10 @@ enum BridgeScenarios {
     /// 场景附件 fid 新铸单点（fix_scenario_
     /// fixture_hygiene 口径、SH172-1 锁）：每
     /// run 随机后缀、新铸 fid 只属于本 run——
-    /// 需新铸 fid 的场景（GC/背景即时）共用此
-    /// 点，字面全文件恰一（fix_bg_apply_
-    /// instant 增景时抽取，防第二铸造点漂移）。
+    /// 需新铸 fid 的场景（GC/背景即时/性能
+    /// 量测）共用此点，字面全文件恰一
+    /// （fix_bg_apply_instant 增景时抽取，
+    /// 防第二铸造点漂移）。
     private static func scenarioFidMint()
         -> String {
         "att-uitest-"
@@ -6898,16 +6899,15 @@ enum BridgeScenarios {
 
     /// 种子（gcFixture 同路）：K 张真实 JPEG 共
     /// 享 fid（解码面真实、铸造成本有界）+ count
-    /// 篇分布夹具。图片 fid 只属本 run（att-
-    /// uitest-<runId> 前缀），收尾经定删漏斗回
-    /// 收（卫生三分对账同其余写景）。
+    /// 篇分布夹具。图片 fid 经新铸单点
+    /// scenarioFidMint 只属本 run，收尾经定删
+    /// 漏斗回收（卫生三分对账同其余写景）。
     private static func perfSeed(
         _ ctx: BridgeScenarioContext, count: Int
     ) -> (ok: Bool, note: String) {
         let lib = ctx.library
         let imageCount = count <= 100 ? 12 : 24
-        let mint = "att-uitest-"
-            + String(ctx.runId.prefix(8))
+        let mint = scenarioFidMint()
         var fids: [String] = []
         let renderer = UIGraphicsImageRenderer(
             size: CGSize(width: 1200, height: 900))

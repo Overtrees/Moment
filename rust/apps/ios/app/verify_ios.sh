@@ -5597,7 +5597,7 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十六景名集与
+# patch_debt §九.4）：catalog 二十七景名集与
 # 登记期望恒等（期望出处：plan_selftest_
 # coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
 # + 0.9.66 两景定案报告 + EDT-63（fix_native_
@@ -5641,6 +5641,7 @@ want = {
     "image_page_open",
     "image_page_open_cards",
     "image_reentry_cache_direct",
+    "image_bigset_pin_direct",
     "image_area_tap_matrix",
     "card_edit_chrome_lifecycle",
     "card_edit_chrome_gallery",
@@ -5679,7 +5680,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十六景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十七景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -14334,13 +14335,16 @@ echo "[83] 卡片编辑态选图换面（fix_card_edit_image_transitions：换�
 # 与探针调用在位。负对照：reload 分支回填清
 # 图行即红本条。拆分 B6 沿革：取段源随
 # ImageLoader 迁 $MDEC 改指（段界锚不变）。
+# 探针演进改判（fix_img_skeleton_audit）：
+# 直达探针字面随单点迁 probeImage（两层探
+# 针，见 [84] 改判注），在位不变量不变。
 IXSEG=$(sed -n '/^final class ImageLoader/,/^\/\/\/ 自检读面用图主色调/p' "$MDEC")
 if [ "$(printf '%s' "$IXSEG" | grep -c 'image = nil')" = 0 ] \
-   && printf '%s' "$IXSEG" | grep -qF 'MediaDecode.cachedImage(' \
+   && printf '%s' "$IXSEG" | grep -qF 'MediaDecode.probeImage(' \
    && printf '%s' "$IXSEG" | grep -qF 'IMG reload cache'; then
   ok "IX83-1 换图保留（loader 段清图 0 + 缓存直达探针/Diag 行在位）"
 else
-  bad "IX83-1 换图保留漂移（清图=$(printf '%s' "$IXSEG" | grep -c 'image = nil') 探针=$(printf '%s' "$IXSEG" | grep -cF 'MediaDecode.cachedImage(')）"
+  bad "IX83-1 换图保留漂移（清图=$(printf '%s' "$IXSEG" | grep -c 'image = nil') 探针=$(printf '%s' "$IXSEG" | grep -cF 'MediaDecode.probeImage(')）"
 fi
 # IX83-2 预热单点：putAttachment 成功路恰一处
 # prime 调用 + MediaDecode 内 prime/cachedImage
@@ -14418,7 +14422,13 @@ echo "[84] 图片重进骨架闪根治（fix_image_card_skeleton_flash：解码�
 # URLSession）；③ publish 的 SVG 支回存恰一
 # 处且在光栅调用之后。拆分 B6 沿革：管线
 # 三件随媒体解码族迁 $MDEC，python 入参改
-# 指（段锚与计数口径不变）。
+# 指（段锚与计数口径不变）。探针演进改判
+# （fix_img_skeleton_audit）：同步探查单点
+# 自 cachedImage 迁 probeImage（两层纯读：
+# 会话驻留 + 共享缓存），cachedImage 降薄
+# 包装、loader 咨询点随迁——①的纯度判据与
+# ②的探查调用字面随单点迁移，机制不变量
+# （同步纯读先于异步派发）逐字不变。
 SF84OUT=$(python3 - "$MDEC" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -14433,13 +14443,30 @@ else:
         problems.append("cachedImage probe missing")
     if "static func store(" not in md:
         problems.append("store missing")
+    # 探针单点演进改判（fix_img_skeleton_
+    # audit）：纯缓存读单点自 cachedImage 迁
+    # probeImage（两层：驻留 pinImages 先行、
+    # 共享缓存次之），cachedImage 降为薄包
+    # 装（prefetch/场景的既有咨询面逐字不
+    # 变）；纯度判据随单点迁 probeImage 体。
     ci = md.find("static func cachedImage(")
     if ci >= 0:
         cend = md.find("\n    static func", ci + 10)
         cbody = md[ci:cend if cend > ci else len(md)]
-        if "cache.object(forKey:" not in cbody:
+        if "probeImage(" not in cbody:
+            problems.append("cachedImage does not "
+                            "delegate to probeImage")
+    pi = md.find("static func probeImage(")
+    if pi < 0:
+        problems.append("probeImage missing")
+    else:
+        pend = md.find("\n    static func", pi + 10)
+        pbody = md[pi:pend if pend > pi else len(md)]
+        if "cache.object(forKey:" not in pbody:
             problems.append("probe does not read cache")
-        if "decode(" in cbody or "attachmentData" in cbody:
+        if "pinImages[ck]" not in pbody:
+            problems.append("probe does not read pin layer")
+        if "decode(" in pbody or "attachmentData" in pbody:
             problems.append("probe decodes or fetches (not sync)")
 a = src.find("final class ImageLoader")
 b = src.find("/// 自检读面用图主色调", a)
@@ -14447,7 +14474,7 @@ ld = src[a:b] if a >= 0 and b > a else ""
 if not ld:
     problems.append("ImageLoader segment missing")
 else:
-    p = ld.find("MediaDecode.cachedImage(")
+    p = ld.find("MediaDecode.probeImage(")
     g = ld.find("DispatchQueue.global(qos: .userInitiated).async")
     u = ld.find("URLSession.shared.dataTask")
     if p < 0:
@@ -22744,24 +22771,27 @@ fi
 echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥验实证——GC 景定删经全库扫描式孤儿回收连带清掉用户换掉的两张背景图孤儿副本约 14MB、回收作用域从不入场景断言静默发生；根治 = GC 三 fid 本 run 新铸（固定 fid 退役）+ 种子步引用自检 + 定删步边界硬锁 + 末步全 run 对账，收尾清理全族三分入账（越界记 error、连带点名申报））"
 # 组号沿革：本线自编 [171] SH171 与 [171] BG171 撞号，0.9.86 组版按合流序 BG 留 [171]、本组顺延 [172] SH172；锁名随组号改判，判据串/锁值一字不动。
 # SH172-1 新铸单点：全文件 "att-uitest 字面恰
-# 一（铸造帮手 scenarioFidMint 定义内）、两景
+# 一（铸造帮手 scenarioFidMint 定义内）、三景
 # 经帮手派生（let mint = scenarioFidMint() 恰
-# 二）、GC 三 fid 均由 mint 派生、旧固定 fid
+# 三）、GC 三 fid 均由 mint 派生、旧固定 fid
 # 字面零残留（回加任一固定 fid 恰红）。改判
 # 沿革（fix_bg_apply_instant）：背景即时景同
 # 需新铸、三 fid 铸造抽共用帮手单点（原 GC
 # 步内字面迁入帮手），量面随迁、判据本体
-# （新铸单点 + 固定 fid 零残留）不变。
+# （新铸单点 + 固定 fid 零残留）不变。0.9.89
+# 合流改判：性能景 perfSeed 原自铸 runId 派
+# 生字面（第二铸造点）并入单点，派生计数
+# 2→3，判据本体不变。
 if [ "$(grep -c '"att-uitest' "$BSCEN")" = 1 ] \
    && grep -q 'func scenarioFidMint()' "$BSCEN" \
-   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCEN")" = 2 ] \
+   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCEN")" = 3 ] \
    && grep -q 'mint + "-oa"' "$BSCEN" \
    && grep -q 'mint + "-ob"' "$BSCEN" \
    && grep -q 'mint + "-oc"' "$BSCEN" \
    && [ "$(grep -c '"att-uitest-oa"' "$BSCEN")" = 0 ] \
    && [ "$(grep -c '"att-uitest-ob"' "$BSCEN")" = 0 ] \
    && [ "$(grep -c '"att-uitest-oc"' "$BSCEN")" = 0 ]; then
-  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 两景共用 + 固定 fid 零残留）"
+  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 三景共用 + 固定 fid 零残留）"
 else
   bad "SH172-1 新铸单点漂移"
 fi
