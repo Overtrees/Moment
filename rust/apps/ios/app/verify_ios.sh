@@ -13531,7 +13531,7 @@ else
   bad "SA78-2 读数消费点漂移（bottom=$(( $(grep -c 'geo.safeAreaInsets.bottom' "$SRC") + $(grep -c 'geo.safeAreaInsets.bottom' "$SETVIEWS") + $(grep -c 'geo.safeAreaInsets.bottom' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAG") + $(grep -c 'geo.safeAreaInsets.bottom' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.bottom' "$EVIEW") )) writes=$(grep -cE 'ui.safeBottom =($| sb)' "$EVIEW") top=$(( $(grep -c 'geo.safeAreaInsets.top' "$SRC") + $(grep -c 'geo.safeAreaInsets.top' "$SETVIEWS") + $(grep -c 'geo.safeAreaInsets.top' "$IPAGE") + $(grep -c 'geo.safeAreaInsets.top' "$DIAG") + $(grep -c 'geo.safeAreaInsets.top' "$DIAGVIEW") + $(grep -c 'geo.safeAreaInsets.top' "$EVIEW") )) eng=$(grep -c 'view.safeAreaInsets.top' MomentStatusBarEngine.swift))"
 fi
 # SA78-3 ignoresSafeArea 点位普查（守恒）：
-# MomentApp 内裸式恰 5（选图 sheet ×4 独立
+# MomentApp 内裸式恰 6（选图 sheet ×5 独立
 # 呈现语境 + 根段满幅 SB-17）、键盘式恰 1
 # （编辑内容层键盘免疫）；开屏宿主裸式恰
 # 1（垫层）+ container 式恰 1（画布）。新
@@ -13544,11 +13544,14 @@ fi
 # 盘式随 EditorView 迁 MomentEditorView
 # .swift——裸式改判两文件合计恒 5、键盘式
 # 计数改指 $EVIEW（「App 内」总量口径不变）。
-if [ "$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEW") ))" = 5 ] \
+# feat_bg_image_option（2026-11-30）：背景
+# 图选图器为第 5 个选图 sheet 呈现（与头像
+# 面同封装同点位形态）——裸式登记 5 → 6。
+if [ "$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEW") ))" = 6 ] \
    && [ "$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEW")" = 1 ] \
    && [ "$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift)" = 1 ] \
    && [ "$(grep -c 'ignoresSafeArea(.container, edges: .all)' MomentSplashHost.swift)" = 1 ]; then
-  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 5 + 键盘 1 / 开屏宿主裸 1 + container 1）"
+  ok "SA78-3 ignoresSafeArea 点位普查（App 裸 6 + 键盘 1 / 开屏宿主裸 1 + container 1）"
 else
   bad "SA78-3 ignoresSafeArea 点位漂移（app=$(( $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$SRC") + $(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' "$EVIEW") )) kb=$(grep -c 'ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEW") host=$(grep -c '^[[:space:]]*\.ignoresSafeArea()[[:space:]]*$' MomentSplashHost.swift))"
 fi
@@ -16797,9 +16800,11 @@ for fn in sorted(glob.glob("*.swift")):
 # 厂、退出残留集；白名单形态口径不变）→ 109
 # （feat_recycle_bin：新文件 MomentRecycleBin
 # 六处 .bold 直填随设置族形态登记入册，皆白
-# 名单 bold 形、零未登记裸字面）。
-if residue != 109:
-    problems.append(f"residue census {residue} != 109")
+# 名单 bold 形、零未登记裸字面）→ 112
+# （feat_bg_image_option：背景底表图面三钮
+# .bold 直填随底表形态登记入册，同上）。
+if residue != 112:
+    problems.append(f"residue census {residue} != 112")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""
@@ -21177,10 +21182,101 @@ if grep -q 'EDIT undo feed text block=' MomentEditorModel.swift \
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
 fi
+
+echo "[160] 背景图片可选项方案 A（feat_bg_image_option，用户 2026-11-30 拍板：选图豁免长按门禁 + 固定面纱；core bgImage 类型化字段 + 普查双向由 cargo 测锁——core/tests/bg_image.rs 三测 + storage orphan_gc_tests::bg_image_reference_lifecycle；本组锁原生面；组号沿革：本组在线内自编 [160]，与回收多选线/步 4 线在飞自编号若撞，组版顺延、锁值不动）"
+# BG160-1 模型状态单点：bgImageFileId 状态 +
+# init 读入 + preparedItem 写回/摘除 + 颜色面
+# 生效清图（applyBgSheetColor 段内含清图行）
+# + setBgImage 三态 Diag 行。
+if grep -q '@Published var bgImageFileId' "$EMODEL" \
+   && grep -q 'bgImageFileId = item.bgImageFileId' "$EMODEL" \
+   && grep -q 'it.raw\["bgImage"\] = \["fileId": fid\]' "$EMODEL" \
+   && grep -q 'it.raw.removeValue(forKey: "bgImage")' "$EMODEL" \
+   && awk '/func applyBgSheetColor/,/^    }/' "$EMODEL" | grep -q 'bgImageFileId = nil' \
+   && grep -q '"EDIT bg image ' "$EMODEL"; then
+  ok "BG160-1 背景图模型单点（状态/读入/写回摘除/选色清图/三态 Diag）"
+else
+  bad "BG160-1 背景图模型面漂移"
+fi
+# BG160-2 读面形态：bgImage 恒 {fileId} 对象读
+# （core 普查同形）；裸串读法零残留（裸串形态
+# 普查不认、会被误回收——负面对照）。
+if grep -q 'raw\["bgImage"\] as? \[String: Any\]' "$LIBRARY" \
+   && ! grep -q 'raw\["bgImage"\] as? String' "$LIBRARY"; then
+  ok "BG160-2 背景引用读面（{fileId} 对象形态、裸串零残留）"
+else
+  bad "BG160-2 背景引用读面漂移"
+fi
+# BG160-3 呈现合成单点：MemoBackgroundView 在
+# 位（图层 + 面纱 + 背景桶）+ 编辑页 .background
+# 消费恰一 + 旧直引颜色面零残留（负面对照）。
+if grep -q 'struct MemoBackgroundView' "$IMGV" \
+   && grep -q 'T.bgImageVeil' "$IMGV" \
+   && grep -q 'MediaDecode.backgroundMaxPixel' "$IMGV" \
+   && [ "$(grep -c '.background(MemoBackgroundView(editor: editor))' "$EVIEW")" = 1 ] \
+   && ! grep -q '.background(T.memoBg(editor.bgColor))' "$EVIEW"; then
+  ok "BG160-3 背景合成单点（三级合成在位、消费恰一、旧直引退役）"
+else
+  bad "BG160-3 背景合成面漂移"
+fi
+# BG160-4 面纱令牌单源：定义在 TOKENS（色源
+# 派生根背景 bg、只 owns alpha 0.35）+ bgImageVeil
+# 全树只出现在定义与背景层两文件（消费点不散
+# 写第二份）。
+if grep -q 'static var bgImageVeil' "$TOKENS" \
+   && grep -q 'bg.opacity(0.35)' "$TOKENS" \
+   && [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 2 ]; then
+  ok "BG160-4 面纱令牌单源（TOKENS 根背景派生 + alpha 单点 + 消费仅背景层）"
+else
+  bad "BG160-4 面纱令牌漂移"
+fi
+# BG160-5 底表三路 + 豁免边界：选/换/移除三键
+# 在位 + 选图器呈现位 + 回程走 setBgImage +
+# 移除行条件含图 + setBgImage 调用面只在编辑
+# 页（卡面加图门禁不经此面——豁免只限底表）。
+if grep -q 'Lang.t("bg.image_add")' "$EVIEW" \
+   && grep -q 'Lang.t("bg.image_change")' "$EVIEW" \
+   && grep -q 'Lang.t("bg.image_remove")' "$EVIEW" \
+   && grep -q 'ui.showBgImagePicker = true' "$EVIEW" \
+   && grep -q 'editor.setBgImage(fid)' "$EVIEW" \
+   && grep -q 'editor.bgImageFileId != nil' "$EVIEW" \
+   && [ "$(grep -l 'setBgImage' ./*.swift | wc -l | tr -d ' ')" = 2 ]; then
+  ok "BG160-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面）"
+else
+  bad "BG160-5 底表图面漂移"
+fi
+# BG160-6 五语新键齐平：bg.image_* 三键五包
+# 都在 + 五包键数互等。
+if python3 - <<'PYEOF'
+import json
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+packs = []
+for c in codes:
+    with open(f"../../web/lang/{c}.json",
+              encoding="utf-8") as f:
+        packs.append(json.load(f))
+need = ["bg.image_add", "bg.image_change", "bg.image_remove"]
+ok = all(k in p for p in packs for k in need)
+ok = ok and len({len(p) for p in packs}) == 1
+raise SystemExit(0 if ok else 1)
+PYEOF
+then
+  ok "BG160-6 五语背景图键齐平（三键五包齐 + 键数互等）"
+else
+  bad "BG160-6 五语背景图键缺失或不齐"
+fi
+# BG160-7 背景解码桶：纯核心 2800 单点 +
+# MediaDecode CGFloat 面同源派生。
+if grep -q 'backgroundMaxPixel: Double = 2800' "$IMGCORE" \
+   && grep -q 'CGFloat(MediaDecodePolicy.backgroundMaxPixel)' "$MDEC"; then
+  ok "BG160-7 背景解码桶（2800 单点 + 解码面同源）"
+else
+  bad "BG160-7 背景解码桶漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160])"; else echo "FAIL"; exit 1; fi
