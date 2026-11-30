@@ -1,38 +1,46 @@
-// ── 待删集决策核心（fix_consecutive_delete_crash）──
-// 备忘软删撤销窗（8 秒）的全部判定单点：到期提
-// 交裁定、撤销条「最近一篇」派生、再水化分流。
-// 纯状态机（仅 Foundation、无 UIKit/SwiftUI 依
-// 赖）：输入只是 id → deletedAt 时刻的标记集与
-// 时刻，输出是裁定——副作用（落盘标记、真删、
-// 计时器、列表变更）全在 Library 执行面。故可
-// 独立编译做表驱动压测（verify [120] DC120-3），
-// 沿 MomentUndo 先例。
+// ── 待删集（回收集）决策核心 ────────────────
+// 备忘软删两态模型（feat_recycle_bin，用户
+// 2026-11-30 裁定）的判定单点：定删提交裁定、
+// 撤销条「最近一篇」派生、再水化登记序。纯状态
+// 机（仅 Foundation、无 UIKit/SwiftUI 依赖）：
+// 输入只是 id → deletedAt 时刻的标记集，输出是
+// 裁定——副作用（落盘标记、真删、列表变更）全
+// 在 Library 执行面。故可独立编译做表驱动压测
+// （verify [120] DC120-3），沿 MomentUndo 先例。
 //
-// 模型口径（与 Web U3 同构，main.rs soft_delete_
-// memo / arm_purge）：每篇独立 deletedAt 标记落
-// 盘、各自到期；到期真删以「标记值仍是 arm 时
-// 的值」为提交条件（值键控）——撤销摘标即自动
-// 作废、新一轮删除改写标记后旧计时不得动新轮。
-// 原生旧形态只查待删集在册与否（在位键控），提
-// 交正确性全押 DispatchWorkItem 取消纪律一闸；
-// 本核心把值键控补成第二道闸，取消漏网时旧计
-// 时也无权提交。
+// 模型口径（用户 2026-11-30 裁定，取代旧 8 秒
+// 撤销窗模型）：备忘只有两态——在库 / 在回收
+// 页。软删 = 打 deletedAt 标记落盘 + 登记进待
+// 删集（即回收集），持久保留、无到期、无自动
+// 真删；定删只经 Library.commitPendingDeletion
+// 漏斗（回收页删除/清空、桥 delete_permanent）；
+// 恢复经 Library.restorePendingDeletion 任意一
+// 篇。旧窗模型（每篇各自到期、到期以值键控提
+// 交、再水化按剩余窗分流）的 arm/到期/分流机
+// 制整套退役，本核心只保留与窗无关的两件判定：
+// 定删的值键控裁定（防并发改写标记后误提旧
+// 轮）与确定性排序（最近一篇派生、登记序）。
 
 import Foundation
 
 enum PendingDeletionCore {
 
-    /// 到期提交裁定（值键控）：arm 时刻由计时器
-    /// 闭包捕获、提交时与现行登记时刻比对。
+    /// 定删提交裁定（值键控）：提交方捕获的标记
+    /// 时刻与现行登记时刻比对——恢复摘标即自动
+    /// 作废（absent）、新一轮删除改写标记后旧提
+    /// 交不得动新轮（stale）。fix_consecutive_
+    /// delete_crash 立，原语义与窗无关、原样保
+    /// 留：提交正确性不押单一取消纪律，值键控是
+    /// 第二道闸。
     enum CommitVerdict: Equatable {
-        /// 登记在位且时刻与 arm 时刻一致：可真删。
+        /// 登记在位且时刻与捕获时刻一致：可真删。
         case commit
-        /// 未登记（已撤销 / 已提交 / 再水化未含）：
+        /// 未登记（已恢复 / 已提交 / 再水化未含）：
         /// 无操作。
         case absent
         /// 登记在位但时刻已变 = 已进入新一轮删除：
-        /// 旧计时无权动新轮，无操作（且不得摘除
-        /// 现行登记、不得取消现行计时）。
+        /// 旧提交无权动新轮，无操作（且不得摘除
+        /// 现行登记）。
         case stale
     }
 
@@ -55,49 +63,19 @@ enum PendingDeletionCore {
         }?.key
     }
 
-    /// 再水化计划：标记集按剩余窗分流——已过期
-    /// （age ≥ 窗）归 expired 待真删，未过期归
-    /// rearm 并给剩余毫秒（按此重 arm、arm 时刻
-    /// 恒为原标记时刻，值键控不因重启失效）。
-    /// 两列均按 atMs 升序（同值 id 升序），应用
-    /// 顺序确定性。边界与 Library reload 旧内联
-    /// 判定 `now - at >= window` 逐项等价。
-    struct RehydratePlan: Equatable {
-        var rearm: [(id: String, atMs: Int64,
-                      remainingMs: Int64)]
-        var expired: [String]
-
-        static func == (a: RehydratePlan,
-                        b: RehydratePlan) -> Bool {
-            a.expired == b.expired
-                && a.rearm.count == b.rearm.count
-                && zip(a.rearm, b.rearm).allSatisfy {
-                    $0.id == $1.id && $0.atMs == $1.atMs
-                        && $0.remainingMs
-                            == $1.remainingMs
-                }
-        }
-    }
-
-    static func rehydratePlan(
-        marks: [(id: String, atMs: Int64)],
-        now: Int64, windowMs: Int64) -> RehydratePlan {
-        var plan = RehydratePlan(rearm: [], expired: [])
-        let sorted = marks.sorted {
+    /// 再水化登记序：标记集全量登记进回收集的
+    /// 确定顺序——atMs 升序（同值 id 升序），与
+    /// 字典迭代序、磁盘枚举序无关。旧窗模型的
+    /// 再水化分流（按剩余窗分过期真删 / 未过期
+    /// 重排计时）随到期机制退役：两态模型下标记
+    /// 无「过期」概念，全部登记、无一真删。
+    static func registrationOrder(
+        marks: [(id: String, atMs: Int64)])
+        -> [(id: String, atMs: Int64)] {
+        marks.sorted {
             $0.atMs != $1.atMs
                 ? $0.atMs < $1.atMs
                 : $0.id < $1.id
         }
-        for m in sorted {
-            let age = now - m.atMs
-            if age >= windowMs {
-                plan.expired.append(m.id)
-            } else {
-                plan.rearm.append(
-                    (id: m.id, atMs: m.atMs,
-                     remainingMs: windowMs - age))
-            }
-        }
-        return plan
     }
 }

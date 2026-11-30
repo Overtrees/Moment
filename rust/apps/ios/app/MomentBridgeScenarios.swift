@@ -232,10 +232,12 @@ enum BridgeScenarioRegistry {
                 "data": "proven",
                 "persistence": "proven",
             ],
-            summary: "夹具软删→恢复守卫→恢复回读"
-                + "→再软删→窗口后真删（可选永删"
+            summary: "夹具软删→恢复回读→再软删"
+                + "→跨旧窗时长仍在回收集（负对"
+                + "照）→回收漏斗定删（可选永删"
                 + "段：另一夹具软删后永删，段内另"
-                + "验 ops；整场两段从严，见报告）"),
+                + "验 ops；整场两段从严，见报告；"
+                + "feat_recycle_bin 改判窗语义）"),
         BridgeScenarioDescriptor(
             id: "delete_burst_roundtrip",
             requiredScopes: ["write"],
@@ -252,9 +254,32 @@ enum BridgeScenarioRegistry {
                 + "（多待删并存）→撤销最近一篇→"
                 + "同篇再删（轮次更替 + 旧轮时刻直"
                 + "提须被值键控拒）→直提一篇→余篇"
-                + "窗口到期真删，全程待删集与库计"
+                + "跨旧窗时长不自动删（负对照）→"
+                + "逐篇直提定删，全程待删集与库计"
                 + "数对账（fix_consecutive_"
-                + "delete_crash）"),
+                + "delete_crash；feat_recycle_bin "
+                + "改判到期腿）"),
+        BridgeScenarioDescriptor(
+            id: "recycle_bin_roundtrip",
+            requiredScopes: ["write"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "data": "proven",
+                "persistence": "proven",
+            ],
+            summary: "回收页全环（feat_recycle_"
+                + "bin）：两夹具软删进回收集可回"
+                + "读→恢复非最近一篇回库（旧仅最"
+                + "近一篇能力的补齐断言）→再软删"
+                + "→跨旧窗时长不自动删（负对照）"
+                + "→经回收漏斗逐篇定删→库计数与"
+                + "全集对账回基线（附件字节收敛"
+                + "归孤儿回收线，本景只断言备忘"
+                + "面）"),
         BridgeScenarioDescriptor(
             id: "drag_semantic_reorder",
             requiredScopes: ["write"],
@@ -321,13 +346,15 @@ enum BridgeScenarioRegistry {
             grades: [
                 "persistence": "proven",
             ],
-            summary: "待删窗铸快照回归格（快照线"
-                + "缺陷二）：夹具软删入窗→窗内铸"
-                + "快照→窗口过期真删→恢复该快照"
-                + "→清单哈希/计数同域对账（旧全"
-                + "行哈希域下此链必挂 snapshot_"
-                + "failed）；武装门与 drill 同集"
-                + "（armGatedIds）"),
+            summary: "回收集铸快照回归格（快照线"
+                + "缺陷二）：夹具软删入回收集→集"
+                + "非空时铸快照→经回收漏斗定删"
+                + "→恢复该快照→清单哈希/计数同域"
+                + "对账（旧全行哈希域下此链必挂 "
+                + "snapshot_failed）；武装门与 "
+                + "drill 同集（armGatedIds）；"
+                + "feat_recycle_bin 改判到期腿为"
+                + "显式定删，景 id 沿革保留"),
         BridgeScenarioDescriptor(
             id: "snapshot_deleted_rows_restore",
             requiredScopes: ["ops"],
@@ -346,12 +373,13 @@ enum BridgeScenarioRegistry {
             summary: "已删态行快照回归格（fix_"
                 + "snapshot_zip_domain，四方同源"
                 + "的计数面）：三夹具（存活/软删"
-                + "窗内/窗口过期真删）→铸快照→"
-                + "zip 条目数/清单计数/活篇数三"
-                + "面对账→恢复→已删两态均不复"
-                + "活、哈希/计数与清单逐值一致"
+                + "留回收集/软删后显式定删）→铸"
+                + "快照→zip 条目数/清单计数/活篇"
+                + "数三面对账→恢复→已删两态均不"
+                + "复活、哈希/计数与清单逐值一致"
                 + "；武装门与 drill 同集"
-                + "（armGatedIds）"),
+                + "（armGatedIds）；feat_recycle_"
+                + "bin 改判真删腿为显式定删"),
         BridgeScenarioDescriptor(
             id: "safe_mode_drill",
             requiredScopes: ["ops"],
@@ -1330,6 +1358,8 @@ enum BridgeScenarios {
             return deleteRestoreSteps()
         case "delete_burst_roundtrip":
             return deleteBurstSteps()
+        case "recycle_bin_roundtrip":
+            return recycleBinSteps()
         case "drag_semantic_reorder":
             return dragSemanticReorderSteps()
         case "create_transition":
@@ -2041,9 +2071,6 @@ enum BridgeScenarios {
                 ctx.detail[detailKey] = [
                     "deletedAtMs":
                         p["deletedAtMs"] ?? NSNull(),
-                    "undoExpiresAtMs":
-                        p["undoExpiresAtMs"]
-                            ?? NSNull(),
                     "postDocHash":
                         p["postDocHash"] ?? "",
                 ]
@@ -2116,9 +2143,12 @@ enum BridgeScenarios {
     // 跳过撤销/再删两腿、绝不替用户恢复错篇）
     // → 同篇再删（轮次更替：新登记时刻须推进，
     // 且以旧轮时刻直提须被值键控拒——本景的核
-    // 心断言）→ 直提另一篇 → 余篇等窗口到期真
-    // 删 → 待删集与库计数（列表 + 全集）对账回
-    // 基线。夹具收尾走引擎 sweep 兜底。
+    // 心断言）→ 直提一篇 → 余篇跨过旧窗时长仍
+    // 全在回收集（feat_recycle_bin 改判：到期
+    // 自动真删退役，本腿由「等到期真删」改判
+    // 为负对照——跨窗不删）→ 逐篇直提定删 →
+    // 待删集与库计数（列表 + 全集）对账回基
+    // 线。夹具收尾走引擎 sweep 兜底。
 
     private static func burstIds(_ ctx: BridgeScenarioContext)
         -> [String] {
@@ -2342,68 +2372,109 @@ enum BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "waitDiag",
-                label: "window expiry commits the "
-                    + "rest + counts reconcile"
-            ) { ctx, done in
+                label: "no auto-delete past the "
+                    + "old window span (negative "
+                    + "control)") { ctx, done in
+                // 改判（feat_recycle_bin）：旧腿等
+                // 「窗口到期真删」；两态模型下到期
+                // 不存在——跨过旧窗时长（8 秒）后
+                // 余篇必须仍全在回收集。本腿即新
+                // 模型的核心负对照：若任何自动真
+                // 删回潮，条件永不成立、超时判红。
                 let ids = burstIds(ctx)
+                let start = Date()
                 ctx.poll(timeoutMs: 20_000) {
-                    ids.allSatisfy {
-                        ctx.library
-                            .pendingDeletions[$0]
-                            == nil
-                        && fixtureItem(ctx, $0)
-                            == nil
-                    }
+                    Date().timeIntervalSince(start)
+                        >= 9
+                        && ids.allSatisfy {
+                            ctx.library
+                                .pendingDeletions[$0]
+                                != nil
+                            && fixtureItem(ctx, $0)
+                                != nil
+                        }
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
-                    let memos0 =
-                        ctx.scratch["burstMemos0"]
-                        as? Int ?? -2
-                    let all0 = ctx.scratch["burstAll0"]
-                        as? Int ?? -2
-                    let memosNow = ctx.library
-                        .memos.count
-                    let allNow = BridgeReadTools
-                        .allMemos(ctx.library).count
                     out.assertions = [
                         UITestAssertion(
-                            name: "all_truly_deleted",
+                            name: "no_expiry_delete",
                             pass: ok,
-                            expected: "absent "
-                                + "everywhere",
+                            expected: "all still in "
+                                + "recycle bin",
                             actual: ok
-                                ? "absent"
-                                : "still present"),
-                        UITestAssertion(
-                            name: "counts_reconciled",
-                            pass: memosNow == memos0
-                                && allNow == all0,
-                            expected: "memos=\(memos0) "
-                                + "all=\(all0)",
-                            actual: "memos=\(memosNow) "
-                                + "all=\(allNow)"),
+                                ? "all pending"
+                                : "something vanished"),
                     ]
                     out.ok = ok
-                        && memosNow == memos0
-                        && allNow == all0
                     if !ok {
-                        out.note = "窗口过后仍有夹具"
-                            + "未真删（自动真删未落定）"
+                        out.note = "跨窗后仍有夹具"
+                            + "消失（自动真删回潮）"
+                            + "或登记丢失"
                     }
                     done(out)
                 }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "direct commit the rest + "
+                    + "counts reconcile"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = burstIds(ctx)
+                for id in ids {
+                    ctx.library.commitPendingDeletion(
+                        id: id)
+                }
+                let allGone = ids.allSatisfy {
+                    ctx.library
+                        .pendingDeletions[$0] == nil
+                    && fixtureItem(ctx, $0) == nil
+                }
+                let memos0 = ctx.scratch["burstMemos0"]
+                    as? Int ?? -2
+                let all0 = ctx.scratch["burstAll0"]
+                    as? Int ?? -2
+                let memosNow = ctx.library.memos.count
+                let allNow = BridgeReadTools
+                    .allMemos(ctx.library).count
+                out.assertions = [
+                    UITestAssertion(
+                        name: "all_truly_deleted",
+                        pass: allGone,
+                        expected: "absent "
+                            + "everywhere",
+                        actual: allGone
+                            ? "absent"
+                            : "still present"),
+                    UITestAssertion(
+                        name: "counts_reconciled",
+                        pass: memosNow == memos0
+                            && allNow == all0,
+                        expected: "memos=\(memos0) "
+                            + "all=\(all0)",
+                        actual: "memos=\(memosNow) "
+                            + "all=\(allNow)"),
+                ]
+                out.ok = allGone
+                    && memosNow == memos0
+                    && allNow == all0
+                done(out)
             },
         ]
     }
 
     // ── delete_restore_roundtrip（write，整场
     // 两段；夹具，方案 §2.2）──
-    // 软删 → 恢复守卫（待删集最近一篇须为夹具
-    // 本篇才恢复——恢复只认最近一篇，用户若在
-    // 间隙软删了自己的笔记，守卫不过即中止该
-    // 段，绝不替用户恢复错篇）→ 恢复后 docHash
-    // 回读 → 再软删 → 等 8 秒窗口自动真删 →
+    // 软删 → 恢复前置断言（夹具须在回收集登
+    // 记在册；feat_recycle_bin 改判：恢复经桥
+    // restoreDeleted 按 id 任意一篇直达，不再
+    // 以「最近一篇」为能力前提——旧守卫步的
+    // 意图是绝不替用户恢复错篇，现由显式 id
+    // 定向恢复结构性保证，守卫步改判为登记在
+    // 册断言）→ 恢复后 docHash 回读 → 再软删
+    // → 跨过旧窗时长仍在回收集（负对照：到期
+    // 自动真删已退役）→ 经回收漏斗直提定删 →
     // 回读全集确认。可选永删段：另一夹具软删
     // 后经永删内部同路真删，段内另验 ops
     // scope（描述符 scopes 只声明 write，ops
@@ -2454,30 +2525,38 @@ enum BridgeScenarios {
                 detailKey: "softDelete1"),
             BridgeScenarioStep(
                 kind: "assert",
-                label: "restore guard: fixture "
-                    + "is most recent pending"
+                label: "restore precheck: fixture "
+                    + "registered in recycle bin"
             ) { ctx, done in
+                // 改判（feat_recycle_bin）：旧守卫
+                // 要求夹具为最近一篇（旧恢复只认
+                // 最近一篇，守卫防误恢复用户篇）；
+                // 现恢复按显式 id 定向任意一篇，
+                // 误恢复由结构排除，前置断言只需
+                // 登记在册。conclusion 的
+                // restoreGuard 键保留（关单面不
+                // 变），语义随此改判。
                 let id = ctx.scratch["fixtureId"]
                     as? String ?? ""
-                let latest = ctx.library
-                    .pendingDeletion?.id ?? ""
+                let registered = ctx.library
+                    .pendingDeletions[id] != nil
                 var out = BridgeScenarioStepOutcome()
                 out.assertions = [
                     UITestAssertion(
-                        name: "fixture_is_latest"
-                            + "_pending",
-                        pass: latest == id,
-                        expected: id,
-                        actual: latest),
+                        name: "fixture_pending"
+                            + "_registered",
+                        pass: registered,
+                        expected: "in pending set",
+                        actual: registered
+                            ? "pending" : "missing"),
                 ]
-                out.ok = latest == id
-                if latest != id {
+                out.ok = registered
+                if !registered {
                     ctx.conclusion["restoreGuard"] =
                         "blocked"
-                    out.note = "最近待删非夹具（疑"
-                        + "用户间隙软删了自己的笔"
-                        + "记），中止恢复段；夹具由"
-                        + "收尾链清理"
+                    out.note = "夹具不在回收集（软"
+                        + "删未登记），中止恢复段；"
+                        + "夹具由收尾链清理"
                 }
                 done(out)
             },
@@ -2536,37 +2615,72 @@ enum BridgeScenarios {
                 detailKey: "softDelete2"),
             BridgeScenarioStep(
                 kind: "waitDiag",
-                label: "undo window expiry "
-                    + "commits deletion"
-            ) { ctx, done in
+                label: "no auto-delete past the "
+                    + "old window span (negative "
+                    + "control)") { ctx, done in
+                // 改判（feat_recycle_bin）：旧腿
+                // 等窗口过期自动真删；两态模型下
+                // 跨过旧窗时长后夹具必须仍在回收
+                // 集——自动真删回潮即判红。
                 let id = ctx.scratch["fixtureId"]
                     as? String ?? ""
-                ctx.poll(timeoutMs: 15_000) {
-                    ctx.library
-                        .pendingDeletions[id] == nil
+                let start = Date()
+                ctx.poll(timeoutMs: 20_000) {
+                    Date().timeIntervalSince(start)
+                        >= 9
+                        && ctx.library
+                            .pendingDeletions[id]
+                            != nil
                         && fixtureItem(ctx, id)
-                            == nil
+                            != nil
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
                     out.assertions = [
                         UITestAssertion(
-                            name: "truly_deleted"
-                                + "_after_window",
+                            name: "still_in_bin"
+                                + "_after_span",
                             pass: ok,
-                            expected: "absent "
-                                + "everywhere",
+                            expected: "still in "
+                                + "recycle bin",
                             actual: ok
-                                ? "absent"
-                                : "still present"),
+                                ? "pending"
+                                : "vanished"),
                     ]
                     out.ok = ok
                     if !ok {
-                        out.note = "窗口过后夹具仍"
-                            + "在（自动真删未落定）"
+                        out.note = "跨窗后夹具消失"
+                            + "（自动真删回潮）或登"
+                            + "记丢失"
                     }
                     done(out)
                 }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "commit via recycle funnel "
+                    + "+ verify gone") { ctx, done in
+                let id = ctx.scratch["fixtureId"]
+                    as? String ?? ""
+                var out = BridgeScenarioStepOutcome()
+                ctx.library.commitPendingDeletion(
+                    id: id)
+                let gone = ctx.library
+                    .pendingDeletions[id] == nil
+                    && fixtureItem(ctx, id) == nil
+                out.assertions = [
+                    UITestAssertion(
+                        name: "truly_deleted"
+                            + "_after_commit",
+                        pass: gone,
+                        expected: "absent "
+                            + "everywhere",
+                        actual: gone
+                            ? "absent"
+                            : "still present"),
+                ]
+                out.ok = gone
+                done(out)
             },
             BridgeScenarioStep(
                 kind: "invokeService",
@@ -2731,6 +2845,314 @@ enum BridgeScenarios {
         _ ctx: BridgeScenarioContext) -> Bool {
         (ctx.params["includePermanent"]
             as? Bool) == true
+    }
+
+    // ── recycle_bin_roundtrip（write；
+    // feat_recycle_bin 回收页全环）──
+    // 两夹具软删进回收集（全集可回读、列表摘
+    // 除）→ 恢复**非最近一篇**回库（核心补齐
+    // 断言：旧桥 restoreDeleted 对非最近一篇
+    // 回「不支持」错误码，本景此腿在旧模型下
+    // 必红）→ 再软删回集 → 跨过旧窗时长仍全
+    // 在集（负对照：到期自动真删退役）→ 经回
+    // 收漏斗逐篇定删 → 待删集与库计数对账回
+    // 基线。附件字节收敛不在本景断言面（孤儿
+    // 回收线在定删漏斗内收口，本景夹具为空模
+    // 板无附件，只断言备忘面消失）。
+
+    private static func recycleBinIds(
+        _ ctx: BridgeScenarioContext) -> [String] {
+        ctx.scratch["recycleIds"] as? [String] ?? []
+    }
+
+    private static func recycleBinSteps()
+        -> [BridgeScenarioStep] {
+        [
+            snapshotStep("recycle_bin_roundtrip"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create 2 fixtures + record "
+                    + "baseline counts") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                ctx.scratch["recycleMemos0"] =
+                    ctx.library.memos.count
+                ctx.scratch["recycleAll0"] =
+                    BridgeReadTools
+                    .allMemos(ctx.library).count
+                var ids: [String] = []
+                for i in 0 ..< 2 {
+                    guard let id = createFixture(
+                        ctx, kind: nil,
+                        suffix: "回收\(i + 1)")
+                    else { break }
+                    ids.append(id)
+                }
+                ctx.scratch["recycleIds"] = ids
+                var hashes: [String: String] = [:]
+                for id in ids {
+                    hashes[id] = fixtureDocHash(ctx, id)
+                }
+                ctx.scratch["recycleHashes"] = hashes
+                let landed = ids.allSatisfy {
+                    ctx.fixtureGuard($0)
+                }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixtures_created",
+                        pass: ids.count == 2 && landed,
+                        expected: "2 registered",
+                        actual: "\(ids.count)"),
+                ]
+                out.ok = ids.count == 2 && landed
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "soft delete both into "
+                    + "recycle bin") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = recycleBinIds(ctx)
+                for id in ids {
+                    if let item = ctx.library.memos
+                        .first(where: { $0.id == id }) {
+                        ctx.library.softRemove(item)
+                    }
+                }
+                let memos0 =
+                    ctx.scratch["recycleMemos0"]
+                    as? Int ?? -1
+                let inBin = ids.allSatisfy {
+                    ctx.library
+                        .pendingDeletions[$0] != nil
+                }
+                let readable = ids.allSatisfy {
+                    fixtureItem(ctx, $0) != nil
+                }
+                let outOfList = ctx.library.memos
+                    .count == memos0
+                out.assertions = [
+                    UITestAssertion(
+                        name: "both_in_bin",
+                        pass: inBin,
+                        expected: "2 pending",
+                        actual: inBin
+                            ? "pending" : "missing"),
+                    UITestAssertion(
+                        name: "bin_readable_full_set",
+                        pass: readable,
+                        expected: "all in full set",
+                        actual: readable
+                            ? "present" : "missing"),
+                    UITestAssertion(
+                        name: "list_back_to_baseline",
+                        pass: outOfList,
+                        expected: "\(memos0)",
+                        actual:
+                            "\(ctx.library.memos.count)"),
+                ]
+                out.ok = inBin && readable && outOfList
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "restore the NON-latest "
+                    + "fixture via bridge tool"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = recycleBinIds(ctx)
+                let latest = ctx.library
+                    .pendingDeletion?.id ?? ""
+                guard let target = ids.first(
+                    where: { $0 != latest }) else {
+                    out.ok = false
+                    out.note = "no non-latest "
+                        + "fixture available"
+                    done(out)
+                    return
+                }
+                ctx.scratch["recycleRestored"] = target
+                // 基线哈希 = 建篇时记录值（待删态
+                // 现算会含 deletedAt 键、与恢复后
+                // 哈希不同域——delete_restore 景
+                // docHash0 同口径）。
+                let hash0 = (ctx.scratch["recycleHashes"]
+                    as? [String: String])?[target] ?? ""
+                switch BridgeWriteTools.restoreDeleted(
+                        ["memoId": target,
+                         "idempotencyKey":
+                            "scenario:\(ctx.runId)"
+                            + ":restoreNonLatest"],
+                        library: ctx.library) {
+                case .success(let p):
+                    let post = p["postDocHash"]
+                        as? String ?? ""
+                    let back = ctx.library.memos
+                        .contains { $0.id == target }
+                    let outOfBin = ctx.library
+                        .pendingDeletions[target]
+                        == nil
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "non_latest"
+                                + "_restored",
+                            pass: back && outOfBin,
+                            expected: "back in list, "
+                                + "out of bin",
+                            actual: "back=\(back) "
+                                + "out=\(outOfBin)"),
+                        UITestAssertion(
+                            name: "doc_hash_restored",
+                            pass: post == hash0
+                                && fixtureDocHash(
+                                    ctx, target)
+                                    == hash0,
+                            expected: hash0,
+                            actual: post),
+                    ]
+                    out.ok = back && outOfBin
+                        && post == hash0
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "restore non-latest "
+                        + "failed: \(e.code)（旧模型"
+                        + "下此腿必回不支持错误码）"
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "soft delete restored "
+                    + "fixture again") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let target =
+                    ctx.scratch["recycleRestored"]
+                    as? String ?? ""
+                switch BridgeWriteTools.softDelete(
+                    ["memoId": target,
+                     "idempotencyKey":
+                        "scenario:\(ctx.runId)"
+                        + ":softAgain",
+                     "expectedDocHash":
+                        fixtureDocHash(ctx, target)],
+                    library: ctx.library) {
+                case .success:
+                    let pending = ctx.library
+                        .pendingDeletions[target]
+                        != nil
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "back_in_bin",
+                            pass: pending,
+                            expected: "in pending set",
+                            actual: pending
+                                ? "pending" : "missing"),
+                    ]
+                    out.ok = pending
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "softDelete (again) "
+                        + "failed: \(e.code)"
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "waitDiag",
+                label: "no auto-delete past the "
+                    + "old window span (negative "
+                    + "control)") { ctx, done in
+                let ids = recycleBinIds(ctx)
+                let start = Date()
+                ctx.poll(timeoutMs: 20_000) {
+                    Date().timeIntervalSince(start)
+                        >= 9
+                        && ids.allSatisfy {
+                            ctx.library
+                                .pendingDeletions[$0]
+                                != nil
+                            && fixtureItem(ctx, $0)
+                                != nil
+                        }
+                } done: { ok in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "no_expiry_delete",
+                            pass: ok,
+                            expected: "all still in "
+                                + "recycle bin",
+                            actual: ok
+                                ? "all pending"
+                                : "something vanished"),
+                    ]
+                    out.ok = ok
+                    if !ok {
+                        out.note = "跨窗后仍有夹具"
+                            + "消失（自动真删回潮）"
+                            + "或登记丢失"
+                    }
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "commit both via recycle "
+                    + "funnel + counts reconcile"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let ids = recycleBinIds(ctx)
+                for id in ids {
+                    ctx.library.commitPendingDeletion(
+                        id: id)
+                }
+                let allGone = ids.allSatisfy {
+                    ctx.library
+                        .pendingDeletions[$0] == nil
+                    && fixtureItem(ctx, $0) == nil
+                }
+                let memos0 =
+                    ctx.scratch["recycleMemos0"]
+                    as? Int ?? -2
+                let all0 = ctx.scratch["recycleAll0"]
+                    as? Int ?? -2
+                let memosNow = ctx.library.memos.count
+                let allNow = BridgeReadTools
+                    .allMemos(ctx.library).count
+                out.assertions = [
+                    UITestAssertion(
+                        name: "all_truly_deleted",
+                        pass: allGone,
+                        expected: "absent "
+                            + "everywhere",
+                        actual: allGone
+                            ? "absent"
+                            : "still present"),
+                    UITestAssertion(
+                        name: "counts_reconciled",
+                        pass: memosNow == memos0
+                            && allNow == all0,
+                        expected: "memos=\(memos0) "
+                            + "all=\(all0)",
+                        actual: "memos=\(memosNow) "
+                            + "all=\(allNow)"),
+                ]
+                out.ok = allGone
+                    && memosNow == memos0
+                    && allNow == all0
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "compose conclusion"
+            ) { ctx, done in
+                ctx.conclusion = [
+                    "verdict":
+                        "recycle_bin_roundtrip"
+                        + "_verified",
+                ]
+                done(BridgeScenarioStepOutcome())
+            },
+        ]
     }
 
     // ── drag_semantic_reorder（write，夹具，
@@ -3441,14 +3863,19 @@ enum BridgeScenarios {
     // ── snapshot_pending_window_restore
     // （ops，整场两段 + 用户指令 + armRestore
     // 武装，夹具，快照线缺陷二回归格）──
-    // 夹具软删入待删窗 → **窗内**铸快照（清单
-    // 哈希的铸造时点恰在待删集非空时——缺陷二
-    // 的触发条件）→ 等窗口过期真删 → 恢复守
-    // 卫（当前哈希须恰等于清单哈希：规范域下
-    // 铸时与窗外同值；旧全行域下铸时含标记行、
-    // 过期后不含，守卫先红）→ 内部同路恢复 →
-    // 断言恢复成功且哈希/计数与清单同域一致、
-    // 夹具不复活（它从未进 ZIP）。
+    // 夹具软删入回收集 → **集非空时**铸快照
+    // （清单哈希的铸造时点恰在待删集非空时——
+    // 缺陷二的触发条件）→ 经回收漏斗显式定删
+    // → 恢复守卫（当前哈希须恰等于清单哈希：
+    // 规范域下铸时与定删后同值；旧全行域下铸
+    // 时含标记行、定删后不含，守卫先红）→ 内
+    // 部同路恢复 → 断言恢复成功且哈希/计数与
+    // 清单同域一致、夹具不复活（它从未进
+    // ZIP）。feat_recycle_bin 改判：旧链的
+    // 「等窗口过期真删」腿改为显式定删（到期
+    // 机制退役），守卫的同域判据意图不变；景
+    // id 沿用旧名（注册表身份与武装门集合不
+    // 迁改，名中 window 为沿革词）。
 
     private static func
         snapshotPendingWindowRestoreSteps()
@@ -3483,7 +3910,7 @@ enum BridgeScenarios {
             BridgeScenarioStep(
                 kind: "callInternal",
                 label: "soft delete fixture "
-                    + "(enters pending window)"
+                    + "(enters recycle bin)"
             ) { ctx, done in
                 let id = ctx.scratch["fixtureId"]
                     as? String ?? ""
@@ -3517,8 +3944,8 @@ enum BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "invokeService",
-                label: "take snapshot inside "
-                    + "pending window") { ctx, done in
+                label: "take snapshot with "
+                    + "fixture in recycle bin") { ctx, done in
                 var out = BridgeScenarioStepOutcome()
                 switch BridgeWriteSupport.shared
                     .takeSnapshot(
@@ -3562,34 +3989,34 @@ enum BridgeScenarios {
                 done(out)
             },
             BridgeScenarioStep(
-                kind: "waitDiag",
-                label: "undo window expiry "
-                    + "commits deletion"
-            ) { ctx, done in
+                kind: "callInternal",
+                label: "commit fixture via "
+                    + "recycle funnel") { ctx, done in
+                // 改判（feat_recycle_bin）：旧腿
+                // 等窗口过期真删；两态模型无到
+                // 期，定删经回收漏斗显式提交，
+                // 其后哈希守卫的同域判据不变。
                 let id = ctx.scratch["fixtureId"]
                     as? String ?? ""
-                ctx.poll(timeoutMs: 15_000) {
-                    ctx.library
-                        .pendingDeletions[id] == nil
-                        && fixtureItem(ctx, id)
-                            == nil
-                } done: { ok in
-                    var out =
-                        BridgeScenarioStepOutcome()
-                    out.assertions = [
-                        UITestAssertion(
-                            name: "truly_deleted"
-                                + "_after_window",
-                            pass: ok,
-                            expected: "absent "
-                                + "everywhere",
-                            actual: ok
-                                ? "absent"
-                                : "still present"),
-                    ]
-                    out.ok = ok
-                    done(out)
-                }
+                var out = BridgeScenarioStepOutcome()
+                ctx.library.commitPendingDeletion(
+                    id: id)
+                let gone = ctx.library
+                    .pendingDeletions[id] == nil
+                    && fixtureItem(ctx, id) == nil
+                out.assertions = [
+                    UITestAssertion(
+                        name: "truly_deleted"
+                            + "_after_commit",
+                        pass: gone,
+                        expected: "absent "
+                            + "everywhere",
+                        actual: gone
+                            ? "absent"
+                            : "still present"),
+                ]
+                out.ok = gone
+                done(out)
             },
             BridgeScenarioStep(
                 kind: "assert",
@@ -3604,7 +4031,7 @@ enum BridgeScenarios {
                 out.assertions = [
                     UITestAssertion(
                         name: "hash_stable_across"
-                            + "_window",
+                            + "_commit",
                         pass: now == manifestHash,
                         expected: manifestHash,
                         actual: now),
@@ -3613,7 +4040,7 @@ enum BridgeScenarios {
                 if now != manifestHash {
                     ctx.conclusion["restoreGuard"] =
                         "blocked"
-                    out.note = "待删窗内外哈希不同"
+                    out.note = "定删前后哈希不同"
                         + "域（清单哈希与活库哈希口"
                         + "径不一致），拒跑恢复"
                 }
@@ -3718,14 +4145,18 @@ enum BridgeScenarios {
     // （ops，整场两段 + 用户指令 + armRestore
     // 武装，夹具，fix_snapshot_zip_domain 的运
     // 行腿 / 矩阵 DAT-07）──
-    // 三夹具分三态：存活对照 / 软删窗内 / 软删
-    // 后等窗口过期真删——两删态齐备后铸快照，
-    // 先做四方对账（zip 实测条目数 ≡ 清单计数
-    // ≡ 当前活篇数：0.9.67 桥自办 drill 步 5 的
-    // 红恰在此面——清单计数旧出应用镜像、与
-    // zip 的 DB 面分叉），再内部同路恢复，断
-    // 言已删两态均不复活（全集回读无行）、存
-    // 活夹具仍在、哈希/计数与清单逐值一致。
+    // 三夹具分三态：存活对照 / 软删留回收集 /
+    // 软删后经回收漏斗显式定删——两删态齐备后
+    // 铸快照，先做四方对账（zip 实测条目数 ≡
+    // 清单计数 ≡ 当前活篇数：0.9.67 桥自办
+    // drill 步 5 的红恰在此面——清单计数旧出
+    // 应用镜像、与 zip 的 DB 面分叉），再内部
+    // 同路恢复，断言已删两态均不复活（全集回
+    // 读无行）、存活夹具仍在、哈希/计数与清单
+    // 逐值一致。feat_recycle_bin 改判：hard
+    // 夹具旧经「等窗口过期真删」入真删态，到
+    // 期机制退役后改显式定删，三态与四方对账
+    // 判据不变。
 
     private static func
         snapshotDeletedRowsRestoreSteps()
@@ -3771,7 +4202,7 @@ enum BridgeScenarios {
             BridgeScenarioStep(
                 kind: "callInternal",
                 label: "soft delete hard fixture "
-                    + "(window expiry next)"
+                    + "(explicit commit next)"
             ) { ctx, done in
                 let id = ctx.scratch["hardId"]
                     as? String ?? ""
@@ -3805,39 +4236,39 @@ enum BridgeScenarios {
                 done(out)
             },
             BridgeScenarioStep(
-                kind: "waitDiag",
+                kind: "callInternal",
                 label: "hard fixture truly "
-                    + "deleted after window"
+                    + "deleted via recycle funnel"
             ) { ctx, done in
+                // 改判（feat_recycle_bin）：旧腿
+                // 等窗口过期真删；现经回收漏斗显
+                // 式定删，三态构造意图不变。
                 let id = ctx.scratch["hardId"]
                     as? String ?? ""
-                ctx.poll(timeoutMs: 15_000) {
-                    ctx.library
-                        .pendingDeletions[id] == nil
-                        && fixtureItem(ctx, id)
-                            == nil
-                } done: { ok in
-                    var out =
-                        BridgeScenarioStepOutcome()
-                    out.assertions = [
-                        UITestAssertion(
-                            name: "hard_deleted"
-                                + "_after_window",
-                            pass: ok,
-                            expected: "absent "
-                                + "everywhere",
-                            actual: ok
-                                ? "absent"
-                                : "still present"),
-                    ]
-                    out.ok = ok
-                    done(out)
-                }
+                var out = BridgeScenarioStepOutcome()
+                ctx.library.commitPendingDeletion(
+                    id: id)
+                let gone = ctx.library
+                    .pendingDeletions[id] == nil
+                    && fixtureItem(ctx, id) == nil
+                out.assertions = [
+                    UITestAssertion(
+                        name: "hard_deleted"
+                            + "_after_commit",
+                        pass: gone,
+                        expected: "absent "
+                            + "everywhere",
+                        actual: gone
+                            ? "absent"
+                            : "still present"),
+                ]
+                out.ok = gone
+                done(out)
             },
             BridgeScenarioStep(
                 kind: "callInternal",
                 label: "soft delete soft fixture "
-                    + "(stays in window)"
+                    + "(stays in recycle bin)"
             ) { ctx, done in
                 let id = ctx.scratch["softId"]
                     as? String ?? ""

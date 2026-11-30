@@ -1903,7 +1903,12 @@ struct ListView: View {
                 .scrollContentBackground(.hidden)
                 }
                 header
-                if library.pendingDeletion != nil {
+                // 撤销 toast 呈现面（feat_recycle_
+                // bin）：绑 undoToastId 呈现态而非待
+                // 删集——集是持久状态（回收页），
+                // toast 只是软删后短时的纯反馈 + 快
+                // 捷撤销，退场不带动任何删除状态。
+                if library.undoToastId != nil {
                     undoToast
                         .frame(maxWidth: .infinity,
                                maxHeight: .infinity,
@@ -2019,7 +2024,7 @@ struct ListView: View {
             .onDisappear { clearRowRegistry() }
             .animation(.spring(response: 0.28,
                                dampingFraction: 0.86),
-                       value: library.pendingDeletion?.id ?? "")
+                       value: library.undoToastId ?? "")
             // 搜索胶囊状态迁移打点（展开/回缩各一
             // 行、回缩带来源）：供桥 diag_tail 复核
             // 「键盘消失 ⇒ 胶囊回缩」的同源关系。
@@ -2781,7 +2786,13 @@ struct ListView: View {
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
             Button(Lang.t("action.undo")) {
-                library.undoDeletion()
+                // 撤销 = 恢复 toast 呈现的本篇，走
+                // 回收页恢复同一核心操作（feat_
+                // recycle_bin）；toast 已退场时此钮
+                // 不可达，无「过期触发迁移」一说。
+                if let id = library.undoToastId {
+                    library.restorePendingDeletion(id: id)
+                }
             }
                 .font(.system(size: groupFontSize,
                               weight: .bold))
