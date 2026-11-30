@@ -79,6 +79,16 @@ enum MediaFrameTiming {
 /// 即 nil）。纯值面、宿主可测。
 enum MediaDecodePolicy {
     static let blockMaxPixel: Double = 2048
+    /// 首页封面专用桶（fix_cover_bucket）：与块
+    /// 图同桶 2048——用户 2026-11-30 裁定清晰度
+    /// 口径零变化、只修驻留面；原按槽位定桶的
+    /// 1664 小桶方案（9:16 截图类竖图放大率
+    /// 1.15–1.30）已弃，定案账与沿革见 docs/
+    /// reports/fix_cover_bucket.md §0。封面解
+    /// 码走独立池（MediaDecode.coverCache），
+    /// 与块图 96MB 池隔离，编辑浏览永不逐出
+    /// 封面解码。
+    static let coverMaxPixel: Double = 2048
     /// 会话驻留层成本上限（字节，fix_img_
     /// skeleton_audit）：打开中备忘的块图工作
     /// 集驻留保证的封顶——定容依据 = 真机图篇

@@ -231,6 +231,14 @@ struct ItemImageView: View {
     /// true、占位走同合成。面族由调用点按所在
     /// 卡面声明、本视图不自判。
     var glassFace: Bool = false
+    /// 首页封面面声明（fix_cover_bucket）：仅
+    /// 首页两封面调用点（列表卡/网格方卡，均
+    /// anchorScope "cover"）传 true——本面解码
+    /// 走封面专用桶 + 独立池（faceMaxPixel 派
+    /// 生），编辑浏览永不逐出、回首页同步直达
+    /// （IMG present via=cover）。余调用点恒
+    /// false、桶与池逐值不变。
+    var coverFace: Bool = false
     /// 注册面地标域（fix_bridge_verify_
     /// followups）：image.item 的 instance 键
     /// 此前由全部调用点共用裸 fid/url——同 fid
@@ -267,6 +275,16 @@ struct ItemImageView: View {
     /// 结构由 verify [114] IF114 锁。
     @StateObject private var faceOwnerBox =
         FaceOwnerBox()
+
+    /// 本面解码桶（fix_cover_bucket 单点派
+    /// 生）：封面面 = coverMaxPixel、余面 =
+    /// blockMaxPixel；三处 load 触发点恒经
+    /// 本派生、无第二口径。
+    private var faceMaxPixel: CGFloat {
+        coverFace
+            ? MediaDecode.coverMaxPixel
+            : MediaDecode.blockMaxPixel
+    }
 
     /// 注册实例键（地标域组合，单点）：裸
     /// 键 = fid ?? url ?? "none"，带域 =
@@ -401,7 +419,7 @@ struct ItemImageView: View {
         .onAppear {
             loader.load(fileId: fileId, urlString: urlString,
                         library: library,
-                        maxPixel: MediaDecode.blockMaxPixel)
+                        maxPixel: faceMaxPixel)
             // 注册面同钩在位（fix_image_item_
             // face_registry）：视图在席即注册，
             // 与加载触发同点——条目缺失从此只
@@ -417,14 +435,14 @@ struct ItemImageView: View {
             loader.load(fileId: fileId,
                         urlString: urlString,
                         library: library,
-                        maxPixel: MediaDecode.blockMaxPixel)
+                        maxPixel: faceMaxPixel)
             registerFace()
         }
         .onChange(of: urlString) { _ in
             loader.load(fileId: fileId,
                         urlString: urlString,
                         library: library,
-                        maxPixel: MediaDecode.blockMaxPixel)
+                        maxPixel: faceMaxPixel)
             registerFace()
         }
         // 离席注销（fix_image_item_face_

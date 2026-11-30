@@ -1206,6 +1206,26 @@ final class UITestDriver {
                 steps: UITestScenarioBigsetPin
                     .steps),
             UITestScenarioDef(
+                name: "cover_bucket_direct",
+                fixture: .mediaBig,
+                grades: grades(
+                    "EDT-68（fix_cover_bucket）："
+                    + "首页封面专用桶/池判读——夹具"
+                    + "大图集篇封面（数据序首图 "
+                    + "bigFids[0]）落定相探针命中"
+                    + "层 = cover（池身份判读）+ "
+                    + "开篇洪流（12 图约 151MB 块桶"
+                    + "解码灌满共享池）后封面驻留"
+                    + "不落 + 回首页封面面 hasImage"
+                    + "/tone（±8/通道）+ 面重挂时 "
+                    + "via=cover 同步直达；像素零闪"
+                    + "的可见帧不在证据面——机制键"
+                    + "锁驻留与直达路径、可见帧由"
+                    + "真机装机格（IMG present 行）"
+                    + "终判。"),
+                steps: UITestScenarioCoverBucket
+                    .steps),
+            UITestScenarioDef(
                 name: "image_area_tap_matrix",
                 fixture: .tapMatrix,
                 grades: grades(
@@ -9769,6 +9789,251 @@ enum UITestScenarioBigsetPin {
                         "disk_hit_" + fid, hit,
                         "IMG disk hit fid=" + fid,
                         hit ? "present" : "absent"))
+                }
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+}
+
+// ── cover_bucket_direct（EDT-68，fix_cover_
+// bucket）──
+// 首页封面 P2 判读：夹具大图集篇的封面 = 数
+// 据序首图 bigFids[0]（纯红）。三相：① 落定
+// 相——首页封面面出图 + 封面桶探针命中层 =
+// cover（解码确落封面专用池：探针按池身份判
+// 读、非按桶贴标签）；② 洪流相——开篇（编辑
+// 器预热 + 驻留整集 12 图约 151MB 块桶解码
+// 灌满共享池 96MB 上限）落定后封面探针仍
+// cover 命中（编辑浏览逐出面与封面池隔离的
+// 直接判读）+ 块探针 12/12 证洪流真实发生；
+// ③ 回首页相——关篇后封面面 hasImage + tone
+// 判身份（±8/通道，本景局部助手）+ 探针仍
+// cover；面若在编辑器在席期间注销过（注册条
+// 目消失 = 回首页必经新一轮 load），新 load
+// 的 via 必须 = cover（同步直达、零闪机制
+// 键）；面未注销（视图恒在席）时图本就未离
+// 面、via 沿首载值不作断言（分支如实记入
+// actual）。旧机制（封面入共享 2048 桶池）下
+// 封面探针恒不命中 cover 层、本景必红；摘
+// laneCache 路由（封面写落共享池）时探针按
+// 池身份回落 cache 层、①③ 随之红（负对照）。
+enum UITestScenarioCoverBucket {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func faceState(
+        _ id: String, _ instance: String,
+        _ key: String) -> String? {
+        UITestRegistry.shared.entry(
+            id: id, instance: instance)?
+            .state[key]?()
+    }
+
+    static var coverFid: String {
+        UITestFixtureTemplate.bigFids[0]
+    }
+
+    static var coverInstance: String {
+        "cover:" + coverFid
+    }
+
+    /// 封面桶探针（呈现层同点、池身份判读）。
+    static func coverProbe()
+        -> MediaDecode.ProbeLane? {
+        MediaDecode.probeImage(
+            for: ImageSourceKey(
+                fileId: coverFid, urlString: nil),
+            maxPixel: MediaDecode.coverMaxPixel)?
+            .lane
+    }
+
+    static func laneName(
+        _ lane: MediaDecode.ProbeLane?
+    ) -> String {
+        switch lane {
+        case .pin: return "pin"
+        case .cache: return "cache"
+        case .cover: return "cover"
+        case nil: return "miss"
+        }
+    }
+
+    /// 块桶探针全集在位数（洪流真实性判读，
+    /// 与 bigset 景同点同口径）。
+    static func blockProbeCount() -> Int {
+        UITestFixtureTemplate.bigFids.filter {
+            MediaDecode.cachedImage(
+                for: ImageSourceKey(
+                    fileId: $0, urlString: nil),
+                maxPixel: MediaDecode
+                    .blockMaxPixel) != nil
+        }.count
+    }
+
+    /// tone 逐通道容差（±8）：夹具色板最小间
+    /// 距 127、身份仍锁（量法口径与 fix_
+    /// scenario_adjudicate 的 toneMatches 同
+    /// 值；本景基线先行、局部助手不碰共享面）。
+    static func toneNear(
+        _ tone: String?, _ want: String
+    ) -> Bool {
+        guard let tone, tone.count == 6,
+              want.count == 6 else { return false }
+        func chan(_ s: String, _ i: Int) -> Int? {
+            let lo = s.index(s.startIndex,
+                             offsetBy: i * 2)
+            let hi = s.index(lo, offsetBy: 2)
+            return Int(s[lo..<hi], radix: 16)
+        }
+        for i in 0..<3 {
+            guard let x = chan(tone, i),
+                  let y = chan(want, i),
+                  abs(x - y) <= 8
+            else { return false }
+        }
+        return true
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            primeStep(),
+            UITestShared.openStep(),
+            churnStep(),
+            UITestShared.closeStep(),
+            returnStep(),
+        ]
+    }
+
+    /// 落定相：封面面出图 + 封面探针 cover 层
+    /// 命中（解码落封面池的直接判读）。
+    static func primeStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "cover prime in cover pool") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            ctx.poll(timeoutMs: 15000) {
+                faceState("image.item",
+                          coverInstance, "hasImage")
+                    == "true"
+                    && coverProbe() == .cover
+            } done: { ok in
+                out.assertions.append(a(
+                    "cover_face_present", ok,
+                    "cover hasImage + probe cover",
+                    "probe="
+                        + laneName(coverProbe())))
+                let tone = faceState(
+                    "image.item", coverInstance,
+                    "tone")
+                out.assertions.append(a(
+                    "cover_tone",
+                    toneNear(tone,
+                             UITestFixtureTemplate
+                                .bigTones[0]),
+                    UITestFixtureTemplate
+                        .bigTones[0],
+                    tone ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 洪流相：块探针全集落定（洪流真实发生）
+    /// 后封面探针仍 cover；并记录封面面在编
+    /// 辑器在席期间是否注销（回首页 via 断言
+    /// 的分支事实）。
+    static func churnStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "editor churn cover intact") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            ctx.poll(timeoutMs: 15000) {
+                blockProbeCount() == 12
+            } done: { ok in
+                out.assertions.append(a(
+                    "churn_materialized", ok,
+                    "block probe 12/12",
+                    "probe=\(blockProbeCount())"
+                        + "/12"))
+                let lane = coverProbe()
+                out.assertions.append(a(
+                    "cover_survives_churn",
+                    lane == .cover,
+                    "cover lane",
+                    laneName(lane)))
+                let gone = faceState(
+                    "image.item", coverInstance,
+                    "hasImage") == nil
+                ctx.store["coverFaceGone"] = gone
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 回首页相：封面面复在席出图 + tone 身
+    /// 份 + 探针仍 cover；面曾注销时新 load
+    /// 的 via 必须 cover（同步直达零闪）。
+    static func returnStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "return home cover direct") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            let gone = ctx.store[
+                "coverFaceGone"] as? Bool ?? false
+            ctx.poll(timeoutMs: 10000) {
+                faceState("image.item",
+                          coverInstance, "hasImage")
+                    == "true"
+                    && coverProbe() == .cover
+            } done: { ok in
+                out.assertions.append(a(
+                    "cover_return_present", ok,
+                    "cover hasImage + probe cover",
+                    "probe="
+                        + laneName(coverProbe())))
+                let tone = faceState(
+                    "image.item", coverInstance,
+                    "tone")
+                out.assertions.append(a(
+                    "cover_return_tone",
+                    toneNear(tone,
+                             UITestFixtureTemplate
+                                .bigTones[0]),
+                    UITestFixtureTemplate
+                        .bigTones[0],
+                    tone ?? "none"))
+                let via = faceState(
+                    "image.item", coverInstance,
+                    "via")
+                if gone {
+                    out.assertions.append(a(
+                        "cover_return_via",
+                        via == "cover",
+                        "via=cover (face remounted)",
+                        via ?? "none"))
+                } else {
+                    out.assertions.append(a(
+                        "cover_return_via",
+                        true,
+                        "face stayed seated (image "
+                            + "never left the face)",
+                        "via=\(via ?? "none") "
+                            + "first-load value"))
                 }
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }

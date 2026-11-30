@@ -5621,6 +5621,8 @@ fi
 # roundtrip 景（EDT-21 呈现面）+
 # fix_math_capture_device 增 math_capture_
 # probe 景（EDT-21 捕获分判），写于
+# fix_cover_bucket 增 cover_bucket_direct
+# 景（EDT-68），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -5654,6 +5656,7 @@ want = {
     "image_page_open_cards",
     "image_reentry_cache_direct",
     "image_bigset_pin_direct",
+    "cover_bucket_direct",
     "image_area_tap_matrix",
     "card_edit_chrome_lifecycle",
     "card_edit_chrome_gallery",
@@ -12051,6 +12054,8 @@ check(MediaFrameTiming.resolve(
         == 0.08, "apng position hit")
 check(MediaDecodePolicy.blockMaxPixel == 2048,
       "block cap value")
+check(MediaDecodePolicy.coverMaxPixel == 2048,
+      "cover cap value")
 
 if failures == 0 {
     print("MEDIA_TIMING_PASS")
@@ -12118,11 +12123,18 @@ fi
 # 拆分 B16 沿革：带桶 10 中 Item 3 + 图块
 # 3 点随段 8 迁 $IMGV，计数改判四文件合计
 # 恒 10（同式）。
-if [ "$(( $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$BVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$MDVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$IMGV") ))" = 10 ] \
+# fix_cover_bucket 改判：Item 3 点改带
+# faceMaxPixel（面内单点派生：封面面 =
+# coverMaxPixel、余面 = blockMaxPixel），
+# 块桶字面降为 7、faceMaxPixel 3 点在
+# $IMGV，计数改判 7 + 3 合计恒 10（同式，
+# 全调用点显式带桶的不变量不变）。
+if [ "$(( $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$BVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$MDVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$IMGV") ))" = 7 ] \
+   && [ "$(grep -c 'maxPixel: faceMaxPixel' "$IMGV")" = 3 ] \
    && [ "$(grep -c 'maxPixel: CGFloat? = nil' "$MDEC")" = 2 ]; then
-  ok "MD64-4 降采样接线（块内 10 调用点带桶 + 双入口默认 nil）"
+  ok "MD64-4 降采样接线（块内 10 调用点带桶：块桶字面 7 + 面派生 3 + 双入口默认 nil）"
 else
-  bad "MD64-4 降采样接线漂移（带桶=$(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") 默认=$(grep -c 'maxPixel: CGFloat? = nil' "$MDEC")）"
+  bad "MD64-4 降采样接线漂移（带桶=$(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") 面派生=$(grep -c 'maxPixel: faceMaxPixel' "$IMGV") 默认=$(grep -c 'maxPixel: CGFloat? = nil' "$MDEC")）"
 fi
 # MD64-5 视频自然比例 + 失败态（AUD-D-04）：
 # holder 比例/失败双状态 + 轨道回填与失败观
@@ -24376,3 +24388,96 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187])"; else echo "FAIL"; exit 1; fi
+echo "[188] 首页封面专用桶/池（fix_cover_bucket：封面 2048 桶 + 独立 96MB 池隔离编辑洪流 / 探针按池身份判读 cover 层 / 失效面同点收口 / EDT-68 场景；组号合流定号 [188]（本线自带 [180] 按合流序顺延）、锁值不动）"
+# CV188-1..7（python 普查）：① 封面桶值
+# 2048（IMGCORE 纯值面）+ 封面池 96MB 与共
+# 享池 96MB 双定容在位 + 桶→池路由单点
+# laneCache；② 写路影子接入恰 3（image
+# (for:)/store/diskImage——摘任一处影子封
+# 面写即落共享池、计数破）；③ 探针按池身份
+# 判读（coverCache 读在共享 cache 读之前 +
+# .cover 返回在位——路由被摘时探针回落
+# cache 层、场景随之红）；④ 失效面对齐
+# （prime 摘封面桶 + evictAllDecoded 清封
+# 面池）；⑤ loader via=cover 派生在位；
+# ⑥ 呈现接线（coverFace 声明 + faceMax
+# Pixel 双桶派生 + 首页 coverFace: true 恰
+# 2）；⑦ EDT-68 场景在册（目录名恰 1 +
+# 构造器 enum + cover 探针断言 ≥2）。
+CV188OUT=$(python3 - "$MDEC" "$IMGCORE" "$IMGV" "$HOMEF" "$UITEST" <<'PYEOF'
+import sys
+mdec = open(sys.argv[1], encoding="utf-8").read()
+core = open(sys.argv[2], encoding="utf-8").read()
+imgv = open(sys.argv[3], encoding="utf-8").read()
+home = open(sys.argv[4], encoding="utf-8").read()
+uit = open(sys.argv[5], encoding="utf-8").read()
+problems = []
+if "static let coverMaxPixel: Double = 2048" \
+        not in core:
+    problems.append("cover bucket value")
+ci = mdec.find("static let coverCache")
+cseg = mdec[ci:ci + 700] if ci >= 0 else ""
+if "96 * 1024 * 1024" not in cseg:
+    problems.append("cover pool cap")
+if "totalCostLimit = 96 * 1024 * 1024" \
+        not in mdec:
+    problems.append("shared pool cap drift")
+li = mdec.find("static func laneCache(")
+lend = mdec.find("\n    }", li + 10)
+lbody = mdec[li:lend] if li >= 0 else ""
+if "maxPixel == coverMaxPixel" not in lbody \
+   or "return coverCache" not in lbody:
+    problems.append("lane routing single point")
+if mdec.count(
+        "let cache = laneCache(maxPixel: "
+        "maxPixel)") != 3:
+    problems.append("lane shadow sites != 3")
+pi = mdec.find("static func probeImage(")
+pend = mdec.find("\n    static func", pi + 10)
+pbody = mdec[pi:pend] if pi >= 0 else ""
+a = pbody.find("coverCache.object(forKey: ck)")
+b = pbody.find(
+    "if let hit = cache.object(forKey: ck)")
+if not (0 <= a < b) \
+   or "(hit, .cover)" not in pbody:
+    problems.append("probe lane by pool identity")
+qi = mdec.find("static func prime(")
+qend = mdec.find("\n    static func", qi + 10)
+qbody = mdec[qi:qend] if qi >= 0 else ""
+if "coverCache.removeObject" not in qbody:
+    problems.append("prime cover invalidation")
+ei = mdec.find("static func evictAllDecoded(")
+eend = mdec.find("\n    static func", ei + 10)
+ebody = mdec[ei:eend] if ei >= 0 else ""
+if "coverCache.removeAllObjects()" not in ebody:
+    problems.append("evict cover pool")
+if 'case .cover: resolvedVia = "cover"' \
+        not in mdec:
+    problems.append("loader via cover")
+if "var coverFace: Bool = false" not in imgv:
+    problems.append("coverFace decl")
+fi = imgv.find("private var faceMaxPixel")
+fseg = imgv[fi:fi + 300] if fi >= 0 else ""
+if "MediaDecode.coverMaxPixel" not in fseg \
+   or "MediaDecode.blockMaxPixel" not in fseg:
+    problems.append("face bucket derivation")
+if home.count("coverFace: true") != 2:
+    problems.append("home cover sites != 2")
+if uit.count('"cover_bucket_direct"') != 1 \
+   or "enum UITestScenarioCoverBucket" \
+        not in uit \
+   or uit.count("coverProbe() == .cover") < 2:
+    problems.append("scenario registration")
+if problems:
+    print("CV188 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CV188 OK")
+PYEOF
+)
+if [ "$CV188OUT" = "CV188 OK" ]; then
+  ok "CV188-1..7 封面桶/池机制（2048 桶 + 96MB 独立池 + 路由影子 3 + 探针池身份判读 + 失效面对齐 + via=cover + 呈现接线 2 + EDT-68 在册）"
+else
+  bad "CV188 封面桶/池漂移：$CV188OUT"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188])"; else echo "FAIL"; exit 1; fi

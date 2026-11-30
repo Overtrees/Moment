@@ -3331,6 +3331,7 @@ struct ListView: View {
                     urlString: pair.1,
                     library: library,
                     glassFace: true,
+                    coverFace: true,
                     anchorScope: "cover")
                     .frame(width: geo.size.width,
                            height: geo.size.height)
@@ -3585,6 +3586,7 @@ struct ListView: View {
                             urlString: pair.1,
                             library: library,
                             glassFace: true,
+                            coverFace: true,
                             anchorScope: "cover")
                             .frame(width: geo.size.width,
                                    height: geo.size.height)
