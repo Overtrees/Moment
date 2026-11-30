@@ -1538,17 +1538,32 @@ struct ListView: View {
     private var f17: CGFloat {
         FontFactory.scaledSize(17, style: .body)
     }
-    // 搜索图标专用喂点（feat_home_b_tuning_
-    // coverimg）：Web 搜索 SVG 展开 18 / 触发 20
-    // （main.rs:190/225 区），SF 此前借 f15/f17
-    // 恒小 3（批 6 线 B 候选）——图标自立喂点、
-    // 与同胶囊的字段文字（f15）/触发文字解耦，
-    // f15/f17 本体不动。
+    // 搜索图标喂点（fix_search_capsule_glyph_
+    // size 改判，supersede feat_home_b_tuning
+    // 的 18/20 自立喂点）：与同面文本同喂一
+    // 值——展开面 = 字段文字 f15、触发面 =
+    // 触发文字 groupFontSize。推导：Web SVG
+    // 的 18/20 是盒边、不是字形尺寸——其字
+    // 形主体（圆直径 = 盒 × 16/24）触发面
+    // 13.3 / 展开面 12.0，与汉字字形高同量
+    // 级（CJK 字形高/字号实测 ≈ 0.92：触发
+    // 14 → 12.9、展开 15 → 13.8）；SF 符号
+    // 按与同字号文本调和设计（同字号下字形
+    // 高 ≈ 汉字字形高，本仓 SetRow 图标与
+    // 标题同 f16 同喂为既有同值先例）。旧
+    // 法把盒边当字号喂 SF：触发面字形实高
+    // ≈ 0.92 × 20 = 18.4 对文本字形高
+    // 12.9、大 1.43 倍——用户 2026-11-30
+    // 实报「文本比图标小」即此。同喂后两面
+    // 字形高恒等、图标与文本同 style 派生、
+    // Dynamic Type 全档比值恒定；定盒
+    // （CA133）盒边随喂点同行（展开 15 /
+    // 触发 14），锁义不变；关系锁 CP138。
     private var searchIconIn: CGFloat {
-        FontFactory.scaledSize(18, style: .subheadline)
+        f15
     }
     private var searchIconOut: CGFloat {
-        FontFactory.scaledSize(20, style: .body)
+        groupFontSize
     }
 
     final class NavState: ObservableObject {
@@ -2450,8 +2465,9 @@ struct ListView: View {
                     // 病同口径——SF 符号裸排的盒是
                     // 字体排版盒、不等名义边长且字
                     // 形在盒内偏置；盒边与字号同喂
-                    // 点 searchIconIn（Web 面板
-                    // SVG 盒边 18 同源），定盒后居
+                    // 点 searchIconIn（字形尺寸
+                    // 改判后与字段文字同值，见
+                    // 喂点注），定盒后居
                     // 40 高字段盒中心；锁 CA133
                     // （0.9.78 合流自 CA123 改判、
                     // 本段自 MomentApp 对位迁入）。
@@ -2524,9 +2540,9 @@ struct ListView: View {
                             // 定盒（SetRow 24 槽 /
                             // BackupRow 28 槽）：盒边
                             // 与图标字号同喂点
-                            // searchIconOut（Web SVG
-                            // 盒边 = 其 size 参数 20
-                            // 同源同值），符号居盒中
+                            // searchIconOut（字形尺寸
+                            // 改判后与触发文字同值，
+                            // 见喂点注），符号居盒中
                             // 心、HStack 盒中心对齐与
                             // Web flex align-items:
                             // center 逐项等价；锁
