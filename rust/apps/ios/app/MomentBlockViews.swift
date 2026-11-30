@@ -212,23 +212,29 @@ struct GalleryBlockView: View {
                         .fill(T.contentBg)
                         .frame(height: 366)
                         .overlay {
-                            VStack(spacing: 4) {
-                                Image(systemName: Icons.photo)
-                                    .font(FontFactory.font(size: f18, weight: .regular))
-                                    .opacity(ix == 0
-                                        ? 0.4 : 0.3)
-                                Text(ix == 0
+                            // 空态组合单点（fix_
+                            // image_empty_state_
+                            // overlap：图标 + 文案
+                            // 纵向成组构成收口
+                            // MediaEmptyState，本
+                            // 面只供值——图标
+                            // photo f18、文案 f11、
+                            // 双瓦 opacity 差与三
+                            // 分支文案逐值守恒）。
+                            MediaEmptyState(
+                                icon: Icons.photo,
+                                iconSize: f18,
+                                iconOpacity: ix == 0
+                                    ? 0.4 : 0.3,
+                                text: ix == 0
                                     ? (editor.isCardEditing(
                                         block.id)
                                         ? Lang.t("media.gallery_add")
                                         : Lang.t("media.edit_add_hint"))
-                                    : Lang.t("media.gallery_multi"))
-                                    .font(FontFactory.font(size: f11, weight: .regular))
-                                    .opacity(ix == 0
-                                        ? 0.5 : 0.4)
-                            }
-                            .foregroundStyle(
-                                T.textSecondary)
+                                    : Lang.t("media.gallery_multi"),
+                                textSize: f11,
+                                textOpacity: ix == 0
+                                    ? 0.5 : 0.4)
                         }
                         // 图面命中单点（fix_image_
                         // area_tap_matrix）：分流经
@@ -1326,13 +1332,31 @@ struct ImgTextBlockView: View {
             } else {
                 Rectangle()
                     .fill(T.contentBg)
-                // 空态图标与 Web 同形（D-6）：camera
-                // 30——旧形态 photo 24，种类与尺寸
-                // 均分叉。
-                Image(systemName: Icons.camera)
-                    .font(FontFactory.font(size: f30, weight: .regular))
-                    .foregroundStyle(
-                        T.textSecondary.opacity(0.3))
+                // 空态组合单点（fix_image_
+                // empty_state_overlap）：与
+                // 卡形态同组构成收口 Media-
+                // EmptyState——旧形态只有图
+                // 标单层、无文案，与卡形态构
+                // 成不一致且统一空态文案（门
+                // 禁裁定）在行形态缺位，本批
+                // 补齐：文案同卡形态状态感知
+                // （编辑态「点击添加图片」/
+                // 非编辑态「长按编辑添加」、
+                // f13 同值）。图标与 Web 同
+                // 形（D-6）：camera 30——更
+                // 旧形态 photo 24，种类与尺
+                // 寸均分叉；0.3 淡度守恒（旧
+                // 形色值 alpha、本形组内
+                // opacity，呈现等价）。
+                MediaEmptyState(
+                    icon: Icons.camera,
+                    iconSize: f30,
+                    iconOpacity: 0.3,
+                    text: editor.isCardEditing(
+                        block.id)
+                        ? Lang.t("media.add_image")
+                        : Lang.t("media.edit_add_hint"),
+                    textSize: f13)
             }
         }
         .frame(width: width, height: height)
@@ -1431,39 +1455,44 @@ struct ImgTextBlockView: View {
                             .fill(T.borderSoft)
                             .frame(height: 0.5)
                     }
-                    // 空态图标（audit_full_20261129
-                    // D-6）：Web 卡面 camera 15 + 文
-                    // 案——旧形态图区只有底色、图标
-                    // 缺失（行形态同批对齐 camera
-                    // 30）。仅真空态（无源）呈，加载
-                    // /失败态不入。
+                    // 空态组合单点（fix_image_
+                    // empty_state_overlap）：
+                    // 图标 + 文案纵向成组收口
+                    // MediaEmptyState——旧形
+                    // 态图标在本 overlay 居中、
+                    // 文案作 ZStack 直子级另行
+                    // 居中，双层中心重合、图标
+                    // 压文案正中（用户截图实
+                    // 报），本形态自构成上退
+                    // 役。图标存续沿革（audit_
+                    // full_20261129 D-6）：Web
+                    // 卡面 camera 15 + 文案——
+                    // 更旧形态图区只有底色、图
+                    // 标缺失（行形态同批对齐
+                    // camera 30）。文案状态感
+                    // 知（Web add_image_key 同
+                    // 式）：卡编辑态点按确实加
+                    // 图、示「点击添加图片」；
+                    // 非卡编辑态点按惰性（统一
+                    // 门禁、fix_image_edit_
+                    // gate_uniform），示统一引
+                    // 导键「长按编辑添加」。仅
+                    // 真空态（无源）呈，加载/
+                    // 失败态不入（同旧守卫）。
                     .overlay {
                         if block.fileId == nil
                             && block.imageURL == nil {
-                            Image(systemName: Icons.camera)
-                                .font(FontFactory.font(
-                                    size: f15, weight: .regular))
-                                .foregroundStyle(T.textSecondary)
+                            MediaEmptyState(
+                                icon: Icons.camera,
+                                iconSize: f15,
+                                text: editor
+                                    .isCardEditing(
+                                        block.id)
+                                    ? Lang.t("media.add_image")
+                                    : Lang.t("media.edit_add_hint"),
+                                textSize: f13)
                         }
                     }
-                if block.fileId == nil
-                    && block.imageURL == nil {
-                    // 空态文案状态感知（Web
-                    // add_image_key 同式）：卡
-                    // 编辑态点按确实加图、示
-                    // 「点击添加图片」；非卡编
-                    // 辑态点按惰性（统一门禁、
-                    // fix_image_edit_gate_
-                    // uniform），示统一引导键
-                    // 「长按编辑添加」——旧形态
-                    // 恒示直达文案、与行为脱钩。
-                    Text(editor.isCardEditing(
-                            block.id)
-                        ? Lang.t("media.add_image")
-                        : Lang.t("media.edit_add_hint"))
-                        .font(FontFactory.font(size: f13, weight: .regular))
-                        .foregroundStyle(T.textSecondary)
-                }
             }
         }
         .frame(maxWidth: .infinity)
