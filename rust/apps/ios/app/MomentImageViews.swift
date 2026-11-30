@@ -300,6 +300,11 @@ struct ItemImageView: View {
                     "viaCache": {
                         loader.viaCache ? "true" : "false"
                     },
+                    "via": { loader.resolvedVia },
+                    "sync": {
+                        loader.syncDirect
+                            ? "true" : "false"
+                    },
                     "tone": { imgToneHex(loader.image) },
                 ]),
             owner: faceOwnerBox.id)
@@ -632,6 +637,11 @@ struct ImageBlockView: View {
                     },
                     "viaCache": {
                         loader.viaCache ? "true" : "false"
+                    },
+                    "via": { loader.resolvedVia },
+                    "sync": {
+                        loader.syncDirect
+                            ? "true" : "false"
                     },
                     "tone": { imgToneHex(loader.image) },
                 ])

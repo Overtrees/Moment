@@ -1278,6 +1278,11 @@ struct ImgTextBlockView: View {
                     "viaCache": {
                         loader.viaCache ? "true" : "false"
                     },
+                    "via": { loader.resolvedVia },
+                    "sync": {
+                        loader.syncDirect
+                            ? "true" : "false"
+                    },
                     "tone": { imgToneHex(loader.image) },
                 ])
         })

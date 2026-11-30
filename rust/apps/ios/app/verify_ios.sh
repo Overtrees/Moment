@@ -5591,7 +5591,7 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十五景名集与
+# patch_debt §九.4）：catalog 二十六景名集与
 # 登记期望恒等（期望出处：plan_selftest_
 # coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
 # + 0.9.66 两景定案报告 + EDT-63（fix_native_
@@ -5633,6 +5633,7 @@ want = {
     "image_page_open",
     "image_page_open_cards",
     "image_reentry_cache_direct",
+    "image_bigset_pin_direct",
     "image_area_tap_matrix",
     "card_edit_chrome_lifecycle",
     "card_edit_chrome_gallery",
@@ -5670,7 +5671,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十五景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十六景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -14281,13 +14282,16 @@ echo "[83] 卡片编辑态选图换面（fix_card_edit_image_transitions：换�
 # 与探针调用在位。负对照：reload 分支回填清
 # 图行即红本条。拆分 B6 沿革：取段源随
 # ImageLoader 迁 $MDEC 改指（段界锚不变）。
+# 探针演进改判（fix_img_skeleton_audit）：
+# 直达探针字面随单点迁 probeImage（两层探
+# 针，见 [84] 改判注），在位不变量不变。
 IXSEG=$(sed -n '/^final class ImageLoader/,/^\/\/\/ 自检读面用图主色调/p' "$MDEC")
 if [ "$(printf '%s' "$IXSEG" | grep -c 'image = nil')" = 0 ] \
-   && printf '%s' "$IXSEG" | grep -qF 'MediaDecode.cachedImage(' \
+   && printf '%s' "$IXSEG" | grep -qF 'MediaDecode.probeImage(' \
    && printf '%s' "$IXSEG" | grep -qF 'IMG reload cache'; then
   ok "IX83-1 换图保留（loader 段清图 0 + 缓存直达探针/Diag 行在位）"
 else
-  bad "IX83-1 换图保留漂移（清图=$(printf '%s' "$IXSEG" | grep -c 'image = nil') 探针=$(printf '%s' "$IXSEG" | grep -cF 'MediaDecode.cachedImage(')）"
+  bad "IX83-1 换图保留漂移（清图=$(printf '%s' "$IXSEG" | grep -c 'image = nil') 探针=$(printf '%s' "$IXSEG" | grep -cF 'MediaDecode.probeImage(')）"
 fi
 # IX83-2 预热单点：putAttachment 成功路恰一处
 # prime 调用 + MediaDecode 内 prime/cachedImage
@@ -14365,7 +14369,13 @@ echo "[84] 图片重进骨架闪根治（fix_image_card_skeleton_flash：解码�
 # URLSession）；③ publish 的 SVG 支回存恰一
 # 处且在光栅调用之后。拆分 B6 沿革：管线
 # 三件随媒体解码族迁 $MDEC，python 入参改
-# 指（段锚与计数口径不变）。
+# 指（段锚与计数口径不变）。探针演进改判
+# （fix_img_skeleton_audit）：同步探查单点
+# 自 cachedImage 迁 probeImage（两层纯读：
+# 会话驻留 + 共享缓存），cachedImage 降薄
+# 包装、loader 咨询点随迁——①的纯度判据与
+# ②的探查调用字面随单点迁移，机制不变量
+# （同步纯读先于异步派发）逐字不变。
 SF84OUT=$(python3 - "$MDEC" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -14380,13 +14390,30 @@ else:
         problems.append("cachedImage probe missing")
     if "static func store(" not in md:
         problems.append("store missing")
+    # 探针单点演进改判（fix_img_skeleton_
+    # audit）：纯缓存读单点自 cachedImage 迁
+    # probeImage（两层：驻留 pinImages 先行、
+    # 共享缓存次之），cachedImage 降为薄包
+    # 装（prefetch/场景的既有咨询面逐字不
+    # 变）；纯度判据随单点迁 probeImage 体。
     ci = md.find("static func cachedImage(")
     if ci >= 0:
         cend = md.find("\n    static func", ci + 10)
         cbody = md[ci:cend if cend > ci else len(md)]
-        if "cache.object(forKey:" not in cbody:
+        if "probeImage(" not in cbody:
+            problems.append("cachedImage does not "
+                            "delegate to probeImage")
+    pi = md.find("static func probeImage(")
+    if pi < 0:
+        problems.append("probeImage missing")
+    else:
+        pend = md.find("\n    static func", pi + 10)
+        pbody = md[pi:pend if pend > pi else len(md)]
+        if "cache.object(forKey:" not in pbody:
             problems.append("probe does not read cache")
-        if "decode(" in cbody or "attachmentData" in cbody:
+        if "pinImages[ck]" not in pbody:
+            problems.append("probe does not read pin layer")
+        if "decode(" in pbody or "attachmentData" in pbody:
             problems.append("probe decodes or fetches (not sync)")
 a = src.find("final class ImageLoader")
 b = src.find("/// 自检读面用图主色调", a)
@@ -14394,7 +14421,7 @@ ld = src[a:b] if a >= 0 and b > a else ""
 if not ld:
     problems.append("ImageLoader segment missing")
 else:
-    p = ld.find("MediaDecode.cachedImage(")
+    p = ld.find("MediaDecode.probeImage(")
     g = ld.find("DispatchQueue.global(qos: .userInitiated).async")
     u = ld.find("URLSession.shared.dataTask")
     if p < 0:
@@ -22959,6 +22986,121 @@ if grep -q 'EditorModel.utf16Offset' "$ETEXT" \
 else
   bad "FC174-4 落点投递漂移"
 fi
+
+echo "[175] 会话驻留层（fix_img_skeleton_audit：0.9.87 真机复报图片块进笔记闪骨架——全链定罪 proven：共享解码缓存 96MB 装不下图篇整集（12–16 fid × 2048 桶 ≤12.6MB ≈ 150–200MB）、NSCache 逐出无保证（真机 4.5 分钟逐出 160 次、两篇交替互冲），行首帧同步直达只认内存命中（0.9.69 决策点）→ 整集级闪占位；Web 等价面 MEDIA_URL_CACHE 进程级无上限、已解析恒同步直达。根治 = MediaDecode 会话驻留层：在席篇 fid 集经 EditorModel init/deinit 登记/注销、三解析汇合点回填强持（成本封顶 pinCostLimit 256MB 按真机图篇分布定容）、探针先驻留后共享缓存、面加载对未收口兴趣键挂等共用预热解析（via=pin）、IMG present 逐面判读行（via/ms/sync）永久在位；组号沿革：本线基于 0.9.87 基线（组至 [174]）编 [175]，与 0.9.88 已发的 BA175/MR176/LA177 撞号，合流时按序顺延、判据锁值不动）"
+# SK175 机制锁（全为结构/接线判据、负对照见
+# 报告 §五：摘 begin 调用/摘探针驻留查/摘
+# deinit 任一 → 本组恰红）：
+# 1 驻留层五件定义各恰一 + 成本令牌恰一；
+# 2 回填汇合点：notePinned( 全文恰 5（定义 1
+#   + 收编 1 + 解码/磁盘/光栅三汇合 3）；
+# 3 探针两层：probeImage 定义恰一、cached-
+#   Image 转调它、探针段内查 pinImages；
+# 4 失效同步：evictAll 段清驻留图、prime 段
+#   pinRemove、内存警告订阅字面恰一；
+# 5 会话接线：init 段 begin 恰一且序在
+#   prefetch 前、deinit 段 end 恰一；
+# 6 挂等接线：loader 段 pinPending/pinWait
+#   各恰一、prefetch 段 pinSettle 收口恰一；
+# 7 判读面：IMG present 源字面恰二（同步/
+#   异步各一）、resolvedVia/syncDirect 声
+#   明各恰一；注册面 via 键（图面 ≥2、图文
+#   ≥1）；
+# 8 场景与夹具：目录名恰一、.mediaBig 接线
+#   ≥3、场景 enum 引用形态由 B25-11 普查锁。
+SK175OUT=$(python3 - "$MDEC" "$EMODEL" "$IMGV" "$BVIEWS" "$UITEST" "$IMGCORE" <<'PYEOF'
+import sys
+md = open(sys.argv[1]).read()
+em = open(sys.argv[2]).read()
+iv = open(sys.argv[3]).read()
+bv = open(sys.argv[4]).read()
+ut = open(sys.argv[5]).read()
+il = open(sys.argv[6]).read()
+bad = []
+def chk(name, cond, detail=""):
+    print(("SK175 OK " if cond else "SK175 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+for fn in ["pinSessionBegin", "pinSessionEnd",
+           "pinPending", "pinWait", "pinSettle"]:
+    chk("def_" + fn,
+        md.count("static func " + fn) == 1,
+        "count=%d" % md.count("static func " + fn))
+chk("pinCostLimit",
+    il.count("pinCostLimit") == 1
+    and "256 * 1024 * 1024" in il)
+chk("notePinned_funnels",
+    md.count("notePinned(") == 5,
+    "count=%d" % md.count("notePinned("))
+chk("probe_def", md.count(
+    "static func probeImage(") == 1)
+ci = md.find("static func cachedImage(")
+chk("cachedImage_via_probe",
+    ci >= 0 and "probeImage(" in md[ci:ci + 400])
+pi = md.find("static func probeImage(")
+chk("probe_checks_pin",
+    pi >= 0 and "pinImages[ck]" in md[pi:pi + 700])
+ev = md.find("static func evictAllDecoded()")
+chk("evict_clears_pin",
+    ev >= 0 and "pinImages.removeAll"
+    in md[ev:ev + 700])
+pr = md.find("static func prime(")
+chk("prime_pin_remove",
+    pr >= 0 and "pinRemove(cacheKey:"
+    in md[pr:pr + 900])
+chk("memory_warning",
+    md.count("didReceiveMemoryWarning"
+             "Notification") == 1)
+i0 = em.find("init(item: MemoItem, "
+             "library: Library) {")
+i1 = em.find("/// 空段落节点", i0)
+init_seg = em[i0:i1] if i0 >= 0 and i1 > i0 else ""
+chk("init_begin_once",
+    init_seg.count("pinSessionBegin(") == 1)
+chk("init_begin_before_prefetch",
+    0 <= init_seg.find("pinSessionBegin(")
+    < init_seg.find(
+        "MediaDecode.prefetch(fileIds: pfIds"))
+d0 = em.find("deinit {")
+chk("deinit_end_once",
+    d0 >= 0 and em[d0:d0 + 300].count(
+        "pinSessionEnd(") == 1)
+chk("loader_pin_wait",
+    md.count("pinPending(") == 2
+    and md.count("pinWait(") == 2,
+    "pending=%d wait=%d" % (md.count("pinPending("),
+                            md.count("pinWait(")))
+pf = md.find("static func prefetch(")
+chk("prefetch_settle",
+    pf >= 0 and ev > pf and md[pf:ev].count(
+        "pinSettle(fileIds: ordered)") == 1)
+chk("present_lines",
+    md.count('"IMG present ') == 2,
+    "count=%d" % md.count('"IMG present '))
+chk("loader_fields",
+    md.count("private(set) var resolvedVia") == 1
+    and md.count("private(set) var syncDirect")
+    == 1)
+chk("face_via_keys",
+    iv.count('"via":') >= 2
+    and bv.count('"via":') >= 1,
+    "iv=%d bv=%d" % (iv.count('"via":'),
+                     bv.count('"via":')))
+chk("scene_catalog",
+    ut.count('"image_bigset_pin_direct"') == 1
+    and ut.count(".mediaBig") >= 3,
+    "mediabig=%d" % ut.count(".mediaBig"))
+sys.exit(1 if bad else 0)
+PYEOF
+)
+SK175CODE=$?
+echo "$SK175OUT" | sed 's/^/  /'
+if [ "$SK175CODE" = 0 ]; then
+  ok "SK175 会话驻留层机制锁全过（驻留五件/回填汇合/探针两层/失效同步/会话接线/挂等/判读面/场景夹具）"
+else
+  bad "SK175 会话驻留层机制锁漂移（见上 SK175 行）"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175])"; else echo "FAIL"; exit 1; fi
