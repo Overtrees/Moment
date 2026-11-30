@@ -74,4 +74,21 @@ chore_ios_target_17.md。
 
 ## 收口附注
 
-（tree 冒烟与 ipa 账随后补记。）
+- **tree 冒烟**：bundle 通道同步（基点取 tree 实存尖 9fb6bd9——0.9.78
+  收口附注笔未同步 tree、克隆停在冒烟尖，属既往形态，本版 delta bundle
+  据此为基，md5 对账一致；/data 余 6.5G、未触发清理），`smoke_ios.sh`
+  全量 **ALL GREEN**（cargo test → FFI 重建 → ipa 构建 → verify 组
+  [65]–[136] ALL PASS）。构建段一次过——target 17.0 与直挂 item 形
+  API 门自洽，无组版构建门修复笔（对照 0.9.78 两笔）。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.79.ipa`，12,581,255 B，
+  md5 `16d40f4ca8ed311445d4a82788b26af2`（与 tree 原文件逐值一致），
+  无 PlugIns。
+- **机会合流两线均留下一版（0.9.80）**：胶囊字形对齐
+  （fix/search-capsule-glyph-size，[138] CP138）与撤销历史重构
+  （refactor/undo-history-core，[137]）均在本版 tree 冒烟开跑**之后**
+  才回报落码，按组版口径不回炉；§四格单相应两格（胶囊两格、
+  undo_redo_roundtrip 全 8 步 + 三指实滑对账）随 0.9.80 列入，本版
+  §四第 4 条结转口径不变。
+- **Web 腿**：不动，生产戳保持 `e332c6c04f`。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端 == 本地尖为
+  准）；CI 结果以 github-mail-watch 邮件为准、本报告不冒充已验。
