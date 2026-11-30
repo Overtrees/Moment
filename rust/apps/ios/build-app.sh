@@ -12,7 +12,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=$HERE/build
 mkdir -p "$OUT"
 XCC="-Xcc -I$SDK/usr/include -Xcc -fmodule-map-file=$SDK/usr/include/dispatch.modulemap -Xcc -fmodule-map-file=$HERE/bindings/moment_ffiFFI.modulemap"
-COMMON="-target arm64-apple-ios16.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name Moment -swift-version 5 -parse-as-library -O -I$MODS -I$HERE/bindings $XCC"
+COMMON="-target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name Moment -swift-version 5 -parse-as-library -O -I$MODS -I$HERE/bindings $XCC"
 cd "$HERE"
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file bindings/moment_ffi.swift src/App.swift \

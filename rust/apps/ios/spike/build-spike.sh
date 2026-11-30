@@ -35,7 +35,7 @@ XCC="-Xcc -I$SDK/usr/include -Xcc -fmodule-map-file=$SDK/usr/include/dispatch.mo
 if [ "$KIND" = native ]; then
   XCC="$XCC -Xcc -fmodule-map-file=$IOSDIR/bindings/moment_ffiFFI.modulemap"
 fi
-COMMON="-target arm64-apple-ios16.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name $MODNAME -swift-version 5 -parse-as-library -O -I$MODS -I$IOSDIR/bindings $XCC"
+COMMON="-target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name $MODNAME -swift-version 5 -parse-as-library -O -I$MODS -I$IOSDIR/bindings $XCC"
 
 if [ "$KIND" = native ]; then
   $TC/usr/bin/swift-frontend -frontend -c \
@@ -52,14 +52,14 @@ else
 fi
 echo "objects ok: $KIND"
 
-"$CLANG" -target arm64-apple-ios16.0 -isysroot "$SDK" -c \
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" -c \
   "$IOSDIR/src/stub.c" -o "$OUT/stub.o"
 export PATH=/usr/lib/llvm-18/bin:$PATH
 LINK_OBJS="$OBJS $OUT/stub.o"
 if [ "$KIND" = native ]; then
   LINK_OBJS="$LINK_OBJS $IOSDIR/../../target/aarch64-apple-ios/ios/libmoment_ffi.a"
 fi
-"$CLANG" -target arm64-apple-ios16.0 -isysroot "$SDK" \
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation \
@@ -87,7 +87,7 @@ cat > "$APP/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>CFBundleVersion</key><string>1</string>
-  <key>MinimumOSVersion</key><string>16.0</string>
+  <key>MinimumOSVersion</key><string>17.0</string>
   <key>UILaunchScreen</key><dict/>
 </dict>
 </plist>

@@ -75,7 +75,7 @@ enum LaunchOrientationGate {
     }
 
     /// 触发系统按当前门值重估窗口方向掩码（iOS
-    /// 16+ 的根控制器重估入口；部署目标 16.0）。
+    /// 16+ 的根控制器重估入口；部署目标 17.0）。
     static func refreshOrientations(
         in window: UIWindow?) {
         window?.rootViewController?

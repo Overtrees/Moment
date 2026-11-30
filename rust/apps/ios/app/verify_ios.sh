@@ -281,13 +281,54 @@ else
 fi
 # SDK 单点锁（2026-11-29 合并定案）：构建脚本只许引用
 # iPhoneOS27.2.sdk（$HOME/ios-native 口径），27.1 与
-# .ios-sdk 布局零残留；部署目标由 -target ios16.0 钉住、
-# 与 sysroot 版本无关，改指行为等价。
+# .ios-sdk 布局零残留；部署目标由 -target 钉住、
+# 与 sysroot 版本无关，改指行为等价（钉值沿革：
+# ios16.0 → ios17.0，2026-11-30 target 抬 17 裁定，
+# 见下方部署目标锁）。
 if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh build-app2.sh \
      ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1; then
   bad "构建脚本仍引用 iPhoneOS27.1/.ios-sdk（SDK 单点 27.2 定案）"
 else
   ok "构建脚本 SDK 单点 27.2（无 27.1/.ios-sdk 残留）"
+fi
+# 部署目标锁（2026-11-30 用户裁定 target 抬 17）：
+# 构建面（与 SDK 单点锁同脚本集）ios16 钉值零残留
+# （-target / MinimumOSVersion / accord 部署目标 /
+# pack-ipa --min-os 四形态），且主构建与冒烟的
+# -target 恒 ios17.0 在位。回潮任一 16 钉值即红。
+# 形态走派生普查（python 直读五脚本），不增
+# PD73 弱断言存量（PRES 帽 1408 不动）。
+DTGT=$(python3 - <<'PYEOF'
+import re
+scripts = ["smoke_ios.sh", "build-app2.sh",
+           "../build-app.sh", "../build-ipa.sh",
+           "../spike/build-spike.sh"]
+texts = {}
+for p in scripts:
+    try:
+        texts[p] = open(p, encoding="utf-8").read()
+    except OSError:
+        texts[p] = ""
+pin16 = re.compile(
+    r"ios16|MinimumOSVersion</key><string>16"
+    r"|minimum-deployment-target 16|min-os 16")
+bad = [p for p, t in texts.items()
+       if pin16.search(t)]
+if bad:
+    print("DTGT FAIL: 16 pins in " + ",".join(bad))
+elif "arm64-apple-ios17.0" \
+        not in texts["build-app2.sh"] \
+        or "arm64-apple-ios17.0" \
+        not in texts["smoke_ios.sh"]:
+    print("DTGT FAIL: ios17.0 target missing")
+else:
+    print("DTGT OK")
+PYEOF
+)
+if [ "$DTGT" = "DTGT OK" ]; then
+  ok "构建脚本部署目标 17.0（16 钉值零残留）"
+else
+  bad "构建脚本部署目标非 17.0 或仍有 16 钉值残留（target 17 定案）：$DTGT"
 fi
 
 echo "[3] FFI 契约（Swift 调用面在 bindings 中齐备）"
@@ -7451,10 +7492,12 @@ else
   bad "B38-1 桥会话属性形态缺失"
 fi
 # B38-2 复用单栈：Activity.request 只许在封装
-# start 一处两式（16.2 content / 16.1 旧式）——
+# start 一处单式（ActivityContent 形态）——
 # 桥会话不许另起 request；同步段经 start 的
-# kind: .bridge 起。
-if [ "$(grep -c 'Activity.request' "$LIVEOPS")" = 2 ] \
+# kind: .bridge 起。沿革：原 16.2 content /
+# 16.1 旧式两式计数 2，2026-11-30 target 抬
+# 17 退役旧式后改判 1（单点判据不变、更严）。
+if [ "$(grep -c 'Activity.request' "$LIVEOPS")" = 1 ] \
    && has 'kind: .bridge' "$LIVEOPS" \
    && has 'func bridgeLiveSync' "$LIVEOPS"; then
   ok "B38-2 桥实况复用 LiveOps 单栈（request 单点）"
@@ -7988,13 +8031,15 @@ else
 fi
 # PC44-2 状态真读锁：各框架状态读面在新文件内
 # 各恰 1（通知走 getNotificationSettings 异步
-# 读面；麦克风 recordPermission 新旧两代读面合
-# 计 2；EventKit 日历/提醒两实体合计 2）。
+# 读面；麦克风 recordPermission 读面 1——沿革：
+# 原新旧两代读面合计 2，2026-11-30 target 抬
+# 17 退役 AVAudioSession 旧代读面后改判 1；
+# EventKit 日历/提醒两实体合计 2）。
 if [ "$(grep -c 'getNotificationSettings' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .video' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .readWrite' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'authorizationStatus(for: .addOnly' "$PERMF")" = 1 ] \
-   && [ "$(grep -c 'recordPermission' "$PERMF")" = 2 ] \
+   && [ "$(grep -c 'recordPermission' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'canEvaluatePolicy' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'EKEventStore.authorizationStatus' "$PERMF")" = 2 ] \
    && [ "$(grep -c 'areActivitiesEnabled' "$PERMF")" = 1 ] \
@@ -8005,11 +8050,14 @@ else
 fi
 # PC44-3 请求正道锁：请求 API 与权限项一一对
 # 应、各恰 1（相册两路 requestAuthorization
-# (for:) 合计恰 2；麦克风新旧两代 API 各 1）。
+# (for:) 合计恰 2；麦克风请求 API 1——沿革：
+# 原新旧两代各 1 合计 2，2026-11-30 target
+# 抬 17 退役旧代后改判 1；日历/提醒同批退役
+# requestAccess(to:) 旧式、只留 fullAccess）。
 if [ "$(grep -c 'requestWhenInUseAuthorization' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestAccess(for: .video' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'PHPhotoLibrary.requestAuthorization' "$PERMF")" = 2 ] \
-   && [ "$(grep -c 'requestRecordPermission' "$PERMF")" = 2 ] \
+   && [ "$(grep -c 'requestRecordPermission' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'evaluatePolicy' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestFullAccessToEvents' "$PERMF")" = 1 ] \
    && [ "$(grep -c 'requestFullAccessToReminders' "$PERMF")" = 1 ] \

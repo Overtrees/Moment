@@ -18,7 +18,7 @@ echo "== [smoke 1/4] cargo test --workspace =="
 (cd "$RUST" && cargo test --workspace 2>&1 | tail -5)
 
 echo "== [smoke 2/4] 重建 iOS FFI 静态库 =="
-export CC_aarch64_apple_ios="clang -target arm64-apple-ios16.0 -isysroot $HOME/ios-native/iPhoneOS27.2.sdk"
+export CC_aarch64_apple_ios="clang -target arm64-apple-ios17.0 -isysroot $HOME/ios-native/iPhoneOS27.2.sdk"
 export AR_aarch64_apple_ios=/usr/lib/llvm-18/bin/llvm-ar
 export CARGO_TARGET_AARCH64_APPLE_IOS_LINKER="$HOME/ios-native/bin/ld64.lld"
 (cd "$RUST" && cargo build -p moment-ffi --lib \

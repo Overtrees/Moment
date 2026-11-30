@@ -14,17 +14,16 @@ import ActivityKit
 // Style）、phase 参与渲染（终态/等待态以图标
 // 与色态覆盖 kind 本体），桥会话（长驻、无确
 // 定进度）与一次性操作（有 done/total）分开
-// 布局。部署目标 16.0、ActivityKit 16.1+：
-// WidgetBundle 以 #available 条件纳入（16.0
-// 上扩展为空束，不呈现）。
+// 布局。部署目标 17.0（2026-11-30 裁定）：
+// ActivityKit 恒可用，WidgetBundle 直纳；
+// 原 #available 条件纳入（16 期扩展空束形
+// 态）随 target 抬升退役。
 
 @main
 struct MomentLiveOpsWidgetBundle: WidgetBundle {
     var body: some Widget {
         #if canImport(ActivityKit)
-        if #available(iOS 16.1, *) {
-            MomentLiveOpsWidget()
-        }
+        MomentLiveOpsWidget()
         #endif
     }
 }
@@ -38,7 +37,6 @@ struct MomentLiveOpsWidgetBundle: WidgetBundle {
 // （0x007AFF）同族，其余按功能语义分色；扩展
 // 跨进程无共享令牌，故在本文件内自包含定义，
 // 不回读主 App 的 T 令牌。
-@available(iOS 16.1, *)
 private enum LiveOpStyle {
     static func kindSymbol(_ kind: LiveOpKind) -> String {
         switch kind {
@@ -88,7 +86,6 @@ private enum LiveOpStyle {
 
 /// 图标徽章：圆角方底 + 白色阶段图标，锁屏与
 /// 灵动岛展开态共用同一锚点形态。
-@available(iOS 16.1, *)
 private struct LiveOpBadge: View {
     let kind: LiveOpKind
     let phase: LiveOpPhase
@@ -112,26 +109,21 @@ private struct LiveOpBadge: View {
 
 /// 背景着色（锁屏卡以 kind 主题色淡染成卡面）：
 /// activityBackgroundTint 为 View 扩展（SDK 接口
-/// 实证 iOS 16.0+），16.2 守卫系保守写法、保留。
-/// 灵动岛描边（keyline）不走本扩展——keylineTint
-/// 是 DynamicIsland 结构体自有方法（接口实证
-/// iOS 16.1+），在 dynamicIsland 闭包结果上直调；
-/// 原把其包成 View 扩展的写法类型不符，tree 构
-/// 建实证报错（0.9.63 组版纠正，见
-/// impl_liveops_design.md 组版附记）。
-@available(iOS 16.1, *)
+/// 实证 iOS 16.0+）；原 16.2 守卫系 target 16 期
+/// 的保守写法，部署目标 17.0（2026-11-30 裁定）
+/// 下恒真、随批退役直调。灵动岛描边（keyline）
+/// 不走本扩展——keylineTint 是 DynamicIsland
+/// 结构体自有方法（接口实证 iOS 16.1+），在
+/// dynamicIsland 闭包结果上直调；原把其包成
+/// View 扩展的写法类型不符，tree 构建实证报错
+/// （0.9.63 组版纠正，见 impl_liveops_design
+/// .md 组版附记）。
 private extension View {
-    @ViewBuilder
     func liveOpsBackgroundTint(_ color: Color) -> some View {
-        if #available(iOS 16.2, *) {
-            activityBackgroundTint(color)
-        } else {
-            self
-        }
+        activityBackgroundTint(color)
     }
 }
 
-@available(iOS 16.1, *)
 struct MomentLiveOpsWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(
