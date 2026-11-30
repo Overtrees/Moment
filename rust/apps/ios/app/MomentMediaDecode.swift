@@ -59,6 +59,10 @@ enum MediaDecode {
     static var blockMaxPixel: CGFloat {
         CGFloat(MediaDecodePolicy.blockMaxPixel)
     }
+    /// 背景图呈现面降采样上限（同上单点派生）。
+    static var backgroundMaxPixel: CGFloat {
+        CGFloat(MediaDecodePolicy.backgroundMaxPixel)
+    }
 
     /// 共享解码缓存：键 = 源键 + 尺寸桶（同源
     /// 不同桶各存一份——图片页全尺寸与块内降

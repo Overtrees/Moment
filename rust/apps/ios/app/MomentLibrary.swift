@@ -368,6 +368,16 @@ struct MemoItem: Identifiable {
 
     var bgColor: String? { raw["bgColor"] as? String }
 
+    /// 背景图引用（feat_bg_image_option）：raw
+    /// `bgImage` = `{"fileId": …}` 形态（fileId
+    /// 键使 core 普查覆盖、与 core BgImageRef 同
+    /// 形）；呈现优先级（图 > 色 > 默认）派生在
+    /// 编辑页背景合成单点，本读面只取引用。
+    var bgImageFileId: String? {
+        (raw["bgImage"] as? [String: Any])?["fileId"]
+            as? String
+    }
+
     /// 待删标记（epoch 毫秒，Web deletedAt 键）：
     /// 在 = 处于回收页内（feat_recycle_bin 两态
     /// 模型）。

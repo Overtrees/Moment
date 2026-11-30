@@ -771,3 +771,88 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+// ── 编辑页背景合成族（feat_bg_image_option 方案 A）──
+// 备忘背景的三级合成单点：根/颜色底恒在最下（占
+// 位与回落），图在位时 cover 满幅压其上、固定面
+// 纱压图保正文可读。呈现优先级派生只此一处：
+// 图 > 色 > 默认；首页卡面不消费（与颜色背景现
+// 行口径一致）。本族寄居图片视图族文件（呈现面
+// 本体是图层加载/合成，与 ItemImageView 同族；
+// 独立成文件须动构建 61 遍接线与计数锁全集，本
+// 批不值当，寄居为有意取舍、报告已记）。
+
+/// 编辑页根背景（.background 消费点唯一）：底 =
+/// T.memoBg(bgColor)（无色回根背景），图层随
+/// bgImageFileId 在位挂载、按 fid 重建（换图不
+/// 串旧图、加载期底色占位）。
+struct MemoBackgroundView: View {
+    @ObservedObject var editor: EditorModel
+
+    var body: some View {
+        ZStack {
+            T.memoBg(editor.bgColor)
+            if let fid = editor.bgImageFileId {
+                MemoBgImageLayer(
+                    fileId: fid, library: editor.library,
+                    veiled: true)
+                    .id(fid)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+    }
+}
+
+/// 背景图层（全幅背景与底表预览共用）：现行解码
+/// 管线降采样加载（背景桶 MediaDecode.
+/// backgroundMaxPixel），成图淡入；veiled 时图上
+/// 压 T.bgImageVeil 固定面纱（令牌单源）。加载
+/// 失败/未成图时透明（底色透出），不另设占位面。
+struct MemoBgImageLayer: View {
+    let fileId: String
+    var library: Library
+    var veiled: Bool
+    @StateObject private var loader = ImageLoader()
+    // 淡入态盒（@State 宏缺失口径、与 PulseState
+    // 同式）：成图前透明、成图后淡入至 1。
+    @StateObject private var fade = BgFadeState()
+
+    final class BgFadeState: ObservableObject {
+        @Published var shown = false
+    }
+
+    var body: some View {
+        ZStack {
+            if let img = loader.image {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+                if veiled {
+                    T.bgImageVeil
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .opacity(fade.shown ? 1 : 0)
+        .onAppear {
+            loader.load(
+                fileId: fileId, urlString: nil,
+                library: library,
+                maxPixel: MediaDecode.backgroundMaxPixel)
+            // 缓存直达（选图回程 prime/同进程已
+            // 载）：首帧即图、不淡入（与块面
+            // cachehit 同口径）；异步成图走
+            // onChange 淡入。
+            if loader.image != nil { fade.shown = true }
+        }
+        .onChange(of: loader.image) { img in
+            if img != nil {
+                withAnimation(.easeIn(duration: 0.25)) {
+                    fade.shown = true
+                }
+            }
+        }
+    }
+}

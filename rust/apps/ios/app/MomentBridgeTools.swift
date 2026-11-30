@@ -1476,7 +1476,7 @@ final class BridgeWriteSupport {
 // 不会在篇在席时把它送进待删集（U1 逐路核
 // 对，见 impl_uitest_u1.md）。dirty 只作消息注
 // 记：编辑器活态与落盘态的规范形比对（标题/块
-// 序/bgColor/layout，与 docHash 同口径）。
+// 序/bgColor/bgImage/layout，与 docHash 同口径）。
 enum BridgeEditorSeat {
 
     static func seatedConflict(
@@ -1511,6 +1511,9 @@ enum BridgeEditorSeat {
         let storedBg = stored.raw["bgColor"]
             as? String ?? ""
         if liveBg != storedBg { return true }
+        let liveBgImg = editor.bgImageFileId ?? ""
+        let storedBgImg = stored.bgImageFileId ?? ""
+        if liveBgImg != storedBgImg { return true }
         let liveNodes = editor.blocks.map {
             $0.flushedNode()
         }

@@ -2253,6 +2253,44 @@ mod orphan_gc_tests {
     }
 
     #[test]
+    fn bg_image_reference_lifecycle() {
+        // 背景图引用（feat_bg_image_option）：备忘级
+        // bgImage {"fileId": …} 与块引用同判据——
+        // 在用（篇存续）时任一其他篇定删不回收；
+        // 持引篇定删后同事务回收。
+        let mut store = Store::open_in_memory().unwrap();
+        let bg_memo: Memo = serde_json::from_str(
+            "{\"id\":\"m-bg\",\"title\":\"背景篇\",\
+             \"createdAt\":\"2026-01-01T00:00:00.000Z\",\
+             \"updatedAt\":\"2026-01-01T00:00:00.000Z\",\
+             \"bgImage\":{\"fileId\":\"att-bg\"},\
+             \"doc\":[]}",
+        )
+        .unwrap();
+        store.upsert_memo(&bg_memo).unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-other", "[]"))
+            .unwrap();
+        store
+            .put_attachment("att-bg", b"bgbytes", Some("bg.png"))
+            .unwrap();
+
+        let s1 = store.remove_memo("m-other").unwrap();
+        assert!(
+            s1.ids.is_empty(),
+            "背景引用在用须保留: {s1:?}"
+        );
+        assert_eq!(
+            store.attachment_data("att-bg").unwrap().as_deref(),
+            Some(b"bgbytes".as_slice())
+        );
+
+        let s2 = store.remove_memo("m-bg").unwrap();
+        assert_eq!(s2.ids, vec!["att-bg"]);
+        assert_eq!(store.attachment_data("att-bg").unwrap(), None);
+    }
+
+    #[test]
     fn scan_failure_skips_reclaim_but_delete_lands() {
         let mut store = Store::open_in_memory().unwrap();
         store
