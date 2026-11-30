@@ -404,6 +404,18 @@ final class StatusBarEngine {
     }
 
     private func evaluate(deterministic: Bool = false) {
+        // sbEval 桶（fix_home_scroll_perf 量测先
+        // 行）：判定全程的主线程占用入桶——只量
+        // 不改：翻转判定与时机感知逐字不动（用户
+        // 2026-11-30 锁定裁定），占比由帧构成判
+        // 读，不预设定罪。
+        let evalT0 = CFAbsoluteTimeGetCurrent()
+        defer {
+            ScrollPerfBuckets.add(
+                "sbEval",
+                seconds: CFAbsoluteTimeGetCurrent()
+                    - evalT0)
+        }
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
                 self?.evaluate(deterministic: deterministic)

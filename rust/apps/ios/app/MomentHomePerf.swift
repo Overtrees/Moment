@@ -1,0 +1,325 @@
+import Foundation
+import QuartzCore
+import UIKit
+
+// ── 首页滚动性能线（fix_home_scroll_perf）──
+// 本文件三件，互不耦合：
+//  1. ScrollFrameMeter + ScrollPerfBuckets——帧量测与
+//     帧内工作分桶归因（量测先行交付，低开销长留）：
+//     根因主张只认顿帧当窗的桶构成（长帧期间主线程到底
+//     在执行什么、由谁调度），滚动与采样「同时在跑」只
+//     算线索、不作结论（用户 2026-11-30 19:50 纠偏）。
+//  2. HomeCardDerivations——卡面派生（封面探针/摘要/
+//     标签/时间戳）的有界缓存：把「每行 × 每次渲染 ×
+//     全文扫描」乘积项消解为按内容键命中的 O(1) 读；
+//     计算本体逐字复用 MemoItem 既有函数，缓存只换出
+//     口、不换算法，输出逐值等价。
+//  3. HomePerfMemory——内存驻留量测（phys_footprint），
+//     供规模档场景读数。
+//
+// 分桶口径：桶只计主线程同步工作（各工作项在自身执行
+// 点入桶）；帧构成 = 相邻 vsync 间隔内各桶累计，间隔
+// 减桶和 = 未归因残差（SwiftUI 差分/CA 提交/渲染服务
+// 器/系统），如实标 unattributed、不许拿桶外推定罪。
+
+/// 工作分桶单点：measure 包一段工作、add 记一段已量
+/// 好的耗时。无会话在臂时仅维护极小计数、开销可忽略。
+enum ScrollPerfBuckets {
+    static func add(_ name: String, seconds: Double) {
+        ScrollFrameMeter.shared.addBucket(
+            name, seconds: seconds)
+    }
+
+    static func measure<T>(_ name: String,
+                           _ body: () -> T) -> T {
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let result = body()
+        add(name, seconds: CFAbsoluteTimeGetCurrent() - t0)
+        return result
+    }
+}
+
+/// 帧量测器：CADisplayLink 逐帧关账（帧时分布、长帧
+/// 计数与构成、最长帧、主线程单次占用峰值）。会话由
+/// 滚动活动自动起臂（真手指与程序化驱动同路），静默
+/// 1.2s 自动收口并记一行会话汇总；长帧（>25ms）逐帧
+/// 记构成行（每会话上限 20 行，防灌 Diag 环）。场景可
+/// 经 beginForcedSession/endForcedSession 同步取快照。
+/// 继承 NSObject：CADisplayLink 以 target/selector
+/// 回调，非 ObjC 对象不可作 target。
+final class ScrollFrameMeter: NSObject {
+    static let shared = ScrollFrameMeter()
+
+    struct BucketStat {
+        var totalMs: Double = 0
+        var count: Int = 0
+        var maxMs: Double = 0
+    }
+
+    struct Snapshot {
+        var frames: Int = 0
+        var gt16: Int = 0
+        var gt33: Int = 0
+        var maxMs: Double = 0
+        var p95Ms: Double = 0
+        var peakWorkMs: Double = 0
+        var buckets: [String: BucketStat] = [:]
+    }
+
+    private var link: CADisplayLink?
+    private var lastTick: CFTimeInterval = 0
+    private var lastActivity: CFTimeInterval = 0
+    private var active = false
+    private var forced = false
+    private var source = "finger"
+    private var frameDts: [Double] = []
+    private var sessionBuckets: [String: BucketStat] = [:]
+    private var frameBuckets: [String: Double] = [:]
+    private var longLines = 0
+    private var lastSnapshot = Snapshot()
+
+    private override init() { super.init() }
+
+    // MARK: - 分桶入账（任意线程可调，内部串行化到主线程语义面）
+
+    func addBucket(_ name: String, seconds: Double) {
+        guard active, seconds > 0 else { return }
+        let ms = seconds * 1000
+        var s = sessionBuckets[name] ?? BucketStat()
+        s.totalMs += ms
+        s.count += 1
+        s.maxMs = max(s.maxMs, ms)
+        sessionBuckets[name] = s
+        frameBuckets[name, default: 0] += ms
+    }
+
+    // MARK: - 会话生命周期
+
+    /// 滚动活动心跳（noteHomeScrolled 单点喂）：无会话
+    /// 则起臂，有会话则续命。开销 = 一次时间读 + 比较。
+    func noteActivity(source: String) {
+        let now = CFAbsoluteTimeGetCurrent()
+        lastActivity = now
+        if !active {
+            begin(source: source)
+        }
+    }
+
+    /// 场景强制会话：起臂并锁定来源，end 时同步回快照。
+    func beginForcedSession(source: String) {
+        forced = true
+        begin(source: source)
+    }
+
+    func endForcedSession() -> Snapshot {
+        forced = false
+        finish()
+        return lastSnapshot
+    }
+
+    /// 场景读最近一窗快照（自动会话进行中亦可读）。
+    func snapshot() -> Snapshot {
+        active ? makeSnapshot() : lastSnapshot
+    }
+
+    private func begin(source: String) {
+        active = true
+        self.source = source
+        frameDts.removeAll()
+        sessionBuckets.removeAll()
+        frameBuckets.removeAll()
+        longLines = 0
+        lastTick = 0
+        let l = CADisplayLink(target: self,
+                              selector: #selector(tick(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    private func finish() {
+        guard active else { return }
+        active = false
+        link?.invalidate()
+        link = nil
+        lastSnapshot = makeSnapshot()
+        let s = lastSnapshot
+        DiagLog.shared.log(.info,
+            "SCROLLPERF session src=\(source) "
+            + "frames=\(s.frames) gt16=\(s.gt16) "
+            + "gt33=\(s.gt33) "
+            + "max=\(fmtMs(s.maxMs)) "
+            + "p95=\(fmtMs(s.p95Ms)) "
+            + "peakWork=\(fmtMs(s.peakWorkMs)) "
+            + "buckets \(bucketSummary(s.buckets))")
+    }
+
+    @objc private func tick(_ l: CADisplayLink) {
+        let now = l.timestamp
+        defer { lastTick = now }
+        guard lastTick > 0 else { return }
+        let dtMs = (now - lastTick) * 1000
+        frameDts.append(dtMs)
+        if frameDts.count > 6000 {
+            frameDts.removeFirst(1000)
+        }
+        // 长帧构成行：本帧间隔内各桶累计 + 残差。
+        if dtMs > 25, longLines < 20 {
+            longLines += 1
+            var parts: [String] = []
+            var sum = 0.0
+            for (k, v) in frameBuckets.sorted(
+                by: { $0.value > $1.value }) where v > 0.05 {
+                parts.append("\(k)=\(fmtMs(v))")
+                sum += v
+            }
+            let resid = max(0, dtMs - sum)
+            parts.append("unattributed=\(fmtMs(resid))")
+            DiagLog.shared.log(.info,
+                "SCROLLPERF frame ms=\(fmtMs(dtMs)) "
+                + parts.joined(separator: " "))
+        }
+        frameBuckets.removeAll()
+        // 静默收口（强制会话不自动收，等场景 end）。
+        if !forced,
+           CFAbsoluteTimeGetCurrent() - lastActivity > 1.2 {
+            finish()
+        }
+    }
+
+    private func makeSnapshot() -> Snapshot {
+        var s = Snapshot()
+        s.frames = frameDts.count
+        s.gt16 = frameDts.filter { $0 > 16.7 }.count
+        s.gt33 = frameDts.filter { $0 > 33 }.count
+        s.maxMs = frameDts.max() ?? 0
+        if !frameDts.isEmpty {
+            let sorted = frameDts.sorted()
+            let idx = min(sorted.count - 1,
+                          Int(Double(sorted.count) * 0.95))
+            s.p95Ms = sorted[idx]
+        }
+        s.buckets = sessionBuckets
+        s.peakWorkMs = sessionBuckets.values
+            .map(\.maxMs).max() ?? 0
+        return s
+    }
+
+    private func bucketSummary(
+        _ buckets: [String: BucketStat]) -> String {
+        buckets.sorted(by: { $0.key < $1.key }).map {
+            "\($0.key)[\(fmtMs($0.value.totalMs))ms "
+            + "n=\($0.value.count) "
+            + "max=\(fmtMs($0.value.maxMs))]"
+        }.joined(separator: " ")
+    }
+
+    private func fmtMs(_ v: Double) -> String {
+        String(format: "%.1f", v)
+    }
+}
+
+/// 卡面派生有界缓存（键 = 篇 id + updatedAt + 清单版
+/// 本 + 语言 + 本地日）：封面探针（块树递归）、摘要
+/// （stripMarkdown 全规则链）、标签（字符扫）、时间戳
+/// （DateFormatter 新建）原本在卡 body 每次求值重算，
+/// 滚动中随 cell 物化反复触发；缓存命中后为字典读。
+/// 失效面与归组缓存（GroupsKey）同构成：内容变 →
+/// updatedAt 变；清单变 → manifestVersion 变；语言/
+/// 日界变 → 键变。容量 600 条 FIFO 淘汰（远超一屏行
+/// 数、又不随库规模无界增长）。
+final class HomeCardDerivations {
+    static let shared = HomeCardDerivations()
+
+    private struct Entry {
+        var coverFid: String?
+        var coverURL: String?
+        var summaryImage: String
+        var summaryText: String
+        var tags: [String]
+        var ago: String
+    }
+
+    private var entries: [String: Entry] = [:]
+    private var order: [String] = []
+    private let cap = 600
+
+    /// 本地日键：与 ListView.localDayKey 同格式同源
+    /// （Calendar.current 本地日界），两处同值。
+    private static func dayKey() -> String {
+        let c = Calendar.current.dateComponents(
+            [.year, .month, .day], from: Date())
+        return "\(c.year ?? 0)-\(c.month ?? 0)"
+            + "-\(c.day ?? 0)"
+    }
+
+    private func entry(for memo: MemoItem,
+                       library: Library) -> Entry {
+        let key = "\(memo.id)|\(memo.updatedAt)"
+            + "|\(library.manifestVersion)"
+            + "|\(LangStore.shared.code)"
+            + "|\(Self.dayKey())"
+        if let hit = entries[key] { return hit }
+        let made = ScrollPerfBuckets.measure("card") {
+            let pair = memo.coverPair(
+                names: library.attachmentNames,
+                types: library.attachmentTypes)
+            return Entry(
+                coverFid: pair.0,
+                coverURL: pair.1,
+                summaryImage: memo.summary(isImage: true),
+                summaryText: memo.summary(isImage: false),
+                tags: memo.tags,
+                ago: memo.ago)
+        }
+        entries[key] = made
+        order.append(key)
+        if order.count > cap {
+            let drop = order.removeFirst()
+            entries[drop] = nil
+        }
+        return made
+    }
+
+    func cover(for memo: MemoItem, library: Library)
+        -> (String?, String?) {
+        let e = entry(for: memo, library: library)
+        return (e.coverFid, e.coverURL)
+    }
+
+    func summary(for memo: MemoItem, isImage: Bool,
+                 library: Library) -> String {
+        let e = entry(for: memo, library: library)
+        return isImage ? e.summaryImage : e.summaryText
+    }
+
+    func tags(for memo: MemoItem, library: Library)
+        -> [String] {
+        entry(for: memo, library: library).tags
+    }
+
+    func ago(for memo: MemoItem, library: Library)
+        -> String {
+        entry(for: memo, library: library).ago
+    }
+}
+
+/// 内存驻留量测（phys_footprint，MB）：规模档场景在
+/// 各段（种子后/首帧后/滚动后）读数，成规模预算表行。
+enum HomePerfMemory {
+    static func footprintMB() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<task_vm_info_data_t>.size
+                / MemoryLayout<integer_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) { ptr in
+            ptr.withMemoryRebound(
+                to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_,
+                          task_flavor_t(TASK_VM_INFO),
+                          $0, &count)
+            }
+        }
+        guard kr == KERN_SUCCESS else { return -1 }
+        return Double(info.phys_footprint) / 1_048_576
+    }
+}

@@ -1486,6 +1486,17 @@ struct ListView: View {
     }
     @StateObject private var presentMarkStore =
         PresentMarkStore()
+    /// 首页行回查索引盒（fix_home_scroll_perf）：
+    /// id → MemoItem 字典随 memosVersion 懒重建，
+    /// 把 liveMemo 的每行线性扫消解为 O(1) 查；
+    /// 纯存储盒（无 @Published，与 RowFrameStore
+    /// 同例，写不触发重演算）。
+    final class MemoIndexStore: ObservableObject {
+        var version = -1
+        var byId: [String: MemoItem] = [:]
+    }
+    @StateObject private var memoIndexStore =
+        MemoIndexStore()
     /// 搜索输入焦点 = 搜索胶囊展开态的单一真相
     /// （Web onblur 收起同构）：胶囊开合只由此派
     /// 生，任何让键盘消失的路径（回车 onSubmit、
@@ -1617,12 +1628,16 @@ struct ListView: View {
         var searchCloseSrc = "system"
         @Published var expandedKeys: Set<String> = []
         /// 距顶滚动量（页眉紧凑进度 compactP 的唯一
-        /// 输入）：由 HomeScrollProbe 直读承载滚动视
-        /// 图的 contentOffset + adjustedContentInset
-        /// 写入（fix_home_regressions_0957 替代旧基
-        /// 线捕获制——基线字段 firstRowMinY 已退役
-        /// 删除，零残留）。
-        @Published var scrollOffset: CGFloat = 0
+        /// 输入）：独立对象 HomeScrollOffset 持有
+        /// （fix_home_scroll_perf 订阅粒度根治：滚动
+        /// 送达只重演观察它的页眉子树，不再经本对象
+        /// 的 @Published 扇出到 ListView 全 body）；
+        /// 写入路径不变——HomeScrollProbe 直读承载
+        /// 滚动视图的 contentOffset +
+        /// adjustedContentInset（fix_home_
+        /// regressions_0957 替代旧基线捕获制——基线
+        /// 字段 firstRowMinY 已退役删除，零残留）。
+        let scroll = HomeScrollOffset()
         /// 首页宽屏网格形态（Web 口径自带判定：宽≥768
         /// 或横屏且高≤560，与编辑页宽屏判定不同）。
         @Published var homeWide = false
@@ -1862,7 +1877,13 @@ struct ListView: View {
                 .scrollDismissesKeyboard(.interactively)
                 .scrollContentBackground(.hidden)
                 }
-                header
+                HomeFloatingHeader(
+                    nav: nav,
+                    library: library,
+                    scroll: nav.scroll,
+                    searchFocused: $searchFocused,
+                    onResignSearch: { resignSearch() },
+                    onActivateSearch: { activateSearch() })
                 // 撤销 toast 呈现面（feat_recycle_
                 // bin）：绑 undoToastId 呈现态而非待
                 // 删集——集是持久状态（回收页），
@@ -1949,10 +1970,10 @@ struct ListView: View {
                             "\(library.memos.count)"
                         },
                         "compactP": {
-                            "\(HomeHeaderMath.compactP(forOffset: nav.scrollOffset))"
+                            "\(HomeHeaderMath.compactP(forOffset: nav.scroll.offset))"
                         },
                         "scrollOffset": {
-                            "\(nav.scrollOffset)"
+                            "\(nav.scroll.offset)"
                         },
                         "wide": {
                             nav.homeWide
@@ -2013,38 +2034,11 @@ struct ListView: View {
                     nav.searchCloseSrc = "system"
                 }
             }
-            // 页眉紧凑态迁移打点（fix_home_regres-
-            // sions_0957，与编辑页 dockflip 同式）：
-            // 头像/胶囊的可见与命中全由 compactP 决
-            // 定，其迁移必须在 Diag 可判读——旧基线
-            // 制下紧凑态为何卡死无一行证据。此后判
-            // 读：静止于顶应恒为 compact 0；出现
-            // compact 1 先看同窗 scrollprobe attach
-            // 行与 offset 值再定性。
-            .onChange(of: compactP >= 1) { c in
-                DiagLog.shared.log(.info,
-                    "APP home compact \(c ? 1 : 0) "
-                    + "offset=\(Int(nav.scrollOffset))")
-            }
-            // 静止带边沿打点（fix_home_header_van-
-            // ish 补全判读面）：旧打点只有满紧凑
-            // 0↔1 一条边，中间带（距顶 1–29、消毒
-            // 两读确认区；AUD-A-04 前此带后半段
-            // 为命中死区）迁移无任何留痕——用户
-            // 复报「偶尔不见」时无从
-            // 分型。本行记 compactP 离/入 0 的边
-            // 沿（带当时距顶量）：静止于顶应恒无
-            // 本行；出现 0->p 先看同窗 scrollprobe
-            // spike discarded 行有无再定性（有 =
-            // 毛刺已被消毒挡下、呈现异常另有其
-            // 因；无且 offset 大 = 真滚动或探针
-            // 目标漂移）。
-            .onChange(of: compactP == 0) { atTop in
-                DiagLog.shared.log(.info,
-                    "APP home compactband "
-                    + (atTop ? "->0" : "0->p")
-                    + " offset=\(Int(nav.scrollOffset))")
-            }
+            // 页眉紧凑态迁移打点两钩（APP home
+            // compact / compactband）已随页眉迁入
+            // HomeFloatingHeader（fix_home_scroll_
+            // perf）：其观察值 compactP 只在页眉树
+            // 内随滚动变化，钩挂点随迁、行文不变。
             .overlay {
                 // 首页宽屏判定量测（Web 口径）：宽≥768
                 // 或横屏且高≤560 进网格；列数 ≥1280 四列。
@@ -2089,7 +2083,7 @@ struct ListView: View {
             })
             // 首页滚动探针接线（fix_home_regres-
             // sions_0957）：距顶滚动量直读滚动视图
-            // 真值写 nav.scrollOffset（compactP 唯
+            // 真值写 nav.scroll.offset（compactP 唯
             // 一输入），见 HomeScrollProbe。
             .background(HomeScrollProbe { d in
                 noteHomeScrolled(d)
@@ -2130,7 +2124,16 @@ struct ListView: View {
     /// 案须跟带下实景（fix_statusbar_band_
     /// content）。
     private func noteHomeScrolled(_ d: CGFloat) {
-        nav.scrollOffset = d
+        // 帧量测起臂/续命（fix_home_scroll_perf）：
+        // 真手指与程序化驱动同经此点，量测会话来源
+        // 由场景强制会话覆盖标 drive、平时恒 finger。
+        ScrollFrameMeter.shared.noteActivity(
+            source: "finger")
+        // publish 桶：距顶量发布本身的主线程占用
+        // （@Published 发射 + 页眉子树重演的同步段）。
+        ScrollPerfBuckets.measure("publish") {
+            nav.scroll.offset = d
+        }
         StatusBarEngine.shared.inputChanged()
     }
 
@@ -2144,7 +2147,7 @@ struct ListView: View {
             // 量归零，新容器由 HomeScrollProbe 重挂
             // 后直读其真值（无基线可重捕，fix_home_
             // regressions_0957）。
-            nav.scrollOffset = 0
+            nav.scroll.offset = 0
         }
         let cols = s.width >= 1280 ? 4 : 3
         if cols != nav.homeCols { nav.homeCols = cols }
@@ -2315,223 +2318,11 @@ struct ListView: View {
                                       bottom: 6, trailing: 20))
     }
 
-    /// 顶部渐变罩：页面底色自上而下渐隐（纯色渐变、
-    /// 无材质色差、无硬下边），罩住悬浮页眉下方穿行
-    /// 的列表内容与状态栏区——用户要的「渐变模糊」
-    /// 观感由胶囊自身玻璃 + 此罩共同承担。
-    /// 紧凑进度：scrollY/30（Web 口径）；纯函数单
-    /// 源 HomeHeaderMath（fix_home_header_vanish：
-    /// 硬不变量与逐档期望见其定义处）。
-    private var compactP: CGFloat {
-        HomeHeaderMath.compactP(
-            forOffset: nav.scrollOffset)
-    }
-
-    // 页眉（Web 口径）：左侧 72 头像即标题区（点进设置，
-    // 无大文本标题）+ 右侧 66 高两态搜索胶囊；滚动紧凑
-    // 时头像渐缩淡出、搜索隐藏、中央出现「此刻」胶囊。
-    private var header: some View {
-        ZStack {
-            HStack(alignment: .top, spacing: 12) {
-                Button {
-                    resignSearch()
-                    nav.dest = .settings
-                } label: {
-                    AvatarView(size: 72)
-                }
-                // 头像淡出口径（Web 真值）：区间内只降
-                // 至 0.7 + 上移 4，进度满才整隐——此前
-                // 全程淡没与小标题浮现叠加成整块顶栏
-                // 被「换掉」的硬切感。
-                .scaleEffect(1 - 0.45 * compactP,
-                             anchor: .leading)
-                .offset(y: -4 * compactP)
-                .opacity(compactP >= 1
-                         ? 0 : 1 - 0.3 * compactP)
-                // 命中阈值对齐 Web（AUD-A-04）：
-                // 头像/搜索在 p<1 全程可点、紧凑
-                // 胶囊 p≥1 接管——旧阈值 0.5 令
-                // p∈[0.5,1) 三件皆不可点成死区；
-                // Sanitizer 命中门带同步改判 30
-                // （两处同值联动，见彼处注）。
-                .allowsHitTesting(compactP < 1)
-                Spacer()
-                searchCapsule
-                    .opacity(1 - compactP)
-                    .allowsHitTesting(compactP < 1)
-                    // 搜索展开/收起交叉淡入（M5）：动
-                    // 画值 = 焦点派生展开态（单一真相）。
-                    .animation(.easeInOut(duration: 0.2),
-                               value: searchFocused)
-            }
-            // 「此刻」小标题（Web 真值）：进度满才出现
-            // （Web 为 visibility 阈值切换），呈现加
-            // 180ms 淡入（系统惯例）；此前全程半透明
-            // 淡入，玻璃胶囊半透态最显「脏」，是硬切
-            // 感知的落点。
-            Button {
-                resignSearch()
-                nav.dest = .settings
-            } label: {
-                CompactTitle(text: Lang.t("app.title"))
-            }
-            // 纵向顶对齐（C-A2）：Web 胶囊 fixed top =
-            // safe+7 与头像行顶同线；原先在 82 高页眉
-            // 框内双轴居中、低约 21–25pt。
-            .frame(maxHeight: .infinity, alignment: .top)
-            .opacity(compactP >= 1 ? 1 : 0)
-            .allowsHitTesting(compactP >= 1)
-            .animation(.easeOut(duration: 0.18),
-                       value: compactP >= 1)
-        }
-        // ≥1280 页眉同轴（C-A4，Web W-4 定案）：横内
-        // 距 = (W−1240)/2 与网格容器边框盒同轴；未满
-        // 或未量测时 20（1280 时恰 20、无缝衔接）。
-        .padding(.horizontal, nav.homeW >= 1280
-            ? (nav.homeW - 1240) / 2 : 20)
-        .padding(.top, 7)
-        .frame(height: 82)
-    }
-
-    /// 搜索胶囊二态（展开 ⟺ 搜索字段持焦，单一真
-    /// 相派生）：展开态 = Web .glass-search-panel
-    /// （overlay 档、高 66、padding 0/14、gap 8、
-    /// 图标随正文色）；回车经 onSubmit 辞焦收起、
-    /// 查询词保留续滤（Web onblur 同口径）；清除
-    /// 钮为原生增强（清词 + 辞焦同收）。
-    /// 结构（fix_search_tap_dead 根治）：常驻层
-    /// （字段恒在层级）+ 触发层（收起态真 Button
-    /// 覆盖）——分支条件不得是焦点本身：点按同
-    /// 事务置焦并条件插入字段时，焦点请求因目标
-    /// 缺席被吞、FocusState 回滚、分支随之塌回，
-    /// 点按净效果为零（0.9.56 真机实报；与标题
-    /// 胶囊 0.9.54 已 proven 的同型故障同构，其
-    /// 根治同为字段常驻）。常驻层字段宽由焦点派
-    /// 生（0↔140），层命中与焦点同源（收起不可
-    /// 命中、展开才可命中）。
-    private var searchCapsule: some View {
-        ZStack(alignment: .leading) {
-            // 常驻层（展开面）：字段恒在层级，置焦
-            // 请求永远有活目标。
-            HStack(spacing: 0) {
-                Image(systemName: Icons.magnifyingglass)
-                    // 搜索图标描边字重：字重两档待裁
-                    // 项终裁（用户 2026-11-29）归粗
-                    // 体，经工厂单点出口（legibility
-                    // 随系统派生，不写死 .bold 直
-                    // 填；锁 FW94-3）。
-                    .font(FontFactory.font(
-                        size: searchIconIn,
-                        weight: .bold))
-                    .foregroundStyle(T.textMain)
-                    // 图标定高正方盒（fix_search_
-                    // capsule_align）：与触发面同
-                    // 病同口径——SF 符号裸排的盒是
-                    // 字体排版盒、不等名义边长且字
-                    // 形在盒内偏置；盒边与字号同喂
-                    // 点 searchIconIn（字形尺寸
-                    // 改判后与字段文字同值，见
-                    // 喂点注），定盒后居
-                    // 40 高字段盒中心；锁 CA133
-                    // （0.9.78 合流自 CA123 改判、
-                    // 本段自 MomentApp 对位迁入）。
-                    .frame(width: searchIconIn,
-                           height: searchIconIn)
-                    .padding(.trailing, 8)
-                TextField(Lang.t("search.placeholder"),
-                          text: Binding(
-                    get: { nav.query },
-                    set: { nav.query = $0
-                           library.search($0) }))
-                    // 字段文字走工厂常规档出口
-                    // （fix_search_text_font_
-                    // factory）：旧裸 .system
-                    // (size:) 不响应系统粗体开关、
-                    // 与同胶囊图标分叉；字号 f15
-                    // 已缩放喂点、工厂出口不二次
-                    // 缩放，呈现只多 legibility
-                    // 字重响应一维。
-                    .font(FontFactory.font(size: f15, weight: .regular))
-                    .frame(width: searchFocused ? 140 : 0,
-                           height: 40)
-                    .focused($searchFocused)
-                    .onSubmit {
-                        nav.searchCloseSrc = "submit"
-                        searchFocused = false
-                    }
-                    .accessibilityHidden(!searchFocused)
-                if !nav.query.isEmpty {
-                    Button {
-                        nav.query = ""
-                        library.search("")
-                        nav.searchCloseSrc = "clear"
-                        searchFocused = false
-                    } label: {
-                        Image(systemName: Icons.xmarkCircleFill)
-                            .foregroundStyle(T.textSecondary)
-                    }
-                    .padding(.leading, 8)
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 66)
-            .overlayCard(radius: Radius.pill)
-            .opacity(searchFocused ? 1 : 0)
-            .allowsHitTesting(searchFocused)
-            // 触发层（收起面）：点按走具名入口
-            // activateSearch（手指与驱动共用同一
-            // 闭包），字段不在此分支内。
-            if !searchFocused {
-                Button {
-                    activateSearch()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: Icons.magnifyingglass)
-                            .font(FontFactory.font(
-                                size: searchIconOut,
-                                weight: .bold))
-                            // 图标定高正方盒（fix_
-                            // search_capsule_align）：
-                            // SF 符号裸排的盒是字体排
-                            // 版盒——高不等名义字号、
-                            // 字形在盒内按基线排布偏
-                            // 置，与文本行盒（汉字满
-                            // 格、视觉中心≈盒中心）按
-                            // HStack 盒中心对齐后字
-                            // 形错位、呈现高度不一
-                            // （用户 2026-11-29 实
-                            // 报）。改与设置行同口径
-                            // 定盒（SetRow 24 槽 /
-                            // BackupRow 28 槽）：盒边
-                            // 与图标字号同喂点
-                            // searchIconOut（字形尺寸
-                            // 改判后与触发文字同值，
-                            // 见喂点注），符号居盒中
-                            // 心、HStack 盒中心对齐与
-                            // Web flex align-items:
-                            // center 逐项等价；锁
-                            // CA133（0.9.78 合流自
-                            // CA123 改判、本段自
-                            // MomentApp 对位迁入）。
-                            .frame(width: searchIconOut,
-                                   height: searchIconOut)
-                        Text(Lang.t("search.trigger"))
-                            // 触发文字同字段面口径走
-                            // 工厂常规档（同上注）。
-                            .font(FontFactory.font(size: groupFontSize, weight: .regular))
-                            .tracking(-0.1)
-                            .foregroundStyle(T.glassLabel)
-                    }
-                    .foregroundStyle(T.textSecondary)
-                    .padding(.horizontal, 18)
-                    .frame(height: 66)
-                    .glassControl(radius: Radius.pill)
-                }
-                .buttonStyle(CardPressStyle())
-                .transition(.opacity)
-            }
-        }
-    }
+    // 页眉已抽为独立子视图 HomeFloatingHeader
+    // （MomentHomeHeader.swift，fix_home_scroll_
+    // perf）：只观察 HomeScrollOffset，滚动帧不再
+    // 重演本视图 body。紧凑进度纯函数单源仍为
+    // HomeHeaderMath。
 
     /// 组内子列（先图后文）：>2 折叠——首卡 meta 带
     /// 「▼ 展开 N 条」、展开后末卡带「▲ 收起」（Web 口径）。
@@ -2604,8 +2395,16 @@ struct ListView: View {
     /// !loadFailed && !isReadOnly、底部留白
     /// = 可见非空、空态 = 可见为空 &&
     /// didLoad——空态就绪门 fix_splash_flash_
-    /// sequence 口径不变）。
+    /// sequence 口径不变）。本形为 rows 桶计时
+    /// 包装（fix_home_scroll_perf），派生本体在
+    /// listRowsDerived、逐字不变。
     private var listRows: [HomeListRow] {
+        ScrollPerfBuckets.measure("rows") {
+            listRowsDerived
+        }
+    }
+
+    private var listRowsDerived: [HomeListRow] {
         let rows = HomeRows.listRows(
             groups: groupShapes,
             expandedKeys: nav.expandedKeys,
@@ -2774,6 +2573,14 @@ struct ListView: View {
     /// 化不入签名（状态闭包现查模型，不靠重注
     /// 册保鲜）。
     private var rowSyncSignature: String {
+        // rows 桶（fix_home_scroll_perf）：签名派
+        // 生（shownRows 全行 join）逐次入桶。
+        ScrollPerfBuckets.measure("rows") {
+            rowSyncSignatureDerived
+        }
+    }
+
+    private var rowSyncSignatureDerived: String {
         shownRows.map {
             "\($0.memo.id)|\($0.form)|"
                 + "\($0.isImage ? 1 : 0)"
@@ -2782,9 +2589,23 @@ struct ListView: View {
 
     /// 行面状态/动作的模型现查（注册条目闭包
     /// 恒经此读活值，不吃注册时刻的备忘快照）。
+    /// 索引化（fix_home_scroll_perf）：旧形为
+    /// library.memos.first 线性扫——每行每次物
+    /// 化 O(N)、滚动中构成「行数 × 全库」乘积
+    /// 项；改随 memosVersion 懒重建的字典 O(1)
+    /// 查（id 唯一，字典值即线性扫首命中，逐项
+    /// 等价；重建口径与 memosById 同构造）。
     private func liveMemo(_ id: String)
         -> MemoItem? {
-        library.memos.first { $0.id == id }
+        if memoIndexStore.version
+            != library.memosVersion {
+            memoIndexStore.version =
+                library.memosVersion
+            memoIndexStore.byId = Dictionary(
+                uniqueKeysWithValues:
+                    library.memos.map { ($0.id, $0) })
+        }
+        return memoIndexStore.byId[id]
     }
 
     /// home.row 条目构造单点（fix_home_row_
@@ -3335,7 +3156,7 @@ struct ListView: View {
             // meta 行：文案 + 折叠/收起药丸同行（钮
             // 在行右端，与窄屏 metaRow 同构）。
             HStack(alignment: .bottom, spacing: 6) {
-                Text("\(memo.ago)  \(memo.summary(isImage: false))")
+                Text("\(HomeCardDerivations.shared.ago(for: memo, library: library))  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
                     .font(FontFactory.font(size: f12, weight: .regular))
                     .foregroundStyle(T.glassLabel)
                     .lineLimit(3)
@@ -3360,9 +3181,11 @@ struct ListView: View {
     ) -> some View {
         VStack(spacing: 0) {
             GeometryReader { geo in
-                let pair = memo.coverPair(
-                    names: library.attachmentNames,
-                    types: library.attachmentTypes)
+                // 封面派生走有界缓存（fix_home_
+                // scroll_perf）：探针本体不变、命
+                // 中后 O(1)，见 HomeCardDerivations。
+                let pair = HomeCardDerivations.shared
+                    .cover(for: memo, library: library)
                 ItemImageView(
                     fileId: pair.0,
                     urlString: pair.1,
@@ -3398,7 +3221,7 @@ struct ListView: View {
                 // 「展开 · 共 N 条」——Web 两卡渲染
                 // 同一 MemoRow、药丸无分类差）。
                 HStack(spacing: 6) {
-                    Text("\(memo.ago) · \(memo.summary(isImage: true))")
+                    Text("\(HomeCardDerivations.shared.ago(for: memo, library: library)) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))")
                         .font(FontFactory.font(size: f12, weight: .regular))
                         .foregroundStyle(T.glassLabel)
                         .lineLimit(1)
@@ -3434,8 +3257,12 @@ struct ListView: View {
     /// 文本卡 11 号、图文卡 10 号。
     private func squareTags(_ memo: MemoItem,
                             small: Bool) -> some View {
-        HStack(spacing: small ? 4 : 6) {
-            ForEach(memo.tags.prefix(2), id: \.self) { tag in
+        // 标签派生走有界缓存（fix_home_scroll_
+        // perf）：字符扫本体不变、命中后 O(1)。
+        let tags = HomeCardDerivations.shared.tags(
+            for: memo, library: library)
+        return HStack(spacing: small ? 4 : 6) {
+            ForEach(tags.prefix(2), id: \.self) { tag in
                 // chip 本体与行卡同 .glass-tag 口
                 // 径（accent 蓝字 + control 底边）；
                 // 高：方卡 font 11 / line-height 20、
@@ -3458,8 +3285,8 @@ struct ListView: View {
                     .frame(minHeight: small ? 18 : 20)
                     .glassControl(radius: Radius.pill)
             }
-            if memo.tags.count > 2 {
-                Text("+\(memo.tags.count - 2)")
+            if tags.count > 2 {
+                Text("+\(tags.count - 2)")
                     .font(FontFactory.font(size: small ? f10 : f11, weight: .regular))
                     .foregroundStyle(T.glassLabelAccent)
                     .lineLimit(1)
@@ -3608,9 +3435,11 @@ struct ListView: View {
             if isImage {
                 VStack(spacing: 0) {
                     GeometryReader { geo in
-                        let pair = memo.coverPair(
-                            names: library.attachmentNames,
-                            types: library.attachmentTypes)
+                        // 封面派生走有界缓存（fix_
+                        // home_scroll_perf），同上。
+                        let pair = HomeCardDerivations
+                            .shared.cover(for: memo,
+                                          library: library)
                         ItemImageView(
                             fileId: pair.0,
                             urlString: pair.1,
@@ -3728,7 +3557,11 @@ struct ListView: View {
         // 有标签时长标题多显约一倍、图文卡截断偏早。
         GeometryReader { geo in
             let w = geo.size.width
-            let hasTags = !memo.tags.isEmpty
+            // 标签派生走有界缓存（fix_home_
+            // scroll_perf），同 squareTags。
+            let cardTags = HomeCardDerivations.shared
+                .tags(for: memo, library: library)
+            let hasTags = !cardTags.isEmpty
             // title-main 宽：有标签半行、无标签整行。
             let mainW = hasTags ? w * 0.5 : w
             let titleCap = isImage ? mainW : mainW * 0.6
@@ -3758,7 +3591,7 @@ struct ListView: View {
                     // 齐；chip 间距 4（.item-tag-list
                     // gap，二轮微差）。
                     HStack(spacing: 4) {
-                        ForEach(memo.tags.prefix(3),
+                        ForEach(cardTags.prefix(3),
                                 id: \.self) { tag in
                             // chip 本体（Web .glass-
                             // tag + 行卡内联度量：accent
@@ -3807,8 +3640,8 @@ struct ListView: View {
     ) -> some View {
         HStack(spacing: 6) {
             Text(isImage
-                 ? "\(memo.ago) · \(memo.summary(isImage: true))"
-                 : "\(memo.ago)  \(memo.summary(isImage: false))")
+                 ? "\(HomeCardDerivations.shared.ago(for: memo, library: library)) · \(HomeCardDerivations.shared.summary(for: memo, isImage: true, library: library))"
+                 : "\(HomeCardDerivations.shared.ago(for: memo, library: library))  \(HomeCardDerivations.shared.summary(for: memo, isImage: false, library: library))")
                 .lineLimit(1)
             if expandHint != nil || collapseHint != nil {
                 Spacer(minLength: 8)
