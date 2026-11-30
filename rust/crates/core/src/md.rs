@@ -3118,28 +3118,33 @@ mod md_render_tests {
     fn slash_math_placeholder_contract() {
         // 斜杠行内公式占位契约（原生 applyInlineSlash 依
         // 赖）：$x$ 恒过内容门控（单 ASCII 字母）→ 插入
-        // 即渲染；$文字$ 不过门控——纯 CJK 文本不算公式
-        // 是防误判的规格边界（与货币式 $5 和 $10 同族判
-        // 定），非缺陷，勿为占位放宽门控。
+        // 即渲染。占位选 $x$ 的口径不随门控放宽而变（插
+        // 入即渲染的确定性不依赖放宽面）。
         assert_eq!(gate("$x$"), "Rich");
-        assert_eq!(gate("$文字$"), "None");
         assert_eq!(
             dump("$x$"),
             "P[M(x,false)]"
         );
-        // 选区包裹真实公式同路渲染；包裹纯文本保持字面
-        // （同一门控、非插入路径特判）。
+        // 选区包裹真实公式同路渲染（同一门控、非插入路
+        // 径特判）。
         assert_eq!(gate("质能方程 $E=mc^2$ 很有名"), "Rich");
-        assert_eq!(gate("选中 $文字$ 保持"), "None");
-        // 门控与原版 looksLikeMathExpression 逐项同规
-        // （2026-11-30 真机截图定界）：纯字母连打不认
-        // （防误判设计、非缺陷，勿放宽——放宽即与原版
-        // 分叉且货币/词形文本误入公式）；含任一运算符/
-        // 数字即认。
-        assert_eq!(gate("$jdjdjdj$"), "None");
-        assert_eq!(gate("$abc$"), "None");
+        // 门控全表（改判，2026-11-30 用户裁定）：旧规各条
+        // （单字母 / 命令 / 数字 / 运算符 / 希腊字母）逐项
+        // 保留，新增「整串全由 Unicode 字母构成即认定」
+        // 一条——纯字母词形 $abc$、$jdjdjdj$、CJK 词
+        // $文字$ 均渲染，与原版 looksLikeMathExpression
+        // 有意分叉（本测原「与原版逐项同规」锁就此改判
+        // 为新谓词全表锁；用户明知成对 $词…$词 误判面
+        // 并接受）。边界负例：含空格、纯标点仍不认定。
+        assert_eq!(gate("$jdjdjdj$"), "Rich");
+        assert_eq!(gate("$abc$"), "Rich");
+        assert_eq!(dump("$abc$"), "P[M(abc,false)]");
+        assert_eq!(gate("$文字$"), "Rich");
+        assert_eq!(gate("选中 $文字$ 保持"), "Rich");
         assert_eq!(gate("$a-b$"), "Rich");
         assert_eq!(gate("$3$"), "Rich");
+        assert_eq!(gate("$hello world$"), "None");
+        assert_eq!(gate("$!!!$"), "None");
         // display 公式不经内容门控（原版 preprocess-
         // Math 同形）：任意非空内容成 Math 块——含 &
         // 的测试串由此路渲染，& 的转义由 mathml 侧

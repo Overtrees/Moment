@@ -6,8 +6,10 @@
 //! - 哪些输入算公式（门控）：`$$…$$` 任意跨行成对即块级公式；
 //!   `$…$` 须同行成对且内容通过内容启发式才算行内公式；
 //! - 防误判边界：单个 `$` 不成式、`\$` 转义不成式、内容启发式
-//!   （单个字母，或含 `\命令` / 数字 / 运算符 / 希腊字母才算式，
-//!   纯字母词如 `$abc$` 不算）、行内式开定界符前一字符为 `$`
+//!   （整串全由 Unicode 字母构成，或含 `\命令` / 数字 / 运算
+//!   符 / 希腊字母才算式；含空格、纯标点不算式。字母条为
+//!   2026-11-30 用户裁定放宽、与原版有意分叉，见
+//!   [`looks_like_math_expression`]）、行内式开定界符前一字符为 `$`
 //!   时不开式、闭定界符后紧跟 `$` 时不算式；
 //! - 切分顺序：代码段（反引号串）先保护、块级 `$$` 先于行内 `$`；
 //! - 失败兜底形态：公式整体无法解析（括号不配平、缺参数、环境
@@ -36,9 +38,20 @@ fn is_escaped_at(chars: &[char], idx: usize) -> bool {
 
 /// 内容启发式：一段 `$…$` 候选内容是否像数学表达式。
 ///
-/// 规格：trim 后非空；单个 ASCII 字母恒真；否则内容须含
-/// `\` + 字母（命令）、数字、`^ _ { } = + - * / < >` 之一，
-/// 或希腊字母（α-ω / Α-Ω）。
+/// 规格：trim 后非空，满足任一条即认定——
+/// - **整串全由 Unicode 字母构成**（拉丁 / 希腊 / CJK 等）：
+///   2026-11-30 用户裁定放宽。原版 `looksLikeMathExpression`
+///   刻意不认纯字母词（防词形 / 货币误判），用户明知成对
+///   `$词…$词` 会被认作公式的误判面仍裁定放宽，故本条与
+///   原版**有意分叉**；边界：整串须全字母，含空格、数字、
+///   标点即出局（数字 / 运算符另有下条认定）；
+/// - 单个 ASCII 字母（上条子集，保留与旧规逐项对账）；
+/// - 否则内容须含 `\` + 字母（命令）、数字、
+///   `^ _ { } = + - * / < >` 之一，或希腊字母（α-ω / Α-Ω）。
+///
+/// 本谓词有三处同规移植（首页摘要剥除面：Web `list.rs`
+/// `looks_like_math`、原生 `MomentHome.swift`
+/// `stripLooksLikeMath`），改本函数必须三处同步、勿留分叉。
 pub fn looks_like_math_expression(expression: &str) -> bool {
     let value = expression.trim();
     if value.is_empty() {
@@ -46,6 +59,10 @@ pub fn looks_like_math_expression(expression: &str) -> bool {
     }
     let chars: Vec<char> = value.chars().collect();
     if chars.len() == 1 && chars[0].is_ascii_alphabetic() {
+        return true;
+    }
+    // 2026-11-30 用户裁定放宽：整串全字母即认定（见函数文档）。
+    if chars.iter().all(|c| c.is_alphabetic()) {
         return true;
     }
     for (i, &c) in chars.iter().enumerate() {
@@ -2970,11 +2987,19 @@ mod tests {
     }
 
     #[test]
-    fn gate_plain_letters_not_math() {
-        // 纯字母词（长度 > 1 且无命令/数字/运算符）不算公式。
-        assert!(!looks_like_math_expression("abc"));
-        assert!(!has_math_syntax("$abc$"));
+    fn gate_plain_letters_math_by_ruling() {
+        // 改判（2026-11-30 用户裁定放宽，退役原
+        // gate_plain_letters_not_math）：纯字母词形也算公式，
+        // 与原版门控有意分叉、接受成对 $词…$词 误判面。
+        assert!(looks_like_math_expression("abc"));
+        assert!(has_math_syntax("$abc$"));
+        assert!(has_math_syntax("$jdjdjdj$"));
+        // 边界负例：含空格（非全字母整串）、纯标点、空内容
+        // 仍不认定；空定界不成式。
         assert!(!has_math_syntax("$hello world$"));
+        assert!(!looks_like_math_expression("!!!"));
+        assert!(!has_math_syntax("$!!!$"));
+        assert!(!has_math_syntax("$$"));
     }
 
     #[test]
@@ -2987,7 +3012,13 @@ mod tests {
         assert!(looks_like_math_expression("a-b"));
         assert!(!looks_like_math_expression(""));
         assert!(!looks_like_math_expression("  "));
-        assert!(!looks_like_math_expression("the"));
+        // 裁定放宽后：纯字母词（含旧规负例 "the"）、希腊
+        // 字母串、CJK 词均认定；含空格、纯标点仍不认定。
+        assert!(looks_like_math_expression("the"));
+        assert!(looks_like_math_expression("αβγ"));
+        assert!(looks_like_math_expression("文字"));
+        assert!(!looks_like_math_expression("a b"));
+        assert!(!looks_like_math_expression("!!!"));
     }
 
     #[test]
@@ -3013,8 +3044,19 @@ mod tests {
     }
 
     #[test]
-    fn split_plain_letters_plain() {
-        assert_eq!(split_math("代号 $abc$ 保密"), vec![text("代号 $abc$ 保密")]);
+    fn split_plain_letters_math_by_ruling() {
+        // 改判（2026-11-30 用户裁定放宽，退役原
+        // split_plain_letters_plain）：纯字母词形切为公式
+        // 段——这正是裁定接受的误判面形态（成对 $词…$词
+        // 在正文中成式）；含空格的词组仍整段字面（负对照）。
+        assert_eq!(
+            split_math("代号 $abc$ 保密"),
+            vec![text("代号 "), math("abc", false), text(" 保密")]
+        );
+        assert_eq!(
+            split_math("说 $hello world$ 话"),
+            vec![text("说 $hello world$ 话")]
+        );
     }
 
     #[test]
