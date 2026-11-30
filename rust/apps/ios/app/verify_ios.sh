@@ -21839,6 +21839,11 @@ echo "[166] 斜杠菜单新项渲染根治（fix_slash_menu_new_items：行内�
 # at + 3；旧占位 $文字$ 全文件零残留（负对照——
 # CJK 占位过不了 looks_like_math_expression 门
 # 控、段落永不入预览，即用户所报「插入如无操作」）。
+# 改判注（2026-11-30，feat_math_gate_loosen）：门
+# 控已按用户裁定放宽（纯字母词形也认定、[167]
+# MG167 守），$文字$ 现亦过门控；本锁的占位口径
+# 不变——占位选 $x$ 是插入即渲染的确定性口径，
+# 不依赖放宽面，锁值/判据不动。
 # SL166-2 图标梯度机制：Marks.headingPointSize 为
 # 梯度单点（28/23/20/17），baseFont 非双栏支委托
 # 之；SlashCmd.iconScale 三档 = 梯度值/28、默认 1；
@@ -21925,10 +21930,57 @@ if [ "$SL166OUT" = "SL166 OK" ]; then
 else
   bad "SL166 静态锁漂移：$SL166OUT"
 fi
+echo "[167] 公式内容门控放宽（feat_math_gate_loosen：用户 2026-11-30 裁定，纯字母词形也渲染、与原版门控有意分叉；core 谓词行为由 core 测 gate_plain_letters_math_by_ruling / gate_expression_heuristic / split_plain_letters_math_by_ruling / slash_math_placeholder_contract 改判锁守，本组锁三移植面同规不分叉）"
+# MG167-1 三移植面同规：core looks_like_math_
+# expression（渲染门控本体）、Web list.rs
+# looks_like_math（摘要剥除）、原生 MomentHome
+# stripLooksLikeMath（首页摘要剥除）三处须同含
+# 「整串全字母即认定」放宽条；任一面缺失即三面
+# 分叉（渲染认、摘要不剥或反之），红。
+# MG167-2 改判锚点：core 契约测的旧规断言形态
+# （$jdjdjdj$ 判 None）零残留、在位的是 Rich
+# 改判形态——防改判被无声回滚回原版同规。
+MG167OUT=$(python3 - ../../../crates/core/src/mathml.rs ../../../crates/core/src/md.rs ../../web/src/list.rs "$HOMEF" <<'PYEOF'
+import sys
+mathml = open(sys.argv[1], encoding="utf-8").read()
+md = open(sys.argv[2], encoding="utf-8").read()
+weblist = open(sys.argv[3], encoding="utf-8").read()
+home = open(sys.argv[4], encoding="utf-8").read()
+problems = []
+if mathml.count("chars.iter().all(|c| c.is_alphabetic())") != 1:
+    problems.append("core gate rule missing/duplicated")
+if "fn gate_plain_letters_math_by_ruling" not in mathml:
+    problems.append("core ruling test missing")
+if "fn split_plain_letters_math_by_ruling" not in mathml:
+    problems.append("core split ruling test missing")
+if "v.chars().all(|c| c.is_alphabetic())" not in weblist:
+    problems.append("web list gate port not synced")
+seg = home[home.index("static func stripLooksLikeMath"):]
+seg = seg[:seg.index("\n    }\n") + 6] \
+    if "\n    }\n" in seg else seg
+if "allSatisfy({ $0.isLetter })" not in seg:
+    problems.append("swift home gate port not synced")
+if 'gate("$jdjdjdj$"), "None"' in md \
+        or 'gate("$abc$"), "None"' in md:
+    problems.append("stale pre-ruling gate assertions in md contract")
+if 'gate("$jdjdjdj$"), "Rich"' not in md:
+    problems.append("md contract ruling form missing")
+if problems:
+    print("MG167 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("MG167 OK")
+PYEOF
+)
+if [ "$MG167OUT" = "MG167 OK" ]; then
+  ok "MG167-1 门控三移植面同规（core 谓词 + Web 摘要剥除 + 原生首页摘要剥除同含全字母认定条）"
+  ok "MG167-2 改判锚点（core 契约测旧规 None 形态零残留、Rich 改判形态在位）"
+else
+  bad "MG167 静态锁漂移：$MG167OUT"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][166])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][166][167])"; else echo "FAIL"; exit 1; fi
