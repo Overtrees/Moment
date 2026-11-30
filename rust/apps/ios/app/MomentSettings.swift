@@ -331,7 +331,34 @@ struct SettingsView: View {
     }
 
     final class SettingsNav: ObservableObject {
-        @Published var route: Sub?
+        // 路由迁移打点（fix_settings_step4_
+        // witness 改判）：SET route 行的产线
+        // 在本 setter 单点——route 的全部写入
+        // （行点按、自检锚动作、系统 dismiss
+        // 经 navigationDestination 绑定回写）
+        // 恒过此点，id 真变即写时落行，与视
+        // 图生命周期无关。旧产线挂根面
+        // .onChange 视图消费者：其触发系于根
+        // 面渲染/更新周期，快速连续导航（根
+        // 面持续被覆盖/转场中）下 →nil 迁移
+        // 可不被采样成行——0.9.82 装机步 4
+        // dismiss 真回根（根面在席直读
+        // route=""）而 (root) 行缺失、真人节
+        // 奏返回则成对落行，即此采样差。判据
+        // （场景 return_diag_witness 逐步窗
+        // 内须见该行）一字未动、只迁产线，
+        // 定因全文见该报告。
+        @Published var route: Sub? {
+            didSet {
+                let oldId = oldValue?.id ?? ""
+                let newId = route?.id ?? ""
+                guard oldId != newId else { return }
+                DiagLog.shared.log(.info,
+                    "SET route ->"
+                    + (newId.isEmpty
+                        ? "(root)" : newId))
+            }
+        }
     }
 
     /// MCP 桥协调器（M1）：桥行 meta 随链路状态走。
@@ -626,16 +653,14 @@ struct SettingsView: View {
             SettingsSubPage(sub: sub,
                             library: library)
         }
-        // 路由迁移打点（同批）：回根判读须分
-        // 「写 nil 未落」与「写已落而呈现未
-        // 退」——前两轮红格皆因缺此行只能定层
-        // 不能定点；route 每变一行、回根记
-        // (root)。
-        .onChange(of: nav.route?.id ?? "") { id in
-            DiagLog.shared.log(.info,
-                "SET route ->"
-                + (id.isEmpty ? "(root)" : id))
-        }
+        // 路由迁移打点产线已迁模型层单点
+        // （SettingsNav.route 的 didSet：
+        // 写时落行、不经视图生命周期消费
+        // 者），见该处沿革注与报告
+        // fix_settings_step4_witness.md。
+        // 本处旧 .onChange 产线整组退役、
+        // 不留双产线（同迁移双行会污染序
+        // 列判读）。
         .onAppear {
             // 页进入行（G5，Web SET settings enter 口
             // 径；转场后缀原生系统转场改判不带）。
