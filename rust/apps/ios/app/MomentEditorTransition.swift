@@ -106,9 +106,23 @@ final class EditorHostingController: UIViewController {
     /// 恒居最下、禁命中在其自身构造内钉死）。
     private var bgView: MemoBackgroundLayerView!
     /// 背景值传播订阅（与 bgSink 分账：本订只管背
-    /// 景值同步——变更即经 syncBackground 命令式
-    /// 应用，与出现时重同步双路同点）。
+    /// 景值同步——见 armBgChangeSync 的 willSet
+    /// 时序纪律，与出现重同步的掩盖路径已退役，
+    /// 定界见 fix_bg_apply_instant 报告）。
     private var bgValueSink: AnyCancellable?
+    /// 背景值变更的合并同步门（fix_bg_apply_
+    /// instant）：@Published 在 willSet 发射，
+    /// sink 内同步直读模型必得变更前旧值（本仓
+    /// FontHub traitOverrideSink 同语义在案）——
+    /// sink 只置此门，同步跳到下一主轮转以模型
+    /// 现值执行；同回合多次落值（选色连清图）
+    /// 合并为一次。链存活标志与控制器同寿（收
+    /// 口时落下、待行跳转让行）。
+    private var bgSyncPending = false
+    private var bgChainAlive = false
+    /// 背景判读面（editor.background）的注册属
+    /// 主（场景/驱动读层应用面，注销只认属主）。
+    private let bgSurfaceOwner = UUID()
     /// 带区自量测的待行工作项与去重键（BGBAND）。
     private var bandProbeWork: DispatchWorkItem?
     private var bandProbeKey = ""
@@ -139,14 +153,48 @@ final class EditorHostingController: UIViewController {
     }
 
     /// 背景值同步单点（命令式应用）：以模型现值调
-    /// 背景层 apply——初值（viewDidLoad）、值变更
-    /// 订阅、出现时重同步三路同出此点；apply 幂等，
-    /// 重复同步不重演派生。应用实证与带区判读随
-    /// BGAPPLY/BGBAND 落账。
-    private func syncBackground(_ editor: EditorModel) {
+    /// 背景层 apply——初值（viewDidLoad）与值变更
+    /// （下一主轮转的合并跳）两路同出此点；apply
+    /// 每次按入参全量重算、无成对值记忆（fix_bg_
+    /// apply_instant）。应用实证与带区判读随
+    /// BGAPPLY/BGBAND 落账（BGAPPLY 带 trig 触发
+    /// 源，桥读即判变更那一刻链走没走通）。
+    private func syncBackground(_ editor: EditorModel,
+                                source: String) {
         bgView.apply(color: editor.bgColor,
                      fid: editor.bgImageFileId,
-                     library: editor.library)
+                     library: editor.library,
+                     source: source)
+    }
+
+    /// 背景值变更链接线（fix_bg_apply_instant
+    /// 根治点）：订阅两值发布——sink 内**不**直
+    /// 接同步（发布在 willSet 发射、直读模型得旧
+    /// 值，0.9.87 即时生效三度返工的断点本体：
+    /// 同步以旧值调 apply、被成对值幂等吞掉，只
+    /// 剩出现重同步读到真值，装机呈「重进才生
+    /// 效」）；sink 只置合并门，跳到下一主轮转
+    /// （setter 已落定）以模型现值同步。订阅生
+    /// 命与控制器同寿（viewDidLoad 建、收口摘）。
+    private func armBgChangeSync(
+        _ editor: EditorModel) {
+        bgChainAlive = true
+        bgValueSink = Publishers.Merge(
+            editor.$bgColor.map { _ in () },
+            editor.$bgImageFileId.map { _ in () }
+        ).sink { [weak self] _ in
+            guard let self, self.bgChainAlive,
+                  !self.bgSyncPending else { return }
+            self.bgSyncPending = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.bgChainAlive
+                else { return }
+                self.bgSyncPending = false
+                self.syncBackground(editor, source: "change")
+                self.scheduleBandProbe()
+                self.scheduleSeamProbe()
+            }
+        }
     }
 
     override func viewDidLoad() {
@@ -175,22 +223,50 @@ final class EditorHostingController: UIViewController {
         editorHost.view.autoresizingMask =
             [.flexibleWidth, .flexibleHeight]
         editorHost.didMove(toParent: self)
-        // 背景值传播：两值任一变更即经同步单点命令
-        // 式应用（初值同点在此首同步）——落值当场
-        // 生效、不经任何视图重建（Form B 的订阅换
-        // 根形态装机复现不达、整组退役，定界见
-        // fix_bg_bottom_band_5 报告）。
+        // 背景值传播：初值在此首同步（直读现值、
+        // 非发布回调，无 willSet 时序问题）；其后
+        // 变更经 armBgChangeSync 的合并跳同点同步
+        // ——落值当场生效、不经任何视图重建（Form
+        // B 的订阅换根与 0.9.87 的 sink 内直读同
+        // 步均装机不达、整组退役，定界见 fix_bg_
+        // bottom_band_5 / fix_bg_apply_instant）。
         let editor = editorHost.rootView.editor
-        syncBackground(editor)
-        bgValueSink = Publishers.Merge(
-            editor.$bgColor.map { _ in () },
-            editor.$bgImageFileId.map { _ in () }
-        ).sink { [weak self] _ in
-            guard let self else { return }
-            self.syncBackground(editor)
-            self.scheduleBandProbe()
-            self.scheduleSeamProbe()
-        }
+        syncBackground(editor, source: "initial")
+        armBgChangeSync(editor)
+        // 背景判读面（自检/场景驱动）：层应用面与
+        // 模型目标面同读——场景 bg_apply_instant
+        // 据此判「不退出编辑页、层已换新值」；注
+        // 销在收口点（viewDidDisappear 真离开支）
+        // 与 deinit 双点，只认属主。
+        let bg = bgView
+        UITestRegistry.shared.register(
+            UITestSurfaceEntry(
+                id: "editor.background",
+                kind: "panel",
+                instance: "-",
+                frameInWindow: { [weak bg] in
+                    guard let bg else { return nil }
+                    return bg.convert(bg.bounds, to: nil)
+                },
+                state: [
+                    "appliedFid": { [weak bg] in
+                        bg?.appliedFid ?? "-"
+                    },
+                    "appliedColor": { [weak bg] in
+                        bg?.appliedColor ?? "-"
+                    },
+                    "hasVisual": { [weak bg] in
+                        bg?.hasVisual == true
+                            ? "true" : "false"
+                    },
+                    "targetFid": { [weak editor] in
+                        editor?.bgImageFileId ?? "-"
+                    },
+                    "targetColor": { [weak editor] in
+                        editor?.bgColor ?? "-"
+                    },
+                ]),
+            owner: bgSurfaceOwner)
     }
 
     override func viewDidLayoutSubviews() {
@@ -396,11 +472,11 @@ final class EditorHostingController: UIViewController {
         // 根容器），只把备忘底色作数据输入登记
         // 给引擎单点判定。
         let editor = editorHost.rootView.editor
-        // 出现时值重同步（命令式应用的第二道构造保
-        // 证）：底表/选图器等模态盖住期间的落值，回
-        // 场以模型现值对齐——apply 幂等、已对齐时
-        // 零成本，不靠订阅时序侥幸。
-        syncBackground(editor)
+        // 背景不设出现重同步（fix_bg_apply_instant
+        // 退役）：0.9.87 的出现支（自称「模态盖住期
+        // 间落值回场对齐」）正是掩盖断点的自愈路
+        // ——变更链（发布→合并跳→现值同步）是唯一
+        // 传播路、断了即当场可见，不许重进兜底。
         StatusBarEngine.shared.beginSurface(.editor) { ctx in
             (T.memoBgUI(editor.bgColor)
                 .resolvedColor(with: ctx.trait),
@@ -423,12 +499,25 @@ final class EditorHostingController: UIViewController {
         if navigationController == nil {
             bgSink = nil
             bgValueSink = nil
+            // 背景变更链收口（fix_bg_apply_
+            // instant）：链与层同寿——落存活标志
+            // （待行合并跳让行）+ 注销判读面。
+            bgChainAlive = false
+            UITestRegistry.shared.unregister(
+                owner: bgSurfaceOwner)
             fontTraitSink = nil
             bandProbeWork?.cancel()
             seamProbeWork?.cancel()
             StatusBarEngine.shared.endSurface(.editor)
             onRemoved?()
         }
+    }
+
+    deinit {
+        // 判读面注销兜底（收口点未达的异常路径；
+        // 注销只认属主、重复注销无操作）。
+        UITestRegistry.shared.unregister(
+            owner: bgSurfaceOwner)
     }
 }
 

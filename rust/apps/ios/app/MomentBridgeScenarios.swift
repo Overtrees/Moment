@@ -334,6 +334,30 @@ enum BridgeScenarioRegistry {
                 + "析 CREATE settle 分段对基线护"
                 + "栏（超护栏标 degraded 不判红）"),
         BridgeScenarioDescriptor(
+            id: "bg_apply_instant",
+            requiredScopes: ["write"],
+            containsHighRisk: false,
+            requiresUserDirective: false,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "propagation": "proven",
+                "renderReadback": "proven",
+            ],
+            summary: "背景换图即时生效真实路径"
+                + "（fix_bg_apply_instant）：夹具"
+                + "经导航通道真开编辑器→在席编辑"
+                + "器经选图回调同一落值入口连换三"
+                + "图（fill/stretch/extend 三态）"
+                + "→全程不关编辑器，断言层判读面"
+                + "（editor.background）与 BGAPPLY"
+                + " trig=change/BGFILL 账即时换新"
+                + " fid→换色与清除同断（0.9.84–"
+                + "0.9.87 四轮返工的真实路径防回"
+                + "归；坏构建下层恒旧值、轮询超时"
+                + "判红）"),
+        BridgeScenarioDescriptor(
             id: "snapshot_restore_drill",
             requiredScopes: ["ops"],
             containsHighRisk: true,
@@ -1574,6 +1598,8 @@ enum BridgeScenarios {
             return dragSemanticReorderSteps()
         case "create_transition":
             return createTransitionSteps()
+        case "bg_apply_instant":
+            return bgApplyInstantSteps()
         case "snapshot_restore_drill":
             return snapshotRestoreDrillSteps()
         case "snapshot_pending_window_restore":
@@ -2610,6 +2636,19 @@ enum BridgeScenarios {
         }
     }
 
+    /// 场景附件 fid 新铸单点（fix_scenario_
+    /// fixture_hygiene 口径、SH172-1 锁）：每
+    /// run 随机后缀、新铸 fid 只属于本 run——
+    /// 需新铸 fid 的场景（GC/背景即时）共用此
+    /// 点，字面全文件恰一（fix_bg_apply_
+    /// instant 增景时抽取，防第二铸造点漂移）。
+    private static func scenarioFidMint()
+        -> String {
+        "att-uitest-"
+            + UUID().uuidString
+                .prefix(8).lowercased()
+    }
+
     private static func attachmentGcSteps()
         -> [BridgeScenarioStep] {
         // 本 run 新铸 fid（fix_scenario_
@@ -2618,9 +2657,7 @@ enum BridgeScenarios {
         // 本 run——夹具引用面只许出自此集
         // （种子步 fixture_refs_run_minted
         // 自检锁），固定 fid 跨 run 复用退役。
-        let mint = "att-uitest-"
-            + UUID().uuidString
-                .prefix(8).lowercased()
+        let mint = scenarioFidMint()
         let fidA = mint + "-oa"
         let fidShared = mint + "-ob"
         let fidC = mint + "-oc"
@@ -4308,6 +4345,398 @@ enum BridgeScenarios {
                 ]
                 done(BridgeScenarioStepOutcome())
             },
+        ]
+    }
+
+    // ── bg_apply_instant（write，夹具；
+    // fix_bg_apply_instant）──
+    // 换图不即时生效四轮返工（0.9.84–0.9.87）
+    // 的真实路径防回归：夹具经导航通道真开编
+    // 辑器（与用户点开同一呈现路）→ 在席编辑
+    // 器经 setBgImage 落值（选图回调的真实落
+    // 值入口——PHPicker 系统面应用内驱不动，
+    // 落值点起全链为产品本体：模型发布→承载
+    // 合并跳→层 apply→派生落定）→ 编辑器全程
+    // 不关、零 viewWillAppear，轮询层判读面
+    // editor.background 的 appliedFid/
+    // hasVisual 换新 + 窗口内 BGAPPLY trig=
+    // change/BGFILL 行在位 + 窗口内无 trig=
+    // initial 行（防重进自愈冒充即时）。三图
+    // 覆盖填充三态（竖长 fill/中短 stretch/
+    // 极端 extend），第二换专抓「慢一拍」（旧
+    // 断点下第二换应用的是第一换的值）；末两
+    // 步换色（applyBgSheetColor，底表选色行
+    // 的提交入口）与清除同断。种子图为真 PNG
+    // （纯色渲染——派生管线须真解码），fid 本
+    // run 新铸（卫生口径同 GC 景）；夹具附件
+    // 随夹具收尾经引擎卫生对账回收。
+
+    /// 判读面状态读（面缺位回空串、轮询自然
+    /// 不达）。
+    private static func bgSurface(
+        _ key: String) -> String {
+        UITestRegistry.shared.entry(
+            id: "editor.background",
+            instance: "-")?.state[key]?() ?? ""
+    }
+
+    /// 纯色 PNG 种子（派生管线真解码所需的最
+    /// 小真实图字节）：复用夹具模板的同名生成
+    /// 器（尺寸显式——填充三态由宽高比决定）。
+    private static func bgSolidPNG(
+        width: Int, height: Int,
+        _ rgb: (Int, Int, Int)) -> Data? {
+        UITestFixtureTemplate.solidPNG(
+            rgb.0, rgb.1, rgb.2,
+            width: width, height: height)
+    }
+
+    /// 在席编辑器守卫（本景写步单点）：在席者
+    /// 须为本夹具的编辑器本体——落值只许落它。
+    private static func bgSeatedEditor(
+        _ ctx: BridgeScenarioContext)
+        -> EditorModel? {
+        guard let ed = EditorSeatRegistry.shared
+                .currentEditor,
+              ed.item.id == (ctx.scratch["fixtureId"]
+                as? String ?? "")
+        else { return nil }
+        return ed
+    }
+
+    /// 换图步（落值→轮询层应用面换新→账面断
+    /// 言）：轮询超时即红——坏构建下层应用面
+    /// 恒停旧值（负对照成立）。
+    private static func bgSetImageStep(
+        fidKey: String, label: String)
+        -> BridgeScenarioStep {
+        BridgeScenarioStep(
+            kind: "callInternal", label: label
+        ) { ctx, done in
+            var out = BridgeScenarioStepOutcome()
+            let fid = ctx.scratch[fidKey]
+                as? String ?? ""
+            guard let ed = bgSeatedEditor(ctx)
+            else {
+                out.ok = false
+                out.note = "seated editor missing"
+                    + " or not the fixture"
+                done(out)
+                return
+            }
+            ed.setBgImage(fid)
+            ctx.poll(timeoutMs: 20_000) {
+                bgSurface("appliedFid") == fid
+                    && bgSurface("hasVisual")
+                        == "true"
+            } done: { landed in
+                var out = BridgeScenarioStepOutcome()
+                let texts = ctx.windowEntries()
+                    .map(\.text)
+                let applyOk = texts.contains {
+                    $0.contains("BGAPPLY trig=change")
+                        && $0.contains("fid=\(fid)")
+                }
+                let fillOk = texts.contains {
+                    $0.contains("BGFILL fid=\(fid)")
+                }
+                let noInitial = !texts.contains {
+                    $0.contains("BGAPPLY trig=initial")
+                }
+                let seated = EditorSeatRegistry
+                    .shared.currentMemoId
+                    == (ctx.scratch["fixtureId"]
+                        as? String ?? "")
+                let initialTag = noInitial
+                    ? "none" : "seen"
+                out.assertions = [
+                    UITestAssertion(
+                        name: "layer_applied_new_fid",
+                        pass: landed,
+                        expected: "appliedFid=\(fid)"
+                            + " + visual",
+                        actual: "appliedFid="
+                            + bgSurface("appliedFid")
+                            + " visual="
+                            + bgSurface("hasVisual")),
+                    UITestAssertion(
+                        name: "bgapply_change_line",
+                        pass: applyOk,
+                        expected: "BGAPPLY trig="
+                            + "change fid=\(fid)",
+                        actual: applyOk ? "present"
+                            : "missing"),
+                    UITestAssertion(
+                        name: "bgfill_line",
+                        pass: fillOk,
+                        expected: "BGFILL fid=\(fid)",
+                        actual: fillOk ? "present"
+                            : "missing"),
+                    UITestAssertion(
+                        name: "no_reentry_heal",
+                        pass: noInitial && seated,
+                        expected: "no trig=initial"
+                            + " in window + editor"
+                            + " still seated",
+                        actual: "initial="
+                            + initialTag
+                            + " seated=\(seated)"),
+                ]
+                out.ok = landed && applyOk && fillOk
+                    && noInitial && seated
+                done(out)
+            }
+        }
+    }
+
+    private static func bgApplyInstantSteps()
+        -> [BridgeScenarioStep] {
+        let mint = scenarioFidMint()
+        return [
+            snapshotStep("bg_apply_instant"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create fixture + seed "
+                    + "three real PNGs"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let id = createFixture(
+                    ctx, kind: nil, suffix: "背景")
+                else {
+                    out.ok = false
+                    out.note = "fixture create did "
+                        + "not land in the library"
+                    done(out)
+                    return
+                }
+                ctx.scratch["fixtureId"] = id
+                // 三态种子（帧 393×852 口径）：
+                // 竖长 100×220 → fill；中短
+                // 200×180 → stretch（fy≈2.41）；
+                // 横长 220×100 → extend
+                // （fy≈4.77）。
+                let seeds: [(String, Data?)] = [
+                    (mint + "-ba", bgSolidPNG(
+                        width: 100, height: 220,
+                        (255, 0, 0))),
+                    (mint + "-bb", bgSolidPNG(
+                        width: 200, height: 180,
+                        (0, 255, 0))),
+                    (mint + "-bc", bgSolidPNG(
+                        width: 220, height: 100,
+                        (0, 0, 255))),
+                ]
+                var puts = true
+                for (i, s) in seeds.enumerated() {
+                    ctx.scratch["bgFid\(i)"] = s.0
+                    guard let data = s.1 else {
+                        puts = false
+                        continue
+                    }
+                    puts = ctx.library.putAttachment(
+                        s.0, data,
+                        name: "bg-uitest-\(i).png")
+                        && puts
+                }
+                let dataOk = seeds.allSatisfy {
+                    !ctx.library
+                        .attachmentData($0.0).isEmpty
+                }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixture_registered",
+                        pass: ctx.fixtureGuard(id),
+                        expected: "in fixture "
+                            + "registry",
+                        actual: id),
+                    UITestAssertion(
+                        name: "pngs_seeded",
+                        pass: puts && dataOk,
+                        expected: "three decodable "
+                            + "PNGs present",
+                        actual: "put=\(puts) "
+                            + "data=\(dataOk)"),
+                ]
+                out.ok = ctx.fixtureGuard(id)
+                    && puts && dataOk
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "open via navigation "
+                    + "channel") { ctx, done in
+                let id = ctx.scratch["fixtureId"]
+                    as? String ?? ""
+                BridgeEditorTools.open(
+                    ["memoId": id],
+                    library: ctx.library) { result in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    switch result {
+                    case .success(let seat):
+                        let seatedId = seat["memoId"]
+                            as? String ?? ""
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "fixture_seated",
+                                pass: seatedId == id,
+                                expected: id,
+                                actual: seatedId),
+                        ]
+                        out.ok = seatedId == id
+                    case .failure(let e):
+                        out.ok = false
+                        out.note = "editor open "
+                            + "failed: \(e.code)"
+                    }
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "waitState",
+                label: "await background surface "
+                    + "(pristine)") { ctx, done in
+                ctx.poll(timeoutMs: 15_000) {
+                    bgSurface("appliedFid") == "-"
+                        && bgSurface("targetFid")
+                            == "-"
+                } done: { ready in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "surface_pristine",
+                            pass: ready,
+                            expected: "editor."
+                                + "background face "
+                                + "with no image",
+                            actual: "appliedFid="
+                                + bgSurface(
+                                    "appliedFid")),
+                    ]
+                    out.ok = ready
+                    done(out)
+                }
+            },
+            bgSetImageStep(
+                fidKey: "bgFid0",
+                label: "set bg image A (fill) "
+                    + "in-session"),
+            bgSetImageStep(
+                fidKey: "bgFid1",
+                label: "set bg image B (stretch) "
+                    + "in-session"),
+            bgSetImageStep(
+                fidKey: "bgFid2",
+                label: "set bg image C (extend) "
+                    + "in-session"),
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "apply sheet color "
+                    + "in-session") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let ed = bgSeatedEditor(ctx)
+                else {
+                    out.ok = false
+                    out.note = "seated editor "
+                        + "missing or not fixture"
+                    done(out)
+                    return
+                }
+                ed.applyBgSheetColor("#d4e8d0")
+                ctx.poll(timeoutMs: 15_000) {
+                    bgSurface("appliedColor")
+                        == "#d4e8d0"
+                        && bgSurface("appliedFid")
+                            == "-"
+                } done: { landed in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let lineOk = ctx.windowEntries()
+                        .contains {
+                            $0.text.contains(
+                                "BGAPPLY trig=change")
+                                && $0.text.contains(
+                                    "fid=-")
+                                && $0.text.contains(
+                                    "color=#d4e8d0")
+                                && $0.text.contains(
+                                    "via=color")
+                        }
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "layer_applied_color",
+                            pass: landed,
+                            expected: "appliedColor="
+                                + "#d4e8d0, no image",
+                            actual: "color="
+                                + bgSurface(
+                                    "appliedColor")
+                                + " fid="
+                                + bgSurface(
+                                    "appliedFid")),
+                        UITestAssertion(
+                            name: "bgapply_color_line",
+                            pass: lineOk,
+                            expected: "BGAPPLY trig="
+                                + "change fid=- color"
+                                + "=#d4e8d0 via=color",
+                            actual: lineOk ? "present"
+                                : "missing"),
+                    ]
+                    out.ok = landed && lineOk
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "clear bg in-session"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let ed = bgSeatedEditor(ctx)
+                else {
+                    out.ok = false
+                    out.note = "seated editor "
+                        + "missing or not fixture"
+                    done(out)
+                    return
+                }
+                ed.applyBgSheetColor(nil)
+                ctx.poll(timeoutMs: 15_000) {
+                    bgSurface("appliedColor") == "-"
+                        && bgSurface("appliedFid")
+                            == "-"
+                } done: { landed in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let lineOk = ctx.windowEntries()
+                        .contains {
+                            $0.text.contains(
+                                "BGAPPLY trig=change")
+                                && $0.text.contains(
+                                    "via=default")
+                        }
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "layer_cleared",
+                            pass: landed,
+                            expected: "default surface",
+                            actual: "color="
+                                + bgSurface(
+                                    "appliedColor")),
+                        UITestAssertion(
+                            name: "bgapply_default_line",
+                            pass: lineOk,
+                            expected: "BGAPPLY trig="
+                                + "change via=default",
+                            actual: lineOk ? "present"
+                                : "missing"),
+                    ]
+                    out.ok = landed && lineOk
+                    done(out)
+                }
+            },
+            closeEditorStep(label: "close editor"),
         ]
     }
 

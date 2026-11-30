@@ -541,10 +541,15 @@ enum UITestFixtureTemplate {
     static let mediaTones = ["ff0000", "00ff00",
                              "0000ff"]
 
-    /// 纯色 PNG 夹具图（8x8 足够 tone 判读）。
+    /// 纯色 PNG 夹具图（默认 8x8 足够 tone 判
+    /// 读；背景景 bg_apply_instant 传显式尺寸
+    /// ——填充三态由宽高比决定，须真尺寸）。
     static func solidPNG(_ r: Int, _ g: Int,
-                         _ b: Int) -> Data? {
-        let size = CGSize(width: 8, height: 8)
+                         _ b: Int,
+                         width: Int = 8,
+                         height: Int = 8) -> Data? {
+        let size = CGSize(width: width,
+                          height: height)
         let img = UIGraphicsImageRenderer(
             size: size).image { _ in
             UIColor(red: CGFloat(r) / 255,
