@@ -811,11 +811,14 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
 /// 21pt）。本层把四件事改成构造级保证：帧 =
 /// 本视图 bounds（宿主 layoutSubviews 钉死、
 /// 子层帧在自身 layoutSubviews 恒 = bounds）、
-/// 铺满 = BgFillPolicy 两态（够高图等比填充
+/// 铺满 = BgFillPolicy 三态（够高图等比填充
 /// 逐值不变；不够高图只纵向拉伸补足、横向构
-/// 图不动，等比放大裁切经用户否掉不作回退；
-/// 落定记 BGFILL 判读行、极端短缺带
-/// extreme 标记报裁）、值应用 = apply 命令
+/// 图不动；极端短缺改延展带——本体等比居中
+/// 不变形、缺口由图缘条带拉伸 + 追加模糊延
+/// 展、交界羽化渐变掩码交叉淡化，见 BgEx-
+/// tendPolicy；等比放大裁切经用户否掉不作
+/// 回退；落定记 BGFILL 判读行、交界自然度
+/// 由宿主 BGSEAM 剖面判读）、值应用 = apply 命令
 /// 式单点（宿主以模型现值同步调用、不经任何
 /// 视图重建）、判读 = 宿主对本层渲染条带自
 /// 量测（BGBAND）。
@@ -838,13 +841,39 @@ final class MemoBackgroundLayerView: UIView {
     /// 视觉派生物已落定（图面在位）。
     var hasVisual: Bool { visual != nil }
 
+    /// 延展交界（层本地 y、本体上/下缘）：extend
+    /// 态且条带在位时在位——宿主 BGSEAM 剖面判
+    /// 读的采样锚；其余状态 nil（不判读）。
+    var extendJunctions: [CGFloat]? {
+        guard fillDecision.mode == .extend,
+              extendReady, let visual,
+              bounds.width > 0, bounds.height > 0
+        else { return nil }
+        let g = BgExtendGeometry.resolve(
+            imageSize: visual.image.size,
+            frameSize: bounds.size,
+            feather: CGFloat(
+                BgExtendPolicy.featherPt))
+        return [g.bodyRect.minY, g.bodyRect.maxY]
+    }
+
     private let imageView = UIImageView()
+    private let extendTopView = UIImageView()
+    private let extendBottomView = UIImageView()
+    private let extendTopMask = CAGradientLayer()
+    private let extendBottomMask = CAGradientLayer()
     private let veilView = UIView()
     private var visual: MediaDecode.BgVisual?
     /// 当前填充判定（BgFillPolicy 派生、布局/
     /// 落定两处刷新；BGFILL 判读读此）。
     private var fillDecision = BgFillPolicy
         .Decision(mode: .fill, verticalFactor: 1)
+    /// 延展条带已装入（extend 态呈现完整的标
+    /// 记：本体与两带同在位才判读交界）。
+    private var extendReady = false
+    /// 延展条带派生在途的代次键（防同代重复
+    /// 请求；apply 推进 generation 时复位）。
+    private var extendRequestedGen: Int?
     private var loader: BgVisualLoader?
     private var loaderSink: AnyCancellable?
     private var generation = 0
@@ -868,6 +897,19 @@ final class MemoBackgroundLayerView: UIView {
         clipsToBounds = true
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
+        // 延展层（extend 态专用、恒居本体之下）：
+        // 内容 = 图缘条带拉伸装入（帧由几何单
+        // 点给、见 layoutContent），交界羽化靠
+        // 渐变掩码（alpha 在重叠区线性渐变）；
+        // 掩码先建、内容落定后装。
+        for v in [extendTopView, extendBottomView] {
+            v.contentMode = .scaleToFill
+            v.clipsToBounds = true
+            v.isHidden = true
+            addSubview(v)
+        }
+        extendTopView.layer.mask = extendTopMask
+        extendBottomView.layer.mask = extendBottomMask
         veilView.isHidden = true
         addSubview(imageView)
         addSubview(veilView)
@@ -875,45 +917,126 @@ final class MemoBackgroundLayerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 强制铺满的帧钉点：子层帧恒 = 本层
-        // bounds（本层帧由宿主钉 = 承载 bounds，
-        // 见 EditorHostingController）——铺满不
-        // 经任何布局协商、由本行构造保证。
-        imageView.frame = bounds
-        veilView.frame = bounds
-        refreshFillMode()
+        layoutContent()
     }
 
-    /// 填充模式刷新（布局/落定共用）：判定走
-    /// BgFillPolicy 纯函数——fill 态 imageView
-    /// 等比填充（.scaleAspectFill、够高图与旧
-    /// 形态逐值同）；stretch 态 .scaleToFill
-    /// 在帧 = bounds 下横向恰为等宽映射（无裁
-    /// 切、构图逐列不变）、只纵向拉伸补高。
-    private func refreshFillMode() {
-        guard let visual else { return }
+    /// 内容布局单点（布局/落定共用）：强制铺
+    /// 满的帧钉点——面纱帧恒 = 本层 bounds
+    /// （本层帧由宿主钉 = 承载 bounds，见
+    /// EditorHostingController），图面帧按填
+    /// 充三态：fill/stretch 帧 = bounds（fill
+    /// 等比填充、够高图与旧形态逐值同；
+    /// stretch 在帧 = bounds 下横向恰为等宽
+    /// 映射、只纵向拉伸补高）；extend 本体帧
+    /// = BgExtendGeometry 的等比居中 body-
+    /// Rect（帧宽高比与源图恒等 = 几何不变
+    /// 形），两延展带帧 = 含羽化重叠的 band-
+    /// Rect、掩码渐变随交界几何在此对齐。无
+    /// 视觉派生物时图面回占位形（帧 =
+    /// bounds、无图、延展隐）。
+    private func layoutContent() {
+        veilView.frame = bounds
+        guard let visual else {
+            imageView.frame = bounds
+            setExtendVisible(false)
+            return
+        }
         let d = BgFillPolicy.resolve(
             imageSize: visual.image.size,
             frameSize: bounds.size)
         fillDecision = d
-        imageView.contentMode = d.mode == .stretch
-            ? .scaleToFill : .scaleAspectFill
+        switch d.mode {
+        case .fill:
+            imageView.frame = bounds
+            imageView.contentMode = .scaleAspectFill
+            setExtendVisible(false)
+        case .stretch:
+            imageView.frame = bounds
+            imageView.contentMode = .scaleToFill
+            setExtendVisible(false)
+        case .extend:
+            let g = BgExtendGeometry.resolve(
+                imageSize: visual.image.size,
+                frameSize: bounds.size,
+                feather: CGFloat(
+                    BgExtendPolicy.featherPt))
+            imageView.frame = g.bodyRect
+            imageView.contentMode = .scaleToFill
+            extendTopView.frame = g.topBandRect
+            extendBottomView.frame = g.bottomBandRect
+            alignExtendMasks(geometry: g)
+            setExtendVisible(extendReady)
+        }
     }
 
-    /// 填充判读行（落定单点记）：stretch 记倍
-    /// 率、极端短缺带 extreme=1（处置报裁、
-    /// 不静默，见 BgFillPolicy 注）。
+    /// 延展掩码对齐：渐变在本视图本地坐标——
+    /// 上带 alpha 自带顶恒 1、至交界（body-
+    /// Rect.minY）起线性渐变、到交界 + 羽化
+    /// 宽处归 0；下带镜像（带顶 0、羽化宽内
+    /// 渐变至 1、其后恒 1）。线性渐变下复合
+    /// 剖面的单步阶跃 ≤ 两场亮度差 / 羽化宽
+    /// （BgExtendPolicy.compositeStepBound
+    /// 的构造依据）；掩码更新关隐式动画防布
+    /// 局期抖动。
+    private func alignExtendMasks(
+        geometry g: BgExtendGeometry.Result) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let feather = CGFloat(BgExtendPolicy.featherPt)
+        let topH = g.topBandRect.height
+        extendTopMask.frame = extendTopView.bounds
+        if topH > 0 {
+            let seam = g.bodyRect.minY / topH
+            let end = min(1, (g.bodyRect.minY
+                + feather) / topH)
+            extendTopMask.locations = [
+                0, NSNumber(value: Double(seam)),
+                NSNumber(value: Double(end))]
+            extendTopMask.colors = [
+                UIColor(white: 1, alpha: 1).cgColor,
+                UIColor(white: 1, alpha: 1).cgColor,
+                UIColor(white: 1, alpha: 0).cgColor]
+        }
+        let botH = g.bottomBandRect.height
+        extendBottomMask.frame = extendBottomView.bounds
+        if botH > 0 {
+            let end = min(1, feather / botH)
+            extendBottomMask.locations = [
+                0, NSNumber(value: Double(end)), 1]
+            extendBottomMask.colors = [
+                UIColor(white: 1, alpha: 0).cgColor,
+                UIColor(white: 1, alpha: 1).cgColor,
+                UIColor(white: 1, alpha: 1).cgColor]
+        }
+        CATransaction.commit()
+    }
+
+    private func setExtendVisible(_ on: Bool) {
+        extendTopView.isHidden = !on
+        extendBottomView.isHidden = !on
+    }
+
+    /// 填充判读行（落定单点记）：三态各一行
+    /// ——fill 恒定行；stretch 记倍率；extend
+    /// 记名义倍率 + extreme=1（极端档处置 =
+    /// 用户 (c) 案延展带、本体不再直拉；交界
+    /// 自然度另由宿主 BGSEAM 剖面判读）。
     private func logFill(fid: String) {
-        if fillDecision.mode == .stretch {
+        switch fillDecision.mode {
+        case .fill:
+            DiagLog.shared.log(.info,
+                "BGFILL fid=\(fid) mode=fill")
+        case .stretch:
             DiagLog.shared.log(.info,
                 "BGFILL fid=\(fid) mode=stretch"
                 + " fy=" + String(format: "%.2f",
-                    fillDecision.verticalFactor)
-                + (fillDecision.isExtreme
-                    ? " extreme=1" : ""))
-        } else {
+                    fillDecision.verticalFactor))
+        case .extend:
             DiagLog.shared.log(.info,
-                "BGFILL fid=\(fid) mode=fill")
+                "BGFILL fid=\(fid) mode=extend"
+                + " fy=" + String(format: "%.2f",
+                    fillDecision.verticalFactor)
+                + " extreme=1")
         }
     }
 
@@ -934,6 +1057,8 @@ final class MemoBackgroundLayerView: UIView {
         appliedColor = color
         appliedFid = fid
         generation += 1
+        extendReady = false
+        extendRequestedGen = nil
         backgroundColor = T.memoBgUI(color)
         guard let fid else {
             loader = nil
@@ -941,6 +1066,7 @@ final class MemoBackgroundLayerView: UIView {
             visual = nil
             imageView.image = nil
             veilView.isHidden = true
+            layoutContent()
             DiagLog.shared.log(.info,
                 "BGAPPLY fid=- src="
                 + (color == nil ? "default" : "color"))
@@ -955,14 +1081,9 @@ final class MemoBackgroundLayerView: UIView {
             loaderSink = nil
             visual = hit
             imageView.image = hit.image
-            imageView.alpha = 1
-            veilView.alpha = 1
-            refreshFillMode()
-            refreshVeil()
-            logFill(fid: fid)
+            presentSettled(fid: fid, fade: false)
             DiagLog.shared.log(.info,
                 "BGAPPLY fid=\(fid) src=cache")
-            onSettled?()
             return
         }
         // 异步派生：每 fid 新铸加载器（派生管线
@@ -973,6 +1094,7 @@ final class MemoBackgroundLayerView: UIView {
         imageView.image = nil
         imageView.alpha = 0
         veilView.isHidden = true
+        layoutContent()
         let gen = generation
         let fresh = BgVisualLoader()
         loader = fresh
@@ -983,19 +1105,110 @@ final class MemoBackgroundLayerView: UIView {
             else { return }
             self.visual = v
             self.imageView.image = v.image
-            self.refreshFillMode()
-            self.refreshVeil()
-            self.logFill(fid: fid)
+            self.presentSettled(fid: fid, fade: true)
+            DiagLog.shared.log(.info,
+                "BGAPPLY fid=\(fid) src=async")
+        }
+        veilView.alpha = 0
+        extendTopView.alpha = 0
+        extendBottomView.alpha = 0
+        fresh.load(fileId: fid, library: library)
+    }
+
+    /// 落定呈现收口（cache/async 两路共用）：
+    /// 布局、面纱、判读行先行；非 extend 态按
+    /// fade 直达/淡入（沿 BG164：缓存直达不
+    /// 淡、异步落定 0.25s 淡入、图与面纱同
+    /// 动）；extend 态转 prepareExtend——条
+    /// 带在位后本体与两带同淡，不在条带缺位
+    /// 时先亮本体（半成品构图不呈现）。
+    private func presentSettled(fid: String,
+                                fade: Bool) {
+        layoutContent()
+        refreshVeil()
+        logFill(fid: fid)
+        if fillDecision.mode == .extend {
+            prepareExtend(fid: fid, fade: fade)
+            return
+        }
+        if fade {
             UIView.animate(withDuration: 0.25) {
                 self.imageView.alpha = 1
                 self.veilView.alpha = 1
             }
-            DiagLog.shared.log(.info,
-                "BGAPPLY fid=\(fid) src=async")
-            self.onSettled?()
+        } else {
+            imageView.alpha = 1
+            veilView.alpha = 1
         }
-        veilView.alpha = 0
-        fresh.load(fileId: fid, library: library)
+        onSettled?()
+    }
+
+    /// 延展条带备妥（extend 态落定支）：探针
+    /// 命中同步装入；未命中后台派生（源 = 已
+    /// 落定视觉派生物、代次守卫防旧 fid 回
+    /// 覆），装入后与本体同淡、落定钩子再触
+    /// 发（宿主 BGBAND/BGSEAM 在条带在位后
+    /// 才判读）。派生失败（裁不出）以整幅视
+    /// 觉图兜底装带——带面仍是图内容、系统
+    /// 底色不露，羽化照旧。
+    private func prepareExtend(fid: String,
+                               fade: Bool) {
+        guard let visual else { return }
+        let key = ImageSourceKey(fileId: fid,
+                                 urlString: nil)
+        if let hit = MediaDecode
+            .cachedExtendStrips(for: key) {
+            mountExtend(top: hit.top,
+                        bottom: hit.bottom,
+                        fade: fade)
+            return
+        }
+        let gen = generation
+        guard extendRequestedGen != gen
+        else { return }
+        extendRequestedGen = gen
+        DispatchQueue.global(qos: .userInitiated)
+            .async { [weak self] in
+                let strips = MediaDecode
+                    .extendStrips(for: key,
+                                  visual: visual)
+                DispatchQueue.main.async {
+                    guard let self,
+                          self.generation == gen
+                    else { return }
+                    self.mountExtend(
+                        top: strips?.top
+                            ?? visual.image,
+                        bottom: strips?.bottom
+                            ?? visual.image,
+                        fade: fade)
+                }
+            }
+    }
+
+    /// 延展装入单点：图装两带、就绪标记置位、
+    /// 重布局显形、与本体/面纱同淡（或直达）。
+    private func mountExtend(top: UIImage,
+                             bottom: UIImage,
+                             fade: Bool) {
+        extendTopView.image = top
+        extendBottomView.image = bottom
+        extendReady = true
+        layoutContent()
+        if fade {
+            UIView.animate(withDuration: 0.25) {
+                self.imageView.alpha = 1
+                self.veilView.alpha = 1
+                self.extendTopView.alpha = 1
+                self.extendBottomView.alpha = 1
+            }
+        } else {
+            imageView.alpha = 1
+            veilView.alpha = 1
+            extendTopView.alpha = 1
+            extendBottomView.alpha = 1
+        }
+        onSettled?()
     }
 
     /// 面纱重算（外观/落定共用）：alpha 由已落

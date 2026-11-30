@@ -22362,9 +22362,14 @@ echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图�
 # AspectFill）+ 面纱派生 BgVeilPolicy.veil-
 # Alpha 在段内；满幅不再靠 ignoresSafeArea
 # （帧构造判在 BG173-4/BG171-2 分账）。
+# 三改判沿革（fix_bg_extreme_blur_band）：
+# 填充扩三态、模式映射由三元式改 switch 三
+# 支——fill 形判据改读 case .fill: 支的
+# .scaleAspectFill 赋值行，判据本体（三级
+# 合成在段内）不变。
 BGSEG=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' "$IMGV")
 if echo "$BGSEG" | grep -q 'T.memoBgUI(color)' \
-   && echo "$BGSEG" | grep -qF '? .scaleToFill : .scaleAspectFill' \
+   && echo "$BGSEG" | grep -q 'imageView.contentMode = .scaleAspectFill' \
    && echo "$BGSEG" | grep -q 'BgVeilPolicy.veilAlpha'; then
   ok "BG168-1 背景合成面满幅构造（三级合成 + 填充/面纱派生在段内）"
 else
@@ -22718,7 +22723,7 @@ if grep -q 'own_attachment' "$BSCEN" \
 else
   bad "SH172-4 GC 语义断言面漂移"
 fi
-echo "[173] 背景整面重构收官（fix_bg_bottom_band_5，用户 2026-11-30 17:36 总口径 + 17:45 填充规格：底部带区四代形态两度装机复现后整面重构——背景合成离开 SwiftUI 托管根、下沉 UIKit 层 MemoBackgroundLayerView（帧/铺满构造钉死、值应用命令式单点、合成后 BGBAND 自量测判读）；填充改 BgFillPolicy 两态（够高图等比填充逐值不变、不够高图只纵向拉伸、等比放大裁切不作回退、极端短缺 BGFILL extreme 记行报裁）；解码桶 4096 + 模糊半径按参考长边锚定（BG164-7/BG170 判据改判分账）；四代不入新架构者整组退役零残留（[164]/[168]/[169]/[171] 改判分账））"
+echo "[173] 背景整面重构收官（fix_bg_bottom_band_5，用户 2026-11-30 17:36 总口径 + 17:45 填充规格：底部带区四代形态两度装机复现后整面重构——背景合成离开 SwiftUI 托管根、下沉 UIKit 层 MemoBackgroundLayerView（帧/铺满构造钉死、值应用命令式单点、合成后 BGBAND 自量测判读）；填充改 BgFillPolicy 两态（够高图等比填充逐值不变、不够高图只纵向拉伸、等比放大裁切不作回退、极端短缺 BGFILL extreme 记行报裁）；解码桶 4096 + 模糊半径按参考长边锚定（BG164-7/BG170 判据改判分账）；四代不入新架构者整组退役零残留（[164]/[168]/[169]/[171] 改判分账）；fix_bg_extreme_blur_band 扩判（用户 2026-11-30 18:04 (c) 案裁定 + 18:06 质感硬要求）：极端档（fy>2.5）改模糊延展带——本体等比居中不变形、缺口由图缘条带拉伸+追加模糊延展、交界羽化渐变掩码交叉淡化、自然度由 BGSEAM 渲染剖面阶跃判读（阈值 BgExtendPolicy.maxRowStep）；BG173-3/4/5 量面随迁、新增 BG173-6 延展结构锁）"
 # BG173-1 UIKit 层结构 + SwiftUI 背景形态零
 # 残留（负对照）：层类在位（UIView 子类）+
 # 旧结构体/视觉层/托管根泛型三形全树零残留
@@ -22742,42 +22747,54 @@ if [ "$(grep -c 'bgView.apply(' "$TRANS")" = 1 ] \
 else
   bad "BG173-2 值应用单点漂移"
 fi
-# BG173-3 运行时判读面：三判读行字面在位
+# BG173-3 运行时判读面：四判读行字面在位
 # （BGAPPLY 在 IMGV、BGFILL 在 IMGV、BGBAND
-# 在 TRANS）+ 底部条带采样面单点（bottom-
-# Strip 定义在状态栏采样文件、TRANS 消费在
-# 位）——装机桥读判读的静态前提，摘任一行
-# 即红。
+# 在 TRANS、BGSEAM 在 TRANS——fix_bg_
+# extreme_blur_band 扩）+ 底部条带采样面单
+# 点（bottomStrip 定义在状态栏采样文件、
+# TRANS 消费在位）——装机桥读判读的静态
+# 前提，摘任一行即红。
 if grep -q '"BGAPPLY fid=' "$IMGV" \
    && grep -q '"BGFILL fid=' "$IMGV" \
    && grep -q '"BGBAND bottom=' "$TRANS" \
+   && grep -q '"BGSEAM maxstep=' "$TRANS" \
    && grep -q 'static func bottomStrip' MomentStatusBarPixel.swift \
    && grep -q 'StatusBarPixel.bottomStrip(' "$TRANS"; then
-  ok "BG173-3 运行时判读面（BGAPPLY/BGFILL/BGBAND + 底部采样面单点）"
+  ok "BG173-3 运行时判读面（BGAPPLY/BGFILL/BGBAND/BGSEAM + 底部采样面单点）"
 else
   bad "BG173-3 判读面缺失"
 fi
 # BG173-4 强制铺满构造：背景段内子层帧钉点
 # 两行（imageView/veilView 帧 = bounds）+
 # 宿主帧钉点 + 填充判定消费（BgFillPolicy.
-# resolve 在 IMGV）+ 模式→内容模式映射整行
-# （? .scaleToFill : .scaleAspectFill——两
-# 态映射本体、摘任一态即红；负对照实证：
-# 单改此行 BG168-1/本判同红）——铺满回退布
-# 局协商任一钉点缺位即红。
+# resolve 在 IMGV）+ 模式→内容模式映射
+# （三态 switch 三支 + 两内容模式赋值行 +
+# 延展几何消费 BgExtendGeometry.resolve；
+# 改判沿革 fix_bg_extreme_blur_band：旧三
+# 元整行串随三态化退役、判据本体——映射摘
+# 任一态即红——不变）——铺满回退布局协商
+# 任一钉点缺位即红。
 if echo "$BGSEG" | grep -q 'imageView.frame = bounds' \
    && echo "$BGSEG" | grep -q 'veilView.frame = bounds' \
    && grep -q 'bgView.frame = view.bounds' "$TRANS" \
    && echo "$BGSEG" | grep -q 'BgFillPolicy.resolve(' \
-   && echo "$BGSEG" | grep -qF '? .scaleToFill : .scaleAspectFill'; then
-  ok "BG173-4 强制铺满构造（帧钉点齐 + 填充两态消费在位）"
+   && echo "$BGSEG" | grep -q 'case .fill:' \
+   && echo "$BGSEG" | grep -q 'case .stretch:' \
+   && echo "$BGSEG" | grep -q 'case .extend:' \
+   && echo "$BGSEG" | grep -q 'imageView.contentMode = .scaleAspectFill' \
+   && echo "$BGSEG" | grep -q 'imageView.contentMode = .scaleToFill' \
+   && echo "$BGSEG" | grep -q 'BgExtendGeometry.resolve('; then
+  ok "BG173-4 强制铺满构造（帧钉点齐 + 填充三态消费在位）"
 else
   bad "BG173-4 铺满构造漂移"
 fi
 # BG173-5 填充判定表驱动：IMGCORE 与内嵌断
 # 言体宿主 swiftc 编译真跑——够高图 fill/1
 # （负对照：拉伸不误伤）/竖图 stretch 因子
-# 精确/横图 stretch + 极端标记/恰满边界
+# 精确/横图改判 extend + 极端标记（fix_bg_
+# extreme_blur_band）/fy 恰 2.5 与两侧三
+# 案/延展几何（等比居中/平铺/羽化重叠）/
+# 剖面上界（羽化摊步 ≤ 阈值）/恰满边界
 # fill/退化尺寸 fill——判定漂移必红。
 BG173D=$(mktemp -d)
 cat > "$BG173D/main.swift" <<'BGEOF'
@@ -22805,9 +22822,9 @@ check(port.mode == .stretch
 let land = BgFillPolicy.resolve(
     imageSize: CGSize(width: 4000, height: 3000),
     frameSize: frame)
-check(land.mode == .stretch
+check(land.mode == .extend
     && approx(land.verticalFactor, 852.0 / 294.75)
-    && land.isExtreme, "landscape extreme")
+    && land.isExtreme, "landscape extend")
 let exact = BgFillPolicy.resolve(
     imageSize: CGSize(width: 393, height: 852),
     frameSize: frame)
@@ -22820,6 +22837,43 @@ let deg = BgFillPolicy.resolve(
 check(deg.mode == .fill
     && approx(deg.verticalFactor, 1),
     "degenerate")
+let f2 = CGSize(width: 400, height: 1000)
+let atThr = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 1000, height: 1000),
+    frameSize: f2)
+check(atThr.mode == .stretch
+    && approx(atThr.verticalFactor, 2.5)
+    && !atThr.isExtreme, "fy==2.5 stretch")
+let below = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 1000, height: 1001),
+    frameSize: f2)
+check(below.mode == .stretch
+    && !below.isExtreme, "fy<2.5 stretch")
+let above = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 1000, height: 999),
+    frameSize: f2)
+check(above.mode == .extend
+    && above.isExtreme, "fy>2.5 extend")
+let geo = BgExtendGeometry.resolve(
+    imageSize: CGSize(width: 4000, height: 3000),
+    frameSize: frame, feather: 36)
+check(approx(Double(geo.bodyRect.width
+        / geo.bodyRect.height), 4000.0 / 3000.0)
+    && approx(Double(geo.bodyRect.minY),
+        (852.0 - 294.75) / 2)
+    && approx(Double(geo.topBandRect.minY), 0)
+    && approx(Double(geo.bottomBandRect.maxY), 852)
+    && approx(Double(geo.topBandRect.maxY
+        - geo.bodyRect.minY), 36)
+    && approx(Double(geo.bodyRect.maxY
+        - geo.bottomBandRect.minY), 36),
+    "extend geometry")
+check(BgExtendPolicy.compositeStepBound(
+        seamDelta: 0.5)
+        <= BgExtendPolicy.maxRowStep
+    && approx(BgExtendPolicy.compositeStepBound(
+        seamDelta: 0.5), 0.5 / 36.0),
+    "seam step bound")
 print(failures == 0 ? "BGFILL_PASS" : "BGFILL_FAIL")
 BGEOF
 SWIFTC173=""
@@ -22834,13 +22888,33 @@ if [ -n "$SWIFTC173" ] \
    && "$SWIFTC173" -O -o "$BG173D/fill_test" \
         "$IMGCORE" "$BG173D/main.swift" 2>"$BG173D/err.log" \
    && [ "$("$BG173D/fill_test" 2>/dev/null)" = "BGFILL_PASS" ]; then
-  ok "BG173-5 填充判定表驱动全过（fill/stretch/极端/边界/退化）"
+  ok "BG173-5 填充判定表驱动全过（fill/stretch/extend/阈值两侧/几何/剖面上界/边界/退化）"
 else
   bad "BG173-5 填充判定表驱动失败（swiftc=$SWIFTC173，详见编译/运行输出）"
   sed 's/^/    BG173-5: /' "$BG173D/err.log" | head -5
   "$BG173D/fill_test" 2>/dev/null | sed 's/^/    BG173-5: /' | head -5
 fi
 rm -rf "$BG173D"
+# BG173-6 延展带结构（fix_bg_extreme_blur_
+# band）：策略单点（BgExtendPolicy 在 IMG-
+# CORE、四参数同点）+ 层内两延展视图与渐
+# 变掩码对齐在位（BGSEG）+ 条带派生单点
+# （extendStrips 在 MDEC）+ 纵向剖面采样面
+# （verticalProfile 定义在状态栏采样文件、
+# TRANS 消费在位）——派生/掩码/判读摘任
+# 一环即红（负对照：摘 alignExtendMasks
+# 调用行 → 本判红，本地实证）。
+if grep -q 'enum BgExtendPolicy' "$IMGCORE" \
+   && echo "$BGSEG" | grep -q 'extendTopView' \
+   && echo "$BGSEG" | grep -q 'CAGradientLayer()' \
+   && echo "$BGSEG" | grep -q 'alignExtendMasks(geometry:' \
+   && grep -q 'static func extendStrips' "$MDEC" \
+   && grep -q 'static func verticalProfile' MomentStatusBarPixel.swift \
+   && grep -q 'StatusBarPixel.verticalProfile(' "$TRANS"; then
+  ok "BG173-6 延展带结构（策略单点 + 条带派生 + 羽化掩码 + 剖面采样面）"
+else
+  bad "BG173-6 延展带结构漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173])"; else echo "FAIL"; exit 1; fi

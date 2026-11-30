@@ -88,7 +88,7 @@ struct EditorNavProbe: UIViewRepresentable {
 /// Area 推不翻其底部应用（官方 safeAreaRegions
 /// 才是开关），协商级满幅两轮落空。本批终局形态：
 /// 背景整层离开 SwiftUI——帧由容器 bounds 赋值钉
-/// 死、铺满由 BgFillPolicy 两态钉死（见背景层注）、
+/// 死、铺满由 BgFillPolicy 三态钉死（见背景层注）、
 /// 值应用由 syncBackground 命令式单点同步、覆盖
 /// 由 BGBAND 对渲染层条带自量测判读；本体树透明
 /// 叠上、其根仍按自身安全区口径布局，前景几何/键
@@ -112,6 +112,9 @@ final class EditorHostingController: UIViewController {
     /// 带区自量测的待行工作项与去重键（BGBAND）。
     private var bandProbeWork: DispatchWorkItem?
     private var bandProbeKey = ""
+    /// 交界自量测的待行工作项与去重键（BGSEAM）。
+    private var seamProbeWork: DispatchWorkItem?
+    private var seamProbeKey = ""
     /// 背景帧打点去重（BGHOST 行：尺寸落定/变化才记）。
     private var bgFrameSize = CGSize.zero
     /// 备忘底色变化订阅（状态栏数据自答的输入触
@@ -158,6 +161,7 @@ final class EditorHostingController: UIViewController {
             [.flexibleWidth, .flexibleHeight]
         bgView.onSettled = { [weak self] in
             self?.scheduleBandProbe()
+            self?.scheduleSeamProbe()
         }
         addChild(editorHost)
         // 托管视图背景显式 clear（根容器 fix_
@@ -185,6 +189,7 @@ final class EditorHostingController: UIViewController {
             guard let self else { return }
             self.syncBackground(editor)
             self.scheduleBandProbe()
+            self.scheduleSeamProbe()
         }
     }
 
@@ -216,6 +221,7 @@ final class EditorHostingController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         scheduleBandProbe()
+        scheduleSeamProbe()
     }
 
     /// 带区自量测调度（fix_bg_bottom_band_5 硬交
@@ -259,6 +265,7 @@ final class EditorHostingController: UIViewController {
             + "|\(Int(bgView.bounds.width))x"
             + "\(Int(bgView.bounds.height))"
             + "|\(bgView.hasVisual ? 1 : 0)"
+            + "|\(bgView.extendJunctions == nil ? 0 : 1)"
         guard key != bandProbeKey else { return }
         bandProbeKey = key
         guard let read = StatusBarPixel.bottomStrip(
@@ -310,6 +317,73 @@ final class EditorHostingController: UIViewController {
             + " covered=\(covered ? "yes" : "no")")
     }
 
+    /// 交界自量测调度（fix_bg_extreme_blur_band
+    /// 硬交付）：与带区自量测同触发链、同 0.45s
+    /// 收敛窗——延展带落定后采样两交界的纵向亮
+    /// 度剖面，把「自然伸展、不突兀」落成可测
+    /// 口径（见 runSeamProbe）。
+    private func scheduleSeamProbe() {
+        seamProbeWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.runSeamProbe()
+        }
+        seamProbeWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.45, execute: work)
+    }
+
+    /// 交界自量测本体：延展态（bgView.extend-
+    /// Junctions 在位）时对每条交界采样 ±羽化
+    /// 宽的纵向亮度剖面（StatusBarPixel.verti-
+    /// calProfile——读背景层渲染层实景、逐 pt
+    /// 行平均相对亮度），取相邻行最大阶跃记一
+    /// 行 BGSEAM；ok 判据 = 最大阶跃 ≤ BgEx-
+    /// tendPolicy.maxRowStep（阈值与羽化宽同
+    /// 在策略单点）。非延展态/剖面读不到不记
+    /// 行（无交界可判、不冒充已判）。同（fid/
+    /// 外观/尺寸/交界坐标）键只记一次，状态真
+    /// 变必新记一行。
+    private func runSeamProbe() {
+        guard let bgView, view.window != nil,
+              let junctions = bgView.extendJunctions,
+              junctions.count == 2
+        else { return }
+        let styleRaw = bgView.traitCollection
+            .userInterfaceStyle.rawValue
+        let key = "\(bgView.appliedFid ?? "-")"
+            + "|\(styleRaw)"
+            + "|\(Int(bgView.bounds.width))x"
+            + "\(Int(bgView.bounds.height))"
+            + "|\(Int(junctions[0]))/"
+            + "\(Int(junctions[1]))"
+        guard key != seamProbeKey else { return }
+        seamProbeKey = key
+        let feather = CGFloat(BgExtendPolicy.featherPt)
+        var maxStep = 0.0
+        var readAny = false
+        for y in junctions {
+            let y0 = max(0, y - feather)
+            let y1 = min(bgView.bounds.height,
+                         y + feather)
+            guard y1 - y0 >= 8,
+                  let profile = StatusBarPixel.verticalProfile(
+                        layer: bgView.layer,
+                        y0: y0, height: y1 - y0)
+            else { continue }
+            readAny = true
+            for i in 1 ..< profile.count {
+                maxStep = max(maxStep, abs(
+                    profile[i] - profile[i - 1]))
+            }
+        }
+        guard readAny else { return }
+        let ok = maxStep <= BgExtendPolicy.maxRowStep
+        DiagLog.shared.log(.info,
+            "BGSEAM maxstep="
+            + String(format: "%.3f", maxStep)
+            + " ok=\(ok ? 1 : 0)")
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         fontTraitSink = FontHub.shared
@@ -351,6 +425,7 @@ final class EditorHostingController: UIViewController {
             bgValueSink = nil
             fontTraitSink = nil
             bandProbeWork?.cancel()
+            seamProbeWork?.cancel()
             StatusBarEngine.shared.endSurface(.editor)
             onRemoved?()
         }
