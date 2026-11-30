@@ -141,4 +141,25 @@ feat_guide_refresh.md。
 
 ## 收口附注
 
-（待 tree 冒烟 / ipa / 推送后补记。）
+- **tree 冒烟**：bundle 通道同步（基点取 tree 实存尖 `4bb93bf`
+  ——0.9.82 bump 尖，delta bundle md5 `53892805` 对账一致），
+  `smoke_ios.sh` 全量终跑 **ALL GREEN**（cargo test → FFI 重建
+  → ipa 构建 → verify **961 ✓ / 0 ✗**、组 [65]–[163] ALL
+  PASS）。本版**构建门修复零笔**（五线落线时的类型面/覆盖面
+  在 tree 构建段一次通过，含 SW161 的 didSet+@Published 形
+  态——线报告预留的类型面注记就此落定）。
+- **本机对账呼应**：合流树本机 verify 951 ✓ / 6 ✗（6 红为产
+  物环境红同集）；tree 961 ✓ 的 +10 差与历版同形态（产物在
+  位时多面计数展开），组号终态 [65]–[163] 两地一致。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.83.ipa`，
+  12,825,731 B，md5 `5db2f63473025391d5f159b6dec788d0`（与
+  tree 原文件逐值一致），无 PlugIns；包内实读
+  CFBundleShortVersionString 0.9.83 / CFBundleVersion 110 /
+  MinimumOSVersion 17.0 / id com.canopies.moment。
+- **Web 腿**：本版未动——无构建、无部署，生产戳保持
+  `80fc0c1d6d`。
+- **未并入（留待 0.9.84）**：`feat/bg-image-option`（自定义背
+  景图方案 A）组版时仍在跑，按主线指令不等它；其组号/计数
+  锁对账随 0.9.84 组版台账。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端 == 本地
+  尖为准）。CI 结果以 github-mail-watch 邮件为准，未冒充已验。
