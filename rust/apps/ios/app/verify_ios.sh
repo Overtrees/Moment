@@ -20593,6 +20593,119 @@ else
 fi
 
 echo
+echo "[151] 三指提示条（fix_undo_system_ui_feedback：系统三指快捷条的自持等价提示面——三指点按呼出常驻条 + 三指滑步进后同条闪现；组号沿革：[142]–[150] 已由在飞批次预留占用（审计 PD/桥返回裁定/空态收口/孤儿回收），本组自 [151] 起编）"
+# UB151 机制普查：提示面与投递面同点同主——
+# 呈现触发（点按呼出/滑后闪现）只在 UndoSwipe-
+# Engine 的既有触发点与条本体单点；条恒单实例
+# 不叠层（在席刷新 + 世代计时 + 收起单点）；动
+# 作单源（撤销/重做只经模型漏斗、编辑动作只经
+# 响应链标准动作、条内无第二记账面）；Diag 三
+# 行（show/action/hide）与图标单源、五语新键在
+# 位。负对照见 fix_undo_system_ui_feedback.md。
+UB151OUT=$(python3 - "$DRAG" "$ICONS" <<'PYEOF'
+import json, sys
+drag = open(sys.argv[1], encoding="utf-8").read()
+icons = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+def seg(text, start, end=None):
+    i = text.find(start)
+    if i < 0: return ""
+    if end is None: return text[i:]
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+bar = seg(drag, "final class UndoGestureBar")
+eng = seg(drag, "final class UndoSwipeEngine",
+          "/// 行级注册锚点")
+fired = seg(drag, "@objc private func fired(",
+            "/// 步进后提示闪现")
+# UB151-1 提示条单点 + 三指点按识别器（条段内
+# 三指点按恰一；引擎段三指计数恒 2 不受扰）。
+if drag.count("final class UndoGestureBar") != 1:
+    problems.append("UB151-1 bar class count drift")
+if bar.count("numberOfTouchesRequired = 3") != 1 \
+        or bar.count("sv.addGestureRecognizer(t)") != 1:
+    problems.append("UB151-1 tap recognizer drift")
+if eng.count("numberOfTouchesRequired = 3") != 2:
+    problems.append("UB151-1 engine recognizers disturbed")
+# UB151-2 呈现触发与漏斗步进同点（fired 两向
+# 步进后各恰一闪现调用、闪现漏斗与点按呼出在位）。
+if fired.count("promptFlash(source: .flashUndo") != 1 \
+        or fired.count("promptFlash(source: .flashRedo") != 1:
+    problems.append("UB151-2 flash calls drift")
+if ".flash(source: source, editor: ed)" not in drag \
+        or "present(source: .tap, sticky: true)" not in bar:
+    problems.append("UB151-2 present entries missing")
+# UB151-3 单实例不叠层（在席刷新分支 + 世代计
+# 时守卫 + 收起单点）。
+if bar.count("private var barView") != 1 \
+        or "if barView != nil" not in bar \
+        or "refreshButtons()" not in bar:
+    problems.append("UB151-3 single-instance drift")
+if "generation += 1" not in bar \
+        or "self.generation == gen" not in bar \
+        or bar.count("private func dismiss(reason:") != 1:
+    problems.append("UB151-3 dismiss machinery drift")
+# UB151-4 动作单源（撤销/重做各恰一漏斗调用、
+# 编辑动作经响应链投递、条内无第二记账面）。
+if bar.count("editor?.undo()") != 1 \
+        or bar.count("editor?.redo()") != 1:
+    problems.append("UB151-4 funnel calls drift")
+if "sendAction(" not in bar \
+        or "canPerformAction(" not in bar:
+    problems.append("UB151-4 responder dispatch missing")
+for forbidden in ("performUndo(", "performRedo(",
+                  "registerUndo", "noteTextWillChange"):
+    if forbidden in bar:
+        problems.append("UB151-4 second ledger: "
+                        + forbidden)
+# UB151-5 Diag 三行各恰一 + 图标单源三值 + 锚
+# 点同点绑定（bar(for:) 调用恰二：闪现 + 锚点；
+# bind 同点恰二：引擎 + 提示条）。
+for line in ("EDIT gesture bar show src=",
+             "EDIT gesture bar action ",
+             "EDIT gesture bar hide reason="):
+    if drag.count(line) != 1:
+        problems.append("UB151-5 diag line drift: "
+                        + line)
+for ic in ('static let scissors = "scissors"',
+           'static let docOnDoc = "doc.on.doc"',
+           'static let docOnClipboard = '
+           '"doc.on.clipboard"'):
+    if ic not in icons:
+        problems.append("UB151-5 icon missing: " + ic)
+if drag.count("UndoGestureBar.bar(for: sv)") != 2 \
+        or drag.count(
+            ".bind(editor: anchor.editor)") != 2:
+    problems.append("UB151-5 wiring count drift")
+# UB151-6 五语新键（edit.cut/copy/paste 五包齐
+# 平在位——条按钮无障碍标签的单源）。
+for code in ("zh-CN", "zh-TW", "en-US",
+             "ja-JP", "ko-KR"):
+    try:
+        pack = json.load(open(
+            "../../web/lang/" + code + ".json",
+            encoding="utf-8"))
+    except Exception:
+        problems.append("UB151-6 lang unreadable: "
+                        + code)
+        continue
+    for k in ("edit.cut", "edit.copy", "edit.paste"):
+        if k not in pack:
+            problems.append("UB151-6 lang key missing: "
+                            + code + " " + k)
+if problems:
+    print("UB151 FAIL: " + "; ".join(problems))
+else:
+    print("UB151 OK")
+PYEOF
+)
+if [ "$UB151OUT" = "UB151 OK" ]; then
+  ok "UB151-1..6 提示条单点/同点触发/单实例不叠层/动作单源/Diag 三行/五语新键"
+else
+  bad "UB151 三指提示条机制漂移：$UB151OUT"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
