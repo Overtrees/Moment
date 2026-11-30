@@ -119,3 +119,49 @@ struct ImageLoadGate {
         current = nil
     }
 }
+
+/// 卡封面 URL 构成口径（fix_qq_music_cover_blur）：
+/// QQ 音乐封面升分辨率——以 Web proxy_img 的 QQ
+/// 分支为参照真值（blocks.rs：原版正则
+/// /T002R\d+x\d+/ → T002R300x300 的逐位扫描等价
+/// 实现），原生读侧旧形态只有 mzstatic 归一、独
+/// 缺此分支：Worker /meta 给 QQ 的 cover 恒为
+/// T002R300x300（2026-11-30 活探实证），卡面封
+/// 面盒 2.4:1 整宽 @3x 需求约 1080px 宽，300px
+/// 源直用即约 3.6 倍放大而糊（用户真机实报、
+/// Web 同链高清正常）。本函数与 Web 逐位同构：
+/// 主机+路径+标记全对齐才改写，尺寸段按
+/// \d+x\d+ 逐位扫描（尺寸后紧跟专辑 ID、字母
+/// 数字同形——按「首个非字母数字处截断」会吞
+/// ID 拼出 404，Web 注释同戒），不匹配原样返
+/// 回、非此形态的 URL 逐字节不变。高清变体由
+/// gtimg photo_new 按 URL 尺寸段即时缩放生成
+/// （300/500/800/1200 活探全 200 且像素属实），
+/// 无「有小图无大图」形态，故不另设加载回退
+/// （与 Web 同构造）。纯值面、宿主可测。
+enum CardCoverURL {
+    static func upgradeQQ(_ url: String) -> String {
+        guard url.contains(
+            "y.gtimg.cn/music/photo_new/T002R")
+        else { return url }
+        guard let mark = url.range(of: "T002R")
+        else { return url }
+        var i = mark.upperBound
+        let d1 = i
+        while i < url.endIndex,
+              url[i].isASCII && url[i].isNumber {
+            i = url.index(after: i)
+        }
+        guard i > d1, i < url.endIndex,
+              url[i] == "x" else { return url }
+        var j = url.index(after: i)
+        let d2 = j
+        while j < url.endIndex,
+              url[j].isASCII && url[j].isNumber {
+            j = url.index(after: j)
+        }
+        guard j > d2 else { return url }
+        return String(url[..<mark.lowerBound])
+            + "T002R800x800" + String(url[j...])
+    }
+}

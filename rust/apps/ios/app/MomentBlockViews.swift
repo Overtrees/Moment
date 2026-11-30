@@ -495,7 +495,14 @@ struct CardBlockView: View {
         let c = (meta["cover"] as? String)
             ?? (meta["image"] as? String) ?? ""
         if c.hasPrefix("data:") { return c }
-        let u = EditorModel.extractCardURL(c) ?? ""
+        let raw = EditorModel.extractCardURL(c) ?? ""
+        // QQ 音乐封面升分辨率（Web proxy_img 同口
+        // 径、构成单点 CardCoverURL.upgradeQQ）：
+        // /meta 回的 T002R300x300 直用在 2.4:1 整
+        // 宽封面盒上约 3.6 倍放大而糊，尺寸段升
+        // 800 与 Web 逐字节同果（fix_qq_music_
+        // cover_blur）；非 QQ 形态逐字节不变。
+        let u = CardCoverURL.upgradeQQ(raw)
         // mzstatic 封面归一（Web proxy_img 同口径）：
         // Apple 的 og 图是带大面积透明留白的画布、艺
         // 术图只占中心一小块（他平台为紧图、独 Apple
