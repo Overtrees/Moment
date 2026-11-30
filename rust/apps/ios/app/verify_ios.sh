@@ -22636,6 +22636,125 @@ if grep -q 'own_attachment' "$BSCEN" \
 else
   bad "SH172-4 GC 语义断言面漂移"
 fi
+echo "[173] 实况活动全链排查收口（fix_live_activity_chain_audit：用户 2026-11-30 全链复核——调度/内容/生命周期三环逐环对账设计真值（impl_ios_entitlements_liveops §五 + LA165 调度改判）；查实两缺口本批根治：① 设计 §5.5 relevanceScore 50 三处 ActivityContent 全漏写（内容整体替换口径下漏写即回落 0）→ 常量单点 + start/update/end 同值写入；② 系统侧结束（用户划掉/系统回收）全仓无观察面、账面恒假（更新打空靶、驻留 live= 误报、桥活动被划掉后只 refresh 空靶不再现）→ activityStateUpdates 观察 + reconcileSystemEnded 收敛单点 + 调度纯核心 externalEnded 清账；组号沿革：本线自编 [173] LA173，0.9.87 组版三线（BG/FC/极端延展）已先行占用 [173] 起组号，本组随其后组版按合流序顺延、锁值/判据一字不动）"
+# LA173-1 系统侧结束调度行为表驱动：Moment
+# LiveActivity.swift 与内嵌断言体以宿主 swiftc
+# 编译运行——externalEnded 在位清账（返 true、
+# 在飞保留、收尾照常、无幻影 end/不落窗）、
+# 被划掉后新工作重新 start 且静默窗收口照
+# 常、窗内被收走清窗；负对照：从未在位时
+# externalEnded 恒 false 且状态零变化（自家
+# end 的状态回声不重复记账）。变异负对照
+# （externalEnded 空转）实测恰红 6 条（本线
+# 报告 §五）。
+LA173D=$(mktemp -d)
+cat > "$LA173D/main.swift" <<'LAEOF'
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+let t0 = Date(timeIntervalSince1970: 2_000_000)
+
+var idle = BridgeLiveScheduler()
+check(idle.externalEnded() == false,
+      "external end when inactive is false")
+check(!idle.active && idle.inFlight == 0
+      && idle.lastWorkEndAt == nil,
+      "inactive state untouched")
+
+var s = BridgeLiveScheduler()
+check(s.workBegan(label: "scenarios_run")
+      == .start(trigger: "scenarios_run"),
+      "work starts")
+check(s.workBegan(label: "scenario:gc")
+      == .refresh(label: "scenario:gc"),
+      "overlap refreshes")
+check(s.externalEnded() == true,
+      "external end reports was-active")
+check(!s.active && s.inFlight == 2,
+      "active cleared, in-flight preserved")
+check(s.workEnded(now: t0) == .none,
+      "ended still bookkeeps")
+check(s.workEnded(now: t0) == .none
+      && s.lastWorkEndAt == nil,
+      "no window after external end")
+check(s.tick(now: t0.addingTimeInterval(3600))
+      == .none, "no phantom end from tick")
+
+check(s.workBegan(label: "app_state")
+      == .start(trigger: "app_state"),
+      "next work re-starts after external end")
+_ = s.workEnded(now: t0)
+check(s.tick(now: t0.addingTimeInterval(5.0))
+      == .end(reason: .idleTimeout),
+      "idle end still works after re-start")
+
+var w = BridgeLiveScheduler()
+_ = w.workBegan(label: "diag_tail")
+_ = w.workEnded(now: t0)
+check(w.externalEnded() == true,
+      "external end inside window")
+check(w.tick(now: t0.addingTimeInterval(60))
+      == .none, "window cleared, tick none")
+check(w.sessionEnded() == .none,
+      "session end after external is none")
+
+if failures == 0 {
+    print("LIVE_EXT_PASS")
+} else {
+    print("LIVE_EXT_FAIL \(failures)")
+    exit(1)
+}
+LAEOF
+SWIFTC173=""
+for c173 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c173" ] && [ -x "$c173" ]; then
+    SWIFTC173="$c173"; break
+  fi
+done
+if [ -n "$SWIFTC173" ] \
+   && "$SWIFTC173" -O -o "$LA173D/ext_test" \
+        "$LACT" "$LA173D/main.swift" 2>"$LA173D/err.log" \
+   && [ "$("$LA173D/ext_test" 2>/dev/null)" = "LIVE_EXT_PASS" ]; then
+  ok "LA173-1 系统侧结束调度表驱动全过（清账/在飞保留/无幻影 end/再 start/负对照）"
+else
+  bad "LA173-1 系统侧结束调度表驱动失败（swiftc=$SWIFTC173，详见编译/运行输出）"
+  sed 's/^/    LA173-1: /' "$LA173D/err.log" | head -5
+  "$LA173D/ext_test" 2>/dev/null | sed 's/^/    LA173-1: /' | head -5
+fi
+rm -rf "$LA173D"
+# LA173-2 系统侧结束接线锁：状态观察恰一处
+# （activityStateUpdates）、收敛单点定义一 +
+# 调用二（观察回调 + 主线程兜底转发）、纯核
+# 心 externalEnded 定义一 + 壳层调用一、
+# reason=system 行在位。
+if [ "$(grep -c 'activityStateUpdates' "$LIVEOPS")" = 1 ] \
+   && [ "$(grep -c 'reconcileSystemEnded' "$LIVEOPS")" = 3 ] \
+   && [ "$(grep -c 'func externalEnded' "$LACT")" = 1 ] \
+   && [ "$(grep -c 'bridgeScheduler.externalEnded()' "$LIVEOPS")" = 1 ] \
+   && has 'BRIDGE live end reason=system' "$LIVEOPS"; then
+  ok "LA173-2 系统侧结束观察 + 收敛单点 + 调度清账接线"
+else
+  bad "LA173-2 系统侧结束接线漂移（activityStateUpdates=$(grep -c 'activityStateUpdates' "$LIVEOPS") reconcile=$(grep -c 'reconcileSystemEnded' "$LIVEOPS"))"
+fi
+# LA173-3 relevanceScore 定值锁（设计 §5.5）：
+# 常量单点 50 恰一、三处 ActivityContent 同
+# 值写入恰三（start/update/end——漏一处即在
+# 内容整体替换下回落 0，本线变异负对照实测
+# 摘一处恰红，见报告 §五）。
+if [ "$(grep -c 'static let relevanceScore: Double = 50' "$LIVEOPS")" = 1 ] \
+   && [ "$(grep -c 'Self.relevanceScore' "$LIVEOPS")" = 3 ]; then
+  ok "LA173-3 relevanceScore 50 单点 + 三处同值写入"
+else
+  bad "LA173-3 relevanceScore 写入漂移（常量=$(grep -c 'static let relevanceScore' "$LIVEOPS") 写入=$(grep -c 'Self.relevanceScore' "$LIVEOPS"))"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173])"; else echo "FAIL"; exit 1; fi
