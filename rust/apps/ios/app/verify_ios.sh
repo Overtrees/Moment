@@ -18608,7 +18608,86 @@ else
 fi
 
 echo
+echo "[145] 性能/数据四性审计 F4（audit_perf_data_20261130 D-8：图片失败闸门级复位 + 图片页失败面点按重试）"
+# PD145-1：闸门复位单点 + loader.retry 接线
+#   （段内含 resetForRetry 调用与失败态先落）。
+# PD145-2：闸门复位行为表驱动（宿主 swiftc
+#   编译纯核心实跑：同键 skip → 复位 → 同键
+#   回 .start → 再 skip；复位不扰键变语义）。
+# PD145-3：图片页失败面消费（loader.retry
+#   调用 + media.retry 文案在位）。
+RT145=$(awk '/func retry\(fileId: String\?, urlString: String\?,/,/^    }/' "$MDEC")
+if [ "$(grep -cF 'mutating func resetForRetry()' "$IMGCORE")" = 1 ] \
+   && echo "$RT145" | grep -qF 'gate.resetForRetry()' \
+   && echo "$RT145" | grep -qF 'failed = false'; then
+  ok "PD145-1 闸门复位单点 + loader.retry 接线（复位 + 失败态先落）"
+else
+  bad "PD145-1 闸门复位/loader.retry 接线漂移"
+fi
+PD145D=$(mktemp -d)
+cat > "$PD145D/main.swift" <<'PDEOF'
+// 闸门复位行为表驱动（audit_perf_data F4）。
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+
+var g = ImageLoadGate()
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .start, "first start")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .skip, "same skip (pre-reset)")
+g.resetForRetry()
+check(g.currentKey == nil, "reset clears key")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .start, "same key start after reset")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .skip, "same skip after re-offer")
+g.resetForRetry()
+check(g.offer(fileId: "att-b", urlString: nil)
+        == .start, "other key start after reset")
+check(g.offer(fileId: "att-a", urlString: nil)
+        == .reload, "key swap still reload")
+
+if failures == 0 {
+    print("IMGLOAD_GATE_RESET_PASS")
+} else {
+    print("IMGLOAD_GATE_RESET_FAIL \(failures)")
+}
+PDEOF
+SWIFTC145=""
+for c145 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c145" ] && [ -x "$c145" ]; then
+    SWIFTC145="$c145"; break
+  fi
+done
+if [ -n "$SWIFTC145" ] \
+   && "$SWIFTC145" -O -o "$PD145D/gate_test" \
+        "$IMGCORE" "$PD145D/main.swift" 2>"$PD145D/err.log" \
+   && [ "$("$PD145D/gate_test" 2>/dev/null)" = "IMGLOAD_GATE_RESET_PASS" ]; then
+  ok "PD145-2 闸门复位行为表驱动全过（skip→复位→start 语义）"
+else
+  bad "PD145-2 闸门复位行为表驱动失败（swiftc=$SWIFTC145）"
+  sed 's/^/    PD145-2: /' "$PD145D/err.log" | head -5
+  "$PD145D/gate_test" 2>/dev/null | sed 's/^/    PD145-2: /' | head -5
+fi
+rm -rf "$PD145D"
+if [ "$(grep -cF 'loader.retry(' "$IPAGE")" = 1 ] \
+   && [ "$(grep -cF 'Lang.t("media.retry")' "$IPAGE")" = 1 ]; then
+  ok "PD145-3 图片页失败面点按重试（loader.retry + media.retry 文案）"
+else
+  bad "PD145-3 图片页失败面重试消费缺失"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145])"; else echo "FAIL"; exit 1; fi

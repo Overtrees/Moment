@@ -105,4 +105,17 @@ struct ImageLoadGate {
         current = key
         return .reload
     }
+
+    /// 失败重试复位（audit_perf_data_20261130
+    /// D-8）：同键恒 .skip 的另一面是失败永不
+    /// 复位——loader 存活期内一次失败即终局，
+    /// 朴素重调 load 只会被 .skip 挡回。显式重
+    /// 试（失败面点按）经本复位清当前键，下次
+    /// offer 回 .start 全程重走；键本身不变、
+    /// 不绕代际守卫（loader 侧 serial 推进在
+    /// load 本体）。自动重试不在此列（滚动重
+    /// 入放大面，视频 D-3 已定案否决）。
+    mutating func resetForRetry() {
+        current = nil
+    }
 }

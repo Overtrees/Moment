@@ -95,11 +95,30 @@ struct ImagePageView: View {
                             .frame(maxWidth: .infinity,
                                    maxHeight: .infinity)
                     } else if loader.failed {
-                        Text(Lang.t("imgpage.load_failed"))
-                            .font(FontFactory.font(size: f17, weight: .regular))
-                            .foregroundStyle(T.textSecondary)
-                            .frame(maxWidth: .infinity,
-                                   maxHeight: .infinity)
+                        // 失败面点按重试（audit_
+                        // perf_data_20261130 D-8）：
+                        // 旧形态只有静态文案、重进
+                        // 页面外无恢复路（且同键闸
+                        // 门恒 .skip、重调 load 无
+                        // 效）；重试经 loader.retry
+                        // 的闸门复位单点全程重走。
+                        VStack(spacing: 10) {
+                            Text(Lang.t("imgpage.load_failed"))
+                                .font(FontFactory.font(size: f17, weight: .regular))
+                                .foregroundStyle(T.textSecondary)
+                            Button {
+                                loader.retry(
+                                    fileId: fileId,
+                                    urlString: urlString,
+                                    library: library)
+                            } label: {
+                                Text(Lang.t("media.retry"))
+                                    .font(FontFactory.font(size: f17, weight: .regular))
+                                    .foregroundStyle(T.accent)
+                            }
+                        }
+                        .frame(maxWidth: .infinity,
+                               maxHeight: .infinity)
                     } else {
                         ProgressView()
                             .frame(maxWidth: .infinity,
