@@ -18932,7 +18932,130 @@ else
 fi
 
 echo
+echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_gate，用户 2026-11-30 裁定审计登记项 D-7：标题坞头像换图纳入加图门禁——常态点按不开选图器、长按进编辑态才可换；头像面零引导文案；手势页补头像长按条）"
+# AV139-1 门禁分流单点：avatarButton 段内
+#   isCardEditing(avatarEditId) 守卫前置于两
+#   换图面赋值、gated Diag 在位；换图面赋值
+#   全文件计数恒定（选择面 1 = 头像钮、选图
+#   面 2 = 头像钮 + 选择框「更换」项）。
+# AV139-2 状态机同点：哨兵 id 单点定义、
+#   enterAvatarEdit 写同一 cardEditBlockId、
+#   isCardEditing 定义恰一、收尾时戳判定 +
+#   exitCardEdit 退场清戳在位。
+# AV139-3 长按口径与呈现：头像长按 0.48 与
+#   DragPressEngine 拾起时长同值；编辑态蓝
+#   环走 EditStroke(36)、由同一谓词第二读点
+#   守（段内 isCardEditing 恰 2 读）。
+# AV139-4 头像面零引导文案：avatarButton
+#   段内无 Lang.t 消费、无 edit_add_hint。
+# AV139-5 手势页条目：GesturesView rows 内
+#   头像条在位（图标走 Icons 单源）、序位在
+#   长按拖拽条之后/斜杠条之前（相邻成组）。
+# AV139-6 五语 parity：五包 JSON 均含
+#   gestures.avatar_name/desc、非空、键总
+#   数五包齐平。
+AV139OUT=$(python3 - "$EVIEW" "$EMODEL" "$SETVIEWS" "$ICONS" "$DRAG" <<'PYEOF'
+import sys, os, json
+eview = open(sys.argv[1], encoding="utf-8").read()
+emodel = open(sys.argv[2], encoding="utf-8").read()
+settings = open(sys.argv[3], encoding="utf-8").read()
+icons = open(sys.argv[4], encoding="utf-8").read()
+drag = open(sys.argv[5], encoding="utf-8").read()
+problems = []
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+ab = seg(eview, "private var avatarButton",
+         "private func titleCapsule")
+if not ab:
+    problems.append("AV139-1 avatarButton missing")
+else:
+    gi = ab.find("guard editor.isCardEditing(")
+    ai = ab.find("ui.showAvatarChoice = true")
+    if gi < 0 or "EditorModel.avatarEditId" not in ab \
+            or ai < 0 or gi > ai:
+        problems.append("AV139-1 gate guard missing/misordered")
+    if "EDIT avatar tap gated" not in ab:
+        problems.append("AV139-1 gated diag missing")
+    if "editor.avatarTapIsEnterTail()" not in ab \
+            or "EDIT avatar tap enter-tail" not in ab:
+        problems.append("AV139-2 enter-tail branch missing")
+    if ".onLongPressGesture(minimumDuration: 0.48)" not in ab \
+            or "editor.enterAvatarEdit()" not in ab:
+        problems.append("AV139-3 longpress entry missing")
+    if "EditStroke(faceRadius: 36)" not in ab:
+        problems.append("AV139-3 edit stroke missing")
+    if ab.count("editor.isCardEditing(") != 2:
+        problems.append("AV139-3 predicate reads != 2")
+    if "Lang.t(" in ab or "edit_add_hint" in ab:
+        problems.append("AV139-4 hint copy on avatar face")
+if eview.count("ui.showAvatarChoice = true") != 1 \
+        or eview.count("ui.showAvatarPicker = true") != 2:
+    problems.append("AV139-1 picker surface count drift")
+if 'static let avatarEditId = "__avatar__"' not in emodel:
+    problems.append("AV139-2 sentinel missing")
+ea = seg(emodel, "func enterAvatarEdit()",
+         "func avatarTapIsEnterTail()")
+if "cardEditBlockId = Self.avatarEditId" not in ea \
+        or "avatarEditEnteredAt = Date()" not in ea:
+    problems.append("AV139-2 enterAvatarEdit drift")
+if emodel.count("func isCardEditing(") != 1:
+    problems.append("AV139-2 predicate not single")
+ex = seg(emodel, "func exitCardEdit(via: String)",
+         "// 图库选图")
+if "id == Self.avatarEditId" not in ex \
+        or "avatarEditEnteredAt = nil" not in ex:
+    problems.append("AV139-2 exit clear missing")
+if "minimumPressDuration = 0.48" not in drag:
+    problems.append("AV139-3 drag duration source drift")
+gv = seg(settings, "struct GesturesView",
+         "// ── 天气页")
+ia = gv.find('Lang.t("gestures.avatar_name")')
+il = gv.find('Lang.t("gestures.longpress_name")')
+is_ = gv.find('Lang.t("gestures.slash_name")')
+if ia < 0 or 'Lang.t("gestures.avatar_desc")' not in gv \
+        or "Icons.personCropCircle" not in gv:
+    problems.append("AV139-5 gestures avatar row missing")
+elif not (il >= 0 and is_ >= 0 and il < ia < is_):
+    problems.append("AV139-5 row order drift")
+if 'static let personCropCircle = "person.crop.circle"' \
+        not in icons:
+    problems.append("AV139-5 icon source missing")
+langdir = os.path.join(os.getcwd(), "..", "..",
+                       "web", "lang")
+counts = []
+for name in ("zh-CN", "zh-TW", "en-US", "ja-JP",
+             "ko-KR"):
+    try:
+        pack = json.load(open(os.path.join(
+            langdir, name + ".json"), encoding="utf-8"))
+    except Exception:
+        problems.append("AV139-6 lang unreadable " + name)
+        continue
+    counts.append(len(pack))
+    for k in ("gestures.avatar_name",
+              "gestures.avatar_desc"):
+        if not pack.get(k):
+            problems.append("AV139-6 key missing "
+                            + name + " " + k)
+if len(set(counts)) > 1:
+    problems.append("AV139-6 key count mismatch")
+if problems:
+    print("AV139 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AV139 OK")
+PYEOF
+)
+if [ "$AV139OUT" = "AV139 OK" ]; then
+  ok "AV139-1..6 头像门禁分流单点 + 状态机同点/收尾时戳 + 长按 0.48 同值/蓝环 + 头像面零文案 + 手势页头像条序位 + 五语 parity"
+else
+  bad "AV139 头像门禁机制漂移：$AV139OUT"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139])"; else echo "FAIL"; exit 1; fi

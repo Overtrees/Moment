@@ -187,6 +187,8 @@
   "gestures.swipe_desc": "Swipe left on a note in the list to pin or delete it. Deletes can be undone within 8 seconds",
   "gestures.longpress_name": "Long-press drag",
   "gestures.longpress_desc": "In the editor, long-press a block for about half a second to pick it up and drag to reorder. Long-pressing a block you are editing selects text instead",
+  "gestures.avatar_name": "Long-press to change avatar",
+  "gestures.avatar_desc": "In the editor, long-press the title avatar for about half a second to enter edit mode, then tap the avatar to change it or restore the default",
   "gestures.slash_name": "Slash commands",
   "gestures.slash_desc": "Type / in an empty paragraph to insert headings, to-dos, images, cards and more",
   "gestures.columns_name": "Two columns",

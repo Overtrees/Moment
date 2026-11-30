@@ -100,4 +100,5 @@ enum Icons {
     static let archivebox = "archivebox"
     static let handDraw = "hand.draw"
     static let handTap = "hand.tap"
+    static let personCropCircle = "person.crop.circle"
 }

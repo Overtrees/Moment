@@ -3016,10 +3016,32 @@ private func titlePrefixWidths(
 }
 
 /// 标题坞头像钮（两态共用，Web .editor-avatar-button
-/// 口径）：72 圆、本篇头像、点按换图——有自定义头像
-/// 时先出选择、无则直接选图。
+/// 形态）：72 圆、本篇头像。换图走加图门禁（用户
+/// 2026-11-30 裁定 D-7，与图片类卡块同规）：常态
+/// 点按不开选图器；长按（0.48s，与 DragPressEngine
+/// 拾起时长同值、最大位移默认 10 同口径）经
+/// enterAvatarEdit 进编辑态（蓝环同卡 EditStroke），
+/// 编辑态内点按才换图——有自定义头像时先出选择、
+/// 无则直接选图。头像面不设引导文案（与卡块空态
+/// 文案口径有意分叉，裁定单点登记于此）。
 private var avatarButton: some View {
     Button {
+        // 门禁分流（与卡块同一谓词单点）：非编辑
+        // 态点按只记行不开任何换图面，防误触。
+        guard editor.isCardEditing(
+            EditorModel.avatarEditId) else {
+            DiagLog.shared.log(.info,
+                "EDIT avatar tap gated \(editor.item.id)")
+            return
+        }
+        // 进入长按的收尾抬手不算一次点按（模型时
+        // 戳单点判定，不押手势仲裁次序）。
+        if editor.avatarTapIsEnterTail() {
+            DiagLog.shared.log(.info,
+                "EDIT avatar tap enter-tail "
+                + "\(editor.item.id)")
+            return
+        }
         if editor.library.avatarDataURL(
             for: editor.item.id) != nil {
             ui.showAvatarChoice = true
@@ -3032,6 +3054,15 @@ private var avatarButton: some View {
                    library: editor.library)
     }
     .buttonStyle(.plain)
+    .onLongPressGesture(minimumDuration: 0.48) {
+        editor.enterAvatarEdit()
+    }
+    .overlay {
+        if editor.isCardEditing(
+            EditorModel.avatarEditId) {
+            EditStroke(faceRadius: 36)
+        }
+    }
 }
 
 private func titleCapsule(compact: Bool) -> some View {
