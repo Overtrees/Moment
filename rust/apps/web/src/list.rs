@@ -1541,13 +1541,16 @@ pub(crate) fn NewCard(
     weather: Option<crate::weather::WeatherData>,
 ) -> Element {
     let weather_el = weather.as_ref().map(|w| {
-        let city = crate::weather::to_cn(&w.city);
-        let city_line = if w.condition.is_empty() {
+        // 呈现本地化（G-5）：城市名/状况文本经
+        // WeatherData 呈现单点按当前语言解析。
+        let city = w.display_city();
+        let condition = w.display_condition();
+        let city_line = if condition.is_empty() {
             city
         } else if city.is_empty() {
-            w.condition.clone()
+            condition
         } else {
-            format!("{city} {}", w.condition)
+            format!("{city} {condition}")
         };
         rsx! {
             div { class: "newcard-weather",

@@ -2485,6 +2485,195 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§40 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 落地；原生侧同锁为 verify_ios [140]）"
+# §40-1：双端 skycon→状况键映射表恒等（Web
+#   caiyun_condition_key 与原生 condKey 逐码对
+#   账且与规范表全等：22 码 → 20 键）。
+# §40-2：五语包 weather.cond.* 20 键齐备、无占
+#   位符；zh-CN/zh-TW 值锚。
+# §40-3：状况中文硬编码零残留（旧 caiyun_
+#   condition 退役 + 旧状况词字面量零残留）。
+# §40-4：取数/呈现接线（和风 now/geo 两请求
+#   lang 参数、compose_city 合成、display_city
+#   中文门、list.rs 渲染走呈现单点）。
+# §40-5：缓存 v7（CACHE_VERSION=7、写端
+#   condKey/lang、读端 lang 守卫）。
+python3 - "$WEB" <<'PYEOF'
+import sys, os, re, json
+WEB = sys.argv[1]
+fail = False
+
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §40 " + msg)
+
+def read(p):
+    with open(os.path.join(WEB, p), encoding="utf-8") as f:
+        return f.read()
+
+def read_abs(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+weather = read("src/weather.rs")
+listing = read("src/list.rs")
+swift = read_abs(os.path.join(
+    WEB, "..", "ios", "app", "MomentWeather.swift"))
+
+CANON = {
+    "CLEAR_DAY": "weather.cond.clear",
+    "CLEAR_NIGHT": "weather.cond.clear",
+    "PARTLY_CLOUDY_DAY": "weather.cond.partly_cloudy",
+    "PARTLY_CLOUDY_NIGHT": "weather.cond.partly_cloudy",
+    "CLOUDY": "weather.cond.cloudy",
+    "LIGHT_RAIN": "weather.cond.light_rain",
+    "MODERATE_RAIN": "weather.cond.moderate_rain",
+    "HEAVY_RAIN": "weather.cond.heavy_rain",
+    "STORM_RAIN": "weather.cond.storm_rain",
+    "THUNDER_SHOWER": "weather.cond.thunder_shower",
+    "SLEET": "weather.cond.sleet",
+    "LIGHT_SNOW": "weather.cond.light_snow",
+    "MODERATE_SNOW": "weather.cond.moderate_snow",
+    "HEAVY_SNOW": "weather.cond.heavy_snow",
+    "STORM_SNOW": "weather.cond.storm_snow",
+    "HAIL": "weather.cond.hail",
+    "LIGHT_HAZE": "weather.cond.light_haze",
+    "MODERATE_HAZE": "weather.cond.moderate_haze",
+    "HEAVY_HAZE": "weather.cond.heavy_haze",
+    "FOG": "weather.cond.fog",
+    "DUST": "weather.cond.dust",
+    "WIND": "weather.cond.wind",
+}
+rs = {}
+for line in seg(weather, "fn caiyun_condition_key").splitlines():
+    m = re.search(r'^(.+?)\s*=>\s*"(weather\.cond\.[a-z_]+)",?$',
+                  line.strip())
+    if m:
+        for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
+            rs[code] = m.group(2)
+if rs != CANON:
+    bad("§40-1 rust caiyun_condition_key table mismatch")
+sw = {}
+for m in re.finditer(
+        r'case ([^:]+):\s*return "(weather\.cond\.[a-z_]+)"',
+        seg(swift, "func condKey")):
+    for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
+        sw[code] = m.group(2)
+if sw != CANON:
+    bad("§40-1 swift condKey table mismatch")
+
+ZH = {
+    "weather.cond.clear": "晴",
+    "weather.cond.partly_cloudy": "多云",
+    "weather.cond.cloudy": "阴",
+    "weather.cond.light_rain": "小雨",
+    "weather.cond.moderate_rain": "中雨",
+    "weather.cond.heavy_rain": "大雨",
+    "weather.cond.storm_rain": "暴雨",
+    "weather.cond.thunder_shower": "雷阵雨",
+    "weather.cond.sleet": "雨夹雪",
+    "weather.cond.light_snow": "小雪",
+    "weather.cond.moderate_snow": "中雪",
+    "weather.cond.heavy_snow": "大雪",
+    "weather.cond.storm_snow": "暴雪",
+    "weather.cond.hail": "冰雹",
+    "weather.cond.light_haze": "薄雾",
+    "weather.cond.moderate_haze": "中度雾",
+    "weather.cond.heavy_haze": "浓雾",
+    "weather.cond.fog": "雾",
+    "weather.cond.dust": "沙尘",
+    "weather.cond.wind": "大风",
+}
+ZHT = {
+    "weather.cond.clear": "晴",
+    "weather.cond.partly_cloudy": "多雲",
+    "weather.cond.cloudy": "陰",
+    "weather.cond.light_rain": "小雨",
+    "weather.cond.moderate_rain": "中雨",
+    "weather.cond.heavy_rain": "大雨",
+    "weather.cond.storm_rain": "暴雨",
+    "weather.cond.thunder_shower": "雷陣雨",
+    "weather.cond.sleet": "雨夾雪",
+    "weather.cond.light_snow": "小雪",
+    "weather.cond.moderate_snow": "中雪",
+    "weather.cond.heavy_snow": "大雪",
+    "weather.cond.storm_snow": "暴雪",
+    "weather.cond.hail": "冰雹",
+    "weather.cond.light_haze": "薄霧",
+    "weather.cond.moderate_haze": "中度霧",
+    "weather.cond.heavy_haze": "濃霧",
+    "weather.cond.fog": "霧",
+    "weather.cond.dust": "沙塵",
+    "weather.cond.wind": "大風",
+}
+KEYS = sorted(set(CANON.values()))
+for c in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    pack = json.loads(read(f"lang/{c}.json"))
+    for k in KEYS:
+        v = pack.get(k)
+        if not v or "{" in v or "}" in v:
+            bad(f"§40-2 {c} {k} missing/placeholder")
+    anchor = ZH if c == "zh-CN" else ZHT if c == "zh-TW" else {}
+    for k, want in anchor.items():
+        if pack.get(k) != want:
+            bad(f"§40-2 {c} {k} value drift")
+
+if re.search(r"fn caiyun_condition\s*\(", weather):
+    bad("§40-3 legacy caiyun_condition residue")
+# 旧状况词不得再以字符串字面量出现于本文件任何
+# 位置（to_cn 是城名表、不含状况词；内嵌 JS 串
+# 使泛字面量扫描不可靠，故按词面精确查）。
+for w in ZH.values():
+    if f'"{w}"' in weather:
+        bad(f"§40-3 legacy condition literal residue: {w}")
+        break
+
+if weather.count("&lang={}") != 2 or "fn qweather_lang()" not in weather:
+    bad("§40-4 qweather lang wiring missing")
+if "city = compose_city(adm2, name);" not in weather:
+    bad("§40-4 compose_city call missing")
+disp = seg(weather, "pub fn display_city")
+if 'starts_with("zh")' not in disp:
+    bad("§40-4 display_city zh gate missing")
+if "w.display_city()" not in listing or \
+        "w.display_condition()" not in listing:
+    bad("§40-4 list.rs render not on display points")
+if "to_cn(&w.city)" in listing:
+    bad("§40-4 list.rs legacy to_cn render residue")
+
+flat = re.sub(r"\s+", "", weather)
+if "const CACHE_VERSION: i64 = 7;" not in weather:
+    bad("§40-5 CACHE_VERSION != 7")
+if '"condKey": w.cond_key' not in weather or \
+        '"lang": crate::i18n::current()' not in weather:
+    bad("§40-5 cache_set condKey/lang missing")
+if 'd.get("lang")' not in seg(weather, "pub fn cached"):
+    bad("§40-5 cached() lang guard missing")
+
+if not fail:
+    print("✓ §40 双端 skycon→状况键同表 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/compose 接线 + 呈现单点 + 缓存 v7 语言守卫")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

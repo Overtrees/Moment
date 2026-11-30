@@ -24,6 +24,10 @@ ja-JP:slash.italic
 ja-JP:slash.quote
 ja-JP:slash.recent
 ja-JP:slash.recent_pill
+ja-JP:weather.cond.heavy_rain
+ja-JP:weather.cond.heavy_snow
+ja-JP:weather.cond.light_rain
+ja-JP:weather.cond.light_snow
 zh-TW:action.cancel
 zh-TW:action.unpin
 zh-TW:app.title
@@ -73,11 +77,11 @@ zh-TW:settings.font_max_label
 zh-TW:settings.font_medium
 zh-TW:settings.font_min_label
 zh-TW:settings.font_size
+zh-TW:settings.font_small
 zh-TW:settings.font_step_m
 zh-TW:settings.font_step_xl
 zh-TW:settings.font_step_xs
 zh-TW:settings.font_step_xxxl
-zh-TW:settings.font_small
 zh-TW:settings.tips
 zh-TW:settings.version
 zh-TW:slash.bold
@@ -92,3 +96,13 @@ zh-TW:slash.recent
 zh-TW:slash.recent_pill
 zh-TW:time.am
 zh-TW:time.pm
+zh-TW:weather.cond.clear
+zh-TW:weather.cond.hail
+zh-TW:weather.cond.heavy_rain
+zh-TW:weather.cond.heavy_snow
+zh-TW:weather.cond.light_rain
+zh-TW:weather.cond.light_snow
+zh-TW:weather.cond.moderate_rain
+zh-TW:weather.cond.moderate_snow
+zh-TW:weather.cond.storm_rain
+zh-TW:weather.cond.storm_snow

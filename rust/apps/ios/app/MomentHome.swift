@@ -3042,7 +3042,7 @@ struct ListView: View {
                             .font(.system(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
                         Spacer()
-                        Text([w.city, w.text]
+                        Text([w.city, w.displayText]
                             .filter { !$0.isEmpty }
                             .joined(separator: " "))
                             .font(FontFactory.font(size: f12, weight: .regular))
@@ -3393,7 +3393,7 @@ struct ListView: View {
                                 weight: .bold))
                             .tracking(-0.5)
                             .foregroundStyle(T.textMain)
-                        Text([w.city, w.text]
+                        Text([w.city, w.displayText]
                             .filter { !$0.isEmpty }
                             .joined(separator: " "))
                             .font(FontFactory.font(size: f12, weight: .regular))
