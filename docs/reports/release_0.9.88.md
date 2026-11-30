@@ -185,4 +185,24 @@ docs/reports/feat_bg_image_option.md 引用主仓不存在
 
 ## 收口附注
 
-（待 tree 冒烟 / ipa / 推送后补记。）
+- **tree 冒烟 ALL GREEN**（2026-11-30，tree 克隆对组版
+  尖 `62f273ba` 实跑 smoke_ios.sh 全量）：cargo test
+  --workspace **312 passed / 0 failed**（tree 复跑实
+  测；§二预期 302 的口径更正——三线确零 Rust 改动，
+  但基线 main 已含 Web 回收页线合流笔 `5037213b` 带
+  入的 Rust 测试增量，302→312 为基线差、非本版增
+  量）；verify_ios **1017 ✓ / 0 ✗**，组 **[65]–[177]
+  ALL PASS**——[175] BA175 五锁、[176] MR176 六锁
+  （顺延改判）、[177] LA177 三锁（顺延改判）在类型
+  级构建下全绿；判数与 §二对账预期（1003 基线 + 14
+  新判）逐值一致。
+- **ipa**：13,016,932 B，md5
+  `1bdb56faf9dca459df543a64e115cbea`，无 PlugIns；包
+  内实读 0.9.88 / build 115 / com.canopies.moment /
+  MinimumOSVersion 17.0。已落
+  `~/workspace/your_files/Moment-0.9.88.ipa`（拉取后
+  与 tree 原件 md5 双向一致）。
+- **合流与推送**：合流笔 `f6239e5f` 入 main；文档门
+  禁尾巴独立一笔 `f225738c`（eval 评估报告补入，
+  见 §四）；本附注笔后随 main 推送、ls-remote 核一
+  致（推送实绩由组版线回报主线为准）。
