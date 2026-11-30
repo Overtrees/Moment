@@ -107,7 +107,7 @@ fn native_backup_full_pipeline() {
     let src_entries = zip_entries(&src);
 
     let mut store = Store::open_in_memory().unwrap();
-    let stats = store.import_backup(&src).unwrap();
+    let (stats, _mig) = store.import_backup(&src).unwrap();
     assert_eq!(stats.memos, 2);
     assert_eq!(stats.attachments, 2);
     assert_eq!(store.memo_count().unwrap(), 2);

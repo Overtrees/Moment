@@ -2485,6 +2485,107 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§40 性能/数据四性审计 F8（audit_perf_data_20261130：纪元/has_library 戳记随 sync/replace 同事务落盘，提交后补盖两笔退役）"
+python3 - "$ROOT" <<'PYEOF'
+import sys, os
+root = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §40 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(root, p), encoding="utf-8").read()
+
+def seg(text, start, end):
+    i = text.find(start)
+    j = text.find(end, i + 1) if i >= 0 else -1
+    return text[i:j] if i >= 0 and j > i else ""
+
+wk = read("rust/apps/storage-worker/src/lib.rs")
+s1 = seg(wk, "fn cmd_save_sync", "fn cmd_import_library")
+if '("has_library", "1")' not in s1 or "LIBRARY_EPOCH_KEY, LIBRARY_EPOCH" not in s1:
+    bad("cmd_save_sync 未随 sync 同笔盖戳")
+if "set_meta(" in s1:
+    bad("cmd_save_sync 仍有提交后 set_meta 补盖残留")
+s2 = seg(wk, "fn cmd_import_library", "fn cmd_save_manifest")
+if '("has_library", "1")' not in s2 or "LIBRARY_EPOCH_KEY, LIBRARY_EPOCH" not in s2:
+    bad("cmd_import_library 未随 replace 同笔盖戳")
+if "set_meta(" in s2:
+    bad("cmd_import_library 仍有提交后 set_meta 补盖残留")
+st = read("rust/crates/storage/src/lib.rs")
+if "extra_meta: &[(&str, &str)]" not in st:
+    bad("storage sync_library 缺 extra_meta 同事务入口")
+
+if not fail:
+    print("✓ §40 纪元戳同事务落盘（cmd_save_sync/cmd_import_library 补盖两笔零残留 + storage extra_meta 入口）")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+echo "§41 性能/数据四性审计 F9（audit_perf_data_20261130：export_backup 原子落盘 .tmp + rename，最终路径直写退役）"
+python3 - "$ROOT" <<'PYEOF'
+import sys, os
+root = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §41 " + msg)
+    fail = True
+
+st = open(os.path.join(
+    root, "rust/crates/storage/src/lib.rs"),
+    encoding="utf-8").read()
+i = st.find("pub fn export_backup")
+j = st.find("fn list_memos_ordered_for_export", i)
+seg = st[i:j] if i >= 0 and j > i else ""
+if 'with_extension("zip.tmp")' not in seg:
+    bad("export_backup 缺 .tmp 临时名")
+if "std::fs::rename" not in seg:
+    bad("export_backup 缺 rename 落盘")
+if "std::fs::write(zip_path" in seg:
+    bad("export_backup 仍直写最终路径")
+
+if not fail:
+    print("✓ §41 导出原子落盘（.tmp + rename，最终路径直写零残留）")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+echo "§42 性能/数据四性审计 F10-Rust（audit_perf_data_20261130：FFI 存储锁毒化恢复单点 K-3 / 导入迁移回执入回传 C-5）"
+python3 - "$ROOT" <<'PYEOF'
+import sys, os
+root = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §42 " + msg)
+    fail = True
+
+ffi = open(os.path.join(
+    root, "rust/crates/ffi/src/lib.rs"), encoding="utf-8").read()
+if "fn lock_store(" not in ffi:
+    bad("ffi 缺 lock_store 毒化恢复单点")
+if 'store.lock().expect' in ffi or "store.lock().unwrap()" in ffi:
+    bad("ffi 仍有 expect/unwrap 直锁残留（毒化即全场 panic）")
+if ffi.count("self.lock_store()") < 15:
+    bad("ffi lock_store 接线不足 15 处")
+i = ffi.find("pub fn import_backup")
+seg = ffi[i:i + 1600] if i >= 0 else ""
+if "mig_dropped" not in seg or "mig_changes" not in seg:
+    bad("ffi import_backup 未并入迁移回执")
+st = open(os.path.join(
+    root, "rust/crates/storage/src/lib.rs"), encoding="utf-8").read()
+if "Result<(ImportStats, moment_core::MigrationStats)>" not in st:
+    bad("storage import_backup 未回迁移回执（与 bytes 形态分叉）")
+
+if not fail:
+    print("✓ §42 FFI 锁毒化恢复单点（直锁零残留）+ 导入迁移回执双路同形")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

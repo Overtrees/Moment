@@ -58,6 +58,29 @@ pub struct MomentLibrary {
     store: Mutex<Store>,
 }
 
+impl MomentLibrary {
+    /// 存储锁单点（audit_perf_data_20261130 K-3）：
+    /// 任一 FFI 调用在持锁期 panic 即毒化 Mutex，
+    /// 旧形态各调用点 expect/unwrap 混用——毒化后
+    /// 其后每次 FFI 调用跟着 panic，数据层整场死
+    /// 亡至进程重启。改毒化恢复：取回内部 Store
+    /// 继续服务（rusqlite 事务由其 guard 的 drop
+    /// 回滚、Store 本体无半态不变量，恢复安全；
+    /// 与本仓「降级不死」口径一致）。本 impl 块
+    /// 不带 uniffi::export、不入导出面与 checksum。
+    fn lock_store(&self) -> std::sync::MutexGuard<'_, Store> {
+        match self.store.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => {
+                eprintln!(
+                    "moment-ffi: store mutex poisoned, recovering"
+                );
+                poisoned.into_inner()
+            }
+        }
+    }
+}
+
 #[uniffi::export]
 impl MomentLibrary {
     /// 在 path（.sqlite3 文件路径）打开或新建库。
@@ -83,7 +106,7 @@ impl MomentLibrary {
     }
 
     pub fn memo_count(&self) -> Result<u64, FfiError> {
-        let store = self.store.lock().expect("store mutex poisoned");
+        let store = self.lock_store();
         Ok(store.memo_count()? as u64)
     }
 
@@ -94,7 +117,7 @@ impl MomentLibrary {
     /// storage 隔离进 meta `quarantine_json`（导出备
     /// 份时随包附出）。签名不变，Swift 侧双形兼容解析。
     pub fn list_memos_json(&self) -> Result<String, FfiError> {
-        let store = self.store.lock().expect("store mutex poisoned");
+        let store = self.lock_store();
         let (memos, quarantined) = store.list_memos_tolerant()?;
         Ok(serde_json::json!({
             "memos": memos,
@@ -107,13 +130,13 @@ impl MomentLibrary {
     /// 写入方自产规范形；存量旧形走导入通道归一）。
     pub fn upsert_memo_json(&self, json: String) -> Result<(), FfiError> {
         let memo: Memo = serde_json::from_str(&json)?;
-        let mut store = self.store.lock().expect("store mutex poisoned");
+        let mut store = self.lock_store();
         store.upsert_memo(&memo)?;
         Ok(())
     }
 
     pub fn remove_memo(&self, id: String) -> Result<(), FfiError> {
-        let mut store = self.store.lock().expect("store mutex poisoned");
+        let mut store = self.lock_store();
         store.remove_memo(&id)?;
         Ok(())
     }
@@ -122,7 +145,7 @@ impl MomentLibrary {
     /// 命中备忘 id 的 JSON 数组。
     /// 单个附件原始字节（图片块渲染）；不存在返回空 vec。
     pub fn attachment_data(&self, id: String) -> Result<Vec<u8>, FfiError> {
-        let store = self.store.lock().unwrap();
+        let store = self.lock_store();
         Ok(store.attachment_data(&id)?.unwrap_or_default())
     }
 
@@ -136,7 +159,7 @@ impl MomentLibrary {
         data: Vec<u8>,
         name: String,
     ) -> Result<(), FfiError> {
-        let store = self.store.lock().unwrap();
+        let store = self.lock_store();
         store.put_attachment(&id, &data, Some(name.as_str()))?;
         Ok(())
     }
@@ -144,7 +167,7 @@ impl MomentLibrary {
     /// 附件清单文件名表（fid → name）的 JSON 对象：
     /// 图片页标题等查名入口（Web 清单口径）。
     pub fn attachment_names_json(&self) -> Result<String, FfiError> {
-        let store = self.store.lock().unwrap();
+        let store = self.lock_store();
         Ok(serde_json::to_string(&store.attachment_names()?)?)
     }
 
@@ -153,7 +176,7 @@ impl MomentLibrary {
     /// att_file_is_image_raw）：type 在位时 image/
     /// 开头即图、非图否决，缺失才回落扩展名判定。
     pub fn attachment_types_json(&self) -> Result<String, FfiError> {
-        let store = self.store.lock().unwrap();
+        let store = self.lock_store();
         Ok(serde_json::to_string(&store.attachment_types()?)?)
     }
 
@@ -161,13 +184,13 @@ impl MomentLibrary {
     /// 现行为 data URL，与备份 ZIP 的 avatars 通道同口径）；
     /// 无头像返回空 vec。
     pub fn avatar_data(&self, memo_id: String) -> Result<Vec<u8>, FfiError> {
-        let store = self.store.lock().unwrap();
+        let store = self.lock_store();
         Ok(store.get_avatar(&memo_id)?.unwrap_or_default())
     }
 
     /// 写入/覆盖单篇备忘头像；空 vec = 删除该篇头像。
     pub fn set_avatar(&self, memo_id: String, data: Vec<u8>) -> Result<(), FfiError> {
-        let mut store = self.store.lock().unwrap();
+        let mut store = self.lock_store();
         if data.is_empty() {
             store.set_avatar(&memo_id, None)?;
         } else {
@@ -178,12 +201,12 @@ impl MomentLibrary {
 
     /// 全部附件 id 的 JSON 数组。
     pub fn attachment_ids_json(&self) -> Result<String, FfiError> {
-        let store = self.store.lock().unwrap();
+        let store = self.lock_store();
         Ok(serde_json::to_string(&store.attachment_ids()?)?)
     }
 
     pub fn search_ids_json(&self, query: String) -> Result<String, FfiError> {
-        let store = self.store.lock().expect("store mutex poisoned");
+        let store = self.lock_store();
         let ids = store.search(&query)?;
         Ok(serde_json::to_string(&ids)?)
     }
@@ -219,24 +242,37 @@ impl MomentLibrary {
     /// 导入备份 ZIP（整包校验后单事务替换），返回统计行
     /// `memos=N attachments=M expanded=B`。
     pub fn import_backup(&self, zip_path: String) -> Result<String, FfiError> {
-        let mut store = self.store.lock().expect("store mutex poisoned");
-        let stats = store.import_backup(Path::new(&zip_path))?;
+        let mut store = self.lock_store();
+        let (stats, mig) = store.import_backup(Path::new(&zip_path))?;
+        // 迁移回执并入结果串（audit_perf_data
+        // C-5）：mig_changes = 迁移通道总改动数，
+        // mig_dropped = 被剔除条目数（gallery 无
+        // 效条目 + manifest 无效条目）——旧形态迁
+        // 移统计在 storage 层被弃、导入方对剔除
+        // 恒无感。Swift parseStats 按键扫描、未
+        // 知键自忽略，新键不扰既有消费。
+        let dropped =
+            mig.gallery_items_dropped + mig.manifest_entries_dropped;
         Ok(format!(
-            "memos={} attachments={} expanded={}",
-            stats.memos, stats.attachments, stats.expanded_bytes
+            "memos={} attachments={} expanded={} mig_changes={} mig_dropped={}",
+            stats.memos,
+            stats.attachments,
+            stats.expanded_bytes,
+            mig.total_changes(),
+            dropped
         ))
     }
 
     /// 导出备份 ZIP 到 zip_path（与 Web 版同格式互通）。
     pub fn export_backup(&self, zip_path: String) -> Result<(), FfiError> {
-        let store = self.store.lock().expect("store mutex poisoned");
+        let store = self.lock_store();
         store.export_backup(Path::new(&zip_path))?;
         Ok(())
     }
 
     /// 全库聚合哈希（逐篇 FNV-1a 串联，跨端对账口径）。
     pub fn library_hash(&self) -> Result<u64, FfiError> {
-        let store = self.store.lock().expect("store mutex poisoned");
+        let store = self.lock_store();
         Ok(store.library_hash()?)
     }
 }
@@ -466,10 +502,10 @@ pub fn run_phase0_checks(dir: String) -> String {
     step(&mut lines, &mut fails,
         "import backup into store B",
         match store_b.import_backup(&zip) {
-            Ok(stats) if stats.memos == 3 => {
+            Ok((stats, _mig)) if stats.memos == 3 => {
                 Ok(format!("(memos={} attachments={})", stats.memos, stats.attachments))
             }
-            Ok(stats) => Err(format!("memos={}", stats.memos)),
+            Ok((stats, _mig)) => Err(format!("memos={}", stats.memos)),
             Err(e) => Err(e.to_string()),
         },
     );

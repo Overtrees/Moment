@@ -695,16 +695,20 @@ mod imp {
         let backup: BackupFile =
             serde_json::from_str(&memos_json).map_err(|e| format!("parse: {e}"))?;
         with_store(|store| {
-            let stats = store.sync_library(&backup).map_err(|e| format!("sync: {e}"))?;
-            store
-                .set_meta("has_library", "1")
-                .map_err(|e| format!("has_library: {e}"))?;
             // sync 是全量收敛：落盘后库内容即应用当前
-            // 库，盖现行纪元（口径恢复门口径，见文件头
-            // LIBRARY_EPOCH 注）。
-            store
-                .set_meta(LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)
-                .map_err(|e| format!("library_epoch: {e}"))?;
+            // 库——has_library 与现行纪元随 sync 同一
+            // 事务落盘（audit_perf_data F8；旧形态提交
+            // 后另起两笔 set_meta 补盖，两笔间被杀即
+            // 内容新戳记旧、纪元门判旧强制重迁）。
+            let stats = store
+                .sync_library(
+                    &backup,
+                    &[
+                        ("has_library", "1"),
+                        (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                    ],
+                )
+                .map_err(|e| format!("sync: {e}"))?;
             Ok(json!({
                 "upserted": stats.upserted,
                 "deleted": stats.deleted,
@@ -722,21 +726,19 @@ mod imp {
             serde_json::from_str(&memos_json).map_err(|e| format!("parse: {e}"))?;
         let n = backup.memos.len();
         with_store(|store| {
+            // 整库替换即全量写入面：has_library 与现
+            // 行纪元经 extra_meta 随 replace 同一事务
+            // 落盘（同 cmd_save_sync 口径，F8）。
             store
                 .replace_library(
                     &backup,
                     if manifest_raw.is_empty() { None } else { Some(&manifest_raw) },
-                    &[],
+                    &[
+                        ("has_library", "1"),
+                        (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                    ],
                 )
                 .map_err(|e| format!("replace: {e}"))?;
-            store
-                .set_meta("has_library", "1")
-                .map_err(|e| format!("has_library: {e}"))?;
-            // 整库替换即全量写入面：盖现行纪元（同
-            // cmd_save_sync 口径）。
-            store
-                .set_meta(LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)
-                .map_err(|e| format!("library_epoch: {e}"))?;
             Ok(json!({ "memos": n, "ms": now_ms() - t0 }))
         })
     }
@@ -961,12 +963,17 @@ mod caliber_epoch_tests {
             .unwrap();
         store.set_meta("has_library", "1").unwrap();
         assert!(stale_of(&store));
+        // cmd_save_sync 现行口径（F8）：纪元与
+        // has_library 随 sync 同一事务落盘、一笔
+        // 到位，不再有提交后补盖的两笔窗口。
         store
-            .sync_library(&backup(vec![memo("m-imp", "导入篇")]))
-            .unwrap();
-        store.set_meta("has_library", "1").unwrap();
-        store
-            .set_meta(LIBRARY_EPOCH_KEY, LIBRARY_EPOCH)
+            .sync_library(
+                &backup(vec![memo("m-imp", "导入篇")]),
+                &[
+                    ("has_library", "1"),
+                    (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                ],
+            )
             .unwrap();
         assert!(!stale_of(&store));
     }
