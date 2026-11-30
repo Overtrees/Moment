@@ -667,6 +667,73 @@ struct PermissionsView: View {
                 .settingsContentFrame()
             }
         }
+        // 自检驱动注册（feat_diag_coverage_
+        // census）：权限页判读面——此前各权限项
+        // 状态只在请求结果行里留痕、页面当前全
+        // 集状态桥侧不可读，本面逐项以 PermKind
+        // token 为键回读 PermCenter 活状态（与
+        // 呈现同源真读、不另缓存）。
+        .background(UITestAnchor(
+            providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "settings.permissions",
+                kind: "page",
+                instance: "-",
+                state: [
+                    "notifications": {
+                        center.statuses[.notifications]?
+                            .token ?? "unknown"
+                    },
+                    "location": {
+                        center.statuses[.location]?
+                            .token ?? "unknown"
+                    },
+                    "camera": {
+                        center.statuses[.camera]?
+                            .token ?? "unknown"
+                    },
+                    "photo_read": {
+                        center.statuses[.photoRead]?
+                            .token ?? "unknown"
+                    },
+                    "photo_add": {
+                        center.statuses[.photoAdd]?
+                            .token ?? "unknown"
+                    },
+                    "microphone": {
+                        center.statuses[.microphone]?
+                            .token ?? "unknown"
+                    },
+                    "faceid": {
+                        center.statuses[.faceID]?
+                            .token ?? "unknown"
+                    },
+                    "local_network": {
+                        center.statuses[.localNetwork]?
+                            .token ?? "unknown"
+                    },
+                    "calendar": {
+                        center.statuses[.calendar]?
+                            .token ?? "unknown"
+                    },
+                    "reminders": {
+                        center.statuses[.reminders]?
+                            .token ?? "unknown"
+                    },
+                    "live_activities": {
+                        center.statuses[.liveActivities]?
+                            .token ?? "unknown"
+                    },
+                    "background": {
+                        center.statuses[.background]?
+                            .token ?? "unknown"
+                    },
+                    "push_env": {
+                        center.statuses[.pushEnv]?
+                            .token ?? "unknown"
+                    },
+                ])
+        })
         .onAppear {
             DiagLog.shared.log(.info,
                 "SET permissions enter")

@@ -238,6 +238,17 @@ struct BlockRow: View {
                             editor.mdMathSurfaceState(
                                 for: block)
                         },
+                        // 呈现末环判读（fix_math_
+                        // display_link）：活承载实
+                        // 际入串附件数 attach:<n>，
+                        // 与 math 的 store 态成对
+                        // 区分「图已生成」与「图已
+                        // 入串上屏」（见 EditorModel
+                        // .mdDisplaySurfaceState）。
+                        "display": {
+                            editor.mdDisplaySurfaceState(
+                                for: block)
+                        },
                         "dragging": {
                             editor.draggingId == block.id
                                 ? "true" : "false"
