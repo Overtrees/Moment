@@ -2003,6 +2003,24 @@ struct ListView: View {
                             !library.notice.isEmpty
                                 ? "true" : "false"
                         },
+                        // 天气呈现判读（diag_gaps_
+                        // fill）：呈现态/数据新旧/
+                        // 失败 reason 三键，派生单
+                        // 点在 WeatherService
+                        // （presentState/present-
+                        // Stale/lastFailReason），
+                        // 只报状态不报内容；与
+                        // WEATHER present 记行成
+                        // 对判读。
+                        "weather": { weather.presentState },
+                        "weatherStale": {
+                            weather.presentStale.map {
+                                $0 ? "true" : "false"
+                            } ?? ""
+                        },
+                        "weatherFail": {
+                            weather.lastFailReason ?? ""
+                        },
                     ],
                     setText: { q in
                         nav.query = q

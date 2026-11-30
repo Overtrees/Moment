@@ -249,6 +249,18 @@ struct BlockRow: View {
                             editor.mdDisplaySurfaceState(
                                 for: block)
                         },
+                        // 视频呈现判读（diag_gaps_
+                        // fill）：活承载呈现态
+                        // poster/ready/playing/
+                        // buffering/failed/
+                        // nosource，非视频块与未
+                        // 挂载回 "-"（见 Editor-
+                        // Model.videoSurface-
+                        // State）。
+                        "video": {
+                            editor.videoSurfaceState(
+                                for: block)
+                        },
                         "dragging": {
                             editor.draggingId == block.id
                                 ? "true" : "false"

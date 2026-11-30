@@ -34,6 +34,58 @@ final class WeatherService: NSObject, ObservableObject,
     }
 
     @Published var now: Now?
+    /// 呈现判读面状态源（diag_gaps_fill，home.
+    /// view 的 weather/weatherStale/weatherFail
+    /// 三键）：最近一趟抓取的终局失败 reason
+    /// （locate/nokey/provider；成功或缓存命中
+    /// 即清）与现数据的取数时刻（新旧按 30 分
+    /// 钟缓存窗判）。只记状态不记内容，与
+    /// WEATHER 记行族成对判读。
+    private(set) var lastFailReason: String?
+    private(set) var nowTs: Double?
+    /// 呈现态派生单点（判读面与 WEATHER present
+    /// 记行共用）：有数据 = ok、无数据且有终局
+    /// 失败 = failed、无数据且抓取在飞 =
+    /// loading、余 = empty。
+    var presentState: String {
+        if now != nil { return "ok" }
+        if lastFailReason != nil { return "failed" }
+        if inFlight { return "loading" }
+        return "empty"
+    }
+    /// 数据新旧：无数据回 nil（面键呈空串）；
+    /// 有数据按取数时刻与 30 分钟缓存窗比。
+    var presentStale: Bool? {
+        guard now != nil, let ts = nowTs
+        else { return nil }
+        return Date().timeIntervalSince1970 - ts
+            >= 1800
+    }
+    /// 呈现态迁移记行（diag_gaps_fill）：终局
+    /// 落点（缓存命中/抓取成功/三失败出口/key
+    /// 变更失效）调用，签名（态+失败 reason）
+    /// 变才记、失败带 reason——呈现环自此有行
+    /// 可判，不再只有抓取链的行。
+    private var lastPresentLogged = ""
+    private func logPresent() {
+        var sig = presentState
+        if presentState == "failed" {
+            sig += "/" + (lastFailReason ?? "")
+        }
+        guard sig != lastPresentLogged else {
+            return
+        }
+        lastPresentLogged = sig
+        if presentState == "failed" {
+            DiagLog.shared.log(.info,
+                "WEATHER present state=failed "
+                + "reason=\(lastFailReason ?? "")")
+        } else {
+            DiagLog.shared.log(.info,
+                "WEATHER present state="
+                + "\(presentState)")
+        }
+    }
     /// 自填 key 被服务端拒绝的提供方集（audit_
     /// full_20261129 C-4）：设置页「已生效」文案
     /// 此前纯按 keySource 派生——自填 key 被拒
@@ -182,6 +234,9 @@ final class WeatherService: NSObject, ObservableObject,
     func invalidateAfterKeyChange() {
         keyGeneration += 1
         now = nil
+        // 判读面状态源同步清（diag_gaps_fill）。
+        nowTs = nil
+        lastFailReason = nil
         // key 已变更：旧 key 的拒绝账整集清（C-4）。
         customKeyRejected = []
         UserDefaults.standard.removeObject(
@@ -189,12 +244,18 @@ final class WeatherService: NSObject, ObservableObject,
         DiagLog.shared.log(.info,
             "WEATHER invalidate src=keychange")
         refreshIfNeeded()
+        logPresent()
     }
 
     func refreshIfNeeded() {
         if let (w, ts) = readCache(),
            Date().timeIntervalSince1970 - ts < 1800 {
             now = w
+            // 判读面状态源（diag_gaps_fill）：
+            // 缓存命中即有现数据、旧失败账清。
+            nowTs = ts
+            lastFailReason = nil
+            logPresent()
             return
         }
         guard !inFlight else {
@@ -247,14 +308,18 @@ final class WeatherService: NSObject, ObservableObject,
             }
         }
         guard let (lat, lng) = coords else {
+            lastFailReason = "locate"
             DiagLog.shared.log(.info,
                 "WEATHER locate failed (gps + ip)")
+            logPresent()
             return
         }
         let qwKey = Self.key("qweather")
         if qwKey.isEmpty {
+            lastFailReason = "nokey"
             DiagLog.shared.log(.warn,
                 "WEATHER no api key, skip")
+            logPresent()
             return
         }
         if let w = await fetchQWeather(
@@ -263,6 +328,10 @@ final class WeatherService: NSObject, ObservableObject,
             await MainActor.run {
                 if gen == self.keyGeneration {
                     self.now = w
+                    self.nowTs = Date()
+                        .timeIntervalSince1970
+                    self.lastFailReason = nil
+                    self.logPresent()
                 }
             }
             return
@@ -273,12 +342,18 @@ final class WeatherService: NSObject, ObservableObject,
             await MainActor.run {
                 if gen == self.keyGeneration {
                     self.now = w
+                    self.nowTs = Date()
+                        .timeIntervalSince1970
+                    self.lastFailReason = nil
+                    self.logPresent()
                 }
             }
             return
         }
+        lastFailReason = "provider"
         DiagLog.shared.log(.info,
             "WEATHER provider=fail (qweather + caiyun)")
+        logPresent()
     }
 
     private func fetchJSON(_ urlStr: String) async
