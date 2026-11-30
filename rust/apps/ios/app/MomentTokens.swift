@@ -276,13 +276,18 @@ enum T {
         }
     }
 
-    /// 背景图固定面纱（feat_bg_image_option 方案 A）：
-    /// 图片背景与正文之间的可读性层——色源即根背景
-    /// bg 本身（浅色面/深黑面与根同源、不另写字面，
-    /// BG74 写点纪律），本令牌只 owns 强度 alpha
-    /// 0.35（评估建议 30–40% 区间初值、装机目检可
-    /// 调；只许在此改、消费点不散写）。
-    static var bgImageVeil: Color { bg.opacity(0.35) }
+    /// 背景图面纱（feat_bg_image_option 方案 A 立、
+    /// feat_bg_blur_adaptive_veil 改判）：图片背景
+    /// 与正文之间的可读性层——色源即根背景 bg 本
+    /// 身（浅色面/深黑面与根同源、不另写字面，
+    /// BG74 写点纪律）；强度不再是定值：由
+    /// BgVeilPolicy 按背景图采样亮度与外观派生
+    /// （纯核心单点），本令牌只把派生 alpha 套到
+    /// 色源上。固定 0.35 整组退役（0.9.84 真机
+    /// 裁定效果差）。
+    static func bgImageVeil(alpha: Double) -> Color {
+        bg.opacity(alpha)
+    }
 
     static func rgbOf(_ hex: String)
         -> (CGFloat, CGFloat, CGFloat)? {

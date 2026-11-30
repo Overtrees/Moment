@@ -87,6 +87,53 @@ enum MediaDecodePolicy {
     static let backgroundMaxPixel: Double = 2800
 }
 
+/// 背景图可读性派生口径（feat_bg_blur_
+/// adaptive_veil）：模糊半径 + 亮度→面纱
+/// alpha 的分段线性映射，两件都在此单点。
+/// 模糊作用于背景桶（2800）解码图、半径以
+/// 解码图像素计；40 的量级 = 细节不可辨而
+/// 色块构图仍在（装机目检可调点、只许在此
+/// 改）。映射按外观分两账，锚点表即定档：
+/// 浅色账面纱色为根背景 #DAE3F0（相对亮度
+/// ≈0.76、与 StatusBarEngine.luminance 同
+/// 口径），复合亮度 L'≈α·0.76+(1−α)·L 随
+/// 图亮度 L 升而锚点 alpha 降，L' 恒落
+/// [0.48, 0.97]（深色正文可读带、下限对
+/// 齐状态栏引擎 0.45 翻转阈值留边距）；
+/// 深色账面纱色为黑（L=0），L'=(1−α)·L
+/// 恒落 [0, 0.38]（白色正文可读带）。两
+/// 账各自单调、输出恒在表值域内；纯函数、
+/// 宿主表驱动可测。
+enum BgVeilPolicy {
+    static let blurRadius: Double = 40
+    static let knots: [Double] =
+        [0, 0.1, 0.2, 0.35, 0.55, 0.75, 1]
+    static let lightAlphas: [Double] =
+        [0.65, 0.58, 0.50, 0.40, 0.28, 0.18, 0.15]
+    static let darkAlphas: [Double] =
+        [0.12, 0.15, 0.22, 0.32, 0.45, 0.55, 0.62]
+
+    /// 亮度（相对亮度 0…1、采样口径见
+    /// StatusBarPixel.imageLuminance）→ 面
+    /// 纱 alpha：锚点间线性插值、域外钳到
+    /// 端点值。
+    static func veilAlpha(luminance: Double,
+                          dark: Bool) -> Double {
+        let table = dark ? darkAlphas : lightAlphas
+        let l = min(max(luminance, 0), 1)
+        if l <= knots[0] { return table[0] }
+        for i in 1 ..< knots.count {
+            if l <= knots[i] {
+                let t = (l - knots[i - 1])
+                    / (knots[i] - knots[i - 1])
+                return table[i - 1]
+                    + (table[i] - table[i - 1]) * t
+            }
+        }
+        return table[table.count - 1]
+    }
+}
+
 /// 键控闸门（值类型、纯函数面）：当前键单点
 /// 持有，比对与推进同在此，杜绝消费方各自缓存
 /// 「已加载」布尔再分叉（旧 started 即此病）。

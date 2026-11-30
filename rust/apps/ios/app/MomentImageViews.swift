@@ -774,8 +774,9 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
 
 // ── 编辑页背景合成族（feat_bg_image_option 方案 A）──
 // 备忘背景的三级合成单点：根/颜色底恒在最下（占
-// 位与回落），图在位时 cover 满幅压其上、固定面
-// 纱压图保正文可读。呈现优先级派生只此一处：
+// 位与回落），图在位时 cover 满幅压其上；图面自
+// feat_bg_blur_adaptive_veil 起为模糊图 + 自适
+// 应面纱（固定面纱退役）。呈现优先级派生只此一处：
 // 图 > 色 > 默认；首页卡面不消费（与颜色背景现
 // 行口径一致）。本族寄居图片视图族文件（呈现面
 // 本体是图层加载/合成，与 ItemImageView 同族；
@@ -783,21 +784,33 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
 // 批不值当，寄居为有意取舍、报告已记）。
 
 /// 编辑页根背景（.background 消费点唯一）：底 =
-/// T.memoBg(bgColor)（无色回根背景），图层随
-/// bgImageFileId 在位挂载、按 fid 重建（换图不
-/// 串旧图、加载期底色占位）。合成面整体满幅出
-/// 血（ignoresSafeArea，见 body 内注）：只背景
+/// T.memoBg(bgColor)（无色回根背景），视觉层随
+/// bgFid 在位挂载、按 fid 重建（换图不串旧图、
+/// 加载期底色占位）。合成面整体满幅出血
+/// （ignoresSafeArea，见 body 内注）：只背景
 /// 内容涨满整屏、前景布局口径不动。
+///
+/// 背景两值是值输入（fix_bg_image_not_applied
+/// 传播根治）：由挂载点在 EditorView body 遍内
+/// 直读模型现值呈来，派生随宿主遍的值差分重演
+/// 算——与 0.9.84 前内联色面同一传播形态。旧
+/// 形态本视图自持 @ObservedObject 订模型：选图
+/// 落值后本面在页面存活期内不重
+/// 演算、图层不挂载，须返回首页重进编辑页才显
+/// 图（0.9.84 真机实报；定界见 feat_bg_blur_
+/// adaptive_veil 报告）。library 为恒定引用、
+/// 不入差分。
 struct MemoBackgroundView: View {
-    @ObservedObject var editor: EditorModel
+    var library: Library
+    var bgColor: String?
+    var bgFid: String?
 
     var body: some View {
         ZStack {
-            T.memoBg(editor.bgColor)
-            if let fid = editor.bgImageFileId {
-                MemoBgImageLayer(
-                    fileId: fid, library: editor.library,
-                    veiled: true)
+            T.memoBg(bgColor)
+            if let fid = bgFid {
+                MemoBgVisualLayer(
+                    fileId: fid, library: library)
                     .id(fid)
             }
         }
@@ -819,23 +832,24 @@ struct MemoBackgroundView: View {
     }
 }
 
-/// 背景图层（全幅背景与底表预览共用）：现行解码
-/// 管线降采样加载（背景桶 MediaDecode.
-/// backgroundMaxPixel），成图淡入；veiled 时图上
-/// 压 T.bgImageVeil 固定面纱（令牌单源）。加载
-/// 失败/未成图时透明（底色透出），不另设占位面。
+/// 背景图预览层（底表当前图预览专用）：现行解
+/// 码管线降采样加载（背景桶 MediaDecode.
+/// backgroundMaxPixel——顺带预热全幅视觉派生
+/// 的原图缓存），成图淡入；加载失败/未成图时
+/// 透明，不另设占位面。可见性由 loader.image
+/// 是否在位在 body 内直派生（fix_bg_image_
+/// not_applied）：旧形态经 BgFadeState +
+/// onChange(of: loader.image) 中介翻转——全
+/// 幅面同形态首会话不达（见下视觉层注），本
+/// 面一并收口对齐 ItemImageView 的直派生形
+/// 态，中介整组退役；淡入走 .animation
+/// (value:) 挂在位布尔——缓存直达首帧即在
+/// 位不淡、异步成图 0.25s 淡入（沿 BG164
+/// 语义）。
 struct MemoBgImageLayer: View {
     let fileId: String
     var library: Library
-    var veiled: Bool
     @StateObject private var loader = ImageLoader()
-    // 淡入态盒（@State 宏缺失口径、与 PulseState
-    // 同式）：成图前透明、成图后淡入至 1。
-    @StateObject private var fade = BgFadeState()
-
-    final class BgFadeState: ObservableObject {
-        @Published var shown = false
-    }
 
     var body: some View {
         ZStack {
@@ -843,31 +857,60 @@ struct MemoBgImageLayer: View {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFill()
-                if veiled {
-                    T.bgImageVeil
-                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .opacity(fade.shown ? 1 : 0)
+        .opacity(loader.image == nil ? 0 : 1)
+        .animation(.easeIn(duration: 0.25),
+                   value: loader.image != nil)
         .onAppear {
             loader.load(
                 fileId: fileId, urlString: nil,
                 library: library,
                 maxPixel: MediaDecode.backgroundMaxPixel)
-            // 缓存直达（选图回程 prime/同进程已
-            // 载）：首帧即图、不淡入（与块面
-            // cachehit 同口径）；异步成图走
-            // onChange 淡入。
-            if loader.image != nil { fade.shown = true }
         }
-        .onChange(of: loader.image) { img in
-            if img != nil {
-                withAnimation(.easeIn(duration: 0.25)) {
-                    fade.shown = true
-                }
+    }
+}
+
+/// 全幅背景视觉层（feat_bg_blur_adaptive_
+/// veil）：模糊图 + 自适应面纱的合成面——图
+/// 取 MediaDecode 派生物（模糊成图、按 fid +
+/// 半径缓存），面纱 alpha 由 BgVeilPolicy 按
+/// 派生物亮度与当前外观即时派生（色源走根背
+/// 景令牌、派生 alpha 形）；外观切换只
+/// 重算 alpha、不重派生图。可见性由 loader.
+/// visual 在位直派生（fix_bg_image_not_
+/// applied 的另一半：旧全幅层经 BgFadeState
+/// 中介翻转、首会话翻转不达是「换图不立即生
+/// 效」的图层侧同面），淡入语义同预览层。无
+/// 派生物时透明（底色透出）。
+struct MemoBgVisualLayer: View {
+    let fileId: String
+    var library: Library
+    @StateObject private var loader = BgVisualLoader()
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            if let v = loader.visual {
+                Image(uiImage: v.image)
+                    .resizable()
+                    .scaledToFill()
+                T.bgImageVeil(alpha: BgVeilPolicy
+                    .veilAlpha(
+                        luminance: v.luminance,
+                        dark: scheme == .dark))
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .opacity(loader.visual == nil ? 0 : 1)
+        .animation(.easeIn(duration: 0.25),
+                   value: loader.visual != nil)
+        .onAppear {
+            loader.load(fileId: fileId,
+                        library: library)
         }
     }
 }
