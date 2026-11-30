@@ -38,8 +38,16 @@ private let kCGImagePropertyAPNGDictionary: CFString =
 /// 总（逐出可成批、逐条记行会冲 Diag 环）。
 private final class DecodeCacheEvictWatcher:
     NSObject, NSCacheDelegate {
+    /// 记行前缀（池身份）：共享池沿用历史行面
+    /// 「IMG cache evict」、封面池「IMG cover
+    /// evict」（fix_cover_bucket 分账）。
+    private let line: String
     private let lock = NSLock()
     private var evictions = 0
+
+    init(line: String = "IMG cache evict total=") {
+        self.line = line
+    }
 
     func cache(_ cache: NSCache<AnyObject,
                AnyObject>,
@@ -50,7 +58,7 @@ private final class DecodeCacheEvictWatcher:
         lock.unlock()
         if n % 32 == 0 {
             DiagLog.shared.log(.info,
-                "IMG cache evict total=\(n)")
+                "\(line)\(n)")
         }
     }
 }
@@ -60,6 +68,11 @@ enum MediaDecode {
     /// CGFloat 面，MediaDecodePolicy 单点）。
     static var blockMaxPixel: CGFloat {
         CGFloat(MediaDecodePolicy.blockMaxPixel)
+    }
+    /// 首页封面呈现面降采样上限（同上单点派生，
+    /// 定桶账见 MediaDecodePolicy.coverMaxPixel）。
+    static var coverMaxPixel: CGFloat {
+        CGFloat(MediaDecodePolicy.coverMaxPixel)
     }
     /// 背景图呈现面降采样上限（同上单点派生）。
     static var backgroundMaxPixel: CGFloat {
@@ -85,6 +98,42 @@ enum MediaDecode {
             c.delegate = evictWatcher
             return c
         }()
+
+    /// 首页封面专用解码池（fix_cover_bucket）：
+    /// 与块图共享池隔离——编辑器浏览大图篇的解
+    /// 码洪流只逐出块图池，封面解码驻留不受扰，
+    /// 回首页封面恒同步直达（IMG present via=
+    /// cover）。定容 64MB：1664 桶单封面成本
+    /// 4:3 ≤8.3MB / 16:9 ≤6.2MB / 方图 ≤11.1MB，
+    /// 覆盖首页一屏封面工作集（列表 3–4 卡、网
+    /// 格 ≤12 格图卡子集）+ 滚动缓冲；池内逐出
+    /// 回落同桶盘上派生图异步重解码（毫秒级），
+    /// 逐出计数经同一 watcher 家族记行（IMG
+    /// cover evict）。
+    private static let coverEvictWatcher =
+        DecodeCacheEvictWatcher(
+            line: "IMG cover evict total=")
+
+    private static let coverCache:
+        NSCache<NSString, UIImage> = {
+            let c = NSCache<NSString, UIImage>()
+            c.totalCostLimit = 64 * 1024 * 1024
+            c.delegate = coverEvictWatcher
+            return c
+        }()
+
+    /// 桶 → 池路由单点（fix_cover_bucket）：封面
+    /// 桶恒入封面池、余桶恒入共享池。各消费点以
+    /// 局部 `let cache = laneCache(maxPixel:)`
+    /// 影子接入，读写字面与单池时代逐字不变。
+    private static func laneCache(
+        maxPixel: CGFloat?
+    ) -> NSCache<NSString, UIImage> {
+        if let maxPixel, maxPixel == coverMaxPixel {
+            return coverCache
+        }
+        return cache
+    }
 
     private static func cacheKey(
         _ key: ImageSourceKey, maxPixel: CGFloat?
@@ -370,6 +419,10 @@ enum MediaDecode {
                       data: Data,
                       maxPixel: CGFloat?) -> UIImage? {
         let ck = cacheKey(key, maxPixel: maxPixel)
+        // 池路由影子（fix_cover_bucket，laneCache
+        // 单点）：封面桶读写封面池、余桶共享池，
+        // 下行 cache 字面恒指本桶所属池。
+        let cache = laneCache(maxPixel: maxPixel)
         decodeGate.lock()
         while true {
             if let hit = cache.object(forKey: ck) {
@@ -431,8 +484,16 @@ enum MediaDecode {
             .image
     }
 
+    /// 探针命中层（fix_img_skeleton_audit 立、
+    /// fix_cover_bucket 扩）：pin = 会话驻留层、
+    /// cache = 共享解码池、cover = 封面专用池。
+    /// loader 的 IMG present via 判读面由此派生。
+    enum ProbeLane {
+        case pin, cache, cover
+    }
+
     /// 两层探针（fix_img_skeleton_audit）：会
-    /// 话驻留层先行、共享解码缓存次之——命中
+    /// 话驻留层先行、所属解码池次之——命中
     /// 来源随图返回（loader 记 IMG present 的
     /// via 判读面）。驻留命中 = 在席篇整集保
     /// 证（不随共享缓存逐出漂移）；缓存命中 =
@@ -440,14 +501,22 @@ enum MediaDecode {
     /// （与旧探针分工不变）。
     static func probeImage(
         for key: ImageSourceKey, maxPixel: CGFloat?
-    ) -> (image: UIImage, viaPin: Bool)? {
+    ) -> (image: UIImage, lane: ProbeLane)? {
         let ck = cacheKey(key, maxPixel: maxPixel)
         pinLock.lock()
         let pinned = pinImages[ck]
         pinLock.unlock()
-        if let pinned { return (pinned, true) }
+        if let pinned { return (pinned, .pin) }
+        // 封面池先行（fix_cover_bucket）：lane 按
+        // 池身份判读（命中哪池报哪层），非按桶贴
+        // 标签——路由被摘时探针如实回落共享池判
+        // 读、场景断言随之变红。
+        if maxPixel == coverMaxPixel,
+           let hit = coverCache.object(forKey: ck) {
+            return (hit, .cover)
+        }
         if let hit = cache.object(forKey: ck) {
-            return (hit, false)
+            return (hit, .cache)
         }
         return nil
     }
@@ -739,6 +808,11 @@ enum MediaDecode {
         // adaptive_veil）：同 id 换内容后旧模
         // 糊图/旧亮度不得残留供新背景。
         removeBgVisual(for: key)
+        // 封面桶同摘（fix_cover_bucket）：同 id
+        // 换内容后旧封面解码不得以封面池驻留
+        // 身份继续供首页（与块桶同点失效）。
+        coverCache.removeObject(forKey: cacheKey(
+            key, maxPixel: coverMaxPixel))
         MediaThumbStore.remove(fid: fileId)
         if isSvgData(data) { return }
         DispatchQueue.global(qos: .userInitiated)
@@ -860,6 +934,9 @@ enum MediaDecode {
             * img.scale * img.scale * 4)
         let ck = cacheKey(key,
                           maxPixel: maxPixel)
+        // 池路由影子（fix_cover_bucket，laneCache
+        // 单点）：回存入本桶所属池。
+        let cache = laneCache(maxPixel: maxPixel)
         cache.setObject(img, forKey: ck,
                         cost: cost)
         notePinned(cacheKey: ck, image: img,
@@ -908,6 +985,9 @@ enum MediaDecode {
             * 4)
         let ck = cacheKey(key,
                           maxPixel: maxPixel)
+        // 池路由影子（fix_cover_bucket，laneCache
+        // 单点）：派生图回填入本桶所属池。
+        let cache = laneCache(maxPixel: maxPixel)
         cache.setObject(
             got.image,
             forKey: ck,
@@ -927,6 +1007,10 @@ enum MediaDecode {
     /// 件；呈现/加载路径永不调用。
     static func evictAllDecoded() {
         cache.removeAllObjects()
+        // 封面池同清（fix_cover_bucket）：本钩子
+        // 的条件构造义 = 内存层全冷，封面池同属
+        // 内存层（场景负对照/冷态构造同点收口）。
+        coverCache.removeAllObjects()
         // 驻留图同清（fix_img_skeleton_
         // audit）：本钩子的条件构造义 = 内存
         // 层全冷，驻留层同属内存层；兴趣登记
@@ -1482,8 +1566,14 @@ final class ImageLoader: ObservableObject {
             failed = false
             viaCache = true
             syncDirect = true
-            resolvedVia = probe.viaPin
-                ? "pin" : "cache"
+            // 命中层判读面（fix_cover_bucket 扩
+            // cover）：pin = 会话驻留、cache = 共
+            // 享池、cover = 封面专用池。
+            switch probe.lane {
+            case .pin: resolvedVia = "pin"
+            case .cache: resolvedVia = "cache"
+            case .cover: resolvedVia = "cover"
+            }
             DiagLog.shared.logOnce(
                 "img:cachehit", .info,
                 "IMG cachehit（解码缓存同步直达，"
