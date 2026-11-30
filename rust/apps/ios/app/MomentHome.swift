@@ -1478,12 +1478,27 @@ struct ListView: View {
 
     /// 归组缓存键：归组的全部输入面——memos/manifest
     /// 版本（Library 写点同步 bump）、搜索命中集、语
-    /// 言（组标题经语言包解析，切换即失效）。
+    /// 言（组标题经语言包解析，切换即失效）、本地
+    /// 日期（audit_perf_data_20261130 R-6：分桶以
+    /// 组装时刻的本地日界定，旧键无日期分量——App
+    /// 跨午夜不重启且无写操作时今天/昨天桶恒停在
+    /// 昨日口径；加日期分量后次日首次求值即重装）。
     struct GroupsKey: Equatable {
         var memos: Int
         var manifest: Int
         var hits: Set<String>?
         var lang: String
+        var day: String
+    }
+
+    /// 本地日期键（归组缓存代际分量）：Calendar
+    /// .current 本地日界，与分桶口径同一时区源。
+    private static func localDayKey(_ d: Date)
+        -> String {
+        let c = Calendar.current.dateComponents(
+            [.year, .month, .day], from: d)
+        return "\(c.year ?? 0)-\(c.month ?? 0)"
+            + "-\(c.day ?? 0)"
     }
 
     /// 归组结果缓存（引用盒，跨 ListView 值重构存续；
@@ -1655,7 +1670,8 @@ struct ListView: View {
             memos: library.memosVersion,
             manifest: library.manifestVersion,
             hits: library.searchHits,
-            lang: langStore.code)
+            lang: langStore.code,
+            day: Self.localDayKey(Date()))
         if groupsCache.key == key {
             return groupsCache.value
         }
