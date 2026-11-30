@@ -72,12 +72,41 @@ struct EditorNavProbe: UIViewRepresentable {
     }
 }
 
-/// 编辑器承载控制器：系统导航栏恒隐（全应用口径，编
-/// 辑页自带悬浮页眉）；真正离开导航栈（pop/被替换）
+/// 编辑器承载控制器（fix_bg_bottom_edge 承载重构）：本类自
+/// 本批起为纯 UIKit 容器（不再是 UIHostingController 子
+/// 类），内嵌两个托管子控制器——背景专层（UIHosting-
+/// Controller 持有 MemoBackgroundView、恒居最下、禁命
+/// 中）与编辑器本体（UIHostingController 持有 Editor-
+/// View、背景显式 clear 透出专层），两托管帧恒 = 容器
+/// bounds。沿革与定因：背景合成原经 .background 挂在编
+/// 辑内容树内——该树被钳在安全区矩形（桥 Diag 实读根高
+/// viewH=759 恒定），合成面 ignoresSafeArea 逐缘扩张顶
+/// 缘全达（59pt）、底缘只达约 8pt，0.9.85 装机实报底部
+/// 白带约 26pt 独存（证据图像素量测：照片止于 825.7pt、
+/// 带内纯白 255 方差 0）；同型三度发作（0.9.67 根容器满
+/// 幅 / BG168 背景层出血 / 本次底缘）后按结构根治：背
+/// 景下沉宿主层专层——帧由 UIKit 容器 bounds 构造性给
+/// 定（非安全区钳制对象）、MemoBackgroundView 的
+/// ignoresSafeArea 在此为根级生效，画幅即整屏；本体树
+/// 透明叠上，其根仍按自身安全区口径布局，前景几何/键
+/// 盘账/viewH 逐值不变。系统导航栏恒隐（全应用口径，
+/// 编辑页自带悬浮页眉）；真正离开导航栈（pop/被替换）
 /// 时回调宿主收口会话。判定取「disappear 后已无导航
 /// 控制器」——交互式返回取消时导航控制器仍在，不误报。
-final class EditorHostingController: UIHostingController<EditorView> {
+final class EditorHostingController: UIViewController {
     var onRemoved: (() -> Void)?
+    /// 编辑器本体托管（帧 = 容器 bounds）。
+    private(set) var editorHost:
+        UIHostingController<EditorView>!
+    /// 背景专层托管（帧 = 容器 bounds、恒居最下）。
+    private var bgHost:
+        UIHostingController<MemoBackgroundView>!
+    /// 背景值传播订阅（与 bgSink 分账：本订只管背景
+    /// 根视图以模型现值重建，BG169 的值输入形态在
+    /// 宿主层承接——落值当场生效、不靠重进页面）。
+    private var bgValueSink: AnyCancellable?
+    /// 背景帧打点去重（BGHOST 行：尺寸落定/变化才记）。
+    private var bgFrameSize = CGSize.zero
     /// 备忘底色变化订阅（状态栏数据自答的输入触
     /// 发）：编辑中途换底色即重估。
     private var bgSink: AnyCancellable?
@@ -88,10 +117,94 @@ final class EditorHostingController: UIHostingController<EditorView> {
     /// 与 FontHub 单点同值。
     private var fontTraitSink: AnyCancellable?
 
+    /// 呈现接线单点（转场宿主 makeEditorController 唯
+    /// 一调用，恒在 loadViewIfNeeded 之前）：以编辑器
+    /// 视图建两托管；背景根视图的初值构造与后续重建
+    /// 同出 makeBgRoot 单点。
+    func configure(editorView: EditorView) {
+        let editor = editorView.editor
+        bgHost = UIHostingController(
+            rootView: Self.makeBgRoot(editor))
+        editorHost = UIHostingController(
+            rootView: editorView)
+    }
+
+    /// 背景根视图构造单点：以模型现值呈递三值（值输
+    /// 入形态本体，合成派生在 MemoBackgroundView 内）。
+    private static func makeBgRoot(
+        _ editor: EditorModel) -> MemoBackgroundView {
+        MemoBackgroundView(
+            library: editor.library,
+            bgColor: editor.bgColor,
+            bgFid: editor.bgImageFileId)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard let bgHost, let editorHost else { return }
+        // 内嵌序 = 背景专层在下、本体在上（与根容器
+        // embed 同式：帧 = bounds + autoresizing 跟随）。
+        addChild(bgHost)
+        bgHost.view.backgroundColor = .clear
+        bgHost.view.isUserInteractionEnabled = false
+        view.addSubview(bgHost.view)
+        bgHost.view.frame = view.bounds
+        bgHost.view.autoresizingMask =
+            [.flexibleWidth, .flexibleHeight]
+        bgHost.didMove(toParent: self)
+        addChild(editorHost)
+        // 托管视图背景显式 clear（根容器 fix_
+        // statusbar_root_fullbleed 同款钉子）：本体
+        // 未画到的区域须透出背景专层，不许托管视图
+        // 自带不透明底在此冒充（0.9.85 底部白带的白
+        // 即此层默认底在合成面未达区的显形）。
+        editorHost.view.backgroundColor = .clear
+        view.addSubview(editorHost.view)
+        editorHost.view.frame = view.bounds
+        editorHost.view.autoresizingMask =
+            [.flexibleWidth, .flexibleHeight]
+        editorHost.didMove(toParent: self)
+        // 背景值传播：两值任一变更即以模型现值重建
+        // 背景根视图（初值同点构造见 configure）。
+        let editor = editorHost.rootView.editor
+        bgValueSink = Publishers.Merge(
+            editor.$bgColor.map { _ in () },
+            editor.$bgImageFileId.map { _ in () }
+        ).sink { [weak self] _ in
+            guard let self else { return }
+            bgHost.rootView = Self.makeBgRoot(editor)
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // 背景专层帧恒 = 容器 bounds（autoresizing 之
+        // 外的确定性同步：转场宿主 push 前以 view.
+        // frame 预置帧、布局遍在此把两托管帧对齐落定
+        // bounds）；尺寸落定记一行 BGHOST（装机判读
+        // 面：恒 393x852 即专层满幅在位）。
+        if let bgHost,
+           bgHost.view.frame != view.bounds {
+            bgHost.view.frame = view.bounds
+        }
+        if let editorHost,
+           editorHost.view.frame != view.bounds {
+            editorHost.view.frame = view.bounds
+        }
+        let s = view.bounds.size
+        if bgHost != nil, s != bgFrameSize,
+           s.width > 0, s.height > 0 {
+            bgFrameSize = s
+            DiagLog.shared.log(.info,
+                "BGHOST frame=\(Int(s.width))x"
+                + "\(Int(s.height))")
+        }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         fontTraitSink = FontHub.shared
-            .traitOverrideSink(for: self)
+            .traitOverrideSink(for: editorHost)
         navigationController?.setNavigationBarHidden(
             true, animated: false)
         // 状态栏面登记（impl_statusbar_native_
@@ -99,7 +212,7 @@ final class EditorHostingController: UIHostingController<EditorView> {
         // preferredStatusBarStyle（回答者唯一在
         // 根容器），只把备忘底色作数据输入登记
         // 给引擎单点判定。
-        let editor = rootView.editor
+        let editor = editorHost.rootView.editor
         StatusBarEngine.shared.beginSurface(.editor) { ctx in
             (T.memoBgUI(editor.bgColor)
                 .resolvedColor(with: ctx.trait),
@@ -121,6 +234,7 @@ final class EditorHostingController: UIHostingController<EditorView> {
         super.viewDidDisappear(animated)
         if navigationController == nil {
             bgSink = nil
+            bgValueSink = nil
             fontTraitSink = nil
             StatusBarEngine.shared.endSurface(.editor)
             onRemoved?()
@@ -319,7 +433,8 @@ final class EditorTransitionHost {
             onClose: { [weak self] in
                 self?.popTop()
             })
-        let hc = EditorHostingController(rootView: view)
+        let hc = EditorHostingController()
+        hc.configure(editorView: view)
         return hc
     }
 
