@@ -38,15 +38,21 @@ private let kCGImagePropertyAPNGDictionary: CFString =
 /// 总（逐出可成批、逐条记行会冲 Diag 环）。
 private final class DecodeCacheEvictWatcher:
     NSObject, NSCacheDelegate {
-    /// 记行前缀（池身份）：共享池沿用历史行面
+    /// 记行面（池身份）：共享池沿用历史行面
     /// 「IMG cache evict」、封面池「IMG cover
-    /// evict」（fix_cover_bucket 分账）。
-    private let line: String
+    /// evict」（fix_cover_bucket 分账）——记行
+    /// 以完整字面闭包注入（行面字面恒在
+    /// DiagLog 调用段内、普查锚口径，0.9.91
+    /// 组版对账改判自前缀参数化形态）。
+    private let logEvict: (Int) -> Void
     private let lock = NSLock()
     private var evictions = 0
 
-    init(line: String = "IMG cache evict total=") {
-        self.line = line
+    init(logEvict: @escaping (Int) -> Void = { n in
+        DiagLog.shared.log(.info,
+            "IMG cache evict total=\(n)")
+    }) {
+        self.logEvict = logEvict
     }
 
     func cache(_ cache: NSCache<AnyObject,
@@ -57,8 +63,7 @@ private final class DecodeCacheEvictWatcher:
         let n = evictions
         lock.unlock()
         if n % 32 == 0 {
-            DiagLog.shared.log(.info,
-                "\(line)\(n)")
+            logEvict(n)
         }
     }
 }
@@ -115,8 +120,10 @@ enum MediaDecode {
     /// （毫秒级），逐出计数经同一 watcher 家
     /// 族记行（IMG cover evict）。
     private static let coverEvictWatcher =
-        DecodeCacheEvictWatcher(
-            line: "IMG cover evict total=")
+        DecodeCacheEvictWatcher(logEvict: { n in
+            DiagLog.shared.log(.info,
+                "IMG cover evict total=\(n)")
+        })
 
     private static let coverCache:
         NSCache<NSString, UIImage> = {

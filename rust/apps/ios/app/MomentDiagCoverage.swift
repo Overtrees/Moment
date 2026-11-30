@@ -159,6 +159,7 @@ enum DiagCoverage {
             anchors: ["IMG load ok",
                       "IMG disk hit",
                       "IMG cache evict",
+                      "IMG cover evict",
                       "IMG prefetch",
                       "IMG present",
                       "BGAPPLY", "BGFILL", "SVG"],
