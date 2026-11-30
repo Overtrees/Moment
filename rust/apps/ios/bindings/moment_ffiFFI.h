@@ -328,7 +328,7 @@ void uniffi_moment_ffi_fn_method_momentlibrary_put_attachment(void*_Nonnull ptr,
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_REMOVE_MEMO
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_REMOVE_MEMO
-void uniffi_moment_ffi_fn_method_momentlibrary_remove_memo(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_remove_memo(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SEARCH_IDS_JSON

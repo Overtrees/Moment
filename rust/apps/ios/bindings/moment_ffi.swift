@@ -573,7 +573,17 @@ public protocol MomentLibraryProtocol : AnyObject {
      */
     func putAttachment(id: String, data: Data, name: String) throws 
     
-    func removeMemo(id: String) throws 
+    /**
+     * 删除一篇备忘（定删唯一漏斗）：storage 在同
+     * 一事务内删行并回收孤儿附件（fix_orphan_
+     * attachment_gc）。返回回收统计行（import 统
+     * 计行同形，Swift 按键扫描）：`reclaimed=N
+     * bytes=B skipped=S ids=a,b,c`——ids 为回收的
+     * 附件 id 逗号表（空时为空串），Swift 据此清
+     * 派生缩略图并记 Diag 账；skipped=1 表示引用
+     * 扫描未成、本次零回收（删除本身已落定）。
+     */
+    func removeMemo(id: String) throws  -> String
     
     func searchIdsJson(query: String) throws  -> String
     
@@ -811,11 +821,22 @@ open func putAttachment(id: String, data: Data, name: String)throws  {try rustCa
 }
 }
     
-open func removeMemo(id: String)throws  {try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    /**
+     * 删除一篇备忘（定删唯一漏斗）：storage 在同
+     * 一事务内删行并回收孤儿附件（fix_orphan_
+     * attachment_gc）。返回回收统计行（import 统
+     * 计行同形，Swift 按键扫描）：`reclaimed=N
+     * bytes=B skipped=S ids=a,b,c`——ids 为回收的
+     * 附件 id 逗号表（空时为空串），Swift 据此清
+     * 派生缩略图并记 Diag 账；skipped=1 表示引用
+     * 扫描未成、本次零回收（删除本身已落定）。
+     */
+open func removeMemo(id: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_remove_memo(self.uniffiClonePointer(),
         FfiConverterString.lower(id),$0
     )
-}
+})
 }
     
 open func searchIdsJson(query: String)throws  -> String {
@@ -1110,7 +1131,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment() != 48503) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo() != 25604) {
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo() != 26537) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json() != 4028) {
