@@ -8579,7 +8579,7 @@ fi
 DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBRARY" "$EVIEW" "$EMODEL" "$HOMEF" "$IMGV" <<'PYEOF'
 import re, sys
 want = {
-    "ListView": 14, "ErrBadgeOverlay": 6,
+    "ListView": 12, "ErrBadgeOverlay": 6,
     "DiagView": 7, "DiagLogPage": 2,
     "CompactTitle": 1, "ChromeView": 1,
     "SectionHeader": 1, "BackupSectionTitle": 1,
@@ -8610,6 +8610,13 @@ want_sm = {
 # 19 元序为底叠加其实增（idx4 VIDEO 1→2、
 # idx11 BVIEWS 23→25），尾两元 HOMEF 0 /
 # IMGV 1 不变，终态实测复算为准。
+# 改判（fix_search_capsule_glyph_size，
+# 2026-11-30）：want ListView 14 → 12——
+# 搜索图标两喂点（searchIconIn/Out）改判
+# 为同面文本喂点的恒等别名（展开 f15 /
+# 触发 groupFontSize；别名本体仍解析至
+# 同类型内的 scaledSize 派生、无绕行），
+# 派生计数随之 −2；守恒口径不变。
 want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 7, 25, 0, 0, 0, 27, 0, 0, 1]
 der, obs, sm = {}, {}, {}
 fail = []
@@ -14967,6 +14974,19 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # 由 @ScaledMetric 存储属性改 hub 派生计算属
 # 性，定义锁改锚派生式（基准 18/20 与样式
 # subheadline/body 不变、消费恰一不变）。
+# 改判注（fix_search_capsule_glyph_size，
+# 2026-11-30）：18/20 口径被真机推翻——
+# 18/20 是 Web SVG 的盒边、不是字形尺寸，
+# 把盒边当字号喂 SF 使触发面字形实高约
+# 为文本字形高的 1.43 倍（用户实报「文本
+# 比图标小」）；裁定改判图标与同面文本同
+# 喂一值（展开 = f15、触发 =
+# groupFontSize，推导见 MomentHome 喂点
+# 注与 [138] CP138）。本锁定义支随之改锚
+# 恒等式：定义体恰为同面文本喂点名、各恰
+# 一，18/20 字面改判恒零残留；消费恰一
+# 不变。判据强度不变——喂点漂移（回
+# 18/20 或改第三值）即红。
 HB91OUT=$(python3 - "$HOMEF" "$FF46" "$BVIEWS" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -15020,10 +15040,16 @@ for anchor, want in (
             "factory bold face drift: %s" % anchor)
 if src.count("T.glassLabelAccent") < 3:
     problems.append("chip accent consumers < 3")
-if src.count("FontFactory.scaledSize(18, style: .subheadline)") != 1:
-    problems.append("searchIconIn definition != 1")
-if src.count("FontFactory.scaledSize(20, style: .body)") != 1:
-    problems.append("searchIconOut definition != 1")
+if src.count("FontFactory.scaledSize(18, style: .subheadline)") != 0:
+    problems.append("searchIconIn 18 literal resurrected")
+if src.count("FontFactory.scaledSize(20, style: .body)") != 0:
+    problems.append("searchIconOut 20 literal resurrected")
+m = re.search(r"private var searchIconIn: CGFloat \{\s*([A-Za-z0-9_]+)\s*\}", src)
+if not m or m.group(1) != "f15":
+    problems.append("searchIconIn definition != f15 identity")
+m = re.search(r"private var searchIconOut: CGFloat \{\s*([A-Za-z0-9_]+)\s*\}", src)
+if not m or m.group(1) != "groupFontSize":
+    problems.append("searchIconOut definition != groupFontSize identity")
 if src.count("size: searchIconIn,") != 1:
     problems.append("searchIconIn consumer != 1")
 if src.count("size: searchIconOut,") != 1:
@@ -15044,7 +15070,7 @@ print("HB91 OK")
 PYEOF
 )
 if [ "$HB91OUT" = "HB91 OK" ]; then
-  ok "HB91-1/2/3 字重两档改判（650 退役零残留/工厂七面恒粗体）+ chip accent 恒锁 + 搜索图标专用喂点 18/20"
+  ok "HB91-1/2/3 字重两档改判（650 退役零残留/工厂七面恒粗体）+ chip accent 恒锁 + 搜索图标喂点与同面文本同值（展开 f15/触发 groupFontSize）"
 else
   bad "HB91 首页线 B 三项漂移：$HB91OUT"
 fi
@@ -18512,8 +18538,83 @@ else
   bad "AU132 全面排查 C-4 机制漂移：$AU132OUT"
 fi
 
+echo "[138] 搜索胶囊图标与同面文本同喂一值（fix_search_capsule_glyph_size：0.9.78 装机后用户实报触发面文本仍比图标小；定因 = feat_home_b_tuning 把 Web SVG 的盒边 18/20 当字号喂 SF——SVG 字形主体（圆直径 = 盒 × 16/24）触发 13.3 / 展开 12.0、与汉字字形高同量级（CJK 字形高/字号实测 ≈ 0.92：触发 14 → 12.9 / 展开 15 → 13.8），SF 同字号字形高 ≈ 汉字字形高（SetRow 图标与标题同 f16 同喂为既有同值先例），旧值使触发面字形实高约为文本的 1.43 倍；改判两面图标喂点恒等同面文本喂点，推导全文见 MomentHome 喂点注与 docs/reports/fix_search_capsule_glyph_size.md；组号沿革：[136][137] 已预留他线，本组自 [138] 起编）"
+# CP138 口径：锁关系不锁数值——逐面从胶
+# 囊本体提取该面文本的工厂出口喂点名，
+# 断言图标喂点定义体恰为该名（文本喂点
+# 改指时图标必须同行、否则红）；旧 18/20
+# 字面全文件恒零残留；两喂点定义各恰一。
+# 与 HB91-3 改锚恒等式互补：HB91 钉定义
+# 形态定名、CP138 钉两面关系随行。
+# 负对照：图标改回 scaledSize(20) / 改喂
+# 第三值 / 文本单独改指 → 对应支恰红。
+CP138OUT=$(python3 - <<'PYEOF'
+import re, sys
+problems = []
+app = open("MomentHome.swift", encoding="utf-8").read()
+i = app.find("private var searchCapsule")
+j = app.find("private func shownInSublist", i)
+seg = app[i:j] if i >= 0 and j > i else ""
+if not seg:
+    problems.append("searchCapsule segment missing")
+else:
+    flat = re.sub(r'\s+', ' ', seg)
+    parts = flat.split("Image(systemName: "
+                       "Icons.magnifyingglass)")
+    if len(parts) != 3:
+        problems.append(
+            f"capsule magnifier count {len(parts) - 1} != 2")
+    else:
+        def text_feed(part):
+            m = re.search(
+                r"FontFactory\.font\(size: "
+                r"([A-Za-z0-9_]+), weight: "
+                r"\.regular\)", part)
+            return m.group(1) if m else None
+        def icon_def(name):
+            m = re.search(
+                r"private var " + name +
+                r": CGFloat \{\s*([A-Za-z0-9_]+)\s*\}",
+                app)
+            return m.group(1) if m else None
+        # CP138-1 展开面：图标喂点 ≡ 字段文本喂点。
+        tin = text_feed(parts[1])
+        if tin is None:
+            problems.append("expanded text feed not found")
+        elif icon_def("searchIconIn") != tin:
+            problems.append(
+                "searchIconIn not identical to expanded text feed %s" % tin)
+        # CP138-2 触发面：图标喂点 ≡ 触发文本喂点。
+        tout = text_feed(parts[2])
+        if tout is None:
+            problems.append("trigger text feed not found")
+        elif icon_def("searchIconOut") != tout:
+            problems.append(
+                "searchIconOut not identical to trigger text feed %s" % tout)
+    # CP138-3 旧盒边字面恒零残留。
+    if app.count("FontFactory.scaledSize(18, style: .subheadline)") != 0:
+        problems.append("capsule icon 18 literal != 0")
+    if app.count("FontFactory.scaledSize(20, style: .body)") != 0:
+        problems.append("capsule icon 20 literal != 0")
+    # CP138-4 两喂点定义各恰一。
+    if app.count("private var searchIconIn") != 1:
+        problems.append("searchIconIn definition count != 1")
+    if app.count("private var searchIconOut") != 1:
+        problems.append("searchIconOut definition count != 1")
+if problems:
+    print("CP138 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CP138 OK")
+PYEOF
+)
+if [ "$CP138OUT" = "CP138 OK" ]; then
+  ok "CP138-1 展开面图标喂点≡字段文本喂点；CP138-2 触发面图标喂点≡触发文本喂点；CP138-3 旧 18/20 字面零残留；CP138-4 两喂点定义各恰一"
+else
+  bad "CP138 搜索胶囊图文同喂关系漂移：$CP138OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][138])"; else echo "FAIL"; exit 1; fi
