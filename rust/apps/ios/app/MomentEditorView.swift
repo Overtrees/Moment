@@ -2307,8 +2307,13 @@ struct EditorView: View {
             HStack(spacing: 10) {
                 Image(systemName: cmd.icon)
                     // 字形封顶（impl_dt_layout_resilience）：
-                    // 同 menuItem 口径，封顶至槽宽 24。
-                    .font(FontFactory.font(size: min(f20, 24), weight: .regular))
+                    // 同 menuItem 口径，封顶至槽宽 24；标题
+                    // 三项另乘 iconScale（标题梯度成比例派
+                    // 生，见 SlashCmd.iconScale），H1 与其
+                    // 余行同大、H2/H3 依次收窄。
+                    .font(FontFactory.font(
+                        size: min(f20, 24) * cmd.iconScale,
+                        weight: .regular))
                     .foregroundStyle(T.accent)
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
