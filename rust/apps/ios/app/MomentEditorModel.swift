@@ -321,6 +321,14 @@ final class EditorModel: ObservableObject {
     ]
     @Published var cardMenuBlockId: String?
     @Published var cardEditBlockId: String?
+    /// 头像编辑态哨兵 id（feat_avatar_longpress_
+    /// gate，用户 2026-11-30 裁定 D-7）：头像非
+    /// 块、无块 id，其编辑态借同一 cardEditBlockId
+    /// 状态机承载——判定仍走 isCardEditing 单点、
+    /// 退出汇聚（行点按/容器点按/完成/Esc）与卡
+    /// 全共用，不另起第二套状态。块 id 恒 b- 前
+    /// 缀、与哨兵不撞。
+    static let avatarEditId = "__avatar__"
     /// 块类型转换菜单（0.9.47）：由按压引擎拾起呈现
     /// （替代已删的 .contextMenu），状态与呈现见
     /// EditorView.blockMenuLayer。
@@ -347,6 +355,35 @@ final class EditorModel: ObservableObject {
             + "(\(block.type))")
     }
 
+    /// 头像进入编辑态（与 enterCardEdit 同状态机
+    /// 写面、Diag 同前缀）：标题坞头像长按唯一进
+    /// 入口；进入后点按头像才走换图链（门禁与图
+    /// 片类卡块同规，用户 2026-11-30 裁定）。
+    func enterAvatarEdit() {
+        cardEditBlockId = Self.avatarEditId
+        avatarEditEnteredAt = Date()
+        DiagLog.shared.log(.info,
+            "EDIT card edit enter \(Self.avatarEditId) "
+            + "(avatar)")
+    }
+
+    /// 头像编辑态进入时刻：区分「进入长按的收尾
+    /// 抬手」与「进入后的新点按」——长按手势与钮
+    /// 点按孰先孰后不押框架手势仲裁的未文档化次
+    /// 序，由本时戳在分流点确定性判定（见
+    /// avatarTapIsEnterTail）。
+    private var avatarEditEnteredAt: Date?
+
+    /// 头像分流点的收尾抬手判定：进入后 0.3s 内
+    /// 的点按判为同触摸序列的抬手、吞掉不走换图
+    /// 链；其后的点按（人类节奏恒逾此窗）放行。
+    func avatarTapIsEnterTail() -> Bool {
+        guard let t = avatarEditEnteredAt else {
+            return false
+        }
+        return Date().timeIntervalSince(t) < 0.3
+    }
+
     /// 行点按的卡编辑态退出汇聚（单点）：任一行
     /// 被点按时，若正编辑的是别的卡则退出（Web
     /// 点卡外退出编辑态口径）；点编辑卡自身行不
@@ -364,6 +401,9 @@ final class EditorModel: ObservableObject {
     func exitCardEdit(via: String) {
         guard let id = cardEditBlockId else { return }
         cardEditBlockId = nil
+        if id == Self.avatarEditId {
+            avatarEditEnteredAt = nil
+        }
         // 图库排序会话随卡编辑态收口（F-14）：防拖拽
         // 中途退出后 armed 旗残留、下一拖漏压历史。
         endGalleryReorder()
