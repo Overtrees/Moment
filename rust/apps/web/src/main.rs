@@ -16,6 +16,7 @@ mod imgsize;
 mod imgzoom;
 mod list;
 mod persist;
+mod recycle;
 mod settings;
 mod share;
 mod timeutil;
@@ -877,7 +878,7 @@ fn sample_data_at(now: i64) -> BackupFile {
             memo("demo_guide", "使用指南", true, now, vec![
                 p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
                 heading("dg2", "左滑一行"),
-                p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除后 8 秒内，点屏幕底部提示里的「撤销」可以恢复。"),
+                p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
                 heading("dg4", "长按拖拽排序"),
                 p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
                 todo("dg6", false, "试一试：长按这行，把它拖到最上面"),
@@ -954,7 +955,7 @@ mod seed_tests {
                   "doc": [
                     p("dg1", "这篇备忘演示常用手势与操作，边看边试，试完删掉即可。"),
                     { "id": "dg2", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "左滑一行" }] },
-                    p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除后 8 秒内，点屏幕底部提示里的「撤销」可以恢复。"),
+                    p("dg3", "在备忘列表里左滑任意一行，可以置顶或删除。删除的备忘会进入设置页的回收页：点底部提示里的「撤销」可马上恢复，之后也能在回收页里恢复或彻底删除。"),
                     { "id": "dg4", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "长按拖拽排序" }] },
                     p("dg5", "在编辑页长按任意一块（约半秒）把它拾起，拖到目标位置放下即可排序。正在编辑的块长按是选择文字，不会拾起。"),
                     { "id": "dg6", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按这行，把它拖到最上面" }] },
@@ -1111,6 +1112,67 @@ fn run_stock_migration(raw: &mut serde_json::Value) -> StockLoadOutcome {
         changed,
         quarantined: outcome.quarantined,
     }
+}
+
+/// 旧版指南 dg3 段文案（8 秒撤销窗模型时代）：存量
+/// guide 与旧种子原形的逐值对账锚——仅 seed_guide_
+/// refresh 构造旧原形时用，新种子文案见 sample_data_at。
+const LEGACY_DG3_TEXT: &str =
+    "在备忘列表里左滑任意一行，可以置顶或删除。删除后 8 秒内，点屏幕底部提示里的「撤销」可以恢复。";
+
+/// 种子指南文案一次性刷新（feat_web_recycle_bin；原
+/// 生 guide-refresh 的 Web 等值，立项见 docs/reports/
+/// feat_web_recycle_bin.md）：删除模型改回收页两态后，
+/// 种子 guide 的 dg3 段文案随新种子更新；存量 guide
+/// 只在首启播种、盘上仍是旧文案。本函数在加载期把
+/// 「未被用户动过」的存量 guide 原地换新文，条件与
+/// seed_pin_swap 同口径保守（数据主权红线）：
+///   · demo_guide 在册且非待删（在回收页里的 guide
+///     不碰——与原生 refresh 的 absent 口径对齐）；
+///   · 标题与正文与「旧种子原形」逐值一致（旧原形 =
+///     新种子 doc 把 dg3 段文本换回 LEGACY_DG3_TEXT；
+///     用户改过任一字即视为已表态、整项跳过）；
+///   · 时间戳不动（日期分组与显示时间不变）。
+/// 状态自止天然幂等：刷新后 doc 即新种子原形、不再
+/// 等于旧原形，逐启重跑零命中、无完成标记（与
+/// seed_pin_swap 同口径）。须在 seed_pin_swap 之前跑：
+/// pin 互换的前提含 guide 与（新）种子原形逐值一致，
+/// 先刷新才不挡存量库的置顶互换。返回 true 供调用方
+/// 并入写回收敛并记 Diag。
+fn seed_guide_refresh(data: &mut BackupFile) -> bool {
+    let reference = sample_data_at(1_700_000_000_000);
+    let Some(guide_seed) = reference
+        .memos
+        .iter()
+        .find(|m| m.id.to_string() == "demo_guide")
+    else {
+        return false;
+    };
+    // 旧种子原形：新种子 doc 的 dg3 段文本换回旧文案。
+    let mut legacy_doc = guide_seed.doc.clone();
+    let mut swapped = false;
+    for n in legacy_doc.iter_mut() {
+        if n.id.as_deref() == Some("dg3") {
+            if let Some(child) = n.children.as_mut().and_then(|c| c.first_mut()) {
+                child.text = Some(LEGACY_DG3_TEXT.to_string());
+                swapped = true;
+            }
+        }
+    }
+    if !swapped {
+        return false;
+    }
+    for m in data.memos.iter_mut() {
+        if m.id.to_string() == "demo_guide"
+            && m.deleted_at.is_none()
+            && m.title == guide_seed.title
+            && m.doc == legacy_doc
+        {
+            m.doc = guide_seed.doc.clone();
+            return true;
+        }
+    }
+    false
 }
 
 /// 种子置顶一次性调整（pin-guide）：种子置顶篇由 demo_home
@@ -1475,74 +1537,84 @@ mod seed_pin_tests {
         assert!(!seed_pin_swap(&mut stock));
         assert_eq!(as_value(&stock), before);
     }
+
+    /// 旧文案存量：新种子原形的 dg3 段换回旧文案。
+    fn legacy_guide_stock() -> BackupFile {
+        let mut b = sample_data_at(NOW);
+        for m in b.memos.iter_mut() {
+            if m.id.to_string() == "demo_guide" {
+                for n in m.doc.iter_mut() {
+                    if n.id.as_deref() == Some("dg3") {
+                        n.children.as_mut().unwrap()[0].text =
+                            Some(LEGACY_DG3_TEXT.to_string());
+                    }
+                }
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn guide_refresh_applies_to_pristine_legacy_stock() {
+        let mut stock = legacy_guide_stock();
+        assert!(seed_guide_refresh(&mut stock));
+        // 刷新后全库与新种子原形逐值一致（同 NOW 构造）。
+        assert_eq!(as_value(&stock), as_value(&sample_data_at(NOW)));
+        // 幂等：已是新文案不再触发。
+        assert!(!seed_guide_refresh(&mut stock));
+    }
+
+    #[test]
+    fn guide_refresh_skips_when_guide_edited() {
+        let mut stock = legacy_guide_stock();
+        for m in stock.memos.iter_mut() {
+            if m.id.to_string() == "demo_guide" {
+                m.doc.pop();
+            }
+        }
+        let before = as_value(&stock);
+        assert!(!seed_guide_refresh(&mut stock));
+        assert_eq!(as_value(&stock), before);
+    }
+
+    #[test]
+    fn guide_refresh_skips_when_guide_pending_deleted() {
+        let mut stock = legacy_guide_stock();
+        for m in stock.memos.iter_mut() {
+            if m.id.to_string() == "demo_guide" {
+                m.deleted_at = Some(NOW);
+            }
+        }
+        assert!(!seed_guide_refresh(&mut stock));
+    }
+
+    #[test]
+    fn guide_refresh_then_pin_swap_still_applies() {
+        // 旧存量全形（置顶旧安排 + guide 旧文案）：先刷
+        // 新、后互换，两步都生效，终态 = 新种子全形——
+        // 刷新不挡 pin 互换的逐值前提。
+        let mut stock = legacy_guide_stock();
+        for m in stock.memos.iter_mut() {
+            match m.id.to_string().as_str() {
+                "demo_guide" => m.pinned = Some(false),
+                "demo_home" => m.pinned = Some(true),
+                _ => {}
+            }
+        }
+        assert!(seed_guide_refresh(&mut stock));
+        assert!(seed_pin_swap(&mut stock));
+        assert_eq!(as_value(&stock), as_value(&sample_data_at(NOW)));
+    }
 }
 
-/// 删除撤销窗口（批 12 U3，proposals 口径 8 秒）：左滑删除
-/// 先给备忘打 deletedAt 标记（落盘持久化、消费面全排除，
-/// 见 list::is_pending_deleted），窗口内可经 toast 撤销；
-/// 超时由 arm_purge 到期任务真删。
-const UNDO_WINDOW_MS: i64 = 8_000;
+/// 删除模型 = 回收页两态模型（feat_web_recycle_bin）：
+/// 软删/恢复/定删漏斗与回收页组件在 recycle 模块（原生
+/// 对齐真值源见该模块头注）。旧 8 秒撤销窗机制（到期
+/// 真删一族）已整套退役、零残留。
 
 async fn sleep_ms(ms: u32) {
     let mut eval = document::eval(&format!("setTimeout(() => dioxus.send(null), {ms});"));
     let _ = eval.recv::<serde_json::Value>().await;
-}
-
-/// 到期真删：等待 delay 后，若该备忘的 deletedAt 仍是 arm
-/// 时的值（未被撤销、未被新一轮删除改写）才真删并落盘；
-/// 仍在展示该篇的撤销 toast 一并收起。
-fn arm_purge(
-    mut data: Signal<BackupFile>,
-    mut pending_del: Signal<Option<(String, i64)>>,
-    id: String,
-    deleted_at: i64,
-    delay_ms: u32,
-) {
-    spawn(async move {
-        sleep_ms(delay_ms).await;
-        let mut backup = data.read().clone();
-        let still = backup.memos.iter().any(|m| {
-            m.id.to_string() == id && list::pending_deleted_at(m) == Some(deleted_at)
-        });
-        if !still {
-            return;
-        }
-        backup.memos.retain(|m| m.id.to_string() != id);
-        data.set(backup.clone());
-        diag::log("APP", &format!("delete memo {id} (undo window expired)"));
-        let _ = persist::save_backup_delta(&backup, None, Some(&id)).await;
-        if pending_del
-            .read()
-            .as_ref()
-            .map(|(pid, _)| pid == &id)
-            .unwrap_or(false)
-        {
-            pending_del.set(None);
-        }
-    });
-}
-
-/// 软删一篇（两个左滑删除入口共用）：打标记 + 落盘 + 亮
-/// 撤销 toast + arm 到期真删。数据本体不删，窗口内杀进程
-/// 重开靠标记再水化（加载效应）。
-fn soft_delete_memo(
-    mut data: Signal<BackupFile>,
-    mut pending_del: Signal<Option<(String, i64)>>,
-    mid: String,
-) {
-    let now = js_sys::Date::now() as i64;
-    let mut backup = data.read().clone();
-    if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) {
-        m.deleted_at = Some(now);
-    }
-    data.set(backup.clone());
-    diag::log("APP", &format!("delete memo {mid} (swipe, undo window)"));
-    let mid_save = mid.clone();
-    spawn(async move {
-        let _ = persist::save_backup_delta(&backup, Some(&mid_save), None).await;
-    });
-    pending_del.set(Some((mid.clone(), now)));
-    arm_purge(data, pending_del, mid, now, UNDO_WINDOW_MS as u32);
 }
 
 #[component]
@@ -1552,9 +1624,11 @@ fn App() -> Element {
     // 状态 toast 只报用户动作的结果（导入/导出等），启动不弹
     // （原版首开无 toast）；种子/已加载只记诊断日志。
     let status = use_signal(String::new);
-    // 撤销窗口中的待删项（U3）：(备忘 id, deletedAt 时刻)，
-    // 驱动列表页撤销 toast；到期/撤销时清除。
-    let mut pending_del = use_signal(|| Option::<(String, i64)>::None);
+    // 撤销 toast 呈现值（两态模型）：(备忘 id, deletedAt
+    // 时刻)——toast 纯反馈 + 快捷撤销，呈现与收起零状态
+    // 副作用；回收集本体由 deletedAt 标记集派生（见
+    // recycle 模块），本信号只管 toast 呈现。
+    let mut undo_toast = use_signal(|| Option::<(String, i64)>::None);
     // 持久数据加载失败（P-U2）：memos_json 在库但解析失败
     // 时置真——列表改显加载失败空状态（重试 + 诊断引导），
     // 不再把种子样本冒充用户数据呈现。
@@ -1595,7 +1669,8 @@ fn App() -> Element {
     let mut new_ids = use_signal(HashSet::<String>::new);
     let mut gen = use_signal(|| 0u32);
     // 子页面："" 列表/编辑 | settings 设置 | backup 备份 |
-    // language 语言 | diag 诊断（诊断与语言入口都在设置页内）
+    // recycle 回收页（设置页数据区进入，与 backup 同级）
+    // | language 语言 | diag 诊断（诊断与语言入口都在设置页内）
     // | image 图片页（编辑器内点图进入，与上列同级）
     // | diaglog 日志视窗页（Diag 页点归档胶囊/当天卡进入，
     // 与 image 同级、返回回 diag）
@@ -1858,9 +1933,6 @@ fn App() -> Element {
     // 启动：IndexedDB 有持久数据则覆盖样本
     use_effect(move || {
         spawn(async move {
-            // U3 再水化收集槽：加载时发现的未到期待删项
-            // （最近一篇），数据应用后在此恢复撤销 toast。
-            let mut rehydrate: Option<(String, i64)> = None;
             match persist::load_state().await {
                 Some((memos_json, manifest_raw)) => {
                     match serde_json::from_str::<serde_json::Value>(&memos_json) {
@@ -1886,34 +1958,33 @@ fn App() -> Element {
                                 recovered +=
                                     crate::editor::recover_pending_input(&mut m.doc);
                             }
-                            // 待删再水化（U3）：窗口内杀进程重开
-                            // 时标记仍在——已过期的在此真删（随
-                            // 下方回写落盘），未过期的保留标记并
-                            // 在数据应用后恢复撤销 toast 与到期
-                            // 任务（剩余时长），待删项不丢。
-                            let now_ms = js_sys::Date::now() as i64;
-                            let mut purged_pending = 0usize;
-                            parsed.memos.retain(|m| match list::pending_deleted_at(m) {
-                                Some(at) if now_ms - at >= UNDO_WINDOW_MS => {
-                                    purged_pending += 1;
-                                    false
-                                }
-                                Some(at) => {
-                                    if rehydrate
-                                        .as_ref()
-                                        .map(|(_, prev)| at > *prev)
-                                        .unwrap_or(true)
-                                    {
-                                        rehydrate = Some((m.id.to_string(), at));
-                                    }
-                                    true
-                                }
-                                None => true,
-                            });
-                            if purged_pending > 0 {
+                            // 回收集再水化（两态模型）：盘上
+                            // deletedAt 标记集即回收集本体——
+                            // 加载零迁移、零到期判定（无自动
+                            // 真删），全量保留进回收页；仅记
+                            // 计数行供对账。旧窗模型时代落盘
+                            // 的标记同口径承接（标记语义不
+                            // 变、只是不再有到期真删）。
+                            let held = recycle::recycle_count(&parsed.memos);
+                            if held > 0 {
                                 diag::log(
                                     "APP",
-                                    &format!("pending delete expired on load ({purged_pending} purged)"),
+                                    &format!("recycle bin holds {held} memos on load"),
+                                );
+                            }
+                            let now_ms = js_sys::Date::now() as i64;
+                            // 种子指南文案一次性刷新（guide-
+                            // refresh）：删除模型改回收页后
+                            // dg3 段文案换新——未被用户动过的
+                            // 存量 guide 原地换新文（条件见
+                            // seed_guide_refresh）。须在下方
+                            // pin 互换之前：互换前提含 guide
+                            // 与新种子原形逐值一致。
+                            let guide_refreshed = seed_guide_refresh(&mut parsed);
+                            if guide_refreshed {
+                                diag::log(
+                                    "APP",
+                                    "seed guide text refreshed (recycle bin model)",
                                 );
                             }
                             // 种子置顶一次性调整（pin-guide）：
@@ -2015,7 +2086,7 @@ fn App() -> Element {
                             if !quarantine_blocked
                                 && (stock.changed
                                     || recovered > 0
-                                    || purged_pending > 0
+                                    || guide_refreshed
                                     || pin_swapped
                                     || demo_backfilled > 0)
                             {
@@ -2056,14 +2127,6 @@ fn App() -> Element {
                     }
                 }
                 None => diag::log("APP", "no persisted state, seed sample"),
-            }
-            // U3 再水化生效：恢复撤销 toast 并按剩余时长
-            // 重新 arm 到期真删。
-            if let Some((rid, at)) = rehydrate {
-                let remaining = (UNDO_WINDOW_MS - (js_sys::Date::now() as i64 - at)).max(0) as u32;
-                diag::log("APP", &format!("pending delete rehydrated {rid} ({remaining}ms left)"));
-                pending_del.set(Some((rid.clone(), at)));
-                arm_purge(data, pending_del, rid, at, remaining);
             }
             // ?open= 深链（原版 tryOpenNote）：id 精确或标题
             // 包含匹配，第一篇命中即打开
@@ -2108,8 +2171,8 @@ fn App() -> Element {
         });
     });
 
-    // 总数排除待删项（U3）：撤销窗口内的备忘对列表与空态
-    // 判定都不存在。
+    // 总数排除待删项（两态模型）：回收集内的备忘对列表
+    // 与空态判定都不存在。
     let all_count = data
         .read()
         .memos
@@ -2257,19 +2320,19 @@ fn App() -> Element {
         });
     };
 
-    // 撤销删除（U3 toast 按钮）：摘除待删标记并落盘；到期
-    // 任务以标记值校验，摘除后自动作废。
+    // 撤销删除（toast 按钮）：走回收页恢复同核心
+    // （recycle::restore_pending_deletion）——摘标记落
+    // 盘 + 收起 toast，与回收页恢复、（原生）桥恢复同
+    // 一条路径，不另起第二实现。读值先落 owned 再调
+    // 恢复：if let scrutinee 的读借临时存活至整个
+    // if 体，恢复内 set 同信号必撞借 panic（probe_
+    // delete_undo ② 实证，栈 = App handler → restore
+    // → Signal::set unwrap_failed）；基线撤销同走
+    // let 落值口径。
     let undo_delete = move |_| {
-        let target = pending_del.read().clone();
+        let target = undo_toast.read().clone();
         if let Some((id, _)) = target {
-            let mut backup = data.read().clone();
-            if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == id) {
-                m.deleted_at = None;
-            }
-            data.set(backup.clone());
-            diag::log("APP", &format!("delete memo {id} undone"));
-            persist(backup, Some(id));
-            pending_del.set(None);
+            recycle::restore_pending_deletion(data, undo_toast, &id);
         }
     };
 
@@ -2538,6 +2601,14 @@ fn App() -> Element {
                     closing: closing_name == Some("backup"),
                     on_back: move |_| nav.go_back("settings"),
                 }
+            } else if *page.read() == "recycle" {
+                recycle::RecycleBinView {
+                    data,
+                    manifest,
+                    undo_toast,
+                    closing: closing_name == Some("recycle"),
+                    on_back: move |_| nav.go_back("settings"),
+                }
             } else if *page.read() == "gestures" {
                 settings::GesturesView {
                     closing: closing_name == Some("gestures"),
@@ -2550,6 +2621,7 @@ fn App() -> Element {
                     closing: closing_name == Some("settings"),
                     on_back: move |_| nav.go_back(""),
                     on_backup: move |_| nav.go("backup"),
+                    on_recycle: move |_| nav.go("recycle"),
                     on_language: move |_| nav.go("language"),
                     on_gestures: move |_| nav.go("gestures"),
                     on_diag: move |_| nav.go("diag"),
@@ -2681,7 +2753,7 @@ fn App() -> Element {
                                                                 persist(backup, Some(mid));
                                                             },
                                                             on_delete: move |mid: String| {
-                                                                soft_delete_memo(data, pending_del, mid);
+                                                                recycle::soft_delete_memo(data, undo_toast, mid);
                                                             },
                                                             on_expand: {
                                                                 let fold_key = fold_key.clone();
@@ -2719,7 +2791,7 @@ fn App() -> Element {
                                                                 persist(backup, Some(mid));
                                                             },
                                                             on_delete: move |mid: String| {
-                                                                soft_delete_memo(data, pending_del, mid);
+                                                                recycle::soft_delete_memo(data, undo_toast, mid);
                                                             },
                                                             on_expand: {
                                                                 let fold_key = fold_key.clone();
@@ -2884,13 +2956,14 @@ fn App() -> Element {
                 }
             }
         }
-        // 删除撤销 toast（U3）：列表可见且待删标记仍在才
-        // 渲染（到期真删/撤销都会摘标记或清 pending_del，
-        // 两路都让本块消失）。形态复用 .backup-toast 全宽条
-        // + has-action 开命中（基类 pointer-events:none 是
-        // 给无动作的状态 toast 的）。
+        // 删除撤销 toast（两态模型）：纯反馈 + 快捷撤销
+        // ——列表可见且待删标记仍在才渲染（恢复摘标记 /
+        // 呈现计时到点收起，两路都让本块消失；收起不触
+        // 删除状态，备忘恒在回收页）。形态复用 .backup-
+        // toast 全宽条 + has-action 开命中（基类
+        // pointer-events:none 是给无动作的状态 toast 的）。
         if list_visible {
-            if let Some((del_id, del_at)) = pending_del.read().clone() {
+            if let Some((del_id, del_at)) = undo_toast.read().clone() {
                 if data.read().memos.iter().any(|m| m.id.to_string() == del_id && list::pending_deleted_at(m) == Some(del_at)) {
                     div {
                         key: "undo-{del_id}-{del_at}",

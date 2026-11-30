@@ -85,8 +85,9 @@ pub struct Memo {
     pub doc: Vec<Node>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layout: Option<MemoLayout>,
-    /// 软删待删标记（批 12 U3）：删除时刻（毫秒 epoch）。
-    /// 在位 = 处于撤销窗口内，各消费面排除该篇；超时真删。
+    /// 软删待删标记（回收页两态模型）：删除时刻（毫秒
+    /// epoch）。在位 = 该篇在回收页，各消费面排除该篇；
+    /// 持久保留、无到期，恢复摘标记、定删经回收页漏斗。
     #[serde(rename = "deletedAt", default, skip_serializing_if = "Option::is_none")]
     pub deleted_at: Option<i64>,
     /// 编辑页背景色（原版备忘级 bgColor 字段）。
