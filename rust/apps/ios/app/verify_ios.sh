@@ -21177,10 +21177,111 @@ if grep -q 'EDIT undo feed text block=' MomentEditorModel.swift \
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
 fi
+echo "[161] QQ 音乐封面糊根治（fix_qq_music_cover_blur：原生卡封面读侧向 Web proxy_img 的 QQ 分支对齐——CardCoverURL.upgradeQQ 纯核心逐位扫描 T002R\d+x\d+ → T002R800x800、LinkCardView.cover 单点接入，mzstatic 分支不动；组号沿革：[160] 已由 0.9.82 组版收口附注预留给回收页多选线 RM158，本组取 [161]，组版时如再撞号按先例顺延，锁值/判据不动；置位沿革：本组须置于旧 [116] 汇总门之前的组区——门后在本地环境红下不可达（RC158 同坑先例））"
+# QC161-1 行为表驱动：MomentImageLoad.swift 与
+# 内嵌断言体一起以宿主 swiftc 编译运行——
+# Worker 活探实形（300x300 + 专辑 ID 保全）、
+# 各尺寸段升 800、已 800 幂等、查询串保全、
+# 无扩展名、0x0 退化形（与 Web 逐位扫描同
+# 果）恰改写；T001R/无数字/缺 x/缺二段数字/
+# 异主机/网易云/Spotify/空串恰原样。任一不
+# 符即红（目标尺寸回植 300 时改写六例恰红、
+# 已实测）。
+QC161D=$(mktemp -d)
+cat > "$QC161D/main.swift" <<'QQEOF'
+import Foundation
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+let cases: [(String, String)] = [
+    ("https://y.gtimg.cn/music/photo_new/T002R300x300M000000MkMni19ClKG.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002R800x800M000000MkMni19ClKG.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T002R150x150M000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002R800x800M000abc.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T002R800x800M000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002R800x800M000abc.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T002R500x500M000abc.jpg?x=1",
+     "https://y.gtimg.cn/music/photo_new/T002R800x800M000abc.jpg?x=1"),
+    ("https://y.gtimg.cn/music/photo_new/T002R300x300M000abc",
+     "https://y.gtimg.cn/music/photo_new/T002R800x800M000abc"),
+    ("https://y.gtimg.cn/music/photo_new/T002R0x0M000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002R800x800M000abc.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T001R300x300M000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T001R300x300M000abc.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T002RM000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002RM000abc.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T002R300M000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002R300M000abc.jpg"),
+    ("https://y.gtimg.cn/music/photo_new/T002R300xM000abc.jpg",
+     "https://y.gtimg.cn/music/photo_new/T002R300xM000abc.jpg"),
+    ("https://example.com/music/photo_new/T002R300x300M000abc.jpg",
+     "https://example.com/music/photo_new/T002R300x300M000abc.jpg"),
+    ("https://p2.music.126.net/HXfXIIBCk5w96MiY1Wdsqw==/109951171836610847.jpg",
+     "https://p2.music.126.net/HXfXIIBCk5w96MiY1Wdsqw==/109951171836610847.jpg"),
+    ("https://i.scdn.co/image/ab67616d0000b273baf89eb11ec7c657805d2da0",
+     "https://i.scdn.co/image/ab67616d0000b273baf89eb11ec7c657805d2da0"),
+    ("", ""),
+]
+for (idx, c) in cases.enumerated() {
+    check(CardCoverURL.upgradeQQ(c.0) == c.1,
+          "case \(idx)")
+}
+if failures == 0 {
+    print("QQ_COVER_PASS")
+} else {
+    print("QQ_COVER_FAIL \(failures)")
+    exit(1)
+}
+QQEOF
+SWIFTC161=""
+for c161 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c161" ] && [ -x "$c161" ]; then
+    SWIFTC161="$c161"; break
+  fi
+done
+if [ -n "$SWIFTC161" ] \
+   && "$SWIFTC161" -O -o "$QC161D/qq_test" \
+        "$IMGCORE" "$QC161D/main.swift" 2>"$QC161D/err.log" \
+   && [ "$("$QC161D/qq_test" 2>/dev/null)" = "QQ_COVER_PASS" ]; then
+  ok "QC161-1 QQ 封面升尺寸行为表驱动全过（改写六形 + 透传八形、与 Web 逐位扫描同果）"
+else
+  bad "QC161-1 QQ 封面升尺寸行为表驱动失败（swiftc=$SWIFTC161，详见编译/运行输出）"
+  sed 's/^/    QC161-1: /' "$QC161D/err.log" | head -5
+  "$QC161D/qq_test" 2>/dev/null | sed 's/^/    QC161-1: /' | head -5
+fi
+rm -rf "$QC161D"
+# QC161-2 单点锁：纯核心在位且全 App 仅此一
+# 文件含目标尺寸字面；getter 恰一处接入；纯
+# 核心保持 Foundation-only（无 SwiftUI 混入、
+# 宿主可测性不丢）。
+if grep -q 'enum CardCoverURL' "$IMGCORE" \
+   && [ "$(grep -c 'static func upgradeQQ' "$IMGCORE")" = 1 ] \
+   && [ "$(grep -l 'T002R800x800' ./*.swift)" = "./MomentImageLoad.swift" ] \
+   && [ "$(grep -c '= CardCoverURL.upgradeQQ(raw)' "$BVIEWS")" = 1 ] \
+   && ! grep -q 'import SwiftUI' "$IMGCORE"; then
+  ok "QC161-2 QQ 升尺寸单点（纯核心独占字面 + getter 恰一接入 + Foundation-only）"
+else
+  bad "QC161-2 QQ 升尺寸单点漂移"
+fi
+# QC161-3 同 getter 邻支不动锁：mzstatic 归一
+# （600x600bb）逐字在位——本批只加 QQ 分支、
+# Apple 分支行为零漂移。
+if grep -Fq 'mzstatic.com' "$BVIEWS" \
+   && grep -Fq '"600x600bb."' "$BVIEWS"; then
+  ok "QC161-3 mzstatic 归一邻支不动（600x600bb 在位）"
+else
+  bad "QC161-3 mzstatic 归一邻支漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][161])"; else echo "FAIL"; exit 1; fi
