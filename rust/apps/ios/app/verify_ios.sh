@@ -5591,7 +5591,7 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十五景名集与
+# patch_debt §九.4）：catalog 二十六景名集与
 # 登记期望恒等（期望出处：plan_selftest_
 # coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
 # + 0.9.66 两景定案报告 + EDT-63（fix_native_
@@ -5600,7 +5600,9 @@ fi
 # tap_matrix）+ EDT-66 两景（fix_card_edit_
 # chrome_lifecycle，0.9.71 组版改号）+
 # fix_avatar_longpress_dead 增 avatar_
-# longpress_gate 景，写于
+# longpress_gate 景 +
+# fix_math_render_chain 增 math_render_
+# roundtrip 景（EDT-21 呈现面），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -5638,6 +5640,7 @@ want = {
     "card_edit_chrome_gallery",
     "avatar_longpress_gate",
     "settings_surface_roundtrip",
+    "math_render_roundtrip",
 }
 bad = []
 if set(pairs) != want:
@@ -5670,7 +5673,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十五景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十六景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -23048,6 +23051,83 @@ if grep -q 'bgChainAlive = false' "$TRANS" \
 else
   bad "BA175-5 变更链收口漂移"
 fi
+
+echo "[176] 公式渲染链判读面 + 认领确定性 + 快照看门狗（fix_math_render_chain：0.9.87 装机实报点完成（Done）后行内公式完全没有任何渲染效果，而编辑→预览→出图全链零 Diag 记行、零场景覆盖，前三轮在此段盲修；定界 proven：core 分类/解析已被测试锁死（gate(\$x\$)==Rich、dump==P[M(x,false)]）、认领账全数 ok=1 但恒 try=3（前两拍烧在未入窗视图上）、失败形态与「entry 从未被请求 / 在飞回调丢失恒 pending」两形态在旧记行面下不可分；根治 = 全链永久记行（md enter/leave/branch + MD parse + MATH inline queued/ready/failed/timeout + textgroup attach）+ peek 无副作用判读面（行面 branch/math 状态）+ 认领入窗门（未入窗不投递不计尝试、入窗钩因果交付）+ 快照看门狗（6s 强制失败收口、停滞可判读）+ 真实路径场景 math_render_roundtrip（对照五态 + Done/回车/斜杠三路）；组号沿革：本线基线 6d87de28 现行末组 [174]、顺编 [175]，与同车 bg-apply 线 [175] BA175 撞号——0.9.88 组版定号顺延 [176]（MR176），判据锁值不动）"
+# MR176-1 全链记行齐备：迁移三面（enter/
+# leave/branch）+ 解析面 + 快照三行 + 换串行。
+if grep -q 'EDIT md enter' "$EMODEL" \
+   && grep -q 'EDIT md leave' "$ETEXT" \
+   && grep -q 'EDIT md branch' "$EVIEW" \
+   && grep -q 'MD parse' "$EMODEL" \
+   && grep -q 'MATH inline queued' "$MDVIEWS" \
+   && grep -q 'MATH inline ready' "$MDVIEWS" \
+   && grep -q 'MD textgroup attach' "$MDVIEWS"; then
+  ok "MR176-1 渲染链记行齐备（迁移/解析/快照/换串）"
+else
+  bad "MR176-1 渲染链记行缺件"
+fi
+# MR176-2 认领入窗门（机制锁 + 序锁）：两认
+# 领单点内 window 守卫须在 becomeFirst-
+# Responder 之前（未入窗不投递构造锁）；守
+# 卫后移/摘除即红（负对照：删 guard 行 →
+# 序判失败，本地实证见报告）。
+SEGC175=$(awk '/private func consumeFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$ETEXT")
+SEGI175=$(awk '/private func claimInitialFocus/{f=1} f{print} f&&/^    }$/{exit}' "$ETEXT")
+G175=$(printf '%s' "$SEGC175" | grep -n 'guard tv.window != nil' | head -1 | cut -d: -f1)
+B175=$(printf '%s' "$SEGC175" | grep -n 'becomeFirstResponder' | head -1 | cut -d: -f1)
+if [ -n "$G175" ] && [ -n "$B175" ] \
+   && [ "$G175" -lt "$B175" ] \
+   && printf '%s' "$SEGI175" | grep -q 'guard tv.window != nil'; then
+  ok "MR176-2 认领入窗门在位（两单点守卫先于投递）"
+else
+  bad "MR176-2 入窗门漂移（consume guard=$G175 deliver=$B175）"
+fi
+# MR176-3 快照看门狗：jobWatchdog 在位 +
+# timeout 记行 + 强制收口调用（reason=
+# "timeout"）；摘看门狗即红。
+if grep -q 'jobWatchdog' "$MDVIEWS" \
+   && grep -q 'MATH inline timeout' "$MDVIEWS" \
+   && grep -q 'reason: "timeout"' "$MDVIEWS" \
+   && grep -q 'reason: "measure"' "$MDVIEWS" \
+   && grep -q 'reason: "nav"' "$MDVIEWS"; then
+  ok "MR176-3 快照看门狗 + 失败 reason 分面在位"
+else
+  bad "MR176-3 看门狗/reason 漂移"
+fi
+# MR176-4 peek 判读面 + 行面键：peek 定义、
+# mdMathSurfaceState（含 unrequested 态）、
+# 行面 branch/math 状态与 beginMdEdit 动作。
+if grep -q 'func peek(' "$MDVIEWS" \
+   && grep -q 'func mdMathSurfaceState' "$EMODEL" \
+   && grep -q 'unrequested' "$EMODEL" \
+   && grep -q '"branch": { mdBranch }' "$EVIEW" \
+   && grep -q '"beginMdEdit": { _ in' "$EVIEW"; then
+  ok "MR176-4 peek 判读面 + 行面 branch/math/beginMdEdit 在位"
+else
+  bad "MR176-4 判读面漂移"
+fi
+# MR176-5 分支单源：mdBranch 定义恰一、
+# rowMain 消费 mdBranch == "preview"、旧行
+# 内联四条件零残留（focusBlockId != 形态在
+# EVIEW 恒 0）；判据再分叉即红。
+if [ "$(grep -c 'private var mdBranch' "$EVIEW")" = 1 ] \
+   && grep -q 'mdBranch == "preview"' "$EVIEW" \
+   && [ "$(grep -c 'editor.focusBlockId != block.id' "$EVIEW")" = 0 ]; then
+  ok "MR176-5 MD 分支单源（定义恰一 + 旧内联判据零残留）"
+else
+  bad "MR176-5 分支单源漂移"
+fi
+# MR176-6 真实路径场景在册：目录注册 +
+# .math 夹具 + 场景本体 + 三路步名。
+if grep -q 'name: "math_render_roundtrip"' "$UITEST" \
+   && grep -q 'fixture: .math' "$UITEST" \
+   && grep -q 'case math' "$UITEST" \
+   && grep -q 'enum UITestScenarioMathRender' "$UITEST" \
+   && grep -q 'claim_first_try' "$UITEST"; then
+  ok "MR176-6 math_render_roundtrip 场景 + .math 夹具在册"
+else
+  bad "MR176-6 场景/夹具缺件"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176])"; else echo "FAIL"; exit 1; fi

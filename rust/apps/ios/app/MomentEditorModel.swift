@@ -1108,11 +1108,120 @@ final class EditorModel: ObservableObject {
         block.mdCacheText = block.text
         block.mdCacheBlocks = arr
         block.mdCacheDone = true
+        // 解析实发记行（fix_math_render_chain）：
+        // 只在真解析（缓存未命中）时记——块种类
+        // 与公式段清单入账，预览呈现异常时据此
+        // 分清「解析没出 Math 段」与「出了段但呈
+        // 现链断」。缓存命中不记（呈现侧另有
+        // branch/math 面判读）。
+        var kinds: [String] = []
+        var maths: [String] = []
+        Self.mdParseSummary(arr, kinds: &kinds,
+                            maths: &maths)
+        DiagLog.shared.log(.info,
+            "MD parse \(block.id) n=\(arr.count) "
+            + "kinds=\(kinds.joined(separator: ",")) "
+            + "math=[\(maths.joined(separator: ","))]")
         return arr
+    }
+
+    /// 解析树摘要收集（MD parse 记行与行面 math
+    /// 判读共用）：顶层块种类 + 全树 Math 段
+    /// （tex 截 40 字、:i 行内 / :d 块级）。
+    static func mdParseSummary(
+        _ nodes: [Any], kinds: inout [String],
+        maths: inout [String]) {
+        for n in nodes {
+            if let s = n as? String {
+                kinds.append(s)
+            } else if let d = n as? [String: Any],
+                      let k = d.keys.first {
+                kinds.append(k)
+            }
+            mdCollectMath(n, maths: &maths)
+        }
+    }
+
+    private static func mdCollectMath(
+        _ node: Any, maths: inout [String]) {
+        if let d = node as? [String: Any] {
+            if let mv = d["Math"] as? [String: Any],
+               let tex = mv["tex"] as? String {
+                // display 判别：行内段（InlineSeg）
+                // 恒带 display 键；顶层块级 Math
+                // （MdBlock::Math）无此键、语义恒
+                // 块级——缺键即按块级计。
+                let disp = (mv["display"] as? Bool)
+                    ?? true
+                maths.append(
+                    String(tex.prefix(40))
+                    + (disp ? ":d" : ":i"))
+            }
+            for v in d.values {
+                mdCollectMath(v, maths: &maths)
+            }
+        } else if let a = node as? [Any] {
+            for v in a { mdCollectMath(v, maths: &maths) }
+        }
+    }
+
+    /// 行面 math 判读（fix_math_render_chain，
+    /// editor.blockRow 的 math 状态源）：解析树
+    /// 内每个公式段的呈现态——行内走 MathImage-
+    /// Store 的 peek（无副作用、不触发渲染请
+    /// 求：unrequested = 预览从未请求过、pen-
+    /// ding = 已请求未落定、ready/failed = 终
+    /// 态），块级记 display（MdMathView 自有
+    /// WebView 路、不经快照库）。无公式段回
+    /// "-"。判读面与呈现面分开：读态不改态，
+    /// 场景/桥据此分清断点在哪一环。
+    func mdMathSurfaceState(for block: BlockState)
+        -> String {
+        var maths: [(tex: String, display: Bool)] = []
+        Self.mdCollectMathPairs(mdBlocks(for: block),
+                                into: &maths)
+        if maths.isEmpty { return "-" }
+        let size = Marks.dynFont(size: 16).pointSize
+        return maths.map { m in
+            if m.display { return "\(m.tex)=display" }
+            switch MathImageStore.shared.peek(
+                tex: m.tex, fontSize: size) {
+            case .ready: return "\(m.tex)=ready"
+            case .failed: return "\(m.tex)=failed"
+            case .pending: return "\(m.tex)=pending"
+            case nil: return "\(m.tex)=unrequested"
+            }
+        }.joined(separator: ",")
+    }
+
+    private static func mdCollectMathPairs(
+        _ node: Any,
+        into out: inout [(tex: String, display: Bool)]) {
+        if let d = node as? [String: Any] {
+            if let mv = d["Math"] as? [String: Any],
+               let tex = mv["tex"] as? String {
+                // display 缺键 = 顶层块级（见
+                // mdCollectMath 同注）。
+                out.append((tex: tex,
+                            display: (mv["display"]
+                                as? Bool) ?? true))
+            }
+            for v in d.values {
+                mdCollectMathPairs(v, into: &out)
+            }
+        } else if let a = node as? [Any] {
+            for v in a { mdCollectMathPairs(v, into: &out) }
+        }
     }
 
     /// 点按预览回源码（Web 口径）：光标恒落源码末尾。
     func beginMdEdit(_ block: BlockState) {
+        // 预览→编辑迁移记行（fix_math_render_
+        // chain）：与 EDIT md leave / branch 行
+        // 成链——点按预览回源码的唯一具名入口，
+        // 在此记行即全覆盖（含行面驱动同体）。
+        DiagLog.shared.log(.info,
+            "EDIT md enter \(block.id)")
         editingBlockId = block.id
         focusBlockId = block.id
         focusCaretEnd = true
