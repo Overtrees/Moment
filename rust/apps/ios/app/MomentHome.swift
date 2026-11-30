@@ -1766,114 +1766,24 @@ struct ListView: View {
                     gridHome
                 } else {
                 List {
-                    spacerRow
-                    if library.isReadOnly {
-                        readonlyBannerRow
-                    }
-                    if !library.notice.isEmpty {
-                        noticeRow
-                    }
-                    if !library.loadFailed && !library.isReadOnly {
-                        newCardRow
-                    }
-                    ForEach(groups) { group in
-                        // 首组头顶距走动态规则（紧邻
-                        // 行随横幅/notice/loadFailed
-                        // 变，AUD-A-08）；后续组头紧
-                        // 邻恒为前组末卡（bottom 3）、
-                        // 同式算得 25（见 groupHeader）。
-                        groupHeader(
-                            group.title,
-                            topInset: HomeHeaderMath
-                                .firstGroupTopInset(
-                                    aboveBottomInset:
-                                        group.id
-                                            == groups.first?.id
-                                        ? firstGroupAboveBottomInset
-                                        : 3))
-                        sublist(group: group, kind: "img",
-                                memos: group.images)
-                        if !group.images.isEmpty
-                            && !group.texts.isEmpty {
-                            // 图/文子列间隔（C-A3，账
-                            // 面 2026-11-27 二次核正，
-                            // fix_home_regressions_
-                            // 0957）：Web 交界逐项 =
-                            // .img-card margin-bottom
-                            // 0（其在 .swipe-wrapper
-                            // 内恒为末子、:last-child
-                            // 归零）+ .swipe-wrapper
-                            // margin-bottom 6 + .gap-
-                            // 16 高 16 = 卡缘到卡缘
-                            // 22（base.css:118/191-
-                            // 192/205，main.rs gap-16
-                            // 插入点）。旧账「margin
-                            // 24 + gap 16 = 40」误把
-                            // .list-group 的组间
-                            // margin-bottom 24 记到
-                            // 子列交界上、本行据此定
-                            // 高 34——0.9.57 的 insets
-                            // 归零只治了默认继承段，
-                            // 账面本身多记 18，用户
-                            // 装机仍报偏大。原生合成
-                            // = 上卡 inset 3 + 本行
-                            // 16 + 下卡 inset 3 = 22：
-                            // insets 3+3 顶 Web 的
-                            // wrapper margin 6（与子
-                            // 列内卡间距同值同源），
-                            // 本行只补 gap-16 本体
-                            // （高度见下改判）。本行
-                            // 须显式零
-                            // insets：0.9.36 落码时
-                            // 漏写，系统默认 insets
-                            // 被静默继承（纵向合计
-                            // 32），实测合成 72——
-                            // 用户 0.9.56 实报（定案
-                            // fix_home_card_spacing.
-                            // md）。本 List 全行显式
-                            // 声明 insets、零默认依
-                            // 赖，由 verify F30-13 计
-                            // 数锁守；合成值由 F30-14
-                            // 锚。改判（用户 2026-
-                            // 11-27 真机观感裁定，
-                            // fix_home_grid_land-
-                            // scape）：卡缘到卡缘
-                            // 22 → 12，覆盖 Web
-                            // parity 的 22（上账留
-                            // 痕不删）；本行高按新
-                            // 账反推 = 12 − 3 − 3
-                            // = 6。同子列内卡间距
-                            // （insets 3+3 = 6）与
-                            // 网格 gap 14 不在此裁
-                            // 定面、未动。
-                            Color.clear
-                                .frame(height: 6)
-                                .listRowInsets(EdgeInsets())
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                        }
-                        sublist(group: group, kind: "txt",
-                                memos: group.texts)
-                    }
-                    if !visibleMemos.isEmpty {
-                        // 列表底部留白（C-A8）：末卡
-                        // inset 3 + 本行 17 = 20（Web
-                        // .container padding-bottom）。
-                        Color.clear
-                            .frame(height: 17)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    }
-                    // 空态就绪门（fix_splash_flash_
-                    // sequence）：未 didLoad 时空态不
-                    // 可达——加载中与真空库是两件事，
-                    // 首帧起只呈页眉与底色，杜绝间隙
-                    // 帧露出「空库」假象（宽屏 grid
-                    // Empty 同门）。
-                    if visibleMemos.isEmpty
-                        && library.didLoad {
-                        emptyRow
+                    // 行阵单点渲染（fix_single_
+                    // delete_crash）：行集由派生
+                    // 核心 HomeRows.listRows 一趟
+                    // 算清（结构行 + 卡行同阵、
+                    // 身份显式唯一），本 List 只
+                    // 以单一 ForEach 平铺渲染——
+                    // 旧形态「ForEach(组) ×
+                    // ForEach(子列) × 静态兄弟
+                    // 行」三层嵌套即席拼装退役：
+                    // 两次真机删除死亡（2026-
+                    // 11-29 连删 / 2026-11-30 单
+                    // 删）同死于行移除的呈现同步
+                    // 窗，差分面收敛为一趟平铺
+                    // diff；行视图本体逐项复用既
+                    // 有构造件（listRowView 分
+                    // 发），度量/序/提示逐项不变。
+                    ForEach(listRows) { row in
+                        listRowView(row)
                     }
                 }
                 // 最小行高归零（fix_home_spacer_
@@ -2555,45 +2465,218 @@ struct ListView: View {
 
     /// 组内子列（先图后文）：>2 折叠——首卡 meta 带
     /// 「▼ 展开 N 条」、展开后末卡带「▲ 收起」（Web 口径）。
-    /// 子列折叠派生单点（fix_home_row_registry）：
-    /// shown/ folded 的唯一出处——List 子列、网
-    /// 格子列与行注册对账（shownRows）三方同
-    /// 消费，杜绝「渲染一套、注册一套」的分叉
-    /// （旧制注册随行视图走、与折叠派生无关，
-    /// 是行面与模型脱钩的一半根源）。
+    /// 子列折叠派生（fix_home_row_registry 立、
+    /// fix_single_delete_crash 收口）：shown/
+    /// folded 的出处——折叠规则本体在派生核心
+    /// HomeRows.fold，本形（网格子列消费）与行
+    /// 集派生（HomeRows.cardRows → shownRows/
+    /// listRows）同规则同消费，杜绝「渲染一套、
+    /// 注册一套」的分叉（旧制注册随行视图走、
+    /// 与折叠派生无关，是行面与模型脱钩的一半
+    /// 根源）。
     private func shownInSublist(
         group: MemoGroup, kind: String,
         memos: [MemoItem]
     ) -> (shown: [MemoItem], folded: Bool) {
         let key = "\(group.id)-\(kind)"
-        let expanded = nav.expandedKeys.contains(key)
-        let folded = memos.count > 2 && !expanded
-        return (folded ? Array(memos.prefix(1))
-            : memos, folded)
+        // 折叠规则单点在派生核心（MomentHome
+        // Rows.fold，fix_single_delete_crash）：
+        // 本形（网格子列消费）与行集派生同规则，
+        // 不许再分叉出第二份 >2/首卡口径。
+        let (shownCount, folded) = HomeRows.fold(
+            total: memos.count,
+            expanded: nav.expandedKeys.contains(key))
+        return (Array(memos.prefix(shownCount)), folded)
     }
 
-    /// 呈现行集：与 body 渲染逐项同序同集（组
+    /// 组形（行集派生输入）：组装分区在
+    /// MemoGroup 单点算清，本形只搬 id 序。
+    private var groupShapes: [HomeGroupShape] {
+        groups.map {
+            HomeGroupShape(
+                id: $0.id,
+                imageIds: $0.images.map { $0.id },
+                textIds: $0.texts.map { $0.id })
+        }
+    }
+
+    /// 可见备忘 id → 本体（行渲染回查：行阵
+    /// 只带 id，渲染按 id 取现行项）。
+    private var memosById: [String: MemoItem] {
+        Dictionary(uniqueKeysWithValues:
+            visibleMemos.map { ($0.id, $0) })
+    }
+
+    /// 呈现行集：派生核心 cardRows 单点（组
     /// 序 → 组内图子列 → 文子列，折叠经
-    /// shownInSublist 同点收窄）；注册对账的唯
-    /// 一真值源。
+    /// HomeRows.fold 同点收窄）；注册对账的唯
+    /// 一真值源，与 List 行阵同源（listRows 的
+    /// 卡行段即本集，SD141 锁）。
     private var shownRows: [(memo: MemoItem,
                              isImage: Bool,
                              form: String)] {
         let form = nav.homeWide ? "grid" : "list"
-        var out: [(MemoItem, Bool, String)] = []
-        for group in groups {
-            for m in shownInSublist(
-                group: group, kind: "img",
-                memos: group.images).shown {
-                out.append((m, true, form))
+        let byId = memosById
+        return HomeRows.cardRows(
+            groups: groupShapes,
+            expandedKeys: nav.expandedKeys)
+            .compactMap { row in
+                guard let mid = row.memoId,
+                      let memo = byId[mid]
+                else { return nil }
+                return (memo, row.isImageCard, form)
             }
-            for m in shownInSublist(
-                group: group, kind: "txt",
-                memos: group.texts).shown {
-                out.append((m, false, form))
+    }
+
+    /// 窄屏 List 行阵（派生核心单点）：结构
+    /// 行开关与旧 body 条件逐项同义（横幅 =
+    /// isReadOnly、notice = 非空、新建卡 =
+    /// !loadFailed && !isReadOnly、底部留白
+    /// = 可见非空、空态 = 可见为空 &&
+    /// didLoad——空态就绪门 fix_splash_flash_
+    /// sequence 口径不变）。
+    private var listRows: [HomeListRow] {
+        HomeRows.listRows(
+            groups: groupShapes,
+            expandedKeys: nav.expandedKeys,
+            flags: HomeListFlags(
+                isReadOnly: library.isReadOnly,
+                hasNotice: !library.notice.isEmpty,
+                showNewCard: !library.loadFailed
+                    && !library.isReadOnly,
+                hasVisible: !visibleMemos.isEmpty,
+                showEmpty: visibleMemos.isEmpty
+                    && library.didLoad))
+    }
+
+    /// 行阵渲染单点：行视图本体逐项复用既有
+    /// 构造件（spacerRow/groupHeader/memoRow
+    /// 等一字未动），本点只做行种分发 + 卡行
+    /// 按 id 回查本体 + 折叠提示闭包按组键重
+    /// 建（与旧 sublist 内提示逐项同体：展开
+    /// 插入组键 + 记行、收起移除组键 + 记行）。
+    @ViewBuilder
+    private func listRowView(_ row: HomeListRow)
+        -> some View {
+        switch row {
+        case .topSpacer:
+            spacerRow
+        case .readonlyBanner:
+            readonlyBannerRow
+        case .notice:
+            noticeRow
+        case .newCard:
+            newCardRow
+        case .groupHeader(let gid, let isFirst):
+            // 首组头顶距走动态规则（紧邻行随
+            // 横幅/notice/loadFailed 变，AUD-
+            // A-08）；后续组头紧邻恒为前组末卡
+            // （bottom 3）、同式算得 25（见
+            // groupHeader）。
+            groupHeader(
+                groups.first { $0.id == gid }?.title
+                    ?? "",
+                topInset: HomeHeaderMath
+                    .firstGroupTopInset(
+                        aboveBottomInset: isFirst
+                            ? firstGroupAboveBottomInset
+                            : 3))
+        case .card(let mid, let gid, let isImage,
+                   let hint):
+            if let memo = liveMemo(mid) {
+                let key = "\(gid)-"
+                    + (isImage ? "img" : "txt")
+                memoRow(
+                    memo, isImage: isImage,
+                    expandHint: hintExpand(hint, key: key),
+                    collapseHint: hintCollapse(
+                        hint, key: key))
             }
+        case .sublistDivider:
+            sublistDividerRow
+        case .bottomSpacer:
+            bottomSpacerRow
+        case .emptyState:
+            emptyRow
         }
-        return out
+    }
+
+    /// 展开提示重建（派生数据 → 旧同体闭包）：
+    /// 仅 .expand 携带（计数、组键）。
+    private func hintExpand(
+        _ hint: HomeRowHint, key: String
+    ) -> (Int, () -> Void)? {
+        guard case .expand(let count) = hint
+        else { return nil }
+        return (count, {
+            nav.expandedKeys.insert(key)
+            DiagLog.shared.log(.info,
+                "APP row expand tap \(key)")
+        })
+    }
+
+    /// 收起提示重建：仅 .collapse 携带组键。
+    private func hintCollapse(
+        _ hint: HomeRowHint, key: String
+    ) -> (() -> Void)? {
+        guard case .collapse = hint else { return nil }
+        return {
+            nav.expandedKeys.remove(key)
+            DiagLog.shared.log(.info,
+                "APP row collapse tap \(key)")
+        }
+    }
+
+    /// 图/文子列间隔行（C-A3，账面 2026-11-27
+    /// 二次核正，fix_home_regressions_0957）：
+    /// Web 交界逐项 = .img-card margin-bottom
+    /// 0（其在 .swipe-wrapper 内恒为末子、
+    /// :last-child 归零）+ .swipe-wrapper
+    /// margin-bottom 6 + .gap-16 高 16 = 卡缘
+    /// 到卡缘 22（base.css:118/191-192/205，
+    /// main.rs gap-16 插入点）。旧账「margin
+    /// 24 + gap 16 = 40」误把 .list-group 的
+    /// 组间 margin-bottom 24 记到子列交界上、
+    /// 本行据此定高 34——0.9.57 的 insets 归
+    /// 零只治了默认继承段，账面本身多记 18，
+    /// 用户装机仍报偏大。原生合成 = 上卡
+    /// inset 3 + 本行 16 + 下卡 inset 3 = 22：
+    /// insets 3+3 顶 Web 的 wrapper margin 6
+    /// （与子列内卡间距同值同源），本行只补
+    /// gap-16 本体（高度见下改判）。本行须显
+    /// 式零 insets：0.9.36 落码时漏写，系统默
+    /// 认 insets 被静默继承（纵向合计 32），
+    /// 实测合成 72——用户 0.9.56 实报（定案
+    /// fix_home_card_spacing.md）。本 List 全
+    /// 行显式声明 insets、零默认依赖，由
+    /// verify F30-13 计数锁守；合成值由
+    /// F30-14 锚。改判（用户 2026-11-27 真机
+    /// 观感裁定，fix_home_grid_landscape）：
+    /// 卡缘到卡缘 22 → 12，覆盖 Web parity
+    /// 的 22（上账留痕不删）；本行高按新账反
+    /// 推 = 12 − 3 − 3 = 6。同子列内卡间距
+    /// （insets 3+3 = 6）与网格 gap 14 不在
+    /// 此裁定面、未动。自 List 内联块抽为构
+    /// 造件（fix_single_delete_crash 行阵渲
+    /// 染单点消费），度量逐字不变。
+    private var sublistDividerRow: some View {
+        Color.clear
+            .frame(height: 6)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    /// 列表底部留白行（C-A8）：末卡 inset 3 +
+    /// 本行 17 = 20（Web .container padding-
+    /// bottom）。自 List 内联块抽为构造件，
+    /// 度量逐字不变。
+    private var bottomSpacerRow: some View {
+        Color.clear
+            .frame(height: 17)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     /// 对账签名：呈现行集的 id/形态/判图串——
@@ -2738,30 +2821,6 @@ struct ListView: View {
         for id in Array(rowRegistryStore
             .owners.keys) {
             unregisterRow(id)
-        }
-    }
-
-    @ViewBuilder
-    private func sublist(group: MemoGroup, kind: String,
-                         memos: [MemoItem]) -> some View {
-        let key = "\(group.id)-\(kind)"
-        let (shown, folded) = shownInSublist(
-            group: group, kind: kind, memos: memos)
-        ForEach(shown) { memo in
-            memoRow(memo,
-                    isImage: kind == "img",
-                    expandHint: folded && memo.id == shown.first?.id
-                        ? (memos.count, {
-                            nav.expandedKeys.insert(key)
-                            DiagLog.shared.log(.info,
-                                "APP row expand tap \(key)")
-                        }) : nil,
-                    collapseHint: !folded && memos.count > 2
-                        && memo.id == shown.last?.id
-                        ? { nav.expandedKeys.remove(key)
-                            DiagLog.shared.log(.info,
-                                "APP row collapse tap \(key)") }
-                        : nil)
         }
     }
 

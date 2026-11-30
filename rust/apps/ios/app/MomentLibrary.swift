@@ -1602,6 +1602,20 @@ final class Library: ObservableObject {
         pendingDeletions[item.id] = (it, now)
         armDeletion(id: item.id, armedAtMs: now,
                     afterMs: Self.undoWindowMs)
+        // 提交点耐久行（fix_single_delete_
+        // crash）：模型层变更（摘除/登记/arm）
+        // 全部落定后记行 + 刷盘——与变更前的
+        // 意图/落盘两行把死亡窗二分：2026-11-
+        // 29 连删与 2026-11-30 单删两次事故都
+        // 只见落盘行、不见 rows sync 行，死亡
+        // 点在「落盘后、呈现同步前」的整段里
+        // 不可再分；本行在位后，后续事故若本行
+        // 在盘而 rows sync 缺失，死亡点即钉在
+        // 呈现同步（List diff）一段，反之在本
+        // 函数变更尾段。
+        DiagLog.shared.log(.info,
+            "软删提交 id=\(it.id) at=\(now)")
+        DiagLog.shared.flushNow()
     }
 
     /// 撤销最近一篇待删：摘标落盘 + 回列表（到期
