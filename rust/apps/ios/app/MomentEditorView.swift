@@ -4015,16 +4015,17 @@ private var metaLine: String {
         }
         }
         // 背景不在本树（fix_bg_bottom_edge 承载重
-        // 构）：合成面（图 > 色 > 默认三级派生，
-        // MemoBackgroundView）已下沉为承载宿主
-        // EditorHostingController 的宿主层专层
-        // （帧 = 承载 bounds 满幅），本树透明叠其
-        // 上。旧形态经 .background 挂本 Group——
-        // 合成面随本树同钳于安全区矩形、ignores-
-        // SafeArea 逐缘扩张底缘只达约 8pt（0.9.85
-        // 装机实报底部白带约 26pt 定因），逐缘打
-        // 仗三度发作后按结构根治、挂载整组退役，
-        // 见 docs/reports/fix_bg_bottom_edge.md。
+        // 构立、fix_bg_bottom_band_5 收官）：合成
+        // 面（图 > 色 > 默认三级派生）是承载宿主
+        // EditorHostingController 的 UIKit 背景
+        // 层（MemoBackgroundLayerView、帧 = 承载
+        // bounds、值由宿主命令式同步），本树透明
+        // 叠其上。旧形态经 .background 挂本 Group
+        // 与 Form B 托管根专层两代，合成面均活在
+        // 托管 SwiftUI 根内、底部带区两度装机复
+        // 现（量测逐值同为照片止于 825.7pt），整
+        // 层下沉 UIKit 后退役，见 docs/reports/
+        // fix_bg_bottom_band_5.md。
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────

@@ -80,20 +80,31 @@ enum MediaFrameTiming {
 enum MediaDecodePolicy {
     static let blockMaxPixel: Double = 2048
     /// 背景图呈现面降采样长边上限（feat_bg_image_
-    /// option 方案 A）：全屏背景所需 ≈ 屏幕像素长
-    /// 边（iPhone 竖屏 @3x 高 ≈ 2796），封顶 2800；
-    /// 与块面 2048 分桶、缓存不串味（键含 maxPixel
-    /// 桶，MediaDecode 面同源派生）。
-    static let backgroundMaxPixel: Double = 2800
+    /// option 方案 A 立 2800、fix_bg_bottom_
+    /// band_5 改判 4096）：纵向拉伸填充（BgFill-
+    /// Policy）下纵向采样密度 = 解码高 / 目标渲染
+    /// 高——上限须使横向源图（宽高比 3:4）解码高
+    /// 覆盖现行最大渲染高（@3x ≈ 2868px）：2868 /
+    /// 0.75 ≈ 3824，取 4096；更扁的源（16:9）由
+    /// 原生分辨率封顶、密度为物理上限（账见
+    /// fix_bg_bottom_band_5 报告）。与块面 2048
+    /// 分桶、缓存不串味（键含 maxPixel 桶，
+    /// MediaDecode 面同源派生）。
+    static let backgroundMaxPixel: Double = 4096
 }
 
 /// 背景图可读性派生口径（feat_bg_blur_
 /// adaptive_veil）：模糊半径 + 亮度→面纱
 /// alpha 的分段线性映射，两件都在此单点。
-/// 模糊作用于背景桶（2800）解码图、半径以
-/// 解码图像素计；40 的量级 = 细节不可辨而
-/// 色块构图仍在（装机目检可调点、只许在此
-/// 改）。映射按外观分两账，锚点表即定档：
+/// 模糊半径以「参考长边 2800 的解码图」为
+/// 锚：有效半径 = blurRadius × 解码长边 /
+/// blurReferenceLongSide（fix_bg_bottom_
+/// band_5 随解码上限 4096 改判——半径若恒
+/// 以解码像素计，上限提高会让渲染柔化等比
+/// 变弱；锚定后渲染柔化与解码桶无关、与
+/// 0.9.85 装机定档逐值等价）；40 的量级 =
+/// 细节不可辨而色块构图仍在（装机目检可调
+/// 点、只许在此改）。映射按外观分两账，锚点表即定档：
 /// 浅色账面纱色为根背景 #DAE3F0（相对亮度
 /// ≈0.76、与 StatusBarEngine.luminance 同
 /// 口径），复合亮度 L'≈α·0.76+(1−α)·L 随
@@ -106,6 +117,9 @@ enum MediaDecodePolicy {
 /// 宿主表驱动可测。
 enum BgVeilPolicy {
     static let blurRadius: Double = 40
+    /// 模糊半径的参考解码长边（px）：有效半
+    /// 径按解码图长边与此值之比缩放（见上注）。
+    static let blurReferenceLongSide: Double = 2800
     static let knots: [Double] =
         [0, 0.1, 0.2, 0.35, 0.55, 0.75, 1]
     static let lightAlphas: [Double] =
@@ -131,6 +145,168 @@ enum BgVeilPolicy {
             }
         }
         return table[table.count - 1]
+    }
+}
+
+/// 背景图填充口径（fix_bg_bottom_band_5 立两
+/// 态、fix_bg_extreme_blur_band 扩三态，用户
+/// 2026-11-30 17:45 填充规格 + 18:04 极端档
+/// (c) 案裁定 + 18:06 质感硬要求）：背景图渲
+/// 染帧恒 = 宿主层 bounds（构造钉死）；填充
+/// 分三态——图按幅宽铺满时渲染高已达帧高者
+/// 走等比填充（fill：等比缩放 + 对称裁切，
+/// 与旧 aspect-fill 逐值不变、够高图零改
+/// 动）；渲染高不足但纵向拉伸倍率未超极端
+/// 阈值者只纵向拉伸补足（stretch：横向恰为
+/// 等宽映射、构图与采样列逐列不变，只高度
+/// 维拉伸 verticalFactor 倍）；倍率超阈值
+/// 者改模糊延展带（extend：本体等比居中、几
+/// 何不变形，缺口由图缘内容拉伸 + 追加模糊
+/// 派生延展、交界以羽化渐变掩码交叉淡化，
+/// 见 BgExtendPolicy）——等比放大裁切
+/// （center-zoom）经用户明示否掉、不作任何
+/// 回退；系统底色在任何状态下不许露。verti-
+/// calFactor 即纵向采样密度的倒数（密度 =
+/// 1/factor，源图物理上限见 fix_bg_bottom_
+/// band_5 报告密度账）；极端档每次落定记
+/// BGFILL mode=extend extreme=1（处置不静
+/// 默），交界自然度由 BGSEAM 渲染剖面判读
+/// （阈值 BgExtendPolicy.maxRowStep）。
+enum BgFillPolicy {
+    enum Mode: Equatable {
+        case fill
+        case stretch
+        case extend
+    }
+
+    struct Decision: Equatable {
+        let mode: Mode
+        /// 纵向拉伸倍率（fill 恒 1；extend 为
+        /// 本体若直拉所需的名义倍率、只记账
+        /// 不执行）。
+        let verticalFactor: Double
+        /// 极端短缺 = extend 态本身（构造同
+        /// 义：倍率超阈值才入 extend）。
+        var isExtreme: Bool { mode == .extend }
+    }
+
+    /// 极端短缺阈值：纵向密度跌破 0.4 的分界。
+    static let extremeFactor: Double = 2.5
+
+    /// 填充判定（纯函数）：任一尺寸非正回
+    /// fill/1（无图可拉、由调用方占位）。
+    static func resolve(imageSize: CGSize,
+                        frameSize: CGSize) -> Decision {
+        guard imageSize.width > 0,
+              imageSize.height > 0,
+              frameSize.width > 0,
+              frameSize.height > 0
+        else {
+            return Decision(mode: .fill,
+                            verticalFactor: 1)
+        }
+        let renderedHeight = frameSize.width
+            * imageSize.height / imageSize.width
+        if renderedHeight >= frameSize.height {
+            return Decision(mode: .fill,
+                            verticalFactor: 1)
+        }
+        let factor = frameSize.height / renderedHeight
+        if factor > extremeFactor {
+            return Decision(mode: .extend,
+                            verticalFactor: factor)
+        }
+        return Decision(mode: .stretch,
+                        verticalFactor: factor)
+    }
+}
+
+/// 延展带质感口径（fix_bg_extreme_blur_band，
+/// 用户 2026-11-30 18:06 硬要求：不要生硬、
+/// 要自然伸展、避免突兀）：全部参数只此一
+/// 处可调（装机目检后微调只动本点）——取材
+/// 条带宽、追加模糊比、交界羽化宽、剖面阶
+/// 跃阈值。延展派生与全图模糊同源（同一高
+/// 斯单点、同一参考长边锚定）：条带取自已
+/// 模糊的视觉派生物再追加 extraBlurRatio
+/// 倍有效半径——模糊档差只出现在羽化交界
+/// 区内、被交叉淡化摊平，不成突变断层；条
+/// 带纵向拉伸本身再叠一层方向性柔化（拉伸
+/// 倍率 = 带高 / 条带渲染高、恒 ≥ 数倍）。
+enum BgExtendPolicy {
+    /// 取材条带高占图高比例（图缘内容带）。
+    static let stripFraction: Double = 0.125
+    /// 交界羽化宽（pt）：延展层与本体在此宽
+    /// 内以线性 alpha 渐变交叉淡化。
+    static let featherPt: Double = 36
+    /// 条带追加模糊半径 = 全图有效半径 × 此
+    /// 比（同锚同源、非第二套模糊语言）。
+    static let extraBlurRatio: Double = 0.5
+    /// 交界剖面阶跃阈值：渲染结果沿纵向跨交
+    /// 界逐 pt 行的平均亮度相邻阶跃上限
+    /// （0…1 相对亮度 / pt）——BGSEAM 判读
+    /// 与宿主表驱动同读此值。
+    static let maxRowStep: Double = 0.03
+
+    /// 复合剖面单步上界（纯函数、宿主可测）：
+    /// 线性羽化下交界两侧场的最大亮度差
+    /// seamDelta 被摊到 featherPt 个 pt 行，
+    /// 单步阶跃 ≤ seamDelta / featherPt——
+    /// 羽化宽与阈值的构造关系锁在此。
+    static func compositeStepBound(
+        seamDelta: Double) -> Double {
+        seamDelta / featherPt
+    }
+}
+
+/// 延展态几何（纯函数、宿主可测）：本体按
+/// 幅宽等比（宽 = 帧宽、高 = 等比高、本体
+/// 宽高比与源图恒等 = 几何不变形）、纵向
+/// 居中（与 fill 态对称裁切的中心口径同
+/// 源）；上/下延展带自帧缘起、向本体侧多
+/// 探 feather 与本体带状重叠（羽化交叉淡
+/// 化区），本体与两带并集恒 = 全帧（覆盖
+/// 构造保证、系统底色无处可露）。任一尺
+/// 寸非正回 body = 全帧、两带零高（调用
+/// 方按无延展处理）。
+enum BgExtendGeometry {
+    struct Result: Equatable {
+        let bodyRect: CGRect
+        let topBandRect: CGRect
+        let bottomBandRect: CGRect
+    }
+
+    static func resolve(imageSize: CGSize,
+                        frameSize: CGSize,
+                        feather: CGFloat) -> Result {
+        guard imageSize.width > 0,
+              imageSize.height > 0,
+              frameSize.width > 0,
+              frameSize.height > 0
+        else {
+            let full = CGRect(origin: .zero,
+                              size: frameSize)
+            return Result(bodyRect: full,
+                          topBandRect: .zero,
+                          bottomBandRect: .zero)
+        }
+        let bodyH = frameSize.width
+            * imageSize.height / imageSize.width
+        let bodyY = (frameSize.height - bodyH) / 2
+        let body = CGRect(x: 0, y: bodyY,
+                          width: frameSize.width,
+                          height: bodyH)
+        let fTop = min(feather, bodyH)
+        let top = CGRect(
+            x: 0, y: 0, width: frameSize.width,
+            height: bodyY + fTop)
+        let botY = bodyY + bodyH - fTop
+        let bottom = CGRect(
+            x: 0, y: botY, width: frameSize.width,
+            height: frameSize.height - botY)
+        return Result(bodyRect: body,
+                      topBandRect: top,
+                      bottomBandRect: bottom)
     }
 }
 

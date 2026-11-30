@@ -72,39 +72,49 @@ struct EditorNavProbe: UIViewRepresentable {
     }
 }
 
-/// 编辑器承载控制器（fix_bg_bottom_edge 承载重构）：本类自
-/// 本批起为纯 UIKit 容器（不再是 UIHostingController 子
-/// 类），内嵌两个托管子控制器——背景专层（UIHosting-
-/// Controller 持有 MemoBackgroundView、恒居最下、禁命
-/// 中）与编辑器本体（UIHostingController 持有 Editor-
-/// View、背景显式 clear 透出专层），两托管帧恒 = 容器
-/// bounds。沿革与定因：背景合成原经 .background 挂在编
-/// 辑内容树内——该树被钳在安全区矩形（桥 Diag 实读根高
-/// viewH=759 恒定），合成面 ignoresSafeArea 逐缘扩张顶
-/// 缘全达（59pt）、底缘只达约 8pt，0.9.85 装机实报底部
-/// 白带约 26pt 独存（证据图像素量测：照片止于 825.7pt、
-/// 带内纯白 255 方差 0）；同型三度发作（0.9.67 根容器满
-/// 幅 / BG168 背景层出血 / 本次底缘）后按结构根治：背
-/// 景下沉宿主层专层——帧由 UIKit 容器 bounds 构造性给
-/// 定（非安全区钳制对象）、MemoBackgroundView 的
-/// ignoresSafeArea 在此为根级生效，画幅即整屏；本体树
-/// 透明叠上，其根仍按自身安全区口径布局，前景几何/键
-/// 盘账/viewH 逐值不变。系统导航栏恒隐（全应用口径，
-/// 编辑页自带悬浮页眉）；真正离开导航栈（pop/被替换）
-/// 时回调宿主收口会话。判定取「disappear 后已无导航
-/// 控制器」——交互式返回取消时导航控制器仍在，不误报。
+/// 编辑器承载控制器（fix_bg_bottom_edge 承载重构立、
+/// fix_bg_bottom_band_5 背景整面重构收官）：纯 UIKit
+/// 容器——背景专层是 UIKit 视图（MemoBackground-
+/// LayerView、恒居最下、禁命中、帧 = 容器 bounds），
+/// 编辑器本体是其上的 UIHostingController（Editor-
+/// View、背景显式 clear 透出专层）。沿革与定因：背
+/// 景合成四代形态（树内 .background → 树内出血 →
+/// 值输入呈递 → Form B 托管根专层）下底部带区两度
+/// 装机复现——0.9.85 与 0.9.86 证据图量测逐值相同
+/// （照片止于 825.7pt、底带 26.3pt、颜色随外观 =
+/// 系统背景指纹），而两代的共同面只剩「合成活在
+/// UIHostingController 的 SwiftUI 根里」：托管控
+/// 制器向托管内容传播安全区、托管内 ignoresSafe-
+/// Area 推不翻其底部应用（官方 safeAreaRegions
+/// 才是开关），协商级满幅两轮落空。本批终局形态：
+/// 背景整层离开 SwiftUI——帧由容器 bounds 赋值钉
+/// 死、铺满由 BgFillPolicy 三态钉死（见背景层注）、
+/// 值应用由 syncBackground 命令式单点同步、覆盖
+/// 由 BGBAND 对渲染层条带自量测判读；本体树透明
+/// 叠上、其根仍按自身安全区口径布局，前景几何/键
+/// 盘账/viewH 逐值不变。系统导航栏恒隐（全应用口
+/// 径，编辑页自带悬浮页眉）；真正离开导航栈（pop/
+/// 被替换）时回调宿主收口会话。判定取「disappear
+/// 后已无导航控制器」——交互式返回取消时导航控制
+/// 器仍在，不误报。
 final class EditorHostingController: UIViewController {
     var onRemoved: (() -> Void)?
     /// 编辑器本体托管（帧 = 容器 bounds）。
     private(set) var editorHost:
         UIHostingController<EditorView>!
-    /// 背景专层托管（帧 = 容器 bounds、恒居最下）。
-    private var bgHost:
-        UIHostingController<MemoBackgroundView>!
-    /// 背景值传播订阅（与 bgSink 分账：本订只管背景
-    /// 根视图以模型现值重建，BG169 的值输入形态在
-    /// 宿主层承接——落值当场生效、不靠重进页面）。
+    /// 背景专层（UIKit 视图、帧 = 容器 bounds、
+    /// 恒居最下、禁命中在其自身构造内钉死）。
+    private var bgView: MemoBackgroundLayerView!
+    /// 背景值传播订阅（与 bgSink 分账：本订只管背
+    /// 景值同步——变更即经 syncBackground 命令式
+    /// 应用，与出现时重同步双路同点）。
     private var bgValueSink: AnyCancellable?
+    /// 带区自量测的待行工作项与去重键（BGBAND）。
+    private var bandProbeWork: DispatchWorkItem?
+    private var bandProbeKey = ""
+    /// 交界自量测的待行工作项与去重键（BGSEAM）。
+    private var seamProbeWork: DispatchWorkItem?
+    private var seamProbeKey = ""
     /// 背景帧打点去重（BGHOST 行：尺寸落定/变化才记）。
     private var bgFrameSize = CGSize.zero
     /// 备忘底色变化订阅（状态栏数据自答的输入触
@@ -118,40 +128,41 @@ final class EditorHostingController: UIViewController {
     private var fontTraitSink: AnyCancellable?
 
     /// 呈现接线单点（转场宿主 makeEditorController 唯
-    /// 一调用，恒在 loadViewIfNeeded 之前）：以编辑器
-    /// 视图建两托管；背景根视图的初值构造与后续重建
-    /// 同出 makeBgRoot 单点。
+    /// 一调用，恒在 loadViewIfNeeded 之前）：建背景层
+    /// 与编辑器托管；背景初值不在此处求值——由
+    /// viewDidLoad 的首次 syncBackground 以模型现
+    /// 值同步（与后续变更同一单点）。
     func configure(editorView: EditorView) {
-        let editor = editorView.editor
-        bgHost = UIHostingController(
-            rootView: Self.makeBgRoot(editor))
+        bgView = MemoBackgroundLayerView()
         editorHost = UIHostingController(
             rootView: editorView)
     }
 
-    /// 背景根视图构造单点：以模型现值呈递三值（值输
-    /// 入形态本体，合成派生在 MemoBackgroundView 内）。
-    private static func makeBgRoot(
-        _ editor: EditorModel) -> MemoBackgroundView {
-        MemoBackgroundView(
-            library: editor.library,
-            bgColor: editor.bgColor,
-            bgFid: editor.bgImageFileId)
+    /// 背景值同步单点（命令式应用）：以模型现值调
+    /// 背景层 apply——初值（viewDidLoad）、值变更
+    /// 订阅、出现时重同步三路同出此点；apply 幂等，
+    /// 重复同步不重演派生。应用实证与带区判读随
+    /// BGAPPLY/BGBAND 落账。
+    private func syncBackground(_ editor: EditorModel) {
+        bgView.apply(color: editor.bgColor,
+                     fid: editor.bgImageFileId,
+                     library: editor.library)
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        guard let bgHost, let editorHost else { return }
-        // 内嵌序 = 背景专层在下、本体在上（与根容器
-        // embed 同式：帧 = bounds + autoresizing 跟随）。
-        addChild(bgHost)
-        bgHost.view.backgroundColor = .clear
-        bgHost.view.isUserInteractionEnabled = false
-        view.addSubview(bgHost.view)
-        bgHost.view.frame = view.bounds
-        bgHost.view.autoresizingMask =
+        guard let bgView, let editorHost else { return }
+        // 层序 = 背景专层在下、本体在上（帧 = bounds
+        // + autoresizing 跟随；背景层禁命中在其自身
+        // 构造内钉死，不经容器逐项设置）。
+        view.addSubview(bgView)
+        bgView.frame = view.bounds
+        bgView.autoresizingMask =
             [.flexibleWidth, .flexibleHeight]
-        bgHost.didMove(toParent: self)
+        bgView.onSettled = { [weak self] in
+            self?.scheduleBandProbe()
+            self?.scheduleSeamProbe()
+        }
         addChild(editorHost)
         // 托管视图背景显式 clear（根容器 fix_
         // statusbar_root_fullbleed 同款钉子）：本体
@@ -164,15 +175,21 @@ final class EditorHostingController: UIViewController {
         editorHost.view.autoresizingMask =
             [.flexibleWidth, .flexibleHeight]
         editorHost.didMove(toParent: self)
-        // 背景值传播：两值任一变更即以模型现值重建
-        // 背景根视图（初值同点构造见 configure）。
+        // 背景值传播：两值任一变更即经同步单点命令
+        // 式应用（初值同点在此首同步）——落值当场
+        // 生效、不经任何视图重建（Form B 的订阅换
+        // 根形态装机复现不达、整组退役，定界见
+        // fix_bg_bottom_band_5 报告）。
         let editor = editorHost.rootView.editor
+        syncBackground(editor)
         bgValueSink = Publishers.Merge(
             editor.$bgColor.map { _ in () },
             editor.$bgImageFileId.map { _ in () }
         ).sink { [weak self] _ in
             guard let self else { return }
-            bgHost.rootView = Self.makeBgRoot(editor)
+            self.syncBackground(editor)
+            self.scheduleBandProbe()
+            self.scheduleSeamProbe()
         }
     }
 
@@ -183,22 +200,188 @@ final class EditorHostingController: UIViewController {
         // frame 预置帧、布局遍在此把两托管帧对齐落定
         // bounds）；尺寸落定记一行 BGHOST（装机判读
         // 面：恒 393x852 即专层满幅在位）。
-        if let bgHost,
-           bgHost.view.frame != view.bounds {
-            bgHost.view.frame = view.bounds
+        if let bgView,
+           bgView.frame != view.bounds {
+            bgView.frame = view.bounds
         }
         if let editorHost,
            editorHost.view.frame != view.bounds {
             editorHost.view.frame = view.bounds
         }
         let s = view.bounds.size
-        if bgHost != nil, s != bgFrameSize,
+        if bgView != nil, s != bgFrameSize,
            s.width > 0, s.height > 0 {
             bgFrameSize = s
             DiagLog.shared.log(.info,
                 "BGHOST frame=\(Int(s.width))x"
                 + "\(Int(s.height))")
         }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        scheduleBandProbe()
+        scheduleSeamProbe()
+    }
+
+    /// 带区自量测调度（fix_bg_bottom_band_5 硬交
+    /// 付）：背景落定后 0.45s 合并采样——出场、背
+    /// 景层落定钩子、订阅应用三触发同走此点，工
+    /// 作项互斥、判读按状态键去重（见 runBand-
+    /// Probe）。目的：带区覆盖与否装机后经桥读
+    /// Diag 即判，不再以用户截图为唯一终判。
+    private func scheduleBandProbe() {
+        bandProbeWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.runBandProbe()
+        }
+        bandProbeWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.45, execute: work)
+    }
+
+    /// 带区自量测本体：对背景层渲染面的底部 30pt
+    /// 条带采样（StatusBarPixel.bottomStrip——与
+    /// 状态栏带区采样同口径、读渲染层实景，非几
+    /// 何自报），记一行 BGBAND。判读：covered=no
+    /// 的形态 = 条带均匀（spread ≤ 3）且均值恰为
+    /// 系统背景色指纹（浅 #FFFFFF / 深 #000000，
+    /// ±3/255）——即背景层没画到的透出面；例外：
+    /// 视觉未落定时条带应为应有底色，底色解析值
+    /// 恰与系统背景同值时均匀系统色即正确合成、
+    /// 不误报。读不到（层未成像）记 bottom=
+    /// unread、covered=no。同（fid/色/外观/尺寸/
+    /// 落定态）键只记一次，状态真变必新记一行。
+    private func runBandProbe() {
+        guard let bgView, view.window != nil,
+              bgView.bounds.width > 0,
+              bgView.bounds.height > 30
+        else { return }
+        let styleRaw = bgView.traitCollection
+            .userInterfaceStyle.rawValue
+        let key = "\(bgView.appliedFid ?? "-")"
+            + "|\(bgView.appliedColor ?? "-")"
+            + "|\(styleRaw)"
+            + "|\(Int(bgView.bounds.width))x"
+            + "\(Int(bgView.bounds.height))"
+            + "|\(bgView.hasVisual ? 1 : 0)"
+            + "|\(bgView.extendJunctions == nil ? 0 : 1)"
+        guard key != bandProbeKey else { return }
+        bandProbeKey = key
+        guard let read = StatusBarPixel.bottomStrip(
+            layer: bgView.layer, stripH: 30)
+        else {
+            DiagLog.shared.log(.info,
+                "BGBAND bottom=unread spread=-1 "
+                + "covered=no")
+            return
+        }
+        var r: CGFloat = 0, g: CGFloat = 0
+        var b: CGFloat = 0, a: CGFloat = 0
+        read.mean.getRed(&r, green: &g, blue: &b,
+                         alpha: &a)
+        let sys = UIColor.systemBackground
+            .resolvedColor(with: bgView.traitCollection)
+        var sr: CGFloat = 0, sg: CGFloat = 0
+        var sb: CGFloat = 0, sa: CGFloat = 0
+        sys.getRed(&sr, green: &sg, blue: &sb,
+                   alpha: &sa)
+        let tol: CGFloat = 3.0 / 255
+        let nearSys = abs(r - sr) <= tol
+            && abs(g - sg) <= tol
+            && abs(b - sb) <= tol
+        var covered = true
+        if read.spread <= 3, nearSys {
+            covered = false
+            if !bgView.hasVisual {
+                let exp = T.memoBgUI(bgView.appliedColor)
+                    .resolvedColor(with: bgView.traitCollection)
+                var er: CGFloat = 0, eg: CGFloat = 0
+                var eb: CGFloat = 0, ea: CGFloat = 0
+                exp.getRed(&er, green: &eg, blue: &eb,
+                           alpha: &ea)
+                if abs(er - sr) <= tol,
+                   abs(eg - sg) <= tol,
+                   abs(eb - sb) <= tol {
+                    covered = true
+                }
+            }
+        }
+        DiagLog.shared.log(.info,
+            "BGBAND bottom=" + String(
+                format: "#%02X%02X%02X",
+                Int((r * 255).rounded()),
+                Int((g * 255).rounded()),
+                Int((b * 255).rounded()))
+            + " spread=\(read.spread)"
+            + " covered=\(covered ? "yes" : "no")")
+    }
+
+    /// 交界自量测调度（fix_bg_extreme_blur_band
+    /// 硬交付）：与带区自量测同触发链、同 0.45s
+    /// 收敛窗——延展带落定后采样两交界的纵向亮
+    /// 度剖面，把「自然伸展、不突兀」落成可测
+    /// 口径（见 runSeamProbe）。
+    private func scheduleSeamProbe() {
+        seamProbeWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.runSeamProbe()
+        }
+        seamProbeWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.45, execute: work)
+    }
+
+    /// 交界自量测本体：延展态（bgView.extend-
+    /// Junctions 在位）时对每条交界采样 ±羽化
+    /// 宽的纵向亮度剖面（StatusBarPixel.verti-
+    /// calProfile——读背景层渲染层实景、逐 pt
+    /// 行平均相对亮度），取相邻行最大阶跃记一
+    /// 行 BGSEAM；ok 判据 = 最大阶跃 ≤ BgEx-
+    /// tendPolicy.maxRowStep（阈值与羽化宽同
+    /// 在策略单点）。非延展态/剖面读不到不记
+    /// 行（无交界可判、不冒充已判）。同（fid/
+    /// 外观/尺寸/交界坐标）键只记一次，状态真
+    /// 变必新记一行。
+    private func runSeamProbe() {
+        guard let bgView, view.window != nil,
+              let junctions = bgView.extendJunctions,
+              junctions.count == 2
+        else { return }
+        let styleRaw = bgView.traitCollection
+            .userInterfaceStyle.rawValue
+        let key = "\(bgView.appliedFid ?? "-")"
+            + "|\(styleRaw)"
+            + "|\(Int(bgView.bounds.width))x"
+            + "\(Int(bgView.bounds.height))"
+            + "|\(Int(junctions[0]))/"
+            + "\(Int(junctions[1]))"
+        guard key != seamProbeKey else { return }
+        seamProbeKey = key
+        let feather = CGFloat(BgExtendPolicy.featherPt)
+        var maxStep = 0.0
+        var readAny = false
+        for y in junctions {
+            let y0 = max(0, y - feather)
+            let y1 = min(bgView.bounds.height,
+                         y + feather)
+            guard y1 - y0 >= 8,
+                  let profile = StatusBarPixel.verticalProfile(
+                        layer: bgView.layer,
+                        y0: y0, height: y1 - y0)
+            else { continue }
+            readAny = true
+            for i in 1 ..< profile.count {
+                maxStep = max(maxStep, abs(
+                    profile[i] - profile[i - 1]))
+            }
+        }
+        guard readAny else { return }
+        let ok = maxStep <= BgExtendPolicy.maxRowStep
+        DiagLog.shared.log(.info,
+            "BGSEAM maxstep="
+            + String(format: "%.3f", maxStep)
+            + " ok=\(ok ? 1 : 0)")
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -213,6 +396,11 @@ final class EditorHostingController: UIViewController {
         // 根容器），只把备忘底色作数据输入登记
         // 给引擎单点判定。
         let editor = editorHost.rootView.editor
+        // 出现时值重同步（命令式应用的第二道构造保
+        // 证）：底表/选图器等模态盖住期间的落值，回
+        // 场以模型现值对齐——apply 幂等、已对齐时
+        // 零成本，不靠订阅时序侥幸。
+        syncBackground(editor)
         StatusBarEngine.shared.beginSurface(.editor) { ctx in
             (T.memoBgUI(editor.bgColor)
                 .resolvedColor(with: ctx.trait),
@@ -236,6 +424,8 @@ final class EditorHostingController: UIViewController {
             bgSink = nil
             bgValueSink = nil
             fontTraitSink = nil
+            bandProbeWork?.cancel()
+            seamProbeWork?.cancel()
             StatusBarEngine.shared.endSurface(.editor)
             onRemoved?()
         }

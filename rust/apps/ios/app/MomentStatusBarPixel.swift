@@ -164,6 +164,159 @@ enum StatusBarPixel {
             blue: sb / alphaSum, alpha: 1))
     }
 
+    /// 条带读数（bottomStrip 的回读面）：平均色
+    /// （去预乘、alpha 加权）、逐通道极差（均匀
+    /// 度指纹：纯色带极差≈0）、有效覆盖比。
+    struct StripRead {
+        var mean: UIColor
+        var spread: Int
+        var coverage: Double
+    }
+
+    /// 底部条带采样（fix_bg_bottom_band_5 的背
+    /// 景自量测面）：layer 本地坐标底部 stripH
+    /// 高、全宽的实际渲染 → 48×8 位图读数。与
+    /// bandStrip 同一「小位图下采样」口径与同
+    /// 一变换骨架（y 翻转 + 带区压缩），仅多一
+    /// 步层内预平移：先把采样窗由顶部条带平移
+    /// 到底部条带（层坐标 −(H−stripH)），其余
+    /// 映射逐式同 bandStrip——平均/极差与行序
+    /// 无关、只认映射进位图的区域即底部条带本
+    /// 身。透明像素不计覆盖；有效覆盖 < 半幅 /
+    /// 尺寸退化 / 上下文失败回 nil（消费方按未
+    /// 读到分账、不冒充已覆盖）。
+    static func bottomStrip(layer: CALayer,
+                            stripH: CGFloat)
+        -> StripRead? {
+        let w = layer.bounds.width
+        let h = layer.bounds.height
+        guard w >= 1, h >= 1, stripH >= 1,
+              stripH <= h
+        else { return nil }
+        let cols = 48
+        let rows = 8
+        let px = UnsafeMutablePointer<UInt8>
+            .allocate(capacity: cols * rows * 4)
+        defer { px.deallocate() }
+        px.initialize(repeating: 0,
+                      count: cols * rows * 4)
+        guard let ctx = CGContext(
+            data: px, width: cols, height: rows,
+            bitsPerComponent: 8, bytesPerRow: cols * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(rows))
+        ctx.scaleBy(x: CGFloat(cols) / w,
+                    y: -CGFloat(rows) / stripH)
+        ctx.translateBy(x: 0, y: -(h - stripH))
+        layer.render(in: ctx)
+        var alphaSum: CGFloat = 0
+        var sr: CGFloat = 0
+        var sg: CGFloat = 0
+        var sb: CGFloat = 0
+        var lo: [CGFloat] = [1, 1, 1]
+        var hi: [CGFloat] = [0, 0, 0]
+        for i in 0 ..< cols * rows {
+            let a = CGFloat(px[i * 4 + 3]) / 255
+            guard a > 0 else { continue }
+            alphaSum += a
+            let ch = [CGFloat(px[i * 4]) / 255 / a,
+                      CGFloat(px[i * 4 + 1]) / 255 / a,
+                      CGFloat(px[i * 4 + 2]) / 255 / a]
+            sr += CGFloat(px[i * 4]) / 255
+            sg += CGFloat(px[i * 4 + 1]) / 255
+            sb += CGFloat(px[i * 4 + 2]) / 255
+            for c in 0 ..< 3 {
+                lo[c] = min(lo[c], ch[c])
+                hi[c] = max(hi[c], ch[c])
+            }
+        }
+        guard alphaSum * 2 >= CGFloat(cols * rows)
+        else { return nil }
+        let spread = (0 ..< 3).map {
+            Int(((hi[$0] - lo[$0]) * 255).rounded())
+        }.max() ?? 0
+        return StripRead(
+            mean: UIColor(red: sr / alphaSum,
+                          green: sg / alphaSum,
+                          blue: sb / alphaSum, alpha: 1),
+            spread: spread,
+            coverage: Double(alphaSum)
+                / Double(cols * rows))
+    }
+
+    /// 纵向亮度剖面（fix_bg_extreme_blur_band
+    /// 的交界自然度判读面）：layer 本地坐标
+    /// [y0, y0+height] × 全宽的实际渲染 → 逐
+    /// pt 行的 alpha 加权平均相对亮度（与
+    /// imageLuminance 同一 sRGB 线性化曲线 +
+    /// Rec.709 权重）。与 bottomStrip 同一变
+    /// 换骨架（y 翻转 + 窗口压缩 + 层内预平
+    /// 移），位图 32 列 × round(height) 行
+    /// （行数钳 [8, 200]、一行 = 1pt）。行序
+    /// 可能与层坐标正反——消费方只判相邻行
+    /// 阶跃（正反不变），不认方向。任一行有
+    /// 效覆盖 < 半幅回 nil（该行无从判读、
+    /// 整面按未读到分账）。
+    static func verticalProfile(layer: CALayer,
+                                y0: CGFloat,
+                                height: CGFloat)
+        -> [Double]? {
+        let w = layer.bounds.width
+        let h = layer.bounds.height
+        guard w >= 1, h >= 1, height >= 1,
+              y0 >= 0, y0 + height <= h
+        else { return nil }
+        let cols = 32
+        let rows = min(200, max(8,
+            Int(height.rounded())))
+        let px = UnsafeMutablePointer<UInt8>
+            .allocate(capacity: cols * rows * 4)
+        defer { px.deallocate() }
+        px.initialize(repeating: 0,
+                      count: cols * rows * 4)
+        guard let ctx = CGContext(
+            data: px, width: cols, height: rows,
+            bitsPerComponent: 8, bytesPerRow: cols * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(rows))
+        ctx.scaleBy(x: CGFloat(cols) / w,
+                    y: -CGFloat(rows) / height)
+        ctx.translateBy(x: 0, y: -y0)
+        layer.render(in: ctx)
+        func lin(_ c: Double) -> Double {
+            c <= 0.03928 ? c / 12.92
+                : pow((c + 0.055) / 1.055, 2.4)
+        }
+        var profile: [Double] = []
+        profile.reserveCapacity(rows)
+        for row in 0 ..< rows {
+            var alphaSum = 0.0
+            var lumSum = 0.0
+            for col in 0 ..< cols {
+                let i = (row * cols + col) * 4
+                let a = Double(px[i + 3]) / 255
+                guard a > 0 else { continue }
+                let r = Double(px[i]) / 255 / a
+                let g = Double(px[i + 1]) / 255 / a
+                let b = Double(px[i + 2]) / 255 / a
+                alphaSum += a
+                lumSum += a * (0.2126 * lin(r)
+                    + 0.7152 * lin(g)
+                    + 0.0722 * lin(b))
+            }
+            guard alphaSum * 2 >= Double(cols)
+            else { return nil }
+            profile.append(lumSum / alphaSum)
+        }
+        return profile
+    }
+
     /// 整图平均亮度（feat_bg_blur_adaptive_
     /// veil 的背景图采样面）：与 bandStrip 同
     /// 一「小位图下采样平均」口径——整图绘进

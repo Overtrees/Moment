@@ -5,6 +5,7 @@
 // （媒体空态组合单点）+ ImageBlockView +
 // 选图器族（pickerFileName/PhotoPicker/
 // MultiPhotoPicker）整段迁出。
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
@@ -772,65 +773,472 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
     }
 }
 
-// ── 编辑页背景合成族（feat_bg_image_option 方案 A）──
+// ── 编辑页背景合成族（feat_bg_image_option 方案 A 立、
+// fix_bg_bottom_band_5 整面重构收官）──
 // 备忘背景的三级合成单点：根/颜色底恒在最下（占
-// 位与回落），图在位时 cover 满幅压其上；图面自
+// 位与回落），图在位时强制铺满压其上；图面自
 // feat_bg_blur_adaptive_veil 起为模糊图 + 自适
 // 应面纱（固定面纱退役）。呈现优先级派生只此一处：
 // 图 > 色 > 默认；首页卡面不消费（与颜色背景现
-// 行口径一致）。本族寄居图片视图族文件（呈现面
-// 本体是图层加载/合成，与 ItemImageView 同族；
-// 独立成文件须动构建 61 遍接线与计数锁全集，本
-// 批不值当，寄居为有意取舍、报告已记）。
+// 行口径一致）。合成本体自本批起为 UIKit 层
+// （MemoBackgroundLayerView）——SwiftUI 托管根
+// 的安全区协商连续两轮落空（树内出血底缘只达约
+// 8pt / Form B 托管根照片仍止于 825.7pt，量测
+// 逐值相同）后，帧与铺满改由 UIKit 构造钉死、
+// 值应用改命令式单点，见 docs/reports/fix_bg_
+// bottom_band_5.md。本族寄居图片视图族文件（呈
+// 现面本体是图层加载/合成，与 ItemImageView 同
+// 族；独立成文件须动构建 61 遍接线与计数锁全
+// 集，本批不值当，寄居为有意取舍、报告已记）。
 
-/// 编辑页根背景（消费点唯一 = 承载宿主的背景专层
-/// 根视图，fix_bg_bottom_edge 承载重构）：底 =
-/// T.memoBg(bgColor)（无色回根背景），视觉层随
-/// bgFid 在位挂载、按 fid 重建（换图不串旧图、
-/// 加载期底色占位）。本面是 EditorHosting-
-/// Controller 内嵌背景托管的根视图：画幅 = 托管
-/// 视图 bounds 整屏（ignoresSafeArea 在根级生
-/// 效，见 body 内注），前景（编辑器本体树）透明
-/// 叠其上、布局口径不动。
+/// 编辑页根背景层（UIKit 本体，消费点唯一 = 承
+/// 载宿主 EditorHostingController 的背景专层）：
+/// 三级合成与旧 SwiftUI 形态逐项等价——底 =
+/// T.memoBgUI(bgColor) 动态色（无色回根背景、
+/// 随外观自动重解），图在位时模糊派生物以
+/// UIImageView 强制铺满压其上、面纱为其上均
+/// 匀色层（色源 T.bgUI 根背景 + BgVeilPolicy
+/// 派生 alpha）；加载期底色占位、失败回底色。
 ///
-/// 背景两值是值输入（fix_bg_image_not_applied
-/// 传播根治的宿主层承接形态）：由承载宿主的
-/// makeBgRoot 单点以模型现值构造、两值变更经
-/// 宿主订阅以现值重建根视图——落值当场生效的
-/// 语义逐值不变（旧形态本视图自持 @Observed-
-/// Object 订模型不重演算的定界见 feat_bg_
-/// blur_adaptive_veil 报告）。library 为恒定
-/// 引用、不入差分。
-struct MemoBackgroundView: View {
-    var library: Library
-    var bgColor: String?
-    var bgFid: String?
+/// 本体下沉 UIKit 的定因（fix_bg_bottom_band_
+/// 5）：SwiftUI 托管根的安全区协商连续两轮落
+/// 空——树内 .background 形态与 Form B 托管根
+/// 形态下照片下缘量测逐值相同（止于 825.7pt、
+/// 底带 26.3pt 独存），而 UIHostingController
+/// 向托管内容传播安全区、托管内 ignoresSafe-
+/// Area 不能推翻其底部应用（官方口径 safe-
+/// AreaRegions 才是开关、外部实证同型短缺约
+/// 21pt）。本层把四件事改成构造级保证：帧 =
+/// 本视图 bounds（宿主 layoutSubviews 钉死、
+/// 子层帧在自身 layoutSubviews 恒 = bounds）、
+/// 铺满 = BgFillPolicy 三态（够高图等比填充
+/// 逐值不变；不够高图只纵向拉伸补足、横向构
+/// 图不动；极端短缺改延展带——本体等比居中
+/// 不变形、缺口由图缘条带拉伸 + 追加模糊延
+/// 展、交界羽化渐变掩码交叉淡化，见 BgEx-
+/// tendPolicy；等比放大裁切经用户否掉不作
+/// 回退；落定记 BGFILL 判读行、交界自然度
+/// 由宿主 BGSEAM 剖面判读）、值应用 = apply 命令
+/// 式单点（宿主以模型现值同步调用、不经任何
+/// 视图重建）、判读 = 宿主对本层渲染条带自
+/// 量测（BGBAND）。
+///
+/// 值应用语义：apply 幂等——(color, fid) 与已
+/// 应用值相同且图已落定或加载在途时为空转，
+/// 宿主可在订阅/出现/布局任一时机重复同步而
+/// 不重演派生；fid 变更即新铸加载器（与旧
+/// SwiftUI 形态 .id(fid) 重建同语义），旧图不
+/// 串、旧派生回程以代次守卫弃置。淡入沿
+/// BG164：缓存直达不淡、异步落定 0.25s 淡入
+/// （图与面纱同动）。外观切换：底色为动态
+/// UIColor 自动重解、面纱 alpha 在 trait 变
+/// 更时按已落定亮度重算（不重派生图）。
+final class MemoBackgroundLayerView: UIView {
+    /// 已应用的两值（宿主判读面：带区自量测的
+    /// 期望面与 BGAPPLY 分账读此）。
+    private(set) var appliedColor: String?
+    private(set) var appliedFid: String?
+    /// 视觉派生物已落定（图面在位）。
+    var hasVisual: Bool { visual != nil }
 
-    var body: some View {
-        ZStack {
-            T.memoBg(bgColor)
-            if let fid = bgFid {
-                MemoBgVisualLayer(
-                    fileId: fid, library: library)
-                    .id(fid)
-            }
+    /// 延展交界（层本地 y、本体上/下缘）：extend
+    /// 态且条带在位时在位——宿主 BGSEAM 剖面判
+    /// 读的采样锚；其余状态 nil（不判读）。
+    var extendJunctions: [CGFloat]? {
+        guard fillDecision.mode == .extend,
+              extendReady, let visual,
+              bounds.width > 0, bounds.height > 0
+        else { return nil }
+        let g = BgExtendGeometry.resolve(
+            imageSize: visual.image.size,
+            frameSize: bounds.size,
+            feather: CGFloat(
+                BgExtendPolicy.featherPt))
+        return [g.bodyRect.minY, g.bodyRect.maxY]
+    }
+
+    private let imageView = UIImageView()
+    private let extendTopView = UIImageView()
+    private let extendBottomView = UIImageView()
+    private let extendTopMask = CAGradientLayer()
+    private let extendBottomMask = CAGradientLayer()
+    private let veilView = UIView()
+    private var visual: MediaDecode.BgVisual?
+    /// 当前填充判定（BgFillPolicy 派生、布局/
+    /// 落定两处刷新；BGFILL 判读读此）。
+    private var fillDecision = BgFillPolicy
+        .Decision(mode: .fill, verticalFactor: 1)
+    /// 延展条带已装入（extend 态呈现完整的标
+    /// 记：本体与两带同在位才判读交界）。
+    private var extendReady = false
+    /// 延展条带派生在途的代次键（防同代重复
+    /// 请求；apply 推进 generation 时复位）。
+    private var extendRequestedGen: Int?
+    private var loader: BgVisualLoader?
+    private var loaderSink: AnyCancellable?
+    private var generation = 0
+    private var hasApplied = false
+    /// 落定钩子（宿主接带区自量测调度）：图落
+    /// 定 / 回落色面 / 外观变更后各触发一次。
+    var onSettled: (() -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        commonInit()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        commonInit()
+    }
+
+    private func commonInit() {
+        isUserInteractionEnabled = false
+        clipsToBounds = true
+        imageView.contentMode = .scaleAspectFill
+        imageView.clipsToBounds = true
+        // 延展层（extend 态专用、恒居本体之下）：
+        // 内容 = 图缘条带拉伸装入（帧由几何单
+        // 点给、见 layoutContent），交界羽化靠
+        // 渐变掩码（alpha 在重叠区线性渐变）；
+        // 掩码先建、内容落定后装。
+        for v in [extendTopView, extendBottomView] {
+            v.contentMode = .scaleToFill
+            v.clipsToBounds = true
+            v.isHidden = true
+            addSubview(v)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
-        // 根级满幅（fix_bg_image_edges 出血的承载
-        // 重构承接，fix_bg_bottom_edge）：本面现为
-        // 背景托管的根视图——ignoresSafeArea 在根
-        // 级生效、画幅即托管视图 bounds 整屏。沿
-        // 革：0.9.84 本面是编辑内容树的 .back-
-        // ground 合成内容、随树同钳于安全区矩形，
-        // ignoresSafeArea 逐缘扩张顶缘全达（59pt）
-        // 而底缘只达约 8pt（0.9.85 装机量测：底
-        // 部白带约 26pt 独存）——同型第三度发作
-        // 后背景下沉宿主层专层（承载容器内嵌专层
-        // 托管、帧 = 承载 bounds），本修饰的语义
-        // 由「树内逐缘出血」变为「根级满幅钉子」，
-        // 三级合成与前景口径逐值不变。
-        .ignoresSafeArea()
+        extendTopView.layer.mask = extendTopMask
+        extendBottomView.layer.mask = extendBottomMask
+        veilView.isHidden = true
+        addSubview(imageView)
+        addSubview(veilView)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layoutContent()
+    }
+
+    /// 内容布局单点（布局/落定共用）：强制铺
+    /// 满的帧钉点——面纱帧恒 = 本层 bounds
+    /// （本层帧由宿主钉 = 承载 bounds，见
+    /// EditorHostingController），图面帧按填
+    /// 充三态：fill/stretch 帧 = bounds（fill
+    /// 等比填充、够高图与旧形态逐值同；
+    /// stretch 在帧 = bounds 下横向恰为等宽
+    /// 映射、只纵向拉伸补高）；extend 本体帧
+    /// = BgExtendGeometry 的等比居中 body-
+    /// Rect（帧宽高比与源图恒等 = 几何不变
+    /// 形），两延展带帧 = 含羽化重叠的 band-
+    /// Rect、掩码渐变随交界几何在此对齐。无
+    /// 视觉派生物时图面回占位形（帧 =
+    /// bounds、无图、延展隐）。
+    private func layoutContent() {
+        veilView.frame = bounds
+        guard let visual else {
+            imageView.frame = bounds
+            setExtendVisible(false)
+            return
+        }
+        let d = BgFillPolicy.resolve(
+            imageSize: visual.image.size,
+            frameSize: bounds.size)
+        fillDecision = d
+        switch d.mode {
+        case .fill:
+            imageView.frame = bounds
+            imageView.contentMode = .scaleAspectFill
+            setExtendVisible(false)
+        case .stretch:
+            imageView.frame = bounds
+            imageView.contentMode = .scaleToFill
+            setExtendVisible(false)
+        case .extend:
+            let g = BgExtendGeometry.resolve(
+                imageSize: visual.image.size,
+                frameSize: bounds.size,
+                feather: CGFloat(
+                    BgExtendPolicy.featherPt))
+            imageView.frame = g.bodyRect
+            imageView.contentMode = .scaleToFill
+            extendTopView.frame = g.topBandRect
+            extendBottomView.frame = g.bottomBandRect
+            alignExtendMasks(geometry: g)
+            setExtendVisible(extendReady)
+        }
+    }
+
+    /// 延展掩码对齐：渐变在本视图本地坐标——
+    /// 上带 alpha 自带顶恒 1、至交界（body-
+    /// Rect.minY）起线性渐变、到交界 + 羽化
+    /// 宽处归 0；下带镜像（带顶 0、羽化宽内
+    /// 渐变至 1、其后恒 1）。线性渐变下复合
+    /// 剖面的单步阶跃 ≤ 两场亮度差 / 羽化宽
+    /// （BgExtendPolicy.compositeStepBound
+    /// 的构造依据）；掩码更新关隐式动画防布
+    /// 局期抖动。
+    private func alignExtendMasks(
+        geometry g: BgExtendGeometry.Result) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let feather = CGFloat(BgExtendPolicy.featherPt)
+        let topH = g.topBandRect.height
+        extendTopMask.frame = extendTopView.bounds
+        if topH > 0 {
+            let seam = g.bodyRect.minY / topH
+            let end = min(1, (g.bodyRect.minY
+                + feather) / topH)
+            extendTopMask.locations = [
+                0, NSNumber(value: Double(seam)),
+                NSNumber(value: Double(end))]
+            extendTopMask.colors = [
+                UIColor(white: 1, alpha: 1).cgColor,
+                UIColor(white: 1, alpha: 1).cgColor,
+                UIColor(white: 1, alpha: 0).cgColor]
+        }
+        let botH = g.bottomBandRect.height
+        extendBottomMask.frame = extendBottomView.bounds
+        if botH > 0 {
+            let end = min(1, feather / botH)
+            extendBottomMask.locations = [
+                0, NSNumber(value: Double(end)), 1]
+            extendBottomMask.colors = [
+                UIColor(white: 1, alpha: 0).cgColor,
+                UIColor(white: 1, alpha: 1).cgColor,
+                UIColor(white: 1, alpha: 1).cgColor]
+        }
+        CATransaction.commit()
+    }
+
+    private func setExtendVisible(_ on: Bool) {
+        extendTopView.isHidden = !on
+        extendBottomView.isHidden = !on
+    }
+
+    /// 填充判读行（落定单点记）：三态各一行
+    /// ——fill 恒定行；stretch 记倍率；extend
+    /// 记名义倍率 + extreme=1（极端档处置 =
+    /// 用户 (c) 案延展带、本体不再直拉；交界
+    /// 自然度另由宿主 BGSEAM 剖面判读）。
+    private func logFill(fid: String) {
+        switch fillDecision.mode {
+        case .fill:
+            DiagLog.shared.log(.info,
+                "BGFILL fid=\(fid) mode=fill")
+        case .stretch:
+            DiagLog.shared.log(.info,
+                "BGFILL fid=\(fid) mode=stretch"
+                + " fy=" + String(format: "%.2f",
+                    fillDecision.verticalFactor))
+        case .extend:
+            DiagLog.shared.log(.info,
+                "BGFILL fid=\(fid) mode=extend"
+                + " fy=" + String(format: "%.2f",
+                    fillDecision.verticalFactor)
+                + " extreme=1")
+        }
+    }
+
+    /// 值应用单点（命令式）：以模型现值同步背景
+    /// 两值。每次状态真变各记一行 BGAPPLY（应用
+    /// 实证：新 fid 的应用不靠重进页面、装机后
+    /// 桥读 Diag 即判）；异步落定时另记一行
+    /// src=async（落定时刻）。
+    func apply(color: String?, fid: String?,
+               library: Library) {
+        if hasApplied, appliedColor == color,
+           appliedFid == fid,
+           fid == nil || visual != nil
+               || loader != nil {
+            return
+        }
+        hasApplied = true
+        appliedColor = color
+        appliedFid = fid
+        generation += 1
+        extendReady = false
+        extendRequestedGen = nil
+        backgroundColor = T.memoBgUI(color)
+        guard let fid else {
+            loader = nil
+            loaderSink = nil
+            visual = nil
+            imageView.image = nil
+            veilView.isHidden = true
+            layoutContent()
+            DiagLog.shared.log(.info,
+                "BGAPPLY fid=- src="
+                + (color == nil ? "default" : "color"))
+            onSettled?()
+            return
+        }
+        let key = ImageSourceKey(fileId: fid,
+                                 urlString: nil)
+        if let hit = MediaDecode.cachedBgVisual(
+            for: key) {
+            loader = nil
+            loaderSink = nil
+            visual = hit
+            imageView.image = hit.image
+            presentSettled(fid: fid, fade: false)
+            DiagLog.shared.log(.info,
+                "BGAPPLY fid=\(fid) src=cache")
+            return
+        }
+        // 异步派生：每 fid 新铸加载器（派生管线
+        // 本体 BgVisualLoader/MediaDecode 零改
+        // 动——原图汇合/模糊/采样/缓存全沿既有
+        // 单点），落定以代次守卫防旧 fid 回覆。
+        visual = nil
+        imageView.image = nil
+        imageView.alpha = 0
+        veilView.isHidden = true
+        layoutContent()
+        let gen = generation
+        let fresh = BgVisualLoader()
+        loader = fresh
+        loaderSink = fresh.$visual.sink {
+            [weak self] v in
+            guard let self, let v,
+                  self.generation == gen
+            else { return }
+            self.visual = v
+            self.imageView.image = v.image
+            self.presentSettled(fid: fid, fade: true)
+            DiagLog.shared.log(.info,
+                "BGAPPLY fid=\(fid) src=async")
+        }
+        veilView.alpha = 0
+        extendTopView.alpha = 0
+        extendBottomView.alpha = 0
+        fresh.load(fileId: fid, library: library)
+    }
+
+    /// 落定呈现收口（cache/async 两路共用）：
+    /// 布局、面纱、判读行先行；非 extend 态按
+    /// fade 直达/淡入（沿 BG164：缓存直达不
+    /// 淡、异步落定 0.25s 淡入、图与面纱同
+    /// 动）；extend 态转 prepareExtend——条
+    /// 带在位后本体与两带同淡，不在条带缺位
+    /// 时先亮本体（半成品构图不呈现）。
+    private func presentSettled(fid: String,
+                                fade: Bool) {
+        layoutContent()
+        refreshVeil()
+        logFill(fid: fid)
+        if fillDecision.mode == .extend {
+            prepareExtend(fid: fid, fade: fade)
+            return
+        }
+        if fade {
+            UIView.animate(withDuration: 0.25) {
+                self.imageView.alpha = 1
+                self.veilView.alpha = 1
+            }
+        } else {
+            imageView.alpha = 1
+            veilView.alpha = 1
+        }
+        onSettled?()
+    }
+
+    /// 延展条带备妥（extend 态落定支）：探针
+    /// 命中同步装入；未命中后台派生（源 = 已
+    /// 落定视觉派生物、代次守卫防旧 fid 回
+    /// 覆），装入后与本体同淡、落定钩子再触
+    /// 发（宿主 BGBAND/BGSEAM 在条带在位后
+    /// 才判读）。派生失败（裁不出）以整幅视
+    /// 觉图兜底装带——带面仍是图内容、系统
+    /// 底色不露，羽化照旧。
+    private func prepareExtend(fid: String,
+                               fade: Bool) {
+        guard let visual else { return }
+        let key = ImageSourceKey(fileId: fid,
+                                 urlString: nil)
+        if let hit = MediaDecode
+            .cachedExtendStrips(for: key) {
+            mountExtend(top: hit.top,
+                        bottom: hit.bottom,
+                        fade: fade)
+            return
+        }
+        let gen = generation
+        guard extendRequestedGen != gen
+        else { return }
+        extendRequestedGen = gen
+        DispatchQueue.global(qos: .userInitiated)
+            .async { [weak self] in
+                let strips = MediaDecode
+                    .extendStrips(for: key,
+                                  visual: visual)
+                DispatchQueue.main.async {
+                    guard let self,
+                          self.generation == gen
+                    else { return }
+                    self.mountExtend(
+                        top: strips?.top
+                            ?? visual.image,
+                        bottom: strips?.bottom
+                            ?? visual.image,
+                        fade: fade)
+                }
+            }
+    }
+
+    /// 延展装入单点：图装两带、就绪标记置位、
+    /// 重布局显形、与本体/面纱同淡（或直达）。
+    private func mountExtend(top: UIImage,
+                             bottom: UIImage,
+                             fade: Bool) {
+        extendTopView.image = top
+        extendBottomView.image = bottom
+        extendReady = true
+        layoutContent()
+        if fade {
+            UIView.animate(withDuration: 0.25) {
+                self.imageView.alpha = 1
+                self.veilView.alpha = 1
+                self.extendTopView.alpha = 1
+                self.extendBottomView.alpha = 1
+            }
+        } else {
+            imageView.alpha = 1
+            veilView.alpha = 1
+            extendTopView.alpha = 1
+            extendBottomView.alpha = 1
+        }
+        onSettled?()
+    }
+
+    /// 面纱重算（外观/落定共用）：alpha 由已落
+    /// 定亮度经 BgVeilPolicy 按当前外观派生、
+    /// 色源恒 T.bgUI（与 SwiftUI 令牌 T.bg 同
+    /// 值单源）；无派生物时面纱恒隐。
+    private func refreshVeil() {
+        guard let visual else {
+            veilView.isHidden = true
+            return
+        }
+        let dark = traitCollection
+            .userInterfaceStyle == .dark
+        let a = BgVeilPolicy.veilAlpha(
+            luminance: visual.luminance, dark: dark)
+        veilView.backgroundColor = T.bgUI
+            .withAlphaComponent(CGFloat(a))
+        veilView.isHidden = false
+    }
+
+    override func traitCollectionDidChange(
+        _ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        guard traitCollection.userInterfaceStyle
+            != previous?.userInterfaceStyle
+        else { return }
+        // 底色是动态 UIColor（系统按新外观自动
+        // 重解）；面纱 alpha 按新外观账重算。
+        refreshVeil()
+        onSettled?()
     }
 }
 
@@ -875,44 +1283,3 @@ struct MemoBgImageLayer: View {
     }
 }
 
-/// 全幅背景视觉层（feat_bg_blur_adaptive_
-/// veil）：模糊图 + 自适应面纱的合成面——图
-/// 取 MediaDecode 派生物（模糊成图、按 fid +
-/// 半径缓存），面纱 alpha 由 BgVeilPolicy 按
-/// 派生物亮度与当前外观即时派生（色源走根背
-/// 景令牌、派生 alpha 形）；外观切换只
-/// 重算 alpha、不重派生图。可见性由 loader.
-/// visual 在位直派生（fix_bg_image_not_
-/// applied 的另一半：旧全幅层经 BgFadeState
-/// 中介翻转、首会话翻转不达是「换图不立即生
-/// 效」的图层侧同面），淡入语义同预览层。无
-/// 派生物时透明（底色透出）。
-struct MemoBgVisualLayer: View {
-    let fileId: String
-    var library: Library
-    @StateObject private var loader = BgVisualLoader()
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        ZStack {
-            if let v = loader.visual {
-                Image(uiImage: v.image)
-                    .resizable()
-                    .scaledToFill()
-                T.bgImageVeil(alpha: BgVeilPolicy
-                    .veilAlpha(
-                        luminance: v.luminance,
-                        dark: scheme == .dark))
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
-        .opacity(loader.visual == nil ? 0 : 1)
-        .animation(.easeIn(duration: 0.25),
-                   value: loader.visual != nil)
-        .onAppear {
-            loader.load(fileId: fileId,
-                        library: library)
-        }
-    }
-}

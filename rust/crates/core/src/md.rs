@@ -3154,6 +3154,62 @@ mod md_render_tests {
     }
 
     #[test]
+    fn split_products_preserve_atomic_segs() {
+        // 结构编辑往返保全锁（fix_inline_math_enter_
+        // vanish）：编辑器回车分裂 = 文本在光标处切两
+        // 块、各自独立重解析。原子段（行内公式/高亮/
+        // 链接/块级公式）在本层的身份只存于文本——切
+        // 点落在段外时整段归一侧、重解析恒还原；切点
+        // 落在定界符内侧时两半皆字面（数据不丢、并块
+        // 拼接即还原）。本表逐位置锁此契约：保全侧的
+        // 解析形态、切断侧的字面形态（负对照）、合并
+        // 还原形态。原生编辑器 splitBlock 与 Web
+        // op_split 同依此契约（裸文本切分、重解析派
+        // 生），任一侧改派生口径先红于此。
+        // 行内公式：整段与混合段的段外切分。
+        assert_eq!(dump("$jdjdjdj$"), "P[M(jdjdjdj,false)]");
+        assert_eq!(gate("前 "), "None");
+        assert_eq!(dump("$x$ 后"), "P[M(x,false) T(\" 后\")]");
+        assert_eq!(dump("前 $x$"), "P[T(\"前 \") M(x,false)]");
+        assert_eq!(gate(" 后"), "None");
+        // 行内公式：切点在定界符内侧——两半皆字面、
+        // 分类 None（负对照：任一半被误认公式即红）。
+        for half in ["$jdj", "djdj$", "$", "x$"] {
+            assert_eq!(gate(half), "None", "half {half}");
+        }
+        assert_eq!(dump("$jdj"), "P[T(\"$jdj\")]");
+        assert_eq!(dump("djdj$"), "P[T(\"djdj$\")]");
+        // 并块拼接还原（退格合并的文本形态）。
+        assert_eq!(
+            dump(&format!("{}{}", "$jdj", "djdj$")),
+            "P[M(jdjdjdj,false)]"
+        );
+        // 高亮同族：段外保全、内侧切断、拼接还原。
+        assert_eq!(dump("==高亮=="), "P[H(\"高亮\")]");
+        assert_eq!(dump("前 ==高亮=="), "P[T(\"前 \") H(\"高亮\")]");
+        for half in ["==高", "亮=="] {
+            assert_eq!(gate(half), "None", "half {half}");
+        }
+        assert_eq!(
+            dump(&format!("{}{}", "==高", "亮==")),
+            "P[H(\"高亮\")]"
+        );
+        // 块级公式（$$ 围栏段）：整段成 MathBlk；回车
+        // 切在围栏内侧时两半皆字面段（未闭合围栏不
+        // 成块，负对照）、拼接还原。
+        assert_eq!(
+            dump("$$\nE=mc^2\n$$"),
+            "MathBlk(\nE=mc^2\n)"
+        );
+        assert_eq!(gate("$$\nE=mc^2"), "None");
+        assert_eq!(gate("mc^2\n$$"), "None");
+        assert_eq!(
+            dump(&format!("{}{}", "$$\nE=mc^2", "\n$$")),
+            "MathBlk(\nE=mc^2\n)"
+        );
+    }
+
+    #[test]
     fn r3_lone_fence_and_r9_callout_title() {
         // R3：单行纯 ``` 不分类（不转空代码预览）
         assert_eq!(gate("```"), "None");
