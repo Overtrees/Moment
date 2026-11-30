@@ -785,7 +785,9 @@ struct MultiPhotoPicker: UIViewControllerRepresentable {
 /// 编辑页根背景（.background 消费点唯一）：底 =
 /// T.memoBg(bgColor)（无色回根背景），图层随
 /// bgImageFileId 在位挂载、按 fid 重建（换图不
-/// 串旧图、加载期底色占位）。
+/// 串旧图、加载期底色占位）。合成面整体满幅出
+/// 血（ignoresSafeArea，见 body 内注）：只背景
+/// 内容涨满整屏、前景布局口径不动。
 struct MemoBackgroundView: View {
     @ObservedObject var editor: EditorModel
 
@@ -801,6 +803,19 @@ struct MemoBackgroundView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        // 满幅出血（fix_bg_image_edges）：编辑承载
+        // 树被钳在安全区矩形内（承载控制器口径），
+        // 背景随同钳——设图/设色时状态栏带（59pt）
+        // 与底部小横条带（34pt）露承载底白带，
+        // 0.9.84 装机实报上下异常定因（证据图像素
+        // 量测：照片带恰为安全区矩形、带外纯白
+        // 255）。根容器 fix_statusbar_root_
+        // fullbleed（0.9.67）同型先例：钳制只以
+        // ignoresSafeArea 解。本面是 .background
+        // 承载的合成内容，只它忽略安全区——图/
+        // 色/面纱三级一同涨满整屏，前景（正文/
+        // 页眉）的安全区布局一字不动。
+        .ignoresSafeArea()
     }
 }
 
