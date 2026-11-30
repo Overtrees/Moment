@@ -10640,12 +10640,18 @@ fi
 # 计数内、注释归因有误；fix_statusbar_
 # sampling_integrity 将图片面解析收口
 # imageInput 单点后四点全入账，计数改 4。
+# 再改判沿革（fix_bg_bottom_band_5）：TRANS
+# 侧计数 1 → 3——带区自量测（BGBAND）为新
+# 增数据面，其系统背景指纹解析 + 应有底色
+# 解析两处同入普查（均在 runBandProbe、单
+# 行形入账），编辑承载闭包原一处不变；判据
+# 本体（全数据面 trait 解析普查）不变。
 if [ "$(echo "$SBENG" | grep -c 'resolvedColor(with:')" = 4 ] \
    && [ "$(echo "$SBENG" | grep -c 'userInterfaceStyle')" = 1 ] \
-   && [ "$(grep -c 'resolvedColor(with:' "$TRANS")" = 1 ] \
+   && [ "$(grep -c 'resolvedColor(with:' "$TRANS")" = 3 ] \
    && [ "$(grep -c 'UIColor { traits in' "$TOKENS")" = 1 ] \
    && [ "$(grep -c 'traits.userInterfaceStyle == .dark' "$TOKENS")" = 1 ]; then
-  ok "SB-16 数据面 trait 解析（引擎 resolved ×4 + 开屏 trait 选数 + 编辑闭包 resolved ×1 + memoBgUI 动态色形态）"
+  ok "SB-16 数据面 trait 解析（引擎 resolved ×4 + 开屏 trait 选数 + 编辑闭包 resolved ×1 + 带区自量测 resolved ×2 + memoBgUI 动态色形态）"
 else
   bad "SB-16 数据面 trait 解析漂移（eng=$(echo "$SBENG" | grep -c 'resolvedColor(with:') trans=$(grep -c 'resolvedColor(with:' "$TRANS") dyn=$(grep -c 'UIColor { traits in' "$TOKENS"))"
 fi
@@ -21916,11 +21922,17 @@ fi
 # （fix_bg_bottom_edge 承载重构）：构造点已由
 # EVIEW 的 .background 挂载迁至承载宿主 TRANS
 # 的 makeBgRoot 单点——判据本体（构造恰一）
-# 不变、量面随迁。
-if grep -q 'struct MemoBackgroundView' "$IMGV" \
-   && grep -q 'T.bgImageVeil' "$IMGV" \
+# 不变、量面随迁。三改判沿革（fix_bg_bottom_
+# band_5 背景整面重构）：合成本体由 SwiftUI
+# 结构体改 UIKit 层类 MemoBackgroundLayer-
+# View（构造点随迁 TRANS 的 configure、恰一
+# 不变），底色消费改 T.memoBgUI(color) 在位、
+# 面纱令牌判随令牌退役移 BG164-4 新形、背景
+# 桶判（预览层消费）不变。
+if grep -q 'final class MemoBackgroundLayerView' "$IMGV" \
+   && grep -q 'T.memoBgUI(color)' "$IMGV" \
    && grep -q 'MediaDecode.backgroundMaxPixel' "$IMGV" \
-   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ] \
+   && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ] \
    && ! grep -q '.background(T.memoBg(editor.bgColor))' "$EVIEW"; then
   ok "BG164-3 背景合成单点（三级合成在位、构造恰一、旧直引退役）"
 else
@@ -21935,10 +21947,19 @@ fi
 # 判据由「bg.opacity(0.35) 在位」改「bg.
 # opacity(alpha) 在位 + 0.35 字面零残留（负
 # 对照在 BG170-3）」，单源/消费面两判不变。
-if grep -q 'static func bgImageVeil(alpha:' "$TOKENS" \
-   && grep -q 'bg.opacity(alpha)' "$TOKENS" \
-   && [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 2 ]; then
-  ok "BG164-4 面纱令牌单源（TOKENS 根背景派生 + 派生 alpha 套色 + 消费仅背景层）"
+# 再改判沿革（fix_bg_bottom_band_5）：合成下
+# 沉 UIKit 后 SwiftUI 面纱令牌失去唯一消费
+# 者、整令牌退役（bgImageVeil 全树零残留）；
+# 色源单源纪律由 UIKit 侧同源承接——色走
+# TOKENS 的 bgUI（与 bg 同值单源）、alpha 走
+# BgVeilPolicy 派生、合成点（withAlpha-
+# Component）在 IMGV 恰一处，判据本体（色源
+# 单源 + 消费不散）不变、量面随迁。
+if [ "$(grep -l 'bgImageVeil' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && grep -q 'static var bgUI' "$TOKENS" \
+   && [ "$(grep -c 'withAlphaComponent' "$IMGV")" = 1 ] \
+   && grep -q 'BgVeilPolicy.veilAlpha' "$IMGV"; then
+  ok "BG164-4 面纱色源单源（令牌退役零残留 + bgUI 色源 + 派生 alpha 合成恰一）"
 else
   bad "BG164-4 面纱令牌漂移"
 fi
@@ -21978,10 +21999,15 @@ else
   bad "BG164-6 五语背景图键缺失或不齐"
 fi
 # BG164-7 背景解码桶：纯核心 2800 单点 +
-# MediaDecode CGFloat 面同源派生。
-if grep -q 'backgroundMaxPixel: Double = 2800' "$IMGCORE" \
+# MediaDecode CGFloat 面同源派生。改判沿革
+# （fix_bg_bottom_band_5）：纵向拉伸填充下
+# 纵向采样密度 = 解码高/渲染高，桶上限改判
+# 4096（覆盖最大渲染高 ÷ 3:4 源宽高比），判
+# 据本体（纯核心单点 + 解码面同源）不变、
+# 锁值随迁。
+if grep -q 'backgroundMaxPixel: Double = 4096' "$IMGCORE" \
    && grep -q 'CGFloat(MediaDecodePolicy.backgroundMaxPixel)' "$MDEC"; then
-  ok "BG164-7 背景解码桶（2800 单点 + 解码面同源）"
+  ok "BG164-7 背景解码桶（4096 单点 + 解码面同源）"
 else
   bad "BG164-7 背景解码桶漂移"
 fi
@@ -22319,7 +22345,7 @@ if [ "$MG167OUT" = "MG167 OK" ]; then
 else
   bad "MG167 静态锁漂移：$MG167OUT"
 fi
-echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图编辑页顶部/底部渲染异常——证据图像素量测：照片带恰为安全区矩形（上 59pt/下 34pt）、带外纯白 255；定因 = 编辑承载树被钳在安全区矩形内、.background 合成面随同钳，根容器 fix_statusbar_root_fullbleed（0.9.67）同型钳制在编辑承载面未解；根治 = 合成单点 MemoBackgroundView 自身 ignoresSafeArea 满幅出血，前景布局零动；组号沿革：本组在线内自编 [166] BG168（[165] 为 0.9.84 终组、未撞号）；0.9.85 组版改判：[166]/[167] 已由 SL166/MG167 在位，按合流序顺延改判 [168] BG168，锁值/判据一字不动）"
+echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图编辑页顶部/底部渲染异常——证据图像素量测：照片带恰为安全区矩形（上 59pt/下 34pt）、带外纯白 255；定因 = 编辑承载树被钳在安全区矩形内、.background 合成面随同钳，根容器 fix_statusbar_root_fullbleed（0.9.67）同型钳制在编辑承载面未解；根治 = 合成单点 MemoBackgroundView 自身 ignoresSafeArea 满幅出血，前景布局零动；组号沿革：本组在线内自编 [166] BG168（[165] 为 0.9.84 终组、未撞号）；0.9.85 组版改判：[166]/[167] 已由 SL166/MG167 在位，按合流序顺延改判 [168] BG168，锁值/判据一字不动；fix_bg_bottom_band_5 再改判：0.9.86 装机量测证托管根形态下带区逐值未变（照片仍止于 825.7pt），合成本体下沉 UIKit 层、满幅改由帧构造钉死（出血语义整组退役），本组判据量面随迁、判据本体（满幅单点 + 前景零扰动 + 面纱均匀）不变）"
 # BG168-1 出血锁：MemoBackgroundView 段内三级
 # 合成在位 + .ignoresSafeArea() 恰在该段（出血
 # 只归合成面本体、位置漂移即红）。
@@ -22329,11 +22355,18 @@ echo "[168] 背景满幅出血（fix_bg_image_edges：0.9.84 装机实报设图�
 # memoBg(bgColor)）、图层改视觉层 MemoBg
 # VisualLayer（模糊 + 自适应面纱），出血判据
 # 本体（段内合成 + ignoresSafeArea）不变。
-BGSEG=$(sed -n '/struct MemoBackgroundView/,/^struct MemoBgImageLayer/p' "$IMGV")
-if echo "$BGSEG" | grep -q 'T.memoBg(bgColor)' \
-   && echo "$BGSEG" | grep -q 'MemoBgVisualLayer(' \
-   && echo "$BGSEG" | grep -q '.ignoresSafeArea()'; then
-  ok "BG168-1 背景合成面满幅出血（三级合成 + ignoresSafeArea 在段内）"
+# 再改判沿革（fix_bg_bottom_band_5）：段锚随
+# 本体改 MemoBackgroundLayerView 段；三级合
+# 成判据改读 UIKit 形——底色 T.memoBgUI
+# (color) 赋值 + 填充两态之 fill 形（.scale-
+# AspectFill）+ 面纱派生 BgVeilPolicy.veil-
+# Alpha 在段内；满幅不再靠 ignoresSafeArea
+# （帧构造判在 BG173-4/BG171-2 分账）。
+BGSEG=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' "$IMGV")
+if echo "$BGSEG" | grep -q 'T.memoBgUI(color)' \
+   && echo "$BGSEG" | grep -qF '? .scaleToFill : .scaleAspectFill' \
+   && echo "$BGSEG" | grep -q 'BgVeilPolicy.veilAlpha'; then
+  ok "BG168-1 背景合成面满幅构造（三级合成 + 填充/面纱派生在段内）"
 else
   bad "BG168-1 背景出血面漂移"
 fi
@@ -22345,11 +22378,18 @@ fi
 # edge 承载重构）：构造点已由 EVIEW 的 .back-
 # ground 挂载迁至承载宿主 TRANS 的 makeBgRoot
 # 单点——判据本体（构造恰一 + 前景口径不动）
-# 不变、量面随迁。
-if [ "$(grep -c '.ignoresSafeArea()' "$IMGV")" = 1 ] \
-   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ] \
+# 不变、量面随迁。再改判沿革（fix_bg_bottom_
+# band_5）：出血整组退役——IMGV 内 ignores-
+# SafeArea 计数改判 0（背景族不再用它、回潮
+# 即红）；构造单点随迁 TRANS 的 configure
+# （MemoBackgroundLayerView 构造恰一）；宿
+# 主帧钉点 bgView.frame = view.bounds 另在
+# 此分账；键盘口径判不变。
+if [ "$(grep -c '.ignoresSafeArea()' "$IMGV")" = 0 ] \
+   && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ] \
+   && grep -q 'bgView.frame = view.bounds' "$TRANS" \
    && grep -q '.ignoresSafeArea(.keyboard, edges: .bottom)' "$EVIEW"; then
-  ok "BG168-2 出血单点不散 + 前景安全区口径原样（构造单点/键盘口径在位）"
+  ok "BG168-2 满幅单点不散 + 前景安全区口径原样（构造单点/键盘口径在位）"
 else
   bad "BG168-2 出血散布或前景口径漂移"
 fi
@@ -22357,13 +22397,17 @@ fi
 # 成两段（MemoBackgroundView + MemoBgImage
 # Layer）内无渐变/材质层——面纱恒 T.
 # bgImageVeil 均匀单层，渐变压暗混入即红。
-BGBOTH=$(sed -n '/struct MemoBackgroundView/,$p' "$IMGV")
+# 改判沿革（fix_bg_bottom_band_5）：段锚随本
+# 体改 MemoBackgroundLayerView 起至文末；
+# 面纱形态改 UIKit 均匀色层（veilView），均
+# 匀性判据本体（无渐变/材质混入）不变。
+BGBOTH=$(sed -n '/final class MemoBackgroundLayerView/,$p' "$IMGV")
 if ! echo "$BGBOTH" | grep -q 'LinearGradient\|RadialGradient\|\.ultraThinMaterial\|\.regularMaterial'; then
   ok "BG168-3 背景合成无渐变/材质混入（面纱均匀单层守恒）"
 else
   bad "BG168-3 背景合成混入渐变/材质层"
 fi
-echo "[169] 换图不立即生效根治（fix_bg_image_not_applied：0.9.84 真机实报——底表选图落值后编辑页背景不原地刷新、须返回首页重进才显图；定界 = 写点/模型发布 proven（persist 含值、重进可见），断点在合成面派生段两节本面独有形态——.background 宿主内自持 @ObservedObject 的合成视图不随发布重演算 + 图层可见性经 BgFadeState/onChange 中介翻转；根治 = 传播单点收口：挂载点在 EditorView body 遍内直读模型现值作值输入（与 0.9.84 前内联色面同传播形态）、两图层可见性改 loader 在位直派生（与 ItemImageView 已验形态同构），中介整组退役；与 [168] 分账、报告 feat_bg_blur_adaptive_veil 专节；组号沿革：本组在线内自编 [167] BG167，0.9.85 组版按合流序顺延改判 [169] BG169（[166] SL166/[167] MG167/[168] BG168 已在位），锁值/判据一字不动）"
+echo "[169] 换图不立即生效根治（fix_bg_image_not_applied：0.9.84 真机实报——底表选图落值后编辑页背景不原地刷新、须返回首页重进才显图；定界 = 写点/模型发布 proven（persist 含值、重进可见），断点在合成面派生段两节本面独有形态——.background 宿主内自持 @ObservedObject 的合成视图不随发布重演算 + 图层可见性经 BgFadeState/onChange 中介翻转；根治 = 传播单点收口：挂载点在 EditorView body 遍内直读模型现值作值输入（与 0.9.84 前内联色面同传播形态）、两图层可见性改 loader 在位直派生（与 ItemImageView 已验形态同构），中介整组退役；与 [168] 分账、报告 feat_bg_blur_adaptive_veil 专节；组号沿革：本组在线内自编 [167] BG167，0.9.85 组版按合流序顺延改判 [169] BG169（[166] SL166/[167] MG167/[168] BG168 已在位），锁值/判据一字不动；fix_bg_bottom_band_5 再改判：Form B 的订阅换根呈递在 0.9.86 装机复现不达（换图又须重进），呈递改宿主命令式同步单点 syncBackground（初值/订阅/出现三路同点、apply 幂等），判据量面随迁、判据本体（落值当场生效的传播单点 + 合成面零自持订阅 + 可见性直派生）不变）"
 # BG169-1 挂载值输入锁：背景两值由呈递点直读
 # 模型现值（bgColor/bgFid/library 三参在位）+
 # 构造恰一。负对照：任一值改回视图内自读（删
@@ -22372,25 +22416,34 @@ echo "[169] 换图不立即生效根治（fix_bg_image_not_applied：0.9.84 真�
 # 载宿主 TRANS 的 makeBgRoot 单点（初值构造 +
 # 订阅重建同出此点），EVIEW 侧构造归零——判据
 # 本体（直读现值呈递 + 恰一构造）不变、量面随迁。
-if grep -q 'bgColor: editor.bgColor' "$TRANS" \
-   && grep -q 'bgFid: editor.bgImageFileId' "$TRANS" \
+# 再改判沿革（fix_bg_bottom_band_5）：呈递改
+# 命令式应用——三参直读现值在 TRANS 的
+# syncBackground 单点（color:/fid:/library:
+# 形），apply 调用全文件恰一（同步点之外不
+# 许第二处应用），EVIEW 侧层构造归零不变。
+if grep -q 'color: editor.bgColor' "$TRANS" \
+   && grep -q 'fid: editor.bgImageFileId' "$TRANS" \
    && grep -q 'library: editor.library' "$TRANS" \
-   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ] \
-   && [ "$(grep -c 'MemoBackgroundView(' "$EVIEW")" = 0 ]; then
-  ok "BG169-1 挂载值输入（背景两值宿主单点直读呈递 + 构造恰一）"
+   && [ "$(grep -c 'bgView.apply(' "$TRANS")" = 1 ] \
+   && [ "$(grep -c 'MemoBackgroundLayerView(' "$EVIEW")" = 0 ]; then
+  ok "BG169-1 值应用单点（背景两值宿主命令式同步 + apply 恰一）"
 else
   bad "BG169-1 挂载呈递面漂移"
 fi
 # BG169-2 合成面值输入形态：MemoBackgroundView
 # 段内值输入声明在位 + 底色读值输入 + 段内零
 # @ObservedObject（负对照：合成面回自持订阅即
-# 红——缺陷形态本体）。
-BGSEG2=$(sed -n '/struct MemoBackgroundView/,/^struct MemoBgImageLayer/p' "$IMGV")
-if echo "$BGSEG2" | grep -q 'var bgFid: String?' \
-   && echo "$BGSEG2" | grep -q 'var bgColor: String?' \
-   && echo "$BGSEG2" | grep -q 'T.memoBg(bgColor)' \
+# 红——缺陷形态本体）。再改判沿革（fix_bg_
+# bottom_band_5）：合成面改 UIKit 层——判据
+# 改读 apply 命令式签名在段内（func apply
+# (color:）+ 段内零 EditorModel 引用（层不识
+# 模型、只收两值 + 库引用）+ 零 @Observed-
+# Object，判据本体（合成面零自持订阅）不变。
+BGSEG2=$(sed -n '/final class MemoBackgroundLayerView/,/^struct MemoBgImageLayer/p' "$IMGV")
+if echo "$BGSEG2" | grep -q 'func apply(color:' \
+   && ! echo "$BGSEG2" | grep -q 'EditorModel' \
    && ! echo "$BGSEG2" | grep -q '@ObservedObject'; then
-  ok "BG169-2 合成面值输入形态（值声明在位 + 零自持订阅）"
+  ok "BG169-2 合成面值输入形态（apply 命令式签名 + 零自持订阅）"
 else
   bad "BG169-2 合成面形态漂移"
 fi
@@ -22398,14 +22451,25 @@ fi
 # 背景图层族（MemoBgImageLayer 起至文末）内
 # 两层在位直派生 opacity 在位 + BgFadeState
 # 实例化/fade.shown/onChange(of: loader 三形
-# 零残留——中介任一回潮即红。
+# 零残留——中介任一回潮即红。再改判沿革
+# （fix_bg_bottom_band_5）：视觉层已下沉
+# UIKit——其在位直派生改读命令式设图（self.
+# imageView.image = v.image、落定直设无中介
+# 状态、量面 = BGSEG2 层段），预览层 opacity
+# 直派生不变；中介零残留分段判：实例化形
+# BgFadeState() 与 fade.shown 在背景合成族
+# 全段零（沿革注只有 BgFadeState 字面提及、
+# 不含此二形），onChange(of: loader 限预览
+# 段（与基线同口径——预览沿革注含该字面提
+# 及、以代码段为准不误伤注文）。
 BGLAYERS=$(sed -n '/struct MemoBgImageLayer/,$p' "$IMGV")
+BGFAMILY=$(sed -n '/编辑页背景合成族/,$p' "$IMGV")
 if echo "$BGLAYERS" | grep -qF '.opacity(loader.image == nil ? 0 : 1)' \
-   && echo "$BGLAYERS" | grep -qF '.opacity(loader.visual == nil ? 0 : 1)' \
-   && ! echo "$BGLAYERS" | grep -q 'BgFadeState()' \
-   && ! echo "$BGLAYERS" | grep -q 'fade.shown' \
+   && echo "$BGSEG2" | grep -qF 'self.imageView.image = v.image' \
+   && ! echo "$BGFAMILY" | grep -q 'BgFadeState()' \
+   && ! echo "$BGFAMILY" | grep -q 'fade.shown' \
    && ! echo "$BGLAYERS" | grep -q 'onChange(of: loader'; then
-  ok "BG169-3 可见性直派生（两层在位派生 + 中介整组退役）"
+  ok "BG169-3 可见性直派生（预览层在位派生 + 视觉层命令式设图 + 中介整组退役）"
 else
   bad "BG169-3 可见性形态漂移"
 fi
@@ -22524,10 +22588,17 @@ fi
 # 色层恒在首级 + 视觉层只在 if let fid 分支内
 # （无图时合成与旧逐值一致）；面纱消费恰一
 # （视觉层 T.bgImageVeil(alpha:) 恰一处）。
+# 改判沿革（fix_bg_bottom_band_5）：量面随
+# UIKit 层迁——底色恒在改读 apply 内底色赋
+# 值（backgroundColor = T.memoBgUI）在 fid
+# 分支（guard let fid）之前、视觉只在 fid
+# 在位时装载；面纱消费恰一改读 withAlpha-
+# Component 在 IMGV 恰一（色源/派生分账见
+# BG164-4 新形），判据本体不变。
 if [ "$(grep -l 'bg.opacity(0.35)' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
-   && echo "$BGSEG" | grep -q 'T.memoBg(bgColor)' \
-   && echo "$BGSEG" | grep -q 'if let fid = bgFid' \
-   && [ "$(grep -c 'T.bgImageVeil(alpha:' "$IMGV")" = 1 ]; then
+   && echo "$BGSEG" | grep -q 'backgroundColor = T.memoBgUI(color)' \
+   && echo "$BGSEG" | grep -q 'guard let fid' \
+   && [ "$(grep -c 'withAlphaComponent' "$IMGV")" = 1 ]; then
   ok "BG170-3 负对照（固定面纱零残留 + 无图面零变化 + 面纱消费恰一）"
 else
   bad "BG170-3 负对照漂移"
@@ -22540,26 +22611,33 @@ if grep -q 'blurRadius: Double = 40' "$IMGCORE" \
 else
   bad "BG170-4 半径单点漂移"
 fi
-echo "[171] 背景承载重构（fix_bg_bottom_edge：0.9.85 装机实报底部白带约 26pt 独存——像素量测照片止于 825.7pt、带内纯白 255 方差 0；桥 Diag 实读编辑根高 viewH=759 恒为安全区矩形；定界 = 合成面在钳制树内逐缘扩张底缘只达约 8pt 而顶缘 59pt 全达，同型三度发作（0.9.67 根容器 / BG168 出血 / 本次底缘）后按结构根治：背景下沉 EditorHostingController 宿主层专层——纯 UIKit 容器内嵌背景托管 + 本体托管、帧恒 = 承载 bounds、根级 ignoresSafeArea 满幅；内容树透明叠上、前景几何逐值不变）"
+echo "[171] 背景承载重构（fix_bg_bottom_edge：0.9.85 装机实报底部白带约 26pt 独存——像素量测照片止于 825.7pt、带内纯白 255 方差 0；桥 Diag 实读编辑根高 viewH=759 恒为安全区矩形；定界 = 合成面在钳制树内逐缘扩张底缘只达约 8pt 而顶缘 59pt 全达，同型三度发作（0.9.67 根容器 / BG168 出血 / 本次底缘）后按结构根治：背景下沉 EditorHostingController 宿主层专层——纯 UIKit 容器内嵌背景托管 + 本体托管、帧恒 = 承载 bounds、根级 ignoresSafeArea 满幅；内容树透明叠上、前景几何逐值不变；fix_bg_bottom_band_5 再改判：Form B 装机量测证托管根内合成仍被安全区传播钳底（照片仍止于 825.7pt、BGHOST 帧满幅而带区独存），背景专层改 UIKit 视图直挂（双托管退役为单托管 + UIKit 层）、帧 = 承载 bounds 与前景口径不变，本组判据量面随迁）"
 # BG171-1 宿主专层结构锁：承载为纯 UIKit 容器
 # + 两托管内嵌（背景在下/本体在上）+ 背景层禁
 # 命中。负对照：承载退回 UIHostingController
-# 单托管形态（摘任一内嵌行）即红。
+# 单托管形态（摘任一内嵌行）即红。改判沿革
+# （fix_bg_bottom_band_5）：背景专层改 UIKit
+# 视图直挂——判据改读 view.addSubview
+# (bgView) 在位 + 本体托管内嵌两行不变 + 禁
+# 命中随迁背景层自身构造（IMGV 背景段内
+# isUserInteractionEnabled = false），判据本
+# 体（容器形态 + 层序 + 禁命中）不变。
 if grep -q 'final class EditorHostingController: UIViewController' "$TRANS" \
-   && grep -q 'addChild(bgHost)' "$TRANS" \
-   && grep -q 'view.addSubview(bgHost.view)' "$TRANS" \
+   && grep -q 'view.addSubview(bgView)' "$TRANS" \
    && grep -q 'addChild(editorHost)' "$TRANS" \
    && grep -q 'view.addSubview(editorHost.view)' "$TRANS" \
-   && grep -q 'bgHost.view.isUserInteractionEnabled = false' "$TRANS"; then
-  ok "BG171-1 宿主专层结构（容器 + 背景/本体两托管内嵌 + 背景禁命中）"
+   && echo "$BGSEG" | grep -q 'isUserInteractionEnabled = false'; then
+  ok "BG171-1 宿主专层结构（容器 + 背景层直挂/本托管内嵌 + 背景禁命中）"
 else
   bad "BG171-1 宿主专层结构漂移"
 fi
 # BG171-2 满幅构造 + 透出钉子 + 帧打点：专层
 # 帧 = bounds（布局同步在位）、本体托管背景显
 # 式 clear（未画区域透出专层）、BGHOST 帧行在
-# 位。负对照：摘帧同步或 clear 行即红。
-if grep -q 'bgHost.view.frame = view.bounds' "$TRANS" \
+# 位。负对照：摘帧同步或 clear 行即红。改判
+# 沿革（fix_bg_bottom_band_5）：帧钉点字面随
+# 迁 bgView.frame = view.bounds，余判不变。
+if grep -q 'bgView.frame = view.bounds' "$TRANS" \
    && grep -q 'editorHost.view.backgroundColor = .clear' "$TRANS" \
    && grep -q '"BGHOST frame=' "$TRANS"; then
   ok "BG171-2 专层满幅构造（帧 = bounds/clear 透出/BGHOST 打点）"
@@ -22570,11 +22648,15 @@ fi
 # MemoBackgroundView 零构造、.background 旧挂
 # 载形态全应用零残留、构造只在宿主单点。负对
 # 照：EVIEW 恢复旧挂载即红（与 BG171-1 的专层
-# 在位同红不同因，防双挂载双面并存）。
-if [ "$(grep -c 'MemoBackgroundView(' "$EVIEW")" = 0 ] \
-   && [ "$(grep -l '.background(MemoBackgroundView(' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
-   && [ "$(grep -c 'MemoBackgroundView(' "$TRANS")" = 1 ]; then
-  ok "BG171-3 旧挂载退役（内容树零构造/旧形态零残留/宿主构造单点）"
+# 在位同红不同因，防双挂载双面并存）。改判
+# 沿革（fix_bg_bottom_band_5）：退役面扩至
+# Form B 托管根整组——MemoBackgroundView
+# 字面全树零残留（结构体 + makeBgRoot 构造
+# 同灭）、新层构造只在宿主 configure 恰一。
+if [ "$(grep -l 'MemoBackgroundView' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && [ "$(grep -l '.background(MemoBackgroundLayerView' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && [ "$(grep -c 'MemoBackgroundLayerView(' "$TRANS")" = 1 ]; then
+  ok "BG171-3 旧挂载退役（SwiftUI 背景形态零残留/新层宿主构造单点）"
 else
   bad "BG171-3 旧挂载残留或构造散布"
 fi
@@ -22636,6 +22718,129 @@ if grep -q 'own_attachment' "$BSCEN" \
 else
   bad "SH172-4 GC 语义断言面漂移"
 fi
+echo "[173] 背景整面重构收官（fix_bg_bottom_band_5，用户 2026-11-30 17:36 总口径 + 17:45 填充规格：底部带区四代形态两度装机复现后整面重构——背景合成离开 SwiftUI 托管根、下沉 UIKit 层 MemoBackgroundLayerView（帧/铺满构造钉死、值应用命令式单点、合成后 BGBAND 自量测判读）；填充改 BgFillPolicy 两态（够高图等比填充逐值不变、不够高图只纵向拉伸、等比放大裁切不作回退、极端短缺 BGFILL extreme 记行报裁）；解码桶 4096 + 模糊半径按参考长边锚定（BG164-7/BG170 判据改判分账）；四代不入新架构者整组退役零残留（[164]/[168]/[169]/[171] 改判分账））"
+# BG173-1 UIKit 层结构 + SwiftUI 背景形态零
+# 残留（负对照）：层类在位（UIView 子类）+
+# 旧结构体/视觉层/托管根泛型三形全树零残留
+# ——任一旧形态回潮即红。
+if grep -q 'final class MemoBackgroundLayerView: UIView' "$IMGV" \
+   && [ "$(grep -l 'struct MemoBackgroundView' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && [ "$(grep -l 'MemoBgVisualLayer' ./*.swift | wc -l | tr -d ' ')" = 0 ] \
+   && [ "$(grep -l 'UIHostingController<MemoBackgroundView>' ./*.swift | wc -l | tr -d ' ')" = 0 ]; then
+  ok "BG173-1 UIKit 背景层结构（层类在位 + SwiftUI 背景形态零残留）"
+else
+  bad "BG173-1 背景层结构漂移"
+fi
+# BG173-2 值应用单点 + 三触发：TRANS 内
+# bgView.apply( 恰一（只在 syncBackground
+# 体内）+ syncBackground(editor) 调用恰三
+# （viewDidLoad 初值/订阅/ viewWillAppear
+# 重同步）——应用点散布或触发缺位即红。
+if [ "$(grep -c 'bgView.apply(' "$TRANS")" = 1 ] \
+   && [ "$(grep -c 'syncBackground(editor)' "$TRANS")" = 3 ]; then
+  ok "BG173-2 值应用单点（apply 恰一 + 同步三触发齐）"
+else
+  bad "BG173-2 值应用单点漂移"
+fi
+# BG173-3 运行时判读面：三判读行字面在位
+# （BGAPPLY 在 IMGV、BGFILL 在 IMGV、BGBAND
+# 在 TRANS）+ 底部条带采样面单点（bottom-
+# Strip 定义在状态栏采样文件、TRANS 消费在
+# 位）——装机桥读判读的静态前提，摘任一行
+# 即红。
+if grep -q '"BGAPPLY fid=' "$IMGV" \
+   && grep -q '"BGFILL fid=' "$IMGV" \
+   && grep -q '"BGBAND bottom=' "$TRANS" \
+   && grep -q 'static func bottomStrip' MomentStatusBarPixel.swift \
+   && grep -q 'StatusBarPixel.bottomStrip(' "$TRANS"; then
+  ok "BG173-3 运行时判读面（BGAPPLY/BGFILL/BGBAND + 底部采样面单点）"
+else
+  bad "BG173-3 判读面缺失"
+fi
+# BG173-4 强制铺满构造：背景段内子层帧钉点
+# 两行（imageView/veilView 帧 = bounds）+
+# 宿主帧钉点 + 填充判定消费（BgFillPolicy.
+# resolve 在 IMGV）+ 模式→内容模式映射整行
+# （? .scaleToFill : .scaleAspectFill——两
+# 态映射本体、摘任一态即红；负对照实证：
+# 单改此行 BG168-1/本判同红）——铺满回退布
+# 局协商任一钉点缺位即红。
+if echo "$BGSEG" | grep -q 'imageView.frame = bounds' \
+   && echo "$BGSEG" | grep -q 'veilView.frame = bounds' \
+   && grep -q 'bgView.frame = view.bounds' "$TRANS" \
+   && echo "$BGSEG" | grep -q 'BgFillPolicy.resolve(' \
+   && echo "$BGSEG" | grep -qF '? .scaleToFill : .scaleAspectFill'; then
+  ok "BG173-4 强制铺满构造（帧钉点齐 + 填充两态消费在位）"
+else
+  bad "BG173-4 铺满构造漂移"
+fi
+# BG173-5 填充判定表驱动：IMGCORE 与内嵌断
+# 言体宿主 swiftc 编译真跑——够高图 fill/1
+# （负对照：拉伸不误伤）/竖图 stretch 因子
+# 精确/横图 stretch + 极端标记/恰满边界
+# fill/退化尺寸 fill——判定漂移必红。
+BG173D=$(mktemp -d)
+cat > "$BG173D/main.swift" <<'BGEOF'
+import Foundation
+var failures = 0
+func check(_ c: Bool, _ n: String) {
+    if !c { failures += 1; print("FAIL \(n)") }
+}
+func approx(_ a: Double, _ b: Double) -> Bool {
+    abs(a - b) < 1e-9
+}
+let frame = CGSize(width: 393, height: 852)
+let tall = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 1000, height: 3000),
+    frameSize: frame)
+check(tall.mode == .fill
+    && approx(tall.verticalFactor, 1)
+    && !tall.isExtreme, "tall fill")
+let port = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 3000, height: 4000),
+    frameSize: frame)
+check(port.mode == .stretch
+    && approx(port.verticalFactor, 852.0 / 524.0)
+    && !port.isExtreme, "portrait stretch")
+let land = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 4000, height: 3000),
+    frameSize: frame)
+check(land.mode == .stretch
+    && approx(land.verticalFactor, 852.0 / 294.75)
+    && land.isExtreme, "landscape extreme")
+let exact = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 393, height: 852),
+    frameSize: frame)
+check(exact.mode == .fill
+    && approx(exact.verticalFactor, 1),
+    "exact fill")
+let deg = BgFillPolicy.resolve(
+    imageSize: CGSize(width: 0, height: 0),
+    frameSize: frame)
+check(deg.mode == .fill
+    && approx(deg.verticalFactor, 1),
+    "degenerate")
+print(failures == 0 ? "BGFILL_PASS" : "BGFILL_FAIL")
+BGEOF
+SWIFTC173=""
+for c173 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c173" ] && [ -x "$c173" ]; then
+    SWIFTC173="$c173"; break
+  fi
+done
+if [ -n "$SWIFTC173" ] \
+   && "$SWIFTC173" -O -o "$BG173D/fill_test" \
+        "$IMGCORE" "$BG173D/main.swift" 2>"$BG173D/err.log" \
+   && [ "$("$BG173D/fill_test" 2>/dev/null)" = "BGFILL_PASS" ]; then
+  ok "BG173-5 填充判定表驱动全过（fill/stretch/极端/边界/退化）"
+else
+  bad "BG173-5 填充判定表驱动失败（swiftc=$SWIFTC173，详见编译/运行输出）"
+  sed 's/^/    BG173-5: /' "$BG173D/err.log" | head -5
+  "$BG173D/fill_test" 2>/dev/null | sed 's/^/    BG173-5: /' | head -5
+fi
+rm -rf "$BG173D"
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173])"; else echo "FAIL"; exit 1; fi

@@ -80,20 +80,31 @@ enum MediaFrameTiming {
 enum MediaDecodePolicy {
     static let blockMaxPixel: Double = 2048
     /// 背景图呈现面降采样长边上限（feat_bg_image_
-    /// option 方案 A）：全屏背景所需 ≈ 屏幕像素长
-    /// 边（iPhone 竖屏 @3x 高 ≈ 2796），封顶 2800；
-    /// 与块面 2048 分桶、缓存不串味（键含 maxPixel
-    /// 桶，MediaDecode 面同源派生）。
-    static let backgroundMaxPixel: Double = 2800
+    /// option 方案 A 立 2800、fix_bg_bottom_
+    /// band_5 改判 4096）：纵向拉伸填充（BgFill-
+    /// Policy）下纵向采样密度 = 解码高 / 目标渲染
+    /// 高——上限须使横向源图（宽高比 3:4）解码高
+    /// 覆盖现行最大渲染高（@3x ≈ 2868px）：2868 /
+    /// 0.75 ≈ 3824，取 4096；更扁的源（16:9）由
+    /// 原生分辨率封顶、密度为物理上限（账见
+    /// fix_bg_bottom_band_5 报告）。与块面 2048
+    /// 分桶、缓存不串味（键含 maxPixel 桶，
+    /// MediaDecode 面同源派生）。
+    static let backgroundMaxPixel: Double = 4096
 }
 
 /// 背景图可读性派生口径（feat_bg_blur_
 /// adaptive_veil）：模糊半径 + 亮度→面纱
 /// alpha 的分段线性映射，两件都在此单点。
-/// 模糊作用于背景桶（2800）解码图、半径以
-/// 解码图像素计；40 的量级 = 细节不可辨而
-/// 色块构图仍在（装机目检可调点、只许在此
-/// 改）。映射按外观分两账，锚点表即定档：
+/// 模糊半径以「参考长边 2800 的解码图」为
+/// 锚：有效半径 = blurRadius × 解码长边 /
+/// blurReferenceLongSide（fix_bg_bottom_
+/// band_5 随解码上限 4096 改判——半径若恒
+/// 以解码像素计，上限提高会让渲染柔化等比
+/// 变弱；锚定后渲染柔化与解码桶无关、与
+/// 0.9.85 装机定档逐值等价）；40 的量级 =
+/// 细节不可辨而色块构图仍在（装机目检可调
+/// 点、只许在此改）。映射按外观分两账，锚点表即定档：
 /// 浅色账面纱色为根背景 #DAE3F0（相对亮度
 /// ≈0.76、与 StatusBarEngine.luminance 同
 /// 口径），复合亮度 L'≈α·0.76+(1−α)·L 随
@@ -106,6 +117,9 @@ enum MediaDecodePolicy {
 /// 宿主表驱动可测。
 enum BgVeilPolicy {
     static let blurRadius: Double = 40
+    /// 模糊半径的参考解码长边（px）：有效半
+    /// 径按解码图长边与此值之比缩放（见上注）。
+    static let blurReferenceLongSide: Double = 2800
     static let knots: [Double] =
         [0, 0.1, 0.2, 0.35, 0.55, 0.75, 1]
     static let lightAlphas: [Double] =
@@ -131,6 +145,67 @@ enum BgVeilPolicy {
             }
         }
         return table[table.count - 1]
+    }
+}
+
+/// 背景图填充口径（fix_bg_bottom_band_5，
+/// 用户 2026-11-30 17:45 定）：背景图渲染帧
+/// 恒 = 宿主层 bounds（构造钉死）；填充只分
+/// 两态——图按幅宽铺满时渲染高已达帧高者走
+/// 等比填充（fill：等比缩放 + 对称裁切，与
+/// 旧 aspect-fill 逐值不变、够高图零改动）；
+/// 渲染高不足帧高者只纵向拉伸补足（stretch：
+/// 横向恰为等宽映射、构图与采样列逐列不变，
+/// 只高度维拉伸 verticalFactor 倍）——等比
+/// 放大裁切（center-zoom）经用户明示否掉、
+/// 不作任何回退。verticalFactor 即纵向采样
+/// 密度的倒数（密度 = 1/factor，源图物理上
+/// 限见报告密度账）；factor 超 extreme-
+/// Factor 记为极端短缺（拉伸变形/密度损失
+/// 必然显著）：处置不静默——层落定记
+/// BGFILL extreme 行、报告量化报用户裁，
+/// 代码不擅自改走等比放大、也不留带区。
+enum BgFillPolicy {
+    enum Mode: Equatable {
+        case fill
+        case stretch
+    }
+
+    struct Decision: Equatable {
+        let mode: Mode
+        /// 纵向拉伸倍率（fill 恒 1）。
+        let verticalFactor: Double
+        var isExtreme: Bool {
+            mode == .stretch
+                && verticalFactor > extremeFactor
+        }
+    }
+
+    /// 极端短缺阈值：纵向密度跌破 0.4 的分界。
+    static let extremeFactor: Double = 2.5
+
+    /// 填充判定（纯函数）：任一尺寸非正回
+    /// fill/1（无图可拉、由调用方占位）。
+    static func resolve(imageSize: CGSize,
+                        frameSize: CGSize) -> Decision {
+        guard imageSize.width > 0,
+              imageSize.height > 0,
+              frameSize.width > 0,
+              frameSize.height > 0
+        else {
+            return Decision(mode: .fill,
+                            verticalFactor: 1)
+        }
+        let renderedHeight = frameSize.width
+            * imageSize.height / imageSize.width
+        if renderedHeight >= frameSize.height {
+            return Decision(mode: .fill,
+                            verticalFactor: 1)
+        }
+        return Decision(
+            mode: .stretch,
+            verticalFactor: frameSize.height
+                / renderedHeight)
     }
 }
 
