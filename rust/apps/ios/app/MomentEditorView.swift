@@ -3019,49 +3019,115 @@ private func titlePrefixWidths(
 /// 形态）：72 圆、本篇头像。换图走加图门禁（用户
 /// 2026-11-30 裁定 D-7，与图片类卡块同规）：常态
 /// 点按不开选图器；长按（0.48s，与 DragPressEngine
-/// 拾起时长同值、最大位移默认 10 同口径）经
+/// 拾起时长同值、最大位移 10 同口径）经
 /// enterAvatarEdit 进编辑态（蓝环同卡 EditStroke），
 /// 编辑态内点按才换图——有自定义头像时先出选择、
 /// 无则直接选图。头像面不设引导文案（与卡块空态
-/// 文案口径有意分叉，裁定单点登记于此）。
+/// 文案口径有意分叉，裁定单点登记于此）。长按承
+/// 载沿革：[139] 初版 SwiftUI .onLongPressGesture
+/// 真机从未触发（0.9.80 实报），fix_avatar_
+/// longpress_dead 收编 UIKit 单识别器形态
+/// （AvatarPressAnchor，见 MomentAvatarPress.swift）。
 private var avatarButton: some View {
     Button {
-        // 门禁分流（与卡块同一谓词单点）：非编辑
-        // 态点按只记行不开任何换图面，防误触。
-        guard editor.isCardEditing(
-            EditorModel.avatarEditId) else {
-            DiagLog.shared.log(.info,
-                "EDIT avatar tap gated \(editor.item.id)")
-            return
-        }
-        // 进入长按的收尾抬手不算一次点按（模型时
-        // 戳单点判定，不押手势仲裁次序）。
-        if editor.avatarTapIsEnterTail() {
-            DiagLog.shared.log(.info,
-                "EDIT avatar tap enter-tail "
-                + "\(editor.item.id)")
-            return
-        }
-        if editor.library.avatarDataURL(
-            for: editor.item.id) != nil {
-            ui.showAvatarChoice = true
-        } else {
-            ui.showAvatarPicker = true
-        }
+        avatarTapAction()
     } label: {
         AvatarView(size: 72,
                    memoId: editor.item.id,
                    library: editor.library)
     }
     .buttonStyle(.plain)
-    .onLongPressGesture(minimumDuration: 0.48) {
-        editor.enterAvatarEdit()
-    }
+    // 长按进入面：识别器由锚点装到祖先链顶端
+    // 视图、命中走头像帧过滤（MomentAvatarPress
+    // .swift）；进入投递与自检驱动面 longPress
+    // 动作同体 avatarLongPressFired。
+    .background(AvatarPressAnchor {
+        avatarLongPressFired()
+    })
     .overlay {
         if editor.isCardEditing(
             EditorModel.avatarEditId) {
             EditStroke(faceRadius: 36)
         }
+    }
+    // 自检驱动注册（fix_avatar_longpress_dead）：
+    // 头像面锚点——longPress/tap 与手指同体两
+    // 单点，状态回读门禁谓词/蓝环/换图面旗/收
+    // 尾窗；dismiss = 系统选图面关闭时绑定回写
+    // false 的等价写（与菜单面 open/close 直写
+    // 呈现旗同例）。
+    .background(UITestAnchor {
+        UITestSurfaceEntry(
+            id: "editor.avatar", kind: "avatar",
+            instance: "-",
+            actions: [
+                "longPress": { _ in
+                    avatarLongPressFired()
+                },
+                "tap": { _ in avatarTapAction() },
+                "dismiss": { _ in
+                    ui.showAvatarPicker = false
+                    ui.showAvatarChoice = false
+                },
+            ],
+            state: [
+                "editing": {
+                    editor.isCardEditing(
+                        EditorModel.avatarEditId)
+                        ? "on" : "off"
+                },
+                "stroke": {
+                    editor.isCardEditing(
+                        EditorModel.avatarEditId)
+                        ? "on" : "off"
+                },
+                "picker": {
+                    ui.showAvatarPicker ? "on" : "off"
+                },
+                "choice": {
+                    ui.showAvatarChoice ? "on" : "off"
+                },
+                "tail": {
+                    editor.avatarTapIsEnterTail()
+                        ? "on" : "off"
+                },
+            ])
+    })
+}
+
+/// 头像长按进入投递（单点）：UIKit 识别器
+/// .began 与自检驱动面 longPress 动作同体调
+/// 用本点；进入语义（状态机写 + Diag）在
+/// EditorModel.enterAvatarEdit 单点。
+private func avatarLongPressFired() {
+    editor.enterAvatarEdit()
+}
+
+/// 头像点按分流（单点）：钮本体 action 与自
+/// 检驱动面 tap 动作同体调用本点。门禁分流
+/// （与卡块同一谓词）：非编辑态点按只记行不
+/// 开任何换图面，防误触；进入长按的收尾抬手
+/// 不算一次点按（模型时戳单点判定，不押手势
+/// 仲裁次序）；编辑态内才走换图链——有自定
+/// 义头像先出选择、无则直接选图。
+private func avatarTapAction() {
+    guard editor.isCardEditing(
+        EditorModel.avatarEditId) else {
+        DiagLog.shared.log(.info,
+            "EDIT avatar tap gated \(editor.item.id)")
+        return
+    }
+    if editor.avatarTapIsEnterTail() {
+        DiagLog.shared.log(.info,
+            "EDIT avatar tap enter-tail "
+            + "\(editor.item.id)")
+        return
+    }
+    if editor.library.avatarDataURL(
+        for: editor.item.id) != nil {
+        ui.showAvatarChoice = true
+    } else {
+        ui.showAvatarPicker = true
     }
 }
 
