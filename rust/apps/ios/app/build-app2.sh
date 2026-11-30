@@ -66,6 +66,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -129,6 +130,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -199,6 +201,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -262,6 +265,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -326,6 +330,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -389,6 +394,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -454,6 +460,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -517,6 +524,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -581,6 +589,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -645,6 +654,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -708,6 +718,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -771,6 +782,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -836,6 +848,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -903,6 +916,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -967,6 +981,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1030,6 +1045,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1096,6 +1112,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1159,6 +1176,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1225,6 +1243,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1291,6 +1310,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1358,6 +1378,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1425,6 +1446,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1492,6 +1514,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1559,6 +1582,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1626,6 +1650,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1692,6 +1717,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1758,6 +1784,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1825,6 +1852,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1888,6 +1916,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -1951,6 +1980,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2016,6 +2046,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2081,6 +2112,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2146,6 +2178,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2211,6 +2244,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2276,6 +2310,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2340,6 +2375,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2406,6 +2442,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2471,6 +2508,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2534,6 +2572,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2599,6 +2638,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2664,6 +2704,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2728,6 +2769,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2793,6 +2835,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2858,6 +2901,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -2930,6 +2974,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
@@ -2938,6 +2983,72 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/mdviews.o"
+# 定界符自动闭合文件（feat_delim_
+# autoclose 立）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  -primary-file "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  $COMMON -o "$OUT/delim_close.o"
 # 块视图余族拆分文件（refactor_godfile_split
 # B9 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -2989,6 +3100,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
@@ -3054,6 +3166,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
@@ -3121,6 +3234,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentLibrary.swift" \
@@ -3186,6 +3300,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3251,6 +3366,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3314,6 +3430,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3379,6 +3496,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3443,6 +3561,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3507,6 +3626,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3571,6 +3691,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3635,6 +3756,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3699,6 +3821,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3762,6 +3885,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3826,6 +3950,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3893,6 +4018,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3960,6 +4086,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -4027,6 +4154,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -4094,6 +4222,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -4161,6 +4290,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -4228,6 +4358,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -4283,6 +4414,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/mediadecode.o" \
   "$OUT/tokens.o" \
   "$OUT/mdviews.o" \
+  "$OUT/delim_close.o" \
   "$OUT/blockviews.o" \
   "$OUT/editortext.o" \
   "$OUT/settings.o" \
