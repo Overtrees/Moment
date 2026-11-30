@@ -5727,17 +5727,20 @@ if [ -f "$BSCEN" ] \
 else
   bad "B27-1 场景文件缺失或构建/传输名单不全"
 fi
-# B27-2 注册表与清单：十四景 id 在注册表逐个
+# B27-2 注册表与清单：十五景 id 在注册表逐个
 # 在位（M3a 四 + M3b 四 + 快照线回归景二 +
-# M3c 运维三 + 连删压测景一，计数与注册表条
-# 目数一致口径，方案 §7；基数改判沿革：回归
-# 景 snapshot_pending_window_restore 随
-# fix_snapshot_restore_domains 入册 8→9；
-# snapshot_deleted_rows_restore 随
-# fix_snapshot_zip_domain 入册 9→10；M3c
-# 三景随 feat_bridge_m3c 入册 10→13；连删压
-# 测景 delete_burst_roundtrip 随 fix_
-# consecutive_delete_crash 入册 13→14）；
+# M3c 运维三 + 连删压测景一 + 附件回收景一，
+# 计数与注册表条目数一致口径，方案 §7；基
+# 数改判沿革：回归景 snapshot_pending_
+# window_restore 随 fix_snapshot_restore_
+# domains 入册 8→9；snapshot_deleted_rows_
+# restore 随 fix_snapshot_zip_domain 入册
+# 9→10；M3c 三景随 feat_bridge_m3c 入册
+# 10→13；连删压测景 delete_burst_roundtrip
+# 随 fix_consecutive_delete_crash 入册
+# 13→14；附件回收景 attachment_gc_
+# roundtrip 随 fix_orphan_attachment_gc
+# 入册 14→15）；
 # 场景三件 + 量测件在 BPROTO 清单（逐名由
 # B16-3 守，本条查注册表侧）。
 regok=1
@@ -5745,6 +5748,7 @@ for s in drag_trace_review weather_settings_flow \
          ops_convergence language_roundtrip \
          delete_restore_roundtrip \
          delete_burst_roundtrip \
+         attachment_gc_roundtrip \
          drag_semantic_reorder create_transition \
          snapshot_restore_drill \
          snapshot_pending_window_restore \
@@ -5754,8 +5758,8 @@ for s in drag_trace_review weather_settings_flow \
   grep -q "\"$s\"" "$BSCEN" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 14 ]; then
-  ok "B27-2 场景注册表十四景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 15 ]; then
+  ok "B27-2 场景注册表十五景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi
@@ -12215,22 +12219,25 @@ if has 'BridgeCreateSettleParser.parseLine' "$BSCEN" \
 else
   bad "B67-5 新建景形态漂移"
 fi
-# B67-6 高危声明：整场两段的景恰八条（删除恢
+# B67-6 高危声明：整场两段的景恰九条（删除恢
 # 复 + 快照恢复 drill + 待删窗恢复回归景 +
 # 已删态行恢复回归景 + M3c 运维三景 + 连删
-# 压测景；分发器无参数条件两段，永删段在场
-# 内故整景从严。基数改判沿革：snapshot_
-# pending_window_restore 随 fix_snapshot_
-# restore_domains 入册 2→3；snapshot_
-# deleted_rows_restore 随 fix_snapshot_
-# zip_domain 入册同为全库恢复类高危 3→4；
-# M3c 三景（布防/运维命令签发/清缓存皆高
-# 危段）随 feat_bridge_m3c 入册 4→7；连删
-# 压测景 delete_burst_roundtrip（批量软删 +
-# 直提真删段）随 fix_consecutive_delete_
-# crash 入册 7→8）。
-if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 8 ]; then
-  ok "B67-6 高危声明恰八景（场级两段从严口径）"
+# 压测景 + 附件回收景；分发器无参数条件两
+# 段，永删段在场内故整景从严。基数改判沿
+# 革：snapshot_pending_window_restore 随
+# fix_snapshot_restore_domains 入册 2→3；
+# snapshot_deleted_rows_restore 随 fix_
+# snapshot_zip_domain 入册同为全库恢复类
+# 高危 3→4；M3c 三景（布防/运维命令签发/
+# 清缓存皆高危段）随 feat_bridge_m3c 入册
+# 4→7；连删压测景 delete_burst_roundtrip
+# （批量软删 + 直提真删段）随 fix_
+# consecutive_delete_crash 入册 7→8；附件
+# 回收景 attachment_gc_roundtrip（定删回
+# 收段）随 fix_orphan_attachment_gc 入册
+# 8→9）。
+if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 9 ]; then
+  ok "B67-6 高危声明恰九景（场级两段从严口径）"
 else
   bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCEN")）"
 fi
@@ -18137,8 +18144,11 @@ echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1
 # AU127-1 E-1：undoDeletion 摘标落盘以 guard
 #   前置于摘登记（落盘失败整支中止），裸调用零。
 # AU127-2 E-2：commitPendingDeletion 的摘登记
-#   恰一且位于 removeMemo 之后；armDeletion 在
-#   段内恰 3（只读保留支 + 失败支 + 库未开支）。
+#   恰一且位于定删之后；armDeletion 在段内恰 3
+#   （只读保留支 + 失败支 + 库未开支）。定删调
+#   用形态随 fix_orphan_attachment_gc 改指回收
+#   漏斗 removeMemoWithReclaim（同点同序、摘登
+#   记仍在删除成功之后），锁点随之改指。
 # AU127-3 E-7：parse 委派 parseStrict；backfill
 #   两函数均走 parseStrict（失败整支中止）。
 # AU127-4 E-6：seedIncompleteKey 定义 + 置旗 +
@@ -18185,7 +18195,7 @@ if not (0 <= gi < ni):
 commit = seg(src, "func commitPendingDeletion(id: String,")
 if commit.count("pendingDeletions[id] = nil") != 1:
     problems.append("AU127-2 unregister count != 1")
-ri = commit.find("try lib.removeMemo(id: id)")
+ri = commit.find("try removeMemoWithReclaim(id: id, via: lib)")
 ui = commit.find("pendingDeletions[id] = nil")
 if not (0 <= ri < ui):
     problems.append("AU127-2 unregister not after removeMemo")
@@ -19761,8 +19771,144 @@ else
   bad "PD149-3 附件读失败诚实面漂移"
 fi
 
+echo "[150] 孤儿附件定删回收（fix_orphan_attachment_gc，用户 2026-11-30 裁定：永久删除时回收孤儿附件字节，接受备份口径随之变更）"
+# OG150-1 回收漏斗单点（storage）：remove_memo
+#   是全库唯一定删函数，回收在其同一事务内
+#   （删行 → reclaim_orphans_tx → commit），
+#   返回 ReclaimStats；逐 id 删字节行的 SQL
+#   只在回收子程内（全表替换的 swap_library
+#   整表 DELETE 不带 id 谓词、不在此列）。
+# OG150-2 FFI 回串形态：remove_memo 回
+#   `reclaimed/bytes/skipped/ids` 四键统计串
+#   （Swift 漏斗按键扫描的契约面）。
+# OG150-3 引用普查面（core 单点）：全树递归
+#   收 fileId 键 + items 裸字符串条目两路、
+#   空串不算——引用面清单（attrs.fileId /
+#   gallery·attachment items 条目 / 旧形顶层
+#   fileId / children 载体）由此二路全覆盖，
+#   摘任一路恰红（行为面由 core/storage 单
+#   测逐形态锁）。
+# OG150-4 Swift 漏斗单点：lib.removeMemo(
+#   全文件恰 1 处且在 removeMemoWithReclaim
+#   漏斗段内；三条定删路径（再水化过期 /
+#   commitPendingDeletion / remove 直删）
+#   全经漏斗；漏斗段含缩略图随源清
+#   （MediaThumbStore.remove）与回收/跳过
+#   两条 Diag 记账行。回收页线的新增页面删
+#   除亦须经此漏斗（同锁自动覆盖）。
+# OG150-5 失败不回收 + 待删保留语义标记：
+#   回收子程全表扫描 memo_json（无 deleted
+#   谓词——待删行在表内、其引用照常保留）；
+#   skipped 双路在位（坏行 JSON / 清单不可
+#   解析各一）；清单摘除经 manifest_dirty
+#   同事务回写（字节与名册不许只改一面）。
+# OG150-6 桥景在册：attachment_gc_roundtrip
+#   注册 + 分发 + 步表 + 关键断言名（共享回
+#   收 / 待删保留）在位（基数由 B27-2/B67-6
+#   改判同守）。
+OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBRARY" "$BSCEN" <<'PYEOF'
+import sys
+
+def read(p):
+    return open(p, encoding="utf-8").read()
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+storage = read(sys.argv[1])
+ffi = read(sys.argv[2])
+model = read(sys.argv[3])
+library = read(sys.argv[4])
+bscen = read(sys.argv[5])
+problems = []
+
+rm = seg(storage, "pub fn remove_memo(")
+if "-> Result<ReclaimStats>" not in rm:
+    problems.append("OG150-1 remove_memo return drift")
+ci = rm.find("Self::reclaim_orphans_tx(&tx)")
+ti = rm.find("tx.commit()")
+if not (0 <= ci < ti):
+    problems.append("OG150-1 reclaim not in remove_memo tx")
+if storage.count("fn reclaim_orphans_tx") != 1:
+    problems.append("OG150-1 reclaim fn count != 1")
+rec = seg(storage, "fn reclaim_orphans_tx(")
+if rec.count("DELETE FROM attachments WHERE id = ?1") != 1:
+    problems.append("OG150-1 per-id byte delete not in reclaim")
+
+fm = seg(ffi, "pub fn remove_memo(")
+if "reclaimed={} bytes={} skipped={} ids={}" not in fm:
+    problems.append("OG150-2 ffi stats line drift")
+
+cen = seg(model, "pub fn attachment_refs_in_memo_json(")
+for marker in ['k == "fileId"', 'k == "items"',
+               "el.as_str()", "!s.is_empty()",
+               "walk(val, out)"]:
+    if marker not in cen:
+        problems.append("OG150-3 census marker missing: "
+                        + marker)
+
+if library.count("lib.removeMemo(") != 1:
+    problems.append("OG150-4 direct removeMemo count != 1")
+fun = seg(library, "func removeMemoWithReclaim(")
+if "try lib.removeMemo(id: id)" not in fun:
+    problems.append("OG150-4 funnel does not wrap removeMemo")
+if library.count("removeMemoWithReclaim(") != 4:
+    problems.append("OG150-4 funnel uses != 4 (def + 3 paths)")
+for marker in ["MediaThumbStore.remove(fid:",
+               "ATTACH reclaim memo=",
+               "ATTACH reclaim skipped"]:
+    if marker not in fun:
+        problems.append("OG150-4 funnel marker missing: "
+                        + marker)
+
+if "SELECT memo_json FROM memos" not in rec:
+    problems.append("OG150-5 census not full-table")
+if "deleted" in rec.split("SELECT memo_json FROM memos")[1] \
+        .split(";")[0]:
+    problems.append("OG150-5 census filters deleted rows")
+if rec.count("skipped: true") != 2:
+    problems.append("OG150-5 skipped paths != 2")
+if "manifest_dirty" not in rec:
+    problems.append("OG150-5 manifest writeback missing")
+
+for marker in ['id: "attachment_gc_roundtrip"',
+               'case "attachment_gc_roundtrip"',
+               "func attachmentGcSteps",
+               "shared_attachment_reclaimed",
+               "pending_reference_retained",
+               "reclaim_diag_line"]:
+    if marker not in bscen:
+        problems.append("OG150-6 scenario marker missing: "
+                        + marker)
+
+if problems:
+    print("OG150 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("OG150 OK")
+PYEOF
+)
+if [ "$OG150OUT" = "OG150 OK" ]; then
+  ok "OG150-1..6 定删回收漏斗单点（storage 同事务）+ FFI 回串 + 普查两路 + Swift 漏斗/缩略图/记账 + 失败不回收/待删保留 + 回收桥景"
+else
+  bad "OG150 孤儿附件回收机制漂移：$OG150OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150])"; else echo "FAIL"; exit 1; fi

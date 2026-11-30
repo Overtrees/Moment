@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use moment_core::{BackupFile, Memo, Timestamp};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension as _};
 
 pub struct Store {
     conn: Connection,
@@ -203,6 +203,23 @@ pub struct SyncStats {
     pub upserted: usize,
     pub deleted: usize,
     pub unchanged: usize,
+}
+
+/// 定删回收统计（fix_orphan_attachment_gc）：
+/// remove_memo 在删除同一事务内回收的孤儿附件账。
+/// ids 为回收的附件 id（已排序）——含 attachments
+/// 字节行与 manifest 清单条目两面（同一 id 两面同
+/// 摘）；bytes 只计字节行实有长度（清单孤儿条目无
+/// 字节、计 0）。skipped=true 表示引用扫描未成
+/// （存量坏行 JSON 不可解析 / 清单不可宽容解析）：
+/// 本次零回收、删除本身照常落定，孤儿留待下次定
+/// 删再扫——宁可不回收，不许在判据不全时误删，
+/// 更不许字节与名册只改一面。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ReclaimStats {
+    pub ids: Vec<String>,
+    pub bytes: u64,
+    pub skipped: bool,
 }
 
 const SCHEMA: &str = "
@@ -821,8 +838,14 @@ impl Store {
         // 确认处对克隆 retain 非待删项同义）：撤销窗口
         // 内的备忘（deletedAt 在位）不进 ZIP——保持
         // 「已删除」语义；存储本体不动，窗口内撤销
-        // 仍可恢复，附件字节同理不删（孤儿附件在包内
-        // 无害，与 Web 导出清单口径一致）。
+        // 仍可恢复，其附件字节同理保留（待删引用在
+        // 回收判据内，见 reclaim_orphans_tx）。
+        // 附件面仍全表导出，但口径已随定删回收变更
+        // （fix_orphan_attachment_gc，用户 2026-
+        // 11-30 裁定）：定删落定时孤儿字节与清单条
+        // 目已被回收，稳态下全表 ≈ 引用集；仅导入
+        // 旧备份带入的存量孤儿会在下次定删前暂存于
+        // 表内、随包一次，之后不再复现。
         memos.retain(|m| m.deleted_at.is_none());
         let avatars: Option<serde_json::Value> = self
             .meta("avatars_json")?
@@ -946,13 +969,147 @@ impl Store {
         Ok(())
     }
 
-    /// 单行删除（备忘行 + FTS 行），自带事务。
-    pub fn remove_memo(&mut self, id_text: &str) -> Result<()> {
+    /// 单行删除（备忘行 + FTS 行），自带事务。删除
+    /// 落定的同一事务内顺带回收孤儿附件（fix_
+    /// orphan_attachment_gc，用户 2026-11-30 裁
+    /// 定）：这是全库唯一的定删漏斗——撤销窗结束
+    /// commit、启动再水化过期真删、桥/救援永删
+    /// （经 commitPendingDeletion 同路）与直删都
+    /// 只经本函数，回收在此单点即全覆盖，不许在
+    /// 任一调用方另补。回收口径见 reclaim_orphans
+    /// _tx。删除前该篇的引用随行删除一并消失，扫
+    /// 描在同事务内读到的恒是删后全库。
+    pub fn remove_memo(&mut self, id_text: &str) -> Result<ReclaimStats> {
         let tx = self.conn.transaction()?;
         tx.execute("DELETE FROM memos WHERE id_text = ?1", params![id_text])?;
         tx.execute("DELETE FROM memos_fts WHERE id = ?1", params![id_text])?;
+        let stats = Self::reclaim_orphans_tx(&tx)?;
         tx.commit()?;
-        Ok(())
+        Ok(stats)
+    }
+
+    /// 孤儿附件回收（remove_memo 同事务内执行）：
+    /// 全库扫描口径——不只看刚删篇的附件，历史存
+    /// 量孤儿（旧版本定删从不回收、导入带入的未引
+    /// 用附件）随任一次定删一并清掉。
+    /// 判据：附件 id（attachments 字节行 ∪
+    /// manifest 清单条目）被任一**存续行**（含待
+    /// 删行——撤销窗内可恢复，引用照常保留）经
+    /// core 普查单点（attachment_refs_in_memo_
+    /// json）引用即保留；零引用才同摘字节行与清
+    /// 单条目（两面同事务，不许只改一面）。
+    /// 失败口径：任一行 JSON 不可解析或清单不可
+    /// 宽容解析 → skipped 零回收（判据不全时误删
+    /// 的代价是活数据丢失，不回收的代价仅为字节
+    /// 滞留待下次定删）；回收写本身失败则 Err 上
+    /// 抛、整事务回滚（删除随之失败、由调用方既
+    /// 有的保留登记/重 arm 自愈路收口），绝不留
+    /// 半回收态。
+    fn reclaim_orphans_tx(conn: &Connection) -> Result<ReclaimStats> {
+        // 1) 引用扫描（删后全库逐行）。
+        let mut referenced: std::collections::BTreeSet<String> =
+            std::collections::BTreeSet::new();
+        {
+            let mut stmt =
+                conn.prepare("SELECT memo_json FROM memos")?;
+            let rows = stmt
+                .query_map([], |r| r.get::<_, String>(0))?;
+            for row in rows {
+                let raw = row?;
+                let value: serde_json::Value =
+                    match serde_json::from_str(&raw) {
+                        Ok(v) => v,
+                        Err(_) => {
+                            return Ok(ReclaimStats {
+                                skipped: true,
+                                ..Default::default()
+                            });
+                        }
+                    };
+                referenced.extend(
+                    moment_core::attachment_refs_in_memo_json(
+                        &value,
+                    ),
+                );
+            }
+        }
+        // 2) 清单读出：无存量视为空清单；有存量而
+        //    不可宽容解析 → skipped（名册形态不明
+        //    时动字节必与名册打架）。
+        let manifest_raw: Option<String> = conn
+            .query_row(
+                "SELECT value FROM meta WHERE key = 'manifest_json'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let mut manifest = match &manifest_raw {
+            None => moment_core::Manifest::default(),
+            Some(raw) => match moment_core::manifest_parse_lenient(raw) {
+                Some(m) => m,
+                None => {
+                    return Ok(ReclaimStats {
+                        skipped: true,
+                        ..Default::default()
+                    });
+                }
+            },
+        };
+        // 3) 字节行清单（只取长度、不载字节本体）。
+        let mut row_bytes: BTreeMap<String, u64> = BTreeMap::new();
+        {
+            let mut stmt = conn.prepare(
+                "SELECT id, length(data) FROM attachments",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+            })?;
+            for row in rows {
+                let (id, len) = row?;
+                row_bytes.insert(id, len.max(0) as u64);
+            }
+        }
+        // 4) 孤儿集 = （字节行 ∪ 清单条目）− 引用集。
+        let mut orphans: Vec<String> = row_bytes
+            .keys()
+            .chain(manifest.attachments.keys())
+            .filter(|id| !referenced.contains(*id))
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        orphans.sort();
+        if orphans.is_empty() {
+            return Ok(ReclaimStats::default());
+        }
+        // 5) 两面同摘：字节行逐个删、清单条目逐个
+        //    摘除后整表回写（同事务）。
+        let mut bytes: u64 = 0;
+        let mut manifest_dirty = false;
+        for id in &orphans {
+            conn.execute(
+                "DELETE FROM attachments WHERE id = ?1",
+                params![id],
+            )?;
+            if let Some(len) = row_bytes.get(id) {
+                bytes += len;
+            }
+            if manifest.attachments.remove(id).is_some() {
+                manifest_dirty = true;
+            }
+        }
+        if manifest_dirty {
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, value) \
+                 VALUES ('manifest_json', ?1)",
+                params![serde_json::to_string(&manifest)?],
+            )?;
+        }
+        Ok(ReclaimStats {
+            ids: orphans,
+            bytes,
+            skipped: false,
+        })
     }
 
     /// 逐篇内容哈希（id 文本形 → memo_json 的 FNV-1a）：
@@ -1868,13 +2025,17 @@ mod snapshot_zip_domain_tests {
     }
 
     /// 附件收录域普查锁（现状登记，非规范域辖区）：
-    /// 导出收录 attachments 全表——含仅被已删篇引
-    /// 用的附件与无主附件，恢复后随包回库为孤儿字
-    /// 节。此口径与 Web 导出一致（孤儿在包内无害、
-    /// 保备份救援完整性；附件可被多篇共享引用，按
-    /// 备忘域裁剪会误伤共享件），规范域只辖备忘
-    /// 面。本测试锁现状防无声漂移：改口径须先改本
-    /// 测试并在报告中重新论证。
+    /// 导出收录 attachments 全表——含仅被待删篇引
+    /// 用的附件与暂存无主附件，恢复后随包回库。此
+    /// 口径与 Web 导出一致（附件可被多篇共享引用，
+    /// 按备忘域裁剪会误伤共享件），规范域只辖备忘
+    /// 面。孤儿的生命周期已随 fix_orphan_attach
+    /// ment_gc 变更（用户 2026-11-30 裁定）：孤儿
+    /// 在定删落定时回收、不再长期滞留表内；本测试
+    /// 构造的无主附件未经任何定删，仍在表内、仍全
+    /// 表入包——导出面本身不裁剪的口径不变。本测
+    /// 试锁现状防无声漂移：改口径须先改本测试并在
+    /// 报告中重新论证。
     #[test]
     fn export_attachments_cover_whole_table_by_design() {
         let mut store = Store::open_in_memory().unwrap();
@@ -1975,5 +2136,232 @@ mod audit_full_tests {
         assert!(
             store.get_meta("quarantine_json").unwrap().is_none()
         );
+    }
+}
+
+#[cfg(test)]
+mod orphan_gc_tests {
+    use super::*;
+
+    /// 带附件引用的备忘（doc 原样 JSON 注入，引用
+    /// 形态由用例自定）。
+    fn memo_with_doc(id: &str, doc: &str) -> Memo {
+        serde_json::from_str(&format!(
+            "{{\"id\":\"{id}\",\"title\":\"篇{id}\",\
+             \"createdAt\":\"2026-01-01T00:00:00.000Z\",\
+             \"updatedAt\":\"2026-01-01T00:00:00.000Z\",\
+             \"doc\":{doc}}}"
+        ))
+        .unwrap()
+    }
+
+    fn image_doc(fid: &str) -> String {
+        format!(
+            "[{{\"id\":\"b1\",\"type\":\"image\",\
+              \"attrs\":{{\"fileId\":\"{fid}\"}},\
+              \"children\":[]}}]"
+        )
+    }
+
+    #[test]
+    fn reclaim_unreferenced_and_stock_orphans_on_remove() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", &image_doc("att-a")))
+            .unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-b", &image_doc("att-b")))
+            .unwrap();
+        store
+            .put_attachment("att-a", b"aaaa", Some("a.png"))
+            .unwrap();
+        store
+            .put_attachment("att-b", b"bb", Some("b.png"))
+            .unwrap();
+        // 存量孤儿：无任何备忘引用。
+        store
+            .put_attachment("att-stock", b"stock!", Some("s.png"))
+            .unwrap();
+
+        let stats = store.remove_memo("m-a").unwrap();
+        assert!(!stats.skipped);
+        // 刚删篇的附件 + 存量孤儿同扫回收（全库口径）。
+        assert_eq!(stats.ids, vec!["att-a", "att-stock"]);
+        assert_eq!(stats.bytes, 4 + 6);
+        assert_eq!(store.attachment_data("att-a").unwrap(), None);
+        assert_eq!(store.attachment_data("att-stock").unwrap(), None);
+        // 仍被引用的字节与名册条目不动。
+        assert_eq!(
+            store.attachment_data("att-b").unwrap().as_deref(),
+            Some(b"bb".as_slice())
+        );
+        let names = store.attachment_names().unwrap();
+        assert!(!names.contains_key("att-a"));
+        assert!(!names.contains_key("att-stock"));
+        assert_eq!(names["att-b"], "b.png");
+        assert_eq!(store.attachment_count().unwrap(), 1);
+    }
+
+    #[test]
+    fn shared_reference_reclaimed_after_last_holder_removed() {
+        let mut store = Store::open_in_memory().unwrap();
+        // A 经 gallery items 引用、B 经 image 引用同一附件。
+        let gallery_doc = "[{\"id\":\"b1\",\"type\":\"gallery\",\
+            \"attrs\":{\"items\":[{\"fileId\":\"att-shared\"}]},\
+            \"children\":[]}]";
+        store
+            .upsert_memo(&memo_with_doc("m-a", gallery_doc))
+            .unwrap();
+        store
+            .upsert_memo(&memo_with_doc(
+                "m-b",
+                &image_doc("att-shared"),
+            ))
+            .unwrap();
+        store
+            .put_attachment("att-shared", b"shared", None)
+            .unwrap();
+
+        let s1 = store.remove_memo("m-a").unwrap();
+        assert!(s1.ids.is_empty(), "共享引用须保留: {s1:?}");
+        assert!(store.attachment_data("att-shared").unwrap().is_some());
+
+        let s2 = store.remove_memo("m-b").unwrap();
+        assert_eq!(s2.ids, vec!["att-shared"]);
+        assert_eq!(store.attachment_data("att-shared").unwrap(), None);
+    }
+
+    #[test]
+    fn pending_deleted_references_retain_until_commit() {
+        let mut store = Store::open_in_memory().unwrap();
+        // 待删行（deletedAt 在位）仍在表内、引用保留。
+        let mut pending =
+            memo_with_doc("m-p", &image_doc("att-p"));
+        pending.deleted_at = Some(1_767_225_600_000);
+        store.upsert_memo(&pending).unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-q", "[]"))
+            .unwrap();
+        store
+            .put_attachment("att-p", b"pending", None)
+            .unwrap();
+
+        let s1 = store.remove_memo("m-q").unwrap();
+        assert!(s1.ids.is_empty(), "待删引用须保留: {s1:?}");
+        let s2 = store.remove_memo("m-p").unwrap();
+        assert_eq!(s2.ids, vec!["att-p"]);
+    }
+
+    #[test]
+    fn scan_failure_skips_reclaim_but_delete_lands() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", "[]"))
+            .unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-b", "[]"))
+            .unwrap();
+        store
+            .put_attachment("att-x", b"orphan", None)
+            .unwrap();
+        // 坏行：memo_json 不是合法 JSON（直写 SQL
+        // 造存量损坏形态）。
+        store
+            .conn
+            .execute(
+                "INSERT INTO memos (id_json, id_text, title, \
+                 pinned, created_ms, updated_ms, plain_text, \
+                 memo_json) VALUES ('\"m-bad\"', 'm-bad', \
+                 '坏行', 0, 0, 0, '', 'not-json{')",
+                [],
+            )
+            .unwrap();
+
+        let s1 = store.remove_memo("m-a").unwrap();
+        assert!(s1.skipped, "扫描未成须 skipped: {s1:?}");
+        assert!(s1.ids.is_empty());
+        // 删除照常落定、孤儿保留待下次。
+        assert_eq!(store.memo_count().unwrap(), 2);
+        assert!(store.attachment_data("att-x").unwrap().is_some());
+
+        // 坏行移除后，下次定删恢复回收。
+        store
+            .conn
+            .execute(
+                "DELETE FROM memos WHERE id_text = 'm-bad'",
+                [],
+            )
+            .unwrap();
+        let s2 = store.remove_memo("m-b").unwrap();
+        assert!(!s2.skipped);
+        assert_eq!(s2.ids, vec!["att-x"]);
+    }
+
+    #[test]
+    fn manifest_only_orphan_entry_reclaimed() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", "[]"))
+            .unwrap();
+        // 只有清单条目、没有字节行的孤儿。
+        store
+            .set_meta(
+                "manifest_json",
+                "{\"version\":1,\"attachments\":{\
+                 \"att-ghost\":{\"name\":\"g.png\",\
+                 \"type\":\"image/png\"}}}",
+            )
+            .unwrap();
+        let stats = store.remove_memo("m-a").unwrap();
+        assert_eq!(stats.ids, vec!["att-ghost"]);
+        assert_eq!(stats.bytes, 0);
+        assert!(store.attachment_names().unwrap().is_empty());
+    }
+
+    #[test]
+    fn avatar_and_export_untouched_by_reclaim() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc(
+                "m-a",
+                &image_doc("att-keep"),
+            ))
+            .unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-b", "[]"))
+            .unwrap();
+        store
+            .put_attachment("att-keep", b"keep", None)
+            .unwrap();
+        store
+            .put_attachment("att-drop", b"drop", None)
+            .unwrap();
+        store
+            .set_avatar(
+                "m-a",
+                Some(b"data:image/png;base64,AAA".to_vec()),
+            )
+            .unwrap();
+
+        let stats = store.remove_memo("m-b").unwrap();
+        assert_eq!(stats.ids, vec!["att-drop"]);
+        // 头像（meta data URL）不经附件表、回收不扰。
+        assert_eq!(
+            store.get_avatar("m-a").unwrap().as_deref(),
+            Some(b"data:image/png;base64,AAA".as_slice())
+        );
+        // 导出包：回收件不在包内、引用件在。
+        let dir = std::env::temp_dir().join(format!(
+            "moment-gc-export-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("out.zip");
+        store.export_backup(&zip_path).unwrap();
+        let bytes = std::fs::read(&zip_path).unwrap();
+        let (pkg, _mig) = parse_migrated_collect(&bytes);
+        assert!(pkg.attachments.contains_key("att-keep"));
+        assert!(!pkg.attachments.contains_key("att-drop"));
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

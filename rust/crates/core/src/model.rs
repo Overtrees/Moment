@@ -249,3 +249,70 @@ impl Memo {
         self.doc.iter().map(|n| n.plain_text()).collect()
     }
 }
+
+/// 附件引用普查单点（fix_orphan_attachment_gc）：
+/// 给一篇备忘的原始 JSON（Value 形），返回它引用
+/// 的全部附件 id。回收判据（定删时全库零引用才
+/// 回收）的引用面清单以本函数为唯一定义——漏扫
+/// 一面即可能误删活数据，故走原始 JSON 全树递
+/// 归、不经类型化模型（模型对未知键不透传，坏篇
+/// 的原文也须能被扫到）。引用面全集：
+/// 1. 任意层级对象上的 `fileId` 字符串键——现行
+///    归一形态的 attrs.fileId（image/video/
+///    attachment/imgTextCard/音乐文件行等一切带
+///    fileId 的块）、gallery/attachment 的
+///    items 条目内 fileId、旧形顶层 fileId、旧形
+///    children 载体内的 fileId，都收敛于此一条；
+/// 2. `items` 数组内的裸字符串条目——gallery 旧
+///    形条目（归一通道转 {fileId} 对象前的存量
+///    形态），裸串在 items 内只可能是 fileId。
+/// 空串不算引用（归一口径：空 fileId 已清键）。
+/// 头像不在引用面内：头像值是 avatars_json 里的
+/// data URL 字符串、从不经 attachments 表（与本
+/// 普查的附件 id 空间无关）。封面派生不另列：封
+/// 面是渲染时从上述块引用按文档序派生的首图，
+/// 无独立存储引用。
+pub fn attachment_refs_in_memo_json(
+    memo: &Value,
+) -> std::collections::BTreeSet<String> {
+    fn walk(
+        v: &Value,
+        out: &mut std::collections::BTreeSet<String>,
+    ) {
+        match v {
+            Value::Object(map) => {
+                for (k, val) in map {
+                    if k == "fileId" {
+                        if let Some(s) = val.as_str() {
+                            if !s.is_empty() {
+                                out.insert(s.to_string());
+                            }
+                        }
+                    } else if k == "items" {
+                        if let Some(arr) = val.as_array() {
+                            for el in arr {
+                                if let Some(s) = el.as_str() {
+                                    if !s.is_empty() {
+                                        out.insert(
+                                            s.to_string(),
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    walk(val, out);
+                }
+            }
+            Value::Array(arr) => {
+                for el in arr {
+                    walk(el, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = std::collections::BTreeSet::new();
+    walk(memo, &mut out);
+    out
+}

@@ -135,10 +135,24 @@ impl MomentLibrary {
         Ok(())
     }
 
-    pub fn remove_memo(&self, id: String) -> Result<(), FfiError> {
+    /// 删除一篇备忘（定删唯一漏斗）：storage 在同
+    /// 一事务内删行并回收孤儿附件（fix_orphan_
+    /// attachment_gc）。返回回收统计行（import 统
+    /// 计行同形，Swift 按键扫描）：`reclaimed=N
+    /// bytes=B skipped=S ids=a,b,c`——ids 为回收的
+    /// 附件 id 逗号表（空时为空串），Swift 据此清
+    /// 派生缩略图并记 Diag 账；skipped=1 表示引用
+    /// 扫描未成、本次零回收（删除本身已落定）。
+    pub fn remove_memo(&self, id: String) -> Result<String, FfiError> {
         let mut store = self.lock_store();
-        store.remove_memo(&id)?;
-        Ok(())
+        let stats = store.remove_memo(&id)?;
+        Ok(format!(
+            "reclaimed={} bytes={} skipped={} ids={}",
+            stats.ids.len(),
+            stats.bytes,
+            if stats.skipped { 1 } else { 0 },
+            stats.ids.join(",")
+        ))
     }
 
     /// 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
@@ -677,7 +691,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(), 24023);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(), 6449);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment(), 48503);
-            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo(), 25604);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo(), 26537);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 4028);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);

@@ -256,6 +256,24 @@ enum BridgeScenarioRegistry {
                 + "数对账（fix_consecutive_"
                 + "delete_crash）"),
         BridgeScenarioDescriptor(
+            id: "attachment_gc_roundtrip",
+            requiredScopes: ["write"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "data": "proven",
+                "persistence": "proven",
+            ],
+            summary: "孤儿附件回收：三夹具（独有"
+                + "/共享/待删附件）→软删→窗口定"
+                + "删→回收对账（独有件回收、共享"
+                + "件留至最后一份引用消失、待删"
+                + "窗内保留、恢复后仍在；fix_"
+                + "orphan_attachment_gc）"),
+        BridgeScenarioDescriptor(
             id: "drag_semantic_reorder",
             requiredScopes: ["write"],
             containsHighRisk: false,
@@ -1330,6 +1348,8 @@ enum BridgeScenarios {
             return deleteRestoreSteps()
         case "delete_burst_roundtrip":
             return deleteBurstSteps()
+        case "attachment_gc_roundtrip":
+            return attachmentGcSteps()
         case "drag_semantic_reorder":
             return dragSemanticReorderSteps()
         case "create_transition":
@@ -2105,6 +2125,449 @@ enum BridgeScenarios {
                 done(out)
             }
         }
+    }
+
+    // ── attachment_gc_roundtrip（write；
+    // fix_orphan_attachment_gc 孤儿附件定删
+    // 回收）──
+    // 三夹具三附件：oa 仅 A 引用（image 块）、
+    // ob 为 A（gallery items）与 B（image
+    // 块）共享、oc 仅 C 引用（attachment
+    // 块）。步序：建具落附件并验在位 → 软删
+    // A → 窗口定删 → oa 回收（字节 + 名册
+    // 同消、Diag ATTACH reclaim 行含 oa）、
+    // ob/oc 保留 → 软删 B → 定删 → ob 回
+    // 收 → 软删 C → 待删窗内 oc 保留（负对
+    // 照）→ 恢复 C → oc 仍在。收尾 sweep
+    // 删 C 时 oc 经同漏斗回收（run 内不断
+    // 言）。
+
+    private static func gcNode(
+        _ type: String, fid: String
+    ) -> [String: Any] {
+        [
+            "id": "b-gc-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": type,
+            "attrs": ["fileId": fid],
+            "children": [[String: Any]](),
+        ]
+    }
+
+    private static func gcGalleryNode(
+        _ fids: [String]
+    ) -> [String: Any] {
+        [
+            "id": "b-gc-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": "gallery",
+            "attrs": ["items": fids.map {
+                ["fileId": $0] as [String: Any]
+            }],
+            "children": [[String: Any]](),
+        ]
+    }
+
+    /// 本景夹具建篇（createFixture 同路、块
+    /// 集自定）：create() → 标题标记 → 自定
+    /// 块集 → persist → 登记集登记。
+    private static func gcFixture(
+        _ ctx: BridgeScenarioContext,
+        nodes: [[String: Any]], suffix: String
+    ) -> String? {
+        let item = ctx.library.create()
+        guard ctx.library.memos.contains(
+            where: { $0.id == item.id }) else {
+            return nil
+        }
+        var titled = item
+        titled.title = UITestFixture.titleMark
+            + String(ctx.runId.prefix(4)) + suffix
+        titled.blocks = nodes.map {
+            BlockState(node: $0)
+        }
+        ctx.library.persist(titled)
+        UITestFixture.register(item.id)
+        ctx.fixtureIds.append(item.id)
+        DiagLog.shared.log(.info,
+            "SCENARIO fixture create id=\(item.id)")
+        return item.id
+    }
+
+    /// 本景软删步（softDeleteStep 同路、目标
+    /// id 走指定 scratch 键，多夹具口径）。
+    private static func gcSoftDeleteStep(
+        key: String, detailKey: String
+    ) -> BridgeScenarioStep {
+        BridgeScenarioStep(
+            kind: "callInternal",
+            label: "soft delete fixture \(key)"
+        ) { ctx, done in
+            let id = ctx.scratch[key]
+                as? String ?? ""
+            var out = BridgeScenarioStepOutcome()
+            switch BridgeWriteTools.softDelete(
+                ["memoId": id,
+                 "idempotencyKey":
+                    "scenario:\(ctx.runId)"
+                    + ":\(detailKey)",
+                 "expectedDocHash":
+                    fixtureDocHash(ctx, id)],
+                library: ctx.library) {
+            case .success:
+                let pending = ctx.library
+                    .pendingDeletions[id] != nil
+                let absent = !ctx.library.memos
+                    .contains { $0.id == id }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "pending_registered",
+                        pass: pending,
+                        expected: "in pending set",
+                        actual: pending
+                            ? "pending" : "missing"),
+                    UITestAssertion(
+                        name: "absent_from_list",
+                        pass: absent,
+                        expected: "not in memos",
+                        actual: absent
+                            ? "absent" : "present"),
+                ]
+                out.ok = pending && absent
+            case .failure(let e):
+                out.ok = false
+                out.note = "softDelete failed: "
+                    + e.code
+            }
+            done(out)
+        }
+    }
+
+    /// 定删等待步：轮询待删登记消失 + 全集无
+    /// 此篇；完成时同验本步窗口内的 ATTACH
+    /// reclaim Diag 行含指定 fid（回收记账
+    /// 面——回收行在 commit 内先于摘登记落行，
+    /// 本步窗口必含）。
+    private static func gcCommitWaitStep(
+        key: String, expectReclaimedFid: String
+    ) -> BridgeScenarioStep {
+        BridgeScenarioStep(
+            kind: "waitDiag",
+            label: "window expiry commits \(key)"
+        ) { ctx, done in
+            let id = ctx.scratch[key]
+                as? String ?? ""
+            ctx.poll(timeoutMs: 20_000) {
+                ctx.library
+                    .pendingDeletions[id] == nil
+                    && fixtureItem(ctx, id) == nil
+            } done: { ok in
+                var out =
+                    BridgeScenarioStepOutcome()
+                let reclaimLine = ctx
+                    .windowEntries()
+                    .first {
+                        $0.text.hasPrefix(
+                            "ATTACH reclaim")
+                    }?.text ?? ""
+                out.assertions = [
+                    UITestAssertion(
+                        name: "truly_deleted"
+                            + "_after_window",
+                        pass: ok,
+                        expected: "absent "
+                            + "everywhere",
+                        actual: ok
+                            ? "absent" : "present"),
+                    UITestAssertion(
+                        name: "reclaim_diag_line",
+                        pass: reclaimLine.contains(
+                            expectReclaimedFid),
+                        expected: "ATTACH reclaim "
+                            + "line with "
+                            + expectReclaimedFid,
+                        actual: reclaimLine.isEmpty
+                            ? "no reclaim line"
+                            : reclaimLine),
+                ]
+                out.ok = ok && reclaimLine
+                    .contains(expectReclaimedFid)
+                done(out)
+            }
+        }
+    }
+
+    private static func attachmentGcSteps()
+        -> [BridgeScenarioStep] {
+        let fidA = "att-uitest-oa"
+        let fidShared = "att-uitest-ob"
+        let fidC = "att-uitest-oc"
+        return [
+            snapshotStep(
+                "attachment_gc_roundtrip"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create fixtures + seed "
+                    + "attachments") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let fa = gcFixture(
+                    ctx,
+                    nodes: [
+                        gcNode("image", fid: fidA),
+                        gcGalleryNode([fidShared]),
+                    ],
+                    suffix: "回收甲")
+                let fb = gcFixture(
+                    ctx,
+                    nodes: [
+                        gcNode("image",
+                               fid: fidShared),
+                    ],
+                    suffix: "回收乙")
+                let fc = gcFixture(
+                    ctx,
+                    nodes: [
+                        gcNode("attachment",
+                               fid: fidC),
+                    ],
+                    suffix: "回收丙")
+                guard let a = fa, let b = fb,
+                      let c = fc else {
+                    out.ok = false
+                    out.note = "fixture create "
+                        + "did not land"
+                    done(out)
+                    return
+                }
+                ctx.scratch["gcA"] = a
+                ctx.scratch["gcB"] = b
+                ctx.scratch["gcC"] = c
+                let putA = ctx.library.putAttachment(
+                    fidA, Data("gc-a".utf8),
+                    name: "gc-a.png")
+                let putB = ctx.library.putAttachment(
+                    fidShared, Data("gc-b".utf8),
+                    name: "gc-b.png")
+                let putC = ctx.library.putAttachment(
+                    fidC, Data("gc-c".utf8),
+                    name: "gc-c.png")
+                let dataOk = [fidA, fidShared, fidC]
+                    .allSatisfy {
+                        !ctx.library
+                            .attachmentData($0)
+                            .isEmpty
+                    }
+                let namesOk = [fidA, fidShared, fidC]
+                    .allSatisfy {
+                        ctx.library
+                            .attachmentNames[$0]
+                            != nil
+                    }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixtures_registered",
+                        pass: ctx.fixtureGuard(a)
+                            && ctx.fixtureGuard(b)
+                            && ctx.fixtureGuard(c),
+                        expected: "in fixture "
+                            + "registry",
+                        actual: "\(a)/\(b)/\(c)"),
+                    UITestAssertion(
+                        name: "attachments_seeded",
+                        pass: putA && putB && putC
+                            && dataOk && namesOk,
+                        expected: "bytes + names "
+                            + "present",
+                        actual: "put=\(putA)/"
+                            + "\(putB)/\(putC) "
+                            + "data=\(dataOk) "
+                            + "names=\(namesOk)"),
+                ]
+                out.ok = ctx.fixtureGuard(a)
+                    && ctx.fixtureGuard(b)
+                    && ctx.fixtureGuard(c)
+                    && putA && putB && putC
+                    && dataOk && namesOk
+                done(out)
+            },
+            gcSoftDeleteStep(
+                key: "gcA", detailKey: "gcSoftA"),
+            gcCommitWaitStep(
+                key: "gcA",
+                expectReclaimedFid: fidA),
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "after A commit: own "
+                    + "reclaimed, shared + C kept"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let aGone = ctx.library
+                    .attachmentData(fidA).isEmpty
+                    && ctx.library
+                        .attachmentNames[fidA]
+                        == nil
+                let sharedKept = !ctx.library
+                    .attachmentData(fidShared)
+                    .isEmpty
+                let cKept = !ctx.library
+                    .attachmentData(fidC).isEmpty
+                out.assertions = [
+                    UITestAssertion(
+                        name: "own_attachment"
+                            + "_reclaimed",
+                        pass: aGone,
+                        expected: "bytes + name "
+                            + "gone",
+                        actual: aGone
+                            ? "gone" : "present"),
+                    UITestAssertion(
+                        name: "shared_attachment"
+                            + "_kept",
+                        pass: sharedKept,
+                        expected: "bytes present "
+                            + "(B still cites)",
+                        actual: sharedKept
+                            ? "present" : "gone"),
+                    UITestAssertion(
+                        name: "c_attachment_kept",
+                        pass: cKept,
+                        expected: "bytes present",
+                        actual: cKept
+                            ? "present" : "gone"),
+                ]
+                out.ok = aGone && sharedKept
+                    && cKept
+                done(out)
+            },
+            gcSoftDeleteStep(
+                key: "gcB", detailKey: "gcSoftB"),
+            gcCommitWaitStep(
+                key: "gcB",
+                expectReclaimedFid: fidShared),
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "after B commit: shared "
+                    + "reclaimed, C kept"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let sharedGone = ctx.library
+                    .attachmentData(fidShared)
+                    .isEmpty
+                    && ctx.library
+                        .attachmentNames[fidShared]
+                        == nil
+                let cKept = !ctx.library
+                    .attachmentData(fidC).isEmpty
+                out.assertions = [
+                    UITestAssertion(
+                        name: "shared_attachment_reclaimed",
+                        pass: sharedGone,
+                        expected: "bytes + name "
+                            + "gone",
+                        actual: sharedGone
+                            ? "gone" : "present"),
+                    UITestAssertion(
+                        name: "c_attachment_kept",
+                        pass: cKept,
+                        expected: "bytes present",
+                        actual: cKept
+                            ? "present" : "gone"),
+                ]
+                out.ok = sharedGone && cKept
+                done(out)
+            },
+            gcSoftDeleteStep(
+                key: "gcC", detailKey: "gcSoftC"),
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "pending window: C "
+                    + "attachment retained"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let id = ctx.scratch["gcC"]
+                    as? String ?? ""
+                let pending = ctx.library
+                    .pendingDeletions[id] != nil
+                let cKept = !ctx.library
+                    .attachmentData(fidC).isEmpty
+                    && ctx.library
+                        .attachmentNames[fidC]
+                        != nil
+                out.assertions = [
+                    UITestAssertion(
+                        name: "c_in_pending_set",
+                        pass: pending,
+                        expected: "in pending set",
+                        actual: pending
+                            ? "pending" : "missing"),
+                    UITestAssertion(
+                        name: "pending_reference_retained",
+                        pass: cKept,
+                        expected: "bytes + name "
+                            + "present in window",
+                        actual: cKept
+                            ? "present" : "gone"),
+                ]
+                out.ok = pending && cKept
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "restore C + attachment "
+                    + "intact") { ctx, done in
+                let id = ctx.scratch["gcC"]
+                    as? String ?? ""
+                var out = BridgeScenarioStepOutcome()
+                let latest = ctx.library
+                    .pendingDeletion?.id ?? ""
+                guard latest == id else {
+                    out.ok = false
+                    out.note = "最近待删非夹具 C，"
+                        + "中止恢复段；夹具由收"
+                        + "尾链清理"
+                    done(out)
+                    return
+                }
+                switch BridgeWriteTools
+                    .restoreDeleted(
+                        ["memoId": id,
+                         "idempotencyKey":
+                            "scenario:\(ctx.runId)"
+                            + ":gcRestore"],
+                        library: ctx.library) {
+                case .success:
+                    let back = ctx.library.memos
+                        .contains { $0.id == id }
+                    let cKept = !ctx.library
+                        .attachmentData(fidC)
+                        .isEmpty
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "c_back_in_list",
+                            pass: back,
+                            expected: "in memos",
+                            actual: back
+                                ? "present"
+                                : "missing"),
+                        UITestAssertion(
+                            name: "c_attachment"
+                                + "_intact",
+                            pass: cKept,
+                            expected: "bytes "
+                                + "present",
+                            actual: cKept
+                                ? "present"
+                                : "gone"),
+                    ]
+                    out.ok = back && cKept
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "restore failed: "
+                        + e.code
+                }
+                done(out)
+            },
+        ]
     }
 
     // ── delete_burst_roundtrip（write；fix_
