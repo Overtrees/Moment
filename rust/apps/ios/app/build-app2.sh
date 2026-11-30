@@ -74,6 +74,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/moment_ffi.o"
@@ -134,6 +136,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/app.o"
@@ -201,6 +205,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/launch.o"
@@ -261,6 +267,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/ops.o"
@@ -322,6 +330,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/rescue.o"
@@ -382,6 +392,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/drag.o"
@@ -444,6 +456,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_protocol.o"
@@ -504,6 +518,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_transport.o"
@@ -565,6 +581,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge.o"
@@ -626,6 +644,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_tools.o"
@@ -686,6 +706,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_ops.o"
@@ -746,6 +768,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_settings.o"
@@ -808,6 +832,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/transition.o"
@@ -872,6 +898,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_uitest.o"
@@ -933,6 +961,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/title_field.o"
@@ -993,6 +1023,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/title_caret.o"
@@ -1056,6 +1088,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/liveops.o"
@@ -1116,6 +1150,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/liveops_attr.o"
@@ -1179,6 +1215,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_scenarios.o"
@@ -1242,6 +1280,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_qr.o"
@@ -1306,6 +1346,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/bridge_restore.o"
@@ -1370,6 +1412,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/svg_raster.o"
@@ -1434,6 +1478,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/permissions.o"
@@ -1498,6 +1544,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/font_factory.o"
@@ -1562,6 +1610,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/undo.o"
@@ -1625,6 +1675,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/pendingdeletion.o"
@@ -1688,6 +1740,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/recyclebin.o"
@@ -1752,6 +1806,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/xsel.o"
@@ -1812,6 +1868,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/xsel_bridge.o"
@@ -1872,6 +1930,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/imageload.o"
@@ -1934,6 +1994,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/imageface.o"
@@ -1996,6 +2058,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/capped_scroll.o"
@@ -2058,6 +2122,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/weather.o"
@@ -2120,6 +2186,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/textsize.o"
@@ -2182,6 +2250,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/export.o"
@@ -2244,6 +2314,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/video.o"
@@ -2306,6 +2378,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/imgpage.o"
@@ -2368,6 +2442,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/diag.o"
@@ -2430,6 +2506,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/diagview.o"
@@ -2492,6 +2570,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/marks.o"
@@ -2554,6 +2634,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/lang.o"
@@ -2616,6 +2698,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/mediadecode.o"
@@ -2678,6 +2762,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/tokens.o"
@@ -2740,6 +2826,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/mdviews.o"
@@ -2802,6 +2890,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/blockviews.o"
@@ -2864,6 +2954,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/editortext.o"
@@ -2928,6 +3020,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/settings.o"
@@ -2990,6 +3084,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/library.o"
@@ -3052,6 +3148,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/editorview.o"
@@ -3112,6 +3210,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/editormodel.o"
@@ -3173,6 +3273,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentIcons.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -3235,9 +3337,137 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentHome.swift" \
   $COMMON -o "$OUT/home.o"
+# 首页滚动性能件（fix_home_scroll_perf 立）：帧量测/分桶/卡派生缓存，同拆分例以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  -primary-file "$HERE/MomentHomePerf.swift" \
+  $COMMON -o "$OUT/homeperf.o"
+# 首页浮动页眉件（fix_home_scroll_perf 立）：页眉订阅粒度拆分，同拆分例以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  -primary-file "$HERE/MomentHomeHeader.swift" \
+  $COMMON -o "$OUT/homeheader.o"
 # 首页行集派生核心（fix_single_delete_crash 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3296,6 +3526,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentHomeRows.swift" \
   $COMMON -o "$OUT/homerows.o"
@@ -3357,6 +3589,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   -primary-file "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/avatarpress.o"
@@ -3417,6 +3651,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentLiveActivity.swift" \
@@ -3477,6 +3713,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   -primary-file "$HERE/MomentImageViews.swift" \
@@ -3542,6 +3780,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/splash_host.o"
@@ -3606,6 +3846,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/treewait.o"
@@ -3670,6 +3912,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/blockkind.o"
@@ -3734,6 +3978,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/statusbar_engine.o"
@@ -3798,6 +4044,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/statusbar_root.o"
@@ -3862,6 +4110,8 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/statusbar_pixel.o"
@@ -3913,6 +4163,8 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/editormodel.o" \
   "$OUT/icons.o" \
   "$OUT/home.o" \
+  "$OUT/homeperf.o" \
+  "$OUT/homeheader.o" \
   "$OUT/homerows.o" \
   "$OUT/avatarpress.o" \
   "$OUT/liveactivity.o" \
@@ -3941,8 +4193,8 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.9.88</string>
-  <key>CFBundleVersion</key><string>115</string>
+  <key>CFBundleShortVersionString</key><string>0.9.89</string>
+  <key>CFBundleVersion</key><string>116</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

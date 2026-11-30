@@ -34,6 +34,7 @@
 // 安全模式→尝试正常启动→留痕回读主链。
 
 import Foundation
+import UIKit
 
 // ── 场景描述符与注册表 ──
 
@@ -486,6 +487,37 @@ enum BridgeScenarioRegistry {
                 + "内部同路清可再生缓存，回清"
                 + "前/清后字节 + 动作留痕断言"
                 + "（清单 S7 口径，不动数据）"),
+        BridgeScenarioDescriptor(
+            id: "home_scroll_perf",
+            requiredScopes: ["write"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "single",
+            fixture: "template",
+            params: [
+                BridgeScenarioParam(
+                    key: "count",
+                    kind: "number", required: false),
+            ],
+            grades: [
+                "frameMetrics": "proven",
+                "gestureFeel": "unknown",
+                "coldLoad": "inferred",
+            ],
+            summary: "首页滚动性能与规模量测"
+                + "（fix_home_scroll_perf）："
+                + "count 篇合成夹具（~4% 置顶、"
+                + "~45% 图篇、createdAt 散 400 "
+                + "天、~10% 含搜索针词、图片为"
+                + "场景内新铸真实 JPEG 共享 fid）"
+                + "→ 全量解析量测 → 首帧落定 → "
+                + "定距定速程序化滚动（帧量测器"
+                + "强制会话：帧分布/长帧/分桶构"
+                + "成 + 状态栏 flip 序列账）→ 搜"
+                + "索两针 → 开篇 → 内存驻留；"
+                + "count 缺省/0 = 只量现库不播"
+                + "种。程序化滚动与真手指差在输"
+                + "入面、帧构成同路可判读"),
     ]
 
     static func descriptor(
@@ -1612,6 +1644,8 @@ enum BridgeScenarios {
             return opsCommandDrillMainSteps()
         case "cache_clear_drill":
             return cacheClearDrillSteps()
+        case "home_scroll_perf":
+            return homeScrollPerfSteps()
         default:
             return []
         }
@@ -2639,9 +2673,10 @@ enum BridgeScenarios {
     /// 场景附件 fid 新铸单点（fix_scenario_
     /// fixture_hygiene 口径、SH172-1 锁）：每
     /// run 随机后缀、新铸 fid 只属于本 run——
-    /// 需新铸 fid 的场景（GC/背景即时）共用此
-    /// 点，字面全文件恰一（fix_bg_apply_
-    /// instant 增景时抽取，防第二铸造点漂移）。
+    /// 需新铸 fid 的场景（GC/背景即时/性能
+    /// 量测）共用此点，字面全文件恰一
+    /// （fix_bg_apply_instant 增景时抽取，
+    /// 防第二铸造点漂移）。
     private static func scenarioFidMint()
         -> String {
         "att-uitest-"
@@ -6464,6 +6499,602 @@ enum BridgeScenarios {
                 done(out)
             },
         ]
+    }
+
+    // ── 首页滚动性能量测景（fix_home_scroll_
+    // perf）──
+    // 步序与口径见注册表 summary。量测分级：
+    // 帧指标 = 程序化驱动口径 proven（输入面与
+    // 真手指不同、帧构成同路）；冷启 = parse 段
+    // 实测 + LAUNCH 行（种子档真冷启须夹具驻留
+    // 重启、本景收尾清理与之互斥，列报告协议）。
+
+    private static func perfCount(
+        _ ctx: BridgeScenarioContext) -> Int {
+        let n = (ctx.params["count"]
+            as? NSNumber)?.intValue ?? 0
+        return min(max(n, 0), 1500)
+    }
+
+    private static func homeScrollPerfSteps()
+        -> [BridgeScenarioStep] {
+        [
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "snapshot (seed tiers) + "
+                    + "baseline") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let count = perfCount(ctx)
+                ctx.measurements["tierCount"] =
+                    count
+                ctx.measurements["baseCount"] =
+                    ctx.library.memos.count
+                ctx.scratch["baseCount"] =
+                    ctx.library.memos.count
+                ctx.measurements[
+                    "footprintStartMB"] =
+                    HomePerfMemory.footprintMB()
+                // 当次启动的真冷启行（LAUNCH
+                // 前缀，全日环回读、非本景窗口）。
+                ctx.measurements["launchLines"] =
+                    DiagLog.shared.today
+                        .filter {
+                            $0.text.hasPrefix("LAUNCH")
+                        }
+                        .map { $0.text }
+                guard count > 0 else {
+                    out.note = "count=0: current "
+                        + "library only"
+                    done(out)
+                    return
+                }
+                switch BridgeWriteSupport.shared
+                    .ensureSnapshot(
+                        library: ctx.library,
+                        args: ["idempotencyKey":
+                            "scenario:\(ctx.runId)"],
+                        reason:
+                            "scenario:home_scroll_perf",
+                        force: false) {
+                case .success(let snap):
+                    ctx.snapshotId = snap
+                case .failure(let e):
+                    out.ok = false
+                    out.note = "snapshot failed: "
+                        + e.code
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "seed perf fixtures"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let count = perfCount(ctx)
+                guard count > 0 else {
+                    out.note = "skipped (count=0)"
+                    done(out)
+                    return
+                }
+                let t0 = CFAbsoluteTimeGetCurrent()
+                let seed = perfSeed(ctx, count: count)
+                let ms = (CFAbsoluteTimeGetCurrent()
+                    - t0) * 1000
+                ctx.measurements["seedMs"] = ms
+                ctx.measurements["seededCount"] =
+                    ctx.fixtureIds.count
+                ctx.measurements[
+                    "footprintAfterSeedMB"] =
+                    HomePerfMemory.footprintMB()
+                out.ok = seed.ok
+                out.note = seed.note
+                out.assertions = [
+                    UITestAssertion(
+                        name: "seeded_all",
+                        pass: ctx.fixtureIds.count
+                            == count,
+                        expected: "\(count)",
+                        actual:
+                            "\(ctx.fixtureIds.count)"),
+                ]
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "full parse measure + "
+                    + "first-frame settle"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                // 全量解析段实测：以镜像 raw 重
+                // 组 FFI 同形 JSON → Library.
+                // parse 计时（构成与 reload 的
+                // 解析段逐字同路；FFI 读段以
+                // LAUNCH reload 行另账）。
+                let raws = BridgeReadTools
+                    .allMemos(ctx.library)
+                    .map { $0.raw }
+                let wrap: [String: Any] =
+                    ["memos": raws]
+                let json = BridgeJSON.stringify(
+                    wrap) ?? ""
+                let t0 = CFAbsoluteTimeGetCurrent()
+                let parsed = Library.parse(json)
+                let parseMs =
+                    (CFAbsoluteTimeGetCurrent()
+                        - t0) * 1000
+                ctx.measurements["parseMs"] =
+                    parseMs
+                ctx.measurements["parseCount"] =
+                    parsed.items.count
+                ctx.measurements["libraryBytes"] =
+                    json.utf8.count
+                // 首帧落定代理：等一行 rows
+                // sync（呈现对账完成行）出现在
+                // 本步窗口内。
+                let stepT0 = Date()
+                ctx.poll(timeoutMs: 10000) {
+                    ctx.windowEntries().contains {
+                        $0.text.hasPrefix(
+                            "APP home rows sync")
+                    }
+                } done: { settled in
+                    if settled,
+                       let e = ctx.windowEntries()
+                        .first(where: {
+                            $0.text.hasPrefix(
+                                "APP home rows sync")
+                        }) {
+                        ctx.measurements[
+                            "firstFrameSettleMs"] =
+                            (e.ts - stepT0
+                                .timeIntervalSince1970)
+                            * 1000
+                    }
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "parse_count_match",
+                            pass: parsed.items.count
+                                == raws.count,
+                            expected: "\(raws.count)",
+                            actual:
+                                "\(parsed.items.count)"),
+                        UITestAssertion(
+                            name: "rows_sync_settled",
+                            pass: settled,
+                            expected: "rows sync line",
+                            actual: settled
+                                ? "seen" : "timeout"),
+                    ]
+                    out.ok = settled
+                        && parsed.items.count
+                            == raws.count
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "programmatic scroll "
+                    + "drive (fixed distance)"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let sv = perfHomeScrollView()
+                else {
+                    out.ok = false
+                    out.note = "home scroll view "
+                        + "not found"
+                    done(out)
+                    return
+                }
+                let maxY = max(0,
+                    sv.contentSize.height
+                        - sv.bounds.height
+                        + sv.adjustedContentInset
+                            .bottom)
+                let startY = sv.contentOffset.y
+                let downDist = min(6000,
+                                   max(0, maxY - startY))
+                ctx.measurements[
+                    "contentHeightPt"] =
+                    Double(sv.contentSize.height)
+                ctx.measurements["driveDownPt"] =
+                    Double(downDist)
+                ScrollFrameMeter.shared
+                    .beginForcedSession(
+                        source: "drive")
+                let driveDeadline = min(
+                    ctx.deadline
+                        .addingTimeInterval(-10),
+                    Date().addingTimeInterval(40))
+                perfDrive(sv, distance: downDist,
+                          velocity: 900, direction: 1,
+                          deadline: driveDeadline) {
+                    perfDrive(sv, distance: downDist,
+                              velocity: 900,
+                              direction: -1,
+                              deadline: driveDeadline) {
+                        let snap = ScrollFrameMeter
+                            .shared
+                            .endForcedSession()
+                        ctx.measurements["frames"] =
+                            snap.frames
+                        ctx.measurements["gt16"] =
+                            snap.gt16
+                        ctx.measurements["gt33"] =
+                            snap.gt33
+                        ctx.measurements["maxMs"] =
+                            snap.maxMs
+                        ctx.measurements["p95Ms"] =
+                            snap.p95Ms
+                        ctx.measurements[
+                            "peakWorkMs"] =
+                            snap.peakWorkMs
+                        for (k, v) in snap.buckets {
+                            ctx.measurements[
+                                "bucket_\(k)_ms"] =
+                                v.totalMs
+                            ctx.measurements[
+                                "bucket_\(k)_n"] =
+                                v.count
+                            ctx.measurements[
+                                "bucket_\(k)_max"] =
+                                v.maxMs
+                        }
+                        // 状态栏 flip 序列账（跨
+                        // 版 A/B 对账面：同场景同
+                        // 夹具下优化前后逐行比
+                        // 对 style 序列）。
+                        let flips = ctx
+                            .windowEntries()
+                            .filter {
+                                $0.text.hasPrefix(
+                                    "STATUSBAR flip")
+                            }
+                        ctx.measurements["sbFlipSeq"] =
+                            flips.map {
+                                perfFlipToken($0.text)
+                            }
+                        ctx.measurements["sbFlipN"] =
+                            flips.count
+                        ctx.measurements[
+                            "footprintAfterScrollMB"] =
+                            HomePerfMemory
+                                .footprintMB()
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "frames_flowed",
+                                pass: snap.frames > 50,
+                                expected: ">50 frames",
+                                actual:
+                                    "\(snap.frames)"),
+                        ]
+                        out.ok = snap.frames > 50
+                        done(out)
+                    }
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "search needles"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let lib = ctx.library
+                var t0 = CFAbsoluteTimeGetCurrent()
+                lib.search("松针泉")
+                ctx.measurements["searchHitMs"] =
+                    (CFAbsoluteTimeGetCurrent()
+                        - t0) * 1000
+                ctx.measurements["searchHitCount"] =
+                    lib.searchHits?.count ?? -1
+                t0 = CFAbsoluteTimeGetCurrent()
+                lib.search("绝不存在的词组qxq")
+                ctx.measurements["searchMissMs"] =
+                    (CFAbsoluteTimeGetCurrent()
+                        - t0) * 1000
+                ctx.measurements[
+                    "searchMissCount"] =
+                    lib.searchHits?.count ?? -1
+                t0 = CFAbsoluteTimeGetCurrent()
+                lib.search("")
+                ctx.measurements["searchClearMs"] =
+                    (CFAbsoluteTimeGetCurrent()
+                        - t0) * 1000
+                out.assertions = [
+                    UITestAssertion(
+                        name: "search_restored",
+                        pass: lib.searchHits == nil,
+                        expected: "hits nil (cleared)",
+                        actual: lib.searchHits == nil
+                            ? "nil" : "set"),
+                ]
+                out.ok = lib.searchHits == nil
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "open fixture memo"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard !ctx.fixtureIds.isEmpty else {
+                    out.note = "skipped (no "
+                        + "fixtures; count=0 tier)"
+                    done(out)
+                    return
+                }
+                let id = ctx.fixtureIds[
+                    ctx.fixtureIds.count / 2]
+                ctx.scratch["perfOpenId"] = id
+                let t0 = Date()
+                BridgeEditorTools.open(
+                    ["memoId": id],
+                    library: ctx.library) { result in
+                    switch result {
+                    case .failure(let e):
+                        out.ok = false
+                        out.note = "open failed: "
+                            + e.code
+                        done(out)
+                    case .success:
+                        ctx.poll(timeoutMs: 10000) {
+                            ctx.windowEntries()
+                                .contains {
+                                    $0.text.hasPrefix(
+                                        "CREATE settle "
+                                        + "id=\(id)")
+                                }
+                        } done: { settled in
+                            if settled,
+                               let e = ctx
+                                .windowEntries()
+                                .first(where: {
+                                    $0.text.hasPrefix(
+                                        "CREATE settle "
+                                        + "id=\(id)")
+                                }) {
+                                ctx.measurements[
+                                    "openMs"] =
+                                    (e.ts - t0
+                                        .timeIntervalSince1970)
+                                    * 1000
+                            }
+                            out.assertions = [
+                                UITestAssertion(
+                                    name: "editor_settled",
+                                    pass: settled,
+                                    expected:
+                                        "CREATE settle",
+                                    actual: settled
+                                        ? "seen"
+                                        : "timeout"),
+                            ]
+                            out.ok = settled
+                            done(out)
+                        }
+                    }
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "close editor + final "
+                    + "footprint") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                ctx.measurements[
+                    "footprintEndMB"] =
+                    HomePerfMemory.footprintMB()
+                ctx.conclusion = [
+                    "verdict": "measured",
+                    "tierCount": perfCount(ctx),
+                ]
+                guard ctx.scratch["perfOpenId"]
+                    != nil else {
+                    done(out)
+                    return
+                }
+                BridgeNavigationChannel.shared
+                    .requestClose { _ in
+                        done(out)
+                    }
+            },
+        ]
+    }
+
+    /// 种子（gcFixture 同路）：K 张真实 JPEG 共
+    /// 享 fid（解码面真实、铸造成本有界）+ count
+    /// 篇分布夹具。图片 fid 经新铸单点
+    /// scenarioFidMint 只属本 run，收尾经定删
+    /// 漏斗回收（卫生三分对账同其余写景）。
+    private static func perfSeed(
+        _ ctx: BridgeScenarioContext, count: Int
+    ) -> (ok: Bool, note: String) {
+        let lib = ctx.library
+        let imageCount = count <= 100 ? 12 : 24
+        let mint = scenarioFidMint()
+        var fids: [String] = []
+        let renderer = UIGraphicsImageRenderer(
+            size: CGSize(width: 1200, height: 900))
+        for k in 0..<imageCount {
+            let hue = CGFloat(k) / CGFloat(imageCount)
+            let img = renderer.image { c in
+                UIColor(hue: hue, saturation: 0.55,
+                        brightness: 0.75, alpha: 1)
+                    .setFill()
+                c.fill(CGRect(x: 0, y: 0,
+                              width: 1200, height: 900))
+                for i in 0..<8 {
+                    for j in 0..<6 {
+                        UIColor(hue: hue
+                                + CGFloat(i + j) * 0.02,
+                                saturation: 0.7,
+                                brightness: 0.45
+                                    + CGFloat((i * j) % 5)
+                                        * 0.09,
+                                alpha: 1).setFill()
+                        c.fill(CGRect(
+                            x: CGFloat(i) * 150 + 8,
+                            y: CGFloat(j) * 150 + 8,
+                            width: 134, height: 134))
+                    }
+                }
+            }
+            guard let data = img.jpegData(
+                compressionQuality: 0.82) else {
+                return (false, "jpeg encode failed")
+            }
+            let fid = mint + "-img\(k)"
+            lib.putAttachment(fid, data,
+                              name: "perf-\(k).jpg")
+            fids.append(fid)
+        }
+        ctx.measurements["sharedImageFids"] =
+            fids.count
+        let bodyText = "山川湖海与城市灯火交替出现，"
+            + "记录每一次出发和抵达时的心情变化，"
+            + "把沿途的风、雨和晚霞都收进这一页里。"
+        for i in 0..<count {
+            let item = lib.create()
+            guard lib.memos.contains(
+                where: { $0.id == item.id }) else {
+                return (false,
+                        "create did not land at \(i)")
+            }
+            var m = item
+            m.title = UITestFixture.titleMark
+                + String(ctx.runId.prefix(4))
+                + " 性能样本 \(i)"
+            m.pinned = (i % 25 == 0)
+            let daysAgo = Double(i) * 400.0
+                / Double(max(count, 1))
+            let created = Date()
+                .addingTimeInterval(
+                    -daysAgo * 86400
+                        - Double(i % 3600))
+            m.createdAt = Clock.iso(created)
+            m.updatedAt = Clock.iso(
+                created.addingTimeInterval(3600))
+            var nodes: [[String: Any]] = []
+            if (i % 100) < 45 {
+                let fid = fids[i % fids.count]
+                if i % 3 == 0 {
+                    nodes.append(gcGalleryNode(
+                        [fid,
+                         fids[(i + 1) % fids.count]]))
+                } else {
+                    nodes.append(
+                        gcNode("image", fid: fid))
+                }
+            }
+            let paras = 1 + (i % 3)
+            for p in 0..<paras {
+                var text = "性能样本正文 \(i)-\(p) "
+                    + bodyText + bodyText
+                if i % 10 == 0 && p == 0 {
+                    text += " 松针泉"
+                }
+                if p == 0 && i % 5 == 0 {
+                    text += " #性能 #样本"
+                }
+                nodes.append([
+                    "id": "b-perf-" + UUID()
+                        .uuidString.prefix(8)
+                        .lowercased(),
+                    "type": "paragraph",
+                    "children": [["text": text]],
+                ] as [String: Any])
+            }
+            m.blocks = nodes.map {
+                BlockState(node: $0)
+            }
+            lib.persist(m)
+            UITestFixture.register(item.id)
+            ctx.fixtureIds.append(item.id)
+        }
+        return (true, "seeded \(count)")
+    }
+
+    /// 首页承载滚动视图（HomeScrollProbe.
+    /// findScroll 同法：窗内面积最大且内容可滚
+    /// 的 UIScrollView）。
+    private static func perfHomeScrollView()
+        -> UIScrollView? {
+        let windows = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        guard let root = windows
+            .first(where: { $0.isKeyWindow })?
+            .rootViewController?.view
+            ?? windows.first?
+                .rootViewController?.view
+        else { return nil }
+        var best: UIScrollView?
+        var bestArea: CGFloat = 0
+        func walk(_ v: UIView) {
+            if let sv = v as? UIScrollView,
+               sv.contentSize.height
+                > sv.bounds.height * 1.2 {
+                let area = sv.bounds.width
+                    * sv.bounds.height
+                if area > bestArea {
+                    bestArea = area
+                    best = sv
+                }
+            }
+            v.subviews.forEach(walk)
+        }
+        walk(root)
+        return best
+    }
+
+    /// 定距定速驱动：16ms 一拍推进 contentOffset
+    /// （经承载视图 KVO 真值路径送达，与手指滚动
+    /// 同送达面、输入面不同）。
+    private static func perfDrive(
+        _ sv: UIScrollView, distance: CGFloat,
+        velocity: CGFloat, direction: CGFloat,
+        deadline: Date,
+        done: @escaping () -> Void) {
+        var remaining = distance
+        func step() {
+            if remaining <= 0 || Date() > deadline {
+                done()
+                return
+            }
+            let adv = min(remaining, velocity * 0.016)
+            let maxY = max(0,
+                sv.contentSize.height
+                    - sv.bounds.height
+                    + sv.adjustedContentInset.bottom)
+            let minY = -sv.adjustedContentInset.top
+            var y = sv.contentOffset.y
+                + direction * adv
+            y = min(max(y, minY), maxY)
+            sv.contentOffset = CGPoint(
+                x: sv.contentOffset.x, y: y)
+            remaining -= adv
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.016) { step() }
+        }
+        step()
+    }
+
+    /// flip 行对账令牌：surface + style + lum
+    /// 分桶（0.05）——跨版 A/B 时逐枚比对，翻转
+    /// 判定与时机不变的账面证据。
+    private static func perfFlipToken(
+        _ line: String) -> String {
+        func field(_ key: String) -> String {
+            guard let r = line.range(of: key)
+            else { return "?" }
+            let rest = line[r.upperBound...]
+            return String(rest.prefix(
+                while: { $0 != " " }))
+        }
+        let lum = Double(field("lum=")) ?? -1
+        let bucket = lum < 0 ? "?"
+            : String(format: "%.1f",
+                     (lum * 20).rounded() / 20)
+        return field("surface=")
+            + "/" + field("style=")
+            + "/lum" + bucket
     }
 }
 

@@ -920,6 +920,17 @@ final class EditorModel: ObservableObject {
                 }
             }
         }
+        // 会话驻留登记（fix_img_skeleton_
+        // audit）：本篇 fid 集先登记为驻留兴
+        // 趣、再派预热——预热与后续面加载的
+        // 解析产物经汇合点同集回填驻留层，
+        // 在席期间整集不随共享解码缓存的逐
+        // 出漂移（MediaDecode 驻留层注）。
+        // 注销在 deinit（模型随会话收口释
+        // 放、与转场宿主会话同寿）。
+        MediaDecode.pinSessionBegin(
+            token: ObjectIdentifier(self),
+            fileIds: pfIds)
         MediaDecode.prefetch(fileIds: pfIds,
                              library: library)
         // CREATE 计时认领：本篇恰为刚新建的那篇时取
@@ -961,6 +972,16 @@ final class EditorModel: ObservableObject {
             + "unknown=\(censusUnknown) "
             + "chars=\(censusChars) "
             + "init=\(censusInitMs)ms")
+    }
+
+    /// 会话驻留注销（fix_img_skeleton_
+    /// audit）：模型随编辑器会话收口释放，
+    /// 本篇驻留兴趣在此摘除（驻留图随最后
+    /// 属主注销回账，见 MediaDecode.pin-
+    /// SessionEnd）。
+    deinit {
+        MediaDecode.pinSessionEnd(
+            token: ObjectIdentifier(self))
     }
 
     /// 空段落节点（三处共用、形状单点：打开守卫/原子

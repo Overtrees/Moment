@@ -95,6 +95,261 @@ enum MediaDecode {
         return "\(src)|\(bucket)" as NSString
     }
 
+    // ── 会话驻留层（fix_img_skeleton_audit）──
+    /// 定因：共享解码缓存 96MB 成本上限装不下
+    /// 一篇图篇的整集（12–16 fid × 2048 桶单图
+    /// ≤12.6MB ≈ 150–200MB），NSCache 逐出无驻
+    /// 留保证——真机实证两篇交替浏览 4.5 分钟
+    /// 逐出 160 次、重进同篇预热集反复全冷，行
+    /// 首帧只认内存命中（fix_image_card_
+    /// skeleton_flash 的同步探针）于是整篇闪占
+    /// 位。Web 的等价面（MEDIA_URL_CACHE）是进
+    /// 程级无上限映射、已解析图重挂载恒同步直
+    /// 达——原生解码位图不敢无上限强持（单图
+    /// 12.6MB），等价下限改由「在席篇整集驻留」
+    /// 兑现：编辑器会话在位期间（EditorModel
+    /// init 登记本篇 fid 集、deinit 注销），该
+    /// 集任一 fid 的块桶解码产物除入共享缓存
+    /// 外另入本层强持，探针（probeImage）先查
+    /// 本层——会话内任一面（图块/画廊瓦/图文
+    /// 卡，含滚动中惰性物化的瓦）挂载即同步命
+    /// 中、骨架零帧，与 Web 同步种子同效。边
+    /// 界：① 只登记块桶键（图片页全尺寸桶不
+    /// 入、口径自持）；② 成本封顶 MediaDecode-
+    /// Policy.pinCostLimit，超限 fid 不驻留、
+    /// 走既有层并记 IMG pin cap；③ 内存警告
+    /// 即整层落（兴趣登记保留、后续解析自动
+    /// 回填，退回磁盘层口径不假直达）；④ 同
+    /// id 重写经 prime 同点摘除（与共享缓存同
+    /// 步失效）。
+    private static let pinLock = NSLock()
+    private static var pinImages:
+        [NSString: UIImage] = [:]
+    private static var pinCostByKey:
+        [NSString: Int] = [:]
+    private static var pinTotalCost = 0
+    /// 会话兴趣登记：会话令牌 → 其 fid 的块桶
+    /// 键集；键的属主集（多会话可同键，如关联
+    /// 替换重叠窗）决定驻留图随最后属主注销才
+    /// 摘。
+    private static var pinInterest:
+        [ObjectIdentifier: Set<NSString>] = [:]
+    private static var pinOwners:
+        [NSString: Set<ObjectIdentifier>] = [:]
+    private static var pinObserverDone = false
+    /// 驻留等待者（面加载挂点）：兴趣内 fid 的
+    /// 预热解析尚在途时，面加载不另起磁盘读、
+    /// 挂在此等同一份解析落定（见 pinWait）。
+    private static var pinWaiters:
+        [NSString: [(UIImage?) -> Void]] = [:]
+    /// 本轮预热已收口的键（成败都算）：等待
+    /// 挂点据此分「在途」（挂等）与「已收口」
+    /// （立即回落自有路），防预热已完后新挂
+    /// 等待永不落定。随新会话 begin 清除。
+    private static var pinSettled:
+        Set<NSString> = []
+
+    /// 会话开始（EditorModel.init 单点）：登
+    /// 记本篇 fid 集为驻留兴趣；共享缓存已驻
+    /// 留的同键图即时收编入驻留层（否则其驻
+    /// 留仍随共享缓存逐出漂移、整集保证留
+    /// 洞）；其余图随 prefetch/面加载的解析
+    /// 汇合点回填（见 notePinned）。
+    static func pinSessionBegin(
+        token: ObjectIdentifier,
+        fileIds: [String]) {
+        let keys = Set(fileIds.map {
+            cacheKey(ImageSourceKey(
+                fileId: $0, urlString: nil),
+                     maxPixel: blockMaxPixel)
+        })
+        pinLock.lock()
+        pinInterest[token] = keys
+        for k in keys {
+            pinOwners[k, default: []].insert(token)
+            pinSettled.remove(k)
+        }
+        pinLock.unlock()
+        for k in keys {
+            if let img = cache.object(forKey: k) {
+                let cost = Int(img.size.width
+                    * img.size.height
+                    * img.scale * img.scale * 4)
+                notePinned(cacheKey: k, image: img,
+                           cost: cost)
+            }
+        }
+        installPinObserver()
+        DiagLog.shared.log(.info,
+            "IMG pin begin n=\(keys.count)")
+    }
+
+    /// 会话结束（EditorModel.deinit 单点）：
+    /// 摘本会话兴趣；无属主残留的键其驻留图
+    /// 即摘（成本回账）。
+    static func pinSessionEnd(
+        token: ObjectIdentifier) {
+        pinLock.lock()
+        let keys = pinInterest.removeValue(
+            forKey: token) ?? []
+        for k in keys {
+            pinOwners[k]?.remove(token)
+            if pinOwners[k]?.isEmpty == true {
+                pinOwners.removeValue(forKey: k)
+                if let c = pinCostByKey
+                    .removeValue(forKey: k) {
+                    pinTotalCost -= c
+                }
+                pinImages.removeValue(forKey: k)
+            }
+        }
+        let held = pinImages.count
+        let mb = pinTotalCost / (1024 * 1024)
+        pinLock.unlock()
+        DiagLog.shared.log(.info,
+            "IMG pin end held=\(held) "
+            + "costMB=\(mb)")
+    }
+
+    /// 解析回填（解码/磁盘/光栅三汇合点共用）：
+    /// 键在任一在席会话兴趣内才驻留；成本超
+    /// 限跳过（该 fid 退回共享缓存口径）。回
+    /// 填即唤醒该键的驻留等待者（锁外唤醒，
+    /// 等待回调可再入本层 API）。
+    private static func notePinned(
+        cacheKey ck: NSString, image: UIImage,
+        cost: Int) {
+        pinLock.lock()
+        guard pinOwners[ck] != nil,
+              pinImages[ck] == nil else {
+            pinLock.unlock()
+            return
+        }
+        if pinTotalCost + cost
+            > Int(MediaDecodePolicy
+                .pinCostLimit) {
+            pinLock.unlock()
+            DiagLog.shared.logOnce(
+                "img:pincap:\(ck)", .info,
+                "IMG pin cap key=\(ck)")
+            return
+        }
+        pinImages[ck] = image
+        pinCostByKey[ck] = cost
+        pinTotalCost += cost
+        let waiters = pinWaiters.removeValue(
+            forKey: ck) ?? []
+        pinLock.unlock()
+        for w in waiters { w(image) }
+    }
+
+    /// 键是否「兴趣在位且预热未收口」（面加
+    /// 载的挂等门）：已收编/已出图的不经此门
+    /// （探针先行命中），已收口的不挂等（预
+    /// 热已完、无后续解析会来）。
+    static func pinPending(
+        for key: ImageSourceKey,
+        maxPixel: CGFloat?) -> Bool {
+        let ck = cacheKey(key, maxPixel: maxPixel)
+        pinLock.lock()
+        defer { pinLock.unlock() }
+        return pinOwners[ck] != nil
+            && !pinSettled.contains(ck)
+            && pinImages[ck] == nil
+    }
+
+    /// 挂驻留等待：键已出图即同步回图；已收
+    /// 口即同步回 nil（调用方回落自有异步
+    /// 路）；在途则登记，落定（notePinned 回
+    /// 填或 pinSettle 收口）唤醒恰一次。
+    static func pinWait(
+        for key: ImageSourceKey,
+        maxPixel: CGFloat?,
+        completion: @escaping (UIImage?) -> Void) {
+        let ck = cacheKey(key, maxPixel: maxPixel)
+        pinLock.lock()
+        if let img = pinImages[ck] {
+            pinLock.unlock()
+            completion(img)
+            return
+        }
+        if pinSettled.contains(ck) {
+            pinLock.unlock()
+            completion(nil)
+            return
+        }
+        pinWaiters[ck, default: []]
+            .append(completion)
+        pinLock.unlock()
+    }
+
+    /// 预热收口（prefetch 完成单点）：整集标
+    /// 落定并唤醒残余等待者（已回填的给图、
+    /// 未回填的给 nil 回落）——保证挂等有界
+    /// （预热一完必落定）。
+    static func pinSettle(fileIds: [String]) {
+        var fire: [(UIImage?) -> Void] = []
+        var imgs: [UIImage?] = []
+        pinLock.lock()
+        for fid in fileIds {
+            let ck = cacheKey(ImageSourceKey(
+                fileId: fid, urlString: nil),
+                maxPixel: blockMaxPixel)
+            pinSettled.insert(ck)
+            let ws = pinWaiters.removeValue(
+                forKey: ck) ?? []
+            for w in ws {
+                fire.append(w)
+                imgs.append(pinImages[ck])
+            }
+        }
+        pinLock.unlock()
+        for (i, w) in fire.enumerated() {
+            w(imgs[i])
+        }
+    }
+
+    /// 单键摘除（prime 同 id 重写失效点）：图
+    /// 与成本摘除、兴趣登记不动（新内容解析
+    /// 后自动回填）。
+    private static func pinRemove(
+        cacheKey ck: NSString) {
+        pinLock.lock()
+        if let c = pinCostByKey.removeValue(
+            forKey: ck) {
+            pinTotalCost -= c
+        }
+        pinImages.removeValue(forKey: ck)
+        pinLock.unlock()
+    }
+
+    /// 内存警告整层落（驻留是加速面、非正确
+    /// 性面：落层后各面退回共享缓存/磁盘层口
+    /// 径，兴趣登记保留、后续解析自动回填）。
+    private static func installPinObserver() {
+        pinLock.lock()
+        let done = pinObserverDone
+        if !done { pinObserverDone = true }
+        pinLock.unlock()
+        guard !done else { return }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication
+                .didReceiveMemoryWarningNotification,
+            object: nil, queue: nil) { _ in
+            pinLock.lock()
+            let n = pinImages.count
+            pinImages.removeAll()
+            pinCostByKey.removeAll()
+            pinTotalCost = 0
+            pinLock.unlock()
+            if n > 0 {
+                DiagLog.shared.log(.info,
+                    "IMG pin drop reason=memory "
+                    + "n=\(n)")
+            }
+        }
+    }
+
     /// 在途解码合流（fix_image_first_entry_
     /// flash）：同键解码只许一份在途——封面与
     /// 编辑器面（或预取与面自身加载）同图相遇
@@ -136,6 +391,8 @@ enum MediaDecode {
                 * img.scale * img.scale * 4)
             cache.setObject(img, forKey: ck,
                             cost: cost)
+            notePinned(cacheKey: ck, image: img,
+                       cost: cost)
             // 派生图落盘（fix_editor_image_
             // face_refactor）：解码成果同步呈
             // 磁盘派生层——内存缓存成本上限
@@ -170,8 +427,29 @@ enum MediaDecode {
     static func cachedImage(
         for key: ImageSourceKey, maxPixel: CGFloat?
     ) -> UIImage? {
-        cache.object(forKey: cacheKey(key,
-                                      maxPixel: maxPixel))
+        probeImage(for: key, maxPixel: maxPixel)?
+            .image
+    }
+
+    /// 两层探针（fix_img_skeleton_audit）：会
+    /// 话驻留层先行、共享解码缓存次之——命中
+    /// 来源随图返回（loader 记 IMG present 的
+    /// via 判读面）。驻留命中 = 在席篇整集保
+    /// 证（不随共享缓存逐出漂移）；缓存命中 =
+    /// 跨篇漫游的尽力驻留。未命中恒走异步路
+    /// （与旧探针分工不变）。
+    static func probeImage(
+        for key: ImageSourceKey, maxPixel: CGFloat?
+    ) -> (image: UIImage, viaPin: Bool)? {
+        let ck = cacheKey(key, maxPixel: maxPixel)
+        pinLock.lock()
+        let pinned = pinImages[ck]
+        pinLock.unlock()
+        if let pinned { return (pinned, true) }
+        if let hit = cache.object(forKey: ck) {
+            return (hit, false)
+        }
+        return nil
     }
 
     /// 背景视觉派生物（feat_bg_blur_adaptive_
@@ -452,6 +730,11 @@ enum MediaDecode {
         // 现层自有光栅路），失效两摘仍先行。
         cache.removeObject(forKey: cacheKey(
             key, maxPixel: blockMaxPixel))
+        // 驻留层同摘（fix_img_skeleton_
+        // audit）：同 id 换内容后旧图不得以驻
+        // 留身份继续供面（与共享缓存同点失效）。
+        pinRemove(cacheKey: cacheKey(
+            key, maxPixel: blockMaxPixel))
         // 背景派生物同摘（feat_bg_blur_
         // adaptive_veil）：同 id 换内容后旧模
         // 糊图/旧亮度不得残留供新背景。
@@ -551,6 +834,11 @@ enum MediaDecode {
         group.notify(
             queue: DispatchQueue.global(
                 qos: .utility)) {
+            // 驻留收口（fix_img_skeleton_
+            // audit）：整集（含当初已驻留、未
+            // 入 pending 的）标落定、残余等待
+            // 者在此必落定——挂等有界单点。
+            pinSettle(fileIds: ordered)
             DiagLog.shared.log(.info,
                 "IMG prefetch done "
                 + "n=\(counter.value)/"
@@ -570,8 +858,12 @@ enum MediaDecode {
         let cost = Int(img.size.width
             * img.size.height
             * img.scale * img.scale * 4)
-        cache.setObject(img, forKey: cacheKey(
-            key, maxPixel: maxPixel), cost: cost)
+        let ck = cacheKey(key,
+                          maxPixel: maxPixel)
+        cache.setObject(img, forKey: ck,
+                        cost: cost)
+        notePinned(cacheKey: ck, image: img,
+                   cost: cost)
         // SVG 光栅产物同享派生落盘（fix_
         // editor_image_face_refactor）：光栅
         // 一趟数百 ms、跨开篇重走即闪——落
@@ -614,11 +906,14 @@ enum MediaDecode {
             * got.image.size.height
             * got.image.scale * got.image.scale
             * 4)
+        let ck = cacheKey(key,
+                          maxPixel: maxPixel)
         cache.setObject(
             got.image,
-            forKey: cacheKey(key,
-                             maxPixel: maxPixel),
+            forKey: ck,
             cost: cost)
+        notePinned(cacheKey: ck, image: got.image,
+                   cost: cost)
         DiagLog.shared.log(.info,
             "IMG disk hit \(key.diagTag) "
             + "ms=\(ms)")
@@ -632,6 +927,16 @@ enum MediaDecode {
     /// 件；呈现/加载路径永不调用。
     static func evictAllDecoded() {
         cache.removeAllObjects()
+        // 驻留图同清（fix_img_skeleton_
+        // audit）：本钩子的条件构造义 = 内存
+        // 层全冷，驻留层同属内存层；兴趣登记
+        // 是会话事实、不在此清（会话自有
+        // begin/end 收口）。
+        pinLock.lock()
+        pinImages.removeAll()
+        pinCostByKey.removeAll()
+        pinTotalCost = 0
+        pinLock.unlock()
     }
 
     /// 解码本体（用户 2026-11-26 裁定补 GIF 播
@@ -1088,6 +1393,19 @@ final class ImageLoader: ObservableObject {
     /// Cache 键读此值作机制判读（重进备忘首帧
     /// 即图面的证据面，不靠时序猜）。
     private(set) var viaCache = false
+    /// 本轮出图的解析层（fix_img_skeleton_
+    /// audit 呈现判读面）：pin（会话驻留）/
+    /// cache（共享解码缓存）/ disk（磁盘派生
+    /// 层）/ raw（附件原始解码）/ url（远端）/
+    /// svg（光栅路）/ none（未出图）。注册面
+    /// via 键 + IMG present 行同读此值——「挂
+    /// 载→出图」的层与耗时自此逐面可判，不
+    /// 再靠 evict/load 行反推。
+    private(set) var resolvedVia = "none"
+    /// 本轮是否在 load 调用内同步出图（同步
+    /// 直达 = 占位零可见帧的机制键，注册面
+    /// sync 键读此）。
+    private(set) var syncDirect = false
 
     func load(block: BlockState, library: Library,
               maxPixel: CGFloat? = nil) {
@@ -1155,12 +1473,17 @@ final class ImageLoader: ObservableObject {
         // 命中才走下方既有异步路（冷载/远端/
         // 缺失语义全不变）。
         viaCache = false
+        syncDirect = false
+        resolvedVia = "none"
         if key.hasSource,
-           let hit = MediaDecode.cachedImage(
+           let probe = MediaDecode.probeImage(
             for: key, maxPixel: maxPixel) {
-            image = hit
+            image = probe.image
             failed = false
             viaCache = true
+            syncDirect = true
+            resolvedVia = probe.viaPin
+                ? "pin" : "cache"
             DiagLog.shared.logOnce(
                 "img:cachehit", .info,
                 "IMG cachehit（解码缓存同步直达，"
@@ -1173,6 +1496,14 @@ final class ImageLoader: ObservableObject {
             DiagLog.shared.logOnce(
                 "img:hit:" + key.diagTag, .info,
                 "IMG hit \(key.diagTag)")
+            // 呈现判读行（fix_img_skeleton_
+            // audit）：同步直达 = 挂载同拍出图、
+            // 占位零帧，ms 恒 0、sync 恒 1；与
+            // deliver 侧异步行同式，逐面成对判
+            // 读（哪层供图、等了多久）。
+            DiagLog.shared.log(.info,
+                "IMG present \(key.diagTag) "
+                + "via=\(resolvedVia) ms=0 sync=1")
             if decision == .reload {
                 DiagLog.shared.log(.info,
                     "IMG reload cache \(key.diagTag)")
@@ -1180,37 +1511,45 @@ final class ImageLoader: ObservableObject {
             return
         }
         if let fid = fileId {
-            DispatchQueue.global(qos: .userInitiated).async {
-                // 磁盘派生先行（fix_editor_
-                // image_face_refactor）：内存探
-                // 针未命中时先读派生图（数百 KB
-                // JPEG 直解、回填内存缓存），
-                // 命中即 deliver——免原始字节
-                // FFI 读回（2.3–4.4MB）+ 全尺寸
-                // 缩略解码全程。未命中走旧原始
-                // 路（publish 嗅探/解码/失败语
-                // 义全不变，解码汇合点自带落盘
-                // 钩子、下次即有派生图）。
-                if let disk = MediaDecode.diskImage(
-                    for: key, maxPixel: maxPixel) {
-                    self.decodeMs = disk.ms
-                    self.loadBytes = disk.bytes
-                    self.deliver(
-                        disk.image, isSvg: false,
-                        failNote: "图片加载失败 "
-                            + "fid=\(fid) bytes=0",
-                        serial: serial, key: key,
-                        isReload: decision == .reload)
-                    return
+            // 会话驻留挂等（fix_img_skeleton_
+            // audit）：本 fid 在席会话兴趣内且
+            // 预热未收口时，不另起磁盘读——挂
+            // 驻留落定、与预热共用同一份解析。
+            // 进场首批面与预热同拍起跑的竞态
+            // 由此收敛为确定性：出图恒经驻留
+            // 层（via=pin）；预热收口未回填
+            // （解析失败）才回落自有异步路。
+            if MediaDecode.pinPending(
+                for: key, maxPixel: maxPixel) {
+                MediaDecode.pinWait(
+                    for: key, maxPixel: maxPixel
+                ) { [weak self] img in
+                    guard let self else { return }
+                    if let img {
+                        self.decodeMs = 0
+                        self.loadBytes = 0
+                        self.deliver(
+                            img, isSvg: false,
+                            failNote: "图片加载失败 "
+                                + "fid=\(fid) bytes=0",
+                            serial: serial, key: key,
+                            isReload: decision
+                                == .reload,
+                            via: "pin")
+                    } else {
+                        self.startAsyncFid(
+                            fid, library: library,
+                            maxPixel: maxPixel,
+                            serial: serial, key: key,
+                            decision: decision)
+                    }
                 }
-                let data = library.attachmentData(fid)
-                self.publish(
-                    data: data,
-                    failNote: "图片加载失败 fid=\(fid) "
-                        + "bytes=\(data.count)",
-                    serial: serial, key: key,
-                    isReload: decision == .reload)
+                return
             }
+            startAsyncFid(fid, library: library,
+                          maxPixel: maxPixel,
+                          serial: serial, key: key,
+                          decision: decision)
         } else if let s = urlString, let url = URL(string: s) {
             URLSession.shared.dataTask(with: url) { data, _, _ in
                 self.publish(
@@ -1240,13 +1579,54 @@ final class ImageLoader: ObservableObject {
     /// 口；旧 decodeImage 直调已整体退役）。发
     /// 布与失败行沿用既有形态，SVG 失败行加
     /// fmt=svg 标记与光栅图失败分开判读。
+    /// 附件 fid 异步解析路（load 的 fid 支本
+    /// 体、驻留挂等回落支共用单点）：磁盘派生
+    /// 先行（fix_editor_image_face_refactor）
+    /// ——内存探针未命中时先读派生图（数百 KB
+    /// JPEG 直解、回填内存缓存），命中即
+    /// deliver，免原始字节 FFI 读回（2.3–
+    /// 4.4MB）+ 全尺寸缩略解码全程；未命中走
+    /// 原始路（publish 嗅探/解码/失败语义全
+    /// 不变，解码汇合点自带落盘钩子、下次即
+    /// 有派生图）。
+    private func startAsyncFid(
+        _ fid: String, library: Library,
+        maxPixel: CGFloat?, serial: Int,
+        key: ImageSourceKey,
+        decision: ImageLoadDecision) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            if let disk = MediaDecode.diskImage(
+                for: key, maxPixel: maxPixel) {
+                self.decodeMs = disk.ms
+                self.loadBytes = disk.bytes
+                self.deliver(
+                    disk.image, isSvg: false,
+                    failNote: "图片加载失败 "
+                        + "fid=\(fid) bytes=0",
+                    serial: serial, key: key,
+                    isReload: decision == .reload,
+                    via: "disk")
+                return
+            }
+            let data = library.attachmentData(fid)
+            self.publish(
+                data: data,
+                failNote: "图片加载失败 fid=\(fid) "
+                    + "bytes=\(data.count)",
+                serial: serial, key: key,
+                isReload: decision == .reload)
+        }
+    }
+
     private func publish(data: Data?, failNote: String,
                          serial: Int, key: ImageSourceKey,
                          isReload: Bool) {
         guard let data else {
             deliver(nil, isSvg: false, failNote: failNote,
                     serial: serial, key: key,
-                    isReload: isReload)
+                    isReload: isReload,
+                    via: key.fileId != nil
+                        ? "raw" : "url")
             return
         }
         loadBytes = data.count
@@ -1265,7 +1645,8 @@ final class ImageLoader: ObservableObject {
                 self?.deliver(img, isSvg: true,
                               failNote: failNote,
                               serial: serial, key: key,
-                              isReload: isReload)
+                              isReload: isReload,
+                              via: "svg")
             }
         } else {
             // 解码段计时（fix_image_first_entry_
@@ -1283,21 +1664,38 @@ final class ImageLoader: ObservableObject {
                     isSvg: false,
                     failNote: failNote,
                     serial: serial, key: key,
-                    isReload: isReload)
+                    isReload: isReload,
+                    via: key.fileId != nil
+                        ? "raw" : "url")
         }
     }
 
     private func deliver(_ img: UIImage?, isSvg: Bool,
                          failNote: String,
                          serial: Int, key: ImageSourceKey,
-                         isReload: Bool) {
+                         isReload: Bool,
+                         via: String) {
         let work = {
+            // imgMain 桶（fix_home_scroll_perf 量
+            // 测）：图片送达在主线程的占用（赋值 +
+            // 触发的视图更新同步段）入桶。
+            let deliverT0 = CFAbsoluteTimeGetCurrent()
+            defer {
+                ScrollPerfBuckets.add(
+                    "imgMain",
+                    seconds: CFAbsoluteTimeGetCurrent()
+                        - deliverT0)
+            }
             // 代际守卫（主线程单点）：呈新键后旧
             // 键的在途结果（含 SVG 异步光栅路）到
             // 此已过期，直接弃、不覆新图不记行。
             guard serial == self.loadSerial else { return }
             self.image = img
             self.failed = img == nil
+            // 解析层落账（fix_img_skeleton_
+            // audit）：只在代际守卫内写——过期结
+            // 果不污染现行轮的判读面。
+            self.resolvedVia = via
             if img != nil, isReload {
                 DiagLog.shared.log(.info,
                     "IMG reload ok \(key.diagTag)")
@@ -1315,6 +1713,14 @@ final class ImageLoader: ObservableObject {
                     "IMG load ok \(key.diagTag) "
                     + "ms=\(ms) dec=\(self.decodeMs) "
                     + "bytes=\(self.loadBytes)")
+                // 呈现判读行（fix_img_skeleton_
+                // audit）：异步出图的层与总耗时
+                // ——占位可见窗 ≈ ms（挂载同拍起
+                // 算），与同步路的 ms=0 sync=1 行
+                // 成对，逐面判「闪没闪、等哪层」。
+                DiagLog.shared.log(.info,
+                    "IMG present \(key.diagTag) "
+                    + "via=\(via) ms=\(ms) sync=0")
             }
             // 加载失败结果侧记行（批 C）：附件缺
             // 失/坏图不再只有空白占位无痕。

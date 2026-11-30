@@ -518,6 +518,14 @@ enum UITestFixtureKind {
     /// 编辑→预览迁移与公式终态。无附件（公式
     /// 图为进程内快照、不落附件库）。
     case math
+    /// 大图集篇（EDT-67，fix_img_skeleton_
+    /// audit）：12 张 2048×1536 纯色图分布在
+    /// 图块/图文卡/画廊/图文行全图面——整集
+    /// 解码成本约 151MB 构造性溢出共享解码
+    /// 缓存 96MB 上限，会话驻留层（在席篇整
+    /// 集保证）是唯一能全集直达的机制，本篇
+    /// 即其判读台。
+    case mediaBig
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -548,6 +556,45 @@ enum UITestFixtureTemplate {
     ]
     static let mediaTones = ["ff0000", "00ff00",
                              "0000ff"]
+
+    /// 大图集篇图源（EDT-67）：12 fid、12 色
+    /// 互异（tone 逐 fid 可判）；图面 2048×
+    /// 1536 → 块桶解码成本 12.6MB/张、整集
+    /// 约 151MB > 共享缓存 96MB 上限（构造
+    /// 溢出量）；字节由驱动 setup 落库。
+    static let bigFids: [String] =
+        (0..<12).map { "att-uitest-b\($0)" }
+    static let bigColors: [(Int, Int, Int)] = [
+        (255, 0, 0), (0, 255, 0), (0, 0, 255),
+        (255, 255, 0), (255, 0, 255),
+        (0, 255, 255), (255, 128, 0),
+        (128, 0, 255), (0, 128, 255),
+        (128, 255, 0), (255, 0, 128),
+        (0, 255, 128),
+    ]
+    static var bigTones: [String] {
+        bigColors.map {
+            String(format: "%02x%02x%02x",
+                   $0.0, $0.1, $0.2)
+        }
+    }
+    static func bigPNG(_ r: Int, _ g: Int,
+                       _ b: Int) -> Data? {
+        let size = CGSize(width: 2048,
+                          height: 1536)
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        let img = UIGraphicsImageRenderer(
+            size: size, format: fmt).image { _ in
+            UIColor(red: CGFloat(r) / 255,
+                    green: CGFloat(g) / 255,
+                    blue: CGFloat(b) / 255,
+                    alpha: 1).setFill()
+            UIRectFill(CGRect(origin: .zero,
+                              size: size))
+        }
+        return img.pngData()
+    }
 
     /// 纯色 PNG 夹具图（默认 8x8 足够 tone 判
     /// 读；背景景 bg_apply_instant 传显式尺寸
@@ -722,6 +769,34 @@ enum UITestFixtureTemplate {
                 node("paragraph",
                      text: "自检填充 \($0)")
             }
+        case .mediaBig:
+            nodes = [
+                node("paragraph", text: "自检段落甲"),
+                node("image",
+                     attrs: ["fileId": bigFids[0]]),
+                node("image",
+                     attrs: ["fileId": bigFids[1]]),
+                node("imgTextCard", text: "自检图文甲",
+                     attrs: ["fileId": bigFids[2]]),
+                node("gallery",
+                     attrs: ["items":
+                        bigFids[3...6].map {
+                            ["fileId": $0]
+                        }]),
+                node("image",
+                     attrs: ["fileId": bigFids[7]]),
+                node("imageTextRow",
+                     text: "自检图文行",
+                     attrs: ["fileId": bigFids[8]]),
+                node("imgTextCard", text: "自检图文乙",
+                     attrs: ["fileId": bigFids[9]]),
+                node("gallery",
+                     attrs: ["items":
+                        bigFids[10...11].map {
+                            ["fileId": $0]
+                        }]),
+                node("paragraph", text: "自检段落乙"),
+            ]
         }
         let blocks = nodes.map { BlockState(node: $0) }
         var byType: [String: String] = [:]
@@ -1043,6 +1118,31 @@ final class UITestDriver {
                 steps: UITestScenarioImageReentry
                     .steps),
             UITestScenarioDef(
+                name: "image_bigset_pin_direct",
+                fixture: .mediaBig,
+                grades: grades(
+                    "EDT-67（fix_img_skeleton_"
+                    + "audit）：12 图大集（整集解"
+                    + "码约 151MB、溢出共享缓存 "
+                    + "96MB 上限）开篇——会话驻留"
+                    + "层整集保证以呈现层同点探针"
+                    + "（MediaDecode.cachedImage、"
+                    + "探针先驻留后共享缓存）全集"
+                    + "判读：温相（首进解析落定后）"
+                    + "12/12 驻留 + 关篇重进后注册"
+                    + "面经驻留/缓存同步直达（via "
+                    + "∈ pin/cache）+ tone 判身"
+                    + "份；逐出相（整表逐出后重进）"
+                    + "磁盘层逐 fid 服务 + 落定后"
+                    + "驻留回填全集，注册面 + Diag "
+                    + "窗口 proven；首帧像素呈现"
+                    + "（骨架可见帧数）不在证据面"
+                    + "——机制键锁直达路径、可见帧"
+                    + "由真机装机格（IMG present "
+                    + "行）终判。"),
+                steps: UITestScenarioBigsetPin
+                    .steps),
+            UITestScenarioDef(
                 name: "image_area_tap_matrix",
                 fixture: .tapMatrix,
                 grades: grades(
@@ -1300,6 +1400,25 @@ final class UITestDriver {
                     UITestFixtureTemplate.mediaColors) {
                     guard let png =
                         UITestFixtureTemplate.solidPNG(
+                            rgb.0, rgb.1, rgb.2)
+                    else { continue }
+                    let okPut = library.putAttachment(
+                        fid, png, name: fid + ".png")
+                    DiagLog.shared.log(.info,
+                        "UITEST fixture media "
+                        + "fid=\(fid) "
+                        + "put=\(okPut ? 1 : 0)")
+                }
+            }
+            // 大图集夹具（EDT-67）：12 张大图同
+            // 路落库（图面 2048×1536、整集解码
+            // 成本溢出共享缓存上限，见夹具注）。
+            if def.fixture == .mediaBig {
+                for (fid, rgb) in zip(
+                    UITestFixtureTemplate.bigFids,
+                    UITestFixtureTemplate.bigColors) {
+                    guard let png =
+                        UITestFixtureTemplate.bigPNG(
                             rgb.0, rgb.1, rgb.2)
                     else { continue }
                     let okPut = library.putAttachment(
@@ -8699,6 +8818,256 @@ enum UITestScenarioImageReentry {
                     "red/green",
                     "block=\(bTone ?? "none") "
                     + "itc=\(iTone ?? "none")"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+}
+
+// ── image_bigset_pin_direct（EDT-67，fix_img_
+// skeleton_audit）──
+// 大图集篇（12 图、整集解码约 151MB 溢出共享
+// 解码缓存 96MB 上限——旧机制下整集驻留物理
+// 不可能、探针必缺数 fid，此景旧码必红）。三
+// 相：① 温相——首进解析落定后呈现层同点探针
+// （MediaDecode.cachedImage，探针先驻留层后
+// 共享缓存，与 loader 首帧咨询同点）全集 12/
+// 12 在位 = 会话驻留整集保证的直接判读；② 重
+// 进相——关篇重进后图块/图文卡两面出图经驻
+// 留/缓存两层之一供图（注册面 via ∈ pin/
+// cache）+ tone 判身份（面在转场前预构建落
+// 定、挂等共用预热解析，via 不落 disk/raw
+// 即首帧直达机制成立）；③ 逐出相——整表逐
+// 出（内存全冷、兴趣登记为会话事实不随逐出
+// 清）后重进：磁盘层逐 fid 服务（窗口内 IMG
+// disk hit 全集）+ 落定后探针回填全集（驻留
+// 层自愈）。画廊瓦惰性物化不在注册面判读内
+// （未滚动不注册），其 fid 的驻留由探针全集
+// 判读覆盖——探针与呈现同点、非旁路。
+enum UITestScenarioBigsetPin {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func faceState(
+        _ id: String, _ instance: String,
+        _ key: String) -> String? {
+        UITestRegistry.shared.entry(
+            id: id, instance: instance)?
+            .state[key]?()
+    }
+
+    /// 呈现层同点探针的全集在位数。
+    static func probeCount() -> Int {
+        UITestFixtureTemplate.bigFids.filter {
+            MediaDecode.cachedImage(
+                for: ImageSourceKey(
+                    fileId: $0, urlString: nil),
+                maxPixel: MediaDecode
+                    .blockMaxPixel) != nil
+        }.count
+    }
+
+    static func blockIds(
+        _ ctx: UITestRunContext
+    ) -> (img: String, itc: String)? {
+        guard let ed = UITestShared
+                .seatedEditor(ctx),
+              let img = ed.blocks.first(where: {
+                  $0.type == "image"
+                      && $0.fileId != nil
+              }),
+              let itc = ed.blocks.first(where: {
+                  $0.type == "imgTextCard"
+              })
+        else { return nil }
+        return (img.id, itc.id)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            warmStep(),
+            UITestShared.closeStep(),
+            UITestShared.openStep(),
+            reentryStep(),
+            evictStep(),
+            UITestShared.closeStep(),
+            UITestShared.openStep(),
+            diskStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 温相：首进解析落定（图块面出图 + 探针
+    /// 全集）——驻留整集保证判读点。
+    static func warmStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "bigset warm pin residency") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let ids = blockIds(ctx) else {
+                out.ok = false
+                out.note = "fixture blocks missing"
+                done(out)
+                return
+            }
+            ctx.store["bigsetImgId"] = ids.img
+            ctx.store["bigsetItcId"] = ids.itc
+            ctx.poll(timeoutMs: 15000) {
+                probeCount() == 12
+                    && faceState("image.block",
+                                 ids.img, "hasImage")
+                        == "true"
+            } done: { ok in
+                out.assertions.append(a(
+                    "warm_all_resident", ok,
+                    "probe 12/12 + block hasImage",
+                    "probe=\(probeCount())/12"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 重进相：两面出图 + via 机制键（驻留/
+    /// 缓存两层之一）+ tone 身份 + 探针全集
+    /// 仍在位。
+    static func reentryStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "reentry via pin direct") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store[
+                    "bigsetImgId"] as? String,
+                  let itcId = ctx.store[
+                    "bigsetItcId"] as? String
+            else {
+                out.ok = false
+                out.note = "warm ids missing"
+                done(out)
+                return
+            }
+            ctx.poll(timeoutMs: 8000) {
+                faceState("image.block", imgId,
+                          "hasImage") == "true"
+                    && faceState("image.imgtext",
+                                 itcId, "hasImage")
+                        == "true"
+                    && probeCount() == 12
+            } done: { ok in
+                out.assertions.append(a(
+                    "reentry_images_ready", ok,
+                    "both hasImage + probe 12/12",
+                    "probe=\(probeCount())/12"))
+                for (name, fid2, inst, toneIdx)
+                    in [("block", "image.block",
+                         imgId, 0),
+                        ("itc", "image.imgtext",
+                         itcId, 2)] {
+                    let via = faceState(
+                        fid2, inst, "via")
+                    out.assertions.append(a(
+                        "reentry_\(name)_via",
+                        via == "pin"
+                            || via == "cache",
+                        "via in {pin, cache}",
+                        via ?? "none"))
+                    let tone = faceState(
+                        fid2, inst, "tone")
+                    out.assertions.append(a(
+                        "reentry_\(name)_tone",
+                        tone
+                            == UITestFixtureTemplate
+                                .bigTones[toneIdx],
+                        UITestFixtureTemplate
+                            .bigTones[toneIdx],
+                        tone ?? "none"))
+                }
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 逐出相构造：记窗口起点 + 整表逐出 +
+    /// 探针全集归零（内存全冷条件成立）。
+    static func evictStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "evict all decoded") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            ctx.store["bigsetMark"] =
+                Date().timeIntervalSince1970
+            MediaDecode.evictAllDecoded()
+            let n = probeCount()
+            out.assertions.append(a(
+                "memory_cleared", n == 0,
+                "probe 0/12", "probe=\(n)/12"))
+            out.ok = out.assertions
+                .allSatisfy { $0.pass }
+            done(out)
+        }
+    }
+
+    /// 磁盘相：重进后逐 fid 磁盘层服务（窗口
+    /// 内 IMG disk hit 全集）+ 两面出图 +
+    /// 落定后探针回填全集（驻留自愈）。
+    static func diskStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "reentry via disk + repin") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store[
+                    "bigsetImgId"] as? String,
+                  let itcId = ctx.store[
+                    "bigsetItcId"] as? String,
+                  let mark = ctx.store[
+                    "bigsetMark"] as? TimeInterval
+            else {
+                out.ok = false
+                out.note = "disk phase state missing"
+                done(out)
+                return
+            }
+            ctx.poll(timeoutMs: 10000) {
+                faceState("image.block", imgId,
+                          "hasImage") == "true"
+                    && faceState("image.imgtext",
+                                 itcId, "hasImage")
+                        == "true"
+                    && probeCount() == 12
+            } done: { ok in
+                out.assertions.append(a(
+                    "disk_repinned_all", ok,
+                    "both hasImage + probe 12/12",
+                    "probe=\(probeCount())/12"))
+                let window = DiagLog.shared.today
+                    .filter { $0.ts >= mark }
+                for fid in UITestFixtureTemplate
+                    .bigFids {
+                    let hit = window.contains {
+                        $0.text.contains(
+                            "IMG disk hit fid="
+                            + fid)
+                    }
+                    out.assertions.append(a(
+                        "disk_hit_" + fid, hit,
+                        "IMG disk hit fid=" + fid,
+                        hit ? "present" : "absent"))
+                }
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
