@@ -804,7 +804,7 @@ struct PermissionsView: View {
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 6) {
                 Text(Lang.t(kind.titleKey))
-                    .font(.system(size: f16, weight: .bold))
+                    .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 if showsNote(kind, status) {
                     Text(Lang.t(kind.noteKey))

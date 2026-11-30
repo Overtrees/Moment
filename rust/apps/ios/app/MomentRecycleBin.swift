@@ -159,7 +159,7 @@ struct RecycleBinView: View {
                 Text(Lang.t(all
                     ? "recycle.deselect_all"
                     : "recycle.select_all"))
-                    .font(.system(size: f14,
+                    .font(FontFactory.font(size: f14,
                                   weight: .bold))
                     .foregroundStyle(T.textMain)
                     .padding(.horizontal, 16)
@@ -206,7 +206,7 @@ struct RecycleBinView: View {
     /// glassControl pill），编辑/确认两钮共用。
     private func headerIcon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: f17, weight: .bold))
+            .font(FontFactory.font(size: f17, weight: .bold))
             .foregroundStyle(T.textMain)
             .frame(width: 46, height: 46)
             .glassControl(radius: Radius.pill)
@@ -255,7 +255,7 @@ struct RecycleBinView: View {
         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: f14, weight: .bold))
+                .font(FontFactory.font(size: f14, weight: .bold))
                 .foregroundStyle(
                     enabled ? tint : T.textSecondary)
                 .padding(.horizontal, 18)
@@ -443,7 +443,7 @@ struct RecycleBinView: View {
                     }
                 VStack(spacing: 0) {
                     Text(Lang.t("recycle.purge_batch_title"))
-                        .font(.system(size: f18,
+                        .font(FontFactory.font(size: f18,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(Lang.tf("recycle.purge_batch_msg",
@@ -468,7 +468,7 @@ struct RecycleBinView: View {
                             exitSelecting()
                         } label: {
                             Text(Lang.t("recycle.purge"))
-                                .font(.system(
+                                .font(FontFactory.font(
                                     size: f14,
                                     weight: .bold))
                                 .foregroundStyle(T.onAccent)
@@ -484,7 +484,7 @@ struct RecycleBinView: View {
                             ui.confirmPurgeBatch = false
                         } label: {
                             Text(Lang.t("action.cancel"))
-                                .font(.system(
+                                .font(FontFactory.font(
                                     size: f14,
                                     weight: .bold))
                                 .foregroundStyle(T.textMain)

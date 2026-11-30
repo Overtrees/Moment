@@ -30,7 +30,7 @@ struct CompactTitle: View {
             // ——用户实报的图片页标题异形（排查 #2 只
             // 对了「无截断」一半、漏了 nowrap 一半）。
             .lineLimit(1)
-            .font(.system(size: f17, weight: .bold))
+            .font(FontFactory.font(size: f17, weight: .bold))
             .tracking(-0.3)
             .foregroundStyle(T.textMain)
             .padding(.horizontal, 16)
@@ -76,7 +76,7 @@ struct ChromeView<Content: View>: View {
                 } else {
                     Button(action: onBack) {
                         Image(systemName: Icons.chevronLeft)
-                            .font(.system(size: f17, weight: .bold))
+                            .font(FontFactory.font(size: f17, weight: .bold))
                             .foregroundStyle(T.textMain)
                             .frame(width: 46, height: 46)
                             .glassControl(radius: Radius.pill)
@@ -120,7 +120,7 @@ struct SectionHeader: View {
     }
     var body: some View {
         Text(text)
-            .font(.system(size: f14, weight: .bold))
+            .font(FontFactory.font(size: f14, weight: .bold))
             .foregroundStyle(tint)
             .tracking(0.3)
             // 组头大写（S8）：Web .section-header 带
@@ -203,7 +203,7 @@ struct SetRow: View {
                 // .item-meta margin-top 2 合成。
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
-                        .font(.system(size: f16, weight: .bold))
+                        .font(FontFactory.font(size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     if let meta {
                         // meta 色（C2）：Web .item-meta
@@ -281,7 +281,7 @@ struct BackupRow: View {
                 // margin-bottom 6）。
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
-                        .font(.system(size: f16, weight: .bold))
+                        .font(FontFactory.font(size: f16, weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(desc)
                         .font(FontFactory.font(size: f13, weight: .regular))
@@ -563,7 +563,7 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         HStack {
                             Text(Lang.t("settings.version"))
-                                .font(.system(size: f16, weight: .bold))
+                                .font(FontFactory.font(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
                             Text("0.9.90")
@@ -575,7 +575,7 @@ struct SettingsView: View {
                         rowDivider
                         HStack {
                             Text(Lang.t("settings.contact"))
-                                .font(.system(size: f16, weight: .bold))
+                                .font(FontFactory.font(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
                             Text("overcanopies@gmail.com")
@@ -878,7 +878,7 @@ struct BackupView: View {
                             // 标题 18/700、卡 radius 30、
                             // padding 18。
                             Text(Lang.t("backup.hero_title"))
-                                .font(.system(size: f18, weight: .bold))
+                                .font(FontFactory.font(size: f18, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             // 描述（M2）：分隔点在 Web 为
                             // 独立 span opacity 0.3，分段
@@ -1163,7 +1163,7 @@ struct BackupView: View {
                     Text(isExport
                         ? Lang.t("backup.export_title")
                         : Lang.t("backup.import_title"))
-                        .font(.system(size: f18,
+                        .font(FontFactory.font(size: f18,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(isExport
@@ -1245,7 +1245,7 @@ struct BackupView: View {
                                 // 按钮字（M3）：Web
                                 // .backup-btn 14/650 →
                                 // 14/600 定案口径。
-                                .font(.system(
+                                .font(FontFactory.font(
                                     size: f14,
                                     weight: .bold))
                                 .foregroundStyle(T.onAccent)
@@ -1270,7 +1270,7 @@ struct BackupView: View {
                             ui.confirmImport = false
                         } label: {
                             Text(Lang.t("action.cancel"))
-                                .font(.system(
+                                .font(FontFactory.font(
                                     size: f14,
                                     weight: .bold))
                                 .foregroundStyle(T.textMain)
@@ -1338,7 +1338,7 @@ struct BackupView: View {
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 1) {
                 Text(opMessage(op))
-                    .font(.system(size: f14, weight: .bold))
+                    .font(FontFactory.font(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(opSub(op))
                     .font(FontFactory.font(size: f12, weight: .regular))
@@ -1351,7 +1351,7 @@ struct BackupView: View {
             Text(op.kind == "export"
                 ? Lang.t("backup.kind_export")
                 : Lang.t("backup.kind_restore"))
-                .font(.system(size: f9, weight: .bold))
+                .font(FontFactory.font(size: f9, weight: .bold))
                 .textCase(.uppercase)
                 .foregroundStyle(T.textSecondary)
                 .padding(.horizontal, 6)
@@ -1431,7 +1431,7 @@ struct GesturesView: View {
                             VStack(alignment: .leading,
                                    spacing: 6) {
                                 Text(row.1)
-                                    .font(.system(
+                                    .font(FontFactory.font(
                                         size: f14, weight: .bold))
                                     .lineSpacing(5.6)
                                     .foregroundStyle(T.textMain)
@@ -1774,7 +1774,7 @@ struct WeatherView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Text(Lang.t(titleKey))
-                    .font(.system(size: f16, weight: .bold))
+                    .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Spacer()
                 Text(showSaved
@@ -1949,7 +1949,7 @@ struct LanguageView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.system(size: f16, weight: .bold))
+                    .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(sub)
                     .font(FontFactory.font(size: f12, weight: .regular))

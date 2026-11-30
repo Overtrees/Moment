@@ -279,11 +279,11 @@ struct ErrBadgeOverlay: View {
                         } label: {
                             HStack(spacing: 2) {
                                 Text("!")
-                                    .font(.system(size: f12, weight: .bold))
+                                    .font(FontFactory.font(size: f12, weight: .bold))
                                 Text(badge.entries.count > 99
                                     ? "99+"
                                     : "\(badge.entries.count)")
-                                    .font(.system(
+                                    .font(FontFactory.font(
                                         size: f10,
                                         weight: .bold))
                             }
@@ -324,7 +324,7 @@ struct ErrBadgeOverlay: View {
                 Text(badge.hasError
                      ? Lang.t("errbadge.title_error")
                      : Lang.t("errbadge.title_warn"))
-                    .font(.system(size: f13, weight: .bold))
+                    .font(FontFactory.font(size: f13, weight: .bold))
                     // ERROR 标题色 = --color-danger-
                     // light（J2-F29）；徽章底与条目图标
                     // 仍用 dangerBright，不随此改。
@@ -366,7 +366,7 @@ struct ErrBadgeOverlay: View {
                                 // eb-entry-msg 同口径）。
                                 Text(String(
                                     e.message.prefix(120)))
-                                    .font(.system(size: f12, weight: .bold))
+                                    .font(FontFactory.font(size: f12, weight: .bold))
                                     .foregroundStyle(
                                         T.textMain)
                                 // meta 行（Web eb-

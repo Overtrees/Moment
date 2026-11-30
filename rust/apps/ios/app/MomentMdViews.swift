@@ -1058,17 +1058,17 @@ struct MdCalloutView: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: icon)
-                        .font(.system(size: f18,
+                        .font(FontFactory.font(size: f18,
                                       weight: .bold))
                         .foregroundStyle(
                             T.calloutAccent(style))
                     Text(title)
-                        .font(.system(size: f15, weight: .bold))
+                        .font(FontFactory.font(size: f15, weight: .bold))
                         .foregroundStyle(T.textMain)
                     if folding != nil {
                         Spacer()
                         Image(systemName: Icons.chevronDown)
-                            .font(.system(size: f11, weight: .bold))
+                            .font(FontFactory.font(size: f11, weight: .bold))
                             .foregroundStyle(
                                 T.calloutAccent(style))
                             .rotationEffect(.degrees(

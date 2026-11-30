@@ -338,13 +338,38 @@ enum FontFactory {
     /// 算），本处只收口字重构造——UIFont 构造仍
     /// 经 baseFont 全应用单点、经 CTFont 桥入
     /// SwiftUI Font（Font 的 CTFont 入口为系统
-    /// 桥接正路）。
+    /// 桥接正路）。mono 形（refactor_bold_single_
+    /// source）：SwiftUI .system(design:
+    /// .monospaced) 的等值面即 monospacedSystem-
+    /// Font，等宽粗体消费点（桥指纹行）经此形参
+    /// 同走单点，不另立构造。
     static func font(size: CGFloat,
-                     weight: UIFont.Weight) -> Font {
+                     weight: UIFont.Weight,
+                     mono: Bool = false) -> Font {
         Font(baseFont(
             size: size,
-            weight: effectiveWeight(weight, style: .body))
+            weight: effectiveWeight(weight, style: .body),
+            mono: mono)
             as CTFont)
+    }
+
+    /// 既有字体取粗体变体（refactor_bold_single_
+    /// source）：descriptor 加 weight trait 的构
+    /// 造全应用只此一处——原 Marks 高亮 run 在消
+    /// 费方直造（UIFont.Weight.bold 字面散落），
+    /// 构造逐字迁入本点、消费方改调；入参字体本
+    /// 身的字号/其余 descriptor 属性逐值保留。
+    static func boldVariant(of font: UIFont) -> UIFont {
+        let fd = font.fontDescriptor
+            .addingAttributes([
+                .traits: [
+                    UIFontDescriptor.TraitKey
+                        .weight:
+                        UIFont.Weight.bold,
+                ],
+            ])
+        return UIFont(descriptor: fd,
+                      size: font.pointSize)
     }
 
     /// 随系统缩放的 UIFont：基准字号经 UIFont-
