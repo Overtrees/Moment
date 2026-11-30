@@ -771,6 +771,18 @@ enum UITestFixtureTemplate {
                 node("paragraph",
                      text: "**自检粗体** 与 ==自检高亮=="),
                 node("paragraph", text: "自检普通段落"),
+                // 自动闭合格（feat_delim_autoclose）：
+                // 已闭合对行内/块级、未闭合行内/块
+                // 级四格 + 不触发对照三格（定界符
+                // 外/代码段内/门控不过），文本互不
+                // 重复、按原文逐字定位。
+                node("paragraph", text: "$x+y$"),
+                node("paragraph", text: "$$a+b$$"),
+                node("paragraph", text: "$x+y"),
+                node("paragraph", text: "$$a+b"),
+                node("paragraph", text: "价 $a$ 后"),
+                node("paragraph", text: "码 `$a$` 尾"),
+                node("paragraph", text: "$a b$"),
             ] + (1...3).map {
                 node("paragraph",
                      text: "自检填充 \($0)")
@@ -3326,6 +3338,7 @@ enum UITestScenarioMathRender {
             gated(controlStep()),
             gated(doneStep()),
             gated(enterStep()),
+            gated(autocloseStep()),
             gated(reentryStep()),
             UITestShared.closeStep(),
         ]
@@ -3616,6 +3629,198 @@ enum UITestScenarioMathRender {
                     }
                 }
             }
+        }
+    }
+
+    /// 自动闭合格（feat_delim_autoclose）：
+    /// 七格逐格入编辑 → 以指定光标位经
+    /// splitBlock 漏斗回车（shouldChangeTextIn
+    /// 同体）→ 判两块文本（补闭/重开逐字）+
+    /// Diag 裁定行（kind / skip reason）+ 正
+    /// 格首块回预览与公式终态。格表与分析器本
+    /// 地用例表（25 格）同源场景子集。
+    static func autocloseStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "autoclose: enter inside "
+                + "delimiters") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx) else {
+                out.ok = false
+                out.note = "no seated fixture editor"
+                done(out)
+                return
+            }
+            struct Cell {
+                let name: String
+                let text: String
+                let caret: Int
+                let wantBefore: String
+                let wantAfter: String
+                let diag: String
+                let math: String?
+                let display: Bool
+            }
+            let cells: [Cell] = [
+                Cell(name: "ac_inline_pair",
+                     text: "$x+y$", caret: 2,
+                     wantBefore: "$x$",
+                     wantAfter: "$+y$",
+                     diag: "kind=pair",
+                     math: "x=ready", display: true),
+                Cell(name: "ac_display_pair",
+                     text: "$$a+b$$", caret: 3,
+                     wantBefore: "$$a$$",
+                     wantAfter: "$$+b$$",
+                     diag: "kind=pair",
+                     math: "a=display", display: false),
+                Cell(name: "ac_inline_open",
+                     text: "$x+y", caret: 2,
+                     wantBefore: "$x$",
+                     wantAfter: "$+y$",
+                     diag: "kind=open",
+                     math: "x=ready", display: true),
+                Cell(name: "ac_display_open",
+                     text: "$$a+b", caret: 3,
+                     wantBefore: "$$a$$",
+                     wantAfter: "$$+b$$",
+                     diag: "kind=open",
+                     math: "a=display", display: false),
+                Cell(name: "nt_outside",
+                     text: "价 $a$ 后", caret: 7,
+                     wantBefore: "价 $a$ 后",
+                     wantAfter: "",
+                     diag: "skip reason=outside",
+                     math: nil, display: false),
+                Cell(name: "nt_code",
+                     text: "码 `$a$` 尾", caret: 4,
+                     wantBefore: "码 `$a",
+                     wantAfter: "$` 尾",
+                     diag: "skip reason=code",
+                     math: nil, display: false),
+                Cell(name: "nt_gate",
+                     text: "$a b$", caret: 2,
+                     wantBefore: "$a",
+                     wantAfter: " b$",
+                     diag: "skip reason=gate",
+                     math: nil, display: false),
+            ]
+            func runCell(_ i: Int) {
+                if i >= cells.count {
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                    return
+                }
+                let cell = cells[i]
+                guard let block = ed.blocks.first(
+                        where: {
+                            $0.type == "paragraph"
+                                && $0.text == cell.text
+                        }),
+                      let row = rowEntry(block.id)
+                else {
+                    out.ok = false
+                    out.note = "autoclose block "
+                        + "missing: \(cell.name)"
+                    done(out)
+                    return
+                }
+                let bid = block.id
+                row.actions["beginMdEdit"]?(nil)
+                waitRow(ctx, bid, "branch",
+                        "editing") { ok, act in
+                    out.assertions.append(a(
+                        "\(cell.name)_editing", ok,
+                        "editing", act ?? "none"))
+                    let chars = Array(cell.text)
+                    let before = NSAttributedString(
+                        string: String(
+                            chars[0..<cell.caret]))
+                    let after = NSAttributedString(
+                        string: String(
+                            chars[cell.caret...]))
+                    ed.splitBlock(
+                        block, before: before,
+                        after: after)
+                    guard let idx = ed.blocks
+                            .firstIndex(
+                                where: { $0.id == bid }),
+                          idx + 1 < ed.blocks.count
+                    else {
+                        out.ok = false
+                        out.note = "autoclose split "
+                            + "made no block: "
+                            + cell.name
+                        done(out)
+                        return
+                    }
+                    let b1 = ed.blocks[idx]
+                    let b2 = ed.blocks[idx + 1]
+                    out.assertions.append(a(
+                        "\(cell.name)_before_text",
+                        b1.text == cell.wantBefore,
+                        cell.wantBefore, b1.text))
+                    out.assertions.append(a(
+                        "\(cell.name)_after_text",
+                        b2.text == cell.wantAfter,
+                        cell.wantAfter, b2.text))
+                    ctx.waitDiag(
+                        pattern: "EDIT delim "
+                            + "autoclose \(bid) "
+                            + cell.diag,
+                        timeoutMs: 5000) { lines in
+                        out.assertions.append(a(
+                            "\(cell.name)_diag",
+                            !lines.isEmpty,
+                            "EDIT delim autoclose "
+                                + cell.diag + " x1",
+                            lines.first?.text
+                                ?? "none"))
+                        guard let math = cell.math
+                        else {
+                            runCell(i + 1)
+                            return
+                        }
+                        waitRow(ctx, bid, "branch",
+                                "preview") {
+                            ok2, act2 in
+                            out.assertions.append(a(
+                                "\(cell.name)_preview",
+                                ok2, "preview",
+                                act2 ?? "none"))
+                            waitRow(ctx, bid, "math",
+                                    math) {
+                                ok3, act3 in
+                                out.assertions.append(a(
+                                    "\(cell.name)_math",
+                                    ok3, math,
+                                    act3 ?? "none"))
+                                if cell.display {
+                                    waitRow(ctx, bid,
+                                            "display",
+                                            "attach:1") {
+                                        ok4, act4 in
+                                        out.assertions
+                                            .append(a(
+                                            "\(cell.name)"
+                                                + "_display",
+                                            ok4,
+                                            "attach:1",
+                                            act4
+                                                ?? "none"))
+                                        runCell(i + 1)
+                                    }
+                                } else {
+                                    runCell(i + 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            runCell(0)
         }
     }
 

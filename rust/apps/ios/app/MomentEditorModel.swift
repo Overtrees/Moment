@@ -2253,6 +2253,40 @@ final class EditorModel: ObservableObject {
     func splitBlock(_ b: BlockState,
                     before: NSAttributedString,
                     after: NSAttributedString) {
+        var before = before
+        var after = after
+        // 定界符内回车自动闭合（feat_delim_
+        // autoclose，原生增强、Web 无同面）：段
+        // 落块拆分前在单点裁定——光标在公式段内
+        // 侧/未闭合开定界符后时先补闭合/重开再
+        // 拆，两块公式各自成立；裁定与调整皆纯
+        // 函数（MomentDelimClose），本处只落
+        // Diag 与串替换。pushHistory 在调整后
+        // 单点压栈——补定界符与拆块同属一步撤
+        // 销（撤销一步可回）。非段落块（待办/
+        // 引用等 MD 不入判据者）不经此面。
+        if b.type == "paragraph" {
+            let full = before.string + after.string
+            let verdict = DelimAutoclose.evaluate(
+                text: full,
+                caret: before.string.unicodeScalars
+                    .count)
+            if let plan = verdict.plan {
+                let adjusted = DelimAutoclose.apply(
+                    plan, before: before, after: after)
+                before = adjusted.0
+                after = adjusted.1
+                DiagLog.shared.log(.info,
+                    "EDIT delim autoclose \(b.id) "
+                    + "kind=\(plan.kind) "
+                    + "delim=\(plan.delim)")
+            } else if full.contains("$"),
+                      let reason = verdict.reason {
+                DiagLog.shared.log(.info,
+                    "EDIT delim autoclose \(b.id) "
+                    + "skip reason=\(reason)")
+            }
+        }
         pushHistory()
         let base = Marks.baseFont(for: b)
         b.runs = Marks.runs(from: before, base: base)
