@@ -24058,3 +24058,56 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183])"; else echo "FAIL"; exit 1; fi
+echo "[184] 诊断覆盖两缺口补齐（feat_diag_gaps_fill：覆盖普查 §四-6/§四-7 登记项，用户 2026-11-30 21:37 批准「都做」——① 天气呈现：WEATHER 记行全链齐但首页天气块当前状态（loading/ok/failed 与数据新旧）无面键 → home.view 增 weather/weatherStale/weatherFail 三键（派生单点 WeatherService.presentState/presentStale/lastFailReason，只报状态不报内容）+ WEATHER present 迁移记行（终局落点签名去重、失败带 reason）；② 视频块呈现：VIDEO 记行齐但块呈现（封面/播放态）无判读位、blockRow branch 只代其半 → editor.blockRow 增 video 键（VideoPresentRegistry 只由活承载 VideoBlockView 登记/注销、读时从活 holder 派生 poster/ready/playing/buffering/failed/nosource，EditorModel.videoSurfaceState 单点）+ VIDEO present 呈现记行（URL/附件两备源点）；两面同步登记 DiagCoverage 清单（home/editor readout + weather/video anchors），与 [181] DC181 普查双向对账成对——摘实存键 DC181 红、摘清单声明本组红；组号合流定号 [184]（本线自编 [182] 按合流序顺延）、锁值/判据一字不动）"
+# DG184-1 天气面三键实存（home.view state 字面
+# + WeatherService 派生单点）。
+if [ "$(grep -c '"weather": { weather.presentState }' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c '"weatherStale": {' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c '"weatherFail": {' "$HOMEF")" = 1 ] \
+   && [ "$(grep -c 'var presentState: String' "$WEATHER")" = 1 ] \
+   && [ "$(grep -c 'var presentStale: Bool?' "$WEATHER")" = 1 ] \
+   && [ "$(grep -c 'private(set) var lastFailReason' "$WEATHER")" = 1 ]; then
+  ok "DG184-1 天气呈现三键在位（home.view#weather/#weatherStale/#weatherFail + 服务派生单点）"
+else
+  bad "DG184-1 天气呈现判读位漂移（weather=$(grep -c '"weather":' "$HOMEF") stale=$(grep -c '"weatherStale":' "$HOMEF") fail=$(grep -c '"weatherFail":' "$HOMEF") svc=$(grep -c 'var presentState' "$WEATHER"))"
+fi
+# DG184-2 天气呈现记行（WEATHER present 两字面
+# + 清单锚登记恰一）。
+if [ "$(grep -c 'WEATHER present state=' "$WEATHER")" = 2 ] \
+   && [ "$(grep -c '"WEATHER present"' "$DCOV")" = 1 ]; then
+  ok "DG184-2 WEATHER present 迁移记行（failed 带 reason/余态两字面 + 清单锚）"
+else
+  bad "DG184-2 WEATHER present 记行漂移（lit=$(grep -c 'WEATHER present state=' "$WEATHER") cov=$(grep -c '"WEATHER present"' "$DCOV"))"
+fi
+# DG184-3 视频面键实存（blockRow state 字面 +
+# EditorModel 派生单点 + 注册表登记/注销）。
+if [ "$(grep -c '"video": {' "$EVIEW")" = 1 ] \
+   && [ "$(grep -c 'func videoSurfaceState' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'final class VideoPresentRegistry' "$VIDEO")" = 1 ] \
+   && [ "$(grep -c 'VideoPresentRegistry.shared.register' "$VIDEO")" = 1 ] \
+   && [ "$(grep -c 'VideoPresentRegistry.shared.remove' "$VIDEO")" = 1 ]; then
+  ok "DG184-3 视频呈现键在位（editor.blockRow#video + 注册表登记/注销 + 派生单点）"
+else
+  bad "DG184-3 视频呈现判读位漂移（key=$(grep -c '"video": {' "$EVIEW") derive=$(grep -c 'func videoSurfaceState' "$EMODEL") reg=$(grep -c 'final class VideoPresentRegistry' "$VIDEO"))"
+fi
+# DG184-4 视频呈现记行（VIDEO present 两备源点
+# + 清单锚登记恰一）。
+if [ "$(grep -c 'VIDEO present key=' "$VIDEO")" = 2 ] \
+   && [ "$(grep -c '"VIDEO present"' "$DCOV")" = 1 ]; then
+  ok "DG184-4 VIDEO present 呈现记行（URL/附件两点 + 清单锚）"
+else
+  bad "DG184-4 VIDEO present 记行漂移（lit=$(grep -c 'VIDEO present key=' "$VIDEO") cov=$(grep -c '"VIDEO present"' "$DCOV"))"
+fi
+# DG184-5 清单登记（四判读键声明各恰一——与
+# DC181-2 的「声明 ⇒ 实存」反向成对：摘声明
+# 本组红、摘实存键 DC181 红）。
+if [ "$(grep -c '"home.view#weather"' "$DCOV")" = 1 ] \
+   && [ "$(grep -c '"home.view#weatherStale"' "$DCOV")" = 1 ] \
+   && [ "$(grep -c '"home.view#weatherFail"' "$DCOV")" = 1 ] \
+   && [ "$(grep -c '"editor.blockRow#video"' "$DCOV")" = 1 ]; then
+  ok "DG184-5 两面判读键清单登记齐备（home 三键 + blockRow video 键各恰一）"
+else
+  bad "DG184-5 判读键清单登记漂移（w=$(grep -c '"home.view#weather"' "$DCOV") ws=$(grep -c '"home.view#weatherStale"' "$DCOV") wf=$(grep -c '"home.view#weatherFail"' "$DCOV") v=$(grep -c '"editor.blockRow#video"' "$DCOV"))"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184])"; else echo "FAIL"; exit 1; fi

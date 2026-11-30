@@ -1236,6 +1236,25 @@ final class EditorModel: ObservableObject {
         return "-"
     }
 
+    /// 行面 video 判读（diag_gaps_fill，
+    /// editor.blockRow 的 video 状态源）：视频
+    /// 块活承载的呈现态（VideoPresentRegistry，
+    /// 只由 VideoBlockView 登记/注销、读时从活
+    /// holder 派生 poster/ready/playing/
+    /// buffering/failed/nosource）。非视频块与
+    /// 无活承载（未挂载）回 "-"，与 math/
+    /// display 键同口径；与 VIDEO prepare/
+    /// present 记行成对区分「备源成」与「呈
+    /// 现达」。
+    func videoSurfaceState(for block: BlockState)
+        -> String {
+        guard block.type == "video" else {
+            return "-"
+        }
+        return VideoPresentRegistry.shared.state(
+            blockId: block.id) ?? "-"
+    }
+
     private static func mdCollectMathPairs(
         _ node: Any,
         into out: inout [(tex: String, display: Bool)]) {

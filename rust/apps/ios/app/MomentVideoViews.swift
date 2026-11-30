@@ -36,6 +36,85 @@ final class VideoHolder: ObservableObject {
     var itemObservation: NSKeyValueObservation?
 }
 
+/// 视频呈现判读面注册表（diag_gaps_fill）：块
+/// id → 活承载的 VideoHolder（弱持）。只由
+/// VideoBlockView 在 onAppear/onDisappear 登
+/// 记/注销；行面 video 键读时从活 holder 派生
+/// 呈现态（封面/就绪/播放/缓冲/失败/无源）——
+/// prepare 记行证备源、本注册表证活承载的实
+/// 际呈现，与 IMG present/MdDisplayRegistry
+/// 同构（判读面与呈现面分开、读态不改态）。
+final class VideoPresentRegistry {
+    static let shared = VideoPresentRegistry()
+
+    private final class WeakHolder {
+        weak var holder: VideoHolder?
+        init(_ h: VideoHolder) { holder = h }
+    }
+    private var byBlock: [String:
+        [ObjectIdentifier: WeakHolder]] = [:]
+
+    func register(blockId: String,
+                  holder: VideoHolder) {
+        byBlock[blockId, default: [:]][
+            ObjectIdentifier(holder)] =
+            WeakHolder(holder)
+    }
+
+    func remove(blockId: String,
+                holder: VideoHolder) {
+        byBlock[blockId]?.removeValue(
+            forKey: ObjectIdentifier(holder))
+    }
+
+    /// 块的活承载呈现态；无活承载回 nil。多
+    /// 承载（同块多面）按进阶优先序收敛一值：
+    /// failed > playing > buffering > ready >
+    /// poster > nosource。
+    func state(blockId: String) -> String? {
+        guard let m = byBlock[blockId]
+        else { return nil }
+        var best: String?
+        var bestRank = Int.max
+        for w in m.values {
+            guard let h = w.holder else { continue }
+            let s = Self.derive(h)
+            let r = Self.rank(s)
+            if r < bestRank {
+                bestRank = r
+                best = s
+            }
+        }
+        return best
+    }
+
+    private static func derive(
+        _ h: VideoHolder) -> String {
+        if h.failed { return "failed" }
+        if h.noSource { return "nosource" }
+        guard let p = h.player else {
+            return "poster"
+        }
+        switch p.timeControlStatus {
+        case .playing: return "playing"
+        case .waitingToPlayAtSpecifiedRate:
+            return "buffering"
+        default: return "ready"
+        }
+    }
+
+    private static func rank(_ s: String) -> Int {
+        switch s {
+        case "failed": return 0
+        case "playing": return 1
+        case "buffering": return 2
+        case "ready": return 3
+        case "poster": return 4
+        default: return 5
+        }
+    }
+}
+
 /// 内嵌播放器面（本工具链 AVKit 的 SwiftUI VideoPlayer
 /// 不可见，改用 AVPlayerViewController 承载，与 Web
 /// <video controls> 等价）。
@@ -136,7 +215,18 @@ struct VideoBlockView: View {
                     }
             }
         }
-        .onAppear { prepare() }
+        .onAppear {
+            prepare()
+            // 呈现判读面登记（diag_gaps_fill）：
+            // 活承载在位即入册、离场注销，行面
+            // video 键据此读实态。
+            VideoPresentRegistry.shared.register(
+                blockId: block.id, holder: holder)
+        }
+        .onDisappear {
+            VideoPresentRegistry.shared.remove(
+                blockId: block.id, holder: holder)
+        }
         // 源键变化重备（fix_image_card_load）：
         // 与图片面同病根治——块视图不重建时靠钩
         // 子再呈 prepare，键控在 prepare 内单点。
@@ -186,6 +276,12 @@ struct VideoBlockView: View {
             }
             let item = AVPlayerItem(url: u)
             holder.player = AVPlayer(playerItem: item)
+            // 呈现环记行（diag_gaps_fill）：播
+            // 放器就绪入面一行，与 prepare 行成
+            // 对（备源 → 呈现），行面 video 键
+            // 证活承载实态。
+            DiagLog.shared.log(.info,
+                "VIDEO present key=\(key)")
             watchItem(item, key: key)
             resolveAspect(asset: AVURLAsset(url: u),
                           key: key)
@@ -249,6 +345,10 @@ struct VideoBlockView: View {
                     let item = AVPlayerItem(url: url)
                     holder.player = AVPlayer(
                         playerItem: item)
+                    // 呈现环记行（diag_gaps_
+                    // fill）：同 URL 源口径。
+                    DiagLog.shared.log(.info,
+                        "VIDEO present key=\(key)")
                     watchItem(item, key: key)
                     resolveAspect(
                         asset: AVURLAsset(url: url),
