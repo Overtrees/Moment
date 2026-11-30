@@ -1128,6 +1128,22 @@ struct MdCalloutView: View {
 /// 复（0.9.88 真机定罪）；空白在作业内重拍（绘
 /// 制等待递增、至多 3 次），终败 reason=blank
 /// 落红色原码——ready ⟹ 有墨，构造保证。
+/// 捕获层二修（fix_math_capture_device）：
+/// 0.9.90 真机三跑同指纹——诚实层活（空白检
+/// 出/重试/终败带 reason），但新承载（窗底层
+/// alpha 0）下 fresh 捕获零 ready、快照恒无
+/// 墨。整机制再修三件：① 承载改挂根视图图层
+/// 树底层 + alpha 恒 1（与可见内容同一合成
+/// 树、被应用内容整幅覆住；两旧形态不在可见
+/// 合成树内、WebKit 不产绘制帧为 inferred 主
+/// 因，探针三格真机分判）；② 单次尝试内捕获
+/// 面级联（快照原矩形 → 快照整幅裁切 →
+/// drawHierarchy），每面过双口径墨门（绘制
+/// 口径 + 原始字节直读口径，分歧记
+/// inkdiverge 行——计数器假阴性与图空白从此
+/// 分形）；③ 承载事实/脱树补挂记行 + 专设探
+/// 针 MathCaptureProbe（场景 math_capture_
+/// probe 驱动，三承载 × 三面逐格账面）。
 /// 失败 = FFI 空串或量测/快照失败 → 调用方回
 /// 退红色原码（.math-source）。
 /// 判读面（fix_math_render_chain）：请求/就绪/
@@ -1233,6 +1249,8 @@ final class MathImageStore: NSObject, ObservableObject,
         currentKey = job.key
         currentTex = job.tex
         let wv = ensureWebView()
+        ensureHosted()
+        logHostFactsOnce()
         wv.overrideUserInterfaceStyle = job.dark
             ? .dark : .light
         wv.loadHTMLString(Self.html(ml, size: job.size),
@@ -1261,26 +1279,77 @@ final class MathImageStore: NSObject, ObservableObject,
         wv.backgroundColor = .clear
         wv.scrollView.isScrollEnabled = false
         wv.navigationDelegate = self
-        // 在窗内承载（fix_math_display_link 改
-        // 判）：旧形态移出可视区（-4000,-4000）
-        // ——窗口外图层可被合成器整层剔除、永不
-        // 绘制，快照恒空白。现置关键窗口底层、
-        // alpha 0 且禁交互：图层在窗内正常绘制、
-        // 视觉与命中均无感，不入任何页面层级。
-        wv.alpha = 0
         wv.isUserInteractionEnabled = false
-        let scenes = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-        let win = scenes.flatMap { $0.windows }
-            .first(where: { $0.isKeyWindow })
-            ?? scenes.flatMap { $0.windows }.first
-        win?.insertSubview(wv, at: 0)
+        // 承载入树（fix_math_capture_device）：
+        // 挂关键窗口根视图底层、alpha 恒 1、禁
+        // 交互——与可见内容同一图层树（块公式
+        // 的可见 webview 同树、真机 proven 能
+        // 绘），被应用内容整幅覆住、视觉与命中
+        // 均无感。两旧形态（离屏 -4000 / 窗底
+        // 层 alpha 0）真机均产不出墨：不在可见
+        // 合成树内的 WKWebView 不产出绘制帧
+        // （inferred 主因、探针分判）。
+        Self.hostInViewTree(wv)
         webView = wv
         return wv
     }
 
-    private static func html(_ ml: String,
-                             size: CGFloat) -> String {
+    static func keyWindow() -> UIWindow? {
+        let scenes = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap { $0.windows }
+            .first(where: { $0.isKeyWindow })
+            ?? scenes.flatMap { $0.windows }.first
+    }
+
+    /// 入树单点（产品承载与探针 rootAlpha1 格
+    /// 共用）：根视图缺位（启动极早期）回落窗
+    /// 口本体；已在目标宿主则只校 alpha。
+    static func hostInViewTree(_ wv: WKWebView) {
+        guard let win = keyWindow() else { return }
+        let host = win.rootViewController?.view ?? win
+        if wv.superview !== host {
+            wv.removeFromSuperview()
+            host.insertSubview(wv, at: 0)
+        }
+        wv.alpha = 1
+    }
+
+    /// 作业前承载复核：webview 脱树（窗口重建
+    /// /根视图更换）即补挂 + 记行——承载脱树
+    /// 从静默空白变为可判读事件。
+    private func ensureHosted() {
+        guard let wv = webView else { return }
+        if wv.window == nil {
+            DiagLog.shared.log(.warn,
+                "MATH host reattach")
+            Self.hostInViewTree(wv)
+        }
+    }
+
+    /// 承载事实记行（每进程一次）：窗口/关键/
+    /// alpha/入树深度——真机判读「承载是否真
+    /// 在可见合成树」的账面（MATH host 行）。
+    private func logHostFactsOnce() {
+        guard let wv = webView else { return }
+        var depth = 0
+        var v: UIView? = wv.superview
+        while v != nil {
+            depth += 1
+            v = v?.superview
+        }
+        DiagLog.shared.logOnce("math-host-facts",
+            .info,
+            "MATH host win=\(wv.window != nil ? 1 : 0) "
+            + "key=\(wv.window?.isKeyWindow == true ? 1 : 0) "
+            + "alpha=\(wv.alpha) depth=\(depth)")
+    }
+
+    /// 作业 HTML（探针 MathCaptureProbe 共用
+    /// 同一构造——探针与产品同 HTML 才可分判）。
+    static func html(_ ml: String,
+                     size: CGFloat) -> String {
         """
         <meta name="viewport" content="width=device-width, \
         initial-scale=1">
@@ -1294,19 +1363,32 @@ final class MathImageStore: NSObject, ObservableObject,
         """
     }
 
+    /// 量测 JS（产品 didFinish 与探针共用单
+    /// 源）：math 元素矩形 + strut 基线位。
+    static let measureJS = """
+        (() => { const m = document.querySelector('math');
+        const s = document.getElementById('mnstrut');
+        if (!m || !s) return null;
+        const r = m.getBoundingClientRect();
+        const b = s.getBoundingClientRect();
+        return {x: r.x, y: r.y, w: r.width, h: r.height,
+                base: b.top - r.top}; })()
+        """
+
     /// 作业收口单点：终态入缓存 + 记行（ready
-    /// 记尺寸/下沉/墨迹、failed 记 reason）+ 看
-    /// 门狗取消 + version 发布 + 泵下一件。
-    /// reason 只在失败时有意义（ffi 在 pump 内
-    /// 直记、不经本点；measure/snapshot/nav/
+    /// 记尺寸/下沉/墨迹/捕获面、failed 记
+    /// reason）+ 看门狗取消 + version 发布 +
+    /// 泵下一件。reason 只在失败时有意义（ffi
+    /// 在 pump 内直记、不经本点；measure/nav/
     /// timeout/blank 经本点）。ready 只从
-    /// captureAttempt 的墨迹验证点进入（ink>0
+    /// captureSurfaces 的墨迹验证点进入（ink>0
     /// 由该点保证、随行入账）——本点是全仓唯
     /// 一的 ready 写入点（fix_math_display_
-    /// link 验证式收口，断言 MD178 锁）。
+    /// link 验证式收口，断言 MD180 锁）。
     private func finishCurrent(_ entry: Entry?,
                                reason: String = "snapshot",
-                               ink: Int = 0) {
+                               ink: Int = 0,
+                               via: String = "snap") {
         guard let key = currentKey else { return }
         jobWatchdog?.cancel()
         jobWatchdog = nil
@@ -1319,7 +1401,7 @@ final class MathImageStore: NSObject, ObservableObject,
                 + "\(Int(img.size.width))x"
                 + "\(Int(img.size.height)) "
                 + "d=\(String(format: "%.1f", descent)) "
-                + "ink=\(ink)")
+                + "ink=\(ink) via=\(via)")
         case .failed, nil:
             DiagLog.shared.log(.warn,
                 "MATH inline failed '\(tex)' "
@@ -1337,11 +1419,11 @@ final class MathImageStore: NSObject, ObservableObject,
     /// 验证式捕获（fix_math_display_link）：did-
     /// Finish 只保 DOM 就绪、合成绘制未必落图
     /// ——按次等待递增（0.15/0.4/0.9s，作业看
-    /// 门狗 6s 兜底）后快照并计墨；有墨才经
+    /// 门狗 6s 兜底）后捕获并计墨；有墨才经
     /// finishCurrent 入 ready（ink 随行），无墨
     /// 记 blank 行重拍，3 次终败 reason=blank。
-    /// 快照本身失败（img=nil）仍走旧 snapshot
-    /// 失败收口、不入重拍（错误形态不同）。
+    /// 每次尝试内的捕获面级联见 captureSurfaces
+    /// （fix_math_capture_device）。
     private func captureAttempt(_ webView: WKWebView,
                                 key: String,
                                 rect: CGRect,
@@ -1354,39 +1436,177 @@ final class MathImageStore: NSObject, ObservableObject,
             guard let self, self.currentKey == key else {
                 return
             }
-            let cfg = WKSnapshotConfiguration()
-            cfg.rect = rect
-            webView.takeSnapshot(with: cfg) { img, _ in
-                guard self.currentKey == key else { return }
-                guard let img else {
-                    self.finishCurrent(nil)
-                    return
-                }
-                let ink = Self.inkPixels(img)
-                if ink > 0 {
-                    self.finishCurrent(
-                        .ready(img, descent: descent),
-                        ink: ink)
-                } else if attempt < 3 {
-                    DiagLog.shared.log(.warn,
-                        "MATH inline blank "
-                        + "'\(self.currentTex ?? "")' "
-                        + "try=\(attempt)")
-                    self.captureAttempt(
-                        webView, key: key, rect: rect,
-                        descent: descent,
-                        attempt: attempt + 1)
-                } else {
-                    self.finishCurrent(nil, reason: "blank")
-                }
-            }
+            self.captureSurfaces(
+                webView, key: key, rect: rect,
+                descent: descent, attempt: attempt,
+                inks: [:])
         }
     }
 
-    /// 墨迹计数：快照不透明像素数（alpha>16，
-    /// 预乘 RGBA 末通道）。ready 的内容证明单
-    /// 点——无墨图不得入 ready（空白呈现从静
-    /// 默终态变为重拍/可见失败）。
+    /// 捕获面级联（fix_math_capture_device）：
+    /// 单次尝试内依次走三面——① 快照原矩形
+    /// （snap）② 快照整幅后按像素比裁原矩形
+    /// （full：分判矩形坐标口径）③ drawHierarchy
+    /// 强制一轮屏幕更新后绘制（draw：与快照的
+    /// web 进程回图不同源）——每面过双口径墨
+    /// 门，首个有墨面经 finishCurrent 入 ready
+    /// （via= 记面名）；三面皆空才计本次 blank
+    /// （三面墨量入行——真机分判「哪面有墨」的
+    /// 账面），尝试间仍走等待递增。三面中单面
+    /// 失败（img=nil/裁切失败）记 -1 续下一面，
+    /// 不再整单收口（旧形态 snapshot 失败直终
+    /// 败、与空白同形不可分）。
+    private func captureSurfaces(
+        _ webView: WKWebView, key: String,
+        rect: CGRect, descent: CGFloat,
+        attempt: Int, inks: [String: Int]) {
+        guard currentKey == key else { return }
+        var inks = inks
+        let tex = currentTex ?? ""
+        if inks["snap"] == nil {
+            let cfg = WKSnapshotConfiguration()
+            cfg.rect = rect
+            webView.takeSnapshot(with: cfg) {
+                [weak self] img, _ in
+                guard let self,
+                      self.currentKey == key else {
+                    return
+                }
+                if let img {
+                    let v = Self.inkVerdict(img,
+                                            tex: tex)
+                    if v.ink > 0 {
+                        self.finishCurrent(
+                            .ready(img,
+                                   descent: descent),
+                            ink: v.ink, via: "snap")
+                        return
+                    }
+                    inks["snap"] = 0
+                } else {
+                    inks["snap"] = -1
+                }
+                self.captureSurfaces(
+                    webView, key: key, rect: rect,
+                    descent: descent, attempt: attempt,
+                    inks: inks)
+            }
+            return
+        }
+        if inks["full"] == nil {
+            let cfg = WKSnapshotConfiguration()
+            cfg.rect = webView.bounds
+            webView.takeSnapshot(with: cfg) {
+                [weak self] img, _ in
+                guard let self,
+                      self.currentKey == key else {
+                    return
+                }
+                if let img,
+                   let cut = Self.cropToRect(
+                       img, rect: rect,
+                       viewSize: webView.bounds.size) {
+                    let v = Self.inkVerdict(cut,
+                                            tex: tex)
+                    if v.ink > 0 {
+                        self.finishCurrent(
+                            .ready(cut,
+                                   descent: descent),
+                            ink: v.ink, via: "full")
+                        return
+                    }
+                    inks["full"] = 0
+                } else {
+                    inks["full"] = -1
+                }
+                self.captureSurfaces(
+                    webView, key: key, rect: rect,
+                    descent: descent, attempt: attempt,
+                    inks: inks)
+            }
+            return
+        }
+        if inks["draw"] == nil {
+            if let img = Self.drawHierarchyImage(
+                webView, rect: rect) {
+                let v = Self.inkVerdict(img, tex: tex)
+                if v.ink > 0 {
+                    finishCurrent(
+                        .ready(img, descent: descent),
+                        ink: v.ink, via: "draw")
+                    return
+                }
+                inks["draw"] = 0
+            } else {
+                inks["draw"] = -1
+            }
+        }
+        if attempt < 3 {
+            DiagLog.shared.log(.warn,
+                "MATH inline blank '\(tex)' "
+                + "try=\(attempt) "
+                + "snap=\(inks["snap"] ?? -9) "
+                + "full=\(inks["full"] ?? -9) "
+                + "draw=\(inks["draw"] ?? -9)")
+            captureAttempt(
+                webView, key: key, rect: rect,
+                descent: descent, attempt: attempt + 1)
+        } else {
+            finishCurrent(nil, reason: "blank")
+        }
+    }
+
+    /// 整幅快照裁原矩形：像素比 = 整幅图实际
+    /// 像素宽 / 视图点宽（设备倍率自动吸收），
+    /// 裁后以该比为 scale 包回——image.size
+    /// （点）恒 = 原矩形点尺寸，与原矩形快照
+    /// 口径守恒（SvgRaster scale 回填同式）。
+    static func cropToRect(_ img: UIImage,
+                           rect: CGRect,
+                           viewSize: CGSize)
+        -> UIImage? {
+        guard let cg = img.cgImage,
+              viewSize.width > 0 else { return nil }
+        let ratio = CGFloat(cg.width) / viewSize.width
+        let px = CGRect(
+            x: rect.origin.x * ratio,
+            y: rect.origin.y * ratio,
+            width: rect.width * ratio,
+            height: rect.height * ratio)
+        guard let cut = cg.cropping(to: px) else {
+            return nil
+        }
+        return UIImage(cgImage: cut, scale: ratio,
+                       orientation: .up)
+    }
+
+    /// drawHierarchy 面：渲染器内强制一轮屏幕
+    /// 更新后绘制视图层级，原矩形经负偏移落入
+    /// 画布——第三捕获面（与快照面不同源）。
+    static func drawHierarchyImage(
+        _ webView: WKWebView, rect: CGRect)
+        -> UIImage? {
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.opaque = false
+        let renderer = UIGraphicsImageRenderer(
+            size: rect.size, format: fmt)
+        return renderer.image { _ in
+            webView.drawHierarchy(
+                in: CGRect(
+                    x: -rect.origin.x,
+                    y: -rect.origin.y,
+                    width: webView.bounds.width,
+                    height: webView.bounds.height),
+                afterScreenUpdates: true)
+        }
+    }
+
+    /// 墨迹计数（主口径）：快照不透明像素数
+    /// （alpha>16，预乘 RGBA 末通道，经
+    /// CGContext 绘制归一）。ready 的内容证
+    /// 明——无墨图不得入 ready（空白呈现从静
+    /// 默终态变为重拍/可见失败）；判定取双口
+    /// 径 max（inkVerdict），本函数为其一。
     static func inkPixels(_ img: UIImage) -> Int {
         guard let cg = img.cgImage else { return 0 }
         let w = cg.width, h = cg.height
@@ -1411,19 +1631,79 @@ final class MathImageStore: NSObject, ObservableObject,
         return n
     }
 
+    /// alpha 平面直读（第二口径的底座）：直读
+    /// CGImage 数据供给字节、按 alphaInfo 定
+    /// alpha 偏移、按 bytesPerRow 步进——不行
+    /// CGContext 绘制，与主口径实现独立。格
+    /// 式不适用（无 alpha 通道/非 4 字节像素）
+    /// 回 nil。
+    static func alphaPlane(_ cg: CGImage)
+        -> (w: Int, h: Int, px: [UInt8])? {
+        guard let data = cg.dataProvider?.data,
+              let ptr = CFDataGetBytePtr(data) else {
+            return nil
+        }
+        let w = cg.width, h = cg.height
+        guard w > 0, h > 0 else { return nil }
+        let off: Int
+        switch cg.alphaInfo {
+        case .premultipliedLast, .last:
+            off = 3
+        case .premultipliedFirst, .first:
+            off = 0
+        default:
+            return nil
+        }
+        let bpp = cg.bitsPerPixel / 8
+        guard bpp == 4 else { return nil }
+        let bpr = cg.bytesPerRow
+        var px = [UInt8](repeating: 0, count: w * h)
+        for y in 0..<h {
+            let base = y * bpr
+            for x in 0..<w {
+                px[y * w + x] = ptr[base + x * bpp + off]
+            }
+        }
+        return (w, h, px)
+    }
+
+    /// 墨迹计数（第二口径）：alpha 平面直读
+    /// 版，与主口径在同一图上分判「图真空白
+    /// vs 计数器假阴性」。格式不适用回 -1。
+    static func inkPixelsRaw(_ img: UIImage) -> Int {
+        guard let cg = img.cgImage,
+              let plane = alphaPlane(cg) else {
+            return -1
+        }
+        return plane.px.reduce(0) {
+            $0 + ($1 > 16 ? 1 : 0)
+        }
+    }
+
+    /// 双口径判定：门取两口径 max（任一见墨
+    /// 即非空白——空白的定义 = 两口径同零）；
+    /// 零/非零分歧记 inkdiverge 行（计数器假
+    /// 阴性从此有行可判、不再与图空白同形）。
+    /// raw=-1（格式不适用）时以主口径为准、
+    /// 不记分歧。
+    static func inkVerdict(_ img: UIImage,
+                           tex: String)
+        -> (ink: Int, raw: Int) {
+        let a = inkPixels(img)
+        let b = inkPixelsRaw(img)
+        if b >= 0 && (a == 0) != (b == 0) {
+            DiagLog.shared.log(.warn,
+                "MATH inline inkdiverge '\(tex)' "
+                + "ctx=\(a) raw=\(b)")
+        }
+        return (max(a, b >= 0 ? b : 0), b)
+    }
+
     func webView(_ webView: WKWebView,
                  didFinish navigation: WKNavigation!) {
         guard let key = currentKey else { return }
-        let js = """
-        (() => { const m = document.querySelector('math');
-        const s = document.getElementById('mnstrut');
-        if (!m || !s) return null;
-        const r = m.getBoundingClientRect();
-        const b = s.getBoundingClientRect();
-        return {x: r.x, y: r.y, w: r.width, h: r.height,
-                base: b.top - r.top}; })()
-        """
-        webView.evaluateJavaScript(js) { [weak self] res, _ in
+        webView.evaluateJavaScript(Self.measureJS) {
+            [weak self] res, _ in
             guard let self, self.currentKey == key else {
                 return
             }
@@ -1461,6 +1741,384 @@ final class MathImageStore: NSObject, ObservableObject,
                      navigation: WKNavigation!,
                  withError error: Error) {
         finishCurrent(nil, reason: "nav")
+    }
+}
+
+/// 公式捕获真机探针（fix_math_capture_device）：
+/// 场景 math_capture_probe 驱动，与产品库隔离
+/// （独立 webview、用后离树）。同 tex 逐格跑：
+/// 生产格（MathImageStore.entry 本体、场景语
+/// 境内的生产路）+ 三种承载形态（winAlpha0 =
+/// 0.9.90 产品形态：窗底层 alpha 0；rootAlpha1
+/// = 本线新形态：根视图底层 alpha 1；topAlpha1
+/// = 可见对照：窗顶层 alpha 1）× 三个捕获面
+/// （snap 原矩形 / full 整幅 + 裁切，另记整幅
+/// 全图墨量分判矩形口径 / draw drawHierarchy），
+/// 每面双口径计数（绘制口径 + 原始字节直读），
+/// snap 图另出 ASCII 墨图与 PNG 字节数入 Diag
+/// ——「图真空白 vs 计数器假阴性 vs 承载形态
+/// vs 捕获面」的分判从推断变真机账面。普通呈
+/// 现语境由产品 MATH host/ready 行覆盖（主线
+/// 装机后开任意含新公式备忘即同账可读）。
+final class MathCaptureProbe: NSObject,
+    WKNavigationDelegate {
+    struct CellResult {
+        var host: String = ""
+        var snap: Int = -9
+        var full: Int = -9
+        var draw: Int = -9
+    }
+    struct Summary {
+        var tex: String = ""
+        var prodReady: Bool = false
+        var prodInk: Int = 0
+        var cells: [CellResult] = []
+        var anyInk: Bool {
+            cells.contains {
+                $0.snap > 0 || $0.full > 0
+                    || $0.draw > 0
+            }
+        }
+    }
+
+    private static var active: MathCaptureProbe?
+    private var tex = ""
+    private var size: CGFloat = 17
+    private var done: ((Summary) -> Void)?
+    private var summary = Summary()
+    private var cellIndex = 0
+    private var cellWV: WKWebView?
+    private var cellRect = CGRect.zero
+    private var cellSnapImg: UIImage?
+    private var cellInks: [String: Int] = [:]
+
+    private static let hosts: [(String, Int)] = [
+        ("winAlpha0", 0), ("rootAlpha1", 1),
+        ("topAlpha1", 2),
+    ]
+
+    static func run(tex: String, size: CGFloat,
+                    done: @escaping (Summary) -> Void) {
+        DispatchQueue.main.async {
+            let p = MathCaptureProbe()
+            p.tex = tex
+            p.size = size
+            p.done = done
+            p.summary.tex = tex
+            active = p
+            p.runProductionCell()
+        }
+    }
+
+    // 生产格：store 本体请求 + peek 终态轮询
+    // （≤8s，链看门狗 6s 为其内界）。
+    private func runProductionCell() {
+        let store = MathImageStore.shared
+        func stateName(_ e: MathImageStore.Entry?)
+            -> String {
+            switch e {
+            case .ready: return "ready"
+            case .failed: return "failed"
+            case .pending: return "pending"
+            case nil: return "nil"
+            }
+        }
+        let pre = stateName(store.peek(
+            tex: tex, fontSize: size))
+        _ = store.entry(tex: tex, fontSize: size)
+        var waited = 0.0
+        func poll() {
+            switch store.peek(tex: tex,
+                              fontSize: size) {
+            case .ready(let img, _):
+                summary.prodReady = true
+                summary.prodInk =
+                    MathImageStore.inkPixels(img)
+                DiagLog.shared.log(.info,
+                    "MATH probe prod tex='\(tex)' "
+                    + "pre=\(pre) "
+                    + "end=ready "
+                    + "ink=\(summary.prodInk)")
+                runCell()
+            case .failed:
+                DiagLog.shared.log(.warn,
+                    "MATH probe prod tex='\(tex)' "
+                    + "pre=\(pre) end=failed")
+                runCell()
+            default:
+                waited += 0.25
+                if waited >= 8 {
+                    DiagLog.shared.log(.warn,
+                        "MATH probe prod "
+                        + "tex='\(tex)' pre=\(pre) "
+                        + "end=pending-timeout")
+                    runCell()
+                } else {
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.25) {
+                        poll()
+                    }
+                }
+            }
+        }
+        poll()
+    }
+
+    // 因子格：逐承载形态建独立 webview、同
+    // HTML 同 tex 载入、量测后等待 0.4s（产
+    // 品等待梯中值）再逐面捕获。
+    private func runCell() {
+        guard cellIndex < Self.hosts.count else {
+            finishProbe()
+            return
+        }
+        let (name, form) = Self.hosts[cellIndex]
+        summary.cells.append(
+            CellResult(host: name))
+        cellInks = [:]
+        cellSnapImg = nil
+        let ml = renderMathml(tex: tex, display: false)
+        guard !ml.isEmpty else {
+            DiagLog.shared.log(.warn,
+                "MATH probe cell host=\(name) "
+                + "ffi-empty")
+            cellIndex += 1
+            runCell()
+            return
+        }
+        // 探针 webview 以 cellView 命名分域：
+        // winAlpha0 格故意复刻 0.9.90 产品形
+        // 态（alpha 归零），与产品承载的 alpha
+        // 纪律（MC182-2 锁：产品变量的 alpha
+        // 归零赋值零残留）互不相扰。
+        let cellView = WKWebView(frame: CGRect(
+            x: 0, y: 0, width: 900, height: 300))
+        cellView.isOpaque = false
+        cellView.backgroundColor = .clear
+        cellView.scrollView.isScrollEnabled = false
+        cellView.navigationDelegate = self
+        cellView.isUserInteractionEnabled = false
+        switch form {
+        case 0:
+            cellView.alpha = 0
+            MathImageStore.keyWindow()?
+                .insertSubview(cellView, at: 0)
+        case 1:
+            MathImageStore.hostInViewTree(cellView)
+        default:
+            cellView.alpha = 1
+            MathImageStore.keyWindow()?
+                .addSubview(cellView)
+        }
+        cellWV = cellView
+        cellView.loadHTMLString(
+            MathImageStore.html(ml, size: size),
+            baseURL: nil)
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFinish navigation: WKNavigation!) {
+        guard webView === cellWV else { return }
+        webView.evaluateJavaScript(
+            MathImageStore.measureJS) {
+            [weak self] res, _ in
+            guard let self,
+                  self.cellWV === webView else {
+                return
+            }
+            func num(_ d: [String: Any], _ k: String)
+                -> CGFloat? {
+                (d[k] as? NSNumber).map {
+                    CGFloat($0.doubleValue)
+                }
+            }
+            guard let d = res as? [String: Any],
+                  let x = num(d, "x"),
+                  let y = num(d, "y"),
+                  let w = num(d, "w"),
+                  let h = num(d, "h"), w > 0, h > 0
+            else {
+                self.logCellLine(note: "measure-fail")
+                self.nextCell()
+                return
+            }
+            self.cellRect = CGRect(
+                x: x, y: y, width: w, height: h)
+            DispatchQueue.main.asyncAfter(
+                deadline: .now() + 0.4) {
+                [weak self] in
+                guard let self,
+                      self.cellWV === webView else {
+                    return
+                }
+                self.cellSnapRect()
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView,
+                 didFail navigation: WKNavigation!,
+                 withError error: Error) {
+        guard webView === cellWV else { return }
+        logCellLine(note: "nav-fail")
+        nextCell()
+    }
+
+    private func cellSnapRect() {
+        guard let wv = cellWV else { return }
+        let cfg = WKSnapshotConfiguration()
+        cfg.rect = cellRect
+        wv.takeSnapshot(with: cfg) {
+            [weak self] img, _ in
+            guard let self, self.cellWV === wv else {
+                return
+            }
+            if let img {
+                self.cellSnapImg = img
+                self.cellInks["snap"] =
+                    MathImageStore.inkPixels(img)
+                self.cellInks["raw"] =
+                    MathImageStore.inkPixelsRaw(img)
+            } else {
+                self.cellInks["snap"] = -1
+                self.cellInks["raw"] = -1
+            }
+            self.cellSnapFull()
+        }
+    }
+
+    private func cellSnapFull() {
+        guard let wv = cellWV else { return }
+        let cfg = WKSnapshotConfiguration()
+        cfg.rect = wv.bounds
+        wv.takeSnapshot(with: cfg) {
+            [weak self] img, _ in
+            guard let self, self.cellWV === wv else {
+                return
+            }
+            if let img {
+                self.cellInks["fullall"] =
+                    MathImageStore.inkPixels(img)
+                if let cut = MathImageStore
+                    .cropToRect(
+                        img, rect: self.cellRect,
+                        viewSize: wv.bounds.size) {
+                    self.cellInks["full"] =
+                        MathImageStore.inkPixels(cut)
+                } else {
+                    self.cellInks["full"] = -1
+                }
+            } else {
+                self.cellInks["fullall"] = -1
+                self.cellInks["full"] = -1
+            }
+            self.cellDraw()
+        }
+    }
+
+    private func cellDraw() {
+        guard let wv = cellWV else { return }
+        if let img = MathImageStore
+            .drawHierarchyImage(wv, rect: cellRect) {
+            cellInks["draw"] =
+                MathImageStore.inkPixels(img)
+        } else {
+            cellInks["draw"] = -1
+        }
+        logCellLine(note: "")
+        nextCell()
+    }
+
+    private func logCellLine(note: String) {
+        let (name, _) = Self.hosts[cellIndex]
+        let png = cellSnapImg?.pngData()?.count ?? -1
+        let px = cellSnapImg.map {
+            "\($0.cgImage?.width ?? 0)x"
+                + "\($0.cgImage?.height ?? 0)"
+        } ?? "-"
+        DiagLog.shared.log(.info,
+            "MATH probe cell host=\(name) "
+            + "snap=\(cellInks["snap"] ?? -9) "
+            + "raw=\(cellInks["raw"] ?? -9) "
+            + "full=\(cellInks["full"] ?? -9) "
+            + "fullall=\(cellInks["fullall"] ?? -9) "
+            + "draw=\(cellInks["draw"] ?? -9) "
+            + "png=\(png) px=\(px) \(note)")
+        if let img = cellSnapImg {
+            for row in Self.alphaMap(img) {
+                DiagLog.shared.log(.info,
+                    "MATH probe map \(name) |\(row)|")
+            }
+        }
+        if !summary.cells.isEmpty {
+            let i = summary.cells.count - 1
+            summary.cells[i].snap =
+                cellInks["snap"] ?? -9
+            summary.cells[i].full =
+                cellInks["full"] ?? -9
+            summary.cells[i].draw =
+                cellInks["draw"] ?? -9
+        }
+    }
+
+    private func nextCell() {
+        cellWV?.removeFromSuperview()
+        cellWV = nil
+        cellIndex += 1
+        runCell()
+    }
+
+    private func finishProbe() {
+        DiagLog.shared.log(.info,
+            "MATH probe done tex='\(tex)' "
+            + "prod=\(summary.prodReady ? 1 : 0) "
+            + "any=\(summary.anyInk ? 1 : 0)")
+        let d = done
+        done = nil
+        Self.active = nil
+        d?(summary)
+    }
+
+    /// ASCII 墨图：alpha 平面分块（列 ≤36、
+    /// 行按字形宽高比折半），块内任一 alpha
+    /// >16 记 #——桥读 Diag 即可人眼核字形在
+    /// 不在（导出的「人工核看」面）。
+    static func alphaMap(_ img: UIImage) -> [String] {
+        guard let cg = img.cgImage,
+              let plane = MathImageStore
+                .alphaPlane(cg) else {
+            return []
+        }
+        let cols = min(plane.w, 36)
+        guard cols > 0, plane.h > 0 else { return [] }
+        let rows = max(1, min(10, Int(
+            Double(cols) * Double(plane.h)
+                / Double(plane.w) / 2.0)))
+        var out: [String] = []
+        for r in 0..<rows {
+            var line = ""
+            let y0 = r * plane.h / rows
+            let y1 = max(y0 + 1,
+                         (r + 1) * plane.h / rows)
+            for c in 0..<cols {
+                let x0 = c * plane.w / cols
+                let x1 = max(x0 + 1,
+                             (c + 1) * plane.w / cols)
+                var hit = false
+                outer: for y in y0..<min(y1, plane.h) {
+                    for x in x0..<min(x1, plane.w) {
+                        if plane.px[y * plane.w + x]
+                            > 16 {
+                            hit = true
+                            break outer
+                        }
+                    }
+                }
+                line += hit ? "#" : "."
+            }
+            out.append(line)
+        }
+        return out
     }
 }
 
