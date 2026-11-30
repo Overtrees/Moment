@@ -126,5 +126,19 @@ F5/F6、权限页四景、图片 disk hit 等）。
 
 ## 收口附注
 
-（待 tree 冒烟 / 出包 / PAT 推送后补记：冒烟实数、ipa
-大小/md5、推送尖。）
+- **tree 冒烟 ALL GREEN**（2026-11-30，tree 克隆对 release
+  尖 `845a9b03` 实跑 smoke_ios.sh 全量）：cargo test
+  --workspace **301 passed / 0 failed**（tree 复跑实测；
+  冒烟脚本以 pipefail 为门）；verify_ios **993 ✓ / 0 ✗**，
+  组 **[65]–[172] ALL PASS**——[171] BG171 三锁、[172]
+  SH172 四锁与改判锁 BG168-2 / BG169-1 在类型级构建下
+  全绿。
+- **ipa**：12,924,914 B，md5
+  `22fb69fcb0d12ab35e8c6d2a8fa93907`，无 PlugIns；包内
+  实读 0.9.86 / build 113 / com.canopies.moment /
+  MinimumOSVersion 17.0。已落
+  `~/workspace/your_files/Moment-0.9.86.ipa`（拉取后与
+  tree 原文件 md5 逐值一致）。
+- **推送**：本地 main 由 `3a4efad6` 快进至 `845a9b03`
+  并附本收口笔，PAT 通道推送、ls-remote 核远端尖与本地
+  一致。Web 本版未动，生产戳保持 `80fc0c1d6d`。
