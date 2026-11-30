@@ -325,7 +325,7 @@ struct RescueView: View {
 
     /// 动作 1：尝试正常启动（S3/S6）。救援层自身不
     /// 新增任何写；随后走常规 load() 语义（含既有
-    /// 的待删过期真删、空库写种子——那是正常加载
+    /// 的回收集再水化、空库写种子——那是正常加载
     /// 本身的既定行为，非救援写面）。
     private func tryNormal() {
         DiagLog.shared.log(.info,

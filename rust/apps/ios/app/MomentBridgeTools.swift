@@ -1862,8 +1862,9 @@ enum BridgeWriteTools {
         return .success([
             "id": item.id, "targetId": item.id,
             "deletedAtMs": pending.atMs,
-            "undoExpiresAtMs": pending.atMs
-                + Library.undoWindowMs,
+            // 两态模型（feat_recycle_bin）：软删即
+            // 进回收页、无到期——旧「撤销到期时刻」
+            // 返回字段随窗语义退役，不再回。
             "snapshotId": snap,
             "preDocHash": pre,
             // 待删态哈希含 deletedAt 键，与 pre 不同
@@ -1873,10 +1874,12 @@ enum BridgeWriteTools {
         ])
     }
 
-    /// 恢复：只支持待删集中最近一篇（现行
-    /// Library.undoDeletion 口径，方案 §5.5 明示
-    /// 的受限形态）；在册但非最近一篇回
-    /// restore_unsupported，不假成功。
+    /// 恢复：回收集内任意一篇（feat_recycle_bin
+    /// 核心补齐——旧形态只支持最近一篇、非最近回
+    /// 专用「不支持」错误码，该受限形态与错误码
+    /// 随核心 restorePendingDeletion 落地一并退
+    /// 役）；本体走核心恢复单点，与回收页恢复、
+    /// 首页撤销同体。
     static func restoreDeleted(
         _ args: [String: Any], library: Library
     ) -> Result<[String: Any], BridgeToolError> {
@@ -1892,13 +1895,6 @@ enum BridgeWriteTools {
         }
         guard library.pendingDeletions[id] != nil
         else { return .failure(memoNotFound(id)) }
-        guard library.pendingDeletion?.id == id else {
-            return .failure(BridgeToolError(
-                code: "restore_unsupported",
-                message: "only the most recent pending "
-                    + "deletion can be restored; "
-                    + "target is pending but not latest"))
-        }
         let snap: String
         switch BridgeWriteSupport.shared.ensureSnapshot(
             library: library, args: args,
@@ -1907,7 +1903,7 @@ enum BridgeWriteTools {
         case .success(let s): snap = s
         case .failure(let e): return .failure(e)
         }
-        library.undoDeletion()
+        library.restorePendingDeletion(id: id)
         guard library.pendingDeletions[id] == nil,
               let after = library.memos.first(
                 where: { $0.id == id }) else {

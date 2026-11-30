@@ -327,7 +327,7 @@ struct SettingsView: View {
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
         case backup, gestures, language, diag, bridge,
-             weather, permissions
+             weather, permissions, recycle
         var id: String {
             switch self {
             case .backup: return "backup"
@@ -337,6 +337,7 @@ struct SettingsView: View {
             case .bridge: return "bridge"
             case .weather: return "weather"
             case .permissions: return "permissions"
+            case .recycle: return "recycle"
             }
         }
     }
@@ -428,6 +429,19 @@ struct SettingsView: View {
                                meta: freshnessMain,
                                warnSuffix: freshnessWarn) {
                             nav.route = .backup
+                        }
+                        rowDivider
+                        // 回收页行（feat_recycle_bin）：
+                        // 数据区第二行——与备份行语义邻
+                        // 接（数据出库 ↔ 数据删除管
+                        // 理）；meta = 回收集计数，与
+                        // 待删集同源单点派生（集空不
+                        // 显，避免常驻零噪声）。
+                        SetRow(title: Lang.t("recycle.title"),
+                               meta: library.pendingDeletions
+                                   .isEmpty ? nil
+                                   : "\(library.pendingDeletions.count)") {
+                            nav.route = .recycle
                         }
                         rowDivider
                         SetRow(title: Lang.t("settings.diag")) {
@@ -623,6 +637,9 @@ struct SettingsView: View {
                     "openBackup": { _ in
                         nav.route = .backup
                     },
+                    "openRecycle": { _ in
+                        nav.route = .recycle
+                    },
                     "openLanguage": { _ in
                         nav.route = .language
                     },
@@ -675,8 +692,9 @@ struct SettingsView: View {
 
 // 设置二级页单一构造点（0.9.78 组版构建门
 // 改判立、fix_settings_tap_dead 沿用）：目
-// 的地直挂形态的目标页构造收此一处，七页
-// 本体与原 switch 逐项同序同体。
+// 的地直挂形态的目标页构造收此一处，八页
+// 本体与原 switch 逐项同序同体（回收页
+// feat_recycle_bin 加入为第八页）。
 private struct SettingsSubPage: View {
     let sub: SettingsView.Sub
     let library: Library
@@ -685,6 +703,8 @@ private struct SettingsSubPage: View {
         switch sub {
         case .backup:
             BackupView(library: library)
+        case .recycle:
+            RecycleBinView(library: library)
         case .gestures:
             GesturesView()
         case .language:

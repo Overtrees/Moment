@@ -45,6 +45,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -102,6 +103,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -166,6 +168,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -223,6 +226,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -281,6 +285,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -338,6 +343,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -397,6 +403,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -454,6 +461,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -512,6 +520,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -570,6 +579,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -627,6 +637,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -684,6 +695,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -743,6 +755,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -804,6 +817,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -862,6 +876,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -919,6 +934,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -979,6 +995,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1036,6 +1053,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1096,6 +1114,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1156,6 +1175,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1211,6 +1231,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1278,6 +1299,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1333,6 +1355,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1394,6 +1417,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1464,6 +1488,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
@@ -1497,6 +1522,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   -primary-file "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
@@ -1550,6 +1576,66 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomeRows.swift" \
   $COMMON -o "$OUT/pendingdeletion.o"
+# 回收页新文件（feat_recycle_bin：RecycleBinView 设置二级页）：同拆分例，以
+# -primary-file 出一个 .o；其余各遍已把它作次级
+# 输入（跨文件符号可见）。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  -primary-file "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  $COMMON -o "$OUT/recyclebin.o"
 # F-09 一期跨块选区新文件（impl_cross_block_
 # selection_p1：纯核心 MomentXSel + 桥接层
 # MomentXSelBridge）：同拆分例，各以
@@ -1577,6 +1663,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   -primary-file "$HERE/MomentXSel.swift" \
@@ -1634,6 +1721,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -1691,6 +1779,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -1750,6 +1839,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -1809,6 +1899,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -1868,6 +1959,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -1927,6 +2019,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -1986,6 +2079,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2045,6 +2139,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2104,6 +2199,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2163,6 +2259,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2222,6 +2319,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2281,6 +2379,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2340,6 +2439,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2399,6 +2499,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2458,6 +2559,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2517,6 +2619,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2576,6 +2679,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2635,6 +2739,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2696,6 +2801,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2755,6 +2861,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2814,6 +2921,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2871,6 +2979,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2930,6 +3039,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -2988,6 +3098,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -3103,6 +3214,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
@@ -3164,6 +3276,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -3225,6 +3338,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -3286,6 +3400,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -3347,6 +3462,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -3408,6 +3524,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -3469,6 +3586,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPermissions.swift" \
   "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSel.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
@@ -3526,6 +3644,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/svg_raster.o" "$OUT/permissions.o" \
   "$OUT/font_factory.o" "$OUT/undo.o" \
   "$OUT/pendingdeletion.o" \
+  "$OUT/recyclebin.o" \
   "$OUT/xsel.o" "$OUT/xsel_bridge.o" \
   "$OUT/imageload.o" \
   "$OUT/imageface.o" \

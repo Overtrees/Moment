@@ -179,6 +179,11 @@ ICONS=MomentIcons.swift
 # fix_consecutive_delete_crash）。变量名
 # PDCORE 已查与全部文件变量互不覆盖。
 PDCORE=MomentPendingDeletion.swift
+# 回收页批新文件（[137] 取段来源）：回收页
+# （RecycleBinView 设置二级页，feat_recycle_
+# bin）。变量名 RBV 已查与全部文件变量互不
+# 覆盖。
+RBV=MomentRecycleBin.swift
 # 上帝文件拆分 B15（[116] 取段来源，合流改判
 # [122] GS122）：首页族（段 30–36：MemoItem
 # 首页派生扩展 + DinoView + AvatarHolder/
@@ -2474,10 +2479,12 @@ fi
 echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition_round2.md）"
 # T15-1 归组版本缓存（治 S1 趟基数）：缓存包装 +
 # assembleGroups 在位；版本 bump 写点全集计数锁定
-# （touchMemos = 定义 1 + 写点 7（R2/R3 批新增
+# （touchMemos = 定义 1 + 写点 6（R2/R3 批新增
 # prepareNormalStart 清列表复位一处，见
-# impl_rescue_r2r3.md）、touchManifest =
-# 定义 1 + 写点 3——漏一处 bump 即归组过期）。
+# impl_rescue_r2r3.md；feat_recycle_bin 随孤儿
+# 直删 remove() 尾巴清零删除其写点一处 7→6）、
+# touchManifest = 定义 1 + 写点 3——漏一处 bump
+# 即归组过期）。
 # 沿革：拆分 B12 后 bump 写点全集与 memosVersion
 # 随 Library 迁 MomentLibrary.swift，两计数与
 # 版本腿改指 $LIBRARY（基数不变）；assemble-
@@ -2487,10 +2494,10 @@ n_tf=$(grep -c 'touchManifest()' "$LIBRARY")
 if has 'private func assembleGroups' "$HOMEF" \
    && has 'groupsCache.key == key' "$HOMEF" \
    && has 'private(set) var memosVersion' "$LIBRARY" \
-   && [ "$n_tm" = 8 ] && [ "$n_tf" = 4 ]; then
-  ok "T15-1 归组按版本缓存（bump 写点全集 memos 7 + manifest 3）"
+   && [ "$n_tm" = 7 ] && [ "$n_tf" = 4 ]; then
+  ok "T15-1 归组按版本缓存（bump 写点全集 memos 6 + manifest 3）"
 else
-  bad "T15-1 归组缓存缺失或 bump 计数漂移（memos=$n_tm 应 8、manifest=$n_tf 应 4）"
+  bad "T15-1 归组缓存缺失或 bump 计数漂移（memos=$n_tm 应 7、manifest=$n_tf 应 4）"
 fi
 # T15-2 parseISO 共享 formatter（治 S1 单价）：Clock
 # 段内 formatter 构造恰两处（两形态预建），且经锁。
@@ -3427,13 +3434,39 @@ if [ "$R193CODE" = 0 ] \
 else
   bad "R19-3 拒写 kind 不全（写入口漏 guard）"
 fi
-# R19-4 只读 reload 跳过待删真删（仅隐藏记行）。
-# 沿革：拆分 B12 后记行随 Library 迁
-# MomentLibrary.swift，改指 $LIBRARY。
-if has '只读态待删过期仅隐藏' "$LIBRARY"; then
-  ok "R19-4 只读态待删过期仅隐藏（不真删）在位"
+# R19-4 只读 reload 不真删（feat_recycle_bin
+# 改判）：旧锁锁「只读态待删过期仅隐藏」记行
+# 在位——两态模型下 reload 全程无真删分支
+# （过期真删整段退役、只读与正常态同路），
+# 判据改判为更强的机制面：reload 段内
+# removeMemo 零 + 旧记行零残留 + 再水化登
+# 记行在位。回植 reload 内真删恰红。
+R194OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+i = src.find("private func reload(lib:")
+j = src.find("func retryLoad()", i)
+seg = src[i:j] if i >= 0 and j > i else ""
+if not seg:
+    problems.append("reload segment missing")
+else:
+    if "removeMemo" in seg:
+        problems.append("reload must not delete")
+    if "待删再水化 id=" not in seg:
+        problems.append("rehydrate register missing")
+if "只读态待删过期仅隐藏" in src:
+    problems.append("legacy readonly-expiry line residue")
+if problems:
+    print("R19-4 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("R19-4 OK")
+PYEOF
+)
+if [ "$R194OUT" = "R19-4 OK" ]; then
+  ok "R19-4 只读 reload 不真删（reload 段 removeMemo 零 + 再水化全量登记）"
 else
-  bad "R19-4 只读 reload 仍可能真删"
+  bad "R19-4 只读 reload 仍可能真删：$R194OUT"
 fi
 # R19-5 副本回退：tmp 救援目录 + mode=copy 落点。
 # 沿革：拆分 B12 后四腿随 Library 迁
@@ -5727,11 +5760,11 @@ if [ -f "$BSCEN" ] \
 else
   bad "B27-1 场景文件缺失或构建/传输名单不全"
 fi
-# B27-2 注册表与清单：十五景 id 在注册表逐个
+# B27-2 注册表与清单：十六景 id 在注册表逐个
 # 在位（M3a 四 + M3b 四 + 快照线回归景二 +
-# M3c 运维三 + 连删压测景一 + 附件回收景一，
-# 计数与注册表条目数一致口径，方案 §7；基
-# 数改判沿革：回归景 snapshot_pending_
+# M3c 运维三 + 连删压测景一 + 附件回收景一 +
+# 回收页全环景一，计数与注册表条目数一致口
+# 径，方案 §7；基数改判沿革：回归景 snapshot_pending_
 # window_restore 随 fix_snapshot_restore_
 # domains 入册 8→9；snapshot_deleted_rows_
 # restore 随 fix_snapshot_zip_domain 入册
@@ -5740,7 +5773,9 @@ fi
 # 随 fix_consecutive_delete_crash 入册
 # 13→14；附件回收景 attachment_gc_
 # roundtrip 随 fix_orphan_attachment_gc
-# 入册 14→15）；
+# 入册 14→15；回收页全环景 recycle_bin_
+# roundtrip 随 feat_recycle_bin 入册
+# 15→16（0.9.81 合流并集））；
 # 场景三件 + 量测件在 BPROTO 清单（逐名由
 # B16-3 守，本条查注册表侧）。
 regok=1
@@ -5749,6 +5784,7 @@ for s in drag_trace_review weather_settings_flow \
          delete_restore_roundtrip \
          delete_burst_roundtrip \
          attachment_gc_roundtrip \
+         recycle_bin_roundtrip \
          drag_semantic_reorder create_transition \
          snapshot_restore_drill \
          snapshot_pending_window_restore \
@@ -5758,8 +5794,8 @@ for s in drag_trace_review weather_settings_flow \
   grep -q "\"$s\"" "$BSCEN" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 15 ]; then
-  ok "B27-2 场景注册表十五景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 16 ]; then
+  ok "B27-2 场景注册表十六景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi
@@ -12190,14 +12226,17 @@ else
   bad "B67-2 夹具链缺失"
 fi
 # B67-3 删除恢复景：软删/恢复/永删内部同路 +
-# 恢复守卫（最近待删比对）+ includePermanent
-# 参数声明在位。
+# 恢复前置（feat_recycle_bin 改判：旧「最近
+# 待删比对」守卫随任意篇恢复落地改判为登记
+# 在册前置断言；pendingDeletion?.id 在位腿
+# 由连删景撤销腿与回收景非最近篇派生承接）
+# + includePermanent 参数声明在位。
 if has 'BridgeWriteTools.softDelete' "$BSCEN" \
    && has 'BridgeWriteTools.restoreDeleted' "$BSCEN" \
    && has 'BridgeWriteTools.deletePermanent' "$BSCEN" \
    && has 'pendingDeletion?.id' "$BSCEN" \
    && has 'key: "includePermanent"' "$BSCEN"; then
-  ok "B67-3 删除恢复景（内部同路/恢复守卫/永删段参数）"
+  ok "B67-3 删除恢复景（内部同路/恢复前置/永删段参数）"
 else
   bad "B67-3 删除恢复景形态漂移"
 fi
@@ -12219,25 +12258,28 @@ if has 'BridgeCreateSettleParser.parseLine' "$BSCEN" \
 else
   bad "B67-5 新建景形态漂移"
 fi
-# B67-6 高危声明：整场两段的景恰九条（删除恢
+# B67-6 高危声明：整场两段的景恰十条（删除恢
 # 复 + 快照恢复 drill + 待删窗恢复回归景 +
 # 已删态行恢复回归景 + M3c 运维三景 + 连删
-# 压测景 + 附件回收景；分发器无参数条件两
-# 段，永删段在场内故整景从严。基数改判沿
-# 革：snapshot_pending_window_restore 随
-# fix_snapshot_restore_domains 入册 2→3；
-# snapshot_deleted_rows_restore 随 fix_
-# snapshot_zip_domain 入册同为全库恢复类
-# 高危 3→4；M3c 三景（布防/运维命令签发/
-# 清缓存皆高危段）随 feat_bridge_m3c 入册
-# 4→7；连删压测景 delete_burst_roundtrip
-# （批量软删 + 直提真删段）随 fix_
-# consecutive_delete_crash 入册 7→8；附件
-# 回收景 attachment_gc_roundtrip（定删回
-# 收段）随 fix_orphan_attachment_gc 入册
-# 8→9）。
-if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 9 ]; then
-  ok "B67-6 高危声明恰九景（场级两段从严口径）"
+# 压测景 + 附件回收景 + 回收页全环景；分发
+# 器无参数条件两段，永删段在场内故整景从
+# 严。基数改判沿革：snapshot_pending_
+# window_restore 随 fix_snapshot_restore_
+# domains 入册 2→3；snapshot_deleted_rows_
+# restore 随 fix_snapshot_zip_domain 入册
+# 同为全库恢复类高危 3→4；M3c 三景（布防/
+# 运维命令签发/清缓存皆高危段）随 feat_
+# bridge_m3c 入册 4→7；连删压测景 delete_
+# burst_roundtrip（批量软删 + 直提真删段）
+# 随 fix_consecutive_delete_crash 入册
+# 7→8；附件回收景 attachment_gc_roundtrip
+# （定删回收段）随 fix_orphan_attachment_
+# gc 入册 8→9；回收页全环景 recycle_bin_
+# roundtrip（软删 + 恢复 + 定删全环）随
+# feat_recycle_bin 入册 9→10（0.9.81 合流
+# 并集））。
+if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 10 ]; then
+  ok "B67-6 高危声明恰十景（场级两段从严口径）"
 else
   bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCEN")）"
 fi
@@ -14869,10 +14911,10 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 59 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 60 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
-  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 59 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59）"
+  ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 60 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60）"
 else
   bad "CS88 限高令牌/退役面漂移：$CS88OUT（CapF=$(grep -c 'MomentCappedScroll.swift' "$SH") o=$(grep -c 'capped_scroll.o' "$SH")）"
 fi
@@ -16267,7 +16309,7 @@ else
   bad "GS110-1 拆分落位漂移（SRC Library 定义=$(grep -c 'final class Library' "$SRC") LIBRARY=$(grep -c 'final class Library' "$LIBRARY")）"
 fi
 # GS110-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 58）+ library
+# 级输入 + 自有 primary 遍 = 59）+ library
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16300,7 +16342,7 @@ else
   bad "GS111-1 拆分落位漂移（SRC EditorView 定义=$(grep -c 'struct EditorView' "$SRC") EVIEW=$(grep -c 'struct EditorView' "$EVIEW")）"
 fi
 # GS111-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 58）+ editorview
+# 级输入 + 自有 primary 遍 = 59）+ editorview
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16333,7 +16375,7 @@ else
   bad "GS112-1 拆分落位漂移（SRC EditorModel 定义=$(grep -c 'final class EditorModel' "$SRC") EMODEL=$(grep -c 'final class EditorModel' "$EMODEL")）"
 fi
 # GS112-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 58）+ editormodel
+# 级输入 + 自有 primary 遍 = 59）+ editormodel
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16413,7 +16455,7 @@ else
   bad "GS113-2 判外自持漂移"
 fi
 # GS113-3 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 58）+ icons.o
+# 级输入 + 自有 primary 遍 = 59）+ icons.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16449,7 +16491,7 @@ else
   bad "GS122-1 拆分落位漂移（SRC ListView=$(grep -c 'struct ListView' "$SRC") HOMEF=$(grep -c 'struct ListView' "$HOMEF")）"
 fi
 # GS122-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 58）+ home.o
+# 级输入 + 自有 primary 遍 = 59）+ home.o
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -16726,9 +16768,12 @@ for fn in sorted(glob.glob("*.swift")):
             f"unregistered bare font literal {fn}:{ln}")
 # 残留普查沿革：106 → 103（audit_full_20261129
 # D-1：MomentBlockViews 三处 .bold 直填收编工
-# 厂、退出残留集；白名单形态口径不变）。
-if residue != 103:
-    problems.append(f"residue census {residue} != 103")
+# 厂、退出残留集；白名单形态口径不变）→ 109
+# （feat_recycle_bin：新文件 MomentRecycleBin
+# 六处 .bold 直填随设置族形态登记入册，皆白
+# 名单 bold 形、零未登记裸字面）。
+if residue != 109:
+    problems.append(f"residue census {residue} != 109")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""
@@ -17031,9 +17076,12 @@ echo "[120] 连删闪退根治（fix_consecutive_delete_crash：待删决策核�
 # DC120-1 机制接线（段内普查）：softRemove
 # 身份键控（按 id 回模型现行项）+ 落盘失败中
 # 止（guard persistDeletionMark）+ 落盘行与
-# 刷盘点；arm 闭包捕获 armedAtMs；两参
-# commit 值键控裁定 + 只读拦截先于摘登记
-# （顺序断言）；reload/派生经核心三符号。
+# 刷盘点 + toast 呈现 arm（纯呈现，feat_
+# recycle_bin 改判：旧 armDeletion 到期提交
+# 机制退役）；两参 commit 值键控裁定 + 只读
+# 拦截先于摘登记（顺序断言）；reload/派生经
+# 核心三符号（commitVerdict/latestId/
+# registrationOrder）。
 DC120OUT=$(python3 - "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -17050,13 +17098,10 @@ else:
         "guard persistDeletionMark(it, atMs: now)",
         "软删落盘 id=",
         "DiagLog.shared.flushNow()",
-        "armDeletion(id: item.id, armedAtMs: now",
+        "presentUndoToast(id: item.id)",
     ]:
         if needle not in s:
             problems.append("softRemove: " + needle)
-a = seg("private func armDeletion")
-if "armedAtMs: armedAtMs" not in a:
-    problems.append("armDeletion armedAtMs capture")
 c = seg("armedAtMs: Int64) {")
 if not c:
     problems.append("commit two-arg missing")
@@ -17074,7 +17119,7 @@ else:
                         "precede unregister")
 for needle in [
     "PendingDeletionCore.latestId",
-    "PendingDeletionCore.rehydratePlan",
+    "PendingDeletionCore.registrationOrder",
 ]:
     if needle not in src:
         problems.append("library: " + needle)
@@ -17085,16 +17130,20 @@ print("DC120-1 OK")
 PYEOF
 )
 if [ "$DC120OUT" = "DC120-1 OK" ]; then
-  ok "DC120-1 待删机制接线（身份键控/落盘中止/arm 捕获轮次/值键控裁定/只读先拦后摘/核心三符号消费）"
+  ok "DC120-1 待删机制接线（身份键控/落盘中止/toast 呈现 arm/值键控裁定/只读先拦后摘/核心三符号消费）"
 else
   bad "DC120-1 待删机制接线漂移：$DC120OUT"
 fi
 # DC120-2 Diag 耐久面：flushNow 定义在位 +
-# Library 删除链三落点（softRemove/commit/
-# undoDeletion）各一。改判（fix_single_
-# delete_crash）：softRemove 内增提交点落
-# 点（变更落定后记行刷盘、死亡窗二分），
-# 落点 3→4，判据形态不变。
+# Library 删除链四落点（softRemove 落盘 +
+# softRemove 提交点 / restorePendingDele-
+# tion / commit）各一。改判沿革：fix_
+# single_delete_crash 增 softRemove 提交
+# 点落点（变更落定后记行刷盘、死亡窗二
+# 分），落点 3→4；feat_recycle_bin 改判：
+# 旧 undoDeletion 落点随其降为薄包装迁入
+# 核心恢复单点 restorePendingDeletion，
+# 落点总数守恒 4（0.9.81 合流对账）。
 if has 'func flushNow()' "$DIAG" \
    && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")" = 4 ]; then
   ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 四落点刷盘）"
@@ -17106,10 +17155,14 @@ fi
 # 一起以宿主 swiftc 编译运行——值键控三态、
 # 最近篇定序、多待删并存连删模拟（连删 4 →
 # 提交 1 → 撤销最近 → 同篇再删 → 旧轮时刻提
-# 交须 stale → 新轮提交 → 再水化分流对账），
-# 任一不符即红。断言体内含旧形态（在位键控）
-# 对照：同场输入下旧形态会误提新轮、核心拒
-# ——回植在位键控即红（负对照同源）。
+# 交须 stale → 新轮提交 → 再水化登记序对
+# 账），任一不符即红。断言体内含旧形态（在
+# 位键控）对照：同场输入下旧形态会误提新
+# 轮、核心拒——回植在位键控即红（负对照同
+# 源）。feat_recycle_bin 改判：再水化段由
+# 「按窗分流 expired/rearm」改判为登记序
+# （全量登记、无过期列），判据意图（重启后
+# 标记集确定性重建）不变。
 DC120D=$(mktemp -d)
 cat > "$DC120D/main.swift" <<'PDCEOF'
 // 连删压测（verify [116] DC120-3）：待删核
@@ -17156,7 +17209,7 @@ for (i, id) in ["A", "B", "C", "D"].enumerated() {
 check(marks.count == 4, "burst 4 pending")
 check(PendingDeletionCore.latestId(in: marks)
     == "D", "burst latest D")
-// B 到期（arm 时刻 = 登记时刻）→ 提交、摘除
+// B 直提（捕获时刻 = 登记时刻）→ 提交、摘除
 check(PendingDeletionCore.commitVerdict(
     registeredAt: marks["B"], armedAt: 10_001)
     == .commit, "burst commit B")
@@ -17169,13 +17222,13 @@ check(PendingDeletionCore.latestId(in: marks)
 marks["D"] = 10_050
 check(PendingDeletionCore.latestId(in: marks)
     == "D", "round2 latest D")
-// 旧轮计时（arm @10003）此刻提交 → stale，
+// 旧轮提交（捕获 @10003）此刻提交 → stale，
 // 登记不动（核心断言；旧形态对照见下）
 check(PendingDeletionCore.commitVerdict(
     registeredAt: marks["D"], armedAt: 10_003)
     == .stale, "round1 timer stale")
 check(marks["D"] == 10_050, "stale keeps round2")
-// 新轮计时提交 → commit
+// 新轮提交 → commit
 check(PendingDeletionCore.commitVerdict(
     registeredAt: marks["D"], armedAt: 10_050)
     == .commit, "round2 commit")
@@ -17195,22 +17248,30 @@ check(legacyPresenceVerdict(
         == .stale,
     "legacy shape diverges on stale input")
 
-// 再水化分流：边界 age == 窗归过期；剩余量
-// 精确；两列计数与标记集对账全等。
-let plan = PendingDeletionCore.rehydratePlan(
-    marks: [(id: "A", atMs: 10_000),
-            (id: "C", atMs: 10_002),
-            (id: "E", atMs: 17_999)],
-    now: 18_000, windowMs: 8_000)
-check(plan.expired == ["A"], "rehydrate expired")
-check(plan.rearm.count == 2
-    && plan.rearm[0].id == "C"
-    && plan.rearm[0].remainingMs == 2
-    && plan.rearm[1].id == "E"
-    && plan.rearm[1].remainingMs == 7_999,
-    "rehydrate rearm remaining")
-check(plan.expired.count + plan.rearm.count
-    == 3, "rehydrate counts reconcile")
+// 再水化登记序（feat_recycle_bin 改判）：
+// 两态模型无过期分流——全量登记、计数与标
+// 记集对账全等；序确定（atMs 升序、同值 id
+// 升序），与输入序无关（乱序输入同结果）。
+let order = PendingDeletionCore
+    .registrationOrder(
+        marks: [(id: "E", atMs: 17_999),
+                (id: "A", atMs: 10_000),
+                (id: "C", atMs: 10_002),
+                (id: "B", atMs: 10_002)])
+check(order.map { $0.id }
+    == ["A", "B", "C", "E"],
+    "registration order sorted")
+check(order.count == 4,
+    "registration keeps all")
+let order2 = PendingDeletionCore
+    .registrationOrder(
+        marks: [(id: "B", atMs: 10_002),
+                (id: "E", atMs: 17_999),
+                (id: "C", atMs: 10_002),
+                (id: "A", atMs: 10_000)])
+check(order2.map { $0.id }
+    == ["A", "B", "C", "E"],
+    "registration order input-independent")
 
 if failures == 0 {
     print("PENDING_DEL_PASS")
@@ -17231,22 +17292,24 @@ if [ -n "$SWIFTC116" ] \
    && "$SWIFTC116" -O -o "$DC120D/pd_test" \
         "$PDCORE" "$DC120D/main.swift" 2>"$DC120D/err.log" \
    && [ "$("$DC120D/pd_test" 2>/dev/null)" = "PENDING_DEL_PASS" ]; then
-  ok "DC120-3 待删核心表驱动 + 连删压测全过（值键控三态/定序/连删模拟/再水化对账）"
+  ok "DC120-3 待删核心表驱动 + 连删压测全过（值键控三态/定序/连删模拟/再水化登记序对账）"
 else
   bad "DC120-3 待删核心表驱动失败（swiftc=$SWIFTC116，详见编译/运行输出）"
   sed 's/^/    DC120-3: /' "$DC120D/err.log" | head -5
   "$DC120D/pd_test" 2>/dev/null | sed 's/^/    DC120-3: /' | head -5
 fi
 rm -rf "$DC120D"
-# DC120-4 构建接线：新文件 59 遍（各遍清单
+# DC120-4 构建接线：新文件 60 遍（各遍清单
 # + 自有 primary 遍；合流对账：B15 home 遍
 # 登记后 56→57；B16 imgviews 遍登记后
 # 57→58；单删根治批 homerows 遍登记后
-# 58→59）+ .o 两处（出 .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 59 ] \
+# 58→59；回收页批 recyclebin 遍登记后
+# 59→60，0.9.81 合流）+ .o 两处（出 .o +
+# 链接行）。
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 60 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
-  ok "DC120-4 待删核心文件构建接线（59 遍 + pendingdeletion.o ×2 + primary 在位）"
+  ok "DC120-4 待删核心文件构建接线（60 遍 + pendingdeletion.o ×2 + primary 在位）"
 else
   bad "DC120-4 构建接线漂移（PD=$(grep -c 'MomentPendingDeletion.swift' "$SH") o=$(grep -c 'pendingdeletion.o' "$SH")）"
 fi
@@ -17569,7 +17632,7 @@ else
   bad "GS123-1 拆分落位漂移（SRC ItemImageView 定义=$(grep -c 'struct ItemImageView' "$SRC") IMGV=$(grep -c 'struct ItemImageView' "$IMGV")）"
 fi
 # GS123-2 构建接线：新文件全遍登记（57 遍次
-# 级输入 + 自有 primary 遍 = 58）+ imgviews
+# 级输入 + 自有 primary 遍 = 59）+ imgviews
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
@@ -17890,12 +17953,13 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # app 单点：目的地改 item 形态（呈现态
 # 即路由值、目标页由 item 构造、转发绑
 # 定直通 nav.route），七页本体与全部
-# route 写入点不变（行为等价）；另加
-# SET route 迁移打点使复跑可分「写未
+# route 写入点不变（行为等价；feat_
+# recycle_bin 后为八页，普查随之扩名）；
+# 另加 SET route 迁移打点使复跑可分「写未
 # 落/写已落呈现未退」。本组锁：item 形
 # 态与转发绑定在位、旧派生绑定形态零
 # 残留（0.9.78 组版改判隔离单例、见
-# 下）、目的地七页普查恒等、路由打点
+# 下）、目的地八页普查恒等、路由打点
 # 在位、Sub Hashable 显式声明、场景侧
 # 桥步驱动不增点（防消费方补丁：回根
 # 驱动恒为根面 openBridge/closeRoute
@@ -17977,6 +18041,7 @@ if subp:
             "BR126-3 destination switch over item "
             "missing")
     for page in ("BackupView(library:",
+                 "RecycleBinView(library:",
                  "GesturesView()",
                  "LanguageView()",
                  "DiagView(library:",
@@ -18141,14 +18206,23 @@ fi
 
 echo
 echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1/E-2 + 种子自愈 E-6/E-7 + 列表序与身份 B-9/B-10；组号沿革：[122]–[126] 为在飞五线预留，本线自 [127] 起编）"
-# AU127-1 E-1：undoDeletion 摘标落盘以 guard
-#   前置于摘登记（落盘失败整支中止），裸调用零。
+# AU127-1 E-1：恢复摘标落盘以 guard 前置于摘
+#   登记（落盘失败整支中止），裸调用零。
+#   feat_recycle_bin 改判：原 undoDeletion 段
+#   随其降为薄包装迁至核心恢复单点
+#   restorePendingDeletion，判据（guard 前置/
+#   恰一/先落盘后摘登记）不变、段随迁。
 # AU127-2 E-2：commitPendingDeletion 的摘登记
-#   恰一且位于定删之后；armDeletion 在段内恰 3
-#   （只读保留支 + 失败支 + 库未开支）。定删调
-#   用形态随 fix_orphan_attachment_gc 改指回收
-#   漏斗 removeMemoWithReclaim（同点同序、摘登
-#   记仍在删除成功之后），锁点随之改指。
+#   恰一且位于定删之后；失败支保留登记。定删
+#   调用形态随 fix_orphan_attachment_gc 改指
+#   回收漏斗 removeMemoWithReclaim（同点同
+#   序、摘登记仍在删除成功之后），锁点随之
+#   改指；armDeletion 段内计数随 feat_
+#   recycle_bin 改判 3 → 0（旧「失败重 arm
+#   整窗自愈」的只读/失败/库未开三支 arm 全
+#   退役，自愈面改判为登记+落盘标记本身，
+#   E-2 的「不落悬空态」意图由保留登记直
+#   证；0.9.81 合流对账）。
 # AU127-3 E-7：parse 委派 parseStrict；backfill
 #   两函数均走 parseStrict（失败整支中止）。
 # AU127-4 E-6：seedIncompleteKey 定义 + 置旗 +
@@ -18182,13 +18256,13 @@ def seg(text, start_pat):
                 return text[i:k + 1]
     return text[i:]
 
-undo = seg(src, "func undoDeletion()")
+undo = seg(src, "func restorePendingDeletion(id: String)")
 if "guard persistDeletionMark(it, atMs: nil)" not in undo:
-    problems.append("AU127-1 undo persist guard missing")
+    problems.append("AU127-1 restore persist guard missing")
 if undo.count("persistDeletionMark(it, atMs: nil)") != 1:
-    problems.append("AU127-1 undo persist call != 1")
+    problems.append("AU127-1 restore persist call != 1")
 gi = undo.find("guard persistDeletionMark")
-ni = undo.find("pendingDeletions[target.id] = nil")
+ni = undo.find("pendingDeletions[id] = nil")
 if not (0 <= gi < ni):
     problems.append("AU127-1 persist not before unregister")
 
@@ -18199,8 +18273,8 @@ ri = commit.find("try removeMemoWithReclaim(id: id, via: lib)")
 ui = commit.find("pendingDeletions[id] = nil")
 if not (0 <= ri < ui):
     problems.append("AU127-2 unregister not after removeMemo")
-if commit.count("armDeletion(") != 3:
-    problems.append("AU127-2 armDeletion != 3 (%d)"
+if commit.count("armDeletion(") != 0:
+    problems.append("AU127-2 armDeletion residue (%d)"
                     % commit.count("armDeletion("))
 
 if "parseStrict(json) ?? ([], 0)" not in src:
@@ -18241,7 +18315,7 @@ print("AU127 OK")
 PYEOF
 )
 if [ "$AU127OUT" = "AU127 OK" ]; then
-  ok "AU127-1..6 撤销落盘前置 + 定删成功才摘登记/失败重 arm + backfill 严格解析 + 首灌容错与修复支 + 列表序单点 + 确定性 id"
+  ok "AU127-1..6 恢复落盘前置 + 定删成功才摘登记/失败保留登记（arm 退役） + backfill 严格解析 + 首灌容错与修复支 + 列表序单点 + 确定性 id"
 else
   bad "AU127 全面排查批 α 机制漂移：$AU127OUT"
 fi
@@ -19905,6 +19979,203 @@ if [ "$OG150OUT" = "OG150 OK" ]; then
   ok "OG150-1..6 定删回收漏斗单点（storage 同事务）+ FFI 回串 + 普查两路 + Swift 漏斗/缩略图/记账 + 失败不回收/待删保留 + 回收桥景"
 else
   bad "OG150 孤儿附件回收机制漂移：$OG150OUT"
+fi
+
+echo "[137] 回收页（feat_recycle_bin：两态模型——软删只进集不定删/定删只出 commitPendingDeletion 漏斗/toast 纯呈现过期零副作用/窗机制零残留/route 与入口/五语 recycle 族/构建接线/回收全环景；用户 2026-11-30 裁定；组号沿革：本树末组为 [136]，本组自 [137] 起编，在飞线先行合入占用时按撞号先例顺延）"
+# RB137-1 生命周期单点：softRemove 段内无
+#   定删调用（软删只登记）；全 Library 内
+#   try lib.removeMemo 恰一且在 commit 段
+#   （定删漏斗单点，孤儿直删 remove 已随尾
+#   巴清零删除）；回收页定删/恢复只走漏斗
+#   与恢复单点；桥 restore 走核心恢复单点、
+#   旧「仅最近一篇」守卫零残留。
+# RB137-2 窗机制零残留：窗状态机标识（arm/
+#   窗常量/计时字典/再水化分流）与窗语义字
+#   面（不支持错误码/到期字段键）在全部 app
+#   源码计数为 0；新呈现常量 undoToastMs 与
+#   presentUndoToast 在位。
+# RB137-3 toast 纯呈现：Home 呈现绑
+#   undoToastId、撤销钮按呈现 id 走恢复单
+#   点；presentUndoToast 段内不触待删集与
+#   定删（过期零副作用的执行面）。
+# RB137-4 route/入口：Sub.recycle + 数据区
+#   行（标题键 + 计数同源 pendingDeletions）
+#   + openRecycle 动作（目的地构造由
+#   BR126-3 八页普查同守）。
+# RB137-5 回收页形态：行集由待删集单点派
+#   生（values.sorted）、fontHub 观察恰一、
+#   Diag 四动作打点齐、ChromeView + 内容框
+#   在位；五语 recycle.* 十键齐备（集合恒
+#   等由 [9] 同守，本条锁族在位）。
+# RB137-6 构建接线：新文件 59 遍 +
+#   recyclebin.o ×2 + primary 在位。
+# RB137-7 回收全环景：注册（B27-2 守基
+#   数）+ 分发 + 非最近篇恢复断言 + 负对照
+#   断言在景体内。
+RB137OUT=$(python3 - "$LIBRARY" "$RBV" "$BTOOLS" \
+    "$SETVIEWS" "$HOMEF" "$BSCEN" "$LANGDIR" <<'PYEOF'
+import glob, json, os, sys
+lib = open(sys.argv[1], encoding="utf-8").read()
+rbv = open(sys.argv[2], encoding="utf-8").read()
+btools = open(sys.argv[3], encoding="utf-8").read()
+sv = open(sys.argv[4], encoding="utf-8").read()
+home = open(sys.argv[5], encoding="utf-8").read()
+bscen = open(sys.argv[6], encoding="utf-8").read()
+langdir = sys.argv[7]
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+# RB137-1
+sr = seg(lib, "func softRemove(_ item: MemoItem)")
+if not sr:
+    problems.append("RB137-1 softRemove missing")
+else:
+    if "commitPendingDeletion" in sr \
+            or "removeMemo" in sr:
+        problems.append(
+            "RB137-1 softRemove must not commit")
+    if "pendingDeletions[item.id] = (it, now)" \
+            not in sr:
+        problems.append(
+            "RB137-1 softRemove registration missing")
+if lib.count("try lib.removeMemo") != 1:
+    problems.append("RB137-1 removeMemo call != 1")
+commit = seg(lib, "func commitPendingDeletion(id: String,")
+if "try lib.removeMemo(id: id)" not in commit:
+    problems.append(
+        "RB137-1 removeMemo not in commit funnel")
+if "func remove(_ item: MemoItem)" in lib:
+    problems.append("RB137-1 orphan remove residue")
+if rbv.count("commitPendingDeletion") < 2:
+    problems.append(
+        "RB137-1 recycle purge not via funnel")
+if rbv.count("restorePendingDeletion(id:") != 1:
+    problems.append(
+        "RB137-1 recycle restore not via core")
+rst = seg(btools, "static func restoreDeleted(")
+if "library.restorePendingDeletion(id: id)" \
+        not in rst:
+    problems.append(
+        "RB137-1 bridge restore not via core")
+if "library.undoDeletion()" in rst:
+    problems.append(
+        "RB137-1 bridge restore still latest-only path")
+
+# RB137-2
+appdir = os.path.dirname(os.path.abspath(
+    sys.argv[1]))
+allsrc = ""
+for p in glob.glob(os.path.join(appdir,
+                                "*.swift")):
+    with open(p, encoding="utf-8") as f:
+        allsrc += f.read()
+for token in ("armDeletion", "undoWindowMs",
+              "deletionWorks", "rehydratePlan",
+              "RehydratePlan",
+              '"restore_unsupported"',
+              '"undoExpiresAtMs"'):
+    if token in allsrc:
+        problems.append(
+            "RB137-2 window residue: " + token)
+if "static let undoToastMs" not in lib:
+    problems.append("RB137-2 undoToastMs missing")
+if "func presentUndoToast" not in lib:
+    problems.append("RB137-2 presentUndoToast missing")
+
+# RB137-3
+if "library.undoToastId != nil" not in home:
+    problems.append(
+        "RB137-3 toast not bound to undoToastId")
+toast = seg(lib, "func presentUndoToast")
+if not toast:
+    problems.append("RB137-3 toast arm missing")
+else:
+    if "pendingDeletions" in toast \
+            or "commitPendingDeletion" in toast:
+        problems.append(
+            "RB137-3 toast arm touches deletion state")
+if "library.restorePendingDeletion(id: id)" \
+        not in home:
+    problems.append(
+        "RB137-3 toast undo not via restore core")
+
+# RB137-4
+for needle in ("case .recycle:",
+               "nav.route = .recycle",
+               '"openRecycle"',
+               'Lang.t("recycle.title")',
+               "library.pendingDeletions.count"):
+    if needle not in sv:
+        problems.append("RB137-4 settings: " + needle)
+
+# RB137-5
+if "library.pendingDeletions.values.sorted" \
+        not in rbv:
+    problems.append(
+        "RB137-5 rows not derived from pending set")
+if rbv.count("@ObservedObject private var "
+             "fontHub") != 1:
+    problems.append("RB137-5 fontHub observe != 1")
+for needle in ("RECYCLE enter n=",
+               "RECYCLE restore id=",
+               "RECYCLE purge id=",
+               "RECYCLE purge_all n=",
+               "ChromeView(title:",
+               ".settingsContentFrame()"):
+    if needle not in rbv:
+        problems.append("RB137-5 recycle: " + needle)
+keys = ["recycle.title", "recycle.empty",
+        "recycle.meta", "recycle.restore",
+        "recycle.purge", "recycle.purge_title",
+        "recycle.purge_msg", "recycle.empty_all",
+        "recycle.empty_title", "recycle.empty_msg"]
+for c in ("zh-CN", "zh-TW", "en-US", "ja-JP",
+          "ko-KR"):
+    with open(os.path.join(langdir, c + ".json"),
+              encoding="utf-8") as f:
+        pack = json.load(f)
+    for k in keys:
+        if k not in pack:
+            problems.append(
+                "RB137-5 lang %s missing %s" % (c, k))
+
+# RB137-7
+for needle in ('case "recycle_bin_roundtrip"',
+               "func recycleBinSteps",
+               "non_latest",
+               "no_expiry_delete"):
+    if needle not in bscen:
+        problems.append("RB137-7 scenario: " + needle)
+
+if problems:
+    print("RB137 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RB137 OK")
+PYEOF
+)
+if [ "$RB137OUT" = "RB137 OK" ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 59 ] \
+   && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
+   && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
+  ok "RB137-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（59 遍 + recyclebin.o ×2） + 回收全环景"
+else
+  bad "RB137 回收页机制漂移：$RB137OUT（RB=$(grep -c 'MomentRecycleBin.swift' "$SH") o=$(grep -c 'recyclebin.o' "$SH")）"
 fi
 
 echo
