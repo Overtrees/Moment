@@ -15,7 +15,7 @@ mkdir -p "$OUT"
 CLANG=/usr/lib/llvm-18/bin/clang
 
 XCC="-Xcc -I$SDK/usr/include -Xcc -fmodule-map-file=$SDK/usr/include/dispatch.modulemap -Xcc -fmodule-map-file=$IOSDIR/bindings/moment_ffiFFI.modulemap"
-COMMON="-target arm64-apple-ios16.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
+COMMON="-target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
 
 $TC/usr/bin/swift-frontend -frontend -c \
   -primary-file "$IOSDIR/bindings/moment_ffi.swift" \
@@ -3389,10 +3389,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   $COMMON -o "$OUT/statusbar_pixel.o"
 echo "objects ok"
 
-"$CLANG" -target arm64-apple-ios16.0 -isysroot "$SDK" -c \
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" -c \
   "$IOSDIR/src/stub.c" -o "$OUT/stub.o"
 export PATH=/usr/lib/llvm-18/bin:$PATH
-"$CLANG" -target arm64-apple-ios16.0 -isysroot "$SDK" \
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation \
@@ -3461,7 +3461,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.9.78</string>
   <key>CFBundleVersion</key><string>105</string>
-  <key>MinimumOSVersion</key><string>16.0</string>
+  <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
   <key>NSLocationWhenInUseUsageDescription</key><string>用于显示你所在城市的天气</string>
@@ -3624,7 +3624,7 @@ if [ -x "$ACCORD" ] && [ -f "$HERE/icon-src/moment.icon/icon.json" ]; then
   cp -R "$HERE/icon-src/Assets.xcassets" "$CARWORK/Assets.xcassets"
   "$ACCORD" --compile "$CARWORK/out" \
     --platform iphoneos \
-    --minimum-deployment-target 16.0 \
+    --minimum-deployment-target 17.0 \
     --app-icon AppIcon \
     --target-device iphone --target-device ipad \
     --output-partial-info-plist "$CARWORK/out/partial.plist" \
@@ -3705,7 +3705,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveOpsWidget.swift" \
   -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
   $COMMON -o "$OUT/liveops_widget_attr.o"
-"$CLANG" -target arm64-apple-ios16.0 -isysroot "$SDK" \
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
   -framework SwiftUI -framework WidgetKit \

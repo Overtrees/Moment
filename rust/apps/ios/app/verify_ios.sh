@@ -281,13 +281,29 @@ else
 fi
 # SDK 单点锁（2026-11-29 合并定案）：构建脚本只许引用
 # iPhoneOS27.2.sdk（$HOME/ios-native 口径），27.1 与
-# .ios-sdk 布局零残留；部署目标由 -target ios16.0 钉住、
-# 与 sysroot 版本无关，改指行为等价。
+# .ios-sdk 布局零残留；部署目标由 -target 钉住、
+# 与 sysroot 版本无关，改指行为等价（钉值沿革：
+# ios16.0 → ios17.0，2026-11-30 target 抬 17 裁定，
+# 见下方部署目标锁）。
 if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh build-app2.sh \
      ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1; then
   bad "构建脚本仍引用 iPhoneOS27.1/.ios-sdk（SDK 单点 27.2 定案）"
 else
   ok "构建脚本 SDK 单点 27.2（无 27.1/.ios-sdk 残留）"
+fi
+# 部署目标锁（2026-11-30 用户裁定 target 抬 17）：
+# 构建面（与 SDK 单点锁同脚本集）ios16 钉值零残留
+# （-target / MinimumOSVersion / accord 部署目标 /
+# pack-ipa --min-os 四形态），且主构建与冒烟的
+# -target 恒 ios17.0 在位。回潮任一 16 钉值即红。
+if grep -nE 'ios16|MinimumOSVersion</key><string>16|minimum-deployment-target 16|min-os 16' \
+     smoke_ios.sh build-app2.sh \
+     ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1 \
+   || ! grep -q 'arm64-apple-ios17.0' build-app2.sh \
+   || ! grep -q 'arm64-apple-ios17.0' smoke_ios.sh; then
+  bad "构建脚本部署目标非 17.0 或仍有 16 钉值残留（target 17 定案）"
+else
+  ok "构建脚本部署目标 17.0（16 钉值零残留）"
 fi
 
 echo "[3] FFI 契约（Swift 调用面在 bindings 中齐备）"
