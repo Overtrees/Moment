@@ -18044,6 +18044,30 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # 变（回植 closeRoute 回根/他步冒用
 # dismiss 任一恰红）；机制全锁见新组
 # [152] BR152，定因全文见该报告。
+# 产线再改判（fix_settings_step4_
+# witness，0.9.82 装机复跑）：步 4 驱
+# 动改判已生效——dismiss 真回根（根
+# 面在席直读 route=""、桥面注销、
+# 821ms 收口，bridge_returned_to_
+# root 支一真绿），唯 return_diag_
+# witness 红：SET route 的 .onChange
+# 产线系于根面渲染/更新周期，快速连
+# 续导航（根面持续被覆盖/转场中）下
+# →nil 迁移未被采样成行（同景步间
+# nil 停留亦无行、真人节奏返回则成
+# 对落行；DiagLog 1s 节流只延迟落
+# 盘、入环同步， witness 读内存环，
+# 节流吞行排除）。BR126-4 随之改判：
+# 产线迁模型层单点（SettingsNav.
+# route 的 didSet 写时落行——行点
+# 按/锚动作/系统 dismiss 绑定回写全
+# 过 setter），onChange 产线零残
+# 留；行文本与 (root) 映射逐字同
+# 前、witness 判据一字未动。判据强
+# 度不变（摘 didSet 产线恰红、回植
+# onChange 产线恰红）；机制全锁见
+# 新组 [160] SW160，定因全文见报告
+# fix_settings_step4_witness.md。
 BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
@@ -18107,11 +18131,27 @@ if subp:
         problems.append(
             "BR126-3 construction point must be "
             "the single direct call")
-# 路由迁移打点。
-if '.onChange(of: nav.route?.id ?? "")' not in sv \
-        or '"SET route ->"' not in sv \
-        or '"(root)"' not in sv:
-    problems.append("BR126-4 route diag line missing")
+# 路由迁移打点（fix_settings_step4_
+# witness 改判）：产线在 SettingsNav.
+# route 的 didSet（模型层单点、写时落
+# 行）；根面 onChange 产线零残留。
+navi = sv.find("final class SettingsNav")
+navseg = ""
+if navi >= 0:
+    navend = sv.find("\n    }", navi)
+    navseg = sv[navi:navend] \
+        if navend > navi else ""
+if "didSet" not in navseg \
+        or "oldValue" not in navseg \
+        or '"SET route ->"' not in navseg \
+        or '"(root)"' not in navseg:
+    problems.append(
+        "BR126-4 route diag producer "
+        "missing at SettingsNav setter")
+if '.onChange(of: nav.route?.id' in sv:
+    problems.append(
+        "BR126-4 legacy onChange route "
+        "producer residue")
 # Sub Hashable 显式声明（item 型约束面）。
 if "enum Sub: Identifiable, Hashable" not in sv:
     problems.append("BR126-5 Sub Hashable missing")
@@ -18164,7 +18204,7 @@ print("BR126 OK")
 PYEOF
 )
 if [ "$BR126OUT" = "BR126 OK" ]; then
-  ok "BR126-1..6 目的地 body 直挂 item 形态+转发绑定（双形 modifier 零残留） / 旧派生绑定零残留 / 七页普查恒等（直挂单一构造点） / SET route 迁移打点 / Sub Hashable / 桥步驱动恒两点（开页根面直写 + 回根桥面 dismiss 产品路径；-6 裁定改判见块头注）"
+  ok "BR126-1..6 目的地 body 直挂 item 形态+转发绑定（双形 modifier 零残留） / 旧派生绑定零残留 / 七页普查恒等（直挂单一构造点） / SET route 迁移打点（产线模型层 setter 单点、-4 产线改判见块头注） / Sub Hashable / 桥步驱动恒两点（开页根面直写 + 回根桥面 dismiss 产品路径；-6 裁定改判见块头注）"
 else
   bad "BR126 设置栈呈现形态漂移：$BR126OUT"
 fi
@@ -21177,10 +21217,46 @@ if grep -q 'EDIT undo feed text block=' MomentEditorModel.swift \
 else
   bad "RC158-4 馈入 Diag 证据面漂移"
 fi
+echo "[160] 设置步 4 见证产线改判（fix_settings_step4_witness：0.9.82 装机步 4 dismiss 真回根而 return_diag_witness 红——SET route 产线原挂根面 .onChange 视图生命周期消费者、快速连续导航下 →nil 迁移不被采样成行；产线迁模型层单点 SettingsNav.route didSet 写时落行，判据/读面一字未动；BR126-4 同步改判见该块头注；定因全文见 docs/reports/fix_settings_step4_witness.md）"
+# SW160-1 全树单产线：SET route 行的产
+# 生字面全 app 恰一处且在设置文件（防双
+# 产线同迁移双行、防产线再漂移回视图
+# 层）。
+SW160PROD=$(grep -l '"SET route ->"' ./*.swift 2>/dev/null)
+if [ "$SW160PROD" = "./MomentSettings.swift" ] \
+   && [ "$(grep -c '"SET route ->"' MomentSettings.swift)" = 1 ]; then
+  ok "SW160-1 SET route 全树单产线（仅 MomentSettings.swift 恰一处）"
+else
+  bad "SW160-1 SET route 产线单点漂移（files=$SW160PROD count=$(grep -c '"SET route ->"' MomentSettings.swift))"
+fi
+# SW160-2 写时产线形态：didSet 内 id 变
+# 化守卫 + (root) 映射——同值写不落行
+# （序列恒为真迁移序）、回根记 (root)。
+SW160NAV=$(awk '/final class SettingsNav/,/^    }/' MomentSettings.swift)
+if echo "$SW160NAV" | grep -q 'didSet' \
+   && echo "$SW160NAV" | grep -q 'guard oldId != newId' \
+   && echo "$SW160NAV" | grep -q '"(root)"'; then
+  ok "SW160-2 产线写时形态（didSet + id 变化守卫 + (root) 映射）"
+else
+  bad "SW160-2 产线写时形态漂移"
+fi
+# SW160-3 见证判据与读面原样：桥步
+# return_diag_witness 仍以全等匹配判
+# 逐步窗、windowEntries 仍读内存环
+# （ts ≥ stepStart）——本线只迁产线、
+# 判据不放宽、读面不换。
+SW160BS=$(awk '/static func bridgeStep\(\)/,/static func ensureSettingsRoot/' MomentBridgeUITest.swift)
+if echo "$SW160BS" | grep -q 'return_diag_witness' \
+   && echo "$SW160BS" | grep -q '== "SET route ->(root)"' \
+   && grep -q 'DiagLog.shared.today.filter' MomentBridgeUITest.swift; then
+  ok "SW160-3 见证判据原样（全等匹配 + 逐步窗 + 内存环读面未动）"
+else
+  bad "SW160-3 见证判据/读面漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160])"; else echo "FAIL"; exit 1; fi
