@@ -110,7 +110,8 @@ struct ImagePageView: View {
                                 loader.retry(
                                     fileId: fileId,
                                     urlString: urlString,
-                                    library: library)
+                                    library: library,
+                                    maxPixel: nil)
                             } label: {
                                 Text(Lang.t("media.retry"))
                                     .font(FontFactory.font(size: f17, weight: .regular))
