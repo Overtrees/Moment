@@ -748,6 +748,16 @@ final class EditorModel: ObservableObject {
             DiagLog.shared.log(.info,
                 "EDIT undo core " + event)
         }
+        // 步进落点派生接线（fix_redo_caret_real_
+        // path）：撤销步进时以载荷前后态的单单元
+        // 文本差分派生重做落点——真实路径的组字
+        // 提交不经馈入面、存储偏移不可作主，差分
+        // 取自两态本身（deriveAfterSel 静态面、
+        // 无自引用捕获）。
+        history.selDeriver = { before, after in
+            EditorModel.deriveAfterSel(
+                before: before, after: after)
+        }
         title = item.title
         blocks = item.blocks
         bgColor = item.bgColor
@@ -1180,6 +1190,87 @@ final class EditorModel: ObservableObject {
         return str
     }
 
+    /// 快照载荷 → 文本单元文本表（fix_redo_
+    /// caret_real_path 派生面）：递归 doc 节点
+    /// 树，凡带 id 的节点记其「自有文本」= 直属
+    /// run 子项的 text 拼接（link 子项取其内层
+    /// text；带 id 的子节点是列表项/嵌套列表、
+    /// 不计入父文本、各自成条）。与 textUnit
+    /// 的单元口径同集（顶层文本块 + 各层列表
+    /// 项）；非文本节点自有文本恒空串、两态恒
+    /// 等不入差分。
+    private static func payloadTextUnits(
+        _ payload: [String: Any]) -> [String: String] {
+        var out: [String: String] = [:]
+        func ownText(_ node: [String: Any]) -> String {
+            var s = ""
+            for c in node["children"]
+                    as? [[String: Any]] ?? [] {
+                if let t = c["text"] as? String {
+                    s += t
+                } else if c["type"] as? String
+                            == "link" {
+                    for k in c["children"]
+                            as? [[String: Any]] ?? [] {
+                        if let t = k["text"] as? String {
+                            s += t
+                        }
+                    }
+                }
+            }
+            return s
+        }
+        func walk(_ node: [String: Any]) {
+            if let id = node["id"] as? String {
+                out[id] = ownText(node)
+            }
+            for c in node["children"]
+                    as? [[String: Any]] ?? []
+            where c["id"] != nil {
+                walk(c)
+            }
+        }
+        for n in payload["doc"]
+                as? [[String: Any]] ?? [] {
+            walk(n)
+        }
+        return out
+    }
+
+    /// 步进落点派生（fix_redo_caret_real_path）：
+    /// 两快照间恰一个文本单元的文本不同（且标
+    /// 题相同、单元 id 集相同——无结构增删）时，
+    /// 以该单元前后文本的差分落点为重做落点；
+    /// 其余形态（结构变更/多单元变更/标题变
+    /// 更）返回 nil，落点交回核心的记录 → 抓
+    /// 取次序。派生值与忠实馈入的 selAfter 逐
+    /// 值等价（undoDerivedSels），场景路径行为
+    /// 不变；组字提交等馈入面未见的变更则由此
+    /// 得真——整行落点恒为提交后文末。
+    private static func deriveAfterSel(
+        before: [String: Any],
+        after: [String: Any]) -> UndoSel? {
+        guard (before["title"] as? String)
+                == (after["title"] as? String)
+        else { return nil }
+        let b = payloadTextUnits(before)
+        let a = payloadTextUnits(after)
+        guard Set(b.keys) == Set(a.keys)
+        else { return nil }
+        var hit: (id: String, b: String, a: String)?
+        for (id, bt) in b {
+            guard let at = a[id] else { return nil }
+            if bt != at {
+                if hit != nil { return nil }
+                hit = (id, bt, at)
+            }
+        }
+        guard let hit else { return nil }
+        return undoDerivedSels(
+            blockId: hit.id, before: hit.b,
+            after: hit.a)?.after
+    }
+
     /// 字符口径偏移 → UTF-16 偏移（charOffset 的
     /// 逆，audit_full_20261129 A-1）：pendingCaret-
     /// Offset/pendingSelectionLength 全链为字符计
@@ -1312,6 +1403,22 @@ final class EditorModel: ObservableObject {
             now: ProcessInfo.processInfo.systemUptime,
             breaksBurst: range.length > 0
                 && !replacement.isEmpty)
+        // 馈入全结果打点（fix_redo_caret_real_
+        // path）：真实馈入的记录生成此前仅
+        // pushed 一面有行、碎片馈入与静默提交
+        // 无从判读（0.9.81 复报定界时无证据可
+        // 读）——现三结果同格落行，sel/after
+        // 与核心记账同值；组字提交不经本面，
+        // 其缺席由此成可判读证据、步进派生面
+        // （core derive 行）接续证据链。
+        let feedWord = r == .pushed ? "push"
+            : r == .deduped ? "dedup" : "burst"
+        DiagLog.shared.log(.info,
+            "EDIT undo feed text block=\(blockId) "
+            + "r=\(feedWord) "
+            + "sel=@\(loc)+\(end - loc) "
+            + "after=@\(loc + replacement.count)+0 "
+            + "depth=\(history.undoDepth)")
         if r == .pushed {
             DiagLog.shared.log(.info,
                 "EDIT undo feed push depth="
