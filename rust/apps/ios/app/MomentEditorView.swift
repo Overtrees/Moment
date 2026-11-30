@@ -479,12 +479,12 @@ struct BlockRow: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
                         Image(systemName: block.calloutIcon)
-                            .font(.system(size: f18,
+                            .font(FontFactory.font(size: f18,
                                           weight: .bold))
                             .foregroundStyle(
                                 block.calloutAccent)
                         Text(block.calloutTitle)
-                            .font(.system(size: f15, weight: .bold))
+                            .font(FontFactory.font(size: f15, weight: .bold))
                             .foregroundStyle(T.textMain)
                     }
                     BlockTextView(block: block, editor: editor) {
@@ -2325,7 +2325,7 @@ struct EditorView: View {
     private func slashGroupHeader(_ t: String,
                                   first: Bool) -> some View {
         Text(t)
-            .font(.system(size: f11, weight: .bold))
+            .font(FontFactory.font(size: f11, weight: .bold))
             .tracking(0.385)
             .textCase(.uppercase)
             .foregroundStyle(
@@ -2494,7 +2494,7 @@ struct EditorView: View {
         ScrollView(.vertical, showsIndicators: false) {
         VStack(alignment: .leading, spacing: 10) {
             Text(Lang.t("slash.link_form_title"))
-                .font(.system(size: f14, weight: .bold))
+                .font(FontFactory.font(size: f14, weight: .bold))
                 .foregroundStyle(T.textMain)
             TextField("https://example.com",
                       text: Binding(
@@ -2538,7 +2538,7 @@ struct EditorView: View {
                     // 回命令列表（Web 口径，与 Esc 同）。
                     editor.linkFormBlockId = nil
                 }
-                .font(.system(size: f13, weight: .bold))
+                .font(FontFactory.font(size: f13, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 76, minHeight: 44)
@@ -2549,7 +2549,7 @@ struct EditorView: View {
                                            lineWidth: 1)
                 }
                 Button(Lang.t("slash.link_insert")) { submitLinkForm() }
-                    .font(.system(size: f13, weight: .bold))
+                    .font(FontFactory.font(size: f13, weight: .bold))
                     .foregroundStyle(T.onAccent)
                     .padding(.horizontal, 14)
                     .frame(minWidth: 76, minHeight: 44)
@@ -2787,7 +2787,7 @@ private var headerOverlay: some View {
             closeEditor()
         } label: {
             Image(systemName: Icons.chevronLeft)
-                .font(.system(size: f22, weight: .bold))
+                .font(FontFactory.font(size: f22, weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: 46, height: 46)
                 .glassControl(radius: Radius.pill)
@@ -2886,7 +2886,7 @@ private var moreCapsule: some View {
                 // 两侧圆点——封顶 34（字形 ≈34 宽、槽
                 // 内余量 6/侧），帧公式 46↔92 不动、
                 // 默认档逐值不变（22 < 34 不触发）。
-                .font(.system(size: min(f22, 34),
+                .font(FontFactory.font(size: min(f22, 34),
                               weight: .bold))
                 .foregroundStyle(T.textMain)
                 .frame(width: 46, height: 46)
@@ -3328,7 +3328,7 @@ private func titleCapsule(compact: Bool) -> some View {
                 // 手势坐标系（行左缘原点）不变，
                 // 落点映射守恒。
                 Text(scalarPrefix(ui.titleDraft, 10) + "…")
-                    .font(.system(size: f14, weight: .bold))
+                    .font(FontFactory.font(size: f14, weight: .bold))
                     .tracking(-0.2)
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
@@ -3521,7 +3521,7 @@ private var metaLine: String {
         VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 4) {
                 Text(Lang.t("bg.title"))
-                    .font(.system(size: f20, weight: .bold))
+                    .font(FontFactory.font(size: f20, weight: .bold))
                     .tracking(-0.3)
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("bg.sub"))
@@ -3562,7 +3562,7 @@ private var metaLine: String {
                                             ? 2 : 0.5))
                             if selected {
                                 Image(systemName: Icons.checkmark)
-                                    .font(.system(size: f20, weight: .bold))
+                                    .font(FontFactory.font(size: f20, weight: .bold))
                                     .foregroundStyle(T.accent)
                             }
                         }
@@ -3596,7 +3596,7 @@ private var metaLine: String {
                         ui.showBgImagePicker = true
                     } label: {
                         Text(Lang.t("bg.image_change"))
-                            .font(.system(size: f15, weight: .bold))
+                            .font(FontFactory.font(size: f15, weight: .bold))
                             .tracking(-0.1)
                             .foregroundStyle(T.accent)
                             .frame(maxWidth: .infinity)
@@ -3608,7 +3608,7 @@ private var metaLine: String {
                         editor.setBgImage(nil)
                     } label: {
                         Text(Lang.t("bg.image_remove"))
-                            .font(.system(size: f15, weight: .bold))
+                            .font(FontFactory.font(size: f15, weight: .bold))
                             .tracking(-0.1)
                             .foregroundStyle(T.dangerBright)
                             .frame(maxWidth: .infinity)
@@ -3626,7 +3626,7 @@ private var metaLine: String {
                         Image(systemName: Icons.photo)
                             .font(FontFactory.font(size: f20, weight: .regular))
                         Text(Lang.t("bg.image_add"))
-                            .font(.system(size: f15, weight: .bold))
+                            .font(FontFactory.font(size: f15, weight: .bold))
                             .tracking(-0.1)
                     }
                     .foregroundStyle(T.accent)
@@ -3656,7 +3656,7 @@ private var metaLine: String {
                             Image(systemName: Icons.trash)
                                 .font(FontFactory.font(size: f20, weight: .regular))
                             Text(Lang.t("bg.remove"))
-                                .font(.system(size: f15, weight: .bold))
+                                .font(FontFactory.font(size: f15, weight: .bold))
                                 .tracking(-0.1)
                         }
                         Text(Lang.t("bg.note"))
@@ -3850,14 +3850,14 @@ private var metaLine: String {
                     ui.showExport = false
                 } label: {
                     Image(systemName: Icons.chevronLeft)
-                        .font(.system(size: f22,
+                        .font(FontFactory.font(size: f22,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }
                 Text(Lang.t("export.title"))
-                    .font(.system(size: f15, weight: .bold))
+                    .font(FontFactory.font(size: f15, weight: .bold))
                     .foregroundStyle(T.textMain)
                     .frame(maxWidth: .infinity)
                 Color.clear.frame(width: 46, height: 46)
@@ -3953,7 +3953,7 @@ private var metaLine: String {
             // + 左距 4（J2-F11/F12/F13）。
             HStack(spacing: 11) {
                 Text(badge)
-                    .font(.system(size: badge == "PDF"
+                    .font(FontFactory.font(size: badge == "PDF"
                         ? f9 : f11, weight: .bold))
                     .tracking(-0.2)
                     .foregroundStyle(T.accent)
@@ -3965,7 +3965,7 @@ private var metaLine: String {
                     .frame(width: f34, height: f34)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(label)
-                        .font(.system(size: f14,
+                        .font(FontFactory.font(size: f14,
                                       weight: .bold))
                         .foregroundStyle(T.textMain)
                     Text(detail)
@@ -4010,7 +4010,7 @@ private var metaLine: String {
                     .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: f15, weight: .bold))
+                        .font(FontFactory.font(size: f15, weight: .bold))
                         .tracking(-0.1)
                         .foregroundStyle(danger ? T.danger
                                          : T.textMain)
@@ -4221,7 +4221,7 @@ private var metaLine: String {
                     .fill(T.borderSoft)
                     .frame(height: 1)
                 Text(Lang.t("editor.backlinks"))
-                    .font(.system(size: f12, weight: .bold))
+                    .font(FontFactory.font(size: f12, weight: .bold))
                     .foregroundStyle(T.textSecondary)
                     .padding(.top, 14)
                     .padding(.bottom, 6)
@@ -4438,7 +4438,7 @@ private var metaLine: String {
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(Lang.t("menu.twopane"))
-                    .font(.system(size: f14, weight: .bold))
+                    .font(FontFactory.font(size: f14, weight: .bold))
                     .foregroundStyle(T.textMain)
                 Text(Lang.t("menu.twopane_sub"))
                     .font(FontFactory.font(size: f11, weight: .regular))

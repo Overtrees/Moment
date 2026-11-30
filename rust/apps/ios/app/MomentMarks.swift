@@ -196,17 +196,13 @@ enum Marks {
                 // 叠加时 bold 轨优先，不再覆写）。
                 attrs[.backgroundColor] = T.fillHighlightUI
                 if !(r["bold"] as? Bool ?? false) {
+                    // 粗体变体构造经工厂单点
+                    // （refactor_bold_single_source：
+                    // 原 descriptor 直造迁
+                    // FontFactory.boldVariant）。
                     let f = attrs[.font] as? UIFont ?? base
-                    let fd = f.fontDescriptor
-                        .addingAttributes([
-                            .traits: [
-                                UIFontDescriptor.TraitKey
-                                    .weight:
-                                    UIFont.Weight.bold,
-                            ],
-                        ])
-                    attrs[.font] = UIFont(
-                        descriptor: fd, size: f.pointSize)
+                    attrs[.font] = FontFactory
+                        .boldVariant(of: f)
                 }
             }
             if r["underline"] as? Bool ?? false {

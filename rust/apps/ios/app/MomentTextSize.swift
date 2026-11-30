@@ -129,7 +129,7 @@ struct TextSizeRow: View {
                     VStack(alignment: .leading,
                            spacing: 4) {
                         Text(Lang.t("settings.font_size"))
-                            .font(.system(size: f16,
+                            .font(FontFactory.font(size: f16,
                                           weight: .bold))
                             .foregroundStyle(T.textMain)
                         Text(Lang.t(
@@ -200,7 +200,7 @@ struct TextSizeControls: View {
                     Spacer()
                     if hub.textSizeOverride == nil {
                         Image(systemName: Icons.checkmark)
-                            .font(.system(size: f13,
+                            .font(FontFactory.font(size: f13,
                                               weight: .bold))
                             .foregroundStyle(T.accent)
                     }

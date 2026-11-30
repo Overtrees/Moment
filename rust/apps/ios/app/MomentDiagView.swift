@@ -95,7 +95,7 @@ struct DiagView: View {
                             VStack(alignment: .leading,
                                    spacing: 2) {
                                 Text(Lang.t("diag.autodel"))
-                                    .font(.system(size: f16, weight: .bold))
+                                    .font(FontFactory.font(size: f16, weight: .bold))
                                     .foregroundStyle(T.textMain)
                             }
                             Spacer()
@@ -140,7 +140,7 @@ struct DiagView: View {
                         } label: {
                             HStack {
                                 Text(Lang.t("diag.level"))
-                                    .font(.system(size: f16, weight: .bold))
+                                    .font(FontFactory.font(size: f16, weight: .bold))
                                     .foregroundStyle(T.textMain)
                                 Spacer()
                                 Text(levelName)
@@ -289,10 +289,10 @@ struct DiagView: View {
                         HStack {
                             Image(systemName:
                                 Icons.squareAndArrowUp)
-                                .font(.system(size: f14,
+                                .font(FontFactory.font(size: f14,
                                                weight: .bold))
                             Text(Lang.t("diag.export_all"))
-                                .font(.system(size: f14,
+                                .font(FontFactory.font(size: f14,
                                                weight: .bold))
                             Spacer()
                             Text(Lang.t("diag.export_all_sub"))
@@ -387,7 +387,7 @@ struct DiagView: View {
                                 DiagLog.shared.log(.info,
                                     "DIAG cache cleared")
                             }
-                            .font(.system(size: f13, weight: .bold))
+                            .font(FontFactory.font(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)
                             Button(Lang.t("diag.verify_store")) {
                                 if let v = library
@@ -402,7 +402,7 @@ struct DiagView: View {
                                         "DIAG verify failed")
                                 }
                             }
-                            .font(.system(size: f13, weight: .bold))
+                            .font(FontFactory.font(size: f13, weight: .bold))
                             .foregroundStyle(T.accent)
                         }
                         .padding(.top, 6)
@@ -416,7 +416,7 @@ struct DiagView: View {
                         Button(Lang.t("diag.enter_rescue")) {
                             library.enterRescueManually()
                         }
-                        .font(.system(size: f13, weight: .bold))
+                        .font(FontFactory.font(size: f13, weight: .bold))
                         .foregroundStyle(T.accent)
                         .padding(.top, 10)
                     }
@@ -619,7 +619,7 @@ struct DiagView: View {
         -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(k)
-                .font(.system(size: f13, weight: .bold))
+                .font(FontFactory.font(size: f13, weight: .bold))
                 .foregroundStyle(T.textSecondary)
                 .frame(width: 44, alignment: .leading)
             Text(v)
@@ -736,7 +736,7 @@ struct DiagLogPage: View {
             HStack(alignment: .top) {
                 Button(action: { dismiss() }) {
                     Image(systemName: Icons.chevronLeft)
-                        .font(.system(size: f17, weight: .bold))
+                        .font(FontFactory.font(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
@@ -758,7 +758,7 @@ struct DiagLogPage: View {
                     // Diag 打点（exportAll 内 G6 行）
                     // 不变。
                     Image(systemName: Icons.squareAndArrowUp)
-                        .font(.system(size: f17, weight: .bold))
+                        .font(FontFactory.font(size: f17, weight: .bold))
                         .foregroundStyle(T.textMain)
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)

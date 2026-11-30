@@ -2298,13 +2298,13 @@ struct ListView: View {
                 .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.warning)
             Text(Lang.t("rescue.readonly_banner"))
-                .font(.system(size: f12, weight: .bold))
+                .font(FontFactory.font(size: f12, weight: .bold))
                 .foregroundStyle(T.textMain)
             Spacer(minLength: 0)
             Button(Lang.t("rescue.enter")) {
                 library.exitReadOnlyToRescue()
             }
-            .font(.system(size: f12, weight: .bold))
+            .font(FontFactory.font(size: f12, weight: .bold))
             .foregroundStyle(T.accent)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -2766,7 +2766,7 @@ struct ListView: View {
                     library.restorePendingDeletion(id: id)
                 }
             }
-                .font(.system(size: groupFontSize,
+                .font(FontFactory.font(size: groupFontSize,
                               weight: .bold))
                 .foregroundStyle(T.accent)
                 .padding(.horizontal, 10)
@@ -2854,7 +2854,7 @@ struct ListView: View {
                             // Secondary、无负底距 →
                             // 合成 14（B9 登记项）。
                             Text(group.title)
-                                .font(.system(size: f13, weight: .bold))
+                                .font(FontFactory.font(size: f13, weight: .bold))
                                 .foregroundStyle(T.glassLabel)
                                 .tracking(0.3)
                                 // 大写呈现对齐 Web 网格
@@ -2962,7 +2962,7 @@ struct ListView: View {
                 .foregroundStyle(
                     T.textSecondary.opacity(0.55))
             Text(state.title)
-                .font(.system(size: f16, weight: .bold))
+                .font(FontFactory.font(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
             Text(state.desc)
                 .font(FontFactory.font(size: f13, weight: .regular))
@@ -2974,7 +2974,7 @@ struct ListView: View {
                 state.run()
             } label: {
                 Text(state.action)
-                    .font(.system(size: groupFontSize,
+                    .font(FontFactory.font(size: groupFontSize,
                                   weight: .bold))
                     .foregroundStyle(T.onAccent)
                     .padding(.horizontal, 22)
@@ -2993,7 +2993,7 @@ struct ListView: View {
         } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(Lang.t("list.new_note"))
-                    .font(.system(size: f16, weight: .bold))
+                    .font(FontFactory.font(size: f16, weight: .bold))
                     .foregroundStyle(T.textSecondary)
                 Text("\(Lang.t("list.now"))\u{00A0}\u{00A0}"
                      + "\(Lang.t("list.new_note_sub"))")
@@ -3006,7 +3006,7 @@ struct ListView: View {
                     // 右下两行堆叠为自创形态。
                     HStack {
                         Text("\(w.temp)°")
-                            .font(.system(size: f16, weight: .bold))
+                            .font(FontFactory.font(size: f16, weight: .bold))
                             .foregroundStyle(T.textMain)
                         Spacer()
                         Text([w.city, w.displayText]
@@ -3341,7 +3341,7 @@ struct ListView: View {
             HStack(alignment: .center, spacing: 6) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Lang.t("list.new_note"))
-                        .font(.system(size: f16, weight: .bold))
+                        .font(FontFactory.font(size: f16, weight: .bold))
                         .foregroundStyle(T.textSecondary)
                     Text("\(Lang.t("list.now"))\u{00A0}\u{00A0}"
                          + "\(Lang.t("list.new_note_sub"))")
@@ -3389,7 +3389,7 @@ struct ListView: View {
     private func groupHeader(_ title: String,
                              topInset: CGFloat) -> some View {
         Text(title)
-            .font(.system(size: groupFontSize,
+            .font(FontFactory.font(size: groupFontSize,
                           weight: .bold))
             .foregroundStyle(T.textSecondary)
             // 字距与大写（Web .section-header：
@@ -3715,7 +3715,7 @@ struct ListView: View {
                 .font(FontFactory.font(size: f44, weight: .regular))
                 .foregroundStyle(T.textSecondary.opacity(0.55))
             Text(state.title)
-                .font(.system(size: f16, weight: .bold))
+                .font(FontFactory.font(size: f16, weight: .bold))
                 .foregroundStyle(T.textMain)
             Text(state.desc)
                 .font(FontFactory.font(size: f13, weight: .regular))
@@ -3728,7 +3728,7 @@ struct ListView: View {
                 .frame(maxWidth: 280)
                 .multilineTextAlignment(.center)
             Button(state.action) { state.run() }
-                .font(.system(size: groupFontSize,
+                .font(FontFactory.font(size: groupFontSize,
                               weight: .bold))
                 .foregroundStyle(T.onAccent)
                 // 动作钮度量（Web：padding 9/22、

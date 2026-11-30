@@ -15322,6 +15322,12 @@ if src.count("weight: FontFactory.weight650") != 0:
 # f14 / errCard 标题 f14 / errorCard 重试 f13），
 # 粗体出口总计 7 → 10、f14 锚 1 → 3、f13 锚
 # 1 → 2；七面原规格逐面计数不变。
+# 改判（refactor_bold_single_source）：首页
+# 12 处 .system .bold 直填随粗体单源收口改走
+# 工厂（MomentHome A 类全量），本组计数面内
+# 粗体出口总计 10 → 22、f16 锚 2 → 7、f13
+# 锚 2 → 3；原十面逐面计数不变、新增面身份
+# 归 [182] BS182 全仓普查钉。
 import re
 def bold_outlets(text, anchor=None):
     n = 0
@@ -15334,13 +15340,13 @@ def bold_outlets(text, anchor=None):
         n += 1
     return n
 both = src + bviews
-if bold_outlets(both) != 10:
-    problems.append("factory bold faces != 10")
+if bold_outlets(both) != 22:
+    problems.append("factory bold faces != 22")
 for anchor, want in (
         ("size: searchIconIn,", 1),
         ("size: searchIconOut,", 1),
-        ("size: f16,", 2),
-        ("size: f13,", 2),
+        ("size: f16,", 7),
+        ("size: f13,", 3),
         ("size: f14,", 3),
         ("size: size * titleFontScale,", 1)):
     if bold_outlets(both, anchor) != want:
@@ -16951,9 +16957,19 @@ for fn in sorted(glob.glob("*.swift")):
 # 六处 .bold 直填随设置族形态登记入册，皆白
 # 名单 bold 形、零未登记裸字面）→ 112
 # （feat_bg_image_option：背景底表图面三钮
-# .bold 直填随底表形态登记入册，同上）。
-if residue != 112:
-    problems.append(f"residue census {residue} != 112")
+# .bold 直填随底表形态登记入册，同上）→ 18
+# （refactor_bold_single_source：(b) 类粗体
+# 档 app 内 93 处 + 等宽粗体桥指纹行 1 处收
+# 编工厂、退出残留集；残留 18 = (c) 判外面
+# （等宽/代码/滑杆段）17 + Widget 文件 1。
+# 口径注：(b) 类当年「非同症」是呈现判读
+# （effectiveWeight 对 .bold 恒等、两态恒
+# 粗），本批是构造单源判读，两判不悖；
+# SF116-2 的 bold 白名单形态在 app 内自此
+# 恒空集、仅 Widget/design 形存续，机制锁
+# 不变；粗体收口全仓普查归 [182] BS182）。
+if residue != 18:
+    problems.append(f"residue census {residue} != 18")
 
 # SF116-3 AttributedString 构造 + 量测基准
 allswift = ""
@@ -23941,6 +23957,104 @@ if [ "$DC181OUT" = "DC181 OK" ]; then
 else
   bad "DC181-2 诊断覆盖普查漂移：$DC181OUT"
 fi
+
+echo "[182] 显式粗体形态单源收口锁（refactor_bold_single_source，用户 2026-11-30 21:37 批准：(b) 类约 88 处显式粗体散落形态全量收口——普查实测 A 类 SwiftUI .system(size:weight:.bold) 直造 94（app 内 93 + 扩展 1）+ B 类 .weight(.bold) 5（app 内 1 + 扩展 4）+ D 类 descriptor UIFont.Weight.bold 字面 1；收口 = app 内 A 类逐处改走 FontFactory.font(size:weight:)（参数逐字不变、effectiveWeight 对 .bold 恒等、呈现逐值等价）、B 类桥指纹行经工厂 mono 形参、D 类构造逐字迁入工厂新单点 boldVariant(of:)；白名单两处明示——MomentLiveOpsWidget.swift 扩展独立模块（与 Attributes 两文件单独成模块、链不到 app 进程工厂，其 5 处形态为扩展面自有）、MomentEditorView.capsuleHeight 未缩放基准常量（DT36-1 同族：缩放基准本身不可缩放、且只读 lineHeight）；E 类 Marks traitBold 为属性串变体/回读判定机制（基字体经工厂、非字重字面）不在字面收口面、登记在册；组号沿革：本线自编 [182]，与 fix/scenario-adjudicate 线自编 [182]（SA）撞号，0.9.91 组版按合流序定号顺延、锁值/判据一字不动）"
+# BS182-1 旁路粗体形态普查：.system( 跨度含
+# .bold / .weight(.bold) / UIFont.Weight.bold
+# 三形态在单点（MomentFontFactory.swift）外
+# 恒零，唯白名单扩展文件（计数钉 1/4）；
+# UIFont.systemFont 直造在单点外只许
+# capsuleHeight 基准段（段内计数钉 2）。
+# BS182-2 单点出口在位：工厂 boldVariant 定
+# 义恰一 + Marks 消费恰一；工厂 font mono 形
+# 参在位 + 桥指纹行 mono 出口在位；工厂粗体
+# 出口（FontFactory.font 跨度含 .bold、app
+# 面）基线钉 108（收口后实测：原在册 14 +
+# A 类收口 93 + B 类 1）。
+BS182OUT=$(python3 - <<'PYEOF'
+import glob, re, sys
+problems = []
+texts = {}
+for path in sorted(glob.glob("*.swift")):
+    texts[path] = open(path, encoding="utf-8").read()
+
+def spans_with(t, head, needle):
+    n = 0
+    for m in re.finditer(re.escape(head), t):
+        j = m.end(); depth = 1; k = j
+        while k < len(t) and depth:
+            if t[k] == "(": depth += 1
+            elif t[k] == ")": depth -= 1
+            k += 1
+        if needle in t[m.start():k]:
+            n += 1
+    return n
+
+WIDGET = "MomentLiveOpsWidget.swift"
+for name, t in texts.items():
+    if name == "MomentFontFactory.swift":
+        continue
+    a = spans_with(t, ".system(", ".bold")
+    b = t.count(".weight(.bold)")
+    d = t.count("UIFont.Weight.bold")
+    if name == WIDGET:
+        if a != 1 or b != 4 or d != 0:
+            problems.append(
+                "widget whitelist drift %s a=%d b=%d d=%d"
+                % (name, a, b, d))
+    elif a or b or d:
+        problems.append(
+            "bold bypass residue %s a=%d b=%d d=%d"
+            % (name, a, b, d))
+# UIFont 直造白名单段：EditorView capsuleHeight
+ev = texts.get("MomentEditorView.swift", "")
+ci = ev.find("private var capsuleHeight")
+cseg = ev[ci:ci + 1300] if ci >= 0 else ""
+direct = 0
+for name, t in texts.items():
+    if name == "MomentFontFactory.swift":
+        continue
+    direct += t.count("UIFont.systemFont(")
+    direct += t.count("UIFont.monospacedSystemFont(")
+if ci < 0 or cseg.count("UIFont.systemFont(") != 2 \
+        or direct != 2:
+    problems.append(
+        "UIFont direct whitelist drift (seg=%d total=%d)"
+        % (cseg.count("UIFont.systemFont("), direct))
+ff = texts.get("MomentFontFactory.swift", "")
+if ff.count("static func boldVariant(of font: UIFont)") != 1:
+    problems.append("boldVariant definition != 1")
+if "UIFont.Weight.bold" not in ff:
+    problems.append("boldVariant weight literal missing in factory")
+mk = texts.get("MomentMarks.swift", "")
+if mk.count(".boldVariant(of:") != 1:
+    problems.append("Marks boldVariant consumption != 1")
+if "mono: Bool = false" not in ff or "mono: mono" not in ff:
+    problems.append("factory font mono exit missing")
+bs = texts.get("MomentBridgeSettings.swift", "")
+fi = bs.find("Text(pending.fingerprint)")
+fseg = bs[fi:fi + 220] if fi >= 0 else ""
+if fi < 0 or "FontFactory.font(size: f20" not in fseg \
+        or "mono: true" not in fseg:
+    problems.append("fingerprint mono factory outlet missing")
+outlets = 0
+for name, t in texts.items():
+    if name in ("MomentFontFactory.swift", WIDGET):
+        continue
+    outlets += spans_with(t, "FontFactory.font(", ".bold")
+if outlets != 108:
+    problems.append("factory bold outlets != 108 (%d)" % outlets)
+if problems:
+    print("BS182 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("BS182 OK")
+PYEOF
+)
+if [ "$BS182OUT" = "BS182 OK" ]; then
+  ok "BS182-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 108 钉）"
+else
+  bad "BS182 粗体单源漂移：$BS182OUT"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182])"; else echo "FAIL"; exit 1; fi
