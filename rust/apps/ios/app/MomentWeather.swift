@@ -18,7 +18,19 @@ final class WeatherService: NSObject, ObservableObject,
     struct Now {
         var temp: Int
         var city: String
+        /// 提供方原文状况（和风链：经 lang 参数按
+        /// 当前语言取数本地化；彩云链命中映射表时
+        /// 为空串、未命中时为 skycon 原文透传）。
         var text: String
+        /// 彩云 skycon 映射的状况键（weather.cond.*
+        /// 族，G-5）：在位时呈现层经 Lang.t 按当前
+        /// 语言解析——数据层只存键不存文。
+        var condKey: String? = nil
+        /// 呈现用状况文本（呈现层本地化单点）：
+        /// 键在位走语言包、否则提供方原文。
+        var displayText: String {
+            condKey.map { Lang.t($0) } ?? text
+        }
     }
 
     @Published var now: Now?
@@ -116,6 +128,11 @@ final class WeatherService: NSObject, ObservableObject,
         }
     }
 
+    /// 缓存 v2（G-5）：载荷记取数语言 lang 与状
+    /// 况键 condKey；v 缺失（旧版中文文本缓存）
+    /// 或 lang 与当前语言不符（语言切换）即弃，
+    /// 不串文。键名 weatherCacheV1 沿用（诊断页
+    /// 清缓存钮同键）。
     private func readCache() -> (Now, Double)? {
         guard let raw = UserDefaults.standard
             .string(forKey: "weatherCacheV1"),
@@ -123,19 +140,25 @@ final class WeatherService: NSObject, ObservableObject,
               let obj = (try? JSONSerialization.jsonObject(
                 with: data)) as? [String: Any],
               let temp = obj["temp"] as? Int,
-              let ts = obj["ts"] as? Double else {
+              let ts = obj["ts"] as? Double,
+              (obj["v"] as? Int) == 2,
+              (obj["lang"] as? String)
+                == LangStore.shared.code else {
             return nil
         }
         return (Now(temp: temp,
                     city: obj["city"] as? String ?? "",
-                    text: obj["text"] as? String ?? ""), ts)
+                    text: obj["text"] as? String ?? "",
+                    condKey: obj["condKey"] as? String), ts)
     }
 
     private func writeCache(_ w: Now) {
-        let obj: [String: Any] = [
+        var obj: [String: Any] = [
             "temp": w.temp, "city": w.city, "text": w.text,
             "ts": Date().timeIntervalSince1970,
+            "v": 2, "lang": LangStore.shared.code,
         ]
+        if let k = w.condKey { obj["condKey"] = k }
         if let data = try? JSONSerialization.data(
             withJSONObject: obj),
            let s = String(data: data, encoding: .utf8) {
@@ -204,16 +227,18 @@ final class WeatherService: NSObject, ObservableObject,
                 "https://ipapi.co/json/") {
                 if let c = ip["city"] as? String {
                     let region = ip["region"] as? String ?? ""
-                    // IP 兜底城名过英转中表（Web
-                    // to_cn 同口径，批 K F11）：在
-                    // 生产点单点转换、和风/彩云两条
-                    // 消费链同享（Web 在渲染侧整串
-                    // 查表——复合「City Region」串
-                    // 整串未命中回原文、裸城名命中
-                    // 转中文，两端逐值一致）。
-                    ipCity = Self.cityToCn(
-                        region.isEmpty ? c
-                            : "\(c) \(region)")
+                    let raw = region.isEmpty ? c
+                        : "\(c) \(region)"
+                    // IP 兜底城名英转中表（Web to_cn
+                    // 同口径，批 K F11）：地名专名表
+                    // 只对中文语言生效（G-5）——非中
+                    // 文语言保留 ipapi 英文原名（数
+                    // 据源自身名、不机翻地名）；主路
+                    // 径（地理编码 / 和风 lang 取数）
+                    // 已按当前语言回本地化名。
+                    ipCity = LangStore.shared.code
+                        .hasPrefix("zh")
+                        ? Self.cityToCn(raw) : raw
                 }
                 if let la = ip["latitude"] as? Double,
                    let lo = ip["longitude"] as? Double {
@@ -276,6 +301,7 @@ final class WeatherService: NSObject, ObservableObject,
         let nowURL = "https://jq3dna235e.re.qweatherapi.com"
             + "/v7/weather/now?location=\(lng),\(lat)"
             + "&key=\(key)"
+            + "&lang=\(Self.qweatherLang())"
         guard let qw = await fetchJSON(nowURL) else {
             DiagLog.shared.log(.info,
                 "WEATHER qweather now failed")
@@ -309,13 +335,15 @@ final class WeatherService: NSObject, ObservableObject,
             let geoURL = "https://jq3dna235e.re"
                 + ".qweatherapi.com/geo/v2/city/lookup"
                 + "?location=\(lng),\(lat)&key=\(key)"
+                + "&lang=\(Self.qweatherLang())"
             if let geo = await fetchJSON(geoURL),
                (geo["code"] as? String) == "200",
                let loc = (geo["location"]
                 as? [[String: Any]])?.first {
                 let name = loc["name"] as? String ?? ""
                 let adm2 = loc["adm2"] as? String ?? ""
-                city = adm2.isEmpty ? name : adm2 + name
+                city = Self.composeCity(adm2: adm2,
+                                        name: name)
             }
         }
         if city.isEmpty { city = ipCity }
@@ -343,9 +371,12 @@ final class WeatherService: NSObject, ObservableObject,
         async -> String? {
         let geo = CLGeocoder()
         let loc = CLLocation(latitude: lat, longitude: lng)
+        // 地理编码按当前应用语言取本地化地名
+        // （G-5 取数口径；原写死 zh_CN 使非中文
+        // 语言恒回中文名）。
         let places = try? await geo.reverseGeocodeLocation(
             loc, preferredLocale: Locale(
-                identifier: "zh_CN"))
+                identifier: LangStore.shared.code))
         guard let p = places?.first else { return nil }
         let city = p.locality ?? p.administrativeArea ?? ""
         return city.isEmpty ? nil : city
@@ -409,8 +440,13 @@ final class WeatherService: NSObject, ObservableObject,
         }
         let temp = Int((t + 0.5).rounded(.down))
         let skycon = rt["skycon"] as? String ?? ""
+        // 状况存键不存文（G-5）：命中映射表存
+        // weather.cond.* 键、呈现层按当前语言解
+        // 析；未命中保留 skycon 原文（旧透传口径）。
+        let cKey = Self.condKey(forSkycon: skycon)
         let w = Now(temp: temp, city: ipCity,
-                    text: Self.caiyunCondition(skycon))
+                    text: cKey == nil ? skycon : "",
+                    condKey: cKey)
         // 世代守卫（W-T1）：同 fetchQWeather 落盘
         // 点口径——主线程串行校验，旧世代整趟作废。
         await MainActor.run {
@@ -420,7 +456,7 @@ final class WeatherService: NSObject, ObservableObject,
             self.writeCache(w)
             DiagLog.shared.log(.info,
                 "WEATHER fetched provider=caiyun-fallback "
-                + "\(temp)° \(ipCity) \(w.text)")
+                + "\(temp)° \(ipCity) \(w.displayText)")
         }
         // 成功清拒绝账（C-4）。
         await noteKeyOutcome(
@@ -430,7 +466,8 @@ final class WeatherService: NSObject, ObservableObject,
 
     /// 城市英转中（Web weather.rs to_cn 逐值移植，
     /// 原版 CN_CITY 表）：整串精确命中回中文、未
-    /// 命中回原文（批 K F11）。
+    /// 命中回原文（批 K F11）。G-5 后仅中文语言
+    /// 经 fetch 生产点调用（非中文保留原名）。
     static func cityToCn(_ name: String) -> String {
         switch name {
         case "Beijing": return "北京"
@@ -497,31 +534,79 @@ final class WeatherService: NSObject, ObservableObject,
         }
     }
 
-    static func caiyunCondition(_ skycon: String) -> String {
+    /// 彩云 skycon → 状况键映射（G-5，映射表单
+    /// 点）：与 Web weather.rs caiyun_condition_
+    /// key 同码同键（verify [140]/§40 双向对账
+    /// 锁）；未命中回 nil、调用方回落 skycon 原
+    /// 文（旧 condMap[x] || x 透传口径）。
+    static func condKey(forSkycon skycon: String)
+        -> String? {
         switch skycon {
-        case "CLEAR_DAY", "CLEAR_NIGHT": return "晴"
+        case "CLEAR_DAY", "CLEAR_NIGHT":
+            return "weather.cond.clear"
         case "PARTLY_CLOUDY_DAY", "PARTLY_CLOUDY_NIGHT":
-            return "多云"
-        case "CLOUDY": return "阴"
-        case "LIGHT_RAIN": return "小雨"
-        case "MODERATE_RAIN": return "中雨"
-        case "HEAVY_RAIN": return "大雨"
-        case "STORM_RAIN": return "暴雨"
-        case "THUNDER_SHOWER": return "雷阵雨"
-        case "SLEET": return "雨夹雪"
-        case "LIGHT_SNOW": return "小雪"
-        case "MODERATE_SNOW": return "中雪"
-        case "HEAVY_SNOW": return "大雪"
-        case "STORM_SNOW": return "暴雪"
-        case "HAIL": return "冰雹"
-        case "LIGHT_HAZE": return "薄雾"
-        case "MODERATE_HAZE": return "中度雾"
-        case "HEAVY_HAZE": return "浓雾"
-        case "FOG": return "雾"
-        case "DUST": return "沙尘"
-        case "WIND": return "大风"
-        default: return skycon
+            return "weather.cond.partly_cloudy"
+        case "CLOUDY": return "weather.cond.cloudy"
+        case "LIGHT_RAIN":
+            return "weather.cond.light_rain"
+        case "MODERATE_RAIN":
+            return "weather.cond.moderate_rain"
+        case "HEAVY_RAIN":
+            return "weather.cond.heavy_rain"
+        case "STORM_RAIN":
+            return "weather.cond.storm_rain"
+        case "THUNDER_SHOWER":
+            return "weather.cond.thunder_shower"
+        case "SLEET": return "weather.cond.sleet"
+        case "LIGHT_SNOW":
+            return "weather.cond.light_snow"
+        case "MODERATE_SNOW":
+            return "weather.cond.moderate_snow"
+        case "HEAVY_SNOW":
+            return "weather.cond.heavy_snow"
+        case "STORM_SNOW":
+            return "weather.cond.storm_snow"
+        case "HAIL": return "weather.cond.hail"
+        case "LIGHT_HAZE":
+            return "weather.cond.light_haze"
+        case "MODERATE_HAZE":
+            return "weather.cond.moderate_haze"
+        case "HEAVY_HAZE":
+            return "weather.cond.heavy_haze"
+        case "FOG": return "weather.cond.fog"
+        case "DUST": return "weather.cond.dust"
+        case "WIND": return "weather.cond.wind"
+        default: return nil
         }
+    }
+
+    /// 和风 lang 参数（官方语言代码表）：当前应
+    /// 用语言 → 提供方取数语言，now 与 geo 两请
+    /// 求同喂——状况文案与城市名同源本地化（数
+    /// 据不匹配所设语言时提供方回英文或本地语
+    /// 言，属提供方口径）。
+    static func qweatherLang() -> String {
+        switch LangStore.shared.code {
+        case "zh-TW": return "zh-hant"
+        case "en-US": return "en"
+        case "ja-JP": return "ja"
+        case "ko-KR": return "ko"
+        default: return "zh"
+        }
+    }
+
+    /// 提供方城市名合成（adm2 + name）：同名去
+    /// 重；英文以空格连接（Beijing Dongcheng
+    /// 式）、CJK 直连（与旧口径对中文逐值一致）。
+    /// Web weather.rs compose_city 同规则。
+    static func composeCity(adm2: String, name: String)
+        -> String {
+        if name.isEmpty { return adm2 }
+        if adm2.isEmpty || adm2 == name { return name }
+        if LangStore.shared.code == "en-US" {
+            return adm2 + " " + name
+        }
+        return adm2 + name
     }
 
     // GPS：WhenInUse 授权 + 单次定位，5s 超时回 nil。
