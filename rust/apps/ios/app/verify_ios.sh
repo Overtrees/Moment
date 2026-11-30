@@ -18729,7 +18729,43 @@ else
 fi
 
 echo
+echo "[147] 性能/数据四性审计 F6（audit_perf_data_20261130：Diag 归档解码脱冷启主线程 + 写出前载入纪律）"
+# PD147-1：归档状态机在位 + loadIfNeeded 段
+#   内全量同步解码已退役（只余后台解码启动）。
+# PD147-2：三变更/写出点（persist/freeze-
+#   Today/applyAutodelete）段内各有 ensure
+#   同步补完——未载入绝不写盘清档的构造锁。
+# PD147-3：落地合并形态（冻结在前 + 存量、
+#   60 天截断、自动删除补跑）。
+LD147=$(awk '/func loadIfNeeded\(\) \{/,/^    }/' "$DIAG")
+if [ "$(grep -cF 'private var archivesState' "$DIAG")" = 1 ] \
+   && echo "$LD147" | grep -qF 'startArchivesLoad()' \
+   && ! echo "$LD147" | grep -qF 'read(archivePath)'; then
+  ok "PD147-1 归档异步状态机 + loadIfNeeded 同步全解码退役"
+else
+  bad "PD147-1 归档加载形态漂移"
+fi
+PS147=$(awk '/private func persist\(\) \{/,/^    }/' "$DIAG")
+FZ147=$(awk '/private func freezeToday\(\) \{/,/^    }/' "$DIAG")
+AD147=$(awk '/func applyAutodelete\(\) \{/,/^    }/' "$DIAG")
+if echo "$PS147" | grep -qF 'ensureArchivesLoaded()' \
+   && echo "$FZ147" | grep -qF 'ensureArchivesLoaded()' \
+   && echo "$AD147" | grep -qF 'ensureArchivesLoaded()'; then
+  ok "PD147-2 三变更/写出点 ensure 补完纪律（persist/freeze/autodelete）"
+else
+  bad "PD147-2 ensure 纪律缺口（写盘清档风险回潮）"
+fi
+LA147=$(awk '/private func landArchives/,/^    }/' "$DIAG")
+if echo "$LA147" | grep -qF 'pendingFrozen + decoded' \
+   && echo "$LA147" | grep -qF 'prefix(60)' \
+   && echo "$LA147" | grep -qF 'applyAutodelete()'; then
+  ok "PD147-3 落地合并形态（冻结在前/60 截断/自动删除补跑）"
+else
+  bad "PD147-3 落地合并形态漂移"
+fi
+
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][142][143][144][145][146][147])"; else echo "FAIL"; exit 1; fi

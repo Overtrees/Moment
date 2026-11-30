@@ -482,23 +482,45 @@ final class DiagLog: ObservableObject {
         }
     }
 
+    /// 归档解码状态（audit_perf_data_20261130
+    /// F6）：archives.json 全量解码旧形态在
+    /// loadIfNeeded 里同步跑——本函数恒经记行
+    /// 漏斗在主队列首行日志时触发，帽 60 天 ×
+    /// 2000 条的整表解码压在冷启路径上。现
+    /// today 仍同步解码（入环即需、≤2000 条），
+    /// archives 改后台解码 + 落地合并；落地前
+    /// archives 的一切变更/写出（freezeToday /
+    /// applyAutodelete / persist）先经
+    /// ensureArchivesLoaded 同步补完——persist
+    /// 是 archives.json 唯一写出口，此纪律保
+    /// 证未载入绝不写盘清档。本类全部变更本就
+    /// 经主队列漏斗（log/logOnce/flushNow 跳
+    /// 主队列），状态机只在主队列上推进、后台
+    /// 只做纯解码，无竞态面。
+    private enum ArchivesState {
+        case pending, loading, ready
+    }
+    private var archivesState: ArchivesState = .pending
+    /// 加载期由存量 today 冻结出的新归档：归档
+    /// 未落地前暂存于此，落地时按新→旧合并。
+    private var pendingFrozen: [DiagArchive] = []
+
     func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
         let stored: [DiagEntry] = read(todayPath) ?? []
-        let archs: [DiagArchive] = read(archivePath) ?? []
-        archives = archs
         let todayKey = DiagEntry(
             ts: Date().timeIntervalSince1970, level: "info",
             text: "").dayKey
         let old = stored.filter { $0.dayKey != todayKey }
         today = stored.filter { $0.dayKey == todayKey }
         if !old.isEmpty {
-            // 按天冻结（新→旧），插到既有归档之前。归
-            // 档戳 = 日志当天（组内最后一条的时刻），
-            // 不用冻结时刻冒充（批 C 口径修正）。
+            // 按天冻结（新→旧），落地后插到既有归
+            // 档之前。归档戳 = 日志当天（组内最后
+            // 一条的时刻），不用冻结时刻冒充（批
+            // C 口径修正）。
             let days = Dictionary(grouping: old) { $0.dayKey }
-            let fresh = days.keys.sorted(by: >).map { day in
+            pendingFrozen = days.keys.sorted(by: >).map { day in
                 let entries = (days[day] ?? [])
                     .sorted { $0.ts < $1.ts }
                 return DiagArchive(
@@ -507,18 +529,12 @@ final class DiagLog: ObservableObject {
                             ?? Date().timeIntervalSince1970),
                     entries: entries)
             }
-            // 截断留痕（G10）：超 60 丢弃须记量。此处
-            // 记行会回入 appendEntry，其内 loadIfNeeded
-            // 因 loaded 已置 true 直接返回，不递归。
-            let merged = fresh + archives
-            if merged.count > 60 {
-                DiagLog.shared.log(.warn,
-                    "DIAG archives truncated "
-                    + "dropped=\(merged.count - 60) keep=60")
-            }
-            archives = Array(merged.prefix(60))
         }
-        applyAutodelete()
+        startArchivesLoad()
+        // 自动删除不在此处跑：其 archives 半须等
+        // 落地（landArchives 内按开关补跑）；其
+        // today 半对刚按天分好的今日条目恒无op
+        // （条目皆当日、cutoff 在 30 天前）。
         // S9 延后：冻结/自动删除的数据结构变更在加载
         // 时完成，但合并写盘不再同步直写（冷启写放大
         // 且与开库抢 IO）——置脏标走延后 flush（2s 定
@@ -527,6 +543,57 @@ final class DiagLog: ObservableObject {
         // 冻结/删除（派生自存量数据，幂等无损）。
         structuralDirty = true
         scheduleStructuralFlush()
+    }
+
+    /// 归档后台解码：只做读盘 + 解码（纯函数
+    /// 面），落地合并回主队列推进。
+    private func startArchivesLoad() {
+        archivesState = .loading
+        let path = archivePath
+        DispatchQueue.global(qos: .utility).async {
+            [weak self] in
+            let archs: [DiagArchive] =
+                self?.read(path) ?? []
+            DispatchQueue.main.async { [weak self] in
+                guard let self,
+                      self.archivesState == .loading
+                else { return }
+                self.landArchives(archs)
+            }
+        }
+    }
+
+    /// 归档落地合并（主队列）：加载期冻结的新
+    /// 归档在前（新→旧）、解码存量在后，60 天
+    /// 截断留痕（G10，此处记行回入 appendEntry
+    /// 时 loaded 已置 true、不递归）；自动删除
+    /// 开启时在此补跑（其 ensure 已就绪、直接
+    /// 走本体）。
+    private func landArchives(_ decoded: [DiagArchive]) {
+        archivesState = .ready
+        let merged = pendingFrozen + decoded
+        pendingFrozen = []
+        if merged.count > 60 {
+            DiagLog.shared.log(.warn,
+                "DIAG archives truncated "
+                + "dropped=\(merged.count - 60) keep=60")
+        }
+        archives = Array(merged.prefix(60))
+        if UserDefaults.standard.bool(
+            forKey: "diagAutodel") {
+            applyAutodelete()
+        }
+    }
+
+    /// 归档同步补完：变更/写出 archives 前调；
+    /// 未就绪则当场同步解码并落地（跨午夜冻
+    /// 结、设置页开关、结构 flush 写盘等低频
+    /// 路径，短暂阻塞换正确性）。后台解码若在
+    /// 途，其落地见 state 已 ready 自行丢弃。
+    private func ensureArchivesLoaded() {
+        guard archivesState != .ready else { return }
+        let archs: [DiagArchive] = read(archivePath) ?? []
+        landArchives(archs)
     }
 
     /// 结构性写盘延后（S9）：loadIfNeeded 的冻结合
@@ -592,6 +659,10 @@ final class DiagLog: ObservableObject {
     /// 双文件同写（结构出口专用）：today 与
     /// archives 一起落盘，磁盘恒为一致快照。
     private func persist() {
+        // 写出前归档必须已载入（F6）：本函数是
+        // archives.json 唯一写出口，未落地即写
+        // 会以空/半表覆写整档。
+        ensureArchivesLoaded()
         drainPersistQueue()
         write(today, to: todayPath)
         write(archives, to: archivePath)
@@ -641,6 +712,10 @@ final class DiagLog: ObservableObject {
 
     private func freezeToday() {
         guard !today.isEmpty else { return }
+        // 插入归档前先补完载入（F6）：未落地时
+        // archives 尚是空表，插入会被落地合并
+        // 覆掉。
+        ensureArchivesLoaded()
         // 戳 = 被冻结那天最后一条的时刻（日志当天）。
         let stamp = Self.diagStamp(
             today.map(\.ts).max()
@@ -664,6 +739,8 @@ final class DiagLog: ObservableObject {
     func applyAutodelete() {
         guard UserDefaults.standard.bool(
             forKey: "diagAutodel") else { return }
+        // 删除面含归档：未落地先补完（F6）。
+        ensureArchivesLoaded()
         let cutoff = Date().timeIntervalSince1970
             - 30 * 86400
         // 删除量留痕（G10）：删了多少此前静默。
