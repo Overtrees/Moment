@@ -6895,7 +6895,7 @@ enum BridgeScenarios {
                 var candHit = -1
                 for n in needles {
                     let viaIndex =
-                        lib.computeSearchHits(n)
+                        lib.computeSearchHits(query: n)
                     let viaFull = lib
                         .computeSearchHitsFullScan(query: n)
                     if viaIndex != viaFull {
