@@ -865,6 +865,17 @@ final class BridgeScenarioEngine {
         DiagLog.shared.log(.info,
             "SCENARIO run begin run=\(ctx.shortId) "
             + "scenario=\(descriptor.id)")
+        // 桥实况调度钩子（fix_live_activity_
+        // scheduling）：场景 run 是异步工作区间
+        // ——受理成功点记 began、releaseClaim 收
+        // 敛点记 ended（续跑入口同例），活动覆
+        // 盖 run 全程而非 scenarios_run 调用本
+        // 身的一瞬。
+        MomentLiveOps.shared.bridgeWorkBegan(
+            label: "scenario:\(descriptor.id)",
+            title: Lang.t("liveops.bridge_session"),
+            detail: BridgeCoordinator.shared
+                .bridgeLiveDetail)
         execute(run: run, ctx: ctx,
                 steps: BridgeScenarios.mainSteps(
                     for: descriptor.id),
@@ -1077,6 +1088,10 @@ final class BridgeScenarioEngine {
 
     private func releaseClaim(
         _ ctx: BridgeScenarioContext) {
+        // 桥实况调度钩子出口（与 begin/续跑受理
+        // 点成对）：run 终局（完成/挂起）收敛于
+        // 此，工作区间到此为止。
+        MomentLiveOps.shared.bridgeWorkEnded()
         UITestDriver.shared.releaseExternalRun(
             ctx.runId)
         if activeCtx?.runId == ctx.runId {
@@ -1264,6 +1279,14 @@ final class BridgeScenarioEngine {
         DiagLog.shared.log(.info,
             "SCENARIO resume run=\(ctx.shortId) "
             + "via=\(via)")
+        // 桥实况调度钩子（与 begin 受理点同例）：
+        // 续跑 run 重新进入工作区间，releaseClaim
+        // 出口与之成对。
+        MomentLiveOps.shared.bridgeWorkBegan(
+            label: "scenario:\(desc.id)",
+            title: Lang.t("liveops.bridge_session"),
+            detail: BridgeCoordinator.shared
+                .bridgeLiveDetail)
         execute(run: run, ctx: ctx,
                 steps: BridgeScenarios.resumeSteps(
                     for: desc.id),

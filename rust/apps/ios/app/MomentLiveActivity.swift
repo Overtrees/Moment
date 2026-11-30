@@ -1,0 +1,129 @@
+import Foundation
+
+// ── 桥实况调度纯核心（fix_live_activity_scheduling）──
+// 桥实况（kind=bridge）的起落只由「实际桥工作」
+// 驱动，与连接/心跳/重连/前后台完全解耦（用户
+// 2026-11-30 规格：只在有实际调用时出现、停止
+// 调用后 5–10 秒内自动消失、无调用不在线、有
+// 实际调用到达时唤醒、调用期间作后台保活增
+// 强）。旧口径以连接态族（connected/connecting/
+// backoff）长驻起条——桥开启配对即恒连接，活动
+// 事实常驻，与本规格正相反，整组退役。
+//
+// 本核心是纯状态机：时间由调用方注入、命令由
+// MomentLiveOps 壳层执行（ActivityKit 起/更/止
+// + Diag），壳层不自设第二判据。工作区间三源
+// 同入、都只是 workBegan/workEnded 的一对计数：
+//   ① 分发器同步调用（dispatch 入口 → done 唯
+//      一出口漏斗，含异步工具的在飞期）；
+//   ② 场景引擎异步 run（begin/续跑受理 →
+//      releaseClaim 收敛）；
+//   ③ UITest 作业（run 受理 → finish 收尾）。
+// 调用间短间隙的合并由静默窗承担：workEnded 只
+// 记账不收口，收口由 tick 在窗到期时下达——突发
+// 调用串不闪烁重建。
+
+/// 调度命令（壳层执行面）：start 恰一次于首个
+/// 工作到达；refresh 为活跃期后续工作（步进刷
+/// 新、不重建）；end 带原因恰一次于收口。
+enum BridgeLiveCommand: Equatable {
+    case none
+    case start(trigger: String)
+    case refresh(label: String)
+    case end(reason: BridgeLiveEndReason)
+}
+
+/// 结束原因（Diag `BRIDGE live end reason=` 口
+/// 径）：idleTimeout = 末次工作结束后静默窗到
+/// 期；sessionEnd = 桥会话终局（关桥/未配对/
+/// 吊销/OPS 禁用）即刻收口。sweep（启动清扫遗
+/// 留）不经调度器、由壳层直执并以同行式记账。
+enum BridgeLiveEndReason: String {
+    case idleTimeout = "idle-timeout"
+    case sessionEnd = "session-end"
+}
+
+struct BridgeLiveScheduler {
+    /// 静默窗（秒）：末次工作结束后无新工作即
+    /// 收口。用户口径 5–10s 取下限 5——取值单
+    /// 点，改值只改此处（壳层 tick 周期 1s，实
+    /// 际消失时延约 5–6s + 系统呈现拍，恒在
+    /// 用户区间内）。
+    static let idleTimeout: TimeInterval = 5
+
+    /// 活动应然在位（壳层据此持有一条 kind=
+    /// bridge 活动；request 失败时壳层整机回滚
+    /// 本状态，不留「以为在位」的假账）。
+    private(set) var active = false
+    /// 在飞工作计数（三源合计，只增减于成对钩
+    /// 子；workEnded 钳零防未配对出口打穿）。
+    private(set) var inFlight = 0
+    /// 末次工作结束时刻（inFlight 归零且活动在
+    /// 位时落定；静默窗自此起算）。
+    private(set) var lastWorkEndAt: Date?
+
+    /// 工作开始：首个工作起活动（start 恰一
+    /// 次），活跃期后续工作只 refresh。
+    mutating func workBegan(label: String)
+        -> BridgeLiveCommand {
+        inFlight += 1
+        if !active {
+            active = true
+            lastWorkEndAt = nil
+            return .start(trigger: label)
+        }
+        return .refresh(label: label)
+    }
+
+    /// 工作结束：只记账不收口——收口由 tick 在
+    /// 静默窗到期时下达（合并口径见文件头）。
+    mutating func workEnded(now: Date)
+        -> BridgeLiveCommand {
+        if inFlight > 0 { inFlight -= 1 }
+        if inFlight == 0 && active {
+            lastWorkEndAt = now
+        }
+        return .none
+    }
+
+    /// 静默窗巡检（壳层 1s tick 驱动）：无在飞
+    /// 工作且距末次结束 ≥ idleTimeout 且活动
+    /// 在位 → 结束恰一次；其余一切情形 .none
+    /// （含从未有工作时——只连接不调用，调度永
+    /// 不产出 start，活动永不出现）。
+    mutating func tick(now: Date)
+        -> BridgeLiveCommand {
+        guard active, inFlight == 0,
+              let end = lastWorkEndAt,
+              now.timeIntervalSince(end)
+                >= Self.idleTimeout
+        else { return .none }
+        active = false
+        lastWorkEndAt = nil
+        return .end(reason: .idleTimeout)
+    }
+
+    /// 会话终局：活动在位即刻收口（不等静默
+    /// 窗）；不在位 .none（无活动时关桥是常态，
+    /// 不产出假 end）。
+    mutating func sessionEnded()
+        -> BridgeLiveCommand {
+        guard active else { return .none }
+        active = false
+        inFlight = 0
+        lastWorkEndAt = nil
+        return .end(reason: .sessionEnd)
+    }
+
+    /// 启动清扫裁定：现存桥活动 id 全集 × 本会
+    /// 话调度在管 id 集 → 应结束集（在管者豁
+    /// 免——本会话自有活动不被误扫）。启动时在
+    /// 管集恒空：活动不随进程消亡，上个进程的
+    /// 活动在新进程里无人能正当地「续管」（旧
+    /// 认领口径已退役），故现存皆遗留、全清。
+    static func sweepTargets(
+        existing: [String],
+        owned: Set<String>) -> [String] {
+        existing.filter { !owned.contains($0) }
+    }
+}

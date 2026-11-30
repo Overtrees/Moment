@@ -147,10 +147,24 @@ final class BridgeDispatcher {
         completion: @escaping ([String: Any]) -> Void) {
         let t0 = Date()
         var liveOpId: String? = nil
+        // 桥实况调度钩子（fix_live_activity_
+        // scheduling）：调用入/出单点——began 在
+        // 分发入口、ended 在 done 唯一出口漏斗
+        // （下方），活动只覆盖真实调用区间；异步
+        // 工具（editor_open 等）的 done 在其
+        // completion 收口时才走，在飞期同样在覆
+        // 盖内。判据是「有调用到达」本身，不以工
+        // 具名/结果/时长过滤（连接与心跳不经分发
+        // 器，天然不在覆盖内）。
+        MomentLiveOps.shared.bridgeWorkBegan(
+            label: name,
+            title: Lang.t("liveops.bridge_session"),
+            detail: coordinator.bridgeLiveDetail)
         func done(_ result: [String: Any], code: String) {
             let ms = Int(Date().timeIntervalSince(t0) * 1000)
             coordinator.recordCall(tool: name, code: code,
                                    ms: ms)
+            MomentLiveOps.shared.bridgeWorkEnded()
             if let liveOpId {
                 MomentLiveOps.shared.end(
                     id: liveOpId,
