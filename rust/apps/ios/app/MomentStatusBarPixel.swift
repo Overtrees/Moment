@@ -164,6 +164,63 @@ enum StatusBarPixel {
             blue: sb / alphaSum, alpha: 1))
     }
 
+    /// 整图平均亮度（feat_bg_blur_adaptive_
+    /// veil 的背景图采样面）：与 bandStrip 同
+    /// 一「小位图下采样平均」口径——整图绘进
+    /// 长边 ≤48 的位图、逐像素去预乘后按
+    /// StatusBarEngine.luminance 同一 sRGB
+    /// 线性化曲线 + Rec.709 权重求相对亮度、
+    /// alpha 加权（全透明像素不计）；有效覆
+    /// 盖 < 半幅或绘制失败回 nil（消费方自有
+    /// 兜底档）。平均与行序无关、不做 y 翻转。
+    static func imageLuminance(_ image: UIImage)
+        -> Double? {
+        guard let cg = image.cgImage,
+              cg.width >= 1, cg.height >= 1
+        else { return nil }
+        let fit = min(48.0 / Double(cg.width),
+                      48.0 / Double(cg.height))
+        let cols = max(1, Int((Double(cg.width)
+            * fit).rounded()))
+        let rows = max(1, Int((Double(cg.height)
+            * fit).rounded()))
+        let px = UnsafeMutablePointer<UInt8>
+            .allocate(capacity: cols * rows * 4)
+        defer { px.deallocate() }
+        px.initialize(repeating: 0,
+                      count: cols * rows * 4)
+        guard let ctx = CGContext(
+            data: px, width: cols, height: rows,
+            bitsPerComponent: 8, bytesPerRow: cols * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return nil }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0,
+                                width: CGFloat(cols),
+                                height: CGFloat(rows)))
+        func lin(_ c: Double) -> Double {
+            c <= 0.03928 ? c / 12.92
+                : pow((c + 0.055) / 1.055, 2.4)
+        }
+        var alphaSum = 0.0
+        var lumSum = 0.0
+        for i in 0 ..< cols * rows {
+            let a = Double(px[i * 4 + 3]) / 255
+            guard a > 0 else { continue }
+            let r = Double(px[i * 4]) / 255 / a
+            let g = Double(px[i * 4 + 1]) / 255 / a
+            let b = Double(px[i * 4 + 2]) / 255 / a
+            alphaSum += a
+            lumSum += a * (0.2126 * lin(r)
+                + 0.7152 * lin(g)
+                + 0.0722 * lin(b))
+        }
+        guard alphaSum * 2 >= Double(cols * rows)
+        else { return nil }
+        return lumSum / alphaSum
+    }
+
     /// 图层点采样：把 layer 在 point（layer 本地
     /// 坐标）处的内容离屏渲染进 1×1 上下文，读该
     /// 点所在像素。只渲染目标 layer 子树，不是整

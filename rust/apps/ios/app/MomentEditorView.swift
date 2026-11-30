@@ -3508,8 +3508,7 @@ private var metaLine: String {
                 .padding(.top, 4)
             if let bgFid = editor.bgImageFileId {
                 MemoBgImageLayer(
-                    fileId: bgFid, library: editor.library,
-                    veiled: false)
+                    fileId: bgFid, library: editor.library)
                     .id(bgFid)
                     .frame(height: 64)
                     .clipShape(RoundedRectangle(
@@ -4013,7 +4012,15 @@ private var metaLine: String {
         // 背景合成单点（feat_bg_image_option）：图 >
         // 色 > 默认的三级派生在 MemoBackgroundView，
         // 本处只挂载（旧形态直引 T.memoBg 颜色面）。
-        .background(MemoBackgroundView(editor: editor))
+        // 背景两值在此直读模型现值作值输入呈下
+        // （fix_bg_image_not_applied 传播根治）：
+        // 本遍随模型发布重演算、值差分驱动合成面
+        // 原地刷新——选图/选色落值当场生效、不靠
+        // 重进页面。
+        .background(MemoBackgroundView(
+            library: editor.library,
+            bgColor: editor.bgColor,
+            bgFid: editor.bgImageFileId))
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────

@@ -8,6 +8,8 @@ import Foundation
 import SwiftUI
 import UIKit
 import ImageIO
+import CoreImage
+import Combine
 
 // ── 图片块：fileId 走 FFI 附件字节，URL 走网络 ──────
 /// 媒体解码管线单点（审计批 3 收口：AUD-E-04/
@@ -62,6 +64,10 @@ enum MediaDecode {
     /// 背景图呈现面降采样上限（同上单点派生）。
     static var backgroundMaxPixel: CGFloat {
         CGFloat(MediaDecodePolicy.backgroundMaxPixel)
+    }
+    /// 背景模糊半径（BgVeilPolicy 单点派生）。
+    static var backgroundBlurRadius: CGFloat {
+        CGFloat(BgVeilPolicy.blurRadius)
     }
 
     /// 共享解码缓存：键 = 源键 + 尺寸桶（同源
@@ -168,6 +174,143 @@ enum MediaDecode {
                                       maxPixel: maxPixel))
     }
 
+    /// 背景视觉派生物（feat_bg_blur_adaptive_
+    /// veil）：模糊成图 + 其采样亮度——自适应
+    /// 面纱的全部输入。一次派生、按 fid + 半
+    /// 径键入 bgCache，合成面零重算（滚动/重
+    /// 开/外观切换都不再模糊、不再采样）。
+    struct BgVisual {
+        let image: UIImage
+        let luminance: Double
+    }
+
+    private final class BgVisualBox: NSObject {
+        let visual: BgVisual
+        init(_ visual: BgVisual) {
+            self.visual = visual
+        }
+    }
+
+    private static let bgCache:
+        NSCache<NSString, BgVisualBox> = {
+            let c = NSCache<NSString, BgVisualBox>()
+            c.totalCostLimit = 48 * 1024 * 1024
+            return c
+        }()
+
+    private static func bgKey(
+        _ key: ImageSourceKey) -> NSString {
+        let src = key.fileId
+            ?? key.urlString ?? "none"
+        let tag = "\(src)|bg|r"
+            + "\(Int(BgVeilPolicy.blurRadius))"
+        return tag as NSString
+    }
+
+    /// 派生物只读探针（loader 异步前先探、命
+    /// 中同步直达——与 cachedImage 同分工）。
+    static func cachedBgVisual(
+        for key: ImageSourceKey) -> BgVisual? {
+        bgCache.object(forKey: bgKey(key))?.visual
+    }
+
+    /// 派生单点：原图（背景桶解码图）→ 模糊图
+    /// + 采样亮度，入 bgCache 后返回。同键在
+    /// 途合流沿 decodeGate 机制（与 image(for:)
+    /// 同形：后到者等先行者落缓存后直读）。
+    /// 模糊失败回原图成派生（面纱自适应仍在、
+    /// 可读性不裸奔）；采样失败回中档亮度
+    /// 0.5（映射中段、两外观都不过激）。落定
+    /// 即记 BGVEIL 行（logOnce 每 fid + 半径
+    /// 一次：亮度/半径/两外观 alpha 全量——
+    /// 装机调参依据）。
+    static func bgVisual(for key: ImageSourceKey,
+                         plain: UIImage) -> BgVisual {
+        let bk = bgKey(key)
+        decodeGate.lock()
+        while true {
+            if let hit = bgCache.object(
+                forKey: bk) {
+                decodeGate.unlock()
+                return hit.visual
+            }
+            if !decodeInFlight.contains(bk) {
+                decodeInFlight.insert(bk)
+                break
+            }
+            decodeGate.wait()
+        }
+        decodeGate.unlock()
+        let shown = blurredImage(plain) ?? plain
+        let lum = StatusBarPixel
+            .imageLuminance(shown) ?? 0.5
+        let visual = BgVisual(image: shown,
+                              luminance: lum)
+        decodeGate.lock()
+        let cost = Int(shown.size.width
+            * shown.size.height
+            * shown.scale * shown.scale * 4)
+        bgCache.setObject(BgVisualBox(visual),
+                          forKey: bk, cost: cost)
+        decodeInFlight.remove(bk)
+        decodeGate.broadcast()
+        decodeGate.unlock()
+        DiagLog.shared.logOnce(
+            "bgveil-\(key.diagTag)"
+            + "-r\(Int(BgVeilPolicy.blurRadius))",
+            .info,
+            "BGVEIL lum="
+            + String(format: "%.3f", lum)
+            + " r=\(Int(BgVeilPolicy.blurRadius))"
+            + " aL=" + String(format: "%.2f",
+                BgVeilPolicy.veilAlpha(
+                    luminance: lum, dark: false))
+            + " aD=" + String(format: "%.2f",
+                BgVeilPolicy.veilAlpha(
+                    luminance: lum, dark: true))
+            + " \(key.diagTag)")
+        return visual
+    }
+
+    /// 同 id 重写失效（prime 回程调用）：附件
+    /// 内容已换、旧派生物先摘（与内存原图摘除
+    /// 同点收口）。
+    static func removeBgVisual(
+        for key: ImageSourceKey) {
+        bgCache.removeObject(forKey: bgKey(key))
+    }
+
+    /// 高斯模糊单点（CoreImage）：钳边防透边
+    /// （clampedToExtent 后按原 extent 裁回）。
+    /// 只处理 .up 图（解码缩略图恒经方向变换、
+    /// 即此形态）；非 .up 回 nil、由调用方回
+    /// 原图（模糊是增强、方向正确性优先；亮
+    /// 度采样与方向无关、不受影响）。
+    private static let ciContext = CIContext(
+        options: [.useSoftwareRenderer: false])
+
+    private static func blurredImage(
+        _ image: UIImage) -> UIImage? {
+        guard image.imageOrientation == .up,
+              let cg = image.cgImage
+        else { return nil }
+        let ci = CIImage(cgImage: cg)
+        guard let filter = CIFilter(
+            name: "CIGaussianBlur")
+        else { return nil }
+        filter.setValue(ci.clampedToExtent(),
+                        forKey: kCIInputImageKey)
+        filter.setValue(backgroundBlurRadius,
+                        forKey: kCIInputRadiusKey)
+        guard let out = filter.outputImage,
+              let ocg = ciContext.createCGImage(
+                out, from: ci.extent)
+        else { return nil }
+        return UIImage(cgImage: ocg,
+                       scale: image.scale,
+                       orientation: .up)
+    }
+
     /// 选图回程预热（同上批）：附件写入成功后以
     /// 刚到手的内存字节在后台解码入块内桶——字
     /// 节本就在手边，不等呈现层再经存储读回 +
@@ -190,6 +333,10 @@ enum MediaDecode {
         // 现层自有光栅路），失效两摘仍先行。
         cache.removeObject(forKey: cacheKey(
             key, maxPixel: blockMaxPixel))
+        // 背景派生物同摘（feat_bg_blur_
+        // adaptive_veil）：同 id 换内容后旧模
+        // 糊图/旧亮度不得残留供新背景。
+        removeBgVisual(for: key)
         MediaThumbStore.remove(fid: fileId)
         if isSvgData(data) { return }
         DispatchQueue.global(qos: .userInitiated)
@@ -1062,6 +1209,57 @@ final class ImageLoader: ObservableObject {
         }
         if Thread.isMainThread { work() }
         else { DispatchQueue.main.async(execute: work) }
+    }
+}
+
+/// 背景视觉加载器（feat_bg_blur_adaptive_
+/// veil）：全幅背景层专用——不自备取图管线，
+/// 是 ImageLoader 单汇合点的下游派生者：原图
+/// 获取（缓存探针/磁盘派生/附件解码/SVG 嗅探
+/// 分流/回存/代际守卫）全在既有 ImageLoader
+/// 内（恒背景桶），本类只订阅其发布、把成图
+/// 呈 MediaDecode.bgVisual 派生为视觉产物再
+/// 发布。派生物探针命中则同步直达（首帧即成
+/// 图、不淡入——视图侧可见性由 visual 在位直
+/// 派生）；原图加载失败则 visual 恒缺位（底
+/// 色透出，与旧背景层失败语义一致）。实例随
+/// fid 以 .id 重建、load 只呈一次。
+final class BgVisualLoader: ObservableObject {
+    @Published var visual: MediaDecode.BgVisual?
+    private let plain = ImageLoader()
+    private var sink: AnyCancellable?
+    private var activeKey: ImageSourceKey?
+
+    init() {
+        sink = plain.$image.sink {
+            [weak self] img in
+            guard let self, let img,
+                  let key = self.activeKey
+            else { return }
+            DispatchQueue.global(qos: .userInitiated)
+                .async { [weak self] in
+                    let v = MediaDecode.bgVisual(
+                        for: key, plain: img)
+                    DispatchQueue.main.async {
+                        self?.visual = v
+                    }
+                }
+        }
+    }
+
+    func load(fileId: String, library: Library) {
+        let key = ImageSourceKey(fileId: fileId,
+                                 urlString: nil)
+        activeKey = key
+        if let hit = MediaDecode.cachedBgVisual(
+            for: key) {
+            visual = hit
+            return
+        }
+        plain.load(fileId: fileId, urlString: nil,
+                   library: library,
+                   maxPixel: MediaDecode
+                       .backgroundMaxPixel)
     }
 }
 
