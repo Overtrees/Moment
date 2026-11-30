@@ -959,6 +959,20 @@ final class UITestDriver {
                 steps: UITestScenarioMathRender
                     .steps),
             UITestScenarioDef(
+                name: "math_capture_probe",
+                fixture: .math,
+                grades: grades(
+                    "EDT-21 捕获层分判（fix_math_"
+                    + "capture_device）：生产路新 "
+                    + "tex 捕获终态 + 三承载 × 三"
+                    + "捕获面双口径墨量 + ASCII "
+                    + "墨图入 Diag——图空白/计数"
+                    + "器/承载/捕获面的真机分判"
+                    + "面；像素形态由墨图与墨量入"
+                    + "账判读、非人眼直读原图。"),
+                steps: UITestScenarioMathProbe
+                    .steps),
+            UITestScenarioDef(
                 name: "block_type_matrix",
                 fixture: .blocks,
                 grades: grades(
@@ -3245,8 +3259,33 @@ enum UITestScenarioDoneCapsule {
 // 读加呈现末环 display 键（图已入串上屏）
 // 与 MD build 构建行，末尾加重进格（关编
 // 辑器重开、冷挂载同判）。
+// fix_math_capture_device 三修：① 斜杠选单
+// 改按身份（selectSlashIdentity 走面板
+// moveSel 步进直读 selAct）——查询 "inline"
+// 命中七令、行序按标题拼音排定（代码 d <
+// 高亮 g < … < 行内公式 x），mathInline 恒
+// 非首行，旧步等 selAct 自落 mathInline 而
+// 选择从不移动、0.9.90 真机三跑恒落 code
+// （位置假设定罪，源码+语言包+真机 actual
+// 三方一致）；② 对照步拆两步（行内组 / 其
+// 余组），单步失败面收窄；③ 时间账收口
+// （见 mathSettleMs 注）：run 总预算 90s
+// 内成功路 ≈30s、捕获全灭的失败路顶格
+// ≈80s，run_timeout 不再掩 step_failed。
 
 enum UITestScenarioMathRender {
+
+    /// math/display 等待口径（捕获链常数推
+    /// 导，非拍脑袋）：单作业健康收口 ≤2s
+    /// （绘制等待梯 0.15+0.4+0.9 + 三面级联
+    /// 快照），串行队列同场至多 3 作业在途
+    /// → 6s 覆盖健康全域；链看门狗同为 6s
+    /// （回调丢失时到点强制失败终态——该模
+    /// 式下 ready 永不至、等待越 6s 无据）。
+    static let mathSettleMs = 6000
+    /// branch 等待口径：纯状态迁移、无捕获
+    /// 参与，落定以毫秒计，4s 为宽余量。
+    static let branchSettleMs = 4000
 
     static func a(
         _ name: String, _ pass: Bool,
@@ -3291,6 +3330,8 @@ enum UITestScenarioMathRender {
     /// 迁移三行序断言（Done/斜杠两路共用）：
     /// 窗口内 donecapsule done / md leave /
     /// md branch preview 三行齐且时序递增。
+    /// 三行由 done/回车动作同步发出、5s 纯余
+    /// 量（时间账见 mathSettleMs 注）。
     static func doneOrder(
         _ ctx: UITestRunContext, _ blockId: String,
         _ prefix: String,
@@ -3298,7 +3339,7 @@ enum UITestScenarioMathRender {
         var dLine: DiagEntry?
         var lLine: DiagEntry?
         var bLine: DiagEntry?
-        ctx.poll(timeoutMs: 8000) {
+        ctx.poll(timeoutMs: 5000) {
             let w = ctx.windowEntries()
             dLine = w.first {
                 $0.text.contains(
@@ -3355,6 +3396,7 @@ enum UITestScenarioMathRender {
             UITestShared.openStep(),
             gated(slashStep()),
             gated(controlStep()),
+            gated(controlRestStep()),
             gated(doneStep()),
             gated(enterStep()),
             gated(reentryStep()),
@@ -3362,10 +3404,48 @@ enum UITestScenarioMathRender {
         ]
     }
 
-    /// 对照步（判别一/二）：未编辑态五段的分支
-    /// 与公式终态——行内单式/混排须 preview +
-    /// ready、块级式 preview + display、非公
-    /// 式 MD preview + 无公式、纯文本 source。
+    /// 对照检查串行跑（两对照步共用）：等待口
+    /// 径按检查键分档——math/display 走捕获链
+    /// 推导的 mathSettleMs、branch 走
+    /// branchSettleMs（时间账见 mathSettleMs
+    /// 注）。
+    static func runControlChecks(
+        _ ctx: UITestRunContext,
+        _ checks: [(String, String, String,
+                     String)],
+        _ out0: UITestStepOutcome,
+        _ done: @escaping (UITestStepOutcome)
+            -> Void) {
+        var out = out0
+        func run(_ i: Int) {
+            if i >= checks.count {
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+                return
+            }
+            let c = checks[i]
+            let t = (c.2 == "math"
+                     || c.2 == "display")
+                ? mathSettleMs : branchSettleMs
+            waitRow(ctx, c.1, c.2, c.3,
+                    timeoutMs: t) { ok, act in
+                out.assertions.append(a(
+                    c.0, ok, c.3, act ?? "none"))
+                run(i + 1)
+            }
+        }
+        run(0)
+    }
+
+    /// 对照步一（判别一）：未编辑态行内两段的
+    /// 分支与公式终态——单式/混排须 preview +
+    /// ready + display attach:1。
+    /// 对照步拆分（fix_math_capture_device）：
+    /// 原对照步 13 项检查同一步、失败面与时
+    /// 间账皆过宽——行内组（本步）与块级/其
+    /// 余组（controlRestStep）各成一步、独立
+    /// 门禁。
     static func controlStep() -> UITestStep {
         UITestStep(
             kind: "assert",
@@ -3387,11 +3467,7 @@ enum UITestScenarioMathRender {
             }
             guard let q = find("$q$"),
                   let mix = find(
-                    "自检混排 前文 $E=mc^2$ 后文"),
-                  let disp = find(
-                    "$$\n\\frac{a}{b}\n$$"),
-                  let md = find(
-                    "**自检粗体** 与 ==自检高亮==")
+                    "自检混排 前文 $E=mc^2$ 后文")
             else {
                 out.ok = false
                 out.note = "fixture blocks missing"
@@ -3400,14 +3476,9 @@ enum UITestScenarioMathRender {
             }
             ctx.store["mr.q"] = q.id
             ctx.store["mr.mix"] = mix.id
-            // 块级 tex 键口径（fix_math_display_
-            // link 裁定）：产品全链（core 解析 →
-            // 行面 state）保留原始换行、cacheKey
-            // 单源无分叉，期望按原文构造——此前
-            // 期望手工去换行致本步假红、整场中止。
             // display 键 = 呈现末环（图已入串上
             // 屏），与 math 的 store 态成对判读。
-            var checks: [(String, String, String,
+            let checks: [(String, String, String,
                            String)] = [
                 ("q_branch", q.id, "branch",
                  "preview"),
@@ -3420,6 +3491,51 @@ enum UITestScenarioMathRender {
                  "E=mc^2=ready"),
                 ("mix_display", mix.id, "display",
                  "attach:1"),
+            ]
+            runControlChecks(ctx, checks, out, done)
+        }
+    }
+
+    /// 对照步二（判别二）：块级式 preview +
+    /// display、非公式 MD preview + 无公式、
+    /// 纯文本 source（或斜杠路已转公式段时的
+    /// 未编辑态呈现三键）。
+    static func controlRestStep() -> UITestStep {
+        UITestStep(
+            kind: "assert",
+            label: "control rest: display block "
+                + "+ plain states") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx) else {
+                out.ok = false
+                out.note = "no seated fixture editor"
+                done(out)
+                return
+            }
+            func find(_ t: String) -> BlockState? {
+                ed.blocks.first {
+                    $0.type == "paragraph"
+                        && $0.text == t
+                }
+            }
+            guard let disp = find(
+                    "$$\n\\frac{a}{b}\n$$"),
+                  let md = find(
+                    "**自检粗体** 与 ==自检高亮==")
+            else {
+                out.ok = false
+                out.note = "fixture blocks missing"
+                done(out)
+                return
+            }
+            // 块级 tex 键口径（fix_math_display_
+            // link 裁定）：产品全链（core 解析 →
+            // 行面 state）保留原始换行、cacheKey
+            // 单源无分叉，期望按原文构造——此前
+            // 期望手工去换行致本步假红、整场中止。
+            var checks: [(String, String, String,
+                           String)] = [
                 ("disp_branch", disp.id, "branch",
                  "preview"),
                 ("disp_math", disp.id, "math",
@@ -3448,22 +3564,7 @@ enum UITestScenarioMathRender {
                     ("slash_plain_display", pid,
                      "display", "attach:1"))
             }
-            func run(_ i: Int) {
-                if i >= checks.count {
-                    out.ok = out.assertions
-                        .allSatisfy { $0.pass }
-                    done(out)
-                    return
-                }
-                let c = checks[i]
-                waitRow(ctx, c.1, c.2, c.3) {
-                    ok, act in
-                    out.assertions.append(a(
-                        c.0, ok, c.3, act ?? "none"))
-                    run(i + 1)
-                }
-            }
-            run(0)
+            runControlChecks(ctx, checks, out, done)
         }
     }
 
@@ -3497,7 +3598,8 @@ enum UITestScenarioMathRender {
             }
             let qid = qblock.id
             row.actions["beginMdEdit"]?(nil)
-            waitRow(ctx, qid, "branch", "editing") {
+            waitRow(ctx, qid, "branch", "editing",
+                    timeoutMs: branchSettleMs) {
                 ok, act in
                 out.assertions.append(a(
                     "q_editing", ok, "editing",
@@ -3516,19 +3618,25 @@ enum UITestScenarioMathRender {
                     out.assertions.append(
                         contentsOf: asserts)
                     waitRow(ctx, qid, "branch",
-                            "preview") { ok2, act2 in
+                            "preview",
+                            timeoutMs: branchSettleMs) {
+                        ok2, act2 in
                         out.assertions.append(a(
                             "q_preview", ok2,
                             "preview", act2 ?? "none"))
                         waitRow(ctx, qid, "math",
-                                "q=ready") { ok3, act3 in
+                                "q=ready",
+                                timeoutMs: mathSettleMs) {
+                            ok3, act3 in
                             out.assertions.append(a(
                                 "q_math_ready", ok3,
                                 "q=ready",
                                 act3 ?? "none"))
                             waitRow(ctx, qid,
                                     "display",
-                                    "attach:1") {
+                                    "attach:1",
+                                    timeoutMs:
+                                        mathSettleMs) {
                                 ok4, act4 in
                                 out.assertions.append(a(
                                     "q_display_attach",
@@ -3577,7 +3685,8 @@ enum UITestScenarioMathRender {
             }
             let mid = block.id
             row.actions["beginMdEdit"]?(nil)
-            waitRow(ctx, mid, "branch", "editing") {
+            waitRow(ctx, mid, "branch", "editing",
+                    timeoutMs: branchSettleMs) {
                 ok, act in
                 out.assertions.append(a(
                     "mix_editing", ok, "editing",
@@ -3607,7 +3716,7 @@ enum UITestScenarioMathRender {
                 ctx.waitDiag(
                     pattern: "EDIT focus claim "
                         + "\(newId) ok=1",
-                    timeoutMs: 8000) { lines in
+                    timeoutMs: 6000) { lines in
                     out.assertions.append(a(
                         "claim_ok", !lines.isEmpty,
                         "EDIT focus claim ok=1 x1",
@@ -3620,12 +3729,15 @@ enum UITestScenarioMathRender {
                             l.text))
                     }
                     waitRow(ctx, mid, "branch",
-                            "preview") { ok2, act2 in
+                            "preview",
+                            timeoutMs: branchSettleMs) {
+                        ok2, act2 in
                         out.assertions.append(a(
                             "mix_preview", ok2,
                             "preview", act2 ?? "none"))
                         waitRow(ctx, mid, "math",
-                                "E=mc^2=ready") {
+                                "E=mc^2=ready",
+                                timeoutMs: mathSettleMs) {
                             ok3, act3 in
                             out.assertions.append(a(
                                 "mix_math_ready", ok3,
@@ -3633,7 +3745,9 @@ enum UITestScenarioMathRender {
                                 act3 ?? "none"))
                             waitRow(ctx, mid,
                                     "display",
-                                    "attach:1") {
+                                    "attach:1",
+                                    timeoutMs:
+                                        mathSettleMs) {
                                 ok4, act4 in
                                 out.assertions.append(a(
                                     "mix_display_attach",
@@ -3650,9 +3764,55 @@ enum UITestScenarioMathRender {
         }
     }
 
+    /// 斜杠选单按身份选中（fix_math_capture_
+    /// device）：查询 "inline" 命中七令
+    /// （inline_ 家族），行序按标题 locale-
+    /// Compare zh-Hans-CN 排定——代码（dài）
+    /// < 高亮（gāo）< 加粗（jiā）< 链接
+    /// （liàn）< 删除线（shān）< 斜体（xié）
+    /// < 行内公式（xíng），mathInline 恒末
+    /// 行、slashSel 恒起 0——旧步等 selAct 自
+    /// 落 mathInline、选择从不移动，三跑真机
+    /// 恒落 code（位置假设定罪：源码行序 +
+    /// 语言包标题 + 真机 actual 三方一致）。
+    /// 改走面板自有 moveSel 具名入口逐行步
+    /// 进、每步直读 selAct 直至身份命中（步
+    /// 数以面板 count 为界），与键盘导航同
+    /// 体、零位置假设。
+    static func selectSlashIdentity(
+        _ ctx: UITestRunContext,
+        done: @escaping (Bool, String?) -> Void) {
+        guard let panel = ctx.surface(
+            "editor.slashPanel") else {
+            done(false, nil)
+            return
+        }
+        let count = Int(panel.state["count"]?()
+            ?? "") ?? 0
+        var walked = 0
+        func step() {
+            let act = panel.state["selAct"]?()
+            if act == "mathInline" {
+                done(true, act)
+                return
+            }
+            if walked >= max(count, 1) {
+                done(false, act)
+                return
+            }
+            walked += 1
+            panel.actions["moveSel"]?(1)
+            ctx.poll(timeoutMs: 1500) {
+                panel.state["selAct"]?() != act
+            } done: { _ in step() }
+        }
+        step()
+    }
+
     /// 斜杠路（第一优先，用户实报路径）：纯
     /// 文本段（自按文本定位）入编辑 → 喂
-    /// "/inline" 选中 mathInline → apply-
+    /// "/inline" 按身份选中 mathInline（见
+    /// selectSlashIdentity）→ apply-
     /// Selected 插入 $x$ 占位 → Done → 迁移
     /// 三行序 + 公式 ready + 呈现末环
     /// display attach:1 + 本路首渲记行（queued
@@ -3681,7 +3841,8 @@ enum UITestScenarioMathRender {
             let pid = block.id
             ctx.store["mr.plain"] = pid
             row.actions["beginMdEdit"]?(nil)
-            waitRow(ctx, pid, "branch", "editing") {
+            waitRow(ctx, pid, "branch", "editing",
+                    timeoutMs: branchSettleMs) {
                 ok, act in
                 out.assertions.append(a(
                     "plain_editing", ok, "editing",
@@ -3697,11 +3858,8 @@ enum UITestScenarioMathRender {
                         lines.first?.text ?? "none"))
                     UITestShared.feedBlockText(
                         ed, block, "/inline")
-                    ctx.waitState(
-                        surface: "editor.slashPanel",
-                        key: "selAct",
-                        equals: "mathInline",
-                        timeoutMs: 5000) { ok2, act2 in
+                    selectSlashIdentity(ctx) {
+                        ok2, act2 in
                         out.assertions.append(a(
                             "slash_sel_mathinline",
                             ok2, "mathInline",
@@ -3727,7 +3885,9 @@ enum UITestScenarioMathRender {
                             out.assertions.append(
                                 contentsOf: asserts)
                             waitRow(ctx, pid, "math",
-                                    "x=ready") {
+                                    "x=ready",
+                                    timeoutMs:
+                                        mathSettleMs) {
                                 ok3, act3 in
                                 out.assertions.append(a(
                                     "x_math_ready", ok3,
@@ -3735,7 +3895,9 @@ enum UITestScenarioMathRender {
                                     act3 ?? "none"))
                                 waitRow(ctx, pid,
                                         "display",
-                                        "attach:1") {
+                                        "attach:1",
+                                        timeoutMs:
+                                            mathSettleMs) {
                                     ok4, act4 in
                                 out.assertions.append(a(
                                     "x_display_attach",
@@ -3858,7 +4020,9 @@ enum UITestScenarioMathRender {
                                 ctx.expectSeat = true
                                 waitRow(ctx, pid,
                                         "branch",
-                                        "preview") {
+                                        "preview",
+                                        timeoutMs:
+                                            branchSettleMs) {
                                     ok, act in
                                     out.assertions
                                         .append(a(
@@ -3867,7 +4031,9 @@ enum UITestScenarioMathRender {
                                             act ?? "none"))
                                     waitRow(ctx, pid,
                                             "math",
-                                            "x=ready") {
+                                            "x=ready",
+                                            timeoutMs:
+                                                mathSettleMs) {
                                         ok2, act2 in
                                         out.assertions
                                             .append(a(
@@ -3878,7 +4044,9 @@ enum UITestScenarioMathRender {
                                                     ?? "none"))
                                         waitRow(ctx, pid,
                                                 "display",
-                                                "attach:1") {
+                                                "attach:1",
+                                                timeoutMs:
+                                                    mathSettleMs) {
                                             ok3, act3 in
                                             out.assertions
                                                 .append(a(
@@ -3899,6 +4067,77 @@ enum UITestScenarioMathRender {
                             }
                         }
                 }
+            }
+        }
+    }
+}
+
+// ── EDT-21 捕获层分判：math_capture_probe ──
+// fix_math_capture_device 专设：0.9.90 真机
+// 三跑证明诚实层活而捕获层零墨，本景把分判
+// 做成真机账面——生产格（store 本体走新 tex）
+// 终态 + MathCaptureProbe 三承载 × 三捕获面
+// 双口径墨量 + ASCII 墨图（全入 Diag、本景只
+// 判两条总断言：生产格 ready 且任一格任一面
+// 有墨）。tex 每 run 唯一（秒计数拼下标、标
+// 识符+下标恒合法），进程内缓存不掩新捕获。
+enum UITestScenarioMathProbe {
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            probeStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    static func probeStep() -> UITestStep {
+        UITestStep(
+            kind: "assert",
+            label: "capture probe: production "
+                + "cell + host/surface factorial") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            let n = Int(Date()
+                .timeIntervalSince1970) % 100_000
+            let tex = "w_\(n)"
+            MathCaptureProbe.run(tex: tex,
+                                 size: 17) { sum in
+                out.assertions.append(
+                    UITestShared.a(
+                        "probe_prod_ready",
+                        sum.prodReady,
+                        "production entry ready "
+                            + "ink>0",
+                        sum.prodReady
+                            ? "ready ink="
+                                + "\(sum.prodInk)"
+                            : "not ready"))
+                out.assertions.append(
+                    UITestShared.a(
+                        "probe_any_surface_ink",
+                        sum.anyInk,
+                        ">=1 cell surface ink>0",
+                        sum.cells.map {
+                            "\($0.host):"
+                                + "\($0.snap)/"
+                                + "\($0.full)/"
+                                + "\($0.draw)"
+                        }.joined(separator: " ")))
+                let w = ctx.windowEntries()
+                let doneLines = w.filter {
+                    $0.text.contains("MATH probe done")
+                }
+                out.assertions.append(
+                    UITestShared.a(
+                        "probe_logged",
+                        !doneLines.isEmpty,
+                        "MATH probe done x1",
+                        doneLines.first?.text
+                            ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
             }
         }
     }

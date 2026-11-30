@@ -5607,7 +5607,7 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十七景名集与
+# patch_debt §九.4）：catalog 二十八景名集与
 # 登记期望恒等（期望出处：plan_selftest_
 # coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
 # + 0.9.66 两景定案报告 + EDT-63（fix_native_
@@ -5618,7 +5618,9 @@ fi
 # fix_avatar_longpress_dead 增 avatar_
 # longpress_gate 景 +
 # fix_math_render_chain 增 math_render_
-# roundtrip 景（EDT-21 呈现面），写于
+# roundtrip 景（EDT-21 呈现面）+
+# fix_math_capture_device 增 math_capture_
+# probe 景（EDT-21 捕获分判），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -5658,6 +5660,7 @@ want = {
     "avatar_longpress_gate",
     "settings_surface_roundtrip",
     "math_render_roundtrip",
+    "math_capture_probe",
 }
 bad = []
 if set(pairs) != want:
@@ -5690,7 +5693,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十七景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十八景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -23941,6 +23944,78 @@ if [ "$DC181OUT" = "DC181 OK" ]; then
 else
   bad "DC181-2 诊断覆盖普查漂移：$DC181OUT"
 fi
+echo "[183] 公式捕获层真机定罪与整机制再修（fix_math_capture_device：0.9.90 装机交付门判红——math_render_roundtrip 三跑同指纹，对照步预置公式 q/E=mc^2 全数 queued→blank try→failed reason=blank、attach=0、本版真机零次 fresh capture ready；诚实层 proven 活（空白检出/重试/终败带 reason、旧『空白盖章 ready』已死），坏的是捕获层本身产不出墨或验墨计数器假阴性（二者必居其一）；另场景侧两坏同修：斜杠步位置选单（三跑恒落 code——查询 inline 命中七令、行序拼音排定 mathInline 恒末行、选择从不移动，源码+语言包+真机 actual 三方定罪）与 run 预算（失败路顶格超 90s、run_timeout 掩 step_failed）。再修 = 承载改挂根视图图层树底层 alpha 恒 1 + 脱树补挂/承载事实记行 + 单次尝试内捕获面级联（snap 原矩形/full 整幅裁切/draw drawHierarchy）+ 双口径墨门（CGContext 绘制口径 + alpha 平面直读口径、分歧 inkdiverge 记行）+ 专设探针 MathCaptureProbe 与场景 math_capture_probe（三承载 × 三面 + ASCII 墨图，真机分判面）+ 斜杠按身份选中（moveSel 步进直读 selAct）+ 对照步拆二 + 等待口径由捕获链常数推导（mathSettleMs=看门狗同值 6s）；组号合流定号 [183]（本线自编 [182] 顺延）、判据不动）"
+# MC183-1 双口径墨门：直读计数器 + 分歧记
+# 行 + 判定单点三件在位；摘任一即红。
+if grep -q 'static func inkPixelsRaw' "$MDVIEWS" \
+   && grep -q 'static func inkVerdict' "$MDVIEWS" \
+   && grep -q 'MATH inline inkdiverge' "$MDVIEWS" \
+   && grep -q 'static func alphaPlane' "$MDVIEWS"; then
+  ok "MC183-1 双口径墨门（直读计数 + inkVerdict 单点 + inkdiverge 记行）"
+else
+  bad "MC183-1 双口径墨门缺件"
+fi
+# MC183-2 承载形态：入树单点 + 根视图宿主
+# + 产品 webview alpha=0 赋值零残留（探针
+# 格以 cellView 命名分域、不在此列）；承载回退
+# 窗底层/alpha 0 即红。
+if grep -q 'static func hostInViewTree' "$MDVIEWS" \
+   && grep -q 'rootViewController?.view ?? win' "$MDVIEWS" \
+   && grep -q 'MATH host reattach' "$MDVIEWS" \
+   && [ "$(grep -c 'wv\.alpha = 0' "$MDVIEWS")" = 0 ]; then
+  ok "MC183-2 承载形态（根视图图层树底层 + alpha 恒 1 + 脱树补挂记行）"
+else
+  bad "MC183-2 承载形态漂移（wv.alpha=0 count=$(grep -c 'wv\.alpha = 0' "$MDVIEWS"))"
+fi
+# MC183-3 捕获面级联：级联本体 + 裁切 +
+# drawHierarchy 面 + 三面墨量入 blank 行 +
+# ready via 三面名在位。
+if grep -q 'func captureSurfaces' "$MDVIEWS" \
+   && grep -q 'static func cropToRect' "$MDVIEWS" \
+   && grep -q 'static func drawHierarchyImage' "$MDVIEWS" \
+   && grep -q 'via: "full"' "$MDVIEWS" \
+   && grep -q 'via: "draw"' "$MDVIEWS" \
+   && grep -q 'snap=\\(inks' "$MDVIEWS"; then
+  ok "MC183-3 捕获面级联（snap/full/draw 三面 + via 入账 + blank 三面墨量）"
+else
+  bad "MC183-3 捕获面级联缺件"
+fi
+# MC183-4 探针与场景：探针类 + 三格记行锚
+# + ASCII 墨图 + 场景断言名在位（目录侧由
+# B25-11 普查锁）。
+if grep -q 'final class MathCaptureProbe' "$MDVIEWS" \
+   && grep -q 'MATH probe cell' "$MDVIEWS" \
+   && grep -q 'MATH probe map' "$MDVIEWS" \
+   && grep -q 'MATH probe done' "$MDVIEWS" \
+   && grep -q 'static func alphaMap' "$MDVIEWS" \
+   && grep -q 'probe_prod_ready' "$UITEST" \
+   && grep -q 'probe_any_surface_ink' "$UITEST"; then
+  ok "MC183-4 捕获探针（MathCaptureProbe + 三格记行 + 墨图 + 场景断言）"
+else
+  bad "MC183-4 捕获探针缺件"
+fi
+# MC183-5 斜杠按身份选中：身份步进函数定
+# 义形 + 斜杠步调用形各一（注释提及不计
+# ——两式皆代码形、注释无括号形态）+
+# moveSel 入口在位；摘定义/摘调用/回退位
+# 置等待即红。
+if grep -q 'static func selectSlashIdentity' "$UITEST" \
+   && grep -q 'selectSlashIdentity(ctx)' "$UITEST" \
+   && grep -q 'panel.actions\["moveSel"\]' "$UITEST"; then
+  ok "MC183-5 斜杠按身份选中（moveSel 步进 + selAct 直读命中）"
+else
+  bad "MC183-5 斜杠身份选中漂移（def=$(grep -c 'static func selectSlashIdentity' "$UITEST") call=$(grep -c 'selectSlashIdentity(ctx)' "$UITEST"))"
+fi
+# MC183-6 时间账与拆步：推导常数 + 对照二
+# 步 + 步表注册在位。
+if grep -q 'static let mathSettleMs' "$UITEST" \
+   && grep -q 'static let branchSettleMs' "$UITEST" \
+   && grep -q 'static func controlRestStep' "$UITEST" \
+   && grep -q 'gated(controlRestStep())' "$UITEST"; then
+  ok "MC183-6 时间账收口（等待口径推导常数 + 对照拆二步）"
+else
+  bad "MC183-6 时间账/拆步漂移"
+fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181])"; else echo "FAIL"; exit 1; fi
@@ -23982,4 +24057,4 @@ else
   bad "SA182-4 footprint 复读缺位"
 fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183])"; else echo "FAIL"; exit 1; fi
