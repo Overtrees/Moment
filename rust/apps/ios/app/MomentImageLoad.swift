@@ -79,18 +79,16 @@ enum MediaFrameTiming {
 /// 即 nil）。纯值面、宿主可测。
 enum MediaDecodePolicy {
     static let blockMaxPixel: Double = 2048
-    /// 首页封面专用桶（fix_cover_bucket）：按封
-    /// 面呈现槽位定桶——最大真实槽 = 列表卡全宽
-    /// 404pt@3x = 1212px 长边，1664 覆盖全部真
-    /// 实槽位、对照片类源图（4:3/16:9/方图横
-    /// 竖）零放大；计算与对照见 docs/reports/
-    /// fix_cover_bucket.md §0（清晰度口径变更
-    /// 点：9:16 全屏截图类竖图在 @3x 机型放大
-    /// 率由 1.00–1.05 升至 1.15–1.30，主线确认
-    /// 后合流）。封面解码走独立池（MediaDecode
-    /// .coverCache），与块图 96MB 池隔离，编辑
-    /// 浏览永不逐出封面解码。
-    static let coverMaxPixel: Double = 1664
+    /// 首页封面专用桶（fix_cover_bucket）：与块
+    /// 图同桶 2048——用户 2026-11-30 裁定清晰度
+    /// 口径零变化、只修驻留面；原按槽位定桶的
+    /// 1664 小桶方案（9:16 截图类竖图放大率
+    /// 1.15–1.30）已弃，定案账与沿革见 docs/
+    /// reports/fix_cover_bucket.md §0。封面解
+    /// 码走独立池（MediaDecode.coverCache），
+    /// 与块图 96MB 池隔离，编辑浏览永不逐出
+    /// 封面解码。
+    static let coverMaxPixel: Double = 2048
     /// 会话驻留层成本上限（字节，fix_img_
     /// skeleton_audit）：打开中备忘的块图工作
     /// 集驻留保证的封顶——定容依据 = 真机图篇

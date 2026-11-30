@@ -12041,7 +12041,7 @@ check(MediaFrameTiming.resolve(
         == 0.08, "apng position hit")
 check(MediaDecodePolicy.blockMaxPixel == 2048,
       "block cap value")
-check(MediaDecodePolicy.coverMaxPixel == 1664,
+check(MediaDecodePolicy.coverMaxPixel == 2048,
       "cover cap value")
 
 if failures == 0 {
@@ -23573,9 +23573,9 @@ else
   bad "SP179-8 状态栏判定面漂移"
 fi
 
-echo "[180] 首页封面专用桶/池（fix_cover_bucket：封面 1664 桶 + 独立 64MB 池隔离编辑洪流 / 探针按池身份判读 cover 层 / 失效面同点收口 / EDT-68 场景；组号沿革：本线自带 [180] CV180，0.9.91 合流时主线 MD/DC/SA 已占 [180]/[181]/[182]、本组顺延 [183]，锁值不动）"
+echo "[180] 首页封面专用桶/池（fix_cover_bucket：封面 2048 桶 + 独立 96MB 池隔离编辑洪流 / 探针按池身份判读 cover 层 / 失效面同点收口 / EDT-68 场景；组号沿革：本线自带 [180] CV180，0.9.91 合流时主线 MD/DC/SA 已占 [180]/[181]/[182]、本组顺延 [183]，锁值不动）"
 # CV180-1..7（python 普查）：① 封面桶值
-# 1664（IMGCORE 纯值面）+ 封面池 64MB 与共
+# 2048（IMGCORE 纯值面）+ 封面池 96MB 与共
 # 享池 96MB 双定容在位 + 桶→池路由单点
 # laneCache；② 写路影子接入恰 3（image
 # (for:)/store/diskImage——摘任一处影子封
@@ -23597,12 +23597,12 @@ imgv = open(sys.argv[3], encoding="utf-8").read()
 home = open(sys.argv[4], encoding="utf-8").read()
 uit = open(sys.argv[5], encoding="utf-8").read()
 problems = []
-if "static let coverMaxPixel: Double = 1664" \
+if "static let coverMaxPixel: Double = 2048" \
         not in core:
     problems.append("cover bucket value")
 ci = mdec.find("static let coverCache")
 cseg = mdec[ci:ci + 700] if ci >= 0 else ""
-if "64 * 1024 * 1024" not in cseg:
+if "96 * 1024 * 1024" not in cseg:
     problems.append("cover pool cap")
 if "totalCostLimit = 96 * 1024 * 1024" \
         not in mdec:
@@ -23660,7 +23660,7 @@ print("CV180 OK")
 PYEOF
 )
 if [ "$CV180OUT" = "CV180 OK" ]; then
-  ok "CV180-1..7 封面桶/池机制（1664 桶 + 64MB 独立池 + 路由影子 3 + 探针池身份判读 + 失效面对齐 + via=cover + 呈现接线 2 + EDT-68 在册）"
+  ok "CV180-1..7 封面桶/池机制（2048 桶 + 96MB 独立池 + 路由影子 3 + 探针池身份判读 + 失效面对齐 + via=cover + 呈现接线 2 + EDT-68 在册）"
 else
   bad "CV180 封面桶/池漂移：$CV180OUT"
 fi

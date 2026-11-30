@@ -103,13 +103,17 @@ enum MediaDecode {
     /// 与块图共享池隔离——编辑器浏览大图篇的解
     /// 码洪流只逐出块图池，封面解码驻留不受扰，
     /// 回首页封面恒同步直达（IMG present via=
-    /// cover）。定容 64MB：1664 桶单封面成本
-    /// 4:3 ≤8.3MB / 16:9 ≤6.2MB / 方图 ≤11.1MB，
-    /// 覆盖首页一屏封面工作集（列表 3–4 卡、网
-    /// 格 ≤12 格图卡子集）+ 滚动缓冲；池内逐出
-    /// 回落同桶盘上派生图异步重解码（毫秒级），
-    /// 逐出计数经同一 watcher 家族记行（IMG
-    /// cover evict）。
+    /// cover）。定容 96MB：2048 桶单封面成本
+    /// 4:3 ≤12.6MB / 16:9 ≤9.4MB / 方图 ≤16.8MB
+    /// （最坏值），方图口径可驻 ≈6 张、4:3 ≈8
+    /// 张，覆盖首页一屏封面工作集（列表 3–4
+    /// 卡、网格 ≤12 格图卡子集）+ 滚动缓冲——
+    /// 与原 1664 桶 64MB 定容的驻留张数逐值等
+    /// 价（成本比 (2048/1664)² ≈ 1.51、64 ×
+    /// 1.51 ≈ 96.9 → 96MB，算式见报告 §0）；
+    /// 池内逐出回落同桶盘上派生图异步重解码
+    /// （毫秒级），逐出计数经同一 watcher 家
+    /// 族记行（IMG cover evict）。
     private static let coverEvictWatcher =
         DecodeCacheEvictWatcher(
             line: "IMG cover evict total=")
@@ -117,7 +121,7 @@ enum MediaDecode {
     private static let coverCache:
         NSCache<NSString, UIImage> = {
             let c = NSCache<NSString, UIImage>()
-            c.totalCostLimit = 64 * 1024 * 1024
+            c.totalCostLimit = 96 * 1024 * 1024
             c.delegate = coverEvictWatcher
             return c
         }()
