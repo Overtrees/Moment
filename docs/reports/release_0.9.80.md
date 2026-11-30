@@ -100,4 +100,19 @@ gate.md、feat_weather_i18n.md、fix_single_delete_crash.md。
 
 ## 收口附注
 
-（tree 冒烟与 ipa 账见组版收口笔补记。）
+- **tree 冒烟**：bundle 通道同步（基点取 tree 实存尖 `3b94d2b`——
+  0.9.79 冒烟尖，delta bundle md5 `f00b6b5acd625da6561027cf9d689d5f`
+  对账一致；/data 余 6.4G、未触发清理），`smoke_ios.sh` 全量
+  **ALL GREEN**（cargo test → FFI 重建 → ipa 构建 → verify 组
+  [65]–[141] ALL PASS）。构建段一次过，无组版构建门修复笔（对照
+  0.9.78 两笔、0.9.79 零笔）。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.80.ipa`，12,617,655 B，
+  md5 `fa108cb8c888a0fde809b59bc5e996d1`（与 tree 原文件逐值一致），
+  无 PlugIns；包内实读 CFBundleShortVersionString 0.9.80 /
+  CFBundleVersion 107 / MinimumOSVersion 17.0。
+- **机会合流**：单删线（fix/single-delete-crash，`1251c05`）在 merge
+  封口前落码，成立并已合入（§四第 6 格随版执行），无留待 0.9.81 项。
+- **Web 腿**：不动，生产戳保持 `e332c6c04f`；天气线 Web 源码只入仓
+  未部署，§8 余量账留 Web 组版处置。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端 == 本地尖为
+  准）；CI 结果以 github-mail-watch 邮件为准、本报告不冒充已验。
