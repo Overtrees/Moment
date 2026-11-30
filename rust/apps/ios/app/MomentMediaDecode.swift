@@ -284,6 +284,100 @@ enum MediaDecode {
     static func removeBgVisual(
         for key: ImageSourceKey) {
         bgCache.removeObject(forKey: bgKey(key))
+        extCache.removeObject(
+            forKey: extKey(key))
+    }
+
+    /// 延展带条带对（fix_bg_extreme_blur_
+    /// band）：极端短缺（BgFillPolicy.extend）
+    /// 时缺口的填充源——上带取视觉派生物的
+    /// 上缘内容、下带取下缘内容，各自拉伸 +
+    /// 追加模糊后由背景层装入延展层（交界羽
+    /// 化在层侧掩码，见 MemoBackgroundLayer-
+    /// View）。与视觉派生物分缓存（键 fid|ext、
+    /// 只在极端档被请求，不占 bgCache 账）。
+    struct BgExtendStrips {
+        let top: UIImage
+        let bottom: UIImage
+    }
+
+    private final class BgExtendBox: NSObject {
+        let strips: BgExtendStrips
+        init(_ strips: BgExtendStrips) {
+            self.strips = strips
+        }
+    }
+
+    private static let extCache:
+        NSCache<NSString, BgExtendBox> = {
+            let c = NSCache<NSString, BgExtendBox>()
+            c.totalCostLimit = 32 * 1024 * 1024
+            return c
+        }()
+
+    private static func extKey(
+        _ key: ImageSourceKey) -> NSString {
+        let src = key.fileId
+            ?? key.urlString ?? "none"
+        return "\(src)|ext" as NSString
+    }
+
+    /// 条带只读探针（与 cachedBgVisual 同分
+    /// 工：命中同步直达、未命中走派生）。
+    static func cachedExtendStrips(
+        for key: ImageSourceKey) -> BgExtendStrips? {
+        extCache.object(forKey: extKey(key))?.strips
+    }
+
+    /// 条带派生单点：源恒为已落定的视觉派生
+    /// 物（已按 BgVeilPolicy 锚定模糊）——上/
+    /// 下缘各裁 stripFraction 高的条带，再经
+    /// 同一高斯单点（blurredImage）以有效半
+    /// 径 × extraBlurRatio 追加模糊（与全图
+    /// 模糊同锚同源、非第二套语言；追加模糊
+    /// 失败回条带本身）。延展带本性模糊、不
+    /// 计清晰度账；本体采样密度由视觉派生物
+    /// 本身保证（解码桶 4096 口径不变）。裁
+    /// 不出（无 cgImage / 尺寸退化）回 nil，
+    /// 消费方以整图兜底装带（仍为图面覆盖、
+    /// 系统底色不露）。
+    static func extendStrips(
+        for key: ImageSourceKey,
+        visual: BgVisual) -> BgExtendStrips? {
+        let ek = extKey(key)
+        if let hit = extCache.object(forKey: ek) {
+            return hit.strips
+        }
+        guard let cg = visual.image.cgImage,
+              cg.width >= 1, cg.height >= 2
+        else { return nil }
+        let stripH = max(1, Int((Double(cg.height)
+            * BgExtendPolicy.stripFraction)
+            .rounded()))
+        guard let topCg = cg.cropping(to: CGRect(
+                x: 0, y: 0, width: cg.width,
+                height: stripH)),
+              let botCg = cg.cropping(to: CGRect(
+                x: 0, y: cg.height - stripH,
+                width: cg.width, height: stripH))
+        else { return nil }
+        let scale = visual.image.scale
+        let extraR = effectiveBlurRadius(
+            for: visual.image)
+            * CGFloat(BgExtendPolicy.extraBlurRatio)
+        func finish(_ part: CGImage) -> UIImage {
+            let img = UIImage(cgImage: part,
+                              scale: scale,
+                              orientation: .up)
+            return blurredImage(img, radius: extraR)
+                ?? img
+        }
+        let strips = BgExtendStrips(top: finish(topCg),
+                                    bottom: finish(botCg))
+        let cost = cg.width * stripH * 4 * 2
+        extCache.setObject(BgExtendBox(strips),
+                           forKey: ek, cost: cost)
+        return strips
     }
 
     /// 高斯模糊单点（CoreImage）：钳边防透边

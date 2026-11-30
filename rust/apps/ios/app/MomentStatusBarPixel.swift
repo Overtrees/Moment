@@ -247,6 +247,76 @@ enum StatusBarPixel {
                 / Double(cols * rows))
     }
 
+    /// 纵向亮度剖面（fix_bg_extreme_blur_band
+    /// 的交界自然度判读面）：layer 本地坐标
+    /// [y0, y0+height] × 全宽的实际渲染 → 逐
+    /// pt 行的 alpha 加权平均相对亮度（与
+    /// imageLuminance 同一 sRGB 线性化曲线 +
+    /// Rec.709 权重）。与 bottomStrip 同一变
+    /// 换骨架（y 翻转 + 窗口压缩 + 层内预平
+    /// 移），位图 32 列 × round(height) 行
+    /// （行数钳 [8, 200]、一行 = 1pt）。行序
+    /// 可能与层坐标正反——消费方只判相邻行
+    /// 阶跃（正反不变），不认方向。任一行有
+    /// 效覆盖 < 半幅回 nil（该行无从判读、
+    /// 整面按未读到分账）。
+    static func verticalProfile(layer: CALayer,
+                                y0: CGFloat,
+                                height: CGFloat)
+        -> [Double]? {
+        let w = layer.bounds.width
+        let h = layer.bounds.height
+        guard w >= 1, h >= 1, height >= 1,
+              y0 >= 0, y0 + height <= h
+        else { return nil }
+        let cols = 32
+        let rows = min(200, max(8,
+            Int(height.rounded())))
+        let px = UnsafeMutablePointer<UInt8>
+            .allocate(capacity: cols * rows * 4)
+        defer { px.deallocate() }
+        px.initialize(repeating: 0,
+                      count: cols * rows * 4)
+        guard let ctx = CGContext(
+            data: px, width: cols, height: rows,
+            bitsPerComponent: 8, bytesPerRow: cols * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(rows))
+        ctx.scaleBy(x: CGFloat(cols) / w,
+                    y: -CGFloat(rows) / height)
+        ctx.translateBy(x: 0, y: -y0)
+        layer.render(in: ctx)
+        func lin(_ c: Double) -> Double {
+            c <= 0.03928 ? c / 12.92
+                : pow((c + 0.055) / 1.055, 2.4)
+        }
+        var profile: [Double] = []
+        profile.reserveCapacity(rows)
+        for row in 0 ..< rows {
+            var alphaSum = 0.0
+            var lumSum = 0.0
+            for col in 0 ..< cols {
+                let i = (row * cols + col) * 4
+                let a = Double(px[i + 3]) / 255
+                guard a > 0 else { continue }
+                let r = Double(px[i]) / 255 / a
+                let g = Double(px[i + 1]) / 255 / a
+                let b = Double(px[i + 2]) / 255 / a
+                alphaSum += a
+                lumSum += a * (0.2126 * lin(r)
+                    + 0.7152 * lin(g)
+                    + 0.0722 * lin(b))
+            }
+            guard alphaSum * 2 >= Double(cols)
+            else { return nil }
+            profile.append(lumSum / alphaSum)
+        }
+        return profile
+    }
+
     /// 整图平均亮度（feat_bg_blur_adaptive_
     /// veil 的背景图采样面）：与 bandStrip 同
     /// 一「小位图下采样平均」口径——整图绘进
