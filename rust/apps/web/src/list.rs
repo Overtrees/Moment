@@ -1040,12 +1040,14 @@ fn cover_in_node(node: &moment_core::Node, manifest_raw: &str) -> Option<CoverSo
         .find_map(|k| cover_in_node(k, manifest_raw))
 }
 
-/// 待删标记（批 12 U3 软删）：备忘 deletedAt 字段 =
-/// 删除时刻（毫秒）。标记在 = 处于撤销窗口内：列表分组、
-/// 搜索、深链、Wiki 命中与备份导出等一切消费面都排除该
-/// 篇；窗口（main.rs UNDO_WINDOW_MS）超时由到期任务真删。
-/// 标记随备忘落盘持久化——窗口内杀进程重开，标记仍在、
-/// 待删项不丢（启动侧再水化见 main.rs 加载效应）。
+/// 待删标记（回收页两态模型，feat_web_recycle_bin）：
+/// 备忘 deletedAt 字段 = 删除时刻（毫秒）。标记在 =
+/// 该篇在回收页：列表分组、搜索、深链、Wiki 命中与
+/// 备份导出等一切消费面都排除该篇；持久保留、无到
+/// 期、无自动真删——恢复摘标记回列表，定删只经回收
+/// 页漏斗（recycle::commit_pending_deletion）。标记
+/// 随备忘落盘持久化，杀进程重开全量再水化进回收集
+/// （见 main.rs 加载效应与 recycle 模块头注）。
 pub(crate) fn pending_deleted_at(memo: &Memo) -> Option<i64> {
     memo.deleted_at
 }

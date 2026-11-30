@@ -218,10 +218,12 @@ fn push_history(kind: &str, ok: bool, title: &str, detail: &str) {
 /// 设置页（原版 SettingsView 逐项复刻）：玻璃返回圆钮 + 紧凑
 /// 标题 + 顶距内容（.page-content 单点：安全区 + 81px，见
 /// panels.css）；外观（文字大小分段、语言）/ 数据（备份与
-/// 恢复、诊断）/ 手势（独立栏）/ 关于卡。分区归属经
+/// 恢复、回收页、诊断）/ 手势（独立栏）/ 关于卡。分区归属经
 /// fix_settings_reorg 改判（用户 2026-11-28 定案：语言归
 /// 外观、手势单独成栏；Web 无天气设置卡——天气 key 为部署
-/// 注入、无自填 UI，该项只在原生落）。
+/// 注入、无自填 UI，该项只在原生落）。回收页行随
+/// feat_web_recycle_bin 加入数据区（备份行后、带回收集
+/// 计数，与原生设置行同位同义）。
 #[component]
 pub(crate) fn SettingsView(
     data: Signal<BackupFile>,
@@ -232,6 +234,7 @@ pub(crate) fn SettingsView(
     closing: bool,
     on_back: EventHandler<()>,
     on_backup: EventHandler<()>,
+    on_recycle: EventHandler<()>,
     on_language: EventHandler<()>,
     on_gestures: EventHandler<()>,
     on_diag: EventHandler<()>,
@@ -242,6 +245,9 @@ pub(crate) fn SettingsView(
         .map(|l| l.native)
         .unwrap_or("");
     let fs = font_size.read().clone();
+    // 回收行计数：与回收页行集同源（回收集派生单点
+    // recycle::recycle_count），集空不显数字。
+    let recycle_n = crate::recycle::recycle_count(&data.read().memos);
     // P-U8：备份新鲜度（数据取现成 history，不加新存储）。
     let fresh = backup_freshness(&data.read());
     let backup_fresh_label = fresh.label.clone();
@@ -340,6 +346,21 @@ pub(crate) fn SettingsView(
                                 if backup_fresh_stale {
                                     span { style: "color:var(--color-warning);", " {i18n::t(\"settings.backup_stale_warn\")}" }
                                 }
+                            }
+                        }
+                        span { class: "row-chevron", "›" }
+                    }
+                    div { class: "about-div" }
+                    // 回收页入口（feat_web_recycle_bin）：
+                    // 数据区备份行后，meta = 回收集计数
+                    // （集空不显），与原生设置行同位同义。
+                    div { class: "set-row", onclick: move |_| on_recycle.call(()),
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"recycle.title\")}" }
+                            }
+                            if recycle_n > 0 {
+                                div { class: "item-meta", "{recycle_n}" }
                             }
                         }
                         span { class: "row-chevron", "›" }
@@ -471,8 +492,8 @@ pub(crate) fn BackupView(
     closing: bool,
     on_back: EventHandler<()>,
 ) -> Element {
-    // 计数排除待删项（U3：撤销窗口内的备忘对用户已不存在，
-    // hero 计数与导出组装同口径）。
+    // 计数排除待删项（两态模型：回收集内的备忘对用户
+    // 已不存在，hero 计数与导出组装同口径）。
     let memo_count = data
         .read()
         .memos
@@ -720,9 +741,10 @@ pub(crate) fn BackupView(
                                     let kind = modal.read().clone();
                                     modal.set(None);
                                     if kind.as_deref() == Some("export") {
-                                        // 导出排除待删项（U3 口径）：
-                                        // 撤销窗口内的备忘不进 ZIP，
-                                        // 保持「已删除」语义与格式口径。
+                                        // 导出排除待删项（两态模型
+                                        // 口径）：回收集内的备忘不进
+                                        // ZIP，保持「已删除」语义与
+                                        // 格式口径。
                                         let mut backup = data.read().clone();
                                         backup
                                             .memos

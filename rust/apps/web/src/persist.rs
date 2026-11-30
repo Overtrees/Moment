@@ -450,6 +450,24 @@ pub async fn get_attachment(id: &str) -> Option<Vec<u8>> {
     crate::idb::get_attachment(id).await
 }
 
+/// 附件在册 id 清单（回收漏斗的孤儿普查输入）：附件
+/// 字节恒在 IDB 店（两形态同，见 persist 头注），直通。
+pub async fn attachment_ids() -> Vec<String> {
+    crate::idb::attachment_ids().await
+}
+
+/// 批量删除附件字节（回收页定删漏斗的孤儿回收）：
+/// 与 put_attachment 同门——附件恒走 IDB 店。
+pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
+    crate::idb::delete_attachments(ids).await
+}
+
 pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
     crate::idb::get_all_attachments().await
 }

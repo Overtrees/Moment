@@ -820,6 +820,27 @@ pub async fn put_attachment(id: &str, bytes: &[u8]) -> Result<(), JsValue> {
     Ok(())
 }
 
+/// 批量删除附件（单事务）：回收页定删漏斗的孤儿附件
+/// 回收落点——只摘给定 id 的字节，不动其他数据。
+pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let db = open_db().await?;
+    let (tx, stores) = tx_stores(&db, &[ATT], IdbTransactionMode::Readwrite)?;
+    let att = &stores[0];
+    let mut reqs = Vec::new();
+    for id in ids {
+        reqs.push(att.delete(&JsValue::from_str(id))?);
+    }
+    for r in &reqs {
+        await_req(r).await?;
+    }
+    await_tx(&tx).await?;
+    crate::diag::log("IDB", &format!("delete_attachments n={}", ids.len()));
+    Ok(())
+}
+
 /// 只更新 manifest（添加附件后同步附件索引）。
 pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
     let db = open_db().await?;
