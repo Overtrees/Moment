@@ -6895,8 +6895,8 @@ enum BridgeScenarios {
                 var candHit = -1
                 for n in needles {
                     let viaIndex =
-                        lib.computeSearchHits(query: n)
-                    let viaFull = lib
+                        try? lib.computeSearchHits(query: n)
+                    let viaFull = try? lib
                         .computeSearchHitsFullScan(query: n)
                     if viaIndex != viaFull {
                         mismatches.append(
