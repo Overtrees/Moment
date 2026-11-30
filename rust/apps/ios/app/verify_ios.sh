@@ -296,14 +296,39 @@ fi
 # （-target / MinimumOSVersion / accord 部署目标 /
 # pack-ipa --min-os 四形态），且主构建与冒烟的
 # -target 恒 ios17.0 在位。回潮任一 16 钉值即红。
-if grep -nE 'ios16|MinimumOSVersion</key><string>16|minimum-deployment-target 16|min-os 16' \
-     smoke_ios.sh build-app2.sh \
-     ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1 \
-   || ! grep -q 'arm64-apple-ios17.0' build-app2.sh \
-   || ! grep -q 'arm64-apple-ios17.0' smoke_ios.sh; then
-  bad "构建脚本部署目标非 17.0 或仍有 16 钉值残留（target 17 定案）"
-else
+# 形态走派生普查（python 直读五脚本），不增
+# PD73 弱断言存量（PRES 帽 1408 不动）。
+DTGT=$(python3 - <<'PYEOF'
+import re
+scripts = ["smoke_ios.sh", "build-app2.sh",
+           "../build-app.sh", "../build-ipa.sh",
+           "../spike/build-spike.sh"]
+texts = {}
+for p in scripts:
+    try:
+        texts[p] = open(p, encoding="utf-8").read()
+    except OSError:
+        texts[p] = ""
+pin16 = re.compile(
+    r"ios16|MinimumOSVersion</key><string>16"
+    r"|minimum-deployment-target 16|min-os 16")
+bad = [p for p, t in texts.items()
+       if pin16.search(t)]
+if bad:
+    print("DTGT FAIL: 16 pins in " + ",".join(bad))
+elif "arm64-apple-ios17.0" \
+        not in texts["build-app2.sh"] \
+        or "arm64-apple-ios17.0" \
+        not in texts["smoke_ios.sh"]:
+    print("DTGT FAIL: ios17.0 target missing")
+else:
+    print("DTGT OK")
+PYEOF
+)
+if [ "$DTGT" = "DTGT OK" ]; then
   ok "构建脚本部署目标 17.0（16 钉值零残留）"
+else
+  bad "构建脚本部署目标非 17.0 或仍有 16 钉值残留（target 17 定案）：$DTGT"
 fi
 
 echo "[3] FFI 契约（Swift 调用面在 bindings 中齐备）"
