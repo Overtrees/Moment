@@ -984,7 +984,9 @@ fi
 #    载荷；failNote: 实参同（ImageLoader 失败注记）；
 #  函数体豁免（数据面/证据面）：wikiKey 哨兵比较、
 #    Diag 导出组装（envHeaderText/buildExportFile）、
-#    天气对照表（cityToCn/caiyunCondition）、导出物
+#    天气对照表（cityToCn；caiyunCondition 已随
+#    G-5 退役为 condKey 码→键映射、无中文值字面
+#    量，函数豁免销账，见 [140]）、导出物
 #    生成（mdBlock/htmlBlock）、内容模板（applyInline
 #    Slash/applyLink 体内且值属模板集、图文卡占位值）；
 #  行/值豁免：SlashCmds kw 过滤字段、timing 读数赋值
@@ -1080,7 +1082,7 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeScenarios.swift",
                "MomentLaunch.swift", "MomentOps.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
-              "cityToCn", "caiyunCondition",
+              "cityToCn",
               "mdBlock", "htmlBlock",
               "applyInlineSlash", "applyLink",
               "demoSeedMemos"}
@@ -1107,6 +1109,11 @@ for p in sorted(app.glob("*.swift")):
     # 拆分 B12 沿革：seedMemos 声明随数据层
     # 段迁 MomentLibrary.swift，段归类同迁
     # （口径不变：声明数组段内字面量恒归类）。
+    # G-5 沿革（feat_weather_i18n）：caiyun-
+    # Condition 退役——状况改存 weather.cond.*
+    # 键（condKey 函数体只有 ASCII 键字面量），
+    # 其 FUNC_SPANS 豁免随之销账；cityToCn 地
+    # 名专名表豁免保留。
     for fn in FUNC_SPANS:
         s = func_span(text, fn)
         if s: fspans.append((fn, s))
@@ -4371,8 +4378,12 @@ fi
 # 尾与港台条目）。
 # （拆分第一步改指：取段来源随 WeatherService
 # 迁出改为 $WEATHER，锁内容不变。）
+# （G-5 改指，feat_weather_i18n：生产点由无条
+# 件转表改中文门后转表——中文语言下 F11 机制
+# 不变，非中文保留 ipapi 原名是定案口径；门本
+# 身另由 WI140-4 锁。）
 if has 'static func cityToCn(_ name: String)' "$WEATHER" \
-   && has 'ipCity = Self.cityToCn(' "$WEATHER" \
+   && has '? Self.cityToCn(raw) : raw' "$WEATHER" \
    && has 'case "Beijing": return "北京"' "$WEATHER" \
    && has 'case "Hong Kong": return "香港"' "$WEATHER" \
    && has 'case "Tainan": return "台南"' "$WEATHER" \
@@ -18512,8 +18523,196 @@ else
   bad "AU132 全面排查 C-4 机制漂移：$AU132OUT"
 fi
 
+echo "[140] 天气状况/城市名进语言包（feat_weather_i18n，审计 G-5 落地；组号沿革：[136]–[139] 为在飞线预留，本组自 [140] 起编）"
+# WI140-1：双端 skycon→状况键映射表恒等（原生
+#   condKey 与 Web caiyun_condition_key 逐码对
+#   账且与规范表全等：22 码 → 20 键）。
+# WI140-2：五语包 weather.cond.* 20 键齐备、无
+#   占位符；zh-CN/zh-TW 值锚（旧硬编码表定案值）。
+# WI140-3：状况中文硬编码零残留（caiyunCondition
+#   退役 + 旧状况词字面量零残留；全量 CJK 字面
+#   量归类由 I5 门守恒）。
+# WI140-4：取数本地化接线（和风 now/geo 两请求
+#   lang 参数、地理编码 locale 随当前语言、geo
+#   合成走 composeCity、英转中表中文门在位）。
+# WI140-5：缓存 v2（写端 v/lang/condKey、读端
+#   v 与语言守卫）+ 呈现单点（Now.displayText
+#   定义 + 首页两处消费、无 w.text 直引残留）。
+WI140OUT=$(python3 - "$WEATHER" "$HOMEF" ../../web/src/weather.rs "$LANGDIR" <<'PYEOF'
+import sys, re, json
+weather = open(sys.argv[1], encoding="utf-8").read()
+home = open(sys.argv[2], encoding="utf-8").read()
+rust = open(sys.argv[3], encoding="utf-8").read()
+langdir = sys.argv[4]
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+CANON = {
+    "CLEAR_DAY": "weather.cond.clear",
+    "CLEAR_NIGHT": "weather.cond.clear",
+    "PARTLY_CLOUDY_DAY": "weather.cond.partly_cloudy",
+    "PARTLY_CLOUDY_NIGHT": "weather.cond.partly_cloudy",
+    "CLOUDY": "weather.cond.cloudy",
+    "LIGHT_RAIN": "weather.cond.light_rain",
+    "MODERATE_RAIN": "weather.cond.moderate_rain",
+    "HEAVY_RAIN": "weather.cond.heavy_rain",
+    "STORM_RAIN": "weather.cond.storm_rain",
+    "THUNDER_SHOWER": "weather.cond.thunder_shower",
+    "SLEET": "weather.cond.sleet",
+    "LIGHT_SNOW": "weather.cond.light_snow",
+    "MODERATE_SNOW": "weather.cond.moderate_snow",
+    "HEAVY_SNOW": "weather.cond.heavy_snow",
+    "STORM_SNOW": "weather.cond.storm_snow",
+    "HAIL": "weather.cond.hail",
+    "LIGHT_HAZE": "weather.cond.light_haze",
+    "MODERATE_HAZE": "weather.cond.moderate_haze",
+    "HEAVY_HAZE": "weather.cond.heavy_haze",
+    "FOG": "weather.cond.fog",
+    "DUST": "weather.cond.dust",
+    "WIND": "weather.cond.wind",
+}
+sw = {}
+for m in re.finditer(
+        r'case ([^:]+):\s*return "(weather\.cond\.[a-z_]+)"',
+        seg(weather, "func condKey")):
+    for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
+        sw[code] = m.group(2)
+if sw != CANON:
+    problems.append("WI140-1 swift condKey table mismatch")
+rs = {}
+for line in seg(rust, "fn caiyun_condition_key").splitlines():
+    m = re.search(r'^(.+?)\s*=>\s*"(weather\.cond\.[a-z_]+)",?$',
+                  line.strip())
+    if m:
+        for code in re.findall(r'"([A-Z_]+)"', m.group(1)):
+            rs[code] = m.group(2)
+if rs != CANON:
+    problems.append("WI140-1 rust caiyun_condition_key table mismatch")
+
+ZH = {
+    "weather.cond.clear": "晴",
+    "weather.cond.partly_cloudy": "多云",
+    "weather.cond.cloudy": "阴",
+    "weather.cond.light_rain": "小雨",
+    "weather.cond.moderate_rain": "中雨",
+    "weather.cond.heavy_rain": "大雨",
+    "weather.cond.storm_rain": "暴雨",
+    "weather.cond.thunder_shower": "雷阵雨",
+    "weather.cond.sleet": "雨夹雪",
+    "weather.cond.light_snow": "小雪",
+    "weather.cond.moderate_snow": "中雪",
+    "weather.cond.heavy_snow": "大雪",
+    "weather.cond.storm_snow": "暴雪",
+    "weather.cond.hail": "冰雹",
+    "weather.cond.light_haze": "薄雾",
+    "weather.cond.moderate_haze": "中度雾",
+    "weather.cond.heavy_haze": "浓雾",
+    "weather.cond.fog": "雾",
+    "weather.cond.dust": "沙尘",
+    "weather.cond.wind": "大风",
+}
+ZHT = {
+    "weather.cond.clear": "晴",
+    "weather.cond.partly_cloudy": "多雲",
+    "weather.cond.cloudy": "陰",
+    "weather.cond.light_rain": "小雨",
+    "weather.cond.moderate_rain": "中雨",
+    "weather.cond.heavy_rain": "大雨",
+    "weather.cond.storm_rain": "暴雨",
+    "weather.cond.thunder_shower": "雷陣雨",
+    "weather.cond.sleet": "雨夾雪",
+    "weather.cond.light_snow": "小雪",
+    "weather.cond.moderate_snow": "中雪",
+    "weather.cond.heavy_snow": "大雪",
+    "weather.cond.storm_snow": "暴雪",
+    "weather.cond.hail": "冰雹",
+    "weather.cond.light_haze": "薄霧",
+    "weather.cond.moderate_haze": "中度霧",
+    "weather.cond.heavy_haze": "濃霧",
+    "weather.cond.fog": "霧",
+    "weather.cond.dust": "沙塵",
+    "weather.cond.wind": "大風",
+}
+KEYS = sorted(set(CANON.values()))
+for c in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    with open(f"{langdir}/{c}.json", encoding="utf-8") as f:
+        pack = json.load(f)
+    for k in KEYS:
+        v = pack.get(k)
+        if not v or "{" in v or "}" in v:
+            problems.append(f"WI140-2 {c} {k} missing/placeholder")
+    anchor = ZH if c == "zh-CN" else ZHT if c == "zh-TW" else {}
+    for k, want in anchor.items():
+        if pack.get(k) != want:
+            problems.append(f"WI140-2 {c} {k} value drift")
+
+if "caiyunCondition" in weather:
+    problems.append("WI140-3 caiyunCondition residue")
+# 旧状况词不得再以字符串字面量出现于天气文件
+# （cityToCn 为城名表、不含状况词；插值串使泛
+# 字面量配对扫描不可靠，故按词面精确查；全量
+# CJK 字面量归类另由 I5 门守恒）。
+for w in ZH.values():
+    if f'"{w}"' in weather:
+        problems.append(
+            "WI140-3 legacy condition literal: " + w)
+        break
+
+flat = re.sub(r"\s+", "", weather)
+if weather.count("&lang=\\(Self.qweatherLang())") != 2:
+    problems.append("WI140-4 qweather lang param != 2 sites")
+if "identifier:LangStore.shared.code" not in flat:
+    problems.append("WI140-4 geocoder locale not from LangStore")
+if 'identifier: "zh_CN"' in weather:
+    problems.append("WI140-4 zh_CN locale residue")
+if "Self.composeCity(adm2:" not in flat:
+    problems.append("WI140-4 composeCity call missing")
+if '.hasPrefix("zh")' not in flat:
+    problems.append("WI140-4 cityToCn zh gate missing")
+
+wc = re.sub(r"\s+", "", seg(weather, "func writeCache"))
+rc = re.sub(r"\s+", "", seg(weather, "func readCache"))
+if '"v":2' not in wc or '"lang":LangStore.shared.code' not in wc:
+    problems.append("WI140-5 writeCache v2/lang missing")
+if '(obj["v"]as?Int)==2' not in rc:
+    problems.append("WI140-5 readCache v guard missing")
+if 'condKey:obj["condKey"]as?String' not in rc:
+    problems.append("WI140-5 readCache condKey missing")
+if "var displayText" not in weather:
+    problems.append("WI140-5 displayText missing")
+if home.count("w.displayText") != 2 or "[w.city, w.text]" in home:
+    problems.append("WI140-5 home render not on displayText")
+
+if problems:
+    print("WI140 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("WI140 OK")
+PYEOF
+)
+if [ "$WI140OUT" = "WI140 OK" ]; then
+  ok "WI140-1..5 双端 skycon→状况键同表 + 五语键齐备/zh 值锚 + 状况中文零残留 + 和风 lang/地理编码取数接线 + 缓存 v2 语言守卫 + 首页 displayText 呈现"
+else
+  bad "WI140 天气本地化机制漂移：$WI140OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][140])"; else echo "FAIL"; exit 1; fi
