@@ -1593,7 +1593,7 @@ final class ImageLoader: ObservableObject {
         _ fid: String, library: Library,
         maxPixel: CGFloat?, serial: Int,
         key: ImageSourceKey,
-        decision: ImageLoadGate.Decision) {
+        decision: ImageLoadDecision) {
         DispatchQueue.global(qos: .userInitiated).async {
             if let disk = MediaDecode.diskImage(
                 for: key, maxPixel: maxPixel) {
