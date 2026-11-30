@@ -57,6 +57,14 @@ final class MomentLiveOps {
     static let processingTaskId = "com.canopies.moment.bg.processing"
     static let refreshTaskId = "com.canopies.moment.bg.refresh"
 
+    /// 呈现相关性（设计 §5.5 定值 50）：多实况
+    /// 并存时系统按此排定呈现优先；start /
+    /// update / end 三处 ActivityContent 须同
+    /// 值写入——内容整体替换口径下任一处漏写
+    /// 即回落系统默认 0（本批 fix_live_
+    /// activity_chain_audit 补齐：原三处皆漏）。
+    static let relevanceScore: Double = 50
+
     private struct Session {
         var kind: LiveOpKind
         var title: String
@@ -129,7 +137,8 @@ final class MomentLiveOps {
                 content: ActivityContent(
                     state: state,
                     staleDate: Date()
-                        .addingTimeInterval(600)),
+                        .addingTimeInterval(600),
+                    relevanceScore: Self.relevanceScore),
                 pushType: nil)
             let id = activity.id
             sessions[id] = Session(
@@ -137,6 +146,7 @@ final class MomentLiveOps {
                 lastSentAt: Date(),
                 lastSentState: (.running, step, 0, total),
                 pending: nil, flushWork: nil)
+            observeActivityState(activity)
             DiagLog.shared.log(.info,
                 "OPS live start kind=\(kind.rawValue) "
                 + "id=\(String(id.prefix(8)))")
@@ -208,7 +218,9 @@ final class MomentLiveOps {
                     ActivityContent(
                         state: state,
                         staleDate: Date()
-                            .addingTimeInterval(600)))
+                            .addingTimeInterval(600),
+                        relevanceScore:
+                            Self.relevanceScore))
             }
         }
         #endif
@@ -252,7 +264,9 @@ final class MomentLiveOps {
             >.activities where activity.id == id {
                 await activity.end(
                     ActivityContent(
-                        state: state, staleDate: nil),
+                        state: state, staleDate: nil,
+                        relevanceScore:
+                            Self.relevanceScore),
                     dismissalPolicy: dismissal)
             }
         }
@@ -260,6 +274,73 @@ final class MomentLiveOps {
         DiagLog.shared.log(.info,
             "OPS live end id=\(String(id.prefix(8))) "
             + "result=\(result.diagWord)")
+    }
+
+    // ── 系统侧结束观察（fix_live_activity_
+    // chain_audit 生命周期环）────────────────
+    //
+    // 本进程 request 的活动逐个挂 activity
+    // StateUpdates：用户在锁屏/灵动岛划掉、或
+    // 系统回收/到时收走时，系统面先于我方账面
+    // 变化——原先全仓无观察面，账面恒假：更
+    // 新打空靶（遍历不到活动、静默 no-op）、
+    // 驻留量测 live= 误报、桥活动被划掉后后续
+    // 调用只 refresh 空靶、活动不再现（唤醒语
+    // 义被划掉一次即死）。收敛收口 reconcile
+    // SystemEnded 单点；自家 end 的状态回声到
+    // 达时账面已摘除，收敛恒空转、不重复记行。
+
+    #if canImport(ActivityKit)
+    private func observeActivityState(
+        _ activity: Activity<OpsActivityAttributes>) {
+        let id = activity.id
+        Task { [weak self] in
+            for await state
+                in activity.activityStateUpdates {
+                if state == .dismissed
+                    || state == .ended {
+                    DispatchQueue.main.async {
+                        self?.reconcileSystemEnded(
+                            id: id)
+                    }
+                    break
+                }
+            }
+        }
+    }
+    #endif
+
+    /// 系统侧结束收敛（主线程单点）：会话账摘
+    /// 除；桥活动经调度纯核心 externalEnded
+    /// 清在位账 + 停表、记 reason=system（与
+    /// idle-timeout/session-end/sweep 同行
+    /// 式）；操作类以 result=system 补终局行
+    /// （其后该操作的 end() 因账已摘除恒空转，
+    /// OPS 账 start/end 仍成对）。
+    private func reconcileSystemEnded(id: String) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.reconcileSystemEnded(id: id)
+            }
+            return
+        }
+        let had = sessions[id] != nil
+        sessions[id]?.flushWork?.cancel()
+        sessions[id] = nil
+        if id == bridgeLiveId {
+            bridgeLiveId = nil
+            if bridgeScheduler.externalEnded() {
+                stopBridgeIdleTimer()
+                DiagLog.shared.log(.info,
+                    "BRIDGE live end reason=system")
+                DiagLog.shared.flushNow()
+            }
+        } else if had {
+            DiagLog.shared.log(.info,
+                "OPS live end id="
+                + "\(String(id.prefix(8))) "
+                + "result=system")
+        }
     }
 
     // ── 桥实况调度（fix_live_activity_scheduling）──
@@ -290,8 +371,10 @@ final class MomentLiveOps {
     // 任何存活。
     // Diag：BRIDGE live start tool=<触发工作名>
     // / BRIDGE live end reason=<idle-timeout|
-    // session-end|sweep>，起止行后 flushNow 出
-    // 1s 节流面（进程随后被杀亦留账）。
+    // session-end|sweep|system>（system = 系统
+    // 侧结束经状态观察收敛，见系统侧结束观察
+    // 段），起止行后 flushNow 出 1s 节流面
+    // （进程随后被杀亦留账）。
     // 线程口径：三源钩子与协调器调用都经主队列
     // 漏斗到达（分发在 handleFrameOnMain、引擎
     // 步进在 main 跳板、协调器状态机在 main）；
