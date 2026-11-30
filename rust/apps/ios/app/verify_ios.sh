@@ -19791,13 +19791,22 @@ else
 fi
 # UR155-3 核心传递点：performUndo 取 selAfter/
 # 转存 selBefore、performRedo 镜像。
+# 沿革改判（fix_redo_caret_real_path，2026-
+# 11-30）：performUndo 的 sel 取值次序重构为
+# 派生（derivedAfter）→ 记录（selAfter）→ 抓
+# 取——[155] 记录面降为第二顺位（真实路径存
+# 储偏移不可靠、见 [158] RC158），本锁改指新
+# 形态；selBefore 转存与 redo 镜像一字未动、
+# UR155-1 表驱动（无派生器时记录传递全过）
+# 判据不变。
 UR155PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
 UR155PR=$(awk '/mutating func performRedo/,/^}/' "$UNDO")
-if echo "$UR155PU" | grep -q 'sel: target.selAfter' \
+if echo "$UR155PU" | grep -q 'sel: derivedAfter' \
+   && echo "$UR155PU" | grep -q '?? target.selAfter' \
    && echo "$UR155PU" | grep -q 'selBefore: target.sel' \
    && echo "$UR155PR" | grep -q 'sel: target.selBefore' \
    && echo "$UR155PR" | grep -q 'selAfter: target.sel'; then
-  ok "UR155-3 步进选区记录传递点（undo 取 selAfter+转存 selBefore、redo 镜像）"
+  ok "UR155-3 步进选区记录传递点（undo 派生→selAfter+转存 selBefore、redo 镜像）"
 else
   bad "UR155-3 步进选区记录传递点漂移"
 fi
@@ -20834,8 +20843,255 @@ else
 fi
 
 echo
+echo "[158] 重做落点真实路径根治（fix_redo_caret_real_path：0.9.81 真机复报——组字提交不经馈入面、存储 selAfter 只是组字会话开头的单字符碎片（loc 0 + count 1 = @1），整行重做仍落第一字右；重构 = 步进时刻以载荷前后态的单单元文本差分派生重做落点，取值次序 派生→记录→抓取，存储记录降兜底；断言组 RC158）"
+# RC158-1 表驱动（核心独立编译实跑）：真实馈
+# 入两形态（碎片馈入 + 组字静默提交 / 零馈入
+# op 条目 + 无抓取）装派生器后 redo 落点恒为
+# 文末、往返不漂；场景形态与 [155] 等价诸形态
+# （单键/选区替换/删除爆发）落点逐值不变；派
+# 生不可得面回落旧次序（无记录无抓取恒 nil）；
+# 负对照（无派生器）旧签名 @1 同表在锁。
+RC158D=$(mktemp -d)
+cat > "$RC158D/main.swift" <<'RCEOF'
+import Foundation
+
+// 修复验证 harness：与复现 harness 同形态，核心装
+// selDeriver（String 载荷下派生器 = undoDerivedSels
+// 的 after 面，与 EditorModel.deriveAfterSel 的单
+// 单元规则同构）。断言：真实形态落点恒为文末、场
+// 景形态与 [155] 记录值逐值不变、无派生器时旧签名
+// 复现（负对照）。
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func sel(_ loc: Int, _ len: Int = 0) -> UndoSel {
+    UndoSel(blockId: "A", location: loc, length: len)
+}
+func fmt(_ s: UndoSel?) -> String {
+    guard let s else { return "nil" }
+    return "@\(s.location)+\(s.length)"
+}
+let line = "重做落点测试甲乙丙" // 9 字
+let derive: (String, String) -> UndoSel? = { b, a in
+    undoDerivedSels(blockId: "A", before: b, after: a)?.after
+}
+
+// ── C′ 碎片馈入 + 组字静默提交（装派生器）：存储
+// selAfter 仍是 1（记录面不改），步进派生覆盖之。
+do {
+    var h = UndoHistoryCore<String>()
+    h.selDeriver = derive
+    _ = h.noteTextWillChange(
+        entry: { ("", "") },
+        sel: sel(0), selAfter: sel(1), now: 0)
+    check(h.undoStack.last?.selAfter == sel(1),
+          "frag_stored_selafter_unchanged")
+    let u = h.performUndo(currentPayload: line,
+                          currentKey: line,
+                          currentSel: nil)
+    check(u?.sel == sel(0), "frag_undo_landing_record")
+    let r = h.performRedo(currentPayload: "",
+                          currentKey: "", currentSel: nil)
+    check(r?.sel == sel(9), "frag_redo_landing_derived_end")
+    // 往返稳定：再 undo/redo 落点不漂。
+    let u2 = h.performUndo(currentPayload: line,
+                           currentKey: line,
+                           currentSel: nil)
+    check(u2?.sel == sel(0), "frag_roundtrip_undo")
+    let r2 = h.performRedo(currentPayload: "",
+                           currentKey: "", currentSel: nil)
+    check(r2?.sel == sel(9), "frag_roundtrip_redo")
+}
+
+// ── B′ 组字零馈入 + op 条目（装派生器）：无记录、
+// 无抓取，派生仍给文末（情境依赖退役）。
+do {
+    var h = UndoHistoryCore<String>()
+    h.selDeriver = derive
+    _ = h.recordOpBoundary(payload: "", key: "",
+                           sel: sel(0))
+    _ = h.performUndo(currentPayload: line,
+                      currentKey: line, currentSel: nil)
+    let r = h.performRedo(currentPayload: "",
+                          currentKey: "", currentSel: nil)
+    check(r?.sel == sel(9), "silent_redo_landing_derived_end")
+}
+
+// ── A′ 场景形态（装派生器）：整段馈入，派生值与
+// 记录值同为文末、行为不变。
+do {
+    var h = UndoHistoryCore<String>()
+    h.selDeriver = derive
+    _ = h.noteTextWillChange(
+        entry: { ("", "") },
+        sel: sel(0), selAfter: sel(9), now: 0)
+    _ = h.performUndo(currentPayload: line,
+                      currentKey: line, currentSel: nil)
+    let r = h.performRedo(currentPayload: "",
+                          currentKey: "", currentSel: nil)
+    check(r?.sel == sel(9), "scenario_redo_landing_same")
+}
+
+// ── 等价性：忠实馈入的 [155] 诸形态装派生器后落
+// 点逐值不变（单键/选区替换/删除爆发）。
+do {
+    // 单键（步 7 形态）：前态 6 字、键入 1 字。
+    var h = UndoHistoryCore<String>()
+    h.selDeriver = derive
+    let b6 = "自检段落甲己", a7 = "自检段落甲己庚"
+    _ = h.noteTextWillChange(
+        entry: { (b6, b6) },
+        sel: sel(6), selAfter: sel(7), now: 0)
+    let u = h.performUndo(currentPayload: a7,
+                          currentKey: a7, currentSel: nil)
+    check(u?.sel == sel(6), "equiv_single_undo_sel")
+    let r = h.performRedo(currentPayload: b6,
+                          currentKey: b6, currentSel: nil)
+    check(r?.sel == sel(7), "equiv_single_redo_sel")
+    // 选区替换（步 5 形态）：前态选 (1,2) 替换为
+    // 1 字——undo 落点仍走记录 sel（派生不介入
+    // before 方向），redo 落派生 = 替换后光标。
+    var h2 = UndoHistoryCore<String>()
+    h2.selDeriver = derive
+    let sb = "甲乙丙丁", sa = "甲戊丁"
+    _ = h2.noteTextWillChange(
+        entry: { (sb, sb) },
+        sel: sel(1, 2), selAfter: sel(2), now: 0,
+        breaksBurst: true)
+    let u2 = h2.performUndo(currentPayload: sa,
+                            currentKey: sa,
+                            currentSel: nil)
+    check(u2?.sel == sel(1, 2), "equiv_replace_undo_sel")
+    let r2 = h2.performRedo(currentPayload: sb,
+                            currentKey: sb,
+                            currentSel: nil)
+    check(r2?.sel == sel(2), "equiv_replace_redo_sel")
+    // 删除爆发：末三字连删（600ms 内），redo 落
+    // 删除后光标（派生 = 记录刷新值）。
+    var h3 = UndoHistoryCore<String>()
+    h3.selDeriver = derive
+    let db = "甲乙丙丁戊"
+    _ = h3.noteTextWillChange(
+        entry: { (db, db) },
+        sel: sel(4, 1), selAfter: sel(4), now: 0)
+    _ = h3.noteTextWillChange(
+        entry: { ("x", "x") },
+        sel: sel(3, 1), selAfter: sel(3), now: 0.2)
+    _ = h3.noteTextWillChange(
+        entry: { ("x", "x") },
+        sel: sel(2, 1), selAfter: sel(2), now: 0.4)
+    _ = h3.performUndo(currentPayload: "甲乙",
+                       currentKey: "甲乙",
+                       currentSel: nil)
+    let r3 = h3.performRedo(currentPayload: db,
+                            currentKey: db,
+                            currentSel: nil)
+    check(r3?.sel == sel(2), "equiv_delburst_redo_sel")
+}
+
+// ── 派生不可得面：结构变更（载荷差分非单单元文
+// 本——harness 以 deriver 返 nil 模拟）→ 回落记
+// 录/抓取次序，旧行为不回退、无记录无抓取恒 nil。
+do {
+    var h = UndoHistoryCore<String>()
+    h.selDeriver = { _, _ in nil }
+    _ = h.recordOpBoundary(payload: "S0", key: "S0",
+                           sel: sel(2))
+    _ = h.performUndo(currentPayload: "S1",
+                      currentKey: "S1", currentSel: nil)
+    let r = h.performRedo(currentPayload: "S0",
+                          currentKey: "S0",
+                          currentSel: nil)
+    check(r?.sel == nil, "underivable_redo_sel_nil")
+    // 纯函数面：两态相等 → nil。
+    check(undoDerivedSels(blockId: "A", before: "甲乙",
+                          after: "甲乙") == nil,
+          "derive_equal_texts_nil")
+    // 纯函数 before 面 = 被替换范围（与馈入 sel
+    // 同值口径）：中段替换 (1,2)→1 字。
+    let d = undoDerivedSels(blockId: "A",
+                            before: "甲乙丙丁",
+                            after: "甲戊丁")
+    check(d?.before == sel(1, 2), "derive_before_range")
+    check(d?.after == sel(2), "derive_after_caret")
+}
+
+// ── 负对照：同 C 形态、无派生器 → 旧签名 @1 复现
+// （证明治效来自派生面、非记录面改动）。
+do {
+    var h = UndoHistoryCore<String>()
+    _ = h.noteTextWillChange(
+        entry: { ("", "") },
+        sel: sel(0), selAfter: sel(1), now: 0)
+    _ = h.performUndo(currentPayload: line,
+                      currentKey: line, currentSel: nil)
+    let r = h.performRedo(currentPayload: "",
+                          currentKey: "", currentSel: nil)
+    check(r?.sel == sel(1), "negctl_no_deriver_old_signature")
+}
+
+if failures == 0 { print("REDO_CARET_PASS") }
+else { print("REDO_CARET_FAIL \(failures)") }
+RCEOF
+SWIFTC158=""
+for c158 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c158" ] && [ -x "$c158" ]; then
+    SWIFTC158="$c158"; break
+  fi
+done
+if [ -n "$SWIFTC158" ] \
+   && "$SWIFTC158" -O -o "$RC158D/rc_test" \
+        "$UNDO" "$RC158D/main.swift" 2>"$RC158D/err.log" \
+   && [ "$("$RC158D/rc_test" 2>/dev/null)" = "REDO_CARET_PASS" ]; then
+  ok "RC158-1 派生落点表驱动全过（碎片馈入/静默提交恒文末 + 等价诸形态不变 + 不可派生回落 + 无派生器负对照 @1）"
+else
+  bad "RC158-1 派生落点表驱动失败（swiftc=$SWIFTC158）"
+  sed 's/^/    RC158-1: /' "$RC158D/err.log" | head -5
+  "$RC158D/rc_test" 2>/dev/null | sed 's/^/    RC158-1: /' | head -5
+fi
+rm -rf "$RC158D"
+# RC158-2 核心形态：派生注入面在位 + performUndo
+# 以（被弹载荷, 当前载荷）调派生 + derive 事件
+# 留痕 + 次序字面（派生在记录之前）。
+RC158PU=$(awk '/mutating func performUndo/,/mutating func performRedo/' "$UNDO")
+if grep -q 'var selDeriver:' "$UNDO" \
+   && echo "$RC158PU" | grep -q 'selDeriver?(target.payload' \
+   && echo "$RC158PU" | grep -q 'derive side=undo' \
+   && echo "$RC158PU" | grep -q 'sel: derivedAfter'; then
+  ok "RC158-2 核心派生面（selDeriver 注入 + 步进差分调用 + derive 留痕 + 派生优先次序）"
+else
+  bad "RC158-2 核心派生面漂移"
+fi
+# RC158-3 模型接线：init 装派生器 + deriveAfterSel
+# 三重守卫（标题相等 / 单元 id 集相等 / 恰一单
+# 元文本异）+ 载荷文本表提取面在位。
+if grep -q 'history.selDeriver = {' MomentEditorModel.swift \
+   && grep -q 'private static func deriveAfterSel' MomentEditorModel.swift \
+   && grep -q 'Set(b.keys) == Set(a.keys)' MomentEditorModel.swift \
+   && grep -q 'if hit != nil { return nil }' MomentEditorModel.swift \
+   && grep -q 'private static func payloadTextUnits' MomentEditorModel.swift; then
+  ok "RC158-3 模型派生接线（init 注入 + 单单元差分守卫 + 载荷文本表）"
+else
+  bad "RC158-3 模型派生接线漂移"
+fi
+# RC158-4 Diag 证据面：文本馈入全结果行（块/
+# 结果/sel/after 同格）+ 旧 push 行保留（UR137-2
+# 两面计数不动）。
+if grep -q 'EDIT undo feed text block=' MomentEditorModel.swift \
+   && grep -q 'after=@' MomentEditorModel.swift \
+   && [ "$(grep -c '"EDIT undo feed push depth="' MomentEditorModel.swift)" = 2 ]; then
+  ok "RC158-4 馈入全结果 Diag 行（feed text 同格落 sel/after + push 两面保留）"
+else
+  bad "RC158-4 馈入 Diag 证据面漂移"
+fi
+echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
 
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158])"; else echo "FAIL"; exit 1; fi
