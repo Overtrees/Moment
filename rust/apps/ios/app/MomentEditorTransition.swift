@@ -105,7 +105,14 @@ final class EditorHostingController: UIHostingController<EditorView> {
                 .resolvedColor(with: ctx.trait),
              false, nil)
         }
-        bgSink = editor.$bgColor.sink { _ in
+        // 背景变更订阅：颜色与背景图（feat_bg_image_
+        // option）任一变更即重估——数据自答仍只报颜
+        // 色面（图未就绪窗口的兜底），带下实景由采
+        // 样面判读、落定收敛自纠。
+        bgSink = Publishers.Merge(
+            editor.$bgColor.map { _ in () },
+            editor.$bgImageFileId.map { _ in () }
+        ).sink { _ in
             StatusBarEngine.shared.inputChanged()
         }
     }

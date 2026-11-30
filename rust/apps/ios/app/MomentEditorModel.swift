@@ -242,6 +242,11 @@ final class EditorModel: ObservableObject {
             name: name ?? Lang.t("imgpage.untitled"))
     }
     @Published var bgColor: String?
+    /// 背景图引用（feat_bg_image_option）：附件
+    /// fileId、nil = 无图。与 bgColor 并存（选图
+    /// 不清色、作回落），呈现派生图优先；生效与
+    /// 清除的单点在 applyBgSheetColor/setBgImage。
+    @Published var bgImageFileId: String?
     /// 双栏布局锚（Web MemoLayout 口径）：{version, mode,
     /// left, right}，left/right 为两栏块 id 名单；persist
     /// 时写回 raw["layout"]，与 Web 互通同一字段。
@@ -761,6 +766,7 @@ final class EditorModel: ObservableObject {
         title = item.title
         blocks = item.blocks
         bgColor = item.bgColor
+        bgImageFileId = item.bgImageFileId
         // 双栏决议（Web hooks/columns.rs 口径）：mode 在位
         // 优先；有 layout 无 mode 默认 independent（G-2）；
         // 无 layout 读用户级默认（开关切换时写入）。
@@ -1606,6 +1612,11 @@ final class EditorModel: ObservableObject {
         } else {
             it.raw.removeValue(forKey: "bgColor")
         }
+        if let fid = bgImageFileId {
+            it.raw["bgImage"] = ["fileId": fid]
+        } else {
+            it.raw.removeValue(forKey: "bgImage")
+        }
         if let l = layout {
             it.raw["layout"] = l
         } else {
@@ -1630,9 +1641,31 @@ final class EditorModel: ObservableObject {
         library.persist(preparedItem())
     }
 
-    func setBgColor(_ hex: String?) {
+    /// 背景底表颜色面生效单点（唯一调用点 = 底表
+    /// 关闭编排）：选色/移除色恒同步清图——底表
+    /// 选择语义互斥（一次只选定一个背景），图只
+    /// 由 setBgImage 引入；呈现的「图优先」只管
+    /// 图在位时的覆盖派生、不管选择。旧 setBgColor
+    /// 即本面（调用点唯一，随图面扩容改名收口）。
+    func applyBgSheetColor(_ hex: String?) {
         pushHistory()
         bgColor = hex
+        bgImageFileId = nil
+        scheduleSave()
+    }
+
+    /// 背景图生效单点（选图回程/移除图片）：fid
+    /// 非空 = 设/换图（不清色——色是移除图后的
+    /// 回落面）；nil = 移除图片（回落色/默认）。
+    /// 设/换/移除三态各记一行 Diag（只记 fid）。
+    func setBgImage(_ fid: String?) {
+        let action = fid == nil
+            ? "remove"
+            : (bgImageFileId == nil ? "set" : "change")
+        pushHistory()
+        bgImageFileId = fid
+        DiagLog.shared.log(.info,
+            "EDIT bg image \(action) fid=\(fid ?? "-")")
         scheduleSave()
     }
 

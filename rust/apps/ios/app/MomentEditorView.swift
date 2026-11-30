@@ -1125,6 +1125,11 @@ struct EditorView: View {
         @Published var showMenu = false
         @Published var showExport = false
         @Published var showBgSheet = false
+        /// 背景图选图器呈现（feat_bg_image_option）：
+        /// 底表内选/换图直达（门禁豁免面），回程经
+        /// putAttachment 落盘后走 EditorModel.
+        /// setBgImage 单点生效。
+        @Published var showBgImagePicker = false
         /// 背景底表出场态（Web .sheet-wrap.is-closing）：
         /// 关闭先播 220ms 出场（opacity→0 + 下移 20），
         /// 卸载时点才应用待生效颜色（原版 closeWithAnim
@@ -1496,7 +1501,7 @@ struct EditorView: View {
                     return
                 }
                 if ui.bgPendingApply {
-                    editor.setBgColor(ui.bgPendingColor)
+                    editor.applyBgSheetColor(ui.bgPendingColor)
                 }
                 ui.showBgSheet = false
                 ui.bgClosing = false
@@ -1621,6 +1626,22 @@ struct EditorView: View {
                             + jpg.base64EncodedString())
                 }
             }
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showBgImagePicker },
+            set: { ui.showBgImagePicker = $0 })) {
+            PhotoPicker { data, pname in
+                let fid = "att-" + UUID().uuidString
+                    .prefix(12).lowercased()
+                guard editor.library.putAttachment(
+                    fid, data, name: pname) else {
+                    DiagLog.shared.log(.error,
+                        "背景图未生效（附件写入失败）fid=\(fid)")
+                    return
+                }
+                editor.setBgImage(fid)
+            }
+            .ignoresSafeArea()
         }
         .sheet(isPresented: Binding(
             get: { ui.showPhotoPicker },
@@ -3401,6 +3422,9 @@ private var metaLine: String {
 }
 
     /// 背景色底表（Web BgSheet 口径）：8 色点 + 移除行。
+    /// 图片区为原生先行面（feat_bg_image_option 方案
+    /// A：Web 呈现后置、数据面已共享），形态沿本表行
+    /// 口径扩展，不改 Web 既有色面度量。
     private var bgSheet: some View {
         // Web .bg-sheet 全度量：padding 20（底 = 20 +
         // 安全区）、head 居中（标题 20/700 tracking
@@ -3443,18 +3467,23 @@ private var metaLine: String {
                         ui.beginBgClose(
                             apply: true, color: hex)
                     } label: {
+                        // 选中态 = 生效态（feat_bg_image_
+                        // option）：图在位时图优先、色点
+                        // 不显对勾（存储色仍作回落面）。
+                        let selected = editor.bgColor == hex
+                            && editor.bgImageFileId == nil
                         ZStack {
                             Circle()
                                 .fill(T.colorOf(hex))
                                 .frame(width: 44, height: 44)
                                 .overlay(Circle().strokeBorder(
-                                    editor.bgColor == hex
+                                    selected
                                         ? T.accent
                                         : T.dotBorder,
                                     lineWidth:
-                                        editor.bgColor == hex
+                                        selected
                                             ? 2 : 0.5))
-                            if editor.bgColor == hex {
+                            if selected {
                                 Image(systemName: Icons.checkmark)
                                     .font(.system(size: f20, weight: .bold))
                                     .foregroundStyle(T.accent)
@@ -3465,7 +3494,76 @@ private var metaLine: String {
                 }
             }
             .padding(.bottom, 16)
-            if editor.bgColor != nil {
+            // 图片区（feat_bg_image_option 方案 A）：
+            // 与色点同级的图像可选项。选图直达
+            // PHPicker——长按加图门禁豁免（用户
+            // 2026-11-30 裁定：底表是两级显式导航
+            // 到达的页面级设置、与选色同级、无误触
+            // 面；卡面加图门禁不变）。有图时预览条
+            // + 换/移除两钮：换图重选覆盖引用，移
+            // 除回落存储色/默认。
+            Rectangle()
+                .fill(T.borderSoft)
+                .frame(height: 0.5)
+                .padding(.top, 4)
+            if let bgFid = editor.bgImageFileId {
+                MemoBgImageLayer(
+                    fileId: bgFid, library: editor.library,
+                    veiled: false)
+                    .id(bgFid)
+                    .frame(height: 64)
+                    .clipShape(RoundedRectangle(
+                        cornerRadius: 12))
+                    .padding(.top, 10)
+                HStack(spacing: 12) {
+                    Button {
+                        ui.showBgImagePicker = true
+                    } label: {
+                        Text(Lang.t("bg.image_change"))
+                            .font(.system(size: f15, weight: .bold))
+                            .tracking(-0.1)
+                            .foregroundStyle(T.accent)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowPressStyle(radius: 16))
+                    Button(role: .destructive) {
+                        editor.setBgImage(nil)
+                    } label: {
+                        Text(Lang.t("bg.image_remove"))
+                            .font(.system(size: f15, weight: .bold))
+                            .tracking(-0.1)
+                            .foregroundStyle(T.dangerBright)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(RowPressStyle(radius: 16))
+                }
+                .padding(.top, 10)
+            } else {
+                Button {
+                    ui.showBgImagePicker = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: Icons.photo)
+                            .font(FontFactory.font(size: f20, weight: .regular))
+                        Text(Lang.t("bg.image_add"))
+                            .font(.system(size: f15, weight: .bold))
+                            .tracking(-0.1)
+                    }
+                    .foregroundStyle(T.accent)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 44)
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(RowPressStyle(radius: 16))
+                .padding(.top, 10)
+            }
+            if editor.bgColor != nil
+                || editor.bgImageFileId != nil {
                 // 移除区（Web .bg-remove-wrap 口径，
                 // J2-F15）：边线前 margin-top 4、线后
                 // padding-top 10（在 Button 上）。
@@ -3912,7 +4010,10 @@ private var metaLine: String {
         .scrollDismissesKeyboard(.interactively)
         }
         }
-        .background(T.memoBg(editor.bgColor))
+        // 背景合成单点（feat_bg_image_option）：图 >
+        // 色 > 默认的三级派生在 MemoBackgroundView，
+        // 本处只挂载（旧形态直引 T.memoBg 颜色面）。
+        .background(MemoBackgroundView(editor: editor))
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────

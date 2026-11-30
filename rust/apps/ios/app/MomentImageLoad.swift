@@ -79,6 +79,12 @@ enum MediaFrameTiming {
 /// 即 nil）。纯值面、宿主可测。
 enum MediaDecodePolicy {
     static let blockMaxPixel: Double = 2048
+    /// 背景图呈现面降采样长边上限（feat_bg_image_
+    /// option 方案 A）：全屏背景所需 ≈ 屏幕像素长
+    /// 边（iPhone 竖屏 @3x 高 ≈ 2796），封顶 2800；
+    /// 与块面 2048 分桶、缓存不串味（键含 maxPixel
+    /// 桶，MediaDecode 面同源派生）。
+    static let backgroundMaxPixel: Double = 2800
 }
 
 /// 键控闸门（值类型、纯函数面）：当前键单点
