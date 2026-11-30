@@ -2523,21 +2523,27 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # prepareNormalStart 清列表复位一处，见
 # impl_rescue_r2r3.md；feat_recycle_bin 随孤儿
 # 直删 remove() 尾巴清零删除其写点一处 7→6）、
-# touchManifest = 定义 1 + 写点 3——漏一处 bump
+# touchManifest = 定义 1 + 写点 4（原 3 +
+# step5 改判 +1，见下沿革）——漏一处 bump
 # 即归组过期）。
 # 沿革：拆分 B12 后 bump 写点全集与 memosVersion
 # 随 Library 迁 MomentLibrary.swift，两计数与
 # 版本腿改指 $LIBRARY（基数不变）；assemble-
 # Groups/groupsCache 消费面在 $SRC 不动。
+# 改判（fix_gc_scene_step5_adjudicate）：
+# touchManifest 写点 +1（定删回收注册表同摘
+# 的版本 bump，写点 3→4、总数 4→5）——新突
+# 变点带 bump 同步入集，锁意图（漏 bump 即
+# 红）不变。
 n_tm=$(grep -c 'touchMemos()' "$LIBRARY")
 n_tf=$(grep -c 'touchManifest()' "$LIBRARY")
 if has 'private func assembleGroups' "$HOMEF" \
    && has 'groupsCache.key == key' "$HOMEF" \
    && has 'private(set) var memosVersion' "$LIBRARY" \
-   && [ "$n_tm" = 7 ] && [ "$n_tf" = 4 ]; then
-  ok "T15-1 归组按版本缓存（bump 写点全集 memos 6 + manifest 3）"
+   && [ "$n_tm" = 7 ] && [ "$n_tf" = 5 ]; then
+  ok "T15-1 归组按版本缓存（bump 写点全集 memos 6 + manifest 4）"
 else
-  bad "T15-1 归组缓存缺失或 bump 计数漂移（memos=$n_tm 应 7、manifest=$n_tf 应 4）"
+  bad "T15-1 归组缓存缺失或 bump 计数漂移（memos=$n_tm 应 7、manifest=$n_tf 应 5）"
 fi
 # T15-2 parseISO 共享 formatter（治 S1 单价）：Clock
 # 段内 formatter 构造恰两处（两形态预建），且经锁。
@@ -20359,6 +20365,29 @@ for retired in ["gcCommitWaitStep",
         problems.append("OG150-6 retired window-drive "
                         + "residue: " + retired)
 
+# OG150-7 端侧注册表同摘（fix_gc_scene_
+#   step5_adjudicate 改判新增）：storage 事
+#   务摘的是字节行 + 磁盘清单条目，端侧名册/
+#   类型注册表缓存（attachmentNames /
+#   attachmentTypes）是清单的会话镜像——漏
+#   斗收口段须按实回收集（r.ids 循环内、与
+#   缩略图同摘、记账行之前）摘除两缓存，全
+#   文件各恰一处（单点）；0.9.83 装机步 5 红
+#   定界为此面残留（字节已真消、名册缓存报
+#   present），非场景量法缺陷，场景判据一
+#   字未动。
+mi = fun.find("MediaThumbStore.remove(fid:")
+ni = fun.find("attachmentNames.removeValue(forKey: fid)")
+ti2 = fun.find("attachmentTypes.removeValue(forKey: fid)")
+di = fun.find("ATTACH reclaim memo=")
+if not (0 <= mi < ni < di and 0 <= mi < ti2 < di):
+    problems.append("OG150-7 registry eviction not in "
+                    + "reclaim branch (thumb<names/types<diag)")
+if library.count("attachmentNames.removeValue") != 1:
+    problems.append("OG150-7 names eviction count != 1")
+if library.count("attachmentTypes.removeValue") != 1:
+    problems.append("OG150-7 types eviction count != 1")
+
 if problems:
     print("OG150 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -20366,7 +20395,7 @@ print("OG150 OK")
 PYEOF
 )
 if [ "$OG150OUT" = "OG150 OK" ]; then
-  ok "OG150-1..6 定删回收漏斗单点（storage 同事务）+ FFI 回串 + 普查两路 + Swift 漏斗/缩略图/记账 + 失败不回收/待删保留 + 回收桥景"
+  ok "OG150-1..7 定删回收漏斗单点（storage 同事务）+ FFI 回串 + 普查两路 + Swift 漏斗/缩略图/记账 + 失败不回收/待删保留 + 回收桥景 + 端侧注册表同摘"
 else
   bad "OG150 孤儿附件回收机制漂移：$OG150OUT"
 fi
