@@ -112,4 +112,24 @@ parse 等，登记于 fix_home_scroll_perf.md）。
 - bump：build-app2.sh 两字面 0.9.88→0.9.89 /
   115→116；设置页关于行 `Text("0.9.89")`（三面普查
   恒等由 verify 版本一致锁守）。
-- ipa / tree 冒烟 / 推送账：见收口附注（待补记）。
+- ipa / tree 冒烟 / 推送账：见收口附注。
+
+## 收口附注（2026-11-30）
+
+- **tree 冒烟 ALL GREEN**：tree 克隆 worktree reset 至组版
+  尖 `3cca9633` 实跑 smoke_ios.sh 全量：cargo test
+  --workspace **312 passed / 0 failed**（22 suites，tree 复跑
+  实测求和核实）；verify_ios **1026 ✓ / 0 ✗**，组 **[65]–[179]
+  ALL PASS**——[178] SK178、[179] SP179 在全量类型检构建下
+  全绿；判数与组版对账预期逐值一致（0.9.88 tree 1017 + SK/SP
+  增量 9 = 1026）。首跑曾抓出骨架线类型误名一处（见组版修复
+  笔 `3cca9633`），正名后复跑全绿。
+- **ipa**：13,100,789 B，md5
+  `0868285feb82c72b0a6bc0f19c76d63f`，无 PlugIns；包内实读
+  0.9.89 / build 116 / com.canopies.moment /
+  MinimumOSVersion 17.0。已落
+  `~/workspace/your_files/Moment-0.9.89.ipa`（分片拉取后与
+  tree 原件 md5 双向一致）。
+- **合流与推送**：合流笔 `3d0fc726` 入 main；本附注笔后随
+  main 推送、ls-remote 核一致（推送实绩由组版线回报主线
+  为准）。
