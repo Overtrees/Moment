@@ -920,6 +920,27 @@ final class UITestDriver {
                 steps: UITestScenarioHomeActions
                     .steps),
             UITestScenarioDef(
+                name: "home_row_delete_sync",
+                fixture: .title,
+                grades: grades(
+                    "单删呈现同步回归（fix_single_"
+                    + "delete_crash）：文本夹具行经"
+                    + " home.row delete 动作（与左"
+                    + "滑删除钮同一 softRemove 漏"
+                    + "斗、仅快照新旧之差——身份键"
+                    + "控后无语义差）删除后，判据"
+                    + " = 待删登记在位 + 行注册摘"
+                    + "除 + 注册行集与可见行集全"
+                    + "集对账一致（呈现同步完成的"
+                    + "应用内可观测等价物：2026-"
+                    + "11-30 事故正是 rows sync 未"
+                    + "及落行进程即死亡）；撤销恢"
+                    + "复后再删 + 直提真删、计数"
+                    + "回基线。左滑手势投递与像素"
+                    + "呈现不在证据面。"),
+                steps: UITestScenarioHomeRowDelete
+                    .steps),
+            UITestScenarioDef(
                 name: "image_page_open",
                 fixture: .media,
                 grades: grades(
@@ -7113,6 +7134,243 @@ enum UITestScenarioHomeActions {
                         + (ctx.state("home.view",
                             "pendingDeletionId")
                             ?? "none")))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            }
+        }
+    }
+}
+
+// ── home_row_delete_sync（fix_single_delete_
+// crash 单删呈现同步回归）──
+// 2026-11-30 真机单删闪退的事故形态复刻与判
+// 据：文本行（与事故同为文本子列行）经
+// home.row delete 动作删除——该动作与左滑删
+// 除钮共用 softRemove 漏斗（makeRowEntry 注
+// 册面与左滑菜单同体，差异仅传入快照新旧、
+// 身份键控后无语义差，量法论证见报告 §五）。
+// 核心判据不是「模型删了」（delete_burst 已
+// 锁），而是呈现同步完成：行注册摘除 + 注册
+// 行集相对基线恰 −1（全集对账——事故中缺失
+// 的正是这一趟 rows sync）；撤销恢复 +1 回
+// 基线；再删直提后计数回基线。进程存活由场
+// 景跑完本身证明。
+
+enum UITestScenarioHomeRowDelete {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestHomeSurfaces.a(
+            name, pass, expected, actual)
+    }
+
+    /// 注册行集全集计数（home.row 条目数）。
+    static func registryRowCount() -> Int {
+        UITestRegistry.shared.all()
+            .filter { $0.id == "home.row" }.count
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            baselineStep(),
+            deleteSyncStep(),
+            undoStep(),
+            deleteCommitStep(),
+        ]
+    }
+
+    /// 基线：夹具行在位 + 注册行集计数留底
+    /// （后续步以相对基线对账——折叠子列下注
+    /// 册数 ≠ 可见数，恒等式只认增量）。
+    static func baselineStep() -> UITestStep {
+        UITestStep(
+            kind: "assert",
+            label: "baseline: fixture row + "
+                + "registry count") { ctx, done in
+            var out = UITestStepOutcome()
+            ctx.poll(timeoutMs: 5000) {
+                UITestHomeSurfaces.rowEntry(
+                    ctx.fixtureId) != nil
+            } done: { ok in
+                ctx.store["hrdRows0"] =
+                    registryRowCount()
+                ctx.store["hrdMemos0"] =
+                    ctx.library.memos.count
+                out.assertions.append(a(
+                    "fixture_row_present", ok,
+                    "home.row entry present",
+                    ok ? "present" : "missing"))
+                out.ok = ok
+                done(out)
+            }
+        }
+    }
+
+    /// 删除 + 呈现同步判据（本景核心步）。
+    static func deleteSyncStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "row delete -> presentation "
+                + "sync completes") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let row = UITestHomeSurfaces
+                    .rowEntry(ctx.fixtureId) else {
+                out.ok = false
+                out.note = "fixture row missing"
+                done(out)
+                return
+            }
+            let rows0 = ctx.store["hrdRows0"]
+                as? Int ?? -1
+            row.actions["delete"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                ctx.state("home.view",
+                          "pendingDeletionId")
+                    == ctx.fixtureId
+                    && UITestHomeSurfaces
+                        .rowEntry(ctx.fixtureId)
+                        == nil
+                    && registryRowCount()
+                        == rows0 - 1
+            } done: { ok in
+                out.assertions.append(a(
+                    "pending_set",
+                    ctx.state("home.view",
+                              "pendingDeletionId")
+                        == ctx.fixtureId,
+                    "pendingDeletionId=fixture",
+                    "pending="
+                    + (ctx.state("home.view",
+                        "pendingDeletionId")
+                        ?? "none")))
+                out.assertions.append(a(
+                    "row_unregistered",
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) == nil,
+                    "row entry gone",
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) == nil
+                        ? "gone" : "present"))
+                out.assertions.append(a(
+                    "registry_reconciled",
+                    ok && registryRowCount()
+                        == rows0 - 1,
+                    "registry rows = baseline-1 "
+                    + "(\(rows0 - 1))",
+                    "rows=\(registryRowCount())"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 撤销恢复：行回位 + 注册行集回基线。
+    static func undoStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "undo -> row + registry "
+                + "restored") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let home = ctx.surface(
+                "home.view") else {
+                out.ok = false
+                out.note = "surface_missing: "
+                    + "home.view"
+                done(out)
+                return
+            }
+            let rows0 = ctx.store["hrdRows0"]
+                as? Int ?? -1
+            home.actions["undoDelete"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                ctx.state("home.view",
+                          "pendingDeletionId") == ""
+                    && UITestHomeSurfaces
+                        .rowEntry(ctx.fixtureId)
+                        != nil
+                    && registryRowCount() == rows0
+            } done: { ok in
+                out.assertions.append(a(
+                    "undo_restores", ok,
+                    "row back + registry = "
+                    + "baseline (\(rows0))",
+                    "rows=\(registryRowCount()) "
+                    + "pending="
+                    + (ctx.state("home.view",
+                        "pendingDeletionId")
+                        ?? "none")))
+                out.ok = ok
+                done(out)
+            }
+        }
+    }
+
+    /// 再删 + 直提真删：全集消失 + 计数回基
+    /// 线（列表 = 基线 −1、注册行集同）。
+    static func deleteCommitStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "re-delete + direct commit "
+                + "-> counts reconcile") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            guard let row = UITestHomeSurfaces
+                    .rowEntry(ctx.fixtureId) else {
+                out.ok = false
+                out.note = "fixture row missing "
+                    + "for re-delete"
+                done(out)
+                return
+            }
+            let rows0 = ctx.store["hrdRows0"]
+                as? Int ?? -1
+            let memos0 = ctx.store["hrdMemos0"]
+                as? Int ?? -1
+            row.actions["delete"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                ctx.library
+                    .pendingDeletions[ctx.fixtureId]
+                    != nil
+            } done: { armed in
+                guard armed else {
+                    out.ok = false
+                    out.note = "re-delete did not "
+                        + "register pending"
+                    done(out)
+                    return
+                }
+                ctx.library.commitPendingDeletion(
+                    id: ctx.fixtureId)
+                ctx.poll(timeoutMs: 5000) {
+                    !BridgeReadTools
+                        .allMemos(ctx.library)
+                        .contains {
+                            $0.id == ctx.fixtureId
+                        }
+                        && registryRowCount()
+                            == rows0 - 1
+                } done: { ok in
+                    out.assertions.append(a(
+                        "committed_gone", ok,
+                        "absent everywhere",
+                        ok ? "absent" : "present"))
+                    out.assertions.append(a(
+                        "counts_reconciled",
+                        ctx.library.memos.count
+                            == memos0 - 1
+                            && registryRowCount()
+                                == rows0 - 1,
+                        "memos=\(memos0 - 1) "
+                        + "rows=\(rows0 - 1)",
+                        "memos="
+                        + "\(ctx.library.memos.count)"
+                        + " rows="
+                        + "\(registryRowCount())"))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)
