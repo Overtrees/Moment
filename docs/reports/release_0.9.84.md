@@ -186,4 +186,25 @@ feat_bg_image_option.md、fix_live_activity_scheduling.md。
 
 ## 收口附注
 
-（待 tree 冒烟 / ipa / 推送后补记。）
+- **tree 冒烟**：bundle 通道同步（基点取 tree 实存尖
+  `f60f266`——0.9.83 bump 尖，delta bundle md5 `bbce9111`
+  对账一致）。首跑 verify **971 ✓ / 1 ✗**——唯一红为版本
+  一致性锁（设置页关于行版本字面仍 0.9.83：bump 漏改此
+  面，0.9.83 bump 先例同含此文件），构建门修复一笔
+  （`27c0044`）后全量复跑 `smoke_ios.sh` **ALL GREEN**
+  （cargo test → FFI 重建 → ipa 构建 → verify **972 ✓ /
+  0 ✗**、组 [65]–[165] ALL PASS）。
+- **本机对账呼应**：合流树本机 verify 962 ✓ / 6 ✗（6 红
+  为产物环境红同集）；tree 972 ✓ 的 +10 差与历版同形态
+  （产物在位时多面计数展开），组号终态 [65]–[165] 两地
+  一致。
+- **ipa 账**：`~/workspace/your_files/Moment-0.9.84.ipa`，
+  12,885,114 B，md5 `b07ec6307f2a14552f0bbfb7dca228a4`
+  （与 tree 原文件逐值一致），无 PlugIns；包内实读
+  CFBundleShortVersionString 0.9.84 / CFBundleVersion 111 /
+  MinimumOSVersion 17.0 / id com.canopies.moment。
+- **Web 腿**：本版未动——无构建、无部署，生产戳保持
+  `80fc0c1d6d`。
+- **推送尖**：见本笔提交后的 main 尖（ls-remote 核远端
+  == 本地尖为准）。CI 结果以 github-mail-watch 邮件为
+  准，未冒充已验。
