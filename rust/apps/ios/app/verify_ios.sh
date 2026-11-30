@@ -1059,6 +1059,8 @@ fi
 #    （含续行）、语言本名三值、平台名匹配（哔哩哔哩）、
 #    导出文件名（此刻备份_ 前缀）、救援锚步读数、
 #    seedMemos 种子声明域（多行串整块、示例内容）、
+#    legacyGuideSeedJson 旧版指南参照常量段（feat_
+#    guide_refresh 沿革：与 seedMemos 同数据面）、
 #    demoSeedMemos 函数体（种子示例生成、同数据面）。
 #  （原 W2「此刻启动图标」开屏图标 a11y 白名单已于
 #  0.9.64 组版换键 app.splash_icon_aria 后销账。）
@@ -1119,6 +1121,17 @@ def decl_array_span(text, name):
     br = text.find("[", eq)
     if br < 0: return None
     return (m.start(), paired(text, br, "[", "]"))
+
+def decl_string_span(text, name):
+    m = re.search(r"\bstatic let " + re.escape(name)
+                  + r"\b", text)
+    if not m: return None
+    eq = text.find("=", m.end())
+    if eq < 0: return None
+    q = text.find('"', eq)
+    if q < 0: return None
+    _, en = read_string(text, q)
+    return (m.start(), en)
 
 def paired(text, open_idx, oc, cc):
     depth = 0; i = open_idx
@@ -1187,6 +1200,17 @@ for p in sorted(app.glob("*.swift")):
                   "MomentLibrary.swift"):
         sd = decl_array_span(text, "seedMemos")
         if sd: fspans.append(("seedMemos", sd))
+        # feat_guide_refresh 沿革：旧版指南种子
+        # 参照常量 legacyGuideSeedJson 随刷新判
+        # 据新立于 MomentLibrary.swift——与
+        # seedMemos 同为种子数据字面量（判据参
+        # 照系、非 UI 文案），其声明字面量段同
+        # 面归类（口径不变：段内恒归类、段外不
+        # 豁免）。
+        lg = decl_string_span(
+            text, "legacyGuideSeedJson")
+        if lg: fspans.append(
+            ("legacyGuideSeedJson", lg))
     lines = text.splitlines()
     for val, st, en, ln in literals(text):
         if not CJK.search(val): continue
@@ -21581,6 +21605,232 @@ if grep -Fq 'mzstatic.com' "$BVIEWS" \
   ok "QC161-3 mzstatic 归一邻支不动（600x600bb 在位）"
 else
   bad "QC161-3 mzstatic 归一邻支漂移"
+fi
+echo "[161] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh，用户 2026-11-30 拍板：种子指南换现行版；存量库 guide 与旧种子逐值等价才原地换新、改过/已删绝不碰、版本标记一次性；组号沿革：[160] 已由 0.9.83 组版预留给回收多选 RM 组顺延席位，本组取 [161] GR161，若组版另有安排按撞号先例顺延、锁值/判据不动）"
+# GR161-1 表驱动（抽段独立编译实跑）：纯段
+# （legacyGuideSeedJson + seedDocValue +
+# canonicalJSONData + guideRefreshVerdict，
+# static 剥离后自包含）+ 现行种子 guide 本体
+# 喂入——三态（未改→refreshed / 改过→
+# skipped-edited / 缺篇→absent）+ current 防
+# 御态 + 键序鲁棒（无序重序列化仍判等价）+
+# 内容基线（旧 5 块 / 新 15 块、关键行为词、
+# 过期词不在新版）。
+GR161D=$(mktemp -d)
+python3 - "$LIBRARY" "$GR161D/main.swift" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+b = src.index("// GUIDE-REFRESH-PURE-BEGIN")
+e = src.index("// GUIDE-REFRESH-PURE-END")
+seg = src[b:e]
+seg = seg[seg.index("\n") + 1:]
+seg = re.sub(r"^(\s*)static ", r"\1", seg, flags=re.M)
+i = src.index("static let seedMemos")
+j = src.index('"""', i)
+k = src.index('"""', j + 3)
+guide_json = src[j + 3:k]
+out = "import Foundation\n" + seg \
+    + '\nlet currentGuideJson = """' + guide_json + '"""\n'
+out += r'''
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func allText(_ doc: Any?) -> String {
+    guard let nodes = doc as? [[String: Any]] else {
+        return ""
+    }
+    var parts: [String] = []
+    for n in nodes {
+        for c in (n["children"] as? [[String: Any]]) ?? [] {
+            if let t = c["text"] as? String {
+                parts.append(t)
+            }
+        }
+    }
+    return parts.joined(separator: "\n")
+}
+let legacyDoc = seedDocValue(in: legacyGuideSeedJson)
+let currentDoc = seedDocValue(in: currentGuideJson)
+check(legacyDoc != nil, "legacy parses")
+check(currentDoc != nil, "current parses")
+check((legacyDoc as? [[String: Any]])?.count == 5,
+      "legacy 5 blocks")
+check((currentDoc as? [[String: Any]])?.count == 15,
+      "current 15 blocks")
+let curText = allText(currentDoc)
+for kw in ["回收页", "长按编辑添加", "三指", "多选",
+           "ZIP", "拼音", "头像"] {
+    check(curText.contains(kw), "current covers " + kw)
+}
+for stale in ["后续轮", "只读占位", "原生阶段 2 首版"] {
+    check(!curText.contains(stale),
+          "current free of stale " + stale)
+}
+check(allText(legacyDoc).contains("只读占位"),
+      "legacy reference authentic")
+check(guideRefreshVerdict(present: true, doc: legacyDoc,
+      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      == "refreshed", "untouched->refreshed")
+let reser = try! JSONSerialization.data(
+    withJSONObject: legacyDoc!)
+let reparsed = try! JSONSerialization.jsonObject(with: reser)
+check(guideRefreshVerdict(present: true, doc: reparsed,
+      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      == "refreshed", "keyorder-robust")
+var edited = legacyDoc as! [[String: Any]]
+var n0 = edited[0]
+var ch = n0["children"] as! [[String: Any]]
+ch[0]["text"] = "改"
+n0["children"] = ch
+edited[0] = n0
+check(guideRefreshVerdict(present: true, doc: edited,
+      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      == "skipped-edited", "edited->skipped")
+check(guideRefreshVerdict(present: false, doc: nil,
+      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      == "absent", "missing->absent")
+check(guideRefreshVerdict(present: true, doc: currentDoc,
+      legacyDoc: legacyDoc, currentDoc: currentDoc)
+      == "current", "current-form")
+check(canonicalJSONData(legacyDoc!)
+      != canonicalJSONData(currentDoc!), "legacy!=current")
+if failures == 0 { print("GUIDE_REFRESH_PASS") }
+else { print("GUIDE_REFRESH_FAIL \(failures)") }
+'''
+open(sys.argv[2], "w", encoding="utf-8").write(out)
+PYEOF
+SWIFTC161=""
+for c161 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c161" ] && [ -x "$c161" ]; then
+    SWIFTC161="$c161"; break
+  fi
+done
+if [ -n "$SWIFTC161" ] \
+   && "$SWIFTC161" -O -o "$GR161D/gr_test" \
+        "$GR161D/main.swift" 2>"$GR161D/err.log" \
+   && [ "$("$GR161D/gr_test" 2>/dev/null)" = "GUIDE_REFRESH_PASS" ]; then
+  ok "GR161-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→15 块/关键行为词/过期词零残留）"
+else
+  bad "GR161-1 刷新判定表驱动失败（swiftc=$SWIFTC161）"
+  sed 's/^/    GR161-1: /' "$GR161D/err.log" | head -5
+  "$GR161D/gr_test" 2>/dev/null | sed 's/^/    GR161-1: /' | head -5
+fi
+rm -rf "$GR161D"
+# GR161-2..4 静态锁（python 单点）：接线（标记
+# 键定义恰一 / forKey 计数 3=门读一 + 落标二 /
+# 执行调用恰一 / load 段序 门→执行→落标 /
+# 首灌段双标同落 / 只读守卫在位）、执行面
+# （待删同判 absent / raw 为底只换 doc+
+# updatedAt / title·pinned·createdAt 零写 /
+# Diag 行恰一 / parseStrict 中止面）、纯段
+# 四态字面齐 + 内容锁（新版 guide 关键行为词
+# 与过期词负断言 / 旧参照真实性 / welcome 未动）。
+GR161OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+import sys
+src = open(sys.argv[1], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat, oc="{", cc="}"):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find(oc, i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == oc:
+            depth += 1
+        elif text[k] == cc:
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+def arr_seg(text, name):
+    i = text.find(name)
+    if i < 0:
+        return ""
+    eq = text.find("=", i)
+    if eq < 0:
+        return ""
+    return seg(text[eq:], "[", "[", "]")
+
+if src.count('static let guideRefreshKey = '
+             '"moment_guide_refresh_v1"') != 1:
+    problems.append("refresh key def != 1")
+if src.count("forKey: Self.guideRefreshKey") != 3:
+    problems.append("refresh key forKey != 3")
+if src.count("Self.refreshGuideSeed(lib: lib)") != 1:
+    problems.append("refresh call != 1")
+load_seg = src[src.index("使用指南一次性刷新（feat_guide_refresh"):
+               src.index("try self.reload(lib: lib)")]
+p_gate = load_seg.find("bool(")
+p_call = load_seg.find("refreshGuideSeed(lib: lib)")
+p_mark = load_seg.find("forKey: Self.guideRefreshKey",
+                       load_seg.find("set("))
+if not (0 <= p_gate < p_call < p_mark):
+    problems.append("load order gate<call<mark broken")
+if 'writeBlocked("seed")' not in load_seg:
+    problems.append("load refresh writeBlocked missing")
+ff = seg(src, "if seedFailures == 0")
+if "demoBackfillKey" not in ff \
+        or "guideRefreshKey" not in ff:
+    problems.append("first fill dual marker missing")
+ex = seg(src, "static func refreshGuideSeed")
+if "deletedAtMs == nil ? $0 : nil" not in ex:
+    problems.append("absent verdict (pending) missing")
+if 'memo["doc"] = newDoc' not in ex:
+    problems.append("doc replace missing")
+if 'memo["updatedAt"] = Clock.isoNow()' not in ex:
+    problems.append("updatedAt isoNow missing")
+for banned in ['memo["title"]', 'memo["pinned"]',
+               'memo["createdAt"]']:
+    if banned in ex:
+        problems.append("surgical breach %s" % banned)
+if ex.count('"SEED guide refresh state=') != 1:
+    problems.append("refresh diag != 1")
+if "parseStrict" not in ex:
+    problems.append("refresh parse abort missing")
+pure = src[src.index("// GUIDE-REFRESH-PURE-BEGIN"):
+           src.index("// GUIDE-REFRESH-PURE-END")]
+for lit in ['"absent"', '"refreshed"', '"current"',
+            '"skipped-edited"']:
+    if lit not in pure:
+        problems.append("verdict literal %s missing" % lit)
+span = arr_seg(src, "static let seedMemos")
+wpos = span.find('"id":"welcome"')
+guide_part, welcome_part = span[:wpos], span[wpos:]
+for kw in ["回收页", "长按编辑添加", "三指", "多选",
+           "ZIP", "拼音"]:
+    if kw not in guide_part:
+        problems.append("guide missing %s" % kw)
+for stale in ["后续轮", "只读占位", "原生阶段 2 首版",
+              "欢迎来到此刻（原生版）"]:
+    if stale in guide_part:
+        problems.append("guide stale %s" % stale)
+legacy_seg = seg(src, "static let legacyGuideSeedJson")
+for auth in ["只读占位", "后续轮", "原生阶段 2 首版"]:
+    if auth not in legacy_seg:
+        problems.append("legacy reference lost %s" % auth)
+if "点右上角 + 新建一篇" not in welcome_part \
+        or "所有修改自动保存" not in welcome_part:
+    problems.append("welcome drifted")
+if problems:
+    print("GR161 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("GR161 OK")
+PYEOF
+)
+if [ "$GR161OUT" = "GR161 OK" ]; then
+  ok "GR161-2 刷新接线（标记键恰一 + forKey 3 + load 段序 门→执行→落标 + 首灌双标 + 只读守卫）"
+  ok "GR161-3 刷新执行面（待删同判 absent + raw 为底只换 doc/updatedAt + 标题/置顶/创建时间零写 + Diag 恰一 + 解析中止面）"
+  ok "GR161-4 内容锁（四态字面齐 + 新版关键行为词在位/过期词零残留 + 旧参照真实 + welcome 未动）"
+else
+  bad "GR161 静态锁漂移：$GR161OUT"
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
