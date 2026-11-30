@@ -328,6 +328,35 @@ struct RecycleBinView: View {
                                value: ui.confirmPurgeBatch)
             }
         }
+        // 自检驱动注册（feat_diag_coverage_
+        // census）：回收页判读面——此前本页只有
+        // RECYCLE 记行、无面可读，页态（集量/
+        // 多选/勾选/确认面）桥侧不可判读，本面
+        // 补齐（形态沿 settings.backup 先例：只
+        // 读状态、不代行动作）。
+        .background(UITestAnchor(
+            providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "settings.recycle",
+                kind: "page",
+                instance: "-",
+                state: [
+                    "count": {
+                        "\(entries.count)"
+                    },
+                    "selecting": {
+                        ui.selecting
+                            ? "true" : "false"
+                    },
+                    "selected": {
+                        "\(ui.selection.count)"
+                    },
+                    "confirming": {
+                        ui.confirmPurgeBatch
+                            ? "true" : "false"
+                    },
+                ])
+        })
         .onAppear {
             DiagLog.shared.log(.info,
                 "RECYCLE enter n="
