@@ -1749,6 +1749,50 @@ final class EditorModel: ObservableObject {
         return "none"
     }
 
+    /// 聚焦请求撤销单点（fix_focus_request_
+    /// revoke）：聚焦请求（focusBlockId +
+    /// pendingCaretOffset + pendingSelection-
+    /// Length 三元组）的生命周期收口——投递成功
+    /// 后的清账在消费面异步块内（consumeFocus-
+    /// Request / 已聚焦落点支），done/失焦若落在
+    /// 「已置下未清账」窗口内，残留的 focusBlockId
+    /// 会在辞焦后的更新轮被消费面重新投递、把已
+    /// leave 的块拉回编辑（0.9.92 装机判读 §1.3
+    /// 定罪：done 后 donecapsule expand 键盘重现、
+    /// branch 恒 editing、须第二次 done 才落定）。
+    /// 收口事件在此单点撤销待投递请求：
+    /// - 无条件形（target=nil）：「完成」done——
+    ///   编辑会话收口，任何待投递请求皆与之相悖；
+    /// - 目标限定形：textViewDidEndEditing 与
+    ///   deleteBlock——只撤销指向该块的请求。
+    ///   目标限定是构造前提：拆/并/撤销的焦点迁移
+    ///   中，旧块失焦恒发生在新请求投递之后（新
+    ///   块 becomeFirstResponder 使旧块辞焦），无
+    ///   条件撤销会误杀迁移目标的新请求（撤销/
+    ///   重做的 restoreSelection 请求即此形）。
+    /// focusCaretEnd 不在此清：它是落点模式旗、
+    /// 由全部置下点逐次显式写（A-4 口径），且读
+    /// 点恒被在飞请求门控（restoreSelection 恒
+    /// 配套非空 pendingCaretOffset），残留无消费
+    /// 面。撤销实际发生（有请求在飞）才记行，
+    /// 常态收口零噪音。
+    func revokePendingFocusRequest(
+        target: String? = nil, via: String) {
+        if let target, focusBlockId != target {
+            return
+        }
+        guard focusBlockId != nil
+                || pendingCaretOffset != nil else {
+            return
+        }
+        let revoked = focusBlockId ?? "-"
+        focusBlockId = nil
+        pendingCaretOffset = nil
+        pendingSelectionLength = 0
+        DiagLog.shared.log(.info,
+            "EDIT focus revoke \(revoked) via=\(via)")
+    }
+
     /// 撤销漏斗单点（F-12）：菜单 / Cmd+Z / 三指
     /// 手势 / 标题字段 Cmd+Z 四入口只经此二函数。
     func undo() {
@@ -2272,6 +2316,14 @@ final class EditorModel: ObservableObject {
         if selectedBlockId == b.id {
             selectedBlockId = nil
         }
+        // 聚焦请求收口（fix_focus_request_
+        // revoke）：待投递请求指向被删块时在删
+        // 除同点撤销——目标块消失后无视图可消费
+        // 请求，旧形态 focusBlockId 永久悬空
+        // （mdBranch/currentSel 读面被陈旧值
+        // 污染）。经撤销单点、目标限定形。
+        revokePendingFocusRequest(
+            target: b.id, via: "delete")
         blocks.removeAll { $0.id == b.id }
         if blocks.isEmpty {
             blocks.append(BlockState(

@@ -105,6 +105,7 @@ enum DiagCoverage {
                       "EDIT slash",
                       "EDIT undo",
                       "EDIT focus claim",
+                      "EDIT focus revoke",
                       "EDIT delim autoclose",
                       "DRAG press",
                       "SCROLL open",

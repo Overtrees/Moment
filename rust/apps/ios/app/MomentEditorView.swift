@@ -2962,6 +2962,16 @@ private var moreCapsule: some View {
 /// 字段同理），本入口不另做提交与保存。
 private func finishEditing() {
     DiagLog.shared.log(.info, "EDIT donecapsule done")
+    // 聚焦请求收口（fix_focus_request_revoke）：
+    // 「完成」= 编辑会话收口——先经撤销单点清
+    // 待投递聚焦请求，再发辞焦；否则请求投递/
+    // 清账窗口内的 done 会被残留请求在辞焦后
+    // 拉回编辑（键盘重现、branch 恒 editing，
+    // 0.9.92 判读 §1.3）。无条件形：done 时刻
+    // 任何待投递请求皆与收口相悖（迁移目标的
+    // 请求若已投递成功，其清账/失焦链自洽、
+    // 不经此面）。
+    editor.revokePendingFocusRequest(via: "done")
     UIApplication.shared.sendAction(
         #selector(UIResponder.resignFirstResponder),
         to: nil, from: nil, for: nil)

@@ -24615,3 +24615,75 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189])"; else echo "FAIL"; exit 1; fi
+echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装机判读 fix_roundtrip_adjudicate_0992 §1.3 伴生定罪——斜杠 apply 置下的聚焦请求投递/清账皆异步，done 落在未清账窗口内时残留 focusBlockId 在辞焦后更新轮被重新投递、把已 leave 块拉回编辑（donecapsule expand 键盘重现、branch 恒 editing、须第二次 done）；根治 = 请求生命周期单点 EditorModel.revokePendingFocusRequest（收口即撤销：done 无条件形 + DidEndEditing/deleteBlock 目标限定形——目标限定防误杀拆/并/撤销迁移的新请求），消费面投递/清账形态逐字不动；组号 [191]（[190] 为同车裁定线 RA 组、合流时组版对账））"
+# FR191-1 撤销单点本体：EMODEL 内定义恰
+# 一处，函数体含三元组清账（focusBlockId/
+# pendingCaretOffset/pendingSelection-
+# Length）+ 撤销记行；清账点在 EMODEL 内
+# 恰二（restoreSelection 无目标收口 + 本
+# 单点），新增第三清账点即红。
+FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODEL")"
+if [ "$(grep -c 'func revokePendingFocusRequest' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'focusBlockId = nil' "$EMODEL")" = 2 ] \
+   && echo "$FR191BODY" | grep -q 'focusBlockId = nil' \
+   && echo "$FR191BODY" | grep -q 'pendingCaretOffset = nil' \
+   && echo "$FR191BODY" | grep -q 'pendingSelectionLength = 0' \
+   && echo "$FR191BODY" | grep -q 'if let target, focusBlockId != target' \
+   && echo "$FR191BODY" | grep -q 'EDIT focus revoke'; then
+  ok "FR191-1 撤销单点（定义恰一 + 三元组清账 + 目标限定守卫 + 记行 + 清账点恰二）"
+else
+  bad "FR191-1 撤销单点漂移"
+fi
+# FR191-2 done 收口：finishEditing 内先撤
+# 销后辞焦（revoke 行序在 sendAction 之前、
+# 无条件形 via=done）。
+FR191DONE="$(awk '/^private func finishEditing\(\)/{f=1} f{print} f&&/^\}/{exit}' "$EVIEW")"
+FR191R="$(echo "$FR191DONE" | grep -n 'revokePendingFocusRequest(via: "done")' | cut -d: -f1)"
+FR191S="$(echo "$FR191DONE" | grep -n 'sendAction' | cut -d: -f1)"
+if [ -n "$FR191R" ] && [ -n "$FR191S" ] \
+   && [ "$FR191R" -lt "$FR191S" ]; then
+  ok "FR191-2 done 收口（finishEditing 先撤销后辞焦）"
+else
+  bad "FR191-2 done 收口漂移（revoke=$FR191R send=$FR191S）"
+fi
+# FR191-3 失焦收口：textViewDidEndEditing
+# 内目标限定撤销（target = 本块 id）。
+FR191END="$(awk '/func textViewDidEndEditing/{f=1} f{print} f&&/^        }$/{exit}' "$ETEXT")"
+if echo "$FR191END" | grep -q 'revokePendingFocusRequest(' \
+   && echo "$FR191END" | grep -q 'target: parent.block.id'; then
+  ok "FR191-3 失焦收口（DidEndEditing 目标限定撤销）"
+else
+  bad "FR191-3 失焦收口漂移"
+fi
+# FR191-4 删除收口：deleteBlock 内目标限
+# 定撤销（target = 被删块 id）。
+FR191DEL="$(awk '/func deleteBlock/{f=1} f{print} f&&/^    }$/{exit}' "$EMODEL")"
+if echo "$FR191DEL" | grep -q 'revokePendingFocusRequest(' \
+   && echo "$FR191DEL" | grep -q 'target: b.id'; then
+  ok "FR191-4 删除收口（deleteBlock 目标限定撤销）"
+else
+  bad "FR191-4 删除收口漂移"
+fi
+# FR191-5 记行登记：撤销记行锚入覆盖普查
+# 清单 editor 模块（DC181 双向对账覆盖）。
+if grep -q '"EDIT focus revoke"' MomentDiagCoverage.swift \
+   && grep -q '"EDIT focus revoke' "$EMODEL"; then
+  ok "FR191-5 撤销记行 + 普查登记"
+else
+  bad "FR191-5 记行/登记缺失"
+fi
+# FR191-6 消费面形态守恒（防消费方补丁回
+# 潮）：ETEXT 内 focusBlockId 清账恰三处
+# （既有投递成功异步清/认领耗尽清/已聚焦
+# 落点异步清）、EVIEW 内零清账；投递单点
+# consumeFocusRequest 与入窗补认领在位。
+if [ "$(grep -c 'focusBlockId = nil' "$ETEXT")" = 3 ] \
+   && [ "$(grep -c 'focusBlockId = nil' "$EVIEW")" = 0 ] \
+   && grep -q 'private func consumeFocusRequest' "$ETEXT" \
+   && grep -q 'private func attemptPendingFocusClaim' "$ETEXT"; then
+  ok "FR191-6 消费面形态守恒（清账恰三 + 投递单点在位）"
+else
+  bad "FR191-6 消费面漂移（ETEXT nil=$(grep -c 'focusBlockId = nil' "$ETEXT") EVIEW nil=$(grep -c 'focusBlockId = nil' "$EVIEW")）"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][191])"; else echo "FAIL"; exit 1; fi
