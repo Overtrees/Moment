@@ -65,6 +65,8 @@
 
 负对照（本线实证）：摘 DCOV 中 rowsync 登记 → chain_presented_anchor 恰红；摘场景 `_register_present` → runtime_register_assertion 恰红；摘 collect-all 映射 → collect_all_shape 恰红；改 persist 字面 → chain_source_anchor 恰红。四项均单点恰红、无连带。
 
+既有锁改判沿革（判据等强、留账）：① CF202 homepin_drive——rowsync 记行初版置于呈报调用前、把 `updateHomeCoverPins(` 挤出 span=900 段窗口；处置为记行移至调用后（呈报的正是此集、语义不变），锁面零改动。② MS205 home_sources——呈报源集由内联式改预抽单变量 `coverSources`（与 rowsync 记行同出一变量），旧字面 `sources: shown.filter` 消失；判据改 `shown.filter` 派生在位 + `sources: coverSources` 同变量呈报，判据不降反增（旧形无从证记行与呈报同集），改判注记已入 verify [205] 组内。
+
 ## 四、重构判定门（用户 2026-12-01 22:28 升级直令）
 
 断点以真机 Diag 实证后，先判机制、后落码：
