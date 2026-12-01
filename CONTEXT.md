@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `ba3de34861`（2026-12-01 Web 五线合流批：存储模式判定根治 + 启动层可读性 + 应用内次级文字 AA + 占位符色 AA + 开屏复刻替换，AF `f9ba39b14a`，deployment `da76814c`，verify_live LIVE == ARCHIVE；staging 注入 `__APP_CONFIG__` ×1、线上 index 剥注入块后与归档逐字节一致，见 `docs/reports/release_web_20261201.md`；上一生产戳 `1f83fdd663`）。`1f83fdd663` 沿革：Web 更新条黄框根治批（底部槽位让位，AF `2e830a9b83`，deployment `97eea371`，线上探针 probe_bottom_slot_stack ALL PASS，见 `docs/reports/fix_web_swupd_frame.md`）。`7520986879` 沿革：Web 撤销 toast 安全区批（AF `fd198c5c95`）+ 同日续批恢复天气双 key 注入（deployment `e5b8c326`，注入只动 index.html、戳不变，天气实活见 `docs/reports/fix_web_weather_inject.md`）
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `ba3de34861`（2026-12-01 Web 五线合流批：存储模式判定根治 + 启动层可读性 + 应用内次级文字 AA + 占位符色 AA + 开屏复刻替换，AF `f9ba39b14a`，deployment `da76814c`，verify_live LIVE == ARCHIVE；staging 注入 `__APP_CONFIG__` ×1、线上 index 剥注入块后与归档逐字节一致，见 `docs/reports/release_web_20261201.md`；同日续批：开屏安全区实心栏根治 + 开屏时长改判 1.5s 动效结束∧就绪（只动 index.html、戳不变，deployment `b145d9b3`，verify_live LIVE == ARCHIVE、线上 index 与 staging 逐字节一致、注入 `__APP_CONFIG__` ×1，见 `docs/reports/fix_web_splash_safearea.md`）；上一生产戳 `1f83fdd663`）。`1f83fdd663` 沿革：Web 更新条黄框根治批（底部槽位让位，AF `2e830a9b83`，deployment `97eea371`，线上探针 probe_bottom_slot_stack ALL PASS，见 `docs/reports/fix_web_swupd_frame.md`）。`7520986879` 沿革：Web 撤销 toast 安全区批（AF `fd198c5c95`）+ 同日续批恢复天气双 key 注入（deployment `e5b8c326`，注入只动 index.html、戳不变，天气实活见 `docs/reports/fix_web_weather_inject.md`）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
