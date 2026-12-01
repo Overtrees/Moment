@@ -25719,10 +25719,18 @@ chk("begin_sources",
     and "maxPixel: MediaDecode.blockMaxPixel" in em)
 sync = seg(ho, "private func syncRowRegistry()",
            span=1400)
+# 集字面改判（fix_cover_register_forensics
+# [211]）：呈报源集由内联式改预抽单变量
+# coverSources（与取证记行 rowsync 同出
+# 一变量、保证记行所记即呈报所呈），判据
+# 随形改：shown.filter 派生在位 + 同变量
+# 以 sources: 呈报——判据不降反增（旧形
+# 无从证记行与呈报同集）。
 chk("home_sources",
     "urlString: pair.1" in sync
     and "fileId: pair.0" in sync
-    and "sources: shown.filter" in sync
+    and "shown.filter" in sync
+    and "sources: coverSources" in sync
     and md.count("private static var homePinSources")
         == 1
     and md.count("homePinFids") == 0)
