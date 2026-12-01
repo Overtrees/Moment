@@ -27,6 +27,17 @@ import Foundation
 
 /// 覆盖条目：一个功能模块的诊断面声明。
 /// readout 元素形态固定为「面 id#state 键」。
+/// decision / decisionNote / mcp 为决策层覆盖
+/// 三字段（audit_diag_decision_coverage，用户
+/// 2026-12-01 红线第 8 条）：decision = 本模块
+/// 「跳过/弃置/不收敛」决策记行的锚（须实存于
+/// 本模块文件的 Diag 字面量，与 anchors 同判
+/// 法）；decision 为空时 decisionNote 必填（写
+/// 明决策证据的实际判读归属）；mcp = 桥侧检测
+/// 路径声明，分号分隔的 token：diag:<Diag 键
+/// 前缀> / scenario:<场景 id> / tool:<桥工具
+/// 名> / surface:<注册面 id>，verify [211]
+/// DD211 逐 token 对真实注册表验在位。
 struct DiagCoverageEntry {
     let module: String
     let files: [String]
@@ -37,6 +48,31 @@ struct DiagCoverageEntry {
     let failNote: String
     let exempt: String
     let cover: String
+    let decision: [String]
+    let decisionNote: String
+    let mcp: String
+
+    init(module: String, files: [String],
+         surfaces: [String], probes: [String],
+         anchors: [String], readout: [String],
+         failNote: String, exempt: String,
+         cover: String,
+         decision: [String] = [],
+         decisionNote: String = "",
+         mcp: String = "") {
+        self.module = module
+        self.files = files
+        self.surfaces = surfaces
+        self.probes = probes
+        self.anchors = anchors
+        self.readout = readout
+        self.failNote = failNote
+        self.exempt = exempt
+        self.cover = cover
+        self.decision = decision
+        self.decisionNote = decisionNote
+        self.mcp = mcp
+    }
 }
 
 enum DiagCoverage {
@@ -47,7 +83,9 @@ enum DiagCoverage {
             surfaces: [], probes: [],
             anchors: ["EDIT flush", "SPLASH artwork"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["SPLASH artwork"],
+            mcp: "diag:SPLASH; tool:app_state"),
         DiagCoverageEntry(
             module: "home",
             files: ["MomentHome.swift",
@@ -59,7 +97,9 @@ enum DiagCoverage {
             anchors: ["APP home rows derived",
                       "APP search capsule",
                       "HOME groups assemble",
-                      "CREATE listpass"],
+                      "CREATE listpass",
+                      "HOME derive frozen",
+                      "OPS skip step="],
             readout: ["home.view#dest",
                       "home.view#query",
                       "home.view#visibleCount",
@@ -70,7 +110,12 @@ enum DiagCoverage {
                       "home.row#coverFileId",
                       "home.row#pinned"],
             failNote: "本模块记行全为 info：搜索/保存等失败证据在 library 模块的失败行（搜索失败/保存失败族），首页本体无独立失败通道",
-            exempt: "", cover: ""),
+            exempt: "", cover: "",
+            decision: ["HOME derive frozen",
+                       "OPS skip step="],
+            mcp: "diag:HOME derive; diag:APP home rows;"
+                + " scenario:home_scroll_perf;"
+                + " surface:home.view"),
         DiagCoverageEntry(
             module: "editor",
             files: ["MomentEditorView.swift",
@@ -122,7 +167,10 @@ enum DiagCoverage {
                       "editor.avatar#editing",
                       "image.imgtext#hasImage",
                       "image.imgtext#failed"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["EDIT focus revoke"],
+            mcp: "diag:EDIT; tool:editor_get_state;"
+                + " surface:editor.view"),
         DiagCoverageEntry(
             module: "background",
             files: ["MomentEditorTransition.swift"],
@@ -134,7 +182,12 @@ enum DiagCoverage {
             readout: ["editor.background#appliedFid",
                       "editor.background#targetFid",
                       "editor.background#hasVisual"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["BRIDGE nav open rejected",
+                       "BRIDGE nav close rejected"],
+            mcp: "diag:BGAPPLY;"
+                + " scenario:bg_apply_instant;"
+                + " surface:editor.background"),
         DiagCoverageEntry(
             module: "md",
             files: ["MomentMdViews.swift",
@@ -150,7 +203,9 @@ enum DiagCoverage {
                       "MATH jsc init",
                       "MD textgroup attach"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["MATH inline failed"],
+            mcp: "diag:MATH; surface:editor.blockRow"),
         DiagCoverageEntry(
             module: "media",
             files: ["MomentMediaDecode.swift",
@@ -171,13 +226,19 @@ enum DiagCoverage {
                       "IMG bgext evict",
                       "IMG thumb reconcile",
                       "IMG invalidate",
+                      "BGAPPLY stale drop",
                       "BGAPPLY", "BGFILL", "SVG"],
             readout: ["image.item#hasImage",
                       "image.item#failed",
                       "image.item#viaCache",
                       "image.block#hasImage",
                       "image.block#failed"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["IMG invalidate",
+                       "BGAPPLY stale drop"],
+            decisionNote: "封面登记链的决策层记行由 fix/cover-register-forensics 线在办（本线只登记边界，普查锁以该线交付的记行键为准）",
+            mcp: "diag:IMG; diag:BGAPPLY;"
+                + " scenario:media_content_convergence"),
         DiagCoverageEntry(
             module: "imagepage",
             files: ["MomentImagePage.swift"],
@@ -188,7 +249,10 @@ enum DiagCoverage {
                       "image.view#failed",
                       "image.view#natW",
                       "image.view#fitW"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: [],
+            decisionNote: "本页无自有跳过/守卫分支：呈现失败经 image.view#failed 判读键 + media 模块 IMG 失败行判读",
+            mcp: "diag:IMGPAGE; surface:image.view"),
         DiagCoverageEntry(
             module: "library",
             files: ["MomentLibrary.swift",
@@ -200,17 +264,32 @@ enum DiagCoverage {
                       "LAUNCH open ok",
                       "LAUNCH staged first",
                       "LAUNCH staged rest",
+                      "LAUNCH staged rest skipped",
                       "SMOKE 冷启完成",
                       "软删提交",
                       "备忘已删除（定删）",
                       "ATTACH reclaim",
                       "ATTACH sweep",
+                      "ATTACH sweep skipped",
+                      "ATTACH sweep notrun",
+                      "SEED gate",
+                      "OPS skip step=",
                       "UITEST fixture sweep",
                       "导出备份",
                       "导入备份",
                       "保存失败"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["LAUNCH staged rest skipped",
+                       "ATTACH sweep skipped",
+                       "ATTACH sweep notrun",
+                       "SEED gate",
+                       "定删跳过",
+                       "READONLY write-blocked",
+                       "OPS skip step="],
+            mcp: "diag:LAUNCH; diag:SEED; diag:ATTACH;"
+                + " tool:app_state; tool:notes_list;"
+                + " scenario:attachment_gc_roundtrip"),
         DiagCoverageEntry(
             module: "settings",
             files: ["MomentSettings.swift",
@@ -248,7 +327,12 @@ enum DiagCoverage {
                       "settings.textsize#min",
                       "settings.textsize#max",
                       "settings.weather#hasCustom"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["LANG applied",
+                       "FONT override"],
+            mcp: "diag:LANG; diag:FONT;"
+                + " tool:settings_get;"
+                + " surface:settings.view"),
         DiagCoverageEntry(
             module: "permissions",
             files: ["MomentPermissions.swift"],
@@ -262,7 +346,10 @@ enum DiagCoverage {
                       "settings.permissions#local_network",
                       "settings.permissions#live_activities"],
             failNote: "状态即失败证据：denied/restricted 以状态值入 SET perm 请求结果行与本面逐项键，授权面无独立失败通道",
-            exempt: "", cover: ""),
+            exempt: "", cover: "",
+            decision: ["SET perm request"],
+            mcp: "diag:SET perm;"
+                + " surface:settings.permissions"),
         DiagCoverageEntry(
             module: "diag",
             files: ["MomentDiag.swift",
@@ -277,7 +364,11 @@ enum DiagCoverage {
                       "settings.diag#archiveCount",
                       "settings.diaglog#total",
                       "settings.diaglog#lines"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["DIAG autodel"],
+            decisionNote: "Diag 冻结写盘的 ops 跳步行在 MomentDiag.swift 内以无前缀 logOnce 调用书写、普查字面量不可见，其登记归 home/library 两模块的同名行",
+            mcp: "diag:DIAG; tool:diag_search;"
+                + " surface:settings.diag"),
         DiagCoverageEntry(
             module: "recycle",
             files: ["MomentRecycleBin.swift"],
@@ -291,7 +382,12 @@ enum DiagCoverage {
                       "settings.recycle#selecting",
                       "settings.recycle#selected"],
             failNote: "定删/恢复的失败证据在 library 漏斗行（定删跳过/删除失败族），本页动作行只记发起与批量数",
-            exempt: "", cover: ""),
+            exempt: "", cover: "",
+            decision: [],
+            decisionNote: "本页无自有守卫分支：批量定删/恢复的跳过与失败经 library 模块决策行判读（定删跳过/删除失败/ATTACH reclaim skipped）",
+            mcp: "diag:RECYCLE;"
+                + " scenario:recycle_bin_roundtrip;"
+                + " surface:settings.recycle"),
         DiagCoverageEntry(
             module: "bridge",
             files: ["MomentBridge.swift",
@@ -321,7 +417,11 @@ enum DiagCoverage {
                       "settings.bridge#paired",
                       "settings.bridge#scopes",
                       "settings.bridge#callsCount"],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["BRIDGE tools_rejected",
+                       "BRIDGE session down"],
+            mcp: "diag:BRIDGE; tool:bridge_status;"
+                + " tool:diag_search"),
         DiagCoverageEntry(
             module: "liveops",
             files: ["MomentLiveOps.swift",
@@ -331,10 +431,14 @@ enum DiagCoverage {
             surfaces: [], probes: [],
             anchors: ["OPS live start",
                       "OPS live end",
+                      "OPS live skip",
                       "BRIDGE live end reason=system",
                       "OPS bg refresh run"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["OPS live skip",
+                       "BRIDGE live unavailable"],
+            mcp: "diag:OPS live; tool:bridge_status"),
         DiagCoverageEntry(
             module: "weather",
             files: ["MomentWeather.swift"],
@@ -342,20 +446,36 @@ enum DiagCoverage {
             anchors: ["WEATHER fetched",
                       "WEATHER provider=fail",
                       "WEATHER locate failed",
-                      "WEATHER present"],
+                      "WEATHER present",
+                      "WEATHER discard",
+                      "WEATHER cache discard",
+                      "WEATHER citysrc geoapi miss",
+                      "WEATHER no api key"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["WEATHER discard",
+                       "WEATHER cache discard",
+                       "WEATHER citysrc geoapi miss",
+                       "WEATHER no api key"],
+            mcp: "diag:WEATHER;"
+                + " scenario:weather_lang_roundtrip;"
+                + " surface:settings.weather"),
         DiagCoverageEntry(
             module: "opsrescue",
             files: ["MomentOps.swift",
                     "MomentRescue.swift"],
             surfaces: [], probes: [],
             anchors: ["OPS directives fetched",
-                      "ops-fetch-fail",
+                      "OPS directives fetch failed",
                       "RESCUE action",
                       "RESCUE exit"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["OPS directives fetch failed"],
+            decisionNote: "disableSteps 的跳步决策行在各消费模块（OPS skip step= 已分别登记于 diag/home/library 三模块），forceSafeMode 的进入经 library 模块 RESCUE enter 行判读",
+            mcp: "diag:OPS; tool:ops_get_effective;"
+                + " tool:rescue_status;"
+                + " scenario:ops_convergence"),
         DiagCoverageEntry(
             module: "splash",
             files: ["MomentSplashHost.swift"],
@@ -363,7 +483,10 @@ enum DiagCoverage {
             anchors: ["SPLASH phase"],
             readout: [],
             failNote: "开屏本体只记阶段行；启动失败证据在 library 模块的 LAUNCH/SMOKE 行与救援面",
-            exempt: "", cover: ""),
+            exempt: "", cover: "",
+            decision: ["SPLASH phase"],
+            decisionNote: "退出门双条件（数据就绪/时间线完成）各有独立 phase 行：门不开时缺哪条 phase 行即断点，无需另设跳过行",
+            mcp: "diag:SPLASH; tool:app_state"),
         DiagCoverageEntry(
             module: "statusbar",
             files: ["MomentStatusBarEngine.swift",
@@ -372,17 +495,26 @@ enum DiagCoverage {
             surfaces: [],
             probes: ["statusbar_appearance",
                      "statusbar_band"],
-            anchors: ["STATUSBAR"],
+            anchors: ["STATUSBAR",
+                      "STATUSBAR settle stop"],
             readout: [],
             failNote: "采样失败以 STATUSBAR fallback/defer 行（info 级）留痕，无独立失败通道",
-            exempt: "", cover: ""),
+            exempt: "", cover: "",
+            decision: ["STATUSBAR settle stop",
+                       "STATUSBAR fallback",
+                       "STATUSBAR defer"],
+            mcp: "diag:STATUSBAR; tool:uitest_measure"),
         DiagCoverageEntry(
             module: "export",
             files: ["MomentExport.swift"],
             surfaces: [], probes: [],
             anchors: ["PDF make"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["PDF make create failed",
+                       "PDF make nav failed"],
+            decisionNote: "桥侧无 PDF 动作/状态读路径，检测只经 diag_search（MCP 维登记缺口，见 audit_diag_decision_coverage 报告）",
+            mcp: "diag:PDF make"),
         DiagCoverageEntry(
             module: "video",
             files: ["MomentVideoViews.swift"],
@@ -391,7 +523,9 @@ enum DiagCoverage {
                       "VIDEO present",
                       "VIDEO play failed"],
             readout: [],
-            failNote: "", exempt: "", cover: ""),
+            failNote: "", exempt: "", cover: "",
+            decision: ["VIDEO play failed"],
+            mcp: "diag:VIDEO; surface:editor.blockRow"),
         DiagCoverageEntry(
             module: "xsel",
             files: ["MomentXSel.swift",
@@ -401,7 +535,10 @@ enum DiagCoverage {
                       "EDIT replace range"],
             readout: [],
             failNote: "端点失效以 EDIT xsel stale cleared 行（info 级）留痕，无独立失败通道",
-            exempt: "", cover: ""),
+            exempt: "", cover: "",
+            decision: ["EDIT xsel"],
+            decisionNote: "桥侧无场景/状态读专路，检测只经 diag_search（MCP 维登记缺口，见 audit_diag_decision_coverage 报告）",
+            mcp: "diag:EDIT xsel"),
         DiagCoverageEntry(
             module: "designdata",
             files: ["MomentIcons.swift",

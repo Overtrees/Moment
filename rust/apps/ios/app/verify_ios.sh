@@ -26616,6 +26616,225 @@ if [ "$CV210CODE" = 0 ]; then
 else
   bad "CV210 内容变更收敛全类锁漂移（见上 CV210 行）"
 fi
+echo "[211] 诊断决策层覆盖锁（audit_diag_decision_coverage，用户 2026-12-01 红线第 8 条：诊断全覆盖 + MCP 检测——DC181 只验「记行有无」的判绿口径作废：封面登记链记行齐全、普查判绿，而「为什么这次不登记」零记行，装机三轮靠猜。本组为 DC181 后继锁，验收标准改判双维：① 决策层可解释——每非豁免模块须在 DiagCoverage.decision 登记「跳过/弃置/不收敛」决策记行锚且实存于本模块 Diag 字面量（decision 为空则 decisionNote 必填、写明判读归属）；② 桥侧可达——每模块 mcp 声明逐 token 验真：diag:<前缀> 须有实存 Diag 字面量以其开首、scenario:<id> 须在桥场景/UITest 场景注册表实存、tool:<名> 须在桥工具分发表实存、surface:<id> 须在注册面实存。本线补齐的决策行：WEATHER discard（世代弃置 present/cache 四点）/WEATHER cache discard（版本/语言）/WEATHER citysrc geoapi miss/ATTACH sweep notrun/SEED gate/HOME derive frozen/STATUSBAR settle stop/BGAPPLY stale drop，逐行已登记 DC181 锚与本组 decision。负对照（本线实测，见报告）：decision 锚改名或删码侧记行 → DD211/DC181 恰红一；mcp 场景 token 改不存在 id → 恰红一；decision 清空且无 note → 恰红一）"
+# DD211 普查本体（python）：清单 decision/mcp
+# 解析 × 源码真值（模块 Diag 字面量 / 全域
+# Diag 字面量 / 场景注册表 / 工具分发表 /
+# 注册面表）双向对账。
+DD211OUT=$(python3 - "$DCOV" <<'PYEOF'
+import glob, os, re, sys
+import string as _string
+problems = []
+
+def read_string(text, i):
+    if text.startswith('"""', i):
+        j = text.find('"""', i + 3)
+        if j < 0: j = len(text)
+        return text[i + 3:j], min(j + 3, len(text))
+    j = i + 1; buf = []
+    while j < len(text):
+        c = text[j]
+        if c == "\\":
+            if j + 1 < len(text) and text[j + 1] == "(":
+                depth = 1; j += 2
+                while j < len(text) and depth > 0:
+                    if text[j] == '"':
+                        _, j = read_string(text, j); continue
+                    if text[j] == "(": depth += 1
+                    elif text[j] == ")": depth -= 1
+                    j += 1
+                buf.append("\x00"); continue
+            buf.append(text[j + 1] if j + 1 < len(text) else "")
+            j += 2; continue
+        if c == '"':
+            return "".join(buf), j + 1
+        buf.append(c); j += 1
+    return "".join(buf), j
+
+def literals(text):
+    out = []; i = 0; n = len(text)
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i); i = n if j < 0 else j; continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            if j < 0: break
+            i = j + 2; continue
+        if c == '"':
+            lit, ni = read_string(text, i)
+            out.append(lit); i = ni; continue
+        i += 1
+    return out
+
+def paired(text, open_idx, oc, cc):
+    depth = 0; i = open_idx
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            _, i = read_string(text, i); continue
+        if c == oc: depth += 1
+        elif c == cc:
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    return len(text)
+
+def call_spans(text, pat):
+    return [(m.start(), paired(text, m.end() - 1, "(", ")"))
+            for m in re.finditer(pat, text)]
+
+cov = open(sys.argv[1], encoding="utf-8").read()
+entries = []
+for m in re.finditer(r"DiagCoverageEntry\(", cov):
+    en = paired(cov, m.end() - 1, "(", ")")
+    seg = cov[m.start():en + 1]
+    e = {}
+    def field_str(name, seg=seg):
+        mm = re.search(name + r":\s*", seg)
+        if not mm: return ""
+        q = seg.find('"', mm.end())
+        if q < 0: return ""
+        val, _ = read_string(seg, q)
+        return val
+    def field_arr(name, seg=seg):
+        mm = re.search(name + r":\s*\[", seg)
+        if not mm: return []
+        br = seg.find("[", mm.start())
+        en2 = paired(seg, br, "[", "]")
+        return literals(seg[br:en2 + 1])
+    e["module"] = field_str("module")
+    e["files"] = field_arr("files")
+    e["exempt"] = field_str("exempt")
+    e["decision"] = field_arr("decision")
+    e["decisionNote"] = field_str("decisionNote")
+    # mcp 允许 Swift 形态的相邻字面量 + 拼接：
+    # 连读全部段（单字面量解析会只得首段）。
+    mm = re.search(r"mcp:\s*", seg)
+    mcp_val = ""
+    if mm:
+        i = mm.end()
+        while True:
+            q = seg.find('"', i)
+            if q < 0: break
+            v, ni = read_string(seg, q)
+            mcp_val += v
+            j = ni
+            while j < len(seg) and seg[j] in " \t\n": j += 1
+            if j < len(seg) and seg[j] == "+":
+                i = j + 1; continue
+            break
+    e["mcp"] = mcp_val
+    entries.append(e)
+if not entries:
+    problems.append("manifest empty/unparseable")
+
+texts = {}
+for p in sorted(glob.glob("*.swift")):
+    texts[os.path.basename(p)] = open(p, encoding="utf-8").read()
+
+def module_literals(files):
+    lits = []
+    for f in files:
+        text = texts.get(f, "")
+        for a, b in call_spans(
+                text,
+                r"DiagLog\.shared\.(?:log|logOnce|logErrorOnce)\("):
+            lits.extend(literals(text[a:b + 1]))
+    return lits
+
+all_lits = module_literals(sorted(texts.keys()))
+
+def anchor_hit(lits, a):
+    for L in lits:
+        if not L.startswith(a):
+            continue
+        if len(L) == len(a):
+            return True
+        if not (a[-1].isascii() and a[-1].isalpha()):
+            return True
+        if L[len(a)] not in _string.ascii_letters:
+            return True
+    return False
+
+# 场景注册表：桥场景 id + UITest 场景 name
+scenario_ids = set()
+bs = texts.get("MomentBridgeScenarios.swift", "")
+scenario_ids |= set(re.findall(r'id:\s*"([^"]+)"', bs))
+bt = texts.get("MomentBridgeUITest.swift", "")
+scenario_ids |= set(re.findall(r'name:\s*"([a-z0-9_]+)"', bt))
+# 桥工具分发表
+tool_names = set(re.findall(
+    r'case\s+"([a-z_]+)"',
+    texts.get("MomentBridgeTools.swift", "")))
+# 注册面 id 集
+surface_ids = set()
+for fname, text in texts.items():
+    for m in re.finditer(r"UITestSurfaceEntry\(", text):
+        en = paired(text, m.end() - 1, "(", ")")
+        seg = text[m.start():en + 1]
+        idm = re.search(r'id:\s*"', seg)
+        if idm:
+            sid, _ = read_string(seg, seg.find('"', idm.start()))
+            surface_ids.add(sid)
+
+for e in entries:
+    mod = e["module"]
+    if e["exempt"]:
+        continue
+    lits = module_literals(e["files"])
+    if e["decision"]:
+        for a in e["decision"]:
+            if not anchor_hit(lits, a):
+                problems.append(
+                    f"{mod}: decision anchor missing {a!r}")
+    elif not e["decisionNote"]:
+        problems.append(
+            f"{mod}: decision empty and no decisionNote")
+    if not e["mcp"]:
+        problems.append(f"{mod}: mcp empty")
+        continue
+    for tok in e["mcp"].split(";"):
+        tok = tok.strip()
+        if not tok:
+            continue
+        if ":" not in tok:
+            problems.append(f"{mod}: bad mcp token {tok!r}")
+            continue
+        kind, val = tok.split(":", 1)
+        val = val.strip()
+        if kind == "diag":
+            if not any(L.startswith(val) for L in all_lits):
+                problems.append(
+                    f"{mod}: mcp diag prefix not found {val!r}")
+        elif kind == "scenario":
+            if val not in scenario_ids:
+                problems.append(
+                    f"{mod}: mcp scenario not registered {val!r}")
+        elif kind == "tool":
+            if val not in tool_names:
+                problems.append(
+                    f"{mod}: mcp tool not found {val!r}")
+        elif kind == "surface":
+            if val not in surface_ids:
+                problems.append(
+                    f"{mod}: mcp surface not registered {val!r}")
+        else:
+            problems.append(
+                f"{mod}: mcp unknown kind {kind!r}")
+
+if problems:
+    for p in problems:
+        print("DD211 " + p)
+    sys.exit(1)
+print("DD211 OK")
+PYEOF
+)
+if [ "$DD211OUT" = "DD211 OK" ]; then
+  ok "DD211 诊断决策层覆盖全过（21 非豁免模块 × 决策锚实存/判读归属 + MCP 路径逐 token 验真）"
+else
+  bad "DD211 诊断决策层覆盖漂移：$DD211OUT"
+fi
 
 echo
 
