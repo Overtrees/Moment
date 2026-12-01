@@ -559,6 +559,34 @@ enum MediaDecode {
         return nil
     }
 
+    /// 池直读探针（fix_adjudicate_0994_cells
+    /// 格二）：只读 lane 所属池、不经会话驻
+    /// 留层——池驻留判读专用面。probeImage
+    /// 的 pin 先行是 loader 的 via 语义（会
+    /// 话驻留 = 面直达的最强保证、pin 命中
+    /// 即同步直达），但池隔离判读问的是另一
+    /// 件事：「图是否还住在本 lane 的池里」。
+    /// 封面键与 pin 键同串（同 fid、块/封面
+    /// 桶同值 2048），编辑会话在位期间 pin
+    /// 恒先行命中、池态被遮蔽——0.9.94 装机
+    /// cover 步 3 实证：封面池驻留被读成
+    /// pin（池内实驻 + pin 并存）。两问两
+    /// 面：via 归 probeImage、池驻留归本探
+    /// 针；pin 并存态由场景另经 probeImage
+    /// 读 pin 先行结果报告，不互相替代。
+    static func probePoolImage(
+        for key: ImageSourceKey, maxPixel: CGFloat?,
+        lane: Lane
+    ) -> (image: UIImage, lane: ProbeLane)? {
+        let ck = cacheKey(key, maxPixel: maxPixel)
+        if let hit = laneCache(lane: lane)
+            .object(forKey: ck) {
+            return (hit,
+                    lane == .cover ? .cover : .cache)
+        }
+        return nil
+    }
+
     /// 背景视觉派生物（feat_bg_blur_adaptive_
     /// veil）：模糊成图 + 其采样亮度——自适应
     /// 面纱的全部输入。一次派生、按 fid + 半

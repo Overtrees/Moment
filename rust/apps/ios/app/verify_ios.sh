@@ -24901,3 +24901,54 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194])"; else echo "FAIL"; exit 1; fi
+echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格一 bg 闪白校准 = 采样器/应用帧率配置面（DisplayLink 未申请帧率范围 + Info.plist 未声明高刷支持，iPhone 钳 60Hz；用户确认低电量未开、环境压帧排除）→ 采样器显式申请 120Hz + plist 声明键 + 校准分检出/前提两面（premise_unmet 与 pale 检出分开）；格二 cover 步 3 读数 pin = pin ∧ cover 并存、探针 pin 先行遮蔽池态（量法）→ 封面探针改池直读 probePoolImage、pin 并存另报，via 语义不动；格三 scroll 步 7 = 场景前提（种子 i%25 置顶、夹具首篇开局 pinned，旧形假设未置顶 + 绝对计数归因）→ 基线锚归因 + 期望由掀后实测状态派生 + 复用不变量 built<=2，产品增量机制真机逐值证成、无罪。组号 [195]（[193]/[194] 已占））"
+# AJ195-1 格一帧率申请 + 高刷声明 + 校准
+# 两面分判（申请在采样器单点 start()、
+# 声明键在构建脚本 plist 恰一、校准断言
+# 名分立 + premise_unmet 标注在位、旧揉
+# 合名 sampler_calibration 退役零残留）。
+AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum UITestScenarioBgFlash/' "$UITEST")"
+if printf '%s' "$AJ195SAMPLER" | grep -q 'preferredFrameRateRange' \
+   && printf '%s' "$AJ195SAMPLER" | grep -q 'CAFrameRateRange(minimum: 80' \
+   && [ "$(grep -c 'CADisableMinimumFrameDurationOnPhone' "$SH")" = 1 ] \
+   && grep -q 'sampler_detects_gap' "$UITEST" \
+   && grep -q 'sampler_rate_premise' "$UITEST" \
+   && grep -q 'premise_unmet' "$UITEST" \
+   && ! grep -q 'sampler_calibration' "$UITEST"; then
+  ok "AJ195-1 格一帧率配置（采样器申请 120Hz + plist 高刷声明 + 校准检出/前提分判）"
+else
+  bad "AJ195-1 格一帧率配置漂移（range=$(printf '%s' "$AJ195SAMPLER" | grep -c 'preferredFrameRateRange') key=$(grep -c 'CADisableMinimumFrameDurationOnPhone' "$SH"))"
+fi
+# AJ195-2 格二池直读探针（定义恰一、体
+# 内无 pin 咨询——池驻留判读不得再被会
+# 话驻留层遮蔽；封面探针经它读 + pin 并
+# 存另报在位）。
+AJ195POOL="$(awk '/static func probePoolImage/,/^    }/' "$MDEC")"
+if [ "$(grep -c 'static func probePoolImage(' "$MDEC")" = 1 ] \
+   && printf '%s' "$AJ195POOL" | grep -q 'laneCache(lane: lane)' \
+   && ! printf '%s' "$AJ195POOL" | grep -q 'pinImages' \
+   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITEST")" | grep -q 'probePoolImage(' \
+   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITEST")" | grep -q 'lane: .cover' \
+   && [ "$(grep -c 'coverPinEngaged' "$UITEST")" -ge 2 ]; then
+  ok "AJ195-2 格二池直读（probePoolImage 无 pin 咨询 + coverProbe 池读 + pin 并存另报）"
+else
+  bad "AJ195-2 格二池直读漂移（pool=$(grep -c 'static func probePoolImage(' "$MDEC") pinRefs=$(grep -c 'coverPinEngaged' "$UITEST"))"
+fi
+# AJ195-3 格三步 7 归因与期望（基线锚三
+# 段 + 状态派生 miss + 复用不变量；旧绝
+# 对计数轮询退役零残留）。
+AJ195S7="$(awk '/label: "incremental regroup \(D2\)"/,/label: "staged reload equivalence \(D3\)"/' "$BSCEN")"
+if printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base1' \
+   && printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base2' \
+   && printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base3' \
+   && printf '%s' "$AJ195S7" | grep -q 'func fixtureInRest' \
+   && printf '%s' "$AJ195S7" | grep -q 'p2?.miss == miss2' \
+   && printf '%s' "$AJ195S7" | grep -q 'p3?.miss == miss3' \
+   && printf '%s' "$AJ195S7" | grep -q 'p.reused >= p.total - 2' \
+   && ! printf '%s' "$AJ195S7" | grep -q 'assembleLines().count >='; then
+  ok "AJ195-3 格三步 7（基线锚归因 + 掀后状态派生期望 + built<=2 复用不变量）"
+else
+  bad "AJ195-3 格三步 7 漂移（base1=$(printf '%s' "$AJ195S7" | grep -c 'assembleCount() > base1'))"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195])"; else echo "FAIL"; exit 1; fi

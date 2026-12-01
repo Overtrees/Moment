@@ -10169,6 +10169,17 @@ enum UITestScenarioBigsetPin {
 // 先收）+ 行集在位分开判读（cover_row_
 // present）+ 揭示扫掠（revealCoverFace）
 // 后再判读，判读强度不变。
+// 0.9.94 判读裁定（fix_adjudicate_0994_
+// cells 格二）：② 的 cover_survives_churn
+// 读数变 "pin"——AJ 线收编改读 standard
+// 池后会话 pin 首次真 engage，探针（probe-
+// Image）pin 先行把池内实驻遮蔽成 pin。
+// 裁定 = pin ∧ cover 并存、探针词表/优先
+// 级的量法问题：封面探针改池直读（probe-
+// PoolImage），pin 并存态另报（断言实际值
+// 后缀 +pin），池驻留判读强度不变；③ 的
+// via=cover 判读不受影响（关篇后 pin 已
+// 摘、面重载经 probeImage 读池命中）。
 enum UITestScenarioCoverBucket {
 
     static func a(
@@ -10197,15 +10208,38 @@ enum UITestScenarioCoverBucket {
     /// 封面桶探针（呈现层同点、池身份判读；
     /// lane 显式 .cover——格二改判后池归属由
     /// lane 声明、桶值不再分池，缺省
-    /// .standard 会读错池）。
+    /// .standard 会读错池）。读面改判
+    /// （fix_adjudicate_0994_cells 格二）：
+    /// 经 probePoolImage 池直读、不经会话
+    /// 驻留层——旧形经 probeImage 的 pin 先
+    /// 行读：编辑会话在位时封面 fid 被收编
+    /// 入 pin（键同串），池内实驻被读成
+    /// pin、池隔离判读失真（0.9.94 步 3 实
+    /// 证）。本探针只答池驻留；pin 并存态
+    /// 经 coverPinEngaged 另报（附加保证、
+    /// 不替代池驻留）。
     static func coverProbe()
         -> MediaDecode.ProbeLane? {
-        MediaDecode.probeImage(
+        MediaDecode.probePoolImage(
             for: ImageSourceKey(
                 fileId: coverFid, urlString: nil),
             maxPixel: MediaDecode.coverMaxPixel,
             lane: .cover)?
             .lane
+    }
+
+    /// 封面键的会话驻留并存态：probeImage
+    /// 的 pin 先行读数恰为 .pin 即 pin 已
+    /// engage（会话期附加保证）。与池驻留
+    /// （coverProbe）并存互不替代：pin 随
+    /// 会话结束即摘，池驻留才是跨会话的隔
+    /// 离判读面。
+    static func coverPinEngaged() -> Bool {
+        MediaDecode.probeImage(
+            for: ImageSourceKey(
+                fileId: coverFid, urlString: nil),
+            maxPixel: MediaDecode.coverMaxPixel,
+            lane: .cover)?.lane == .pin
     }
 
     static func laneName(
@@ -10459,11 +10493,13 @@ enum UITestScenarioCoverBucket {
                     "probe=\(blockProbeCount())"
                         + "/12"))
                 let lane = coverProbe()
+                let pin = coverPinEngaged()
                 out.assertions.append(a(
                     "cover_survives_churn",
                     lane == .cover,
-                    "cover lane",
-                    laneName(lane)))
+                    "cover pool resident",
+                    laneName(lane)
+                        + (pin ? " +pin" : "")))
                 let gone = faceState(
                     "image.item", coverInstance,
                     "hasImage") == nil
@@ -12419,8 +12455,15 @@ enum UITestScenarioAvatarGate {
 // BGFLASH 行。判读面 = 层内内容在位（进程内
 // 渲染读）与层状态；渲染服务器合成帧本身不
 // 在证据面（与 EDT-67/68 既有口径同：可见帧
-// 由真机装机格终判）。节拍前提 = 目标机
-// 120Hz（单帧 8.3ms），校准步当场自证。
+// 由真机装机格终判）。节拍前提 = 采样
+// 120Hz（单帧 8.3ms）：采样器显式申请帧率
+// 范围 + 应用声明高刷支持（Info.plist
+// CADisableMinimumFrameDurationOnPhone）
+// 后由校准步当场自证——呈现面即便 60Hz，
+// 采样 2 倍于呈现、一帧级苍白横跨 ~2 tick
+// 不漏（fix_adjudicate_0994_cells 格一：
+// 旧形未申请未声明、实测钳 60Hz，检出面
+// 与前提揉成一格同红，已分判）。
 
 /// 帧采样器：显示链节拍逐 tick 采样（亮度面 +
 /// 状态面注入），记有效/苍白 tick 与节拍统
@@ -12460,6 +12503,22 @@ final class BgFlashSampler: NSObject {
         let l = CADisplayLink(
             target: self,
             selector: #selector(onTick(_:)))
+        // 帧率显式申请（fix_adjudicate_0994_
+        // cells 格一）：旧形不设帧率范围、应用
+        // Info.plist 亦无 CADisableMinimum-
+        // FrameDurationOnPhone——iPhone 上
+        // DisplayLink 被系统钳在 60Hz（用户确
+        // 认低电量未开、真机实测中位 16.7ms，
+        // 环境压帧排除、归因在配置面）。申请
+        // 120Hz 后采样节拍为 60Hz 呈现面的 2
+        // 倍：一帧级苍白（16.7ms）横跨 ~2
+        // tick、同节拍相位漏检消除。申请只是
+        // 请求，实际节拍以校准步实测中位为准
+        // （premise 分判在校准步，不在此预设）。
+        l.preferredFrameRateRange =
+            CAFrameRateRange(minimum: 80,
+                             maximum: 120,
+                             preferred: 120)
         l.add(to: .main, forMode: .common)
         link = l
     }
@@ -12523,17 +12582,35 @@ final class BgFlashSampler: NSObject {
                       statePale: statePale)
     }
 
+    /// 校准结论（两面分判，fix_adjudicate_
+    /// 0994_cells 格一）：detected = 检出面
+    /// （合成一 tick 缺口被抓——缺口宽度 =
+    /// 一个采样间隔、与绝对节拍无关的构造
+    /// 性自证）；rateOk = 节拍前提（申请
+    /// 120Hz 后的实测中位 ≤10.5ms）。旧形把
+    /// 两面揉成一格布尔：60Hz 环境下检出面
+    /// 本已成立（实测 pale=1）却与前提同红、
+    /// 长得像产品失败——现分开回传、由校准
+    /// 步分立断言（前提未满足记 premise_
+    /// unmet、与 pale 检出严格分开）。
+    struct Calibration {
+        var detected: Bool
+        var rateOk: Bool
+        var info: String
+    }
+
     /// 校准自证（量法负对照）：合成层（底 =
     /// 根背景苍白面、盖 = 深色面）以同一采样
     /// 器本体采样，第 6 tick 采样前摘盖恰一
     /// tick——采样器须记到 ≥1 苍白 tick、有效
-    /// tick ≥10、节拍中位 ≤10.5ms（120Hz 帧
-    /// 8.3ms + 抖动裕量）。抓不到 10ms 级单
-    /// 帧的量法在此判红、不许带病判读。合成
-    /// 层不入窗口（layerPoint 为进程内渲染
-    /// 读、与窗口无关，口径与生产采样同点）。
+    /// tick ≥10（检出面）；节拍中位 ≤10.5ms
+    /// （120Hz 帧 8.3ms + 抖动裕量）为单独的
+    /// 前提面。抓不到单 tick 缺口的量法在此
+    /// 判红、不许带病判读。合成层不入窗口
+    /// （layerPoint 为进程内渲染读、与窗口
+    /// 无关，口径与生产采样同点）。
     static func selfTest(
-        done: @escaping (Bool, String) -> Void) {
+        done: @escaping (Calibration) -> Void) {
         let root = CALayer()
         root.frame = CGRect(x: 0, y: 0,
                             width: 120, height: 120)
@@ -12581,14 +12658,20 @@ final class BgFlashSampler: NSObject {
             deadline: .now() + 0.35) {
             sampler.stop()
             let med = sampler.medianIntervalMs
-            let ok = sampler.paleTicks >= 1
-                && sampler.validTicks >= 10
-                && med > 0 && med <= 10.5
-            done(ok, "ticks=\(sampler.tickCount) "
+            let maxFps = UIScreen.main
+                .maximumFramesPerSecond
+            let info = "ticks=\(sampler.tickCount) "
                 + "valid=\(sampler.validTicks) "
                 + "pale=\(sampler.paleTicks) "
                 + "medianMs="
-                + String(format: "%.1f", med))
+                + String(format: "%.1f", med)
+                + " screenMaxFps=\(maxFps)"
+                + " requested=80-120/120"
+            done(Calibration(
+                detected: sampler.paleTicks >= 1
+                    && sampler.validTicks >= 10,
+                rateOk: med > 0 && med <= 10.5,
+                info: info))
         }
     }
 }
@@ -12885,17 +12968,37 @@ enum UITestScenarioBgFlash {
                     }
                 }
             },
-            // 步 3：采样器校准自证（量法负对照）。
+            // 步 3：采样器校准（量法自证，两面
+            // 分判——fix_adjudicate_0994_cells
+            // 格一）：检出面（合成一 tick 缺口
+            // 必被抓、与节拍无关）与节拍前提
+            // （120Hz 申请后实测中位 ≤10.5ms）
+            // 分立断言。前提未满足时实际值带
+            // premise_unmet 标注：本步红只说明
+            // 本轮无权判 pale=0（环境/配置面），
+            // 不是背景呈现失败、与 pale 检出
+            // （产品面）严格分开。
             UITestStep(
                 kind: "invoke",
                 label: "sampler calibration") {
                 ctx, done in
                 var out = UITestStepOutcome()
-                BgFlashSampler.selfTest { ok, info in
+                BgFlashSampler.selfTest { cal in
                     out.assertions.append(a(
-                        "sampler_calibration", ok,
-                        "one-tick gap caught, "
-                        + "median <=10.5ms", info))
+                        "sampler_detects_gap",
+                        cal.detected,
+                        "one-tick gap caught "
+                        + "(pale>=1, valid>=10)",
+                        cal.info))
+                    out.assertions.append(a(
+                        "sampler_rate_premise",
+                        cal.rateOk,
+                        "120Hz premise: median "
+                        + "<=10.5ms",
+                        (cal.rateOk
+                            ? "premise_met "
+                            : "premise_unmet ")
+                        + cal.info))
                     out.ok = out.assertions
                         .allSatisfy { $0.pass }
                     done(out)
