@@ -20,6 +20,12 @@
 //     断言（上/下过扫 ≥ 对应 inset、旧恰覆规则在此
 //     红）；S10b 常态/视口变高/呼吸峰值三时点四边极
 //     边行列像素不得出现平色带/根底/白（回归守）。
+//  S11 深色全网格渐变插值（fix_web_splash_dark）：
+//     深色场 6×3 网格逐点对深色停点表独立插值（±3/通
+//     道）+ 上下行差 ≥10 的非平色断言——锁「深色画布
+//     真绘出且为原生深色灰阶渐变」，平色垫层托底形态
+//     （art 未绘）在本节必红（S9 深色抽查仅角点单点、
+//     本节补全域判别面）。
 //  S6 减动效即时退出且无动画；S7 ?rescue=1 不挂开屏；
 //  S8 看门狗救援条压覆盖层（elementFromPoint 实证）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值，容差
@@ -397,6 +403,36 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   const expLogo = gradAt(VEC.dark.logo.gradient, 589.5, 1113.5);
   const c = img.px(Math.round(r.logo.cx), Math.round(r.logo.cy));
   ok(`S9 ${name}：深色 logo 中心色`, close3(c, expLogo, 3), `期望 ${expLogo} 实测 ${c}`);
+  await ctx.close();
+}
+
+// ── S11 深色全网格渐变插值（fix_web_splash_dark）────
+// 深色设计意图 = 原生深色矢量渐变 #131315→#29292B
+// （近黑灰阶、非蓝、非常色）：6 列行网格逐点与停点
+// 表独立插值对账（±3/通道），采样点全避 logo/标语
+// 占位带；另断言上下行亮度差 ≥10——平色垫层（#1F1F21
+// 恒定）冒充画布时两条同红。浅色蓝断言不适用于深色
+// （深色无蓝为规格本身，见 fix_web_splash_dark.md）。
+{
+  const vw = 393, vh = 852;
+  const { ctx, page } = await openSplash({ viewport: { width: vw, height: vh }, stubDelay: 60000, colorScheme: 'dark' });
+  await page.waitForTimeout(300);
+  const img = await shot(page, 's11-dark-grid');
+  const tf = sliceTf(vw, vh);
+  let maxD = 0, worst = '';
+  const rowLum = {};
+  for (const fy of [0.02, 0.1, 0.25, 0.6, 0.75, 0.9]) {
+    for (const fx of [0.05, 0.5, 0.95]) {
+      const x = Math.round(vw * fx), y = Math.round(vh * fy);
+      const [cx, cy] = toCanvas(tf, x, y);
+      const exp = gradAt(VEC.dark.background, cx, cy), got = img.px(x, y);
+      const d = Math.max(Math.abs(got[0] - exp[0]), Math.abs(got[1] - exp[1]), Math.abs(got[2] - exp[2]));
+      if (d > maxD) { maxD = d; worst = `(${fx},${fy}) 期望 ${exp} 实测 ${got}`; }
+      if (fx === 0.5) rowLum[fy] = got[0];
+    }
+  }
+  ok('S11 深色背景全网格 = 原生深色渐变插值（±3/通道）', maxD <= 3, `最大偏差 ${maxD} @ ${worst}`);
+  ok('S11 深色背景非平色（上下行差 ≥10）', rowLum[0.02] - rowLum[0.9] >= 10, `顶行 ${rowLum[0.02]} 底行 ${rowLum[0.9]}`);
   await ctx.close();
 }
 
