@@ -88,8 +88,21 @@
   --color-warning: #ff9500;
   --color-success: #34c759;
   --color-purple: #af52de;
-  --color-placeholder: #c7c7cc;
-  --color-placeholder-strong: #c0c0c6;
+  /* 占位符色（fix_web_placeholder_aa，2026-12-01 用户
+     裁定改判）：旧值系 iOS 系统占位符灰同值复刻（值
+     见本线报告）、压浅底仅 1.30–1.68 从未达 AA——用户
+     裁定脱离系统复刻、按可读性定值。浅色 #626267：与
+     --text-secondary 有意同值（AA 地板由最深实效底面
+     根底 #DAE3F0 决定：4.69，其下仅余零裕量薄片；占
+     位与已输入正文 --text-main 的层级差仍达数量级，
+     占位语义由空态位置与随输入消失承载，不靠色差）。
+     strong #55555a 为其加深一档（唯一消费面 .export-
+     chevron 字形）。深色覆盖在下方 dark 块：#8e8e93
+     （弱于深色次级 #98989d 保层级、压深底 4.98–6.44
+     达 AA；旧浅色值无深色覆盖时压深底 9.6–12.5、反
+     压次级文字成层级倒置）/ strong #aeaeb2。 */
+  --color-placeholder: #626267;
+  --color-placeholder-strong: #55555a;
   --color-icon-muted: #8A9BB0;
   --color-white: #fff;
   --color-black: #000;
@@ -274,6 +287,11 @@
     --glass-label-color: #d1d1d6;
     --glass-label-accent: #72b7ff;
     --glass-focus-ring: #72b7ff;
+    /* 占位符深色值（fix_web_placeholder_aa）：弱于深
+       色次级 #98989d 保层级、压深底全 ≥4.5；strong
+       于深色为提亮一档（与浅色加深方向镜像）。 */
+    --color-placeholder: #8e8e93;
+    --color-placeholder-strong: #aeaeb2;
     --editor-column-switch-off-bg: #48484a;
     --glass-border: var(--glass-content-border);
     --glass-saturate: 1.35;
