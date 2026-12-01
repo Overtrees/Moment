@@ -350,6 +350,15 @@ enum BgExtendGeometry {
 /// 「已加载」布尔再分叉（旧 started 即此病）。
 struct ImageLoadGate {
     private var current: ImageSourceKey?
+    /// 内容变更武装（feat_media_scheduling_
+    /// 4dim）：同键字节已变（失效通道广播到
+    /// 本 loader）时，下一次同键呈报不再
+    /// .skip、改判 .reload 一次——键控闸门本
+    /// 只认键身份，内容世代由本武装位补齐：
+    /// 呈现面只消费带世代的真值（同 fid 换字
+    /// 节后已挂载面靠重进收敛的旧形态在此收
+    /// 口）。武装只对已呈键有意义、无键恒空转。
+    private var armedReload = false
 
     /// 当前键（loader 发布时据此做代际守卫：
     /// 旧键的在途加载回主线程时若键已变，弃其
@@ -365,9 +374,24 @@ struct ImageLoadGate {
             current = key
             return .start
         }
-        if cur == key { return .skip }
+        if cur == key {
+            if armedReload {
+                armedReload = false
+                return .reload
+            }
+            return .skip
+        }
+        armedReload = false
         current = key
         return .reload
+    }
+
+    /// 内容变更武装单点（MediaDecode 失效广
+    /// 播的 loader 侧落点）：已呈键在位才武
+    /// 装；下一次同键 offer 判 .reload（执行
+    /// 侧保留旧图至新图就绪的换图语义不变）。
+    mutating func forceReload() {
+        if current != nil { armedReload = true }
     }
 
     /// 失败重试复位（audit_perf_data_20261130

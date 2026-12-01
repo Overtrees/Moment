@@ -5684,6 +5684,7 @@ want = {
     "card_edit_chrome_gallery",
     "avatar_longpress_gate",
     "settings_surface_roundtrip",
+    "media_content_convergence",
     "math_render_roundtrip",
     "math_capture_probe",
     "bg_transition_flash",
@@ -17654,8 +17655,17 @@ if not ("DispatchSemaphore(value: 4)" in pf
         and "attachmentData(fid)" in pf
         and "isSvgData(data)" in pf):
     problems.append("IT134-5 prefetch parallel")
-if not ("MediaThumbStore.remove(fid: fileId)"
-        in prime
+# IT134-6 改判（feat_media_scheduling_4dim，
+# 判据不降留账）：同 id 重写失效自 prime 体内
+# 收敛 MediaDecode.invalidate 单点——判据改
+# 指 prime 经 invalidate + invalidate 段内派
+# 生盘摘除 + 全文件摘除调用恰一（与 [207]
+# INV-1 同口径）。
+inv207 = seg(mdec, "static func invalidate(fid:",
+             "static func invalidateAllMedia")
+if not ("invalidate(fid: fileId)" in prime
+        and "MediaThumbStore.remove(fid: fid)"
+        in inv207
         and mdec.count("MediaThumbStore.remove(")
         == 1):
     problems.append("IT134-6 prime invalidation")
@@ -23589,10 +23599,19 @@ ev = md.find("static func evictAllDecoded()")
 chk("evict_clears_pin",
     ev >= 0 and "pinImages.removeAll"
     in md[ev:ev + 700])
+# prime_pin_remove 改判（feat_media_
+# scheduling_4dim，判据不降留账）：prime 的
+# 同 id 驻留摘除收敛 MediaDecode.invalidate
+# 单点——判据改指 prime 经 invalidate +
+# invalidate 段内 pinRemove 在位（双桶键，
+# 与 [207] INV-2 同口径）。
 pr = md.find("static func prime(")
+iv207 = md.find("static func invalidate(fid:")
 chk("prime_pin_remove",
-    pr >= 0 and "pinRemove(cacheKey:"
-    in md[pr:pr + 900])
+    pr >= 0 and "invalidate(fid: fileId)"
+    in md[pr:pr + 900]
+    and iv207 >= 0 and "pinRemove(cacheKey:"
+    in md[iv207:iv207 + 3000])
 chk("memory_warning",
     md.count("didReceiveMemoryWarning"
              "Notification") == 1)
@@ -24450,7 +24469,17 @@ if "laneCache(lane: lane)" not in pbody \
 qi = mdec.find("static func prime(")
 qend = mdec.find("\n    static func", qi + 10)
 qbody = mdec[qi:qend] if qi >= 0 else ""
-if "coverCache.removeObject" not in qbody:
+# prime cover 改判（feat_media_scheduling_
+# 4dim，判据不降留账）：封面池失效自 prime
+# 体内收敛 MediaDecode.invalidate 单点——
+# 判据改指 prime 经 invalidate + invalidate
+# 段内封面池摘除在位（与 [207] INV-2 同口
+# 径）。
+ivq = mdec.find("static func invalidate(fid:")
+ivend = mdec.find("\n    static func", ivq + 10)
+ivbody = mdec[ivq:ivend] if ivq >= 0 else ""
+if "invalidate(fid: fileId)" not in qbody \
+   or "coverCache.removeObject" not in ivbody:
     problems.append("prime cover invalidation")
 ei = mdec.find("static func evictAllDecoded(")
 eend = mdec.find("\n    static func", ei + 10)
@@ -25463,5 +25492,169 @@ else
   bad "MS205 媒体调度契约锁漂移（见上 MS205 行）"
 fi
 
+echo "[207] 媒体调度四维保障锁（feat_media_scheduling_4dim，用户 2026-12-01 17:36/17:37 裁：调度根治同时保障实时性/准确性/完整性/可靠性；头号验收例 = 笔记内图片更新或删除后呈现面仍显旧图）：门一审计（变更×呈现面收敛矩阵，见报告）证四缺口——prime 只摘块桶一桶（全尺寸/背景原图两桶残留旧解码、同 fid 换字节后图片页与背景呈旧图）、已挂载面无收敛路径（键不变则闸门恒 skip、loader 永不重探）、落存点无世代守卫（失效前读入的在飞旧解码可回填覆新真值）、整库替换两漏斗对媒体层零失效（新库同 fid 异字节全域串图）+ 定删回收只摘派生盘与注册表（内存解码层未摘）。根治收敛调度单点 = MediaDecode 立单一失效通道（invalidate(fid:) 全层摘除 + 世代推进 + IMG invalidate 记行 + 通知广播；invalidateAllMedia 整库整层作废）+ 内容世代令牌（五落存点入场捕获/落存校验）+ ImageLoader 订阅广播以闸门 forceReload 同键重载收敛 + 三漏斗接线（prime 内部化/commitStagedImport 与 bridgeRestoreFromSnapshot 在 importBackup 成功后、removeMemoWithReclaim 回收 id 集）。实跑锚 = 场景 media_content_convergence（同 fid 换字节编辑不关红→蓝/换 fid 黄/删块封面跟随绿/定删后探针全 miss+派生盘全无）。组号 [207]（合流序接 [205] 后、为 0.9.98 组版第七件；[203][204][206] 在并行线、总判清单随合流对账）"
+# MD207 机制锁（一般不变量判据：变更经单一失效通道
+# 即时广播、各呈现面只消费带世代的真值；负对照见报告
+# §五：摘导入失效/摘 image 落存守卫/摘 loader 订阅/
+# 失效漏一桶任一 → 对应锁恰红）：
+MD207OUT=$(python3 - "$MDEC" "$LIBRARY" "$IMGCORE" "$DCOV" "$UITEST" . <<'PYEOF'
+import sys, glob, os
+md = open(sys.argv[1]).read()
+lib = open(sys.argv[2]).read()
+il = open(sys.argv[3]).read()
+dc = open(sys.argv[4]).read()
+ut = open(sys.argv[5]).read()
+appdir = sys.argv[6]
+bad = []
+def chk(name, cond, detail=""):
+    print(("MD207 OK " if cond else "MD207 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+# INV-1 单一失效通道：invalidate 定义恰一、prime
+# 体内只经 invalidate（不再手摘各层）、派生盘与
+# 背景派生摘除的调用面收敛（消费面零私自失效）。
+prime = seg(md, "static func prime(", span=1500)
+chk("channel_single",
+    md.count("static func invalidate(fid:") == 1
+    and "invalidate(fid: fileId)" in prime
+    and "coverCache.removeObject" not in prime
+    and "MediaThumbStore.remove" not in prime)
+thumb_files = sorted(os.path.basename(p)
+    for p in glob.glob(os.path.join(appdir, "*.swift"))
+    if "MediaThumbStore.remove(fid:" in open(p).read())
+chk("channel_thumb_census",
+    thumb_files == ["MomentLibrary.swift",
+                    "MomentMediaDecode.swift"]
+    and lib.count("MediaThumbStore.remove(fid:") == 1
+    and md.count("MediaThumbStore.remove(fid:") == 1,
+    ",".join(thumb_files))
+bgv_files = sorted(os.path.basename(p)
+    for p in glob.glob(os.path.join(appdir, "*.swift"))
+    if "removeBgVisual(for:" in open(p).read())
+chk("channel_bgvisual_census",
+    bgv_files == ["MomentMediaDecode.swift"]
+    and md.count("removeBgVisual(for:") == 1,
+    ",".join(bgv_files))
+# INV-2 失效桶完备：invalidate 段内全桶/双 pin 键/
+# 背景派生/封面池/派生盘/世代/广播/记行全在位。
+inv = seg(md, "static func invalidate(fid:",
+          end="static func invalidateAllMedia")
+chk("invalidate_buckets",
+    "maxPixel: nil" in inv
+    and "maxPixel: blockMaxPixel" in inv
+    and "maxPixel: backgroundMaxPixel" in inv
+    and "maxPixel: coverMaxPixel" in inv
+    and inv.count("pinRemove(cacheKey:") >= 2
+    and "removeBgVisual(for: key)" in inv
+    and "coverCache.removeObject" in inv
+    and "MediaThumbStore.remove(fid: fid)" in inv
+    and "bumpFidGeneration(fid)" in inv
+    and "contentChangedNotification" in inv
+    and "IMG invalidate fid=" in inv)
+# INV-3 整库失效：本体整层作废全在位 + 两漏斗在
+# importBackup 成功后接线（调用点恰二）。
+inva = seg(md, "static func invalidateAllMedia(",
+           end="/// 选图回程预热")
+chk("invalidate_all_body",
+    "cache.removeAllObjects()" in inva
+    and "coverCache.removeAllObjects()" in inva
+    and "bgCache.removeAllObjects()" in inva
+    and "extCache.removeAllObjects()" in inva
+    and "avatarCache.removeAllObjects()" in inva
+    and "pinImages.removeAll()" in inva
+    and "MediaThumbStore.removeAll()" in inva
+    and "globalGeneration += 1" in inva
+    and "IMG invalidate all reason=" in inva
+    and "contentChangedNotification" in inva)
+imp = seg(lib, "func commitStagedImport()",
+          end="func commitStagedImportAsync")
+rst = seg(lib, "func bridgeRestoreFromSnapshot(",
+          span=4500)
+chk("invalidate_all_wiring",
+    lib.count("MediaDecode.invalidateAllMedia(") == 2
+    and "invalidateAllMedia" in imp
+    and imp.find("importBackup")
+        < imp.find("invalidateAllMedia")
+    and "invalidateAllMedia" in rst
+    and rst.find("importBackup")
+        < rst.find("invalidateAllMedia"))
+# INV-4 落存世代守卫：五落存点入场捕获 + 落存校
+# 验全在位（image 落存校验须先于池写点）。
+imgf = seg(md, "static func image(for key",
+           end="static func cachedImage")
+chk("guard_image",
+    "generationToken(for: key)" in imgf
+    and "generationIsCurrent(token, for: key)" in imgf
+    and imgf.find("generationIsCurrent")
+        < imgf.find("cache.setObject"))
+dsk = seg(md, "static func diskImage(",
+          end="── 头像调度")
+chk("guard_disk",
+    "generationToken(for: key)" in dsk
+    and "generationIsCurrent(token, for: key)" in dsk)
+sto = seg(md, "static func store(_ img",
+          end="static func diskImage(")
+chk("guard_store",
+    "token: GenerationToken" in sto
+    and "generationIsCurrent(token, for: key)" in sto)
+bgv = seg(md, "static func bgVisual(for key",
+          end="static func removeBgVisual")
+chk("guard_bgvisual",
+    "generationToken(for: key)" in bgv
+    and "generationIsCurrent(token, for: key)" in bgv)
+ext = seg(md, "static func extendStrips(",
+          end="高斯模糊单点")
+chk("guard_extstrips",
+    "generationToken(for: key)" in ext
+    and "generationIsCurrent(token, for: key)" in ext)
+# INV-5 呈现面收敛：闸门 forceReload 武装 + loader
+# 订阅广播并以存档参数同键重演。
+ldr = seg(md, "final class ImageLoader",
+          end="final class BgVisualLoader")
+chk("loader_convergence",
+    "mutating func forceReload()" in il
+    and "armedReload" in il
+    and "contentChangedNotification" in ldr
+    and "addObserver" in ldr
+    and "gate.forceReload()" in ldr
+    and "lastLibrary = library" in ldr
+    and "removeObserver" in ldr)
+# INV-6 删除侧接线：定删回收收口段内经失效单点同
+# 摘内存解码层（与派生盘摘除并列）。
+rec = seg(lib, "func removeMemoWithReclaim",
+          span=3200)
+chk("reclaim_wiring",
+    "MediaDecode.invalidate(fid: fid)" in rec
+    and "MediaThumbStore.remove(fid: fid)" in rec)
+# INV-7 诊断锚与实跑锚：DC181 登记 IMG invalidate
+# + 场景目录与关键断言名在位。
+chk("diag_and_scenario_anchor",
+    '"IMG invalidate"' in dc
+    and 'name: "media_content_convergence"' in ut
+    and "UITestScenarioMediaConvergence" in ut
+    and "samefid_tone_blue" in ut
+    and "purge_probes_miss" in ut)
+print("MD207 BAD " + ",".join(bad) if bad
+      else "MD207 ALL OK")
+sys.exit(1 if bad else 0)
+PYEOF
+)
+MD207CODE=$?
+printf '%s\n' "$MD207OUT"
+if [ "$MD207CODE" = 0 ]; then
+  ok "MD207 媒体四维保障锁全过（单一失效通道/桶完备/整库失效接线/五落存世代守卫/loader 收敛/回收接线/诊断与场景锚）"
+else
+  bad "MD207 媒体四维保障锁漂移（见上 MD207 行）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][202][205])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][202][205][207])"; else echo "FAIL"; exit 1; fi
