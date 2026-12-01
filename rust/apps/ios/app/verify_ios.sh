@@ -25035,3 +25035,118 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][201])"; else echo "FAIL"; exit 1; fi
+echo "[204] 天气位置名按语言覆盖（fix_native_weather_lang_coverage：双端语言传递 G-5 已接通且映射与和风官方取值域逐值吻合，缺口在覆盖与一处在飞污染面——① qweatherLang 映射表值此前无锁（WI140-4 只数喂参点位），错值可全绿过门；② 缓存读端 lang 守卫未锁；③ WEATHER fetched 记行无 lang 字段，判读/活验无从对账每趟取数实际所用提供方语言；④ 无活验场景（G-5 报告 §7 留账未跑真实取数）；⑤ fetch 在飞窗内语言切换时旧语言结果会按完成时语言写缓存/置值/打点（writeCache 戳与数据语言分家、被读端守卫误认）。根治 = 语言世代守卫（与 key 世代 W-T1 同型：LangStore.code 变更自增、fetch 入口捕获、两落盘块与两置值点同验、作废经 refreshPending 续跑重拉）+ fetched 双行加 lang= 字段 + 桥景 weather_lang_roundtrip 活验（切语言→刷新→lang 证据断言 + 脚本形态分档）+ 本组锁。组号 [204]：0.9.98 组版序第四（[201] 区级/[202] 过渡闪/[203] 种子覆盖），合流时 ALL PASS 清单并 [197]–[203] 一并对齐）"
+# WL204-1：原生 qweatherLang 映射表值（四显
+#   式臂 + default zh 兜 zh-CN）与规范表全等。
+# WL204-2：Web qweather_lang 表值与原生恒等
+#   （双端同表对账，含 _ 臂 zh）。
+# WL204-3：缓存语言绑定——原生 readCache 读
+#   端 lang 等式守卫 + 语言世代机制在位
+#   （订阅自增/落盘置值四点同验）；Web
+#   cached() lang 守卫 + cache_set 写 lang。
+# WL204-4：WEATHER fetched 双行 lang= 字段
+#   （全文件恰二）+ DC181 WEATHER fetched
+#   锚在位。
+# WL204-5：活验景 weather_lang_roundtrip 注
+#   册/分发/参数校验/自持期望表齐 + lang 证
+#   据断言与 language_left_changed 红标在位。
+WL204OUT=$(python3 - "$WEATHER" "$BSCEN" "$DCOV" ../../web/src/weather.rs <<'PYEOF'
+import sys, re
+weather = open(sys.argv[1], encoding="utf-8").read()
+bscen = open(sys.argv[2], encoding="utf-8").read()
+dcov = open(sys.argv[3], encoding="utf-8").read()
+rust = open(sys.argv[4], encoding="utf-8").read()
+problems = []
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "{":
+            depth += 1
+        elif text[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+def flat(s):
+    return re.sub(r"\s+", "", s)
+
+CANON = {"zh-TW": "zh-hant", "en-US": "en",
+         "ja-JP": "ja", "ko-KR": "ko"}
+
+ql = seg(weather, "func qweatherLang")
+sw = dict(re.findall(
+    r'case "([a-z]{2}-[A-Z]{2})": return "([a-z-]+)"',
+    ql))
+if sw != CANON or 'default: return "zh"' not in ql:
+    problems.append("WL204-1 swift qweatherLang table mismatch")
+
+qr = seg(rust, "fn qweather_lang")
+rs = dict(re.findall(
+    r'"([a-z]{2}-[A-Z]{2})" => "([a-z-]+)"', qr))
+if rs != CANON or '_ => "zh"' not in qr:
+    problems.append("WL204-2 rust qweather_lang table mismatch")
+if sw != rs:
+    problems.append("WL204-2 lang tables diverge")
+
+rc = flat(seg(weather, "func readCache"))
+if '(obj["lang"]as?String)==LangStore.shared.code' not in rc:
+    problems.append("WL204-3 readCache lang guard missing")
+if "LangStore.shared.$code" not in weather \
+        or "langGeneration += 1" not in weather:
+    problems.append("WL204-3 lang generation feed missing")
+if weather.count("langGen == self.langGeneration") < 4:
+    problems.append("WL204-3 langGen landing guards < 4")
+wc = seg(rust, "pub fn cached")
+if '.get("lang")' not in wc or "current()" not in wc:
+    problems.append("WL204-3 web cached lang guard missing")
+cs = seg(rust, "fn cache_set")
+if '"lang": crate::i18n::current()' not in cs:
+    problems.append("WL204-3 web cache_set lang write missing")
+
+if weather.count('" lang=\\(Self.qweatherLang())"') != 2:
+    problems.append("WL204-4 fetched lang field != 2")
+if dcov.count('"WEATHER fetched"') != 1:
+    problems.append("WL204-4 DC181 WEATHER fetched anchor drift")
+
+if 'id: "weather_lang_roundtrip"' not in bscen:
+    problems.append("WL204-5 scenario descriptor missing")
+if 'case "weather_lang_roundtrip":' not in bscen:
+    problems.append("WL204-5 scenario dispatch missing")
+if 'desc.id == "weather_lang_roundtrip"' not in bscen:
+    problems.append("WL204-5 param validation missing")
+scen = seg(bscen, "func weatherLangRoundtripSteps")
+exp = seg(bscen, "func expectedQWeatherLang")
+esw = dict(re.findall(
+    r'case "([a-z]{2}-[A-Z]{2})": return "([a-z-]+)"',
+    exp))
+if esw != CANON or 'default: return "zh"' not in exp:
+    problems.append("WL204-5 scenario expectation table mismatch")
+for needle in ['"fetched_lang_"', '"city_form_"',
+               '"city_present"',
+               '"language_left_changed"',
+               "refreshIfNeeded()"]:
+    if needle not in scen:
+        problems.append("WL204-5 scenario segment missing: "
+                        + needle)
+
+if problems:
+    print("WL204 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("WL204 OK")
+PYEOF
+)
+if [ "$WL204OUT" = "WL204 OK" ]; then
+  ok "WL204-1..5 双端 lang 映射表值恒等 + 缓存读端语言守卫/语言世代 + fetched lang 记行 + 活验景注册与证据断言"
+else
+  bad "WL204 天气位置名语言覆盖漂移：$WL204OUT"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][201][204])"; else echo "FAIL"; exit 1; fi
