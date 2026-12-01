@@ -164,13 +164,18 @@ EditorModel pin 会话集在 init 一次登记、会话中 fid 集变化（加�
 - **UT210-1（(a) 待呈现收起）**：源码锁——`undoToastPendingId` 的记录/清理点齐备、`commitPendingDeletion` 与 `restorePendingDeletion` 均经 `dismissUndoToast(ifTargeting:)` 收起、无残留 `undoToastId == id` 裸判据。负对照：任一调用点退回裸判据 → 恰红。
 - **UT210-2（(b) 静默通道）**：`removeSilently` 本体零 `presentUndoToast` 调用、且内部四调用点（sweepFixtures / 场景 sweep / cleanupFixture / purgeStep）均走 removeSilently、无 softRemove 残留；用户通道五点 softRemove 在位。负对照：任一内部点退回 softRemove → 恰红。
 
-既有锁零回退基线（0.9.99）：verify 1131 ✓（组 [65]–[209]）、cargo 324 passed；本批后 verify 应为 1131 + [210] 新增项、cargo 不变。
+既有锁零回退基线（0.9.99）：verify 1131 ✓（组 [65]–[209]）、cargo 324 passed；本批实跑：verify **1132 ✓ / 0 ✗**（组 [65]–[210]，CV210 九项子检全 OK）、cargo **324 passed / 22 套件 / 0 failed**——零回退对账成立。
 
-## 八、冒烟、出包与判读（落码后回填）
+负对照实证（落码期、本机副本变异）：摘行视图 @ObservedObject → rowview_observe 恰红；摘签名封面分量 → signature_cover_key 恰红；sweepFixtures 退回 softRemove → internal_sites_silent 恰红；commit 判据退回裸形态 → retract_single_point 恰红；removeSilently 掺 presentUndoToast → silent_channel_purity 恰红；恢复后全绿。
 
-- tree 全量冒烟（先 `cargo clean -p moment-web`）：待回填。
-- 改动 Swift 文件 build-app2.sh 原参数 primary 真编译：待回填。
-- 出包：Moment-0.9.100.ipa（build 127），前台分片拉回 + 全文件 md5 对远端：待回填。
+冒烟期等强改判四锁（均为本批重构/版本引发的普查计数漂移、机制逐点核对守恒，沿革注已入 verify 本体）：设置页版本串 0.9.99→0.9.100（版本三处一致）；DC120-2 耐久落点 5→6（落盘落点随登记核心迁入 stagePendingDeletion 守恒 + 静默通道 staged 落点新增）；SD141-6 段内 flushNow 2→3（段界现跨登记核心与静默入口，用户两落点守恒）；RB151-1 登记锁改指登记核心段（登记形态逐字不变）；OR206-5 夹具扫标记 softRemove(item)→removeSilently(item)（定删漏斗标记不变）。
+
+## 八、冒烟、出包与判读
+
+- 改动 Swift 文件 build-app2.sh 原参数 primary 真编译（本机 ~/ios-native 工具链）：MomentHome / MomentLibrary / MomentLaunch / MomentBridgeScenarios / MomentBridgeUITest / MomentSettings 六文件**零 error**。
+- tree 全量冒烟（Moment-release-09100 硬链接克隆 @ abbd4aca，先 `cargo clean -p moment-web`）：首轮 cargo 一测红——定级为**环境非产品**：`avatar_tests::bomb_package_imports_via_staging` panic 明文 `StorageFull (code 28)`，tree /data 仅剩 1.2G（95%）；按既有口径清理可再生内容（删 0.9.98 旧构建 target /data/home/rel0998-target 2.1G，源码/克隆/钥匙串未动）→ 3.1G，该测单跑即过。二轮冒烟 cargo 全过、FFI 重建、ipa 构建成（14,095,452 B），verify 仅剩 OR206-5 标记一红（上节改判）；改判后 verify 单独重跑 **ALL PASS（1132 ✓、组 [65]–[210]）**，cargo 全量对账另跑实数 324/22/0。二轮与终验间产品源码差异 = 零（两提交间 diff 仅 verify_ios.sh）。
+- 出包：Moment-0.9.100.ipa（0.9.100 / build 127）= **14,095,452 B、md5 ffb030479a7f2a496ff4026fe282b064**，前台分片拉回、本地 md5 与远端逐字一致，落盘 `~/workspace/your_files/Moment-0.9.100.ipa`。
+- 推 main：abbd4aca（e00809d4 落码 + abbd4aca 版本/改判），远端 main 哈希经 ls-remote 核对与本地 HEAD 逐字一致。
 - 判读清单（终判，缺一格即未收官）：
   1. 主线桥跑 `media_content_convergence` **全 11 步一次判完**全绿（第 6 步 cover_newfid register gd + tone ffff00；第 10 步删块后封面顺位跟随；第 11 步定删后全 miss）。
   2. 矩阵销账表逐格：S4/S8 缺口格经场景对应步 + [210] 机制锁双证销账；S4 网格形态登记格以 [210]-2 代码锁销账（真机宽屏手验留用户格）；其余在位格沿既有实证。
