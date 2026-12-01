@@ -246,13 +246,22 @@ enum MediaDecode {
         }
         pinLock.unlock()
         for k in keys {
-            // 收编源 = 块桶所属池（lane 路由单
-            // 点）：旧形态直读共享池变量——lane
-            // 改判前块解码实际落封面池，此读恒
-            // 落空、收编从未发生（格二定罪面
-            // 之一）。
+            // 收编源 = 两池按 standard 优先序
+            // （lane 路由单点）：旧形态直读共享
+            // 池变量——lane 改判前块解码实际落
+            // 封面池，此读恒落空、收编从未发生
+            // （格二定罪面之一）；现 standard
+            // 单点字面保留（AJ194-2 锁面），扩
+            // cover 池兜底——驻留键不含 lane、
+            // 同 fid 同桶（双桶同值 2048）的既
+            // 有解码可能由封面面产出落封面池
+            // （首页封面驻留登记 fix_create_
+            // transition_flicker 后为常态），收
+            // 编只问同键图在否、不问产出面。
             if let img = laneCache(lane: .standard)
-                .object(forKey: k) {
+                .object(forKey: k)
+                ?? laneCache(lane: .cover)
+                    .object(forKey: k) {
                 let cost = Int(img.size.width
                     * img.size.height
                     * img.scale * img.scale * 4)
@@ -290,6 +299,67 @@ enum MediaDecode {
         DiagLog.shared.log(.info,
             "IMG pin end held=\(held) "
             + "costMB=\(mb)")
+    }
+
+    /// 首页呈现封面驻留属主（fix_create_
+    /// transition_flicker）：呈现集封面以本
+    /// 令牌常驻登记——首页是根视图、其呈现
+    /// 集即长期兴趣，与编辑器会话令牌并存
+    /// （同键多属主语义不变、最后属主注销
+    /// 才摘驻留图）。
+    private static let homePinOwner =
+        NSObject()
+    /// 现行首页呈现封面集（有序去重、与上
+    /// 次比对后才动登记）：只在主线程读写
+    /// （唯一调用面 = ListView 呈现行集对
+    /// 账，入口自带主线程收敛）。
+    private static var homePinFids: [String] = []
+
+    /// 首页呈现封面驻留更新（fix_create_
+    /// transition_flicker）：呈现行集对账单
+    /// 点（ListView.syncRowRegistry）在集变
+    /// 时把呈现图卡的封面 fid 集呈来——集未
+    /// 变恒空转；集变则旧登记整集注销、新集
+    /// 登记 + 预热（与编辑器会话同序 begin →
+    /// prefetch，prefetch 收口 pinSettle 保
+    /// 证面加载挂等有界）。驻留使封面面在任
+    /// 何重挂载（转场窗内细胞重挂、返回重
+    /// 挂）恒探针先行命中同步直达（via=
+    /// pin），不再押解码池的尽力驻留——
+    /// NSCache 逐出无声（每 32 次才记一行）
+    /// 且真机实证同 fid 封面屡次 via=disk
+    /// 异步呈图（0.9.97 用户实报新建过渡闪
+    /// 的呈图断点）。URL 封面不入：驻留键由
+    /// fid 构成、预热以附件字节为源，远端
+    /// 面无本地解析路、维持呈现层自有异步
+    /// 路（与编辑器预取同口径）。
+    static func updateHomeCoverPins(
+        fids: [String], library: Library) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async {
+                updateHomeCoverPins(
+                    fids: fids, library: library)
+            }
+            return
+        }
+        var seen = Set<String>()
+        let ordered = fids.filter {
+            seen.insert($0).inserted
+        }
+        guard ordered != homePinFids else { return }
+        let token = ObjectIdentifier(homePinOwner)
+        if !homePinFids.isEmpty {
+            pinSessionEnd(token: token)
+        }
+        homePinFids = ordered
+        DiagLog.shared.log(.info,
+            "IMG homepin set n=\(ordered.count)")
+        if !ordered.isEmpty {
+            pinSessionBegin(token: token,
+                            fileIds: ordered)
+            prefetch(fileIds: ordered,
+                     library: library)
+        }
     }
 
     /// 解析回填（解码/磁盘/光栅三汇合点共用）：
