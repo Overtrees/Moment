@@ -67,7 +67,7 @@
   8. **IL198-1 删键（非基准包）**：ko-KR 删 `settings.font_size` → IL198-1 保持绿（按设计：跨包键集恒等由既有 [9] 首检管辖——五语键集合一致、任一包缺键即红，非 [198] 判据面；与门二分工一致）。
   9. **IL198-1 表外键引用**：MomentTextSize.swift 加 `Lang.t("negctl.fake_key")` → 红（swift-missing:negctl.fake_key）。
   变异扰动的两 Swift 文件（MomentTextSize.swift / MomentBridgeUITest.swift）恢复后以 build-app2.sh 各自 primary 编译块原参数重跑真类型检：均 exit=0、error 计数 0；抽段 harness 在全恢复状态复跑四锁全绿。
-- **收尾提交**：主提交 `COMMIT_HASH_PLACEHOLDER`（代码 + 报告初版一次性入库，本补记随其后一笔 docs 提交入账）；**全量 verify 过门留待 0.9.97 tree 冒烟**（本机在 [116] 汇总门提前收口、[197]/[198] 以抽段 harness 验毕，口径同门五首条）。
+- **收尾提交**：主提交 `fdf87782`（代码 + 报告初版一次性入库，本补记随其后一笔 docs 提交入账）；**全量 verify 过门留待 0.9.97 tree 冒烟**（本机在 [116] 汇总门提前收口、[197]/[198] 以抽段 harness 验毕，口径同门五首条）。
 - **cargo**：本线零 Rust 改动，312 基线不变（构造性结论，未重跑）。
 - 五语文案零改动，516 键对账未破（[9] + 深检 + [198] 三重在位）。
 
