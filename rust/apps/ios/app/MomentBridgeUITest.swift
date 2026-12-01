@@ -4182,6 +4182,20 @@ enum UITestScenarioMathRender {
             }
             let pid = block.id
             ctx.store["mr.plain"] = pid
+            // 冷态前提密封（fix_adjudicate_
+            // 0993_cells 格一）：本步末尾的
+            // x_queued/x_ready/x_attach 三断言
+            // 锁的是成像链事件（入队→收口→换
+            // 入），而 store 记行每键每进程恰
+            // 一次——同进程此前任一渲染已令
+            // 'x' 暖缓存时 done 后构建直中、
+            // 三事件永不发生（终态行面断言仍
+            // 绿、产品无罪，0.9.93 装机实证）。
+            // 步首摘 'x' 全部落定条目，本步的
+            // 链事件由本步动作必然重新产生，
+            // 暖/冷两态下断言口径恒等。
+            MathImageStore.shared
+                .evictAllForTex("x")
             row.actions["beginMdEdit"]?(nil)
             waitRow(ctx, pid, "branch", "editing",
                     timeoutMs: branchSettleMs) {
@@ -5382,8 +5396,97 @@ enum UITestScenarioUndoRedo {
             phantomStep(),
             viewSyncStep(),
             clampStep(),
+            revokeDeleteStep(),
             UITestShared.closeStep(),
         ]
+    }
+
+    /// 聚焦 G3（fix_adjudicate_0993_cells 附
+    /// 带格，FR191 装机判读补格）：待投递聚
+    /// 焦请求的目标块被删 → 请求在删除同点
+    /// 撤销（focus 判读为空 + 撤销记行
+    /// via=delete）；删他块时请求不动（目标
+    /// 限定负对照）。置下与两次删除同在一步
+    /// 的同步段内完成——消费面（视图更新
+    /// 轮）无从介入，删时请求必然仍待投递、
+    /// 判读无时序偶合；判读全走模型直读 +
+    /// Diag 步窗，不经注册面中介。目标取现
+    /// 行块序末两段（动态选取、不与夹具文
+    /// 本耦合，前步对块集的增删不影响本格
+    /// 前提）。
+    static func revokeDeleteStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "focus G3: delete revokes "
+                + "pending request") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx) else {
+                out.ok = false
+                out.note = "no seated fixture editor"
+                done(out)
+                return
+            }
+            let paras = ed.blocks.filter {
+                $0.type == "paragraph"
+            }
+            guard paras.count >= 2 else {
+                out.ok = false
+                out.note = "g3 needs >= 2 paragraphs"
+                done(out)
+                return
+            }
+            let target = paras[paras.count - 2]
+            let other = paras[paras.count - 1]
+            // 置下待投递请求（与 requestFocus
+            // 同面同序：pending 两值后置
+            // focusBlockId 收口）。
+            ed.pendingCaretOffset = 0
+            ed.pendingSelectionLength = 0
+            ed.focusBlockId = target.id
+            // 负对照：删他块——目标限定撤销不
+            // 得误伤指向 target 的请求。
+            ed.deleteBlock(other)
+            out.assertions.append(a(
+                "g3_other_delete_keeps_request",
+                ed.focusBlockId == target.id
+                    && ed.pendingCaretOffset != nil,
+                "request stays on target",
+                "focus="
+                    + "\(ed.focusBlockId ?? "nil")"))
+            // 正格：删目标块——删除同点撤销、
+            // focus 判读为空。
+            ed.deleteBlock(target)
+            let caretText = ed.pendingCaretOffset
+                .map(String.init) ?? "nil"
+            out.assertions.append(a(
+                "g3_focus_cleared",
+                ed.focusBlockId == nil
+                    && ed.pendingCaretOffset == nil,
+                "focus nil + caret nil",
+                "focus="
+                    + "\(ed.focusBlockId ?? "nil")"
+                    + " caret=" + caretText))
+            out.assertions.append(a(
+                "g3_target_removed",
+                !ed.blocks.contains {
+                    $0.id == target.id
+                },
+                "target block gone", "present"))
+            ctx.waitDiag(
+                pattern: "EDIT focus revoke "
+                    + "\(target.id) via=delete",
+                timeoutMs: 3000) { lines in
+                out.assertions.append(a(
+                    "g3_revoke_logged",
+                    !lines.isEmpty,
+                    "EDIT focus revoke via=delete x1",
+                    lines.first?.text ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
     }
 
     /// 空栈基线：开编即 canUndo/canRedo 皆假
@@ -10072,13 +10175,17 @@ enum UITestScenarioCoverBucket {
         "cover:" + coverFid
     }
 
-    /// 封面桶探针（呈现层同点、池身份判读）。
+    /// 封面桶探针（呈现层同点、池身份判读；
+    /// lane 显式 .cover——格二改判后池归属由
+    /// lane 声明、桶值不再分池，缺省
+    /// .standard 会读错池）。
     static func coverProbe()
         -> MediaDecode.ProbeLane? {
         MediaDecode.probeImage(
             for: ImageSourceKey(
                 fileId: coverFid, urlString: nil),
-            maxPixel: MediaDecode.coverMaxPixel)?
+            maxPixel: MediaDecode.coverMaxPixel,
+            lane: .cover)?
             .lane
     }
 

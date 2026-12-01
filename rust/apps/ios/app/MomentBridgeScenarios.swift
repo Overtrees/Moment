@@ -7117,29 +7117,58 @@ enum BridgeScenarios {
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()
                 let lib = ctx.library
-                // 真值源：全量 parse（与 reload 同
-                // 路）的可见 id 序——第一段应恰为
-                // 其排序前缀段的可见子集、全量发
-                // 布后应逐 id 相等。前提：本景窗口
-                // 内无待删登记在途（本景不软删，
-                // 夹具由快照步统一恢复）。
-                let raws = BridgeReadTools
-                    .allMemos(lib).map { $0.raw }
-                let wrap: [String: Any] =
-                    ["memos": raws]
-                let json = BridgeJSON.stringify(
-                    wrap) ?? ""
-                let parsed = Library.parse(json)
-                let visibleTruth = parsed.items
+                // 真值源改判（fix_adjudicate_
+                // 0993_cells 格三）：被测路径
+                // reloadStaged 的输入是 storage
+                // （listMemosJson），参考集必须同
+                // 源——旧形以镜像派生集（allMemos
+                // 的 raw 重组重 parse）为真值，镜
+                // 像项 raw 与落盘静默分叉时参考集
+                // 本身少数（0.9.93 装机实证：镜像
+                // 口径可见 17、storage 口径 19，
+                // 分阶路径逐 id 与 storage 等价、
+                // 假红在参考集）。改经 Library.
+                // storageParsedItems（与 reload
+                // 同路）取真值；镜像口径与
+                // storage 口径的差集降为量测（不
+                // 入断言——分叉属镜像一致性问
+                // 题、非本步被测面，留账供归因）。
+                guard let stored =
+                    lib.storageParsedItems() else {
+                    out.ok = false
+                    out.note = "storage truth "
+                        + "unavailable (core closed "
+                        + "or read failed)"
+                    done(out)
+                    return
+                }
+                let visibleTruth = stored
                     .filter { $0.deletedAtMs == nil }
                     .map(\.id)
                 let firstTruth = Array(
-                    parsed.items.prefix(
+                    stored.prefix(
                         Library.stagedFirstCount)
                         .filter {
                             $0.deletedAtMs == nil
                         }
                         .map(\.id))
+                let mirrorVisible = Library.parse(
+                    BridgeJSON.stringify(
+                        ["memos": BridgeReadTools
+                            .allMemos(lib)
+                            .map { $0.raw }]) ?? "")
+                    .items
+                    .filter { $0.deletedAtMs == nil }
+                    .map(\.id)
+                let mirrorDiff = Set(mirrorVisible)
+                    .symmetricDifference(
+                        Set(visibleTruth))
+                ctx.measurements[
+                    "mirrorDivergenceCount"] =
+                    mirrorDiff.count
+                ctx.measurements[
+                    "mirrorDivergenceIds"] =
+                    mirrorDiff.sorted()
                 var firstIds: [String] = []
                 let started = lib
                     .reloadStagedFromBridge(
@@ -7166,6 +7195,25 @@ enum BridgeScenarios {
                             ctx.measurements[
                                 "stagedFirstCount"] =
                                 firstIds.count
+                            // 差集身份留账（格三改
+                            // 判）：旧形只记计数、红
+                            // 时无从归因（17 vs 19
+                            // 的 2 id 身份在证据包
+                            // 里永久丢失）；现逐 id
+                            // 记两向差集，再红可定
+                            // 罪到具体篇与方向。
+                            ctx.measurements[
+                                "stagedFirstDiffIds"] =
+                                Set(firstIds)
+                                    .symmetricDifference(
+                                        Set(firstTruth))
+                                    .sorted()
+                            ctx.measurements[
+                                "stagedFinalDiffIds"] =
+                                Set(finalIds)
+                                    .symmetricDifference(
+                                        Set(visibleTruth))
+                                    .sorted()
                             out.assertions = [
                                 UITestAssertion(
                                     name: "staged_first_is_parse_prefix",
