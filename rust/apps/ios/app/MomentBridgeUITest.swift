@@ -13869,8 +13869,23 @@ enum UITestScenarioMediaConvergence {
     /// 具篇定删回收）。
     static let gd = "att-uitest-gd"
 
+    /// collect-all 形态（fix_cover_register_
+    /// forensics）：单步失败只记不断——各步
+    /// 自带前置守卫、失败各自落账，第 7–11
+    /// 步自此每轮可判（旧形态第 6 步一红即
+    /// 中止、三版未判）；终码仍 step_failed
+    /// （runner 既有 continueOnFailure 语
+    /// 义）。首步开夹具为 setup——失败即整
+    /// 场无效、保持旧中断语义。
+    private static func ca(
+        _ step: UITestStep) -> UITestStep {
+        var s = step
+        s.continueOnFailure = true
+        return s
+    }
+
     static func steps() -> [UITestStep] {
-        [
+        let raw: [UITestStep] = [
             UITestShared.openStep(),
             warmStep(),
             updateSameFidStep(),
@@ -13891,6 +13906,9 @@ enum UITestScenarioMediaConvergence {
                 name: "cover_after_delete_green"),
             purgeStep(),
         ]
+        return raw.enumerated().map { i, s in
+            i == 0 ? s : ca(s)
+        }
     }
 
     /// 预热：图块面呈夹具红（基线真值）。
@@ -14076,6 +14094,25 @@ enum UITestScenarioMediaConvergence {
                     "cover tone=" + tone,
                     faceState("image.item", instance,
                               "tone") ?? "none"))
+                // 运行时形态断言（fix_cover_
+                // register_forensics）：登记产
+                // 物（注册表条目在位）独立于
+                // tone 判读——「从未登记」与
+                // 「登记了但 tone 不对」分开落
+                // 账；第 6 步判据自此在场景内
+                // 自证，不再只靠静态 verify 锁
+                // （[210] 静态全绿、真机零变化
+                // 的分叉教训）。
+                let registered = UITestRegistry
+                    .shared.entry(
+                        id: "image.item",
+                        instance: instance) != nil
+                out.assertions.append(a(
+                    name + "_register_present",
+                    registered,
+                    "face registered",
+                    registered ? "registered"
+                        : "missing"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
