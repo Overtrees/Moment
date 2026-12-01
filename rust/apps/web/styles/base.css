@@ -661,6 +661,18 @@
    有意保留的产品动效恢复（有意偏离原版组件口径，不再以
    1:1 为由删除）；时长/曲线走浮层动效令牌，transition 声明
    保留（与原版组件的终态声明同形态）。
+   进场行程 2026-12-01 改判 24px → 12px（fix_web_popup_
+   safearea）：本条静止底距 = env(safe-area-inset-bottom)
+   + 16px，其中恒定保证间隙只有 16px；原行程 24px 超出
+   间隙——进场初帧条底边被推过安全带下界（标签页形态
+   env=0 时出屏 -6.4px、52% 不透明度时距底仅 5.4px，
+   standalone env=34 时侵入安全带 6.4px），即用户实报
+   「弹出时底部实心栏」，与 2026-11-23 确认底表进场位移
+   定案同型。12px 行程 + scale(0.94) 的底边抬升（约
+   1.6px）使全程底边间隙 ≥ env + 5px：不入安全带、不
+   出屏；220ms 时长/弹簧曲线/缩放/淡入逐值不变，上滑
+   形态保留。外壳 mnSwupdIn 同值同改（§13(v) 锁逐值
+   相等），探针 probe_undo_toast_safearea 锁全程间隙。
    两侧定位 2026-11-28 改安全区公式 max(16px,
    env(safe-area-inset-left/right))（层外同病收口
    fix_web_float_safearea_sides，verify_rustweb §25
@@ -677,7 +689,7 @@
   will-change: opacity, transform;
   animation: toastSlideUpBar var(--motion-pop) var(--motion-spring) both;
 }
-@keyframes toastSlideUpBar { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes toastSlideUpBar { from { opacity: 0; transform: translateY(12px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
 /* 带动作按钮的 toast（U3 撤销）：基类 pointer-events:none
    是给无动作状态条的，has-action 开命中让按钮可点。 */
 .backup-toast.has-action { pointer-events: auto; }
