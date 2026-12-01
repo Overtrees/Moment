@@ -1947,7 +1947,13 @@ struct ListView: View {
     // 34/800 大标题）+ 玻璃搜索胶囊 + 新建卡 + 分组胶囊卡。
     // 滚动/左滑用原生 List（无 Section，梯子定案禁区）。
     var body: some View {
-        NavigationStack {
+        // 渲染探针（fix_i18n_live_refresh）：首组
+        // 头本帧渲染串入账（宽窄两布局同源同值，
+        // 组头 Text 恒渲 group.title 本值）。
+        RenderedLangProbe.record(
+            "home.firstGroupTitle",
+            groups.first?.title ?? "")
+        return NavigationStack {
             ZStack(alignment: .top) {
                 if nav.homeWide {
                     gridHome
@@ -2071,6 +2077,13 @@ struct ListView: View {
                         },
                     ],
                     state: [
+                        // 首组头渲染回读（fix_i18n_
+                        // live_refresh）：探针本帧渲
+                        // 染值，语言切换场景对账用。
+                        "firstGroupTitleRendered": {
+                            RenderedLangProbe.read(
+                                "home.firstGroupTitle")
+                        },
                         "query": { nav.query },
                         "searchFocused": {
                             searchFocused

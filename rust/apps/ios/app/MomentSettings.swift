@@ -58,6 +58,11 @@ struct ChromeView<Content: View>: View {
     /// HStack、同横距 16 / 顶距 7、与左钮同层
     /// 悬浮。其余页面不传、呈现逐值不变。
     var trailing: AnyView? = nil
+    // 语言观察（fix_i18n_live_refresh，[197]）：
+    // 返回钮无障碍文案在 body 内经 Lang.t 现读，
+    // 标题入参为数据（文件名等）时不随语言变，
+    // 不能只靠入参变更带动重演算。
+    @EnvironmentObject private var langStore: LangStore
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：设置族同宿面，与 ListView 同式）。
     @ObservedObject private var fontHub = FontHub.shared
@@ -1407,7 +1412,12 @@ struct GesturesView: View {
     }
 
     var body: some View {
-        ChromeView(title: Lang.t("gestures.title"),
+        // 渲染探针（fix_i18n_live_refresh）：首行
+        // 名本帧渲染串入账。
+        RenderedLangProbe.record(
+            "gestures.firstRowName",
+            rows.first?.1 ?? "")
+        return ChromeView(title: Lang.t("gestures.title"),
                    onBack: { dismiss() }) {
             ScrollView {
                 VStack(spacing: 0) {
@@ -1469,6 +1479,13 @@ struct GesturesView: View {
                 instance: "-",
                 state: [
                     "rows": { "\(rows.count)" },
+                    // 首行名渲染回读（fix_i18n_live_
+                    // refresh）：探针本帧渲染值，非
+                    // rows 计算属性现读。
+                    "firstRowRendered": {
+                        RenderedLangProbe.read(
+                            "gestures.firstRowName")
+                    },
                 ])
         })
     }
