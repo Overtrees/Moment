@@ -86,4 +86,4 @@
 - **本机抽段实跑**：DC181 全组绿（DC181-1 构建接线 ✓、DC181-2 普查全过；harness 与 verify_ios.sh 内文同源抽段）。
 - **负对照**：摘除补登（git checkout 回基线版）→ DC181-2 再红、原文点名 `surface claim settings.textsize manifest x0 code yes`，与冒烟红字逐字同；恢复后文件 sha256 与补登版一致（6a661408…）、复跑全绿。
 - **真类型检**：MomentDiagCoverage.swift 以 build-app2.sh 第一遍 primary 编译块原参数（primary 换本文件、余参逐字不变）真编译，exit=0、零 error。
-- **提交**：主提交 `__MAIN_HASH__`（补登 + 本追记），分支 fix/i18n-live-refresh。
+- **提交**：主提交 `91ab3ca5`（补登 + 本追记），分支 fix/i18n-live-refresh。
