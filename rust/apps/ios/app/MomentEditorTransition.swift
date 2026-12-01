@@ -99,6 +99,14 @@ struct EditorNavProbe: UIViewRepresentable {
 /// 器仍在，不误报。
 final class EditorHostingController: UIViewController {
     var onRemoved: (() -> Void)?
+    /// 在位承载弱引用（自检帧采样器取背景
+    /// 层用，fix_bg_transition_flash）：view-
+    /// DidLoad 置位、真离开收口与 deinit 清
+    /// 除；同时只应有一席编辑器（会话模型
+    /// 保证），弱引用不持活。
+    static weak var active: EditorHostingController?
+    /// 背景专层探针面（采样器只读）。
+    var bgLayer: MemoBackgroundLayerView? { bgView }
     /// 编辑器本体托管（帧 = 容器 bounds）。
     private(set) var editorHost:
         UIHostingController<EditorView>!
@@ -199,6 +207,7 @@ final class EditorHostingController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        Self.active = self
         guard let bgView, let editorHost else { return }
         // 层序 = 背景专层在下、本体在上（帧 = bounds
         // + autoresizing 跟随；背景层禁命中在其自身
@@ -257,6 +266,13 @@ final class EditorHostingController: UIViewController {
                     },
                     "hasVisual": { [weak bg] in
                         bg?.hasVisual == true
+                            ? "true" : "false"
+                    },
+                    "fillMode": { [weak bg] in
+                        bg?.probeFillMode ?? "-"
+                    },
+                    "extendReady": { [weak bg] in
+                        bg?.probeExtendReady == true
                             ? "true" : "false"
                     },
                     "targetFid": { [weak editor] in
@@ -497,6 +513,9 @@ final class EditorHostingController: UIViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         if navigationController == nil {
+            if Self.active === self {
+                Self.active = nil
+            }
             bgSink = nil
             bgValueSink = nil
             // 背景变更链收口（fix_bg_apply_
@@ -514,6 +533,9 @@ final class EditorHostingController: UIViewController {
     }
 
     deinit {
+        if Self.active === self {
+            Self.active = nil
+        }
         // 判读面注销兜底（收口点未达的异常路径；
         // 注销只认属主、重复注销无操作）。
         UITestRegistry.shared.unregister(
