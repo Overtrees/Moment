@@ -20,9 +20,18 @@
 //! SAHPool 步位回结构化失败——handle 步（同步句柄创建）
 //! = 真锁冲突 → Occupied 等待接管；其余步位 = 本上下文
 //! 存储不可用（无痕/易失会话在 directory 步被 WebKit
-//! 政策性拒绝为典型）→ Unavailable 立即分流：Dual 进
-//! 会话 IDB 降级（本会话全量走 IDB 读写 + 横幅，落降级
-//! 标记待 SQLite 恢复后冷启再迁移）；Sqlite 直接阻断。
+//! 政策性拒绝为典型）→ Unavailable 分流：Dual 进会话
+//! IDB 降级（本会话全量走 IDB 读写 + 横幅，落降级标记
+//! 待 SQLite 恢复后冷启再迁移）；Sqlite 直接阻断。
+//! 定案证据口径（2026-12-01 根治）：隐私签名是政策性
+//! 拒绝、重探必同果，仍立即分流；其余签名的 Unavailable
+//! 与桥层 Failed 先以全新 Worker 有界重探（分类每次重
+//! 估）、连续失败达上限才算本启实证失败——旧形态首次
+//! 失败一票定案，正常模式一次瞬时抖动（他标签关闭瞬间
+//! 句柄释放未落定、OPFS 瞬时错误、探池多路放大）即整
+//! 会话降级，属假阳。判定单点在 wait_ready，再探决策
+//! 为纯函数 unavailable_should_reprobe /
+//! init_failed_should_reprobe（单测守边界）。
 //!
 //! 桥口径表（消费面 → dual 落点）：
 //!   load_state        → Worker load_all（迁移编排后）
@@ -494,6 +503,33 @@ pub fn parse_backend_value(v: &str) -> Option<Backend> {
     }
 }
 
+/// Unavailable 定案前的有界重探次数（另计首次尝试，
+/// 即非隐私签名在本启最多 4 次 init 尝试才定案）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub const UNAVAILABLE_REPROBES: u32 = 3;
+/// 桥层 Failed 定案前的有界重探次数（另计首次尝试）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub const INIT_FAILED_REPROBES: u32 = 1;
+
+/// Unavailable 再探决策（纯函数，可单测）：隐私签名
+/// （政策性拒绝、重探必同果）永不再探——无痕支即时分
+/// 流口径不变；其余签名在连续失败次数 strikes（本启
+/// 已失败次数，≥1）未过上限时以全新 Worker 再探，吸
+/// 收瞬时失败（见文件头定案证据口径）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn unavailable_should_reprobe(ephemeral: bool, strikes: u32) -> bool {
+    !ephemeral && strikes <= UNAVAILABLE_REPROBES
+}
+
+/// 桥层 Failed 再探决策（纯函数，可单测）：首次失败
+/// 先以全新 Worker 再探一次（部署切换期资产不一致、
+/// spawn 瞬时失败等只坏一次的形态），连续两次失败才
+/// 定案硬失败姿态。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn init_failed_should_reprobe(strikes: u32) -> bool {
+    strikes <= INIT_FAILED_REPROBES
+}
+
 /// 对账漂移计数（纯函数，可单测）：put = SQLite 有而镜
 /// 像缺失或哈希不同；del = 镜像有而 SQLite 已无。
 #[cfg(feature = "sqlite-backend")]
@@ -528,6 +564,26 @@ mod tests {
         assert_eq!(parse_backend_value("sqlite"), Some(Backend::Sqlite));
         assert_eq!(parse_backend_value("auto"), None);
         assert_eq!(parse_backend_value(""), None);
+    }
+
+    #[test]
+    fn unavailable_reprobe_decision() {
+        // 隐私签名：政策性拒绝、重探必同果——任何次数
+        // 都不再探（无痕支即时分流的负对照面）。
+        assert!(!unavailable_should_reprobe(true, 1));
+        assert!(!unavailable_should_reprobe(true, 99));
+        // 一般签名：上限内再探（吸收瞬时失败），首次与
+        // 末次再探边界逐值钉死，过限即定案。
+        assert!(unavailable_should_reprobe(false, 1));
+        assert!(unavailable_should_reprobe(false, UNAVAILABLE_REPROBES));
+        assert!(!unavailable_should_reprobe(false, UNAVAILABLE_REPROBES + 1));
+    }
+
+    #[test]
+    fn init_failed_reprobe_decision() {
+        // 桥层失败只再探一次：首次再探、第二次定案。
+        assert!(init_failed_should_reprobe(1));
+        assert!(!init_failed_should_reprobe(2));
     }
 
     #[cfg(feature = "sqlite-backend")]
@@ -927,18 +983,18 @@ mod sqlite {
         }
     }
 
-    /// 就绪等待的结局：Ready 之外两种退出都不再等待
-    /// （Unavailable 重试永不成功、Failed 是桥层问题），
-    /// 姿态由 load_state 按形态分流。
+    /// 就绪等待的结局：Ready 之外两种退出都不再等待，
+    /// 姿态由 load_state 按形态分流。Unavailable 携带
+    /// 定案签名与本启尝试总次数（Diag 记账：定案是经
+    /// 有界重探的连续失败、还是隐私签名一次定案）。
     enum WaitOutcome {
         Ready,
-        Unavailable(InstallInfo),
+        Unavailable(InstallInfo, u32),
         /// 桥层失败（原文已在 wait_ready 内记 Diag 行）。
         Failed,
     }
 
-    /// 就绪等待：分类在每次 init 尝试都重新评估（等待中
-    /// 签名由 Occupied 变 Unavailable 即转轨退出）。
+    /// 就绪等待：分类在每次 init 尝试都重新评估。
     /// Occupied（handle 步真锁冲突）置 OCCUPIED 呈现并等
     /// 待接管：每轮先重建 Worker 再试——同 Worker 实例反
     /// 复 install 在 WebKit 拿不到已释放句柄（2026-11-25
@@ -946,9 +1002,22 @@ mod sqlite {
     /// 成功）；节拍前 8 轮 250ms×8（≈2s）一轮、其后转
     /// 5s 一轮退避（每 250ms 查催促标记、随时提前唤醒），
     /// 不再无界 2s churn。接管成功记结果行后返回。
+    /// Unavailable / Failed 的定案须过有界重探（见文件
+    /// 头定案证据口径）：等待中签名变 Unavailable 不再
+    /// 立即转轨——先按再探决策重探，重探中转 Occupied
+    /// 即并入接管等待、转 Ready 即正常继续，连续失败达
+    /// 上限才退出分流。
     async fn wait_ready() -> WaitOutcome {
         let mut announced = false;
         let mut retries = 0u32;
+        // 回退定案的连续失败计数（分类变化即清零）：旧
+        // 形态首次失败一票定案是正常模式误降级的假阳源
+        // （见文件头），故 Unavailable（非隐私签名）与桥
+        // 层 Failed 在定案前先以全新 Worker 重探——同实
+        // 例重试在 WebKit 拿不到已释放状态，重建口径与
+        // 接管路径一致（reset_bridge）。
+        let mut unavail_strikes = 0u32;
+        let mut failed_strikes = 0u32;
         loop {
             match bridge_init().await {
                 InitOutcome::Ready => {
@@ -958,10 +1027,20 @@ mod sqlite {
                             &format!("takeover ok after {retries} retries"),
                         );
                     }
+                    if unavail_strikes > 0 || failed_strikes > 0 {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "sqlite init recovered after re-probes (unavailable={unavail_strikes} failed={failed_strikes})"
+                            ),
+                        );
+                    }
                     set_occupied(false);
                     return WaitOutcome::Ready;
                 }
                 InitOutcome::Occupied(info) => {
+                    unavail_strikes = 0;
+                    failed_strikes = 0;
                     if !announced {
                         announced = true;
                         set_occupied(true);
@@ -990,10 +1069,43 @@ mod sqlite {
                     retries += 1;
                 }
                 InitOutcome::Unavailable(info) => {
+                    failed_strikes = 0;
+                    unavail_strikes += 1;
+                    if unavailable_should_reprobe(
+                        info.is_ephemeral_signature(),
+                        unavail_strikes,
+                    ) {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "sqlite unavailable strike {unavail_strikes}/{UNAVAILABLE_REPROBES}, re-probing with fresh worker; install {}",
+                                info.diag_tail()
+                            ),
+                        );
+                        // 本轮尝试已回、无 RPC 在飞：终止
+                        // 旧 Worker，全新实例再探（同接管
+                        // 路径的重建口径）。
+                        reset_bridge();
+                        sleep_ms(400).await;
+                        continue;
+                    }
                     set_occupied(false);
-                    return WaitOutcome::Unavailable(info);
+                    return WaitOutcome::Unavailable(info, unavail_strikes);
                 }
                 InitOutcome::Failed(e) => {
+                    unavail_strikes = 0;
+                    failed_strikes += 1;
+                    if init_failed_should_reprobe(failed_strikes) {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!(
+                                "worker init failed, re-probing with fresh worker: {e}"
+                            ),
+                        );
+                        reset_bridge();
+                        sleep_ms(400).await;
+                        continue;
+                    }
                     crate::diag::log("SQLITE", &format!("worker init failed: {e}"));
                     set_occupied(false);
                     return WaitOutcome::Failed;
@@ -1009,15 +1121,20 @@ mod sqlite {
     /// 恢复后的冷启再迁移判读）；数据面 = IDB 组装读。
     /// sqlite → 阻断姿态（镜像已停写、只读呈现会误导，
     /// 与硬失败同落点），数据面同为 IDB 读、仅供阻断层
-    /// 后呈现。
-    async fn unavailable_state(info: &InstallInfo) -> Option<(String, String)> {
+    /// 后呈现。attempts = 本启 init 尝试总次数（经有界
+    /// 重探定案时 >1、隐私签名一次定案时 =1），随定案
+    /// 行入 Diag 供审计。
+    async fn unavailable_state(
+        info: &InstallInfo,
+        attempts: u32,
+    ) -> Option<(String, String)> {
         match backend() {
             Backend::Dual => {
                 set_session_fallback(info.is_ephemeral_signature());
                 crate::diag::log_warn(
                     "SQLITE",
                     &format!(
-                        "session idb fallback: sqlite unavailable {}",
+                        "session idb fallback: sqlite unavailable {} attempts={attempts}",
                         info.diag_tail()
                     ),
                 );
@@ -1034,7 +1151,10 @@ mod sqlite {
                 set_unavailable(true);
                 crate::diag::log_warn(
                     "SQLITE",
-                    &format!("backend unavailable, blocked; install {}", info.diag_tail()),
+                    &format!(
+                        "backend unavailable, blocked; install {} attempts={attempts}",
+                        info.diag_tail()
+                    ),
                 );
                 crate::idb::load_state().await
             }
@@ -1191,7 +1311,9 @@ mod sqlite {
     pub async fn load_state() -> Option<(String, String)> {
         match wait_ready().await {
             WaitOutcome::Ready => {}
-            WaitOutcome::Unavailable(info) => return unavailable_state(&info).await,
+            WaitOutcome::Unavailable(info, attempts) => {
+                return unavailable_state(&info, attempts).await
+            }
             WaitOutcome::Failed => return hard_failure_state().await,
         }
         let status = rpc("migration_status", JsValue::UNDEFINED)
@@ -1265,6 +1387,18 @@ mod sqlite {
                             "session fallback recovered: idb re-migrated to sqlite",
                         );
                     }
+                    if !did && marker_forced {
+                        // 标记在位而 IDB 无存量（run_migration
+                        // 仅在此形态回 Done{false}）：降级期
+                        // 无写入可恢复，标记使命已尽——清除
+                        // 并记行，免其后每冷启重复强制判读
+                        // 空转、标记永久滞留无账。
+                        let _ = crate::idb::clear_fallback_marker().await;
+                        crate::diag::log(
+                            "SQLITE",
+                            "session fallback marker cleared: no idb state to recover",
+                        );
+                    }
                     if did && epoch_forced {
                         crate::diag::log(
                             "SQLITE",
@@ -1272,7 +1406,20 @@ mod sqlite {
                         );
                     }
                 }
-                MigrateFlow::FallbackIdb => return idb_state,
+                MigrateFlow::FallbackIdb => {
+                    if marker_forced {
+                        // 恢复再迁移本轮未成（校验不过/落
+                        // 盘失败，原因行已在 run_migration
+                        // 内记）：标记保留待下启重试，此处
+                        // 补恢复延期结果行，免审计面只见失
+                        // 败不见处置。
+                        crate::diag::log_warn(
+                            "SQLITE",
+                            "session fallback recovery deferred: migration fell back to idb load, marker kept",
+                        );
+                    }
+                    return idb_state;
+                }
             }
         }
         match rpc("load_all", JsValue::UNDEFINED).await {
