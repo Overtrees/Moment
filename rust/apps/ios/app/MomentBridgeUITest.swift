@@ -10180,6 +10180,29 @@ enum UITestScenarioBigsetPin {
 // 后缀 +pin），池驻留判读强度不变；③ 的
 // via=cover 判读不受影响（关篇后 pin 已
 // 摘、面重载经 probeImage 读池命中）。
+// 0.9.96 判读裁定（fix_adjudicate_0995_
+// cells 格一，组 [196] AJ196）：0.9.95 run
+// b9ddc88c 步 5 cover_return_via 红
+// （act=disk）——Diag 时间线证伪 ③ 旧前
+// 提「注册条目消失 = 回首页必经新一轮
+// load」：面于编辑器在席期注销（…478643）
+// 后重注册（…478668），其后至 run 终该面
+// 零 load 行（IMG present 全集对读），步
+// 5 读到的 hasImage/tone/via 恰为步 1 首
+// 载三值——加载器（@StateObject）跨视图
+// 注销/重实现存活、图从未离面，via=disk
+// 是首载陈值而非回程 load。产品无罪：
+// 池驻留同 run 步 1/3/5 三读皆 cover、
+// run 后新鲜面实例首载即 via=cover
+// sync=1（…479286），同步直达机制在位。
+// 改判：via 分支键由「条目曾消失」改为
+// 「关篇后确有新一轮 load」——以 Diag
+// IMG present 账为准（锚 = 末个 IMG pin
+// end、会话收口边界）：锚后有该 fid 的
+// present 行则其 via 必须 cover；无则图
+// 未离面、via 不作断言（与首载分支同口
+// 径，actual 如实记分支）。旧 gone 记账
+// 随之退役（零消费）。
 enum UITestScenarioCoverBucket {
 
     static func a(
@@ -10475,9 +10498,11 @@ enum UITestScenarioCoverBucket {
     }
 
     /// 洪流相：块探针全集落定（洪流真实发生）
-    /// 后封面探针仍 cover；并记录封面面在编
-    /// 辑器在席期间是否注销（回首页 via 断言
-    /// 的分支事实）。
+    /// 后封面探针仍 cover。（回首页 via 断言
+    /// 的分支事实自 AJ196 起改由 returnStep
+    /// 按 Diag load 账自判，本步不再记账——
+    /// 注册条目存亡与 load 发生与否已证伪
+    /// 等价，见文件头 0.9.96 裁定注。）
     static func churnStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -10500,10 +10525,6 @@ enum UITestScenarioCoverBucket {
                     "cover pool resident",
                     laneName(lane)
                         + (pin ? " +pin" : "")))
-                let gone = faceState(
-                    "image.item", coverInstance,
-                    "hasImage") == nil
-                ctx.store["coverFaceGone"] = gone
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
@@ -10512,60 +10533,114 @@ enum UITestScenarioCoverBucket {
     }
 
     /// 回首页相：封面面复在席出图 + tone 身
-    /// 份 + 探针仍 cover；面曾注销时新 load
-    /// 的 via 必须 cover（同步直达零闪）。
+    /// 份 + 探针仍 cover；关篇后确经新一轮
+    /// load 时其 via 必须 cover（同步直达零
+    /// 闪）；图未离面（无回程 load）时 via
+    /// 沿首载值不作断言（AJ196 改判，分支
+    /// 键 = Diag load 账，见文件头裁定注）。
     static func returnStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
             label: "return home cover direct") {
             ctx, done in
             var out = UITestStepOutcome()
-            let gone = ctx.store[
-                "coverFaceGone"] as? Bool ?? false
+            // 会话收口锚（AJ196）：末个 IMG
+            // pin end 与末个 pin begin 配平
+            // 后的 ts = 关篇边界；锚后首个
+            // coverFid IMG present 行才是回
+            // 程 load 的权威账（load 的发生
+            // 与路径只认呈现记行，不认注册
+            // 条目存亡——加载器可跨视图注销
+            // 存活，run b9ddc88c 实证）。
+            func sessionEndAnchor() -> Double? {
+                let entries = DiagLog.shared.today
+                let lastBegin = entries.last {
+                    $0.text.hasPrefix("IMG pin begin")
+                }?.ts
+                let lastEnd = entries.last {
+                    $0.text.hasPrefix("IMG pin end")
+                }?.ts
+                guard let lastEnd,
+                      lastEnd >= (lastBegin ?? 0)
+                else { return nil }
+                return lastEnd
+            }
+            func returnLoadVia(
+                after anchor: Double
+            ) -> String? {
+                guard let e = DiagLog.shared.today
+                    .first(where: {
+                        $0.ts > anchor && $0.text
+                            .hasPrefix(
+                                "IMG present fid="
+                                + coverFid + " ")
+                    }),
+                      let r = e.text.range(
+                        of: "via=")
+                else { return nil }
+                return String(
+                    e.text[r.upperBound...].prefix {
+                        $0 != " "
+                    })
+            }
             // 回首页相先揭示（与 prime 同口径，
             // fix_carryover_adjudicate）：编
             // 辑器在席期间首页滚动位置/实现集
             // 不由本景掌控，面未实现不作呈现
-            // 判读。
-            revealCoverFace(ctx) { ok in
-                out.assertions.append(a(
-                    "cover_return_present",
-                    ok && coverProbe() == .cover,
-                    "cover hasImage + probe cover",
-                    "probe="
-                        + laneName(coverProbe())))
-                let tone = faceState(
-                    "image.item", coverInstance,
-                    "tone")
-                out.assertions.append(a(
-                    "cover_return_tone",
-                    toneNear(tone,
-                             UITestFixtureTemplate
-                                .bigTones[0]),
-                    UITestFixtureTemplate
-                        .bigTones[0],
-                    tone ?? "none"))
-                let via = faceState(
-                    "image.item", coverInstance,
-                    "via")
-                if gone {
+            // 判读。揭示前先等会话收口锚落定
+            // （关篇 deinit 的 pin end 记行可
+            // 能迟于 closeStep 返回）。
+            func proceed() {
+                revealCoverFace(ctx) { ok in
                     out.assertions.append(a(
-                        "cover_return_via",
-                        via == "cover",
-                        "via=cover (face remounted)",
-                        via ?? "none"))
-                } else {
+                        "cover_return_present",
+                        ok && coverProbe() == .cover,
+                        "cover hasImage + probe cover",
+                        "probe="
+                            + laneName(coverProbe())))
+                    let tone = faceState(
+                        "image.item", coverInstance,
+                        "tone")
                     out.assertions.append(a(
-                        "cover_return_via",
-                        true,
-                        "face stayed seated (image "
-                            + "never left the face)",
-                        "via=\(via ?? "none") "
-                            + "first-load value"))
+                        "cover_return_tone",
+                        toneNear(tone,
+                                 UITestFixtureTemplate
+                                    .bigTones[0]),
+                        UITestFixtureTemplate
+                            .bigTones[0],
+                        tone ?? "none"))
+                    let via = faceState(
+                        "image.item", coverInstance,
+                        "via")
+                    let loadVia = sessionEndAnchor()
+                        .flatMap {
+                            returnLoadVia(after: $0)
+                        }
+                    if let loadVia {
+                        out.assertions.append(a(
+                            "cover_return_via",
+                            loadVia == "cover",
+                            "via=cover (return load)",
+                            "via=\(loadVia)"
+                                + " (return load)"))
+                    } else {
+                        out.assertions.append(a(
+                            "cover_return_via",
+                            true,
+                            "no return load (image "
+                                + "never left the face)",
+                            "via=\(via ?? "none") "
+                                + "first-load value"))
+                    }
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
                 }
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
+            }
+            ctx.poll(timeoutMs: 5000) {
+                sessionEndAnchor() != nil
+            } done: { _ in
+                proceed()
             }
         }
     }

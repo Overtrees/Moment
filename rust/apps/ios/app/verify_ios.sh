@@ -24952,3 +24952,36 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195])"; else echo "FAIL"; exit 1; fi
+echo "[196] 0.9.95 装机两格未决裁定锁（fix_adjudicate_0995_cells：格一 cover 步 5 via=disk = 量法前提证伪（注册条目消失≠新一轮 load——加载器跨视图注销/重实现存活、步 5 所读 via 为步 1 首载陈值；run b9ddc88c Diag 时间线对读：注销 …478643/重注册 …478668 后至 run 终零 load 行、run 后新鲜面首载 via=cover sync=1）→ via 分支键改 Diag load 账（会话收口锚 = 末个 IMG pin end 配平、锚后首个 IMG present 定回程 load），coverFaceGone 记账退役零残留；格二 scroll 步 9 editor_settled 超时 = 判据构造不可达（CREATE settle 只为刚新建的那篇发：Library.createTrace 单槽、EditorModel.init 按 id 认领即清；种子 create() 连铸后槽内只剩末篇痕、本步开 count/2 篇在 count>=3 永等不到，非开篇慢）→ 落定判据改普通开篇证据对（TRANSITION kind=open 行 + 在席登记），openMs 以证据行 ts 量、口径不变。两格产品皆无罪、断言强度不降）"
+# AJ196-1 格一 via 改判（分支键 = Diag
+# load 账：pin end 收口锚 + 锚后 IMG
+# present 定回程 load；旧记账退役零残留）。
+AJ196RET="$(awk '/static func returnStep/,/enum UITestScenarioTapMatrix/' "$UITEST")"
+if printf '%s' "$AJ196RET" | grep -q 'sessionEndAnchor' \
+   && printf '%s' "$AJ196RET" | grep -q 'IMG pin end' \
+   && printf '%s' "$AJ196RET" | grep -q 'returnLoadVia' \
+   && printf '%s' "$AJ196RET" | grep -q 'IMG present fid=' \
+   && printf '%s' "$AJ196RET" | grep -q 'via=cover (return load)' \
+   && printf '%s' "$AJ196RET" | grep -q 'no return load (image ' \
+   && [ "$(grep -c 'coverFaceGone' "$UITEST")" = 0 ]; then
+  ok "AJ196-1 格一 via 改判（pin end 锚 + 锚后首个 IMG present 定回程 load、coverFaceGone 零残留）"
+else
+  bad "AJ196-1 格一 via 改判漂移（anchor=$(printf '%s' "$AJ196RET" | grep -c 'sessionEndAnchor') gone=$(grep -c 'coverFaceGone' "$UITEST"))"
+fi
+# AJ196-2 格二步 9 判据改判（落定 = 转场
+# 行 + 在席；旧 CREATE settle 等待退役、
+# 该段内零残留；openMs 证据行量测在位）。
+AJ196S9="$(awk '/label: "open fixture memo"/,/label: "close editor/' "$BSCEN")"
+if printf '%s' "$AJ196S9" | grep -q 'TRANSITION id=' \
+   && printf '%s' "$AJ196S9" | grep -q 'kind=open' \
+   && printf '%s' "$AJ196S9" | grep -q 'TRANSITION kind=open' \
+   && printf '%s' "$AJ196S9" | grep -q 'EditorSeatRegistry' \
+   && printf '%s' "$AJ196S9" | grep -q '"openMs"' \
+   && printf '%s' "$AJ196S9" | grep -q 'name: "editor_settled"' \
+   && ! printf '%s' "$AJ196S9" | grep -q '"CREATE settle "'; then
+  ok "AJ196-2 格二步 9 判据（TRANSITION kind=open + 在席、CREATE settle 等待零残留、openMs 在位）"
+else
+  bad "AJ196-2 格二步 9 判据漂移（trans=$(printf '%s' "$AJ196S9" | grep -c 'TRANSITION id=') create=$(printf '%s' "$AJ196S9" | grep -c 'CREATE settle'))"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196])"; else echo "FAIL"; exit 1; fi
