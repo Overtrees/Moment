@@ -2,7 +2,7 @@
 
 - 立项：用户 2026-12-01 08:43 裁定（WKWebView 快照链整类退役、改 JSC 出 SVG + 原生栅格化），08:44 终令「根治，不接受再做返工」+ 前置门「改之前确认清楚是否会影响其他消费方」，08:46 阶段门令（六门逐门过、顺序不可跳）。
 - 分支：`refactor/math-jsc-svg`（worktree ~/workspace/Moment-math-jsc），基线 main 88eb7fdc（0.9.91）。不出包、不推送。
-- 本报告按门推进、逐门即时落账（红线⑥）。**当前进度：门一已过；门二已落账并触发停报条件（见 §0.4 与 §0.5 末），待主线/用户确认后才进门三。**
+- 本报告按门推进、逐门即时落账（红线⑥）。**当前进度：门一、门二已过；待裁 A/B 均已裁（见门三 §3.0）；门三方案已成文，停报主线评审，过评审才进门四实现。**
 
 ---
 
@@ -131,3 +131,145 @@
 - **待裁 B（块级同换）**：§0.5 #6——建议块级随行内同换（同篇两套排版并存不可接受、且无 proven 留用理由）；若主线裁定块级留用，门三方案按留用形态收窄（但须在案明示双排版并存的后果由裁定承担）。
 
 两项确认前，不进门三、不写实现。
+
+---
+
+## 门三 · 方案
+
+### §3.0 前提落定（裁定记录）
+
+- **待裁 A 已裁（用户 2026-12-01 08:55）**：接受 MathJax 整替——排版换貌（字形/尺寸/基线全变、存量公式整体换貌）与 iOS/Web 分叉（Web 维持 core MathML + 浏览器排版）均接受；core 切分/门控源码面不退役，core MathML 发射与 WebKit MathML 布局退出 iOS 成像链。
+- **待裁 B 已裁（用户 2026-12-01 08:56）**：块级随行内同换（按线建议）。§3.4 按主形态（同换）定稿，「留旧路」差异点保留为历史记录。
+- **生产配置锁定 = §0.4 验证配置逐项同值**：mathjax-full **3.2.2**、TeX 输入 **AllPackages**、SVG 输出 **fontCache=local**、liteAdaptor 文档面。此条为硬约束：语料对照的结论只对验证过的配置成立，门四若需偏离任一项（如减包裁剪 Packages），须先以同一语料复跑对照、全量结论不劣化才可变更，并在本报告补记。
+
+### §3.1 行为等价对照表
+
+旧链对外行为逐项落名 → 新链等价点。行号对应 §0.5 消费方编号处一并标注。
+
+| # | 旧链对外行为 | 新链等价点 |
+|---|---|---|
+| E0 | **数据层**：文档/备份/导出只承载 tex 原文，公式图为派生缓存 | **零变更**，证据单列 §3.2（本行写不出证据即停报——已写出，见 §3.2） |
+| E1 | `MathImageStore.entry(tex:fontSize:)` 三态（ready(图, descent) / failed / pending），Marks 据此贴附/红码/占位（消费方 #1） | store API 与三态形状逐字保留（产出点移入 §3.3 的 MomentMathStore.swift）；Marks 零改动 |
+| E2 | `peek` 无副作用读态（未请求回 nil、在飞回 pending、终态回终态），供行面/场景判读（#4） | peek 语义逐字保留（只读 entries/在飞集，绝不入队） |
+| E3 | ready 唯一写入：只有 finishCurrent 写 ready，且 ready ⟹ ink>0（验墨门） | 唯一写入点仍为 finishCurrent（store 适配面内）；新链在写入前对**栅格成图**跑既有 inkPixels 验墨，ink>0 才准 ready——验墨件复用（红线⑤），守的对象由快照图换为栅格图 |
+| E4 | 失败终态 .failed → Marks 红色原码（mono 0.85、T.mathFail）；失败 reason 分面记行（ffi/nav/measure/blank/timeout） | MathJax 错误经 JS 包装层以 `formatError` 抛错 + `data-mjx-error` 双检出 → 映射 .failed，reason=**mjx**；reason 集改判为 {mjx, raster, blank, timeout, jscinit}，旧 reason（ffi/nav/measure）随旧链退役（[176] 锁改判见 E17） |
+| E5 | 同败 10 条（core 硬错误集）→ .failed 红码 | 10 条在 MathJax 侧均产 merror（§0.4 实测）→ E4 映射承接；门五语料复跑逐条断言 .failed，不许有一条漏成 ready 或空白 |
+| E6 | 裸 `&` / `a & b`（环境外）core 宽容渲为字面符 | **入链前转义缓解**（规则见 §3.1.1）恢复等价：转义后 MathJax 渲出字面 &；语料 2 条门五复跑须 ready |
+| E7 | 未知命令（\foo 等）式内红字续渲、不整式失败 | MathJax 字面字形 + red fill 续渲（§0.4 实测 red fill 在位）——语义等价（续渲 + 红色标示）；字形/着色像素级差异无精确等价点，单列 §3.7-1 |
+| E8 | `\begin{align}` core 硬错误 → .failed | MathJax 可排 → ready（**能力增项**，行为变更已随待裁 A 接受）；呈现走 display/行内同一成像路，无额外适配 |
+| E9 | pending 占位：原码 mono、正文色，就绪后 version 发布 → 承载 swap 换图（#2） | 异步形状逐字保留：entry 首见仍回 pending、作业异步收口、version 发布与 Coordinator swap 链零改动（失效链 proven 可用、保留——红线⑤） |
+| E10 | 尺寸/基线：JS strut 量测给 (w, h, descent)，图为设备倍率像素、size 为点 | 度量真源换为 SVG 自带度量：convert 以 em=字号、ex=字号/2 调用（与 §0.4 验证换算 1ex=8px@16px 同式），SVG 的 width/height（ex）与 vertical-align（descent，ex）换算为点；descent 产出点移入 store；Marks 的 bounds y=-descent 契约不变。尺寸系统性偏大账见 §0.4、已随 A 接受 |
+| E11 | 行高/行面：UITextView 按附件 bounds 自适应行高；MD build 记行含首附件 bounds | 同机制（附件 bounds 驱动）零改动；MD build 行格式不变、bounds 值随新度量（#5） |
+| E12 | 明暗：缓存键含 dark；webview 以 overrideUserInterfaceStyle + color-scheme 配色 | 键含 dark 保留；栅格时以当前 trait 解析的正文色描 currentColor 路径（literal fill 原样、red 原样）；overrideUserInterfaceStyle 为 webview 专属机制、随之退役（#7 适配点在栅格面，消费方无感） |
+| E13 | 缓存：内存 entries（键 字号×2\|明暗\|tex）、无持久化；进程重启自然全量重建 | 键保留并**新增 display 维度**（块级入 store 后同 tex 行内/块级度量不同、必须分键）；不加排版器版本维度——判据：entries 仅内存、单进程内只有一条链，无新旧混杂面（#7）；存量图无磁盘件、无迁移 |
+| E14 | 在飞作业 6s 看门狗：回调丢失强制 failed reason=timeout、迟到结果以 key 守卫丢弃 | 看门狗保留（6s、key 守卫同式）；守的对象换为 JSC 作业（串行队列阻塞为其「丢失」形态）；迟到收口丢弃语义不变 |
+| E15 | 块级呈现：可见 WKWebView 直呈、居中、长公式 webview 内横滚、高度 scrollHeight 回读（初始 28 后跳变）、失败红码居中 | 主形态见 §3.4：store display entry → 栅格图居中 + 横滚容器承接长公式；高度由 SVG 度量在 ready 时直给（回读时滞与 28→真高跳变消除，记为更优项、终局高度等价模排版度量差）；失败红码形态逐字保留 |
+| E16 | 块级判读：blockRow math 键块级支恒记 `=display`；display 键（MdDisplayRegistry 附件计数）（#3/#4） | math 键块级支**改判**为 peek(display) 三态（ready/failed/pending/未请求）；display 键数据源与块级无关、逐字不变 |
+| E17 | 场景 roundtrip：五态对照 + Done/回车/斜杠三路 + 定界符七格 + 重进格；判读行 queued/ready/failed；mathSettleMs=6000 由捕获链常数推导（#11） | 判读行名与状态语义保留（ready 行 via= 值改判为 jsc）；mathSettleMs **改判推导**：单作业 = JSC convert（语料 max 22.8ms，V8 口径）+ 栅格（子集路径、毫秒级）+ 首作业 init（见 §3.5，device unknown），同场至多 3 作业在途 → 初值 **3000ms**，门六装机实测后回填收口；斜杠身份选中等场景侧已修项不动；定界符七格判据不变 |
+| E18 | 场景 math_capture_probe：生产格 + 三承载×三面因子格（#12） | 因子面随旧链整段退役；场景名保留、改指新链：生产格 = 唯一 tex 经 store entry ready + ink>0 + ready 行 via=jsc；新增**无宿主格**（渲染全程窗口层级无新增可见视图——以渲染前后窗口子视图计数 + 无 WKWebView 归属公式链断言，判读法门四落）；新增度量格（ready 行 WxH/d 与 SVG 度量自洽） |
+| E19 | 覆盖普查 md 锚：MATH inline queued/ready/failed/inkdiverge、MATH host、MATH probe、MD textgroup attach（#13） | queued/ready/failed/textgroup attach 锚保留；inkdiverge / MATH host / MATH probe 锚随记行退役**同笔删锚**；新增锚 `MATH jsc init`（引擎就绪事实行，见 §3.5）；DC181 双向对账锁逐项核 |
+| E20 | verify [176] MR176 / [180] MD180 / [183] MC183 / [11] J1 残面（#14） | 改判点逐组列 §3.6；机制锁（ready 唯一写入、ready ⟹ ink>0、判读行成链）保留、捕获面字面锁退役、新机制锁新立 |
+| E21 | OpsStep.mathPreheat 步名登记、无调用（#15） | 登记保留、仍无调用；store 头注纪律平移（将来预热须先查该步禁用） |
+| E22 | Web 端公式（#17） | 零改动；分叉已随 A 接受在案 |
+
+#### §3.1.1 裸 `&` 转义规则（E6 缓解定案）
+
+- **位置**：引擎面单点（MomentMathEngine 的入链归一化，convert 调用前唯一入口）；store 与消费方不感知（红线③：不在消费方打补丁）。
+- **规则**：扫描 tex，维护环境栈与 `\text{}`/`\mbox{}` 参数跨度：
+  1. 已转义 `\&` ——不动；
+  2. `\text{...}` / `\mbox{...}` 参数内 `&` ——不动（MathJax 按文本段处理、字面呈现，与 core 口径同）；
+  3. 对齐环境内 `&` ——不动。对齐环境集 = {array, matrix, pmatrix, bmatrix, Bmatrix, vmatrix, Vmatrix, smallmatrix, align, aligned, alignat, alignedat, split, tabular, cases 不含（cases 无 & 分隔）}，以 `\begin{...}`/`\end{...}` 栈判定，嵌套按最内层环境；
+  4. 其余一切裸 `&`（环境外、或非对齐环境内）→ `\&`。
+- **不误伤边界**：`&&` 逐个按单 & 处理（环境外 → `\&\&`，MathJax 渲双字面符，与 core 宽容口径同）；`&` 出现在 `\begin`/`\end` 环境名内不可能（环境名为字母）；转义只增反斜杠、不改其余字节，tex 哈希/缓存键以**归一化后** tex 为准（同一原文恒同键）。
+- **验证**：规则函数纯函数化，门四带单元用例（裸 &、a & b、pmatrix 内 &、align 内 &、\&、\text{含 &}、嵌套 array 内 \text 外 & 共 7 类）；门五语料复跑含 §0.4 的 2 条裸 & 须 ready。
+
+### §3.2 数据层零变更（E0 证据）
+
+用户 2026-12-01 08:56 追问数据同步保障。本行逐项证据（grep/调用点，门四以同式复跑为零残留式对账）：
+
+1. **文档数据只承载 tex 原文**：备忘正文以源码文本存于 SQLite memos 表（`rust/crates/storage/src/lib.rs` CREATE TABLE memos；模型序列化的是块源码）；公式在数据层只是 `$…$` 源码跨度——`mathTex` run 由 MdRender 在渲染期从块源码派生（MomentMarks.swift:254-257 头注「mathTex 只由 MdRender 产生」+ MdRender 产 run 处）。成像链只读 tex、从不回写文档：MathImageStore 的全部状态 = 内存字典 `entries: [String: Entry]`（MomentMdViews.swift:1169）+ 队列/版本号，无 FileManager / UserDefaults / FFI 存储调用（pump/finish 全路径实读）。
+2. **备份 ZIP 只承载 tex 原文**：`export_backup`（storage/src/lib.rs:833）序列化 `BackupFile{version: 2, memos, avatars}` + attachments 表字节（按 id）；对 backup.rs / backup_zip.rs / storage lib.rs 三文件 grep `math|MathML|render_mathml` **零命中**（2026-12-01 复跑）。公式图永不进 attachments 表：其唯一入库路径是附件上传 API，公式链产出的 UIImage 只存内存字典、无入库调用点。
+3. **导出只承载 tex 原文**：MomentExport.swift 全文 grep `Math` 零命中（§0.5 #8）；公式以 run text（tex 原文）输出，不嵌图不嵌 MathML。
+4. **core 切分/门控与文档格式零改动**：本线不动 core 任何文件；`split_math` / 门控谓词 / `render_mathml` 源码逐字保留——iOS 仅**停调** `renderMathml`（Web 仍在用，不删）；bindings 文件（moment_ffi.swift）不重生、FFI 导出面不变 → UniFFI checksum 契约不受影响（改 ffi 导出面才须重跑 bindgen，本线不改）。
+5. **结论**：本线改动面被限制在 iOS 成像段（排版器 + 栅格 + store 内部 + 块级呈现 + 判读/场景/普查的随动改判）；文档格式、备份格式、导出内容、core 全部零变更。存量笔记在新版打开时**数据不动、仅呈现层按新排版重渲**（换貌已随 A 接受）。门四收官前以第 1–3 条同式 grep 复跑对账，任一条出现反证即停报主线。
+
+### §3.3 文件拆分规划（红线④）与退役面
+
+新机制按作用独立成文件，均置 `rust/apps/ios/app/`，登记入 build-app2.sh 源文件清单全部编译遍（现行清单多遍复用、逐遍对账；构建文件数由 verify 既有对账锁承接，门四落数）。
+
+| 文件 | 作用 | 职责与边界 |
+|---|---|---|
+| `MomentMathEngine.swift`（新） | **JSC 渲染面** | JSContext 生命周期（懒建、渲染队列禁锢，见 §3.5）；MathJax 资产加载 + 版本断言；入链归一化（§3.1.1 转义，纯函数 `MathTexNormalize`）；`convert(tex:display:em:) -> Result<MathSvg, MathRenderError>`（同步、只在渲染队列上调）；MathSvg = (svg 字符串， wPt/hPt/descentPt 度量)。不触 UIKit 成像、不触缓存 |
+| `MomentMathSvgRaster.swift`（新） | **SVG 原生栅格面** | MathJax SVG 子集解析（svg/defs/g/path/use/rect/line/text，§0.4 方言普查为界）→ CGPath（M L H V Q T Z）+ transform 合成 + fill 解析（currentColor→入参色、literal 原样）；`<text>` 段 CoreText 兜底（系统 serif、按元素 font-size/transform 绘制）；入参 (MathSvg, 目标色， scale) → UIImage。不解析 tex、不触 JSC。与图片漏斗的 MomentSvgRaster.swift **零关系、零共享**（其 WebView 快照形态不在本线范围，§0.5 #16） |
+| `MomentMathStore.swift`（新） | **store 适配面** | MathImageStore 自 MomentMdViews.swift 迁入：entries/queue/peek/finishCurrent/验墨/看门狗逐字保留骨架，作业体由「FFI MathML → webview 量测快照」换为「引擎 convert → 栅格」；缓存键加 display 维度（E13）；Diag 记行 queued/ready/failed 保留、ready 行 via=jsc、新增 init 失败 reason=jscinit 的收口 |
+| `MomentMathViews.swift`（新） | **块级呈现面** | §3.4 的块级视图（store display entry 消费 + 居中 + 横滚容器 + 失败红码）；只依赖 store 与令牌，不触引擎/栅格 |
+| `MomentMdViews.swift`（瘦身） | 保留 MdRender / MdTextGroupView / MdDisplayRegistry / MdSegsView / MdBlockView / MdPreviewView | 迁出 MathImageStore / MathCaptureProbe / MdMathView / MathWebView / MathHeightBox（约千行），块级分发改指 MomentMathViews |
+
+**退役面清单**（逐个落名，门四整段删、零兼容层——红线⑤）：
+
+- MathImageStore 内的 WKWebView 全套：ensureWebView / hostInViewTree / keyWindow / ensureHosted / logHostFactsOnce（承载系）、Self.html / measureJS（量测系）、captureAttempt / captureSurfaces / cropToRect / drawHierarchyImage（级联捕获系）、webView didFinish/didFail 导航回调系；
+- MathCaptureProbe 整类（因子格探针）；
+- MdMathView / MathWebView / MathHeightBox（块级旧路，§3.4）；
+- inkVerdict / inkPixelsRaw 双口径系与 inkdiverge 记行（计数器分歧面随捕获退役；inkPixels 单口径保留为验墨件）；
+- MomentMdViews 内 `renderMathml` 的全部 iOS 调用点（行内 pump + 块级 body 两处）。
+
+**grep 零残留判据**（门四收官对账，verify 新组锁）：在 MomentMdViews.swift + 新四文件内 grep `WKWebView|takeSnapshot|drawHierarchy|hostInViewTree|measureJS|MathCaptureProbe|renderMathml|inkdiverge` ——公式链相关命中须为 0（MomentSvgRaster.swift / PdfMaker 等图片与 PDF 面的 WKWebView 不在判据范围，逐文件限定）。
+
+### §3.4 待裁 B 专项（块级同换 · 主形态定稿）
+
+B 已裁同换（2026-12-01 08:56），本节按主形态定稿；「留旧路」差异点仅作历史记录（节末）。
+
+**主形态**：
+
+- 块级 tex 走同一链：store `entry(tex:, fontSize: 16, display: true)`。em=16 固定——等价依据：现行块级 HTML body font-size 恒 16px、不随 Dynamic Type（MdMathView 仅失败文案用 @ScaledMetric f14），新链逐值保留此口径，不借整替改行为。
+- 呈现（MomentMathViews.swift）：ready → 栅格图居中（`frame(maxWidth:.infinity)` + 图自然尺寸）；图宽超容器时以横滚容器（ScrollView .horizontal、indicators 隐藏）承接——等价点 = 旧 webview 内横滚的「长公式可达」行为，滚动手感差异记为呈现层差异（Web 口径同为 overflow-x auto）；pending → 高 28 占位（旧 MathHeightBox 初始值逐值保留）；failed → 现行红码形态逐字保留（mono、T.mathFail、居中、上下 padding 6）。
+- 高度承接：旧 = didFinish 后 evaluateJavaScript(scrollHeight) 异步回读、初始 28 → 真高跳变；新 = SVG 度量在 ready 时已直给、frame 高 = 图高 + 4（旧口径 scrollHeight + 4 的填充量逐值保留）。跳变消除记为**更优项**（红线②），终局高度等价（模 §0.4 排版度量差、已随 A 接受）。
+- 判读改判（E16）：mdMathSurfaceState 块级支改读 peek(display) 三态；roundtrip 块级断言随之改判（门四锁值迁移表逐项对账）。
+- MdSegsView / MdBlockView 分发点：`MdMathView(tex:)` 改指新块级视图，签名不变（tex 单参），分发面零改动（#5）。
+
+**历史记录（留旧路差异点，未采用）**：若 B 裁留旧路——块级保留 MdMathView/MathWebView 直呈：同篇行内（MathJax TeX 字形）与块级（WebKit MathML + 系统字体）两套排版并存；WKWebView 依赖只退行内一半，§3.3 退役清单缩减（块级三件保留）；块级判读维持恒 `=display`；高度回读跳变保留。此形态因双排版并存不可接受而未采用（§0.5 #6），仅存档。
+
+### §3.5 资产与体积；JSC 生命周期与线程模型
+
+**资产清单**（核实结论）：
+
+- MathJax SVG 输出的字形为**路径数据**（defs/path），**无 web font 依赖**（§0.2/§0.4 普查：fill 与字形均走 path/use，字体数据以 JS 内路径表形式随包）——资产面只有 JS 本体，无字体文件、无 CSS。
+- 打包：以锁定版本 mathjax-full 3.2.2 经打包脚本（`tools/build_mathjax_bundle.mjs` 入仓，esbuild 单文件 IIFE，组件 = core + TeX 输入 AllPackages + SVG 输出 + liteAdaptor）产出 `mathjax-svg.js`，**产物连同 `VERSION` 文件（版本号 + sha256）入仓**为真源资产，置 `rust/apps/ios/app/assets/mathjax/`；构建时由 build-app2.sh 按五语语言包同式拷入 `$APP/mathjax/`（真源在仓、构建只拷不打——iOS 构建链不引入 Node 依赖）；verify 新增资产对账（VERSION 版本钉 3.2.2、sha256 与产物一致、产物含版本标记串）。
+- 体积口径：§0.4 未打包源 8.8MB、按需量级约 1–2MB 为 inferred；门四打包实测落数回填本节（ipa 增量以打包产物字节为准，不外推）。
+- 语料资产：/tmp/mathcorpus 的语料与双侧跑批脚本**入仓** `rust/apps/ios/app/tests/mathcorpus/`（corpus.json + 跑批脚本 + 期望账），门五本地全验以仓内件复跑，不依赖 /tmp 存量。
+
+**JSC 生命周期与线程模型**：
+
+- **线程归属**：新建串行队列 `math.render`（store 适配面持有）。JSContext 懒建于该队列首个作业、此后**终身禁锢该队列**（JSC 对象非线程安全，上下文与 MathJax 文档实例不跨线程）；convert 为队列上同步调用（语料量级毫秒级，无绘制等待）。
+- **调用形状**：entry（主线程）→ 入队 → 渲染队列 convert + 栅格 → 主线程 finishCurrent 写 entries + version 发布（与旧链收口点逐点同位）。栅格在渲染队列执行（CGContext/CoreText 均可离主线程），UIImage 回主线程消费。
+- **并发串行化点**：唯一串行点 = `math.render` 队列本身；同 tex 重复请求由 entries/在飞集去重（旧机制保留）；块级与行内共用同一队列同一上下文（MathJax 文档实例单例，fontCache=local 使每份 SVG 自包含、文档实例无跨式状态污染）。
+- **init 失败面**：资产缺失/版本断言失败/上下文创建失败 → 引擎置死标记，全部作业以 reason=jscinit 收口 .failed（红码呈现，行为与旧 ffi 失败同形），并记 `MATH jsc init failed` 行；成功记 `MATH jsc init version=3.2.2` 一次行（普查新锚，E19）。
+- **init 耗时**：首作业付资产解析 + MathJax 初始化（本地不可测、device unknown，门六判读格量测）；mathPreheat 仍不接线（E21），首付形态与旧链首个公式付 webview 载入同类。
+- **看门狗**：6s 守主线程侧在飞账（E14）——渲染队列真阻塞时到点强制 failed、迟到结果 key 守卫丢弃，队列本身不重启（JSC 同步调用无安全中断面，此为已知边界：语料 max 22.8ms 与 6s 之间有 260 倍余量，触发即记 timeout 行可判读）。
+
+### §3.6 verify 锁改判点（E20 逐组）
+
+- **[176] MR176**：记行齐备锁保留（queued/ready/failed 行名不变）；MR176-3 看门狗锁改判 reason 集 {mjx, raster, blank, timeout, jscinit}；peek/行面键锁（MR176-4/5/6）不变。
+- **[180] MD180**：ready 唯一写入 + ready ⟹ ink>0 机制锁保留（守栅格图）；blank 行改判为栅格零墨形态（`MATH inline blank` 行保留、snap/full/draw 字段退役、改记 raster ink 值）；MD build 锁不变。
+- **[183] MC183**：捕获级联/承载/alpha 字面锁**整组退役**；新组（组号合流定号）锁新机制：JSC 确定性（同 tex 两次 convert 的 SVG 字节一致）、SVG 度量真值（ready 行 WxH/d 与 SVG 换算自洽）、§3.3 零残留 grep、转义规则 7 类用例、资产对账（§3.5）。
+- **[11] J1 残面**：门四逐项普查其公式相关锁，凡锁 webview 字面者按上式迁移、锁呈现行为者保留，迁移账入实现报告。
+- **[181] DC181**：按 E19 删锚/加锚同笔落，清单 files 增新四文件中的记行持有者（store/engine），双向对账逐项核。
+
+### §3.7 写不出精确等价点的单列项
+
+1. **未知命令的着色与字形像素面**（E7）：语义等价（红字续渲不整式失败）成立，但 core 的系统字体红字与 MathJax 的 TeX 字体红字在像素面不是同一呈现，无精确等价点；量级仅有语料样本定性账（§0.4），随 A 的「排版全量变更」接受面在案，不单独阻断。
+2. **JSC init 首付耗时**（§3.5）：旧链首付（webview 载入 + 量测 + 快照梯）与新链首付（资产解析 + init）量级均无 device 实测对账，精确等价点写不出；门六判读格以「含新公式备忘首开 ready 延迟」实测量测后回填，超旧链体感量级才另议。
+
+除以上两项，对照表每行均有等价点落点。
+
+### §3.8 装机判读格预列（门六用）
+
+1. **探针生产格**（math_capture_probe 改指后）：唯一 tex → ready、ink>0、via=jsc；无宿主格绿（窗口无新增可见视图）；度量格绿（ready 行与 SVG 度量自洽）。
+2. **roundtrip 五路**：对照（行内组/其余组）+ Done + 回车 + 斜杠 + 定界符七格 + 重进格全绿；run 总时长 < 90s 且非 run_timeout（新链失败路顶格随 settle 改判收窄）。
+3. **普通语境格**：开一篇含**从未渲染过的新公式**的备忘（行内 + 块级各一）→ 两路 ready、呈现正常（关闭 0.9.90 起「普通语境无 fresh 样本」的 unknown）。
+4. **存量换貌目检格**：开用户既有含公式笔记——字形换 TeX 字体、尺寸略增（§0.4 量级内）、基线对齐正常、无错位/重叠；主线桥读截图 + 用户目检双确认。
+5. **泄漏零残留格**：设置页左上角（0.9.91 泄漏点）与各页扫视无公式残影；渲染后窗口层级无公式链 WKWebView（探针无宿主格同源）。
+6. **明暗格**：切换深色模式 → 已渲公式按 dark 键重渲、颜色正确（currentColor 喂色生效）、无白底/黑块。
+7. **性能格**：含多公式备忘首开——首 ready 延迟（init 首付）与整页全 ready 时长入账，与 0.9.91 旧链体感对比记行判读（§3.7-2 回填）。
+
+**门三停报点**：本方案待主线评审（重点：§3.1 对照表完整性、§3.4 主形态、§3.5 线程模型与资产接线）。评审通过才进门四实现；评审有改判，先修订本节再进。
