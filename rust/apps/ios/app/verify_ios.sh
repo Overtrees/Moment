@@ -26201,11 +26201,20 @@ chk("channel_single",
 thumb_files = sorted(os.path.basename(p)
     for p in glob.glob(os.path.join(appdir, "*.swift"))
     if "MediaThumbStore.remove(fid:" in open(p).read())
+launch = open(os.path.join(appdir,
+    "MomentLaunch.swift")).read()
+# 普查集改判（0.9.98 组版）：[206] 启动清扫
+# （ATTACH sweep）对已回收孤儿 fid 摘派生盘，
+# 属回收面定名点（fid 已无任何备忘引用、非内
+# 容失效旁路）；集扩至三文件、逐文件恰 1，
+# 集外新增调用面仍红。
 chk("channel_thumb_census",
-    thumb_files == ["MomentLibrary.swift",
+    thumb_files == ["MomentLaunch.swift",
+                    "MomentLibrary.swift",
                     "MomentMediaDecode.swift"]
     and lib.count("MediaThumbStore.remove(fid:") == 1
-    and md.count("MediaThumbStore.remove(fid:") == 1,
+    and md.count("MediaThumbStore.remove(fid:") == 1
+    and launch.count("MediaThumbStore.remove(fid:") == 1,
     ",".join(thumb_files))
 bgv_files = sorted(os.path.basename(p)
     for p in glob.glob(os.path.join(appdir, "*.swift"))
