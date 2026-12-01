@@ -3192,92 +3192,6 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-# --- 49) 开屏复刻锁（feat_web_splash_replica，2026-12-01） ---
-# 用户裁定：Web 恐龙启动页退役、以原生开屏逐值复刻替换
-# （含最短驻留 ≈2.5s）。本节锁四面：① 生成片段与原生
-# 矢量源同源（gen_splash_svg.py --check 逐字节对账，
-# 源 = rust/apps/ios/app/assets/native-splash 双 JSON）；
-# ② 规格常量单点（渐变端点/轴、垫层色、呼吸关键帧与
-# 时序、管理器驻留/淡出/多端阈值与锚点、z 5900）；
-# ③ Diag 通道（diag.rs SPLASH drain 与键名同串）；
-# ④ 退役面零残留（恐龙页选择器与看门狗旧旁证）。
-# 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵）。
-echo "§49 开屏复刻锁（feat_web_splash_replica，2026-12-01）"
-python3 - "$WEB" "$ROOT" <<'PYEOF'
-import pathlib, re, subprocess, sys
-web = pathlib.Path(sys.argv[1])
-root = pathlib.Path(sys.argv[2])
-fail = False
-def bad(msg):
-    global fail
-    fail = True
-    print("✗ §49 " + msg)
-html = (web / "index.html").read_text(encoding="utf-8")
-# ① 生成片段逐字节对账
-r = subprocess.run([sys.executable, str(root / "scripts/gen_splash_svg.py"), "--check"],
-                   capture_output=True, text=True)
-if r.returncode != 0:
-    bad("MN-SPLASH-GEN 标记段与生成器输出不一致（须跑 gen_splash_svg.py --apply）: " + (r.stdout + r.stderr).strip()[:200])
-# ② 规格常量
-for token in (
-    'id="mn-splash-bg-l" gradientUnits="userSpaceOnUse" x1="929.239" y1="2618.058" x2="249.462" y2="-63.236"',
-    '<stop offset="0" stop-color="#1462C4"/>',
-    '<stop offset="1" stop-color="#3898F8"/>',
-    'id="mn-splash-bg-d" gradientUnits="userSpaceOnUse" x1="926.273" y1="2618.251" x2="252.431" y2="-63.428"',
-    '<stop offset="0" stop-color="#131315"/>',
-    '<stop offset="1" stop-color="#29292B"/>',
-    '<stop offset="0" stop-color="#2076D9"/>',
-    '<stop offset="1" stop-color="#247CE0"/>',
-    '<stop offset="0" stop-color="#1B1B1D"/>',
-    '<stop offset="1" stop-color="#39393B"/>',
-    'viewBox="0 0 1179 2556" preserveAspectRatio="xMidYMid slice"',
-    'matrix(0.026481400000000002 0.0 0.0 -0.026481400000000002 453.915 1249.0845359999998)',
-    'matrix(0.030519 0.0 0.0 -0.030519 459.871 1651.063)',
-    'translate(589.5 1113.5)',
-):
-    if token not in html:
-        bad(f"开屏规格常量缺失: {token[:60]}")
-for token in (
-    "#mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; }",
-    ".mn-splash-tagline { fill: #FFFFFF; }",
-    ".mn-splash-tagline { fill: #F5F5F7; }",
-    "mnSplashBreathLogo 1000ms linear 500ms both",
-    "mnSplashBreathTag 1000ms linear 500ms both",
-    "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "var DWELL_MS = 2500;",
-    "var FADE_MS = 260;",
-    "moment_splash_pending_v1",
-    "moment_boot_ok",
-    "vw / vh <= 0.62",
-    "Math.min(0.72, vw / 1200)",
-    "wrap(logo, 589.5, 1113.5, 0.5, 0.35);",
-    "wrap(tag, 589, 1640, 0.5, 0.69);",
-    "opacity ' + FADE_MS + 'ms ease-out",
-    "[?&]rescue=1(&|$)",
-    "stage('skip', { r: 'rescue' })",
-    '<div id="main"></div>',
-):
-    if token not in html:
-        bad(f"开屏管理器/样式常量缺失: {token[:60]}")
-# ③ Diag 通道
-diag = (web / "src/diag.rs").read_text(encoding="utf-8")
-for token in ("moment_splash_pending_v1", "fn drain_splash_events()", "drain_splash_events();",
-              '"phase show t={at}"', '"phase exit t={at} data={d} timeline={tl}"'):
-    if token not in diag:
-        bad(f"diag.rs SPLASH 通道缺失要素: {token}")
-# ④ 退役面零残留（选择器/标记形态；散文提及不在此列）
-for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="countdown-text"',
-              '.countdown-text {', '.spinner {', '.spinner circle', '.dino {',
-              "querySelector('#main .splash')", 'viewBox="0 0 512 512"'):
-    if token in html:
-        bad(f"恐龙启动页退役残留: {token}")
-if not fail:
-    print("✓ §49 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留")
-sys.exit(1 if fail else 0)
-PYEOF
-[ $? -ne 0 ] && FAIL=1
-
 # --- 49) 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01） ---
 # 启动层线旁证核实：U4 注释所记 --text-secondary
 # #68686d「实算 4.97:1」系 2026-11-28 根底加深
@@ -3428,6 +3342,166 @@ if residue:
     bad("旧占位符值字面量残留（应零残留）：" + ", ".join(residue))
 if not fail:
     print("✓ §50 占位符色 AA：浅 #626267（与次级有意同值）/ strong #55555a + 深 #8e8e93 / #aeaeb2 + ::placeholder 作者规则收敛 + 两处稀释退役 + 旧值零残留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 51) 开屏复刻锁（feat_web_splash_replica，2026-12-01；节号沿革：本线自带 §49，2026-12-01 五线合流时 §49 次级文字 AA 先到、本节顺延改号 §51） ---
+# 用户裁定：Web 恐龙启动页退役、以原生开屏逐值复刻替换
+# （含最短驻留 ≈2.5s）。本节锁四面：① 生成片段与原生
+# 矢量源同源（gen_splash_svg.py --check 逐字节对账，
+# 源 = rust/apps/ios/app/assets/native-splash 双 JSON）；
+# ② 规格常量单点（渐变端点/轴、垫层色、呼吸关键帧与
+# 时序、管理器驻留/淡出/多端阈值与锚点、z 5900）；
+# ③ Diag 通道（diag.rs SPLASH drain 与键名同串）；
+# ④ 退役面零残留（恐龙页选择器与看门狗旧旁证）。
+# 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵）。
+echo "§51 开屏复刻锁（feat_web_splash_replica，2026-12-01）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, subprocess, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §51 " + msg)
+html = (web / "index.html").read_text(encoding="utf-8")
+# ① 生成片段逐字节对账
+r = subprocess.run([sys.executable, str(root / "scripts/gen_splash_svg.py"), "--check"],
+                   capture_output=True, text=True)
+if r.returncode != 0:
+    bad("MN-SPLASH-GEN 标记段与生成器输出不一致（须跑 gen_splash_svg.py --apply）: " + (r.stdout + r.stderr).strip()[:200])
+# ② 规格常量
+for token in (
+    'id="mn-splash-bg-l" gradientUnits="userSpaceOnUse" x1="929.239" y1="2618.058" x2="249.462" y2="-63.236"',
+    '<stop offset="0" stop-color="#1462C4"/>',
+    '<stop offset="1" stop-color="#3898F8"/>',
+    'id="mn-splash-bg-d" gradientUnits="userSpaceOnUse" x1="926.273" y1="2618.251" x2="252.431" y2="-63.428"',
+    '<stop offset="0" stop-color="#131315"/>',
+    '<stop offset="1" stop-color="#29292B"/>',
+    '<stop offset="0" stop-color="#2076D9"/>',
+    '<stop offset="1" stop-color="#247CE0"/>',
+    '<stop offset="0" stop-color="#1B1B1D"/>',
+    '<stop offset="1" stop-color="#39393B"/>',
+    'viewBox="0 0 1179 2556" preserveAspectRatio="xMidYMid slice"',
+    'matrix(0.026481400000000002 0.0 0.0 -0.026481400000000002 453.915 1249.0845359999998)',
+    'matrix(0.030519 0.0 0.0 -0.030519 459.871 1651.063)',
+    'translate(589.5 1113.5)',
+):
+    if token not in html:
+        bad(f"开屏规格常量缺失: {token[:60]}")
+for token in (
+    "#mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; }",
+    ".mn-splash-tagline { fill: #FFFFFF; }",
+    ".mn-splash-tagline { fill: #F5F5F7; }",
+    "mnSplashBreathLogo 1000ms linear 500ms both",
+    "mnSplashBreathTag 1000ms linear 500ms both",
+    "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
+    "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
+    "var DWELL_MS = 2500;",
+    "var FADE_MS = 260;",
+    "moment_splash_pending_v1",
+    "moment_boot_ok",
+    "vw / vh <= 0.62",
+    "Math.min(0.72, vw / 1200)",
+    "wrap(logo, 589.5, 1113.5, 0.5, 0.35);",
+    "wrap(tag, 589, 1640, 0.5, 0.69);",
+    "opacity ' + FADE_MS + 'ms ease-out",
+    "[?&]rescue=1(&|$)",
+    "stage('skip', { r: 'rescue' })",
+    '<div id="main"></div>',
+):
+    if token not in html:
+        bad(f"开屏管理器/样式常量缺失: {token[:60]}")
+# ③ Diag 通道
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+for token in ("moment_splash_pending_v1", "fn drain_splash_events()", "drain_splash_events();",
+              '"phase show t={at}"', '"phase exit t={at} data={d} timeline={tl}"'):
+    if token not in diag:
+        bad(f"diag.rs SPLASH 通道缺失要素: {token}")
+# ④ 退役面零残留（选择器/标记形态；散文提及不在此列）
+for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="countdown-text"',
+              '.countdown-text {', '.spinner {', '.spinner circle', '.dino {',
+              "querySelector('#main .splash')", 'viewBox="0 0 512 512"'):
+    if token in html:
+        bad(f"恐龙启动页退役残留: {token}")
+if not fail:
+    print("✓ §51 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 52) 存储模式判定锁（fix_web_storage_mode，2026-12-01；节号沿革：本线自带 §48，2026-12-01 五线合流时 §48 启动层可读性先到、本节顺延改号 §52） ---
+# 真机实报：正常模式冷启出「临时会话」横幅（session
+# 支）。定因：Unavailable（install 非 handle 步失败）在
+# wait_ready 首次失败即一票定案、零重探，一次瞬时失败
+# 即整会话降级（假阳）。根治形态：判定收敛 wait_ready
+# 单点——非隐私签名 Unavailable 以全新 Worker 有界重
+# 探（UNAVAILABLE_REPROBES=3、分类每次重估）连续失败
+# 才定案，桥层 Failed 再探 1 次；隐私签名仍一次定案
+# （纯函数以 !ephemeral 钉死、无痕支即时分流不变）；
+# 定案行带 attempts=N 记账；marker 生命周期两口（无
+# 存量可恢复 → 清除记行、恢复延期 → 结果行）。本节锁
+# 机制七件：(i) 再探决策纯函数与上限常量；(ii)
+# wait_ready 两臂消费决策函数且各以 reset_bridge 重建
+# Worker 再探（连同接管臂共 ≥3 处）；(iii) WaitOutcome
+# 携 attempts 且定案行 attempts= 恰两处（dual/阻断）；
+# (iv) marker 四行齐备（recovered / stale cleared /
+# no-state cleared / recovery deferred）；(v) 重探恢复
+# 行与 strike 行在位。行为侧 probe_storage_mode.mjs。
+echo "§52 存储模式判定锁（fix_web_storage_mode，2026-12-01）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §52 " + msg)
+persist = (web / "src/persist.rs").read_text(encoding="utf-8")
+flat = re.sub(r"\s+", " ", persist)
+# (i) 决策纯函数与上限
+for token in ("pub const UNAVAILABLE_REPROBES: u32 = 3;",
+              "pub const INIT_FAILED_REPROBES: u32 = 1;",
+              "pub fn unavailable_should_reprobe(ephemeral: bool, strikes: u32) -> bool",
+              "pub fn init_failed_should_reprobe(strikes: u32) -> bool",
+              "!ephemeral && strikes <= UNAVAILABLE_REPROBES",
+              "strikes <= INIT_FAILED_REPROBES"):
+    if token not in flat:
+        bad(f"persist.rs 缺再探决策要素: {token}")
+# (ii) wait_ready 两臂消费决策 + 重建再探
+m = re.search(r"async fn wait_ready\(\).*?async fn unavailable_state", persist, flags=re.S)
+if not m:
+    bad("persist.rs 未找到 wait_ready 函数段")
+else:
+    seg = re.sub(r"\s+", " ", m.group(0))
+    if not re.search(r"unavailable_should_reprobe\(\s*info\.is_ephemeral_signature\(\),\s*unavail_strikes,?\s*\)", seg):
+        bad("wait_ready Unavailable 臂未以签名+计数消费 unavailable_should_reprobe")
+    if not re.search(r"init_failed_should_reprobe\(failed_strikes\)", seg):
+        bad("wait_ready Failed 臂未消费 init_failed_should_reprobe")
+    if seg.count("reset_bridge();") < 3:
+        bad("wait_ready 内 reset_bridge 应 ≥3 处（接管/Unavailable/Failed 三臂各一）")
+    if "sqlite unavailable strike {unavail_strikes}/{UNAVAILABLE_REPROBES}, re-probing with fresh worker" not in seg:
+        bad("wait_ready 缺 strike 记行（重探实动须入 Diag）")
+    if "sqlite init recovered after re-probes" not in seg:
+        bad("wait_ready 缺重探恢复记行")
+# (iii) attempts 记账
+if "Unavailable(InstallInfo, u32)" not in flat:
+    bad("WaitOutcome::Unavailable 未携 attempts")
+if "return WaitOutcome::Unavailable(info, unavail_strikes);" not in flat:
+    bad("Unavailable 定案未回传连续失败计数")
+if flat.count("attempts={attempts}") != 2:
+    bad("定案行 attempts={attempts} 应恰两处（dual 降级行 + sqlite 阻断行）")
+# (iv) marker 生命周期四行
+for line in ("session fallback recovered: idb re-migrated to sqlite",
+             "session fallback marker stale, cleared",
+             "session fallback marker cleared: no idb state to recover",
+             "session fallback recovery deferred: migration fell back to idb load, marker kept"):
+    if persist.count(line) != 1:
+        bad(f"marker 生命周期记行应恰一处: {line}")
+if not fail:
+    print("✓ §52 存储模式判定：再探决策纯函数+上限 / wait_ready 两臂重建再探 / attempts 记账 / marker 生命周期四行")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

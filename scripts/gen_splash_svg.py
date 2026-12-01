@@ -8,7 +8,7 @@
 # 本脚本把双模式资源合成为一段内联 SVG（Web 外壳启动覆盖层
 # #mn-splash 的画布），写进 rust/apps/web/index.html 的
 # MN-SPLASH-GEN 标记段；标记段禁止手改，重生成后须逐字节一致
-# （verify_rustweb §49 以 --check 锁守）。
+# （verify_rustweb §51 以 --check 锁守）。
 #
 # 双模式几何恒等是单 SVG 结构的前提：light/dark 的 basePath、
 # tagline.d、decoration（d/transform/opacity）逐字节一致，仅
