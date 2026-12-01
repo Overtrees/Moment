@@ -24985,3 +24985,53 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196])"; else echo "FAIL"; exit 1; fi
+echo "[201] 天气城市名区级解析（fix_native_weather_district：原生旧序以 CLGeocoder 为首选——其 locality 只到地级市、区级 subLocality 从未被读，且 geocoder 对国内坐标几乎恒有回值、其后的和风 GeoAPI 反查实际不可达，区级就此丢失、首页只显市；Web 无此短路、直查 GeoAPI 以 location[0].name（区县级）+ adm2（地级市）经 compose 合成「市+区」。根治 = 原生解析收敛单点 resolveCity 并与 Web fetch_qweather 同序：GeoAPI 反查首选、CLGeocoder 降兜底、IP 城市原文末位；来源标记 citysrc 随 WEATHER fetched 记行落 Diag 供装机对账。组号 [201]：[197]–[200] 为 0.9.97 组版占用、本线基于 main 0.9.96 尾 [196] 续编，合流时本组置于 [200] 后、ALL PASS 清单补 [197]–[200]）"
+# WD201-1 解析单点与序：resolveCity 段内
+# GeoAPI 反查在 geocoder 调用之前、合成走
+# composeCity、三级来源标记齐、末位回 IP。
+WD201RES="$(awk '/private func resolveCity/,/^    }$/' "$WEATHER")"
+WD201GEO=$(printf '%s' "$WD201RES" | grep -n 'geo/v2/city/lookup' | head -1 | cut -d: -f1)
+WD201GC=$(printf '%s' "$WD201RES" | grep -n 'await geocoderCity' | head -1 | cut -d: -f1)
+if [ -n "$WD201GEO" ] && [ -n "$WD201GC" ] && [ "$WD201GEO" -lt "$WD201GC" ] \
+   && printf '%s' "$WD201RES" | grep -q 'Self.composeCity(adm2:' \
+   && printf '%s' "$WD201RES" | grep -q 'return (city, "geoapi")' \
+   && printf '%s' "$WD201RES" | grep -q 'return (city, "geocoder")' \
+   && printf '%s' "$WD201RES" | grep -q 'return (ipCity, "ip")'; then
+  ok "WD201-1 resolveCity 解析序（GeoAPI 区级反查首选 → geocoder 兜底 → IP 末位、composeCity 合成、三级来源标记）"
+else
+  bad "WD201-1 resolveCity 解析序漂移（geo=${WD201GEO:-none} geocoder=${WD201GC:-none})"
+fi
+# WD201-2 消费单点与旧短路零残留：fetchQ-
+# Weather 只经 resolveCity 解析（段内无
+# geocoder 直调、无 geo URL 直拼）；geo
+# URL 全文件恰一处（解析单点内）。
+WD201FQ="$(awk '/private func fetchQWeather/,/^    }$/' "$WEATHER")"
+if printf '%s' "$WD201FQ" | grep -q 'await resolveCity(' \
+   && ! printf '%s' "$WD201FQ" | grep -q 'geocoderCity' \
+   && ! printf '%s' "$WD201FQ" | grep -q 'geo/v2/city/lookup' \
+   && [ "$(grep -c 'geo/v2/city/lookup' "$WEATHER")" = 1 ]; then
+  ok "WD201-2 fetchQWeather 经 resolveCity 单点解析（geocoder 直调/geo URL 直拼零残留、geo URL 全文件恰一）"
+else
+  bad "WD201-2 fetchQWeather 解析消费漂移（resolve=$(printf '%s' "$WD201FQ" | grep -c 'await resolveCity(') geoURL=$(grep -c 'geo/v2/city/lookup' "$WEATHER"))"
+fi
+# WD201-3 Diag 对账：fetched 记行带 citysrc
+# 来源标记（全文件恰一处）、DC181 清单
+# WEATHER fetched 锚仍在位。
+if [ "$(grep -c 'citysrc=\\(citySource)' "$WEATHER")" = 1 ] \
+   && [ "$(grep -c '"WEATHER fetched"' "$DCOV")" = 1 ]; then
+  ok "WD201-3 WEATHER fetched 记行 citysrc 来源标记 + DC181 锚在位"
+else
+  bad "WD201-3 citysrc 记行漂移（src=$(grep -c 'citysrc=\\(citySource)' "$WEATHER") cov=$(grep -c '"WEATHER fetched"' "$DCOV"))"
+fi
+# WD201-4 双端同源：Web fetch_qweather 同以
+# geo 反查 + compose_city(adm2, name) 合成
+# （原生首选级与 Web 逐环同源的对账锁）。
+WD201WEB="$(awk '/async fn fetch_qweather/,/^}/' ../../web/src/weather.rs)"
+if printf '%s' "$WD201WEB" | grep -q 'geo/v2/city/lookup' \
+   && printf '%s' "$WD201WEB" | grep -q 'compose_city(adm2, name)'; then
+  ok "WD201-4 Web 同源对账（fetch_qweather geo 反查 + compose_city(adm2, name)）"
+else
+  bad "WD201-4 Web 天气解析同源漂移"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][201])"; else echo "FAIL"; exit 1; fi

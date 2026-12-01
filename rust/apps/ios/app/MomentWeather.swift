@@ -404,24 +404,8 @@ final class WeatherService: NSObject, ObservableObject,
             temp = v
         } else { temp = nil }
         guard let temp else { return nil }
-        var city = await geocoderCity(lat: lat, lng: lng)
-            ?? ""
-        if city.isEmpty {
-            let geoURL = "https://jq3dna235e.re"
-                + ".qweatherapi.com/geo/v2/city/lookup"
-                + "?location=\(lng),\(lat)&key=\(key)"
-                + "&lang=\(Self.qweatherLang())"
-            if let geo = await fetchJSON(geoURL),
-               (geo["code"] as? String) == "200",
-               let loc = (geo["location"]
-                as? [[String: Any]])?.first {
-                let name = loc["name"] as? String ?? ""
-                let adm2 = loc["adm2"] as? String ?? ""
-                city = Self.composeCity(adm2: adm2,
-                                        name: name)
-            }
-        }
-        if city.isEmpty { city = ipCity }
+        let (city, citySource) = await resolveCity(
+            lat: lat, lng: lng, key: key, ipCity: ipCity)
         let w = Now(temp: temp, city: city, text: text)
         // 世代守卫（W-T1）：落盘与 fetched 打点同
         // 在主线程与 invalidate 的世代自增/删缓存
@@ -434,7 +418,8 @@ final class WeatherService: NSObject, ObservableObject,
             self.writeCache(w)
             DiagLog.shared.log(.info,
                 "WEATHER fetched provider=qweather "
-                + "\(temp)° \(city) \(text)")
+                + "\(temp)° \(city) \(text)"
+                + " citysrc=\(citySource)")
         }
         // 成功清拒绝账（C-4）。
         await noteKeyOutcome(
@@ -442,6 +427,54 @@ final class WeatherService: NSObject, ObservableObject,
         return w
     }
 
+    /// 城市名解析单点（区级口径，fix_native_
+    /// weather_district）：与 Web weather.rs
+    /// fetch_qweather 同序——和风 GeoAPI 坐标
+    /// 反查为首选：location[0] 的 name 为区县
+    /// 级、adm2 为地级市，composeCity 合成
+    /// 「市+区」（广州天河式，与 Web 逐值同
+    /// 源）。旧序以 CLGeocoder 为首选，而其
+    /// locality 只到地级市、区级在 subLocality
+    /// ——geocoder 对国内坐标几乎恒有回值，其
+    /// 后的 GeoAPI 反查实际不可达，区级就此
+    /// 丢失。现 GeoAPI 回首选、CLGeocoder 降
+    /// 为兜底（系统能力、不耗和风 geo 额度，
+    /// 粒度市级属降级形态）、末位 IP 城市原
+    /// 文。回（城市名，来源标记）：来源随
+    /// fetched 记行落 Diag（citysrc=geoapi/
+    /// geocoder/ip），装机判读可对账显示串由
+    /// 哪一级解析产生。
+    private func resolveCity(lat: Double, lng: Double,
+                             key: String,
+                             ipCity: String)
+        async -> (city: String, source: String) {
+        let geoURL = "https://jq3dna235e.re"
+            + ".qweatherapi.com/geo/v2/city/lookup"
+            + "?location=\(lng),\(lat)&key=\(key)"
+            + "&lang=\(Self.qweatherLang())"
+        if let geo = await fetchJSON(geoURL),
+           (geo["code"] as? String) == "200",
+           let loc = (geo["location"]
+            as? [[String: Any]])?.first {
+            let name = loc["name"] as? String ?? ""
+            let adm2 = loc["adm2"] as? String ?? ""
+            let city = Self.composeCity(adm2: adm2,
+                                        name: name)
+            if !city.isEmpty {
+                return (city, "geoapi")
+            }
+        }
+        if let city = await geocoderCity(lat: lat,
+                                         lng: lng),
+           !city.isEmpty {
+            return (city, "geocoder")
+        }
+        return (ipCity, "ip")
+    }
+
+    /// CLGeocoder 反查（resolveCity 兜底级）：
+    /// locality 只到地级市——区级精度由首选
+    /// GeoAPI 承担，本级只在反查失败时保底。
     private func geocoderCity(lat: Double, lng: Double)
         async -> String? {
         let geo = CLGeocoder()
