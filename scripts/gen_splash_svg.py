@@ -31,11 +31,24 @@
 # 断言其全数落在 base 轮廓内且距边 ≥5 单位——Web 侧仍同构
 # 挂 clipPath（见 index.html 片段），包含性数据入复刻报告。
 #
+# 根背景衔接段（fix_web_root_converge，2026-12-01 续）：
+# 同一生成器自同一矢量源派生 MN-ROOT-GEN 标记段——根页面
+# 是唯一背景色源，衔接面不再散落字面量：theme-color =
+# 画布上边缘衔接值、html/body/#mn-splash 垫层 = 下边缘衔
+# 接值。衔接值定义 = 沿画布横边（y=0 / y=viewBox 高）密
+# 集采样背景渐变、逐通道取 midrange（minimax 平色逼近：
+# 平色带与渐变边缘的最大台阶最小化，残差以 --report 出
+# 账）。浏览器铬面带按 theme-color 绘、视口外带区按根元
+# 素背景绘（应用侧 apply_root_bg 同一带区模型），两带与
+# 画布边缘同值相接即无平色台阶。原生垫层色（SplashOver
+# layView.uiColor）在原生侧是被满幅画布盖住的窗口底、从
+# 不与异值平带相邻，故 Web 侧不再复刻其字面值。
+#
 # 用法：
 #   gen_splash_svg.py            打印片段到 stdout
-#   gen_splash_svg.py --apply    把片段写入 index.html 标记段
-#   gen_splash_svg.py --check    与 index.html 标记段逐字节比对
-#   gen_splash_svg.py --report   打印包含性/体积量测（报告素材）
+#   gen_splash_svg.py --apply    把两标记段写入 index.html
+#   gen_splash_svg.py --check    与 index.html 两标记段逐字节比对
+#   gen_splash_svg.py --report   打印包含性/体积/衔接值量测（报告素材）
 import json
 import math
 import pathlib
@@ -47,6 +60,8 @@ RES = ROOT / "rust/apps/ios/app/assets/native-splash"
 HTML = ROOT / "rust/apps/web/index.html"
 BEGIN = "<!-- MN-SPLASH-GEN:BEGIN -->"
 END = "<!-- MN-SPLASH-GEN:END -->"
+RBEGIN = "<!-- MN-ROOT-GEN:BEGIN -->"
+REND = "<!-- MN-ROOT-GEN:END -->"
 
 
 def fmt(v, nd=4):
@@ -231,10 +246,78 @@ def build_fragment():
     return frag
 
 
-def extract_segment(html):
-    i = html.index(BEGIN) + len(BEGIN)
-    j = html.index(END)
+def _hex2rgb(s):
+    return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _grad_at(grad, x, y):
+    """背景渐变在画布坐标 (x, y) 的插值色（浮点三元组）。"""
+    x1, y1 = grad["start"]
+    x2, y2 = grad["end"]
+    dx, dy = x2 - x1, y2 - y1
+    t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)
+    t = max(0.0, min(1.0, t))
+    st = grad["stops"]
+    for i in range(1, len(st)):
+        if t <= st[i]["offset"] or i == len(st) - 1:
+            a, b = st[i - 1], st[i]
+            u = (t - a["offset"]) / max(1e-9, b["offset"] - a["offset"])
+            u = max(0.0, min(1.0, u))
+            ca, cb = _hex2rgb(a["color"]), _hex2rgb(b["color"])
+            return tuple(ca[k] + (cb[k] - ca[k]) * u for k in range(3))
+    return _hex2rgb(st[-1]["color"])
+
+
+def edge_join(grad, y, width, samples=2000):
+    """画布横边（y=0 上边 / y=画布高下边）的衔接值：沿边密
+    集采样、逐通道 midrange（minimax 平色逼近）。返回
+    (十六进制色, 最大残差/通道)。"""
+    vals = [_grad_at(grad, width * i / samples, y) for i in range(samples + 1)]
+    rgb, resid = [], 0.0
+    for k in range(3):
+        lo = min(v[k] for v in vals)
+        hi = max(v[k] for v in vals)
+        mid = (lo + hi) / 2
+        rgb.append(int(math.floor(mid + 0.5)))
+        resid = max(resid, hi - mid, mid - lo)
+    return "#{:02X}{:02X}{:02X}".format(*rgb), resid
+
+
+def root_tokens():
+    light, dark = load("light"), load("dark")
+    w = light["viewBox"]["width"]
+    h = light["viewBox"]["height"]
+    return {
+        mode: {
+            "top": edge_join(data["background"], 0.0, w),
+            "bottom": edge_join(data["background"], h, w),
+        }
+        for mode, data in (("light", light), ("dark", dark))
+    }
+
+
+def build_root_fragment():
+    tk = root_tokens()
+    return (
+        f'<meta name="theme-color" content="{tk["light"]["top"][0]}" media="(prefers-color-scheme: light)"/>\n'
+        f'<meta name="theme-color" content="{tk["dark"]["top"][0]}" media="(prefers-color-scheme: dark)"/>\n'
+        "<style>\n"
+        f'  html, body, #mn-splash {{ background: {tk["light"]["bottom"][0]}; }}\n'
+        f'  @media (prefers-color-scheme: dark) {{ html, body, #mn-splash {{ background: {tk["dark"]["bottom"][0]}; }} }}\n'
+        "</style>"
+    )
+
+
+def extract_segment(html, begin=BEGIN, end=END):
+    i = html.index(begin) + len(begin)
+    j = html.index(end)
     return html[i:j].strip("\n")
+
+
+def replace_segment(html, frag, begin=BEGIN, end=END):
+    i = html.index(begin) + len(begin)
+    j = html.index(end)
+    return html[:i] + "\n" + frag + "\n" + html[j:]
 
 
 def main():
@@ -245,21 +328,31 @@ def main():
             print(f"deco {idx}: 控制点 {npts}，全内={all_in}，最小边距 {margin:.2f} 画布单位")
         frag = build_fragment()
         print(f"片段字节数: {len(frag.encode('utf-8'))}")
+        for m, tk in root_tokens().items():
+            for edge, (val, resid) in tk.items():
+                print(f"根衔接 {m} {edge}: {val}（边缘 minimax 残差 {resid:.2f}/通道）")
         return 0
     frag = build_fragment()
+    rfrag = build_root_fragment()
     if mode == "--check":
-        seg = extract_segment(HTML.read_text(encoding="utf-8"))
-        if seg == frag:
-            print("✓ MN-SPLASH-GEN 标记段与生成器输出逐字节一致")
+        html = HTML.read_text(encoding="utf-8")
+        ok = True
+        if extract_segment(html) != frag:
+            print("✗ MN-SPLASH-GEN 标记段与生成器输出不一致（须重跑 --apply）")
+            ok = False
+        if extract_segment(html, RBEGIN, REND) != rfrag:
+            print("✗ MN-ROOT-GEN 标记段与生成器输出不一致（须重跑 --apply）")
+            ok = False
+        if ok:
+            print("✓ MN-SPLASH-GEN + MN-ROOT-GEN 两标记段与生成器输出逐字节一致")
             return 0
-        print("✗ MN-SPLASH-GEN 标记段与生成器输出不一致（须重跑 --apply）")
         return 1
     if mode == "--apply":
         html = HTML.read_text(encoding="utf-8")
-        i = html.index(BEGIN) + len(BEGIN)
-        j = html.index(END)
-        HTML.write_text(html[:i] + "\n" + frag + "\n" + html[j:], encoding="utf-8")
-        print(f"已写入标记段（{len(frag.encode('utf-8'))} 字节）")
+        html = replace_segment(html, frag)
+        html = replace_segment(html, rfrag, RBEGIN, REND)
+        HTML.write_text(html, encoding="utf-8")
+        print(f"已写入两标记段（画布 {len(frag.encode('utf-8'))} 字节、根衔接 {len(rfrag.encode('utf-8'))} 字节）")
         return 0
     print(frag)
     return 0

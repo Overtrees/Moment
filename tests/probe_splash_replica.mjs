@@ -26,6 +26,18 @@
 //     真绘出且为原生深色灰阶渐变」，平色垫层托底形态
 //     （art 未绘）在本节必红（S9 深色抽查仅角点单点、
 //     本节补全域判别面）。
+//  S12 根背景收敛（fix_web_root_converge）：单一根背
+//     景源的行为面——衔接值由探针自原生矢量 JSON 独
+//     立复算（沿画布横边密集采样、逐通道 midrange，
+//     与生成器同定义），与 index 实读（两 meta
+//     content、html/body/#mn-splash 计算底）逐值对
+//     账；截图上下边行像素与衔接值的缝步进对账；视
+//     口尺寸变化（竖→横）后前景变换与画布覆盖重收敛
+//     实测（resize/visualViewport resize 消费面）；
+//     退出后根面三件（html/body/theme-color）= 根值；
+//     退出后配色翻转经 matchMedia change 监听重收敛。
+//     旧形态（垫层字面量 + restChrome 不管 html + 无
+//     翻转监听）在 S12a/S12d/S12e 必红（负对照成立面）。
 //  S6 减动效即时退出且无动画；S7 ?rescue=1 不挂开屏；
 //  S8 看门狗救援条压覆盖层（elementFromPoint 实证）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值，容差
@@ -410,8 +422,8 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
 // 深色设计意图 = 原生深色矢量渐变 #131315→#29292B
 // （近黑灰阶、非蓝、非常色）：6 列行网格逐点与停点
 // 表独立插值对账（±3/通道），采样点全避 logo/标语
-// 占位带；另断言上下行亮度差 ≥10——平色垫层（#1F1F21
-// 恒定）冒充画布时两条同红。浅色蓝断言不适用于深色
+// 占位带；另断言上下行亮度差 ≥10——平色垫层（深色
+// 恒定 #141416）冒充画布时两条同红。浅色蓝断言不适用于深色
 // （深色无蓝为规格本身，见 fix_web_splash_dark.md）。
 {
   const vw = 393, vh = 852;
@@ -433,6 +445,124 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   }
   ok('S11 深色背景全网格 = 原生深色渐变插值（±3/通道）', maxD <= 3, `最大偏差 ${maxD} @ ${worst}`);
   ok('S11 深色背景非平色（上下行差 ≥10）', rowLum[0.02] - rowLum[0.9] >= 10, `顶行 ${rowLum[0.02]} 底行 ${rowLum[0.9]}`);
+  await ctx.close();
+}
+
+// ── S12 根背景收敛（fix_web_root_converge）────────
+// 衔接值独立复算：浮点插值（不经 gradAt 的取整口径）
+// 沿画布横边 2001 点采样、逐通道 midrange，与生成器
+// gen_splash_svg.py 的 edge_join 同定义。
+function gradAtF(grad, x, y) {
+  const [x1, y1] = grad.start, [x2, y2] = grad.end;
+  const dx = x2 - x1, dy = y2 - y1;
+  let t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+  t = Math.max(0, Math.min(1, t));
+  const st = grad.stops;
+  for (let i = 1; i < st.length; i++) {
+    if (t <= st[i].offset || i === st.length - 1) {
+      const a = st[i - 1], b = st[i], u = (t - a.offset) / Math.max(1e-9, b.offset - a.offset);
+      const ca = hex(a.color), cb = hex(b.color);
+      return ca.map((v, k) => v + (cb[k] - v) * Math.max(0, Math.min(1, u)));
+    }
+  }
+  return hex(st[st.length - 1].color);
+}
+const edgeJoinF = (grad, y) => {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i <= 2000; i++) {
+    const c = gradAtF(grad, (1179 * i) / 2000, y);
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); }
+  }
+  return [0, 1, 2].map((k) => Math.floor((lo[k] + hi[k]) / 2 + 0.5));
+};
+const JOIN = {
+  light: { top: edgeJoinF(VEC.light.background, 0), bottom: edgeJoinF(VEC.light.background, 2556) },
+  dark: { top: edgeJoinF(VEC.dark.background, 0), bottom: edgeJoinF(VEC.dark.background, 2556) },
+};
+const toHex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+const rgbOf = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+const ROOTVAL = { light: { rgb: 'rgb(218, 227, 240)', hex: '#DAE3F0' }, dark: { rgb: 'rgb(0, 0, 0)', hex: '#000000' } };
+const chromeState = (page) => page.evaluate(() => {
+  const meta = (m) => { const el = document.querySelector(`meta[name="theme-color"][media*="${m}"]`); return el ? el.getAttribute('content') : null; };
+  return {
+    themeLight: meta('light'), themeDark: meta('dark'),
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor,
+    splash: (() => { const el = document.getElementById('mn-splash'); return el ? getComputedStyle(el).backgroundColor : null; })(),
+  };
+});
+// S12a 两模值对账（meta 双值与模式无关、垫层计算底
+// 随当前模式取对应下边缘衔接值）
+for (const scheme of ['light', 'dark']) {
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 60000, colorScheme: scheme });
+  await page.waitForTimeout(250);
+  const v = await chromeState(page);
+  ok(`S12a ${scheme}：theme-color 双值 = 生成器上边缘衔接值`, v.themeLight === toHex(JOIN.light.top) && v.themeDark === toHex(JOIN.dark.top), `实读 ${v.themeLight}/${v.themeDark} 期望 ${toHex(JOIN.light.top)}/${toHex(JOIN.dark.top)}`);
+  const pad = rgbOf(JOIN[scheme].bottom);
+  ok(`S12a ${scheme}：html/body/#mn-splash 计算底 = 下边缘衔接值`, v.html === pad && v.body === pad && v.splash === pad, `实读 ${v.html}/${v.body}/${v.splash} 期望 ${pad}`);
+  // S12b 边行缝步进：截图顶/底行逐点与衔接值比（393×
+  // 852 与画布同宽高比、slice 恒等映射，边行即画布边
+  // 缘行；阈值 = 边缘 minimax 残差 + 渲染舍入余量）
+  const img = await shot(page, 's12-' + scheme);
+  const seam = (y, token) => {
+    let mx = 0, sum = 0, n = 0;
+    for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); const d = Math.max(Math.abs(p[0] - token[0]), Math.abs(p[1] - token[1]), Math.abs(p[2] - token[2])); mx = Math.max(mx, d); sum += d; n++; }
+    return { mx, mean: sum / n };
+  };
+  const st = seam(0, JOIN[scheme].top), sb = seam(img.h - 1, JOIN[scheme].bottom);
+  ok(`S12b ${scheme}：顶行与 theme-color 缝步进 ≤7（均值 ≤3.5）`, st.mx <= 7 && st.mean <= 3.5, `max=${st.mx} mean=${st.mean.toFixed(2)}`);
+  ok(`S12b ${scheme}：底行与垫层缝步进 ≤6（均值 ≤3）`, sb.mx <= 6 && sb.mean <= 3, `max=${sb.mx} mean=${sb.mean.toFixed(2)}`);
+  await ctx.close();
+}
+// S12c 视口变化重收敛：竖屏（画布锚、无前景变换）→
+// 横屏（封顶式、前景变换在场、logo 锚 50%/35%），画
+// 布恒覆盖视口——resize/visualViewport resize 的消费
+// 面实测（两监听在 headless 同源触发、注册面由 §51
+// 静态锁分守）。
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 60000 });
+  await page.waitForTimeout(250);
+  const probe = () => page.evaluate(() => {
+    const a = document.querySelector('.mn-splash-art').getBoundingClientRect();
+    const logo = document.getElementById('mn-splash-fg-logo');
+    const lr = logo.getBoundingClientRect();
+    return { ax: a.x, ay: a.y, ar: a.right, ab: a.bottom, iw: window.innerWidth, ih: window.innerHeight, hasTf: logo.hasAttribute('transform'), lcx: lr.x + lr.width / 2, lcy: lr.y + lr.height / 2 };
+  });
+  const p0 = await probe();
+  ok('S12c 竖屏基线：画布覆盖视口 + 前景无变换（画布锚）', p0.ax <= 0.5 && p0.ay <= 0.5 && p0.ar >= p0.iw - 0.5 && p0.ab >= p0.ih - 0.5 && !p0.hasTf, JSON.stringify(p0));
+  await page.setViewportSize({ width: 852, height: 393 });
+  await page.waitForTimeout(250);
+  const p1 = await probe();
+  ok('S12c 横屏重收敛：画布覆盖视口 + 前景变换在场', p1.ax <= 0.5 && p1.ay <= 0.5 && p1.ar >= p1.iw - 0.5 && p1.ab >= p1.ih - 0.5 && p1.hasTf, JSON.stringify(p1));
+  ok('S12c 横屏重收敛：logo 锚点 = 视口 50%/35%（±1.5%）', Math.abs(p1.lcx / p1.iw - 0.5) <= 0.015 && Math.abs(p1.lcy / p1.ih - 0.35) <= 0.015, `实测 (${(p1.lcx / p1.iw).toFixed(3)},${(p1.lcy / p1.ih).toFixed(3)})`);
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.waitForTimeout(250);
+  const p2 = await probe();
+  ok('S12c 回竖屏：前景变换撤除（画布锚复归）', !p2.hasTf && p2.ar >= p2.iw - 0.5 && p2.ab >= p2.ih - 0.5, JSON.stringify(p2));
+  await ctx.close();
+}
+// S12d 退出后根面三件收敛（两模）+ S12e 退出后配色
+// 翻转经 change 监听重派（浅→深→浅往返）
+for (const scheme of ['light', 'dark']) {
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 300, colorScheme: scheme });
+  ok(`S12d ${scheme}：开屏退出`, await waitGone(page, 5000));
+  const v = await chromeState(page);
+  const root = ROOTVAL[scheme];
+  const activeTheme = scheme === 'light' ? v.themeLight : v.themeDark;
+  ok(`S12d ${scheme}：退出后 html/body/theme-color 三面 = 根值`, v.html === root.rgb && v.body === root.rgb && activeTheme === root.hex, `实读 ${v.html}/${v.body}/${activeTheme} 期望 ${root.rgb}/${root.hex}`);
+  await ctx.close();
+}
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 300, colorScheme: 'light' });
+  ok('S12e 开屏退出（浅色）', await waitGone(page, 5000));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(200);
+  const vd = await chromeState(page);
+  ok('S12e 翻深：html/body/深 meta 重收敛 = 深根值', vd.html === 'rgb(0, 0, 0)' && vd.body === 'rgb(0, 0, 0)' && vd.themeDark === '#000000' && vd.themeLight === '#DAE3F0', JSON.stringify(vd));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForTimeout(200);
+  const vl = await chromeState(page);
+  ok('S12e 回浅：html/body/浅 meta 复归 = 浅根值', vl.html === 'rgb(218, 227, 240)' && vl.body === 'rgb(218, 227, 240)' && vl.themeLight === '#DAE3F0' && vl.themeDark === '#000000', JSON.stringify(vl));
   await ctx.close();
 }
 
