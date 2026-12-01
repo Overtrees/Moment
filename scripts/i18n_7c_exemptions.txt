@@ -48,6 +48,7 @@ zh-TW:common.back_aria
 zh-TW:diag.level_all
 zh-TW:diag.level_warn
 zh-TW:editor.done_aria
+zh-TW:editor.inline_seed
 zh-TW:editor.meta_line
 zh-TW:editor.words
 zh-TW:empty.search_title

@@ -68,8 +68,17 @@ pub fn current() -> String {
 }
 
 pub fn t(key: &str) -> String {
-    if let Some(v) = PACK.read().get(key) {
-        return v.clone();
+    // PACK 是 GlobalSignal，读它须在 Dioxus runtime 内；
+    // 编辑器工厂等纯逻辑面会在 runtime 外调用本函数
+    // （主机单测、无头导出等），runtime 不在场即无已
+    // 应用语言包，直接走内嵌 zh-CN 保底——与在场时
+    // 「PACK → zh-CN → 键名」的回退链同序、在场行为
+    // 逐字不变（fix_factory_seed_i18n_2 随第二批种子
+    // 走键首次把 t() 放上单测路径而立此守）。
+    if dioxus::dioxus_core::Runtime::try_current().is_some() {
+        if let Some(v) = PACK.read().get(key) {
+            return v.clone();
+        }
     }
     if let Some(v) = zh_map().get(key) {
         return v.clone();

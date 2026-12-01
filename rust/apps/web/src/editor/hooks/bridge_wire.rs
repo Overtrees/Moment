@@ -180,7 +180,24 @@ pub(in crate::editor) fn use_bridge_loop(
         diag::log("EDIT", &format!("open memo={memo_id}"));
         let memo_id = memo_id.clone();
         spawn(async move {
-            let mut eval = document::eval(EDITOR_JS);
+            // 工厂种子文注入（fix_factory_seed_i18n_2）：
+            // 行内命令/链接无选区占位文由 JS 桥就地写入
+            // 文档，桥本体是静态 include_str，无从查语言
+            // 包——装载时在同一 eval 串头部先以当前语言
+            // 解析 editor.inline_seed / editor.link_seed
+            // 置 window 全局，桥内两条调用路径（Rust 驱
+            // 动 __mnInline/__mnApplyLink 与桥内回车直调
+            // applyInline）共用；语言在设置页切换、编辑
+            // 器重挂载时按新语言重注。
+            let js = format!(
+                "window.__mnSeedInline = {}; window.__mnSeedLink = {};\n{}",
+                serde_json::to_string(&crate::i18n::t("editor.inline_seed"))
+                    .unwrap_or_default(),
+                serde_json::to_string(&crate::i18n::t("editor.link_seed"))
+                    .unwrap_or_default(),
+                EDITOR_JS,
+            );
+            let mut eval = document::eval(&js);
             while let Ok(msg) = eval.recv::<String>().await {
                 let before = serde_json::to_string(&*doc.read()).unwrap_or_default();
                 let before_layout = layout_json(&layout_sig.read().clone());

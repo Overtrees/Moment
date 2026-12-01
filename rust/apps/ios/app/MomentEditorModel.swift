@@ -3907,8 +3907,13 @@ final class EditorModel: ObservableObject {
         } else {
             let at = slashTokenStart
             if act == "highlight" {
-                insertRun(b, at: at, run: ["text": "==文字=="])
-                pendingCaretOffset = at + 6
+                // 占位文走语言包键（fix_factory_seed_
+                // i18n_2，同种子文口径）：写入时按当前
+                // 语言解析、落盘仍为纯文本，存量已落盘
+                // 字面量是用户内容、不迁移不改写。
+                let ph = "==\(Lang.t("editor.inline_seed"))=="
+                insertRun(b, at: at, run: ["text": ph])
+                pendingCaretOffset = at + ph.count
             } else if act == "mathInline" {
                 // 无选区占位不用「文字」：core 内容启
                 // 发式（mathml looks_like_math_expr-
@@ -3926,9 +3931,10 @@ final class EditorModel: ObservableObject {
                 insertRun(b, at: at, run: ["text": "$x$"])
                 pendingCaretOffset = at + 3
             } else {
+                let ph = Lang.t("editor.inline_seed")
                 insertRun(b, at: at,
-                          run: ["text": "文字", act: true])
-                pendingCaretOffset = at + 2
+                          run: ["text": ph, act: true])
+                pendingCaretOffset = at + ph.count
             }
         }
         focusBlockId = b.id
@@ -4214,8 +4220,8 @@ final class EditorModel: ObservableObject {
     }
 
     /// 链接表单提交（Web applyLink 口径）：有选区按区
-    /// 间挂链；无选区在 token 处插入字面 [链接文字](url)
-    /// （URL 括号先转义）。
+    /// 间挂链；无选区在 token 处插入字面 MD 链接（文本
+    /// 取语言包键 editor.link_seed，URL 括号先转义）。
     @discardableResult
     func applyLink(url: String) -> Bool {
         guard let bid = linkFormBlockId else { return false }
@@ -4277,7 +4283,10 @@ final class EditorModel: ObservableObject {
             let esc = trimmed
                 .replacingOccurrences(of: "(", with: "%28")
                 .replacingOccurrences(of: ")", with: "%29")
-            let literal = "[链接文字](\(esc))"
+            // 链接文本走语言包键（fix_factory_seed_
+            // i18n_2，同种子文口径）：写入时按当前语言
+            // 解析、落盘仍为纯文本，存量不迁移。
+            let literal = "[\(Lang.t("editor.link_seed"))](\(esc))"
             insertRun(b, at: linkTokenStart,
                       run: ["text": literal])
             pendingCaretOffset = linkTokenStart
