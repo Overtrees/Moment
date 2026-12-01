@@ -215,10 +215,28 @@ final class WeatherService: NSObject, ObservableObject,
               let obj = (try? JSONSerialization.jsonObject(
                 with: data)) as? [String: Any],
               let temp = obj["temp"] as? Int,
-              let ts = obj["ts"] as? Double,
-              (obj["v"] as? Int) == 2,
-              (obj["lang"] as? String)
+              let ts = obj["ts"] as? Double else {
+            // 无缓存/损坏是常态（首启/清缓存
+            // 后），不记行。
+            return nil
+        }
+        // 版本/语言弃置是决策事件（audit_diag_
+        // decision_coverage）：静默弃置时「为何
+        // 不用缓存」无从审计——按因 logOnce。
+        guard (obj["v"] as? Int) == 2 else {
+            DiagLog.shared.logOnce(
+                "weather-cache-discard-v", .info,
+                "WEATHER cache discard reason=version"
+                + " v=\(String(describing: obj["v"]))")
+            return nil
+        }
+        guard (obj["lang"] as? String)
                 == LangStore.shared.code else {
+            DiagLog.shared.logOnce(
+                "weather-cache-discard-lang", .info,
+                "WEATHER cache discard reason=lang"
+                + " cache=\(String(describing: obj["lang"]))"
+                + " cur=\(LangStore.shared.code)")
             return nil
         }
         return (Now(temp: temp,
@@ -368,6 +386,18 @@ final class WeatherService: NSObject, ObservableObject,
                         .timeIntervalSince1970
                     self.lastFailReason = nil
                     self.logPresent()
+                } else {
+                    // 世代弃置决策行（audit_diag_
+                    // decision_coverage）：旧世代结
+                    // 果不置值是正确行为，但必须可
+                    // 审计——无此行时「取数成功却不
+                    // 上屏」在 Diag 里无从解释。
+                    DiagLog.shared.log(.info,
+                        "WEATHER discard stage=present"
+                        + " provider=qweather"
+                        + " gen=\(gen)/\(self.keyGeneration)"
+                        + " langGen=\(langGen)"
+                        + "/\(self.langGeneration)")
                 }
             }
             return
@@ -383,6 +413,13 @@ final class WeatherService: NSObject, ObservableObject,
                         .timeIntervalSince1970
                     self.lastFailReason = nil
                     self.logPresent()
+                } else {
+                    DiagLog.shared.log(.info,
+                        "WEATHER discard stage=present"
+                        + " provider=caiyun"
+                        + " gen=\(gen)/\(self.keyGeneration)"
+                        + " langGen=\(langGen)"
+                        + "/\(self.langGeneration)")
                 }
             }
             return
@@ -455,6 +492,15 @@ final class WeatherService: NSObject, ObservableObject,
             guard gen == self.keyGeneration,
                   langGen == self.langGeneration
             else {
+                // 世代弃置决策行（audit_diag_
+                // decision_coverage）：不落盘的
+                // 原因必须在 Diag 可读。
+                DiagLog.shared.log(.info,
+                    "WEATHER discard stage=cache"
+                    + " provider=qweather"
+                    + " gen=\(gen)/\(self.keyGeneration)"
+                    + " langGen=\(langGen)"
+                    + "/\(self.langGeneration)")
                 return
             }
             self.writeCache(w)
@@ -495,8 +541,9 @@ final class WeatherService: NSObject, ObservableObject,
             + ".qweatherapi.com/geo/v2/city/lookup"
             + "?location=\(lng),\(lat)&key=\(key)"
             + "&lang=\(Self.qweatherLang())"
-        if let geo = await fetchJSON(geoURL),
-           (geo["code"] as? String) == "200",
+        let geo = await fetchJSON(geoURL)
+        let geoCode = (geo?["code"] as? String) ?? "-"
+        if let geo, geoCode == "200",
            let loc = (geo["location"]
             as? [[String: Any]])?.first {
             let name = loc["name"] as? String ?? ""
@@ -507,6 +554,13 @@ final class WeatherService: NSObject, ObservableObject,
                 return (city, "geoapi")
             }
         }
+        // 兜底决策行（audit_diag_decision_
+        // coverage）：fetched 行只记胜出源，
+        // GeoAPI 为何落败（码值）在此落账，
+        // 城市名不准时可直接对因。
+        DiagLog.shared.log(.info,
+            "WEATHER citysrc geoapi miss"
+            + " code=\(geoCode)")
         if let city = await geocoderCity(lat: lat,
                                          lng: lng),
            !city.isEmpty {
@@ -607,6 +661,12 @@ final class WeatherService: NSObject, ObservableObject,
             guard gen == self.keyGeneration,
                   langGen == self.langGeneration
             else {
+                DiagLog.shared.log(.info,
+                    "WEATHER discard stage=cache"
+                    + " provider=caiyun"
+                    + " gen=\(gen)/\(self.keyGeneration)"
+                    + " langGen=\(langGen)"
+                    + "/\(self.langGeneration)")
                 return
             }
             self.writeCache(w)

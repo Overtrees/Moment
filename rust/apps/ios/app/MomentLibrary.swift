@@ -1255,6 +1255,23 @@ final class Library: ObservableObject {
                 if !self.writeBlocked("seed") {
                     Self.adoptSeedMarkers(lib: lib)
                 }
+                // 种子门裁定行（audit_diag_
+                // decision_coverage）：两支都不走
+                // 时（标记已落）此前零记行，「演示
+                // 篇为何没回填」无从审计——每趟加
+                // 载先落门的全部输入。
+                let seedGateMarker = Self.seedMarker(
+                    Self.demoBackfillKey, lib: lib)
+                let seedGateIncomplete = Self.seedMarker(
+                    Self.seedIncompleteKey, lib: lib)
+                let seedGateReadonly = self.isReadOnly
+                DiagLog.shared.log(.info,
+                    "SEED gate count=\(memoCount)"
+                    + " marker=\(seedGateMarker ? 1 : 0)"
+                    + " incomplete="
+                    + "\(seedGateIncomplete ? 1 : 0)"
+                    + " readonly="
+                    + "\(seedGateReadonly ? 1 : 0)")
                 if memoCount == 0
                     && !Self.seedMarker(
                         Self.demoBackfillKey, lib: lib) {

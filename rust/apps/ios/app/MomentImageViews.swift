@@ -1211,9 +1211,18 @@ final class MemoBackgroundLayerView: UIView {
         loader = fresh
         loaderSink = fresh.$visual.sink {
             [weak self] v in
-            guard let self, let v,
-                  self.generation == gen
-            else { return }
+            guard let self, let v else { return }
+            guard self.generation == gen else {
+                // 旧代弃置决策行（audit_diag_
+                // decision_coverage）：换 fid 后
+                // 旧派生落定被代次守卫丢弃此前
+                // 静默，背景不换时无从对因。
+                DiagLog.shared.log(.info,
+                    "BGAPPLY stale drop fid=\(fid)"
+                    + " gen=\(gen)"
+                    + " cur=\(self.generation)")
+                return
+            }
             self.visual = v
             self.imageView.image = v.image
             self.presentSettled(fid: fid, fade: true)
