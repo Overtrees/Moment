@@ -23616,9 +23616,14 @@ chk("loader_pin_wait",
     "pending=%d wait=%d" % (md.count("pinPending("),
                             md.count("pinWait(")))
 pf = md.find("static func prefetch(")
+# 收口字面改判（feat_media_scheduling
+# [205]）：pinSettle 随驻留键泛化改源键
+# 形，两 prefetch（fid 形/源键形）各一
+# 收口——判据由「fid 形字面恰一」改「源
+# 键形收口恰二」，收口单点性不降。
 chk("prefetch_settle",
     pf >= 0 and ev > pf and md[pf:ev].count(
-        "pinSettle(fileIds: ordered)") == 1)
+        "pinSettle(sources:") == 2)
 chk("present_lines",
     md.count('"IMG present ') == 2,
     "count=%d" % md.count('"IMG present '))
@@ -25297,12 +25302,17 @@ chk("freeze_rows",
     and ho.count("var lastRows: [HomeListRow]") == 1)
 hp = seg(md, "static func updateHomeCoverPins(",
          span=2800)
+# 集字面改判（feat_media_scheduling
+# [205]）：驻留集由 fid 集泛化为源键集
+# （URL 封面同入），判据随签名改源键形、
+# 集变才动登记/注销→登记→预热序不变。
 chk("homepin_def",
     md.count("static func updateHomeCoverPins") == 1
-    and "ordered != homePinFids" in hp
+    and "orderedSources != homePinSources" in hp
     and "pinSessionEnd(token: token)" in hp
-    and "pinSessionBegin(token: token" in hp
-    and "prefetch(fileIds: ordered" in hp)
+    and "pinSessionBegin(" in hp
+    and "sources: orderedSources" in hp
+    and "prefetch(sources: orderedSources" in hp)
 sync = seg(ho, "private func syncRowRegistry()",
            span=900)
 chk("homepin_drive",
@@ -25335,5 +25345,123 @@ else
   bad "CF202 新建过渡闪机制锁漂移（见上 CF202 行）"
 fi
 
+echo "[205] 媒体调度根治锁（feat_media_scheduling，用户 2026-12-01 17:20 裁：什么情况读什么、读哪里、写哪里，调度从根处理好、避免再出现类似情况）：门一普查证调度缺位面四处——首页 URL 封面被驻留集排除（pin 集只收 fid、预热以附件字节为源）、loader 驻留挂等只挂 fid 支（URL 面即便入集也自起网络路）、头像在调度外私自全尺寸直解（无桶无池无记账）、bg/ext 两派生缓存逐出无声。根治 = MediaDecode 文件头立「媒体调度契约」六条（呈现同步可达/解码单点/落点唯一/逐出有账/预取有界/呈现帧禁同步解码）+ 驻留键集泛化源键（pinSessionBegin/pinSettle 改 sources+maxPixel 形、编辑器调用点随改、prefetch(fileIds:) 编辑器路逐字不动）+ 新增 prefetch(sources:) 源键预热（fid 三级/URL 网络支、并发 ≤4、收口单点 settle 空集也落定）+ updateHomeCoverPins 改呈源键集（syncRowRegistry 以 coverPair 双分量呈报）+ loader 挂等改 fid/URL 统一门（回落分发 startAsync 单点）+ 头像收口 avatarImage（SHA256 键、头像桶 600、头像池 16MB）+ bg/ext 逐出记账三行并登记 DC181 media 锚。旧锁改判两处（判据不降、留账报告）：SK178 prefetch_settle 字面随泛化改源键形恰二、CF202 homepin_def 集字面改源键形。组号 [205]（合流序 [201]→[202]→[203]→[204]→[205]，[203][204] 在并行线、合流时置于本组之前，总判清单随合流对账））"
+# MS205 机制锁（结构/接线判据；负对照见报告
+# §五：sync 只传 fid/挂等门退回 fid 支/摘
+# bg 记行/Home 副本加直解任一 → 对应锁恰红）：
+MS205OUT=$(python3 - "$MDEC" "$HOMEF" "$EMODEL" "$IMGCORE" "$DCOV" . <<'PYEOF'
+import sys, glob, os
+md = open(sys.argv[1]).read()
+ho = open(sys.argv[2]).read()
+em = open(sys.argv[3]).read()
+il = open(sys.argv[4]).read()
+dc = open(sys.argv[5]).read()
+appdir = sys.argv[6]
+bad = []
+def chk(name, cond, detail=""):
+    print(("MS205 OK " if cond else "MS205 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+chk("contract_block",
+    "媒体调度契约" in md
+    and "呈现同步可达" in md
+    and "解码单点" in md
+    and "落点唯一" in md
+    and "逐出有账" in md
+    and "预取有界" in md
+    and "呈现帧禁同步解码" in md)
+chk("begin_sources",
+    md.count("static func pinSessionBegin(") == 1
+    and "sources: [ImageSourceKey]" in md
+    and "maxPixel: CGFloat" in seg(
+        md, "static func pinSessionBegin(", span=400)
+    and "sources: pfIds.map" in em
+    and "maxPixel: MediaDecode.blockMaxPixel" in em)
+sync = seg(ho, "private func syncRowRegistry()",
+           span=1400)
+chk("home_sources",
+    "urlString: pair.1" in sync
+    and "fileId: pair.0" in sync
+    and "sources: shown.filter" in sync
+    and md.count("private static var homePinSources")
+        == 1
+    and md.count("homePinFids") == 0)
+pf2 = seg(md, "static func prefetch(sources:",
+          span=5600)
+chk("prefetch_sources",
+    md.count("static func prefetch(sources:") == 1
+    and "URLSession.shared.dataTask" in pf2
+    and "pinSettle(sources:" in pf2
+    and "DispatchSemaphore(value: 4)" in pf2
+    and "guard !pending.isEmpty else" in pf2
+    and "settle()" in pf2)
+load = seg(md, "func load(fileId:",
+           "private func startAsync(")
+chk("loader_gate",
+    load.count("MediaDecode.pinPending(") == 1
+    and load.count("MediaDecode.pinWait(") == 1
+    and 0 <= load.find("probeImage(")
+        < load.find("pinPending(")
+        < load.find("startAsync(key:")
+    and "startAsyncFid(" not in load
+    and "if key.hasSource,\n           MediaDecode.pinPending("
+        in load)
+chk("avatar_single",
+    md.count("static func avatarImage(") == 1
+    and "MediaDecode.avatarImage(" in ho
+    and "avatarMaxPixel" in il
+    and "avatarMaxPixel" in md)
+chk("evict_ledger",
+    '"IMG avatar evict total=' in md
+    and '"IMG bg evict total=' in md
+    and '"IMG bgext evict total=' in md
+    and '"IMG avatar evict"' in dc
+    and '"IMG bg evict"' in dc
+    and '"IMG bgext evict"' in dc)
+def code_lines(path):
+    out = []
+    for ln in open(path, encoding="utf-8",
+                   errors="replace"):
+        if ln.lstrip().startswith("//"):
+            continue
+        out.append(ln)
+    return "".join(out)
+async_files = []
+direct_files = []
+for p in sorted(glob.glob(
+        os.path.join(appdir, "*.swift"))):
+    body = code_lines(p)
+    if "AsyncImage" in body:
+        async_files.append(os.path.basename(p))
+    if "UIImage(data:" in body:
+        direct_files.append(os.path.basename(p))
+chk("decode_census",
+    async_files == []
+    and set(direct_files)
+        <= {"MomentMediaDecode.swift",
+            "MomentEditorView.swift"}
+    and "MomentHome.swift" not in direct_files,
+    "async=%s direct=%s" % (async_files,
+                            direct_files))
+sys.exit(1 if bad else 0)
+PYEOF
+)
+MS205CODE=$?
+echo "$MS205OUT" | sed 's/^/  /'
+if [ "$MS205CODE" = 0 ]; then
+  ok "MS205 媒体调度契约锁全过（契约条文/驻留源键泛化/首页源键呈报/源键预热/loader 统一挂等门/头像收口/逐出记账/解码收敛普查）"
+else
+  bad "MS205 媒体调度契约锁漂移（见上 MS205 行）"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][202])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][202][205])"; else echo "FAIL"; exit 1; fi

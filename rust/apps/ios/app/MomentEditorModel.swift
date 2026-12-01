@@ -930,7 +930,11 @@ final class EditorModel: ObservableObject {
         // 放、与转场宿主会话同寿）。
         MediaDecode.pinSessionBegin(
             token: ObjectIdentifier(self),
-            fileIds: pfIds)
+            sources: pfIds.map {
+                ImageSourceKey(fileId: $0,
+                               urlString: nil)
+            },
+            maxPixel: MediaDecode.blockMaxPixel)
         MediaDecode.prefetch(fileIds: pfIds,
                              library: library)
         // CREATE 计时认领：本篇恰为刚新建的那篇时取

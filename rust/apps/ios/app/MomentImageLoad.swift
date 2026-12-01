@@ -116,6 +116,16 @@ enum MediaDecodePolicy {
     /// 分桶、缓存不串味（键含 maxPixel 桶，
     /// MediaDecode 面同源派生）。
     static let backgroundMaxPixel: Double = 4096
+    /// 头像呈现面降采样长边上限（feat_media_
+    /// scheduling）：头像呈现恒 ≤72pt 圆（首页
+    /// 页眉/标题坞两面，@3x = 216px），600 桶留
+    /// 约 2.8 倍余量、视觉逐值无差；旧形态头像
+    /// 走 data URL 全尺寸直解（选图转码不缩放、
+    /// 数据可达 12MP 级）且每 holder 各解一份、
+    /// 无共享缓存——调度收口后经 MediaDecode.
+    /// avatarImage 单点（本桶解码 + 头像池强
+    /// 持），见 MomentMediaDecode 调度契约 ②③。
+    static let avatarMaxPixel: Double = 600
 }
 
 /// 背景图可读性派生口径（feat_bg_blur_
