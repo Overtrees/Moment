@@ -24950,5 +24950,154 @@ if printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base1' \
 else
   bad "AJ195-3 格三步 7 漂移（base1=$(printf '%s' "$AJ195S7" | grep -c 'assembleCount() > base1'))"
 fi
+
+echo "[197] 语言即时刷新机制锁（fix_i18n_live_refresh：0.9.95 真机实报——语言切走切回后设置页文字大小展开块整块冻结旧语言；定因 = 该子树 body 内经 Lang.t 现读文案却未持 LangStore 观察，父级（SettingsView）重演算时其入参零变更、子树被 SwiftUI 跳过。根治 = 全 App 规矩收口：凡 body 内消费 Lang.t/Lang.tf 的 View/ViewModifier 必持 LangStore 观察（@EnvironmentObject/@ObservedObject），普查 14 处缺失全量补齐（TextSize 三件/块视图六件/EditorHeader/CardEditSheets/BridgeSettings/ChromeView/WatchdogBar/开屏图标）；非 View 消费（SlashCmd/Weather.Now 计算属性、TitleTextField representable 经 updateUIView 刷占位）为裁定豁免、不入本锁。字体跟随审计同批：UIFont 构造单点 FontFactory 不变，锁外白名单仅 capsuleHeight 量测基准 2 处；.system(size:) 无显式 weight 形态经环境 legibility 跟随、不算绕开，带 weight 形态锁外出零。组号 [197]（[196] 已由 0.9.96 线占））"
+# IL197-1 消费面观察全覆盖（结构扫描：
+# View/ViewModifier 结构体内含 Lang.t/tf
+# 调用 ⟹ 同体内必有 LangStore 观察声明）。
+if python3 - . <<'PYEOF'
+import re, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+def structs(text):
+    out = []
+    for m in re.finditer(
+            r'(struct)\s+(\w+)[^{]*\{', text):
+        start = m.start(); i = m.end() - 1
+        depth = 0; j = i
+        while j < len(text):
+            if text[j] == '{': depth += 1
+            elif text[j] == '}':
+                depth -= 1
+                if depth == 0: break
+            j += 1
+        out.append((m.group(2), text[start:j + 1],
+                    text[m.start():m.end()]))
+    return out
+bad = []
+for f in sorted(root.glob("*.swift")):
+    text = f.read_text(encoding="utf-8")
+    for name, body, header in structs(text):
+        conf = header[header.find(':'):] \
+            if ':' in header else ''
+        if not re.search(r'(?<![A-Za-z])View(?![A-Za-z])'
+                         r'|(?<![A-Za-z])ViewModifier'
+                         r'(?![A-Za-z])', conf):
+            continue
+        if 'Lang.t(' not in body \
+                and 'Lang.tf(' not in body:
+            continue
+        if not re.search(
+                r'@(EnvironmentObject|ObservedObject)'
+                r'[^\n]*LangStore', body):
+            bad.append(f"{f.name}:{name}")
+if bad:
+    print("  unobserved Lang consumers:",
+          ", ".join(bad))
+    sys.exit(1)
+sys.exit(0)
+PYEOF
+then
+  ok "IL197-1 Lang 消费面观察全覆盖（View/ViewModifier 内 Lang.t 必持 LangStore 观察）"
+else
+  bad "IL197-1 有 Lang 消费面缺 LangStore 观察（见上清单）"
+fi
+# IL197-2 渲染探针 + 面 + 场景步在位。
+if [ "$(grep -c 'RenderedLangProbe.record' "$TSIZE")" -ge 8 ] \
+   && grep -q 'enum RenderedLangProbe' "$LANGF" \
+   && grep -q '"settings.textsize"' "$TSIZE" \
+   && grep -q '"toggleExpand"' "$TSIZE" \
+   && grep -q '"fontLegibility"' "$TSIZE" \
+   && grep -q '"firstRowRendered"' "$SETVIEWS" \
+   && grep -q '"firstGroupTitleRendered"' "$HOMEF" \
+   && [ "$(grep -c 'languageLiveRefreshStep' "$UITEST")" -ge 2 ]; then
+  ok "IL197-2 渲染探针/面/场景步在位（textsize 七槽 + gestures/home 回读 + FontHub 三读 + 两跳步）"
+else
+  bad "IL197-2 探针或场景步缺失（probe=$(grep -c 'RenderedLangProbe.record' "$TSIZE") step=$(grep -c 'languageLiveRefreshStep' "$UITEST"))"
+fi
+# IL197-3 字体构造单点守恒（工厂外 UIFont
+# 直造仅 capsuleHeight 量测基准白名单 2 处；
+# .system(size:weight:) 显式字重形态外出零）。
+FONTOUT=$(for f in ./*.swift; do
+  [ "$f" = "./MomentFontFactory.swift" ] \
+    && continue
+  grep -q 'UIFont\.systemFont(\|UIFont\.monospacedSystemFont(' "$f" \
+    && echo "$f"
+done)
+FONTN=$(for f in ./*.swift; do
+  [ "$f" = "./MomentFontFactory.swift" ] \
+    && continue
+  grep -h 'UIFont\.systemFont(\|UIFont\.monospacedSystemFont(' "$f"
+done | sed 's/^ *//' | grep -v '^//' \
+  | grep -c .)
+SYSW=$(for f in ./*.swift; do
+  [ "$f" = "./MomentFontFactory.swift" ] \
+    && continue
+  grep -h '\.system(size:[^)]*weight:' "$f"
+done | sed 's/^ *//' | grep -v '^//' \
+  | grep -c .)
+if [ "$FONTOUT" = "./MomentEditorView.swift" ] \
+   && [ "$FONTN" = 2 ] && [ "$SYSW" = 0 ]; then
+  ok "IL197-3 字体构造单点守恒（工厂外直造 = 白名单量测基准 2 处、显式字重 .system 外出零）"
+else
+  bad "IL197-3 字体单点漂移（out=$FONTOUT n=$FONTN sysw=$SYSW）"
+fi
+
+echo "[198] 键值覆盖补全锁（fix_i18n_live_refresh 键值普查：既有 [9] 五语键集合恒等 + 深检 7a 占位符齐平 + 7b 僵尸键（含 D1–D7 动态认领）已锁存量，本组补三处实测缺口——① 值完整性（五包逐值非空、值≠键名本身的未译残留）此前无门；② Swift 引用 ⊆ 包的 [9] 扫描只读两文件，本组扩全域 *.swift；③ Web 引用 ⊆ 包（含 rsx 转义引号形态）此前无门。死键口径以深检 7b 为准（本线窄口径初查 25 键经抽验均为 Web rsx 转义引用，伪影销账）。组号 [198]）"
+if python3 - "$LANGDIR" . ../../web/src <<'PYEOF'
+import json, re, sys
+from pathlib import Path
+langdir, appdir, websrc = sys.argv[1:4]
+codes = ["zh-CN", "zh-TW", "en-US",
+         "ja-JP", "ko-KR"]
+packs = {}
+for c in codes:
+    with open(f"{langdir}/{c}.json",
+              encoding="utf-8") as f:
+        packs[c] = json.load(f)
+keys = set(packs["zh-CN"])
+problems = []
+for c in codes:
+    for k, v in packs[c].items():
+        if not isinstance(v, str) or not v.strip():
+            problems.append(f"empty:{c}:{k}")
+        elif v == k:
+            problems.append(f"residue:{c}:{k}")
+keyshape = re.compile(
+    r'^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$')
+swift_refs = set()
+for f in Path(appdir).glob("*.swift"):
+    src = f.read_text(encoding="utf-8")
+    # 闭合括号紧随字面量才算整键引用；
+    # 前缀拼接族（"bridge.scope_" + …）不入。
+    for m in re.finditer(
+            r'Lang\.tf?\(\s*"([a-z0-9_.]+)"\s*\)',
+            src):
+        swift_refs.add(m.group(1))
+for k in sorted(swift_refs - keys):
+    problems.append(f"swift-missing:{k}")
+web_refs = set()
+pats = [r'i18n::tf?\(\s*"([^"]+)"',
+        r'i18n::tf?\(\\"([^\\"]+)\\"']
+for f in Path(websrc).rglob("*.rs"):
+    src = f.read_text(encoding="utf-8",
+                       errors="replace")
+    for p in pats:
+        for m in re.finditer(p, src):
+            if keyshape.match(m.group(1)):
+                web_refs.add(m.group(1))
+for k in sorted(web_refs - keys):
+    problems.append(f"web-missing:{k}")
+if problems:
+    print("  coverage problems:",
+          ", ".join(problems[:20]))
+    sys.exit(1)
+sys.exit(0)
+PYEOF
+then
+  ok "IL198-1 值完整性 + 双端引用 ⊆ 包（五包逐值非空/无键名残留、Swift 全域与 Web 引用无缺键）"
+else
+  bad "IL198-1 键值覆盖有缺（见上清单）"
+fi
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][197][198])"; else echo "FAIL"; exit 1; fi

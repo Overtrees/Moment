@@ -16,6 +16,8 @@ struct BridgeSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var bridge =
         BridgeCoordinator.shared
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = BridgeSettingsUI()
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：本页为设置页导航目标、同宿同

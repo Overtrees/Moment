@@ -203,6 +203,27 @@ final class LangStore: ObservableObject {
     }
 }
 
+/// 渲染串探针（fix_i18n_live_refresh，自检面回读
+/// 专用）：消费面在 body 演算时把本帧实际渲染的
+/// 本地化串写入此处——普通存储、无发布，写入不
+/// 触发任何视图更新（与 ListView 归组缓存在求值
+/// 期写账同式）；UITest 面状态据此回读「真正渲染
+/// 过的值」，与查表现值（Lang.t 现读）对账即得分
+/// 「渲染是否随语言即时跟随」。槽位由消费面自名，
+/// 场景按槽读取。
+enum RenderedLangProbe {
+    private static var values: [String: String] = [:]
+
+    static func record(_ slot: String,
+                       _ value: String) {
+        values[slot] = value
+    }
+
+    static func read(_ slot: String) -> String {
+        values[slot] ?? ""
+    }
+}
+
 /// 查表门面（各 View 经 Lang.t / Lang.tf 取文案；
 /// 响应式刷新由 View 观察 LangStore 触发）。
 enum Lang {

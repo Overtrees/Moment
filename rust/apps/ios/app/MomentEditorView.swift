@@ -14,6 +14,9 @@ import UniformTypeIdentifiers
 struct CardEditSheets: ViewModifier {
     @ObservedObject var editor: EditorModel
     @ObservedObject var ui: EditorView.EditorUI
+    // 语言观察（fix_i18n_live_refresh，[197]）：
+    // alert 标题/钮文案在 body 内经 Lang.t 现读。
+    @EnvironmentObject private var langStore: LangStore
 
     func body(content: Content) -> some View {
         content
@@ -2600,6 +2603,11 @@ struct EditorHeaderView: View {
     @ObservedObject var editor: EditorModel
     @ObservedObject var ui: EditorView.EditorUI
     @ObservedObject var scroll: EditorScrollState
+    // 语言观察（fix_i18n_live_refresh，[197]）：
+    // 本头重演算同时驱动 TitleTextField 的
+    // updateUIView（占位「无标题」经 applyFont
+    // 刷新），缺观察时标题占位亦冻结旧语言。
+    @EnvironmentObject private var langStore: LangStore
     /// 返回出口（0.9.50）：EditorView.onClose 下传，
     /// 由转场宿主 pop；在位时优先于环境 dismiss
     /// （呈现已改 UIKit push，dismiss 口径不作数）。

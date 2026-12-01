@@ -84,6 +84,8 @@ struct ListBlockView: View {
 struct GalleryBlockView: View {
     @ObservedObject var block: BlockState
     @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
     private var f18: CGFloat = 18
@@ -411,6 +413,8 @@ struct GalleryTileDropDelegate: DropDelegate {
 /// 提交时剥除，等价处理）。
 struct MusicPillView: View {
     @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     var block: BlockState
     @StateObject private var state = PillState()
     @FocusState private var fieldFocus: Bool
@@ -466,6 +470,8 @@ struct MusicPillView: View {
 struct CardBlockView: View {
     @ObservedObject var block: BlockState
     @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     @Environment(\.openURL) private var openURL
     // M30：减弱动态效果时骨架不脉冲（恒常态）。
     @Environment(\.accessibilityReduceMotion)
@@ -1044,6 +1050,8 @@ struct AttachmentRow: View {
 struct AttachmentBlockView: View {
     @ObservedObject var block: BlockState
     @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     @StateObject private var shareState = ShareState()
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
@@ -1160,6 +1168,8 @@ struct AttachmentBlockView: View {
 struct ImgTextBlockView: View {
     @ObservedObject var block: BlockState
     @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     @StateObject private var ui = ImgTextUI()
     @StateObject private var loader = ImageLoader()
     // 文字大小跟随系统（Dynamic Type 全量实装）。

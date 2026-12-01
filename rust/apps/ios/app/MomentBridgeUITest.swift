@@ -11015,6 +11015,7 @@ enum UITestScenarioSettings {
             diagStep(),
             bridgeStep(),
             languageStep(),
+            languageLiveRefreshStep(),
             backupGesturesDtStep(),
             exitStep(),
         ]
@@ -11619,6 +11620,318 @@ enum UITestScenarioSettings {
                                     $0.pass
                                 }
                             done(out)
+                        }
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    /// 语言即时刷新腿（fix_i18n_live_refresh）：
+    /// 展开文字大小块状态下经 LangStore.apply
+    /// 直调两跳（现语言 → 异语言 → 回原），逐跳
+    /// 以渲染探针回读断言（非查表对账）：展开块
+    /// 七槽渲染串 = 当前语言值；手势页在页内直
+    /// 切即时跟随；首页首组头渲染串经键映射对
+    /// 账；FontHub 派生三读（legibility / 有效
+    /// 类别 / App 档归属）两跳前后不漂移。收尾
+    /// 恢复原语言态与原展开态。
+    static func languageLiveRefreshStep()
+        -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "language live refresh leg") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            ensureSettingsRoot(ctx) { rooted in
+            guard rooted,
+                  let settings = ctx.surface(
+                    "settings.view"),
+                  ctx.surface("settings.textsize")
+                    != nil
+            else {
+                out.ok = false
+                out.note = "settings root or "
+                    + "textsize surface missing; "
+                    + "witness: "
+                    + witnessText(ctx)
+                done(out)
+                return
+            }
+            let store = LangStore.shared
+            let origCode = store.code
+            let origFollow = store.followSystem
+            let hop = origCode == "ko-KR"
+                ? "zh-CN" : "ko-KR"
+            // 字体派生基线（FontHub 单点三读，
+            // 挂 settings.textsize 面——[95] 引用
+            // 面纪律，场景侧不直引 FontHub 档位）。
+            let fontKeys = ["fontLegibility",
+                            "fontCategory",
+                            "fontOverride"]
+            let fontBase = fontKeys.map {
+                ctx.state("settings.textsize", $0)
+                    ?? "none"
+            }
+            // 展开块七槽的期望键（value 槽随 App
+            // 档归属派生，与 TextSizeRow.valueText
+            // 同口径经 TextSizeLadder 映射）。
+            let slots: [(slot: String, key: String)] = [
+                ("title", "settings.font_size"),
+                ("systemNote",
+                 "settings.font_system_note"),
+                ("appNote", "settings.font_app_note"),
+                ("follow", "settings.follow_system"),
+                ("more", "settings.font_more"),
+                ("min", "settings.font_min_label"),
+                ("max", "settings.font_max_label"),
+            ]
+            func expected(_ key: String) -> String {
+                Lang.t(key)
+            }
+            func valueExpected() -> String {
+                // App 档归属经面状态回读（rawValue
+                // → 类别 → 档位名键，与行本体
+                // valueText 同映射）。
+                let ovrRaw = ctx.state(
+                    "settings.textsize",
+                    "fontOverride") ?? "system"
+                // 显式 Optional 承接（与 FontHub
+                // 复原同式：rawValue 初始化的可
+                // 失败性随 SDK 口径）。
+                let parsed: UIContentSizeCategory?
+                    = UIContentSizeCategory(
+                        rawValue: ovrRaw)
+                if ovrRaw != "system",
+                   let cat = parsed {
+                    return Lang.t(TextSizeLadder
+                        .nameKey(for: cat))
+                }
+                return Lang.t("settings.follow_system")
+            }
+            func slotsMatch() -> Bool {
+                for s in slots {
+                    if ctx.state("settings.textsize",
+                                 s.slot)
+                        != expected(s.key) {
+                        return false
+                    }
+                }
+                return ctx.state("settings.textsize",
+                                 "value")
+                    == valueExpected()
+            }
+            func slotAsserts(_ prefix: String) {
+                for s in slots {
+                    let rendered = ctx.state(
+                        "settings.textsize", s.slot)
+                        ?? "none"
+                    out.assertions.append(a(
+                        "\(prefix)_\(s.slot)",
+                        rendered == expected(s.key),
+                        expected(s.key), rendered))
+                }
+                let rv = ctx.state(
+                    "settings.textsize", "value")
+                    ?? "none"
+                out.assertions.append(a(
+                    "\(prefix)_value",
+                    rv == valueExpected(),
+                    valueExpected(), rv))
+            }
+            func fontAsserts(_ name: String) {
+                let now = fontKeys.map {
+                    ctx.state("settings.textsize", $0)
+                        ?? "none"
+                }
+                out.assertions.append(a(
+                    name, now == fontBase,
+                    fontBase.joined(separator: "/"),
+                    now.joined(separator: "/")))
+            }
+            // 首页首组头键映射（现语言下建表：
+            // 渲染串 → 键/参数，跳后按同键在新
+            // 语言求期望）。
+            struct GroupCand {
+                let key: String
+                let arg: (String, String)?
+            }
+            var groupByRendered: [String: GroupCand]
+                = [:]
+            for k in ["group.pinned", "group.today",
+                      "group.yesterday", "group.week",
+                      "group.month"] {
+                groupByRendered[Lang.t(k)]
+                    = GroupCand(key: k, arg: nil)
+            }
+            for m in 1...12 {
+                groupByRendered[Lang.tf(
+                    "group.month_of_year",
+                    ["m": "\(m)"])] = GroupCand(
+                        key: "group.month_of_year",
+                        arg: ("m", "\(m)"))
+            }
+            for y in 2019...2031 {
+                groupByRendered[Lang.tf(
+                    "group.year",
+                    ["y": "\(y)"])] = GroupCand(
+                        key: "group.year",
+                        arg: ("y", "\(y)"))
+            }
+            let homeBase = ctx.state(
+                "home.view",
+                "firstGroupTitleRendered") ?? ""
+            let wasExpanded = ctx.state(
+                "settings.textsize", "expanded")
+                == "true"
+            if !wasExpanded {
+                ctx.surface("settings.textsize")?
+                    .actions["toggleExpand"]?(nil)
+            }
+            ctx.poll(timeoutMs: 5000) {
+                ctx.state("settings.textsize",
+                          "expanded") == "true"
+                    && slotsMatch()
+            } done: { ok0 in
+                out.assertions.append(a(
+                    "ts_expand_settled", ok0,
+                    "expanded + slots at \(origCode)",
+                    "expanded="
+                    + (ctx.state("settings.textsize",
+                                 "expanded") ?? "none")))
+                slotAsserts("ts_base")
+                store.apply(hop)
+                ctx.poll(timeoutMs: 5000) {
+                    ctx.state("settings.view",
+                              "lang") == hop
+                        && slotsMatch()
+                } done: { ok1 in
+                    out.assertions.append(a(
+                        "ts_hop_settled", ok1,
+                        "slots follow \(hop)",
+                        "lang="
+                        + (ctx.state("settings.view",
+                                     "lang") ?? "none")))
+                    slotAsserts("ts_hop")
+                    fontAsserts("font_stable_hop")
+                    // 首页首组头（跳后）：按基线
+                    // 键映射在新语言求期望对账。
+                    let homeHop = ctx.state(
+                        "home.view",
+                        "firstGroupTitleRendered")
+                        ?? ""
+                    if homeBase.isEmpty {
+                        out.assertions.append(a(
+                            "home_group_hop", true,
+                            "no groups (absent)",
+                            "absent"))
+                    } else if let cand
+                        = groupByRendered[homeBase] {
+                        let exp = cand.arg.map {
+                            Lang.tf(cand.key,
+                                    [$0.0: $0.1])
+                        } ?? Lang.t(cand.key)
+                        out.assertions.append(a(
+                            "home_group_hop",
+                            homeHop == exp,
+                            exp, homeHop))
+                    } else {
+                        out.assertions.append(a(
+                            "home_group_hop", false,
+                            "known group title form",
+                            homeBase))
+                    }
+                    settings.actions[
+                        "openGestures"]?(nil)
+                    ctx.poll(timeoutMs: 5000) {
+                        ctx.state("settings.view",
+                                  "route")
+                            == "gestures"
+                            && ctx.state(
+                                "settings.gestures",
+                                "firstRowRendered")
+                                == Lang.t(
+                                    "gestures.swipe_name")
+                    } done: { ok2 in
+                        out.assertions.append(a(
+                            "gestures_rendered_hop",
+                            ok2,
+                            Lang.t(
+                                "gestures.swipe_name"),
+                            ctx.state(
+                                "settings.gestures",
+                                "firstRowRendered")
+                                ?? "none"))
+                        if origFollow {
+                            store.applyFollowSystem()
+                        } else {
+                            store.apply(origCode)
+                        }
+                        ctx.poll(timeoutMs: 5000) {
+                            ctx.state("settings.view",
+                                      "lang")
+                                == origCode
+                                && ctx.state(
+                                    "settings.gestures",
+                                    "firstRowRendered")
+                                    == Lang.t(
+                                        "gestures.swipe_name")
+                        } done: { ok3 in
+                            out.assertions.append(a(
+                                "gestures_live_restore",
+                                ok3,
+                                Lang.t(
+                                    "gestures.swipe_name"),
+                                ctx.state(
+                                    "settings.gestures",
+                                    "firstRowRendered")
+                                    ?? "none"))
+                            settings.actions[
+                                "closeRoute"]?(nil)
+                            ctx.poll(
+                                timeoutMs: 5000) {
+                                ctx.state(
+                                    "settings.view",
+                                    "route") == ""
+                                    && slotsMatch()
+                            } done: { ok4 in
+                                out.assertions.append(a(
+                                    "ts_restore_settled",
+                                    ok4,
+                                    "slots back at "
+                                    + origCode,
+                                    "lang="
+                                    + (ctx.state(
+                                        "settings.view",
+                                        "lang")
+                                        ?? "none")))
+                                slotAsserts(
+                                    "ts_restored")
+                                fontAsserts(
+                                    "font_stable_restored")
+                                let homeBack = ctx
+                                    .state(
+                                        "home.view",
+                                        "firstGroupTitleRendered")
+                                    ?? ""
+                                out.assertions.append(a(
+                                    "home_group_restored",
+                                    homeBack == homeBase,
+                                    homeBase, homeBack))
+                                if !wasExpanded {
+                                    ctx.surface(
+                                        "settings.textsize")?
+                                        .actions[
+                                            "toggleExpand"]?(
+                                                nil)
+                                }
+                                out.ok = out.assertions
+                                    .allSatisfy {
+                                        $0.pass
+                                    }
+                                done(out)
+                            }
                         }
                     }
                 }

@@ -833,6 +833,9 @@ private extension Array where Element == Double {
 
 struct NativeFailureSplashIcon: View {
     let colorScheme: ColorScheme
+    // 语言观察（fix_i18n_live_refresh，[197]）：
+    // 图标无障碍文案在 body 内经 Lang.t 现读。
+    @EnvironmentObject private var langStore: LangStore
 
     private static let sourceSize: CGFloat = 1024
 

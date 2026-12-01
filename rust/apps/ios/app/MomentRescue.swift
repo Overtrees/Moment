@@ -497,6 +497,8 @@ enum RescueCacheCleaner {
 // onChange 自动撤条（Library.dismissWatchdog）。
 struct WatchdogBar: View {
     @ObservedObject var library: Library
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     // 字体代次观察 + hub 派生喂点（fix_home_font_
     // hub_follow：根 ZStack 同宿面，与 ListView
     // 同式）。

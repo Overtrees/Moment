@@ -142,6 +142,8 @@ struct InlinePlayerView: UIViewControllerRepresentable {
 /// 圆角 22；备源/播放失败呈失败面、不再恒占位。
 struct VideoBlockView: View {
     @ObservedObject var block: BlockState
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     var library: Library
     @StateObject private var holder = VideoHolder()
     // 文字大小跟随系统（Dynamic Type 全量实装）。

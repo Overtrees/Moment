@@ -511,6 +511,8 @@ struct MediaEmptyState: View {
 struct ImageBlockView: View {
     @ObservedObject var block: BlockState
     @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     var library: Library
     /// 拾起态（图本体即视觉面，框挂图上、半径 22）。
     var lifted: Bool = false

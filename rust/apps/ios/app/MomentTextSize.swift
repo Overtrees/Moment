@@ -87,6 +87,15 @@ final class TextSizeRowModel: ObservableObject {
 /// 行构造/展开状态/控件全在此文件。
 struct TextSizeRow: View {
     @ObservedObject private var hub = FontHub.shared
+    // 语言观察（fix_i18n_live_refresh）：本行/本
+    // 展开区文案全经 Lang.t 在 body 现读——无此
+    // 观察时语言切换不重演本子树（父级重演算传
+    // 入零变更、子树被跳过），文案冻结在上次演
+    // 算的语言（0.9.95 真机实报：切回简中后整块
+    // 仍韩文）。全 App 规矩：凡 body 内消费
+    // Lang.t 的 View 必持本观察，锁见 verify
+    // [197]。
+    @EnvironmentObject private var langStore: LangStore
     @StateObject private var model =
         TextSizeRowModel()
     // 语义字体喂点（fix_dynamic_type_follow）：
@@ -110,18 +119,33 @@ struct TextSizeRow: View {
         return Lang.t("settings.follow_system")
     }
 
+    /// 展开/收起单点（行钮与自检面动作同体）。
+    private func toggleExpand() {
+        let target = !model.expanded
+        withAnimation(.easeInOut(duration: 0.28)) {
+            model.expanded = target
+        }
+        DiagLog.shared.log(
+            .info,
+            "SET textsize "
+                + (target ? "expand" : "collapse"))
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // 渲染探针（fix_i18n_live_refresh）：行头
+        // 两串本帧渲染值入账，自检面据此与查表
+        // 现值对账（冻结旧语言即在此分叉）。
+        RenderedLangProbe.record(
+            "textsize.title",
+            Lang.t("settings.font_size"))
+        RenderedLangProbe.record(
+            "textsize.value", valueText)
+        RenderedLangProbe.record(
+            "textsize.systemNote",
+            Lang.t("settings.font_system_note"))
+        return VStack(alignment: .leading, spacing: 0) {
             Button {
-                let target = !model.expanded
-                withAnimation(
-                    .easeInOut(duration: 0.28)) {
-                    model.expanded = target
-                }
-                DiagLog.shared.log(
-                    .info,
-                    "SET textsize "
-                        + (target ? "expand" : "collapse"))
+                toggleExpand()
             } label: {
                 HStack {
                     // 标题→副文案盒距 4（与原静态
@@ -160,6 +184,76 @@ struct TextSizeRow: View {
                     .transition(.opacity)
             }
         }
+        // 自检驱动注册（fix_i18n_live_refresh）：
+        // 展开动作与行钮同体（toggleExpand 单
+        // 点）；状态回读渲染探针七槽 + 展开态，
+        // 语言切换场景据此判渲染跟随（非查表）。
+        .background(UITestAnchor(
+            providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "settings.textsize", kind: "row",
+                instance: "-",
+                actions: [
+                    "toggleExpand": { _ in
+                        toggleExpand()
+                    },
+                ],
+                state: [
+                    "expanded": {
+                        model.expanded
+                            ? "true" : "false"
+                    },
+                    // 字体派生三读（语言切换场景
+                    // 两跳前后比对）：legibility /
+                    // 有效类别 / App 档归属经本行
+                    // hub 直读——FontHub 引用面守
+                    // [95] 单点（三读只许在本文件
+                    // 与工厂），故挂本面不挂设置面。
+                    "fontLegibility": {
+                        hub.legibility == .bold
+                            ? "bold" : "regular"
+                    },
+                    "fontCategory": {
+                        hub.category.rawValue
+                    },
+                    "fontOverride": {
+                        hub.textSizeOverride?
+                            .rawValue ?? "system"
+                    },
+                    "title": {
+                        RenderedLangProbe.read(
+                            "textsize.title")
+                    },
+                    "value": {
+                        RenderedLangProbe.read(
+                            "textsize.value")
+                    },
+                    "systemNote": {
+                        RenderedLangProbe.read(
+                            "textsize.systemNote")
+                    },
+                    "appNote": {
+                        RenderedLangProbe.read(
+                            "textsize.appNote")
+                    },
+                    "follow": {
+                        RenderedLangProbe.read(
+                            "textsize.follow")
+                    },
+                    "more": {
+                        RenderedLangProbe.read(
+                            "textsize.more")
+                    },
+                    "min": {
+                        RenderedLangProbe.read(
+                            "textsize.min")
+                    },
+                    "max": {
+                        RenderedLangProbe.read(
+                            "textsize.max")
+                    },
+                ])
+        })
     }
 }
 
@@ -169,6 +263,8 @@ struct TextSizeRow: View {
 /// （TextSizeSliderControl 段内登记）。
 struct TextSizeControls: View {
     @ObservedObject var hub: FontHub
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .footnote)
     private var f13: CGFloat = 13
@@ -182,7 +278,18 @@ struct TextSizeControls: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // 渲染探针（fix_i18n_live_refresh）：展开
+        // 区三串本帧渲染值入账。
+        RenderedLangProbe.record(
+            "textsize.appNote",
+            Lang.t("settings.font_app_note"))
+        RenderedLangProbe.record(
+            "textsize.follow",
+            Lang.t("settings.follow_system"))
+        RenderedLangProbe.record(
+            "textsize.more",
+            Lang.t("settings.font_more"))
+        return VStack(alignment: .leading, spacing: 0) {
             Text(Lang.t("settings.font_app_note"))
                 .font(FontFactory.font(size: f13, weight: .regular))
                 .lineSpacing(5)
@@ -246,6 +353,8 @@ struct TextSizeControls: View {
 /// 系统档，AX 档钳大端）。
 struct TextSizeSliderControl: View {
     @ObservedObject var hub: FontHub
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
 
     private var stepBinding: Binding<Double> {
         Binding(
@@ -270,7 +379,15 @@ struct TextSizeSliderControl: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
+        // 渲染探针（fix_i18n_live_refresh）：滑杆
+        // 两端标签本帧渲染值入账。
+        RenderedLangProbe.record(
+            "textsize.min",
+            Lang.t("settings.font_min_label"))
+        RenderedLangProbe.record(
+            "textsize.max",
+            Lang.t("settings.font_max_label"))
+        return VStack(spacing: 2) {
             HStack(spacing: 10) {
                 Text(Lang.t("settings.font_min_label"))
                     .font(.system(size: 13))
