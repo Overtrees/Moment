@@ -2928,8 +2928,8 @@ struct ListView: View {
     /// 达、不押解码池的尽力驻留。
     private func syncRowRegistry() {
         let shown = shownRows
-        MediaDecode.updateHomeCoverPins(
-            sources: shown.filter { $0.isImage }
+        let coverSources: [ImageSourceKey] =
+            shown.filter { $0.isImage }
                 .compactMap { row in
                     let pair = row.memo.coverPair(
                         names: library.attachmentNames,
@@ -2940,7 +2940,22 @@ struct ListView: View {
                     return ImageSourceKey(
                         fileId: pair.0,
                         urlString: pair.1)
-                },
+                }
+        // 对账调用记行（fix_cover_register_
+        // forensics 取证面）：旧形态仅行集增减
+        // 非空才记行，封面源集的每次呈报内容无
+        // 账——第 6 步三版同红时无从判「签名未
+        // 变（未调用）」与「调用了但集仍旧」。
+        // 每次调用记一行呈报源键集（调用点 =
+        // 在位 + 签名变化两处，低频）。
+        DiagLog.shared.log(.info,
+            "APP home rowsync covers="
+            + coverSources.map {
+                $0.fileId ?? $0.urlString ?? "-"
+            }.joined(separator: ",")
+            + " n=\(shown.count)")
+        MediaDecode.updateHomeCoverPins(
+            sources: coverSources,
             library: library)
         let want = Set(shown.map { $0.memo.id })
         var added = 0
@@ -4019,17 +4034,46 @@ struct ListView: View {
 /// 入身份——避行移除 diff 死亡窗类）；构造
 /// 闭包捕获的 ListView 依赖（library/nav/
 /// rowFrameStore）全为引用、恒指现行对象。
+/// 行封面源跟踪盒（fix_cover_register_
+/// forensics 取证面）：HomeCardRowView 上次
+/// body 求值见到的封面源键——普通 var 不发
+/// 布，写入不触发重演（属主盒同式，见
+/// FaceOwnerBox）。
+final class HomeRowCoverTrack: ObservableObject {
+    var lastKey: String?
+}
+
 struct HomeCardRowView: View {
     @ObservedObject var library: Library
     let memoId: String
     let liveMemo: (String) -> MemoItem?
     let content: (MemoItem) -> AnyView
+    @StateObject private var coverTrack =
+        HomeRowCoverTrack()
 
     var body: some View {
         Group {
             if let memo = liveMemo(memoId) {
+                let _ = trackCover(memo)
                 content(memo)
             }
         }
+    }
+
+    /// 封面源变更记行（取证面）：行 body 以新
+    /// 封面源求值的那一趟记一行——R2 观察通
+    /// 道是否把新值送达行内容，在 Diag 的唯
+    /// 一落点（派生与 memoRow 同出处缓存、恒
+    /// 同值；仅变更时记行，常态静默）。
+    private func trackCover(_ memo: MemoItem) {
+        let pair = HomeCardDerivations.shared
+            .cover(for: memo, library: library)
+        let key = pair.0 ?? pair.1 ?? "-"
+        if let old = coverTrack.lastKey, old != key {
+            DiagLog.shared.log(.info,
+                "APP home rowcover "
+                + "memo=\(memoId) \(old)->\(key)")
+        }
+        coverTrack.lastKey = key
     }
 }

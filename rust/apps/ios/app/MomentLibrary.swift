@@ -2404,9 +2404,29 @@ final class Library: ObservableObject {
             Date().timeIntervalSince1970, forKey: "lastEditTs")
         if !notice.isEmpty { notice = "" }
         if let idx = memos.firstIndex(where: { $0.id == it.id }) {
+            // 封面源变更记行（fix_cover_register_
+            // forensics 取证面）：persist 成功恒无
+            // 记行，封面收敛链的首段（落盘是否携
+            // 新封面源）在 Diag 无从对账——仅封面
+            // 源（fid/URL）真变时记一行，编辑高频
+            // 路径恒静默。
+            let oldPair = memos[idx].coverPair(
+                names: attachmentNames,
+                types: attachmentTypes)
+            let newPair = it.coverPair(
+                names: attachmentNames,
+                types: attachmentTypes)
+            let oldKey = oldPair.0 ?? oldPair.1 ?? "-"
+            let newKey = newPair.0 ?? newPair.1 ?? "-"
             memos[idx] = it
             memos.sort(by: Self.memoOrder)
             touchMemos()
+            if oldKey != newKey {
+                DiagLog.shared.log(.info,
+                    "MEMO persist coverchg "
+                    + "id=\(it.id) "
+                    + "\(oldKey)->\(newKey)")
+            }
         }
     }
 
