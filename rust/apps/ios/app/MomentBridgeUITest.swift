@@ -14187,10 +14187,3 @@ enum UITestScenarioMediaConvergence {
         }
     }
 }
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
-            }
-        }
-    }
-}
