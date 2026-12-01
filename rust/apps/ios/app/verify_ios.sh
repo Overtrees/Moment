@@ -23751,12 +23751,19 @@ fi
 # 面 ≥7 行；卡面直接 coverPair 调用零残留
 # （HOMEF 内 coverPair( 恰二 = 定义 + 自检锚
 # 状态闭包的快照读，非渲染路径）。
+# 恰三改判（0.9.98 组版）：[202] 封面驻留登记
+# 在 syncRowRegistry 对账点读呈现集封面源键
+# （数据面快照读、非渲染路径，与自检锚同类），
+# 段内恰 1、总量恰 3；渲染路径直调仍零容忍
+# （新增点不在登记段内即红）。
+SP179REG="$(awk '/func syncRowRegistry\(\)/,/^    }$/' "$HOMEF")"
 if grep -q 'final class HomeCardDerivations' "$HPERF" \
    && grep -q 'library.manifestVersion' "$HPERF" \
    && grep -q 'private let cap = 600' "$HPERF" \
    && [ "$(grep -c 'HomeCardDerivations.shared' "$HOMEF")" -ge 7 ] \
-   && [ "$(grep -c 'coverPair(' "$HOMEF")" = 2 ]; then
-  ok "SP179-5 卡派生有界缓存（键含清单版本 + 帽 600 + 卡面直调零残留）"
+   && [ "$(grep -c 'coverPair(' "$HOMEF")" = 3 ] \
+   && [ "$(printf '%s' "$SP179REG" | grep -c 'coverPair(')" = 1 ]; then
+  ok "SP179-5 卡派生有界缓存（键含清单版本 + 帽 600 + 卡面直调零残留；驻留登记段快照读恰 1）"
 else
   bad "SP179-5 卡派生缓存漂移"
 fi
