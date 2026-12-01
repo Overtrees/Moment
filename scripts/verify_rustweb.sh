@@ -3187,6 +3187,78 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 49) 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01） ---
+# 启动层线旁证核实：U4 注释所记 --text-secondary
+# #68686d「实算 4.97:1」系 2026-11-28 根底加深
+# （#DAE3F0）前实算；加深后同公式复算 4.28:1、box
+# 像素采样同值（probe_secondary_text_aa 修复前 S1
+# 浅色四面恰 4.28 红）——根底/编辑底裸面次级文字已
+# 蚀至 AA 线下（白卡 5.54、玻璃合成底 5.34 本达标）。
+# 同批 proven 副缺陷：① 错误面板 .eb-panel 双模式恒
+# 深底却消费浅色令牌值（meta 2.45、stack 令牌
+# --color-stack-text 无深色变体 2.36/2.96 双模式
+# 跌线）；② .settings-footer / .slash-section-
+# heading 的 opacity 0.8 稀释令牌（实效 3.05/3.76，
+# 深色 slash 标题 4.41 同跌）。根治：令牌浅色单点
+# 再加深 #626267（压根底 4.69、白卡 6.07、玻璃
+# 5.85、code 底 5.52；与 --md-text-muted 及外壳
+# §48 定值三方同值）；.eb-panel 作用域内重定义
+# --text-secondary:#98989d（面板合成底 4.72/5.92）
+# 与 --color-stack-text:#aeaeb2（6.13/7.69）；两处
+# opacity 稀释退役（值归令牌单点）。深色全局值
+# #98989d 压根底 7.31 达标逐值不动；--color-
+# stack-text 全局值 #666 不动（其唯一消费面即
+# .eb-panel、由作用域值覆盖）。本节锁六项，行为
+# 侧 probe_secondary_text_aa.mjs（S1–S5、含
+# :root 压回旧值 + 面板作用域压回双负对照）。
+echo "§49 应用内次级文字 AA 锁（fix_web_secondary_text_aa，2026-12-01）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §49 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+tok = strip_css((web / "styles" / "tokens.css").read_text(encoding="utf-8"))
+dark_at = tok.find("@media (prefers-color-scheme: dark)")
+light_tok, dark_tok = tok[:dark_at], tok[dark_at:]
+def tokval(seg, name):
+    m = re.search(re.escape(name) + r"\s*:\s*([^;]+);", seg)
+    return norm(m.group(1)) if m else None
+if tokval(light_tok, "--text-secondary") != "#626267":
+    bad("浅色 --text-secondary 应为 #626267（压根底 #DAE3F0 4.69:1 ≥ AA；旧 #68686d 仅 4.28 已蚀线）")
+if tokval(dark_tok, "--text-secondary") != "#98989d":
+    bad("深色 --text-secondary 应维持 #98989d（压根底 7.31 达标、逐值不动）")
+if tokval(light_tok, "--md-text-muted") != "#626267":
+    bad("浅色 --md-text-muted 应与 --text-secondary 同值 #626267（浅色次级灰全局单值）")
+if tokval(light_tok, "--color-stack-text") != "#666":
+    bad("浅色 --color-stack-text 全局值应维持 #666（其唯一消费面 .eb-panel 由作用域值覆盖、勿全局改）")
+base = strip_css((web / "styles" / "base.css").read_text(encoding="utf-8"))
+m = re.search(r"\.eb-panel\s*\{([^}]*)\}", base)
+eb = norm(m.group(1)) if m else ""
+if "--text-secondary:#98989d" not in eb:
+    bad(".eb-panel 作用域 --text-secondary:#98989d 缺失（恒深底面板按深色值消费；浅色全局值压之仅 2.45:1）")
+if "--color-stack-text:#aeaeb2" not in eb:
+    bad(".eb-panel 作用域 --color-stack-text:#aeaeb2 缺失（全局 #666 压面板仅 2.36/2.96:1）")
+panels = strip_css((web / "styles" / "panels.css").read_text(encoding="utf-8"))
+m = re.search(r"\.settings-footer\s*\{([^}]*)\}", panels)
+if m is None or "opacity" in norm(m.group(1)):
+    bad(".settings-footer 不得带 opacity 稀释（0.8 稀释实效 3.05:1 跌 AA；值归 --text-secondary 令牌）")
+editor = strip_css((web / "styles" / "editor.css").read_text(encoding="utf-8"))
+m = re.search(r"\.slash-section-heading\s*\{([^}]*)\}", editor)
+if m is None or "opacity" in norm(m.group(1)):
+    bad(".slash-section-heading 不得带 opacity 稀释（0.8 稀释实效浅 3.76 / 深 4.41 跌 AA）")
+if not fail:
+    print("✓ §49 次级文字 AA：--text-secondary 浅 #626267（与 md-muted/§48 三方同值）+ 深 #98989d 不动 + .eb-panel 作用域双值 + 两处 opacity 稀释退役")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

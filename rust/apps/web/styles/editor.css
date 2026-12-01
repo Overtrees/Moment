@@ -540,7 +540,10 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .slash-row-title { min-width: 0; display: flex; align-items: center; gap: 6px; font-size: var(--font-14); line-height: 1.25; font-weight: var(--font-weight-bold); }
     .slash-row-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .slash-row-subtitle { overflow: hidden; color: var(--text-secondary); font-size: var(--font-12); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-    .slash-section-heading { padding: 6px 8px 4px; color: var(--text-secondary); font-size: var(--font-11); font-weight: var(--font-weight-bold); letter-spacing: 0.035em; text-transform: uppercase; opacity: 0.8; border-top: 0.5px solid var(--border-color); }
+    /* opacity 稀释退役（fix_web_secondary_text_aa）：0.8
+       稀释下实效对比度浅 3.76 / 深 4.41 皆跌 AA 线，理由
+       同 panels.css .settings-footer 注。锁 §49 + S4。 */
+    .slash-section-heading { padding: 6px 8px 4px; color: var(--text-secondary); font-size: var(--font-11); font-weight: var(--font-weight-bold); letter-spacing: 0.035em; text-transform: uppercase; border-top: 0.5px solid var(--border-color); }
     .slash-section-heading:first-child { border-top: 0; }
     .slash-shortcut { flex: 0 0 auto; max-width: 96px; overflow: hidden; padding: 3px 6px; border-radius: var(--radius-6); background: var(--fill-hover); color: var(--text-secondary); font: var(--font-11)/1.2 var(--font-family-mono); text-overflow: ellipsis; white-space: nowrap; }
     .slash-recent-pill { flex: 0 0 auto; padding: 2px 6px; border: 0.5px solid var(--glass-control-border); border-radius: var(--radius-999); background: var(--glass-control-bg); color: var(--glass-label-color); font-size: var(--font-10); line-height: 1.25; }
