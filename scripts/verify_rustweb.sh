@@ -3129,6 +3129,64 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 48) 启动层可读性锁（audit_web_launch_readability，2026-12-01） ---
+# box 像素量测实证（probe_launch_readability）：外壳浅色
+# 次级灰旧字面量 #8E8E93 压启动底 #DAE3F0 仅 2.52:1
+# （.countdown-text 正文 <4.5、.spinner 状态指示图形
+# <3.0）、救援面板快照标题同字面量压玻璃卡 3.14:1
+# （<4.5）——与应用 U4「次级文字按 AA 加深」裁定同根，
+# 外壳字面量未跟进口径。根治：三处浅色统一 #626267
+# （--md-text-muted 同值、压启动底公式/像素双口径
+# 4.68:1；--text-secondary #68686D 压现行底仅 4.28，
+# U4 的 4.97 系底色加深前实算、故不取），快照标题深
+# 色补 #98989D override（--text-secondary 深色值，
+# 原无 override、改底色后深色会跌至 2.97）。本节锁
+# 五值：countdown/spinner/快照标题浅色 == #626267、
+# 快照标题深色 == #98989d、countdown/spinner 深色
+# == #98989D 不动。行为侧 probe_launch_readability
+# .mjs（像素采样 L1–L5、含压回旧灰负对照）。
+echo "§48 启动层可读性锁（audit_web_launch_readability，2026-12-01）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §48 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+html = strip_css((web / "index.html").read_text(encoding="utf-8"))
+def rule(sel):
+    m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", html)
+    return norm(m.group(1)) if m else None
+r = rule(".countdown-text")
+if r is None or "color:#626267" not in r:
+    bad(".countdown-text 浅色应为 #626267（压启动底 4.68:1 ≥ AA）")
+r = rule(".spinner circle")
+if r is None or "stroke:#626267" not in r:
+    bad(".spinner circle 浅色描边应为 #626267（状态指示图形 ≥3.0）")
+r = rule("#mn-rescue .mn-rescue-snap-title")
+if r is None or "color:#626267" not in r:
+    bad(".mn-rescue-snap-title 浅色应为 #626267（压玻璃卡 ≥4.5）")
+# 深色段：countdown/spinner 维持 #98989D、快照标题补 override
+dark = re.search(r"@media \(prefers-color-scheme: dark\) \{(.*?)\n  \}", html, flags=re.S)
+darktxt = norm(dark.group(1)) if dark else ""
+if ".countdown-text{color:#98989d;" not in darktxt:
+    bad("深色 .countdown-text 应维持 #98989D")
+if ".spinnercircle{stroke:#98989d;" not in darktxt:
+    bad("深色 .spinner circle 应维持 #98989D")
+# 快照标题深色 override 在救援层深色段内
+if "#mn-rescue.mn-rescue-snap-title{color:#98989d;" not in norm(html):
+    bad(".mn-rescue-snap-title 深色 override #98989D 缺失（改浅底色后深色会跌至 2.97:1）")
+if not fail:
+    print("✓ §48 启动层可读性：外壳次级灰浅色 #626267 三处同值 + 深色 #98989D 三处在位（countdown/spinner/快照标题）")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
