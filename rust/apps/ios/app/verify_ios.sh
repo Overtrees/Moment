@@ -26617,8 +26617,81 @@ else
   bad "CV210 内容变更收敛全类锁漂移（见上 CV210 行）"
 fi
 
+echo "[211] 封面收敛链取证与诊断覆盖锁（fix_cover_register_forensics，用户 2026-12-01 22:28 升级直令：不行就重构 + 加诊断覆盖、不要猜不要打补丁）：第 6 步三版同红而 [210] 静态锁全绿——分叉根因之一是封面链中段（persist 封面源变更 → 对账呈报源集 → 行封面源派生）在 Diag 里无账，断点只能靠静态读码猜。本组锁两件：(1) 封面全链诊断覆盖——源变更（MEMO persist coverchg）→ 呈报（APP home rowsync）→ 行派生（APP home rowcover）→ 登记/注销（UITEST face image.item register/unregister）→ 解码/呈现（IMG disk hit / IMG present）逐点记行字面实存且全部登记 DC181 覆盖清单（home/library/media 三模块 anchors），今后此链任何一格不收敛 Diag 直接读出断点；(2) 场景运行时形态——media_content_convergence 改 collect-all（首步 setup 外全步 continueOnFailure、单步失败只记不断）+ coverStep 内运行时登记断言（register_present：注册表条目在位独立于 tone 判读），静态锁绿/真机红的分叉在场景内自证。根治码（断点经真机 Diag 实证后落笔、重构判定门见报告）随其机制在本组扩锁"
+# FR211 机制锁（负对照见报告：摘任一记行字面/
+# 摘任一覆盖登记/场景退回中断形态/摘运行时登记
+# 断言 → 对应锁恰红）：
+FR211OUT=$(python3 - "$HOMEF" "$LIBRARY" "$UITEST" "$DCOV" <<'PYEOF'
+import sys
+homef = open(sys.argv[1]).read()
+lib = open(sys.argv[2]).read()
+uitest = open(sys.argv[3]).read()
+dcov = open(sys.argv[4]).read()
+iv = open("MomentImageViews.swift",
+          encoding="utf-8").read()
+md = open("MomentMediaDecode.swift",
+          encoding="utf-8").read()
+bad = []
+def chk(name, cond, detail=""):
+    print(("FR211 OK " if cond else "FR211 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+chk("chain_source_anchor",
+    "MEMO persist coverchg" in lib
+    and "MEMO persist coverchg" in dcov)
+chk("chain_presented_anchor",
+    "APP home rowsync" in homef
+    and "APP home rowsync" in dcov)
+chk("chain_row_anchor",
+    "APP home rowcover" in homef
+    and "APP home rowcover" in dcov)
+chk("chain_register_anchor",
+    "UITEST face image.item register" in iv
+    and "UITEST face image.item register" in dcov
+    and "UITEST face image.item unregister" in iv
+    and "UITEST face image.item unregister" in dcov)
+chk("chain_decode_present_anchor",
+    "IMG disk hit" in md
+    and "IMG present" in md
+    and "IMG disk hit" in dcov
+    and "IMG present" in dcov)
+media = seg(uitest,
+            "enum UITestScenarioMediaConvergence",
+            span=14000)
+chk("collect_all_shape",
+    "cover_newfid_yellow" in media
+    and "s.continueOnFailure = true" in media
+    and "i == 0 ? s : ca(s)" in media)
+cover = seg(media, "static func coverStep(",
+            span=4500)
+chk("runtime_register_assertion",
+    "_register_present" in cover
+    and ".entry(" in cover
+    and "cover:" in cover)
+print("FR211 BAD " + ",".join(bad) if bad
+      else "FR211 ALL OK")
+sys.exit(1 if bad else 0)
+PYEOF
+)
+FR211CODE=$?
+printf '%s\n' "$FR211OUT"
+if [ "$FR211CODE" = 0 ]; then
+  ok "FR211 封面全链诊断覆盖 + 场景 collect-all/运行时登记断言全过"
+else
+  bad "FR211 封面收敛链取证与诊断覆盖锁漂移（见上 FR211 行）"
+fi
+
 echo
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211])"; else echo "FAIL"; exit 1; fi
