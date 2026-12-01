@@ -1188,14 +1188,17 @@ final class EditorModel: ObservableObject {
 
     /// 行面 math 判读（fix_math_render_chain，
     /// editor.blockRow 的 math 状态源）：解析树
-    /// 内每个公式段的呈现态——行内走 MathImage-
-    /// Store 的 peek（无副作用、不触发渲染请
-    /// 求：unrequested = 预览从未请求过、pen-
-    /// ding = 已请求未落定、ready/failed = 终
-    /// 态），块级记 display（MdMathView 自有
-    /// WebView 路、不经快照库）。无公式段回
-    /// "-"。判读面与呈现面分开：读态不改态，
-    /// 场景/桥据此分清断点在哪一环。
+    /// 内每个公式段的呈现态——行内与块级均走
+    /// MathImageStore 的 peek（无副作用、不触
+    /// 发渲染请求：unrequested = 预览从未请求
+    /// 过、pending = 已请求未落定、ready/
+    /// failed = 终态）。块级支改判沿革
+    /// （refactor_math_jsc_svg E16）：块级随
+    /// 行内同换入 store（display 维度、字号恒
+    /// 16 与块级呈现面同值）后，旧「块级恒记
+    /// display」退役、改读 peek 三态。无公式
+    /// 段回 "-"。判读面与呈现面分开：读态不
+    /// 改态，场景/桥据此分清断点在哪一环。
     func mdMathSurfaceState(for block: BlockState)
         -> String {
         var maths: [(tex: String, display: Bool)] = []
@@ -1204,14 +1207,26 @@ final class EditorModel: ObservableObject {
         if maths.isEmpty { return "-" }
         let size = Marks.dynFont(size: 16).pointSize
         return maths.map { m in
-            if m.display { return "\(m.tex)=display" }
-            switch MathImageStore.shared.peek(
-                tex: m.tex, fontSize: size) {
-            case .ready: return "\(m.tex)=ready"
-            case .failed: return "\(m.tex)=failed"
-            case .pending: return "\(m.tex)=pending"
-            case nil: return "\(m.tex)=unrequested"
+            let st: String
+            if m.display {
+                switch MathImageStore.shared.peek(
+                    tex: m.tex, fontSize: 16,
+                    display: true) {
+                case .ready: st = "ready"
+                case .failed: st = "failed"
+                case .pending: st = "pending"
+                case nil: st = "unrequested"
+                }
+            } else {
+                switch MathImageStore.shared.peek(
+                    tex: m.tex, fontSize: size) {
+                case .ready: st = "ready"
+                case .failed: st = "failed"
+                case .pending: st = "pending"
+                case nil: st = "unrequested"
+                }
             }
+            return "\(m.tex)=\(st)"
         }.joined(separator: ",")
     }
 

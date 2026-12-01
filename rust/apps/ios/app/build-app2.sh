@@ -66,6 +66,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -130,6 +134,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -201,6 +209,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -265,6 +277,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -330,6 +346,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -394,6 +414,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -460,6 +484,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -524,6 +552,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -589,6 +621,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -654,6 +690,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -718,6 +758,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -782,6 +826,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -848,6 +896,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -916,6 +968,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -981,6 +1037,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1045,6 +1105,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1112,6 +1176,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1176,6 +1244,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1243,6 +1315,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1310,6 +1386,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1378,6 +1458,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1446,6 +1530,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1514,6 +1602,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1582,6 +1674,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1650,6 +1746,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1717,6 +1817,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1784,6 +1888,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1852,6 +1960,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1916,6 +2028,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -1980,6 +2096,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2046,6 +2166,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2112,6 +2236,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2178,6 +2306,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2244,6 +2376,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2310,6 +2446,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2375,6 +2515,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2442,6 +2586,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2508,6 +2656,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2572,6 +2724,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2638,6 +2794,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2704,6 +2864,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2769,6 +2933,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2835,6 +3003,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2901,6 +3073,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -2974,6 +3150,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -2983,6 +3163,286 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/mdviews.o"
+# 公式成像拆分文件（refactor_math_jsc_svg
+# §3.3 立）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentMdViews.swift" \
+  -primary-file "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  $COMMON -o "$OUT/math_engine.o"
+# 公式成像拆分文件（refactor_math_jsc_svg
+# §3.3 立）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  -primary-file "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  $COMMON -o "$OUT/math_raster.o"
+# 公式成像拆分文件（refactor_math_jsc_svg
+# §3.3 立）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  -primary-file "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  $COMMON -o "$OUT/math_store.o"
+# 公式成像拆分文件（refactor_math_jsc_svg
+# §3.3 立）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  -primary-file "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  $COMMON -o "$OUT/math_views.o"
 # 定界符自动闭合文件（feat_delim_
 # autoclose 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3041,6 +3501,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
@@ -3100,6 +3564,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3166,6 +3634,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentSettings.swift" \
@@ -3234,6 +3706,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3300,6 +3776,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3366,6 +3846,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3430,6 +3914,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3496,6 +3984,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3561,6 +4053,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3626,6 +4122,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3691,6 +4191,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3756,6 +4260,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3821,6 +4329,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3885,6 +4397,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -3950,6 +4466,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4018,6 +4538,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4086,6 +4610,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4154,6 +4682,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4222,6 +4754,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4290,6 +4826,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4358,6 +4898,10 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentTokens.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
@@ -4414,6 +4958,8 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/mediadecode.o" \
   "$OUT/tokens.o" \
   "$OUT/mdviews.o" \
+  "$OUT/math_engine.o" "$OUT/math_raster.o" \
+  "$OUT/math_store.o" "$OUT/math_views.o" \
   "$OUT/delim_close.o" \
   "$OUT/blockviews.o" \
   "$OUT/editortext.o" \
@@ -4665,6 +5211,23 @@ if [ -f "$LANGSRC/zh-CN.json" ]; then
   echo "lang packs injected (5, from web source)"
 else
   echo "lang packs NOT found, bundle without lang"
+fi
+
+# 公式引擎资产（refactor_math_jsc_svg §3.5）：
+# MathJax 打包产物（assets/mathjax/，打包脚本
+# tools/build_mathjax_bundle.mjs）原样拷入
+# .app/mathjax/——引擎在运行时自 Bundle 读
+# 入、版本与 sha256 以同目录 VERSION 为账，
+# 完整性由 verify [189] 对账。缺源时不中断
+# 构建，但 verify [189] 会红、出包门拦下。
+MJXSRC="$HERE/assets/mathjax"
+if [ -f "$MJXSRC/mathjax-svg.js" ]; then
+  mkdir -p "$APP/mathjax"
+  cp "$MJXSRC/mathjax-svg.js" "$MJXSRC/VERSION" \
+    "$APP/mathjax/"
+  echo "mathjax asset injected (3.2.2)"
+else
+  echo "mathjax asset NOT found, bundle without mathjax"
 fi
 
 # Live Activity 扩展（权限批，定案 §5.2）：可见实况

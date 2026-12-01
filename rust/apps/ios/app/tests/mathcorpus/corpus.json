@@ -1,0 +1,446 @@
+[
+{
+"tex": "&",
+"src": "core-test"
+},
+{
+"tex": "\\Big[",
+"src": "core-test"
+},
+{
+"tex": "\\Bigg)",
+"src": "core-test"
+},
+{
+"tex": "\\alpha + \\beta \\leq \\Omega",
+"src": "core-test"
+},
+{
+"tex": "\\begin{aligned} a &= \\frac{1}{2} \\end{aligned}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{aligned} a &= b & c &= d \\\\ e &= f & g &= h \\end{aligned}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{cc} \\hline a & b \\\\ c & d \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{cc} a & b \\\\ \\hline c & d \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{cc} a & b \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{c} a \\\\ \\hline\\hline b \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{c} a \\\\ b \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{c} a \\\\[0.5em] b \\\\ c \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{|c|c|} \\hline a & b \\\\ \\hline c & d \\\\ \\hline \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{array}{|c|c|} a & b \\end{array}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{cases} \\frac{1}{2} & x > 0 \\end{cases}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{cases} x & x > 0 \\\\ -x & x < 0 \\end{cases}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{foo} x \\end{foo}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{matrix} a",
+"src": "core-test"
+},
+{
+"tex": "\\begin{matrix} a \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{pmatrix} \\dfrac{1}{2} \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{pmatrix} \\frac{1}{2} & x \\\\ y & \\frac{3}{4} \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{pmatrix} \\frac{\\frac{1}{2}}{3} \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{pmatrix} a & b \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\begin{pmatrix} x + \\frac{1}{2} \\end{pmatrix}",
+"src": "core-test"
+},
+{
+"tex": "\\big(",
+"src": "core-test"
+},
+{
+"tex": "\\bigg\\{",
+"src": "core-test"
+},
+{
+"tex": "\\bigl(",
+"src": "core-test"
+},
+{
+"tex": "\\bigm|",
+"src": "core-test"
+},
+{
+"tex": "\\bigr)",
+"src": "core-test"
+},
+{
+"tex": "\\binom{n}{k}",
+"src": "core-test"
+},
+{
+"tex": "\\boxed{E=mc^2}",
+"src": "core-test"
+},
+{
+"tex": "\\frac12",
+"src": "core-test"
+},
+{
+"tex": "\\frac{1}",
+"src": "core-test"
+},
+{
+"tex": "\\frac{1}{",
+"src": "core-test"
+},
+{
+"tex": "\\frac{1}{2}",
+"src": "core-test"
+},
+{
+"tex": "\\frac{a+b}{2}",
+"src": "core-test"
+},
+{
+"tex": "\\hat{x} + \\vec{v}",
+"src": "core-test"
+},
+{
+"tex": "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+"src": "core-test"
+},
+{
+"tex": "\\left( \\frac{1}{2} \\right)",
+"src": "core-test"
+},
+{
+"tex": "\\left( x",
+"src": "core-test"
+},
+{
+"tex": "\\left\\{ x \\right\\}",
+"src": "core-test"
+},
+{
+"tex": "\\lim_{x \\to 0} f(x)",
+"src": "core-test"
+},
+{
+"tex": "\\mathbb{R} \\in \\mathbb{Z}",
+"src": "core-test"
+},
+{
+"tex": "\\mathbf{v} + \\mathrm{d}x",
+"src": "core-test"
+},
+{
+"tex": "\\overline{AB}",
+"src": "core-test"
+},
+{
+"tex": "\\overset{*}{x}",
+"src": "core-test"
+},
+{
+"tex": "\\sin x + \\cos y",
+"src": "core-test"
+},
+{
+"tex": "\\sqrt[3]{x}",
+"src": "core-test"
+},
+{
+"tex": "\\sqrt{\\pi}",
+"src": "core-test"
+},
+{
+"tex": "\\sum\\limits_{i=1}^{n}",
+"src": "core-test"
+},
+{
+"tex": "\\sum\\nolimits_{i=1}^{n}",
+"src": "core-test"
+},
+{
+"tex": "\\text{速度} v = \\frac{s}{t}",
+"src": "core-test"
+},
+{
+"tex": "\\unknowncmd{x} + 1",
+"src": "core-test"
+},
+{
+"tex": "a & b",
+"src": "core-test"
+},
+{
+"tex": "a \\over b",
+"src": "core-test"
+},
+{
+"tex": "a}",
+"src": "core-test"
+},
+{
+"tex": "f'(x)",
+"src": "core-test"
+},
+{
+"tex": "x \\not\\in A",
+"src": "core-test"
+},
+{
+"tex": "x^",
+"src": "core-test"
+},
+{
+"tex": "x^12",
+"src": "core-test"
+},
+{
+"tex": "x^2",
+"src": "core-test"
+},
+{
+"tex": "x^a^b",
+"src": "core-test"
+},
+{
+"tex": "x_1",
+"src": "core-test"
+},
+{
+"tex": "x_1^2",
+"src": "core-test"
+},
+{
+"tex": "{\\color{red} x} + y",
+"src": "core-test"
+},
+{
+"tex": "{a",
+"src": "core-test"
+},
+{
+"tex": "中文 x^2",
+"src": "core-test"
+},
+{
+"tex": "5 和 ",
+"src": "core-test-split"
+},
+{
+"tex": "E=mc^2",
+"src": "core-test-split"
+},
+{
+"tex": "a",
+"src": "core-test-split"
+},
+{
+"tex": "abc",
+"src": "core-test-split"
+},
+{
+"tex": "b",
+"src": "core-test-split"
+},
+{
+"tex": "x",
+"src": "core-test-split"
+},
+{
+"tex": "!!!",
+"src": "core-test-splittext"
+},
+{
+"tex": "5 和",
+"src": "core-test-splittext"
+},
+{
+"tex": "5) 与",
+"src": "core-test-splittext"
+},
+{
+"tex": "5\\",
+"src": "core-test-splittext"
+},
+{
+"tex": "\\int_0^1 f(x)\\,dx",
+"src": "core-test-splittext"
+},
+{
+"tex": "a+b",
+"src": "core-test-splittext"
+},
+{
+"tex": "hello world",
+"src": "core-test-splittext"
+},
+{
+"tex": "jdjdjdj",
+"src": "core-test-splittext"
+},
+{
+"tex": "\\frac{a}{b}",
+"src": "ios-fixture"
+},
+{
+"tex": "q",
+"src": "ios-fixture"
+},
+{
+"tex": "x+y",
+"src": "ios-fixture"
+},
+{
+"tex": "\\% 100",
+"src": "probe"
+},
+{
+"tex": "\\alpha + \\beta + \\gamma",
+"src": "probe"
+},
+{
+"tex": "\\begin{align} a &= b \\\\ c &= d \\end{align}",
+"src": "probe"
+},
+{
+"tex": "\\begin{cases} x & a \\\\ y & b \\end{cases}",
+"src": "probe"
+},
+{
+"tex": "\\begin{matrix} 1 \\\\ 2 \\end{matrix}",
+"src": "probe"
+},
+{
+"tex": "\\boxed{x}",
+"src": "probe"
+},
+{
+"tex": "\\color{red}{x}",
+"src": "probe"
+},
+{
+"tex": "\\dfrac{1}{2}",
+"src": "probe"
+},
+{
+"tex": "\\foo{bar}",
+"src": "probe"
+},
+{
+"tex": "\\int_0^1 x \\, dx",
+"src": "probe"
+},
+{
+"tex": "\\left( \\frac{a}{b} \\right)",
+"src": "probe"
+},
+{
+"tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+"src": "probe"
+},
+{
+"tex": "\\mathbb{R}^n",
+"src": "probe"
+},
+{
+"tex": "\\mathcal{L}",
+"src": "probe"
+},
+{
+"tex": "\\operatorname{sin} x",
+"src": "probe"
+},
+{
+"tex": "\\prod_{k=1}^{n} k",
+"src": "probe"
+},
+{
+"tex": "\\sum_{i=1}^{n} i^2",
+"src": "probe"
+},
+{
+"tex": "\\text{中文}",
+"src": "probe"
+},
+{
+"tex": "\\tfrac{1}{2}",
+"src": "probe"
+},
+{
+"tex": "\\underbrace{a+b}_{c}",
+"src": "probe"
+},
+{
+"tex": "\\unknowncmd{x}",
+"src": "probe"
+},
+{
+"tex": "\\vec{v} \\cdot \\hat{n}",
+"src": "probe"
+},
+{
+"tex": "w_85357",
+"src": "user-known"
+},
+{
+"tex": "x66",
+"src": "user-known"
+}
+]

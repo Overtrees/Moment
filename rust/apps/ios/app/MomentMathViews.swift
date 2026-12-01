@@ -1,0 +1,60 @@
+// 块级公式呈现面（refactor_math_jsc_svg
+// §3.3/§3.4，待裁 B 同换主形态）：块级 tex 走
+// 与行内同一 store 同一链（display 维度，em
+// 恒 16——旧块级 HTML body 字号恒 16px、不随
+// Dynamic Type，逐值保留），栅格图居中呈现；
+// 长公式以横滚容器承接（旧路内横滚的「长公
+// 式可达」等价点）；高度由 SVG 度量在 ready
+// 时直给（旧路高度回读的时滞与 28→真高跳变
+// 消除、终局高度 = 图高 + 4 逐值保留旧填充
+// 量）；失败红码形态逐字保留旧形态。
+import SwiftUI
+import UIKit
+
+struct MdMathView: View {
+    var tex: String
+    @ObservedObject private var store =
+        MathImageStore.shared
+    // 失败文案字号（旧形态同值：body 相对
+    // ScaledMetric 14）。
+    @ScaledMetric(relativeTo: .body)
+    private var f14: CGFloat = 14
+
+    var body: some View {
+        switch store.entry(tex: tex, fontSize: 16,
+                           display: true) {
+        case .ready(let img, _):
+            // 居中呈现：图宽不超容器时整幅居
+            // 中；超宽时横滚容器承接（内容高
+            // 恒图高，帧高 = 图高 + 4）。
+            GeometryReader { geo in
+                if img.size.width <= geo.size.width {
+                    Image(uiImage: img)
+                        .frame(
+                            width: geo.size.width,
+                            height: img.size.height,
+                            alignment: .center)
+                } else {
+                    ScrollView(.horizontal,
+                               showsIndicators: false) {
+                        Image(uiImage: img)
+                    }
+                }
+            }
+            .frame(height: img.size.height + 4)
+        case .failed:
+            Text(tex)
+                .font(.system(size: f14,
+                              design: .monospaced))
+                .foregroundStyle(T.mathFail)
+                .frame(maxWidth: .infinity,
+                       alignment: .center)
+                .padding(.vertical, 6)
+        case .pending:
+            // 占位高 28（旧高度盒初始值逐值保
+            // 留）；ready 后帧高直达图高 + 4。
+            Color.clear
+                .frame(height: 28)
+        }
+    }
+}

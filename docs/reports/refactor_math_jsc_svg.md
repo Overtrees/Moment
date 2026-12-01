@@ -273,3 +273,89 @@ B 已裁同换（2026-12-01 08:56），本节按主形态定稿；「留旧路�
 7. **性能格**：含多公式备忘首开——首 ready 延迟（init 首付）与整页全 ready 时长入账，与 0.9.91 旧链体感对比记行判读（§3.7-2 回填）。
 
 **门三停报点**：本方案待主线评审（重点：§3.1 对照表完整性、§3.4 主形态、§3.5 线程模型与资产接线）。评审通过才进门四实现；评审有改判，先修订本节再进。
+
+## 门四 · 实现回填
+
+### E0–E22 实际落点
+
+| 等价点 | 落点（文件/函数） | 状态 |
+|---|---|---|
+| E0 数据层零变更 | 收官复跑 §3.2 第 1–3 条同式 grep：新 store（MomentMathStore.swift）零 FileManager/UserDefaults/存储写调用、entries 为内存字典；crates/core/src/backup.rs + backup_zip.rs + crates/storage/src/lib.rs 对 `math\|MathML\|render_mathml` 零命中（§3.2 原文路径作 storage/src、实际在 core/src，门四复跑核正）；MomentExport.swift 对 `Math` 零命中；rust/crates 与 bindings 的 git diff 为空 | proven（复跑无反证） |
+| E1 排版器整替 | MomentMathEngine.swift `MathJaxEngine.convert`（JSC + 资产胶水 momentMathConvert） | 已落 |
+| E2 SVG 度量直给 | 引擎 convert 回 MathSvg(svg, w, h, descent)；descent = clamp(−vaEx×ex, 0, h)、ex = 字号/2 | 已落 |
+| E3 ready ⟹ 有墨 | MomentMathStore.pump 栅格后 `inkPixels` 验墨、ink>0 才准 ready（verify MD180-3 改判续锁，含 `if ink > 0` 本体腿） | 已落 |
+| E4 失败分面 | reason 集 {mjx, raster, blank, timeout, jscinit}（store pump/finishCurrent + 引擎 MathRenderError{mjx, jscInit}）；verify MR176-3 改判续锁五值 | 已落 |
+| E5 queued/ready/failed 记行 | MomentMathStore（entry 入队行 / finishCurrent ready·failed 行） | 已落 |
+| E6 裸 & 等价 | MomentMathEngine.MathTexNormalize（§3.1.1 四规则）+ MJ189-4 表驱动 | 已落 |
+| E7 未知命令红字续渲 | 资产 formatError 语义（门二实证）；语料复跑含未知命令条目、不整式失败 | 已落（语料账） |
+| E8 \text 文本段 | MomentMathSvgRaster 的 `<text>` CoreText 兜底（serif 设计字体、data-variant 粗/斜、自带 scale(1,−1) 抵根组翻转） | 已落 |
+| E9 分数条等填充形 | 栅格 rect 填充路径（fill 继承 + paint） | 已落 |
+| E10 点换算 | 引擎：w/h = ex 值 × 字号/2（换算在我方；convert 的 em/ex 选项不改 SVG 属性——门二实证） | 已落 |
+| E11 确定性 | 资产胶水内 MJX-N 剥前缀 + MJ189-2 双转恒等探针 + 语料全量双转 | 已落 |
+| E12 喂色/倍率 | store pump 在主线程按作业明暗 trait 以 resolvedColor 定格正文色、UIScreen.main.scale 定格倍率后入渲染队列 | 已落 |
+| E13 缓存键 display 维度 | MomentMathStore.cacheKey = 字号×2\|明暗\|display\|归一化 tex；MJ189-6 锁 display 分键 | 已落 |
+| E14 看门狗/迟到守卫 | store jobWatchdog 6s + generation 守卫、迟到结果丢弃（骨架保留） | 已落 |
+| E15 行内贴附形态 | MomentMarks.swift 零改动（mathTex 贴附支、bounds y=−descent、failed 红码形态逐字保留） | 已落 |
+| E16 块级判读改读 peek | MomentEditorModel.mdMathSurfaceState 块级支改 peek(tex:, fontSize: 16, display: true) 三态；UITEST 期望 =display → =ready（disp_math + autoclose 两格） | 已落 |
+| E17 等待口径 | UITestScenarioMathRender.mathSettleMs 6000 → 3000 + 推导注改写；MJ189-8 续锁 | 已落 |
+| E18 探针场景改指新链 | UITestScenarioMathProbe 整段改写：生产格（store entry/peek 轮询 ≤8s → ready + ink>0 + ready 行 via=jsc）/ 无宿主格（渲染前后窗口子树视图总数与网页视图数 delta == 0、按类名计不引框架）/ 度量格（ready 行 WxH/d 与 store 终态自洽） | 已落 |
+| E19 普查锚改判 | MomentDiagCoverage md 条目：files 增新四文件；anchors 删 inkdiverge/MATH host/MATH probe、增 MATH jsc init | 已落 |
+| E20 体积 | 资产 mathjax-svg.js = 1,819,747 B（sha256 `899e4d23711a02eb5137a574cfb949b430e55cc9e11978971bdd64a191b22379`），构建拷入 .app/mathjax/；ipa 增量以组版实测为准（门六） | 已落 |
+| E21 预热纪律 | store 头注保留 OpsStep.mathPreheat 纪律（现无预热调用、引擎首用懒建） | 已落 |
+| E22 构建接线 | build-app2.sh：新四文件入全部 69 遍清单（每文件计数 66 → 70）+ 4 个 primary 遍（math_engine/math_raster/math_store/math_views .o）+ 链接行 + mathjax 资产拷贝块；DT46-6 集合对账自动验（目录集 == 每遍输入集 == primary 集） | 已落 |
+
+### 文件与退役面
+
+- 新四文件：MomentMathEngine.swift（引擎 + 归一化）/ MomentMathSvgRaster.swift（SVG 子集栅格）/ MomentMathStore.swift（store 适配面）/ MomentMathViews.swift（块级呈现），分工同 §3.3。
+- MomentMdViews.swift 瘦身 2264 → 1163 行：MathImageStore 段、MathCaptureProbe 段、MathHeightBox/MdMathView/MathWebView 段整段删除，`import WebKit` 随删；MdRender / MdTextGroupView / MdDisplayRegistry / MdSegsView / MdBlockView / MdCalloutView / MdPreviewView 保留。
+- 零残留判据（§3.3 逐文件限定）：五文件对 `WKWebView|takeSnapshot|drawHierarchy|hostInViewTree|measureJS|MathCaptureProbe|renderMathml|inkdiverge` 命中恒 0（门四实测 0、MJ189-3 续锁）。
+- 资产入仓：rust/apps/ios/tools/build_mathjax_bundle.mjs（依赖装仓外 /tmp/mjbuild：mathjax-full@3.2.2 + esbuild@0.24.2）→ app/assets/mathjax/{mathjax-svg.js, VERSION}；构建只拷不打。生产配置与 §0.4 验证配置逐项同值（3.2.2 / AllPackages / fontCache=local / liteAdaptor），无偏离。
+
+### verify 改判账
+
+- 计数锁：41 处 `= 66 ]` → `= 70 ]`、40 处「65 遍」→「69 遍」、TS95-7 python `!= 66` → 70 与消息 65 → 69、DC181-1 随动。
+- 改指/改写：MR176-1（queued/ready 改指 $MSTORE）、MR176-3（看门狗随 store 保留 + reason 集改判五值）、MR176-4（peek 改指 $MSTORE）、MD180-3（ink 门改指 $MSTORE、captureAttempt 腿删除、补 `if ink > 0` 本体腿）、MD180-6（disp 期望 =display → =ready）、J1-3（store/横滚/失败色改指 $MSTORE/$MMVIEWS、HTML 三腿 mnwrap/max-content/font-size:16px 退役）、GS106-1（MathImageStore 改指 $MSTORE 恰一、MdMathView 改指 $MMVIEWS 恰一、MathHeightBox 三文件恒零）、DT46-7（普查扩读 $MMVIEWS 尾加 want 1、$MDVIEWS 总量 7 → 6、want_sm 的 MdMathView 1 改自新文件计）。
+- [183] 整组退役为存根回声（MC183-1..4 锁面随旧链删除；MC183-5 斜杠身份选中 / MC183-6 时间账迁入 [189] 续锁为 MJ189-7/8）；中段 ALL PASS 的 incl 清单仍含 [183]、不动。
+- 新组 [189] MJ189-1..9：JSC 接线与版本断言、确定性 + SVG 度量（node 真跑生产 bundle 探针）、五文件零残留、归一化表驱动（宿主 swiftc 编生产提取码真跑 9 例 + 逐例幂等）、资产对账（VERSION 版本 + sha256 实算 + 构建拷贝块）、store 收口单点（entries 赋值恰一 + via=jsc + display 分键）、斜杠身份选中（迁入）、时间账 mathSettleMs=3000（迁入 + E17 改判）、块级同换 + 判读改判 + 普查锚改判。末行 ALL PASS 清单增 [189]。
+
+## 门五 · 本地全验四账
+
+### 账一 · 语料全量复跑
+
+`rust/apps/ios/app/tests/mathcorpus/` 入仓（corpus.json 111 条 + expected.json + run_corpus.sh / run_corpus.mjs + probe_determinism.mjs）。跑法：归一化取生产源码（awk 提取 MomentMathEngine.swift 的 MathTexNormalize、宿主 swiftc 编 normtool、零复刻）；convert 取生产资产（vm 无头载入、em/ex = 16/8 与生产调用同值）。结果：**111 条 × 行内/块级两态，同渲 98 / 同败 10 / 变更 3、failures = 0（CORPUS ALL PASS）**——含全量双转字节确定性、方言普查（元素/路径命令/变换/fill/stroke 不出原生栅格子集）、结构墨量代理全 >0；3 条变更按门三定案承接（`&` 与 `a & b` 归一化后可渲、`\begin{align}` 增项可渲）。probe_determinism.mjs 单跑 DETERMINISM PASS。
+
+### 账二 · 逐文件 primary 真类型检
+
+本机 ~/ios-native 工具链（Swift 6.4.2）、build-app2.sh 的 COMMON 原参数、全 69 文件清单逐个 -primary-file 真编译（非 parse 级）：
+
+| 文件 | 结果 |
+|---|---|
+| MomentMathEngine.swift | 零 error |
+| MomentMathSvgRaster.swift | 首跑 3 处类型漂移（PenState 字段作 SvgPaint? 与 SvgPaint.parse/color 回 CGColor 不一致）→ 字段改 CGColor? 根治（消费点 setFillColor/setStrokeColor 本就 CGColor 口径）后复检零 error |
+| MomentMathStore.swift | 零 error |
+| MomentMathViews.swift | 零 error |
+| MomentMdViews.swift | 零 error |
+| MomentEditorModel.swift | 零 error |
+| MomentDiagCoverage.swift | 零 error |
+| MomentBridgeUITest.swift | 零 error |
+
+### 账三 · 新断言组全绿 + 负对照恰红
+
+- [189] 全组随 verify 全量跑（结果见账四）。
+- 负对照（变异副本实测、生产文件未动，逐项恰红）：
+  1. 归一化摘规则：alignEnvs 删 "matrix" → 表驱动恰红于 matrix 两例（NORM_TABLE_FAIL、其余例仍过）；
+  2. 零残留回潮：store 副本尾加 `// WKWebView` → MJ189-3 计数 1 ≠ 0 恰红；
+  3. 摘 ink 门：store 副本 `if ink > 0` → `if ink >= 0` → MD180-3 本体腿恰红；
+  4. 时间账回退：UITEST 副本 mathSettleMs 3000 → 6000 → MJ189-8 腿恰红。
+
+### 账四 · verify 全量对账
+
+- 前置构建：build-app2.sh 本机全量跑通（69 遍全编 + 链接 + .app 组装 + 语言包与 mathjax 资产注入，日志账 objects ok / lang packs injected / mathjax asset injected (3.2.2)，产出 Moment-stage2.ipa 13,829,307 B 仅作本地构建证据、不出包）。本机原缺 /usr/lib/llvm-18 路径（脚本钉的 clang/lld 位置），以符号链接指回 ~/ios-native 工具链补齐后跑通；该路径在系统区、VM 回收后需重补，属本机环境账、非构建脚本问题（tree 侧路径原生在位）。
+- verify_ios.sh 全量：**1065 ✓ / 0 ✗，ALL PASS（incl [65]…[189]）**。
+- 总数对账：0.9.91 基线 1062 ✓；本线增减 = [189] 新增 9（MJ189-1..9）− [183] 退役 6（MC183-1..6，其中 5/6 以 MJ189-7/8 续锁计入新增侧）= 净 +3 → 1065 ✓，逐项闭合。
+- 改判组全绿点名：J1-3、GS106-1、DT46-6（集合对账：目录集 == 每遍输入集 == primary 集，含新四文件）、DT46-7、TS95-1..7、MR176-1..6、MD180-3/6、DC181-1/2（23 模块双向对账含改判后的 md 条目）、[183] 存根回声在位、MJ189-1..9。
+
+## 门四/门五收官状态
+
+门四实现与门五本地全验四账齐（语料 98/10/3 零失败、逐文件真类型检零 error、新组全绿 + 负对照四项恰红、verify 1065 ✓/0 ✗）。生产配置无偏离（3.2.2 / AllPackages / fontCache=local / liteAdaptor 与 §0.4 逐项同值）；E0 数据层证据收官复跑无反证。停报主线：归组版（合流 main + tree 冒烟）与门六装机判读（§3.8 格：math_capture_probe 三格 → roundtrip 五路 + 闭合七格 → 普通语境格）。
+

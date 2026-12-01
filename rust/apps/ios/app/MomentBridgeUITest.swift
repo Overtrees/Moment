@@ -790,7 +790,7 @@ enum UITestFixtureTemplate {
             // 五段对照 + 填充：$q$ 单式（Done 路
             // 标的、tex 与斜杠占位 $x$ 错开保记
             // 行新鲜度）、混排行内（回车路）、块
-            // 级式（对照：MdMathView 路已证活）、
+            // 级式（对照：块级 store 路）、
             // 非公式 MD（预览分支对照）、纯文本
             // （source 分支对照 + 斜杠路标的）。
             nodes = [
@@ -3273,11 +3273,11 @@ enum UITestScenarioDoneCapsule {
 // 行、零场景（fix_math_render_chain 定界）。
 // 对照步先在未编辑态读五段的行分支与公式态
 // （判别一：非聚焦块内的行内公式是否渲染；
-// 判别二：块级式 MdMathView 路对照），其后
+// 判别二：块级式 store 路对照），其后
 // Done/回车/斜杠三路各驱一段走完编辑→预览
 // 迁移，以迁移行序（donecapsule done → md
 // leave → md branch preview）+ 公式终态
-// （peek 面）+ 快照记行收官。驱动经具名入
+// （peek 面）+ 成像记行收官。驱动经具名入
 // 口与手势/回车/面板同体（beginMdEdit /
 // finishEditing / splitBlock / slashApply-
 // Selected），触摸投递与键盘呈现不在证据
@@ -3300,21 +3300,23 @@ enum UITestScenarioDoneCapsule {
 // 选择从不移动、0.9.90 真机三跑恒落 code
 // （位置假设定罪，源码+语言包+真机 actual
 // 三方一致）；② 对照步拆两步（行内组 / 其
-// 余组），单步失败面收窄；③ 时间账收口
-// （见 mathSettleMs 注）：run 总预算 90s
-// 内成功路 ≈30s、捕获全灭的失败路顶格
-// ≈80s，run_timeout 不再掩 step_failed。
+// 余组），单步失败面收窄；③ 时间账随成像链
+// 改判（见 mathSettleMs 注）。
 
 enum UITestScenarioMathRender {
 
-    /// math/display 等待口径（捕获链常数推
-    /// 导，非拍脑袋）：单作业健康收口 ≤2s
-    /// （绘制等待梯 0.15+0.4+0.9 + 三面级联
-    /// 快照），串行队列同场至多 3 作业在途
-    /// → 6s 覆盖健康全域；链看门狗同为 6s
-    /// （回调丢失时到点强制失败终态——该模
-    /// 式下 ready 永不至、等待越 6s 无据）。
-    static let mathSettleMs = 6000
+    /// math/display 等待口径（成像链常数推
+    /// 导，非拍脑袋；refactor_math_jsc_svg
+    /// E17 改判）：单作业 = JSC convert（语
+    /// 料 max 22.8ms，V8 口径）+ 原生栅格
+    /// （子集路径、毫秒级）+ 首作业 init
+    /// （资产解析，device unknown），串行队
+    /// 列同场至多 3 作业在途 → 初值 3000ms
+    /// 覆盖健康全域（门六装机实测后回填收
+    /// 口）；链看门狗仍 6s（渲染队列阻塞时
+    /// 到点强制失败终态——该模式下 ready 永
+    /// 不至、等待越 6s 无据）。
+    static let mathSettleMs = 3000
     /// branch 等待口径：纯状态迁移、无捕获
     /// 参与，落定以毫秒计，4s 为宽余量。
     static let branchSettleMs = 4000
@@ -3438,7 +3440,7 @@ enum UITestScenarioMathRender {
     }
 
     /// 对照检查串行跑（两对照步共用）：等待口
-    /// 径按检查键分档——math/display 走捕获链
+    /// 径按检查键分档——math/display 走成像链
     /// 推导的 mathSettleMs、branch 走
     /// branchSettleMs（时间账见 mathSettleMs
     /// 注）。
@@ -3567,12 +3569,16 @@ enum UITestScenarioMathRender {
             // 行面 state）保留原始换行、cacheKey
             // 单源无分叉，期望按原文构造——此前
             // 期望手工去换行致本步假红、整场中止。
+            // 块级终态期望改判（refactor_math_
+            // jsc_svg E16）：块级入 store 后行面
+            // math 键改读 peek 三态，期望 =ready
+            // （旧 =display 恒记形态退役）。
             var checks: [(String, String, String,
                            String)] = [
                 ("disp_branch", disp.id, "branch",
                  "preview"),
                 ("disp_math", disp.id, "math",
-                 "\n\\frac{a}{b}\n=display"),
+                 "\n\\frac{a}{b}\n=ready"),
                 ("md_branch", md.id, "branch",
                  "preview"),
                 ("md_math", md.id, "math", "-"),
@@ -3884,7 +3890,7 @@ enum UITestScenarioMathRender {
                      wantBefore: "$$a$$",
                      wantAfter: "$$+b$$",
                      diag: "kind=pair",
-                     math: "a=display", display: false),
+                     math: "a=ready", display: false),
                 Cell(name: "ac_inline_open",
                      text: "$x+y", caret: 2,
                      wantBefore: "$x$",
@@ -3896,7 +3902,7 @@ enum UITestScenarioMathRender {
                      wantBefore: "$$a$$",
                      wantAfter: "$$+b$$",
                      diag: "kind=open",
-                     math: "a=display", display: false),
+                     math: "a=ready", display: false),
                 Cell(name: "nt_outside",
                      text: "价 $a$ 后", caret: 7,
                      wantBefore: "价 $a$ 后",
@@ -4297,15 +4303,19 @@ enum UITestScenarioMathRender {
     }
 }
 
-// ── EDT-21 捕获层分判：math_capture_probe ──
-// fix_math_capture_device 专设：0.9.90 真机
-// 三跑证明诚实层活而捕获层零墨，本景把分判
-// 做成真机账面——生产格（store 本体走新 tex）
-// 终态 + MathCaptureProbe 三承载 × 三捕获面
-// 双口径墨量 + ASCII 墨图（全入 Diag、本景只
-// 判两条总断言：生产格 ready 且任一格任一面
-// 有墨）。tex 每 run 唯一（秒计数拼下标、标
-// 识符+下标恒合法），进程内缓存不掩新捕获。
+// ── EDT-21 成像链分判：math_capture_probe ──
+// 沿革：fix_math_capture_device 专设的承载 ×
+// 捕获面因子分判面随旧快照链整类退役
+// （refactor_math_jsc_svg E18）；本景改指新
+// 链（JSC 出 SVG + 原生栅格），判读三格：
+// ① 生产格——唯一 tex 经 store 本体 ready +
+// ink>0 + ready 行 via=jsc；② 无宿主格——
+// 渲染全程窗口层级无新增视图、公式链名下无
+// 网页视图（按类名计、不引其框架）；③ 度量
+// 格——ready 行 WxH/d 与 store 终态 (图,
+// descent) 自洽（SVG 度量真值直达记行）。
+// tex 每 run 唯一（秒计数拼下标、标识符+下
+// 标恒合法），进程内缓存不掩新成像。
 enum UITestScenarioMathProbe {
 
     static func steps() -> [UITestStep] {
@@ -4316,54 +4326,132 @@ enum UITestScenarioMathProbe {
         ]
     }
 
+    /// 窗口层级普查（无宿主格判据）：关键窗口
+    /// 子树视图总数 + 网页视图数（类名匹配）。
+    static func windowCensus() -> (total: Int,
+                                   web: Int) {
+        let scenes = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+        let win = scenes.flatMap { $0.windows }
+            .first(where: { $0.isKeyWindow })
+            ?? scenes.flatMap { $0.windows }.first
+        guard let win else { return (-1, -1) }
+        var total = 0
+        var web = 0
+        var stack: [UIView] = [win]
+        while let v = stack.popLast() {
+            total += 1
+            if String(describing: type(of: v))
+                == "WKWebView" {
+                web += 1
+            }
+            stack.append(contentsOf: v.subviews)
+        }
+        return (total, web)
+    }
+
     static func probeStep() -> UITestStep {
         UITestStep(
             kind: "assert",
-            label: "capture probe: production "
-                + "cell + host/surface factorial") {
+            label: "math probe: production "
+                + "cell + no-host + metrics") {
             ctx, done in
             var out = UITestStepOutcome()
             let n = Int(Date()
                 .timeIntervalSince1970) % 100_000
             let tex = "w_\(n)"
-            MathCaptureProbe.run(tex: tex,
-                                 size: 17) { sum in
+            let size: CGFloat = 17
+            let store = MathImageStore.shared
+            let before = windowCensus()
+            _ = store.entry(tex: tex, fontSize: size)
+            var waited = 0.0
+            func finish(
+                _ ready: (UIImage, CGFloat)?) {
+                let after = windowCensus()
                 out.assertions.append(
                     UITestShared.a(
                         "probe_prod_ready",
-                        sum.prodReady,
-                        "production entry ready "
-                            + "ink>0",
-                        sum.prodReady
-                            ? "ready ink="
-                                + "\(sum.prodInk)"
-                            : "not ready"))
-                out.assertions.append(
-                    UITestShared.a(
-                        "probe_any_surface_ink",
-                        sum.anyInk,
-                        ">=1 cell surface ink>0",
-                        sum.cells.map {
-                            "\($0.host):"
-                                + "\($0.snap)/"
-                                + "\($0.full)/"
-                                + "\($0.draw)"
-                        }.joined(separator: " ")))
-                let w = ctx.windowEntries()
-                let doneLines = w.filter {
-                    $0.text.contains("MATH probe done")
+                        ready != nil,
+                        "production entry ready",
+                        ready != nil
+                            ? "ready" : "not ready"))
+                var ink = 0
+                if let (img, _) = ready {
+                    ink = MathImageStore
+                        .inkPixels(img)
                 }
                 out.assertions.append(
                     UITestShared.a(
-                        "probe_logged",
-                        !doneLines.isEmpty,
-                        "MATH probe done x1",
-                        doneLines.first?.text
-                            ?? "none"))
+                        "probe_ink", ink > 0,
+                        "ink>0", "ink=\(ink)"))
+                let w = ctx.windowEntries()
+                let readyLine = w.first {
+                    $0.text.contains(
+                        "MATH inline ready "
+                        + "'\(tex)'")
+                }
+                out.assertions.append(
+                    UITestShared.a(
+                        "probe_via_jsc",
+                        readyLine?.text.contains(
+                            "via=jsc") == true,
+                        "ready line via=jsc",
+                        readyLine?.text ?? "none"))
+                out.assertions.append(
+                    UITestShared.a(
+                        "probe_no_host",
+                        before == after,
+                        "window census unchanged "
+                            + "(total, web)",
+                        "before=\(before) "
+                            + "after=\(after)"))
+                var metricsOK = false
+                var metricsAct = "none"
+                if let (img, descent) = ready,
+                   let line = readyLine {
+                    let wh = "\(Int(img.size.width))"
+                        + "x"
+                        + "\(Int(img.size.height))"
+                    let d = "d=" + String(
+                        format: "%.1f", descent)
+                    metricsOK = line.text.contains(wh)
+                        && line.text.contains(d)
+                    metricsAct = "want \(wh) \(d) "
+                        + "in: \(line.text)"
+                }
+                out.assertions.append(
+                    UITestShared.a(
+                        "probe_metrics", metricsOK,
+                        "ready line WxH/d == "
+                            + "store metrics",
+                        metricsAct))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
             }
+            func poll() {
+                switch store.peek(tex: tex,
+                                  fontSize: size) {
+                case .ready(let img, let descent):
+                    finish((img, descent))
+                case .failed:
+                    finish(nil)
+                default:
+                    waited += 0.25
+                    if waited >= 8 {
+                        finish(nil)
+                    } else {
+                        DispatchQueue.main
+                            .asyncAfter(
+                                deadline: .now()
+                                    + 0.25) {
+                            poll()
+                        }
+                    }
+                }
+            }
+            poll()
         }
     }
 }

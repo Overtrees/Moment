@@ -1,0 +1,779 @@
+[
+ {
+  "tex": "&",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": "amp-normalized"
+ },
+ {
+  "tex": "\\Big[",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\Bigg)",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\alpha + \\beta \\leq \\Omega",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{aligned} a &= \\frac{1}{2} \\end{aligned}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{aligned} a &= b & c &= d \\\\ e &= f & g &= h \\end{aligned}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{cc} \\hline a & b \\\\ c & d \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{cc} a & b \\\\ \\hline c & d \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{cc} a & b \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{c} a \\\\ \\hline\\hline b \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{c} a \\\\ b \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{c} a \\\\[0.5em] b \\\\ c \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{|c|c|} \\hline a & b \\\\ \\hline c & d \\\\ \\hline \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{array}{|c|c|} a & b \\end{array}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{cases} \\frac{1}{2} & x > 0 \\end{cases}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{cases} x & x > 0 \\\\ -x & x < 0 \\end{cases}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{foo} x \\end{foo}",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{matrix} a",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{matrix} a \\end{pmatrix}",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{pmatrix} \\dfrac{1}{2} \\end{pmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{pmatrix} \\frac{1}{2} & x \\\\ y & \\frac{3}{4} \\end{pmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{pmatrix} \\frac{\\frac{1}{2}}{3} \\end{pmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{pmatrix} a & b \\end{pmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{pmatrix} x + \\frac{1}{2} \\end{pmatrix}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\big(",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\bigg\\{",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\bigl(",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\bigm|",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\bigr)",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\binom{n}{k}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\boxed{E=mc^2}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\frac12",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\frac{1}",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "\\frac{1}{",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "\\frac{1}{2}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\frac{a+b}{2}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\hat{x} + \\vec{v}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\left( \\frac{1}{2} \\right)",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\left( x",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "\\left\\{ x \\right\\}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\lim_{x \\to 0} f(x)",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\mathbb{R} \\in \\mathbb{Z}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\mathbf{v} + \\mathrm{d}x",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\overline{AB}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\overset{*}{x}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\sin x + \\cos y",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\sqrt[3]{x}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\sqrt{\\pi}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\sum\\limits_{i=1}^{n}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\sum\\nolimits_{i=1}^{n}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\text{速度} v = \\frac{s}{t}",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\unknowncmd{x} + 1",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "a & b",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": "amp-normalized"
+ },
+ {
+  "tex": "a \\over b",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "a}",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "f'(x)",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x \\not\\in A",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x^",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "x^12",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x^2",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x^a^b",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "x_1",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x_1^2",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "{\\color{red} x} + y",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "{a",
+  "src": "core-test",
+  "core": "fail",
+  "mjx_new": "fail",
+  "note": ""
+ },
+ {
+  "tex": "中文 x^2",
+  "src": "core-test",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "5 和 ",
+  "src": "core-test-split",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "E=mc^2",
+  "src": "core-test-split",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "a",
+  "src": "core-test-split",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "abc",
+  "src": "core-test-split",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "b",
+  "src": "core-test-split",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x",
+  "src": "core-test-split",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "!!!",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "5 和",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "5) 与",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "5\\",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\int_0^1 f(x)\\,dx",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "a+b",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "hello world",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "jdjdjdj",
+  "src": "core-test-splittext",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\frac{a}{b}",
+  "src": "ios-fixture",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "q",
+  "src": "ios-fixture",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x+y",
+  "src": "ios-fixture",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\% 100",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\alpha + \\beta + \\gamma",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{align} a &= b \\\\ c &= d \\end{align}",
+  "src": "probe",
+  "core": "fail",
+  "mjx_new": "render",
+  "note": "align-added"
+ },
+ {
+  "tex": "\\begin{cases} x & a \\\\ y & b \\end{cases}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\begin{matrix} 1 \\\\ 2 \\end{matrix}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\boxed{x}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\color{red}{x}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\dfrac{1}{2}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\foo{bar}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\int_0^1 x \\, dx",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\left( \\frac{a}{b} \\right)",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\mathbb{R}^n",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\mathcal{L}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\operatorname{sin} x",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\prod_{k=1}^{n} k",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\sum_{i=1}^{n} i^2",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\text{中文}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\tfrac{1}{2}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\underbrace{a+b}_{c}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\unknowncmd{x}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "\\vec{v} \\cdot \\hat{n}",
+  "src": "probe",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "w_85357",
+  "src": "user-known",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ },
+ {
+  "tex": "x66",
+  "src": "user-known",
+  "core": "render",
+  "mjx_new": "render",
+  "note": ""
+ }
+]
