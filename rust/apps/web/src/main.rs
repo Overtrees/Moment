@@ -870,6 +870,8 @@ fn sample_data_at(now: i64) -> BackupFile {
     BackupFile {
         version: 2,
         exported_at: None,
+        // 种子集本体即全集：出生即收口，永不触发补入。
+        seed_demo_backfilled: true,
         memos: vec![
             // 使用指南（批 12 P-U1 手势可发现性）：图文演示
             // 左滑/长按/斜杠/双栏，用户可直接在本篇上试手
@@ -951,6 +953,11 @@ mod seed_tests {
         };
         let legacy = serde_json::json!({
             "version": 2,
+            // 种子集本体出生即收口（fix_demo_backfill_
+            // after_import）：序列化自带收口键，金标同
+            // 步（键的语义与缺省口径由 core seed_flag_
+            // tests 锁）。
+            "seedDemoBackfilled": true,
             "memos": [
                 { "id": "demo_guide", "title": "使用指南", "pinned": true,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1250,13 +1257,14 @@ const DEMO_SEED_IDS: [&str; 5] = [
 ///   · 空库不补（无存量可言，首启播种自有全集）；
 ///   · 插入篇 = 种子原形（demo_home 按 pin-guide 定案
 ///     不置顶）。
-/// 一次性语义经调用方 localStorage 标记承载（标记在写
-/// 回成功后才落，见 load 处）：插入型调整没有可自止的
-/// 状态（与 seed_pin_swap 的状态自止不同），若无标记，
-/// 用户日后删掉某条 demo 会被逐启复活；标记先落、数据
-/// 未写的故障形态（2026-11-24）则以「写回成功后落标
-/// 记」避开。返回插入篇数，供调用方并入写回收敛并记
-/// Diag。
+/// 一次性语义经 BackupFile.seed_demo_backfilled 字
+/// 段承载（与库同生共死、随写回与数据同载荷落盘，
+/// 见 load 处与字段文档）：插入型调整没有可自止的
+/// 状态（与 seed_pin_swap 的状态自止不同），若无标
+/// 记，用户日后删掉某条 demo 会被逐启复活；旧形态
+/// 把标记存 localStorage（设备级），导入换库后与
+/// 新库语义错位而误补——本案根治点。返回插入篇
+/// 数，供调用方并入写回收敛并记 Diag。
 fn seed_demo_backfill(data: &mut BackupFile, now: i64) -> usize {
     if data.memos.is_empty() {
         return 0;
@@ -1277,9 +1285,16 @@ fn seed_demo_backfill(data: &mut BackupFile, now: i64) -> usize {
     inserted
 }
 
-/// 补入一次性标记（localStorage，与原生侧同名键、各存
-/// 各的）：在 = 本设备已补过（或已确认无需补）。
-fn seed_demo_backfill_marked() -> bool {
+/// 旧设备级补入标记（localStorage）——仅作收编来源
+/// 读：判定已收敛到与库同生共死的字段（BackupFile.
+/// seed_demo_backfilled，fix_demo_backfill_after_
+/// import）；设备标记与库分家时，导入换库后它对新
+/// 库的语义即告错位（未落标记的设备会在导入库上误
+/// 判未补、冷启回填演示篇——本案定因）。本键只在
+/// 「库内字段未落、设备标记在位」时把旧设备的收口
+/// 结论过户给当前库，过户落盘后即退役。新代码禁
+/// 止再写本键（verify [208] DB208 锁）。
+fn legacy_seed_demo_backfill_marked() -> bool {
     web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
         .and_then(|s| {
@@ -1290,11 +1305,13 @@ fn seed_demo_backfill_marked() -> bool {
         .is_some()
 }
 
-fn mark_seed_demo_backfill() {
+/// 退役旧设备级补入标记：收编（过户进库内字段并落
+/// 盘）完成后删除，判定自此只认库内字段。
+fn retire_legacy_seed_demo_backfill_mark() {
     if let Some(s) = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
     {
-        let _ = s.set_item("moment_seed_demo_backfill_v1", "1");
+        let _ = s.remove_item("moment_seed_demo_backfill_v1");
     }
 }
 
@@ -2003,24 +2020,39 @@ fn App() -> Element {
                                 );
                             }
                             // 原版示例 5 条一次性守卫补入
-                            // （seed_demo_backfill）：标记未
-                            // 落时才查。插入 0 条（存量已全）
-                            // 即刻落标记——该状态本已在盘
-                            // 上、无待写数据；插入 >0 时标
-                            // 记等下方写回成功后再落（见写
-                            // 回处），防「标记先落、数据未
-                            // 写」后永不重试。
-                            let mut demo_mark_pending = false;
+                            // （seed_demo_backfill）：判定证
+                            // 据随库走——parsed 的
+                            // seed_demo_backfilled 字段（导
+                            // 入在 apply 处强制置真、SQLite
+                            // 侧经 meta 桥接读出、IDB 侧经
+                            // 信封同行）。旧 localStorage 标
+                            // 记仅作收编来源：字段未落而设
+                            // 备标记在位 → 本库视为已收口，
+                            // 把结论盖进字段（经下方写回落
+                            // 盘）并在写回成功后退役设备标
+                            // 记。无字段无标记的老库才真正
+                            // 补入；补入的收口戳就在 parsed
+                            // 内、与数据同载荷落盘，无「标
+                            // 记先落、数据未写」窗口。
+                            let legacy_marked =
+                                legacy_seed_demo_backfill_marked();
+                            let mut demo_stamp_pending = false;
                             let demo_backfilled =
-                                if seed_demo_backfill_marked() {
+                                if parsed.seed_demo_backfilled {
+                                    if legacy_marked {
+                                        retire_legacy_seed_demo_backfill_mark();
+                                    }
+                                    0
+                                } else if legacy_marked {
+                                    parsed.seed_demo_backfilled = true;
+                                    demo_stamp_pending = true;
                                     0
                                 } else {
                                     let n = seed_demo_backfill(
                                         &mut parsed, now_ms);
-                                    if n == 0 {
-                                        mark_seed_demo_backfill();
-                                    } else {
-                                        demo_mark_pending = true;
+                                    parsed.seed_demo_backfilled = true;
+                                    demo_stamp_pending = true;
+                                    if n > 0 {
                                         diag::log(
                                             "APP",
                                             &format!(
@@ -2090,18 +2122,20 @@ fn App() -> Element {
                                     || recovered > 0
                                     || guide_refreshed
                                     || pin_swapped
-                                    || demo_backfilled > 0)
+                                    || demo_backfilled > 0
+                                    || demo_stamp_pending)
                             {
                                 let saved = persist::save_backup_full(
                                     &parsed)
                                     .await;
-                                // 补入标记只在写回成功后落
-                                // （seed_demo_backfill 的一次
-                                // 性语义）：失败则下轮加载重
-                                // 试补入（按 id 判存、天然幂
-                                // 等）。
-                                if demo_mark_pending && saved.is_ok() {
-                                    mark_seed_demo_backfill();
+                                // 收口戳随数据同载荷落盘（字
+                                // 段在 parsed 内）；设备旧标
+                                // 记只在写回成功后退役——失
+                                // 败则字段与旧标记都留下轮
+                                // 重试（补入按 id 判存、天
+                                // 然幂等）。
+                                if demo_stamp_pending && saved.is_ok() {
+                                    retire_legacy_seed_demo_backfill_mark();
                                 }
                             }
                             if !manifest_raw.is_empty() {

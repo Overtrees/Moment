@@ -26305,3 +26305,87 @@ echo
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207])"; else echo "FAIL"; exit 1; fi
+echo "[208] 导入后演示篇回填根治锁（fix_demo_backfill_after_import：种子生命周期标记与库同生共死——判定证据收敛到库内三居所（core BackupFile.seedDemoBackfilled 字段 / SQLite meta 三键 / IDB 信封同名字段），导入 swap 同事务收口（盖 demo 戳 + 清旧库欠账/指南两旗），sync/replace 单调盖戳、导出与 worker load_all 双向桥接；设备级旧标记（Web localStorage / 原生 UserDefaults）退役为收编来源、禁止再写。行为面由 storage/ffi cargo 测 + Web 探针 probe_demo_backfill_import 三例（导入零回填/旧存量恰补一次/收编零回填）实跑守，本组锁机制形态。组号 [208]）"
+COREBK=../../../crates/core/src/backup.rs
+STORRS=../../../crates/storage/src/lib.rs
+WORKERRS=../../storage-worker/src/lib.rs
+FFIRS208=../../../crates/ffi/src/lib.rs
+WEBMAIN=../../web/src/main.rs
+WEBSET=../../web/src/settings.rs
+WEBIDB=../../web/src/idb.rs
+# DB208-1 core 字段在位（serde 名与字段名）。
+if grep -q '"seedDemoBackfilled"' "$COREBK" \
+   && grep -q 'pub seed_demo_backfilled: bool' "$COREBK"; then
+  ok "DB208-1 core BackupFile.seedDemoBackfilled 字段在位（旧备份缺省 false、false 不产出）"
+else
+  bad "DB208-1 core 种子收口字段缺失"
+fi
+# DB208-2 storage：swap 段同事务收口三键 + sync/
+# replace 单调盖戳两处 + 导出读 meta 桥。
+SWAPSEG=$(awk '/fn swap_library\(/{f=1} f{print} f&&/^    }$/{exit}' "$STORRS")
+if echo "$SWAPSEG" | grep -q 'SEED_DEMO_BACKFILL_KEY' \
+   && echo "$SWAPSEG" | grep -q 'SEED_INCOMPLETE_KEY' \
+   && echo "$SWAPSEG" | grep -q 'GUIDE_REFRESH_KEY' \
+   && [ "$(grep -c 'if backup.seed_demo_backfilled' "$STORRS")" -ge 2 ] \
+   && grep -q 'meta(SEED_DEMO_BACKFILL_KEY)' "$STORRS"; then
+  ok "DB208-2 storage swap 同事务收口（盖戳+清欠账/指南旗）+ sync/replace 单调盖戳 + 导出桥"
+else
+  bad "DB208-2 storage 种子收口形态漂移（swap 三键/单调盖戳/导出桥）"
+fi
+# DB208-3 worker load_all 桥（SQLite meta → 模型字段）。
+if grep -q 'SEED_DEMO_BACKFILL_KEY' "$WORKERRS"; then
+  ok "DB208-3 storage-worker cmd_load_all 经 SEED_DEMO_BACKFILL_KEY 桥接模型字段"
+else
+  bad "DB208-3 worker load_all 桥缺失（Web 双写面读不到库内戳）"
+fi
+# DB208-4 FFI meta 三方法：ffi 导出 + bindings +
+# 契约断言计数 26（23 基线 + 3 新）。
+if grep -q 'pub fn get_meta' "$FFIRS208" \
+   && grep -q 'pub fn set_meta' "$FFIRS208" \
+   && grep -q 'pub fn remove_meta' "$FFIRS208" \
+   && grep -q 'func getMeta(key: String)' "$BIND" \
+   && grep -q 'func setMeta(key: String' "$BIND" \
+   && grep -q 'func removeMeta(key: String' "$BIND" \
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 26 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 26）"
+else
+  bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
+fi
+# DB208-5 Web 判定面：加载只认模型字段、旧键零写
+# 入（只读收编 + 退役删除）、导入 apply 强制置
+# 真、信封带字段。
+if grep -q 'parsed.seed_demo_backfilled' "$WEBMAIN" \
+   && [ "$(grep -c 'set_item("moment_seed_demo_backfill_v1"' "$WEBMAIN")" = 0 ] \
+   && grep -q 'remove_item("moment_seed_demo_backfill_v1")' "$WEBMAIN" \
+   && grep -q 'pkg.backup.seed_demo_backfilled = true' "$WEBSET" \
+   && grep -q '"seedDemoBackfilled"' "$WEBIDB"; then
+  ok "DB208-5 Web 判定收敛模型字段 + 旧 LS 键零写入（收编/退役在位）+ 导入置真 + 信封同行"
+else
+  bad "DB208-5 Web 种子判定面漂移（字段判定/旧键写入/导入置真/信封）"
+fi
+# DB208-6 原生判定面：seedMarker 单点经 FFI 读库
+# 内 meta、收编在 load 调用、三键旧 UserDefaults
+# 直读直写形态（forKey: Self.<键>）零残留。
+if grep -q 'func seedMarker(' "$LIBRARY" \
+   && grep -q 'lib.getMeta(key: key)' "$LIBRARY" \
+   && grep -q 'adoptSeedMarkers(lib: lib)' "$LIBRARY" \
+   && [ "$(grep -c 'forKey: Self.demoBackfillKey' "$LIBRARY")" = 0 ] \
+   && [ "$(grep -c 'forKey: Self.seedIncompleteKey' "$LIBRARY")" = 0 ] \
+   && [ "$(grep -c 'forKey: Self.guideRefreshKey' "$LIBRARY")" = 0 ]; then
+  ok "DB208-6 原生种子判定收敛 seedMarker（FFI 库内 meta）+ 收编在位 + 旧 UD 直访零残留"
+else
+  bad "DB208-6 原生种子判定面漂移（seedMarker/收编/UD 直访残留）"
+fi
+# DB208-7 探针在册（文件 + run_all 登记）。
+if [ -f ../../../../tests/probe_demo_backfill_import.mjs ] \
+   && grep -q 'probe_demo_backfill_import' ../../../../tests/run_all_tests.sh; then
+  ok "DB208-7 probe_demo_backfill_import 在册并登记 run_all_tests"
+else
+  bad "DB208-7 探针缺失或未登记"
+fi
+
+echo
+
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208])"; else echo "FAIL"; exit 1; fi

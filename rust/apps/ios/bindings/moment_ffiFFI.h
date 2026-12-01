@@ -301,6 +301,11 @@ RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_avatar_data(void*_Nonnull p
 void uniffi_moment_ffi_fn_method_momentlibrary_export_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_GET_META
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_GET_META
+RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_get_meta(void*_Nonnull ptr, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_IMPORT_BACKUP
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_IMPORT_BACKUP
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_import_backup(void*_Nonnull ptr, RustBuffer zip_path, RustCallStatus *_Nonnull out_status
@@ -336,6 +341,11 @@ RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_reclaim_orphans(void*_Nonnu
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_remove_memo(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_REMOVE_META
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_REMOVE_META
+void uniffi_moment_ffi_fn_method_momentlibrary_remove_meta(void*_Nonnull ptr, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SEARCH_IDS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SEARCH_IDS_JSON
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_search_ids_json(void*_Nonnull ptr, RustBuffer query, RustCallStatus *_Nonnull out_status
@@ -344,6 +354,11 @@ RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_search_ids_json(void*_Nonnu
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SET_AVATAR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SET_AVATAR
 void uniffi_moment_ffi_fn_method_momentlibrary_set_avatar(void*_Nonnull ptr, RustBuffer memo_id, RustBuffer data, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SET_META
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_SET_META
+void uniffi_moment_ffi_fn_method_momentlibrary_set_meta(void*_Nonnull ptr, RustBuffer key, RustBuffer value, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_UPSERT_MEMO_JSON
@@ -727,6 +742,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_export_backup(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_GET_META
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_GET_META
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_get_meta(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_IMPORT_BACKUP
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_IMPORT_BACKUP
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(void
@@ -769,6 +790,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_REMOVE_META
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_REMOVE_META
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_remove_meta(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SEARCH_IDS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SEARCH_IDS_JSON
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(void
@@ -778,6 +805,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SET_AVATAR
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SET_AVATAR
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SET_META
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_SET_META
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(void
     
 );
 #endif

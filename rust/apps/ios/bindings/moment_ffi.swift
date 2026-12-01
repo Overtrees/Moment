@@ -543,6 +543,15 @@ public protocol MomentLibraryProtocol : AnyObject {
     func exportBackup(zipPath: String) throws 
     
     /**
+     * 库内 meta 读（storage.get_meta 的逐字透传）：
+     * 与库同生共死的状态面——种子生命周期标记
+     * （fix_demo_backfill_after_import）自此只存库
+     * 内 meta，判定经本方法读，不再读设备级偏好
+     * 存储（旧 UserDefaults 标记仅作收编来源）。
+     */
+    func getMeta(key: String) throws  -> String?
+    
+    /**
      * 导入备份 ZIP（整包校验后单事务替换），返回统计行
      * `memos=N attachments=M expanded=B`。
      */
@@ -597,12 +606,23 @@ public protocol MomentLibraryProtocol : AnyObject {
      */
     func removeMemo(id: String) throws  -> String
     
+    /**
+     * 库内 meta 删（storage.remove_meta 的逐字透
+     * 传）：欠账旗的清除面。
+     */
+    func removeMeta(key: String) throws 
+    
     func searchIdsJson(query: String) throws  -> String
     
     /**
      * 写入/覆盖单篇备忘头像；空 vec = 删除该篇头像。
      */
     func setAvatar(memoId: String, data: Data) throws 
+    
+    /**
+     * 库内 meta 写（storage.set_meta 的逐字透传）。
+     */
+    func setMeta(key: String, value: String) throws 
     
     /**
      * 写入一篇备忘（JSON 为 core 模型形，须已归一——原生
@@ -775,6 +795,21 @@ open func exportBackup(zipPath: String)throws  {try rustCallWithError(FfiConvert
 }
     
     /**
+     * 库内 meta 读（storage.get_meta 的逐字透传）：
+     * 与库同生共死的状态面——种子生命周期标记
+     * （fix_demo_backfill_after_import）自此只存库
+     * 内 meta，判定经本方法读，不再读设备级偏好
+     * 存储（旧 UserDefaults 标记仅作收编来源）。
+     */
+open func getMeta(key: String)throws  -> String? {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_get_meta(self.uniffiClonePointer(),
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+    
+    /**
      * 导入备份 ZIP（整包校验后单事务替换），返回统计行
      * `memos=N attachments=M expanded=B`。
      */
@@ -868,6 +903,17 @@ open func removeMemo(id: String)throws  -> String {
 })
 }
     
+    /**
+     * 库内 meta 删（storage.remove_meta 的逐字透
+     * 传）：欠账旗的清除面。
+     */
+open func removeMeta(key: String)throws  {try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_remove_meta(self.uniffiClonePointer(),
+        FfiConverterString.lower(key),$0
+    )
+}
+}
+    
 open func searchIdsJson(query: String)throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_search_ids_json(self.uniffiClonePointer(),
@@ -883,6 +929,17 @@ open func setAvatar(memoId: String, data: Data)throws  {try rustCallWithError(Ff
     uniffi_moment_ffi_fn_method_momentlibrary_set_avatar(self.uniffiClonePointer(),
         FfiConverterString.lower(memoId),
         FfiConverterData.lower(data),$0
+    )
+}
+}
+    
+    /**
+     * 库内 meta 写（storage.set_meta 的逐字透传）。
+     */
+open func setMeta(key: String, value: String)throws  {try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_set_meta(self.uniffiClonePointer(),
+        FfiConverterString.lower(key),
+        FfiConverterString.lower(value),$0
     )
 }
 }
@@ -1034,6 +1091,30 @@ extension FfiError: Foundation.LocalizedError {
         String(reflecting: self)
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
+    typealias SwiftType = String?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
 /**
  * md 源段落分类（core::md 单点口径，与 Web 预览门控同一
  * 判据）：返回分类标识字符串——none（不转预览）/ code /
@@ -1145,6 +1226,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_export_backup() != 8333) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_get_meta() != 56715) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_import_backup() != 981) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1166,10 +1250,16 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo() != 26537) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_remove_meta() != 52231) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json() != 4028) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar() != 26285) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_set_meta() != 6558) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json() != 56811) {
