@@ -2043,6 +2043,10 @@ enum MediaThumbStore {
                 DiagLog.shared.log(.info,
                     "IMG thumb reconcile n=\(n)"
                     + " freed=\(freed)")
+            }
+        }
+    }
+
     /// 摘除全部派生图（feat_media_scheduling_
     /// 4dim 整库失效的派生盘腿）：换库后旧库
     /// 派生一张不留——与内存层整清同点（
