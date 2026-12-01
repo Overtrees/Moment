@@ -25242,8 +25242,6 @@ else
   bad "FS200-4 第二批新键五包不齐"
 fi
 
-echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200])"; else echo "FAIL"; exit 1; fi
 echo "[201] 天气城市名区级解析（fix_native_weather_district：原生旧序以 CLGeocoder 为首选——其 locality 只到地级市、区级 subLocality 从未被读，且 geocoder 对国内坐标几乎恒有回值、其后的和风 GeoAPI 反查实际不可达，区级就此丢失、首页只显市；Web 无此短路、直查 GeoAPI 以 location[0].name（区县级）+ adm2（地级市）经 compose 合成「市+区」。根治 = 原生解析收敛单点 resolveCity 并与 Web fetch_qweather 同序：GeoAPI 反查首选、CLGeocoder 降兜底、IP 城市原文末位；来源标记 citysrc 随 WEATHER fetched 记行落 Diag 供装机对账。组号 [201]：[197]–[200] 为 0.9.97 组版占用、本线基于 main 0.9.96 尾 [196] 续编，合流时本组置于 [200] 后、ALL PASS 清单补 [197]–[200]）"
 # WD201-1 解析单点与序：resolveCity 段内
 # GeoAPI 反查在 geocoder 调用之前、合成走
@@ -25294,3 +25292,100 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201]"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][202])"; else echo "FAIL"; exit 1; fi
+
+echo "[202] 新建过渡闪根治锁（fix_create_transition_flicker，用户 2026-12-01 16:58 在 0.9.97 真机实报「点新建进入编辑页过渡期间首页列表卡片闪」：门一当窗归因 proven——用户实点两笔的 Diag 原文示 dest 后 +6ms 首页归组/行派生落、+1/−1 折叠首卡被新建空卡顶替、+53ms 封面细胞换挂（出 att-90e77a64/入 att-uitest-b0）、新挂封面同步池未命中异步磁盘 68ms 才呈图，过渡窗 619ms 内占位面约 2–4 帧即所见之闪；纯打开窗零封面 churn 对照、段速（model 0–3ms/listpass 1）排除。根治双腿：呈现时机——转场宿主在飞发布（push 前置位、落定/取消/无协调器/会话收口四路清）+ NavState.editorFlight + groups/listRowsDerived 两派生点冻结回快照（0.9.50「新行不与转场共演」由禁动画扩为冻结派生，变更落定后一趟呈现、最终状态逐值不变）；呈现连续性——呈现封面驻留单点（syncRowRegistry 对账点呈呈现集 fid、MediaDecode.updateHomeCoverPins 集变才动登记、pinSessionBegin 收编扩双池 standard 优先序 + AJ194-2 字面恰一守恒），封面面任何重挂载恒 via=pin 同步直达、不再押 NSCache 尽力驻留。Diag 新行 IMG homepin set 已登记 DC181 media 锚；create_transition 场景扩同回合新建+打开窗扫步（窗内行派生/封面注册两零断言）。组号 [202]（[201] 为天气区级线 WD201、合流时置于本组之前，总判清单序随合流对账））"
+# CF202 机制锁（结构/接线判据；负对照见报告
+# §六：摘在飞接线/摘冻结消费/摘驻留驱动任一
+# → 对应锁恰红）：
+CF202OUT=$(python3 - "$TRANS" "$HOMEF" "$MDEC" "$BSCEN" "$DCOV" <<'PYEOF'
+import sys
+tr = open(sys.argv[1]).read()
+ho = open(sys.argv[2]).read()
+md = open(sys.argv[3]).read()
+bs = open(sys.argv[4]).read()
+dc = open(sys.argv[5]).read()
+bad = []
+def chk(name, cond, detail=""):
+    print(("CF202 OK " if cond else "CF202 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+chk("flight_decl",
+    tr.count("var onFlightChange") == 1
+    and tr.count("private var flightSession") == 1)
+push = seg(tr, "func pushEditor(", span=4200)
+chk("flight_push_order",
+    0 <= push.find("setFlight(true")
+    < push.find("pushViewController(hc")
+    and push.count("setFlight(false") >= 2,
+    "clear=%d" % push.count("setFlight(false"))
+chk("flight_endsession",
+    "setFlight(false" in seg(
+        tr, "private func endSession(", span=700))
+chk("nav_wiring",
+    ho.count("@Published var editorFlight = false") == 1
+    and ho.count("editorHost.onFlightChange = {") == 1)
+grp = seg(ho, "var groups: [MemoGroup] {",
+          "assembleGroups()")
+chk("freeze_groups",
+    "nav.editorFlight" in grp
+    and "groupsCache.value" in grp)
+rows = seg(ho, "private var listRowsDerived",
+           "HomeRows.listRows(")
+rows2 = seg(ho, "HomeRows.listRows(", span=2500)
+chk("freeze_rows",
+    "nav.editorFlight" in rows
+    and "presentMarkStore.lastRows" in rows
+    and "presentMarkStore.lastRows = rows" in rows2
+    and ho.count("var lastRows: [HomeListRow]") == 1)
+hp = seg(md, "static func updateHomeCoverPins(",
+         span=2800)
+chk("homepin_def",
+    md.count("static func updateHomeCoverPins") == 1
+    and "ordered != homePinFids" in hp
+    and "pinSessionEnd(token: token)" in hp
+    and "pinSessionBegin(token: token" in hp
+    and "prefetch(fileIds: ordered" in hp)
+sync = seg(ho, "private func syncRowRegistry()",
+           span=900)
+chk("homepin_drive",
+    "updateHomeCoverPins(" in sync
+    and "coverPair(" in sync)
+adopt = seg(md, "static func pinSessionBegin(",
+            span=3200)
+chk("adopt_dual_pool",
+    md.count("laneCache(lane: .standard)") == 1
+    and "laneCache(lane: .cover)" in adopt,
+    "std=%d" % md.count("laneCache(lane: .standard)"))
+chk("dc181_anchor",
+    dc.count('"IMG homepin set"') >= 1
+    and md.count('"IMG homepin set n=') == 1)
+steps = seg(bs, "static func createTransitionSteps",
+            "private static func snapshotRestoreDrillSteps")
+chk("scene_leg",
+    "window_no_rows_derived" in steps
+    and "window_no_cover_register" in steps
+    and steps.count("createFixture(") >= 2,
+    "fixtures=%d" % steps.count("createFixture("))
+sys.exit(1 if bad else 0)
+PYEOF
+)
+CF202CODE=$?
+echo "$CF202OUT" | sed 's/^/  /'
+if [ "$CF202CODE" = 0 ]; then
+  ok "CF202 新建过渡闪机制锁全过（在飞发布/派生冻结/呈现封面驻留/收编双池/DC181 锚/场景窗扫）"
+else
+  bad "CF202 新建过渡闪机制锁漂移（见上 CF202 行）"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202]"; else echo "FAIL"; exit 1; fi

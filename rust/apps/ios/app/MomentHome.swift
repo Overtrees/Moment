@@ -1487,6 +1487,13 @@ struct ListView: View {
     /// 同例，写不触发重演算）。
     final class PresentMarkStore: ObservableObject {
         var lastDerivedSig: String?
+        /// 上次行阵派生快照（fix_create_
+        /// transition_flicker 转场冻结的回读
+        /// 面）：非冻结派生每趟回写，冻结期
+        /// listRowsDerived 恒回本快照（与
+        /// lastDerivedSig 同盒同例，纯存储、
+        /// 写不触发重演算）。
+        var lastRows: [HomeListRow] = []
     }
     @StateObject private var presentMarkStore =
         PresentMarkStore()
@@ -1657,6 +1664,20 @@ struct ListView: View {
         /// 载（见 MomentEditorTransition.swift）；导航
         /// 控制器由 EditorNavProbe 在根视图入窗后登记。
         let editorHost = EditorTransitionHost()
+        /// 编辑器转场在飞（fix_create_transition_
+        /// flicker）：宿主经 onFlightChange 回调写
+        /// 入（init 接线），groups/listRows 两派生
+        /// 点据此冻结——在飞期间恒回上次快照，库
+        /// 变更的呈现统一推到转场落定后一趟（见
+        /// 两派生点注与宿主在飞发布注）。
+        @Published var editorFlight = false
+
+        init() {
+            editorHost.onFlightChange = {
+                [weak self] f in
+                self?.editorFlight = f
+            }
+        }
         @Published var query = ""
         /// 搜索胶囊收起来源（Diag 归因，纯记账不发
         /// 布）：程序化辞焦前由发起方写明（submit/
@@ -1754,6 +1775,18 @@ struct ListView: View {
     /// 内计算属性：转场窗内点按发布与头像缓存发布
     /// 各引爆一趟全库重算（T2/T7，第二轮排查定案）。
     var groups: [MemoGroup] {
+        // 转场冻结（fix_create_transition_
+        // flicker）：编辑器 push 在飞期间恒回上
+        // 次归组快照——在飞期的库变更（新建入
+        // 列/编辑落盘/桥写）待落定后下一趟统一
+        // 呈现，不在转场窗内引爆归组与 List 差
+        // 分（0.9.97 真机实证：新建回合归组在
+        // dest 后 6ms 落、窗内细胞换挂致封面
+        // 闪）。从未归组过（key 为 nil）不冻结、
+        // 照常首算。
+        if nav.editorFlight, groupsCache.key != nil {
+            return groupsCache.value
+        }
         let key = GroupsKey(
             memos: library.memosVersion,
             manifest: library.manifestVersion,
@@ -2558,6 +2591,17 @@ struct ListView: View {
     }
 
     private var listRowsDerived: [HomeListRow] {
+        // 转场冻结（fix_create_transition_
+        // flicker）：在飞期间恒回上次行阵快照
+        // ——行阵是 List 的唯一渲染输入，冻结
+        // 它即冻结差分面（与 groups 冻结同口
+        // 径；快照未立时照常首算）。落定后首
+        // 趟派生即按现行库呈现，在飞期的全部
+        // 变更一趟收齐。
+        if nav.editorFlight,
+           !presentMarkStore.lastRows.isEmpty {
+            return presentMarkStore.lastRows
+        }
         let rows = HomeRows.listRows(
             groups: groupShapes,
             expandedKeys: nav.expandedKeys,
@@ -2569,6 +2613,7 @@ struct ListView: View {
                 hasVisible: !visibleMemos.isEmpty,
                 showEmpty: visibleMemos.isEmpty
                     && library.didLoad))
+        presentMarkStore.lastRows = rows
         // 呈现段分段打点 P1（fix_delete_crash_
         // 0981）：行阵签名真变的第一趟派生记耐
         // 久行——本行在盘即证「派生已完成、List
@@ -2848,8 +2893,23 @@ struct ListView: View {
     /// 管辖集与呈现行集对齐——集外注销（连
     /// 帧）、集内以稳定 owner 重注册（条目闭
     /// 包保鲜）；增减非空记一行结果侧 Diag。
+    /// 同点兼作呈现封面驻留更新（fix_create_
+    /// transition_flicker）：呈现集是封面驻留
+    /// 兴趣的唯一真值源，对账即集落定点——呈
+    /// 现图卡的封面 fid 集随对账呈 Media-
+    /// Decode 更新（集未变在其内空转），封面
+    /// 面此后任何重挂载恒同步直达、不押解码
+    /// 池的尽力驻留。
     private func syncRowRegistry() {
         let shown = shownRows
+        MediaDecode.updateHomeCoverPins(
+            fids: shown.filter { $0.isImage }
+                .compactMap {
+                    $0.memo.coverPair(
+                        names: library.attachmentNames,
+                        types: library.attachmentTypes).0
+                },
+            library: library)
         let want = Set(shown.map { $0.memo.id })
         var added = 0
         var removed = 0

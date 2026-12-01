@@ -4954,6 +4954,104 @@ enum BridgeScenarios {
                 }
             },
             closeEditorStep(label: "close editor"),
+            // 同回合新建+打开窗扫（fix_create_
+            // transition_flicker）：用户实报路径
+            // 的场景同形——建篇与打开在一步内背
+            // 靠背发出（模型发布与 push 同回合抵
+            // 达首页派生点），转场窗（CREATE
+            // dest → TRANSITION 落定）内断言两
+            // 零：行派生零（冻结未立时新建的归
+            // 组/行派生在窗内落 APP home rows
+            // derived 行）、封面面注册零（窗内
+            // 细胞换挂的直接签名）。窗外（落定
+            // 后）的派生与注册是冻结释放/离窗的
+            // 正常账、不在本断言面。
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "same-turn create+open "
+                    + "window scan") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let id2 = createFixture(
+                    ctx, kind: nil, suffix: "同回合")
+                else {
+                    out.ok = false
+                    out.note = "same-turn fixture "
+                        + "create did not land"
+                    done(out)
+                    return
+                }
+                ctx.scratch["fixtureId2"] = id2
+                BridgeEditorTools.open(
+                    ["memoId": id2],
+                    library: ctx.library) { result in
+                    if case .failure(let e) = result {
+                        out.ok = false
+                        out.note = "same-turn open "
+                            + "failed: \(e.code)"
+                        done(out)
+                        return
+                    }
+                    ctx.poll(timeoutMs: 15_000) {
+                        DiagLog.shared.today.contains {
+                            $0.text.hasPrefix(
+                                "TRANSITION id=\(id2) ")
+                        }
+                    } done: { found in
+                        guard found,
+                              let dest = DiagLog.shared
+                                .today.last(where: {
+                                    $0.text.hasPrefix(
+                                        "CREATE dest "
+                                        + "id=\(id2) ")
+                                }),
+                              let trans = DiagLog.shared
+                                .today.last(where: {
+                                    $0.text.hasPrefix(
+                                        "TRANSITION "
+                                        + "id=\(id2) ")
+                                })
+                        else {
+                            out.ok = false
+                            out.note = "dest/TRANSITION "
+                                + "行缺失，窗无从界定"
+                            done(out)
+                            return
+                        }
+                        let win = DiagLog.shared.today
+                            .filter {
+                                $0.ts > dest.ts
+                                    && $0.ts <= trans.ts
+                            }
+                        let derived = win.filter {
+                            $0.text.hasPrefix(
+                                "APP home rows derived")
+                        }
+                        let coverReg = win.filter {
+                            $0.text.hasPrefix(
+                                "UITEST face image.item "
+                                + "register instance=cover:")
+                        }
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "window_no_rows_derived",
+                                pass: derived.isEmpty,
+                                expected: "0 in (dest, "
+                                    + "transition]",
+                                actual: "\(derived.count)"),
+                            UITestAssertion(
+                                name: "window_no_cover_register",
+                                pass: coverReg.isEmpty,
+                                expected: "0 in (dest, "
+                                    + "transition]",
+                                actual: "\(coverReg.count)"),
+                        ]
+                        out.ok = derived.isEmpty
+                            && coverReg.isEmpty
+                        done(out)
+                    }
+                }
+            },
+            closeEditorStep(label: "close editor"),
         ]
     }
 

@@ -165,6 +165,7 @@ enum DiagCoverage {
                       "IMG cover evict",
                       "IMG prefetch",
                       "IMG present",
+                      "IMG homepin set",
                       "BGAPPLY", "BGFILL", "SVG"],
             readout: ["image.item#hasImage",
                       "image.item#failed",

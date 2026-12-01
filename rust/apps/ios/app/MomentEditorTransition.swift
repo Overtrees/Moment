@@ -605,6 +605,39 @@ final class EditorTransitionHost {
         }
     }
 
+    /// 转场在飞发布（fix_create_transition_
+    /// flicker）：push 在飞期间为 true、落定
+    /// （completion/取消/无协调器直落/会话收
+    /// 口兜底）归 false。首页 ListView 经
+    /// NavState 观察本面、在飞期间冻结行集派
+    /// 生——0.9.50 定案「新行插入不与转场共
+    /// 演」此前只由 disablesAnimations 事务禁
+    /// 动画，差分的布局应用仍落在转场窗内：
+    /// 0.9.97 真机实证新建回合的归组/行派生
+    /// 在 dest 后 6ms 落、窗内封面细胞换挂
+    /// （一出一入）+ 新挂封面异步呈图 68ms
+    /// ——即用户实报的过渡闪。冻结把变更的呈
+    /// 现统一推到落定后一趟（编辑器已盖满、
+    /// 不可见），与落焦认领的转场后门控同哲
+    /// 学。回调由 NavState 接线（宿主不反向
+    /// 依赖首页状态类型）；同一时刻至多一席
+    /// 在飞（会话串行呈现），令牌防迟到的旧
+    /// 落定误清新在飞。
+    var onFlightChange: ((Bool) -> Void)?
+    private var flightSession: ObjectIdentifier?
+
+    private func setFlight(_ on: Bool,
+                           session: Session) {
+        let oid = ObjectIdentifier(session)
+        if on {
+            flightSession = oid
+            onFlightChange?(true)
+        } else if flightSession == oid {
+            flightSession = nil
+            onFlightChange?(false)
+        }
+    }
+
     // ── 呈现入口 ──────────────────────────────────────
 
     /// push 打开编辑器（kind: create/open）。编辑器在
@@ -659,12 +692,18 @@ final class EditorTransitionHost {
         hc.view.layoutIfNeeded()
         session.tBuild = CFAbsoluteTimeGetCurrent()
         observeImage(session, nav: nav)
+        // 在飞置位先于 push：调用回合内先行的
+        // 库变更发布（新建入列）与本置位同回合
+        // 抵达首页派生点时，冻结已在位。
+        setFlight(true, session: session)
         nav.pushViewController(hc, animated: true)
         if let coord = nav.transitionCoordinator {
             coord.animate(alongsideTransition: nil) {
                 [weak self, weak session] ctx in
                 guard let session else { return }
                 session.tEnd = CFAbsoluteTimeGetCurrent()
+                self?.setFlight(false,
+                                 session: session)
                 if ctx.isCancelled {
                     self?.logTransition(session)
                 } else {
@@ -673,6 +712,7 @@ final class EditorTransitionHost {
             }
         } else {
             session.tEnd = CFAbsoluteTimeGetCurrent()
+            setFlight(false, session: session)
             transitionCompleted(session)
         }
     }
@@ -834,6 +874,11 @@ final class EditorTransitionHost {
     }
 
     private func endSession(_ session: Session) {
+        // 在飞兜底清（fix_create_transition_
+        // flicker）：会话收口时其转场必已落定，
+        // completion 万一未达也不许冻结滞留
+        // （令牌不符恒空转）。
+        setFlight(false, session: session)
         // 在席注销（U0）：带会话令牌，关联替换时旧
         // 会话后收口不会误清新会话的在席登记。
         EditorSeatRegistry.shared.unseat(
