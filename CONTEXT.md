@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `7520986879`（2026-12-01 Web 撤销 toast 安全区批，AF `fd198c5c95`，verify_live LIVE == ARCHIVE；上一生产戳 `31d34a597a`，本行此前停在 `80fc0c1d6d` 已一并更正）
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `7520986879`（2026-12-01 Web 撤销 toast 安全区批，AF `fd198c5c95`，verify_live LIVE == ARCHIVE；上一生产戳 `31d34a597a`，本行此前停在 `80fc0c1d6d` 已一并更正）。同日续批：恢复天气双 key 注入并重新部署（deployment `e5b8c326`，注入只动 index.html、戳不变；线上 index 剥注入块后与归档逐字节一致、`__APP_CONFIG__` ×1，天气实活见 `docs/reports/fix_web_weather_inject.md`）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
@@ -51,7 +51,8 @@
 - 单元：`cargo test`（workspace）
 - 浏览器全量：`bash tests/run_all_tests.sh`（在 Simular Box 跑，见测试分工）
 - 部署：Pages API 部署器出归档，`verify_live` 核对 LIVE == ARCHIVE 为准；
-  天气双 key 每次部署都要重新注入 staging（见开发规范第四节）
+  天气双 key 每次部署都要重新注入 staging（见开发规范第四节），
+  部署后另实读线上 index 核 `__APP_CONFIG__` ×1（verify_live 抓不到漏注入）
 - 推送：见 `PUSH.md`（一次性令牌、逐批推、不攒批）
 
 ## 当前状态（2026-11-25）
