@@ -326,6 +326,11 @@ uint64_t uniffi_moment_ffi_fn_method_momentlibrary_memo_count(void*_Nonnull ptr,
 void uniffi_moment_ffi_fn_method_momentlibrary_put_attachment(void*_Nonnull ptr, RustBuffer id, RustBuffer data, RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_RECLAIM_ORPHANS
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_RECLAIM_ORPHANS
+RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_reclaim_orphans(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_REMOVE_MEMO
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_FN_METHOD_MOMENTLIBRARY_REMOVE_MEMO
 RustBuffer uniffi_moment_ffi_fn_method_momentlibrary_remove_memo(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -749,6 +754,12 @@ uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_PUT_ATTACHMENT
 #define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_PUT_ATTACHMENT
 uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_RECLAIM_ORPHANS
+#define UNIFFI_FFIDEF_UNIFFI_MOMENT_FFI_CHECKSUM_METHOD_MOMENTLIBRARY_RECLAIM_ORPHANS
+uint16_t uniffi_moment_ffi_checksum_method_momentlibrary_reclaim_orphans(void
     
 );
 #endif

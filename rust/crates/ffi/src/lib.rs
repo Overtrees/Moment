@@ -155,6 +155,30 @@ impl MomentLibrary {
         ))
     }
 
+    /// 孤儿兜底扫（feat_orphan_reclamation）：
+    /// 与 remove_memo 同一回收子程的独立入口——
+    /// 不删任何备忘，只回收已失引用的附件字节/
+    /// 清单条目与死篇头像条目（编辑内删块/换图
+    /// 等不经定删漏斗的路径靠它收口，端侧在启
+    /// 动后调度）。返回统计行与 remove_memo 同
+    /// 形并尾加 avatars/avbytes/avskip 三键（死
+    /// 篇头像摘除数/字节/头像面跳过旗）。
+    pub fn reclaim_orphans(&self) -> Result<String, FfiError> {
+        let mut store = self.lock_store();
+        let stats = store.reclaim_orphans()?;
+        Ok(format!(
+            "reclaimed={} bytes={} skipped={} ids={} \
+             avatars={} avbytes={} avskip={}",
+            stats.ids.len(),
+            stats.bytes,
+            if stats.skipped { 1 } else { 0 },
+            stats.ids.join(","),
+            stats.avatars,
+            stats.avatar_bytes,
+            if stats.avatars_skipped { 1 } else { 0 }
+        ))
+    }
+
     /// 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
     /// 命中备忘 id 的 JSON 数组。
     /// 单个附件原始字节（图片块渲染）；不存在返回空 vec。
@@ -664,6 +688,44 @@ mod tests {
     }
 
     #[test]
+    fn reclaim_orphans_sweep_line_and_effect() {
+        // feat_orphan_reclamation：FFI 兜底扫——统计
+        // 行同形 + avatars 三键在位，且回收实落
+        // （孤儿字节消失、死篇头像条目摘除）。
+        let dir = std::env::temp_dir().join(format!(
+            "moment-ffi-sweep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.db").to_string_lossy().into_owned();
+        let lib = super::MomentLibrary::open(path).unwrap();
+        lib.upsert_memo_json(
+            r#"{"id":"m1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#
+                .into(),
+        )
+        .unwrap();
+        lib.put_attachment(
+            "att-o".into(), b"orphan".to_vec(), "o.png".into())
+            .unwrap();
+        lib.set_avatar(
+            "m-ghost".into(), b"data:image/png;base64,G".to_vec())
+            .unwrap();
+
+        let line = lib.reclaim_orphans().unwrap();
+        assert!(
+            line.starts_with("reclaimed=1 bytes=6 skipped=0 ids=att-o"),
+            "统计行同形: {line}"
+        );
+        assert!(line.contains("avatars=1"), "头像摘除计数: {line}");
+        assert!(line.contains("avskip=0"), "头像面未跳过: {line}");
+        assert!(!lib.attachment_ids_json().unwrap().contains("att-o"));
+        assert!(lib.avatar_data("m-ghost".into()).unwrap().is_empty());
+        // 幂等：第二扫全零。
+        let line2 = lib.reclaim_orphans().unwrap();
+        assert!(line2.starts_with("reclaimed=0 bytes=0 skipped=0 ids= "));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn checksum_contract_matches_bindings() {
         // UniFFI 契约（防回归）：库侧 checksum 必须与
         // apps/ios/bindings/moment_ffi.swift 内的期望值
@@ -691,6 +753,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(), 24023);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(), 6449);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment(), 48503);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_reclaim_orphans(), 16230);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo(), 26537);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 4028);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);

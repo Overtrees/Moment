@@ -1416,6 +1416,18 @@ final class Library: ObservableObject {
                         DiagLog.shared
                             .flushStructuralPersist()
                         OpsDirectives.refreshInBackground()
+                        // 孤儿兜底扫（feat_orphan_
+                        // reclamation）：启动后一
+                        // 趟——编辑内删块/换图滞留
+                        // 的失引字节、死篇头像条
+                        // 目、端侧派生图与 UITest
+                        // 夹具残留在此收口（回收
+                        // 单点在存储层，本处只调
+                        // 度与端侧账，见
+                        // MomentLaunch.swift 的
+                        // OrphanSweep）。
+                        OrphanSweep.runAtLaunch(
+                            library: self, ffi: lib)
                         self.timing = "冷启 首帧 "
                             + "\(self.firstFrameMs ?? -1)ms"
                             + " · 数据 \(ready)ms · "

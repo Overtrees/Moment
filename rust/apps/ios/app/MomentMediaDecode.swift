@@ -1803,6 +1803,53 @@ enum MediaThumbStore {
         }
     }
 
+    /// 启动对账（feat_orphan_reclamation）：
+    /// 派生图文件名 = <safeName(fid)>__<桶>.jpg
+    /// ——fid 段不在活附件集内的文件即残留（导
+    /// 入换库后旧库 fid、回收通知漏网者），在
+    /// 本队列内逐个删并记账。纯派生层：判据只
+    /// 是「活集外」，删错至多亏一次重派生，不
+    /// 触原件字节。名形不合（无 __ 分隔/桶非数
+    /// 字）的文件不属本店、不动。
+    static func reconcile(liveFids: Set<String>) {
+        queue.async {
+            guard let dir = dirURL else { return }
+            let live = Set(liveFids.map(safeName))
+            let names = (try? FileManager.default
+                .contentsOfDirectory(
+                    atPath: dir.path)) ?? []
+            var n = 0
+            var freed: Int64 = 0
+            for name in names {
+                guard name.hasSuffix(".jpg") else {
+                    continue
+                }
+                let stem = name.dropLast(4)
+                guard let sep = stem.range(
+                    of: "__", options: .backwards),
+                      Int(stem[sep.upperBound...]) != nil
+                else { continue }
+                let fidPart = String(stem[..<sep.lowerBound])
+                if live.contains(fidPart) { continue }
+                let url = dir.appendingPathComponent(name)
+                let size = ((try? FileManager.default
+                    .attributesOfItem(
+                        atPath: url.path))?[.size]
+                    as? NSNumber)?.int64Value ?? 0
+                if (try? FileManager.default
+                    .removeItem(at: url)) != nil {
+                    n += 1
+                    freed += size
+                }
+            }
+            if n > 0 {
+                DiagLog.shared.log(.info,
+                    "IMG thumb reconcile n=\(n)"
+                    + " freed=\(freed)")
+            }
+        }
+    }
+
     /// 总量收口（写队列内调用）：超帽时按
     /// 修改时刻自旧删至帽下 90%，记一行。
     private static func trimLocked() {
