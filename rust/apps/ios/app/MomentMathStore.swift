@@ -100,6 +100,31 @@ final class MathImageStore: ObservableObject {
         return .pending
     }
 
+    /// 场景前提密封（fix_adjudicate_0993_
+    /// cells 格一）：按归一化 tex 摘除全部已
+    /// 落定条目 + 未起飞的排队作业——queued/
+    /// ready 记行每键每进程恰一次（入队/收口
+    /// 单点），断言这两行的场景步必须在步首
+    /// 自建冷态前提：同进程此前任一面（用户
+    /// 库渲染/他景/同景前轮）已渲染同 tex 时
+    /// 缓存直中、两行永不再现，步内事件断言
+    /// 必假红（0.9.93 装机判读步 2 实证：'x'
+    /// 于 run 前 44s 已渲染落定）。本钩子只
+    /// 供场景驱动调用，呈现/加载路径永不调
+    /// 用；在飞作业不摘（JSC 作业不可取消、
+    /// 其收口行即该键的当轮新鲜行，摘条目反
+    /// 而令终态无处落账）。键以「|tex」结尾
+    /// 匹配（键格式 size|dark|display|tex、
+    /// tex 本身不含 |）。
+    func evictAllForTex(_ tex: String) {
+        let norm = MathTexNormalize.normalize(tex)
+        let suffix = "|" + norm
+        entries = entries.filter {
+            !$0.key.hasSuffix(suffix)
+        }
+        queue.removeAll { $0.key.hasSuffix(suffix) }
+    }
+
     /// 无副作用判读：只读缓存/在飞态，绝不入
     /// 队——行面 math 状态与场景据此读态而不
     /// 改态。未请求过回 nil。

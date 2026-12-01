@@ -133,17 +133,32 @@ enum MediaDecode {
             return c
         }()
 
-    /// 桶 → 池路由单点（fix_cover_bucket）：封面
-    /// 桶恒入封面池、余桶恒入共享池。各消费点以
-    /// 局部 `let cache = laneCache(maxPixel:)`
-    /// 影子接入，读写字面与单池时代逐字不变。
+    /// 解码池身份（fix_adjudicate_0993_cells
+    /// 格二改判）：池归属由消费面显式声明
+    /// （封面面 .cover、余面 .standard），不
+    /// 再由桶值推断——fix_cover_bucket 当年
+    /// 以「桶值等于封面桶值」分池，而
+    /// 用户定档后块桶与封面桶同为 2048（清晰
+    /// 度平价），判据恒真：全部 2048 流量实
+    /// 际共用封面池一口 96MB、共享池恒空，
+    /// 「独立池隔离编辑洪流」从未生效（真机
+    /// 逐出账全记 IMG cover evict、IMG cache
+    /// evict 恒 0 为旁证；cover_bucket 步 3
+    /// 探针恒饱和于共池容量 8/12 即其直接后
+    /// 果）。桶值自此只管降采样尺寸，池身份
+    /// 走本枚举贯穿解码管线（loader 以面身份
+    /// 传入、探针按 lane 读对应池）。
+    enum Lane {
+        case standard, cover
+    }
+
+    /// 池路由单点：lane → 池。各消费点以局部
+    /// `let cache = laneCache(lane:)` 影子接
+    /// 入，读写字面与单池时代逐字不变。
     private static func laneCache(
-        maxPixel: CGFloat?
+        lane: Lane
     ) -> NSCache<NSString, UIImage> {
-        if let maxPixel, maxPixel == coverMaxPixel {
-            return coverCache
-        }
-        return cache
+        lane == .cover ? coverCache : cache
     }
 
     private static func cacheKey(
@@ -231,7 +246,13 @@ enum MediaDecode {
         }
         pinLock.unlock()
         for k in keys {
-            if let img = cache.object(forKey: k) {
+            // 收编源 = 块桶所属池（lane 路由单
+            // 点）：旧形态直读共享池变量——lane
+            // 改判前块解码实际落封面池，此读恒
+            // 落空、收编从未发生（格二定罪面
+            // 之一）。
+            if let img = laneCache(lane: .standard)
+                .object(forKey: k) {
                 let cost = Int(img.size.width
                     * img.size.height
                     * img.scale * img.scale * 4)
@@ -428,12 +449,15 @@ enum MediaDecode {
     /// 待（见 decodeInFlight 注）。
     static func image(for key: ImageSourceKey,
                       data: Data,
-                      maxPixel: CGFloat?) -> UIImage? {
+                      maxPixel: CGFloat?,
+                      lane: Lane = .standard)
+        -> UIImage? {
         let ck = cacheKey(key, maxPixel: maxPixel)
-        // 池路由影子（fix_cover_bucket，laneCache
-        // 单点）：封面桶读写封面池、余桶共享池，
-        // 下行 cache 字面恒指本桶所属池。
-        let cache = laneCache(maxPixel: maxPixel)
+        // 池路由影子（laneCache 单点）：池身份
+        // 由 lane 显式声明（格二改判——桶值双
+        // 桶同值后不再具分池判别性），下行
+        // cache 字面恒指本 lane 所属池。
+        let cache = laneCache(lane: lane)
         decodeGate.lock()
         while true {
             if let hit = cache.object(forKey: ck) {
@@ -489,10 +513,11 @@ enum MediaDecode {
     /// 进入路径的加载决策不经本探针改判（与进入
     /// 首帧骨架线的分工界）。
     static func cachedImage(
-        for key: ImageSourceKey, maxPixel: CGFloat?
+        for key: ImageSourceKey, maxPixel: CGFloat?,
+        lane: Lane = .standard
     ) -> UIImage? {
-        probeImage(for: key, maxPixel: maxPixel)?
-            .image
+        probeImage(for: key, maxPixel: maxPixel,
+                   lane: lane)?.image
     }
 
     /// 探针命中层（fix_img_skeleton_audit 立、
@@ -509,25 +534,27 @@ enum MediaDecode {
     /// via 判读面）。驻留命中 = 在席篇整集保
     /// 证（不随共享缓存逐出漂移）；缓存命中 =
     /// 跨篇漫游的尽力驻留。未命中恒走异步路
-    /// （与旧探针分工不变）。
+    /// （与旧探针分工不变）。池读按 lane 单
+    /// 池（格二改判）：探针只读本 lane 所属
+    /// 池、命中层即池身份——旧形态按桶值先
+    /// 读封面池，块探针会把封面池中的块解码
+    /// 误报 .cover（双桶同值后两池实为一
+    /// 池、层判读无判别性）；现 lane 不对的
+    /// 池零咨询，路由回潮（写落他池）时本
+    /// lane 探针如实 miss、场景随之红。
     static func probeImage(
-        for key: ImageSourceKey, maxPixel: CGFloat?
+        for key: ImageSourceKey, maxPixel: CGFloat?,
+        lane: Lane = .standard
     ) -> (image: UIImage, lane: ProbeLane)? {
         let ck = cacheKey(key, maxPixel: maxPixel)
         pinLock.lock()
         let pinned = pinImages[ck]
         pinLock.unlock()
         if let pinned { return (pinned, .pin) }
-        // 封面池先行（fix_cover_bucket）：lane 按
-        // 池身份判读（命中哪池报哪层），非按桶贴
-        // 标签——路由被摘时探针如实回落共享池判
-        // 读、场景断言随之变红。
-        if maxPixel == coverMaxPixel,
-           let hit = coverCache.object(forKey: ck) {
-            return (hit, .cover)
-        }
+        let cache = laneCache(lane: lane)
         if let hit = cache.object(forKey: ck) {
-            return (hit, .cache)
+            return (hit,
+                    lane == .cover ? .cover : .cache)
         }
         return nil
     }
@@ -939,15 +966,16 @@ enum MediaDecode {
     /// 沿 publish 既有口径）。
     static func store(_ img: UIImage,
                       for key: ImageSourceKey,
-                      maxPixel: CGFloat?) {
+                      maxPixel: CGFloat?,
+                      lane: Lane = .standard) {
         let cost = Int(img.size.width
             * img.size.height
             * img.scale * img.scale * 4)
         let ck = cacheKey(key,
                           maxPixel: maxPixel)
-        // 池路由影子（fix_cover_bucket，laneCache
-        // 单点）：回存入本桶所属池。
-        let cache = laneCache(maxPixel: maxPixel)
+        // 池路由影子（laneCache 单点）：回存入
+        // 本 lane 所属池。
+        let cache = laneCache(lane: lane)
         cache.setObject(img, forKey: ck,
                         cost: cost)
         notePinned(cacheKey: ck, image: img,
@@ -980,7 +1008,8 @@ enum MediaDecode {
     /// load ok 对读可判来源）。
     static func diskImage(
         for key: ImageSourceKey,
-        maxPixel: CGFloat?
+        maxPixel: CGFloat?,
+        lane: Lane = .standard
     ) -> (image: UIImage, bytes: Int, ms: Int)? {
         guard let fid = key.fileId,
               let maxPixel else { return nil }
@@ -996,9 +1025,9 @@ enum MediaDecode {
             * 4)
         let ck = cacheKey(key,
                           maxPixel: maxPixel)
-        // 池路由影子（fix_cover_bucket，laneCache
-        // 单点）：派生图回填入本桶所属池。
-        let cache = laneCache(maxPixel: maxPixel)
+        // 池路由影子（laneCache 单点）：派生图
+        // 回填入本 lane 所属池。
+        let cache = laneCache(lane: lane)
         cache.setObject(
             got.image,
             forKey: ck,
@@ -1470,6 +1499,14 @@ final class ImageLoader: ObservableObject {
     /// 新、publish 汇合点消费，作解码与缓存的
     /// 尺寸桶。
     private var activeMaxPixel: CGFloat?
+    /// 本轮加载的解码池身份（格二改判）：与
+    /// activeMaxPixel 同拍更新——桶值定降采样
+    /// 尺寸、lane 定池归属，两者正交；封面面
+    /// 经 load 入口显式传 .cover、余面缺省
+    /// .standard。publish/diskImage 汇合点消
+    /// 费本值，单 loader 实例的全部解析同 lane。
+    private var activeLane: MediaDecode.Lane =
+        .standard
     /// 本轮冷载计时（fix_image_first_entry_
     /// flash 度量补齐）：load 起点（调用线程
     /// 记）+ 解码段耗时（publish 后台量、deliver
@@ -1517,25 +1554,29 @@ final class ImageLoader: ObservableObject {
     /// 入口默认 nil 计数锁不因此扩面）。
     func retry(fileId: String?, urlString: String?,
                library: Library,
-               maxPixel: CGFloat?) {
+               maxPixel: CGFloat?,
+               lane: MediaDecode.Lane = .standard) {
         DiagLog.shared.log(.info,
             "IMG retry "
             + "\(gate.currentKey?.diagTag ?? "none")")
         gate.resetForRetry()
         failed = false
         load(fileId: fileId, urlString: urlString,
-             library: library, maxPixel: maxPixel)
+             library: library, maxPixel: maxPixel,
+             lane: lane)
     }
 
     func load(fileId: String?, urlString: String?,
               library: Library,
-              maxPixel: CGFloat? = nil) {
+              maxPixel: CGFloat? = nil,
+              lane: MediaDecode.Lane = .standard) {
         let decision = gate.offer(fileId: fileId,
                                   urlString: urlString)
         if decision == .skip { return }
         loadSerial += 1
         let serial = loadSerial
         activeMaxPixel = maxPixel
+        activeLane = lane
         loadStartAt = CFAbsoluteTimeGetCurrent()
         loadWasStart = decision == .start
         decodeMs = -1
@@ -1572,7 +1613,8 @@ final class ImageLoader: ObservableObject {
         resolvedVia = "none"
         if key.hasSource,
            let probe = MediaDecode.probeImage(
-            for: key, maxPixel: maxPixel) {
+            for: key, maxPixel: maxPixel,
+            lane: lane) {
             image = probe.image
             failed = false
             viaCache = true
@@ -1641,6 +1683,7 @@ final class ImageLoader: ObservableObject {
                         self.startAsyncFid(
                             fid, library: library,
                             maxPixel: maxPixel,
+                            lane: lane,
                             serial: serial, key: key,
                             decision: decision)
                     }
@@ -1649,6 +1692,7 @@ final class ImageLoader: ObservableObject {
             }
             startAsyncFid(fid, library: library,
                           maxPixel: maxPixel,
+                          lane: lane,
                           serial: serial, key: key,
                           decision: decision)
         } else if let s = urlString, let url = URL(string: s) {
@@ -1692,12 +1736,14 @@ final class ImageLoader: ObservableObject {
     /// 有派生图）。
     private func startAsyncFid(
         _ fid: String, library: Library,
-        maxPixel: CGFloat?, serial: Int,
+        maxPixel: CGFloat?,
+        lane: MediaDecode.Lane, serial: Int,
         key: ImageSourceKey,
         decision: ImageLoadDecision) {
         DispatchQueue.global(qos: .userInitiated).async {
             if let disk = MediaDecode.diskImage(
-                for: key, maxPixel: maxPixel) {
+                for: key, maxPixel: maxPixel,
+                lane: lane) {
                 self.decodeMs = disk.ms
                 self.loadBytes = disk.bytes
                 self.deliver(
@@ -1741,7 +1787,8 @@ final class ImageLoader: ObservableObject {
                 if let self, let img {
                     MediaDecode.store(
                         img, for: key,
-                        maxPixel: self.activeMaxPixel)
+                        maxPixel: self.activeMaxPixel,
+                        lane: self.activeLane)
                 }
                 self?.deliver(img, isSvg: true,
                               failNote: failNote,
@@ -1757,7 +1804,8 @@ final class ImageLoader: ObservableObject {
             let decT0 = CFAbsoluteTimeGetCurrent()
             let img = MediaDecode.image(
                 for: key, data: data,
-                maxPixel: activeMaxPixel)
+                maxPixel: activeMaxPixel,
+                lane: activeLane)
             decodeMs = Int(
                 (CFAbsoluteTimeGetCurrent() - decT0)
                 * 1000)

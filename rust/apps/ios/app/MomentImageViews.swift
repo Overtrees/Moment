@@ -286,6 +286,16 @@ struct ItemImageView: View {
             : MediaDecode.blockMaxPixel
     }
 
+    /// 本面解码池身份（fix_adjudicate_0993_
+    /// cells 格二）：与 faceMaxPixel 同点派
+    /// 生——双桶同值（2048）后桶值不再具分
+    /// 池判别性，池归属由本 lane 显式声明、
+    /// 随 load 贯穿解码管线；三处 load 触发
+    /// 点恒经本派生、无第二口径。
+    private var faceLane: MediaDecode.Lane {
+        coverFace ? .cover : .standard
+    }
+
     /// 注册实例键（地标域组合，单点）：裸
     /// 键 = fid ?? url ?? "none"，带域 =
     /// 域 + ":" + 裸键（BF87-1 口径不变）。
@@ -419,7 +429,8 @@ struct ItemImageView: View {
         .onAppear {
             loader.load(fileId: fileId, urlString: urlString,
                         library: library,
-                        maxPixel: faceMaxPixel)
+                        maxPixel: faceMaxPixel,
+                        lane: faceLane)
             // 注册面同钩在位（fix_image_item_
             // face_registry）：视图在席即注册，
             // 与加载触发同点——条目缺失从此只
@@ -435,14 +446,16 @@ struct ItemImageView: View {
             loader.load(fileId: fileId,
                         urlString: urlString,
                         library: library,
-                        maxPixel: faceMaxPixel)
+                        maxPixel: faceMaxPixel,
+                        lane: faceLane)
             registerFace()
         }
         .onChange(of: urlString) { _ in
             loader.load(fileId: fileId,
                         urlString: urlString,
                         library: library,
-                        maxPixel: faceMaxPixel)
+                        maxPixel: faceMaxPixel,
+                        lane: faceLane)
             registerFace()
         }
         // 离席注销（fix_image_item_face_

@@ -5382,13 +5382,23 @@ fi
 # Library 的写调用只许白名单三符号（create/
 # softRemove/commitPendingDeletion），persist
 # 只许夹具自篇（persist(fixture 形参锚）。
+# 定名豁免（fix_adjudicate_0993_cells 附带格
+# G3）：.deleteBlock( 仅许 undo 景 G3 步段内
+# 恰 2 处——被测面即 EditorModel.deleteBlock
+# 的删除同点撤销、无第二驱动路径可达（桥工
+# 具删块走库路径且与在席编辑互斥）；作用面
+# 限本景夹具在席编辑器（与 undo 步直调
+# ed.undo() 同信任域），段外任一新增即红。
+B257G3="$(awk '/static func revokeDeleteStep/,/^enum /' "$UITEST" | grep -v '^[[:space:]]*//')"
 if ! echo "$ucode" | grep -q 'UITouch' \
    && ! echo "$ucode" | grep -q 'UIEvent(' \
    && ! echo "$ucode" | grep -q 'performSelector' \
    && ! echo "$ucode" | grep -q 'exportZip(' \
-   && ! echo "$ucode" | grep -qE '\.(deletePermanent|restoreDeleted|deleteCommitted|moveBlock|deleteBlock)\(' \
+   && ! echo "$ucode" | grep -qE '\.(deletePermanent|restoreDeleted|deleteCommitted|moveBlock)\(' \
+   && [ "$(echo "$ucode" | grep -c '\.deleteBlock(')" = 2 ] \
+   && [ "$(printf '%s' "$B257G3" | grep -c '\.deleteBlock(')" = 2 ] \
    && echo "$ucode" | grep -q '\.create()'; then
-  ok "B25-7 驱动禁区零触碰（无事件注入/私有 API，写面白名单）"
+  ok "B25-7 驱动禁区零触碰（无事件注入/私有 API，写面白名单；G3 段内 deleteBlock 定名豁免恰 2）"
 else
   bad "B25-7 驱动触碰禁区"
 fi
@@ -24364,19 +24374,29 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 echo "[188] 首页封面专用桶/池（fix_cover_bucket：封面 2048 桶 + 独立 96MB 池隔离编辑洪流 / 探针按池身份判读 cover 层 / 失效面同点收口 / EDT-68 场景；组号合流定号 [188]（本线自带 [180] 按合流序顺延）、锁值不动）"
 # CV188-1..7（python 普查）：① 封面桶值
 # 2048（IMGCORE 纯值面）+ 封面池 96MB 与共
-# 享池 96MB 双定容在位 + 桶→池路由单点
-# laneCache；② 写路影子接入恰 3（image
-# (for:)/store/diskImage——摘任一处影子封
-# 面写即落共享池、计数破）；③ 探针按池身份
-# 判读（coverCache 读在共享 cache 读之前 +
-# .cover 返回在位——路由被摘时探针回落
-# cache 层、场景随之红）；④ 失效面对齐
+# 享池 96MB 双定容在位 + 池路由单点
+# laneCache；② 影子接入恰 4（image(for:)/
+# store/diskImage 写读三路 + probeImage 探
+# 针——摘任一处影子封面流量即落共享池、计
+# 数破）；③ 探针按池身份
+# 判读（命中层即所属池、层值随 lane 派生）；
+# ④ 失效面对齐
 # （prime 摘封面桶 + evictAllDecoded 清封
 # 面池）；⑤ loader via=cover 派生在位；
 # ⑥ 呈现接线（coverFace 声明 + faceMax
 # Pixel 双桶派生 + 首页 coverFace: true 恰
 # 2）；⑦ EDT-68 场景在册（目录名恰 1 +
 # 构造器 enum + cover 探针断言 ≥2）。
+# 路由判据改判（fix_adjudicate_0993_cells
+# 格二，0.9.93 装机定罪）：双桶同值 2048 后
+# 「桶值 == 封面桶值」判据恒真、两池实为一
+# 池、隔离从未生效——①③⑥ 随机制改判为显
+# 式 lane（laneCache(lane:) 按 Lane 分池、
+# 桶值分池判据全仓零残留、探针单池读 +
+# lane 派生层值、faceLane 与 loader
+# activeLane 贯穿），判据强度不降（回潮任
+# 一形：桶值判据复活/影子摘除/lane 缺省吞
+# 掉封面身份，皆点名红）。
 CV188OUT=$(python3 - "$MDEC" "$IMGCORE" "$IMGV" "$HOMEF" "$UITEST" <<'PYEOF'
 import sys
 mdec = open(sys.argv[1], encoding="utf-8").read()
@@ -24398,21 +24418,29 @@ if "totalCostLimit = 96 * 1024 * 1024" \
 li = mdec.find("static func laneCache(")
 lend = mdec.find("\n    }", li + 10)
 lbody = mdec[li:lend] if li >= 0 else ""
-if "maxPixel == coverMaxPixel" not in lbody \
-   or "return coverCache" not in lbody:
+if "lane: Lane" not in lbody \
+   or "lane == .cover" not in lbody \
+   or "coverCache" not in lbody:
     problems.append("lane routing single point")
+if "maxPixel == coverMaxPixel" in mdec:
+    problems.append("bucket-value routing "
+                    "remnant")
 if mdec.count(
-        "let cache = laneCache(maxPixel: "
-        "maxPixel)") != 3:
-    problems.append("lane shadow sites != 3")
+        "let cache = laneCache(lane: lane)") != 4:
+    problems.append("lane shadow sites != 4")
+if "enum Lane" not in mdec \
+   or "case standard, cover" not in mdec:
+    problems.append("lane enum missing")
+if "activeLane" not in mdec:
+    problems.append("loader lane threading")
 pi = mdec.find("static func probeImage(")
 pend = mdec.find("\n    static func", pi + 10)
 pbody = mdec[pi:pend] if pi >= 0 else ""
-a = pbody.find("coverCache.object(forKey: ck)")
-b = pbody.find(
-    "if let hit = cache.object(forKey: ck)")
-if not (0 <= a < b) \
-   or "(hit, .cover)" not in pbody:
+if "laneCache(lane: lane)" not in pbody \
+   or "cache.object(forKey: ck)" not in pbody \
+   or "lane == .cover ? .cover : .cache" \
+        not in pbody \
+   or "coverCache.object" in pbody:
     problems.append("probe lane by pool identity")
 qi = mdec.find("static func prime(")
 qend = mdec.find("\n    static func", qi + 10)
@@ -24434,6 +24462,13 @@ fseg = imgv[fi:fi + 300] if fi >= 0 else ""
 if "MediaDecode.coverMaxPixel" not in fseg \
    or "MediaDecode.blockMaxPixel" not in fseg:
     problems.append("face bucket derivation")
+fj = imgv.find("private var faceLane")
+fseg2 = imgv[fj:fj + 200] if fj >= 0 else ""
+if "coverFace ? .cover : .standard" \
+   not in fseg2:
+    problems.append("face lane derivation")
+if imgv.count("lane: faceLane") != 3:
+    problems.append("face lane load sites != 3")
 if home.count("coverFace: true") != 2:
     problems.append("home cover sites != 2")
 if uit.count('"cover_bucket_direct"') != 1 \
@@ -24448,7 +24483,7 @@ print("CV188 OK")
 PYEOF
 )
 if [ "$CV188OUT" = "CV188 OK" ]; then
-  ok "CV188-1..7 封面桶/池机制（2048 桶 + 96MB 独立池 + 路由影子 3 + 探针池身份判读 + 失效面对齐 + via=cover + 呈现接线 2 + EDT-68 在册）"
+  ok "CV188-1..7 封面桶/池机制（2048 桶 + 96MB 独立池 + 显式 lane 路由影子 4 + 探针单池身份判读 + 失效面对齐 + via=cover + 呈现接线 2 + EDT-68 在册）"
 else
   bad "CV188 封面桶/池漂移：$CV188OUT"
 fi
@@ -24812,3 +24847,57 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193])"; else echo "FAIL"; exit 1; fi
+echo "[194] 0.9.93 装机三格未决裁定锁（fix_adjudicate_0993_cells：格一 roundtrip 步 2 = 公式仓暖缓存前提未立（store 记行每键每进程恰一次、暖态下链事件永不发生，产品无罪）→ slashStep 步首清仓密封，前提由场景自建、断言逐字不变；格二 cover 步 3 = 产品路由错误（laneCache 按桶值分池、双桶同值 2048 判据恒真、两池实为一池 96MB、驻留收编直读错池落空，CV188 锁随机制改判为显式 lane，见 [188] 注）；格三 scroll 步 8 = 参考集口径错位（镜像派生集冒充 storage 真值）→ 真值改 storage 直读 + 差集逐 id 留账 + 镜像分叉降量测；附带格 G3 = undo 景末步补删目标块撤销判读（目标限定负对照同格）。组号 [194]（[193] 为并行线 fix_bg_transition_flash 预占，组版合流时其段落先行、本组随后））"
+# AJ194-1 格一清仓钩子 + 步首密封位（钩
+# 子摘条目 + 排队两面、调用在 beginMdEdit
+# 之前——密封晚于入编辑即与既有渲染相遇、
+# 前提不成立）。
+AJ194STORE="$(awk '/func evictAllForTex/,/^    }/' "$MSTORE")"
+AJ194SLASH="$(awk '/static func slashStep/,/static func reentryStep/' "$UITEST")"
+AJ194EVICTPOS="$(printf '%s' "$AJ194SLASH" | grep -n 'evictAllForTex("x")' | head -1 | cut -d: -f1)"
+AJ194EDITPOS="$(printf '%s' "$AJ194SLASH" | grep -n 'beginMdEdit' | head -1 | cut -d: -f1)"
+if printf '%s' "$AJ194STORE" | grep -q 'entries = entries.filter' \
+   && printf '%s' "$AJ194STORE" | grep -q 'queue.removeAll' \
+   && [ -n "$AJ194EVICTPOS" ] && [ -n "$AJ194EDITPOS" ] \
+   && [ "$AJ194EVICTPOS" -lt "$AJ194EDITPOS" ]; then
+  ok "AJ194-1 格一清仓密封（store 按 tex 摘条目+排队、slashStep 步首 beginMdEdit 前调用）"
+else
+  bad "AJ194-1 格一清仓密封漂移（evict=$AJ194EVICTPOS edit=$AJ194EDITPOS）"
+fi
+# AJ194-2 格二收编池口径 + 封面景探针
+# lane（收编经 laneCache(.standard) 单点、
+# coverProbe 显式 .cover——任一回落直读/
+# 缺省，收编与判读即失真）。
+if [ "$(grep -c 'laneCache(lane: .standard)' "$MDEC")" = 1 ] \
+   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITEST")" | grep -q 'lane: .cover'; then
+  ok "AJ194-2 格二收编/探针 lane 口径（收编读 standard 池、封面探针显式 .cover）"
+else
+  bad "AJ194-2 格二 lane 口径漂移（adopt=$(grep -c 'laneCache(lane: .standard)' "$MDEC"))"
+fi
+# AJ194-3 格三真值源：步 8 段内 storage
+# 直读在位 + 差集/分叉量测在位 + Library
+# 真值面定义恰一。
+AJ194S8="$(awk '/label: "staged reload equivalence/,/label: "open fixture memo"/' "$BSCEN")"
+if printf '%s' "$AJ194S8" | grep -q 'lib.storageParsedItems()' \
+   && printf '%s' "$AJ194S8" | grep -q 'let visibleTruth = stored' \
+   && printf '%s' "$AJ194S8" | grep -q '"stagedFirstDiffIds"' \
+   && printf '%s' "$AJ194S8" | grep -q '"mirrorDivergenceCount"' \
+   && [ "$(grep -c 'func storageParsedItems()' "$LIBRARY")" = 1 ]; then
+  ok "AJ194-3 格三真值改 storage 直读（+差集逐 id 留账 + 镜像分叉量测）"
+else
+  bad "AJ194-3 格三真值源漂移"
+fi
+# AJ194-4 G3 步在册 + 格内四断言（正格
+# 撤销判读 + 目标限定负对照 + 记行格）。
+AJ194UNDO="$(awk '/^enum UITestScenarioUndoRedo/,/^enum UITestScenarioImageSeated/' "$UITEST")"
+if [ "$(printf '%s' "$AJ194UNDO" | grep -c 'revokeDeleteStep()')" = 2 ] \
+   && printf '%s' "$AJ194UNDO" | grep -q 'g3_other_delete_keeps_request' \
+   && printf '%s' "$AJ194UNDO" | grep -q 'g3_focus_cleared' \
+   && printf '%s' "$AJ194UNDO" | grep -q 'g3_revoke_logged' \
+   && printf '%s' "$AJ194UNDO" | grep -q 'via=delete'; then
+  ok "AJ194-4 G3 删目标块撤销格（undo 景末步：置下→删他块负对照→删目标块撤销+记行）"
+else
+  bad "AJ194-4 G3 格漂移（revokeDeleteStep refs=$(printf '%s' "$AJ194UNDO" | grep -c 'revokeDeleteStep()'))"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194])"; else echo "FAIL"; exit 1; fi

@@ -2592,6 +2592,24 @@ final class Library: ObservableObject {
         return (items.count, pending, libraryHash())
     }
 
+    /// storage 直读全量 parse（fix_adjudicate_
+    /// 0993_cells 格三）：与 reload/reloadStaged
+    /// 同源（listMemosJson → parse）的真值面——
+    /// 等价判读的参考集必须取被测路径的同一输
+    /// 入；镜像派生集（BridgeReadTools.allMemos
+    /// 的 memos+待删集 raw 重组）与 storage 可
+    /// 静默分叉（镜像项 raw 的 deletedAt 标记与
+    /// 落盘不一致时，镜像口径的「可见集」少数
+    /// 于 storage 口径、等价步假红——0.9.93 装
+    /// 机判读步 8 实证 17 vs 19）。库未开/读失
+    /// 败回 nil，消费方如实判读不冒充空集。
+    func storageParsedItems() -> [MemoItem]? {
+        guard let lib,
+              let json = try? lib.listMemosJson()
+        else { return nil }
+        return Self.parse(json).items
+    }
+
     @Published var notice = ""
 
     /// 最近一次导出失败的原因（供备份页 toast 拼
