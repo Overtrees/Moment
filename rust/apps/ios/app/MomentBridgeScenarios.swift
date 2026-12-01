@@ -6571,6 +6571,18 @@ enum BridgeScenarios {
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()
                 let count = perfCount(ctx)
+                // 落定锚（fix_carryover_
+                // adjudicate）：步 3 的 rows sync
+                // 落定等待自本锚（播种动作起点 =
+                // 本步起始）起读、不以步 3 自身的
+                // 墙钟步窗为界——对账行是「呈现行
+                // 集变化时才发」的事件行，播种的
+                // 对账冲刷落点（步间跳/本步窗内）
+                // 不定，锚在动作点两种落点都读得
+                // 到（与 RA190 动作锚同式）。
+                ctx.scratch["seedWindowStart"] =
+                    ctx.stepStart
+                        .timeIntervalSince1970
                 guard count > 0 else {
                     out.note = "skipped (count=0)"
                     done(out)
@@ -6636,27 +6648,53 @@ enum BridgeScenarios {
                     parsed.items.count
                 ctx.measurements["libraryBytes"] =
                     json.utf8.count
-                // 首帧落定代理：等一行 rows
-                // sync（呈现对账完成行）出现在
-                // 本步窗口内。
-                let stepT0 = Date()
-                ctx.poll(timeoutMs: 10000) {
-                    ctx.windowEntries().contains {
-                        $0.text.hasPrefix(
-                            "APP home rows sync")
+                // 首帧落定代理：等播种动作的呈现
+                // 对账行（rows sync）落定。等待口
+                // 径改判（fix_carryover_
+                // adjudicate）：对账行只在呈现行
+                // 集变化时发出、本步自身不产生变
+                // 化——旧形以本步墙钟窗为界等待，
+                // 靠的是步 2 同步播种阻塞主线程后
+                // 对账积压溢入本步窗口（0.9.89 实
+                // 测 settle 103ms 即此积压）；SD
+                // 两层增量把组装压到毫秒级后积压
+                // 排空不再可靠，且 count=0 空转时
+                // 无任何变化、旧形必假红（0.9.92
+                // run 37ce7d94 实红：步 1/2 ms=0
+                // 空转、无快照行、步窗内零对账
+                // 行）。改锚在播种动作起点（步 2
+                // 记 seedWindowStart）：自锚起的
+                // 首行对账行即落定证据；count=0
+                // 无播种动作、本格明示豁免（与步
+                // 4 行程退化豁免同式），不空等。
+                // firstFrameSettleMs 锚同步改为播
+                // 种起点——量的是播种→对账落定全
+                // 程，与旧口径意图一致、锚点前移
+                // 至动作点。
+                let count = perfCount(ctx)
+                let seedAnchor = ctx.scratch[
+                    "seedWindowStart"] as? Double
+                let settleExempt = count == 0
+                func syncLine() -> DiagEntry? {
+                    guard let seedAnchor else {
+                        return nil
                     }
-                } done: { settled in
-                    if settled,
-                       let e = ctx.windowEntries()
+                    return DiagLog.shared.today
                         .first(where: {
-                            $0.text.hasPrefix(
-                                "APP home rows sync")
-                        }) {
+                            $0.ts >= seedAnchor
+                                && $0.text.hasPrefix(
+                                    "APP home rows sync")
+                        })
+                }
+                ctx.poll(timeoutMs: 10000) {
+                    settleExempt || syncLine() != nil
+                } done: { settled in
+                    if settled, !settleExempt,
+                       let e = syncLine(),
+                       let seedAnchor {
                         ctx.measurements[
                             "firstFrameSettleMs"] =
-                            (e.ts - stepT0
-                                .timeIntervalSince1970)
-                            * 1000
+                            (e.ts - seedAnchor) * 1000
                     }
                     // 落定复读（fix_scenario_
                     // adjudicate）：rows sync 落定
@@ -6681,7 +6719,12 @@ enum BridgeScenarios {
                             pass: settled,
                             expected: "rows sync line",
                             actual: settled
-                                ? "seen" : "timeout"),
+                                ? (settleExempt
+                                    ? "exempt (count=0: "
+                                        + "no seed "
+                                        + "action)"
+                                    : "seen")
+                                : "timeout"),
                     ]
                     out.ok = settled
                         && parsed.items.count
