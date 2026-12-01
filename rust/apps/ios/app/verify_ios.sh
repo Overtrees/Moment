@@ -5390,15 +5390,21 @@ fi
 # 限本景夹具在席编辑器（与 undo 步直调
 # ed.undo() 同信任域），段外任一新增即红。
 B257G3="$(awk '/static func revokeDeleteStep/,/^enum /' "$UITEST" | grep -v '^[[:space:]]*//')"
+# 定名豁免扩围（0.9.98 组版改判）：media_content_
+# convergence 景（[207]）删块步同信任域（本景夹
+# 具在席编辑器、删块后封面派生跟随为其判读面），
+# 段内恰 1 处；总量 2→3、段外任一新增仍红。
+B257MEDIA="$(sed -n '/enum UITestScenarioMediaConvergence/,$p' "$UITEST" | grep -v '^[[:space:]]*//')"
 if ! echo "$ucode" | grep -q 'UITouch' \
    && ! echo "$ucode" | grep -q 'UIEvent(' \
    && ! echo "$ucode" | grep -q 'performSelector' \
    && ! echo "$ucode" | grep -q 'exportZip(' \
    && ! echo "$ucode" | grep -qE '\.(deletePermanent|restoreDeleted|deleteCommitted|moveBlock)\(' \
-   && [ "$(echo "$ucode" | grep -c '\.deleteBlock(')" = 2 ] \
+   && [ "$(echo "$ucode" | grep -c '\.deleteBlock(')" = 3 ] \
    && [ "$(printf '%s' "$B257G3" | grep -c '\.deleteBlock(')" = 2 ] \
+   && [ "$(printf '%s' "$B257MEDIA" | grep -c '\.deleteBlock(')" = 1 ] \
    && echo "$ucode" | grep -q '\.create()'; then
-  ok "B25-7 驱动禁区零触碰（无事件注入/私有 API，写面白名单；G3 段内 deleteBlock 定名豁免恰 2）"
+  ok "B25-7 驱动禁区零触碰（无事件注入/私有 API，写面白名单；G3 段内 deleteBlock 定名豁免恰 2 + 媒体收敛景段内恰 1）"
 else
   bad "B25-7 驱动触碰禁区"
 fi
@@ -5886,7 +5892,9 @@ fi
 # instant 随 fix_bg_apply_instant 入册
 # 16→17（0.9.88）；home_scroll_perf 随
 # fix_home_scroll_perf 入册 17→18
-# （0.9.89 合流并集）；
+# （0.9.89 合流并集）；weather_lang_
+# roundtrip 随 [204] fix_native_weather_
+# lang_coverage 入册 18→19（0.9.98 组版）；
 # 场景三件 + 量测件在 BPROTO 清单（逐名由
 # B16-3 守，本条查注册表侧）。
 regok=1
@@ -5902,12 +5910,13 @@ for s in drag_trace_review weather_settings_flow \
          snapshot_pending_window_restore \
          snapshot_deleted_rows_restore \
          safe_mode_drill ops_command_drill \
-         cache_clear_drill home_scroll_perf; do
+         cache_clear_drill home_scroll_perf \
+         weather_lang_roundtrip; do
   grep -q "\"$s\"" "$BSCEN" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 18 ]; then
-  ok "B27-2 场景注册表十八景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一；0.9.89 合流并集改判 17→18）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 19 ]; then
+  ok "B27-2 场景注册表十九景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi
@@ -16110,7 +16119,11 @@ if "existing.contains(id)" not in bf:
 if "upsertMemoJson" not in bf:
     problems.append("backfill upsert missing")
 import re
-if len(re.findall(r"set\(\s*true,\s*forKey: Self\.demoBackfillKey\)", src)) != 2:
+# 标记落点改判（0.9.98 组版）：[208] 把种子标记
+# 自 UserDefaults 迁库内 meta（与库同生共死），
+# 写点形态 set(true,forKey:) → setSeedMarker(，
+# 落点数恒 2（首灌成功 + 补入后），判据等强。
+if len(re.findall(r"setSeedMarker\(\s*Self\.demoBackfillKey", src)) != 2:
     problems.append("backfill marker writes != 2")
 if src.count("Self.backfillDemoSeeds(") != 1:
     problems.append("backfill call != 1")
@@ -18653,7 +18666,10 @@ for fn in ["static func backfillDemoSeeds",
 
 if src.count('"moment_seed_incomplete_v1"') != 1:
     problems.append("AU127-4 incomplete key != 1")
-if src.count("forKey: Self.seedIncompleteKey") != 3:
+# 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
+# meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
+# 读/写/清三触碰恒 3，判据等强。
+if src.count("Self.seedIncompleteKey, lib: lib") != 3:
     problems.append("AU127-4 incomplete key uses != 3")
 if src.count("static func backfillAllSeeds") != 1:
     problems.append("AU127-4 backfillAllSeeds def != 1")
@@ -22029,16 +22045,19 @@ def arr_seg(text, name):
 if src.count('static let guideRefreshKey = '
              '"moment_guide_refresh_v1"') != 1:
     problems.append("refresh key def != 1")
-if src.count("forKey: Self.guideRefreshKey") != 3:
+# 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
+# meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
+# 读 1 + 写 2 恒 3，判据等强。
+if src.count("Self.guideRefreshKey, lib: lib") != 3:
     problems.append("refresh key forKey != 3")
 if src.count("Self.refreshGuideSeed(lib: lib)") != 1:
     problems.append("refresh call != 1")
 load_seg = src[src.index("使用指南一次性刷新（feat_guide_refresh"):
                src.index("try self.reloadStaged(lib: lib")]
-p_gate = load_seg.find("bool(")
+p_gate = load_seg.find("seedMarker(")
 p_call = load_seg.find("refreshGuideSeed(lib: lib)")
-p_mark = load_seg.find("forKey: Self.guideRefreshKey",
-                       load_seg.find("set("))
+p_mark = load_seg.find("Self.guideRefreshKey",
+                       load_seg.find("setSeedMarker(", p_call))
 if not (0 <= p_gate < p_call < p_mark):
     problems.append("load order gate<call<mark broken")
 if 'writeBlocked("seed")' not in load_seg:
