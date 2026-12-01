@@ -49,6 +49,8 @@
     bridgeDisposers.length = 0;
     window.__mnInline = null;
     window.__mnApplyLink = null;
+    window.__mnSeedInline = null;
+    window.__mnSeedLink = null;
     window.__mnFocus = null;
     window.__mnFocusAtMount = null;
     window.__mnSetHtml = null;
@@ -1938,7 +1940,10 @@
     // + savedRange 包裹——strip 改了文本节点后选区失效，包裹
     // 经常落空；无选区时加粗/斜体更是空转。新实现：剥离前先
     // 按偏移捕获选区，剥离后按偏移差重建选区，再手工包裹元素；
-    // 无选区则插入带原版占位文「文字」的包裹，光标落其后。
+    // 无选区则插入带原版占位文（种子文，语言包键
+    // editor.inline_seed，桥装载时由 Rust 按当前语言解析
+    // 注入 window.__mnSeedInline，fix_factory_seed_
+    // i18n_2）的包裹，光标落其后。
     el.focus();
     const sel = window.getSelection();
     let range = null;
@@ -1990,10 +1995,10 @@
       try { r0.surroundContents(node); }
       catch (_) { node.appendChild(r0.extractContents()); r0.insertNode(node); }
     } else if (sel2.rangeCount) {
-      node.textContent = '文字';
+      node.textContent = window.__mnSeedInline || '';
       sel2.getRangeAt(0).insertNode(node);
     } else {
-      node.textContent = '文字';
+      node.textContent = window.__mnSeedInline || '';
       el.appendChild(node);
     }
     const r = document.createRange();
@@ -2021,8 +2026,10 @@
       document.execCommand('createLink', false, url);
     } else {
       // 无选区（斜杠审计 S8，原版口径）：插入字面 Markdown
-      // 链接 [链接文字](url)，不造以 URL 为文本的 <a>
-      document.execCommand('insertText', false, '[链接文字](' + url + ')');
+      // 链接（文本取种子文，语言包键 editor.link_seed，
+      // 桥装载时注入 window.__mnSeedLink，同 applyInline
+      // 注记），不造以 URL 为文本的 <a>
+      document.execCommand('insertText', false, '[' + (window.__mnSeedLink || '') + '](' + url + ')');
     }
     return el.innerHTML;
   };

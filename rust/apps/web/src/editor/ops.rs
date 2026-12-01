@@ -1666,16 +1666,19 @@ pub(super) fn apply_type(n: &mut Node, act: &str) {
         }
         "imgTextCard" => {
             // 原版工厂（斜杠审计 S6）：正文被固定占位文替换（不
-            // 保留用户原文），attrs 带 fileId:''
+            // 保留用户原文），attrs 带 fileId:''。占位文走语言
+            // 包键（fix_seed_placeholder_i18n，双端同改）：写入
+            // 时按当前语言解析、落盘仍为纯文本，存量文档已落
+            // 盘字面量是用户内容、不迁移不改写。
             n.node_type = Some("imgTextCard".into());
             clear_type_fields(n);
-            n.children = Some(vec![text_node("点击输入文字")]);
+            n.children = Some(vec![text_node(&crate::i18n::t("media.imgtext_seed"))]);
             set_attr(n, "fileId", json!(""));
         }
         "imageTextRow" => {
             n.node_type = Some("imageTextRow".into());
             clear_type_fields(n);
-            n.children = Some(vec![text_node("点击输入说明文字")]);
+            n.children = Some(vec![text_node(&crate::i18n::t("media.imgtext_row_seed"))]);
             set_attr(n, "fileId", json!(""));
         }
         "musicCard" => {
@@ -1848,7 +1851,9 @@ fn list_item_node(id: String, kids: Vec<Node>) -> Node {
 /// 形段落的 runs 是纯文本，剥后以单文本节点承载；未命
 /// 中源形时 runs 原样保标记）；列表逐行拆项（不抄原生
 /// 的整段塞单项，审计 F-06）；空正文沿现行占位口径
-/// （列表项/提示内容）；清字段走 clear_type_fields。
+/// （种子文走语言包键 editor.list_seed /
+/// editor.callout_seed，见下方两臂注记）；清字段走
+/// clear_type_fields。
 /// next_id 为列表项 id 工厂（生产传 gen_id、测试注入
 /// 序列——主机靶无 wasm 导入）。返回落点覆盖：仅列表
 /// 需落到含令牌的项，其余返回 None（调用方落本块
@@ -1871,7 +1876,11 @@ pub(super) fn apply_true_block_form(
         "callout" => {
             let plain = strip_md_prefixes(&cur_text);
             let kids = if plain.trim().is_empty() {
-                vec![text_node("提示内容")]
+                // 空正文种子文走语言包键（fix_factory_
+                // seed_i18n_2，同图文卡种子口径）：写入时
+                // 按当前语言解析、落盘仍为纯文本，存量
+                // 文档已落盘字面量是用户内容、不迁移。
+                vec![text_node(&crate::i18n::t("editor.callout_seed"))]
             } else if plain != cur_text {
                 vec![text_node(&plain)]
             } else {
@@ -1893,7 +1902,12 @@ pub(super) fn apply_true_block_form(
             };
             let mut items: Vec<Node> = Vec::new();
             if plain.trim().is_empty() {
-                items.push(list_item_node(next_id(), vec![text_node("列表项")]));
+                // 空正文种子文走语言包键（同 callout 臂
+                // 注记，fix_factory_seed_i18n_2）。
+                items.push(list_item_node(
+                    next_id(),
+                    vec![text_node(&crate::i18n::t("editor.list_seed"))],
+                ));
             } else {
                 for line in split_inlines_by_line(&eff) {
                     let kids = if line.is_empty() {
