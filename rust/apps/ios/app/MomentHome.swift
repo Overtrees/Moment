@@ -998,7 +998,14 @@ final class AvatarHolder: ObservableObject {
         }
         library.loadAvatar(for: id)
         if let url = library.avatarDataURL(for: id) {
-            custom = AvatarView.image(fromDataURL: url)
+            // 解码收口 MediaDecode 头像单点
+            // （feat_media_scheduling）：旧形
+            // 消费方直解全尺寸、每 holder 各
+            // 解一份、无缓存无记账——现经头
+            // 像桶解码 + 头像池（调度契约
+            // ②③）。
+            custom = MediaDecode.avatarImage(
+                fromDataURL: url)
         } else {
             custom = nil
         }
@@ -1026,17 +1033,6 @@ struct AvatarView: View {
     static let dinoCanvasScale: CGFloat = 0.8891
     static let dinoOffsetX: CGFloat = 0.0538
     static let dinoOffsetY: CGFloat = 0.2346
-
-    static func image(fromDataURL s: String) -> UIImage? {
-        guard s.hasPrefix("data:"),
-              let comma = s.firstIndex(of: ","),
-              s[..<comma].contains("base64") else { return nil }
-        let b64 = String(s[s.index(after: comma)...])
-        guard let d = Data(base64Encoded: b64) else {
-            return nil
-        }
-        return UIImage(data: d)
-    }
 
     var body: some View {
         Group {
@@ -2896,18 +2892,25 @@ struct ListView: View {
     /// 同点兼作呈现封面驻留更新（fix_create_
     /// transition_flicker）：呈现集是封面驻留
     /// 兴趣的唯一真值源，对账即集落定点——呈
-    /// 现图卡的封面 fid 集随对账呈 Media-
-    /// Decode 更新（集未变在其内空转），封面
-    /// 面此后任何重挂载恒同步直达、不押解码
-    /// 池的尽力驻留。
+    /// 现图卡的封面源键集（fid 与 URL 同列，
+    /// feat_media_scheduling）随对账呈
+    /// MediaDecode 更新（集未变在其内空
+    /// 转），封面面此后任何重挂载恒同步直
+    /// 达、不押解码池的尽力驻留。
     private func syncRowRegistry() {
         let shown = shownRows
         MediaDecode.updateHomeCoverPins(
-            fids: shown.filter { $0.isImage }
-                .compactMap {
-                    $0.memo.coverPair(
+            sources: shown.filter { $0.isImage }
+                .compactMap { row in
+                    let pair = row.memo.coverPair(
                         names: library.attachmentNames,
-                        types: library.attachmentTypes).0
+                        types: library.attachmentTypes)
+                    guard pair.0 != nil
+                            || pair.1 != nil
+                    else { return nil }
+                    return ImageSourceKey(
+                        fileId: pair.0,
+                        urlString: pair.1)
                 },
             library: library)
         let want = Set(shown.map { $0.memo.id })
