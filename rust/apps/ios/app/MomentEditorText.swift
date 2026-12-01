@@ -897,6 +897,16 @@ struct BlockTextView: UIViewRepresentable {
         }
 
         func textViewDidEndEditing(_ tv: UITextView) {
+            // 聚焦请求收口（fix_focus_request_
+            // revoke）：本块失焦即撤销指向本块的
+            // 待投递聚焦请求——请求投递成功后的
+            // 清账在异步块内，done/辞焦落在其先
+            // 时残留请求会在辞焦后更新轮被重新
+            // 投递、把本块拉回编辑（0.9.92 判读
+            // §1.3）。目标限定：焦点迁移中他块的
+            // 新请求不经此面误杀（撤销单点注）。
+            parent.editor?.revokePendingFocusRequest(
+                target: parent.block.id, via: "endEditing")
             // 字体待补重建（fix_dynamic_type_follow）：
             // 持焦期间类别变更只换了 font/typingAttr-
             // ibutes，失焦后在此整串重建补齐快照字体
