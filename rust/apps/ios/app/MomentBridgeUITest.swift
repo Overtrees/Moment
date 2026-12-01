@@ -1390,6 +1390,23 @@ final class UITestDriver {
                     + "在证据面，归真机终判。"),
                 steps: UITestScenarioSeedPlaceholder
                     .steps),
+            UITestScenarioDef(
+                name: "media_content_convergence",
+                fixture: .mediaOpen,
+                grades: grades(
+                    "feat_media_scheduling_4dim "
+                    + "头号验收例实跑锚：同 fid "
+                    + "换字节（编辑不关、块面红→"
+                    + "蓝同会话收敛 + IMG "
+                    + "invalidate 行）/换 fid 更"
+                    + "新（黄）/删块后封面派生跟"
+                    + "随（绿）/定删回收后三 fid "
+                    + "解码探针全 miss + 派生盘"
+                    + "全无，注册面 proven；手指"
+                    + "点按的物理投递不在证据"
+                    + "面，归真机终判。"),
+                steps: UITestScenarioMediaConvergence
+                    .steps),
         ]
         var d: [String: UITestScenarioDef] = [:]
         for def in defs { d[def.name] = def }
@@ -13802,6 +13819,374 @@ enum UITestScenarioSeedPlaceholder {
                 out.assertions.append(a(
                     "lang_restored", ok, origCode,
                     LangStore.shared.code))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+}
+
+// ── 场景：媒体内容收敛（feat_media_
+// scheduling_4dim）──
+/// 头号验收例实跑锚（用户 2026-12-01
+/// 17:37 定）：同一笔记内图片更新（同 fid
+/// 换字节 + 换 fid 两形）或删除后，同会话
+/// 内全部呈现面即时收敛到新真值、不靠重
+/// 进页面。失效经 MediaDecode 单一通道
+/// （IMG invalidate 行 + 广播同键重载）、
+/// 删块后封面派生跟随、定删回收后内存解
+/// 码层与派生盘零回呈——逐腿以注册面
+/// tone 与解码探针判读。夹具 .mediaOpen：
+/// 图块 ga=红 ff0000、图文卡 gb=绿
+/// 00ff00（封面派生序 = 图块先行）。
+enum UITestScenarioMediaConvergence {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func faceState(
+        _ id: String, _ instance: String,
+        _ key: String) -> String? {
+        UITestRegistry.shared.entry(
+            id: id, instance: instance)?
+            .state[key]?()
+    }
+
+    static var ga: String {
+        UITestFixtureTemplate.mediaFids[0]
+    }
+
+    static var gb: String {
+        UITestFixtureTemplate.mediaFids[1]
+    }
+
+    /// 换 fid 形的目标 fid（本景写入、随夹
+    /// 具篇定删回收）。
+    static let gd = "att-uitest-gd"
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            warmStep(),
+            updateSameFidStep(),
+            updateNewFidStep(),
+            UITestShared.closeStep(),
+            coverStep(
+                label: "cover follows new-fid "
+                    + "update",
+                fid: gd, tone: "ffff00",
+                name: "cover_newfid_yellow"),
+            UITestShared.openStep(),
+            deleteBlockStep(),
+            UITestShared.closeStep(),
+            coverStep(
+                label: "cover follows block "
+                    + "deletion",
+                fid: gb, tone: "00ff00",
+                name: "cover_after_delete_green"),
+            purgeStep(),
+        ]
+    }
+
+    /// 预热：图块面呈夹具红（基线真值）。
+    static func warmStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "warm: block face fixture red"
+        ) { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let img = ed.blocks.first(
+                    where: { $0.type == "image"
+                        && $0.fileId == ga })
+            else {
+                out.ok = false
+                out.note = "fixture image block "
+                    + "missing"
+                done(out)
+                return
+            }
+            ctx.store["mcImgId"] = img.id
+            ctx.poll(timeoutMs: 8000) {
+                UITestFixtureTemplate.toneMatches(
+                    faceState("image.block", img.id,
+                              "tone"),
+                    UITestFixtureTemplate
+                        .mediaTones[0])
+            } done: { ok in
+                out.assertions.append(a(
+                    "warm_block_red", ok,
+                    "tone="
+                    + UITestFixtureTemplate
+                        .mediaTones[0],
+                    faceState("image.block", img.id,
+                              "tone") ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 更新例·同 fid 换字节：编辑器不关不
+    /// 重开，块面 tone 须由红收敛为新字节
+    /// 的蓝；同窗 IMG invalidate 行证失效
+    /// 经单点广播（旧形态：键不变、闸门恒
+    /// skip、面永呈旧图至重进）。
+    static func updateSameFidStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "same-fid byte swap converges "
+                + "in place"
+        ) { ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store["mcImgId"]
+                    as? String,
+                  let blue = UITestFixtureTemplate
+                    .solidPNG(0, 0, 255)
+            else {
+                out.ok = false
+                out.note = "warm state missing"
+                done(out)
+                return
+            }
+            let wrote = ctx.library
+                .putAttachment(ga, blue)
+            guard wrote else {
+                out.ok = false
+                out.note = "putAttachment failed"
+                done(out)
+                return
+            }
+            ctx.poll(timeoutMs: 8000) {
+                UITestFixtureTemplate.toneMatches(
+                    faceState("image.block", imgId,
+                              "tone"),
+                    "0000ff")
+            } done: { ok in
+                let inv = ctx.windowEntries()
+                    .filter {
+                        $0.text.contains(
+                            "IMG invalidate fid="
+                            + ga)
+                    }
+                out.assertions.append(a(
+                    "samefid_tone_blue", ok,
+                    "tone=0000ff",
+                    faceState("image.block", imgId,
+                              "tone") ?? "none"))
+                out.assertions.append(a(
+                    "samefid_invalidate_logged",
+                    !inv.isEmpty,
+                    "IMG invalidate fid=" + ga,
+                    inv.first?.text ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 更新例·换 fid 形（回归锚）：选图回
+    /// 程的既有收敛路径（新 fid 键变重载）
+    /// 不因本线失效层回归——块面呈新 fid
+    /// 的黄。
+    static func updateNewFidStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "new-fid replace converges"
+        ) { ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store["mcImgId"]
+                    as? String,
+                  let yellow = UITestFixtureTemplate
+                    .solidPNG(255, 255, 0),
+                  let ed = UITestShared
+                    .seatedEditor(ctx)
+            else {
+                out.ok = false
+                out.note = "warm state missing"
+                done(out)
+                return
+            }
+            let wrote = ctx.library
+                .putAttachment(gd, yellow)
+            guard wrote else {
+                out.ok = false
+                out.note = "putAttachment gd "
+                    + "failed"
+                done(out)
+                return
+            }
+            ed.replaceImageBlockId = imgId
+            ed.replaceImage(fileId: gd)
+            ctx.poll(timeoutMs: 8000) {
+                UITestFixtureTemplate.toneMatches(
+                    faceState("image.block", imgId,
+                              "tone"),
+                    "ffff00")
+            } done: { ok in
+                out.assertions.append(a(
+                    "newfid_tone_yellow", ok,
+                    "tone=ffff00",
+                    faceState("image.block", imgId,
+                              "tone") ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 首页封面判读（两用）：回首页后把列
+    /// 表滚回顶（夹具篇恒最新、在首组），
+    /// 封面面 tone 须等于期望 fid 的色——
+    /// 封面派生跟随内容变更的证据面。
+    static func coverStep(
+        label: String, fid: String,
+        tone: String, name: String
+    ) -> UITestStep {
+        UITestStep(kind: "invoke", label: label) {
+            ctx, done in
+            var out = UITestStepOutcome()
+            if let sv = UITestScenarioCoverBucket
+                .homeScrollView() {
+                sv.setContentOffset(
+                    CGPoint(
+                        x: sv.contentOffset.x,
+                        y: -sv.adjustedContentInset
+                            .top),
+                    animated: false)
+            }
+            let instance = "cover:" + fid
+            ctx.poll(timeoutMs: 8000) {
+                UITestFixtureTemplate.toneMatches(
+                    faceState("image.item", instance,
+                              "tone"),
+                    tone)
+            } done: { ok in
+                out.assertions.append(a(
+                    name, ok,
+                    "cover tone=" + tone,
+                    faceState("image.item", instance,
+                              "tone") ?? "none"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 删除例·编辑内删块：块面注销（注册
+    /// 条目消失）——呈现面不再显示该图。
+    static func deleteBlockStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "delete image block unmounts "
+                + "face"
+        ) { ctx, done in
+            var out = UITestStepOutcome()
+            guard let imgId = ctx.store["mcImgId"]
+                    as? String,
+                  let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let blk = ed.blocks.first(
+                    where: { $0.id == imgId })
+            else {
+                out.ok = false
+                out.note = "image block missing "
+                    + "for delete"
+                done(out)
+                return
+            }
+            ed.deleteBlock(blk)
+            ctx.poll(timeoutMs: 5000) {
+                UITestRegistry.shared.entry(
+                    id: "image.block",
+                    instance: imgId) == nil
+            } done: { ok in
+                out.assertions.append(a(
+                    "block_face_unmounted", ok,
+                    "registry entry gone",
+                    ok ? "gone" : "present"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 删除例·定删回收后零回呈：夹具篇软
+    /// 删 + 定删（引擎清理同漏斗先行）后，
+    /// 三 fid 的解码探针（驻留 + 池）全
+    /// miss、派生盘文件全无——pin/池/派生
+    /// 盘任何一层不得留旧图回呈。gb 为定
+    /// 删时仍被引用的 fid（回收集必含）；
+    /// ga/gd 为换形后已无引用的孤儿 fid
+    /// （mark-sweep 集应含——若红即回收扫
+    /// 描面证据、归 [206] 对账）。
+    static func purgeStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "permanent delete purges all "
+                + "media layers"
+        ) { ctx, done in
+            var out = UITestStepOutcome()
+            let lib = ctx.library
+            if let item = lib.memos.first(
+                where: { $0.id == ctx.fixtureId }) {
+                lib.softRemove(item)
+            }
+            if lib.pendingDeletions[ctx.fixtureId]
+                != nil {
+                lib.commitPendingDeletion(
+                    id: ctx.fixtureId)
+            }
+            func probeMiss(_ fid: String) -> Bool {
+                MediaDecode.probeImage(
+                    for: ImageSourceKey(
+                        fileId: fid, urlString: nil),
+                    maxPixel: MediaDecode
+                        .blockMaxPixel) == nil
+            }
+            let bucket = Int(MediaDecode
+                .blockMaxPixel)
+            ctx.poll(timeoutMs: 8000) {
+                probeMiss(ga) && probeMiss(gb)
+                    && probeMiss(gd)
+                    && !MediaThumbStore.exists(
+                        fid: ga, bucket: bucket)
+                    && !MediaThumbStore.exists(
+                        fid: gb, bucket: bucket)
+                    && !MediaThumbStore.exists(
+                        fid: gd, bucket: bucket)
+            } done: { ok in
+                let reclaim = ctx.windowEntries()
+                    .filter {
+                        $0.text.contains(
+                            "ATTACH reclaim")
+                    }.last?.text ?? "none"
+                out.assertions.append(a(
+                    "purge_probes_miss", ok,
+                    "all probes miss + thumbs "
+                    + "gone",
+                    "ga=\(probeMiss(ga)) "
+                    + "gb=\(probeMiss(gb)) "
+                    + "gd=\(probeMiss(gd)) "
+                    + "reclaim: " + reclaim))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+}
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)

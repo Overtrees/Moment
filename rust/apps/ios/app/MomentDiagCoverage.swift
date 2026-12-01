@@ -170,6 +170,7 @@ enum DiagCoverage {
                       "IMG bg evict",
                       "IMG bgext evict",
                       "IMG thumb reconcile",
+                      "IMG invalidate",
                       "BGAPPLY", "BGFILL", "SVG"],
             readout: ["image.item#hasImage",
                       "image.item#failed",

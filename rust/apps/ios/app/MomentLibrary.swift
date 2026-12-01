@@ -2045,6 +2045,15 @@ final class Library: ObservableObject {
             var registryChanged = false
             for fid in r.ids {
                 MediaThumbStore.remove(fid: fid)
+                // 呈现真值同摘（feat_media_
+                // scheduling_4dim）：字节已被回
+                // 收、内存解码层（双池/驻留/背
+                // 景派生）不得再供该图回呈——经
+                // MediaDecode 失效单点同摘 + 广
+                // 播，已挂载面收敛到占位/无图。
+                // 回收 id 集恒为已无备忘引用的孤
+                // 儿 fid、摘除不误伤在用图。
+                MediaDecode.invalidate(fid: fid)
                 if attachmentNames.removeValue(forKey: fid) != nil {
                     registryChanged = true
                 }
@@ -2888,6 +2897,14 @@ final class Library: ObservableObject {
         // 操作记录与实况收口都以此为准。其后的计数
         // 解析与呈现重载不在成败域内（BK-1 根治）。
         importOk = true
+        // 媒体整库失效（feat_media_scheduling_
+        // 4dim）：整库已换、旧库解码产物（双池/
+        // 驻留/派生盘）整层作废 + 广播收敛，须在
+        // 呈现重载前——新库同 fid 不同字节时各面
+        // 不得呈旧库图（串图）。失效本身不入成败
+        // 域（纯内存/派生层操作、无失败面）。
+        MediaDecode.invalidateAllMedia(
+            reason: "import")
         recordOp(kind: "import", ok: true,
                  detail: pickedImportName ?? "")
         DiagLog.shared.log(.info, "导入备份 \(result)")
@@ -3026,6 +3043,12 @@ final class Library: ObservableObject {
                  detail: "bridge-snapshot")
         DiagLog.shared.log(.info,
             "BRIDGE restore import \(result)")
+        // 媒体整库失效（feat_media_scheduling_
+        // 4dim）：与导入漏斗同点——快照恢复整库
+        // 已换，旧库解码产物整层作废 + 广播收敛
+        // 后再重载呈现，新库同 fid 不串旧图。
+        MediaDecode.invalidateAllMedia(
+            reason: "restore")
         do {
             try reload(lib: lib)
         } catch {

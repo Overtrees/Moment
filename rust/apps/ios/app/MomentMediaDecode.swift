@@ -593,6 +593,14 @@ enum MediaDecode {
                       maxPixel: CGFloat?,
                       lane: Lane = .standard)
         -> UIImage? {
+        // 内容世代令牌入场捕获（feat_media_
+        // scheduling_4dim）：落存点校验——合
+        // 流等待/解码期间若该源已失效（换字
+        // 节/换库），本轮解码的是失效前读入
+        // 的旧字节，图仍回给在途调用方（其
+        // 发布另有键/串守卫），但不得回存任
+        // 何层覆新真值。
+        let token = generationToken(for: key)
         let ck = cacheKey(key, maxPixel: maxPixel)
         // 池路由影子（laneCache 单点）：池身份
         // 由 lane 显式声明（格二改判——桶值双
@@ -614,7 +622,12 @@ enum MediaDecode {
         decodeGate.unlock()
         let img = decode(data, maxPixel: maxPixel)
         decodeGate.lock()
-        if let img {
+        // 世代校验（feat_media_scheduling_
+        // 4dim）：失效后到达的旧字节解码弃存
+        // （池/驻留/派生盘三落点同守），图本
+        // 身仍回调用方（见入场令牌注释）。
+        if let img,
+           generationIsCurrent(token, for: key) {
             let cost = Int(img.size.width
                 * img.size.height
                 * img.scale * img.scale * 4)
@@ -803,6 +816,11 @@ enum MediaDecode {
     /// 装机调参依据）。
     static func bgVisual(for key: ImageSourceKey,
                          plain: UIImage) -> BgVisual {
+        // 内容世代令牌（feat_media_scheduling_
+        // 4dim）：派生耗时（模糊）期间源已失效
+        // 时弃存——旧派生不得回填覆新真值；派
+        // 生值本身仍回调用方（其串守卫另判）。
+        let token = generationToken(for: key)
         let bk = bgKey(key)
         decodeGate.lock()
         while true {
@@ -826,11 +844,13 @@ enum MediaDecode {
         let visual = BgVisual(image: shown,
                               luminance: lum)
         decodeGate.lock()
-        let cost = Int(shown.size.width
-            * shown.size.height
-            * shown.scale * shown.scale * 4)
-        bgCache.setObject(BgVisualBox(visual),
-                          forKey: bk, cost: cost)
+        if generationIsCurrent(token, for: key) {
+            let cost = Int(shown.size.width
+                * shown.size.height
+                * shown.scale * shown.scale * 4)
+            bgCache.setObject(BgVisualBox(visual),
+                              forKey: bk, cost: cost)
+        }
         decodeInFlight.remove(bk)
         decodeGate.broadcast()
         decodeGate.unlock()
@@ -918,6 +938,11 @@ enum MediaDecode {
     static func extendStrips(
         for key: ImageSourceKey,
         visual: BgVisual) -> BgExtendStrips? {
+        // 内容世代令牌（feat_media_scheduling_
+        // 4dim）：源视觉物由调用方持有——失效后
+        // 到达的调用其源已是旧派生，条带弃存
+        // （值仍回调用方、其串守卫另判）。
+        let token = generationToken(for: key)
         let ek = extKey(key)
         if let hit = extCache.object(forKey: ek) {
             return hit.strips
@@ -948,9 +973,11 @@ enum MediaDecode {
         }
         let strips = BgExtendStrips(top: finish(topCg),
                                     bottom: finish(botCg))
-        let cost = cg.width * stripH * 4 * 2
-        extCache.setObject(BgExtendBox(strips),
-                           forKey: ek, cost: cost)
+        if generationIsCurrent(token, for: key) {
+            let cost = cg.width * stripH * 4 * 2
+            extCache.setObject(BgExtendBox(strips),
+                               forKey: ek, cost: cost)
+        }
         return strips
     }
 
@@ -1004,6 +1031,175 @@ enum MediaDecode {
                        orientation: .up)
     }
 
+    // ── 失效通道与内容世代（feat_media_
+    // scheduling_4dim：调度四维保障层——实
+    // 时性/准确性/完整性/可靠性）──
+    /// 背景（用户 2026-12-01 17:36/17:37
+    /// 裁）：调度提速不得以数据四维为代价，
+    /// 且「数据已变、呈现未跟上或呈错」同类
+    /// 异常全数纳入。本节立两件一般机制（与
+    /// 调度契约六条同置、由 verify [207]
+    /// MD207 锁）：
+    /// ① 单一失效通道：一切内容真值变更只
+    ///    经本节两点广播——per-fid 的
+    ///    invalidate(fid:)（写入重写/定删回
+    ///    收）与整库的 invalidateAllMedia
+    ///    （导入/快照恢复换库）；通道内同完
+    ///    成四件事：全层摘除（双池全桶/pin/
+    ///    背景派生/延展带/派生盘）、世代推
+    ///    进、Diag 记行、通知广播。消费面不
+    ///    私自失效、不私设版本判据。
+    /// ② 内容世代：解码汇合点（image(for:)/
+    ///    diskImage/store/bgVisual/extend-
+    ///    Strips）入场捕获世代令牌、落存点
+    ///    校验——失效后到达的旧字节解码不得
+    ///    回存任何层（防「在飞旧解码覆新真
+    ///    值」的竞态串图，天气线 W-T1 世代
+    ///    守卫同型口径）；已挂载 loader 经通
+    ///    知以闸门 forceReload 同键重载收
+    ///    敛，不靠重进页面。
+    /// 键本身仍不含内容哈希（附件按 id 写、
+    /// 哈希每读必付不成比例）——真值新鲜度
+    /// 由「变更必经失效通道」的纪律 + 世代
+    /// 守卫构造保证，不变量见 [207]。
+
+    /// 内容变更广播名（userInfo["fid"] 在
+    /// 位 = 单 fid 失效、缺位 = 整库失效）：
+    /// ImageLoader 订阅落点在本文件 loader
+    /// 节，广播源恒为本节两失效点。
+    static let contentChangedNotification =
+        Notification.Name("MomentMediaContentChanged")
+
+    private static let generationLock = NSLock()
+    /// 整库世代：换库（导入/恢复）时推进，
+    /// 一次作废全部源（含 URL）的在飞旧解码
+    /// 落存资格。
+    private static var globalGeneration = 0
+    /// per-fid 世代：该 fid 每次失效推进；
+    /// 与全局世代合成令牌（任一变即旧令牌
+    /// 失效）。
+    private static var fidGenerations:
+        [String: Int] = [:]
+
+    /// 世代令牌（解码汇合点入场捕获、落存
+    /// 点校验的凭据；值类型、锁外可携）。
+    struct GenerationToken: Equatable {
+        let global: Int
+        let fid: Int
+    }
+
+    static func generationToken(
+        for key: ImageSourceKey) -> GenerationToken {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+        return GenerationToken(
+            global: globalGeneration,
+            fid: key.fileId.flatMap {
+                fidGenerations[$0]
+            } ?? 0)
+    }
+
+    private static func generationIsCurrent(
+        _ token: GenerationToken,
+        for key: ImageSourceKey) -> Bool {
+        generationToken(for: key) == token
+    }
+
+    private static func bumpFidGeneration(
+        _ fid: String) -> Int {
+        generationLock.lock()
+        defer { generationLock.unlock() }
+        let v = (fidGenerations[fid] ?? 0) + 1
+        fidGenerations[fid] = v
+        return v
+    }
+
+    /// per-fid 失效单点（失效通道之一）：该
+    /// fid 的全部解码产物同摘——共享池三桶
+    /// （全尺寸 0/块 2048/背景 4096）、封面
+    /// 池、驻留层（块/封面两桶键）、背景派
+    /// 生 + 延展带、派生盘全桶；世代推进 +
+    /// 记行 + 广播同点完成。调用方恒为既有
+    /// 漏斗：prime（同 id 重写）、定删回收
+    /// 收口（removeMemoWithReclaim 的回收
+    /// id 集——字节已被 storage 回收、呈现
+    /// 层不得再供）。旧形态 prime 只摘块桶
+    /// 一桶：全尺寸（图片页）与背景原图两桶
+    /// 残留旧解码、同 fid 换字节后两面呈旧
+    /// 图（本线门一实证缺口），在此收口。
+    static func invalidate(fid: String) {
+        let key = ImageSourceKey(fileId: fid,
+                                 urlString: nil)
+        let gen = bumpFidGeneration(fid)
+        cache.removeObject(forKey: cacheKey(
+            key, maxPixel: nil))
+        cache.removeObject(forKey: cacheKey(
+            key, maxPixel: blockMaxPixel))
+        cache.removeObject(forKey: cacheKey(
+            key, maxPixel: backgroundMaxPixel))
+        // 驻留层同摘：块/封面两桶键同摘（现
+        // 行两桶同值 2048、键串恒等，逐桶字
+        // 面摘除防定桶分叉后留洞）。
+        pinRemove(cacheKey: cacheKey(
+            key, maxPixel: blockMaxPixel))
+        pinRemove(cacheKey: cacheKey(
+            key, maxPixel: coverMaxPixel))
+        // 背景派生物同摘：旧模糊图/旧亮度不
+        // 得残留供新背景。
+        removeBgVisual(for: key)
+        // 封面池同摘：旧封面解码不得以封面
+        // 池身份继续供首页。
+        coverCache.removeObject(forKey: cacheKey(
+            key, maxPixel: coverMaxPixel))
+        MediaThumbStore.remove(fid: fid)
+        DiagLog.shared.log(.info,
+            "IMG invalidate fid=\(fid) gen=\(gen)")
+        NotificationCenter.default.post(
+            name: contentChangedNotification,
+            object: nil, userInfo: ["fid": fid])
+    }
+
+    /// 整库失效单点（失效通道之二）：导入/
+    /// 快照恢复的 validate-then-swap 成功
+    /// 点调用——旧库全部解码产物整层作废
+    /// （双池/驻留图/背景派生/延展带/头像
+    /// 池/派生盘全量），全局世代推进使在飞
+    /// 旧库解码一律不得落存，广播（无 fid =
+    /// 全源）令已挂载面同键重载向新库收
+    /// 敛。旧形态换库只重载备忘镜像、媒体
+    /// 层全留：新库同 fid 不同字节时各面直
+    /// 接呈旧库图（串图，本线门一实证缺
+    /// 口），在此收口。驻留兴趣登记与已收
+    /// 口标记保留（会话事实、属主未变）：
+    /// 只摘图——各面重载的新解码经
+    /// notePinned 自动回填，pinPending 因
+    /// 已收口恒假、面走自有异步路不悬挂。
+    static func invalidateAllMedia(
+        reason: String) {
+        generationLock.lock()
+        globalGeneration += 1
+        let gen = globalGeneration
+        fidGenerations.removeAll()
+        generationLock.unlock()
+        cache.removeAllObjects()
+        coverCache.removeAllObjects()
+        bgCache.removeAllObjects()
+        extCache.removeAllObjects()
+        avatarCache.removeAllObjects()
+        pinLock.lock()
+        pinImages.removeAll()
+        pinCostByKey.removeAll()
+        pinTotalCost = 0
+        pinLock.unlock()
+        MediaThumbStore.removeAll()
+        DiagLog.shared.log(.info,
+            "IMG invalidate all reason=\(reason) "
+            + "gen=\(gen)")
+        NotificationCenter.default.post(
+            name: contentChangedNotification,
+            object: nil, userInfo: [:])
+    }
+
     /// 选图回程预热（同上批）：附件写入成功后以
     /// 刚到手的内存字节在后台解码入块内桶——字
     /// 节本就在手边，不等呈现层再经存储读回 +
@@ -1015,32 +1211,17 @@ enum MediaDecode {
         let key = ImageSourceKey(fileId: fileId,
                                  urlString: nil)
         // 同 id 重写失效（fix_editor_image_
-        // face_refactor）：prime 是附件写入单
-        // 点（Library.putAttachment）的回程
-        // ——同 id 再次写入即内容已换，旧内存
-        // 产物与旧派生图先摘除、再按新字节预
-        // 热，防磁盘层跨进程供旧图（旧形态的
-        // 「已缓存即跳过」在同 id 换内容时同
-        // 型陈旧、并入此处收口）。新 id 时两
-        // 摘皆空转；SVG 新字节不走本管线（呈
-        // 现层自有光栅路），失效两摘仍先行。
-        cache.removeObject(forKey: cacheKey(
-            key, maxPixel: blockMaxPixel))
-        // 驻留层同摘（fix_img_skeleton_
-        // audit）：同 id 换内容后旧图不得以驻
-        // 留身份继续供面（与共享缓存同点失效）。
-        pinRemove(cacheKey: cacheKey(
-            key, maxPixel: blockMaxPixel))
-        // 背景派生物同摘（feat_bg_blur_
-        // adaptive_veil）：同 id 换内容后旧模
-        // 糊图/旧亮度不得残留供新背景。
-        removeBgVisual(for: key)
-        // 封面桶同摘（fix_cover_bucket）：同 id
-        // 换内容后旧封面解码不得以封面池驻留
-        // 身份继续供首页（与块桶同点失效）。
-        coverCache.removeObject(forKey: cacheKey(
-            key, maxPixel: coverMaxPixel))
-        MediaThumbStore.remove(fid: fileId)
+        // face_refactor 立、feat_media_
+        // scheduling_4dim 收敛）：prime 是附
+        // 件写入单点（Library.putAttachment）
+        // 的回程——同 id 再次写入即内容已
+        // 换，失效经 invalidate 单点全层同摘
+        // + 世代推进 + 广播（已挂载面同键重
+        // 载收敛），再按新字节预热。新 id 时
+        // 失效各摘皆空转；SVG 新字节不走本
+        // 管线（呈现层自有光栅路），失效仍
+        // 先行。
+        invalidate(fid: fileId)
         if isSvgData(data) { return }
         DispatchQueue.global(qos: .userInitiated)
             .async {
@@ -1264,7 +1445,14 @@ enum MediaDecode {
     static func store(_ img: UIImage,
                       for key: ImageSourceKey,
                       maxPixel: CGFloat?,
-                      lane: Lane = .standard) {
+                      lane: Lane = .standard,
+                      token: GenerationToken) {
+        // 世代校验（feat_media_scheduling_
+        // 4dim）：光栅化耗时期间源已失效则弃
+        // 存——旧字节光栅产物不得回存覆新真
+        // 值（池/驻留/派生盘三落点同守）。
+        guard generationIsCurrent(token, for: key)
+        else { return }
         let cost = Int(img.size.width
             * img.size.height
             * img.scale * img.scale * 4)
@@ -1310,9 +1498,18 @@ enum MediaDecode {
     ) -> (image: UIImage, bytes: Int, ms: Int)? {
         guard let fid = key.fileId,
               let maxPixel else { return nil }
+        // 内容世代令牌（feat_media_scheduling_
+        // 4dim）：读盘期间源已失效（派生盘已
+        // 被失效通道摘除、本读得的是摘除前开
+        // 始的旧派生）则整读作废回 nil——调用
+        // 方落原始路读现行字节，不呈旧派生、
+        // 不回填覆新真值。
+        let token = generationToken(for: key)
         let t0 = CFAbsoluteTimeGetCurrent()
         guard let got = MediaThumbStore.read(
             fid: fid, bucket: Int(maxPixel))
+        else { return nil }
+        guard generationIsCurrent(token, for: key)
         else { return nil }
         let ms = Int((CFAbsoluteTimeGetCurrent()
             - t0) * 1000)
@@ -1846,6 +2043,22 @@ enum MediaThumbStore {
                 DiagLog.shared.log(.info,
                     "IMG thumb reconcile n=\(n)"
                     + " freed=\(freed)")
+    /// 摘除全部派生图（feat_media_scheduling_
+    /// 4dim 整库失效的派生盘腿）：换库后旧库
+    /// 派生一张不留——与内存层整清同点（
+    /// MediaDecode.invalidateAllMedia 调用）；
+    /// 异步、写队列（与 remove(fid:) 同队
+    /// 列、相对写序由队列 FIFO 保证）。
+    static func removeAll() {
+        queue.async {
+            guard let dir = dirURL else { return }
+            let names = (try? FileManager.default
+                .contentsOfDirectory(
+                    atPath: dir.path)) ?? []
+            for name in names {
+                try? FileManager.default.removeItem(
+                    at: dir.appendingPathComponent(
+                        name))
             }
         }
     }
@@ -1954,6 +2167,60 @@ final class ImageLoader: ObservableObject {
     /// 直达 = 占位零可见帧的机制键，注册面
     /// sync 键读此）。
     private(set) var syncDirect = false
+    /// 内容失效收敛（feat_media_scheduling_
+    /// 4dim，失效通道的消费端）：MediaDecode
+    /// 失效广播到达时，已挂载面凭上次 load
+    /// 的库与参数（activeMaxPixel/activeLane
+    /// 同存）同键重载收敛——同 fid 换字节/
+    /// 删图/换库后不靠重进页面。lastLibrary
+    /// 每 load 更新（skip 早退前赋值、保订
+    /// 阅侧恒有现行库可重演）。
+    private var lastLibrary: Library?
+    private var contentObserver: NSObjectProtocol?
+
+    init() {
+        contentObserver = NotificationCenter
+            .default.addObserver(
+                forName: MediaDecode
+                    .contentChangedNotification,
+                object: nil, queue: nil
+            ) { [weak self] note in
+                guard let self else { return }
+                let fid = note.userInfo?["fid"]
+                    as? String
+                let work = {
+                    guard let cur = self.gate
+                            .currentKey,
+                          cur.hasSource,
+                          let lib = self.lastLibrary
+                    else { return }
+                    // 单 fid 广播只收敛同 fid 面；
+                    // 无 fid（整库）全源收敛。
+                    if let fid, cur.fileId != fid {
+                        return
+                    }
+                    self.gate.forceReload()
+                    self.load(
+                        fileId: cur.fileId,
+                        urlString: cur.urlString,
+                        library: lib,
+                        maxPixel: self.activeMaxPixel,
+                        lane: self.activeLane)
+                }
+                if Thread.isMainThread { work() }
+                else {
+                    DispatchQueue.main.async(
+                        execute: work)
+                }
+            }
+    }
+
+    deinit {
+        if let contentObserver {
+            NotificationCenter.default
+                .removeObserver(contentObserver)
+        }
+    }
 
     func load(block: BlockState, library: Library,
               maxPixel: CGFloat? = nil) {
@@ -1986,6 +2253,9 @@ final class ImageLoader: ObservableObject {
               library: Library,
               maxPixel: CGFloat? = nil,
               lane: MediaDecode.Lane = .standard) {
+        // 失效收敛的重演凭据先行更新（skip 早
+        // 退亦然——见类头 lastLibrary 注）。
+        lastLibrary = library
         let decision = gate.offer(fileId: fileId,
                                   urlString: urlString)
         if decision == .skip { return }
@@ -2218,6 +2488,12 @@ final class ImageLoader: ObservableObject {
         }
         loadBytes = data.count
         if isSvgData(data) {
+            // 世代令牌先行捕获（feat_media_
+            // scheduling_4dim）：光栅异步耗时期
+            // 间源失效时，回存点凭令牌弃存旧产
+            // 物（store 内校验）。
+            let token = MediaDecode.generationToken(
+                for: key)
             SvgRasterizer.shared.rasterize(data: data) {
                 [weak self] img in
                 // 光栅产物回存解码缓存（fix_image_
@@ -2228,7 +2504,8 @@ final class ImageLoader: ObservableObject {
                     MediaDecode.store(
                         img, for: key,
                         maxPixel: self.activeMaxPixel,
-                        lane: self.activeLane)
+                        lane: self.activeLane,
+                        token: token)
                 }
                 self?.deliver(img, isSvg: true,
                               failNote: failNote,
