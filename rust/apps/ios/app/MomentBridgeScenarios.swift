@@ -7027,33 +7027,83 @@ enum BridgeScenarios {
                                 "HOME groups assemble")
                         }
                 }
+                // 段读法改判（fix_adjudicate_
+                // 0994_cells 格三）：① 行归因锚
+                // 动作——窗口是步级的（步首至今
+                // 全量、步首全量组装行也在窗内），
+                // 旧形以绝对计数 >=1/2/3 同步 +
+                // .last 取行，计数可被步内既有行
+                // 提前满足、段行归属靠时序偶合；
+                // 现每段动作前记基线行数、等
+                // count > 基线后取 .last。② 期
+                // 望由动作后实测状态派生——种子
+                // 模板 i%25 置顶、夹具首篇（i=
+                // 0）开局即 pinned，旧形「夹具
+                // 未置顶 + 掀向固定」的假设在任
+                // 一种子档都不成立（count=0 时
+                // 本步跳过、从未被验过）；0.9.94
+                // 真机实证：两段计数与「反向掀」
+                // （先取消置顶、再置顶）逐值吻
+                // 合（pin tap 记行 + 组装行全
+                // 窗对读，见裁定报告）。机制本
+                // 意与掀向无关：persist 只刷新
+                // 被掀篇一篇的 updatedAt，其事
+                // 实被咨询 iff 掀后它在 rest——
+                // 期望 miss = 掀后在 rest ? 1 :
+                // 0；组重建只许发生在它离开的
+                // 组与加入的组（reused >=
+                // total-2）。
+                func assembleCount() -> Int {
+                    assembleLines().count
+                }
+                func fixtureInRest() -> Bool {
+                    !(lib.memos.first(where: {
+                        $0.id == fixtureId
+                    })?.pinned ?? true)
+                }
+                func reuseInvariant(
+                    _ p: (miss: Int, reused: Int,
+                          total: Int)?
+                ) -> Bool {
+                    guard let p else { return false }
+                    return p.total < 3
+                        || p.reused >= p.total - 2
+                }
                 // 第一段：搜索改变成员集 → 组装；
                 // 事实层应全命中（本景此前的组装已
                 // 把全库事实备齐、其间无内容突变）。
+                let base1 = assembleCount()
                 lib.search("松针泉")
                 ctx.poll(timeoutMs: 10000) {
-                    assembleLines().count >= 1
+                    assembleCount() > base1
                 } done: { settled1 in
                     let line1 = assembleLines().last
                     let p1 = line1.flatMap(
                         parseAssemble)
-                    // 第二段：单篇置顶切换（产品路
-                    // persist，updatedAt 刷新）离开
-                    // rest 集 → 其原桶组与置顶组重
-                    // 建、未受影响组应整组复用；该
-                    // 篇已不在 rest，事实不被咨询。
+                    // 第二段：单篇置顶切换（产品
+                    // 路 persist，updatedAt 刷新）；
+                    // 掀向由夹具当下状态定（种子
+                    // 首篇开局 pinned、本段实为取
+                    // 消置顶亦通）——期望 miss 按
+                    // 掀后 rest 成员资格派生。
+                    let base2 = assembleCount()
                     lib.togglePin(fixture)
                     ctx.poll(timeoutMs: 10000) {
-                        assembleLines().count >= 2
+                        assembleCount() > base2
                     } done: { settled2 in
                         let line2 = assembleLines()
                             .last
                         let p2 = line2.flatMap(
                             parseAssemble)
-                        // 第三段：切回——该篇带新
-                        // updatedAt 重入 rest，事实
-                        // 恰 1 未命中（增量粒度 =
-                        // 单篇的活证）。
+                        let miss2 = fixtureInRest()
+                            ? 1 : 0
+                        // 第三段：切回——掀后状态
+                        // 与第二段恰反，期望 miss
+                        // 同式派生（切回 rest 时被
+                        // 掀篇带新 updatedAt 重入、
+                        // 事实恰 1 未命中 = 增量粒
+                        // 度单篇的活证）。
+                        let base3 = assembleCount()
                         if let cur = lib.memos.first(
                             where: {
                                 $0.id == fixtureId
@@ -7061,24 +7111,15 @@ enum BridgeScenarios {
                             lib.togglePin(cur)
                         }
                         ctx.poll(timeoutMs: 10000) {
-                            assembleLines().count >= 3
+                            assembleCount() > base3
                         } done: { settled3 in
                             let line3 = assembleLines()
                                 .last
                             let p3 = line3.flatMap(
                                 parseAssemble)
+                            let miss3 = fixtureInRest()
+                                ? 1 : 0
                             lib.search("")
-                            func reusedOK(
-                                _ p: (miss: Int,
-                                        reused: Int,
-                                        total: Int)?
-                            ) -> Bool {
-                                guard let p else {
-                                    return false
-                                }
-                                return p.total < 3
-                                    || p.reused >= 1
-                            }
                             out.assertions = [
                                 UITestAssertion(
                                     name: "regroup_facts_warm_on_membership_change",
@@ -7090,17 +7131,27 @@ enum BridgeScenarios {
                                 UITestAssertion(
                                     name: "regroup_pin_out_reuses_groups",
                                     pass: settled2
-                                        && p2?.miss == 0
-                                        && reusedOK(p2),
-                                    expected: "miss 0, reused>=1 (total>=3)",
+                                        && p2?.miss == miss2
+                                        && reuseInvariant(p2),
+                                    expected: "facts miss "
+                                        + "\(miss2) "
+                                        + "(toggled memo "
+                                        + "in rest: "
+                                        + "\(miss2 == 1)), "
+                                        + "built<=2",
                                     actual: line2
                                         ?? "no line"),
                                 UITestAssertion(
                                     name: "regroup_pin_back_facts_miss_one",
                                     pass: settled3
-                                        && p3?.miss == 1
-                                        && reusedOK(p3),
-                                    expected: "facts miss 1, reused>=1 (total>=3)",
+                                        && p3?.miss == miss3
+                                        && reuseInvariant(p3),
+                                    expected: "facts miss "
+                                        + "\(miss3) "
+                                        + "(toggled memo "
+                                        + "in rest: "
+                                        + "\(miss3 == 1)), "
+                                        + "built<=2",
                                     actual: line3
                                         ?? "no line"),
                             ]

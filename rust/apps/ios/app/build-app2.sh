@@ -5018,6 +5018,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>NSRemindersFullAccessUsageDescription</key><string>用于访问你的提醒事项</string>
   <key>NSSupportsLiveActivities</key><true/>
   <key>NSSupportsLiveActivitiesFrequentUpdates</key><true/>
+  <key>CADisableMinimumFrameDurationOnPhone</key><true/>
   <key>UIBackgroundModes</key><array><string>remote-notification</string><string>processing</string><string>fetch</string></array>
   <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.canopies.moment.bg.processing</string><string>com.canopies.moment.bg.refresh</string></array>
   <key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string><key>UIImageRespectsSafeAreaInsets</key><false/></dict>
