@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `7520986879`（2026-12-01 Web 撤销 toast 安全区批，AF `fd198c5c95`，verify_live LIVE == ARCHIVE；上一生产戳 `31d34a597a`，本行此前停在 `80fc0c1d6d` 已一并更正）。同日续批：恢复天气双 key 注入并重新部署（deployment `e5b8c326`，注入只动 index.html、戳不变；线上 index 剥注入块后与归档逐字节一致、`__APP_CONFIG__` ×1，天气实活见 `docs/reports/fix_web_weather_inject.md`）
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `1f83fdd663`（2026-12-01 Web 更新条黄框根治批：底部槽位让位，AF `2e830a9b83`，deployment `97eea371`，verify_live LIVE == ARCHIVE；staging 注入 `__APP_CONFIG__` ×1、线上 index 剥注入块后与归档逐字节一致，线上探针 probe_bottom_slot_stack ALL PASS，见 `docs/reports/fix_web_swupd_frame.md`；上一生产戳 `7520986879`）。`7520986879` 沿革：Web 撤销 toast 安全区批（AF `fd198c5c95`）+ 同日续批恢复天气双 key 注入（deployment `e5b8c326`，注入只动 index.html、戳不变，天气实活见 `docs/reports/fix_web_weather_inject.md`）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
