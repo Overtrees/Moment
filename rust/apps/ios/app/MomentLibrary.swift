@@ -1237,7 +1237,17 @@ final class Library: ObservableObject {
                     self.timing = "启动中 · 已开库，读数据…"
                 }
                 let memoCount = try lib.memoCount()
-                if memoCount == 0 {
+                // 种子标记收编（fix_demo_backfill_
+                // after_import）：旧设备标记过户进库
+                // 内 meta，判定自此只认库内（与库同生
+                // 共死）；写阻断时跳过、判定走
+                // seedMarker 的 meta??旧标记兜底读。
+                if !self.writeBlocked("seed") {
+                    Self.adoptSeedMarkers(lib: lib)
+                }
+                if memoCount == 0
+                    && !Self.seedMarker(
+                        Self.demoBackfillKey, lib: lib) {
                     // 种子写入是写面（S4 拒写清单）：
                     // 只读态本函数已被入口守卫拦下，
                     // 此处再经 writeBlocked 双保险。
@@ -1277,27 +1287,25 @@ final class Library: ObservableObject {
                             }
                         }
                         if seedFailures == 0 {
-                            UserDefaults.standard.set(
-                                true,
-                                forKey: Self.demoBackfillKey)
+                            Self.setSeedMarker(
+                                Self.demoBackfillKey, lib: lib)
                             // 指南自首灌即现行版：刷新
                             // 标记同落，存量刷新支永不
                             // 触及本库（feat_guide_
                             // refresh）。
-                            UserDefaults.standard.set(
-                                true,
-                                forKey: Self.guideRefreshKey)
+                            Self.setSeedMarker(
+                                Self.guideRefreshKey, lib: lib)
                         } else {
-                            UserDefaults.standard.set(
-                                true,
-                                forKey: Self.seedIncompleteKey)
+                            Self.setSeedMarker(
+                                Self.seedIncompleteKey, lib: lib)
                             DiagLog.shared.log(.error,
                                 "SEED first fill incomplete"
                                 + " failures=\(seedFailures)")
                         }
                     }
-                } else if !UserDefaults.standard.bool(
-                    forKey: Self.demoBackfillKey) {
+                } else if memoCount > 0
+                    && !Self.seedMarker(
+                        Self.demoBackfillKey, lib: lib) {
                     // 原版示例 5 条一次性守卫补入：存
                     // 量库（旧种子库只有 guide/welcome
                     // 等）按 id 缺失才插；标记在补入完
@@ -1306,8 +1314,8 @@ final class Library: ObservableObject {
                     // 全量修复支：基础种子同纳入按 id
                     // 补齐，补齐后清旗（E-6）。
                     if !self.writeBlocked("seed") {
-                        if UserDefaults.standard.bool(
-                            forKey: Self.seedIncompleteKey) {
+                        if Self.seedMarker(
+                            Self.seedIncompleteKey, lib: lib) {
                             let inserted =
                                 try Self.backfillAllSeeds(
                                     lib: lib, now: Date())
@@ -1316,8 +1324,8 @@ final class Library: ObservableObject {
                                     "SEED repair inserted="
                                     + "\(inserted)")
                             }
-                            UserDefaults.standard.removeObject(
-                                forKey: Self.seedIncompleteKey)
+                            Self.clearSeedMarker(
+                                Self.seedIncompleteKey, lib: lib)
                         } else {
                             let inserted =
                                 try Self.backfillDemoSeeds(
@@ -1328,8 +1336,8 @@ final class Library: ObservableObject {
                                     + "\(inserted)")
                             }
                         }
-                        UserDefaults.standard.set(
-                            true, forKey: Self.demoBackfillKey)
+                        Self.setSeedMarker(
+                            Self.demoBackfillKey, lib: lib)
                     }
                 }
                 // 使用指南一次性刷新（feat_guide_refresh，
@@ -1340,13 +1348,13 @@ final class Library: ObservableObject {
                 // 版，改过/已删一律不碰；失败只记 Diag、不
                 // 落标记、不拦加载。
                 if memoCount > 0,
-                   !UserDefaults.standard.bool(
-                    forKey: Self.guideRefreshKey),
+                   !Self.seedMarker(
+                    Self.guideRefreshKey, lib: lib),
                    !self.writeBlocked("seed") {
                     do {
                         try Self.refreshGuideSeed(lib: lib)
-                        UserDefaults.standard.set(
-                            true, forKey: Self.guideRefreshKey)
+                        Self.setSeedMarker(
+                            Self.guideRefreshKey, lib: lib)
                     } catch {
                         DiagLog.shared.log(.error,
                             "SEED guide refresh failed:"
@@ -3792,8 +3800,17 @@ final class Library: ObservableObject {
         """,
     ]
 
-    /// 原版示例 5 条的一次性补入标记（UserDefaults，
-    /// 与 Web 侧 localStorage 同名键、各存各的）。
+    /// 原版示例 5 条的一次性补入标记。键名沿革：旧形
+    /// 态存 UserDefaults（与 Web 侧 localStorage 同
+    /// 名键、各存各的）——设备级标记与库分家，导入
+    /// 换库后与新库语义错位（导入空库冷启被首灌、
+    /// 旧库欠账旗漏进导入库等）。现行居所 = 库内
+    /// meta（同名键，经 FFI getMeta/setMeta），与库
+    /// 同生共死、随导入 swap 同事务收口（storage
+    /// swap_library）；UserDefaults 同名键仅作收编
+    /// 来源（adoptSeedMarkers 过户后退役）。判定单
+    /// 点 = seedMarker(_:lib:)（fix_demo_backfill_
+    /// after_import）。
     static let demoBackfillKey = "moment_seed_demo_backfill_v1"
 
     /// 首灌未竟旗（audit_full_20261129 E-6）：空库
@@ -3802,8 +3819,70 @@ final class Library: ObservableObject {
     /// welcome）；与 demoBackfillKey 分工——标记表
     /// 「补入已收口」，此旗表「首灌欠账未清」。用户
     /// 删篇不复活的口径不变：修复支只在本旗在位时
-    /// 触及基础种子，旗在补齐后即清。
+    /// 触及基础种子，旗在补齐后即清。居所同 demo
+    /// BackfillKey（库内 meta，旧 UserDefaults 键收
+    /// 编过户）。
     static let seedIncompleteKey = "moment_seed_incomplete_v1"
+
+    /// 种子标记判定（库内 meta 为准）：meta 在位即
+    /// 按其值判；meta 缺失时回退读旧 UserDefaults
+    /// 标记——收编未落前的兜底（只读句柄期 adopt 写
+    /// 不进时，判定仍以旧标记为准、不误补不误灌）。
+    static func seedMarker(
+        _ key: String, lib: MomentLibrary
+    ) -> Bool {
+        if let v = (try? lib.getMeta(key: key)) ?? nil {
+            return v == "1"
+        }
+        return UserDefaults.standard.bool(forKey: key)
+    }
+
+    /// 旧设备标记收编：库内 meta 缺失而 UserDefaults
+    /// 标记在位 → 把结论写进本库 meta 并退役旧键。
+    /// 三键逐个过；写入失败即停（下次启动重试，已迁
+    /// 的键 meta 在位、不重复）。只在可写态调用
+    /// （load 在写阻断时跳过、判定走 seedMarker 兜
+    /// 底读）。
+    static func adoptSeedMarkers(lib: MomentLibrary) {
+        for key in [demoBackfillKey, seedIncompleteKey,
+                    guideRefreshKey] {
+            let inMeta = (try? lib.getMeta(key: key)) ?? nil
+            if inMeta != nil { continue }
+            guard UserDefaults.standard.bool(forKey: key)
+            else { continue }
+            do {
+                try lib.setMeta(key: key, value: "1")
+                UserDefaults.standard.removeObject(
+                    forKey: key)
+            } catch {
+                DiagLog.shared.log(.error,
+                    "SEED marker adopt failed: \(error)")
+                return
+            }
+        }
+    }
+
+    /// 落库内种子标记（收编后旧键若仍在位一并退役）。
+    static func setSeedMarker(
+        _ key: String, lib: MomentLibrary
+    ) {
+        try? lib.setMeta(key: key, value: "1")
+        if UserDefaults.standard.object(forKey: key)
+            != nil {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    /// 清库内种子标记（欠账旗专用；旧键同清）。
+    static func clearSeedMarker(
+        _ key: String, lib: MomentLibrary
+    ) {
+        try? lib.removeMeta(key: key)
+        if UserDefaults.standard.object(forKey: key)
+            != nil {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
 
     /// 基础种子（guide/welcome）的 id 集：自种子
     /// JSON 本体解析，与 seedMemos 同源、防两处手
@@ -3999,6 +4078,9 @@ final class Library: ObservableObject {
     /// 使用指南刷新一次性标记（feat_guide_refresh）：
     /// 在 = 本库指南刷新已收口（首灌自带现行版同落、
     /// 存量刷新执行后落；失败不落、下次启动重试）。
+    /// 居所同 demoBackfillKey（库内 meta，旧
+    /// UserDefaults 键收编过户；fix_demo_backfill_
+    /// after_import）。
     static let guideRefreshKey = "moment_guide_refresh_v1"
 
     // GUIDE-REFRESH-PURE-BEGIN（verify [161] GR161-1

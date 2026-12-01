@@ -24,7 +24,7 @@ fn memo(id: &str, text: &str, updated: &str) -> Memo {
 }
 
 fn backup(memos: Vec<Memo>) -> BackupFile {
-    BackupFile { version: 2, exported_at: None, memos, avatars: None }
+    BackupFile { version: 2, exported_at: None, memos, avatars: None, seed_demo_backfilled: false }
 }
 
 #[test]

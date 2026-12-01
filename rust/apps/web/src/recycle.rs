@@ -840,6 +840,7 @@ mod tests {
             exported_at: None,
             memos: vec![live, pending],
             avatars: None,
+            seed_demo_backfilled: false,
         };
         assert_eq!(
             orphan_attachment_ids(&remaining, &stored),
