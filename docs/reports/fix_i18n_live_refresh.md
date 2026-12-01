@@ -77,3 +77,13 @@
 2. **场景**：`settings_surface_roundtrip` 全绿含新步 languageLiveRefreshStep（七槽两跳 + 首页组头 + 手势首行 + FontHub 三读不漂移）。
 3. **系统跟随目检**：系统开「粗体文本」下切语言来回，目检字重两档不丢、不串；FontFactory 派生行对账（Diag 中 legibility 派生与场景 fontLegibility 回读一致）。
 4. 抽查其余新补观察面各一处：编辑页头（EditorHeaderView）、桥设置页、救援看门狗条，在语言切换后即时跟随。
+
+## 追记 · DC181 诊断覆盖清单补登（0.9.97 tree 冒烟抓出）
+
+- **缺口成因**：本线为语言切换场景步新增 UITest 判读面 `settings.textsize`（MomentTextSize.swift 的 UITestAnchor 新面）时，漏同步登记诊断覆盖清单真值源 `MomentDiagCoverage.swift`。本机 verify 在 [116] 汇总门处提前收口、[181] 组本地不可达（既有结构），全量过门按既定口径留待 0.9.97 tree 冒烟——冒烟 verify 唯一红 `DC181-2 …surface claim settings.textsize manifest x0 code yes` 按设计抓获：门禁构造本身工作如期，漏项在本线登记环节。
+- **补登内容**（settings 模块，即 MomentTextSize.swift 所属模块，恰一条）：surfaces 加 `settings.textsize`；readout 按该面 UITestAnchor 的 state 字典原文逐键补 12 条——`expanded`、字体派生三读 `fontLegibility`/`fontCategory`/`fontOverride`、渲染探针回读槽 `title`/`value`/`systemNote`/`appNote`/`follow`/`more`/`min`/`max`。
+- **同批普查**：本线另在既有面新增两枚状态键——`settings.gestures#firstRowRendered`、`home.view#firstGroupTitleRendered`。按 DC181 认领粒度原文（面级认领恰一；readout 为「声明 ⇒ 面 state 字典实存」单向校验），新键挂已认领面不需登记，逐个对账后不补。分支 diff 实证：本线新增 UITestSurfaceEntry 仅 settings.textsize 一处，无新增探针（UITestProbes.ids 未动）。
+- **本机抽段实跑**：DC181 全组绿（DC181-1 构建接线 ✓、DC181-2 普查全过；harness 与 verify_ios.sh 内文同源抽段）。
+- **负对照**：摘除补登（git checkout 回基线版）→ DC181-2 再红、原文点名 `surface claim settings.textsize manifest x0 code yes`，与冒烟红字逐字同；恢复后文件 sha256 与补登版一致（6a661408…）、复跑全绿。
+- **真类型检**：MomentDiagCoverage.swift 以 build-app2.sh 第一遍 primary 编译块原参数（primary 换本文件、余参逐字不变）真编译，exit=0、零 error。
+- **提交**：主提交 `91ab3ca5`（补登 + 本追记），分支 fix/i18n-live-refresh。
