@@ -2941,22 +2941,25 @@ struct ListView: View {
                         fileId: pair.0,
                         urlString: pair.1)
                 }
+        MediaDecode.updateHomeCoverPins(
+            sources: coverSources,
+            library: library)
         // 对账调用记行（fix_cover_register_
         // forensics 取证面）：旧形态仅行集增减
         // 非空才记行，封面源集的每次呈报内容无
         // 账——第 6 步三版同红时无从判「签名未
         // 变（未调用）」与「调用了但集仍旧」。
         // 每次调用记一行呈报源键集（调用点 =
-        // 在位 + 签名变化两处，低频）。
+        // 在位 + 签名变化两处，低频）。记行置
+        // 呈报调用之后：呈报的正是此集、语义
+        // 不变，且不挤占 CF202 homepin_drive
+        // 的段窗口（span=900）。
         DiagLog.shared.log(.info,
             "APP home rowsync covers="
             + coverSources.map {
                 $0.fileId ?? $0.urlString ?? "-"
             }.joined(separator: ",")
             + " n=\(shown.count)")
-        MediaDecode.updateHomeCoverPins(
-            sources: coverSources,
-            library: library)
         let want = Set(shown.map { $0.memo.id })
         var added = 0
         var removed = 0
