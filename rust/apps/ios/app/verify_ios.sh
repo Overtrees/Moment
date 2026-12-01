@@ -5645,6 +5645,9 @@ fi
 # 景（EDT-68）+
 # fix_bg_transition_flash 增 bg_transition_
 # flash 景（过渡帧级判读），写于
+# feat_seed_placeholder_coverage 增 seed_
+# placeholder_roundtrip 景（种子占位文可
+# 执行覆盖），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -5684,6 +5687,7 @@ want = {
     "card_edit_chrome_gallery",
     "avatar_longpress_gate",
     "settings_surface_roundtrip",
+    "seed_placeholder_roundtrip",
     "math_render_roundtrip",
     "math_capture_probe",
     "bg_transition_flash",
@@ -25389,3 +25393,87 @@ fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202]"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200])"; else echo "FAIL"; exit 1; fi
+
+echo "[203] 种子占位文可执行覆盖全锁（feat_seed_placeholder_coverage，用户 2026-12-01 裁定六串覆盖全、消灭人工抽验格：[199]/[200] 只锁写入点经键解析（静态），「新建时实际写入值 == 当前语言包解析值」此前无可执行面、0.9.97 装机判读只能人工抽验。本组锁覆盖矩阵完整性——六串逐串必须有归属的可执行覆盖锚：图文/行内/链接四串双端（原生桥场景 seed_placeholder_roundtrip 三语真跑读回 + Web 探针 probe_seed_placeholder 五语真跑读回落盘），callout/list 两串 Web 写点由 ops.rs cargo 两测守 + 原生侧负覆盖（场景断言转换不写种子串、且原生写入面恒不经这两键解析）。缺任一格即红。组号 [203]（[201] 天气区级、[202] 新建过渡闪为同乘 0.9.98 的先行线占用））"
+SP203PROBE=../../../../tests/probe_seed_placeholder.mjs
+SP203RUNALL=../../../../tests/run_all_tests.sh
+# SP203-1 原生场景三件在位：目录注册 +
+# .seedBank 夹具 + 场景枚举本体。
+if grep -q 'name: "seed_placeholder_roundtrip"' "$UITEST" \
+   && grep -q 'case seedBank' "$UITEST" \
+   && grep -q 'enum UITestScenarioSeedPlaceholder' "$UITEST"; then
+  ok "SP203-1 原生场景 seed_placeholder_roundtrip 注册 + seedBank 夹具 + 场景枚举在位"
+else
+  bad "SP203-1 原生种子场景缺件（reg=$(grep -c 'seed_placeholder_roundtrip' "$UITEST") fixture=$(grep -c 'case seedBank' "$UITEST"))"
+fi
+# SP203-2 Web 探针在位 + run_all 登记 +
+# 探针覆盖四串 Web 写点键名。
+if [ -f "$SP203PROBE" ] \
+   && grep -q 'probe_seed_placeholder' "$SP203RUNALL" \
+   && grep -q 'media.imgtext_seed' "$SP203PROBE" \
+   && grep -q 'media.imgtext_row_seed' "$SP203PROBE" \
+   && grep -q 'editor.inline_seed' "$SP203PROBE" \
+   && grep -q 'editor.link_seed' "$SP203PROBE"; then
+  ok "SP203-2 Web 探针 probe_seed_placeholder 在位 + run_all 登记 + 四串写点覆盖"
+else
+  bad "SP203-2 Web 种子探针缺件/未登记"
+fi
+# SP203-3 callout/list 的 Web 可执行覆盖 =
+# ops.rs cargo 两测（断言写入值逐字 ==
+# zh-CN 解析值，与 FS200-4 包值锁链式闭合）。
+if grep -q 'fn true_form_callout_sets_note_and_strips_source' "$WEBOPS" \
+   && grep -q 'fn true_form_list_splits_per_line' "$WEBOPS"; then
+  ok "SP203-3 callout/list Web 覆盖 = ops.rs cargo 两测在位（true_form_callout/list）"
+else
+  bad "SP203-3 ops.rs cargo 种子两测缺失"
+fi
+# SP203-4 原生负覆盖前提：原生写入面恒不
+# 经 callout/list 两键解析（无同写点为构造
+# 事实；将来若新增写点本锁先红、矩阵重定）。
+if [ "$(grep -c 'Lang.t("editor.callout_seed")' "$EMODEL")" = 0 ] \
+   && [ "$(grep -c 'Lang.t("editor.list_seed")' "$EMODEL")" = 0 ]; then
+  ok "SP203-4 原生侧 callout/list 无写点（负覆盖前提成立）"
+else
+  bad "SP203-4 原生侧出现 callout/list 种子写点——覆盖矩阵须重定"
+fi
+# SP203-5 覆盖矩阵完整性：六串逐串归属
+# 对账（场景含六串键名 = 四正串断言 + 两串
+# 负覆盖名单；探针含四串；cargo 两测在位）。
+if python3 - "$UITEST" "$SP203PROBE" "$WEBOPS" <<'PYEOF'
+import sys
+uitest = open(sys.argv[1], encoding="utf-8").read()
+probe = open(sys.argv[2], encoding="utf-8").read()
+ops = open(sys.argv[3], encoding="utf-8").read()
+cells = {
+  "media.imgtext_seed":     ["scenario", "probe"],
+  "media.imgtext_row_seed": ["scenario", "probe"],
+  "editor.inline_seed":     ["scenario", "probe"],
+  "editor.link_seed":       ["scenario", "probe"],
+  "editor.callout_seed":    ["scenario-neg", "cargo"],
+  "editor.list_seed":       ["scenario-neg", "cargo"],
+}
+def has(kind, key):
+    if kind in ("scenario", "scenario-neg"):
+        return key in uitest
+    if kind == "probe":
+        return key in probe
+    if kind == "cargo":
+        fn = {"editor.callout_seed": "true_form_callout_sets_note_and_strips_source",
+              "editor.list_seed": "true_form_list_splits_per_line"}[key]
+        return ("fn " + fn) in ops
+    return False
+missing = [k + ":" + c for k, cs in cells.items() for c in cs if not has(c, k)]
+if missing:
+    print("SP203-5 missing cells:", ", ".join(missing))
+    sys.exit(1)
+sys.exit(0)
+PYEOF
+then
+  ok "SP203-5 六串覆盖矩阵完整（四串双端可执行 + 两串 Web cargo + 原生负覆盖）"
+else
+  bad "SP203-5 种子覆盖矩阵有缺格"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203]"; else echo "FAIL"; exit 1; fi

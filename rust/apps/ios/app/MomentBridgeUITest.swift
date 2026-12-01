@@ -558,6 +558,14 @@ enum UITestFixtureKind {
     /// 集保证）是唯一能全集直达的机制，本篇
     /// 即其判读台。
     case mediaBig
+    /// 种子占位文覆盖篇（feat_seed_placeholder_
+    /// coverage）：24 个空段落作斜杠新建的消耗
+    /// 池——每语言轮 7 段（图文卡/图文行/高亮/
+    /// 加粗/链接/callout 负覆盖/列表负覆盖），
+    /// 三轮共 21 段、余 3 段备荒；空段即用户新
+    /// 建时的真实起点形态，无预置正文可污染
+    /// 写入值判读。
+    case seedBank
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -872,6 +880,10 @@ enum UITestFixtureTemplate {
                         }]),
                 node("paragraph", text: "自检段落乙"),
             ]
+        case .seedBank:
+            nodes = (1...24).map { _ in
+                node("paragraph", text: "")
+            }
         }
         let blocks = nodes.map { BlockState(node: $0) }
         var byType: [String: String] = [:]
@@ -1354,6 +1366,29 @@ final class UITestDriver {
                     + "自填腿在用户已有自填 key 时"
                     + "跳过写入段（不毁用户 key）。"),
                 steps: UITestScenarioSettings
+                    .steps),
+            UITestScenarioDef(
+                name: "seed_placeholder_roundtrip",
+                fixture: .seedBank,
+                grades: grades(
+                    "feat_seed_placeholder_"
+                    + "coverage：六串种子占位文"
+                    + "的「新建写入值 == 当前语"
+                    + "言包解析值」可执行面——夹"
+                    + "具空段经斜杠面板具名动作"
+                    + "（moveSel/applySelected，"
+                    + "与键盘导航/回车同体）+ 链"
+                    + "接表单提交同体 applyLink "
+                    + "逐语言（zh-CN/ko-KR/en-"
+                    + "US）新建图文卡/图文行/高"
+                    + "亮/加粗/链接，落盘镜像回"
+                    + "读逐串对 Lang.t(键) proven；"
+                    + "callout/list 原生无写点走"
+                    + "负覆盖（转换保 runs/空项、"
+                    + "不写种子串）proven；逐字"
+                    + "输入/IME 与手指点按投递不"
+                    + "在证据面，归真机终判。"),
+                steps: UITestScenarioSeedPlaceholder
                     .steps),
         ]
         var d: [String: UITestScenarioDef] = [:]
@@ -13424,5 +13459,353 @@ enum UITestScenarioBgFlash {
             // 步 6：fill 形态开/关三轮帧判读。
             roundsStep(mode: "fill", rounds: 3),
         ]
+    }
+}
+
+// ── 种子占位文可执行覆盖：seed_placeholder_roundtrip ──
+// feat_seed_placeholder_coverage（用户 2026-12-01
+// 「加入覆盖全」）：种子走键两批（[199]/[200]）只锁
+// 静态面——写入点经键解析在位、字面量零残留、五包
+// 键值齐备；「新建时实际写入值 == 当前语言包解析
+// 值」此前无可执行面，0.9.97 装机判读只能人工抽验。
+// 本景补齐：夹具空段（.seedBank）经与手指相同的入
+// 口——斜杠面板具名动作 moveSel/applySelected（与
+// 键盘导航/回车执行同体）+ 链接表单提交同体
+// applyLink——逐语言（zh-CN/ko-KR/en-US）新建图
+// 文卡/图文行/行内高亮/行内加粗/链接，落盘镜像回
+// 读逐串断言 == Lang.t(键)。callout/list 两串原生
+// 无写点（斜杠转换保 runs、逐行拆项/空项），走负
+// 覆盖：空段转换后落盘正文为空、不含种子串、块形
+// 如旧。断言只回传键名与包内常量串（种子串即语言
+// 包常量），夹具正文不出桥。
+
+enum UITestScenarioSeedPlaceholder {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            roundStep("zh-CN"),
+            roundStep("ko-KR"),
+            roundStep("en-US"),
+            restoreLangStep(),
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 斜杠新建单点：喂 "/" 开会话 → 按当前行序
+    /// 命令表动态定位 act（最近使用重排不影响）→
+    /// moveSel 移选 → 断言选中 == act →
+    /// applySelected 执行（与回车同体）。返回是
+    /// 否全程成立（link 步据此决定是否续提交）。
+    static func slashCreate(
+        _ ctx: UITestRunContext, _ ed: EditorModel,
+        _ blockId: String, _ act: String,
+        _ out: inout UITestStepOutcome) -> Bool {
+        guard let block = ed.blocks.first(
+                where: { $0.id == blockId }),
+              let panel = ctx.surface(
+                "editor.slashPanel") else {
+            out.assertions.append(a(
+                "\(act)_entry", false,
+                "block + panel present",
+                "missing"))
+            return false
+        }
+        UITestShared.feedBlockText(ed, block, "/")
+        let session = ed.slashBlockId == blockId
+        out.assertions.append(a(
+            "\(act)_session", session,
+            "slash session on block",
+            ed.slashBlockId ?? "none"))
+        guard session else { return false }
+        let cmds = SlashCmds.rowCommands(
+            ed.slashQuery)
+        guard let idx = cmds.firstIndex(
+            where: { $0.act == act }) else {
+            out.assertions.append(a(
+                "\(act)_selected", false, act,
+                "not in rows"))
+            return false
+        }
+        panel.actions["moveSel"]?(
+            Double(idx - ed.slashSel))
+        let selAct = ctx.state(
+            "editor.slashPanel", "selAct") ?? "none"
+        out.assertions.append(a(
+            "\(act)_selected", selAct == act,
+            act, selAct))
+        guard selAct == act else { return false }
+        panel.actions["applySelected"]?(nil)
+        let logged = ctx.windowEntries().contains {
+            $0.text.contains("EDIT slash \(act) ")
+        }
+        out.assertions.append(a(
+            "\(act)_applied", logged,
+            "EDIT slash \(act) logged",
+            logged ? "logged" : "none"))
+        return logged
+    }
+
+    /// 镜像回读（落盘面）：persist 写库成功才同
+    /// 步内存镜像，回读镜像即回读落盘态（与
+    /// notesGet 同源，另以 editorDirty 缺席证
+    /// 编辑器与镜像已收敛）。
+    static func mirrorBlock(
+        _ ctx: UITestRunContext, _ id: String
+    ) -> BlockState? {
+        ctx.library.memos.first {
+            $0.id == ctx.fixtureId
+        }?.blocks.first { $0.id == id }
+    }
+
+    /// 本轮期望形态（语言已应用后的包解析值）。
+    static func expectations(
+        _ ids: [String]
+    ) -> [(id: String, type: String, text: String)] {
+        [
+            (ids[0], "imgTextCard",
+             Lang.t("media.imgtext_seed")),
+            (ids[1], "imageTextRow",
+             Lang.t("media.imgtext_row_seed")),
+            (ids[2], "paragraph",
+             "==\(Lang.t("editor.inline_seed"))=="),
+            (ids[3], "paragraph",
+             Lang.t("editor.inline_seed")),
+            (ids[4], "paragraph",
+             "[\(Lang.t("editor.link_seed"))]"
+                + "(https://example.com)"),
+            (ids[5], "callout", ""),
+            (ids[6], "bulleted-list", ""),
+        ]
+    }
+
+    static func roundConverged(
+        _ ctx: UITestRunContext, _ ids: [String]
+    ) -> Bool {
+        for e in expectations(ids) {
+            guard let b = mirrorBlock(ctx, e.id),
+                  b.type == e.type else {
+                return false
+            }
+            if e.type == "bulleted-list" {
+                guard b.itemStates.count == 1,
+                      b.itemStates[0].text == ""
+                else { return false }
+            } else if b.text != e.text {
+                return false
+            }
+        }
+        switch BridgeReadTools.notesGet(
+            ["id": ctx.fixtureId],
+            library: ctx.library) {
+        case .success(let p):
+            return p["editorDirty"] == nil
+        case .failure:
+            return false
+        }
+    }
+
+    static func roundStep(
+        _ code: String) -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "seed round \(code)") { ctx, done in
+            var out = UITestStepOutcome()
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let pids = ctx.store[
+                    "paragraphIds"] as? [String]
+            else {
+                out.ok = false
+                out.note = "seat/fixture missing"
+                done(out)
+                return
+            }
+            // 原语言态只在首轮捕获（收尾步恢复）。
+            if ctx.store["seedOrigCode"] == nil {
+                ctx.store["seedOrigCode"] =
+                    LangStore.shared.code
+                ctx.store["seedOrigFollow"] =
+                    LangStore.shared.followSystem
+            }
+            LangStore.shared.apply(code)
+            ctx.poll(timeoutMs: 5000) {
+                LangStore.shared.code == code
+            } done: { langOk in
+                out.assertions.append(a(
+                    "lang_applied", langOk, code,
+                    LangStore.shared.code))
+                guard langOk else {
+                    out.ok = false
+                    done(out)
+                    return
+                }
+                let cursor = ctx.store["seedCursor"]
+                    as? Int ?? 0
+                guard cursor + 7 <= pids.count else {
+                    out.ok = false
+                    out.note = "seedBank exhausted"
+                    done(out)
+                    return
+                }
+                let ids = Array(
+                    pids[cursor..<cursor + 7])
+                ctx.store["seedCursor"] = cursor + 7
+                _ = slashCreate(ctx, ed, ids[0],
+                                "imgTextCard", &out)
+                _ = slashCreate(ctx, ed, ids[1],
+                                "imageTextRow", &out)
+                _ = slashCreate(ctx, ed, ids[2],
+                                "highlight", &out)
+                _ = slashCreate(ctx, ed, ids[3],
+                                "bold", &out)
+                if slashCreate(ctx, ed, ids[4],
+                               "link", &out) {
+                    out.assertions.append(a(
+                        "link_form_open",
+                        ed.linkFormBlockId == ids[4],
+                        "form on block",
+                        ed.linkFormBlockId ?? "none"))
+                    let submitted = ed.applyLink(
+                        url: "https://example.com")
+                    out.assertions.append(a(
+                        "link_submitted", submitted,
+                        "true", "\(submitted)"))
+                }
+                _ = slashCreate(ctx, ed, ids[5],
+                                "callout", &out)
+                _ = slashCreate(ctx, ed, ids[6],
+                                "bulletList", &out)
+                ctx.poll(timeoutMs: 10000) {
+                    roundConverged(ctx, ids)
+                } done: { conv in
+                    appendReadback(ctx, ids,
+                                   converged: conv,
+                                   into: &out)
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            }
+        }
+    }
+
+    /// 落盘逐串断言：断言名 = 语言包键（负覆盖两
+    /// 串断言「不写种子串 + 形态如旧」）。
+    static func appendReadback(
+        _ ctx: UITestRunContext, _ ids: [String],
+        converged: Bool,
+        into out: inout UITestStepOutcome) {
+        out.assertions.append(a(
+            "persist_converged", converged,
+            "mirror == expectations, no editorDirty",
+            converged ? "converged" : "diverged"))
+        let keys = [
+            "media.imgtext_seed",
+            "media.imgtext_row_seed",
+            "editor.inline_seed",
+            "editor.inline_seed",
+            "editor.link_seed",
+            "editor.callout_seed",
+            "editor.list_seed",
+        ]
+        for (i, e) in expectations(ids)
+            .enumerated() {
+            let b = mirrorBlock(ctx, e.id)
+            let actualType = b?.type ?? "missing"
+            if e.type == "bulleted-list" {
+                let items = b?.itemStates ?? []
+                let itemText = items.first?.text
+                    ?? "missing"
+                let seed = Lang.t("editor.list_seed")
+                out.assertions.append(a(
+                    keys[i],
+                    actualType == "bulleted-list"
+                        && items.count == 1
+                        && itemText == ""
+                        && itemText != seed,
+                    "bulleted-list x1 empty item, "
+                        + "no seed written",
+                    "\(actualType) x\(items.count) "
+                        + "item=\(itemText)"))
+                continue
+            }
+            let actualText = b?.text ?? "missing"
+            if e.type == "callout" {
+                let seed = Lang.t(
+                    "editor.callout_seed")
+                out.assertions.append(a(
+                    keys[i],
+                    actualType == "callout"
+                        && actualText == ""
+                        && !actualText.contains(seed),
+                    "callout empty, no seed written",
+                    "\(actualType) text=\(actualText)"))
+                continue
+            }
+            var pass = actualType == e.type
+                && actualText == e.text
+            var actualDesc = "\(actualType) "
+                + "text=\(actualText)"
+            if i == 3, let b {
+                // 加粗腿：种子串须带 bold 标记落
+                // 盘（裸文本同值不算命中写点）。
+                let marked = b.runs.contains {
+                    ($0["text"] as? String)
+                        == Lang.t("editor.inline_seed")
+                        && ($0["bold"] as? Bool)
+                            == true
+                }
+                pass = pass && marked
+                actualDesc += marked
+                    ? " bold=1" : " bold=0"
+            }
+            out.assertions.append(a(
+                keys[i], pass,
+                "\(e.type) text=\(e.text)",
+                actualDesc))
+        }
+    }
+
+    /// 收尾：语言恢复原态（跟随系统/固定码），
+    /// 与语言呈现腿同恢复口径。
+    static func restoreLangStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "restore language") { ctx, done in
+            var out = UITestStepOutcome()
+            let origCode = ctx.store["seedOrigCode"]
+                as? String
+            let origFollow = ctx.store[
+                "seedOrigFollow"] as? Bool ?? false
+            guard let origCode else {
+                out.ok = false
+                out.note = "orig language not captured"
+                done(out)
+                return
+            }
+            if origFollow {
+                LangStore.shared.applyFollowSystem()
+            } else {
+                LangStore.shared.apply(origCode)
+            }
+            ctx.poll(timeoutMs: 5000) {
+                LangStore.shared.code == origCode
+            } done: { ok in
+                out.assertions.append(a(
+                    "lang_restored", ok, origCode,
+                    LangStore.shared.code))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
     }
 }
