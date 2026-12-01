@@ -222,6 +222,8 @@
   "media.gallery_multi": "複数の写真",
   "media.loading": "読み込み中…",
   "media.image_unavailable": "画像を利用できません",
+  "media.imgtext_seed": "タップしてテキストを入力",
+  "media.imgtext_row_seed": "タップして説明文を入力",
   "media.music": "音楽",
   "media.open": "タップして開く",
   "media.add_image": "タップして画像を追加",

@@ -222,6 +222,8 @@
   "media.gallery_multi": "여러 장의 사진",
   "media.loading": "로딩 중…",
   "media.image_unavailable": "이미지를 사용할 수 없음",
+  "media.imgtext_seed": "눌러서 텍스트 입력",
+  "media.imgtext_row_seed": "눌러서 설명 입력",
   "media.music": "음악",
   "media.open": "눌러서 열기",
   "media.add_image": "눌러서 이미지 추가",

@@ -222,6 +222,8 @@
   "media.gallery_multi": "多張圖片",
   "media.loading": "載入中…",
   "media.image_unavailable": "圖片不可用",
+  "media.imgtext_seed": "點擊輸入文字",
+  "media.imgtext_row_seed": "點擊輸入說明文字",
   "media.music": "音樂",
   "media.open": "點擊打開",
   "media.add_image": "點擊添加圖片",

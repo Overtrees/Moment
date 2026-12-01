@@ -222,6 +222,8 @@
   "media.gallery_multi": "多张图片",
   "media.loading": "加载中…",
   "media.image_unavailable": "图片不可用",
+  "media.imgtext_seed": "点击输入文字",
+  "media.imgtext_row_seed": "点击输入说明文字",
   "media.music": "音乐",
   "media.open": "点击打开",
   "media.add_image": "点击添加图片",

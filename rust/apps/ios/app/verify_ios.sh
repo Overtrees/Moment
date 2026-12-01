@@ -24983,5 +24983,48 @@ if printf '%s' "$AJ196S9" | grep -q 'TRANSITION id=' \
 else
   bad "AJ196-2 格二步 9 判据漂移（trans=$(printf '%s' "$AJ196S9" | grep -c 'TRANSITION id=') create=$(printf '%s' "$AJ196S9" | grep -c 'CREATE settle'))"
 fi
+echo "[199] 图文卡种子占位文走键锁（fix_seed_placeholder_i18n，用户 2026-12-01 裁定双端同改走键：图文卡/图文行斜杠建卡的种子占位文旧为双端硬编码字面量落数据——原生 MomentEditorModel 与 Web ops.rs 各一份、恒中文；改判写入时经语言包键 media.imgtext_seed / media.imgtext_row_seed 按当前语言解析（与标题回退 editor.untitled 落盘同式）、落盘仍为纯文本、双端文档形态不变，存量文档已落盘字面量是用户内容不在本锁面。组号 [199]（[197]/[198] 为先行合流的 fix_i18n_live_refresh 占用））"
+# SP199-1 字面量零残留（两端落码文件）+
+# SP199-2 双端写入点经键解析在位。
+WEBOPS=../../web/src/editor/ops.rs
+if [ "$(grep -c '点击输入文字' "$EMODEL")" = 0 ] \
+   && [ "$(grep -c '点击输入说明文字' "$EMODEL")" = 0 ] \
+   && [ "$(grep -c '点击输入文字' "$WEBOPS")" = 0 ] \
+   && [ "$(grep -c '点击输入说明文字' "$WEBOPS")" = 0 ] \
+   && grep -q 'Lang.t("media.imgtext_seed")' "$EMODEL" \
+   && grep -q 'Lang.t("media.imgtext_row_seed")' "$EMODEL" \
+   && grep -q 'i18n::t("media.imgtext_seed")' "$WEBOPS" \
+   && grep -q 'i18n::t(' "$WEBOPS" \
+   && grep -q 'media.imgtext_row_seed' "$WEBOPS"; then
+  ok "SP199-1/2 种子占位文字面量双端零残留 + 写入点经 media.imgtext_seed/media.imgtext_row_seed 解析"
+else
+  bad "SP199-1/2 种子占位文走键漂移（swift=$(grep -c '点击输入文字' "$EMODEL")/$(grep -c 'media.imgtext_seed' "$EMODEL") web=$(grep -c '点击输入文字' "$WEBOPS")/$(grep -c 'media.imgtext_seed' "$WEBOPS"))"
+fi
+# SP199-3 两新键五包齐备（键集等集的整体
+# 口径由 [9]/深检/[198] 守，本锁只钉本批
+# 两键：五包皆有、值非空、zh-CN 逐字守恒）。
+if python3 - "$LANGDIR" <<'PYEOF'
+import json, sys
+langdir = sys.argv[1]
+want = {"media.imgtext_seed": "点击输入文字",
+        "media.imgtext_row_seed": "点击输入说明文字"}
+ok = True
+for c in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    with open(f"{langdir}/{c}.json", encoding="utf-8") as f:
+        pack = json.load(f)
+    for k, zh in want.items():
+        v = pack.get(k)
+        if not isinstance(v, str) or not v.strip():
+            ok = False
+        elif c == "zh-CN" and v != zh:
+            ok = False
+sys.exit(0 if ok else 1)
+PYEOF
+then
+  ok "SP199-3 media.imgtext_seed/media.imgtext_row_seed 五包齐备（非空、zh-CN 逐字守恒）"
+else
+  bad "SP199-3 种子占位文新键五包不齐"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][199])"; else echo "FAIL"; exit 1; fi

@@ -1666,16 +1666,19 @@ pub(super) fn apply_type(n: &mut Node, act: &str) {
         }
         "imgTextCard" => {
             // 原版工厂（斜杠审计 S6）：正文被固定占位文替换（不
-            // 保留用户原文），attrs 带 fileId:''
+            // 保留用户原文），attrs 带 fileId:''。占位文走语言
+            // 包键（fix_seed_placeholder_i18n，双端同改）：写入
+            // 时按当前语言解析、落盘仍为纯文本，存量文档已落
+            // 盘字面量是用户内容、不迁移不改写。
             n.node_type = Some("imgTextCard".into());
             clear_type_fields(n);
-            n.children = Some(vec![text_node("点击输入文字")]);
+            n.children = Some(vec![text_node(&crate::i18n::t("media.imgtext_seed"))]);
             set_attr(n, "fileId", json!(""));
         }
         "imageTextRow" => {
             n.node_type = Some("imageTextRow".into());
             clear_type_fields(n);
-            n.children = Some(vec![text_node("点击输入说明文字")]);
+            n.children = Some(vec![text_node(&crate::i18n::t("media.imgtext_row_seed"))]);
             set_attr(n, "fileId", json!(""));
         }
         "musicCard" => {

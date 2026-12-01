@@ -4172,9 +4172,15 @@ final class EditorModel: ObservableObject {
             focusCaretEnd = false
         case "imgTextCard", "imageTextRow":
             // 占位文案落数据（原版口径），尾随空段承接
-            // 焦点（原子卡本身无文本面可落）。
+            // 焦点（原子卡本身无文本面可落）。文案走
+            // 语言包键（fix_seed_placeholder_i18n，
+            // 双端同改）：写入时按当前语言解析、落盘
+            // 仍为纯文本（与标题回退 editor.untitled
+            // 落盘同式），存量文档已落盘字面量是用户
+            // 内容、不迁移不改写。
             let ph = act == "imgTextCard"
-                ? "点击输入文字" : "点击输入说明文字"
+                ? Lang.t("media.imgtext_seed")
+                : Lang.t("media.imgtext_row_seed")
             b.node = ["id": b.id, "type": act, "text": ph]
             b.text = ph
             b.nodeVersion += 1
