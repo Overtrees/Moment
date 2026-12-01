@@ -9908,6 +9908,15 @@ enum UITestScenarioBigsetPin {
 // 封面探针恒不命中 cover 层、本景必红；摘
 // laneCache 路由（封面写落共享池）时探针按
 // 池身份回落 cache 层、①③ 随之红（负对照）。
+// 首跑红裁定（fix_carryover_adjudicate，
+// 0.9.92）：①③ 的判读面是视图级实现面，而
+// 旧形无任何步建立「夹具卡在视口内」这一前
+// 提（驱动不导航、卡位随用户库形态浮动）——
+// 首跑实证行集含夹具而面零注册/零加载、探
+// 针 miss。①③ 改经前提密封（编辑器/dest
+// 先收）+ 行集在位分开判读（cover_row_
+// present）+ 揭示扫掠（revealCoverFace）
+// 后再判读，判读强度不变。
 enum UITestScenarioCoverBucket {
 
     static func a(
@@ -9952,6 +9961,98 @@ enum UITestScenarioCoverBucket {
         case .cover: return "cover"
         case nil: return "miss"
         }
+    }
+
+    /// 首页承载滚动视图（与桥景 perfHomeScroll-
+    /// View / HomeScrollProbe 同选取口径：键窗
+    /// 根子树内面积最大且内容可滚者）。
+    static func homeScrollView() -> UIScrollView? {
+        let windows = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        guard let root = windows
+            .first(where: { $0.isKeyWindow })?
+            .rootViewController?.view
+            ?? windows.first?
+                .rootViewController?.view
+        else { return nil }
+        var best: UIScrollView?
+        var bestArea: CGFloat = 0
+        func walk(_ v: UIView) {
+            if let sv = v as? UIScrollView,
+               sv.contentSize.height
+                > sv.bounds.height * 1.2 {
+                let area = sv.bounds.width
+                    * sv.bounds.height
+                if area > bestArea {
+                    bestArea = area
+                    best = sv
+                }
+            }
+            for sub in v.subviews { walk(sub) }
+        }
+        walk(root)
+        return best
+    }
+
+    /// 封面面落定谓词（呈现 + 池身份同点）。
+    static func faceReady() -> Bool {
+        faceState("image.item", coverInstance,
+                  "hasImage") == "true"
+            && coverProbe() == .cover
+    }
+
+    /// 揭示扫掠（fix_carryover_adjudicate）：
+    /// 封面面是视图级实现面——夹具行在呈现行
+    /// 集内（模型级）不等于面已实现（List 只
+    /// 实现视口附近行）；本景旧形无任何步把夹
+    /// 具卡送入视口，prime 在用户库形态（置顶
+    /// 组在前/组内折叠/卡在视口外）下必假红
+    /// （0.9.92 首跑实证：行集含夹具、面零注
+    /// 册、b0 零加载行、探针 miss）。自顶起逐
+    /// 屏下扫至内容底，每位停一轮询等面落定，
+    /// 落定即停；扫尽未落定回 false——判读本
+    /// 身不放水（池/呈现真断裂照红）。
+    static func revealCoverFace(
+        _ ctx: UITestRunContext,
+        done: @escaping (Bool) -> Void
+    ) {
+        if faceReady() { done(true); return }
+        guard let sv = homeScrollView() else {
+            done(false)
+            return
+        }
+        let topY = -sv.adjustedContentInset.top
+        let maxY = max(topY,
+            sv.contentSize.height - sv.bounds.height
+                + sv.adjustedContentInset.bottom)
+        let step = max(200, sv.bounds.height * 0.9)
+        var positions: [CGFloat] = []
+        var y = topY
+        while y < maxY {
+            positions.append(y)
+            y += step
+        }
+        positions.append(maxY)
+        func attempt(_ idx: Int) {
+            if faceReady() { done(true); return }
+            guard idx < positions.count else {
+                done(faceReady())
+                return
+            }
+            sv.setContentOffset(
+                CGPoint(x: sv.contentOffset.x,
+                        y: positions[idx]),
+                animated: false)
+            ctx.poll(timeoutMs: 800) {
+                faceReady()
+            } done: { ok in
+                if ok { done(true); return }
+                attempt(idx + 1)
+            }
+        }
+        attempt(0)
     }
 
     /// 块桶探针全集在位数（洪流真实性判读，
@@ -10001,38 +10102,84 @@ enum UITestScenarioCoverBucket {
     }
 
     /// 落定相：封面面出图 + 封面探针 cover 层
-    /// 命中（解码落封面池的直接判读）。
+    /// 命中（解码落封面池的直接判读）。前提密
+    /// 封（fix_carryover_adjudicate）：驱动不
+    /// 导航、判读面在首页——编辑器在席先收、
+    /// dest 非空先关（与 home_surface_round-
+    /// trip 自密封同式）；夹具行在呈现行集内
+    /// （模型级）先单独判读（cover_row_
+    /// present），再经揭示扫掠把卡送入视口等
+    /// 面实现——行未立与面未实现从此分开定
+    /// 级，不再混成一格假红。
     static func primeStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
             label: "cover prime in cover pool") {
             ctx, done in
             var out = UITestStepOutcome()
-            ctx.poll(timeoutMs: 15000) {
-                faceState("image.item",
-                          coverInstance, "hasImage")
-                    == "true"
-                    && coverProbe() == .cover
-            } done: { ok in
-                out.assertions.append(a(
-                    "cover_face_present", ok,
-                    "cover hasImage + probe cover",
-                    "probe="
-                        + laneName(coverProbe())))
-                let tone = faceState(
-                    "image.item", coverInstance,
-                    "tone")
-                out.assertions.append(a(
-                    "cover_tone",
-                    toneNear(tone,
-                             UITestFixtureTemplate
-                                .bigTones[0]),
-                    UITestFixtureTemplate
-                        .bigTones[0],
-                    tone ?? "none"))
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
+            func proceed() {
+                if let dest = ctx.state(
+                    "home.view", "dest"),
+                   !dest.isEmpty {
+                    ctx.surface("home.view")?
+                        .actions["closeDest"]?(nil)
+                }
+                ctx.poll(timeoutMs: 5000) {
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) != nil
+                } done: { rowOk in
+                    out.assertions.append(a(
+                        "cover_row_present", rowOk,
+                        "fixture row in home rows",
+                        rowOk ? "present" : "absent"))
+                    guard rowOk else {
+                        out.assertions.append(a(
+                            "cover_face_present",
+                            false,
+                            "cover hasImage + probe "
+                                + "cover",
+                            "row absent"))
+                        out.ok = false
+                        done(out)
+                        return
+                    }
+                    revealCoverFace(ctx) { ok in
+                        out.assertions.append(a(
+                            "cover_face_present",
+                            ok && coverProbe() == .cover,
+                            "cover hasImage + probe "
+                                + "cover",
+                            "probe="
+                                + laneName(
+                                    coverProbe())))
+                        let tone = faceState(
+                            "image.item",
+                            coverInstance, "tone")
+                        out.assertions.append(a(
+                            "cover_tone",
+                            toneNear(tone,
+                                UITestFixtureTemplate
+                                    .bigTones[0]),
+                            UITestFixtureTemplate
+                                .bigTones[0],
+                            tone ?? "none"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            }
+            if EditorSeatRegistry.shared
+                .currentMemoId != nil {
+                BridgeNavigationChannel.shared
+                    .requestClose { _ in
+                        ctx.poll(timeoutMs: 5000) {
+                            EditorSeatRegistry.shared
+                                .currentMemoId == nil
+                        } done: { _ in proceed() }
+                    }
+            } else {
+                proceed()
             }
         }
     }
@@ -10083,14 +10230,15 @@ enum UITestScenarioCoverBucket {
             var out = UITestStepOutcome()
             let gone = ctx.store[
                 "coverFaceGone"] as? Bool ?? false
-            ctx.poll(timeoutMs: 10000) {
-                faceState("image.item",
-                          coverInstance, "hasImage")
-                    == "true"
-                    && coverProbe() == .cover
-            } done: { ok in
+            // 回首页相先揭示（与 prime 同口径，
+            // fix_carryover_adjudicate）：编
+            // 辑器在席期间首页滚动位置/实现集
+            // 不由本景掌控，面未实现不作呈现
+            // 判读。
+            revealCoverFace(ctx) { ok in
                 out.assertions.append(a(
-                    "cover_return_present", ok,
+                    "cover_return_present",
+                    ok && coverProbe() == .cover,
                     "cover hasImage + probe cover",
                     "probe="
                         + laneName(coverProbe())))

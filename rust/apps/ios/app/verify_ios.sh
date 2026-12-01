@@ -24615,3 +24615,42 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189])"; else echo "FAIL"; exit 1; fi
+echo "[191] 结转格首跑红裁定锁（fix_carryover_adjudicate，0.9.92 装机首跑两红定级后修场景侧、产品码零改动：① home_scroll_perf 步 3 rows_sync_settled——对账行为「呈现行集变化时才发」的事件行、本步不产生变化，旧步窗等待靠步 2 同步播种阻塞主线程后的对账积压溢入（0.9.89 settle 103ms 即积压），SD 增量组装后积压排空不再可靠、且 count=0 空转必红（run 37ce7d94 实证步 1/2 ms=0、无快照行、步内零对账行）；改锚播种动作起点（步 2 记 seedWindowStart、步 3 自锚回读 DiagLog.today、firstFrameSettleMs 锚同步前移）+ count=0 明示豁免（不空等、量测不记）。② cover_bucket_direct 步 1——判读面为视图级实现面、旧形无任何步建立「夹具卡在视口内」前提（首跑实证：行集含夹具而面零注册、b0 零加载行、探针 miss）；prime/return 改经前提密封（编辑器/dest 先收）+ cover_row_present 行集分开判读 + revealCoverFace 揭示扫掠，判读强度不变。组号本线自编 [191]（[190] 为 fix/roundtrip-adjudicate-0992 的 RA190 预留、合流定号），锁值/判据以本组为准）"
+BSCEN191="$(awk '/static func homeScrollPerfSteps/,/static func perfSeed/' "$BSCEN")"
+# CA191-1 播种锚一写一读 + settle 量测锚
+# 前移至动作点（摘写/改锚即红）。
+if [ "$(printf '%s' "$BSCEN191" | grep -c 'ctx.scratch\["seedWindowStart"\] =')" = 1 ] \
+   && [ "$(printf '%s' "$BSCEN191" | grep -c '"seedWindowStart"\] as? Double')" = 1 ] \
+   && printf '%s' "$BSCEN191" | grep -q '(e.ts - seedAnchor) \* 1000'; then
+  ok "CA191-1 播种锚一写一读 + settle 量测锚前移"
+else
+  bad "CA191-1 播种锚漂移（w=$(printf '%s' "$BSCEN191" | grep -c 'ctx.scratch\["seedWindowStart"\] =') r=$(printf '%s' "$BSCEN191" | grep -c '"seedWindowStart"\] as? Double'))"
+fi
+# CA191-2 count=0 明示豁免：豁免判定与量
+# 测守门（非豁免才记 settle）同在。
+if printf '%s' "$BSCEN191" | grep -q 'exempt (count=0: ' \
+   && printf '%s' "$BSCEN191" | grep -q 'let settleExempt = count == 0' \
+   && printf '%s' "$BSCEN191" | grep -q 'settled, !settleExempt'; then
+  ok "CA191-2 count=0 明示豁免（不空等、不冒充落定）"
+else
+  bad "CA191-2 豁免口径漂移"
+fi
+COVER191="$(awk '/^enum UITestScenarioCoverBucket/,/^enum UITestScenarioTapMatrix/' "$UITEST")"
+# CA191-3 行集分开判读 + 揭示扫掠定义与两
+# 调用点（prime/return 各一）。
+if printf '%s' "$COVER191" | grep -q 'cover_row_present' \
+   && [ "$(printf '%s' "$COVER191" | grep -c 'revealCoverFace(ctx)')" = 2 ] \
+   && printf '%s' "$COVER191" | grep -q 'static func revealCoverFace'; then
+  ok "CA191-3 封面行集判读 + 揭示扫掠（prime/return 两调用）"
+else
+  bad "CA191-3 封面前提密封漂移（reveal=$(printf '%s' "$COVER191" | grep -c 'revealCoverFace(ctx)'))"
+fi
+# CA191-4 prime 旧裸等退役：封面段内
+# 15000ms 轮询只剩洪流相一处。
+if [ "$(printf '%s' "$COVER191" | grep -c 'timeoutMs: 15000')" = 1 ]; then
+  ok "CA191-4 prime 旧裸等退役（15000 仅洪流相）"
+else
+  bad "CA191-4 裸等残留（n=$(printf '%s' "$COVER191" | grep -c 'timeoutMs: 15000'))"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][191])"; else echo "FAIL"; exit 1; fi
