@@ -17425,12 +17425,15 @@ fi
 # bin 改判：旧 undoDeletion 落点随其降为薄
 # 包装迁入核心恢复单点 restorePendingDele-
 # tion，落点总数守恒 4（0.9.81 合流对账）；
-# fix_delete_crash_0981 增 toast 呈现段耐
-# 久行落点（presentUndoToast 呈现执行点同
 # 点记行刷盘，呈现段 P3），落点 4→5。
+# 改判（fix_cover_fid_follow）：落盘落点随
+# 登记核心抽单点迁入 stagePendingDeletion
+# （用户/静默两通道共用、计数守恒）；静默
+# 内部删除通道新增其 staged 账行落点（内
+# 部删除链同享耐久口径），落点 5→6。
 if has 'func flushNow()' "$DIAG" \
-   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")" = 5 ]; then
-  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 五落点刷盘）"
+   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")" = 6 ]; then
+  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 六落点刷盘）"
 else
   bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")）"
 fi
@@ -19906,12 +19909,19 @@ fi
 # 整套退役，锚点改指变更落定的末位动作
 # presentUndoToast（toast 呈现），判据意
 # 图（提交行在变更全部落定后、死亡窗二
-# 分）不变。
+# 分）不变。改判（fix_cover_fid_follow）：
+# awk 段界（softRemove → restorePending-
+# Deletion）现跨登记核心 stagePending-
+# Deletion 与静默入口 removeSilently 两
+# 函数：用户路径两落点（核心落盘 + 提交
+# 点）逐点守恒、静默通道自带 staged 落点
+# 一，段内 flushNow 2→3；提交行相对
+# presentUndoToast 的先后判据不变。
 SD141SEG=$(awk '/func softRemove/,/func restorePendingDeletion/' MomentLibrary.swift)
 if echo "$SD141SEG" | grep -q '软删提交 id=' \
-   && [ "$(echo "$SD141SEG" | grep -c 'flushNow()')" -eq 2 ] \
+   && [ "$(echo "$SD141SEG" | grep -c 'flushNow()')" -eq 3 ] \
    && [ "$(echo "$SD141SEG" | grep -n 'presentUndoToast(id: item.id)' | cut -d: -f1)" -lt "$(echo "$SD141SEG" | grep -n '软删提交 id=' | cut -d: -f1)" ]; then
-  ok "SD141-6 软删提交点耐久行（变更落定后记行 + 同段 flushNow ×2、死亡窗二分）"
+  ok "SD141-6 软删提交点耐久行（变更落定后记行 + 段内 flushNow ×3（用户两落点 + 静默通道落点）、死亡窗二分）"
 else
   bad "SD141-6 提交点耐久行漂移"
 fi
@@ -20736,7 +20746,17 @@ else:
             or "removeMemo" in sr:
         problems.append(
             "RB151-1 softRemove must not commit")
+    # 改判（fix_cover_fid_follow）：登记动作
+    # 随登记核心抽单点迁入 stagePending-
+    # Deletion（softRemove 与静默入口共用）；
+    # 判据改指核心段登记恰在位 + softRemove
+    # 经核心落登记，单点意图（软删只登记、
+    # 登记形态逐字）不变。
+    core = seg(lib,
+               "private func stagePendingDeletion(")
     if "pendingDeletions[item.id] = (it, now)" \
+            not in core \
+            or "stagePendingDeletion(item)" \
             not in sr:
         problems.append(
             "RB151-1 softRemove registration missing")
@@ -25867,7 +25887,13 @@ for marker in ["enum OrphanSweep",
                "UITEST fixture sweep",
                "BridgeScenarioJournal.load()",
                "awaiting_manual_reopen",
-               "softRemove(item)",
+               # 改判（fix_cover_fid_follow）：夹具扫
+               # 删除入口由用户软删通道改走静默内部
+               # 入口 removeSilently（与 softRemove
+               # 共享登记核心、后接同一定删漏斗——
+               # 本组判据的漏斗意图不变，commit 标
+               # 记下行同守）。
+               "removeSilently(item)",
                "commitPendingDeletion(id: item.id)",
                "MediaThumbStore.remove(fid: fid)",
                "attachmentNames[fid] = nil",
