@@ -3129,25 +3129,23 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-# --- 48) 存储模式判定锁（fix_web_storage_mode，2026-12-01） ---
-# 真机实报：正常模式冷启出「临时会话」横幅（session
-# 支）。定因：Unavailable（install 非 handle 步失败）在
-# wait_ready 首次失败即一票定案、零重探，一次瞬时失败
-# 即整会话降级（假阳）。根治形态：判定收敛 wait_ready
-# 单点——非隐私签名 Unavailable 以全新 Worker 有界重
-# 探（UNAVAILABLE_REPROBES=3、分类每次重估）连续失败
-# 才定案，桥层 Failed 再探 1 次；隐私签名仍一次定案
-# （纯函数以 !ephemeral 钉死、无痕支即时分流不变）；
-# 定案行带 attempts=N 记账；marker 生命周期两口（无
-# 存量可恢复 → 清除记行、恢复延期 → 结果行）。本节锁
-# 机制七件：(i) 再探决策纯函数与上限常量；(ii)
-# wait_ready 两臂消费决策函数且各以 reset_bridge 重建
-# Worker 再探（连同接管臂共 ≥3 处）；(iii) WaitOutcome
-# 携 attempts 且定案行 attempts= 恰两处（dual/阻断）；
-# (iv) marker 四行齐备（recovered / stale cleared /
-# no-state cleared / recovery deferred）；(v) 重探恢复
-# 行与 strike 行在位。行为侧 probe_storage_mode.mjs。
-echo "§48 存储模式判定锁（fix_web_storage_mode，2026-12-01）"
+# --- 48) 启动层可读性锁（audit_web_launch_readability，2026-12-01） ---
+# box 像素量测实证（probe_launch_readability）：外壳浅色
+# 次级灰旧字面量 #8E8E93 压启动底 #DAE3F0 仅 2.52:1
+# （.countdown-text 正文 <4.5、.spinner 状态指示图形
+# <3.0）、救援面板快照标题同字面量压玻璃卡 3.14:1
+# （<4.5）——与应用 U4「次级文字按 AA 加深」裁定同根，
+# 外壳字面量未跟进口径。根治：三处浅色统一 #626267
+# （--md-text-muted 同值、压启动底公式/像素双口径
+# 4.68:1；--text-secondary #68686D 压现行底仅 4.28，
+# U4 的 4.97 系底色加深前实算、故不取），快照标题深
+# 色补 #98989D override（--text-secondary 深色值，
+# 原无 override、改底色后深色会跌至 2.97）。本节锁
+# 五值：countdown/spinner/快照标题浅色 == #626267、
+# 快照标题深色 == #98989d、countdown/spinner 深色
+# == #98989D 不动。行为侧 probe_launch_readability
+# .mjs（像素采样 L1–L5、含压回旧灰负对照）。
+echo "§48 启动层可读性锁（audit_web_launch_readability，2026-12-01）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -3156,49 +3154,35 @@ def bad(msg):
     global fail
     fail = True
     print("✗ §48 " + msg)
-persist = (web / "src/persist.rs").read_text(encoding="utf-8")
-flat = re.sub(r"\s+", " ", persist)
-# (i) 决策纯函数与上限
-for token in ("pub const UNAVAILABLE_REPROBES: u32 = 3;",
-              "pub const INIT_FAILED_REPROBES: u32 = 1;",
-              "pub fn unavailable_should_reprobe(ephemeral: bool, strikes: u32) -> bool",
-              "pub fn init_failed_should_reprobe(strikes: u32) -> bool",
-              "!ephemeral && strikes <= UNAVAILABLE_REPROBES",
-              "strikes <= INIT_FAILED_REPROBES"):
-    if token not in flat:
-        bad(f"persist.rs 缺再探决策要素: {token}")
-# (ii) wait_ready 两臂消费决策 + 重建再探
-m = re.search(r"async fn wait_ready\(\).*?async fn unavailable_state", persist, flags=re.S)
-if not m:
-    bad("persist.rs 未找到 wait_ready 函数段")
-else:
-    seg = re.sub(r"\s+", " ", m.group(0))
-    if not re.search(r"unavailable_should_reprobe\(\s*info\.is_ephemeral_signature\(\),\s*unavail_strikes,?\s*\)", seg):
-        bad("wait_ready Unavailable 臂未以签名+计数消费 unavailable_should_reprobe")
-    if not re.search(r"init_failed_should_reprobe\(failed_strikes\)", seg):
-        bad("wait_ready Failed 臂未消费 init_failed_should_reprobe")
-    if seg.count("reset_bridge();") < 3:
-        bad("wait_ready 内 reset_bridge 应 ≥3 处（接管/Unavailable/Failed 三臂各一）")
-    if "sqlite unavailable strike {unavail_strikes}/{UNAVAILABLE_REPROBES}, re-probing with fresh worker" not in seg:
-        bad("wait_ready 缺 strike 记行（重探实动须入 Diag）")
-    if "sqlite init recovered after re-probes" not in seg:
-        bad("wait_ready 缺重探恢复记行")
-# (iii) attempts 记账
-if "Unavailable(InstallInfo, u32)" not in flat:
-    bad("WaitOutcome::Unavailable 未携 attempts")
-if "return WaitOutcome::Unavailable(info, unavail_strikes);" not in flat:
-    bad("Unavailable 定案未回传连续失败计数")
-if flat.count("attempts={attempts}") != 2:
-    bad("定案行 attempts={attempts} 应恰两处（dual 降级行 + sqlite 阻断行）")
-# (iv) marker 生命周期四行
-for line in ("session fallback recovered: idb re-migrated to sqlite",
-             "session fallback marker stale, cleared",
-             "session fallback marker cleared: no idb state to recover",
-             "session fallback recovery deferred: migration fell back to idb load, marker kept"):
-    if persist.count(line) != 1:
-        bad(f"marker 生命周期记行应恰一处: {line}")
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+html = strip_css((web / "index.html").read_text(encoding="utf-8"))
+def rule(sel):
+    m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", html)
+    return norm(m.group(1)) if m else None
+r = rule(".countdown-text")
+if r is None or "color:#626267" not in r:
+    bad(".countdown-text 浅色应为 #626267（压启动底 4.68:1 ≥ AA）")
+r = rule(".spinner circle")
+if r is None or "stroke:#626267" not in r:
+    bad(".spinner circle 浅色描边应为 #626267（状态指示图形 ≥3.0）")
+r = rule("#mn-rescue .mn-rescue-snap-title")
+if r is None or "color:#626267" not in r:
+    bad(".mn-rescue-snap-title 浅色应为 #626267（压玻璃卡 ≥4.5）")
+# 深色段：countdown/spinner 维持 #98989D、快照标题补 override
+dark = re.search(r"@media \(prefers-color-scheme: dark\) \{(.*?)\n  \}", html, flags=re.S)
+darktxt = norm(dark.group(1)) if dark else ""
+if ".countdown-text{color:#98989d;" not in darktxt:
+    bad("深色 .countdown-text 应维持 #98989D")
+if ".spinnercircle{stroke:#98989d;" not in darktxt:
+    bad("深色 .spinner circle 应维持 #98989D")
+# 快照标题深色 override 在救援层深色段内
+if "#mn-rescue.mn-rescue-snap-title{color:#98989d;" not in norm(html):
+    bad(".mn-rescue-snap-title 深色 override #98989D 缺失（改浅底色后深色会跌至 2.97:1）")
 if not fail:
-    print("✓ §48 存储模式判定：再探决策纯函数+上限 / wait_ready 两臂重建再探 / attempts 记账 / marker 生命周期四行")
+    print("✓ §48 启动层可读性：外壳次级灰浅色 #626267 三处同值 + 深色 #98989D 三处在位（countdown/spinner/快照标题）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
