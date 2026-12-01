@@ -574,6 +574,18 @@ public protocol MomentLibraryProtocol : AnyObject {
     func putAttachment(id: String, data: Data, name: String) throws 
     
     /**
+     * 孤儿兜底扫（feat_orphan_reclamation）：
+     * 与 remove_memo 同一回收子程的独立入口——
+     * 不删任何备忘，只回收已失引用的附件字节/
+     * 清单条目与死篇头像条目（编辑内删块/换图
+     * 等不经定删漏斗的路径靠它收口，端侧在启
+     * 动后调度）。返回统计行与 remove_memo 同
+     * 形并尾加 avatars/avbytes/avskip 三键（死
+     * 篇头像摘除数/字节/头像面跳过旗）。
+     */
+    func reclaimOrphans() throws  -> String
+    
+    /**
      * 删除一篇备忘（定删唯一漏斗）：storage 在同
      * 一事务内删行并回收孤儿附件（fix_orphan_
      * attachment_gc）。返回回收统计行（import 统
@@ -819,6 +831,23 @@ open func putAttachment(id: String, data: Data, name: String)throws  {try rustCa
         FfiConverterString.lower(name),$0
     )
 }
+}
+    
+    /**
+     * 孤儿兜底扫（feat_orphan_reclamation）：
+     * 与 remove_memo 同一回收子程的独立入口——
+     * 不删任何备忘，只回收已失引用的附件字节/
+     * 清单条目与死篇头像条目（编辑内删块/换图
+     * 等不经定删漏斗的路径靠它收口，端侧在启
+     * 动后调度）。返回统计行与 remove_memo 同
+     * 形并尾加 avatars/avbytes/avskip 三键（死
+     * 篇头像摘除数/字节/头像面跳过旗）。
+     */
+open func reclaimOrphans()throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_reclaim_orphans(self.uniffiClonePointer(),$0
+    )
+})
 }
     
     /**
@@ -1129,6 +1158,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment() != 48503) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_reclaim_orphans() != 16230) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo() != 26537) {

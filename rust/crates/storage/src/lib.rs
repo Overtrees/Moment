@@ -215,11 +215,24 @@ pub struct SyncStats {
 /// 本次零回收、删除本身照常落定，孤儿留待下次定
 /// 删再扫——宁可不回收，不许在判据不全时误删，
 /// 更不许字节与名册只改一面。
+/// avatars/avatars_skipped（feat_orphan_
+/// reclamation 扩）：同一回收子程顺带摘除的死篇
+/// 头像条目数与其实值字节数（avatars_json 以备
+/// 忘 id 为键，持引篇行已不存在即死条目——定删
+/// 篇的头像旧形态永久滞留 meta，data URL 单条
+/// 可达数百 KB，同属垃圾堆）。avatars_json 存
+/// 量不可解析为对象时头像面单独跳过
+/// （avatars_skipped=true、条目原样保留），附件
+/// 面不受影响——头像判据不全只冻结头像面，不
+/// 连坐已双读确证的附件面。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ReclaimStats {
     pub ids: Vec<String>,
     pub bytes: u64,
     pub skipped: bool,
+    pub avatars: usize,
+    pub avatar_bytes: u64,
+    pub avatars_skipped: bool,
 }
 
 const SCHEMA: &str = "
@@ -988,28 +1001,45 @@ impl Store {
         Ok(stats)
     }
 
-    /// 孤儿附件回收（remove_memo 同事务内执行）：
-    /// 全库扫描口径——不只看刚删篇的附件，历史存
-    /// 量孤儿（旧版本定删从不回收、导入带入的未引
-    /// 用附件）随任一次定删一并清掉。
+    /// 孤儿回收子程（remove_memo 同事务快路与
+    /// reclaim_orphans 独立兜底扫的唯一实现——
+    /// 两路同归此点，不许各写一份）：全库扫描口
+    /// 径——不只看刚删篇的附件，历史存量孤儿
+    /// （旧版本定删从不回收、导入带入的未引用附
+    /// 件、编辑内删块/换图滞留的失引字节）一并
+    /// 清掉；死篇头像条目（avatars_json 键不在
+    /// 存续篇集内）同程摘除。
     /// 判据：附件 id（attachments 字节行 ∪
     /// manifest 清单条目）被任一**存续行**（含待
     /// 删行——撤销窗内可恢复，引用照常保留）经
     /// core 普查单点（attachment_refs_in_memo_
     /// json）引用即保留；零引用才同摘字节行与清
     /// 单条目（两面同事务，不许只改一面）。
-    /// 失败口径：任一行 JSON 不可解析或清单不可
-    /// 宽容解析 → skipped 零回收（判据不全时误删
-    /// 的代价是活数据丢失，不回收的代价仅为字节
-    /// 滞留待下次定删）；回收写本身失败则 Err 上
-    /// 抛、整事务回滚（删除随之失败、由调用方既
-    /// 有的保留登记/重 arm 自愈路收口），绝不留
-    /// 半回收态。
+    /// 防误伤构造（feat_orphan_reclamation）：
+    /// 引用扫描同事务内**双读**——同一扫描闭包
+    /// 独立跑两遍，（引用集，存续集）须逐值一
+    /// 致才动刀；任一遍未成（坏行）或两遍不一
+    /// 致 → skipped 零回收（判据不全/不稳时误
+    /// 删的代价是活数据丢失，不回收的代价仅为
+    /// 字节滞留待下次）。
+    /// 失败口径：清单不可宽容解析 → skipped 零
+    /// 回收；avatars_json 不可解析为对象 → 仅头
+    /// 像面跳过（avatars_skipped）；回收写本身
+    /// 失败则 Err 上抛、整事务回滚（删除随之失
+    /// 败、由调用方既有的保留登记/重 arm 自愈路
+    /// 收口），绝不留半回收态。
     fn reclaim_orphans_tx(conn: &Connection) -> Result<ReclaimStats> {
-        // 1) 引用扫描（删后全库逐行）。
-        let mut referenced: std::collections::BTreeSet<String> =
-            std::collections::BTreeSet::new();
-        {
+        // 1) 引用扫描（删后全库逐行）：附件引用
+        //    集与存续篇 id 集同遍产出；坏行回
+        //    None（判据未成）。
+        let scan = |conn: &Connection| -> Result<
+            Option<(
+                std::collections::BTreeSet<String>,
+                std::collections::BTreeSet<String>,
+            )>,
+        > {
+            let mut referenced: std::collections::BTreeSet<String> =
+                std::collections::BTreeSet::new();
             let mut stmt =
                 conn.prepare("SELECT memo_json FROM memos")?;
             let rows = stmt
@@ -1019,12 +1049,7 @@ impl Store {
                 let value: serde_json::Value =
                     match serde_json::from_str(&raw) {
                         Ok(v) => v,
-                        Err(_) => {
-                            return Ok(ReclaimStats {
-                                skipped: true,
-                                ..Default::default()
-                            });
-                        }
+                        Err(_) => return Ok(None),
                     };
                 referenced.extend(
                     moment_core::attachment_refs_in_memo_json(
@@ -1032,7 +1057,29 @@ impl Store {
                     ),
                 );
             }
-        }
+            let mut live_ids: std::collections::BTreeSet<String> =
+                std::collections::BTreeSet::new();
+            let mut stmt =
+                conn.prepare("SELECT id_text FROM memos")?;
+            let rows = stmt
+                .query_map([], |r| r.get::<_, String>(0))?;
+            for row in rows {
+                live_ids.insert(row?);
+            }
+            Ok(Some((referenced, live_ids)))
+        };
+        // 双读对账：两遍逐值一致才动刀。
+        let pass_a = scan(conn)?;
+        let pass_b = scan(conn)?;
+        let (referenced, live_ids) = match (pass_a, pass_b) {
+            (Some(a), Some(b)) if a == b => a,
+            _ => {
+                return Ok(ReclaimStats {
+                    skipped: true,
+                    ..Default::default()
+                });
+            }
+        };
         // 2) 清单读出：无存量视为空清单；有存量而
         //    不可宽容解析 → skipped（名册形态不明
         //    时动字节必与名册打架）。
@@ -1079,9 +1126,6 @@ impl Store {
             .into_iter()
             .collect();
         orphans.sort();
-        if orphans.is_empty() {
-            return Ok(ReclaimStats::default());
-        }
         // 5) 两面同摘：字节行逐个删、清单条目逐个
         //    摘除后整表回写（同事务）。
         let mut bytes: u64 = 0;
@@ -1105,11 +1149,91 @@ impl Store {
                 params![serde_json::to_string(&manifest)?],
             )?;
         }
+        // 6) 死篇头像条目摘除（feat_orphan_
+        //    reclamation）：avatars_json 以备忘
+        //    id 为键——持引篇行已不存在的条目是
+        //    记录级孤儿（旧形态定删从不摘、永久
+        //    滞留）。判据与附件面同源（双读确证
+        //    的存续集）；存量不可解析为对象 →
+        //    头像面单独跳过、原样保留（avatars_
+        //    skipped），不连坐附件面。空映射回
+        //    落 "null"（set_avatar 的缺省表示）。
+        let mut avatars: usize = 0;
+        let mut avatar_bytes: u64 = 0;
+        let mut avatars_skipped = false;
+        let avatars_raw: Option<String> = conn
+            .query_row(
+                "SELECT value FROM meta \
+                 WHERE key = 'avatars_json'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(raw) = &avatars_raw {
+            match serde_json::from_str::<serde_json::Value>(raw) {
+                Ok(serde_json::Value::Object(mut map)) => {
+                    let dead_keys: Vec<String> = map
+                        .keys()
+                        .filter(|k| !live_ids.contains(*k))
+                        .cloned()
+                        .collect();
+                    if !dead_keys.is_empty() {
+                        for k in &dead_keys {
+                            if let Some(v) = map.remove(k) {
+                                avatars += 1;
+                                avatar_bytes +=
+                                    serde_json::to_string(&v)
+                                        .map(|s| s.len() as u64)
+                                        .unwrap_or(0);
+                            }
+                        }
+                        let json = if map.is_empty() {
+                            "null".to_string()
+                        } else {
+                            serde_json::to_string(
+                                &serde_json::Value::Object(map),
+                            )?
+                        };
+                        conn.execute(
+                            "INSERT OR REPLACE INTO meta \
+                             (key, value) \
+                             VALUES ('avatars_json', ?1)",
+                            params![json],
+                        )?;
+                    }
+                }
+                // "null" 是缺省表示（无条目），
+                // 非对象/不可解析一律判据不全。
+                Ok(serde_json::Value::Null) => {}
+                _ => avatars_skipped = true,
+            }
+        }
         Ok(ReclaimStats {
             ids: orphans,
             bytes,
             skipped: false,
+            avatars,
+            avatar_bytes,
+            avatars_skipped,
         })
+    }
+
+    /// 孤儿兜底扫（feat_orphan_reclamation）：
+    /// 不删任何备忘，只回收已失引用的附件字节/
+    /// 清单条目与死篇头像条目——回收子程与
+    /// remove_memo 同事务快路共用同一实现
+    /// （reclaim_orphans_tx），触发面独立：编
+    /// 辑内删块/删图/换图、画廊删项等只改备忘
+    /// 内容的路径不经定删漏斗，其失引字节靠本
+    /// 扫（启动/低频由端侧调度）收口，不再等下
+    /// 一次定删顺带。判据/防误伤/失败口径与回
+    /// 收子程注释一致（双读一致才动刀、判不准
+    /// 零回收）。
+    pub fn reclaim_orphans(&mut self) -> Result<ReclaimStats> {
+        let tx = self.conn.transaction()?;
+        let stats = Self::reclaim_orphans_tx(&tx)?;
+        tx.commit()?;
+        Ok(stats)
     }
 
     /// 逐篇内容哈希（id 文本形 → memo_json 的 FNV-1a）：
@@ -2401,5 +2525,267 @@ mod orphan_gc_tests {
         assert!(pkg.attachments.contains_key("att-keep"));
         assert!(!pkg.attachments.contains_key("att-drop"));
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // ── feat_orphan_reclamation：兜底扫与头像面 ──
+
+    /// 主堆积路：编辑内换图/删块只改备忘内容
+    /// （upsert），旧 fid 失引后字节与清单条目
+    /// 滞留——无任何定删发生时，兜底扫
+    /// reclaim_orphans 须把失引面清掉且不扰仍
+    /// 被引用的字节；备忘本身一篇不删。
+    #[test]
+    fn sweep_reclaims_block_edit_orphans_without_any_delete() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", &image_doc("att-old")))
+            .unwrap();
+        store
+            .put_attachment("att-old", b"oldbytes", Some("old.png"))
+            .unwrap();
+        store
+            .put_attachment("att-new", b"new!", Some("new.png"))
+            .unwrap();
+        // 存量孤儿（无引用、无清单外来源）。
+        store
+            .put_attachment("att-stock", b"stock", None)
+            .unwrap();
+        // 换图：内容改指 att-new，att-old 失引。
+        store
+            .upsert_memo(&memo_with_doc("m-a", &image_doc("att-new")))
+            .unwrap();
+
+        let stats = store.reclaim_orphans().unwrap();
+        assert!(!stats.skipped);
+        assert_eq!(stats.ids, vec!["att-old", "att-stock"]);
+        assert_eq!(stats.bytes, 8 + 5);
+        assert_eq!(store.attachment_data("att-old").unwrap(), None);
+        assert_eq!(store.attachment_data("att-stock").unwrap(), None);
+        assert_eq!(
+            store.attachment_data("att-new").unwrap().as_deref(),
+            Some(b"new!".as_slice())
+        );
+        let names = store.attachment_names().unwrap();
+        assert!(!names.contains_key("att-old"));
+        assert_eq!(names["att-new"], "new.png");
+        // 扫不删篇。
+        assert_eq!(store.memo_count().unwrap(), 1);
+        // 幂等：第二扫零回收。
+        let again = store.reclaim_orphans().unwrap();
+        assert_eq!(again, ReclaimStats::default());
+    }
+
+    /// 负对照：形似孤儿但仍被引用者必须保留——
+    /// 共享引用、待删行引用（撤销窗内可恢复）、
+    /// 画廊 items 裸串引用、背景图引用，四形态
+    /// 在兜底扫下逐个无损。
+    #[test]
+    fn sweep_negative_controls_keep_referenced_bytes() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", &image_doc("att-shared")))
+            .unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-b", &image_doc("att-shared")))
+            .unwrap();
+        let mut pending =
+            memo_with_doc("m-p", &image_doc("att-pending"));
+        pending.deleted_at = Some(1_767_225_600_000);
+        store.upsert_memo(&pending).unwrap();
+        // 画廊旧形裸串条目：归一前的存量行形态
+        // （强类型 Node 无此字段、upsert 产不出，
+        // 直写 SQL 造存量行——普查裸串口径的防
+        // 线对象正是这类行）。
+        store
+            .conn
+            .execute(
+                "INSERT INTO memos (id_json, id_text, title, \
+                 pinned, created_ms, updated_ms, plain_text, \
+                 memo_json) VALUES ('\"m-g\"', 'm-g', \
+                 '画廊篇', 0, 0, 0, '', \
+                 '{\"id\":\"m-g\",\"title\":\"画廊篇\",\
+                 \"doc\":[{\"id\":\"g1\",\"type\":\"gallery\",\
+                 \"attrs\":{\"items\":[\"att-gal\"]},\
+                 \"children\":[]}]}')",
+                [],
+            )
+            .unwrap();
+        let bg_memo: Memo = serde_json::from_str(
+            "{\"id\":\"m-bg\",\"title\":\"背景篇\",\
+             \"createdAt\":\"2026-01-01T00:00:00.000Z\",\
+             \"updatedAt\":\"2026-01-01T00:00:00.000Z\",\
+             \"bgImage\":{\"fileId\":\"att-bg\"},\"doc\":[]}",
+        )
+        .unwrap();
+        store.upsert_memo(&bg_memo).unwrap();
+        for (fid, bytes) in [
+            ("att-shared", &b"shared"[..]),
+            ("att-pending", &b"pending"[..]),
+            ("att-gal", &b"gallery"[..]),
+            ("att-bg", &b"bgbytes"[..]),
+        ] {
+            store.put_attachment(fid, bytes, None).unwrap();
+        }
+
+        let stats = store.reclaim_orphans().unwrap();
+        assert!(!stats.skipped);
+        assert!(
+            stats.ids.is_empty(),
+            "负对照不得回收: {stats:?}"
+        );
+        for (fid, bytes) in [
+            ("att-shared", &b"shared"[..]),
+            ("att-pending", &b"pending"[..]),
+            ("att-gal", &b"gallery"[..]),
+            ("att-bg", &b"bgbytes"[..]),
+        ] {
+            assert_eq!(
+                store.attachment_data(fid).unwrap().as_deref(),
+                Some(bytes),
+                "{fid} 字节无损"
+            );
+        }
+        assert_eq!(store.attachment_count().unwrap(), 4);
+    }
+
+    /// 死篇头像条目摘除：avatars_json 里持引篇
+    /// 已不存在的条目（定删旧形态遗留）由兜底
+    /// 扫摘除、活篇条目无损；且定删一篇带头像
+    /// 的备忘时，其条目在 remove_memo 同事务内
+    /// 一并摘除（不再永久滞留）。
+    #[test]
+    fn sweep_prunes_dead_avatar_entries_keeps_live() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", "[]"))
+            .unwrap();
+        store
+            .set_avatar(
+                "m-a",
+                Some(b"data:image/png;base64,LIVE".to_vec()),
+            )
+            .unwrap();
+        // 死条目：无此备忘行（旧定删遗留形态）。
+        store
+            .set_avatar(
+                "m-ghost",
+                Some(b"data:image/png;base64,GHOST".to_vec()),
+            )
+            .unwrap();
+
+        let stats = store.reclaim_orphans().unwrap();
+        assert!(!stats.skipped && !stats.avatars_skipped);
+        assert_eq!(stats.avatars, 1);
+        assert!(stats.avatar_bytes > 0);
+        assert_eq!(store.get_avatar("m-ghost").unwrap(), None);
+        assert_eq!(
+            store.get_avatar("m-a").unwrap().as_deref(),
+            Some(b"data:image/png;base64,LIVE".as_slice())
+        );
+
+        // 定删同事务摘除：m-b 带头像定删后条目
+        // 不留。
+        store
+            .upsert_memo(&memo_with_doc("m-b", "[]"))
+            .unwrap();
+        store
+            .set_avatar(
+                "m-b",
+                Some(b"data:image/png;base64,BEE".to_vec()),
+            )
+            .unwrap();
+        let s2 = store.remove_memo("m-b").unwrap();
+        assert_eq!(s2.avatars, 1);
+        assert_eq!(store.get_avatar("m-b").unwrap(), None);
+        assert_eq!(
+            store.get_avatar("m-a").unwrap().as_deref(),
+            Some(b"data:image/png;base64,LIVE".as_slice())
+        );
+    }
+
+    /// 兜底扫的跳过口径与定删快路同源：坏行在
+    /// 位时整扫 skipped、附件与头像条目全保留；
+    /// 坏行移除后恢复回收。
+    #[test]
+    fn sweep_skips_everything_on_unparseable_row() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", "[]"))
+            .unwrap();
+        store
+            .put_attachment("att-x", b"orphan", None)
+            .unwrap();
+        store
+            .set_avatar(
+                "m-ghost",
+                Some(b"data:image/png;base64,GHOST".to_vec()),
+            )
+            .unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO memos (id_json, id_text, title, \
+                 pinned, created_ms, updated_ms, plain_text, \
+                 memo_json) VALUES ('\"m-bad\"', 'm-bad', \
+                 '坏行', 0, 0, 0, '', 'not-json{')",
+                [],
+            )
+            .unwrap();
+
+        let s1 = store.reclaim_orphans().unwrap();
+        assert!(s1.skipped, "扫描未成须 skipped: {s1:?}");
+        assert!(s1.ids.is_empty() && s1.avatars == 0);
+        assert!(store.attachment_data("att-x").unwrap().is_some());
+        assert!(store.get_avatar("m-ghost").unwrap().is_some());
+
+        store
+            .conn
+            .execute(
+                "DELETE FROM memos WHERE id_text = 'm-bad'",
+                [],
+            )
+            .unwrap();
+        let s2 = store.reclaim_orphans().unwrap();
+        assert!(!s2.skipped);
+        assert_eq!(s2.ids, vec!["att-x"]);
+        assert_eq!(s2.avatars, 1);
+    }
+
+    /// 头像面独立跳过：avatars_json 存量损坏
+    /// （非对象）时只冻结头像面——附件面照常
+    /// 回收、损坏原文逐字保留待人工处置。
+    #[test]
+    fn sweep_avatars_skipped_when_avatars_json_corrupt() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .upsert_memo(&memo_with_doc("m-a", "[]"))
+            .unwrap();
+        store
+            .put_attachment("att-x", b"orphan", None)
+            .unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT OR REPLACE INTO meta (key, value) \
+                 VALUES ('avatars_json', 'corrupt{')",
+                [],
+            )
+            .unwrap();
+
+        let stats = store.reclaim_orphans().unwrap();
+        assert!(!stats.skipped);
+        assert!(stats.avatars_skipped);
+        assert_eq!(stats.avatars, 0);
+        assert_eq!(stats.ids, vec!["att-x"]);
+        let raw: String = store
+            .conn
+            .query_row(
+                "SELECT value FROM meta \
+                 WHERE key = 'avatars_json'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(raw, "corrupt{");
     }
 }

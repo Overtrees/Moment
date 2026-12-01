@@ -25244,3 +25244,152 @@ fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200])"; else echo "FAIL"; exit 1; fi
+
+echo "[206] 孤儿数据彻底回收治理（feat_orphan_reclamation，用户 2026-12-01 令：孤儿附件/笔记/图片等彻底删除后也要清除、不许堆积成垃圾堆）：普查定格的主堆积路 = 编辑内删块/删图/换图、画廊删项只改备忘内容（upsert），失引字节与清单条目要等下一次任一篇定删才被 remove_memo 同事务快路顺带扫——长期不定删即无限堆积；另死篇头像条目（avatars_json）旧形态定删从不摘、永久滞留。根治 = 回收单点不二：storage reclaim_orphans_tx 仍是唯一实现（remove_memo 快路与新公开入口 Store::reclaim_orphans 兜底扫同归此点），引用扫描同事务双读对账（两遍逐值一致才动刀、不一致/未成 skipped 零回收），头像面同程按存续集摘死条目（avatars_json 不可解析为对象时仅头像面跳过 avatars_skipped、不连坐附件面）；FFI 新方法 reclaim_orphans 统计行与 remove_memo 同形尾加 avatars/avbytes/avskip（bindings 已重生、契约 checksum 16230 同步入 ffi 契约测试）；端侧 OrphanSweep 启动调度（MomentLaunch.swift，挂 Library.load 完成收尾）：FFI 扫后台跑、端侧账回主队列（回收 fid 的派生图 + 名册/类型注册表同摘，与定删漏斗同形）、MediaThumbStore.reconcile 按活附件集清派生残留、UITest 夹具扫按场景清理同路实删但减 journal 未终结 run（running/awaiting_manual_reopen）的跨重启保护集；Diag 记行 ATTACH sweep（含 avatars/avbytes）/ATTACH sweep skipped/IMG thumb reconcile/UITEST fixture sweep 已登 DC181（library/media 模块锚）。负对照 = storage cargo 测 sweep_negative_controls（共享/待删/画廊旧形裸串/背景四形态引用逐个无损）+ sweep 跳过口径两测。本组判定行注：[201]-[205] 为兄弟线组号、组版合流时交错并入累计清单，本线先行只列 [206]）"
+OR206OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" "$LIBRARY" "$LAUNCH" "$MDEC" "$DCOV" ../bindings/moment_ffi.swift <<'PYEOF'
+import sys
+
+def read(p):
+    return open(p, encoding="utf-8").read()
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        c = text[k]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+storage = read(sys.argv[1])
+ffi = read(sys.argv[2])
+library = read(sys.argv[3])
+launch = read(sys.argv[4])
+mdec = read(sys.argv[5])
+dcov = read(sys.argv[6])
+bindings = read(sys.argv[7])
+problems = []
+
+# OR206-1 回收单点收敛：子程唯一、快路与兜底
+#   扫同归此点、FFI 只转发存储层公开入口。
+rec = seg(storage, "fn reclaim_orphans_tx(")
+if storage.count("fn reclaim_orphans_tx") != 1:
+    problems.append("OR206-1 reclaim_orphans_tx not single")
+sweep = seg(storage, "pub fn reclaim_orphans(")
+if storage.count("pub fn reclaim_orphans(") != 1:
+    problems.append("OR206-1 public sweep entry not single")
+if "Self::reclaim_orphans_tx(&tx)" not in sweep \
+        or "tx.commit()" not in sweep:
+    problems.append("OR206-1 sweep does not wrap tx + commit")
+rm = seg(storage, "pub fn remove_memo(")
+if "Self::reclaim_orphans_tx(&tx)" not in rm:
+    problems.append("OR206-1 remove fast path not converged")
+fsweep = seg(ffi, "pub fn reclaim_orphans(")
+if "store.reclaim_orphans()" not in fsweep:
+    problems.append("OR206-1 ffi does not forward store sweep")
+
+# OR206-2 双读对账：同事务两遍独立扫描、逐值
+#   一致才动刀。
+if rec.count("scan(conn)?") != 2:
+    problems.append("OR206-2 double scan passes != 2")
+if "(Some(a), Some(b)) if a == b" not in rec:
+    problems.append("OR206-2 equality guard missing")
+if "pass_a" not in rec or "pass_b" not in rec:
+    problems.append("OR206-2 pass bindings missing")
+
+# OR206-3 头像面：死条目按存续集摘除、判据
+#   不全仅头像面跳过、空映射回落 "null"。
+for marker in ["avatars_json", "dead_keys",
+               "avatars_skipped = true", "live_ids",
+               '"null"']:
+    if marker not in rec:
+        problems.append("OR206-3 avatar prune marker missing: "
+                        + marker)
+
+# OR206-4 FFI 统计行同形 + avatars 三键、
+#   契约 checksum 与 bindings 期望值在位。
+if "avatars={} avbytes={} avskip={}" not in fsweep:
+    problems.append("OR206-4 ffi line lacks avatar keys")
+if "checksum_method_momentlibrary_reclaim_orphans" not in ffi:
+    problems.append("OR206-4 checksum contract missing")
+if "func reclaimOrphans()" not in bindings \
+        or "16230" not in bindings:
+    problems.append("OR206-4 bindings not regenerated")
+
+# OR206-5 Swift 调度面：启动挂点唯一、端侧账
+#   同形、夹具扫带 journal 保护集、派生对账
+#   在位、DC181 锚已登记。
+for marker in ["enum OrphanSweep",
+               "try lib.reclaimOrphans()",
+               "ATTACH sweep",
+               "ATTACH sweep skipped",
+               "UITEST fixture sweep",
+               "BridgeScenarioJournal.load()",
+               "awaiting_manual_reopen",
+               "softRemove(item)",
+               "commitPendingDeletion(id: item.id)",
+               "MediaThumbStore.remove(fid: fid)",
+               "attachmentNames[fid] = nil",
+               "attachmentTypes[fid] = nil",
+               "MediaThumbStore.reconcile("]:
+    if marker not in launch:
+        problems.append("OR206-5 launch marker missing: "
+                        + marker)
+if library.count("OrphanSweep.runAtLaunch(") != 1:
+    problems.append("OR206-5 launch hook count != 1")
+thumb = seg(mdec, "enum MediaThumbStore")
+if "static func reconcile(liveFids:" not in thumb \
+        or "IMG thumb reconcile" not in thumb:
+    problems.append("OR206-5 thumb reconcile missing")
+if mdec.count("MediaThumbStore.remove(") != 1:
+    problems.append("OR206-5 thumbstore qualified remove "
+                    "count drift (IT134-6 shared)")
+for anchor in ['"ATTACH sweep"', '"UITEST fixture sweep"',
+               '"IMG thumb reconcile"']:
+    if anchor not in dcov:
+        problems.append("OR206-5 DC181 anchor missing: "
+                        + anchor)
+
+# OR206-6 可执行验证在位（cargo 测：主堆积
+#   路回收/负对照/头像摘除/双跳过口径 + FFI
+#   统计行实效）。
+for tname in ["fn sweep_reclaims_block_edit_orphans"
+              "_without_any_delete",
+              "fn sweep_negative_controls_keep"
+              "_referenced_bytes",
+              "fn sweep_prunes_dead_avatar_entries"
+              "_keeps_live",
+              "fn sweep_skips_everything_on"
+              "_unparseable_row",
+              "fn sweep_avatars_skipped_when"
+              "_avatars_json_corrupt"]:
+    if tname not in storage:
+        problems.append("OR206-6 storage test missing: "
+                        + tname)
+if "fn reclaim_orphans_sweep_line_and_effect" not in ffi:
+    problems.append("OR206-6 ffi sweep test missing")
+
+if problems:
+    for p in problems:
+        print(p)
+    sys.exit(1)
+print("OR206 OK")
+PYEOF
+)
+if [ "$OR206OUT" = "OR206 OK" ]; then
+  ok "OR206 孤儿回收单点收敛/双读对账/头像摘除面/FFI 契约/Swift 启动调度（含夹具保护集与派生对账）/cargo 可执行验证锁全过"
+else
+  bad "OR206 孤儿回收治理漂移：$OR206OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][206])"; else echo "FAIL"; exit 1; fi

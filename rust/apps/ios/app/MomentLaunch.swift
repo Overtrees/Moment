@@ -305,3 +305,151 @@ enum RescueLogStore {
         return lines.joined(separator: "\n")
     }
 }
+
+// ── 孤儿兜底扫（feat_orphan_reclamation）──────
+// 回收单点在存储层（Store::reclaim_orphans 与
+// remove_memo 同事务快路共用 reclaim_orphans_
+// tx：全库引用集对账 + 双读一致才动刀）；本处
+// 只做启动调度与端侧账：
+//  ① 存储层扫（后台队列调 FFI）：编辑内删块/
+//     删图/换图、画廊删项等不经定删漏斗的路径
+//     留下的失引字节与死篇头像条目在此收口；
+//  ② 端侧账（回主队列）：被回收 fid 的派生图
+//     与端侧名册/类型注册表同摘（与定删漏斗
+//     removeMemoWithReclaim 的端侧账同形）；
+//  ③ 派生图对账：MediaThumbStore 按活附件集
+//     清掉换库/漏网的派生残留；
+//  ④ UITest 夹具扫（主队列）：现行纪律本为只
+//     报不删（UITestFixtureSweep），残留靠本
+//     扫按场景清理同路（softRemove + 立即定
+//     删）收口——但 journal 里未终结 run
+//     （running / awaiting_manual_reopen）的
+//     fixtureIds 是跨重启保护集：其夹具可能
+//     正等人工重开续跑，绝不可删。
+// 失败口径：扫未成（skipped）只记行、孤儿保留
+// 待下次启动——可靠性优先于回收率。
+enum OrphanSweep {
+    private static var inFlight = false
+
+    static func runAtLaunch(
+        library: Library, ffi lib: MomentLibrary
+    ) {
+        guard library.isDbOpen, !inFlight else { return }
+        inFlight = true
+        DispatchQueue.global(qos: .utility).async {
+            let line: String
+            do {
+                line = try lib.reclaimOrphans()
+            } catch {
+                DispatchQueue.main.async {
+                    inFlight = false
+                    DiagLog.shared.log(.warn,
+                        "ATTACH sweep failed: \(error)")
+                }
+                return
+            }
+            // 派生图对账（活附件集为据，纯派生层
+            // 自带队列）：换库后旧 fid 派生图、
+            // 回收通知漏网者在此清。
+            if let idsJson = try? lib.attachmentIdsJson(),
+               let data = idsJson.data(using: .utf8),
+               let arr = try? JSONSerialization
+                .jsonObject(with: data) as? [String] {
+                MediaThumbStore.reconcile(
+                    liveFids: Set(arr))
+            }
+            DispatchQueue.main.async {
+                inFlight = false
+                let stats = Library.parseReclaim(line)
+                var avatars = 0
+                var avbytes = 0
+                var avskip = false
+                for part in line.split(separator: " ") {
+                    let kv = part.split(
+                        separator: "=", maxSplits: 1)
+                    guard kv.count == 2 else { continue }
+                    switch kv[0] {
+                    case "avatars":
+                        avatars = Int(kv[1]) ?? 0
+                    case "avbytes":
+                        avbytes = Int(kv[1]) ?? 0
+                    case "avskip":
+                        avskip = kv[1] == "1"
+                    default:
+                        break
+                    }
+                }
+                if stats.skipped {
+                    DiagLog.shared.log(.warn,
+                        "ATTACH sweep skipped"
+                        + "（引用扫描未成，孤儿保留待下次）")
+                } else {
+                    if stats.count > 0 {
+                        var registryChanged = false
+                        for fid in stats.ids {
+                            MediaThumbStore.remove(fid: fid)
+                            if library
+                                .attachmentNames[fid] != nil {
+                                library
+                                    .attachmentNames[fid] = nil
+                                registryChanged = true
+                            }
+                            if library
+                                .attachmentTypes[fid] != nil {
+                                library
+                                    .attachmentTypes[fid] = nil
+                                registryChanged = true
+                            }
+                        }
+                        if registryChanged {
+                            library.touchManifest()
+                        }
+                    }
+                    DiagLog.shared.log(.info,
+                        "ATTACH sweep n=\(stats.count)"
+                        + " bytes=\(stats.bytes)"
+                        + " avatars=\(avatars)"
+                        + " avbytes=\(avbytes)"
+                        + " avskip=\(avskip ? 1 : 0)")
+                }
+                sweepFixtures(library: library)
+            }
+        }
+    }
+
+    /// 夹具扫：候选 = UITestFixtureSweep 孤儿集
+    /// （标题自检标记 + 非待删 + 不在进程内登记
+    /// 集）再减 journal 未终结 run 的保护集；
+    /// 删除走场景清理同路（softRemove → 在册待
+    /// 删即 commitPendingDeletion，定删漏斗会再
+    /// 跑一趟存储层回收、幂等无害）。
+    private static func sweepFixtures(library: Library) {
+        let protected = Set(
+            BridgeScenarioJournal.load()
+                .filter {
+                    $0.status == "running"
+                        || $0.status
+                            == "awaiting_manual_reopen"
+                }
+                .flatMap { $0.fixtureIds })
+        let orphans = UITestFixtureSweep
+            .orphans(in: library)
+            .filter { !protected.contains($0.id) }
+        guard !orphans.isEmpty || !protected.isEmpty
+        else { return }
+        var gone = 0
+        for item in orphans {
+            library.softRemove(item)
+            if library.pendingDeletions[item.id] != nil {
+                library.commitPendingDeletion(id: item.id)
+            }
+            if !library.memos.contains(
+                where: { $0.id == item.id }) {
+                gone += 1
+            }
+        }
+        DiagLog.shared.log(.info,
+            "UITEST fixture sweep n=\(gone)"
+            + " protected=\(protected.count)")
+    }
+}
