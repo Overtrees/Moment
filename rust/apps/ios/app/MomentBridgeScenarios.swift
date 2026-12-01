@@ -7326,37 +7326,74 @@ enum BridgeScenarios {
                             + e.code
                         done(out)
                     case .success:
-                        ctx.poll(timeoutMs: 10000) {
+                        // 落定判据（AJ196 格二改判）：
+                        // CREATE settle 只为刚新建的那
+                        // 篇发（Library.createTrace 单
+                        // 槽、EditorModel.init 按 id 认
+                        // 领即清，普通打开零命中——设
+                        // 计注释在位）；种子经 create()
+                        // 连铸 count 篇后槽内只剩末篇
+                        // 痕，本步开 count/2 篇在
+                        // count>=3 时构造上永等不到该
+                        // 行（0.9.95 run fea89a0c 步 9
+                        // 超时定罪在此，非开篇慢）。
+                        // 普通开篇的落定证据 = 转场宿主
+                        // 的 TRANSITION kind=open 行
+                        // （每会话转场收口恰一行）+ 在
+                        // 席登记为本篇，两面同至才算
+                        // 落定；openMs 仍以证据行 ts
+                        // 对开篇起点量，全档口径不变。
+                        func openLine() -> DiagEntry? {
                             ctx.windowEntries()
-                                .contains {
-                                    $0.text.hasPrefix(
-                                        "CREATE settle "
-                                        + "id=\(id)")
-                                }
-                        } done: { settled in
-                            if settled,
-                               let e = ctx
-                                .windowEntries()
                                 .first(where: {
                                     $0.text.hasPrefix(
-                                        "CREATE settle "
-                                        + "id=\(id)")
-                                }) {
+                                        "TRANSITION id="
+                                        + "\(id) ")
+                                        && $0.text
+                                            .contains(
+                                                "kind=open")
+                                })
+                        }
+                        ctx.poll(timeoutMs: 10000) {
+                            openLine() != nil
+                                && EditorSeatRegistry
+                                    .shared
+                                    .currentMemoId == id
+                        } done: { settled in
+                            if settled,
+                               let e = openLine() {
                                 ctx.measurements[
                                     "openMs"] =
                                     (e.ts - t0
                                         .timeIntervalSince1970)
                                     * 1000
                             }
+                            let seatNow =
+                                EditorSeatRegistry
+                                    .shared
+                                    .currentMemoId == id
+                            let failActual: String
+                            if settled {
+                                failActual = "seen"
+                            } else if seatNow {
+                                failActual =
+                                    "seat only "
+                                    + "(no transition line)"
+                            } else if openLine() != nil {
+                                failActual =
+                                    "transition only "
+                                    + "(seat moved)"
+                            } else {
+                                failActual = "timeout"
+                            }
                             out.assertions = [
                                 UITestAssertion(
                                     name: "editor_settled",
                                     pass: settled,
                                     expected:
-                                        "CREATE settle",
-                                    actual: settled
-                                        ? "seen"
-                                        : "timeout"),
+                                        "TRANSITION kind=open"
+                                        + " + seat",
+                                    actual: failActual),
                             ]
                             out.ok = settled
                             done(out)
