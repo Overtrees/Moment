@@ -713,7 +713,14 @@
 .eb-dot { display: flex; align-items: center; gap: 2px; }
 .eb-bang { color: var(--color-white); font-size: var(--font-12); font-weight: var(--font-weight-bold); line-height: 1; }
 .eb-count { color: var(--color-white); font-size: var(--font-10); font-weight: var(--font-weight-bold); line-height: 1; }
-.eb-panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 99998; width: 320px; max-height: 360px; overflow-y: auto; background: var(--surface-overlay); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid var(--color-white-12); border-radius: var(--radius-20); padding: 14px; font-size: var(--font-12); color: var(--color-panel-muted); box-sizing: border-box; }
+/* 面板恒深底（--surface-overlay 双模式同值）：作用域内
+   次级文字令牌按深色值消费——浅色全局值压此深底仅约
+   2.4:1（#68686d 时代像素实测 2.45）、--color-stack-
+   text 全局值 #666 仅 2.36:1（fix_web_secondary_
+   text_aa，2026-12-01）；作用域值 #98989d 压面板合
+   成底 浅模式 4.72 / 深模式 5.92、#aeaeb2 压之
+   6.13 / 7.69。锁 §49 + probe S3。 */
+.eb-panel { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); z-index: 99998; width: 320px; max-height: 360px; overflow-y: auto; background: var(--surface-overlay); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid var(--color-white-12); border-radius: var(--radius-20); padding: 14px; font-size: var(--font-12); color: var(--color-panel-muted); box-sizing: border-box; --text-secondary: #98989d; --color-stack-text: #aeaeb2; }
 .eb-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .eb-title { font-weight: var(--font-weight-bold); font-size: var(--font-13); }
 .eb-clear { color: var(--text-secondary); font-size: var(--font-11); cursor: pointer; padding: 2px 6px; border-radius: var(--radius-6); }

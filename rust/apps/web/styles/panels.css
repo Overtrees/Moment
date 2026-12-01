@@ -217,7 +217,11 @@
 .backup-row-icon { flex-shrink: 0; width: 28px; display: flex; align-items: center; justify-content: flex-start; }
 .about-div { height: 0.5px; background: var(--border-color); margin-left: 16px; margin-right: 16px; }
 .about-val { color: var(--text-secondary); font-size: 0.875rem; font-weight: var(--font-weight-normal); }
-.settings-footer { font-style: italic; font-size: var(--font-12); color: var(--text-secondary); text-align: center; margin-top: 12px; margin-bottom: 4px; opacity: 0.8; }
+/* opacity 稀释退役（fix_web_secondary_text_aa）：0.8 稀
+   释使次级文字实效对比度跌至 3.05:1（压根底、像素实
+   测），AA 口径由 --text-secondary 令牌单点治理、消费
+   面不再乘 opacity。锁 §49 + probe S4。 */
+.settings-footer { font-style: italic; font-size: var(--font-12); color: var(--text-secondary); text-align: center; margin-top: 12px; margin-bottom: 4px; }
 .lang-state { font-size: var(--font-12); color: var(--text-secondary); flex-shrink: 0; }
 .lang-state.cur { color: var(--color-accent); font-weight: var(--font-weight-bold); }
 /* 备份页状态行与确认弹窗 */

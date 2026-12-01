@@ -96,6 +96,7 @@ async function census(page, sel, pseudo = null) {
   return page.evaluate(([sel, pseudo]) => {
     const el = document.querySelector(sel);
     if (!el) return null;
+    el.scrollIntoView({ block: 'center' });
     const cs = getComputedStyle(el, pseudo || undefined);
     const r = el.getBoundingClientRect();
     return {
@@ -106,7 +107,12 @@ async function census(page, sel, pseudo = null) {
 }
 async function sample(page, c, subH = 0) {
   const shot = await page.screenshot({ type: 'png' });
-  return page.evaluate(async ([b64, rect, fgCss, subH]) => {
+  // opacity<1 的元素其实效前景是 computed 色向底色的
+  // 合成色，与 computed 色的 RGB 距离随 (1-opacity)
+  // 增长——采样阈值按稀释量放宽，否则前景核采空。
+  const op = parseFloat(c.opacity || '1');
+  const thresh = op < 1 ? 72 + Math.round((1 - op) * 170) : 72;
+  return page.evaluate(async ([b64, rect, fgCss, subH, thresh]) => {
     const img = await new Promise((res, rej) => {
       const i = new Image();
       i.onload = () => res(i); i.onerror = rej;
@@ -130,7 +136,7 @@ async function sample(page, c, subH = 0) {
       for (let x = x0; x <= x1; x++) {
         const i = (y * img.width + x) * 4;
         const px = [data[i], data[i + 1], data[i + 2]];
-        if (dist(px[0], px[1], px[2], FG) <= 72) { fgPx.push(px); continue; }
+        if (dist(px[0], px[1], px[2], FG) <= thresh) { fgPx.push(px); continue; }
         const key = `${px[0] >> 4},${px[1] >> 4},${px[2] >> 4}`;
         if (!buckets.has(key)) buckets.set(key, []);
         buckets.get(key).push(px);
@@ -148,14 +154,14 @@ async function sample(page, c, subH = 0) {
     let bgArr = [];
     for (const arr of buckets.values()) if (arr.length > bgArr.length) bgArr = arr;
     return { fg: median(fgPx), bg: median(bgArr), fgN: fgPx.length, bgN: bgArr.length };
-  }, [shot.toString('base64'), c.rect, c.fg, subH]);
+  }, [shot.toString('base64'), c.rect, c.fg, subH, thresh]);
 }
 async function measure(page, label, sel, pseudo = null, subH = 0) {
   const c = await census(page, sel, pseudo);
   if (!c) { info(label, '元素缺失'); return null; }
   const s = await sample(page, c, subH);
   const cr = (s.fg && s.bg) ? contrast(s.fg, s.bg) : NaN;
-  info(label, `fg=${fmt(s.fg)} bg=${fmt(s.bg)} 采样对比度=${isFinite(cr) ? cr.toFixed(2) : 'n/a'}:1 字号=${c.fontSize} 字重=${c.fontWeight} opacity=${c.opacity} (fgPx=${s.fgN} bgPx=${s.bgN})`);
+  info(label, `fg=${fmt(s.fg)} bg=${fmt(s.bg)} 采样对比度=${isFinite(cr) ? cr.toFixed(2) : 'n/a'}:1 字号=${c.fontSize} 字重=${c.fontWeight} opacity=${c.opacity} computed=${c.fg} (fgPx=${s.fgN} bgPx=${s.bgN})`);
   return { c, s, cr };
 }
 
