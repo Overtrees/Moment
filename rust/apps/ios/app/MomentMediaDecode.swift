@@ -1885,6 +1885,29 @@ enum MediaThumbStore {
         DispatchQueue(label: "moment.thumbstore",
                       qos: .utility)
 
+    /// 失效纪元（fix_media_convergence_
+    /// surface）：派生盘内容的真值世代——
+    /// remove(fid:) 同步推进该 fid 纪元、
+    /// removeAll 同步推进全局纪元；write 在
+    /// 调用段捕获纪元快照、队列执行段比对，
+    /// 不一致即弃写。物理摘除改同步生效（见
+    /// remove 注）解决「读抢先于删」；纪元守
+    /// 卫补另一条竞态：失效前已入队的 write
+    /// 任务在失效后才执行、不得把旧字节派生
+    /// 写回已摘净的盘面。纪元只在此单点推进
+    /// （verify [209] MC209 普查锁）。
+    private static let epochLock = NSLock()
+    private static var fidEpochs:
+        [String: Int] = [:]
+    private static var allEpoch = 0
+
+    private static func epochSnapshot(
+        fid: String) -> (all: Int, fid: Int) {
+        epochLock.lock()
+        defer { epochLock.unlock() }
+        return (allEpoch, fidEpochs[fid] ?? 0)
+    }
+
     private static let dirURL: URL? = {
         guard let caches = FileManager.default
             .urls(for: .cachesDirectory,
@@ -1949,10 +1972,12 @@ enum MediaThumbStore {
     }
 
     /// 写派生图（异步、写队列）：已在不重
-    /// 写（内容不可变、同键同图）；JPEG
-    /// 0.82 与桶尺寸下单图数百 KB。写成记
-    /// 行（逐 fid logOnce、界 id 有界）并顺
-    /// 手总量收口。
+    /// 写（同键同图——内容变更必经失效通
+    /// 道摘除 + 纪元推进，失效前入队的本写
+    /// 在执行段比对纪元不过即弃写，见纪元
+    /// 注）；JPEG 0.82 与桶尺寸下单图数百
+    /// KB。写成记行（逐 fid logOnce、界
+    /// id 有界）并顺手总量收口。
     static func write(image: UIImage, fid: String,
                       bucket: Int) {
         // 动图不落盘（文件头边界 ③）。
@@ -1960,7 +1985,17 @@ enum MediaThumbStore {
         guard let url = fileURL(fid: fid,
                                 bucket: bucket)
         else { return }
+        // 失效纪元快照（调用段同步捕获）：执
+        // 行段比对——捕获后该 fid（或整库）已
+        // 失效则本图为失效前字节的派生、弃写
+        // （见纪元注；新字节的解码落存会以新
+        // 纪元重新入队写入）。
+        let epoch = epochSnapshot(fid: fid)
         queue.async {
+            let now = epochSnapshot(fid: fid)
+            guard now.all == epoch.all,
+                  now.fid == epoch.fid
+            else { return }
             let fm = FileManager.default
             guard !fm.fileExists(atPath: url.path)
             else { return }
@@ -1983,9 +2018,32 @@ enum MediaThumbStore {
     }
 
     /// 摘除某 fid 全部桶派生图（prime 同 id
-    /// 重写失效的执行点；异步、写队列）。
+    /// 重写失效的执行点；**同步生效**、写队
+    /// 列同步段）。旧形态 queue.async 只排队
+    /// 待删即返回：失效广播后已挂载面同键重
+    /// 演的 diskImage 同步直读抢先于 utility
+    /// 队列的删除任务、读到未删的旧派生——
+    /// 其世代守卫只防「读期间再失效」，本案
+    /// 失效在读前已完成、盘面物理滞后于世代
+    /// 号无从察觉；旧派生被 diskImage 回填进
+    /// 刚摘净的内存池/驻留层后，prime 的新字
+    /// 节在解码汇合点命中缓存旧图直接返回、
+    /// 永不解码入池——同 fid 换字节后已挂载
+    /// 面永久呈旧图（0.9.98 装机判读两轮逐
+    /// 字实证，fix_media_convergence_
+    /// surface 定因）。现删除段在写队列同步
+    /// 段内执行（与在途 write 任务串行、无
+    /// 竞态），返回时盘面已净、与世代推进同
+    /// 点成真；纪元推进同点完成（失效前入
+    /// 队的 write 执行时比对不过、自动弃
+    /// 写）。调用面恒为删除漏斗与失效通道、
+    /// 非滚动路径，同步成本 = 一次目录枚举
+    /// + 个位数 unlink。
     static func remove(fid: String) {
-        queue.async {
+        epochLock.lock()
+        fidEpochs[fid, default: 0] += 1
+        epochLock.unlock()
+        queue.sync {
             guard let dir = dirURL else { return }
             let prefix = safeName(fid) + "__"
             let names = (try? FileManager.default
@@ -2051,10 +2109,17 @@ enum MediaThumbStore {
     /// 4dim 整库失效的派生盘腿）：换库后旧库
     /// 派生一张不留——与内存层整清同点（
     /// MediaDecode.invalidateAllMedia 调用）；
-    /// 异步、写队列（与 remove(fid:) 同队
-    /// 列、相对写序由队列 FIFO 保证）。
+    /// **同步生效**、写队列同步段（与 remove
+    /// (fid:) 同口径，fix_media_convergence_
+    /// surface：异步待删窗内已挂载面重演会
+    /// 直读到旧库派生、与同 fid 换字节同型
+    /// 不收敛）；全局纪元同点推进，失效前
+    /// 入队的 write 一律弃写。
     static func removeAll() {
-        queue.async {
+        epochLock.lock()
+        allEpoch += 1
+        epochLock.unlock()
+        queue.sync {
             guard let dir = dirURL else { return }
             let names = (try? FileManager.default
                 .contentsOfDirectory(

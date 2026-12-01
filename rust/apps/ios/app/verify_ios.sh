@@ -26421,7 +26421,76 @@ else
 fi
 
 echo
+echo "[209] 派生盘失效同步锁（fix_media_convergence_surface，0.9.98 装机判读红项根治）：[207] 失效通道对派生盘的摘除旧形态为 queue.async 只排队待删——失效广播后已挂载面同键重演的 diskImage 同步直读抢先读到未删旧派生（其世代守卫只防读期间再失效、本案失效在读前已完成、盘面物理滞后于世代号无从察觉），旧派生被回填刚摘净的内存池/驻留层后，prime 新字节在解码汇合点命中缓存旧图永不入池——同 fid 换字节后已挂载面永久呈旧图（真机两轮逐字复现：IMG invalidate 已记行、gen 已递增、tone 等满 8s 仍旧）。根治收敛 MediaThumbStore 单点：remove(fid:)/removeAll 改写队列同步段执行（返回时盘面已净、与世代推进同点成真）+ 失效纪元（fid/全局两级、只在两摘除点推进）+ write 调用段捕获纪元快照、执行段比对不过即弃写（失效前入队的旧写不得写回）。消费面零改动；实跑锚仍为场景 media_content_convergence 第 3 步（主线装机桥跑补跑定级）"
+# MC209 机制锁（一般不变量判据：派生盘摘除与世
+# 代推进同点同步生效、失效后盘面只许新纪元写
+# 入；负对照见报告：remove 改回 async / write
+# 摘纪元比对任一 → 对应锁恰红）：
+MC209OUT=$(python3 - "$MDEC" <<'PYEOF'
+import sys
+md = open(sys.argv[1]).read()
+bad = []
+def chk(name, cond, detail=""):
+    print(("MC209 OK " if cond else "MC209 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+# TS-1 摘除同步生效：remove/removeAll 删除段在
+# 写队列同步段内、无 async 待删形态；纪元推进
+# 与删除同点。
+rem = seg(md, "static func remove(fid: String)",
+          end="/// 启动对账")
+chk("remove_sync",
+    "queue.sync" in rem
+    and "queue.async" not in rem
+    and "fidEpochs[fid, default: 0] += 1" in rem)
+rema = seg(md, "static func removeAll()",
+           end="/// 总量收口")
+chk("removeall_sync",
+    "queue.sync" in rema
+    and "queue.async" not in rema
+    and "allEpoch += 1" in rema)
+# TS-2 write 纪元守卫：调用段捕获快照、执行段
+# 比对且比对先于「已在不重写」的存在性检查
+# （旧写连存在性判断都不许碰盘面）。
+wrt = seg(md, "static func write(image: UIImage",
+          end="/// 摘除某 fid")
+chk("write_epoch_guard",
+    "let epoch = epochSnapshot(fid: fid)" in wrt
+    and "let now = epochSnapshot(fid: fid)" in wrt
+    and wrt.find("let now = epochSnapshot")
+        < wrt.find("fileExists(atPath: url.path)"))
+# TS-3 纪元单点普查：fid 纪元推进恰一（remove）、
+# 全局纪元推进恰一（removeAll）、快照面恰三
+# （定义 + write 捕获 + 执行段比对），旁路推
+# 进/私自快照即红。
+chk("epoch_census",
+    md.count("fidEpochs[fid, default: 0] += 1") == 1
+    and md.count("allEpoch += 1") == 1
+    and md.count("epochSnapshot(") == 3)
+print("MC209 BAD " + ",".join(bad) if bad
+      else "MC209 ALL OK")
+sys.exit(1 if bad else 0)
+PYEOF
+)
+MC209CODE=$?
+printf '%s\n' "$MC209OUT"
+if [ "$MC209CODE" = 0 ]; then
+  ok "MC209 派生盘失效同步锁全过（摘除同步生效/整库同口径/write 纪元守卫/纪元单点普查）"
+else
+  bad "MC209 派生盘失效同步锁漂移（见上 MC209 行）"
+fi
+
+echo
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209])"; else echo "FAIL"; exit 1; fi
