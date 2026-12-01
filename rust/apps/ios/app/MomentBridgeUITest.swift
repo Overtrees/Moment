@@ -317,6 +317,11 @@ final class UITestRunContext {
     let shortTitle2: String
     let deadline: Date
     var stepStart = Date()
+    /// 主动作锚（fix_roundtrip_adjudicate_
+    /// 0992）：本步主动作的执行时刻，计数窗
+    /// 口以此为起点（见 actionEntries）；run-
+    /// ner 每步起始清锚，未标锚时回落步窗。
+    var actionStart: Date?
     var expectSeat = false
     var aborted = false
     var timedOut = false
@@ -399,6 +404,27 @@ final class UITestRunContext {
     /// 本步窗口内的 Diag 行（ts ≥ 步起始）。
     func windowEntries() -> [DiagEntry] {
         let from = stepStart.timeIntervalSince1970
+        return DiagLog.shared.today.filter {
+            $0.ts >= from
+        }
+    }
+
+    /// 标锚：本步主动作（如 done 按下）执行
+    /// 前调用，计数窗口自此起算。
+    func markAction() {
+        actionStart = Date()
+    }
+
+    /// 本步主动作之后的 Diag 行（ts ≥ 动作
+    /// 时刻；未标锚时 = 本步窗口）：步内前置
+    /// 交互（斜杠选单步进等）的耗时不再占动
+    /// 作后的事件窗，动作前的同名旧行（如
+    /// apply 自身的 branch editing 行）也不
+    /// 入本动作的计数（fix_roundtrip_
+    /// adjudicate_0992）。
+    func actionEntries() -> [DiagEntry] {
+        let from = (actionStart ?? stepStart)
+            .timeIntervalSince1970
         return DiagLog.shared.today.filter {
             $0.ts >= from
         }
@@ -1567,6 +1593,7 @@ final class UITestDriver {
         }
         let step = steps[index]
         ctx.stepStart = Date()
+        ctx.actionStart = nil
         let t0 = Date()
         step.body(ctx) { outcome in
             let ms = Int(Date()
@@ -3302,6 +3329,19 @@ enum UITestScenarioDoneCapsule {
 // 三方一致）；② 对照步拆两步（行内组 / 其
 // 余组），单步失败面收窄；③ 时间账随成像链
 // 改判（见 mathSettleMs 注）。
+// fix_roundtrip_adjudicate_0992 两修
+// （0.9.92 装机判读步 2/4 红）：① 计数窗
+// 口改锚动作时刻（ctx.markAction /
+// actionEntries，runner 每步清锚）——
+// doneOrder 与斜杠路末尾记行采样改读动作
+// 窗（动作前同名旧行不入计数）；斜杠路在
+// doneOrder 后补 branch 状态落定等待，
+// settle 链逐级锚在上一级完成点；对照步
+// 二的斜杠已转段三键改合并落定（单预算、
+// 逐键记名、期望不变）。② 自动闭合格
+// nt_code 的 caret 与 wants 差一位（格表
+// 自相矛盾、产品按规格执行无误），caret
+// 改 5 对齐意图，详见格旁注。
 
 enum UITestScenarioMathRender {
 
@@ -3362,8 +3402,11 @@ enum UITestScenarioMathRender {
     }
 
     /// 迁移三行序断言（Done/斜杠两路共用）：
-    /// 窗口内 donecapsule done / md leave /
+    /// 动作窗内 donecapsule done / md leave /
     /// md branch preview 三行齐且时序递增。
+    /// 计数窗锚在 done 按下时刻（两路按下前
+    /// markAction，fix_roundtrip_adjudicate_
+    /// 0992）——动作前的同名旧行不入计数。
     /// 三行由 done/回车动作同步发出、5s 纯余
     /// 量（时间账见 mathSettleMs 注）。
     static func doneOrder(
@@ -3374,7 +3417,7 @@ enum UITestScenarioMathRender {
         var lLine: DiagEntry?
         var bLine: DiagEntry?
         ctx.poll(timeoutMs: 5000) {
-            let w = ctx.windowEntries()
+            let w = ctx.actionEntries()
             dLine = w.first {
                 $0.text.contains(
                     "EDIT donecapsule done")
@@ -3471,6 +3514,58 @@ enum UITestScenarioMathRender {
             }
         }
         run(0)
+    }
+
+    /// 对照步二的斜杠已转段三键合并落定
+    /// （fix_roundtrip_adjudicate_0992）：三
+    /// 键同属斜杠路一个动作的终态——旧形经
+    /// runControlChecks 逐键串行各起一条新墙
+    /// 钟保险丝（4000+3000+3000），前步动作
+    /// 未落定会被误读成本步逐项独立失败，且
+    /// 先烧完的键在其余键等待期内落定也无人
+    /// 再读（0.9.92 真机步 4 即此形：branch/
+    /// math 保险丝先后烧尽、ready 落定迟数百
+    /// 毫秒无人收）。合并口径：三键在同一轮
+    /// 询内各连续两轮成立才算落定（与
+    /// waitRow 同落定判据），预算 = 一个动
+    /// 作的链推导总量（branchSettleMs +
+    /// mathSettleMs）；断言仍逐键记名、期望
+    /// 逐字不变——终态缺失照红。
+    static func runSlashPlainChecks(
+        _ ctx: UITestRunContext, _ pid: String,
+        _ out0: UITestStepOutcome,
+        _ done: @escaping (UITestStepOutcome)
+            -> Void) {
+        var out = out0
+        let keys = ["branch", "math", "display"]
+        let wants = ["preview", "x=ready",
+                     "attach:1"]
+        let names = ["slash_plain_branch",
+                     "slash_plain_math",
+                     "slash_plain_display"]
+        var streaks = [0, 0, 0]
+        var lasts: [String?] = [nil, nil, nil]
+        ctx.poll(timeoutMs: branchSettleMs
+                    + mathSettleMs) {
+            for i in 0..<3 {
+                lasts[i] = rowState(pid, keys[i])
+                if lasts[i] == wants[i] {
+                    streaks[i] += 1
+                } else {
+                    streaks[i] = 0
+                }
+            }
+            return streaks.allSatisfy { $0 >= 2 }
+        } done: { _ in
+            for i in 0..<3 {
+                out.assertions.append(a(
+                    names[i], streaks[i] >= 2,
+                    wants[i], lasts[i] ?? "none"))
+            }
+            out.ok = out.assertions
+                .allSatisfy { $0.pass }
+            done(out)
+        }
     }
 
     /// 对照步一（判别一）：未编辑态行内两段的
@@ -3583,6 +3678,7 @@ enum UITestScenarioMathRender {
                  "preview"),
                 ("md_math", md.id, "math", "-"),
             ]
+            var slashPid: String? = nil
             if let plain = find("自检普通段落") {
                 ctx.store["mr.plain"] = plain.id
                 checks.append(
@@ -3592,18 +3688,21 @@ enum UITestScenarioMathRender {
                         as? String {
                 // 斜杠路已先行（新序第一）：纯文
                 // 本段已被转为 $x$ 公式段，对照面
-                // 改判其未编辑态呈现三键。
-                checks.append(
-                    ("slash_plain_branch", pid,
-                     "branch", "preview"))
-                checks.append(
-                    ("slash_plain_math", pid,
-                     "math", "x=ready"))
-                checks.append(
-                    ("slash_plain_display", pid,
-                     "display", "attach:1"))
+                // 改判其未编辑态呈现三键——三键
+                // 同属斜杠路一个动作的终态，改走
+                // 合并落定（runSlashPlainChecks），
+                // 不逐键各起新墙钟保险丝。
+                slashPid = pid
             }
-            runControlChecks(ctx, checks, out, done)
+            if let slashPid {
+                runControlChecks(ctx, checks, out) {
+                    out2 in
+                    runSlashPlainChecks(
+                        ctx, slashPid, out2, done)
+                }
+            } else {
+                runControlChecks(ctx, checks, out, done)
+            }
         }
     }
 
@@ -3651,6 +3750,7 @@ enum UITestScenarioMathRender {
                     done(out)
                     return
                 }
+                ctx.markAction()
                 dc.actions["done"]?(nil)
                 doneOrder(ctx, qid, "done") {
                     asserts in
@@ -3909,8 +4009,19 @@ enum UITestScenarioMathRender {
                      wantAfter: "",
                      diag: "skip reason=outside",
                      math: nil, display: false),
+                // nt_code 光标口径裁定
+                // （fix_roundtrip_adjudicate_
+                // 0992）：caret = 切分标量偏移、
+                // 与 wants 同口径——旧值 4（内
+                // 容 a 之前）与 wants（a 之后）
+                // 差一位、格表自相矛盾；产品按
+                // caret=4 基线切分逐字合规（真
+                // 机 actual 码 `$ / a$` 尾即其
+                // 证、分析器本地复现同值），改
+                // 5 对齐本格意图（代码段内、内
+                // 容 a 之后、skip reason=code）。
                 Cell(name: "nt_code",
-                     text: "码 `$a$` 尾", caret: 4,
+                     text: "码 `$a$` 尾", caret: 5,
                      wantBefore: "码 `$a",
                      wantAfter: "$` 尾",
                      diag: "skip reason=code",
@@ -4110,94 +4221,113 @@ enum UITestScenarioMathRender {
                             done(out)
                             return
                         }
+                        ctx.markAction()
                         dc.actions["done"]?(nil)
                         doneOrder(ctx, pid, "slash") {
                             asserts in
                             out.assertions.append(
                                 contentsOf: asserts)
-                            waitRow(ctx, pid, "math",
-                                    "x=ready",
+                            // settle 链逐级锚在上一级
+                            // 完成点（fix_roundtrip_
+                            // adjudicate_0992）：迁移
+                            // 状态先落定，公式请求只
+                            // 在预览分支成立后才可能
+                            // 发起——旧形跳过状态级直
+                            // 等 math，采样点与迁移落
+                            // 定点脱钩。
+                            waitRow(ctx, pid, "branch",
+                                    "preview",
                                     timeoutMs:
-                                        mathSettleMs) {
-                                ok3, act3 in
+                                        branchSettleMs) {
+                                okB, actB in
                                 out.assertions.append(a(
-                                    "x_math_ready", ok3,
-                                    "x=ready",
-                                    act3 ?? "none"))
-                                waitRow(ctx, pid,
-                                        "display",
-                                        "attach:1",
+                                    "slash_branch_state",
+                                    okB, "preview",
+                                    actB ?? "none"))
+                                waitRow(ctx, pid, "math",
+                                        "x=ready",
                                         timeoutMs:
                                             mathSettleMs) {
-                                    ok4, act4 in
-                                out.assertions.append(a(
-                                    "x_display_attach",
-                                    ok4, "attach:1",
-                                    act4 ?? "none"))
-                                let w = ctx
-                                    .windowEntries()
-                                let queued = w.filter {
-                                    $0.text.contains(
-                                        "MATH inline "
-                                        + "queued 'x'")
-                                }
-                                let ready = w.filter {
-                                    $0.text.contains(
-                                        "MATH inline "
-                                        + "ready 'x'")
-                                }
-                                let attach = w.filter {
-                                    $0.text.contains(
-                                        "MD textgroup "
-                                        + "attach 0->1")
-                                }
-                                out.assertions.append(a(
-                                    "x_queued_logged",
-                                    !queued.isEmpty,
-                                    "MATH inline "
-                                        + "queued 'x' x1",
-                                    queued.first?.text
-                                        ?? "none"))
-                                out.assertions.append(a(
-                                    "x_ready_logged",
-                                    !ready.isEmpty,
-                                    "MATH inline "
-                                        + "ready 'x' x1",
-                                    ready.first?.text
-                                        ?? "none"))
-                                out.assertions.append(a(
-                                    "x_attach_logged",
-                                    !attach.isEmpty,
-                                    "MD textgroup "
-                                        + "attach 0->1 x1",
-                                    attach.first?.text
-                                        ?? "none"))
-                                if let r = ready.first,
-                                   let at = attach.first {
+                                    ok3, act3 in
                                     out.assertions.append(a(
-                                        "x_ready_before_attach",
-                                        r.ts <= at.ts,
-                                        "ready <= attach",
-                                        "ready=\(r.ts) "
-                                            + "attach="
-                                            + "\(at.ts)"))
-                                }
-                                let build = w.filter {
-                                    $0.text.contains(
-                                        "MD build \(pid)")
-                                }
-                                out.assertions.append(a(
-                                    "x_build_logged",
-                                    !build.isEmpty,
-                                    "MD build \(pid) x1",
-                                    build.first?.text
-                                        ?? "none"))
-                                out.ok = out
-                                    .assertions
-                                    .allSatisfy {
-                                        $0.pass
+                                        "x_math_ready", ok3,
+                                        "x=ready",
+                                        act3 ?? "none"))
+                                    waitRow(ctx, pid,
+                                            "display",
+                                            "attach:1",
+                                            timeoutMs:
+                                                mathSettleMs) {
+                                        ok4, act4 in
+                                        out.assertions.append(a(
+                                            "x_display_attach",
+                                            ok4, "attach:1",
+                                            act4 ?? "none"))
+                                        let w = ctx
+                                            .actionEntries()
+                                        let queued = w.filter {
+                                            $0.text.contains(
+                                                "MATH inline "
+                                                + "queued 'x'")
+                                        }
+                                        let ready = w.filter {
+                                            $0.text.contains(
+                                                "MATH inline "
+                                                + "ready 'x'")
+                                        }
+                                        let attach = w.filter {
+                                            $0.text.contains(
+                                                "MD textgroup "
+                                                + "attach 0->1")
+                                        }
+                                        out.assertions.append(a(
+                                            "x_queued_logged",
+                                            !queued.isEmpty,
+                                            "MATH inline "
+                                                + "queued 'x' x1",
+                                            queued.first?.text
+                                                ?? "none"))
+                                        out.assertions.append(a(
+                                            "x_ready_logged",
+                                            !ready.isEmpty,
+                                            "MATH inline "
+                                                + "ready 'x' x1",
+                                            ready.first?.text
+                                                ?? "none"))
+                                        out.assertions.append(a(
+                                            "x_attach_logged",
+                                            !attach.isEmpty,
+                                            "MD textgroup "
+                                                + "attach 0->1 x1",
+                                            attach.first?.text
+                                                ?? "none"))
+                                        if let r = ready.first,
+                                           let at = attach.first {
+                                            out.assertions.append(a(
+                                                "x_ready_before_attach",
+                                                r.ts <= at.ts,
+                                                "ready <= attach",
+                                                "ready=\(r.ts) "
+                                                    + "attach="
+                                                    + "\(at.ts)"))
+                                        }
+                                        let build = w.filter {
+                                            $0.text.contains(
+                                                "MD build \(pid)")
+                                        }
+                                        out.assertions.append(a(
+                                            "x_build_logged",
+                                            !build.isEmpty,
+                                            "MD build \(pid) x1",
+                                            build.first?.text
+                                                ?? "none"))
+                                        out.ok = out
+                                            .assertions
+                                            .allSatisfy {
+                                                $0.pass
+                                            }
+                                        done(out)
                                     }
-                                done(out)
                                 }
                             }
                         }

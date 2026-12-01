@@ -24615,3 +24615,50 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189])"; else echo "FAIL"; exit 1; fi
+echo "[190] RA190 roundtrip 窗口锚法与格表裁定（fix_roundtrip_adjudicate_0992，0.9.92 装机判读步 2/4/7 三红裁定：步 2/4 = 计数窗口锚步起始 + settle 逐键墙钟保险丝的量法问题（真机事件全在、迟至步窗外约 20s 落定，步内采样点落在事件之前）；步 7 nt_code = 场景格 caret 与 wants 差一位的格表自相矛盾（产品按规格基线切分无误）。本组锁：动作锚原语与 runner 清锚、两路标锚点、doneOrder 读动作窗、斜杠路 branch 落定级 + 已转段三键合并落定、nt_code caret 对齐值。组号合流定号待组版（本线自编 [190]））"
+# RA190-1 动作锚原语：锚字段/标锚/动作窗
+# 三件在位 + runner 每步清锚恰一处。
+if has 'var actionStart: Date?' "$UITEST" \
+   && has 'func markAction()' "$UITEST" \
+   && has 'func actionEntries()' "$UITEST" \
+   && [ "$(grep -c 'ctx.actionStart = nil' "$UITEST")" = 1 ]; then
+  ok "RA190-1 动作锚原语（actionStart/markAction/actionEntries + runner 清锚）"
+else
+  bad "RA190-1 动作锚原语漂移"
+fi
+# RA190-2 标锚点恰二：斜杠/Done 两路在
+# done 按下前各标一次，多标少标皆漂移。
+if [ "$(grep -c 'ctx.markAction()' "$UITEST")" = 2 ]; then
+  ok "RA190-2 标锚点恰二（slash/done 两路 done 前标锚）"
+else
+  bad "RA190-2 标锚点漂移（n=$(grep -c 'ctx.markAction()' "$UITEST")）"
+fi
+# RA190-3 doneOrder 读动作窗而非步窗：
+# 函数体跨度内 actionEntries 在位、
+# windowEntries 零出现。
+if awk '/static func doneOrder/,/static func gated/' "$UITEST" | grep -q 'ctx.actionEntries()' \
+   && ! awk '/static func doneOrder/,/static func gated/' "$UITEST" | grep -q 'ctx.windowEntries()'; then
+  ok "RA190-3 doneOrder 计数窗锚动作时刻（actionEntries）"
+else
+  bad "RA190-3 doneOrder 窗口锚漂移（回步窗即红）"
+fi
+# RA190-4 settle 链形态：斜杠路 branch 落
+# 定断言在位 + 已转段三键合并落定（定义/
+# 调用各一 + 合并预算 poll 形）。
+if has 'slash_branch_state' "$UITEST" \
+   && has 'static func runSlashPlainChecks' "$UITEST" \
+   && [ "$(grep -c 'runSlashPlainChecks(' "$UITEST")" = 2 ] \
+   && has 'poll(timeoutMs: branchSettleMs' "$UITEST"; then
+  ok "RA190-4 settle 链（branch 落定级 + 三键合并落定单预算）"
+else
+  bad "RA190-4 settle 链漂移"
+fi
+# RA190-5 nt_code 格对齐：caret 与 wants
+# 同口径值 5（回退 4 即格表自相矛盾回潮）。
+if has 'text: "码 `$a$` 尾", caret: 5' "$UITEST"; then
+  ok "RA190-5 nt_code caret 对齐（5 = 内容 a 之后、与 wants 同口径）"
+else
+  bad "RA190-5 nt_code caret 漂移（格表自相矛盾回潮）"
+fi
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190])"; else echo "FAIL"; exit 1; fi
