@@ -885,6 +885,47 @@ final class MemoBackgroundLayerView: UIView {
         return [g.bodyRect.minY, g.bodyRect.maxY]
     }
 
+    /// 自检探针读面（fix_bg_transition_
+    /// flash）：帧采样器（场景 bg_transi-
+    /// tion_flash）与落定判据的只读面——填
+    /// 充形态/条带就绪/图面 alpha/逐点亮
+    /// 度，全为派生读、不写状态。
+    var probeFillMode: String {
+        switch fillDecision.mode {
+        case .fill: return "fill"
+        case .stretch: return "stretch"
+        case .extend: return "extend"
+        }
+    }
+
+    var probeExtendReady: Bool { extendReady }
+
+    var probeImageAlpha: Double {
+        Double(imageView.alpha)
+    }
+
+    /// 渲染层逐点亮度（StatusBarPixel.
+    /// layerPoint 同口径、读渲染层实景）：
+    /// y 为层本地坐标（带区判读取上带中
+    /// 点、本体判读取层心）；读不到回 -1。
+    /// 亮度为 sRGB 加权近似（判读阈值两
+    /// 侧裕量足，不作色度量测用）。
+    func probeLuminance(y: CGFloat) -> Double {
+        guard bounds.width > 0, bounds.height > 0,
+              let c = StatusBarPixel.layerPoint(
+                layer: layer,
+                point: CGPoint(
+                    x: bounds.width / 2, y: y))
+        else { return -1 }
+        var r: CGFloat = 0, g: CGFloat = 0
+        var b: CGFloat = 0, a: CGFloat = 0
+        guard c.getRed(&r, green: &g, blue: &b,
+                       alpha: &a) else { return -1 }
+        return 0.2126 * Double(r)
+            + 0.7152 * Double(g)
+            + 0.0722 * Double(b)
+    }
+
     private let imageView = UIImageView()
     private let extendTopView = UIImageView()
     private let extendBottomView = UIImageView()
@@ -899,9 +940,6 @@ final class MemoBackgroundLayerView: UIView {
     /// 延展条带已装入（extend 态呈现完整的标
     /// 记：本体与两带同在位才判读交界）。
     private var extendReady = false
-    /// 延展条带派生在途的代次键（防同代重复
-    /// 请求；apply 推进 generation 时复位）。
-    private var extendRequestedGen: Int?
     private var loader: BgVisualLoader?
     private var loaderSink: AnyCancellable?
     private var generation = 0
@@ -1104,7 +1142,6 @@ final class MemoBackgroundLayerView: UIView {
                 loaderSink = nil
                 visual = nil
                 extendReady = false
-                extendRequestedGen = nil
                 imageView.image = nil
                 veilView.isHidden = true
                 layoutContent()
@@ -1130,7 +1167,6 @@ final class MemoBackgroundLayerView: UIView {
         boundFid = fid
         pendingTrig = source
         extendReady = false
-        extendRequestedGen = nil
         let key = ImageSourceKey(fileId: fid,
                                  urlString: nil)
         if let hit = MediaDecode.cachedBgVisual(
@@ -1207,47 +1243,42 @@ final class MemoBackgroundLayerView: UIView {
         onSettled?()
     }
 
-    /// 延展条带备妥（extend 态落定支）：探针
-    /// 命中同步装入；未命中后台派生（源 = 已
-    /// 落定视觉派生物、代次守卫防旧 fid 回
-    /// 覆），装入后与本体同淡、落定钩子再触
-    /// 发（宿主 BGBAND/BGSEAM 在条带在位后
-    /// 才判读）。派生失败（裁不出）以整幅视
-    /// 觉图兜底装带——带面仍是图内容、系统
-    /// 底色不露，羽化照旧。
+    /// 延展条带备妥（extend 态落定支）：同
+    /// 步备妥后装入——派生源恒为已落定视觉
+    /// 派生物（裁切 + 同源追加模糊、纯 CPU
+    /// 无 IO），备妥点即落定点：缓存探针/同
+    /// 步派生同出 MediaDecode.extendStrips
+    /// 单点（其内先查条带缓存），派生失败
+    /// （裁不出）以整幅视觉图兜底装带（带面
+    /// 仍是图内容、系统底色不露，羽化照
+    /// 旧），装入后与本体同淡、落定钩子再
+    /// 触发（宿主 BGBAND/BGSEAM 在条带在
+    /// 位后才判读）。
+    ///
+    /// 同步化的定因（fix_bg_transition_
+    /// flash）：旧形态条带走后台异步派生 —
+    /// —缓存路（视觉命中、重复打开的常态）
+    /// 下本体 alpha 从未压过，条带回主线程
+    /// 装入前屏幕是「本体居中 + 上下缺口露
+    /// 底色」的半幅呈现，与本层「延展未就
+    /// 位整幅不呈现」的口径相悖，且窗口恰
+    /// 落在开篇过渡的首帧附近（真机实报
+    /// 10–20ms 苍白闪）。备妥改同步后任一
+    /// 路径下本体与两带同帧在位，窗口按构
+    /// 造不存在；异步代次状态（extendReq-
+    /// uestedGen 与分发/回装两支）整组退役。
     private func prepareExtend(fid: String,
                                fade: Bool) {
         guard let visual else { return }
         let key = ImageSourceKey(fileId: fid,
                                  urlString: nil)
-        if let hit = MediaDecode
-            .cachedExtendStrips(for: key) {
-            mountExtend(top: hit.top,
-                        bottom: hit.bottom,
-                        fade: fade)
-            return
-        }
-        let gen = generation
-        guard extendRequestedGen != gen
-        else { return }
-        extendRequestedGen = gen
-        DispatchQueue.global(qos: .userInitiated)
-            .async { [weak self] in
-                let strips = MediaDecode
-                    .extendStrips(for: key,
-                                  visual: visual)
-                DispatchQueue.main.async {
-                    guard let self,
-                          self.generation == gen
-                    else { return }
-                    self.mountExtend(
-                        top: strips?.top
-                            ?? visual.image,
-                        bottom: strips?.bottom
-                            ?? visual.image,
-                        fade: fade)
-                }
-            }
+        let strips = MediaDecode.extendStrips(
+            for: key, visual: visual)
+        mountExtend(top: strips?.top
+                        ?? visual.image,
+                    bottom: strips?.bottom
+                        ?? visual.image,
+                    fade: fade)
     }
 
     /// 延展装入单点：图装两带、就绪标记置位、

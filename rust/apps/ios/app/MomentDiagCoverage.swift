@@ -293,6 +293,7 @@ enum DiagCoverage {
                       "SCENARIO run begin",
                       "UITEST run begin",
                       "SET bridge enter",
+                      "BGFLASH",
                       "BRIDGEOPS"],
             readout: ["settings.bridge#linkState",
                       "settings.bridge#paired",

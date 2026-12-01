@@ -1252,6 +1252,25 @@ final class UITestDriver {
                 steps: UITestScenarioCoverBucket
                     .steps),
             UITestScenarioDef(
+                name: "bg_transition_flash",
+                fixture: .blocks,
+                grades: grades(
+                    "fix_bg_transition_flash：自"
+                    + "定义背景图笔记开/关过渡帧级"
+                    + "判读——extend/fill 两形态深"
+                    + "色夹具图 × 多轮双向转场，显"
+                    + "示链逐 tick 采样背景层（渲"
+                    + "染层亮度轮采 + 条带就绪/al"
+                    + "pha 状态直读），苍白 tick "
+                    + "恒零为门；量法负对照 = 校准"
+                    + "步合成层摘盖恰一 tick 必须"
+                    + "被抓 + 节拍中位 ≤10.5ms 自"
+                    + "证（前提 = 目标机 120Hz）；"
+                    + "渲染服务器合成帧本身不在证"
+                    + "据面，可见帧终判归真机装机"
+                    + "格。"),
+                steps: UITestScenarioBgFlash.steps),
+            UITestScenarioDef(
                 name: "image_area_tap_matrix",
                 fixture: .tapMatrix,
                 grades: grades(
@@ -12280,5 +12299,532 @@ enum UITestScenarioAvatarGate {
                 }
             }
         }
+    }
+}
+
+// ── bg_transition_flash（fix_bg_transition_
+// flash）──
+// 自定义背景图笔记开/关过渡的帧级判读：夹具
+// 篇先后置 extend/fill 两形态深色背景图，各跑
+// 多轮开/关，CADisplayLink 采样器在每轮转场
+// 全程逐 tick 读编辑背景层（渲染层三点亮度轮
+// 采 + 层状态每 tick 直读），苍白 tick 计数入
+// BGFLASH 行。判读面 = 层内内容在位（进程内
+// 渲染读）与层状态；渲染服务器合成帧本身不
+// 在证据面（与 EDT-67/68 既有口径同：可见帧
+// 由真机装机格终判）。节拍前提 = 目标机
+// 120Hz（单帧 8.3ms），校准步当场自证。
+
+/// 帧采样器：显示链节拍逐 tick 采样（亮度面 +
+/// 状态面注入），记有效/苍白 tick 与节拍统
+/// 计。苍白判据：亮度 ≥ 0.65（深色夹具落定复
+/// 合亮度 ≈ 0.52、缺口露底色 ≈ 0.77，阈值居
+/// 中）或状态面自报内容未在位（extend 条带未
+/// 就绪 / 图面 alpha 未满）。
+/// 轮采序数盒（引用语义，供逃逸采样闭包递增）。
+final class BgFlashTickBox {
+    var n = 0
+}
+
+final class BgFlashSampler: NSObject {
+    struct Sample {
+        var luminance: Double
+        var statePale: Bool
+    }
+
+    private let sampleFn: () -> Sample
+    private var link: CADisplayLink?
+    private var stamps: [CFTimeInterval] = []
+    private(set) var validTicks = 0
+    private(set) var paleTicks = 0
+    /// tick 序钩子（校准步在采样前改合成层）。
+    var beforeSample: ((Int) -> Void)?
+
+    init(sample: @escaping () -> Sample) {
+        sampleFn = sample
+        super.init()
+    }
+
+    func start() {
+        stop()
+        stamps = []
+        validTicks = 0
+        paleTicks = 0
+        let l = CADisplayLink(
+            target: self,
+            selector: #selector(onTick(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    var tickCount: Int { stamps.count }
+
+    /// tick 间隔中位（ms）；不足三 tick 回 -1。
+    var medianIntervalMs: Double {
+        guard stamps.count > 2 else { return -1 }
+        var ds: [Double] = []
+        for i in 1 ..< stamps.count {
+            ds.append(
+                (stamps[i] - stamps[i - 1]) * 1000)
+        }
+        ds.sort()
+        return ds[ds.count / 2]
+    }
+
+    @objc private func onTick(_ link: CADisplayLink) {
+        beforeSample?(stamps.count)
+        let s = sampleFn()
+        stamps.append(link.timestamp)
+        guard s.luminance >= 0 else { return }
+        validTicks += 1
+        if s.luminance >= 0.65 || s.statePale {
+            paleTicks += 1
+        }
+    }
+
+    /// 生产采样面：编辑背景层三点亮度轮采
+    /// （上带/本体内/下带，每 tick 一点轮换，
+    /// 渲染读成本摊薄）+ 层状态每 tick 直读
+    /// （条带就绪/图面 alpha，无渲染成本）。
+    /// 层不在窗口/无活动承载时回无读数。轮
+    /// 采序数经引用盒传递（采样闭包逃逸、
+    /// 不能持 inout）。
+    static func productionSample(
+        _ box: BgFlashTickBox) -> Sample {
+        guard let v = EditorHostingController
+                .active?.bgLayer,
+              v.window != nil, v.bounds.height > 40
+        else {
+            return Sample(luminance: -1,
+                          statePale: false)
+        }
+        let h = v.bounds.height
+        let ys: [CGFloat] = [12, h / 2, h - 12]
+        let lum = v.probeLuminance(
+            y: ys[box.n % ys.count])
+        box.n += 1
+        let statePale =
+            (v.probeFillMode == "extend"
+                && !v.probeExtendReady)
+            || v.probeImageAlpha < 0.99
+        return Sample(luminance: lum,
+                      statePale: statePale)
+    }
+
+    /// 校准自证（量法负对照）：合成层（底 =
+    /// 根背景苍白面、盖 = 深色面）以同一采样
+    /// 器本体采样，第 6 tick 采样前摘盖恰一
+    /// tick——采样器须记到 ≥1 苍白 tick、有效
+    /// tick ≥10、节拍中位 ≤10.5ms（120Hz 帧
+    /// 8.3ms + 抖动裕量）。抓不到 10ms 级单
+    /// 帧的量法在此判红、不许带病判读。合成
+    /// 层不入窗口（layerPoint 为进程内渲染
+    /// 读、与窗口无关，口径与生产采样同点）。
+    static func selfTest(
+        done: @escaping (Bool, String) -> Void) {
+        let root = CALayer()
+        root.frame = CGRect(x: 0, y: 0,
+                            width: 120, height: 120)
+        root.backgroundColor = UIColor(
+            red: 0.855, green: 0.890, blue: 0.941,
+            alpha: 1).cgColor
+        let cover = CALayer()
+        cover.frame = root.bounds
+        cover.backgroundColor = UIColor(
+            red: 0.04, green: 0.06, blue: 0.16,
+            alpha: 1).cgColor
+        root.addSublayer(cover)
+        let sampler = BgFlashSampler {
+            guard let c = StatusBarPixel.layerPoint(
+                layer: root,
+                point: CGPoint(x: 60, y: 60))
+            else {
+                return Sample(luminance: -1,
+                              statePale: false)
+            }
+            var r: CGFloat = 0, g: CGFloat = 0
+            var b: CGFloat = 0, a: CGFloat = 0
+            guard c.getRed(&r, green: &g, blue: &b,
+                           alpha: &a)
+            else {
+                return Sample(luminance: -1,
+                              statePale: false)
+            }
+            return Sample(
+                luminance: 0.2126 * Double(r)
+                    + 0.7152 * Double(g)
+                    + 0.0722 * Double(b),
+                statePale: false)
+        }
+        sampler.beforeSample = { i in
+            if i == 6 {
+                cover.removeFromSuperlayer()
+            }
+            if i == 7 {
+                root.addSublayer(cover)
+            }
+        }
+        sampler.start()
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.35) {
+            sampler.stop()
+            let med = sampler.medianIntervalMs
+            let ok = sampler.paleTicks >= 1
+                && sampler.validTicks >= 10
+                && med > 0 && med <= 10.5
+            done(ok, "ticks=\(sampler.tickCount) "
+                + "valid=\(sampler.validTicks) "
+                + "pale=\(sampler.paleTicks) "
+                + "medianMs="
+                + String(format: "%.1f", med))
+        }
+    }
+}
+
+enum UITestScenarioBgFlash {
+
+    static let extFid = "att-uitest-bgf-ext"
+    static let fillFid = "att-uitest-bgf-fill"
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    /// 等背景落定：appliedFid/形态对上 +（extend
+    /// 时）条带就绪，连续两轮成立才算落定。
+    static func waitBgSettled(
+        _ ctx: UITestRunContext, fid: String,
+        mode: String, timeoutMs: Int,
+        done: @escaping (Bool) -> Void) {
+        var streak = 0
+        ctx.poll(timeoutMs: timeoutMs) {
+            let f = ctx.state(
+                "editor.background", "appliedFid")
+            let m = ctx.state(
+                "editor.background", "fillMode")
+            let r = ctx.state(
+                "editor.background", "extendReady")
+            let ok = f == fid && m == mode
+                && (mode != "extend" || r == "true")
+            streak = ok ? streak + 1 : 0
+            return streak >= 2
+        } done: { ok in done(ok) }
+    }
+
+    static func openAndSetBg(
+        _ ctx: UITestRunContext, fid: String,
+        mode: String,
+        done: @escaping (Bool, String) -> Void) {
+        BridgeNavigationChannel.shared.requestOpen(
+            memoId: ctx.fixtureId) { result in
+            switch result {
+            case .failure(let e):
+                done(false, "open rejected \(e.code)")
+            case .success:
+                ctx.expectSeat = true
+                guard let editor = EditorSeatRegistry
+                        .shared.currentEditor else {
+                    done(false, "seat editor missing")
+                    return
+                }
+                editor.bgImageFileId = fid
+                editor.saveNow()
+                waitBgSettled(ctx, fid: fid, mode: mode,
+                              timeoutMs: 15000) { ok in
+                    done(ok, ok ? "settled"
+                         : "bg settle timeout")
+                }
+            }
+        }
+    }
+
+    static func closeEditor(
+        _ ctx: UITestRunContext,
+        done: @escaping (Bool) -> Void) {
+        BridgeNavigationChannel.shared.requestClose {
+            result in
+            switch result {
+            case .failure:
+                done(false)
+            case .success:
+                ctx.expectSeat = false
+                done(true)
+            }
+        }
+    }
+
+    struct RoundAcc {
+        var push = 0
+        var pop = 0
+        var windows = 0
+        var minTicks = Int.max
+    }
+
+    /// 开/关轮次采样：每轮 push/pop 两窗各启一
+    /// 采样器（导航请求前启动、落定 + 150ms 尾
+    /// 采样后停止），逐窗记 BGFLASH 行，苍白
+    /// tick 累计。push 窗以本轮 TRANSITION 行
+    /// 落点为界（计数越过开轮前基线才算本轮落
+    /// 定，防旧行冒充）。
+    static func runRounds(
+        _ ctx: UITestRunContext, mode: String,
+        rounds: Int, acc: RoundAcc,
+        done: @escaping (RoundAcc, String?) -> Void) {
+        guard rounds > 0 else { done(acc, nil); return }
+        let round = acc.windows / 2 + 1
+        let box = BgFlashTickBox()
+        let sampler = BgFlashSampler {
+            BgFlashSampler.productionSample(box)
+        }
+        let baseCount = ctx.windowEntries().filter {
+            $0.text.contains(
+                "TRANSITION id=\(ctx.fixtureId)")
+        }.count
+        sampler.start()
+        BridgeNavigationChannel.shared.requestOpen(
+            memoId: ctx.fixtureId) { result in
+            switch result {
+            case .failure(let e):
+                sampler.stop()
+                done(acc, "open rejected \(e.code)")
+            case .success:
+                ctx.expectSeat = true
+                ctx.poll(timeoutMs: 6000) {
+                    ctx.windowEntries().filter {
+                        $0.text.contains(
+                            "TRANSITION id="
+                            + "\(ctx.fixtureId)")
+                    }.count > baseCount
+                } done: { _ in
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.15) {
+                        sampler.stop()
+                        DiagLog.shared.log(.info,
+                            "BGFLASH dir=push "
+                            + "mode=\(mode) "
+                            + "round=\(round) "
+                            + "ticks="
+                            + "\(sampler.validTicks) "
+                            + "pale="
+                            + "\(sampler.paleTicks)")
+                        var next = acc
+                        next.push += sampler.paleTicks
+                        next.windows += 1
+                        next.minTicks = min(
+                            next.minTicks,
+                            sampler.validTicks)
+                        let box2 = BgFlashTickBox()
+                        let sampler2 = BgFlashSampler {
+                            BgFlashSampler
+                                .productionSample(box2)
+                        }
+                        sampler2.start()
+                        BridgeNavigationChannel.shared
+                            .requestClose { r2 in
+                            switch r2 {
+                            case .failure(let e):
+                                sampler2.stop()
+                                done(next,
+                                     "close rejected "
+                                     + e.code)
+                            case .success:
+                                ctx.expectSeat = false
+                                DispatchQueue.main
+                                    .asyncAfter(
+                                    deadline: .now()
+                                        + 0.15) {
+                                    sampler2.stop()
+                                    DiagLog.shared.log(
+                                        .info,
+                                        "BGFLASH dir=pop "
+                                        + "mode=\(mode) "
+                                        + "round=\(round) "
+                                        + "ticks="
+                                        + "\(sampler2.validTicks) "
+                                        + "pale="
+                                        + "\(sampler2.paleTicks)")
+                                    next.pop +=
+                                        sampler2.paleTicks
+                                    next.windows += 1
+                                    next.minTicks = min(
+                                        next.minTicks,
+                                        sampler2.validTicks)
+                                    runRounds(
+                                        ctx, mode: mode,
+                                        rounds: rounds - 1,
+                                        acc: next,
+                                        done: done)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static func roundsStep(
+        mode: String, rounds: Int) -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "transition rounds (\(mode))") {
+            ctx, done in
+            var out = UITestStepOutcome()
+            runRounds(ctx, mode: mode, rounds: rounds,
+                      acc: RoundAcc()) { acc, err in
+                if let err {
+                    out.ok = false
+                    out.note = err
+                    done(out)
+                    return
+                }
+                out.assertions.append(a(
+                    "bgflash_\(mode)_windows",
+                    acc.windows == rounds * 2,
+                    "\(rounds * 2) windows",
+                    "\(acc.windows)"))
+                out.assertions.append(a(
+                    "bgflash_\(mode)_push_pale_zero",
+                    acc.push == 0, "0",
+                    "\(acc.push)"))
+                out.assertions.append(a(
+                    "bgflash_\(mode)_pop_pale_zero",
+                    acc.pop == 0, "0",
+                    "\(acc.pop)"))
+                out.assertions.append(a(
+                    "bgflash_\(mode)_window_ticks",
+                    acc.minTicks >= 12,
+                    ">=12 ticks/window",
+                    "\(acc.minTicks)"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            // 步 1：两张深色纯色图附件落库（extend
+            // 形 1680×720 → fy≈5.1；fill 形
+            // 900×2100 → 等比渲染高 917 ≥ 帧高）。
+            UITestStep(
+                kind: "invoke",
+                label: "setup bg attachments") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                let ext = UITestFixtureTemplate
+                    .solidPNG(10, 16, 40,
+                              width: 1680, height: 720)
+                let fill = UITestFixtureTemplate
+                    .solidPNG(8, 26, 22,
+                              width: 900, height: 2100)
+                var okExt = false, okFill = false
+                if let ext {
+                    okExt = ctx.library.putAttachment(
+                        extFid, ext,
+                        name: extFid + ".png")
+                }
+                if let fill {
+                    okFill = ctx.library.putAttachment(
+                        fillFid, fill,
+                        name: fillFid + ".png")
+                }
+                out.assertions.append(a(
+                    "bg_ext_put", okExt, "1",
+                    okExt ? "1" : "0"))
+                out.assertions.append(a(
+                    "bg_fill_put", okFill, "1",
+                    okFill ? "1" : "0"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            // 步 2：开篇置 extend 背景并等落定
+            // （含条带就绪），随后关篇——轮次的前
+            // 置落定态在此立（重复打开走缓存路 =
+            // 报案形态）。
+            UITestStep(
+                kind: "invoke",
+                label: "set bg extend + settle + close") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                openAndSetBg(ctx, fid: extFid,
+                             mode: "extend") { ok, why in
+                    out.assertions.append(a(
+                        "bg_extend_settled", ok,
+                        "settled extend", why))
+                    guard ok else {
+                        out.ok = false
+                        done(out)
+                        return
+                    }
+                    closeEditor(ctx) { closed in
+                        out.assertions.append(a(
+                            "closed_after_extend",
+                            closed, "closed",
+                            closed ? "closed" : "open"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 3：采样器校准自证（量法负对照）。
+            UITestStep(
+                kind: "invoke",
+                label: "sampler calibration") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                BgFlashSampler.selfTest { ok, info in
+                    out.assertions.append(a(
+                        "sampler_calibration", ok,
+                        "one-tick gap caught, "
+                        + "median <=10.5ms", info))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 4：extend 形态开/关四轮帧判读。
+            roundsStep(mode: "extend", rounds: 4),
+            // 步 5：换 fill 背景并等落定后关篇。
+            UITestStep(
+                kind: "invoke",
+                label: "set bg fill + settle + close") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                openAndSetBg(ctx, fid: fillFid,
+                             mode: "fill") { ok, why in
+                    out.assertions.append(a(
+                        "bg_fill_settled", ok,
+                        "settled fill", why))
+                    guard ok else {
+                        out.ok = false
+                        done(out)
+                        return
+                    }
+                    closeEditor(ctx) { closed in
+                        out.assertions.append(a(
+                            "closed_after_fill",
+                            closed, "closed",
+                            closed ? "closed" : "open"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 6：fill 形态开/关三轮帧判读。
+            roundsStep(mode: "fill", rounds: 3),
+        ]
     }
 }
