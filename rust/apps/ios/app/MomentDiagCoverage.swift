@@ -306,6 +306,7 @@ enum DiagCoverage {
                       "BRIDGE error code=",
                       "BRIDGE tool",
                       "BRIDGE restore",
+                      "BRIDGE snapshot orphan",
                       "SCENARIO run begin",
                       "UITEST run begin",
                       "SET bridge enter",

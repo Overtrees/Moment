@@ -1357,16 +1357,97 @@ final class BridgeWriteSupport {
                 dropped.append(e)
             }
         }
-        guard !dropped.isEmpty else { return }
-        for e in dropped {
-            try? FileManager.default.removeItem(
-                atPath: snapshotsDir + "/" + e.id
-                    + ".zip")
-            DiagLog.shared.log(.info,
-                "BRIDGE snapshot pruned id=\(e.id)")
+        if !dropped.isEmpty {
+            for e in dropped {
+                try? FileManager.default.removeItem(
+                    atPath: snapshotsDir + "/" + e.id
+                        + ".zip")
+                DiagLog.shared.log(.info,
+                    "BRIDGE snapshot pruned id=\(e.id)")
+            }
+            entries = kept.sorted { $0.atMs < $1.atMs }
+            saveManifest(entries)
         }
-        entries = kept.sorted { $0.atMs < $1.atMs }
-        saveManifest(entries)
+        // 无清单 zip 面（用户 2026-12-01 裁，
+        // [206] 补）：铸造中途被杀的快照 zip
+        // 不入清单、上方清单面 prune 看不见
+        // 它，会永久滞留——按文件 mtime 超
+        // 7 天清，与清单面同链同点（本函数
+        // 即铸造后与后台任务两触发面共用
+        // 点）。分工：本面只管清单外 zip，
+        // 清单内快照一律不碰（留存仍归上
+        // 方清单面）；只删 zip 本体，不动
+        // 清单与任何注册表数据。
+        let orphan = Self.sweepUnlistedSnapshotZips(
+            dir: snapshotsDir,
+            listedIds: Set(entries.map { $0.id }),
+            cutoffMs: cutoff) { line in
+            DiagLog.shared.log(.info, line)
+        }
+        if orphan.n > 0 {
+            DiagLog.shared.log(.info,
+                "BRIDGE snapshot orphan sweep "
+                + "n=\(orphan.n) "
+                + "freed=\(orphan.freed)")
+        }
+    }
+
+    /// 无清单 zip 清扫核（纯 Foundation 实
+    /// 现，verify [206] OR206-7 抽段以宿主
+    /// swiftc 编译实跑三态断言——本函数不
+    /// 得引用 DiagLog/Library 等应用面符
+    /// 号，记行经 log 闭包出）：目录内
+    /// `.zip` 文件名（去后缀）不在 listedIds
+    /// 内者为无清单 zip；mtime 早于
+    /// cutoffMs（即超 7 天）才删，mtime
+    /// ≤7 天一律保留（可能刚铸造未及登
+    /// 记）；属性读不到者保留（判不准不
+    /// 删）；删除逐个经 log 记行（文件名
+    /// +mtime+字节）；非 zip 文件一律不
+    /// 碰。回（删除数，回收字节）。
+    static func sweepUnlistedSnapshotZips(
+        dir: String, listedIds: Set<String>,
+        cutoffMs: Int64,
+        log: (String) -> Void
+    ) -> (n: Int, freed: Int64) {
+        let fm = FileManager.default
+        guard let names = try? fm
+            .contentsOfDirectory(atPath: dir)
+        else { return (0, 0) }
+        var n = 0
+        var freed: Int64 = 0
+        for name in names.sorted()
+        where name.hasSuffix(".zip") {
+            let stem = String(name.dropLast(4))
+            if listedIds.contains(stem) {
+                continue
+            }
+            let path = dir + "/" + name
+            guard let attrs = try? fm
+                    .attributesOfItem(atPath: path),
+                  let mdate = attrs[.modificationDate]
+                    as? Date
+            else { continue }
+            let mtimeMs = Int64(
+                mdate.timeIntervalSince1970 * 1000)
+            if mtimeMs >= cutoffMs { continue }
+            let bytes = (attrs[.size] as? NSNumber)?
+                .int64Value ?? -1
+            do {
+                try fm.removeItem(atPath: path)
+            } catch {
+                log("BRIDGE snapshot orphan prune "
+                    + "failed name=\(name) "
+                    + "err=\(error)")
+                continue
+            }
+            n += 1
+            freed += max(bytes, 0)
+            log("BRIDGE snapshot orphan pruned "
+                + "name=\(name) mtime=\(mtimeMs) "
+                + "bytes=\(bytes)")
+        }
+        return (n, freed)
     }
 
     /// BGProcessingTask 消费点（权限批矩阵 #21）：

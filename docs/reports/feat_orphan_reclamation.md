@@ -16,7 +16,7 @@
 | 4 | 头像更换 | — | 无孤儿（原位覆写） | set_avatar 覆写语义 |
 | 5 | 备份导入换库（swap_library） | 表内旧库行 | **无残留**：同事务整表 DELETE+重插；暂存区 StagingArea Drop 自清 | storage swap 路径读 |
 | 6 | 导入换库后端侧派生图 | MediaThumbStore 内旧库 fid 派生图 | **无即时回收**：滞留至 512MB 帽 LRU 才清 | MomentMediaDecode.swift MediaThumbStore 读（byteCap/trimLocked） |
-| 7 | 桥快照（bridge-snapshots/） | 过期 zip+清单条目 | **有**：pruneSnapshots 留存 = 最近 10 份且 ≤7 天，铸造时+后台任务各跑并记行 | MomentBridgeTools.swift 读；**注记**：无清单条目的 zip（铸造中途被杀）不在 prune 视野内（snapshotRecord 要求清单与实体都在）——见提请项 |
+| 7 | 桥快照（bridge-snapshots/） | 过期 zip+清单条目 | **有**：pruneSnapshots 留存 = 最近 10 份且 ≤7 天，铸造时+后台任务各跑并记行 | MomentBridgeTools.swift 读；**注记**：无清单条目的 zip（铸造中途被杀）不在 prune 视野内（snapshotRecord 要求清单与实体都在）——本线提请后用户 2026-12-01 18:00 裁定按 mtime 超 7 天清，已补落（见门二补记） |
 | 8 | UITest 夹具残留 | 标题「自检」标记、进程外残留的夹具篇 | **只报不删**：UITestFixtureSweep 定义（标题前缀+非待删+不在进程内登记集），noteOrphans 逐 id warn、app_state 报计数——0.9.97 判读时真机实读 **11** | MomentBridgeUITest.swift 读 + 判读实数 |
 | 9 | Web 侧 OPFS/IDB 附件 | 删块孤儿字节 | 定删后 `reclaim_after_purge` 已按引用差集删字节+摘清单（同型口径）；删块孤儿同样待定删回收、无启动扫 | Web recycle.rs/persist.rs 读——**同型缺口只登记不开工**（本线边界） |
 
@@ -45,12 +45,24 @@
 - `MediaThumbStore.reconcile`（MomentMediaDecode.swift 枚举内）：列目录、按 `<safeName>__<数字桶>.jpg` 解析 fid（末位分隔+桶数字校验，名形不合不动）、删活集外文件，记行 `IMG thumb reconcile n= freed=`。枚举内用 FileManager 直删、不写限定名调用（保 IT134-6 的 `MediaThumbStore.remove(` 文件内计数 ==1）。
 - DC181 登记：library 模块 anchors += `ATTACH sweep`、`UITEST fixture sweep`（字面量在 MomentLaunch.swift ✓）；media 模块 anchors += `IMG thumb reconcile`（字面量在 MomentMediaDecode.swift ✓）。
 
+**补记 · 桥快照无清单 zip 清扫（用户 2026-12-01 18:00 裁，收官后续作）**
+- 分工：现行 prune 的清单面管清单内快照（最近 10 份且 ≤7 天，口径一字未动）；新规则只管**清单外** zip——铸造中途被杀、从未入清单的 zip 本体。清单内快照一律不碰。
+- 落点收敛既有单点：`pruneSnapshots` 同链尾接（清单面早退改条件块，清扫恒跑），铸造后与 BGProcessingTask（pruneForBackground）两触发面自动共用；与清单面共用同一 `cutoff`（now − 7 天），不新起第二套清扫器、不设第二个时间口径。
+- 清扫核 `BridgeWriteSupport.sweepUnlistedSnapshotZips(dir:listedIds:cutoffMs:log:)`：纯 Foundation 实现（不引用 DiagLog/Library，记行经闭包出——为 verify 抽段实跑的前提）；目录内 `.zip` 文件名去后缀不在清单 id 集内者为无清单 zip；mtime 早于 cutoff 才删，**mtime ≤7 天一律保留**（可能刚铸造未及登记）；属性读不到者保留（判不准不删）；**只删 zip 本体，不动清单与任何注册表数据**（manifest.json/operations.jsonl 等非 zip 文件一律不碰）。
+- 记账：逐个记行 `BRIDGE snapshot orphan pruned name=<文件名> mtime=<ms> bytes=<字节>`（删除失败记 `BRIDGE snapshot orphan prune failed` 行、不计入回收量），总量行 `BRIDGE snapshot orphan sweep n= freed=`（n>0 时）；锚 `BRIDGE snapshot orphan` 已登 DC181 bridge 模块。
+
 ## 数据四维逐维交代（红线第 7 条）
 
 - **实时性**：定删路径同事务即时回收（事件驱动，既有）；编辑类失引（删块/换图/画廊删项）的收敛界 = 下一次启动扫——编辑热路径不挂全库扫描（每次 persist 全库对账的代价与编辑延迟红线冲突），启动扫是本线选定的确定性收敛点，Diag 每启动一行可审计。
 - **准确性**：引用判定只认存储层真值——全库逐行经 core 普查单点的引用集 + 存续集，双读逐值一致才动刀；派生图对账只认 FFI 活附件集；头像存亡只认存续篇集。不存在按文件名猜测、按时间猜测的判据。
 - **完整性**：回收面五面齐——附件字节行、清单条目、死篇头像条目、端侧名册/类型注册表、派生图文件，同扫同摘；负对照（见门三）锁「形似孤儿但仍被引用者逐个无损」；换库表内零残留（既有）+ 派生图换库残留本线补齐。
 - **可靠性**：判不准零回收（坏行 skipped、清单不可解析 skipped、头像面单独 avskip、双读不一致 skipped），孤儿留待下趟并记账；回收写失败整事务回滚不留半回收态；夹具删除带 journal 保护集 + 登记集双重排除；Diag 四行记账（sweep/skipped/thumb reconcile/fixture sweep）+ DC181 锚锁构造强制。
+
+### 补记规则的四维口径（红线第 7 条，无清单快照 zip 清扫）
+
+- **完整性**：铸造中途被杀的无清单 zip 从「永久滞留」改为有确定性回收界（mtime 超 7 天必清）；回收面只增不减——清单内快照、清单本体、operations 流水等注册数据零触碰，非 zip 文件零触碰。
+- **可靠性**：安全界三重——mtime ≤7 天一律保留（刚铸造未及登记的窗口不受影响）、属性读不到保留（判不准不删）、删除失败逐个记行且不计回收量（账实相符）；与清单面共用同一 cutoff 与同一触发链，无第二口径漂移面；逐个记行 + 总量行 + DC181 锚使每次清扫可审计。
+- **实时性/准确性**：本规则不涉呈现面；触发点与清单面 prune 完全同链（每次铸造后 + 后台任务），无新增调度面。
 
 ## 门三 · 断言与验证账
 
@@ -59,6 +71,9 @@
 - **cargo 可执行验证**：storage 新测 5 个——`sweep_reclaims_block_edit_orphans_without_any_delete`（主堆积路：零定删下换图失引字节+清单回收、备忘不删、第二扫幂等零）、`sweep_negative_controls_keep_referenced_bytes`（**负对照**：共享引用/待删行引用/画廊旧形裸串引用（直写 SQL 造存量行——强类型 Node 无此字段、upsert 产不出，普查裸串口径的防线对象正是这类行）/背景图引用，四形态逐个字节无损）、`sweep_prunes_dead_avatar_entries_keeps_live`（死条目摘除+活篇无损+定删同事务摘除）、`sweep_skips_everything_on_unparseable_row`（坏行整扫 skipped、附件与头像全保留、坏行移除后恢复）、`sweep_avatars_skipped_when_avatars_json_corrupt`（头像面单独跳过、损坏原文逐字保留、附件面照常回收）；FFI 新测 `reclaim_orphans_sweep_line_and_effect`（统计行同形+三键+实效+幂等）。全量实跑：storage lib 29、ffi 7、core 各套，**全绿零失败**（含既有 orphan_gc_tests 6 测与 OG150 相关测不回归）。
 - **邻组回归抽跑**：OG150 OK、DC181 OK（含新锚双向对账）、IT134 OK，本机抽段实跑。
 - **Swift 真类型检**：改动 5 文件（bindings/moment_ffi.swift、MomentLaunch.swift、MomentLibrary.swift、MomentMediaDecode.swift、MomentDiagCoverage.swift）以 build-app2.sh 第一遍 primary 原参数逐个真编译，**全零 error**（MomentLibrary 仅既有风格 warning）。
+- **补记规则断言（OR206-7，verify [206] 组内扩）**：结构锁（清扫核唯一且全仓仅一调用点、pruneSnapshots 尾接标记、清单集 `Set(entries.map` 与 `cutoffMs: cutoff` 同源、逐个记行形态、纯核禁引用 DiagLog/Library 与禁触清单、DC181 锚在册）+ **抽段 swiftc 三态实跑**（照 T24-9 先例：从 MomentBridgeTools.swift 抽清扫核段、包入枚举以宿主 swiftc 编译运行）——三态：无清单 zip mtime 8 天 → 清（n=1、freed=其实字节、记行含 name/mtime/bytes）；无清单 zip mtime 1 天 → 留；清单内 zip mtime 8 天 → 留（本规则不碰）；负对照：manifest.json/operations.jsonl 同置 8 天 → 留（非 zip 不碰）、无记行涉及保留文件、二次扫幂等 n=0。本机抽段实跑 [206] 全组（含 OR206-7 两段）全过、DC181 普查段实跑 OK。
+- **补记规则变异负对照（3 组，本机实跑）**：年龄判据翻转（`mtimeMs >= cutoffMs` 改 `<`）→ 实跑红 6 项（8 天未清/1 天误清/freed 与记行对账全红）；清单守卫摘除（`listedIds.contains` 改 false）→ 红 5 项（清单内 8 天被清/count/freed/记行全红）；摘 DC181 锚 → 结构锁红 `OR206-7 DC181 anchor missing`。还原后全绿。
+- **补记规则类型检**：MomentBridgeTools.swift、MomentDiagCoverage.swift 以 build-app2.sh 各自 primary 遍原参数逐个真编译，**零 error 零 warning**。
 
 ## 判读序（0.9.98 装机后）
 
@@ -67,10 +82,11 @@
 3. 编辑内删图/换图后重启：`ATTACH sweep n≥1` 且 bytes 与被删图量级相符；被删图在首页/编辑页无残影（引用集无损由 cargo 负对照锁构造保证）。
 4. 夹具残留归零路径：桥 app_state 的 `uitestFixtureOrphans`——真机存量 11 个孤儿在装机后**首次冷启**即被夹具扫实删（Diag `UITEST fixture sweep n=11 protected=0` 量级），计数归零；若当时有未终结场景 run，其 fixtureIds 计入 protected、不删，run 终结后下次启动收口。
 5. 派生图：导入换库后冷启，Diag `IMG thumb reconcile n=` 行给出旧库派生图清理量（无残留时无此行）。
+6. 桥快照无清单 zip（补记规则）：桥写操作铸造一次快照后，Diag 若见 `BRIDGE snapshot orphan pruned name=…` 逐行 + `BRIDGE snapshot orphan sweep n= freed=` 总量行，即历史无清单残留已被清（无残留时无此行）；清单内快照的留存仍只看 `BRIDGE snapshot pruned id=` 行，口径不变。
 
 ## 提请与登记（未擅动）
 
-- **桥快照无清单 zip**：铸造中途被杀产生的无清单条目 zip 不在 pruneSnapshots 视野内，会永久滞留（量级 = 单份快照体积、发生率低）。留存口径（10 份/7 天）本线未动；是否给 prune 补「无清单 zip 按 mtime 超 7 天清」请组版/用户裁，报告提请、不擅改。
+- **桥快照无清单 zip**：本线提请后，**用户 2026-12-01 18:00 裁定：按文件 mtime 超 7 天清**——已按裁定补落（门二补记 + OR206-7），本项关闭。留存口径（清单内 10 份/7 天）未动。
 - **Web 同型缺口登记**：Web 删块孤儿同样待定删回收、无启动扫（OPFS/IDB 面），与原生本线同型；按边界只登记不开工。
 - **合流注记**：[207]（feat/media-scheduling-4dim）同改 MomentMediaDecode.swift（失效通道 invalidate）——本线改动在 MediaThumbStore 枚举内（reconcile），与其失效面相邻不重叠，组版合流时留意同文件两段落位；verify 累计判定行本线只列 [206]，[201]–[205] 由组版交错并入。
 - 本线不出包；组版冒烟时 [206] 计入 verify 总数（+1 ok 行），以冒烟实数为准。

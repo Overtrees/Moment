@@ -25245,7 +25245,7 @@ fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200])"; else echo "FAIL"; exit 1; fi
 
-echo "[206] 孤儿数据彻底回收治理（feat_orphan_reclamation，用户 2026-12-01 令：孤儿附件/笔记/图片等彻底删除后也要清除、不许堆积成垃圾堆）：普查定格的主堆积路 = 编辑内删块/删图/换图、画廊删项只改备忘内容（upsert），失引字节与清单条目要等下一次任一篇定删才被 remove_memo 同事务快路顺带扫——长期不定删即无限堆积；另死篇头像条目（avatars_json）旧形态定删从不摘、永久滞留。根治 = 回收单点不二：storage reclaim_orphans_tx 仍是唯一实现（remove_memo 快路与新公开入口 Store::reclaim_orphans 兜底扫同归此点），引用扫描同事务双读对账（两遍逐值一致才动刀、不一致/未成 skipped 零回收），头像面同程按存续集摘死条目（avatars_json 不可解析为对象时仅头像面跳过 avatars_skipped、不连坐附件面）；FFI 新方法 reclaim_orphans 统计行与 remove_memo 同形尾加 avatars/avbytes/avskip（bindings 已重生、契约 checksum 16230 同步入 ffi 契约测试）；端侧 OrphanSweep 启动调度（MomentLaunch.swift，挂 Library.load 完成收尾）：FFI 扫后台跑、端侧账回主队列（回收 fid 的派生图 + 名册/类型注册表同摘，与定删漏斗同形）、MediaThumbStore.reconcile 按活附件集清派生残留、UITest 夹具扫按场景清理同路实删但减 journal 未终结 run（running/awaiting_manual_reopen）的跨重启保护集；Diag 记行 ATTACH sweep（含 avatars/avbytes）/ATTACH sweep skipped/IMG thumb reconcile/UITEST fixture sweep 已登 DC181（library/media 模块锚）。负对照 = storage cargo 测 sweep_negative_controls（共享/待删/画廊旧形裸串/背景四形态引用逐个无损）+ sweep 跳过口径两测。本组判定行注：[201]-[205] 为兄弟线组号、组版合流时交错并入累计清单，本线先行只列 [206]）"
+echo "[206] 孤儿数据彻底回收治理（feat_orphan_reclamation，用户 2026-12-01 令：孤儿附件/笔记/图片等彻底删除后也要清除、不许堆积成垃圾堆）：普查定格的主堆积路 = 编辑内删块/删图/换图、画廊删项只改备忘内容（upsert），失引字节与清单条目要等下一次任一篇定删才被 remove_memo 同事务快路顺带扫——长期不定删即无限堆积；另死篇头像条目（avatars_json）旧形态定删从不摘、永久滞留。根治 = 回收单点不二：storage reclaim_orphans_tx 仍是唯一实现（remove_memo 快路与新公开入口 Store::reclaim_orphans 兜底扫同归此点），引用扫描同事务双读对账（两遍逐值一致才动刀、不一致/未成 skipped 零回收），头像面同程按存续集摘死条目（avatars_json 不可解析为对象时仅头像面跳过 avatars_skipped、不连坐附件面）；FFI 新方法 reclaim_orphans 统计行与 remove_memo 同形尾加 avatars/avbytes/avskip（bindings 已重生、契约 checksum 16230 同步入 ffi 契约测试）；端侧 OrphanSweep 启动调度（MomentLaunch.swift，挂 Library.load 完成收尾）：FFI 扫后台跑、端侧账回主队列（回收 fid 的派生图 + 名册/类型注册表同摘，与定删漏斗同形）、MediaThumbStore.reconcile 按活附件集清派生残留、UITest 夹具扫按场景清理同路实删但减 journal 未终结 run（running/awaiting_manual_reopen）的跨重启保护集；Diag 记行 ATTACH sweep（含 avatars/avbytes）/ATTACH sweep skipped/IMG thumb reconcile/UITEST fixture sweep 已登 DC181（library/media 模块锚）；补（用户 2026-12-01 18:00 裁）：桥快照无清单 zip（铸造中途被杀、不在清单内）按文件 mtime 超 7 天清——pruneSnapshots 同链尾接纯核 sweepUnlistedSnapshotZips（与清单面共用同一 7 天 cutoff、清单内快照一律不碰、只删 zip 本体不动清单、逐个记行 BRIDGE snapshot orphan pruned（name/mtime/bytes）+ 总量行、锚已登 DC181 bridge 模块），OR206-7 结构锁 + 抽段 swiftc 三态实跑（无清单 8 天清/1 天留/清单内 8 天留）。负对照 = storage cargo 测 sweep_negative_controls（共享/待删/画廊旧形裸串/背景四形态引用逐个无损）+ sweep 跳过口径两测。本组判定行注：[201]-[205] 为兄弟线组号、组版合流时交错并入累计清单，本线先行只列 [206]）"
 OR206OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" "$LIBRARY" "$LAUNCH" "$MDEC" "$DCOV" ../bindings/moment_ffi.swift <<'PYEOF'
 import sys
 
@@ -25390,6 +25390,243 @@ if [ "$OR206OUT" = "OR206 OK" ]; then
 else
   bad "OR206 孤儿回收治理漂移：$OR206OUT"
 fi
+# OR206-7 桥快照无清单 zip 清扫（用户
+# 2026-12-01 18:00 裁补入本线）：结构锁
+# （清扫核唯一、pruneSnapshots 同链尾接、
+# 清单集与 cutoff 同源、记行形态、DC181
+# 锚登记）+ 抽段以宿主 swiftc 编译实跑
+# 三态断言（无清单 8 天清/无清单 1 天留/
+# 清单内 8 天留，非 zip 负对照、总量与
+# 逐个记行对账、二次扫幂等）。
+OR2067OUT=$(python3 - "$BTOOLS" "$DCOV" <<'PYEOF'
+import sys
+
+def read(p):
+    return open(p, encoding="utf-8").read()
+
+def seg(text, start_pat):
+    i = text.find(start_pat)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    for k in range(j, len(text)):
+        c = text[k]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+btools = read(sys.argv[1])
+dcov = read(sys.argv[2])
+problems = []
+
+core = seg(btools, "static func sweepUnlistedSnapshotZips(")
+if btools.count("sweepUnlistedSnapshotZips(") != 2:
+    problems.append("OR206-7 sweep core not single + single call")
+if not core:
+    problems.append("OR206-7 sweep core missing")
+for marker in ['hasSuffix(".zip")',
+               "listedIds.contains(stem)",
+               ".modificationDate",
+               "mtimeMs >= cutoffMs",
+               "removeItem(atPath: path)",
+               "BRIDGE snapshot orphan pruned",
+               "name=\\(name) mtime=\\(mtimeMs)",
+               "bytes=\\(bytes)"]:
+    if marker not in core:
+        problems.append("OR206-7 core marker missing: "
+                        + marker)
+# 纯核纪律：不得引用应用面符号或触碰
+# 清单（抽段编译实跑的前提 + 只删 zip
+# 本体的安全界）。
+for banned in ["DiagLog", "Library.",
+               "saveManifest", "loadManifest",
+               "manifest"]:
+    if banned in core:
+        problems.append("OR206-7 core purity breach: "
+                        + banned)
+prune = seg(btools, "private func pruneSnapshots()")
+for marker in ["sweepUnlistedSnapshotZips(",
+               "listedIds: Set(entries.map",
+               "cutoffMs: cutoff",
+               "BRIDGE snapshot orphan sweep",
+               "n=\\(orphan.n)"]:
+    if marker not in prune:
+        problems.append("OR206-7 prune marker missing: "
+                        + marker)
+if '"BRIDGE snapshot orphan"' not in dcov:
+    problems.append("OR206-7 DC181 anchor missing")
+
+if problems:
+    for p in problems:
+        print(p)
+    sys.exit(1)
+print("OR206-7 OK")
+PYEOF
+)
+if [ "$OR2067OUT" = "OR206-7 OK" ]; then
+  ok "OR206-7 无清单快照 zip 清扫结构锁全过（清扫核唯一/同链尾接/清单集与 7 天 cutoff 同源/纯核不碰清单/DC181 锚登记）"
+else
+  bad "OR206-7 无清单快照 zip 清扫漂移：$OR2067OUT"
+fi
+T206D=$(mktemp -d)
+python3 - "$BTOOLS" "$T206D/sweep.swift" <<'PYEOF'
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+i = text.find("static func sweepUnlistedSnapshotZips(")
+assert i >= 0, "sweep core not found"
+j = text.find("{", i)
+depth = 0
+end = -1
+for k in range(j, len(text)):
+    c = text[k]
+    if c == "{":
+        depth += 1
+    elif c == "}":
+        depth -= 1
+        if depth == 0:
+            end = k
+            break
+assert end > 0, "sweep core segment unbalanced"
+seg = text[i:end + 1]
+with open(sys.argv[2], "w", encoding="utf-8") as f:
+    f.write("import Foundation\n\n"
+            "enum SnapshotOrphanSweepCore {\n"
+            + seg + "\n}\n")
+PYEOF
+cat > "$T206D/main.swift" <<'SWEEPEOF'
+// 无清单快照 zip 清扫三态实证（verify
+// [206] OR206-7）：被测体 = MomentBridge-
+// Tools.swift 的 sweepUnlistedSnapshotZips
+// 抽段（上方 sweep.swift），期望由用户裁
+// 定口径独立给出（无清单且 mtime 超 7 天
+// 才清），非被测算式自证。
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+
+let fm = FileManager.default
+let dir = NSTemporaryDirectory()
+    + "snap-orphan-test-"
+    + UUID().uuidString
+try! fm.createDirectory(atPath: dir,
+    withIntermediateDirectories: true)
+let nowMs = Int64(Date().timeIntervalSince1970
+    * 1000)
+let dayMs: Int64 = 86_400_000
+let cutoffMs = nowMs - 7 * dayMs
+
+func plant(_ name: String, bytes: Int,
+           ageDays: Int64) {
+    let path = dir + "/" + name
+    try! Data(repeating: 0x41, count: bytes)
+        .write(to: URL(fileURLWithPath: path))
+    let mtime = Date(timeIntervalSince1970:
+        Double(nowMs - ageDays * dayMs) / 1000)
+    try! fm.setAttributes(
+        [.modificationDate: mtime],
+        ofItemAtPath: path)
+}
+
+plant("snap-unlisted-old.zip", bytes: 111,
+      ageDays: 8)
+plant("snap-unlisted-new.zip", bytes: 222,
+      ageDays: 1)
+plant("snap-listed-old.zip", bytes: 333,
+      ageDays: 8)
+plant("manifest.json", bytes: 444, ageDays: 8)
+plant("operations.jsonl", bytes: 555,
+      ageDays: 8)
+
+var logs: [String] = []
+let r = SnapshotOrphanSweepCore
+    .sweepUnlistedSnapshotZips(
+        dir: dir,
+        listedIds: ["snap-listed-old"],
+        cutoffMs: cutoffMs) { logs.append($0) }
+
+func exists(_ name: String) -> Bool {
+    fm.fileExists(atPath: dir + "/" + name)
+}
+check(!exists("snap-unlisted-old.zip"),
+      "unlisted-8d-deleted")
+check(exists("snap-unlisted-new.zip"),
+      "unlisted-1d-kept")
+check(exists("snap-listed-old.zip"),
+      "listed-8d-kept")
+check(exists("manifest.json"),
+      "nonzip-manifest-kept")
+check(exists("operations.jsonl"),
+      "nonzip-jsonl-kept")
+check(r.n == 1, "count-1 got \(r.n)")
+check(r.freed == 111, "freed-111 got \(r.freed)")
+let pruned = logs.filter {
+    $0.hasPrefix("BRIDGE snapshot orphan pruned")
+}
+check(pruned.count == 1,
+      "pruned-line-1 got \(pruned.count)")
+if pruned.count == 1 {
+    check(pruned[0].contains(
+        "name=snap-unlisted-old.zip"),
+        "pruned-line-name")
+    check(pruned[0].contains("mtime="),
+        "pruned-line-mtime")
+    check(pruned[0].contains("bytes=111"),
+        "pruned-line-bytes")
+}
+check(!logs.contains {
+    $0.contains("snap-unlisted-new")
+        || $0.contains("snap-listed-old")
+}, "no-log-for-kept")
+
+let r2 = SnapshotOrphanSweepCore
+    .sweepUnlistedSnapshotZips(
+        dir: dir,
+        listedIds: ["snap-listed-old"],
+        cutoffMs: cutoffMs) { _ in }
+check(r2.n == 0 && r2.freed == 0,
+      "second-sweep-idempotent")
+
+try? fm.removeItem(atPath: dir)
+if failures == 0 {
+    print("SNAP_ORPHAN_PASS")
+} else {
+    print("SNAP_ORPHAN_FAIL \(failures)")
+    exit(1)
+}
+SWEEPEOF
+SWIFTC206=""
+for c206 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c206" ] && [ -x "$c206" ]; then
+    SWIFTC206="$c206"; break
+  fi
+done
+if [ -n "$SWIFTC206" ] \
+   && "$SWIFTC206" -O -o "$T206D/sweep_test" \
+        "$T206D/sweep.swift" "$T206D/main.swift" 2>"$T206D/err.log" \
+   && [ "$("$T206D/sweep_test" 2>/dev/null)" = "SNAP_ORPHAN_PASS" ]; then
+  ok "OR206-7 无清单 zip 清扫三态实跑全过（8 天清/1 天留/清单内 8 天留 + 非 zip 负对照 + 记行对账 + 幂等）"
+else
+  bad "OR206-7 无清单 zip 清扫实跑失败（swiftc=$SWIFTC206，详见编译/运行输出）"
+  sed 's/^/    OR206-7: /' "$T206D/err.log" | head -5
+  "$T206D/sweep_test" 2>/dev/null | sed 's/^/    OR206-7: /' | head -5
+fi
+rm -rf "$T206D"
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][206])"; else echo "FAIL"; exit 1; fi
