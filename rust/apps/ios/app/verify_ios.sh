@@ -26491,6 +26491,108 @@ fi
 
 echo
 
+echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机判读第 6 步红项扩围根治）：普查定因——派生层全以 updatedAt 为键恒新鲜、解码层失效/广播在位，独首页行呈现与行登记两处身份键不含内容戳：行内容（memoRow）为快照纯函数、行子树无节点观察 Library，List 细胞重配置由不含内容戳的行身份 diff 决定 → 首图换 fid/删首图/换序/标题变更在行集序不变时永不达行内容（ItemImageView 的 onChange 机制完好却永不被喂新值，真机两轮：gd 从未 register）；行对账签名又明文排除封面变化，其呈报的封面驻留集（updateHomeCoverPins 吃快照、无 live 读法）恒旧。根治收敛单点：R1 对账签名补封面源键分量（与呈报同一派生出处、封面源变即对账重跑收新集）；R2 列表卡行抽观察型 HomeCardRowView（自观察 Library + liveMemo 现查 + memoRow 本体经闭包注入逐字构造），行内容与细胞重配置解耦、行身份与 List diff 面零变化。并入同族缺陷：首启弹「笔记已删除」——内部清扫（sweepFixtures 等）借用户软删通道，presentUndoToast 延拍呈现（0981 死亡窗根治形态）下同拍 commitPendingDeletion 的收起判据只认已呈现态、漏待呈现态 → 定删后 toast 照弹且撤销已死；根治 (a) 待呈现目标落记 + 收起单点 dismissUndoToast(ifTargeting:) 覆盖双态、定删/恢复两判据同改；(b) 内部清扫改走静默入口 removeSilently（与 softRemove 共享 stagePendingDeletion 登记核心、零 toast arm、零用户意图行），用户通道（首页三手势/桥软删/burst 与 recycle 两景）逐字不动。实跑锚 = 场景 media_content_convergence 全 11 步装机桥跑一次判完（主线判读）"
+# CV210 机制锁（一般不变量判据：行内容有独立于
+# 细胞 diff 的模型观察通道、对账签名含呈现集全
+# 身份、行身份不掺内容戳；收起判据覆盖待呈现
+# 态、内部清扫零呈现 arm；负对照见报告：摘行视
+# 图观察/摘签名封面分量/任一内部点退回 softRemove/
+# 任一收起判据退回裸形态/静默入口掺 arm → 对应
+# 锁恰红）：
+CV210OUT=$(python3 - "$HOMEF" "$LIBRARY" "$LAUNCH" "$UITEST" "$BSCEN" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
+import sys
+homef = open(sys.argv[1]).read()
+lib = open(sys.argv[2]).read()
+launch = open(sys.argv[3]).read()
+uitest = open(sys.argv[4]).read()
+bscen = open(sys.argv[5]).read()
+tools = open(sys.argv[6]).read()
+hrows = open(sys.argv[7]).read()
+bad = []
+def chk(name, cond, detail=""):
+    print(("CV210 OK " if cond else "CV210 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+rowview = seg(homef, "struct HomeCardRowView",
+              span=2600)
+chk("rowview_observe",
+    "@ObservedObject var library" in rowview
+    and "liveMemo(memoId)" in rowview
+    and "content(memo)" in rowview)
+chk("rowview_wired",
+    homef.count("HomeCardRowView(") == 1
+    and "AnyView(memoRow(" in homef)
+sig = seg(homef, "private var rowSyncSignatureDerived",
+          end="/// 行面状态/动作的模型现查")
+chk("signature_cover_key",
+    ".cover(for: row.memo" in sig
+    and "pair.0 ?? pair.1" in sig)
+rowsenum = seg(hrows, "enum HomeListRow", span=3200)
+chk("row_identity_clean",
+    "updatedAt" not in rowsenum
+    and "cover" not in rowsenum)
+chk("pending_target_lifecycle",
+    "undoToastPendingId = id" in lib
+    and lib.count("undoToastPendingId = nil") >= 2
+    and "private var undoToastPendingId" in lib)
+helper = seg(lib, "func dismissUndoToast(ifTargeting",
+             span=700)
+chk("retract_single_point",
+    "undoToastId == id" in helper
+    and "undoToastPendingId == id" in helper
+    and lib.count("dismissUndoToast(ifTargeting: id)") == 2
+    and lib.count("undoToastId == id") == 2
+    and lib.count("self.undoToastId == id") == 1)
+stage = seg(lib, "private func stagePendingDeletion",
+            end="/// 静默内部删除")
+silent = seg(lib, "func removeSilently",
+             end="/// 恢复回收集内任意一篇")
+soft = seg(lib, "func softRemove",
+           end="/// 待删登记核心")
+chk("silent_channel_purity",
+    "presentUndoToast" not in stage
+    and "presentUndoToast" not in silent
+    and soft.count("presentUndoToast(id: item.id)") == 1
+    and "stagePendingDeletion(item)" in soft
+    and "stagePendingDeletion(item)" in silent)
+sweepfx = seg(launch, "private static func sweepFixtures",
+              span=2400)
+scensweep = seg(bscen, "static func sweep(ctx:",
+                span=1500)
+chk("internal_sites_silent",
+    "removeSilently(item)" in sweepfx
+    and "softRemove" not in sweepfx
+    and "removeSilently(item)" in scensweep
+    and uitest.count("lib.removeSilently(item)") == 2
+    and "lib.softRemove(item)" not in uitest)
+chk("user_sites_intact",
+    homef.count(".softRemove(") == 3
+    and "library.softRemove(item)" in tools
+    and bscen.count(".softRemove(item)") == 3)
+print("CV210 BAD " + ",".join(bad) if bad
+      else "CV210 ALL OK")
+sys.exit(1 if bad else 0)
+PYEOF
+)
+CV210CODE=$?
+printf '%s\n' "$CV210OUT"
+if [ "$CV210CODE" = 0 ]; then
+  ok "CV210 内容变更收敛全类锁全过（行视图观察通道/对账签名封面源/行身份零漂移/待呈现收起单点/静默通道纯度与调用面/用户通道在位）"
+else
+  bad "CV210 内容变更收敛全类锁漂移（见上 CV210 行）"
+fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209])"; else echo "FAIL"; exit 1; fi
+
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210])"; else echo "FAIL"; exit 1; fi

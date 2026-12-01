@@ -2665,15 +2665,27 @@ struct ListView: View {
                             : 3))
         case .card(let mid, let gid, let isImage,
                    let hint):
-            if let memo = liveMemo(mid) {
-                let key = "\(gid)-"
-                    + (isImage ? "img" : "txt")
-                memoRow(
-                    memo, isImage: isImage,
-                    expandHint: hintExpand(hint, key: key),
-                    collapseHint: hintCollapse(
-                        hint, key: key))
-            }
+            // 卡行内容经观察型行视图承载（fix_
+            // cover_fid_follow R2）：行内容构造
+            // 闭包在行结构变更时由本点注入（构
+            // 造本体仍为 memoRow 逐字），行视图
+            // 自观察 Library、内容变更即以现查
+            // 活值重演构造——与 List 细胞重配置
+            // （行身份 diff、不含内容戳）解耦。
+            HomeCardRowView(
+                library: library,
+                memoId: mid,
+                liveMemo: { liveMemo($0) },
+                content: { memo in
+                    let key = "\(gid)-"
+                        + (isImage ? "img" : "txt")
+                    return AnyView(memoRow(
+                        memo, isImage: isImage,
+                        expandHint: hintExpand(
+                            hint, key: key),
+                        collapseHint: hintCollapse(
+                            hint, key: key)))
+                })
         case .sublistDivider:
             sublistDividerRow
         case .bottomSpacer:
@@ -2761,11 +2773,22 @@ struct ListView: View {
             .listRowSeparator(.hidden)
     }
 
-    /// 对账签名：呈现行集的 id/形态/判图串——
-    /// 集变、形态切换（宽窄）、判图迁移（图↔
-    /// 文子列）任一发生即变；标题/置顶/封面变
-    /// 化不入签名（状态闭包现查模型，不靠重注
-    /// 册保鲜）。
+    /// 对账签名：呈现行集的 id/形态/判图/封
+    /// 面源串——集变、形态切换（宽窄）、判图
+    /// 迁移（图↔文子列）、图行封面源变更任一
+    /// 发生即变；标题/置顶变化不入签名（状态
+    /// 闭包现查模型，不靠重注册保鲜）。
+    /// 封面源分量（fix_cover_fid_follow 改判）：
+    /// 旧注把封面变化一并排除，其立论只对
+    /// home.row 条目成立（闭包现查）；对账同
+    /// 点兼任的封面驻留呈报吃调用时刻快照集
+    /// （updateHomeCoverPins 无 live 读法），
+    /// 封面源不变签名即不重呈报——0.9.99 装机
+    /// 第 6 步实证：备忘首图换 fid 后 pin 集恒
+    /// 旧、新封面永不入驻留。故图行签名附封面
+    /// 源键（与呈报本体同一派生出处），封面
+    /// 源一变对账即重跑、呈报收新集（呈报内
+    /// 部集比对自守、未变空转如旧）。
     private var rowSyncSignature: String {
         // rows 桶（fix_home_scroll_perf）：签名派
         // 生（shownRows 全行 join）逐次入桶。
@@ -2775,9 +2798,15 @@ struct ListView: View {
     }
 
     private var rowSyncSignatureDerived: String {
-        shownRows.map {
-            "\($0.memo.id)|\($0.form)|"
-                + "\($0.isImage ? 1 : 0)"
+        shownRows.map { row in
+            var s = "\(row.memo.id)|\(row.form)|"
+                + "\(row.isImage ? 1 : 0)"
+            if row.isImage {
+                let pair = HomeCardDerivations.shared
+                    .cover(for: row.memo, library: library)
+                s += "|\(pair.0 ?? pair.1 ?? "-")"
+            }
+            return s
         }.joined(separator: ",")
     }
 
@@ -3968,5 +3997,39 @@ struct ListView: View {
         // 的账面值被静默放大——fix_home_
         // card_spacing.md，F30-13 计数锁守）。
         .listRowInsets(EdgeInsets())
+    }
+}
+
+/// 首页列表卡行的观察型承载（fix_cover_fid_
+/// follow R2，内容变更收敛单点）：List 细胞的
+/// 重配置由行身份（HomeListRow：id/组/判图/
+/// 提示，不含内容戳）的 Equatable diff 决定，
+/// 内容变更在行集/序不变时不达行内容——行内
+/// ItemImageView 的 onChange(of: fileId) 机制
+/// 完好却永不被喂新值（0.9.99 装机第 6 步实
+/// 证：首图换 fid 后封面恒旧、标题/摘要同
+/// 冻）。本视图以 memoId 为身份自观察 Library
+/// （memos 为 @Published、persist 回写即发
+/// 布），body 经 ListView 注入的 liveMemo 现
+/// 查活值、再以注入的内容构造闭包（本体 =
+/// ListView.memoRow 逐字）成行：内容变更事
+/// 件 → 行重演 → 封面/文面收新输入，既有
+/// onChange 链（重载 + 重登记）自然跟随。
+/// 行身份与 List diff 面零变化（不以内容戳
+/// 入身份——避行移除 diff 死亡窗类）；构造
+/// 闭包捕获的 ListView 依赖（library/nav/
+/// rowFrameStore）全为引用、恒指现行对象。
+struct HomeCardRowView: View {
+    @ObservedObject var library: Library
+    let memoId: String
+    let liveMemo: (String) -> MemoItem?
+    let content: (MemoItem) -> AnyView
+
+    var body: some View {
+        Group {
+            if let memo = liveMemo(memoId) {
+                content(memo)
+            }
+        }
     }
 }

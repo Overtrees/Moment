@@ -1562,7 +1562,7 @@ enum BridgeScenarioFixtureCleanup {
                     .commitPendingDeletion(id: id)
             } else if let item = ctx.library.memos
                 .first(where: { $0.id == id }) {
-                ctx.library.softRemove(item)
+                ctx.library.removeSilently(item)
                 ctx.library
                     .commitPendingDeletion(id: id)
             }

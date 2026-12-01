@@ -1894,7 +1894,7 @@ final class UITestDriver {
             let lib = ctx.library
             if let item = lib.memos.first(
                 where: { $0.id == ctx.fixtureId }) {
-                lib.softRemove(item)
+                lib.removeSilently(item)
             }
             if lib.pendingDeletions[ctx.fixtureId]
                 != nil {
@@ -14141,7 +14141,7 @@ enum UITestScenarioMediaConvergence {
             let lib = ctx.library
             if let item = lib.memos.first(
                 where: { $0.id == ctx.fixtureId }) {
-                lib.softRemove(item)
+                lib.removeSilently(item)
             }
             if lib.pendingDeletions[ctx.fixtureId]
                 != nil {

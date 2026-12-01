@@ -420,7 +420,7 @@ enum OrphanSweep {
     /// 夹具扫：候选 = UITestFixtureSweep 孤儿集
     /// （标题自检标记 + 非待删 + 不在进程内登记
     /// 集）再减 journal 未终结 run 的保护集；
-    /// 删除走场景清理同路（softRemove → 在册待
+    /// 删除走静默内部入口（removeSilently → 在册待
     /// 删即 commitPendingDeletion，定删漏斗会再
     /// 跑一趟存储层回收、幂等无害）。
     private static func sweepFixtures(library: Library) {
@@ -439,7 +439,7 @@ enum OrphanSweep {
         else { return }
         var gone = 0
         for item in orphans {
-            library.softRemove(item)
+            library.removeSilently(item)
             if library.pendingDeletions[item.id] != nil {
                 library.commitPendingDeletion(id: item.id)
             }

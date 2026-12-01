@@ -529,6 +529,16 @@ final class Library: ObservableObject {
     private var undoToastPresentWork:
         DispatchWorkItem?
     private var undoToastPresentToken = 0
+    /// 待呈现目标 id（fix_cover_fid_follow）：
+    /// 呈现请求落记、真呈现（置 undoToastId）
+    /// 时清——收起判据据此覆盖「已 arm 未呈
+    /// 现」窗：旧判据只认 undoToastId，同拍
+    /// 「软删 → 定删/恢复」（内部清扫路径）下
+    /// 定删先行、检查落空，下一拍 toast 照弹
+    /// 且撤销已死（0.9.98/0.9.99 首启各一
+    /// 次）。收起一律经 dismissUndoToast
+    /// (ifTargeting:) 单点判此二态。
+    private var undoToastPendingId: String?
 
     /// 撤销条绑定面：最近一篇待删（toast 撤销
     /// 动作与桥旧口径的目标派生）。派生经待删核
@@ -1845,12 +1855,14 @@ final class Library: ObservableObject {
     private func presentUndoToast(id: String) {
         undoToastPresentWork?.cancel()
         undoToastPresentToken += 1
+        undoToastPendingId = id
         let token = undoToastPresentToken
         let work = DispatchWorkItem { [weak self] in
             guard let self,
                   self.undoToastPresentToken == token
             else { return }
             self.undoToastPresentWork = nil
+            self.undoToastPendingId = nil
             self.undoToastWork?.cancel()
             self.undoToastId = id
             // 呈现段终点耐久行（fix_delete_
@@ -1890,9 +1902,23 @@ final class Library: ObservableObject {
         undoToastPresentWork?.cancel()
         undoToastPresentWork = nil
         undoToastPresentToken += 1
+        undoToastPendingId = nil
         undoToastWork?.cancel()
         undoToastWork = nil
         undoToastId = nil
+    }
+
+    /// 按目标收起（fix_cover_fid_follow 收起单
+    /// 点）：目标命中已呈现（undoToastId）或
+    /// 待呈现（undoToastPendingId）任一态即收
+    /// 起——定删/恢复的收起判据一律经此点，
+    /// 待呈现窗内的同拍提交/恢复自此结构性覆
+    /// 盖，不再依赖调用方与呈现拍的时序。
+    func dismissUndoToast(ifTargeting id: String) {
+        if undoToastId == id
+            || undoToastPendingId == id {
+            dismissUndoToast()
+        }
     }
 
     /// 软删（feat_recycle_bin 两态模型）：打标落
@@ -1906,6 +1932,40 @@ final class Library: ObservableObject {
         // 删除点按意图行（G4），与定删结果行成对。
         DiagLog.shared.log(.info,
             "APP row delete tap \(item.id)")
+        guard let staged = stagePendingDeletion(item)
+        else { return }
+        let now = staged.atMs
+        presentUndoToast(id: item.id)
+        // 提交点耐久行（fix_single_delete_
+        // crash，0.9.81 合流保留）：模型层变更
+        // （摘除/登记/toast 呈现）全部落定后记
+        // 行 + 刷盘——与变更前的意图/落盘两行
+        // 把死亡窗二分：2026-11-29 连删与
+        // 2026-11-30 单删两次事故都只见落盘
+        // 行、不见 rows sync 行，死亡点在「落
+        // 盘后、呈现同步前」的整段里不可再
+        // 分；本行在位后，后续事故若本行在盘
+        // 而 rows sync 缺失，死亡点即钉在呈现
+        // 同步（List diff）一段，反之在本函数
+        // 变更尾段。旧 arm 调用随撤销窗整套退
+        // 役（feat_recycle_bin 两态模型）。
+        DiagLog.shared.log(.info,
+            "软删提交 id=\(staged.item.id) at=\(now)")
+        DiagLog.shared.flushNow()
+    }
+
+    /// 待删登记核心（用户软删与内部静默删除的
+    /// 共享单点）：身份键控回现行项 → 打标 →
+    /// 落盘（失败整支中止）→ 摘列表 → 登记待
+    /// 删集。呈现（意图行/toast/提交行）不入
+    /// 核心——由两条通道各自在核心外侧承担，
+    /// 语义自此分开（fix_cover_fid_follow）。
+    /// - Returns: 登记后的项与登记时刻；只读
+    ///   拦截/落盘失败为 nil（调用方据此中止）。
+    private func stagePendingDeletion(
+        _ item: MemoItem
+    ) -> (item: MemoItem, atMs: Int64)? {
+        if writeBlocked("delete") { return nil }
         // 身份键控（fix_consecutive_delete_
         // crash）：以 id 回模型现行项为准——调用
         // 方传入的是视图/桥读时刻的快照，其 raw
@@ -1924,10 +1984,10 @@ final class Library: ObservableObject {
         // 无标记、本篇静默复活（与 remove 失败保
         // 留列表项同口径）。
         guard persistDeletionMark(it, atMs: now)
-        else { return }
+        else { return nil }
         DiagLog.shared.log(.info,
             "软删落盘 id=\(it.id) at=\(now)")
-        // 意图 + 落盘两行在列表变更前刷盘（fix_
+        // 落盘行在列表变更前刷盘（fix_
         // consecutive_delete_crash）：进程若死
         // 于变更后的 UI 更新窗，磁盘日志仍能还
         // 原删除链走到哪一步——2026-11-29 事故
@@ -1937,22 +1997,25 @@ final class Library: ObservableObject {
         memos.removeAll { $0.id == item.id }
         touchMemos()
         pendingDeletions[item.id] = (it, now)
-        presentUndoToast(id: item.id)
-        // 提交点耐久行（fix_single_delete_
-        // crash，0.9.81 合流保留）：模型层变更
-        // （摘除/登记/toast 呈现）全部落定后记
-        // 行 + 刷盘——与变更前的意图/落盘两行
-        // 把死亡窗二分：2026-11-29 连删与
-        // 2026-11-30 单删两次事故都只见落盘
-        // 行、不见 rows sync 行，死亡点在「落
-        // 盘后、呈现同步前」的整段里不可再
-        // 分；本行在位后，后续事故若本行在盘
-        // 而 rows sync 缺失，死亡点即钉在呈现
-        // 同步（List diff）一段，反之在本函数
-        // 变更尾段。旧 arm 调用随撤销窗整套退
-        // 役（feat_recycle_bin 两态模型）。
+        return (it, now)
+    }
+
+    /// 静默内部删除（fix_cover_fid_follow 语义
+    /// 解耦）：内部清扫专用入口——与 softRemove
+    /// 共享登记核心，但不发用户意图行、不 arm
+    /// 撤销 toast、不经任何待删呈现语义；调用
+    /// 方随后以 commitPendingDeletion 定删（删
+    /// 除漏斗与回收账与用户通道同体）。消费方
+    /// 限内部清扫：OrphanSweep.sweepFixtures、
+    /// 场景 sweep、UITest 夹具清理与定删步。
+    /// 账行以 internal 前缀自记，与用户删除链
+    /// 在 Diag 中可分。
+    func removeSilently(_ item: MemoItem) {
+        guard let staged = stagePendingDeletion(item)
+        else { return }
         DiagLog.shared.log(.info,
-            "软删提交 id=\(it.id) at=\(now)")
+            "APP internal delete staged "
+            + "id=\(staged.item.id) at=\(staged.atMs)")
         DiagLog.shared.flushNow()
     }
 
@@ -1981,7 +2044,7 @@ final class Library: ObservableObject {
         guard persistDeletionMark(it, atMs: nil)
         else { return false }
         pendingDeletions[id] = nil
-        if undoToastId == id { dismissUndoToast() }
+        dismissUndoToast(ifTargeting: id)
         memos.append(it)
         memos.sort(by: Self.memoOrder)
         touchMemos()
@@ -2155,9 +2218,7 @@ final class Library: ObservableObject {
             do {
                 try removeMemoWithReclaim(id: id, via: lib)
                 pendingDeletions[id] = nil
-                if undoToastId == id {
-                    dismissUndoToast()
-                }
+                dismissUndoToast(ifTargeting: id)
                 DiagLog.shared.log(.info,
                     "备忘已删除（定删）id=\(id)")
                 // 定删是删除链的破坏性落点：结果
