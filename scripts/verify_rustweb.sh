@@ -3259,6 +3259,88 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 50) 占位符色 AA 锁（fix_web_placeholder_aa，2026-12-01） ---
+# 次级文字线 §1 登记提请：--color-placeholder 系
+# iOS 系统占位符灰同值复刻（旧值见本线报告）、压浅
+# 底 1.30–1.68 从未达 AA。用户 2026-12-01 裁定改
+# ——脱离系统复刻、按可读性定值。量测三组 proven
+# （probe_secondary_text_aa P 组修复前实跑）：
+# ① 令牌本体浅色全底面跌线（ed-line 压根底 1.30、
+# 图文卡面 1.46–1.57），且无深色覆盖——深色压深
+# 底 9.6–12.5 反压次级文字（7.31）成层级倒置；
+# ② opacity 稀释同型（编辑器空态引导 ::before
+# 0.45 → 浅 1.85/深 2.16；画廊空态文案 0.5/0.4 →
+# 浅 1.28·1.21/深 3.54·2.74）；③ 真输入 ::place-
+# holder 零作者规则，UA 默认跨引擎不一（Chromium
+# #757575：浅 4.48/4.14、深 3.85/3.53 俱跌线）。
+# 根治：令牌浅 #626267（与 --text-secondary 有意
+# 同值——AA 地板由根底决定、其下仅零裕量薄片，
+# 层级对正文 --text-main 仍达数量级）/ strong
+# #55555a；深色覆盖 #8e8e93（弱于深色次级保层
+# 级、压深底 4.98–6.44）/ strong #aeaeb2；两处
+# 稀释退役（值归令牌）；base.css 全局 ::place-
+# holder 作者规则收敛令牌 + opacity 1。本节锁七
+# 项，行为侧 probe_secondary_text_aa.mjs P1–P4
+# （含 :root 压回旧值 + ::placeholder computed
+# 随令牌变双负对照）。
+echo "§50 占位符色 AA 锁（fix_web_placeholder_aa，2026-12-01）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §50 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+tok_raw = (web / "styles" / "tokens.css").read_text(encoding="utf-8")
+tok = strip_css(tok_raw)
+dark_at = tok.find("@media (prefers-color-scheme: dark)")
+light_tok, dark_tok = tok[:dark_at], tok[dark_at:]
+def tokval(seg, name):
+    m = re.search(re.escape(name) + r"\s*:\s*([^;]+);", seg)
+    return norm(m.group(1)) if m else None
+if tokval(light_tok, "--color-placeholder") != "#626267":
+    bad("浅色 --color-placeholder 应为 #626267（压根底 4.69 ≥ AA；旧系统复刻值压根底仅 1.30）")
+if tokval(light_tok, "--color-placeholder-strong") != "#55555a":
+    bad("浅色 --color-placeholder-strong 应为 #55555a（占位加深一档；旧值压玻璃面仅 1.75、图形口径亦跌）")
+if tokval(dark_tok, "--color-placeholder") != "#8e8e93":
+    bad("深色 --color-placeholder 应覆盖为 #8e8e93（弱于深色次级 #98989d 保层级、压深底 ≥4.98；无覆盖时旧浅色值 9.6–12.5 层级倒置）")
+if tokval(dark_tok, "--color-placeholder-strong") != "#aeaeb2":
+    bad("深色 --color-placeholder-strong 应覆盖为 #aeaeb2（深色 strong 为提亮一档）")
+if tokval(light_tok, "--color-placeholder") != tokval(light_tok, "--text-secondary"):
+    bad("浅色 --color-placeholder 应与 --text-secondary 有意同值（AA 地板由根底 #DAE3F0 决定；分叉须先改判此口径）")
+base = strip_css((web / "styles" / "base.css").read_text(encoding="utf-8"))
+m = re.search(r"::placeholder\s*\{([^}]*)\}", base)
+ph = norm(m.group(1)) if m else ""
+if "color:var(--color-placeholder)" not in ph or "opacity:1" not in ph:
+    bad("base.css 全局 ::placeholder 作者规则缺失或未收敛令牌（UA 默认跨引擎不一：Chromium 浅 4.48/深 3.85 跌线、Firefox 另带稀释）")
+editor = strip_css((web / "styles" / "editor.css").read_text(encoding="utf-8"))
+m = re.search(r"\.editor-body\.show-placeholder::before\s*\{([^}]*)\}", editor)
+sp = norm(m.group(1)) if m else ""
+if "color:var(--color-placeholder)" not in sp or "opacity" in sp:
+    bad(".editor-body.show-placeholder::before 应走 --color-placeholder 且无 opacity 稀释（旧 --text-secondary × 0.45 实效浅 1.85/深 2.16）")
+m = re.search(r"\.gallery-empty-label\s*\{([^}]*)\}", editor)
+if m is None or "opacity" in norm(m.group(1)):
+    bad(".gallery-empty-label 不得带 opacity 稀释（0.5 稀释实效浅 1.28/深 3.54 跌 AA；值归令牌）")
+if re.search(r"\.gallery-empty-tile\.alt\s+\.gallery-empty-label", editor):
+    bad(".gallery-empty-tile.alt .gallery-empty-label 规则应已退役（双瓦文案同值、稀释不分瓦）")
+residue = []
+for p in list((web / "styles").glob("*.css")) + [web / "index.html"] + list((web / "src").rglob("*.rs")):
+    t = p.read_text(encoding="utf-8", errors="ignore").lower()
+    if "c7c7cc" in t or "c0c0c6" in t:
+        residue.append(str(p.relative_to(web)))
+if residue:
+    bad("旧占位符值字面量残留（应零残留）：" + ", ".join(residue))
+if not fail:
+    print("✓ §50 占位符色 AA：浅 #626267（与次级有意同值）/ strong #55555a + 深 #8e8e93 / #aeaeb2 + ::placeholder 作者规则收敛 + 两处稀释退役 + 旧值零残留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

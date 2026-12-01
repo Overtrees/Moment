@@ -332,6 +332,13 @@
    逐值不变），遵样式立规。 */
 .glass-search-input { width: 140px; height: 40px; border: none; background: transparent; font-size: var(--font-15); color: var(--text-main); outline: none; font-family: inherit; }
 .glass-search-input:focus-visible { outline: none; }
+/* 占位符色单点收敛（fix_web_placeholder_aa，2026-12-01）：
+   UA 默认 ::placeholder 跨引擎不一（Chromium #757575
+   浅 4.48/深 3.85、WebKit 更浅、Firefox 另带 opacity
+   稀释）且不归令牌治理——作者规则统一走 --color-
+   placeholder、opacity 归 1 防稀释，全应用 input/
+   textarea 占位同值。 */
+input::placeholder, textarea::placeholder { color: var(--color-placeholder); opacity: 1; }
 /* 深色切换玻璃胶囊根治（2026-11-22 重开线，取代第八批实色化——
    实色版已被裁定为临时缓解、非根治，玻璃构造按原版 1:1 保留）：
    真机缺陷 = 列表页浅→深切换后搜索胶囊变方形且底色停浅色。
