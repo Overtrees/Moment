@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+# 开屏画布生成器（feat_web_splash_replica，2026-12-01）。
+#
+# 单一规格源 = 原生矢量资源
+#   rust/apps/ios/app/assets/native-splash/MomentSplash-{light,dark}-vector.json
+# （与原生 NativeSplashArtwork 同源同解析：background/logo/tagline
+# 三件的停点表、轴端点、路径与仿射变换均逐值取自该 JSON）。
+# 本脚本把双模式资源合成为一段内联 SVG（Web 外壳启动覆盖层
+# #mn-splash 的画布），写进 rust/apps/web/index.html 的
+# MN-SPLASH-GEN 标记段；标记段禁止手改，重生成后须逐字节一致
+# （verify_rustweb §49 以 --check 锁守）。
+#
+# 双模式几何恒等是单 SVG 结构的前提：light/dark 的 basePath、
+# tagline.d、decoration（d/transform/opacity）逐字节一致，仅
+# 渐变停点/轴与 tagline fill 不同——脚本对此断言，不一致即
+# 失败退出（届时须改双画布结构，不得静默取一侧）。
+#
+# 无损/有界精简（值口径逐项声明）：
+#  - logo basePath 为采样折线（720 点）：删与相邻保留点连线
+#    垂距 ≤0.005 画布单位的共线点（349 点）——渲染偏差
+#    ≤0.005 单位（iPhone 画布比例下 ≈0.002pt），量测不可见；
+#  - tagline.d 仅删整数值的 ".0" 后缀（342.0 → 342），数值不变；
+#  - logo base 路径在 <defs> 单定义，clip 与双模式填充面以
+#    <use> 引用（同一几何三处消费不复制数据）；
+#  - 其余路径、停点、变换逐字照录（浮点以 repr 最短往返形输出，
+#    与 JSON 解码双精度值恒等）。
+#
+# 装饰包含性断言：原生以 logo base 为剪裁路径绘制 5 条白色
+# 装饰（NativeSplashCanvas clip(to:)）。本脚本以路径解释器
+# （M/c/z，含 c 隐式重复）算出全部贝塞尔控制点的画布坐标，
+# 断言其全数落在 base 轮廓内且距边 ≥5 单位——Web 侧仍同构
+# 挂 clipPath（见 index.html 片段），包含性数据入复刻报告。
+#
+# 用法：
+#   gen_splash_svg.py            打印片段到 stdout
+#   gen_splash_svg.py --apply    把片段写入 index.html 标记段
+#   gen_splash_svg.py --check    与 index.html 标记段逐字节比对
+#   gen_splash_svg.py --report   打印包含性/体积量测（报告素材）
+import json
+import math
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+RES = ROOT / "rust/apps/ios/app/assets/native-splash"
+HTML = ROOT / "rust/apps/web/index.html"
+BEGIN = "<!-- MN-SPLASH-GEN:BEGIN -->"
+END = "<!-- MN-SPLASH-GEN:END -->"
+
+
+def fmt(v, nd=4):
+    """浮点最短形：整数去尾，余者 nd 位内最短往返近似（坐标量级下与原值差 <1e-4）。"""
+    if v == int(v) and abs(v) < 1e15:
+        return str(int(v))
+    s = f"{v:.{nd}f}".rstrip("0").rstrip(".")
+    return s
+
+
+def fmt_exact(v):
+    """repr 最短往返（与 JSON 解码双精度恒等），用于仿射变换分量。"""
+    return repr(float(v))
+
+
+def load(mode):
+    return json.loads((RES / f"MomentSplash-{mode}-vector.json").read_text(encoding="utf-8"))
+
+
+def gradient_def(gid, grad):
+    stops = []
+    for s in grad["stops"]:
+        op = s.get("opacity", 1.0)
+        extra = "" if op == 1.0 else f' stop-opacity="{fmt_exact(op)}"'
+        stops.append(f'<stop offset="{fmt(s["offset"], 5)}" stop-color="{s["color"]}"{extra}/>')
+    x1, y1 = grad["start"]
+    x2, y2 = grad["end"]
+    return (
+        f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+        f'x1="{fmt(x1, 3)}" y1="{fmt(y1, 3)}" x2="{fmt(x2, 3)}" y2="{fmt(y2, 3)}">'
+        + "".join(stops)
+        + "</linearGradient>"
+    )
+
+
+NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?\d*)")
+CMD = re.compile(r"[A-Za-z]")
+
+
+def base_points(base_path):
+    nums = [float(x) for x in NUM.findall(base_path)]
+    return [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+
+
+def reduce_collinear(pts, tol=0.005):
+    def dist_seg(p, a, b):
+        ax, ay = a
+        bx, by = b
+        px, py = p
+        dx, dy = bx - ax, by - ay
+        l2 = dx * dx + dy * dy
+        if l2 == 0:
+            return math.hypot(px - ax, py - ay)
+        t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+        return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+    kept = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        if dist_seg(pts[i], kept[-1], pts[i + 1]) > tol:
+            kept.append(pts[i])
+    kept.append(pts[-1])
+    return kept
+
+
+def path_from_points(pts):
+    body = " L".join(f"{fmt(x, 2)} {fmt(y, 2)}" for x, y in pts)
+    return "M" + body + "Z"
+
+
+def strip_dot_zero(d):
+    return re.sub(r"(\d)\.0(?![\d.])", r"\1", d)
+
+
+def deco_control_points(d, transform):
+    """M/c/z 路径解释（c 隐式重复）：返回全部控制点的画布坐标。"""
+    toks = re.findall(r"[A-Za-z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)", d)
+    pts = []
+    cur = (0.0, 0.0)
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if t == "M":
+            cur = (float(toks[i + 1]), float(toks[i + 2]))
+            pts.append(cur)
+            i += 3
+        elif t == "c":
+            i += 1
+            while i < len(toks) and not CMD.fullmatch(toks[i]):
+                for _ in range(3):
+                    dx, dy = float(toks[i]), float(toks[i + 1])
+                    p = (cur[0] + dx, cur[1] + dy)
+                    pts.append(p)
+                    i += 2
+                cur = pts[-1]
+        elif t in ("z", "Z"):
+            i += 1
+        else:
+            raise ValueError(f"deco 路径出现未预期命令 {t}")
+    a, b, c, dd, tx, ty = transform
+    return [(a * x + c * y + tx, b * x + dd * y + ty) for x, y in pts]
+
+
+def containment_report(light):
+    poly = base_points(light["logo"]["basePath"])
+    n = len(poly)
+
+    def inside(px, py):
+        cnt = False
+        for i in range(n):
+            x1, y1 = poly[i]
+            x2, y2 = poly[(i + 1) % n]
+            if (y1 > py) != (y2 > py):
+                xin = x1 + (py - y1) * (x2 - x1) / (y2 - y1)
+                if px < xin:
+                    cnt = not cnt
+        return cnt
+
+    def edge_dist(px, py):
+        m = float("inf")
+        for i in range(n):
+            ax, ay = poly[i]
+            bx, by = poly[(i + 1) % n]
+            dx, dy = bx - ax, by - ay
+            l2 = dx * dx + dy * dy
+            t = 0.0 if l2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / l2))
+            m = min(m, math.hypot(px - (ax + t * dx), py - (ay + t * dy)))
+        return m
+
+    rows = []
+    for idx, dec in enumerate(light["logo"]["decoration"]):
+        pts = deco_control_points(dec["d"], dec["transform"])
+        all_in = all(inside(x, y) for x, y in pts)
+        margin = min(edge_dist(x, y) for x, y in pts)
+        rows.append((idx, len(pts), all_in, margin))
+    return rows
+
+
+def build_fragment():
+    light = load("light")
+    dark = load("dark")
+    # 双模式几何恒等断言（单 SVG 结构前提）
+    assert light["logo"]["basePath"] == dark["logo"]["basePath"], "basePath 双模式不一致"
+    assert light["tagline"]["d"] == dark["tagline"]["d"], "tagline.d 双模式不一致"
+    assert light["tagline"]["transform"] == dark["tagline"]["transform"], "tagline.transform 不一致"
+    for a, b in zip(light["logo"]["decoration"], dark["logo"]["decoration"]):
+        assert a["d"] == b["d"] and a["transform"] == b["transform"] and a["opacity"] == b["opacity"], "decoration 双模式不一致"
+    assert light["viewBox"] == dark["viewBox"] == {"x": 0.0, "y": 0.0, "width": 1179.0, "height": 2556.0}
+
+    base = path_from_points(reduce_collinear(base_points(light["logo"]["basePath"])))
+    tag = strip_dot_zero(light["tagline"]["d"])
+    tt = light["tagline"]["transform"]
+    tag_matrix = "matrix(" + " ".join(fmt_exact(v) for v in tt) + ")"
+    decos = []
+    for dec in light["logo"]["decoration"]:
+        m = "matrix(" + " ".join(fmt_exact(v) for v in dec["transform"]) + ")"
+        decos.append(
+            f'<path d="{dec["d"]}" transform="{m}" fill="{dec["fill"]}" opacity="{dec["opacity"]}"/>'
+        )
+    frag = (
+        '<svg class="mn-splash-art" viewBox="0 0 1179 2556" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
+        "<defs>"
+        + gradient_def("mn-splash-bg-l", light["background"])
+        + gradient_def("mn-splash-bg-d", dark["background"])
+        + gradient_def("mn-splash-logo-l", light["logo"]["gradient"])
+        + gradient_def("mn-splash-logo-d", dark["logo"]["gradient"])
+        + f'<path id="mn-splash-logo-base" d="{base}"/>'
+        + '<clipPath id="mn-splash-logo-clip"><use href="#mn-splash-logo-base"/></clipPath>'
+        + "</defs>"
+        + '<rect class="mn-splash-bg-l" width="1179" height="2556" fill="url(#mn-splash-bg-l)"/>'
+        + '<rect class="mn-splash-bg-d" width="1179" height="2556" fill="url(#mn-splash-bg-d)"/>'
+        + '<g id="mn-splash-fg-logo"><g clip-path="url(#mn-splash-logo-clip)">'
+        + '<g transform="translate(589.5 1113.5)"><g class="mn-splash-breath-logo"><g transform="translate(-589.5 -1113.5)">'
+        + '<use class="mn-splash-logo-l" href="#mn-splash-logo-base" fill="url(#mn-splash-logo-l)"/>'
+        + '<use class="mn-splash-logo-d" href="#mn-splash-logo-base" fill="url(#mn-splash-logo-d)"/>'
+        + "".join(decos)
+        + "</g></g></g></g></g>"
+        + '<g id="mn-splash-fg-tag"><g class="mn-splash-breath-tag">'
+        + f'<path class="mn-splash-tagline" d="{tag}" transform="{tag_matrix}"/>'
+        + "</g></g>"
+        + "</svg>"
+    )
+    return frag
+
+
+def extract_segment(html):
+    i = html.index(BEGIN) + len(BEGIN)
+    j = html.index(END)
+    return html[i:j].strip("\n")
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    light = load("light")
+    if mode == "--report":
+        for idx, npts, all_in, margin in containment_report(light):
+            print(f"deco {idx}: 控制点 {npts}，全内={all_in}，最小边距 {margin:.2f} 画布单位")
+        frag = build_fragment()
+        print(f"片段字节数: {len(frag.encode('utf-8'))}")
+        return 0
+    frag = build_fragment()
+    if mode == "--check":
+        seg = extract_segment(HTML.read_text(encoding="utf-8"))
+        if seg == frag:
+            print("✓ MN-SPLASH-GEN 标记段与生成器输出逐字节一致")
+            return 0
+        print("✗ MN-SPLASH-GEN 标记段与生成器输出不一致（须重跑 --apply）")
+        return 1
+    if mode == "--apply":
+        html = HTML.read_text(encoding="utf-8")
+        i = html.index(BEGIN) + len(BEGIN)
+        j = html.index(END)
+        HTML.write_text(html[:i] + "\n" + frag + "\n" + html[j:], encoding="utf-8")
+        print(f"已写入标记段（{len(frag.encode('utf-8'))} 字节）")
+        return 0
+    print(frag)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

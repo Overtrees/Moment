@@ -109,15 +109,18 @@
 #      is_atomic_class 形态）零残留——防回潮再现「非 K5
 #      路径按 from/to 标记连带丢弃文档首/尾原子」的数据
 #      丢失（行为侧由 probe_slash_anchor K5c/K5f 守）。
-#  21) 浅色默认背景同源锁（2026-11-28 裁定）：根令牌
-#      --primary-bg 浅色值 = #DAE3F0（深色 #000000 不
-#      动）；编辑器默认底（tokens --color-editor-bg 与
-#      editor.rs effective_bg 字面量）、外壳启动面字面
-#      量（index.html body 背景 + theme-color 浅色）必
-#      须与令牌值恒等；旧值 #f2f2f7 在 styles 全域零残
-#      留、index.html 只许救援深色前景恰 2 处、src 引
-#      号字面量零残留；旧编辑器默认底 #fafafa 在
-#      styles 与 editor.rs 零残留。
+#  21) 浅色默认背景同源锁（2026-11-28 裁定；启动面
+#      2026-12-01 开屏复刻改判）：根令牌 --primary-bg
+#      浅色值 = #DAE3F0（深色 #000000 不动）；编辑器默
+#      认底（tokens --color-editor-bg 与 editor.rs
+#      effective_bg 字面量）必须与令牌值恒等；外壳启
+#      动面自开屏复刻起与令牌脱钩——body 背景 +
+#      theme-color 初值 = 原生开屏垫层色 #2379DC /
+#      #1F1F21，退出后由开屏管理器换回根值（静息值
+#      与令牌恒等在本节对账）；旧值 #f2f2f7 在 styles
+#      全域零残留、index.html 只许救援深色前景恰 2
+#      处、src 引号字面量零残留；旧编辑器默认底
+#      #fafafa 在 styles 与 editor.rs 零残留。
 #  22) 启动缓存面静态锁（fix_web_boot_latency）：胶水
 #      JS 与 wasm 必须内容寻址命名（指纹 AF = 两件内容
 #      对 md5 前 10 位，复算对账）、dist 三面（index
@@ -1331,10 +1334,12 @@ NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag
 # --- 21) 浅色默认背景同源锁（2026-11-28 裁定） ---
 # 全页面浅色默认底色统一 #DAE3F0（与原生同批裁定）：
 # 根令牌 --primary-bg 为单源；编辑器默认底（无自定义
-# 色备忘的 effective_bg）与外壳启动面（先于样式表绘
-# 制、只能写字面量）同值复刻，逐面与令牌值恒等对
-# 账；任一面漂移或旧值残留即红。救援面底色不属本
-# 节（§13 锁其与底表令牌的同值关系）。
+# 色备忘的 effective_bg）同值复刻、与令牌值恒等对
+# 账；外壳启动面 2026-12-01 开屏复刻起改判（用户裁
+# 定复刻原生开屏）：初值 = 原生开屏垫层色，退出后由
+# 开屏管理器换回根值——本节锁「初值 = 垫层色 + 静息
+# 值与令牌恒等」双面；任一面漂移或旧值残留即红。救
+# 援面底色不属本节（§13 锁其与底表令牌的同值关系）。
 TOK="$WEB/styles/tokens.css"
 PB_VALUES=$(grep -oE '\--primary-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 PB_LIGHT=$(echo "$PB_VALUES" | sed -n '1p')
@@ -1345,9 +1350,17 @@ EDTOK=$(grep -oE '\--color-editor-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-f
 [ "${EDTOK^^}" = "${PB_LIGHT^^}" ] || bad "编辑器令牌 --color-editor-bg 应与 --primary-bg 同值（现 $EDTOK vs $PB_LIGHT）"
 grep -q '"#DAE3F0"' "$WEB/src/editor.rs" || bad "editor.rs effective_bg 浅色默认字面量应为 #DAE3F0"
 BODYBG=$(grep -oE 'body \{ margin: 0; background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
-[ "${BODYBG^^}" = "${PB_LIGHT^^}" ] || bad "外壳启动面 body 背景应与 --primary-bg 同值（现 $BODYBG vs $PB_LIGHT）"
+[ "${BODYBG^^}" = "#2379DC" ] || bad "外壳启动面 body 背景应为原生开屏垫层色 #2379DC（2026-12-01 改判，现 $BODYBG）"
 THEME=$(grep -oE 'theme-color" content="#[0-9a-fA-F]+" media="\(prefers-color-scheme: light\)"' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+')
-[ "${THEME^^}" = "${PB_LIGHT^^}" ] || bad "外壳 theme-color 浅色应与 --primary-bg 同值（现 $THEME vs $PB_LIGHT）"
+[ "${THEME^^}" = "#2379DC" ] || bad "外壳 theme-color 浅色初值应为开屏垫层色 #2379DC（现 $THEME）"
+THEMED=$(grep -oE 'theme-color" content="#[0-9a-fA-F]+" media="\(prefers-color-scheme: dark\)"' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+')
+[ "${THEMED^^}" = "#1F1F21" ] || bad "外壳 theme-color 深色初值应为开屏垫层色 #1F1F21（现 $THEMED）"
+grep -q '#mn-splash { background: #1F1F21; }' "$WEB/index.html" || bad "开屏覆盖层深色底应为垫层色 #1F1F21"
+# 开屏退出后静息值（管理器 restChrome）与根令牌恒等对账：
+NREST=$(grep -o "'#DAE3F0'" "$WEB/index.html" | wc -l)
+[ "$NREST" -eq 2 ] || bad "开屏管理器回根值 '#DAE3F0' 应恰 2 处（body + theme-color，现 $NREST 处）"
+NRESTD=$(grep -o "'#000000'" "$WEB/index.html" | wc -l)
+[ "$NRESTD" -eq 2 ] || bad "开屏管理器回根值 '#000000' 应恰 2 处（body + theme-color，现 $NRESTD 处）"
 NOLD=$(grep -ri 'f2f2f7' "$WEB/styles" | wc -l)
 [ "$NOLD" -eq 0 ] || bad "旧根背景 #f2f2f7 在 styles 仍有 $NOLD 处残留"
 NIDX=$(grep -oi 'f2f2f7' "$WEB/index.html" | wc -l)
@@ -1356,7 +1369,7 @@ NSRC=$(grep -ri '"#f2f2f7"' "$WEB/src" | wc -l)
 [ "$NSRC" -eq 0 ] || bad "旧根背景 \"#f2f2f7\" 字面量在 src 仍有 $NSRC 处残留"
 NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
 [ "$NFA" -eq 0 ] || bad "旧编辑器默认底 #fafafa 仍有 $NFA 处残留（styles + editor.rs）"
-[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底/启动面字面量恒等、旧值零残留"
+[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面改判开屏垫层色 #2379DC/#1F1F21 + 退出回根值对账、旧值零残留"
 
 # --- 22) 启动缓存面静态锁（fix_web_boot_latency） ---
 # 病灶：资产固定名 + 平台默认 must-revalidate + sw 对
@@ -3140,11 +3153,12 @@ PYEOF
 # 4.68:1；--text-secondary #68686D 压现行底仅 4.28，
 # U4 的 4.97 系底色加深前实算、故不取），快照标题深
 # 色补 #98989D override（--text-secondary 深色值，
-# 原无 override、改底色后深色会跌至 2.97）。本节锁
-# 五值：countdown/spinner/快照标题浅色 == #626267、
-# 快照标题深色 == #98989d、countdown/spinner 深色
-# == #98989D 不动。行为侧 probe_launch_readability
-# .mjs（像素采样 L1–L5、含压回旧灰负对照）。
+# 原无 override、改底色后深色会跌至 2.97）。本节原
+# 锁五值；2026-12-01 开屏复刻后 countdown/spinner
+# 随恐龙启动页退役消解，本节改锁快照标题两值（浅
+# #626267、深 override #98989D），退役面零残留由
+# §49 锁。行为侧 probe_launch_readability.mjs
+# （像素采样、含压回旧灰负对照）。
 echo "§48 启动层可读性锁（audit_web_launch_readability，2026-12-01）"
 python3 - "$WEB" <<'PYEOF'
 import pathlib, re, sys
@@ -3162,27 +3176,104 @@ html = strip_css((web / "index.html").read_text(encoding="utf-8"))
 def rule(sel):
     m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", html)
     return norm(m.group(1)) if m else None
-r = rule(".countdown-text")
-if r is None or "color:#626267" not in r:
-    bad(".countdown-text 浅色应为 #626267（压启动底 4.68:1 ≥ AA）")
-r = rule(".spinner circle")
-if r is None or "stroke:#626267" not in r:
-    bad(".spinner circle 浅色描边应为 #626267（状态指示图形 ≥3.0）")
+# 2026-12-01 开屏复刻改判：启动文案（.countdown-text）
+# 与 spinner 随恐龙启动页退役消解（新开屏为原生矢量
+# 复刻、无外壳文字面），本节只余救援面板快照标题两
+# 值——退役面零残留由 §49 锁。
 r = rule("#mn-rescue .mn-rescue-snap-title")
 if r is None or "color:#626267" not in r:
     bad(".mn-rescue-snap-title 浅色应为 #626267（压玻璃卡 ≥4.5）")
-# 深色段：countdown/spinner 维持 #98989D、快照标题补 override
-dark = re.search(r"@media \(prefers-color-scheme: dark\) \{(.*?)\n  \}", html, flags=re.S)
-darktxt = norm(dark.group(1)) if dark else ""
-if ".countdown-text{color:#98989d;" not in darktxt:
-    bad("深色 .countdown-text 应维持 #98989D")
-if ".spinnercircle{stroke:#98989d;" not in darktxt:
-    bad("深色 .spinner circle 应维持 #98989D")
 # 快照标题深色 override 在救援层深色段内
 if "#mn-rescue.mn-rescue-snap-title{color:#98989d;" not in norm(html):
     bad(".mn-rescue-snap-title 深色 override #98989D 缺失（改浅底色后深色会跌至 2.97:1）")
 if not fail:
-    print("✓ §48 启动层可读性：外壳次级灰浅色 #626267 三处同值 + 深色 #98989D 三处在位（countdown/spinner/快照标题）")
+    print("✓ §48 启动层可读性：救援面板快照标题浅色 #626267 + 深色 override #98989D 在位（countdown/spinner 随恐龙页退役、§49 锁零残留）")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 49) 开屏复刻锁（feat_web_splash_replica，2026-12-01） ---
+# 用户裁定：Web 恐龙启动页退役、以原生开屏逐值复刻替换
+# （含最短驻留 ≈2.5s）。本节锁四面：① 生成片段与原生
+# 矢量源同源（gen_splash_svg.py --check 逐字节对账，
+# 源 = rust/apps/ios/app/assets/native-splash 双 JSON）；
+# ② 规格常量单点（渐变端点/轴、垫层色、呼吸关键帧与
+# 时序、管理器驻留/淡出/多端阈值与锚点、z 5900）；
+# ③ Diag 通道（diag.rs SPLASH drain 与键名同串）；
+# ④ 退役面零残留（恐龙页选择器与看门狗旧旁证）。
+# 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵）。
+echo "§49 开屏复刻锁（feat_web_splash_replica，2026-12-01）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, subprocess, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §49 " + msg)
+html = (web / "index.html").read_text(encoding="utf-8")
+# ① 生成片段逐字节对账
+r = subprocess.run([sys.executable, str(root / "scripts/gen_splash_svg.py"), "--check"],
+                   capture_output=True, text=True)
+if r.returncode != 0:
+    bad("MN-SPLASH-GEN 标记段与生成器输出不一致（须跑 gen_splash_svg.py --apply）: " + (r.stdout + r.stderr).strip()[:200])
+# ② 规格常量
+for token in (
+    'id="mn-splash-bg-l" gradientUnits="userSpaceOnUse" x1="929.239" y1="2618.058" x2="249.462" y2="-63.236"',
+    '<stop offset="0" stop-color="#1462C4"/>',
+    '<stop offset="1" stop-color="#3898F8"/>',
+    'id="mn-splash-bg-d" gradientUnits="userSpaceOnUse" x1="926.273" y1="2618.251" x2="252.431" y2="-63.428"',
+    '<stop offset="0" stop-color="#131315"/>',
+    '<stop offset="1" stop-color="#29292B"/>',
+    '<stop offset="0" stop-color="#2076D9"/>',
+    '<stop offset="1" stop-color="#247CE0"/>',
+    '<stop offset="0" stop-color="#1B1B1D"/>',
+    '<stop offset="1" stop-color="#39393B"/>',
+    'viewBox="0 0 1179 2556" preserveAspectRatio="xMidYMid slice"',
+    'matrix(0.026481400000000002 0.0 0.0 -0.026481400000000002 453.915 1249.0845359999998)',
+    'matrix(0.030519 0.0 0.0 -0.030519 459.871 1651.063)',
+    'translate(589.5 1113.5)',
+):
+    if token not in html:
+        bad(f"开屏规格常量缺失: {token[:60]}")
+for token in (
+    "#mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; }",
+    ".mn-splash-tagline { fill: #FFFFFF; }",
+    ".mn-splash-tagline { fill: #F5F5F7; }",
+    "mnSplashBreathLogo 1000ms linear 500ms both",
+    "mnSplashBreathTag 1000ms linear 500ms both",
+    "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
+    "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
+    "var DWELL_MS = 2500;",
+    "var FADE_MS = 260;",
+    "moment_splash_pending_v1",
+    "moment_boot_ok",
+    "vw / vh <= 0.62",
+    "Math.min(0.72, vw / 1200)",
+    "wrap(logo, 589.5, 1113.5, 0.5, 0.35);",
+    "wrap(tag, 589, 1640, 0.5, 0.69);",
+    "opacity ' + FADE_MS + 'ms ease-out",
+    "[?&]rescue=1(&|$)",
+    "stage('skip', { r: 'rescue' })",
+    '<div id="main"></div>',
+):
+    if token not in html:
+        bad(f"开屏管理器/样式常量缺失: {token[:60]}")
+# ③ Diag 通道
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+for token in ("moment_splash_pending_v1", "fn drain_splash_events()", "drain_splash_events();",
+              '"phase show t={at}"', '"phase exit t={at} data={d} timeline={tl}"'):
+    if token not in diag:
+        bad(f"diag.rs SPLASH 通道缺失要素: {token}")
+# ④ 退役面零残留（选择器/标记形态；散文提及不在此列）
+for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="countdown-text"',
+              '.countdown-text {', '.spinner {', '.spinner circle', '.dino {',
+              "querySelector('#main .splash')", 'viewBox="0 0 512 512"'):
+    if token in html:
+        bad(f"恐龙启动页退役残留: {token}")
+if not fail:
+    print("✓ §49 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

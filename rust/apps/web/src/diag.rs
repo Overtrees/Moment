@@ -46,6 +46,12 @@ const SWUPD_PENDING_KEY: &str = "moment_swupd_pending_v1";
 /// 此键，启动时由 drain_rescue_log 折入 Diag 并清除。
 const RESCUE_LOG_KEY: &str = "moment_rescue_log_v1";
 
+/// 外壳开屏退出管理器的相位暂存键（index.html 内联脚本
+/// 写，feat_web_splash_replica）：开屏在应用之外呈现/退
+/// 出，相位先落此键，启动时由 drain_splash_events 读入
+/// Diag 并清除（与原生 SPLASH 相位行同构）。
+const SPLASH_PENDING_KEY: &str = "moment_splash_pending_v1";
+
 /// Panic 取证键：panic 钩同步直写（见 install_panic_hook），
 /// 启动时由 drain_panic_log 折入 Diag 并清除。
 const PANIC_KEY: &str = "moment_panic_v1";
@@ -528,6 +534,58 @@ fn drain_swupd_events() {
     }
 }
 
+/// 外壳开屏的相位事件读入（init 调一次，
+/// feat_web_splash_replica）：条目 {e: show|data|
+/// timeline|exit|end|skip|degraded, t: performance
+/// .now() 毫秒（文档加载起算）, d/tl: exit 行的就绪/
+/// 时间线对账时刻, r: skip/degraded 的原因}，逐条转
+/// SPLASH 行（与原生 `SPLASH phase …` 同构：呈现、
+/// 就绪、时间线、退出、结束、跳过、降级皆有账）。
+/// init 后发生的 exit/end 于下一次成功启动折入（与
+/// SWUPD 通道同口径）。键无论解析成败都先清除，防
+/// 坏值每次启动反复重试。
+fn drain_splash_events() {
+    let Some(storage) = web_sys::window()
+        .and_then(|w| w.local_storage().ok())
+        .flatten()
+    else {
+        return;
+    };
+    let Ok(Some(json)) = storage.get_item(SPLASH_PENDING_KEY) else {
+        return;
+    };
+    let _ = storage.remove_item(SPLASH_PENDING_KEY);
+    let Ok(events) = serde_json::from_str::<Vec<serde_json::Value>>(&json) else {
+        return;
+    };
+    for ev in &events {
+        let at = ev.get("t").and_then(|v| v.as_i64()).unwrap_or(-1);
+        match ev.get("e").and_then(|v| v.as_str()) {
+            Some("show") => log("SPLASH", &format!("phase show t={at}")),
+            Some("data") => log("SPLASH", &format!("phase data t={at}")),
+            Some("timeline") => log("SPLASH", &format!("phase timeline t={at}")),
+            Some("exit") => {
+                let d = ev.get("d").and_then(|v| v.as_i64()).unwrap_or(-1);
+                let tl = ev.get("tl").and_then(|v| v.as_i64()).unwrap_or(-1);
+                log(
+                    "SPLASH",
+                    &format!("phase exit t={at} data={d} timeline={tl}"),
+                );
+            }
+            Some("end") => log("SPLASH", &format!("phase end t={at}")),
+            Some("skip") => {
+                let r = ev.get("r").and_then(|v| v.as_str()).unwrap_or("");
+                log("SPLASH", &format!("phase skip t={at} reason={r}"));
+            }
+            Some("degraded") => {
+                let r = ev.get("r").and_then(|v| v.as_str()).unwrap_or("");
+                log("SPLASH", &format!("phase degraded t={at} reason={r}"));
+            }
+            _ => continue,
+        }
+    }
+}
+
 /// 外壳救援层的日志读入（init 调一次）：条目 kind =
 /// snapshot（每次加载的状态快照，只记元数据）/ export /
 /// repair（面板动作）。纯快照只是导出备料，健康启动静默
@@ -648,6 +706,7 @@ pub fn init() {
         purge_old_archives();
     }
     drain_swupd_events();
+    drain_splash_events();
     drain_rescue_log();
     drain_panic_log();
     // boot-ok 存活证明（救援层看门狗）：init 后 2s 写标记

@@ -1,5 +1,5 @@
-// Rust Web misc 冒烟：启动页外壳（原始 HTML 即含 splash、挂载后
-// 消失）→ 深色模式令牌 → 图片页开关
+// Rust Web misc 冒烟：开屏外壳（原始 HTML 即含原生复刻开屏
+// 覆盖层、就绪+驻留后消失）→ 深色模式令牌 → 图片页开关
 import { chromium } from 'playwright-core';
 
 const url = process.argv[2] || 'http://localhost:8096/';
@@ -8,16 +8,18 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbo
 const errors = [];
 const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
-// 1) 启动页：原始 HTML 含 splash（恐龙 SVG + spinner），挂载后移除
+// 1) 开屏：原始 HTML 含覆盖层 #mn-splash（原生画布 SVG），
+//    应用就绪且最短驻留（2.5s）走完后覆盖层移除
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e)));
 const resp = await page.goto(url, { waitUntil: 'commit' });
 const html = await resp.text();
-ok('shell html has splash + dino svg', html.includes('class="splash"') && html.includes('viewBox="0 0 512 512"') && html.includes('class="spinner"'));
+ok('shell html has splash replica overlay', html.includes('id="mn-splash"') && html.includes('viewBox="0 0 1179 2556"') && html.includes('MN-SPLASH-GEN:BEGIN'));
 await page.waitForSelector('.list-item', { timeout: 20000 });
-const splashGone = await page.$('.splash') === null;
-ok('splash removed after mount', splashGone);
+await page.waitForFunction(() => !document.querySelector('#mn-splash'), { timeout: 20000 });
+const splashGone = await page.$('#mn-splash') === null;
+ok('splash overlay removed after ready+dwell', splashGone);
 await ctx.close();
 
 // 2) 深色模式：卡片底色切到暗色令牌

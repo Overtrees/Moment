@@ -1,0 +1,341 @@
+// 开屏复刻探针（feat_web_splash_replica，2026-12-01）：
+// 伺服源 = 本仓 rust/apps/web/index.html 单文件（与
+// probe_launch_readability 同口径的外壳单文件伺服），
+// 应用模块 moment-web.js 以可控 stub 顶替——stub 按场
+// 景在指定时刻写 moment_boot_ok（= 应用 diag::init 的
+// 存活信号、开屏退出管理器的就绪输入），使呈现/时序/
+// 降级各面可确定性量测。真实应用的端到端退出由
+// smoke-rustweb-misc 第 1 节守（真 dist 全链）。
+// 断言面：
+//  S1 渐变端点像素（截图采样 vs 原生矢量 JSON 停点表
+//     在探针内独立插值，±3/通道）；S2 logo 中心色；
+//  S3 标语填充色与对比度量测（记录 + 下限 sanity）；
+//  S4 呼吸峰值（logo 宽比 ≈1.035、标语纵移 ≈-23.004·s）；
+//  S5 就绪门 + 2.5s 驻留窗（早/晚就绪两场 + 相位留痕
+//     对账）；S5-NC 负对照（boot_ok 同值不触发就绪）；
+//  S6 减动效即时退出且无动画；S7 ?rescue=1 不挂开屏；
+//  S8 看门狗救援条压覆盖层（elementFromPoint 实证）；
+//  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值，容差
+//     中心 ±1.5% 视口长、尺寸 ±2%、宽高比 1±0.02；截
+//     图留档 docs/reports/splash-replica-shots/）。
+// 用法：node tests/probe_splash_replica.mjs [baseIgnore]
+// （自伺服、忽略 baseURL，与 launch_readability 同例）。
+import { chromium } from 'playwright-core';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'rust/apps/web/index.html'), 'utf8');
+const VEC = {
+  light: JSON.parse(fs.readFileSync(path.join(ROOT, 'rust/apps/ios/app/assets/native-splash/MomentSplash-light-vector.json'), 'utf8')),
+  dark: JSON.parse(fs.readFileSync(path.join(ROOT, 'rust/apps/ios/app/assets/native-splash/MomentSplash-dark-vector.json'), 'utf8')),
+};
+const SHOTS = path.join(ROOT, 'docs/reports/splash-replica-shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
+
+let fails = 0;
+const ok = (name, cond, detail = '') => { console.log((cond ? '✓ ' : '✗ ') + name + (detail ? ' — ' + detail : '')); if (!cond) fails++; };
+const info = (name, detail) => console.log('· ' + name + (detail ? ' — ' + detail : ''));
+
+// ── 极小 PNG 解码（8-bit RGB/RGBA、非隔行，Playwright
+//    截图口径；仅供像素采样）─────────────────────────
+function decodePNG(buf) {
+  if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error('not png');
+  let off = 8, w = 0, h = 0, ctype = 6; const idat = [];
+  while (off < buf.length) {
+    const len = buf.readUInt32BE(off), type = buf.toString('ascii', off + 4, off + 8);
+    const data = buf.subarray(off + 8, off + 8 + len);
+    if (type === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); ctype = data[9]; if (data[8] !== 8 || data[12] !== 0) throw new Error('png fmt'); }
+    if (type === 'IDAT') idat.push(data);
+    off += 12 + len;
+  }
+  const bpp = ctype === 6 ? 4 : 3;
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const stride = w * bpp;
+  const out = Buffer.alloc(h * stride);
+  let rp = 0;
+  for (let y = 0; y < h; y++) {
+    const f = raw[rp++];
+    for (let x = 0; x < stride; x++) {
+      const v = raw[rp++];
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0;
+      const b = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const c = x >= bpp && y > 0 ? out[(y - 1) * stride + x - bpp] : 0;
+      let p = 0;
+      if (f === 1) p = a; else if (f === 2) p = b; else if (f === 3) p = (a + b) >> 1;
+      else if (f === 4) { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      out[y * stride + x] = (v + p) & 0xff;
+    }
+  }
+  return { w, h, bpp, px: (x, y) => { const i = (y * w + x) * bpp; return [out[i], out[i + 1], out[i + 2]]; } };
+}
+
+// ── 原生规格独立推导（停点插值 + slice 变换）────────
+const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+function gradAt(grad, x, y) {
+  const [x1, y1] = grad.start, [x2, y2] = grad.end;
+  const dx = x2 - x1, dy = y2 - y1;
+  let t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+  t = Math.max(0, Math.min(1, t));
+  const st = grad.stops;
+  for (let i = 1; i < st.length; i++) {
+    if (t <= st[i].offset || i === st.length - 1) {
+      const a = st[i - 1], b = st[i], u = (t - a.offset) / Math.max(1e-9, b.offset - a.offset);
+      const ca = hex(a.color), cb = hex(b.color);
+      return ca.map((v, k) => Math.round(v + (cb[k] - v) * Math.max(0, Math.min(1, u))));
+    }
+  }
+  return hex(st[st.length - 1].color);
+}
+const sliceTf = (vw, vh) => { const s = Math.max(vw / 1179, vh / 2556); return { s, ox: (vw - 1179 * s) / 2, oy: (vh - 2556 * s) / 2 }; };
+const toCanvas = (tf, px, py) => [(px - tf.ox) / tf.s, (py - tf.oy) / tf.s];
+const close3 = (a, b, tol) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+
+// ── 伺服 + stub ────────────────────────────────────
+const server = http.createServer((req, res) => {
+  if (req.url === '/' || req.url.startsWith('/?')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(HTML); }
+  else { res.writeHead(404); res.end('nf'); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+async function openSplash({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', stubDelay = null, preseed = null, query = '', dsf = 1 }) {
+  const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion, deviceScaleFactor: dsf });
+  const page = await ctx.newPage();
+  await page.route('**/moment-web.js', (route) => {
+    const timer = stubDelay === null
+      ? ''
+      : `setTimeout(() => { try { localStorage.setItem('moment_boot_ok', window.__STUB_BOOT_VALUE || String(Date.now())); } catch (e) {} }, ${stubDelay});`;
+    route.fulfill({ contentType: 'text/javascript', body: timer + '\nexport default function init() {}' });
+  });
+  if (preseed !== null) {
+    await page.addInitScript((v) => { try { localStorage.setItem('moment_boot_ok', v); } catch (e) {} window.__STUB_BOOT_VALUE = v; }, preseed);
+  }
+  const t0 = Date.now();
+  await page.goto(BASE + query, { waitUntil: 'commit' });
+  return { ctx, page, t0 };
+}
+const splashState = (page) => page.evaluate(() => {
+  const el = document.getElementById('mn-splash');
+  if (!el) return { present: false, opacity: 1 };
+  return { present: true, opacity: parseFloat(getComputedStyle(el).opacity) };
+});
+async function waitGone(page, timeout) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (!(await splashState(page)).present) return true; await page.waitForTimeout(40); }
+  return false;
+}
+async function shot(page, name) {
+  const buf = await page.screenshot({ type: 'png' });
+  fs.writeFileSync(path.join(SHOTS, name + '.png'), buf);
+  return decodePNG(buf);
+}
+const fgRects = (page) => page.evaluate(() => {
+  const use = document.querySelector('.mn-splash-logo-l, .mn-splash-logo-d');
+  const visUse = [...document.querySelectorAll('.mn-splash-logo-l, .mn-splash-logo-d')].find((e) => getComputedStyle(e).display !== 'none');
+  const tag = document.querySelector('.mn-splash-tagline');
+  const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }; };
+  return { logo: r(visUse || use), tag: r(tag) };
+});
+
+// ── S1/S2/S3 呈现像素（393×852 浅色、DSF 3 采样：
+//    标语字形笔画在 DSF 1 下亚像素抗锯齿、无纯填充像
+//    素可采，与 probe_launch_readability 同口径）───
+{
+  const DSF = 3;
+  const { ctx, page: page3 } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 60000, dsf: DSF });
+  await page3.waitForTimeout(350);
+  const img = await shot(page3, 's1-phone-light');
+  const tf = sliceTf(393, 852);
+  const bg = VEC.light.background;
+  for (const [name, px, py] of [['左上', 3, 3], ['右下', 389, 848], ['左下', 3, 848], ['右上', 389, 3]]) {
+    const [cx, cy] = toCanvas(tf, px, py);
+    const exp = gradAt(bg, cx, cy), got = img.px(px * DSF, py * DSF);
+    ok(`S1 背景渐变${name}`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
+  }
+  const rects = await fgRects(page3);
+  const [lcx, lcy] = toCanvas(tf, Math.round(rects.logo.cx), Math.round(rects.logo.cy));
+  const expC = gradAt(VEC.light.logo.gradient, lcx, lcy);
+  const gotC = img.px(Math.round(rects.logo.cx * DSF), Math.round(rects.logo.cy * DSF));
+  ok('S2 logo 中心色', close3(gotC, expC, 3), `画布 (${lcx.toFixed(1)},${lcy.toFixed(1)}) 期望 ${expC} 实测 ${gotC}`);
+  // S3：标语 bbox 内找近白填充像素（字形），背景取 bbox
+  // 四角渐变值的最坏（最亮）点算对比度。
+  const tb = rects.tag;
+  let fill = null;
+  for (let y = Math.max(0, Math.floor(tb.y * DSF)); y < Math.min(852 * DSF, (tb.y + tb.h) * DSF) && !fill; y += 1)
+    for (let x = Math.max(0, Math.floor(tb.x * DSF)); x < Math.min(393 * DSF, (tb.x + tb.w) * DSF); x += 1) {
+      const p = img.px(x, y);
+      if (p[0] > 245 && p[1] > 245 && p[2] > 245) { fill = p; break; }
+    }
+  ok('S3 标语填充 ≈ #FFFFFF', !!fill && close3(fill, [255, 255, 255], 4), `实测 ${fill}`);
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  let worst = 1e9;
+  for (const [px, py] of [[tb.x, tb.y], [tb.x + tb.w, tb.y], [tb.x, tb.y + tb.h], [tb.x + tb.w, tb.y + tb.h], [tb.cx, tb.cy]]) {
+    const [cx, cy] = toCanvas(tf, px, py);
+    const bgc = gradAt(bg, cx, cy);
+    const ratio = (lum([255, 255, 255]) + 0.05) / (lum(bgc) + 0.05);
+    worst = Math.min(worst, ratio);
+  }
+  info('S3 标语白字 vs 背景渐变最坏点对比度（量测记录）', worst.toFixed(2) + ':1');
+  ok('S3 对比度 ≥3.5（sanity 下限；与 AA 的关系见报告差异表）', worst >= 3.5, worst.toFixed(2));
+  await ctx.close();
+}
+
+// ── S4 呼吸峰值 ────────────────────────────────────
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 60000 });
+  const samples = [];
+  const start = Date.now();
+  while (Date.now() - start < 1500) {
+    const r = await fgRects(page);
+    samples.push({ t: Date.now() - start, lw: r.logo.w, ty: r.tag.y });
+    await page.waitForTimeout(40);
+  }
+  const base = samples.filter((s) => s.t < 420);
+  const bw = base.reduce((a, s) => a + s.lw, 0) / base.length;
+  const by = base.reduce((a, s) => a + s.ty, 0) / base.length;
+  const peakW = Math.max(...samples.map((s) => s.lw)) / bw;
+  const peakDy = Math.min(...samples.map((s) => s.ty)) - by;
+  ok('S4 呼吸峰值 logo 宽比 ∈ [1.025, 1.045]', peakW >= 1.025 && peakW <= 1.045, peakW.toFixed(4));
+  const expDy = -23.004 * sliceTf(393, 852).s;
+  ok('S4 标语峰值纵移 ≈ -23.004·s ±1.5px', Math.abs(peakDy - expDy) <= 1.5, `实测 ${peakDy.toFixed(2)} 期望 ${expDy.toFixed(2)}`);
+  await ctx.close();
+}
+
+// ── S5 就绪门 + 驻留（早/晚就绪 + 留痕对账 + 负对照）─
+{
+  const { ctx, page, t0 } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 600 });
+  await page.waitForTimeout(Math.max(0, 2000 - (Date.now() - t0)));
+  ok('S5 早就绪：2000ms 时覆盖层仍在（驻留未满）', (await splashState(page)).present);
+  let fadeAt = 0;
+  while (Date.now() - t0 < 3600) {
+    const st = await splashState(page);
+    if (!st.present || st.opacity < 0.99) { fadeAt = Date.now() - t0; break; }
+    await page.waitForTimeout(40);
+  }
+  ok('S5 退出起始 ∈ [2450, 3100]ms', fadeAt >= 2450 && fadeAt <= 3100, fadeAt + 'ms');
+  ok('S5 3600ms 前卸载', await waitGone(page, 800));
+  const evs = await page.evaluate(() => JSON.parse(localStorage.getItem('moment_splash_pending_v1') || '[]'));
+  const kinds = evs.map((e) => e.e).join(',');
+  ok('S5 相位留痕序 show,data,timeline,exit,end', kinds === 'show,data,timeline,exit,end', kinds);
+  const exitEv = evs.find((e) => e.e === 'exit');
+  ok('S5 exit 对账 data≈600±400 且 timeline≈2500±120', !!exitEv && Math.abs(exitEv.d - 600) <= 400 && Math.abs(exitEv.tl - 2500) <= 120, JSON.stringify(exitEv));
+  await ctx.close();
+}
+{
+  const { ctx, page, t0 } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 4000 });
+  await page.waitForTimeout(Math.max(0, 3000 - (Date.now() - t0)));
+  ok('S5b 晚就绪：3000ms 时覆盖层仍在（就绪门未开）', (await splashState(page)).present);
+  let fadeAt = 0;
+  while (Date.now() - t0 < 5600) {
+    const st = await splashState(page);
+    if (!st.present || st.opacity < 0.99) { fadeAt = Date.now() - t0; break; }
+    await page.waitForTimeout(40);
+  }
+  ok('S5b 退出起始 ∈ [3950, 4700]ms（就绪后首轮询）', fadeAt >= 3950 && fadeAt <= 4700, fadeAt + 'ms');
+  await ctx.close();
+}
+{
+  // 负对照：boot_ok 预置同值、stub 回写同值 → 无变化
+  // → 就绪永不触发、覆盖层 3s 仍在（变化检测语义）。
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 600, preseed: 'SEED_SAME' });
+  await page.waitForTimeout(3000);
+  ok('S5-NC 负对照：boot_ok 同值回写不触发就绪', (await splashState(page)).present);
+  await ctx.close();
+}
+
+// ── S6 减动效 ──────────────────────────────────────
+{
+  const { ctx, page, t0 } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 600, reducedMotion: 'reduce' });
+  const anim = await page.evaluate(() => getComputedStyle(document.querySelector('.mn-splash-breath-logo')).animationName);
+  ok('S6 减动效：呼吸动画未挂载', anim === 'none', anim);
+  ok('S6 减动效：1500ms 内卸载（驻留归零）', await waitGone(page, 1500), `${Date.now() - t0}ms`);
+  await ctx.close();
+}
+
+// ── S7 ?rescue=1 不挂开屏 ──────────────────────────
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: null, query: '?rescue=1' });
+  await page.waitForTimeout(300);
+  ok('S7 ?rescue=1：覆盖层不存在', !(await splashState(page)).present);
+  ok('S7 ?rescue=1：救援面板在位', await page.evaluate(() => !!document.getElementById('mn-rescue')));
+  const evs = await page.evaluate(() => JSON.parse(localStorage.getItem('moment_splash_pending_v1') || '[]'));
+  ok('S7 留痕 skip reason=rescue', evs.some((e) => e.e === 'skip' && e.r === 'rescue'), JSON.stringify(evs));
+  await ctx.close();
+}
+
+// ── S8 看门狗救援条压覆盖层 ────────────────────────
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: null });
+  await page.waitForSelector('#mn-rescue-bar', { timeout: 16000 });
+  const top = await page.evaluate(() => {
+    const bar = document.getElementById('mn-rescue-bar');
+    const r = bar.getBoundingClientRect();
+    const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { hit: !!el && (el === bar || bar.contains(el)), splash: !!document.getElementById('mn-splash') };
+  });
+  ok('S8 12s 看门狗出条且压覆盖层之上（命中实证）', top.hit && top.splash, JSON.stringify(top));
+  await ctx.close();
+}
+
+// ── S9 视口矩阵 ────────────────────────────────────
+const MATRIX = [
+  ['small-phone', 360, 740], ['large-phone', 430, 932], ['phone-landscape', 932, 430],
+  ['tablet-portrait', 820, 1180], ['tablet-landscape', 1180, 820], ['desktop-narrow', 1280, 800],
+  ['desktop', 1920, 1080], ['ultrawide', 2560, 1080], ['ultrashort', 1600, 500],
+];
+function expectedFg(vw, vh) {
+  const tf = sliceTf(vw, vh);
+  if (vw / vh <= 0.62) {
+    return {
+      mode: 'canvas',
+      logoCx: (589.5 * tf.s + tf.ox) / vw, logoCy: (1113.5 * tf.s + tf.oy) / vh, logoW: 271.17 * tf.s / vw,
+      tagCx: (589 * tf.s + tf.ox) / vw, tagCy: (1640 * tf.s + tf.oy) / vh,
+    };
+  }
+  const f = Math.min(tf.s, Math.min(0.72, vw / 1200));
+  return { mode: 'capped', logoCx: 0.5, logoCy: 0.35, logoW: 271.17 * f / vw, tagCx: 0.5, tagCy: 0.69 };
+}
+for (const [name, vw, vh] of MATRIX) {
+  const { ctx, page } = await openSplash({ viewport: { width: vw, height: vh }, stubDelay: 60000 });
+  await page.waitForTimeout(300);
+  const r = await fgRects(page);
+  const exp = expectedFg(vw, vh);
+  const dCx = Math.abs(r.logo.cx / vw - exp.logoCx), dCy = Math.abs(r.logo.cy / vh - exp.logoCy);
+  const dW = Math.abs(r.logo.w / vw - exp.logoW) / exp.logoW;
+  const aspect = r.logo.w / r.logo.h;
+  const tagIn = r.tag.x >= -1 && r.tag.y >= -1 && r.tag.x + r.tag.w <= vw + 1 && r.tag.y + r.tag.h <= vh + 1;
+  ok(`S9 ${name} ${vw}×${vh}（${exp.mode}）：logo 中心占比 Δ≤1.5%`, dCx <= 0.015 && dCy <= 0.015, `Δ=(${(dCx * 100).toFixed(2)}%,${(dCy * 100).toFixed(2)}%) 期望中心 (${(exp.logoCx * 100).toFixed(1)}%,${(exp.logoCy * 100).toFixed(1)}%)`);
+  ok(`S9 ${name}：logo 尺寸占比误差 ≤2% 且不变形`, dW <= 0.02 && Math.abs(aspect - 1) <= 0.02, `尺寸误差 ${(dW * 100).toFixed(2)}% 宽高比 ${aspect.toFixed(3)}`);
+  ok(`S9 ${name}：标语完整在视口内`, tagIn, `tag=(${r.tag.x.toFixed(0)},${r.tag.y.toFixed(0)},${r.tag.w.toFixed(0)}×${r.tag.h.toFixed(0)})`);
+  await shot(page, 's9-' + name);
+  await ctx.close();
+}
+// 深色抽查（手机 + 平板横）：背景端点与 logo 深色渐变
+for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape', 1180, 820]]) {
+  const { ctx, page } = await openSplash({ viewport: { width: vw, height: vh }, stubDelay: 60000, colorScheme: 'dark' });
+  await page.waitForTimeout(300);
+  const img = await shot(page, 's9-' + name);
+  const tf = sliceTf(vw, vh);
+  const [cx, cy] = toCanvas(tf, 3, 3);
+  const exp = gradAt(VEC.dark.background, cx, cy), got = img.px(3, 3);
+  ok(`S9 ${name}：深色背景渐变左上`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
+  const r = await fgRects(page);
+  // logo 渐变为 userSpaceOnUse、随前景组变换同行——其
+  // 视觉中心像素恒 = 渐变在画布中心 (589.5,1113.5) 的
+  // 值（画布锚/封顶两模式同理），与 S2 同口径。
+  const expLogo = gradAt(VEC.dark.logo.gradient, 589.5, 1113.5);
+  const c = img.px(Math.round(r.logo.cx), Math.round(r.logo.cy));
+  ok(`S9 ${name}：深色 logo 中心色`, close3(c, expLogo, 3), `期望 ${expLogo} 实测 ${c}`);
+  await ctx.close();
+}
+
+await browser.close();
+server.close();
+console.log(fails === 0 ? 'ALL PASS' : `${fails} FAILURES`);
+process.exit(fails === 0 ? 0 : 1);

@@ -1,9 +1,11 @@
-// 专用探针：Web 启动层可读性量测 + 回归锁
-// （audit_web_launch_readability，2026-12-01）。
-// 对象：index.html 内联启动层（.splash 恐龙线稿 /
-// .spinner / .countdown-text）与同面外壳文案（救援条
-// #mn-rescue-bar、救援面板 #mn-rescue、更新条
-// #mn-swupd）。量法双口径：
+// 专用探针：Web 外壳文案可读性量测 + 回归锁
+// （audit_web_launch_readability，2026-12-01；对象面
+// 2026-12-01 开屏复刻后收窄）：原对象中的恐龙启动层
+// （.splash / .spinner / .countdown-text）已随开屏复
+// 刻退役（新开屏 = 原生矢量复刻、无外壳文字面，其呈
+// 现/时序/减动效由 probe_splash_replica 守），本探针
+// 只余同面外壳文案：救援条 #mn-rescue-bar、救援面板
+// #mn-rescue、更新条 #mn-swupd。量法双口径：
 //  ① computed 口径——getComputedStyle 取前景色/字号/
 //     字重/行高，背景按级联合成公式算 WCAG 相对亮度
 //     对比度（报告表用）；
@@ -17,23 +19,16 @@
 // 项目口径同向（tokens.css U4：浅色次级文字按 AA 加
 // 深至 --text-secondary #68686d）。
 // 被测页只取外壳（index.html 单文件伺服，moment-web
-// .js 缺失 → 应用永不挂载、启动层长驻 = 慢加载长驻
-// 态本体；救援条由 12s 看门狗自然出条、面板走
+// .js 缺失 → 应用永不挂载、开屏覆盖层长驻 = 慢加载
+// 长驻态本体；救援条由 12s 看门狗自然出条、面板走
 // ?rescue=1 直达、更新条按生产脚本同构挂载）。
 // 断言锁（落定态）：
-//  L1 .countdown-text 像素对比度 ≥4.5（浅/深）；
-//  L2 .spinner 描边像素对比度 ≥3.0（浅/深）；
 //  L3 .mn-rescue-snap-title 像素对比度 ≥4.5（浅/深）；
 //  L4 主文案健全：救援条正文 / 面板标题 / 面板说明 /
-//     快照正文 / 更新条正文 ≥4.5（浅/深）；
-//  L5 负对照：浅色下把 .countdown-text 内联压回旧灰
-//     #8E8E93，采样必须 <4.5 且较未压值降 ≥1.0（量法
-//     咬得住缺陷本体），清除内联后复测回 L1 水位。
-// 恐龙线稿为装饰品牌图形（状态指示由 spinner+文案
-// 承担、本体 accessibility 口径同原生画布 hidden）
-// ——只记录采样值、不设断言，豁免理由见报告。
-// 动效中间态（恐龙浮动/圆环旋转）只记不判：采样取截
-// 图时刻 rect，颜色采样对位移不敏感；落定态为准。
+//     快照正文 / 更新条正文 ≥4.5（浅/深）。
+// （L1/L2/L5 随恐龙启动层退役消解，登记于
+// feat_web_splash_replica 报告；新开屏自有图形的对
+// 比度量测在 probe_splash_replica S3。）
 // Chromium 口径（box）；真机终判 = iPhone 冷启目检。
 // 用法：node probe_launch_readability.mjs [base]
 import { chromium } from 'playwright-core';
@@ -143,15 +138,8 @@ async function runScheme(scheme) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => info('PAGE_ERROR（外壳预期内：模块缺失）', String(e).slice(0, 80)));
   await page.goto(base, { waitUntil: 'load' });
-  await page.waitForSelector('.splash', { timeout: 10000 });
+  await page.waitForSelector('#mn-splash', { timeout: 10000 });
   await page.waitForTimeout(500);
-
-  // ── 启动层本体 ──
-  const cd = await measure(page, 'countdown-text', '.countdown-text');
-  const sp = await measure(page, 'spinner 描边', '.spinner', 'stroke', '.spinner circle');
-  const dn = await measure(page, '恐龙线稿（装饰·只记）', '.dino svg', 'stroke', '.dino svg');
-  ok(`L1 [${scheme}] countdown-text ≥4.5`, !!cd && cd.cr >= 4.5, cd ? `${cd.cr.toFixed(2)}:1` : '缺失');
-  ok(`L2 [${scheme}] spinner ≥3.0`, !!sp && sp.cr >= 3.0, sp ? `${sp.cr.toFixed(2)}:1` : '缺失');
 
   // ── 更新条（生产同构挂载）──
   await page.evaluate(() => {
@@ -198,46 +186,11 @@ async function runScheme(scheme) {
   ok(`L4 [${scheme}] 面板说明 ≥4.5`, !!pnB && pnB.cr >= 4.5, pnB ? `${pnB.cr.toFixed(2)}:1` : '缺失');
   ok(`L4 [${scheme}] 快照正文 ≥4.5`, !!pnX && pnX.cr >= 4.5, pnX ? `${pnX.cr.toFixed(2)}:1` : '缺失');
   await p2.close();
-
-  // ── L5 负对照（仅浅色，缺陷本体所在模式）──
-  if (scheme === 'light' && cd) {
-    await page.evaluate(() => { document.querySelector('.countdown-text').style.color = '#8E8E93'; });
-    await page.waitForTimeout(250);
-    const neg = await measure(page, '负对照 countdown（压回 #8E8E93）', '.countdown-text');
-    ok('L5 负对照：压回旧灰采样 <4.5 且降幅 ≥1.0（量法咬住）',
-      !!neg && neg.cr < 4.5 && (cd.cr - neg.cr) >= 1.0,
-      neg ? `压回=${neg.cr.toFixed(2)}:1 原=${cd.cr.toFixed(2)}:1` : '缺失');
-    await page.evaluate(() => { document.querySelector('.countdown-text').style.color = ''; });
-    await page.waitForTimeout(250);
-    const back = await measure(page, '负对照清除后 countdown', '.countdown-text');
-    ok('L5 清除内联后回到 ≥4.5', !!back && back.cr >= 4.5, back ? `${back.cr.toFixed(2)}:1` : '缺失');
-  }
   await ctx.close();
-  return { cd, sp, dn };
 }
 
 await runScheme('light');
 await runScheme('dark');
-
-// ── 减动效口径（只记）：动画应整体不挂 ──
-{
-  const ctx = await browser.newContext({
-    viewport: { width: 393, height: 852 }, deviceScaleFactor: 3,
-    hasTouch: true, isMobile: true, reducedMotion: 'reduce',
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-  });
-  const page = await ctx.newPage();
-  await page.goto(base, { waitUntil: 'load' });
-  await page.waitForSelector('.splash', { timeout: 10000 });
-  const anims = await page.evaluate(() => {
-    const d = document.querySelector('.dino').getAnimations().length;
-    const s = document.querySelector('.spinner').getAnimations().length;
-    return { d, s };
-  });
-  info('减动效：恐龙/圆环动画数', JSON.stringify(anims));
-  ok('减动效时启动层动画不挂', anims.d === 0 && anims.s === 0, JSON.stringify(anims));
-  await ctx.close();
-}
 
 await browser.close();
 L(fails === 0 ? '\nALL PASS' : `\n${fails} FAILURES`);
