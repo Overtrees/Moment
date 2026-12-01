@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import CoreLocation
+import Combine
 
 // ── 天气（Web weather.rs 口径原生化） ──────────────
 // 链：列表可见后 1.5s 触发 → 30 分钟缓存 → GPS 定位
@@ -130,6 +131,28 @@ final class WeatherService: NSObject, ObservableObject,
     /// 入口捕获值校验落盘/置值点，旧世代（旧
     /// key）结果整趟作废（W-T1 世代守卫）。
     private var keyGeneration = 0
+    /// 语言世代（fix_native_weather_lang_
+    /// coverage，与 key 世代同型）：应用语言
+    /// 每变更一次自增（LangStore.code 订阅，
+    /// 含跟随系统的重解析）；fetch 入口捕获、
+    /// 落盘/置值/打点点校验——取数在飞窗内发
+    /// 生语言切换时，旧语言结果整趟作废（防
+    /// 旧语言数据以新语言名义写缓存：writeCache
+    /// 的 lang 戳与读端语言守卫同读当前语言，
+    /// 无世代守卫时在飞跨界的写戳会与数据语言
+    /// 分家、被守卫误认本语言数据），作废后
+    /// 由 fetch 收口的续跑在新语言下重拉。
+    private var langGeneration = 0
+    private var langSink: AnyCancellable?
+
+    override init() {
+        super.init()
+        langSink = LangStore.shared.$code
+            .dropFirst()
+            .sink { [weak self] _ in
+                self?.langGeneration += 1
+            }
+    }
     private var locContinuation:
         CheckedContinuation<(Double, Double)?, Never>?
     private var locResumed = false
@@ -281,6 +304,17 @@ final class WeatherService: NSObject, ObservableObject,
         // 则本趟（旧 key）结果整趟作废，由失效侧
         // 已发的刷新经 refreshPending 接续。
         let gen = keyGeneration
+        // 语言世代同捕：语言中途变更则本趟
+        // （旧语言）结果整趟作废（落盘/置值点
+        // 同验），收口经 refreshPending 续跑
+        // 在新语言下重拉（defer 兜底，早退点
+        // 不漏）。
+        let langGen = langGeneration
+        defer {
+            if langGen != langGeneration {
+                refreshIfNeeded()
+            }
+        }
         var ipCity = ""
         var coords = await gpsCoords()
         if coords == nil {
@@ -324,9 +358,11 @@ final class WeatherService: NSObject, ObservableObject,
         }
         if let w = await fetchQWeather(
             lat: lat, lng: lng, key: qwKey,
-            ipCity: ipCity, gen: gen) {
+            ipCity: ipCity, gen: gen,
+            langGen: langGen) {
             await MainActor.run {
-                if gen == self.keyGeneration {
+                if gen == self.keyGeneration,
+                   langGen == self.langGeneration {
                     self.now = w
                     self.nowTs = Date()
                         .timeIntervalSince1970
@@ -338,9 +374,10 @@ final class WeatherService: NSObject, ObservableObject,
         }
         if let w = await fetchCaiyun(
             lat: lat, lng: lng, ipCity: ipCity,
-            gen: gen) {
+            gen: gen, langGen: langGen) {
             await MainActor.run {
-                if gen == self.keyGeneration {
+                if gen == self.keyGeneration,
+                   langGen == self.langGeneration {
                     self.now = w
                     self.nowTs = Date()
                         .timeIntervalSince1970
@@ -371,7 +408,7 @@ final class WeatherService: NSObject, ObservableObject,
 
     private func fetchQWeather(lat: Double, lng: Double,
                                key: String, ipCity: String,
-                               gen: Int)
+                               gen: Int, langGen: Int)
         async -> Now? {
         let nowURL = "https://jq3dna235e.re.qweatherapi.com"
             + "/v7/weather/now?location=\(lng),\(lat)"
@@ -410,16 +447,22 @@ final class WeatherService: NSObject, ObservableObject,
         // 世代守卫（W-T1）：落盘与 fetched 打点同
         // 在主线程与 invalidate 的世代自增/删缓存
         // 串行化——旧世代结果不回写缓存、不冒充
-        // 新数打点（校验不过整趟作废）。
+        // 新数打点（校验不过整趟作废）。语言世
+        // 代同验：语言在飞窗内变更则旧语言结果
+        // 不落盘、不打点（fetched 行 lang= 恒为
+        // 本趟请求实际语言，不冒新语言之名）。
         await MainActor.run {
-            guard gen == self.keyGeneration else {
+            guard gen == self.keyGeneration,
+                  langGen == self.langGeneration
+            else {
                 return
             }
             self.writeCache(w)
             DiagLog.shared.log(.info,
                 "WEATHER fetched provider=qweather "
                 + "\(temp)° \(city) \(text)"
-                + " citysrc=\(citySource)")
+                + " citysrc=\(citySource)"
+                + " lang=\(Self.qweatherLang())")
         }
         // 成功清拒绝账（C-4）。
         await noteKeyOutcome(
@@ -491,7 +534,8 @@ final class WeatherService: NSObject, ObservableObject,
     }
 
     private func fetchCaiyun(lat: Double, lng: Double,
-                             ipCity: String, gen: Int)
+                             ipCity: String, gen: Int,
+                             langGen: Int)
         async -> Now? {
         let key = Self.key("caiyun")
         if key.isEmpty {
@@ -556,15 +600,20 @@ final class WeatherService: NSObject, ObservableObject,
                     text: cKey == nil ? skycon : "",
                     condKey: cKey)
         // 世代守卫（W-T1）：同 fetchQWeather 落盘
-        // 点口径——主线程串行校验，旧世代整趟作废。
+        // 点口径——主线程串行校验，旧世代整趟
+        // 作废；语言世代同验（旧语言结果不落
+        // 盘、不打点）。
         await MainActor.run {
-            guard gen == self.keyGeneration else {
+            guard gen == self.keyGeneration,
+                  langGen == self.langGeneration
+            else {
                 return
             }
             self.writeCache(w)
             DiagLog.shared.log(.info,
                 "WEATHER fetched provider=caiyun-fallback "
-                + "\(temp)° \(ipCity) \(w.displayText)")
+                + "\(temp)° \(ipCity) \(w.displayText)"
+                + " lang=\(Self.qweatherLang())")
         }
         // 成功清拒绝账（C-4）。
         await noteKeyOutcome(
@@ -692,7 +741,13 @@ final class WeatherService: NSObject, ObservableObject,
     /// 用语言 → 提供方取数语言，now 与 geo 两请
     /// 求同喂——状况文案与城市名同源本地化（数
     /// 据不匹配所设语言时提供方回英文或本地语
-    /// 言，属提供方口径）。
+    /// 言，属提供方口径）。WEATHER fetched 记
+    /// 行同记 lang= 本值（fix_native_weather_
+    /// lang_coverage）：装机判读与桥景 weather_
+    /// lang_roundtrip 据此对账每趟取数实际所用
+    /// 的提供方语言；彩云行同记，其请求本身无
+    /// lang 参数、该字段记本趟取数的语言上下文
+    /// （ipCity 中文门与状况键呈现同源于此）。
     static func qweatherLang() -> String {
         switch LangStore.shared.code {
         case "zh-TW": return "zh-hant"
