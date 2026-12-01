@@ -26374,15 +26374,16 @@ else
   bad "DB208-3 worker load_all 桥缺失（Web 双写面读不到库内戳）"
 fi
 # DB208-4 FFI meta 三方法：ffi 导出 + bindings +
-# 契约断言计数 26（23 基线 + 3 新）。
+# 契约断言计数 27（0.9.98 组版改判：23 基线 +
+# [206] reclaim_orphans 1 + [208] meta 3）。
 if grep -q 'pub fn get_meta' "$FFIRS208" \
    && grep -q 'pub fn set_meta' "$FFIRS208" \
    && grep -q 'pub fn remove_meta' "$FFIRS208" \
    && grep -q 'func getMeta(key: String)' "$BIND" \
    && grep -q 'func setMeta(key: String' "$BIND" \
    && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 26 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 26）"
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 27 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 27）"
 else
   bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
 fi
