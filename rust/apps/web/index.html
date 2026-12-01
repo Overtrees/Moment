@@ -652,5 +652,79 @@ init();
     }, 12000);
   })();
 </script>
+<script>
+  // 底部槽位协调（外壳脚本，与 Dioxus 应用解耦：应用未挂
+  // 载时也成立，2026-12-01 fix_web_swupd_frame）。
+  // 底部同槽位（左右 max(16px, env)、底 env+16px、圆角
+  // 28px）共有四个占用者：应用只读/会话横幅
+  // .storage-readonly-banner（z 3900、常驻、带警告色边
+  // 框）、应用 toast .backup-toast（z 5000）、外壳更新条
+  // #mn-swupd（z 6000）、外壳救援条 #mn-rescue-bar
+  // （z 6001）。横幅文案两行时高于其余三者（实测 65 vs
+  // 58/50），同槽叠加时其边框从上层条背后露出顶边与上
+  // 圆角，呈一圈外框（真机实报：更新条被黄框包裹）。
+  // 协调单点在此：横幅为最低优先级、恒让位——本脚本实
+  // 测在场上层占用者的最大高度，经 :root 变量
+  // --mn-bottom-slot-lift（最大高度 + 8px 间隙）供
+  // panels.css 横幅 bottom 消费，横幅整条上移至上层条
+  // 顶之上；无上层占用时变量清零、横幅底距与既有口径
+  // 逐值相同。上层三者的样式与行为一律不动。
+  // 量测口径：offsetHeight 与进场 transform 无关、动画
+  // 期即落定高；在场/身份变化走 MutationObserver、高
+  // 度变化（文案换行/横竖屏）走 ResizeObserver，在场签
+  // 名未变时不读布局（防应用重演期反复强制回流）。
+  (function () {
+    if (!('MutationObserver' in window) || !document.body) return;
+    var VAR_NAME = '--mn-bottom-slot-lift';
+    var GAP = 8;
+    var SELS = ['.backup-toast', '#mn-swupd', '#mn-rescue-bar'];
+    var cur = 0;
+    var lastSig = null;
+    var lastEls = [];
+    var watched = [];
+    var ro = ('ResizeObserver' in window)
+      ? new ResizeObserver(function () { sync(true); })
+      : null;
+    function sync(force) {
+      var els = [];
+      var sig = '';
+      for (var i = 0; i < SELS.length; i++) {
+        var el = document.querySelector(SELS[i]);
+        if (el) { els.push(el); sig += SELS[i] + ';'; }
+      }
+      var same = (sig === lastSig) && (els.length === lastEls.length);
+      if (same) {
+        for (var j = 0; j < els.length; j++) {
+          if (els[j] !== lastEls[j]) { same = false; break; }
+        }
+      }
+      if (ro) {
+        for (var a = 0; a < els.length; a++) {
+          if (watched.indexOf(els[a]) < 0) { watched.push(els[a]); ro.observe(els[a]); }
+        }
+        for (var b = watched.length - 1; b >= 0; b--) {
+          if (els.indexOf(watched[b]) < 0) { ro.unobserve(watched[b]); watched.splice(b, 1); }
+        }
+      }
+      if (same && !force) return;
+      lastSig = sig;
+      lastEls = els;
+      var max = 0;
+      for (var k = 0; k < els.length; k++) {
+        if (els[k].offsetHeight > max) max = els[k].offsetHeight;
+      }
+      var next = max > 0 ? max + GAP : 0;
+      if (next === cur) return;
+      cur = next;
+      var st = document.documentElement.style;
+      if (next > 0) st.setProperty(VAR_NAME, next + 'px');
+      else st.removeProperty(VAR_NAME);
+    }
+    new MutationObserver(function () { sync(false); })
+      .observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', function () { sync(true); });
+    sync(true);
+  })();
+</script>
 </body>
 </html>

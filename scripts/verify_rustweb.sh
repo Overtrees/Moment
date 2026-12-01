@@ -3081,6 +3081,54 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 47) 底部槽位让位锁（fix_web_swupd_frame，2026-12-01） ---
+# 真机实报：只读/会话横幅与外壳更新条同槽叠加时，横幅
+# （两行高 65 > 更新条 58、警告色边框 #ff9500）从更新条
+# 背后露出顶边与上圆角成一圈黄框。根治形态：横幅为槽
+# 位最低优先级恒让位——panels.css 横幅 bottom 末项消费
+# --mn-bottom-slot-lift（缺省 0 = 原口径逐值不变），外
+# 壳槽位协调器（index.html 独立脚本）实测在场上层占用
+# 者（.backup-toast / #mn-swupd / #mn-rescue-bar）最大
+# 高度 + 8px 写入该变量。本节锁三件：(i) 横幅 bottom
+# 公式 = env + 16px + var(--mn-bottom-slot-lift, 0px)；
+# (ii) 协调器在位（变量写入/清零 + 三占用者选择器 +
+# MutationObserver）；(iii) 变量消费面恰一处（仅横幅
+# 规则，上层三者不消费、样式逐值不动——其底公式仍由
+# §13(v)/§29 守）。行为侧 probe_bottom_slot_stack.mjs。
+echo "§47 底部槽位让位锁（fix_web_swupd_frame，2026-12-01）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §47 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+panels = strip_css((web / "styles/panels.css").read_text(encoding="utf-8"))
+html = (web / "index.html").read_text(encoding="utf-8")
+m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", panels)
+if not m:
+    bad("panels.css 未找到 .storage-readonly-banner 规则")
+else:
+    want = "bottom:calc(env(safe-area-inset-bottom,0px)+16px+var(--mn-bottom-slot-lift,0px))"
+    if want not in norm(m.group(1)):
+        bad("横幅 bottom 应为 env + 16px + var(--mn-bottom-slot-lift, 0px)（让位消费面）")
+if panels.count("--mn-bottom-slot-lift") != 1:
+    bad("panels.css 中 --mn-bottom-slot-lift 消费应恰一处（横幅规则）")
+for token in ("--mn-bottom-slot-lift", "setProperty(VAR_NAME", "removeProperty(VAR_NAME)",
+              "'.backup-toast', '#mn-swupd', '#mn-rescue-bar'", "MutationObserver", "ResizeObserver"):
+    if token not in html:
+        bad(f"index.html 槽位协调器缺失要素: {token}")
+if not fail:
+    print("✓ §47 底部槽位让位：横幅 bottom 消费 --mn-bottom-slot-lift（缺省 0 原口径）+ 外壳协调器在位（三占用者实测）+ 消费面恰一处")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
