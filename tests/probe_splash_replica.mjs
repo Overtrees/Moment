@@ -11,8 +11,15 @@
 //     在探针内独立插值，±3/通道）；S2 logo 中心色；
 //  S3 标语填充色与对比度量测（记录 + 下限 sanity）；
 //  S4 呼吸峰值（logo 宽比 ≈1.035、标语纵移 ≈-23.004·s）；
-//  S5 就绪门 + 2.5s 驻留窗（早/晚就绪两场 + 相位留痕
-//     对账）；S5-NC 负对照（boot_ok 同值不触发就绪）；
+//  S5 就绪门 + 动效结束点退出（2026-12-01 时长改
+//     判：退出 = 动效结束 ∧ 已就绪、无独立驻留计时
+//     器；早/晚就绪两场 + 相位留痕对账）；S5-NC 负
+//     对照（boot_ok 同值不触发就绪）；
+//  S10 安全区覆盖（fix_web_splash_safearea）：S10a
+//     CDP 注入安全区 inset（47/34）下画布盒几何过扫
+//     断言（上/下过扫 ≥ 对应 inset、旧恰覆规则在此
+//     红）；S10b 常态/视口变高/呼吸峰值三时点四边极
+//     边行列像素不得出现平色带/根底/白（回归守）。
 //  S6 减动效即时退出且无动画；S7 ?rescue=1 不挂开屏；
 //  S8 看门狗救援条压覆盖层（elementFromPoint 实证）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值，容差
@@ -104,9 +111,16 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-async function openSplash({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', stubDelay = null, preseed = null, query = '', dsf = 1 }) {
+async function openSplash({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', stubDelay = null, preseed = null, query = '', dsf = 1, safeArea = null }) {
   const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion, deviceScaleFactor: dsf });
   const page = await ctx.newPage();
+  if (safeArea) {
+    // 安全区模型：CDP 注入设备 inset（headless-shell
+    // 实测支持 Emulation.setSafeAreaInsetsOverride，
+    // env() 随之取注入值）——须在导航前设置。
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: safeArea });
+  }
   await page.route('**/moment-web.js', (route) => {
     const timer = stubDelay === null
       ? ''
@@ -210,21 +224,21 @@ const fgRects = (page) => page.evaluate(() => {
 // ── S5 就绪门 + 驻留（早/晚就绪 + 留痕对账 + 负对照）─
 {
   const { ctx, page, t0 } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 600 });
-  await page.waitForTimeout(Math.max(0, 2000 - (Date.now() - t0)));
-  ok('S5 早就绪：2000ms 时覆盖层仍在（驻留未满）', (await splashState(page)).present);
+  await page.waitForTimeout(Math.max(0, 1200 - (Date.now() - t0)));
+  ok('S5 早就绪：1200ms 时覆盖层仍在（动效未结束）', (await splashState(page)).present);
   let fadeAt = 0;
-  while (Date.now() - t0 < 3600) {
+  while (Date.now() - t0 < 2800) {
     const st = await splashState(page);
     if (!st.present || st.opacity < 0.99) { fadeAt = Date.now() - t0; break; }
     await page.waitForTimeout(40);
   }
-  ok('S5 退出起始 ∈ [2450, 3100]ms', fadeAt >= 2450 && fadeAt <= 3100, fadeAt + 'ms');
-  ok('S5 3600ms 前卸载', await waitGone(page, 800));
+  ok('S5 退出起始 ∈ [1400, 2100]ms（动效结束点 1500 ± 轮询/帧）', fadeAt >= 1400 && fadeAt <= 2100, fadeAt + 'ms');
+  ok('S5 2800ms 前卸载', await waitGone(page, 800));
   const evs = await page.evaluate(() => JSON.parse(localStorage.getItem('moment_splash_pending_v1') || '[]'));
   const kinds = evs.map((e) => e.e).join(',');
   ok('S5 相位留痕序 show,data,timeline,exit,end', kinds === 'show,data,timeline,exit,end', kinds);
   const exitEv = evs.find((e) => e.e === 'exit');
-  ok('S5 exit 对账 data≈600±400 且 timeline≈2500±120', !!exitEv && Math.abs(exitEv.d - 600) <= 400 && Math.abs(exitEv.tl - 2500) <= 120, JSON.stringify(exitEv));
+  ok('S5 exit 对账 data≈600±400 且 timeline≈1500±150（动效结束点）', !!exitEv && Math.abs(exitEv.d - 600) <= 400 && Math.abs(exitEv.tl - 1500) <= 150, JSON.stringify(exitEv));
   await ctx.close();
 }
 {
@@ -280,6 +294,57 @@ const fgRects = (page) => page.evaluate(() => {
     return { hit: !!el && (el === bar || bar.contains(el)), splash: !!document.getElementById('mn-splash') };
   });
   ok('S8 12s 看门狗出条且压覆盖层之上（命中实证）', top.hit && top.splash, JSON.stringify(top));
+  await ctx.close();
+}
+
+// ── S10 安全区覆盖（fix_web_splash_safearea）──────
+// S10a：CDP 注入安全区 inset（上 47 / 下 34，iPhone
+// 量级、仅作模型量）后，画布盒必须自布局视口两端
+// 向外过扫 ≥ 对应 inset——覆盖目标是「可绘制区 =
+// 布局视口 + 安全区带」。旧恰覆规则（画布 = 视口）
+// 在此三断言全红（负对照成立面）。
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 60000, safeArea: { top: 47, bottom: 34, left: 0, right: 0 } });
+  await page.waitForTimeout(300);
+  const g = await page.evaluate(() => {
+    const a = document.querySelector('.mn-splash-art').getBoundingClientRect();
+    return { y: a.y, b: a.bottom, h: a.height, ih: window.innerHeight };
+  });
+  ok('S10a 画布上过扫 ≥ 顶部 inset（47）', g.y <= -46, `art.y=${g.y.toFixed(1)}`);
+  ok('S10a 画布下过扫 ≥ 底部 inset（34）', g.b >= g.ih + 33, `art.bottom=${g.b.toFixed(1)} ih=${g.ih}`);
+  ok('S10a 画布高 ≥ 视口高 + 两 inset（81）', g.h >= g.ih + 79, `art.h=${g.h.toFixed(1)} ih=${g.ih}`);
+  await ctx.close();
+}
+// S10b：三时点（常态 / 视口变高=工具栏收起 / 呼吸
+// 峰值）四边极边行列像素守恒——整行不得平色（渐变
+// 行必多色）、不得出现根底 #DAE3F0 或白。引擎内视
+// 口模型下旧码亦过，本组为回归守；判别面在 S10a。
+{
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 740 }, stubDelay: 60000 });
+  const badPx = (p) => (p[0] === 218 && p[1] === 227 && p[2] === 240) || (p[0] === 255 && p[1] === 255 && p[2] === 255);
+  const checkEdges = async (label) => {
+    const img = decodePNG(await page.screenshot({ type: 'png' }));
+    for (const [edge, y] of [['顶', 1], ['底', img.h - 2]]) {
+      const set = new Set(); let bad = 0;
+      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; }
+      ok(`S10b ${label}·${edge}边行渐变多色且无根底/白`, set.size > 3 && bad === 0, `uniq=${set.size} bad=${bad}`);
+    }
+    for (const [edge, x] of [['左', 1], ['右', img.w - 2]]) {
+      const set = new Set(); let bad = 0;
+      for (let y = 0; y < img.h; y += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; }
+      ok(`S10b ${label}·${edge}边列渐变多色且无根底/白`, set.size > 3 && bad === 0, `uniq=${set.size} bad=${bad}`);
+    }
+  };
+  await page.waitForTimeout(300);
+  await checkEdges('常态');
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.waitForTimeout(120);
+  await checkEdges('视口变高');
+  // 呼吸峰值 ≈ T0+500+460=960ms：回小视口重载计时
+  await page.setViewportSize({ width: 393, height: 740 });
+  await page.reload({ waitUntil: 'commit' });
+  await page.waitForTimeout(960);
+  await checkEdges('呼吸峰值');
   await ctx.close();
 }
 

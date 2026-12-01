@@ -42,10 +42,24 @@
      #000000（与原生 exited 后窗口底换根页底色同构）。
      救援面板快照标题的次级灰口径（2026-12-01 可读性
      审计）保留不动：浅 #626267 / 深 #98989D、§48 锁
-     守（启动文案 / spinner 两项随恐龙页退役消解）。 */
+     守（启动文案 / spinner 两项随恐龙页退役消解）。
+     覆盖几何根治（fix_web_splash_safearea，2026-12-01
+     真机实报上下两端实心栏）：旧画布以 height:100%
+     恰覆布局视口——真机可绘制区在布局视口两端之外
+     还有安全区带与大视口差，画布够不着处即露出平色
+     垫层成栏。改判：画布盒按「大视口（lvw/lvh）+
+     四边 env(safe-area-inset-*) 过扫」定尺、自负
+     inset 边外锚定，覆盖目标 = max(布局视口, 大视
+     口) + 安全区余量，任意工具栏收/展态与 standalone
+     形态下渐变都铺满全边；html 画布底同漆垫层色作
+     最后兜底（系统带只见同色族）。前景锚定改读画
+     布盒实测（管理器 applyFgMode），与画布同几何。
+     时长改判见管理器注释（动效结束 ∧ 就绪、无独
+     立驻留计时器）。 */
+  html { background: #2379DC; }
   body { margin: 0; background: #2379DC; font-family: -apple-system, "PingFang SC", sans-serif; }
-  #mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; }
-  #mn-splash .mn-splash-art { display: block; width: 100%; height: 100%; }
+  #mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; overflow: hidden; }
+  #mn-splash .mn-splash-art { position: absolute; display: block; left: calc(-1 * env(safe-area-inset-left)); top: calc(-1 * env(safe-area-inset-top)); width: calc(100vw + env(safe-area-inset-left) + env(safe-area-inset-right)); width: calc(100lvw + env(safe-area-inset-left) + env(safe-area-inset-right)); height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)); height: calc(100lvh + env(safe-area-inset-top) + env(safe-area-inset-bottom)); }
   .mn-splash-bg-d, .mn-splash-logo-d { display: none; }
   .mn-splash-tagline { fill: #FFFFFF; }
   @media (prefers-reduced-motion: no-preference) {
@@ -55,6 +69,7 @@
     @keyframes mnSplashBreathTag { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
   }
   @media (prefers-color-scheme: dark) {
+    html { background: #1F1F21; }
     body { background: #1F1F21; }
     #mn-splash { background: #1F1F21; }
     .mn-splash-bg-l, .mn-splash-logo-l { display: none; }
@@ -209,9 +224,14 @@
   // 开屏退出管理器（外壳脚本、与 Dioxus 应用解耦，
   // feat_web_splash_replica）：原生开屏时序的 Web
   // 对位——时间线自外壳首帧起算：静止 500ms +
-  // progress 1s + 停 1s（最短驻留 2500ms；呼吸动画
-  // 由 CSS 以同一节拍走完）；退出门 = 数据就绪 &&
-  // 时间线走完。就绪信号取救援层既有存活标记
+  // progress 1s（呼吸动画由 CSS 以同一节拍走完）。
+  // 时长改判（用户 2026-12-01 20:32 裁定、语义钉
+  // 死为「动效结束就进」）：退出门 = 动效结束 &&
+  // 数据就绪，不设独立驻留计时器、无尾部停留——
+  // 动效时长本身即驻留（1.5s）；未就绪时由就绪门
+  // 单独挡、就绪瞬间即退。与原生开屏驻留 ≈2.5s
+  // 自此有意分叉（仅 Web 改判、原生不动）。就绪
+  // 信号取救援层既有存活标记
   // moment_boot_ok 的变化（应用 diag::init 后 2s
   // 写、其注释自证「数据加载与首帧正常都在此窗口
   // 内完成」）——与原生 didLoad 的对位、暖启改判
@@ -241,7 +261,6 @@
   (function () {
     var PENDING_KEY = 'moment_splash_pending_v1';
     var BOOT_KEY = 'moment_boot_ok';
-    var DWELL_MS = 2500;
     var FADE_MS = 260;
     var T0 = performance.now();
     function stage(e, extra) {
@@ -280,7 +299,12 @@
       var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       stage('show');
       var applyFgMode = function () {
-        var vw = window.innerWidth, vh = window.innerHeight;
+        // 几何源 = 画布盒实测（覆盖根治后画布盒 = 大
+        // 视口 + 安全区过扫，与 slice 实际映射同盒；
+        // 不再读布局视口 innerWidth/innerHeight）。
+        var art = document.querySelector('#mn-splash .mn-splash-art');
+        var box = art ? art.getBoundingClientRect() : null;
+        var vw = box ? box.width : window.innerWidth, vh = box ? box.height : window.innerHeight;
         if (!vw || !vh) return;
         var logo = document.getElementById('mn-splash-fg-logo');
         var tag = document.getElementById('mn-splash-fg-tag');
@@ -303,17 +327,44 @@
       };
       applyFgMode();
       window.addEventListener('resize', applyFgMode);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', applyFgMode);
       var bootAtLoad = null;
       try { bootAtLoad = localStorage.getItem(BOOT_KEY); } catch (e) {}
       var dataT = -1;
-      var timelineAt = reduced ? T0 : T0 + DWELL_MS;
-      if (reduced) stage('timeline');
-      else setTimeout(function () { stage('timeline'); }, DWELL_MS);
+      // 动效结束点（时间线终点）：无独立驻留计时
+      // 器——时间线即 CSS 呼吸关键帧本体（500ms 延
+      // 迟 + 1000ms 走完），以其 animationend 为
+      // 准；减动效无动画、时间线即时完成。
+      // animationend 漏达时以关键帧自身 timing
+      // （getTiming 读数）镜像兜底，同为动效本体
+      // 量、非驻留常量。
+      var animEndT = -1;
+      var markTimeline = function () {
+        if (animEndT >= 0) return;
+        animEndT = performance.now();
+        stage('timeline');
+      };
+      if (reduced) { animEndT = T0; stage('timeline'); }
+      else {
+        var breathEl = document.querySelector('.mn-splash-breath-logo');
+        if (breathEl) {
+          breathEl.addEventListener('animationend', markTimeline);
+          var anims = breathEl.getAnimations ? breathEl.getAnimations() : [];
+          var endMs = 1500;
+          if (anims && anims[0] && anims[0].effect && anims[0].effect.getTiming) {
+            var tm = anims[0].effect.getTiming();
+            endMs = (tm.delay || 0) + (tm.duration || 0);
+          }
+          setTimeout(markTimeline, Math.max(0, endMs - (performance.now() - T0)) + 60);
+        } else {
+          setTimeout(markTimeline, 1560);
+        }
+      }
       var exited = false;
       var exit = function () {
         if (exited) return;
         exited = true;
-        stage('exit', { d: Math.round(dataT), tl: Math.round(timelineAt) });
+        stage('exit', { d: Math.round(dataT), tl: Math.round(animEndT) });
         var dur = reduced ? 0 : FADE_MS;
         if (dur > 0) {
           el.style.transition = 'opacity ' + FADE_MS + 'ms ease-out';
@@ -330,7 +381,7 @@
         var v = null;
         try { v = localStorage.getItem(BOOT_KEY); } catch (e) {}
         if (dataT < 0 && v !== bootAtLoad) { dataT = performance.now(); stage('data'); }
-        if (dataT >= 0 && performance.now() >= timelineAt) { exit(); return; }
+        if (dataT >= 0 && animEndT >= 0) { exit(); return; }
         setTimeout(poll, 100);
       })();
     } catch (err) {

@@ -3347,15 +3347,22 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 # --- 51) 开屏复刻锁（feat_web_splash_replica，2026-12-01；节号沿革：本线自带 §49，2026-12-01 五线合流时 §49 次级文字 AA 先到、本节顺延改号 §51） ---
-# 用户裁定：Web 恐龙启动页退役、以原生开屏逐值复刻替换
-# （含最短驻留 ≈2.5s）。本节锁四面：① 生成片段与原生
+# 用户裁定：Web 恐龙启动页退役、以原生开屏逐值复刻替换。
+# 本节锁五面：① 生成片段与原生
 # 矢量源同源（gen_splash_svg.py --check 逐字节对账，
 # 源 = rust/apps/ios/app/assets/native-splash 双 JSON）；
-# ② 规格常量单点（渐变端点/轴、垫层色、呼吸关键帧与
-# 时序、管理器驻留/淡出/多端阈值与锚点、z 5900）；
+# ② 规格常量单点（渐变端点/轴、垫层色、呼吸关键帧、
+# 管理器淡出/多端阈值与锚点、z 5900）；
 # ③ Diag 通道（diag.rs SPLASH drain 与键名同串）；
-# ④ 退役面零残留（恐龙页选择器与看门狗旧旁证）。
-# 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵）。
+# ④ 退役面零残留（恐龙页选择器与看门狗旧旁证）；
+# ⑤ 覆盖几何与时长语义（fix_web_splash_safearea，
+# 2026-12-01 改判）：画布盒 = 大视口（lvw/lvh）+
+# 四边 env(safe-area-inset-*) 过扫、自负 inset 边外
+# 锚定（真机上下实心栏根治；禁 100dvh 定尺）；退出
+# = 动效结束（animationend）∧ 就绪、无独立驻留计
+# 时器（DWELL_MS 退役、动效 1.5s 本身即驻留；与原
+# 生 ≈2.5s 驻留有意分叉、仅 Web）。
+# 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵/安全区）。
 echo "§51 开屏复刻锁（feat_web_splash_replica，2026-12-01）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, subprocess, sys
@@ -3392,14 +3399,20 @@ for token in (
     if token not in html:
         bad(f"开屏规格常量缺失: {token[:60]}")
 for token in (
-    "#mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; }",
+    "#mn-splash { position: fixed; inset: 0; z-index: 5900; background: #2379DC; overflow: hidden; }",
+    "html { background: #2379DC; }",
+    "html { background: #1F1F21; }",
+    "left: calc(-1 * env(safe-area-inset-left)); top: calc(-1 * env(safe-area-inset-top));",
+    "width: calc(100lvw + env(safe-area-inset-left) + env(safe-area-inset-right));",
+    "height: calc(100lvh + env(safe-area-inset-top) + env(safe-area-inset-bottom));",
     ".mn-splash-tagline { fill: #FFFFFF; }",
     ".mn-splash-tagline { fill: #F5F5F7; }",
     "mnSplashBreathLogo 1000ms linear 500ms both",
     "mnSplashBreathTag 1000ms linear 500ms both",
     "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
     "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "var DWELL_MS = 2500;",
+    "animationend",
+    "markTimeline",
     "var FADE_MS = 260;",
     "moment_splash_pending_v1",
     "moment_boot_ok",
@@ -3426,6 +3439,13 @@ for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="count
               "querySelector('#main .splash')", 'viewBox="0 0 512 512"'):
     if token in html:
         bad(f"恐龙启动页退役残留: {token}")
+# ⑤ 覆盖几何/时长语义负锁（改判回潮即红）
+if "DWELL_MS" in html:
+    bad("独立驻留计时器 DWELL_MS 应已退役（动效结束∧就绪语义）")
+if "100dvh" in html:
+    bad("开屏覆盖禁以 100dvh 定尺（大视口 lvh + 安全区过扫口径）")
+if ".mn-splash-art { display: block; width: 100%; height: 100%; }" in html:
+    bad("画布旧恰覆规则（width/height 100%）应已退役（过扫定尺）")
 if not fail:
     print("✓ §51 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留")
 sys.exit(1 if fail else 0)
