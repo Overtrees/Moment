@@ -33,10 +33,25 @@
 //     <4.5 且降幅 ≥0.3、清除后复绿；② .eb-panel
 //     内联压回 #68686d → .eb-entry-meta 须 <4.5、
 //     清除后复绿。
+//  P 组（fix_web_placeholder_aa，2026-12-01 续）：
+//  占位符色按用户裁定脱离 iOS 系统同值复刻、按 AA
+//  定值——P1 令牌正文形态占位面（.itc-placeholder /
+//  .itc-text:empty::before / .itr-text:empty::before /
+//  .ed-line:empty::before / .gallery-empty-label
+//  （含 .alt）/ .editor-body.show-placeholder::
+//  before）≥4.5（浅/深）；P2 真输入 ::placeholder
+//  （.glass-search-input / .image-text-sheet-
+//  editor）采样 ≥4.5 且 computed 色 == 令牌值（机
+//  制锁：作者规则收敛、非 UA 默认）；P3 strong
+//  字形（.export-chevron）≥3.0（图形口径，浅/深）；
+//  P4 负对照（浅色）：:root 压回旧值 --color-
+//  placeholder:#c7c7cc → .itc-placeholder 采样须
+//  <4.5 且降幅 ≥0.3、清除后复绿。
 // 只记不判（口径见报告）：.row-chevron（装饰性导
-// 航字形）、.editor-body.show-placeholder::before
-// 与 .itc-placeholder（占位符同族、系统同值令牌）、
-// .lkc-source-dot（装饰点）。
+// 航字形）、.lkc-source-dot（装饰点）、.itr-
+// placeholder / .gallery-empty-icon（占位图标字
+// 形、旁有文字引导）、.atomic-placeholder（消费
+// --text-secondary 的占位形态、已随 §49 达标）。
 // Chromium 口径（box）；真机终判 = iPhone 目检。
 // 用法：node probe_secondary_text_aa.mjs
 import { chromium } from 'playwright-core';
@@ -73,6 +88,14 @@ const HARNESS = `<!DOCTYPE html><html><head><meta charset="utf-8">
 </div>
 <div class="harness-sec editor-body"><div class="img-text-card"><div class="itc-placeholder" id="h-itc-ph">长按编辑添加</div></div></div>
 <div class="harness-sec editor-body show-placeholder" id="h-show-ph" style="min-height:56px"></div>
+<div class="harness-sec editor-body"><div class="img-text-card"><div class="itc-text" id="h-itc-text"></div></div></div>
+<div class="harness-sec editor-body"><div class="img-text-row"><div class="itr-img"><div class="itr-placeholder" id="h-itr-icon">▤</div></div><div class="itr-text" id="h-itr-text"></div></div></div>
+<div class="harness-sec editor-body"><div class="ed-line" id="h-ed-line" data-ph="行占位提示文字采样行"></div></div>
+<div class="harness-sec editor-body"><div class="gallery-empty"><div class="gallery-empty-tile"><span class="gallery-empty-icon" id="h-gal-icon">▤</span><span class="gallery-empty-label" id="h-gal-label">暂无图片</span></div><div class="gallery-empty-tile alt"><span class="gallery-empty-icon">▤</span><span class="gallery-empty-label" id="h-gal-label-alt">暂无图片</span></div></div></div>
+<div class="harness-sec" style="background:var(--glass-overlay-bg);backdrop-filter:var(--glass-overlay-filter);-webkit-backdrop-filter:var(--glass-overlay-filter);padding:8px;border-radius:12px"><div class="editor-export-panel"><div class="export-inner"><div class="editor-export-choice"><span class="export-label">导出为文件</span><span class="export-chevron" id="h-chevron-ph">›</span></div></div></div></div>
+<div class="harness-sec" style="position:relative;height:84px"><div class="glass-search-panel" style="right:0;top:0"><input class="glass-search-input" id="h-search-input" placeholder="搜索笔记"></div></div>
+<div class="harness-sec"><div class="image-text-sheet" style="max-height:none"><textarea class="image-text-sheet-editor" id="h-sheet-editor" placeholder="在此输入完整文本"></textarea></div></div>
+<div class="harness-sec editor-body"><div class="atomic-placeholder" id="h-atomic-ph">点击添加图片</div></div>
 </body></html>`;
 
 const exe = process.env.CHROME_EXE || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
@@ -110,8 +133,13 @@ async function sample(page, c, subH = 0) {
   // opacity<1 的元素其实效前景是 computed 色向底色的
   // 合成色，与 computed 色的 RGB 距离随 (1-opacity)
   // 增长——采样阈值按稀释量放宽，否则前景核采空。
+  // 系数 170→400（fix_web_placeholder_aa）：0.45/0.5
+  // 稀释面（show-placeholder/gallery-label）的合成色
+  // 距 computed 色达 ~260，170 系数下前景核采空；400
+  // 时阈值 272–292 仍小于各面底色距前景的距离
+  // （≥386），不会吞底色像素。
   const op = parseFloat(c.opacity || '1');
-  const thresh = op < 1 ? 72 + Math.round((1 - op) * 170) : 72;
+  const thresh = op < 1 ? 72 + Math.round((1 - op) * 400) : 72;
   return page.evaluate(async ([b64, rect, fgCss, subH, thresh]) => {
     const img = await new Promise((res, rej) => {
       const i = new Image();
@@ -206,10 +234,35 @@ async function runScheme(scheme) {
   ok(`S4 [${scheme}] slash-section-heading ≥4.5`, !!o2 && o2.cr >= 4.5, o2 ? `${o2.cr.toFixed(2)}:1` : '缺失');
   ok(`S4 [${scheme}] slash-row-subtitle ≥4.5`, !!o3 && o3.cr >= 4.5, o3 ? `${o3.cr.toFixed(2)}:1` : '缺失');
 
+  // ── P1 令牌正文形态占位面 ──
+  const pItc = await measure(page, 'itc-placeholder（玻璃卡底·正文形态）', '#h-itc-ph');
+  const pItcText = await measure(page, 'itc-text:empty::before（卡面）', '#h-itc-text', '::before');
+  const pItrText = await measure(page, 'itr-text:empty::before（行卡面）', '#h-itr-text', '::before');
+  const pEdLine = await measure(page, 'ed-line:empty::before（编辑底=根底）', '#h-ed-line', '::before');
+  const pGalLabel = await measure(page, 'gallery-empty-label（玻璃瓦底）', '#h-gal-label');
+  const pGalLabelAlt = await measure(page, 'gallery-empty-label.alt（玻璃瓦底）', '#h-gal-label-alt');
+  const pShow = await measure(page, 'show-placeholder::before（编辑底·编辑器空态引导）', '#h-show-ph', '::before', 34);
+  for (const [n, m] of [['itc-placeholder', pItc], ['itc-text::before', pItcText], ['itr-text::before', pItrText], ['ed-line::before', pEdLine], ['gallery-empty-label', pGalLabel], ['gallery-empty-label.alt', pGalLabelAlt], ['show-placeholder::before', pShow]])
+    ok(`P1 [${scheme}] ${n} ≥4.5`, !!m && m.cr >= 4.5, m ? `${m.cr.toFixed(2)}:1` : '缺失');
+
+  // ── P2 真输入 ::placeholder（采样 + computed==令牌机制锁）──
+  const tokenRgb = scheme === 'light' ? 'rgb(98, 98, 103)' : 'rgb(142, 142, 147)';
+  const pSearch = await measure(page, 'glass-search-input::placeholder（玻璃面板）', '#h-search-input', '::placeholder');
+  const pSheet = await measure(page, 'image-text-sheet-editor::placeholder（sheet 填充底）', '#h-sheet-editor', '::placeholder');
+  for (const [n, m] of [['search::placeholder', pSearch], ['sheet::placeholder', pSheet]]) {
+    ok(`P2 [${scheme}] ${n} 采样 ≥4.5`, !!m && m.cr >= 4.5, m ? `${m.cr.toFixed(2)}:1` : '缺失');
+    ok(`P2 [${scheme}] ${n} computed == 令牌值（作者规则收敛）`, !!m && m.c.fg === tokenRgb, m ? `computed=${m.c.fg}` : '缺失');
+  }
+
+  // ── P3 strong 字形 ──
+  const pChev = await measure(page, 'export-chevron（strong 令牌·字形）', '#h-chevron-ph');
+  ok(`P3 [${scheme}] export-chevron ≥3.0（图形口径）`, !!pChev && pChev.cr >= 3.0, pChev ? `${pChev.cr.toFixed(2)}:1` : '缺失');
+
   // ── 只记不判 ──
   await measure(page, 'row-chevron（装饰字形·只记）', '#h-chevron');
-  await measure(page, 'itc-placeholder（占位同族·只记）', '#h-itc-ph');
-  await measure(page, 'show-placeholder::before（占位同族·只记）', '#h-show-ph', '::before', 34);
+  await measure(page, 'itr-placeholder（占位图标·只记）', '#h-itr-icon');
+  await measure(page, 'gallery-empty-icon（占位图标·只记）', '#h-gal-icon');
+  await measure(page, 'atomic-placeholder（--text-secondary 占位形态·只记）', '#h-atomic-ph');
 
   // ── S5 负对照（仅浅色，缺陷本体所在模式）──
   if (scheme === 'light' && root1 && e1) {
@@ -233,6 +286,23 @@ async function runScheme(scheme) {
     await page.waitForTimeout(250);
     const backE = await measure(page, '负对照②清除后 eb-meta', '#h-eb-meta');
     ok('S5 负对照②清除后回到 ≥4.5', !!backE && backE.cr >= 4.5, backE ? `${backE.cr.toFixed(2)}:1` : '缺失');
+  }
+
+  // ── P4 负对照（仅浅色，占位缺陷本体所在模式）──
+  if (scheme === 'light' && pItc) {
+    await page.evaluate(() => document.documentElement.style.setProperty('--color-placeholder', '#c7c7cc'));
+    await page.waitForTimeout(250);
+    const negP = await measure(page, '负对照 itc-placeholder（:root 压回 #c7c7cc）', '#h-itc-ph');
+    ok('P4 负对照：压回旧值采样 <4.5 且降幅 ≥0.3（量法咬住）',
+      !!negP && negP.cr < 4.5 && (pItc.cr - negP.cr) >= 0.3,
+      negP ? `压回=${negP.cr.toFixed(2)}:1 原=${pItc.cr.toFixed(2)}:1` : '缺失');
+    const negPC = await census(page, '#h-search-input', '::placeholder');
+    ok('P4 负对照：压回旧值后 ::placeholder computed 随令牌变（机制咬住）',
+      !!negPC && negPC.fg === 'rgb(199, 199, 204)', negPC ? `computed=${negPC.fg}` : '缺失');
+    await page.evaluate(() => document.documentElement.style.removeProperty('--color-placeholder'));
+    await page.waitForTimeout(250);
+    const backP = await measure(page, '负对照清除后 itc-placeholder', '#h-itc-ph');
+    ok('P4 负对照清除后回到 ≥4.5', !!backP && backP.cr >= 4.5, backP ? `${backP.cr.toFixed(2)}:1` : '缺失');
   }
   await ctx.close();
 }
