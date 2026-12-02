@@ -23,7 +23,11 @@
 #     只收「已验真引用/历史记录」两类，不收真悬空。
 #  D3 §三生成一致性（硬，2026-12-02 索引 B1 改造改判）：
 #     docs/DOCS.md 第三节（证据层名录）须与
-#     scripts/gen_docs_index.py 的生成结果逐字一致
+#     scripts/gen_docs_index.py 的生成结果逐字一致，
+#     且生成结果须过契约环境交叉比（逆序副本树 +
+#     LANG=C 子进程复生成逐字一致）——禁止自比自生成，
+#     本机口径须与消费方 CI 一致（2026-12-02 增，
+#     定因见 fix_ci_docs_index_order_20261202.md）。
 #     （生成纪律见 DEVELOPMENT.md 第七章 7.7：§三禁止
 #     手写，描述 = 各报告标题行原文）。改判前 D3 为
 #     「孤儿报告」警告——生成化后证据层全量自动入册、
@@ -225,25 +229,87 @@ else:
     print(f"✓ 文档引用完整性：{n_ref} 处反引号引用全部命中"
           f"（豁免 {n_exempt} 处，逐条点名见脚本 EXEMPT 表）")
 
-# --- D3) §三生成一致性（硬，B1 改造） ---
+# --- D3) §三生成一致性（硬，B1 改造；交叉比 2026-12-02 增） ---
 # DOCS.md §三须与 gen_docs_index.py 的生成结果逐字
 # 一致（段内规范形态 = 生成文本 + 一个空行）。生成器
 # 以 import 方式复用同一份渲染/切段逻辑，杜绝两处口径
 # （dont_write_bytecode：不让门禁在 scripts/ 留 __pycache__）。
+# 交叉比（复刻消费方 CI 口径，禁止自比自生成）：进程内
+# 生成与待验文件同机同环境，生成器若含环境依赖（文件
+# 系统遍历序 / locale / 哈希序），本机恒绿、CI 异环境
+# 才红——归档段同名 INDEX.md 排序在 CI 连红四轮即此型
+# （定因见 docs/reports/fix_ci_docs_index_order_20261202.md）。
+# 故进程内比对之外另跑契约环境复生成交叉比：副本树按
+# 逆序落盘（目录遍历环境刻意异于原树）+ 子进程固定
+# LANG=C / LC_ALL=C / PYTHONHASHSEED=0 / PYTHONUTF8=1，
+# 输出须与进程内生成逐字一致，分叉即红。
 import importlib.util
+import shutil, subprocess, tempfile
 sys.dont_write_bytecode = True
 gen_spec = importlib.util.spec_from_file_location(
     "gen_docs_index", ROOT / "scripts" / "gen_docs_index.py")
 gen_mod = importlib.util.module_from_spec(gen_spec)
 gen_spec.loader.exec_module(gen_mod)
+
+def d3_contract_regen(expected):
+    """契约环境复跑生成，返回 (ok, detail)。"""
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="d3-replica-"))
+    try:
+        (tmp / "scripts").mkdir(parents=True)
+        shutil.copyfile(ROOT / "scripts" / "gen_docs_index.py",
+                        tmp / "scripts" / "gen_docs_index.py")
+        srcs = []
+        for sub in ("reports", "archive"):
+            base = ROOT / "docs" / sub
+            srcs += [(p, p.relative_to(ROOT / "docs"))
+                     for p in base.rglob("*.md")]
+        for p, rel in sorted(srcs, key=lambda t: str(t[1]),
+                             reverse=True):
+            dst = tmp / "docs" / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, dst)
+        env = {"PATH": os.environ.get("PATH", ""),
+               "LANG": "C", "LC_ALL": "C",
+               "PYTHONHASHSEED": "0", "PYTHONUTF8": "1"}
+        r = subprocess.run(
+            [sys.executable,
+             str(tmp / "scripts" / "gen_docs_index.py"),
+             "--print"],
+            capture_output=True, text=True,
+            encoding="utf-8", env=env)
+        if r.returncode != 0:
+            return False, (f"契约环境生成失败："
+                           f"{r.stderr.strip()[:200]}")
+        if r.stdout != expected:
+            a = r.stdout.splitlines()
+            b = expected.splitlines()
+            i = next((k for k, (x, y) in enumerate(zip(a, b))
+                      if x != y), min(len(a), len(b)))
+            return False, (
+                f"生成结果随环境漂移（契约环境与进程内生成"
+                f"第 {i + 1} 行分叉）：契约"
+                f"「{a[i] if i < len(a) else '∅'}」 vs 进程内"
+                f"「{b[i] if i < len(b) else '∅'}」"
+                f"——生成器须内建确定性口径，"
+                f"不得依赖遍历序/locale/哈希序")
+        return True, ""
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
 try:
     expected_sec, n_rep, n_arc = gen_mod.build_section(ROOT)
     actual_sec = gen_mod.extract_section(
         texts[ROOT / "docs" / "DOCS.md"])
     if actual_sec == expected_sec + "\n":
-        print(f"✓ §三生成一致性：DOCS §三与生成结果逐字一致"
-              f"（reports {n_rep} 份 + archive {n_arc} 份，"
-              f"生成器 scripts/gen_docs_index.py）")
+        ok, detail = d3_contract_regen(expected_sec)
+        if ok:
+            print(f"✓ §三生成一致性：DOCS §三与生成结果逐字一致"
+                  f"（reports {n_rep} 份 + archive {n_arc} 份，"
+                  f"生成器 scripts/gen_docs_index.py；"
+                  f"契约环境交叉比一致）")
+        else:
+            print(f"✗ §三生成一致性：{detail}")
+            fail = True
     else:
         cur = actual_sec.splitlines()
         exp = (expected_sec + "\n").splitlines()

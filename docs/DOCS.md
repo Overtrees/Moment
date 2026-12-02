@@ -66,13 +66,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（417 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（418 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（190 份）
+### fix_* — 修复线（191 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -107,6 +107,7 @@
 - `fix_card_skeleton_face_color.md` — 卡骨架/占位面颜色统一（fix_card_skeleton_face_color）
 - `fix_card_zone_divider.md` — 复合卡图/文接缝分割线（fix_card_zone_divider）
 - `fix_carryover_adjudicate.md` — fix_carryover_adjudicate — 0.9.92 结转格两项首跑红裁定
+- `fix_ci_docs_index_order_20261202.md` — CI 文档索引生成序定因与根治（fix_ci_docs_index_order_20261202）
 - `fix_ci_red_0969.md` — CI 红定因与根治（0.9.69 推送后）
 - `fix_ci_rustweb.md` — CI moment-rust-web 持续红：诊断与根治（2026-11-27）
 - `fix_ci_zombie_keys.md` — CI 门禁盲区根治：僵尸键扫描动态引用误判（2026-11-27）
@@ -548,12 +549,12 @@ Diag 日志体系、打点与诊断页相关专项。
 
 已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，分组与挂接文档见第二节「历史链归档」）；全面审计原始分片（audit-full-parts，2026-12-02 自 `docs/reports/audit_parts/` 整组移入）亦在此层。原文不动，只作证据回溯。
 
+- `INDEX.md`（`docs/archive/audit-batches/`）— 归档链索引：全面排查/修复批次（audit-batches）
+- `INDEX.md`（`docs/archive/bridge/`）— 归档链索引：App 内 MCP 桥 M1–M3（bridge）
 - `INDEX.md`（`docs/archive/godfile-split/`）— 归档链索引：上帝文件拆分（godfile-split）
 - `INDEX.md`（`docs/archive/landing/`）— 归档链索引：总落码清单（landing）
 - `INDEX.md`（`docs/archive/selftest/`）— 归档链索引：UI 自检驱动与覆盖矩阵（selftest）
-- `INDEX.md`（`docs/archive/bridge/`）— 归档链索引：App 内 MCP 桥 M1–M3（bridge）
 - `INDEX.md`（`docs/archive/slash/`）— 归档链索引：斜杠菜单（slash）
-- `INDEX.md`（`docs/archive/audit-batches/`）— 归档链索引：全面排查/修复批次（audit-batches）
 - `audit_markdown_slash.md`（`docs/archive/slash/`）— 审计：斜杠菜单全项 + 纯文本路径 + Markdown 完整适配（2026-11-22）
 - `audit_slash_anchor_progress.md`（`docs/archive/slash/`）— 斜杠面板定位根治 + 键盘删块收口 — 取证落盘（停线交接）
 - `audit_slash_md_report.md`（`docs/archive/slash/`）— 审计报告：斜杠菜单 + Markdown 渲染（Rust Web 版 vs 原版）

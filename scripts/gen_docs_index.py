@@ -85,11 +85,26 @@ def prefix_of(name):
 
 
 def collect(root):
-    """返回 (reports, archive)：各为 Path 列表（按文件名升序）。"""
-    reports = sorted((root / "docs" / "reports").glob("*.md"),
-                     key=lambda p: p.name)
-    archive = sorted((root / "docs" / "archive").rglob("*.md"),
-                     key=lambda p: p.name)
+    """返回 (reports, archive)：各为 Path 列表（升序、全序确定）。
+
+    排序键一律显式字节序（UTF-8 字节 = 码点序），不依赖 locale
+    与文件系统遍历序：reports 在平铺目录内文件名唯一，键 =
+    文件名字节；archive 存在跨目录同名文件（各链 INDEX.md），
+    键 = (文件名字节, 相对路径字节) 构成全序，同名项以所在
+    目录字节序定序。曾只按文件名排序，同名项靠稳定排序保留
+    rglob 的文件系统遍历序，落码机与 CI 生成序不一致致
+    verify D3 在 CI 判红（2026-12-02 定因，见
+    docs/reports/fix_ci_docs_index_order_20261202.md）。
+    """
+    reports_dir = root / "docs" / "reports"
+    archive_dir = root / "docs" / "archive"
+    reports = sorted(reports_dir.glob("*.md"),
+                     key=lambda p: p.name.encode("utf-8"))
+    archive = sorted(
+        archive_dir.rglob("*.md"),
+        key=lambda p: (p.name.encode("utf-8"),
+                       p.relative_to(archive_dir)
+                        .as_posix().encode("utf-8")))
     return reports, archive
 
 
