@@ -25483,6 +25483,9 @@ fi
 # IL197-3 字体构造单点守恒（工厂外 UIFont
 # 直造仅 capsuleHeight 量测基准白名单 2 处；
 # .system(size:weight:) 显式字重形态外出零）。
+# 白名单文件改判：capsuleHeight 随页眉拆分迁
+# MomentEditorHeader.swift，直造恰落该文件、
+# 计数 2 与 SYSW 0 判据不变。
 FONTOUT=$(for f in ./*.swift; do
   [ "$f" = "./MomentFontFactory.swift" ] \
     && continue
@@ -25501,7 +25504,7 @@ SYSW=$(for f in ./*.swift; do
   grep -h '\.system(size:[^)]*weight:' "$f"
 done | sed 's/^ *//' | grep -v '^//' \
   | grep -c .)
-if [ "$FONTOUT" = "./MomentEditorView.swift" ] \
+if [ "$FONTOUT" = "./MomentEditorHeader.swift" ] \
    && [ "$FONTN" = 2 ] && [ "$SYSW" = 0 ]; then
   ok "IL197-3 字体构造单点守恒（工厂外直造 = 白名单量测基准 2 处、显式字重 .system 外出零）"
 else
