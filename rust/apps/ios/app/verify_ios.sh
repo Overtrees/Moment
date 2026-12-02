@@ -25492,9 +25492,15 @@ chk("homepin_def",
     and "sources: orderedSources" in hp
     and "prefetch(sources: orderedSources" in hp)
 sync = seg(ho, "private func syncRowRegistry()",
-           span=900)
+           span=1500)
+# 判据改判（fix_persist_premutation_leak）：
+# 封面源集改落盘态账本先行——sync 段须见
+# persistedCoverPair 先行 + coverPair 兜底 +
+# updateHomeCoverPins 驱动；窗口随函数体放宽
+# （账本注释入段后驱动点落于 900 窗外 967）。
 chk("homepin_drive",
     "updateHomeCoverPins(" in sync
+    and "persistedCoverPair(" in sync
     and "coverPair(" in sync)
 adopt = seg(md, "static func pinSessionBegin(",
             span=3200)
