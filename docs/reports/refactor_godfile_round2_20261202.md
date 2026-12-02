@@ -111,3 +111,17 @@
 - 协调者收口：build 接线 6 件（138 遍 + 6 primary + 链接行，长行逐遍自有构成为基、逐遍集合审计恰等）；verify——EVIEWALL 接 Panels/Content（主视图后、旧声明序）、LIBALL 拼接序改判 Types/核心/Seed 在前（旧单文件序 12–408/410–1284/1285–1642、五件 extension 分片相对序不变）、新建 BVIEWSALL 块视图族合读面（余部/CardBlockView/附件族）且原直读 BVIEWS 的断言面统一改读、计数锁 41 处 + TS95 132→138、SZ216 销 EditorView/Library/BlockViews 三豁免（EditorView/Library 为 1000 限下二次销账）；DiagCoverage 认领 6 件（editor 4 + library 2）；tree-sync 名单补 6 件。报告合并冲突一处（双方尾部追加）已按两侧全保留解（分道 E 账段移至 B 道收口段后）。
 - 红账定点改判（两轮实跑收口）：放宽锚 3 处随 22 放宽改形（T17-11 wideColumns/twoPaneRow、S23-8 menuPanel/shareExported、SB-19 updateScrollY 段锚去 private 形态，判据不变）；DT36-6 HDR36 取段扩 EditorView 两 extension 分册；FW94 附件段取材随 AttachmentRow 迁 MomentAttachmentBlocks.swift；EO153 取材改块视图族合读；BG164-5 setBgImage 文件集随 bgSheet 迁 Panels 扩五件；I5 豁免两件随迁（PLATFORM_NAMES 扩 MomentCardBlockView.swift、种子声明段归类文件集扩 MomentLibrarySeed.swift），口径不变逐处留账。
 - 验证账：合并树 6 件新遍 primary 真类型检零 error（tree，build 同款参数）；tree 全量 verify 两轮（首轮 8 条内容红定点改判后）973 ✓、红仅产物基线 6 条——与 A/C/D/B 道收口同线。
+
+### F 道收口（协调者，2026-12-02，集成 @ integrate/godfile-f-close → main）
+
+- 分道账（split/godfile-round2-tail @ 710cc773，4 笔）：19 件尾批全拆、42 件产物逐件类型检零 error、放宽 39 处已登记。协调者合并（ed4dec5a，39 files）：BlockViews 与 E 道双拆冲突按预案以先入的 E 版为准（余部 468 + CardBlockView 473 + AttachmentBlocks 616），F 版该件整件弃用（F 核心回退为 E 版 468 行、F 分册 MomentBlockViewsAttach/MomentBlockViewsCards 不入），决定在此记账；F 其余 18 件正常合入、新分册 21 件。
+- 构成差一件（如实记账）：F 的 19 件含 BlockViews 而不含 EditorModel——队列原列 EditorModel 而非 BlockViews；EditorModel 1164 行未拆、豁免一度保留，其后由并行「豁免清零道」（split/godfile-editormodel-core @ 905eddcb）拆分（SlashCmds 分册）并入同一合并树，SZ216 豁免至此清零。
+- 协调者收口：build 接线 21 件（159 遍 + 21 primary + 链接行；逐遍集合审计恰等——旧遍 = 原集合 + 21 新件、新遍 = 全集；接线后并行道再 +1 遍至 160）；verify 回指四轮收口——计数锁 41 处与 TS95 至 159（其后并行道至 160）、UITESTALL 扩 11 件/BSCENALL 扩 3 件、新建六族合读面（BRIDGEALL/BOPSALL/ETEXTALL/MDVIEWSALL/IMGVALL/TRANSALL）且原直读五变量（BRIDGE/BOPS/ETEXT/MDVIEWS/IMGV）的断言面统一改读、$TRANS 改指 TRANSALL、EVIEWALL 接 BlockRowDrag；i18n FILE_EXEMPT 随迁桥分册 12 件；SZ216 销 18 豁免；DiagCoverage 认领 21 件；tree-sync 名单补 18 件（MemoBackground/MdBlockViews/EditorTextCoordinator 三件所属核心不在名单口径、分册同例不入）。
+- 红账定点改判（判据全不变、逐处留账）：GS103-2/GS107-2 的 .o 计数改锚 "$OUT/<name>.o"（bridge_scenarios_lang/md_blockviews 子串污染，与 C 道 GS93-2 同型）；BR115/BR126/BR152 场景段尾锚改判下个场景枚举（bridgeStep 迁 SettingsRoutes extension、段界须跨 BridgeUITestTools）；SW161-3 取段改指 Routes 文件；B38-3/LA165-2 段锚、J14-12/R21/S23-2/EB63-7/U68-4 段锚与 has 腿随 F 登记放宽（setState/stopHeartbeat/drag 四入口/liftFaceRadius/rowDragOffset/rowBackground/dragShift）去 private 形态；GS113-2/SB-8/SB-14/开屏降级面/CH124-1 取材随开屏族迁 MomentSplash.swift；BG74-2 豁免窗随 degraded 迁 Splash；DM45-1 开屏艺术字面腿改读 Splash 文件（合计口径不变）；TS95-2 宿主 sink 改三文件合计；合并树补指 I5 的 SlashCmds kw/模板豁免随迁并行道分册。
+- 教训沉淀（F 道交账）：机械切分收尾行（闭括号）须单独核对——三件切口曾少切尾行、靠真类型检拦截；集成侧同型教训：大文件回指禁用脚本整文件读-改-写回（本班一轮曾致 verify 文件截断，靠 git 恢复后改外科编辑重落）、计数锁存在 $SH 形态与直读 build 文件形态两类、改判须两类同查（本班曾一类漏改 + 一类多进一位，靠全量 verify 集合红账拦截）。
+- 验证账：合并树 21 件新遍 + 并行道 1 件新遍 primary 真类型检零 error（Swift 工具链、build 同款参数）；全量 verify 四轮收口（首轮 84 条内容红 → 逐轮定点改判）终局 973 ✓、红仅产物基线 6 条。F 道与豁免清零道合并树一并入 main @ 0d5989fe。
+
+## 总账（第二轮拆分集成收口，2026-12-02）
+
+- 六道全收口入 main：A 首页（585b5383）、C 设置+桥写景（d63c01bc）、D 桥核心二轮（a048de09）、B 媒体+桥工具（5375fcab）、E 编辑器+库+块视图（2781a4f1）、F 尾批 18 件 + 豁免清零道 EditorModel（0d5989fe）。SZ216 豁免自 30 件逐道销账至清零，单文件 1000 行上限自此无豁免执行。
+- 每道收口形态同式：隔离合并 → build 接线（primary 同行式、逐遍集合审计恰等、SZ216-2 恰一）→ verify 回指（族合读面/计数锁/放宽锚改判、判据不变逐处留账）→ SZ216 销账 → DiagCoverage 认领 + tree-sync 名单 → 合并树逐件 primary 真类型检 → 全量 verify 973 ✓ 红仅产物基线 6。
