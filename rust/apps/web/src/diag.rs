@@ -572,6 +572,13 @@ fn drain_splash_events() {
                     &format!("phase exit t={at} data={d} timeline={tl}"),
                 );
             }
+            Some("takeover") => {
+                let claimed = ev.get("claimed").and_then(|v| v.as_i64()).unwrap_or(-1);
+                log(
+                    "SPLASH",
+                    &format!("phase takeover t={at} claimed={claimed}"),
+                );
+            }
             Some("end") => log("SPLASH", &format!("phase end t={at}")),
             Some("skip") => {
                 let r = ev.get("r").and_then(|v| v.as_str()).unwrap_or("");

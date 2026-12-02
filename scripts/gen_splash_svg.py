@@ -31,17 +31,33 @@
 # 断言其全数落在 base 轮廓内且距边 ≥5 单位——Web 侧仍同构
 # 挂 clipPath（见 index.html 片段），包含性数据入复刻报告。
 #
-# 根背景衔接段（fix_web_root_converge，2026-12-01 续）：
+# 根背景衔接段（fix_web_root_converge，2026-12-01 续；
+# fix_web_splash_bands_r2，2026-12-02 绘制模型改判）：
 # 同一生成器自同一矢量源派生 MN-ROOT-GEN 标记段——根页面
-# 是唯一背景色源，衔接面不再散落字面量：theme-color =
-# 画布上边缘衔接值、html/body/#mn-splash 垫层 = 下边缘衔
-# 接值。衔接值定义 = 沿画布横边（y=0 / y=viewBox 高）密
-# 集采样背景渐变、逐通道取 midrange（minimax 平色逼近：
-# 平色带与渐变边缘的最大台阶最小化，残差以 --report 出
-# 账）。浏览器铬面带按 theme-color 绘、视口外带区按根元
-# 素背景绘（应用侧 apply_root_bg 同一带区模型），两带与
-# 画布边缘同值相接即无平色台阶。原生垫层色（SplashOver
-# layView.uiColor）在原生侧是被满幅画布盖住的窗口底、从
+# 是唯一背景色源，衔接面不再散落字面量。衔接值定义 =
+# 沿画布横边（y=0 / y=viewBox 高）密集采样背景渐变、逐
+# 通道取 midrange（minimax 平色逼近：平色带与渐变边缘
+# 的最大台阶最小化，残差以 --report 出账）。
+# 铬面带绘制模型（2026-12-02 改判，前线口径作废）：
+# iOS 26+ Safari 普通标签页 theme-color 惰性（WebKit
+# bug 301756 工程师确认 + 多方实测），带色由页面 CSS
+# 派生、逐边取样：贴边 fixed/sticky 元素的 background-
+# color 优先，其次 body、再 html；页面不滚动时带呈该
+# 派生平色（玻璃透出只在文档滚动且边缘无固定元素时）。
+# 前线把 theme-color 当顶带绘制源、把 #mn-splash 的垫层
+# （下边缘值）当无害底——实际 #mn-splash 是贴双边的
+# fixed 元素，其 background-color 被双边取样：底带同值
+# 相接、顶带却按下边缘值与渐变上边缘成 ≈19（深）/
+# ≈50（浅）台阶，即真机两轮部署后顶带依旧的定因。
+# 改判落法：#mn-splash 不再带 background（退出取样竞
+# 争）；双边各立一条 fixed 边缘条（.mn-splash-edge，
+# 12px、贴边、全宽、纯色）分别持上/下边缘衔接值供逐
+# 边取样，条体压在画布边缘 12px 内（与渐变边缘差 ≤ 衔
+# 接残差、不可辨）；html/body 保留下边缘值作首涂前与
+# 无条面（救援/降级）的回落取样源；theme-color 保留上
+# 边缘值（iOS 26+ 标签页外仍有消费方：旧版 Safari /
+# 已安装形态 / 他浏览器）。原生垫层色（SplashOverlay
+# View.uiColor）在原生侧是被满幅画布盖住的窗口底、从
 # 不与异值平带相邻，故 Web 侧不再复刻其字面值。
 #
 # 用法：
@@ -302,8 +318,11 @@ def build_root_fragment():
         f'<meta name="theme-color" content="{tk["light"]["top"][0]}" media="(prefers-color-scheme: light)"/>\n'
         f'<meta name="theme-color" content="{tk["dark"]["top"][0]}" media="(prefers-color-scheme: dark)"/>\n'
         "<style>\n"
-        f'  html, body, #mn-splash {{ background: {tk["light"]["bottom"][0]}; }}\n'
-        f'  @media (prefers-color-scheme: dark) {{ html, body, #mn-splash {{ background: {tk["dark"]["bottom"][0]}; }} }}\n'
+        f'  html, body {{ background: {tk["light"]["bottom"][0]}; }}\n'
+        "  .mn-splash-edge { position: fixed; left: 0; right: 0; height: 12px; z-index: 5901; pointer-events: none; }\n"
+        f'  #mn-splash-edge-t {{ top: 0; background: {tk["light"]["top"][0]}; }}\n'
+        f'  #mn-splash-edge-b {{ bottom: 0; background: {tk["light"]["bottom"][0]}; }}\n'
+        f'  @media (prefers-color-scheme: dark) {{ html, body {{ background: {tk["dark"]["bottom"][0]}; }} #mn-splash-edge-t {{ background: {tk["dark"]["top"][0]}; }} #mn-splash-edge-b {{ background: {tk["dark"]["bottom"][0]}; }} }}\n'
         "</style>"
     )
 

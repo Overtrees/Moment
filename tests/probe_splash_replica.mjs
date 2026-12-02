@@ -18,26 +18,33 @@
 //  S10 安全区覆盖（fix_web_splash_safearea）：S10a
 //     CDP 注入安全区 inset（47/34）下画布盒几何过扫
 //     断言（上/下过扫 ≥ 对应 inset、旧恰覆规则在此
-//     红）；S10b 常态/视口变高/呼吸峰值三时点四边极
-//     边行列像素不得出现平色带/根底/白（回归守）。
+//     红）；S10b 常态/视口变高/呼吸峰值三时点：上下
+//     极边行 = 边缘条衔接值（设计内平色、值锁）、条
+//     内侧行与左右列渐变多色、无根底/白（回归守）。
 //  S11 深色全网格渐变插值（fix_web_splash_dark）：
 //     深色场 6×3 网格逐点对深色停点表独立插值（±3/通
 //     道）+ 上下行差 ≥10 的非平色断言——锁「深色画布
 //     真绘出且为原生深色灰阶渐变」，平色垫层托底形态
 //     （art 未绘）在本节必红（S9 深色抽查仅角点单点、
 //     本节补全域判别面）。
-//  S12 根背景收敛（fix_web_root_converge）：单一根背
+//  S12 根背景收敛（fix_web_root_converge；
+//     fix_web_splash_bands_r2 取样面改判）：单一根背
 //     景源的行为面——衔接值由探针自原生矢量 JSON 独
 //     立复算（沿画布横边密集采样、逐通道 midrange，
-//     与生成器同定义），与 index 实读（两 meta
-//     content、html/body/#mn-splash 计算底）逐值对
-//     账；截图上下边行像素与衔接值的缝步进对账；视
+//     与生成器同定义），与 index 实读逐值对账：两
+//     meta content = 上边缘值、html/body 计算底 =
+//     下边缘值、#mn-splash 计算底 = 透明（贴边 fixed
+//     元素不带色退出 iOS 26+ 逐边取样竞争）、双边
+//     边缘条计算底 = 各自本边衔接值；截图上下边行
+//     （= 边缘条本体）像素与衔接值的缝步进对账；视
 //     口尺寸变化（竖→横）后前景变换与画布覆盖重收敛
 //     实测（resize/visualViewport resize 消费面）；
-//     退出后根面三件（html/body/theme-color）= 根值；
-//     退出后配色翻转经 matchMedia change 监听重收敛。
-//     旧形态（垫层字面量 + restChrome 不管 html + 无
-//     翻转监听）在 S12a/S12d/S12e 必红（负对照成立面）。
+//     退出后根面三件（html/body/theme-color）= 根值
+//     且边缘条已除；退出后配色翻转经 matchMedia
+//     change 监听重收敛。旧形态（垫层字面量 /
+//     #mn-splash 带下边缘垫层 / restChrome 不管 html
+//     / 无翻转监听）在 S12a/S12d/S12e 必红（负对照
+//     成立面）。
 //  S6 减动效即时退出且无动画；S7 ?rescue=1 不挂开屏；
 //  S8 看门狗救援条压覆盖层（elementFromPoint 实证）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值，容差
@@ -129,7 +136,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
-async function openSplash({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', stubDelay = null, preseed = null, query = '', dsf = 1, safeArea = null }) {
+async function openSplash({ viewport, colorScheme = 'light', reducedMotion = 'no-preference', stubDelay = null, preseed = null, query = '', dsf = 1, safeArea = null, claimStub = false }) {
   const ctx = await browser.newContext({ viewport, colorScheme, reducedMotion, deviceScaleFactor: dsf });
   const page = await ctx.newPage();
   if (safeArea) {
@@ -143,7 +150,14 @@ async function openSplash({ viewport, colorScheme = 'light', reducedMotion = 'no
     const timer = stubDelay === null
       ? ''
       : `setTimeout(() => { try { localStorage.setItem('moment_boot_ok', window.__STUB_BOOT_VALUE || String(Date.now())); } catch (e) {} }, ${stubDelay});`;
-    route.fulfill({ contentType: 'text/javascript', body: timer + '\nexport default function init() {}' });
+    // claimStub：按真实应用 apply_root_bg 的落地形态
+    // 建模——首帧即写 html/body 内联根底 + #main 根面
+    // 并同拍调 __mnChrome.claim()（单一机制的应用侧
+    // 契约；S12f 专用，其余节用不 claim 的降级形态）。
+    const claim = claimStub
+      ? `(function () { var dark = matchMedia('(prefers-color-scheme: dark)').matches; var root = dark ? '#000000' : '#DAE3F0'; document.documentElement.style.background = root; document.body.style.background = root; var m = document.getElementById('main'); if (m) m.innerHTML = '<div style="position:fixed;inset:0;background:' + root + '"></div>'; if (window.__mnChrome) window.__mnChrome.claim(); })();`
+      : '';
+    route.fulfill({ contentType: 'text/javascript', body: claim + timer + '\nexport default function init() {}' });
   });
   if (preseed !== null) {
     await page.addInitScript((v) => { try { localStorage.setItem('moment_boot_ok', v); } catch (e) {} window.__STUB_BOOT_VALUE = v; }, preseed);
@@ -185,7 +199,10 @@ const fgRects = (page) => page.evaluate(() => {
   const img = await shot(page3, 's1-phone-light');
   const tf = sliceTf(393, 852);
   const bg = VEC.light.background;
-  for (const [name, px, py] of [['左上', 3, 3], ['右下', 389, 848], ['左下', 3, 848], ['右上', 389, 3]]) {
+  // 采样点（fix_web_splash_bands_r2 复审）：上下各 12px
+  // 为边缘条本体（平色衔接值、S12b 值锁），渐变四角采
+  // 样移到条内侧最近点（3,15)/(389,836)——判别面不变。
+  for (const [name, px, py] of [['左上', 3, 15], ['右下', 389, 836], ['左下', 3, 836], ['右上', 389, 15]]) {
     const [cx, cy] = toCanvas(tf, px, py);
     const exp = gradAt(bg, cx, cy), got = img.px(px * DSF, py * DSF);
     ok(`S1 背景渐变${name}`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
@@ -254,7 +271,7 @@ const fgRects = (page) => page.evaluate(() => {
   ok('S5 2800ms 前卸载', await waitGone(page, 800));
   const evs = await page.evaluate(() => JSON.parse(localStorage.getItem('moment_splash_pending_v1') || '[]'));
   const kinds = evs.map((e) => e.e).join(',');
-  ok('S5 相位留痕序 show,data,timeline,exit,end', kinds === 'show,data,timeline,exit,end', kinds);
+  ok('S5 相位留痕序 show,data,timeline,exit,takeover,end', kinds === 'show,data,timeline,exit,takeover,end', kinds);
   const exitEv = evs.find((e) => e.e === 'exit');
   ok('S5 exit 对账 data≈600±400 且 timeline≈1500±150（动效结束点）', !!exitEv && Math.abs(exitEv.d - 600) <= 400 && Math.abs(exitEv.tl - 1500) <= 150, JSON.stringify(exitEv));
   await ctx.close();
@@ -334,18 +351,32 @@ const fgRects = (page) => page.evaluate(() => {
   await ctx.close();
 }
 // S10b：三时点（常态 / 视口变高=工具栏收起 / 呼吸
-// 峰值）四边极边行列像素守恒——整行不得平色（渐变
-// 行必多色）、不得出现根底 #DAE3F0 或白。引擎内视
-// 口模型下旧码亦过，本组为回归守；判别面在 S10a。
+// 峰值）四边像素守恒。上下极边行 = 边缘条本体
+// （fix_web_splash_bands_r2 起为设计内平色）：逐点
+// 须 = 本边衔接值 ±3 且无根底/白；条内侧最近行
+// （距边 14px）承原判别面——渐变多色、无根底/白；
+// 左右列同旧。引擎内视口模型下旧码亦过，本组为回
+// 归守；判别面在 S10a。
 {
   const { ctx, page } = await openSplash({ viewport: { width: 393, height: 740 }, stubDelay: 60000 });
   const badPx = (p) => (p[0] === 218 && p[1] === 227 && p[2] === 240) || (p[0] === 255 && p[1] === 255 && p[2] === 255);
+  const joinOf = (grad, y) => {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i <= 400; i++) { const c = gradAt(grad, (1179 * i) / 400, y); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } }
+    return [0, 1, 2].map((k) => Math.floor((lo[k] + hi[k]) / 2 + 0.5));
+  };
+  const JOINL = { top: joinOf(VEC.light.background, 0), bottom: joinOf(VEC.light.background, 2556) };
   const checkEdges = async (label) => {
     const img = decodePNG(await page.screenshot({ type: 'png' }));
-    for (const [edge, y] of [['顶', 1], ['底', img.h - 2]]) {
+    for (const [edge, y, jv] of [['顶', 1, JOINL.top], ['底', img.h - 2, JOINL.bottom]]) {
+      let bad = 0, off = 0;
+      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); if (badPx(p)) bad++; if (Math.max(Math.abs(p[0] - jv[0]), Math.abs(p[1] - jv[1]), Math.abs(p[2] - jv[2])) > 3) off++; }
+      ok(`S10b ${label}·${edge}边行 = 边缘条衔接值 ±3 且无根底/白`, off === 0 && bad === 0, `off=${off} bad=${bad} 期望 ${jv}`);
+    }
+    for (const [edge, y] of [['顶内', 14], ['底内', img.h - 15]]) {
       const set = new Set(); let bad = 0;
       for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; }
-      ok(`S10b ${label}·${edge}边行渐变多色且无根底/白`, set.size > 3 && bad === 0, `uniq=${set.size} bad=${bad}`);
+      ok(`S10b ${label}·${edge}行渐变多色且无根底/白`, set.size > 3 && bad === 0, `uniq=${set.size} bad=${bad}`);
     }
     for (const [edge, x] of [['左', 1], ['右', img.w - 2]]) {
       const set = new Set(); let bad = 0;
@@ -405,8 +436,8 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   await page.waitForTimeout(300);
   const img = await shot(page, 's9-' + name);
   const tf = sliceTf(vw, vh);
-  const [cx, cy] = toCanvas(tf, 3, 3);
-  const exp = gradAt(VEC.dark.background, cx, cy), got = img.px(3, 3);
+  const [cx, cy] = toCanvas(tf, 3, 15);
+  const exp = gradAt(VEC.dark.background, cx, cy), got = img.px(3, 15);
   ok(`S9 ${name}：深色背景渐变左上`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   const r = await fgRects(page);
   // logo 渐变为 userSpaceOnUse、随前景组变换同行——其
@@ -489,6 +520,9 @@ const chromeState = (page) => page.evaluate(() => {
     html: getComputedStyle(document.documentElement).backgroundColor,
     body: getComputedStyle(document.body).backgroundColor,
     splash: (() => { const el = document.getElementById('mn-splash'); return el ? getComputedStyle(el).backgroundColor : null; })(),
+    edgeT: (() => { const el = document.getElementById('mn-splash-edge-t'); return el ? getComputedStyle(el).backgroundColor : null; })(),
+    edgeB: (() => { const el = document.getElementById('mn-splash-edge-b'); return el ? getComputedStyle(el).backgroundColor : null; })(),
+    edges: document.querySelectorAll('.mn-splash-edge').length,
   };
 });
 // S12a 两模值对账（meta 双值与模式无关、垫层计算底
@@ -499,7 +533,9 @@ for (const scheme of ['light', 'dark']) {
   const v = await chromeState(page);
   ok(`S12a ${scheme}：theme-color 双值 = 生成器上边缘衔接值`, v.themeLight === toHex(JOIN.light.top) && v.themeDark === toHex(JOIN.dark.top), `实读 ${v.themeLight}/${v.themeDark} 期望 ${toHex(JOIN.light.top)}/${toHex(JOIN.dark.top)}`);
   const pad = rgbOf(JOIN[scheme].bottom);
-  ok(`S12a ${scheme}：html/body/#mn-splash 计算底 = 下边缘衔接值`, v.html === pad && v.body === pad && v.splash === pad, `实读 ${v.html}/${v.body}/${v.splash} 期望 ${pad}`);
+  ok(`S12a ${scheme}：html/body 计算底 = 下边缘衔接值`, v.html === pad && v.body === pad, `实读 ${v.html}/${v.body} 期望 ${pad}`);
+  ok(`S12a ${scheme}：#mn-splash 计算底 = 透明（退出逐边取样竞争）`, v.splash === 'rgba(0, 0, 0, 0)', `实读 ${v.splash}`);
+  ok(`S12a ${scheme}：双边边缘条计算底 = 各自本边衔接值`, v.edges === 2 && v.edgeT === rgbOf(JOIN[scheme].top) && v.edgeB === pad, `实读 条数=${v.edges} 上=${v.edgeT} 下=${v.edgeB} 期望 上=${rgbOf(JOIN[scheme].top)} 下=${pad}`);
   // S12b 边行缝步进：截图顶/底行逐点与衔接值比（393×
   // 852 与画布同宽高比、slice 恒等映射，边行即画布边
   // 缘行；阈值 = 边缘 minimax 残差 + 渲染舍入余量）
@@ -510,8 +546,8 @@ for (const scheme of ['light', 'dark']) {
     return { mx, mean: sum / n };
   };
   const st = seam(0, JOIN[scheme].top), sb = seam(img.h - 1, JOIN[scheme].bottom);
-  ok(`S12b ${scheme}：顶行与 theme-color 缝步进 ≤7（均值 ≤3.5）`, st.mx <= 7 && st.mean <= 3.5, `max=${st.mx} mean=${st.mean.toFixed(2)}`);
-  ok(`S12b ${scheme}：底行与垫层缝步进 ≤6（均值 ≤3）`, sb.mx <= 6 && sb.mean <= 3, `max=${sb.mx} mean=${sb.mean.toFixed(2)}`);
+  ok(`S12b ${scheme}：顶行（上边缘条）与上边缘衔接值缝步进 ≤7（均值 ≤3.5）`, st.mx <= 7 && st.mean <= 3.5, `max=${st.mx} mean=${st.mean.toFixed(2)}`);
+  ok(`S12b ${scheme}：底行（下边缘条）与下边缘衔接值缝步进 ≤6（均值 ≤3）`, sb.mx <= 6 && sb.mean <= 3, `max=${sb.mx} mean=${sb.mean.toFixed(2)}`);
   await ctx.close();
 }
 // S12c 视口变化重收敛：竖屏（画布锚、无前景变换）→
@@ -550,6 +586,7 @@ for (const scheme of ['light', 'dark']) {
   const root = ROOTVAL[scheme];
   const activeTheme = scheme === 'light' ? v.themeLight : v.themeDark;
   ok(`S12d ${scheme}：退出后 html/body/theme-color 三面 = 根值`, v.html === root.rgb && v.body === root.rgb && activeTheme === root.hex, `实读 ${v.html}/${v.body}/${activeTheme} 期望 ${root.rgb}/${root.hex}`);
+  ok(`S12d ${scheme}：退出后边缘条已除（取样面不留存）`, v.edges === 0, `实读 条数=${v.edges}`);
   await ctx.close();
 }
 {
@@ -563,6 +600,28 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForTimeout(200);
   const vl = await chromeState(page);
   ok('S12e 回浅：html/body/浅 meta 复归 = 浅根值', vl.html === 'rgb(218, 227, 240)' && vl.body === 'rgb(218, 227, 240)' && vl.themeLight === '#DAE3F0' && vl.themeDark === '#000000', JSON.stringify(vl));
+  await ctx.close();
+}
+// S12f 铬面单一机制 claim 路径（fix_web_splash_bands
+// _r2）：claimStub 按真实应用建模（首帧写根底并同拍
+// claim）——开屏在位期四面即应已同值（收敛拍 = 应用
+// 根色落地拍、非退出末拍）：当前模 theme 已 = 根值、
+// html/body = 根值、边缘条仍持衔接值（与渐变同面）；
+// 退出后条除、四面仍根值。旧形态（外壳退出末拍才写
+// theme/根面）在在位期断言必红（负对照成立面）。
+for (const scheme of ['light', 'dark']) {
+  const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 300, colorScheme: scheme, claimStub: true });
+  await page.waitForTimeout(200);
+  const root = ROOTVAL[scheme];
+  const v = await chromeState(page);
+  const activeTheme = scheme === 'light' ? v.themeLight : v.themeDark;
+  const st = await splashState(page);
+  ok(`S12f ${scheme}：在位期开屏在场且 claim 已同拍收敛 theme/html/body = 根值`, st.present && activeTheme === root.hex && v.html === root.rgb && v.body === root.rgb, `实读 theme=${activeTheme} html=${v.html} body=${v.body} 期望 ${root.hex}/${root.rgb}`);
+  ok(`S12f ${scheme}：在位期边缘条仍持本边衔接值（与渐变同面）`, v.edges === 2 && v.edgeT === rgbOf(JOIN[scheme].top) && v.edgeB === rgbOf(JOIN[scheme].bottom), `实读 上=${v.edgeT} 下=${v.edgeB}`);
+  ok(`S12f ${scheme}：开屏退出`, await waitGone(page, 5000));
+  const w = await chromeState(page);
+  const activeTheme2 = scheme === 'light' ? w.themeLight : w.themeDark;
+  ok(`S12f ${scheme}：退出后四面 = 根值且边缘条已除`, activeTheme2 === root.hex && w.html === root.rgb && w.body === root.rgb && w.edges === 0, `实读 theme=${activeTheme2} html=${w.html} body=${w.body} 条数=${w.edges}`);
   await ctx.close();
 }
 

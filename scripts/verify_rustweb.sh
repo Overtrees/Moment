@@ -1357,19 +1357,35 @@ PB_DARK=$(echo "$PB_VALUES" | sed -n '2p')
 EDTOK=$(grep -oE '\--color-editor-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 [ "${EDTOK^^}" = "${PB_LIGHT^^}" ] || bad "编辑器令牌 --color-editor-bg 应与 --primary-bg 同值（现 $EDTOK vs $PB_LIGHT）"
 grep -q '"#DAE3F0"' "$WEB/src/editor.rs" || bad "editor.rs effective_bg 浅色默认字面量应为 #DAE3F0"
-PADL=$(grep -oE 'html, body, #mn-splash \{ background: #[0-9a-fA-F]+' "$WEB/index.html" | head -1 | grep -oE '#[0-9a-fA-F]+$')
+PADL=$(grep -oE 'html, body \{ background: #[0-9a-fA-F]+' "$WEB/index.html" | head -1 | grep -oE '#[0-9a-fA-F]+$')
 [ "${PADL^^}" = "#1564C6" ] || bad "外壳启动面垫层浅色值应为生成器下边缘衔接值 #1564C6（MN-ROOT-GEN 派生，现 $PADL）"
-PADD=$(grep -oE '@media \(prefers-color-scheme: dark\) \{ html, body, #mn-splash \{ background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
+PADD=$(grep -oE '@media \(prefers-color-scheme: dark\) \{ html, body \{ background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
 [ "${PADD^^}" = "#141416" ] || bad "外壳启动面垫层深色值应为生成器下边缘衔接值 #141416（MN-ROOT-GEN 派生，现 $PADD）"
+# 边缘条（fix_web_splash_bands_r2）：iOS 26+ 带色逐边取样贴边 fixed 元素的 background——双边条各持本边衔接值、#mn-splash 不带 background 退出取样竞争。
+ETL=$(grep -oE '#mn-splash-edge-t \{ top: 0; background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
+[ "${ETL^^}" = "#3594F5" ] || bad "外壳上边缘条浅色值应为生成器上边缘衔接值 #3594F5（现 $ETL）"
+ETD=$(grep -oE '#mn-splash-edge-t \{ background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
+[ "${ETD^^}" = "#272729" ] || bad "外壳上边缘条深色值应为生成器上边缘衔接值 #272729（现 $ETD）"
+EBL=$(grep -oE '#mn-splash-edge-b \{ bottom: 0; background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
+[ "${EBL^^}" = "#1564C6" ] || bad "外壳下边缘条浅色值应为生成器下边缘衔接值 #1564C6（现 $EBL）"
+EBD=$(grep -oE '#mn-splash-edge-b \{ background: #[0-9a-fA-F]+' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+$')
+[ "${EBD^^}" = "#141416" ] || bad "外壳下边缘条深色值应为生成器下边缘衔接值 #141416（现 $EBD）"
+NSPLASHBG=$(grep -c '#mn-splash { background' "$WEB/index.html")
+[ "$NSPLASHBG" -eq 0 ] || bad "#mn-splash 不得带 background（贴边 fixed 元素带色即被双边取样、顶带按下边缘值成台阶）"
 THEME=$(grep -oE 'theme-color" content="#[0-9a-fA-F]+" media="\(prefers-color-scheme: light\)"' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+')
 [ "${THEME^^}" = "#3594F5" ] || bad "外壳 theme-color 浅色初值应为生成器上边缘衔接值 #3594F5（现 $THEME）"
 THEMED=$(grep -oE 'theme-color" content="#[0-9a-fA-F]+" media="\(prefers-color-scheme: dark\)"' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+')
 [ "${THEMED^^}" = "#272729" ] || bad "外壳 theme-color 深色初值应为生成器上边缘衔接值 #272729（现 $THEMED）"
-# 开屏退出后静息值（管理器 restChrome）与根令牌恒等对账：
+# 开屏根字面量残量对账（fix_web_splash_bands_r2 单一
+# 机制）：应用期根值由应用 apply_root_bg 计算、外壳
+# __mnChrome 只读计算底分发——外壳内根字面量只许存
+# 在于 finishChrome 降级兜底（当前模三元式 + 双模
+# meta 各 1、共 2 处，未 claim 时兜底）；任何第三处
+# 写死根值 = 双值源回潮即红。
 NREST=$(grep -o "'#DAE3F0'" "$WEB/index.html" | wc -l)
-[ "$NREST" -eq 3 ] || bad "开屏管理器回根值 '#DAE3F0' 应恰 3 处（html + body + theme-color，现 $NREST 处）"
+[ "$NREST" -eq 2 ] || bad "外壳根字面量 '#DAE3F0' 应恰 2 处（finishChrome 降级兜底：当前模三元式 + 双模 meta，现 $NREST 处）"
 NRESTD=$(grep -o "'#000000'" "$WEB/index.html" | wc -l)
-[ "$NRESTD" -eq 3 ] || bad "开屏管理器回根值 '#000000' 应恰 3 处（html + body + theme-color，现 $NRESTD 处）"
+[ "$NRESTD" -eq 2 ] || bad "外壳根字面量 '#000000' 应恰 2 处（finishChrome 降级兜底：当前模三元式 + 双模 meta，现 $NRESTD 处）"
 NOLD=$(grep -ri 'f2f2f7' "$WEB/styles" | wc -l)
 [ "$NOLD" -eq 0 ] || bad "旧根背景 #f2f2f7 在 styles 仍有 $NOLD 处残留"
 NIDX=$(grep -oi 'f2f2f7' "$WEB/index.html" | wc -l)
@@ -1378,7 +1394,7 @@ NSRC=$(grep -ri '"#f2f2f7"' "$WEB/src" | wc -l)
 [ "$NSRC" -eq 0 ] || bad "旧根背景 \"#f2f2f7\" 字面量在 src 仍有 $NSRC 处残留"
 NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
 [ "$NFA" -eq 0 ] || bad "旧编辑器默认底 #fafafa 仍有 $NFA 处残留（styles + editor.rs）"
-[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面初值 = 生成器边缘衔接值（theme 浅 #3594F5/深 #272729、垫层 浅 #1564C6/深 #141416）+ 退出回根值对账、旧值零残留"
+[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面初值 = 生成器边缘衔接值（theme 浅 #3594F5/深 #272729、垫层 浅 #1564C6/深 #141416、边缘条 上=theme 值/下=垫层值 双模、#mn-splash 无 background）+ 退出回根值对账、旧值零残留"
 
 # --- 22) 启动缓存面静态锁（fix_web_boot_latency） ---
 # 病灶：资产固定名 + 平台默认 must-revalidate + sw 对
@@ -3372,14 +3388,21 @@ PYEOF
 # 时器（DWELL_MS 退役、动效 1.5s 本身即驻留；与原
 # 生 ≈2.5s 驻留有意分叉、仅 Web）；
 # ⑥ 根背景收敛（fix_web_root_converge，2026-12-01
-# 续）：单一根背景源——theme-color 与 html/body/
-# #mn-splash 垫层由同一生成器自同一矢量源派生
+# 续；fix_web_splash_bands_r2 绘制模型改判）：单一
+# 根背景源——衔接面由同一生成器自同一矢量源派生
 # （MN-ROOT-GEN 标记段、--check 双段逐字节对账）：
-# theme-color = 画布上边缘衔接值、垫层 = 下边缘衔
-# 接值（minimax 平色逼近）；旧原生垫层字面量赋值
-# 形态零残留；restChrome 回根值扩至 html（与 body/
-# theme-color 三面同值）、退出后配色翻转由
-# matchMedia change 监听重派收敛。
+# theme-color = 上边缘衔接值、html/body 垫层 = 下
+# 边缘衔接值（minimax 平色逼近）；iOS 26+ 带色逐
+# 边取样贴边 fixed 元素 background（theme-color 标
+# 签页惰性）——#mn-splash 无 background 退出取样、
+# 双边 fixed 边缘条各持本边值、随退出同淡同除；
+# 旧原生垫层字面量与旧合并垫层选择器形态零残留；
+# 铬面单一机制（同批续）：应用 apply_root_bg 落地
+# 同拍 __mnChrome.claim 读计算底分发 theme-color、
+# 退出淡出条色过渡根色、未 claim 降级 finishChrome
+# 兜底——旧补写者 restChrome 代码形态零残留、退出
+# 后配色翻转由 matchMedia change 监听 refresh 重
+# 分发（值读计算底）。
 # 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵/安全区）。
 echo "§51 开屏复刻锁（feat_web_splash_replica，2026-12-01）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
@@ -3419,11 +3442,23 @@ for token in (
 for token in (
     "#mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }",
     "<!-- MN-ROOT-GEN:BEGIN -->",
-    "html, body, #mn-splash { background: #1564C6; }",
-    "html, body, #mn-splash { background: #141416; }",
-    "document.documentElement.style.background = dark ? '#000000' : '#DAE3F0';",
+    "html, body { background: #1564C6; }",
+    "html, body { background: #141416; }",
+    "window.__mnChrome = {",
+    "claim: function (color)",
+    "function finishChrome()",
+    "stage('takeover'",
+    ".mn-splash-edge { position: fixed; left: 0; right: 0; height: 12px; z-index: 5901; pointer-events: none; }",
+    "#mn-splash-edge-t { top: 0; background: #3594F5; }",
+    "#mn-splash-edge-b { bottom: 0; background: #1564C6; }",
+    "#mn-splash-edge-t { background: #272729; }",
+    "#mn-splash-edge-b { background: #141416; }",
+    '<div class="mn-splash-edge" id="mn-splash-edge-t" aria-hidden="true"></div>',
+    '<div class="mn-splash-edge" id="mn-splash-edge-b" aria-hidden="true"></div>',
+    "querySelectorAll('.mn-splash-edge')",
+    "var root = dark ? '#000000' : '#DAE3F0';",
     "schemeMq.addEventListener('change'",
-    "if (chromeRested) restChrome();",
+    "window.__mnChrome.refresh();",
     "left: calc(-1 * env(safe-area-inset-left)); top: calc(-1 * env(safe-area-inset-top));",
     "width: calc(100lvw + env(safe-area-inset-left) + env(safe-area-inset-right));",
     "height: calc(100lvh + env(safe-area-inset-top) + env(safe-area-inset-bottom));",
@@ -3452,9 +3487,17 @@ for token in (
 # ③ Diag 通道
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 for token in ("moment_splash_pending_v1", "fn drain_splash_events()", "drain_splash_events();",
-              '"phase show t={at}"', '"phase exit t={at} data={d} timeline={tl}"'):
+              '"phase show t={at}"', '"phase exit t={at} data={d} timeline={tl}"',
+              '"phase takeover t={at} claimed={claimed}"'):
     if token not in diag:
         bad(f"diag.rs SPLASH 通道缺失要素: {token}")
+# ③′ 铬面单一机制的应用侧接通：apply_root_bg 落地同
+# 拍通知外壳 claim（值源单点在应用、外壳只分发）——
+# 通知缺失 = theme-color 回到无人写、双机制回潮。
+main_rs = (web / "src/main.rs").read_text(encoding="utf-8")
+for token in ("fn notify_chrome_claim(color: Option<&str>)", '"__mnChrome"', "notify_chrome_claim(color);"):
+    if token not in main_rs:
+        bad(f"main.rs 铬面 claim 接通缺失要素: {token}")
 # ④ 退役面零残留（选择器/标记形态；散文提及不在此列）
 for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="countdown-text"',
               '.countdown-text {', '.spinner {', '.spinner circle', '.dino {',
@@ -3466,9 +3509,11 @@ for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="count
 # content / background 声明）零残留——画布/ logo 渐变
 # 停点表内的同值 stop-color 不在此列（那是 art 本体）。
 for token in ('content="#2379DC"', 'content="#1F1F21"',
-              'background: #2379DC', 'background: #1F1F21'):
+              'background: #2379DC', 'background: #1F1F21',
+              'html, body, #mn-splash { background', '#mn-splash { background',
+              'function restChrome', 'restChrome()', 'chromeRested'):
     if token in html:
-        bad(f"旧垫层字面量赋值残留（应由 MN-ROOT-GEN 派生衔接值）: {token}")
+        bad(f"旧垫层字面量/合并选择器/旧补写者代码形态残留: {token}")
 if "DWELL_MS" in html:
     bad("独立驻留计时器 DWELL_MS 应已退役（动效结束∧就绪语义）")
 if "100dvh" in html:
@@ -3476,7 +3521,7 @@ if "100dvh" in html:
 if ".mn-splash-art { display: block; width: 100%; height: 100%; }" in html:
     bad("画布旧恰覆规则（width/height 100%）应已退役（过扫定尺）")
 if not fail:
-    print("✓ §51 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留 + 根衔接段同源派生（MN-ROOT-GEN）与退出三面收敛")
+    print("✓ §51 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留 + 根衔接段同源派生（MN-ROOT-GEN）与退出三面收敛 + 双边边缘条取样面（iOS 26+ 逐边模型）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

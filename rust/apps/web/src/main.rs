@@ -281,6 +281,11 @@ fn color_to_rgb_triplet(color: &str) -> Option<String> {
 /// 值写入：base.css 的 html/body 规则以它为内联未设时的默
 /// 认层，验收探针与 Diag 亦读它作页内同步与量测面；内联在
 /// 场时以内联为准（优先级更高），两路同值不存在分叉。
+/// 【铬面分发】写入后同拍 notify_chrome_claim()：外壳
+/// __mnChrome 读 html 计算底分发 theme-color 并接管开屏
+/// 边缘条的退出收敛——铬面四面（html/body/theme-color/
+/// 边缘条）自此只有本函数一个值源（fix_web_splash_bands
+/// _r2 单一机制；外壳旧补写路径已退役）。
 /// body::before 顶带渐变是 base.css 基础规则（写死白/黑、与
 /// 原版同构），不消费本变量；编辑器曾另有 #body-before-bg
 /// 改写装置消费 --mn-root-rgb，已整套移除（见 editor.rs
@@ -305,6 +310,44 @@ fn root_err<T>(res: Result<T, wasm_bindgen::JsValue>, op: &str, val: &str) {
             .and_then(|m| m.as_string())
             .unwrap_or_else(|| "js error".to_string());
         diag::log("APP", &format!("ROOTERR {op} val={val} err={msg}"));
+    }
+}
+
+/// 铬面分发通知（fix_web_splash_bands_r2 单一机制）：
+/// apply_root_bg 是应用期根色的唯一计算者，但铬面还
+/// 有 theme-color 一面应用历来不写（外壳旧以写死字面
+/// 量在退出末拍补写、与本函数并行供值——带区双色与
+/// 退出后约 1s 残留的缝）。收敛后：本函数落地同拍调
+/// 外壳 window.__mnChrome.claim()，外壳读 html 计算
+/// 底（即本次写入的落地结果）分发 theme-color 并接
+/// 管边缘条收敛——值仍出本函数一源，外壳只是分发
+/// 者、不再自持应用期色值。外壳缺失（非 index 宿主
+/// 的单测/嵌入形态）时静默跳过：html/body/变量三面
+/// 已由本函数写全，claim 只是补 theme-color 一面。
+fn notify_chrome_claim(color: Option<&str>) {
+    let Some(w) = web_sys::window() else { return };
+    let Ok(chrome) = js_sys::Reflect::get(&w, &"__mnChrome".into()) else {
+        return;
+    };
+    if chrome.is_undefined() || chrome.is_null() {
+        return;
+    }
+    let Ok(claim) = js_sys::Reflect::get(&chrome, &"claim".into()) else {
+        return;
+    };
+    if let Ok(f) = claim.dyn_into::<js_sys::Function>() {
+        // 显式值直传（与刚写入 html 内联的同一串、外壳
+        // 不必回读级联）；None 案传无参，外壳按计算底
+        // 分发并于下一帧重分发（级联落定拍，见 index
+        // __mnChrome.claim 注）。
+        match color {
+            Some(c) => {
+                let _ = f.call1(&chrome, &wasm_bindgen::JsValue::from_str(c));
+            }
+            None => {
+                let _ = f.call0(&chrome);
+            }
+        }
     }
 }
 
@@ -361,6 +404,10 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
             root_err(style.remove_property("--mn-root-rgb"), "remove --mn-root-rgb", "");
         }
     }
+    // 落地同拍分发铬面其余面（theme-color/边缘条收
+    // 敛）：值源仍在本函数，外壳只分发，见
+    // notify_chrome_claim 注。
+    notify_chrome_claim(color);
 }
 
 /// 根色模型（现行，2026-11-24 收口）：根背景 = 页面
