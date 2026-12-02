@@ -43,10 +43,12 @@ Moments like these:
 
 ### 📝 Write
 - Paragraphs, headings, todos, quotes, dividers, code blocks, and callout blocks
-- Image-text cards, image cards, and file attachments (images render inline; PDFs, Word documents, etc. open via the system share sheet), plus music cards (paste a link or use the slash command; metadata is fetched through a Cloudflare Worker and may be unavailable in some regions)
+- Image-text cards, image cards, galleries, and file attachments (images render inline; PDFs, Word documents, etc. open via the system share sheet), plus music cards (paste a link or use the slash command; metadata is fetched through a Cloudflare Worker and may be unavailable in some regions)
 - Title capsule: centered text, tap to edit, stretches elastically from the center while you type
 - Slash command palette: 22 layout commands, with search and recently used
 - Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, wiki-links, footnotes, superscript and subscript)
+- Adding or replacing images requires a long press to enter the card's edit state first — a deliberate guard against accidental changes; the same applies to changing your avatar
+- Long-press a block to drag and reorder it; long-pressing a block you are editing selects text instead, never drags
 - Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling
 
 ```md
@@ -65,7 +67,7 @@ $$
 `> [!TIP]+ Title` starts expanded, `-` starts collapsed. Legacy emoji shortcodes like `:smile:` and retired custom markers (such as `!!tip`, `#tag`, `$tag$`, `->center<-`) are shown verbatim and never converted or rewritten.
 
 ### 👀 Read
-- Home is grouped by time, so everything is findable at a glance
+- Home is grouped by time, so everything is findable at a glance, and full-text search covers Chinese and English alike
 - Portrait phones keep the timeline list; landscape phones and tablets use a three-column card grid; wide desktops (1280px and up) use four columns
 - Pin notes, expand/collapse long groups
 - Image-text cards detect file types automatically: images show the original, other files open on tap
@@ -75,7 +77,6 @@ $$
 ### 💾 Store
 - Local by default: notes live only on your device (in the browser's local storage on Web, in the app's own data area on iOS), and the two platforms' data is independent — nothing syncs automatically
 - ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup; imports are validated as a whole package, then replace everything
-- Local notes, single-note export, and ZIP backup all work with no account or sign-in
 
 ### 🎨 Tune
 - Font size is adjustable in Settings (each platform handles it its own way — see the [user guide](./docs/user/guide.md))
@@ -135,11 +136,9 @@ Deployment and pushing follow gated procedures and are not covered here: the Web
 
 ## Privacy
 
-- By default, notes and attachments are stored locally on your device; exported ZIP backups are currently not client-side encrypted.
+- By default, notes and attachments are stored locally on your device; nothing is uploaded to any account, and there is no cloud backup — notes only move between your device and ZIP files you export yourself. Exported ZIP backups are currently not client-side encrypted.
 - The weather feature automatically requests browser geolocation; if that is unavailable it falls back to IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback). This needs network access and API configuration injected at deploy time.
 - Link metadata and image proxy requests send the target URL to `mynote.overtrees.workers.dev`; that Worker's implementation is not in this repository, so its logging, forwarding, and retention policies cannot be confirmed from here.
-- This version offers no cloud backup: notes only move between your device and ZIP files you export yourself; nothing is uploaded to any account.
-- Your custom avatar is stored locally (and included in ZIP backups); the browser itself also sends necessary requests to the weather service and the Worker.
 
 ---
 
