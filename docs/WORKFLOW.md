@@ -303,7 +303,7 @@ docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_
 1. `cargo test --workspace` — 含 core 回归与 ffi 契约测试
 2. 重建 iOS FFI 静态库（`cargo build -p moment-ffi --target aarch64-apple-ios`）
 3. `build-app2.sh` 构建 ipa
-4. `verify_ios.sh` 分组断言（现行十五组）
+4. `verify_ios.sh` 分组断言（分组编号顺延已逾 [213]，组数以脚本实跑为准）
 
 ### 4.2 verify_ios.sh 分组速览
 
@@ -319,6 +319,7 @@ docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_
 | [8] | 图标 / 开屏资源（Assets.car 路线） |
 | [9] | 五语包完整性（与 Web 真源 md5 对账） |
 | [10]–[15] | 逐批修复的防回归断言（一批一组，只增不减） |
+| [16] 起 | 同上顺延（现行编号已逾 [213]，逐组守什么以脚本内组题为准） |
 
 新一批落码若动了既有机制的前提，同步给对应组补断言；
 新机制自带新组（编号顺延）。
@@ -466,8 +467,8 @@ U1 批）。
 - **开发规范六条**（改前通读 / 行为等价且实现更优 /
   根治不打补丁 / 拒绝上帝文件、按作用独立成文件 /
   复用优先、尾巴查无消费方再删 / 结论即时沉淀到文档）：
-  工作区 `~/AGENTS.md`「开发规范与红线」节 + 仓库
-  `DEVELOPMENT.md`。
+  全文在仓库 `DEVELOPMENT.md` 第一章（条 1、11–14、16）
+  与第〇章红线总册（R01–R06），不依赖仓外文件。
 - **行为等价优先于形态 1:1**：Web 的做法若是平台妥协
   （如文字大小分级），原生有系统能力就走系统能力
   （如 Dynamic Type、系统 Toggle），不抄妥协形态。

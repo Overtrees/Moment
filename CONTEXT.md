@@ -48,9 +48,9 @@
 ## 构建 / 验证 / 部署（一行版）
 
 - 构建：`bash rust/apps/web/build.sh`（生产恒带 `MOMENT_SQLITE=1`、build.sh 默认即 1；`=0` 仅本地调试、产物禁部署）
-- 静态门：`bash scripts/verify_rustweb.sh`（38 节）
+- 静态门：`bash scripts/verify_rustweb.sh`（节数以脚本实跑为准）
 - 单元：`cargo test`（workspace）
-- 浏览器全量：`bash tests/run_all_tests.sh`（在 Simular Box 跑，见测试分工）
+- 浏览器全量：`bash tests/run_all_tests.sh`（默认在 tree 机器跑，见测试分工）
 - 部署：Pages API 部署器出归档，`verify_live` 核对 LIVE == ARCHIVE 为准；
   天气双 key 每次部署都要重新注入 staging（见开发规范第四节）
 - 推送：见 `PUSH.md`（一次性令牌、逐批推、不攒批）
