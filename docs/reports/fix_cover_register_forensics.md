@@ -50,14 +50,14 @@
 
 | 链点 | 记行键 | 落点文件 | DC181 登记模块 | 普查锁 |
 |---|---|---|---|---|
-| 源变更（落盘） | `MEMO persist coverchg id= <old>-><new>` | MomentLibrary.swift（persist 成功尾、仅封面源真变时） | library（本线新增登记） | FR211 chain_source_anchor + DC181 |
-| 呈报（对账呈报源集） | `APP home rowsync covers=<源键集> n=<n>` | MomentHome.swift（syncRowRegistry、呈报调用后） | home（本线新增登记） | FR211 chain_presented_anchor + DC181；CF202 homepin_drive 兼锁呈报调用在位 |
-| 行派生（行封面源） | `APP home rowcover memo=<id> <old>-><new>` | MomentHome.swift（HomeCardRowView.trackCover、派生与行本体同出处） | home（本线新增登记） | FR211 chain_row_anchor + DC181 |
+| 源变更（落盘） | `MEMO persist coverchg id= <old>-><new>` | MomentLibrary.swift（persist 成功尾、仅封面源真变时） | library（本线新增登记） | FR212 chain_source_anchor + DC181 |
+| 呈报（对账呈报源集） | `APP home rowsync covers=<源键集> n=<n>` | MomentHome.swift（syncRowRegistry、呈报调用后） | home（本线新增登记） | FR212 chain_presented_anchor + DC181；CF202 homepin_drive 兼锁呈报调用在位 |
+| 行派生（行封面源） | `APP home rowcover memo=<id> <old>-><new>` | MomentHome.swift（HomeCardRowView.trackCover、派生与行本体同出处） | home（本线新增登记） | FR212 chain_row_anchor + DC181 |
 | 驻留呈报（pin 集） | `IMG homepin set n=<n>`（集变才记，既有） | MomentMediaDecode.swift | media（既有） | CF202 homepin_def/dc181_anchor |
-| 登记 | `UITEST face image.item register instance=cover:<fid>`（既有） | MomentImageViews.swift（ItemImageView.registerFace） | media（本线新增登记） | FR211 chain_register_anchor + DC181 |
-| 解码 | `IMG disk hit <key>` / `IMG load ok`（既有） | MomentMediaDecode.swift | media（既有） | FR211 chain_decode_present_anchor + DC181 |
-| 呈现 | `IMG present <key> via=<pin/cache/disk>`（既有） | MomentMediaDecode.swift | media（既有） | FR211 chain_decode_present_anchor + DC181 |
-| 注销 | `UITEST face image.item unregister instance=cover:<fid>`（既有） | MomentImageViews.swift（unregisterFace） | media（本线新增登记） | FR211 chain_register_anchor + DC181 |
+| 登记 | `UITEST face image.item register instance=cover:<fid>`（既有） | MomentImageViews.swift（ItemImageView.registerFace） | media（本线新增登记） | FR212 chain_register_anchor + DC181 |
+| 解码 | `IMG disk hit <key>` / `IMG load ok`（既有） | MomentMediaDecode.swift | media（既有） | FR212 chain_decode_present_anchor + DC181 |
+| 呈现 | `IMG present <key> via=<pin/cache/disk>`（既有） | MomentMediaDecode.swift | media（既有） | FR212 chain_decode_present_anchor + DC181 |
+| 注销 | `UITEST face image.item unregister instance=cover:<fid>`（既有） | MomentImageViews.swift（unregisterFace） | media（本线新增登记） | FR212 chain_register_anchor + DC181 |
 
 补注（取证轮定案，§五.3）：源变更点的担纲分路——编辑器原地改块（replaceImage）因编辑器与库共享 BlockState 实例，persist 比较时旧值已同新值，coverchg 不记行，该路源变更以 `EDIT card replace image` 行（MomentEditorModel）+ rowcover 为账；coverchg 担纲非编辑路 persist 与数组层变更（删块/增块/导入）。链路每一格仍有记行可读，断点判读口径不变。
 

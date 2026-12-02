@@ -334,7 +334,16 @@ enum OrphanSweep {
     static func runAtLaunch(
         library: Library, ffi lib: MomentLibrary
     ) {
-        guard library.isDbOpen, !inFlight else { return }
+        guard library.isDbOpen, !inFlight else {
+            // 未跑决策行（audit_diag_decision_
+            // coverage）：清扫不跑时须能读出是
+            // 库未开还是已有在飞趟，不留静默。
+            DiagLog.shared.log(.info,
+                "ATTACH sweep notrun"
+                + " dbopen=\(library.isDbOpen ? 1 : 0)"
+                + " inflight=\(inFlight ? 1 : 0)")
+            return
+        }
         inFlight = true
         DispatchQueue.global(qos: .utility).async {
             let line: String

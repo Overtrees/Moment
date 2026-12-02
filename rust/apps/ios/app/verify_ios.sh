@@ -26624,13 +26624,232 @@ if [ "$CV210CODE" = 0 ]; then
 else
   bad "CV210 内容变更收敛全类锁漂移（见上 CV210 行）"
 fi
+echo "[211] 诊断决策层覆盖锁（audit_diag_decision_coverage，用户 2026-12-01 红线第 8 条：诊断全覆盖 + MCP 检测——DC181 只验「记行有无」的判绿口径作废：封面登记链记行齐全、普查判绿，而「为什么这次不登记」零记行，装机三轮靠猜。本组为 DC181 后继锁，验收标准改判双维：① 决策层可解释——每非豁免模块须在 DiagCoverage.decision 登记「跳过/弃置/不收敛」决策记行锚且实存于本模块 Diag 字面量（decision 为空则 decisionNote 必填、写明判读归属）；② 桥侧可达——每模块 mcp 声明逐 token 验真：diag:<前缀> 须有实存 Diag 字面量以其开首、scenario:<id> 须在桥场景/UITest 场景注册表实存、tool:<名> 须在桥工具分发表实存、surface:<id> 须在注册面实存。本线补齐的决策行：WEATHER discard（世代弃置 present/cache 四点）/WEATHER cache discard（版本/语言）/WEATHER citysrc geoapi miss/ATTACH sweep notrun/SEED gate/HOME derive frozen/STATUSBAR settle stop/BGAPPLY stale drop，逐行已登记 DC181 锚与本组 decision。负对照（本线实测，见报告）：decision 锚改名或删码侧记行 → DD211/DC181 恰红一；mcp 场景 token 改不存在 id → 恰红一；decision 清空且无 note → 恰红一）"
+# DD211 普查本体（python）：清单 decision/mcp
+# 解析 × 源码真值（模块 Diag 字面量 / 全域
+# Diag 字面量 / 场景注册表 / 工具分发表 /
+# 注册面表）双向对账。
+DD211OUT=$(python3 - "$DCOV" <<'PYEOF'
+import glob, os, re, sys
+import string as _string
+problems = []
 
-echo "[211] 封面收敛链取证与诊断覆盖锁（fix_cover_register_forensics，用户 2026-12-01 22:28 升级直令：不行就重构 + 加诊断覆盖、不要猜不要打补丁）：第 6 步三版同红而 [210] 静态锁全绿——分叉根因之一是封面链中段（persist 封面源变更 → 对账呈报源集 → 行封面源派生）在 Diag 里无账，断点只能靠静态读码猜。本组锁两件：(1) 封面全链诊断覆盖——源变更（MEMO persist coverchg）→ 呈报（APP home rowsync）→ 行派生（APP home rowcover）→ 登记/注销（UITEST face image.item register/unregister）→ 解码/呈现（IMG disk hit / IMG present）逐点记行字面实存且全部登记 DC181 覆盖清单（home/library/media 三模块 anchors），今后此链任何一格不收敛 Diag 直接读出断点；(2) 场景运行时形态——media_content_convergence 改 collect-all（首步 setup 外全步 continueOnFailure、单步失败只记不断）+ coverStep 内运行时登记断言（register_present：注册表条目在位独立于 tone 判读），静态锁绿/真机红的分叉在场景内自证。根治码（断点经真机 Diag 实证后落笔、重构判定门见报告）随其机制在本组扩锁"
-# FR211 机制锁（负对照见报告：摘任一记行字面/
+def read_string(text, i):
+    if text.startswith('"""', i):
+        j = text.find('"""', i + 3)
+        if j < 0: j = len(text)
+        return text[i + 3:j], min(j + 3, len(text))
+    j = i + 1; buf = []
+    while j < len(text):
+        c = text[j]
+        if c == "\\":
+            if j + 1 < len(text) and text[j + 1] == "(":
+                depth = 1; j += 2
+                while j < len(text) and depth > 0:
+                    if text[j] == '"':
+                        _, j = read_string(text, j); continue
+                    if text[j] == "(": depth += 1
+                    elif text[j] == ")": depth -= 1
+                    j += 1
+                buf.append("\x00"); continue
+            buf.append(text[j + 1] if j + 1 < len(text) else "")
+            j += 2; continue
+        if c == '"':
+            return "".join(buf), j + 1
+        buf.append(c); j += 1
+    return "".join(buf), j
+
+def literals(text):
+    out = []; i = 0; n = len(text)
+    while i < n:
+        c = text[i]
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            j = text.find("\n", i); i = n if j < 0 else j; continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            j = text.find("*/", i + 2)
+            if j < 0: break
+            i = j + 2; continue
+        if c == '"':
+            lit, ni = read_string(text, i)
+            out.append(lit); i = ni; continue
+        i += 1
+    return out
+
+def paired(text, open_idx, oc, cc):
+    depth = 0; i = open_idx
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            _, i = read_string(text, i); continue
+        if c == oc: depth += 1
+        elif c == cc:
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    return len(text)
+
+def call_spans(text, pat):
+    return [(m.start(), paired(text, m.end() - 1, "(", ")"))
+            for m in re.finditer(pat, text)]
+
+cov = open(sys.argv[1], encoding="utf-8").read()
+entries = []
+for m in re.finditer(r"DiagCoverageEntry\(", cov):
+    en = paired(cov, m.end() - 1, "(", ")")
+    seg = cov[m.start():en + 1]
+    e = {}
+    def field_str(name, seg=seg):
+        mm = re.search(name + r":\s*", seg)
+        if not mm: return ""
+        q = seg.find('"', mm.end())
+        if q < 0: return ""
+        val, _ = read_string(seg, q)
+        return val
+    def field_arr(name, seg=seg):
+        mm = re.search(name + r":\s*\[", seg)
+        if not mm: return []
+        br = seg.find("[", mm.start())
+        en2 = paired(seg, br, "[", "]")
+        return literals(seg[br:en2 + 1])
+    e["module"] = field_str("module")
+    e["files"] = field_arr("files")
+    e["exempt"] = field_str("exempt")
+    e["decision"] = field_arr("decision")
+    e["decisionNote"] = field_str("decisionNote")
+    # mcp 允许 Swift 形态的相邻字面量 + 拼接：
+    # 连读全部段（单字面量解析会只得首段）。
+    mm = re.search(r"mcp:\s*", seg)
+    mcp_val = ""
+    if mm:
+        i = mm.end()
+        while True:
+            q = seg.find('"', i)
+            if q < 0: break
+            v, ni = read_string(seg, q)
+            mcp_val += v
+            j = ni
+            while j < len(seg) and seg[j] in " \t\n": j += 1
+            if j < len(seg) and seg[j] == "+":
+                i = j + 1; continue
+            break
+    e["mcp"] = mcp_val
+    entries.append(e)
+if not entries:
+    problems.append("manifest empty/unparseable")
+
+texts = {}
+for p in sorted(glob.glob("*.swift")):
+    texts[os.path.basename(p)] = open(p, encoding="utf-8").read()
+
+def module_literals(files):
+    lits = []
+    for f in files:
+        text = texts.get(f, "")
+        for a, b in call_spans(
+                text,
+                r"DiagLog\.shared\.(?:log|logOnce|logErrorOnce)\("):
+            lits.extend(literals(text[a:b + 1]))
+    return lits
+
+all_lits = module_literals(sorted(texts.keys()))
+
+def anchor_hit(lits, a):
+    for L in lits:
+        if not L.startswith(a):
+            continue
+        if len(L) == len(a):
+            return True
+        if not (a[-1].isascii() and a[-1].isalpha()):
+            return True
+        if L[len(a)] not in _string.ascii_letters:
+            return True
+    return False
+
+# 场景注册表：桥场景 id + UITest 场景 name
+scenario_ids = set()
+bs = texts.get("MomentBridgeScenarios.swift", "")
+scenario_ids |= set(re.findall(r'id:\s*"([^"]+)"', bs))
+bt = texts.get("MomentBridgeUITest.swift", "")
+scenario_ids |= set(re.findall(r'name:\s*"([a-z0-9_]+)"', bt))
+# 桥工具分发表
+tool_names = set(re.findall(
+    r'case\s+"([a-z_]+)"',
+    texts.get("MomentBridgeTools.swift", "")))
+# 注册面 id 集
+surface_ids = set()
+for fname, text in texts.items():
+    for m in re.finditer(r"UITestSurfaceEntry\(", text):
+        en = paired(text, m.end() - 1, "(", ")")
+        seg = text[m.start():en + 1]
+        idm = re.search(r'id:\s*"', seg)
+        if idm:
+            sid, _ = read_string(seg, seg.find('"', idm.start()))
+            surface_ids.add(sid)
+
+for e in entries:
+    mod = e["module"]
+    if e["exempt"]:
+        continue
+    lits = module_literals(e["files"])
+    if e["decision"]:
+        for a in e["decision"]:
+            if not anchor_hit(lits, a):
+                problems.append(
+                    f"{mod}: decision anchor missing {a!r}")
+    elif not e["decisionNote"]:
+        problems.append(
+            f"{mod}: decision empty and no decisionNote")
+    if not e["mcp"]:
+        problems.append(f"{mod}: mcp empty")
+        continue
+    for tok in e["mcp"].split(";"):
+        tok = tok.strip()
+        if not tok:
+            continue
+        if ":" not in tok:
+            problems.append(f"{mod}: bad mcp token {tok!r}")
+            continue
+        kind, val = tok.split(":", 1)
+        val = val.strip()
+        if kind == "diag":
+            if not any(L.startswith(val) for L in all_lits):
+                problems.append(
+                    f"{mod}: mcp diag prefix not found {val!r}")
+        elif kind == "scenario":
+            if val not in scenario_ids:
+                problems.append(
+                    f"{mod}: mcp scenario not registered {val!r}")
+        elif kind == "tool":
+            if val not in tool_names:
+                problems.append(
+                    f"{mod}: mcp tool not found {val!r}")
+        elif kind == "surface":
+            if val not in surface_ids:
+                problems.append(
+                    f"{mod}: mcp surface not registered {val!r}")
+        else:
+            problems.append(
+                f"{mod}: mcp unknown kind {kind!r}")
+
+if problems:
+    for p in problems:
+        print("DD211 " + p)
+    sys.exit(1)
+print("DD211 OK")
+PYEOF
+)
+if [ "$DD211OUT" = "DD211 OK" ]; then
+  ok "DD211 诊断决策层覆盖全过（21 非豁免模块 × 决策锚实存/判读归属 + MCP 路径逐 token 验真）"
+else
+  bad "DD211 诊断决策层覆盖漂移：$DD211OUT"
+fi
+
+echo "[212] 封面收敛链取证与诊断覆盖锁（fix_cover_register_forensics，用户 2026-12-01 22:28 升级直令：不行就重构 + 加诊断覆盖、不要猜不要打补丁；组号沿革：本组初版 [211] FR211，与 audit/diag-decision-coverage 线 DD211 撞号，组版合流时按既定口径顺延 [212] 改号 FR212）：第 6 步三版同红而 [210] 静态锁全绿——分叉根因之一是封面链中段（persist 封面源变更 → 对账呈报源集 → 行封面源派生）在 Diag 里无账，断点只能靠静态读码猜。本组锁三件：(1) 封面全链诊断覆盖——源变更（MEMO persist coverchg）→ 呈报（APP home rowsync）→ 行派生（APP home rowcover）→ 登记/注销（UITEST face image.item register/unregister）→ 解码/呈现（IMG disk hit / IMG present）逐点记行字面实存且全部登记 DC181 覆盖清单（home/library/media 三模块 anchors），今后此链任何一格不收敛 Diag 直接读出断点；(2) 场景运行时形态——media_content_convergence 改 collect-all（首步 setup 外全步 continueOnFailure、单步失败只记不断）+ coverStep 内运行时登记断言（register_present：注册表条目在位独立于 tone 判读），静态锁绿/真机红的分叉在场景内自证；(3) 定案修法机制锁（0.9.101 取证定案，报告 §五：断点在已挂载封面面原地源跟随）——两封面调用点派生提出 GeometryReader 且源键作面子树身份 .id()（face_derivation_hoisted/face_identity_keying，摘 .id 或派生回落 GeometryReader 内恰红）"
+# FR212 机制锁（负对照见报告：摘任一记行字面/
 # 摘任一覆盖登记/场景退回中断形态/摘运行时登记
 # 断言 → 对应锁恰红）：
-FR211OUT=$(python3 - "$HOMEF" "$LIBRARY" "$UITEST" "$DCOV" <<'PYEOF'
-import sys
+FR212OUT=$(python3 - "$HOMEF" "$LIBRARY" "$UITEST" "$DCOV" <<'PYEOF'
+import re, sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
 uitest = open(sys.argv[3]).read()
@@ -26641,7 +26860,7 @@ md = open("MomentMediaDecode.swift",
           encoding="utf-8").read()
 bad = []
 def chk(name, cond, detail=""):
-    print(("FR211 OK " if cond else "FR211 FAIL ")
+    print(("FR212 OK " if cond else "FR212 FAIL ")
           + name + (" " + detail if detail else ""))
     if not cond:
         bad.append(name)
@@ -26685,21 +26904,27 @@ chk("runtime_register_assertion",
     "_register_present" in cover
     and ".entry(" in cover
     and "cover:" in cover)
-print("FR211 BAD " + ",".join(bad) if bad
-      else "FR211 ALL OK")
+flat = re.sub(r"\s+", " ", homef)
+chk("face_derivation_hoisted",
+    flat.count(".cover(for: memo, library: library)")
+    >= 2)
+chk("face_identity_keying",
+    flat.count('.id(pair.0 ?? pair.1 ?? "-")') == 2)
+print("FR212 BAD " + ",".join(bad) if bad
+      else "FR212 ALL OK")
 sys.exit(1 if bad else 0)
 PYEOF
 )
-FR211CODE=$?
-printf '%s\n' "$FR211OUT"
-if [ "$FR211CODE" = 0 ]; then
-  ok "FR211 封面全链诊断覆盖 + 场景 collect-all/运行时登记断言全过"
+FR212CODE=$?
+printf '%s\n' "$FR212OUT"
+if [ "$FR212CODE" = 0 ]; then
+  ok "FR212 封面全链诊断覆盖 + 场景 collect-all/运行时登记断言 + 面身份机制全过"
 else
-  bad "FR211 封面收敛链取证与诊断覆盖锁漂移（见上 FR211 行）"
+  bad "FR212 封面收敛链取证与诊断覆盖锁漂移（见上 FR212 行）"
 fi
 
 echo
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212])"; else echo "FAIL"; exit 1; fi

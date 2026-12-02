@@ -366,7 +366,7 @@ final class StatusBarEngine {
         }
         let now = CFAbsoluteTimeGetCurrent()
         if now > settleDeadline {
-            stopSettle()
+            stopSettle(reason: "budget")
             return
         }
         if now - settleLastAt
@@ -386,10 +386,19 @@ final class StatusBarEngine {
             settlePrevRaw = nil
             settleStable = 0
         }
-        if settleStable >= 2 { stopSettle() }
+        if settleStable >= 2 { stopSettle(reason: "stable") }
     }
 
-    private func stopSettle() {
+    private func stopSettle(reason: String? = nil) {
+        // 收敛停链决策行（audit_diag_decision_
+        // coverage）：预算耗尽与真收敛此前同为
+        // 静默停链，「带色为何没跟上」无从分
+        // 辨——停因落账（未武装的空转不记）。
+        if let reason, settleArmed {
+            DiagLog.shared.log(.info,
+                "STATUSBAR settle stop"
+                + " reason=\(reason)")
+        }
         settleArmed = false
         settleAppearance = false
         settlePrevRaw = nil

@@ -1490,6 +1490,11 @@ struct ListView: View {
         /// lastDerivedSig 同盒同例，纯存储、
         /// 写不触发重演算）。
         var lastRows: [HomeListRow] = []
+        /// 冻结记行去重（audit_diag_decision_
+        /// coverage）：每段在飞期只落一行
+        /// HOME derive frozen，非冻结派生
+        /// 收口时复位。
+        var frozeLogged = false
     }
     @StateObject private var presentMarkStore =
         PresentMarkStore()
@@ -1781,6 +1786,11 @@ struct ListView: View {
         // 闪）。从未归组过（key 为 nil）不冻结、
         // 照常首算。
         if nav.editorFlight, groupsCache.key != nil {
+            if !presentMarkStore.frozeLogged {
+                presentMarkStore.frozeLogged = true
+                DiagLog.shared.log(.info,
+                    "HOME derive frozen src=flight")
+            }
             return groupsCache.value
         }
         let key = GroupsKey(
@@ -2596,6 +2606,11 @@ struct ListView: View {
         // 变更一趟收齐。
         if nav.editorFlight,
            !presentMarkStore.lastRows.isEmpty {
+            if !presentMarkStore.frozeLogged {
+                presentMarkStore.frozeLogged = true
+                DiagLog.shared.log(.info,
+                    "HOME derive frozen src=flight")
+            }
             return presentMarkStore.lastRows
         }
         let rows = HomeRows.listRows(
@@ -2610,6 +2625,7 @@ struct ListView: View {
                 showEmpty: visibleMemos.isEmpty
                     && library.didLoad))
         presentMarkStore.lastRows = rows
+        presentMarkStore.frozeLogged = false
         // 呈现段分段打点 P1（fix_delete_crash_
         // 0981）：行阵签名真变的第一趟派生记耐
         // 久行——本行在盘即证「派生已完成、List
