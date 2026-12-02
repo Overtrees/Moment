@@ -93,14 +93,21 @@ cat MomentEditorModel.swift \
 # 块行族/主视图/页眉/浮层 extension——跨段取段锚
 # 〈BlockRow→EditorView、ImgText 段尾 CardEdit-
 # Sheets〉按旧序成立；视图面断言取材面，同上）。
+# 分道E二次拆分：主视图后接 Panels/Content 两
+# extension 分册（旧单文件声明序）。
 EVIEWALL=$(mktemp /tmp/moment_eview_family.XXXXXX)
 cat MomentEditorBlockRow.swift \
   MomentEditorView.swift \
+  MomentEditorViewPanels.swift \
+  MomentEditorViewContent.swift \
   MomentEditorHeader.swift \
   MomentEditorMenus.swift > "$EVIEWALL"
 
 # 库族合读面（第二轮拆分：六件 extension 分片，拼接序 = 旧单文件声明序
 # 核心/Load/Deletion/Persist/Backup/Links；原以 "$LIBRARY" 直读核心的断言面统一改读本面）。
+# 分道E二次拆分：核心再拆 Types/Seed——拼接序按旧单文件序改判
+# Types（旧 12–408）/核心（旧 410–1284）/Seed（旧 1285–1642）
+# 在前、五件 extension 分片随后（相对序不变），件数 6→8。
 # 访问级放宽改判（库道收口）：reload/launchDone/armWatchdog/cancelWatchdog/
 # reloadStaged/memosVersion 随 extension 分册由 private 放宽 internal，
 # 各组段锚与字面已随放宽形态改判（R13-6/R13-14/T15-1/R19-4/SR75-2/
@@ -111,7 +118,12 @@ cat MomentEditorBlockRow.swift \
 # 克隆遍 primary 曾误指 MomentPersistedLedger（两行式），已改回各
 # 自文件同行式 primary 并摘本遍尾行自家件（DT46-6 集合对账复绿）。
 LIBALL=$(mktemp /tmp/moment_library_family.XXXXXX)
-cat MomentLibrary.swift MomentLibraryLoad.swift MomentLibraryDeletion.swift MomentLibraryPersist.swift MomentLibraryBackup.swift MomentLibraryLinks.swift > "$LIBALL"
+cat MomentLibraryTypes.swift MomentLibrary.swift MomentLibrarySeed.swift MomentLibraryLoad.swift MomentLibraryDeletion.swift MomentLibraryPersist.swift MomentLibraryBackup.swift MomentLibraryLinks.swift > "$LIBALL"
+# 块视图族合读面（第二轮拆分·分道E二次拆分：三件，拼接序 = 旧
+# 单文件声明序 余部/CardBlockView/分享附件族；原以 BVIEWS 直读
+# 单文件的断言面统一改读本面）。
+BVIEWSALL=$(mktemp /tmp/moment_blockviews_family.XXXXXX)
+cat MomentBlockViews.swift MomentCardBlockView.swift MomentAttachmentBlocks.swift > "$BVIEWSALL"
 # 首页族合读面（第二轮拆分：六件，拼接序 = 旧单文件声明序
 # 派生/头像/滚动/ListView 主体/ListView 行扩展/ListView 网格扩展；
 # 原以 "$HOMEALL" 直读单文件的断言面统一改读本面）。
@@ -614,7 +626,7 @@ fi
 # MomentBlockViews.swift，计数改判 $CODE 派生面 +
 # $BVIEWS 合计恒 2（两源行皆代码行、原样计数等
 # 价；锁内容不变）。
-n_g366=$(( $(echo "$CODE" | grep -c 'frame(height: 366)') + $(grep -c 'frame(height: 366)' "$BVIEWS") ))
+n_g366=$(( $(echo "$CODE" | grep -c 'frame(height: 366)') + $(grep -c 'frame(height: 366)' "$BVIEWSALL") ))
 if [ "$n_g366" = 2 ]; then
   ok "gallery 图瓦/空瓦同高 366"
 else
@@ -3216,7 +3228,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$LIBALL" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 132 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -4448,7 +4460,7 @@ fi
 # 余族迁 MomentBlockViews.swift 且居文件尾，
 # IT 改自 $BVIEWS 抽至文件尾（段内容不变；
 # [23] 的 IT 同步同式）。
-IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWS")
+IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
 # 段尾锚沿革（拆分 B3）：视频族迁出后
 # CardBlockView 后即 ShareState，本组与
 # K22/S23-4/PD72-5/GA77-4 的 CardBlockView
@@ -4458,11 +4470,11 @@ IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWS")
 # CB 改指 $BVIEWS（两锚同文件、段内容不变）；
 # 本组写死半径零残留腿同扩 $BVIEWS（锁内容
 # 不变）。
-CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWS")
+CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 if [ "$(echo "$IT" | grep -c 'contentCard(radius: Radius.cardS)')" -ge 2 ] \
    && [ "$(echo "$CB" | grep -c 'contentCard(radius: Radius.cardL)')" -ge 4 ] \
    && echo "$CB" | grep -q 'contentCard(radius: Radius.pill)' \
-   && ! grep -qE 'contentCard\(radius: (22|32|999)\)' "$SRC" "$BVIEWS"; then
+   && ! grep -qE 'contentCard\(radius: (22|32|999)\)' "$SRC" "$BVIEWSALL"; then
   ok "R21-5 图文/链接/音乐卡面全走 Radius 令牌"
 else
   bad "R21-5 卡面仍有写死半径"
@@ -4470,7 +4482,7 @@ fi
 # R21-6 图片裁切与所在面同源：gallery/图片/视频/
 # 附件图/MD 图裁切半径全走令牌，各段写死 22/32/10
 # 零残留。
-GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWS")
+GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
 # IB 尾锚沿革：拆分 B13 后 EditorHeaderView
 # 随编辑器视图族迁 $EVIEW，IB（ImageBlock-
 # View 段，留 $SRC）尾锚改判其后继声明
@@ -4493,7 +4505,7 @@ if echo "$GB" | grep -q 'LiftFrame(faceRadius: Radius.cardS)' \
    && ! echo "$GB" | grep -q 'cornerRadius: 22' \
    && echo "$IB" | grep -q 'LiftFrame(faceRadius: Radius.cardS)' \
    && ! echo "$VB" | grep -q 'cornerRadius: 22' \
-   && has 'cornerRadius: Radius.cardL))' "$BVIEWS" \
+   && has 'cornerRadius: Radius.cardL))' "$BVIEWSALL" \
    && has 'cornerRadius: Radius.mdImage' "$MDVIEWS"; then
   ok "R21-6 图裁切半径与面同源（gallery/图片/视频/附件/MD）"
 else
@@ -4549,7 +4561,7 @@ fi
 # quote/block 与 cardS/cardL 两 has 腿改指
 # $EVIEW、contentCard 写死负腿同扩两文件，
 # 锁内容不变。）
-AR=$(awk '/^struct AttachmentRow/,/^struct AttachmentBlockView/' "$BVIEWS")
+AR=$(awk '/^struct AttachmentRow/,/^struct AttachmentBlockView/' "$BVIEWSALL")
 if has '? Radius.quote : Radius.block' "$EVIEWALL" \
    && has '? Radius.cardS : Radius.cardL' "$EVIEWALL" \
    && has 'static func attachmentFile(wide: Bool)' "$TOKENS" \
@@ -4566,7 +4578,7 @@ else
 fi
 
 echo "[22] 修复批 K（音乐卡与图片线 F1–F11，定案 impl_batch_k.md）"
-CBK=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWS")
+CBK=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
 # K22-1 F1 销账（J1 已修、本批复核）：附件判图单
 # 一口径 attIsImage（清单 MIME 优先 + 扩展集含
 # svg/avif），旧本地扩展名表 imageExts 零残留。
@@ -4606,12 +4618,12 @@ fi
 # 三腿改指 $BVIEWS、旧实现零残留腿同扩
 # $BVIEWS；completionWithItemsHandler 本体在
 # ShareSheet（留 $SRC）不动。锁内容不变。）
-if has 'func shareAttachmentFile(library: Library,' "$BVIEWS" \
-   && grep -qF 'ATT open \(fid) -> missing' "$BVIEWS" \
+if has 'func shareAttachmentFile(library: Library,' "$BVIEWSALL" \
+   && grep -qF 'ATT open \(fid) -> missing' "$BVIEWSALL" \
    && has 'completionWithItemsHandler' "$SRC" \
-   && has 'var shareCompletion' "$BVIEWS" \
-   && ! grep -q 'private func share(fid:' "$SRC" "$BVIEWS" \
-   && ! grep -q 'private func shareAttachment(fid:' "$SRC" "$BVIEWS"; then
+   && has 'var shareCompletion' "$BVIEWSALL" \
+   && ! grep -q 'private func share(fid:' "$SRC" "$BVIEWSALL" \
+   && ! grep -q 'private func shareAttachment(fid:' "$SRC" "$BVIEWSALL"; then
   ok "K22-4 F4 附件分享单一实现 + ATT 结局打点"
 else
   bad "K22-4 F4 附件分享仍有旧实现或打点缺失"
@@ -4633,8 +4645,8 @@ if echo "$CBK" | grep -q 'case .inputPill' \
    && echo "$CBK" | grep -q 'inputPill' \
    && echo "$CBK" | grep -q 'emptyPill' \
    && has 'i.status == "input"' "$KIND" \
-   && has 'media.music_paste_hint' "$BVIEWS" \
-   && has 'media.music_click_hint' "$BVIEWS"; then
+   && has 'media.music_paste_hint' "$BVIEWSALL" \
+   && has 'media.music_click_hint' "$BVIEWSALL"; then
   ok "K22-5 F7 音乐 input/空态胶囊呈现（面型派生驱动、不再整块隐形）"
 else
   bad "K22-5 F7 音乐 input/空态仍无呈现"
@@ -4648,7 +4660,7 @@ fi
 # K22-7 旧字面量零残留腿同扩 $BVIEWS。锁
 # 内容不变。）
 if [ "$(echo "$CBK" | grep -c 'onTapGesture { openCard() }')" -ge 4 ] \
-   && has 'media.retry' "$BVIEWS" \
+   && has 'media.retry' "$BVIEWSALL" \
    && ! echo "$CBK" | grep -q 'Text("重试")'; then
   ok "K22-6 F8 error 卡 URL 可点 + 重试钮语言键"
 else
@@ -4656,8 +4668,8 @@ else
 fi
 # K22-7 F9：兜底胶囊 URL 常显 + error 注记走语
 # 言键，旧「预览不可用」替换式字面量零残留。
-if has 'media.preview_unavailable' "$BVIEWS" \
-   && ! grep -q '"预览不可用"' "$SRC" "$BVIEWS"; then
+if has 'media.preview_unavailable' "$BVIEWSALL" \
+   && ! grep -q '"预览不可用"' "$SRC" "$BVIEWSALL"; then
   ok "K22-7 F9 兜底胶囊 URL 常显 + 注记语言键"
 else
   bad "K22-7 F9 兜底胶囊仍以注记替换 URL"
@@ -4810,9 +4822,9 @@ fi
 # 余族迁 MomentBlockViews.swift——IT 改自
 # $BVIEWS 抽至文件尾、CB/GB 改指 $BVIEWS
 # （段内容不变，同 [21] 沿革）。
-IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWS")
-CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWS")
-GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWS")
+IT=$(sed -n '/^struct ImgTextBlockView/,$p' "$BVIEWSALL")
+CB=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
+GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
 if has 'struct CornerRect: Shape' "$TOKENS" \
    && [ "$(echo "$IT" | grep -c 'CornerRect(')" -ge 3 ] \
    && [ "$(echo "$CB" | grep -c 'CornerRect(')" -ge 2 ] \
@@ -7196,7 +7208,7 @@ fi
 # 再沿革：fix_home_scroll_perf 后 pill 一
 # 消费（搜索触发层）随页眉迁 $HHDR，计数
 # 改判六文件合计恒 15（同式）。
-if [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWS") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") ))" = 15 ] \
+if [ "$(( $(grep -cF 'glassControl(radius: Radius.pill)' "$SRC") + $(grep -cF 'glassControl(radius: Radius.pill)' "$BVIEWSALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$DIAGVIEW") + $(grep -cF 'glassControl(radius: Radius.pill)' "$SETALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$EVIEWALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HOMEALL") + $(grep -cF 'glassControl(radius: Radius.pill)' "$HHDR") ))" = 15 ] \
    && [ "$(grep -cF 'glassControl(radius: Radius.controlS)' "$HOMEALL")" = 4 ]; then
   ok "R31-3 glassControl 令牌计数锚（pill 15 / controlS 4）"
 else
@@ -7222,8 +7234,8 @@ fi
 # 数改判 $SRC+$BVIEWS 合计恒 7（同行算术
 # 和式）、裸数字入参零残留腿同扩 $BVIEWS
 # （锁内容不变）。
-if [ "$(( $(grep -c 'CornerRect(' "$SRC") + $(grep -c 'CornerRect(' "$BVIEWS") + $(grep -c 'CornerRect(' "$HOMEALL") ))" = 7 ] \
-   && ! grep -qE '(tl|tr|bl|br): [0-9]' "$SRC" "$BVIEWS" "$HOMEALL"; then
+if [ "$(( $(grep -c 'CornerRect(' "$SRC") + $(grep -c 'CornerRect(' "$BVIEWSALL") + $(grep -c 'CornerRect(' "$HOMEALL") ))" = 7 ] \
+   && ! grep -qE '(tl|tr|bl|br): [0-9]' "$SRC" "$BVIEWSALL" "$HOMEALL"; then
   ok "R31-5 CornerRect 7 处入参合法集（令牌/0）"
 else
   bad "R31-5 CornerRect 计数或入参漂移"
@@ -7269,8 +7281,8 @@ fi
 # 2 处随编辑器视图族迁 MomentEditorView
 # .swift，两计数改判含 $EVIEW 合计恒 9/8
 # （同式）。
-if [ "$(( $(grep -c 'Capsule()' "$SRC") + $(grep -c 'Capsule()' "$BVIEWS") + $(grep -c 'Capsule()' "$DIAG") + $(grep -c 'Capsule()' "$EVIEWALL") + $(grep -c 'Capsule()' "$HOMEALL") ))" = 9 ] \
-   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWS") + $(grep -c 'Circle()' "$SETALL") + $(grep -c 'Circle()' "$EVIEWALL") + $(grep -c 'Circle()' "$HOMEALL") ))" = 8 ]; then
+if [ "$(( $(grep -c 'Capsule()' "$SRC") + $(grep -c 'Capsule()' "$BVIEWSALL") + $(grep -c 'Capsule()' "$DIAG") + $(grep -c 'Capsule()' "$EVIEWALL") + $(grep -c 'Capsule()' "$HOMEALL") ))" = 9 ] \
+   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWSALL") + $(grep -c 'Circle()' "$SETALL") + $(grep -c 'Circle()' "$EVIEWALL") + $(grep -c 'Circle()' "$HOMEALL") ))" = 8 ]; then
   ok "R31-8 Capsule 9 / Circle 8 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
@@ -7299,7 +7311,7 @@ fi
 # $MDVIEWS+$EVIEW 合计恒 2（同式）。
 if [ "$(( $(grep -cF 'cornerRadius: 1.5' "$SRC") + $(grep -cF 'cornerRadius: 1.5' "$MDVIEWS") + $(grep -cF 'cornerRadius: 1.5' "$EVIEWALL") ))" = 2 ] \
    && [ "$(grep -cF 'cornerRadius: 4)' "$EVIEWALL")" = 1 ] \
-   && [ "$(( $(grep -cF 'cornerRadius: 6' "$SRC") + $(grep -cF 'cornerRadius: 6' "$BVIEWS") + $(grep -cF 'cornerRadius: 6' "$DIAG") + $(grep -cF 'cornerRadius: 6' "$EVIEWALL") ))" = 5 ] \
+   && [ "$(( $(grep -cF 'cornerRadius: 6' "$SRC") + $(grep -cF 'cornerRadius: 6' "$BVIEWSALL") + $(grep -cF 'cornerRadius: 6' "$DIAG") + $(grep -cF 'cornerRadius: 6' "$EVIEWALL") ))" = 5 ] \
    && [ "$(( $(grep -cF 'cornerRadius: 10' "$SRC") + $(grep -cF 'cornerRadius: 10' "$EVIEWALL") ))" = 3 ] \
    && [ "$(grep -cF 'cornerRadius: 14' "$EVIEWALL")" = 1 ] \
    && [ "$(( $(grep -cF 'cornerRadius: 18' "$SRC") + $(grep -cF 'cornerRadius: 18' "$EVIEWALL") ))" = 0 ]; then
@@ -7355,7 +7367,7 @@ else
 fi
 
 echo "[33] 媒体增强（Gallery 删/排序 + 视频插入，定案 impl_media_enhance.md / 审计 F-14/F-15）"
-GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWS")
+GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWSALL")
 # M33-1 删项：模型单点 applyGalleryRemove（摘引用
 # + 压栈 + 落盘 + Diag）在位，且 gallery 段内角标
 # 真接线（xmark 角标点按直调 remove）。
@@ -7377,7 +7389,7 @@ fi
 # 锁内容不变。）
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'func applyGalleryMove' "$EMODELALL" \
-   && has 'struct GalleryTileDropDelegate' "$BVIEWS" \
+   && has 'struct GalleryTileDropDelegate' "$BVIEWSALL" \
    && has 'galleryDragTileIndex' "$EMODELALL" \
    && echo "$GB" | grep -q 'onDrag'; then
   ok "M33-2 gallery 排序（applyGalleryMove + DropDelegate + onDrag）"
@@ -7708,7 +7720,7 @@ fi
 # dynFont 脱档，现 em 账基字与正文同档）、编辑列
 # 表标记框/嵌套缩进走 ScaledMetric（markerW /
 # indentOrdered 在位、旧定宽 18/20 零残留）。
-LB36=$(awk '/^struct ListBlockView/,/^struct GalleryBlockView/' "$BVIEWS")
+LB36=$(awk '/^struct ListBlockView/,/^struct GalleryBlockView/' "$BVIEWSALL")
 # 沿革：拆分 B8 后 MD 支（scaledBase 定义与
 # markerW 框）随 MdBlockView 迁 MomentMdViews
 # .swift——首腿改指 $MDVIEWS、markerW 框计数
@@ -7722,7 +7734,7 @@ LB36=$(awk '/^struct ListBlockView/,/^struct GalleryBlockView/' "$BVIEWS")
 # （编辑列表 1 随迁 $BVIEWS + MD 1，同行算
 # 术和式；锁内容不变）。
 if [ "$(grep -cF 'scaledBase * 1.125' "$MDVIEWS")" = 1 ] \
-   && [ "$(( $(grep -cF 'frame(width: markerW' "$SRC") + $(grep -cF 'frame(width: markerW' "$BVIEWS") + $(grep -cF 'frame(width: markerW' "$MDVIEWS") ))" = 2 ] \
+   && [ "$(( $(grep -cF 'frame(width: markerW' "$SRC") + $(grep -cF 'frame(width: markerW' "$BVIEWSALL") + $(grep -cF 'frame(width: markerW' "$MDVIEWS") ))" = 2 ] \
    && [ "$(grep -cF 'frame(width: 18,' "$SRC")" = 0 ] \
    && [ "$(echo "$LB36" | grep -cF 'frame(width: 20')" = 0 ] \
    && echo "$LB36" | grep -qF 'indentOrdered'; then
@@ -7784,8 +7796,8 @@ fi
 RS36=MomentRescue.swift
 if [ "$(grep -cF 'frame(width: 216' "$EVIEWALL")" = 2 ] \
    && [ "$(grep -cF 'frame(width: 246' "$EVIEWALL")" = 3 ] \
-   && [ "$(grep -cF 'frame(height: 188)' "$BVIEWS")" = 1 ] \
-   && [ "$(grep -cF 'frame(height: 366)' "$BVIEWS")" = 2 ] \
+   && [ "$(grep -cF 'frame(height: 188)' "$BVIEWSALL")" = 1 ] \
+   && [ "$(grep -cF 'frame(height: 366)' "$BVIEWSALL")" = 2 ] \
    && [ "$(grep -cF 'frame(width: 104' "$RS36")" = 1 ]; then
   ok "DT36-7 固定尺寸文字容器白名单计数守恒（5 类在册）"
 else
@@ -8310,7 +8322,7 @@ fi
 # 计仍 5 = 主文件 0 + $BVIEWS 1 + 面文件
 # 4；同行算术和式，锁内容不变）。
 if has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEALL" \
-   && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODELALL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWS") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
+   && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODELALL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWSALL") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
   ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
 else
   bad "SVG42-3 判图口径或图片页入口计数漂移"
@@ -9037,7 +9049,7 @@ fi
 # ——普查扩读 $MMVIEWS（尾加、want 1）、
 # $MDVIEWS 总量 7 → 6（逐名守恒不变：
 # want_sm 的 MdMathView 1 改自新文件计）。
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGV" "$MMVIEWS" <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWS" "$BVIEWSALL" "$ETEXT" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGV" "$MMVIEWS" <<'PYEOF'
 import re, sys
 want = {
     "ListView": 12, "ErrBadgeOverlay": 6,
@@ -9664,7 +9676,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 132 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 138 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -10204,8 +10216,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 132 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 132 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 138 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 138 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -10683,11 +10695,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 132 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 138 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 132 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 132 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 132 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 138 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 138 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 138 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -11367,13 +11379,13 @@ rm -rf "$IMG55D"
 # 沿革（拆分 B16）：图块双钩随 ImageBlock-
 # View 迁 $IMGV、ItemImageView 双钩改指
 # $IMGV，块钩计数改判四文件合计恒 3（同式）。
-if [ "$(( $(grep -c 'onChange(of: block.fileId)' "$SRC") + $(grep -c 'onChange(of: block.fileId)' "$BVIEWS") + $(grep -c 'onChange(of: block.fileId)' "$VIDEO") + $(grep -c 'onChange(of: block.fileId)' "$IMGV") ))" = 3 ] \
-   && [ "$(( $(grep -c 'onChange(of: block.imageURL)' "$SRC") + $(grep -c 'onChange(of: block.imageURL)' "$BVIEWS") + $(grep -c 'onChange(of: block.imageURL)' "$VIDEO") + $(grep -c 'onChange(of: block.imageURL)' "$IMGV") ))" = 3 ] \
+if [ "$(( $(grep -c 'onChange(of: block.fileId)' "$SRC") + $(grep -c 'onChange(of: block.fileId)' "$BVIEWSALL") + $(grep -c 'onChange(of: block.fileId)' "$VIDEO") + $(grep -c 'onChange(of: block.fileId)' "$IMGV") ))" = 3 ] \
+   && [ "$(( $(grep -c 'onChange(of: block.imageURL)' "$SRC") + $(grep -c 'onChange(of: block.imageURL)' "$BVIEWSALL") + $(grep -c 'onChange(of: block.imageURL)' "$VIDEO") + $(grep -c 'onChange(of: block.imageURL)' "$IMGV") ))" = 3 ] \
    && [ "$(grep -c 'onChange(of: fileId)' "$IMGV")" -ge 1 ] \
    && [ "$(grep -c 'onChange(of: urlString)' "$IMGV")" -ge 1 ]; then
   ok "IMG55-3 变化钩子（块三视图双钩 3+3、瓦面双钩在位）"
 else
-  bad "IMG55-3 变化钩子漂移（block.fileId=$(( $(grep -c 'onChange(of: block.fileId)' "$SRC") + $(grep -c 'onChange(of: block.fileId)' "$BVIEWS") + $(grep -c 'onChange(of: block.fileId)' "$VIDEO") )) block.imageURL=$(( $(grep -c 'onChange(of: block.imageURL)' "$SRC") + $(grep -c 'onChange(of: block.imageURL)' "$BVIEWS") + $(grep -c 'onChange(of: block.imageURL)' "$VIDEO") ))）"
+  bad "IMG55-3 变化钩子漂移（block.fileId=$(( $(grep -c 'onChange(of: block.fileId)' "$SRC") + $(grep -c 'onChange(of: block.fileId)' "$BVIEWSALL") + $(grep -c 'onChange(of: block.fileId)' "$VIDEO") )) block.imageURL=$(( $(grep -c 'onChange(of: block.imageURL)' "$SRC") + $(grep -c 'onChange(of: block.imageURL)' "$BVIEWSALL") + $(grep -c 'onChange(of: block.imageURL)' "$VIDEO") ))）"
 fi
 # IMG55-4 gallery 项键：GalleryBlockView 段内
 # offset 身份零残留 + tileEntries 在位（定义 +
@@ -11382,10 +11394,10 @@ fi
 # 块视图余族迁 MomentBlockViews.swift，取段
 # 与 GalleryTileEntry 在位腿改指 $BVIEWS，
 # 锁内容不变。）
-IMG55SEG=$(sed -n '/^struct GalleryBlockView/,/^struct [A-Z]/p' "$BVIEWS")
+IMG55SEG=$(sed -n '/^struct GalleryBlockView/,/^struct [A-Z]/p' "$BVIEWSALL")
 if [ "$(printf '%s' "$IMG55SEG" | grep -c 'id: \.offset')" = 0 ] \
    && [ "$(printf '%s' "$IMG55SEG" | grep -c 'tileEntries')" -ge 2 ] \
-   && has 'GalleryTileEntry' "$BVIEWS"; then
+   && has 'GalleryTileEntry' "$BVIEWSALL"; then
   ok "IMG55-4 gallery 项键（段内 offset 身份 0 + tileEntries 定义/消费在位）"
 else
   bad "IMG55-4 gallery 项键漂移（offset 残留或 tileEntries 缺失）"
@@ -12324,7 +12336,7 @@ rm -rf "$MD64D"
 # ImageBlockView 2 点随段 8 迁 $IMGV，消费
 # 计数改判四文件合计恒 5（同式）。
 if [ "$(grep -c 'struct AnimImageView' "$MDECALL")" = 1 ] \
-   && [ "$(( $(grep -c 'AnimImageView(' "$SRC") + $(grep -c 'AnimImageView(' "$BVIEWS") + $(grep -c 'AnimImageView(' "$MDVIEWS") + $(grep -c 'AnimImageView(' "$IMGV") ))" = 5 ] \
+   && [ "$(( $(grep -c 'AnimImageView(' "$SRC") + $(grep -c 'AnimImageView(' "$BVIEWSALL") + $(grep -c 'AnimImageView(' "$MDVIEWS") + $(grep -c 'AnimImageView(' "$IMGV") ))" = 5 ] \
    && [ "$(grep -cF 'Image(uiImage:' "$HOMEALL")" = 1 ]; then
   ok "MD64-3 动图承载五面统一（AnimImageView 定义 1 + 消费 5）"
 else
@@ -12352,7 +12364,7 @@ fi
 # 块桶字面降为 7、faceMaxPixel 3 点在
 # $IMGV，计数改判 7 + 3 合计恒 10（同式，
 # 全调用点显式带桶的不变量不变）。
-if [ "$(( $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$BVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$MDVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$IMGV") ))" = 7 ] \
+if [ "$(( $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$SRC") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$BVIEWSALL") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$MDVIEWS") + $(grep -c 'maxPixel: MediaDecode.blockMaxPixel' "$IMGV") ))" = 7 ] \
    && [ "$(grep -c 'maxPixel: faceMaxPixel' "$IMGV")" = 3 ] \
    && [ "$(grep -c 'maxPixel: CGFloat? = nil' "$MDECALL")" = 2 ]; then
   ok "MD64-4 降采样接线（块内 10 调用点带桶：块桶字面 7 + 面派生 3 + 双入口默认 nil）"
@@ -12927,7 +12939,7 @@ echo "[70] 图片页点按路由与命中形（fix_image_tap_regression：批 3 
 # MomentEditorModel.swift，普查行集扩
 # +$EMODEL 拼接（点名集期望不变；段内无
 # presentImagePage 调用点、归属口径不变）。
-TP70OUT=$(python3 - "$SRC" "$FACE" "$BVIEWS" "$EMODELALL" <<'PYEOF'
+TP70OUT=$(python3 - "$SRC" "$FACE" "$BVIEWSALL" "$EMODELALL" <<'PYEOF'
 import re, sys
 from collections import Counter
 SRC = open(sys.argv[1], encoding="utf-8").read().splitlines() \
@@ -13034,7 +13046,7 @@ TPNEG=0
 # $BVIEWS 取段（锁内容不变：三段路由符号合
 # 计恒 0）。
 for seg in CardBlockView; do
-  TPSEG=$(sed -n "/^struct $seg/,/^struct [A-Z]/p" "$BVIEWS")
+  TPSEG=$(sed -n "/^struct $seg/,/^struct [A-Z]/p" "$BVIEWSALL")
   TPNEG=$((TPNEG + $(printf '%s' "$TPSEG" | grep -c 'presentImagePage\|imageTarget')))
 done
 # MD 图腿沿革：拆分 B8 后 MdImageView 随 Md
@@ -13118,7 +13130,7 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
   ok "PD71-4 入树等待构建接线（69 遍 + treewait.o ×2）"
 else
@@ -13313,7 +13325,7 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
   ok "PD72-3 分类表构建接线（69 遍 + blockkind.o ×2）"
 else
@@ -13440,8 +13452,8 @@ rm -rf "$PD72F"
 # AttachmentBlockView 随块视图余族迁
 # MomentBlockViews.swift，CB72/AB72 改指
 # $BVIEWS，两锚同文件、段内容不变。）
-CB72=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWS")
-AB72=$(awk '/^struct AttachmentBlockView/,/^struct ImgTextBlockView/' "$BVIEWS")
+CB72=$(awk '/^struct CardBlockView/,/^final class ShareState/' "$BVIEWSALL")
+AB72=$(awk '/^struct AttachmentBlockView/,/^struct ImgTextBlockView/' "$BVIEWSALL")
 # 沿革：拆分 B12 后 cardFace 适配定义随
 # BlockState 迁 MomentLibrary.swift，该计
 # 数腿改指 $LIBRARY（恰 1 不变）；旧判别零
@@ -13982,7 +13994,7 @@ echo "[77] 原生画廊批（fix_native_gallery_batch：添加缺口 / 卡内几
 # 处、段内 setter=true 归 0），赋值对本
 # 体在新文件入口内恰 1 组；「两入口同路」
 # 的意图由入口单点构造性成立、强于计数。
-GA77OUT=$(python3 - "$BVIEWS" "$FACE" <<'PYEOF'
+GA77OUT=$(python3 - "$BVIEWSALL" "$FACE" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 seg = text.split("struct GalleryBlockView", 1)[1] \
@@ -14107,8 +14119,8 @@ fi
 # $BVIEWS 合计恒 0，锁内容不变。）
 if [ "$(grep -c 'enum MediaGeom' "$TOKENS")" = 1 ] \
    && [ "$(grep -c 'static let gap: CGFloat = 4' "$TOKENS")" = 1 ] \
-   && [ "$(( $(grep -c '? 0 : 36' "$SRC") + $(grep -c '? 0 : 36' "$BVIEWS") ))" = 0 ] \
-   && [ "$(grep -c 'gridGap: CGFloat { MediaGeom.gap }' "$BVIEWS")" = 1 ]; then
+   && [ "$(( $(grep -c '? 0 : 36' "$SRC") + $(grep -c '? 0 : 36' "$BVIEWSALL") ))" = 0 ] \
+   && [ "$(grep -c 'gridGap: CGFloat { MediaGeom.gap }' "$BVIEWSALL")" = 1 ]; then
   ok "GA77-3 媒体几何单一令牌（MediaGeom.gap = 4）+ 36 内缩零残留"
 else
   bad "GA77-3 媒体几何令牌/内缩残留漂移（MediaGeom=$(grep -c 'enum MediaGeom' "$TOKENS") 三元36=$(grep -c '? 0 : 36' "$SRC")）"
@@ -14151,7 +14163,7 @@ fi
 # 段内容与角位期望不变）；首页封面 grid
 # 角计数面留在 $SRC（ListView 段）另读。
 # GA77-1 段源同批改读 $BVIEWS（锁内容不变）。
-GA77COUT=$(python3 - "$BVIEWS" "$HOMEALL" <<'PYEOF'
+GA77COUT=$(python3 - "$BVIEWSALL" "$HOMEALL" <<'PYEOF'
 import re, sys
 from collections import Counter
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -14230,7 +14242,7 @@ echo "[79] 图文卡满宽 + 图区单点（fix_imgtextcard_fill_corners：卡�
 # 尾——段源改读 $BVIEWS（尾锚 extension
 # MemoItem 不在新文件、seg/area 抽至新文件
 # 尾，段内容与期望不变）。
-IT79OUT=$(python3 - "$BVIEWS" "$TOKENS" <<'PYEOF'
+IT79OUT=$(python3 - "$BVIEWSALL" "$TOKENS" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 tok = open(sys.argv[2], encoding="utf-8").read()
@@ -14646,7 +14658,7 @@ fi
 # 改指（段界锚不变）。
 IXITEM=$(sed -n '/^struct ItemImageView/,/^struct [A-Z]/p' "$IMGV")
 IXBLOCK=$(sed -n '/^struct ImageBlockView/,/^struct [A-Z]/p' "$IMGV")
-IXIT=$(sed -n '/^struct ImgTextBlockView/,/^struct [A-Z]/p' "$BVIEWS")
+IXIT=$(sed -n '/^struct ImgTextBlockView/,/^struct [A-Z]/p' "$BVIEWSALL")
 if [ "$(grep -cF 'private var swapID' "$IMGV")" = 2 ] \
    && printf '%s' "$IXITEM" | grep -qF 'value: swapID' \
    && printf '%s' "$IXBLOCK" | grep -qF 'value: swapID' \
@@ -14770,7 +14782,7 @@ fi
 # 随 ImgTextBlockView 迁 MomentBlockViews
 # .swift，普查源扩为 $SRC+$BVIEWS 拼接，
 # 计数期望不变。）
-SF84BOUT=$(python3 - "$SRC" "$UITESTALL" "$BVIEWS" "$IMGV" <<'PYEOF'
+SF84BOUT=$(python3 - "$SRC" "$UITESTALL" "$BVIEWSALL" "$IMGV" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
@@ -14848,7 +14860,7 @@ echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix + fix_image_edit
 # 改判 $EVIEW 首声明 struct CardEditSheets
 # （段本体口径不变：锚前仅新文件头注释与
 # import 行、计数模式恒零）。
-TM85OUT=$(python3 - "$SRC" "$FACE" "$UITESTALL" "$BVIEWS" "$EVIEWALL" "$IMGV" <<'PYEOF'
+TM85OUT=$(python3 - "$SRC" "$FACE" "$UITESTALL" "$BVIEWSALL" "$EVIEWALL" "$IMGV" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[4], encoding="utf-8").read() \
@@ -15001,7 +15013,7 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
   ok "TM85-4 图面文件构建接线（69 遍 + imageface.o ×2 + primary 在位）"
@@ -15042,7 +15054,7 @@ echo "[86] 卡编辑态蓝框三轴（fix_card_edit_chrome_lifecycle，0.9.71 �
 # 与 noteRowTap/退出接线随 EditorModel 同
 # 迁；计数与零残留期望不变）。
 
-CE86OUT=$(python3 - "$SRC" "$FACE" "$TOKENS" "$BVIEWS" "$EVIEWALL" "$EMODELALL" <<'PYEOF'
+CE86OUT=$(python3 - "$SRC" "$FACE" "$TOKENS" "$BVIEWSALL" "$EVIEWALL" "$EMODELALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[4], encoding="utf-8").read() \
@@ -15185,7 +15197,7 @@ echo "[89] 卡骨架/占位面颜色统一（fix_card_skeleton_face_color，用�
 # 沿革（拆分 B9）：块视图余族迁 MomentBlock-
 # Views.swift，普查源再扩 $BVIEWS（五文件拼
 # 接；body 提取与全文本计数口径不变）。
-SK89OUT=$(python3 - "$SRC" "$VIDEO" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$HOMEALL" "$IMGV" <<'PYEOF'
+SK89OUT=$(python3 - "$SRC" "$VIDEO" "$TOKENS" "$MDVIEWS" "$BVIEWSALL" "$HOMEALL" "$IMGV" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read() \
@@ -15326,7 +15338,7 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 132 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
   ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 69 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60；头像长按根治批增 avatarpress 遍 60→61；桥实况调度批增 liveactivity 遍 61→62）"
@@ -15348,7 +15360,7 @@ echo "[87] 桥验收遗留四项（fix_bridge_verify_followups，0.9.71 装机�
 # 随块视图余族迁 MomentBlockViews.swift，
 # 普查源扩为 $SRC+$BVIEWS 拼接，计数期望
 # 不变。）
-BF87AOUT=$(python3 - "$SRC" "$BVIEWS" "$HOMEALL" "$IMGV" <<'PYEOF'
+BF87AOUT=$(python3 - "$SRC" "$BVIEWSALL" "$HOMEALL" "$IMGV" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read() \
@@ -15440,7 +15452,7 @@ echo "[90] 复合卡图/文接缝分割线（fix_card_zone_divider，用户 2026
 # CardBlockView 随块视图余族迁 MomentBlock-
 # Views.swift，普查源扩为 $SRC+$BVIEWS 拼
 # 接，body 提取与计数期望不变。）
-DV90OUT=$(python3 - "$SRC" "$BVIEWS" "$IMGV" <<'PYEOF'
+DV90OUT=$(python3 - "$SRC" "$BVIEWSALL" "$IMGV" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read() \
@@ -15536,7 +15548,7 @@ echo "[91] 首页线 B 调优三项 + 封面同管线（feat_home_b_tuning_cover
 # 一，18/20 字面改判恒零残留；消费恰一
 # 不变。判据强度不变——喂点漂移（回
 # 18/20 或改第三值）即红。
-HB91OUT=$(python3 - "$HOMEALL" "$FF46" "$BVIEWS" "$HHDR" <<'PYEOF'
+HB91OUT=$(python3 - "$HOMEALL" "$FF46" "$BVIEWSALL" "$HHDR" <<'PYEOF'
 import sys
 # 普查源改判（fix_home_scroll_perf）：搜索
 # 胶囊族（searchIconIn/Out 定义与消费）随
@@ -15884,7 +15896,7 @@ fi
 # 计数锁同步改判）。其后拆分 B14 增
 # editormodel primary 遍，基数 53→54（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/weather.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -16159,8 +16171,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 132:
-    problems.append("build passes != 132")
+if sh.count("MomentTextSize.swift") != 138:
+    problems.append("build passes != 138")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -16199,7 +16211,7 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/export.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
   ok "GS96-2 导出文件构建接线（69 遍 + export.o ×2 + primary 在位）"
@@ -16352,7 +16364,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -16380,7 +16392,7 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -16412,7 +16424,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -16440,7 +16452,7 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -16469,7 +16481,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -16498,7 +16510,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -16527,7 +16539,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -16576,7 +16588,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -16626,7 +16638,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -16639,33 +16651,33 @@ echo "[107] 上帝文件拆分 B9（refactor_godfile_split：段 14+22+23+25+27+
 # 符号在 $SRC 恒零、在 $BVIEWS 恒恰一（回
 # 迁或复制第二份皆红）。
 if [ "$(grep -c 'struct ListBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ListBlockView' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct ListBlockView' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct GalleryBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct GalleryBlockView' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct GalleryBlockView' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct GalleryTileDropDelegate' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct GalleryTileDropDelegate' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct GalleryTileDropDelegate' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct MusicPillView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MusicPillView' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct MusicPillView' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct CardBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct CardBlockView' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct CardBlockView' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'final class ShareState' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class ShareState' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'final class ShareState' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct AttachmentRow' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct AttachmentRow' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct AttachmentRow' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct AttachmentBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct AttachmentBlockView' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c 'struct AttachmentBlockView' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -c 'struct ImgTextBlockView' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ImgTextBlockView' "$BVIEWS")" = 1 ]; then
+   && [ "$(grep -c 'struct ImgTextBlockView' "$BVIEWSALL")" = 1 ]; then
   ok "GS107-1 块视图余族单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
-  bad "GS107-1 拆分落位漂移（SRC ListBlockView 定义=$(grep -c 'struct ListBlockView' "$SRC") BVIEWS=$(grep -c 'struct ListBlockView' "$BVIEWS")）"
+  bad "GS107-1 拆分落位漂移（SRC ListBlockView 定义=$(grep -c 'struct ListBlockView' "$SRC") BVIEWS=$(grep -c 'struct ListBlockView' "$BVIEWSALL")）"
 fi
 # GS107-2 构建接线：新文件全遍登记（48 遍次
 # 级输入 + 自有 primary 遍 = 49）+ blockviews
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -16690,7 +16702,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -16728,7 +16740,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -16758,7 +16770,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -16791,7 +16803,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -16824,7 +16836,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -16904,7 +16916,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -16940,7 +16952,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -17787,7 +17799,7 @@ rm -rf "$DC120D"
 # 59→60；头像长按根治批 avatarpress 遍登
 # 记后 60→61，0.9.81 合流）+ .o 两处（出
 # .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
@@ -18141,7 +18153,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 138 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -19014,7 +19026,7 @@ echo "[129] 全面排查批 γ（audit_full_20261129：光标偏移单位 A-1 + 
 # AU129-4 A-6：物化 Diag 行恰一。
 # AU129-5 G-7：Marks 走 FontFactory.derivedMono
 #   且直造 monospacedSystemFont 零残留。
-AU129OUT=$(python3 - "$EMODELALL" "$ETEXT" "$BVIEWS" "$MARKS" <<'PYEOF'
+AU129OUT=$(python3 - "$EMODELALL" "$ETEXT" "$BVIEWSALL" "$MARKS" <<'PYEOF'
 import sys
 emodel = open(sys.argv[1], encoding="utf-8").read()
 etext = open(sys.argv[2], encoding="utf-8").read()
@@ -19097,7 +19109,7 @@ echo "[130] 全面排查批 δ（audit_full_20261129：卡面字重收口 D-1 + 
 #   camera 恰 2（行 f30 / 卡 f15 两面）。
 # AU130-5 D-9：单图附件面 imageFaceHit 命中形
 #   为 RoundedRectangle（空白归一后比对）。
-AU130OUT=$(python3 - "$BVIEWS" "$VIDEO" <<'PYEOF'
+AU130OUT=$(python3 - "$BVIEWSALL" "$VIDEO" <<'PYEOF'
 import sys, re
 bviews = open(sys.argv[1], encoding="utf-8").read()
 video = open(sys.argv[2], encoding="utf-8").read()
@@ -20118,7 +20130,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
@@ -21108,7 +21120,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 132 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -21453,7 +21465,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -22120,7 +22132,7 @@ rm -rf "$QC162D"
 if grep -q 'enum CardCoverURL' "$IMGCORE" \
    && [ "$(grep -c 'static func upgradeQQ' "$IMGCORE")" = 1 ] \
    && [ "$(grep -l 'T002R800x800' ./*.swift)" = "./MomentImageLoad.swift" ] \
-   && [ "$(grep -c '= CardCoverURL.upgradeQQ(raw)' "$BVIEWS")" = 1 ] \
+   && [ "$(grep -c '= CardCoverURL.upgradeQQ(raw)' "$BVIEWSALL")" = 1 ] \
    && ! grep -q 'import SwiftUI' "$IMGCORE"; then
   ok "QC162-2 QQ 升尺寸单点（纯核心独占字面 + getter 恰一接入 + Foundation-only）"
 else
@@ -22129,8 +22141,8 @@ fi
 # QC162-3 同 getter 邻支不动锁：mzstatic 归一
 # （600x600bb）逐字在位——本批只加 QQ 分支、
 # Apple 分支行为零漂移。
-if grep -Fq 'mzstatic.com' "$BVIEWS" \
-   && grep -Fq '"600x600bb."' "$BVIEWS"; then
+if grep -Fq 'mzstatic.com' "$BVIEWSALL" \
+   && grep -Fq '"600x600bb."' "$BVIEWSALL"; then
   ok "QC162-3 mzstatic 归一邻支不动（600x600bb 在位）"
 else
   bad "QC162-3 mzstatic 归一邻支漂移"
@@ -22678,7 +22690,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
@@ -23838,7 +23850,7 @@ echo "[178] 会话驻留层（fix_img_skeleton_audit：0.9.87 真机复报图片
 #   ≥1）；
 # 8 场景与夹具：目录名恰一、.mediaBig 接线
 #   ≥3、场景 enum 引用形态由 B25-11 普查锁。
-SK178OUT=$(python3 - "$MDECALL" "$EMODELALL" "$IMGV" "$BVIEWS" "$UITESTALL" "$IMGCORE" <<'PYEOF'
+SK178OUT=$(python3 - "$MDECALL" "$EMODELALL" "$IMGV" "$BVIEWSALL" "$UITESTALL" "$IMGCORE" <<'PYEOF'
 import sys
 md = open(sys.argv[1]).read()
 em = open(sys.argv[2]).read()
@@ -24028,10 +24040,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 132 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -24146,7 +24158,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 132 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 138 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -24565,7 +24577,7 @@ if has 'EDIT delim autoclose' "$EMODELALL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXT")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 132 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 138 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -27490,7 +27502,7 @@ fi
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。改判（用户 2026-12-02）：单文件上限收紧为 1000 行——存量超限 30 件全部重新入豁免清单（上限 = 改判时行数、只减不增、增长即红），拆至 ≤1000 必须销豁免；含第一轮与本轮已拆达 2500 旧限、仍超 1000 的核心/分册文件（桥 UITest/Scenarios、编辑器模型/视图、库核心等）重新入册续拆。拆分进度、续拆队列与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
 SZ216_LIMIT=1000
-SZ216_EXEMPT="MomentEditorView.swift:1721 MomentBridgeScenariosSnapshot.swift:1664 MomentLibrary.swift:1643 MomentBridgeUITestMath.swift:1621 MomentBridgeUITestSettings.swift:1612 MomentBlockViews.swift:1544 MomentBridgeUITestCover.swift:1464 MomentEditorTransition.swift:1433 MomentBridgeUITestChrome.swift:1429 MomentBridgeUITestEditor.swift:1427 MomentImageViews.swift:1420 MomentBridge.swift:1384 MomentBridgeUITestHome.swift:1286 MomentBridgeUITestBlocks.swift:1276 MomentEditorText.swift:1248 MomentMdViews.swift:1165 MomentEditorModel.swift:1164 MomentBridgeScenariosPerf.swift:1133 MomentEditorBlockRow.swift:1117 MomentBridgeScenariosRead.swift:1087 MomentBridgeOps.swift:1085 MomentApp.swift:1034"
+SZ216_EXEMPT="MomentBridgeScenariosSnapshot.swift:1664 MomentBridgeUITestMath.swift:1621 MomentBridgeUITestSettings.swift:1612 MomentBridgeUITestCover.swift:1464 MomentEditorTransition.swift:1433 MomentBridgeUITestChrome.swift:1429 MomentBridgeUITestEditor.swift:1427 MomentImageViews.swift:1420 MomentBridge.swift:1384 MomentBridgeUITestHome.swift:1286 MomentBridgeUITestBlocks.swift:1276 MomentEditorText.swift:1248 MomentMdViews.swift:1165 MomentEditorModel.swift:1164 MomentBridgeScenariosPerf.swift:1133 MomentEditorBlockRow.swift:1117 MomentBridgeScenariosRead.swift:1087 MomentBridgeOps.swift:1085 MomentApp.swift:1034"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -27563,6 +27575,12 @@ if [ -z "$sz216_bad" ]; then
 # 1721 ≤2500），MomentEditorView.swift 豁免移除。
 # 销账沿革：2026-12-02 Library 拆分达标（核心
 # 1643 ≤2500），MomentLibrary.swift 豁免移除。
+# 销账沿革：2026-12-02 分道E二次拆分达标
+# （EditorView 主视图 759、Library 核心 886、
+# BlockViews 余部 468 ≤1000），MomentEditor-
+# View.swift、MomentLibrary.swift 与
+# MomentBlockViews.swift 豁免移除（EditorView/
+# Library 为 1000 限下二次销账）。
 # 销账沿革：2026-12-02 媒体+桥工具道拆分达标
 # （MediaDecode 核心 524、BridgeTools 核心 702
 # ≤1000），MomentMediaDecode.swift 与

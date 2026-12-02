@@ -130,6 +130,8 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "editor",
             files: ["MomentEditorView.swift",
+                    "MomentEditorViewPanels.swift",
+                    "MomentEditorViewContent.swift",
                     "MomentEditorBlockRow.swift",
                     "MomentEditorHeader.swift",
                     "MomentEditorMenus.swift",
@@ -143,6 +145,8 @@ enum DiagCoverage {
                     "MomentEditorModelDragExport.swift",
                     "MomentEditorText.swift",
                     "MomentBlockViews.swift",
+                    "MomentCardBlockView.swift",
+                    "MomentAttachmentBlocks.swift",
                     "MomentDrag.swift",
                     "MomentImageFace.swift",
                     "MomentAvatarPress.swift",
@@ -292,6 +296,8 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "library",
             files: ["MomentLibrary.swift",
+                    "MomentLibraryTypes.swift",
+                    "MomentLibrarySeed.swift",
                     "MomentLibraryLoad.swift",
                     "MomentLibraryDeletion.swift",
                     "MomentLibraryPersist.swift",
