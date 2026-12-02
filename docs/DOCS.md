@@ -243,6 +243,7 @@
 - `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）
 - `fix_web_page_frame_align.md` — Web 全页面内容框对齐设置页口径（2026-11-28）
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
+- `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单第 5 条：12 题题面就地列全 + 判读/缺口处置口径（用户 2026-12-02 裁定）
 
 ### audit_* / audit2_* — 审计线
 
