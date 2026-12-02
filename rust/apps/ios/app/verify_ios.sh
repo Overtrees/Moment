@@ -18672,8 +18672,22 @@ if src.count('"moment_seed_incomplete_v1"') != 1:
 # 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
 # meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
 # 读/写/清三触碰恒 3，判据等强。
-if src.count("Self.seedIncompleteKey, lib: lib") != 3:
-    problems.append("AU127-4 incomplete key uses != 3")
+# 触碰计数再改判（0.9.101 组版合流）：审计线
+# （audit/diag-decision-coverage）SEED gate 决策记行
+# 新增一处只读触碰（落门输入读，供「为何没回填」
+# 审计），总触碰 3 → 4；判据改按角色分项钉死
+# （读 2/写 1/清 1），较总数口径更强、非放宽。
+if src.count("Self.seedIncompleteKey, lib: lib") != 4:
+    problems.append("AU127-4 incomplete key uses != 4")
+import re as _re127
+_roles127 = _re127.findall(
+    r"(seedMarker|setSeedMarker|clearSeedMarker)"
+    r"\(\s*Self\.seedIncompleteKey", src)
+if not (_roles127.count("seedMarker") == 2
+        and _roles127.count("setSeedMarker") == 1
+        and _roles127.count("clearSeedMarker") == 1):
+    problems.append("AU127-4 incomplete key roles drift: "
+                    + ",".join(_roles127))
 if src.count("static func backfillAllSeeds") != 1:
     problems.append("AU127-4 backfillAllSeeds def != 1")
 if src.count("Self.backfillAllSeeds(") != 1:
