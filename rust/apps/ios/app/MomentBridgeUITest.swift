@@ -559,10 +559,10 @@ enum UITestFixtureKind {
     /// 即其判读台。
     case mediaBig
     /// 种子占位文覆盖篇（feat_seed_placeholder_
-    /// coverage）：24 个空段落作斜杠新建的消耗
+    /// coverage）：38 个空段落作斜杠新建的消耗
     /// 池——每语言轮 7 段（图文卡/图文行/高亮/
     /// 加粗/链接/callout 负覆盖/列表负覆盖），
-    /// 三轮共 21 段、余 3 段备荒；空段即用户新
+    /// 五轮共 35 段、余 3 段备荒；空段即用户新
     /// 建时的真实起点形态，无预置正文可污染
     /// 写入值判读。
     case seedBank
@@ -881,7 +881,7 @@ enum UITestFixtureTemplate {
                 node("paragraph", text: "自检段落乙"),
             ]
         case .seedBank:
-            nodes = (1...24).map { _ in
+            nodes = (1...38).map { _ in
                 node("paragraph", text: "")
             }
         }
@@ -1400,8 +1400,9 @@ final class UITestDriver {
                     + "（moveSel/applySelected，"
                     + "与键盘导航/回车同体）+ 链"
                     + "接表单提交同体 applyLink "
-                    + "逐语言（zh-CN/ko-KR/en-"
-                    + "US）新建图文卡/图文行/高"
+                    + "逐语言（五语 zh-CN/zh-"
+                    + "TW/en-US/ja-JP/ko-KR）"
+                    + "新建图文卡/图文行/高"
                     + "亮/加粗/链接，落盘镜像回"
                     + "读逐串对 Lang.t(键) proven；"
                     + "callout/list 原生无写点走"
@@ -13754,8 +13755,9 @@ enum UITestScenarioBgFirstEntry {
 // 本景补齐：夹具空段（.seedBank）经与手指相同的入
 // 口——斜杠面板具名动作 moveSel/applySelected（与
 // 键盘导航/回车执行同体）+ 链接表单提交同体
-// applyLink——逐语言（zh-CN/ko-KR/en-US）新建图
-// 文卡/图文行/行内高亮/行内加粗/链接，落盘镜像回
+// applyLink——逐语言（五语 zh-CN/zh-TW/en-US/
+// ja-JP/ko-KR，序 = LangStore.codes）新建图文
+// 卡/图文行/行内高亮/行内加粗/链接，落盘镜像回
 // 读逐串断言 == Lang.t(键)。callout/list 两串原生
 // 无写点（斜杠转换保 runs、逐行拆项/空项），走负
 // 覆盖：空段转换后落盘正文为空、不含种子串、块形
@@ -13775,8 +13777,10 @@ enum UITestScenarioSeedPlaceholder {
         [
             UITestShared.openStep(),
             roundStep("zh-CN"),
-            roundStep("ko-KR"),
+            roundStep("zh-TW"),
             roundStep("en-US"),
+            roundStep("ja-JP"),
+            roundStep("ko-KR"),
             restoreLangStep(),
             UITestShared.closeStep(),
         ]
