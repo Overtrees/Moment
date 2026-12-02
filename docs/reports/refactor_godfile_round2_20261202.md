@@ -45,4 +45,12 @@
 - 全量 verify 红账定点修复 18 条（tree 全量三轮实跑）：J14-6/J20-13/EB63-9（slashLayer、blockMenuLayer 访问级放宽锚改判）、F29-1（HDR29 改指 Header 文件内取段）、DT36-1（字面普查文件随 capsuleHeight 迁 Header 改指）、DT36-6（HDR36 改 Header+View 拼接取段）、SF116-3（slashHlText 出口改读 Menus、capsuleHeight 段改读 Header）、TM85（EVIEWALL 拼接序修复后段界复原）、EB63-4（linkTokenLen 放宽锚改判，EditorModel 道遗留）、UR155-2/UR155-4/RC158-3/RC158-4（字面文件名取材改指 $EMODELALL，EditorModel 道遗留）、RC158-3（deriveAfterSel 放宽锚改判）、BG164-5（setBgImage 具名集随两道拆分改判 {ScenariosSnapshot/Model/ModelHistory/EditorView} + 文件集排序钉 LC_ALL=C 防 locale 漂移）、GS96-2（export.o 计数面收紧为 "$OUT/export.o"，drag_export.o 不再误计）。
 - 验证账：合并树类型检 EditorView 族 4/4 遍 rc=0（tree，build 同款参数）；tree 全量 verify 973 ✓、红仅产物基线 6 条（本检出无构建产物：ipa/Assets.car/开屏 json×2/语言包/SG49-4 样本，待下一组版新构建自解，与本批无关）。
 
-（余三道收口逐件续记于下。）
+### 库道（已收口，接管线收口笔）
+
+- 拆分图：4365 行 → 6 件——核心 1643（状态/账本/启动判定）+ Load 605 / Deletion 453 / Persist 571 / Backup 511 / Links 637（extension 分册）；纯搬移（道提交 7663b2c0）。
+- 接管定性：收口接线已成但构建接线带一处真缺陷——5 件克隆遍的 primary 误指 MomentPersistedLedger.swift（两行式 `-primary-file` 续行），新文件无一真正作 primary（DT46-6 集合对账 python 因此取 None 崩红、链接面将现重复符号/缺对象）；已定点修复：五遍 primary 改回各自文件同行式、本遍尾行摘自家件、MomentPersistedLedger 复位普通列表行；全 103 遍 primary 同行式恰一（SZ216-2 口径复核合）。
+- 协调者收口：build 接线 5 件（101 遍 + 5 primary + 链接行）；verify——计数锁 41 处 + TS95-7 python 计数 96→101、新设 LIBALL 族合读面（拼接序 = 旧单文件声明序：核心/Load/Deletion/Persist/Backup/Links）并回指 169 处、SZ216 销 Library 豁免（余 2 件）；DiagCoverage library 模块认领补 5 件；tree-sync 名单补 5 件。
+- 全量 verify 红账定点修复 11 条（tree 全量两轮实跑）：R13-6/R13-14/R19-4/SR75-2/LW117/SD187-4/T15-1（reload/launchDone/armWatchdog/cancelWatchdog/reloadStaged/memosVersion 随分册放宽 internal/private(set) 退位，段锚与字面随放宽形态改判，判据不变）、SD141-6（段源随 softRemove 迁 MomentLibraryDeletion.swift 改指，段内 flushNow ×3 与先后判据实测合）、RB151-2（普查根原以 argv[1] 派生——改指 $LIBALL 后其为 /tmp 合读面、dirname 失真误扫临时目录，改以 $RBV 派生 App 目录，普查面不变）、I5（timing 赋值豁免随迁 MomentLibraryLoad.swift、「此刻备份_」前缀豁免随迁 MomentLibraryBackup.swift，口径不变、互不迁对方那面）、DT46-6（构建 primary 修复后集合对账复绿）。
+- 验证账：合并树类型检 Library 族 6/6 遍 rc=0（tree，build 同款参数；五遍修复后以正确 primary 复跑同绿）；tree 全量 verify 973 ✓、红仅产物基线 6 条（本检出无构建产物，待下一组版新构建自解）。
+
+（余二道收口逐件续记于下。）

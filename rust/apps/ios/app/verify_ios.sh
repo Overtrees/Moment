@@ -81,6 +81,20 @@ cat MomentEditorBlockRow.swift \
   MomentEditorView.swift \
   MomentEditorHeader.swift \
   MomentEditorMenus.swift > "$EVIEWALL"
+
+# 库族合读面（第二轮拆分：六件 extension 分片，拼接序 = 旧单文件声明序
+# 核心/Load/Deletion/Persist/Backup/Links；原以 "$LIBRARY" 直读核心的断言面统一改读本面）。
+# 访问级放宽改判（库道收口）：reload/launchDone/armWatchdog/cancelWatchdog/
+# reloadStaged/memosVersion 随 extension 分册由 private 放宽 internal，
+# 各组段锚与字面已随放宽形态改判（R13-6/R13-14/T15-1/R19-4/SR75-2/
+# LW117/SD187-4），判据意图不变；SD141-6 段源随 softRemove 迁
+# MomentLibraryDeletion.swift 改指；RB151-2 普查根改以 $RBV 派生
+# （$LIBALL 为 /tmp 合读面、其 dirname 非 App 目录）；I5 的 timing
+# 赋值/此刻备份_ 两豁免随迁 Load/Backup 两件。构建接线另修复：五件
+# 克隆遍 primary 曾误指 MomentPersistedLedger（两行式），已改回各
+# 自文件同行式 primary 并摘本遍尾行自家件（DT46-6 集合对账复绿）。
+LIBALL=$(mktemp /tmp/moment_library_family.XXXXXX)
+cat MomentLibrary.swift MomentLibraryLoad.swift MomentLibraryDeletion.swift MomentLibraryPersist.swift MomentLibraryBackup.swift MomentLibraryLinks.swift > "$LIBALL"
 # SVG 光栅化批新文件（[42] 取段来源）：解码漏斗
 # SVG 内容嗅探 + 离屏 WKWebView 光栅化。
 SVGR=MomentSvgRaster.swift
@@ -330,7 +344,7 @@ echo "[2] 工具链禁区零回潮（本工具链 + iOS 27.2.1 定案）"
 # 为 0——扩面零计数影响，禁区牙口不变）。
 CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
   grep -v '^[[:space:]]*//' "$SETVIEWS"; \
-  grep -v '^[[:space:]]*//' "$LIBRARY"; \
+  grep -v '^[[:space:]]*//' "$LIBALL"; \
   grep -v '^[[:space:]]*//' "$EVIEWALL"; \
   grep -v '^[[:space:]]*//' "$EMODELALL"; \
   grep -v '^[[:space:]]*//' "$HOMEF"; \
@@ -439,7 +453,7 @@ echo "[4] 数据契约守卫（批 A/B 定案形态在位）"
 # 沿革：拆分 B12 后包装形解析随 Library 迁
 # MomentLibrary.swift，本腿改指 $LIBRARY
 # （锁内容不变）。
-if has 'quarantined' "$LIBRARY"; then ok "list 包装形解析在位"; else bad "Swift 侧未见包装形解析（quarantined）"; fi
+if has 'quarantined' "$LIBALL"; then ok "list 包装形解析在位"; else bad "Swift 侧未见包装形解析（quarantined）"; fi
 if has 'list_memos_tolerant' ../../../crates/storage/src/lib.rs; then ok "storage 逐篇容错在位"; else bad "storage 缺 list_memos_tolerant"; fi
 if has '"quarantined"' ../../../crates/ffi/src/lib.rs; then ok "ffi 包装形输出在位"; else bad "ffi 未输出包装形"; fi
 # 沿革：拆分 B5 后 launchInProgress 哨兵表
@@ -449,10 +463,10 @@ if has '"quarantined"' ../../../crates/ffi/src/lib.rs; then ok "ffi 包装形输
 if has 'launchInProgress' "$LANGF"; then ok "启动守卫在位"; else bad "启动守卫缺失"; fi
 # 沿革：拆分 B12 后冷启 SMOKE 行随 Library
 # 迁 MomentLibrary.swift，本腿改指 $LIBRARY。
-if has 'SMOKE' "$LIBRARY"; then ok "冷启 SMOKE 行在位"; else bad "冷启 SMOKE 行缺失（真机冒烟证据链断）"; fi
+if has 'SMOKE' "$LIBALL"; then ok "冷启 SMOKE 行在位"; else bad "冷启 SMOKE 行缺失（真机冒烟证据链断）"; fi
 # 沿革：拆分 B12 后清单查名接线随 Library 迁
 # MomentLibrary.swift，本腿改指 $LIBRARY。
-if has 'attachmentNamesJson' "$LIBRARY"; then ok "清单查名接线在位（图片页标题真值源）"; else bad "Swift 侧未接 attachmentNamesJson（图片页标题将回退「图片」）"; fi
+if has 'attachmentNamesJson' "$LIBALL"; then ok "清单查名接线在位（图片页标题真值源）"; else bad "Swift 侧未接 attachmentNamesJson（图片页标题将回退「图片」）"; fi
 if grep -q 'let panelH: CGFloat = 320' "$SRC" "$EVIEWALL"; then bad "斜杠面板 320 写死估高回潮（#52 实测高定位被回退）"; else ok "斜杠面板无写死估高（实测高定位在位）"; fi
 # 沿革：拆分 B13 后 slashEstimateH/slashPanelH
 # 随 EditorView 迁 MomentEditorView.swift，
@@ -860,7 +874,7 @@ fi
 # $LIBRARY 为第三入参、Library 块改自
 # liblines 取段（锁内容不变；MemoItem 扩展
 # 与 ListView 两段仍在 $SRC 不动）。
-if python3 - "$SRC" "$DIAG" "$LIBRARY" "$HOMEF" <<'PYEOF'
+if python3 - "$SRC" "$DIAG" "$LIBALL" "$HOMEF" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
 dlines = open(sys.argv[2], encoding="utf-8").read().splitlines()
@@ -1368,6 +1382,23 @@ for p in sorted(app.glob("*.swift")):
                 _lines[max(0, ln - 4):ln])
             if re.search(r'\btiming\s*=', _window) \
                     or 'var timing' in _window: continue
+        # 上帝文件第二轮库道沿革：timing 赋值
+        # （启动进度/冷启记行赋值面）随加载族
+        # 迁 MomentLibraryLoad.swift、「此刻
+        # 备份_」导出文件名前缀随备份族迁
+        # MomentLibraryBackup.swift，两豁免
+        # 随迁（口径不变：同窗口判据、同前
+        # 缀；Load 内此刻备份_ 实测零命中、
+        # Backup 内 timing 实测零命中，各不
+        # 迁对方那面）。
+        if p.name == "MomentLibraryLoad.swift":
+            _lines = text.splitlines()
+            _window = "\n".join(
+                _lines[max(0, ln - 4):ln])
+            if re.search(r'\btiming\s*=', _window) \
+                    or 'var timing' in _window: continue
+        if p.name == "MomentLibraryBackup.swift":
+            if "此刻备份_" in val: continue
         # 拆分 B14 沿革：SlashCmds 的 kw 过滤
         # 全集（24 条命令关键词行）与图文卡占
         # 位模板两值（PH_TEMPLATES）随编辑器
@@ -1608,9 +1639,9 @@ fi
 # 沿革：拆分 B12 后 togglePin 与 persist 随
 # Library 迁 MomentLibrary.swift，取段与在位
 # 腿改指 $LIBRARY（锁内容不变）。
-TP=$(awk '/func togglePin/,/^    }$/' "$LIBRARY")
+TP=$(awk '/func togglePin/,/^    }$/' "$LIBALL")
 if echo "$TP" | grep -q 'persist(it)' \
-   && has 'it.updatedAt = Clock.isoNow()' "$LIBRARY"; then
+   && has 'it.updatedAt = Clock.isoNow()' "$LIBALL"; then
   ok "H5 置顶经 persist 刷新 updatedAt"
 else
   bad "H5 置顶刷新 updatedAt 机制缺失"
@@ -1657,9 +1688,9 @@ fi
 # 沿革：拆分 B12 后待删集随 Library 迁
 # MomentLibrary.swift，两在位腿改指 $LIBRARY、
 # 单槽零残留腿扩至两文件同查（锁内容不变）。
-if has 'pendingDeletions' "$LIBRARY" \
-   && has 'var deletedAtMs' "$LIBRARY" \
-   && ! grep -q 'private var deletionWork:' "$SRC" && ! grep -q 'private var deletionWork:' "$LIBRARY"; then
+if has 'pendingDeletions' "$LIBALL" \
+   && has 'var deletedAtMs' "$LIBALL" \
+   && ! grep -q 'private var deletionWork:' "$SRC" && ! grep -q 'private var deletionWork:' "$LIBALL"; then
   ok "微差16 多篇待删集在位、单槽零残留"
 else
   bad "微差16 待删实现不对"
@@ -1780,10 +1811,10 @@ fi
 # 沿革：拆分 B13 后形态腿（↗ 前缀行）随
 # EditorHeaderView 迁 MomentEditorView
 # .swift，改指 $EVIEW（锁内容不变）。
-if has 'stripBacktickSpans' "$LIBRARY" \
-   && has 'stripEscapedWiki' "$LIBRARY" \
-   && has 'scanWikiTargets' "$LIBRARY" \
-   && ! grep -q 'inner.count > 200' "$SRC" && ! grep -q 'inner.count > 200' "$LIBRARY" \
+if has 'stripBacktickSpans' "$LIBALL" \
+   && has 'stripEscapedWiki' "$LIBALL" \
+   && has 'scanWikiTargets' "$LIBALL" \
+   && ! grep -q 'inner.count > 200' "$SRC" && ! grep -q 'inner.count > 200' "$LIBALL" \
    && has 'Text("↗")' "$EVIEWALL"; then
   ok "J1-7 wiki 管线整段重写 + 反链扁平形态"
 else
@@ -1796,10 +1827,10 @@ fi
 # $LIBRARY、旧表零残留腿扩至两文件同查；
 # attIsImage 本体（MemoItem 扩展）在 $SRC
 # 不动（锁内容不变）。
-if has 'attachmentTypesJson' "$LIBRARY" \
+if has 'attachmentTypesJson' "$LIBALL" \
    && has 'func attIsImage' "$HOMEF" \
-   && has 'refreshAttachmentTypes' "$LIBRARY" \
-   && ! grep -q 'imageExts' "$SRC" && ! grep -q 'imageExts' "$LIBRARY"; then
+   && has 'refreshAttachmentTypes' "$LIBALL" \
+   && ! grep -q 'imageExts' "$SRC" && ! grep -q 'imageExts' "$LIBALL"; then
   ok "J1-8 判图 MIME 优先（双表 + FFI 接线）"
 else
   bad "J1-8 判图 MIME 实现不对"
@@ -1919,7 +1950,7 @@ LV13=$(awk '/^struct ListView/,0' "$HOMEF")
 # .swift，本普查入参改指 $LIBRARY（点名集与
 # 归名口径不变；ListView 段零出现腿仍查
 # $SRC 的 LV13 段）。
-R132OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+R132OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read() \
     .split("\n")
@@ -2024,7 +2055,7 @@ fi
 # 拆分 B4 改指 $DIAG。RL13 取段沿革：拆分
 # B12 后 reload 随 Library 迁 MomentLibrary
 # .swift，改指 $LIBRARY，段锚不变。）
-RL13=$(awk '/private func reload\(lib/,/^    func retryLoad/' "$LIBRARY")
+RL13=$(awk '/func reload\(lib/,/^    func retryLoad/' "$LIBALL")
 DIAGLD=$(awk '/func loadIfNeeded/,/^    }[[:space:]]*$/' "$DIAG")
 if echo "$RL13" | grep -q 'deferRefreshAttachmentTypes()' \
    && ! echo "$RL13" | grep -q 'self\.refreshAttachmentTypes()' \
@@ -2047,9 +2078,9 @@ if has 'https://moment-ops.overtrees.workers.dev/ops.json' "$OPS" \
    && echo "$OPSSEG" | grep -q '"forceSafeMode"' \
    && echo "$OPSSEG" | grep -q 'func sanitize' \
    && echo "$OPSSEG" | grep -q 'OPS directives fetched src=' \
-   && [ "$(( $(grep -c 'OPS skip step=' "$SRC") + $(grep -c 'OPS skip step=' "$LIBRARY") + $(grep -c 'OPS skip step=' "$HOMEF") ))" -ge 3 ] \
+   && [ "$(( $(grep -c 'OPS skip step=' "$SRC") + $(grep -c 'OPS skip step=' "$LIBALL") + $(grep -c 'OPS skip step=' "$HOMEF") ))" -ge 3 ] \
    && echo "$RV" | grep -q 'OpsDirectives.shared.fetch' \
-   && has 'bootAppliedOps.forceSafeMode' "$LIBRARY"; then
+   && has 'bootAppliedOps.forceSafeMode' "$LIBALL"; then
   ok "R13-7 热更新指令通道（双源/白名单/guard ≥3/fetch 入口/判定消费）"
 else
   bad "R13-7 热更新通道缺件（端点/白名单/guard/入口）"
@@ -2085,7 +2116,7 @@ fi
 # 随 Library 迁 MomentLibrary.swift，JUDGE13
 # 改指 $LIBRARY（段锚不变）；标记文件名零散
 # 写腿的 $SRC 口径不变（段内实测零命中）。
-JUDGE13=$(sed -n '/private func judgePreviousLaunch/,/^    }$/p' "$LIBRARY")
+JUDGE13=$(sed -n '/private func judgePreviousLaunch/,/^    }$/p' "$LIBALL")
 if has 'bridge-safe-mode-arm.json' "$BOPS" \
    && has 'bridge-safe-mode-arm-audit.json' "$BOPS" \
    && has 'enum BridgeSafeModeArmStore' "$BOPS" \
@@ -2124,10 +2155,10 @@ fi
 # Manually 随数据层迁 MomentLibrary.swift，
 # BOOTSEG 取段与三 has 改指 $LIBRARY（锁内
 # 容不变）。
-BOOTSEG=$(awk '/^enum BootMode/,/^}/' "$LIBRARY")
-if has 'func enterRescueManually()' "$LIBRARY" \
-   && has 'source: "manual"' "$LIBRARY" \
-   && has 'src=manual' "$LIBRARY" \
+BOOTSEG=$(awk '/^enum BootMode/,/^}/' "$LIBALL")
+if has 'func enterRescueManually()' "$LIBALL" \
+   && has 'source: "manual"' "$LIBALL" \
+   && has 'src=manual' "$LIBALL" \
    && has 'Lang.t("diag.enter_rescue")' "$DIAGVIEW" \
    && echo "$BOOTSEG" | grep -q '"watchdog"' \
    && echo "$BOOTSEG" | grep -q '"manual"'; then
@@ -2140,8 +2171,8 @@ fi
 # 版清单按 SMOKE 检索不漏失败冷启）。
 # 沿革：拆分 B12 后两行随 Library 迁
 # MomentLibrary.swift，改指 $LIBRARY。
-if has 'SMOKE 冷启失败 v=' "$LIBRARY" \
-   && has 'SMOKE 冷启完成 v=' "$LIBRARY"; then
+if has 'SMOKE 冷启失败 v=' "$LIBALL" \
+   && has 'SMOKE 冷启完成 v=' "$LIBALL"; then
   ok "R13-12 SMOKE 成功/失败双行（失败冷启可检索）"
 else
   bad "R13-12 SMOKE 失败行缺失"
@@ -2213,7 +2244,7 @@ fi
 # 取段沿革：拆分 B12 后 launchDone 随 Library
 # 迁 MomentLibrary.swift，LD13 改指 $LIBRARY
 # （段锚不变；JUDGE13 已随 R13-9 改指）。
-LD13=$(awk '/private func launchDone/,/^    }$/' "$LIBRARY")
+LD13=$(awk '/func launchDone/,/^    }$/' "$LIBALL")
 if echo "$JUDGE13" | grep -q 'prevStep == s.streakStep' \
    && echo "$JUDGE13" | grep -q '\$0\.streakStep = prevStep' \
    && echo "$JUDGE13" | grep -q 'prevLaunchStreakStep = prevStep' \
@@ -2233,8 +2264,8 @@ fi
 # 取段沿革：拆分 B12 后 launchSuspend/
 # launchResume 随 Library 迁 MomentLibrary
 # .swift，两取段改指 $LIBRARY（段锚不变）。
-SUSP13=$(awk '/static func launchSuspend/,/^    }$/' "$LIBRARY")
-RESU13=$(awk '/static func launchResume/,/^    }$/' "$LIBRARY")
+SUSP13=$(awk '/static func launchSuspend/,/^    }$/' "$LIBALL")
+RESU13=$(awk '/static func launchResume/,/^    }$/' "$LIBALL")
 TOMB13=$(echo "$JUDGE13" | grep -A6 '上次加载未完成即退后台')
 if echo "$SUSP13" | grep -q 's\.suspendedStep = s\.step' \
    && echo "$RESU13" | grep -q 's\.suspendedStep' \
@@ -2295,7 +2326,7 @@ fi
 # skip 行随 Library 迁 MomentLibrary.swift，
 # 配对扫描增收 $LIBRARY 为第三入参拼接（点
 # 名集与配对口径不变）。
-R1317OUT=$(python3 - "$SRC" "$DIAG" "$LIBRARY" "$HOMEF" <<'PYEOF'
+R1317OUT=$(python3 - "$SRC" "$DIAG" "$LIBALL" "$HOMEF" <<'PYEOF'
 import glob, re, sys
 pat = re.compile(
     r"isDisabled\(\s*(?:OpsStep|LaunchStep)\.(\w+)")
@@ -2370,7 +2401,7 @@ fi
 # 沿革：拆分 B12 后 judgePreviousLaunch 随
 # Library 迁 MomentLibrary.swift，入参改指
 # $LIBRARY（锚集与顺序口径不变）。
-R1318OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+R1318OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 seg = src.split("private func judgePreviousLaunch()",
@@ -2639,11 +2670,11 @@ echo "[15] 新建过渡第二轮根治（0.9.48，定案 fix_new_note_transition
 # touchMemos 写点 +1（persist 写失败回滚换
 # 块 = 内容变更，写点 6→7、总数 7→8），同
 # 上口径入集。
-n_tm=$(grep -c 'touchMemos()' "$LIBRARY")
-n_tf=$(grep -c 'touchManifest()' "$LIBRARY")
+n_tm=$(grep -c 'touchMemos()' "$LIBALL")
+n_tf=$(grep -c 'touchManifest()' "$LIBALL")
 if has 'private func assembleGroups' "$HOMEF" \
    && has 'groupsCache.key == key' "$HOMEF" \
-   && has 'private(set) var memosVersion' "$LIBRARY" \
+   && has 'var memosVersion' "$LIBALL" \
    && [ "$n_tm" = 8 ] && [ "$n_tf" = 5 ]; then
   ok "T15-1 归组按版本缓存（bump 写点全集 memos 7 + manifest 4）"
 else
@@ -2664,7 +2695,7 @@ fi
 # avatar 打点，段内不得再有主线程同步回写形态。
 # 取段沿革：拆分 B12 后 loadAvatar 随 Library
 # 迁 MomentLibrary.swift，AVT 改指 $LIBRARY。
-AVT=$(awk '/func loadAvatar/,/^    }/' "$LIBRARY")
+AVT=$(awk '/func loadAvatar/,/^    }/' "$LIBALL")
 if echo "$AVT" | grep -q 'DispatchQueue.global' \
    && echo "$AVT" | grep -q 'avatarLoadsInFlight' \
    && echo "$AVT" | grep -q 'CREATE avatar'; then
@@ -2712,7 +2743,7 @@ fi
 # $SRC 仅余注释提及、日志本体在新文件）；
 # listpass 腿留 $SRC 不动。
 if has 'CREATE dest' "$EMODELALL" && has 'CREATE listpass' "$HOMEF" \
-   && has 'CREATE avatar' "$LIBRARY" && has 'CREATE claim' "$EMODELALL" \
+   && has 'CREATE avatar' "$LIBALL" && has 'CREATE claim' "$EMODELALL" \
    && has 'CREATE kb' "$EMODELALL" && has 'CREATE settle' "$EMODELALL" \
    && has 'traceBodyPasses' "$EMODELALL"; then
   ok "T15-6 CREATE 打点七点齐全（dest/listpass/avatar/claim/kb/settle/bodypass）"
@@ -2849,8 +2880,8 @@ fi
 # 沿革：拆分 B12 后 bootAppliedOps 快照随
 # Library 迁 MomentLibrary.swift，两腿改指
 # $LIBRARY（锁内容不变）。
-if has 'bootAppliedOps' "$LIBRARY" \
-   && has 'bootAppliedOps = OpsDirectives.cached()' "$LIBRARY" \
+if has 'bootAppliedOps' "$LIBALL" \
+   && has 'bootAppliedOps = OpsDirectives.cached()' "$LIBALL" \
    && has '"bootApplied"' "$BOPS" \
    && has '"currentCache"' "$BOPS" \
    && has '"lastFetch"' "$BOPS" \
@@ -3121,10 +3152,10 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'code: "snapshot_failed"' "$BRESTORE" \
    && has 'EditorSeatRegistry.shared' "$BRESTORE" \
    && has 'func snapshotRecord' "$BTOOLS" \
-   && has 'func bridgeRestoreFromSnapshot' "$LIBRARY" \
+   && has 'func bridgeRestoreFromSnapshot' "$LIBALL" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 96 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -3546,11 +3577,11 @@ fi
 # 沿革：拆分 B12 后 OpenMode 与只读进入路径
 # 随 Library 迁 MomentLibrary.swift，五腿
 # 改指 $LIBRARY（锁内容不变）。
-if has 'enum OpenMode' "$LIBRARY" \
-   && has 'case none, readWrite, readOnly, readOnlyCopy' "$LIBRARY" \
-   && has 'var isReadOnly' "$LIBRARY" \
-   && has 'func enterReadOnly()' "$LIBRARY" \
-   && has 'MomentLibrary.openReadonly(' "$LIBRARY"; then
+if has 'enum OpenMode' "$LIBALL" \
+   && has 'case none, readWrite, readOnly, readOnlyCopy' "$LIBALL" \
+   && has 'var isReadOnly' "$LIBALL" \
+   && has 'func enterReadOnly()' "$LIBALL" \
+   && has 'MomentLibrary.openReadonly(' "$LIBALL"; then
   ok "R19-2 openMode 四态 + enterReadOnly 直开路径在位"
 else
   bad "R19-2 openMode/只读进入路径缺失"
@@ -3563,7 +3594,7 @@ fi
 # 沿革：拆分 B12 后拒写门面随 Library 迁
 # MomentLibrary.swift，普查入参与行模板腿
 # 改指 $LIBRARY（kind 集口径不变）。
-R193OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+R193OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 kinds = set(re.findall(
@@ -3583,7 +3614,7 @@ PYEOF
 R193CODE=$?
 echo "$R193OUT" | sed 's/^/  /'
 if [ "$R193CODE" = 0 ] \
-   && has 'READONLY write-blocked kind=' "$LIBRARY"; then
+   && has 'READONLY write-blocked kind=' "$LIBALL"; then
   ok "R19-3 只读门面拒写五 kind（调用点 kind 集恒等 + READONLY 行模板）"
 else
   bad "R19-3 拒写 kind 不全（写入口漏 guard）"
@@ -3595,11 +3626,11 @@ fi
 # 判据改判为更强的机制面：reload 段内
 # removeMemo 零 + 旧记行零残留 + 再水化登
 # 记行在位。回植 reload 内真删恰红。
-R194OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+R194OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
-i = src.find("private func reload(lib:")
+i = src.find("func reload(lib:")
 j = src.find("func retryLoad()", i)
 seg = src[i:j] if i >= 0 and j > i else ""
 if not seg:
@@ -3625,10 +3656,10 @@ fi
 # R19-5 副本回退：tmp 救援目录 + mode=copy 落点。
 # 沿革：拆分 B12 后四腿随 Library 迁
 # MomentLibrary.swift，改指 $LIBRARY。
-if has 'moment-rescue-ro' "$LIBRARY" \
-   && has 'finishEnterReadOnly(mode: "copy")' "$LIBRARY" \
-   && has 'RESCUE readonly open ok mode=' "$LIBRARY" \
-   && has 'RESCUE readonly open fail err=' "$LIBRARY"; then
+if has 'moment-rescue-ro' "$LIBALL" \
+   && has 'finishEnterReadOnly(mode: "copy")' "$LIBALL" \
+   && has 'RESCUE readonly open ok mode=' "$LIBALL" \
+   && has 'RESCUE readonly open fail err=' "$LIBALL"; then
   ok "R19-5 只读副本回退（tmp 目录 + mode 记行）在位"
 else
   bad "R19-5 副本回退缺失或记行不全"
@@ -3640,13 +3671,13 @@ fi
 # MomentLibrary.swift，四腿改指 $LIBRARY；
 # 浮条根挂载腿（WatchdogBar(library）在
 # $SRC 不动。
-if [ "$(grep -c 'static let watchdogSeconds' "$LIBRARY")" = 1 ] \
-   && has 'RESCUE watchdog fired step=' "$LIBRARY" \
-   && has 'OpsStep.watchdog' "$LIBRARY" \
+if [ "$(grep -c 'static let watchdogSeconds' "$LIBALL")" = 1 ] \
+   && has 'RESCUE watchdog fired step=' "$LIBALL" \
+   && has 'OpsStep.watchdog' "$LIBALL" \
    && has 'static let watchdog = ' "$OPS" \
    && has 'struct WatchdogBar' "$RESCUE" \
    && has 'WatchdogBar(library' "$SRC" \
-   && has 'func enterRescueFromWatchdog()' "$LIBRARY"; then
+   && has 'func enterRescueFromWatchdog()' "$LIBALL"; then
   ok "R19-6 看门狗 12s（单一阈值/OPS 可禁/浮条挂根）在位"
 else
   bad "R19-6 看门狗缺件（阈值/fired 行/步名/浮条）"
@@ -3657,8 +3688,8 @@ fi
 if has 'rescue-log.json' "$LAUNCH" \
    && has 'ringLimit = 20' "$LAUNCH" \
    && has 'struct RescueSnapshot' "$LAUNCH" \
-   && has 'RESCUE log actions=' "$LIBRARY" \
-   && has 'BOOT snap db=' "$LIBRARY" \
+   && has 'RESCUE log actions=' "$LIBALL" \
+   && has 'BOOT snap db=' "$LIBALL" \
    && has 'RescueLogStore.exportText()' "$DIAGVIEW"; then
   ok "R19-7 状态快照环（环 20/折行/补写/导出附入）在位"
 else
@@ -3712,9 +3743,9 @@ fi
 # + ListView 渲染点），该腿改两文件同查
 # （OR 在位、与原 has 等价）；新建卡隐藏腿
 # 与救援页调用腿不动。
-if { has 'rescue.readonly_banner' "$HOMEF" || has 'rescue.readonly_banner' "$LIBRARY"; } \
-   && has 'func exitReadOnlyToRescue()' "$LIBRARY" \
-   && has 'func prepareNormalStart()' "$LIBRARY" \
+if { has 'rescue.readonly_banner' "$HOMEF" || has 'rescue.readonly_banner' "$LIBALL"; } \
+   && has 'func exitReadOnlyToRescue()' "$LIBALL" \
+   && has 'func prepareNormalStart()' "$LIBALL" \
    && has '!library.loadFailed && !library.isReadOnly' "$HOMEF" \
    && has 'library.prepareNormalStart()' "$RESCUE"; then
   ok "R19-11 只读横幅 + 退出唯一路径（回页/复位）在位"
@@ -3757,7 +3788,7 @@ fi
 # 扩为 {定义， init, load, resume} 各恰一；
 # 机制本体（两段式 + 前台计时）由 [117]
 # LW117 锁，本组只管 arm 点位普查。
-R1913OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+R1913OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read() \
     .split("\n")
@@ -3814,8 +3845,8 @@ fi
 # 沿革：拆分 B12 后常量定义与引用随 Library
 # 迁 MomentLibrary.swift，两腿改指 $LIBRARY
 # （清理器两腿在 $RESCUE 不动）。
-if has 'static let readOnlyCopyDirName' "$LIBRARY" \
-   && has 'Self.readOnlyCopyDirName' "$LIBRARY" \
+if has 'static let readOnlyCopyDirName' "$LIBALL" \
+   && has 'Self.readOnlyCopyDirName' "$LIBALL" \
    && echo "$CLEANSEG" | grep -q 'readOnlyCopyDirName' \
    && echo "$CLEANSEG" | grep -q 'excluding: roCopyName'; then
   ok "R19-14 清缓存跳过只读副本目录（P2-4 相撞消除）"
@@ -3827,8 +3858,8 @@ fi
 # 模板 + 横幅同源文案）+ 两条 UI 漏斗各一处守卫
 # （openMemo="open" / createAndOpen="create"），
 # 守卫点恰两处（防漏堵一路或散写多路）。
-if has 'func readonlyEntryBlocked(_ kind: String)' "$LIBRARY" \
-   && has 'READONLY entry-blocked kind=' "$LIBRARY"; then
+if has 'func readonlyEntryBlocked(_ kind: String)' "$LIBALL" \
+   && has 'READONLY entry-blocked kind=' "$LIBALL"; then
   ok "R19-15a 只读入口守卫定义 + READONLY 记行模板在位"
 else
   bad "R19-15a 只读入口守卫定义/记行缺失"
@@ -6917,9 +6948,9 @@ fi
 # 随 Library 迁 MomentLibrary.swift，四条
 # 计数与 SH-4 取段改指 $LIBRARY（基数与口
 # 径不变）。
-if [ "$(grep -cF 'searchHits = ' "$LIBRARY")" = 5 ] \
-   && [ "$(grep -cF 'searchQuery = query' "$LIBRARY")" = 3 ] \
-   && [ "$(grep -cF 'searchQuery = nil' "$LIBRARY")" = 1 ]; then
+if [ "$(grep -cF 'searchHits = ' "$LIBALL")" = 5 ] \
+   && [ "$(grep -cF 'searchQuery = query' "$LIBALL")" = 3 ] \
+   && [ "$(grep -cF 'searchQuery = nil' "$LIBALL")" = 1 ]; then
   ok "SH-1 命中集写点全集（search 4 + refresh 1、三同步 3+1）"
 else
   bad "SH-1 命中集写点漂移（消费方补刷或三同步缺失）"
@@ -6928,7 +6959,7 @@ fi
 # 全仓出现恰 2 行（定义 1 + touchMemos 内调
 # 用 1）——触发收进版本漏斗本体，任何第二调
 # 用点（reload/persist 收口补刷）即红。
-if [ "$(grep -cF 'refreshSearchHitsIfStale()' "$LIBRARY")" = 2 ]; then
+if [ "$(grep -cF 'refreshSearchHitsIfStale()' "$LIBALL")" = 2 ]; then
   ok "SH-2 失效触发单点（touchMemos 内恰 1 调用）"
 else
   bad "SH-2 失效触发点漂移（第二调用点或触发缺失）"
@@ -6937,7 +6968,7 @@ fi
 # 恰 4 行（定义 1 + 调用 3：search /
 # bridgeSearchIds / 失效刷新）——匹配逻辑全
 # 仓一份，旧桥内嵌复制体回潮即红。
-if [ "$(grep -cF 'computeSearchHits(query:' "$LIBRARY")" = 4 ]; then
+if [ "$(grep -cF 'computeSearchHits(query:' "$LIBALL")" = 4 ]; then
   ok "SH-3 搜索计算单点（定义 1 + 调用 3）"
 else
   bad "SH-3 搜索计算分叉（定义/调用计数漂移）"
@@ -6946,7 +6977,7 @@ fi
 # 空、命中集版本与现行 memosVersion 不等——
 # 三条同在 refresh 函数体内（取段核），缺一
 # 即失效语义破（未搜索误刷/陈旧不刷/塌态）。
-RF30=$(awk '/func refreshSearchHitsIfStale\(\)/,/^    }/' "$LIBRARY")
+RF30=$(awk '/func refreshSearchHitsIfStale\(\)/,/^    }/' "$LIBALL")
 if echo "$RF30" | grep -qF 'searchHits != nil' \
    && echo "$RF30" | grep -qF 'let query = searchQuery, !query.isEmpty' \
    && echo "$RF30" | grep -qF 'searchHitsVersion != memosVersion'; then
@@ -7419,8 +7450,8 @@ fi
 # 合计沿革：拆分 B12 后导出/导入挂点（start 2 /
 # end 2）随 Library 迁 MomentLibrary.swift，
 # 两计数改判四文件合计（同式求和、基数不变）。
-if [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLS" "$UITESTALL" "$SRC" "$LIBRARY" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
-   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLS" "$UITESTALL" "$SRC" "$LIBRARY" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
+if [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLS" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
+   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLS" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
    && [ "$(grep -c 'MomentLiveOps.shared.update' "$UITESTALL")" = 1 ] \
    && has 'liveLongOpTools' "$BTOOLS"; then
   ok "B34-6 实况挂点计数与 §5.3 表一致（start 4 / end 5 / update 1）"
@@ -7479,8 +7510,8 @@ echo "[35] MD 预览缓存失效单点（定案 fix_md_cache_stale.md）"
 # BlockState 迁 MomentLibrary.swift，取段与
 # 计数改指 $LIBRARY（锁内容不变）；mdKind/
 # mdBlocks 本体（EditorModel）在 $SRC 不动。
-SEG35A=$(awk '/func invalidateMdCache/{f=1} f{print} f&&/^    }$/{exit}' "$LIBRARY")
-if [ "$(grep -c 'func invalidateMdCache' "$LIBRARY")" = 1 ] \
+SEG35A=$(awk '/func invalidateMdCache/{f=1} f{print} f&&/^    }$/{exit}' "$LIBALL")
+if [ "$(grep -c 'func invalidateMdCache' "$LIBALL")" = 1 ] \
    && printf '%s' "$SEG35A" | grep -q 'mdCacheBlocks = \[\]' \
    && printf '%s' "$SEG35A" | grep -q 'mdCacheDone = false'; then
   ok "MD35-1 失效单点在位（定义 1 处，体内清树 + 复位 done 同点）"
@@ -7495,8 +7526,8 @@ fi
 SEG35B=$(awk '/func mdKind/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")
 if printf '%s' "$SEG35B" | grep -q 'invalidateMdCache()' \
    && ! printf '%s' "$SEG35B" | grep -q 'mdCacheBlocks = \[\]' \
-   && [ "$(( $(grep -c '\.mdCacheBlocks = \[\]' "$SRC") + $(grep -c '\.mdCacheBlocks = \[\]' "$LIBRARY") ))" = 0 ] \
-   && [ "$(( $(grep -c '\.mdCacheDone = false' "$SRC") + $(grep -c '\.mdCacheDone = false' "$LIBRARY") ))" = 0 ]; then
+   && [ "$(( $(grep -c '\.mdCacheBlocks = \[\]' "$SRC") + $(grep -c '\.mdCacheBlocks = \[\]' "$LIBALL") ))" = 0 ] \
+   && [ "$(( $(grep -c '\.mdCacheDone = false' "$SRC") + $(grep -c '\.mdCacheDone = false' "$LIBALL") ))" = 0 ]; then
   ok "MD35-2 mdKind 经失效单点（散点直写全仓为零）"
 else
   bad "MD35-2 mdKind 未经单点或出现散点直写"
@@ -7770,7 +7801,7 @@ fi
 # 取段沿革：拆分 B12 后 persist 随 Library
 # 迁 MomentLibrary.swift，PS37 改指
 # $LIBRARY（段锚不变）。
-PS37=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBRARY")
+PS37=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBALL")
 U37=$(echo "$PS37" | grep -nF 'upsertMemoJson' | head -1 | cut -d: -f1)
 M37=$(echo "$PS37" | grep -nF 'memos[idx] = it' | head -1 | cut -d: -f1)
 if [ -n "$U37" ] && [ -n "$M37" ] && [ "$U37" -lt "$M37" ]; then
@@ -7997,10 +8028,10 @@ echo "[40] 备份小批（BK-1 契约拆分 / BK-2 死字段清理 / BK-3 toast 
 # 与 ImportOutcome 随 Library 迁
 # MomentLibrary.swift，CSI40 取段与契约计
 # 数改指 $LIBRARY（段锚与基数不变）。
-CSI40=$(awk '/^    func commitStagedImport\(\) -> ImportOutcome \{/,/^    \}$/' "$LIBRARY")
+CSI40=$(awk '/^    func commitStagedImport\(\) -> ImportOutcome \{/,/^    \}$/' "$LIBALL")
 OKT40=$(echo "$CSI40" | grep -nF 'importOk = true' | head -1 | cut -d: -f1)
 RLD40=$(echo "$CSI40" | grep -nF 'try reload(lib: lib)' | head -1 | cut -d: -f1)
-if [ "$(grep -c 'enum ImportOutcome' "$LIBRARY")" = 1 ] \
+if [ "$(grep -c 'enum ImportOutcome' "$LIBALL")" = 1 ] \
    && [ "$(echo "$CSI40" | grep -cF 'recordOp(kind: "import", ok: false')" = 2 ] \
    && [ "$(echo "$CSI40" | grep -cF 'return .failure')" = 3 ] \
    && [ "$(echo "$CSI40" | grep -cF 'return .success(stats: stats)')" = 1 ] \
@@ -8018,10 +8049,10 @@ fi
 # Library 迁 MomentLibrary.swift，STG40 改
 # 指 $LIBRARY；stagedStats 零残留和式增
 # $LIBRARY 项（恒 0、口径不变）。
-STG40=$(awk '/^    func stageImport\(from picked: URL\) -> Bool \{/,/^    \}$/' "$LIBRARY")
+STG40=$(awk '/^    func stageImport\(from picked: URL\) -> Bool \{/,/^    \}$/' "$LIBALL")
 if [ "$(echo "$STG40" | grep -cF 'validateBackup')" = 1 ] \
    && [ "$(echo "$STG40" | grep -cF 'parseStats')" = 0 ] \
-   && [ "$(( $(grep -c 'stagedStats' "$SRC") + $(grep -c 'stagedStats' "$SETVIEWS") + $(grep -c 'stagedStats' "$LIBRARY") ))" = 0 ]; then
+   && [ "$(( $(grep -c 'stagedStats' "$SRC") + $(grep -c 'stagedStats' "$SETVIEWS") + $(grep -c 'stagedStats' "$LIBALL") ))" = 0 ]; then
   ok "BK40-2 stageImport 回 Bool + stagedStats 零残留"
 else
   bad "BK40-2 stageImport 契约或 stagedStats 残留漂移"
@@ -8945,7 +8976,7 @@ fi
 # ——普查扩读 $MMVIEWS（尾加、want 1）、
 # $MDVIEWS 总量 7 → 6（逐名守恒不变：
 # want_sm 的 MdMathView 1 改自新文件计）。
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBRARY" "$EVIEWALL" "$EMODELALL" "$HOMEF" "$IMGV" "$MMVIEWS" <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEF" "$IMGV" "$MMVIEWS" <<'PYEOF'
 import re, sys
 want = {
     "ListView": 12, "ErrBadgeOverlay": 6,
@@ -9572,7 +9603,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 96 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 101 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -10112,8 +10143,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 96 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 96 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 101 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 101 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -10591,11 +10622,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 96 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 101 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 96 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 96 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 96 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 101 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 101 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 101 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -11138,7 +11169,7 @@ fi
 # 取段沿革：拆分 B12 后 searchHaystack 随
 # Library 迁 MomentLibrary.swift，HS54 改
 # 指 $LIBRARY（段锚不变）。
-HS54=$(awk '/    static func searchHaystack\(of memo: MemoItem\) -> String \{/,/^    \}$/' "$LIBRARY")
+HS54=$(awk '/    static func searchHaystack\(of memo: MemoItem\) -> String \{/,/^    \}$/' "$LIBALL")
 if [ "$(echo "$HS54" | grep -cF 'key == "url"')" = 1 ] \
    && [ "$(echo "$HS54" | grep -cF 's.hasPrefix("data:")')" = 1 ]; then
   ok "AU54-5 haystack meta.url data: 过滤在位"
@@ -11951,13 +11982,13 @@ fi
 # Library 迁 MomentLibrary.swift，三计数腿
 # 改指 $LIBRARY（基数不变）；机器词直传零
 # 残留两腿扩至两文件同查（段内现恒零）。
-if [ "$(grep -c 'liveops.done' "$LIBRARY")" = 2 ] \
-   && [ "$(grep -c 'liveops.failed' "$LIBRARY")" = 2 ] \
-   && [ "$(grep -c 'liveops.running' "$LIBRARY")" = 2 ] \
+if [ "$(grep -c 'liveops.done' "$LIBALL")" = 2 ] \
+   && [ "$(grep -c 'liveops.failed' "$LIBALL")" = 2 ] \
+   && [ "$(grep -c 'liveops.running' "$LIBALL")" = 2 ] \
    && [ "$(grep -c 'liveops.done' "$UITESTALL")" = 1 ] \
    && [ "$(grep -c 'liveops.failed' "$UITESTALL")" = 2 ] \
-   && [ "$(( $(grep -c 'step: "export"' "$SRC") + $(grep -c 'step: "export"' "$LIBRARY") ))" = 0 ] \
-   && [ "$(( $(grep -c 'step: "import"' "$SRC") + $(grep -c 'step: "import"' "$LIBRARY") ))" = 0 ] \
+   && [ "$(( $(grep -c 'step: "export"' "$SRC") + $(grep -c 'step: "export"' "$LIBALL") ))" = 0 ] \
+   && [ "$(( $(grep -c 'step: "import"' "$SRC") + $(grep -c 'step: "import"' "$LIBALL") ))" = 0 ] \
    && [ "$(grep -c 'step: finalCode)' "$UITESTALL")" = 0 ] \
    && [ "$(grep -c 'step: job.code)' "$UITESTALL")" = 0 ]; then
   ok "LV62-4 终态步名本地化接线（导出/导入/场景）"
@@ -12424,9 +12455,9 @@ fi
 # 其后拆分 B13 后 BlockRow 消费点随编辑器
 # 视图族迁 $EVIEW，计数改判三文件合计恒 2
 # （同行算术和式、基数不变）。
-if has 'var isStructuralAtomic: Bool' "$LIBRARY" \
-   && has '!isText || EditorModel.cardMenuTypes.contains(type)' "$LIBRARY" \
-   && [ "$(( $(grep -cF 'cardMenuTypes.contains' "$SRC") + $(grep -cF 'cardMenuTypes.contains' "$LIBRARY") + $(grep -cF 'cardMenuTypes.contains' "$EVIEWALL") ))" = 2 ]; then
+if has 'var isStructuralAtomic: Bool' "$LIBALL" \
+   && has '!isText || EditorModel.cardMenuTypes.contains(type)' "$LIBALL" \
+   && [ "$(( $(grep -cF 'cardMenuTypes.contains' "$SRC") + $(grep -cF 'cardMenuTypes.contains' "$LIBALL") + $(grep -cF 'cardMenuTypes.contains' "$EVIEWALL") ))" = 2 ]; then
   ok "CG66-4 结构原子分类单点（isStructuralAtomic）+ 成员集恰两处消费"
 else
   bad "CG66-4 分类单点漂移（定义式/消费点数不符）"
@@ -12589,8 +12620,8 @@ echo "[68] 自检覆盖 U2/U3/U5（矩阵 plan_selftest_coverage.md §6.1/§6.2/
 # 在 $SRC 不动。
 # 再沿革：拆分 B13 后三回报点随 BlockRow 迁
 # MomentEditorView.swift，两腿改指 $EVIEW。
-if has 'var faceMinX' "$LIBRARY" \
-   && has 'var faceRadius: CGFloat = -2' "$LIBRARY" \
+if has 'var faceMinX' "$LIBALL" \
+   && has 'var faceRadius: CGFloat = -2' "$LIBALL" \
    && has 'block.faceMinX = block.frameMinX' "$EVIEWALL" \
    && [ "$(grep -c 'block.faceRadius = -1' "$EVIEWALL")" -ge 2 ]; then
   ok "U68-1 face 通道（字段 + 行槽/图/gallery 三回报点）"
@@ -12703,7 +12734,7 @@ fi
 # 文件（锁内容不变）。
 if [ "$(grep -c 'block.height =' "$EVIEWALL")" -eq 2 ] \
    && has 'block.height = geo.size.height' "$EVIEWALL" \
-   && has 'var contentH: CGFloat = 0' "$LIBRARY" \
+   && has 'var contentH: CGFloat = 0' "$LIBALL" \
    && has 'async { block.contentH = h }' "$ETEXT" \
    && ! grep -q 'block.height = h }' "$SRC" "$EVIEWALL" \
    && has '- block.height) <= 0.5' "$UITESTALL"; then
@@ -13024,7 +13055,7 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
   ok "PD71-4 入树等待构建接线（69 遍 + treewait.o ×2）"
 else
@@ -13219,7 +13250,7 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
   ok "PD72-3 分类表构建接线（69 遍 + blockkind.o ×2）"
 else
@@ -13359,11 +13390,11 @@ if has 'block.cardFace == .inputPill' "$EVIEWALL" \
    && echo "$CB72" | grep -q 'switch block.cardFace' \
    && echo "$AB72" | grep -q 'block.cardFace == .singleImage' \
    && has 'case "musicCard", "link-card", "attachment":' "$EVIEWALL" \
-   && [ "$(grep -c 'var cardFace: CardFace' "$LIBRARY")" = 1 ] \
-   && [ "$(( $(grep -c 'isImageAttachment' "$SRC") + $(grep -c 'isImageAttachment' "$LIBRARY") ))" = 0 ]; then
+   && [ "$(grep -c 'var cardFace: CardFace' "$LIBALL")" = 1 ] \
+   && [ "$(( $(grep -c 'isImageAttachment' "$SRC") + $(grep -c 'isImageAttachment' "$LIBALL") ))" = 0 ]; then
   ok "PD72-5 面型四方共消费（分发/卡本体/附件本体/拾起面 + 适配恰 1）"
 else
-  bad "PD72-5 面型共消费漂移（adapter=$(grep -c 'var cardFace: CardFace' "$LIBRARY") attJudge=$(grep -c 'isImageAttachment' "$SRC")）"
+  bad "PD72-5 面型共消费漂移（adapter=$(grep -c 'var cardFace: CardFace' "$LIBALL") attJudge=$(grep -c 'isImageAttachment' "$SRC")）"
 fi
 
 echo "[73] 断言棘轮（补丁债偿还批三，audit_patch_debt §九.3：弱断言存量上限——棘轮只进不退）"
@@ -13557,7 +13588,7 @@ fi
 # 位、恒异步即红）一字不变，grep 字面随单
 # 点形态改判（旧字面在本线落码后实测恰红、
 # 迁移后绿，锁咬合已证）。
-RL73=$(awk '/private func reload\(lib:/,/func retryLoad/' "$LIBRARY")
+RL73=$(awk '/func reload\(lib:/,/func retryLoad/' "$LIBALL")
 if echo "$RL73" | grep -q 'Thread.isMainThread' \
    && echo "$RL73" | grep -q 'publishMirror(visible:' \
    && echo "$RL73" | grep -q 'DispatchQueue.main.async(execute: block)'; then
@@ -13584,7 +13615,7 @@ AM73=$(awk '/private func appendManifest/,/private func pruneSnapshots/' "$BTOOL
 # 取段沿革：拆分 B12 后 bridgeRestoreFrom-
 # Snapshot 随 Library 迁 MomentLibrary
 # .swift，BR73 改指 $LIBRARY（段锚不变）。
-BR73=$(awk '/func bridgeRestoreFromSnapshot/,/var pickedImportName/' "$LIBRARY")
+BR73=$(awk '/func bridgeRestoreFromSnapshot/,/var pickedImportName/' "$LIBALL")
 FH73=$(awk '/pub fn library_hash/,/^    }/' "$FFI_RS")
 TS73=$(awk '/func takeSnapshot/,/func snapshotZipMemoCount/' "$BTOOLS")
 if echo "$AM73" | grep -q 'preHash: library.libraryHash()' \
@@ -14518,7 +14549,7 @@ fi
 # Library 段迁 MomentLibrary.swift，该计数
 # 腿改指 $LIBRARY（恰 1 不变）。
 IXPRIME=$(awk '/static func prime\(fileId/,/^    }$/' "$MDEC")
-if [ "$(grep -cF 'MediaDecode.prime(fileId: id, data: data)' "$LIBRARY")" = 1 ] \
+if [ "$(grep -cF 'MediaDecode.prime(fileId: id, data: data)' "$LIBALL")" = 1 ] \
    && [ "$(grep -cF 'static func prime(fileId:' "$MDEC")" = 1 ] \
    && [ "$(grep -cF 'static func cachedImage(' "$MDEC")" = 1 ] \
    && printf '%s' "$IXPRIME" | grep -qF 'isSvgData(data)'; then
@@ -14907,7 +14938,7 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
   ok "TM85-4 图面文件构建接线（69 遍 + imageface.o ×2 + primary 在位）"
@@ -15232,7 +15263,7 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 96 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
   ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 69 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60；头像长按根治批增 avatarpress 遍 60→61；桥实况调度批增 liveactivity 遍 61→62）"
@@ -15552,7 +15583,7 @@ echo "[92] 桥 M3c 运维打通（feat_bridge_m3c：运维命令四件 + 救援�
 # 沿革：拆分 B12 后 judgePreviousLaunch 随
 # Library 迁 MomentLibrary.swift，第三入参
 # 改指 $LIBRARY（判定段锚不变）。
-MC92OUT=$(python3 - "$BOPS" "$BTOOLS" "$LIBRARY" <<'PYEOF'
+MC92OUT=$(python3 - "$BOPS" "$BTOOLS" "$LIBALL" <<'PYEOF'
 import sys
 ops = open(sys.argv[1], encoding="utf-8").read()
 tools = open(sys.argv[2], encoding="utf-8").read()
@@ -15790,7 +15821,7 @@ fi
 # 计数锁同步改判）。其后拆分 B14 增
 # editormodel primary 遍，基数 53→54（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -16065,8 +16096,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 96:
-    problems.append("build passes != 96")
+if sh.count("MomentTextSize.swift") != 101:
+    problems.append("build passes != 101")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -16105,7 +16136,7 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/export.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
   ok "GS96-2 导出文件构建接线（69 遍 + export.o ×2 + primary 在位）"
@@ -16132,7 +16163,7 @@ echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户
 #   补入 Diag 零残留。沿革（audit_full_20261129
 #   E-6）：首灌逐篇容错 + incomplete 旗记账保
 #   留（旗不再触发修复，见 [127] 改判）。
-SD97OUT=$(python3 - "$SRC" "$LIBRARY" <<'PYEOF'
+SD97OUT=$(python3 - "$SRC" "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read()
@@ -16258,7 +16289,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -16286,7 +16317,7 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -16318,7 +16349,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -16346,7 +16377,7 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -16375,7 +16406,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -16404,7 +16435,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -16433,7 +16464,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -16482,7 +16513,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -16532,7 +16563,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -16571,7 +16602,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -16596,7 +16627,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -16634,7 +16665,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -16648,23 +16679,23 @@ echo "[110] 上帝文件拆分 B12（refactor_godfile_split：段 2+3+4 数据�
 # Library）在 $SRC 恒零、在 $LIBRARY 恒恰一
 # （回迁或复制第二份皆红）。
 if [ "$(grep -c 'final class BlockState' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class BlockState' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -c 'final class BlockState' "$LIBALL")" = 1 ] \
    && [ "$(grep -c 'struct MemoItem' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct MemoItem' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -c 'struct MemoItem' "$LIBALL")" = 1 ] \
    && [ "$(grep -c 'enum BootMode' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum BootMode' "$LIBRARY")" = 1 ] \
+   && [ "$(grep -c 'enum BootMode' "$LIBALL")" = 1 ] \
    && [ "$(grep -c 'final class Library' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class Library' "$LIBRARY")" = 1 ]; then
+   && [ "$(grep -c 'final class Library' "$LIBALL")" = 1 ]; then
   ok "GS110-1 数据层单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
-  bad "GS110-1 拆分落位漂移（SRC Library 定义=$(grep -c 'final class Library' "$SRC") LIBRARY=$(grep -c 'final class Library' "$LIBRARY")）"
+  bad "GS110-1 拆分落位漂移（SRC Library 定义=$(grep -c 'final class Library' "$SRC") LIBRARY=$(grep -c 'final class Library' "$LIBALL")）"
 fi
 # GS110-2 构建接线：新文件全遍登记（57 遍次
 # 级输入 + 自有 primary 遍 = 59）+ library
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -16697,7 +16728,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -16730,7 +16761,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -16810,7 +16841,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -16846,7 +16877,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -17290,7 +17321,7 @@ echo "[117] 首启静默与看门狗前台计时（fix_image_first_entry_flash �
 # 负对照口径：摘 pending 行恰红；摘 scene-
 # Phase 内 resumed 调用恰红；begin 行移出
 # load 段恰红。
-LW117OUT=$(python3 - "$LIBRARY" "$SRC" <<'PYEOF'
+LW117OUT=$(python3 - "$LIBALL" "$SRC" <<'PYEOF'
 import re, sys
 lib = open(sys.argv[1], encoding="utf-8").read()
 src = open(sys.argv[2], encoding="utf-8").read()
@@ -17306,7 +17337,7 @@ if not init:
     problems.append("Library.init segment missing")
 elif "_ = Clock.ms()" not in init:
     problems.append("Clock anchor missing in init")
-load = seg(lib, "    func load() {", "    private func reload(")
+load = seg(lib, "    func load() {", "    func reload(")
 if not load:
     problems.append("load() segment missing")
 else:
@@ -17327,8 +17358,8 @@ else:
         elif disp < 0 or k < disp:
             problems.append(
                 "one-time work not off-main: " + token)
-arm = seg(lib, "private func armWatchdog()",
-          "private func cancelWatchdog()")
+arm = seg(lib, "func armWatchdog()",
+          "func cancelWatchdog()")
 if not arm:
     problems.append("armWatchdog segment missing")
 else:
@@ -17459,7 +17490,7 @@ echo "[120] 连删闪退根治（fix_consecutive_delete_crash：待删决策核�
 # 拦截先于摘登记（顺序断言）；reload/派生经
 # 核心三符号（commitVerdict/latestId/
 # registrationOrder）。
-DC120OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+DC120OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -17528,10 +17559,10 @@ fi
 # 内部删除通道新增其 staged 账行落点（内
 # 部删除链同享耐久口径），落点 5→6。
 if has 'func flushNow()' "$DIAG" \
-   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")" = 6 ]; then
+   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")" = 6 ]; then
   ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 六落点刷盘）"
 else
-  bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBRARY")）"
+  bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")）"
 fi
 # DC120-3 核心行为表驱动 + 连删压测：
 # MomentPendingDeletion.swift 与内嵌断言体
@@ -17690,7 +17721,7 @@ rm -rf "$DC120D"
 # 59→60；头像长按根治批 avatarpress 遍登
 # 记后 60→61，0.9.81 合流）+ .o 两处（出
 # .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
@@ -18032,7 +18063,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 101 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -18718,7 +18749,7 @@ echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1
 #   makeItem 段——取段锚随之改判 makeItem，
 #   判据（派生走 derivedId、随机 UUID 零残
 #   留）一字不变。
-AU127OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+AU127OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -19065,7 +19096,7 @@ echo "[131] 全面排查批 ε（audit_full_20261129：选包失败收口 C-1 + 
 # AU131-8 G-13b：RescueView 无 DiagLog 直观察
 #   且含快照直读计数。
 # AU131-9 G-9：三标签键消费在位。
-AU131OUT=$(python3 - "$SETVIEWS" "$LIBRARY" "$DIAGVIEW" "$OPS" MomentStatusBarEngine.swift "$DIAG" "$RESCUE" "$EVIEWALL" <<'PYEOF'
+AU131OUT=$(python3 - "$SETVIEWS" "$LIBALL" "$DIAGVIEW" "$OPS" MomentStatusBarEngine.swift "$DIAG" "$RESCUE" "$EVIEWALL" <<'PYEOF'
 import sys
 settings = open(sys.argv[1], encoding="utf-8").read()
 library = open(sys.argv[2], encoding="utf-8").read()
@@ -20009,7 +20040,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
@@ -20032,7 +20063,7 @@ fi
 # 点）逐点守恒、静默通道自带 staged 落点
 # 一，段内 flushNow 2→3；提交行相对
 # presentUndoToast 的先后判据不变。
-SD141SEG=$(awk '/func softRemove/,/func restorePendingDeletion/' MomentLibrary.swift)
+SD141SEG=$(awk '/func softRemove/,/func restorePendingDeletion/' MomentLibraryDeletion.swift)
 if echo "$SD141SEG" | grep -q '软删提交 id=' \
    && [ "$(echo "$SD141SEG" | grep -c 'flushNow()')" -eq 3 ] \
    && [ "$(echo "$SD141SEG" | grep -n 'presentUndoToast(id: item.id)' | cut -d: -f1)" -lt "$(echo "$SD141SEG" | grep -n '软删提交 id=' | cut -d: -f1)" ]; then
@@ -20280,17 +20311,17 @@ echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 hay
 #   效判定在位）——内容变更必失效、无陈旧窗。
 # PD142-4：GroupsKey 命中分量随 Set 化（归组
 #   相等比较口径不变）。
-CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBRARY")
-HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBRARY")
-if [ "$(grep -cF '@Published var searchHits: Set<String>? = nil' "$LIBRARY")" = 1 ] \
-   && [ "$(grep -cF 'var searchHits: [String]?' "$LIBRARY")" = 0 ]; then
+CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
+HS142=$(awk '/private func haystack\(of memo/,/^    }/' "$LIBALL")
+if [ "$(grep -cF '@Published var searchHits: Set<String>? = nil' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'var searchHits: [String]?' "$LIBALL")" = 0 ]; then
   ok "PD142-1 命中集 Set 持有（声明单点 + 数组形零残留）"
 else
   bad "PD142-1 命中集持有形态漂移（Set 声明缺失或数组形残留）"
 fi
 if echo "$CS142" | grep -qF 'haystack(of: m).contains(needle)' \
    && [ "$(echo "$CS142" | grep -cF 'Self.searchHaystack(of:')" = 0 ] \
-   && [ "$(grep -cF 'static func searchHaystack(of memo: MemoItem)' "$LIBRARY")" = 1 ]; then
+   && [ "$(grep -cF 'static func searchHaystack(of memo: MemoItem)' "$LIBALL")" = 1 ]; then
   ok "PD142-2 haystack 缓存接入计算单点（直建零残留 + 构建器单点）"
 else
   bad "PD142-2 haystack 缓存接线漂移（计算单点未走缓存或构建器分叉）"
@@ -20452,11 +20483,11 @@ echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份
 # PD146-3：ErrBadge.add 主线程收口（后台投递
 #   跳主线程再落 @Published）。
 # PD146-4：busy 门（状态位 + 入口行 disabled）。
-if [ "$(grep -cF 'label: "moment.backup"' "$LIBRARY")" = 1 ] \
-   && [ "$(grep -cF 'func exportZipAsync(' "$LIBRARY")" = 1 ] \
-   && [ "$(grep -cF 'func stageImportAsync(' "$LIBRARY")" = 1 ] \
-   && [ "$(grep -cF 'func commitStagedImportAsync(' "$LIBRARY")" = 1 ] \
-   && [ "$(grep -cF 'backupQueue.async' "$LIBRARY")" = 3 ]; then
+if [ "$(grep -cF 'label: "moment.backup"' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'func exportZipAsync(' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'func stageImportAsync(' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'func commitStagedImportAsync(' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'backupQueue.async' "$LIBALL")" = 3 ]; then
   ok "PD146-1 备份串行队列 + 三异步入口在位"
 else
   bad "PD146-1 备份异步入口漂移"
@@ -20539,7 +20570,7 @@ if echo "$WC148" | grep -qF 'type == "paragraph"' \
 else
   bad "PD148-1 字数口径漂移"
 fi
-PS148=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBRARY")
+PS148=$(awk '/^    func persist\(_ item: MemoItem\) \{/,/^    }/' "$LIBALL")
 LN_UP=$(echo "$PS148" | grep -n 'upsertMemoJson' | head -1 | cut -d: -f1)
 LN_TS=$(echo "$PS148" | grep -n 'lastEditTs' | head -1 | cut -d: -f1)
 if [ -n "$LN_UP" ] && [ -n "$LN_TS" ] \
@@ -20549,7 +20580,7 @@ if [ -n "$LN_UP" ] && [ -n "$LN_TS" ] \
 else
   bad "PD148-2 lastEditTs 推进点漂移（up=$LN_UP ts=$LN_TS）"
 fi
-VS148=$(awk '/func verifyStore\(\)/,/^    }/' "$LIBRARY")
+VS148=$(awk '/func verifyStore\(\)/,/^    }/' "$LIBALL")
 if echo "$VS148" | grep -qF 'pending: Int' \
    && echo "$VS148" | grep -qF 'deletedAtMs != nil' \
    && [ "$(grep -cF 'pending=\(v.pending)' "$DIAGVIEW")" = 1 ] \
@@ -20582,7 +20613,7 @@ if [ "$(grep -cF 'EDIT flush src=background' "$SRC")" = 1 ] \
 else
   bad "PD149-2 冲刷触发源不全"
 fi
-AD149=$(awk '/func attachmentData\(_ id: String\) -> Data \{/,/^    }/' "$LIBRARY")
+AD149=$(awk '/func attachmentData\(_ id: String\) -> Data \{/,/^    }/' "$LIBALL")
 if echo "$AD149" | grep -qF 'ATTACH read failed' \
    && echo "$AD149" | grep -qF 'logErrorOnce' \
    && ! echo "$AD149" | grep -qF 'try? lib?.attachmentData'; then
@@ -20643,7 +20674,7 @@ echo "[150] 孤儿附件定删回收（fix_orphan_attachment_gc，用户 2026-11
 #   id 口径），新增负对照两断言（定删前仍
 #   在集内 / 附件未回收，防自动提交回潮）
 #   同入本锁；旧步函数名与旧步标签零残留。
-OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBRARY" "$BSCENALL" <<'PYEOF'
+OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBALL" "$BSCENALL" <<'PYEOF'
 import sys
 
 def read(p):
@@ -20823,7 +20854,7 @@ echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不�
 # RB151-7 回收全环景：注册（B27-2 守基
 #   数）+ 分发 + 非最近篇恢复断言 + 负对照
 #   断言在景体内。
-RB151OUT=$(python3 - "$LIBRARY" "$RBV" "$BTOOLS" \
+RB151OUT=$(python3 - "$LIBALL" "$RBV" "$BTOOLS" \
     "$SETVIEWS" "$HOMEF" "$BSCENALL" "$LANGDIR" <<'PYEOF'
 import glob, json, os, sys
 lib = open(sys.argv[1], encoding="utf-8").read()
@@ -20900,8 +20931,14 @@ if "library.undoDeletion()" in rst:
         "RB151-1 bridge restore still latest-only path")
 
 # RB151-2
+# appdir 沿革（上帝文件第二轮库道收口改判）：
+# argv[1] 自 LIBRARY 改指 $LIBALL 后是 /tmp
+# 合读面临时文件，其 dirname 不再是 App 目录
+# ——普查根改以 argv[2]（$RBV，App 目录内实
+# 文件）派生，普查面（本目录全部 *.swift）
+# 与口径不变。
 appdir = os.path.dirname(os.path.abspath(
-    sys.argv[1]))
+    sys.argv[2]))
 allsrc = ""
 for p in glob.glob(os.path.join(appdir,
                                 "*.swift")):
@@ -20993,7 +21030,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 96 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -21338,7 +21375,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -21366,7 +21403,7 @@ echo "[159] 单删闪退 0.9.81 复发根治（fix_delete_crash_0981：呈现段
 # 处——以「async(execute: work) 在位 + 段内
 # DispatchWorkItem 计数与 token 引用」锁形
 # 态，负对照回植同步形态恰红，见报告）。
-DC159SEG=$(python3 - "$LIBRARY" <<'PYEOF'
+DC159SEG=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 i = src.find("func presentUndoToast")
@@ -21398,8 +21435,8 @@ fi
 # DC159-2 收起全清：dismissUndoToast 同步
 # 取消待呈现 + 递增轮次 + 收已呈现（待呈现
 # 期收起则 toast 永不出现）。
-if awk '/func dismissUndoToast/,/^    }/' "$LIBRARY" | grep -q 'undoToastPresentWork?.cancel()' \
-   && awk '/func dismissUndoToast/,/^    }/' "$LIBRARY" | grep -q 'undoToastPresentToken += 1'; then
+if awk '/func dismissUndoToast/,/^    }/' "$LIBALL" | grep -q 'undoToastPresentWork?.cancel()' \
+   && awk '/func dismissUndoToast/,/^    }/' "$LIBALL" | grep -q 'undoToastPresentToken += 1'; then
   ok "DC159-2 toast 收起全清（取消待呈现 + 轮次递增 + 收已呈现）"
 else
   bad "DC159-2 收起面漂移"
@@ -21424,7 +21461,7 @@ fi
 # 内、DC120-2 第五落点同点）。
 if has 'APP home rows derived n=' "$HOMEF" \
    && awk '/func syncRowRegistry/,/private func clearRowRegistry/' "$HOMEF" | grep -q 'DiagLog.shared.flushNow()' \
-   && has 'APP home toast present id=' "$LIBRARY"; then
+   && has 'APP home toast present id=' "$LIBALL"; then
   ok "DC159-4 呈现段三段耐久打点（派生 P1 / 对账 P2 / 呈现 P3）"
 else
   bad "DC159-4 呈现打点缺段"
@@ -22031,7 +22068,7 @@ echo "[163] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh�
 # 内容基线（旧 5 块 / 新 15 块、关键行为词、
 # 过期词不在新版）。
 GR163D=$(mktemp -d)
-python3 - "$LIBRARY" "$GR163D/main.swift" <<'PYEOF'
+python3 - "$LIBALL" "$GR163D/main.swift" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 b = src.index("// GUIDE-REFRESH-PURE-BEGIN")
@@ -22146,7 +22183,7 @@ rm -rf "$GR163D"
 # Diag 行恰一 / parseStrict 中止面）、纯段
 # 四态字面齐 + 内容锁（新版 guide 关键行为词
 # 与过期词负断言 / 旧参照真实性 / welcome 零残留——2026-12-02 改判：《第一篇备忘》退出种子集）。
-GR163OUT=$(python3 - "$LIBRARY" <<'PYEOF'
+GR163OUT=$(python3 - "$LIBALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -22272,8 +22309,8 @@ fi
 # BG164-2 读面形态：bgImage 恒 {fileId} 对象读
 # （core 普查同形）；裸串读法零残留（裸串形态
 # 普查不认、会被误回收——负面对照）。
-if grep -q 'raw\["bgImage"\] as? \[String: Any\]' "$LIBRARY" \
-   && ! grep -q 'raw\["bgImage"\] as? String' "$LIBRARY"; then
+if grep -q 'raw\["bgImage"\] as? \[String: Any\]' "$LIBALL" \
+   && ! grep -q 'raw\["bgImage"\] as? String' "$LIBALL"; then
   ok "BG164-2 背景引用读面（{fileId} 对象形态、裸串零残留）"
 else
   bad "BG164-2 背景引用读面漂移"
@@ -22563,7 +22600,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
@@ -22576,11 +22613,11 @@ echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll
 # computeSearchHitsFullScan 在 LIBRARY 恰 1（仅
 # 定义——产品路径任何一处接回全扫即计数变 2 红）、
 # BSCEN 恰 1（场景等价电池对照调用）。
-n_fs_lib=$(grep -c 'computeSearchHitsFullScan' "$LIBRARY")
+n_fs_lib=$(grep -c 'computeSearchHitsFullScan' "$LIBALL")
 n_fs_scen=$(grep -c 'computeSearchHitsFullScan' "$BSCENALL")
-if has 'searchIndexBigram' "$LIBRARY" \
-   && has 'supplementalCandidateIds' "$LIBRARY" \
-   && has 'ensureSearchIndex' "$LIBRARY" \
+if has 'searchIndexBigram' "$LIBALL" \
+   && has 'supplementalCandidateIds' "$LIBALL" \
+   && has 'ensureSearchIndex' "$LIBALL" \
    && [ "$n_fs_lib" = 1 ] && [ "$n_fs_scen" = 1 ]; then
   ok "SD187-1 搜索候选验证在位（索引+收窄）、全扫仅存对照源（LIBRARY 恰 1/BSCEN 恰 1）"
 else
@@ -22588,9 +22625,9 @@ else
 fi
 # SD187-2 D1 耗时/候选账记行面：search 三路记行
 # 均带 searchPathSuffix（fts/scan/candidates）。
-if has 'searchPathSuffix' "$LIBRARY" \
-   && has 'cand=' "$LIBRARY" \
-   && has 'lastSearchPath' "$LIBRARY"; then
+if has 'searchPathSuffix' "$LIBALL" \
+   && has 'cand=' "$LIBALL" \
+   && has 'lastSearchPath' "$LIBALL"; then
   ok "SD187-2 搜索路耗时与候选数记行在位（lastSearchPath/searchPathSuffix）"
 else
   bad "SD187-2 搜索耗时账缺失（未命中路成本将再度无判读面）"
@@ -22610,13 +22647,13 @@ else
 fi
 # SD187-4 D3 分阶在位 + load 接线 + 整量 reload
 # 保留（其余调用方的不变量不分阶）。
-if has 'private func reloadStaged' "$LIBRARY" \
-   && has 'reloadStaged(lib: lib,' "$LIBRARY" \
-   && has 'LAUNCH staged first' "$LIBRARY" \
-   && has 'LAUNCH staged rest' "$LIBRARY" \
-   && has 'stagedFirstCount = 48' "$LIBRARY" \
-   && has 'func reload(lib: MomentLibrary)' "$LIBRARY" \
-   && has 'mirrorPublishGeneration' "$LIBRARY"; then
+if has 'func reloadStaged' "$LIBALL" \
+   && has 'reloadStaged(lib: lib,' "$LIBALL" \
+   && has 'LAUNCH staged first' "$LIBALL" \
+   && has 'LAUNCH staged rest' "$LIBALL" \
+   && has 'stagedFirstCount = 48' "$LIBALL" \
+   && has 'func reload(lib: MomentLibrary)' "$LIBALL" \
+   && has 'mirrorPublishGeneration' "$LIBALL"; then
   ok "SD187-4 冷启分阶在位（首段 48+整量发布+代次顶替判定）、整量 reload 保留"
 else
   bad "SD187-4 冷启分阶缺失或 load 接线漂移"
@@ -23913,10 +23950,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 96 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -24031,7 +24068,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 96 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 101 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -24450,7 +24487,7 @@ if has 'EDIT delim autoclose' "$EMODELALL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXT")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 96 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 101 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -25090,7 +25127,7 @@ if printf '%s' "$AJ194S8" | grep -q 'lib.storageParsedItems()' \
    && printf '%s' "$AJ194S8" | grep -q 'let visibleTruth = stored' \
    && printf '%s' "$AJ194S8" | grep -q '"stagedFirstDiffIds"' \
    && printf '%s' "$AJ194S8" | grep -q '"mirrorDivergenceCount"' \
-   && [ "$(grep -c 'func storageParsedItems()' "$LIBRARY")" = 1 ]; then
+   && [ "$(grep -c 'func storageParsedItems()' "$LIBALL")" = 1 ]; then
   ok "AJ194-3 格三真值改 storage 直读（+差集逐 id 留账 + 镜像分叉量测）"
 else
   bad "AJ194-3 格三真值源漂移"
@@ -25976,7 +26013,7 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205]"; else echo "FAIL"; exit 1; fi
 
 echo "[206] 孤儿数据彻底回收治理（feat_orphan_reclamation，用户 2026-12-01 令：孤儿附件/笔记/图片等彻底删除后也要清除、不许堆积成垃圾堆）：普查定格的主堆积路 = 编辑内删块/删图/换图、画廊删项只改备忘内容（upsert），失引字节与清单条目要等下一次任一篇定删才被 remove_memo 同事务快路顺带扫——长期不定删即无限堆积；另死篇头像条目（avatars_json）旧形态定删从不摘、永久滞留。根治 = 回收单点不二：storage reclaim_orphans_tx 仍是唯一实现（remove_memo 快路与新公开入口 Store::reclaim_orphans 兜底扫同归此点），引用扫描同事务双读对账（两遍逐值一致才动刀、不一致/未成 skipped 零回收），头像面同程按存续集摘死条目（avatars_json 不可解析为对象时仅头像面跳过 avatars_skipped、不连坐附件面）；FFI 新方法 reclaim_orphans 统计行与 remove_memo 同形尾加 avatars/avbytes/avskip（bindings 已重生、契约 checksum 16230 同步入 ffi 契约测试）；端侧 OrphanSweep 启动调度（MomentLaunch.swift，挂 Library.load 完成收尾）：FFI 扫后台跑、端侧账回主队列（回收 fid 的派生图 + 名册/类型注册表同摘，与定删漏斗同形）、MediaThumbStore.reconcile 按活附件集清派生残留、UITest 夹具扫按场景清理同路实删但减 journal 未终结 run（running/awaiting_manual_reopen）的跨重启保护集；Diag 记行 ATTACH sweep（含 avatars/avbytes）/ATTACH sweep skipped/IMG thumb reconcile/UITEST fixture sweep 已登 DC181（library/media 模块锚）；补（用户 2026-12-01 18:00 裁）：桥快照无清单 zip（铸造中途被杀、不在清单内）按文件 mtime 超 7 天清——pruneSnapshots 同链尾接纯核 sweepUnlistedSnapshotZips（与清单面共用同一 7 天 cutoff、清单内快照一律不碰、只删 zip 本体不动清单、逐个记行 BRIDGE snapshot orphan pruned（name/mtime/bytes）+ 总量行、锚已登 DC181 bridge 模块），OR206-7 结构锁 + 抽段 swiftc 三态实跑（无清单 8 天清/1 天留/清单内 8 天留）。负对照 = storage cargo 测 sweep_negative_controls（共享/待删/画廊旧形裸串/背景四形态引用逐个无损）+ sweep 跳过口径两测。本组判定行注：[201]-[205] 为兄弟线组号、组版合流时交错并入累计清单，本线先行只列 [206]）"
-OR206OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" "$LIBRARY" "$LAUNCH" "$MDEC" "$DCOV" ../bindings/moment_ffi.swift <<'PYEOF'
+OR206OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" "$LIBALL" "$LAUNCH" "$MDEC" "$DCOV" ../bindings/moment_ffi.swift <<'PYEOF'
 import sys
 
 def read(p):
@@ -26371,7 +26408,7 @@ echo "[207] 媒体调度四维保障锁（feat_media_scheduling_4dim，用户 20
 # 即时广播、各呈现面只消费带世代的真值；负对照见报告
 # §五：摘导入失效/摘 image 落存守卫/摘 loader 订阅/
 # 失效漏一桶任一 → 对应锁恰红）：
-MD207OUT=$(python3 - "$MDEC" "$LIBRARY" "$IMGCORE" "$DCOV" "$UITESTALL" . <<'PYEOF'
+MD207OUT=$(python3 - "$MDEC" "$LIBALL" "$IMGCORE" "$DCOV" "$UITESTALL" . <<'PYEOF'
 import sys, glob, os
 md = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -26606,12 +26643,12 @@ fi
 # DB208-6 原生判定面：seedMarker 单点经 FFI 读库
 # 内 meta、收编在 load 调用、三键旧 UserDefaults
 # 直读直写形态（forKey: Self.<键>）零残留。
-if grep -q 'func seedMarker(' "$LIBRARY" \
-   && grep -q 'lib.getMeta(key: key)' "$LIBRARY" \
-   && grep -q 'adoptSeedMarkers(lib: lib)' "$LIBRARY" \
-   && [ "$(grep -c 'forKey: Self.demoBackfillKey' "$LIBRARY")" = 0 ] \
-   && [ "$(grep -c 'forKey: Self.seedIncompleteKey' "$LIBRARY")" = 0 ] \
-   && [ "$(grep -c 'forKey: Self.guideRefreshKey' "$LIBRARY")" = 0 ]; then
+if grep -q 'func seedMarker(' "$LIBALL" \
+   && grep -q 'lib.getMeta(key: key)' "$LIBALL" \
+   && grep -q 'adoptSeedMarkers(lib: lib)' "$LIBALL" \
+   && [ "$(grep -c 'forKey: Self.demoBackfillKey' "$LIBALL")" = 0 ] \
+   && [ "$(grep -c 'forKey: Self.seedIncompleteKey' "$LIBALL")" = 0 ] \
+   && [ "$(grep -c 'forKey: Self.guideRefreshKey' "$LIBALL")" = 0 ]; then
   ok "DB208-6 原生种子判定收敛 seedMarker（FFI 库内 meta）+ 收编在位 + 旧 UD 直访零残留"
 else
   bad "DB208-6 原生种子判定面漂移（seedMarker/收编/UD 直访残留）"
@@ -26703,7 +26740,7 @@ echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机�
 # 图观察/摘签名封面分量/任一内部点退回 softRemove/
 # 任一收起判据退回裸形态/静默入口掺 arm → 对应
 # 锁恰红）：
-CV210OUT=$(python3 - "$HOMEF" "$LIBRARY" "$LAUNCH" "$UITESTALL" "$BSCENALL" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
+CV210OUT=$(python3 - "$HOMEF" "$LIBALL" "$LAUNCH" "$UITESTALL" "$BSCENALL" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
 import sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -27026,7 +27063,7 @@ echo "[212] 封面收敛链取证与诊断覆盖锁（fix_cover_register_forensi
 # FR212 机制锁（负对照见报告：摘任一记行字面/
 # 摘任一覆盖登记/场景退回中断形态/摘运行时登记
 # 断言 → 对应锁恰红）：
-FR212OUT=$(python3 - "$HOMEF" "$LIBRARY" "$UITESTALL" "$DCOV" <<'PYEOF'
+FR212OUT=$(python3 - "$HOMEF" "$LIBALL" "$UITESTALL" "$DCOV" <<'PYEOF'
 import re, sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -27197,7 +27234,7 @@ echo "[214] 种子集改判与空库播种锁（fix_seed_set_first_memo_removed�
 #   面调用、旧 seed_demo_backfill 零残留、gate/
 #   planted 两记行在位。
 # SEED214-4 探针四例在册（文件含 B/D 两例锚）。
-SEED214OUT=$(python3 - "$LIBRARY" ../../web/src/main.rs ../../../../tests/probe_demo_backfill_import.mjs <<'PYEOF'
+SEED214OUT=$(python3 - "$LIBALL" ../../web/src/main.rs ../../../../tests/probe_demo_backfill_import.mjs <<'PYEOF'
 import sys
 lib = open(sys.argv[1], encoding="utf-8").read()
 web = open(sys.argv[2], encoding="utf-8").read()
@@ -27289,7 +27326,7 @@ echo "[215] persist 前变异残余根治锁（fix_persist_premutation_leak，�
 # PS215-4 场景注册（描述符 + 分发 + 步骤体）
 # + 诊断覆盖登记（rollback 锚 ×2 + mcp 两
 # token；DD211 另验 token 实存）。
-PS215OUT=$(python3 - MomentPersistedLedger.swift "$LIBRARY" "$HOMEF" MomentHomePerf.swift MomentBridgeTools.swift MomentBridgeScenarios.swift MomentDiagCoverage.swift <<'PYEOF'
+PS215OUT=$(python3 - MomentPersistedLedger.swift "$LIBALL" "$HOMEF" MomentHomePerf.swift MomentBridgeTools.swift MomentBridgeScenarios.swift MomentDiagCoverage.swift <<'PYEOF'
 import sys
 led, lib, home, perf, tools, scen, dcov = (
     open(p, encoding="utf-8").read() for p in sys.argv[1:8])
@@ -27375,7 +27412,7 @@ fi
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。拆分进度与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
 SZ216_LIMIT=2500
-SZ216_EXEMPT="MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
+SZ216_EXEMPT="MomentHome.swift:4140 MomentMediaDecode.swift:2842"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -27432,7 +27469,7 @@ else
   bad "SZ216-2 构建遍 primary 重复登记：$SZ216B"
 fi
 if [ -z "$sz216_bad" ]; then
-  ok "SZ216-1 单文件上限 2500 行 + 豁免 3 件只减不增（Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
+  ok "SZ216-1 单文件上限 2500 行 + 豁免 2 件只减不增（Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
 # 销账沿革：2026-12-02 UITest 拆分达标（余部
 # 1971 ≤2500），MomentBridgeUITest.swift 豁免移除。
 # 销账沿革：2026-12-02 Scenarios 拆分达标（核心
@@ -27441,6 +27478,8 @@ if [ -z "$sz216_bad" ]; then
 # 1164 ≤2500），MomentEditorModel.swift 豁免移除。
 # 销账沿革：2026-12-02 EditorView 拆分达标（主视图
 # 1721 ≤2500），MomentEditorView.swift 豁免移除。
+# 销账沿革：2026-12-02 Library 拆分达标（核心
+# 1643 ≤2500），MomentLibrary.swift 豁免移除。
 else
   bad "SZ216 体量锁漂移：$sz216_bad"
 fi
