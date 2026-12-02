@@ -26124,7 +26124,7 @@ chk("begin_sources",
         md, "static func pinSessionBegin(", span=400)
     and "sources: pfIds.map" in em
     and "maxPixel: MediaDecode.blockMaxPixel" in em)
-sync = seg(ho, "private func syncRowRegistry()",
+sync = seg(ho, "func syncRowRegistry()",
            span=1400)
 # 集字面改判（fix_cover_register_forensics
 # [211]）：呈报源集由内联式改预抽单变量
