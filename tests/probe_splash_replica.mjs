@@ -19,32 +19,34 @@
 //     CDP 注入安全区 inset（47/34）下画布盒几何过扫
 //     断言（上/下过扫 ≥ 对应 inset、旧恰覆规则在此
 //     红）；S10b 常态/视口变高/呼吸峰值三时点：上下
-//     极边行 = 边缘条衔接值（设计内平色、值锁）、条
-//     内侧行与左右列渐变多色、无根底/白（回归守）。
+//     极边行 = 根渐变场期望（cssGradAt、±3）、内侧行
+//     与左右列渐变多色、无根底/白（回归守）。
 //  S11 深色全网格渐变插值（fix_web_splash_dark）：
-//     深色场 6×3 网格逐点对深色停点表独立插值（±3/通
-//     道）+ 上下行差 ≥10 的非平色断言——锁「深色画布
-//     真绘出且为原生深色灰阶渐变」，平色垫层托底形态
-//     （art 未绘）在本节必红（S9 深色抽查仅角点单点、
-//     本节补全域判别面）。
-//  S12 根背景收敛（fix_web_root_converge；
-//     fix_web_splash_bands_r2 取样面改判）：单一根背
-//     景源的行为面——衔接值由探针自原生矢量 JSON 独
-//     立复算（沿画布横边密集采样、逐通道 midrange，
+//     深色场 6×3 网格逐点对深色停点表按根 CSS 渐变
+//     语义独立复算（cssGradAt、±3/通道）+ 上下行差
+//     ≥10 的非平色断言——锁「深色根背景真绘出且为
+//     原生深色灰阶渐变」，平色托底形态（背景未绘）
+//     在本节必红（S9 深色抽查仅角点单点、本节补全
+//     域判别面）。
+//  S12 根背景全面铺满（fix_web_root_converge；
+//     fix_web_splash_fullbleed 改判）：单画者根背景
+//     的行为面——衔接值由探针自原生矢量 JSON 独立
+//     复算（沿画布横边密集采样、逐通道 midrange，
 //     与生成器同定义），与 index 实读逐值对账：两
-//     meta content = 上边缘值、html/body 计算底 =
-//     下边缘值、#mn-splash 计算底 = 透明（贴边 fixed
-//     元素不带色退出 iOS 26+ 逐边取样竞争）、双边
-//     边缘条计算底 = 各自本边衔接值；截图上下边行
-//     （= 边缘条本体）像素与衔接值的缝步进对账；视
-//     口尺寸变化（竖→横）后前景变换与画布覆盖重收敛
-//     实测（resize/visualViewport resize 消费面）；
-//     退出后根面三件（html/body/theme-color）= 根值
-//     且边缘条已除；退出后配色翻转经 matchMedia
-//     change 监听重收敛。旧形态（垫层字面量 /
-//     #mn-splash 带下边缘垫层 / restChrome 不管 html
-//     / 无翻转监听）在 S12a/S12d/S12e 必红（负对照
-//     成立面）。
+//     meta content = 上边缘值、html 计算底 = 上边
+//     缘值且根渐变 image 在位未交接、body 无背景、
+//     #mn-splash 计算底 = 透明（内容层不自带背
+//     景）、边缘条零在场；截图上下边行（= 渐变场
+//     首/末行）与衔接值的缝步进对账 + 逐点场期望
+//     对账（边行呈渐变本身）；视口尺寸变化（竖→
+//     横）后前景变换与画布覆盖重收敛实测（resize/
+//     visualViewport resize 消费面）；退出后根面三
+//     件（html/body/theme-color）= 根值、根渐变已
+//     撤（attr=app、image=none）；退出后配色翻转
+//     经 matchMedia change 监听重收敛。旧形态（垫
+//     层字面量 / #mn-splash 带垫层 / 边缘条在场 /
+//     restChrome 不管 html / 无翻转监听）在
+//     S12a/S12d/S12e 必红（负对照成立面）。
 //  S6 减动效即时退出且无动画；S7 ?rescue=1 不挂开屏；
 //  S8 看门狗救援条压覆盖层（elementFromPoint 实证）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值，容差
@@ -123,6 +125,35 @@ function gradAt(grad, x, y) {
   }
   return hex(st[st.length - 1].color);
 }
+// 根背景 CSS 渐变期望（fix_web_splash_fullbleed）：背景
+// 自根 html 的 linear-gradient 绘（生成器把 SVG 轴仿射
+// 重映射到 CSS 渐变线）——探针自矢量 JSON 独立复算：
+// 先按生成器同公式推发射停点位置（参考盒 1179×2556
+// 上的 s = 0.5 + (t − tC)·(D/Lref)），再按浏览器语义
+// 在当盒 (vw×vh) 回代（线长 L = |vw·ux| + |vh·uy|、
+// s 按盒心投影）。CSS 渐变为盒相对：同宽高比盒上相对
+// 场与参考盒恒等、异宽高比按 CSS 语义自适应——期望
+// 必须走发射停点回代，不得直映射 SVG 斜坡（首跑实
+// 证：直映射漏盒尺度因子、期望系统性偏暗）。
+function cssGradAt(grad, px, py, vw, vh) {
+  const [x1, y1] = grad.start, [x2, y2] = grad.end;
+  const dx = x2 - x1, dy = y2 - y1;
+  const D = Math.hypot(dx, dy), ux = dx / D, uy = dy / D;
+  const Lref = Math.abs(1179 * ux) + Math.abs(2556 * uy);
+  const tC = ((589.5 - x1) * ux + (1278 - y1) * uy) / D;
+  const stops = grad.stops.map((st) => ({ pos: 0.5 + (st.offset - tC) * (D / Lref), color: st.color }));
+  const L = Math.abs(vw * ux) + Math.abs(vh * uy);
+  const s = ((px - vw / 2) * ux + (py - vh / 2) * uy) / L + 0.5;
+  if (s <= stops[0].pos) return hex(stops[0].color);
+  for (let i = 1; i < stops.length; i++) {
+    if (s <= stops[i].pos || i === stops.length - 1) {
+      const a = stops[i - 1], b = stops[i], u = (s - a.pos) / Math.max(1e-12, b.pos - a.pos);
+      const ca = hex(a.color), cb = hex(b.color);
+      return ca.map((v, k) => Math.round(v + (cb[k] - v) * Math.max(0, Math.min(1, u))));
+    }
+  }
+  return hex(stops[stops.length - 1].color);
+}
 const sliceTf = (vw, vh) => { const s = Math.max(vw / 1179, vh / 2556); return { s, ox: (vw - 1179 * s) / 2, oy: (vh - 2556 * s) / 2 }; };
 const toCanvas = (tf, px, py) => [(px - tf.ox) / tf.s, (py - tf.oy) / tf.s];
 const close3 = (a, b, tol) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
@@ -199,12 +230,11 @@ const fgRects = (page) => page.evaluate(() => {
   const img = await shot(page3, 's1-phone-light');
   const tf = sliceTf(393, 852);
   const bg = VEC.light.background;
-  // 采样点（fix_web_splash_bands_r2 复审）：上下各 12px
-  // 为边缘条本体（平色衔接值、S12b 值锁），渐变四角采
-  // 样移到条内侧最近点（3,15)/(389,836)——判别面不变。
+  // 采样点：背景 = 根 CSS 渐变（视口盒映射、cssGradAt
+  // 期望）；采样点沿用 r2 复审坐标（3,15)/(389,836) 等
+  // 四角——判别面不变、期望引擎换根渐变语义。
   for (const [name, px, py] of [['左上', 3, 15], ['右下', 389, 836], ['左下', 3, 836], ['右上', 389, 15]]) {
-    const [cx, cy] = toCanvas(tf, px, py);
-    const exp = gradAt(bg, cx, cy), got = img.px(px * DSF, py * DSF);
+    const exp = cssGradAt(bg, px, py, 393, 852), got = img.px(px * DSF, py * DSF);
     ok(`S1 背景渐变${name}`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   }
   const rects = await fgRects(page3);
@@ -225,8 +255,7 @@ const fgRects = (page) => page.evaluate(() => {
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   let worst = 1e9;
   for (const [px, py] of [[tb.x, tb.y], [tb.x + tb.w, tb.y], [tb.x, tb.y + tb.h], [tb.x + tb.w, tb.y + tb.h], [tb.cx, tb.cy]]) {
-    const [cx, cy] = toCanvas(tf, px, py);
-    const bgc = gradAt(bg, cx, cy);
+    const bgc = cssGradAt(bg, px, py, 393, 852);
     const ratio = (lum([255, 255, 255]) + 0.05) / (lum(bgc) + 0.05);
     worst = Math.min(worst, ratio);
   }
@@ -351,27 +380,21 @@ const fgRects = (page) => page.evaluate(() => {
   await ctx.close();
 }
 // S10b：三时点（常态 / 视口变高=工具栏收起 / 呼吸
-// 峰值）四边像素守恒。上下极边行 = 边缘条本体
-// （fix_web_splash_bands_r2 起为设计内平色）：逐点
-// 须 = 本边衔接值 ±3 且无根底/白；条内侧最近行
-// （距边 14px）承原判别面——渐变多色、无根底/白；
-// 左右列同旧。引擎内视口模型下旧码亦过，本组为回
-// 归守；判别面在 S10a。
+// 峰值）四边像素守恒。上下极边行 = 根渐变场本身的
+// 首/末行（fix_web_splash_fullbleed：背景归根、无
+// 边缘条）：逐点须 = cssGradAt 场期望 ±3 且无根底
+// /白；内侧行（距边 14px）同为场判别——渐变多色、
+// 无根底/白；左右列同旧。引擎内视口模型下旧码亦
+// 过，本组为回归守；判别面在 S10a。
 {
   const { ctx, page } = await openSplash({ viewport: { width: 393, height: 740 }, stubDelay: 60000 });
   const badPx = (p) => (p[0] === 218 && p[1] === 227 && p[2] === 240) || (p[0] === 255 && p[1] === 255 && p[2] === 255);
-  const joinOf = (grad, y) => {
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-    for (let i = 0; i <= 400; i++) { const c = gradAt(grad, (1179 * i) / 400, y); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } }
-    return [0, 1, 2].map((k) => Math.floor((lo[k] + hi[k]) / 2 + 0.5));
-  };
-  const JOINL = { top: joinOf(VEC.light.background, 0), bottom: joinOf(VEC.light.background, 2556) };
   const checkEdges = async (label) => {
     const img = decodePNG(await page.screenshot({ type: 'png' }));
-    for (const [edge, y, jv] of [['顶', 1, JOINL.top], ['底', img.h - 2, JOINL.bottom]]) {
+    for (const [edge, y] of [['顶', 1], ['底', img.h - 2]]) {
       let bad = 0, off = 0;
-      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); if (badPx(p)) bad++; if (Math.max(Math.abs(p[0] - jv[0]), Math.abs(p[1] - jv[1]), Math.abs(p[2] - jv[2])) > 3) off++; }
-      ok(`S10b ${label}·${edge}边行 = 边缘条衔接值 ±3 且无根底/白`, off === 0 && bad === 0, `off=${off} bad=${bad} 期望 ${jv}`);
+      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); const ev = cssGradAt(VEC.light.background, x, y, img.w, img.h); if (badPx(p)) bad++; if (Math.max(Math.abs(p[0] - ev[0]), Math.abs(p[1] - ev[1]), Math.abs(p[2] - ev[2])) > 3) off++; }
+      ok(`S10b ${label}·${edge}边行 = 根渐变场期望 ±3 且无根底/白`, off === 0 && bad === 0, `off=${off} bad=${bad}`);
     }
     for (const [edge, y] of [['顶内', 14], ['底内', img.h - 15]]) {
       const set = new Set(); let bad = 0;
@@ -435,9 +458,7 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   const { ctx, page } = await openSplash({ viewport: { width: vw, height: vh }, stubDelay: 60000, colorScheme: 'dark' });
   await page.waitForTimeout(300);
   const img = await shot(page, 's9-' + name);
-  const tf = sliceTf(vw, vh);
-  const [cx, cy] = toCanvas(tf, 3, 15);
-  const exp = gradAt(VEC.dark.background, cx, cy), got = img.px(3, 15);
+  const exp = cssGradAt(VEC.dark.background, 3, 15, vw, vh), got = img.px(3, 15);
   ok(`S9 ${name}：深色背景渐变左上`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   const r = await fgRects(page);
   // logo 渐变为 userSpaceOnUse、随前景组变换同行——其
@@ -461,14 +482,12 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   const { ctx, page } = await openSplash({ viewport: { width: vw, height: vh }, stubDelay: 60000, colorScheme: 'dark' });
   await page.waitForTimeout(300);
   const img = await shot(page, 's11-dark-grid');
-  const tf = sliceTf(vw, vh);
   let maxD = 0, worst = '';
   const rowLum = {};
   for (const fy of [0.02, 0.1, 0.25, 0.6, 0.75, 0.9]) {
     for (const fx of [0.05, 0.5, 0.95]) {
       const x = Math.round(vw * fx), y = Math.round(vh * fy);
-      const [cx, cy] = toCanvas(tf, x, y);
-      const exp = gradAt(VEC.dark.background, cx, cy), got = img.px(x, y);
+      const exp = cssGradAt(VEC.dark.background, x, y, vw, vh), got = img.px(x, y);
       const d = Math.max(Math.abs(got[0] - exp[0]), Math.abs(got[1] - exp[1]), Math.abs(got[2] - exp[2]));
       if (d > maxD) { maxD = d; worst = `(${fx},${fy}) 期望 ${exp} 实测 ${got}`; }
       if (fx === 0.5) rowLum[fy] = got[0];
@@ -518,27 +537,28 @@ const chromeState = (page) => page.evaluate(() => {
   return {
     themeLight: meta('light'), themeDark: meta('dark'),
     html: getComputedStyle(document.documentElement).backgroundColor,
+    bgImage: getComputedStyle(document.documentElement).backgroundImage,
+    attr: document.documentElement.getAttribute('data-mn-chrome'),
     body: getComputedStyle(document.body).backgroundColor,
     splash: (() => { const el = document.getElementById('mn-splash'); return el ? getComputedStyle(el).backgroundColor : null; })(),
-    edgeT: (() => { const el = document.getElementById('mn-splash-edge-t'); return el ? getComputedStyle(el).backgroundColor : null; })(),
-    edgeB: (() => { const el = document.getElementById('mn-splash-edge-b'); return el ? getComputedStyle(el).backgroundColor : null; })(),
     edges: document.querySelectorAll('.mn-splash-edge').length,
   };
 });
-// S12a 两模值对账（meta 双值与模式无关、垫层计算底
-// 随当前模式取对应下边缘衔接值）
+// S12a 两模值对账（meta 双值与模式无关；根背景 =
+// 渐变 image + 上边缘衔接值底色、body 无背景、未交接）
 for (const scheme of ['light', 'dark']) {
   const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 60000, colorScheme: scheme });
   await page.waitForTimeout(250);
   const v = await chromeState(page);
   ok(`S12a ${scheme}：theme-color 双值 = 生成器上边缘衔接值`, v.themeLight === toHex(JOIN.light.top) && v.themeDark === toHex(JOIN.dark.top), `实读 ${v.themeLight}/${v.themeDark} 期望 ${toHex(JOIN.light.top)}/${toHex(JOIN.dark.top)}`);
-  const pad = rgbOf(JOIN[scheme].bottom);
-  ok(`S12a ${scheme}：html/body 计算底 = 下边缘衔接值`, v.html === pad && v.body === pad, `实读 ${v.html}/${v.body} 期望 ${pad}`);
-  ok(`S12a ${scheme}：#mn-splash 计算底 = 透明（退出逐边取样竞争）`, v.splash === 'rgba(0, 0, 0, 0)', `实读 ${v.splash}`);
-  ok(`S12a ${scheme}：双边边缘条计算底 = 各自本边衔接值`, v.edges === 2 && v.edgeT === rgbOf(JOIN[scheme].top) && v.edgeB === pad, `实读 条数=${v.edges} 上=${v.edgeT} 下=${v.edgeB} 期望 上=${rgbOf(JOIN[scheme].top)} 下=${pad}`);
-  // S12b 边行缝步进：截图顶/底行逐点与衔接值比（393×
-  // 852 与画布同宽高比、slice 恒等映射，边行即画布边
-  // 缘行；阈值 = 边缘 minimax 残差 + 渲染舍入余量）
+  ok(`S12a ${scheme}：html 计算底 = 上边缘衔接值且根渐变 image 在位、未交接`, v.html === rgbOf(JOIN[scheme].top) && v.bgImage.includes('linear-gradient') && v.attr === null, `实读 底=${v.html} image=${(v.bgImage || '').slice(0, 40)} attr=${v.attr} 期望 底=${rgbOf(JOIN[scheme].top)}`);
+  ok(`S12a ${scheme}：body 无背景（根背景单画者）且 #mn-splash 计算底 = 透明（内容层不自带背景）`, v.body === 'rgba(0, 0, 0, 0)' && v.splash === 'rgba(0, 0, 0, 0)', `实读 body=${v.body} splash=${v.splash}`);
+  ok(`S12a ${scheme}：边缘条零在场（整套退役）`, v.edges === 0, `实读 条数=${v.edges}`);
+  // S12b 边行双判：① 缝步进——截图顶/底行（根渐变场
+  // 首/末行）逐点与衔接值比，阈值 = 边缘 minimax 残
+  // 差 + 渲染舍入余量（平色 tint 若取衔接值、与场之
+  // 间的台阶上限即此）；② 场真值——逐点与 cssGradAt
+  // 场期望比 ±3（边行呈渐变本身、非平色）。
   const img = await shot(page, 's12-' + scheme);
   const seam = (y, token) => {
     let mx = 0, sum = 0, n = 0;
@@ -546,8 +566,10 @@ for (const scheme of ['light', 'dark']) {
     return { mx, mean: sum / n };
   };
   const st = seam(0, JOIN[scheme].top), sb = seam(img.h - 1, JOIN[scheme].bottom);
-  ok(`S12b ${scheme}：顶行（上边缘条）与上边缘衔接值缝步进 ≤7（均值 ≤3.5）`, st.mx <= 7 && st.mean <= 3.5, `max=${st.mx} mean=${st.mean.toFixed(2)}`);
-  ok(`S12b ${scheme}：底行（下边缘条）与下边缘衔接值缝步进 ≤6（均值 ≤3）`, sb.mx <= 6 && sb.mean <= 3, `max=${sb.mx} mean=${sb.mean.toFixed(2)}`);
+  ok(`S12b ${scheme}：顶行（渐变场首行）与上边缘衔接值缝步进 ≤7（均值 ≤3.5）`, st.mx <= 7 && st.mean <= 3.5, `max=${st.mx} mean=${st.mean.toFixed(2)}`);
+  ok(`S12b ${scheme}：底行（渐变场末行）与下边缘衔接值缝步进 ≤6（均值 ≤3）`, sb.mx <= 6 && sb.mean <= 3, `max=${sb.mx} mean=${sb.mean.toFixed(2)}`);
+  const fieldDev = (y) => { let mx = 0; for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); const ev = cssGradAt(VEC[scheme].background, x, y, img.w, img.h); mx = Math.max(mx, Math.abs(p[0] - ev[0]), Math.abs(p[1] - ev[1]), Math.abs(p[2] - ev[2])); } return mx; };
+  ok(`S12b ${scheme}：顶/底行 = 渐变场本身（逐点场期望 ±3）`, fieldDev(0) <= 3 && fieldDev(img.h - 1) <= 3, `顶偏差 ${fieldDev(0)} 底偏差 ${fieldDev(img.h - 1)}`);
   await ctx.close();
 }
 // S12c 视口变化重收敛：竖屏（画布锚、无前景变换）→
@@ -586,7 +608,7 @@ for (const scheme of ['light', 'dark']) {
   const root = ROOTVAL[scheme];
   const activeTheme = scheme === 'light' ? v.themeLight : v.themeDark;
   ok(`S12d ${scheme}：退出后 html/body/theme-color 三面 = 根值`, v.html === root.rgb && v.body === root.rgb && activeTheme === root.hex, `实读 ${v.html}/${v.body}/${activeTheme} 期望 ${root.rgb}/${root.hex}`);
-  ok(`S12d ${scheme}：退出后边缘条已除（取样面不留存）`, v.edges === 0, `实读 条数=${v.edges}`);
+  ok(`S12d ${scheme}：退出后根渐变已撤（image=none、app 状态在位）且无边缘条残留`, v.bgImage === 'none' && v.attr === 'app' && v.edges === 0, `实读 image=${v.bgImage} attr=${v.attr} 条数=${v.edges}`);
   await ctx.close();
 }
 {
@@ -602,13 +624,14 @@ for (const scheme of ['light', 'dark']) {
   ok('S12e 回浅：html/body/浅 meta 复归 = 浅根值', vl.html === 'rgb(218, 227, 240)' && vl.body === 'rgb(218, 227, 240)' && vl.themeLight === '#DAE3F0' && vl.themeDark === '#000000', JSON.stringify(vl));
   await ctx.close();
 }
-// S12f 铬面单一机制 claim 路径（fix_web_splash_bands
-// _r2）：claimStub 按真实应用建模（首帧写根底并同拍
-// claim）——开屏在位期四面即应已同值（收敛拍 = 应用
-// 根色落地拍、非退出末拍）：当前模 theme 已 = 根值、
-// html/body = 根值、边缘条仍持衔接值（与渐变同面）；
-// 退出后条除、四面仍根值。旧形态（外壳退出末拍才写
-// theme/根面）在在位期断言必红（负对照成立面）。
+// S12f 铬面交接 claim 路径：claimStub 按真实应用建
+// 模（首帧写根底并同拍 claim）——开屏在位期交接即应
+// 已完成（收敛拍 = 应用根色落地拍、非退出末拍）：
+// 当前模 theme 已 = 根值、html/body = 根值、根渐变
+// 已同拍撤下（attr=app、image=none）、边缘条零在
+// 场；退出后同值保持。旧形态（外壳退出末拍才写
+// theme/根面、或 claim 不撤渐变）在在位期断言必红
+// （负对照成立面）。
 for (const scheme of ['light', 'dark']) {
   const { ctx, page } = await openSplash({ viewport: { width: 393, height: 852 }, stubDelay: 300, colorScheme: scheme, claimStub: true });
   await page.waitForTimeout(200);
@@ -617,11 +640,11 @@ for (const scheme of ['light', 'dark']) {
   const activeTheme = scheme === 'light' ? v.themeLight : v.themeDark;
   const st = await splashState(page);
   ok(`S12f ${scheme}：在位期开屏在场且 claim 已同拍收敛 theme/html/body = 根值`, st.present && activeTheme === root.hex && v.html === root.rgb && v.body === root.rgb, `实读 theme=${activeTheme} html=${v.html} body=${v.body} 期望 ${root.hex}/${root.rgb}`);
-  ok(`S12f ${scheme}：在位期边缘条仍持本边衔接值（与渐变同面）`, v.edges === 2 && v.edgeT === rgbOf(JOIN[scheme].top) && v.edgeB === rgbOf(JOIN[scheme].bottom), `实读 上=${v.edgeT} 下=${v.edgeB}`);
+  ok(`S12f ${scheme}：在位期根渐变已同拍交接（attr=app、image=none）且边缘条零在场`, v.attr === 'app' && v.bgImage === 'none' && v.edges === 0, `实读 attr=${v.attr} image=${v.bgImage} 条数=${v.edges}`);
   ok(`S12f ${scheme}：开屏退出`, await waitGone(page, 5000));
   const w = await chromeState(page);
   const activeTheme2 = scheme === 'light' ? w.themeLight : w.themeDark;
-  ok(`S12f ${scheme}：退出后四面 = 根值且边缘条已除`, activeTheme2 === root.hex && w.html === root.rgb && w.body === root.rgb && w.edges === 0, `实读 theme=${activeTheme2} html=${w.html} body=${w.body} 条数=${w.edges}`);
+  ok(`S12f ${scheme}：退出后四面 = 根值、交接态保持、无边缘条残留`, activeTheme2 === root.hex && w.html === root.rgb && w.body === root.rgb && w.attr === 'app' && w.bgImage === 'none' && w.edges === 0, `实读 theme=${activeTheme2} html=${w.html} body=${w.body} attr=${w.attr} 条数=${w.edges}`);
   await ctx.close();
 }
 

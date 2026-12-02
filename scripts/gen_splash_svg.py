@@ -5,9 +5,12 @@
 #   rust/apps/ios/app/assets/native-splash/MomentSplash-{light,dark}-vector.json
 # （与原生 NativeSplashArtwork 同源同解析：background/logo/tagline
 # 三件的停点表、轴端点、路径与仿射变换均逐值取自该 JSON）。
-# 本脚本把双模式资源合成为一段内联 SVG（Web 外壳启动覆盖层
-# #mn-splash 的画布），写进 rust/apps/web/index.html 的
-# MN-SPLASH-GEN 标记段；标记段禁止手改，重生成后须逐字节一致
+# 本脚本把双模式资源合成两段：内容层内联 SVG（logo/标语，
+# Web 外壳启动覆盖层 #mn-splash 的画布——背景自
+# fix_web_splash_fullbleed 起不在画布内、归根背景，见下
+# 根背景段注）写进 rust/apps/web/index.html 的
+# MN-SPLASH-GEN 标记段，根背景 CSS 渐变写进 MN-ROOT-GEN
+# 标记段；标记段禁止手改，重生成后须逐字节一致
 # （verify_rustweb §51 以 --check 锁守）。
 #
 # 双模式几何恒等是单 SVG 结构的前提：light/dark 的 basePath、
@@ -31,34 +34,50 @@
 # 断言其全数落在 base 轮廓内且距边 ≥5 单位——Web 侧仍同构
 # 挂 clipPath（见 index.html 片段），包含性数据入复刻报告。
 #
-# 根背景衔接段（fix_web_root_converge，2026-12-01 续；
-# fix_web_splash_bands_r2，2026-12-02 绘制模型改判）：
-# 同一生成器自同一矢量源派生 MN-ROOT-GEN 标记段——根页面
-# 是唯一背景色源，衔接面不再散落字面量。衔接值定义 =
-# 沿画布横边（y=0 / y=viewBox 高）密集采样背景渐变、逐
-# 通道取 midrange（minimax 平色逼近：平色带与渐变边缘
-# 的最大台阶最小化，残差以 --report 出账）。
-# 铬面带绘制模型（2026-12-02 改判，前线口径作废）：
-# iOS 26+ Safari 普通标签页 theme-color 惰性（WebKit
-# bug 301756 工程师确认 + 多方实测），带色由页面 CSS
-# 派生、逐边取样：贴边 fixed/sticky 元素的 background-
-# color 优先，其次 body、再 html；页面不滚动时带呈该
-# 派生平色（玻璃透出只在文档滚动且边缘无固定元素时）。
-# 前线把 theme-color 当顶带绘制源、把 #mn-splash 的垫层
-# （下边缘值）当无害底——实际 #mn-splash 是贴双边的
-# fixed 元素，其 background-color 被双边取样：底带同值
-# 相接、顶带却按下边缘值与渐变上边缘成 ≈19（深）/
-# ≈50（浅）台阶，即真机两轮部署后顶带依旧的定因。
-# 改判落法：#mn-splash 不再带 background（退出取样竞
-# 争）；双边各立一条 fixed 边缘条（.mn-splash-edge，
-# 12px、贴边、全宽、纯色）分别持上/下边缘衔接值供逐
-# 边取样，条体压在画布边缘 12px 内（与渐变边缘差 ≤ 衔
-# 接残差、不可辨）；html/body 保留下边缘值作首涂前与
-# 无条面（救援/降级）的回落取样源；theme-color 保留上
-# 边缘值（iOS 26+ 标签页外仍有消费方：旧版 Safari /
-# 已安装形态 / 他浏览器）。原生垫层色（SplashOverlay
-# View.uiColor）在原生侧是被满幅画布盖住的窗口底、从
-# 不与异值平带相邻，故 Web 侧不再复刻其字面值。
+# 根背景段（fix_web_root_converge 2026-12-01 续；
+# fix_web_splash_bands_r2 2026-12-02；fix_web_splash_
+# fullbleed 2026-12-02 全面铺满改判）：同一生成器自同
+# 一矢量源派生 MN-ROOT-GEN 标记段。模型 = 开屏是一个
+# 普通页面：背景就是根背景——html 的 background 本身
+# 即开屏渐变（与纯色根背景只是取值不同），经根背景传
+# 播绘满整幅画布（含视口外带区与 overscroll）；开屏层
+# （#mn-splash + 内联 SVG）只是骑在背景之上的内容层
+# （logo/标语/呼吸动效），不再自带一幅与根并行的背景
+# （SVG 的 bg 双 rect 与 bg 双渐变 def 已退役）。
+# CSS 渐变派生 = 把 SVG 的 userSpaceOnUse 轴仿射重映
+# 射到 CSS 渐变线（方向 = 轴向、停点位置按盒心投影与
+# 线长比换算，见 css_gradient），--check 含数值验证：
+# 在 1179×2556 参考盒网格上回代已发射的舍入值，与
+# SVG 斜坡逐点比对、最大通道差 ≤1 才算同源。
+# 衔接值（edge_join，沿横边 minimax）仍派生两处：
+# theme-color 初值（iOS 26+ 标签页外仍有消费方：旧版
+# Safari / 已安装形态 / 他浏览器）与 html 的
+# background-color（渐变 image 之下的底：仅在 image
+# 被撤下前不可见、作 tint 取色链若达 html 时的顶带保
+# 底——取上边缘值）。body 不再带背景（单画者：根背景
+# 只由 html 一处持有）。
+# 根元素满高（height: 100%）是本段的结构件、非装饰：
+# 根背景的定位盒取根元素盒——开屏期文档无 in-flow
+# 内容（body 高 0）时根盒高塌为 0、渐变被压成只随 x
+# 变的列场（Chromium/WebKit 双引擎实证、探针 S1/
+# S11/S12b 首跑实测）；满高声明使定位盒恒 = 视口
+# 盒、渐变按视口几何绘（普通全屏页面的标准根形）。
+# 边缘条退役（r2 机制件）：iOS 26+ 带色是浏览器按 CSS
+# 派生的纯色 tint（取色链 = 贴边 fixed 元素 background-
+# color → body → html；命中元素透明时改像素采样并缓
+# 存）——平色 tint 与渐变场之间必有台阶，条把台阶压到
+# minimax 残差已是该机制上限，真机三轮实报仍见带；
+# 根传播（image 本身绘入画布区）与像素采样（取渐变边
+# 中点真值）是仅有的两条渐变真值路径，都要求边缘无
+# 纯色件——条无实测缺口可守，整套退役（div/CSS/退出
+# 条色过渡/卸载清理四处，grep 零残留由 verify §51 锁）。
+# 应用期交接：apply_root_bg 落地同拍 claim() 给 html
+# 置 data-mn-chrome="app"，根生成段内的状态规则同拍
+# 撤下 background-image、根色由应用内联/base.css 接
+# 管——背景的「换值」与普通页面换根色同一种动作，
+# 不再有外壳补写者。未 claim 的降级路径仍由管理器
+# finishChrome 以根令牌字面量兜底（内联 background
+# 简写同拍覆盖 image）。
 #
 # 用法：
 #   gen_splash_svg.py            打印片段到 stdout
@@ -239,15 +258,11 @@ def build_fragment():
     frag = (
         '<svg class="mn-splash-art" viewBox="0 0 1179 2556" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
         "<defs>"
-        + gradient_def("mn-splash-bg-l", light["background"])
-        + gradient_def("mn-splash-bg-d", dark["background"])
         + gradient_def("mn-splash-logo-l", light["logo"]["gradient"])
         + gradient_def("mn-splash-logo-d", dark["logo"]["gradient"])
         + f'<path id="mn-splash-logo-base" d="{base}"/>'
         + '<clipPath id="mn-splash-logo-clip"><use href="#mn-splash-logo-base"/></clipPath>'
         + "</defs>"
-        + '<rect class="mn-splash-bg-l" width="1179" height="2556" fill="url(#mn-splash-bg-l)"/>'
-        + '<rect class="mn-splash-bg-d" width="1179" height="2556" fill="url(#mn-splash-bg-d)"/>'
         + '<g id="mn-splash-fg-logo"><g clip-path="url(#mn-splash-logo-clip)">'
         + '<g transform="translate(589.5 1113.5)"><g class="mn-splash-breath-logo"><g transform="translate(-589.5 -1113.5)">'
         + '<use class="mn-splash-logo-l" href="#mn-splash-logo-base" fill="url(#mn-splash-logo-l)"/>'
@@ -312,17 +327,89 @@ def root_tokens():
     }
 
 
+def css_gradient(grad, w, h):
+    """把 userSpaceOnUse 轴渐变仿射重映射为 CSS linear-gradient。
+
+    CSS 渐变线过盒心、方向向量 d = (sinθ, −cosθ)（y 向下）。
+    令 d = SVG 轴向 u，则 θ = atan2(ux, −uy)；点 X 的两斜坡
+    参数：t(X) = ((X−P1)·u)/D、s(X) = ((X−C)·u)/L + 0.5
+    （D = SVG 轴长、L = CSS 线长 |W·ux| + |H·uy|、C = 盒
+    心），故 s = 0.5 + (t − tC)·(D/L)，tC 为盒心在轴上的
+    投影参数。停点位置可落 0–100% 外（CSS 允许、端点外
+    按端点色 pad，与 SVG spreadMethod 缺省一致）。
+    返回 (角度字符串, [(位置%字符串, 色)])——字符串即发
+    射形态，数值验证回代同一批舍入值。"""
+    x1, y1 = grad["start"]
+    x2, y2 = grad["end"]
+    dx, dy = x2 - x1, y2 - y1
+    D = math.hypot(dx, dy)
+    ux, uy = dx / D, dy / D
+    theta = math.degrees(math.atan2(ux, -uy))
+    L = abs(w * ux) + abs(h * uy)
+    tC = ((w / 2 - x1) * ux + (h / 2 - y1) * uy) / D
+    stops = []
+    for s in grad["stops"]:
+        pos = 50.0 + (s["offset"] - tC) * (D / L) * 100.0
+        stops.append((f"{pos:.3f}", s["color"]))
+    return f"{theta:.4f}", stops
+
+
+def _css_ramp_at(angle_s, stops, w, h, x, y):
+    """按浏览器语义回代 CSS 渐变（已发射的舍入角度/位置）
+    在盒内 (x, y) 的插值色（浮点三元组）。"""
+    th = math.radians(float(angle_s))
+    dx, dy = math.sin(th), -math.cos(th)
+    L = abs(w * math.sin(th)) + abs(h * math.cos(th))
+    s = ((x - w / 2) * dx + (y - h / 2) * dy) / L + 0.5
+    pts = [(float(p) / 100.0, _hex2rgb(c)) for p, c in stops]
+    if s <= pts[0][0]:
+        return tuple(float(v) for v in pts[0][1])
+    for i in range(1, len(pts)):
+        if s <= pts[i][0] or i == len(pts) - 1:
+            a, b = pts[i - 1], pts[i]
+            u = (s - a[0]) / max(1e-12, b[0] - a[0])
+            u = max(0.0, min(1.0, u))
+            return tuple(a[1][k] + (b[1][k] - a[1][k]) * u for k in range(3))
+    return tuple(float(v) for v in pts[-1][1])
+
+
+def root_gradient_max_delta(nx=41, ny=81):
+    """双模式根 CSS 渐变 vs SVG 斜坡的网格最大通道差
+    （1179×2556 参考盒、含四边与四角）。"""
+    worst = 0.0
+    for mode in ("light", "dark"):
+        data = load(mode)
+        w = data["viewBox"]["width"]
+        h = data["viewBox"]["height"]
+        angle, stops = css_gradient(data["background"], w, h)
+        for i in range(nx):
+            for j in range(ny):
+                x = w * i / (nx - 1)
+                y = h * j / (ny - 1)
+                a = _grad_at(data["background"], x, y)
+                b = _css_ramp_at(angle, stops, w, h, x, y)
+                worst = max(worst, *(abs(a[k] - b[k]) for k in range(3)))
+    return worst
+
+
 def build_root_fragment():
     tk = root_tokens()
+    light, dark = load("light"), load("dark")
+    w = light["viewBox"]["width"]
+    h = light["viewBox"]["height"]
+
+    def grad_css(data):
+        angle, stops = css_gradient(data["background"], w, h)
+        body = ", ".join(f"{c} {p}%" for p, c in stops)
+        return f"linear-gradient({angle}deg, {body})"
+
     return (
         f'<meta name="theme-color" content="{tk["light"]["top"][0]}" media="(prefers-color-scheme: light)"/>\n'
         f'<meta name="theme-color" content="{tk["dark"]["top"][0]}" media="(prefers-color-scheme: dark)"/>\n'
         "<style>\n"
-        f'  html, body {{ background: {tk["light"]["bottom"][0]}; }}\n'
-        "  .mn-splash-edge { position: fixed; left: 0; right: 0; height: 12px; z-index: 5901; pointer-events: none; }\n"
-        f'  #mn-splash-edge-t {{ top: 0; background: {tk["light"]["top"][0]}; }}\n'
-        f'  #mn-splash-edge-b {{ bottom: 0; background: {tk["light"]["bottom"][0]}; }}\n'
-        f'  @media (prefers-color-scheme: dark) {{ html, body {{ background: {tk["dark"]["bottom"][0]}; }} #mn-splash-edge-t {{ background: {tk["dark"]["top"][0]}; }} #mn-splash-edge-b {{ background: {tk["dark"]["bottom"][0]}; }} }}\n'
+        f'  html {{ height: 100%; background-color: {tk["light"]["top"][0]}; background-image: {grad_css(light)}; }}\n'
+        '  html[data-mn-chrome="app"] { background-image: none; }\n'
+        f'  @media (prefers-color-scheme: dark) {{ html {{ background-color: {tk["dark"]["top"][0]}; background-image: {grad_css(dark)}; }} }}\n'
         "</style>"
     )
 
@@ -350,6 +437,7 @@ def main():
         for m, tk in root_tokens().items():
             for edge, (val, resid) in tk.items():
                 print(f"根衔接 {m} {edge}: {val}（边缘 minimax 残差 {resid:.2f}/通道）")
+        print(f"根 CSS 渐变 vs SVG 斜坡网格最大通道差: {root_gradient_max_delta():.4f}（41×81、双模式）")
         return 0
     frag = build_fragment()
     rfrag = build_root_fragment()
@@ -362,8 +450,12 @@ def main():
         if extract_segment(html, RBEGIN, REND) != rfrag:
             print("✗ MN-ROOT-GEN 标记段与生成器输出不一致（须重跑 --apply）")
             ok = False
+        delta = root_gradient_max_delta()
+        if delta > 1.0:
+            print(f"✗ 根 CSS 渐变与 SVG 斜坡数值分叉（网格最大通道差 {delta:.3f} > 1）")
+            ok = False
         if ok:
-            print("✓ MN-SPLASH-GEN + MN-ROOT-GEN 两标记段与生成器输出逐字节一致")
+            print(f"✓ MN-SPLASH-GEN + MN-ROOT-GEN 两标记段与生成器输出逐字节一致；根 CSS 渐变数值验证 Δ={delta:.4f} ≤ 1")
             return 0
         return 1
     if mode == "--apply":

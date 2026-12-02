@@ -14,28 +14,33 @@
 //  - 工具栏收展模拟：视口高突变 852→744→852（截图序列 +
 //    rAF 几何日志），验画布重覆盖与 vv/resize 监听消费。
 // 断言：
-//  F-A 在位期帧：边缘采样分带对账——边缘条区（上下各
-//     12 CSS px）= 生成器衔接值（探针自矢量 JSON 同定
-//     义复算）±5、条外渐变区 = 矢量 JSON 渐变（实测画
-//     布盒 slice 变换）±5；条↔渐变接缝步进 ≤ 渐变自身
-//     步进+4（平色带判别）。边缘条 = iOS 26+ 逐边取样
-//     面（fix 落码后形态；旧形态无条、顶带取样面错位
-//     在 box 内不可见、由 S12/§51 结构锁 + 真机终判）。
-//  F-B 淡出期帧：边缘采样落在「本区期望（条区=衔接值/
-//     渐变区=渐变）↔ 下层根色」线段内 ±6（不得有第三
-//     色插入；条与画布同淡的帧级证据）。
+//  F-A 在位期帧：边缘采样全场对账——六行采样（带区行
+//     与内侧行同判）逐点 = 根 CSS 渐变场期望（探针自
+//     矢量 JSON 按 CSS 语义复算、当帧视口盒）±5；相
+//     邻行接缝步进 ≤ 场自身步进+4（异源平色插入判
+//     别）。宿主带在 box 内不绘、带区终判由真机口径
+//     （部署后 in-app 浏览器截图采样）承担，本探针守
+//     页内场真值与时序。
+//  F-B 背景翻转离散同拍：新模型下背景在 claim 拍由
+//     渐变场离散翻转为根色（不经淡出混合）——既非在
+//     位场、亦非根色的过渡帧 ≤2 且其采样须落在「本
+//     点场期望 ↔ 下层根色」线段内 ±6（无第三色）。
+//     旧构建的 260ms 渐变淡出会产生整段过渡帧 → 本
+//     判据对其为负对照。
 //  F-C 退出后帧：边缘行 = 根色 ±3。
 //  F-D 几何：splash 在位的每一 rAF 帧画布盒覆盖视口
 //     （四边越界 ≤0.5px），含视口突变后的收敛帧。
 //  F-E 工具栏模拟场：突变后画布重覆盖 + 边缘行复归 F-A。
-//  F-F 四面同拍收敛（单一机制，rAF 逐帧审计 html/
-//     body/theme 计算值）：首次收敛 ≤ exit 时刻（应用
-//     根色落地拍 claim、先于淡出）、收敛后不散开、淡
-//     出窗条色沿衔接↔根线段收敛且 end 后条已除。
-//  F-G 带区单色：在位帧同端采样点（条区两行×三列）
-//     两两色差 ≤2（双色并存判别）。
+//  F-F 同拍收敛 + 根交接（rAF 逐帧审计 html/body/
+//     theme 计算值 + 交接态）：首次收敛 ≤ exit 时刻
+//     （应用根色落地拍 claim、先于淡出）、收敛后不散
+//     开、claim 置 app 状态 ≤ exit 且其后根渐变恒撤、
+//     边缘条全程零在场。
+//  F-G 带区呈渐变本身：在位帧带区行（上下各两行×三
+//     列）逐点对场期望 ≤5（平色 tint/垫层冒充判别）。
 //  REAL 模式（REAL_DIST 环境变量）：真实 dist 全程
-//     只跑 F-F——旧构建负对照（收敛在退出末拍）必红。
+//     只跑 F-F——旧构建负对照（收敛在退出末拍、claim
+//     不置交接态、边缘条在场）必红。
 // stub 应用与 probe_splash_replica 同口径（boot_ok 定时
 // 写），另按真实应用首帧形态补下层：init() 即按
 // apply_root_bg 同式写 html/body 内联根底 + #main 根色
@@ -97,25 +102,29 @@ function decodePNG(buf) {
 
 // ── 渐变独立推导（同 replica 探针）────────────────────
 const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-function gradAt(grad, x, y) {
+// 根背景 CSS 渐变期望（fix_web_splash_fullbleed）：自
+// 矢量 JSON 独立复算——先按生成器同公式推发射停点位
+// 置（参考盒 1179×2556），再按浏览器语义在当帧视口
+// 盒回代（与 replica 探针同实现；不得直映射 SVG 斜
+// 坡——盒尺度因子漏算会系统性偏暗，首跑实证）。
+function cssGradAt(grad, px, py, vw, vh) {
   const [x1, y1] = grad.start, [x2, y2] = grad.end;
   const dx = x2 - x1, dy = y2 - y1;
-  let t = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
-  t = Math.max(0, Math.min(1, t));
-  const st = grad.stops;
-  for (let i = 1; i < st.length; i++) {
-    if (t <= st[i].offset || i === st.length - 1) {
-      const a = st[i - 1], b = st[i], u = (t - a.offset) / Math.max(1e-9, b.offset - a.offset);
+  const D = Math.hypot(dx, dy), ux = dx / D, uy = dy / D;
+  const Lref = Math.abs(1179 * ux) + Math.abs(2556 * uy);
+  const tC = ((589.5 - x1) * ux + (1278 - y1) * uy) / D;
+  const stops = grad.stops.map((st) => ({ pos: 0.5 + (st.offset - tC) * (D / Lref), color: st.color }));
+  const L = Math.abs(vw * ux) + Math.abs(vh * uy);
+  const s = ((px - vw / 2) * ux + (py - vh / 2) * uy) / L + 0.5;
+  if (s <= stops[0].pos) return hex(stops[0].color);
+  for (let i = 1; i < stops.length; i++) {
+    if (s <= stops[i].pos || i === stops.length - 1) {
+      const a = stops[i - 1], b = stops[i], u = (s - a.pos) / Math.max(1e-12, b.pos - a.pos);
       const ca = hex(a.color), cb = hex(b.color);
       return ca.map((v, k) => Math.round(v + (cb[k] - v) * Math.max(0, Math.min(1, u))));
     }
   }
-  return hex(st[st.length - 1].color);
-}
-function expectedAt(vec, art, cssX, cssY) {
-  const s = Math.max(art[2] / 1179, art[3] / 2556);
-  const ox = art[0] + (art[2] - 1179 * s) / 2, oy = art[1] + (art[3] - 2556 * s) / 2;
-  return gradAt(vec.background, (cssX - ox) / s, (cssY - oy) / s);
+  return hex(stops[stops.length - 1].color);
 }
 const dev = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 const ROOTC = { light: [218, 227, 240], dark: [0, 0, 0] };
@@ -136,16 +145,18 @@ const RECORDER = () => {
     var el = document.getElementById('mn-splash');
     var art = document.querySelector('#mn-splash .mn-splash-art');
     var f = { t: Math.round(performance.now() - t0), ih: window.innerHeight, iw: window.innerWidth, vv: window.visualViewport ? Math.round(window.visualViewport.height * 10) / 10 : -1, op: el ? parseFloat(getComputedStyle(el).opacity) : -1, present: !!el };
-    // 铬面四面逐帧留痕（F-F 单一机制审计）：html/body
-    // 计算底、当前模 theme-color、双边条计算底。
+    // 铬面交接逐帧留痕（F-F 审计）：html/body 计算
+    // 底、当前模 theme-color、根交接态（data-mn-
+    // chrome 属性 + 根渐变 image 在位与否）、边缘条
+    // 在场数（退役零残留的帧级守）。
     f.html = getComputedStyle(document.documentElement).backgroundColor;
     f.body = document.body ? getComputedStyle(document.body).backgroundColor : null;
     var dk = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     var meta = document.querySelector('meta[name="theme-color"][media*="' + (dk ? 'dark' : 'light') + '"]');
     f.theme = meta ? meta.getAttribute('content') : null;
-    var et = document.getElementById('mn-splash-edge-t'), eb = document.getElementById('mn-splash-edge-b');
-    f.stripT = et ? getComputedStyle(et).backgroundColor : null;
-    f.stripB = eb ? getComputedStyle(eb).backgroundColor : null;
+    f.attr = document.documentElement.getAttribute('data-mn-chrome');
+    f.grad = getComputedStyle(document.documentElement).backgroundImage !== 'none';
+    f.edges = document.querySelectorAll('.mn-splash-edge').length;
     if (art) { var r = art.getBoundingClientRect(); f.art = [Math.round(r.x * 10) / 10, Math.round(r.y * 10) / 10, Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10]; }
     window.__frames.push(f);
     requestAnimationFrame(rec);
@@ -155,20 +166,31 @@ const RECORDER = () => {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { window.__events.push({ e: 'vvresize', t: Math.round(performance.now() - t0), vv: Math.round(window.visualViewport.height * 10) / 10 }); });
 };
 
-function stubBody(delay) {
+function stubBody(delay, claimDelay) {
+  // 建模口径：init 的视觉落地（写根底 + claim）延时
+  // claimDelay = 应用挂载延迟——真实应用首派
+  // apply_root_bg 在 wasm 挂载拍（先于 boot_ok 的
+  // diag+2s 写点），开屏渐变相位 = 页载入→挂载。
+  // 旧 stub 即时落地把渐变相位压至亚帧：旧设计靠不
+  // 透明画布（art 自带 bg）掩盖、新设计背景归根后
+  // 相位如实可见，故延时建模为必需（量法修正、非
+  // 产品面）。
   return `
 export default function init() {
-  try {
-    var dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    var root = dark ? '#000000' : '#DAE3F0';
-    document.documentElement.style.background = root;
-    document.body.style.background = root;
-    var m = document.getElementById('main');
-    if (m) m.innerHTML = '<div style="position:fixed;inset:0;background:' + root + '"><div style="margin:120px 24px;height:180px;border-radius:24px;background:' + (dark ? '#1c1c1e' : '#ffffff') + '"></div></div>';
-    // 应用根色落地同拍 claim（真实 apply_root_bg 的契约
-    // 建模；旧外壳无 __mnChrome 时自动空转 = 负对照面）。
-    if (window.__mnChrome) window.__mnChrome.claim();
-  } catch (e) {}
+  setTimeout(function () {
+    try {
+      var dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      var root = dark ? '#000000' : '#DAE3F0';
+      document.documentElement.style.background = root;
+      document.body.style.background = root;
+      var m = document.getElementById('main');
+      if (m) m.innerHTML = '<div style="position:fixed;inset:0;background:' + root + '"><div style="margin:120px 24px;height:180px;border-radius:24px;background:' + (dark ? '#1c1c1e' : '#ffffff') + '"></div></div>';
+      // 应用根色落地同拍 claim（真实 apply_root_bg 的
+      // 契约建模；旧外壳无 __mnChrome 时自动空转 =
+      // 负对照面）。
+      if (window.__mnChrome) window.__mnChrome.claim();
+    } catch (e) {}
+  }, ${claimDelay});
 }
 setTimeout(function () { try { localStorage.setItem('moment_boot_ok', 'stub' + Date.now()); } catch (e) {} }, ${delay});
 `;
@@ -178,64 +200,38 @@ setTimeout(function () { try { localStorage.setItem('moment_boot_ok', 'stub' + D
 // dsf 按帧实测（img.h / 视口 CSS 高）推导——screencast 与
 // 视频抽帧的实际像素尺寸可与请求 DSF 不符，写死必错位
 // （本线首跑实证：Chromium screencast 帧高 ≠ 852×3，底
-// 行采样落到渐变中段、恒偏 30）。art 为当帧画布盒。
-// 衔接值（探针自矢量 JSON 独立复算、与生成器 edge_join
-// 同定义：沿画布横边 2001 点采样、逐通道 midrange）。
-const edgeJoin = (grad, y) => {
-  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-  for (let i = 0; i <= 2000; i++) {
-    const c = gradAt(grad, (1179 * i) / 2000, y);
-    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); }
-  }
-  return [0, 1, 2].map((k) => Math.floor((lo[k] + hi[k]) / 2 + 0.5));
-};
-const JOINS = {
-  light: { top: edgeJoin(VEC.light.background, 0), bottom: edgeJoin(VEC.light.background, 2556) },
-  dark: { top: edgeJoin(VEC.dark.background, 0), bottom: edgeJoin(VEC.dark.background, 2556) },
-};
-
-function frameVerdict(img, dsf, scheme, art) {
-  const vec = VEC[scheme], root = ROOTC[scheme], join = JOINS[scheme];
+// 行采样落到渐变中段、恒偏 30）。期望全场统一：背景 =
+// 根 CSS 渐变（cssGradAt 按当帧视口盒复算）——带区与
+// 页内同源同场、无分带期望（fix_web_splash_fullbleed）。
+function frameVerdict(img, dsf, scheme) {
+  const vec = VEC[scheme], root = ROOTC[scheme];
   const W = img.w, H = img.h;
+  const vwCss = W / dsf, vhCss = H / dsf;
   const xs = [0.05, 0.5, 0.95].map((u) => Math.min(W - 1, Math.max(0, Math.round(u * W))));
   const sample = (x, yCss) => img.px(x, Math.min(H - 1, Math.max(0, Math.round(yCss * dsf))));
-  const vhCss = H / dsf;
-  // 分带采样：条区（上下 12 CSS px 内）期望 = 衔接值；
-  // 条外渐变区（距边 20 CSS px）期望 = 渐变 slice 值。
-  const tops = xs.map((x) => sample(x, 0)), bots = xs.map((x) => sample(x, vhCss - 1));
-  const stripT = xs.map((x) => sample(x, 5)), stripB = xs.map((x) => sample(x, vhCss - 6));
-  const gradT = xs.map((x) => sample(x, 20)), gradB = xs.map((x) => sample(x, vhCss - 21));
-  const expGradT = xs.map((x) => expectedAt(vec, art, x / dsf, 20));
-  const expGradB = xs.map((x) => expectedAt(vec, art, x / dsf, vhCss - 21));
-  const allStrip = [...tops, ...bots, ...stripT, ...stripB];
-  const expStrip = [...xs.map(() => join.top), ...xs.map(() => join.bottom), ...xs.map(() => join.top), ...xs.map(() => join.bottom)];
-  const dStrip = Math.max(...allStrip.map((c, i) => dev(c, expStrip[i])));
-  const dGradPts = Math.max(...gradT.map((c, i) => dev(c, expGradT[i])), ...gradB.map((c, i) => dev(c, expGradB[i])));
-  const dGrad = Math.max(dStrip, dGradPts);
-  const dRoot = Math.max(...allStrip.map((c) => dev(c, root)), ...gradT.map((c) => dev(c, root)), ...gradB.map((c) => dev(c, root)));
-  // 线段偏离（淡出帧判据；逐区以本区期望为线段端点）
+  const rowYs = [0, 5, 20, vhCss - 21, vhCss - 6, vhCss - 1];
+  const rows = rowYs.map((y) => xs.map((x) => ({ got: sample(x, y), exp: cssGradAt(vec.background, x / dsf, y, vwCss, vhCss) })));
+  const flat = rows.flat();
+  const dGrad = Math.max(...flat.map((p) => dev(p.got, p.exp)));
+  const dRoot = Math.max(...flat.map((p) => dev(p.got, root)));
+  // 线段偏离（淡出帧判据；逐点以本点场期望为线段端点）
   const segDev = (c, e) => Math.max(...c.map((v, k) => {
     const lo = Math.min(e[k], root[k]) - 6, hi = Math.max(e[k], root[k]) + 6;
     return v < lo ? lo - v : (v > hi ? v - hi : 0);
   }));
-  const dSeg = Math.max(
-    ...allStrip.map((c, i) => segDev(c, expStrip[i])),
-    ...gradT.map((c, i) => segDev(c, expGradT[i])),
-    ...gradB.map((c, i) => segDev(c, expGradB[i])));
-  // 条↔渐变接缝步进（在位帧）：实测步进 − 渐变自身步进
-  const bandStep = Math.max(
-    ...stripT.map((c, i) => Math.max(0, dev(c, gradT[i]) - dev(join.top, expGradT[i]))),
-    ...stripB.map((c, i) => Math.max(0, dev(c, gradB[i]) - dev(join.bottom, expGradB[i]))));
-  // F-G 带区单色：同端采样点（条区两行 × 三列）两两
-  // 色差——双色并存（条/垫层/渐变异值同端）在此现形。
-  const pairDev = (pts) => { let mx = 0; for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) mx = Math.max(mx, dev(pts[i], pts[j])); return mx; };
-  const bandPair = Math.max(
-    pairDev([...tops, ...stripT]),
-    pairDev([...bots, ...stripB]));
+  const dSeg = Math.max(...flat.map((p) => segDev(p.got, p.exp)));
+  // 接缝步进（在位帧）：相邻行实测步进 − 场自身步进
+  // （行对 5↔20 与 vh−21↔vh−6）——场内平滑、异源平色
+  // 插入必在此现形。
+  const stepExcess = (ra, rb) => Math.max(...ra.map((p, i) => Math.max(0, dev(p.got, rb[i].got) - dev(p.exp, rb[i].exp))));
+  const bandStep = Math.max(stepExcess(rows[1], rows[2]), stepExcess(rows[3], rows[4]));
+  // F-G 带区呈渐变本身：带区行（0/5 与 vh−6/vh−1）
+  // 逐点对场期望的最大偏差（平色 tint/垫层冒充即红）。
+  const bandDev = Math.max(...[rows[0], rows[1], rows[4], rows[5]].flat().map((p) => dev(p.got, p.exp)));
   let phase = 'fade';
   if (dGrad <= 5) phase = 'inplace';
   else if (dRoot <= 3) phase = 'gone';
-  return { phase, dGrad, dRoot, dSeg, bandStep, bandPair, top: tops[1], bot: bots[1] };
+  return { phase, dGrad, dRoot, dSeg, bandStep, bandDev, top: rows[0][1].got, bot: rows[5][1].got };
 }
 
 function geoAudit(frames) {
@@ -248,24 +244,20 @@ function geoAudit(frames) {
   }
   return { bad, n, first };
 }
-function medianArt(frames) {
-  const arts = frames.filter((f) => f.present && f.art).map((f) => f.art);
-  if (!arts.length) return null;
-  const med = (i) => arts.map((a) => a[i]).sort((x, y) => x - y)[Math.floor(arts.length / 2)];
-  return [med(0), med(1), med(2), med(3)];
-}
+
 const readLogs = (page) => page.evaluate(() => ({
   frames: window.__frames || [], events: window.__events || [], anchor: window.__anchor || null,
   stages: JSON.parse(localStorage.getItem('moment_splash_pending_v1') || '[]'),
 }));
 
-// ── F-F 铬面单一机制审计（rAF 四面留痕）──────────────
+// ── F-F 铬面交接审计（rAF 逐帧留痕）────────────────
 // 收敛定义：html/body/theme 三面两两 dev ≤1（同值）。
 // 判据：首次收敛时刻 convT 须 ≤ exit 时刻（收敛拍 =
 // 应用根色落地拍、先于淡出，不是退出末拍补写）；收敛
-// 后不得再散开（violAfter=0）；淡出窗内条色须落在
-// 「衔接值↔终值」线段内且条在窗内在场（stripFadeN≥1）；
-// end 后条须已除（stripsAfterEnd=0）。
+// 后不得再散开（violAfter=0）；根交接（claim 置
+// data-mn-chrome=app）须发生且 claimT ≤ exitT、交接
+// 后根渐变 image 恒撤（gradViol=0）；边缘条全程零
+// 在场（edgesSeen=0、退役零残留的帧级面）。
 function parseColor(s) {
   if (!s) return null;
   if (s[0] === '#') return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
@@ -287,28 +279,23 @@ function facesAudit(logs, scheme) {
     if (convT === null && conv(f)) convT = f.at;
     else if (convT !== null && !conv(f)) violAfter++;
   }
-  const join = JOINS[scheme];
-  const finalHtml = frames.length ? parseColor(frames[frames.length - 1].html) : null;
-  let stripFadeN = 0, stripSegBad = 0, stripsAfterEnd = 0;
+  let claimT = null, gradViol = 0, edgesSeen = 0;
   for (const f of frames) {
-    if (exitT != null && endT != null && f.at >= exitT - 40 && f.at < endT + 40 && f.stripT && finalHtml) {
-      stripFadeN++;
-      const c = parseColor(f.stripT);
-      if (c && c.some((v, k) => { const lo = Math.min(join.top[k], finalHtml[k]) - 6, hi = Math.max(join.top[k], finalHtml[k]) + 6; return v < lo || v > hi; })) stripSegBad++;
-    }
-    if (endT != null && f.at >= endT + 40 && (f.stripT || f.stripB)) stripsAfterEnd++;
+    if (f.edges) edgesSeen += f.edges;
+    if (claimT === null && f.attr === 'app') claimT = f.at;
+    if (claimT !== null && f.at >= claimT && f.grad) gradViol++;
   }
-  return { convT, exitT, endT, violAfter, stripFadeN, stripSegBad, stripsAfterEnd, nFrames: frames.length };
+  return { convT, exitT, endT, violAfter, claimT, gradViol, edgesSeen, nFrames: frames.length };
 }
 function ffOk(name, logs, scheme) {
   const a = facesAudit(logs, scheme);
-  const good = a.convT !== null && a.exitT != null && a.convT <= a.exitT && a.violAfter === 0 && a.stripFadeN >= 1 && a.stripSegBad === 0 && a.stripsAfterEnd === 0;
-  ok(`${name} F-F 四面同拍收敛（claim 先于淡出、无残留帧、条色淡出窗内收敛）`, good, JSON.stringify(a));
+  const good = a.convT !== null && a.exitT != null && a.convT <= a.exitT && a.violAfter === 0 && a.claimT !== null && a.claimT <= a.exitT && a.gradViol === 0 && a.edgesSeen === 0;
+  ok(`${name} F-F 同拍收敛 + 根交接（claim 先于淡出、交接后渐变恒撤、无残留帧、边缘条零在场）`, good, JSON.stringify(a));
   return a;
 }
 
 // ── Part A：WebKit 视频逐帧 ───────────────────────────
-async function webkitVideo(browser, { name, scheme, stubDelay, duration }) {
+async function webkitVideo(browser, { name, scheme, stubDelay, duration, claimDelay = 600 }) {
   const vdir = path.join(TMP, name);
   fs.mkdirSync(vdir, { recursive: true });
   const ctx = await browser.newContext({
@@ -317,7 +304,7 @@ async function webkitVideo(browser, { name, scheme, stubDelay, duration }) {
   });
   const page = await ctx.newPage();
   await page.addInitScript(RECORDER);
-  await page.route('**/moment-web.js', (route) => route.fulfill({ contentType: 'text/javascript', body: stubBody(stubDelay) }));
+  await page.route('**/moment-web.js', (route) => route.fulfill({ contentType: 'text/javascript', body: stubBody(stubDelay, claimDelay) }));
   await page.goto(BASE, { waitUntil: 'commit' });
   await page.waitForTimeout(duration);
   const logs = await readLogs(page);
@@ -329,20 +316,19 @@ async function webkitVideo(browser, { name, scheme, stubDelay, duration }) {
   fs.mkdirSync(fdir, { recursive: true });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', vpath, '-vf', 'fps=25', path.join(fdir, 'f%04d.png')]);
   const files = fs.readdirSync(fdir).filter((f) => f.endsWith('.png')).sort();
-  const art = medianArt(logs.frames);
   const rows = [];
   let aBad = 0, bBad = 0, cBad = 0, aN = 0, bN = 0, cN = 0, gBad = 0, gN = 0;
   let seenInplace = false;
   files.forEach((fn, i) => {
     const img = decodePNG(fs.readFileSync(path.join(fdir, fn)));
-    const v = frameVerdict(img, img.h / 852, scheme, art);
+    const v = frameVerdict(img, img.h / 852, scheme);
     const vt = Math.round((i / 25) * 1000);
     // 首个在位帧之前的帧 = 录像预涂黑帧（recordVideo 自
     // 导航前起录、页面首涂前为纯黑），非页面相位、不计账
     // （首跑实证：浅色场 v=0..120 四帧纯黑被误判淡出坏帧）。
     if (!seenInplace && v.phase !== 'inplace') { rows.push({ vt, ...v, phase: 'pre' }); return; }
     seenInplace = true;
-    if (v.phase === 'inplace') { aN++; if (v.dGrad > 5 || v.bandStep > 4) aBad++; gN++; if (v.bandPair > 2) gBad++; }
+    if (v.phase === 'inplace') { aN++; if (v.dGrad > 5 || v.bandStep > 4) aBad++; gN++; if (v.bandDev > 5) gBad++; }
     else if (v.phase === 'gone') { cN++; }
     else { bN++; if (v.dSeg > 0) bBad++; }
     rows.push({ vt, ...v });
@@ -351,11 +337,11 @@ async function webkitVideo(browser, { name, scheme, stubDelay, duration }) {
   const geo = geoAudit(logs.frames);
   info(`${name} 阶段留痕`, JSON.stringify(logs.stages));
   info(`${name} 帧账`, `video帧=${files.length} inplace=${aN} fade=${bN} gone=${cN} rAF=${logs.frames.length}`);
-  ok(`${name} F-A 在位期边缘采样=分带期望±5 且无平色带`, aBad === 0 && aN >= 10, `bad=${aBad}/${aN}`);
-  ok(`${name} F-B 淡出期边缘采样落本区期望↔根色线段内`, bBad === 0 && bN >= 1, `bad=${bBad}/${bN}`);
+  ok(`${name} F-A 在位期边缘采样=根渐变场期望±5 且接缝无超额步进`, aBad === 0 && aN >= 10, `bad=${aBad}/${aN}`);
+  ok(`${name} F-B 背景翻转离散同拍（过渡窗 ≤2 帧、窗内采样落场↔根色线段无第三色）`, bBad === 0 && bN <= 2, `bad=${bBad}/${bN}`);
   ok(`${name} F-C 退出后边缘行=根色（有退出后帧）`, cN >= 3, `gone帧=${cN}`);
   ok(`${name} F-D 画布逐帧覆盖视口`, geo.bad === 0, `bad=${geo.bad}/${geo.n}${geo.first ? ' first=' + JSON.stringify(geo.first) : ''}`);
-  ok(`${name} F-G 带区单色（同端采样点两两色差 ≤2）`, gBad === 0 && gN >= 10, `bad=${gBad}/${gN}`);
+  ok(`${name} F-G 带区呈渐变本身（带区行逐点对场期望 ≤5）`, gBad === 0 && gN >= 10, `bad=${gBad}/${gN}`);
   ffOk(name, logs, scheme);
   // 留档：首帧/淡出中/末帧
   if (files.length) {
@@ -368,13 +354,13 @@ async function webkitVideo(browser, { name, scheme, stubDelay, duration }) {
 }
 
 // ── Part B：Chromium CDP screencast 密帧 ──────────────
-async function chromiumCast(browser, { name, scheme, stubDelay, duration, safeArea = null }) {
+async function chromiumCast(browser, { name, scheme, stubDelay, duration, safeArea = null, claimDelay = 1100 }) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, colorScheme: scheme, reducedMotion: 'no-preference', deviceScaleFactor: 3 });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   if (safeArea) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: safeArea });
   await page.addInitScript(RECORDER);
-  await page.route('**/moment-web.js', (route) => route.fulfill({ contentType: 'text/javascript', body: stubBody(stubDelay) }));
+  await page.route('**/moment-web.js', (route) => route.fulfill({ contentType: 'text/javascript', body: stubBody(stubDelay, claimDelay) }));
   const cast = [];
   cdp.on('Page.screencastFrame', (ev) => {
     cast.push({ ts: ev.metadata.timestamp, buf: Buffer.from(ev.data, 'base64') });
@@ -392,14 +378,18 @@ async function chromiumCast(browser, { name, scheme, stubDelay, duration, safeAr
   await cdp.send('Page.stopScreencast').catch(() => {});
   const logs = await readLogs(page);
   await ctx.close();
-  const art = medianArt(logs.frames);
   let aBad = 0, bBad = 0, aN = 0, bN = 0, cN = 0, gBad = 0, gN = 0;
   const rows = [];
+  let seenPaint = false;
   cast.forEach((f, i) => {
     const img = decodePNG(f.buf);
-    const v = frameVerdict(img, img.h / 852, scheme, art);
+    const v = frameVerdict(img, img.h / 852, scheme);
     if (i === 0) info(`  [${name}] cast 帧尺寸`, `${img.w}x${img.h}`);
-    if (v.phase === 'inplace') { aN++; if (v.dGrad > 5 || v.bandStep > 4) aBad++; gN++; if (v.bandPair > 2) gBad++; }
+    // 首绘前空白帧（场/根皆远）不入账（量法：未绘帧
+    // 非页面状态）。
+    if (!seenPaint && v.dGrad > 40 && v.dRoot > 40) return;
+    seenPaint = true;
+    if (v.phase === 'inplace') { aN++; if (v.dGrad > 5 || v.bandStep > 4) aBad++; gN++; if (v.bandDev > 5) gBad++; }
     else if (v.phase === 'gone') { cN++; }
     else { bN++; if (v.dSeg > 0) bBad++; }
     rows.push(v);
@@ -408,13 +398,13 @@ async function chromiumCast(browser, { name, scheme, stubDelay, duration, safeAr
   const geo = geoAudit(logs.frames);
   info(`${name} 阶段留痕`, JSON.stringify(logs.stages));
   info(`${name} 帧账`, `cast帧=${cast.length} inplace=${aN} fade=${bN} gone=${cN} rAF=${logs.frames.length}`);
-  ok(`${name} F-A 在位期边缘采样=分带期望±5 且无平色带`, aBad === 0 && aN >= 10, `bad=${aBad}/${aN}`);
-  ok(`${name} F-B 淡出期边缘采样落本区期望↔根色线段内`, bBad === 0 && bN >= 1, `bad=${bBad}/${bN}`);
+  ok(`${name} F-A 在位期边缘采样=根渐变场期望±5 且接缝无超额步进`, aBad === 0 && aN >= 10, `bad=${aBad}/${aN}`);
+  ok(`${name} F-B 背景翻转离散同拍（过渡窗 ≤2 帧、窗内采样落场↔根色线段无第三色）`, bBad === 0 && bN <= 2, `bad=${bBad}/${bN}`);
   // screencast 为变化驱动：退出后画面静止即停帧，gone 帧
   // 数天然少——以 ≥1 帧根色 + stage end 留痕为凭。
   ok(`${name} F-C 退出后边缘行=根色（有退出后帧）`, cN >= 1 && logs.stages.some((s) => s.e === 'end'), `gone帧=${cN}`);
   ok(`${name} F-D 画布逐帧覆盖视口`, geo.bad === 0, `bad=${geo.bad}/${geo.n}${geo.first ? ' first=' + JSON.stringify(geo.first) : ''}`);
-  ok(`${name} F-G 带区单色（同端采样点两两色差 ≤2）`, gBad === 0 && gN >= 10, `bad=${gBad}/${gN}`);
+  ok(`${name} F-G 带区呈渐变本身（带区行逐点对场期望 ≤5）`, gBad === 0 && gN >= 10, `bad=${gBad}/${gN}`);
   ffOk(name, logs, scheme);
   const fadeIdx = rows.findIndex((r) => r.phase === 'fade');
   if (fadeIdx >= 0) fs.writeFileSync(path.join(OUT, `${name}-fade.png`), cast[fadeIdx].buf);
@@ -427,7 +417,7 @@ async function webkitToolbar(browser) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, colorScheme: 'dark', reducedMotion: 'no-preference', deviceScaleFactor: 3 });
   const page = await ctx.newPage();
   await page.addInitScript(RECORDER);
-  await page.route('**/moment-web.js', (route) => route.fulfill({ contentType: 'text/javascript', body: stubBody(500) }));
+  await page.route('**/moment-web.js', (route) => route.fulfill({ contentType: 'text/javascript', body: stubBody(500, 600) }));
   const t0 = Date.now();
   await page.goto(BASE, { waitUntil: 'commit' });
   const plan = [{ at: 800, height: 744 }, { at: 1400, height: 852 }];
@@ -455,12 +445,12 @@ async function webkitToolbar(browser) {
     const img = decodePNG(s.buf);
     // 截图高与当帧视口高对应（DSF3）：以 img 尺寸反推 dsf
     const dsf = img.h / best.ih;
-    const v = frameVerdict(img, dsf, 'dark', best.art);
+    const v = frameVerdict(img, dsf, 'dark');
     if (v.phase === 'inplace') { aN++; if (v.dGrad > 5 || v.bandStep > 4) aBad++; }
     info(`  [${name}] t=${s.t} ${v.phase}`, `dGrad=${v.dGrad} band=${v.bandStep} top=${v.top} bot=${v.bot} ih=${best.ih}`);
   }
   ok(`${name} F-E 突变后画布重覆盖（rAF 全帧）`, geo.bad === 0, `bad=${geo.bad}/${geo.n}${geo.first ? ' first=' + JSON.stringify(geo.first) : ''}`);
-  ok(`${name} F-E 突变后边缘采样复归分带期望`, aBad === 0 && aN >= 3, `bad=${aBad}/${aN}`);
+  ok(`${name} F-E 突变后边缘采样复归根渐变场期望`, aBad === 0 && aN >= 3, `bad=${aBad}/${aN}`);
 }
 
 const wk = await webkit.launch();
@@ -468,7 +458,7 @@ const ch = await chromium.launch({ executablePath: CHROME_EXE, args: ['--no-sand
 
 // ── REAL 模式（REAL_DIST=<dist 目录>）：真实应用全
 // 程 F-F 审计——无 stub，应用本体 boot（diag +2s 写
-// boot_ok、真实首派 claim），验四面收敛拍、条收敛与
+// boot_ok、真实首派 claim），验四面收敛拍、根交接与
 // 残留帧。旧构建同跑即负对照（收敛只在退出末拍 →
 // convT > exitT 必红）。
 if (process.env.REAL_DIST) {
@@ -507,7 +497,7 @@ if (process.env.REAL_DIST) {
 
 await webkitVideo(wk, { name: 'webkit-dark', scheme: 'dark', stubDelay: 500, duration: 3400 });
 await webkitVideo(wk, { name: 'webkit-light', scheme: 'light', stubDelay: 500, duration: 3400 });
-await webkitVideo(wk, { name: 'webkit-dark-late', scheme: 'dark', stubDelay: 2600, duration: 5600 });
+await webkitVideo(wk, { name: 'webkit-dark-late', scheme: 'dark', stubDelay: 2600, duration: 5600, claimDelay: 1200 });
 await chromiumCast(ch, { name: 'chromium-dark', scheme: 'dark', stubDelay: 500, duration: 3400 });
 await chromiumCast(ch, { name: 'chromium-light', scheme: 'light', stubDelay: 500, duration: 3400 });
 await chromiumCast(ch, { name: 'chromium-dark-insets', scheme: 'dark', stubDelay: 500, duration: 3400, safeArea: { top: 47, left: 0, bottom: 34, right: 0 } });
