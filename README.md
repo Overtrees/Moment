@@ -18,7 +18,9 @@
 
 音乐链接贴进去自动变卡片、标题点一下就能改、顶部渐变随背景色自适应——这些细节你可能用着用着才会发现。
 
-> 当前线上版本为 Rust 重构版（Rust Core + Dioxus Web）；原版实现已整栈退役移出仓库（仓库外只读归档），行为规格口径沉淀在《设计规范》与 `docs/` 两份原版规范。项目上下文一览见 [`CONTEXT.md`](./CONTEXT.md)，全部文档见文末[文档索引](#文档索引)。
+> 当前生产版本为 Rust 重构版：Web 端为 Rust Core + Dioxus Web，生产地址 [canopies-moment.pages.dev](https://canopies-moment.pages.dev)；另有 iOS 原生版（SwiftUI + UniFFI 接同一 Rust Core），现行版本 0.9.102（build 129）。原版实现已整栈退役移出仓库（仓库外只读归档），行为规格口径沉淀在《设计规范》与 `docs/` 两份原版规范。项目上下文一览见 [`CONTEXT.md`](./CONTEXT.md)，全部文档见文末[文档索引](#文档索引)。
+>
+> 在途（未交付）：Web 开屏重构与 Index 整体 Rust 化在独立 worktree 进行中，尚未并入本仓库、未部署，不得按已完成计。
 
 ## 这个 App 想解决什么问题
 
@@ -67,14 +69,14 @@ $$
 - 从编辑页返回时，首页从右侧跟随滑入，过渡自然
 
 ### 💾 存
-- 默认本地保存（SQLite 为主存、IndexedDB 镜像双写，均在本机浏览器内）
+- 默认本地保存（Web 端：SQLite 为主存、IndexedDB 镜像双写，均在本机浏览器内；双写观察期至 2026-12-12，期满按对账判据再定切换）
 - ZIP 导出/导入（含所有图片、附件与头像），导入经整包校验后全量替换
 - 本地记录、单篇导出和 ZIP 备份都无需注册登录
 
 ### 🎨 调
 - 字号切换
 - 笔记背景色（8 色可选，顶部渐变自适应背景色）
-- 头像（默认内置图标，可自定义，随 ZIP 备份导出/导入）
+- 头像（默认恐龙头像，可自定义，随 ZIP 备份导出/导入）
 - 毛玻璃样式按明暗主题、透明度偏好和浏览器能力回退，并保留可读边界
 
 ---
@@ -118,11 +120,11 @@ $$
 
 ```bash
 bash rust/apps/web/build.sh        # 构建 Rust 版到 dist/
-bash scripts/verify_rustweb.sh     # 静态一致性检查（15 节）
+bash scripts/verify_rustweb.sh     # 静态一致性检查（38 节）
 bash tests/run_all_tests.sh              # 浏览器回归全量（测试分工见 CONTEXT.md）
 ```
 
-部署与推送是带判据的流程（部署后须核对线上与归档一致、推送走一次性令牌），不在此展开：全景见 [`CONTEXT.md`](./CONTEXT.md) 的「构建 / 验证 / 部署（一行版）」，推送细节见 [`PUSH.md`](./PUSH.md)。
+部署与推送是带判据的流程，不在此展开：Web 端以完整构建部署到 Cloudflare Pages（生产 [canopies-moment.pages.dev](https://canopies-moment.pages.dev)），部署后须核对线上与归档一致；iOS 出包以 tree 云机优先、本机兜底（构建与冒烟流程见 `rust/apps/ios/app/build-app2.sh` 与 `smoke_ios.sh`）。全景见 [`CONTEXT.md`](./CONTEXT.md) 的「构建 / 验证 / 部署（一行版）」，推送细节见 [`PUSH.md`](./PUSH.md)。
 
 ---
 
@@ -138,11 +140,18 @@ bash tests/run_all_tests.sh              # 浏览器回归全量（测试分工�
 
 ## 技术概要
 
-- 生产实现：Rust（Dioxus DOM Web + Rust Core）构建为 WebAssembly；静态资源全部使用仓库内资源，不依赖运行时 CDN；Service Worker 预缓存本地资源，首次缓存完成后支持离线编辑。系统结构与数据流见 [`架构设计.md`](./架构设计.md)。
-- 本地存储：SQLite（OPFS SAHPool，存储 Worker 化）主写 + IndexedDB 镜像双写（观察期），附件为文件式存储；写路径、迁移与对账纪律见 [`开发规范.md`](./开发规范.md#二数据与存储纪律)。
-- 数学公式：纯 Rust 渲染为 MathML，不依赖 KaTeX 的 JS 运行时。
+- 生产实现：Web 端为 Rust（Dioxus 0.7 DOM Web + Rust Core）构建为 WebAssembly；静态资源全部使用仓库内资源，不依赖运行时 CDN；Service Worker 预缓存本地资源，首次缓存完成后支持离线编辑。系统结构与数据流见 [`架构设计.md`](./架构设计.md)。
+- iOS 原生版：SwiftUI 应用经 UniFFI（`rust/crates/ffi`）接同一 Rust Core，bundle id `com.canopies.moment`，现行 0.9.102（build 129）；当前为测试签名（TEST SIGNING，Team ZP7KP7TN22）分发——卖家签名路线已于 2026-11-28 关闭，iCloud、正式推送等能力等个人 Developer 账号就绪后一次办齐。出包以 tree 云机优先、本机兜底。
+- 本地存储：SQLite（OPFS SAHPool，存储 Worker 化）主写 + IndexedDB 镜像双写（观察期至 2026-12-12），附件为文件式存储；写路径、迁移与对账纪律见 [`开发规范.md`](./开发规范.md#二数据与存储纪律)。
+- 数学公式：Web 端由 Rust Core 纯 Rust 渲染为 MathML，不依赖 KaTeX 的 JS 运行时；iOS 原生版口径不同，经 JavaScriptCore 内 MathJax 渲染为 SVG。
 - 天气查询、链接元数据与图片代理是联网服务（Cloudflare Worker），断网时不可用；本地笔记编辑与存储不受影响。
-- 原版（React 18 UMD）已整栈退役、不再是线上实现，规格口径以 [`docs/engineering-notes.md`](./docs/engineering-notes.md) 等原版规范与《设计规范》为准；目录地图见 [`CONTEXT.md`](./CONTEXT.md#架构与目录地图)。Rust 版回归矩阵见 [`TESTING.md`](./TESTING.md)。
+- 原版（React 18 UMD）已整栈退役、不再是线上实现，规格口径以《设计规范》为准（原版规范已降级证据层，见 `docs/reports/engineering-notes.md` 等）；目录地图见 [`CONTEXT.md`](./CONTEXT.md#架构与目录地图)。Rust 版回归矩阵见 [`TESTING.md`](./TESTING.md)。
+
+目录结构（仓库实际）：
+
+- `rust/crates/core`（`moment-core`：文档模型、迁移、备份 ZIP、公式 MathML）、`rust/crates/storage`（`moment-storage`：SQLite/FTS5）、`rust/crates/ffi`（`moment-ffi`：UniFFI 导出面）
+- `rust/apps/web`（Dioxus Web 应用）、`rust/apps/storage-worker`（存储 Worker）、`rust/apps/ios`（SwiftUI 应用与构建/冒烟脚本）、`rust/apps/sqlite-spike`（已退役，仅留 `SPIKE_REPORT.md`）
+- `docs/`（工作流、原版规范与 `reports/` 过程报告）、`scripts/`（静态门与检查脚本）、`tests/`（浏览器回归探针）、`screenshots/`（界面预览图）
 
 ---
 
@@ -157,10 +166,10 @@ bash tests/run_all_tests.sh              # 浏览器回归全量（测试分工�
 | [`架构设计.md`](./架构设计.md) | 查系统结构、模块分工与数据流 |
 | [`开发规范.md`](./开发规范.md) | 动代码前：工程红线、数据与存储纪律、测试与部署纪律 |
 | [`设计规范.md`](./设计规范.md) | 动界面前：已定案的 UI/UX 口径及每项出处 |
-| [`教训沉淀.md`](./教训沉淀.md) | 排障与评审时：已实证的坑（现象 → 根因 → 规矩）与验证纪律 |
+| [`开发规范.md`](./开发规范.md)（教训沉淀章节） | 排障与评审时：已实证的坑（现象 → 根因 → 规矩）与验证纪律（原《教训沉淀》已合并入《开发规范》独立章节，不再有独立文件） |
 | [`CHANGELOG.md`](./CHANGELOG.md) | 查版本沿革：Rust 版生产里程碑 + 原版 2.x 历史 |
 | [`TESTING.md`](./TESTING.md) | 跑回归时：现行测试矩阵与守门清单 |
-| [`PUSH.md`](./PUSH.md) | 推送 GitHub 时：一次性令牌流程与核对判据 |
-| 过程性报告（仓库根 `audit_*.md` / `diagnose_*.md` / `design_*.md` 等） | 历史审计与确诊记录，保留原样；追溯某项决策的原始证据时查 |
+| [`PUSH.md`](./PUSH.md) | 推送 GitHub 时：经典 PAT 钥匙串流程与核对判据 |
+| 过程性报告（`docs/reports/`，索引见 [`docs/DOCS.md`](./docs/DOCS.md)） | 历史审计与确诊记录，保留原样；追溯某项决策的原始证据时查 |
 
-原版工程与视觉规范在 `docs/`（[`engineering-notes.md`](./docs/engineering-notes.md)、[`moment-visual-language.md`](./docs/moment-visual-language.md)），仍有参照价值；与 Rust 口径冲突时以 [`设计规范.md`](./设计规范.md) 与 [`开发规范.md`](./开发规范.md) 为准。
+原版工程与视觉规范均已降级证据层（[`engineering-notes.md`](./docs/reports/engineering-notes.md)、[`moment-visual-language.md`](./docs/reports/moment-visual-language.md)，视觉规范的现行内容已并入《设计规范》）；与 Rust 口径冲突时以 [`设计规范.md`](./设计规范.md) 与 [`开发规范.md`](./开发规范.md) 为准。

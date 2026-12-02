@@ -1,6 +1,16 @@
 # Mynote 工程沉淀
 
-这份文档记录从 Mynote 维护与回归修复中保留下来的工程约定。版本变更清单见 [`CHANGELOG.md`](../CHANGELOG.md)；首页、编辑器、导出和视觉材质规范见 [`moment-visual-language.md`](./moment-visual-language.md)。
+> **定位（2026-12-02 覆盖排查处置）**：本文是**原版**（Mynote
+> 静态 HTML 应用，React UMD 栈）时期的工程约定，已降级为
+> 证据层（自 `docs/` 移入 `docs/reports/`），不是现行实现
+> 口径——文中 `Moment.html`、`index.html`、`npm run verify`
+> 等均为原版栈形态，原版已于 2026-11-25 整栈退役。现行
+> 工程口径以根目录《开发规范》《设计规范》《架构设计》
+> 为准；本文仍有效的语义约定（Markdown 代码保护、保存
+> 时序、备份校验等）已由现行规范承接，冲突时以现行规范
+> 为准。
+
+这份文档记录从 Mynote 维护与回归修复中保留下来的工程约定。版本变更清单见 [`CHANGELOG.md`](../../CHANGELOG.md)；首页、编辑器、导出和视觉材质规范见 [`moment-visual-language.md`](./moment-visual-language.md)（同为证据层，现行口径见根目录《设计规范》）。
 
 ## 页面与静态资源
 

@@ -1,0 +1,548 @@
+# Moment 文档总索引（DOCS.md）
+
+> 全仓 Markdown 的总目录：先按本页三级定位，再进原文。
+> 盘点口径（2026-12-02 实测，数量梳理后更新）：全仓 *.md 共 **457 份 / 59,526 行**（不含 node_modules 与 .git）；分层：根目录现行 8 份、`docs/` 现行 4 份（本页 + WORKFLOW + 两期阶段回顾）、`docs/reports/` 证据层 432 份 / 54,263 行、`docs/archive/` 归档 5 份、模块内 8 份。数量账与每笔处置见文末处置账及 `audit_docs_coverage_20261202.md`。
+> reports 是历史证据层：原则上不删原文、不改原文；结论以根规范与本页分级为准，reports 只作证据回溯。
+
+## 一、现行必读
+
+接管开发按此顺序读，前四份读完即可独立推进：
+
+- [`CONTEXT.md`](../CONTEXT.md) — 项目全景与现状一页纸：是什么、双端状态、地址与现行戳、文档缺口。
+- [`docs/WORKFLOW.md`](./WORKFLOW.md) — 全链路工作流交接手册：双机分工、落码→传包→冒烟→取包→推送命令链、质量门、运维面与可复用链路。
+- [`开发规范.md`](../开发规范.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。
+- [`架构设计.md`](../架构设计.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。
+- [`设计规范.md`](../设计规范.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。
+- [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。
+- [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（一键全量与静态门入口）。
+- [`PUSH.md`](../PUSH.md) — GitHub 推送流程（令牌只在 shell 内取用、逐批推不攒批）；钥匙串保留口径以 WORKFLOW 2.4 为准。
+- [`README.md`](../README.md) — 项目门面与文档索引：在线体验入口、特性与上手说明。
+- [`docs/DOCS.md`](./DOCS.md) — 本页：全量文档总索引与处置账。
+
+## 二、按主题查阅
+
+### 阶段回顾
+
+- [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
+- [`docs/retrospect-2026-11-25-12-02.md`](./retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
+
+### 存储 Worker（SQLite 接入专题，rust/apps/storage-worker/）
+
+- `PHASE2_REPORT.md` — SQLite 接入阶段二报告：Worker 桥切换口径与迁移演练结果。
+- `PHASE3_DESIGN.md` — 阶段三设计定案稿：双写对账观察期策略与正式切换判据。
+- `PHASE3_REPORT.md` — 阶段三落地报告：双写对账实现、基线对齐与部署结果。
+- `DEVICE_GATE_CHECKLIST.md` — SQLite 测试站真机检查清单（独立测试站，与正式版数据互不相通）。
+
+### 技术验证（spike）与模块内说明
+
+- `SPIKE.md`（rust/apps/ios/spike/）— iOS 阶段 1 spike：Web 壳与原生壳双路对比与三判据试法。
+- `SPIKE_REPORT.md`（rust/apps/sqlite-spike/）— SQLite 接入阶段一构建 spike：路线 ①′ 能构建、能跑、能落盘的实测。
+- `README.md`（rust/apps/ios/app/icon-src/）— 图标与开屏静态帧的唯一真源说明：Assets.car 编译输入与回填流程。
+- `README.md`（rust/crates/core/tests/fixtures/）— 迁移通道回归语料（测试夹具）的来源与脱敏口径。
+
+### 原版参照（已降级证据层，见文末处置账）
+
+- 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `设计规范.md`。
+
+## 三、历史归档：docs/reports/（432 份）与 docs/archive/（分片 5 份）
+
+按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（取自各报告标题行，个别过长者截断）。全量覆盖，不遗漏。
+
+### fix_* — 修复线（180 份）
+
+单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
+
+- `fix_adjudicate_0993_cells.md` — fix_adjudicate_0993_cells — 0.9.93 装机判读三格未决项裁定 + 场景前提根治 + 聚焦 G3 补格
+- `fix_adjudicate_0994_cells.md` — 0.9.94 装机判读三格未决项裁定（fix/adjudicate-0994-cells）
+- `fix_adjudicate_0995_cells.md` — fix_adjudicate_0995_cells — 0.9.95 装机判读两格未决裁定
+- `fix_attachment_radius_wide.md` — 附件行宽屏圆角恢复 22——小批根治报告
+- `fix_audit_0962_b127.md` — 审计 0.9.62 批 1+2+7 落码报告（fix_audit_0962_b127）
+- `fix_audit_batch3_media.md` — 全面审计批 3：媒体解码与呈现 — 落地报告
+- `fix_audit_batch4_editor.md` — 全面审计批 4（编辑器遗留）落地报告
+- `fix_audit_batch6_home.md` — 全面审计批 6 落地报告：首页细项 + 账本/断言回写
+- `fix_avatar_dino_position.md` — 头像恐龙圆内构图调整（fix_avatar_dino_position）
+- `fix_avatar_longpress_dead.md` — 头像长按没反应根治 — fix_avatar_longpress_dead
+- `fix_backup_zip_cap.md` — 备份 ZIP 50MiB 上限顶穿根治（fix_backup_zip_cap）
+- `fix_bg_apply_instant.md` — 换图不即时生效第四轮根治：willSet 时序断点与传播链收口（fix_bg_apply_instant）
+- `fix_bg_bottom_band_5.md` — 背景底部带区第五轮根治：背景子系统整面重构（fix_bg_bottom_band_5）
+- `fix_bg_bottom_edge.md` — 背景图底部白带残存定界 + 承载结构重构（fix_bg_bottom_edge）
+- `fix_bg_extreme_blur_band.md` — 背景填充第三态：极端短缺改模糊延展带（fix_bg_extreme_blur_band）
+- `fix_bg_first_entry_flash.md` — 图背景备忘冷首入闪空根治（fix_bg_first_entry_flash）
+- `fix_bg_image_edges.md` — 编辑页背景图顶部/底部渲染异常 · 排查与根治
+- `fix_bg_transition_flash.md` — 自定义背景图笔记过渡闪白根治（fix_bg_transition_flash）
+- `fix_bridge_calls_safearea.md` — 桥设置页「最近调用」底部实心栏根治（fix_bridge_calls_safearea）
+- `fix_bridge_pairing_inapp.md` — MCP 桥配对去 Safari 跳转、改 App 内确认（fix_bridge_pairing_inapp）
+- `fix_bridge_pairing_state.md` — 桥配对状态根治：中继已 paired、App 仍显示未配对
+- `fix_bridge_presentation_trio.md` — 桥呈现小批三项根治——只读准备与设计（停门待放行）
+- `fix_bridge_recent_calls_cards.md` — 桥设置页「最近调用」卡片式 + 高度自适应内滚（fix_bridge_recent_calls_cards）
+- `fix_bridge_reconnect_flow.md` — 已配对每次进入 App 仍走可见链接流程：双版本定因与机制级根治清单（2026-11-27）
+- `fix_bridge_return_step4_adjudicate.md` — 桥腿步 4 三轮同签名归属裁定（fix_bridge_return_step4_adjudicate）
+- `fix_bridge_stability.md` — 桥稳定性全面根治：偶发连不上定因与全链修复（2026-11-27）
+- `fix_bridge_verify_followups.md` — 0.9.71 装机桥验收遗留四项：定性与修复（fix_bridge_verify_followups）
+- `fix_callout_trailing_para.md` — 原生 callout 尾随空段与 Web 全等微批
+- `fix_card_edit_chrome_lifecycle.md` — 卡编辑态蓝框三轴根治（fix_card_edit_chrome_lifecycle）
+- `fix_card_edit_image_transitions.md` — 卡片编辑态选图换面根治（fix_card_edit_image_transitions）
+- `fix_card_radius.md` — 卡片圆角全面排查与根治 + 动态圆角适配机制（0.9.52，未提交）
+- `fix_card_skeleton_face_color.md` — 卡骨架/占位面颜色统一（fix_card_skeleton_face_color）
+- `fix_card_zone_divider.md` — 复合卡图/文接缝分割线（fix_card_zone_divider）
+- `fix_carryover_adjudicate.md` — fix_carryover_adjudicate — 0.9.92 结转格两项首跑红裁定
+- `fix_ci_red_0969.md` — CI 红定因与根治（0.9.69 推送后）
+- `fix_ci_rustweb.md` — CI moment-rust-web 持续红：诊断与根治（2026-11-27）
+- `fix_ci_zombie_keys.md` — CI 门禁盲区根治：僵尸键扫描动态引用误判（2026-11-27）
+- `fix_consecutive_delete_crash.md` — 连删闪退全面排查 + 根治（fix_consecutive_delete_crash）
+- `fix_cover_bucket.md` — 首页封面 P2 根治——封面同桶 2048 + 独立解码池（fix_cover_bucket）
+- `fix_cover_fid_follow.md` — 首页封面不跟随 fid 替换 + 内容变更收敛全类普查根治（fix_cover_fid_follow）
+- `fix_cover_register_forensics.md` — 第 6 步三版同红纠正线：封面登记真机路径取证（fix_cover_register_forensics）
+- `fix_create_transition_flicker.md` — 新建过渡闪根治（fix_create_transition_flicker）
+- `fix_dark_mode_full.md` — 深色模式适配全面排查根治（fix_dark_mode_full）
+- `fix_delete_crash_0981.md` — 0.9.81 首页单删闪退根治（fix_delete_crash_0981）
+- `fix_demo_backfill_after_import.md` — 导入后演示篇回填根治（fix_demo_backfill_after_import）
+- `fix_diag_archive_capsule.md` — 诊断页历史归档胶囊横向留白优化（fix_diag_archive_capsule）
+- `fix_diag_cap_2000.md` — Diag 当天环扩容 300 → 2000（双端同步）落地报告（2026-11-28）
+- `fix_diag_page_perf.md` — 日志两页打开慢根治（fix_diag_page_perf）
+- `fix_diag_pages_narrow.md` — AUD-C-02 落码：诊断页与日志视窗页纳入宽屏 720 收窄
+- `fix_diaglog_header_spacing.md` — 日志视窗页页头图标钮 + 黑卡间距同源（用户 2026-11-28 实报）
+- `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）
+- `fix_drag_pickup_quote_face.md` — fix_drag_pickup_quote_face — drag_pickup_statemachine 步 2 face_equals_row 定案与根治
+- `fix_drag_pickup_round2.md` — 拖拽拾起第二轮全链定因与根治（0.9.47）
+- `fix_drag_pickup_round3.md` — 拖拽拾起第三轮根治落码报告（0.9.49）
+- `fix_drag_pickup_visual.md` — 拖拽拾起渲染根治报告（0.9.50）：卡片拾起多出白色背景块
+- `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
+- `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
+- `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
+- `fix_factory_seed_i18n_2.md` — 工厂种子文走键第二批（fix/factory-seed-i18n-2）
+- `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
+- `fix_font_weight_two_bold_spots.md` — 字重两档收尾两笔（fix_font_weight_two_bold_spots）
+- `fix_forward_delete_merge.md` — AUD-B-05 落码：编辑器块末前向删除与下一块合并
+- `fix_frame_top_inset_81.md` — 设置族内容框顶距改判 126 → 81（用户 2026-11-28 裁定）
+- `fix_gallery_skeleton_spawn.md` — 画廊加图后下方冒出空骨架卡——排查与根治（fix_gallery_skeleton_spawn）
+- `fix_gc_scene_step4.md` — fix_gc_scene_step4 — attachment_gc_roundtrip 步 4 裁定与场景量法修法
+- `fix_gc_scene_step5_adjudicate.md` — fix_gc_scene_step5_adjudicate — attachment_gc_roundtrip 步 5 裁定与注册表残留根治
+- `fix_glass_blur_census.md` — 玻璃模糊全面排查与根治（fix_glass_blur_census）
+- `fix_glass_showthrough_16.md` — 玻璃透出率再改判：三档统一 16%（fix/glass-showthrough-16）
+- `fix_home_card_spacing.md` — 首页竖屏卡片间距调优：图/文子列交界间距放大根治 + 同族排查（2026-11-27）
+- `fix_home_grid_landscape.md` — 首页网格横屏根治（标题占列 / 卡不满 3 列）+ iPad 同查 + 列表卡间距改判 12
+- `fix_home_header_gap_adaptive.md` — fix_home_header_gap_adaptive — AUD-A-08 首组头顶距动态适应
+- `fix_home_header_vanish.md` — 首页头像/搜索胶囊「偶尔不见」根治（fix_home_header_vanish）
+- `fix_home_regressions_0957.md` — 0.9.57 首页三回归 + 焦点泄漏全面排查根治（fix_home_regressions_0957）
+- `fix_home_row_registry.md` — fix_home_row_registry — 首页 home.row 注册面发布/注销可靠性定案 + 根治
+- `fix_home_scroll_perf.md` — 首页滚动顿感全面排查 + 规模化调优（fix_home_scroll_perf）
+- `fix_home_search_layout.md` — 首页两线根治：搜索胶囊状态同源派生 + 内容布局对齐（2026-11-27）
+- `fix_home_spacer_minrow.md` — 首页组内图→文间距实测 58.47（设计 12）定因与根治：List 最小行高归零（2026-11-28）
+- `fix_i18n_live_refresh.md` — 语言切换后文字大小展开块不即时生效 — 全面排查与根治（fix/i18n-live-refresh）
+- `fix_image_area_tap_matrix.md` — 图区点按矩阵根治（fix_image_area_tap_matrix）
+- `fix_image_card_face_delta.md` — 图片卡空态面色差定性与收口（fix/image-card-face-delta，2026-11-29）
+- `fix_image_card_load.md` — 根治：选了图片加载不出（图片加载身份键控）
+- `fix_image_card_skeleton_flash.md` — 图片卡片骨架闪根治（fix_image_card_skeleton_flash，2026-11-28）
+- `fix_image_edit_gate_uniform.md` — fix_image_edit_gate_uniform — 图片添加/更新统一门禁收口（原生 + Web）
+- `fix_image_empty_state_overlap.md` — 图片卡空态重叠渲染根治（fix_image_empty_state_overlap）
+- `fix_image_item_face_registry.md` — image.item 色调注册采样面整体取空：定因与根治（fix_image_item_face_registry）
+- `fix_image_tap_regression.md` — 图片卡点按进不了图片页 — 回归定案、普查、根治与补断言
+- `fix_img_skeleton_audit.md` — 图片块进笔记闪骨架——全面排查 + 根治（fix_img_skeleton_audit）
+- `fix_imgtextcard_fill_corners.md` — 图文卡满宽 + 图区收口（fix_imgtextcard_fill_corners，2026-11-28）
+- `fix_inline_math_enter_vanish.md` — 行内公式回车后渲染消失——定界 + 根治（fix_inline_math_enter_vanish）
+- `fix_install_signing_0958.md` — fix_install_signing_0958 — 0.9.58 起签名后装不上根治
+- `fix_j20_anchor_reconcile.md` — J20-12 红项对账收口（fix_j20_anchor_reconcile）
+- `fix_launch_verdict_lch02.md` — LAUNCH 判读误报根治（LCH-02）— 设计（停门待放行，2026-11-27）
+- `fix_lift_spacing.md` — 卡片留白根治 + 复合卡内角规矩 + 浮层内容定高（0.9.54 暂记）
+- `fix_light_bg_dae3f0.md` — 全应用浅色默认背景色改判 #DAE3F0（fix_light_bg_dae3f0）
+- `fix_live_activity_chain_audit.md` — 实况活动全链排查（fix_live_activity_chain_audit）
+- `fix_live_activity_scheduling.md` — 桥实况活动常驻根治（fix_live_activity_scheduling）
+- `fix_math_capture_device.md` — fix_math_capture_device — 公式捕获真机定罪 + 机制修复
+- `fix_math_display_link.md` — 行内公式呈现末环根治（fix/math-display-link）
+- `fix_math_render_chain.md` — fix_math_render_chain —— 行内公式渲染链：全链判读面 + 认领确定性 + 真实路径场景
+- `fix_md_cache_stale.md` — MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
+- `fix_media_convergence_surface.md` — [207] 装机判读红项根治：同 fid 换字节后已挂载面原地不收敛（fix_media_convergence_surface）
+- `fix_music_card_hydrate.md` — fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治
+- `fix_native_gallery_batch.md` — 原生画廊批（fix_native_gallery_batch）
+- `fix_native_weather_district.md` — 原生天气地址区级精度调优（fix_native_weather_district）
+- `fix_native_weather_lang_coverage.md` — 天气位置名按语言覆盖 — 普查、根治与覆盖（fix/native-weather-lang-coverage）
+- `fix_new_note_transition.md` — 新建笔记过渡卡顿：排查与根治（0.9.44 真机实报）
+- `fix_new_note_transition_round2.md` — 新建笔记过渡卡顿：第二轮根治落码（0.9.48）
+- `fix_ops_effective_scope.md` — OPS 生效口径双轨修订（S13）+ ops_refresh 补 effectiveScope — 设计（停门待放行）
+- `fix_orphan_attachment_gc.md` — 孤儿附件定删回收（fix_orphan_attachment_gc）
+- `fix_page_frame_align_all.md` — 全页面内容框对齐设置页口径：全量盘点与收敛锁
+- `fix_permissions_feedback63.md` — 权限页装机反馈修复（fix_permissions_feedback63）
+- `fix_permissions_page.md` — fix_permissions_page — 权限页两项根治（去圆形包裹 + 本地网络重进恒落「未检测」）
+- `fix_permissions_uiux.md` — 权限页 UIUX 调优（fix_permissions_uiux）
+- `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
+- `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
+- `fix_redo_caret_real_path.md` — 重做落点真实路径根治（fix_redo_caret_real_path）
+- `fix_rescue_safearea_census.md` — fix_rescue_safearea_census — 救援安全区全面排查 + 根治（Web 半）
+- `fix_roundtrip_adjudicate_0992.md` — roundtrip 场景侧两项裁定+修复（fix/roundtrip-adjudicate-0992，随下一版车）
+- `fix_safearea_census.md` — fix_safearea_census — 原生安全区异常全面普查 + 根治
+- `fix_scenario_adjudicate.md` — 场景量法定罪修正（fix_scenario_adjudicate）
+- `fix_scenario_fixture_hygiene.md` — 场景 fixture 卫生根治（fix_scenario_fixture_hygiene）
+- `fix_scroll_arch_debt.md` — 滚动架构债三项根治（fix/scroll-arch-debt）
+- `fix_search_capsule_align.md` — 搜索胶囊图文对齐 + 搜索文本粗体不明显 根治（fix_search_capsule_align）
+- `fix_search_capsule_glyph_size.md` — 搜索胶囊文本与图标视觉大小不一致 根治（fix_search_capsule_glyph_size）
+- `fix_search_hits_stale.md` — 搜索命中集陈旧根治（P3）——设计与落码清单（停门稿）
+- `fix_search_tap_dead.md` — 首页搜索胶囊点按无反应根治：字段常驻（2026-11-27）
+- `fix_search_text_font_factory.md` — 搜索文本字重跟随系统 + 全仓同症普查（fix_search_text_font_factory）
+- `fix_seed_placeholder_i18n.md` — 图文卡种子占位文双端同改走键（fix/seed-placeholder-i18n）
+- `fix_settings_bridge_return_step4.md` — 桥腿回根 step 4 再红定因与根治（fix_settings_bridge_return_step4）
+- `fix_settings_bridge_root_witness.md` — 桥腿回根读数 route=none 定因与根治（fix_settings_bridge_root_witness）
+- `fix_settings_reorg.md` — 设置页分区重组（fix_settings_reorg）
+- `fix_settings_step4_witness.md` — 设置步 4 见证红四轮裁定：产线迁模型层（fix_settings_step4_witness）
+- `fix_settings_tap_dead.md` — 设置页点按无呈现急修 — fix_settings_tap_dead
+- `fix_single_delete_crash.md` — 单删笔记闪退根治（fix_single_delete_crash）
+- `fix_slash_menu_new_items.md` — 斜杠菜单新加入项渲染全面排查与根治（fix_slash_menu_new_items）
+- `fix_snapshot_restore_domains.md` — 快照线两缺陷根治：恢复读面一致性 + 库哈希规范域
+- `fix_snapshot_zip_domain.md` — 快照 zip 域批：规范域第四面（计数）收口与 zip 收录域实证
+- `fix_splash_flash_sequence.md` — 开屏闪现根治（fix_splash_flash_sequence）
+- `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28）
+- `fix_statusbar_appearance_toggle.md` — 状态栏三症状统一根治：落定收敛机制（fix_statusbar_appearance_toggle）
+- `fix_statusbar_appearance_trigger.md` — 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
+- `fix_statusbar_band_content.md` — 状态栏「带下内容」根治（fix_statusbar_band_content）
+- `fix_statusbar_dynamic.md` — 状态栏字色二轮根治：动态识别带区后方实际内容（fix_statusbar_dynamic）
+- `fix_statusbar_render_sample.md` — 状态栏字色三轮根治：全页面统一带区渲染采样（fix_statusbar_render_sample）
+- `fix_statusbar_rollback_all.md` — 状态栏全页回退（三轮渲染采样整层拆除，回到兜底版）
+- `fix_statusbar_root_fullbleed.md` — 开屏白边根治（fix_statusbar_root_fullbleed，2026-11-28）
+- `fix_statusbar_sampling.md` — 状态栏字色根治第二阶段：全局背景色采样落码
+- `fix_statusbar_sampling_integrity.md` — 状态栏采样完整性审计与根治（fix_statusbar_sampling_integrity）
+- `fix_svg_image_page.md` — SVG 附件图片页解码死路（P2-7）— 定性与根治设计（停门稿）
+- `fix_title_capsule_center.md` — 标题胶囊预览态居中根治
+- `fix_title_capsule_center2.md` — 标题胶囊预览态居中二次根治
+- `fix_title_capsule_reedit.md` — 标题胶囊不能二次编辑——根治报告
+- `fix_title_capsule_web_align.md` — AUD-B-02 落码：标题胶囊口径对齐 Web
+- `fix_title_caret_center.md` — 标题 caret 环根治：空编辑态插入点落占位行缘、偏离中心 23.2
+- `fix_title_caret_start.md` — 标题 caret 环改判：空占位光标回开头位（指标纠正，撤销强制居中）
+- `fix_title_center_short.md` — 标题胶囊短标题不居中（三修）——占位呈现者定案
+- `fix_title_center_short_text.md` — 标题胶囊真实短标题不居中（四修）——帧链端到端定案
+- `fix_title_commit_propagation.md` — 标题提交→库回读传播缺口根治（fix_title_commit_propagation）
+- `fix_title_compact_freeze.md` — 标题胶囊横排点按卡死——根治报告
+- `fix_title_glyph_center.md` — 标题字形环根治（五修）：展示态真实文本在已居中的字段内仍左排
+- `fix_title_vertical_render.md` — 编辑页标题胶囊竖排渲染异常根治（0.9.56 真机回归二）
+- `fix_trailing_atomic_weather_archive.md` — 文末原子集对账统一 + 历史归档天气 key 回溯清理
+- `fix_transition_refactor.md` — 新建→编辑页过渡卡顿：呈现机制重构（0.9.50 暂记，版本未 bump）
+- `fix_undo_redo_apply.md` — 撤销/重做三症根治（fix_undo_redo_apply）
+- `fix_undo_step5_selection.md` — fix_undo_step5_selection — EDT-14 步 5 选区恢复实测缺陷根治
+- `fix_undo_step7_adjudicate.md` — 撤销步 7 / 重做光标落开头 — 裁定与根治（fix_undo_step7_adjudicate）
+- `fix_undo_system_ui_feedback.md` — 三指撤销/重做系统提示面缺失（fix_undo_system_ui_feedback）
+- `fix_undo_view_sync_step7.md` — 撤销面三项收口（fix_undo_view_sync_step7）
+- `fix_weather_subtitle_i18n.md` — 设置页天气项副标题文案更换 + 五语同步（2026-11-27）
+- `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
+- `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）
+- `fix_web_firstframe_sync_seed.md` — Web 首帧一跳根治（fix/web-firstframe-sync-seed，2026-11-29）
+- `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
+- `fix_web_frame_top_inset.md` — Web 内容框顶距按自身几何调整（calc(安全区 + 81px)，间隙与原生新标准同值 28）
+- `fix_web_gallery_add.md` — Web 画廊添加失效根治 + 同型普查 + 媒体几何统一
+- `fix_web_gallery_add_bar.md` — Web 画廊追加入口改操作条（fix_web_gallery_add_bar）
+- `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告
+- `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）
+- `fix_web_page_frame_align.md` — Web 全页面内容框对齐设置页口径（2026-11-28）
+- `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
+
+### audit_* / audit2_* — 审计线
+
+只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
+
+- `audit2_editor.md` — 全面排查第二轮 · 编辑器线审计（只审计，未改代码）
+- `audit2_home.md` — 全面排查第二轮 · 首页线（列表态 + 宽屏网格态）
+- `audit2_image_misc.md` — 全面排查第二轮 · 图片页与残余面线（原生 iOS vs Rust Web）
+- `audit2_settings.md` — 全面排查第二轮 · 设置线（含分组专项）
+- `audit_band_diff_45b5b46.md` — 白带问题对比审计：45b5b46（无白带基线） vs 现行（构建 1af457fdd4 源码）
+- `audit_canvas_focus_gesture.md` — 空白落焦真机失效——分支②取证与手势内同步落焦修法设计
+- `audit_confirm_bottom_bar.md` — 确认弹窗底部实心栏 — 只读全面排查报告
+- `audit_detail_diag_ops.md` — 线 5：诊断与运维/自救机制 原生 vs Rust Web 全面复查（2026-11-26）
+- `audit_detail_editor_blocks.md` — 数值级对齐排查 · 线 1：编辑页块级渲染（原生 iOS vs Rust Web）
+- `audit_detail_editor_layers.md` — 数值级对齐排查 · 线 2：编辑页页眉与全部浮层（原生 iOS vs Rust Web）
+- `audit_detail_home.md` — 数值级对齐排查 · 线 3：首页（列表态 + 宽屏网格态）
+- `audit_detail_image_page.md` — 数值级对齐排查 · 图片页（灯箱页，原生 iOS vs Rust Web）
+- `audit_detail_settings.md` — 数值级对齐排查 · 线 4：设置族 / 诊断 / 图片页 / 搜索 / 天气
+- `audit_diag_decision_coverage.md` — 诊断决策层覆盖审计（audit_diag_decision_coverage）
+- `audit_docs_coverage_20261202.md` — 文档覆盖排查（2026-12-02）：三层覆盖矩阵、断档清单与补法、D4 修复账
+- `audit_drag_pickup_round3.md` — 拖拽拾起第三轮排查报告（0.9.47 真机证据定因）
+- `audit_editor_deep.md` — 编辑页全面深挖审计（原生 iOS vs Web 规格）
+- `audit_editor_full.md` — 编辑页与菜单全面 1:1 审计报告（原版 vs Rust Web）
+- `audit_editor_menu_uiux.md` — 审计线 A：编辑页与菜单 UIUX 全面差异排查（2026-11-26）
+- `audit_editor_state_report.md` — 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
+- `audit_exit_bounce_progress.md` — 页面/弹窗退出过渡「弹跳」排查进度落盘（2026-11-23 停线版）
+- `audit_full_2026-11-27.md` — Moment 原生 App 全面审计总册（2026-11-27，只读审计）
+- `audit_full_20261129.md` — 全面排查总报告 — audit_full_20261129
+- `audit_full_a_home.md` — 全面审计 A 片：首页与列表（只读审计，2026-11-27）
+- `audit_full_b_editor.md` — 全面审计 B 片：编辑页（原生 iOS）
+- `audit_full_c_settings.md` — 全面审计 · C 片：设置族与系统页（只读审计）
+- `audit_full_d_media.md` — 全面审计分报告 D 片：媒体与图片页（只读审计）
+- `audit_full_e_platform.md` — 全面审计 E 片：平台与模块层（只读审计）
+- `audit_gaps_report.md` — Mynote Rust Web 版 · 与原版剩余差距全量盘点
+- `audit_home_other_deep.md` — 首页及非编辑页全面深挖审计（2026-11-27）
+- `audit_image_first_entry_flash.md` — 图片首入闪骨架 + 首启静默 全面排查与根治（fix/image-first-entry-flash）
+- `audit_independent_columns.md` — 宽屏独立滚动模式「真独立双栏容器」取证 + 差距审计
+- `audit_katex_eval.md` — KaTeX 数学公式渲染立项评估（只读评估，未改任何代码）
+- `audit_landscape_wide.md` — 横屏 / 宽屏全页面 UIUX 审计（2026-11-27，只审未落码）
+- `audit_markdown_full.md` — 审计线 D：Markdown 完整适配核查 + 可优化点
+- `audit_markdown_slash.md` — 审计：斜杠菜单全项 + 纯文本路径 + Markdown 完整适配（2026-11-22）
+- `audit_md_preview.md` — E16 余项调研：Web 版 MD 源段落失焦预览机制（供原生实现）
+- `audit_native_diag_rescue.md` — 原生诊断 + 自救机制与 Web 对齐清点（2026-11-26）
+- `audit_native_gallery_add.md` — 原生画廊有图态添加路径同型排查（2026-11-28）
+- `audit_native_icloud_plan.md` — 原生版 iCloud 备份接入 — 设计与核验计划
+- `audit_native_launch_crashsurface.md` — 原生启动路径 + 崩溃面自查（0.9.43 点开即闪退）
+- `audit_native_motion.md` — 原生 ↔ Web 动效与微交互专项审计（2026-11-26）
+- `audit_native_parity.md` — 原生 ↔ Rust Web 全面自查（2026-11-26）
+- `audit_new_note_transition_round2.md` — 新建笔记过渡卡顿：第二轮全面排查（事件机制层）
+- `audit_pages_report.md` — Mynote Rust Web 版「每页按钮/功能/模块显示渲染」全面审计报告
+- `audit_parity_rust_vs_original.md` — Rust 版 vs Web 原版平价性自查自证审计
+- `audit_patch_debt.md` — 补丁债全仓普查总册（audit_patch_debt）
+- `audit_perf_data_20261130.md` — 全面排查：性能/响应性 + 数据四性专项审计（2026-11-30）
+- `audit_responsive_report.md` — 多端/多场景 UIUX 自适应审计（Rust Web vs 原版）
+- `audit_safearea_report.md` — Mynote Rust Web 版 · 安全区动态适配专项审计报告
+- `audit_scroll_report.md` — Mynote Rust Web 版「滚动监听」全面审计报告
+- `audit_search_weather.md` — 原生补齐调研：搜索匹配域（H18）与天气链（H17）
+- `audit_slash_anchor_progress.md` — 斜杠面板定位根治 + 键盘删块收口 — 取证落盘（停线交接）
+- `audit_slash_md_report.md` — 审计报告：斜杠菜单 + Markdown 渲染（Rust Web 版 vs 原版）
+- `audit_slash_text.md` — 审计线 C：斜杠菜单逐项 + 普通文本适配核查
+- `audit_slimming.md` — 仓库源码瘦身审计（2026-11-25，只读盘点）
+- `audit_specs_report.md` — 开发规范文档盘点与 Rust 版合规对比报告
+- `audit_sqlite_integration.md` — Mynote Web 端接入 SQLite 可行性评估
+- `audit_title_caret_ghost.md` — 标题胶囊「双光标 + 输入跳变」根因报告
+- `audit_title_input.md` — 审计线 B：标题胶囊输入态专项排查（第二代控制器）
+- `audit_tuning_report.md` — 调优评估报告：在 1:1 基线之上，Rust 重构可做的交互/功能/渲染调优
+- `audit_weather_settings_gap.md` — 设置页天气栏差距排查（只排查，未落码）
+- `audit_wide_columns.md` — 双栏 / 宽屏形态审计：Web 口径 vs 原生现状与落地建议
+- `audit_wide_editor.md` — 大屏（PC/平板）编辑页两栏场景适配审计报告（原版 vs Rust Web）
+- `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
+- `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
+
+### impl_* — 实现线
+
+已定案方案的落地实现报告：落点、口径对账与验收结果。
+
+- `impl_backup_tail.md` — 备份小批（审计登记余项收口）— 只读准备 · 停门
+- `impl_batch_j2.md` — 修复批 J2 落码对账（浮层 31 + MD 9 = 40 项）
+- `impl_batch_k.md` — 修复批 K · 音乐卡与图片线 F1–F11 落码报告
+- `impl_bridge_backup_restore.md` — 桥快照恢复工具 backup_restore_snapshot 落地（impl）
+- `impl_bridge_live_keepalive.md` — 桥连接实况保活：桥会话 Live Activity + 驻留成对量测（2026-11-27）
+- `impl_bridge_m1.md` — MCP 桥 M1 落码报告（连通 + 只读）
+- `impl_bridge_m2.md` — MCP 桥 M2 落码报告（语义读写 + 运维动作）
+- `impl_bridge_m3a.md` — 桥 M3a 落码报告：场景与指标四件工具（清单 31→35）
+- `impl_bridge_m3b_scenarios.md` — 桥 M3b 写景四景落码注册（impl）
+- `impl_bridge_reconnect.md` — 桥续连根治落码：会话恢复令牌 + ping 去存储 + 探活三修正（2026-11-27）
+- `impl_card_guard_unify.md` — 卡片防误触机制统一收口（impl_card_guard_unify）
+- `impl_conversion_e3.md` — E3 转换语义单点化批 · 落码报告
+- `impl_cross_block_selection_p1.md` — 跨块选区一期落码报告（F-09 桥接层）
+- `impl_cross_block_selection_p2.md` — 跨块选区二期落码报告（F-09 Shift+方向端点扩展 + 段内分段着色）
+- `impl_dt_home_resilience.md` — 首页领地 DT 韧性补批报告（impl_dt_home_resilience）
+- `impl_dt_layout_resilience.md` — Dynamic Type 布局韧性批报告（impl_dt_layout_resilience）
+- `impl_dynamic_type_full.md` — 文字大小真跟随——Dynamic Type 全量实装（impl_dynamic_type_full）
+- `impl_editor_done_capsule.md` — 编辑页「完成」胶囊落码报告（••• 圆钮键盘态向下延展成竖向胶囊）
+- `impl_editor_loop_e1.md` — E1 编辑回路根治批报告
+- `impl_editor_robust_e4.md` — E4 编辑器健壮性批（F-18 / F-19① / F-17 / F-19② 量测）
+- `impl_editor_undo_e2.md` — E2 撤销体系落码报告（审计 F-10 / F-11 / F-12）
+- `impl_entitlements_b.md` — 权限 B 段落码：声明拉满 + Live Activity 实况 + tree 签名实证（2026-11-27）
+- `impl_gate_port_i18n.md` — Web 门禁向原生复刻：i18n 深检移植 + MD 文档门禁（2026-11-27）
+- `impl_i18n_i4i5.md` — i18n I4/I5 落地报告（全面审计批 5）
+- `impl_i18n_tail.md` — i18n 收尾批（审计登记余项）——只读准备 · 停门回报
+- `impl_ios_entitlements_liveops.md` — iOS 权限声明拉满 + Live Activity 操作期保活（2026-11-27）
+- `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
+- `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
+- `impl_media_enhance.md` — 媒体增强批：Gallery 删/排序 + 视频插入路径（F-14 / F-15）
+- `impl_pairing_qr.md` — 配对二维码：流向与载荷定案 + 落码清单（2026-11-27，只读设计、停门）
+- `impl_pairing_qr_code.md` — 配对二维码：落码篇（2026-11-27）
+- `impl_permission_center.md` — 权限中心批：声明矩阵的运行时收口（impl_permission_center）
+- `impl_radius_consolidation.md` — 圆角收口 R1+R2 落码报告（令牌单源全覆盖 + 嵌套派生复审）
+- `impl_rescue_arm.md` — rescue_arm_safe_mode 布防消费点落码报告（M2 §7.3 接线批 / M3c 开工前置）
+- `impl_rescue_integrity.md` — 救援完整性小批 + 只读入口落码（2026-11-27）
+- `impl_rescue_r1.md` — 落码报告：原生自救机制 R1 + 热更新指令通道（0.9.45）
+- `impl_rescue_r2r3.md` — 自救 R2 + R3 落码记录（未提交、未 bump，版号由主线排）
+- `impl_selftest_u2u3u5.md` — impl_selftest_u2u3u5 — 自检覆盖矩阵 U2/U3/U5 探针落地
+- `impl_statusbar_native_adaptation.md` — 状态栏字体颜色适应——纯原生方案根治（impl_statusbar_native_adaptation）
+- `impl_uitest_u0.md` — UI 自检驱动 U0 地基落码报告（桥导航通道 + 在席 EditorModel 注册表）
+- `impl_uitest_u1.md` — U1 落码报告：UI 自检驱动核 + S1 场景 + B-4 落点映射 + 在席四工具入册 + 在席守卫补齐
+- `impl_uitest_u4a.md` — U4a 落码报告：自检驱动第二波第一批（六景 + 驱动核泛化）
+- `impl_uitest_u4b.md` — U4b 撤销面场景批实装报告（EDT-14 undo_redo_roundtrip）
+- `impl_weather_settings.md` — 设置页天气分组重构 · 落码报告
+- `impl_weather_tail.md` — 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
+- `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
+- `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
+
+### release_* — 发布线
+
+逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
+
+- `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
+- `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
+- `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
+- `release_0.9.57.md` — 0.9.57 组版报告（救援布防 + 桥稳定性 + 0.9.56 回归三线 + 圆角收口 + 天气副标题 + 首页卡间距）
+- `release_0.9.58.md` — 0.9.58 组版报告（release_0.9.58）
+- `release_0.9.59.md` — 0.9.59 组版报告
+- `release_0.9.60.md` — release_0.9.60 — 签名修复版组版报告
+- `release_0.9.61.md` — 0.9.61 组版报告（装机修复过渡版 + 跨块选区两期）
+- `release_0.9.62.md` — 组版报告 0.9.62（build 89）
+- `release_0.9.63.md` — 组版报告 0.9.63（build 90）
+- `release_0.9.64.md` — 组版报告 0.9.64（build 91）
+- `release_0.9.65.md` — 组版报告 0.9.65（build 92）
+- `release_0.9.66.md` — 组版报告 0.9.66（build 93）
+- `release_0.9.67.md` — 组版报告 0.9.67（build 94）
+- `release_0.9.68.md` — 组版报告 0.9.68（build 95）
+- `release_0.9.69.md` — 组版报告 0.9.69（build 96）
+- `release_0.9.70.md` — 组版报告 0.9.70（build 97）
+- `release_0.9.71.md` — 组版报告 0.9.71（build 98）
+- `release_0.9.72.md` — 组版报告 0.9.72（build 99）
+- `release_0.9.73.md` — 组版报告 0.9.73（build 100）
+- `release_0.9.74.md` — 组版报告 0.9.74（build 101）
+- `release_0.9.75.md` — 组版报告 0.9.75（build 102）
+- `release_0.9.76.md` — 组版报告 0.9.76（build 103）
+- `release_0.9.77.md` — 组版报告 0.9.77（build 104）
+- `release_0.9.78.md` — 组版报告 0.9.78（build 105）
+- `release_0.9.79.md` — 组版报告 0.9.79（build 106）
+- `release_0.9.80.md` — 组版报告 0.9.80（build 107）
+- `release_0.9.81.md` — 组版报告 0.9.81（build 108）
+- `release_0.9.82.md` — 组版报告 0.9.82（build 109）
+- `release_0.9.83.md` — 组版报告 0.9.83（build 110）
+- `release_0.9.84.md` — 组版报告 0.9.84（build 111）
+- `release_0.9.85.md` — 组版报告 0.9.85（build 112）
+- `release_0.9.86.md` — 组版报告 0.9.86（build 113）
+- `release_0.9.87.md` — 组版报告 0.9.87（build 114）
+- `release_0.9.88.md` — 组版报告 0.9.88（build 115）
+- `release_0.9.89.md` — 组版报告 0.9.89（build 116）
+- `release_0.9.90.md` — 组版报告 0.9.90（build 117）
+- `release_0.9.91.md` — 0.9.91 发布报告（build 118）
+- `release_0.9.92.md` — 0.9.92 发布报告（build 119）
+- `release_0.9.93.md` — 0.9.93 发布报告（build 120）
+- `release_0.9.94.md` — 0.9.94 发布报告（build 121）
+- `release_0.9.95.md` — 0.9.95 发布报告（build 122）
+- `release_0.9.96.md` — 0.9.96 发布报告（build 123）
+- `release_0.9.97.md` — 0.9.97 发布报告（build 124）
+- `release_0.9.98.md` — 0.9.98 组版报告（八件合流 → tree 全量冒烟 → 出包 → 推 main；原名 release_0998.md，2026-12-02 覆盖排查改合规名）
+- `release_0.9.99.md` — 0.9.99 发布报告（build 126；[209] 派生盘失效同步生效 + 纪元守卫；2026-12-02 补立）
+- `release_0.9.100.md` — 0.9.100 发布报告（build 127；[210] 内容变更收敛全类根治；2026-12-02 补立）
+- `release_0.9.101.md` — 0.9.101 发布报告（build 128；封面案闭合 [212] + 诊断审计合流 [211]；2026-12-02 补立）
+- `release_0.9.102.md` — 0.9.102 发布报告（build 129，现行版；[213] 背景就绪门根治首入闪）
+
+### feat_* — 功能线
+
+新功能的方案与落地记录。
+
+- `feat_avatar_longpress_gate.md` — 头像长按门禁 + 手势页引导补齐 — feat_avatar_longpress_gate
+- `feat_bg_blur_adaptive_veil.md` — 背景图模糊 + 自适应面纱（feat_bg_blur_adaptive_veil）
+- `feat_bg_image_option.md` — 背景图片可选项 · 方案 A 落地报告
+- `feat_bridge_m3c.md` — 桥 M3c 落码报告（运维打通：运维命令 + 三景 + 救援两件）
+- `feat_delim_autoclose.md` — 定界符内回车自动闭合（feat/delim-autoclose，随 0.9.91）
+- `feat_diag_archive_date_cards.md` — 历史归档日期卡片改版（feat_diag_archive_date_cards）
+- `feat_font_weight_system_two_grade.md` — 字重两档改判（feat_font_weight_system_two_grade）
+- `feat_guide_refresh.md` — feat_guide_refresh —— 使用指南更新 + 老用户一次性刷新落地报告
+- `feat_home_b_tuning_coverimg.md` — 首页线 B 调优三项 + 封面 CoverImg 同形异步根治（feat/home-b-tuning-coverimg，2026-11-29）
+- `feat_math_gate_loosen.md` — 公式内容门控放宽（feat_math_gate_loosen）
+- `feat_media_scheduling.md` — feat_media_scheduling — 原生媒体读/写调度根治
+- `feat_media_scheduling_4dim.md` — 媒体调度四维保障硬化（feat_media_scheduling_4dim）
+- `feat_orphan_reclamation.md` — 孤儿数据彻底回收治理（feat_orphan_reclamation，[206]，0.9.98 第六件）
+- `feat_recycle_bin.md` — feat_recycle_bin —— 回收页立项落地报告
+- `feat_recycle_multiselect.md` — feat_recycle_multiselect —— 回收页多选模式落地报告
+- `feat_seed_demo_backfill.md` — 种子 demo 5 条补齐（feat_seed_demo_backfill）
+- `feat_seed_placeholder_coverage.md` — 种子占位文可执行覆盖全（feat_seed_placeholder_coverage）
+- `feat_text_size_sheet.md` — 文字大小行内展开 + App 自定义档（feat/text-size-sheet）
+- `feat_weather_i18n.md` — feat_weather_i18n — 天气状况文字进语言包（审计 G-5 落地）
+- `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
+- `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
+
+### plan_* — 方案线
+
+立项方案、路线设计与排期，未落码或分批落码的依据。
+
+- `plan_app_mcp_bridge.md` — Moment iOS「App 内 MCP 桥」完整方案
+- `plan_batch_c_home.md` — 全面排查批 C（首页形态）· 落码执行清单
+- `plan_batch_d_layers.md` — 落码执行清单 · 批 D：浮层数值（线 2 报告 80 条核证）
+- `plan_batch_f_diag.md` — 批 F（诊断覆盖）落码执行清单 —— 对 audit_detail_diag_ops.md 的逐条核证（2026-11-26，现行 0.9.35）
+- `plan_batch_j2_specs.md` — 修复批 J2（0.9.45）只读规格清单
+- `plan_bridge_m3.md` — 桥 M3（场景库）实施方案
+- `plan_cross_block_selection.md` — 跨块选区（F-09）独立评估 — plan_cross_block_selection
+- `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
+- `plan_godfile_split.md` — 上帝文件拆分总图（plan_godfile_split）
+- `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
+- `plan_native_rescue.md` — 原生自救机制补齐规格（对 Web 救援层全量对表）
+- `plan_selftest_coverage.md` — 自检全场景覆盖矩阵（UI 驱动 × 桥层场景 总注册表）
+- `plan_title_tap_caret.md` — 截断标题点按落点映射（审计 B-4）——根治实施方案
+- `plan_ui_selftest_driver.md` — 桥内 UI 自检驱动方案（App 内脚本化回路 + 几何量测 + Diag 证据）
+- `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
+- `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
+
+### refactor_* — 重构线
+
+结构重构与去兼容清理的方案与落地。
+
+- `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
+- `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
+- `refactor_colorhex_consolidate.md` — Color(hex:) 收编报告（refactor_colorhex_consolidate，拆分附带收编 B17）
+- `refactor_home_split.md` — 上帝文件拆分 B15 落地记录（refactor_home_split）
+- `refactor_icons_single_source.md` — 图标集单源批落地记录（refactor/icons-single-source）
+- `refactor_imageviews_split.md` — B16 段 8 图像视图族拆分落地报告（refactor_imageviews_split）
+- `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
+- `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
+- `refactor_split_merge_0977.md` — 拆分三批合流总账（0.9.77：B15 首页 / B16 图像视图 / B17 Color 收编）
+- `refactor_undo_history_core.md` — 撤销/重做第三轮根治：焦点不记账 + 载荷完整性锁（refactor_undo_history_core）
+
+### diagnose_* — 定因线
+
+疑难问题的专项定因过程与证据链。
+
+- `diagnose_addatt_imgpage.md` — 确诊：更多菜单「添加附件」点按误入图片页（2026-11-24）
+- `diagnose_attachment_open.md` — 附件打开失效确诊（2026-11-24）
+- `diagnose_batch2_slash.md` — 确诊：批 2 — 斜杠面板与命令落地（只读确诊，未改产品代码）
+- `diagnose_batch4_undo.md` — 批 4（B-4）撤销粒度确诊报告
+- `diagnose_bgsheet_after_att.md` — 确诊：附件行点按后，菜单「更换背景色」底表（BgSheet）挂载丢失
+- `diagnose_click_dead_round2.md` — 确诊报告（第二轮）：普通 Safari 列表在、滚动活、点击全死、无痕正常
+- `diagnose_list_cover.md` — 确诊：首页图文卡封面空白（图片卡抓不到图）
+- `diagnose_settings_topbar.md` — 确诊：设置页返回后列表顶栏实心栏遮挡（页面过渡机制不一致）
+- `diagnose_transition_consistency.md` — 页面过渡一致性全面审计（2026-11-24 14:17 用户问询）
+
+### diag_* — 诊断线
+
+Diag 日志体系、打点与诊断页相关专项。
+
+- `diag_appex_install.md` — 小组件 appex 装机阻因排查报告
+- `diag_coverage_census.md` — 原生诊断覆盖普查与普查锁收口（feat_diag_coverage_census）
+- `diag_gaps_fill.md` — 诊断覆盖两缺口补齐（feat_diag_gaps_fill）
+- `diag_home_system_follow.md` — 首页不跟随系统全面排查（diag_home_system_follow）
+- `diag_image_card_load.md` — 诊断：选了图片加载不出（图片卡片选图后不显示）
+- `diag_reachback_attribution.md` — Diag 回溯窗口异常定案（2026-11-28）
+- `diag_statusbar_dark.md` — 状态栏字色深浅往返不回位——诊断（diag_statusbar_dark）
+
+### repay_* — 还债线
+
+技术债与历史欠账的偿还记录。
+
+- `repay_patch_debt_1.md` — 补丁债偿还批一·事件面（repay_patch_debt_1）
+- `repay_patch_debt_2.md` — 补丁债偿还批二·分类单点（repay_patch_debt_2）
+- `repay_patch_debt_3.md` — 补丁债偿还批三（断言棘轮化批）报告
+- `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
+- `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
+
+### 其他单件 / 小组
+
+scope（范围定界）、chore（杂项工程）、verify、triage、toolchain、study、spec、slim、rename、remove、proposals、note、measure、landing、eval、design、deepdive、ci 等单件或两件小组，各自主题见文件名与标题。
+
+- `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
+- `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
+- `ci_diag_8c143c5.md` — CI 定因：moment-rust-web 在 8c143c5 Run failed（2026-11-29）
+- `deepdive_inline_math.md` — 行内公式呈现路径代码级深挖定性（J1/E5）
+- `design_lightbox_rootcolor.md` — 灯箱颜色链彻底重构——取证与方案设计
+- `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
+- `engineering-notes.md` — 原版工程沉淀（2026-12-02 自 docs/ 降级移入：仍有效的语义约定已由现行规范承接，本文作出处考据）
+- `landing_plan.md` — Mynote 总落码清单（六线审计汇总）
+- `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
+- `moment-visual-language.md` — 原版视觉规范（2026-12-02 自 docs/ 降级移入：现行内容已并入 `设计规范.md` §一/§五，本文作出处考据）
+- `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
+- `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
+- `remove_statusbar_sampling.md` — 背景色采样整套去除（状态栏回系统默认口径）
+- `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
+- `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
+- `scope_batch6_rest.md` — 批 6 余项范围核定（只读核定，未落码）
+- `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
+- `spec_backlinks.md` — Wiki 链接与反向链接 — 功能规格（原版逆向 · 供 Rust 版 1:1 实现）
+- `study_e17_start.md` — E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
+- `toolchain_sdk_single_272.md` — SDK 合并：构建脚本单点 iPhoneOS27.2（2026-11-29）
+- `triage_probe_batch3_c11_c12.md` — probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
+- `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
+
+### docs/archive/ — 归档打包（5 份）
+
+- `part_A.md` … `part_E.md`（`docs/archive/audit-full-parts/`）— 全面审计原始分片（2026-12-02 自 `docs/reports/audit_parts/` 整组移入归档打包，原文不动；综合裁定版见 reports 的 `audit_editor_full.md` 等总册）。
+
+## 处置账（2026-12-02 本轮盘点）
+
+- **reports 原文：保留（现 432 份），删除 0**——历史证据层，原文不改写（本轮仅 release_0998 改名一笔，见覆盖排查报告）。
+- **现行层瘦身（2026-12-02 数量梳理，追加处置）：** `moment-visual-language.md` 与 `engineering-notes.md` 两份原版文档已自 `docs/` 降级移入 `docs/reports/` 证据层（前者现行内容已并入 `设计规范.md` §一/§五，后者仍有效语义已由现行规范承接），全仓指针（README / CONTEXT / 本页 / 设计规范出处）同步改指；`docs/reports/audit_parts/` 五份分片整组移入 `docs/archive/audit-full-parts/` 打包收纳。整理后现行层 = 根 8 份 + `docs/` 4 份 + 模块内 8 份。
+- **建议归档候选（待主线裁，不静默动）：** `plan_godfile_split.md`（计划已执行完毕、体量最大）、`landing_plan.md`（过程总清单，CONTEXT 仍引为过程文件）、同链 plan+diagnose+fix 三段式报告组（如 slash / batch 系列）——可在后续按链打包入 `docs/archive/`，链首留索引。清单详见 `audit_docs_coverage_20261202.md` 第九节。
+- **《教训沉淀》合并：已落（2026-12-02，用户裁定）。** 原独立文件《教训沉淀》已并入 `开发规范.md` 第六章「教训沉淀」（按主题分 6.1–6.5 小节、条号沿原编号、与红线重复者只留规范口径、本章补 1 条签名校验新条），独立文件已删除（git 历史可溯、不留空壳）；全仓引用已同步改指 开发规范.md 对应章节（README、CONTEXT、CHANGELOG、架构设计、设计规范、WORKFLOW、上期回顾与本页）；docs/reports 历史报告原文内的旧称谓按证据层原样保留。
+- **新增：本页 `docs/DOCS.md`**，与 `docs/WORKFLOW.md` 新增「可复用链路」节同批落。

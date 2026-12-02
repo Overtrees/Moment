@@ -1,6 +1,6 @@
 # SQLite 接入阶段三设计（定案稿）：双写对账观察期 + 正式切换
 
-状态：待用户拍板。基线：阶段二报告 PHASE2_REPORT.md（分支 sqlite-phase2）。
+状态：已拍板并落地（2026-11-25，见 PHASE3_REPORT.md）；其后口径恢复与新鲜度门见 docs/reports/fix_sqlite_caliber_restore.md，现行状态以 CONTEXT.md 为准。基线：阶段二报告 PHASE2_REPORT.md（分支 sqlite-phase2）。
 本稿对应阶段二报告 §8 的三项未定案：双写对账策略、Worker 硬失败姿态、
 合流后迁移源形态对齐（第 5 节只盘点、不落码）。
 

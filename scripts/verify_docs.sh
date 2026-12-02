@@ -67,6 +67,12 @@ EXEMPT_FILE_TOKEN = {
     # （项目改名后更名）。
     ("docs/reports/audit_specs_report.md",
      "docs/mynote-visual-language.md"),
+    # 审计时点该文件在 docs/ 根，现行址
+    # docs/reports/engineering-notes.md（2026-12-02
+    # 覆盖排查降级移入证据层，见
+    # audit_docs_coverage_20261202.md）。
+    ("docs/reports/audit_specs_report.md",
+     "docs/engineering-notes.md"),
     # 以下五条：该报告即规范文件缺失盘点，所引皆
     # 「不存在」结论本身（报告内已逐条注明）。
     ("docs/reports/audit_specs_report.md", "SKILL.md"),

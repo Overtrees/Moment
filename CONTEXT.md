@@ -20,7 +20,7 @@
 
 ## 地址
 
-- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `80fc0c1d6d`（0.9.81 Web 批，AF `95881df0c1`，verify_live LIVE == ARCHIVE）
+- 生产（Rust 版）：https://canopies-moment.pages.dev ，现行戳 `26181247df`（2026-12-02 完整构建部署，含开屏全铺满重构与存储模式判定根治，verify_live LIVE == ARCHIVE）
 - SQLite 测试站：https://moment-sqlite-test.pages.dev（与生产严格分开）
 - 原版线上（参照）：GitHub Pages（Overtrees/Moment）
 
@@ -41,38 +41,48 @@
 - `rust/apps/sqlite-spike` — 阶段一 spike 已退役（2026-11-25 瘦身：
   代码删除，仅留 `SPIKE_REPORT.md`）
 - `docs/` — 原版两份规范（提炼后的规格沉淀，原版栈其余部分已退役）
-- 仓库根 `audit_*.md / diagnose_*.md / scope_*.md / design_*.md` —
-  过程性审计与确诊报告，历史价值，保留原样
+- 过程性审计与确诊报告统一在 `docs/reports/`（索引见
+  `docs/DOCS.md`）；仓库根只保留现行文档（README / CONTEXT /
+  CHANGELOG / TESTING / PUSH + 开发/设计/架构三规范）
 
 ## 构建 / 验证 / 部署（一行版）
 
 - 构建：`bash rust/apps/web/build.sh`（生产恒带 `MOMENT_SQLITE=1`、build.sh 默认即 1；`=0` 仅本地调试、产物禁部署）
-- 静态门：`bash scripts/verify_rustweb.sh`（15 节）
+- 静态门：`bash scripts/verify_rustweb.sh`（38 节）
 - 单元：`cargo test`（workspace）
 - 浏览器全量：`bash tests/run_all_tests.sh`（在 Simular Box 跑，见测试分工）
 - 部署：Pages API 部署器出归档，`verify_live` 核对 LIVE == ARCHIVE 为准；
   天气双 key 每次部署都要重新注入 staging（见开发规范第四节）
 - 推送：见 `PUSH.md`（一次性令牌、逐批推、不攒批）
 
-## 当前状态（2026-11-25）
+## 当前状态（2026-12-02）
 
-- **SQLite 三阶段已上线，处于 dual 双写观察期**：SQLite 主写 + IDB
-  差量镜像，冷启对账收敛。退出判据：≥14 天且 ≥30 次冷启对账全等
-  （或漂移均可解释）、零降级行；达成后发「构建默认 = sqlite」正式
-  切换版（纯口径翻转，不搬数据）。
+- **iOS 原生现行 0.9.102**（build 129，main `0c26e870`，verify 1135
+  组 [65]–[213]、cargo 324，ipa md5 `a726983f`）：图背景首入闪以
+  呈现就绪门闭合（BGPREP/BGTIME、[213]）；前版 0.9.101 封面案闭合
+  （[212]）与诊断审计合流（[211] DD211）。出包机位 tree 优先、
+  本机兜底；阶段回顾见
+  [`docs/retrospect-2026-11-25-12-02.md`](./docs/retrospect-2026-11-25-12-02.md)。
+- **SQLite 双写观察期（带旗标口径，2026-11-28 恢复）**：SQLite 主写
+  + IDB 差量镜像，冷启对账收敛；恢复首启有库纪元新鲜度门判旧重迁。
+  退出判据：≥14 天且 ≥30 次冷启对账全等（或漂移均可解释）、零降级
+  行；出口顺延至 **2026-12-12**，达成后才发默认 sqlite 切换版。
 - 无痕/隐私会话：OPFS 被 WebKit 政策性禁用，已根治——会话级落 IDB
   续跑并出横幅明示不保存（生产 ffdc0845e2，真机确认通过）。
-- 天气：和风主用 + 彩云兜底（已恢复上线）；彩云 key 免费配额曾耗尽，
-  兜底真出数待配额恢复后以 Diag 行判读。
-- 仓库已更名 Overtrees/Moment；本地 main 与远端同步至 0.9.74 收口
-  （§8 续更笔 + 本戳记笔，以 git 实际为准）。
-- 0.9.74（build 101）ipa 本机出包（编译机位改判：本机优先、tree
-  兜底）：12,496,890 B，md5 `469d1ee041d394f4767ba028591093dd`，
-  本机冒烟 ALL GREEN 后交付。
+- 天气：和风主用 + 彩云兜底（已恢复上线）；天气双 key 轮换留账
+  待办（值不入文档）。
+- Web 开屏：全铺满重构已部署（根背景单点持渐变、普通页面形态），
+  真机冷启实拍终判收尾中；深色开屏现行近黑灰阶口径，是否改蓝待定。
 
 ## 待办大项
 
-- 观察期满后发默认 sqlite 切换版（见上）。
+- 观察期满（2026-12-12）后发默认 sqlite 切换版（见上）。
+- Web 索引 Rust 化在途，未交付。
+- Web 开屏真机冷启终判收尾；深色开屏是否改蓝待定；应用自定义
+  备忘背景不写 theme-color 另线登记。
+- 诊断残 gap：PDF 导出/选区端点只有 Diag 无桥检测路、Web 无
+  DD211 等价普查锁，待立项；编辑器与库共享实例致 persist 前
+  变异漏入内存派生一条，待裁定是否收口。
 - 多人/同步、容量、iCloud：已定案归原生 app 阶段，Web 端不做
   （原生等开发者计划就绪后接入，当前仅留 backup provider 接口缝）。
 - GitHub 历史重写后的缓存清理走工单通道，等平台处理，无仓库侧动作。
@@ -92,10 +102,11 @@ Safari 站点数据（IDB/OPFS）不可轻清，清了笔记就没了，ZIP 备�
 - [`开发规范.md`](./开发规范.md) — 工程红线、数据与存储纪律、部署纪律
 - [`架构设计.md`](./架构设计.md) — Rust 版结构与流向（运行单元、数据架构、编辑器分工、接缝）
 - [`设计规范.md`](./设计规范.md) — 已定案 UI/UX 口径及出处
-- [`教训沉淀.md`](./教训沉淀.md) — 已实证的坑（现象→根因→规矩）
+- [`开发规范.md`](./开发规范.md)（第六章教训沉淀） — 已实证的坑（现象→根因→规矩；原《教训沉淀》已合并入该章）
 - [`CHANGELOG.md`](./CHANGELOG.md) — 版本条目（Rust 生产里程碑 + 原版历史）
 - [`TESTING.md`](./TESTING.md) — 回归测试矩阵（现行守门清单）
 - [`PUSH.md`](./PUSH.md) — GitHub 推送流程
 - [`docs/reports/landing_plan.md`](./docs/reports/landing_plan.md) — 六线审计落码总清单（过程文件）
-- `docs/engineering-notes.md`、`docs/moment-visual-language.md` —
-  原版工程与视觉规范（仍有参照价值，Rust 口径以设计规范为准）
+- `docs/reports/engineering-notes.md`、`docs/reports/moment-visual-language.md`
+  — 原版工程与视觉规范，均已降级证据层（视觉规范现行内容
+  已并入《设计规范》，Rust 口径以设计规范为准）
