@@ -7018,7 +7018,7 @@ fi
 # 费点（count: nav.homeCols 恰 1）、homeCols
 # 写点恰 1（syncHomeSize 本体，声明默认值
 # 不计）。第二推导点或第二写点即红。
-SHS30=$(awk '/private func syncHomeSize/,/^    }/' "$HOMEALL")
+SHS30=$(awk '/func syncHomeSize/,/^    }/' "$HOMEALL")
 if echo "$SHS30" | grep -qF 's.width >= 1280 ? 4 : 3' \
    && echo "$SHS30" | grep -qF 's.width >= 768' \
    && echo "$SHS30" | grep -qF 's.height <= 560' \
