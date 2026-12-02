@@ -51,6 +51,16 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestSettings.swift \
   MomentBridgeUITestChrome.swift \
   MomentBridgeUITestMedia.swift > "$UITESTALL"
+# 桥 Scenarios 族合读面（拆分图序：核心/读/运维/
+# 写/快照/性能/工具；场景体类断言取材面，同上）。
+BSCENALL=$(mktemp /tmp/moment_bscen_family.XXXXXX)
+cat MomentBridgeScenarios.swift \
+  MomentBridgeScenariosRead.swift \
+  MomentBridgeScenariosOps.swift \
+  MomentBridgeScenariosWrite.swift \
+  MomentBridgeScenariosSnapshot.swift \
+  MomentBridgeScenariosPerf.swift \
+  MomentBridgeScenariosTools.swift > "$BSCENALL"
 # SVG 光栅化批新文件（[42] 取段来源）：解码漏斗
 # SVG 内容嗅探 + 离屏 WKWebView 光栅化。
 SVGR=MomentSvgRaster.swift
@@ -1203,7 +1213,15 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeUITestCover.swift",
                "MomentBridgeUITestSettings.swift",
                "MomentBridgeUITestChrome.swift",
-               "MomentBridgeUITestMedia.swift"}
+               "MomentBridgeUITestMedia.swift",
+               # 桥 Scenarios 拆分沿革（同批）：场景
+               # 族迁出 6 件同为夹具字面量面，豁免随迁。
+               "MomentBridgeScenariosRead.swift",
+               "MomentBridgeScenariosOps.swift",
+               "MomentBridgeScenariosWrite.swift",
+               "MomentBridgeScenariosSnapshot.swift",
+               "MomentBridgeScenariosPerf.swift",
+               "MomentBridgeScenariosTools.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",
@@ -3081,7 +3099,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$LIBRARY" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 80 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -5903,7 +5921,7 @@ scenpush=1
 if [ -f "$PUSHSM" ]; then
   grep -q "MomentBridgeScenarios.swift" "$PUSHSM" || scenpush=0
 fi
-if [ -f "$BSCEN" ] \
+if [ -f "$BSCENALL" ] \
    && [ "$(grep -c 'MomentBridgeScenarios.swift' "$SH")" -ge 19 ] \
    && has 'bridge_scenarios.o' "$SH" \
    && [ "$scenpush" = 1 ]; then
@@ -5953,10 +5971,10 @@ for s in drag_trace_review weather_settings_flow \
          cache_clear_drill home_scroll_perf \
          weather_lang_roundtrip \
          persist_snapshot_isolation; do
-  grep -q "\"$s\"" "$BSCEN" || regok=0
+  grep -q "\"$s\"" "$BSCENALL" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCEN")" = 20 ]; then
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCENALL")" = 20 ]; then
   ok "B27-2 场景注册表二十景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一 + 落盘隔离一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19、本批随 fix_persist_premutation_leak 入册 19→20）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
@@ -5969,7 +5987,7 @@ if has 'BridgeScenarioRegistry' "$BTOOLS" \
    && has 'validateParams' "$BTOOLS" \
    && has 'if let layer = missing.first' "$BTOOLS" \
    && has 'scenarioDesc?.containsHighRisk' "$BTOOLS" \
-   && has 'code: "run_conflict"' "$BSCEN"; then
+   && has 'code: "run_conflict"' "$BSCENALL"; then
   ok "B27-3 场景声明制门（验足点名 + 参数面 + 场级两段条件 + run_conflict）"
 else
   bad "B27-3 场景门机制缺失"
@@ -5981,15 +5999,15 @@ fi
 # 论一并修订并在落码报告注明）；场景参数声明
 # 零 text/blocks/runs 键；证据组装零 notesGet
 # 正文回读符号。
-scencode=$(grep -v '^[[:space:]]*//' "$BSCEN" "$BPROTO")
+scencode=$(grep -v '^[[:space:]]*//' "$BSCENALL" "$BPROTO")
 redok=1
 for t in notes_create editor_insert_block \
          editor_update_block editor_set_block_type; do
   echo "$scencode" | grep -q "\"$t\"" && redok=0
 done
 if [ "$redok" = 1 ] \
-   && ! grep -qE 'key: "(text|blocks|runs)"' "$BSCEN" \
-   && ! grep -q 'notesGet' "$BSCEN"; then
+   && ! grep -qE 'key: "(text|blocks|runs)"' "$BSCENALL" \
+   && ! grep -q 'notesGet' "$BSCENALL"; then
   ok "B27-4 正文红线（四件零注册/零引用 + 参数表零正文键 + 证据零正文回读）"
 else
   bad "B27-4 正文红线被破（四件混入/参数表含正文键/证据回读正文）"
@@ -5998,12 +6016,12 @@ fi
 # （含 awaiting_manual_reopen）/7 天过期/单会
 # 话景 libraryHash 对账与 hygiene_failed 降格
 # 在位。
-if has 'bridge-scenarios' "$BSCEN" \
-   && has 'runs.json' "$BSCEN" \
-   && has 'awaiting_manual_reopen' "$BSCEN" \
-   && has '86_400_000' "$BSCEN" \
-   && has 'code = "hygiene_failed"' "$BSCEN" \
-   && has 'libraryHash()' "$BSCEN"; then
+if has 'bridge-scenarios' "$BSCENALL" \
+   && has 'runs.json' "$BSCENALL" \
+   && has 'awaiting_manual_reopen' "$BSCENALL" \
+   && has '86_400_000' "$BSCENALL" \
+   && has 'code = "hygiene_failed"' "$BSCENALL" \
+   && has 'libraryHash()' "$BSCENALL"; then
   ok "B27-5 journal 落盘/保留/过期 + 卫生对账降格在位"
 else
   bad "B27-5 journal/卫生机制缺失"
@@ -6011,9 +6029,9 @@ fi
 # B27-6 快照纪律：场景写步经 BridgeWriteSupport
 # 快照入口；BSCEN 内 exportZip( 零出现（同
 # B16-12 口径，不污染备份新鲜度）。
-if has 'BridgeWriteSupport.shared' "$BSCEN" \
-   && has 'ensureSnapshot' "$BSCEN" \
-   && ! grep -q 'exportZip(' "$BSCEN"; then
+if has 'BridgeWriteSupport.shared' "$BSCENALL" \
+   && has 'ensureSnapshot' "$BSCENALL" \
+   && ! grep -q 'exportZip(' "$BSCENALL"; then
   ok "B27-6 场景快照纪律（写前快照入口 + 零 exportZip）"
 else
   bad "B27-6 快照纪律缺失或混入 exportZip"
@@ -6036,12 +6054,12 @@ if has 'resumePendingRuns(' "$BRIDGE" \
    && has 'via: "boot")' "$BRIDGE" \
    && has 'noteModeFlippedToNormal' "$BOPS" \
    && has 'tryClaimExternalRun' "$UITEST" \
-   && has 'SCENARIO run begin' "$BSCEN" \
-   && has 'SCENARIO step' "$BSCEN" \
-   && has 'SCENARIO suspend' "$BSCEN" \
-   && has 'SCENARIO resume' "$BSCEN" \
-   && has 'SCENARIO hygiene' "$BSCEN" \
-   && has 'SCENARIO run end' "$BSCEN"; then
+   && has 'SCENARIO run begin' "$BSCENALL" \
+   && has 'SCENARIO step' "$BSCENALL" \
+   && has 'SCENARIO suspend' "$BSCENALL" \
+   && has 'SCENARIO resume' "$BSCENALL" \
+   && has 'SCENARIO hygiene' "$BSCENALL" \
+   && has 'SCENARIO run end' "$BSCENALL"; then
   ok "B27-8 续跑双钩子（boot/modeflip）+ SCENARIO 打点 + 共用互斥单锁"
 else
   bad "B27-8 续跑钩子/打点/互斥缺失"
@@ -6051,8 +6069,8 @@ fi
 # 两字段名——注册表 4 条目 + 结构定义/字典面/
 # 可用性计算合计 ≥7 处 requiredScopes、grades
 # ≥6 处）。
-if [ "$(grep -c 'requiredScopes' "$BSCEN")" -ge 7 ] \
-   && [ "$(grep -c 'grades' "$BSCEN")" -ge 6 ]; then
+if [ "$(grep -c 'requiredScopes' "$BSCENALL")" -ge 7 ] \
+   && [ "$(grep -c 'grades' "$BSCENALL")" -ge 6 ]; then
   ok "B27-9 描述符完整性（requiredScopes/grades 逐条目声明）"
 else
   bad "B27-9 描述符字段声明不全"
@@ -6065,7 +6083,7 @@ fi
 # 数对此全绿，本条补派生恒等；跨重启景（phases
 # = crossRestart）的 resumeSteps case 集须恰与
 # 描述符 phases 声明集恒等（多/漏一条皆红）。
-B2710OUT=$(python3 - "$BSCEN" <<'PYEOF'
+B2710OUT=$(python3 - "$BSCENALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 allseg = text.split(
@@ -6118,7 +6136,7 @@ fi
 # 在位口径全绿，本条逐景点名普查；构造器定义
 # 集与分发引用集双向恒等（定义了没人分发、或
 # 分发了无定义皆红）。
-B2711OUT=$(python3 - "$BSCEN" <<'PYEOF'
+B2711OUT=$(python3 - "$BSCENALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 defined = {}
@@ -6127,7 +6145,7 @@ for m in re.finditer(
         text):
     defined[m.group(1)] = m.start()
 sw = text.split("static func mainSteps", 1)[1] \
-    .split("private static func dragTraceReviewSteps",
+    .split("static func dragTraceReviewSteps",
            1)[0]
 referenced = set(re.findall(r"return (\w+Steps)\(\)",
                             sw))
@@ -9529,7 +9547,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 80 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 86 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -10069,8 +10087,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 80 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 80 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 86 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 86 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -10548,11 +10566,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 80 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 86 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 80 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 80 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 80 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 86 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 86 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 86 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -12435,13 +12453,13 @@ echo "[67] 桥场景库 M3b 写景四景（plan_bridge_m3.md §2.2，定案 impl
 # 清零、可用性 arm_required 现形 + run 受理
 # 武装拒绝两点齐全（wiring 通用机制保留在位
 # 供未来未落景使用，本景不再命中）。
-if has 'case "delete_restore_roundtrip"' "$BSCEN" \
-   && has 'case "drag_semantic_reorder"' "$BSCEN" \
-   && has 'case "create_transition"' "$BSCEN" \
-   && has 'case "snapshot_restore_drill"' "$BSCEN" \
-   && ! has 'wiringMissing: true' "$BSCEN" \
-   && has 'return "arm_required"' "$BSCEN" \
-   && has 'code: "arm_required"' "$BSCEN"; then
+if has 'case "delete_restore_roundtrip"' "$BSCENALL" \
+   && has 'case "drag_semantic_reorder"' "$BSCENALL" \
+   && has 'case "create_transition"' "$BSCENALL" \
+   && has 'case "snapshot_restore_drill"' "$BSCENALL" \
+   && ! has 'wiringMissing: true' "$BSCENALL" \
+   && has 'return "arm_required"' "$BSCENALL" \
+   && has 'code: "arm_required"' "$BSCENALL"; then
   ok "B67-1 M3b 四景注册（四景分发 + 快照景 arm 武装门现形/拒绝）"
 else
   bad "B67-1 M3b 注册形态漂移"
@@ -12450,12 +12468,12 @@ fi
 # 与收尾清理链（softRemove + commitPending
 # Deletion + 注销登记 + SCENARIO 打点）在位；
 # journal fixture.ids 由 ctx 在 persist 同步。
-if has 'UITestFixture.register' "$BSCEN" \
-   && has 'SCENARIO fixture create' "$BSCEN" \
-   && has 'SCENARIO fixture cleanup' "$BSCEN" \
-   && has 'softRemove' "$BSCEN" \
-   && has 'commitPendingDeletion' "$BSCEN" \
-   && has 'run.fixtureIds = ctx.fixtureIds' "$BSCEN"; then
+if has 'UITestFixture.register' "$BSCENALL" \
+   && has 'SCENARIO fixture create' "$BSCENALL" \
+   && has 'SCENARIO fixture cleanup' "$BSCENALL" \
+   && has 'softRemove' "$BSCENALL" \
+   && has 'commitPendingDeletion' "$BSCENALL" \
+   && has 'run.fixtureIds = ctx.fixtureIds' "$BSCENALL"; then
   ok "B67-2 夹具建篇/登记/收尾清理链 + journal 同步在位"
 else
   bad "B67-2 夹具链缺失"
@@ -12466,29 +12484,29 @@ fi
 # 在册前置断言；pendingDeletion?.id 在位腿
 # 由连删景撤销腿与回收景非最近篇派生承接）
 # + includePermanent 参数声明在位。
-if has 'BridgeWriteTools.softDelete' "$BSCEN" \
-   && has 'BridgeWriteTools.restoreDeleted' "$BSCEN" \
-   && has 'BridgeWriteTools.deletePermanent' "$BSCEN" \
-   && has 'pendingDeletion?.id' "$BSCEN" \
-   && has 'key: "includePermanent"' "$BSCEN"; then
+if has 'BridgeWriteTools.softDelete' "$BSCENALL" \
+   && has 'BridgeWriteTools.restoreDeleted' "$BSCENALL" \
+   && has 'BridgeWriteTools.deletePermanent' "$BSCENALL" \
+   && has 'pendingDeletion?.id' "$BSCENALL" \
+   && has 'key: "includePermanent"' "$BSCENALL"; then
   ok "B67-3 删除恢复景（内部同路/恢复前置/永删段参数）"
 else
   bad "B67-3 删除恢复景形态漂移"
 fi
 # B67-4 重排景：移块内部同路 + 导航通道重开/
 # 关闭在位（块序证据走库镜像 id/type 序）。
-if has 'BridgeWriteTools.moveBlock' "$BSCEN" \
-   && has 'BridgeEditorTools.open' "$BSCEN" \
-   && has 'requestClose' "$BSCEN"; then
+if has 'BridgeWriteTools.moveBlock' "$BSCENALL" \
+   && has 'BridgeEditorTools.open' "$BSCENALL" \
+   && has 'requestClose' "$BSCENALL"; then
   ok "B67-4 重排景（移块 + 导航重开腿）"
 else
   bad "B67-4 重排景形态漂移"
 fi
 # B67-5 新建景：settle 解析复用单一解析器 +
 # 基线护栏常量 + degraded 结论口径在位。
-if has 'BridgeCreateSettleParser.parseLine' "$BSCEN" \
-   && has 'settleMsGuard' "$BSCEN" \
-   && has '"degraded"' "$BSCEN"; then
+if has 'BridgeCreateSettleParser.parseLine' "$BSCENALL" \
+   && has 'settleMsGuard' "$BSCENALL" \
+   && has '"degraded"' "$BSCENALL"; then
   ok "B67-5 新建景（settle 解析/护栏/degraded）"
 else
   bad "B67-5 新建景形态漂移"
@@ -12515,10 +12533,10 @@ fi
 # 并集）；性能量测景 home_scroll_perf
 # （大批量夹具播种 + 定删回收段）随
 # fix_home_scroll_perf 入册 10→11）。
-if [ "$(grep -c 'containsHighRisk: true' "$BSCEN")" = 11 ]; then
+if [ "$(grep -c 'containsHighRisk: true' "$BSCENALL")" = 11 ]; then
   ok "B67-6 高危声明恰十一景（场级两段从严口径）"
 else
-  bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCEN")）"
+  bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCENALL")）"
 fi
 # B67-7 快照恢复景步表（工具批真接线，定案
 # impl_bridge_backup_restore.md）：步表函数在
@@ -12526,11 +12544,11 @@ fi
 # 话复用）+ 恢复走 BridgeBackupTools 内部同
 # 路（与工具本体单一实现）+ armRestore 参数
 # 声明 + 恢复守卫结论键在位。
-if has 'snapshotRestoreDrillSteps' "$BSCEN" \
-   && has 'takeSnapshot(' "$BSCEN" \
-   && has 'BridgeBackupTools' "$BSCEN" \
-   && has 'key: "armRestore"' "$BSCEN" \
-   && has '"restoreGuard"' "$BSCEN"; then
+if has 'snapshotRestoreDrillSteps' "$BSCENALL" \
+   && has 'takeSnapshot(' "$BSCENALL" \
+   && has 'BridgeBackupTools' "$BSCENALL" \
+   && has 'key: "armRestore"' "$BSCENALL" \
+   && has '"restoreGuard"' "$BSCENALL"; then
   ok "B67-7 快照恢复景步表（自取快照/内部同路恢复/武装参数/守卫）"
 else
   bad "B67-7 快照恢复景步表缺失"
@@ -12598,7 +12616,7 @@ if has 'name: "drag_pickup_statemachine"' "$UITESTALL" \
    && has 'g["recognizer"] =' "$UITESTALL" \
    && has '"unknown (by construction)"' "$UITESTALL" \
    && has '驱动拾起态复位（U3 补实' "$UITESTALL" \
-   && has 'BridgeDragTraceParser.collect' "$BSCEN" \
+   && has 'BridgeDragTraceParser.collect' "$BSCENALL" \
    && has 'metrics_drag_trace' "$BTOOLS" \
    && has 'metrics_drag_trace' "$RELAY"; then
   ok "U68-5 U3 场景/证据上限/restore③/工具出货"
@@ -12981,7 +12999,7 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
   ok "PD71-4 入树等待构建接线（69 遍 + treewait.o ×2）"
 else
@@ -13176,7 +13194,7 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
   ok "PD72-3 分类表构建接线（69 遍 + blockkind.o ×2）"
 else
@@ -13487,8 +13505,8 @@ echo "[75] 快照线两缺陷根治（fix_snapshot_restore_domains：drill 读�
 # 销）；finish 段残留升级 hygiene_failed 在
 # 位。旧形态（无条件注销 + 恒记成功行）回潮
 # 即红。
-SW73=$(awk '/enum BridgeScenarioFixtureCleanup/,/场景实装/' "$BSCEN")
-FN73=$(awk '/private func finishAfterCleanup/,/private func releaseClaim/' "$BSCEN")
+SW73=$(awk '/enum BridgeScenarioFixtureCleanup/,/场景实装/' "$BSCENALL")
+FN73=$(awk '/private func finishAfterCleanup/,/private func releaseClaim/' "$BSCENALL")
 if echo "$SW73" | grep -q 'allMemos(ctx.library)' \
    && echo "$SW73" | grep -q 'ctx.cleanupResidue.append(id)' \
    && echo "$SW73" | grep -q 'RESIDUE' \
@@ -13563,14 +13581,14 @@ fi
 # 描述符/步表/分发三点在位；武装门收口
 # armGatedIds 集合单点（两景同入、availability
 # 与受理层同消费、旧逐景硬编码清零）。
-AG73=$(awk '/static let armGatedIds/,/\]/' "$BSCEN")
-if has 'case "snapshot_pending_window_restore"' "$BSCEN" \
-   && [ "$(grep -c 'snapshotPendingWindowRestoreSteps' "$BSCEN")" -ge 2 ] \
+AG73=$(awk '/static let armGatedIds/,/\]/' "$BSCENALL")
+if has 'case "snapshot_pending_window_restore"' "$BSCENALL" \
+   && [ "$(grep -c 'snapshotPendingWindowRestoreSteps' "$BSCENALL")" -ge 2 ] \
    && echo "$AG73" | grep -q '"snapshot_restore_drill"' \
    && echo "$AG73" | grep -q '"snapshot_pending_window_restore"' \
-   && has 'armGatedIds' "$BSCEN" \
-   && ! grep -q 'desc.id == "snapshot_restore_drill"' "$BSCEN" \
-   && ! grep -q 'sid == "snapshot_restore_drill"' "$BSCEN"; then
+   && has 'armGatedIds' "$BSCENALL" \
+   && ! grep -q 'desc.id == "snapshot_restore_drill"' "$BSCENALL" \
+   && ! grep -q 'sid == "snapshot_restore_drill"' "$BSCENALL"; then
   ok "SR75-4 回归景三点接线 + 武装门集合单点在位"
 else
   bad "SR75-4 回归景接线/武装门漂移"
@@ -13598,12 +13616,12 @@ fi
 # 集 + zip 条目对账断言（zip_count_matches_
 # manifest）与不复活断言在位；zip 计数回读
 # 辅助（snapshotZipMemoCount）在工具层。
-AG75=$(awk '/static let armGatedIds/,/\]/' "$BSCEN")
-if has 'case "snapshot_deleted_rows_restore"' "$BSCEN" \
-   && [ "$(grep -c 'snapshotDeletedRowsRestoreSteps' "$BSCEN")" -ge 2 ] \
+AG75=$(awk '/static let armGatedIds/,/\]/' "$BSCENALL")
+if has 'case "snapshot_deleted_rows_restore"' "$BSCENALL" \
+   && [ "$(grep -c 'snapshotDeletedRowsRestoreSteps' "$BSCENALL")" -ge 2 ] \
    && echo "$AG75" | grep -q '"snapshot_deleted_rows_restore"' \
-   && has 'zip_count_matches' "$BSCEN" \
-   && has 'soft_deleted' "$BSCEN" \
+   && has 'zip_count_matches' "$BSCENALL" \
+   && has 'soft_deleted' "$BSCENALL" \
    && has 'snapshotZipMemoCount' "$BTOOLS"; then
   ok "SR75-6 已删态行回归景三点接线 + 武装门同集 + zip 对账断言在位"
 else
@@ -14864,7 +14882,7 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
   ok "TM85-4 图面文件构建接线（69 遍 + imageface.o ×2 + primary 在位）"
@@ -15189,7 +15207,7 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 80 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
   ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 69 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60；头像长按根治批增 avatarpress 遍 60→61；桥实况调度批增 liveactivity 遍 61→62）"
@@ -15657,7 +15675,7 @@ fi
 # 函数齐、续跑预期两处按景分判（modeflip 跨
 # 会话豁免 + 安全重开留 awaiting）、点名步受
 # 理层验 guardable、内部同路调用点齐。
-MC92COUT=$(python3 - "$BSCEN" <<'PYEOF'
+MC92COUT=$(python3 - "$BSCENALL" <<'PYEOF'
 import sys
 scen = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -15747,7 +15765,7 @@ fi
 # 计数锁同步改判）。其后拆分 B14 增
 # editormodel primary 遍，基数 53→54（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -16022,8 +16040,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 80:
-    problems.append("build passes != 80")
+if sh.count("MomentTextSize.swift") != 86:
+    problems.append("build passes != 86")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -16062,7 +16080,7 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'export.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
   ok "GS96-2 导出文件构建接线（69 遍 + export.o ×2 + primary 在位）"
@@ -16215,7 +16233,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -16243,7 +16261,7 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -16275,7 +16293,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -16303,7 +16321,7 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -16332,7 +16350,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -16361,7 +16379,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -16390,7 +16408,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -16439,7 +16457,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -16489,7 +16507,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -16528,7 +16546,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -16553,7 +16571,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -16591,7 +16609,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -16621,7 +16639,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -16654,7 +16672,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -16687,7 +16705,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -16767,7 +16785,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -16803,7 +16821,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -17646,7 +17664,7 @@ rm -rf "$DC120D"
 # 59→60；头像长按根治批 avatarpress 遍登
 # 记后 60→61，0.9.81 合流）+ .o 两处（出
 # .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
@@ -17656,10 +17674,10 @@ fi
 # DC120-5 连删压测景在位：注册（B27-2 守基
 # 数）+ 分发 + 核心断言名（值键控探针/计数
 # 对账）在景体内。
-if has 'case "delete_burst_roundtrip"' "$BSCEN" \
-   && has 'func deleteBurstSteps' "$BSCEN" \
-   && has 'stale_commit_refused' "$BSCEN" \
-   && has 'counts_reconciled' "$BSCEN"; then
+if has 'case "delete_burst_roundtrip"' "$BSCENALL" \
+   && has 'func deleteBurstSteps' "$BSCENALL" \
+   && has 'stale_commit_refused' "$BSCENALL" \
+   && has 'counts_reconciled' "$BSCENALL"; then
   ok "DC120-5 连删压测景（注册/分发/值键控探针/计数对账断言）"
 else
   bad "DC120-5 连删压测景缺失或断言漂移"
@@ -17988,7 +18006,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 86 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -19965,7 +19983,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
@@ -20599,7 +20617,7 @@ echo "[150] 孤儿附件定删回收（fix_orphan_attachment_gc，用户 2026-11
 #   id 口径），新增负对照两断言（定删前仍
 #   在集内 / 附件未回收，防自动提交回潮）
 #   同入本锁；旧步函数名与旧步标签零残留。
-OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBRARY" "$BSCEN" <<'PYEOF'
+OG150OUT=$(python3 - "$STORAGE_RS" "$FFI_RS" ../../../crates/core/src/model.rs "$LIBRARY" "$BSCENALL" <<'PYEOF'
 import sys
 
 def read(p):
@@ -20780,7 +20798,7 @@ echo "[151] 回收页（feat_recycle_bin：两态模型——软删只进集不�
 #   数）+ 分发 + 非最近篇恢复断言 + 负对照
 #   断言在景体内。
 RB151OUT=$(python3 - "$LIBRARY" "$RBV" "$BTOOLS" \
-    "$SETVIEWS" "$HOMEF" "$BSCEN" "$LANGDIR" <<'PYEOF'
+    "$SETVIEWS" "$HOMEF" "$BSCENALL" "$LANGDIR" <<'PYEOF'
 import glob, json, os, sys
 lib = open(sys.argv[1], encoding="utf-8").read()
 rbv = open(sys.argv[2], encoding="utf-8").read()
@@ -20949,7 +20967,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 80 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -21294,7 +21312,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -22490,8 +22508,8 @@ SEG160B=$(awk '/private func startHeartbeat/,/private func stopHeartbeat/' "$BRI
 SEG160C=$(awk '/willEnterForegroundNotification/,/didBecomeActiveNotification/' "$BRIDGE")
 if [ "$(grep -c 'bridgeWorkBegan' "$BTOOLS")" = 1 ] \
    && [ "$(grep -c 'bridgeWorkEnded' "$BTOOLS")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkBegan' "$BSCEN")" = 2 ] \
-   && [ "$(grep -c 'bridgeWorkEnded' "$BSCEN")" = 1 ] \
+   && [ "$(grep -c 'bridgeWorkBegan' "$BSCENALL")" = 2 ] \
+   && [ "$(grep -c 'bridgeWorkEnded' "$BSCENALL")" = 1 ] \
    && [ "$(grep -c 'bridgeWorkBegan' "$UITESTALL")" = 1 ] \
    && [ "$(grep -c 'bridgeWorkEnded' "$UITESTALL")" = 1 ] \
    && [ "$(echo "$SEG160A" | grep -c 'sweepBridgeActivitiesAtLaunch()')" = 1 ] \
@@ -22519,7 +22537,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
@@ -22533,7 +22551,7 @@ echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll
 # 定义——产品路径任何一处接回全扫即计数变 2 红）、
 # BSCEN 恰 1（场景等价电池对照调用）。
 n_fs_lib=$(grep -c 'computeSearchHitsFullScan' "$LIBRARY")
-n_fs_scen=$(grep -c 'computeSearchHitsFullScan' "$BSCEN")
+n_fs_scen=$(grep -c 'computeSearchHitsFullScan' "$BSCENALL")
 if has 'searchIndexBigram' "$LIBRARY" \
    && has 'supplementalCandidateIds' "$LIBRARY" \
    && has 'ensureSearchIndex' "$LIBRARY" \
@@ -22579,14 +22597,14 @@ else
 fi
 # SD187-5 场景三步在位（等价电池/增量步/分阶步
 # 的断言名逐一锁）。
-if has 'search index equivalence (D1)' "$BSCEN" \
-   && has 'search_equiv_all_needles' "$BSCEN" \
-   && has 'search_miss_candidates_zero' "$BSCEN" \
-   && has 'incremental regroup (D2)' "$BSCEN" \
-   && has 'regroup_pin_back_facts_miss_one' "$BSCEN" \
-   && has 'staged reload equivalence (D3)' "$BSCEN" \
-   && has 'staged_final_equals_full_parse' "$BSCEN" \
-   && has 'reloadStagedFromBridge' "$BSCEN"; then
+if has 'search index equivalence (D1)' "$BSCENALL" \
+   && has 'search_equiv_all_needles' "$BSCENALL" \
+   && has 'search_miss_candidates_zero' "$BSCENALL" \
+   && has 'incremental regroup (D2)' "$BSCENALL" \
+   && has 'regroup_pin_back_facts_miss_one' "$BSCENALL" \
+   && has 'staged reload equivalence (D3)' "$BSCENALL" \
+   && has 'staged_final_equals_full_parse' "$BSCENALL" \
+   && has 'reloadStagedFromBridge' "$BSCENALL"; then
   ok "SD187-5 场景三步在位（D1 等价电池/D2 增量步/D3 分阶等价步）"
 else
   bad "SD187-5 场景三步缺失（机制无真机判读面）"
@@ -23087,15 +23105,15 @@ echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥�
 # 2→3，判据本体不变。0.9.103 组版改判：
 # persist_snapshot_isolation 景同经单点新铸，
 # 派生计数 3→4，判据本体不变。
-if [ "$(grep -c '"att-uitest' "$BSCEN")" = 1 ] \
-   && grep -q 'func scenarioFidMint()' "$BSCEN" \
-   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCEN")" = 4 ] \
-   && grep -q 'mint + "-oa"' "$BSCEN" \
-   && grep -q 'mint + "-ob"' "$BSCEN" \
-   && grep -q 'mint + "-oc"' "$BSCEN" \
-   && [ "$(grep -c '"att-uitest-oa"' "$BSCEN")" = 0 ] \
-   && [ "$(grep -c '"att-uitest-ob"' "$BSCEN")" = 0 ] \
-   && [ "$(grep -c '"att-uitest-oc"' "$BSCEN")" = 0 ]; then
+if [ "$(grep -c '"att-uitest' "$BSCENALL")" = 1 ] \
+   && grep -q 'func scenarioFidMint()' "$BSCENALL" \
+   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCENALL")" = 4 ] \
+   && grep -q 'mint + "-oa"' "$BSCENALL" \
+   && grep -q 'mint + "-ob"' "$BSCENALL" \
+   && grep -q 'mint + "-oc"' "$BSCENALL" \
+   && [ "$(grep -c '"att-uitest-oa"' "$BSCENALL")" = 0 ] \
+   && [ "$(grep -c '"att-uitest-ob"' "$BSCENALL")" = 0 ] \
+   && [ "$(grep -c '"att-uitest-oc"' "$BSCENALL")" = 0 ]; then
   ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 四景共用 + 固定 fid 零残留）"
 else
   bad "SH172-1 新铸单点漂移"
@@ -23103,11 +23121,11 @@ fi
 # SH172-2 共享口径单点 + 种子自检：卫生口径
 # enum 恰一、普查/回收解析各恰一、种子引用自
 # 检断言与新铸集落账在位。
-if [ "$(grep -c 'enum ScenarioAttachmentHygiene' "$BSCEN")" = 1 ] \
-   && [ "$(grep -c 'static func census' "$BSCEN")" = 1 ] \
-   && [ "$(grep -c 'static func reclaimedIds' "$BSCEN")" = 1 ] \
-   && grep -q 'name: "fixture_refs_run_minted"' "$BSCEN" \
-   && grep -q '"gcMinted"' "$BSCEN"; then
+if [ "$(grep -c 'enum ScenarioAttachmentHygiene' "$BSCENALL")" = 1 ] \
+   && [ "$(grep -c 'static func census' "$BSCENALL")" = 1 ] \
+   && [ "$(grep -c 'static func reclaimedIds' "$BSCENALL")" = 1 ] \
+   && grep -q 'name: "fixture_refs_run_minted"' "$BSCENALL" \
+   && grep -q '"gcMinted"' "$BSCENALL"; then
   ok "SH172-2 卫生口径单点 + 种子引用自检在位"
 else
   bad "SH172-2 口径单点/自检漂移"
@@ -23115,12 +23133,12 @@ fi
 # SH172-3 边界硬锁 + 对账入账面：步内边界断
 # 言、run 级对账断言、GC 连带记行、引擎起点
 # 普查、收尾三分入账各在位。
-if grep -q 'name: "reclaim_within_hygiene_bounds"' "$BSCEN" \
-   && grep -q 'name: "run_reclaim_accounting"' "$BSCEN" \
-   && grep -q 'SCENARIO gc collateral' "$BSCEN" \
-   && grep -q 'SCENARIO hygiene census' "$BSCEN" \
-   && grep -q 'SCENARIO cleanup collateral' "$BSCEN" \
-   && grep -q 'SCENARIO cleanup OUT-OF-BOUND' "$BSCEN"; then
+if grep -q 'name: "reclaim_within_hygiene_bounds"' "$BSCENALL" \
+   && grep -q 'name: "run_reclaim_accounting"' "$BSCENALL" \
+   && grep -q 'SCENARIO gc collateral' "$BSCENALL" \
+   && grep -q 'SCENARIO hygiene census' "$BSCENALL" \
+   && grep -q 'SCENARIO cleanup collateral' "$BSCENALL" \
+   && grep -q 'SCENARIO cleanup OUT-OF-BOUND' "$BSCENALL"; then
   ok "SH172-3 边界硬锁 + 全 run/收尾对账入账面齐全"
 else
   bad "SH172-3 边界/对账面缺失"
@@ -23128,14 +23146,14 @@ fi
 # SH172-4 用例语义不变：GC 景既有断言面（独
 # 有回收/共享保留/共享回收/待删保留/恢复完
 # 整 + 种子/定删前置对照）逐名在位。
-if grep -q 'own_attachment' "$BSCEN" \
-   && grep -q 'shared_attachment' "$BSCEN" \
-   && grep -q 'shared_attachment_reclaimed' "$BSCEN" \
-   && grep -q 'pending_reference_retained' "$BSCEN" \
-   && grep -q 'c_attachment' "$BSCEN" \
-   && grep -q 'attachments_seeded' "$BSCEN" \
-   && grep -q 'still_pending_before_commit' "$BSCEN" \
-   && grep -q 'reclaim_diag_line' "$BSCEN"; then
+if grep -q 'own_attachment' "$BSCENALL" \
+   && grep -q 'shared_attachment' "$BSCENALL" \
+   && grep -q 'shared_attachment_reclaimed' "$BSCENALL" \
+   && grep -q 'pending_reference_retained' "$BSCENALL" \
+   && grep -q 'c_attachment' "$BSCENALL" \
+   && grep -q 'attachments_seeded' "$BSCENALL" \
+   && grep -q 'still_pending_before_commit' "$BSCENALL" \
+   && grep -q 'reclaim_diag_line' "$BSCENALL"; then
   ok "SH172-4 GC 用例语义断言面不变"
 else
   bad "SH172-4 GC 语义断言面漂移"
@@ -23431,10 +23449,10 @@ fi
 # Image + 选色提交 applyBgSheetColor + 判读
 # 面轮询 + trig=initial 零容忍断言）、判读面
 # 注册/注销在 TRANS（属主制）。
-if grep -q 'func bgApplyInstantSteps' "$BSCEN" \
-   && grep -q 'ed.setBgImage(fid)' "$BSCEN" \
-   && grep -q 'ed.applyBgSheetColor(' "$BSCEN" \
-   && grep -q 'no_reentry_heal' "$BSCEN" \
+if grep -q 'func bgApplyInstantSteps' "$BSCENALL" \
+   && grep -q 'ed.setBgImage(fid)' "$BSCENALL" \
+   && grep -q 'ed.applyBgSheetColor(' "$BSCENALL" \
+   && grep -q 'no_reentry_heal' "$BSCENALL" \
    && grep -q '"editor.background"' "$TRANS" \
    && grep -q 'bgSurfaceOwner' "$TRANS" \
    && grep -q 'UITestRegistry.shared.unregister' "$TRANS"; then
@@ -23869,10 +23887,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 80 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -23883,11 +23901,11 @@ fi
 # frameMetrics=proven 仅限程序化口径、
 # gestureFeel 恒 unknown（真手指口径不许冒
 # 充）、coldLoad 恒 inferred——改判任一即红。
-if grep -q '"home_scroll_perf"' "$BSCEN" \
-   && grep -q 'homeScrollPerfSteps' "$BSCEN" \
-   && grep -q '"frameMetrics": "proven"' "$BSCEN" \
-   && grep -q '"gestureFeel": "unknown"' "$BSCEN" \
-   && grep -q '"coldLoad": "inferred"' "$BSCEN"; then
+if grep -q '"home_scroll_perf"' "$BSCENALL" \
+   && grep -q 'homeScrollPerfSteps' "$BSCENALL" \
+   && grep -q '"frameMetrics": "proven"' "$BSCENALL" \
+   && grep -q '"gestureFeel": "unknown"' "$BSCENALL" \
+   && grep -q '"coldLoad": "inferred"' "$BSCENALL"; then
   ok "SP179-7 性能景在册（分级诚实锁：手感 unknown/冷启 inferred）"
 else
   bad "SP179-7 性能景注册/分级漂移"
@@ -23987,7 +24005,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 80 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 86 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -24305,17 +24323,17 @@ fi
 # SA182-3 帧率口径 + 负对照：driveFps 判据在
 # 位、旧帧数常量（snap.frames > 50）零残留、
 # frames_flowed 断言名不丢。
-if grep -q 'driveFps' "$BSCEN" \
-   && grep -q '"frames_flowed"' "$BSCEN" \
-   && [ "$(grep -c 'snap.frames > 50' "$BSCEN")" = 0 ]; then
+if grep -q 'driveFps' "$BSCENALL" \
+   && grep -q '"frames_flowed"' "$BSCENALL" \
+   && [ "$(grep -c 'snap.frames > 50' "$BSCENALL")" = 0 ]; then
   ok "SA182-3 帧率口径在位（driveFps + 旧帧数常量零残留）"
 else
   bad "SA182-3 帧率口径漂移"
 fi
 # SA182-4 footprint 双读：瞬态读保留 + 落定
 # 复读在位（驻留判读面）。
-if grep -q 'footprintAfterSeedMB' "$BSCEN" \
-   && grep -q 'footprintAfterSettleMB' "$BSCEN"; then
+if grep -q 'footprintAfterSeedMB' "$BSCENALL" \
+   && grep -q 'footprintAfterSettleMB' "$BSCENALL"; then
   ok "SA182-4 footprint 双读（瞬态账 + 落定复读）"
 else
   bad "SA182-4 footprint 复读缺位"
@@ -24406,7 +24424,7 @@ if has 'EDIT delim autoclose' "$EMODEL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODEL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXT")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 80 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 86 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -24973,7 +24991,7 @@ fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191])"; else echo "FAIL"; exit 1; fi
 echo "[192] 结转格首跑红裁定锁（fix_carryover_adjudicate，0.9.92 装机首跑两红定级后修场景侧、产品码零改动：① home_scroll_perf 步 3 rows_sync_settled——对账行为「呈现行集变化时才发」的事件行、本步不产生变化，旧步窗等待靠步 2 同步播种阻塞主线程后的对账积压溢入（0.9.89 settle 103ms 即积压），SD 增量组装后积压排空不再可靠、且 count=0 空转必红（run 37ce7d94 实证步 1/2 ms=0、无快照行、步内零对账行）；改锚播种动作起点（步 2 记 seedWindowStart、步 3 自锚回读 DiagLog.today、firstFrameSettleMs 锚同步前移）+ count=0 明示豁免（不空等、量测不记）。② cover_bucket_direct 步 1——判读面为视图级实现面、旧形无任何步建立「夹具卡在视口内」前提（首跑实证：行集含夹具而面零注册、b0 零加载行、探针 miss）；prime/return 改经前提密封（编辑器/dest 先收）+ cover_row_present 行集分开判读 + revealCoverFace 揭示扫掠，判读强度不变。组号合流改判 [192]（本线自编 [191]；[190]=RA190、[191]=FR191 已定号），锁值/判据以本组为准）"
-BSCEN192="$(awk '/static func homeScrollPerfSteps/,/static func perfSeed/' "$BSCEN")"
+BSCEN192="$(awk '/static func homeScrollPerfSteps/,/static func perfSeed/' "$BSCENALL")"
 # CA192-1 播种锚一写一读 + settle 量测锚
 # 前移至动作点（摘写/改锚即红）。
 if [ "$(printf '%s' "$BSCEN192" | grep -c 'ctx.scratch\["seedWindowStart"\] =')" = 1 ] \
@@ -25041,7 +25059,7 @@ fi
 # AJ194-3 格三真值源：步 8 段内 storage
 # 直读在位 + 差集/分叉量测在位 + Library
 # 真值面定义恰一。
-AJ194S8="$(awk '/label: "staged reload equivalence/,/label: "open fixture memo"/' "$BSCEN")"
+AJ194S8="$(awk '/label: "staged reload equivalence/,/label: "open fixture memo"/' "$BSCENALL")"
 if printf '%s' "$AJ194S8" | grep -q 'lib.storageParsedItems()' \
    && printf '%s' "$AJ194S8" | grep -q 'let visibleTruth = stored' \
    && printf '%s' "$AJ194S8" | grep -q '"stagedFirstDiffIds"' \
@@ -25101,7 +25119,7 @@ fi
 # AJ195-3 格三步 7 归因与期望（基线锚三
 # 段 + 状态派生 miss + 复用不变量；旧绝
 # 对计数轮询退役零残留）。
-AJ195S7="$(awk '/label: "incremental regroup \(D2\)"/,/label: "staged reload equivalence \(D3\)"/' "$BSCEN")"
+AJ195S7="$(awk '/label: "incremental regroup \(D2\)"/,/label: "staged reload equivalence \(D3\)"/' "$BSCENALL")"
 if printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base1' \
    && printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base2' \
    && printf '%s' "$AJ195S7" | grep -q 'assembleCount() > base3' \
@@ -25135,7 +25153,7 @@ fi
 # AJ196-2 格二步 9 判据改判（落定 = 转场
 # 行 + 在席；旧 CREATE settle 等待退役、
 # 该段内零残留；openMs 证据行量测在位）。
-AJ196S9="$(awk '/label: "open fixture memo"/,/label: "close editor/' "$BSCEN")"
+AJ196S9="$(awk '/label: "open fixture memo"/,/label: "close editor/' "$BSCENALL")"
 if printf '%s' "$AJ196S9" | grep -q 'TRANSITION id=' \
    && printf '%s' "$AJ196S9" | grep -q 'kind=open' \
    && printf '%s' "$AJ196S9" | grep -q 'TRANSITION kind=open' \
@@ -25462,7 +25480,7 @@ echo "[202] 新建过渡闪根治锁（fix_create_transition_flicker，用户 20
 # CF202 机制锁（结构/接线判据；负对照见报告
 # §六：摘在飞接线/摘冻结消费/摘驻留驱动任一
 # → 对应锁恰红）：
-CF202OUT=$(python3 - "$TRANS" "$HOMEF" "$MDEC" "$BSCEN" "$DCOV" <<'PYEOF'
+CF202OUT=$(python3 - "$TRANS" "$HOMEF" "$MDEC" "$BSCENALL" "$DCOV" <<'PYEOF'
 import sys
 tr = open(sys.argv[1]).read()
 ho = open(sys.argv[2]).read()
@@ -25700,7 +25718,7 @@ echo "[204] 天气位置名按语言覆盖（fix_native_weather_lang_coverage：
 # WL204-5：活验景 weather_lang_roundtrip 注
 #   册/分发/参数校验/自持期望表齐 + lang 证
 #   据断言与 language_left_changed 红标在位。
-WL204OUT=$(python3 - "$WEATHER" "$BSCEN" "$DCOV" ../../web/src/weather.rs <<'PYEOF'
+WL204OUT=$(python3 - "$WEATHER" "$BSCENALL" "$DCOV" ../../web/src/weather.rs <<'PYEOF'
 import sys, re
 weather = open(sys.argv[1], encoding="utf-8").read()
 bscen = open(sys.argv[2], encoding="utf-8").read()
@@ -26659,7 +26677,7 @@ echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机�
 # 图观察/摘签名封面分量/任一内部点退回 softRemove/
 # 任一收起判据退回裸形态/静默入口掺 arm → 对应
 # 锁恰红）：
-CV210OUT=$(python3 - "$HOMEF" "$LIBRARY" "$LAUNCH" "$UITESTALL" "$BSCEN" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
+CV210OUT=$(python3 - "$HOMEF" "$LIBRARY" "$LAUNCH" "$UITESTALL" "$BSCENALL" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
 import sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -26893,8 +26911,12 @@ def anchor_hit(lits, a):
 
 # 场景注册表：桥场景 id + UITest 场景 name
 scenario_ids = set()
-bs = texts.get("MomentBridgeScenarios.swift", "")
-scenario_ids |= set(re.findall(r'id:\s*"([^"]+)"', bs))
+# 拆分沿革：场景 id 字面随场景族分置 7 件，
+# 改 Scenarios 族全汇总（口径不变）。
+for fname, ftext in texts.items():
+    if fname.startswith("MomentBridgeScenarios"):
+        scenario_ids |= set(
+            re.findall(r'id:\s*"([^"]+)"', ftext))
 # 上帝文件第二轮拆分沿革：UITest 场景 name 现分
 # 散 UITest 族 10 件，改全族汇总（口径不变）。
 for fname, ftext in texts.items():
@@ -27327,7 +27349,7 @@ fi
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。拆分进度与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
 SZ216_LIMIT=2500
-SZ216_EXEMPT="MomentBridgeScenarios.swift:9112 MomentEditorModel.swift:5120 MomentEditorView.swift:4493 MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
+SZ216_EXEMPT="MomentEditorModel.swift:5120 MomentEditorView.swift:4493 MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -27355,9 +27377,11 @@ for sz216_e in $SZ216_EXEMPT; do
   fi
 done
 if [ -z "$sz216_bad" ]; then
-  ok "SZ216-1 单文件上限 2500 行 + 豁免 6 件只减不增（Scenarios 9112/EditorModel 5120/EditorView 4493/Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
+  ok "SZ216-1 单文件上限 2500 行 + 豁免 5 件只减不增（EditorModel 5120/EditorView 4493/Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
 # 销账沿革：2026-12-02 UITest 拆分达标（余部
 # 1971 ≤2500），MomentBridgeUITest.swift 豁免移除。
+# 销账沿革：2026-12-02 Scenarios 拆分达标（核心
+# 1931 ≤2500），MomentBridgeScenarios.swift 豁免移除。
 else
   bad "SZ216 体量锁漂移：$sz216_bad"
 fi

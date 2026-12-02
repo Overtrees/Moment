@@ -26,4 +26,10 @@
 - 协调者收口：build-app2.sh 接线（9 件登记全部 80 遍 + 9 个专属 primary 遍 + 链接行；DT46-6 集合不变量自验合）；verify 回指——SB-13 阈值引用文件集改 Image 件、SW161-3 取段改 Settings 件、IT134 取材改 Cover 件、DC181 探针普查改 Image 件、DD211 场景名改 UITest 族全汇总、SP203 枚举改 Media 件 + 6/7 双文件合读、i18n 普查 FILE_EXEMPT 随内容扩 9 件、新设 UITESTALL 族合读面供场景体/目录普查类断言取材（约 150 处回指、判据逐字不变）；构建遍数计数锁 41 处 + TS95 一处随接线 71→80 改判；SZ216 豁免销账（UITest 达标除名，豁免余 6 件）；MomentDiagCoverage 桥模块认领补 9 件（DC181-2 复跑 OK，BGFLASH 锚随 Chrome 件认领同解）；tree-sync 名单补 9 件。
 - 验证账：探针版全量 verify（副本检查点改续跑、正式门禁未动）1136 绿，红仅产物陈旧基线 2 条（ipa/语言包，待新构建；与 ff2fb0dd 基线对照跑同族）+ DC181-2 认领（已修、复跑 OK）。正式 verify 的全绿判定待下一组版新构建后由冒烟复核。
 
-（余六道收口逐件续记于下。）
+### 桥 Scenarios 道（已收口，本节收口笔）
+
+- 拆分图：9112 行 → 7 件——核心 1931（描述符/注册表/引擎/夹具）+ Read 1087 / Ops 839 / Write 1988 / Snapshot 1664 / Perf 1133（extension 分册）+ Tools 522（顶层解析/工具类型）；合计 9164 = 原 + 52 结构行（extension 包裹/import/头注释，逐类点名）。只移证明：行多重集逐字一致（40 处 `private static`→`static` 放宽回映射后）；7 件逐个真编译零 error（协调者合并树复跑同绿）。
+- 协调者收口：build 接线 6 件（86 遍 + 6 primary + 链接行）；verify——计数锁 41 处 80→86、新设 BSCENALL 族合读面并回指 138 处 $BSCEN 取材（场景体类断言；注册表/描述符等核心册断言经合读面口径不变）、B27-11 切分锚随放宽改判（`private static func`→`static func`，单独复跑 23 builders 绿）、DD211 场景 id 改 Scenarios 族全汇总、i18n 普查 FILE_EXEMPT 随迁 6 件、SZ216 销 Scenarios 豁免（余 5 件）；DiagCoverage 桥模块认领补 6 件（DC181 复跑 OK）；tree-sync 名单补 6 件。
+- 待全量探针复核面：B67/SR75/MC92/DC120/OG150/RB151/BG164/SD187/SH172/CA192/PS215 等组已按合读面回指，终账在六道收齐后的全量探针跑统一对账。
+
+（余五道收口逐件续记于下。）
