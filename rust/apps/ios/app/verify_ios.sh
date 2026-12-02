@@ -124,13 +124,13 @@ cat MomentHomeDerive.swift MomentHomeAvatar.swift MomentHomeScroll.swift MomentH
 SETALL=$(mktemp /tmp/moment_settings_family.XXXXXX)
 cat MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift > "$SETALL"
 # 媒体解码族合读面（第二轮拆分·媒体+桥工具道：八件；原以 MDEC
-# 直读单文件的断言面统一改读本面）。拼接序按段锚约束定：各分册
-# 自旧单文件多区切出（核心本体亦含尾区段），整文件旧序不可由整
-# 册拼接复现，故按跨册段锚对定序——Prefetch 先于核心（diskImage
-# 段尾锚「场景专用整表逐出」在核心）、ThumbStore 先于
-# ImageLoader（thumb 段尾锚）；余段锚皆册内成立、计数类与序无关。
+# 直读单文件的断言面统一改读本面）。拼接序 = 各册旧单文件起始
+# 跨度序（核心/驻留/背景派生/失效世代/预热/头像/加载承载/派生
+# 盘）；两处跨册段锚随拆分改指册内边界（IT134 disk 段尾锚改指
+# Prefetch 册内下一类型注记、thumb 段改尾册直读至面尾），判据
+# 不变、逐处留账于各检查注记。
 MDECALL=$(mktemp /tmp/moment_mediadecode_family.XXXXXX)
-cat MomentMediaPin.swift MomentMediaBg.swift MomentMediaGeneration.swift MomentMediaPrefetch.swift MomentMediaDecode.swift MomentMediaAvatar.swift MomentMediaThumbStore.swift MomentImageLoader.swift > "$MDECALL"
+cat MomentMediaDecode.swift MomentMediaPin.swift MomentMediaBg.swift MomentMediaGeneration.swift MomentMediaPrefetch.swift MomentMediaAvatar.swift MomentImageLoader.swift MomentMediaThumbStore.swift > "$MDECALL"
 # 桥工具族合读面（同道：六件，拼接序 = 旧单文件声明序 分发器/
 # 只读/写底座/在席编辑/写工具/设置工具；原以 BTOOLS 直读单文件
 # 的断言面统一改读本面）。
@@ -17824,10 +17824,10 @@ import sys
 # ImageLoader/prefetch 等段随拆分迁出核心文件，取材面
 # 改族合读（与 MDECALL 同序拼接），段锚与判据不变。
 mdec = "".join(open(f, encoding="utf-8").read() for f in (
-    "MomentMediaPin.swift", "MomentMediaBg.swift",
-    "MomentMediaGeneration.swift", "MomentMediaPrefetch.swift",
-    "MomentMediaDecode.swift", "MomentMediaAvatar.swift",
-    "MomentMediaThumbStore.swift", "MomentImageLoader.swift"))
+    "MomentMediaDecode.swift", "MomentMediaPin.swift",
+    "MomentMediaBg.swift", "MomentMediaGeneration.swift",
+    "MomentMediaPrefetch.swift", "MomentMediaAvatar.swift",
+    "MomentImageLoader.swift", "MomentMediaThumbStore.swift"))
 uit = open("MomentBridgeUITestCover.swift",
            encoding="utf-8").read()
 
@@ -17836,10 +17836,16 @@ def seg(s, a, b):
     j = s.find(b, i + 1) if i >= 0 else -1
     return s[i:j] if i >= 0 and j > i else ""
 
-thumb = seg(mdec, "enum MediaThumbStore",
-            "final class ImageLoader")
+# 段锚改判（第二轮媒体道）：thumb 段尾锚原指
+# ImageLoader 类声明（旧单文件相邻段），拆分后
+# ThumbStore 为合读面尾册，段改直读至面尾（段
+# 内容恰为 store 本体、判据不变）；disk 段尾锚
+# 原指核心段注记，改指 Prefetch 册内下一类型
+# 注记（diskImage 为该 extension 末位成员、段
+# 界等价）。
+thumb = mdec[mdec.find("enum MediaThumbStore"):]
 disk = seg(mdec, "static func diskImage(",
-           "/// 场景专用整表逐出")
+           "/// 预取完成计数")
 prime = seg(mdec, "static func prime(fileId:",
             "static func prefetch(fileIds:")
 pf = seg(mdec, "static func prefetch(fileIds:",
