@@ -75,3 +75,10 @@
 - 协调者收口：build 接线 5 件（106 遍 + 5 primary + 链接行；克隆遍 primary 一度被「摘自家件」误伤成空行式、已定点修复为同行式，SZ216-2 全遍恰一复核合）；verify——新设 HOMEALL 族合读面（拼接序 = 旧单文件声明序：Derive/Avatar/Scroll/主体/ListRows/Grid）、$HOMEF 取材面全量改指 190 处（PS215 已绿组入参还原不动）、计数锁 41 处 + TS95 python 遍数计数 101→106、SZ216 销 Home 豁免（4140 条目摘除）；DiagCoverage home 模块认领补 5 件；tree-sync 名单（push_small.py）补 5 件。
 - 全量 verify 红账定点改判 17 处（tree 全量三轮实跑：82 红 → 19 红 → 7 红 → 收口）：放宽锚 17 处随 37 放宽改形——函数锚 9（groupHeader/resignSearch/createAndOpen/openMemo/memoRow/activateSearch/listRowView/shownInSublist/syncHomeSize）、属性锚 5（searchFocused/gridHome/emptyRow/newCardRow/undoToast）、F30 census 锚 3（resignSearch/createAndOpen/openMemo 段界）；判据意图不变、锁值不变。
 - 验证账：合并树 Home 族 primary 真类型检 9/9 零 error（tree，build 同款参数，含首页族旧三件顺带复检）；tree 全量 verify 973 ✓、红仅产物基线 6 条（ipa/Assets.car/开屏矢量 ×2/语言包/SG49-4，本检出无构建产物、待下一组版新构建自解）——与库道收口同线。
+
+### C 道：设置族 + 桥写景族（收口 2026-12-02，集成 @ 0f87babe）
+
+- 拆分图：MomentSettings 1988 行 → 5 件——核心 777（设置原子/SettingsView/导航）+ Backup 602（BackupView）/ Weather 395（WeatherView）/ Gestures 127（GesturesView）/ Language 115（LanguageView）；MomentBridgeScenariosWrite 1988 行 → 4 件——核心 705（GC 锚）+ Delete 722 / Recycle 317 / Drag 271；纯搬移、零放宽（分道提交 1a523ca7）。
+- 协调者收口：build 接线 7 件（113 遍 + 7 primary + 链接行）；verify——BSCENALL 写族合读面扩 3 件（旧声明序）、计数锁 41 处 + TS95 遍数 106→113、i18n 普查 FILE_EXEMPT 随迁 Write 三分册、新建设族合读面 SETALL（核心/备份/天气/手势/语言，旧单文件声明序）且原直读 SETVIEWS 的断言面 84 处统一改读 SETALL（照 LIBALL 先例）、SA78-1 调用点文件名单扩设置四分册（总量恒 9）、SZ216 销 Settings/ScenariosWrite 两豁免；DiagCoverage 认领 7 件（settings 4 + bridge 3）；tree-sync 名单补 7 件。
+- 接线教训（本道实证，沉淀为收口纪律）：各遍「长行」构成并不一致——本族遍的长行以核心文件替位本族 primary 分册（如 EditorModel 族 7 遍、EditorView 族 3 遍），接线若以单一规范长行全量重写会把这 10 遍的核心输入静默摘除（类型检新遍全过、旧遍构建必红，靠 DT46-6 集合对账与逐遍集合审计拦截）。正解 = 以每遍自有长行为基只做新 token 插入/追加；primary 为长行成员时插入锚须备同族前位回退锚（Write 核心遍长行无 Write 本身、回退 Ops 位）。收口后逐遍集合审计：106 旧遍集合 = 原集合 + 新文件集，恰等。
+- 验证账：合并树类型检 17/17 零 error（7 新遍 + 长行受影响的 EditorModel/EditorView 族 10 遍复检）；tree 全量 verify 973 ✓、红仅产物基线 6 条——与 A 道收口同线。
