@@ -21,6 +21,13 @@
 
 ## 二、按主题查阅
 
+### 用户向（使用者读，说人话、无内部代号）
+
+- [`docs/user/guide.md`](./user/guide.md) — 使用说明：记笔记与块编辑、卡片与图片、搜索、双栏、单篇导出、设置项与备份迁移入口。
+- [`docs/user/data-safety.md`](./user/data-safety.md) — 数据安全：数据只存本机、无云端同步的现状、ZIP 备份保全与整包替换口径、会丢数据的操作红线。
+- [`docs/user/troubleshooting.md`](./user/troubleshooting.md) — 故障自救：救援层入口与修复启动边界、iOS 闪退处置、找开发者时要带的诊断与信息。
+- [`README.en.md`](../README.en.md) — 英文版 README：与中文版同结构、按现行事实写，中英互链。
+
 ### 阶段回顾
 
 - [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
@@ -102,6 +109,7 @@
 - `fix_diag_page_perf.md` — 日志两页打开慢根治（fix_diag_page_perf）
 - `fix_diag_pages_narrow.md` — AUD-C-02 落码：诊断页与日志视窗页纳入宽屏 720 收窄
 - `fix_diaglog_header_spacing.md` — 日志视窗页页头图标钮 + 黑卡间距同源（用户 2026-11-28 实报）
+- `fix_docs_user_pages_en_20261202.md` — 文档审计 U3/U5 落地：用户向三小页（docs/user/）+ 英文 README 新建、事实对账与入口挂载账
 - `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）
 - `fix_drag_pickup_quote_face.md` — fix_drag_pickup_quote_face — drag_pickup_statemachine 步 2 face_equals_row 定案与根治
 - `fix_drag_pickup_round2.md` — 拖拽拾起第二轮全链定因与根治（0.9.47）

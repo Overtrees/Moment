@@ -12,6 +12,10 @@
   <a href="https://github.com/Overtrees/Moment/commits/main"><img src="https://img.shields.io/github/last-commit/Overtrees/Moment" alt="Last Commit"></a>
 </p>
 
+<p align="center">
+  中文 · <a href="./README.en.md">English</a>
+</p>
+
 有时候你只是想记一句话、存一张图、贴一个链接。  
 不想先建目录，不想被一堆按钮打断，也不想为了记点东西先登录账号。  
 「此刻」就是为这种场景做的：无需选择模版，打开就写，数据归你。
@@ -161,6 +165,10 @@ bash tests/run_all_tests.sh              # 浏览器回归全量（测试分工�
 
 | 文档 | 何时读它 |
 |---|---|
+| [`使用说明`](./docs/user/guide.md) | 使用者先读：怎么写、卡片与图片、搜索、双栏、单篇导出、设置项 |
+| [`数据安全`](./docs/user/data-safety.md) | 数据存在哪、ZIP 备份怎么保全与迁移、哪些操作会丢数据 |
+| [`故障自救`](./docs/user/troubleshooting.md) | 打不开、空白、变慢时：救援面板步骤与找开发者要带什么 |
+| [`README.en.md`](./README.en.md) | English version of this page |
 | [`CONTEXT.md`](./CONTEXT.md) | 接入首读：一页看完项目现状、地址、架构地图、红线速查 |
 | [`docs/retrospect-2026-11-21-27.md`](./docs/retrospect-2026-11-21-27.md) | 查 2026-11-21→27 阶段回顾：Web/iOS 分章的改进、修复定因、机制建设与 reports 索引 |
 | [`架构设计.md`](./架构设计.md) | 查系统结构、模块分工与数据流 |
