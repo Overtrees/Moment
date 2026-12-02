@@ -77,3 +77,30 @@ gap 的结构分布（补齐的靶）：
 2. **imgzoom 无 Diag 检测路径**：守卫群由宿主单测锁逻辑，清单已登记为已知边界；如需 Diag 化须在 ImagePage 宿主侧另立小线。
 3. **load 门控探针待复跑**：新探针 A/C 靶、probe_storage_mode 等需在 tree/box 或真机环境复跑确认（本机环境限制见验证账）。
 4. **diagNote 去重口径**：JS 侧 mnNoteSeen 为本代桥内一次性（与 mnErr 同口径），同 note 跨挂载会重报一次——属预期形态，登记备查。
+
+## 七、合流与统一部署账（2026-12-02）
+
+本线合入开屏线 `feat/web-splash-rust-page`（合流时生产 c39f8129a6、开屏颜色/节奏/动效三案已闭合），合流提交 **f98a7194**（双亲 3a449d0d + 336dbac1）。
+
+### 合流对账
+
+- **冲突仅两文件**：splash.rs 与 verify_rustweb.sh。splash.rs 取开屏现行形态（锚点节奏 / phase anim / svg 本体承载 / finished 快路），诊断侧 reason 以路标回送（recv::<String> 解析 via）落入新相位形态；reason 分类集 {reduced|anim|mirror|noel} 不扩，elapsed≥1500 的背板期走完快路记 reason=anim。
+- **verify 编号统一重编**：开屏线单色锁保留 §53；诊断普查锁整节顺延 **§54**（含沿革注）；§51 timeline 字面改判为三条（reason=reduced / reason=anim / reason={via}）。两边锁一件不丢，verify 全量 **215 ✓ ALL PASS**（原 214 + §54）。
+- **manifest 补登**：头注 §53→§54；splash 行补登锚 `phase anim t={} elapsed={} delay={}`（检测路径沿用 probe_splash_replica + diag:SPLASH；WebKit 动效探针不读 Diag 故未登记为检测路径）；splash-art 行改指 splash.rs（原 splash_art.rs 已并入删除）。
+- **§8 预算（未收口 1 闭合）**：主线裁定按记行实增上调。合并构建实测 wasm **4,408,593 B**（诊断线单线 4,403,487 + 开屏后段增量 5,106），WASM_BUDGET 4,385,049 → **4,409,625**（续加 24 KiB = 3×8 KiB 先例粒度，归因注已写入脚本）；DIST_BUDGET 未动。不砍记行。
+- **index.html** 经 gen-index --apply 再生（73,318 B）、--check 逐字节一致（救援 shell 与开屏生成面同入）。
+- **负对照逐项复跑**：诊断四项对 §54 各恰红一条、恢复即绿（persist `reconcile skipped:` 改名 / `write blocked:` 改名 / recycle reclaim 行删除 / manifest 指向不存在探针）；开屏两项——fg-logo 组注入 breath 类 → §51「组上呼吸承载回潮」精确判红（伴生生成溯源红系 index 为生成物的必然连带，非锁缺陷）；dist 注入组动画 → WebKit 探针 W1 精确判红（animated 出现 `g.`）。
+
+### 全量验证
+
+- 本机：cargo check 过；`cargo test -p moment-web` **120 全过**；verify_rustweb **ALL PASS（215 ✓）**；probe_splash_anim_webkit PASS（峰值比 1.0346、上升段 16 个不同宽度）；probe_rescue ALL PASS；probe_splash_pacing 量测合规格（峰值比 1.0351、标语纵移 7.67px、dwell 1511）。
+- **tree 全量回归（机位口径 2026-12-02 改判：Simular Box 退役、统一 tree）**：合并版 run_all_tests **49 PASS / 19 FAIL**，基线版（3a449d0d）同跑 **49 PASS / 19 FAIL**，`diff` 判 **FAIL 集逐项 identical**——19 项均为 tree 环境系统性红（字体/滚动条几何、时序），无一本批回归。cargo moment-storage `avatar_tests::bomb_package_imports_via_staging` 两边同红（23 passed / 1 failed），同为环境项。tree 布置账：根盘满 → 工作区迁 /data/home/work；补装 wasm-bindgen-cli 0.2.130、Playwright WebKit + 系统库（gstreamer 系）后 WebKit 可启动。
+- **诊断探针 tree 复跑（未收口 3 闭合）**：对合并 dist A ✓（深链未命中记行）、B ✓（实测 Diag 全相位序 + `phase timeline reason=anim` + `phase anim elapsed=682 delay=-182`）；对基线 dist A/B 如设计 ✗（新记行不存在）、C 靶在基线 dist 上同点超时（设置页语言行 locator）——C 为探针/环境侧既有问题（本机与 tree 两环境同型），非合流所致，登记待探针侧修。
+- replica 本地差分属环境限（合并 dist 8 红/6 红子集漂移、误差追呼吸相位；基线同环境 1 红），tree run_all 内 replica 两边同红已含于差分集。
+
+### 部署账
+
+- 构建：合并版 build.sh 生产口径（MOMENT_SQLITE=1），wasm 4,408,593 B；归档戳 **72198bc572**（releases/72198bc572）。
+- staging 自线上 index 单进程注入 __APP_CONFIG__（双 key 长度 32/16、指纹 63f146dc/c0716145 与登记值吻合，注入块与线上逐字节一致），staging 用后 shred。
+- 部署：deploy_api → https://65c1b7e4.canopies-moment.pages.dev（production）；verify_live 主域 canopies-moment.pages.dev 与部署子域双 **LIVE == ARCHIVE**（sw VERSION 与 wasm md5 均 72198bc572…）。
+- **部署后 Diag 抽查**（tree Chromium 冷启线上）：Diag 29 行可读，含 `phase timeline t=1905 reason=anim`、`phase anim elapsed=892 delay=-392`、`phase pace anchor=393 dwell=1512`、`deep link open=diagcov-bogus-404 -> miss (not found or recycled)`——新记行线上实证可读。
