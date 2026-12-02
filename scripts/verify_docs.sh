@@ -9,7 +9,9 @@
 # docs/reports/impl_gate_port_i18n.md 的 docs 门禁节）：
 #  D1 MD 链接完整性（硬）：语料内相对链接的目标文件
 #     必须存在；带 #锚点的链接，锚点须命中目标 MD 的
-#     标题（GitHub slug 口径）。方案示例占位（无 / 且
+#     标题（GitHub slug 口径）。存在性判定前剥离 ? 查询
+#     参数与 # 片段（查询参数非文件名，见 D1 实现注）。
+#     方案示例占位（无 / 且
 #     无 . 的裸词、含 … 的省略式）与外部 scheme 不查。
 #  D2 反引号引用（硬，僵尸键的文档版）：`裸名.md` 须
 #     在全仓文档语料（除 node_modules）有同名文件；
@@ -42,8 +44,9 @@
 #     正文见 DEVELOPMENT.md 第七章）：元信息分两形态——
 #     治理/开发者向文档首个 H2 之前须有头置元信息块
 #     （状态【…】+ 适用端【…】）；用户向五份（README
-#     双版 + docs/user 三小页）不得有头置块，文末须有
-#     尾置状态行（状态/最近核对/事实源三项）；
+#     双版 + docs/user 三小页）不得有头置块、全文不得
+#     有状态行（形态二无状态行，规范 7.1 再改判
+#     2026-12-02：状态只活在 DOCS 索引与治理文档）；
 #     现行层（DEVELOPMENT 第六章条目 H4 锁内保留除外）
 #     不得有 H4 以下标题；现行层中状态为现行的长文
 #     （>200 行）须含「本文目录」（DOCS/CHANGELOG 按
@@ -140,6 +143,10 @@ for p, t in texts.items():
         if "…" in tgt:
             continue
         raw_path, _, frag = tgt.partition("#")
+        # 查询参数（如截图缓存击穿 ?v=YYYYMMDD）不是文件
+        # 名的一部分，存在性判定前剥离（2026-12-02 根治，
+        # 此前整体当文件名判出 10 处假红）。
+        raw_path = raw_path.partition("?")[0]
         path = urllib.parse.unquote(raw_path)
         if not path:
             continue
@@ -310,9 +317,9 @@ CUR_LAYER = [
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
-# 用户向五份走形态二（尾置一行，规范 7.1 改判 2026-12-02）：
-# 全文不得有头置元信息块，文末 12 行内须有状态行（状态 /
-# 最近核对 / 事实源三项，中英同构各一份式）。
+# 用户向五份走形态二（无状态行，规范 7.1 再改判
+# 2026-12-02）：全文不得有头置元信息块、不得有状态行
+# （中英式样任一位置命中即红）。
 USER_FACING = {
     "README.md", "README.en.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
@@ -324,10 +331,9 @@ FOOT_CN = re.compile(
 FOOT_EN = re.compile(
     r"Document status\*\*: (Current|Evidence|Archived) · "
     r"Last checked \d{4}-\d{2}-\d{2} · Source of truth:")
-FOOT_STAT = {"Current": "现行", "Evidence": "证据",
-             "Archived": "归档"}
 struct_bad = []
 n_meta = 0
+n_nostat = 0
 for rel in CUR_LAYER:
     p = ROOT / rel
     if not p.exists():
@@ -337,18 +343,21 @@ for rel in CUR_LAYER:
     lines = t.splitlines()
     stat_val = None
     if rel in USER_FACING:
+        u_bad = False
         if "文档元信息" in t:
             struct_bad.append(
-                f"{rel}（用户向文档残留头置元信息块，应尾置一行）")
-        tail = "\n".join(lines[-12:])
-        mfoot = FOOT_CN.search(tail) or FOOT_EN.search(tail)
-        if mfoot:
-            n_meta += 1
-            stat_val = FOOT_STAT.get(
-                mfoot.group(1), mfoot.group(1))
-        else:
+                f"{rel}（用户向文档残留头置元信息块，"
+                f"形态二应无状态行）")
+            u_bad = True
+        if FOOT_CN.search(t) or FOOT_EN.search(t) \
+                or "文档状态" in t or "Document status" in t:
             struct_bad.append(
-                f"{rel}（用户向文末状态行缺失或不全）")
+                f"{rel}（用户向文档残留状态行，"
+                f"形态二应无状态行）")
+            u_bad = True
+        if not u_bad:
+            n_nostat += 1
+            stat_val = "现行"
     else:
         # 头置元信息块须在首个 H2 之前（门面 README 的 HTML
         # 头较长，不按固定行数窗口判）
@@ -387,8 +396,9 @@ if struct_bad:
         print(f"✗ 文档结构：…另有 {len(struct_bad) - 40} 项")
     fail = True
 else:
-    print(f"✓ 文档结构：现行层 {n_meta} 份元信息齐全（头置/"
-          f"尾置两形态）、标题层级合规、长文目录齐全；"
+    print(f"✓ 文档结构：现行层 {n_meta} 份头置元信息齐全、"
+          f"用户向 {n_nostat} 份无状态行合规、"
+          f"标题层级合规、长文目录齐全；"
           f"证据/归档层 {n_evi_ok}/{n_evi} "
           f"份状态标注齐全")
 

@@ -5,7 +5,7 @@
 > 事实源：UI/UX 呈现口径以本文为准；更新触发：任一呈现定案新立或改判时。
 
 
-> **文档导航**：[README 文档索引](./README.md#文档索引) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
+> **文档导航**：[文档总索引](./docs/DOCS.md) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
 
 **本文目录**：
 
