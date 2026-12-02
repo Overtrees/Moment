@@ -5572,7 +5572,7 @@ for s in 'UITEST run begin' 'UITEST step' \
          'UITEST assert fail' 'UITEST fixture create' \
          'UITEST fixture cleanup' 'UITEST hygiene' \
          'UITEST restore failed' 'UITEST run end'; do
-  grep -q "$s" "$UITEST" || diagok=0
+  grep -q "$s" "$UITESTALL" || diagok=0
 done
 if [ "$diagok" = 1 ]; then
   ok "B25-8 UITEST 打点模板齐全"
@@ -6154,7 +6154,7 @@ fi
 if has 'resumePendingRuns(' "$BRIDGE" \
    && has 'via: "boot")' "$BRIDGE" \
    && has 'noteModeFlippedToNormal' "$BOPS" \
-   && has 'tryClaimExternalRun' "$UITEST" \
+   && has 'tryClaimExternalRun' "$UITESTALL" \
    && has 'SCENARIO run begin' "$BSCENALL" \
    && has 'SCENARIO step' "$BSCENALL" \
    && has 'SCENARIO suspend' "$BSCENALL" \
@@ -10829,14 +10829,16 @@ fi
 # 明）：桥探针 statusbar_band 作为量测仪
 # 器只读引用该常数回采样口径决议，不构成
 # 第二定义，故引用文件集 = 引擎 + 探针文
-# 件恰二；相对明度函数 func luminance(
+# 件恰二（探针件随 UITestImage 第二轮拆分
+# 迁 MomentBridgeUITestProbes.swift，文件集
+# 改判随迁、判据不变）；相对明度函数 func luminance(
 # 全仓恰一。
 if [ "$(grep -c 'luminanceThreshold: CGFloat = 0.45' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'debounce: TimeInterval = 0.048' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'minDwell: TimeInterval = 0.120' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'fade: TimeInterval = 0.160' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -v '^[[:space:]]*//' MomentStatusBarEngine.swift | grep -c 'pixelReadyTimeout: TimeInterval = 1.0')" = 1 ] \
-   && [ "$(grep -l 'luminanceThreshold' ./*.swift | tr '\n' ' ')" = "./MomentBridgeUITestImage.swift ./MomentStatusBarEngine.swift " ] \
+   && [ "$(grep -l 'luminanceThreshold' ./*.swift | tr '\n' ' ')" = "./MomentBridgeUITestProbes.swift ./MomentStatusBarEngine.swift " ] \
    && [ "$(for f in ./*.swift; do cat "$f"; done | grep -c 'func luminance(')" = 1 ]; then
   ok "SB-13 参数单源（五常数引擎各恰一 + 阈值名/明度函数全仓单点）"
 else
@@ -14752,7 +14754,7 @@ fi
 # 随 ImgTextBlockView 迁 MomentBlockViews
 # .swift，普查源扩为 $SRC+$BVIEWS 拼接，
 # 计数期望不变。）
-SF84BOUT=$(python3 - "$SRC" "$UITEST" "$BVIEWS" "$IMGV" <<'PYEOF'
+SF84BOUT=$(python3 - "$SRC" "$UITESTALL" "$BVIEWS" "$IMGV" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
@@ -15083,7 +15085,7 @@ fi
 # （手势 + 驱动面同体）、容器 tap、菜单 scrim、
 # Esc、完成胶囊、删除收口、编辑行禁拖；注册面
 # 回读键 + EDT-66 双场景 + Web CSS 同式规则。
-CE86BOUT=$(python3 - "$SRC" "$UITEST" "$EVIEWALL" "$EMODELALL" <<'PYEOF'
+CE86BOUT=$(python3 - "$SRC" "$UITESTALL" "$EVIEWALL" "$EMODELALL" <<'PYEOF'
 import sys, os
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
