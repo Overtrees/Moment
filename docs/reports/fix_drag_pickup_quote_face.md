@@ -1,5 +1,8 @@
 # fix_drag_pickup_quote_face — drag_pickup_statemachine 步 2 face_equals_row 定案与根治
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 ## 一、实跑证据（0.9.64 真机桥自办）
 
 场景 `drag_pickup_statemachine` 步 2（pickup quote）两遍逐字同值失败

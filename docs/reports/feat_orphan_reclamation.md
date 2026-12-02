@@ -1,5 +1,8 @@
 # 孤儿数据彻底回收治理（feat_orphan_reclamation，[206]，0.9.98 第六件）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 用户 2026-12-01 指示：孤儿附件/笔记/图片等在彻底删除后也要清除，不许堆积成垃圾堆。本线四门全过：普查成表 → 回收单点根治落码 → verify [206] + 可执行验证 → 只落码与本报告、不出包，乘 0.9.98 组版（合流序 [201]→[202]→[203]→[204]→[205]→[206]）。分支 `feat/orphan-reclamation`，基点 main `97b390fd`（0.9.97）。
 
 既有地基（0.9.81 已落、本线复用不重造）：core 普查单点 `attachment_refs_in_memo_json`、storage `remove_memo` 同事务回收子程 `reclaim_orphans_tx`、FFI 统计行、Swift 漏斗 `removeMemoWithReclaim`、桥景 `attachment_gc_roundtrip`、verify [150] OG150 锁。

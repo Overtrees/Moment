@@ -1,5 +1,8 @@
 # MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 线索：impl_conversion_e3.md 附带发现——`mdKind` 文本变更时清 `mdBlocks` 却不复位 `mdCacheDone`，其后 `mdBlocks` 可能返回空树（E3 记：机制 proven / 运行可达性 inferred，请主线转预览批次定性）。
 - 本批结论：**可达性 proven（代码级全链坐实）**，已按失效单点收口根治。未提交、未 bump，随下一组版。
 

@@ -1,5 +1,8 @@
 # 首页头像/搜索胶囊「偶尔不见」根治（fix_home_header_vanish）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 用户真机实报（0.9.58，2026-11-27 19:35）：首页头像、搜索胶囊仍会偶尔消失。
 沿革：0.9.58 的 fix_home_regressions_0957 以 HomeScrollProbe（KVO 直读
 contentOffset + adjustedContentInset）替换基线捕获制并宣称根治 S2/S3。

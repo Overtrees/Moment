@@ -1,5 +1,8 @@
 # 第 6 步三版同红纠正线：封面登记真机路径取证（fix_cover_register_forensics）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 分支 `fix/cover-register-forensics`（自 main b6ef782a），乘 0.9.101 / build 128。
 - 起点缺陷：`media_content_convergence` 第 6 步 `cover follows new-fid update` 在 0.9.99、0.9.100 真机两轮同签名红（第 1–5 步全过）：关编辑器后 8s 窗内封面只有 `cover:att-uitest-ga` 登记（×2，另有一篇用户备忘封面登记），`cover:att-uitest-gd` 从未 register、`cover_newfid_yellow` 实读 none；清理段却有 `unregister instance=cover:att-uitest-gd`（无先行 register）。
 - [210] 的 R1（rowSyncSignature 补封面源键）/R2（HomeCardRowView 自观察 + liveMemo）静态断言全过、真机此格行为零变化——本线第一性任务：解释分叉（R1/R2 在 step4→6 真实时序里跑没跑、输入为何），断点以真机 Diag 实证后才落根治码。

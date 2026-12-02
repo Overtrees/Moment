@@ -1,5 +1,8 @@
 # 全面审计分报告 D 片：媒体与图片页（只读审计）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 时点：2026-11-27；仓库 HEAD `b682d02`（与任务基线一致）。
 - 范围：图片页全口径、gallery（删/排序/首项封面联动）、视频（插入/播放器宿主）、SVG 解码（MomentSvgRaster.swift）、附件行分流、可开范围边界、图片名来源链。代码面：`rust/apps/ios/app/MomentApp.swift`、`MomentSvgRaster.swift`、`MomentEditorTransition.swift`、crates/ffi+storage 附件名面；Web 对照：`rust/apps/web/styles/panels.css`、`base.css`、`src/blocks.rs`、`src/main.rs`。
 - 基线：plan_selftest_coverage.md §4.6（IMG-01…08）、audit_detail_image_page.md、audit_home_other_deep.md §3、design_lightbox_rootcolor.md（灯箱已退役、仅作背景链参考，本片不重复审 Web 灯箱）；裁定准绳：AGENTS.md / MEMORY.md（12 字截断+单行、缩放只手动、查名序=清单优先节点兜底、可用区公式对齐 Web 审计裁定④）。

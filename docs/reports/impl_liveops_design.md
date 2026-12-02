@@ -1,5 +1,8 @@
 # 实况按功能样式设计（impl_liveops_design）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 用户 2026-11-28 拍板：实况（Live Activity）按功能做针对性样式设计并落码；
 用户实报症状：灵动岛长按展开是一条长黑条。本批只动呈现与步名接线，
 引擎（MomentLiveOps.swift）与属性契约（MomentLiveOpsAttributes.swift）

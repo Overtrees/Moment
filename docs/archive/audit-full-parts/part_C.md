@@ -1,5 +1,8 @@
 # 分片 C 审计：块渲染与 Markdown
 
+> 状态：归档层历史记录——本文只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 覆盖声明：本分片完整通读原版 `src/editor/editor.render.js`（508 行）、`src/editor/md-blocks.js`（155 行）、`src/editor/editor.md.js`（412 行）、`src/app/markdown-bridge.js`（25 行）、`src/utils/preview.js`（72 行）全文；Rust 侧完整通读 `rust/apps/web/src/blocks.rs`（3622 行）、core 相关模块 `model.rs`、`inline_html.rs`、`mathml.rs`（门控/切分部分及模块规格头，其余为 TeX 解析器实现细节）、`lib.rs`，并抽查 `editor.rs` 的编辑态块分发、`list.rs` 的 `strip_markdown`/`summarize` 移植、`icons.rs` 的 Callout 图标、`styles/editor.css` 的块级样式段。只审计，未改任何源码、未构建、未部署。行号以审计时工作区文件为准。
 
 说明：原版的块渲染有两条路径——`renderDocToEditorHTML`（editor.render.js，文档模型 → 编辑区 HTML）与 md 预览路径（md-blocks.js + editor.md.js 的 marked 管线，paragraph 的 children[0].text 存 md 源码、渲染态与源码态切换）。Rust 对应为 `blocks.rs` 的 `BlockView`（只读/非文本块）+ `MdPreview`/`md_classify`/`parse_md_document`（md 源段落）+ `editor.rs` 的编辑态分发。下文逐项注明所比路径。

@@ -12,6 +12,11 @@
   <a href="https://github.com/Overtrees/Moment/commits/main"><img src="https://img.shields.io/github/last-commit/Overtrees/Moment" alt="Last Commit"></a>
 </p>
 
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> 定位：项目门面（用户向）：这是什么、先看哪几页、功能与双端差异总览。
+> 事实源：门面事实以现行版本与 CONTEXT 为准，本文只作总览；更新触发：功能面、现行版本或入口链接变化时。
+
+
 <p align="center">
   中文 · <a href="./README.en.md">English</a>
 </p>

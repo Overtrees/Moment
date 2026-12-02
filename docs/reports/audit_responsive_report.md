@@ -1,5 +1,8 @@
 # 多端/多场景 UIUX 自适应审计（Rust Web vs 原版）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 方法：四份文档通读（docs/mynote-visual-language.md、docs/engineering-notes.md、README.md、CHANGELOG.md）+ 原版 src/styles/*.css 全部 @media/@supports 与场景 JS（matchMedia/visualViewport/standalone）通读 + Rust styles/*.css 与 src/*.rs 对照 + 无头多视口双边实测（探针 probe_responsive*.mjs，视口 360×740 / 393×852 / 852×393 / 768×1024 / 1024×768 / 1280×800 / 1920×1080，外加 800×500 矮横屏专项、深色+减少动态模拟）。Rust 侧服务为开测时刻的 dist（wasm md5 0d45051f59f9，QQ 封面修复版；主线在并行改 editor.rs，本报告度量以该 dist 为准）。全程只读，未改应用代码。
 
 ## 结论计数

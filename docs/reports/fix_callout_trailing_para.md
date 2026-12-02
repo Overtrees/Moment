@@ -1,5 +1,8 @@
 # 原生 callout 尾随空段与 Web 全等微批
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 出处：impl_web_block_compat.md 语义对照表唯一残留差异——斜杠/菜单转 callout 后 Web 补尾随空段，原生 E3 的 M-03 只覆盖 todo 路径、callout 顶层路径不补（设计允许差异二）。本批把 E3 已落的同一助手 `ensureTrailingEmptyPara` 扩到 callout 顶层转换路径，不新造第二套。
 - 纪律：不提交、不 bump，随 0.9.58 组版。落码文件：rust/apps/ios/app/MomentApp.swift（转换领地三处）、rust/apps/ios/app/verify_ios.sh（[25] 组 B25-E3-5 改判 + 新增 B25-E3-6）。
 

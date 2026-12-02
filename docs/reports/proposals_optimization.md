@@ -1,5 +1,8 @@
 # Mynote 优化方案提案（UIUX + 开发者）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 性质：提案文档，只评估不落码。每条提案落到本仓真实证据（文件/行号/实测数），成本量级为粗估（小 ≈ 1 天内，中 ≈ 数天，大 ≈ 周级）。
 - 范围：Rust Web 现行形态（列表/编辑/设置/备份四页、玻璃胶囊语言、动效令牌体系）。原生线不在本提案内。
 - **不再重复的已完成/已立项项**（查证后跳过）：Wiki 双链与反链缓存版（`editor.rs` backlinks_cached、`wiki.rs` 已删无缓存全量版）、Service Worker 离线（dist/sw.js 按 wasm md5 打戳）、KaTeX 纯 Rust MathML、标题 TitleController 重构与组字振荡修复（并行线进行中）、块拖拽长按拾起（已上线）、深色胶囊代际重挂载、页面进/出场动画、备份 BackupProvider 接口缝（`backup.rs:53`，CloudKitProvider 仅类型位）、编辑器冷开预热（warmup.rs）、方向键跨块移动（已落地）；待办/引用回车延续已在 `audit_tuning_report.md` 评估完毕、待用户裁定，不重提。

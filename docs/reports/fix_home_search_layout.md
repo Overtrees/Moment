@@ -1,5 +1,8 @@
 # 首页两线根治：搜索胶囊状态同源派生 + 内容布局对齐（2026-11-27）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 状态：**落码完成、未提交、未 bump**（随后续组版，主线定）。基线 HEAD 9d9dd9f（0.9.55）。
 > 领地：`ListView` / 首页段 + `AvatarView` / `CompactTitle`（首页同族组件）+ `T` 令牌一枚 + verify [30]。
 > 与在途批次零交叠：动工前核 git diff——U1 在途 hunk 在 BlockTextView/EditorView/桥文件、完成胶囊批在 EditorHeaderView/GlassCard 与 verify [29]；本批 hunk 全在 14816 行后（AvatarView 起）与 verify 尾部 [30]，逐 hunk 比对无重叠、未回退他人改动。

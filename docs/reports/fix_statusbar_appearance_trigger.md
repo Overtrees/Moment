@@ -1,5 +1,8 @@
 # 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 日期：2026-11-28。分支 `fix/statusbar-native-adaptation`，在本体 `e3c1d06`（impl_statusbar_native_adaptation）之上追加一笔补遗提交；本体结论与架构不动，本报告为补遗的独立小报告（本体报告不回改）。
 
 ## §补案来源

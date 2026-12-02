@@ -1,5 +1,8 @@
 # 新建过渡闪根治（fix_create_transition_flicker）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 实报：2026-12-01 16:58，用户在 0.9.97 真机点新建笔记进入编辑页的过渡期间，首页列表卡片闪。明令全面排查根治、红线依旧。
 - 分支：`fix/create-transition-flicker`（基点 main `97b390fd`），与天气区级线（`fix/native-weather-district` @ `449c73f2`、锁 [201]）同乘 0.9.98 组版；本线锁组 [202]。只落码 + 报告，不出包。
 - 改动面：MomentEditorTransition.swift（在飞发布）、MomentHome.swift（NavState 接线 + 两派生点冻结 + 对账点驻留驱动）、MomentMediaDecode.swift（首页封面驻留单点 + 收编双池）、MomentDiagCoverage.swift（DC181 锚登记）、MomentBridgeScenarios.swift（create_transition 场景扩步）、verify_ios.sh（新组 [202]）。

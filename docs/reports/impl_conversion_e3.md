@@ -1,5 +1,8 @@
 # E3 转换语义单点化批 · 落码报告
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 时点：2026-11-27。基线 HEAD 6ce6cd8（0.9.57 组版提交落定后），工作树多批并行落码中开工：动工前 `git diff` 全量快照（/tmp 留存口径：11 文件在途），逐 hunk 避让；完工复验 = 开工快照全部「+」行在现行文件中零丢失（11/11 文件、合计 628 行新增行全存活）。
 - 依据：audit_editor_deep.md 域二（F-03…F-07、M-03/M-04/M-05、m-02）与转换矩阵全表；Web 真源 rust/apps/web/src/editor/ops.rs（op_convert/apply_type）+ model.rs（clear_type_fields/list_start/set_list_start/shift_list_start/strip_md_prefixes）。
 - 纪律：不提交、不 bump，随下一组版。落码文件：rust/apps/ios/app/MomentApp.swift（转换领地）、rust/apps/ios/app/verify_ios.sh（[25] 组尾 B25-E3-1..5）。

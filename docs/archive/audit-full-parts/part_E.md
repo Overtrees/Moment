@@ -1,5 +1,8 @@
 # 分片 E 审计：菜单、对话框、toast、导出与编辑页入口
 
+> 状态：归档层历史记录——本文只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 ## 覆盖声明
 
 - 原版必读文件已完整通读：`src/app/runtime.js`（223 行，全文）、`src/app/editor/export.js`（521 行，全文）、`src/components/BgSheet.js`（48 行，全文）、`src/styles/panels.css`（182 行，全文）、`src/app/editor.js`（3339 行）中菜单/弹层部分（菜单状态机 186–295 行、附件/导出回调 1304–1416 行、顶栏与全部浮层渲染 2455–3339 行，含返回 fab、标题坞、头像、更多菜单、导出面板、BgSheet/ImageTextSheet/lightbox 挂载点；结构渲染/编辑行为略读）。

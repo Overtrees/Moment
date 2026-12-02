@@ -1,5 +1,8 @@
 # CI 红定因与根治（0.9.69 推送后）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 ## 一、现象与取证约束
 
 - e420a91（0.9.69 收口）推送 main 后，用户报 CI 红。触发 CI 的工作流为 `.github/workflows/moment-rust-web.yml`（push main 且路径命中 rust/** 等），五步：cargo test → cargo install wasm-bindgen-cli 0.2.130 --locked → `rust/apps/web/build.sh` → `scripts/verify_rustweb.sh` → `scripts/verify_docs.sh`。

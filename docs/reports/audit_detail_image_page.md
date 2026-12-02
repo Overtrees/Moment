@@ -1,5 +1,8 @@
 # 数值级对齐排查 · 图片页（灯箱页，原生 iOS vs Rust Web）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 2026-11-26 用户下达（全面排查续线）。方法：读 Web 真值（`main.rs` ImagePage + PageHead、`panels.css` .img-page 三规则、`base.css` .page-title.compact、`blocks.rs` att_name_in_manifest）与原生 ImagePageView / ChromeView / 三处接入点逐项对照。口径同前：等价是底线、原生更优才用原生形态。
 
 ## Web 真值

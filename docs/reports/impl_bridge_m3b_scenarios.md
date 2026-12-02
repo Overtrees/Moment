@@ -1,5 +1,8 @@
 # 桥 M3b 写景四景落码注册（impl）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 起点实证：桥自办在 0.9.63 上实测 `scenarios_list` 只有 M3a 四景
 > （drag_trace_review / weather_settings_flow / ops_convergence /
 > language_roundtrip），M3b 四景在注册表与分发开关中均不存在——本体

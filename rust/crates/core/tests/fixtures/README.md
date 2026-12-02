@@ -1,5 +1,10 @@
 # 测试夹具说明
 
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> 定位：迁移通道回归语料（测试夹具）的来源与脱敏口径。
+> 事实源：夹具来源与脱敏口径以本文为准；更新触发：夹具增删或脱敏口径变化时。
+
+
 ## sample_memos.json / sample_flutter_memos.json / sample_manifest.json
 
 迁移通道的回归语料（T-3，见仓库根 `refactor_remove_compat.md` §3.3）。

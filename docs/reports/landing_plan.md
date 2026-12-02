@@ -1,5 +1,8 @@
 # Mynote 总落码清单（六线审计汇总）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-22
 - 材料：`audit_editor_full.md`（+`audit_parts/part_A–E.md`）、`audit_title_input.md`、`audit_markdown_slash.md`、`audit_wide_editor.md`、`audit_wide_list.md`、`proposals_optimization.md`。
 - 编号约定：无前缀 = 编辑页审计（A/B/C/D/E 片）；`MD-` = audit_markdown_slash 的 §5 编号（C1–C10/P1–P2/E1–E2）与 §2 的 S 编号；`WE-` = audit_wide_editor；`WL-` = audit_wide_list；`T-` = audit_title_input 异常编号；`P-` = proposals（U/D 编号）。同项跨报告重复的已合并归口，归口处标注全部来源编号。

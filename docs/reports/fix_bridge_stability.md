@@ -1,5 +1,8 @@
 # 桥稳定性全面根治：偶发连不上定因与全链修复（2026-11-27）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 状态：**中继已部署生效 + 连接器已生效；App 侧落码未提交、未 bump**（随 0.9.57）。基线 HEAD fdb1a67（0.9.56）。
 > 领地：`MomentBridgeTransport.swift`（整体重写记账方式）/ `MomentBridge.swift`（协调器稳定性段）/ `bridge/relay/worker.js`（BridgeRoom 连接管理段）/ 连接器 `bin/client.py` + `CONNECTOR.md` / verify [16] 新增 B16-18、B16-19。
 > 在途纪律：动工前快照全树 diff（1932 行），完工以逐行多重集口径复验——在途各批（布防/圆角/回归三线/U4a/天气）的改动行零丢失；worker.js 与 verify_ios.sh 仅在本人段内增改（两处 diff hunk 合并报警经逐行复核为假象）。

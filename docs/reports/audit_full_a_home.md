@@ -1,5 +1,8 @@
 # 全面审计 A 片：首页与列表（只读审计，2026-11-27）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 基线：HEAD `b682d02`（0.9.61 组版后）。工作树有他线在途改动（状态栏采样线：MomentApp.swift / MomentEditorTransition.swift / build-app2.sh / verify_ios.sh 已改 + MomentStatusBar*.swift 未跟踪），本片涉及其 hunk 一律按 HEAD 已提交形态与现行文件并读、单独注明；状态栏面按任务排除不审。
 > 范围：原生首页/列表面——时间流与日期分组、卡片形态、封面派生、搜索（FTS 命中集）、头像功能、横屏网格、双栏（首页网格列 / 编辑双栏仅交叉引用）、列表滚动与冷启呈现。
 > 真源：Web 源码（`rust/apps/web/src/list.rs`、`main.rs`、`styles/base.css`、`editor.css`；`rust/crates/core`、`storage`）为第一真源，用户裁定（MEMORY.md / AGENTS.md 在册条目）为最高准绳。

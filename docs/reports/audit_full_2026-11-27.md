@@ -1,5 +1,8 @@
 # Moment 原生 App 全面审计总册（2026-11-27，只读审计）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 基线：仓库 HEAD `b682d02`（0.9.61 + Web 边角洞修复）。原生 app 在 `rust/apps/ios/app/`（Swift 共约 38.7k 行），Web 对照面在 `rust/apps/web/` 与 crates（moment-core/storage/ffi）。
 - 方法：五片并行源码 + 文档实证审计（A 首页与列表 / B 编辑页 / C 设置族与系统页 / D 媒体与图片页 / E 平台与模块层），逐项「现状 vs 应然（Web 行为或用户裁定）」对照、证据到文件:行号、分级 proven/inferred/unknown。未跑构建、未动 git；运行时才能定的项一律标 unknown 并注取证法，未写成行为结论。
 - 分册：[A 首页](audit_full_a_home.md) / [B 编辑页（含 SL 斜杠逐项组）](audit_full_b_editor.md) / [C 设置族](audit_full_c_settings.md) / [D 媒体](audit_full_d_media.md) / [E 平台](audit_full_e_platform.md)。

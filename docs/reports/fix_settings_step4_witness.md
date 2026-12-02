@@ -1,5 +1,8 @@
 # 设置步 4 见证红四轮裁定：产线迁模型层（fix_settings_step4_witness）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 0.9.82 装机复跑 `settings_surface_roundtrip`（runId
 147226f6-7b55）：步 1–3 全过，步 4 仅
 `return_diag_witness` 红（expected `SET route

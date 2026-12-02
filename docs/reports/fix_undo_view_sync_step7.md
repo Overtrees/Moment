@@ -1,5 +1,8 @@
 # 撤销面三项收口（fix_undo_view_sync_step7）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 基线 main `96e1b47`（0.9.76）；分支 `fix/undo-view-sync-step7`（worktree `~/workspace/Moment-undofix2`）。承前批 `fix_undo_redo_apply.md`（0.9.76 出包）：桥景 undo_redo_roundtrip steps 1–6 真机全过，唯 step 7 红；且用户 2026-11-29 21:58–21:59 真机实报三指滑动撤销/重做仍没生效（症 ① 在 EngineUndoManager 转发修法下不成立）。本批三项同属撤销面、统一收口：
 
 - **A. step 7 视图同步步真机红** —— 场景量法缺陷（应用本体无此病，见一）。

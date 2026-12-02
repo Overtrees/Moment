@@ -1,5 +1,8 @@
 # UI 自检驱动 U0 地基落码报告（桥导航通道 + 在席 EditorModel 注册表）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 状态：**落码完成、未提交、未 bump**（随后续组版，主线定）。基线 HEAD ec4105c（0.9.54）。
 > 规格：`plan_ui_selftest_driver.md` §7.1（U0 定义）+ `impl_bridge_m2.md` §7.1（接线待办）+ `plan_app_mcp_bridge.md` §5.3（editor_open/get_state/focus_block/save_now 规格与 memo_busy 错误表）。
 > 本批只做地基：无 uitest 工具、无场景、不动清单。

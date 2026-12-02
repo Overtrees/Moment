@@ -1,5 +1,8 @@
 # 组版报告 0.9.77（build 104）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 2026-11-29 组版。基线 = 0.9.76 收口尖 `96e1b47`，worktree Moment-release-0977 / 分支 release/0.9.77。本版内容单一：**上帝文件拆分续批 B15/B16/B17 三批 rebase 合流**（B15 首页冻结区 → MomentHome.swift、B16 图像视图族 → MomentImageViews.swift、B17 Color(hex:) 收编 MomentTokens 单源），拆分链至此收官。**本版无任何功能行为变更**：两批纯搬移（段文本以新基线为准逐值恒等）、一批解析单源收编（双支逐值等价、9 消费点一字未动）。合流对账全账见 refactor_split_merge_0977.md 与 plan_godfile_split.md 四之二十。
 
 **Web 不动**：本版无 Web 生产代码改动，不重部署，生产戳仍 `484a669af1`。

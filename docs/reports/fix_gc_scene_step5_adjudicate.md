@@ -1,5 +1,8 @@
 # fix_gc_scene_step5_adjudicate — attachment_gc_roundtrip 步 5 裁定与注册表残留根治
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-30。分支 `fix/gc-scene-step5`（worktree `~/workspace/Moment-gc-step5`），基线 main `5bda6c6`（0.9.83）。未推送、未出包，随下一组版。
 - 本报告含：装机实证复核、读面对账、裁定账（证据分级）、根治落码、verify 沿革与负对照、装机复跑判读格。
 

@@ -1,5 +1,8 @@
 # 上帝文件拆分 B15 落地记录（refactor_home_split）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 分支 `refactor/godfile-split-b15`，基线 main `418daec`（0.9.75 收口）。
 对象：段 30–36 首页冻结区整段迁出至新文件 `MomentHome.swift`，
 纯搬移、零行为变更。总图与批序见 `docs/reports/plan_godfile_split.md`

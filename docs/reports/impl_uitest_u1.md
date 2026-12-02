@@ -1,5 +1,8 @@
 # U1 落码报告：UI 自检驱动核 + S1 场景 + B-4 落点映射 + 在席四工具入册 + 在席守卫补齐
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 基线 HEAD 9d9dd9f（0.9.55）。本批只落码，**未提交、未 bump**。规格源：plan_ui_selftest_driver.md（U1 段 + §7.3）、plan_title_tap_caret.md（B-4）、impl_uitest_u0.md（地基接口）。
 
 ## 1. 驱动核（新文件 MomentBridgeUITest.swift）

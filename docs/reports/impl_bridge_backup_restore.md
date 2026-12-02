@@ -1,5 +1,8 @@
 # 桥快照恢复工具 backup_restore_snapshot 落地（impl）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 补完 M3b 第四景 snapshot_restore_drill 的前置缺口（留账出处：
 > impl_bridge_m3b_scenarios.md §3——该文件 §3 在落盘时被截断、
 > 正文只剩首条，缺口定义实际以 plan_bridge_m3.md §2.2/§6.3 与

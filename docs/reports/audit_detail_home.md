@@ -1,5 +1,8 @@
 # 数值级对齐排查 · 线 3：首页（列表态 + 宽屏网格态）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 只读审计（2026-11-26）。Web 真值出处：`rust/apps/web/styles/{tokens,base,editor}.css`、`rust/apps/web/src/{main,list}.rs`；原生出处：`rust/apps/ios/app/MomentApp.swift`（下称 Swift，行号为审计时点）。分类口径：缺陷待修 / 系统等价更优 / 已定案偏离（注明出处）。
 
 令牌基准（tokens.css）：radius-32=32、radius-26=26、radius-28=28、radius-20=20、radius-999=999；字号 1rem=16px。

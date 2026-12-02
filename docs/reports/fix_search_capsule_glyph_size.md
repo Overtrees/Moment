@@ -1,5 +1,8 @@
 # 搜索胶囊文本与图标视觉大小不一致 根治（fix_search_capsule_glyph_size）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 基线 main 9a0e252（0.9.78），worktree `~/workspace/Moment-capsule-size`、分支
 `fix/search-capsule-glyph-size`。用户 2026-11-30 装机 0.9.78 后实报：搜索胶囊
 「文本依旧比图标小」。前线 fix_search_capsule_align（0.9.78 已落）修的是盒

@@ -1,5 +1,8 @@
 # 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 审计时间：2026-11-21
 - 审计性质：只读审计（未改任何应用代码）。方法 = 两边源码通读 + 无头 Chromium 实证探针（Playwright，393×852，hasTouch；探针脚本 /tmp/probe_editor.mjs、/tmp/probe_editor2.mjs、/tmp/probe_editor3.mjs，可复跑）。
 - 对照源：原版 `src/app/editor.js`（handleEditorKeyDown / handleEditorInput / handleEditorPaste）、`src/app/editor/use-editor-dom.js`、`src/app/editor/use-slash.js`、`src/app/editor/use-history.js`；Rust 版 `rust/apps/web/src/editor.rs`（EDITOR_JS 桥 editor.rs:22-524、handle_bridge_msg editor.rs:2126+、op_* editor.rs:2345+）。

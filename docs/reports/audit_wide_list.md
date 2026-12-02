@@ -1,5 +1,8 @@
 # 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 方法：原版列表相关代码完整通读（src/app/memo-list.js、src/app/runtime.js 的 getSectionLabel、src/utils/time.js、src/utils/preview.js、src/components/SwipeRow.js、src/components/ImageCard.js、src/styles/base.css 宽屏块与基础块、src/styles/editor.css 的 .section-header、src/styles/tokens.css）+ Rust 侧对照（rust/apps/web/src/list.rs、src/main.rs 列表渲染段、styles/base.css、styles/editor.css、styles/tokens.css）+ 无头 Chromium 多视口双边实测量测。只审计，未改源码、未构建。
 
 量测口径与环境注记（重要）：

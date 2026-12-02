@@ -1,5 +1,8 @@
 # fix_image_edit_gate_uniform — 图片添加/更新统一门禁收口（原生 + Web）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 分支 `fix/image-edit-gate-uniform`（worktree `~/workspace/Moment-directadd`，基线 main `1bec417` / 0.9.71）。只落码 + 自检，不出包不推送，随 0.9.72。
 
 ## 一、改判沿革

@@ -1,5 +1,8 @@
 # 标题提交→库回读传播缺口根治（fix_title_commit_propagation）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 实证来源：主线走桥自办（0.9.57 真机）——S1 场景 `title_capsule_reedit` 连跑两遍（runId 91243f4c-1ebe / 742a8d8a-2b7e），同一步同一断言确定性失败、终态码 step_failed：第 3 步「set long title + resign」中 `title_committed` ✓（编辑器侧标题已提交为长标题），`notes_get_title` 回读为夹具原短标题。两遍卫生全清（pre/post libraryHash 相等、夹具已清），故障域只在标题传播。本批定性 + 根治落码完成，未提交、未 bump，随 0.9.58 组版。
 
 ## 一、定性（全链通读，proven）

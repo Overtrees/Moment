@@ -1,5 +1,8 @@
 # 审计线 B：标题胶囊输入态专项排查（第二代控制器）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 审计时间：2026-11-26。方法：代码层面逐行排查（用户明示实在测不出从代码层面查）。范围：原版归档实现、Rust Web（title_controller.rs / title.rs / editor.js 桥 / hooks/scroll.rs / styles/editor.css）、原生 iOS（MomentApp.swift TitleDock 段）。定性分三档：**proven**（代码路径确证）/ **inferred**（机制存在、是否触发取决于平台时序或设备性能）/ **已排除**（代码确证不会发生）。
 
 注：本文件覆盖同名旧报告（2026-11-22，对象为上一代 contenteditable + scroller + 弹簧几何机器，已整代退役）；旧报告结论对现行代码不再适用。

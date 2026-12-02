@@ -1,5 +1,8 @@
 # 桥腿回根读数 route=none 定因与根治（fix_settings_bridge_root_witness）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 0.9.74 装机桥验收红格二：`settings_surface_roundtrip` 步 1–3 全过，
 步 4 `bridge_returned_to_root` 红——期望 `route=""`、实际 `route=none`；
 步 5 语言腿未跑到。本批定因并从根修，基线 dd23e52。

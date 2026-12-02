@@ -1,5 +1,8 @@
 # 全面审计 E 片：平台与模块层（只读审计）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 仓库：`~/workspace/Moment`，HEAD `b682d02`（`b682d02614a8f26dadc61b42566f18f91928a958`）。
 - 范围：① 桥 MCP 工具面 ② 救援与自救 ③ Diag 覆盖全图 ④ 存储与数据完整性 ⑤ 冷启与滚动性能面 ⑥ i18n 五语全量 ⑦ Dynamic Type 真跟随全量 ⑧ 深色模式全量。代码面 = `rust/apps/ios/app/` 全部文件（状态栏采样面 `MomentStatusBar*.swift` 按任务书排除、未审）+ `rust/crates/{core,storage,ffi}` + 中继 `bridge/relay/worker.js` + 连接器 `custom.moment-bridge/bin/client.py`（仓外只读对账）。
 - 基线必读已全读：`plan_selftest_coverage.md`、`fix_dark_mode_full.md`、`fix_dynamic_type_follow.md`、`impl_bridge_m3a.md`、`impl_bridge_reconnect.md`、`audit_native_diag_rescue.md`、`impl_gate_port_i18n.md`；另回读 `impl_rescue_r1.md`、`impl_rescue_r2r3.md`、`impl_rescue_integrity.md`、`fix_ops_effective_scope.md`、`fix_bridge_presentation_trio.md`、`audit_native_launch_crashsurface.md`、`audit_sqlite_integration.md` 与 `persist.rs` 头注（Web 观察期口径）。

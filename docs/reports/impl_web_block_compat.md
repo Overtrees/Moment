@@ -1,5 +1,8 @@
 # Web 兼容原生真块型 — 落码报告（W1→W4）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-27。依据：plan_web_native_block_compat.md（设计推荐案 A）+ 用户裁定「落盘形态以原生真块型为正」。
 - 领地：rust/apps/web + moment-core 契约测试 + scripts/verify_rustweb.sh + tests。core 的 md.rs 未动；iOS 领地零接触。
 - 验证放置（用户 2026-11-27 17:29 最终口径）：构建/测试/浏览器验收全在 tree（InstaBox 机器 tree 的 /opt/work/Moment 克隆，改动经既有分片通道同步、md5 对账）；本机结果仅作落码期静态自检，下文结论均以 tree 为准，浏览器结论为 tree Chromium 口径。

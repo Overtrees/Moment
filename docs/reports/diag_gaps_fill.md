@@ -1,5 +1,8 @@
 # 诊断覆盖两缺口补齐（feat_diag_gaps_fill）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 ## 一、立项
 
 覆盖普查（feat_diag_coverage_census，docs/reports/diag_coverage_census.md）§四-6/§四-7 登记两处「呈现无判读位」缺口，当时因文件归属避让（首页线/editor 簇在办）只登记未补：

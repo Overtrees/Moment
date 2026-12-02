@@ -1,5 +1,10 @@
 # SQLite 接入阶段一：构建 spike 报告
 
+> **文档元信息**：状态【证据】· 适用端【Web】· 最近核对 2026-12-02
+> 定位：SQLite 接入阶段一构建 spike 报告：路线可行性的历史实测。
+> 事实源：历史证据，现行存储状态以 CONTEXT 为准；更新触发：不回改。
+
+
 范围：按 `audit_sqlite_integration.md` 路线 ①′（rusqlite 0.40 +
 ffi-sqlite-wasm-rs + SAHPool VFS + Dedicated Worker）验证「能构建、
 能跑、能落盘」。不做业务切换。全部数字为实测，环境为本机 VM

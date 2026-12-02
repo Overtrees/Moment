@@ -1,5 +1,8 @@
 # 原生补齐调研：搜索匹配域（H18）与天气链（H17）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 只读调研，2026-11-26。结论标注 proven（源码直读）/ inferred（由源码推断）/ unknown（未取证）。
 > 对照基线：Web = `rust/apps/web`，core = `rust/crates/core`，storage/ffi = `rust/crates/{storage,ffi}`，原生 = `rust/apps/ios/app/MomentApp.swift`。
 

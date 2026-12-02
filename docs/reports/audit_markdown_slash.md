@@ -1,5 +1,8 @@
 # 审计：斜杠菜单全项 + 纯文本路径 + Markdown 完整适配（2026-11-22）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 性质：只审计、不落码。基线 = `audit_slash_md_report.md`（2026-11-21，S1–S15 + M1–M9），本次逐项对**当前**代码与生产复核，不抄旧结论。
 > 运行时口径：生产构建 `e5bab8397a`（提交 1ca6b22；2026-11-22 晚 curl 核对线上 sw.js VERSION 一致）。无头 Chromium 无法直连外网（隧道失败），故将生产文件全量镜像至本地静态服务后以 393×852 + hasTouch 隔离档案探针（探针 `probe_audit2/3/4.mjs`）；原版对照以仓库根静态服务打开 `Moment.html` 同口径探针（`probe_audit5.mjs`）。**全部运行时结论为 Chromium 口径**，不代表 iOS 真机。
 > 代码引用：原版以文件 + 符号定位（`src/app/editor/commands.js` COMMANDS、`src/app/editor/use-slash.js`、`src/app/editor/slash-model.js`、`src/app/editor/slash-panel.js`、`src/editor/editor.md.js`、`src/editor/md-blocks.js`、`src/app/editor.js`、`src/app/markdown-bridge.js`）；Rust 以文件:行定位（审计时工作树）。

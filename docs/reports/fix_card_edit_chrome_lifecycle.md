@@ -1,5 +1,8 @@
 # 卡编辑态蓝框三轴根治（fix_card_edit_chrome_lifecycle）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 基线 main `8e96946`；分支 `fix/card-edit-chrome-lifecycle`（worktree
 `Moment-cardchrome`）。起因：用户 2026-11-28 于 0.9.70 实报图片卡编辑态
 两症——蓝框圆角与卡面对不上、退不出编辑态；其后扩围第三轴——蓝框出现

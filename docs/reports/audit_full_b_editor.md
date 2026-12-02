@@ -1,5 +1,8 @@
 # 全面审计 B 片：编辑页（原生 iOS）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 基线：仓库 HEAD `b682d02`（Web 跨块选区边角洞根治）。**工作树注意**：审计时工作树含状态栏线（排除项）的未提交改动——`MomentApp.swift`、`MomentEditorTransition.swift`、`build-app2.sh`、`verify_ios.sh` 已改，`MomentStatusBar.swift`、`MomentStatusBarBridge.swift` 未跟踪；本报告行号一律为**工作树行号**，与 HEAD 行号可能有个位数漂移。
 - 方法：只读回源审计。原生代码 `rust/apps/ios/app/`（MomentApp.swift、MomentDrag.swift、MomentXSel.swift、MomentXSelBridge.swift、MomentUndo.swift、MomentEditorTransition.swift、TitleTextField.swift、TitleTapCaret.swift）；Web 对照 `rust/apps/web/src/editor/`（render.rs / ops.rs / model.rs / js/editor.js）。未跑构建、未动 git。
 - 分级：**proven**＝代码/报告证据闭合；**inferred**＝机制在位但结论由推导得出；**unknown**＝静态审无法定性，附取证法。

@@ -1,5 +1,8 @@
 # 桥续连根治落码：会话恢复令牌 + ping 去存储 + 探活三修正（2026-11-27）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 状态：**落码完成**——App 侧未提交、未 bump（随下一组版，基线 HEAD 6ce6cd8）；**中继已部署生效**（对现行装机版亦生效的部分见第三节）。依据 fix_bridge_reconnect_flow.md 根治清单 + fix_bridge_stability.md 已落形态。用户裁定（2026-11-27 16:57）执行口径：状态显示保持如实、不做呈现层迟滞；根治只走机制压成本，验收以 Diag 时戳为准。
 >
 > **配对二维码批门②放行点**：本批即二维码批的第二道门。本报告落盘 + 工作树含本批全部改动（MomentBridge.swift / bridge/relay/worker.js / verify_ios.sh B16-20）即为落定点；组版提交时以包含上述文件的提交为准。R1 对配对面的影响为零：resumeToken 是**已配对之后**的会话材料，不进配对载荷（pairingURL/pair-start/pair-confirm 形态全未动），二维码批按其既定设计（impl_pairing_qr.md，载荷 = pairingURL 逐字、resumeToken 红线排除）可直接照单落码，无需重做设计。

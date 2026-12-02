@@ -1,5 +1,8 @@
 # 审计报告：斜杠菜单 + Markdown 渲染（Rust Web 版 vs 原版）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-21
 - 范围：编辑页「/ 斜杠菜单 22 条命令逐项」「Markdown 渲染覆盖面」「相关 UIUX 度量」，只读审计，未改应用代码、未重新 build（以当前 dist 为准）。
 - 方法：通读原版 `src/app/editor/{use-slash,commands,slash-model,slash-panel}.js`、`src/editor/{editor.md,md-blocks}.js` 与 Rust `rust/apps/web/src/{editor,blocks,list}.rs`；无头双边实测（playwright-core + headless Chromium，视口 393×852 hasTouch）：Rust 版自起服务 8102，原版自起 8103（/Moment.html），未动主线回归的 8096。

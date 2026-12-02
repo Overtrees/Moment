@@ -1,5 +1,8 @@
 # probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-27。出处：impl_web_block_compat.md W4 节（probe_batch3 在 tree 两红、A/B 已证非该批引入、原因未定，派本 triage）。
 - 运行场：tree（/opt/work/Moment，dist 为 Web 兼容批 09:50 构建），tree Chromium 口径。
 

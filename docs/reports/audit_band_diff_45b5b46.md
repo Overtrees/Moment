@@ -1,5 +1,8 @@
 # 白带问题对比审计：45b5b46（无白带基线） vs 现行（构建 1af457fdd4 源码）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 审计时间：2026-11-23 晚。基线 = 提交 `45b5b46`（#14 页面过渡之前）；对象 = HEAD `8286384` + 此前未提交改动（Diag 结果侧打点 + body::before 改写装置移除 + 根色内联双写），即生产构建 `1af457fdd4` 的源码状态。
 - 方法：只读对比。基线文件抽至 /tmp/audit_band 后逐项 diff + 读码；未改任何代码。
 - 第六轮三杠杆（串行交换 / 灯箱不预压暗 / 启动预绘）已于审计前全数撤销：index.html 与两探针 `git checkout` 恢复，main.rs 10 处、editor.rs 5 处逐项反向编辑恢复；验证 = git status 已修改集恰为此前 8 个文件（native 两件、probe_pages_settings.mjs、diag.rs、editor.rs、editor/bridge.rs、main.rs、styles/base.css）、「第六轮」标记 grep 为 0、灯箱 DimLayer 注册回位（editor.rs:3602）。工作树与 1af457fdd4 源码状态逐项一致。

@@ -1,5 +1,8 @@
 # 截断标题点按落点映射（审计 B-4）——根治实施方案
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 时间：2026-11-27。性质：只出方案、不落码。对象：原生 iOS 标题胶囊截断态点按落点（审计项 B-4，audit_title_input.md 定性 proven：长标题点按落点映射未实现，光标落位交 UIKit 默认）。
 
 依据通读：audit_title_input.md（B-4 原始审计）、fix_title_capsule_reedit.md（字段常驻结构，本方案建在其上）、MomentApp.swift EditorHeaderView 现行实现（:9787-10069）、Web title_controller.rs（tap_caret_target :228-278、pointerdown 捕获 :842-852、on_focus :558-593、place_caret_next_frame :753-773、utf16_of_char :205-208）与 title.rs display_title_of（:23-31）、plan_ui_selftest_driver.md（U1 抽取点与 S1 场景）。

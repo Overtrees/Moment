@@ -1,5 +1,8 @@
 # [207] 装机判读红项根治：同 fid 换字节后已挂载面原地不收敛（fix_media_convergence_surface）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 分支 `fix/media-convergence-surface`，自 main `6a89c241`（0.9.98）分，单件组版乘 **0.9.99 / build 126**。
 - 任务口径：0.9.98 装机判读唯一红项——桥景 `media_content_convergence` 两轮复现止步第 3 步：失效广播已发、世代已递增（Diag `IMG invalidate fid=att-uitest-ga gen=2/5`）、已挂载块面等满 8s 仍呈旧红（实读 tone `fe0000`，期望 `0000ff`）；第 4–11 步未跑未判。本线定因 + 根治 + 出包，验收 = 主线装机桥跑全 11 步补跑定级（见 §六）。
 

@@ -1,5 +1,8 @@
 # Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 任务来源：图片页缩放线（feat_web_image_page_zoom）全量构建超 §8 体积门 31,178 B 停步后，用户 2026-11-30 裁定**选项②：先做减重审计、腾出空间再合，不上调 §8 预算**（三选见该报告 §五）。
 - 基线：main `9edf99b`（0.9.79；Web 源码与缩放线基线 `9a0e252` 逐字相同——`git diff 9a0e252..9edf99b -- rust/apps/web scripts/verify_rustweb.sh` 为空）。worktree `~/workspace/Moment-web-slim`，分支 `chore/web-wasm-slim`。未推送、未部署（Web 组版由主线另行安排）。
 - 目标与收口线：净减重 ≥ 40 KB；合入缩放后 §8 绿且余量 ≥ 5 KB；§8 预算值 `WASM_BUDGET=4261111` **一字未动**。

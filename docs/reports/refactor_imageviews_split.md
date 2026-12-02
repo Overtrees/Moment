@@ -1,5 +1,8 @@
 # B16 段 8 图像视图族拆分落地报告（refactor_imageviews_split）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 分支 `refactor/godfile-split-b16`，基线 main `418daec`（0.9.75 收口）。
 对象：`rust/apps/ios/app/MomentApp.swift` 段 8 图像视图族整段迁出至
 新文件 `MomentImageViews.swift`。纯搬移、零行为变更。本批只落码 +

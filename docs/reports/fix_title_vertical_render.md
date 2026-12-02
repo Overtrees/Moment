@@ -1,5 +1,8 @@
 # 编辑页标题胶囊竖排渲染异常根治（0.9.56 真机回归二）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 状态：**落码完成、未提交、未 bump**（基线 HEAD fdb1a67 / 0.9.56）。
 > 涉事批：U1 的 B-4（提交 ab3c96e）——标题字段由 SwiftUI TextField 换为
 > UITextField 的 UIViewRepresentable（TitleTextField.swift）。

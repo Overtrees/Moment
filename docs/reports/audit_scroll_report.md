@@ -1,5 +1,8 @@
 # Mynote Rust Web 版「滚动监听」全面审计报告
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 审计时间：2026-11-21。只读审计，未改任何应用代码。
 方法：原版（`src/app/memo-list.js`、`src/app/editor.js`、`src/app/editor/use-slash.js`、`src/app/editor/use-editor-dom.js`、`src/styles/*.css`）与 Rust 版（`rust/apps/web/src/main.rs`、`list.rs`、`editor.rs` 含 EDITOR_JS 桥、`styles/*.css`）源码通读对照 + 无头双边探针实证（同一 fixture、同一视口）。
 探针环境：Rust = `serve_headers.py dist 8098`，原版 = `python3 -m http.server 8099`（入口 `/Moment.html`）；视口 393×852 hasTouch（双栏用 1280×800）；fixture = `/tmp/scroll_test.zip`（13 篇：置顶长文 30 段 + 12 篇列表备忘，两边导入同一 zip）。探针脚本：仓库根 `probe_scroll.mjs`（列表/编辑器主探针）、`probe_scroll2.mjs`（原版选择器修正）、`probe_scroll3.mjs`（原版恢复/菜单/斜杠）、`probe_scroll4.mjs`（双栏）。

@@ -1,5 +1,8 @@
 # fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-28
 - 分支：`fix/web-float-safearea-sides`，基线 main `9ab0f2b`
 - 起因：救援安全区普查（fix_rescue_safearea_census §3）登记

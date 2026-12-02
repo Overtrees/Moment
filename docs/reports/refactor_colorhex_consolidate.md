@@ -1,5 +1,8 @@
 # Color(hex:) 收编报告（refactor_colorhex_consolidate，拆分附带收编 B17）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 分支 `refactor/godfile-split-b17`（worktree `~/workspace/Moment-godfile-b17`），基线 main `418daec`。
 - 范围：MomentApp.swift 段 45 开屏族内的 `private extension Color { init(hex:) }`
   与 MomentTokens.swift 的 `T.rgbOf` / `T.colorOf` 三处 hex 解析同源收编（B7 列账项）。

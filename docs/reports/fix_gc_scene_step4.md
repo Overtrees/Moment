@@ -1,5 +1,8 @@
 # fix_gc_scene_step4 — attachment_gc_roundtrip 步 4 裁定与场景量法修法
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-30。分支 `fix/gc-scene-step4`（worktree `~/workspace/Moment-gc-scene-fix`），基线 main `1944d80`（0.9.82）。未推送、未出包，随 0.9.83（与 feat/recycle-multiselect 同版）。
 - 本报告含：装机实证复核、裁定账、修法落码、verify 沿革与负对照、装机复跑判读格。
 

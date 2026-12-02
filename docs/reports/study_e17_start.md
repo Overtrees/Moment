@@ -1,5 +1,8 @@
 # E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 承 [measure_e17_list_export.md](sandbox://workspace/Mynote/measure_e17_list_export.md) ① 的实测：Rust 结构化 `numbered-list` 节点导出 MD 时编号被重编（3/4/5 → 1/2/3），因模型无 start 字段。本简报查清三件事：原版编号存哪、「从 3 开始」在真实存量里如何产生、若修与格式冻结红线的兼容方案。结论逐条标 proven / inferred / unknown。
 
 ## 一、原版数据模型：编号就是文本，没有 start 这回事

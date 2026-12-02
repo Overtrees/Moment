@@ -1,5 +1,8 @@
 # 原生 ↔ Web 动效与微交互专项审计（2026-11-26）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 口径：等价是底线、原生更优才用原生形态；等价以下照抄 Web。
 方法：Web 侧逐项摘录 CSS `transition`/`animation`/`@keyframes` 与 rs/js 侧手势动效常量；原生侧全文件清点动画 API——**MomentApp.swift 全文仅 2 处 `.animation(`，`withAnimation` 与 `.transition(` 均为 0 处**，其余动效全部来自系统控件的隐含行为（NavigationStack 推送、swipeActions、.sheet/.alert 呈现、Toggle）。这是本维度的总病灶：凡 Web 自绘浮层/条/面板处，原生多为条件渲染瞬时显隐。
 

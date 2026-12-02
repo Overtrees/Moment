@@ -1,5 +1,8 @@
 # Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 任务来源：审计登记项 F-6（audit_full_20261129 §三）——2026-11-26 裁定（图片页双击/捏合缩放 + GIF 播放）当时的适用范围未明示是否含 Web；用户 2026-11-30 裁定明确含 Web，本线落地。
 - 基线：main `9a0e252`（0.9.78）；worktree `~/workspace/Moment-web-imgzoom`，分支 `feat/web-image-page-zoom`。未推送、未部署（随组版走）。
 

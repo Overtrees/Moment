@@ -1,5 +1,8 @@
 # 数值级对齐排查 · 线 1：编辑页块级渲染（原生 iOS vs Rust Web）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 方法：逐块读 Web 真值（`rust/apps/web/styles/{tokens,editor}.css`、`rust/apps/web/src/blocks.rs`）与原生实现（`rust/apps/ios/app/MomentApp.swift`，下称 Swift 文件，行号为审计时点行号），只记有代码证据的数值差。口径：等价是底线、原生更优才用原生形态；已定案项只登记不报缺陷。字号基准：Web 正文 `--md-font-body: 1rem = 16px`、行高 `--md-line-height: 1.75`（tokens.css:17-18）；原生正文以 Dynamic Type 缩放 16 基准（已定案），下表 Web 字号即核对比例用。
 
 ## 一、全局 / 文本基础

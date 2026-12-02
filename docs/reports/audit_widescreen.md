@@ -1,5 +1,8 @@
 # 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 审计日期：2026-11-26。只审计、不改代码。
 基准：原版归档 `~/workspace/.scratch/moment-original-archive-2026-11-25/src/` 与 Rust Web 现行实现（两者宽屏口径经抽查一致，如首页三列网格原版 `src/styles/base.css:289` 与 Rust `styles/base.css:371` 同文）。
 对象：原生 `rust/apps/ios/app/MomentApp.swift`（0.9.0 双栏落地后、含 0.9.3 卡片批的工作树）。

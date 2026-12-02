@@ -1,5 +1,8 @@
 # fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 现象：备忘 demo_music「最近在听的歌」全部 4 张 musicCard（dm3/dm5/dm7/dm9）在原生端恒显骨架、永不落定（非报错态）。
 - 基线：main 418daec（0.9.75）；分支 fix/music-card-hydrate（worktree Moment-musiccard）。
 - 证据分级：proven = 源码实读 / 活探实测 / 测试实跑；inferred = 两 proven 事实衔接推论；unknown = 本线未取证。

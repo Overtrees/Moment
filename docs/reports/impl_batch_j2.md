@@ -1,5 +1,8 @@
 # 修复批 J2 落码对账（浮层 31 + MD 9 = 40 项）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 阶段：落码完成（未提交、未 bump；落版号由主线统一排）。
 - 依据：`plan_batch_j2_specs.md`（40 项账）；逐项回源现行 Web 源码复核（`styles/editor.css`、`styles/panels.css`、`styles/base.css`、`styles/tokens.css`、`src/editor/render.rs`、`src/editor/layers.rs`、`rust/crates/core/src/md.rs`），规格与源码无冲突项；一处裁定见 M04。
 - 改动面：仅 `rust/apps/ios/app/MomentApp.swift`（编辑器浮层与 MD 呈现区）+ `verify_ios.sh` 新增 [20] 组。未碰设置区、救援/启动文件、FFI（并行天气线与自救线的同树改动区域错开、互不覆盖，diff hunk 已核）。

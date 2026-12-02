@@ -1,5 +1,8 @@
 # 全面排查第二轮 · 编辑器线审计（只审计，未改代码）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 基线：HEAD 17d3c79；原生 `rust/apps/ios/app/MomentApp.swift` 13773 行；Web 真源 = 现行 `rust/apps/web`（styles/editor.css、styles/tokens.css、src/blocks.rs、src/editor/render.rs、src/editor/js/editor.js、src/editor/hooks/）。
 - 方法：先读原版弄清意图再对照原生；前轮三报告（blocks 55 项 / layers 80 项 / motion M1–M32）与批 B（0.9.33/0.9.35）、批 D（0.9.37）已修项不重报，只查回潮、未覆盖面与合成误差。
 - 判定口径：已对齐 / 等价更优保留 / 待修（感知级 = 正常使用可直接感知；小/微 = 数值差或边缘场景）。

@@ -1,5 +1,8 @@
 # 行内公式呈现路径代码级深挖定性（J1/E5）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 结论先行：**不能显示（proven，SDK 接口层证据完备）**。断环不在产图侧（MathImageStore 链完整），不在 NSAttributedString 构造侧（附件确实挂上了），而在最后一环：**SwiftUI `Text` 没有消费 `NSTextAttachment` 的任何 API 面**——附件属性随 `AttributedString(ns:)` 转换进入数据层后，无人渲染，U+FFFC 占位符在真机上呈空白。症状特征：公式在 pending/failed 态反而有字（mono 原码/红色原码），**快照就绪后反而消失变空白**——真机若见此特征即与本定性互证。
 
 文件：rust/apps/ios/app/MomentApp.swift（行号为 0.9.44 落码后现行值）；SDK 为 ~/ios-native/iPhoneOS27.2.sdk。

@@ -1,5 +1,8 @@
 # 桥连接实况保活：桥会话 Live Activity + 驻留成对量测（2026-11-27）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 用户指示：使用实况（Live Activities）解决桥连接掉线问题。基线：impl_entitlements_b.md（权限 B 段，LiveOps 封装已落）、impl_bridge_reconnect.md（续连根治已落、中继已部署）、fix_bridge_reconnect_flow.md（平台边界账）。
 > 状态：**落码完成**——未提交、未 bump；动工时 HEAD = d540d89（0.9.57）、组版未开工，**本批随 0.9.58 组版**。
 

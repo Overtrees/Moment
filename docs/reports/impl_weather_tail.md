@@ -1,5 +1,8 @@
 # 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 > 状态：**W-T1 已落码**（2026-11-27 晚，落码门已开：HEAD cb8ff18、开工时树净；落码记录见 §5）。W-T2/W-T3 守原设计只登记不落码。未提交、未 bump，随下一组版。
 > 清单来源（报告原文为准，不自扩）：`audit_home_other_deep.md`（§4.7 / §4.13 / §8 批表 / §9 终判表）、`audit_landscape_wide.md`（§五 V-4 / §六 E-1）、`audit2_home.md`（§五 B7 余项）、`fix_weather_subtitle_i18n.md`（§7 终判点）、`impl_weather_settings.md`（遗留注记）、`plan_selftest_coverage.md`（SET-02/03/04、HOM-11 覆盖归属）。
 > 行号为 2026-11-27 晚现行树（MomentApp.swift 已随多批漂移，以符号名为准）。

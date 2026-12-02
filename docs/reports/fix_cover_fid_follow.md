@@ -1,5 +1,8 @@
 # 首页封面不跟随 fid 替换 + 内容变更收敛全类普查根治（fix_cover_fid_follow）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 分支 `fix/cover-fid-follow`（自 main 597ba99d），乘 0.9.100 / build 127。
 - 起点缺陷：0.9.99 装机判读（2026-12-01 20:57 桥跑）`media_content_convergence` 第 6 步 `cover follows new-fid update` 红、两轮复现逐字一致：第 1–5 步全过（含第 3 步同 fid 换字节 106ms 收敛、第 4 步编辑器内换 fid 转黄过）；编辑器关闭后 8s 窗内 Diag 只有 `UITEST face image.item register instance=cover:att-uitest-ga`（×2），`cover:att-uitest-gd` 从未 register，`cover_newfid_yellow` 期望 ffff00、实读 none。第 7–11 步被挡未判。
 - 用户裁定升级（2026-12-01 21:00）：不再逐台阶修——以 [207] 变更×呈现面矩阵为底把「内容变更收敛」全类逐格对代码实证、缺口同族收敛单点机制一次修全；终判 = 真机全 11 步一次判完 + 逐格销账表全绿。

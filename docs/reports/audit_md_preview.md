@@ -1,5 +1,8 @@
 # E16 余项调研：Web 版 MD 源段落失焦预览机制（供原生实现）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 调研范围：`rust/apps/web/src/blocks.rs`、`editor/`（model/render/dispatch/hooks/js）、`crates/core/src/mathml.rs`、`crates/ffi/src/lib.rs`、原生 `rust/apps/ios/app/MomentApp.swift`。结论逐项标 proven / inferred / unknown，关键口径给文件:行号。
 
 ---

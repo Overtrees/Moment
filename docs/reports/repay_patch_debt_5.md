@@ -1,5 +1,8 @@
 # 补丁债偿还批五（Web 收口批）偿还报告
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 日期：2026-11-28。worktree `Moment-repay5`，分支 `fix/repay-patch-debt-5`，基线 main `9ab0f2b`（release 0.9.68）。总账 = `docs/reports/audit_patch_debt.md` §九第 5 批。本批只落码、未部署生产（部署归主线）。
 
 ## 一、逐项对账表

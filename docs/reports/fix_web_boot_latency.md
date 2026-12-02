@@ -1,5 +1,8 @@
 # Web 启动慢排查根治（fix_web_boot_latency）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 用户实报（2026-11-28）：新版（戳 5ff8c91ac5）部署后，iPhone 上
 Web 进得去但久到异常。本批走独立 worktree/分支
 fix/web-boot-latency，量测先行，结论分级 proven/inferred/

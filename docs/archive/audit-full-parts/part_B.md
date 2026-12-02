@@ -1,5 +1,8 @@
 # 分片 B 审计：正文编辑行为（输入 / 选区与光标 / 键盘 / 粘贴 / 占位符 / 自动聚焦 / 撤销 / 滚动 / 点按与长按）
 
+> 状态：归档层历史记录——本文只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 ## 覆盖声明
 
 - 原版已完整通读：`src/app/editor/use-editor-dom.js`（729 行，全）、`src/app/editor/use-history.js`（305 行，全）、`src/app/editor/lifecycle-hooks.js`（69 行，全）；`src/app/editor.js`（3339 行）中编辑行为部分已通读：跨栏光标 `moveCaretAcrossEditorColumns`（:55-101）、尾随段 `ensureTrailingParagraphBlock`（:410-421）、首次挂载自动聚焦（:550-557）、卡片 hydrate 选区保存/恢复（:955-1009）、滚动阈值监听（:1010-1027）、`handleEditorBeforeInput`（:1753-1768）、`handleEditorInput`（:1769-2024）、`handleEditorKeyDown`（:2025-2144）、`handleEditorPaste`（:2145-2271）、非 autoFocus 自动聚焦（:2376-2392）、正文宿主 props（占位符/组字/事件绑定，:3250-3268）。结构渲染、菜单/导出、标题输入为略读（另有分片负责；标题归 title_controller 线，本片不审）。

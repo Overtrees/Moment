@@ -1,5 +1,8 @@
 # 桥腿回根 step 4 再红定因与根治（fix_settings_bridge_return_step4）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 0.9.76 装机复跑 `settings_surface_roundtrip`（uitest runId
 b26aa871-f413，2026-11-29 21:55）：步 1–3 全过，步 4
 `bridge_returned_to_root` 再红，actual 三元组

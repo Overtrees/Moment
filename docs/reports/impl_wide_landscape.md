@@ -1,5 +1,8 @@
 # 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 日期：2026-11-27。依据：docs/reports/audit_landscape_wide.md（L-1…L-8、E-1、E-2）；用户 2026-11-27 17:13 裁定（宽屏收窄、图片页公式都做）。硬门：0.9.57 组版提交全落定（HEAD 6ce6cd8）且开工时工作树净——已过门后落码。落码面：rust/apps/ios/app/MomentApp.swift、MomentBridgeSettings.swift（E-1 一页）、MomentRescue.swift（E-2）、verify_ios.sh（断言 10 新 + 2 同步改判）。**不提交、不 bump**，随下一组版。证据分级沿审计口径：代码/算式级 = proven；涉真机呈现的关账依赖见文末清单。
 
 ## 逐项落码与量测复核

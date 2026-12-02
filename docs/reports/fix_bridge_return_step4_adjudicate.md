@@ -1,5 +1,8 @@
 # 桥腿步 4 三轮同签名归属裁定（fix_bridge_return_step4_adjudicate）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 0.9.79 装机复跑 `settings_surface_roundtrip`（runId
 1b4dde25-d11d）：步 1–3 全过，步 4 仅
 `bridge_returned_to_root` 红，actual=`route=surface_absent

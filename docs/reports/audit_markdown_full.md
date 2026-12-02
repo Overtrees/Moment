@@ -1,5 +1,8 @@
 # 审计线 D：Markdown 完整适配核查 + 可优化点
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 范围：解析器本体 `rust/crates/core/src/md.rs`（全文通读）+ `core/src/mathml.rs`（has_math_syntax / split_math）；Web 消费侧 `apps/web/src/blocks.rs`（InlineSegs / MdBlockView / MdPreview / parse_md_document 缓存包装 / MathSpan / MathBlock）、`editor/model.rs`（materialize_trails / is_list_group_member / flow_runs）、`editor/render.rs`（MdEdit/ActiveEdit 状态机抽查，定案口径未推翻）；原生消费侧 `apps/ios` 的 FFI 三函数与 `MomentApp.swift` 的 MdRender / MdSegsView / MdBlockView / MdPreviewView / EditorModel MD 方法。基准 = 原版 `src/editor/editor.md.js` + `md-blocks.js` + `markdown-bridge.js`（marked v15，gfm + breaks:true，preprocess 扩展：代码保护 → Callout → 公式 → 脚注 → 行内扩展，DOMPurify 收口）。既有定案（audit_md_preview.md：分类判据、光标恒落末尾、尾随空段物化、列表成组、路径 C）不推翻，只核兑现与新问题。证据等级：下述「proven」均为双边代码在手的推演确认，未跑预言机实测的条目已注明。
 
 ---

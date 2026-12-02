@@ -1,5 +1,10 @@
 # Changelog
 
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> 定位：版本账：双端生产里程碑与原版版本史；逐版细节查 release 报告。
+> 事实源：版本里程碑以本文为准；更新触发：每次发版或生产部署后。
+
+
 > **文档导航**：[README 文档索引](./README.md#文档索引) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
 
 **本文目录**：

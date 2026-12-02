@@ -1,5 +1,8 @@
 # 实况活动全链排查（fix_live_activity_chain_audit）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 用户 2026-11-30 18:11 指示：实况功能（含生效样式出现的链接面）全面排查，保障按原有设计逻辑正常运行。本批按设计真值源逐环对账：`impl_ios_entitlements_liveops.md` §五（结构/挂点/节制/Diag 原始契约）+ `impl_liveops_design.md`（五 kind × 四形态样式批）+ `impl_bridge_live_keepalive.md`（桥会话形态，已被 LA165 调度改判部分 supersede）+ `fix_live_activity_scheduling.md`（LA165：起落只归实际调用、5s 静默窗、启动清扫）。
 
 分支 `fix/live-activity-chain-audit`（worktree `~/workspace/Moment-live-audit`，基线 main 62c444c7 / 0.9.86），未推送、未出包，随下一组版（0.9.87 已在合流，本线不催它改道）。

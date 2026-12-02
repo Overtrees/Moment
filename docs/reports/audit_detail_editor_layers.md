@@ -1,5 +1,8 @@
 # 数值级对齐排查 · 线 2：编辑页页眉与全部浮层（原生 iOS vs Rust Web）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 审计时间：2026-11-26。只读审计，未改任何已有文件。
 Web 真值来源：`rust/apps/web/styles/{tokens,base,editor,panels}.css`、`rust/apps/web/src/editor/layers.rs`、`rust/apps/web/src/editor/render.rs`（SlashPanel）、`rust/apps/web/src/icons.rs`、`rust/apps/web/src/errbadge.rs`。
 原生现行：`rust/apps/ios/app/MomentApp.swift`（下称 Swift 文件，行号以审计时为准）。

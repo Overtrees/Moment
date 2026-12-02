@@ -1,5 +1,8 @@
 # iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 任务来源：用户 2026-11-30 裁定「把 iOS 最低版本抬到 17，退役回退支」（0.9.78 组版笔 9fb6bd9 留裁项）。
 - 基线：main `9a0e252`（0.9.78）。worktree `~/workspace/Moment-target17`，分支 `chore/ios-target-17`。
 - **状态：非设置面全部落码收官；设置面（MomentSettings.swift 的 SettingsDestinationModifier 双形 + verify BR126 改判）按主线急令冻结**——用户实报 0.9.78 设置页几乎所有选项点击无反应，急线 `fix/settings-tap-dead` 正在排查、重点嫌疑正是该双形。本报告 §五为冻结清单与衔接预案，等急线定因后由主线知会再落。

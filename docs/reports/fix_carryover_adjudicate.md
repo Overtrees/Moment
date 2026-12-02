@@ -1,5 +1,8 @@
 # fix_carryover_adjudicate — 0.9.92 结转格两项首跑红裁定
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 线：fix/carryover-adjudicate（基线 main 71ad3817 / 0.9.92）。对象 = 0.9.91
 判读未及、0.9.92 装机后首度真机跑的两景：封面 cover_bucket_direct（UITest）
 步 1 红、滚动 home_scroll_perf（桥景）步 3 红。任务约束：量法/夹具 vs 产品

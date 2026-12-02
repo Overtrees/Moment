@@ -1,5 +1,10 @@
 # icon-src — Assets.car 编译输入（真源）
 
+> **文档元信息**：状态【现行】· 适用端【iOS】· 最近核对 2026-12-02
+> 定位：图标与开屏静态帧的唯一真源说明：Assets.car 编译输入与回填流程。
+> 事实源：图标真源与回填流程以本文为准；更新触发：图标源或 CI 编译流程变化时。
+
+
 本目录是 iOS 图标与系统开屏静态帧的**唯一真源**，由
 `.github/workflows/build-assets-car.yml`（macos-26 + Xcode 26）在 CI 上
 编译成 `Assets.car`，产物以 base64 分片回填到 `../assets-car/`。

@@ -1,5 +1,8 @@
 # fix_math_render_chain —— 行内公式渲染链：全链判读面 + 认领确定性 + 真实路径场景
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 分支 fix/math-render-chain（基线 main 6d87de28 / 0.9.87），随 0.9.88 车（同车 fix/bg-apply-instant、fix/live-activity-chain-audit）。不推送、不出包。
 
 ## 一、报案与证据包（主线桥读，proven）

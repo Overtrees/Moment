@@ -1,5 +1,8 @@
 # 确诊：批 2 — 斜杠面板与命令落地（只读确诊，未改产品代码）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 日期：2026-11-23
 - 基准：本地 HEAD `4bf0bfd`；源码 `rust/apps/web/src/editor.rs`、`src/editor/bridge.rs`、`styles/editor.css`、`lang/zh-CN.json`；原版对照 `src/app/editor/{slash-model.js,slash-panel.js,use-slash.js}`。
 - 口径对齐：landing_plan 批 2 表共 **14 行**（D-2、D-3、D-4、D-5、D-25、D-24、D-8、D-6、D-7、D-10、D-11、D-12、D-13、D-14+MD-C9）。任务所称「余 13 项」应是已把 D-8 计为 #12 斜杠定位批（3c42d54）处理——但 D-8 只落了三分之二（见该项），故本报告 14 行全诊，计数如下。

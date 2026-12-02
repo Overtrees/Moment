@@ -1,5 +1,8 @@
 # 全面排查总报告 — audit_full_20261129
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 任务来源：用户 2026-11-29 22:04 明令全代码全面排查（UIUX 交互/渲染/页面/功能/模块异常与逻辑不顺），按开发红线收敛根治、排查完直接落地。
 - 基线：main `96e1b47`（0.9.76）。本线 worktree `~/workspace/Moment-audit-fixes`，分支 `fix/audit-full-20261129`。
 - 范围：原生 iOS app 全量（rust/apps/ios/app）为主战场，Rust core/storage/FFI 契约面与 Web（Dioxus）交叉面一并查。七域并行排查（A 编辑器 / B 首页导航 / C 设置功能页 / D 媒体卡 / E 数据契约 / F Web / G 横切），每项给证据分级 proven / inferred / unknown 与代码坐标。

@@ -1,5 +1,8 @@
 # E4 编辑器健壮性批（F-18 / F-19① / F-17 / F-19② 量测）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 - 时点：2026-11-27。基线 HEAD 6ce6cd8（0.9.57 组版全落定），落码门已过。未提交、未 bump，随下一组版。
 - 依据：docs/reports/audit_editor_deep.md 域四健壮性各条（F-17/F-18/F-19）。
 - 并发纪律：落码期间多批同仓在途（救援完整性批动 Library 段 + MomentLaunch/MomentRescue、Dynamic Type 批扫 EditorView/MdBlockView/ListView/Settings、设置收窄批、配对二维码批动 lang 包）。开工快照 diff 为空；本批 hunk 与各在途批逐段核对**零交叠**，完工复验他人 hunk 均在位未损（归属清单见 §6）。

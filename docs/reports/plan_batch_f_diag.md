@@ -1,5 +1,8 @@
 # 批 F（诊断覆盖）落码执行清单 —— 对 audit_detail_diag_ops.md 的逐条核证（2026-11-26，现行 0.9.35）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+
 方法：逐条回读 `rust/apps/ios/app/MomentApp.swift` 现行代码与 Web 出处（diag.rs / ops.rs / list.rs / settings.rs / wiki.rs / cards_fx.rs），只记代码证据。行号为核证时点行号，落码时以符号名为准。
 
 ## 状态总表
