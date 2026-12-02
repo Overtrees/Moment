@@ -1,0 +1,404 @@
+// 数据层类型族（上帝文件拆分第二轮二次拆分自
+// MomentLibrary.swift 迁出，纯搬移零行为变更）。
+// BlockState + MemoItem + BootMode 整段迁出。
+import Foundation
+import SwiftUI
+import UIKit
+
+// ── 块状态：包着原始节点字典，编辑只改 text/checked ──
+final class BlockState: ObservableObject, Identifiable {
+    let id: String
+    var node: [String: Any]
+    @Published var text: String
+    @Published var checked: Bool
+    /// 行盒高（单点口径，fix_drag_pickup_quote_face
+    /// 定案）：BlockRow 行盒 GeometryReader 全块型
+    /// 无条件喂入——含行竖向 padding 与块内非文
+    /// 构件（标题顶距/提示标题行）的整槽高。全仓
+    /// 消费方同此口径：拖拽 pitch 累加（commitDrag/
+    /// dragShift 的 height + 6）、菜单层贴面定位
+    /// （frameMinY + height + 8）、liftScale 纵轴
+    /// 输入、UITest rowFrame。旧双喂（文本块由
+    /// UITextView 内容高喂入）令含 padding 块型
+    /// （quote/callout/codeBlock/heading）整列少
+    /// 算 padding 量、face==row 断言逐值差 20，
+    /// 已废。
+    @Published var height: CGFloat = 24
+    /// UITextView 内容高（仅 BlockTextView.
+    /// sizeThatFits 自守卫记录：同签名重复量测的
+    /// 写抑制判据）：不喂 height——内容高 ≠ 行盒
+    /// 高（差 = 行 padding + 非文构件），混喂即
+    /// 上条双喂回潮。
+    var contentH: CGFloat = 0
+    /// 块顶在 editorScroll 坐标中的位置（斜杠面板锚定
+    /// 用；非 Published——滚动每帧变化不触发重演算，
+    /// 面板打开时读当前值）。
+    var frameMinY: CGFloat = 0
+    /// 行实测宽（非 Published；拾起双轴缩放的宽度基
+    /// 准，与 height 同路由 GeometryReader 回报）。
+    var rowW: CGFloat = 0
+    /// 块左缘在 editorScroll 坐标中的位置（面板横向
+    /// 锚栏用；independent 右栏为该栏自身空间坐标）。
+    var frameMinX: CGFloat = 0
+    /// 卡面量测通道（U2 地基，矩阵 §6.1）：卡面在
+    /// editorScroll 坐标中的帧（minX/minY/W/H）与
+    /// 面半径派生回读。回报分工：行级面块型（面 ≡
+    /// 行槽）由 BlockRow 行盒 GeometryReader 与
+    /// frameMinX 同点回报；image/gallery 的面在行
+    /// 内分支（内缩后卡槽）由分支面 GeometryReader
+    /// 回报。非 Published（量测面不触发重演算，与
+    /// frameMinX 同口径）。未回报判据：faceW == 0
+    /// （帧未到）；faceRadius 哨兵：−2 = 未回报、
+    /// −1 = 面在子视图（image/gallery，半径在子视
+    /// 图 LiftFrame 调用点、无行级单值）、0 = 无面
+    /// （纯文本行）、>0 = 面半径派生值。探针据哨兵
+    /// 回 surface_missing 语义，不拿旧值充数。
+    var faceMinX: CGFloat = 0
+    var faceMinY: CGFloat = 0
+    var faceW: CGFloat = 0
+    var faceH: CGFloat = 0
+    var faceRadius: CGFloat = -2
+    @Published var nodeVersion = 0
+    /// 图文块「编辑」信号（长按菜单 → ImgTextBlockView 开
+    /// 全文编辑面板）。
+    @Published var imgTextEditSignal = 0
+    /// MD 预览缓存（按源码文本键，文本变即失效）：分类
+    /// 标识与解析树（core 同一解析器产物）。
+    var mdCacheText: String?
+    var mdCacheKind = "none"
+    var mdCacheBlocks: [Any] = []
+    /// R10：空解析结果也是有效缓存（此前以数组非空兼
+    /// 任命中判定，空结果每次重解析）。
+    var mdCacheDone = false
+    /// 缓存失效单点（fix_md_cache_stale）：解析树与
+    /// 完成标记必须同点作废。不变量：mdCacheDone
+    /// == true ⟹ mdCacheBlocks 是 mdCacheText 的解
+    /// 析树。只清树不复位 done，后继 mdBlocks 会把
+    /// 空树当有效缓存命中返回、预览恒落原文兜底。
+    /// 一切失效只许经此函数，不许散点直写两字段。
+    func invalidateMdCache() {
+        mdCacheBlocks = []
+        mdCacheDone = false
+    }
+    let originalText: String
+
+    var type: String { node["type"] as? String ?? "paragraph" }
+    var isText: Bool {
+        type == "paragraph" || type == "heading" || type == "todo"
+            || type == "quote" || type == "callout"
+            || type == "codeBlock"
+    }
+    var isList: Bool {
+        type == "bulleted-list" || type == "numbered-list"
+    }
+    /// 列表块的子项状态（list-item 节点逐个成状态）。
+    var itemStates: [BlockState] = []
+    /// 列表项内的嵌套列表（list-item 的子列表块）。
+    var nestedList: BlockState?
+    static func isListNode(_ n: [String: Any]) -> Bool {
+        let t = n["type"] as? String ?? ""
+        return t == "bulleted-list" || t == "numbered-list"
+    }
+    /// 结构原子性（卡片防误触机制的分类单点，
+    /// impl_card_guard_unify）：合并/选中面按原子块
+    /// 对待——非文本块恒是；文本块中仅卡片机制成员
+    /// （cardMenuTypes，当前为 codeBlock：源码态字
+    /// 面内容、结构溶解即内容损毁）入列。纯文本流
+    /// 块（段落/标题/待办/引用/提示与列表项）不入：
+    /// 跨块合并即其编辑模型本身。isText 回答「内容
+    /// 可否打字编辑」，本谓词回答「结构可否被键盘
+    /// 合并/溶解」，两问分立、勿混用。
+    var isStructuralAtomic: Bool {
+        !isText || EditorModel.cardMenuTypes.contains(type)
+    }
+    var fileId: String? {
+        (node["attrs"] as? [String: Any])?["fileId"] as? String
+    }
+    /// 卡片面型（补丁债偿还批二 A-2）：判别收口
+    /// CardFace.derive 单点（MomentBlockKind），
+    /// 本适配只按呈现侧口径喂字段——status/url/
+    /// title 取 node 顶层与 meta（CardBlockView
+    /// 同源读法）、fileCount 与 AttachmentBlock
+    /// View.files 同口径（items 中带 fileId 者
+    /// 计数、无 items 时 attrs.fileId 兜底一
+    /// 件）。呈现分发/本与拾起面三方共消费。
+    var cardFace: CardFace {
+        let attrs = node["attrs"] as? [String: Any]
+        var fileCount = 0
+        if let items = attrs?["items"]
+            as? [[String: Any]] {
+            fileCount = items.filter {
+                ($0["fileId"] as? String) != nil
+            }.count
+        } else if fileId != nil {
+            fileCount = 1
+        }
+        return CardFace.derive(CardFaceInput(
+            type: type,
+            status: node["status"] as? String ?? "",
+            url: node["url"] as? String ?? "",
+            title: (node["meta"] as? [String: Any])?[
+                "title"] as? String ?? "",
+            hasFileId: fileId != nil,
+            nodeImage: (node["image"] as? Bool) == true,
+            fileCount: fileCount))
+    }
+    var imageURL: String? {
+        let attrs = node["attrs"] as? [String: Any]
+        return attrs?["url"] as? String ?? attrs?["src"] as? String
+    }
+    var level: Int {
+        (node["attrs"] as? [String: Any])?["level"] as? Int ?? 2
+    }
+
+    var calloutVariant: String {
+        var v = node["calloutType"] as? String
+        if v == nil,
+           let attrs = node["attrs"] as? [String: Any] {
+            v = attrs["calloutType"] as? String
+        }
+        let l = (v ?? "note").lowercased()
+        return ["note", "warning", "tip", "important",
+                "caution"].contains(l) ? l : "note"
+    }
+    var calloutTitle: String {
+        switch calloutVariant {
+        case "tip": return Lang.t("callout.tip")
+        case "warning": return Lang.t("callout.warning")
+        case "important": return Lang.t("callout.important")
+        case "caution": return Lang.t("callout.caution")
+        default: return Lang.t("callout.note")
+        }
+    }
+    var calloutIcon: String {
+        switch calloutVariant {
+        case "tip": return Icons.lightbulbFill
+        case "warning": return Icons.exclamationmarkTriangleFill
+        case "important": return Icons.exclamationmarkCircleFill
+        case "caution": return Icons.exclamationmarkOctagonFill
+        default: return Icons.infoCircleFill
+        }
+    }
+    var calloutAccent: Color { T.calloutAccent(calloutVariant) }
+    var calloutBg: Color { T.calloutBg(calloutVariant) }
+
+    init(node: [String: Any]) {
+        self.node = node
+        id = node["id"] as? String ?? UUID().uuidString
+        let kids = node["children"] as? [[String: Any]] ?? []
+        let joined = kids.compactMap {
+            $0["text"] as? String
+        }.joined()
+        // 图文卡文本在 node.text/caption（core 口径），不在
+        // children——读错源会让 Web 导入的图文卡显示为空。
+        let ty = node["type"] as? String ?? ""
+        if ty == "imgTextCard" || ty == "imageTextRow",
+           let t = (node["text"] as? String)
+            ?? (node["caption"] as? String) {
+            text = t
+            originalText = t
+        } else {
+            text = joined
+            originalText = joined
+        }
+        runs = Self.runsFrom(children: kids)
+        let attrs = node["attrs"] as? [String: Any]
+        checked = attrs?["checked"] as? Bool ?? false
+        if type == "heading" { height = 34 }
+        // 列表结构：子项逐个成状态；列表项的 runs 只取
+        // 行内子节点（嵌套列表单独成 nestedList 状态）。
+        if isList {
+            itemStates = kids.map { BlockState(node: $0) }
+        } else if type == "list-item" {
+            // runs/joined 天然只含行内子节点（嵌套列表节点
+            // 无 text 键、非 link 型，解析时已跳过）。
+            if let nested = kids.first(
+                where: { Self.isListNode($0) }) {
+                nestedList = BlockState(node: nested)
+            }
+        }
+    }
+
+    // 行内标记段：children 的文本节点序列（bool 标记键
+    // bold/italic/underline/strikethrough/code）。link 子
+    // 节点拍平成带下划线的文本段——未改动时走原样保留，
+    // 改动后链接 url 丢失（已知口径差）。
+    var runs: [[String: Any]] = []
+
+    static func runsFrom(children: [[String: Any]])
+        -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        for c in children {
+            if let t = c["text"] as? String {
+                out.append(c)
+            } else if c["type"] as? String == "link" {
+                let lattrs = c["attrs"] as? [String: Any]
+                let url = lattrs?["url"] as? String ?? ""
+                let kids = c["children"] as? [[String: Any]] ?? []
+                for k in kids {
+                    if let t = k["text"] as? String {
+                        var r = k
+                        r["text"] = t
+                        r["underline"] = true
+                        r["_link"] = url
+                        out.append(r)
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    func flushedNode() -> [String: Any] {
+        var n = node
+        if isList {
+            n["children"] = itemStates.map {
+                $0.flushedNode()
+            }
+            return n
+        }
+        if type == "list-item" {
+            let kids = node["children"] as? [[String: Any]]
+                ?? []
+            let inline = kids.filter {
+                !Self.isListNode($0)
+            }
+            let original = Self.runsFrom(children: inline)
+            var out: [[String: Any]] = Self.runsEqual(
+                runs, original)
+                ? inline : Self.childrenFrom(runs: runs)
+            if let nl = nestedList {
+                out.append(nl.flushedNode())
+            } else if let orig = kids.first(
+                where: { Self.isListNode($0) }) {
+                out.append(orig)
+            }
+            n["children"] = out
+            return n
+        }
+        guard isText else { return n }
+        let original = Self.runsFrom(
+            children: node["children"] as? [[String: Any]] ?? [])
+        let runsChanged = !Self.runsEqual(runs, original)
+        if runsChanged {
+            n["children"] = Self.childrenFrom(runs: runs)
+        }
+        if type == "todo" {
+            var attrs = n["attrs"] as? [String: Any] ?? [:]
+            attrs["checked"] = checked
+            n["attrs"] = attrs
+        }
+        return n
+    }
+
+    static func runsEqual(_ a: [[String: Any]],
+                          _ b: [[String: Any]]) -> Bool {
+        guard a.count == b.count else { return false }
+        let keys = ["text", "bold", "italic", "underline",
+                    "strikethrough", "code"]
+        for i in a.indices {
+            for k in keys {
+                let av = a[i][k], bv = b[i][k]
+                if k == "text" {
+                    if (av as? String) != (bv as? String) {
+                        return false
+                    }
+                } else if (av as? Bool ?? false)
+                            != (bv as? Bool ?? false) {
+                    return false
+                }
+            }
+            if (a[i]["_link"] as? String)
+                != (b[i]["_link"] as? String) {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// runs → 模型 children：连续同 _link 段重组为 link
+    /// 节点（attrs.url），其余段直出（剥 _link 私有键）。
+    static func childrenFrom(runs: [[String: Any]])
+        -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        var i = 0
+        while i < runs.count {
+            let url = runs[i]["_link"] as? String
+            if let url, !url.isEmpty {
+                var kids: [[String: Any]] = []
+                while i < runs.count
+                        && (runs[i]["_link"] as? String) == url {
+                    var r = runs[i]
+                    r.removeValue(forKey: "_link")
+                    kids.append(r)
+                    i += 1
+                }
+                out.append([
+                    "id": "l-" + UUID().uuidString
+                        .prefix(8).lowercased(),
+                    "type": "link",
+                    "attrs": ["url": url],
+                    "children": kids,
+                ])
+            } else {
+                var r = runs[i]
+                r.removeValue(forKey: "_link")
+                out.append(r)
+                i += 1
+            }
+        }
+        return out
+    }
+}
+
+struct MemoItem: Identifiable {
+    let id: String
+    var title: String
+    var pinned: Bool
+    var createdAt: String
+    var updatedAt: String
+    var blocks: [BlockState]
+    /// 原始备忘 JSON 全量：persist 时以此为底覆写已知键，
+    /// bgColor/layout 等未建模字段原样带回（防编辑丢字段）。
+    var raw: [String: Any] = [:]
+
+    var bgColor: String? { raw["bgColor"] as? String }
+
+    /// 背景图引用（feat_bg_image_option）：raw
+    /// `bgImage` = `{"fileId": …}` 形态（fileId
+    /// 键使 core 普查覆盖、与 core BgImageRef 同
+    /// 形）；呈现优先级（图 > 色 > 默认）派生在
+    /// 编辑页背景合成单点，本读面只取引用。
+    var bgImageFileId: String? {
+        (raw["bgImage"] as? [String: Any])?["fileId"]
+            as? String
+    }
+
+    /// 待删标记（epoch 毫秒，Web deletedAt 键）：
+    /// 在 = 处于回收页内（feat_recycle_bin 两态
+    /// 模型）。
+    var deletedAtMs: Int64? {
+        (raw["deletedAt"] as? NSNumber)?.int64Value
+    }
+
+    var snippet: String {
+        blocks.first(where: { $0.isText && !$0.text.isEmpty })?.text
+            ?? ""
+    }
+    var updatedDate: Date { Clock.parseISO(updatedAt) ?? Date() }
+    var createdDate: Date { Clock.parseISO(createdAt) ?? Date() }
+}
+
+/// 启动模式（S2）：判定在 Library.init 同步完成，
+/// 根 ZStack 按此分流——.safe 时先渲染 RescueView、
+/// 不构建 ListView（拆 0.9.43 式确定性启动死循环）。
+enum BootMode: Equatable {
+    case normal
+    /// source: "streak"（连续未完成）| "ops"（热更
+    /// 新指令 forceSafeMode，S13）| "bridge"（桥
+    /// 布防一次性标记，M2 §7.3 接线批）| "watchdog"
+    /// （看门狗浮条入口，S8）| "manual"（Diag 页手
+    /// 动入口，救援完整性批——注记补齐，原注记漏
+    /// 记 watchdog 一值已与代码漂移）。
+    case safe(streak: Int, step: String, source: String)
+}
