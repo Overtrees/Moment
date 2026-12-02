@@ -27402,6 +27402,35 @@ for sz216_e in $SZ216_EXEMPT; do
     sz216_bad="$sz216_bad ${sz216_e%%:*}:exempt-missing"
   fi
 done
+# SZ216-2 构建接线防回归：build-app2.sh 每遍
+# -primary-file 指向的文件在本遍入参段内恰出现
+# 一次（拆分接线曾把自家件再登记进遍内列表行，
+# swift-frontend duplicate input 判死——UITest/
+# Scenarios/EditorModel 三道接线共 22 遍中招，
+# 2026-12-02 接管线全量扫描定点修复后立此锁）。
+SZ216B=$(python3 - <<'PYEOF'
+import re
+src = open("build-app2.sh", encoding="utf-8").read()
+marker = "$TC/usr/bin/swift-frontend -frontend -c \\\n"
+bad = []
+for b in src.split(marker)[1:]:
+    m = re.search(r'-o "\$OUT/([a-z_0-9]+\.o)"', b)
+    if not m:
+        continue
+    seg = b[:m.end()]
+    pm = re.search(r'-primary-file "\$HERE/([A-Za-z0-9_]+\.swift)"', seg)
+    if not pm:
+        continue
+    if seg.count('"$HERE/%s"' % pm.group(1)) != 1:
+        bad.append(m.group(1))
+print(" ".join(bad))
+PYEOF
+)
+if [ -z "$SZ216B" ]; then
+  ok "SZ216-2 构建每遍 primary 恰一登记（无 duplicate input 面）"
+else
+  bad "SZ216-2 构建遍 primary 重复登记：$SZ216B"
+fi
 if [ -z "$sz216_bad" ]; then
   ok "SZ216-1 单文件上限 2500 行 + 豁免 3 件只减不增（Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
 # 销账沿革：2026-12-02 UITest 拆分达标（余部
