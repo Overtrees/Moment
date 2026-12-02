@@ -1235,65 +1235,40 @@ fn seed_pin_swap(data: &mut BackupFile) -> bool {
     true
 }
 
-/// 原版示例 5 条的 id 集（demo-memos.js buildBuiltinMemos
-/// 的固定 id；种子集本体 sample_data_at 的同名篇即其原形）。
-const DEMO_SEED_IDS: [&str; 5] = [
-    "demo_exhibit",
-    "demo_home",
-    "demo_tools",
-    "demo_book",
-    "demo_music",
-];
-
-/// 原版示例 5 条的一次性守卫补入（2026-11-29 用户指示
-/// 「原来那几条也要」）：种子集本体自 2026-11-21 起即含
-/// demo 5 条，但种子只在无存量时作初始值——骨架种子期
-/// （2026-11-21 前）建的库与外部导入的库永远拿不到。本
-/// 函数在加载期把缺失的 demo 篇按 id 补入（参照种子以
-/// 加载时刻构造，相对时间分布与首启播种一致：今天 /
-/// −1 / −3 / −7 / −14 天）：
-///   · 只按 id 判存：已存在（含用户改过标题/正文、含待
-///     删标记）的篇逐字不碰；
-///   · 空库不补（无存量可言，首启播种自有全集）；
-///   · 插入篇 = 种子原形（demo_home 按 pin-guide 定案
-///     不置顶）。
-/// 一次性语义经 BackupFile.seed_demo_backfilled 字
-/// 段承载（与库同生共死、随写回与数据同载荷落盘，
-/// 见 load 处与字段文档）：插入型调整没有可自止的
-/// 状态（与 seed_pin_swap 的状态自止不同），若无标
-/// 记，用户日后删掉某条 demo 会被逐启复活；旧形态
-/// 把标记存 localStorage（设备级），导入换库后与
-/// 新库语义错位而误补——本案根治点。返回插入篇
-/// 数，供调用方并入写回收敛并记 Diag。
-fn seed_demo_backfill(data: &mut BackupFile, now: i64) -> usize {
-    if data.memos.is_empty() {
-        return 0;
+/// 空库播种（2026-12-02 用户改判，supersede
+/// [208] 的存量一次性补入与空库不补口径）：播种
+/// 触发只认库内容本身——备忘记录为零即整集播
+/// 种（种子集 = sample_data_at 的 6 篇：使用指
+/// 南 + 原版示例 5 条；《第一篇备忘》从未入 Web
+/// 种子集、原生侧同批退出，双端同集）。落点涵
+/// 盖：有存量信封但记录为零（删光后逐篇定删、
+/// 导入空备份替换全库）——删光定删后重启重播
+/// 是本裁明示后果。非空库绝不播种：不按 id 补
+/// 缺、不认任何收口标记（[208] 的导入零回填自
+/// 此由触发面本身保证；seed_demo_backfilled 字
+/// 段退为出生/导入记账，判定不再读它）。回收页
+/// 里的待删篇仍是记录——全数待删不算空库、不
+/// 重播。只换 memos：avatars 等其余字段逐字不
+/// 动。返回是否播种，供调用方并入写回收敛并记
+/// Diag。
+fn plant_seed_if_empty(data: &mut BackupFile, now: i64) -> bool {
+    if !data.memos.is_empty() {
+        return false;
     }
-    let existing: HashSet<String> =
-        data.memos.iter().map(|m| m.id.to_string()).collect();
-    let reference = sample_data_at(now);
-    let mut inserted = 0usize;
-    for m in reference.memos {
-        let id = m.id.to_string();
-        if DEMO_SEED_IDS.contains(&id.as_str())
-            && !existing.contains(&id)
-        {
-            data.memos.push(m);
-            inserted += 1;
-        }
-    }
-    inserted
+    let seed = sample_data_at(now);
+    data.memos = seed.memos;
+    data.seed_demo_backfilled = true;
+    true
 }
 
-/// 旧设备级补入标记（localStorage）——仅作收编来源
-/// 读：判定已收敛到与库同生共死的字段（BackupFile.
-/// seed_demo_backfilled，fix_demo_backfill_after_
-/// import）；设备标记与库分家时，导入换库后它对新
-/// 库的语义即告错位（未落标记的设备会在导入库上误
-/// 判未补、冷启回填演示篇——本案定因）。本键只在
-/// 「库内字段未落、设备标记在位」时把旧设备的收口
-/// 结论过户给当前库，过户落盘后即退役。新代码禁
-/// 止再写本键（verify [208] DB208 锁）。
+/// 旧设备级补入标记（localStorage）——历史遗留：
+/// [208] 时代作收编来源读（设备标记与库分家曾使
+/// 导入库被误判未补、冷启回填演示篇——本案定
+/// 因）；2026-12-02 改判后播种判定只认库内记录
+/// 数、本键与判定彻底脱钩，加载面在位即退役清
+/// 理（见 retire_legacy_seed_demo_backfill_
+/// mark）。新代码禁止再写本键（verify [208]
+/// DB208 锁）。
 fn legacy_seed_demo_backfill_marked() -> bool {
     web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
@@ -1305,8 +1280,8 @@ fn legacy_seed_demo_backfill_marked() -> bool {
         .is_some()
 }
 
-/// 退役旧设备级补入标记：收编（过户进库内字段并落
-/// 盘）完成后删除，判定自此只认库内字段。
+/// 退役旧设备级补入标记：判定已与本键脱钩，加载
+/// 面见在位即删除（一次性清理遗留）。
 fn retire_legacy_seed_demo_backfill_mark() {
     if let Some(s) = web_sys::window()
         .and_then(|w| w.local_storage().ok().flatten())
@@ -1316,7 +1291,7 @@ fn retire_legacy_seed_demo_backfill_mark() {
 }
 
 #[cfg(test)]
-mod seed_backfill_tests {
+mod seed_plant_tests {
     use super::*;
 
     const NOW: i64 = 1_763_961_600_000;
@@ -1325,19 +1300,14 @@ mod seed_backfill_tests {
         b.memos.iter().map(|m| m.id.to_string()).collect()
     }
 
-    /// 存量只有指南：5 条全补、集内相对序与种子集同序，
-    /// 且补入后全库与同刻种子逐值一致（相对时间戳口径
-    /// 0/−1/−3/−7/−14 天随参照构造一并锁住）。
+    /// 种子集恰 6 篇（2026-12-02 改判）：id 与标题
+    /// 逐项锁，且全集无《第一篇备忘》/welcome（退
+    /// 出面负对照——任一回潮恰红）。
     #[test]
-    fn backfill_inserts_all_five_into_stock_without_demos() {
-        let mut stock = sample_data_at(NOW);
-        stock
-            .memos
-            .retain(|m| !DEMO_SEED_IDS.contains(&m.id.to_string().as_str()));
-        assert_eq!(ids(&stock), vec!["demo_guide".to_string()]);
-        assert_eq!(seed_demo_backfill(&mut stock, NOW), 5);
+    fn seed_set_is_exactly_six_without_first_memo() {
+        let seed = sample_data_at(NOW);
         assert_eq!(
-            ids(&stock),
+            ids(&seed),
             vec![
                 "demo_guide".to_string(),
                 "demo_exhibit".to_string(),
@@ -1347,99 +1317,72 @@ mod seed_backfill_tests {
                 "demo_music".to_string(),
             ]
         );
+        let titles: Vec<String> = seed
+            .memos
+            .iter()
+            .map(|m| m.title.clone().unwrap_or_default())
+            .collect();
+        assert_eq!(
+            titles,
+            vec![
+                "使用指南".to_string(),
+                "周末看展记录".to_string(),
+                "装修踩坑清单".to_string(),
+                "好用的工具网站".to_string(),
+                "读书笔记｜设计的觉醒".to_string(),
+                "最近在听的歌".to_string(),
+            ]
+        );
+        assert!(!titles.iter().any(|t| t == "第一篇备忘"));
+        assert!(!ids(&seed).iter().any(|i| i == "welcome"));
+    }
+
+    /// 空库播种：记录为零 → 整集落入且与同刻种子
+    /// 逐值一致（相对时间分布 0/−1/−3/−7/−14 天随
+    /// 参照构造一并锁住）、收口记账落字段；再跑幂
+    /// 等（已非空、零动作、全库逐值不变）。
+    #[test]
+    fn plant_seeds_empty_library_with_full_set() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.clear();
+        stock.seed_demo_backfilled = false;
+        assert!(plant_seed_if_empty(&mut stock, NOW));
         assert_eq!(
             serde_json::to_value(&stock).unwrap(),
             serde_json::to_value(sample_data_at(NOW)).unwrap()
         );
-        // 幂等：再跑插入 0 条、全库逐值不变。
         let before = serde_json::to_value(&stock).unwrap();
-        assert_eq!(seed_demo_backfill(&mut stock, NOW), 0);
+        assert!(!plant_seed_if_empty(&mut stock, NOW));
         assert_eq!(serde_json::to_value(&stock).unwrap(), before);
     }
 
-    /// 负对照一：已存在的 demo 哪怕被用户改过（标题 +
-    /// 正文清空），逐字不碰；只补其余缺失。
+    /// 负对照（非空零播种）：只有一篇用户篇的存量
+    /// 库——哪怕缺全部 demo、且收口字段未落——逐
+    /// 值不变（旧一次性补入形态在此恰红）。
     #[test]
-    fn backfill_never_overwrites_existing_demo() {
+    fn plant_never_touches_nonempty_library() {
         let mut stock = sample_data_at(NOW);
-        stock.memos.retain(|m| m.id.to_string() != "demo_music");
+        stock.memos.retain(|m| m.id.to_string() == "demo_guide");
+        stock.memos[0].id =
+            moment_core::model::Id("user-1".to_string());
+        stock.memos[0].title = Some("我的备忘".to_string());
+        stock.seed_demo_backfilled = false;
+        let before = serde_json::to_value(&stock).unwrap();
+        assert!(!plant_seed_if_empty(&mut stock, NOW));
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+    }
+
+    /// 负对照（待删不算空）：全篇都在回收页（待删
+    /// 标记）时记录仍在册——不重播、逐值不变。
+    #[test]
+    fn plant_counts_pending_deleted_as_records() {
+        let mut stock = sample_data_at(NOW);
         for m in stock.memos.iter_mut() {
-            if m.id.to_string() == "demo_home" {
-                m.title = Some("我家的装修清单".to_string());
-                m.doc.clear();
-            }
+            m.deleted_at = Some(NOW);
         }
-        let home_before = serde_json::to_value(
-            stock
-                .memos
-                .iter()
-                .find(|m| m.id.to_string() == "demo_home")
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(seed_demo_backfill(&mut stock, NOW), 1);
-        let home_after = serde_json::to_value(
-            stock
-                .memos
-                .iter()
-                .find(|m| m.id.to_string() == "demo_home")
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(home_before, home_after);
-        assert_eq!(
-            ids(&stock)
-                .iter()
-                .filter(|i| *i == "demo_home")
-                .count(),
-            1
-        );
-    }
-
-    /// 负对照二：待删（deletedAt）中的 demo 仍算在册——
-    /// 不重复插入、标记原样保留。
-    #[test]
-    fn backfill_counts_pending_deleted_as_existing() {
-        let mut stock = sample_data_at(NOW);
-        stock.memos.retain(|m| m.id.to_string() != "demo_tools");
-        for m in stock.memos.iter_mut() {
-            if m.id.to_string() == "demo_book" {
-                m.deleted_at = Some(NOW);
-            }
-        }
-        assert_eq!(seed_demo_backfill(&mut stock, NOW), 1);
-        let books: Vec<_> = stock
-            .memos
-            .iter()
-            .filter(|m| m.id.to_string() == "demo_book")
-            .collect();
-        assert_eq!(books.len(), 1);
-        assert_eq!(books[0].deleted_at, Some(NOW));
-    }
-
-    /// 负对照三：同名不同 id 的用户篇不算 demo 在册——
-    /// 判定只认 id，该补仍补、用户篇不动。
-    #[test]
-    fn backfill_keys_on_id_not_title() {
-        let mut stock = sample_data_at(NOW);
-        stock
-            .memos
-            .retain(|m| !DEMO_SEED_IDS.contains(&m.id.to_string().as_str()));
-        let mut user = stock.memos[0].clone();
-        user.id = moment_core::model::Id("user-1".to_string());
-        user.title = Some("装修踩坑清单".to_string());
-        stock.memos.push(user);
-        assert_eq!(seed_demo_backfill(&mut stock, NOW), 5);
-        assert!(ids(&stock).contains(&"user-1".to_string()));
-    }
-
-    /// 空库不补：无存量时补入无对象（首启播种自有全集）。
-    #[test]
-    fn backfill_skips_empty_library() {
-        let mut stock = sample_data_at(NOW);
-        stock.memos.clear();
-        assert_eq!(seed_demo_backfill(&mut stock, NOW), 0);
-        assert!(stock.memos.is_empty());
+        let before = serde_json::to_value(&stock).unwrap();
+        assert!(!plant_seed_if_empty(&mut stock, NOW));
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
     }
 }
 
@@ -2019,48 +1962,37 @@ fn App() -> Element {
                                     "seed pin retargeted: demo_guide pinned, demo_home unpinned",
                                 );
                             }
-                            // 原版示例 5 条一次性守卫补入
-                            // （seed_demo_backfill）：判定证
-                            // 据随库走——parsed 的
-                            // seed_demo_backfilled 字段（导
-                            // 入在 apply 处强制置真、SQLite
-                            // 侧经 meta 桥接读出、IDB 侧经
-                            // 信封同行）。旧 localStorage 标
-                            // 记仅作收编来源：字段未落而设
-                            // 备标记在位 → 本库视为已收口，
-                            // 把结论盖进字段（经下方写回落
-                            // 盘）并在写回成功后退役设备标
-                            // 记。无字段无标记的老库才真正
-                            // 补入；补入的收口戳就在 parsed
-                            // 内、与数据同载荷落盘，无「标
-                            // 记先落、数据未写」窗口。
-                            let legacy_marked =
-                                legacy_seed_demo_backfill_marked();
-                            let mut demo_stamp_pending = false;
-                            let demo_backfilled =
-                                if parsed.seed_demo_backfilled {
-                                    if legacy_marked {
-                                        retire_legacy_seed_demo_backfill_mark();
-                                    }
-                                    0
-                                } else if legacy_marked {
-                                    parsed.seed_demo_backfilled = true;
-                                    demo_stamp_pending = true;
-                                    0
-                                } else {
-                                    let n = seed_demo_backfill(
-                                        &mut parsed, now_ms);
-                                    parsed.seed_demo_backfilled = true;
-                                    demo_stamp_pending = true;
-                                    if n > 0 {
-                                        diag::log(
-                                            "APP",
-                                            &format!(
-                                                "seed demo backfilled ({n} memos)"),
-                                        );
-                                    }
-                                    n
-                                };
+                            // 种子播种判定（2026-12-02
+                            // 改判，plant_seed_if_empty）：
+                            // 只认库内容本身——记录为零即
+                            // 整集播种，非空绝不播种。判定
+                            // 输入逐趟记行（SEED gate），
+                            // 播与不播可审计。收口字段退为
+                            // 出生/导入记账（导入在 apply
+                            // 处强制置真、SQLite 侧经 meta
+                            // 桥接、IDB 侧经信封同行——
+                            // [208] 居所机制不变），判定不
+                            // 再读它；旧 localStorage 标记
+                            // 与判定脱钩，在位即退役清理。
+                            if legacy_seed_demo_backfill_marked() {
+                                retire_legacy_seed_demo_backfill_mark();
+                            }
+                            diag::log(
+                                "APP",
+                                &format!(
+                                    "seed gate memos={} settled={}",
+                                    parsed.memos.len(),
+                                    parsed.seed_demo_backfilled
+                                ),
+                            );
+                            let seed_planted =
+                                plant_seed_if_empty(&mut parsed, now_ms);
+                            if seed_planted {
+                                diag::log(
+                                    "APP",
+                                    "seed planted (empty library, 6 memos)",
+                                );
+                            }
                             data.set(parsed.clone());
                             if recovered > 0 {
                                 diag::log(
@@ -2122,21 +2054,16 @@ fn App() -> Element {
                                     || recovered > 0
                                     || guide_refreshed
                                     || pin_swapped
-                                    || demo_backfilled > 0
-                                    || demo_stamp_pending)
+                                    || seed_planted)
                             {
-                                let saved = persist::save_backup_full(
+                                let _saved = persist::save_backup_full(
                                     &parsed)
                                     .await;
-                                // 收口戳随数据同载荷落盘（字
-                                // 段在 parsed 内）；设备旧标
-                                // 记只在写回成功后退役——失
-                                // 败则字段与旧标记都留下轮
-                                // 重试（补入按 id 判存、天
-                                // 然幂等）。
-                                if demo_stamp_pending && saved.is_ok() {
-                                    retire_legacy_seed_demo_backfill_mark();
-                                }
+                                // 播种与数据同载荷落盘（种
+                                // 子集就在 parsed 内）；写回
+                                // 失败则盘上仍是空库、下轮
+                                // 加载重播（整集构造、天然
+                                // 幂等）。
                             }
                             if !manifest_raw.is_empty() {
                                 manifest.set(manifest_raw);

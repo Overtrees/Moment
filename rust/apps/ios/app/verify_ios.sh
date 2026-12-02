@@ -16028,9 +16028,10 @@ else
   bad "GS96-2 构建接线漂移（Export=$(grep -c 'MomentExport.swift' "$SH") o=$(grep -c 'export.o' "$SH")）"
 fi
 
-echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户指示：原生种子集补原版示例 5 条 + 存量一次性守卫补入；组号沿革：[96] 为上帝文件拆分 B2 预留 GS96、本组取 [97] SD97；合流注：0.9.75 组版并入 main 时种子段已随拆分 B12 迁 MomentLibrary.swift，本组取段改读 $SRC + $LIBRARY 拼接、锁内容不变）"
-# SD97-1 既有种子守恒：seedMemos 段内 guide /
-#   welcome 两 id 各恰一（原生欢迎集不动）。
+echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户指示：原生种子集补原版示例 5 条 + 存量一次性守卫补入；组号沿革：[96] 为上帝文件拆分 B2 预留 GS96、本组取 [97] SD97；合流注：0.9.75 组版并入 main 时种子段已随拆分 B12 迁 MomentLibrary.swift，本组取段改读 $SRC + $LIBRARY 拼接、锁内容不变；改判注：2026-12-02 用户裁定种子集去《第一篇备忘》+ 触发改判空库播种/非空零播种，SD97-1/4 随之改判、触发机制锁见 [214]）"
+# SD97-1 种子集守恒：seedMemos 段内 guide 恰
+#   一、welcome 零残留（2026-12-02 改判：《第一
+#   篇备忘》退出种子集，基础种子只余 guide）。
 # SD97-2 demo 集锁：demoSeedIds 恰 5 id、
 #   demoSeedMemos 段内 5 标题各恰一、4 个
 #   musicCard url 逐字在位、meta null / status
@@ -16038,16 +16039,14 @@ echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户
 #   不推翻 pin-guide 定案）、pinned:false 恰 5。
 # SD97-3 时间分布：相对偏移 ts(0/1/3/7/14) 五
 #   点各恰一 + Clock.iso 助手定义恰一。
-# SD97-4 补入接线：backfillDemoSeeds 段内按
-#   id 判存 + upsert 在位；demoSeedMemos 调用
-#   恰 2（播种 + 补入）；标记落点（set true）
-#   恰 2（空库播种 + 存量补入）；补入 Diag 行
-#   在位、backfillDemoSeeds 调用恰 1。
-#   沿革（audit_full_20261129 E-6）：首灌改逐篇
-#   容错 + incomplete 旗 + backfillAllSeeds 修
-#   复支，demoSeedMemos 调用增至 3（播种 + 补
-#   入 + 修复）；标记两落点口径不变（首灌全成
-#   + 补入/修复收口），计数改正则容多行形。
+# SD97-4 播种接线（2026-12-02 改判）：存量补
+#   入（backfillDemoSeeds）与修复支（backfill
+#   AllSeeds）退役零残留；demoSeedMemos 调用恰
+#   1（仅空库播种）；demoBackfillKey 标记落点
+#   恰 1（空库播种成功）；播种 Diag 行在位、旧
+#   补入 Diag 零残留。沿革（audit_full_20261129
+#   E-6）：首灌逐篇容错 + incomplete 旗记账保
+#   留（旗不再触发修复，见 [127] 改判）。
 SD97OUT=$(python3 - "$SRC" "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
@@ -16081,9 +16080,12 @@ def arr_seg(text, name):
     return seg(text[eq:], "[", "[", "]")
 
 seed_span = arr_seg(src, "static let seedMemos")
-for mid in ['"id":"guide"', '"id":"welcome"']:
-    if seed_span.count(mid) != 1:
-        problems.append("seedMemos %s != 1" % mid)
+if seed_span.count('"id":"guide"') != 1:
+    problems.append("seedMemos guide != 1")
+if seed_span.count('"id":"welcome"') != 0:
+    problems.append("seedMemos welcome residue")
+if "第一篇备忘" in seed_span:
+    problems.append("seedMemos first-memo title residue")
 ids_span = arr_seg(src, "static let demoSeedIds")
 for did in ["demo_exhibit", "demo_home", "demo_tools",
             "demo_book", "demo_music"]:
@@ -16114,24 +16116,27 @@ for call in ["ts(0)", "ts(1)", "ts(3)", "ts(7)", "ts(14)"]:
         problems.append("offset %s != 1" % call)
 if src.count("static func iso(_ date: Date)") != 1:
     problems.append("Clock.iso != 1")
-bf = seg(src, "static func backfillDemoSeeds")
-if "existing.contains(id)" not in bf:
-    problems.append("backfill id guard missing")
-if "upsertMemoJson" not in bf:
-    problems.append("backfill upsert missing")
 import re
-# 标记落点改判（0.9.98 组版）：[208] 把种子标记
-# 自 UserDefaults 迁库内 meta（与库同生共死），
-# 写点形态 set(true,forKey:) → setSeedMarker(，
-# 落点数恒 2（首灌成功 + 补入后），判据等强。
-if len(re.findall(r"setSeedMarker\(\s*Self\.demoBackfillKey", src)) != 2:
-    problems.append("backfill marker writes != 2")
-if src.count("Self.backfillDemoSeeds(") != 1:
-    problems.append("backfill call != 1")
-if src.count("Self.demoSeedMemos(now:") != 3:
-    problems.append("demoSeedMemos calls != 3")
-if "SEED demo backfill inserted=" not in src:
-    problems.append("backfill diag missing")
+# 播种接线改判（2026-12-02）：补入/修复两函数
+# 退役零残留；标记落点（setSeedMarker 写 demo
+# BackfillKey）由 2（首灌 + 补入）改判恰 1（仅
+# 空库播种成功）；demoSeedMemos 调用由 3 改判
+# 恰 1（仅空库播种）；旧补入 Diag 零残留、播
+# 种 Diag 在位。判据随触发改判等强迁移。
+if "static func backfillDemoSeeds" in src \
+        or "static func backfillAllSeeds" in src:
+    problems.append("backfill fn residue")
+if src.count("Self.backfillDemoSeeds(") != 0 \
+        or src.count("Self.backfillAllSeeds(") != 0:
+    problems.append("backfill call residue")
+if len(re.findall(r"setSeedMarker\(\s*Self\.demoBackfillKey", src)) != 1:
+    problems.append("seed marker writes != 1")
+if src.count("Self.demoSeedMemos(now:") != 1:
+    problems.append("demoSeedMemos calls != 1")
+if "SEED demo backfill inserted=" in src:
+    problems.append("backfill diag residue")
+if "SEED plant empty library" not in src:
+    problems.append("plant diag missing")
 if problems:
     print("SD97 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -16139,7 +16144,7 @@ print("SD97 OK")
 PYEOF
 )
 if [ "$SD97OUT" = "SD97 OK" ]; then
-  ok "SD97-1..4 既有种子 guide/welcome 守恒 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 补入判存/标记两落点/Diag 接线"
+  ok "SD97-1..4 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 播种单落点/补入退役零残留/Diag 接线"
 else
   bad "SD97 种子 demo 补齐漂移：$SD97OUT"
 fi
@@ -17178,10 +17183,14 @@ fi
 
 echo "[117] 首启静默与看门狗前台计时（fix_image_first_entry_flash 线二：加载链括号 + 两段式 + Clock 锚定）"
 # LW117 口径：① 加载链括号三行同在 load() 段
-# （begin/open ok/reload ok），且开库/种子补
-# 入/reload 三件全在 DispatchQueue.global 派
+# （begin/open ok/reload ok），且开库/种子工
+# 作/reload 三件全在 DispatchQueue.global 派
 # 发之后（「首启一次性工作不在主线程同步执
-# 行」的结构锁）；
+# 行」的结构锁）；工作 token 改判（2026-12-
+# 02）：种子补入支退役，token 由 backfillDemo
+# Seeds( 改指空库播种记行 SEED plant empty
+# library（同在 load 段 global 派发后、同点
+# 同序，锁意图不变）；
 # 锁面迁移（fix_scroll_arch_debt D3）：load
 # 的 reload 工作点改判分阶 reloadStaged（同
 # 位置、同在 global 派发后），工作 token 随
@@ -17223,7 +17232,7 @@ else:
                             + token)
     disp = load.find("DispatchQueue.global")
     for token in ("MomentLibrary.open(",
-                  "backfillDemoSeeds(",
+                  '"SEED plant empty library"',
                   "self.reloadStaged(lib:"):
         k = load.find(token)
         if k < 0:
@@ -18600,11 +18609,16 @@ echo "[127] 全面排查批 α（audit_full_20261129：删除链落盘口径 E-1
 #   退役，自愈面改判为登记+落盘标记本身，
 #   E-2 的「不落悬空态」意图由保留登记直
 #   证；0.9.81 合流对账）。
-# AU127-3 E-7：parse 委派 parseStrict；backfill
-#   两函数均走 parseStrict（失败整支中止）。
-# AU127-4 E-6：seedIncompleteKey 定义 + 置旗 +
-#   清旗各一；backfillAllSeeds 定义/调用各一；
-#   首灌逐篇容错行（SEED first fill failed）≥1。
+# AU127-3 E-7：parse 委派 parseStrict（失败整
+#   支中止）。改判（2026-12-02）：backfill 两函
+#   数已随非空零播种退役，本项改判为两函数零残
+#   留（E-7 的严格解析纪律由现存消费方承接）。
+# AU127-4 E-6：seedIncompleteKey 定义一；首灌
+#   逐篇容错行（SEED first fill failed）≥1。改
+#   判（2026-12-02）：修复支退役——欠账旗触碰由
+#   读 2/写 1/清 1 改判读 1/写 1/清 0（gate 呈报
+#   读 + 首灌失败置旗记账），backfillAllSeeds
+#   定义/调用改判各 0。
 # AU127-5 B-9：memoOrder 定义恰一、sort(by:)
 #   消费恰 3（parse/撤销回列表/保存回排），旧字
 #   符串比较器形（$0.updatedAt > $1.updatedAt）
@@ -18665,34 +18679,34 @@ if "parseStrict(json) ?? ([], 0)" not in src:
     problems.append("AU127-3 parse delegation missing")
 for fn in ["static func backfillDemoSeeds",
            "static func backfillAllSeeds"]:
-    if "parseStrict" not in seg(src, fn):
-        problems.append("AU127-3 %s not strict" % fn)
+    if fn in src:
+        problems.append("AU127-3 %s residue" % fn)
 
 if src.count('"moment_seed_incomplete_v1"') != 1:
     problems.append("AU127-4 incomplete key != 1")
-# 触碰计数改判（0.9.98 组版）：[208] 标记迁库内
-# meta 后触碰形态 forKey: → 「Self.…, lib: lib」，
-# 读/写/清三触碰恒 3，判据等强。
-# 触碰计数再改判（0.9.101 组版合流）：审计线
-# （audit/diag-decision-coverage）SEED gate 决策记行
-# 新增一处只读触碰（落门输入读，供「为何没回填」
-# 审计），总触碰 3 → 4；判据改按角色分项钉死
-# （读 2/写 1/清 1），较总数口径更强、非放宽。
-if src.count("Self.seedIncompleteKey, lib: lib") != 4:
-    problems.append("AU127-4 incomplete key uses != 4")
+# 触碰计数改判史：0.9.98 组版 [208] 迁库内 meta
+# 后读/写/清三触碰恒 3；0.9.101 gate 决策记行加
+# 一只读触碰 → 读 2/写 1/清 1（总 4）。
+# 触碰计数再改判（2026-12-02）：修复支退役，
+# 读点（repair 分支 seedMarker）与清点（clear
+# SeedMarker）随支消亡 → 读 1/写 1/清 0（总
+# 2）；判据仍按角色分项钉死、非放宽（任一旧触
+# 碰回潮恰红）。
+if src.count("Self.seedIncompleteKey, lib: lib") != 2:
+    problems.append("AU127-4 incomplete key uses != 2")
 import re as _re127
 _roles127 = _re127.findall(
     r"(seedMarker|setSeedMarker|clearSeedMarker)"
     r"\(\s*Self\.seedIncompleteKey", src)
-if not (_roles127.count("seedMarker") == 2
+if not (_roles127.count("seedMarker") == 1
         and _roles127.count("setSeedMarker") == 1
-        and _roles127.count("clearSeedMarker") == 1):
+        and _roles127.count("clearSeedMarker") == 0):
     problems.append("AU127-4 incomplete key roles drift: "
                     + ",".join(_roles127))
-if src.count("static func backfillAllSeeds") != 1:
-    problems.append("AU127-4 backfillAllSeeds def != 1")
-if src.count("Self.backfillAllSeeds(") != 1:
-    problems.append("AU127-4 backfillAllSeeds call != 1")
+if src.count("static func backfillAllSeeds") != 0:
+    problems.append("AU127-4 backfillAllSeeds def residue")
+if src.count("Self.backfillAllSeeds(") != 0:
+    problems.append("AU127-4 backfillAllSeeds call residue")
 if src.count("SEED first fill failed:") < 1:
     problems.append("AU127-4 first fill tolerance diag missing")
 
@@ -18716,7 +18730,7 @@ print("AU127 OK")
 PYEOF
 )
 if [ "$AU127OUT" = "AU127 OK" ]; then
-  ok "AU127-1..6 恢复落盘前置 + 定删成功才摘登记/失败保留登记（arm 退役） + backfill 严格解析 + 首灌容错与修复支 + 列表序单点 + 确定性 id"
+  ok "AU127-1..6 恢复落盘前置 + 定删成功才摘登记/失败保留登记（arm 退役） + backfill 退役零残留 + 首灌容错与欠账旗记账（读 1/写 1/清 0） + 列表序单点 + 确定性 id"
 else
   bad "AU127 全面排查批 α 机制漂移：$AU127OUT"
 fi
@@ -22045,7 +22059,7 @@ rm -rf "$GR163D"
 # updatedAt / title·pinned·createdAt 零写 /
 # Diag 行恰一 / parseStrict 中止面）、纯段
 # 四态字面齐 + 内容锁（新版 guide 关键行为词
-# 与过期词负断言 / 旧参照真实性 / welcome 未动）。
+# 与过期词负断言 / 旧参照真实性 / welcome 零残留——2026-12-02 改判：《第一篇备忘》退出种子集）。
 GR163OUT=$(python3 - "$LIBRARY" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
@@ -22123,8 +22137,9 @@ for lit in ['"absent"', '"refreshed"', '"current"',
     if lit not in pure:
         problems.append("verdict literal %s missing" % lit)
 span = arr_seg(src, "static let seedMemos")
-wpos = span.find('"id":"welcome"')
-guide_part, welcome_part = span[:wpos], span[wpos:]
+# 改判（2026-12-02）：welcome 已退出种子集，
+# guide_part = 全段；welcome 面改判零残留断言。
+guide_part = span
 for kw in ["回收页", "长按编辑添加", "三指", "多选",
            "ZIP", "拼音"]:
     if kw not in guide_part:
@@ -22137,9 +22152,9 @@ legacy_seg = seg(src, "static let legacyGuideSeedJson")
 for auth in ["只读占位", "后续轮", "原生阶段 2 首版"]:
     if auth not in legacy_seg:
         problems.append("legacy reference lost %s" % auth)
-if "点右上角 + 新建一篇" not in welcome_part \
-        or "所有修改自动保存" not in welcome_part:
-    problems.append("welcome drifted")
+if '"id":"welcome"' in span \
+        or "第一篇备忘" in span:
+    problems.append("welcome residue in seed set")
 if problems:
     print("GR163 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -22149,7 +22164,7 @@ PYEOF
 if [ "$GR163OUT" = "GR163 OK" ]; then
   ok "GR163-2 刷新接线（标记键恰一 + forKey 3 + load 段序 门→执行→落标 + 首灌双标 + 只读守卫）"
   ok "GR163-3 刷新执行面（待删同判 absent + raw 为底只换 doc/updatedAt + 标题/置顶/创建时间零写 + Diag 恰一 + 解析中止面）"
-  ok "GR163-4 内容锁（四态字面齐 + 新版关键行为词在位/过期词零残留 + 旧参照真实 + welcome 未动）"
+  ok "GR163-4 内容锁（四态字面齐 + 新版关键行为词在位/过期词零残留 + 旧参照真实 + welcome 零残留）"
 else
   bad "GR163 静态锁漂移：$GR163OUT"
 fi
@@ -25491,7 +25506,7 @@ else
   bad "CF202 新建过渡闪机制锁漂移（见上 CF202 行）"
 fi
 
-echo "[203] 种子占位文可执行覆盖全锁（feat_seed_placeholder_coverage，用户 2026-12-01 裁定六串覆盖全、消灭人工抽验格：[199]/[200] 只锁写入点经键解析（静态），「新建时实际写入值 == 当前语言包解析值」此前无可执行面、0.9.97 装机判读只能人工抽验。本组锁覆盖矩阵完整性——六串逐串必须有归属的可执行覆盖锚：图文/行内/链接四串双端（原生桥场景 seed_placeholder_roundtrip 三语真跑读回 + Web 探针 probe_seed_placeholder 五语真跑读回落盘），callout/list 两串 Web 写点由 ops.rs cargo 两测守 + 原生侧负覆盖（场景断言转换不写种子串、且原生写入面恒不经这两键解析）。缺任一格即红。组号 [203]（[201] 天气区级、[202] 新建过渡闪为同乘 0.9.98 的先行线占用））"
+echo "[203] 种子占位文可执行覆盖全锁（feat_seed_placeholder_coverage，用户 2026-12-01 裁定六串覆盖全、消灭人工抽验格：[199]/[200] 只锁写入点经键解析（静态），「新建时实际写入值 == 当前语言包解析值」此前无可执行面、0.9.97 装机判读只能人工抽验。本组锁覆盖矩阵完整性——六串逐串必须有归属的可执行覆盖锚：图文/行内/链接四串双端（原生桥场景 seed_placeholder_roundtrip 五语真跑读回 + Web 探针 probe_seed_placeholder 五语真跑读回落盘），callout/list 两串 Web 写点由 ops.rs cargo 两测守 + 原生侧负覆盖（场景断言转换不写种子串、且原生写入面恒不经这两键解析）。缺任一格即红。组号 [203]（[201] 天气区级、[202] 新建过渡闪为同乘 0.9.98 的先行线占用）；2026-12-02 补轮改判（fix_seed_scenario_ja_tw_rounds，主线桥跑实证缺口）：原生场景原三轮（zh-CN/ko-KR/en-US）缺 ja-JP/zh-TW，补至五语惯序（LangStore.codes 序 zh-CN/zh-TW/en-US/ja-JP/ko-KR）+ seedBank 夹具 24→38 段（五轮 35 段 + 余 3 备荒，沿原余量设计）+ 新增 SP203-6 语言集锁/SP203-7 容量锁）"
 SP203PROBE=../../../../tests/probe_seed_placeholder.mjs
 SP203RUNALL=../../../../tests/run_all_tests.sh
 # SP203-1 原生场景三件在位：目录注册 +
@@ -25569,6 +25584,43 @@ then
   ok "SP203-5 六串覆盖矩阵完整（四串双端可执行 + 两串 Web cargo + 原生负覆盖）"
 else
   bad "SP203-5 种子覆盖矩阵有缺格"
+fi
+# SP203-6 语言集锁：原生场景 roundStep 轮次
+# 序列恰为五语惯序（LangStore.codes 序），
+# 缺轮/多轮/乱序即红（2026-12-02 补轮批）。
+# SP203-7 夹具容量锁：seedBank 段数 ≥ 轮数
+# ×7 且 ≥35——五轮满消耗不触 roundStep 的
+# seedBank exhausted 守卫。
+if python3 - "$UITEST" <<'PYEOF'
+import re, sys
+uitest = open(sys.argv[1], encoding="utf-8").read()
+rounds = re.findall(r'roundStep\("([a-zA-Z-]+)"\)', uitest)
+want = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+problems = []
+if rounds != want:
+    problems.append(
+        "rounds %s != five-lang order %s"
+        % (rounds, want))
+m = re.search(
+    r'case \.seedBank:\s*\n\s*nodes = '
+    r'\(1\.\.\.(\d+)\)', uitest)
+if not m:
+    problems.append("seedBank capacity literal missing")
+else:
+    cap = int(m.group(1))
+    if cap < 35 or cap < len(rounds) * 7:
+        problems.append(
+            "seedBank cap %d < rounds*7=%d (min 35)"
+            % (cap, len(rounds) * 7))
+if problems:
+    print("SP203-6/7:", "; ".join(problems))
+    sys.exit(1)
+sys.exit(0)
+PYEOF
+then
+  ok "SP203-6/7 原生场景五语轮次齐全（惯序 zh-CN/zh-TW/en-US/ja-JP/ko-KR）+ seedBank 容量 ≥35"
+else
+  bad "SP203-6/7 原生种子场景语言集/夹具容量缺格"
 fi
 
 echo
@@ -26389,7 +26441,7 @@ echo
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207])"; else echo "FAIL"; exit 1; fi
-echo "[208] 导入后演示篇回填根治锁（fix_demo_backfill_after_import：种子生命周期标记与库同生共死——判定证据收敛到库内三居所（core BackupFile.seedDemoBackfilled 字段 / SQLite meta 三键 / IDB 信封同名字段），导入 swap 同事务收口（盖 demo 戳 + 清旧库欠账/指南两旗），sync/replace 单调盖戳、导出与 worker load_all 双向桥接；设备级旧标记（Web localStorage / 原生 UserDefaults）退役为收编来源、禁止再写。行为面由 storage/ffi cargo 测 + Web 探针 probe_demo_backfill_import 三例（导入零回填/旧存量恰补一次/收编零回填）实跑守，本组锁机制形态。组号 [208]）"
+echo "[208] 导入后演示篇回填根治锁（fix_demo_backfill_after_import：种子生命周期标记与库同生共死——判定证据收敛到库内三居所（core BackupFile.seedDemoBackfilled 字段 / SQLite meta 三键 / IDB 信封同名字段），导入 swap 同事务收口（盖 demo 戳 + 清旧库欠账/指南两旗），sync/replace 单调盖戳、导出与 worker load_all 双向桥接；设备级旧标记（Web localStorage / 原生 UserDefaults）退役为收编来源、禁止再写。行为面由 storage/ffi cargo 测 + Web 探针 probe_demo_backfill_import 实跑守（2026-12-02 改判后四例：导入非空零回填/旧存量非空零补入/标记脱钩零回填/空库整集播种），本组锁机制形态（触发改判锁见 [214]）。组号 [208]）"
 COREBK=../../../crates/core/src/backup.rs
 STORRS=../../../crates/storage/src/lib.rs
 WORKERRS=../../storage-worker/src/lib.rs
@@ -27022,4 +27074,92 @@ echo
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213])"; else echo "FAIL"; exit 1; fi
+echo "[214] 种子集改判与空库播种锁（fix_seed_set_first_memo_removed，用户 2026-12-02 裁定：种子集去掉《第一篇备忘》、余 6 篇保留；播种触发 = 首次启动或空库自动播种——supersede [208] 的 settled 空库门控与存量一次性补入：触发只认库内记录数，记录为零整集播种（删光定删后重启重播、导入空备份播种均为本裁明示后果），非空库绝不播种（导入非空库零回填由触发面本身保证）。双端同集同触发；行为面由 Web cargo seed_plant_tests 四测 + 探针 probe_demo_backfill_import 四例（A 导入非空零回填/B 非空零播种/C 标记脱钩/D 空库播种）实跑守，本组锁机制形态。组号 [214]）"
+# SEED214-1 原生种子集恰 6：seedMemos 基础集
+#   恰 1（guide）+ demoSeedIds 恰 5；welcome 与
+#   《第一篇备忘》在 seedMemos 段零残留。
+# SEED214-2 原生触发形态：load 首灌支条件 =
+#   memoCount == 0 单条（无 seedMarker 门控复合
+#   形态）、SEED gate 决策行与播种记行在位。
+# SEED214-3 Web 同口径：sample_data_at 恰 6 篇
+#   memo 构造、plant_seed_if_empty 在位且 load
+#   面调用、旧 seed_demo_backfill 零残留、gate/
+#   planted 两记行在位。
+# SEED214-4 探针四例在册（文件含 B/D 两例锚）。
+SEED214OUT=$(python3 - "$LIBRARY" ../../web/src/main.rs ../../../../tests/probe_demo_backfill_import.mjs <<'PYEOF'
+import sys
+lib = open(sys.argv[1], encoding="utf-8").read()
+web = open(sys.argv[2], encoding="utf-8").read()
+probe = open(sys.argv[3], encoding="utf-8").read()
+problems = []
+
+def arr_seg(text, name):
+    i = text.find(name)
+    if i < 0:
+        return ""
+    eq = text.find("=", i)
+    if eq < 0:
+        return ""
+    j = text.find("[", eq)
+    depth = 0
+    for k in range(j, len(text)):
+        if text[k] == "[":
+            depth += 1
+        elif text[k] == "]":
+            depth -= 1
+            if depth == 0:
+                return text[i:k + 1]
+    return text[i:]
+
+span = arr_seg(lib, "static let seedMemos")
+if span.count('"id":"guide"') != 1:
+    problems.append("native base seed guide != 1")
+if span.count('"id":"welcome"') != 0 \
+        or "第一篇备忘" in span:
+    problems.append("native seed welcome residue")
+ids_span = arr_seg(lib, "static let demoSeedIds")
+n_demo = sum(ids_span.count('"%s"' % d) for d in
+             ["demo_exhibit", "demo_home", "demo_tools",
+              "demo_book", "demo_music"])
+if n_demo != 5:
+    problems.append("native demoSeedIds != 5")
+
+i = lib.find("if memoCount == 0")
+cond = lib[i:i + 160] if i >= 0 else ""
+if i < 0 or "seedMarker" in cond.split("{")[0]:
+    problems.append("native empty trigger gated or missing")
+if "SEED gate count=" not in lib:
+    problems.append("native seed gate diag missing")
+if "SEED plant empty library" not in lib:
+    problems.append("native plant diag missing")
+
+j = web.find("fn sample_data_at")
+seg6 = web[j:j + 12000] if j >= 0 else ""
+if seg6.count('memo("demo_') != 6:
+    problems.append("web seed set != 6")
+if "fn plant_seed_if_empty" not in web:
+    problems.append("web plant fn missing")
+if "plant_seed_if_empty(&mut parsed" not in web:
+    problems.append("web plant call missing")
+if "seed_demo_backfill(" in web:
+    problems.append("web legacy backfill residue")
+if "seed gate memos=" not in web \
+        or "seed planted (empty library, 6 memos)" not in web:
+    problems.append("web seed diag missing")
+
+if "非空零播种" not in probe or "空库播种" not in probe:
+    problems.append("probe B/D anchors missing")
+if problems:
+    print("SEED214 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SEED214 OK")
+PYEOF
+)
+if [ "$SEED214OUT" = "SEED214 OK" ]; then
+  ok "SEED214-1..4 双端种子集恰 6（去《第一篇备忘》）+ 空库播种触发形态（记录数单判据、无标记门控）+ Web plant 单点/旧补入零残留 + 探针四例锚"
+else
+  bad "SEED214 种子改判漂移：$SEED214OUT"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214])"; else echo "FAIL"; exit 1; fi

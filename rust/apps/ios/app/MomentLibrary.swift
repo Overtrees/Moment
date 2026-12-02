@@ -1256,10 +1256,12 @@ final class Library: ObservableObject {
                     Self.adoptSeedMarkers(lib: lib)
                 }
                 // 种子门裁定行（audit_diag_
-                // decision_coverage）：两支都不走
-                // 时（标记已落）此前零记行，「演示
-                // 篇为何没回填」无从审计——每趟加
-                // 载先落门的全部输入。
+                // decision_coverage）：播与不播
+                // 此前零记行、「演示篇为何没出现」
+                // 无从审计——每趟加载先落门的全部
+                // 输入（记录数/收口标记/欠账旗/只
+                // 读态），判定（记录数为零才播）可
+                // 逐行读出。
                 let seedGateMarker = Self.seedMarker(
                     Self.demoBackfillKey, lib: lib)
                 let seedGateIncomplete = Self.seedMarker(
@@ -1272,26 +1274,29 @@ final class Library: ObservableObject {
                     + "\(seedGateIncomplete ? 1 : 0)"
                     + " readonly="
                     + "\(seedGateReadonly ? 1 : 0)")
-                if memoCount == 0
-                    && !Self.seedMarker(
-                        Self.demoBackfillKey, lib: lib) {
+                if memoCount == 0 {
+                    // 播种触发（2026-12-02 用户改
+                    // 判，supersede [208] 的收口门
+                    // 控）：首次启动或空库（备忘记
+                    // 录为零——删光定删后重启、导
+                    // 入空备份同在此面）整集播种，
+                    // 不再认收口标记；非空库绝不播
+                    // 种（存量补入支已退役）。删光
+                    // 重播是本裁明示后果。
                     // 种子写入是写面（S4 拒写清单）：
                     // 只读态本函数已被入口守卫拦下，
                     // 此处再经 writeBlocked 双保险。
                     if !self.writeBlocked("seed") {
                         self.launchMark(LaunchStep.seed)
                         // 逐篇容错（audit_full_
-                        // 20261129 E-6）：旧形态任一
-                        // upsert 抛错整支走 load
-                        // catch——guide 已入、welcome
-                        // 抛错时下次启动只走 demo 补
-                        // 入支，缺篇永不补。改逐篇记
-                        // 败整轮收口：全成才落补入标
-                        // 记（本库种子自带 demo 5 条、
-                        // 用户日后删条不复活，见
-                        // backfillDemoSeeds）；有败落
-                        // incomplete 旗，下次启动走
-                        // 全量修复支补齐。
+                        // 20261129 E-6）：任一 upsert
+                        // 抛错不整支走 load catch，逐
+                        // 篇记败整轮收口：全成才落补
+                        // 入标记；有败落 incomplete
+                        // 旗记账（修复面已随非空零播
+                        // 种退役——部分落盘即非空、不
+                        // 再补入；全败仍是空库、下次
+                        // 启动整集重播）。
                         var seedFailures = 0
                         for m in Self.seedMemos {
                             do {
@@ -1322,6 +1327,12 @@ final class Library: ObservableObject {
                             // refresh）。
                             Self.setSeedMarker(
                                 Self.guideRefreshKey, lib: lib)
+                            let plantedCount =
+                                Self.seedMemos.count
+                                + Self.demoSeedIds.count
+                            DiagLog.shared.log(.info,
+                                "SEED plant empty library"
+                                + " count=\(plantedCount)")
                         } else {
                             Self.setSeedMarker(
                                 Self.seedIncompleteKey, lib: lib)
@@ -1330,43 +1341,14 @@ final class Library: ObservableObject {
                                 + " failures=\(seedFailures)")
                         }
                     }
-                } else if memoCount > 0
-                    && !Self.seedMarker(
-                        Self.demoBackfillKey, lib: lib) {
-                    // 原版示例 5 条一次性守卫补入：存
-                    // 量库（旧种子库只有 guide/welcome
-                    // 等）按 id 缺失才插；标记在补入完
-                    // 成后落（抛错则不落、下次启动重试）。
-                    // 首灌未竟（incomplete 旗在位）改走
-                    // 全量修复支：基础种子同纳入按 id
-                    // 补齐，补齐后清旗（E-6）。
-                    if !self.writeBlocked("seed") {
-                        if Self.seedMarker(
-                            Self.seedIncompleteKey, lib: lib) {
-                            let inserted =
-                                try Self.backfillAllSeeds(
-                                    lib: lib, now: Date())
-                            if inserted > 0 {
-                                DiagLog.shared.log(.info,
-                                    "SEED repair inserted="
-                                    + "\(inserted)")
-                            }
-                            Self.clearSeedMarker(
-                                Self.seedIncompleteKey, lib: lib)
-                        } else {
-                            let inserted =
-                                try Self.backfillDemoSeeds(
-                                    lib: lib, now: Date())
-                            if inserted > 0 {
-                                DiagLog.shared.log(.info,
-                                    "SEED demo backfill inserted="
-                                    + "\(inserted)")
-                            }
-                        }
-                        Self.setSeedMarker(
-                            Self.demoBackfillKey, lib: lib)
-                    }
                 }
+                // 非空库零播种（2026-12-02 改判）：
+                // 存量一次性补入支（backfillDemo
+                // Seeds）与首灌未竟修复支（backfill
+                // AllSeeds）同批退役——非空即绝不
+                // 插入任何种子篇，导入非空库恰为备
+                // 份内容（[208] 零回填由触发面本身
+                // 保证，不再靠收口标记）。
                 // 使用指南一次性刷新（feat_guide_refresh，
                 // 用户 2026-11-30 拍板）：存量库且标记未落
                 // 才跑；只读态跳过且不落标记（下次可写启动
@@ -2298,9 +2280,11 @@ final class Library: ObservableObject {
 
     /// parse 的可失败形（audit_full_20261129
     /// E-7）：JSON 本体解析失败返回 nil，与真空库
-    /// 分开。backfillDemoSeeds 旧形态吃 parse 的
-    /// 「失败即空集」，existing 恒空 → 5 篇种子全量
-    /// upsert 覆盖用户已改的 demo 篇（静默回滚）。
+    /// 分开。旧补入支吃 parse 的「失败即空集」曾
+    /// 让 existing 恒空 → 种子全量 upsert 覆盖用
+    /// 户已改的 demo 篇（静默回滚）；补入支已退
+    /// 役（2026-12-02 非空零播种），本区分仍是
+    /// 指南刷新等消费方的判据纪律。
     static func parseStrict(_ json: String)
         -> (items: [MemoItem], quarantined: Int)? {
         guard let (arr, quarantined) = parseRawArray(json)
@@ -3923,15 +3907,12 @@ final class Library: ObservableObject {
           {"id":"g15","type":"paragraph",
            "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。"}]}]}
         """,
-        """
-        {"id":"welcome","title":"第一篇备忘",
-         "createdAt":"2026-11-26T00:30:00.000Z",
-         "updatedAt":"2026-11-26T00:30:00.000Z",
-         "doc":[
-          {"id":"w1","type":"paragraph",
-           "children":[{"text":"点右上角 + 新建一篇，或点开这篇直接改。所有修改自动保存。"}]}]}
-        """,
     ]
+    // 种子集改判（2026-12-02 用户裁定）：《第一篇
+    // 备忘》（welcome）退出种子集，基础种子只余
+    // guide；全集 = guide + demo 5 条 = 6 篇，与
+    // Web sample_data_at 同集。存量库中已有的
+    // welcome 篇是普通备忘、不动（非空零播种）。
 
     /// 原版示例 5 条的一次性补入标记。键名沿革：旧形
     /// 态存 UserDefaults（与 Web 侧 localStorage 同
@@ -3943,18 +3924,25 @@ final class Library: ObservableObject {
     /// swap_library）；UserDefaults 同名键仅作收编
     /// 来源（adoptSeedMarkers 过户后退役）。判定单
     /// 点 = seedMarker(_:lib:)（fix_demo_backfill_
-    /// after_import）。
+    /// after_import）。触发改判注（2026-12-02）：
+    /// 播种触发已改判为「记录数为零即播」（见 load
+    /// 首灌支），本标记不再作播种门控——只余收口
+    /// 记账与 swap 同事务收口面（[208] 机制不变）；
+    /// 当年「导入空库冷启被首灌」自本裁起为预期行
+    /// 为（空库即播种），非缺陷。
     static let demoBackfillKey = "moment_seed_demo_backfill_v1"
 
     /// 首灌未竟旗（audit_full_20261129 E-6）：空库
-    /// 首灌逐篇容错后仍有失败时落此旗，下次启动走
-    /// backfillAllSeeds 全量修复支（含 guide/
-    /// welcome）；与 demoBackfillKey 分工——标记表
-    /// 「补入已收口」，此旗表「首灌欠账未清」。用户
-    /// 删篇不复活的口径不变：修复支只在本旗在位时
-    /// 触及基础种子，旗在补齐后即清。居所同 demo
-    /// BackfillKey（库内 meta，旧 UserDefaults 键收
-    /// 编过户）。
+    /// 播种逐篇容错后仍有失败时落此旗记账。与
+    /// demoBackfillKey 分工——标记表「播种已收
+    /// 口」，此旗表「首灌欠账未清」，SEED gate 决
+    /// 策行逐趟呈报。修复面改判（2026-12-02）：
+    /// 原全量修复支（backfillAllSeeds）已随「非空
+    /// 零播种」退役，本旗不再触发任何插入——部分
+    /// 落盘的库即非空、保持原样；全败仍空库时下
+    /// 次启动整集重播（与旗无关）。居所同 demo
+    /// BackfillKey（库内 meta，旧 UserDefaults 键
+    /// 收编过户）。
     static let seedIncompleteKey = "moment_seed_incomplete_v1"
 
     /// 种子标记判定（库内 meta 为准）：meta 在位即
@@ -4017,7 +4005,7 @@ final class Library: ObservableObject {
         }
     }
 
-    /// 基础种子（guide/welcome）的 id 集：自种子
+    /// 基础种子（现行仅 guide）的 id 集：自种子
     /// JSON 本体解析，与 seedMemos 同源、防两处手
     /// 写 id 漂移。
     static var baseSeedIds: [String] {
@@ -4040,7 +4028,8 @@ final class Library: ObservableObject {
 
     /// 原版示例 5 条（2026-11-29 用户指示补齐）：原生
     /// 种子集此前只有 guide/welcome 两篇（阶段 2 首版
-    /// 欢迎集），demo 5 条只在 Web 种子集里。本函数按
+    /// 欢迎集，welcome 已于 2026-12-02 退出种子集），
+    /// demo 5 条只在 Web 种子集里。本函数按
     /// 写入时刻生成：时间戳相对偏移 0/−1/−3/−7/−14
     /// 天（与原版及 Web sample_data_at 同分布，created
     /// 与 updated 同刻）；内容逐字以原版 demo-memos.js
@@ -4136,76 +4125,6 @@ final class Library: ObservableObject {
                "meta":null,"status":"loading"}]}
             """,
         ]
-    }
-
-    /// 存量库一次性守卫补入：demo 5 条按 id 缺失才插
-    /// （已存在——含用户改过、含待删——逐字不碰），
-    /// 插入集与 demoSeedMemos 同序。调用方在补入完成
-    /// 后落 demoBackfillKey 标记（本函数抛错则不落、
-    /// 下次启动重试；按 id 判存使重试天然幂等）。返
-    /// 回实际插入篇数。
-    static func backfillDemoSeeds(
-        lib: MomentLibrary, now: Date
-    ) throws -> Int {
-        // 解析失败整支中止（audit_full_20261129
-        // E-7）：parse 的失败即空集会让 existing 恒
-        // 空、种子全量 upsert 覆盖用户已改的 demo
-        // 篇；抛错使调用方不落标记、下次启动重试。
-        guard let (items, _) = Self.parseStrict(
-            try lib.listMemosJson()) else {
-            throw NSError(
-                domain: "MomentLibrary", code: 7,
-                userInfo: [NSLocalizedDescriptionKey:
-                    "seed backfill aborted: "
-                    + "memo list parse failed"])
-        }
-        let existing = Set(items.map { $0.id })
-        var inserted = 0
-        for (id, json) in zip(Self.demoSeedIds,
-                              Self.demoSeedMemos(now: now)) {
-            if !existing.contains(id) {
-                try lib.upsertMemoJson(json: json)
-                inserted += 1
-            }
-        }
-        return inserted
-    }
-
-    /// 首灌未竟的全量修复（audit_full_20261129
-    /// E-6）：基础种子（guide/welcome）+ demo 5 条
-    /// 一并按 id 缺失才插，已存在逐字不碰（含用户
-    /// 改过的）；解析失败整支抛错（同 E-7 口径，
-    /// 调用方不落标记不清旗、下次启动重试）。仅在
-    /// seedIncompleteKey 在位时调用——用户主动删
-    /// 篇不在此复活面内。
-    static func backfillAllSeeds(
-        lib: MomentLibrary, now: Date
-    ) throws -> Int {
-        guard let (items, _) = Self.parseStrict(
-            try lib.listMemosJson()) else {
-            throw NSError(
-                domain: "MomentLibrary", code: 7,
-                userInfo: [NSLocalizedDescriptionKey:
-                    "seed repair aborted: "
-                    + "memo list parse failed"])
-        }
-        let existing = Set(items.map { $0.id })
-        var inserted = 0
-        for (id, json) in zip(Self.baseSeedIds,
-                              Self.seedMemos) {
-            if !existing.contains(id) {
-                try lib.upsertMemoJson(json: json)
-                inserted += 1
-            }
-        }
-        for (id, json) in zip(Self.demoSeedIds,
-                              Self.demoSeedMemos(now: now)) {
-            if !existing.contains(id) {
-                try lib.upsertMemoJson(json: json)
-                inserted += 1
-            }
-        }
-        return inserted
     }
 
     /// 使用指南刷新一次性标记（feat_guide_refresh）：
