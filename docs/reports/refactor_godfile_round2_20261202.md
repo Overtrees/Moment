@@ -88,3 +88,11 @@
 - 拆分图：MomentBridgeUITest 1971 行 → 核心 526 + Fixture 378 + Driver 662 + DriverRun 431；MomentBridgeScenarios 1931 行 → 核心 699 + Engine 764 + Cleanup 482；MomentBridgeUITestImage 1726 行 → 核心 463 + Gallery 388 + Probes 891；纯搬移 + 放宽 3 处（UITestDriver 的 activeRunId/jobShort/setup 去 private，extension 执行机跨文件调用实证；分道提交 698871e7）。
 - 协调者收口：build 接线 7 件（120 遍 + 7 primary + 链接行，长行逐遍自有构成为基、逐遍集合审计恰等）；verify——UITESTALL 扩 5 件（核心后 Fixture/Driver/DriverRun、Image 后 Gallery/Probes，旧声明序）、BSCENALL 扩 2 件（核心后 Engine/Cleanup）、计数锁 41 处 + TS95 113→120、i18n 普查 FILE_EXEMPT 随迁 7 件、SZ216 销 UITest/Scenarios/UITestImage 三豁免（1000 限下二次销账，与 2500 限下首轮销账记录并存）；B25-8 打点普查、B27-8 互斥锁、SF84-4/CE86-3 场景注册面改读 UITESTALL，SB-13 阈值引用文件集随探针迁 Probes 改判（判据不变）；DiagCoverage 认领 7 件；tree-sync 名单补 7 件。
 - 验证账：合并树 7 件新遍 primary 真类型检零 error（tree，build 同款参数）；tree 全量 verify 两轮（首轮 5 条内容红定点改判后）973 ✓、红仅产物基线 6 条——与 A/C 道收口同线。
+
+### B 道：媒体解码族 + 桥工具族（收口 2026-12-02，集成 @ 7bd81cb4）
+
+- 拆分图：MomentMediaDecode 2842 行 → 8 件——核心 524 + Pin 363（会话驻留）/ Bg 299（背景派生）/ Generation 176（失效世代）/ Prefetch 361（预热）/ Avatar 77（头像）/ ThumbStore 338（派生盘）/ ImageLoader 763（加载承载）；MomentBridgeTools 2432 行 → 6 件——分发器（核心）702 + ReadTools 409 / WriteSupport 453 / EditorTools 326 / WriteTools 431 / SettingsTools 134；纯搬移，MediaDecode 族 19 行 private 放宽（跨文件引用成员 + 两 Box 类型）、BridgeTools 族零放宽（分道提交 99c95eb5）。
+- 协调者收口：build 接线 12 件（132 遍 + 12 primary + 链接行，长行逐遍自有构成为基、逐遍集合审计恰等）；verify——新建 MDECALL/BTOOLSALL 族合读面（原直读 MDEC/BTOOLS 的断言面统一改读）、计数锁 41 处 + TS95 120→132、SZ216 销 MediaDecode/BridgeTools 两豁免；DiagCoverage 认领 12 件（media 7 + bridge 5）；tree-sync 名单补桥工具 5 件（MediaDecode 族核心不在名单口径内、分册同例不入）。
+- 红账定点改判（四轮实跑收口）：PF118 decodeInFlight 声明锚随放宽去 private（恰一不变）；IT134 取材改媒体族合读；I5 failNote 豁免文件集随 ImageLoader 本体迁出扩两件；MDECALL 拼接序定为各册旧单文件起始跨度序（各分册自旧单文件多区切出、整文件旧序不可整册复现——SF84 长段 [enum MediaDecode → 块内动图承载，内含 Prefetch 的 store] 与 IT134 disk 段 [diskImage → 核心段注记] 的跨册锚对不可同序两立，disk 段尾锚改指 Prefetch 册内下一类型注记「预取完成计数」（diskImage 为该 extension 末位成员、段界等价）、thumb 段改尾册直读至面尾，判据不变逐处留账于检查注记。
+- 任务书对账两件：modulemap 路径口径——build 接线未动 FFI modulemap 路径（$IOSDIR/bindings/moment_ffiFFI.modulemap）、verify 无该面断言、合并树 12 遍类型检以现行路径全过，核查无漂移、无改判；BridgeReadTools 头注——与同族五册头注同式（拆分来源 + 分发器留在原文件），与合并树实况核对相符、无改判。
+- 验证账：合并树 12 件新遍 primary 真类型检零 error（tree，build 同款参数）；tree 全量 verify 四轮（内容红 3 → 1 → 1 定点改判后）973 ✓、红仅产物基线 6 条——与 A/C/D 道收口同线。
