@@ -144,9 +144,9 @@ Deployment and pushing follow gated procedures and are not covered here: the Web
 
 ## Technical overview
 
-- Production: the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to WebAssembly; all static assets ship inside the repository with no runtime CDN dependency; a Service Worker pre-caches local assets so editing works offline after the first cache. System structure and data flow are in [`架构设计.md`](./架构设计.md) (in Chinese).
+- Production: the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to WebAssembly; all static assets ship inside the repository with no runtime CDN dependency; a Service Worker pre-caches local assets so editing works offline after the first cache. System structure and data flow are in [`ARCHITECTURE.md`](./ARCHITECTURE.md) (in Chinese).
 - Native iOS app: SwiftUI over the same Rust Core via UniFFI (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently 0.9.102 (build 129); distributed with test signing (TEST SIGNING, Team ZP7KP7TN22) — the reseller-signing route was closed on 2026-11-28, and capabilities such as iCloud and production push will be set up together once a personal Developer account is ready. Builds run on the tree cloud machine first, local machine as fallback.
-- Local storage: SQLite (OPFS SAHPool, storage moved into a Worker) as the primary write path plus an IndexedDB mirror (dual-write observation until 2026-12-12); attachments are stored as files. Write paths, migration, and reconciliation rules are in [`开发规范.md`](./开发规范.md) (in Chinese).
+- Local storage: SQLite (OPFS SAHPool, storage moved into a Worker) as the primary write path plus an IndexedDB mirror (dual-write observation until 2026-12-12); attachments are stored as files. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
 - Math: on Web, the Rust Core renders formulas to MathML in pure Rust, with no KaTeX JavaScript runtime; the iOS app intentionally differs and renders MathJax to SVG inside JavaScriptCore.
 - Weather lookup, link metadata, and the image proxy are network services (Cloudflare Workers) and are unavailable offline; local note editing and storage are unaffected.
 - The original implementation (React 18 UMD) has been fully retired and is no longer what runs in production; specifications follow the design spec (the legacy specs have been demoted to the evidence layer, see `docs/reports/engineering-notes.md` and related files); the directory map is in [`CONTEXT.md`](./CONTEXT.md). The Rust regression matrix is in [`TESTING.md`](./TESTING.md).
@@ -170,13 +170,13 @@ This repository keeps each topic in exactly one home document; the READMEs are e
 | [故障自救](./docs/user/troubleshooting.md) (in Chinese) | The app won't open, shows a blank page, or feels slow — rescue steps that never touch your notes |
 | [`CONTEXT.md`](./CONTEXT.md) | First read for contributors: project status, URLs, architecture map, red lines at a glance |
 | [`docs/retrospect-2026-11-21-27.md`](./docs/retrospect-2026-11-21-27.md) | The 2026-11-21→27 phase retrospective: Web/iOS improvements, root causes, mechanisms, and a reports index |
-| [`架构设计.md`](./架构设计.md) | System structure, module responsibilities, and data flow |
-| [`开发规范.md`](./开发规范.md) | Before touching code: engineering red lines, data and storage rules, test and deploy rules |
-| [`设计规范.md`](./设计规范.md) | Before touching UI: settled UI/UX decisions and where each came from |
-| [`开发规范.md`](./开发规范.md) (lessons chapter) | Debugging and review: proven pitfalls (symptom → root cause → rule) and verification discipline (the former standalone lessons file has been merged into this chapter) |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System structure, module responsibilities, and data flow |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | Before touching code: engineering red lines, data and storage rules, test and deploy rules |
+| [`DESIGN.md`](./DESIGN.md) | Before touching UI: settled UI/UX decisions and where each came from |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md) (lessons chapter) | Debugging and review: proven pitfalls (symptom → root cause → rule) and verification discipline (the former standalone lessons file has been merged into this chapter) |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Version history: Rust production milestones plus the original 2.x history |
 | [`TESTING.md`](./TESTING.md) | Running regression: the current test matrix and gate checklist |
 | [`PUSH.md`](./PUSH.md) | Pushing to GitHub: the classic-PAT keyring flow and verification criteria |
 | Process reports (`docs/reports/`, indexed in [`docs/DOCS.md`](./docs/DOCS.md)) | Historical audits and diagnosis records, kept as-is; consult them to trace the original evidence behind a decision |
 
-The legacy engineering and visual specs have been demoted to the evidence layer ([`engineering-notes.md`](./docs/reports/engineering-notes.md), [`moment-visual-language.md`](./docs/reports/moment-visual-language.md); the visual spec's current content has been merged into the design spec). Where they conflict with Rust-era rules, [`设计规范.md`](./设计规范.md) and [`开发规范.md`](./开发规范.md) win.
+The legacy engineering and visual specs have been demoted to the evidence layer ([`engineering-notes.md`](./docs/reports/engineering-notes.md), [`moment-visual-language.md`](./docs/reports/moment-visual-language.md); the visual spec's current content has been merged into the design spec). Where they conflict with Rust-era rules, [`DESIGN.md`](./DESIGN.md) and [`DEVELOPMENT.md`](./DEVELOPMENT.md) win.

@@ -144,9 +144,9 @@ bash tests/run_all_tests.sh              # 浏览器回归全量（测试分工�
 
 ## 技术概要
 
-- 生产实现：Web 端为 Rust（Dioxus 0.7 DOM Web + Rust Core）构建为 WebAssembly；静态资源全部使用仓库内资源，不依赖运行时 CDN；Service Worker 预缓存本地资源，首次缓存完成后支持离线编辑。系统结构与数据流见 [`架构设计.md`](./架构设计.md)。
+- 生产实现：Web 端为 Rust（Dioxus 0.7 DOM Web + Rust Core）构建为 WebAssembly；静态资源全部使用仓库内资源，不依赖运行时 CDN；Service Worker 预缓存本地资源，首次缓存完成后支持离线编辑。系统结构与数据流见 [`ARCHITECTURE.md`](./ARCHITECTURE.md)。
 - iOS 原生版：SwiftUI 应用经 UniFFI（`rust/crates/ffi`）接同一 Rust Core，bundle id `com.canopies.moment`，现行 0.9.102（build 129）；当前为测试签名（TEST SIGNING，Team ZP7KP7TN22）分发——卖家签名路线已于 2026-11-28 关闭，iCloud、正式推送等能力等个人 Developer 账号就绪后一次办齐。出包以 tree 云机优先、本机兜底。
-- 本地存储：SQLite（OPFS SAHPool，存储 Worker 化）主写 + IndexedDB 镜像双写（观察期至 2026-12-12），附件为文件式存储；写路径、迁移与对账纪律见 [`开发规范.md`](./开发规范.md#二数据与存储纪律)。
+- 本地存储：SQLite（OPFS SAHPool，存储 Worker 化）主写 + IndexedDB 镜像双写（观察期至 2026-12-12），附件为文件式存储；写路径、迁移与对账纪律见 [`DEVELOPMENT.md`](./DEVELOPMENT.md#二数据与存储纪律)。
 - 数学公式：Web 端由 Rust Core 纯 Rust 渲染为 MathML，不依赖 KaTeX 的 JS 运行时；iOS 原生版口径不同，经 JavaScriptCore 内 MathJax 渲染为 SVG。
 - 天气查询、链接元数据与图片代理是联网服务（Cloudflare Worker），断网时不可用；本地笔记编辑与存储不受影响。
 - 原版（React 18 UMD）已整栈退役、不再是线上实现，规格口径以《设计规范》为准（原版规范已降级证据层，见 `docs/reports/engineering-notes.md` 等）；目录地图见 [`CONTEXT.md`](./CONTEXT.md#架构与目录地图)。Rust 版回归矩阵见 [`TESTING.md`](./TESTING.md)。
@@ -171,13 +171,13 @@ bash tests/run_all_tests.sh              # 浏览器回归全量（测试分工�
 | [`README.en.md`](./README.en.md) | English version of this page |
 | [`CONTEXT.md`](./CONTEXT.md) | 接入首读：一页看完项目现状、地址、架构地图、红线速查 |
 | [`docs/retrospect-2026-11-21-27.md`](./docs/retrospect-2026-11-21-27.md) | 查 2026-11-21→27 阶段回顾：Web/iOS 分章的改进、修复定因、机制建设与 reports 索引 |
-| [`架构设计.md`](./架构设计.md) | 查系统结构、模块分工与数据流 |
-| [`开发规范.md`](./开发规范.md) | 动代码前：工程红线、数据与存储纪律、测试与部署纪律 |
-| [`设计规范.md`](./设计规范.md) | 动界面前：已定案的 UI/UX 口径及每项出处 |
-| [`开发规范.md`](./开发规范.md)（教训沉淀章节） | 排障与评审时：已实证的坑（现象 → 根因 → 规矩）与验证纪律（原《教训沉淀》已合并入《开发规范》独立章节，不再有独立文件） |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | 查系统结构、模块分工与数据流 |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | 动代码前：工程红线、数据与存储纪律、测试与部署纪律 |
+| [`DESIGN.md`](./DESIGN.md) | 动界面前：已定案的 UI/UX 口径及每项出处 |
+| [`DEVELOPMENT.md`](./DEVELOPMENT.md)（教训沉淀章节） | 排障与评审时：已实证的坑（现象 → 根因 → 规矩）与验证纪律（原《教训沉淀》已合并入《开发规范》独立章节，不再有独立文件） |
 | [`CHANGELOG.md`](./CHANGELOG.md) | 查版本沿革：Rust 版生产里程碑 + 原版 2.x 历史 |
 | [`TESTING.md`](./TESTING.md) | 跑回归时：现行测试矩阵与守门清单 |
 | [`PUSH.md`](./PUSH.md) | 推送 GitHub 时：经典 PAT 钥匙串流程与核对判据 |
 | 过程性报告（`docs/reports/`，索引见 [`docs/DOCS.md`](./docs/DOCS.md)） | 历史审计与确诊记录，保留原样；追溯某项决策的原始证据时查 |
 
-原版工程与视觉规范均已降级证据层（[`engineering-notes.md`](./docs/reports/engineering-notes.md)、[`moment-visual-language.md`](./docs/reports/moment-visual-language.md)，视觉规范的现行内容已并入《设计规范》）；与 Rust 口径冲突时以 [`设计规范.md`](./设计规范.md) 与 [`开发规范.md`](./开发规范.md) 为准。
+原版工程与视觉规范均已降级证据层（[`engineering-notes.md`](./docs/reports/engineering-notes.md)、[`moment-visual-language.md`](./docs/reports/moment-visual-language.md)，视觉规范的现行内容已并入《设计规范》）；与 Rust 口径冲突时以 [`DESIGN.md`](./DESIGN.md) 与 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 为准。

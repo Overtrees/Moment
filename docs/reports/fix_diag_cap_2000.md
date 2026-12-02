@@ -16,7 +16,7 @@
 | 1 | `rust/apps/ios/app/MomentApp.swift` DiagLog.appendEntry | 当天环裁剪点 `today.count > 300 / - 300` → `2000`（全类唯一定义点，通读 DiagLog 全段确认无第二处同值口径）；补沿革注释（裁定出处 + 双锁位置） |
 | 2 | `rust/apps/ios/app/MomentApp.swift` 诊断管线段头注释 | 「300 行环」→「2000 行环」 |
 | 3 | `rust/apps/web/src/diag.rs` | `const CAP: usize = 300` → `2000`（含 doc 注释记双端同值锁）；文件头注释「上限 300 行」→「上限 2000 行」。CAP 的全部消费点（push_line 裁剪、init 读回 take、panic 钩写 Diag 键裁剪）均引用同一常量、随之同变，无第二定义点 |
-| 4 | `架构设计.md` §诊断日志的架构位置 | 「内存 300 行环形缓冲」→「内存 2000 行环形缓冲」（活文档口径同步） |
+| 4 | `ARCHITECTURE.md` §诊断日志的架构位置 | 「内存 300 行环形缓冲」→「内存 2000 行环形缓冲」（活文档口径同步） |
 | 5 | `rust/apps/ios/app/verify_ios.sh` [12] 新增 J12-2 | 断言原生裁剪点 `> 2000 / - 2000` 在位且 Web CAP == 2000 |
 | 6 | `scripts/verify_rustweb.sh` 新增 §20 | 断言 Web CAP == 2000、原生裁剪值 == 2000、双端相等（与 J12-2 同锁对侧，任一端漂移两脚本各自判红） |
 
@@ -37,7 +37,7 @@
 | Web diag.rs 内 trunc 300 字、log_late 300/1000/3000ms、弹窗重采样 [300,1000] | 不动 | 字符截断与延迟采样，非行数容量 |
 | 原生/Web 归档上限 60 份、Web panic 专用键 20 条 | 不动 | 归档份数与 panic 键容量，非当天环 |
 | plan_selftest_coverage.md / plan_bridge_m3.md 中的「300 行」 | 不动 | 均为代码行数估算（场景 +300 行等），非 Diag 容量 |
-| docs/reports 其余历史报告中的「300 行环」 | 不动 | 历史记录，不回改；现行口径以本报告与架构设计.md 为准 |
+| docs/reports 其余历史报告中的「300 行环」 | 不动 | 历史记录，不回改；现行口径以本报告与ARCHITECTURE.md 为准 |
 | verify 脚本其余 300（布局 avail、时间戳、wasm 预算 2,300,000B 等） | 不动 | 与 Diag 容量无关 |
 | TESTING.md、lang 包、连接器文档 | 无命中 | 普查确认无写死 300 的 Diag 条目 |
 

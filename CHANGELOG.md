@@ -1,6 +1,6 @@
 # Changelog
 
-> **文档导航**：[README 文档索引](./README.md#文档索引) · [CONTEXT.md](./CONTEXT.md) · [架构设计.md](./架构设计.md) · [开发规范.md](./开发规范.md) · [设计规范.md](./设计规范.md) · [CHANGELOG.md](./CHANGELOG.md)
+> **文档导航**：[README 文档索引](./README.md#文档索引) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
 
 **本文目录**：
 

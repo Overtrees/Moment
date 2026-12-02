@@ -11,7 +11,7 @@
 | 3 | 拖拽拾起面高根治（94c9ab2） | drag_pickup_statemachine 步 2 定案 proven：face 通道对 quote 回报含块外距的面高（51）vs 行盒高（31），差 20 = 块上下外距；根治 = BlockState.height 改行盒高单点（两写同源、contentH 分流），景对读口径同步；新增 U68-8 | fix_drag_pickup_quote_face.md |
 | 4 | 背景色采样整套去除（71b6354） | 用户裁定：状态栏背景色采样全拆——采样两文件（MomentStatusBar.swift / MomentStatusBarBridge.swift）整删、编辑/图片/开屏承载摘登记与 evaluate override、根观察器退役、开屏公式色（bandAverageColor/SplashBandColor）与 artwork 数值表整表退役；状态栏字色全页回平台默认（trait 决定）；SB-8 开屏方向锁保留；构建遍数 31→29 与跨组遍数锁同步；verify [53] 改判（SB-1 零残留锁/SB-2 构建接线/SB-8 原样） | remove_statusbar_sampling.md |
 | 5 | 首页行注册面对账根治（5407a12 + 3c5222d + 89df0e5 + 641689f） | 0.9.64 U5 三景红同层定案：home.row 注册/注销骑 List 细胞生命周期，删行残留成幽灵行、新行发布迟到；根治 = 注册/注销脱离细胞生命周期、改呈现行集对账单点（RowFrameStore 对账三触发 + 注销连帧清 + 行面状态 liveMemo 现查 + 折叠派生单点），景侧等发布 + 自密封；新增 [69] HR69 六条；HOM-18 行半边关闭（注册面侧），矩阵回写；两条断言基数改判（F30-2 13→11、HM65-5 段内 4→2，辞焦单点化沿革） | fix_home_row_registry.md |
-| 6 | Diag 扩容双端 2000（26bfc01 对账重入账） | 用户裁定：当天环 300→2000——原生 DiagLog 裁剪点单点改 2000、Web diag.rs CAP 同值改 2000（文件头口径 + 架构设计.md 同步）；双锁防漂移（verify_ios [12] J12-2 + verify_rustweb §20）；本笔为对账重入账：原 Diag 批提交被并行线历史重建挤出，组版以临时索引从 HEAD 按 hunk 分拣只取 Diag 段重新成笔，内容以改动清单为准 | fix_diag_cap_2000.md |
+| 6 | Diag 扩容双端 2000（26bfc01 对账重入账） | 用户裁定：当天环 300→2000——原生 DiagLog 裁剪点单点改 2000、Web diag.rs CAP 同值改 2000（文件头口径 + ARCHITECTURE.md 同步）；双锁防漂移（verify_ios [12] J12-2 + verify_rustweb §20）；本笔为对账重入账：原 Diag 批提交被并行线历史重建挤出，组版以临时索引从 HEAD 按 hunk 分拣只取 Diag 段重新成笔，内容以改动清单为准 | fix_diag_cap_2000.md |
 
 ## 二、组版收敛项（逐项办结登记）
 

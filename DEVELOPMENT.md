@@ -1,6 +1,6 @@
 # Moment（此刻）开发规范 — Rust 版
 
-> **文档导航**：[README 文档索引](./README.md#文档索引) · [CONTEXT.md](./CONTEXT.md) · [架构设计.md](./架构设计.md) · [开发规范.md](./开发规范.md) · [设计规范.md](./设计规范.md) · [CHANGELOG.md](./CHANGELOG.md)
+> **文档导航**：[README 文档索引](./README.md#文档索引) · [CONTEXT.md](./CONTEXT.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [DEVELOPMENT.md](./DEVELOPMENT.md) · [DESIGN.md](./DESIGN.md) · [CHANGELOG.md](./CHANGELOG.md)
 
 **本文目录**：
 
@@ -15,7 +15,7 @@
 以及已实证的经验教训（第六章，原独立文件《教训沉淀》于 2026-12-02 合并入本文，
 不再有独立文件，git 历史可溯）。
 回归矩阵见 [`TESTING.md`](./TESTING.md)，推送流程见 [`PUSH.md`](./PUSH.md)，
-设计口径见 [`设计规范.md`](./设计规范.md)，踩坑记录见本文第六章。
+设计口径见 [`DESIGN.md`](./DESIGN.md)，踩坑记录见本文第六章。
 
 ## 一、工程红线
 

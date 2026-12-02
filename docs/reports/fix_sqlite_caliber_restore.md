@@ -107,7 +107,7 @@ audit_moment_sqlite_caliber.md 的 7 步安全清单走。本报告
 
 ## 三、文档与防呆收口
 
-- WORKFLOW §3.9、CONTEXT.md 构建行、架构设计.md
+- WORKFLOW §3.9、CONTEXT.md 构建行、ARCHITECTURE.md
   构建图：旧名 MYNOTE_SQLITE 全改 MOMENT_SQLITE，
   口径统一为「生产恒带 MOMENT_SQLITE=1」。
 - 机制防呆（不只文档约定）：build.sh 旗标默认翻

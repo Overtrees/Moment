@@ -1,8 +1,8 @@
 # Moment（此刻）架构设计 — Rust 版结构与流向
 
 本文件只讲**结构与流向**：系统由哪些单元组成、数据怎么流动、模块边界在哪。
-工程规矩见 [`开发规范.md`](./开发规范.md)，UI/UX 口径见
-[`设计规范.md`](./设计规范.md)，踩坑记录见 [`开发规范.md`](./开发规范.md) 第六章教训沉淀，
+工程规矩见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)，UI/UX 口径见
+[`DESIGN.md`](./DESIGN.md)，踩坑记录见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀，
 项目一览见 [`CONTEXT.md`](./CONTEXT.md)。
 
 ## 一、总体架构
@@ -18,7 +18,7 @@
 历史结论一句带过：Flutter 路线已于 2026-11-21 退场（代码保留未动），
 Slint Web 因继承 canvas 层在 WebKit 下的裁剪问题被否决；
 原生移动 UI 框架至今未定（见第六节接缝）。细节见
-[`开发规范.md`](./开发规范.md) 第六章教训沉淀 与 `docs/reports/audit_native_icloud_plan.md`。
+[`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀 与 `docs/reports/audit_native_icloud_plan.md`。
 
 ### 运行单元全景
 
@@ -144,7 +144,7 @@ rust/Cargo.toml (workspace: core, storage, apps/web)
 createdAt, updatedAt, layout: MemoLayout, … }`；节点 `Node`
 的扩展字段收敛为类型化的 `Attrs` 结构（不再透传散装
 JSON）。块形约定（attrs 各字段的落点、段落形态承载
-代码/列表/Callout 等）见 [`开发规范.md`](./开发规范.md)
+代码/列表/Callout 等）见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)
 第二节，此处不重复。
 
 ### 存储门面与三态后端
@@ -302,7 +302,7 @@ IDB 库 `moment-web` v2，三店：
 序列的两种视图——独立模式下两栏是各自独立的容器
 （独立滚动/混排/排序），流式模式按规范切分自动分栏；
 落盘恒保一刀切的单序列顺序。呈现口径（宽屏流式不
-跨栏等）见 [`设计规范.md`](./设计规范.md) 第四节。
+跨栏等）见 [`DESIGN.md`](./DESIGN.md) 第四节。
 
 ### 诊断日志的架构位置
 
@@ -315,7 +315,7 @@ panic 钩在 abort 前同步直写专用键（崩溃现场内存环与
 节流落盘都可能已不可用，下次启动 drain 成 PANIC 行）；
 外壳层（救援层、SW 更新条）的事件先落各自的暂存键，
 应用启动时 drain 折入 Diag。Diag 页与日志视窗页是
-呈现端，形态口径见 [`设计规范.md`](./设计规范.md)。
+呈现端，形态口径见 [`DESIGN.md`](./DESIGN.md)。
 
 ## 五、构建与部署链
 
@@ -341,7 +341,7 @@ rust/apps/web/build.sh
 
 不变量：救援层是每次部署基线的一部分；SW 与资产同代
 换版（戳即代）；天气 key 只进 staging、用后销毁、每次
-部署重注入（纪律细节见 [`开发规范.md`](./开发规范.md)
+部署重注入（纪律细节见 [`DEVELOPMENT.md`](./DEVELOPMENT.md)
 第四节）。
 
 静态门 `scripts/verify_rustweb.sh`（15 节，不起浏览器）
@@ -366,7 +366,7 @@ rust/apps/web/build.sh
   不单设 iCloud 行，ZIP 导出/导入已覆盖 iCloud Drive
   路径。
 - **多人/同步**：已定案归原生 app 阶段，Web 端不做
-  同步后端（见 [`开发规范.md`](./开发规范.md) 第五节）。
+  同步后端（见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 第五节）。
   Web 侧现存的跨设备通道只有 ZIP 导出/导入，导入后
   各设备各自演化、无跨设备冲突检测——这是现状边界，
   不是预留接口。

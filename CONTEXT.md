@@ -99,10 +99,10 @@ Safari 站点数据（IDB/OPFS）不可轻清，清了笔记就没了，ZIP 备�
 ## 文档索引
 
 - [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) — 全链路工作流交接手册（环境、推进流、质量门、运维）
-- [`开发规范.md`](./开发规范.md) — 工程红线、数据与存储纪律、部署纪律
-- [`架构设计.md`](./架构设计.md) — Rust 版结构与流向（运行单元、数据架构、编辑器分工、接缝）
-- [`设计规范.md`](./设计规范.md) — 已定案 UI/UX 口径及出处
-- [`开发规范.md`](./开发规范.md)（第六章教训沉淀） — 已实证的坑（现象→根因→规矩；原《教训沉淀》已合并入该章）
+- [`DEVELOPMENT.md`](./DEVELOPMENT.md) — 工程红线、数据与存储纪律、部署纪律
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — Rust 版结构与流向（运行单元、数据架构、编辑器分工、接缝）
+- [`DESIGN.md`](./DESIGN.md) — 已定案 UI/UX 口径及出处
+- [`DEVELOPMENT.md`](./DEVELOPMENT.md)（第六章教训沉淀） — 已实证的坑（现象→根因→规矩；原《教训沉淀》已合并入该章）
 - [`CHANGELOG.md`](./CHANGELOG.md) — 版本条目（Rust 生产里程碑 + 原版历史）
 - [`TESTING.md`](./TESTING.md) — 回归测试矩阵（现行守门清单）
 - [`PUSH.md`](./PUSH.md) — GitHub 推送流程

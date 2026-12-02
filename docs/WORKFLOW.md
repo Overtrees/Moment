@@ -3,7 +3,7 @@
 > 任何人 / 任何 AI 新会话接管 Moment 开发，先读本文：读完即可搭好
 > 环境、跑通出包、独立推进。本文只写「怎么做事」；项目是什么与
 > 现状看 [`CONTEXT.md`](../CONTEXT.md)，红线全文看
-> [`开发规范.md`](../开发规范.md)，版本账看
+> [`DEVELOPMENT.md`](../DEVELOPMENT.md)，版本账看
 > [`CHANGELOG.md`](../CHANGELOG.md)，一周脉络与报告索引看
 > [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md)。
 >
@@ -14,7 +14,7 @@
 ## 0. 接管第一步（十分钟清单）
 
 1. 读 `CONTEXT.md`（项目全景与现状）→ 本文（流程）→
-   `开发规范.md`（红线）。
+   `DEVELOPMENT.md`（红线）。
 2. `cd ~/workspace/Moment && git log --oneline -5 && git status`
    确认当前批次：已入库到哪一版、工作树里躺着哪一批未提交改动。
 3. 看 `CHANGELOG.md` 的「iOS 原生版里程碑」节确认最新交付版本，
@@ -133,7 +133,7 @@ InstaBox 机器 **tree**（Debian 13，4 vCPU / 7 GiB，
 - iOS：`build-app2.sh` 构建时若该文件存在则拷入 .app；
   tree 上的副本在 `/data/home/ios-native/weather-keys.json`，
   由 push_small.py 顺带传输（见 3.4）。
-- Web：部署时重新注入 staging（见 `开发规范.md` 第四节），
+- Web：部署时重新注入 staging（见 `DEVELOPMENT.md` 第四节），
   仓库里永远没有 key。
 - App 内用户自填的 key（存 UserDefaults）优先于构建注入值。
 
@@ -146,7 +146,7 @@ InstaBox 机器 **tree**（Debian 13，4 vCPU / 7 GiB，
 - **改前通读**：动手前把相关完整源码读透（原设计意图与
   交互逻辑），不浅读、不抽读。数值规格（手势时长、几何
   公式等）只存在于 Web JS 桥时，先从 Web 源码提取规格
-  再落码，不凭印象复刻（教训见 `开发规范.md` 第六章教训沉淀）。
+  再落码，不凭印象复刻（教训见 `DEVELOPMENT.md` 第六章教训沉淀）。
 - **外科编辑**：大文件一律逐处小改（编辑工具定点替换），
   **禁止脚本整文件读-改-写回**——2026-11-22 曾因此把大
   文件截断为 0 字节。写后立即复验 diff / 行数 / 字节数。
@@ -422,11 +422,11 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
   12 秒看门狗、`?rescue=1` 直达面板；修复动作只注销 SW
   与清 Cache Storage，**绝不动 IndexedDB / OPFS 站点
   数据**）。每次 Web 部署的基线都含救援层，不得破坏
-  其独立性（`开发规范.md` 第四节）。
+  其独立性（`DEVELOPMENT.md` 第四节）。
 
 ### 5.3 Web 生产部署
 
-见 3.9 与 `开发规范.md` 第四节：部署器出归档、
+见 3.9 与 `DEVELOPMENT.md` 第四节：部署器出归档、
 `verify_live` 核对 LIVE == ARCHIVE、天气 key 部署时
 注入、救援层在基线内。生产戳记在 CONTEXT.md「地址」节
 与 CHANGELOG「Rust 版生产里程碑」节。
@@ -467,7 +467,7 @@ U1 批）。
   根治不打补丁 / 拒绝上帝文件、按作用独立成文件 /
   复用优先、尾巴查无消费方再删 / 结论即时沉淀到文档）：
   工作区 `~/AGENTS.md`「开发规范与红线」节 + 仓库
-  `开发规范.md`。
+  `DEVELOPMENT.md`。
 - **行为等价优先于形态 1:1**：Web 的做法若是平台妥协
   （如文字大小分级），原生有系统能力就走系统能力
   （如 Dynamic Type、系统 Toggle），不抄妥协形态。
@@ -514,7 +514,7 @@ U1 批）。
 ## 八、可复用链路
 
 五条已跑顺的链，遇到同类任务直接套，不重新发明流程。
-细节仍以各节正文与 `开发规范.md` 为准，本节只列链形。
+细节仍以各节正文与 `DEVELOPMENT.md` 为准，本节只列链形。
 
 ### 8.1 出包链（iOS）
 
@@ -530,7 +530,7 @@ tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 `bash rust/apps/web/build.sh` 完整构建（生产口径恒带
 `MOMENT_SQLITE=1`，见 3.9）→ `bash scripts/verify_rustweb.sh`
 静态门 → 天气双 key 只注入部署 staging 副本并核对
-仓库与归档保持无 key 干净版（`开发规范.md` 第四节）→
+仓库与归档保持无 key 干净版（`DEVELOPMENT.md` 第四节）→
 部署器（`deploy_api.py`）出归档并部署 → 以 `verify_live`
 核对 LIVE == ARCHIVE 为完成判据 → 线上实读（生产戳与
 页面实读对账，不靠业务接口猜部署状态）。
@@ -556,7 +556,7 @@ tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 ### 8.5 文档沉淀链
 
 结论产生即时入对应 MD，不攒批：红线与口径入根规范
-（`开发规范.md` / `设计规范.md` / `架构设计.md`），
+（`DEVELOPMENT.md` / `DESIGN.md` / `ARCHITECTURE.md`），
 版本事实入 `CHANGELOG.md`，流程变化入本文 → 专项
 过程与证据（定因链、实测数、断言账）留 `docs/reports/`
 原文不删不改 → 阶段性回顾归并（retrospect 与

@@ -10,9 +10,9 @@
 
 - [`CONTEXT.md`](../CONTEXT.md) — 项目全景与现状一页纸：是什么、双端状态、地址与现行戳、文档缺口。
 - [`docs/WORKFLOW.md`](./WORKFLOW.md) — 全链路工作流交接手册：双机分工、落码→传包→冒烟→取包→推送命令链、质量门、运维面与可复用链路。
-- [`开发规范.md`](../开发规范.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。
-- [`架构设计.md`](../架构设计.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。
-- [`设计规范.md`](../设计规范.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。
+- [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。
+- [`ARCHITECTURE.md`](../ARCHITECTURE.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。
+- [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。
 - [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。
 - [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（一键全量与静态门入口）。
 - [`PUSH.md`](../PUSH.md) — GitHub 推送流程（令牌只在 shell 内取用、逐批推不攒批）；钥匙串保留口径以 WORKFLOW 2.4 为准。
@@ -49,7 +49,7 @@
 
 ### 原版参照（已降级证据层，见文末处置账）
 
-- 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `设计规范.md`。
+- 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 ## 三、历史归档：docs/reports/（432 份）与 docs/archive/（分片 5 份）
 
@@ -110,6 +110,7 @@
 - `fix_diag_pages_narrow.md` — AUD-C-02 落码：诊断页与日志视窗页纳入宽屏 720 收窄
 - `fix_diaglog_header_spacing.md` — 日志视窗页页头图标钮 + 黑卡间距同源（用户 2026-11-28 实报）
 - `fix_docs_user_pages_en_20261202.md` — 文档审计 U3/U5 落地：用户向三小页（docs/user/）+ 英文 README 新建、事实对账与入口挂载账
+- `fix_docs_naming_unify_20261202.md` — 文档审计 D8 落地：根目录三份中文名文档改英文名（DEVELOPMENT / ARCHITECTURE / DESIGN）、113 处引用改指与保留史述清单
 - `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）
 - `fix_drag_pickup_quote_face.md` — fix_drag_pickup_quote_face — drag_pickup_statemachine 步 2 face_equals_row 定案与根治
 - `fix_drag_pickup_round2.md` — 拖拽拾起第二轮全链定因与根治（0.9.47）
@@ -529,7 +530,7 @@ scope（范围定界）、chore（杂项工程）、verify、triage、toolchain�
 - `engineering-notes.md` — 原版工程沉淀（2026-12-02 自 docs/ 降级移入：仍有效的语义约定已由现行规范承接，本文作出处考据）
 - `landing_plan.md` — Mynote 总落码清单（六线审计汇总）
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
-- `moment-visual-language.md` — 原版视觉规范（2026-12-02 自 docs/ 降级移入：现行内容已并入 `设计规范.md` §一/§五，本文作出处考据）
+- `moment-visual-language.md` — 原版视觉规范（2026-12-02 自 docs/ 降级移入：现行内容已并入 `DESIGN.md` §一/§五，本文作出处考据）
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `remove_statusbar_sampling.md` — 背景色采样整套去除（状态栏回系统默认口径）
@@ -550,7 +551,7 @@ scope（范围定界）、chore（杂项工程）、verify、triage、toolchain�
 ## 处置账（2026-12-02 本轮盘点）
 
 - **reports 原文：保留（现 432 份），删除 0**——历史证据层，原文不改写（本轮仅 release_0998 改名一笔，见覆盖排查报告）。
-- **现行层瘦身（2026-12-02 数量梳理，追加处置）：** `moment-visual-language.md` 与 `engineering-notes.md` 两份原版文档已自 `docs/` 降级移入 `docs/reports/` 证据层（前者现行内容已并入 `设计规范.md` §一/§五，后者仍有效语义已由现行规范承接），全仓指针（README / CONTEXT / 本页 / 设计规范出处）同步改指；`docs/reports/audit_parts/` 五份分片整组移入 `docs/archive/audit-full-parts/` 打包收纳。整理后现行层 = 根 8 份 + `docs/` 4 份 + 模块内 8 份。
+- **现行层瘦身（2026-12-02 数量梳理，追加处置）：** `moment-visual-language.md` 与 `engineering-notes.md` 两份原版文档已自 `docs/` 降级移入 `docs/reports/` 证据层（前者现行内容已并入 `DESIGN.md` §一/§五，后者仍有效语义已由现行规范承接），全仓指针（README / CONTEXT / 本页 / 设计规范出处）同步改指；`docs/reports/audit_parts/` 五份分片整组移入 `docs/archive/audit-full-parts/` 打包收纳。整理后现行层 = 根 8 份 + `docs/` 4 份 + 模块内 8 份。
 - **建议归档候选（待主线裁，不静默动）：** `plan_godfile_split.md`（计划已执行完毕、体量最大）、`landing_plan.md`（过程总清单，CONTEXT 仍引为过程文件）、同链 plan+diagnose+fix 三段式报告组（如 slash / batch 系列）——可在后续按链打包入 `docs/archive/`，链首留索引。清单详见 `audit_docs_coverage_20261202.md` 第九节。
-- **《教训沉淀》合并：已落（2026-12-02，用户裁定）。** 原独立文件《教训沉淀》已并入 `开发规范.md` 第六章「教训沉淀」（按主题分 6.1–6.5 小节、条号沿原编号、与红线重复者只留规范口径、本章补 1 条签名校验新条），独立文件已删除（git 历史可溯、不留空壳）；全仓引用已同步改指 开发规范.md 对应章节（README、CONTEXT、CHANGELOG、架构设计、设计规范、WORKFLOW、上期回顾与本页）；docs/reports 历史报告原文内的旧称谓按证据层原样保留。
+- **《教训沉淀》合并：已落（2026-12-02，用户裁定）。** 原独立文件《教训沉淀》已并入 `DEVELOPMENT.md` 第六章「教训沉淀」（按主题分 6.1–6.5 小节、条号沿原编号、与红线重复者只留规范口径、本章补 1 条签名校验新条），独立文件已删除（git 历史可溯、不留空壳）；全仓引用已同步改指 DEVELOPMENT.md 对应章节（README、CONTEXT、CHANGELOG、架构设计、设计规范、WORKFLOW、上期回顾与本页）；docs/reports 历史报告原文内的旧称谓按证据层原样保留。
 - **新增：本页 `docs/DOCS.md`**，与 `docs/WORKFLOW.md` 新增「可复用链路」节同批落。
