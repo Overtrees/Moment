@@ -30,7 +30,7 @@
 | `MomentApp.swift` | `judgePreviousLaunch` 在 OPS 路之后、RESCUE enter 记行之前加**第三路消费**（take → 定源/只消费 → recordAudit → 双行 Diag）；`BootMode` source 注记与判定函数文档注记同步补 `bridge` 路 |
 | `bridge/relay/worker.js` | TOOLS +1 条目（reason/idempotencyKey 必填 + dryRun/actionToken）；`OPS_SCOPE_TOOLS` +1；清单注记 30→31 |
 | 连接器 `bin/client.py` / `CONNECTOR.md` | ALLOWED_TOOLS +1 与注记；CONNECTOR 的 ops 集/两段集清单同步、held-back 段删布防名、新增布防语义条目与 31 件哈希注记 |
-| `docs/reports/plan_app_mcp_bridge.md` | §3.4 错误表登记新码 `arm_write_failed`（retryable）一行 |
+| `docs/archive/bridge/plan_app_mcp_bridge.md` | §3.4 错误表登记新码 `arm_write_failed`（retryable）一行 |
 | `verify_ios.sh` | B16-3 改写（31 件 + 禁注集删布防名）、B16-15 改写（31 件 + 哈希注记 `a52116c3…`）、新 **B16-17**（入册三集 + 处理器 + 中继同表 + 受限集负查）、新 **R13-9**（第三路消费机制锁）。[25]/[27]/[31] 等并行批段未碰 |
 
 新 manifestHash（31 件）：`a52116c38d2f70966de8de41df102a5aab10a38c87e3dbd7e64ce229eafc6da9`（本地按 BPROTO 同算法核算）。**中继 redeploy 随下一组版执行**（代码三方已同步、线上仍服务 30 件，与 U1 批的 staging 态同例）。

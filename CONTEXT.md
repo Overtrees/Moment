@@ -111,7 +111,7 @@ Safari 站点数据（IDB/OPFS）不可轻清，清了笔记就没了，ZIP 备�
 - [`CHANGELOG.md`](./CHANGELOG.md) — 版本条目（Rust 生产里程碑 + 原版历史）
 - [`TESTING.md`](./TESTING.md) — 回归测试矩阵（现行守门清单）
 - [`PUSH.md`](./PUSH.md) — GitHub 推送流程
-- [`docs/reports/landing_plan.md`](./docs/reports/landing_plan.md) — 六线审计落码总清单（过程文件）
+- [`docs/archive/landing/landing_plan.md`](./docs/archive/landing/landing_plan.md) — 六线审计落码总清单（过程文件，2026-12-02 已归档，链索引见同目录 `INDEX.md`）
 - `docs/reports/engineering-notes.md`、`docs/reports/moment-visual-language.md`
   — 原版工程与视觉规范，均已降级证据层（视觉规范现行内容
   已并入《设计规范》，Rust 口径以设计规范为准）

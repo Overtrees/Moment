@@ -5,7 +5,7 @@
 
 分支 `refactor/godfile-split-b15`，基线 main `418daec`（0.9.75 收口）。
 对象：段 30–36 首页冻结区整段迁出至新文件 `MomentHome.swift`，
-纯搬移、零行为变更。总图与批序见 `docs/reports/plan_godfile_split.md`
+纯搬移、零行为变更。总图与批序见 `docs/archive/godfile-split/plan_godfile_split.md`
 四之十七。
 
 注记（路径）：任务指定 worktree 路径 `~/workspace/Moment-godfile-b15`

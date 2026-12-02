@@ -473,8 +473,11 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
 状态：**已接通**（2026-11-27 真机活验，App 0.9.52 /
 build 79；中继 moment-bridge.overtrees.workers.dev，
 设备指纹 156E 8166 1ED7 642F，能力位 read + ops）。
-方案与落码见 `docs/reports/plan_app_mcp_bridge.md`、
+方案与落码见 `docs/archive/bridge/plan_app_mcp_bridge.md`、
 `impl_bridge_m1.md`、`fix_bridge_pairing_state.md`；
+桥 M1–M3 全链（方案 / M1 / M2 / M3 方案 / M3a / M3b / M3c）
+2026-12-02 已按链归档至 `docs/archive/bridge/`（链索引见
+该目录 `INDEX.md`），后续单点修复报告仍在 `docs/reports/`；
 日常操作与排障以连接器 doc 为准
 （`~/workspace/custom-connectors/custom.moment-bridge/CONNECTOR.md`），
 中继部署法与坑见 ios-dev-linux 技能

@@ -64,9 +64,11 @@ GROUPS = [
      "技术债与历史欠账的偿还记录。"),
 ]
 ARCHIVE_TITLE = "docs/archive/ — 归档打包（{n} 份）"
-ARCHIVE_INTRO = ("全面审计原始分片（2026-12-02 自 `docs/reports/audit_parts/` "
-                 "整组移入归档打包，原文不动；综合裁定版见 reports 的 "
-                 "`audit_editor_full.md` 等总册）。")
+ARCHIVE_INTRO = ("已执行完毕的历史链按链打包（链首 `INDEX.md` 为链索引，"
+                 "分组与挂接文档见第二节「历史链归档」）；全面审计原始"
+                 "分片（audit-full-parts，2026-12-02 自 "
+                 "`docs/reports/audit_parts/` 整组移入）亦在此层。"
+                 "原文不动，只作证据回溯。")
 OTHER_TITLE = "其他单件 / 小组（{n} 份）"
 
 
@@ -119,7 +121,7 @@ def build_section(root):
 
     out = []
     out.append(f"## 三、历史归档：docs/reports/（{len(reports)} 份）"
-               f"与 docs/archive/（分片 {len(archive)} 份）")
+               f"与 docs/archive/（{len(archive)} 份）")
     out.append("")
     out.append("> **本节由脚本生成，勿手改。** 生成命令："
                "`python3 scripts/gen_docs_index.py`（生成纪律见 "
