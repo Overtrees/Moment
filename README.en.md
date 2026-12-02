@@ -108,7 +108,7 @@ $$
 <summary>Click to expand</summary>
 
 ### Home
-Retake in progress: the list is longer than one printed page, and pagination would split entries, so a full-page capture is being prepared instead of a cropped one.
+![Home](./screenshots/list-view.jpg)
 
 ### Editor
 ![Editor](./screenshots/editor-view.jpg)
@@ -120,7 +120,7 @@ Retake in progress: the list is longer than one printed page, and pagination wou
 ![Backup](./screenshots/backup-view.jpg)
 
 ### Music card
-Retake in progress: the note holding the music cards spans two printed pages, and pagination would split a card, so a full-page capture is being prepared instead of a cropped one.
+![Music card](./screenshots/music-card.jpg)
 
 </details>
 

@@ -37,7 +37,16 @@
 3. **首页前置条件**：截前关掉「新版本可用」提示条（或等其消失），避免固定条遮挡列表条目。
 4. **落位**：成品仍同名替换 `list-view.jpg` / `music-card.jpg`（JPEG、体量对齐现量级），随后把两份 README 预览节的待补注记换回图片。
 
-## 五、验证
+## 五、补记（2026-12-02 晚）：首页、音乐卡两面补齐，五面全量换新收官
 
-- `bash scripts/verify_docs.sh` 结果见提交说明（本报告提交时复跑）。
-- 本线提交只含：`screenshots/{editor,settings,backup}-view.jpg`、`README.md`、`README.en.md`、本报告、`docs/DOCS.md` 索引一行；工作区内他线未提交改动（CONTEXT.md / DEVELOPMENT.md / docs/WORKFLOW.md）未碰、未带入。
+按第四节方案执行完毕，两面均达「完整展示」口径：
+
+- **音乐卡**：来源为云端浏览器补拍的单幅视口图（1920×1000）——《最近在听的歌》在宽屏双栏阅读形态下四张卡同幅全入镜、封面全部真实加载。注意与第一节旧状态的差异：该云端副本里 QQ 音乐行（She Her Her Hers — Arrows）此时已自动解析成卡（封面/歌名/来源行齐全），解析失败行状态不复存在，故成品以四卡现状为准、不复刻失败行。源图定位：`.hatch-browser` 快照 `browser-task:6c39248b…` 的 `20261202T072031Z/look.0.jpg`，目检与同批 071902Z 一帧互证一致。转制 JPEG q82 → `screenshots/music-card.jpg`（1920×1000、285KB），同名替换。
+- **首页**：云端浏览器无全页截图能力，改走 Playwright `fullPage` 一次成图。机位账：Simular Box「main」余额 −26 credits 唤不醒（与 `fix_readme_overhaul_20261202.md` 的记录一致）；本机 Chromium 经出口代理 CONNECT 隧道失败（`ERR_TUNNEL_CONNECTION_FAILED`，即本机脚本浏览器隧道不通的既有口径）；最终在 tree 机（系统 Chromium 154 + 临时装 playwright-core、用系统 Chromium 作 executable）完成。视口 1920×1000、页面全高 2132px 一次成图：置顶 / 今天 / 昨天 / 过去7天 / 过去30天五组全入镜，无「新版本可用」提示条、无浮层遮挡。转制 JPEG q82 → `screenshots/list-view.jpg`（1905×2132、125KB），同名替换。**数据来源**：tree 上的全新浏览器配置打开生产站，由应用工厂种子在该独立环境中生成（使用指南、周末看展记录、装修踩坑清单、好用的工具网站、读书笔记｜设计的觉醒、最近在听的歌），非任何真实用户数据。
+- **编辑页（同批追加替换）**：此前入库的编辑页是云端副本里临时新建的「README 截图示例」备忘（音乐卡空占位），经用户指定重拍——云端浏览器打开既有备忘《装修踩坑清单》的编辑页单次成图（1919×998）：标题坞（昨天 · 0 字）、双栏清单 4 项（2 项已勾选、2 项未勾选）、右上「更多」菜单展开态（双栏独立滚动 / 撤销 / 重做 / 添加附件 / 导出笔记 / 更换背景色）全入镜，拍摄未改内容。源图定位：`.hatch-browser` 快照 `browser-task:7409d734…` 的 `20261202T072624Z/look.0.jpg`，目检确认。转制 JPEG q82 → `screenshots/editor-view.jpg`（1919×998、63KB），同名替换，两份 README 引用逐处核对天然同步。
+- **README 收尾**：`README.md` 预览节补入首页（节首）与音乐卡（节末）两图，导语改为五面齐全口径并注明长内容面的拍法与数据来源，撤下待补注记；`README.en.md` 的 Home / Music card 两节撤下 retake 说明、换回图片。五面至此全部为现行版本截图，旧图（2026-11-18）文件已全部同名替换、无残留引用问题。
+
+## 六、验证
+
+- 首批（三面）提交时 `bash scripts/verify_docs.sh` 四项全绿。
+- 补记批（第五节）验证：提交面 = `screenshots/{list-view,music-card,editor-view}.jpg`、两份 README 中本线 hunk、本报告。因同仓索引瘦身线有未提交改动同在 README/DEVELOPMENT 等文件，verify 改在**暂存区导出副本**上复跑（`git checkout-index` 导出 index 后运行）：五项全绿（158 链接 / 1301 引用 / 零孤儿 / release 一致 / D5 结构齐全），exit=0。本线以 hunk 级暂存只带自己的改动，他线未提交改动（DEVELOPMENT.md、docs/DOCS.md、docs/user/*、scripts/verify_docs.sh 及未跟踪的索引评估文件）未碰、未带入。
