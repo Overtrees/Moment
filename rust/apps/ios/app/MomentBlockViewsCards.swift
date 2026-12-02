@@ -1,0 +1,473 @@
+// 块视图·卡片块（自 MomentBlockViews.swift 按作用拆分迁出，
+// 纯搬移零行为变更）。CardBlockView。
+
+import Foundation
+import SwiftUI
+import UIKit
+
+struct CardBlockView: View {
+    @ObservedObject var block: BlockState
+    @ObservedObject var editor: EditorModel
+    // 语言观察（fix_i18n_live_refresh，[197]）。
+    @EnvironmentObject private var langStore: LangStore
+    @Environment(\.openURL) private var openURL
+    // M30：减弱动态效果时骨架不脉冲（恒常态）。
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+    @StateObject private var pulse = PulseState()
+
+    final class PulseState: ObservableObject {
+        @Published var on = false
+    }
+
+    var library: Library { editor.library }
+
+    // 卡数据在 node 顶层 url + meta{title,subtitle,cover,
+    // source}（core 口径）；attrs 读法只对旧形兜底。
+    var meta: [String: Any] {
+        block.node["meta"] as? [String: Any] ?? [:]
+    }
+    var cardURL: String {
+        (block.node["url"] as? String) ?? ""
+    }
+    var status: String {
+        block.node["status"] as? String ?? ""
+    }
+    var isMusic: Bool { block.type == "musicCard" }
+    var title: String { meta["title"] as? String ?? "" }
+    var cover: String {
+        let c = (meta["cover"] as? String)
+            ?? (meta["image"] as? String) ?? ""
+        if c.hasPrefix("data:") { return c }
+        let raw = EditorModel.extractCardURL(c) ?? ""
+        // QQ 音乐封面升分辨率（Web proxy_img 同口
+        // 径、构成单点 CardCoverURL.upgradeQQ）：
+        // /meta 回的 T002R300x300 直用在 2.4:1 整
+        // 宽封面盒上约 3.6 倍放大而糊，尺寸段升
+        // 800 与 Web 逐字节同果（fix_qq_music_
+        // cover_blur）；非 QQ 形态逐字节不变。
+        let u = CardCoverURL.upgradeQQ(raw)
+        // mzstatic 封面归一（Web proxy_img 同口径）：
+        // Apple 的 og 图是带大面积透明留白的画布、艺
+        // 术图只占中心一小块（他平台为紧图、独 Apple
+        // 中招，用户实证）；尺寸段改 600x600bb 取紧
+        // 方图后再满幅裁切。
+        if u.contains("mzstatic.com") {
+            return u.replacingOccurrences(
+                of: #"\d+x\d+bb\."#,
+                with: "600x600bb.",
+                options: .regularExpression)
+        }
+        return u
+    }
+    var host: String {
+        guard let u = URL(string: cardURL),
+              let h = u.host else { return "" }
+        return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
+    }
+
+    var body: some View {
+        // 面型判别收口 CardFace.derive 单点（补丁
+        // 债偿还批二 A-2）：本 switch 只按面型选
+        // 子视图，判别序不在此重写（旧 if 链与拾
+        // 起面派生各持一份判据的形态已退役）。
+        Group {
+            switch block.cardFace {
+            case .fileRow:
+                // 带 fileId 的音乐卡 = 音频附件，走文件行。
+                fileRow
+            case .skeleton:
+                skeleton
+            case .errorCard:
+                errorCard
+            case .inputPill:
+                // input 胶囊（Web 状态机同位：标题判
+                // 定之前；批 K F7——此前无此分支，
+                // input 态音乐块整块隐形）。行分发已
+                // 先行把 input 态送 MusicPillView，本
+                // 支为卡视图本体被直达时的同面兜底。
+                inputPill
+            case .readyCard:
+                readyCard
+            case .errCard:
+                errCard
+            case .urlPill:
+                urlPill
+            case .emptyPill:
+                // 空态胶囊（Web 状态机末支；批 K
+                // F7——此前落 EmptyView 整块隐形）。
+                // 此支只达音乐卡（链接卡已被 errCard
+                // 截走、有 URL 已被 urlPill 截走）。
+                emptyPill
+            case .singleImage, .plainNote:
+                // 附件专属面型，音乐/链接卡派生不达。
+                EmptyView()
+            }
+        }
+    }
+
+    // ── ready 卡（Web .link-card-block 口径） ──────
+    private var readyCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !cover.isEmpty {
+                // 封面整幅出血（Web .lkc-cover 口径）：
+                // 2.4:1 盒定几何、图满幅 cover、直角
+                // （卡面裁外角）。
+                GeometryReader { geo in
+                    // bottomSeam（fix_card_zone_
+                    // divider）：封面占位态底缘
+                    // 与文区接缝恒挂分割线。
+                    ItemImageView(fileId: nil,
+                                  urlString: cover,
+                                  library: library,
+                                  anchorScope: "link",
+                                  bottomSeam: true)
+                        .frame(width: geo.size.width,
+                               height: geo.size.height)
+                }
+                .aspectRatio(2.4, contentMode: .fit)
+                // 封面子面按位取角（贴顶只圆上角、
+                // 与正文交界直角，内角规矩）。
+                .clipShape(CornerRect(tl: Radius.cardL,
+                                      tr: Radius.cardL))
+                // 封面未成图衬底 = 卡面同源
+                // （fix_card_skeleton_face_
+                // color：与卡面 contentCard
+                // 同引 T.contentBg；旧
+                // borderSoft 衬底退役）。
+                .background(T.contentBg)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    // 粗体经 FontFactory 按系统
+                    // legibility 派生（audit_full_
+                    // 20261129 D-1：卡标题/重试钮三
+                    // 处旧形态直填 .system .bold 绕
+                    // 工厂、与全 App 字重面脱钩，同
+                    // 文件 AttachmentRow 已收口形）。
+                    .font(FontFactory.font(size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                    .lineSpacing(f14 * 0.4)
+                    .lineLimit(2)
+                if !subtitleText.isEmpty {
+                    Text(subtitleText)
+                        .font(FontFactory.font(size: f12, weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                        .lineSpacing(f12 * 0.3)
+                        .lineLimit(2)
+                        .padding(.top, 3)
+                }
+                sourceRow
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, cover.isEmpty ? 10 : 6)
+            .padding(.bottom, 12)
+        }
+        .contentCard(radius: Radius.cardL)
+        .contentShape(Rectangle())
+        .onTapGesture { openCard() }
+    }
+
+    private var subtitleText: String {
+        // 副标题只认 meta.subtitle（Web 口径，description
+        // 不兜底）；哔哩哔哩链接卡不显示副标题。
+        let s = meta["subtitle"] as? String ?? ""
+        if !isMusic, isBilibili { return "" }
+        return s
+    }
+
+    /// 哔哩哔哩判定（Web is_bilibili 全式，批 K
+    /// F10）：所示来源 == 哔哩哔哩，或 type=video
+    /// 且 URL 含 bilibili/b23.tv——此前只判来源，
+    /// 来源为空、host 兜底 b23.tv 的视频卡会多显
+    /// 一行副标题。sourceText 与 Web shown_source
+    /// 同链（source→siteName→host）。
+    private var isBilibili: Bool {
+        if sourceText == "哔哩哔哩" { return true }
+        guard (meta["type"] as? String) == "video"
+        else { return false }
+        return cardURL.contains("bilibili")
+            || cardURL.contains("b23.tv")
+    }
+
+    private var sourceText: String {
+        if isMusic {
+            let s = meta["source"] as? String ?? ""
+            return s.isEmpty ? Lang.t("media.music") : s
+        }
+        let s = (meta["source"] as? String)
+            ?? (meta["siteName"] as? String) ?? ""
+        return s.isEmpty ? host : s
+    }
+
+    private var sourceIcon: String {
+        if isMusic { return Icons.musicNote }
+        switch meta["type"] as? String {
+        case "music": return Icons.musicNote
+        case "video": return Icons.playRectangle
+        default: return Icons.link
+        }
+    }
+
+    private var sourceRow: some View {
+        HStack(spacing: 5) {
+            Image(systemName: sourceIcon)
+                .font(FontFactory.font(size: f12, weight: .regular))
+            Circle()
+                .fill(T.textSecondary.opacity(0.4))
+                .frame(width: 3, height: 3)
+            Text(sourceText)
+                .font(FontFactory.font(size: f11, weight: .regular))
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(T.textSecondary)
+    }
+
+    // ── link-card 无标题 err 卡（Web 口径） ────────
+    private var errCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(host.isEmpty ? cardURL : host)
+                .font(FontFactory.font(size: f14, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .lineLimit(2)
+            HStack(spacing: 5) {
+                Image(systemName: Icons.link)
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                Circle()
+                    .fill(T.textSecondary.opacity(0.4))
+                    .frame(width: 3, height: 3)
+                Text(cardURL)
+                    .font(FontFactory.font(size: f11, weight: .regular))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(T.textSecondary)
+            .padding(.top, 4)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentCard(radius: Radius.cardL)
+        .contentShape(Rectangle())
+        .onTapGesture { openCard() }
+    }
+
+    // ── 音乐 loading 骨架（封面 + 三行，整体脉冲） ──
+    private var skeleton: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // 骨架封面子面按位取角（贴顶只圆上角、
+            // 交界直角，内角规矩）。封面 = 图区
+            // 占位面、随卡面变量（fix_card_
+            // skeleton_face_color 改判
+            // T.contentBg）；下方三行为字形占位
+            // （面上的线条、非面本身）保留
+            // T.borderSoft——与面同色则骨架不
+            // 可见，定性见该批报告。
+            CornerRect(tl: Radius.cardL, tr: Radius.cardL)
+                .fill(T.contentBg)
+                .aspectRatio(2.4, contentMode: .fit)
+                // 接缝分割线（fix_card_zone_
+                // divider）：骨架封面（图区占
+                // 位面）与下方字形线条区同卡
+                // 面无界——封面底缘（既有接
+                // 缝裁切点）恒挂发丝线、供色
+                // T.borderSoft 单点（与三线
+                // 同令牌，SK89-5 计数随本批
+                // 改判 3→4）。
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(T.borderSoft)
+                        .frame(height: 0.5)
+                }
+            GeometryReader { geo in
+                VStack(alignment: .leading, spacing: 8) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(T.borderSoft)
+                        .frame(width: geo.size.width * 0.75,
+                               height: 12)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(T.borderSoft)
+                        .frame(width: geo.size.width * 0.50,
+                               height: 12)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(T.borderSoft)
+                        .frame(width: geo.size.width * 0.35,
+                               height: 12)
+                }
+            }
+            .frame(height: 52)
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+        }
+        .contentCard(radius: Radius.cardL)
+        .opacity(pulse.on ? 0.55 : 1)
+        .onAppear {
+            // M22 脉冲周期对齐 Web（1.4s ease-in-out
+            // alternate，此前 0.7 单程快了一倍）。M30：
+            // 减弱动态效果时不启动脉冲。
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 1.4)
+                    .repeatForever(autoreverses: true)) {
+                    pulse.on = true
+                }
+            }
+        }
+    }
+
+    // ── 音乐 error 卡（图标 + URL + 重试钮） ───────
+    private var errorCard: some View {
+        HStack(spacing: 10) {
+            Image(systemName: Icons.musicNote)
+                .font(FontFactory.font(size: f20, weight: .regular))
+                .foregroundStyle(T.textMain)
+            // URL 本身可点开（Web error 卡锚口径，
+            // 批 K F8）：openCard 内含 http(s) 前缀
+            // 闸，与 Web safe_http_url 白名单降级
+            // 等价（不过闸则点按无动作）；卡面其余
+            // 部分不挂手势（Web cursor default）。
+            Text(cardURL)
+                .font(FontFactory.font(size: f14, weight: .regular))
+                .foregroundStyle(T.textMain)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { openCard() }
+            Button {
+                var n = block.node
+                n["status"] = "loading"
+                block.node = n
+                block.nodeVersion += 1
+                editor.scheduleSave()
+                editor.startResolveCard(block)
+            } label: {
+                Text(Lang.t("media.retry"))
+                    .font(FontFactory.font(size: f13, weight: .bold))
+                    .foregroundStyle(T.accent)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(T.fillHoverStrong,
+                                in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .contentCard(radius: Radius.cardL)
+    }
+
+    // ── 音乐 input 胶囊（Web .music-input-pill：───
+    // padding 12/18、radius 999、glass-control 底、
+    // 14 号主色、纯文本无图标） ───────────────────
+    private var inputPill: some View {
+        Text(Lang.t("media.music_paste_hint"))
+            .font(FontFactory.font(size: f14, weight: .regular))
+            .foregroundStyle(T.textMain)
+            .lineLimit(1)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .glassControl(radius: Radius.pill)
+    }
+
+    // ── 音乐空态胶囊（Web .music-pill：图标 17 + ──
+    // 点击粘贴提示，padding 12/16、glass-content
+    // 底；Web 为纯呈现 div、无点按行为） ──────────
+    private var emptyPill: some View {
+        HStack(spacing: 10) {
+            Image(systemName: Icons.musicNote)
+                .font(FontFactory.font(size: f17, weight: .regular))
+                .foregroundStyle(T.textMain)
+            Text(Lang.t("media.music_click_hint"))
+                .font(FontFactory.font(size: f14, weight: .regular))
+                .foregroundStyle(T.textMain)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentCard(radius: Radius.pill)
+    }
+
+    // ── 音乐兜底胶囊（有 URL 无标题/状态） ─────────
+    // Web 同支口径（批 K F9）：URL 常显，status=
+    // error 时其后并列注记（media.preview_unavail-
+    // able 语言键）——此前以硬编码「预览不可用」
+    // 替换 URL 文本，链接本体不可见。
+    private var urlPill: some View {
+        HStack(spacing: 10) {
+            Image(systemName: Icons.musicNote)
+                .font(FontFactory.font(size: f17, weight: .regular))
+                .foregroundStyle(T.textMain)
+            Text(cardURL)
+                .font(FontFactory.font(size: f14, weight: .regular))
+                .foregroundStyle(T.textMain)
+                .lineLimit(1)
+            if status == "error" {
+                Text(Lang.t("media.preview_unavailable"))
+                    .font(FontFactory.font(size: f11, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .contentCard(radius: Radius.pill)
+        .contentShape(Rectangle())
+        .onTapGesture { openCard() }
+    }
+
+    // ── 音频附件文件行 ───────────────────────────
+    @StateObject private var shareState = ShareState()
+    // 文字大小跟随系统（Dynamic Type 全量实装）。
+    @ScaledMetric(relativeTo: .body)
+    private var f14: CGFloat = 14
+    @ScaledMetric(relativeTo: .caption)
+    private var f12: CGFloat = 12
+    // 语义字体喂点（fix_dynamic_type_follow）。
+    @ScaledMetric(relativeTo: .caption2)
+    private var f11: CGFloat = 11
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .body)
+    private var f17: CGFloat = 17
+    @ScaledMetric(relativeTo: .title3)
+    private var f20: CGFloat = 20
+
+    private var fileRow: some View {
+        let name = library.attachmentName(for: block.fileId)
+            ?? (block.node["name"] as? String)
+            ?? (block.node["title"] as? String)
+            ?? Lang.t("media.audio")
+        return AttachmentRow(icon: Icons.musicNote, name: name,
+                             hint: Lang.t("media.music"),
+                             wide: editor.columnsActive)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if let fid = block.fileId {
+                    shareAttachmentFile(
+                        library: library, state: shareState,
+                        fid: fid, name: name)
+                }
+            }
+            .sheet(isPresented: Binding(
+                get: { shareState.url != nil },
+                set: { if !$0 { shareState.url = nil } })) {
+                if let url = shareState.url {
+                    ShareSheet(
+                        url: url,
+                        onComplete: shareState.shareCompletion)
+                }
+            }
+    }
+
+    private func openCard() {
+        let s = cardURL
+        guard s.hasPrefix("http://") || s.hasPrefix("https://"),
+              let u = URL(string: s) else { return }
+        openURL(u)
+    }
+}
