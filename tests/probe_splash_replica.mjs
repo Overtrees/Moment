@@ -523,7 +523,7 @@ const rootFaces = (page) => page.evaluate(() => {
   ok('S12a 根内联渐变在位（apply_root_gradient 落 body）', f.bodyInlineImage.includes('linear-gradient'), f.bodyInlineImage.slice(0, 50));
   ok('S12a 根计算渐变在位（body 计算面）', f.bodyComputedImage.includes('linear-gradient'), f.bodyComputedImage.slice(0, 50));
   ok('S12a html 退持有（内联透明 + 计算无图、传播成立）', f.htmlInlineColor === 'transparent' && f.htmlComputedImage === 'none', `inlineColor=${f.htmlInlineColor} computedImage=${f.htmlComputedImage}`);
-  ok('S12a body 底 = 上边缘衔接值 rgb(53, 148, 245)', f.bodyComputedColor === 'rgb(53, 148, 245)', f.bodyComputedColor);
+  ok('S12a body 底 = 渐变上端点派生值 rgb(56, 152, 248)（#3898F8，衔接色退役）', f.bodyComputedColor === 'rgb(56, 152, 248)', f.bodyComputedColor);
   const peA = await page.evaluate(() => { const el = document.querySelector('.page-current'); if (!el) return 'missing'; const cs = getComputedStyle(el); return cs.opacity + '|' + cs.pointerEvents; });
   ok('S12a 开屏期整页不绘（根渐变不被盖、内容不透脸）', peA === '0|none', peA);
   await closeApp(app);

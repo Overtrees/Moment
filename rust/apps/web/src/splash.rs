@@ -3,8 +3,8 @@
 //! 2026-12-02）——组件 .rs 管组件/时序/常量、样式归全局
 //! 样式表开屏分节（styles/splash.css，不内联）、根交接走
 //! 共用单点 apply_root_bg。本文件即开屏的单一事实源：标
-//! 记结构（SplashPage）、渐变/衔接常量（SPLASH_GRADIENT_*、
-//! SPLASH_JOIN_*）、脸图（SPLASH_SVG_HTML，文末）、开屏期
+//! 记结构（SplashPage）、渐变色码常量（SPLASH_GRADIENT_*，
+//! 端点单源、衔接色已退役）、脸图（SPLASH_SVG_HTML，文末）、开屏期
 //! 根渐变写入（apply_root_gradient）全在此一处；原
 //! splash_art.rs 已并入本文件删除。
 //!
@@ -32,22 +32,35 @@ use wasm_bindgen::JsCast;
 
 use crate::diag;
 
-/// 开屏渐变（浅）：与原生开屏背景矢量同源（自原生矢量源
-/// 仿射重映射的 CSS 形态、数值验证 Δ≤1 由 gen-index
-/// --check 守）。本文件为唯一事实源：静态背板（index
-/// MN-ROOT-GEN 段）由生成器读本常量派生、不另存数值。
-pub const SPLASH_GRADIENT_LIGHT: &str = "linear-gradient(-14.2262deg, #1462C4 0.044%, #1563C5 3.163%, #1564C7 6.291%, #1666C8 9.420%, #1767C9 12.539%, #1868CA 15.657%, #1869CC 18.786%, #196ACD 21.914%, #1A6CCE 25.033%, #1A6DD0 28.152%, #1B6ED1 31.280%, #1C6FD2 34.409%, #1C70D4 37.528%, #1D72D5 40.646%, #1E73D6 43.775%, #1F74D7 46.903%, #1F75D9 50.022%, #2076DA 53.141%, #2177DB 56.269%, #2279DD 59.398%, #247CDF 62.516%, #257EE1 65.635%, #2781E3 68.764%, #2983E5 71.892%, #2B85E7 75.011%, #2C88E9 78.129%, #2E8AEC 81.258%, #308DEE 84.387%, #318FF0 87.505%, #3391F2 90.624%, #3594F4 93.752%, #3696F6 96.881%, #3898F8 100.000%)";
+/// 开屏相位根页面色（浅，渐变取值）：与其它页面的根页
+/// 面色（纯色）同一种东西、同由 html/body 一处持有——本
+/// 常量就是开屏相位写根页面色时的值。表达为纯颜色代码
+/// （用户 2026-12-02 定案）：只留端点色码 #1462C4 →
+/// #3898F8（原生开屏背景矢量渐变的首/尾端点色）、方向角
+/// 沿现行 -14.2262°；原 33 段微采样色带串（自原生矢量逐
+/// 段取色派生）已退役，浏览器以两端点间线性插值呈现，
+/// 与 33 段形态的视觉偏差以采样对账如实记（报告
+/// fix_web_bg_single_holder_splash）。本文件为唯一事实
+/// 源：静态背板（index MN-ROOT-GEN 段）由生成器读本常
+/// 量派生、不另存数值。
+pub const SPLASH_GRADIENT_LIGHT: &str = "linear-gradient(-14.2262deg, #1462C4, #3898F8)";
 
-/// 开屏渐变（深）：原生开屏深色规格 = 近黑灰阶
-/// #131315 → #29292B（同上单源口径）。
-pub const SPLASH_GRADIENT_DARK: &str = "linear-gradient(-14.1050deg, #131315 0.044%, #141416 3.163%, #141416 6.291%, #151517 9.420%, #151517 12.538%, #161618 15.657%, #161618 18.786%, #171719 21.914%, #171719 25.033%, #18181A 28.152%, #18181A 31.280%, #19191B 34.409%, #19191B 37.527%, #1A1A1C 40.646%, #1A1A1C 43.775%, #1B1B1D 46.903%, #1B1B1D 50.022%, #1C1C1E 53.141%, #1C1C1E 56.269%, #1D1D1F 59.398%, #1E1E20 62.516%, #1F1F21 65.635%, #202022 68.764%, #212123 71.892%, #222224 75.011%, #232325 78.130%, #242426 81.258%, #242426 84.387%, #252527 87.505%, #262628 90.624%, #272729 93.753%, #28282A 96.881%, #29292B 100.000%)";
+/// 开屏相位根页面色（深，渐变取值）：端点色码
+/// #131315 → #29292B（原生开屏深色规格近黑灰阶的
+/// 首/尾端点）、方向角 -14.1050°，口径同上。
+pub const SPLASH_GRADIENT_DARK: &str = "linear-gradient(-14.1050deg, #131315, #29292B)";
 
-/// 上边缘衔接值（浅）：渐变 image 之下的 body 底色，
-/// 与背板同值（生成器自本常量派生）。
-pub const SPLASH_JOIN_LIGHT: &str = "#3594F5";
-
-/// 上边缘衔接值（深）。
-pub const SPLASH_JOIN_DARK: &str = "#272729";
+/// 渐变上端点色（派生、无独立存储）：渐变串的末位色码
+/// 即上端点（浅 #3898F8 / 深 #29292B）——开屏相位需要
+/// 单色值的场合（image 之下的 body 底色、--mn-root-bg
+/// 镜像、若 theme 分发需要单色值）一律取它，不再单独
+/// 存衔接色：旧 SPLASH_JOIN_* 是旧
+/// claim/边缘衔接机制的采样近似残留、与端点本就差着
+/// 几位，已退役删除（verify_rustweb §53 禁回潮）。
+pub(crate) fn splash_top_color(grad: &str) -> &str {
+    let i = grad.rfind('#').expect("渐变串须含端点色码");
+    &grad[i..i + 7]
+}
 
 fn perf_now() -> f64 {
     web_sys::window()
@@ -284,11 +297,15 @@ pub fn SplashPage(
     }
 }
 
-/// 开屏期根背景（渐变形态）：根机制的「背景 = 渐变」一
-/// 态，与单值态 apply_root_bg 同构——**body 作根页面色
-/// 持有者**（根页面收敛定案模型：body 滚动、body 持根
-/// 色；html 无自有背景时 body 背景按 CSS 根传播绘满画
-/// 布、Safari 带区由根背景传播铺满）。故渐变写 body 内
+/// 开屏期写根页面色（渐变取值）：这组色码就是开屏相位
+/// 的根页面色——与其它页面根页面色（纯色）同一种东西、
+/// 同由 html/body 一处持有，不另设「开屏背景」概念；本
+/// 函数是 apply_root_bg 体系里开屏相位写根页面色的那
+/// 一态（同一只手、同一处），退出同拍由首页根页面色
+/// （#DAE3F0 或备忘自定义色）经 apply_root_bg 接替。
+/// **body 作根页面色持有者**（根页面收敛定案模型：body
+/// 滚动、body 持根色；html 无自有背景时 body 背景按
+/// CSS 根传播绘满画布）。故渐变写 body 内
 /// 联（background-image = 当前 scheme 的开屏渐变、本
 /// 文件常量，与静态背板同源同值：背板是 WASM 未到时
 /// 的同值预绘、由生成器自本文件常量派生，落地后只换
@@ -312,11 +329,14 @@ pub(crate) fn apply_root_gradient() {
     let Ok(html) = el.dyn_into::<web_sys::HtmlElement>() else {
         return;
     };
-    let (grad, join) = if crate::scheme_is_dark() {
-        (SPLASH_GRADIENT_DARK, SPLASH_JOIN_DARK)
+    let grad = if crate::scheme_is_dark() {
+        SPLASH_GRADIENT_DARK
     } else {
-        (SPLASH_GRADIENT_LIGHT, SPLASH_JOIN_LIGHT)
+        SPLASH_GRADIENT_LIGHT
     };
+    // 单色值场合取渐变上端点（派生、无第二色源，见
+    // splash_top_color 注）。
+    let join = splash_top_color(grad);
     let style = html.style();
     // html 退持有：内联透明 + 无图（传播前提）。
     crate::root_err(

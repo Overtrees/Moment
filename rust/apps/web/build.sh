@@ -15,7 +15,7 @@ cd "$WEB_DIR/../.."
 # 生成溯源门（feat_web_splash_rust_page）：index.html 是
 # moment-gen-index 的构建产物——与生成器输出逐字节不符
 # 即停建（防手改产物/改源忘重生成）；开屏渐变/衔接单源
-# = src/splash.rs 常量，生成器读取派生背板并逐字对账
+# = src/splash.rs 色码常量，生成器读取派生背板（端点形态断言在 --check）
 # （fix_web_splash_single_file，原 splash_art.rs 已并入
 # splash.rs 删除、不再是生成产物）。
 cargo run --quiet -p moment-gen-index -- --check
