@@ -260,16 +260,24 @@ final class HomeCardDerivations {
             + "|\(Self.dayKey())"
         if let hit = entries[key] { return hit }
         let made = ScrollPerfBuckets.measure("card") {
-            let pair = memo.coverPair(
+            // 取材口径（fix_persist_premutation_
+            // leak）：未命中重算只读落盘态视图——
+            // 旧形态直读活块，编辑防抖窗/写失败
+            // 窗内未命中会以未落盘内容按旧
+            // updatedAt 键入缓存（S1 分歧驻留）；
+            // 落盘后 updatedAt 变键、按新账重算，
+            // 成功路径逐值不变。
+            let view = library.persistedView(memo)
+            let pair = view.coverPair(
                 names: library.attachmentNames,
                 types: library.attachmentTypes)
             return Entry(
                 coverFid: pair.0,
                 coverURL: pair.1,
-                summaryImage: memo.summary(isImage: true),
-                summaryText: memo.summary(isImage: false),
-                tags: memo.tags,
-                ago: memo.ago)
+                summaryImage: view.summary(isImage: true),
+                summaryText: view.summary(isImage: false),
+                tags: view.tags,
+                ago: view.ago)
         }
         entries[key] = made
         order.append(key)

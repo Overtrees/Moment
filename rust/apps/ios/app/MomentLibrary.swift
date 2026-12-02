@@ -410,6 +410,12 @@ enum BootMode: Equatable {
 // ── 库门面 ──────────────────────────────────────────
 final class Library: ObservableObject {
     @Published var memos: [MemoItem] = []
+    /// 落盘态账本（fix_persist_premutation_leak）：
+    /// 每篇最后落盘 doc 的单一真值源，直读面与写
+    /// 失败回滚共用（本体见 MomentPersistedLedger
+    /// .swift）。记账点：publishMirror 全量对齐 /
+    /// persist 成功记新账 / 定删成功摘账。
+    let persistedLedger = PersistedLedger()
     @Published var timing = "启动中…"
     /// 命中集以 Set 持有（audit_perf_data_20261130
     /// F1）：消费面只有成员判定（visibleMemos 过
@@ -1563,6 +1569,13 @@ final class Library: ObservableObject {
         let block = {
             self.mirrorPublishGeneration += 1
             self.memos = visible
+            // 落盘态账本全量对齐（fix_persist_
+            // premutation_leak）：发布集（可见 +
+            // 待删）即落盘全集，集外旧账不留
+            // （换库零残留）。
+            self.persistedLedger.align(
+                items: visible
+                    + rehydrated.map { $0.item })
             self.touchMemos()
             self.loadFailed = false
             self.loadStepMark(LaunchStep.attachNames)
@@ -2217,6 +2230,10 @@ final class Library: ObservableObject {
             do {
                 try removeMemoWithReclaim(id: id, via: lib)
                 pendingDeletions[id] = nil
+                // 落盘态摘账（fix_persist_
+                // premutation_leak）：篇已定删、
+                // 无落盘态可言，账本不留残账。
+                persistedLedger.forget(id: id)
                 dismissUndoToast(ifTargeting: id)
                 DiagLog.shared.log(.info,
                     "备忘已删除（定删）id=\(id)")
@@ -2375,6 +2392,7 @@ final class Library: ObservableObject {
             ErrBadge.shared.addError(
                 Lang.t("errbadge.save_serialize"))
             notice = Lang.t("notice.save_serialize")
+            rollbackToPersisted(id: it.id)
             return
         }
         guard let lib else {
@@ -2383,6 +2401,7 @@ final class Library: ObservableObject {
             ErrBadge.shared.addError(
                 Lang.t("errbadge.save_db_closed"))
             notice = Lang.t("notice.save_db_closed")
+            rollbackToPersisted(id: it.id)
             return
         }
         do {
@@ -2394,6 +2413,7 @@ final class Library: ObservableObject {
                 Lang.t("errbadge.save_write"),
                 detail: "\(error)")
             notice = Lang.t("notice.save_write")
+            rollbackToPersisted(id: it.id)
             return
         }
         // 最近编辑时刻（备份新鲜度判定：超 7 天且有
@@ -2404,17 +2424,35 @@ final class Library: ObservableObject {
         UserDefaults.standard.set(
             Date().timeIntervalSince1970, forKey: "lastEditTs")
         if !notice.isEmpty { notice = "" }
+        // 落盘 doc 单点（账本记新账与封面对账同
+        // 源）：it.raw 即本次实写字典，其 doc 为
+        // flushedNode 规范形节点序。
+        let writtenDoc = it.raw["doc"]
+            as? [[String: Any]] ?? []
         if let idx = memos.firstIndex(where: { $0.id == it.id }) {
             // 封面源变更记行（fix_cover_register_
-            // forensics 取证面）：persist 成功恒无
-            // 记行，封面收敛链的首段（落盘是否携
-            // 新封面源）在 Diag 无从对账——仅封面
-            // 源（fid/URL）真变时记一行，编辑高频
-            // 路径恒静默。
-            let oldPair = memos[idx].coverPair(
-                names: attachmentNames,
-                types: attachmentTypes)
-            let newPair = it.coverPair(
+            // forensics 取证面 + fix_persist_
+            // premutation_leak S11 根治）：旧对取
+            // 落盘态账本（变异前落盘快照）——旧形
+            // 态直读 memos 活块，编辑器同体变异已
+            // 入、oldKey 恒等 newKey、记行恒不触
+            // 发；新对取本次实写 doc 节点序，两端
+            // 同为落盘真值、对账恢复取证能力。仅
+            // 封面源（fid/URL）真变时记一行，编辑
+            // 高频路径恒静默。账本无此篇（首落
+            // 盘）回退现行项活块口径（彼时无编辑
+            // 变异源、两口径同值）。
+            let oldPair = persistedLedger.doc(
+                id: it.id).map {
+                    MemoItem.coverPair(
+                        nodes: $0,
+                        names: attachmentNames,
+                        types: attachmentTypes)
+                } ?? memos[idx].coverPair(
+                    names: attachmentNames,
+                    types: attachmentTypes)
+            let newPair = MemoItem.coverPair(
+                nodes: writtenDoc,
                 names: attachmentNames,
                 types: attachmentTypes)
             let oldKey = oldPair.0 ?? oldPair.1 ?? "-"
@@ -2429,6 +2467,61 @@ final class Library: ObservableObject {
                     + "\(oldKey)->\(newKey)")
             }
         }
+        persistedLedger.record(id: it.id,
+                               doc: writtenDoc)
+    }
+
+    /// 落盘态视图（fix_persist_premutation_leak）：
+    /// 标量与 raw 取镜像现值（镜像标量恒落盘成功
+    /// 后才变、本身即落盘真值），块取账本落盘块
+    /// 集。直读面（首页派生 / 桥 notes 读面）一律
+    /// 经此读，不读可能被编辑器共享变异的活块。
+    /// 账本无此篇（未落过盘的新篇）时回退镜像本
+    /// 体——其块即初建态、无分叉源。
+    func persistedView(_ item: MemoItem) -> MemoItem {
+        guard let blocks = persistedLedger.blocks(
+            id: item.id) else { return item }
+        var v = item
+        v.blocks = blocks
+        return v
+    }
+
+    /// 落盘封面对（rowsync 呈报专用）：账本节点
+    /// 序直算、不建块实例；无账回 nil（调用方回
+    /// 退现行项口径）。
+    func persistedCoverPair(_ item: MemoItem)
+        -> (String?, String?)? {
+        persistedLedger.doc(id: item.id).map {
+            MemoItem.coverPair(
+                nodes: $0,
+                names: attachmentNames,
+                types: attachmentTypes)
+        }
+    }
+
+    /// persist 写失败的确定性回落（fix_persist_
+    /// premutation_leak）：镜像的块按账本回滚到
+    /// 落盘态——失败后派生/直读面恒呈 DB 真值、
+    /// 分歧不驻留至下次成功 persist 或重载。编
+    /// 辑器自持的工作副本不在回滚面（其下一次
+    /// 成功 persist 仍以编辑终态覆写镜像，用户
+    /// 输入不因一次写失败被吞）。账本无此篇或
+    /// 镜像无此篇时无可回滚（新篇写失败：镜像
+    /// 本无其落盘镜像），不动并如实记行区分。
+    private func rollbackToPersisted(id: String) {
+        guard let idx = memos.firstIndex(
+                where: { $0.id == id }),
+              let blocks = persistedLedger.blocks(
+                id: id) else {
+            DiagLog.shared.log(.warn,
+                "MEMO persist rollback skip "
+                + "id=\(id)（无落盘账）")
+            return
+        }
+        memos[idx].blocks = blocks
+        touchMemos()
+        DiagLog.shared.log(.warn,
+            "MEMO persist rollback id=\(id)")
     }
 
     /// 派生数据版本（0.9.48，治 S1 趟基数）：memos 与
@@ -2437,8 +2530,11 @@ final class Library: ObservableObject {
     /// 按版本读缓存——版本即失效真值源，漏 bump 即
     /// 归组过期，故写点全集由 verify [15] 计数锁定。
     /// 写点：memos = reload/create/persist/remove/
-    /// softRemove/undoDeletion 六处；manifest = 名表
-    /// 刷新/类型表刷新/putAttachment 登记三处。
+    /// softRemove/undoDeletion 六处 + persist 写
+    /// 失败回滚一处（fix_persist_premutation_leak
+    /// 改判：回滚换块即内容变更、不 bump 则归组
+    /// 缓存持回滚前块集）；manifest = 名表刷新/
+    /// 类型表刷新/putAttachment 登记三处。
     private(set) var memosVersion = 0
     private(set) var manifestVersion = 0
     func touchMemos() {

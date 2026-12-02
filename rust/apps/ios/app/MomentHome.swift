@@ -90,8 +90,15 @@ extension MemoItem {
         return url
     }
 
-    private func cover(names: [String: String],
-                       types: [String: String])
+    /// 节点序封面探针（fix_persist_premutation_
+    /// leak 形态收口）：探针本体只吃节点序——实
+    /// 例面喂活块 node、落盘面（账本对账 / row-
+    /// sync 呈报）喂落盘节点序，两面同算法、逐
+    /// 值同口径。
+    static func coverPair(
+        nodes: [[String: Any]],
+        names: [String: String],
+        types: [String: String])
         -> (String?, String?) {
         func probe(_ nodes: [[String: Any]])
             -> (String?, String?)? {
@@ -159,7 +166,14 @@ extension MemoItem {
             }
             return nil
         }
-        return probe(blocks.map { $0.node }) ?? (nil, nil)
+        return probe(nodes) ?? (nil, nil)
+    }
+
+    private func cover(names: [String: String],
+                       types: [String: String])
+        -> (String?, String?) {
+        Self.coverPair(nodes: blocks.map { $0.node },
+                       names: names, types: types)
     }
 
     func hasCover(names: [String: String],
@@ -2876,9 +2890,13 @@ struct ListView: View {
             "title": { liveMemo(id)?.title ?? "" },
             "coverFileId": {
                 liveMemo(id).map {
-                    $0.coverPair(
-                        names: library.attachmentNames,
-                        types: library.attachmentTypes).0
+                    // 落盘态口径（fix_persist_
+                    // premutation_leak）：与 row-
+                    // sync 呈报同源取账本封面对。
+                    (library.persistedCoverPair($0)
+                        ?? $0.coverPair(
+                            names: library.attachmentNames,
+                            types: library.attachmentTypes)).0
                         ?? ""
                 } ?? ""
             },
@@ -2947,9 +2965,17 @@ struct ListView: View {
         let coverSources: [ImageSourceKey] =
             shown.filter { $0.isImage }
                 .compactMap { row in
-                    let pair = row.memo.coverPair(
-                        names: library.attachmentNames,
-                        types: library.attachmentTypes)
+                    // 呈报口径（fix_persist_
+                    // premutation_leak）：封面源
+                    // 集取落盘态账本——编辑防抖窗
+                    // 内的未落盘换图不先行呈报、
+                    // 落盘后随对账收敛（S10）；无
+                    // 账回退现行项口径。
+                    let pair = library
+                        .persistedCoverPair(row.memo)
+                        ?? row.memo.coverPair(
+                            names: library.attachmentNames,
+                            types: library.attachmentTypes)
                     guard pair.0 != nil
                             || pair.1 != nil
                     else { return nil }

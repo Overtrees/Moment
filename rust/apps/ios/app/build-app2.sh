@@ -75,6 +75,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -143,6 +144,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -218,6 +220,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -286,6 +289,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -355,6 +359,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -423,6 +428,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -493,6 +499,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -561,6 +568,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -630,6 +638,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -699,6 +708,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -767,6 +777,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -835,6 +846,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -905,6 +917,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -977,6 +990,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1046,6 +1060,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1114,6 +1129,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1185,6 +1201,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1253,6 +1270,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1324,6 +1342,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1395,6 +1414,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1467,6 +1487,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1539,6 +1560,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1611,6 +1633,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1683,6 +1706,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1755,6 +1779,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1826,6 +1851,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1897,6 +1923,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1969,6 +1996,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2037,6 +2065,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2105,6 +2134,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2175,6 +2205,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2245,6 +2276,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2315,6 +2347,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2385,6 +2418,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2455,6 +2489,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2524,6 +2559,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentVideoViews.swift" \
@@ -2595,6 +2631,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2665,6 +2702,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2733,6 +2771,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2803,6 +2842,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2873,6 +2913,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2942,6 +2983,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentLang.swift" \
@@ -3012,6 +3054,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentMediaDecode.swift" \
@@ -3082,6 +3125,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentTokens.swift" \
@@ -3147,6 +3191,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentMdViews.swift" \
@@ -3217,6 +3262,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentMdViews.swift" \
@@ -3287,6 +3333,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentMdViews.swift" \
@@ -3357,6 +3404,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentMdViews.swift" \
@@ -3427,6 +3475,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentMdViews.swift" \
@@ -3497,6 +3546,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentDelimClose.swift" \
@@ -3572,6 +3622,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentBlockViews.swift" \
@@ -3642,6 +3693,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentEditorText.swift" \
@@ -3714,6 +3766,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentSettings.swift" \
@@ -3787,6 +3840,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
   "$HERE/MomentHome.swift" \
@@ -3795,6 +3849,76 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" \
   $COMMON -o "$OUT/library.o"
+# 落盘态账本拆分文件（fix_persist_premutation_leak）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExport.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" \
+  -primary-file "$HERE/MomentPersistedLedger.swift" \
+  $COMMON -o "$OUT/persistedledger.o"
 # 编辑器视图拆分文件（refactor_godfile_split
 # B13 立）：primary 一遍。
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -3855,6 +3979,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentEditorView.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3923,6 +4048,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   -primary-file "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3993,6 +4119,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   -primary-file "$HERE/MomentIcons.swift" \
@@ -4062,6 +4189,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4131,6 +4259,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4200,6 +4329,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4269,6 +4399,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4338,6 +4469,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4406,6 +4538,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4475,6 +4608,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4547,6 +4681,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4619,6 +4754,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4691,6 +4827,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4763,6 +4900,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4835,6 +4973,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4907,6 +5046,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorText.swift" \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4965,6 +5105,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/editortext.o" \
   "$OUT/settings.o" \
   "$OUT/library.o" \
+  "$OUT/persistedledger.o" \
   "$OUT/editorview.o" \
   "$OUT/editormodel.o" \
   "$OUT/icons.o" \

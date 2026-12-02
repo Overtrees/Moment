@@ -290,6 +290,7 @@ enum DiagCoverage {
                       "OPS skip step=",
                       "UITEST fixture sweep",
                       "MEMO persist coverchg",
+                      "MEMO persist rollback",
                       "导出备份",
                       "导入备份",
                       "保存失败"],
@@ -302,10 +303,13 @@ enum DiagCoverage {
                        "定删跳过",
                        "READONLY write-blocked",
                        "MEMO persist coverchg",
+                       "MEMO persist rollback",
                        "OPS skip step="],
             mcp: "diag:LAUNCH; diag:SEED; diag:ATTACH;"
+                + " diag:MEMO;"
                 + " tool:app_state; tool:notes_list;"
-                + " scenario:attachment_gc_roundtrip"),
+                + " scenario:attachment_gc_roundtrip;"
+                + " scenario:persist_snapshot_isolation"),
         DiagCoverageEntry(
             module: "settings",
             files: ["MomentSettings.swift",

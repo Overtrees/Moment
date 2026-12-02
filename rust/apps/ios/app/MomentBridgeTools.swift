@@ -955,7 +955,11 @@ enum BridgeReadTools {
         let page = Array(items.dropFirst(offset)
             .prefix(limit))
         var payload: [String: Any] = [
-            "items": page.map(memoSummary),
+            // 读面口径（fix_persist_premutation_
+            // leak）：摘要恒落盘态（persistedView）。
+            "items": page.map {
+                memoSummary(library.persistedView($0))
+            },
             "total": items.count,
         ]
         if offset + page.count < items.count {
@@ -985,7 +989,9 @@ enum BridgeReadTools {
         let items = ids.prefix(limit)
             .compactMap { byId[$0] }
         return .success([
-            "items": items.map(memoSummary),
+            "items": items.map {
+                memoSummary(library.persistedView($0))
+            },
             "totalMatched": ids.count,
         ])
     }
@@ -997,12 +1003,20 @@ enum BridgeReadTools {
               !id.isEmpty else {
             return .failure(.invalidParams("id required"))
         }
-        guard let item = allMemos(library)
+        guard let rawItem = allMemos(library)
             .first(where: { $0.id == id }) else {
             return .failure(BridgeToolError(
                 code: "note_not_found",
                 message: "no memo with id \(id)"))
         }
+        // 读面口径（fix_persist_premutation_
+        // leak）：摘要 / docHash / 块回读一律取
+        // 落盘态视图——编辑会话中（防抖窗内）不
+        // 再回未落盘态（核实账 S9）；在席分叉由
+        // 下方 editorDirty 标明「所读为落盘态、
+        // 编辑器另有未落盘分叉」，读方据此决定
+        // 等落盘或改走编辑器面。
+        let item = library.persistedView(rawItem)
         let offset = max(0,
             (args["blockCursor"] as? NSNumber)?.intValue ?? 0)
         let maxBlocks = min(100, max(1,

@@ -66,13 +66,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（416 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（417 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（189 份）
+### fix_* — 修复线（190 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -193,6 +193,7 @@
 - `fix_permissions_feedback63.md` — 权限页装机反馈修复（fix_permissions_feedback63）
 - `fix_permissions_page.md` — fix_permissions_page — 权限页两项根治（去圆形包裹 + 本地网络重进恒落「未检测」）
 - `fix_permissions_uiux.md` — 权限页 UIUX 调优（fix_permissions_uiux）
+- `fix_persist_premutation_leak_20261202.md` — persist 前变异残余根治——落盘态账本单点收口
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
 - `fix_readme_index_slim_20261202.md` — README 文档索引节瘦身 — 成段罗列改紧凑指针块

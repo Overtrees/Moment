@@ -544,6 +544,29 @@ enum BridgeScenarioRegistry {
                 + "count 缺省/0 = 只量现库不播"
                 + "种。程序化滚动与真手指差在输"
                 + "入面、帧构成同路可判读"),
+        BridgeScenarioDescriptor(
+            id: "persist_snapshot_isolation",
+            requiredScopes: ["write"],
+            containsHighRisk: false,
+            requiresUserDirective: false,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "isolation": "proven",
+                "coverDiag": "proven",
+            ],
+            summary: "落盘态隔离（fix_persist_"
+                + "premutation_leak）：夹具（图块"
+                + " fidA + 段落）经导航通道真开编"
+                + "辑器 → 在席经换图命名入口换 "
+                + "fidB（防抖窗内未落盘）→ 桥 "
+                + "落盘态读面回读恒 A（docHash"
+                + " / 封面 = A；负对照：活态哈希已"
+                + "变、直读活态即红）→ saveNow 落"
+                + "盘 → 回读收敛 B + MEMO persist "
+                + "coverchg A->B 记行在位（S11 取"
+                + "证面恢复）"),
     ]
 
     static func descriptor(
@@ -1669,6 +1692,8 @@ enum BridgeScenarios {
             return createTransitionSteps()
         case "bg_apply_instant":
             return bgApplyInstantSteps()
+        case "persist_snapshot_isolation":
+            return persistSnapshotIsolationSteps()
         case "snapshot_restore_drill":
             return snapshotRestoreDrillSteps()
         case "snapshot_pending_window_restore":
@@ -5279,6 +5304,343 @@ enum BridgeScenarios {
                     out.ok = landed && lineOk
                     done(out)
                 }
+            },
+            closeEditorStep(label: "close editor"),
+        ]
+    }
+
+    // ── persist_snapshot_isolation（write；
+    // fix_persist_premutation_leak 落盘态隔离）──
+    // 夹具（图块 fidA + 段落）落盘建账 → 导航
+    // 通道真开编辑器 → 在席经换图命名入口
+    // （replaceImageBlockId + replaceImage，
+    // 与选图回程同一落值面）换 fidB：变异即时
+    // 入活实例、防抖 0.6s 未落盘——同一步的同
+    // 步段内断言读面隔离：活态 docHash 已变
+    // （变异真实发生 = 负对照前提）、落盘态
+    // 读面的 docHash 与块回读仍为落盘态 A、
+    // 落盘封面对仍 A。saveNow 落盘后断言收
+    // 敛：读面 docHash = 落盘后活态哈希、封
+    // 面对 = B、且 MEMO persist coverchg
+    // A->B 记行在窗内（S11：旧形态 oldPair
+    // 直读活块恒等、该行对编辑路恒不触发）。
+
+    private static func persistSnapshotIsolationSteps()
+        -> [BridgeScenarioStep] {
+        let mint = scenarioFidMint()
+        return [
+            snapshotStep("persist_snapshot_isolation"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create fixture + seed "
+                    + "two real PNGs"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let fidA = mint + "-pa"
+                let fidB = mint + "-pb"
+                ctx.scratch["psFidA"] = fidA
+                ctx.scratch["psFidB"] = fidB
+                var puts = true
+                for (i, fid) in [fidA, fidB]
+                    .enumerated() {
+                    guard let data = bgSolidPNG(
+                        width: 60, height: 60,
+                        i == 0 ? (255, 0, 0)
+                            : (0, 0, 255)) else {
+                        puts = false
+                        continue
+                    }
+                    puts = ctx.library.putAttachment(
+                        fid, data,
+                        name: "ps-uitest-\(i).png")
+                        && puts
+                }
+                let imgId = "b-ps-" + String(
+                    UUID().uuidString.prefix(8)
+                        .lowercased())
+                ctx.scratch["psImageBlockId"] = imgId
+                let imgNode: [String: Any] = [
+                    "id": imgId,
+                    "type": "image",
+                    "attrs": ["fileId": fidA],
+                    "children": [[String: Any]](),
+                ]
+                let paraNode: [String: Any] = [
+                    "id": "b-ps-" + String(
+                        UUID().uuidString.prefix(8)
+                            .lowercased()),
+                    "type": "paragraph",
+                    "children": [
+                        ["text": "persist snapshot "
+                            + "isolation fixture"]
+                            as [String: Any],
+                    ],
+                ]
+                guard let id = gcFixture(
+                    ctx, nodes: [imgNode, paraNode],
+                    suffix: "落盘隔离") else {
+                    out.ok = false
+                    out.note = "fixture create did "
+                        + "not land in the library"
+                    done(out)
+                    return
+                }
+                ctx.scratch["fixtureId"] = id
+                let dataOk = [fidA, fidB].allSatisfy {
+                    !ctx.library.attachmentData($0)
+                        .isEmpty
+                }
+                let coverA = fixtureItem(ctx, id)
+                    .flatMap {
+                        ctx.library
+                            .persistedCoverPair($0)
+                    } ?? (nil, nil)
+                // 落盘态哈希直算（persistedView +
+                // BridgeDocHash，与 notes_get 读面
+                // 同口径；场景层不直引该工具
+                // 符号——B27-4 正文红线）。
+                let hashA = fixtureItem(ctx, id)
+                    .flatMap {
+                        BridgeDocHash.of(
+                            ctx.library
+                                .persistedView($0))
+                    } ?? ""
+                ctx.scratch["psHashA"] = hashA
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixture_registered",
+                        pass: ctx.fixtureGuard(id),
+                        expected: "in fixture "
+                            + "registry",
+                        actual: id),
+                    UITestAssertion(
+                        name: "pngs_seeded",
+                        pass: puts && dataOk,
+                        expected: "two decodable "
+                            + "PNGs present",
+                        actual: "put=\(puts) "
+                            + "data=\(dataOk)"),
+                    UITestAssertion(
+                        name: "baseline_cover_a",
+                        pass: coverA.0 == fidA,
+                        expected: "persisted cover "
+                            + "== fidA",
+                        actual: coverA.0
+                            ?? coverA.1 ?? "-"),
+                    UITestAssertion(
+                        name: "baseline_hash_read",
+                        pass: !hashA.isEmpty,
+                        expected: "persisted docHash "
+                            + "present",
+                        actual: hashA.isEmpty
+                            ? "missing" : "present"),
+                ]
+                out.ok = ctx.fixtureGuard(id)
+                    && puts && dataOk
+                    && coverA.0 == fidA
+                    && !hashA.isEmpty
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "open via navigation "
+                    + "channel") { ctx, done in
+                let id = ctx.scratch["fixtureId"]
+                    as? String ?? ""
+                BridgeEditorTools.open(
+                    ["memoId": id],
+                    library: ctx.library) { result in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    switch result {
+                    case .success(let seat):
+                        let seatedId = seat["memoId"]
+                            as? String ?? ""
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "fixture_seated",
+                                pass: seatedId == id,
+                                expected: id,
+                                actual: seatedId),
+                        ]
+                        out.ok = seatedId == id
+                    case .failure(let e):
+                        out.ok = false
+                        out.note = "editor open "
+                            + "failed: \(e.code)"
+                    }
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "replace image in-session "
+                    + "+ assert read isolation"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let id = ctx.scratch["fixtureId"]
+                    as? String ?? ""
+                let fidA = ctx.scratch["psFidA"]
+                    as? String ?? ""
+                let fidB = ctx.scratch["psFidB"]
+                    as? String ?? ""
+                guard let ed = bgSeatedEditor(ctx)
+                else {
+                    out.ok = false
+                    out.note = "seated editor "
+                        + "missing or not fixture"
+                    done(out)
+                    return
+                }
+                // 基线刷新（同步段内、变异之前）：
+                // 开篇若有物化落盘，读面哈希以当
+                // 前落盘态为准，其后变异与断言同
+                // 在本同步段内、防抖窗不关闭。
+                if let h = fixtureItem(ctx, id)
+                    .flatMap({
+                        BridgeDocHash.of(
+                            ctx.library
+                                .persistedView($0))
+                    }), !h.isEmpty {
+                    ctx.scratch["psHashA"] = h
+                }
+                let base = ctx.scratch["psHashA"]
+                    as? String ?? ""
+                ed.replaceImageBlockId =
+                    ctx.scratch["psImageBlockId"]
+                        as? String
+                ed.replaceImage(fileId: fidB)
+                let liveHash = fixtureItem(ctx, id)
+                    .flatMap { BridgeDocHash.of($0) }
+                    ?? ""
+                let readView = fixtureItem(ctx, id)
+                    .map {
+                        ctx.library.persistedView($0)
+                    }
+                let readHash = readView.flatMap {
+                    BridgeDocHash.of($0)
+                } ?? ""
+                var readFid = ""
+                if let first = readView?.blocks.first,
+                   let attrs = first.node["attrs"]
+                    as? [String: Any] {
+                    readFid = attrs["fileId"]
+                        as? String ?? ""
+                }
+                let coverNow = fixtureItem(ctx, id)
+                    .flatMap {
+                        ctx.library
+                            .persistedCoverPair($0)
+                    } ?? (nil, nil)
+                out.assertions = [
+                    UITestAssertion(
+                        name: "live_mutated",
+                        pass: !liveHash.isEmpty
+                            && liveHash != base,
+                        expected: "live docHash "
+                            + "!= persisted baseline",
+                        actual: liveHash == base
+                            ? "unchanged" : "changed"),
+                    UITestAssertion(
+                        name: "read_hash_isolated",
+                        pass: !base.isEmpty
+                            && readHash == base,
+                        expected: "persisted docHash "
+                            + "== baseline A",
+                        actual: readHash == base
+                            ? "A" : "diverged"),
+                    UITestAssertion(
+                        name: "read_block_isolated",
+                        pass: readFid == fidA,
+                        expected: "persisted block "
+                            + "fileId == fidA",
+                        actual: readFid),
+                    UITestAssertion(
+                        name: "cover_still_a",
+                        pass: coverNow.0 == fidA,
+                        expected: "persisted cover "
+                            + "== fidA in window",
+                        actual: coverNow.0
+                            ?? coverNow.1 ?? "-"),
+                ]
+                out.ok = out.assertions.allSatisfy {
+                    $0.pass
+                }
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "saveNow + assert "
+                    + "convergence + coverchg line"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let id = ctx.scratch["fixtureId"]
+                    as? String ?? ""
+                let fidA = ctx.scratch["psFidA"]
+                    as? String ?? ""
+                let fidB = ctx.scratch["psFidB"]
+                    as? String ?? ""
+                guard let ed = bgSeatedEditor(ctx)
+                else {
+                    out.ok = false
+                    out.note = "seated editor "
+                        + "missing or not fixture"
+                    done(out)
+                    return
+                }
+                ed.saveNow()
+                let liveHash = fixtureItem(ctx, id)
+                    .flatMap { BridgeDocHash.of($0) }
+                    ?? ""
+                let readHash = fixtureItem(ctx, id)
+                    .flatMap {
+                        BridgeDocHash.of(
+                            ctx.library
+                                .persistedView($0))
+                    } ?? ""
+                let coverB = fixtureItem(ctx, id)
+                    .flatMap {
+                        ctx.library
+                            .persistedCoverPair($0)
+                    } ?? (nil, nil)
+                let lineOk = ctx.windowEntries()
+                    .contains {
+                        $0.text.contains(
+                            "MEMO persist coverchg")
+                            && $0.text.contains(
+                                "id=\(id)")
+                            && $0.text.contains(
+                                "\(fidA)->\(fidB)")
+                    }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "read_converged",
+                        pass: !liveHash.isEmpty
+                            && readHash == liveHash,
+                        expected: "persisted docHash "
+                            + "== post-persist hash",
+                        actual: readHash == liveHash
+                            ? "converged"
+                            : "diverged"),
+                    UITestAssertion(
+                        name: "cover_now_b",
+                        pass: coverB.0 == fidB,
+                        expected: "persisted cover "
+                            + "== fidB",
+                        actual: coverB.0
+                            ?? coverB.1 ?? "-"),
+                    UITestAssertion(
+                        name: "coverchg_line",
+                        pass: lineOk,
+                        expected: "MEMO persist "
+                            + "coverchg fidA->fidB",
+                        actual: lineOk ? "present"
+                            : "missing"),
+                ]
+                out.ok = out.assertions.allSatisfy {
+                    $0.pass
+                }
+                done(out)
             },
             closeEditorStep(label: "close editor"),
         ]
