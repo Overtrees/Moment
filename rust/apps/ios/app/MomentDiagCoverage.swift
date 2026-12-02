@@ -270,6 +270,7 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "library",
             files: ["MomentLibrary.swift",
+                    "MomentPersistedLedger.swift",
                     "MomentPendingDeletion.swift",
                     "MomentBlockKind.swift",
                     "MomentLaunch.swift"],

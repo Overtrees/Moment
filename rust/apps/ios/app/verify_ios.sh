@@ -23051,17 +23051,19 @@ echo "[172] 场景附件卫生（fix_scenario_fixture_hygiene：2026-11-30 桥�
 # （新铸单点 + 固定 fid 零残留）不变。0.9.89
 # 合流改判：性能景 perfSeed 原自铸 runId 派
 # 生字面（第二铸造点）并入单点，派生计数
-# 2→3，判据本体不变。
+# 2→3，判据本体不变。0.9.103 组版改判：
+# persist_snapshot_isolation 景同经单点新铸，
+# 派生计数 3→4，判据本体不变。
 if [ "$(grep -c '"att-uitest' "$BSCEN")" = 1 ] \
    && grep -q 'func scenarioFidMint()' "$BSCEN" \
-   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCEN")" = 3 ] \
+   && [ "$(grep -c 'let mint = scenarioFidMint()' "$BSCEN")" = 4 ] \
    && grep -q 'mint + "-oa"' "$BSCEN" \
    && grep -q 'mint + "-ob"' "$BSCEN" \
    && grep -q 'mint + "-oc"' "$BSCEN" \
    && [ "$(grep -c '"att-uitest-oa"' "$BSCEN")" = 0 ] \
    && [ "$(grep -c '"att-uitest-ob"' "$BSCEN")" = 0 ] \
    && [ "$(grep -c '"att-uitest-oc"' "$BSCEN")" = 0 ]; then
-  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 三景共用 + 固定 fid 零残留）"
+  ok "SH172-1 场景 fid 本 run 新铸单点（铸造帮手恰一 + 四景共用 + 固定 fid 零残留）"
 else
   bad "SH172-1 新铸单点漂移"
 fi
@@ -23815,12 +23817,18 @@ fi
 # （数据面快照读、非渲染路径，与自检锚同类），
 # 段内恰 1、总量恰 3；渲染路径直调仍零容忍
 # （新增点不在登记段内即红）。
+# 恰五改判（0.9.103 组版）：persist 落盘态账本
+# 批——coverPair 提静态函数（定义 2 + 内部委托
+# 1）+ 落盘态数据读 persistedCoverPair 两处
+# （coverFileId 闭包/登记段，同属数据面快照读、
+# 非渲染路径），总量 3→5、登记段内仍恰 1；
+# 渲染路径直调仍零容忍（任一新增直调即超限判红）。
 SP179REG="$(awk '/func syncRowRegistry\(\)/,/^    }$/' "$HOMEF")"
 if grep -q 'final class HomeCardDerivations' "$HPERF" \
    && grep -q 'library.manifestVersion' "$HPERF" \
    && grep -q 'private let cap = 600' "$HPERF" \
    && [ "$(grep -c 'HomeCardDerivations.shared' "$HOMEF")" -ge 7 ] \
-   && [ "$(grep -c 'coverPair(' "$HOMEF")" = 3 ] \
+   && [ "$(grep -c 'coverPair(' "$HOMEF")" = 5 ] \
    && [ "$(printf '%s' "$SP179REG" | grep -c 'coverPair(')" = 1 ]; then
   ok "SP179-5 卡派生有界缓存（键含清单版本 + 帽 600 + 卡面直调零残留；驻留登记段快照读恰 1）"
 else
