@@ -100,7 +100,7 @@ struct BlockRow: View {
     // M30：系统「减弱动态效果」时拖拽类动画降级为
     // 瞬时（Web 全局熔断口径的原生对应）。
     @Environment(\.accessibilityReduceMotion)
-    private var reduceMotion
+    var reduceMotion
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
     private var f18: CGFloat = 18
@@ -128,7 +128,7 @@ struct BlockRow: View {
     /// embedCard（impl_card_guard_unify）：同集另经
     /// BlockState.isStructuralAtomic 驱动合并守卫与
     /// 选中描边，成员的删除/结构溶解自此只经本菜单。
-    private var isCardType: Bool {
+    var isCardType: Bool {
         EditorModel.cardMenuTypes.contains(block.type)
     }
 
