@@ -27634,6 +27634,46 @@ if [ -z "$SZ216B" ]; then
 else
   bad "SZ216-2 构建遍 primary 重复登记：$SZ216B"
 fi
+# SZ216-3 链接完整性防回归：build-app2.sh 全部
+# 编译遍产出的 .o 必须恰入一条链接行——主 App
+# 链接行或 LiveOps widget 链接行，不得只编不链
+# （第二轮拆分 B/D/E 三道接线漏补主链接行 25 件，
+# 0.9.104 首轮冒烟链接期 undefined symbol 群发、
+# verify 静态面未检出，2026-12-02 组版线定因后立
+# 此锁：集合对账 编译产出 − 主链 − appex 链 = ∅
+# 且 主链 − 编译产出 = ∅）。
+SZ216C=$(python3 - <<'PYEOF'
+import re
+lines = open("build-app2.sh", encoding="utf-8").read().split("\n")
+cmds = []
+cur = ""
+for ln in lines:
+    cur += ln + "\n"
+    if not ln.rstrip().endswith("\\"):
+        cmds.append(cur)
+        cur = ""
+outs = set(re.findall(r'-o "\$OUT/([A-Za-z0-9_]+)\.o"', "\n".join(lines)))
+def objs(marker):
+    sel = [c for c in cmds if marker in c]
+    if len(sel) != 1:
+        return None
+    return set(re.findall(r'\$OUT/([A-Za-z0-9_]+)\.o"', sel[0]))
+main_objs = objs('-o "$OUT/Moment"')
+appex_objs = objs('-o "$OUT/MomentLiveOpsWidget"')
+bad = []
+if main_objs is None or appex_objs is None:
+    bad.append("linkcmd-shape")
+else:
+    bad += ["unlinked:" + x for x in sorted(outs - main_objs - appex_objs)]
+    bad += ["phantom:" + x for x in sorted(main_objs - outs)]
+print(" ".join(bad))
+PYEOF
+)
+if [ -z "$SZ216C" ]; then
+  ok "SZ216-3 链接完整性（编译产出全入主链/appex 链、无只编不链、无幻影链接）"
+else
+  bad "SZ216-3 链接清单漂移：$SZ216C"
+fi
 if [ -z "$sz216_bad" ]; then
   ok "SZ216-1 单文件上限 1000 行 + 豁免清单清零（改判入册 30 件全部拆至 ≤1000 逐件销账、全件 ≤1000、零豁免形态）+ 豁免实存防逃锁（零豁免下豁免面恒空）"
 # 改判沿革：2026-12-02 用户裁定上限 2500→1000，
