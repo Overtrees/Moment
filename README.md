@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="./docs/user/guide.md">使用说明</a> · <a href="./docs/user/data-safety.md">数据安全</a> · <a href="./docs/user/troubleshooting.md">故障自救</a> · <a href="./README.en.md">English</a> · <a href="./docs/DOCS.md">文档索引</a>
+  <a href="./docs/DOCS.md">文档索引</a>
 </p>
 
 有时候你只是想记一句话、存一张图、贴一个链接。

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="./docs/user/guide.md">User guide</a> · <a href="./docs/user/data-safety.md">Data safety</a> · <a href="./docs/user/troubleshooting.md">Troubleshooting</a> · <a href="./README.md">中文</a> · <a href="./docs/DOCS.md">Documentation index</a>
+  <a href="./docs/DOCS.md">Documentation index</a>
 </p>
 
 Sometimes you just want to jot down one sentence, save a picture, or keep a link.
