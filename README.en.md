@@ -47,7 +47,7 @@ Moments like these:
 - Title capsule: centered text, tap to edit, stretches elastically from the center while you type
 - Slash command palette: 22 layout commands, with search and recently used
 - Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, wiki-links, footnotes, superscript and subscript)
-- Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling, with PDF produced via browser printing
+- Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling. The only platform difference is how the PDF is made — the Web app goes through browser printing ("Save as PDF"), while the iOS app generates the PDF file in-app
 
 ```md
 > [!TIP]- Custom title
@@ -73,13 +73,14 @@ $$
 - Returning from the editor, the home view slides in following from the right
 
 ### 💾 Store
-- Local by default (Web: SQLite as the primary store with an IndexedDB mirror, both inside your browser on your device; the dual-write observation period runs until 2026-12-12, after which reconciliation results decide the switch)
-- ZIP export/import (includes all images, attachments, and your avatar); imports are validated as a whole package, then replace everything
+- Local by default, with the storage home differing by platform: on Web, SQLite is the primary store with an IndexedDB mirror, both inside your browser on your device (the dual-write observation period runs until 2026-12-12, after which reconciliation results decide the switch); on iOS, notes live in the app's own local database and attachments as files in the app's data area. The two platforms' data is independent and never syncs automatically
+- ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup on both platforms; imports are validated as a whole package, then replace everything. Saving the file differs: iOS exports through the system share sheet, Web exports as a browser download
 - Local notes, single-note export, and ZIP backup all work with no account or sign-in
 
 ### 🎨 Tune
-- Font size options
+- Font size, handled per platform: the iOS app follows the system Dynamic Type size by default and can be overridden with an in-app size; the Web app offers three sizes (small / medium / large) in Settings and does not follow the system
 - Note background colors (8 choices, with the header gradient adapting automatically)
+- Weather appears on the home screen on both platforms; only the iOS app has a Weather item in Settings (status and your own API key) — on Web, weather is configured at deploy time
 - Avatar (a dinosaur by default; customizable, and included in ZIP backups)
 - Frosted-glass styling that falls back gracefully based on light/dark theme, transparency preference, and browser capability while keeping readable edges
 
