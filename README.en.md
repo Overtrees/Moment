@@ -49,11 +49,11 @@ Moments like these:
 ## Features you'll use daily
 
 ### 📝 Write
-- Paragraphs, headings, todos, quotes, dividers, code blocks, and callout blocks
+- Paragraphs, headings, todos, quotes, bulleted and numbered lists, dividers, code blocks, and callout blocks
 - Image-text cards, image cards, galleries, and file attachments (images render inline; PDFs, Word documents, etc. open via the system share sheet), plus music cards (paste a link or use the slash command; metadata is fetched through a Cloudflare Worker and may be unavailable in some regions)
 - Title capsule: centered text, tap to edit, stretches elastically from the center while you type
 - Slash command palette: 22 layout commands, with search and recently used
-- Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, wiki-links, footnotes, superscript and subscript)
+- Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, footnotes, superscript and subscript; [[wiki-links]] are tappable and jump to the linked note, and notes linking to the current one are computed automatically as backlinks)
 - Adding or replacing images requires a long press to enter the card's edit state first — a deliberate guard against accidental changes; the same applies to changing your avatar
 - Long-press a block to drag and reorder it; long-pressing a block you are editing selects text instead, never drags
 - Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling
@@ -83,13 +83,16 @@ $$
 ### 💾 Store
 - Local by default: notes live only on your device (in the browser's local storage on Web, in the app's own data area on iOS), and the two platforms' data is independent — nothing syncs automatically
 - ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup; imports are validated as a whole package, then replace everything
+- Recycle bin: deleted notes land in the recycle bin (Settings → Data) first, where any of them can be restored; permanent deletion happens only there, by hand — nothing expires automatically
+- Works offline: after the first visit, the app is pre-cached by a Service Worker, so you can open, edit, and save notes with no connection (network features such as weather and link/music card fetching excluded)
 
 ### 🎨 Tune
 - Font size is adjustable in Settings (each platform handles it its own way — see the [user guide](./docs/user/guide.md))
+- Interface language: five choices — Simplified Chinese, Traditional Chinese, English, Japanese, and Korean — or follow the system
 - Note background colors (8 choices, with the header gradient adapting automatically)
 - Weather appears on the home screen; it needs location and network, and denying location never affects note-taking
 - Avatar (a dinosaur by default; customizable, and included in ZIP backups)
-- Frosted-glass styling that falls back gracefully based on light/dark theme, transparency preference, and browser capability while keeping readable edges
+- The interface follows your system's light/dark appearance; frosted-glass styling falls back gracefully based on transparency preference and browser capability while keeping readable edges
 
 ---
 
@@ -145,9 +148,9 @@ In production the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to W
 
 | | Web | iOS |
 |---|---|---|
-| Build | `bash rust/apps/web/build.sh` (builds into `dist/`) | On the tree cloud machine (local machine as fallback), run `rust/apps/ios/app/build-app2.sh` |
+| Build | `bash rust/apps/web/build.sh` (builds into `dist/`) | On the build machine, run `rust/apps/ios/app/build-app2.sh` |
 | Verify | `bash scripts/verify_rustweb.sh` (static consistency checks); `bash tests/run_all_tests.sh` (full browser regression) | `rust/apps/ios/app/smoke_ios.sh` (full smoke, including the static gate `verify_ios.sh` and core tests) |
-| Deploy / distribution | Full build deployed to Cloudflare Pages; after deploying, verify the live site against the archive | Produces an installable .ipa, currently distributed with test signing (formal signing and capabilities such as iCloud and push will be set up once a personal Developer account is ready) |
+| Deploy / distribution | The Web build is deployed to Cloudflare Pages | The iOS app is distributed as an installable .ipa |
 | Process details | [`CONTEXT.md`](./CONTEXT.md) — "构建 / 验证 / 部署（一行版）" — and [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) (both in Chinese) | Same as left; packaging discipline is in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese) |
 
 ### Three places the platforms implement differently (same effect, different approach)
@@ -158,7 +161,7 @@ In production the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to W
 
 Pushing to GitHub follows the classic-PAT keyring flow in [`PUSH.md`](./PUSH.md) (in Chinese). The test matrix is in [`TESTING.md`](./TESTING.md) (in Chinese).
 
-Current iOS distribution: the SwiftUI app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently at 0.9.102 (build 129), distributed with test signing — the reseller-signing route was closed on 2026-11-28, and capabilities such as iCloud and production push will be set up together once a personal Developer account is ready.
+The iOS app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently at 0.9.102 (build 129).
 
 Weather lookup, link metadata, and the image proxy are network services (Cloudflare Workers) and are unavailable offline; local note editing and storage are unaffected. The original implementation (React 18 UMD) has been fully retired and is no longer what runs in production; specifications follow the design spec (the legacy specs have been demoted to the evidence layer, see `docs/reports/engineering-notes.md` and related files).
 
