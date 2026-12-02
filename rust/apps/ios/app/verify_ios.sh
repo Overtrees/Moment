@@ -25794,13 +25794,16 @@ chk("homepin_def",
     and "pinSessionBegin(" in hp
     and "sources: orderedSources" in hp
     and "prefetch(sources: orderedSources" in hp)
-sync = seg(ho, "private func syncRowRegistry()",
+sync = seg(ho, "func syncRowRegistry()",
            span=1500)
 # 判据改判（fix_persist_premutation_leak）：
 # 封面源集改落盘态账本先行——sync 段须见
 # persistedCoverPair 先行 + coverPair 兜底 +
 # updateHomeCoverPins 驱动；窗口随函数体放宽
 # （账本注释入段后驱动点落于 900 窗外 967）。
+# 锚改判（第二轮拆分 A 道）：syncRowRegistry
+# 随 ListRows 分册放宽 private→internal，
+# 段锚去 private 形（段体判据不变）。
 chk("homepin_drive",
     "updateHomeCoverPins(" in sync
     and "persistedCoverPair(" in sync
@@ -25814,8 +25817,11 @@ chk("adopt_dual_pool",
 chk("dc181_anchor",
     dc.count('"IMG homepin set"') >= 1
     and md.count('"IMG homepin set n=') == 1)
+# 段尾锚改判（第二轮拆分 F 道）：snapshotRestore
+# DrillSteps 迁 Restore 分册后去 private 形，
+# 段尾锚随迁（段体判据不变）。
 steps = seg(bs, "static func createTransitionSteps",
-            "private static func snapshotRestoreDrillSteps")
+            "static func snapshotRestoreDrillSteps")
 chk("scene_leg",
     "window_no_rows_derived" in steps
     and "window_no_cover_register" in steps
@@ -25837,12 +25843,15 @@ SP203PROBE=../../../../tests/probe_seed_placeholder.mjs
 SP203RUNALL=../../../../tests/run_all_tests.sh
 # SP203-1 原生场景三件在位：目录注册 +
 # .seedBank 夹具 + 场景枚举本体。
-if grep -q 'name: "seed_placeholder_roundtrip"' "$UITEST" \
-   && grep -q 'case seedBank' "$UITEST" \
+# 取材改判（第二轮拆分 D 道）：注册迁 Driver
+# 分册、seedBank 夹具迁 Fixture 分册——前两
+# 锚改读 UITESTALL 族合读面（判据不变）。
+if grep -q 'name: "seed_placeholder_roundtrip"' "$UITESTALL" \
+   && grep -q 'case seedBank' "$UITESTALL" \
    && grep -q 'enum UITestScenarioSeedPlaceholder' "$UITESTMED"; then
   ok "SP203-1 原生场景 seed_placeholder_roundtrip 注册 + seedBank 夹具 + 场景枚举在位"
 else
-  bad "SP203-1 原生种子场景缺件（reg=$(grep -c 'seed_placeholder_roundtrip' "$UITEST") fixture=$(grep -c 'case seedBank' "$UITEST"))"
+  bad "SP203-1 原生种子场景缺件（reg=$(grep -c 'seed_placeholder_roundtrip' "$UITESTALL") fixture=$(grep -c 'case seedBank' "$UITESTALL"))"
 fi
 # SP203-2 Web 探针在位 + run_all 登记 +
 # 探针覆盖四串 Web 写点键名。
@@ -25917,10 +25926,12 @@ fi
 # SP203-7 夹具容量锁：seedBank 段数 ≥ 轮数
 # ×7 且 ≥35——五轮满消耗不触 roundStep 的
 # seedBank exhausted 守卫。
-if python3 - "$UITEST" "$UITESTMED" <<'PYEOF'
+if python3 - MomentBridgeUITestFixture.swift "$UITESTMED" <<'PYEOF'
 import re, sys
 # 拆分沿革：roundStep 轮次在 Media 件、seedBank
-# 容量字面在原文件，双文件合读（口径不变）。
+# 容量字面原在 UITest 核心件，第二轮拆分 D 道
+# 后迁 Fixture 分册——取材随迁 Fixture+Media
+# 双文件合读（口径不变）。
 uitest = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[2], encoding="utf-8").read()
 rounds = re.findall(r'roundStep\("([a-zA-Z-]+)"\)', uitest)
