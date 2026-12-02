@@ -136,3 +136,44 @@ runId `46a40e5f-c072`，2026-12-02 09:11 CST，版本实读 0.9.101/128、库 23
 - **修法**：两调用点把 cover 派生提出 GeometryReader（与卡 body 同趟求值、缓存口径不变），以源键（fid ?? url ?? "-"）作 GeometryReader 子树身份 `.id()`：源变 → 身份变 → 面按重挂载收敛（本轮实证重挂载必收敛：present via=pin 同步直达、register 同拍）；源不变 → 身份恒定、零重挂载、布局几何逐值不变。
 - **机制等价性**：面的 load/register/present 契约、pin 呈报、派生出处、Diag 记行全不变；变的只是「源变更如何送达面」——由依赖原地 onChange 投递改为构造身份保证。与 [210] R2 的关系：R2 保行内容构造的活值送达（本轮 rowcover 实证其成立），本修补其下一格（面子树身份），非推翻、非叠加绕行。
 - **场景侧**：第 10 步改判如 §五.4（coverAfterDeleteStep：rowcover 记行 + URL 面登记在位双判据）；grades 注同步改判。
+
+## 六、组版合流与定版出包账（0.9.101/build 128 定版）
+
+### 1. 合流（audit/diag-decision-coverage 三笔 e06e5167/5a05f67c/213e6063）
+
+- 合并提交 33588cd0。冲突仅 MomentDiagCoverage.swift 一处（home anchors 数组双边同追加）：逐项对账并集——home anchors = 审计（HOME derive frozen、OPS skip step=）+ 本线（APP home rowsync、APP home rowcover），零条目丢失；library/media anchors 自动并集（含 MEMO persist coverchg、face register/unregister、BGAPPLY stale drop）。
+- **decision 补登（DD211 口径）**：home decision += [APP home rowsync, APP home rowcover]、mcp += diag:APP home rowcover + scenario:media_content_convergence；library decision += [MEMO persist coverchg]；media decision += [UITEST face image.item register]，media decisionNote 由「forensics 在办」改写为已交付链陈述。DD211 本地单跑 OK（21 非豁免模块全过）。
+- **改号**：本线组 [211] FR211 → **[212] FR212**（组头/变量/讯息/ALL PASS 清单/报告引用全改，沿革注留在组头）；DD211 保 [211]。FR212 同步扩定案机制锁（face_derivation_hoisted / face_identity_keying，内存负对照：摘一处 .id → count 1 → 恰红；派生回退 → 恰红），本地单跑 ALL OK（9 项）。
+- **合流锁改判一处**：AU127-4（07326aff）——审计线 SEED gate 决策读在 MomentLibrary 新增一处 seedIncompleteKey 只读触碰，总触碰 3→4；判据由总数改按角色分项钉死（seedMarker 读 2 / setSeedMarker 写 1 / clearSeedMarker 清 1），较原口径更强。tree 全量 verify 除此一处外零红（982 ✓ 时其余全过）。
+
+### 2. 真编译
+
+改动 Swift 9 文件（MomentHome/MomentLibrary/MomentImageViews/MomentLaunch/MomentSettings/MomentStatusBarEngine/MomentWeather/MomentDiagCoverage/MomentBridgeUITest）以 build-app2.sh 原参数（swift-frontend、iPhoneOS 27.2 SDK、MomentMain）逐个 primary 真编译：**9/9 零 error**（仅存量 deprecation 等 warning）。
+
+### 3. tree 冒烟（smoke_ios.sh 全量）
+
+- 第一跑：cargo 阶段 `bomb_package_imports_via_staging` 红——定因 tree 磁盘 96.4%（剩 0.7G）、bomb 暂存包写盘 ENOSPC（本分支 Rust 零 diff、与改动无关）。按用户既定授权清理可再生内容：Moment-forensics-09101 候选克隆（3.5G→101M）与 Moment-release-0989…09100 共 11 个旧出包克隆，仅删 rust/target 与 app/build（源码/git 历史全留），共回收 ≈5.7G（剩 6.4G）。
+- 第二跑：cargo 过、构建过、verify 仅 AU127-4 一红（即 §六.1 改判项）。
+- **定版跑（07326aff 同步后全量重跑）：SMOKE ALL GREEN**——cargo test 全 workspace 单独全量实测 **324 passed / 22 suites / 0 failed**（与 0.9.100 基线逐值一致）；verify **1134 ✓、ALL PASS（组 [65]–[212]）**，含 DD211 ✓ 与 FR212 ALL OK。计数对账：0.9.100 基线 1132 + DD211 1 + FR212 1（代原 FR211 位）= 1134。
+
+### 4. 定版产物
+
+- **Moment-0.9.101.ipa（build 128）：14,116,649 B、md5 `396dfc28b84389053255d95a51ecc831`**。前台分片拉回（远端预编码 base64 + cut 分片 + 短片校验），全文件 md5 与远端逐值一致后才落盘 `~/workspace/your_files/Moment-0.9.101.ipa`。取证候选包（md5 6dd08fbb）就此作废。
+
+### 5. 数据四维交代（红线第 7 条）
+
+- **实时性**：封面源变更在构造单点以身份变更确定性收敛（同趟 body 求值），不再依赖导航转场等重挂载级事件、不靠重进页面。
+- **准确性**：面身份键 = 派生出处自身的源键（fid ?? url），与 rowsync 呈报/rowcover 派生同源同值；旧源面不可能在新源下驻留。
+- **完整性**：本修不触任何数据写入；派生缓存、pin 集、落盘路径逐值不变；场景夹具生命周期不变（取证轮 run 前后 libraryHash 逐值一致、purge 回收 n=4 全 miss）。
+- **可靠性**：源不变 → 身份恒定 → 滚动零重挂载扰动；源变 → 身份变 → 必重挂载收敛（本轮真机实证重挂载必收敛）。全链 Diag 有账（[212] 五点 + DD211 decision 补登），非事件可直接读出断点格。
+
+### 6. 装机终判清单（定版装机后桥跑 media_content_convergence 全 11 步）
+
+- 步 6 须绿：`cover_newfid_yellow` tone=ffff00 ∧ register cover:att-uitest-gd 在位（8s 窗内，不再等满超时）。
+- 步 10 须绿（新判据）：rowcover gd->https://example.com/uitest.png 记行 ∧ register cover:https://example.com/uitest.png 在位。
+- 步 1–5、7–9、11 维持取证轮绿态（步 11 reclaim n=4、探针全 miss、夹具 cleaned）。
+
+### 7. 登记尾巴（范围外、本线不动）
+
+- 编辑器与库共享 BlockState 实例致编辑变异在 persist 前已漏入内存派生（coverPair 直读活 node）——落盘前 DB 不受影响、persist 写编辑器终态，rowsync 落盘前呈报新源即此形态；是否收口为「派生只读落盘态」属产品语义裁定，另线立项。
+- 封面面原地 onChange 投递失效的微观成因（List 托管/AnyView/GeometryReader 三层）不可分项已记 §五.4；其余 ItemImageView 消费方（画廊瓦/附件行/卡封面）是否同栈同病未实证，归媒体收敛普查后续。
