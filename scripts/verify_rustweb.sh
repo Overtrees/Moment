@@ -460,7 +460,16 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4351223
+WASM_BUDGET=4385049
+# 2026-12-02 body 根模型批续更（fix_web_splash_
+# body_model）：本机构建实测 4,364,300 B。同环境基
+# 线复测（84b8bd09 原样重建）4,362,223 B——较上批
+# 报告值 4,330,474 的 +31,749 为构建环境差（clang
+# 顶替链差异、非代码增量，同批双建对照实证）；本
+# 批代码增量仅 +2,077 B（fg 清理槽 JS 串 + use_
+# drop 同步清理 + 渐变改指 body 的串面）。主预算按
+# 实测增量（环境差 31,749 + 代码 2,077 = 33,826）
+# 续加 → 4,385,049；DIST 未触顶不动。
 # 2026-12-02 开屏页化批续更（feat_web_splash_rust_
 # page）：同 rustc 1.99.0 口径主 wasm 实测 4,330,474 B
 # （含开屏期整页不绘条件样式），较生产 26181247df
@@ -1381,14 +1390,16 @@ PB_DARK=$(echo "$PB_VALUES" | sed -n '2p')
 EDTOK=$(grep -oE '\--color-editor-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 [ "${EDTOK^^}" = "${PB_LIGHT^^}" ] || bad "编辑器令牌 --color-editor-bg 应与 --primary-bg 同值（现 $EDTOK vs $PB_LIGHT）"
 grep -q '"#DAE3F0"' "$WEB/src/editor.rs" || bad "editor.rs effective_bg 浅色默认字面量应为 #DAE3F0"
-# 根渐变（fix_web_splash_fullbleed）：html 背景 = 生成器 CSS 渐变（逐字节由 §51 --check 守）、background-color = 上边缘衔接值；cover 声明在位；body 无背景（单画者）；边缘条整套退役零残留。
-grep -q 'html { height: 100%; background-color: #3594F5; background-image: linear-gradient(-14.2262deg, #1462C4 0.044%,' "$WEB/index.html" || bad "外壳根背景浅色应为生成器 CSS 渐变（满高 + 底 #3594F5 + linear-gradient 同源派生，MN-ROOT-GEN）"
-grep -q '@media (prefers-color-scheme: dark) { html { background-color: #272729; background-image: linear-gradient(-14.1050deg, #131315 0.044%,' "$WEB/index.html" || bad "外壳根背景深色应为生成器 CSS 渐变（底 #272729 + linear-gradient 同源派生，MN-ROOT-GEN）"
+# 根渐变（fix_web_splash_body_model 改判，承 fullbleed）：**body 持**生成器 CSS 渐变（逐字节由 §51 --check 守）、background-color = 上边缘衔接值；html 只留满高结构件、不带 background（body 根模型：body 滚动/持根色、html 无自有背景时 body 背景传播满画布）；cover 声明在位；边缘条整套退役零残留。
+grep -q 'body { background-color: #3594F5; background-image: linear-gradient(-14.2262deg, #1462C4 0.044%,' "$WEB/index.html" || bad "外壳根背景浅色应为 body 上的生成器 CSS 渐变（底 #3594F5 + linear-gradient 同源派生，MN-ROOT-GEN）"
+grep -q '@media (prefers-color-scheme: dark) { body { background-color: #272729; background-image: linear-gradient(-14.1050deg, #131315 0.044%,' "$WEB/index.html" || bad "外壳根背景深色应为 body 上的生成器 CSS 渐变（底 #272729 + linear-gradient 同源派生，MN-ROOT-GEN）"
 grep -q 'data-mn-chrome' "$WEB/index.html" && bad "data-mn-chrome 状态规则应已退役（交接改 apply_root_bg 内联 background-image:none 同拍，feat_web_splash_rust_page）"
 grep -q 'set_property("background-image", "none")' "$WEB/src/main.rs" || bad "apply_root_bg 应同拍写内联 background-image:none 压住根渐变（claim 交接面）"
 grep -q 'name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"' "$WEB/index.html" || bad "viewport-fit=cover 声明缺失（全面铺满前提）"
 NBODYBG=$(grep -c 'body { background' "$WEB/index.html")
-[ "$NBODYBG" -eq 0 ] || bad "body 不得带 background（根背景单画者 = html；JS 兜底的 style.background 赋值不在此列）"
+[ "$NBODYBG" -eq 2 ] || bad "body 应恰两处带 background（浅色 + 深色 media 的根渐变背板，body 根模型；现 $NBODYBG 处）"
+NHTMLBG=$(grep -c 'html {[^}]*background' "$WEB/index.html")
+[ "$NHTMLBG" -eq 0 ] || bad "html 不得带 background（持有者 = body、html 在场即破坏根背景传播；现 $NHTMLBG 处）"
 NEDGE=$(grep -c 'mn-splash-edge' "$WEB/index.html")
 [ "$NEDGE" -eq 0 ] || bad "边缘条应整套退役零残留（现 $NEDGE 处 mn-splash-edge）"
 NSPLASHBG=$(grep -c '#mn-splash { background' "$WEB/index.html")
@@ -3446,9 +3457,10 @@ if "<!-- MN-APP-CONFIG:INJECT -->" not in html:
     bad("index.html 缺 __APP_CONFIG__ 注入点标记（MN-APP-CONFIG:INJECT）")
 # ② 根段规格常量（产物面）
 for token in (
-    'html { height: 100%; background-color: #3594F5; background-image: linear-gradient(-14.2262deg, #1462C4 0.044%,',
+    'html { height: 100%; }',
+    'body { background-color: #3594F5; background-image: linear-gradient(-14.2262deg, #1462C4 0.044%,',
     '#3898F8 100.000%); }',
-    '@media (prefers-color-scheme: dark) { html { background-color: #272729; background-image: linear-gradient(-14.1050deg, #131315 0.044%,',
+    '@media (prefers-color-scheme: dark) { body { background-color: #272729; background-image: linear-gradient(-14.1050deg, #131315 0.044%,',
     '#29292B 100.000%); } }',
     "<!-- MN-ROOT-GEN:BEGIN -->",
     '<div id="main"></div>',
@@ -3500,6 +3512,10 @@ for token in (
     "Math.min(0.72, vw / 1200)",
     "wrap(logo, 589.5, 1113.5, 0.5, 0.35);",
     "wrap(tag, 589, 1640, 0.5, 0.69);",
+    # fg 监听清理纪律（fix_web_splash_body_model）：具名
+    # 清理槽 + 卸载同步摘除（此前匿名残留）。
+    "__mnSplashFgCleanup",
+    "fn sync_splash_cleanup()",
 ):
     if token not in splash:
         bad(f"splash.rs 开屏页要素缺失: {token[:60]}")
@@ -3524,6 +3540,10 @@ main_rs = (web / "src/main.rs").read_text(encoding="utf-8")
 for token in (
     "pub(crate) fn apply_root_gradient()",
     "splash_art::SPLASH_GRADIENT_DARK",
+    # 渐变持有者 = body（fix_web_splash_body_model）：
+    # body 内联写渐变、html 内联透明退持有。
+    'bs.set_property("background-image", grad)',
+    'style.set_property("background-color", "transparent")',
     "fn distribute_theme_color()",
     'set_property("background-image", "none")',
     '"phase takeover t={} claimed=1"',
@@ -3557,7 +3577,7 @@ for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="count
 for token in ('content="#2379DC"', 'content="#1F1F21"',
               'background: #2379DC', 'background: #1F1F21',
               'html, body, #mn-splash { background', '#mn-splash { background',
-              'html, body { background', 'body { background',
+              'html, body { background', 'html { background',
               'mn-splash-edge', 'mn-splash-bg',
               'function restChrome', 'restChrome()', 'chromeRested'):
     if token in html:

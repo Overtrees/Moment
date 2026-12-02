@@ -469,17 +469,27 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
     distribute_theme_color();
 }
 
-/// 开屏期根背景（渐变形态，feat_web_splash_rust_page）：
-/// 根机制的「背景 = 渐变」一态——html 内联
-/// background-image = 当前 scheme 的开屏渐变（splash_art
-/// 常量，与外壳静态背板同源同值：背板是 WASM 未到时的同
-/// 值预绘，本函数落地后值不变、只换持有者）；background-
-/// color 同拍置上边缘衔接值（image 之下的底，与背板同
-/// 值）；body 内联透明（base.css 的 body 根色不得盖住根
-/// 渐变——本页在场时内容层透明、背景只由根一处持有）。
-/// theme-color 在此态**不**分发：开屏期无单值根色，meta
-/// 保持缺席、浏览器逐边采样根渐变（结构退役定案）；进
-/// 首页派生翻 apply_root_bg 时同拍 claim。
+/// 开屏期根背景（渐变形态，feat_web_splash_rust_page；
+/// 持有者 fix_web_splash_body_model 改判 html → body）：
+/// 根机制的「背景 = 渐变」一态，与单值态 apply_root_bg
+/// 同构——**body 作根页面色持有者**（根页面收敛定案模型：
+/// body 滚动、body 持根色；html 无自有背景时 body 背景
+/// 按 CSS 根传播绘满画布、Safari 带区由根背景传播铺
+/// 满）。故渐变写 body 内联（background-image = 当前
+/// scheme 的开屏渐变、splash_art 常量，与静态背板同源同
+/// 值：背板是 WASM 未到时的同值预绘，落地后只换持有
+/// 者）；background-color 同拍置上边缘衔接值（image 之
+/// 下的底）；html 内联同拍置透明 + image none（撤上一
+/// 形态的 html 持有，保证传播成立、画布只剩 body 一
+/// 个画者）；--mn-root-bg 镜像同值（量测面，与单值态同
+/// 口径，html 样式层被内联透明压住、不成第二画者）。
+/// theme-color 在此态**不**分发：开屏期无单值根色，
+/// meta 保持缺席；进首页派生翻 apply_root_bg 时同拍
+/// claim（apply_root_bg 的 body background-image:none
+/// 即本态的清理、随同拍交接整套收走，无独立清理步）。
+/// 改判前形态（渐变挂 html、body 透明）真机实证带区
+/// 恒平色 (54,148,246)：html 自有背景使 body 传播不
+/// 成立、铬面只读到 html 底色衔接值。
 pub(crate) fn apply_root_gradient() {
     let Some(w) = web_sys::window() else { return };
     let Some(d) = w.document() else { return };
@@ -499,15 +509,16 @@ pub(crate) fn apply_root_gradient() {
         )
     };
     let style = html.style();
+    // html 退持有：内联透明 + 无图（传播前提）。
     root_err(
-        style.set_property("background-image", grad),
+        style.set_property("background-image", "none"),
         "set html background-image",
-        "gradient",
+        "none",
     );
     root_err(
-        style.set_property("background-color", join),
+        style.set_property("background-color", "transparent"),
         "set html background-color",
-        join,
+        "transparent",
     );
     root_err(style.set_property("--mn-root-bg", join), "set --mn-root-bg", join);
     match color_to_rgb_triplet(join) {
@@ -518,16 +529,17 @@ pub(crate) fn apply_root_gradient() {
             root_err(style.remove_property("--mn-root-rgb"), "remove --mn-root-rgb", "");
         }
     }
+    // body 持渐变（根色落地面，与单值态同一只手）。
     if let Some(bs) = d.body().map(|b| b.style()) {
         root_err(
-            bs.set_property("background-color", "transparent"),
-            "set body background-color",
-            "transparent",
+            bs.set_property("background-image", grad),
+            "set body background-image",
+            "gradient",
         );
         root_err(
-            bs.set_property("background-image", "none"),
-            "set body background-image",
-            "none",
+            bs.set_property("background-color", join),
+            "set body background-color",
+            join,
         );
     }
 }

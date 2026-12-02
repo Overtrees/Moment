@@ -30,16 +30,22 @@ const RBEGIN: &str = "<!-- MN-ROOT-GEN:BEGIN -->";
 const REND: &str = "<!-- MN-ROOT-GEN:END -->";
 const BANNER: &str = "<!-- 本文件由 moment-gen-index 生成，禁手改：维护源 = rust/tools/gen-index（.rs），重生成 cargo run -p moment-gen-index -- --apply，--check 逐字节锁（verify_rustweb §51）。 -->";
 
-/// 根背景段（新形态）：无静态 theme-color（开屏期浏览器逐边采样
-/// 根渐变）、无 data-mn-chrome 状态规则（交接由 apply_root_bg
-/// 内联 background-image:none 同拍完成）。height:100% 为结构件
-/// （根背景定位盒 = 视口盒，见 fullbleed 线定案）。
+/// 根背景段（body 根模型，fix_web_splash_body_model 改判）：
+/// 无静态 theme-color、无 data-mn-chrome 状态规则（交接由
+/// apply_root_bg 内联 background-image:none 同拍完成）。
+/// 渐变持有者 = **body**——与应用根机制同构（body 滚动、
+/// body 作根页面色持有者：apply_root_bg 双写中 body 内联
+/// 为根色落地面，html 无自有背景时 body 背景传播至画布、
+/// 带区由根背景传播铺满）。html 只留 height:100% 结构件
+/// （body 满高链）。此前背板把渐变挂 html 与应用期
+/// apply_root_gradient 同病（持有者错位），真机带区恒平
+/// 色 (54,148,246)，本段与应用写者同批改指 body。
 fn build_root_fragment(light: &SplashData, dark: &SplashData) -> String {
     let (w, h) = (light.view_w, light.view_h);
     let join_l = edge_join(&light.background, 0.0, w).0;
     let join_d = edge_join(&dark.background, 0.0, w).0;
     format!(
-        "<style>\n  html {{ height: 100%; background-color: {}; background-image: {}; }}\n  @media (prefers-color-scheme: dark) {{ html {{ background-color: {}; background-image: {}; }} }}\n</style>",
+        "<style>\n  html {{ height: 100%; }}\n  body {{ background-color: {}; background-image: {}; }}\n  @media (prefers-color-scheme: dark) {{ body {{ background-color: {}; background-image: {}; }} }}\n</style>",
         join_l,
         grad_css(&light.background, w, h),
         join_d,

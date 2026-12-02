@@ -1,8 +1,10 @@
 //! 开屏页（Dioxus 页面，feat_web_splash_rust_page）：首页前的
 //! 正式页面状态，结构与首页同类——内容层透明（logo/标语/呼吸
 //! 动效），背景由根机制持有（派生 effect 在本页在场时调
-//! apply_root_gradient，根 background-image = 开屏渐变、与外壳
-//! 静态背板同源同值）；进首页同拍派生翻根色、背景只过一只手。
+//! apply_root_gradient，**body** 持根渐变——与单值态
+//! apply_root_bg 同构的 body 根模型，fix_web_splash_body_
+//! model 改判；与静态背板同源同值）；进首页同拍派生翻根
+//! 色、背景只过一只手。
 //!
 //! 时序逐值保留外壳时代定案：呼吸 = 500ms 静止 + 1s progress
 //! （styles/splash.css），退出 = 动效结束 ∧ 数据就绪（App 的
@@ -68,10 +70,15 @@ async fn sleep_ms(ms: u32) {
 /// 盒实测；宽视口（vw/vh > 0.62）时前景按原生 iPad 封顶规则
 /// 的 Web 推导重锚（logo 锚 (0.5, 0.35)、标语锚 (0.5, 0.69)、
 /// 缩放封顶 min(0.72, vw/1200)），窄长视口走画布锚点（无
-/// transform）。装一次（window 标志），元素不在场即空转。
+/// transform）。监听清理照全站纪律（fix_web_splash_body_
+/// model 补齐）：具名清理槽 `__mnSplashFgCleanup`、重挂先
+/// 调上一代清理、本页卸载 use_drop 同步直调摘除——此前
+/// 匿名监听无清理、开屏卸载后永久残留（靠查不到元素空
+/// 转），与编辑器 __mnSchemeCleanup/__mnEdScroll 同口径。
 fn install_fg_mode() {
     let _ = document::eval(
-        r##"if (!window.__mnSplashFg) {
+        r##"if (window.__mnSplashFgCleanup) window.__mnSplashFgCleanup();
+        if (!window.__mnSplashFg) {
           window.__mnSplashFg = 1;
           var applyFgMode = function () {
             var art = document.querySelector('#mn-splash .mn-splash-art');
@@ -100,7 +107,25 @@ fn install_fg_mode() {
           applyFgMode();
           window.addEventListener('resize', applyFgMode);
           if (window.visualViewport) window.visualViewport.addEventListener('resize', applyFgMode);
+          window.__mnSplashFgCleanup = function () {
+            window.removeEventListener('resize', applyFgMode);
+            if (window.visualViewport) window.visualViewport.removeEventListener('resize', applyFgMode);
+            window.__mnSplashFg = 0;
+            window.__mnSplashFgCleanup = null;
+          };
         }"##,
+    );
+}
+
+/// 卸载清理（同步直调，与编辑器 sync_editor_cleanup 同
+/// 纪律）：document::eval 在创建瞬间同步执行 JS（dioxus-
+/// web 0.7 口径），use_drop 闭包内建 eval 即同步摘除 fg
+/// 监听——不走 spawn（卸载即取消、清理永不执行是页面色
+/// 泄漏线的实证教训）。根色不在此处碰（归 App 派生：
+/// 卸载前 phase 已翻 ≥1、apply_root_bg 同拍收走渐变态）。
+fn sync_splash_cleanup() {
+    let _ = document::eval(
+        "if (window.__mnSplashFgCleanup) window.__mnSplashFgCleanup();",
     );
 }
 
@@ -115,6 +140,11 @@ pub fn SplashPage(
     let mut exited = use_signal(|| false);
     let mut fading = use_signal(|| false);
     let mut skipped = use_signal(|| false);
+
+    // 卸载清理：fg 监听同步摘除（见 sync_splash_cleanup）。
+    use_drop(move || {
+        sync_splash_cleanup();
+    });
 
     // 挂载单拍：skip 判定 / show 记行 / fg 规则 / 时间线驱动。
     use_effect(move || {

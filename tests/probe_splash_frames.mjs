@@ -57,7 +57,9 @@ const RECORDER = () => {
     var f = { at: Math.round(performance.now()), ih: window.innerHeight, iw: window.innerWidth, op: el ? parseFloat(getComputedStyle(el).opacity) : -1, present: !!el };
     if (document.documentElement) {
       f.html = getComputedStyle(document.documentElement).backgroundColor;
-      f.grad = getComputedStyle(document.documentElement).backgroundImage !== 'none';
+      // 渐变持有者 = body（fix_web_splash_body_model）：帧级
+      // 收敛的 grad 面读 body 计算 image（html 恒无图）。
+      f.grad = document.body ? getComputedStyle(document.body).backgroundImage !== 'none' : false;
     }
     f.body = document.body ? getComputedStyle(document.body).backgroundColor : null;
     var dk = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);

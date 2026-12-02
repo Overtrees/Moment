@@ -359,11 +359,11 @@ async function waitPhases(page, pred, timeout = 5000) {
     return {
       hit: !!el && (el === bar || bar.contains(el)),
       splash: !!document.getElementById('mn-splash'),
-      bgImage: getComputedStyle(document.documentElement).backgroundImage,
+      bgImage: getComputedStyle(document.body).backgroundImage,
     };
   });
   ok('S8 12s 看门狗出条且压背板之上（命中实证、无开屏脸）', top.hit && !top.splash, JSON.stringify(top));
-  ok('S8 应用未至时根背板渐变仍在位', top.bgImage.includes('linear-gradient'), top.bgImage.slice(0, 60));
+  ok('S8 应用未至时根背板渐变仍在位（body 背板）', top.bgImage.includes('linear-gradient'), top.bgImage.slice(0, 60));
   await closeApp(app);
 }
 
@@ -503,23 +503,27 @@ const rootFaces = (page) => page.evaluate(() => {
   return {
     metas,
     htmlInlineImage: de.style.backgroundImage,
+    htmlInlineColor: de.style.backgroundColor,
     htmlComputedImage: cs.backgroundImage,
     htmlComputedColor: cs.backgroundColor,
     bodyComputedColor: bodyCs.backgroundColor,
+    bodyComputedImage: bodyCs.backgroundImage,
     bodyInlineColor: document.body.style.backgroundColor,
+    bodyInlineImage: document.body.style.backgroundImage,
   };
 });
 {
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000 });
   const { page } = app;
   ok('S12a 开屏页挂载', await waitSplash(page));
-  // 等派生落地（内联渐变写入）后读四面
-  await page.waitForFunction(() => document.documentElement.style.backgroundImage.includes('linear-gradient'), null, { timeout: 8000 });
+  // 等派生落地（body 内联渐变写入）后读四面
+  await page.waitForFunction(() => document.body.style.backgroundImage.includes('linear-gradient'), null, { timeout: 8000 });
   const f = await rootFaces(page);
   ok('S12a 开屏期 theme-color meta 缺席', f.metas.length === 0, JSON.stringify(f.metas));
-  ok('S12a 根内联渐变在位（apply_root_gradient 落地）', f.htmlInlineImage.includes('linear-gradient'), f.htmlInlineImage.slice(0, 50));
-  ok('S12a 根计算渐变在位', f.htmlComputedImage.includes('linear-gradient'), f.htmlComputedImage.slice(0, 50));
-  ok('S12a body 透明（内容层不自带背景、根单画者）', f.bodyComputedColor === 'rgba(0, 0, 0, 0)', f.bodyComputedColor);
+  ok('S12a 根内联渐变在位（apply_root_gradient 落 body）', f.bodyInlineImage.includes('linear-gradient'), f.bodyInlineImage.slice(0, 50));
+  ok('S12a 根计算渐变在位（body 计算面）', f.bodyComputedImage.includes('linear-gradient'), f.bodyComputedImage.slice(0, 50));
+  ok('S12a html 退持有（内联透明 + 计算无图、传播成立）', f.htmlInlineColor === 'transparent' && f.htmlComputedImage === 'none', `inlineColor=${f.htmlInlineColor} computedImage=${f.htmlComputedImage}`);
+  ok('S12a body 底 = 上边缘衔接值 rgb(53, 148, 245)', f.bodyComputedColor === 'rgb(53, 148, 245)', f.bodyComputedColor);
   const peA = await page.evaluate(() => { const el = document.querySelector('.page-current'); if (!el) return 'missing'; const cs = getComputedStyle(el); return cs.opacity + '|' + cs.pointerEvents; });
   ok('S12a 开屏期整页不绘（根渐变不被盖、内容不透脸）', peA === '0|none', peA);
   await closeApp(app);
@@ -535,7 +539,7 @@ const rootFaces = (page) => page.evaluate(() => {
   const light = f1.metas.find((m) => m.media && m.media.includes('light'));
   const dark = f1.metas.find((m) => m.media && m.media.includes('dark'));
   ok('S12b claim 落地：双 meta 创建且 = 根值 #DAE3F0', !!light && !!dark && light.content === '#DAE3F0' && dark.content === '#DAE3F0', JSON.stringify(f1.metas));
-  ok('S12b 根渐变已撤（内联/计算 image 皆 none）', f1.htmlInlineImage === 'none' && f1.htmlComputedImage === 'none', `inline=${f1.htmlInlineImage} computed=${f1.htmlComputedImage}`);
+  ok('S12b 根渐变已撤（html/body 内联/计算 image 皆 none）', f1.htmlInlineImage === 'none' && f1.htmlComputedImage === 'none' && f1.bodyInlineImage === 'none' && f1.bodyComputedImage === 'none', `html=${f1.htmlInlineImage}/${f1.htmlComputedImage} body=${f1.bodyInlineImage}/${f1.bodyComputedImage}`);
   ok('S12b body 计算底 = 根值 rgb(218, 227, 240)', f1.bodyComputedColor === 'rgb(218, 227, 240)', f1.bodyComputedColor);
   const peB = await page.evaluate(() => { const el = document.querySelector('.page-current'); if (!el) return 'missing'; const cs = getComputedStyle(el); return cs.opacity + '|' + cs.pointerEvents; });
   ok('S12b 退出后整页恢复可见可点', peB === '1|auto', peB);
@@ -569,10 +573,10 @@ const rootFaces = (page) => page.evaluate(() => {
   await page.waitForTimeout(400);
   const st = await page.evaluate(() => ({
     logoTransform: document.getElementById('mn-splash-fg-logo').getAttribute('transform'),
-    htmlImage: getComputedStyle(document.documentElement).backgroundImage,
+    bodyImage: getComputedStyle(document.body).backgroundImage,
   }));
   ok('S12d 宽视口 fg 封顶变换在位（logo transform 非空）', !!st.logoTransform && st.logoTransform.includes('scale('), st.logoTransform);
-  ok('S12d resize 后根渐变仍在位', st.htmlImage.includes('linear-gradient'), st.htmlImage.slice(0, 50));
+  ok('S12d resize 后根渐变仍在位（body）', st.bodyImage.includes('linear-gradient'), st.bodyImage.slice(0, 50));
   await closeApp(app);
 }
 
