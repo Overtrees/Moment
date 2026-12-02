@@ -167,22 +167,4 @@ Repository layout (as it actually is):
 
 ## Documentation index
 
-This repository keeps each topic in exactly one home document; the READMEs are entry points only and do not duplicate details.
-
-| Document | Read it when |
-|---|---|
-| [使用说明](./docs/user/guide.md) (in Chinese) | You use the app: writing, cards, search, dual columns, export, settings |
-| [数据安全](./docs/user/data-safety.md) (in Chinese) | You want to know where notes live, how ZIP backup works, and what can lose data |
-| [故障自救](./docs/user/troubleshooting.md) (in Chinese) | The app won't open, shows a blank page, or feels slow — rescue steps that never touch your notes |
-| [`CONTEXT.md`](./CONTEXT.md) | First read for contributors: project status, URLs, architecture map, red lines at a glance |
-| [`docs/retrospect-2026-11-21-27.md`](./docs/retrospect-2026-11-21-27.md) | The 2026-11-21→27 phase retrospective: Web/iOS improvements, root causes, mechanisms, and a reports index |
-| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System structure, module responsibilities, and data flow |
-| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | Before touching code: engineering red lines, data and storage rules, test and deploy rules |
-| [`DESIGN.md`](./DESIGN.md) | Before touching UI: settled UI/UX decisions and where each came from |
-| [`DEVELOPMENT.md`](./DEVELOPMENT.md) (lessons chapter) | Debugging and review: proven pitfalls (symptom → root cause → rule) and verification discipline (the former standalone lessons file has been merged into this chapter) |
-| [`CHANGELOG.md`](./CHANGELOG.md) | Version history: Rust production milestones plus the original 2.x history |
-| [`TESTING.md`](./TESTING.md) | Running regression: the current test matrix and gate checklist |
-| [`PUSH.md`](./PUSH.md) | Pushing to GitHub: the classic-PAT keyring flow and verification criteria |
-| Process reports (`docs/reports/`, indexed in [`docs/DOCS.md`](./docs/DOCS.md)) | Historical audits and diagnosis records, kept as-is; consult them to trace the original evidence behind a decision |
-
-The legacy engineering and visual specs have been demoted to the evidence layer ([`engineering-notes.md`](./docs/reports/engineering-notes.md), [`moment-visual-language.md`](./docs/reports/moment-visual-language.md); the visual spec's current content has been merged into the design spec). Where they conflict with Rust-era rules, [`DESIGN.md`](./DESIGN.md) and [`DEVELOPMENT.md`](./DEVELOPMENT.md) win.
+The master index of every document is [`docs/DOCS.md`](./docs/DOCS.md) (in Chinese): current must-reads, topic guides, and the historical archive in three tiers — this section no longer lists them one by one. Frequent direct links for contributors: [`CONTEXT.md`](./CONTEXT.md) (first read), [`DEVELOPMENT.md`](./DEVELOPMENT.md) (red lines and rules before touching code), [`PLATFORM.md`](./PLATFORM.md) (platform split rules), [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) (how work flows).

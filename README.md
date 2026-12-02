@@ -177,23 +177,4 @@ $$
 
 ## 文档索引
 
-本仓库的事实源按主题分工在下列文档中，README 只作总入口，不另存第二份细节。
-
-| 文档 | 何时读它 |
-|---|---|
-| [`docs/user/guide.md`](./docs/user/guide.md)（使用说明） | 使用者先读：怎么写、卡片与图片、搜索、双栏、单篇导出、设置项 |
-| [`docs/user/data-safety.md`](./docs/user/data-safety.md)（数据安全） | 数据存在哪、ZIP 备份怎么保全与迁移、哪些操作会丢数据 |
-| [`docs/user/troubleshooting.md`](./docs/user/troubleshooting.md)（故障自救） | 打不开、空白、变慢时：救援面板步骤与找开发者要带什么 |
-| [`README.en.md`](./README.en.md) | 本页英文版 |
-| [`CONTEXT.md`](./CONTEXT.md) | 接入首读：一页看完项目现状、地址、架构地图、红线速查 |
-| [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) | 做事流程：构建、部署、出包与文档回写的操作链 |
-| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | 查系统结构、模块分工与数据流 |
-| [`DEVELOPMENT.md`](./DEVELOPMENT.md) | 动代码前：工程红线、数据与存储纪律、测试与部署纪律；其教训沉淀章节收录已实证的坑（现象 → 根因 → 规矩）与验证纪律（原《教训沉淀》已合并入此文件，不再有独立文件） |
-| [`DESIGN.md`](./DESIGN.md) | 动界面前：已定案的 UI/UX 口径及每项出处 |
-| [`CHANGELOG.md`](./CHANGELOG.md) | 查版本沿革：Rust 版生产里程碑 + 原版 2.x 历史 |
-| [`TESTING.md`](./TESTING.md) | 跑回归时：现行测试矩阵与守门清单 |
-| [`PUSH.md`](./PUSH.md) | 推送 GitHub 时：经典 PAT 钥匙串流程与核对判据 |
-| [`docs/retrospect-2026-11-25-12-02.md`](./docs/retrospect-2026-11-25-12-02.md) | 查 2026-11-25 → 12-02 阶段回顾：Web / iOS 分章的改进、修复定因、机制建设与 reports 索引 |
-| 过程性报告（`docs/reports/`，索引见 [`docs/DOCS.md`](./docs/DOCS.md)） | 历史审计与确诊记录，保留原样；追溯某项决策的原始证据时查 |
-
-原版（React 实现）已整栈退役、不再是线上实现；原版工程与视觉规范已降级为证据层（[`engineering-notes.md`](./docs/reports/engineering-notes.md)、[`moment-visual-language.md`](./docs/reports/moment-visual-language.md)），视觉规范的现行内容已并入《设计规范》；与 Rust 口径冲突时以 [`DESIGN.md`](./DESIGN.md) 与 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 为准。
+全仓文档的总索引在 [`docs/DOCS.md`](./docs/DOCS.md)：现行必读、按主题查阅、历史归档三级列全，本节不再逐份罗列。开发者高频直达：[`CONTEXT.md`](./CONTEXT.md)（接入首读）、[`DEVELOPMENT.md`](./DEVELOPMENT.md)（动代码前的红线与纪律）、[`PLATFORM.md`](./PLATFORM.md)（平台区分总则）、[`docs/WORKFLOW.md`](./docs/WORKFLOW.md)（做事流程）。
