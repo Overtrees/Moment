@@ -39,8 +39,11 @@
 #     0.9.61/0.9.62 三版 bump 笔全红实证，根因与处置见
 #     docs/reports/fix_ci_rustweb.md）。
 #  D5 文档结构（硬，2026-12-02 文档结构规范批增，规范
-#     正文见 DEVELOPMENT.md 第七章）：现行层清单内文档
-#     首个 H2 之前须有元信息块（状态【…】+ 适用端【…】）；
+#     正文见 DEVELOPMENT.md 第七章）：元信息分两形态——
+#     治理/开发者向文档首个 H2 之前须有头置元信息块
+#     （状态【…】+ 适用端【…】）；用户向五份（README
+#     双版 + docs/user 三小页）不得有头置块，文末须有
+#     尾置状态行（状态/最近核对/事实源三项）；
 #     现行层（DEVELOPMENT 第六章条目 H4 锁内保留除外）
 #     不得有 H4 以下标题；现行层中状态为现行的长文
 #     （>200 行）须含「本文目录」（DOCS/CHANGELOG 按
@@ -307,6 +310,22 @@ CUR_LAYER = [
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
+# 用户向五份走形态二（尾置一行，规范 7.1 改判 2026-12-02）：
+# 全文不得有头置元信息块，文末 12 行内须有状态行（状态 /
+# 最近核对 / 事实源三项，中英同构各一份式）。
+USER_FACING = {
+    "README.md", "README.en.md",
+    "docs/user/guide.md", "docs/user/data-safety.md",
+    "docs/user/troubleshooting.md",
+}
+FOOT_CN = re.compile(
+    r"文档状态\*\*[：:](现行|证据|归档) · "
+    r"最近核对 \d{4}-\d{2}-\d{2} · 事实源[：:]")
+FOOT_EN = re.compile(
+    r"Document status\*\*: (Current|Evidence|Archived) · "
+    r"Last checked \d{4}-\d{2}-\d{2} · Source of truth:")
+FOOT_STAT = {"Current": "现行", "Evidence": "证据",
+             "Archived": "归档"}
 struct_bad = []
 n_meta = 0
 for rel in CUR_LAYER:
@@ -316,22 +335,38 @@ for rel in CUR_LAYER:
         continue
     t = p.read_text(encoding="utf-8")
     lines = t.splitlines()
-    # 元信息块须在首个 H2 之前（门面 README 的 HTML 头较长，
-    # 不按固定行数窗口判）
-    head = t.split("\n## ", 1)[0]
-    mstat = re.search(r"状态【(现行|证据|归档)】", head)
-    if "文档元信息" in head and mstat \
-            and "适用端【" in head:
-        n_meta += 1
+    stat_val = None
+    if rel in USER_FACING:
+        if "文档元信息" in t:
+            struct_bad.append(
+                f"{rel}（用户向文档残留头置元信息块，应尾置一行）")
+        tail = "\n".join(lines[-12:])
+        mfoot = FOOT_CN.search(tail) or FOOT_EN.search(tail)
+        if mfoot:
+            n_meta += 1
+            stat_val = FOOT_STAT.get(
+                mfoot.group(1), mfoot.group(1))
+        else:
+            struct_bad.append(
+                f"{rel}（用户向文末状态行缺失或不全）")
     else:
-        struct_bad.append(f"{rel}（文档头元信息缺失或不全）")
+        # 头置元信息块须在首个 H2 之前（门面 README 的 HTML
+        # 头较长，不按固定行数窗口判）
+        head = t.split("\n## ", 1)[0]
+        mstat = re.search(r"状态【(现行|证据|归档)】", head)
+        if "文档元信息" in head and mstat \
+                and "适用端【" in head:
+            n_meta += 1
+            stat_val = mstat.group(1)
+        else:
+            struct_bad.append(f"{rel}（文档头元信息缺失或不全）")
     if rel not in H4_EXEMPT and any(
             l.startswith("####") for l in lines):
         struct_bad.append(f"{rel}（存在 H4 以下标题，规范上限 H3）")
     # 目录规则只套现行层中的现行文档；证据层按规范 7.5
     # 只标状态、不套骨架
     if len(lines) > 200 and rel not in TOC_EXEMPT \
-            and mstat and mstat.group(1) == "现行" \
+            and stat_val == "现行" \
             and "本文目录" not in t:
         struct_bad.append(f"{rel}（长文 {len(lines)} 行无本文目录）")
 n_evi = n_evi_ok = 0
@@ -352,8 +387,9 @@ if struct_bad:
         print(f"✗ 文档结构：…另有 {len(struct_bad) - 40} 项")
     fail = True
 else:
-    print(f"✓ 文档结构：现行层 {n_meta} 份元信息齐全、标题层级"
-          f"合规、长文目录齐全；证据/归档层 {n_evi_ok}/{n_evi} "
+    print(f"✓ 文档结构：现行层 {n_meta} 份元信息齐全（头置/"
+          f"尾置两形态）、标题层级合规、长文目录齐全；"
+          f"证据/归档层 {n_evi_ok}/{n_evi} "
           f"份状态标注齐全")
 
 sys.exit(1 if fail else 0)

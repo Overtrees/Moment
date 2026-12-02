@@ -12,13 +12,8 @@
   <a href="https://github.com/Overtrees/Moment/commits/main"><img src="https://img.shields.io/github/last-commit/Overtrees/Moment" alt="Last Commit"></a>
 </p>
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
-> 定位：英文门面：与中文 README 同结构、按现行事实写。
-> 事实源：与中文版同构，事实以中文版与 CONTEXT 为准；更新触发：中文版结构或事实变化时同步。
-
-
 <p align="center">
-  <a href="./README.md">中文</a> · English
+  <a href="https://canopies-moment.pages.dev">Live app</a> · <a href="./docs/user/guide.md">User guide</a> · <a href="./docs/user/data-safety.md">Data safety</a> · <a href="./docs/user/troubleshooting.md">Troubleshooting</a> · <a href="./README.md">中文</a> · <a href="./docs/DOCS.md">Documentation index</a>
 </p>
 
 Sometimes you just want to jot down one sentence, save a picture, or keep a link.
@@ -27,7 +22,7 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 
 Paste a music link and it becomes a card; tap the title to rename it; the header gradient adapts to your background color — small touches you may only notice after using it for a while.
 
-> Production runs the Rust rebuild: the Web app is Rust Core + Dioxus Web, live at [canopies-moment.pages.dev](https://canopies-moment.pages.dev); there is also a native iOS app (SwiftUI + UniFFI on the same Rust Core), currently at version 0.9.102 (build 129). The original implementation has been fully retired and moved out of this repository (kept as a read-only archive elsewhere); its behavior specifications live on in the design spec and the two legacy spec documents under `docs/`. For a one-page project overview see [`CONTEXT.md`](./CONTEXT.md); all documentation is indexed at the end of this page.
+> Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — open and write, nothing to install) and a **native iOS app** for iPhone / iPad.
 >
 > User guides (in Chinese): [使用说明](./docs/user/guide.md) · [数据安全](./docs/user/data-safety.md) · [故障自救](./docs/user/troubleshooting.md).
 
@@ -52,7 +47,7 @@ Moments like these:
 - Title capsule: centered text, tap to edit, stretches elastically from the center while you type
 - Slash command palette: 22 layout commands, with search and recently used
 - Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, wiki-links, footnotes, superscript and subscript)
-- Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling. The only platform difference is how the PDF is made — the Web app goes through browser printing ("Save as PDF"), while the iOS app generates the PDF file in-app
+- Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling
 
 ```md
 > [!TIP]- Custom title
@@ -78,14 +73,14 @@ $$
 - Returning from the editor, the home view slides in following from the right
 
 ### 💾 Store
-- Local by default, with the storage home differing by platform: on Web, SQLite is the primary store with an IndexedDB mirror, both inside your browser on your device (the dual-write observation period runs until 2026-12-12, after which reconciliation results decide the switch); on iOS, notes live in the app's own local database and attachments as files in the app's data area. The two platforms' data is independent and never syncs automatically
-- ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup on both platforms; imports are validated as a whole package, then replace everything. Saving the file differs: iOS exports through the system share sheet, Web exports as a browser download
+- Local by default: notes live only on your device (in the browser's local storage on Web, in the app's own data area on iOS), and the two platforms' data is independent — nothing syncs automatically
+- ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup; imports are validated as a whole package, then replace everything
 - Local notes, single-note export, and ZIP backup all work with no account or sign-in
 
 ### 🎨 Tune
-- Font size, handled per platform: the iOS app follows the system Dynamic Type size by default and can be overridden with an in-app size; the Web app offers three sizes (small / medium / large) in Settings and does not follow the system
+- Font size is adjustable in Settings (each platform handles it its own way — see the [user guide](./docs/user/guide.md))
 - Note background colors (8 choices, with the header gradient adapting automatically)
-- Weather appears on the home screen on both platforms; only the iOS app has a Weather item in Settings (status and your own API key) — on Web, weather is configured at deploy time
+- Weather appears on the home screen; it needs location and network, and denying location never affects note-taking
 - Avatar (a dinosaur by default; customizable, and included in ZIP backups)
 - Frosted-glass styling that falls back gracefully based on light/dark theme, transparency preference, and browser capability while keeping readable edges
 
@@ -140,7 +135,7 @@ Deployment and pushing follow gated procedures and are not covered here: the Web
 
 ## Privacy
 
-- By default, notes and attachments are stored in your browser's local storage (SQLite + IndexedDB); exported ZIP backups are currently not client-side encrypted.
+- By default, notes and attachments are stored locally on your device; exported ZIP backups are currently not client-side encrypted.
 - The weather feature automatically requests browser geolocation; if that is unavailable it falls back to IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback). This needs network access and API configuration injected at deploy time.
 - Link metadata and image proxy requests send the target URL to `mynote.overtrees.workers.dev`; that Worker's implementation is not in this repository, so its logging, forwarding, and retention policies cannot be confirmed from here.
 - This version offers no cloud backup: notes only move between your device and ZIP files you export yourself; nothing is uploaded to any account.
@@ -165,6 +160,14 @@ Repository layout (as it actually is):
 
 ---
 
+## Platform differences
+
+The feature overview above applies to both versions; the settled overview of how the two platforms differ is in [`PLATFORM.md`](./PLATFORM.md) (in Chinese), and per-platform how-to detail is in the [user guide](./docs/user/guide.md) (in Chinese).
+
+---
+
 ## Documentation index
 
 The master index of every document is [`docs/DOCS.md`](./docs/DOCS.md) (in Chinese): current must-reads, topic guides, and the historical archive in three tiers — this section no longer lists them one by one. Frequent direct links for contributors: [`CONTEXT.md`](./CONTEXT.md) (first read), [`DEVELOPMENT.md`](./DEVELOPMENT.md) (red lines and rules before touching code), [`PLATFORM.md`](./PLATFORM.md) (platform split rules), [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) (how work flows).
+
+> **Document status**: Current · Last checked 2026-12-02 · Source of truth: facts follow the Chinese README and CONTEXT; this page is an overview only.
