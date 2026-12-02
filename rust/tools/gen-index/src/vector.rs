@@ -58,8 +58,8 @@ pub fn index_path() -> PathBuf {
     repo_root().join("rust/apps/web/index.html")
 }
 
-pub fn splash_art_path() -> PathBuf {
-    repo_root().join("rust/apps/web/src/splash_art.rs")
+pub fn splash_rs_path() -> PathBuf {
+    repo_root().join("rust/apps/web/src/splash.rs")
 }
 
 fn num(v: &Value) -> f64 {

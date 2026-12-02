@@ -10,7 +10,7 @@ const errors = [];
 const ok = (name, cond) => console.log((cond ? '✓ ' : '✗ ') + name);
 
 // 1) 开屏（feat_web_splash_rust_page 改判）：原始 HTML 不
-//    得含开屏脸（脸在应用 splash_art.rs、index 为生成产
+//    得含开屏脸（脸在应用 splash.rs 常量单源、index 为生成产
 //    物）；应用挂载后开屏页出现（#mn-splash + 原生画布
 //    SVG），就绪 ∧ 动效结束退出后移除。
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });

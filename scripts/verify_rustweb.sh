@@ -476,7 +476,9 @@ WASM_BUDGET=4385049
 # （4,244,854 B）增长 85,620 B，逐
 # 项归因（双 wasm 段级实测）：数据段 +35,008 B = 开
 # 屏脸 SVG 常量 28,208（自 index.html 迁入 splash_
-# art.rs——全站总字节守恒面：index 同步减 38 KB+）
+# art.rs——全站总字节守恒面：index 同步减 38 KB+；
+# splash_art.rs 后于 fix_web_splash_single_file 并入
+# splash.rs 常量单源，字节面不变）
 # + styles/splash.css 剥注释副本约 1.7 KB + splash
 # .rs 的 fg/时间线 eval JS 串与相位格式串约 4 KB +
 # 杂项串；代码段 +49,643 B = SplashPage 组件与三
@@ -3412,16 +3414,21 @@ PYEOF
 # ——唯一维护源 = Rust 生成器 moment-gen-index
 # （rust/tools/gen-index），Python 生成器退役。
 # 本节锁六面：① 生成溯源（生成器 --check：index.html
-# 与 splash_art.rs 两产物逐字节一致 + 根渐变数值验证
-# Δ≤1 + 渐变单源断言；仓库无手写 index 源即此锁本
-# 体）；② 根段规格常量（产物面：渐变/衔接值/满高/
-# cover 由 §21 并锁）；③ 结构负锁（静态 theme-color
-# 缺席——开屏期浏览器逐边采样根渐变；外壳无开屏脸/
-# 管理器残留）；④ 应用侧机制（SplashPage 源码：脸注
-# 入/时序语义/fg 多端规则/SPLASH 相位直接记行；
-# splash.css 规格常量；main.rs 根机制渐变态
-# apply_root_gradient + claim 分发 distribute_theme_
-# color + 内联撤 image + takeover 相位）；⑤ Diag 遗
+# 产物逐字节一致 + 根渐变数值验证 Δ≤1 + 渐变单源断
+# 言——单源 = splash.rs 常量，生成器读取派生背板并以
+# 原生矢量源派生值逐字对账，fix_web_splash_single_
+# file 改判：原 splash_art.rs 已并入 splash.rs、生成
+# 器不再写它；仓库无手写 index 源即此锁本体）；② 根
+# 段规格常量（产物面：渐变/衔接值/满高/cover 由 §21
+# 并锁）；③ 结构负锁（静态 theme-color 缺席——开屏期
+# 浏览器逐边采样根渐变；外壳无开屏脸/管理器残留）；
+# ④ 应用侧机制（SplashPage 源码：脸/渐变常量单源、
+# 脸注入/时序语义/fg 多端规则/SPLASH 相位直接记行、
+# 开屏期根渐变 apply_root_gradient（splash.rs 内）；
+# splash.css 规格常量（全局样式表开屏分节）；main.rs
+# 只留派生调用点 splash::apply_root_gradient + claim
+# 分发 distribute_theme_color + 内联撤 image +
+# takeover 相位；splash_art.rs 不得存在）；⑤ Diag 遗
 # 留通道（diag.rs drain 折旧外壳遗留相位、键名同串）；
 # ⑥ 退役零残留（恐龙页/垫层/旧补写者/DWELL_MS/
 # 100dvh 负锁，沿旧节）。
@@ -3438,8 +3445,8 @@ def bad(msg):
     fail = True
     print("✗ §51 " + msg)
 html = (web / "index.html").read_text(encoding="utf-8")
-# ① 生成溯源：构建 Rust 生成器并 --check（两产物逐字
-# 节 + 数值验证 + 渐变单源，生成器内断言）。
+# ① 生成溯源：构建 Rust 生成器并 --check（index 产
+# 物逐字节 + 数值验证 + 渐变单源对账，生成器内断言）。
 b = subprocess.run(["cargo", "build", "--quiet", "-p", "moment-gen-index"],
                    cwd=root / "rust", capture_output=True, text=True)
 if b.returncode != 0:
@@ -3448,7 +3455,7 @@ else:
     r = subprocess.run([str(root / "rust/target/debug/moment-gen-index"), "--check"],
                        capture_output=True, text=True)
     if r.returncode != 0:
-        bad("生成溯源不一致（index.html/splash_art.rs 与生成器输出逐字节不符，须 cargo run -p moment-gen-index -- --apply）: " + (r.stdout + r.stderr).strip()[:200])
+        bad("生成溯源不一致（index.html 与生成器输出逐字节不符或渐变单源断裂，须 cargo run -p moment-gen-index -- --apply 并对账 splash.rs 常量）: " + (r.stdout + r.stderr).strip()[:200])
 if (root / "scripts/gen_splash_svg.py").exists():
     bad("Python 生成器 gen_splash_svg.py 应已退役（生成职责在 rust/tools/gen-index）")
 if "moment-gen-index" not in html:
@@ -3478,8 +3485,12 @@ for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome', 'mnSplashBreath',
 # 输入（就绪 = 应用内 boot_ready 信号），仍是 diag
 # 存活信号供外壳看门狗/救援快照读（diag.rs 写、救援
 # 脚本读，行为面对账见报告救援对账表）。
-# ④ 应用侧机制：脸常量（生成）/开屏页/开屏样式/根机制
-art = (web / "src/splash_art.rs").read_text(encoding="utf-8")
+# ④ 应用侧机制：脸/渐变常量（splash.rs 单源）/开屏页/
+# 开屏样式/根机制。原 splash_art.rs 已并入 splash.rs：
+# art 规格常量改自 splash.rs 读、旧文件不得存在。
+if (web / "src/splash_art.rs").exists():
+    bad("splash_art.rs 应已并入 splash.rs 删除（fix_web_splash_single_file 单源收拢）")
+art = (web / "src/splash.rs").read_text(encoding="utf-8")
 for token in (
     '<stop offset="0" stop-color="#2076D9"/>',
     '<stop offset="1" stop-color="#247CE0"/>',
@@ -3495,8 +3506,8 @@ for token in (
     'pub const SPLASH_JOIN_DARK: &str = "#272729";',
 ):
     if token not in art:
-        bad(f"splash_art.rs 规格常量缺失: {token[:60]}")
-splash = (web / "src/splash.rs").read_text(encoding="utf-8")
+        bad(f"splash.rs 规格常量（原 splash_art 面）缺失: {token[:60]}")
+splash = art
 for token in (
     "pub fn SplashPage(",
     "dangerous_inner_html: SPLASH_SVG_HTML",
@@ -3516,6 +3527,12 @@ for token in (
     # 清理槽 + 卸载同步摘除（此前匿名残留）。
     "__mnSplashFgCleanup",
     "fn sync_splash_cleanup()",
+    # 开屏期根渐变（fix_web_splash_single_file 自 main.rs
+    # 迁入本文件）：渐变持有者 = body、html 透明退持有，
+    # 常量读本文件单源。
+    "pub(crate) fn apply_root_gradient()",
+    'bs.set_property("background-image", grad)',
+    'style.set_property("background-color", "transparent")',
 ):
     if token not in splash:
         bad(f"splash.rs 开屏页要素缺失: {token[:60]}")
@@ -3538,12 +3555,9 @@ for token in (
         bad(f"styles/splash.css 规格常量缺失: {token[:60]}")
 main_rs = (web / "src/main.rs").read_text(encoding="utf-8")
 for token in (
-    "pub(crate) fn apply_root_gradient()",
-    "splash_art::SPLASH_GRADIENT_DARK",
-    # 渐变持有者 = body（fix_web_splash_body_model）：
-    # body 内联写渐变、html 内联透明退持有。
-    'bs.set_property("background-image", grad)',
-    'style.set_property("background-color", "transparent")',
+    # 开屏专属段已迁 splash.rs（fix_web_splash_single_
+    # file）：main.rs 派生 effect 只留调用点。
+    "splash::apply_root_gradient()",
     "fn distribute_theme_color()",
     'set_property("background-image", "none")',
     '"phase takeover t={} claimed=1"',
@@ -3557,6 +3571,8 @@ for token in (
         bad(f"main.rs 根机制/开屏接通要素缺失: {token[:60]}")
 if '"__mnChrome"' in main_rs or "fn notify_chrome_claim" in main_rs or "notify_chrome_claim(color);" in main_rs:
     bad("main.rs 外壳 claim 通道代码形态残留（__mnChrome 反射调用/notify_chrome_claim 应已退役；散文提及不在此列）")
+if "mod splash_art" in main_rs or "splash_art::" in main_rs or "splash_art::" in splash:
+    bad("splash_art 模块引用残留（已并入 splash.rs 单源，mod/use/路径形态不得存在；散文提及不在此列）")
 # ⑤ Diag 遗留通道（drain 折旧外壳遗留相位）
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 for token in ("moment_splash_pending_v1", "fn drain_splash_events()", "drain_splash_events();",
@@ -3573,7 +3589,7 @@ for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="count
 # 负锁（改判回潮即红）：旧原生垫层字面量的赋值形态
 # （meta content / background 声明）零残留——画布/
 # logo 渐变停点表内的同值 stop-color 不在此列（那是
-# art 本体，现居 splash_art.rs）。
+# art 本体，现居 splash.rs 常量单源）。
 for token in ('content="#2379DC"', 'content="#1F1F21"',
               'background: #2379DC', 'background: #1F1F21',
               'html, body, #mn-splash { background', '#mn-splash { background',
@@ -3589,7 +3605,7 @@ if "100dvh" in html or "100dvh" in splash_css:
 if ".mn-splash-art { display: block; width: 100%; height: 100%; }" in splash_css:
     bad("画布旧恰覆规则（width/height 100%）应已退役（过扫定尺）")
 if not fail:
-    print("✓ §51 开屏页化：生成溯源（moment-gen-index --check 两产物逐字节 + 数值验证 Δ≤1 + 渐变单源）+ 开屏 = Dioxus 页（脸/时序/fg/相位源码锁 + splash.css 规格）+ 根机制渐变态/claim 分发/内联撤 image + 外壳无脸/无静态 theme-color 负锁 + 退役零残留")
+    print("✓ §51 开屏页化：生成溯源（moment-gen-index --check index 逐字节 + 数值验证 Δ≤1 + 渐变单源 = splash.rs 常量）+ 开屏 = Dioxus 页（splash.rs 单源：脸/渐变常量/时序/fg/相位/根渐变写入 + splash.css 样式分节规格；splash_art.rs 已并入删除）+ main.rs 只留调用点/claim 分发/内联撤 image + 外壳无脸/无静态 theme-color 负锁 + 退役零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
