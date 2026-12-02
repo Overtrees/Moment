@@ -1,0 +1,431 @@
+// 编辑器视图正文族（上帝文件拆分第二轮二次拆分自
+// MomentEditorView.swift 迁出，纯搬移零行为变更）。
+// EditorView 的正文区/滚动探针/双栏整段迁出
+// （extension EditorView）。
+import Foundation
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+extension EditorView {
+    /// 正文区（单列/双栏分流；从 body 拆出以免
+    /// 编译器类型检查超时）。
+    @ViewBuilder
+    var contentArea: some View {
+        Group {
+        if ui.wide {
+            wideColumns
+        } else {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                scrollProbe
+                ForEach(editor.blocks) { block in
+                    BlockRow(editor: editor, block: block)
+                }
+                focusHotZone(slice: editor.blocks)
+                backlinksSection
+            }
+            // 自检驱动注册（U4a）：滚动面锚点挂单
+            // 列内容——宿主视图沿 superview 链即达
+            // 编辑器 UIScrollView，驱动据此程序化
+            // 滚动（EDT-06 紧凑坞变体）；scrollY
+            // 读滚动状态对象（探针派生单源）。
+            .background(UITestScrollAnchor {
+                UITestSurfaceEntry(
+                    id: "editor.scroll",
+                    kind: "scroll", instance: "-",
+                    state: [
+                        "scrollY": {
+                            "\(editor.scrollState.scrollY)"
+                        },
+                    ])
+            })
+            // 整页落焦占位账（单列）：上 padding 155 +
+            // 下 40，内容高至少视口 − 195，热区弹性吸
+            // 收余高至页底。0.9.48 起下距再加 ui.kbPad
+            // （键盘落定遮挡量，内容对键盘安全区免疫
+            // 后的等价补偿；无键盘时恒 0、账面不变）。
+            .frame(minHeight: max(0, ui.viewH - 195),
+                   alignment: .top)
+            .padding(.horizontal, 16)
+            .padding(.top, 155)
+            .padding(.bottom, 40 + ui.kbPad)
+        }
+        .coordinateSpace(name: "editorScroll")
+        .scrollDismissesKeyboard(.interactively)
+        }
+        }
+        // 背景不在本树（fix_bg_bottom_edge 承载重
+        // 构立、fix_bg_bottom_band_5 收官）：合成
+        // 面（图 > 色 > 默认三级派生）是承载宿主
+        // EditorHostingController 的 UIKit 背景
+        // 层（MemoBackgroundLayerView、帧 = 承载
+        // bounds、值由宿主命令式同步），本树透明
+        // 叠其上。旧形态经 .background 挂本 Group
+        // 与 Form B 托管根专层两代，合成面均活在
+        // 托管 SwiftUI 根内、底部带区两度装机复
+        // 现（量测逐值同为照片止于 825.7pt），整
+        // 层下沉 UIKit 后退役，见 docs/reports/
+        // fix_bg_bottom_band_5.md。
+    }
+
+    // ── 编辑页共享段（单列/双栏共用） ──────────────
+    /// 滚动偏移回报：基线 = 当前形态下首个有效探针
+    /// 值（捕获制）。守卫一：形态（单列/flow/
+    /// independent）切换即作废重捕，防跨形态污染；
+    /// 守卫二：单列/flow 下探针真实静止值远大于 0，
+    /// 首帧的偏好默认值 0 不作数、防竞态锁错基线。
+    /// 写入独立 scrollState，发布只失效页眉子树。
+    func updateScrollY(_ y: CGFloat) {
+        let s = editor.scrollState
+        let mode = ui.wide
+            ? (editor.twoPaneIndependent ? 2 : 1) : 0
+        if s.baseMode != mode {
+            s.baseMode = mode
+            s.baseY = nil
+        }
+        if s.baseY == nil {
+            if mode != 2 && y == 0 { return }
+            s.baseY = y
+            DiagLog.shared.log(.info,
+                "SCROLL base mode=\(mode) y=\(Int(y))")
+        }
+        let v = max(0, (s.baseY ?? y) - y)
+        // SCROLL 轨迹（诊断）：探针原始值变化 ≥24pt
+        // 且距上行 ≥0.3s 才记一行——一次滚动尝试的完
+        // 整轨迹（起点/行程/是否回弹）据此定案。
+        if s.traceY.isNaN
+            || (abs(y - s.traceY) >= 24
+                && Date().timeIntervalSince(s.traceAt) >= 0.3) {
+            s.traceY = y
+            s.traceAt = Date()
+            DiagLog.shared.log(.info,
+                "SCROLL y=\(Int(y)) base=\(Int(s.baseY ?? -1)) "
+                + "v=\(Int(v))")
+        }
+        if v > s.maxScrollY { s.maxScrollY = v }
+        if abs(v - s.scrollY) > 0.5 {
+            s.scrollY = v
+            // 状态栏带下内容随滚动变（单列/flow
+            // 探针覆盖形态）：同点送引擎重估，答
+            // 案跟带下实景（fix_statusbar_band_
+            // content）。
+            StatusBarEngine.shared.inputChanged()
+        }
+    }
+
+    /// 滚动偏移探针（页眉紧凑态口径）：1pt 哨兵 +
+    /// onGeometryChange 直读坐标。旧路（0 高视图挂
+    /// 背景 GeometryReader 发 preference）在真机恒
+    /// 报 0——0.9.9/0.9.13 两版日志合证：base 永不
+    /// 捕获、轨迹全灭、maxY 恒定——观测链整体换代。
+    var scrollProbe: some View {
+        Color.clear
+            .frame(height: 1)
+            .onGeometryChange(for: CGFloat.self) { geo in
+                geo.frame(in: .named("editorScroll")).minY
+            } action: { y in
+                updateScrollY(y)
+            }
+    }
+
+    /// 带区触发探针（双栏 independent 右栏专用）：
+    /// 右栏无 scrollProbe 喂点（其滚动不入共享
+    /// scrollY 基线账），带下内容随其滚动变、答
+    /// 案须跟——本探针只送状态栏引擎重估（栏内
+    /// 容全局帧纵移即滚动），不写 scrollState
+    /// （fix_statusbar_band_content）。左栏与单
+    /// 列/flow 已由 scrollProbe 的 updateScrollY
+    /// 同点送达，不在此重复挂。
+    var bandTriggerProbe: some View {
+        Color.clear
+            .frame(height: 1)
+            .onGeometryChange(for: CGFloat.self) { geo in
+                geo.frame(in: .global).minY
+            } action: { _ in
+                StatusBarEngine.shared.inputChanged()
+            }
+    }
+
+    /// 正文下方空白点按落焦（Web canvasFocusRoute +
+    /// 用户 2026-11-23 定规：页眉/标题胶囊区以下整
+    /// 页落焦、落点 = 点位所在栏的末可编辑文本块末
+    /// 尾）。整页化口径：各形态内容 VStack 挂 frame
+    /// (minHeight: 视口高 − 上下 padding 账) 撑满视
+    /// 口，热区 minHeight 220 + 弹性吸收余高至页
+    /// 底；点按即时落焦（原生手势无 Web 的位移门/
+    /// 触摸回声问题，手势内同步兑现、等价更优）。
+    /// slice = 本栏块切片；栏内无文本块回退全文末
+    /// 文本块。
+    func focusHotZone(slice: [BlockState])
+        -> some View {
+        Color.clear
+            .frame(minHeight: 220, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                let target = slice.last(where: { $0.isText })
+                    ?? editor.blocks.last(where: {
+                        $0.isText
+                    })
+                if let target {
+                    editor.focusBlockId = target.id
+                    editor.focusCaretEnd = true
+                    DiagLog.shared.log(
+                        .info,
+                        "EDIT canvas focus -> \(target.id)")
+                }
+            }
+    }
+
+    /// 反向链接区（Web .wiki-backlinks 口径）：宽
+    /// min(100%, 720)、上距 24、顶分隔线 1px + 内
+    /// 距 14、标题 12/650 次级、列表 gap 2；行扁平
+    /// ——min-height 44、padding 6/8、radius 10 命
+    /// 中形、透明底、「↗」次级前缀、标题 link 色。
+    @ViewBuilder
+    var backlinksSection: some View {
+        if !ui.backlinks.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Rectangle()
+                    .fill(T.borderSoft)
+                    .frame(height: 1)
+                Text(Lang.t("editor.backlinks"))
+                    .font(FontFactory.font(size: f12, weight: .bold))
+                    .foregroundStyle(T.textSecondary)
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(ui.backlinks) { memo in
+                        Button {
+                            DiagLog.shared.log(.info,
+                                "WIKI backlink -> '\(memo.title)'")
+                            onOpenMemo?(memo)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text("↗")
+                                    .font(FontFactory.font(size: f14, weight: .regular))
+                                    .foregroundStyle(
+                                        T.textSecondary)
+                                Text(memo.title.isEmpty
+                                     ? Lang.t("editor.untitled") : memo.title)
+                                    .font(FontFactory.font(size: f14, weight: .regular))
+                                    .foregroundStyle(T.linkBlue)
+                                    .lineLimit(1)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .frame(minHeight: 44)
+                            .contentShape(RoundedRectangle(
+                                cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.top, 24)
+            .frame(maxWidth: 720, alignment: .leading)
+        }
+    }
+
+    /// 一栏块列（双栏渲染单元）：栏尾恒挂本栏落焦热
+    /// 区（解析本栏末文本块）；反向链接只挂文档末栏
+    /// （showBacklinks）。minH > 0 时栏内容撑满栏高
+    /// （independent 栏内独立滚动的整页落焦账）。
+    @ViewBuilder
+    func blockColumn(_ range: Range<Int>,
+                             minH: CGFloat = 0,
+                             showBacklinks: Bool = false)
+        -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(editor.blocks[range])) { block in
+                // 宽屏行宽（Web 口径）：文本类块（段落/
+                // 标题/引用/待办，含 MD 预览的段落底块）
+                // 72ch ≈ 640 居中，媒体/卡满栏。
+                let textual = block.isText
+                    || block.type == "quote"
+                BlockRow(editor: editor, block: block)
+                    .frame(maxWidth: (ui.wide && textual)
+                           ? 640 : .infinity)
+                    .frame(maxWidth: .infinity,
+                           alignment: .center)
+            }
+            focusHotZone(slice: Array(editor.blocks[range]))
+            if showBacklinks {
+                backlinksSection
+            }
+        }
+        .frame(minHeight: minH, alignment: .top)
+        .environment(\.wikiTap) { target in
+            // MD 预览内 wiki 点按跳篇（与反向链接同通道）。
+            // 跳转留痕（G12）：命中记行、未命中走 once
+            // 防反复点按刷屏。
+            if let m = editor.library.memo(
+                forWikiTarget: target) {
+                DiagLog.shared.log(.info,
+                    "WIKI nav '\(target)' "
+                    + "from \(editor.item.id) -> \(m.id)")
+                onOpenMemo?(m)
+            } else {
+                DiagLog.shared.logOnce(
+                    "wiki-miss:\(target)", .info,
+                    "WIKI nav '\(target)' miss")
+            }
+        }
+    }
+
+    /// 宽屏判定同步（Web 媒体查询口径）：进入宽屏且为
+    /// 独立模式时触发一次性落锚。
+    func syncWide(_ size: CGSize) {
+        ui.viewW = size.width
+        ui.viewH = size.height
+        let w = (size.width >= 768 && size.height >= 600)
+            || size.width >= 1100
+        editor.columnsActive = w
+        Marks.spreadWidth = w ? size.width : 0
+        if w != ui.wide {
+            ui.wide = w
+            if w { editor.captureAnchorIfNeeded() }
+        }
+    }
+
+    /// 双栏呈现（Web 口径）：恒两物理栏；flow 整页滚动
+    /// + 规范分界，independent 锚分界 + 栏内独立滚动
+    /// （栏高 = 视口余高，不照抄 Web 的 187px 页头数）。
+    @ViewBuilder
+    var wideColumns: some View {
+        let b = min(editor.columnBoundaryIndex,
+                    editor.blocks.count)
+        let n = editor.blocks.count
+        // 栏距（Web editor.css 口径）：clamp(28, 3.2vw,
+        // 52)，两模式同值。分隔线色走 --border-color
+        // 档。线位分模式：flow 居中（两侧各 (gap-1)/2）；
+        // independent 按 Web 栏内距（editor.css:
+        // 1006-1011）——左栏 padding-right 16 + 左栏
+        // 右缘 1px 线 + 栏间 gap + 右栏 padding-left
+        // 16，内容净距 = gap + 32、线贴左栏右缘。
+        let gap = min(52, max(28, ui.viewW * 0.032))
+        let half = (gap - 1) / 2
+        if editor.twoPaneIndependent {
+            // 整页落焦占位账（independent）：外层上
+            // padding 155 + 下 8 → 栏滚动视口高 =
+            // viewH − 163；栏内容再扣自身底 padding
+            // 24 → 栏 VStack minHeight = viewH − 187，
+            // 两栏热区各自吸收本栏余高。
+            let colMinH = max(0, ui.viewH - 187)
+            HStack(alignment: .top, spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        scrollProbe
+                        // 左栏外层多探针 1 + 间距 6，
+                        // minH 相应扣 7 保账平。
+                        blockColumn(0..<b,
+                                    minH: max(0, colMinH - 7),
+                                    showBacklinks: b >= n)
+                    }
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 24 + ui.kbPad)
+                }
+                .coordinateSpace(name: "editorScroll")
+                .scrollDismissesKeyboard(.interactively)
+                .frame(maxHeight: .infinity)
+                Rectangle()
+                    .fill(T.borderSoft)
+                    .frame(width: 1)
+                ScrollView {
+                    blockColumn(b..<n, minH: colMinH,
+                                showBacklinks: b < n)
+                        .padding(.leading, gap + 15)
+                        .padding(.bottom, 24 + ui.kbPad)
+                        .background(bandTriggerProbe)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .frame(maxHeight: .infinity)
+            }
+            .frame(maxHeight: .infinity)
+            .padding(.horizontal, 16)
+            .padding(.top, 155)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 1440)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    scrollProbe
+                    HStack(alignment: .top, spacing: 0) {
+                        blockColumn(0..<b)
+                            .frame(maxWidth: .infinity,
+                                   alignment: .leading)
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(width: 1)
+                            .padding(.horizontal, half)
+                        blockColumn(b..<n)
+                            .frame(maxWidth: .infinity,
+                                   alignment: .leading)
+                    }
+                    // 栏下共享热区按栏几何分两半（与上
+                    // 方栏列同构：等宽 + 1px 分隔 + half
+                    // 横距），左右各解本栏末文本块；栏内
+                    // 热区另覆盖高栏旁侧的矮栏空白。
+                    HStack(alignment: .top, spacing: 0) {
+                        focusHotZone(
+                            slice: Array(editor.blocks[0..<b]))
+                            .frame(maxWidth: .infinity)
+                        Rectangle()
+                            .fill(T.borderSoft)
+                            .frame(width: 1)
+                            .padding(.horizontal, half)
+                        focusHotZone(
+                            slice: Array(editor.blocks[b..<n]))
+                            .frame(maxWidth: .infinity)
+                    }
+                    backlinksSection
+                }
+                // 整页落焦占位账（flow）：上 padding
+                // 155 + 下 24 → 内容高至少 viewH − 179。
+                // 下距同单列加 ui.kbPad（0.9.48）。
+                .frame(minHeight: max(0, ui.viewH - 179),
+                       alignment: .top)
+                .padding(.horizontal, 16)
+                .padding(.top, 155)
+                .padding(.bottom, 24 + ui.kbPad)
+                .frame(maxWidth: 1440)
+            }
+            .coordinateSpace(name: "editorScroll")
+            .scrollDismissesKeyboard(.interactively)
+        }
+    }
+
+    /// 双栏开关行（Web 菜单首行口径）：仅宽屏呈现。
+    var twoPaneRow: some View {
+        HStack(spacing: 11) {
+            Image(systemName: Icons.rectangleSplit2x1)
+                // 字形封顶（impl_dt_layout_resilience）：
+                // 同 menuItem 口径，封顶至槽宽 24。
+                .font(FontFactory.font(size: min(f17, 24), weight: .regular))
+                .foregroundStyle(T.accent)
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Lang.t("menu.twopane"))
+                    .font(FontFactory.font(size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Text(Lang.t("menu.twopane_sub"))
+                    .font(FontFactory.font(size: f11, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            }
+            Spacer()
+            Toggle("", isOn: Binding(
+                get: { editor.twoPaneIndependent },
+                set: { _ in editor.toggleTwoPane() }))
+                .labelsHidden()
+                .tint(T.accent)
+        }
+        .padding(.horizontal, 10)
+        // 双栏行自有度量（Web editor.css:896-935）：
+        // min-height 56 / 标题 14，与普通菜单项的
+        // 50/15 是两套——此前随 menuItem 取值偏小
+        // （线 2 #22/#23）。
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
