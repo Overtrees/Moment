@@ -13,6 +13,7 @@
 - [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。
 - [`ARCHITECTURE.md`](../ARCHITECTURE.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。
 - [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。
+- [`PLATFORM.md`](../PLATFORM.md) — 平台区分总则【双端治理】：议题先问三件事定同治/同规异法/分治，附现行 28 议题盘点表与文档标注规范。
 - [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。
 - [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（一键全量与静态门入口）。
 - [`PUSH.md`](../PUSH.md) — GitHub 推送流程（令牌只在 shell 内取用、逐批推不攒批）；钥匙串保留口径以 WORKFLOW 2.4 为准。
