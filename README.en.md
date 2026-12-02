@@ -20,7 +20,7 @@ Sometimes you just want to jot down one sentence, save a picture, or keep a link
 You don't want to pick a folder first, fight a wall of buttons, or create an account just to take a note.
 **Moment** is built for exactly that: no templates to choose, open it and write, and your data stays yours.
 
-Paste a music link and it becomes a card; tap the title to rename it; the header gradient adapts to your background color — small touches you may only notice after using it for a while.
+Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
 > Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — open and write, nothing to install) and a **native iOS app** for iPhone / iPad.
 >
@@ -93,44 +93,33 @@ $$
 |---|---|---|
 | **Organization** | Folders / tag trees / databases | Open and write; a time stream |
 | **Account** | Sign-up required | No sign-in |
-| **Data** | Stored on their servers by default | Stored locally by default; ZIP backups are yours to keep |
 | **Look** | Function first | Native iOS feel (frosted glass, transitions, rounded corners) |
 
 ---
 
 ## Screenshots
 
-<details>
-<summary>Click to expand</summary>
+These screenshots were retaken on the production site with the current version (2026-12-02) and show each screen in full: long surfaces (Home, Music card) are captured as full-page shots or single frames with everything in view — no paged crops standing in for the whole. The Home and Music card data is seed/example data from a standalone environment.
 
-### Home
+**Home**
+
 ![Home](./screenshots/list-view.jpg?v=20261202)
 
-### Editor
+**Editor**
+
 ![Editor](./screenshots/editor-view.jpg?v=20261202)
 
-### Settings
+**Settings**
+
 ![Settings](./screenshots/settings-view.jpg?v=20261202)
 
-### Backup
+**Backup**
+
 ![Backup](./screenshots/backup-view.jpg?v=20261202)
 
-### Music card
+**Music card**
+
 ![Music card](./screenshots/music-card.jpg?v=20261202)
-
-</details>
-
----
-
-## Quick start
-
-```bash
-bash rust/apps/web/build.sh        # Build the Rust web app into dist/
-bash scripts/verify_rustweb.sh     # Static consistency checks
-bash tests/run_all_tests.sh        # Full browser regression (see CONTEXT.md for the test setup)
-```
-
-Deployment and pushing follow gated procedures and are not covered here: the Web app is deployed as a full build to Cloudflare Pages (production: [canopies-moment.pages.dev](https://canopies-moment.pages.dev)) and the live site must be verified against the archive after each deploy; iOS builds run on the tree cloud machine first with the local machine as fallback (see `rust/apps/ios/app/build-app2.sh` and `smoke_ios.sh`). The full picture is in [`CONTEXT.md`](./CONTEXT.md), and push details in [`PUSH.md`](./PUSH.md).
 
 ---
 
@@ -142,16 +131,36 @@ Deployment and pushing follow gated procedures and are not covered here: the Web
 
 ---
 
-## Technical overview
+## For developers
 
-- Production: the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to WebAssembly; all static assets ship inside the repository with no runtime CDN dependency; a Service Worker pre-caches local assets so editing works offline after the first cache. System structure and data flow are in [`ARCHITECTURE.md`](./ARCHITECTURE.md) (in Chinese).
-- Native iOS app: SwiftUI over the same Rust Core via UniFFI (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently 0.9.102 (build 129); distributed with test signing (TEST SIGNING, Team ZP7KP7TN22) — the reseller-signing route was closed on 2026-11-28, and capabilities such as iCloud and production push will be set up together once a personal Developer account is ready. Builds run on the tree cloud machine first, local machine as fallback.
-- Local storage: SQLite (OPFS SAHPool, storage moved into a Worker) as the primary write path plus an IndexedDB mirror (dual-write observation until 2026-12-12); attachments are stored as files. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
-- Math: on Web, the Rust Core renders formulas to MathML in pure Rust, with no KaTeX JavaScript runtime; the iOS app intentionally differs and renders MathJax to SVG inside JavaScriptCore.
-- Weather lookup, link metadata, and the image proxy are network services (Cloudflare Workers) and are unavailable offline; local note editing and storage are unaffected.
-- The original implementation (React 18 UMD) has been fully retired and is no longer what runs in production; specifications follow the design spec (the legacy specs have been demoted to the evidence layer, see `docs/reports/engineering-notes.md` and related files); the directory map is in [`CONTEXT.md`](./CONTEXT.md). The Rust regression matrix is in [`TESTING.md`](./TESTING.md).
+One line on the architecture: the Web and iOS apps share a single Rust core — the document model, storage, backup, and formulas all live in the core. The Web app uses Dioxus to compile that core to WebAssembly and runs it in the browser; the iOS app is a SwiftUI interface calling the same core through UniFFI. System structure and data flow are in [`ARCHITECTURE.md`](./ARCHITECTURE.md) (in Chinese); a one-page overview of the project's current state, including the directory map, is in [`CONTEXT.md`](./CONTEXT.md) (in Chinese).
 
-Repository layout (as it actually is):
+In production the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to WebAssembly; all static assets ship inside the repository with no runtime CDN dependency, and a Service Worker pre-caches local assets so editing works offline after the first cache.
+
+### By platform
+
+| | Web | iOS |
+|---|---|---|
+| Build | `bash rust/apps/web/build.sh` (builds into `dist/`) | On the tree cloud machine (local machine as fallback), run `rust/apps/ios/app/build-app2.sh` |
+| Verify | `bash scripts/verify_rustweb.sh` (static consistency checks); `bash tests/run_all_tests.sh` (full browser regression) | `rust/apps/ios/app/smoke_ios.sh` (full smoke, including the static gate `verify_ios.sh` and core tests) |
+| Deploy / distribution | Full build deployed to Cloudflare Pages; after deploying, verify the live site against the archive | Produces an installable .ipa, currently distributed with test signing (formal signing and capabilities such as iCloud and push will be set up once a personal Developer account is ready) |
+| Process details | [`CONTEXT.md`](./CONTEXT.md) — "构建 / 验证 / 部署（一行版）" — and [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) (both in Chinese) | Same as left; packaging discipline is in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese) |
+
+### Three places the platforms implement differently (same effect, different approach)
+
+- **Local storage**: on Web, SQLite in the browser (OPFS SAHPool, with storage moved into a Worker) as the primary store plus an IndexedDB mirror in dual-write (dual-write observation until 2026-12-12, then decided by the reconciliation criteria); attachments are stored as files. On iOS, a single SQLite store inside the app. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
+- **Math**: on Web, the Rust core renders formulas to MathML in pure Rust, with no KaTeX JavaScript runtime; on iOS, MathJax renders to SVG inside JavaScriptCore.
+- **Splash**: the Web splash lasts 1.5 seconds in total (including the readiness wait); iOS uses a native splash — the two duration figures intentionally differ.
+
+Pushing to GitHub follows the classic-PAT keyring flow in [`PUSH.md`](./PUSH.md) (in Chinese). The test matrix is in [`TESTING.md`](./TESTING.md) (in Chinese).
+
+Current iOS distribution: the SwiftUI app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently at 0.9.102 (build 129), distributed with test signing (TEST SIGNING, Team ZP7KP7TN22) — the reseller-signing route was closed on 2026-11-28, and capabilities such as iCloud and production push will be set up together once a personal Developer account is ready.
+
+Weather lookup, link metadata, and the image proxy are network services (Cloudflare Workers) and are unavailable offline; local note editing and storage are unaffected. The original implementation (React 18 UMD) has been fully retired and is no longer what runs in production; specifications follow the design spec (the legacy specs have been demoted to the evidence layer, see `docs/reports/engineering-notes.md` and related files).
+
+### Repository layout
+
+As it actually is:
 
 - `rust/crates/core` (`moment-core`: document model, migration, backup ZIP, MathML formulas), `rust/crates/storage` (`moment-storage`: SQLite/FTS5), `rust/crates/ffi` (`moment-ffi`: the UniFFI surface)
 - `rust/apps/web` (the Dioxus Web app), `rust/apps/storage-worker` (the storage Worker), `rust/apps/ios` (the SwiftUI app and its build/smoke scripts), `rust/apps/sqlite-spike` (retired; only `SPIKE_REPORT.md` remains)
@@ -165,8 +174,3 @@ The feature overview above applies to both versions; the settled overview of how
 
 ---
 
-## Documentation index
-
-The master index of every document is [`docs/DOCS.md`](./docs/DOCS.md) (in Chinese): current must-reads, topic guides, and the historical archive in three tiers — this section no longer lists them one by one. Frequent direct links for contributors: [`CONTEXT.md`](./CONTEXT.md) (first read), [`DEVELOPMENT.md`](./DEVELOPMENT.md) (red lines and rules before touching code), [`PLATFORM.md`](./PLATFORM.md) (platform split rules), [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) (how work flows).
-
-> **Document status**: Current · Last checked 2026-12-02 · Source of truth: facts follow the Chinese README and CONTEXT; this page is an overview only.
