@@ -110,20 +110,21 @@
 #      路径按 from/to 标记连带丢弃文档首/尾原子」的数据
 #      丢失（行为侧由 probe_slash_anchor K5c/K5f 守）。
 #  21) 浅色默认背景同源锁（2026-11-28 裁定；启动面
-#      2026-12-01 开屏复刻改判）：根令牌 --primary-bg
-#      浅色值 = #DAE3F0（深色 #000000 不动）；编辑器默
-#      认底（tokens --color-editor-bg 与 editor.rs
-#      effective_bg 字面量）必须与令牌值恒等；外壳启
-#      动面自开屏复刻起与令牌脱钩——初值 = 生成器自
-#      原生矢量源派生的画布边缘衔接值（theme-color =
-#      上边缘、垫层 = 下边缘，MN-ROOT-GEN 标记段，
-#      fix_web_root_converge 改判；旧原生垫层字面量
-#      #2379DC/#1F1F21 退役），退出后由开屏管理器把
-#      html/body/theme-color 换回根值（静息值与令牌
-#      恒等在本节对账）；旧值 #f2f2f7 在 styles
-#      全域零残留、index.html 只许救援深色前景恰 2
-#      处、src 引号字面量零残留；旧编辑器默认底
-#      #fafafa 在 styles 与 editor.rs 零残留。
+#      2026-12-01 开屏复刻改判、2026-12-02 开屏页化再
+#      改判 feat_web_splash_rust_page）：根令牌
+#      --primary-bg 浅色值 = #DAE3F0（深色 #000000 不
+#      动）；编辑器默认底（tokens --color-editor-bg 与
+#      editor.rs effective_bg 字面量）必须与令牌值恒
+#      等；启动面与令牌脱钩——根背景 = 生成器自原生
+#      矢量源派生的 CSS 渐变（MN-ROOT-GEN 段、底色 =
+#      上边缘衔接值），静态 theme-color 摘除（开屏期
+#      缺席、claim 由应用 distribute_theme_color 创
+#      建），交接 = apply_root_bg 内联撤 image 同拍回
+#      根值（静息值与令牌恒等在本节对账）；旧值
+#      #f2f2f7 在 styles 全域零残留、index.html 只许
+#      救援深色前景恰 2 处、src 引号字面量零残留；
+#      旧编辑器默认底 #fafafa 在 styles 与 editor.rs
+#      零残留。
 #  22) 启动缓存面静态锁（fix_web_boot_latency）：胶水
 #      JS 与 wasm 必须内容寻址命名（指纹 AF = 两件内容
 #      对 md5 前 10 位，复算对账）、dist 三面（index
@@ -236,17 +237,19 @@ print(f"✓ 语言包键集一致：{len(names)} 包 × {len(base)} 键")
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-# --- 2) 样式四模块齐全 + 拼接顺序 ---
+# --- 2) 样式五模块齐全 + 拼接顺序 ---
 # 改判（slim/wasm-equal-cut）：装载经 build.rs 的 OUT_DIR 剥注释
 # 副本，include 形态随之变更；本节锁的是模块齐全与拼接顺序
-# 本体，判据不变。
-for m in tokens base editor panels; do
+# 本体，判据不变。再改判（feat_web_splash_rust_page）：开屏
+# 页化新增 splash.css（开屏页样式随应用样式同链装载），拼
+# 接序尾加 splash。
+for m in tokens base editor panels splash; do
   [ -f "$WEB/styles/$m.css" ] || bad "样式模块缺失：styles/$m.css"
 done
 ORDER="$(grep -o 'OUT_DIR"), "/[a-z]*\.css"' "$WEB/src/main.rs" \
   | sed 's/.*"\///; s/\.css.*//' | tr '\n' ' ')"
-if [ "$ORDER" = "tokens base editor panels " ]; then
-  ok "样式四模块齐全且拼接顺序 tokens→base→editor→panels"
+if [ "$ORDER" = "tokens base editor panels splash " ]; then
+  ok "样式五模块齐全且拼接顺序 tokens→base→editor→panels→splash"
 else
   bad "main.rs 样式拼接顺序异常：[$ORDER]"
 fi
@@ -457,7 +460,22 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4261111
+WASM_BUDGET=4351223
+# 2026-12-02 开屏页化批续更（feat_web_splash_rust_
+# page）：同 rustc 1.99.0 口径主 wasm 实测 4,330,474 B
+# （含开屏期整页不绘条件样式），较生产 26181247df
+# （4,244,854 B）增长 85,620 B，逐
+# 项归因（双 wasm 段级实测）：数据段 +35,008 B = 开
+# 屏脸 SVG 常量 28,208（自 index.html 迁入 splash_
+# art.rs——全站总字节守恒面：index 同步减 38 KB+）
+# + styles/splash.css 剥注释副本约 1.7 KB + splash
+# .rs 的 fg/时间线 eval JS 串与相位格式串约 4 KB +
+# 杂项串；代码段 +49,643 B = SplashPage 组件与三
+# effect（挂载/就绪/退出门）、apply_root_gradient、
+# distribute_theme_color（web-sys DOM 分发）与派生
+# effect 渐变分支的新代码（Dioxus 泛型单态化口径）。
+# 主预算按归因增长续加 88 KiB（11×8 KiB、沿先例粒
+# 度）→ 4,351,223；DIST 实测未触顶不动。
 # 2026-11-28 0.9.70 批续更：同 rustc 1.99.0 口径下
 # 主 wasm 自 e420a91 实测 4,214,431 B 增长至
 # 4,230,813 B（+16,382 B），逐项可归因于本批 Web
@@ -1345,9 +1363,12 @@ NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag
 # MN-ROOT-GEN 标记段、数值验证由 §51 的生成器
 # --check 守），background-color = 上边缘衔接值作
 # image 之下的底；body 不带背景（单画者）；应用期
-# claim 置 data-mn-chrome="app" 同拍撤 image、根色
-# 回令牌值（静息值恒等面不变）——本节锁「根渐变在
-# 位 + 底色 = 上边缘衔接值 + body 无背景 + 静息值
+# claim 改判（feat_web_splash_rust_page）：apply_root_bg
+# 同拍内联 background-image:none 压住渐变（data-mn-
+# chrome 状态规则退役）、根色回令牌值（静息值恒等面
+# 不变）；静态 theme-color 摘除（开屏期缺席、claim
+# 由应用创建）——本节锁「根渐变在位 + 底色 = 上边缘
+# 衔接值 + body 无背景 + theme 静态面缺席 + 静息值
 # 与令牌恒等」；任一面漂移或旧值（平垫层/边缘条）
 # 残留即红。救援面底色不属本节（§13 锁其与底表
 # 令牌的同值关系）。
@@ -1363,7 +1384,8 @@ grep -q '"#DAE3F0"' "$WEB/src/editor.rs" || bad "editor.rs effective_bg 浅色�
 # 根渐变（fix_web_splash_fullbleed）：html 背景 = 生成器 CSS 渐变（逐字节由 §51 --check 守）、background-color = 上边缘衔接值；cover 声明在位；body 无背景（单画者）；边缘条整套退役零残留。
 grep -q 'html { height: 100%; background-color: #3594F5; background-image: linear-gradient(-14.2262deg, #1462C4 0.044%,' "$WEB/index.html" || bad "外壳根背景浅色应为生成器 CSS 渐变（满高 + 底 #3594F5 + linear-gradient 同源派生，MN-ROOT-GEN）"
 grep -q '@media (prefers-color-scheme: dark) { html { background-color: #272729; background-image: linear-gradient(-14.1050deg, #131315 0.044%,' "$WEB/index.html" || bad "外壳根背景深色应为生成器 CSS 渐变（底 #272729 + linear-gradient 同源派生，MN-ROOT-GEN）"
-grep -q 'html\[data-mn-chrome="app"\] { background-image: none; }' "$WEB/index.html" || bad "根渐变应用期撤除规则缺失（html[data-mn-chrome=app] background-image: none——claim 同拍交接面）"
+grep -q 'data-mn-chrome' "$WEB/index.html" && bad "data-mn-chrome 状态规则应已退役（交接改 apply_root_bg 内联 background-image:none 同拍，feat_web_splash_rust_page）"
+grep -q 'set_property("background-image", "none")' "$WEB/src/main.rs" || bad "apply_root_bg 应同拍写内联 background-image:none 压住根渐变（claim 交接面）"
 grep -q 'name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"' "$WEB/index.html" || bad "viewport-fit=cover 声明缺失（全面铺满前提）"
 NBODYBG=$(grep -c 'body { background' "$WEB/index.html")
 [ "$NBODYBG" -eq 0 ] || bad "body 不得带 background（根背景单画者 = html；JS 兜底的 style.background 赋值不在此列）"
@@ -1371,20 +1393,21 @@ NEDGE=$(grep -c 'mn-splash-edge' "$WEB/index.html")
 [ "$NEDGE" -eq 0 ] || bad "边缘条应整套退役零残留（现 $NEDGE 处 mn-splash-edge）"
 NSPLASHBG=$(grep -c '#mn-splash { background' "$WEB/index.html")
 [ "$NSPLASHBG" -eq 0 ] || bad "#mn-splash 不得带 background（内容层不自带背景、根背景单画者）"
-THEME=$(grep -oE 'theme-color" content="#[0-9a-fA-F]+" media="\(prefers-color-scheme: light\)"' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+')
-[ "${THEME^^}" = "#3594F5" ] || bad "外壳 theme-color 浅色初值应为生成器上边缘衔接值 #3594F5（现 $THEME）"
-THEMED=$(grep -oE 'theme-color" content="#[0-9a-fA-F]+" media="\(prefers-color-scheme: dark\)"' "$WEB/index.html" | grep -oE '#[0-9a-fA-F]+')
-[ "${THEMED^^}" = "#272729" ] || bad "外壳 theme-color 深色初值应为生成器上边缘衔接值 #272729（现 $THEMED）"
-# 开屏根字面量残量对账（fix_web_splash_bands_r2 单一
-# 机制）：应用期根值由应用 apply_root_bg 计算、外壳
-# __mnChrome 只读计算底分发——外壳内根字面量只许存
-# 在于 finishChrome 降级兜底（当前模三元式 + 双模
-# meta 各 1、共 2 处，未 claim 时兜底）；任何第三处
-# 写死根值 = 双值源回潮即红。
+# theme-color 结构退役（feat_web_splash_rust_page）：静态
+# meta 摘除——开屏期无单值根色、浏览器逐边采样根渐变；
+# claim（单值根色落地）由应用 distribute_theme_color 创
+# 建/写入 meta（main.rs 接通由 §51 锁）。index 内不得有
+# 任何 theme-color 静态面。
+NTHEME=$(grep -c 'name="theme-color"' "$WEB/index.html")
+[ "$NTHEME" -eq 0 ] || bad "index.html 不得含静态 theme-color meta（开屏期缺席为结构定案，现 $NTHEME 处）"
+# 开屏根字面量残量对账（改判）：外壳管理器整套退役后，
+# index 内不得再有应用期根值字面量写者（旧 finishChrome
+# 兜底的 '#DAE3F0'/'#000000' 形态归零）；根值唯一写者 =
+# 应用 apply_root_bg。
 NREST=$(grep -o "'#DAE3F0'" "$WEB/index.html" | wc -l)
-[ "$NREST" -eq 2 ] || bad "外壳根字面量 '#DAE3F0' 应恰 2 处（finishChrome 降级兜底：当前模三元式 + 双模 meta，现 $NREST 处）"
+[ "$NREST" -eq 0 ] || bad "外壳根字面量 '#DAE3F0' 应 0 处（管理器退役、无第二写者，现 $NREST 处）"
 NRESTD=$(grep -o "'#000000'" "$WEB/index.html" | wc -l)
-[ "$NRESTD" -eq 2 ] || bad "外壳根字面量 '#000000' 应恰 2 处（finishChrome 降级兜底：当前模三元式 + 双模 meta，现 $NRESTD 处）"
+[ "$NRESTD" -eq 0 ] || bad "外壳根字面量 '#000000' 应 0 处（管理器退役、无第二写者，现 $NRESTD 处）"
 NOLD=$(grep -ri 'f2f2f7' "$WEB/styles" | wc -l)
 [ "$NOLD" -eq 0 ] || bad "旧根背景 #f2f2f7 在 styles 仍有 $NOLD 处残留"
 NIDX=$(grep -oi 'f2f2f7' "$WEB/index.html" | wc -l)
@@ -1393,7 +1416,7 @@ NSRC=$(grep -ri '"#f2f2f7"' "$WEB/src" | wc -l)
 [ "$NSRC" -eq 0 ] || bad "旧根背景 \"#f2f2f7\" 字面量在 src 仍有 $NSRC 处残留"
 NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
 [ "$NFA" -eq 0 ] || bad "旧编辑器默认底 #fafafa 仍有 $NFA 处残留（styles + editor.rs）"
-[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面 = 根背景渐变本体（html background-image 生成器同源派生 + 底色上边缘衔接值 浅 #3594F5/深 #272729、theme 同值、cover 声明在位、body 无背景、边缘条零残留、#mn-splash 无 background）+ claim 置 app 状态同拍撤 image 回根值、旧值零残留"
+[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面 = 根背景渐变本体（html background-image 生成器同源派生 + 底色上边缘衔接值 浅 #3594F5/深 #272729、静态 theme 缺席、cover 声明在位、body 无背景、边缘条零残留、#mn-splash 无 background）+ claim 内联撤 image 同拍回根值、旧值零残留"
 
 # --- 22) 启动缓存面静态锁（fix_web_boot_latency） ---
 # 病灶：资产固定名 + 平台默认 must-revalidate + sw 对
@@ -3370,45 +3393,30 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-# --- 51) 开屏复刻锁（feat_web_splash_replica，2026-12-01；节号沿革：本线自带 §49，2026-12-01 五线合流时 §49 次级文字 AA 先到、本节顺延改号 §51） ---
-# 用户裁定：Web 恐龙启动页退役、以原生开屏逐值复刻替换。
-# 本节锁五面：① 生成片段与原生
-# 矢量源同源（gen_splash_svg.py --check 逐字节对账，
-# 源 = rust/apps/ios/app/assets/native-splash 双 JSON）；
-# ② 规格常量单点（渐变端点/轴、垫层色、呼吸关键帧、
-# 管理器淡出/多端阈值与锚点、z 5900）；
-# ③ Diag 通道（diag.rs SPLASH drain 与键名同串）；
-# ④ 退役面零残留（恐龙页选择器与看门狗旧旁证）；
-# ⑤ 覆盖几何与时长语义（fix_web_splash_safearea，
-# 2026-12-01 改判）：画布盒 = 大视口（lvw/lvh）+
-# 四边 env(safe-area-inset-*) 过扫、自负 inset 边外
-# 锚定（真机上下实心栏根治；禁 100dvh 定尺）；退出
-# = 动效结束（animationend）∧ 就绪、无独立驻留计
-# 时器（DWELL_MS 退役、动效 1.5s 本身即驻留；与原
-# 生 ≈2.5s 驻留有意分叉、仅 Web）；
-# ⑥ 根背景全面铺满（fix_web_root_converge 2026-12-01
-# 续；fix_web_splash_bands_r2；fix_web_splash_
-# fullbleed 2026-12-02 改判）：开屏 = 普通页面——
-# html 根背景本身即开屏渐变（同一生成器自同一矢量
-# 源把 SVG 轴渐变仿射重映射为 CSS linear-gradient，
-# MN-ROOT-GEN 标记段、--check 双段逐字节对账 + 数
-# 值验证 Δ≤1），经根背景传播绘满整幅画布；声明面
-# viewport-fit=cover 在位（§21 锁）；内容层 SVG 只
-# 剩 logo/标语（bg 双 rect/双渐变 def 退役）、
-# #mn-splash 无 background、body 无背景（单画者）；
-# background-color = 上边缘衔接值作 image 之下底，
-# theme-color 初值同值；r2 边缘条整套退役零残留
-# （平色 tint 与渐变场必有台阶、条已达该机制上限
-# 而真机仍见带；根传播/像素采样两条渐变真值路径
-# 都要求边缘无纯色件）；铬面交接瘦身：应用
-# apply_root_bg 落地同拍 __mnChrome.claim 置
-# data-mn-chrome="app"（状态规则同拍撤 image）+
-# 读计算底分发 theme-color、未 claim 降级
-# finishChrome 兜底——旧补写者 restChrome 代码形
-# 态零残留、退出后配色翻转由 matchMedia change
-# 监听 refresh 重分发（值读计算底）。
-# 行为侧 probe_splash_replica.mjs（呈现/时序/矩阵/安全区）。
-echo "§51 开屏复刻锁（feat_web_splash_replica，2026-12-01）"
+# --- 51) 开屏页化锁（feat_web_splash_rust_page，2026-12-02；节号沿革：feat_web_splash_replica 自带 §49 → 五线合流顺延 §51，本线整节改判、判据等强） ---
+# 用户直令：开屏按 Web 首页结构以 Rust 重构、index 整个
+# 按 Rust 重构（含文件格式）。形态：开屏 = Dioxus 页面
+# （splash.rs，首页前的正式状态、结构与首页同类：内容
+# 层透明、背景由根机制持有）；index.html 降为构建产物
+# ——唯一维护源 = Rust 生成器 moment-gen-index
+# （rust/tools/gen-index），Python 生成器退役。
+# 本节锁六面：① 生成溯源（生成器 --check：index.html
+# 与 splash_art.rs 两产物逐字节一致 + 根渐变数值验证
+# Δ≤1 + 渐变单源断言；仓库无手写 index 源即此锁本
+# 体）；② 根段规格常量（产物面：渐变/衔接值/满高/
+# cover 由 §21 并锁）；③ 结构负锁（静态 theme-color
+# 缺席——开屏期浏览器逐边采样根渐变；外壳无开屏脸/
+# 管理器残留）；④ 应用侧机制（SplashPage 源码：脸注
+# 入/时序语义/fg 多端规则/SPLASH 相位直接记行；
+# splash.css 规格常量；main.rs 根机制渐变态
+# apply_root_gradient + claim 分发 distribute_theme_
+# color + 内联撤 image + takeover 相位）；⑤ Diag 遗
+# 留通道（diag.rs drain 折旧外壳遗留相位、键名同串）；
+# ⑥ 退役零残留（恐龙页/垫层/旧补写者/DWELL_MS/
+# 100dvh 负锁，沿旧节）。
+# 行为侧 probe_splash_replica.mjs（真 dist：呈现/时序/
+# 交接）+ probe_splash_frames.mjs（帧级收敛）。
+echo "§51 开屏页化锁（feat_web_splash_rust_page，2026-12-02）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, subprocess, sys
 web = pathlib.Path(sys.argv[1])
@@ -3419,18 +3427,48 @@ def bad(msg):
     fail = True
     print("✗ §51 " + msg)
 html = (web / "index.html").read_text(encoding="utf-8")
-# ① 生成片段逐字节对账
-r = subprocess.run([sys.executable, str(root / "scripts/gen_splash_svg.py"), "--check"],
-                   capture_output=True, text=True)
-if r.returncode != 0:
-    bad("MN-SPLASH-GEN 标记段与生成器输出不一致（须跑 gen_splash_svg.py --apply）: " + (r.stdout + r.stderr).strip()[:200])
-# ② 规格常量
+# ① 生成溯源：构建 Rust 生成器并 --check（两产物逐字
+# 节 + 数值验证 + 渐变单源，生成器内断言）。
+b = subprocess.run(["cargo", "build", "--quiet", "-p", "moment-gen-index"],
+                   cwd=root / "rust", capture_output=True, text=True)
+if b.returncode != 0:
+    bad("moment-gen-index 构建失败: " + (b.stdout + b.stderr).strip()[-200:])
+else:
+    r = subprocess.run([str(root / "rust/target/debug/moment-gen-index"), "--check"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        bad("生成溯源不一致（index.html/splash_art.rs 与生成器输出逐字节不符，须 cargo run -p moment-gen-index -- --apply）: " + (r.stdout + r.stderr).strip()[:200])
+if (root / "scripts/gen_splash_svg.py").exists():
+    bad("Python 生成器 gen_splash_svg.py 应已退役（生成职责在 rust/tools/gen-index）")
+if "moment-gen-index" not in html:
+    bad("index.html 缺生成声明横幅（moment-gen-index）")
+if "<!-- MN-APP-CONFIG:INJECT -->" not in html:
+    bad("index.html 缺 __APP_CONFIG__ 注入点标记（MN-APP-CONFIG:INJECT）")
+# ② 根段规格常量（产物面）
 for token in (
     'html { height: 100%; background-color: #3594F5; background-image: linear-gradient(-14.2262deg, #1462C4 0.044%,',
     '#3898F8 100.000%); }',
     '@media (prefers-color-scheme: dark) { html { background-color: #272729; background-image: linear-gradient(-14.1050deg, #131315 0.044%,',
     '#29292B 100.000%); } }',
-    'html[data-mn-chrome="app"] { background-image: none; }',
+    "<!-- MN-ROOT-GEN:BEGIN -->",
+    '<div id="main"></div>',
+):
+    if token not in html:
+        bad(f"根段/骨架规格常量缺失: {token[:60]}")
+# ③ 结构负锁：静态 theme 缺席 + 外壳无脸/无管理器
+if 'name="theme-color"' in html:
+    bad("index.html 不得含静态 theme-color meta（开屏期缺席、claim 由应用创建）")
+for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome', 'mnSplashBreath',
+              'data-mn-chrome', 'moment_splash_pending_v1'):
+    if token in html:
+        bad(f"外壳开屏脸/管理器残留: {token}")
+# 注：moment_boot_ok 不在负锁列——它已不是开屏就绪
+# 输入（就绪 = 应用内 boot_ready 信号），仍是 diag
+# 存活信号供外壳看门狗/救援快照读（diag.rs 写、救援
+# 脚本读，行为面对账见报告救援对账表）。
+# ④ 应用侧机制：脸常量（生成）/开屏页/开屏样式/根机制
+art = (web / "src/splash_art.rs").read_text(encoding="utf-8")
+for token in (
     '<stop offset="0" stop-color="#2076D9"/>',
     '<stop offset="1" stop-color="#247CE0"/>',
     '<stop offset="0" stop-color="#1B1B1D"/>',
@@ -3439,69 +3477,83 @@ for token in (
     'matrix(0.026481400000000002 0.0 0.0 -0.026481400000000002 453.915 1249.0845359999998)',
     'matrix(0.030519 0.0 0.0 -0.030519 459.871 1651.063)',
     'translate(589.5 1113.5)',
+    'pub const SPLASH_GRADIENT_LIGHT: &str = "linear-gradient(-14.2262deg, #1462C4 0.044%',
+    'pub const SPLASH_GRADIENT_DARK: &str = "linear-gradient(-14.1050deg, #131315 0.044%',
+    'pub const SPLASH_JOIN_LIGHT: &str = "#3594F5";',
+    'pub const SPLASH_JOIN_DARK: &str = "#272729";',
 ):
-    if token not in html:
-        bad(f"开屏规格常量缺失: {token[:60]}")
+    if token not in art:
+        bad(f"splash_art.rs 规格常量缺失: {token[:60]}")
+splash = (web / "src/splash.rs").read_text(encoding="utf-8")
+for token in (
+    "pub fn SplashPage(",
+    "dangerous_inner_html: SPLASH_SVG_HTML",
+    '"phase show t={} theme=absent"',
+    '"phase data t={}"',
+    '"phase timeline t={}"',
+    '"phase exit t={} data={} timeline={} theme=absent"',
+    '"phase end t={} theme={}"',
+    '"phase skip t={} r=rescue"',
+    "animationend",
+    "getTiming",
+    "vw / vh <= 0.62",
+    "Math.min(0.72, vw / 1200)",
+    "wrap(logo, 589.5, 1113.5, 0.5, 0.35);",
+    "wrap(tag, 589, 1640, 0.5, 0.69);",
+):
+    if token not in splash:
+        bad(f"splash.rs 开屏页要素缺失: {token[:60]}")
+splash_css = (web / "styles/splash.css").read_text(encoding="utf-8")
 for token in (
     "#mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }",
-    "<!-- MN-ROOT-GEN:BEGIN -->",
-    "window.__mnChrome = {",
-    "claim: function (color)",
-    "document.documentElement.setAttribute('data-mn-chrome', 'app');",
-    "function finishChrome()",
-    "stage('takeover'",
-    "var root = dark ? '#000000' : '#DAE3F0';",
-    "schemeMq.addEventListener('change'",
-    "window.__mnChrome.refresh();",
     "left: calc(-1 * env(safe-area-inset-left)); top: calc(-1 * env(safe-area-inset-top));",
     "width: calc(100lvw + env(safe-area-inset-left) + env(safe-area-inset-right));",
     "height: calc(100lvh + env(safe-area-inset-top) + env(safe-area-inset-bottom));",
+    ".mn-splash-logo-d { display: none; }",
     ".mn-splash-tagline { fill: #FFFFFF; }",
     ".mn-splash-tagline { fill: #F5F5F7; }",
     "mnSplashBreathLogo 1000ms linear 500ms both",
     "mnSplashBreathTag 1000ms linear 500ms both",
     "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
     "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "animationend",
-    "markTimeline",
-    "var FADE_MS = 260;",
-    "moment_splash_pending_v1",
-    "moment_boot_ok",
-    "vw / vh <= 0.62",
-    "Math.min(0.72, vw / 1200)",
-    "wrap(logo, 589.5, 1113.5, 0.5, 0.35);",
-    "wrap(tag, 589, 1640, 0.5, 0.69);",
-    "opacity ' + FADE_MS + 'ms ease-out",
-    "[?&]rescue=1(&|$)",
-    "stage('skip', { r: 'rescue' })",
-    '<div id="main"></div>',
+    "#mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; }",
 ):
-    if token not in html:
-        bad(f"开屏管理器/样式常量缺失: {token[:60]}")
-# ③ Diag 通道
+    if token not in splash_css:
+        bad(f"styles/splash.css 规格常量缺失: {token[:60]}")
+main_rs = (web / "src/main.rs").read_text(encoding="utf-8")
+for token in (
+    "pub(crate) fn apply_root_gradient()",
+    "splash_art::SPLASH_GRADIENT_DARK",
+    "fn distribute_theme_color()",
+    'set_property("background-image", "none")',
+    '"phase takeover t={} claimed=1"',
+    "boot_ready.set(true);",
+    "splash::SplashPage {",
+    # 开屏期整页不绘（page-current 组 opacity 单点抑
+    # 制；退出拍恢复）——S1/S10b/S11 像素实证后补锁。
+    'if *splash_phase.read() == 0 { "opacity:0;pointer-events:none;" } else { "opacity:1;pointer-events:auto;" }',
+):
+    if token not in main_rs:
+        bad(f"main.rs 根机制/开屏接通要素缺失: {token[:60]}")
+if '"__mnChrome"' in main_rs or "fn notify_chrome_claim" in main_rs or "notify_chrome_claim(color);" in main_rs:
+    bad("main.rs 外壳 claim 通道代码形态残留（__mnChrome 反射调用/notify_chrome_claim 应已退役；散文提及不在此列）")
+# ⑤ Diag 遗留通道（drain 折旧外壳遗留相位）
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 for token in ("moment_splash_pending_v1", "fn drain_splash_events()", "drain_splash_events();",
               '"phase show t={at}"', '"phase exit t={at} data={d} timeline={tl}"',
               '"phase takeover t={at} claimed={claimed}"'):
     if token not in diag:
-        bad(f"diag.rs SPLASH 通道缺失要素: {token}")
-# ③′ 铬面单一机制的应用侧接通：apply_root_bg 落地同
-# 拍通知外壳 claim（值源单点在应用、外壳只分发）——
-# 通知缺失 = theme-color 回到无人写、双机制回潮。
-main_rs = (web / "src/main.rs").read_text(encoding="utf-8")
-for token in ("fn notify_chrome_claim(color: Option<&str>)", '"__mnChrome"', "notify_chrome_claim(color);"):
-    if token not in main_rs:
-        bad(f"main.rs 铬面 claim 接通缺失要素: {token}")
-# ④ 退役面零残留（选择器/标记形态；散文提及不在此列）
+        bad(f"diag.rs SPLASH 遗留 drain 通道缺失要素: {token}")
+# ⑥ 退役面零残留（选择器/标记形态；散文提及不在此列）
 for token in ('class="splash"', 'class="dino"', 'class="spinner"', 'class="countdown-text"',
               '.countdown-text {', '.spinner {', '.spinner circle', '.dino {',
               "querySelector('#main .splash')", 'viewBox="0 0 512 512"'):
     if token in html:
         bad(f"恐龙启动页退役残留: {token}")
-# ⑤ 覆盖几何/时长语义负锁（改判回潮即红）
-# ⑥ 根衔接负锁：旧原生垫层字面量的赋值形态（meta
-# content / background 声明）零残留——画布/ logo 渐变
-# 停点表内的同值 stop-color 不在此列（那是 art 本体）。
+# 负锁（改判回潮即红）：旧原生垫层字面量的赋值形态
+# （meta content / background 声明）零残留——画布/
+# logo 渐变停点表内的同值 stop-color 不在此列（那是
+# art 本体，现居 splash_art.rs）。
 for token in ('content="#2379DC"', 'content="#1F1F21"',
               'background: #2379DC', 'background: #1F1F21',
               'html, body, #mn-splash { background', '#mn-splash { background',
@@ -3510,14 +3562,14 @@ for token in ('content="#2379DC"', 'content="#1F1F21"',
               'function restChrome', 'restChrome()', 'chromeRested'):
     if token in html:
         bad(f"旧垫层字面量/合并选择器/旧补写者/已退役背景层代码形态残留: {token}")
-if "DWELL_MS" in html:
+if "DWELL_MS" in html or "DWELL_MS" in splash:
     bad("独立驻留计时器 DWELL_MS 应已退役（动效结束∧就绪语义）")
-if "100dvh" in html:
+if "100dvh" in html or "100dvh" in splash_css:
     bad("开屏覆盖禁以 100dvh 定尺（大视口 lvh + 安全区过扫口径）")
-if ".mn-splash-art { display: block; width: 100%; height: 100%; }" in html:
+if ".mn-splash-art { display: block; width: 100%; height: 100%; }" in splash_css:
     bad("画布旧恰覆规则（width/height 100%）应已退役（过扫定尺）")
 if not fail:
-    print("✓ §51 开屏复刻：生成片段与原生矢量源逐字节同源 + 规格常量单点（渐变/呼吸/时序/多端）+ SPLASH Diag 通道 + 恐龙页零残留 + 根背景渐变本体（MN-ROOT-GEN 同源派生 + 数值验证 Δ≤1）与 claim 置 app 状态同拍交接 + 边缘条/画布背景层整套退役零残留（全面铺满单画者）")
+    print("✓ §51 开屏页化：生成溯源（moment-gen-index --check 两产物逐字节 + 数值验证 Δ≤1 + 渐变单源）+ 开屏 = Dioxus 页（脸/时序/fg/相位源码锁 + splash.css 规格）+ 根机制渐变态/claim 分发/内联撤 image + 外壳无脸/无静态 theme-color 负锁 + 退役零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

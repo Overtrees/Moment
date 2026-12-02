@@ -54,7 +54,7 @@ fn strip_css_comments(src: &str) -> String {
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf();
     let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).to_path_buf();
-    for m in ["tokens", "base", "editor", "panels"] {
+    for m in ["tokens", "base", "editor", "panels", "splash"] {
         let p = root.join(format!("styles/{m}.css"));
         println!("cargo:rerun-if-changed={}", p.display());
         let src = std::fs::read_to_string(&p).expect("读样式源");

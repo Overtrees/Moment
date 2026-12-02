@@ -19,6 +19,8 @@ mod persist;
 mod recycle;
 mod settings;
 mod share;
+mod splash;
+mod splash_art;
 mod timeutil;
 mod warmup;
 mod weather;
@@ -33,7 +35,8 @@ const EMPTY_MANIFEST: &str = "{\"version\":1,\"attachments\":{}}";
 
 /// 样式按模块拆分（styles/ 目录，对齐原版 styles 的组织）：
 /// tokens.css 设计令牌（含深色令牌组）/ base.css 基础+列表 /
-/// editor.css 编辑器+块渲染 / panels.css 功能页。
+/// editor.css 编辑器+块渲染 / panels.css 功能页 / splash.css
+/// 开屏页（Dioxus 页面，见 splash.rs）。
 /// 组件里禁止再堆内联样式；动态值只走 CSS 变量注入。
 /// 装载走 build.rs 的 OUT_DIR 副本：源文件保留注释文档，
 /// 副本已剥注释（级联语义零变，见 build.rs 与 slim 报告）。
@@ -42,6 +45,7 @@ const CSS: &str = concat!(
     include_str!(concat!(env!("OUT_DIR"), "/base.css")),
     include_str!(concat!(env!("OUT_DIR"), "/editor.css")),
     include_str!(concat!(env!("OUT_DIR"), "/panels.css")),
+    include_str!(concat!(env!("OUT_DIR"), "/splash.css")),
 );
 
 fn main() {
@@ -50,8 +54,9 @@ fn main() {
     diag::install_panic_hook();
     diag::init();
     diag::log("APP", "start");
-    // 清掉外壳的启动页占位：dioxus::launch 只往 #main 追加根节点，
-    // 不清已有子节点，启动页会残留并把应用顶到一屏之外
+    // 清 #main 占位：dioxus::launch 只往 #main 追加根节点、
+    // 不清已有子节点（开屏页化后 #main 出厂为空、本清为
+    // 宿主残留防御，行为不变）。
     if let Some(el) = web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.get_element_by_id("main"))
@@ -281,11 +286,12 @@ fn color_to_rgb_triplet(color: &str) -> Option<String> {
 /// 值写入：base.css 的 html/body 规则以它为内联未设时的默
 /// 认层，验收探针与 Diag 亦读它作页内同步与量测面；内联在
 /// 场时以内联为准（优先级更高），两路同值不存在分叉。
-/// 【铬面分发】写入后同拍 notify_chrome_claim()：外壳
-/// __mnChrome 读 html 计算底分发 theme-color 并接管开屏
-/// 边缘条的退出收敛——铬面四面（html/body/theme-color/
-/// 边缘条）自此只有本函数一个值源（fix_web_splash_bands
-/// _r2 单一机制；外壳旧补写路径已退役）。
+/// 【铬面分发】写入后同拍 distribute_theme_color()：
+/// 读 body 计算底（即本次落地真值）创建/写入 theme-
+/// color meta——铬面三面（html/body/theme-color）自此
+/// 只有本函数一个值源（分发职责原在外壳管理器，
+/// feat_web_splash_rust_page 收编入应用；开屏期根为渐
+/// 变时本函数不被调用、meta 保持缺席）。
 /// body::before 顶带渐变是 base.css 基础规则（写死白/黑、与
 /// 原版同构），不消费本变量；编辑器曾另有 #body-before-bg
 /// 改写装置消费 --mn-root-rgb，已整套移除（见 editor.rs
@@ -313,42 +319,77 @@ fn root_err<T>(res: Result<T, wasm_bindgen::JsValue>, op: &str, val: &str) {
     }
 }
 
-/// 铬面分发通知（fix_web_splash_bands_r2 单一机制）：
-/// apply_root_bg 是应用期根色的唯一计算者，但铬面还
-/// 有 theme-color 一面应用历来不写（外壳旧以写死字面
-/// 量在退出末拍补写、与本函数并行供值——带区双色与
-/// 退出后约 1s 残留的缝）。收敛后：本函数落地同拍调
-/// 外壳 window.__mnChrome.claim()，外壳读 html 计算
-/// 底（即本次写入的落地结果）分发 theme-color 并接
-/// 管边缘条收敛——值仍出本函数一源，外壳只是分发
-/// 者、不再自持应用期色值。外壳缺失（非 index 宿主
-/// 的单测/嵌入形态）时静默跳过：html/body/变量三面
-/// 已由本函数写全，claim 只是补 theme-color 一面。
-fn notify_chrome_claim(color: Option<&str>) {
+/// theme-color 分发（feat_web_splash_rust_page 收编，原外壳
+/// __mnChrome.claim 的分发职责）：apply_root_bg 落地同拍在
+/// 此创建/写入 theme-color meta——index 已无静态 meta（开屏
+/// 期保持缺席、浏览器逐边采样根渐变），单值根色存在时才由
+/// 本函数落地（这即 claim 的结构定义）。分发值 = body 计算
+/// 底回读（getComputedStyle 强制同步重算：其输入——body 内
+/// 联 backgroundColor 与 --mn-root-bg 变量——均由
+/// apply_root_bg 在同任务内先行写定，回读即落地真值；外壳
+/// 时代的次帧重分发守的是 data-mn-chrome 属性规则级联，
+/// 该级联已随外壳退役，无异步输入残留，故单拍同步分发即
+/// 完备）。双 meta 按 media 分工（light/dark 同值写入，与
+/// 旧 claim 的双 meta 形态同），浏览器按当前 scheme 取生
+/// 效者；scheme 翻转经 scheme_tick 重派生再分发。
+fn distribute_theme_color() {
     let Some(w) = web_sys::window() else { return };
-    let Ok(chrome) = js_sys::Reflect::get(&w, &"__mnChrome".into()) else {
+    let Some(d) = w.document() else { return };
+    let Some(body) = d.body() else { return };
+    let body_el: &web_sys::Element = body.as_ref();
+    let Ok(Some(cs)) = w.get_computed_style(body_el) else {
         return;
     };
-    if chrome.is_undefined() || chrome.is_null() {
-        return;
-    }
-    let Ok(claim) = js_sys::Reflect::get(&chrome, &"claim".into()) else {
+    let Ok(bgc) = cs.get_property_value("background-color") else {
         return;
     };
-    if let Ok(f) = claim.dyn_into::<js_sys::Function>() {
-        // 显式值直传（与刚写入 html 内联的同一串、外壳
-        // 不必回读级联）；None 案传无参，外壳按计算底
-        // 分发并于下一帧重分发（级联落定拍，见 index
-        // __mnChrome.claim 注）。
-        match color {
-            Some(c) => {
-                let _ = f.call1(&chrome, &wasm_bindgen::JsValue::from_str(c));
-            }
+    let Some(hex) = rgb_str_to_hex(&bgc) else { return };
+    let Some(head) = d.head() else { return };
+    for media in [
+        "(prefers-color-scheme: light)",
+        "(prefers-color-scheme: dark)",
+    ] {
+        let found = d
+            .query_selector_all("meta[name=\"theme-color\"]")
+            .ok()
+            .and_then(|list| {
+                (0..list.length()).find_map(|i| {
+                    let el = list.item(i)?.dyn_into::<web_sys::Element>().ok()?;
+                    if el.get_attribute("media").as_deref() == Some(media) {
+                        Some(el)
+                    } else {
+                        None
+                    }
+                })
+            });
+        let el = match found {
+            Some(el) => el,
             None => {
-                let _ = f.call0(&chrome);
+                let Ok(el) = d.create_element("meta") else {
+                    continue;
+                };
+                let _ = el.set_attribute("name", "theme-color");
+                let _ = el.set_attribute("media", media);
+                let _ = head.append_child(&el);
+                el
             }
-        }
+        };
+        let _ = el.set_attribute("content", &hex);
     }
+}
+
+/// "rgb(r, g, b)"/"rgba(r, g, b, a)" 计算色串 → #RRGGBB
+/// （alpha 不入 theme 值，与旧 claim 的 toHex 同口径）；
+/// 解析不出三通道整数时 None（不写 meta、保持现状）。
+fn rgb_str_to_hex(s: &str) -> Option<String> {
+    let mut nums = s
+        .split(|c: char| !(c.is_ascii_digit()))
+        .filter(|t| !t.is_empty())
+        .map(|t| t.parse::<u32>().ok());
+    let r = nums.next()??;
+    let g = nums.next()??;
+    let b = nums.next()??;
+    Some(format!("#{:02X}{:02X}{:02X}", r.min(255), g.min(255), b.min(255)))
 }
 
 pub(crate) fn apply_root_bg(color: Option<&str>) {
@@ -360,6 +401,25 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
     };
     let style = html.style();
     let body_style = d.body().map(|b| b.style());
+    // 交接同拍撤渐变（feat_web_splash_rust_page）：外壳根
+    // 背板/开屏期根的 background-image（CSS 渐变）在 html
+    // 级联里，应用 claim 后必须同拍压住——内联
+    // background-image:none 写在两分支共同前置段（Some/
+    // None 同），否则单值根色之下渐变仍透出（旧
+    // data-mn-chrome 状态规则的职责收编至此）。body 无
+    // image 源、置 none 仅为镜像一致。
+    root_err(
+        style.set_property("background-image", "none"),
+        "set html background-image",
+        "none",
+    );
+    if let Some(bs) = &body_style {
+        root_err(
+            bs.set_property("background-image", "none"),
+            "set body background-image",
+            "none",
+        );
+    }
     match color {
         Some(c) => {
             // 权威路径：html/body 内联 backgroundColor 直写。
@@ -404,10 +464,72 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
             root_err(style.remove_property("--mn-root-rgb"), "remove --mn-root-rgb", "");
         }
     }
-    // 落地同拍分发铬面其余面（theme-color/边缘条收
-    // 敛）：值源仍在本函数，外壳只分发，见
-    // notify_chrome_claim 注。
-    notify_chrome_claim(color);
+    // 落地同拍分发 theme-color（值 = 本次落地真值回读，
+    // 见 distribute_theme_color 注）。
+    distribute_theme_color();
+}
+
+/// 开屏期根背景（渐变形态，feat_web_splash_rust_page）：
+/// 根机制的「背景 = 渐变」一态——html 内联
+/// background-image = 当前 scheme 的开屏渐变（splash_art
+/// 常量，与外壳静态背板同源同值：背板是 WASM 未到时的同
+/// 值预绘，本函数落地后值不变、只换持有者）；background-
+/// color 同拍置上边缘衔接值（image 之下的底，与背板同
+/// 值）；body 内联透明（base.css 的 body 根色不得盖住根
+/// 渐变——本页在场时内容层透明、背景只由根一处持有）。
+/// theme-color 在此态**不**分发：开屏期无单值根色，meta
+/// 保持缺席、浏览器逐边采样根渐变（结构退役定案）；进
+/// 首页派生翻 apply_root_bg 时同拍 claim。
+pub(crate) fn apply_root_gradient() {
+    let Some(w) = web_sys::window() else { return };
+    let Some(d) = w.document() else { return };
+    let Some(el) = d.document_element() else { return };
+    let Ok(html) = el.dyn_into::<web_sys::HtmlElement>() else {
+        return;
+    };
+    let (grad, join) = if scheme_is_dark() {
+        (
+            splash_art::SPLASH_GRADIENT_DARK,
+            splash_art::SPLASH_JOIN_DARK,
+        )
+    } else {
+        (
+            splash_art::SPLASH_GRADIENT_LIGHT,
+            splash_art::SPLASH_JOIN_LIGHT,
+        )
+    };
+    let style = html.style();
+    root_err(
+        style.set_property("background-image", grad),
+        "set html background-image",
+        "gradient",
+    );
+    root_err(
+        style.set_property("background-color", join),
+        "set html background-color",
+        join,
+    );
+    root_err(style.set_property("--mn-root-bg", join), "set --mn-root-bg", join);
+    match color_to_rgb_triplet(join) {
+        Some(t) => {
+            root_err(style.set_property("--mn-root-rgb", &t), "set --mn-root-rgb", &t);
+        }
+        None => {
+            root_err(style.remove_property("--mn-root-rgb"), "remove --mn-root-rgb", "");
+        }
+    }
+    if let Some(bs) = d.body().map(|b| b.style()) {
+        root_err(
+            bs.set_property("background-color", "transparent"),
+            "set body background-color",
+            "transparent",
+        );
+        root_err(
+            bs.set_property("background-image", "none"),
+            "set body background-image",
+            "none",
+        );
+    }
 }
 
 /// 根色模型（现行，2026-11-24 收口）：根背景 = 页面
@@ -1801,6 +1923,17 @@ fn App() -> Element {
     // 切换时重算（编辑器自定义色深色压暗口径）。
     let mut scheme_tick = use_signal(|| 0u32);
     use_hook(move || spawn_scheme_listener(scheme_tick));
+    // 开屏页状态机（feat_web_splash_rust_page）：splash_phase
+    // 0 = 开屏页在场（首页不挂载、根背景 = 渐变）、1 = 退出拍
+    // （首页同拍挂载、派生翻根色、开屏层淡出中）、2 = 开屏
+    // 已卸载（纯应用态）。boot_ready = 持久状态加载 effect
+    // 收尾置位（成功/失败/无存量三结局同点），开屏退出门 =
+    // 动效结束 ∧ boot_ready（见 splash.rs）。
+    let mut boot_ready = use_signal(|| false);
+    let mut splash_phase = use_signal(|| 0u8);
+    // 派生交接记账：根背景上一拍是否为渐变形态（takeover
+    // 相位行只在渐变 → 单值色的真交接拍记一次）。
+    let mut root_was_gradient = use_signal(|| false);
     // 冷开预热（列表页空闲期以合成数据预跑编辑器纯渲染 /
     // wiki 提取纯函数路径，把首次执行成本前移到空闲期，
     // 见 warmup 模块）：App 挂载注册一次，离开列表即中止。
@@ -1877,6 +2010,32 @@ fn App() -> Element {
     let mut root_bg_last = use_signal(|| Option::<String>::None);
     use_effect(move || {
         let _ = scheme_tick.read();
+        // 开屏页在场（phase 0）：根背景 = 渐变形态（只认开
+        // 屏相位、与页面状态无关）——背景自外壳背板到本页
+        // 只过 apply_root_gradient 一只手且同值；进首页
+        // （phase ≥1）同拍落回下方单值色派生，交接拍记
+        // takeover（渐变 → 单值色的唯一翻转点）。
+        if *splash_phase.read() == 0 {
+            apply_root_gradient();
+            if !*root_was_gradient.peek() {
+                root_was_gradient.set(true);
+            }
+            diag::log_probe("APP", "ROOTSET");
+            return;
+        }
+        if *root_was_gradient.peek() {
+            root_was_gradient.set(false);
+            diag::log(
+                "SPLASH",
+                &format!(
+                    "phase takeover t={} claimed=1",
+                    web_sys::window()
+                        .and_then(|w| w.performance())
+                        .map(|p| p.now() as i64)
+                        .unwrap_or(0)
+                ),
+            );
+        }
         let mut bgc_seen: Option<Option<String>> = None;
         let base: Option<String> = if page.read().is_empty() {
             selected.read().clone().map(|id| {
@@ -2217,6 +2376,12 @@ fn App() -> Element {
                     selected.set(Some(id));
                 }
             }
+            // 开屏就绪门（feat_web_splash_rust_page）：持久
+            // 状态加载的全结局（命中/无存量/解析失败）在本
+            // effect 收尾同点置位——开屏退出 = 动效结束 ∧
+            // 本标记，数据未到不开屏不退、失败结局照常进
+            // 应用（失败空状态在列表呈现）。
+            boot_ready.set(true);
         });
     });
 
@@ -2544,7 +2709,34 @@ fn App() -> Element {
 
     rsx! {
         document::Style { {CSS} }
-        div { class: "page-current",
+        // 开屏页（首页前的正式状态，feat_web_splash_rust_
+        // page）：首页同拍挂载于其下（与外壳时代结构同——
+        // 应用在覆盖层下完成首帧与数据加载），开屏层只持
+        // 内容（脸/动效）、背景归根机制；退出拍派生翻根色
+        // + 本层淡出，卸载后本节点消失（phase 2）。
+        if *splash_phase.read() < 2 {
+            splash::SplashPage {
+                ready: boot_ready,
+                on_exit_start: move |_| splash_phase.set(1),
+                on_done: move |_| splash_phase.set(2),
+            }
+        }
+        // 开屏期（phase 0）整页不绘（feat_web_splash_
+        // rust_page 结构对账）：开屏结构定案为「根持背
+        // 景、内容层透明、首页挂载于开屏之下完成首帧与
+        // 加载」——页面层若照常绘制，首页容器的根色铺
+        // 底会整幅盖住根渐变（S1/S10b 像素实证），容器
+        // 内的列表卡/玻璃件也会透过透明开屏脸显形
+        // （S11 网格实证），与开屏的独立场景形态（原
+        // 生/外壳时代脸不透明、首页不可见）不符。抑制
+        // 落在本层（页面总容器、无自有动画、布局保留、
+        // 量测不受 opacity 影响）：组 opacity 子代不可
+        // 覆盖（visibility 会被标题 h1 的内联折叠值穿
+        // 透、page-enter 本层的 slideIn 动画播放期又会
+        // 覆盖其内联 opacity——两路均已实证漏窗，故抑
+        // 制只落此单点）；退出拍（phase 1、与 claim 同
+        // 拍）恢复、与开屏淡出成交叉淡入。
+        div { class: "page-current", style: if *splash_phase.read() == 0 { "opacity:0;pointer-events:none;" } else { "opacity:1;pointer-events:auto;" },
             // 存储独占提示（阶段二多标签口径）：覆盖层复用
             // 三态空状态呈现，第一标签关闭后由 persist 的
             // 等待循环自动接管、本层随标记清除而消失；「立

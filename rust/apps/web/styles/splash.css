@@ -1,0 +1,28 @@
+/* 开屏页（Dioxus 页面，src/splash.rs）：首页前的正式页面状态，
+   结构与首页同类——内容层透明（logo/标语/呼吸动效），背景由根
+   机制持有（apply_root_gradient：根 background-image = 开屏渐变，
+   与外壳静态背板同源同值，生成器 moment-gen-index 单源双消费）。
+   时序定案逐值保留：呼吸 = 500ms 静止 + 1s progress（46% 回弹
+   点、cubic-bezier(0.4,0,0.2,1)），退出 = 动效结束 ∧ 数据就绪、
+   260ms ease-out 淡出，减动效即时退。z 5900：应用内容之上、
+   外壳更新条（6000）之下、救援横幅（7000）/面板（7100）之下——
+   救援层压顶关系不变。art 画布按原生矢量画布口径以安全区外扩
+   整屏（负偏移 + lvw/lvh），fg 模式判定在 splash.rs 内移植
+   （applyFgMode 同义）。脸 SVG 由 splash_art.rs 常量注入
+   （dangerous_inner_html），源 = 原生矢量 JSON、生成器单源。 */
+  #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
+  #mn-splash .mn-splash-art { position: absolute; display: block; left: calc(-1 * env(safe-area-inset-left)); top: calc(-1 * env(safe-area-inset-top)); width: calc(100vw + env(safe-area-inset-left) + env(safe-area-inset-right)); width: calc(100lvw + env(safe-area-inset-left) + env(safe-area-inset-right)); height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)); height: calc(100lvh + env(safe-area-inset-top) + env(safe-area-inset-bottom)); }
+  .mn-splash-logo-d { display: none; }
+  .mn-splash-tagline { fill: #FFFFFF; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mn-splash-breath-logo { animation: mnSplashBreathLogo 1000ms linear 500ms both; }
+    .mn-splash-breath-tag { animation: mnSplashBreathTag 1000ms linear 500ms both; }
+    @keyframes mnSplashBreathLogo { 0% { transform: scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: scale(1); } }
+    @keyframes mnSplashBreathTag { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
+  }
+  @media (prefers-color-scheme: dark) {
+    .mn-splash-logo-l { display: none; }
+    .mn-splash-logo-d { display: block; }
+    .mn-splash-tagline { fill: #F5F5F7; }
+  }
+  #mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; }

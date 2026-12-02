@@ -12,6 +12,10 @@ set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
 WEB_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$WEB_DIR/../.."
+# 生成溯源门（feat_web_splash_rust_page）：index.html 与
+# splash_art.rs 是 moment-gen-index 的构建产物——与生成
+# 器输出逐字节不符即停建（防手改产物/改源忘重生成）。
+cargo run --quiet -p moment-gen-index -- --check
 SQLITE_BUILD="${MOMENT_SQLITE:-1}"
 if [ "$SQLITE_BUILD" = "1" ]; then
   cargo build -p moment-web --target wasm32-unknown-unknown --release --features sqlite-backend

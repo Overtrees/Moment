@@ -46,10 +46,11 @@ const SWUPD_PENDING_KEY: &str = "moment_swupd_pending_v1";
 /// 此键，启动时由 drain_rescue_log 折入 Diag 并清除。
 const RESCUE_LOG_KEY: &str = "moment_rescue_log_v1";
 
-/// 外壳开屏退出管理器的相位暂存键（index.html 内联脚本
-/// 写，feat_web_splash_replica）：开屏在应用之外呈现/退
-/// 出，相位先落此键，启动时由 drain_splash_events 读入
-/// Diag 并清除（与原生 SPLASH 相位行同构）。
+/// 旧外壳开屏退出管理器的相位暂存键（历史键，
+/// feat_web_splash_replica 时代 index.html 内联脚本写）：
+/// 开屏页化（feat_web_splash_rust_page）后相位由 splash.rs
+/// 直接记行、本键不再有写者；drain 保留一个版本周期，折
+/// 入升级前最后一次外壳开屏的遗留相位后清除。
 const SPLASH_PENDING_KEY: &str = "moment_splash_pending_v1";
 
 /// Panic 取证键：panic 钩同步直写（见 install_panic_hook），
@@ -534,16 +535,13 @@ fn drain_swupd_events() {
     }
 }
 
-/// 外壳开屏的相位事件读入（init 调一次，
-/// feat_web_splash_replica）：条目 {e: show|data|
-/// timeline|exit|end|skip|degraded, t: performance
-/// .now() 毫秒（文档加载起算）, d/tl: exit 行的就绪/
-/// 时间线对账时刻, r: skip/degraded 的原因}，逐条转
-/// SPLASH 行（与原生 `SPLASH phase …` 同构：呈现、
-/// 就绪、时间线、退出、结束、跳过、降级皆有账）。
-/// init 后发生的 exit/end 于下一次成功启动折入（与
-/// SWUPD 通道同口径）。键无论解析成败都先清除，防
-/// 坏值每次启动反复重试。
+/// 旧外壳开屏的遗留相位事件读入（init 调一次）：条目
+/// {e: show|data|timeline|exit|end|skip|degraded, t:
+/// performance.now() 毫秒, d/tl: exit 行的就绪/时间线
+/// 对账时刻, r: skip/degraded 的原因}，逐条转 SPLASH 行
+/// （与 splash.rs 现行直接记行同格）。开屏页化后本通道
+/// 只折升级遗留、写者已退役（见 SPLASH_PENDING_KEY 注）。
+/// 键无论解析成败都先清除，防坏值每次启动反复重试。
 fn drain_splash_events() {
     let Some(storage) = web_sys::window()
         .and_then(|w| w.local_storage().ok())

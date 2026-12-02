@@ -2080,6 +2080,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "moment-gen-index"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "moment-storage"
 version = "0.1.0"
 dependencies = [
