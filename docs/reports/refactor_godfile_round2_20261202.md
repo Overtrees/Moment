@@ -68,3 +68,10 @@
   - 原 split/godfile-misc 备分支（四件部分拆分）由 B/C 两道 supersede，不再合入。
 
 （各道收口逐件续记于下。）
+
+### A 道·首页（已收口，协调续班收口笔）
+
+- 拆分图：4140 行 → 6 件——主体 892（ListView 本体）+ Derive 919（MemoItem 首页派生）/ Grid 994（ListView 网格扩展）/ ListRows 835（ListView 行扩展 + 行视图）/ Scroll 326（滚动探针/页眉数学/偏移消毒）/ Avatar 208（恐龙/头像/通知名）；纯搬移 + 37 处 private→internal 放宽（分道提交 61db4246，逐处登记于分道交账）。
+- 协调者收口：build 接线 5 件（106 遍 + 5 primary + 链接行；克隆遍 primary 一度被「摘自家件」误伤成空行式、已定点修复为同行式，SZ216-2 全遍恰一复核合）；verify——新设 HOMEALL 族合读面（拼接序 = 旧单文件声明序：Derive/Avatar/Scroll/主体/ListRows/Grid）、$HOMEF 取材面全量改指 190 处（PS215 已绿组入参还原不动）、计数锁 41 处 + TS95 python 遍数计数 101→106、SZ216 销 Home 豁免（4140 条目摘除）；DiagCoverage home 模块认领补 5 件；tree-sync 名单（push_small.py）补 5 件。
+- 全量 verify 红账定点改判 17 处（tree 全量三轮实跑：82 红 → 19 红 → 7 红 → 收口）：放宽锚 17 处随 37 放宽改形——函数锚 9（groupHeader/resignSearch/createAndOpen/openMemo/memoRow/activateSearch/listRowView/shownInSublist/syncHomeSize）、属性锚 5（searchFocused/gridHome/emptyRow/newCardRow/undoToast）、F30 census 锚 3（resignSearch/createAndOpen/openMemo 段界）；判据意图不变、锁值不变。
+- 验证账：合并树 Home 族 primary 真类型检 9/9 零 error（tree，build 同款参数，含首页族旧三件顺带复检）；tree 全量 verify 973 ✓、红仅产物基线 6 条（ipa/Assets.car/开屏矢量 ×2/语言包/SG49-4，本检出无构建产物、待下一组版新构建自解）——与库道收口同线。
