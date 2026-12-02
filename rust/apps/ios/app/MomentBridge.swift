@@ -282,13 +282,13 @@ final class BridgeCoordinator: ObservableObject {
     /// 层经 stateReasonKey 映射取用，不另设第二
     /// 状态源。
     @Published private(set) var lastStateReason: String = ""
-    @Published private(set) var recentCalls:
+    @Published var recentCalls:
         [BridgeCallRecord] = []
 
     /// 本进程启动会话 id（每次冷启新生成）与中继
     /// 授予的连接会话 id（welcome 回带）。
     let bootSessionId = UUID().uuidString
-    private(set) var appSessionId: String = ""
+    var appSessionId: String = ""
 
     private(set) var opsDisabled = false
     var started = false

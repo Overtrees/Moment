@@ -31,7 +31,7 @@ extension BridgeCoordinator {
     }
 
     @discardableResult
-    private func restorePendingIfNeeded()
+    func restorePendingIfNeeded()
         -> BridgePairingSession? {
         if let p = pendingPairing { return p }
         guard let pid = identity.pendingPairingId,
