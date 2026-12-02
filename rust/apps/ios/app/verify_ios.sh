@@ -1539,7 +1539,8 @@ for p in sorted(app.glob("*.swift")):
         # 记、同模板值集；AUTONYMS/平台名/
         # timing/failNote/此刻备份_ 五面段内
         # 实测零命中、不迁，仍仅原文件）。
-        if p.name == "MomentEditorModel.swift":
+        if p.name in ("MomentEditorModel.swift",
+                      "MomentEditorModelSlashCmds.swift"):
             if val in PH_TEMPLATES: continue
             if 'kw: "' in lines[ln - 1]: continue
         if p.name == "MomentRescue.swift" \
@@ -4822,7 +4823,7 @@ else
 fi
 
 echo "[23] 留白根治 + 复合卡内角规矩 + 浮层内容定高（0.9.54，定案 fix_lift_spacing.md）"
-BR=$(awk '/private var rowMain/,/private var liftFaceRadius/' "$EVIEWALL")
+BR=$(awk '/private var rowMain/,/var liftFaceRadius/' "$EVIEWALL")
 # S23-1 行盒间距机制：HStack spacing 恒 0（尾随
 # 幻影间距退役）、旧三元 spacing 零残留；语义间
 # 隙就地（todo 文侧 leading 10）。
