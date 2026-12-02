@@ -1,0 +1,646 @@
+// MomentEditorModelCards.swift：EditorModel 作用域拆分（卡片解析与列表并合面）
+// 上帝文件第二轮·纯搬移、行为等价；自
+// MomentEditorModel.swift 迁出，核心状态留在原文件。
+import Foundation
+import SwiftUI
+import UIKit
+extension EditorModel {
+    // ── 卡片解析链（E19，Web cards.rs 口径） ──────
+    /// 从任意文本提第一个 http(s) URL；无 scheme 时整段
+    /// 须是裸域名形态才补 https://（逐项移植 Web
+    /// extract_card_url 的字符集与校验口径）。
+    static func extractCardURL(_ candidate: String)
+        -> String? {
+        let lower = candidate.lowercased()
+        if let r = lower.range(of: "http://")
+            ?? lower.range(of: "https://") {
+            var idx = r.lowerBound
+            var end = candidate.endIndex
+            let extra = Set<Character>("-@:%._+~#=?&/()")
+            while idx < candidate.endIndex {
+                let ch = candidate[idx]
+                let scalar = ch.unicodeScalars.first?.value
+                    ?? 0
+                let ok = ch.isLetter || ch.isNumber
+                    || extra.contains(ch)
+                    || (0x4e00...0x9fa5).contains(scalar)
+                if !ok { end = idx; break }
+                idx = candidate.index(after: idx)
+                end = idx
+            }
+            let url = String(candidate[r.lowerBound..<end])
+            return URL(string: url) != nil ? url : nil
+        }
+        let t = candidate.trimmingCharacters(
+            in: .whitespaces)
+        if t.isEmpty
+            || t.contains(where: { $0.isWhitespace }) {
+            return nil
+        }
+        let host = t.split(whereSeparator: {
+            "/?#".contains($0)
+        }).first.map(String.init) ?? t
+        let parts = host.components(separatedBy: ".")
+        guard parts.count >= 2,
+              let tld = parts.last, tld.count >= 2,
+              tld.allSatisfy({ $0.isLetter }),
+              let name = parts.dropLast().last,
+              !name.isEmpty,
+              host.allSatisfy({ $0.isLetter || $0.isNumber
+                  || $0 == "-" || $0 == "." }) else {
+            return nil
+        }
+        let url = "https://" + t
+        return URL(string: url) != nil ? url : nil
+    }
+
+
+    /// 音乐平台标（Diag 用；按 url 域名归类，域名集
+    /// 与 musicHosts 同源）。
+    static func musicPlatformTag(_ url: String) -> String {
+        if url.contains("163cn.tv")
+            || url.contains("music.163.com") {
+            return "netease"
+        }
+        if url.contains("qq.com") { return "qq" }
+        if url.contains("music.apple.com") { return "apple" }
+        if url.contains("open.spotify.com") {
+            return "spotify"
+        }
+        return "other"
+    }
+
+    /// 链接元数据（Web fetchLinkMeta：GET Worker /meta）。
+    /// 失败分因打点（传输错 / HTTP 非 2xx / 响应非
+    /// JSON 对象三因分立），不再静默回 nil——旧形态
+    /// 令「端点死 / 拉失败 / 拉到不合形」在 Diag 里
+    /// 不可分辨（fix_music_card_hydrate）。
+    func fetchLinkMeta(_ url: String) async
+        -> [String: Any]? {
+        let allowed = CharacterSet.alphanumerics.union(
+            CharacterSet(charactersIn: "-._~"))
+        let enc = url.addingPercentEncoding(
+            withAllowedCharacters: allowed) ?? url
+        guard let u = URL(string:
+            "https://mynote.overtrees.workers.dev/meta"
+            + "?url=\(enc)") else { return nil }
+        var req = URLRequest(url: u)
+        // 超时对齐原版 fetchLinkMeta 的 20s
+        // （AbortController 口径）：QQ 短链活探实测
+        // 15.6s 才落定，旧 10s 会把健康端点误判失败
+        // （fix_music_card_hydrate 活探账）。
+        req.timeoutInterval = 20
+        let host = URL(string: url)?.host ?? "?"
+        let data: Data
+        let resp: URLResponse
+        do {
+            (data, resp) = try await
+                URLSession.shared.data(for: req)
+        } catch {
+            DiagLog.shared.log(.info,
+                "CARD meta fetch \(host) -> transport "
+                + "error \(error.localizedDescription)")
+            return nil
+        }
+        guard let http = resp as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode) else {
+            DiagLog.shared.log(.info,
+                "CARD meta fetch \(host) -> http "
+                + "\((resp as? HTTPURLResponse)?.statusCode ?? -1)")
+            return nil
+        }
+        let obj = (try? JSONSerialization.jsonObject(
+            with: data)) as? [String: Any]
+        if obj == nil {
+            DiagLog.shared.log(.info,
+                "CARD meta fetch \(host) -> bad json")
+        }
+        return obj
+    }
+
+    /// 解析一张卡：拉 meta → title 非空 ready、否则
+    /// error；竞态守卫 = 回写时 url 仍与发起时一致。
+    /// 音乐卡全链 MUSIC 打点（发起/平台/状态迁移/耗
+    /// 时/竞态放弃），与 CARD 行并行（CARD 为 Web 对
+    /// 账口径不动）——旧形态 Diag 搜 MUSIC 零命中、
+    /// 音乐路径在日志里不可见（fix_music_card_
+    /// hydrate）。
+    func startResolveCard(_ block: BlockState) {
+        guard let url = block.node["url"] as? String,
+              !url.isEmpty else { return }
+        let isMusic = block.type == "musicCard"
+        let fromStatus = block.node["status"] as? String
+            ?? ""
+        let platform = Self.musicPlatformTag(url)
+        let t0 = CFAbsoluteTimeGetCurrent()
+        if isMusic {
+            DiagLog.shared.log(.info,
+                "MUSIC resolve start \(block.id) "
+                + "platform=\(platform) from=\(fromStatus)")
+        }
+        Task { @MainActor in
+            let meta = await self.fetchLinkMeta(url)
+            guard (block.node["url"] as? String) == url
+            else {
+                if isMusic {
+                    DiagLog.shared.log(.info,
+                        "MUSIC resolve \(block.id) abort "
+                        + "reason=url-changed")
+                }
+                return
+            }
+            var n = block.node
+            if let meta,
+               let t = meta["title"] as? String,
+               !t.isEmpty {
+                n["meta"] = meta
+                n["status"] = "ready"
+            } else {
+                n["meta"] = NSNull()
+                n["status"] = "error"
+            }
+            block.node = n
+            block.nodeVersion += 1
+            self.scheduleSave()
+            DiagLog.shared.log(.info,
+                "CARD resolve \(block.id) -> "
+                + (n["status"] as? String ?? ""))
+            if isMusic {
+                let ms = Int((CFAbsoluteTimeGetCurrent()
+                    - t0) * 1000)
+                let newStatus = n["status"] as? String
+                    ?? ""
+                let title = (n["meta"]
+                    as? [String: Any])?["title"] as? String
+                    ?? ""
+                DiagLog.shared.log(.info,
+                    "MUSIC resolve \(block.id) "
+                    + "platform=\(platform) "
+                    + "\(fromStatus)->\(newStatus) "
+                    + "ms=\(ms) title=\(title)")
+            }
+        }
+    }
+
+    /// 音乐输入胶囊提交（回车或粘出 URL 时）：提出 URL
+    /// 才动作——节点转 loading 走公共解析；解析后光标
+    /// 落卡下（下方非文本块则补空段）。
+    func submitMusicInput(_ block: BlockState,
+                          rawText: String) {
+        guard block.type == "musicCard",
+              (block.node["status"] as? String) == "input",
+              let url = Self.extractCardURL(rawText)
+        else { return }
+        pushHistory()
+        var n = block.node
+        n["url"] = url
+        n["meta"] = NSNull()
+        n["status"] = "loading"
+        block.node = n
+        block.nodeVersion += 1
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "CARD music input resolve \(block.id) <- \(url)")
+        startResolveCard(block)
+        // 落点：卡下方现成文本块直接用，否则补空段。
+        if let i = blocks.firstIndex(
+            where: { $0 === block }) {
+            if i + 1 < blocks.count,
+               blocks[i + 1].isText {
+                focusBlockId = blocks[i + 1].id
+            } else {
+                let p = trailingParagraph(after: block)
+                focusBlockId = p.id
+            }
+            focusCaretEnd = false
+        }
+    }
+
+    /// 粘贴成卡（Web op_paste_card 口径）：当前块留
+    /// before 段，卡插其后（音乐域名 → musicCard、其余
+    /// → link-card，status=loading 走公共解析），余文与
+    /// after 段各成一段落，焦点按 Web 序落位。
+    func pasteCard(block: BlockState, url: String,
+                   remain: String,
+                   beforeRuns: [[String: Any]],
+                   afterRuns: [[String: Any]]) {
+        guard let i = blocks.firstIndex(
+            where: { $0 === block }) else { return }
+        pushHistory()
+        block.runs = beforeRuns
+        block.text = beforeRuns.compactMap {
+            $0["text"] as? String
+        }.joined()
+        block.nodeVersion += 1
+        let isMusic = Self.musicHosts.contains {
+            url.contains($0)
+        }
+        let card = BlockState(node: [
+            "id": "b-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": isMusic ? "musicCard" : "link-card",
+            "url": url, "status": "loading",
+        ])
+        var at = i + 1
+        blocks.insert(card, at: at)
+        at += 1
+        var focus: (String, Bool)?  // (id, 落末尾?)
+        let remainT = remain.trimmingCharacters(
+            in: .whitespaces)
+        if !remainT.isEmpty {
+            let p = BlockState(node: [
+                "id": "b-" + UUID().uuidString
+                    .prefix(8).lowercased(),
+                "type": "paragraph",
+                "children": [["text": remainT]],
+            ])
+            p.runs = [["text": remainT]]
+            p.text = remainT
+            blocks.insert(p, at: at)
+            at += 1
+            focus = (p.id, true)
+        }
+        let afterText = afterRuns.compactMap {
+            $0["text"] as? String
+        }.joined()
+        if !afterText.isEmpty {
+            let p = BlockState(node: [
+                "id": "b-" + UUID().uuidString
+                    .prefix(8).lowercased(),
+                "type": "paragraph",
+                "children": BlockState.childrenFrom(
+                    runs: afterRuns),
+            ])
+            p.runs = afterRuns
+            p.text = afterText
+            blocks.insert(p, at: at)
+            at += 1
+            if focus == nil { focus = (p.id, false) }
+        }
+        if focus == nil {
+            let cardIdx = i + 1
+            if cardIdx + 1 < blocks.count,
+               blocks[cardIdx + 1].isText {
+                focus = (blocks[cardIdx + 1].id, false)
+            } else {
+                let p = trailingParagraph(after: card)
+                focus = (p.id, false)
+            }
+        }
+        if let f = focus {
+            focusBlockId = f.0
+            focusCaretEnd = f.1
+        }
+        scheduleSave()
+        startResolveCard(card)
+    }
+
+    /// 粘贴分流（Web paste 口径）：整段是裸 URL、或内嵌
+    /// 媒体 URL 时成卡并消费粘贴；其余放行原生粘贴。
+    /// before/after 由调用方按当前选区切好。
+    func handlePaste(block: BlockState, text: String,
+                     beforeRuns: [[String: Any]],
+                     afterRuns: [[String: Any]]) -> Bool {
+        // 块型守卫（M-02）：codeBlock 内粘贴恒留字
+        // 面、不走成卡判定——Web 代码块全路（打字
+        // 换行/多行粘贴/斜杠）皆字面口径，成卡会改
+        // 写块 children 并在块后插卡、毁代码内容。
+        // 返回 false 后上层走 super.paste 原生插入，
+        // shouldChange 的 codeBlock 支放行块内换行。
+        if block.type == "codeBlock" { return false }
+        let trimmed = text.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return false }
+        let mediaHosts = Self.musicHosts
+            + ["b23.tv", "xiaohongshu.com", "xhslink.com"]
+        // 整段裸 URL（无空白、scheme 开头、含域名点）。
+        if !trimmed.contains(where: { $0.isWhitespace }),
+           trimmed.hasPrefix("http://")
+            || trimmed.hasPrefix("https://"),
+           let url = Self.extractCardURL(trimmed),
+           url == trimmed {
+            pasteCard(block: block, url: url, remain: "",
+                      beforeRuns: beforeRuns,
+                      afterRuns: afterRuns)
+            return true
+        }
+        // 内嵌媒体 URL：提 URL 成卡，余文成段。
+        if let url = Self.extractCardURL(trimmed),
+           mediaHosts.contains(where: {
+               url.contains($0) }) {
+            let remain = trimmed.replacingOccurrences(
+                of: url, with: "")
+            pasteCard(block: block, url: url,
+                      remain: remain,
+                      beforeRuns: beforeRuns,
+                      afterRuns: afterRuns)
+            return true
+        }
+        return false
+    }
+
+    /// 列表项段首退格（Web 口径）：空项删项；首项转段落
+    /// 移到列表前；其余并入上一项、光标落接合处。
+    func mergeListItemBackward(list: BlockState,
+                               item: BlockState) {
+        guard let idx = list.itemStates.firstIndex(
+            where: { $0 === item }) else { return }
+        let li = blocks.firstIndex(where: { $0 === list })
+        if idx == 0, let li {
+            // T-14/T-15：首项退格按 prev_sibling 分类
+            // （Web op_merge 口径），不再一律提出成段。
+            if item.text.isEmpty {
+                // 空首项：删项、光标向前跳过原子块落
+                // 最近文本块末尾；无目标且列表只剩此
+                // 项时整表转空段；再无路则无动作。
+                if let target = nearestTextBlock(before: li) {
+                    pushHistory()
+                    list.itemStates.remove(at: 0)
+                    if list.itemStates.isEmpty {
+                        blocks.remove(at: li)
+                    } else {
+                        // 首项摘除、存续首项原号不
+                        // 变 → start +1（F-05）。
+                        shiftListStart(list, by: 1)
+                    }
+                    focusBlockId = target.id
+                    focusCaretEnd = true
+                } else if list.itemStates.count == 1 {
+                    pushHistory()
+                    let p = BlockState(node: [
+                        "id": "b-" + UUID().uuidString
+                            .prefix(8).lowercased(),
+                        "type": "paragraph",
+                        "children": [["text": ""]],
+                    ])
+                    blocks[li] = p
+                    focusBlockId = p.id
+                    focusCaretEnd = true
+                    scheduleSave()
+                    DiagLog.shared.log(.info,
+                        "EDIT merge list-item \(item.id) "
+                        + "case=whole-list")
+                    return
+                } else {
+                    return
+                }
+            } else if li > 0, blocks[li - 1].isText,
+                      !blocks[li - 1].isStructuralAtomic {
+                // 非空首项 + 前为文本块：并入前块末
+                // 尾，光标落接合处。结构守卫成员（代码
+                // 块）除外——分类单点 isStructuralAtomic，
+                // 落下方原子支只选中不并入。
+                let prev = blocks[li - 1]
+                pushHistory()
+                let junction = prev.text.count
+                prev.runs = prev.runs + item.runs
+                prev.text = prev.text + item.text
+                prev.nodeVersion += 1
+                list.itemStates.remove(at: 0)
+                if list.itemStates.isEmpty {
+                    blocks.remove(at: li)
+                } else {
+                    shiftListStart(list, by: 1)
+                }
+                focusBlockId = prev.id
+                focusCaretEnd = false
+                pendingCaretOffset = junction
+            } else if li > 0,
+                      blocks[li - 1].isStructuralAtomic,
+                      !(blocks[li - 1].isList
+                        && !blocks[li - 1].itemStates
+                            .isEmpty) {
+                // F-08：非空首项段首退格撞原子前驱
+                // ——Web op_merge 对 Item(li,0) 经
+                // classify_top 同归原子支：不删不
+                // 提，只把原子块带入选中态（与顶层
+                // mergeBlockBackward 原子支同口径；
+                // 此前误记「无动作」、实为死键）。分
+                // 类 2026-11-28 起经 isStructuralAtomic
+                // 单点（原 !isText 直判与之等价域外，
+                // 新增代码块同入此支）。
+                selectedBlockId = blocks[li - 1].id
+                DiagLog.shared.log(.info,
+                    "EDIT merge backspace before atomic "
+                    + "\(blocks[li - 1].id) selected "
+                    + "(kept)")
+                return
+            } else {
+                // 无前块：不删不提、无动作（Web 无
+                // prev 同口径）。
+                return
+            }
+            list.nodeVersion += 1
+            scheduleSave()
+            let mergeCase = item.text.isEmpty
+                ? "first-empty" : "first-merge"
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item \(item.id) "
+                + "case=\(mergeCase)")
+            // 智能前缀尾扫（F-02，Web merge 消息尾）。
+            applySmartPrefixIfNeeded()
+            return
+        }
+        pushHistory()
+        if item.text.isEmpty {
+            list.itemStates.remove(at: idx)
+            if list.itemStates.isEmpty {
+                let p = BlockState(node: [
+                    "id": "b-" + UUID().uuidString
+                        .prefix(8).lowercased(),
+                    "type": "paragraph",
+                    "children": [["text": ""]],
+                ])
+                if let li = blocks.firstIndex(
+                    where: { $0 === list }) {
+                    blocks[li] = p
+                }
+                focusBlockId = p.id
+                focusCaretEnd = true
+            } else {
+                let target = list.itemStates[
+                    min(idx, list.itemStates.count - 1)]
+                focusBlockId = target.id
+                focusCaretEnd = true
+            }
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item \(item.id) case=empty")
+        } else if idx == 0 {
+            // li 缺失的兜底旧路（理论不达）：提出成段。
+            list.itemStates.remove(at: idx)
+            let p = BlockState(node: [
+                "id": item.id,
+                "type": "paragraph",
+                "children": [["text": item.text]],
+            ])
+            p.runs = item.runs
+            p.text = item.text
+            if let li = blocks.firstIndex(
+                where: { $0 === list }) {
+                blocks.insert(p, at: li)
+                if list.itemStates.isEmpty {
+                    blocks.remove(at: li + 1)
+                } else {
+                    shiftListStart(list, by: 1)
+                }
+            }
+            focusBlockId = p.id
+            focusCaretEnd = true
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item \(item.id) "
+                + "case=promote")
+        } else {
+            let prev = list.itemStates[idx - 1]
+            let junction = prev.text.count
+            prev.runs = prev.runs + item.runs
+            prev.text = prev.text + item.text
+            prev.nodeVersion += 1
+            list.itemStates.remove(at: idx)
+            focusBlockId = prev.id
+            focusCaretEnd = false
+            pendingCaretOffset = junction
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item \(item.id) case=merge")
+        }
+        list.nodeVersion += 1
+        scheduleSave()
+        // 智能前缀尾扫（F-02，Web merge 消息尾同位）。
+        applySmartPrefixIfNeeded()
+    }
+
+    /// 列表项块末前向删除（B-05，mergeListItem-
+    /// Backward 镜像）：非末项在表内处理（空项删
+    /// 项落下一项块首、非空并入下一项）；末项按列
+    /// 表的下一顶层块分类（文本并入项内、列表取
+    /// 其首项、原子块选中、无后块无动作）；空末
+    /// 项删项后向后跳过原子块落最近文本块块首，
+    /// 无目标且表只剩此项时整表转空段。
+    func mergeListItemForward(list: BlockState,
+                              item: BlockState) {
+        guard let idx = list.itemStates.firstIndex(
+            where: { $0 === item }) else { return }
+        let li = blocks.firstIndex(where: { $0 === list })
+        if idx < list.itemStates.count - 1 {
+            // 表内支（退格项内支镜像）。
+            pushHistory()
+            if item.text.isEmpty {
+                list.itemStates.remove(at: idx)
+                let target = list.itemStates[idx]
+                focusBlockId = target.id
+                focusCaretEnd = false
+                pendingCaretOffset = 0
+                DiagLog.shared.log(.info,
+                    "EDIT merge list-item fwd "
+                    + "\(item.id) case=empty")
+            } else {
+                let next = list.itemStates[idx + 1]
+                let junction = item.text.count
+                item.runs = item.runs + next.runs
+                item.text = item.text + next.text
+                item.nodeVersion += 1
+                list.itemStates.remove(at: idx + 1)
+                focusBlockId = item.id
+                focusCaretEnd = false
+                pendingCaretOffset = junction
+                DiagLog.shared.log(.info,
+                    "EDIT merge list-item fwd "
+                    + "\(item.id) case=merge")
+            }
+            list.nodeVersion += 1
+            scheduleSave()
+            applySmartPrefixIfNeeded()
+            return
+        }
+        // 末项支：须列表在顶层才有「下一块」可考；
+        // 嵌套表末项无顶层后继、无动作（退格首项
+        // li 缺失兜底同级口径）。
+        guard let li else { return }
+        if item.text.isEmpty {
+            // 空末项（退格空首项镜像）：删项、向后
+            // 跳过原子块落最近文本块块首；无目标且
+            // 表只剩此项时整表转空段；再无路无动作。
+            var diagCase: String?
+            if let target = nearestTextBlock(
+                after: li) {
+                pushHistory()
+                list.itemStates.remove(at: idx)
+                if list.itemStates.isEmpty {
+                    blocks.remove(at: li)
+                } else {
+                    list.nodeVersion += 1
+                }
+                focusBlockId = target.id
+                focusCaretEnd = false
+                pendingCaretOffset = 0
+                diagCase = "last-empty"
+            } else if list.itemStates.count == 1 {
+                pushHistory()
+                let p = BlockState(node: [
+                    "id": "b-" + UUID().uuidString
+                        .prefix(8).lowercased(),
+                    "type": "paragraph",
+                    "children": [["text": ""]],
+                ])
+                blocks[li] = p
+                focusBlockId = p.id
+                focusCaretEnd = false
+                pendingCaretOffset = 0
+                diagCase = "whole-list"
+            }
+            guard let diagCase else { return }
+            scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item fwd "
+                + "\(item.id) case=\(diagCase)")
+            applySmartPrefixIfNeeded()
+            return
+        }
+        guard li < blocks.count - 1 else { return }
+        let next = blocks[li + 1]
+        if next.isText && !next.isStructuralAtomic {
+            pushHistory()
+            let junction = item.text.count
+            item.runs = item.runs + next.runs
+            item.text = item.text + next.text
+            item.nodeVersion += 1
+            blocks.remove(at: li + 1)
+            focusBlockId = item.id
+            focusCaretEnd = false
+            pendingCaretOffset = junction
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item fwd "
+                + "\(item.id) case=last-merge")
+        } else if next.isList,
+                  let first = next.itemStates.first {
+            pushHistory()
+            let junction = item.text.count
+            item.runs = item.runs + first.runs
+            item.text = item.text + first.text
+            item.nodeVersion += 1
+            next.itemStates.remove(at: 0)
+            if next.itemStates.isEmpty {
+                blocks.remove(at: li + 1)
+            } else {
+                shiftListStart(next, by: 1)
+            }
+            next.nodeVersion += 1
+            focusBlockId = item.id
+            focusCaretEnd = false
+            pendingCaretOffset = junction
+            DiagLog.shared.log(.info,
+                "EDIT merge list-item fwd "
+                + "\(item.id) case=last-list")
+        } else {
+            // 原子后继（F-08 镜像）：只带入选中态。
+            selectedBlockId = next.id
+            DiagLog.shared.log(.info,
+                "EDIT merge fwd before atomic "
+                + "\(next.id) selected (kept)")
+            return
+        }
+        list.nodeVersion += 1
+        scheduleSave()
+        applySmartPrefixIfNeeded()
+    }
+
+}
