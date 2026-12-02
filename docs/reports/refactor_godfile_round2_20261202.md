@@ -82,3 +82,9 @@
 - 协调者收口：build 接线 7 件（113 遍 + 7 primary + 链接行）；verify——BSCENALL 写族合读面扩 3 件（旧声明序）、计数锁 41 处 + TS95 遍数 106→113、i18n 普查 FILE_EXEMPT 随迁 Write 三分册、新建设族合读面 SETALL（核心/备份/天气/手势/语言，旧单文件声明序）且原直读 SETVIEWS 的断言面 84 处统一改读 SETALL（照 LIBALL 先例）、SA78-1 调用点文件名单扩设置四分册（总量恒 9）、SZ216 销 Settings/ScenariosWrite 两豁免；DiagCoverage 认领 7 件（settings 4 + bridge 3）；tree-sync 名单补 7 件。
 - 接线教训（本道实证，沉淀为收口纪律）：各遍「长行」构成并不一致——本族遍的长行以核心文件替位本族 primary 分册（如 EditorModel 族 7 遍、EditorView 族 3 遍），接线若以单一规范长行全量重写会把这 10 遍的核心输入静默摘除（类型检新遍全过、旧遍构建必红，靠 DT46-6 集合对账与逐遍集合审计拦截）。正解 = 以每遍自有长行为基只做新 token 插入/追加；primary 为长行成员时插入锚须备同族前位回退锚（Write 核心遍长行无 Write 本身、回退 Ops 位）。收口后逐遍集合审计：106 旧遍集合 = 原集合 + 新文件集，恰等。
 - 验证账：合并树类型检 17/17 零 error（7 新遍 + 长行受影响的 EditorModel/EditorView 族 10 遍复检）；tree 全量 verify 973 ✓、红仅产物基线 6 条——与 A 道收口同线。
+
+### D 道：桥 UITest/Scenarios/UITestImage 核心（收口 2026-12-02，集成 @ 15d969f5）
+
+- 拆分图：MomentBridgeUITest 1971 行 → 核心 526 + Fixture 378 + Driver 662 + DriverRun 431；MomentBridgeScenarios 1931 行 → 核心 699 + Engine 764 + Cleanup 482；MomentBridgeUITestImage 1726 行 → 核心 463 + Gallery 388 + Probes 891；纯搬移 + 放宽 3 处（UITestDriver 的 activeRunId/jobShort/setup 去 private，extension 执行机跨文件调用实证；分道提交 698871e7）。
+- 协调者收口：build 接线 7 件（120 遍 + 7 primary + 链接行，长行逐遍自有构成为基、逐遍集合审计恰等）；verify——UITESTALL 扩 5 件（核心后 Fixture/Driver/DriverRun、Image 后 Gallery/Probes，旧声明序）、BSCENALL 扩 2 件（核心后 Engine/Cleanup）、计数锁 41 处 + TS95 113→120、i18n 普查 FILE_EXEMPT 随迁 7 件、SZ216 销 UITest/Scenarios/UITestImage 三豁免（1000 限下二次销账，与 2500 限下首轮销账记录并存）；B25-8 打点普查、B27-8 互斥锁、SF84-4/CE86-3 场景注册面改读 UITESTALL，SB-13 阈值引用文件集随探针迁 Probes 改判（判据不变）；DiagCoverage 认领 7 件；tree-sync 名单补 7 件。
+- 验证账：合并树 7 件新遍 primary 真类型检零 error（tree，build 同款参数）；tree 全量 verify 两轮（首轮 5 条内容红定点改判后）973 ✓、红仅产物基线 6 条——与 A/C 道收口同线。
