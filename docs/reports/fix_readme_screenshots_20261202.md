@@ -53,7 +53,14 @@
 - **转制**：JPEG q82 → `screenshots/editor-view.jpg`（786×1586、66KB），同名替换第五节的桌面宽图（1919×998）——尺寸由桌面横幅改为手机竖幅属来源形态差异（用户定版即手机端实拍），README 引用为无尺寸假设的普通图片嵌入、零改动。
 - **与音乐卡诊断的衔接**：第五节音乐卡图被疑「右栏滑入标题胶囊下」已由 `diagnose_music_twocol_align_20261202.md` 定性为截图时整页已滚动约 120px 的伪影（非 bug），其未滚动状态重拍与本节无涉、另行排期。
 
-## 七、验证
+## 七、补记（2026-12-02 尺寸统一改判）：编辑页回归桌面宽屏，五面同口径
+
+- **改判**：用户裁定截图显示尺寸须统一——第六节的手机视口帧（786×1586）与其它四面桌面宽屏并列显形不一，**不入库**（该笔提交随本节被取代）；编辑页改回与其它四面统一的桌面宽屏口径重拍。
+- **判据（自此固定）**：README 五面截图同为桌面宽屏视口（1920×1000 级）成图，不混移动端竖幅。
+- **重拍**：tree 机 Playwright（系统 Chromium、视口 1920×1000）打开生产站种子备忘《装修踩坑清单》编辑页，视口单次截图：`scrollY=0` 静止未滚动（标题坞列排）、更多菜单不展开、底部手势提示条已关、无更新提示条；双栏清单 4 项全入镜（左栏 2 项已勾选、右栏 2 项未勾选）、两栏首块顶边对齐（与 `diagnose_music_twocol_align_20261202.md` 的对齐口径互证）。脚本 `/tmp/shot/editor_retake.mjs`（tree 机留存）。
+- **转制**：JPEG q82 → `screenshots/editor-view.jpg`（1920×1000、47KB），同名替换第六节的手机帧；两份 README 引用零改动。
+
+## 八、验证
 
 - 首批（三面）提交时 `bash scripts/verify_docs.sh` 四项全绿。
 - 补记批（第五节）验证：提交面 = `screenshots/{list-view,music-card,editor-view}.jpg`、两份 README 中本线 hunk、本报告。因同仓索引瘦身线有未提交改动同在 README/DEVELOPMENT 等文件，verify 改在**暂存区导出副本**上复跑（`git checkout-index` 导出 index 后运行）：五项全绿（158 链接 / 1301 引用 / 零孤儿 / release 一致 / D5 结构齐全），exit=0。本线以 hunk 级暂存只带自己的改动，他线未提交改动（DEVELOPMENT.md、docs/DOCS.md、docs/user/*、scripts/verify_docs.sh 及未跟踪的索引评估文件）未碰、未带入。
