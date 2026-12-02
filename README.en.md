@@ -105,8 +105,6 @@ $$
 
 ## Screenshots
 
-These screenshots were retaken on the production site with the current version (2026-12-02) and show each screen in full: long surfaces (Home, Music card) are captured as full-page shots or single frames with everything in view — no paged crops standing in for the whole. The Home and Music card data is seed/example data from a standalone environment.
-
 **Home**
 
 ![Home](./screenshots/list-view.jpg?v=20261202)
