@@ -1400,7 +1400,8 @@ final class UITestDriver {
                     + "蓝同会话收敛 + IMG "
                     + "invalidate 行）/换 fid 更"
                     + "新（黄）/删块后封面派生跟"
-                    + "随（绿）/定删回收后三 fid "
+                    + "随（顺位 URL 图块、rowcover "
+                    + "+ 登记在位）/定删回收后三 fid "
                     + "解码探针全 miss + 派生盘"
                     + "全无，注册面 proven；手指"
                     + "点按的物理投递不在证据"
@@ -13899,11 +13900,7 @@ enum UITestScenarioMediaConvergence {
             UITestShared.openStep(),
             deleteBlockStep(),
             UITestShared.closeStep(),
-            coverStep(
-                label: "cover follows block "
-                    + "deletion",
-                fid: gb, tone: "00ff00",
-                name: "cover_after_delete_green"),
+            coverAfterDeleteStep(),
             purgeStep(),
         ]
         return raw.enumerated().map { i, s in
@@ -14113,6 +14110,81 @@ enum UITestScenarioMediaConvergence {
                     "face registered",
                     registered ? "registered"
                         : "missing"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            }
+        }
+    }
+
+    /// 删除例·封面顺位（定案改判，fix_cover_
+    /// register_forensics 报告 §五）：删首图
+    /// 块后，封面按定案派生顺位——文档序 DFS、
+    /// image 的 URL 过 safeCoverURL 白名单
+    /// （与 Web cover_in_node 单一口径，
+    /// AUD-A-01），URL 图块在文档序先于
+    /// imgTextCard，故封面顺位至 URL 而非
+    /// gb。旧期望「gb 绿」与定案派生矛盾、
+    /// 属场景期望错（0.9.101 取证轮实证：
+    /// rowcover/rowsync 均顺位 URL），只修
+    /// 场景不动产品。判据改机制面：派生记行
+    /// rowcover gd->URL（本篇 id 限定、当日
+    /// 日志内检索——该行在关编辑器步落盘时
+    /// 已发，不在本步窗内）+ URL 封面面登记
+    /// 在位；远端图加载在沙盒内不确定，tone
+    /// 不作判据。
+    static func coverAfterDeleteStep()
+        -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "cover follows block "
+                + "deletion"
+        ) { ctx, done in
+            var out = UITestStepOutcome()
+            if let sv = UITestScenarioCoverBucket
+                .homeScrollView() {
+                sv.setContentOffset(
+                    CGPoint(
+                        x: sv.contentOffset.x,
+                        y: -sv.adjustedContentInset
+                            .top),
+                    animated: false)
+            }
+            let url = "https://example.com/uitest.png"
+            let instance = "cover:" + url
+            func rowcoverLine() -> String? {
+                DiagLog.shared.today.filter {
+                    $0.text.contains(
+                        "APP home rowcover memo="
+                        + ctx.fixtureId)
+                    && $0.text.contains(
+                        gd + "->" + url)
+                }.last?.text
+            }
+            ctx.poll(timeoutMs: 8000) {
+                UITestRegistry.shared.entry(
+                    id: "image.item",
+                    instance: instance) != nil
+                    && rowcoverLine() != nil
+            } done: { ok in
+                let registered = UITestRegistry
+                    .shared.entry(
+                        id: "image.item",
+                        instance: instance) != nil
+                out.assertions.append(a(
+                    "cover_after_delete_url_"
+                    + "register_present",
+                    registered,
+                    "face registered",
+                    registered ? "registered"
+                        : "missing"))
+                out.assertions.append(a(
+                    "cover_after_delete_"
+                    + "rowcover_followed",
+                    rowcoverLine() != nil,
+                    "rowcover " + gd + "->"
+                    + url,
+                    rowcoverLine() ?? "none"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
