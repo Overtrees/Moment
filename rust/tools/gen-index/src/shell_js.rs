@@ -3,6 +3,17 @@
 //! 行为本体：存储键改名迁移 / SW 注册与更新提示 / 救援层 /
 //! 底部槽位协调。运行时形态与旧 index 内联脚本逐字节同。
 
+/// 开屏节奏锚点脚本（opt_web_splash_pacing）：紧跟静态
+/// 开屏片段之后同步执行——以 performance.now() 记背板
+/// 首帧的解析侧时刻（脚本在片段之后、首帧绘制之前）。
+/// 应用挂载后 SplashPage 读此锚：呼吸动画延迟按已过
+/// 时长位移（相位接续背板）、驻留门自背板首帧起算，
+/// 不再与挂载后的 1500ms 叠加。锚缺失（如旧缓存
+/// index）时应用回落挂载起算（改前行为）。
+pub const SPLASH_ANCHOR_JS: &str = r#"
+  window.__mnSplashT0 = performance.now();
+"#;
+
 pub const MIGRATION_JS: &str = r#"
   // 存储键改名迁移（mynote_* → moment_*，2026-11-26 全仓
   // 改名批 2）：本段须先于其余外壳脚本与应用执行（模块脚本

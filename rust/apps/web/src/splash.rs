@@ -30,7 +30,13 @@
 //! 时序逐值保留外壳时代定案：呼吸 = 500ms 静止 + 1s progress
 //! （styles/splash.css），退出 = 动效结束 ∧ 数据就绪（App 的
 //! boot_ready：持久状态加载 effect 收尾置位，含失败结局），
-//! 退出拍 260ms ease-out 淡出后卸载；减动效即时退。Diag
+//! 退出拍 260ms ease-out 淡出后卸载；减动效即时退。节奏改
+//! 判（opt_web_splash_pacing，2026-12-02）：呼吸与驻留门
+//! 自**背板首帧**起算——背板静态件同参同播呼吸（gen-index
+//! 静态 CSS），片段后锚点脚本记 __mnSplashT0；本页挂载时
+//! 按已过时长位移自身动画延迟、相位接续背板，驻留不再叠
+//! 加挂载耗时（此前背板期静止 + 挂载后从零重跑 1500ms、
+//! 用户实报「图标看着没动效」与节奏拖沓同源于此）。Diag
 //! SPLASH 相位行由本页直接记（show/data/timeline/exit/end，
 //! 与外壳时代 drain 折叠的行式同格），并带 theme 面状态：
 //! 开屏期 theme-color meta 缺席（absent，根单色由画布
@@ -173,6 +179,10 @@ pub fn SplashPage(
 ) -> Element {
     let mut data_at = use_signal(|| Option::<f64>::None);
     let mut timeline_at = use_signal(|| Option::<f64>::None);
+    // 背板首帧锚（performance.now 同钟）：挂载时自
+    // __mnSplashT0 回算（anchor = now − elapsed），供
+    // exit 拍 pace 节奏记账（dwell/purewait/lag）。
+    let mut anchor_at = use_signal(|| Option::<f64>::None);
     let mut exited = use_signal(|| false);
     let mut fading = use_signal(|| false);
     let mut skipped = use_signal(|| false);
@@ -211,24 +221,54 @@ pub fn SplashPage(
             diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
             return;
         }
+        // 锚点对齐（opt_web_splash_pacing）：eval 创建即同步
+        // 执行——按背板已过时长位移本页呼吸的 animation-
+        // delay（500 − elapsed，可为负），相位与背板动画接
+        // 续、驻留门自背板首帧起算。锚缺失（旧缓存 index）
+        // → elapsed=0、不位移、回落挂载起算（改前行为）。
+        let mut anchor_eval = document::eval(
+            r##"var t0 = (typeof window.__mnSplashT0 === 'number') ? window.__mnSplashT0 : -1;
+                var elapsed = t0 >= 0 ? Math.max(0, performance.now() - t0) : 0;
+                if (elapsed > 0) {
+                  var d = (500 - elapsed) + 'ms';
+                  document.querySelectorAll('.mn-splash-breath-logo, .mn-splash-breath-tag').forEach(function (el) { el.style.animationDelay = d; });
+                }
+                dioxus.send(elapsed);"##,
+        );
         spawn(async move {
-            // 时间线主通道 = 呼吸动画 animationend；镜像兜底 =
-            // getTiming 名义终点 +60ms（与外壳时代同构：动画被
-            // 掐断/未起时镜像保证退出门不永挂）。
+            let elapsed = anchor_eval.recv::<f64>().await.unwrap_or(0.0);
+            anchor_at.set(Some(perf_now() - elapsed));
+            if elapsed >= 1500.0 {
+                // 呼吸整拍（500 静止 + 1000 progress）已在背
+                // 板期走完：驻留门即刻满足、不再重播。
+                let t = perf_now();
+                timeline_at.set(Some(t));
+                diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
+                return;
+            }
+            // 时间线主通道 = 呼吸动画 animationend（位移后在
+            // 锚 +1500 拍响）；镜像兜底 = getTiming 名义终点
+            // +60ms（与外壳时代同构：动画被掐断/未起时镜像
+            // 保证退出门不永挂）；动画已 finished（位移过冲
+            // /后台节流）→ 快路即刻回送。
             let mut eval = document::eval(
                 r##"const el = document.querySelector('.mn-splash-breath-logo');
                     if (!el) { dioxus.send(performance.now()); } else {
                       let sent = false;
                       const send = () => { if (!sent) { sent = true; dioxus.send(performance.now()); } };
-                      el.addEventListener('animationend', send);
-                      let endMs = 1500;
-                      const anims = el.getAnimations ? el.getAnimations() : [];
-                      if (anims && anims[0] && anims[0].effect && anims[0].effect.getTiming) {
-                        const tm = anims[0].effect.getTiming();
-                        endMs = (tm.delay || 0) + (tm.duration || 0);
+                      const anims0 = el.getAnimations ? el.getAnimations() : [];
+                      if (anims0 && anims0[0] && anims0[0].playState === 'finished') { send(); }
+                      else {
+                        el.addEventListener('animationend', send);
+                        let endMs = 1500;
+                        const anims = el.getAnimations ? el.getAnimations() : [];
+                        if (anims && anims[0] && anims[0].effect && anims[0].effect.getTiming) {
+                          const tm = anims[0].effect.getTiming();
+                          endMs = (tm.delay || 0) + (tm.duration || 0);
+                        }
+                        const t0 = performance.now();
+                        setTimeout(send, Math.max(0, endMs - (performance.now() - t0)) + 60);
                       }
-                      const t0 = performance.now();
-                      setTimeout(send, Math.max(0, endMs - (performance.now() - t0)) + 60);
                     }"##,
             );
             if let Ok(t) = eval.recv::<f64>().await {
@@ -265,6 +305,26 @@ pub fn SplashPage(
                         tv as i64
                     ),
                 );
+                // 节奏记账（opt_web_splash_pacing）：dwell =
+                // 退出 − 背板锚（品牌总驻留）；purewait = 就
+                // 绪后被驻留门压住的时长（timeline 晚于 data
+                // 的部分，data 更晚则 0——此时退出由就绪门
+                // 定）；lag = 双门齐备 → 退出拍的调度滞后。
+                // 锚缺失（救援/减动效/旧缓存）不记本行。
+                if let Some(a) = *anchor_at.read() {
+                    let now = perf_now();
+                    diag::log(
+                        "SPLASH",
+                        &format!(
+                            "phase pace t={} anchor={} dwell={} purewait={} lag={}",
+                            now as i64,
+                            a as i64,
+                            (now - a) as i64,
+                            (tv - dv).max(0.0) as i64,
+                            (now - dv.max(tv)) as i64
+                        ),
+                    );
+                }
                 on_exit_start.call(());
                 fading.set(true);
                 let fade = if *skipped.read() || reduced_motion() {

@@ -117,6 +117,11 @@ fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> Strin
         "<div id=\"mn-splash-static\">{}</div>",
         build_fragment(light, dark)
     );
+    // 节奏锚点（opt_web_splash_pacing）：片段后同步记
+    // 背板首帧时刻，应用读此锚对齐呼吸相位/驻留门。
+    s += "<script>";
+    s += shell_js::SPLASH_ANCHOR_JS;
+    s += "</script>";
     s += "<script>";
     s += shell_js::MIGRATION_JS;
     s += "</script>";
@@ -238,6 +243,14 @@ fn main() {
             }
             if !index.contains("id=\"mn-splash-static\"") {
                 println!("✗ index 缺静态开屏片段（#mn-splash-static 背板首帧承载）");
+                ok = false;
+            }
+            if !index.contains("window.__mnSplashT0 = performance.now();") {
+                println!("✗ index 缺节奏锚点脚本（__mnSplashT0：驻留/呼吸自背板首帧起算的单点）");
+                ok = false;
+            }
+            if !index.contains("#mn-splash-static .mn-splash-breath-logo { animation: mnSplashBreathLogo 1000ms linear 500ms both; }") {
+                println!("✗ 静态开屏 CSS 缺背板呼吸规则（背板须与应用件同参同播、相位由锚点接续）");
                 ok = false;
             }
             if ok {

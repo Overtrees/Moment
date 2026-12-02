@@ -18,7 +18,11 @@
    splash.rs 内移植（applyFgMode 同义，几何源 = art 盒实
    测）。静态背板（index #mn-splash-static）为同一 SVG 的
    生成器同源片段、几何同值复刻（外壳样式段），应用挂载
-   同拍摘除。 */
+   同拍摘除。节奏（opt_web_splash_pacing）：背板同参同
+   播呼吸（外壳样式段同值复刻）、驻留自背板首帧锚点
+   （__mnSplashT0）起算、本页挂载按已过时长位移动画延
+   迟接续相位；淡出期 pointer-events:none（首页同拍已
+   挂载、淡出不挡交互）。 */
   #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
   #mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
   .mn-splash-logo-d { display: none; }
@@ -34,4 +38,4 @@
     .mn-splash-logo-d { display: block; }
     .mn-splash-tagline { fill: #F5F5F7; }
   }
-  #mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; }
+  #mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }

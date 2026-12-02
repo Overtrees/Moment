@@ -3476,6 +3476,11 @@ for token in (
     '<div id="main"></div>',
     '<div id="mn-splash-static">',
     '#mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }',
+    # 背板呼吸 + 节奏锚点（opt_web_splash_pacing）：背板
+    # 与应用件同参同播（静态 CSS 同值复刻）、锚点脚本在位。
+    '#mn-splash-static .mn-splash-breath-logo { animation: mnSplashBreathLogo 1000ms linear 500ms both; }',
+    '#mn-splash-static .mn-splash-breath-tag { animation: mnSplashBreathTag 1000ms linear 500ms both; }',
+    'window.__mnSplashT0 = performance.now();',
     'body { background-color: #1462C4; }',
     'body { background-color: #131315; }',
 ):
@@ -3486,7 +3491,12 @@ for token in (
 # 件，应用件 id="mn-splash" 不得静态出现在 index）
 if 'name="theme-color"' in html:
     bad("index.html 不得含静态 theme-color meta（开屏期缺席、claim 由应用创建）")
-for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome', 'mnSplashBreath',
+# 注（opt_web_splash_pacing 改判）：'mnSplashBreath' 自
+# 本负锁移除——呼吸关键帧名现为背板静态 CSS 的合法呈现
+# 规则（与应用件同参同播、由 ② 正锁逐值守），不再是管
+# 理器残留签名；JS 管理器面（__mnChrome/pending 暂存/
+# MN-SPLASH-GEN 生成标记）仍在本负锁。
+for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome',
               'data-mn-chrome', 'moment_splash_pending_v1'):
     if token in html:
         bad(f"外壳开屏管理器残留: {token}")
@@ -3523,6 +3533,12 @@ for token in (
     '"phase data t={}"',
     '"phase timeline t={}"',
     '"phase exit t={} data={} timeline={} theme=absent"',
+    # 节奏锚点与记账（opt_web_splash_pacing）：挂载读锚、
+    # 位移动画延迟接续相位、exit 拍 pace 行（dwell 自锚
+    # 起算/purewait/lag）。
+    '"phase pace t={} anchor={} dwell={} purewait={} lag={}"',
+    "__mnSplashT0",
+    "animationDelay",
     '"phase end t={} theme={}"',
     '"phase skip t={} r=rescue"',
     "animationend",
@@ -3558,7 +3574,7 @@ for token in (
     "mnSplashBreathTag 1000ms linear 500ms both",
     "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
     "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "#mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; }",
+    "#mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }",
 ):
     if token not in splash_css:
         bad(f"styles/splash.css 规格常量缺失: {token[:60]}")

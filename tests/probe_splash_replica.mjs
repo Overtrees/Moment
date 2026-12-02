@@ -187,8 +187,8 @@ async function splashPhases(page) {
   });
   const out = [];
   for (const ln of lines) {
-    const m = ln.match(/SPLASH phase (\w+) t=(\d+)(?: data=(\d+) timeline=(\d+))?(?: theme=(\w+))?(?: r=(\w+))?/);
-    if (m) out.push({ kind: m[1], t: +m[2], d: m[3] ? +m[3] : null, tl: m[4] ? +m[4] : null, theme: m[5] || null, r: m[6] || null });
+    const m = ln.match(/SPLASH phase (\w+) t=(\d+)(?: data=(\d+) timeline=(\d+))?(?: theme=(\w+))?(?: r=(\w+))?(?: anchor=(\d+) dwell=(\d+) purewait=(\d+) lag=(\d+))?/);
+    if (m) out.push({ kind: m[1], t: +m[2], d: m[3] ? +m[3] : null, tl: m[4] ? +m[4] : null, theme: m[5] || null, r: m[6] || null, anchor: m[7] ? +m[7] : null, dwell: m[8] ? +m[8] : null, purewait: m[9] ? +m[9] : null, lag: m[10] ? +m[10] : null });
   }
   return out;
 }
@@ -224,11 +224,16 @@ async function waitPhases(page, pred, timeout = 5000) {
   const gotC = img.px(Math.round(rects.logo.cx * DSF), Math.round(rects.logo.cy * DSF));
   ok('S2 logo 中心色', close3(gotC, expC, 3), `画布 (${lcx.toFixed(1)},${lcy.toFixed(1)}) 期望 ${expC} 实测 ${gotC}`);
   const tb = rects.tag;
-  let fill = null;
-  for (let y = Math.max(0, Math.floor(tb.y * DSF)); y < Math.min(852 * DSF, (tb.y + tb.h) * DSF) && !fill; y += 1)
+  // 取 rect 内最白像素作填充色（opt_web_splash_pacing
+  // 量法改判：标语采样时可能正值呼吸上升中段，逐行首
+  // 个 >245 像素会命中抗锯齿边缘；最白像素 = 字形实
+  // 心填充，与相位无关）。
+  let fill = null, fillScore = -1;
+  for (let y = Math.max(0, Math.floor(tb.y * DSF)); y < Math.min(852 * DSF, (tb.y + tb.h) * DSF); y += 1)
     for (let x = Math.max(0, Math.floor(tb.x * DSF)); x < Math.min(393 * DSF, (tb.x + tb.w) * DSF); x += 1) {
       const p = img.px(x, y);
-      if (p[0] > 245 && p[1] > 245 && p[2] > 245) { fill = p; break; }
+      const s = Math.min(p[0], p[1], p[2]);
+      if (s > fillScore) { fillScore = s; fill = p; }
     }
   ok('S3 标语填充 ≈ #FFFFFF', !!fill && close3(fill, [255, 255, 255], 4), `实测 ${fill}`);
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -243,18 +248,27 @@ async function waitPhases(page, pred, timeout = 5000) {
   await closeApp(app);
 }
 
-// ── S4 呼吸峰值 ────────────────────────────────────
+// ── S4 呼吸峰值（opt_web_splash_pacing 改判：呼吸自
+// 背板首帧起播、挂载接续相位——采样自导航起跨背板→应
+// 用两相位，哪件在场量哪件；基线 = 起始静止段） ──────
 {
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000 });
   const { page } = app;
-  ok('S4 开屏页挂载', await waitSplash(page));
+  const fgAny = () => page.evaluate(() => {
+    const visUse = [...document.querySelectorAll('.mn-splash-logo-l, .mn-splash-logo-d')].find((e) => getComputedStyle(e).display !== 'none');
+    const tag = document.querySelector('.mn-splash-tagline');
+    if (!visUse || !tag) return null;
+    const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }; };
+    return { logo: r(visUse), tag: r(tag) };
+  }).catch(() => null);
   const samples = [];
   const start = Date.now();
-  while (Date.now() - start < 1500) {
-    const r = await fgRects(page);
-    samples.push({ t: Date.now() - start, lw: r.logo.w, ty: r.tag.y });
+  while (Date.now() - start < 2100) {
+    const r = await fgAny();
+    if (r && r.logo.w) samples.push({ t: Date.now() - start, lw: r.logo.w, ty: r.tag.y });
     await page.waitForTimeout(40);
   }
+  ok('S4 采样到开屏 fg（背板→应用接续全程）', samples.length > 10, `${samples.length} 帧`);
   const base = samples.filter((s) => s.t < 420);
   const bw = base.reduce((a, s) => a + s.lw, 0) / base.length;
   const by = base.reduce((a, s) => a + s.ty, 0) / base.length;
@@ -276,13 +290,14 @@ async function waitPhases(page, pred, timeout = 5000) {
   ok('S5 退出后卸载（≤6s）', await waitGone(page, 6000));
   const evs = await waitPhases(page, (e) => e.some((x) => x.kind === 'end'));
   const kinds = evs.map((e) => e.kind).join(',');
-  ok('S5 相位序 show,data,timeline,exit,takeover,end', kinds === 'show,data,timeline,exit,takeover,end', kinds);
+  ok('S5 相位序 show,data,timeline,exit,pace,takeover,end', kinds === 'show,data,timeline,exit,pace,takeover,end', kinds);
   const show = evs.find((e) => e.kind === 'show');
   const exitEv = evs.find((e) => e.kind === 'exit');
+  const paceEv = evs.find((e) => e.kind === 'pace');
   const endEv = evs.find((e) => e.kind === 'end');
-  ok('S5 exit 对账：timeline − show ≈ 1500 ±250（动效结束点）且 data ≤ timeline',
-    !!exitEv && !!show && Math.abs((exitEv.tl - show.t) - 1500) <= 250 && exitEv.d <= exitEv.tl + 100,
-    JSON.stringify(exitEv));
+  ok('S5 exit 对账：dwell（exit − 背板锚）≈ 1500 ±250（驻留自背板首帧起算、整拍呼吸走完）且 data ≤ timeline',
+    !!exitEv && !!paceEv && Math.abs(paceEv.dwell - 1500) <= 250 && exitEv.d <= exitEv.tl + 100,
+    JSON.stringify(paceEv));
   ok('S5 相位 theme：show/exit = absent、end = claimed',
     !!show && show.theme === 'absent' && !!exitEv && exitEv.theme === 'absent' && !!endEv && endEv.theme === 'claimed',
     JSON.stringify(evs.map((e) => e.kind + ':' + e.theme)));
@@ -443,6 +458,15 @@ for (const [name, vw, vh] of MATRIX) {
   const { page } = app;
   if (!(await waitSplash(page))) { ok(`S9 ${name} 开屏挂载`, false); await closeApp(app); continue; }
   await page.waitForTimeout(300);
+  // 量测前提（opt_web_splash_pacing）：呼吸自背板锚起
+  // 播、采样点已在呼吸中段（scale 至 1.035）——几何量
+  // 测须先把呼吸动画冻结回 0% 静止帧再量（量法前提 =
+  // 静止几何；中段采样会把 scale 误读为尺寸误差）。
+  await page.evaluate(() => {
+    document.querySelectorAll('.mn-splash-breath-logo, .mn-splash-breath-tag').forEach((el) => {
+      (el.getAnimations ? el.getAnimations() : []).forEach((a) => { a.pause(); a.currentTime = 0; });
+    });
+  });
   const r = await fgRects(page);
   const exp = expectedFg(vw, vh);
   const dCx = Math.abs(r.logo.cx / vw - exp.logoCx), dCy = Math.abs(r.logo.cy / vh - exp.logoCy);
