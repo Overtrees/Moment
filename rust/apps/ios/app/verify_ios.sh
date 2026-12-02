@@ -181,6 +181,10 @@ MDVIEWSALL=$(mktemp /tmp/moment_mdviews_family.XXXXXX)
 cat MomentMdViews.swift MomentMdBlockViews.swift > "$MDVIEWSALL"
 IMGVALL=$(mktemp /tmp/moment_imageviews_family.XXXXXX)
 cat MomentImageViews.swift MomentMemoBackground.swift > "$IMGVALL"
+# 转场族合读面（尾批 F 道：三件 核心/SeatNav/TransitionHost，
+# 旧单文件声明序；$TRANS 局部变量改指本面）。
+TRANSALL=$(mktemp /tmp/moment_transition_family.XXXXXX)
+cat MomentEditorTransition.swift MomentEditorSeatNav.swift MomentEditorTransitionHost.swift > "$TRANSALL"
 # SVG 光栅化批新文件（[42] 取段来源）：解码漏斗
 # SVG 内容嗅探 + 离屏 WKWebView 光栅化。
 SVGR=MomentSvgRaster.swift
@@ -3550,7 +3554,9 @@ else
 fi
 
 echo "[17] 编辑器呈现重构（0.9.50，定案 fix_transition_refactor.md）"
-TRANS=MomentEditorTransition.swift
+# TRANS 取材改判（尾批 F 道）：转场族拆三件后 $TRANS 改指族合
+# 读面 $TRANSALL（核心/SeatNav/TransitionHost），全组共用。
+TRANS=$TRANSALL
 # T17-1 宿主文件 + 构建集成：文件在位、build 脚本
 # 含其编译遍（transition.o）与链接项。
 if [ -f "$TRANS" ] && has 'MomentEditorTransition.swift' "$SH" \
@@ -16572,11 +16578,11 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
 if [ "$(grep -c 'MomentLang.swift' "$SH")" = 159 ] \
-   && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
+   && [ "$(grep -c '"$OUT/lang.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
 else
-  bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c 'lang\.o' "$SH")）"
+  bad "GS103-2 构建接线漂移（Lang=$(grep -c 'MomentLang.swift' "$SH") o=$(grep -c '"$OUT/lang.o"' "$SH")）"
 fi
 
 echo "[104] 上帝文件拆分 B6（refactor_godfile_split：媒体解码族 MediaDecode + AnimImageView + ImageLoader + imgToneHex 整段迁 MomentMediaDecode.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
@@ -16739,11 +16745,11 @@ fi
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
 if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 159 ] \
-   && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
+   && [ "$(grep -c '"$OUT/blockviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
 else
-  bad "GS107-2 构建接线漂移（BVIEWS=$(grep -c 'MomentBlockViews.swift' "$SH") o=$(grep -c 'blockviews\.o' "$SH")）"
+  bad "GS107-2 构建接线漂移（BVIEWS=$(grep -c 'MomentBlockViews.swift' "$SH") o=$(grep -c '"$OUT/blockviews.o"' "$SH")）"
 fi
 
 echo "[108] 上帝文件拆分 B10（refactor_godfile_split：段 6 编辑器文本族整段迁 MomentEditorText.swift，纯搬移零行为变更；总图见 docs/reports/plan_godfile_split.md）"
