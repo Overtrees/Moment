@@ -32,6 +32,15 @@
 #     release 报告同笔落，否则中间笔 CI 必红（0.9.59/
 #     0.9.61/0.9.62 三版 bump 笔全红实证，根因与处置见
 #     docs/reports/fix_ci_rustweb.md）。
+#  D5 文档结构（硬，2026-12-02 文档结构规范批增，规范
+#     正文见 DEVELOPMENT.md 第七章）：现行层清单内文档
+#     首个 H2 之前须有元信息块（状态【…】+ 适用端【…】）；
+#     现行层（DEVELOPMENT 第六章条目 H4 锁内保留除外）
+#     不得有 H4 以下标题；现行层中状态为现行的长文
+#     （>200 行）须含「本文目录」（DOCS/CHANGELOG 按
+#     自身形态豁免，证据层按规范 7.5 只标状态不套骨架）；
+#     docs/reports 与 docs/archive 每份文档头 6 行内须
+#     有证据/归档状态标注行。
 # 不可机械判定面（如「文档不得逐字引用用户原话」属
 # 语义判定）不造假门禁，清单见报告。
 set -u
@@ -244,6 +253,76 @@ else:
     print(f"✓ release 一致性：现行 "
           f"{'.'.join(map(str, cur))} 有 release 报告、"
           f"{len(rel_files)} 份命名合规、无未来版本报告")
+
+# --- D5) 文档结构（硬，规范见 DEVELOPMENT.md 第七章） ---
+CUR_LAYER = [
+    "ARCHITECTURE.md", "CHANGELOG.md", "CONTEXT.md",
+    "DESIGN.md", "DEVELOPMENT.md", "PLATFORM.md",
+    "PUSH.md", "README.md", "README.en.md", "TESTING.md",
+    "docs/DOCS.md", "docs/WORKFLOW.md",
+    "docs/user/guide.md", "docs/user/data-safety.md",
+    "docs/user/troubleshooting.md",
+    "docs/retrospect-2026-11-21-27.md",
+    "docs/retrospect-2026-11-25-12-02.md",
+    "rust/apps/storage-worker/PHASE2_REPORT.md",
+    "rust/apps/storage-worker/PHASE3_DESIGN.md",
+    "rust/apps/storage-worker/PHASE3_REPORT.md",
+    "rust/apps/storage-worker/DEVICE_GATE_CHECKLIST.md",
+    "rust/apps/ios/spike/SPIKE.md",
+    "rust/apps/sqlite-spike/SPIKE_REPORT.md",
+    "rust/apps/ios/app/icon-src/README.md",
+    "rust/crates/core/tests/fixtures/README.md",
+]
+TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
+H4_EXEMPT = {"DEVELOPMENT.md"}
+struct_bad = []
+n_meta = 0
+for rel in CUR_LAYER:
+    p = ROOT / rel
+    if not p.exists():
+        struct_bad.append(f"{rel}（现行层文件缺失）")
+        continue
+    t = p.read_text(encoding="utf-8")
+    lines = t.splitlines()
+    # 元信息块须在首个 H2 之前（门面 README 的 HTML 头较长，
+    # 不按固定行数窗口判）
+    head = t.split("\n## ", 1)[0]
+    mstat = re.search(r"状态【(现行|证据|归档)】", head)
+    if "文档元信息" in head and mstat \
+            and "适用端【" in head:
+        n_meta += 1
+    else:
+        struct_bad.append(f"{rel}（文档头元信息缺失或不全）")
+    if rel not in H4_EXEMPT and any(
+            l.startswith("####") for l in lines):
+        struct_bad.append(f"{rel}（存在 H4 以下标题，规范上限 H3）")
+    # 目录规则只套现行层中的现行文档；证据层按规范 7.5
+    # 只标状态、不套骨架
+    if len(lines) > 200 and rel not in TOC_EXEMPT \
+            and mstat and mstat.group(1) == "现行" \
+            and "本文目录" not in t:
+        struct_bad.append(f"{rel}（长文 {len(lines)} 行无本文目录）")
+n_evi = n_evi_ok = 0
+for base in ("docs/reports", "docs/archive"):
+    for p in sorted((ROOT / base).rglob("*.md")):
+        n_evi += 1
+        head = "\n".join(
+            p.read_text(encoding="utf-8").splitlines()[:6])
+        if "状态：证据" in head or "状态：归档" in head:
+            n_evi_ok += 1
+        else:
+            struct_bad.append(
+                f"{p.relative_to(ROOT)}（证据/归档状态标注缺失）")
+if struct_bad:
+    for b in struct_bad[:40]:
+        print(f"✗ 文档结构：{b}")
+    if len(struct_bad) > 40:
+        print(f"✗ 文档结构：…另有 {len(struct_bad) - 40} 项")
+    fail = True
+else:
+    print(f"✓ 文档结构：现行层 {n_meta} 份元信息齐全、标题层级"
+          f"合规、长文目录齐全；证据/归档层 {n_evi_ok}/{n_evi} "
+          f"份状态标注齐全")
 
 sys.exit(1 if fail else 0)
 PYEOF
