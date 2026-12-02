@@ -26644,24 +26644,38 @@ thumb_files = sorted(os.path.basename(p)
     if "MediaThumbStore.remove(fid:" in open(p).read())
 launch = open(os.path.join(appdir,
     "MomentLaunch.swift")).read()
+dele = open(os.path.join(appdir,
+    "MomentLibraryDeletion.swift")).read()
+gen = open(os.path.join(appdir,
+    "MomentMediaGeneration.swift")).read()
 # 普查集改判（0.9.98 组版）：[206] 启动清扫
 # （ATTACH sweep）对已回收孤儿 fid 摘派生盘，
 # 属回收面定名点（fid 已无任何备忘引用、非内
 # 容失效旁路）；集扩至三文件、逐文件恰 1，
 # 集外新增调用面仍红。
+# 普查集随迁改判（第二轮拆分）：定删漏斗迁
+# LibraryDeletion 分册、invalidate 本体迁
+# MediaGeneration 分册——集改三新址、逐文件
+# 恰 1 与族合读面恰 1 判据不变。
 chk("channel_thumb_census",
     thumb_files == ["MomentLaunch.swift",
-                    "MomentLibrary.swift",
-                    "MomentMediaDecode.swift"]
+                    "MomentLibraryDeletion.swift",
+                    "MomentMediaGeneration.swift"]
     and lib.count("MediaThumbStore.remove(fid:") == 1
     and md.count("MediaThumbStore.remove(fid:") == 1
-    and launch.count("MediaThumbStore.remove(fid:") == 1,
+    and launch.count("MediaThumbStore.remove(fid:") == 1
+    and dele.count("MediaThumbStore.remove(fid:") == 1
+    and gen.count("MediaThumbStore.remove(fid:") == 1,
     ",".join(thumb_files))
 bgv_files = sorted(os.path.basename(p)
     for p in glob.glob(os.path.join(appdir, "*.swift"))
     if "removeBgVisual(for:" in open(p).read())
+# 普查集随迁改判（第二轮拆分 B 道）：remove-
+# BgVisual 调用点随 invalidate 迁 Generation
+# 分册（定义在 Bg 分册、声明形不入普查字面），
+# 集改 Generation 单文件、族面恰 1 不变。
 chk("channel_bgvisual_census",
-    bgv_files == ["MomentMediaDecode.swift"]
+    bgv_files == ["MomentMediaGeneration.swift"]
     and md.count("removeBgVisual(for:") == 1,
     ",".join(bgv_files))
 # INV-2 失效桶完备：invalidate 段内全桶/双 pin 键/
