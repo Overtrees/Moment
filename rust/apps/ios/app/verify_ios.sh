@@ -123,11 +123,14 @@ cat MomentHomeDerive.swift MomentHomeAvatar.swift MomentHomeScroll.swift MomentH
 # SETVIEWS 变量保留指核心文件，仅存定义与沿革注释）。
 SETALL=$(mktemp /tmp/moment_settings_family.XXXXXX)
 cat MomentSettings.swift MomentSettingsBackup.swift MomentSettingsWeather.swift MomentSettingsGestures.swift MomentSettingsLanguage.swift > "$SETALL"
-# 媒体解码族合读面（第二轮拆分·媒体+桥工具道：八件，拼接序 = 旧
-# 单文件声明序 核心/驻留/背景派生/失效世代/预热/头像/派生盘/加载
-# 承载；原以 MDEC 直读单文件的断言面统一改读本面）。
+# 媒体解码族合读面（第二轮拆分·媒体+桥工具道：八件；原以 MDEC
+# 直读单文件的断言面统一改读本面）。拼接序按段锚约束定：各分册
+# 自旧单文件多区切出（核心本体亦含尾区段），整文件旧序不可由整
+# 册拼接复现，故按跨册段锚对定序——Prefetch 先于核心（diskImage
+# 段尾锚「场景专用整表逐出」在核心）、ThumbStore 先于
+# ImageLoader（thumb 段尾锚）；余段锚皆册内成立、计数类与序无关。
 MDECALL=$(mktemp /tmp/moment_mediadecode_family.XXXXXX)
-cat MomentMediaDecode.swift MomentMediaPin.swift MomentMediaBg.swift MomentMediaGeneration.swift MomentMediaPrefetch.swift MomentMediaAvatar.swift MomentMediaThumbStore.swift MomentImageLoader.swift > "$MDECALL"
+cat MomentMediaPin.swift MomentMediaBg.swift MomentMediaGeneration.swift MomentMediaPrefetch.swift MomentMediaDecode.swift MomentMediaAvatar.swift MomentMediaThumbStore.swift MomentImageLoader.swift > "$MDECALL"
 # 桥工具族合读面（同道：六件，拼接序 = 旧单文件声明序 分发器/
 # 只读/写底座/在席编辑/写工具/设置工具；原以 BTOOLS 直读单文件
 # 的断言面统一改读本面）。
@@ -17821,9 +17824,9 @@ import sys
 # ImageLoader/prefetch 等段随拆分迁出核心文件，取材面
 # 改族合读（与 MDECALL 同序拼接），段锚与判据不变。
 mdec = "".join(open(f, encoding="utf-8").read() for f in (
-    "MomentMediaDecode.swift", "MomentMediaPin.swift",
-    "MomentMediaBg.swift", "MomentMediaGeneration.swift",
-    "MomentMediaPrefetch.swift", "MomentMediaAvatar.swift",
+    "MomentMediaPin.swift", "MomentMediaBg.swift",
+    "MomentMediaGeneration.swift", "MomentMediaPrefetch.swift",
+    "MomentMediaDecode.swift", "MomentMediaAvatar.swift",
     "MomentMediaThumbStore.swift", "MomentImageLoader.swift"))
 uit = open("MomentBridgeUITestCover.swift",
            encoding="utf-8").read()
