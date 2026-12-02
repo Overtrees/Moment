@@ -23998,15 +23998,29 @@ chk("loader_pin_wait",
     and md.count("pinWait(") == 2,
     "pending=%d wait=%d" % (md.count("pinPending("),
                             md.count("pinWait(")))
-pf = md.find("static func prefetch(")
 # 收口字面改判（feat_media_scheduling
 # [205]）：pinSettle 随驻留键泛化改源键
 # 形，两 prefetch（fid 形/源键形）各一
 # 收口——判据由「fid 形字面恰一」改「源
 # 键形收口恰二」，收口单点性不降。
+# 取段改判（上帝文件第二轮拆分 B 道）：
+# 两 prefetch 迁 MomentMediaPrefetch 分册、
+# evictAllDecoded 留核心，MDECALL 合读面序
+# 下旧 [pf, ev) 段反转为空——判据改两
+# prefetch 函数段各恰一收口（函数段 = 自
+# 身定义起至下一同级 static func 止），
+# 「两 prefetch 各一收口」单点性不变。
+def pf_seg(start):
+    if start < 0:
+        return ""
+    nxt = md.find("\n    static func ", start + 10)
+    return md[start:nxt if nxt > start else len(md)]
+pf1 = md.find("static func prefetch(fileIds:")
+pf2 = md.find("static func prefetch(sources:")
 chk("prefetch_settle",
-    pf >= 0 and ev > pf and md[pf:ev].count(
-        "pinSettle(sources:") == 2)
+    pf1 >= 0 and pf2 >= 0
+    and pf_seg(pf1).count("pinSettle(sources:") == 1
+    and pf_seg(pf2).count("pinSettle(sources:") == 1)
 chk("present_lines",
     md.count('"IMG present ') == 2,
     "count=%d" % md.count('"IMG present '))
@@ -24053,7 +24067,7 @@ fi
 # 派生 card 在缓存未命中段）——摘任一桶即红。
 if grep -q '"sbEval"' MomentStatusBarEngine.swift \
    && grep -q '"sbSample"' MomentStatusBarPixel.swift \
-   && grep -q '"imgMain"' MomentMediaDecode.swift \
+   && grep -q '"imgMain"' "$MDECALL" \
    && grep -q 'measure("publish")' "$HOMEALL" \
    && [ "$(grep -c 'measure("rows")' "$HOMEALL")" = 2 ] \
    && grep -q 'measure("card")' "$HPERF"; then
@@ -24408,8 +24422,11 @@ for fname, text in texts.items():
         surf_keys.setdefault(sid, set()).update(keys)
 
 # ── 探针普查 ──
+# 取材改判（上帝文件第二轮拆分 D 道）：UITestProbes
+# 迁 MomentBridgeUITestProbes.swift，普查取材随迁
+# （判据不变：ids 字面全集与清单双向恰一）。
 probe_ids = []
-bt = texts.get("MomentBridgeUITestImage.swift", "")
+bt = texts.get("MomentBridgeUITestProbes.swift", "")
 pm = re.search(r"enum UITestProbes\b", bt)
 if pm:
     im = re.search(r"static let ids\s*=\s*\[", bt[pm.start():])
