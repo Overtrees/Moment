@@ -37,4 +37,12 @@
 - 拆分图：5120 行 → 8 件——核心 1164（存储状态/卡编辑状态机/init）+ Md 292 / History 545 / Blocks 895 / Nav 559 / Slash 915 / Cards 646 / DragExport 160（extension 分册）；合计 5176 = 原 + 56 结构行。只移证明：多重集差异恰 20 处访问级放宽（private→internal，逐处登记）；8 件真编译零 error（协调者合并树复跑同绿）。
 - 协调者收口：build 接线 7 件（93 遍 + 7 primary + 链接行）；verify——计数锁 86→93、新设 EMODELALL 族合读面并回指 198 处 $EMODEL 取材、SZ216 销 EditorModel 豁免（余 4 件）；DiagCoverage editor 模块认领补 7 件（DC181 复跑 OK）；tree-sync 名单补 7 件。按名登记面（SlashCmds 种子键登记、xsel 声明登记）锚核心文件不变、口径未动。
 
-（余四道收口逐件续记于下。）
+### 编辑器视图道（已收口，接管线收口笔）
+
+- 拆分图：4493 行 → 4 件——主视图 1721 + BlockRow 1117（块行族）/ Header 945（页眉）/ Menus 740（浮层 extension）；访问级放宽 13 处（道提交 c8263cc6 登记）。
+- 前协调线遗留定性：build 接线半成品——3 新件已登记全部遍次列表与专属 primary 遍、链接行，但三遍内自家 primary 在列表行重复登记（swift-frontend duplicate input，真类型检实证判红）；接管线定点修复（各遍内列表行摘自家件、primary 恰一），全文件在 build 内出现计数恒 96。
+- 协调者收口：build 接线 3 件（96 遍 + 3 primary + 链接行）；verify——计数锁 41 处 + TS95-7 python 计数 93→96、新设 EVIEWALL 族合读面（拼接序改旧单文件声明序：BlockRow/View/Header/Menus，跨段取段锚按旧序成立）并回指 249 处 $EVIEW 取材、SZ216 销 EditorView 豁免（余 3 件）；DiagCoverage editor 模块认领补 3 件；tree-sync 名单（push_small.py）补 3 件。
+- 全量 verify 红账定点修复 18 条（tree 全量三轮实跑）：J14-6/J20-13/EB63-9（slashLayer、blockMenuLayer 访问级放宽锚改判）、F29-1（HDR29 改指 Header 文件内取段）、DT36-1（字面普查文件随 capsuleHeight 迁 Header 改指）、DT36-6（HDR36 改 Header+View 拼接取段）、SF116-3（slashHlText 出口改读 Menus、capsuleHeight 段改读 Header）、TM85（EVIEWALL 拼接序修复后段界复原）、EB63-4（linkTokenLen 放宽锚改判，EditorModel 道遗留）、UR155-2/UR155-4/RC158-3/RC158-4（字面文件名取材改指 $EMODELALL，EditorModel 道遗留）、RC158-3（deriveAfterSel 放宽锚改判）、BG164-5（setBgImage 具名集随两道拆分改判 {ScenariosSnapshot/Model/ModelHistory/EditorView} + 文件集排序钉 LC_ALL=C 防 locale 漂移）、GS96-2（export.o 计数面收紧为 "$OUT/export.o"，drag_export.o 不再误计）。
+- 验证账：合并树类型检 EditorView 族 4/4 遍 rc=0（tree，build 同款参数）；tree 全量 verify 973 ✓、红仅产物基线 6 条（本检出无构建产物：ipa/Assets.car/开屏 json×2/语言包/SG49-4 样本，待下一组版新构建自解，与本批无关）。
+
+（余三道收口逐件续记于下。）
