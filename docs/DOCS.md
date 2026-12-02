@@ -117,6 +117,7 @@
 - `fix_diaglog_header_spacing.md` — 日志视窗页页头图标钮 + 黑卡间距同源（用户 2026-11-28 实报）
 - `fix_docs_user_pages_en_20261202.md` — 文档审计 U3/U5 落地：用户向三小页（docs/user/）+ 英文 README 新建、事实对账与入口挂载账
 - `fix_docs_naming_unify_20261202.md` — 文档审计 D8 落地：根目录三份中文名文档改英文名（DEVELOPMENT / ARCHITECTURE / DESIGN）、113 处引用改指与保留史述清单
+- `fix_docs_structure_20261202.md` — 全仓文档结构梳理：DEVELOPMENT 第七章立结构规范 + verify D5、现行层 25 份补元信息头、证据/归档层 445 份只标状态、冷启动复测 11 对 1 半对
 - `fix_readme_overhaul_20261202.md` — README 整体重构：用户向/开发者向分层、过期声称清净、Web/iOS 平台区分逐项标注、旧截图撤下待重拍
 - `fix_readme_screenshots_20261202.md` — README 截图收尾（U1）：五面逐份完整性判定、编辑/设置/备份三面同名换新、首页与音乐卡两面不达标待全页长截图补拍的方案
 - `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）
