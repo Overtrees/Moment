@@ -4,6 +4,28 @@
 
 pub const BODY_RULE: &str = r#"  body { margin: 0; font-family: -apple-system, "PingFang SC", sans-serif; }"#;
 
+/// 静态开屏（背板首帧）样式：#mn-splash-static 承载与应
+/// 用开屏页同一件 SVG（生成器同源片段），几何与深浅显
+/// 示规则与应用 styles/splash.css 同值复刻（§51/§53 锁
+/// 对账）。定尺寸锚点 = 视口而非 body 盒：position:
+/// fixed; inset:0（index 已声明 viewport-fit=cover，
+/// 锚最大视口），art 在盒内 inset:0 满铺——不依赖
+/// html/body 高度链。静态帧无呼吸动效（应用挂载后由
+/// 应用件接管时序）。应用挂载同拍 SplashPage 摘除本
+/// 节点（splash.rs 挂载 effect），故本样式只在 WASM
+/// 未到窗口内生效。
+pub const STATIC_SPLASH_CSS: &str = r#"  /* 静态开屏（背板首帧，应用挂载即摘除） */
+  #mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
+  #mn-splash-static .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
+  #mn-splash-static .mn-splash-field-d, #mn-splash-static .mn-splash-logo-d { display: none; }
+  #mn-splash-static .mn-splash-tagline { fill: #FFFFFF; }
+  @media (prefers-color-scheme: dark) {
+    #mn-splash-static .mn-splash-field-l, #mn-splash-static .mn-splash-logo-l { display: none; }
+    #mn-splash-static .mn-splash-field-d, #mn-splash-static .mn-splash-logo-d { display: block; }
+    #mn-splash-static .mn-splash-tagline { fill: #F5F5F7; }
+  }
+"#;
+
 pub const SHELL_CSS: &str = r#"  /* 新版本提示条（外壳脚本独立渲染，与 Dioxus 应用解耦：
      应用 JS 上下文异常时仍能工作）。样式向应用 toast
      （.backup-toast）收敛（2026-11-24 用户指示）：外壳

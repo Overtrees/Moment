@@ -1946,13 +1946,14 @@ fn App() -> Element {
     let mut root_bg_last = use_signal(|| Option::<String>::None);
     use_effect(move || {
         let _ = scheme_tick.read();
-        // 开屏页在场（phase 0）：根背景 = 渐变形态（只认开
-        // 屏相位、与页面状态无关）——背景自外壳背板到本页
-        // 只过 splash::apply_root_gradient 一只手且同值；进首页
-        // （phase ≥1）同拍落回下方单值色派生，交接拍记
-        // takeover（渐变 → 单值色的唯一翻转点）。
+        // 开屏页在场（phase 0）：根层清零形态（只认开屏
+        // 相位、与页面状态无关）——开屏场归 SVG 单件、
+        // 根上零背景层只过 splash::apply_root_splash 一
+        // 只手；进首页（phase ≥1）同拍落回下方单值色派
+        // 生，交接拍记 takeover（清零 → 单值色的唯一翻
+        // 转点）。
         if *splash_phase.read() == 0 {
-            splash::apply_root_gradient();
+            splash::apply_root_splash();
             if !*root_was_gradient.peek() {
                 root_was_gradient.set(true);
             }

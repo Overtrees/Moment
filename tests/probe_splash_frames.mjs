@@ -4,17 +4,19 @@
 // probe_splash_replica 的 S1/S10b/S11 在真应用上守，本
 // 探针只守帧级收敛一面（F-F）：
 //  收敛定义 = html/body/theme-color 三面两两 dev ≤1
-//  且 theme 非空、根渐变 image 已撤（none）。
+//  且 theme 非空、开屏场已撤（SVG 件卸载）。
 //  判据（双 scheme 各一轮）：
 //   - convT（首次收敛帧）与 Diag exit 拍相差 ≤2 帧
 //     （≈50ms）——收敛与退出同拍，不是退出后补写；
-//   - 收敛前 theme 恒缺席、根渐变恒在位（themeViol /
-//     gradViol 前段 = 0）：开屏期浏览器逐边采样根渐
-//     变的结构帧证；
-//   - claim 后根渐变恒撤（gradViol = 0）、收敛后不散
+//   - exit 拍前 theme 恒缺席、开屏场恒在位（themeViol /
+//     gradAbsentViol = 0；场面 = SVG 单件底矩形在 DOM，
+//     fix_web_splash_gradient_coverage 改判：场不再是
+//     body 渐变、根上恒零背景层）：开屏期场只由 SVG
+//     件呈现的结构帧证；
+//   - end（卸载）后场恒撤（gradViol = 0）、收敛后不散
 //     开（violAfter = 0）、边缘条全程零在场；
-//   - 画布几何审计：开屏在位帧 art 盒覆盖视口（过扫
-//     形态，geoAudit）。
+//   - 画布几何审计：开屏在位帧 art 盒覆盖视口（fixed
+//     视口锚满覆，geoAudit）。
 // 相位时刻取应用 Diag（moment_diag_v1 的 SPLASH 行，
 // performance.now 同钟）。负对照：现行生产 dist（外
 // 壳形态）在本探针下 exit 相位不存在（Diag 无直接记
@@ -57,9 +59,10 @@ const RECORDER = () => {
     var f = { at: Math.round(performance.now()), ih: window.innerHeight, iw: window.innerWidth, op: el ? parseFloat(getComputedStyle(el).opacity) : -1, present: !!el };
     if (document.documentElement) {
       f.html = getComputedStyle(document.documentElement).backgroundColor;
-      // 渐变持有者 = body（fix_web_splash_body_model）：帧级
-      // 收敛的 grad 面读 body 计算 image（html 恒无图）。
-      f.grad = document.body ? getComputedStyle(document.body).backgroundImage !== 'none' : false;
+      // 场面（fix_web_splash_gradient_coverage）：场在
+      // SVG 单件内——grad 面读场底矩形在位与否（根上
+      // html/body 恒零背景层、不再读 body image）。
+      f.grad = !!document.querySelector('#mn-splash .mn-splash-field-l');
     }
     f.body = document.body ? getComputedStyle(document.body).backgroundColor : null;
     var dk = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -83,27 +86,29 @@ const dev = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Mat
 
 function audit(frames, stages) {
   const exitT = stages.exit, endT = stages.end;
+  // 收敛定义（fix_web_splash_gradient_coverage 改判）：
+  // 根三面（html/body/theme）恒等 + theme 在位。场面不
+  // 入收敛定义——场是 SVG 件、随开屏件淡出（exit→end
+  // 窗内合法在位），其存续以 exit/end 为界单独审。
   const conv = (f) => {
     const h = parseColor(f.html), b = parseColor(f.body), th = parseColor(f.theme);
-    return !!(h && b && th && dev(h, b) <= 1 && dev(h, th) <= 1 && !f.grad);
+    return !!(h && b && th && dev(h, b) <= 1 && dev(h, th) <= 1);
   };
   let convT = null, violAfter = 0, themeViol = 0, gradAbsentViol = 0, gradViol = 0, edgesSeen = 0;
-  let splashSeen = false;
   for (const f of frames) {
     if (f.edges) edgesSeen += f.edges;
-    if (f.present) splashSeen = true;
+    // theme 缺席面只验 exit 拍之前（claim 在 exit 同拍
+    // 合法出现）；场在位面：exit 前开屏在位帧恒有场、
+    // end（卸载）后恒无场。
+    if (exitT != null && f.at < exitT) {
+      if (f.theme !== null) themeViol++;
+      if (f.present && !f.grad) gradAbsentViol++;
+    }
+    if (endT != null && f.at > endT + 50 && f.grad) gradViol++;
     if (convT === null) {
-      // 先判收敛、再记违规：收敛帧本身 theme 在位/渐变
-      // 已撤是其定义，不得自计为收敛前违规（量测口径
-      // 修正，2026-12-02 实证：同拍帧被误计 1 帧）。
-      if (conv(f)) { convT = f.at; continue; }
-      if (splashSeen) {
-        if (f.theme !== null) themeViol++;
-        if (!f.grad) gradAbsentViol++;
-      }
-    } else {
-      if (!conv(f)) violAfter++;
-      if (f.grad) gradViol++;
+      if (conv(f)) convT = f.at;
+    } else if (!conv(f)) {
+      violAfter++;
     }
   }
   let geoBad = 0, geoN = 0;
@@ -159,7 +164,7 @@ for (const scheme of ['light', 'dark']) {
   const good = gone && a.convT !== null && a.exitT != null && Math.abs(a.convT - a.exitT) <= 50
     && a.violAfter === 0 && a.themeViol === 0 && a.gradAbsentViol === 0 && a.gradViol === 0
     && a.edgesSeen === 0 && a.geoBad === 0 && a.geoN > 0;
-  ok(`F-F ${scheme} 同拍收敛（convT≈exitT、收敛前 theme 缺席/渐变在位、收敛后恒撤不散开、几何覆盖）`, good, JSON.stringify(a));
+  ok(`F-F ${scheme} 同拍收敛（convT≈exitT、exit 前 theme 缺席/场在位、end 后场恒撤、收敛后不散开、几何覆盖）`, good, JSON.stringify(a));
   await ctx.close();
   server.close();
 }

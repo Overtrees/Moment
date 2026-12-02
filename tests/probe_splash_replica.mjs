@@ -7,8 +7,9 @@
 // Diag（localStorage moment_diag_v1 的 SPLASH 行，与外
 // 壳时代的 pending 暂存同格、现由 splash.rs 直接记行）。
 // 断言面：
-//  S1 渐变端点像素（截图采样 vs 原生矢量 JSON 停点表
-//     在探针内按根 CSS 渐变语义独立复算，±3/通道）；
+//  S1 渐变端点像素（截图采样 vs 原生矢量 JSON 在探针
+//     内按 SVG slice + 矢量轴两端点模型独立复算，
+//     ±3/通道）；
 //  S2 logo 中心色；S3 标语填充色与对比度量测；
 //  S4 呼吸峰值（logo 宽比 ≈1.035、标语纵移 ≈-23.004·s）；
 //  S5 就绪门 + 动效结束点退出（早/晚就绪两场，Diag 相
@@ -16,15 +17,17 @@
 //     对账）；S6 减动效即时退出且无动画；
 //  S7 ?rescue=1 跳过开屏（phase skip + 救援面板在位压
 //     顶）；S8 WASM 引导失败时 12s 看门狗救援条压背板
-//     （elementFromPoint 实证 + 根渐变仍在位）；
+//     （elementFromPoint 实证 + 静态开屏件仍在位）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值）+
-//     深色抽查；S10 安全区覆盖（画布过扫 + 边行像素守
-//     恒）；S11 深色全网格渐变插值；
+//     深色抽查；S10 安全区覆盖（fixed 视口锚满覆 + 边
+//     行像素守恒）；S11 深色全网格渐变插值；
 //  S12 根结构收敛：开屏期 theme-color meta 缺席 + 根
-//     内联渐变在位 + body 透明；退出收敛后 meta 创建
-//     且 = 根值、根渐变已撤（inline image none）、四面
-//     300ms 后复采样不散开；配色翻转重收敛；宽视口
-//     resize 后 fg 变换与根渐变重收敛。
+//     零背景层（html/body 内联透明 + image none）+ 场
+//     在 SVG 单件内（底矩形在位、深件隐藏）+ 静态件已
+//     摘除 + fixed 锚盒高 = innerHeight（视口锚量测）；
+//     退出收敛后 meta 创建且 = 根值、image 皆 none、
+//     四面 300ms 后复采样不散开；配色翻转重收敛；宽
+//     视口 resize 后 fg 变换在位、根仍零层。
 // 负对照：现行生产 dist（外壳开屏形态）在本探针下 S5
 // 相位序/S12a theme 缺席必红（结构不同、无 Dioxus 开
 // 屏页与 Diag 直接记行）。
@@ -100,24 +103,23 @@ function gradAt(grad, x, y) {
   }
   return hex(st[st.length - 1].color);
 }
-function cssGradAt(grad, px, py, vw, vh) {
+// SVG 场期望模型（fix_web_splash_gradient_coverage）：
+// 场 = SVG 底矩形，渐变沿矢量源 background 轴、只两端
+// 点 stops，画布以 preserveAspectRatio slice 盖满视口
+// 盒——期望值 = slice 变换到画布坐标后沿轴两端点插
+// 值。旧 cssGradAt（CSS linear-gradient 盒相对仿射重
+// 映射模型）随场入 SVG 退役删除：宽高比 ≠ 画布比时
+// 两模型分叉（S10b 740 高 / S9 横屏实证），SVG 件的
+// 真模型是 slice。
+function svgFieldAt(grad, px, py, vw, vh) {
+  const tf = sliceTf(vw, vh);
+  const [cx, cy] = toCanvas(tf, px, py);
   const [x1, y1] = grad.start, [x2, y2] = grad.end;
   const dx = x2 - x1, dy = y2 - y1;
-  const D = Math.hypot(dx, dy), ux = dx / D, uy = dy / D;
-  const Lref = Math.abs(1179 * ux) + Math.abs(2556 * uy);
-  const tC = ((589.5 - x1) * ux + (1278 - y1) * uy) / D;
-  const stops = grad.stops.map((st) => ({ pos: 0.5 + (st.offset - tC) * (D / Lref), color: st.color }));
-  const L = Math.abs(vw * ux) + Math.abs(vh * uy);
-  const s = ((px - vw / 2) * ux + (py - vh / 2) * uy) / L + 0.5;
-  if (s <= stops[0].pos) return hex(stops[0].color);
-  for (let i = 1; i < stops.length; i++) {
-    if (s <= stops[i].pos || i === stops.length - 1) {
-      const a = stops[i - 1], b = stops[i], u = (s - a.pos) / Math.max(1e-12, b.pos - a.pos);
-      const ca = hex(a.color), cb = hex(b.color);
-      return ca.map((v, k) => Math.round(v + (cb[k] - v) * Math.max(0, Math.min(1, u))));
-    }
-  }
-  return hex(stops[stops.length - 1].color);
+  let t = ((cx - x1) * dx + (cy - y1) * dy) / (dx * dx + dy * dy);
+  t = Math.max(0, Math.min(1, t));
+  const ca = hex(grad.stops[0].color), cb = hex(grad.stops[grad.stops.length - 1].color);
+  return ca.map((v, k) => Math.round(v + (cb[k] - v) * t));
 }
 const sliceTf = (vw, vh) => { const s = Math.max(vw / 1179, vh / 2556); return { s, ox: (vw - 1179 * s) / 2, oy: (vh - 2556 * s) / 2 }; };
 const toCanvas = (tf, px, py) => [(px - tf.ox) / tf.s, (py - tf.oy) / tf.s];
@@ -225,7 +227,7 @@ async function waitPhases(page, pred, timeout = 5000) {
   const tf = sliceTf(393, 852);
   const bg = VEC.light.background;
   for (const [name, px, py] of [['左上', 3, 15], ['右下', 389, 836], ['左下', 3, 836], ['右上', 389, 15]]) {
-    const exp = cssGradAt(bg, px, py, 393, 852), got = img.px(px * DSF, py * DSF);
+    const exp = svgFieldAt(bg, px, py, 393, 852), got = img.px(px * DSF, py * DSF);
     ok(`S1 背景渐变${name}`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   }
   const rects = await fgRects(page);
@@ -244,7 +246,7 @@ async function waitPhases(page, pred, timeout = 5000) {
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   let worst = 1e9;
   for (const [px, py] of [[tb.x, tb.y], [tb.x + tb.w, tb.y], [tb.x, tb.y + tb.h], [tb.x + tb.w, tb.y + tb.h], [tb.cx, tb.cy]]) {
-    const bgc = cssGradAt(bg, px, py, 393, 852);
+    const bgc = svgFieldAt(bg, px, py, 393, 852);
     const ratio = (lum([255, 255, 255]) + 0.05) / (lum(bgc) + 0.05);
     worst = Math.min(worst, ratio);
   }
@@ -359,15 +361,22 @@ async function waitPhases(page, pred, timeout = 5000) {
     return {
       hit: !!el && (el === bar || bar.contains(el)),
       splash: !!document.getElementById('mn-splash'),
+      staticPiece: !!document.getElementById('mn-splash-static'),
       bgImage: getComputedStyle(document.body).backgroundImage,
     };
   });
   ok('S8 12s 看门狗出条且压背板之上（命中实证、无开屏脸）', top.hit && !top.splash, JSON.stringify(top));
-  ok('S8 应用未至时根背板渐变仍在位（body 背板）', top.bgImage.includes('linear-gradient'), top.bgImage.slice(0, 60));
+  ok('S8 应用未至时静态开屏件仍在位 + body 零背景层（背板 = SVG 单件）', top.staticPiece && top.bgImage === 'none', JSON.stringify(top));
   await closeApp(app);
 }
 
-// ── S10a 安全区过扫 ────────────────────────────────
+// ── S10a 视口锚满覆（安全区在 cover 视口内）─────────
+// 改判（fix_web_splash_gradient_coverage）：定尺锚 =
+// #mn-splash 的 fixed inset:0 视口锚（cover 下安全区
+// 在视口内），art 在盒内满铺——旧「过扫定尺（lvh +
+// inset 外扩）」断言整组改判为满覆恒等：art 盒与视口
+// 盒逐边恒等（±0.5），inset 注入下仍成立（锚不读
+// env inset 定尺）。
 {
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000, safeArea: { top: 47, bottom: 34, left: 0, right: 0 } });
   const { page } = app;
@@ -375,11 +384,12 @@ async function waitPhases(page, pred, timeout = 5000) {
   await page.waitForTimeout(300);
   const g = await page.evaluate(() => {
     const a = document.querySelector('.mn-splash-art').getBoundingClientRect();
-    return { y: a.y, b: a.bottom, h: a.height, ih: window.innerHeight };
+    const w = document.getElementById('mn-splash').getBoundingClientRect();
+    return { y: a.y, b: a.bottom, h: a.height, wy: w.y, wh: w.height, ih: window.innerHeight };
   });
-  ok('S10a 画布上过扫 ≥ 顶部 inset（47）', g.y <= -46, `art.y=${g.y.toFixed(1)}`);
-  ok('S10a 画布下过扫 ≥ 底部 inset（34）', g.b >= g.ih + 33, `art.bottom=${g.b.toFixed(1)} ih=${g.ih}`);
-  ok('S10a 画布高 ≥ 视口高 + 两 inset（81）', g.h >= g.ih + 79, `art.h=${g.h.toFixed(1)} ih=${g.ih}`);
+  ok('S10a art 盒上缘 = 视口上缘（fixed 锚）', Math.abs(g.y) <= 0.5, `art.y=${g.y.toFixed(1)}`);
+  ok('S10a art 盒下缘 = 视口下缘（满覆至底）', Math.abs(g.b - g.ih) <= 0.5, `art.bottom=${g.b.toFixed(1)} ih=${g.ih}`);
+  ok('S10a art 盒高 = 视口高（锚盒恒等）', Math.abs(g.h - g.ih) <= 0.5 && Math.abs(g.wh - g.ih) <= 0.5, `art.h=${g.h.toFixed(1)} wrap.h=${g.wh.toFixed(1)} ih=${g.ih}`);
   await closeApp(app);
 }
 // ── S10b 边行像素守恒（三时点）────────────────────
@@ -392,7 +402,7 @@ async function waitPhases(page, pred, timeout = 5000) {
     const img = decodePNG(await page.screenshot({ type: 'png' }));
     for (const [edge, y] of [['顶', 1], ['底', img.h - 2]]) {
       let bad = 0, off = 0;
-      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); const ev = cssGradAt(VEC.light.background, x, y, img.w, img.h); if (badPx(p)) bad++; if (Math.max(Math.abs(p[0] - ev[0]), Math.abs(p[1] - ev[1]), Math.abs(p[2] - ev[2])) > 3) off++; }
+      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); const ev = svgFieldAt(VEC.light.background, x, y, img.w, img.h); if (badPx(p)) bad++; if (Math.max(Math.abs(p[0] - ev[0]), Math.abs(p[1] - ev[1]), Math.abs(p[2] - ev[2])) > 3) off++; }
       ok(`S10b ${label}·${edge}边行 = 根渐变场期望 ±3 且无根底/白`, off === 0 && bad === 0, `off=${off} bad=${bad}`);
     }
     for (const [edge, y] of [['顶内', 14], ['底内', img.h - 15]]) {
@@ -461,7 +471,7 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   if (!(await waitSplash(page))) { ok(`S9 ${name} 开屏挂载`, false); await closeApp(app); continue; }
   await page.waitForTimeout(300);
   const img = await shot(page, 's9-' + name);
-  const exp = cssGradAt(VEC.dark.background, 3, 15, vw, vh), got = img.px(3, 15);
+  const exp = svgFieldAt(VEC.dark.background, 3, 15, vw, vh), got = img.px(3, 15);
   ok(`S9 ${name}：深色背景渐变左上`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   const r = await fgRects(page);
   const expLogo = gradAt(VEC.dark.logo.gradient, 589.5, 1113.5);
@@ -483,7 +493,7 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   for (const fy of [0.02, 0.1, 0.25, 0.6, 0.75, 0.9]) {
     for (const fx of [0.05, 0.5, 0.95]) {
       const x = Math.round(vw * fx), y = Math.round(vh * fy);
-      const exp = cssGradAt(VEC.dark.background, x, y, vw, vh), got = img.px(x, y);
+      const exp = svgFieldAt(VEC.dark.background, x, y, vw, vh), got = img.px(x, y);
       const d = Math.max(Math.abs(got[0] - exp[0]), Math.abs(got[1] - exp[1]), Math.abs(got[2] - exp[2]));
       if (d > maxD) { maxD = d; worst = `(${fx},${fy}) 期望 ${exp} 实测 ${got}`; }
       if (fx === 0.5) rowLum[fy] = got[0];
@@ -516,16 +526,30 @@ const rootFaces = (page) => page.evaluate(() => {
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000 });
   const { page } = app;
   ok('S12a 开屏页挂载', await waitSplash(page));
-  // 等派生落地（body 内联渐变写入）后读四面
-  await page.waitForFunction(() => document.body.style.backgroundImage.includes('linear-gradient'), null, { timeout: 8000 });
+  // 等派生落地（根层清零 + 静态件摘除）后读四面
+  await page.waitForFunction(() => !document.getElementById('mn-splash-static') && document.body.style.backgroundColor === 'transparent', null, { timeout: 8000 });
   const f = await rootFaces(page);
   ok('S12a 开屏期 theme-color meta 缺席', f.metas.length === 0, JSON.stringify(f.metas));
-  ok('S12a 根内联渐变在位（apply_root_gradient 落 body）', f.bodyInlineImage.includes('linear-gradient'), f.bodyInlineImage.slice(0, 50));
-  ok('S12a 根计算渐变在位（body 计算面）', f.bodyComputedImage.includes('linear-gradient'), f.bodyComputedImage.slice(0, 50));
-  ok('S12a html 退持有（内联透明 + 计算无图、传播成立）', f.htmlInlineColor === 'transparent' && f.htmlComputedImage === 'none', `inlineColor=${f.htmlInlineColor} computedImage=${f.htmlComputedImage}`);
-  ok('S12a body 底 = 渐变上端点派生值 rgb(56, 152, 248)（#3898F8，衔接色退役）', f.bodyComputedColor === 'rgb(56, 152, 248)', f.bodyComputedColor);
+  ok('S12a 根零背景层：body 内联 image none + 计算底透明（apply_root_splash 清零）', f.bodyInlineImage === 'none' && f.bodyComputedImage === 'none' && f.bodyComputedColor === 'rgba(0, 0, 0, 0)', `inline=${f.bodyInlineImage} computed=${f.bodyComputedImage}/${f.bodyComputedColor}`);
+  ok('S12a 根零背景层：html 内联透明 + 计算无图', f.htmlInlineColor === 'transparent' && f.htmlComputedImage === 'none', `inlineColor=${f.htmlInlineColor} computedImage=${f.htmlComputedImage}`);
+  const fld = await page.evaluate(() => {
+    const l = document.querySelector('#mn-splash .mn-splash-field-l');
+    const d = document.querySelector('#mn-splash .mn-splash-field-d');
+    const wrap = document.getElementById('mn-splash').getBoundingClientRect();
+    return {
+      present: !!l && !!d,
+      fillL: l ? l.getAttribute('fill') : null,
+      dispL: l ? getComputedStyle(l).display : null,
+      dispD: d ? getComputedStyle(d).display : null,
+      wrapH: wrap.height, wrapY: wrap.y,
+      ih: window.innerHeight, bodyH: document.body.offsetHeight,
+    };
+  });
+  ok('S12a 场在 SVG 单件内（底矩形在位、浅显深隐）', fld.present && (fld.fillL || '').includes('mn-splash-field-l') && fld.dispD === 'none' && fld.dispL !== 'none', JSON.stringify(fld));
+  ok('S12a fixed 视口锚：#mn-splash 盒高 = innerHeight（不依赖 body 高度链）', Math.abs(fld.wrapH - fld.ih) <= 0.5 && Math.abs(fld.wrapY) <= 0.5, `wrapH=${fld.wrapH} ih=${fld.ih} bodyH=${fld.bodyH}`);
+  info('S12a body 盒高（对照记录：场承载与之无关）', `bodyH=${fld.bodyH} wrapH=${fld.wrapH} ih=${fld.ih}`);
   const peA = await page.evaluate(() => { const el = document.querySelector('.page-current'); if (!el) return 'missing'; const cs = getComputedStyle(el); return cs.opacity + '|' + cs.pointerEvents; });
-  ok('S12a 开屏期整页不绘（根渐变不被盖、内容不透脸）', peA === '0|none', peA);
+  ok('S12a 开屏期整页不绘（场件不被盖、内容不透脸）', peA === '0|none', peA);
   await closeApp(app);
 }
 {
@@ -539,7 +563,7 @@ const rootFaces = (page) => page.evaluate(() => {
   const light = f1.metas.find((m) => m.media && m.media.includes('light'));
   const dark = f1.metas.find((m) => m.media && m.media.includes('dark'));
   ok('S12b claim 落地：双 meta 创建且 = 根值 #DAE3F0', !!light && !!dark && light.content === '#DAE3F0' && dark.content === '#DAE3F0', JSON.stringify(f1.metas));
-  ok('S12b 根渐变已撤（html/body 内联/计算 image 皆 none）', f1.htmlInlineImage === 'none' && f1.htmlComputedImage === 'none' && f1.bodyInlineImage === 'none' && f1.bodyComputedImage === 'none', `html=${f1.htmlInlineImage}/${f1.htmlComputedImage} body=${f1.bodyInlineImage}/${f1.bodyComputedImage}`);
+  ok('S12b 根层已交接（html/body 内联/计算 image 皆 none、根色由 apply_root_bg 接替）', f1.htmlInlineImage === 'none' && f1.htmlComputedImage === 'none' && f1.bodyInlineImage === 'none' && f1.bodyComputedImage === 'none', `html=${f1.htmlInlineImage}/${f1.htmlComputedImage} body=${f1.bodyInlineImage}/${f1.bodyComputedImage}`);
   ok('S12b body 计算底 = 根值 rgb(218, 227, 240)', f1.bodyComputedColor === 'rgb(218, 227, 240)', f1.bodyComputedColor);
   const peB = await page.evaluate(() => { const el = document.querySelector('.page-current'); if (!el) return 'missing'; const cs = getComputedStyle(el); return cs.opacity + '|' + cs.pointerEvents; });
   ok('S12b 退出后整页恢复可见可点', peB === '1|auto', peB);
@@ -564,7 +588,7 @@ const rootFaces = (page) => page.evaluate(() => {
   await closeApp(app);
 }
 {
-  // S12d 宽视口 resize：fg 封顶变换 + 根渐变同值重收敛
+  // S12d 宽视口 resize：fg 封顶变换 + 根仍零层
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000 });
   const { page } = app;
   ok('S12d 开屏页挂载', await waitSplash(page));
@@ -576,7 +600,7 @@ const rootFaces = (page) => page.evaluate(() => {
     bodyImage: getComputedStyle(document.body).backgroundImage,
   }));
   ok('S12d 宽视口 fg 封顶变换在位（logo transform 非空）', !!st.logoTransform && st.logoTransform.includes('scale('), st.logoTransform);
-  ok('S12d resize 后根渐变仍在位（body）', st.bodyImage.includes('linear-gradient'), st.bodyImage.slice(0, 50));
+  ok('S12d resize 后根仍零背景层（场在 SVG 件内）', st.bodyImage === 'none', st.bodyImage.slice(0, 50));
   await closeApp(app);
 }
 

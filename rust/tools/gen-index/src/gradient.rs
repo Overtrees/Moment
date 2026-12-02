@@ -1,6 +1,7 @@
-//! 根页面色（开屏相位）工具：渐变上端点派生（自 splash.rs
-//! 色码常量串取末位色码、无第二存储）+ 横边 minimax 量测
-//! （edge_join，仅 --report 参考素材）。
+//! 开屏场色码工具：渐变端点对派生（自 splash.rs 色码常
+//! 量串取首/末位色码、无第二存储，SVG 场 stops 与单色
+//! 值场合共用）+ 横边 minimax 量测（edge_join，仅
+//! --report 参考素材）。
 //!
 //! 沿革：原「SVG userSpaceOnUse 轴 → CSS linear-gradient
 //! 仿射重映射逐段派生 33 段串 + Δ≤1 数值验证」整套已退
@@ -62,10 +63,12 @@ pub fn edge_join(grad: &Gradient, y: f64, width: f64) -> (String, f64) {
     )
 }
 
-/// 渐变上端点色：色码串末位 #RRGGBB（两端点形态下即
-/// 100% 端点）。背板 body 底色与单色值场合取它派生、
+/// 渐变端点色对（首端点, 末端点）：色码串首/末位
+/// #RRGGBB。SVG 场渐变 stops 取此对派生（色码单源 =
+/// splash.rs 常量）；单色值场合取末端点（上端点），
 /// 不另存衔接色（SPLASH_JOIN 退役）。
-pub fn gradient_top(grad: &str) -> &str {
-    let i = grad.rfind('#').expect("渐变串须含端点色码");
-    &grad[i..i + 7]
+pub fn gradient_endpoints(grad: &str) -> (&str, &str) {
+    let f = grad.find('#').expect("渐变串须含端点色码");
+    let l = grad.rfind('#').expect("渐变串须含端点色码");
+    (&grad[f..f + 7], &grad[l..l + 7])
 }
