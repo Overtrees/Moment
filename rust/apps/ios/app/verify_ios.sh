@@ -27409,10 +27409,10 @@ else
   bad "PS215 persist 落盘态收口漂移：$PS215OUT"
 fi
 
-echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。拆分进度与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
+echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。改判（用户 2026-12-02）：单文件上限收紧为 1000 行——存量超限 30 件全部重新入豁免清单（上限 = 改判时行数、只减不增、增长即红），拆至 ≤1000 必须销豁免；含第一轮与本轮已拆达 2500 旧限、仍超 1000 的核心/分册文件（桥 UITest/Scenarios、编辑器模型/视图、库核心等）重新入册续拆。拆分进度、续拆队列与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
-SZ216_LIMIT=2500
-SZ216_EXEMPT="MomentHome.swift:4140 MomentMediaDecode.swift:2842"
+SZ216_LIMIT=1000
+SZ216_EXEMPT="MomentHome.swift:4140 MomentMediaDecode.swift:2842 MomentBridgeTools.swift:2432 MomentSettings.swift:1988 MomentBridgeScenariosWrite.swift:1988 MomentBridgeUITest.swift:1971 MomentBridgeScenarios.swift:1931 MomentBridgeUITestImage.swift:1726 MomentEditorView.swift:1721 MomentBridgeScenariosSnapshot.swift:1664 MomentLibrary.swift:1643 MomentBridgeUITestMath.swift:1621 MomentBridgeUITestSettings.swift:1612 MomentBlockViews.swift:1544 MomentBridgeUITestCover.swift:1464 MomentEditorTransition.swift:1433 MomentBridgeUITestChrome.swift:1429 MomentBridgeUITestEditor.swift:1427 MomentImageViews.swift:1420 MomentBridge.swift:1384 MomentBridgeUITestHome.swift:1286 MomentBridgeUITestBlocks.swift:1276 MomentEditorText.swift:1248 MomentMdViews.swift:1165 MomentEditorModel.swift:1164 MomentBridgeScenariosPerf.swift:1133 MomentEditorBlockRow.swift:1117 MomentBridgeScenariosRead.swift:1087 MomentBridgeOps.swift:1085 MomentApp.swift:1034"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -27469,7 +27469,12 @@ else
   bad "SZ216-2 构建遍 primary 重复登记：$SZ216B"
 fi
 if [ -z "$sz216_bad" ]; then
-  ok "SZ216-1 单文件上限 2500 行 + 豁免 2 件只减不增（Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
+  ok "SZ216-1 单文件上限 1000 行 + 豁免 30 件只减不增（Home 4140/MediaDecode 2842/BridgeTools 2432/Settings 1988/ScenariosWrite 1988/UITest 1971/Scenarios 1931/UITestImage 1726/EditorView 1721/ScenariosSnapshot 1664/Library 1643/UITestMath 1621/UITestSettings 1612/BlockViews 1544/UITestCover 1464/EditorTransition 1433/UITestChrome 1429/UITestEditor 1427/ImageViews 1420/Bridge 1384/UITestHome 1286/UITestBlocks 1276/EditorText 1248/MdViews 1165/EditorModel 1164/ScenariosPerf 1133/EditorBlockRow 1117/ScenariosRead 1087/BridgeOps 1085/App 1034）+ 达标销豁免 + 豁免实存"
+# 改判沿革：2026-12-02 用户裁定上限 2500→1000，
+# 存量超限 30 件重新入册（上限 = 改判时行数）；
+# 此前已销豁免的 UITest/Scenarios/EditorModel/
+# EditorView/Library 五件核心因仍 >1000 重新入册，
+# 旧销账沿革（2500 限下达标）保留于下、不作废。
 # 销账沿革：2026-12-02 UITest 拆分达标（余部
 # 1971 ≤2500），MomentBridgeUITest.swift 豁免移除。
 # 销账沿革：2026-12-02 Scenarios 拆分达标（核心

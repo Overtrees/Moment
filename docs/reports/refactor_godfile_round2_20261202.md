@@ -53,4 +53,18 @@
 - 全量 verify 红账定点修复 11 条（tree 全量两轮实跑）：R13-6/R13-14/R19-4/SR75-2/LW117/SD187-4/T15-1（reload/launchDone/armWatchdog/cancelWatchdog/reloadStaged/memosVersion 随分册放宽 internal/private(set) 退位，段锚与字面随放宽形态改判，判据不变）、SD141-6（段源随 softRemove 迁 MomentLibraryDeletion.swift 改指，段内 flushNow ×3 与先后判据实测合）、RB151-2（普查根原以 argv[1] 派生——改指 $LIBALL 后其为 /tmp 合读面、dirname 失真误扫临时目录，改以 $RBV 派生 App 目录，普查面不变）、I5（timing 赋值豁免随迁 MomentLibraryLoad.swift、「此刻备份_」前缀豁免随迁 MomentLibraryBackup.swift，口径不变、互不迁对方那面）、DT46-6（构建 primary 修复后集合对账复绿）。
 - 验证账：合并树类型检 Library 族 6/6 遍 rc=0（tree，build 同款参数；五遍修复后以正确 primary 复跑同绿）；tree 全量 verify 973 ✓、红仅产物基线 6 条（本检出无构建产物，待下一组版新构建自解）。
 
-（余二道收口逐件续记于下。）
+## 三、体量上限改判 2500 → 1000（用户 2026-12-02 裁定，协调者先行落锁）
+
+- 改判内容：SZ216_LIMIT 2500 → 1000；改判时点全部 >1000 行文件共 30 件重新入豁免清单（上限 = 改判时行数、只减不增、增长即红；拆至 ≤1000 必须销豁免，stale/消失同旧口径判红）。此前已在 2500 限下销豁免的桥 UITest/Scenarios、编辑器模型/视图、库五件核心因仍 >1000 重新入册，旧销账沿革保留不作废。
+- 入册清单（行数降序）：MomentHome 4140、MomentMediaDecode 2842、MomentBridgeTools 2432、MomentSettings 1988、MomentBridgeScenariosWrite 1988、MomentBridgeUITest 1971、MomentBridgeScenarios 1931、MomentBridgeUITestImage 1726、MomentEditorView 1721、MomentBridgeScenariosSnapshot 1664、MomentLibrary 1643、MomentBridgeUITestMath 1621、MomentBridgeUITestSettings 1612、MomentBlockViews 1544、MomentBridgeUITestCover 1464、MomentEditorTransition 1433、MomentBridgeUITestChrome 1429、MomentBridgeUITestEditor 1427、MomentImageViews 1420、MomentBridge 1384、MomentBridgeUITestHome 1286、MomentBridgeUITestBlocks 1276、MomentEditorText 1248、MomentMdViews 1165、MomentEditorModel 1164、MomentBridgeScenariosPerf 1133、MomentEditorBlockRow 1117、MomentBridgeScenariosRead 1087、MomentBridgeOps 1085、MomentApp 1034。
+- 验证账（tree 抽组单跑）：正例现行树 SZ216-1/SZ216-2 全绿；负对照四例恰红——造 1001 行新文件 → `>limit1000`；豁免件 MomentHome 加一行 → `>cap4140`；豁免件 MomentApp 截至 1000 行 → `stale-exempt`；删豁免件 MomentApp → `exempt-missing`。
+- 续拆队列（多道并行、只拆不接线，协调者按到序串行收口：合并 → build 接线 → verify 回指 → SZ216 销账/压上限 → tree 全量 verify → 推送）：
+  - A 道 split/godfile-home：MomentHome 4140。
+  - B 道 split/godfile-media-bridge：MomentMediaDecode 2842、MomentBridgeTools 2432。
+  - C 道 split/godfile-settings-scenwrite：MomentSettings 1988、MomentBridgeScenariosWrite 1988。
+  - D 道 split/godfile-round2-bridge：MomentBridgeUITest 1971、MomentBridgeScenarios 1931、MomentBridgeUITestImage 1726。
+  - E 道 split/godfile-round2-editor：MomentEditorView 1721、MomentLibrary 1643、MomentBlockViews 1544。
+  - F 道 split/godfile-round2-tail：其余 19 件（ScenariosSnapshot 1664、UITestMath 1621、UITestSettings 1612、UITestCover 1464、EditorTransition 1433、UITestChrome 1429、UITestEditor 1427、ImageViews 1420、Bridge 1384、UITestHome 1286、UITestBlocks 1276、EditorText 1248、MdViews 1165、EditorModel 1164、ScenariosPerf 1133、EditorBlockRow 1117、ScenariosRead 1087、BridgeOps 1085、App 1034）。
+  - 原 split/godfile-misc 备分支（四件部分拆分）由 B/C 两道 supersede，不再合入。
+
+（各道收口逐件续记于下。）
