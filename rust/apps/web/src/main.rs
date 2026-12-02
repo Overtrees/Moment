@@ -289,8 +289,9 @@ fn color_to_rgb_triplet(color: &str) -> Option<String> {
 /// 读 body 计算底（即本次落地真值）创建/写入 theme-
 /// color meta——铬面三面（html/body/theme-color）自此
 /// 只有本函数一个值源（分发职责原在外壳管理器，
-/// feat_web_splash_rust_page 收编入应用；开屏期根为渐
-/// 变时本函数不被调用、meta 保持缺席）。
+/// feat_web_splash_rust_page 收编入应用；开屏期本函数
+/// 不被调用、meta 保持缺席，根单色由 apply_root_splash
+/// 直写并经画布传播承载）。
 /// body::before 顶带渐变是 base.css 基础规则（写死白/黑、与
 /// 原版同构），不消费本变量；编辑器曾另有 #body-before-bg
 /// 改写装置消费 --mn-root-rgb，已整套移除（见 editor.rs
@@ -321,7 +322,7 @@ fn root_err<T>(res: Result<T, wasm_bindgen::JsValue>, op: &str, val: &str) {
 /// theme-color 分发（feat_web_splash_rust_page 收编，原外壳
 /// __mnChrome.claim 的分发职责）：apply_root_bg 落地同拍在
 /// 此创建/写入 theme-color meta——index 已无静态 meta（开屏
-/// 期保持缺席、浏览器逐边采样根渐变），单值根色存在时才由
+/// 期保持缺席、根单色经画布传播承载），单值根色存在时才由
 /// 本函数落地（这即 claim 的结构定义）。分发值 = body 计算
 /// 底回读（getComputedStyle 强制同步重算：其输入——body 内
 /// 联 backgroundColor 与 --mn-root-bg 变量——均由
@@ -400,13 +401,13 @@ pub(crate) fn apply_root_bg(color: Option<&str>) {
     };
     let style = html.style();
     let body_style = d.body().map(|b| b.style());
-    // 交接同拍撤渐变（feat_web_splash_rust_page）：外壳根
-    // 背板/开屏期根的 background-image（CSS 渐变）在 html
-    // 级联里，应用 claim 后必须同拍压住——内联
+    // 交接同拍压图像层（feat_web_splash_rust_page）：根上
+    // 字面一层是全站口径——应用 claim 后 html 级联里的任
+    // 何 background-image 必须同拍压住，内联
     // background-image:none 写在两分支共同前置段（Some/
-    // None 同），否则单值根色之下渐变仍透出（旧
-    // data-mn-chrome 状态规则的职责收编至此）。body 无
-    // image 源、置 none 仅为镜像一致。
+    // None 同），防单值根色之下来源不明的图像层透出
+    // （旧 data-mn-chrome 状态规则的职责收编至此）。
+    // body 无 image 源、置 none 仅为镜像一致。
     root_err(
         style.set_property("background-image", "none"),
         "set html background-image",
@@ -1867,9 +1868,10 @@ fn App() -> Element {
     // 动效结束 ∧ boot_ready（见 splash.rs）。
     let mut boot_ready = use_signal(|| false);
     let mut splash_phase = use_signal(|| 0u8);
-    // 派生交接记账：根背景上一拍是否为渐变形态（takeover
-    // 相位行只在渐变 → 单值色的真交接拍记一次）。
-    let mut root_was_gradient = use_signal(|| false);
+    // 派生交接记账：根背景上一拍是否为开屏单色形态
+    // （takeover 相位行只在开屏色 → 页面根色的真交接拍
+    // 记一次）。
+    let mut root_was_splash = use_signal(|| false);
     // 冷开预热（列表页空闲期以合成数据预跑编辑器纯渲染 /
     // wiki 提取纯函数路径，把首次执行成本前移到空闲期，
     // 见 warmup 模块）：App 挂载注册一次，离开列表即中止。
@@ -1946,22 +1948,23 @@ fn App() -> Element {
     let mut root_bg_last = use_signal(|| Option::<String>::None);
     use_effect(move || {
         let _ = scheme_tick.read();
-        // 开屏页在场（phase 0）：根层清零形态（只认开屏
-        // 相位、与页面状态无关）——开屏场归 SVG 单件、
-        // 根上零背景层只过 splash::apply_root_splash 一
-        // 只手；进首页（phase ≥1）同拍落回下方单值色派
-        // 生，交接拍记 takeover（清零 → 单值色的唯一翻
-        // 转点）。
+        // 开屏页在场（phase 0）：根单色形态（只认开屏
+        // 相位、与页面状态无关）——开屏根页面色 = 单色
+        // （splash.rs SPLASH_COLOR_*），只过
+        // splash::apply_root_splash 一只手以 apply_root_bg
+        // 同口径直写；进首页（phase ≥1）同拍落回下方单
+        // 值色派生，交接拍记 takeover（开屏色 → 页面根
+        // 色的唯一翻转点）。
         if *splash_phase.read() == 0 {
             splash::apply_root_splash();
-            if !*root_was_gradient.peek() {
-                root_was_gradient.set(true);
+            if !*root_was_splash.peek() {
+                root_was_splash.set(true);
             }
             diag::log_probe("APP", "ROOTSET");
             return;
         }
-        if *root_was_gradient.peek() {
-            root_was_gradient.set(false);
+        if *root_was_splash.peek() {
+            root_was_splash.set(false);
             diag::log(
                 "SPLASH",
                 &format!(
@@ -2662,7 +2665,7 @@ fn App() -> Element {
         // rust_page 结构对账）：开屏结构定案为「根持背
         // 景、内容层透明、首页挂载于开屏之下完成首帧与
         // 加载」——页面层若照常绘制，首页容器的根色铺
-        // 底会整幅盖住根渐变（S1/S10b 像素实证），容器
+        // 底会整幅盖住开屏根色（S1/S10b 像素实证），容器
         // 内的列表卡/玻璃件也会透过透明开屏脸显形
         // （S11 网格实证），与开屏的独立场景形态（原
         // 生/外壳时代脸不透明、首页不可见）不符。抑制

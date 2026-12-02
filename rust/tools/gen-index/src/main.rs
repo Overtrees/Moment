@@ -4,30 +4,31 @@
 //! CSS/JS（shell_css/shell_js）、根背景段。产物只有
 //! rust/apps/web/index.html（禁手改）。
 //!
-//! 开屏场色码的单一事实源 = 应用侧 rust/apps/web/src/
-//! splash.rs 常量（SPLASH_GRADIENT_*，端点色码形态，
+//! 开屏根页面色的单一事实源 = 应用侧 rust/apps/web/src/
+//! splash.rs 常量（SPLASH_COLOR_*，单色形态，
 //! fix_web_splash_single_file 收拢：原 splash_art.rs 已
 //! 并入 splash.rs 删除、本生成器不再写它）。
-//! fix_web_splash_gradient_coverage 改判后：场渐变并入
-//! 开屏 SVG 单件（face::build_fragment 的场 def + 底矩
-//! 形，stops 取常量端点、轴取矢量源），背板以静态片段
-//! （#mn-splash-static）与根段（零背景层）产出；生成器
-//! 内不另存色值；--check 断言色码形态（两端点、无中间
-//! 站）+ 场端点双向对账（矢量源 ↔ 常量）+ SVG 单件全
-//! 等（生成片段 ↔ SPLASH_SVG_HTML 逐字节）+ 根段零背
-//! 景层 + 禁 SPLASH_JOIN 回潮（衔接色已退役）。
+//! fix_web_splash_single_color 改判后：开屏根页面色 =
+//! 单色——根段以 body background-color 持开屏单色（深
+//! 浅由根段内 @media prefers-color-scheme 分工，html
+//! 不指定 background、传播门开），背板静态片段
+//! （#mn-splash-static）只承载 fg SVG（场已退出 SVG、
+//! face::build_fragment 不再产场 def/底矩形）；生成器
+//! 内不另存色值；--check 断言单色形态（恰一枚 #RRGGBB）
+//! + 根段取值与常量逐值同 + SVG 全等（生成片段 ↔
+//! SPLASH_SVG_HTML 逐字节）+ SVG 无场形态（mn-splash-
+//! field-* 禁在位）+ 禁 SPLASH_JOIN 回潮（衔接色已退役）。
 //!
 //! 用法：
 //!   moment-gen-index            打印 index.html 到 stdout
 //!   moment-gen-index --apply    写入 index.html
 //!   moment-gen-index --check    index 逐字节比对 + 单源/单件断言
 //!   moment-gen-index --fragment 打印开屏 SVG 片段（对账素材）
-//!   moment-gen-index --report   包含性/体积/衔接值量测（报告素材）
+//!   moment-gen-index --report   包含性/体积量测（报告素材）
 
 #![allow(dead_code)]
 
 mod face;
-mod gradient;
 mod index_page;
 mod numfmt;
 mod shell_css;
@@ -35,7 +36,6 @@ mod shell_js;
 mod vector;
 
 use face::{build_fragment, containment_report, load_pair};
-use gradient::{edge_join, gradient_endpoints};
 use index_page::*;
 use vector::SplashData;
 
@@ -45,8 +45,8 @@ const BANNER: &str = "<!-- 本文件由 moment-gen-index 生成，禁手改：�
 
 /// 开屏常量组（自 splash.rs 读取的单一事实源值）。
 struct SplashConsts {
-    grad_light: String,
-    grad_dark: String,
+    color_light: String,
+    color_dark: String,
 }
 
 /// 自 splash.rs 提取 `pub const NAME: &str = "…";` 的字面量
@@ -68,20 +68,27 @@ fn read_splash_const(src: &str, name: &str) -> String {
 fn load_splash_consts() -> SplashConsts {
     let src = std::fs::read_to_string(vector::splash_rs_path()).expect("读 splash.rs");
     SplashConsts {
-        grad_light: read_splash_const(&src, "SPLASH_GRADIENT_LIGHT"),
-        grad_dark: read_splash_const(&src, "SPLASH_GRADIENT_DARK"),
+        color_light: read_splash_const(&src, "SPLASH_COLOR_LIGHT"),
+        color_dark: read_splash_const(&src, "SPLASH_COLOR_DARK"),
     }
 }
 
-/// 根段（fix_web_splash_gradient_coverage 改判）：开屏相位
-/// 根（html/body）**不再持有任何背景层**——场渐变已并入
-/// 开屏 SVG 单件（底矩形全幅承载、stops = 端点色码），
-/// 背板与应用开屏页消费同一件 SVG（静态片段见
-/// build_index 的 #mn-splash-static）。本段只留
-/// html height:100% 满高结构件（body 满高链），无
-/// background 声明、无静态 theme-color。
-fn build_root_fragment() -> String {
-    "<style>\n  html { height: 100%; }\n</style>".to_string()
+/// 根段（fix_web_splash_single_color 改判）：开屏相位根
+/// 页面色 = 单色，与其它页面同一种东西——html/body 持
+/// 有的一个 background-color。本段背板形态：body 规则
+/// 持开屏单色（取值自 splash.rs 常量单源、生成器不另
+/// 存），深浅由段内 @media (prefers-color-scheme:
+/// dark) 分工；html 只留 height:100% 结构件、**不指定
+/// background**——传播门保持开（html 计算背景为
+/// transparent/none 时 body 背景向 canvas 传播、涂满
+/// 含 Safari 上下 chrome 区，与其它页面根色同机制）。
+/// 无 background-image、无静态 theme-color（开屏期
+/// meta 缺席沿既有结构、claim 归应用期 apply_root_bg）。
+fn build_root_fragment(c: &SplashConsts) -> String {
+    format!(
+        "<style>\n  html {{ height: 100%; }}\n  body {{ background-color: {}; }}\n  @media (prefers-color-scheme: dark) {{\n    body {{ background-color: {}; }}\n  }}\n</style>",
+        c.color_light, c.color_dark
+    )
 }
 
 fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> String {
@@ -90,7 +97,7 @@ fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> Strin
     s += &head_a;
     s += RBEGIN;
     s += "\n";
-    s += &build_root_fragment();
+    s += &build_root_fragment(c);
     s += "\n";
     s += REND;
     s += "\n<!-- MN-APP-CONFIG:INJECT -->";
@@ -104,15 +111,11 @@ fn build_index(c: &SplashConsts, light: &SplashData, dark: &SplashData) -> Strin
     // 静态开屏片段（背板首帧）：与应用开屏页同一件 SVG
     //（face::build_fragment 与 splash.rs SPLASH_SVG_HTML
     // 逐字节同源、--check 全等锁），WASM 挂载同拍由
-    // SplashPage 摘除（splash.rs 挂载 effect）。
+    // SplashPage 摘除（splash.rs 挂载 effect）。本件只
+    // 承载 fg，场色在根段 body 单色（见 build_root_fragment）。
     s += &format!(
         "<div id=\"mn-splash-static\">{}</div>",
-        build_fragment(
-            light,
-            dark,
-            gradient::gradient_endpoints(&c.grad_light),
-            gradient::gradient_endpoints(&c.grad_dark),
-        )
+        build_fragment(light, dark)
     );
     s += "<script>";
     s += shell_js::MIGRATION_JS;
@@ -138,15 +141,7 @@ fn main() {
     let (light, dark) = load_pair();
     let consts = load_splash_consts();
     if mode == "--fragment" {
-        print!(
-            "{}",
-            build_fragment(
-                &light,
-                &dark,
-                gradient_endpoints(&consts.grad_light),
-                gradient_endpoints(&consts.grad_dark),
-            )
-        );
+        print!("{}", build_fragment(&light, &dark));
         return;
     }
     if mode == "--report" {
@@ -156,20 +151,13 @@ fn main() {
                 idx, npts, all_in, margin
             );
         }
-        let frag = build_fragment(
-            &light,
-            &dark,
-            gradient_endpoints(&consts.grad_light),
-            gradient_endpoints(&consts.grad_dark),
-        );
+        let frag = build_fragment(&light, &dark);
         println!("片段字节数: {}", frag.len());
-        for (m, data) in [("light", &light), ("dark", &dark)] {
-            for (edge, y) in [("top", 0.0), ("bottom", data.view_h)] {
-                let (val, resid) = edge_join(&data.background, y, data.view_w);
-                println!("根衔接 {} {}: {}（边缘 minimax 残差 {:.2}/通道）", m, edge, val, resid);
-            }
-        }
-        println!("（根渐变已改端点色码单源，矢量逐段派生/Δ 量测退役；上行 minimax 仅作端点参考）");
+        println!(
+            "开屏根页面色（单源 splash.rs 常量）: 浅 {} / 深 {}",
+            consts.color_light, consts.color_dark
+        );
+        println!("（根色已改单色单源，场渐变/衔接 minimax 量测整套退役）");
         return;
     }
     let index = build_index(&consts, &light, &dark);
@@ -182,53 +170,53 @@ fn main() {
                 println!("✗ index.html 与生成器输出不一致（须重跑 --apply）");
                 ok = false;
             }
-            // 色码形态断言（端点色码定案）：每条渐变常量须
-            // 恰两枚色码、无百分比中间站（33 段形态回潮即
-            // 红）；衔接色常量禁回潮（单色值取上端点派生）。
-            for (name, g) in [("LIGHT", &consts.grad_light), ("DARK", &consts.grad_dark)] {
-                if g.matches('#').count() != 2 || g.contains('%') {
-                    println!("✗ 渐变非常量端点色码形态（{name}：须恰两端点色码、无中间站）: {g}");
+            // 单色形态断言（单色定案）：每条根色常量须恰
+            // 一枚 #RRGGBB、无第二色码（渐变形态回潮即
+            // 红）；衔接色常量禁回潮。
+            for (name, col) in [("LIGHT", &consts.color_light), ("DARK", &consts.color_dark)] {
+                let hex_ok = col.len() == 7
+                    && col.starts_with('#')
+                    && col[1..].chars().all(|ch| ch.is_ascii_hexdigit());
+                if !hex_ok {
+                    println!("✗ 根色非常量单色形态（{name}：须恰一枚 #RRGGBB）: {col}");
                     ok = false;
                 }
             }
             let src = std::fs::read_to_string(vector::splash_rs_path()).expect("读 splash.rs");
             if src.contains("const SPLASH_JOIN") {
-                println!("✗ SPLASH_JOIN 衔接色常量回潮（已退役：单色值取渐变上端点派生）");
+                println!("✗ SPLASH_JOIN 衔接色常量回潮（已退役：开屏根色为单色常量、无衔接值）");
                 ok = false;
             }
-            // 根段零背景层（改判）：MN-ROOT-GEN 段不得含
-            // 任何 background 声明——开屏场归 SVG 单件，
-            // html/body 在开屏相位不持背景层。
-            let root = build_root_fragment();
-            if root.contains("background") {
-                println!("✗ 根段出现 background 声明（开屏相位根零背景层、场归 SVG 单件）");
+            if src.contains("SPLASH_GRADIENT") {
+                println!("✗ SPLASH_GRADIENT 渐变常量回潮（已退役：开屏根色为 SPLASH_COLOR 单色常量）");
                 ok = false;
             }
-            // 场色码双向对账：矢量源 background 端点色与
-            // splash.rs 常量端点须逐值一致（任一侧漂移即
-            // 红）；SVG 场 stops 取常量端点（单源）。
-            for (name, data, g) in [
-                ("LIGHT", &light, &consts.grad_light),
-                ("DARK", &dark, &consts.grad_dark),
-            ] {
-                let (f, l) = gradient_endpoints(g);
-                let stops = &data.background.stops;
-                if stops.first().map(|s| s.color.as_str()) != Some(f)
-                    || stops.last().map(|s| s.color.as_str()) != Some(l)
-                {
-                    println!("✗ 场端点双向对账断裂（{name}：矢量源端点与 splash.rs 常量端点不一致）");
-                    ok = false;
-                }
+            // 根段单色对账（改判）：根段 body 背景色须与
+            // splash.rs 单色常量逐值同（浅 = color_light、
+            // 深色 media 内 = color_dark），且 html 规则不
+            // 指定 background（传播门开）、段内无
+            // background-image（根上字面一层）。
+            let root = build_root_fragment(&consts);
+            if !root.contains(&format!("body {{ background-color: {}; }}", consts.color_light)) {
+                println!("✗ 根段 body 背景色与浅色单色常量不一致（单源对账）");
+                ok = false;
             }
-            // SVG 单件全等锁：生成片段与 splash.rs 的
+            if !root.contains(&format!("body {{ background-color: {}; }}", consts.color_dark)) {
+                println!("✗ 根段深色 body 背景色与深色单色常量不一致（单源对账）");
+                ok = false;
+            }
+            if root.contains("background-image") || root.contains("html { background") {
+                println!("✗ 根段出现 background-image 或 html 背景指定（单色一层 + html 不指定、传播门开）");
+                ok = false;
+            }
+            // SVG 全等锁：生成片段与 splash.rs 的
             // SPLASH_SVG_HTML 须逐字节一致（背板静态件与
-            // 应用开屏件同为一件、场/脸同源）。
-            let frag = build_fragment(
-                &light,
-                &dark,
-                gradient_endpoints(&consts.grad_light),
-                gradient_endpoints(&consts.grad_dark),
-            );
+            // 应用开屏件同为一件、fg 同源）。
+            let frag = build_fragment(&light, &dark);
+            if frag.contains("mn-splash-field") {
+                println!("✗ 生成片段含场形态 mn-splash-field（场已退出 SVG、根色归 body 单色）");
+                ok = false;
+            }
             let svg_start = src
                 .find("pub const SPLASH_SVG_HTML: &str = r####\"")
                 .map(|i| i + "pub const SPLASH_SVG_HTML: &str = r####\"".len());
@@ -253,7 +241,7 @@ fn main() {
                 ok = false;
             }
             if ok {
-                println!("✓ index.html 与生成器输出逐字节一致；场端点色码双向对账 + SVG 单件全等（背板=应用同件）、根段零背景层、无衔接色");
+                println!("✓ index.html 与生成器输出逐字节一致；根段单色与 splash.rs 常量逐值对账 + SVG 全等（背板=应用同件、只承载 fg）、SVG 无场形态、无衔接色");
             } else {
                 std::process::exit(1);
             }

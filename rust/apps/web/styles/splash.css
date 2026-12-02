@@ -1,27 +1,26 @@
 /* 开屏页（Dioxus 页面，src/splash.rs）：首页前的正式页面状态。
-   开屏视觉 = 单件 SVG（fix_web_splash_gradient_coverage
-   改判）：场渐变与脸/标语同在 SPLASH_SVG_HTML 一件内——
-   场以底矩形全幅承载（.mn-splash-field-l/d，stops = 端点
-   色码、轴 = 原生矢量源 background 轴），html/body 在开屏
-   相位不持任何背景层（根手 apply_root_splash 只清零 +
-   镜像，§53 改判锁守）。定尺寸锚点 = 视口而非 body 盒：
-   #mn-splash 以 position:fixed; inset:0 锚最大视口
-   （index 已声明 viewport-fit=cover），art 在盒内
-   inset:0 满铺、preserveAspectRatio slice 盖满——不依赖
-   html/body 高度链。时序定案逐值保留：呼吸 = 500ms 静
-   止 + 1s progress（46% 回弹点、cubic-bezier(0.4,0,0.2,
-   1)），退出 = 动效结束 ∧ 数据就绪、260ms ease-out 淡
-   出，减动效即时退。z 5900：应用内容之上、外壳更新条
-   （6000）之下、救援横幅（7000）/面板（7100）之下——救
-   援层压顶关系不变。fg 模式判定在 splash.rs 内移植
-   （applyFgMode 同义，几何源 = art 盒实测）。脸 SVG 由
-   splash.rs 常量注入（dangerous_inner_html），源 = 原
-   生矢量 JSON；静态背板（index #mn-splash-static）为同
-   一件 SVG 的生成器同源片段、几何同值复刻（外壳样式
-   段），应用挂载同拍摘除。 */
+   根色结构（fix_web_splash_single_color 改判）：开屏根页面
+   色 = 单色，与其它页面同一种东西——html/body 的
+   background-color（开屏期值 = splash.rs SPLASH_COLOR_*
+   常量，背板根段先行持色、应用期 apply_root_splash 同值
+   直写）。SVG 只承载 fg（logo + 标语，splash.rs 常量注
+   入）：场底矩形/场渐变 defs 已整套删除、本分节无任何
+   场规则（§53 负锁守场形态零在位）。定尺寸
+   锚点 = 视口而非 body 盒：#mn-splash 以 position:fixed;
+   inset:0 锚最大视口（index 已声明 viewport-fit=cover），
+   art 在盒内 inset:0 满铺、preserveAspectRatio slice 盖
+   满——fg 几何不依赖 html/body 高度链。时序定案逐值保
+   留：呼吸 = 500ms 静止 + 1s progress（46% 回弹点、
+   cubic-bezier(0.4,0,0.2,1)），退出 = 动效结束 ∧ 数据就
+   绪、260ms ease-out 淡出，减动效即时退。z 5900：应用内
+   容之上、外壳更新条（6000）之下、救援横幅（7000）/面板
+   （7100）之下——救援层压顶关系不变。fg 模式判定在
+   splash.rs 内移植（applyFgMode 同义，几何源 = art 盒实
+   测）。静态背板（index #mn-splash-static）为同一 SVG 的
+   生成器同源片段、几何同值复刻（外壳样式段），应用挂载
+   同拍摘除。 */
   #mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
   #mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
-  .mn-splash-field-d { display: none; }
   .mn-splash-logo-d { display: none; }
   .mn-splash-tagline { fill: #FFFFFF; }
   @media (prefers-reduced-motion: no-preference) {
@@ -31,8 +30,6 @@
     @keyframes mnSplashBreathTag { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
   }
   @media (prefers-color-scheme: dark) {
-    .mn-splash-field-l { display: none; }
-    .mn-splash-field-d { display: block; }
     .mn-splash-logo-l { display: none; }
     .mn-splash-logo-d { display: block; }
     .mn-splash-tagline { fill: #F5F5F7; }

@@ -290,31 +290,13 @@ pub fn load_pair() -> (SplashData, SplashData) {
     (light, dark)
 }
 
-/// 场渐变 def（fix_web_splash_gradient_coverage 改判）：场与
-/// 脸同件——SVG 内以底矩形全幅承载场渐变。轴 = 矢量源
-/// background 轴（userSpaceOnUse、与原生同值）；stops 只
-/// 留端点两枚，色码取 splash.rs 常量端点（调用方传入、
-/// 与矢量源端点由 --check 双向对账），33 段采样 stops
-/// 不进 SVG。
-fn field_gradient_def(gid: &str, grad: &Gradient, first: &str, last: &str) -> String {
-    format!(
-        "<linearGradient id=\"{}\" gradientUnits=\"userSpaceOnUse\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient>",
-        gid,
-        fmt(grad.start.0, 3),
-        fmt(grad.start.1, 3),
-        fmt(grad.end.0, 3),
-        fmt(grad.end.1, 3),
-        first,
-        last
-    )
-}
-
-pub fn build_fragment(
-    light: &SplashData,
-    dark: &SplashData,
-    field_light: (&str, &str),
-    field_dark: (&str, &str),
-) -> String {
+/// 片段构建（fix_web_splash_single_color 改判）：SVG 只
+/// 承载 fg（logo + 标语）——场已整体退出本件：原场渐变
+/// def（mn-splash-field-*）与全幅底矩形已删，开屏根页
+/// 面色改由 html/body 的 background-color 单色持有
+/// （根段由 gen-index main.rs 自 splash.rs 单色常量派
+/// 生）。logo 自身渐变是图标本体、逐值保留。
+pub fn build_fragment(light: &SplashData, dark: &SplashData) -> String {
     let base = path_from_points(&reduce_collinear(&base_points(&light.base_path), 0.005));
     let tag = strip_dot_zero(&light.tagline_d);
     let tag_matrix = format!(
@@ -349,15 +331,9 @@ pub fn build_fragment(
     frag += "<defs>";
     frag += &gradient_def("mn-splash-logo-l", &light.logo_gradient);
     frag += &gradient_def("mn-splash-logo-d", &dark.logo_gradient);
-    frag += &field_gradient_def("mn-splash-field-l", &light.background, field_light.0, field_light.1);
-    frag += &field_gradient_def("mn-splash-field-d", &dark.background, field_dark.0, field_dark.1);
     frag += &format!("<path id=\"mn-splash-logo-base\" d=\"{}\"/>", base);
     frag += "<clipPath id=\"mn-splash-logo-clip\"><use href=\"#mn-splash-logo-base\"/></clipPath>";
     frag += "</defs>";
-    // 场底矩形：全幅承载场渐变（slice 下盖满视口），绘于
-    // 脸/标语之下——开屏视觉单件单层的场面。
-    frag += "<rect class=\"mn-splash-field-l\" width=\"1179\" height=\"2556\" fill=\"url(#mn-splash-field-l)\"/>";
-    frag += "<rect class=\"mn-splash-field-d\" width=\"1179\" height=\"2556\" fill=\"url(#mn-splash-field-d)\"/>";
     frag += "<g id=\"mn-splash-fg-logo\"><g clip-path=\"url(#mn-splash-logo-clip)\">";
     frag += "<g transform=\"translate(589.5 1113.5)\"><g class=\"mn-splash-breath-logo\"><g transform=\"translate(-589.5 -1113.5)\">";
     frag += "<use class=\"mn-splash-logo-l\" href=\"#mn-splash-logo-base\" fill=\"url(#mn-splash-logo-l)\"/>";

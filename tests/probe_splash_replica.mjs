@@ -7,9 +7,9 @@
 // Diag（localStorage moment_diag_v1 的 SPLASH 行，与外
 // 壳时代的 pending 暂存同格、现由 splash.rs 直接记行）。
 // 断言面：
-//  S1 渐变端点像素（截图采样 vs 原生矢量 JSON 在探针
-//     内按 SVG slice + 矢量轴两端点模型独立复算，
-//     ±3/通道）；
+//  S1 背景单色像素（截图采样 vs 开屏根单色常量
+//     #1462C4 逐值，±3/通道；fix_web_splash_single_
+//     color 改判：根页面色 = 单色、无渐变模型）；
 //  S2 logo 中心色；S3 标语填充色与对比度量测；
 //  S4 呼吸峰值（logo 宽比 ≈1.035、标语纵移 ≈-23.004·s）；
 //  S5 就绪门 + 动效结束点退出（早/晚就绪两场，Diag 相
@@ -17,17 +17,18 @@
 //     对账）；S6 减动效即时退出且无动画；
 //  S7 ?rescue=1 跳过开屏（phase skip + 救援面板在位压
 //     顶）；S8 WASM 引导失败时 12s 看门狗救援条压背板
-//     （elementFromPoint 实证 + 静态开屏件仍在位）；
+//     （elementFromPoint 实证 + 静态开屏件仍在位 + 背
+//     板 body 根单色在位）；
 //  S9 视口矩阵（9 视口 × 几何占比 vs 规格推导值）+
 //     深色抽查；S10 安全区覆盖（fixed 视口锚满覆 + 边
-//     行像素守恒）；S11 深色全网格渐变插值；
+//     行像素守恒）；S11 深色全网格单色平色；
 //  S12 根结构收敛：开屏期 theme-color meta 缺席 + 根
-//     零背景层（html/body 内联透明 + image none）+ 场
-//     在 SVG 单件内（底矩形在位、深件隐藏）+ 静态件已
-//     摘除 + fixed 锚盒高 = innerHeight（视口锚量测）；
-//     退出收敛后 meta 创建且 = 根值、image 皆 none、
-//     四面 300ms 后复采样不散开；配色翻转重收敛；宽
-//     视口 resize 后 fg 变换在位、根仍零层。
+//     单色持有（html/body 内联单色 + image none）+
+//     SVG 无场形态（mn-splash-field 零在位）+ 静态件
+//     已摘除 + fixed 锚盒高 = innerHeight（视口锚量
+//     测）；退出收敛后 meta 创建且 = 根值、image 皆
+//     none、四面 300ms 后复采样不散开；配色翻转重收
+//     敛；宽视口 resize 后 fg 变换在位、根仍持单色。
 // 负对照：现行生产 dist（外壳开屏形态）在本探针下 S5
 // 相位序/S12a theme 缺席必红（结构不同、无 Dioxus 开
 // 屏页与 Diag 直接记行）。
@@ -103,24 +104,12 @@ function gradAt(grad, x, y) {
   }
   return hex(st[st.length - 1].color);
 }
-// SVG 场期望模型（fix_web_splash_gradient_coverage）：
-// 场 = SVG 底矩形，渐变沿矢量源 background 轴、只两端
-// 点 stops，画布以 preserveAspectRatio slice 盖满视口
-// 盒——期望值 = slice 变换到画布坐标后沿轴两端点插
-// 值。旧 cssGradAt（CSS linear-gradient 盒相对仿射重
-// 映射模型）随场入 SVG 退役删除：宽高比 ≠ 画布比时
-// 两模型分叉（S10b 740 高 / S9 横屏实证），SVG 件的
-// 真模型是 slice。
-function svgFieldAt(grad, px, py, vw, vh) {
-  const tf = sliceTf(vw, vh);
-  const [cx, cy] = toCanvas(tf, px, py);
-  const [x1, y1] = grad.start, [x2, y2] = grad.end;
-  const dx = x2 - x1, dy = y2 - y1;
-  let t = ((cx - x1) * dx + (cy - y1) * dy) / (dx * dx + dy * dy);
-  t = Math.max(0, Math.min(1, t));
-  const ca = hex(grad.stops[0].color), cb = hex(grad.stops[grad.stops.length - 1].color);
-  return ca.map((v, k) => Math.round(v + (cb[k] - v) * t));
-}
+// 开屏背景期望模型（fix_web_splash_single_color 改
+// 判）：根页面色 = 单色（splash.rs SPLASH_COLOR_* 常
+// 量：浅 #1462C4 / 深 #131315），全屏任意点期望 =
+// 该单色、无位置依赖。旧 svgFieldAt（SVG 场 slice +
+// 矢量轴插值模型）随场退出 SVG 整套退役删除。
+const SPLASH_RGB = { light: [20, 98, 196], dark: [19, 19, 21] };
 const sliceTf = (vw, vh) => { const s = Math.max(vw / 1179, vh / 2556); return { s, ox: (vw - 1179 * s) / 2, oy: (vh - 2556 * s) / 2 }; };
 const toCanvas = (tf, px, py) => [(px - tf.ox) / tf.s, (py - tf.oy) / tf.s];
 const close3 = (a, b, tol) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
@@ -225,10 +214,9 @@ async function waitPhases(page, pred, timeout = 5000) {
   await page.waitForTimeout(350);
   const img = await shot(page, 's1-phone-light');
   const tf = sliceTf(393, 852);
-  const bg = VEC.light.background;
   for (const [name, px, py] of [['左上', 3, 15], ['右下', 389, 836], ['左下', 3, 836], ['右上', 389, 15]]) {
-    const exp = svgFieldAt(bg, px, py, 393, 852), got = img.px(px * DSF, py * DSF);
-    ok(`S1 背景渐变${name}`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
+    const exp = SPLASH_RGB.light, got = img.px(px * DSF, py * DSF);
+    ok(`S1 背景单色${name}`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   }
   const rects = await fgRects(page);
   const [lcx, lcy] = toCanvas(tf, Math.round(rects.logo.cx), Math.round(rects.logo.cy));
@@ -246,11 +234,11 @@ async function waitPhases(page, pred, timeout = 5000) {
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
   let worst = 1e9;
   for (const [px, py] of [[tb.x, tb.y], [tb.x + tb.w, tb.y], [tb.x, tb.y + tb.h], [tb.x + tb.w, tb.y + tb.h], [tb.cx, tb.cy]]) {
-    const bgc = svgFieldAt(bg, px, py, 393, 852);
+    const bgc = SPLASH_RGB.light;
     const ratio = (lum([255, 255, 255]) + 0.05) / (lum(bgc) + 0.05);
     worst = Math.min(worst, ratio);
   }
-  info('S3 标语白字 vs 背景渐变最坏点对比度（量测记录）', worst.toFixed(2) + ':1');
+  info('S3 标语白字 vs 背景单色对比度（量测记录）', worst.toFixed(2) + ':1');
   ok('S3 对比度 ≥3.5（sanity 下限）', worst >= 3.5, worst.toFixed(2));
   await closeApp(app);
 }
@@ -363,10 +351,11 @@ async function waitPhases(page, pred, timeout = 5000) {
       splash: !!document.getElementById('mn-splash'),
       staticPiece: !!document.getElementById('mn-splash-static'),
       bgImage: getComputedStyle(document.body).backgroundImage,
+      bgColor: getComputedStyle(document.body).backgroundColor,
     };
   });
   ok('S8 12s 看门狗出条且压背板之上（命中实证、无开屏脸）', top.hit && !top.splash, JSON.stringify(top));
-  ok('S8 应用未至时静态开屏件仍在位 + body 零背景层（背板 = SVG 单件）', top.staticPiece && top.bgImage === 'none', JSON.stringify(top));
+  ok('S8 应用未至时静态开屏件仍在位 + 背板 body 根单色在位（根段 #1462C4、无 image 层）', top.staticPiece && top.bgImage === 'none' && top.bgColor === 'rgb(20, 98, 196)', JSON.stringify(top));
   await closeApp(app);
 }
 
@@ -400,20 +389,22 @@ async function waitPhases(page, pred, timeout = 5000) {
   const badPx = (p) => (p[0] === 218 && p[1] === 227 && p[2] === 240) || (p[0] === 255 && p[1] === 255 && p[2] === 255);
   const checkEdges = async (label) => {
     const img = decodePNG(await page.screenshot({ type: 'png' }));
+    const ev = SPLASH_RGB.light;
+    const offOf = (p) => Math.max(Math.abs(p[0] - ev[0]), Math.abs(p[1] - ev[1]), Math.abs(p[2] - ev[2]));
     for (const [edge, y] of [['顶', 1], ['底', img.h - 2]]) {
       let bad = 0, off = 0;
-      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); const ev = svgFieldAt(VEC.light.background, x, y, img.w, img.h); if (badPx(p)) bad++; if (Math.max(Math.abs(p[0] - ev[0]), Math.abs(p[1] - ev[1]), Math.abs(p[2] - ev[2])) > 3) off++; }
-      ok(`S10b ${label}·${edge}边行 = 根渐变场期望 ±3 且无根底/白`, off === 0 && bad === 0, `off=${off} bad=${bad}`);
+      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); if (badPx(p)) bad++; if (offOf(p) > 3) off++; }
+      ok(`S10b ${label}·${edge}边行 = 根单色 #1462C4 ±3 且无根底/白`, off === 0 && bad === 0, `off=${off} bad=${bad}`);
     }
     for (const [edge, y] of [['顶内', 14], ['底内', img.h - 15]]) {
-      const set = new Set(); let bad = 0;
-      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; }
-      ok(`S10b ${label}·${edge}行渐变多色且无根底/白`, set.size > 3 && bad === 0, `uniq=${set.size} bad=${bad}`);
+      const set = new Set(); let bad = 0, off = 0;
+      for (let x = 0; x < img.w; x += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; if (offOf(p) > 3) off++; }
+      ok(`S10b ${label}·${edge}行单色平色（全行 = 根单色 ±3、无第二色）`, off === 0 && bad === 0 && set.size <= 3, `uniq=${set.size} off=${off} bad=${bad}`);
     }
     for (const [edge, x] of [['左', 1], ['右', img.w - 2]]) {
-      const set = new Set(); let bad = 0;
-      for (let y = 0; y < img.h; y += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; }
-      ok(`S10b ${label}·${edge}边列渐变多色且无根底/白`, set.size > 3 && bad === 0, `uniq=${set.size} bad=${bad}`);
+      const set = new Set(); let bad = 0, off = 0;
+      for (let y = 0; y < img.h; y += 3) { const p = img.px(x, y); set.add(p.join(',')); if (badPx(p)) bad++; if (offOf(p) > 3) off++; }
+      ok(`S10b ${label}·${edge}边列单色平色（全列 = 根单色 ±3、无第二色）`, off === 0 && bad === 0 && set.size <= 3, `uniq=${set.size} off=${off} bad=${bad}`);
     }
   };
   await page.waitForTimeout(300);
@@ -471,8 +462,8 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   if (!(await waitSplash(page))) { ok(`S9 ${name} 开屏挂载`, false); await closeApp(app); continue; }
   await page.waitForTimeout(300);
   const img = await shot(page, 's9-' + name);
-  const exp = svgFieldAt(VEC.dark.background, 3, 15, vw, vh), got = img.px(3, 15);
-  ok(`S9 ${name}：深色背景渐变左上`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
+  const exp = SPLASH_RGB.dark, got = img.px(3, 15);
+  ok(`S9 ${name}：深色背景单色左上`, close3(got, exp, 3), `期望 ${exp} 实测 ${got}`);
   const r = await fgRects(page);
   const expLogo = gradAt(VEC.dark.logo.gradient, 589.5, 1113.5);
   const c = img.px(Math.round(r.logo.cx), Math.round(r.logo.cy));
@@ -480,7 +471,9 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   await closeApp(app);
 }
 
-// ── S11 深色全网格渐变插值 ─────────────────────────
+// ── S11 深色全网格单色平色 ─────────────────────────
+// fix_web_splash_single_color 改判：背景 = 根单色、
+// 无位置依赖；原「非平色」断言随渐变退役反转为平色。
 {
   const vw = 393, vh = 852;
   const app = await openApp({ viewport: { width: vw, height: vh }, storageDelayMs: 60000, colorScheme: 'dark' });
@@ -493,14 +486,14 @@ for (const [name, vw, vh] of [['dark-phone', 430, 932], ['dark-tablet-landscape'
   for (const fy of [0.02, 0.1, 0.25, 0.6, 0.75, 0.9]) {
     for (const fx of [0.05, 0.5, 0.95]) {
       const x = Math.round(vw * fx), y = Math.round(vh * fy);
-      const exp = svgFieldAt(VEC.dark.background, x, y, vw, vh), got = img.px(x, y);
+      const exp = SPLASH_RGB.dark, got = img.px(x, y);
       const d = Math.max(Math.abs(got[0] - exp[0]), Math.abs(got[1] - exp[1]), Math.abs(got[2] - exp[2]));
       if (d > maxD) { maxD = d; worst = `(${fx},${fy}) 期望 ${exp} 实测 ${got}`; }
       if (fx === 0.5) rowLum[fy] = got[0];
     }
   }
-  ok('S11 深色背景全网格 = 原生深色渐变插值（±3/通道）', maxD <= 3, `最大偏差 ${maxD} @ ${worst}`);
-  ok('S11 深色背景非平色（上下行差 ≥10）', rowLum[0.02] - rowLum[0.9] >= 10, `顶行 ${rowLum[0.02]} 底行 ${rowLum[0.9]}`);
+  ok('S11 深色背景全网格 = 根单色 #131315（±3/通道）', maxD <= 3, `最大偏差 ${maxD} @ ${worst}`);
+  ok('S11 深色背景平色（上下行差 ≤3）', Math.abs(rowLum[0.02] - rowLum[0.9]) <= 3, `顶行 ${rowLum[0.02]} 底行 ${rowLum[0.9]}`);
   await closeApp(app);
 }
 
@@ -526,30 +519,26 @@ const rootFaces = (page) => page.evaluate(() => {
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000 });
   const { page } = app;
   ok('S12a 开屏页挂载', await waitSplash(page));
-  // 等派生落地（根层清零 + 静态件摘除）后读四面
-  await page.waitForFunction(() => !document.getElementById('mn-splash-static') && document.body.style.backgroundColor === 'transparent', null, { timeout: 8000 });
+  // 等派生落地（根单色直写 + 静态件摘除）后读四面
+  await page.waitForFunction(() => !document.getElementById('mn-splash-static') && document.body.style.backgroundColor === 'rgb(20, 98, 196)', null, { timeout: 8000 });
   const f = await rootFaces(page);
   ok('S12a 开屏期 theme-color meta 缺席', f.metas.length === 0, JSON.stringify(f.metas));
-  ok('S12a 根零背景层：body 内联 image none + 计算底透明（apply_root_splash 清零）', f.bodyInlineImage === 'none' && f.bodyComputedImage === 'none' && f.bodyComputedColor === 'rgba(0, 0, 0, 0)', `inline=${f.bodyInlineImage} computed=${f.bodyComputedImage}/${f.bodyComputedColor}`);
-  ok('S12a 根零背景层：html 内联透明 + 计算无图', f.htmlInlineColor === 'transparent' && f.htmlComputedImage === 'none', `inlineColor=${f.htmlInlineColor} computedImage=${f.htmlComputedImage}`);
+  ok('S12a 根单色持有：body 内联 image none + 计算底 = 开屏单色（apply_root_splash 直写）', f.bodyInlineImage === 'none' && f.bodyComputedImage === 'none' && f.bodyComputedColor === 'rgb(20, 98, 196)', `inline=${f.bodyInlineImage} computed=${f.bodyComputedImage}/${f.bodyComputedColor}`);
+  ok('S12a 根单色持有：html 内联单色 + 计算无图', f.htmlInlineColor === 'rgb(20, 98, 196)' && f.htmlComputedImage === 'none', `inlineColor=${f.htmlInlineColor} computedImage=${f.htmlComputedImage}`);
   const fld = await page.evaluate(() => {
-    const l = document.querySelector('#mn-splash .mn-splash-field-l');
-    const d = document.querySelector('#mn-splash .mn-splash-field-d');
+    const fields = document.querySelectorAll('#mn-splash [class*="mn-splash-field"]');
     const wrap = document.getElementById('mn-splash').getBoundingClientRect();
     return {
-      present: !!l && !!d,
-      fillL: l ? l.getAttribute('fill') : null,
-      dispL: l ? getComputedStyle(l).display : null,
-      dispD: d ? getComputedStyle(d).display : null,
+      fieldCount: fields.length,
       wrapH: wrap.height, wrapY: wrap.y,
       ih: window.innerHeight, bodyH: document.body.offsetHeight,
     };
   });
-  ok('S12a 场在 SVG 单件内（底矩形在位、浅显深隐）', fld.present && (fld.fillL || '').includes('mn-splash-field-l') && fld.dispD === 'none' && fld.dispL !== 'none', JSON.stringify(fld));
+  ok('S12a SVG 只承载 fg（场形态零在位）', fld.fieldCount === 0, JSON.stringify(fld));
   ok('S12a fixed 视口锚：#mn-splash 盒高 = innerHeight（不依赖 body 高度链）', Math.abs(fld.wrapH - fld.ih) <= 0.5 && Math.abs(fld.wrapY) <= 0.5, `wrapH=${fld.wrapH} ih=${fld.ih} bodyH=${fld.bodyH}`);
-  info('S12a body 盒高（对照记录：场承载与之无关）', `bodyH=${fld.bodyH} wrapH=${fld.wrapH} ih=${fld.ih}`);
+  info('S12a body 盒高（对照记录：根色承载与之无关）', `bodyH=${fld.bodyH} wrapH=${fld.wrapH} ih=${fld.ih}`);
   const peA = await page.evaluate(() => { const el = document.querySelector('.page-current'); if (!el) return 'missing'; const cs = getComputedStyle(el); return cs.opacity + '|' + cs.pointerEvents; });
-  ok('S12a 开屏期整页不绘（场件不被盖、内容不透脸）', peA === '0|none', peA);
+  ok('S12a 开屏期整页不绘（根单色不被盖、内容不透脸）', peA === '0|none', peA);
   await closeApp(app);
 }
 {
@@ -588,7 +577,7 @@ const rootFaces = (page) => page.evaluate(() => {
   await closeApp(app);
 }
 {
-  // S12d 宽视口 resize：fg 封顶变换 + 根仍零层
+  // S12d 宽视口 resize：fg 封顶变换 + 根仍持单色
   const app = await openApp({ viewport: { width: 393, height: 852 }, storageDelayMs: 60000 });
   const { page } = app;
   ok('S12d 开屏页挂载', await waitSplash(page));
@@ -598,9 +587,10 @@ const rootFaces = (page) => page.evaluate(() => {
   const st = await page.evaluate(() => ({
     logoTransform: document.getElementById('mn-splash-fg-logo').getAttribute('transform'),
     bodyImage: getComputedStyle(document.body).backgroundImage,
+    bodyColor: getComputedStyle(document.body).backgroundColor,
   }));
   ok('S12d 宽视口 fg 封顶变换在位（logo transform 非空）', !!st.logoTransform && st.logoTransform.includes('scale('), st.logoTransform);
-  ok('S12d resize 后根仍零背景层（场在 SVG 件内）', st.bodyImage === 'none', st.bodyImage.slice(0, 50));
+  ok('S12d resize 后根仍持单色（body 计算底 = 开屏单色、无 image 层）', st.bodyImage === 'none' && st.bodyColor === 'rgb(20, 98, 196)', `${st.bodyColor} / ${st.bodyImage.slice(0, 50)}`);
   await closeApp(app);
 }
 

@@ -5,23 +5,24 @@
 pub const BODY_RULE: &str = r#"  body { margin: 0; font-family: -apple-system, "PingFang SC", sans-serif; }"#;
 
 /// 静态开屏（背板首帧）样式：#mn-splash-static 承载与应
-/// 用开屏页同一件 SVG（生成器同源片段），几何与深浅显
-/// 示规则与应用 styles/splash.css 同值复刻（§51/§53 锁
-/// 对账）。定尺寸锚点 = 视口而非 body 盒：position:
-/// fixed; inset:0（index 已声明 viewport-fit=cover，
-/// 锚最大视口），art 在盒内 inset:0 满铺——不依赖
-/// html/body 高度链。静态帧无呼吸动效（应用挂载后由
-/// 应用件接管时序）。应用挂载同拍 SplashPage 摘除本
-/// 节点（splash.rs 挂载 effect），故本样式只在 WASM
-/// 未到窗口内生效。
+/// 用开屏页同一件 SVG（生成器同源片段，只承载 fg——
+/// 场已退出 SVG、根色在根段 body 单色，见 gen-index
+/// main.rs 根段注），几何与深浅显示规则与应用
+/// styles/splash.css 同值复刻（§51/§53 锁对账）。定尺
+/// 寸锚点 = 视口而非 body 盒：position:fixed; inset:0
+/// （index 已声明 viewport-fit=cover，锚最大视口），
+/// art 在盒内 inset:0 满铺——不依赖 html/body 高度链。
+/// 静态帧无呼吸动效（应用挂载后由应用件接管时序）。
+/// 应用挂载同拍 SplashPage 摘除本节点（splash.rs 挂
+/// 载 effect），故本样式只在 WASM 未到窗口内生效。
 pub const STATIC_SPLASH_CSS: &str = r#"  /* 静态开屏（背板首帧，应用挂载即摘除） */
   #mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
   #mn-splash-static .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
-  #mn-splash-static .mn-splash-field-d, #mn-splash-static .mn-splash-logo-d { display: none; }
+  #mn-splash-static .mn-splash-logo-d { display: none; }
   #mn-splash-static .mn-splash-tagline { fill: #FFFFFF; }
   @media (prefers-color-scheme: dark) {
-    #mn-splash-static .mn-splash-field-l, #mn-splash-static .mn-splash-logo-l { display: none; }
-    #mn-splash-static .mn-splash-field-d, #mn-splash-static .mn-splash-logo-d { display: block; }
+    #mn-splash-static .mn-splash-logo-l { display: none; }
+    #mn-splash-static .mn-splash-logo-d { display: block; }
     #mn-splash-static .mn-splash-tagline { fill: #F5F5F7; }
   }
 "#;

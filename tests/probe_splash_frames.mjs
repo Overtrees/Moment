@@ -4,17 +4,18 @@
 // probe_splash_replica 的 S1/S10b/S11 在真应用上守，本
 // 探针只守帧级收敛一面（F-F）：
 //  收敛定义 = html/body/theme-color 三面两两 dev ≤1
-//  且 theme 非空、开屏场已撤（SVG 件卸载）。
+//  且 theme 非空、开屏件已卸载。
 //  判据（双 scheme 各一轮）：
 //   - convT（首次收敛帧）与 Diag exit 拍相差 ≤2 帧
 //     （≈50ms）——收敛与退出同拍，不是退出后补写；
-//   - exit 拍前 theme 恒缺席、开屏场恒在位（themeViol /
-//     gradAbsentViol = 0；场面 = SVG 单件底矩形在 DOM，
-//     fix_web_splash_gradient_coverage 改判：场不再是
-//     body 渐变、根上恒零背景层）：开屏期场只由 SVG
-//     件呈现的结构帧证；
-//   - end（卸载）后场恒撤（gradViol = 0）、收敛后不散
-//     开（violAfter = 0）、边缘条全程零在场；
+//   - exit 拍前 theme 恒缺席、根单色恒在位（themeViol /
+//     gradAbsentViol = 0；根色面 = body 计算底 = 本
+//     scheme 开屏单色且 html/body 无 image 层，
+//     fix_web_splash_single_color 改判：根页面色 =
+//     单色归 html/body、SVG 只承载 fg）：开屏期根色只
+//     由根段/根手持有的结构帧证；
+//   - end（卸载）后根色恒归根值（gradViol = 0）、收敛
+//     后不散开（violAfter = 0）、边缘条全程零在场；
 //   - 画布几何审计：开屏在位帧 art 盒覆盖视口（fixed
 //     视口锚满覆，geoAudit）。
 // 相位时刻取应用 Diag（moment_diag_v1 的 SPLASH 行，
@@ -59,10 +60,16 @@ const RECORDER = () => {
     var f = { at: Math.round(performance.now()), ih: window.innerHeight, iw: window.innerWidth, op: el ? parseFloat(getComputedStyle(el).opacity) : -1, present: !!el };
     if (document.documentElement) {
       f.html = getComputedStyle(document.documentElement).backgroundColor;
-      // 场面（fix_web_splash_gradient_coverage）：场在
-      // SVG 单件内——grad 面读场底矩形在位与否（根上
-      // html/body 恒零背景层、不再读 body image）。
-      f.grad = !!document.querySelector('#mn-splash .mn-splash-field-l');
+      // 根色面（fix_web_splash_single_color）：根页面
+      // 色 = 单色归 html/body——grad 面读「根色合规」：
+      // body 计算底 = 本 scheme 开屏单色（浅
+      // rgb(20, 98, 196) / 深 rgb(19, 19, 21)）且
+      // html/body 无 image 层（字面一层）。
+      var cs = getComputedStyle(document.documentElement);
+      var bcs = document.body ? getComputedStyle(document.body) : null;
+      var dk0 = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      var splashRgb = dk0 ? 'rgb(19, 19, 21)' : 'rgb(20, 98, 196)';
+      f.grad = !!bcs && bcs.backgroundColor === splashRgb && bcs.backgroundImage === 'none' && cs.backgroundImage === 'none';
     }
     f.body = document.body ? getComputedStyle(document.body).backgroundColor : null;
     var dk = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -86,10 +93,10 @@ const dev = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Mat
 
 function audit(frames, stages) {
   const exitT = stages.exit, endT = stages.end;
-  // 收敛定义（fix_web_splash_gradient_coverage 改判）：
-  // 根三面（html/body/theme）恒等 + theme 在位。场面不
-  // 入收敛定义——场是 SVG 件、随开屏件淡出（exit→end
-  // 窗内合法在位），其存续以 exit/end 为界单独审。
+  // 收敛定义（fix_web_splash_single_color 口径）：
+  // 根三面（html/body/theme）恒等 + theme 在位。根色面
+  // 不入收敛定义——开屏单色随交接拍被根值接替（exit→
+  // end 窗内两值合法），其存续以 exit/end 为界单独审。
   const conv = (f) => {
     const h = parseColor(f.html), b = parseColor(f.body), th = parseColor(f.theme);
     return !!(h && b && th && dev(h, b) <= 1 && dev(h, th) <= 1);
@@ -98,8 +105,8 @@ function audit(frames, stages) {
   for (const f of frames) {
     if (f.edges) edgesSeen += f.edges;
     // theme 缺席面只验 exit 拍之前（claim 在 exit 同拍
-    // 合法出现）；场在位面：exit 前开屏在位帧恒有场、
-    // end（卸载）后恒无场。
+    // 合法出现）；根色在位面：exit 前开屏在位帧恒持单
+    // 色、end（卸载）后恒归根值（不再是单色）。
     if (exitT != null && f.at < exitT) {
       if (f.theme !== null) themeViol++;
       if (f.present && !f.grad) gradAbsentViol++;
@@ -164,7 +171,7 @@ for (const scheme of ['light', 'dark']) {
   const good = gone && a.convT !== null && a.exitT != null && Math.abs(a.convT - a.exitT) <= 50
     && a.violAfter === 0 && a.themeViol === 0 && a.gradAbsentViol === 0 && a.gradViol === 0
     && a.edgesSeen === 0 && a.geoBad === 0 && a.geoN > 0;
-  ok(`F-F ${scheme} 同拍收敛（convT≈exitT、exit 前 theme 缺席/场在位、end 后场恒撤、收敛后不散开、几何覆盖）`, good, JSON.stringify(a));
+  ok(`F-F ${scheme} 同拍收敛（convT≈exitT、exit 前 theme 缺席/根单色在位、end 后根色归根值、收敛后不散开、几何覆盖）`, good, JSON.stringify(a));
   await ctx.close();
   server.close();
 }

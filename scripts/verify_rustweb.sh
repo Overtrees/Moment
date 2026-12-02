@@ -1367,21 +1367,24 @@ NATIVECAP=$(grep -oE 'today\.count > [0-9]+' "$ROOT/rust/apps/ios/app/MomentDiag
 # 全页面浅色默认底色统一 #DAE3F0（与原生同批裁定）：
 # 根令牌 --primary-bg 为单源；编辑器默认底（无自定义
 # 色备忘的 effective_bg）同值复刻、与令牌值恒等对
-# 账；外壳启动面经三轮改判（fullbleed → body 模型 →
-# fix_web_splash_gradient_coverage 终判）：开屏视觉 =
-# 整幅 SVG 单件（场渐变并入 SVG 底矩形、端点色码
-# stops、矢量轴），index 静态片段 #mn-splash-static
-# 与应用开屏页同件；根段（MN-ROOT-GEN）零 background
-# ——html/body 在开屏相位不持背景层（旧 body 两层叠：
-# 平色 + CSS 渐变图像层，已整层退役）；应用期 claim
-# （feat_web_splash_rust_page）：apply_root_bg 同拍内
-# 联 background-image:none、根色回令牌值（静息值恒等
-# 面不变）；静态 theme-color 摘除（开屏期缺席、claim
-# 由应用创建）——本节锁「静态片段场 def/底矩形在位 +
-# 根零 background + theme 静态面缺席 + 静息值与令牌
-# 恒等」；任一面漂移或旧值（平垫层/边缘条/CSS 渐变
-# 背板）残留即红。救援面底色不属本节（§13 锁其与底
-# 表令牌的同值关系）。
+# 账；外壳启动面经四轮改判（fullbleed → body 模型 →
+# SVG 单件+根清零 → fix_web_splash_single_color 终
+# 判）：开屏根页面色 = 单色——根段（MN-ROOT-GEN）
+# body background-color 持开屏单色（浅 #1462C4、深
+# 色 media 内 #131315，取值自 splash.rs 单色常量单
+# 源），html 不指定 background（传播门开、color 向
+# canvas 传播涂满含 chrome 区，与其它页面根色同机
+# 制）；SVG 只承载 fg（场 def/底矩形已删、index 静
+# 态片段 #mn-splash-static 与应用开屏页同件）；应
+# 用期 claim（feat_web_splash_rust_page）：apply_
+# root_bg 同拍内联 background-image:none、根色回令
+# 牌值（静息值恒等面不变）；静态 theme-color 摘除
+# （开屏期缺席、claim 由应用创建）——本节锁「根段
+# 单色在位 + html 无 background + SVG 无场形态 +
+# theme 静态面缺席 + 静息值与令牌恒等」；任一面漂
+# 移或旧值（平垫层/边缘条/CSS 渐变背板/SVG 场）残
+# 留即红。救援面底色不属本节（§13 锁其与底表令牌
+# 的同值关系）。
 TOK="$WEB/styles/tokens.css"
 PB_VALUES=$(grep -oE '\--primary-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 PB_LIGHT=$(echo "$PB_VALUES" | sed -n '1p')
@@ -1391,15 +1394,17 @@ PB_DARK=$(echo "$PB_VALUES" | sed -n '2p')
 EDTOK=$(grep -oE '\--color-editor-bg: #[0-9a-fA-F]+' "$TOK" | grep -oE '#[0-9a-fA-F]+')
 [ "${EDTOK^^}" = "${PB_LIGHT^^}" ] || bad "编辑器令牌 --color-editor-bg 应与 --primary-bg 同值（现 $EDTOK vs $PB_LIGHT）"
 grep -q '"#DAE3F0"' "$WEB/src/editor.rs" || bad "editor.rs effective_bg 浅色默认字面量应为 #DAE3F0"
-# 开屏面（fix_web_splash_gradient_coverage 改判）：场归 SVG 单件——index 静态片段 #mn-splash-static 含场 def（端点 stops）+ 底矩形；根段（MN-ROOT-GEN）零 background、html/body 在 index 内不带任何 background 声明（开屏相位根零背景层）；cover 声明在位（fixed inset:0 视口锚前提）；边缘条整套退役零残留。
-grep -q 'id="mn-splash-static"' "$WEB/index.html" || bad "index 应含静态开屏片段 #mn-splash-static（背板首帧 = 开屏 SVG 单件）"
-grep -q '<linearGradient id="mn-splash-field-l" gradientUnits="userSpaceOnUse" x1="929.239" y1="2618.058" x2="249.462" y2="-63.236"><stop offset="0" stop-color="#1462C4"/><stop offset="1" stop-color="#3898F8"/></linearGradient>' "$WEB/index.html" || bad "index 静态片段场渐变（浅）应为矢量轴 + 端点 stops #1462C4→#3898F8"
-grep -q '<linearGradient id="mn-splash-field-d" gradientUnits="userSpaceOnUse" x1="926.273" y1="2618.251" x2="252.431" y2="-63.428"><stop offset="0" stop-color="#131315"/><stop offset="1" stop-color="#29292B"/></linearGradient>' "$WEB/index.html" || bad "index 静态片段场渐变（深）应为矢量轴 + 端点 stops #131315→#29292B"
+# 开屏面（fix_web_splash_single_color 改判）：根页面色 = 单色归根段 body——index 根段 body background-color 浅 #1462C4 / 深色 media 内 #131315（splash.rs 单色常量单源、gen-index --check 逐值对账）；html 不带任何 background 声明（传播门开）；SVG 只承载 fg（场形态零在位）；cover 声明在位（fixed inset:0 视口锚前提）；边缘条整套退役零残留。
+grep -q 'id="mn-splash-static"' "$WEB/index.html" || bad "index 应含静态开屏片段 #mn-splash-static（背板首帧 = 开屏 fg SVG）"
+grep -q 'body { background-color: #1462C4; }' "$WEB/index.html" || bad "index 根段 body 背景色应为开屏单色 #1462C4（浅，splash.rs 常量单源）"
+grep -q 'body { background-color: #131315; }' "$WEB/index.html" || bad "index 根段深色 body 背景色应为开屏单色 #131315（深，splash.rs 常量单源）"
+NFIELD=$(grep -c 'mn-splash-field' "$WEB/index.html")
+[ "$NFIELD" -eq 0 ] || bad "index 不得含场形态 mn-splash-field（场已退出 SVG、根色归 body 单色；现 $NFIELD 处）"
 grep -q 'data-mn-chrome' "$WEB/index.html" && bad "data-mn-chrome 状态规则应已退役（交接改 apply_root_bg 内联 background-image:none 同拍，feat_web_splash_rust_page）"
 grep -q 'set_property("background-image", "none")' "$WEB/src/main.rs" || bad "apply_root_bg 应同拍写内联 background-image:none（claim 交接面）"
 grep -q 'name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"' "$WEB/index.html" || bad "viewport-fit=cover 声明缺失（fixed 视口锚前提）"
-NBODYBG=$(grep -c 'body { background' "$WEB/index.html")
-[ "$NBODYBG" -eq 0 ] || bad "body 不得带 background（开屏相位根零背景层、场归 SVG 单件；现 $NBODYBG 处）"
+NBODYBG=$(grep -c 'body { background-color' "$WEB/index.html")
+[ "$NBODYBG" -eq 2 ] || bad "根段 body background-color 应恰 2 处（浅 + 深色 media 各一、持有者 = body；现 $NBODYBG 处）"
 NHTMLBG=$(grep -c 'html {[^}]*background' "$WEB/index.html")
 [ "$NHTMLBG" -eq 0 ] || bad "html 不得带 background（持有者 = body、html 在场即破坏根背景传播；现 $NHTMLBG 处）"
 NEDGE=$(grep -c 'mn-splash-edge' "$WEB/index.html")
@@ -1407,7 +1412,7 @@ NEDGE=$(grep -c 'mn-splash-edge' "$WEB/index.html")
 NSPLASHBG=$(grep -c '#mn-splash { background' "$WEB/index.html")
 [ "$NSPLASHBG" -eq 0 ] || bad "#mn-splash 不得带 background（内容层不自带背景、根背景单画者）"
 # theme-color 结构退役（feat_web_splash_rust_page）：静态
-# meta 摘除——开屏期无单值根色（场为 SVG 渐变件）；
+# meta 摘除——开屏期 meta 缺席（根单色经画布传播承载）；
 # claim（单值根色落地）由应用 distribute_theme_color 创
 # 建/写入 meta（main.rs 接通由 §51 锁）。index 内不得有
 # 任何 theme-color 静态面。
@@ -1429,7 +1434,7 @@ NSRC=$(grep -ri '"#f2f2f7"' "$WEB/src" | wc -l)
 [ "$NSRC" -eq 0 ] || bad "旧根背景 \"#f2f2f7\" 字面量在 src 仍有 $NSRC 处残留"
 NFA=$(grep -ri 'fafafa' "$WEB/styles" "$WEB/src/editor.rs" | wc -l)
 [ "$NFA" -eq 0 ] || bad "旧编辑器默认底 #fafafa 仍有 $NFA 处残留（styles + editor.rs）"
-[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面 = 开屏 SVG 单件（静态片段 #mn-splash-static 场 def 端点 stops + 底矩形、根段零 background、静态 theme 缺席、cover 声明在位、边缘条零残留、#mn-splash 无 background）+ claim 内联撤 image 同拍回根值、旧值零残留"
+[ $FAIL -eq 0 ] && ok "浅色默认背景同源锁：--primary-bg 浅色 = #DAE3F0，编辑器默认底恒等；启动面 = 开屏根单色（根段 body #1462C4/深 #131315、html 无 background、SVG 只承载 fg 无场形态、静态 theme 缺席、cover 声明在位、边缘条零残留、#mn-splash 无 background）+ claim 内联撤 image 同拍回根值、旧值零残留"
 
 # --- 22) 启动缓存面静态锁（fix_web_boot_latency） ---
 # 病灶：资产固定名 + 平台默认 must-revalidate + sw 对
@@ -3414,18 +3419,19 @@ PYEOF
 # ——唯一维护源 = Rust 生成器 moment-gen-index
 # （rust/tools/gen-index），Python 生成器退役。
 # 本节锁六面：① 生成溯源（生成器 --check：index.html
-# 产物逐字节一致 + 渐变端点色码形态/单源断
-# 言——单源 = splash.rs 常量，生成器读取派生背板并以
-# splash.rs 色码常量（矢量逐段派生已退役），fix_web_splash_single_
-# file 改判：原 splash_art.rs 已并入 splash.rs、生成
-# 器不再写它；仓库无手写 index 源即此锁本体）；② 根
-# 段/静态片段规格常量（产物面：满高/零背景/场 def 由
-# §21 并锁）；③ 结构负锁（静态 theme-color 缺席——开
-# 屏期无单值根色；外壳无开屏管理器残留，静态脸 = 生
-# 成器同源片段为唯一合法静态件）；④ 应用侧机制
-# （SplashPage 源码：场/脸常量单源、SVG 单件注入/时
-# 序语义/fg 多端规则/SPLASH 相位直接记行、开屏期根
-# 手 apply_root_splash（splash.rs 内：根层清零）；
+# 产物逐字节一致 + 单色形态/单源断言——单源 =
+# splash.rs 单色常量，生成器读取派生背板根段（矢量
+# 逐段派生已退役），fix_web_splash_single_file 改
+# 判：原 splash_art.rs 已并入 splash.rs、生成器不
+# 再写它；仓库无手写 index 源即此锁本体）；② 根
+# 段/静态片段规格常量（产物面：满高/根段单色由
+# §21 并锁）；③ 结构负锁（静态 theme-color 缺席——
+# 开屏期 meta 缺席、根单色经画布传播承载；外壳无
+# 开屏管理器残留，静态脸 = 生成器同源片段为唯一
+# 合法静态件）；④ 应用侧机制（SplashPage 源码：
+# 根色/脸常量单源、SVG 注入（只承载 fg）/时序语
+# 义/fg 多端规则/SPLASH 相位直接记行、开屏期根手
+# apply_root_splash（splash.rs 内：单色直写）；
 # splash.css 规格常量（全局样式表开屏分节）；main.rs
 # 只留派生调用点 splash::apply_root_splash + claim
 # 分发 distribute_theme_color + 内联撤 image +
@@ -3470,8 +3476,8 @@ for token in (
     '<div id="main"></div>',
     '<div id="mn-splash-static">',
     '#mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }',
-    '<rect class="mn-splash-field-l" width="1179" height="2556" fill="url(#mn-splash-field-l)"/>',
-    '<rect class="mn-splash-field-d" width="1179" height="2556" fill="url(#mn-splash-field-d)"/>',
+    'body { background-color: #1462C4; }',
+    'body { background-color: #131315; }',
 ):
     if token not in html:
         bad(f"根段/静态片段规格常量缺失: {token[:60]}")
@@ -3488,9 +3494,10 @@ for token in ('id="mn-splash"', 'MN-SPLASH-GEN', '__mnChrome', 'mnSplashBreath',
 # 输入（就绪 = 应用内 boot_ready 信号），仍是 diag
 # 存活信号供外壳看门狗/救援快照读（diag.rs 写、救援
 # 脚本读，行为面对账见报告救援对账表）。
-# ④ 应用侧机制：脸/渐变常量（splash.rs 单源）/开屏页/
-# 开屏样式/根机制。原 splash_art.rs 已并入 splash.rs：
-# art 规格常量改自 splash.rs 读、旧文件不得存在。
+# ④ 应用侧机制：脸/根单色常量（splash.rs 单源）/开屏
+# 页/开屏样式/根机制。原 splash_art.rs 已并入
+# splash.rs：art 规格常量改自 splash.rs 读、旧文件不
+# 得存在。
 if (web / "src/splash_art.rs").exists():
     bad("splash_art.rs 应已并入 splash.rs 删除（fix_web_splash_single_file 单源收拢）")
 art = (web / "src/splash.rs").read_text(encoding="utf-8")
@@ -3503,15 +3510,8 @@ for token in (
     'matrix(0.026481400000000002 0.0 0.0 -0.026481400000000002 453.915 1249.0845359999998)',
     'matrix(0.030519 0.0 0.0 -0.030519 459.871 1651.063)',
     'translate(589.5 1113.5)',
-    'pub const SPLASH_GRADIENT_LIGHT: &str = "linear-gradient(-14.2262deg, #1462C4, #3898F8)";',
-    'pub const SPLASH_GRADIENT_DARK: &str = "linear-gradient(-14.1050deg, #131315, #29292B)";',
-    'pub(crate) fn splash_top_color(grad: &str) -> &str',
-    # 场入 SVG 单件（fix_web_splash_gradient_coverage）：
-    # 场 def（矢量轴 + 端点 stops）+ 全幅底矩形。
-    '<linearGradient id="mn-splash-field-l" gradientUnits="userSpaceOnUse" x1="929.239" y1="2618.058" x2="249.462" y2="-63.236"><stop offset="0" stop-color="#1462C4"/><stop offset="1" stop-color="#3898F8"/></linearGradient>',
-    '<linearGradient id="mn-splash-field-d" gradientUnits="userSpaceOnUse" x1="926.273" y1="2618.251" x2="252.431" y2="-63.428"><stop offset="0" stop-color="#131315"/><stop offset="1" stop-color="#29292B"/></linearGradient>',
-    '<rect class="mn-splash-field-l" width="1179" height="2556" fill="url(#mn-splash-field-l)"/>',
-    '<rect class="mn-splash-field-d" width="1179" height="2556" fill="url(#mn-splash-field-d)"/>',
+    'pub const SPLASH_COLOR_LIGHT: &str = "#1462C4";',
+    'pub const SPLASH_COLOR_DARK: &str = "#131315";',
 ):
     if token not in art:
         bad(f"splash.rs 规格常量（原 splash_art 面）缺失: {token[:60]}")
@@ -3536,13 +3536,13 @@ for token in (
     "__mnSplashFgCleanup",
     "fn sync_splash_cleanup()",
     # 开屏期根手（fix_web_splash_single_file 自 main.rs
-    # 迁入本文件；fix_web_splash_gradient_coverage 改
-    # 判为清零形态）：html/body 内联透明 + 无图、根上
-    # 零背景层，场归 SVG 单件；静态件挂载同拍摘除。
+    # 迁入本文件；fix_web_splash_single_color 改判为
+    # 单色直写形态）：html/body 内联单色 + 无图、与
+    # apply_root_bg 单值路径同口径；静态件挂载同拍摘除。
     "pub(crate) fn apply_root_splash()",
     'bs.set_property("background-image", "none")',
-    'bs.set_property("background-color", "transparent")',
-    'style.set_property("background-color", "transparent")',
+    'bs.set_property("background-color", color)',
+    'style.set_property("background-color", color)',
     "getElementById('mn-splash-static')",
 ):
     if token not in splash:
@@ -3551,9 +3551,6 @@ splash_css = (web / "styles/splash.css").read_text(encoding="utf-8")
 for token in (
     "#mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }",
     "#mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }",
-    ".mn-splash-field-d { display: none; }",
-    ".mn-splash-field-l { display: none; }",
-    ".mn-splash-field-d { display: block; }",
     ".mn-splash-logo-d { display: none; }",
     ".mn-splash-tagline { fill: #FFFFFF; }",
     ".mn-splash-tagline { fill: #F5F5F7; }",
@@ -3622,7 +3619,7 @@ if "100dvh" in html or "100dvh" in splash_css:
 if "100lvw" in splash_css or "100lvh" in splash_css:
     bad("开屏定尺禁以 lvw/lvh 外扩（定尺锚 = fixed inset:0 视口锚、art 盒内满铺）")
 if not fail:
-    print("✓ §51 开屏页化：生成溯源（moment-gen-index --check index 逐字节 + 场端点双向对账 + SVG 单件全等）+ 开屏 = Dioxus 页（splash.rs 单源：场/脸 SVG 单件/时序/fg/相位/根手清零 + splash.css 样式分节规格；splash_art.rs 已并入删除）+ main.rs 只留调用点/claim 分发/内联撤 image + 静态片段在位/无静态 theme-color 负锁 + 退役零残留")
+    print("✓ §51 开屏页化：生成溯源（moment-gen-index --check index 逐字节 + 根段单色对账 + SVG 全等）+ 开屏 = Dioxus 页（splash.rs 单源：根单色常量/脸 SVG（只承载 fg）/时序/fg/相位/根手单色直写 + splash.css 样式分节规格；splash_art.rs 已并入删除）+ main.rs 只留调用点/claim 分发/内联撤 image + 静态片段在位/无静态 theme-color 负锁 + 退役零残留")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -3701,33 +3698,40 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-# --- 53) 开屏 SVG 单件 + 根零背景层锁（fix_web_splash_gradient_coverage 改判，2026-12-02；范围 = 开屏相位 only） ---
-# 用户定案（两步）：① 开屏只有一处背景色 = 字面一层
-# ——旧形态 body background-color 平色 + background-
-# image 渐变两层叠、渐变盒外露平色层，即「两个底色」
-# 结构根源，不接受「管理上一处、物理上两层」；② 开屏
-# 视觉本应是整幅 SVG 化的一件——场渐变并入同一 SVG
-# （底矩形全幅承载、stops = 端点色码、轴 = 矢量源），
-# body/html 在开屏相位不再持有渐变/平色背景层。
-# 定性：场色码（SPLASH_GRADIENT_* 端点）仍是开屏相位
-# 根页面色之值，承载体改为 SVG 单件的场；根手
-# apply_root_splash 只清零 + 镜像。交接拍归 apply_
-# root_bg 既有口径（§51 守），交接之后不在本节范围；
-# 其它页面/组件颜色一概不在本节普查面（不动、不锁）。
-# 锁面：① 根段（MN-ROOT-GEN）零 background + index
-# 内 body 规则零 background + 静态件规则零 background；
-# ② SVG 单件：splash.rs 与 index 静态片段同含场 def
-# （矢量轴 + 端点 stops）与双底矩形（全等由 gen-index
-# --check 逐字节守、本节守在位）；③ 写者形态：
-# apply_root_splash 只清零（html/body 内联 transparent
-# + image none）、镜像取 splash_top_color 派生、段内
-# 无字面色码、无任何背景写值；④ splash.css 组件层无
-# background + 场深浅显示规则在位 + fixed inset:0 视
-# 口锚；⑤ 色码形态：渐变常量恰两端点、无 % 中间站
-# （33 段回潮即红）+ const SPLASH_JOIN 不存在（衔接
-# 色退役）+ 旧衔接值 #3594F5 不得出现在 splash.rs
-# 代码区与根段（#272729 仅许存于 logo SVG 本体）。
-echo "§53 开屏 SVG 单件 + 根零背景层锁（fix_web_splash_gradient_coverage，2026-12-02）"
+# --- 53) 开屏根单色单持有锁（fix_web_splash_single_color 改判，2026-12-02；范围 = 开屏相位 only） ---
+# 用户定案（2026-12-02 拍板）：开屏根页面色 = 单色
+# ——与其它页面同一种东西：html/body 持有的一个
+# background-color，开屏期取开屏的值。此前两代形态
+# 均已排除：① body 两层叠（平色 + CSS 渐变图像层、
+# 盒外露平色 =「两个底色」）；② SVG 单件承载场 +
+# 根清零（fixed 层够不到 Safari 上下 chrome 区、根
+# 无色可传播 → 实心白栏）；③ 渐变本身天生两端点色，
+# 用户点选单色 #1462C4（原渐变下端深蓝），深色同口
+# 径取深端 #131315。
+# 定性：SPLASH_COLOR_* 单色常量 = 开屏相位根页面色
+# 之值、唯一事实源；背板根段 body 先行持色（html 不
+# 指定 background、传播门开），应用期根手
+# apply_root_splash 以 apply_root_bg 同口径同值直
+# 写。SVG 只承载 fg。交接拍归 apply_root_bg 既有口
+# 径（§51 守），交接之后不在本节范围；其它页面/组
+# 件颜色一概不在本节普查面（不动、不锁）。
+# 锁面：① 根段（MN-ROOT-GEN）单色持有：body 背景
+# 色 = 常量逐值（浅/深 media 分工）、html 规则无
+# background、段内无 background-image（字面一层）；
+# ② SVG 无场：splash.rs 与 index 全文零 mn-splash-
+# field 形态（负对照：加回场矩形即红）+ 静态片段在
+# 位；③ 写者形态：apply_root_splash 直写单色
+# （html/body background-color = color 变量 + image
+# none + 镜像同值）、段内无 transparent 写、无字面
+# 色码、值只来自 SPLASH_COLOR_* 常量按 scheme 选；
+# ④ splash.css 组件层无 background + 无场规则 +
+# fixed inset:0 视口锚（fg 几何面）；⑤ 单色形态：
+# SPLASH_COLOR_LIGHT/DARK 恰一枚 #RRGGBB 且逐值 =
+# #1462C4/#131315 + SPLASH_GRADIENT_* 不存在（渐变
+# 常量退役）+ const SPLASH_JOIN 不存在（衔接色退
+# 役）+ 旧衔接值 #3594F5 不得出现在 splash.rs 代码
+# 区与根段（#272729 仅许存于 logo SVG 本体）。
+echo "§53 开屏根单色单持有锁（fix_web_splash_single_color，2026-12-02）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, re, sys
 web = pathlib.Path(sys.argv[1])
@@ -3740,52 +3744,52 @@ def bad(msg):
 html = (web / "index.html").read_text(encoding="utf-8")
 splash = (web / "src/splash.rs").read_text(encoding="utf-8")
 splash_css = (web / "styles/splash.css").read_text(encoding="utf-8")
-FIELD_L = '<linearGradient id="mn-splash-field-l" gradientUnits="userSpaceOnUse" x1="929.239" y1="2618.058" x2="249.462" y2="-63.236"><stop offset="0" stop-color="#1462C4"/><stop offset="1" stop-color="#3898F8"/></linearGradient>'
-FIELD_D = '<linearGradient id="mn-splash-field-d" gradientUnits="userSpaceOnUse" x1="926.273" y1="2618.251" x2="252.431" y2="-63.428"><stop offset="0" stop-color="#131315"/><stop offset="1" stop-color="#29292B"/></linearGradient>'
-RECT_L = '<rect class="mn-splash-field-l" width="1179" height="2556" fill="url(#mn-splash-field-l)"/>'
-RECT_D = '<rect class="mn-splash-field-d" width="1179" height="2556" fill="url(#mn-splash-field-d)"/>'
-# ① 根零背景层：根段 / body 规则 / 静态件规则
+COLOR_L = "#1462C4"
+COLOR_D = "#131315"
+# ① 根段单色持有：body 单色逐值 + html 无 background + 无 image 层
 m = re.search(r"<!-- MN-ROOT-GEN:BEGIN -->(.*?)<!-- MN-ROOT-GEN:END -->", html, flags=re.S)
 if not m:
     bad("index.html 缺 MN-ROOT-GEN 根段")
 else:
     seg = m.group(1)
-    if "background" in seg:
-        bad("根段出现 background 声明（开屏相位根零背景层、场归 SVG 单件）")
-    if "html { height: 100%; }" not in seg:
-        bad("根段 html 规则应只留 height 结构件")
-if "body { background" in html:
-    bad("index 内 body 规则持有 background（开屏相位根零背景层）")
-for sel, decl in re.findall(r"(#[^{]*mn-splash-static[^{]*)\{([^{}]*)\}", html):
-    if "background" in decl:
-        bad(f"静态开屏规则持有 background: {sel.strip()} {{ {decl.strip()[:60]} }}")
+    if f"body {{ background-color: {COLOR_L}; }}" not in seg:
+        bad("根段 body 背景色应为开屏单色（浅 #1462C4、与 splash.rs 常量逐值同）")
+    if f"body {{ background-color: {COLOR_D}; }}" not in seg:
+        bad("根段深色 body 背景色应为开屏单色（深 #131315、与 splash.rs 常量逐值同）")
+    if "background-image" in seg:
+        bad("根段出现 background-image（开屏根色字面一层、只许 background-color 单色）")
+    hm = re.search(r"html \{([^}]*)\}", seg)
+    if not hm:
+        bad("根段缺 html 规则")
+    elif "background" in hm.group(1):
+        bad("根段 html 规则指定了 background（html 不指定、传播门保持开）")
+    if seg.count("background-color") != 2:
+        bad(f"根段 background-color 应恰 2 处（浅 + 深 media，现 {seg.count('background-color')} 处）")
 if 'id="mn-splash-static"' not in html:
     bad("index 缺静态开屏片段 #mn-splash-static（背板首帧承载）")
-# ② SVG 单件：场 def + 底矩形双处在位（splash.rs 应用件 + index 静态件）
-for name, frag in (("splash.rs", splash), ("index.html", html)):
-    for token, label in ((FIELD_L, "场 def 浅"), (FIELD_D, "场 def 深"),
-                         (RECT_L, "场底矩形浅"), (RECT_D, "场底矩形深")):
-        if token not in frag:
-            bad(f"{name} 缺 {label}（开屏 SVG 单件：场与脸同件）")
-# ③ 写者形态：apply_root_splash 只清零 + 镜像
+# ② SVG 无场：场形态零在位（splash.rs + index + splash.css）
+for name, frag in (("splash.rs", splash), ("index.html", html), ("styles/splash.css", splash_css)):
+    if "mn-splash-field" in frag:
+        bad(f"{name} 出现场形态 mn-splash-field（场已退出 SVG、根色归 body 单色）")
+# ③ 写者形态：apply_root_splash 单色直写
 g = re.search(r"pub\(crate\) fn apply_root_splash\(\).*?\n\}", splash, flags=re.S)
 if not g:
     bad("splash.rs 未找到 apply_root_splash 函数段")
 else:
     seg = g.group(0)
+    if "SPLASH_COLOR_DARK" not in seg or "SPLASH_COLOR_LIGHT" not in seg:
+        bad("apply_root_splash 未按 scheme 取 SPLASH_COLOR_* 常量（单色单源）")
+    if 'bs.set_property("background-color", color)' not in seg:
+        bad("apply_root_splash 未直写 body background-color 单色")
+    if 'style.set_property("background-color", color)' not in seg:
+        bad("apply_root_splash 未直写 html background-color 单色")
     if 'bs.set_property("background-image", "none")' not in seg:
-        bad("apply_root_splash 未清 body background-image（根层清零）")
-    if 'bs.set_property("background-color", "transparent")' not in seg:
-        bad("apply_root_splash 未清 body background-color（不得留平色层）")
-    if 'style.set_property("background-color", "transparent")' not in seg:
-        bad("apply_root_splash 未清 html background-color")
-    if "splash_top_color(grad)" not in seg:
-        bad("apply_root_splash 镜像值未取 splash_top_color 派生（不得自带第二色源）")
-    if 'background-image", grad' in seg or 'background-color", top' in seg:
-        bad("apply_root_splash 仍在写背景层（场归 SVG、写者只许清零）")
+        bad("apply_root_splash 未压 body background-image（根上字面一层）")
+    if "transparent" in seg:
+        bad("apply_root_splash 仍写 transparent（双清零形态已退役、开屏期根持单色）")
     if re.search(r'"#[0-9A-Fa-f]{6}"', seg):
-        bad("apply_root_splash 段内出现字面色码（色值只许来自场色码常量/端点派生）")
-# ④ 组件层：规则无 background + 场显示规则 + 视口锚
+        bad("apply_root_splash 段内出现字面色码（色值只许来自 SPLASH_COLOR_* 常量）")
+# ④ 组件层：规则无 background + 视口锚（fg 几何面）
 for sel in ("#mn-splash {", ".mn-splash-art {"):
     i = splash_css.find(sel)
     if i < 0:
@@ -3793,32 +3797,27 @@ for sel in ("#mn-splash {", ".mn-splash-art {"):
     else:
         decl = splash_css[i:splash_css.find("}", i)]
         if "background" in decl:
-            bad(f"splash.css {sel} 规则不得持有 background（场在 SVG 件内、组件层不另画）")
+            bad(f"splash.css {sel} 规则不得持有 background（根色归 html/body、组件层不另画）")
 if "#mn-splash { position: fixed; inset: 0;" not in splash_css:
     bad("splash.css #mn-splash 应为 position:fixed; inset:0 视口锚（不依赖 body 高度链）")
-for token in (".mn-splash-field-d { display: none; }",
-              ".mn-splash-field-l { display: none; }",
-              ".mn-splash-field-d { display: block; }"):
-    if token not in splash_css:
-        bad(f"splash.css 缺场深浅显示规则: {token}")
-# ⑤ 色码形态 + 衔接色退役
-for name in ("SPLASH_GRADIENT_LIGHT", "SPLASH_GRADIENT_DARK"):
+# ⑤ 单色形态 + 渐变/衔接色退役
+for name, want in (("SPLASH_COLOR_LIGHT", COLOR_L), ("SPLASH_COLOR_DARK", COLOR_D)):
     mm = re.search(name + r': &str = "([^"]*)"', splash)
     if not mm:
         bad(f"splash.rs 缺 {name} 常量")
-    else:
-        v = mm.group(1)
-        if v.count("#") != 2 or "%" in v:
-            bad(f"{name} 非常量端点色码形态（须恰两端点、无 % 中间站）: {v[:80]}")
+    elif mm.group(1) != want:
+        bad(f"{name} 应逐值 = {want}（用户点选单色，实 {mm.group(1)}）")
+if "SPLASH_GRADIENT" in splash:
+    bad("SPLASH_GRADIENT 渐变常量回潮（已退役：开屏根色为单色常量）")
 if "const SPLASH_JOIN" in splash:
-    bad("SPLASH_JOIN 衔接色常量回潮（已退役：单色值取渐变上端点派生）")
+    bad("SPLASH_JOIN 衔接色常量回潮（已退役：开屏根色为单色常量、无衔接值）")
 code = splash.split("pub const SPLASH_SVG_HTML")[0]
 if "#3594F5" in code:
     bad("splash.rs 代码区残留旧衔接值 #3594F5（衔接色退役后不得再存）")
 if m and "#3594F5" in m.group(1):
     bad("根段残留旧衔接值 #3594F5")
 if not fail:
-    print("✓ §53 开屏 SVG 单件 + 根零背景层：根段/body/静态件零 background / 场 def+底矩形双处在位 / 写者只清零+镜像 / 组件层无 background+视口锚 / 端点色码形态+衔接色退役零回潮")
+    print("✓ §53 开屏根单色单持有：根段 body 单色逐值（浅 #1462C4/深 #131315、html 无 background、无 image 层）/ SVG 无场形态 / 写者单色直写（无清零、无字面色）/ 组件层无 background+视口锚 / 单色形态+渐变与衔接色退役零回潮")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
