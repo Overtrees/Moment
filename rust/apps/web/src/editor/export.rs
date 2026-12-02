@@ -84,7 +84,10 @@ pub(super) fn animate_export_close(
         let mut eval = document::eval("setTimeout(() => dioxus.send(null), 220);");
         let _ = eval.recv::<Value>().await;
         if *export_gen.read() != gen {
-            // 已被更新的关闭/重开取代，本回调作废
+            // 已被更新的关闭/重开取代，本回调作废（弃置记行，
+            // feat_web_diag_decision_coverage：此前静默、面板
+            // 不收口时无从分辨是弃置还是丢失）
+            diag::log("EDIT", &format!("export close discarded: stale gen {gen}"));
             return;
         }
         show_export.set(false);
@@ -194,7 +197,9 @@ pub(super) fn begin_export_open(
         let _ = eval.recv::<Value>().await;
         if *export_gen.read() != gen {
             // 开场期间已被关闭/重开取代：不得把关闭中的
-            // 面板翻回可见，也不再装焦点/陷阱
+            // 面板翻回可见，也不再装焦点/陷阱（弃置记行，
+            // feat_web_diag_decision_coverage）
+            diag::log("EDIT", &format!("export open discarded: stale gen {gen}"));
             return;
         }
         export_closing.set(false);

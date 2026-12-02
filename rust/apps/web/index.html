@@ -485,23 +485,32 @@ init();
     }
     function repairBoot(btn) {
       btn.disabled = true;
+      // 结局记账（feat_web_diag_decision_coverage）：此前各
+      // job 的 catch 全吞错、条目无条件声称已清，失败时
+      // Diag 仍呈成功象（假阳性）；现逐面记 ok/failed、
+      // drain 折行如实带 outcome。
+      var swState = ('serviceWorker' in navigator) ? 'pending' : 'absent';
+      var cacheState = window.caches ? 'pending' : 'absent';
       var jobs = [];
       if ('serviceWorker' in navigator) {
         jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
           return Promise.all(regs.map(function (r) {
-            return Promise.resolve(r.unregister()).catch(function () {});
+            return Promise.resolve(r.unregister()).catch(function () { swState = 'failed'; });
           }));
-        }).catch(function () {}));
+        }).then(function () { if (swState === 'pending') swState = 'ok'; })
+          .catch(function () { swState = 'failed'; }));
       }
       if (window.caches) {
         jobs.push(caches.keys().then(function (ks) {
           return Promise.all(ks.map(function (k) {
-            return Promise.resolve(caches.delete(k)).catch(function () {});
+            return Promise.resolve(caches.delete(k)).catch(function () { cacheState = 'failed'; });
           }));
-        }).catch(function () {}));
+        }).then(function () { if (cacheState === 'pending') cacheState = 'ok'; })
+          .catch(function () { cacheState = 'failed'; }));
       }
       Promise.all(jobs).then(function () {
-        pushEntry({ kind: 'repair', t: new Date().toISOString() });
+        var outcome = (swState === 'failed' || cacheState === 'failed') ? 'partial' : 'ok';
+        pushEntry({ kind: 'repair', t: new Date().toISOString(), outcome: outcome, sw: swState, caches: cacheState });
         location.replace(location.pathname);
       });
     }
@@ -607,6 +616,10 @@ init();
     }
     function showBar() {
       if (bar || panel) return;
+      // 看门狗触发留痕（feat_web_diag_decision_coverage）：
+      // 此前出条/撤条/关条外壳侧均不写 rescue_log，Diag
+      // 判不出救援条出现路径；三动作各落一条 watchdog。
+      pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'shown' });
       var s = strings();
       bar = document.createElement('div');
       bar.id = 'mn-rescue-bar';
@@ -618,6 +631,7 @@ init();
       btn.className = 'mn-rescue-bar-btn';
       btn.textContent = s.open;
       btn.addEventListener('click', function () {
+        pushEntry({ kind: 'panel', t: new Date().toISOString(), v: 'watchdog-bar' });
         removeBar();
         openPanel();
       });
@@ -625,17 +639,24 @@ init();
       close.className = 'mn-rescue-bar-close';
       close.textContent = '×';
       close.setAttribute('aria-label', s.close);
-      close.addEventListener('click', removeBar);
+      close.addEventListener('click', function () {
+        pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'dismissed' });
+        removeBar();
+      });
       bar.appendChild(text);
       bar.appendChild(btn);
       bar.appendChild(close);
       document.body.appendChild(bar);
       // 慢网/慢设备下应用可能晚于看门狗才活：活过来即撤条。
       watchPoll = setInterval(function () {
-        if (booted()) removeBar();
+        if (booted()) {
+          pushEntry({ kind: 'watchdog', t: new Date().toISOString(), v: 'recovered' });
+          removeBar();
+        }
       }, 2000);
     }
     if (/[?&]rescue=1(&|$)/.test(location.search)) {
+      pushEntry({ kind: 'panel', t: new Date().toISOString(), v: 'query' });
       openPanel();
     }
     setTimeout(function () {

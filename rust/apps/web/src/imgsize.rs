@@ -304,6 +304,12 @@ fn record(key: &str, w: u32, h: u32) {
             return;
         }
         if c.len() >= CACHE_CAP && !c.contains_key(key) {
+            // 整表清空自愈记行（feat_web_diag_decision_coverage）：
+            // 此前清表决策无行，尺寸预留突然全失时读不出原因。
+            crate::diag::log(
+                "IMGSIZE",
+                &format!("size cache full ({}), cleared", CACHE_CAP),
+            );
             c.clear();
         }
         c.insert(key.to_string(), (w, h));
@@ -332,8 +338,14 @@ fn load_cache() -> HashMap<String, (u32, u32)> {
         .and_then(|s| s.get_item(CACHE_KEY).ok())
         .flatten();
     match raw {
-        Some(json) => serde_json::from_str::<HashMap<String, (u32, u32)>>(&json)
-            .unwrap_or_default(),
+        Some(json) => match serde_json::from_str::<HashMap<String, (u32, u32)>>(&json) {
+            Ok(m) => m,
+            Err(_) => {
+                // 解析失败回空表记行（feat_web_diag_decision_coverage）。
+                crate::diag::log("IMGSIZE", "size cache parse failed, starting empty");
+                HashMap::new()
+            }
+        },
         None => HashMap::new(),
     }
 }
@@ -368,6 +380,18 @@ pub fn note_parsed(fid: &str, w: u32, h: u32) {
     let n = PARSED_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
     if n % 20 == 1 {
         crate::diag::log("IMGSIZE", &format!("parsed {fid} {w}x{h} (#{n})"));
+    }
+}
+
+static PARSE_FAIL_COUNT: AtomicU32 = AtomicU32::new(0);
+
+/// 解析失败回记（feat_web_diag_decision_coverage）：与成功
+/// 抽样同口径每 20 次一行——此前失败恒无行、失败率不可
+/// 读，调用方回退无预留时 Diag 读不出是字节坏了还是没取到。
+pub fn note_parse_failed(fid: &str) {
+    let n = PARSE_FAIL_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+    if n % 20 == 1 {
+        crate::diag::log("IMGSIZE", &format!("parse failed {fid} (#{n})"));
     }
 }
 

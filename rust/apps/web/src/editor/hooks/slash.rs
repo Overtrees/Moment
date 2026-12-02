@@ -45,6 +45,12 @@ pub(in crate::editor) fn use_slash_click(
                         doc.set(d.clone());
                         persist.call(d, title.read().clone(), data);
                         diag::log("EDIT", &format!("slash inline {act} {bid}"));
+                    } else {
+                        // 目标块已消失（feat_web_diag_decision_coverage）
+                        diag::log_warn(
+                            "EDIT",
+                            &format!("slash inline {act} discarded: block {bid} gone"),
+                        );
                     }
                 });
             } else if act == "image" || act == "gallery" {
@@ -123,6 +129,11 @@ pub(in crate::editor) fn use_link_submit(
                     doc.set(d.clone());
                     persist.call(d, title.read().clone(), data);
                     diag::log("EDIT", &format!("slash link {bid}"));
+                } else {
+                    diag::log_warn(
+                        "EDIT",
+                        &format!("slash link discarded: block {bid} gone"),
+                    );
                 }
             });
         }

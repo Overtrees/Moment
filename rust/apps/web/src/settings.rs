@@ -111,6 +111,11 @@ impl Toast {
             let _ = eval.recv::<serde_json::Value>().await;
             if seq() == n {
                 msg.set(String::new());
+            } else {
+                // 计时弃置记行（feat_web_diag_decision_coverage）：
+                // 旧 toast 计时到时发现 seq 已被新 toast 顶替、
+                // 不误关，此前静默。
+                diag::log(self.tag, &format!("toast dismiss discarded #{n} (superseded)"));
             }
         });
     }
@@ -882,7 +887,15 @@ async fn handle_export(
     // manifest 模型直出（第五步）：应用内字符串应为导入/编辑
     // 写下的原生形，直解即中；旧版本存量原文经迁移通道宽容
     // 解析兜底，全坏回退空清单——导出不因清单存量形态失败。
-    let manifest = moment_core::manifest_parse_lenient(&manifest_json).unwrap_or_default();
+    let manifest = match moment_core::manifest_parse_lenient(&manifest_json) {
+        Some(m) => m,
+        None => {
+            // 清单回落记行（feat_web_diag_decision_coverage）：
+            // 此前全坏回落空清单恒静默，导出缺附件登记读不出因。
+            diag::log("EXPORT", "manifest parse failed, exporting with empty manifest");
+            Default::default()
+        }
+    };
     // 隔离区原文附带导出（抢救路径）：存量加载隔离出的坏
     // 篇原文不在主库内，导出时以 quarantine.json 条目随包
     // 附带（导入侧忽略该条目、不放宽严格口径），原文因此

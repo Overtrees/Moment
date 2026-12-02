@@ -215,6 +215,17 @@ pub fn memo_wiki_targets(memo: &Memo) -> HashSet<String> {
         collect_wiki_source(block, &mut joined, &mut first);
     }
     let out = wiki_targets_of_source(&joined);
+    // 跳过决策记行（feat_web_diag_decision_coverage）：源含
+    // `[[` 却提取为零 = 目标全被跳过（code 子树/反引号/转
+    // 义/空目标/未闭合），此前与「本无链接」不可分；
+    // log_once 按篇去重、无 `[[` 的篇不记。
+    if out.is_empty() && joined.contains("[[") {
+        diag::log_once(
+            &format!("wiki-targets-skipped:{}", memo.id),
+            "WIKI",
+            &format!("memo {} wiki targets 0 (all skipped)", memo.id),
+        );
+    }
     // 目标提取留痕（同一备忘同一目标数只记一次，避免渲染反复触发刷屏）
     if !out.is_empty() {
         diag::log_once(

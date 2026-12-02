@@ -3502,7 +3502,12 @@ for token in (
     "dangerous_inner_html: SPLASH_SVG_HTML",
     '"phase show t={} theme=absent"',
     '"phase data t={}"',
-    '"phase timeline t={}"',
+    # timeline 行改判（feat_web_diag_decision_coverage）：
+    # 三路收敛（reduced/animationend/镜像兜底）加 reason
+    # 分项，旧字面 "phase timeline t={}" 退役、新字面两条
+    # （reduced 直记 + {via} 回送）齐备才绿，判据等强。
+    '"phase timeline t={} reason=reduced"',
+    '"phase timeline t={} reason={via}"',
     '"phase exit t={} data={} timeline={} theme=absent"',
     '"phase end t={} theme={}"',
     '"phase skip t={} r=rescue"',
@@ -3664,6 +3669,97 @@ for line in ("session fallback recovered: idb re-migrated to sqlite",
         bad(f"marker 生命周期记行应恰一处: {line}")
 if not fail:
     print("✓ §52 存储模式判定：再探决策纯函数+上限 / wait_ready 两臂重建再探 / attempts 记账 / marker 生命周期四行")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 53) 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02；红线第 8 条 Web 版，对原生 DD211 的等价形态） ---
+# 清单 rust/apps/web/diag_coverage.manifest（模块 × 源文件 ×
+# decision 锚 × 检测路径 × 定性注）与代码双向对账：
+# (i) 清单每锚须在所列源文件的 diag 文本中实存（锚内 {}
+# 占位按通配匹配）；(ii) 每条检测路径须真实：probe:<文件>
+# 须在 tests/ 实存且读 Diag（moment_diag_v1）或含本条锚
+# 的静态头，diag:<TAG> 须在所列文件实存该 TAG 的 diag
+# 调用；(iii) 反向全覆盖：src 下每个 .rs/.js 文件必须被
+# 清单某行认领（无决策点文件以空锚 + 定性注登记）；
+# (iv) 空锚行必须有定性注。负对照（改名锚/删记行/清单
+# 指向不存在探针各恰红）实测账见
+# docs/reports/feat_web_diag_decision_coverage.md。
+echo "§53 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+root = web.parents[2]
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §53 " + msg)
+mpath = web / "diag_coverage.manifest"
+if not mpath.exists():
+    bad("清单缺失: rust/apps/web/diag_coverage.manifest")
+    sys.exit(1)
+entries = []
+for ln, raw in enumerate(mpath.read_text(encoding="utf-8").splitlines(), 1):
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    parts = [p.strip() for p in line.split("|")]
+    if len(parts) != 5:
+        bad(f"清单第 {ln} 行字段数 != 5: {line[:60]}")
+        continue
+    entries.append((ln, *parts))
+if len(entries) < 30:
+    bad(f"清单条目过少（{len(entries)} < 30），疑被截断")
+claimed = {}
+def anchor_re(anchor):
+    parts = re.split(r"\{[^}]*\}", anchor)
+    return re.compile(".*?".join(re.escape(p) for p in parts))
+for ln, module, files_s, anchors_s, checks_s, note in entries:
+    files = [f.strip() for f in files_s.split(",") if f.strip()]
+    texts = {}
+    for rel in files:
+        p = web / "src" / rel
+        if not p.exists():
+            bad(f"[{module}] 清单文件不存在: src/{rel}")
+            continue
+        texts[rel] = p.read_text(encoding="utf-8")
+        claimed.setdefault(rel, []).append(module)
+    combined = "\n".join(texts.values())
+    anchors = [a.strip() for a in anchors_s.split(";") if a.strip()]
+    if not anchors and not note:
+        bad(f"[{module}] 空锚行缺定性注（清单第 {ln} 行）")
+    for a in anchors:
+        if not anchor_re(a).search(combined):
+            bad(f"[{module}] decision 锚在所列文件无实存: {a[:60]}")
+    checks = [c.strip() for c in checks_s.split(",") if c.strip()]
+    if anchors and not checks:
+        bad(f"[{module}] 有锚无检测路径登记")
+    for c in checks:
+        if c.startswith("probe:"):
+            name = c[len("probe:"):]
+            pp = root / "tests" / name
+            if not pp.exists():
+                bad(f"[{module}] 检测探针不存在: tests/{name}")
+                continue
+            ptext = pp.read_text(encoding="utf-8")
+            heads = [a.split("{")[0] for a in anchors if a.split("{")[0]]
+            if "moment_diag_v1" not in ptext and not any(h in ptext for h in heads):
+                bad(f"[{module}] 探针 tests/{name} 未读 Diag 且不含本条锚")
+        elif c.startswith("diag:"):
+            tag = c[len("diag:"):]
+            if f'"{tag}"' not in combined:
+                bad(f"[{module}] diag:{tag} 在所列文件无该 TAG 的 diag 调用")
+        else:
+            bad(f"[{module}] 未知检测路径形态: {c}")
+src = web / "src"
+for p in sorted(src.rglob("*")):
+    if p.is_file() and p.suffix in (".rs", ".js"):
+        rel = str(p.relative_to(src))
+        if rel not in claimed:
+            bad(f"源文件未被清单认领: src/{rel}")
+if not fail:
+    print(f"✓ §53 诊断决策覆盖：清单 {len(entries)} 条 × 锚实存/检测路径真实 双向对账 + src 全文件认领 + 空锚必注")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

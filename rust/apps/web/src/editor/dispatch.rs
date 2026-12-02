@@ -136,6 +136,12 @@ pub(super) fn handle_bridge_msg(
         focus_hint.set(Some((bid.to_string(), usize::MAX)));
     }
     match op {
+        "diagNote" => {
+            // 桥内决策回传（feat_web_diag_decision_coverage）：
+            // JS 侧仲裁/守卫否决经 __mnNote 发来，收口记行。
+            let note = v.get("note").and_then(|x| x.as_str()).unwrap_or("");
+            diag::log("EDIT", &format!("js note: {note}"));
+        }
         "undo" | "redo" => {
             let sync = v.get("sync").map(|s| s.to_string());
             let off = v.get("off").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
@@ -191,11 +197,18 @@ pub(super) fn handle_bridge_msg(
             }
         }
         "selectBlock" => {
-            sel_block.set(Some(bid.to_string()));
+            // 状态变更记行（feat_web_diag_decision_coverage）：
+            // 此前六个状态 op 静默改状态，Diag 读不出选区/
+            // 焦点/面板的变更来源；变更才记、重复置同值不记。
+            if sel_block.read().as_deref() != Some(bid) {
+                sel_block.set(Some(bid.to_string()));
+                diag::log("EDIT", &format!("select block {bid}"));
+            }
         }
         "clearSelect" => {
             if sel_block.read().is_some() {
                 sel_block.set(None);
+                diag::log("EDIT", "clear select");
             }
         }
         "cardMenu" => {
@@ -229,6 +242,7 @@ pub(super) fn handle_bridge_msg(
         "cardMenuHide" => {
             if card_menu.read().is_some() {
                 card_menu.set(None);
+                diag::log("EDIT", &format!("card menu hide {bid}"));
             }
         }
         "cardEditExit" => {
@@ -406,6 +420,7 @@ pub(super) fn handle_bridge_msg(
             let top = v.get("y").and_then(|x| x.as_f64()).unwrap_or(160.0);
             let bottom = v.get("b").and_then(|x| x.as_f64()).unwrap_or(200.0);
             panel.set(Some((bid.to_string(), filter.to_string(), x, top, bottom)));
+            diag::log("EDIT", &format!("slash open {bid}"));
         }
         "slashPos" => {
             // 跟随重锚（桥 slashPos，rAF 节流 + 选区守卫后发）：
@@ -440,8 +455,14 @@ pub(super) fn handle_bridge_msg(
             }
             panel.set(None);
             link_for.set(Some(bid.to_string()));
+            diag::log("EDIT", &format!("slash link form {bid}"));
         }
-        "slashClose" => panel.set(None),
+        "slashClose" => {
+            if panel.read().is_some() {
+                panel.set(None);
+                diag::log("EDIT", &format!("slash close {bid}"));
+            }
+        }
         "slashApply" => {
             let act = v.get("act").and_then(|x| x.as_str()).unwrap_or("");
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
@@ -483,11 +504,23 @@ pub(super) fn handle_bridge_msg(
         "focusBlock" => {
             if active_edit.read().as_deref() != Some(bid) {
                 active_edit.set(Some(bid.to_string()));
+                // log_once 按块去重：焦点迁移高频，逐次记会
+                // 刷满日志环；首达每块一行足够定位来源。
+                diag::log_once(
+                    &format!("focus-block-{bid}"),
+                    "EDIT",
+                    &format!("focus block {bid}"),
+                );
             }
         }
         "blurBlock" => {
             if active_edit.read().as_deref() == Some(bid) {
                 active_edit.set(None);
+                diag::log_once(
+                    &format!("blur-block-{bid}"),
+                    "EDIT",
+                    &format!("blur block {bid}"),
+                );
             }
         }
         "pasteSync" => {

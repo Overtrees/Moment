@@ -166,19 +166,25 @@ pub fn SplashPage(
         if reduced_motion() {
             let t = perf_now();
             timeline_at.set(Some(t));
-            diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
+            // timeline 收敛路记 reason（feat_web_diag_decision_coverage）：
+            // 此前 reduced/animationend/镜像兜底三路同锚不可分辨。
+            diag::log(
+                "SPLASH",
+                &format!("phase timeline t={} reason=reduced", t as i64),
+            );
             return;
         }
         spawn(async move {
             // 时间线主通道 = 呼吸动画 animationend；镜像兜底 =
             // getTiming 名义终点 +60ms（与外壳时代同构：动画被
-            // 掐断/未起时镜像保证退出门不永挂）。
+            // 掐断/未起时镜像保证退出门不永挂）。回送带路标
+            // （anim/mirror/noel），记行 reason 分项。
             let mut eval = document::eval(
                 r##"const el = document.querySelector('.mn-splash-breath-logo');
-                    if (!el) { dioxus.send(performance.now()); } else {
+                    if (!el) { dioxus.send('noel:' + performance.now()); } else {
                       let sent = false;
-                      const send = () => { if (!sent) { sent = true; dioxus.send(performance.now()); } };
-                      el.addEventListener('animationend', send);
+                      const send = (via) => { if (!sent) { sent = true; dioxus.send(via + ':' + performance.now()); } };
+                      el.addEventListener('animationend', () => send('anim'));
                       let endMs = 1500;
                       const anims = el.getAnimations ? el.getAnimations() : [];
                       if (anims && anims[0] && anims[0].effect && anims[0].effect.getTiming) {
@@ -186,12 +192,19 @@ pub fn SplashPage(
                         endMs = (tm.delay || 0) + (tm.duration || 0);
                       }
                       const t0 = performance.now();
-                      setTimeout(send, Math.max(0, endMs - (performance.now() - t0)) + 60);
+                      setTimeout(() => send('mirror'), Math.max(0, endMs - (performance.now() - t0)) + 60);
                     }"##,
             );
-            if let Ok(t) = eval.recv::<f64>().await {
+            if let Ok(s) = eval.recv::<String>().await {
+                let (via, t) = match s.split_once(':') {
+                    Some((v, n)) => (v.to_string(), n.parse::<f64>().unwrap_or(0.0)),
+                    None => ("unknown".to_string(), s.parse::<f64>().unwrap_or(0.0)),
+                };
                 timeline_at.set(Some(t));
-                diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
+                diag::log(
+                    "SPLASH",
+                    &format!("phase timeline t={} reason={via}", t as i64),
+                );
             }
         });
     });

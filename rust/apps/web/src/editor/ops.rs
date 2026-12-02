@@ -99,6 +99,9 @@ pub(super) fn step_undo(
     // 撤销打断输入合并链（原版 undo 后 lastPushAt 归零同义）
     hist_clock.set((0.0, false));
     if idx == 0 {
+        // 栈底无步可撤（feat_web_diag_decision_coverage）：
+        // 此前静默返回，用户连按撤销无任何痕迹可查。
+        diag::log_once("undo-noop", "EDIT", "undo noop: at oldest snapshot");
         hist.set(h);
         hist_idx.set(idx);
         return;
@@ -123,6 +126,8 @@ pub(super) fn step_undo(
         restore_focus(&nd, focus_req, focus);
         persist.call(nd, title.read().clone(), data);
         diag::log("EDIT", &format!("undo -> snapshot {idx}"));
+    } else {
+        diag::log_warn("EDIT", &format!("undo snapshot {idx} parse failed, step dropped"));
     }
     hist.set(h);
     hist_idx.set(idx);
@@ -169,7 +174,12 @@ pub(super) fn step_redo(
         let top = h.len() - 1;
         hist.set(h);
         hist_idx.set(top);
+        // 分叉无步可重做记行（feat_web_diag_decision_coverage）
+        diag::log("EDIT", "redo noop: history forked by new input");
         return; // 已分叉：新输入即最新状态，无旧未来可重做
+    }
+    if idx + 1 >= h.len() {
+        diag::log_once("redo-noop", "EDIT", "redo noop: at newest snapshot");
     }
     if idx + 1 < h.len() {
         let snap = h[idx + 1].clone();
@@ -192,6 +202,11 @@ pub(super) fn step_redo(
             hist_idx.set(idx + 1);
             persist.call(nd, title.read().clone(), data);
             diag::log("EDIT", &format!("redo -> snapshot {}", idx + 1));
+        } else {
+            diag::log_warn(
+                "EDIT",
+                &format!("redo snapshot {} parse failed, step dropped", idx + 1),
+            );
         }
     }
     hist.set(h);
@@ -2136,23 +2151,31 @@ pub(super) async fn handle_media_files(
     mut media_req: Signal<Option<MediaReq>>,
     persist: &PersistHandle,
 ) {
+    // 前置弃置链记行（feat_web_diag_decision_coverage）：
+    // 此前任一前置缺失都静默返回、选图无反应无从查起；
+    // req 缺失是空闲常态（log_once），环境面缺失是真故障。
     let Some(req) = media_req.read().clone() else {
+        diag::log_once("media-no-req", "EDIT", "media files dropped: no pending request");
         return;
     };
     media_req.set(None);
     let Some(window) = web_sys::window() else {
+        diag::log_warn("EDIT", "media files dropped: no window");
         return;
     };
     let Some(document) = window.document() else {
+        diag::log_warn("EDIT", "media files dropped: no document");
         return;
     };
     let Some(input) = document
         .get_element_by_id("file-media")
         .and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().ok())
     else {
+        diag::log_warn("EDIT", "media files dropped: #file-media input missing");
         return;
     };
     let Some(file_list) = input.files() else {
+        diag::log_warn("EDIT", "media files dropped: input has no file list");
         return;
     };
     // 先快照后复位：#file-media 为常驻 input，value 不复位则同
@@ -2208,6 +2231,8 @@ pub(super) async fn handle_media_files(
         if let Some((w, h)) = crate::imgsize::parse_image_size(&bytes) {
             crate::imgsize::record_fid_size(&fid, w, h);
             crate::imgsize::note_parsed(&fid, w, h);
+        } else {
+            crate::imgsize::note_parse_failed(&fid);
         }
         fids.push(fid);
     }
@@ -2215,6 +2240,7 @@ pub(super) async fn handle_media_files(
         crate::errbadge::add_warn(&crate::i18n::t("attach.image_only"), None);
     }
     if fids.is_empty() {
+        diag::log("EDIT", "media files dropped: none usable (rejected or failed)");
         return;
     }
     let man_str = man.to_string();
@@ -2231,6 +2257,13 @@ pub(super) async fn handle_media_files(
                     ..Default::default()
                 };
                 diag::log("EDIT", &format!("imgtext set image {bid}"));
+            } else {
+                // 目标块已消失（feat_web_diag_decision_coverage）：
+                // 此前字节已存 IDB 却静默弃置、无从对账。
+                diag::log_warn(
+                    "EDIT",
+                    &format!("set image discarded: block {bid} gone ({} files orphaned)", fids.len()),
+                );
             }
         }
         MediaReq::GalleryPick { bid, index } => {
@@ -2249,6 +2282,14 @@ pub(super) async fn handle_media_files(
                                     file_id: Some(fids[0].clone()),
                                     url: None,
                                 };
+                            } else {
+                                diag::log_warn(
+                                    "EDIT",
+                                    &format!(
+                                        "gallery pick slot {i} out of range (len {}) for {bid}",
+                                        items.len()
+                                    ),
+                                );
                             }
                         }
                         None => {
@@ -2260,8 +2301,18 @@ pub(super) async fn handle_media_files(
                             }
                         }
                     }
+                } else {
+                    diag::log_warn(
+                        "EDIT",
+                        &format!("gallery pick discarded: block {bid} has no items form"),
+                    );
                 }
                 diag::log("EDIT", &format!("gallery pick {bid} index={index:?}"));
+            } else {
+                diag::log_warn(
+                    "EDIT",
+                    &format!("gallery pick discarded: block {bid} gone ({} files orphaned)", fids.len()),
+                );
             }
         }
     }

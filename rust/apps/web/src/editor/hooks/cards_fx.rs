@@ -16,13 +16,23 @@ pub(in crate::editor) fn use_card_hydrate(
     let persist = persist.clone();
     use_effect(move || {
         let snapshot = doc.peek().clone();
+        // 补拉扫描记行（feat_web_diag_decision_coverage）：
+        // 此前跳过支（无 url / 已有标题且非 loading）静默，
+        // 卡片不补拉时无从分辨未扫还是被跳过；挂载一趟
+        // 汇总一行（无卡片块不记）。
+        let mut cards = 0usize;
+        let mut spawned = 0usize;
+        let mut skip_meta = 0usize;
+        let mut skip_url = 0usize;
         for n in &snapshot {
             let ty = n.node_type.as_deref().unwrap_or("");
             if ty != "musicCard" && ty != "link-card" {
                 continue;
             }
+            cards += 1;
             let url = n.url.as_deref().unwrap_or("");
             if url.is_empty() {
+                skip_url += 1;
                 continue;
             }
             let status = n.status.as_deref().unwrap_or("");
@@ -34,11 +44,21 @@ pub(in crate::editor) fn use_card_hydrate(
                 .map(|s| !s.is_empty())
                 .unwrap_or(false);
             if has_title && status != "loading" {
+                skip_meta += 1;
                 continue;
             }
             if let Some(bid) = n.id.clone() {
+                spawned += 1;
                 spawn_resolve_card(doc, bid, url.to_string(), title, data, persist.clone(), None, None);
             }
+        }
+        if cards > 0 {
+            diag::log(
+                "CARD",
+                &format!(
+                    "hydrate scan: {cards} cards, {spawned} spawned, {skip_meta} skipped (have meta), {skip_url} skipped (no url)"
+                ),
+            );
         }
     });
 }
@@ -71,7 +91,12 @@ pub(in crate::editor) fn use_card_retry(
                     persist.call(d, title.read().clone(), data);
                     diag::log("CARD", &format!("retry {bid}"));
                     spawn_resolve_card(doc, bid, url, title, data, persist.clone(), None, None);
+                } else {
+                    // 无 url 无从重试（feat_web_diag_decision_coverage）
+                    diag::log("CARD", &format!("retry skipped {bid}: no url"));
                 }
+            } else {
+                diag::log("CARD", &format!("retry skipped {bid}: block gone"));
             }
         }
     });

@@ -983,7 +983,33 @@ pub(crate) enum CoverSource {
 /// （非静态图）；MD 段内嵌图（段落按文本卡呈现、样式门不
 /// 认，且其图为外链文本的一部分、非块级自有图）。
 pub(crate) fn cover_source(memo: &Memo, manifest_raw: &str) -> Option<CoverSource> {
-    memo.doc.iter().find_map(|n| cover_in_node(n, manifest_raw))
+    let hit = memo.doc.iter().find_map(|n| cover_in_node(n, manifest_raw));
+    if hit.is_none() {
+        // 派生跳过记行（feat_web_diag_decision_coverage）：
+        // 候选块存在却全被跳过（白名单/类型/清单判定）时
+        // 此前零 Diag、空封面读不出是「本无图」还是「有图
+        // 被跳」；log_once 按篇去重，渲染热路径稳态零行。
+        let has_candidate = memo.doc.iter().any(|n| {
+            matches!(
+                n.node_type.as_deref(),
+                Some("image" | "gallery" | "imgTextCard" | "imageTextRow" | "attachment")
+            )
+        });
+        if has_candidate {
+            // cfg 守卫：本函数有宿主单测，Diag 时钟依赖
+            // js_sys、宿主下不可调用；记行只在 wasm 生效。
+            #[cfg(target_arch = "wasm32")]
+            crate::diag::log_once(
+                &format!("cover-none-{}", memo.id),
+                "APP",
+                &format!(
+                    "cover none {}: candidates present, none usable",
+                    memo.id
+                ),
+            );
+        }
+    }
+    hit
 }
 
 fn cover_in_node(node: &moment_core::Node, manifest_raw: &str) -> Option<CoverSource> {
@@ -1122,6 +1148,11 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
             return;
         }
         spawn(async move {
+            // 封面终局记行（feat_web_diag_decision_coverage）：
+            // 此前类型闸门停/字节缺失停/重试耗尽/代际弃置
+            // 全静默，空封面在 Diag 读不出断点；终局各记一
+            // 行（log_once 按 fid+因去重，稳态零新增行）。
+            let mut resolved = false;
             for attempt in 0..5 {
                 // 重试间隙他面（块内图）可能已解析
                 // 同 fid：先探共享缓存、命中即落定。
@@ -1139,7 +1170,15 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                 let ty = crate::blocks::att_type_in_manifest(&raw, &fid);
                 let bytes = crate::persist::get_attachment(&fid).await;
                 match (ty.as_deref(), bytes) {
-                    (Some(t), _) if !t.starts_with("image/") => break,
+                    (Some(t), _) if !t.starts_with("image/") => {
+                        crate::diag::log_once(
+                            &format!("cover-gate-{fid}"),
+                            "APP",
+                            &format!("cover stop {fid}: manifest type {t} not image"),
+                        );
+                        resolved = true;
+                        break;
+                    }
                     (_, Some(b)) => {
                         let u = match ty.as_deref() {
                             Some(t) => crate::idb::blob_url_typed(&b, t),
@@ -1154,17 +1193,39 @@ pub(crate) fn CoverImg(file_id: String, gen: Signal<u32>, manifest: Signal<Strin
                                 &fid, g, u.clone(), None);
                             if *load_serial.peek() == serial {
                                 url.set(Some(u));
+                            } else {
+                                crate::diag::log_once(
+                                    &format!("cover-stale-{fid}"),
+                                    "APP",
+                                    &format!("cover discarded: stale serial for {fid}"),
+                                );
                             }
                         }
+                        resolved = true;
                         break;
                     }
-                    (None, None) => break,
+                    (None, None) => {
+                        crate::diag::log_once(
+                            &format!("cover-missing-{fid}"),
+                            "APP",
+                            &format!("cover stop {fid}: no manifest type, bytes missing"),
+                        );
+                        resolved = true;
+                        break;
+                    }
                     _ => {
                         if attempt < 4 {
                             sleep_ms(300).await;
                         }
                     }
                 }
+            }
+            if !resolved {
+                crate::diag::log_once(
+                    &format!("cover-retries-{fid}"),
+                    "APP",
+                    &format!("cover stop {fid}: bytes missing after 5 retries"),
+                );
             }
         });
     }));

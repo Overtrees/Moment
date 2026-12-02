@@ -74,6 +74,14 @@ pub fn t(key: &str) -> String {
     if let Some(v) = zh_map().get(key) {
         return v.clone();
     }
+    // 缺键回落记行（feat_web_diag_decision_coverage）：
+    // 回落链末端把键名本身上屏，此前恒静默、缺键无账；
+    // log_once 按键去重，稳态零新增行。
+    diag::log_once(
+        &format!("i18n-missing-{key}"),
+        "LANG",
+        &format!("missing key {key}, falling back to key name"),
+    );
     key.to_string()
 }
 
@@ -143,9 +151,16 @@ pub async fn init_lang() {
         .and_then(|s| s.get_item(&format!("{LS_PACK_PREFIX}{saved}")).ok())
         .flatten()
     {
-        if let Ok(map) = serde_json::from_str::<HashMap<String, String>>(&cached) {
-            set_pack(&saved, map);
-            diag::log("LANG", &format!("init {saved} from cache"));
+        match serde_json::from_str::<HashMap<String, String>>(&cached) {
+            Ok(map) => {
+                set_pack(&saved, map);
+                diag::log("LANG", &format!("init {saved} from cache"));
+            }
+            Err(e) => {
+                // 缓存包解析失败记行（feat_web_diag_decision_coverage）：
+                // 此前静默跳过、与「无缓存」不可分。
+                diag::log("LANG", &format!("init {saved} cache pack parse failed: {e}"));
+            }
         }
     }
     match fetch_pack(&saved).await {
@@ -167,7 +182,15 @@ pub async fn apply_lang(code: &str) -> Result<(), String> {
         diag::log("LANG", "applied zh-CN (builtin)");
         return Ok(());
     }
-    let map = fetch_pack(code).await?;
+    let map = match fetch_pack(code).await {
+        Ok(m) => m,
+        Err(e) => {
+            // 点选路下载失败记行（feat_web_diag_decision_coverage）：
+            // 此前只有 init 路有失败行、点选路静默上抛。
+            diag::log("LANG", &format!("apply {code} failed: {e}"));
+            return Err(e);
+        }
+    };
     set_pack(code, map);
     if let Some(s) = storage() {
         let _ = s.set_item(LS_LANG, code);

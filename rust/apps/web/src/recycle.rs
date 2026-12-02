@@ -294,9 +294,12 @@ pub(crate) fn soft_delete_memo(
     let now = js_sys::Date::now() as i64;
     let mut backup = data.read().clone();
     let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) else {
+        // 软删守卫记行（feat_web_diag_decision_coverage）。
+        diag::log("APP", &format!("delete memo {mid} skipped: not found"));
         return;
     };
     if m.deleted_at.is_some() {
+        diag::log("APP", &format!("delete memo {mid} skipped: already deleted"));
         return;
     }
     m.deleted_at = Some(now);
@@ -320,9 +323,12 @@ pub(crate) fn restore_pending_deletion(
 ) -> bool {
     let mut backup = data.read().clone();
     let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == id) else {
+        // 恢复守卫记行（feat_web_diag_decision_coverage）。
+        diag::log("APP", &format!("recycle restore id={id} skipped: not found"));
         return false;
     };
     if m.deleted_at.is_none() {
+        diag::log("APP", &format!("recycle restore id={id} skipped: not deleted"));
         return false;
     }
     m.deleted_at = None;
@@ -390,12 +396,16 @@ pub(crate) fn commit_pending_deletion(
 async fn reclaim_after_purge(backup: BackupFile, mut manifest: Signal<String>) {
     let stored = persist::attachment_ids().await;
     if stored.is_empty() {
+        // 空集跳过记行（feat_web_diag_decision_coverage）：
+        // 此前与「回收了 0 个」不可分。
+        diag::log("ATTACH", "reclaim skipped: no stored attachments");
         return;
     }
     // 删后全库快照 = 漏斗已落盘的 backup 克隆（含回
     // 收集内的篇，其引用仍算引用）。
     let orphans = orphan_attachment_ids(&backup, &stored);
     if orphans.is_empty() {
+        diag::log("ATTACH", "reclaim skipped: no orphans (all referenced)");
         return;
     }
     let _ = persist::delete_attachments(&orphans).await;

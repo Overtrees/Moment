@@ -563,15 +563,36 @@ pub fn Editor(
     // 加载前后分界漂移、回来再进来块跨栏迁移。
     let two_col = twopane_state && *wide.read();
     let show_cols = *wide.read();
+    // 分界来源记行（feat_web_diag_decision_coverage）：
+    // columns.rs 三路（锚命中/锚失效回落/无锚规范）此前全
+    // 静默，块跨栏迁移类问题无从读起；渲染热路径以
+    // log_once 按（来源,分界）去重、稳态零新增行。
+    let mut boundary_src = "single";
     let boundary = if two_col {
         // 分栏锚读实例 layout 信号（更严口径），不回查总表。
         let layout = layout_sig.read().clone();
+        boundary_src = match &layout {
+            Some(l) if normalize_boundary(&doc_snapshot, l).is_some() => "anchor",
+            Some(_) => "anchor-dead-canonical",
+            None => "canonical-unanchored",
+        };
         column_boundary(&doc_snapshot, layout.as_ref())
     } else if show_cols {
+        boundary_src = "flow-canonical";
         canonical_boundary(&doc_snapshot)
     } else {
         0
     };
+    if two_col || show_cols {
+        diag::log_once(
+            &format!("col-boundary-{boundary_src}-{boundary}"),
+            "EDIT",
+            &format!(
+                "columns boundary={boundary} via={boundary_src} doc={}",
+                doc_snapshot.len()
+            ),
+        );
+    }
     // 尾随空段已在模型层（materialize_trails 于打开时与会
     // 话内 effect 补齐），渲染无需再算视图层尾随位置。
     // 跨块列表组合并（M6）：按流区间预计算渲染单元；双栏
