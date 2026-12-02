@@ -24738,8 +24738,11 @@ for name, t in texts.items():
         problems.append(
             "bold bypass residue %s a=%d b=%d d=%d"
             % (name, a, b, d))
-# UIFont 直造白名单段：EditorView capsuleHeight
-ev = texts.get("MomentEditorView.swift", "")
+# UIFont 直造白名单段：capsuleHeight 基准段
+# （取材改判：capsuleHeight 随编辑器页眉拆分
+# 迁 MomentEditorHeader.swift，段内计数钉 2
+# 与全仓直造总钉 2 不变）。
+ev = texts.get("MomentEditorHeader.swift", "")
 ci = ev.find("private var capsuleHeight")
 cseg = ev[ci:ci + 1300] if ci >= 0 else ""
 direct = 0
