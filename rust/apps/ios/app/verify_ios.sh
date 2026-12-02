@@ -61,6 +61,17 @@ cat MomentBridgeScenarios.swift \
   MomentBridgeScenariosSnapshot.swift \
   MomentBridgeScenariosPerf.swift \
   MomentBridgeScenariosTools.swift > "$BSCENALL"
+# EditorModel 族合读面（拆分图序：核心/Md/历史/
+# 块/导航/斜杠/卡片/拖拽导出；模型面断言取材）。
+EMODELALL=$(mktemp /tmp/moment_emodel_family.XXXXXX)
+cat MomentEditorModel.swift \
+  MomentEditorModelMd.swift \
+  MomentEditorModelHistory.swift \
+  MomentEditorModelBlocks.swift \
+  MomentEditorModelNav.swift \
+  MomentEditorModelSlash.swift \
+  MomentEditorModelCards.swift \
+  MomentEditorModelDragExport.swift > "$EMODELALL"
 # SVG 光栅化批新文件（[42] 取段来源）：解码漏斗
 # SVG 内容嗅探 + 离屏 WKWebView 光栅化。
 SVGR=MomentSvgRaster.swift
@@ -307,7 +318,7 @@ CODE=$( { grep -v '^[[:space:]]*//' "$SRC"; \
   grep -v '^[[:space:]]*//' "$SETVIEWS"; \
   grep -v '^[[:space:]]*//' "$LIBRARY"; \
   grep -v '^[[:space:]]*//' "$EVIEW"; \
-  grep -v '^[[:space:]]*//' "$EMODEL"; \
+  grep -v '^[[:space:]]*//' "$EMODELALL"; \
   grep -v '^[[:space:]]*//' "$HOMEF"; \
   grep -v '^[[:space:]]*//' "$IMGV"; } )
 if echo "$CODE" | grep -qE 'Section[[:space:]]*\(' \
@@ -746,7 +757,7 @@ fi
 # slash.recent 三个段独占 Lang 键）迁
 # MomentEditorModel.swift，本 python 增收
 # $EMODEL 为第四入参拼接（键集口径不变）。
-if python3 - "$LANGDIR" "$SRC" "$EMODEL" <<'PYEOF'
+if python3 - "$LANGDIR" "$SRC" "$EMODELALL" <<'PYEOF'
 import json, re, sys
 codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 packs = []
@@ -936,8 +947,8 @@ fi
 # 指 $EMODEL；负腿（硬编码兜底零残留）扩
 # 查 $SRC + $EMODEL 两文件（只查 $SRC 会在
 # 段内回潮时假绿）。
-if [ "$(grep -c 'Lang\.t("imgpage\.untitled")' "$EMODEL")" = 1 ] \
-   && ! grep -q '?? "图片"' "$SRC" "$EMODEL"; then
+if [ "$(grep -c 'Lang\.t("imgpage\.untitled")' "$EMODELALL")" = 1 ] \
+   && ! grep -q '?? "图片"' "$SRC" "$EMODELALL"; then
   ok "T-1 图片页回退文案单点引 imgpage.untitled（?? \"图片\" 零残留）"
 else
   bad "T-1 图片页回退文案未全换键（imgpage.untitled 引用须恰 1 处（路由单点）、?? \"图片\" 须归零）"
@@ -1039,11 +1050,11 @@ fi
 # I4：斜杠表换键锁——24 项 titleLangKey/subLangKey
 # 存键 + 计算属性解析面在位（与 Web 存键同构）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-SLSEG=$(awk '/^enum SlashCmds/,/^    \]$/' "$EMODEL")
+SLSEG=$(awk '/^enum SlashCmds/,/^    \]$/' "$EMODELALL")
 if [ "$(echo "$SLSEG" | grep -c 'titleLangKey: "slash\.')" = 24 ] \
    && [ "$(echo "$SLSEG" | grep -c 'subLangKey: "slash\.')" = 24 ] \
-   && has 'var title: String { Lang.t(titleLangKey) }' "$EMODEL" \
-   && has 'var sub: String { Lang.t(subLangKey) }' "$EMODEL"; then
+   && has 'var title: String { Lang.t(titleLangKey) }' "$EMODELALL" \
+   && has 'var sub: String { Lang.t(subLangKey) }' "$EMODELALL"; then
   ok "I4 斜杠表 24 项已存键（titleLangKey/subLangKey + Lang.t 解析面）"
 else
   bad "I4 斜杠表换键不全（24 组键字段与解析面须齐备）"
@@ -1645,12 +1656,12 @@ echo "[11] 修复批 J1（0.9.44）：跨块导航/整页落焦/MD 公式/斜杠
 # crossBlockArrow → textUnits 扁平链 + 弱注册表 +
 # TextKit 2 行量测）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'func handleKey' "$EMODEL" \
-   && has 'func crossBlockArrow' "$EMODEL" \
-   && has 'func textUnits' "$EMODEL" \
-   && has 'func registerTV' "$EMODEL" \
-   && has 'enumerateTextLayoutFragments' "$EMODEL" \
-   && has 'EDIT caret cross-block' "$EMODEL"; then
+if has 'func handleKey' "$EMODELALL" \
+   && has 'func crossBlockArrow' "$EMODELALL" \
+   && has 'func textUnits' "$EMODELALL" \
+   && has 'func registerTV' "$EMODELALL" \
+   && has 'enumerateTextLayoutFragments' "$EMODELALL" \
+   && has 'EDIT caret cross-block' "$EMODELALL"; then
   ok "J1-1 跨块导航机制链在位"
 else
   bad "J1-1 跨块导航机制缺件"
@@ -1700,12 +1711,12 @@ fi
 # $TOKENS——原 $SRC 仅余消费点、同名在位
 # 不证定义，不留弱化。）
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'static func rows' "$EMODEL" \
+if has 'static func rows' "$EMODELALL" \
    && ! grep -q 'static func filtered' "$SRC" \
-   && has 'func slashMoveSel' "$EMODEL" \
-   && has 'slashSel' "$EMODEL" \
+   && has 'func slashMoveSel' "$EMODELALL" \
+   && has 'slashSel' "$EMODELALL" \
    && has 'fillAccent18' "$TOKENS" \
-   && has 'c.ty' "$EMODEL"; then
+   && has 'c.ty' "$EMODELALL"; then
   ok "J1-4 斜杠 rows 单源 + 键盘选中 + 命中高亮"
 else
   bad "J1-4 斜杠四缺实现不对"
@@ -1813,11 +1824,11 @@ fi
 # 0.9.46 斜杠公式命令（原生增强，原版无此二项）：
 # 定义两项（ty 对渲染面口径）+ mathInline 入行内
 # 分发集 + mathBlock 产出 $$ 围栏三行、光标偏移 3。
-if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' "$EMODEL" \
-   && has 'act: "mathInline", oid: "mathInline", ty: "inline_math"' "$EMODEL" \
-   && has '"highlight", "link", "mathInline"' "$EMODEL" \
-   && grep -qF '"$$\n\n$$"' "$EMODEL" \
-   && has 'pendingCaretOffset = 3' "$EMODEL"; then
+if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' "$EMODELALL" \
+   && has 'act: "mathInline", oid: "mathInline", ty: "inline_math"' "$EMODELALL" \
+   && has '"highlight", "link", "mathInline"' "$EMODELALL" \
+   && grep -qF '"$$\n\n$$"' "$EMODELALL" \
+   && has 'pendingCaretOffset = 3' "$EMODELALL"; then
   ok "0.9.46 斜杠公式块/行内公式（定义 + 分发 + 围栏三行产出）"
 else
   bad "0.9.46 斜杠公式命令缺件"
@@ -2513,7 +2524,7 @@ fi
 # 随 BlockRow/EditorView 迁 $EVIEW，改指新
 # 文件；状态点（EditorModel）留 $SRC。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has '@Published var blockMenuBlockId' "$EMODEL" \
+if has '@Published var blockMenuBlockId' "$EMODELALL" \
    && has 'private var blockMenuLayer' "$EVIEW" \
    && has 'editor.blockMenuBlockId = block.id' "$EVIEW" \
    && has 'func blockMenuPanel' "$EVIEW"; then
@@ -2570,7 +2581,7 @@ fi
 # $ETEXT（锁内容不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'tv.textDragInteraction?.isEnabled = false' "$ETEXT" \
-   && has 'func convergeSelectionOnPickup' "$EMODEL"; then
+   && has 'func convergeSelectionOnPickup' "$EMODELALL"; then
   ok "J14-11 文本拖放 lift 关闭 + 收敛函数在位"
 else
   bad "J14-11 文本拖放处置缺件（dragInteraction/收敛）"
@@ -2669,8 +2680,8 @@ fi
 # ClaimAttempts 的 has 腿由模型侧在位恒立）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'func claimInitialFocus' "$ETEXT" \
-   && has 'func recordCreateClaim' "$EMODEL" \
-   && has 'createClaimAttempts' "$EMODEL" \
+   && has 'func recordCreateClaim' "$EMODELALL" \
+   && has 'createClaimAttempts' "$EMODELALL" \
    && ! echo "$CODE" | grep -q 'if initialClaim { editor?.wantsInitialFocus = false }'; then
   ok "T15-5 落焦认领校验 + 有界重试（旧静默清旗零残留）"
 else
@@ -2686,10 +2697,10 @@ fi
 # EditorModel.swift，改指 $EMODEL（dest 在
 # $SRC 仅余注释提及、日志本体在新文件）；
 # listpass 腿留 $SRC 不动。
-if has 'CREATE dest' "$EMODEL" && has 'CREATE listpass' "$HOMEF" \
-   && has 'CREATE avatar' "$LIBRARY" && has 'CREATE claim' "$EMODEL" \
-   && has 'CREATE kb' "$EMODEL" && has 'CREATE settle' "$EMODEL" \
-   && has 'traceBodyPasses' "$EMODEL"; then
+if has 'CREATE dest' "$EMODELALL" && has 'CREATE listpass' "$HOMEF" \
+   && has 'CREATE avatar' "$LIBRARY" && has 'CREATE claim' "$EMODELALL" \
+   && has 'CREATE kb' "$EMODELALL" && has 'CREATE settle' "$EMODELALL" \
+   && has 'traceBodyPasses' "$EMODELALL"; then
   ok "T15-6 CREATE 打点七点齐全（dest/listpass/avatar/claim/kb/settle/bodypass）"
 else
   bad "T15-6 CREATE 打点缺项（下轮真机将无从定案）"
@@ -2697,8 +2708,8 @@ fi
 # T15-7 focus 段口径修复：未记基点输出 na（取代旧
 # 巨值/-1），settle 总账函数在位。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has '"na"' "$EMODEL" && has 'func logCreateSettle' "$EMODEL" \
-   && has 'func traceMs' "$EMODEL"; then
+if has '"na"' "$EMODELALL" && has 'func logCreateSettle' "$EMODELALL" \
+   && has 'func traceMs' "$EMODELALL"; then
   ok "T15-7 分段未记基点输出 na + settle 总账在位"
 else
   bad "T15-7 traceMs/settle 缺失（focus 段巨值缺陷未修）"
@@ -3099,7 +3110,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$LIBRARY" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 86 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -3405,7 +3416,7 @@ fi
 # .swift，取段改指 $ETEXT（锁内容不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 CLAIMSEG=$(awk '/private func attemptInitialClaim/,/^    }/' "$ETEXT")
-if has 'func openFocusGate' "$EMODEL" \
+if has 'func openFocusGate' "$EMODELALL" \
    && printf '%s' "$CLAIMSEG" | grep -q 'ed.wantsInitialFocus, ed.focusGateOpen' \
    && has 'openFocusGate()' "$TRANS"; then
   ok "T17-4 认领门三点齐（开门/门控认领/宿主调用）"
@@ -3438,7 +3449,7 @@ fi
 # T17-8 settle claim 段规范化：ok/inwindow 形态
 # （claimSeg）在位、旧 ms 形态零残留。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'let claimSeg' "$EMODEL" \
+if has 'let claimSeg' "$EMODELALL" \
    && ! echo "$CODE" | grep -qF 'claim=\(traceMs(traceDest, traceClaim))ms'; then
   ok "T17-8 settle claim 段 ok/inwindow 形态（旧 ms 零残留）"
 else
@@ -4086,8 +4097,8 @@ fi
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if has 'func slashPanelWidth' "$EVIEW" \
    && has 'func slashPanelLeft' "$EVIEW" \
-   && has '@Published var slashAnchorX' "$EMODEL" \
-   && has 'SLASH open id=' "$EMODEL"; then
+   && has '@Published var slashAnchorX' "$EMODELALL" \
+   && has 'SLASH open id=' "$EMODELALL"; then
   ok "J20-4 斜杠宽公式 + 光标锚 + 打点在位"
 else
   bad "J20-4 斜杠宽/锚设施缺失"
@@ -5576,7 +5587,7 @@ fi
 # 迁 MomentEditorView.swift，该腿改指
 # $EVIEW（定义腿留 $SRC EditorModel）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if grep -q 'func toggleTodoChecked' "$EMODEL" \
+if grep -q 'func toggleTodoChecked' "$EMODELALL" \
    && grep -q 'editor.toggleTodoChecked(block)' "$EVIEW" \
    && echo "$ucode" | grep -q 'toggleTodoChecked(todo)'; then
   ok "B25-U4a-6 toggleTodoChecked 具名入口三方同源"
@@ -5608,12 +5619,12 @@ fi
 # e1.md F-02 节）；三段各恰 1 + 总数恰 3，防无
 # 名第四点混入、亦防任一点名路径脱漏斗。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-E3SEG_MENU=$(awk '/func setBlockType/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
-E3SEG_SLASH=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
-E3SEG_SMART=$(awk '/func convertSmartPrefix/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
-if [ "$(grep -c 'func convertNodeType' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func clearTypeFields' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'convertNodeType(b' "$EMODEL")" = 3 ] \
+E3SEG_MENU=$(awk '/func setBlockType/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+E3SEG_SLASH=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+E3SEG_SMART=$(awk '/func convertSmartPrefix/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if [ "$(grep -c 'func convertNodeType' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func clearTypeFields' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'convertNodeType(b' "$EMODELALL")" = 3 ] \
   && [ "$(echo "$E3SEG_MENU" | grep -c 'convertNodeType(b')" = 1 ] \
   && [ "$(echo "$E3SEG_SLASH" | grep -c 'convertNodeType(b')" = 1 ] \
   && [ "$(echo "$E3SEG_SMART" | grep -c 'convertNodeType(b')" = 1 ]; then
@@ -5632,11 +5643,11 @@ fi
 # B25-E3-3 整表互换（F-04）：互换早路注释锚位
 # 于 promoteListItem 调用之前（顺序即语义：先
 # 判互换、才升格），且早路内含 start 清除。
-swappos=$(grep -n '整表换型（F-04' "$EMODEL" | head -1 | cut -d: -f1)
-prompos=$(grep -n 'promoteListItem(list: list, item: target)' "$EMODEL" | head -1 | cut -d: -f1)
+swappos=$(grep -n '整表换型（F-04' "$EMODELALL" | head -1 | cut -d: -f1)
+prompos=$(grep -n 'promoteListItem(list: list, item: target)' "$EMODELALL" | head -1 | cut -d: -f1)
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ -n "$swappos" ] && [ -n "$prompos" ] && [ "$swappos" -lt "$prompos" ] \
-  && grep -q 'op_convert Item 臂' "$EMODEL"; then
+  && grep -q 'op_convert Item 臂' "$EMODELALL"; then
   ok "B25-E3-3 列表互换整表换型早路在升格之前"
 else
   bad "B25-E3-3 整表互换早路缺失或顺序漂移"
@@ -5645,11 +5656,11 @@ fi
 # 表传递恰 2 处、mergeListItemBackward 首项摘
 # 除递增恰 3 处；三个 start 助手定义各 1。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'setListStart(nl, listStart(of: list)' "$EMODEL")" = 2 ] \
-  && [ "$(grep -c 'shiftListStart(list, by: 1)' "$EMODEL")" = 3 ] \
-  && [ "$(grep -c 'func listStart(of' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func setListStart' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func shiftListStart' "$EMODEL")" = 1 ]; then
+if [ "$(grep -c 'setListStart(nl, listStart(of: list)' "$EMODELALL")" = 2 ] \
+  && [ "$(grep -c 'shiftListStart(list, by: 1)' "$EMODELALL")" = 3 ] \
+  && [ "$(grep -c 'func listStart(of' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func setListStart' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func shiftListStart' "$EMODELALL")" = 1 ]; then
   ok "B25-E3-4 start 传递两处 + 首项递增三处齐全"
 else
   bad "B25-E3-4 start 传递/递增计数漂移"
@@ -5661,11 +5672,11 @@ fi
 # 计数原为 3，callout 扩围微批新增斜杠调用 1
 # 后改判为 4，见 fix_callout_trailing_para.md）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'func stripMdLineRuns' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func listLineRuns' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func runsSplitByLine' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'let lineRuns = listLineRuns(b)' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODEL")" = 4 ]; then
+if [ "$(grep -c 'func stripMdLineRuns' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func listLineRuns' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func runsSplitByLine' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'let lineRuns = listLineRuns(b)' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODELALL")" = 4 ]; then
   ok "B25-E3-5 逐行拆项/剥前缀/尾随空段构造齐全"
 else
   bad "B25-E3-5 F-06/M-05/M-03 构造缺失"
@@ -5677,12 +5688,12 @@ fi
 # convert（全文件恰 1）后紧跟顶层守卫补段——
 # 守卫与调用在其后 8 行内同在（列表项升格路
 # 守卫外不补，Web Item 臂同口径）。
-calloutpos=$(grep -n 'convert("callout")' "$EMODEL" | head -1 | cut -d: -f1)
+calloutpos=$(grep -n 'convert("callout")' "$EMODELALL" | head -1 | cut -d: -f1)
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'type == "todo" || type == "callout"' "$EMODEL")" = 1 ] \
+if [ "$(grep -c 'type == "todo" || type == "callout"' "$EMODELALL")" = 1 ] \
   && [ -n "$calloutpos" ] \
-  && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODEL" | grep -q 'if parentList == nil' \
-  && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODEL" | grep -q 'ensureTrailingEmptyPara(after: b)'; then
+  && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODELALL" | grep -q 'if parentList == nil' \
+  && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODELALL" | grep -q 'ensureTrailingEmptyPara(after: b)'; then
   ok "B25-E3-6 callout 尾随空段两路径接入（菜单扩条件 + 斜杠顶层守卫）"
 else
   bad "B25-E3-6 callout 尾随空段接入缺失"
@@ -7207,9 +7218,9 @@ fi
 # E4-2 空文档打开守卫 + 空段节点单点：工厂定义恰
 # 一处、调用恰三处（打开守卫/原子尾随/删块兜底）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'EDIT empty doc seeded' "$EMODEL" \
-   && [ "$(grep -c 'static func emptyParagraphNode' "$EMODEL")" = 1 ] \
-   && [ "$(grep -c 'Self.emptyParagraphNode()' "$EMODEL")" = 3 ]; then
+if has 'EDIT empty doc seeded' "$EMODELALL" \
+   && [ "$(grep -c 'static func emptyParagraphNode' "$EMODELALL")" = 1 ] \
+   && [ "$(grep -c 'Self.emptyParagraphNode()' "$EMODELALL")" = 3 ]; then
   ok "E4-2 空 doc 打开守卫 + emptyParagraphNode 单点（定义 1 / 调用 3）"
 else
   bad "E4-2 空 doc 守卫或空段单点漂移"
@@ -7229,9 +7240,9 @@ fi
 # E4-4 长文档量测普查：init 末普查行 + init 计时
 # 基点在位（护栏专项的量测面，删即红）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'EDIT open census' "$EMODEL" \
-   && has 'let initT0 = CFAbsoluteTimeGetCurrent()' "$EMODEL" \
-   && has 'listItems=' "$EMODEL"; then
+if has 'EDIT open census' "$EMODELALL" \
+   && has 'let initT0 = CFAbsoluteTimeGetCurrent()' "$EMODELALL" \
+   && has 'listItems=' "$EMODELALL"; then
   ok "E4-4 打开普查量测点在位（census + init 计时）"
 else
   bad "E4-4 普查量测点缺失"
@@ -7244,8 +7255,8 @@ GB=$(awk '/^struct GalleryBlockView/,/^struct MusicPillView/' "$BVIEWS")
 # 真接线（xmark 角标点按直调 remove）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 图标批沿革：角标符号改引单源 Icons.xmarkCircleFill，值腿改钉 $ICONS 定义行，锁值不变。
-if has 'func applyGalleryRemove' "$EMODEL" \
-   && has 'EDIT gallery remove' "$EMODEL" \
+if has 'func applyGalleryRemove' "$EMODELALL" \
+   && has 'EDIT gallery remove' "$EMODELALL" \
    && echo "$GB" | grep -q 'Icons.xmarkCircleFill' && has 'static let xmarkCircleFill = "xmark.circle.fill"' "$ICONS" \
    && echo "$GB" | grep -q 'applyGalleryRemove'; then
   ok "M33-1 gallery 删项（模型单点 + 编辑态角标接线）"
@@ -7259,9 +7270,9 @@ fi
 # Views.swift，GB 与委托定义腿改指 $BVIEWS，
 # 锁内容不变。）
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has 'func applyGalleryMove' "$EMODEL" \
+if has 'func applyGalleryMove' "$EMODELALL" \
    && has 'struct GalleryTileDropDelegate' "$BVIEWS" \
-   && has 'galleryDragTileIndex' "$EMODEL" \
+   && has 'galleryDragTileIndex' "$EMODELALL" \
    && echo "$GB" | grep -q 'onDrag'; then
   ok "M33-2 gallery 排序（applyGalleryMove + DropDelegate + onDrag）"
 else
@@ -7287,8 +7298,8 @@ fi
 # 数改判两文件合计恒 3、判据腿改指 $EVIEW
 # （定义腿留 $SRC EditorModel）。
 # 改指沿革：拆分 B14 后合计式中原 $SRC 项随 EditorModel 迁 MomentEditorModel.swift 改判 $EMODEL 项（合计值不变）。
-if has 'func addVideoBlock' "$EMODEL" \
-   && [ "$(( $(grep -c 'addVideoBlock(fileId:' "$EMODEL") + $(grep -c 'addVideoBlock(fileId:' "$EVIEW") ))" = 3 ] \
+if has 'func addVideoBlock' "$EMODELALL" \
+   && [ "$(( $(grep -c 'addVideoBlock(fileId:' "$EMODELALL") + $(grep -c 'addVideoBlock(fileId:' "$EVIEW") ))" = 3 ] \
    && has 'conforms(to: .movie)' "$EVIEW"; then
   ok "M33-4 视频成块单点（定义 1 / 调用 2 + movie 分流判据）"
 else
@@ -7467,7 +7478,7 @@ fi
 # 为零（mdBlocks 的回填写 = arr / = true 不在
 # 此列——那是与命中口径成对的填充半边）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-SEG35B=$(awk '/func mdKind/{f=1} f{print} f&&/^    }$/{exit}' "$EMODEL")
+SEG35B=$(awk '/func mdKind/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")
 if printf '%s' "$SEG35B" | grep -q 'invalidateMdCache()' \
    && ! printf '%s' "$SEG35B" | grep -q 'mdCacheBlocks = \[\]' \
    && [ "$(( $(grep -c '\.mdCacheBlocks = \[\]' "$SRC") + $(grep -c '\.mdCacheBlocks = \[\]' "$LIBRARY") ))" = 0 ] \
@@ -7482,7 +7493,7 @@ fi
 # MD35-3 mdBlocks 命中/回填口径未动：命中仍以
 # done 为凭、解析回填仍置 done（不变量消费半边）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-SEG35C=$(awk '/func mdBlocks/{f=1} f{print} f&&/^    }$/{exit}' "$EMODEL")
+SEG35C=$(awk '/func mdBlocks/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")
 if printf '%s' "$SEG35C" | grep -q 'block.mdCacheDone' \
    && printf '%s' "$SEG35C" | grep -q 'block.mdCacheDone = true'; then
   ok "MD35-3 mdBlocks 命中凭 done + 回填置 done 在位"
@@ -7732,7 +7743,7 @@ fi
 # 0.6s 防抖在位——本批只改标题提交点，不许以
 # 缩短/删除防抖冒充根治（正文键入流口径不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-SS37=$(awk '/^    func scheduleSave\(\) \{/,/^    }/' "$EMODEL")
+SS37=$(awk '/^    func scheduleSave\(\) \{/,/^    }/' "$EMODELALL")
 if [ "$(echo "$SS37" | grep -cF '.now() + 0.6')" = 1 ]; then
   ok "TC37-3 scheduleSave 正文流防抖 0.6s 守恒"
 else
@@ -8193,7 +8204,7 @@ fi
 # 计仍 5 = 主文件 0 + $BVIEWS 1 + 面文件
 # 4；同行算术和式，锁内容不变）。
 if has '"bmp", "svg", "avif", "heic", "heif"' "$HOMEF" \
-   && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODEL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWS") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
+   && [ "$(( $(grep -c 'editor\.presentImagePage(' "$EMODELALL") + $(grep -c 'editor\.presentImagePage(' "$BVIEWS") + $(grep -c 'presentImagePage(' "$FACE") ))" = 5 ]; then
   ok "SVG42-3 判图守恒（扩展集含 svg、路由单点入口跨文件合计恰 5）"
 else
   bad "SVG42-3 判图口径或图片页入口计数漂移"
@@ -8247,9 +8258,9 @@ fi
 # $SRC+$ETEXT 合计恒 11（同行算术和式；定义
 # 与尾扫取段仍在 $SRC，锁内容不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-E43SEG_SMART=$(awk '/func applySmartPrefixIfNeeded/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
-if [ "$(grep -c 'func smartPrefixMatch' "$EMODEL")" = 1 ] \
-  && [ "$(( $(grep -c 'applySmartPrefixIfNeeded' "$EMODEL") + $(grep -c 'applySmartPrefixIfNeeded' "$ETEXT") ))" = 11 ] \
+E43SEG_SMART=$(awk '/func applySmartPrefixIfNeeded/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if [ "$(grep -c 'func smartPrefixMatch' "$EMODELALL")" = 1 ] \
+  && [ "$(( $(grep -c 'applySmartPrefixIfNeeded' "$EMODELALL") + $(grep -c 'applySmartPrefixIfNeeded' "$ETEXT") ))" = 11 ] \
   && [ "$(echo "$E43SEG_SMART" | grep -c 'case .divider')" = 1 ] \
   && [ "$(echo "$E43SEG_SMART" | grep -c 'case .heading')" = 1 ] \
   && [ "$(echo "$E43SEG_SMART" | grep -c 'case .quote')" = 1 ] \
@@ -8263,17 +8274,17 @@ fi
 # 沿革：拆分 B14 后四腿随 EditorModel 迁
 # MomentEditorModel.swift，全腿改指 $EMODEL
 # （锁内容不变）。
-if [ "$(grep -c '@Published var selectedBlockId' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'selectedBlockId = prev.id' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'selectedBlockId = blocks\[li - 1\].id' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'backspace before atomic' "$EMODEL")" = 2 ]; then
+if [ "$(grep -c '@Published var selectedBlockId' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'selectedBlockId = prev.id' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'selectedBlockId = blocks\[li - 1\].id' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'backspace before atomic' "$EMODELALL")" = 2 ]; then
   ok "E43-3 原子前驱退格两支选中态 + Diag（F-08）"
 else
   bad "E43-3 原子退格支缺失或漂移"
 fi
 # E43-4 斜杠守卫集（M-01）：updateSlash 段内
 # heading/quote 排除各恰 1。
-E43SEG_SLASH=$(awk '/func updateSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+E43SEG_SLASH=$(awk '/func updateSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if [ "$(echo "$E43SEG_SLASH" | grep -c 'block.type != "heading"')" = 1 ] \
   && [ "$(echo "$E43SEG_SLASH" | grep -c 'block.type != "quote"')" = 1 ]; then
   ok "E43-4 斜杠守卫集含 heading/quote 排除（M-01）"
@@ -8282,7 +8293,7 @@ else
 fi
 # E43-5 粘贴块型守卫（M-02）：handlePaste 段内
 # codeBlock 早退恰 1。
-E43SEG_PASTE=$(awk '/func handlePaste\(block/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+E43SEG_PASTE=$(awk '/func handlePaste\(block/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if [ "$(echo "$E43SEG_PASTE" | grep -c 'if block.type == "codeBlock" { return false }')" = 1 ]; then
   ok "E43-5 粘贴 codeBlock 守卫在位（M-02）"
 else
@@ -8592,7 +8603,7 @@ fi
 # 面板 overlayCard 腿同随段改指 $EVIEW）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 SLASHROW=$(awk '/private func slashRow/,/private func linkFormPanel/' "$EVIEW")
-if has 'static let all' "$EMODEL" \
+if has 'static let all' "$EMODELALL" \
    && echo "$SLASHROW" | grep -q 'T\.accent' \
    && echo "$SLASHROW" | grep -q 'T\.textMain' \
    && echo "$SLASHROW" | grep -q 'T\.textSecondary' \
@@ -8920,7 +8931,7 @@ fi
 # ——普查扩读 $MMVIEWS（尾加、want 1）、
 # $MDVIEWS 总量 7 → 6（逐名守恒不变：
 # want_sm 的 MdMathView 1 改自新文件计）。
-DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBRARY" "$EVIEW" "$EMODEL" "$HOMEF" "$IMGV" "$MMVIEWS" <<'PYEOF'
+DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDEC" "$TOKENS" "$MDVIEWS" "$BVIEWS" "$ETEXT" "$SETVIEWS" "$LIBRARY" "$EVIEW" "$EMODELALL" "$HOMEF" "$IMGV" "$MMVIEWS" <<'PYEOF'
 import re, sys
 want = {
     "ListView": 12, "ErrBadgeOverlay": 6,
@@ -9124,7 +9135,7 @@ echo "[47] 撤销体系机制锁（E2 impl_editor_undo_e2：漏斗单点 / 爆�
 # （override func undo()/redo() → engine?.
 # undo()/redo()）——点名集与归名（gesture）
 # 不变、锚改指转发覆写行，细节见 [117]。
-E47OUT=$(python3 - "$SRC" "$ETEXT" "$EVIEW" "$EMODEL" <<'PYEOF'
+E47OUT=$(python3 - "$SRC" "$ETEXT" "$EVIEW" "$EMODELALL" <<'PYEOF'
 import re, sys
 from collections import Counter
 SRC = open(sys.argv[1], encoding="utf-8").read().splitlines() \
@@ -9190,7 +9201,7 @@ fi
 # 在核心文件单点声明。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ -f "$UNDO" ] \
-   && [ "$(grep -c 'UndoHistoryCore<' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'UndoHistoryCore<' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'private var undoStack' "$SRC")" = 0 ] \
    && [ "$(grep -c 'undoStack.count > 50' "$SRC")" = 0 ] \
    && has 'undoBurstWindow: Double = 0.6' "$UNDO" \
@@ -9446,10 +9457,10 @@ rm -rf "$E47D"
 # 迁 MomentEditorText.swift，末腿改指 $ETEXT
 # （锁内容不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'func restoreSelection' "$EMODEL")" = 1 ] \
-   && [ "$(grep -c 'var pendingSelectionLength' "$EMODEL")" = 1 ] \
-   && has 'private func textUnit' "$EMODEL" \
-   && has 'private func firstTextUnit' "$EMODEL" \
+if [ "$(grep -c 'func restoreSelection' "$EMODELALL")" = 1 ] \
+   && [ "$(grep -c 'var pendingSelectionLength' "$EMODELALL")" = 1 ] \
+   && has 'private func textUnit' "$EMODELALL" \
+   && has 'private func firstTextUnit' "$EMODELALL" \
    && [ "$(grep -c 'ed.pendingSelectionLength = 0' "$ETEXT")" = 2 ]; then
   ok "E47-4 选区恢复单点 + 选区长度投递/消费两支 + 单元查找/兜底在位"
 else
@@ -9478,7 +9489,7 @@ fi
 if [ "$(grep -c 'override var undoManager' "$ETEXT")" = 1 ] \
    && [ "$(grep -c 'override var undoManager' "$TFIELD")" = 1 ] \
    && [ "$(grep -c 'final class EngineUndoManager' "$ETEXT")" = 1 ] \
-   && has '.keyboardZ' "$EMODEL" \
+   && has '.keyboardZ' "$EMODELALL" \
    && has '.keyboardZ' "$TFIELD" \
    && has 'var onUndoKey' "$TFIELD" \
    && has 'onUndoKey:' "$EVIEW"; then
@@ -9496,7 +9507,7 @@ fi
 # bad 回显改指 $ETEXT（锁内容不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'feedUndoCheckpoint(' "$ETEXT")" = 4 ] \
-   && [ "$(grep -c 'func noteTextWillChange' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'func noteTextWillChange' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'func noteTextWillChange' "$UNDO")" = 1 ]; then
   ok "E47-6 撤销检查点：放行点全集 3 调用 + 馈入单点（模型/核心各一）"
 else
@@ -9514,8 +9525,8 @@ fi
 # 沿革：拆分 B14 后承接行与累计计数两行随
 # EditorModel 迁 MomentEditorModel.swift，
 # 两腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'EDIT undo core ' "$EMODEL")" = 1 ] \
-   && [ "$(grep -c 'merged=\\(history.mergedCount)' "$EMODEL")" = 2 ]; then
+if [ "$(grep -c 'EDIT undo core ' "$EMODELALL")" = 1 ] \
+   && [ "$(grep -c 'merged=\\(history.mergedCount)' "$EMODELALL")" = 2 ]; then
   ok "E47-7 Diag 结果量在位（引擎事件承接行 + undo/redo 累计计数）"
 else
   bad "E47-7 Diag 结果量缺失"
@@ -9547,7 +9558,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 86 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 93 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -9561,10 +9572,10 @@ fi
 # 线在位（行为本体由 E47-3 的 h7/h8 用例锁）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'breaksBurst' "$UNDO")" = 3 ] \
-   && [ "$(grep -c 'breaksBurst: range.length > 0' "$EMODEL")" = 1 ]; then
+   && [ "$(grep -c 'breaksBurst: range.length > 0' "$EMODELALL")" = 1 ]; then
   ok "E47-9 替换断链接线：核心形参/守卫 + 模型按非空范围传参"
 else
-  bad "E47-9 替换断链接线漂移（UNDO breaksBurst=$(grep -c 'breaksBurst' "$UNDO") SRC传参=$(grep -c 'breaksBurst: range.length > 0' "$EMODEL")）"
+  bad "E47-9 替换断链接线漂移（UNDO breaksBurst=$(grep -c 'breaksBurst' "$UNDO") SRC传参=$(grep -c 'breaksBurst: range.length > 0' "$EMODELALL")）"
 fi
 
 echo "[48] U4b 撤销回路场景（EDT-14 undo_redo_roundtrip，定案 impl_uitest_u4b.md / 矩阵 EDT-14）"
@@ -9996,8 +10007,8 @@ rm -rf "$X50D"
 # $SRC+$ETEXT 合计恒 3/6（同行算术和式，
 # 锁内容不变）。
 # 改指沿革：拆分 B14 后合计式中原 $SRC 项随 EditorModel 迁 MomentEditorModel.swift 改判 $EMODEL 项（合计值不变）。
-if [ "$(( $(grep -c 'selectAllXSel()' "$EMODEL") + $(grep -c 'selectAllXSel()' "$ETEXT") ))" = 3 ] \
-   && [ "$(( $(grep -c 'replaceXSel(text:' "$EMODEL") + $(grep -c 'replaceXSel(text:' "$ETEXT") ))" = 6 ] \
+if [ "$(( $(grep -c 'selectAllXSel()' "$EMODELALL") + $(grep -c 'selectAllXSel()' "$ETEXT") ))" = 3 ] \
+   && [ "$(( $(grep -c 'replaceXSel(text:' "$EMODELALL") + $(grep -c 'replaceXSel(text:' "$ETEXT") ))" = 6 ] \
    && [ "$(grep -c 'override func copy' "$ETEXT")" = 1 ] \
    && [ "$(grep -c 'override func cut' "$ETEXT")" = 1 ] \
    && [ "$(grep -c 'override func selectAll' "$ETEXT")" = 1 ] \
@@ -10005,7 +10016,7 @@ if [ "$(( $(grep -c 'selectAllXSel()' "$EMODEL") + $(grep -c 'selectAllXSel()' "
    && [ "$(grep -c 'ed.xsel != nil' "$ETEXT")" = 5 ]; then
   ok "X50-3 动作面接线（全选 3 入口/替换 6 调用/菜单覆写 4 件/在位分流 5 点）"
 else
-  bad "X50-3 动作面接线漂移（selectAll=$(( $(grep -c 'selectAllXSel()' "$EMODEL") + $(grep -c 'selectAllXSel()' "$ETEXT") )) replace=$(( $(grep -c 'replaceXSel(text:' "$EMODEL") + $(grep -c 'replaceXSel(text:' "$ETEXT") )) inplace=$(grep -c 'ed.xsel != nil' "$ETEXT")）"
+  bad "X50-3 动作面接线漂移（selectAll=$(( $(grep -c 'selectAllXSel()' "$EMODELALL") + $(grep -c 'selectAllXSel()' "$ETEXT") )) replace=$(( $(grep -c 'replaceXSel(text:' "$EMODELALL") + $(grep -c 'replaceXSel(text:' "$ETEXT") )) inplace=$(grep -c 'ed.xsel != nil' "$ETEXT")）"
 fi
 # X50-4 守卫集：只读禁入两点（全选/替换）+ 组
 # 字收拢挂组字判定点 + 失效对账入口 + 陈旧清
@@ -10016,7 +10027,7 @@ fi
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'library.isReadOnly' "$XSELB")" = 2 ] \
    && [ "$(grep -c 'parent.editor?.collapseXSel()' "$ETEXT")" = 1 ] \
-   && [ "$(( $(grep -c 'collapseXSel()' "$EMODEL") + $(grep -c 'collapseXSel()' "$ETEXT") ))" = 5 ] \
+   && [ "$(( $(grep -c 'collapseXSel()' "$EMODELALL") + $(grep -c 'collapseXSel()' "$ETEXT") ))" = 5 ] \
    && [ "$(grep -c 'ed.noteXSelNativeSelection(' "$ETEXT")" = 1 ] \
    && [ "$(grep -c 'EDIT xsel stale cleared' "$XSELB")" = 1 ]; then
   ok "X50-4 守卫集（只读 2/组字收拢 1+收拢全集 5/对账入口 1/陈旧清选 1）"
@@ -10087,8 +10098,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 86 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 86 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 93 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 93 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -10338,7 +10349,7 @@ rm -rf "$X51D"
 # 两定义随 EditorModel 迁 MomentEditor-
 # Model.swift，普查行集扩 +$EMODEL 拼接
 # （点名集恒等不变）。
-X513OUT=$(python3 - "$SRC" "$XSELB" "$ETEXT" "$EMODEL" <<'PYEOF'
+X513OUT=$(python3 - "$SRC" "$XSELB" "$ETEXT" "$EMODELALL" <<'PYEOF'
 import re, sys
 from collections import Counter
 SRC = open(sys.argv[1], encoding="utf-8").read().splitlines() \
@@ -10566,11 +10577,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 86 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 93 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 86 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 86 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 86 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 93 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 93 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 93 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -11005,8 +11016,8 @@ fi
 # 件零残留（代记/双记回潮即红）；引擎侧三
 # 类事件出口各 2（undo/redo 两栈）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'history.eventSink = {' "$EMODEL")" = 1 ] \
-   && has 'EDIT undo core ' "$EMODEL" \
+if [ "$(grep -c 'history.eventSink = {' "$EMODELALL")" = 1 ] \
+   && has 'EDIT undo core ' "$EMODELALL" \
    && [ "$(grep -c 'logHistoryFeed' "$SRC")" = 0 ] \
    && [ "$(grep -c 'clampedBefore' "$SRC")" = 0 ] \
    && [ "$(grep -c 'eventSink?("dedup' "$UNDO")" = 2 ] \
@@ -11014,7 +11025,7 @@ if [ "$(grep -c 'history.eventSink = {' "$EMODEL")" = 1 ] \
    && [ "$(grep -c 'eventSink?("step-empty' "$UNDO")" = 2 ]; then
   ok "AU54-2 eventSink 接线单点 + 代记零残留 + 引擎三类出口各 2"
 else
-  bad "AU54-2 eventSink 接线/代记残留/引擎出口漂移（sink=$(grep -c 'history.eventSink = {' "$EMODEL") 代记=$(grep -c 'logHistoryFeed' "$EMODEL")）"
+  bad "AU54-2 eventSink 接线/代记残留/引擎出口漂移（sink=$(grep -c 'history.eventSink = {' "$EMODELALL") 代记=$(grep -c 'logHistoryFeed' "$EMODELALL")）"
 fi
 # AU54-3 撤销引擎事件行为表驱动：MomentUndo
 # 与内嵌断言体以宿主 swiftc 编译运行——捕获
@@ -11599,10 +11610,10 @@ echo "[58] 前向删除块末合并（AUD-B-05，用户 2026-11-28 裁定；定�
 # FD58-1 定义单点：两合并函数 + 向后最近文本
 # 块 + 按键面入口各恰 1。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'func mergeBlockForward' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func mergeListItemForward' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func nearestTextBlock(after' "$EMODEL")" = 1 ] \
-  && [ "$(grep -c 'func mergeForwardFromKey' "$EMODEL")" = 1 ]; then
+if [ "$(grep -c 'func mergeBlockForward' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func mergeListItemForward' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func nearestTextBlock(after' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'func mergeForwardFromKey' "$EMODELALL")" = 1 ]; then
   ok "FD58-1 前向合并定义四点齐全（顶层/列表项/向后查找/按键入口）"
 else
   bad "FD58-1 前向合并定义缺失或重复"
@@ -11616,9 +11627,9 @@ fi
 # .swift，两计数改判 $SRC+$ETEXT 合计恒 3
 # （同行算术和式，锁内容不变）。
 # 改指沿革：拆分 B14 后合计式中原 $SRC 项随 EditorModel 迁 MomentEditorModel.swift 改判 $EMODEL 项（合计值不变）。
-if [ "$(( $(grep -c 'mergeBlockForward(' "$EMODEL") + $(grep -c 'mergeBlockForward(' "$ETEXT") ))" = 3 ] \
-  && [ "$(( $(grep -c 'mergeListItemForward(' "$EMODEL") + $(grep -c 'mergeListItemForward(' "$ETEXT") ))" = 3 ] \
-  && [ "$(grep -c 'keyboardDeleteForward' "$EMODEL")" = 2 ]; then
+if [ "$(( $(grep -c 'mergeBlockForward(' "$EMODELALL") + $(grep -c 'mergeBlockForward(' "$ETEXT") ))" = 3 ] \
+  && [ "$(( $(grep -c 'mergeListItemForward(' "$EMODELALL") + $(grep -c 'mergeListItemForward(' "$ETEXT") ))" = 3 ] \
+  && [ "$(grep -c 'keyboardDeleteForward' "$EMODELALL")" = 2 ]; then
   ok "FD58-2 前向删除触发两面在位（delegate + 硬件按键）"
 else
   bad "FD58-2 前向删除触发面漂移"
@@ -11627,8 +11638,8 @@ fi
 # 查（顶层 3 = 空支/文本/列表；列表项 5 = 表
 # 内/空末项两支/末项两支），每条落变路径恰一
 # 检查点 = 单撤销单元（E2 体系）。
-FD58SEG_B=$(awk '/func mergeBlockForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
-FD58SEG_L=$(awk '/func mergeListItemForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+FD58SEG_B=$(awk '/func mergeBlockForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+FD58SEG_L=$(awk '/func mergeListItemForward/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if [ "$(echo "$FD58SEG_B" | grep -c 'pushHistory()')" = 3 ] \
   && [ "$(echo "$FD58SEG_L" | grep -c 'pushHistory()')" = 5 ]; then
   ok "FD58-3 前向合并检查点普查（顶层 3 + 列表项 5，单撤销单元）"
@@ -11638,8 +11649,8 @@ fi
 # FD58-4 原子守卫：两函数各一选中态落点 +
 # Diag 同行（原子块永不被键盘删除，F-08 镜像）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'selectedBlockId = next.id' "$EMODEL")" = 2 ] \
-  && [ "$(grep -c 'EDIT merge fwd before atomic' "$EMODEL")" = 2 ]; then
+if [ "$(grep -c 'selectedBlockId = next.id' "$EMODELALL")" = 2 ] \
+  && [ "$(grep -c 'EDIT merge fwd before atomic' "$EMODELALL")" = 2 ]; then
   ok "FD58-4 前向原子守卫两支（选中保留 + Diag）"
 else
   bad "FD58-4 前向原子守卫漂移"
@@ -11651,8 +11662,8 @@ fi
 # 行）。守卫自身行 2026-11-28 随 [66] 卡片机制
 # 统一新增（impl_card_guard_unify），计数 6→7 改判。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'EDIT merge fwd' "$EMODEL")" = 7 ] \
-  && [ "$(grep -c 'EDIT merge list-item fwd' "$EMODEL")" = 5 ]; then
+if [ "$(grep -c 'EDIT merge fwd' "$EMODELALL")" = 7 ] \
+  && [ "$(grep -c 'EDIT merge list-item fwd' "$EMODELALL")" = 5 ]; then
   ok "FD58-5 前向合并 Diag 谱系齐全（顶层 7 + 列表项 5）"
 else
   bad "FD58-5 前向合并 Diag 谱系漂移"
@@ -11961,7 +11972,7 @@ echo "[63] 全面审计批 4 编辑器遗留（fix_audit_batch4_editor.md：B-04
 # 缀判；旧口径两判（前字 : 或 / 抑制、所在词
 # 词首 hasPrefix）段内零残留。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-EB63SEG_US=$(awk '/func updateSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+EB63SEG_US=$(awk '/func updateSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if echo "$EB63SEG_US" | grep -q 'leadChars' \
   && echo "$EB63SEG_US" | grep -q 'tokLow.hasPrefix("http://")' \
   && echo "$EB63SEG_US" | grep -q 'tokLow.hasPrefix("https://")' \
@@ -11976,7 +11987,7 @@ fi
 # 段内为解析 + scheme 白名单 + host 非空；旧
 # 前缀判段内零残留。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-EB63SEG_AL=$(awk '/func applyLink/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+EB63SEG_AL=$(awk '/func applyLink/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if echo "$EB63SEG_AL" | grep -q 'URL(string: trimmed)' \
   && echo "$EB63SEG_AL" | grep -q 'scheme == "http" || scheme == "https"' \
   && ! echo "$EB63SEG_AL" | grep -q 'trimmed.hasPrefix("http://")'; then
@@ -11989,7 +12000,7 @@ fi
 # （围栏夹原 runs）；无条件整体替换式赋值消
 # 失（段内 b.runs = 赋值恰 2 = 两支各一）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-EB63SEG_MB=$(awk '/case "mathBlock":/ {f=1} f {print} f && /case "callout":/ {exit}' "$EMODEL")
+EB63SEG_MB=$(awk '/case "mathBlock":/ {f=1} f {print} f && /case "callout":/ {exit}' "$EMODELALL")
 if echo "$EB63SEG_MB" | grep -q 'if b.text.isEmpty' \
   && echo "$EB63SEG_MB" | grep -qF '["text": "$$\n"]] + b.runs' \
   && echo "$EB63SEG_MB" | grep -qF '"$$\n\n$$"' \
@@ -12004,17 +12015,17 @@ fi
 # applyLink 段内提交剥除 + 同式换算在位；
 # applySlash 段内 link 不落盘门在位。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-EB63SEG_AIS=$(awk '/func applyInlineSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+EB63SEG_AIS=$(awk '/func applyInlineSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 EB63_LN_LINK=$(echo "$EB63SEG_AIS" | grep -n 'if act == "link"' | head -1 | cut -d: -f1)
 EB63_LN_RM=$(echo "$EB63SEG_AIS" | grep -n 'removeRunRange' | head -1 | cut -d: -f1)
-EB63SEG_AS=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+EB63SEG_AS=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if [ -n "$EB63_LN_LINK" ] && [ -n "$EB63_LN_RM" ] \
   && [ "$EB63_LN_LINK" -lt "$EB63_LN_RM" ] \
   && echo "$EB63SEG_AIS" | grep -q 'linkTokenLen = slashTokenLen' \
   && echo "$EB63SEG_AL" | grep -q 'removeRunRange(b, start: linkTokenStart' \
   && echo "$EB63SEG_AL" | grep -q 'adjustedSel(linkSelStart,' \
   && echo "$EB63SEG_AS" | grep -q 'if act != "link" { scheduleSave() }' \
-  && grep -q 'private var linkTokenLen = 0' "$EMODEL"; then
+  && grep -q 'private var linkTokenLen = 0' "$EMODELALL"; then
   ok "EB63-4 链接打开不剥不压不落盘、提交才剥（取消零丢字）"
 else
   bad "EB63-4 链接延迟剥离链漂移"
@@ -12038,12 +12049,12 @@ fi
 # State 单点定义在位（两菜单守卫清）；行侧调
 # 用恰 2（onCancel + onDisappear）；commit-
 # Drag 段不经此路（原地松手留菜单定案）。
-EB63SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODEL")
+EB63SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 # 调用计数沿革：拆分 B13 后行侧两调用随
 # BlockRow 迁 MomentEditorView.swift，计数
 # 改指 $EVIEW（定义腿留 $SRC EditorModel）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if grep -q 'func clearDragState(for id: String)' "$EMODEL" \
+if grep -q 'func clearDragState(for id: String)' "$EMODELALL" \
   && [ "$(grep -c 'editor.clearDragState(for: block.id)' "$EVIEW")" = 2 ] \
   && ! echo "$EB63SEG_CD" | grep -q 'clearDragState'; then
   ok "EB63-6 拖拽取消/卸载单点复位含拾起菜单（落位路不经）"
@@ -12088,7 +12099,7 @@ fi
 # EditorModel、$SRC 不动）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 EB63SEG_SL=$(awk '/private var slashLayer/ {f=1} f {print} f && /^    }$/ {exit}' "$EVIEW")
-if grep -q 'var slashAnchorBlockId: String?' "$EMODEL" \
+if grep -q 'var slashAnchorBlockId: String?' "$EMODELALL" \
   && echo "$EB63SEG_US" | grep -q 'slashAnchorBlockId = block.id' \
   && grep -q 'caretLineTop: caretLineTop,' "$ETEXT" \
   && echo "$EB63SEG_SL" | grep -q 'editor.slashAnchorBlockId == blk?.id' \
@@ -12365,7 +12376,7 @@ fi
 echo "[66] 卡片防误触机制统一（impl_card_guard_unify.md：成员集单点 + 合并守卫 + 选中描边同点消费）"
 # CG66-1 成员集：cardMenuTypes 恰 11 型且含 codeBlock/embedCard。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-CM66=$(awk '/static let cardMenuTypes/,/\]/' "$EMODEL")
+CM66=$(awk '/static let cardMenuTypes/,/\]/' "$EMODELALL")
 if [ "$(echo "$CM66" | grep -o '"[a-zA-Z-]*"' | sort -u | wc -l | tr -d ' ')" = 11 ] \
    && echo "$CM66" | grep -qF '"codeBlock"' \
    && echo "$CM66" | grep -qF '"embedCard"'; then
@@ -12381,7 +12392,7 @@ else
 fi
 # CG66-3 editCardTypes 恒 5 型且不含新成员（新成员菜单只出删除）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-EC66=$(awk '/static let editCardTypes/,/\]/' "$EMODEL")
+EC66=$(awk '/static let editCardTypes/,/\]/' "$EMODELALL")
 if [ "$(echo "$EC66" | grep -o '"[a-zA-Z-]*"' | sort -u | wc -l | tr -d ' ')" = 5 ] \
    && ! echo "$EC66" | grep -qE '"(codeBlock|embedCard)"'; then
   ok "CG66-3 editCardTypes 恒 5 型、新成员无编辑项（删除单项菜单）"
@@ -12408,7 +12419,7 @@ else
 fi
 # CG66-5 退格守卫：mergeBlockBackward 段含自身守卫支 + prev 分类 + 专属 Diag。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-MB66=$(awk '/func mergeBlockBackward/,/func mergeBlockForward/' "$EMODEL")
+MB66=$(awk '/func mergeBlockBackward/,/func mergeBlockForward/' "$EMODELALL")
 if echo "$MB66" | grep -qF '} else if b.isStructuralAtomic {' \
    && echo "$MB66" | grep -qF 'prev.isText && !prev.isStructuralAtomic' \
    && echo "$MB66" | grep -qF 'EDIT merge backspace guarded self'; then
@@ -12418,7 +12429,7 @@ else
 fi
 # CG66-6 前删守卫：mergeBlockForward 段含自身守卫支 + next 分类 + 专属 Diag。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-MF66=$(awk '/func mergeBlockForward/,/func mergeForwardFromKey/' "$EMODEL")
+MF66=$(awk '/func mergeBlockForward/,/func mergeForwardFromKey/' "$EMODELALL")
 if echo "$MF66" | grep -qF 'if b.isStructuralAtomic {' \
    && echo "$MF66" | grep -qF 'next.isText && !next.isStructuralAtomic' \
    && echo "$MF66" | grep -qF 'EDIT merge fwd guarded self'; then
@@ -12428,8 +12439,8 @@ else
 fi
 # CG66-7 列表镜像：首项退格两支与末项前删一支同点分类。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-LB66=$(awk '/func mergeListItemBackward/,/func mergeListItemForward/' "$EMODEL")
-LF66=$(awk '/func mergeListItemForward/,/func clearDragState/' "$EMODEL")
+LB66=$(awk '/func mergeListItemBackward/,/func mergeListItemForward/' "$EMODELALL")
+LF66=$(awk '/func mergeListItemForward/,/func clearDragState/' "$EMODELALL")
 if echo "$LB66" | grep -qF '!blocks[li - 1].isStructuralAtomic' \
    && echo "$LB66" | grep -qF 'blocks[li - 1].isStructuralAtomic,' \
    && echo "$LF66" | grep -qF 'next.isText && !next.isStructuralAtomic'; then
@@ -12808,7 +12819,7 @@ echo "[70] 图片页点按路由与命中形（fix_image_tap_regression：批 3 
 # MomentEditorModel.swift，普查行集扩
 # +$EMODEL 拼接（点名集期望不变；段内无
 # presentImagePage 调用点、归属口径不变）。
-TP70OUT=$(python3 - "$SRC" "$FACE" "$BVIEWS" "$EMODEL" <<'PYEOF'
+TP70OUT=$(python3 - "$SRC" "$FACE" "$BVIEWS" "$EMODELALL" <<'PYEOF'
 import re, sys
 from collections import Counter
 SRC = open(sys.argv[1], encoding="utf-8").read().splitlines() \
@@ -12999,7 +13010,7 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
   ok "PD71-4 入树等待构建接线（69 遍 + treewait.o ×2）"
 else
@@ -13037,10 +13048,10 @@ fi
 # 0.6s 防抖（设计内语义，§七排除登记）；菜
 # 单预建的 0.6s 经验常数回潮即计数变 2 判红。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'now() + 0.6' "$EMODEL")" = 1 ]; then
+if [ "$(grep -c 'now() + 0.6' "$EMODELALL")" = 1 ]; then
   ok "PD71-7 预建 0.6s 常数零残留（now()+0.6 恒 1 = 保存防抖）"
 else
-  bad "PD71-7 预建常数回潮（now()+0.6=$(grep -c 'now() + 0.6' "$EMODEL")，期望 1）"
+  bad "PD71-7 预建常数回潮（now()+0.6=$(grep -c 'now() + 0.6' "$EMODELALL")，期望 1）"
 fi
 # PD71-8 落定发布接线（A-7）：模型 settleTick
 # 发布面在位、宿主落定单点调用恰 1、编辑页
@@ -13049,8 +13060,8 @@ fi
 # 沿革：拆分 B13 后双消费随 EditorView 迁
 # MomentEditorView.swift，两腿改指 $EVIEW。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if has '@Published var settleTick' "$EMODEL" \
-   && has 'func noteTransitionSettled' "$EMODEL" \
+if has '@Published var settleTick' "$EMODELALL" \
+   && has 'func noteTransitionSettled' "$EMODELALL" \
    && [ "$(grep -c 'noteTransitionSettled()' "$TRANS")" = 1 ] \
    && has 'onChange(of: editor.settleTick)' "$EVIEW" \
    && has 'editor.settleTick > 0' "$EVIEW"; then
@@ -13179,9 +13190,9 @@ rm -rf "$PD72D"
 if [ "$(grep -c 'isAtomicType' "$SRC")" = 0 ] \
    && [ "$(grep -c 'atomicNext' "$SRC")" = 0 ] \
    && [ "$(grep -c 'let censusKnown' "$SRC")" = 0 ] \
-   && has 'BlockKind.isTrailEndAtomic(last.type)' "$EMODEL" \
-   && has 'BlockKind.censusKnown.contains' "$EMODEL" \
-   && has 'BlockKind.trailAfterAtomic' "$EMODEL"; then
+   && has 'BlockKind.isTrailEndAtomic(last.type)' "$EMODELALL" \
+   && has 'BlockKind.censusKnown.contains' "$EMODELALL" \
+   && has 'BlockKind.trailAfterAtomic' "$EMODELALL"; then
   ok "PD72-2 三表零残留 + 三消费点经分类表派生"
 else
   bad "PD72-2 字面表残留或消费未收口（isAtomic=$(grep -c 'isAtomicType' "$SRC") atomicNext=$(grep -c 'atomicNext' "$SRC") census=$(grep -c 'let censusKnown' "$SRC")）"
@@ -13194,7 +13205,7 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
   ok "PD72-3 分类表构建接线（69 遍 + blockkind.o ×2）"
 else
@@ -14882,7 +14893,7 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
   ok "TM85-4 图面文件构建接线（69 遍 + imageface.o ×2 + primary 在位）"
@@ -14923,7 +14934,7 @@ echo "[86] 卡编辑态蓝框三轴（fix_card_edit_chrome_lifecycle，0.9.71 �
 # 与 noteRowTap/退出接线随 EditorModel 同
 # 迁；计数与零残留期望不变）。
 
-CE86OUT=$(python3 - "$SRC" "$FACE" "$TOKENS" "$BVIEWS" "$EVIEW" "$EMODEL" <<'PYEOF'
+CE86OUT=$(python3 - "$SRC" "$FACE" "$TOKENS" "$BVIEWS" "$EVIEW" "$EMODELALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[4], encoding="utf-8").read() \
@@ -14982,7 +14993,7 @@ fi
 # （手势 + 驱动面同体）、容器 tap、菜单 scrim、
 # Esc、完成胶囊、删除收口、编辑行禁拖；注册面
 # 回读键 + EDT-66 双场景 + Web CSS 同式规则。
-CE86BOUT=$(python3 - "$SRC" "$UITEST" "$EVIEW" "$EMODEL" <<'PYEOF'
+CE86BOUT=$(python3 - "$SRC" "$UITEST" "$EVIEW" "$EMODELALL" <<'PYEOF'
 import sys, os
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[3], encoding="utf-8").read() \
@@ -15207,7 +15218,7 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 86 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
   ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 69 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60；头像长按根治批增 avatarpress 遍 60→61；桥实况调度批增 liveactivity 遍 61→62）"
@@ -15765,7 +15776,7 @@ fi
 # 计数锁同步改判）。其后拆分 B14 增
 # editormodel primary 遍，基数 53→54（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -16040,8 +16051,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 86:
-    problems.append("build passes != 86")
+if sh.count("MomentTextSize.swift") != 93:
+    problems.append("build passes != 93")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -16080,7 +16091,7 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'export.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
   ok "GS96-2 导出文件构建接线（69 遍 + export.o ×2 + primary 在位）"
@@ -16233,7 +16244,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -16261,7 +16272,7 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -16293,7 +16304,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -16321,7 +16332,7 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -16350,7 +16361,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -16379,7 +16390,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -16408,7 +16419,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -16457,7 +16468,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -16507,7 +16518,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -16546,7 +16557,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -16571,7 +16582,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -16609,7 +16620,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -16639,7 +16650,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -16672,7 +16683,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -16687,25 +16698,25 @@ echo "[112] 上帝文件拆分 B14（refactor_godfile_split：段 15+16 编辑�
 # 零、在 $EMODEL 恒恰一（回迁或复制第二份皆
 # 红）。
 if [ "$(grep -c 'struct SlashCmd' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct SlashCmd' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'struct SlashCmd' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'enum SlashCmds' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'enum SlashCmds' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'enum SlashCmds' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'struct ImageTarget' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'struct ImageTarget' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'struct ImageTarget' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'final class EditorScrollState' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class EditorScrollState' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'final class EditorScrollState' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'final class EditorModel' "$SRC")" = 0 ] \
-   && [ "$(grep -c 'final class EditorModel' "$EMODEL")" = 1 ]; then
+   && [ "$(grep -c 'final class EditorModel' "$EMODELALL")" = 1 ]; then
   ok "GS112-1 编辑器模型层单点落位（原文件段锚零残留 + 新文件定义恰一）"
 else
-  bad "GS112-1 拆分落位漂移（SRC EditorModel 定义=$(grep -c 'final class EditorModel' "$SRC") EMODEL=$(grep -c 'final class EditorModel' "$EMODEL")）"
+  bad "GS112-1 拆分落位漂移（SRC EditorModel 定义=$(grep -c 'final class EditorModel' "$SRC") EMODEL=$(grep -c 'final class EditorModel' "$EMODELALL")）"
 fi
 # GS112-2 构建接线：新文件全遍登记（57 遍次
 # 级输入 + 自有 primary 遍 = 59）+ editormodel
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -16785,7 +16796,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -16821,7 +16832,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -17166,7 +17177,7 @@ echo "[118] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：�
 # 行各恰一不漂移）。负对照口径：摘 decode-
 # InFlight.insert 恰红；摘 init 内 prefetch
 # 调用恰红；IMG load ok 行改名恰红。
-PF118OUT=$(python3 - "$MDEC" "$EMODEL" <<'PYEOF'
+PF118OUT=$(python3 - "$MDEC" "$EMODELALL" <<'PYEOF'
 import sys
 mdec = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -17351,7 +17362,7 @@ echo "[119] 音乐卡补拉谓词与状态迁移（fix_music_card_hydrate：种�
 # + fetchLinkMeta 超时 20s 对齐原版 + 失败三因分
 # 立打点。负对照口径：谓词改回排除 loading 恰
 # 红；超时改回 10 恰红；摘任一 MUSIC 行恰红。
-MC119OUT=$(python3 - "$EMODEL" <<'PYEOF'
+MC119OUT=$(python3 - "$EMODELALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -17664,7 +17675,7 @@ rm -rf "$DC120D"
 # 59→60；头像长按根治批 avatarpress 遍登
 # 记后 60→61，0.9.81 合流）+ .o 两处（出
 # .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
@@ -17790,7 +17801,7 @@ echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜
 # 潮/undoManager 钉 nil/去重不刷 sel/场景旧
 # 账）皆点名红。负对照见 fix_undo_redo_
 # apply.md。
-UR121OUT=$(python3 - "$ETEXT" "$EMODEL" "$UNDO" "$UITESTALL" <<'PYEOF'
+UR121OUT=$(python3 - "$ETEXT" "$EMODELALL" "$UNDO" "$UITESTALL" <<'PYEOF'
 import sys
 etext = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -18006,7 +18017,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 93 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -18055,7 +18066,7 @@ echo "[125] 撤销步进同态跳步 + 三指手势单主 + 场景委托链量�
 # 委托链（insertText 绕过 shouldChange、非
 # 键盘等价物，零残留）。负对照见
 # fix_undo_view_sync_step7.md。
-UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXT" "$EVIEW" "$EMODEL" "$UITESTALL" <<'PYEOF'
+UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXT" "$EVIEW" "$EMODELALL" "$UITESTALL" <<'PYEOF'
 import sys
 undo = open(sys.argv[1], encoding="utf-8").read()
 drag = open(sys.argv[2], encoding="utf-8").read()
@@ -18879,7 +18890,7 @@ echo "[129] 全面排查批 γ（audit_full_20261129：光标偏移单位 A-1 + 
 # AU129-4 A-6：物化 Diag 行恰一。
 # AU129-5 G-7：Marks 走 FontFactory.derivedMono
 #   且直造 monospacedSystemFont 零残留。
-AU129OUT=$(python3 - "$EMODEL" "$ETEXT" "$BVIEWS" "$MARKS" <<'PYEOF'
+AU129OUT=$(python3 - "$EMODELALL" "$ETEXT" "$BVIEWS" "$MARKS" <<'PYEOF'
 import sys
 emodel = open(sys.argv[1], encoding="utf-8").read()
 etext = open(sys.argv[2], encoding="utf-8").read()
@@ -19406,7 +19417,7 @@ rm -rf "$U137D"
 # 馈入惰性工厂同式）；馈入落栈打点两面在位
 # （装机判读链：feed push → route → 余栈）；
 # 场景改判账（新断言名在位、旧名零残留）。
-UR137OUT=$(python3 - "$EMODEL" "$UITESTALL" <<'PYEOF'
+UR137OUT=$(python3 - "$EMODELALL" "$UITESTALL" <<'PYEOF'
 import sys
 emodel = open(sys.argv[1], encoding="utf-8").read()
 uitest = open(sys.argv[2], encoding="utf-8").read()
@@ -19561,7 +19572,7 @@ echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_g
 # AV139-6 五语 parity：五包 JSON 均含
 #   gestures.avatar_name/desc、非空、键总
 #   数五包齐平。
-AV139OUT=$(python3 - "$EVIEW" "$EMODEL" "$SETVIEWS" "$ICONS" "$DRAG" <<'PYEOF'
+AV139OUT=$(python3 - "$EVIEW" "$EMODELALL" "$SETVIEWS" "$ICONS" "$DRAG" <<'PYEOF'
 import sys, os, json
 eview = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -19983,7 +19994,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
@@ -20505,7 +20516,7 @@ echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小
 # PD148-3：verifyStore 回 pending 拆分 + 两
 #   消费面（Diag 行 pending= / 桥 payload
 #   storePendingCount）同落。
-WC148=$(awk '/var wordCount: Int \{/,/^    }/' "$EMODEL")
+WC148=$(awk '/var wordCount: Int \{/,/^    }/' "$EMODELALL")
 if echo "$WC148" | grep -qF 'type == "paragraph"' \
    && echo "$WC148" | grep -qF 'utf16.count' \
    && ! echo "$WC148" | grep -qF 'isText'; then
@@ -20967,7 +20978,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 86 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -21312,7 +21323,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -22233,12 +22244,12 @@ echo "[164] 背景图片可选项方案 A（feat_bg_image_option，用户 2026-1
 # init 读入 + preparedItem 写回/摘除 + 颜色面
 # 生效清图（applyBgSheetColor 段内含清图行）
 # + setBgImage 三态 Diag 行。
-if grep -q '@Published var bgImageFileId' "$EMODEL" \
-   && grep -q 'bgImageFileId = item.bgImageFileId' "$EMODEL" \
-   && grep -q 'it.raw\["bgImage"\] = \["fileId": fid\]' "$EMODEL" \
-   && grep -q 'it.raw.removeValue(forKey: "bgImage")' "$EMODEL" \
-   && awk '/func applyBgSheetColor/,/^    }/' "$EMODEL" | grep -q 'bgImageFileId = nil' \
-   && grep -q '"EDIT bg image ' "$EMODEL"; then
+if grep -q '@Published var bgImageFileId' "$EMODELALL" \
+   && grep -q 'bgImageFileId = item.bgImageFileId' "$EMODELALL" \
+   && grep -q 'it.raw\["bgImage"\] = \["fileId": fid\]' "$EMODELALL" \
+   && grep -q 'it.raw.removeValue(forKey: "bgImage")' "$EMODELALL" \
+   && awk '/func applyBgSheetColor/,/^    }/' "$EMODELALL" | grep -q 'bgImageFileId = nil' \
+   && grep -q '"EDIT bg image ' "$EMODELALL"; then
   ok "BG164-1 背景图模型单点（状态/读入/写回摘除/选色清图/三态 Diag）"
 else
   bad "BG164-1 背景图模型面漂移"
@@ -22537,7 +22548,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
@@ -22644,7 +22655,7 @@ echo "[166] 斜杠菜单新项渲染根治（fix_slash_menu_new_items：行内�
 # 放形态零残留（负对照）；三标题图标名仍同指
 # Icons.textformatSize 单字形源（负对照：不逐项
 # 分叉字形）。
-SL166OUT=$(python3 - "$EMODEL" "$EVIEW" "$MARKS" <<'PYEOF'
+SL166OUT=$(python3 - "$EMODELALL" "$EVIEW" "$MARKS" <<'PYEOF'
 import re, sys
 model = open(sys.argv[1], encoding="utf-8").read()
 view = open(sys.argv[2], encoding="utf-8").read()
@@ -23475,10 +23486,10 @@ echo "[176] 公式渲染链判读面 + 认领确定性 + 快照看门狗（fix_m
 # 改判沿革（refactor_math_jsc_svg §3.6）：
 # queued/ready 记行随 store 迁出，目标文件
 # 由 $MDVIEWS 改指 $MSTORE，锁值不动。
-if grep -q 'EDIT md enter' "$EMODEL" \
+if grep -q 'EDIT md enter' "$EMODELALL" \
    && grep -q 'EDIT md leave' "$ETEXT" \
    && grep -q 'EDIT md branch' "$EVIEW" \
-   && grep -q 'MD parse' "$EMODEL" \
+   && grep -q 'MD parse' "$EMODELALL" \
    && grep -q 'MATH inline queued' "$MSTORE" \
    && grep -q 'MATH inline ready' "$MSTORE" \
    && grep -q 'MD textgroup attach' "$MDVIEWS"; then
@@ -23527,8 +23538,8 @@ fi
 # （含 unrequested 态）、行面 branch/math
 # 状态与 beginMdEdit 动作。
 if grep -q 'func peek(' "$MSTORE" \
-   && grep -q 'func mdMathSurfaceState' "$EMODEL" \
-   && grep -q 'unrequested' "$EMODEL" \
+   && grep -q 'func mdMathSurfaceState' "$EMODELALL" \
+   && grep -q 'unrequested' "$EMODELALL" \
    && grep -q '"branch": { mdBranch }' "$EVIEW" \
    && grep -q '"beginMdEdit": { _ in' "$EVIEW"; then
   ok "MR176-4 peek 判读面 + 行面 branch/math/beginMdEdit 在位"
@@ -23697,7 +23708,7 @@ echo "[178] 会话驻留层（fix_img_skeleton_audit：0.9.87 真机复报图片
 #   ≥1）；
 # 8 场景与夹具：目录名恰一、.mediaBig 接线
 #   ≥3、场景 enum 引用形态由 B25-11 普查锁。
-SK178OUT=$(python3 - "$MDEC" "$EMODEL" "$IMGV" "$BVIEWS" "$UITESTALL" "$IMGCORE" <<'PYEOF'
+SK178OUT=$(python3 - "$MDEC" "$EMODELALL" "$IMGV" "$BVIEWS" "$UITESTALL" "$IMGCORE" <<'PYEOF'
 import sys
 md = open(sys.argv[1]).read()
 em = open(sys.argv[2]).read()
@@ -23887,10 +23898,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 86 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -23966,7 +23977,7 @@ fi
 # 行面 display 键 + 承载同步点 ≥3（make/
 # update/直达换串）。
 if grep -q 'final class MdDisplayRegistry' "$MDVIEWS" \
-   && grep -q 'func mdDisplaySurfaceState' "$EMODEL" \
+   && grep -q 'func mdDisplaySurfaceState' "$EMODELALL" \
    && grep -q '"display": {' "$EVIEW" \
    && [ "$(grep -c 'MdDisplayRegistry.shared.sync' "$MDVIEWS")" -ge 3 ]; then
   ok "MD180-4 display 判读面（注册表 + 行面键 + 同步点）"
@@ -24005,7 +24016,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 86 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 93 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -24364,13 +24375,13 @@ fi
 # DG184-3 视频面键实存（blockRow state 字面 +
 # EditorModel 派生单点 + 注册表登记/注销）。
 if [ "$(grep -c '"video": {' "$EVIEW")" = 1 ] \
-   && [ "$(grep -c 'func videoSurfaceState' "$EMODEL")" = 1 ] \
+   && [ "$(grep -c 'func videoSurfaceState' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'final class VideoPresentRegistry' "$VIDEO")" = 1 ] \
    && [ "$(grep -c 'VideoPresentRegistry.shared.register' "$VIDEO")" = 1 ] \
    && [ "$(grep -c 'VideoPresentRegistry.shared.remove' "$VIDEO")" = 1 ]; then
   ok "DG184-3 视频呈现键在位（editor.blockRow#video + 注册表登记/注销 + 派生单点）"
 else
-  bad "DG184-3 视频呈现判读位漂移（key=$(grep -c '"video": {' "$EVIEW") derive=$(grep -c 'func videoSurfaceState' "$EMODEL") reg=$(grep -c 'final class VideoPresentRegistry' "$VIDEO"))"
+  bad "DG184-3 视频呈现判读位漂移（key=$(grep -c '"video": {' "$EVIEW") derive=$(grep -c 'func videoSurfaceState' "$EMODELALL") reg=$(grep -c 'final class VideoPresentRegistry' "$VIDEO"))"
 fi
 # DG184-4 视频呈现记行（VIDEO present 两备源点
 # + 清单锚登记恰一）。
@@ -24418,13 +24429,13 @@ if [ -f "$DELIM" ] \
    && ! grep -q 'import UIKit' "$DELIM" \
    && ! grep -q 'import SwiftUI' "$DELIM" \
    ; then ok "DA185-1 分析器独立成文：纯函数 evaluate/apply 在位、门控复用 stripLooksLikeMath 单源、无 UI 框架依赖"; else bad "DA185-1 分析器形态漂移（文件/入口/门控复用/纯度）"; fi
-if has 'EDIT delim autoclose' "$EMODEL" \
-   && has 'skip reason=' "$EMODEL" \
-   && [ "$(grep -c 'DelimAutoclose.evaluate' "$EMODEL")" = 1 ] \
-   && [ "$(grep -c 'DelimAutoclose.apply' "$EMODEL")" = 1 ] \
+if has 'EDIT delim autoclose' "$EMODELALL" \
+   && has 'skip reason=' "$EMODELALL" \
+   && [ "$(grep -c 'DelimAutoclose.evaluate' "$EMODELALL")" = 1 ] \
+   && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXT")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 86 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 93 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -24824,7 +24835,7 @@ fi
 # 期望零残留；普查清单 md 锚含 MATH jsc
 # init 且旧探针/分歧锚零残留。
 if grep -q 'display: true' "$MMVIEWS" \
-   && grep -q 'display: true' "$EMODEL" \
+   && grep -q 'display: true' "$EMODELALL" \
    && [ "$(grep -c '=display"' "$UITESTALL")" = 0 ] \
    && grep -q 'MATH jsc init' MomentDiagCoverage.swift \
    && [ "$(grep -c 'MATH probe' MomentDiagCoverage.swift)" = 0 ] \
@@ -24925,9 +24936,9 @@ echo "[191] 编辑器聚焦竞态根治（fix_focus_request_revoke：0.9.92 装�
 # Length）+ 撤销记行；清账点在 EMODEL 内
 # 恰二（restoreSelection 无目标收口 + 本
 # 单点），新增第三清账点即红。
-FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODEL")"
-if [ "$(grep -c 'func revokePendingFocusRequest' "$EMODEL")" = 1 ] \
-   && [ "$(grep -c 'focusBlockId = nil' "$EMODEL")" = 2 ] \
+FR191BODY="$(awk '/func revokePendingFocusRequest/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
+if [ "$(grep -c 'func revokePendingFocusRequest' "$EMODELALL")" = 1 ] \
+   && [ "$(grep -c 'focusBlockId = nil' "$EMODELALL")" = 2 ] \
    && echo "$FR191BODY" | grep -q 'focusBlockId = nil' \
    && echo "$FR191BODY" | grep -q 'pendingCaretOffset = nil' \
    && echo "$FR191BODY" | grep -q 'pendingSelectionLength = 0' \
@@ -24960,7 +24971,7 @@ else
 fi
 # FR191-4 删除收口：deleteBlock 内目标限
 # 定撤销（target = 被删块 id）。
-FR191DEL="$(awk '/func deleteBlock/{f=1} f{print} f&&/^    }$/{exit}' "$EMODEL")"
+FR191DEL="$(awk '/func deleteBlock/{f=1} f{print} f&&/^    }$/{exit}' "$EMODELALL")"
 if echo "$FR191DEL" | grep -q 'revokePendingFocusRequest(' \
    && echo "$FR191DEL" | grep -q 'target: b.id'; then
   ok "FR191-4 删除收口（deleteBlock 目标限定撤销）"
@@ -24970,7 +24981,7 @@ fi
 # FR191-5 记行登记：撤销记行锚入覆盖普查
 # 清单 editor 模块（DC181 双向对账覆盖）。
 if grep -q '"EDIT focus revoke"' MomentDiagCoverage.swift \
-   && grep -q '"EDIT focus revoke' "$EMODEL"; then
+   && grep -q '"EDIT focus revoke' "$EMODELALL"; then
   ok "FR191-5 撤销记行 + 普查登记"
 else
   bad "FR191-5 记行/登记缺失"
@@ -25321,18 +25332,18 @@ echo "[199] 图文卡种子占位文走键锁（fix_seed_placeholder_i18n，用�
 # SP199-1 字面量零残留（两端落码文件）+
 # SP199-2 双端写入点经键解析在位。
 WEBOPS=../../web/src/editor/ops.rs
-if [ "$(grep -c '点击输入文字' "$EMODEL")" = 0 ] \
-   && [ "$(grep -c '点击输入说明文字' "$EMODEL")" = 0 ] \
+if [ "$(grep -c '点击输入文字' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c '点击输入说明文字' "$EMODELALL")" = 0 ] \
    && [ "$(grep -c '点击输入文字' "$WEBOPS")" = 0 ] \
    && [ "$(grep -c '点击输入说明文字' "$WEBOPS")" = 0 ] \
-   && grep -q 'Lang.t("media.imgtext_seed")' "$EMODEL" \
-   && grep -q 'Lang.t("media.imgtext_row_seed")' "$EMODEL" \
+   && grep -q 'Lang.t("media.imgtext_seed")' "$EMODELALL" \
+   && grep -q 'Lang.t("media.imgtext_row_seed")' "$EMODELALL" \
    && grep -q 'i18n::t("media.imgtext_seed")' "$WEBOPS" \
    && grep -q 'i18n::t(' "$WEBOPS" \
    && grep -q 'media.imgtext_row_seed' "$WEBOPS"; then
   ok "SP199-1/2 种子占位文字面量双端零残留 + 写入点经 media.imgtext_seed/media.imgtext_row_seed 解析"
 else
-  bad "SP199-1/2 种子占位文走键漂移（swift=$(grep -c '点击输入文字' "$EMODEL")/$(grep -c 'media.imgtext_seed' "$EMODEL") web=$(grep -c '点击输入文字' "$WEBOPS")/$(grep -c 'media.imgtext_seed' "$WEBOPS"))"
+  bad "SP199-1/2 种子占位文走键漂移（swift=$(grep -c '点击输入文字' "$EMODELALL")/$(grep -c 'media.imgtext_seed' "$EMODELALL") web=$(grep -c '点击输入文字' "$WEBOPS")/$(grep -c 'media.imgtext_seed' "$WEBOPS"))"
 fi
 # SP199-3 两新键五包齐备（键集等集的整体
 # 口径由 [9]/深检/[198] 守，本锁只钉本批
@@ -25389,14 +25400,14 @@ fi
 # FS200-3 原生写入点经键在位 + 字面量写形
 # 零残留（写形口径：带引号的 run 字面量与链接
 # 字面文本；注释中概念性提及不在本锁面）。
-if [ "$(grep -c '"==文字=="' "$EMODEL")" = 0 ] \
-   && [ "$(grep -c '"text": "文字"' "$EMODEL")" = 0 ] \
-   && [ "$(grep -c '链接文字' "$EMODEL")" = 0 ] \
-   && grep -q 'Lang.t("editor.inline_seed")' "$EMODEL" \
-   && grep -q 'Lang.t("editor.link_seed")' "$EMODEL"; then
+if [ "$(grep -c '"==文字=="' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c '"text": "文字"' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c '链接文字' "$EMODELALL")" = 0 ] \
+   && grep -q 'Lang.t("editor.inline_seed")' "$EMODELALL" \
+   && grep -q 'Lang.t("editor.link_seed")' "$EMODELALL"; then
   ok "FS200-3 原生行内/链接种子写形零残留 + 写入点经 editor.inline_seed/editor.link_seed 解析"
 else
-  bad "FS200-3 原生种子文走键漂移（inline=$(grep -c 'editor.inline_seed' "$EMODEL") link=$(grep -c 'editor.link_seed' "$EMODEL"))"
+  bad "FS200-3 原生种子文走键漂移（inline=$(grep -c 'editor.inline_seed' "$EMODELALL") link=$(grep -c 'editor.link_seed' "$EMODELALL"))"
 fi
 # FS200-4 四新键五包齐备（口径同 SP199-3）。
 if python3 - "$LANGDIR" <<'PYEOF'
@@ -25616,8 +25627,8 @@ fi
 # SP203-4 原生负覆盖前提：原生写入面恒不
 # 经 callout/list 两键解析（无同写点为构造
 # 事实；将来若新增写点本锁先红、矩阵重定）。
-if [ "$(grep -c 'Lang.t("editor.callout_seed")' "$EMODEL")" = 0 ] \
-   && [ "$(grep -c 'Lang.t("editor.list_seed")' "$EMODEL")" = 0 ]; then
+if [ "$(grep -c 'Lang.t("editor.callout_seed")' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c 'Lang.t("editor.list_seed")' "$EMODELALL")" = 0 ]; then
   ok "SP203-4 原生侧 callout/list 无写点（负覆盖前提成立）"
 else
   bad "SP203-4 原生侧出现 callout/list 种子写点——覆盖矩阵须重定"
@@ -25824,7 +25835,7 @@ echo "[205] 媒体调度根治锁（feat_media_scheduling，用户 2026-12-01 17
 # MS205 机制锁（结构/接线判据；负对照见报告
 # §五：sync 只传 fid/挂等门退回 fid 支/摘
 # bg 记行/Home 副本加直解任一 → 对应锁恰红）：
-MS205OUT=$(python3 - "$MDEC" "$HOMEF" "$EMODEL" "$IMGCORE" "$DCOV" . <<'PYEOF'
+MS205OUT=$(python3 - "$MDEC" "$HOMEF" "$EMODELALL" "$IMGCORE" "$DCOV" . <<'PYEOF'
 import sys, glob, os
 md = open(sys.argv[1]).read()
 ho = open(sys.argv[2]).read()
@@ -27349,7 +27360,7 @@ fi
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。拆分进度与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
 SZ216_LIMIT=2500
-SZ216_EXEMPT="MomentEditorModel.swift:5120 MomentEditorView.swift:4493 MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
+SZ216_EXEMPT="MomentEditorView.swift:4493 MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -27377,11 +27388,13 @@ for sz216_e in $SZ216_EXEMPT; do
   fi
 done
 if [ -z "$sz216_bad" ]; then
-  ok "SZ216-1 单文件上限 2500 行 + 豁免 5 件只减不增（EditorModel 5120/EditorView 4493/Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
+  ok "SZ216-1 单文件上限 2500 行 + 豁免 4 件只减不增（EditorView 4493/Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
 # 销账沿革：2026-12-02 UITest 拆分达标（余部
 # 1971 ≤2500），MomentBridgeUITest.swift 豁免移除。
 # 销账沿革：2026-12-02 Scenarios 拆分达标（核心
 # 1931 ≤2500），MomentBridgeScenarios.swift 豁免移除。
+# 销账沿革：2026-12-02 EditorModel 拆分达标（核心
+# 1164 ≤2500），MomentEditorModel.swift 豁免移除。
 else
   bad "SZ216 体量锁漂移：$sz216_bad"
 fi

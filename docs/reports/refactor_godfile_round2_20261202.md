@@ -32,4 +32,9 @@
 - 协调者收口：build 接线 6 件（86 遍 + 6 primary + 链接行）；verify——计数锁 41 处 80→86、新设 BSCENALL 族合读面并回指 138 处 $BSCEN 取材（场景体类断言；注册表/描述符等核心册断言经合读面口径不变）、B27-11 切分锚随放宽改判（`private static func`→`static func`，单独复跑 23 builders 绿）、DD211 场景 id 改 Scenarios 族全汇总、i18n 普查 FILE_EXEMPT 随迁 6 件、SZ216 销 Scenarios 豁免（余 5 件）；DiagCoverage 桥模块认领补 6 件（DC181 复跑 OK）；tree-sync 名单补 6 件。
 - 待全量探针复核面：B67/SR75/MC92/DC120/OG150/RB151/BG164/SD187/SH172/CA192/PS215 等组已按合读面回指，终账在六道收齐后的全量探针跑统一对账。
 
-（余五道收口逐件续记于下。）
+### 编辑器模型道（已收口，本节收口笔）
+
+- 拆分图：5120 行 → 8 件——核心 1164（存储状态/卡编辑状态机/init）+ Md 292 / History 545 / Blocks 895 / Nav 559 / Slash 915 / Cards 646 / DragExport 160（extension 分册）；合计 5176 = 原 + 56 结构行。只移证明：多重集差异恰 20 处访问级放宽（private→internal，逐处登记）；8 件真编译零 error（协调者合并树复跑同绿）。
+- 协调者收口：build 接线 7 件（93 遍 + 7 primary + 链接行）；verify——计数锁 86→93、新设 EMODELALL 族合读面并回指 198 处 $EMODEL 取材、SZ216 销 EditorModel 豁免（余 4 件）；DiagCoverage editor 模块认领补 7 件（DC181 复跑 OK）；tree-sync 名单补 7 件。按名登记面（SlashCmds 种子键登记、xsel 声明登记）锚核心文件不变、口径未动。
+
+（余四道收口逐件续记于下。）
