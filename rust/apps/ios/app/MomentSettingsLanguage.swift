@@ -1,0 +1,115 @@
+// ── 设置族·语言页（上帝文件第二轮拆分，自 MomentSettings.swift 迁出）──
+// LanguageView 整段。行为等价、只移不改；跨文件引用
+// 成员的访问级放宽逐处登记于拆分报告。
+
+import Foundation
+import SwiftUI
+import UIKit
+
+// ── 语言页（原生 i18n I2，审计 E1–E4 按立项改判
+// 关单）：每语言独立卡（E1：radius 32、卡间隔 6、
+// 无分隔线）；状态纯文字 12px（E2：当前 accent/700、
+// 余次级，无胶囊徽章无勾选）；五包全内置使状态坍
+// 缩为「使用中/内置」（E3：Web 的下载/已下载是平
+// 台妥协，原生不抄，此即终局）；点行即切换（E4：
+// 写偏好 + 即时换包，LANG 打点在 LangStore.apply）。
+// 首行「跟随系统」为原生三态（立项 §3 + 用户裁定
+// 2026-11-26），副文案显示当前解析到的语言本名。
+struct LanguageView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var langStore: LangStore
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var f16: CGFloat {
+        FontFactory.scaledSize(16, style: .callout)
+    }
+
+    var body: some View {
+        ChromeView(title: Lang.t("lang.title"),
+                   onBack: { dismiss() }) {
+            ScrollView {
+                VStack(spacing: 6) {
+                    followCard
+                    ForEach(LangStore.codes,
+                            id: \.self) { code in
+                        langCard(code)
+                    }
+                }
+                .settingsContentFrame()
+            }
+        }
+        .onAppear {
+            // 页进入行（G5）；切换打点随 i18n 落地
+            // 于 LangStore（LANG applied /
+            // follow-system ->，不在本页重复记）。
+            DiagLog.shared.log(.info, "SET language enter")
+        }
+    }
+
+    /// 跟随系统行：生效时状态「使用中」，未生效时
+    /// 状态空；副文案恒显当前解析到的语言本名。
+    private var followCard: some View {
+        Button {
+            langStore.applyFollowSystem()
+        } label: {
+            rowCard(
+                name: Lang.t("lang.follow_system"),
+                sub: LangStore.nativeName(langStore.code),
+                status: langStore.followSystem
+                    ? Lang.t("lang.active") : "",
+                active: langStore.followSystem)
+        }
+        .buttonStyle(CardPressStyle())
+    }
+
+    private func langCard(_ code: String) -> some View {
+        let active = !langStore.followSystem
+            && langStore.code == code
+        return Button {
+            langStore.apply(code)
+        } label: {
+            rowCard(
+                name: LangStore.nativeName(code),
+                sub: LangStore.englishName(code),
+                status: active
+                    ? Lang.t("lang.active")
+                    : Lang.t("lang.builtin"),
+                active: active)
+        }
+        .buttonStyle(CardPressStyle())
+    }
+
+    /// 行卡形态（Web .list-item 口径）：名 16
+    /// 粗体 + 英文名副文案 12 次级；状态纯文字
+    /// 12px，当前 accent/700、余次级常规。
+    private func rowCard(name: String, sub: String,
+                         status: String,
+                         active: Bool) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(FontFactory.font(size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Text(sub)
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+            }
+            Spacer()
+            if !status.isEmpty {
+                Text(status)
+                    .font(FontFactory.font(size: f12, weight: active ? .bold : .regular))
+                    .foregroundStyle(active
+                        ? T.accent : T.textSecondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
+        .glassCard(radius: Radius.cardL)
+    }
+}
