@@ -104,7 +104,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 多人 / 同步 | 分治 | 不做同步后端（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
-| 测试与验证 | 分治 | box 全量探针，Chromium/WebKit 口径分开标注 | smoke_ios 全量冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
+| 测试与验证 | 分治 | tree 全量探针，Chromium/WebKit 口径分开标注 | smoke_ios 全量冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
 | 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | tree 构建/冒烟/取包，测试签名 ipa 分发 | `docs/WORKFLOW.md` 三、5.3 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 测试签名现行；正式能力等个人 Developer 账号一次办齐 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
 | 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推不攒批 | 同一通道 | `PUSH.md` |

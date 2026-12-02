@@ -57,13 +57,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（445 份）与 docs/archive/（分片 5 份）
+## 三、历史归档：docs/reports/（446 份）与 docs/archive/（分片 5 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（190 份）
+### fix_* — 修复线（191 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -121,6 +121,7 @@
 - `fix_docs_meta_placement_20261202.md` — 文档元信息位置改判 + README 总览定位收拢（2026-12-02）
 - `fix_docs_naming_unify_20261202.md` — 根目录文档命名统一（D8 落地，2026-12-02）
 - `fix_docs_redlines_handover_20261202.md` — 红线/口径「AI 交接可读性」审计与补齐（2026-12-02）
+- `fix_docs_simular_retire_20261202.md` — Simular Box 退役口径落文：现行层机位表述清点与改判
 - `fix_docs_structure_20261202.md` — 全仓文档结构梳理：规范立版 + 分批套改（fix_docs_structure_20261202）
 - `fix_docs_user_pages_en_20261202.md` — 文档审计 U3/U5 落地：用户向三小页 + 英文 README（2026-12-02）
 - `fix_donecapsule_retract.md` — 完成胶囊不回缩根治报告（0.9.56 真机回归三）

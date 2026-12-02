@@ -11,6 +11,12 @@
 `bash tests/run_all_tests.sh --live` 只对线上地址跑冒烟与探针）。
 任一 ✗ 或脚本异常 → 总结为 SOME SUITES FAILED 并以非零码退出。
 
+执行机位：全量在 **tree** 机器执行（口径以 `DEVELOPMENT.md` 三与
+`docs/WORKFLOW.md` 2.2 为准，本机只做编译级自检）。本文矩阵各行内
+带日期的历史登记中出现的「box」指当时在用的 Simular Box——该机已
+退役（2026-12-02，用户裁定不再充值、统一由 tree 接替），历史登记
+不回改、按此对照读。
+
 静态一致性检查（不起浏览器）：`bash scripts/verify_rustweb.sh`
 ——核对五语言包键集一致、样式四模块齐全且拼接顺序
 （tokens→base→editor→panels）、dist 产物齐全、sw.js 版本戳

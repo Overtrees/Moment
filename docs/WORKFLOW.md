@@ -108,8 +108,9 @@
 
 InstaBox 机器 **tree**（Debian 13，4 vCPU / 7 GiB，
 `HOME=/data/home`），与放 SupplyKit 的 canopies 机是**两个不同
-的 InstaBox 工作区**，互不可见。tree 不是 Simular Box
-（那是另一台机器，勿混称）。
+的 InstaBox 工作区**，互不可见。（沿革：浏览器全量旧机位
+Simular Box 已退役——用户 2026-12-02 裁定不再充值，统一由
+tree 接替，勿再以其为机位。）
 
 - 机器 ID：`m_agq6jbnlh5tdbred5hcdqlkn6a`
 - 访问方式（唯一通道，经连接器 helper）：
@@ -325,7 +326,7 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_rustweb.sh`
 → 部署器出归档并以 `verify_live` 核对 LIVE == ARCHIVE →
 天气双 key 每次部署重新注入 → 浏览器全量回归
-`bash tests/run_all_tests.sh`（在 tree / box 上跑，不在本机）。
+`bash tests/run_all_tests.sh`（在 tree 上跑，不在本机）。
 
 ---
 

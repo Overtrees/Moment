@@ -1,8 +1,9 @@
 name: moment-rust-web
 
 # Rust Web 无浏览器门禁：cargo test + build + verify_rustweb.sh。
-# 冒烟/探针需无头浏览器与本地服务编排，仍走本机/Simular Box 的
-# run_all_tests.sh，不在本 workflow 内（批 13 P-D2 口径）。
+# 冒烟/探针需无头浏览器与本地服务编排，仍走 tree 机的
+# run_all_tests.sh，不在本 workflow 内（批 13 P-D2 口径；
+# Simular Box 已退役 2026-12-02）。
 
 on:
   push:
