@@ -50,7 +50,10 @@
   `docs/DOCS.md`）；仓库根只保留现行文档（README / CONTEXT /
   CHANGELOG / TESTING / PUSH + 开发/设计/架构三规范）
 
-## 构建 / 验证 / 部署（一行版）
+## 构建 / 验证 / 部署（一行版）【Web】
+
+> 本节为 Web 口径；iOS 构建/冒烟/出包一行版见
+> [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第三、四章。
 
 - 构建：`bash rust/apps/web/build.sh`（生产恒带 `MOMENT_SQLITE=1`、build.sh 默认即 1；`=0` 仅本地调试、产物禁部署）
 - 静态门：`bash scripts/verify_rustweb.sh`（节数以脚本实跑为准）
@@ -94,12 +97,12 @@
 
 ## 红线速查（全文见开发规范）
 
-根治性替换禁补丁式修法 · 诊断日志同步落地 · 退役代码 grep 零残留 ·
-样式零内联 + 复用既有变量 · 安全区运行时 env 取值 ·
+【双端】根治性替换禁补丁式修法 · 诊断日志同步落地 · 退役代码 grep 零残留 ·
+样式零内联 + 复用既有变量 · 安全区运行时动态取值（Web 为 env、iOS 为系统接口）·
 框架语义先源码实证 · 大文件外科编辑 ·
 行为等价优先于形态 1:1 · 根页面唯一背景源 ·
-测试分工：本机只编译级自检、浏览器全量归 tree、iOS 结论须 WebKit/真机 ·
-Safari 站点数据（IDB/OPFS）不可轻清，清了笔记就没了，ZIP 备份是安全网。
+【双端】测试分工：本机只编译级自检、浏览器全量归 tree、iOS 结论须 WebKit/真机 ·
+【Web】Safari 站点数据（IDB/OPFS）不可轻清，清了笔记就没了，ZIP 备份是安全网。
 
 ## 文档索引
 

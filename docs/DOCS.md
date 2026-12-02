@@ -13,17 +13,17 @@
 
 接管开发按此顺序读，前四份读完即可独立推进：
 
-- [`CONTEXT.md`](../CONTEXT.md) — 项目全景与现状一页纸：是什么、双端状态、地址与现行戳、文档缺口。
-- [`docs/WORKFLOW.md`](./WORKFLOW.md) — 全链路工作流交接手册：双机分工、落码→传包→冒烟→取包→推送命令链、质量门、运维面与可复用链路。
-- [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。
-- [`ARCHITECTURE.md`](../ARCHITECTURE.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。
-- [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。
+- [`CONTEXT.md`](../CONTEXT.md) — 项目全景与现状一页纸：是什么、双端状态、地址与现行戳、文档缺口。【双端】
+- [`docs/WORKFLOW.md`](./WORKFLOW.md) — 全链路工作流交接手册：双机分工、落码→传包→冒烟→取包→推送命令链、质量门、运维面与可复用链路。【双端 · iOS 主线】
+- [`DEVELOPMENT.md`](../DEVELOPMENT.md) — 工程红线全文：开发规范六条、数据与存储纪律、测试纪律、部署与推送纪律、多人/同步边界。**含「教训沉淀」章节（原《教训沉淀》独立文件已合并入本文，不再单列）**——已实证的坑（现象→根因→规矩）查该章节。【双端】
+- [`ARCHITECTURE.md`](../ARCHITECTURE.md) — Rust 版结构与流向：scheme-B 总体架构、运行单元、数据架构与模块接缝。【Web】
+- [`DESIGN.md`](../DESIGN.md) — 已定案 UI/UX 口径及出处：浮层、图标、编辑器、列表与图片、存储呈现。【双端 · 同规异法】
 - [`PLATFORM.md`](../PLATFORM.md) — 平台区分总则【双端治理】：议题先问三件事定同治/同规异法/分治，附现行 28 议题盘点表与文档标注规范。
-- [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。
-- [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（一键全量与静态门入口）。
-- [`PUSH.md`](../PUSH.md) — GitHub 推送流程（令牌只在 shell 内取用、逐批推不攒批）；钥匙串保留口径以 WORKFLOW 2.4 为准。
-- [`README.md`](../README.md) — 项目门面与文档索引：在线体验入口、特性与上手说明。
-- [`docs/DOCS.md`](./DOCS.md) — 本页：全量文档总索引与处置账。
+- [`CHANGELOG.md`](../CHANGELOG.md) — 版本账：Rust 版生产里程碑、iOS 原生版里程碑与原版版本史。【双端】
+- [`TESTING.md`](../TESTING.md) — Rust Web 回归测试矩阵与现行守门清单（一键全量与静态门入口）。【Web】
+- [`PUSH.md`](../PUSH.md) — GitHub 推送流程（令牌只在 shell 内取用、逐批推不攒批）；钥匙串保留口径以 WORKFLOW 2.4 为准。【双端 · 同治】
+- [`README.md`](../README.md) — 项目门面与文档索引：在线体验入口、特性与上手说明。【双端】
+- [`docs/DOCS.md`](./DOCS.md) — 本页：全量文档总索引与处置账。【双端】
 
 ## 二、按主题查阅
 
@@ -39,7 +39,7 @@
 - [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
 - [`docs/retrospect-2026-11-25-12-02.md`](./retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
 
-### 存储 Worker（SQLite 接入专题，rust/apps/storage-worker/）
+### 存储 Worker（SQLite 接入专题，rust/apps/storage-worker/）【Web】
 
 - `PHASE2_REPORT.md` — SQLite 接入阶段二报告：Worker 桥切换口径与迁移演练结果。
 - `PHASE3_DESIGN.md` — 阶段三设计定案稿：双写对账观察期策略与正式切换判据。

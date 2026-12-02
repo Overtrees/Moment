@@ -194,3 +194,64 @@ verify_docs 加一项轻量检查（现行规范类文档节标题类标
 - verify_docs 四项全绿（见提交账）；与并行三线（命名统一
 cd90aa8d、用户三小页+英文 README 741503ca、README 调优
 12899c05）已在其提交后对账，本线文件与其零交叠。
+
+## 六、补标处置账（2026-12-02 执行，用户裁定）
+
+第三节 17 条已逐处读现行文本与对应实现核对归属后落标，
+只加标与指针、不改口径本身。逐条处置：
+
+1. ARCHITECTURE：§首补「本文边界【Web】」行（覆盖 Web 实现、
+core 数据模型两端同源、iOS 架构见 WORKFLOW 三与阶段回顾）。
+2. DEVELOPMENT 二「存储后端」：节题加【Web】+ 节首分治说明
+与 iOS 指针（PLATFORM 盘点表「存储后端」行）。
+3. DEVELOPMENT 一第 4、5 条：各加【同规异法】标并补对端落法
+一行（第 4 条补 iOS 令牌/图标单源文件；第 5 条补 iOS 系统
+safe area 接口）。
+4. DEVELOPMENT 三「测试纪律」：逐条加标——编译级自检【Web】、
+全量回归【Web】、设备匹配验证【双端】（按 PLATFORM 盘点表
+「测试与验证」行纪律层同治口径）、批落码全量【Web】、
+真类型检【iOS】、出包冒烟门【iOS】。
+5. DEVELOPMENT 四「部署与推送纪律」：逐条加标——构建部署
+【Web】、天气 key 注入【Web】、救援层基线【Web】、
+推送【双端】、并行落码【双端】。
+6. CONTEXT「构建 / 验证 / 部署」：节题加【Web】+ iOS 一行
+指针（WORKFLOW 三、四章）。
+7. CONTEXT「红线速查」：双端条标【双端】、站点数据条标
+【Web】；安全区条改写为双端落法并列（Web 为 env、iOS 为
+系统接口）。
+8. WORKFLOW 四「质量门」：章题加【iOS】+ 章首补 Web 质量门
+指针一行（TESTING / verify_rustweb）。
+9. WORKFLOW 六「红线与口径速查」：逐条加标——开发规范六条、
+行为等价、退役删除、样式全局、测试分工、诊断落地、安全区、
+逐批推送为【双端】，Safari 站点数据为【Web】；安全区条同步
+改为双端落法并列。
+10. DESIGN 一~七：逐节补「适用面」行——一【双端】、
+二【同规异法 · Web 落法】、三【同规异法 · Web 落法，
+iOS 图标单源 MomentIcons.swift】、四【同规异法】、
+五【同规异法，首页网格数值为 Web 落法】、六【Web，
+Diag 页双端同规】、七【同规异法，env() 为 Web 落法、
+原生走系统 safe area 接口】。
+11. DESIGN 八：逐项统一类标——玻璃【同规异法】、默认背景
+【同规异法】、BG173【分治 · iOS】、设置页结构【同规异法】、
+字重【同规异法】并补 Web 落法（400/700 映射）一句、
+图片门禁【同规异法 · 两端同规】、Web 开屏【分治 · Web】。
+12. 存储 Worker 三件：PHASE2_REPORT、PHASE3_REPORT 的端标
+已由文档元信息头【Web】承载（结构治理批已落），本批只补
+PHASE3_DESIGN 正文状态行【Web】+ iOS 指针半句；证据层
+标题原文不动。
+13. DEVICE_GATE_CHECKLIST：题名改「真机检查清单（Web
+测试站 · 请在 iPhone 浏览器上照做）」，与 iOS 原生真机
+验收消歧。
+14. CHANGELOG Unreleased：节首补归属注【Web】（iOS 未发布
+变更随里程碑各版条目记）。
+15. DOCS 一索引：逐行行尾加短标（ARCHITECTURE/TESTING
+【Web】、WORKFLOW【双端 · iOS 主线】、DESIGN【双端 ·
+同规异法】、PUSH【双端 · 同治】，余【双端】，PLATFORM
+原行已有【双端治理】不动）；二「存储 Worker」组题加【Web】。
+16. PUSH：首部补适用面一行【双端 · 同治】。
+17. fixtures README：正文补适用面一行【双端 · 同治】
+（core 语料两端同验）。
+
+附带：TESTING §〇补 iOS 指针一句（盘点第三节正面样板注
+记的顺手项）。无不确定未标项：全部 17 处归属均有 PLATFORM
+盘点表或实现实证支撑，无硬标。

@@ -20,6 +20,11 @@
 [`DESIGN.md`](./DESIGN.md)，踩坑记录见 [`DEVELOPMENT.md`](./DEVELOPMENT.md) 第六章教训沉淀，
 项目一览见 [`CONTEXT.md`](./CONTEXT.md)。
 
+**本文边界【Web】**：本文覆盖 Web 实现——运行单元、模块地图与存储落点
+均为浏览器侧形态；其中文档模型与迁移通道属共用 core（同治，两端同源）。
+iOS 架构（宿主结构、FFI 接缝）在现行文档中无对应专章，见
+[`docs/WORKFLOW.md`](./docs/WORKFLOW.md) 第三章与阶段回顾。
+
 ## 一、总体架构
 
 ### 形态：scheme-B（Rust Core + Dioxus DOM Web）

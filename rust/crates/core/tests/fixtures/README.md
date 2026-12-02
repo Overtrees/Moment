@@ -9,6 +9,9 @@
 
 迁移通道的回归语料（T-3，见仓库根 `refactor_remove_compat.md` §3.3）。
 
+适用面：【双端 · 同治】——语料为 core 层双端共用，Web 经 WASM、
+iOS 经 UniFFI 消费同一迁移通道，同一套语料两端同验。
+
 - **来源**：由 2026-11-19 真机互通验收的两份真实备份（原版导出
   `real_backup.zip` 与 Flutter 版导出 `flutter_export.zip`，现仅存
   仓库外 `moment-zip-acceptance/`）中的 memos.json / manifest.json
