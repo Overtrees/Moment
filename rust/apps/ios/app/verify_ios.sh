@@ -6445,7 +6445,7 @@ LV=$(awk '/^struct ListView: View \{/,0' "$HOMEALL")
 # 不变，字面随 FocusState.Binding 拼写改
 # 判者见 F30-10/11/12 各注。
 CAP30=$(awk '/private var searchCapsule/,0' "$HHDR")
-GH30=$(awk '/private func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
+GH30=$(awk '/func groupHeader/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
 # GRIDH30 提取终点改锚（fix_home_grid_land-
 # scape）：组头已移出 LazyVGrid、gridCellColumns
 # 在首页网格退役，原终点锚失效；改以组内首个
@@ -6462,7 +6462,7 @@ CT30=$(awk '/^struct CompactTitle/,/^struct ChromeView/' "$SETVIEWS")
 # 0.9.56 真机实报，fix_search_tap_dead 改写本
 # 条：原锁的「分支条件即焦点」正是病灶）。锁：
 # CAP30 内焦点分支字面零出现、TextField 恰一处。
-if echo "$LV" | grep -qF '@FocusState private var searchFocused: Bool' \
+if echo "$LV" | grep -qF '@FocusState var searchFocused: Bool' \
    && ! echo "$CAP30" | grep -qF 'if searchFocused {' \
    && [ "$(echo "$CAP30" | grep -cF 'TextField(')" = 1 ] \
    && [ "$(grep -cE 'var searchOpen|nav\.searchOpen' "$SRC")" = 0 ]; then
@@ -6518,7 +6518,7 @@ def key_by_next(i, mapping):
         if pat in nxt:
             return key
     return None
-a, b = find("struct ListView: View {"), find("private func resignSearch")
+a, b = find("struct ListView: View {"), find("func resignSearch")
 for i in seg_calls(a, b):
     above = "\n".join(lines[max(a, i - 6):i])
     if "onResignSearch: { resignSearch() }" in lines[i]:
@@ -6527,10 +6527,10 @@ for i in seg_calls(a, b):
         found["home.view tapAvatar"] = i
     else:
         found[f"UNNAMED@{i + 1}"] = i
-a, b = find("private func createAndOpen()"), find("private func openMemo")
+a, b = find("func createAndOpen()"), find("func openMemo")
 for i in seg_calls(a, b):
     found["createAndOpen"] = i
-a = find("private func openMemo")
+a = find("func openMemo")
 b = find("private func ", a + 1)
 for i in seg_calls(a, b):
     found["openMemo"] = i
@@ -6567,7 +6567,7 @@ for i in seg_calls(a, b):
     k = key_by_next(i, [("library.togglePin(memo)", "squareCard pin"),
                         ("library.softRemove(memo)", "squareCard delete")])
     found[k or f"UNNAMED@{i + 1}"] = i
-a, b = find("private func memoRow"), find("private func titleRow")
+a, b = find("func memoRow"), find("private func titleRow")
 for i in seg_calls(a, b):
     k = key_by_next(i, [("library.softRemove(memo)", "memoRow delete"),
                         ("library.togglePin(memo)", "memoRow pin")])
@@ -6745,7 +6745,7 @@ fi
 # 三段定位：无 tap=命中未达、有 tap 无 open=
 # 置焦未立）；触发层 Button 动作即此入口、按
 # 压样式在位。
-ACT30=$(awk '/private func activateSearch\(\) \{/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
+ACT30=$(awk '/func activateSearch\(\) \{/{f=1} f{print} f&&/^    \}$/{exit}' "$HOMEALL")
 if echo "$ACT30" | grep -qF 'APP search capsule tap' \
    && echo "$ACT30" | grep -qF 'searchFocused = true' \
    && echo "$CAP30" | grep -qF 'onActivateSearch()' \
@@ -6799,7 +6799,7 @@ fi
 # 改按该属性取段，判据（高 6 + 零 insets）
 # 不变。
 SEP30=$(awk '/private var sublistDividerRow/,/^    }$/' "$HOMEALL")
-EMP30=$(awk '/private var emptyRow/,0' "$HOMEALL")
+EMP30=$(awk '/var emptyRow/,0' "$HOMEALL")
 if echo "$SEP30" | grep -qF '.frame(height: 6)' \
    && echo "$SEP30" | grep -qF '.listRowInsets(EdgeInsets())' \
    && [ "$(echo "$EMP30" | grep -cF '.listRowInsets(EdgeInsets())')" = 1 ]; then
@@ -6882,7 +6882,7 @@ fi
 # 右内距 24 必须先于 1240 框（1240 含内距、内
 # 容宽 1192、框缘与页眉收轴同轴）；框在内距前
 # 即内外反、≥1288 档卡宽与同轴同偏。
-GH30=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEALL")
+GH30=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL")
 p30=$(echo "$GH30" | grep -n 'padding(.horizontal, 24)' | head -1 | cut -d: -f1)
 f30=$(echo "$GH30" | grep -n 'frame(maxWidth: 1240)' | head -1 | cut -d: -f1)
 if [ -n "$p30" ] && [ -n "$f30" ] && [ "$p30" -lt "$f30" ]; then
@@ -6910,7 +6910,7 @@ if [ "$(grep -cF 'onSeatChange?(seated)' "$TRANS")" = 1 ] \
    && grep -qF 'var onSeatChange' "$TRANS" \
    && echo "$LV" | grep -qF 'EditorSeatRegistry.shared.onSeatChange = {' \
    && [ "$(echo "$LV" | grep -cF 'resignSearch(src: "seat")')" = 1 ] \
-   && echo "$LV" | grep -qF 'private func resignSearch(src: String = "nav")'; then
+   && echo "$LV" | grep -qF 'func resignSearch(src: String = "nav")'; then
   ok "F30-16 在席边界辞焦（钩子单点 + src=seat 同本体）"
 else
   bad "F30-16 在席边界辞焦缺失（焦点可残存于编辑器之下）"
@@ -6999,7 +6999,7 @@ fi
 # 排），顺序锚 = 标题行 < 网格行 < img 子列
 # 调用行。任一回退（标题再入网格/修饰回潮）
 # 即真机重现「标题占一列、卡不满 3 列」。
-GHX30=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEALL")
+GHX30=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL")
 t30=$(echo "$GHX30" | grep -n 'Text(group.title)' | head -1 | cut -d: -f1)
 g30=$(echo "$GHX30" | awk -v t="$t30" 'NR > t && /LazyVGrid\(/ { print NR; exit }')
 s30=$(echo "$GHX30" | grep -n 'gridSublist(group: group,' | head -1 | cut -d: -f1)
@@ -11457,13 +11457,13 @@ fi
 # 组头顶 padding、断言两态间隔同值 22。任
 # 一行几何漂移 → 提取值变 → 量测即红。
 HH57=$(awk '/^enum HomeHeaderMath \{/{f=1} f{print} f&&/^\}$/{exit}' "$HOMEALL")
-NC57=$(awk '/private var newCardRow/,/private func groupHeader/' "$HOMEALL" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
+NC57=$(awk '/var newCardRow/,/func groupHeader/' "$HOMEALL" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
 BN57=$(awk '/private var readonlyBannerRow/,/^    \}$/' "$HOMEALL" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
 NT57=$(awk '/private var noticeRow/,/^    \}$/' "$HOMEALL" | grep -oE 'bottom: [0-9]+' | head -1 | grep -oE '[0-9]+')
 SP57=1
 echo "$LV" | awk '/private var spacerRow/,/^    \}$/' | grep -qF '.listRowInsets(EdgeInsets())' && SP57=0
-GS57=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEALL" | awk '/VStack\(spacing: [0-9]+\)/ { match($0, /spacing: [0-9]+/); v = substr($0, RSTART + 9, RLENGTH - 9) } /if library\.isReadOnly/ { print v; exit }')
-GP57=$(awk '/private var gridHome/,/private var gridColumns/' "$HOMEALL" | grep -oE 'padding\(\.top, [0-9]+\)' | head -1 | grep -oE '[0-9]+')
+GS57=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL" | awk '/VStack\(spacing: [0-9]+\)/ { match($0, /spacing: [0-9]+/); v = substr($0, RSTART + 9, RLENGTH - 9) } /if library\.isReadOnly/ { print v; exit }')
+GP57=$(awk '/var gridHome/,/private var gridColumns/' "$HOMEALL" | grep -oE 'padding\(\.top, [0-9]+\)' | head -1 | grep -oE '[0-9]+')
 HG57D=$(mktemp -d)
 { printf 'import Foundation\n'; printf '%s\n' "$HH57"; } > "$HG57D/core.swift"
 cat > "$HG57D/main.swift" <<'HGEOF'
@@ -12826,8 +12826,8 @@ fi
 # 构建者改 listRowView——锁改指 listRowView
 # 签名紧邻上一行 == @ViewBuilder，余判据
 # （shownInSublist 上方无 builder）不变。
-SUBL_LINE=$(grep -n 'private func listRowView(' "$HOMEALL" | head -1 | cut -d: -f1)
-SHOWN_LINE=$(grep -n 'private func shownInSublist(' "$HOMEALL" | head -1 | cut -d: -f1)
+SUBL_LINE=$(grep -n 'func listRowView(' "$HOMEALL" | head -1 | cut -d: -f1)
+SHOWN_LINE=$(grep -n 'func shownInSublist(' "$HOMEALL" | head -1 | cut -d: -f1)
 if [ -n "$SUBL_LINE" ] && [ -n "$SHOWN_LINE" ] \
    && [ "$(sed -n "$((SUBL_LINE-1))p" "$HOMEALL" | grep -c '@ViewBuilder')" -eq 1 ] \
    && [ "$(sed -n "$((SHOWN_LINE-3)),$((SHOWN_LINE-1))p" "$HOMEALL" | grep -c '@ViewBuilder')" -eq 0 ]; then
@@ -13884,7 +13884,7 @@ fi
 # safe + 16——条内平 16 恰一且前提注记在
 # 位；前提的另一半（承载 ZStack 不整体忽
 # 略安全区）由 SA78-3 点位普查守恒。
-UNDOSEG=$(awk '/private var undoToast/{f=1} f{print} f&&/transition/{exit}' "$HOMEALL")
+UNDOSEG=$(awk '/var undoToast/{f=1} f{print} f&&/transition/{exit}' "$HOMEALL")
 BTOASTSEG=$(awk '/if let toast = ui.toast/{f=1} f{print} f&&/if ui.confirmExport/{exit}' "$SETVIEWS")
 WDOGSEG=$(awk '/看门狗浮条（S8）：挂在开屏之上/{f=1} f{print} f&&/padding\(\.bottom, 16\)/{exit}' "$SRC")
 if [ "$(echo "$UNDOSEG" | grep -c 'padding(.bottom, 16)')" = 1 ] \
@@ -19930,7 +19930,7 @@ fi
 # (listRows)；旧 sublist 构造退役零残留；
 # ForEach(shown) 只余网格子列一处。
 if has 'ForEach(listRows)' "$HOMEALL" \
-   && has 'private func listRowView(' "$HOMEALL" \
+   && has 'func listRowView(' "$HOMEALL" \
    && ! has 'private func sublist(' "$HOMEALL" \
    && [ "$(grep -c 'ForEach(shown)' "$HOMEALL")" -eq 1 ]; then
   ok "SD141-2 List 单一 ForEach(listRows) 平铺渲染（sublist 退役、ForEach(shown) 仅网格）"
