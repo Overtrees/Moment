@@ -89,6 +89,11 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "home",
             files: ["MomentHome.swift",
+                    "MomentHomeDerive.swift",
+                    "MomentHomeAvatar.swift",
+                    "MomentHomeScroll.swift",
+                    "MomentHomeListRows.swift",
+                    "MomentHomeGrid.swift",
                     "MomentHomeRows.swift",
                     "MomentHomeHeader.swift",
                     "MomentHomePerf.swift"],
