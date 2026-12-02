@@ -1,0 +1,740 @@
+// 编辑器浮层族（上帝文件第二轮拆分自 MomentEditorView.swift
+// 迁出，纯搬移零行为变更）。EditorView 的卡菜单/块菜单/
+// 斜杠面板/链接表单成员整段迁出为同文件 extension：
+// 跨文件消费的成员与被读存储属性访问级 private→internal，
+// 逐处登记于交付报告。
+import Foundation
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+extension EditorView {
+    var cardMenuLayer: some View {
+        GeometryReader { geo in
+            let menuBid = editor.cardMenuBlockId ?? ""
+            let blk = editor.blocks.first { $0.id == menuBid }
+            let top = (blk?.frameMinY ?? 160)
+                + (editor.twoPaneIndependent ? 155 : 0)
+            let bh = blk?.height ?? 24
+            let hasEdit = blk.map {
+                EditorModel.editCardTypes.contains($0.type)
+            } ?? false
+            let panelH: CGFloat = hasEdit ? 114 : 64
+            let below = top + bh + 8
+            let panelTop = below + panelH
+                > geo.size.height - 12
+                ? max(12, top - 8 - panelH)
+                : below
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    editor.cardMenuBlockId = nil
+                    editor.exitCardEdit(via: "scrim")
+                }
+            cardMenuPanel(block: blk, hasEdit: hasEdit)
+                .frame(width: 216)
+                .position(x: panelLeftX(block: blk,
+                                        panelW: 216,
+                                        viewW: geo.size.width)
+                            + 108,
+                          y: panelTop + panelH / 2)
+        }
+        // 自检驱动注册（fix_card_edit_chrome_
+        // lifecycle）：卡菜单面——edit 动作与菜单
+        // 「编辑」项同体（cardMenuEditAction），
+        // 面只在菜单在席时存在（与手指可达性同
+        // 条件），场景经 拾起→本面 edit 完成进入
+        // 卡编辑态的真链。
+        .background(UITestAnchor(providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "editor.cardMenu", kind: "menu",
+                instance: editor.cardMenuBlockId ?? "-",
+                actions: [
+                    "edit": { _ in
+                        if let blk = editor.blocks.first(
+                            where: {
+                                $0.id
+                                    == editor.cardMenuBlockId
+                            }) {
+                            cardMenuEditAction(blk)
+                        }
+                    },
+                ],
+                state: [
+                    "blockId": {
+                        editor.cardMenuBlockId ?? ""
+                    },
+                    "hasEdit": {
+                        (editor.blocks.first {
+                            $0.id
+                                == editor.cardMenuBlockId
+                        }.map {
+                            EditorModel.editCardTypes
+                                .contains($0.type)
+                        } ?? false) ? "true" : "false"
+                    },
+                ])
+        })
+    }
+
+    /// 浮层面板左缘（屏幕坐标）：锚触发块所在栏左缘，
+    /// 视口两侧 12 钳制。单列/flow 下块的 frameMinX 已
+    /// 是全内容坐标；independent 右栏是栏内坐标，须加
+    /// 栏原点（边距 + 栏宽 + 栏距）。
+    private func panelLeftX(block: BlockState?,
+                            panelW: CGFloat,
+                            viewW: CGFloat) -> CGFloat {
+        guard let block else { return 16 }
+        var x = 16 + block.frameMinX
+        if editor.twoPaneIndependent && ui.wide,
+           let idx = editor.blocks.firstIndex(
+            where: { $0.id == block.id }),
+           idx >= min(editor.columnBoundaryIndex,
+                      editor.blocks.count) {
+            let contentW = min(viewW, 1440)
+            let margin = (viewW - contentW) / 2 + 16
+            let gap = min(52, max(28, viewW * 0.032))
+            // 右栏原点账（L-2 栏内距后）：左栏宽 =
+            // （内容宽 − 横边距 32 − 线 1）/ 2，其后
+            // 线 1 + 右内距（gap + 15）即右内容左缘。
+            let colW = (contentW - 32 - 1) / 2
+            x = margin + colW + 1 + gap + 15
+                + block.frameMinX
+        }
+        return min(max(x, 12), max(12, viewW - panelW - 12))
+    }
+
+    /// 卡片浮层菜单本体（Web .card-menu-panel：项与
+    /// ••• 菜单同 menuItem 度量，浮层档、radius 22）。
+    private func cardMenuPanel(block: BlockState?,
+                               hasEdit: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if hasEdit, let block {
+                menuItem(icon: Icons.pencil, title: Lang.t("cardmenu.edit")) {
+                    cardMenuEditAction(block)
+                }
+            }
+            if let block {
+                menuItem(icon: Icons.trash, title: Lang.t("editor.delete_block"),
+                         danger: true) {
+                    // 菜单/编辑态的收口已随 delete-
+                    // Block 模型单点（fix_card_edit_
+                    // chrome_lifecycle），本项不再手
+                    // 动预清。
+                    editor.deleteBlock(block)
+                    DiagLog.shared.log(.info,
+                        "EDIT card menu delete \(block.id)")
+                }
+            }
+        }
+        .padding(7)
+        .overlayCard()
+    }
+
+    /// 卡菜单「编辑」项入口（具名单点，fix_card_
+    /// edit_chrome_lifecycle）：菜单项点按与自检
+    /// 驱动 editor.view 的 cardEditEnter 动作同体
+    /// ——关菜单后，音乐卡走即时输 URL 动作（Web
+    /// 口径、无持续编辑态），余者经状态机
+    /// enterCardEdit 进入。
+    private func cardMenuEditAction(_ block: BlockState) {
+        editor.cardMenuBlockId = nil
+        if block.type == "musicCard" {
+            ui.musicURLDraft =
+                block.node["url"] as? String ?? ""
+            ui.musicEditBlockId = block.id
+        } else {
+            editor.enterCardEdit(block)
+        }
+    }
+
+    /// 块类型转换菜单呈现层（0.9.47）：锚定/翻转/钳
+    /// 制与 cardMenuLayer 同口径；由按压引擎拾起时
+    /// 置位 blockMenuBlockId（行侧 onPickup），转入
+    /// 拖动自动收起、原地松手留存，点遮罩关闭。项
+    /// 集 = 旧 .contextMenu 全集（文本块七项转换 +
+    /// 删除块；非文本非卡行只有删除块），面板高按
+    /// 项数（menuItem 50/项 + 内距 14）、上限 340
+    /// 超出内滚。
+    var blockMenuLayer: some View {
+        GeometryReader { geo in
+            let menuBid = editor.blockMenuBlockId ?? ""
+            let blk = editor.blocks.first { $0.id == menuBid }
+            let top = (blk?.frameMinY ?? 160)
+                + (editor.twoPaneIndependent ? 155 : 0)
+            let bh = blk?.height ?? 24
+            let itemCount = (blk?.isText == true ? 7 : 0) + 1
+            let panelH = min(CGFloat(itemCount) * 50 + 14,
+                             340)
+            let below = top + bh + 8
+            let panelTop = below + panelH
+                > geo.size.height - 12
+                ? max(12, top - 8 - panelH)
+                : below
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    editor.blockMenuBlockId = nil
+                }
+            blockMenuPanel(block: blk)
+                .frame(width: 216, height: panelH)
+                .position(x: panelLeftX(block: blk,
+                                        panelW: 216,
+                                        viewW: geo.size.width)
+                            + 108,
+                          y: panelTop + panelH / 2)
+        }
+    }
+
+    /// 类型转换菜单本体（项与动作 = 旧 .contextMenu
+    /// 全集同义；浮层档、radius 22 与卡菜单同形态）。
+    private func blockMenuPanel(block: BlockState?)
+        -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let block, block.isText {
+                    menuItem(icon: Icons.textAlignleft,
+                             title: Lang.t("menu.paragraph")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "paragraph")
+                    }
+                    menuItem(icon: Icons.textformatSize,
+                             title: Lang.t("slash.heading1")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "heading",
+                                            level: 1)
+                    }
+                    menuItem(icon: Icons.textformatSize,
+                             title: Lang.t("slash.heading2")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "heading",
+                                            level: 2)
+                    }
+                    menuItem(icon: Icons.textformatSize,
+                             title: Lang.t("slash.heading3")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "heading",
+                                            level: 3)
+                    }
+                    menuItem(icon: Icons.checklist,
+                             title: Lang.t("slash.todo")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "todo")
+                    }
+                    menuItem(icon: Icons.quoteOpening,
+                             title: Lang.t("slash.quote")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "quote")
+                    }
+                    menuItem(icon: Icons.exclamationmarkBubble,
+                             title: Lang.t("callout.tip")) {
+                        editor.blockMenuBlockId = nil
+                        editor.setBlockType(block,
+                                            type: "callout")
+                    }
+                }
+                if let block {
+                    menuItem(icon: Icons.trash, title: Lang.t("menu.delete_block"),
+                             danger: true) {
+                        editor.blockMenuBlockId = nil
+                        editor.deleteBlock(block)
+                        DiagLog.shared.log(.info,
+                            "DRAG menu delete id=\(block.id)")
+                    }
+                }
+            }
+            .padding(7)
+        }
+        .overlayCard()
+    }
+
+    /// 斜杠/链接面板浮层（从 body 拆出独立计算属性：
+    /// EditorView.body 有类型检查超时前科，呈现段一律
+    /// 拆出、body 只留一行引用）。锚定触发块（Web
+    /// render.rs:651-659 口径）：锚底 + 10 定顶边、放
+    /// 不下按实测高上翻、限高随锚位动态收缩（min
+    /// (320, 视口 − 顶边 − 16)；上翻支下限 120 为横
+    /// 屏矮高保底——Web 仅 320 硬顶、无锚位下限，
+    /// 此为原生保底不冲突，审计 L-3）。此前按 320
+    /// 写死估高定中心，短列表顶边下移可达约 100px
+    /// （线 2 #52）。占位账：纵向锚优先触发行
+    /// （B-03：slashAnchor*Y 窗口系，与横向锚同通
+    /// 道同源）——belowTop = 行底 + 10、上翻与限
+    /// 高按行顶算；锚缺失/异块回退旧账：top = 触
+    /// 发块顶（frameMinY，independent +155 与卡
+    /// 菜单同口径）、belowTop = top + 块高 + 10。
+    /// 底安全距 12（Web 判翻 vh−8 的既有近似）。
+    var slashLayer: some View {
+        GeometryReader { geo in
+            let blk = editor.blocks.first {
+                $0.id == (editor.linkFormBlockId
+                    ?? editor.slashBlockId)
+            }
+            let top = (blk?.frameMinY ?? 160)
+                + (editor.twoPaneIndependent ? 155 : 0)
+            let bh = blk?.height ?? 24
+            let panelW = slashPanelWidth(
+                viewW: geo.size.width)
+            let viewH = geo.size.height
+            let hRaw = min(
+                ui.slashPanelH > 0
+                    ? ui.slashPanelH
+                    : slashEstimateH(), 320)
+            let anchored = blk != nil
+                && editor.slashAnchorBlockId == blk?.id
+            let anchorTop = anchored
+                ? editor.slashAnchorTopY : top
+            let belowTop = anchored
+                ? editor.slashAnchorBottomY + 10
+                : top + bh + 10
+            let flipped = belowTop + hRaw > viewH - 12
+            let panelTop = flipped
+                ? max(12, anchorTop - 10 - hRaw) : belowTop
+            let maxH = flipped
+                ? min(320, max(anchorTop - 10 - 12, 120))
+                : min(320, viewH - panelTop - 16)
+            let h = max(min(hRaw, maxH), 0)
+            Group {
+                if editor.linkFormBlockId != nil {
+                    linkFormPanel(maxH: maxH)
+                } else {
+                    slashPanel(maxH: maxH)
+                }
+            }
+            .frame(width: panelW)
+            .onGeometryChange(
+                for: CGFloat.self
+            ) { proxy in
+                proxy.size.height
+            } action: { newH in
+                if abs(newH - ui.slashPanelH) > 0.5 {
+                    ui.slashPanelH = newH
+                }
+                // cap 同点回写（U2）：maxH 与上方渲
+                // 染同一局部值，零第二公式。
+                if abs(maxH - ui.slashPanelMaxH) > 0.5 {
+                    ui.slashPanelMaxH = maxH
+                }
+            }
+            .position(
+                x: slashPanelLeft(panelW: panelW,
+                                  viewW: geo.size.width)
+                    + panelW / 2,
+                y: panelTop + h / 2)
+        }
+        .transition(.opacity)
+    }
+
+    /// 斜杠面板宽（J2-F17，Web render.rs:637-650 公
+    /// 式逐项移植）：每行估宽 = 24（图标槽）+ 10（行
+    /// 间距）+ 标题字数 ×16 +（有 shortcut 时 8 +
+    /// 其字数 ×8）+ 22（行右内距），分组命令另 +20
+    /// （最近丸预留）；内容宽初值 240、全命令取大；
+    /// 面板宽 = min(360, max(220, 内容宽 + 12,
+    /// 视口宽 − 24))。标题取当前呈现串（SlashCmds
+    /// 数据表即呈现源，与 Web 的 i18n t() 同源口
+    /// 径；i18n I4 换键后自动跟随）。
+    private func slashPanelWidth(viewW: CGFloat) -> CGFloat {
+        var maxContent: CGFloat = 240
+        for c in SlashCmds.all {
+            var w: CGFloat = 24 + 10
+                + CGFloat(c.title.count) * 16 + 22
+            if !c.shortcut.isEmpty {
+                w += 8 + CGFloat(c.shortcut.count) * 8
+            }
+            if c.group > 0 { w += 20 }
+            if w > maxContent { maxContent = w }
+        }
+        return min(360, max(220, maxContent + 12,
+                            viewW - 24))
+    }
+
+    /// 斜杠面板左缘（J2-F18，Web render.rs:650）：
+    /// left = min(视口宽 − 面板宽 − 12, 锚 X − 8)，
+    /// 再钳 ≥12（窗口左缘即视口左缘 vx=0）。
+    private func slashPanelLeft(panelW: CGFloat,
+                                viewW: CGFloat) -> CGFloat {
+        max(min(viewW - panelW - 12,
+                editor.slashAnchorX - 8), 12)
+    }
+
+    /// 斜杠面板首帧构成估高（实测回写前避免跳变）：
+    /// 16（内距）+ 组头数 × 30 + 行数 × 48，钳
+    /// [48, 320]；空态约 120。与 slashPanel 同源
+    /// （SlashCmds.rows 单源计数）。
+    private func slashEstimateH() -> CGFloat {
+        let rows = SlashCmds.rows(editor.slashQuery)
+        var headers = 0
+        var cmds = 0
+        for r in rows {
+            switch r {
+            case .head: headers += 1
+            case .cmd: cmds += 1
+            }
+        }
+        let est: CGFloat = cmds == 0
+            && !editor.slashQuery.isEmpty
+            ? 120
+            : 16 + CGFloat(headers) * 30
+                + CGFloat(cmds) * 48
+        return min(max(est, 48), 320)
+    }
+
+    private func slashPanel(maxH: CGFloat) -> some View {
+        let q = editor.slashQuery
+        let rows = SlashCmds.rows(q)
+        let hasCmd = rows.contains {
+            if case .cmd = $0 { return true }
+            return false
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !hasCmd {
+                            slashEmptyState
+                        } else {
+                            ForEach(Array(rows.enumerated()),
+                                    id: \.offset) { idx, row in
+                                switch row {
+                                case .head(let title):
+                                    slashGroupHeader(
+                                        title,
+                                        first: idx == 0)
+                                case .cmd(let cmd,
+                                          let recent,
+                                          let cidx):
+                                    slashRow(
+                                        cmd, recent: recent,
+                                        selected: cidx
+                                            == editor.slashSel,
+                                        query: q, cidx: cidx)
+                                        .id("slash-row-\(cidx)")
+                                }
+                            }
+                        }
+                    }
+                    .padding(8)
+                }
+                .onChange(of: editor.slashSel) { sel in
+                    // 选中行跟随（Web setSel 的 scroll-
+                    // IntoView nearest 口径；scrollTo
+                    // 无锚点 = 最小滚动到可见）。
+                    proxy.scrollTo("slash-row-\(sel)")
+                }
+            }
+        }
+        .frame(maxHeight: maxH)
+        .overlayCard()
+    }
+
+    /// 斜杠空态（Web .slash-empty-state 口径，J2-F25）：
+    /// 容器 padding 24/12/20、主文 13 次级色、图标
+    /// 28 + opacity 0.45 + 下距 8、提示 11 次级色
+    /// opacity 0.75 + 上距 8。
+    private var slashEmptyState: some View {
+        VStack(spacing: 0) {
+            Image(systemName: Icons.magnifyingglass)
+                .font(FontFactory.font(size: f28, weight: .regular))
+                .foregroundStyle(
+                    T.textSecondary.opacity(0.45))
+                .padding(.bottom, 8)
+            Text(Lang.t("slash.no_match"))
+                .font(FontFactory.font(size: f13, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+            HStack(spacing: 4) {
+                Text(Lang.t("slash.empty_hint_lead"))
+                slashKbd("bt")
+                Text(Lang.t("slash.empty_hint_1") + " ·")
+                slashKbd("tp")
+                Text(Lang.t("slash.empty_hint_2") + " ·")
+                slashKbd("yykp")
+                Text(Lang.t("slash.empty_hint_3"))
+            }
+            .font(FontFactory.font(size: f11, weight: .regular))
+            .foregroundStyle(T.textSecondary)
+            .opacity(0.75)
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.top, 24)
+        .padding(.bottom, 20)
+    }
+
+    private func slashKbd(_ t: String) -> some View {
+        Text(t)
+            .font(.system(size: f10, design: .monospaced))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(T.fillHover,
+                        in: RoundedRectangle(
+                            cornerRadius: 4))
+    }
+
+    /// 斜杠组头（Web .slash-section-heading 口径，
+    /// J2-F22）：padding 6/8/4、11/700、tracking
+    /// 0.035em（=0.385pt）、uppercase、opacity 0.8；
+    /// 非首组顶缘 0.5 边线（--border-color）贴组头
+    /// 盒顶、不另加纵向 spacer。
+    private func slashGroupHeader(_ t: String,
+                                  first: Bool) -> some View {
+        Text(t)
+            .font(FontFactory.font(size: f11, weight: .bold))
+            .tracking(0.385)
+            .textCase(.uppercase)
+            .foregroundStyle(
+                T.textSecondary.opacity(0.8))
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
+            .padding(.bottom, 4)
+            .frame(maxWidth: .infinity,
+                   alignment: .leading)
+            .overlay(alignment: .top) {
+                if !first {
+                    Rectangle()
+                        .fill(T.borderSoft)
+                        .frame(height: 0.5)
+                }
+            }
+    }
+
+    /// 斜杠行命中高亮文本（Web .slash-match）：命
+    /// 中段 fill-accent-18 底 + 字重粗体（原 650、
+    /// 2026-11-29 两档改判归粗体）+ 主色；padding 0 2px/radius 3 在
+    /// AttributedString 无对应面（同 == 高亮先例，
+    /// 登记近似：仅底色+字重+字色）。
+    private func slashHlText(_ text: String,
+                             query: String,
+                             size: CGFloat,
+                             weight: Font.Weight,
+                             color: Color) -> Text {
+        // 字体走工厂出口（fix_search_text_font_
+        // factory）：旧 .system(size:weight:) 裸构
+        // 造不响应 legibility；入参 size 为已缩放
+        // 喂点、工厂 SwiftUI 出口不二次缩放。
+        // Font.Weight → UIFont.Weight 同名档映射
+        // （工厂出口的入参域）。
+        let uiWeight: UIFont.Weight
+        switch weight {
+        case .ultraLight: uiWeight = .ultraLight
+        case .thin: uiWeight = .thin
+        case .light: uiWeight = .light
+        case .medium: uiWeight = .medium
+        case .semibold: uiWeight = .semibold
+        case .bold: uiWeight = .bold
+        case .heavy: uiWeight = .heavy
+        case .black: uiWeight = .black
+        default: uiWeight = .regular
+        }
+        func seg(_ s: String) -> AttributedString {
+            var a = AttributedString(s)
+            a.font = FontFactory.font(size: size,
+                                      weight: uiWeight)
+            a.foregroundColor = color
+            return a
+        }
+        let (pre, mid, post) = SlashCmds.hlParts(
+            text, SlashCmds.normQuery(query))
+        guard let mid else { return Text(seg(text)) }
+        var m = AttributedString(mid)
+        m.font = FontFactory.font(size: size, weight: .bold)
+        m.foregroundColor = T.textMain
+        m.backgroundColor = T.fillAccent18
+        return Text(seg(pre) + m + seg(post))
+    }
+
+    private func slashRow(_ cmd: SlashCmd,
+                          recent: Bool = false,
+                          selected: Bool = false,
+                          query: String = "",
+                          cidx: Int = -1) -> some View {
+        Button {
+            editor.applySlash(cmd.act)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: cmd.icon)
+                    // 字形封顶（impl_dt_layout_resilience）：
+                    // 同 menuItem 口径，封顶至槽宽 24；标题
+                    // 三项另乘 iconScale（标题梯度成比例派
+                    // 生，见 SlashCmd.iconScale），H1 与其
+                    // 余行同大、H2/H3 依次收窄。
+                    .font(FontFactory.font(
+                        size: min(f20, 24) * cmd.iconScale,
+                        weight: .regular))
+                    .foregroundStyle(T.accent)
+                    .frame(width: 24, height: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        slashHlText(cmd.title, query: query,
+                                    size: f14,
+                                    weight: .bold,
+                                    color: T.textMain)
+                        if recent {
+                            // 最近丸（Web .slash-recent-
+                            // pill + 面板覆盖口径，J2-F24）：
+                            // 字 11、glass-label 色、pad
+                            // 2/6、胶囊 glass-control 底 +
+                            // 0.5 glass-control 边。
+                            Text(Lang.t("slash.recent_pill"))
+                                .font(FontFactory.font(size: f11, weight: .regular))
+                                .foregroundStyle(T.glassLabel)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                // 玻璃面单点（GL80）：旧
+                                // 手写 tint 填充无材质层、
+                                // 与单点分叉，改走
+                                // glassControl 同栈。
+                                .glassControl(radius: Radius.pill)
+                        }
+                    }
+                    slashHlText(cmd.sub, query: query,
+                                size: f12, weight: .regular,
+                                color: T.textSecondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                if !cmd.shortcut.isEmpty {
+                    Text(cmd.shortcut)
+                        .font(.system(size: f11,
+                                      design: .monospaced))
+                        .foregroundStyle(T.textSecondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(
+                            T.fillHover,
+                            in: RoundedRectangle(
+                                cornerRadius: 6))
+                        // 面板内丸整体 opacity 0.78
+                        // （Web .slash-panel .slash-
+                        // shortcut !important，J2-F23）。
+                        .opacity(0.78)
+                }
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+            .background {
+                // 键盘选中态（Web .slash-row.sel =
+                // fill-hover）。
+                if selected {
+                    RoundedRectangle(cornerRadius: 14)
+                        .fill(T.fillHover)
+                }
+            }
+        }
+        .buttonStyle(RowPressStyle(radius: 14))
+        .onHover { hovering in
+            // 指针悬停设选（Web mouseenter → setSel）。
+            if hovering && cidx >= 0 {
+                editor.slashSel = cidx
+            }
+        }
+        // 行间外距（Web .slash-row margin:1px 0，
+        // J2-F21）：相邻行间合成 2、首尾各 1。
+        .padding(.vertical, 1)
+    }
+
+    /// 链接表单（Web .slash-link-form 口径）：面板内原
+    /// 地替换列表——标题、预填 https:// 的输入框、校验
+    /// 失败才出现的错误行、右对齐双胶囊钮。
+    // maxH = 斜杠层可用高（impl_dt_layout_resilience）：
+    // 表单自然高在大字号下约 300，矮高 × 大字号 ×
+    // 低位块组合下旧形态靠测量定位、无高帽会两端
+    // 溢出锚框——改限高内滚，卡面（overlayCard）
+    // 挂滚动容器外层固定；默认档内容恒低于 maxH、
+    // 呈现逐值不变。
+    private func linkFormPanel(maxH: CGFloat) -> some View {
+        ScrollView(.vertical, showsIndicators: false) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Lang.t("slash.link_form_title"))
+                .font(FontFactory.font(size: f14, weight: .bold))
+                .foregroundStyle(T.textMain)
+            TextField("https://example.com",
+                      text: Binding(
+                        get: { ui.linkDraft },
+                        set: { ui.linkDraft = $0
+                               ui.linkError = false }))
+                .font(FontFactory.font(size: f14, weight: .regular))
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                // 输入框（Web .slash-link-input 口径，
+                // J2-F26）：padding 9/11、1px
+                // --border-color 边、radius 10、
+                // fill-subtle 底、min-height 44。
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .frame(minHeight: 44)
+                .background(T.fillSubtle,
+                            in: RoundedRectangle(
+                                cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(T.borderSoft,
+                                      lineWidth: 1)
+                }
+                .focused($linkFieldFocused)
+                .onSubmit { submitLinkForm() }
+            if ui.linkError {
+                Text(Lang.t("slash.link_invalid"))
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.danger)
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                // 双钮同规（Web .slash-link-actions 口
+                // 径，J2-F27）：字 600 13、min-width 76、
+                // min-height 44、padding 0/14、1px 边、
+                // radius 999；取消钮边 --border-color，
+                // 提交钮边透明（同盒）。
+                Button(Lang.t("action.cancel")) {
+                    // 回命令列表（Web 口径，与 Esc 同）。
+                    editor.linkFormBlockId = nil
+                }
+                .font(FontFactory.font(size: f13, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 76, minHeight: 44)
+                .background(T.fillHover,
+                            in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(T.borderSoft,
+                                           lineWidth: 1)
+                }
+                Button(Lang.t("slash.link_insert")) { submitLinkForm() }
+                    .font(FontFactory.font(size: f13, weight: .bold))
+                    .foregroundStyle(T.onAccent)
+                    .padding(.horizontal, 14)
+                    .frame(minWidth: 76, minHeight: 44)
+                    .background(T.accent, in: Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(.clear,
+                                               lineWidth: 1)
+                    }
+            }
+        }
+        .padding(12)
+        }
+        .frame(maxHeight: maxH)
+        .overlayCard()
+        .onAppear { linkFieldFocused = true }
+    }
+
+    private func submitLinkForm() {
+        if editor.applyLink(url: ui.linkDraft) {
+            ui.linkDraft = ""
+            ui.linkError = false
+        } else {
+            ui.linkError = true
+        }
+    }
+
+}
