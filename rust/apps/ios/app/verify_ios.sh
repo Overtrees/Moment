@@ -1412,8 +1412,11 @@ for p in sorted(app.glob("*.swift")):
         # 随媒体解码族迁 MomentMediaDecode
         # .swift，failNote 行豁免随迁（口径不
         # 变：同行 failNote: 标记；余豁免仍仅
-        # 原文件）。
-        if p.name == "MomentMediaDecode.swift" \
+        # 原文件）。第二轮媒体道再拆：ImageLoader
+        # 本体迁 MomentImageLoader.swift，豁免
+        # 文件集随迁扩为两件（口径不变）。
+        if p.name in ("MomentMediaDecode.swift",
+                      "MomentImageLoader.swift") \
                 and 'failNote:' in lines[ln - 1]: continue
         # 拆分 B9 沿革：平台名「哔哩哔哩」随
         # CardBlockView 迁 MomentBlockViews
@@ -17269,6 +17272,9 @@ else
 fi
 echo "[118] 图片首入闪骨架根治（fix_image_first_entry_flash 线一：解码在途合流 + 开篇预解码 + 首载度量）"
 # renumber-note: was [116] PF116, renumbered to [118] PF118 at 0.9.76 assembly (group-number collision closeout; [116] kept by SF116; lock values and criteria unchanged).
+# PF118 锚改判（第二轮媒体道）：decodeInFlight
+# 随拆分放宽去 private（跨文件引用），声明锚改
+# 「static var decodeInFlight」恰一、判据不变。
 # PF118 口径：首入闪的机制面三件——① 解码合
 # 流（同键只许一份在途：insert/wait/remove/
 # broadcast 四点同在 image(for:) 段内）；② 预
@@ -17303,7 +17309,7 @@ else:
         if token not in img:
             problems.append("coalesce token missing: "
                             + token)
-if mdec.count("private static var decodeInFlight") != 1:
+if mdec.count("static var decodeInFlight") != 1:
     problems.append("decodeInFlight decl != 1")
 pf = seg(mdec, "static func prefetch(fileIds:",
          "/// 解码产物回存")
@@ -17811,8 +17817,14 @@ echo "[134] IT134 派生图磁盘层 + 预取有界并发（fix_editor_image_fac
 # 行 / 摘信号量恰红（负对照实跑留报告）。
 IT134OUT=$(python3 - <<'PYEOF'
 import sys
-mdec = open("MomentMediaDecode.swift",
-            encoding="utf-8").read()
+# 取材改判（上帝文件第二轮·媒体道）：MediaThumbStore/
+# ImageLoader/prefetch 等段随拆分迁出核心文件，取材面
+# 改族合读（与 MDECALL 同序拼接），段锚与判据不变。
+mdec = "".join(open(f, encoding="utf-8").read() for f in (
+    "MomentMediaDecode.swift", "MomentMediaPin.swift",
+    "MomentMediaBg.swift", "MomentMediaGeneration.swift",
+    "MomentMediaPrefetch.swift", "MomentMediaAvatar.swift",
+    "MomentMediaThumbStore.swift", "MomentImageLoader.swift"))
 uit = open("MomentBridgeUITestCover.swift",
            encoding="utf-8").read()
 
