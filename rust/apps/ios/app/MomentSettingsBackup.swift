@@ -1,0 +1,602 @@
+// ── 设置族·备份页（上帝文件第二轮拆分，自 MomentSettings.swift 迁出）──
+// BackupView 整段。行为等价、只移不改；跨文件引用
+// 成员的访问级放宽逐处登记于拆分报告。
+
+import Foundation
+import SwiftUI
+import UIKit
+
+// ── 备份页（Web 口径：导出先确认、导入先选文件校验
+// 后确认、页内 toast、最近操作结构化、新鲜度横幅） ──
+struct BackupView: View {
+    @ObservedObject var library: Library
+    @EnvironmentObject private var langStore: LangStore
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var ui = BackupUI()
+    @AppStorage("lastExportTs") private var lastExportTs: Double = 0
+    @AppStorage("lastEditTs") private var lastEditTs: Double = 0
+    // 字体代次观察 + hub 派生喂点（fix_home_font_
+    // hub_follow：设置族同宿面，与 ListView 同式）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 文字大小跟随系统（Dynamic Type 全量实装）。
+    private var f18: CGFloat {
+        FontFactory.scaledSize(18, style: .body)
+    }
+    private var f19: CGFloat {
+        FontFactory.scaledSize(19, style: .title3)
+    }
+    private var f14: CGFloat {
+        FontFactory.scaledSize(14, style: .body)
+    }
+    private var f9: CGFloat {
+        FontFactory.scaledSize(9, style: .caption2)
+    }
+    // 语义字体喂点（fix_dynamic_type_follow 沿革）。
+    private var f12: CGFloat {
+        FontFactory.scaledSize(12, style: .caption1)
+    }
+    private var f13: CGFloat {
+        FontFactory.scaledSize(13, style: .footnote)
+    }
+
+    final class BackupUI: ObservableObject {
+        @Published var confirmExport = false
+        /// 备份重活进行中（audit_perf_data F5）：
+        /// 导出/校验/导入在 Library.backupQueue
+        /// 后台执行期间置位，入口行禁用防并发重
+        /// 入；完成回主线程收口时落回。
+        @Published var backupBusy = false
+        @Published var showImporter = false
+        @Published var confirmImport = false
+        @Published var shareURL: URL?
+        @Published var toast: Toast?
+        struct Toast: Identifiable {
+            let id = UUID()
+            var text: String
+            var isError: Bool
+        }
+    }
+
+    private var stale: Bool {
+        guard lastExportTs > 0 else { return false }
+        let age = Date().timeIntervalSince1970 - lastExportTs
+        return age > 7 * 86400 && lastEditTs > lastExportTs
+    }
+
+    private var ops: [Library.BackupOp] {
+        Library.loadOps()
+    }
+
+    // hero 描述（M2 分段拼接）：五段 Text 链在
+    // body 内联会触发类型检查超时，逐段落 let
+    // 后逐步组合；段内容与颜色口径不变（分隔
+    // 点 glassLabel.opacity(0.3)）。段色必须用
+    // foregroundColor（返回 Text 本体）；用
+    // foregroundStyle 段会变成 some View——
+    // 不再是 Text，五段 + 拼接先超时、拆开后
+    // 直接类型不成立（0.9.43 构建实证）。
+    private var heroDesc: Text {
+        let seg1 = Text(Lang.t("backup.last") + " "
+                        + Fmt.backupWhen(lastExportTs))
+            .foregroundColor(T.glassLabel)
+        let sep1 = Text(" · ")
+            .foregroundColor(T.glassLabel.opacity(0.3))
+        let seg2 = Text("\(library.memos.count) "
+                        + Lang.t("backup.memos"))
+            .foregroundColor(T.glassLabel)
+        let sep2 = Text(" · ")
+            .foregroundColor(T.glassLabel.opacity(0.3))
+        let seg3 = Text(
+            "\(library.referencedAttachmentCount()) "
+            + Lang.t("backup.attachments"))
+            .foregroundColor(T.glassLabel)
+        // 五段一次相加仍超时：两两相加、每步显式
+        // 标注 Text 类型，逐段收窄类型检查。
+        let left: Text = seg1 + sep1
+        let mid: Text = left + seg2
+        let right: Text = mid + sep2
+        return right + seg3
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            ChromeView(title: Lang.t("settings.backup"),
+                       onBack: { dismiss() }) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // 标题→描述间距 19（M2）：Web
+                        // .backup-hero-title margin-bottom
+                        // 5 + .backup-hero-top margin-bottom
+                        // 14 合成。
+                        VStack(alignment: .leading, spacing: 19) {
+                            // hero 度量（S5，Web .backup-hero）：
+                            // 标题 18/700、卡 radius 30、
+                            // padding 18。
+                            Text(Lang.t("backup.hero_title"))
+                                .font(FontFactory.font(size: f18, weight: .bold))
+                                .foregroundStyle(T.textMain)
+                            // 描述（M2）：分隔点在 Web 为
+                            // 独立 span opacity 0.3，分段
+                            // 拼接承接（各段自带色，外层
+                            // 只给字号避免覆盖段色）。
+                            heroDesc
+                                .font(FontFactory.font(size: f13, weight: .regular))
+                        }
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
+                        .padding(18)
+                        .glassCard(radius: Radius.panelHero)
+
+                        // 超期横幅（C3）：独立横幅卡——
+                        // radius 30、0.5px warning 边、
+                        // 内距横 18 纵 12、13px/1.5
+                        // warning 色，hero 后下距 18。
+                        if stale {
+                            Text(Lang.t("backup.stale_banner"))
+                                .font(FontFactory.font(size: f13, weight: .regular))
+                                .lineSpacing(6.5)
+                                .foregroundStyle(T.warning)
+                                .frame(maxWidth: .infinity,
+                                       alignment: .leading)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 12)
+                                .background(
+                                    T.contentBg,
+                                    in: RoundedRectangle(
+                                        cornerRadius: Radius.panelHero))
+                                .overlay(
+                                    RoundedRectangle(
+                                        cornerRadius: Radius.panelHero)
+                                        .stroke(T.warning,
+                                                lineWidth: 0.5))
+                                .padding(.top, 18)
+                        }
+
+                        // Web 备份页无「本地备份」节标题
+                        // （C4 已删）：hero/横幅后直入行卡，
+                        // 间隔沿 hero 下距口径 18。
+                        VStack(spacing: 0) {
+                            // 导出/导入行（S6）：专用
+                            // BackupRow（Web .backup-row
+                            // 度量），不再借 SetRow。
+                            BackupRow(
+                                title: Lang.t(
+                                    "backup.export_title"),
+                                desc: Lang.t(
+                                    "backup.export_desc"),
+                                icon: Icons.squareAndArrowUp) {
+                                ui.confirmExport = true
+                            }
+                            Rectangle()
+                                .fill(T.borderSoft)
+                                .frame(height: 0.5)
+                                .padding(.horizontal, 18)
+                            BackupRow(
+                                title: Lang.t(
+                                    "backup.import_title"),
+                                desc: Lang.t(
+                                    "backup.import_desc"),
+                                icon: Icons.squareAndArrowDown) {
+                                ui.showImporter = true
+                            }
+                        }
+                        .glassCard(radius: Radius.panel)
+                        .padding(.top, 18)
+                        // 备份重活进行中禁再入
+                        // （audit_perf_data F5）。
+                        .disabled(ui.backupBusy)
+
+                        Text(Lang.t("backup.icloud_note"))
+                            .font(FontFactory.font(size: f13, weight: .regular))
+                            // 行高/顶距（M5）：Web
+                            // .backup-note 13px/1.55、
+                            // margin-top 10。
+                            .lineSpacing(7)
+                            .foregroundStyle(T.glassLabel)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 10)
+
+                        if !ops.isEmpty {
+                            // 节标题（S3）：Web 专用
+                            // .backup-section-title 形态，
+                            // 不再借通用 SectionHeader。
+                            BackupSectionTitle(
+                                text: Lang.t("backup.history"))
+                            VStack(spacing: 0) {
+                                ForEach(Array(ops.prefix(6)
+                                    .enumerated()), id: \.offset) {
+                                    idx, op in
+                                    opRow(op)
+                                    if idx < min(ops.count, 6) - 1 {
+                                        Rectangle()
+                                            .fill(T.borderSoft)
+                                            .frame(height: 0.5)
+                                            .padding(
+                                                .horizontal, 16)
+                                    }
+                                }
+                            }
+                            .glassCard(radius: Radius.panel)
+                        }
+                    }
+                    .settingsContentFrame()
+                }
+            }
+            if let toast = ui.toast {
+                // 全宽条（S4，Web .backup-toast）：左右
+                // 16、底 = safe + 16（根 ZStack 底即
+                // safe 底，与首页撤销条 C-A1 同前提）、
+                // radius 28 overlay 档、padding 14/16、
+                // gap 10、图标 19 描边形、文案 14/500
+                // 行高 1.35；成功图标走 --color-success
+                // 绿（此前误用 accent 蓝）。这是备份页
+                // 的 toast，与首页撤销条同 Web 组件、
+                // 各自实例，口径分开。此前居中胶囊为
+                // 自创形态（前轮 C8 残余）。
+                HStack(spacing: 10) {
+                    Image(systemName: toast.isError
+                        ? Icons.exclamationmarkCircle
+                        : Icons.checkmarkCircle)
+                        .font(FontFactory.font(size: f19, weight: .regular))
+                        .foregroundStyle(toast.isError
+                            ? T.danger : T.success)
+                    Text(toast.text)
+                        .font(FontFactory.font(size: f14, weight: .regular))
+                        .lineSpacing(5)
+                        .foregroundStyle(T.textMain)
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .overlayCard(radius: Radius.panel)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+                .transition(.move(edge: .bottom)
+                    .combined(with: .opacity))
+            }
+            if ui.confirmExport || ui.confirmImport {
+                backupConfirmSheet
+                    .transition(.opacity)
+                    .animation(.spring(response: 0.25,
+                                       dampingFraction: 0.86),
+                               value: ui.confirmExport
+                                   || ui.confirmImport)
+            }
+        }
+        .animation(.spring(response: 0.28,
+                           dampingFraction: 0.86),
+                   value: ui.toast?.id.uuidString ?? "")
+        .task(id: ui.toast?.id) {
+            guard ui.toast != nil else { return }
+            let secs = (ui.toast?.isError ?? false) ? 6.0 : 3.0
+            try? await Task.sleep(
+                for: .seconds(secs))
+            ui.toast = nil
+        }
+
+        .fileImporter(isPresented: Binding(
+            get: { ui.showImporter },
+            set: { ui.showImporter = $0 }),
+            allowedContentTypes: [.zip]) { result in
+            if case .success(let url) = result {
+                library.pickedImportName =
+                    url.lastPathComponent
+                // 整包校验走后台（audit_perf_data
+                // F5）：旧形态 fileImporter 回调里
+                // 主线程同步拷贝 + 整包解析，大包
+                // 冻结数秒；成败分支与收口不变、
+                // 回主线程执行。
+                ui.backupBusy = true
+                library.stageImportAsync(from: url) { ok in
+                    ui.backupBusy = false
+                    if ok {
+                        ui.confirmImport = true
+                    } else {
+                        library.recordOp(kind: "import", ok: false,
+                                         detail: "")
+                        showToast(
+                            Lang.t("status.import_invalid"),
+                            isError: true)
+                    }
+                }
+            } else if case .failure(let error) = result {
+                // 选包失败收口（audit_full_20261129
+                // C-1）：旧形态 .failure 完全静默——
+                // 系统层选包失败（文件提供方错误/
+                // 权限）时用户点完毫无反应、无从排
+                // 障。取消静默，其余与校验失败同形
+                // 收口（记账 + toast + Diag）。
+                if error is CancellationError {
+                    DiagLog.shared.log(.info,
+                        "IMPORT pick cancelled")
+                } else {
+                    library.recordOp(kind: "import",
+                                     ok: false, detail: "")
+                    DiagLog.shared.log(.error,
+                        "IMPORT pick failed: \(error)")
+                    showToast(
+                        Lang.t("status.import_invalid"),
+                        isError: true)
+                }
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.shareURL != nil },
+            set: { if !$0 { ui.shareURL = nil } })) {
+            if let url = ui.shareURL {
+                ShareSheet(url: url, onComplete: {
+                    completed, error in
+                    // toast 锚点后移到分享完成（BK-3）：
+                    // 「文件已分享」只在分享真实完成时
+                    // 弹；取消不弹、失败记 Diag 一行。
+                    if completed {
+                        showToast(
+                            Lang.t("status.shared"),
+                            isError: false)
+                    } else if let error {
+                        DiagLog.shared.log(.warn,
+                            "BACKUP 分享未完成: \(error)")
+                    }
+                })
+            }
+        }
+        .onAppear {
+            // 页进入行（G5，Web BACKUP backup enter）。
+            DiagLog.shared.log(.info, "BACKUP backup enter")
+        }
+        // 自检驱动注册（U5）：备份页状态腿——导
+        // 出行在位与最近导出时刻读；导出触发本
+        // 体走确认底表 + 分享面（系统面归人
+        // 工），本面不代行导出。
+        .background(UITestAnchor(
+            providesFrame: false) {
+            UITestSurfaceEntry(
+                id: "settings.backup",
+                kind: "page",
+                instance: "-",
+                state: [
+                    "lastExportTs": {
+                        "\(Int(lastExportTs))"
+                    },
+                    "memoCount": {
+                        "\(library.memos.count)"
+                    },
+                ])
+        })
+    }
+
+    /// 备份确认底表（C6 定案形态）：透明遮罩点按取
+    /// 消；卡左右 14、底距 safe+14、max-width 600、
+    /// radius 28；标题 18/700 居中、消息 13/1.45 次
+    /// 级居中；按钮纵列 gap 10、高 44、radius 999，
+    /// 主钮 accent 0.86 底白字、取消钮内容档。进场
+    /// 250ms 弹簧仅淡入无位移（定案）。
+    /// padding 静态账（Web panels.css:213-224，J1 结
+    /// 转项以源码定案）：scrim padding 0 14px、
+    /// padding-bottom safe+14（原生外层横 14/底
+    /// safe+14 已对齐）；.backup-modal padding
+    /// 14px 14px calc(14px + safe)——卡内底距含
+    /// safe，与外层 scrim 底距叠加（Web 同账）。
+    private var backupConfirmSheet: some View {
+        let isExport = ui.confirmExport
+        return GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                Color.clear
+                    .frame(maxWidth: .infinity,
+                           maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        // 导入确认取消收口暂存（C-2）。
+                        if ui.confirmImport {
+                            library.discardStagedImport()
+                        }
+                        ui.confirmExport = false
+                        ui.confirmImport = false
+                    }
+                VStack(spacing: 0) {
+                    Text(isExport
+                        ? Lang.t("backup.export_title")
+                        : Lang.t("backup.import_title"))
+                        .font(FontFactory.font(size: f18,
+                                      weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Text(isExport
+                        ? Lang.t("backup.export_msg")
+                        : Lang.t("backup.import_msg"))
+                        .font(FontFactory.font(size: f13, weight: .regular))
+                        .lineSpacing(6)
+                        .foregroundStyle(T.textSecondary)
+                        .multilineTextAlignment(.center)
+                        // 标题→消息 12、消息→按钮 12
+                        // （M3，Web panels.css:213,214）。
+                        .padding(.top, 12)
+                    VStack(spacing: 10) {
+                        Button {
+                            ui.confirmExport = false
+                            ui.confirmImport = false
+                            // 整包重活走后台（audit_
+                            // perf_data F5）：旧形态确
+                            // 认钮里主线程同步导出/换
+                            // 库，57MB 库冻结数秒；收
+                            // 口分支逐字不变、回主线
+                            // 程执行，busy 期间入口
+                            // 行禁用防重入。
+                            ui.backupBusy = true
+                            if isExport {
+                                library.exportZipAsync { url in
+                                    ui.backupBusy = false
+                                    if let url {
+                                        // 生成成功只呈现分享面板；
+                                        // 「文件已分享」toast 锚在
+                                        // 分享完成（.sheet 的
+                                        // onComplete，BK-3）。
+                                        ui.shareURL = url
+                                    } else {
+                                        let reason = library
+                                            .lastExportError
+                                            ?? Lang.t(
+                                                "status.unknown_error")
+                                        showToast(
+                                            Lang.tf(
+                                                "status.export_failed",
+                                                ["e": reason]),
+                                            isError: true)
+                                    }
+                                }
+                            } else {
+                                library.commitStagedImportAsync { outcome in
+                                    ui.backupBusy = false
+                                    // 成败按 ImportOutcome 分支
+                                    // （BK-1）：计数未知走无计数
+                                    // 成功文案（复用记录口径键
+                                    // backup.hist_restored），不
+                                    // 许误报失败——数据其实已换。
+                                    switch outcome {
+                                    case .success(let stats):
+                                        if let stats {
+                                            showToast(
+                                                Lang.tf(
+                                                    "status.imported",
+                                                    ["n": "\(stats.0)",
+                                                     "m": "\(stats.1)"]),
+                                                isError: false)
+                                        } else {
+                                            showToast(
+                                                Lang.t("backup.hist_restored"),
+                                                isError: false)
+                                        }
+                                    case .failure:
+                                        showToast(
+                                            Lang.t("status.import_error"),
+                                            isError: true)
+                                    }
+                                }
+                            }
+                        } label: {
+                            Text(isExport
+                                ? Lang.t("backup.confirm_export")
+                                : Lang.t("backup.confirm_import"))
+                                // 按钮字（M3）：Web
+                                // .backup-btn 14/650 →
+                                // 14/600 定案口径。
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(T.onAccent)
+                                .frame(maxWidth: .infinity)
+                                // 定高改最小高（布局韧性批）：
+                                // f14 行高在大字号档超 44、字
+                                // 形溢出钮面——底表为流式布局，
+                                // 钮随行高生长、默认档恒 44。
+                                .frame(minHeight: 44)
+                                .background(
+                                    T.accent.opacity(0.86),
+                                    in: RoundedRectangle(
+                                        cornerRadius: Radius.pill))
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            // 导入确认取消收口暂存（C-2）。
+                            if ui.confirmImport {
+                                library.discardStagedImport()
+                            }
+                            ui.confirmExport = false
+                            ui.confirmImport = false
+                        } label: {
+                            Text(Lang.t("action.cancel"))
+                                .font(FontFactory.font(
+                                    size: f14,
+                                    weight: .bold))
+                                .foregroundStyle(T.textMain)
+                                .frame(maxWidth: .infinity)
+                                // 定高改最小高（布局韧性批）：
+                                // 同确认钮口径，默认档恒 44。
+                                .frame(minHeight: 44)
+                                .background(
+                                    T.contentBg,
+                                    in: RoundedRectangle(
+                                        cornerRadius: Radius.pill))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.top, 12)
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 14)
+                .padding(.bottom,
+                         14 + geo.safeAreaInsets.bottom)
+                .frame(maxWidth: 600)
+                .glassCard(radius: Radius.panel)
+                .padding(.horizontal, 14)
+                .padding(.bottom,
+                         geo.safeAreaInsets.bottom + 14)
+            }
+        }
+    }
+
+    private func showToast(_ text: String, isError: Bool) {
+        ui.toast = BackupUI.Toast(text: text, isError: isError)
+    }
+
+    /// 操作标题（C10）：记录结构无消息字段，按
+    /// kind/ok 映射 Web 的记录消息——导出成功恒走
+    /// 系统分享 = 「文件已分享」（「备份已下载」是
+    /// Web 下载路消息，原生不适用）、导入成功 =
+    /// 「从本地文件恢复」、失败 = 导出失败/导入失败。
+    private func opMessage(_ op: Library.BackupOp)
+        -> String {
+        switch (op.kind, op.ok) {
+        case ("export", true):
+            return Lang.t("status.shared")
+        case ("import", true):
+            return Lang.t("backup.hist_restored")
+        case ("export", false):
+            return Lang.t("backup.hist_export_failed")
+        default:
+            return Lang.t("backup.hist_import_failed")
+        }
+    }
+
+    /// 操作副行（C10）：「{时间} · {文件名}」；
+    /// 失败记录无文件名时只显时间。
+    private func opSub(_ op: Library.BackupOp) -> String {
+        let stamp = Fmt.fullStamp(op.ts)
+        if op.detail.isEmpty { return stamp }
+        return stamp + " · " + op.detail
+    }
+
+    private func opRow(_ op: Library.BackupOp) -> some View {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(op.ok ? Color.green : T.danger)
+                .frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(opMessage(op))
+                    .font(FontFactory.font(size: f14, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Text(opSub(op))
+                    .font(FontFactory.font(size: f12, weight: .regular))
+                    .foregroundStyle(T.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            // 类型徽章（C10）：9px/700/大写、内距
+            // 1/6、radius 999、玻璃边。
+            Text(op.kind == "export"
+                ? Lang.t("backup.kind_export")
+                : Lang.t("backup.kind_restore"))
+                .font(FontFactory.font(size: f9, weight: .bold))
+                .textCase(.uppercase)
+                .foregroundStyle(T.textSecondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                // 玻璃面单点（GL80）：同 slash 最近丸，
+                // 手写 tint 填充改走 glassControl 同栈。
+                .glassControl(radius: Radius.pill)
+        }
+        // 行内距（M4）：Web 历史行 padding 12/14。
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+}
