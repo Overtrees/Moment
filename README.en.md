@@ -104,19 +104,19 @@ $$
 <summary>Click to expand</summary>
 
 ### Home
-![Home](./screenshots/list-view.jpg)
+![Home](./screenshots/list-view.jpg?v=20261202)
 
 ### Editor
-![Editor](./screenshots/editor-view.jpg)
+![Editor](./screenshots/editor-view.jpg?v=20261202)
 
 ### Settings
-![Settings](./screenshots/settings-view.jpg)
+![Settings](./screenshots/settings-view.jpg?v=20261202)
 
 ### Backup
-![Backup](./screenshots/backup-view.jpg)
+![Backup](./screenshots/backup-view.jpg?v=20261202)
 
 ### Music card
-![Music card](./screenshots/music-card.jpg)
+![Music card](./screenshots/music-card.jpg?v=20261202)
 
 </details>
 

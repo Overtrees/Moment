@@ -112,23 +112,23 @@ $$
 
 **首页**
 
-![首页](./screenshots/list-view.jpg)
+![首页](./screenshots/list-view.jpg?v=20261202)
 
 **编辑页**
 
-![编辑页](./screenshots/editor-view.jpg)
+![编辑页](./screenshots/editor-view.jpg?v=20261202)
 
 **设置页**
 
-![设置页](./screenshots/settings-view.jpg)
+![设置页](./screenshots/settings-view.jpg?v=20261202)
 
 **备份与恢复**
 
-![备份与恢复](./screenshots/backup-view.jpg)
+![备份与恢复](./screenshots/backup-view.jpg?v=20261202)
 
 **音乐卡**
 
-![音乐卡](./screenshots/music-card.jpg)
+![音乐卡](./screenshots/music-card.jpg?v=20261202)
 
 ---
 

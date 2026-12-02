@@ -64,3 +64,10 @@
 
 - 首批（三面）提交时 `bash scripts/verify_docs.sh` 四项全绿。
 - 补记批（第五节）验证：提交面 = `screenshots/{list-view,music-card,editor-view}.jpg`、两份 README 中本线 hunk、本报告。因同仓索引瘦身线有未提交改动同在 README/DEVELOPMENT 等文件，verify 改在**暂存区导出副本**上复跑（`git checkout-index` 导出 index 后运行）：五项全绿（158 链接 / 1301 引用 / 零孤儿 / release 一致 / D5 结构齐全），exit=0。本线以 hunk 级暂存只带自己的改动，他线未提交改动（DEVELOPMENT.md、docs/DOCS.md、docs/user/*、scripts/verify_docs.sh 及未跟踪的索引评估文件）未碰、未带入。
+
+## 九、补记（2026-12-02 缓存击穿）：截图引用加版本查询参数
+
+- **现象与定性**：五面截图同名替换推送后，用户在 GitHub 上仍见旧图（编辑页、音乐卡两面实报）。主线实测 GitHub raw 直出文件 md5 与本地新图逐字一致——文件已更新，定性 = GitHub 图片代理（camo）按 URL 缓存，同名替换不换 URL 就不回源取新图。
+- **处置**：README.md、README.en.md 五张截图引用统一加版本查询参数 `?v=20261202`（五张同值、当批日期），camo 视为新 URL 立即取新图。
+- **约定（自此固定，同步入 DEVELOPMENT 7.3）**：截图同名替换时，须同步 bump 两份 README 引用中的 `?v=` 值（同批同值、用换图当批日期），只换文件不算交付完成。
+- **验证口径**：`verify_docs.sh` 的 D1 链接校验不剥离查询参数，把 `screenshots/xxx.jpg?v=20261202` 整体当文件名判「目标不存在」（本批 10 处全红、其余四项全绿，暂存区导出副本实测）。此为校验脚本与带查询参数相对路径不兼容，非链接真的悬空——GitHub 渲染时按路径部分解析文件、camo 按完整 URL 取图，正是本处置的生效口径，故以 GitHub 渲染为准。校验脚本的根治（存在性判定前剥离 `?`/`#` 后缀）另行立项，不在本批动它（该脚本另有并行线在改）。
