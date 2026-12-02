@@ -19,9 +19,15 @@
 #     口径）不可机械判定，不查、只在报告登记。
 #     豁免表逐条点名 + 理由（见下方 EXEMPT）：
 #     只收「已验真引用/历史记录」两类，不收真悬空。
-#  D3 孤儿报告（警告）：docs/reports 下报告未被语料
-#     内任何其他文件按名引用——只列示不判失败（多
-#     数为经提交信息/记忆索引的工作报告，非缺陷）。
+#  D3 §三生成一致性（硬，2026-12-02 索引 B1 改造改判）：
+#     docs/DOCS.md 第三节（证据层名录）须与
+#     scripts/gen_docs_index.py 的生成结果逐字一致
+#     （生成纪律见 DEVELOPMENT.md 第七章 7.7：§三禁止
+#     手写，描述 = 各报告标题行原文）。改判前 D3 为
+#     「孤儿报告」警告——生成化后证据层全量自动入册、
+#     孤儿判定对 reports 恒空，故退役并改判本项；
+#     手改 §三一行即红、重跑生成即绿（负对照账见
+#     docs/reports/fix_docs_index_generated_20261202.md）。
 #  D4 release 一致性（硬）：release_X.Y.Z.md 命名须
 #     合 semver 形；现行版本（build-app2.sh 的
 #     CFBundleShortVersionString）的 release 报告须
@@ -82,6 +88,11 @@ EXEMPT_FILE_TOKEN = {
     # audit_docs_coverage_20261202.md）。
     ("docs/reports/audit_specs_report.md",
      "docs/engineering-notes.md"),
+    # 评估报告正文以 `.md` 指扩展名本身（「只计
+    # `.md` 链接」），非文件引用；该报告属证据层、
+    # 正文不回改（2026-12-02 B1 改造批登记）。
+    ("docs/reports/eval_docs_index_duplication_20261202.md",
+     ".md"),
     # 以下五条：该报告即规范文件缺失盘点，所引皆
     # 「不存在」结论本身（报告内已逐条注明）。
     ("docs/reports/audit_specs_report.md", "SKILL.md"),
@@ -204,19 +215,40 @@ else:
     print(f"✓ 文档引用完整性：{n_ref} 处反引号引用全部命中"
           f"（豁免 {n_exempt} 处，逐条点名见脚本 EXEMPT 表）")
 
-# --- D3) 孤儿报告（警告） ---
-orphans = []
-for p in sorted((ROOT / "docs" / "reports").glob("*.md")):
-    if not any(q != p and p.name in t
-               for q, t in texts.items()):
-        orphans.append(p.name)
-if orphans:
-    shown = ", ".join(orphans[:12]) \
-        + ("…" if len(orphans) > 12 else "")
-    print(f"⚠ 孤儿报告（仅警告）：{len(orphans)} 份未被语料内"
-          f"其他文件按名引用：{shown}")
-else:
-    print("✓ 孤儿报告：docs/reports 全部有入链引用")
+# --- D3) §三生成一致性（硬，B1 改造） ---
+# DOCS.md §三须与 gen_docs_index.py 的生成结果逐字
+# 一致（段内规范形态 = 生成文本 + 一个空行）。生成器
+# 以 import 方式复用同一份渲染/切段逻辑，杜绝两处口径
+# （dont_write_bytecode：不让门禁在 scripts/ 留 __pycache__）。
+import importlib.util
+sys.dont_write_bytecode = True
+gen_spec = importlib.util.spec_from_file_location(
+    "gen_docs_index", ROOT / "scripts" / "gen_docs_index.py")
+gen_mod = importlib.util.module_from_spec(gen_spec)
+gen_spec.loader.exec_module(gen_mod)
+try:
+    expected_sec, n_rep, n_arc = gen_mod.build_section(ROOT)
+    actual_sec = gen_mod.extract_section(
+        texts[ROOT / "docs" / "DOCS.md"])
+    if actual_sec == expected_sec + "\n":
+        print(f"✓ §三生成一致性：DOCS §三与生成结果逐字一致"
+              f"（reports {n_rep} 份 + archive {n_arc} 份，"
+              f"生成器 scripts/gen_docs_index.py）")
+    else:
+        cur = actual_sec.splitlines()
+        exp = (expected_sec + "\n").splitlines()
+        diff_at = next(
+            (i for i, (a, b) in enumerate(zip(cur, exp))
+             if a != b), min(len(cur), len(exp)))
+        print(f"✗ §三生成一致性：DOCS §三与生成结果不一致"
+              f"（段内第 {diff_at + 1} 行起）："
+              f"现行「{cur[diff_at] if diff_at < len(cur) else '∅'}」"
+              f" vs 生成「{exp[diff_at] if diff_at < len(exp) else '∅'}」"
+              f"——§三禁止手改，跑 python3 scripts/gen_docs_index.py 重生成")
+        fail = True
+except Exception as e:  # 生成器自身失败（无 H1 等）也判红并给因
+    print(f"✗ §三生成一致性：生成器执行失败：{e}")
+    fail = True
 
 # --- D4) release 一致性（硬） ---
 build = (ROOT / "rust/apps/ios/app/build-app2.sh") \
