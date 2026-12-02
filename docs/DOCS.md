@@ -57,7 +57,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（446 份）与 docs/archive/（分片 5 份）
+## 三、历史归档：docs/reports/（447 份）与 docs/archive/（分片 5 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -500,7 +500,7 @@
 - `refactor_split_merge_0977.md` — 拆分三批合流总账（0.9.77：B15 首页 / B16 图像视图 / B17 Color 收编）
 - `refactor_undo_history_core.md` — 撤销/重做第三轮根治：焦点不记账 + 载荷完整性锁（refactor_undo_history_core）
 
-### diagnose_* — 定因线（9 份）
+### diagnose_* — 定因线（10 份）
 
 疑难问题的专项定因过程与证据链。
 
@@ -511,6 +511,7 @@
 - `diagnose_bgsheet_after_att.md` — 确诊：附件行点按后，菜单「更换背景色」底表（BgSheet）挂载丢失
 - `diagnose_click_dead_round2.md` — 确诊报告（第二轮）：普通 Safari 列表在、滚动活、点击全死、无痕正常
 - `diagnose_list_cover.md` — 确诊：首页图文卡封面空白（图片卡抓不到图）
+- `diagnose_music_twocol_align_20261202.md` — 诊断：音乐卡截图双栏右栏首块侵入标题胶囊带（2026-12-02）
 - `diagnose_settings_topbar.md` — 确诊：设置页返回后列表顶栏实心栏遮挡（页面过渡机制不一致）
 - `diagnose_transition_consistency.md` — 页面过渡一致性全面审计（2026-11-24 14:17 用户问询）
 
