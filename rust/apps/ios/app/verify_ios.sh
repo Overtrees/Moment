@@ -33,6 +33,24 @@ TCARET=TitleTapCaret.swift
 # M3a 批新文件（[27] 取段来源）：桥场景库/引擎/
 # journal/量测解析。
 BSCEN=MomentBridgeScenarios.swift
+# 上帝文件第二轮拆分新文件（[216] 取段来源）：桥
+# UITest 按作用拆为 10 件，场景族分置各文件；
+# SP203 种子场景枚举在 Media 件。
+UITESTMED=MomentBridgeUITestMedia.swift
+# UITest 族合读面：场景体/目录普查类断言的取材
+# 面（10 件按拆分图拼接、内容逐字保全、归属随
+# 内容迁移；单文件取段类断言仍指具体文件）。
+UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
+cat MomentBridgeUITest.swift \
+  MomentBridgeUITestEditor.swift \
+  MomentBridgeUITestMath.swift \
+  MomentBridgeUITestBlocks.swift \
+  MomentBridgeUITestImage.swift \
+  MomentBridgeUITestHome.swift \
+  MomentBridgeUITestCover.swift \
+  MomentBridgeUITestSettings.swift \
+  MomentBridgeUITestChrome.swift \
+  MomentBridgeUITestMedia.swift > "$UITESTALL"
 # SVG 光栅化批新文件（[42] 取段来源）：解码漏斗
 # SVG 内容嗅探 + 离屏 WKWebView 光栅化。
 SVGR=MomentSvgRaster.swift
@@ -1172,7 +1190,20 @@ def func_span(text, name):
 
 FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeScenarios.swift",
-               "MomentLaunch.swift", "MomentOps.swift"}
+               "MomentLaunch.swift", "MomentOps.swift",
+               # 上帝文件第二轮拆分沿革（refactor_
+               # godfile_round2）：UITest 场景族迁出
+               # 9 件与原文件同为自检夹具字面量面，
+               # 豁免随内容迁移、口径不变。
+               "MomentBridgeUITestEditor.swift",
+               "MomentBridgeUITestMath.swift",
+               "MomentBridgeUITestBlocks.swift",
+               "MomentBridgeUITestImage.swift",
+               "MomentBridgeUITestHome.swift",
+               "MomentBridgeUITestCover.swift",
+               "MomentBridgeUITestSettings.swift",
+               "MomentBridgeUITestChrome.swift",
+               "MomentBridgeUITestMedia.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",
@@ -1399,7 +1430,7 @@ if [ -n "$p_app" ] && [ -n "$p_lang" ] && [ -n "$p_dat" ] \
 else
   bad "SR-2 行归属漂移：外观=$p_app 语言=$p_lang 数据=$p_dat 天气=$p_wea 手势头=$p_ges 手势行=$p_grow 关于=$p_abo"
 fi
-if python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
+if python3 - "$SETVIEWS" "$UITESTALL" <<'PYEOF'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
@@ -3050,7 +3081,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$LIBRARY" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 71 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -5079,8 +5110,8 @@ if [ "$(grep -c 'capsuleWidth - 40' "$EVIEW")" = 2 ] \
    && has 'weak var fieldView' "$TFIELD" \
    && has 'func titleGeometryString' "$TFIELD" \
    && has '"titleGeometry"' "$EVIEW" \
-   && has '"title_geometry"' "$UITEST" \
-   && has 'title_center_geometry' "$UITEST"; then
+   && has '"title_geometry"' "$UITESTALL" \
+   && has 'title_center_geometry' "$UITESTALL"; then
   ok "T24-12 行宽同源（定宽帧与落点 rowW 同式）+ 标题几何探针链在位"
 else
   bad "T24-12 行宽同源破裂或标题几何探针链缺环"
@@ -5159,8 +5190,10 @@ for path in sorted(glob.glob("./*.swift")):
     total += src.count("override func caretRect")
     if path.endswith("TitleTextField.swift"):
         ttf = src
-    if path.endswith("MomentBridgeUITest.swift"):
-        uit = src
+    if "MomentBridgeUITest" in path:
+        # 拆分沿革：标题探针随场景族分置 10 件，
+        # 改 UITest 族合读（口径不变）。
+        uit += src
 problems = []
 if total != 0:
     problems.append(
@@ -5299,7 +5332,7 @@ fi
 # ── U1 条目（方案 §7.3 的 B25-1..9）──
 HDR=$(awk '/^struct EditorHeaderView/,/^    \/\/\/ 背景色底表/' "$EVIEW")
 CAP=$(awk '/^private func titleCapsule/,/^private var capsuleWidth/' "$EVIEW")
-ucode=$(grep -v '^[[:space:]]*//' "$UITEST")
+ucode=$(grep -v '^[[:space:]]*//' "$UITESTALL")
 # B25-1 文件与构建：驱动文件在位且进 build 三
 # 名单（每遍名单 + 专属 .o + 链接行）；push_
 # small 名单在本机仓外、存在时同查（tree 上由
@@ -5360,7 +5393,7 @@ fi
 # 个注册 id 字面在位（胶囊/菜单面/编辑器面）。
 # 沿革：拆分 B13 后三注册面随编辑器视图族
 # 迁 MomentEditorView.swift，改指 $EVIEW。
-if has 'struct UITestAnchor' "$UITEST" \
+if has 'struct UITestAnchor' "$UITESTALL" \
    && has '"editor.titleCapsule"' "$EVIEW" \
    && has '"editor.menuPanel"' "$EVIEW" \
    && has '"editor.view"' "$EVIEW"; then
@@ -5393,12 +5426,12 @@ fi
 # 具删块走库路径且与在席编辑互斥）；作用面
 # 限本景夹具在席编辑器（与 undo 步直调
 # ed.undo() 同信任域），段外任一新增即红。
-B257G3="$(awk '/static func revokeDeleteStep/,/^enum /' "$UITEST" | grep -v '^[[:space:]]*//')"
+B257G3="$(awk '/static func revokeDeleteStep/,/^enum /' "$UITESTALL" | grep -v '^[[:space:]]*//')"
 # 定名豁免扩围（0.9.98 组版改判）：media_content_
 # convergence 景（[207]）删块步同信任域（本景夹
 # 具在席编辑器、删块后封面派生跟随为其判读面），
 # 段内恰 1 处；总量 2→3、段外任一新增仍红。
-B257MEDIA="$(sed -n '/enum UITestScenarioMediaConvergence/,$p' "$UITEST" | grep -v '^[[:space:]]*//')"
+B257MEDIA="$(sed -n '/enum UITestScenarioMediaConvergence/,$p' "$UITESTALL" | grep -v '^[[:space:]]*//')"
 if ! echo "$ucode" | grep -q 'UITouch' \
    && ! echo "$ucode" | grep -q 'UIEvent(' \
    && ! echo "$ucode" | grep -q 'performSelector' \
@@ -5431,7 +5464,7 @@ fi
 # run() 函数段内查——前置门（read_only_mode/
 # ops_disabled）必须在驱动受理调用（begin，
 # 并发门在其内）之前。
-runseg=$(awk '/static func run\(/,/static func getResult/' "$UITEST")
+runseg=$(awk '/static func run\(/,/static func getResult/' "$UITESTALL")
 rpos=$(echo "$runseg" | grep -n 'read_only_mode' | head -1 | cut -d: -f1)
 bpos=$(echo "$runseg" | grep -n 'UITestDriver.shared.begin(' | head -1 | cut -d: -f1)
 if echo "$ucode" | grep -q 'device_busy' \
@@ -5664,7 +5697,7 @@ fi
 # 逐名查注册在位，景体空转（steps 返回 [] 或
 # 断言被摘空）全绿，本条逐景点名普查；构造器
 # enum 定义集与 catalog 引用集双向恒等。
-B2511OUT=$(python3 - "$UITEST" <<'PYEOF'
+B2511OUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 catseg = text.split("static let catalog", 1)[1] \
@@ -7343,9 +7376,9 @@ fi
 # 合计沿革：拆分 B12 后导出/导入挂点（start 2 /
 # end 2）随 Library 迁 MomentLibrary.swift，
 # 两计数改判四文件合计（同式求和、基数不变）。
-if [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLS" "$UITEST" "$SRC" "$LIBRARY" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
-   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLS" "$UITEST" "$SRC" "$LIBRARY" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
-   && [ "$(grep -c 'MomentLiveOps.shared.update' "$UITEST")" = 1 ] \
+if [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLS" "$UITESTALL" "$SRC" "$LIBRARY" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
+   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLS" "$UITESTALL" "$SRC" "$LIBRARY" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
+   && [ "$(grep -c 'MomentLiveOps.shared.update' "$UITESTALL")" = 1 ] \
    && has 'liveLongOpTools' "$BTOOLS"; then
   ok "B34-6 实况挂点计数与 §5.3 表一致（start 4 / end 5 / update 1）"
 else
@@ -9496,7 +9529,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 71 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 80 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -10036,8 +10069,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 71 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 71 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 80 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 80 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -10515,11 +10548,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 71 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 80 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 71 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 71 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 71 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 80 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 80 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 80 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -10684,7 +10717,7 @@ if [ "$(grep -c 'luminanceThreshold: CGFloat = 0.45' MomentStatusBarEngine.swift
    && [ "$(grep -c 'minDwell: TimeInterval = 0.120' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -c 'fade: TimeInterval = 0.160' MomentStatusBarEngine.swift)" = 1 ] \
    && [ "$(grep -v '^[[:space:]]*//' MomentStatusBarEngine.swift | grep -c 'pixelReadyTimeout: TimeInterval = 1.0')" = 1 ] \
-   && [ "$(grep -l 'luminanceThreshold' ./*.swift | tr '\n' ' ')" = "./MomentBridgeUITest.swift ./MomentStatusBarEngine.swift " ] \
+   && [ "$(grep -l 'luminanceThreshold' ./*.swift | tr '\n' ' ')" = "./MomentBridgeUITestImage.swift ./MomentStatusBarEngine.swift " ] \
    && [ "$(for f in ./*.swift; do cat "$f"; done | grep -c 'func luminance(')" = 1 ]; then
   ok "SB-13 参数单源（五常数引擎各恰一 + 阈值名/明度函数全仓单点）"
 else
@@ -10892,7 +10925,7 @@ fi
 # 已武装续期支新增一处 settleBudget 引用
 # （续 deadline），计数 2 → 3；收敛二常数
 # 本体与连 2 同判口径不变。
-SBUIT=$(grep -v '^[[:space:]]*//' "$UITEST")
+SBUIT=$(grep -v '^[[:space:]]*//' "$UITESTALL")
 if [ "$(echo "$SBENG" | grep -c 'func invalidate()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'func noteForeground()')" = 1 ] \
    && [ "$(echo "$SBENG" | grep -c 'armSettle()')" = 3 ] \
@@ -11241,11 +11274,11 @@ fi
 # IMG55-6 场景与矩阵：两景名 + 两场景体 + 媒
 # 体夹具接线（mediaFids 多处）在位；覆盖矩阵
 # EDT-60/EDT-61 已登记。
-if has 'image_block_seated_load' "$UITEST" \
-   && has 'gallery_items_follow' "$UITEST" \
-   && has 'UITestScenarioImageSeated' "$UITEST" \
-   && has 'UITestScenarioGalleryFollow' "$UITEST" \
-   && [ "$(grep -c 'mediaFids' "$UITEST")" -ge 3 ] \
+if has 'image_block_seated_load' "$UITESTALL" \
+   && has 'gallery_items_follow' "$UITESTALL" \
+   && has 'UITestScenarioImageSeated' "$UITESTALL" \
+   && has 'UITestScenarioGalleryFollow' "$UITESTALL" \
+   && [ "$(grep -c 'mediaFids' "$UITESTALL")" -ge 3 ] \
    && has 'EDT-60' ../../../../docs/archive/selftest/plan_selftest_coverage.md \
    && has 'EDT-61' ../../../../docs/archive/selftest/plan_selftest_coverage.md; then
   ok "IMG55-6 场景与矩阵（两景/两体/夹具接线 + EDT-60/61 登记）"
@@ -11878,12 +11911,12 @@ fi
 if [ "$(grep -c 'liveops.done' "$LIBRARY")" = 2 ] \
    && [ "$(grep -c 'liveops.failed' "$LIBRARY")" = 2 ] \
    && [ "$(grep -c 'liveops.running' "$LIBRARY")" = 2 ] \
-   && [ "$(grep -c 'liveops.done' "$UITEST")" = 1 ] \
-   && [ "$(grep -c 'liveops.failed' "$UITEST")" = 2 ] \
+   && [ "$(grep -c 'liveops.done' "$UITESTALL")" = 1 ] \
+   && [ "$(grep -c 'liveops.failed' "$UITESTALL")" = 2 ] \
    && [ "$(( $(grep -c 'step: "export"' "$SRC") + $(grep -c 'step: "export"' "$LIBRARY") ))" = 0 ] \
    && [ "$(( $(grep -c 'step: "import"' "$SRC") + $(grep -c 'step: "import"' "$LIBRARY") ))" = 0 ] \
-   && [ "$(grep -c 'step: finalCode)' "$UITEST")" = 0 ] \
-   && [ "$(grep -c 'step: job.code)' "$UITEST")" = 0 ]; then
+   && [ "$(grep -c 'step: finalCode)' "$UITESTALL")" = 0 ] \
+   && [ "$(grep -c 'step: job.code)' "$UITESTALL")" = 0 ]; then
   ok "LV62-4 终态步名本地化接线（导出/导入/场景）"
 else
   bad "LV62-4 终态步名接线漂移"
@@ -12535,11 +12568,11 @@ else
 fi
 # U68-3 U2 探针六件：ids 齐全 + 落定两读 +
 # surface_missing 码 + U1 壳文案清零。
-if has '"card_alignment", "lift_gaps",' "$UITEST" \
-   && has '"radius_derivation", "home_geometry",' "$UITEST" \
-   && has 'code: "surface_missing"' "$UITEST" \
-   && has 'enum UITestProbes' "$UITEST" \
-   && ! grep -q 'probes are registered in U1' "$UITEST"; then
+if has '"card_alignment", "lift_gaps",' "$UITESTALL" \
+   && has '"radius_derivation", "home_geometry",' "$UITESTALL" \
+   && has 'code: "surface_missing"' "$UITESTALL" \
+   && has 'enum UITestProbes' "$UITESTALL" \
+   && ! grep -q 'probes are registered in U1' "$UITESTALL"; then
   ok "U68-3 探针六件落地（UITestProbes + 壳替换）"
 else
   bad "U68-3 探针落地不全或 U1 壳残留"
@@ -12561,10 +12594,10 @@ fi
 # U68-5 U3 场景与证据上限：场景注册 + grades
 # recognizer 恒 unknown 字面 + restore 步③ +
 # drag_trace 收集单一来源与工具出货四方。
-if has 'name: "drag_pickup_statemachine"' "$UITEST" \
-   && has 'g["recognizer"] =' "$UITEST" \
-   && has '"unknown (by construction)"' "$UITEST" \
-   && has '驱动拾起态复位（U3 补实' "$UITEST" \
+if has 'name: "drag_pickup_statemachine"' "$UITESTALL" \
+   && has 'g["recognizer"] =' "$UITESTALL" \
+   && has '"unknown (by construction)"' "$UITESTALL" \
+   && has '驱动拾起态复位（U3 补实' "$UITESTALL" \
    && has 'BridgeDragTraceParser.collect' "$BSCEN" \
    && has 'metrics_drag_trace' "$BTOOLS" \
    && has 'metrics_drag_trace' "$RELAY"; then
@@ -12595,11 +12628,11 @@ else
 fi
 # U68-7 U5 场景五件注册 + home_geometry 探针
 # 在 ids 内（P4 与 P1–P5 同表）。
-if has 'name: "home_search_cycle"' "$UITEST" \
-   && has 'name: "home_surface_roundtrip"' "$UITEST" \
-   && has 'name: "home_list_actions"' "$UITEST" \
-   && has 'name: "image_page_open"' "$UITEST" \
-   && has 'name: "settings_surface_roundtrip"' "$UITEST"; then
+if has 'name: "home_search_cycle"' "$UITESTALL" \
+   && has 'name: "home_surface_roundtrip"' "$UITESTALL" \
+   && has 'name: "home_list_actions"' "$UITESTALL" \
+   && has 'name: "image_page_open"' "$UITESTALL" \
+   && has 'name: "settings_surface_roundtrip"' "$UITESTALL"; then
   ok "U68-7 U5 场景五件注册齐全"
 else
   bad "U68-7 U5 场景注册缺件"
@@ -12630,7 +12663,7 @@ if [ "$(grep -c 'block.height =' "$EVIEW")" -eq 2 ] \
    && has 'var contentH: CGFloat = 0' "$LIBRARY" \
    && has 'async { block.contentH = h }' "$ETEXT" \
    && ! grep -q 'block.height = h }' "$SRC" "$EVIEW" \
-   && has '- block.height) <= 0.5' "$UITEST"; then
+   && has '- block.height) <= 0.5' "$UITESTALL"; then
   ok "U68-8 height 行盒单点（两写同源/contentH 分流/景对读口径）"
 else
   bad "U68-8 height 双喂回潮或行盒单点漂移"
@@ -12695,8 +12728,8 @@ fi
 # HR69-6 景侧两修：home_search_cycle 行断言
 # 改等发布 poll；home_surface_roundtrip 首
 # 步自密封（closeDest 收导航残留后断言）。
-if has '等发布（fix_home_row_' "$UITEST" \
-   && has '景自密封（fix_home_row_' "$UITEST"; then
+if has '等发布（fix_home_row_' "$UITESTALL" \
+   && has '景自密封（fix_home_row_' "$UITESTALL"; then
   ok "HR69-6 景侧等发布 + 自密封"
 else
   bad "HR69-6 景侧两修缺件"
@@ -12885,14 +12918,14 @@ fi
 # TP70-4 场景同路：UITest 内直拼 imageTarget
 # 恒 0、presentImagePage 调用 ≥2（gallery 腿 +
 # cards 景 openLeg）；新景与新夹具在册。
-if [ "$(grep -c 'imageTarget = ImageTarget(' "$UITEST")" = 0 ] \
-   && [ "$(grep -c 'presentImagePage(' "$UITEST")" -ge 2 ] \
-   && has 'name: "image_page_open_cards"' "$UITEST" \
-   && has 'case mediaOpen' "$UITEST" \
-   && has 'enum UITestScenarioImageCards' "$UITEST"; then
+if [ "$(grep -c 'imageTarget = ImageTarget(' "$UITESTALL")" = 0 ] \
+   && [ "$(grep -c 'presentImagePage(' "$UITESTALL")" -ge 2 ] \
+   && has 'name: "image_page_open_cards"' "$UITESTALL" \
+   && has 'case mediaOpen' "$UITESTALL" \
+   && has 'enum UITestScenarioImageCards' "$UITESTALL"; then
   ok "TP70-4 场景同路（直拼 0 + 单点调用 + cards 景/夹具在册）"
 else
-  bad "TP70-4 场景同路漂移（direct=$(grep -c 'imageTarget = ImageTarget(' "$UITEST") calls=$(grep -c 'presentImagePage(' "$UITEST")）"
+  bad "TP70-4 场景同路漂移（direct=$(grep -c 'imageTarget = ImageTarget(' "$UITESTALL") calls=$(grep -c 'presentImagePage(' "$UITESTALL")）"
 fi
 # TP70-5 矩阵登记：IMG-01 行含新景名（入口覆
 # 盖表与运行腿口径以矩阵为单一出处）。
@@ -12948,7 +12981,7 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
   ok "PD71-4 入树等待构建接线（69 遍 + treewait.o ×2）"
 else
@@ -13143,7 +13176,7 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
   ok "PD72-3 分类表构建接线（69 遍 + blockkind.o ×2）"
 else
@@ -13881,14 +13914,14 @@ fi
 # 器视图族迁 MomentEditorView.swift，消费
 # 计数改指 $EVIEW（恰 1 不变）。
 if [ "$(grep -c 'applyGalleryAdd(blockId: bid' "$EVIEW")" = 1 ] \
-   && has 'gallery_add_append' "$UITEST" \
-   && has 'UITestScenarioGalleryAddAppend' "$UITEST" \
+   && has 'gallery_add_append' "$UITESTALL" \
+   && has 'UITestScenarioGalleryAddAppend' "$UITESTALL" \
    && has 'EDT-63' ../../../../docs/archive/selftest/plan_selftest_coverage.md; then
   ok "GA77-2 add 消费单点 + gallery_add_append 景 + EDT-63 登记"
 else
   bad "GA77-2 add 消费/场景/矩阵登记漂移"
 fi
-GA77BOUT=$(python3 - "$UITEST" <<'PYEOF'
+GA77BOUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 m = re.search(r"enum UITestScenarioGalleryAddAppend \{",
@@ -14678,7 +14711,7 @@ echo "[85] 图区点按矩阵根治（fix_image_area_tap_matrix + fix_image_edit
 # 改判 $EVIEW 首声明 struct CardEditSheets
 # （段本体口径不变：锚前仅新文件头注释与
 # import 行、计数模式恒零）。
-TM85OUT=$(python3 - "$SRC" "$FACE" "$UITEST" "$BVIEWS" "$EVIEW" "$IMGV" <<'PYEOF'
+TM85OUT=$(python3 - "$SRC" "$FACE" "$UITESTALL" "$BVIEWS" "$EVIEW" "$IMGV" <<'PYEOF'
 import re, sys
 src = open(sys.argv[1], encoding="utf-8").read() \
     + open(sys.argv[4], encoding="utf-8").read() \
@@ -14831,7 +14864,7 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
   ok "TM85-4 图面文件构建接线（69 遍 + imageface.o ×2 + primary 在位）"
@@ -15156,7 +15189,7 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 71 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
   ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 69 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60；头像长按根治批增 avatarpress 遍 60→61；桥实况调度批增 liveactivity 遍 61→62）"
@@ -15221,7 +15254,7 @@ fi
 # enter 内先于 pickup）+ exclusive actual 随
 # 实测生成（硬编码字面零残留）；settings 桥
 # 步回根断言 + 语言腿回根前置在位。
-BF87BOUT=$(python3 - "$UITEST" <<'PYEOF'
+BF87BOUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -15714,7 +15747,7 @@ fi
 # 计数锁同步改判）。其后拆分 B14 增
 # editormodel primary 遍，基数 53→54（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'weather.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -15989,8 +16022,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 71:
-    problems.append("build passes != 69")
+if sh.count("MomentTextSize.swift") != 80:
+    problems.append("build passes != 80")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -16029,7 +16062,7 @@ fi
 # 基数沿革：拆分 B3 增两遍 39→41；拆分 B4
 # 增两遍 41→43；拆分 B5 增两遍 43→45；拆
 # 分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentExport.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentExport.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'export.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentExport.swift"' "$SH"; then
   ok "GS96-2 导出文件构建接线（69 遍 + export.o ×2 + primary 在位）"
@@ -16182,7 +16215,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -16210,7 +16243,7 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -16242,7 +16275,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -16270,7 +16303,7 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -16299,7 +16332,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -16328,7 +16361,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'lang\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -16357,7 +16390,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -16406,7 +16439,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -16456,7 +16489,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -16495,7 +16528,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'blockviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -16520,7 +16553,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -16558,7 +16591,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -16588,7 +16621,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -16621,7 +16654,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -16654,7 +16687,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -16734,7 +16767,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -16770,7 +16803,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -16864,7 +16897,7 @@ echo "[115] 桥腿回根见证口径（fix_settings_bridge_root_witness，0.9.74
 # ensureSettingsRoot 失败留痕分类。负对照口
 # 径：桥步轮询改回裸 route=="" 恰红；摘 dest
 # 旁证恰红；routeRead 缺席支改回 "" 恰红。
-BR115OUT=$(python3 - "$UITEST" <<'PYEOF'
+BR115OUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
 problems = []
@@ -17613,7 +17646,7 @@ rm -rf "$DC120D"
 # 59→60；头像长按根治批 avatarpress 遍登
 # 记后 60→61，0.9.81 合流）+ .o 两处（出
 # .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
@@ -17648,7 +17681,7 @@ IT134OUT=$(python3 - <<'PYEOF'
 import sys
 mdec = open("MomentMediaDecode.swift",
             encoding="utf-8").read()
-uit = open("MomentBridgeUITest.swift",
+uit = open("MomentBridgeUITestCover.swift",
            encoding="utf-8").read()
 
 def seg(s, a, b):
@@ -17739,7 +17772,7 @@ echo "[121] 撤销/重做应用链根治（fix_undo_redo_apply：协调器保鲜
 # 潮/undoManager 钉 nil/去重不刷 sel/场景旧
 # 账）皆点名红。负对照见 fix_undo_redo_
 # apply.md。
-UR121OUT=$(python3 - "$ETEXT" "$EMODEL" "$UNDO" "$UITEST" <<'PYEOF'
+UR121OUT=$(python3 - "$ETEXT" "$EMODEL" "$UNDO" "$UITESTALL" <<'PYEOF'
 import sys
 etext = open(sys.argv[1], encoding="utf-8").read()
 emodel = open(sys.argv[2], encoding="utf-8").read()
@@ -17955,7 +17988,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 80 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -18004,7 +18037,7 @@ echo "[125] 撤销步进同态跳步 + 三指手势单主 + 场景委托链量�
 # 委托链（insertText 绕过 shouldChange、非
 # 键盘等价物，零残留）。负对照见
 # fix_undo_view_sync_step7.md。
-UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXT" "$EVIEW" "$EMODEL" "$UITEST" <<'PYEOF'
+UR125OUT=$(python3 - "$UNDO" "$DRAG" "$ETEXT" "$EVIEW" "$EMODEL" "$UITESTALL" <<'PYEOF'
 import sys
 undo = open(sys.argv[1], encoding="utf-8").read()
 drag = open(sys.argv[2], encoding="utf-8").read()
@@ -18357,7 +18390,7 @@ echo "[126] 设置栈呈现形态 item 化（fix_settings_bridge_return_step4，
 # onChange 产线恰红）；机制全锁见
 # 新组 [161] SW161，定因全文见报告
 # fix_settings_step4_witness.md。
-BR126OUT=$(python3 - "$SETVIEWS" "$UITEST" <<'PYEOF'
+BR126OUT=$(python3 - "$SETVIEWS" "$UITESTALL" <<'PYEOF'
 import sys
 sv = open(sys.argv[1], encoding="utf-8").read()
 uit = open(sys.argv[2], encoding="utf-8").read()
@@ -19355,7 +19388,7 @@ rm -rf "$U137D"
 # 馈入惰性工厂同式）；馈入落栈打点两面在位
 # （装机判读链：feed push → route → 余栈）；
 # 场景改判账（新断言名在位、旧名零残留）。
-UR137OUT=$(python3 - "$EMODEL" "$UITEST" <<'PYEOF'
+UR137OUT=$(python3 - "$EMODEL" "$UITESTALL" <<'PYEOF'
 import sys
 emodel = open(sys.argv[1], encoding="utf-8").read()
 uitest = open(sys.argv[2], encoding="utf-8").read()
@@ -19932,7 +19965,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
@@ -19965,10 +19998,10 @@ else
 fi
 # SD141-7 行删除呈现同步景在位：目录 def +
 # 景体 + 核心断言名（注册对账/计数对账）。
-if has 'name: "home_row_delete_sync"' "$UITEST" \
-   && has 'enum UITestScenarioHomeRowDelete' "$UITEST" \
-   && has '"registry_reconciled"' "$UITEST" \
-   && has '"counts_reconciled"' "$UITEST"; then
+if has 'name: "home_row_delete_sync"' "$UITESTALL" \
+   && has 'enum UITestScenarioHomeRowDelete' "$UITESTALL" \
+   && has '"registry_reconciled"' "$UITESTALL" \
+   && has '"counts_reconciled"' "$UITESTALL"; then
   ok "SD141-7 单删呈现同步景在位（home_row_delete_sync + 注册/计数对账断言）"
 else
   bad "SD141-7 呈现同步景缺件"
@@ -19985,8 +20018,8 @@ fi
 # [150] US150，与孤儿线 [150] OG150、头像
 # 线 [150] AP150 三撞，0.9.81 组版改判
 # [154] US154，锁值/判据一字不动。
-US154SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITEST")
-US154RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITEST")
+US154SEG=$(awk '/static func viewSyncStep/,/static func clampStep/' "$UITESTALL")
+US154RF=$(awk '/static func requestFocus/,/static func resignFocus/' "$UITESTALL")
 # US154-1 前提断言在位：步 7 段内含键入前选区
 # 回读断言名。
 if echo "$US154SEG" | grep -q '"caret_at_end_before_type"'; then
@@ -20916,7 +20949,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 71 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -20946,7 +20979,7 @@ echo "[152] 桥腿回根驱动裁定（fix_bridge_return_step4_adjudicate：0.9.
 # 报告 fix_bridge_return_step4_adjudicate
 # .md（含对 fix_settings_bridge_return_
 # step4 proven 驱动等价项的更正账）。
-BR152OUT=$(python3 - "$UITEST" "$BSET" <<'PYEOF'
+BR152OUT=$(python3 - "$UITESTALL" "$BSET" <<'PYEOF'
 import sys
 uit = open(sys.argv[1], encoding="utf-8").read()
 bset = open(sys.argv[2], encoding="utf-8").read()
@@ -21261,7 +21294,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -21270,10 +21303,10 @@ else
 fi
 # AP157-7 门禁全链桥景在位：目录 def + 景
 # 体 + 头像注册面 + 核心断言名。
-if has 'name: "avatar_longpress_gate"' "$UITEST" \
-   && has 'enum UITestScenarioAvatarGate' "$UITEST" \
-   && has '"picker_presented"' "$UITEST" \
-   && has '"gated_again"' "$UITEST" \
+if has 'name: "avatar_longpress_gate"' "$UITESTALL" \
+   && has 'enum UITestScenarioAvatarGate' "$UITESTALL" \
+   && has '"picker_presented"' "$UITESTALL" \
+   && has '"gated_again"' "$UITESTALL" \
    && has 'id: "editor.avatar"' "$EVIEW"; then
   ok "AP157-7 头像门禁全链景在位（avatar_longpress_gate + editor.avatar 面）"
 else
@@ -21357,10 +21390,10 @@ fi
 # 调 + 全集对账判据；latest 派生驱动
 # （undoDeletion 直调 / pendingDeletionId
 # 集空判据）在本景体内零残留。
-if has 'hrdPending0' "$UITEST" \
-   && has 'restorePendingDeletion(' "$UITEST" \
-   && awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITEST" | grep -q 'pending = baseline set' \
-   && ! awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITEST" | grep -q 'actions\["undoDelete"\]'; then
+if has 'hrdPending0' "$UITESTALL" \
+   && has 'restorePendingDeletion(' "$UITESTALL" \
+   && awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITESTALL" | grep -q 'pending = baseline set' \
+   && ! awk '/enum UITestScenarioHomeRowDelete/,/enum UITestScenarioImagePage/' "$UITESTALL" | grep -q 'actions\["undoDelete"\]'; then
   ok "DC159-5 单删景量法修法（基线全集 + 定向恢复 + 全集对账）"
 else
   bad "DC159-5 景量法漂移"
@@ -21834,7 +21867,7 @@ fi
 # 逐步窗、windowEntries 仍读内存环
 # （ts ≥ stepStart）——本线只迁产线、
 # 判据不放宽、读面不换。
-SW161BS=$(awk '/static func bridgeStep\(\)/,/static func ensureSettingsRoot/' MomentBridgeUITest.swift)
+SW161BS=$(awk '/static func bridgeStep\(\)/,/static func ensureSettingsRoot/' MomentBridgeUITestSettings.swift)
 if echo "$SW161BS" | grep -q 'return_diag_witness' \
    && echo "$SW161BS" | grep -q '== "SET route ->(root)"' \
    && grep -q 'DiagLog.shared.today.filter' MomentBridgeUITest.swift; then
@@ -22459,8 +22492,8 @@ if [ "$(grep -c 'bridgeWorkBegan' "$BTOOLS")" = 1 ] \
    && [ "$(grep -c 'bridgeWorkEnded' "$BTOOLS")" = 1 ] \
    && [ "$(grep -c 'bridgeWorkBegan' "$BSCEN")" = 2 ] \
    && [ "$(grep -c 'bridgeWorkEnded' "$BSCEN")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkBegan' "$UITEST")" = 1 ] \
-   && [ "$(grep -c 'bridgeWorkEnded' "$UITEST")" = 1 ] \
+   && [ "$(grep -c 'bridgeWorkBegan' "$UITESTALL")" = 1 ] \
+   && [ "$(grep -c 'bridgeWorkEnded' "$UITESTALL")" = 1 ] \
    && [ "$(echo "$SEG160A" | grep -c 'sweepBridgeActivitiesAtLaunch()')" = 1 ] \
    && [ "$(echo "$SEG160B" | grep -c 'MomentLiveOps')" = 0 ] \
    && [ "$(echo "$SEG160C" | grep -c 'MomentLiveOps')" = 1 ]; then
@@ -22486,7 +22519,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
@@ -23497,11 +23530,11 @@ else
 fi
 # MR176-6 真实路径场景在册：目录注册 +
 # .math 夹具 + 场景本体 + 三路步名。
-if grep -q 'name: "math_render_roundtrip"' "$UITEST" \
-   && grep -q 'fixture: .math' "$UITEST" \
-   && grep -q 'case math' "$UITEST" \
-   && grep -q 'enum UITestScenarioMathRender' "$UITEST" \
-   && grep -q 'claim_first_try' "$UITEST"; then
+if grep -q 'name: "math_render_roundtrip"' "$UITESTALL" \
+   && grep -q 'fixture: .math' "$UITESTALL" \
+   && grep -q 'case math' "$UITESTALL" \
+   && grep -q 'enum UITestScenarioMathRender' "$UITESTALL" \
+   && grep -q 'claim_first_try' "$UITESTALL"; then
   ok "MR176-6 math_render_roundtrip 场景 + .math 夹具在册"
 else
   bad "MR176-6 场景/夹具缺件"
@@ -23646,7 +23679,7 @@ echo "[178] 会话驻留层（fix_img_skeleton_audit：0.9.87 真机复报图片
 #   ≥1）；
 # 8 场景与夹具：目录名恰一、.mediaBig 接线
 #   ≥3、场景 enum 引用形态由 B25-11 普查锁。
-SK178OUT=$(python3 - "$MDEC" "$EMODEL" "$IMGV" "$BVIEWS" "$UITEST" "$IMGCORE" <<'PYEOF'
+SK178OUT=$(python3 - "$MDEC" "$EMODEL" "$IMGV" "$BVIEWS" "$UITESTALL" "$IMGCORE" <<'PYEOF'
 import sys
 md = open(sys.argv[1]).read()
 em = open(sys.argv[2]).read()
@@ -23836,10 +23869,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 71 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -23927,8 +23960,8 @@ fi
 # 桥读可达）。
 if grep -q 'MD build' "$MDVIEWS" \
    && grep -q 'logBuildIfMath' "$MDVIEWS" \
-   && grep -q '"MATH "' "$UITEST" \
-   && grep -q '"MD "' "$UITEST"; then
+   && grep -q '"MATH "' "$UITESTALL" \
+   && grep -q '"MD "' "$UITESTALL"; then
   ok "MD180-5 MD build 构建行 + 步记录 MATH/MD 可达"
 else
   bad "MD180-5 构建留痕缺件"
@@ -23937,15 +23970,15 @@ fi
 # continueOnFailure 机制在位、斜杠步先于对
 # 照步、重进格在册、disp 期望按产品原文
 # （含字面换行）、display 断言名在册。
-SL180=$(grep -n 'gated(slashStep())' "$UITEST" | head -1 | cut -d: -f1)
-CT180=$(grep -n 'gated(controlStep())' "$UITEST" | head -1 | cut -d: -f1)
-if grep -q 'continueOnFailure' "$UITEST" \
+SL180=$(grep -n 'gated(slashStep())' "$UITESTALL" | head -1 | cut -d: -f1)
+CT180=$(grep -n 'gated(controlStep())' "$UITESTALL" | head -1 | cut -d: -f1)
+if grep -q 'continueOnFailure' "$UITESTALL" \
    && [ -n "$SL180" ] && [ -n "$CT180" ] \
    && [ "$SL180" -lt "$CT180" ] \
-   && grep -q 'static func reentryStep' "$UITEST" \
-   && grep -qF '"\n\\frac{a}{b}\n=ready"' "$UITEST" \
-   && grep -q 'x_display_attach' "$UITEST" \
-   && grep -q 'reentry_display' "$UITEST"; then
+   && grep -q 'static func reentryStep' "$UITESTALL" \
+   && grep -qF '"\n\\frac{a}{b}\n=ready"' "$UITESTALL" \
+   && grep -q 'x_display_attach' "$UITESTALL" \
+   && grep -q 'reentry_display' "$UITESTALL"; then
   ok "MD180-6 场景独立门禁（斜杠第一 + 重进格 + disp 原文期望）"
 else
   bad "MD180-6 场景结构漂移（slash=$SL180 control=$CT180）"
@@ -23954,7 +23987,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 71 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 80 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -24129,7 +24162,7 @@ for fname, text in texts.items():
 
 # ── 探针普查 ──
 probe_ids = []
-bt = texts.get("MomentBridgeUITest.swift", "")
+bt = texts.get("MomentBridgeUITestImage.swift", "")
 pm = re.search(r"enum UITestProbes\b", bt)
 if pm:
     im = re.search(r"static let ids\s*=\s*\[", bt[pm.start():])
@@ -24253,9 +24286,9 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 echo "[182] 场景量法定罪修正（fix_scenario_adjudicate，0.9.89 装机桥跑两红：① image_bigset_pin_direct 重进取色逐值相等误判管线舍入（实测偏差 ≤2/通道、夹具无损 PNG 纯色）→ 取色身份改逐通道 ±8 容差带（色板最小通道距 ≥127、绝不串色）；② home_scroll_perf frames_flowed 的 >50 为档位盲常量（驱动 16ms 步进、13 档行程 275.7pt 双向 ≈40 步、满帧仅 39）→ 改帧率口径（帧数/驱动时长 ≥50fps + 帧数下限、短行程退化豁免）；③ footprintAfterSeed 紧贴快照+种子峰值窗、phys_footprint 峰后不即释 → 增落定复读 footprintAfterSettleMB 为驻留判读面。产品代码零改动；组号合流定号 [182]（本线自编 [180] 顺延）、锁值不动）"
 # SA182-1 取色容差助手在位：三通道 ±8 比较 +
 # hex 解析（解析失败恒不命中）。
-if grep -q 'static func toneMatches' "$UITEST" \
-   && [ "$(grep -c '<= 8' "$UITEST")" -ge 3 ] \
-   && grep -q 'private static func toneRGB' "$UITEST"; then
+if grep -q 'static func toneMatches' "$UITESTALL" \
+   && [ "$(grep -c '<= 8' "$UITESTALL")" -ge 3 ] \
+   && grep -q 'private static func toneRGB' "$UITESTALL"; then
   ok "SA182-1 取色容差带在位（toneMatches 三通道 ±8 + toneRGB）"
 else
   bad "SA182-1 取色容差带漂移"
@@ -24263,8 +24296,8 @@ fi
 # SA182-2 大图集重进取色走容差口径 + 负对照：
 # BigsetPin 枚举段内 toneMatches 在位、旧逐值
 # 相等形态（tone == bigTones 直比）零残留。
-if [ "$(awk '/enum UITestScenarioBigsetPin/,/enum UITestScenarioTapMatrix/' "$UITEST" | grep -c 'toneMatches')" -ge 1 ] \
-   && [ "$(awk '/enum UITestScenarioBigsetPin/,/enum UITestScenarioTapMatrix/' "$UITEST" | grep -c 'bigTones\[toneIdx\]' )" -ge 1 ]; then
+if [ "$(awk '/enum UITestScenarioBigsetPin/,/enum UITestScenarioTapMatrix/' "$UITESTALL" | grep -c 'toneMatches')" -ge 1 ] \
+   && [ "$(awk '/enum UITestScenarioBigsetPin/,/enum UITestScenarioTapMatrix/' "$UITESTALL" | grep -c 'bigTones\[toneIdx\]' )" -ge 1 ]; then
   ok "SA182-2 重进取色容差口径（BigsetPin 段 toneMatches 在位）"
 else
   bad "SA182-2 重进取色口径漂移"
@@ -24373,23 +24406,23 @@ if has 'EDIT delim autoclose' "$EMODEL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODEL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXT")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 71 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 80 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
 if has '"MomentDelimClose.swift"' "$DCOV" \
    && has '"EDIT delim autoclose"' "$DCOV" \
    ; then ok "DA185-4 诊断普查认领：文件入 editor 模块 + 锚入 editor anchors（DC181 双向对账覆盖）"; else bad "DA185-4 普查认领缺失"; fi
-if [ "$(grep -c 'autocloseStep' "$UITEST")" = 2 ] \
-   && has 'ac_inline_pair' "$UITEST" \
-   && has 'ac_display_pair' "$UITEST" \
-   && has 'ac_inline_open' "$UITEST" \
-   && has 'ac_display_open' "$UITEST" \
-   && has 'nt_outside' "$UITEST" \
-   && has 'nt_code' "$UITEST" \
-   && has 'nt_gate' "$UITEST" \
-   && has 'text: "$$a+b$$"' "$UITEST" \
-   && has 'text: "$x+y"' "$UITEST" \
+if [ "$(grep -c 'autocloseStep' "$UITESTALL")" = 2 ] \
+   && has 'ac_inline_pair' "$UITESTALL" \
+   && has 'ac_display_pair' "$UITESTALL" \
+   && has 'ac_inline_open' "$UITESTALL" \
+   && has 'ac_display_open' "$UITESTALL" \
+   && has 'nt_outside' "$UITESTALL" \
+   && has 'nt_code' "$UITESTALL" \
+   && has 'nt_gate' "$UITESTALL" \
+   && has 'text: "$$a+b$$"' "$UITESTALL" \
+   && has 'text: "$x+y"' "$UITESTALL" \
    ; then ok "DA185-5 场景七格在位：steps 接入 autocloseStep（enter 后/reentry 前）+ 四正格三对照格 + 夹具新块"; else bad "DA185-5 场景格漂移"; fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185])"; else echo "FAIL"; exit 1; fi
@@ -24518,7 +24551,7 @@ echo "[188] 首页封面专用桶/池（fix_cover_bucket：封面 2048 桶 + 独
 # activeLane 贯穿），判据强度不降（回潮任
 # 一形：桶值判据复活/影子摘除/lane 缺省吞
 # 掉封面身份，皆点名红）。
-CV188OUT=$(python3 - "$MDEC" "$IMGCORE" "$IMGV" "$HOMEF" "$UITEST" <<'PYEOF'
+CV188OUT=$(python3 - "$MDEC" "$IMGCORE" "$IMGV" "$HOMEF" "$UITESTALL" <<'PYEOF'
 import sys
 mdec = open(sys.argv[1], encoding="utf-8").read()
 core = open(sys.argv[2], encoding="utf-8").read()
@@ -24748,21 +24781,21 @@ fi
 # MJ189-7 斜杠按身份选中（自 MC183-5 迁
 # 入续锁，判据不动）：身份步进函数定义形 +
 # 斜杠步调用形各一 + moveSel 入口在位。
-if grep -q 'static func selectSlashIdentity' "$UITEST" \
-   && grep -q 'selectSlashIdentity(ctx)' "$UITEST" \
-   && grep -q 'panel.actions\["moveSel"\]' "$UITEST"; then
+if grep -q 'static func selectSlashIdentity' "$UITESTALL" \
+   && grep -q 'selectSlashIdentity(ctx)' "$UITESTALL" \
+   && grep -q 'panel.actions\["moveSel"\]' "$UITESTALL"; then
   ok "MJ189-7 斜杠按身份选中（moveSel 步进 + selAct 直读命中）"
 else
-  bad "MJ189-7 斜杠身份选中漂移（def=$(grep -c 'static func selectSlashIdentity' "$UITEST") call=$(grep -c 'selectSlashIdentity(ctx)' "$UITEST"))"
+  bad "MJ189-7 斜杠身份选中漂移（def=$(grep -c 'static func selectSlashIdentity' "$UITESTALL") call=$(grep -c 'selectSlashIdentity(ctx)' "$UITESTALL"))"
 fi
 # MJ189-8 时间账与拆步（自 MC183-6 迁入续
 # 锁 + 等待口径改判 E17）：推导常数
 # mathSettleMs = 3000（成像链口径）+
 # branchSettleMs + 对照二步在位。
-if grep -q 'static let mathSettleMs = 3000' "$UITEST" \
-   && grep -q 'static let branchSettleMs' "$UITEST" \
-   && grep -q 'static func controlRestStep' "$UITEST" \
-   && grep -q 'gated(controlRestStep())' "$UITEST"; then
+if grep -q 'static let mathSettleMs = 3000' "$UITESTALL" \
+   && grep -q 'static let branchSettleMs' "$UITESTALL" \
+   && grep -q 'static func controlRestStep' "$UITESTALL" \
+   && grep -q 'gated(controlRestStep())' "$UITESTALL"; then
   ok "MJ189-8 时间账收口（mathSettleMs=3000 + 对照拆二步）"
 else
   bad "MJ189-8 时间账/拆步漂移"
@@ -24774,7 +24807,7 @@ fi
 # init 且旧探针/分歧锚零残留。
 if grep -q 'display: true' "$MMVIEWS" \
    && grep -q 'display: true' "$EMODEL" \
-   && [ "$(grep -c '=display"' "$UITEST")" = 0 ] \
+   && [ "$(grep -c '=display"' "$UITESTALL")" = 0 ] \
    && grep -q 'MATH jsc init' MomentDiagCoverage.swift \
    && [ "$(grep -c 'MATH probe' MomentDiagCoverage.swift)" = 0 ] \
    && [ "$(grep -c 'inkdiverge' MomentDiagCoverage.swift)" = 0 ]; then
@@ -24809,10 +24842,10 @@ fi
 # BGF193-3 帧采样器与场景：采样器本体 + 校
 # 准自证（摘盖一 tick + pale 捕获判据）+
 # 目录登记恰一 + BGFLASH 普查锚。
-if grep -q 'final class BgFlashSampler' "$UITEST" \
-   && grep -q 'cover.removeFromSuperlayer()' "$UITEST" \
-   && grep -q 'sampler.paleTicks >= 1' "$UITEST" \
-   && [ "$(grep -c '\"bg_transition_flash\"' "$UITEST")" = 1 ] \
+if grep -q 'final class BgFlashSampler' "$UITESTALL" \
+   && grep -q 'cover.removeFromSuperlayer()' "$UITESTALL" \
+   && grep -q 'sampler.paleTicks >= 1' "$UITESTALL" \
+   && [ "$(grep -c '\"bg_transition_flash\"' "$UITESTALL")" = 1 ] \
    && grep -q '"BGFLASH"' MomentDiagCoverage.swift; then
   ok "BGF193-3 帧采样器 + 校准负对照 + 场景登记 + BGFLASH 锚"
 else
@@ -24823,26 +24856,26 @@ if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][7
 echo "[190] RA190 roundtrip 窗口锚法与格表裁定（fix_roundtrip_adjudicate_0992，0.9.92 装机判读步 2/4/7 三红裁定：步 2/4 = 计数窗口锚步起始 + settle 逐键墙钟保险丝的量法问题（真机事件全在、迟至步窗外约 20s 落定，步内采样点落在事件之前）；步 7 nt_code = 场景格 caret 与 wants 差一位的格表自相矛盾（产品按规格基线切分无误）。本组锁：动作锚原语与 runner 清锚、两路标锚点、doneOrder 读动作窗、斜杠路 branch 落定级 + 已转段三键合并落定、nt_code caret 对齐值。组号合流定号待组版（本线自编 [190]））"
 # RA190-1 动作锚原语：锚字段/标锚/动作窗
 # 三件在位 + runner 每步清锚恰一处。
-if has 'var actionStart: Date?' "$UITEST" \
-   && has 'func markAction()' "$UITEST" \
-   && has 'func actionEntries()' "$UITEST" \
-   && [ "$(grep -c 'ctx.actionStart = nil' "$UITEST")" = 1 ]; then
+if has 'var actionStart: Date?' "$UITESTALL" \
+   && has 'func markAction()' "$UITESTALL" \
+   && has 'func actionEntries()' "$UITESTALL" \
+   && [ "$(grep -c 'ctx.actionStart = nil' "$UITESTALL")" = 1 ]; then
   ok "RA190-1 动作锚原语（actionStart/markAction/actionEntries + runner 清锚）"
 else
   bad "RA190-1 动作锚原语漂移"
 fi
 # RA190-2 标锚点恰二：斜杠/Done 两路在
 # done 按下前各标一次，多标少标皆漂移。
-if [ "$(grep -c 'ctx.markAction()' "$UITEST")" = 2 ]; then
+if [ "$(grep -c 'ctx.markAction()' "$UITESTALL")" = 2 ]; then
   ok "RA190-2 标锚点恰二（slash/done 两路 done 前标锚）"
 else
-  bad "RA190-2 标锚点漂移（n=$(grep -c 'ctx.markAction()' "$UITEST")）"
+  bad "RA190-2 标锚点漂移（n=$(grep -c 'ctx.markAction()' "$UITESTALL")）"
 fi
 # RA190-3 doneOrder 读动作窗而非步窗：
 # 函数体跨度内 actionEntries 在位、
 # windowEntries 零出现。
-if awk '/static func doneOrder/,/static func gated/' "$UITEST" | grep -q 'ctx.actionEntries()' \
-   && ! awk '/static func doneOrder/,/static func gated/' "$UITEST" | grep -q 'ctx.windowEntries()'; then
+if awk '/static func doneOrder/,/static func gated/' "$UITESTALL" | grep -q 'ctx.actionEntries()' \
+   && ! awk '/static func doneOrder/,/static func gated/' "$UITESTALL" | grep -q 'ctx.windowEntries()'; then
   ok "RA190-3 doneOrder 计数窗锚动作时刻（actionEntries）"
 else
   bad "RA190-3 doneOrder 窗口锚漂移（回步窗即红）"
@@ -24850,17 +24883,17 @@ fi
 # RA190-4 settle 链形态：斜杠路 branch 落
 # 定断言在位 + 已转段三键合并落定（定义/
 # 调用各一 + 合并预算 poll 形）。
-if has 'slash_branch_state' "$UITEST" \
-   && has 'static func runSlashPlainChecks' "$UITEST" \
-   && [ "$(grep -c 'runSlashPlainChecks(' "$UITEST")" = 2 ] \
-   && has 'poll(timeoutMs: branchSettleMs' "$UITEST"; then
+if has 'slash_branch_state' "$UITESTALL" \
+   && has 'static func runSlashPlainChecks' "$UITESTALL" \
+   && [ "$(grep -c 'runSlashPlainChecks(' "$UITESTALL")" = 2 ] \
+   && has 'poll(timeoutMs: branchSettleMs' "$UITESTALL"; then
   ok "RA190-4 settle 链（branch 落定级 + 三键合并落定单预算）"
 else
   bad "RA190-4 settle 链漂移"
 fi
 # RA190-5 nt_code 格对齐：caret 与 wants
 # 同口径值 5（回退 4 即格表自相矛盾回潮）。
-if has 'text: "码 `$a$` 尾", caret: 5' "$UITEST"; then
+if has 'text: "码 `$a$` 尾", caret: 5' "$UITESTALL"; then
   ok "RA190-5 nt_code caret 对齐（5 = 内容 a 之后、与 wants 同口径）"
 else
   bad "RA190-5 nt_code caret 漂移（格表自相矛盾回潮）"
@@ -24959,7 +24992,7 @@ if printf '%s' "$BSCEN192" | grep -q 'exempt (count=0: ' \
 else
   bad "CA192-2 豁免口径漂移"
 fi
-COVER192="$(awk '/^enum UITestScenarioCoverBucket/,/^enum UITestScenarioTapMatrix/' "$UITEST")"
+COVER192="$(awk '/^enum UITestScenarioCoverBucket/,/^enum UITestScenarioTapMatrix/' "$UITESTALL")"
 # CA192-3 行集分开判读 + 揭示扫掠定义与两
 # 调用点（prime/return 各一）。
 if printf '%s' "$COVER192" | grep -q 'cover_row_present' \
@@ -24984,7 +25017,7 @@ echo "[194] 0.9.93 装机三格未决裁定锁（fix_adjudicate_0993_cells：格
 # 之前——密封晚于入编辑即与既有渲染相遇、
 # 前提不成立）。
 AJ194STORE="$(awk '/func evictAllForTex/,/^    }/' "$MSTORE")"
-AJ194SLASH="$(awk '/static func slashStep/,/static func reentryStep/' "$UITEST")"
+AJ194SLASH="$(awk '/static func slashStep/,/static func reentryStep/' "$UITESTALL")"
 AJ194EVICTPOS="$(printf '%s' "$AJ194SLASH" | grep -n 'evictAllForTex("x")' | head -1 | cut -d: -f1)"
 AJ194EDITPOS="$(printf '%s' "$AJ194SLASH" | grep -n 'beginMdEdit' | head -1 | cut -d: -f1)"
 if printf '%s' "$AJ194STORE" | grep -q 'entries = entries.filter' \
@@ -25000,7 +25033,7 @@ fi
 # coverProbe 显式 .cover——任一回落直读/
 # 缺省，收编与判读即失真）。
 if [ "$(grep -c 'laneCache(lane: .standard)' "$MDEC")" = 1 ] \
-   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITEST")" | grep -q 'lane: .cover'; then
+   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITESTALL")" | grep -q 'lane: .cover'; then
   ok "AJ194-2 格二收编/探针 lane 口径（收编读 standard 池、封面探针显式 .cover）"
 else
   bad "AJ194-2 格二 lane 口径漂移（adopt=$(grep -c 'laneCache(lane: .standard)' "$MDEC"))"
@@ -25020,7 +25053,7 @@ else
 fi
 # AJ194-4 G3 步在册 + 格内四断言（正格
 # 撤销判读 + 目标限定负对照 + 记行格）。
-AJ194UNDO="$(awk '/^enum UITestScenarioUndoRedo/,/^enum UITestScenarioImageSeated/' "$UITEST")"
+AJ194UNDO="$(awk '/^enum UITestScenarioUndoRedo/,/^enum UITestScenarioImageSeated/' "$UITESTALL")"
 if [ "$(printf '%s' "$AJ194UNDO" | grep -c 'revokeDeleteStep()')" = 2 ] \
    && printf '%s' "$AJ194UNDO" | grep -q 'g3_other_delete_keeps_request' \
    && printf '%s' "$AJ194UNDO" | grep -q 'g3_focus_cleared' \
@@ -25038,14 +25071,14 @@ echo "[195] 0.9.94 装机三格未决裁定锁（fix_adjudicate_0994_cells：格
 # 声明键在构建脚本 plist 恰一、校准断言
 # 名分立 + premise_unmet 标注在位、旧揉
 # 合名 sampler_calibration 退役零残留）。
-AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum UITestScenarioBgFlash/' "$UITEST")"
+AJ195SAMPLER="$(awk '/final class BgFlashSampler/,/enum UITestScenarioBgFlash/' "$UITESTALL")"
 if printf '%s' "$AJ195SAMPLER" | grep -q 'preferredFrameRateRange' \
    && printf '%s' "$AJ195SAMPLER" | grep -q 'CAFrameRateRange(minimum: 80' \
    && [ "$(grep -c 'CADisableMinimumFrameDurationOnPhone' "$SH")" = 1 ] \
-   && grep -q 'sampler_detects_gap' "$UITEST" \
-   && grep -q 'sampler_rate_premise' "$UITEST" \
-   && grep -q 'premise_unmet' "$UITEST" \
-   && ! grep -q 'sampler_calibration' "$UITEST"; then
+   && grep -q 'sampler_detects_gap' "$UITESTALL" \
+   && grep -q 'sampler_rate_premise' "$UITESTALL" \
+   && grep -q 'premise_unmet' "$UITESTALL" \
+   && ! grep -q 'sampler_calibration' "$UITESTALL"; then
   ok "AJ195-1 格一帧率配置（采样器申请 120Hz + plist 高刷声明 + 校准检出/前提分判）"
 else
   bad "AJ195-1 格一帧率配置漂移（range=$(printf '%s' "$AJ195SAMPLER" | grep -c 'preferredFrameRateRange') key=$(grep -c 'CADisableMinimumFrameDurationOnPhone' "$SH"))"
@@ -25058,12 +25091,12 @@ AJ195POOL="$(awk '/static func probePoolImage/,/^    }/' "$MDEC")"
 if [ "$(grep -c 'static func probePoolImage(' "$MDEC")" = 1 ] \
    && printf '%s' "$AJ195POOL" | grep -q 'laneCache(lane: lane)' \
    && ! printf '%s' "$AJ195POOL" | grep -q 'pinImages' \
-   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITEST")" | grep -q 'probePoolImage(' \
-   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITEST")" | grep -q 'lane: .cover' \
-   && [ "$(grep -c 'coverPinEngaged' "$UITEST")" -ge 2 ]; then
+   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITESTALL")" | grep -q 'probePoolImage(' \
+   && printf '%s' "$(awk '/static func coverProbe/,/^    }/' "$UITESTALL")" | grep -q 'lane: .cover' \
+   && [ "$(grep -c 'coverPinEngaged' "$UITESTALL")" -ge 2 ]; then
   ok "AJ195-2 格二池直读（probePoolImage 无 pin 咨询 + coverProbe 池读 + pin 并存另报）"
 else
-  bad "AJ195-2 格二池直读漂移（pool=$(grep -c 'static func probePoolImage(' "$MDEC") pinRefs=$(grep -c 'coverPinEngaged' "$UITEST"))"
+  bad "AJ195-2 格二池直读漂移（pool=$(grep -c 'static func probePoolImage(' "$MDEC") pinRefs=$(grep -c 'coverPinEngaged' "$UITESTALL"))"
 fi
 # AJ195-3 格三步 7 归因与期望（基线锚三
 # 段 + 状态派生 miss + 复用不变量；旧绝
@@ -25087,17 +25120,17 @@ echo "[196] 0.9.95 装机两格未决裁定锁（fix_adjudicate_0995_cells：格
 # AJ196-1 格一 via 改判（分支键 = Diag
 # load 账：pin end 收口锚 + 锚后 IMG
 # present 定回程 load；旧记账退役零残留）。
-AJ196RET="$(awk '/static func returnStep/,/enum UITestScenarioTapMatrix/' "$UITEST")"
+AJ196RET="$(awk '/static func returnStep/,/enum UITestScenarioTapMatrix/' "$UITESTALL")"
 if printf '%s' "$AJ196RET" | grep -q 'sessionEndAnchor' \
    && printf '%s' "$AJ196RET" | grep -q 'IMG pin end' \
    && printf '%s' "$AJ196RET" | grep -q 'returnLoadVia' \
    && printf '%s' "$AJ196RET" | grep -q 'IMG present fid=' \
    && printf '%s' "$AJ196RET" | grep -q 'via=cover (return load)' \
    && printf '%s' "$AJ196RET" | grep -q 'no return load (image ' \
-   && [ "$(grep -c 'coverFaceGone' "$UITEST")" = 0 ]; then
+   && [ "$(grep -c 'coverFaceGone' "$UITESTALL")" = 0 ]; then
   ok "AJ196-1 格一 via 改判（pin end 锚 + 锚后首个 IMG present 定回程 load、coverFaceGone 零残留）"
 else
-  bad "AJ196-1 格一 via 改判漂移（anchor=$(printf '%s' "$AJ196RET" | grep -c 'sessionEndAnchor') gone=$(grep -c 'coverFaceGone' "$UITEST"))"
+  bad "AJ196-1 格一 via 改判漂移（anchor=$(printf '%s' "$AJ196RET" | grep -c 'sessionEndAnchor') gone=$(grep -c 'coverFaceGone' "$UITESTALL"))"
 fi
 # AJ196-2 格二步 9 判据改判（落定 = 转场
 # 行 + 在席；旧 CREATE settle 等待退役、
@@ -25175,10 +25208,10 @@ if [ "$(grep -c 'RenderedLangProbe.record' "$TSIZE")" -ge 8 ] \
    && grep -q '"fontLegibility"' "$TSIZE" \
    && grep -q '"firstRowRendered"' "$SETVIEWS" \
    && grep -q '"firstGroupTitleRendered"' "$HOMEF" \
-   && [ "$(grep -c 'languageLiveRefreshStep' "$UITEST")" -ge 2 ]; then
+   && [ "$(grep -c 'languageLiveRefreshStep' "$UITESTALL")" -ge 2 ]; then
   ok "IL197-2 渲染探针/面/场景步在位（textsize 七槽 + gestures/home 回读 + FontHub 三读 + 两跳步）"
 else
-  bad "IL197-2 探针或场景步缺失（probe=$(grep -c 'RenderedLangProbe.record' "$TSIZE") step=$(grep -c 'languageLiveRefreshStep' "$UITEST"))"
+  bad "IL197-2 探针或场景步缺失（probe=$(grep -c 'RenderedLangProbe.record' "$TSIZE") step=$(grep -c 'languageLiveRefreshStep' "$UITESTALL"))"
 fi
 # IL197-3 字体构造单点守恒（工厂外 UIFont
 # 直造仅 capsuleHeight 量测基准白名单 2 处；
@@ -25536,7 +25569,7 @@ SP203RUNALL=../../../../tests/run_all_tests.sh
 # .seedBank 夹具 + 场景枚举本体。
 if grep -q 'name: "seed_placeholder_roundtrip"' "$UITEST" \
    && grep -q 'case seedBank' "$UITEST" \
-   && grep -q 'enum UITestScenarioSeedPlaceholder' "$UITEST"; then
+   && grep -q 'enum UITestScenarioSeedPlaceholder' "$UITESTMED"; then
   ok "SP203-1 原生场景 seed_placeholder_roundtrip 注册 + seedBank 夹具 + 场景枚举在位"
 else
   bad "SP203-1 原生种子场景缺件（reg=$(grep -c 'seed_placeholder_roundtrip' "$UITEST") fixture=$(grep -c 'case seedBank' "$UITEST"))"
@@ -25574,7 +25607,7 @@ fi
 # SP203-5 覆盖矩阵完整性：六串逐串归属
 # 对账（场景含六串键名 = 四正串断言 + 两串
 # 负覆盖名单；探针含四串；cargo 两测在位）。
-if python3 - "$UITEST" "$SP203PROBE" "$WEBOPS" <<'PYEOF'
+if python3 - "$UITESTALL" "$SP203PROBE" "$WEBOPS" <<'PYEOF'
 import sys
 uitest = open(sys.argv[1], encoding="utf-8").read()
 probe = open(sys.argv[2], encoding="utf-8").read()
@@ -25614,9 +25647,12 @@ fi
 # SP203-7 夹具容量锁：seedBank 段数 ≥ 轮数
 # ×7 且 ≥35——五轮满消耗不触 roundStep 的
 # seedBank exhausted 守卫。
-if python3 - "$UITEST" <<'PYEOF'
+if python3 - "$UITEST" "$UITESTMED" <<'PYEOF'
 import re, sys
-uitest = open(sys.argv[1], encoding="utf-8").read()
+# 拆分沿革：roundStep 轮次在 Media 件、seedBank
+# 容量字面在原文件，双文件合读（口径不变）。
+uitest = open(sys.argv[1], encoding="utf-8").read() \
+    + open(sys.argv[2], encoding="utf-8").read()
 rounds = re.findall(r'roundStep\("([a-zA-Z-]+)"\)', uitest)
 want = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
 problems = []
@@ -26291,7 +26327,7 @@ echo "[207] 媒体调度四维保障锁（feat_media_scheduling_4dim，用户 20
 # 即时广播、各呈现面只消费带世代的真值；负对照见报告
 # §五：摘导入失效/摘 image 落存守卫/摘 loader 订阅/
 # 失效漏一桶任一 → 对应锁恰红）：
-MD207OUT=$(python3 - "$MDEC" "$LIBRARY" "$IMGCORE" "$DCOV" "$UITEST" . <<'PYEOF'
+MD207OUT=$(python3 - "$MDEC" "$LIBRARY" "$IMGCORE" "$DCOV" "$UITESTALL" . <<'PYEOF'
 import sys, glob, os
 md = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -26623,7 +26659,7 @@ echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机�
 # 图观察/摘签名封面分量/任一内部点退回 softRemove/
 # 任一收起判据退回裸形态/静默入口掺 arm → 对应
 # 锁恰红）：
-CV210OUT=$(python3 - "$HOMEF" "$LIBRARY" "$LAUNCH" "$UITEST" "$BSCEN" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
+CV210OUT=$(python3 - "$HOMEF" "$LIBRARY" "$LAUNCH" "$UITESTALL" "$BSCEN" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
 import sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -26859,8 +26895,12 @@ def anchor_hit(lits, a):
 scenario_ids = set()
 bs = texts.get("MomentBridgeScenarios.swift", "")
 scenario_ids |= set(re.findall(r'id:\s*"([^"]+)"', bs))
-bt = texts.get("MomentBridgeUITest.swift", "")
-scenario_ids |= set(re.findall(r'name:\s*"([a-z0-9_]+)"', bt))
+# 上帝文件第二轮拆分沿革：UITest 场景 name 现分
+# 散 UITest 族 10 件，改全族汇总（口径不变）。
+for fname, ftext in texts.items():
+    if fname.startswith("MomentBridgeUITest"):
+        scenario_ids |= set(
+            re.findall(r'name:\s*"([a-z0-9_]+)"', ftext))
 # 桥工具分发表
 tool_names = set(re.findall(
     r'case\s+"([a-z_]+)"',
@@ -26938,7 +26978,7 @@ echo "[212] 封面收敛链取证与诊断覆盖锁（fix_cover_register_forensi
 # FR212 机制锁（负对照见报告：摘任一记行字面/
 # 摘任一覆盖登记/场景退回中断形态/摘运行时登记
 # 断言 → 对应锁恰红）：
-FR212OUT=$(python3 - "$HOMEF" "$LIBRARY" "$UITEST" "$DCOV" <<'PYEOF'
+FR212OUT=$(python3 - "$HOMEF" "$LIBRARY" "$UITESTALL" "$DCOV" <<'PYEOF'
 import re, sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -27015,7 +27055,7 @@ fi
 
 echo "[213] 背景冷首入闪空根治锁（fix_bg_first_entry_flash，用户 2026-12-02 实报：首次进入有自定义图片背景的备忘闪默认背景色约 10–20ms、第二次进正常）：定因 = 编辑器首帧构建本在转场窗外（宿主 loadViewIfNeeded 前置），唯背景派生不在此纪律内——冷首入 apply 探 bgCache 未命中转异步（图面 alpha=0 只剩底色、多为默认根色），push 不等派生、转场首帧即空态，窗口 = 派生全程（附件读/解码/模糊分段由 BGTIME 账实测）；热重入缓存直达故无闪。根治 = 背景就绪门：pushEditor/replaceTopEditor 两呈现路在建承载前经 prepareBackground 备妥派生（与背景层共用 BgVisualLoader.loadAndSettle 收口、落定后 apply 必 via=cache 同步直达），决策全记 BGPREP（cache/async/failed/timeout 回落、超时常量 1500ms）。本组锁：(1) 门在两路在位 + 门内构造（缓存探针/loadAndSettle/超时回落字面）；(2) 计时与收口机制（loader 分段 BGTIME + fireSettle、层 BGTIME settle + applyStartAt）；(3) 诊断覆盖登记（BGTIME 入 media anchors、BGPREP 入 background anchors + decision BGPREP timeout + mcp scenario token）；(4) 冷首入场景形态（invalidate 造冷 + 冷热两轮 + BGPREP 两路断言）。负对照（本线实测，见报告）：摘任一呈现路的门调用/摘 BGTIME 字面/摘覆盖登记 → 对应锁恰红"
 # BFE213 机制锁：
-BFE213OUT=$(python3 - "$TRANS" "$MDEC" "$DCOV" "$UITEST" <<'PYEOF'
+BFE213OUT=$(python3 - "$TRANS" "$MDEC" "$DCOV" "$UITESTALL" <<'PYEOF'
 import sys
 trans = open(sys.argv[1]).read()
 mdec = open(sys.argv[2]).read()
@@ -27287,7 +27327,7 @@ fi
 echo "[216] 上帝文件第二轮拆分体量锁（refactor_godfile_round2，用户 2026-12-02 立项：第一轮拆分只覆盖主程序四批、桥场景/自检两文件在计划外长成 9112/14566 行且无体量守门、同批编辑器模型/视图/库/首页仍 4100–5100 行。判据：单文件上限 2500 行——第一轮拆分后不在本轮盘内、已被接受的最大内聚单元（MomentBridgeTools 2432 行）恰在其下，上限不罪既有粒度；同时约为最重犯（14566）的六分之一、把中段犯（4100–5100）一分为二有余。现存超限 7 件以豁免清单入锁：豁免上限 = 立锁时行数、只减不增（增长即红），拆至 ≤2500 必须销豁免（残留豁免即红 stale），豁免文件改名/消失即红（防逃锁）；非豁免文件超限即红。拆分进度与逐件销账见 docs/reports/refactor_godfile_round2_20261202.md。组号 [216]）"
 # SZ216-1 体量锁：遍历本目录全部 *.swift 逐件判。
 SZ216_LIMIT=2500
-SZ216_EXEMPT="MomentBridgeUITest.swift:14566 MomentBridgeScenarios.swift:9112 MomentEditorModel.swift:5120 MomentEditorView.swift:4493 MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
+SZ216_EXEMPT="MomentBridgeScenarios.swift:9112 MomentEditorModel.swift:5120 MomentEditorView.swift:4493 MomentLibrary.swift:4365 MomentHome.swift:4140 MomentMediaDecode.swift:2842"
 sz216_bad=""
 for sz216_f in ./*.swift; do
   sz216_base=${sz216_f#./}
@@ -27315,7 +27355,9 @@ for sz216_e in $SZ216_EXEMPT; do
   fi
 done
 if [ -z "$sz216_bad" ]; then
-  ok "SZ216-1 单文件上限 2500 行 + 豁免 7 件只减不增（UITest 14566/Scenarios 9112/EditorModel 5120/EditorView 4493/Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
+  ok "SZ216-1 单文件上限 2500 行 + 豁免 6 件只减不增（Scenarios 9112/EditorModel 5120/EditorView 4493/Library 4365/Home 4140/MediaDecode 2842）+ 达标销豁免 + 豁免实存"
+# 销账沿革：2026-12-02 UITest 拆分达标（余部
+# 1971 ≤2500），MomentBridgeUITest.swift 豁免移除。
 else
   bad "SZ216 体量锁漂移：$sz216_bad"
 fi
