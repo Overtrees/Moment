@@ -9571,7 +9571,9 @@ fi
 # U4b-4 矩阵对应：EDT-14 行已回写 undo_redo_
 # roundtrip 已覆盖（矩阵维护纪律：场景增删先
 # 改矩阵）。
-MATRIX=../../../../docs/reports/plan_selftest_coverage.md
+# 沿革：矩阵 2026-12-02 随文档归档批移入 docs/archive/selftest/，
+# 本脚本四处功能引用同批回指（0.9.103 组版收口：U4b-4/IMG55-6/TP70-5/GA77-2 四红同根）。
+MATRIX=../../../../docs/archive/selftest/plan_selftest_coverage.md
 if grep 'EDT-14' "$MATRIX" | grep -q 'undo_redo_roundtrip' \
    && grep 'EDT-14' "$MATRIX" | grep -q '已覆盖'; then
   ok "U4b-4 矩阵 EDT-14 行与场景对应（已覆盖回写）"
@@ -11244,8 +11246,8 @@ if has 'image_block_seated_load' "$UITEST" \
    && has 'UITestScenarioImageSeated' "$UITEST" \
    && has 'UITestScenarioGalleryFollow' "$UITEST" \
    && [ "$(grep -c 'mediaFids' "$UITEST")" -ge 3 ] \
-   && has 'EDT-60' ../../../../docs/reports/plan_selftest_coverage.md \
-   && has 'EDT-61' ../../../../docs/reports/plan_selftest_coverage.md; then
+   && has 'EDT-60' ../../../../docs/archive/selftest/plan_selftest_coverage.md \
+   && has 'EDT-61' ../../../../docs/archive/selftest/plan_selftest_coverage.md; then
   ok "IMG55-6 场景与矩阵（两景/两体/夹具接线 + EDT-60/61 登记）"
 else
   bad "IMG55-6 场景与矩阵漂移（景名/场景体/夹具/矩阵登记任一缺失）"
@@ -13881,7 +13883,7 @@ fi
 if [ "$(grep -c 'applyGalleryAdd(blockId: bid' "$EVIEW")" = 1 ] \
    && has 'gallery_add_append' "$UITEST" \
    && has 'UITestScenarioGalleryAddAppend' "$UITEST" \
-   && has 'EDT-63' ../../../../docs/reports/plan_selftest_coverage.md; then
+   && has 'EDT-63' ../../../../docs/archive/selftest/plan_selftest_coverage.md; then
   ok "GA77-2 add 消费单点 + gallery_add_append 景 + EDT-63 登记"
 else
   bad "GA77-2 add 消费/场景/矩阵登记漂移"
