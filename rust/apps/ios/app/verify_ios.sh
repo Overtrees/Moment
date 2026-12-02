@@ -5698,6 +5698,7 @@ want = {
     "math_render_roundtrip",
     "math_capture_probe",
     "bg_transition_flash",
+    "bg_first_entry_flash",
 }
 bad = []
 if set(pairs) != want:
@@ -26937,8 +26938,88 @@ else
   bad "FR212 封面收敛链取证与诊断覆盖锁漂移（见上 FR212 行）"
 fi
 
+echo "[213] 背景冷首入闪空根治锁（fix_bg_first_entry_flash，用户 2026-12-02 实报：首次进入有自定义图片背景的备忘闪默认背景色约 10–20ms、第二次进正常）：定因 = 编辑器首帧构建本在转场窗外（宿主 loadViewIfNeeded 前置），唯背景派生不在此纪律内——冷首入 apply 探 bgCache 未命中转异步（图面 alpha=0 只剩底色、多为默认根色），push 不等派生、转场首帧即空态，窗口 = 派生全程（附件读/解码/模糊分段由 BGTIME 账实测）；热重入缓存直达故无闪。根治 = 背景就绪门：pushEditor/replaceTopEditor 两呈现路在建承载前经 prepareBackground 备妥派生（与背景层共用 BgVisualLoader.loadAndSettle 收口、落定后 apply 必 via=cache 同步直达），决策全记 BGPREP（cache/async/failed/timeout 回落、超时常量 1500ms）。本组锁：(1) 门在两路在位 + 门内构造（缓存探针/loadAndSettle/超时回落字面）；(2) 计时与收口机制（loader 分段 BGTIME + fireSettle、层 BGTIME settle + applyStartAt）；(3) 诊断覆盖登记（BGTIME 入 media anchors、BGPREP 入 background anchors + decision BGPREP timeout + mcp scenario token）；(4) 冷首入场景形态（invalidate 造冷 + 冷热两轮 + BGPREP 两路断言）。负对照（本线实测，见报告）：摘任一呈现路的门调用/摘 BGTIME 字面/摘覆盖登记 → 对应锁恰红"
+# BFE213 机制锁：
+BFE213OUT=$(python3 - "$TRANS" "$MDEC" "$DCOV" "$UITEST" <<'PYEOF'
+import sys
+trans = open(sys.argv[1]).read()
+mdec = open(sys.argv[2]).read()
+dcov = open(sys.argv[3]).read()
+uitest = open(sys.argv[4]).read()
+iv = open("MomentImageViews.swift",
+          encoding="utf-8").read()
+bad = []
+def chk(name, cond, detail=""):
+    print(("BFE213 OK " if cond else "BFE213 FAIL ")
+          + name + (" " + detail if detail else ""))
+    if not cond:
+        bad.append(name)
+def seg(text, start, end=None, span=None):
+    i = text.find(start)
+    if i < 0:
+        return ""
+    if end is not None:
+        j = text.find(end, i)
+        return text[i:j] if j > i else ""
+    return text[i:i + (span or 3000)]
+push = seg(trans, "func pushEditor",
+           end="private func proceedPush")
+chk("gate_in_push",
+    "prepareBackground(editor)" in push)
+repl = seg(trans, "func replaceTopEditor",
+           end="private func proceedReplace")
+chk("gate_in_replace",
+    "prepareBackground(editor)" in repl)
+gate = seg(trans, "private func prepareBackground",
+           span=4200)
+chk("gate_shape",
+    "cachedBgVisual" in gate
+    and "loadAndSettle" in gate
+    and "via=cache" in gate
+    and '"async" : "failed"' in gate
+    and "BGPREP timeout" in gate)
+chk("gate_timeout_const",
+    "bgPrepTimeoutMs = 1500" in trans)
+chk("loader_settle_api",
+    "func loadAndSettle" in mdec
+    and "fireSettle" in mdec
+    and "settleWaiters" in mdec)
+chk("loader_bgtime",
+    "BGTIME \\(key.diagTag)" in mdec
+    and "plain=" in mdec
+    and "derive=" in mdec and "total=" in mdec)
+chk("layer_settle_timing",
+    "BGTIME settle" in iv
+    and "applyStartAt" in iv)
+chk("coverage_registered",
+    '"BGTIME"' in dcov and '"BGPREP"' in dcov
+    and '"BGPREP timeout"' in dcov
+    and "scenario:bg_first_entry_flash" in dcov)
+scen = seg(uitest,
+           "enum UITestScenarioBgFirstEntry",
+           span=14000)
+chk("scenario_shape",
+    "MediaDecode.invalidate" in scen
+    and "loadAndSettle" in scen
+    and "bfe_push_pale_zero" in scen
+    and "bfe_gate_async" in scen
+    and "bfe_gate_cache" in scen
+    and "bfe_bgtime_window" in scen)
+print("BFE213 BAD " + ",".join(bad) if bad
+      else "BFE213 ALL OK")
+sys.exit(1 if bad else 0)
+PYEOF
+)
+BFE213CODE=$?
+printf '%s\n' "$BFE213OUT"
+if [ "$BFE213CODE" = 0 ]; then
+  ok "BFE213 背景就绪门 + 分段计时 + 覆盖登记 + 冷首入场景全过"
+else
+  bad "BFE213 背景冷首入闪空根治锁漂移（见上 BFE213 行）"
+fi
+
 echo
 
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213])"; else echo "FAIL"; exit 1; fi

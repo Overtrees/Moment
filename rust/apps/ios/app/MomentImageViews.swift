@@ -967,6 +967,12 @@ final class MemoBackgroundLayerView: UIView {
     /// 在飞重建的触发源（落定 BGAPPLY 行沿触发
     /// 源记账：变更那一刻链走没走通以此判）。
     private var pendingTrig = "initial"
+    /// 异步路起点（fix_bg_first_entry_flash）：
+    /// apply 进异步派生时置位、落定记 BGTIME
+    /// settle 行后清零——「apply → 图面落定」
+    /// 的间隔即旧形态转场首帧空态的时长，逐
+    /// 次实测入账（缓存路不经此点、恒零窗口）。
+    private var applyStartAt: CFAbsoluteTime = 0
     /// 落定钩子（宿主接带区自量测调度）：图落
     /// 定 / 回落色面 / 外观变更后各触发一次。
     var onSettled: (() -> Void)?
@@ -1201,6 +1207,7 @@ final class MemoBackgroundLayerView: UIView {
         // 本体 BgVisualLoader/MediaDecode 零改
         // 动——原图汇合/模糊/采样/缓存全沿既有
         // 单点），落定以代次守卫防旧 fid 回覆。
+        applyStartAt = CFAbsoluteTimeGetCurrent()
         visual = nil
         imageView.image = nil
         imageView.alpha = 0
@@ -1232,6 +1239,15 @@ final class MemoBackgroundLayerView: UIView {
                 + " fid=\(fid) color="
                 + (self.appliedColor ?? "-")
                 + " via=async")
+            if self.applyStartAt > 0 {
+                let settleMs = Int(
+                    (CFAbsoluteTimeGetCurrent()
+                        - self.applyStartAt) * 1000)
+                DiagLog.shared.log(.info,
+                    "BGTIME settle fid=\(fid) "
+                    + "ms=\(settleMs)")
+                self.applyStartAt = 0
+            }
         }
         veilView.alpha = 0
         extendTopView.alpha = 0

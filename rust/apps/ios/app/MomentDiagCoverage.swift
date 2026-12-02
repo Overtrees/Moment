@@ -184,15 +184,19 @@ enum DiagCoverage {
             probes: [],
             anchors: ["BGHOST", "BGBAND", "BGSEAM",
                       "TRANSITION id=",
-                      "BRIDGE seat register"],
+                      "BRIDGE seat register",
+                      "BGPREP"],
             readout: ["editor.background#appliedFid",
                       "editor.background#targetFid",
                       "editor.background#hasVisual"],
             failNote: "", exempt: "", cover: "",
             decision: ["BRIDGE nav open rejected",
-                       "BRIDGE nav close rejected"],
-            mcp: "diag:BGAPPLY;"
+                       "BRIDGE nav close rejected",
+                       "BGPREP timeout"],
+            decisionNote: "背景就绪门（fix_bg_first_entry_flash）：图背景篇呈现前备妥派生的等待/回落决策逐次记 BGPREP（cache 零等待/async 实等/failed 照常呈现/timeout 确定性回落），冷首入窗口的分段时长由 media 模块 BGTIME 账判读；桥检测 = scenario:bg_first_entry_flash + diag:BGPREP",
+            mcp: "diag:BGAPPLY; diag:BGPREP;"
                 + " scenario:bg_apply_instant;"
+                + " scenario:bg_first_entry_flash;"
                 + " surface:editor.background"),
         DiagCoverageEntry(
             module: "md",
@@ -235,7 +239,8 @@ enum DiagCoverage {
                       "IMG thumb reconcile",
                       "IMG invalidate",
                       "BGAPPLY stale drop",
-                      "BGAPPLY", "BGFILL", "SVG"],
+                      "BGAPPLY", "BGFILL", "BGTIME",
+                      "SVG"],
             readout: ["image.item#hasImage",
                       "image.item#failed",
                       "image.item#viaCache",

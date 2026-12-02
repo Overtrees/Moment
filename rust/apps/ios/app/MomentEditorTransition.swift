@@ -605,6 +605,94 @@ final class EditorTransitionHost {
         }
     }
 
+    /// 背景就绪门超时（fix_bg_first_entry_
+    /// flash）：冷派生实测量级（附件读 + 解码
+    /// + 模糊，BGTIME 账）恒远低于此值；超时
+    /// 只作派生异常悬挂的确定性回落（照常呈
+    /// 现、图未就绪窗口与旧失败语义同），
+    /// BGPREP timeout 行记账、不静默。
+    private static let bgPrepTimeoutMs = 1500
+    /// 就绪门在飞加载器（落定/超时即释）。
+    private var bgPrepLoader: BgVisualLoader?
+
+    /// 背景就绪门（fix_bg_first_entry_flash
+    /// 根治点）：图背景篇在呈现发起前先把视觉
+    /// 派生备妥。定因：编辑器首帧构建本在转
+    /// 场窗外完成（本宿主 loadViewIfNeeded
+    /// 前置），唯背景派生不在此纪律内——冷
+    /// 首入时背景层 apply 探 bgCache 未命中
+    /// 即转异步（图面 alpha=0、只剩底色），
+    /// 而 push 不等派生、转场首帧就是空态
+    /// （图背景篇底色多为默认根色，用户实报
+    /// 闪默认背景色 10–20ms；第二次进缓存直
+    /// 达、首帧完整，故无闪）。本门把派生前
+    /// 移到呈现之前：与背景层共用 BgVisual-
+    /// Loader/MediaDecode 派生单点备妥缓存，
+    /// 落定后 apply 必走 via=cache 同步直达、
+    /// 首帧即完整背景——与「延展未就位前整
+    /// 幅不呈现」「落焦认领挡在转场后」同哲
+    /// 学。等待发生在首页仍完整显示期间：同
+    /// 一段耗时由「转场中闪空」换成「呈现同
+    /// 等延后」，不新增总时长。决策全记
+    /// BGPREP（cache 零等待 / async 实等 ms /
+    /// failed / timeout 回落）。无图篇（纯色/
+    /// 默认背景）apply 恒同步、无门直行、行
+    /// 为逐值不变。
+    private func prepareBackground(
+        _ editor: EditorModel,
+        proceed: @escaping () -> Void) {
+        guard let fid = editor.bgImageFileId else {
+            proceed()
+            return
+        }
+        let key = ImageSourceKey(fileId: fid,
+                                 urlString: nil)
+        if MediaDecode.cachedBgVisual(for: key)
+            != nil {
+            DiagLog.shared.log(.info,
+                "BGPREP fid=\(fid) ms=0 via=cache")
+            proceed()
+            return
+        }
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let loader = BgVisualLoader()
+        bgPrepLoader = loader
+        var done = false
+        let finish: (String) -> Void =
+            { [weak self] via in
+            guard !done else { return }
+            done = true
+            if let self, self.bgPrepLoader === loader {
+                self.bgPrepLoader = nil
+            }
+            let waitedMs = Int(
+                (CFAbsoluteTimeGetCurrent() - t0)
+                * 1000)
+            DiagLog.shared.log(.info,
+                "BGPREP fid=\(fid) ms=\(waitedMs)"
+                + " via=" + via)
+            proceed()
+        }
+        loader.loadAndSettle(
+            fileId: fid, library: editor.library) { v in
+            finish(v != nil ? "async" : "failed")
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + .milliseconds(
+                Self.bgPrepTimeoutMs)) {
+            [weak self] in
+            guard !done else { return }
+            done = true
+            if let self, self.bgPrepLoader === loader {
+                self.bgPrepLoader = nil
+            }
+            DiagLog.shared.log(.info,
+                "BGPREP timeout fid=\(fid) ms="
+                + "\(Self.bgPrepTimeoutMs)")
+            proceed()
+        }
+    }
+
     /// 转场在飞发布（fix_create_transition_
     /// flicker）：push 在飞期间为 true、落定
     /// （completion/取消/无协调器直落/会话收
@@ -673,6 +761,25 @@ final class EditorTransitionHost {
         // 普通打开在 noteCreateDest 内 guard 自行跳过。
         editor.noteCreateDest()
         let session = Session(editor: editor, kind: kind, t0: t0)
+        // 背景就绪门（fix_bg_first_entry_flash）：图背景
+        // 篇先行备妥派生再建承载——无图/缓存命中同回合
+        // 直达（呈现时序逐值不变），冷首入等派生落定后
+        // 回到主线程续行；编排本体在 proceedPush、逐字
+        // 沿旧。
+        prepareBackground(editor) { [weak self] in
+            self?.proceedPush(session: session, nav: nav,
+                              onOpenMemo: onOpenMemo)
+        }
+    }
+
+    /// push 编排本体（背景就绪门后行）：建承载 → 在席
+    /// 登记 → 首帧前置 → push → 落定收口，与旧
+    /// pushEditor 后段逐字等价（fix_bg_first_entry_
+    /// flash 只前移发起点、编排零改）。
+    private func proceedPush(
+        session: Session, nav: UINavigationController,
+        onOpenMemo: @escaping (MemoItem) -> Void) {
+        let editor = session.editor
         let hc = makeEditorController(editor,
                                       onOpenMemo: onOpenMemo)
         session.hostVC = hc
@@ -737,6 +844,25 @@ final class EditorTransitionHost {
         let t0 = CFAbsoluteTimeGetCurrent()
         let session = Session(editor: editor, kind: "link",
                               t0: t0)
+        // 背景就绪门（fix_bg_first_entry_flash）：与
+        // pushEditor 同门——关联打开无转场动画、冷派
+        // 生窗口会整幅直呈，更须先行备妥；无图/缓存
+        // 命中同回合直达。
+        prepareBackground(editor) { [weak self] in
+            self?.proceedReplace(session: session,
+                                 old: old, nav: nav,
+                                 onOpenMemo: onOpenMemo)
+        }
+    }
+
+    /// 关联替换编排本体（背景就绪门后行）：与旧
+    /// replaceTopEditor 后段逐字等价（fix_bg_first_
+    /// entry_flash 只前移发起点、编排零改）。
+    private func proceedReplace(
+        session: Session, old: Session,
+        nav: UINavigationController,
+        onOpenMemo: @escaping (MemoItem) -> Void) {
+        let editor = session.editor
         let hc = makeEditorController(editor,
                                       onOpenMemo: onOpenMemo)
         session.hostVC = hc

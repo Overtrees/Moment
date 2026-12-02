@@ -1283,6 +1283,27 @@ final class UITestDriver {
                     + "格。"),
                 steps: UITestScenarioBgFlash.steps),
             UITestScenarioDef(
+                name: "bg_first_entry_flash",
+                fixture: .blocks,
+                grades: grades(
+                    "fix_bg_first_entry_flash："
+                    + "图背景篇冷首入帧级判读——"
+                    + "派生缓存经 invalidate 全层"
+                    + "摘除造冷态（跨会话冷启等"
+                    + "价），大幅深色夹具图冷轮/"
+                    + "热轮开/关转场逐 tick 采样"
+                    + "背景层，苍白恒零为门；量级"
+                    + "面 = BGTIME 分段账（冷派生"
+                    + "窗口 total>0 实测在位）+ "
+                    + "BGPREP 两路（async/cache）"
+                    + "证就绪门真被走到；量法负"
+                    + "对照 = 校准步合成一 tick "
+                    + "缺口必被抓。渲染服务器合"
+                    + "成帧本身不在证据面，可见"
+                    + "帧终判归真机装机格。"),
+                steps: UITestScenarioBgFirstEntry
+                    .steps),
+            UITestScenarioDef(
                 name: "image_area_tap_matrix",
                 fixture: .tapMatrix,
                 grades: grades(
@@ -13476,6 +13497,250 @@ enum UITestScenarioBgFlash {
             },
             // 步 6：fill 形态开/关三轮帧判读。
             roundsStep(mode: "fill", rounds: 3),
+        ]
+    }
+}
+
+// ── bg_first_entry_flash（fix_bg_first_entry_
+// flash）──
+// 图背景篇冷首入的帧级判读：bg_transition_
+// flash 只测热重入（先置景落定暖缓存再跑轮
+// 次），冷首入是其盲区——本景以 MediaDecode.
+// invalidate 全层摘除（解码双池/驻留/背景派
+// 生/延展带/派生盘）造跨会话冷启的等价冷
+// 态，大幅深色夹具图（fill 形态）冷轮 + 热
+// 轮开/关采样。判读三面：苍白 tick 恒零（背
+// 景就绪门把冷派生前移到转场之前、首帧即完
+// 整背景）；BGTIME 分段账量化冷派生窗口
+// （total>0 = 窗口真实存在且已被门吸收，旧
+// 形态下该窗口即转场首帧的默认色空态时
+// 长）；BGPREP async/cache 两路各在位（门
+// 真被走到、非采样落空）。
+
+enum UITestScenarioBgFirstEntry {
+
+    static let coldFid = "att-uitest-bfe-cold"
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    /// BGTIME 分段行解析：窗口内最后一条本 fid
+    /// 的 loader 分段行（plain=/derive=/total=
+    /// 形态）的 total ms；无行回 -1。
+    static func lastBgTimeTotal(
+        _ ctx: UITestRunContext) -> Int {
+        var total = -1
+        for e in ctx.windowEntries() {
+            guard e.text.contains(
+                "BGTIME fid=\(coldFid) plain=")
+            else { continue }
+            if let r = e.text.range(of: "total=") {
+                let num = e.text[r.upperBound...]
+                    .prefix { $0.isNumber }
+                if let v = Int(num) { total = v }
+            }
+        }
+        return total
+    }
+
+    /// BGPREP 路径计数（就绪门决策账）。
+    static func bgPrepCount(
+        _ ctx: UITestRunContext,
+        _ via: String) -> Int {
+        ctx.windowEntries().filter {
+            $0.text.contains(
+                "BGPREP fid=\(coldFid)")
+                && $0.text.contains("via=" + via)
+        }.count
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            // 步 1：大幅深色图附件落库（1600×
+            // 3600 → 等比渲染高 ≈ 884 ≥ 帧高 =
+            // fill 形态；大幅面保冷派生（解码 +
+            // 模糊）量级远超一 tick）。
+            UITestStep(
+                kind: "invoke",
+                label: "setup cold bg attachment") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                let png = UITestFixtureTemplate
+                    .solidPNG(10, 16, 40,
+                              width: 1600,
+                              height: 3600)
+                var ok = false
+                if let png {
+                    ok = ctx.library.putAttachment(
+                        coldFid, png,
+                        name: coldFid + ".png")
+                }
+                out.assertions.append(a(
+                    "bfe_put", ok, "1",
+                    ok ? "1" : "0"))
+                out.ok = ok
+                done(out)
+            },
+            // 步 2：开篇置背景、等落定后关篇
+            // （夹具篇背景字段就位；本轮的暖派
+            // 生与判读无关，冷态由后续步的
+            // invalidate 造）。
+            UITestStep(
+                kind: "invoke",
+                label: "set bg + settle + close") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                UITestScenarioBgFlash.openAndSetBg(
+                    ctx, fid: coldFid,
+                    mode: "fill") { ok, why in
+                    out.assertions.append(a(
+                        "bfe_bg_settled", ok,
+                        "settled fill", why))
+                    guard ok else {
+                        out.ok = false
+                        done(out)
+                        return
+                    }
+                    UITestScenarioBgFlash.closeEditor(
+                        ctx) { closed in
+                        out.assertions.append(a(
+                            "bfe_closed", closed,
+                            "closed",
+                            closed ? "closed" : "open"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 3：采样器校准（与 bg_transition_
+            // flash 步 3 同体：检出面与节拍前提
+            // 分立断言）。
+            UITestStep(
+                kind: "invoke",
+                label: "sampler calibration") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                BgFlashSampler.selfTest { cal in
+                    out.assertions.append(a(
+                        "sampler_detects_gap",
+                        cal.detected,
+                        "one-tick gap caught "
+                        + "(pale>=1, valid>=10)",
+                        cal.info))
+                    out.assertions.append(a(
+                        "sampler_rate_premise",
+                        cal.rateOk,
+                        "120Hz premise: median "
+                        + "<=10.5ms",
+                        (cal.rateOk
+                            ? "premise_met "
+                            : "premise_unmet ")
+                        + cal.info))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 4：冷派生分段计时（窗口量级证
+            // 据）：invalidate 后以呈现门同一收
+            // 口 API（BgVisualLoader.loadAnd-
+            // Settle）裸跑一轮派生——派生须成功
+            // 且 BGTIME total>0（窗口实测在位、
+            // 非估算）；跑完再 invalidate 回冷
+            // 态供步 5。
+            UITestStep(
+                kind: "invoke",
+                label: "cold derivation timing") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                MediaDecode.invalidate(fid: coldFid)
+                let loader = BgVisualLoader()
+                var keep: BgVisualLoader? = loader
+                loader.loadAndSettle(
+                    fileId: coldFid,
+                    library: ctx.library) { v in
+                    keep = nil
+                    out.assertions.append(a(
+                        "bfe_cold_derived",
+                        v != nil, "visual derived",
+                        v != nil ? "derived"
+                                 : "failed"))
+                    let total = lastBgTimeTotal(ctx)
+                    out.assertions.append(a(
+                        "bfe_bgtime_window",
+                        total > 0,
+                        "BGTIME total>0 (async "
+                        + "window quantified)",
+                        "total=\(total)"))
+                    MediaDecode.invalidate(
+                        fid: coldFid)
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 5：冷/热两轮开/关帧判读（步 4
+            // 末已回冷态：轮 1 push 经就绪门
+            // async 路、轮 2 push 经 cache
+            // 路）——苍白恒零 + BGPREP 两路各
+            // ≥1（门真被走到）。
+            UITestStep(
+                kind: "invoke",
+                label: "cold+warm rounds") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                UITestScenarioBgFlash.runRounds(
+                    ctx, mode: "cold", rounds: 2,
+                    acc: UITestScenarioBgFlash
+                        .RoundAcc()) { acc, err in
+                    if let err {
+                        out.ok = false
+                        out.note = err
+                        done(out)
+                        return
+                    }
+                    out.assertions.append(a(
+                        "bfe_windows",
+                        acc.windows == 4,
+                        "4 windows",
+                        "\(acc.windows)"))
+                    out.assertions.append(a(
+                        "bfe_push_pale_zero",
+                        acc.push == 0, "0",
+                        "\(acc.push)"))
+                    out.assertions.append(a(
+                        "bfe_pop_pale_zero",
+                        acc.pop == 0, "0",
+                        "\(acc.pop)"))
+                    out.assertions.append(a(
+                        "bfe_window_ticks",
+                        acc.minTicks >= 12,
+                        ">=12 ticks/window",
+                        "\(acc.minTicks)"))
+                    let nAsync = bgPrepCount(
+                        ctx, "async")
+                    out.assertions.append(a(
+                        "bfe_gate_async",
+                        nAsync >= 1,
+                        ">=1 BGPREP via=async",
+                        "\(nAsync)"))
+                    let nCache = bgPrepCount(
+                        ctx, "cache")
+                    out.assertions.append(a(
+                        "bfe_gate_cache",
+                        nCache >= 1,
+                        ">=1 BGPREP via=cache",
+                        "\(nCache)"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
         ]
     }
 }

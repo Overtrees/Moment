@@ -2688,7 +2688,25 @@ final class BgVisualLoader: ObservableObject {
     @Published var visual: MediaDecode.BgVisual?
     private let plain = ImageLoader()
     private var sink: AnyCancellable?
+    private var failSink: AnyCancellable?
     private var activeKey: ImageSourceKey?
+    /// 冷载分段计时（fix_bg_first_entry_flash）：
+    /// load 起点 / 原图到达点 / 派生落定点——
+    /// BGTIME 行的数据源（plain 段 = 附件读 +
+    /// 解码或磁盘派生直解；derive 段 = 模糊 +
+    /// 亮度采样 + 两次跨队回主）。首入闪空的
+    /// 窗口时长自此逐段可读、不靠估。
+    private var loadStartAt: CFAbsoluteTime = 0
+    private var plainAt: CFAbsoluteTime = 0
+    /// 就绪收口（fix_bg_first_entry_flash）：
+    /// loadAndSettle 的等待者——派生落定回
+    /// visual、原图失败回 nil，只回一次、恒
+    /// 主线程。呈现门（EditorTransitionHost
+    /// 背景就绪门）据此把冷派生前移到转场之
+    /// 前；背景层自身的 $visual 订阅路不变。
+    private var settleWaiters:
+        [(MediaDecode.BgVisual?) -> Void] = []
+    private var settleFired = false
 
     init() {
         sink = plain.$image.sink {
@@ -2696,14 +2714,70 @@ final class BgVisualLoader: ObservableObject {
             guard let self, let img,
                   let key = self.activeKey
             else { return }
+            self.plainAt = CFAbsoluteTimeGetCurrent()
             DispatchQueue.global(qos: .userInitiated)
                 .async { [weak self] in
                     let v = MediaDecode.bgVisual(
                         for: key, plain: img)
                     DispatchQueue.main.async {
-                        self?.visual = v
+                        guard let self else { return }
+                        self.visual = v
+                        self.logTiming(visual: v)
+                        self.fireSettle(v)
                     }
                 }
+        }
+        failSink = plain.$failed.sink {
+            [weak self] f in
+            guard let self, f,
+                  self.activeKey != nil
+            else { return }
+            self.logTiming(visual: nil)
+            self.fireSettle(nil)
+        }
+    }
+
+    /// 分段计时行（落定/失败各一行）：total =
+    /// 异步窗口全长（旧形态下即转场首帧的空
+    /// 态时长）；命中缓存的 total=0 行在 load
+    /// 探针处记（见 load）。
+    private func logTiming(
+        visual v: MediaDecode.BgVisual?) {
+        guard let key = activeKey, loadStartAt > 0
+        else { return }
+        let now = CFAbsoluteTimeGetCurrent()
+        let total = Int((now - loadStartAt) * 1000)
+        if v != nil {
+            let plainMs = plainAt > 0
+                ? Int((plainAt - loadStartAt) * 1000)
+                : -1
+            let deriveMs = plainAt > 0
+                ? Int((now - plainAt) * 1000)
+                : -1
+            DiagLog.shared.log(.info,
+                "BGTIME \(key.diagTag) "
+                + "plain=\(plainMs) "
+                + "derive=\(deriveMs) "
+                + "total=\(total)")
+        } else {
+            DiagLog.shared.log(.info,
+                "BGTIME \(key.diagTag) failed=1 "
+                + "total=\(total)")
+        }
+    }
+
+    private func fireSettle(
+        _ v: MediaDecode.BgVisual?) {
+        let work = { [self] in
+            guard !settleFired else { return }
+            settleFired = true
+            let waiters = settleWaiters
+            settleWaiters = []
+            for w in waiters { w(v) }
+        }
+        if Thread.isMainThread { work() }
+        else {
+            DispatchQueue.main.async(execute: work)
         }
     }
 
@@ -2711,15 +2785,40 @@ final class BgVisualLoader: ObservableObject {
         let key = ImageSourceKey(fileId: fileId,
                                  urlString: nil)
         activeKey = key
+        loadStartAt = CFAbsoluteTimeGetCurrent()
+        plainAt = 0
         if let hit = MediaDecode.cachedBgVisual(
             for: key) {
             visual = hit
+            DiagLog.shared.log(.info,
+                "BGTIME \(key.diagTag) total=0 "
+                + "via=cache")
             return
         }
         plain.load(fileId: fileId, urlString: nil,
                    library: library,
                    maxPixel: MediaDecode
                        .backgroundMaxPixel)
+    }
+
+    /// 就绪收口入口（呈现门的消费点）：与 load
+    /// 同管线起载，派生落定回 visual、原图失
+    /// 败回 nil；缓存命中在 load 内同步置
+    /// visual、本入口即刻收口。completion 恒
+    /// 主线程、只回一次。
+    func loadAndSettle(
+        fileId: String, library: Library,
+        completion: @escaping
+            (MediaDecode.BgVisual?) -> Void) {
+        if settleFired {
+            completion(visual)
+            return
+        }
+        settleWaiters.append(completion)
+        load(fileId: fileId, library: library)
+        if let visual {
+            fireSettle(visual)
+        }
     }
 }
 
