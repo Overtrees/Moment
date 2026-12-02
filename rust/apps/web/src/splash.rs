@@ -244,7 +244,12 @@ pub fn SplashPage(
         if reduced_motion() {
             let t = perf_now();
             timeline_at.set(Some(t));
-            diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
+            // timeline 收敛路记 reason（feat_web_diag_decision_coverage）：
+            // 此前 reduced/animationend/镜像兜底三路同锚不可分辨。
+            diag::log(
+                "SPLASH",
+                &format!("phase timeline t={} reason=reduced", t as i64),
+            );
             return;
         }
         // 锚点对齐（opt_web_splash_pacing）：eval 创建即同步
@@ -279,26 +284,33 @@ pub fn SplashPage(
             );
             if elapsed >= 1500.0 {
                 // 呼吸整拍（500 静止 + 1000 progress）已在背
-                // 板期走完：驻留门即刻满足、不再重播。
+                // 板期走完：驻留门即刻满足、不再重播。收敛路
+                // = 动画在背板期完成，reason 归 anim（分类集
+                // {reduced|anim|mirror|noel} 不扩，feat_web_
+                // diag_decision_coverage 合流口径）。
                 let t = perf_now();
                 timeline_at.set(Some(t));
-                diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
+                diag::log(
+                    "SPLASH",
+                    &format!("phase timeline t={} reason=anim", t as i64),
+                );
                 return;
             }
             // 时间线主通道 = 呼吸动画 animationend（位移后在
             // 锚 +1500 拍响）；镜像兜底 = getTiming 名义终点
             // +60ms（与外壳时代同构：动画被掐断/未起时镜像
             // 保证退出门不永挂）；动画已 finished（位移过冲
-            // /后台节流）→ 快路即刻回送。
+            // /后台节流）→ 快路即刻回送。回送带路标（anim/
+            // mirror/noel），记行 reason 分项（合流口径）。
             let mut eval = document::eval(
                 r##"const el = document.querySelector('.mn-splash-art-logo');
-                    if (!el) { dioxus.send(performance.now()); } else {
+                    if (!el) { dioxus.send('noel:' + performance.now()); } else {
                       let sent = false;
-                      const send = () => { if (!sent) { sent = true; dioxus.send(performance.now()); } };
+                      const send = (via) => { if (!sent) { sent = true; dioxus.send(via + ':' + performance.now()); } };
                       const anims0 = el.getAnimations ? el.getAnimations() : [];
-                      if (anims0 && anims0[0] && anims0[0].playState === 'finished') { send(); }
+                      if (anims0 && anims0[0] && anims0[0].playState === 'finished') { send('anim'); }
                       else {
-                        el.addEventListener('animationend', send);
+                        el.addEventListener('animationend', () => send('anim'));
                         let endMs = 1500;
                         const anims = el.getAnimations ? el.getAnimations() : [];
                         if (anims && anims[0] && anims[0].effect && anims[0].effect.getTiming) {
@@ -306,13 +318,20 @@ pub fn SplashPage(
                           endMs = (tm.delay || 0) + (tm.duration || 0);
                         }
                         const t0 = performance.now();
-                        setTimeout(send, Math.max(0, endMs - (performance.now() - t0)) + 60);
+                        setTimeout(() => send('mirror'), Math.max(0, endMs - (performance.now() - t0)) + 60);
                       }
                     }"##,
             );
-            if let Ok(t) = eval.recv::<f64>().await {
+            if let Ok(s) = eval.recv::<String>().await {
+                let (via, t) = match s.split_once(':') {
+                    Some((v, n)) => (v.to_string(), n.parse::<f64>().unwrap_or(0.0)),
+                    None => ("unknown".to_string(), s.parse::<f64>().unwrap_or(0.0)),
+                };
                 timeline_at.set(Some(t));
-                diag::log("SPLASH", &format!("phase timeline t={}", t as i64));
+                diag::log(
+                    "SPLASH",
+                    &format!("phase timeline t={} reason={via}", t as i64),
+                );
             }
         });
     });

@@ -1,0 +1,51 @@
+# Web 诊断决策覆盖清单（红线第 8 条 Web 版，feat_web_diag_decision_coverage）
+# 形态参照原生 MomentDiagCoverage（DD211）：模块 × 决策锚 × 检测路径。
+# 每行五段（| 分隔）：模块 | 源文件（相对 src/，逗号分隔） | decision 锚
+# （; 分隔，须在所列文件的 diag 调用文本中实存） | 检测路径（逗号分隔：
+# probe:<tests 下探针文件名> 或 diag:<TAG>） | 定性注。
+# decision 锚为空的行必须有定性注（无决策点/结构边界的登记形态）。
+# 对账锁：scripts/verify_rustweb.sh §54（合流顺延，原 §53；清单↔代码双向对账 + 负对照口径见报告）。
+boot-nav | main.rs | nav go noop: already on; nav go_back noop; deep link open=; seed guide refresh skipped:; seed pin swap skipped: preconditions unmet; editor unload discarded: stale gen=; page unload discarded: stale gen= | probe:probe_diag_decision_coverage.mjs, diag:APP | 首页导航早退/深链未命中/种子三守卫跳过/离页代际弃置（TRANS）
+splash | splash.rs | phase timeline t={} reason=; phase anim t={} elapsed={} delay={}; phase skip t={} r=rescue; phase exit t= | probe:probe_splash_replica.mjs, diag:SPLASH | 开屏时间线收敛 reason 分项（reduced/anim/mirror/noel）+ 动画承载位移接续记行（背板锚 elapsed/delay，fix_web_splash_anim_root 补登）
+rescue-drain | diag.rs | backend switch at=; watchdog {} at=; panel opened at=; repair boot | probe:probe_rescue.mjs, diag:RESCUE | 救援条目折入 Diag（repair/backend/watchdog/panel 四类）
+diag-core | diag.rs | cap: dropped {} oldest lines; init: stored log parse failed, discarded; init: archives parse failed, discarded | diag:DIAG | 日志环超限丢行记账/初始化坏值记账
+persist-dual | persist.rs | write blocked: readonly=; reconcile skipped:; save_sync failed:; migration_status rpc failed:; load decision: both backends empty | probe:probe_storage_mode.mjs, diag:SQLITE | 双写拒写/对账五因跳过/主写失败/迁移状态 RPC 失败/两后端皆空
+idb | idb.rs | rename skipped: legacy db has no stores; rename already committed: meta present in new db; has_library_data: open failed, reporting false; save_all rejected: memos_json unsplittable; entries outside order table, appended by id | probe:probe_idb_split.mjs, diag:IDB | 迁移改名两支/有库判定失败/整存拒绝/顺序表外条目
+backup-io | backup.rs | share failed ({}), falling back to download; fetch -> none (cancelled or no file) | probe:probe_backup_fresh.mjs, diag:EXPORT | 备份分享回落/导入取回为空
+weather | weather.rs | cache discard reason=; fetch skipped: already in flight; now missing, falling back to caiyun; temp unparsable, falling back to caiyun; city lookup failed, falling back to ip city | probe:probe_weather.mjs, diag:WEATHER | 缓存弃置五因/在飞去重/和风缺失回落/城市反查回落
+share | share.rs | download failed {}:; make file failed: {} | diag:EXPORT | 系统分享构件失败/下载失败因收口（no window/no document/object url/anchor/blob）
+imgsize | imgsize.rs | size cache full ({}), cleared; size cache parse failed, starting empty; parse failed {} (#{}) | diag:IMGSIZE | 尺寸缓存满清表（上限 400）/缓存坏值/解析失败抽样（每 20 次，与成功抽样同口径）
+blocks-media | blocks.rs | blob url construct failed {}, placeholder kept; blob load discarded: stale serial for {}; md link blocked by protocol whitelist:; md image blocked by protocol whitelist: | probe:probe_lightbox_page.mjs, diag:ATT | Blob 代际弃置/构 URL 失败/MD 白名单拦截（记行落消费点，safe_* 本体在 moment-core 无 Diag 依赖）
+home-cover | list.rs | cover stop {}:; cover discarded: stale serial for {}; cover none {}: candidates present, none usable | diag:APP | 首页封面派生三层终局（清单类型非图/字节缺失/重试耗尽）+ 无封面有候选
+recycle | recycle.rs | delete memo {} skipped:; recycle restore id={} skipped:; reclaim skipped: no stored attachments; reclaim skipped: no orphans (all referenced) | probe:probe_recycle_bin.mjs, diag:RECYCLE | 回收页定删/恢复守卫早退、附件回收两跳过支
+settings | settings.rs | toast dismiss discarded #{} (superseded); manifest parse failed, exporting with empty manifest; toast {} #{} | probe:probe_pages_settings.mjs, diag:SET | toast 计时弃置/导出清单回落/设置页进出
+i18n | i18n.rs | missing key {}, falling back to key name; cache pack parse failed:; apply {} failed: | diag:LANG | 缺键回落/缓存包坏值/点选下载失败（记行收口 apply_lang 单点，LanguageView 调用方原同锚行已去重）
+wiki | wiki.rs | wiki targets 0 (all skipped); wiki targets {} | diag:WIKI | 目标全跳过（源含 [[ 而提取为零）与命中分离记行
+warmup | warmup.rs | warmup idle via {}; warmup aborted at stage {} (idle wait failed); warmup stage {} in | diag:PERF | 空闲等待失败/回落支（rIC vs 延时）
+errbadge | errbadge.rs | overflow: dropped oldest {} msg={}; panel open total={} | diag:ERRBADGE | 徽章溢出丢弃记行（带 kind/message）/面板打开
+editor-dispatch | editor/dispatch.rs | js note: {}; slash open {}; slash close {}; slash link form {}; select block {}; clear select; focus block {}; card menu hide {}; unknown op: {} | diag:EDIT | 桥 op 分发：状态 op 变更记行（focus/blur 按块 log_once）+ JS 决策回传收口 diagNote
+editor-ops | editor/ops.rs | undo noop: at oldest snapshot; redo noop:; media files dropped:; set image discarded: block {}; gallery pick slot {} out of range; undo -> snapshot {}; redo -> snapshot {} | probe:probe_undo_granularity.mjs, diag:EDIT | 撤销重做空栈/分叉、媒体前置弃置链、换图/画廊目标消失与槽位越界
+editor-export | editor/export.rs | export close discarded: stale gen {}; export open discarded: stale gen {}; export panel closed | diag:EDIT | 导出面板代际弃置两处（开/关回调）
+editor-columns | editor.rs, editor/columns.rs | columns boundary={} via={} | diag:EDIT | 分界三路（anchor/anchor-dead-canonical/canonical-unanchored/flow-canonical）记行落渲染单点（columns.rs 为被宿主单测的纯函数，不在函数内记行）
+editor-focus | editor/hooks/focus.rs | focus req dropped {}@{}: bridge not ready; focus req applied {}@{}; dom set dropped {}@{}: bridge not ready; auto focus skipped: bridge not ready | diag:EDIT | 焦点/DOM 回写请求消费成败（JS 回送 1/0）
+editor-cards-fx | editor/hooks/cards_fx.rs | hydrate scan: {} cards, {} spawned; retry skipped {}: no url; retry skipped {}: block gone | diag:CARD | 打开补拉扫描汇总（跳过分因）/重试守卫
+editor-slash-fx | editor/hooks/slash.rs | slash inline {} {}; slash inline {} discarded: block {} gone; slash link discarded: block {} gone | diag:EDIT | 斜杠行内/链接落点目标消失
+editor-js-bridge | editor/js/editor.js, editor/dispatch.rs | focus retry exhausted bid=; focus guard disarmed reason=; drag veto:; card gate: image tap in normal state, picker blocked bid= | diag:EDIT | 桥内决策（JS）：聚焦耗尽/落点守卫撤防四因/拖拽仲裁否决/加图门禁拦截，经 diagNote op 回传 Rust（dispatch.rs 收口记 js note 行，故并列该文件）
+editor-layers | editor/layers.rs | export pdf blocked by popup blocker; card edit enter {} ({}) | diag:EDIT | 浮层组：PDF 导出弹窗拦截/卡编辑进出
+editor-overlay | editor/hooks/overlay.rs | esc -> card-menu; esc -> export; card edit exit {} (esc) | probe:probe_card_menu.mjs, diag:EDIT | Esc 链分流
+editor-sheets | editor/sheets.rs | menu closed; bg sheet closed; text sheet closed focus_return={} | diag:EDIT | 底表开闭（save_sheet_text 逐键不记为有意设计：高频输入不入日志，见报告登记）
+editor-title | editor/title_controller.rs | titleGeom ph=foreign attr={} val=node:{}; title caret tap -> {} | probe:probe_title_geom.mjs, diag:EDIT | 标题几何/点按落点映射
+editor-bridge-wire | editor/hooks/bridge_wire.rs | bridge channel closed; pending input persisted (open recovery x{}) | diag:EDIT | 桥通道关闭/待发输入保险丝恢复
+editor-bridge | editor/bridge.rs | editor cleanup sync done | diag:EDIT | 桥安装/清理
+editor-scroll | editor/hooks/scroll.rs | app scroll y={:.0} -> menu close skipped | diag:EDIT | 滚动联动菜单跳过支
+editor-cards | editor/cards.rs | resolve {} -> {}; music input resolve {} <- {} | diag:CARD | 卡片解析结果/音乐输入解析
+editor-render | editor/render.rs | slash recent <- {}; todo toggle {} -> {} | diag:EDIT | 渲染侧交互记行（呈现分流本身无决策记行，行为探针代偿，见报告）
+imgzoom | imgzoom.rs |  |  | 纯几何守卫群：无 Diag（宿主单测 10 例锁逻辑）；无 Diag 检测路径为已知边界，报告定性登记
+timeutil | timeutil.rs |  |  | 纯时间换算函数，无决策点
+icons | icons.rs |  |  | 图标集呈现，无决策点
+splash-art | splash.rs |  |  | 开屏 SVG 本体：原 splash_art.rs 已并入 splash.rs（fix_web_splash_single_file 单源收拢），生成物同源、无独立决策点（决策记行归 splash 行）
+editor-title-view | editor/title.rs |  |  | 标题呈现（截断/占位），决策在 title_controller；本文件无决策点
+editor-model | editor/model.rs |  |  | 纯函数群（解析/归一），宿主单测锁；决策记行在消费点（dispatch/ops）
+editor-sheets-state | editor/hooks/sheets_state.rs |  |  | 底表状态容器，无独立决策点（开闭记行在 sheets.rs）
+editor-hooks-columns | editor/hooks/columns.rs | column anchor captured boundary={} | diag:EDIT | 与 editor-layers 同锚（切分落锚实现所在）
+editor-hooks-mod | editor/hooks/mod.rs |  |  | hooks 模块声明文件，无决策点

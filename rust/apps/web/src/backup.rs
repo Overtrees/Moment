@@ -94,6 +94,14 @@ impl BackupProvider for FileProvider {
 
     async fn fetch(&self) -> Option<(String, Vec<u8>)> {
         let got = pick_file_bytes().await;
+        if got.is_none() {
+            // 无文件回落记行（feat_web_diag_decision_coverage）：
+            // 取消/无文件此前静默 None，与「没点导入」不可分。
+            diag::log(
+                "IMPORT",
+                &format!("provider={} fetch -> none (cancelled or no file)", self.id().as_str()),
+            );
+        }
         if let Some((name, bytes)) = &got {
             diag::log(
                 "IMPORT",
@@ -141,7 +149,15 @@ async fn try_share_zip(bytes: &[u8], filename: &str) -> ShareOutcome {
     match crate::share::share_outcome(promise).await {
         crate::share::ShareOutcome::Shared => ShareOutcome::Shared,
         crate::share::ShareOutcome::Cancelled => ShareOutcome::Cancelled,
-        crate::share::ShareOutcome::Failed(_) => ShareOutcome::Fallback,
+        crate::share::ShareOutcome::Failed(en) => {
+            // 回落原因记行（feat_web_diag_decision_coverage）：
+            // 此前异常名在此被丢弃、回落下载原因不可读。
+            diag::log(
+                "EXPORT",
+                &format!("share failed ({en}), falling back to download"),
+            );
+            ShareOutcome::Fallback
+        }
     }
 }
 

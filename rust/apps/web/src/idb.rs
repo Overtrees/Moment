@@ -147,6 +147,9 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
     if !has_stores {
         legacy.close();
         let _ = delete_db(&factory, LEGACY_DB_NAME).await;
+        // 搬运子支记行（feat_web_diag_decision_coverage）：
+        // 此前 Ok(None) 静默，与「没跑搬运」不可分。
+        crate::diag::log("IDB", "rename skipped: legacy db has no stores, probe db removed");
         return Ok(None);
     }
     // 新库已有信封 = 上次搬运已提交，仅补删旧库。
@@ -155,6 +158,12 @@ async fn try_migrate_legacy_db() -> Result<Option<(u32, u32, u32)>, JsValue> {
         new_db.close();
         legacy.close();
         delete_db(&factory, LEGACY_DB_NAME).await?;
+        // 与真搬运区分（feat_web_diag_decision_coverage）：
+        // 此前同记 migrated kv=0、不可分辨。
+        crate::diag::log(
+            "IDB",
+            "rename already committed: meta present in new db, legacy removed only",
+        );
         return Ok(Some((0, 0, 0)));
     }
     // 读旧库全量（键值配对）。
@@ -541,6 +550,14 @@ async fn split_migrate(db: &IdbDatabase, split: &SplitBackup) -> Result<(), JsVa
 /// 位）。SQLite 池分区指纹解析用：只读两键、不组装全量。
 pub async fn has_library_data() -> bool {
     let Ok(db) = open_db().await else {
+        // 开库失败回 false 记行（feat_web_diag_decision_coverage）：
+        // 本返回值直接喂 persist 池分区决策，此前静默回落
+        // 与「真无存量」不可分。
+        crate::diag::log_once(
+            "idb-has-library-open-failed",
+            "IDB",
+            "has_library_data: open failed, reporting false",
+        );
         return false;
     };
     if matches!(kv_get(&db, KEY_META).await, Ok(Some(_))) {
@@ -585,6 +602,13 @@ pub async fn load_state() -> Option<(String, String)> {
         // 顺序表外多出的条目（不应发生）按 id 序附后，不丢篇。
         let mut rest: Vec<(String, String)> = by_id.into_iter().collect();
         rest.sort_by(|a, b| a.0.cmp(&b.0));
+        if !rest.is_empty() {
+            // 附后决策记行（feat_web_diag_decision_coverage）。
+            crate::diag::log(
+                "IDB",
+                &format!("load_state: {} entries outside order table, appended by id", rest.len()),
+            );
+        }
         ordered.extend(rest.into_iter().map(|(_, raw)| raw));
         let order_json = serde_json::to_string(&order).unwrap_or_else(|_| "[]".to_string());
         envelope_cache_set(&meta, &order_json);
@@ -622,8 +646,11 @@ pub async fn save_all(
     manifest_raw: &str,
     attachments: &[(String, Vec<u8>)],
 ) -> Result<(), JsValue> {
-    let split = split_backup_json(memos_json)
-        .ok_or_else(|| JsValue::from_str("save_all: memos_json unsplittable"))?;
+    let split = split_backup_json(memos_json).ok_or_else(|| {
+        // 拒绝支记行（feat_web_diag_decision_coverage）。
+        crate::diag::log_warn("IDB", "save_all rejected: memos_json unsplittable");
+        JsValue::from_str("save_all: memos_json unsplittable")
+    })?;
     let order_json = serde_json::to_string(&split.order).unwrap_or_else(|_| "[]".to_string());
     let db = open_db().await?;
     let (tx, stores) = tx_stores(&db, &[KV, MEMOS, ATT], IdbTransactionMode::Readwrite)?;

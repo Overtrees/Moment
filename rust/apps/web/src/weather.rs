@@ -89,15 +89,34 @@ fn storage() -> Option<web_sys::Storage> {
 /// 切换不串文，原生 readCache 同口径）。
 pub fn cached() -> Option<WeatherData> {
     let raw = storage()?.get_item(CACHE_KEY).ok()??;
-    let d: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    // 缓存弃置记行（feat_web_diag_decision_coverage）：此前
+    // 版本/lang/TTL/解析四因同为静默 None、不可区分；
+    // 无缓存（raw 缺失）是常态、不记。
+    let d: serde_json::Value = match serde_json::from_str(&raw) {
+        Ok(v) => v,
+        Err(_) => {
+            diag::log("WEATHER", "cache discard reason=parse");
+            return None;
+        }
+    };
     if d.get("v").and_then(|v| v.as_i64()) != Some(CACHE_VERSION) {
+        diag::log("WEATHER", "cache discard reason=version");
         return None;
     }
     if d.get("lang").and_then(|v| v.as_str()) != Some(crate::i18n::current().as_str()) {
+        diag::log("WEATHER", "cache discard reason=lang");
         return None;
     }
-    let ts = d.get("ts").and_then(|v| v.as_f64())?;
+    let Some(ts) = d.get("ts").and_then(|v| v.as_f64()) else {
+        diag::log("WEATHER", "cache discard reason=field");
+        return None;
+    };
     if js_sys::Date::now() - ts > CACHE_TTL_MS {
+        diag::log("WEATHER", "cache discard reason=ttl");
+        return None;
+    }
+    if d.get("temp").and_then(|v| v.as_i64()).is_none() {
+        diag::log("WEATHER", "cache discard reason=field");
         return None;
     }
     Some(WeatherData {
@@ -231,6 +250,9 @@ pub async fn fetch_weather() -> Option<WeatherData> {
         return Some(w);
     }
     if IN_FLIGHT.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        // 并发弃置记行（feat_web_diag_decision_coverage）：
+        // 此前静默回 None，天气不出时分不出「在飞被弃」与「链失败」。
+        diag::log("WEATHER", "fetch skipped: already in flight");
         return None;
     }
     let out = fetch_weather_inner().await;
@@ -311,17 +333,25 @@ async fn fetch_qweather(
         diag::log("WEATHER", "qweather now failed");
         return None;
     }
-    let now = qw.get("now")?;
+    let Some(now) = qw.get("now") else {
+        // now 缺失静默转彩云此前无行（feat_web_diag_decision_coverage）。
+        diag::log("WEATHER", "qweather now missing, falling back to caiyun");
+        return None;
+    };
     let condition = now
         .get("text")
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
-    let temp = now
+    let Some(temp) = now
         .get("temp")
         .and_then(|v| v.as_str())
         .and_then(|s| s.parse::<i32>().ok())
-        .or_else(|| now.get("temp").and_then(|v| v.as_i64()).map(|n| n as i32))?;
+        .or_else(|| now.get("temp").and_then(|v| v.as_i64()).map(|n| n as i32))
+    else {
+        diag::log("WEATHER", "qweather temp unparsable, falling back to caiyun");
+        return None;
+    };
     let mut city = String::new();
     let geo_url = format!(
         "https://jq3dna235e.re.qweatherapi.com/geo/v2/city/lookup?location={lng},{lat}&key={key}&lang={}",
@@ -341,6 +371,8 @@ async fn fetch_qweather(
         }
     }
     if city.is_empty() {
+        // 反查失败回落记行（feat_web_diag_decision_coverage）。
+        diag::log("WEATHER", "city lookup failed, falling back to ip city");
         city = ip_city.to_string();
     }
     let w = WeatherData {

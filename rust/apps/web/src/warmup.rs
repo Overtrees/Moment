@@ -105,8 +105,8 @@ mod warmup_tests {
 /// 强制触发，避免页面持续繁忙时永不预热）；无此 API 时
 /// 退回一次性延时。回送一次 'idle' 即止。
 const IDLE_JS: &str = "if (typeof window.requestIdleCallback === 'function') {\
-    window.requestIdleCallback(() => dioxus.send('idle'), { timeout: 4000 });\
-  } else { setTimeout(() => dioxus.send('idle'), 2500); }";
+    window.requestIdleCallback(() => dioxus.send('idle-ric'), { timeout: 4000 });\
+  } else { setTimeout(() => dioxus.send('idle-timeout'), 2500); }";
 
 /// App 挂载时注册一次（use_hook 调用）：逐阶段等空闲片，
 /// 每片先确认仍在列表页，否则中止并记一行 PERF。
@@ -114,8 +114,23 @@ pub fn spawn_idle_warmup(page: Signal<&'static str>, selected: Signal<Option<Str
     spawn(async move {
         for stage in 0..3u32 {
             let mut eval = document::eval(IDLE_JS);
-            if eval.recv::<String>().await.is_err() {
-                return;
+            // 回落支记行（feat_web_diag_decision_coverage）：
+            // rIC/延时两支此前不分，log_once 只记本会话首片
+            // 走的支（两支同会话恒同路）；等待失败此前静默
+            // return、预热未跑只能靠 stage 行缺失反推。
+            match eval.recv::<String>().await {
+                Ok(via) => diag::log_once(
+                    "warmup-idle-via",
+                    "PERF",
+                    &format!("warmup idle via {via}"),
+                ),
+                Err(_) => {
+                    diag::log(
+                        "PERF",
+                        &format!("warmup aborted at stage {stage} (idle wait failed)"),
+                    );
+                    return;
+                }
             }
             if !page.peek().is_empty() || selected.peek().is_some() {
                 diag::log(

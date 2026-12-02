@@ -23,6 +23,22 @@
   };
   window.__mnErr = mnErr;
 
+  // 桥内决策回传口（feat_web_diag_decision_coverage）：桥
+  // 内仲裁/守卫否决（聚焦重试耗尽、MD 落点守卫撤防、拖
+  // 拽拾起否决、卡片加图门禁拦截）此前在 JS 内静默、Rust
+  // 侧收不到 op 即无痕；经 diagNote op 回传，Rust 侧记
+  // EDIT js note 行。同 note 本代桥内只报一次（与 mnErr
+  // 同口径防刷屏）；本口绝不抛。
+  const mnNoteSeen = new Set();
+  const mnNote = (note) => {
+    try {
+      if (mnNoteSeen.has(note)) return;
+      mnNoteSeen.add(note);
+      dioxus.send(JSON.stringify({ op: 'diagNote', note }));
+    } catch (_) {}
+  };
+  window.__mnNote = mnNote;
+
   // 桥的全局登记册（页面副作用审计·泄漏 2 根治）：本桥除
   // root 元素级监听外，还挂 document/window/visualViewport
   // 级监听与 20s 同步定时器。root.__mnBound 是元素级守卫，
@@ -45,6 +61,7 @@
   window.__mnBridgeCleanup = () => {
     window.__mnBridgeCleanup = null;
     window.__mnErr = null;
+    window.__mnNote = null;
     for (const d of bridgeDisposers) { try { d(); } catch (e) { mnErr('cleanup', e); } }
     bridgeDisposers.length = 0;
     window.__mnInline = null;
@@ -1531,6 +1548,12 @@
     // 图片区拦下图片页、直调系统选图（cardPick）。右 15% 插
     // 段区判定在前，本段不改变其落点。
     const cardEditing = wrap.classList.contains('card-editing');
+    // 加图门禁拦截回传（feat_web_diag_decision_coverage）：
+    // 常态点图面按定案不开选图器（防误触），此前该路无
+    // 任何行、Diag 读不出门禁拦下过；只记行、不改落点。
+    if (!cardEditing && t.closest('.itc-img-wrap, .itr-img, .gallery-grid img, .atomic-placeholder')) {
+      mnNote('card gate: image tap in normal state, picker blocked bid=' + bid);
+    }
     if (wtype === 'imgTextCard' || wtype === 'imageTextRow') {
       if (t.closest('.itc-text, .itr-text')) {
         if (cardEditing) return;
@@ -2043,7 +2066,11 @@
     };
     const attempt = () => {
       const el = root.querySelector('[data-bid="' + bid + '"]');
-      if (!el) { if (tries++ < 10) setTimeout(attempt, 50); return; }
+      if (!el) {
+        if (tries++ < 10) { setTimeout(attempt, 50); }
+        else { mnNote('focus retry exhausted bid=' + bid); }
+        return;
+      }
       el.focus();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let remaining = offset;
@@ -2092,22 +2119,25 @@
   // 点按/开始组字（capture 阶段先于本次输入的 DOM 变更，绝
   // 不与输入抢光标）、焦点转到其他块、或桥清理。全程无定时器。
   let mnMdFocusGuard = null;
-  const disarmMdFocusGuard = () => {
+  const disarmMdFocusGuard = (reason) => {
     if (!mnMdFocusGuard) return;
+    // 撤防原因回传（feat_web_diag_decision_coverage）：
+    // 此前四路撤防（按键/点按/组字/焦点转他块）不可分。
+    mnNote('focus guard disarmed reason=' + (reason || 'cleanup') + ' bid=' + mnMdFocusGuard.bid);
     mnMdFocusGuard.observer.disconnect();
     mnMdFocusGuard = null;
   };
-  bridgeDisposers.push(disarmMdFocusGuard);
-  root.addEventListener('keydown', disarmMdFocusGuard, true);
-  root.addEventListener('pointerdown', disarmMdFocusGuard, true);
-  root.addEventListener('compositionstart', disarmMdFocusGuard, true);
+  bridgeDisposers.push(() => disarmMdFocusGuard('cleanup'));
+  root.addEventListener('keydown', () => disarmMdFocusGuard('keydown'), true);
+  root.addEventListener('pointerdown', () => disarmMdFocusGuard('pointerdown'), true);
+  root.addEventListener('compositionstart', () => disarmMdFocusGuard('composition'), true);
   root.addEventListener('focusin', (e) => {
     if (!mnMdFocusGuard) return;
     const el = e.target && e.target.closest ? e.target.closest('[data-bid]') : null;
-    if (el && el.dataset.bid !== mnMdFocusGuard.bid) disarmMdFocusGuard();
+    if (el && el.dataset.bid !== mnMdFocusGuard.bid) disarmMdFocusGuard('focus-other');
   }, true);
   window.__mnFocusAtMount = (bid, offset) => {
-    disarmMdFocusGuard();
+    disarmMdFocusGuard('replace');
     const findTarget = () => {
       const el = root.querySelector('[data-bid="' + bid + '"]');
       return el && el.isContentEditable ? el : null;
@@ -2854,7 +2884,10 @@
       // 装（选词接管）；光标不在本块时按下即给该单元临
       // 时 user-select:none，防系统选区抢跑（仅本次按压，
       // 双击选词不受影响）。
-      if (kind === 'text' && caretInUnit(u)) return;
+      if (kind === 'text' && caretInUnit(u)) {
+        mnNote('drag veto: caret in text unit (touch)');
+        return;
+      }
       press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'touch', kind, timer: 0 };
       if (kind === 'text') { u.style.userSelect = 'none'; press.noSelectEl = u; }
       press.timer = setTimeout(() => {
@@ -2877,7 +2910,10 @@
     // 移动 >6px = 选词，本次按下永久放弃（不再武装，待
     // 下次 pointerdown）。
     if (press.kind === 'text') {
-      if (d2 > 36) clearPress();
+      if (d2 > 36) {
+        mnNote('drag veto: text press moved >6px (selection)');
+        clearPress();
+      }
     } else if (d2 >= 36) {
       const p = press;
       clearPress();

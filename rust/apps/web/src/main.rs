@@ -607,6 +607,15 @@ impl Nav {
                         None
                     }
                 });
+                if hit.is_none() {
+                    // 代际弃置记行（feat_web_diag_decision_coverage）：
+                    // 旧计时到时发现条目已被顶替/清走，此前静默
+                    // 作废，TRANS 只有命中行、读不出弃置发生过。
+                    diag::log(
+                        "APP",
+                        &format!("TRANS editor unload discarded: stale gen={g}"),
+                    );
+                }
                 if let Some((id, restore)) = hit {
                     leaving_editor.set(None);
                     if selected.peek().as_deref() == Some(id.as_str()) {
@@ -683,6 +692,13 @@ impl Nav {
                         None
                     }
                 });
+                if hit.is_none() {
+                    // 代际弃置记行（feat_web_diag_decision_coverage）。
+                    diag::log(
+                        "APP",
+                        &format!("TRANS page unload discarded: stale gen={g}"),
+                    );
+                }
                 if let Some((name, dest)) = hit {
                     leaving_page.set(None);
                     page.set(dest);
@@ -758,6 +774,12 @@ impl Nav {
     /// （图片页进页 effect 已自存编辑器滚动并回顶）。
     fn go(mut self, target: &'static str) {
         if *self.page.peek() == target {
+            // 导航早退记行（feat_web_diag_decision_coverage）。
+            diag::log_once(
+                &format!("nav-go-noop-{target}"),
+                "APP",
+                &format!("nav go noop: already on {target}"),
+            );
             return;
         }
         if self.leaving_page.peek().is_some() {
@@ -788,6 +810,12 @@ impl Nav {
     fn go_back(self, dest: &'static str) {
         let cur = *self.page.peek();
         if cur.is_empty() || cur == dest {
+            // 导航早退记行（feat_web_diag_decision_coverage）。
+            diag::log_once(
+                &format!("nav-back-noop-{dest}"),
+                "APP",
+                &format!("nav go_back noop: cur={cur} dest={dest}"),
+            );
             return;
         }
         let g = self.next_gen();
@@ -2134,6 +2162,26 @@ fn App() -> Element {
                                     "APP",
                                     "seed guide text refreshed (recycle bin model)",
                                 );
+                            } else {
+                                // 种子守卫跳过记行（feat_web_diag_decision_coverage）：
+                                // 此前三守卫只有命中行，跳过原因读不出；
+                                // 与命中行同位（调用点）记，原因按在册
+                                // 状态分三类。
+                                let guide_state = parsed
+                                    .memos
+                                    .iter()
+                                    .find(|m| m.id.to_string() == "demo_guide");
+                                let reason = match guide_state {
+                                    None => "guide not in library",
+                                    Some(m) if m.deleted_at.is_some() => {
+                                        "guide in recycle bin"
+                                    }
+                                    Some(_) => "guide modified or already refreshed",
+                                };
+                                diag::log(
+                                    "APP",
+                                    &format!("seed guide refresh skipped: {reason}"),
+                                );
                             }
                             // 种子置顶一次性调整（pin-guide）：
                             // 旧存量里种子置顶仍是 demo_home 时，
@@ -2147,6 +2195,12 @@ fn App() -> Element {
                                     "APP",
                                     "seed pin retargeted: demo_guide pinned, demo_home unpinned",
                                 );
+                            } else {
+                                // 跳过记行（feat_web_diag_decision_coverage）。
+                                diag::log(
+                                    "APP",
+                                    "seed pin swap skipped: preconditions unmet",
+                                );
                             }
                             // 原版示例 5 条一次性守卫补入
                             // （seed_demo_backfill）：标记未
@@ -2159,11 +2213,20 @@ fn App() -> Element {
                             let mut demo_mark_pending = false;
                             let demo_backfilled =
                                 if seed_demo_backfill_marked() {
+                                    // 跳过记行（feat_web_diag_decision_coverage）。
+                                    diag::log(
+                                        "APP",
+                                        "seed demo backfill skipped: already marked",
+                                    );
                                     0
                                 } else {
                                     let n = seed_demo_backfill(
                                         &mut parsed, now_ms);
                                     if n == 0 {
+                                        diag::log(
+                                            "APP",
+                                            "seed demo backfill: nothing missing, marked",
+                                        );
                                         mark_seed_demo_backfill();
                                     } else {
                                         demo_mark_pending = true;
@@ -2302,6 +2365,14 @@ fn App() -> Element {
                                 || m.title.as_deref().unwrap_or("").contains(&open))
                     })
                     .map(|m| m.id.to_string());
+                if hit.is_none() {
+                    // 深链未命中记行（feat_web_diag_decision_coverage）：
+                    // 此前静默（含命中篇在回收集被排除的情形）。
+                    diag::log(
+                        "APP",
+                        &format!("deep link open={open} -> miss (not found or recycled)"),
+                    );
+                }
                 if let Some(id) = hit {
                     diag::log("APP", &format!("deep link open={open} -> {id}"));
                     // 与 open_memo 同口径（S1）：存当前滚动位置
@@ -3710,6 +3781,8 @@ fn LanguageView(
                                         let code = code.clone();
                                         move |_| {
                                             if i18n::current() == code {
+                                                // 同语言跳过记行（feat_web_diag_decision_coverage）。
+                                                diag::log("LANG", &format!("apply {code} skipped: already current"));
                                                 return;
                                             }
                                             failed.set(false);
@@ -3718,8 +3791,10 @@ fn LanguageView(
                                             spawn(async move {
                                                 match i18n::apply_lang(&code2).await {
                                                     Ok(()) => busy.set(None),
-                                                    Err(e) => {
-                                                        diag::log("LANG", &format!("apply {code2} failed: {e}"));
+                                                    Err(_) => {
+                                                        // 失败记行在 apply_lang
+                                                        // 单点（i18n.rs），此处
+                                                        // 只管 UI 态，不双写。
                                                         busy.set(None);
                                                         failed.set(true);
                                                     }

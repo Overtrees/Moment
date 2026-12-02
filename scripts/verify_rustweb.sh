@@ -460,7 +460,14 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4385049
+WASM_BUDGET=4409625
+# 2026-12-02 诊断覆盖合流续更（feat_web_diag_decision_
+# coverage 合入开屏线）：合并构建实测 wasm 4,408,593 B，
+# 归因 = 诊断线约 110 处决策记行 +39,187（其单线实测
+# 4,403,487、超旧预算 18,438，主线已裁按实增上调不砍
+# 记行）+ 开屏线后段（节奏锚点/单色/动效承载）+5,106；
+# 合并超旧预算 23,544，主预算按归因增长续加 24 KiB
+# （3×8 KiB、沿先例粒度）→ 4,409,625；DIST 未触顶不动。
 # 2026-12-02 body 根模型批续更（fix_web_splash_
 # body_model）：本机构建实测 4,364,300 B。同环境基
 # 线复测（84b8bd09 原样重建）4,362,223 B——较上批
@@ -3533,7 +3540,14 @@ for token in (
     "dangerous_inner_html: SPLASH_SVG_HTML",
     '"phase show t={} theme=absent"',
     '"phase data t={}"',
-    '"phase timeline t={}"',
+    # timeline 行改判（feat_web_diag_decision_coverage
+    # 合流，2026-12-02）：收敛路加 reason 分项，旧字面
+    # "phase timeline t={}" 退役；现行三条字面齐备才绿
+    # （reduced 直记 / anim 背板期走完快路 / {via} 回送
+    # anim|mirror|noel），判据等强。
+    '"phase timeline t={} reason=reduced"',
+    '"phase timeline t={} reason=anim"',
+    '"phase timeline t={} reason={via}"',
     '"phase exit t={} data={} timeline={} theme=absent"',
     # 节奏锚点与记账（opt_web_splash_pacing）：挂载读锚、
     # 位移动画延迟接续相位、exit 拍 pace 行（dwell 自锚
@@ -3854,6 +3868,97 @@ if m and "#3594F5" in m.group(1):
     bad("根段残留旧衔接值 #3594F5")
 if not fail:
     print("✓ §53 开屏根单色单持有：根段 body 单色逐值（浅 #1462C4/深 #131315、html 无 background、无 image 层）/ SVG 无场形态 / 写者单色直写（无清零、无字面色）/ 组件层无 background+视口锚 / 单色形态+渐变与衔接色退役零回潮")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 54) 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02；红线第 8 条 Web 版，对原生 DD211 的等价形态；节号沿革：本线自带 §53 与开屏线单色锁 §53 撞号，2026-12-02 合流顺延 §54，判据不变） ---
+# 清单 rust/apps/web/diag_coverage.manifest（模块 × 源文件 ×
+# decision 锚 × 检测路径 × 定性注）与代码双向对账：
+# (i) 清单每锚须在所列源文件的 diag 文本中实存（锚内 {}
+# 占位按通配匹配）；(ii) 每条检测路径须真实：probe:<文件>
+# 须在 tests/ 实存且读 Diag（moment_diag_v1）或含本条锚
+# 的静态头，diag:<TAG> 须在所列文件实存该 TAG 的 diag
+# 调用；(iii) 反向全覆盖：src 下每个 .rs/.js 文件必须被
+# 清单某行认领（无决策点文件以空锚 + 定性注登记）；
+# (iv) 空锚行必须有定性注。负对照（改名锚/删记行/清单
+# 指向不存在探针各恰红）实测账见
+# docs/reports/feat_web_diag_decision_coverage.md。
+echo "§54 诊断决策覆盖普查锁（feat_web_diag_decision_coverage，2026-12-02）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+root = web.parents[2]
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §54 " + msg)
+mpath = web / "diag_coverage.manifest"
+if not mpath.exists():
+    bad("清单缺失: rust/apps/web/diag_coverage.manifest")
+    sys.exit(1)
+entries = []
+for ln, raw in enumerate(mpath.read_text(encoding="utf-8").splitlines(), 1):
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    parts = [p.strip() for p in line.split("|")]
+    if len(parts) != 5:
+        bad(f"清单第 {ln} 行字段数 != 5: {line[:60]}")
+        continue
+    entries.append((ln, *parts))
+if len(entries) < 30:
+    bad(f"清单条目过少（{len(entries)} < 30），疑被截断")
+claimed = {}
+def anchor_re(anchor):
+    parts = re.split(r"\{[^}]*\}", anchor)
+    return re.compile(".*?".join(re.escape(p) for p in parts))
+for ln, module, files_s, anchors_s, checks_s, note in entries:
+    files = [f.strip() for f in files_s.split(",") if f.strip()]
+    texts = {}
+    for rel in files:
+        p = web / "src" / rel
+        if not p.exists():
+            bad(f"[{module}] 清单文件不存在: src/{rel}")
+            continue
+        texts[rel] = p.read_text(encoding="utf-8")
+        claimed.setdefault(rel, []).append(module)
+    combined = "\n".join(texts.values())
+    anchors = [a.strip() for a in anchors_s.split(";") if a.strip()]
+    if not anchors and not note:
+        bad(f"[{module}] 空锚行缺定性注（清单第 {ln} 行）")
+    for a in anchors:
+        if not anchor_re(a).search(combined):
+            bad(f"[{module}] decision 锚在所列文件无实存: {a[:60]}")
+    checks = [c.strip() for c in checks_s.split(",") if c.strip()]
+    if anchors and not checks:
+        bad(f"[{module}] 有锚无检测路径登记")
+    for c in checks:
+        if c.startswith("probe:"):
+            name = c[len("probe:"):]
+            pp = root / "tests" / name
+            if not pp.exists():
+                bad(f"[{module}] 检测探针不存在: tests/{name}")
+                continue
+            ptext = pp.read_text(encoding="utf-8")
+            heads = [a.split("{")[0] for a in anchors if a.split("{")[0]]
+            if "moment_diag_v1" not in ptext and not any(h in ptext for h in heads):
+                bad(f"[{module}] 探针 tests/{name} 未读 Diag 且不含本条锚")
+        elif c.startswith("diag:"):
+            tag = c[len("diag:"):]
+            if f'"{tag}"' not in combined:
+                bad(f"[{module}] diag:{tag} 在所列文件无该 TAG 的 diag 调用")
+        else:
+            bad(f"[{module}] 未知检测路径形态: {c}")
+src = web / "src"
+for p in sorted(src.rglob("*")):
+    if p.is_file() and p.suffix in (".rs", ".js"):
+        rel = str(p.relative_to(src))
+        if rel not in claimed:
+            bad(f"源文件未被清单认领: src/{rel}")
+if not fail:
+    print(f"✓ §54 诊断决策覆盖：清单 {len(entries)} 条 × 锚实存/检测路径真实 双向对账 + src 全文件认领 + 空锚必注")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

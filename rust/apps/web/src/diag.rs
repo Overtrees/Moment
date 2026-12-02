@@ -614,20 +614,58 @@ fn drain_rescue_log() {
     fn kind_of<'a>(e: &'a serde_json::Value) -> &'a str {
         e.get("kind").and_then(|v| v.as_str()).unwrap_or("")
     }
-    let has_action = entries
-        .iter()
-        .any(|e| matches!(kind_of(e), "repair" | "export"));
+    // backend/watchdog/panel 一并算动作（feat_web_diag_decision_coverage）：
+    // 此前 has_action 只认 repair/export，backend 开关条目
+    // 永不折入、且仅有 backend+快照时整表被静默清除——
+    // 动作发生过却零痕（RS6 定案）。
+    let has_action = entries.iter().any(|e| {
+        matches!(
+            kind_of(e),
+            "repair" | "export" | "backend" | "watchdog" | "panel"
+        )
+    });
     if !has_action {
         return;
     }
     for e in &entries {
         let at = e.get("t").and_then(|v| v.as_str()).unwrap_or("");
         match kind_of(e) {
-            "repair" => log(
-                "RESCUE",
-                &format!("repair boot at={at} (sw unregistered, caches cleared)"),
-            ),
+            "repair" => {
+                // 修复结局入行：外壳自 2026-12-02 起在条目里
+                // 带 outcome/sw/caches 三字段，行尾如实拼；
+                // 旧条目无字段时保持原文。
+                let outcome = e.get("outcome").and_then(|v| v.as_str());
+                match outcome {
+                    Some(o) => {
+                        let sw = e.get("sw").and_then(|v| v.as_str()).unwrap_or("?");
+                        let caches =
+                            e.get("caches").and_then(|v| v.as_str()).unwrap_or("?");
+                        log(
+                            "RESCUE",
+                            &format!(
+                                "repair boot at={at} (sw unregistered, caches cleared) outcome={o} sw={sw} caches={caches}"
+                            ),
+                        );
+                    }
+                    None => log(
+                        "RESCUE",
+                        &format!("repair boot at={at} (sw unregistered, caches cleared)"),
+                    ),
+                }
+            }
             "export" => log("RESCUE", &format!("diagnostics exported at={at}")),
+            "backend" => {
+                let v = e.get("v").and_then(|v| v.as_str()).unwrap_or("");
+                log("RESCUE", &format!("backend switch at={at} v={v}"));
+            }
+            "watchdog" => {
+                let v = e.get("v").and_then(|v| v.as_str()).unwrap_or("");
+                log("RESCUE", &format!("watchdog {v} at={at}"));
+            }
+            "panel" => {
+                let v = e.get("v").and_then(|v| v.as_str()).unwrap_or("");
+                log("RESCUE", &format!("panel opened at={at} via={v}"));
+            }
             _ => {}
         }
     }
@@ -676,21 +714,35 @@ pub fn init() {
         .and_then(|w| w.local_storage().ok())
         .flatten()
     {
+        let mut init_notes: Vec<String> = Vec::new();
         if let Ok(Some(json)) = storage.get_item(KEY) {
-            if let Ok(saved) = serde_json::from_str::<Vec<String>>(&json) {
-                let mut lines = LINES.lock().unwrap();
-                *lines = saved.into_iter().rev().take(CAP).rev().collect();
+            match serde_json::from_str::<Vec<String>>(&json) {
+                Ok(saved) => {
+                    let mut lines = LINES.lock().unwrap();
+                    *lines = saved.into_iter().rev().take(CAP).rev().collect();
+                }
+                Err(_) => {
+                    // 坏值丢弃记账（feat_web_diag_decision_coverage）：
+                    // 此前整表静默丢弃，启动后日志凭空消失无因。
+                    init_notes.push("init: stored log parse failed, discarded".to_string());
+                }
             }
         }
         // 归档表读回（改版存储升级）：坏值当空表，不挡
         // 启动（归档只是历史留存，丢了不伤当天日志）。
         if let Ok(Some(json)) = storage.get_item(ARCHIVES_KEY) {
-            if let Ok(serde_json::Value::Array(arr)) =
-                serde_json::from_str::<serde_json::Value>(&json)
-            {
-                *ARCHIVES.lock().unwrap() =
-                    arr.iter().filter_map(DiagArchive::from_json).collect();
+            match serde_json::from_str::<serde_json::Value>(&json) {
+                Ok(serde_json::Value::Array(arr)) => {
+                    *ARCHIVES.lock().unwrap() =
+                        arr.iter().filter_map(DiagArchive::from_json).collect();
+                }
+                _ => {
+                    init_notes.push("init: archives parse failed, discarded".to_string());
+                }
             }
+        }
+        for note in init_notes {
+            log("DIAG", &note);
         }
         // 归属日播种：有存量键用存量（随后 rotate 判定
         // 是否跨日冻结）；无键 = 改版前存量，缓冲整体
@@ -930,8 +982,18 @@ fn push_line(line: String) {
     let mut lines = LINES.lock().unwrap();
     lines.push(line);
     if lines.len() > CAP {
+        // 超限丢行记账（feat_web_diag_decision_coverage）：
+        // 此前 drain 静默丢最旧行，日志缺口读不出因；丢弃
+        // 后在行尾补一条 WARN 记账行（补行本身再挤掉一行
+        // 最旧，账面 dropped 含该行、总量恒 ≤ CAP）。
         let excess = lines.len() - CAP;
         lines.drain(..excess);
+        lines.drain(..1);
+        lines.push(format_line(
+            Level::Warn,
+            "DIAG",
+            &format!("cap: dropped {} oldest lines", excess + 1),
+        ));
     }
     drop(lines);
     schedule_persist();

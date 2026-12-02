@@ -349,7 +349,20 @@ pub fn is_unavailable() -> bool {
 
 #[cfg(feature = "sqlite-backend")]
 fn writes_blocked() -> bool {
-    READONLY.load(Ordering::Relaxed) || UNAVAILABLE.load(Ordering::Relaxed)
+    let ro = READONLY.load(Ordering::Relaxed);
+    let un = UNAVAILABLE.load(Ordering::Relaxed);
+    if ro || un {
+        // 拒写决策记行（feat_web_diag_decision_coverage）：
+        // 本函数是全部写门的单点收口，五处调用方的拒写
+        // 都在此留一行（log_once 按姿态组合去重，热路径
+        // 稳态零新增行）；此前拒写只能靠更早的姿态行反推。
+        crate::diag::log_once(
+            &format!("writes-blocked-{ro}-{un}"),
+            "SQLITE",
+            &format!("write blocked: readonly={ro} unavailable={un}"),
+        );
+    }
+    ro || un
 }
 
 /// 门面路由形态：会话 IDB 降级中恒 Idb（数据面与写路
@@ -1316,9 +1329,19 @@ mod sqlite {
             }
             WaitOutcome::Failed => return hard_failure_state().await,
         }
-        let status = rpc("migration_status", JsValue::UNDEFINED)
-            .await
-            .unwrap_or(serde_json::Value::Null);
+        let status = match rpc("migration_status", JsValue::UNDEFINED).await {
+            Ok(v) => v,
+            Err(e) => {
+                // RPC 失败记行（feat_web_diag_decision_coverage）：
+                // 此前失败被 Null 吞、以 migrated=false 触发迁移，
+                // Diag 分不出「未迁移」与「状态不可达」。
+                crate::diag::log_warn(
+                    "SQLITE",
+                    &format!("migration_status rpc failed: {e}, treating as not migrated"),
+                );
+                serde_json::Value::Null
+            }
+        };
         let migrated = status.get("done").and_then(|v| v.as_bool()).unwrap_or(false);
         let epoch_stale = status
             .get("epoch_stale")
@@ -1439,7 +1462,12 @@ mod sqlite {
                 let n = v.get("memos").and_then(|x| x.as_u64()).unwrap_or(0);
                 if !has_library && n == 0 && idb_state.is_none() {
                     // 两后端皆空：与 IDB 形态同口径返回
-                    // None，应用走种子样本。
+                    // None，应用走种子样本。决策记行
+                    // （feat_web_diag_decision_coverage）。
+                    crate::diag::log(
+                        "SQLITE",
+                        "load decision: both backends empty, no persisted state (seed path)",
+                    );
                     return None;
                 }
                 if migrated_now {
@@ -1511,11 +1539,16 @@ mod sqlite {
         if writes_blocked() {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
-        let json = serde_json::to_string(backup)
-            .map_err(|e| JsValue::from_str(&format!("save serialize: {e}")))?;
-        let rep = save_sync_rpc(&json)
-            .await
-            .map_err(|e| JsValue::from_str(&e))?;
+        let json = serde_json::to_string(backup).map_err(|e| {
+            // 主写失败记行（feat_web_diag_decision_coverage）：
+            // 此前主写失败只有 Err 上抛、与镜像失败记行不对称。
+            crate::diag::log_warn("SQLITE", &format!("save_sync serialize failed: {e}"));
+            JsValue::from_str(&format!("save serialize: {e}"))
+        })?;
+        let rep = save_sync_rpc(&json).await.map_err(|e| {
+            crate::diag::log_warn("SQLITE", &format!("save_sync failed: {e}"));
+            JsValue::from_str(&e)
+        })?;
         let (up, del, un, ms) = sync_counts(&rep);
         let base = format!("save_sync upserted={up} deleted={del} unchanged={un} {ms:.0}ms");
         match (backend(), mirror) {
@@ -1647,6 +1680,21 @@ mod sqlite {
             || SESSION_ALIGNED.load(Ordering::Relaxed)
             || SESSION_IDB_ONLY.load(Ordering::Relaxed)
         {
+            // 对账跳过记行（feat_web_diag_decision_coverage）：
+            // 「该对账而没对账」此前五因同为静默 return，
+            // Diag 读不出断点；记首个命中因（守卫判定序）。
+            let reason = if backend() != Backend::Dual {
+                "not-dual"
+            } else if READONLY.load(Ordering::Relaxed) {
+                "readonly"
+            } else if UNAVAILABLE.load(Ordering::Relaxed) {
+                "unavailable"
+            } else if SESSION_ALIGNED.load(Ordering::Relaxed) {
+                "session-aligned"
+            } else {
+                "session-idb-only"
+            };
+            crate::diag::log("SQLITE", &format!("reconcile skipped: {reason}"));
             return;
         }
         let t0 = js_sys::Date::now();
