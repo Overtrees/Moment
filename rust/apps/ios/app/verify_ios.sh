@@ -1368,7 +1368,8 @@ for p in sorted(app.glob("*.swift")):
         s = func_span(text, fn)
         if s: fspans.append((fn, s))
     if p.name in ("MomentApp.swift",
-                  "MomentLibrary.swift"):
+                  "MomentLibrary.swift",
+                  "MomentLibrarySeed.swift"):
         sd = decl_array_span(text, "seedMemos")
         if sd: fspans.append(("seedMemos", sd))
         # feat_guide_refresh 沿革：旧版指南种子
@@ -1437,8 +1438,11 @@ for p in sorted(app.glob("*.swift")):
         # CardBlockView 迁 MomentBlockViews
         # .swift，PLATFORM_NAMES 豁免随迁
         # （口径不变：同集合、同一值；余豁
-        # 免仍仅原文件）。
-        if p.name == "MomentBlockViews.swift" \
+        # 免仍仅原文件）。第二轮分道E再拆：
+        # CardBlockView 本体迁 MomentCard-
+        # BlockView.swift，豁免随迁（口径不变）。
+        if p.name in ("MomentBlockViews.swift",
+                      "MomentCardBlockView.swift") \
                 and val in PLATFORM_NAMES: continue
         # 拆分 B12 沿革：文件名限定豁免中
         # timing 赋值（Library 备份元数据读
@@ -3601,7 +3605,10 @@ fi
 # 取段沿革：拆分 B13 后 wideColumns 随
 # EditorView 迁 MomentEditorView.swift，WC
 # 取段与原点账两腿改指 $EVIEW（锁内容不变）。
-WC=$(awk '/private var wideColumns/,/private var twoPaneRow/' "$EVIEWALL")
+# 分道E二次拆分再沿革：wideColumns/twoPaneRow
+# 随 Content 分册放宽去 private，段锚改无
+# private 形态（判据不变）。
+WC=$(awk '/var wideColumns: some View/,/var twoPaneRow: some View/' "$EVIEWALL")
 if echo "$WC" | grep -qF '.padding(.trailing, 16)' \
    && echo "$WC" | grep -qF '.padding(.leading, gap + 15)' \
    && ! echo "$WC" | grep -qF '.padding(.leading, half)' \
@@ -4882,7 +4889,9 @@ fi
 # 随 EditorHeaderView 迁 MomentEditorView
 # .swift，MP 取段与 menuPanelH 腿改指
 # $EVIEW、撑满负腿同扩两文件（锁内容不变）。
-MP=$(awk '/private var menuPanel/,/private func shareExported/' "$EVIEWALL")
+# 分道E二次拆分再沿革：两锚随 Panels 分册
+# 放宽去 private，段锚改无 private 形态。
+MP=$(awk '/var menuPanel: some View/,/func shareExported/' "$EVIEWALL")
 if has '@Published var menuPanelH: CGFloat = 0' "$EVIEWALL" \
    && echo "$MP" | grep -q 'ui.menuPanelH > 0' \
    && echo "$MP" | grep -q '.frame(height: min(' \
@@ -7766,7 +7775,7 @@ fi
 # /exportPanelH/viewH-67/linkFormPanel）随
 # EditorView 迁 MomentEditorView.swift 改
 # 指 $EVIEW（计数口径不变）。
-HDR36=$(cat "$EHEADER" "$EVIEW" | awk '/^struct EditorHeaderView/,/^extension MemoItem/')
+HDR36=$(cat "$EHEADER" "$EVIEW" MomentEditorViewPanels.swift MomentEditorViewContent.swift | awk '/^struct EditorHeaderView/,/^extension MemoItem/')
 if [ "$(echo "$HDR36" | grep -cF 'ui.bgSheetH')" -ge 3 ] \
    && [ "$(grep -cF 'ui.viewH - 28' "$EVIEWALL")" = 1 ] \
    && [ "$(grep -cF 'ui.exportPanelH' "$EVIEWALL")" -ge 3 ] \
@@ -11037,7 +11046,9 @@ SBAPP2H=$(grep -v '^[[:space:]]*//' "$HOMEALL")
 # 计数、inputChanged 普查改判两文件去注释
 # 合计恒 8（同行算术和式、锁内容不变）。
 SBAPP2E=$(grep -v '^[[:space:]]*//' "$EVIEWALL")
-SBEDT=$(awk '/private func updateScrollY/,/^    }$/' "$EVIEWALL")
+# SBEDT 段锚沿革：updateScrollY 随分道E二次
+# 拆分 Content 分册放宽去 private，锚随改。
+SBEDT=$(awk '/func updateScrollY/,/^    }$/' "$EVIEWALL")
 if [ "$(echo "$SBPIX" | grep -c 'func bandStrip(')" = 1 ] \
    && [ "$(echo "$SBPIX" | grep -c 'class StatusBarBandSampler')" = 1 ] \
    && [ "$(echo "$SBPIX" | grep -c 'func sample(layer:')" = 1 ] \
@@ -15980,7 +15991,9 @@ def factory_bold_faces(seg):
 # 迁 MomentBlockViews.swift，附件段改读新
 # 文件（窗口与计数口径不变）；FW94-3 终态 =
 # 值钉 $BVIEWS 附件段 + 出口钉 FontFactory。
-bviews = texts.get("MomentBlockViews.swift", "")
+# 第二轮分道E再拆：AttachmentRow 本体迁
+# MomentAttachmentBlocks.swift，取材随迁。
+bviews = texts.get("MomentAttachmentBlocks.swift", "")
 a = bviews.find("struct AttachmentRow")
 aseg = bviews[a:a + 4500] if a >= 0 else ""
 if a < 0 or factory_bold_faces(aseg) != 1 \
@@ -21230,7 +21243,9 @@ fi
 # （行形态本批补齐后计数，摘任一面文案即红）。
 EO153OUT=$(python3 - <<'PYEOF'
 import sys
-bv = open("MomentBlockViews.swift", encoding="utf-8").read()
+bv = "".join(open(f, encoding="utf-8").read() for f in (
+    "MomentBlockViews.swift", "MomentCardBlockView.swift",
+    "MomentAttachmentBlocks.swift"))
 iv = open("MomentImageViews.swift", encoding="utf-8").read()
 problems = []
 if iv.count("struct MediaEmptyState") != 1:
@@ -22475,8 +22490,8 @@ if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
    && grep -q 'ui.showBgImagePicker = true' "$EVIEWALL" \
    && grep -q 'editor.setBgImage(fid)' "$EVIEWALL" \
    && grep -q 'editor.bgImageFileId != nil' "$EVIEWALL" \
-   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift " ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页/桥场景快照夹具）"
+   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具）"
 else
   bad "BG164-5 底表图面漂移"
 fi
