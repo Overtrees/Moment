@@ -21,11 +21,17 @@ Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
 - 开屏回普通页面形态：根背景单点持渐变、动效骑在背景上、全面铺满 + cover 声明，边缘条与平色垫层整套退役（上下带案终局形态，前轮 bands-r2 单一机制重构未闭合后改判）；顺带根治空文档根盒塌高。开屏复刻原生形态、总时长 1.5s 含就绪（与原生有意分叉）。
 - 同批：存储模式判定根治、启动层可读性（次级文字改深一档达 AA）、占位符 AA、开屏复刻替换恐龙页。部署 d27a310d / 全铺满 deployment deeb7637（分支 fix/web-splash-fullbleed）。
 
+### 2026-12-01 · ba3de34861 — Web 五件合流部署
+- 五件合流（release/web-20261201 @ 224301e8，未合 main）：启动层可读性、次级文字 AA、种子占位、开屏复刻、存储判定五线同批上线；deployment da76814c，verify_live 双域 LIVE == ARCHIVE、线上五探针 ALL PASS。其后两笔 index-only 增量部署（开屏安全区 b145d9b3、根页面收敛 55d8cbbb）戳不变，至 2026-12-02 全铺满部署换戳 26181247df。归属深挖账见 `audit_docs_coverage_20261202.md` 第六节。
+
 ### 2026-11-30 · Web 回收页同步（随 0.9.87 合流先行入 main，生产戳 → 31d34a597a）
 - 回收页与原生同构：两态模型、定删单漏斗、多选 UI，8 秒撤销窗退役为纯呈现计时；同批构建期等额瘦身达标（§8 预算不抬）。部署账见 `slim_wasm_equal_cut.md`（旧戳 80fc0c1d6d → 31d34a597a）。
 
 ### 2026-11-30 · 80fc0c1d6d — Web 减重 + 图片页缩放随 0.9.81 同班部署
 - dioxus 默认 features 关停（主 wasm −105 KB 量级）+ 图片页缩放查看/GIF 播放合入 + 0.9.80 已入仓未部署的天气 Web 面一并上线；verify_rustweb 205 ✓、verify_live LIVE == ARCHIVE。生产戳 e332c6c04f → 80fc0c1d6d，账见 `release_0.9.81.md` Web 腿。
+
+### 2026-11-29 · 484a669af1 — Web 随 0.9.75 同班部署
+- Web 种子演示补入码上线（主 wasm 4,258,809 B、较前戳 +2,304 B，§8 预算内余量 2,302 B）；deployment ef237f13，归档 releases/484a669af1（净版 7,161,109 B），verify_live 首跑 LIVE == ARCHIVE。生产戳 07cb6a0a69 → 484a669af1，账见 `release_0.9.75.md` 收口附注。
 
 ### 2026-11-29 · e332c6c04f — Web 随 0.9.78 同班部署
 - 审计 F 域改动（图片页标题截断 / 导出兜底 CSS / 死令牌清零 / 内联样式迁移）+ storage-worker 容错随版部署，MOMENT_SQLITE=1 口径不变。生产戳 484a669af1 → e332c6c04f，账见 `release_0.9.78.md`。
@@ -44,6 +50,9 @@ Unreleased 的 Rust 小节，原版版本史见再下方 2.x 各节。
   编辑页无自定义色备忘的默认底、外壳启动页底色与浏览器
   theme-color 同值跟随）；深色外观与备忘自定义背景不变。
   细节见 docs/reports/fix_web_light_bg_dae3f0.md。
+
+### 2026-11-26 · 71ca05965a — 音乐卡来源行图标对齐部署
+- 音乐卡来源行图标盒高基线修正（19.3 → 14，= SVG 本高）随修复部署，canopies-moment 与 moment-sqlite-test 两站同批 DEPLOYED；归档 releases/71ca05965a，verify_live 核验线上 sw.js VERSION 与 wasm md5 同戳，LIVE == ARCHIVE。归属深挖账见 `audit_docs_coverage_20261202.md` 第六节。
 
 ### 2026-11-25 · ffdc0845e2 — 无痕被挡根治
 - Safari 无痕/临时会话不再被误报「已在另一标签页打开」挡死：
