@@ -32,7 +32,7 @@ Not "the most powerful note system" — just a capture tool you'll actually open
 
 Moments like these:
 
-- 🚇 A idea hits you on the subway and you want it down *now*
+- 🚇 An idea hits you on the subway and you want it down *now*
 - 🎵 You hear a song and want a card to come back to
 - 📋 Meeting points, todos, fragments of inspiration — without switching apps
 - ✨ Everyday scraps, but laid out nicely
