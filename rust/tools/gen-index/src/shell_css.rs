@@ -21,16 +21,26 @@ pub const BODY_RULE: &str = r#"  body { margin: 0; font-family: -apple-system, "
 /// 过时长位移自身动画延迟、相位无缝接续（splash.rs
 /// 挂载 effect），同拍摘除本节点。故本样式只在 WASM
 /// 未到窗口内生效、动效在该窗口内已完整在播。
+/// 承载改判（fix_web_splash_anim_root）：呼吸挂两件
+/// `<svg>` 元素本体（.mn-splash-art-logo / -tag）而非
+/// SVG 内 `<g>`——WebKit 下 `<g>` 的 CSS transform
+/// 动画是主线程帧驱动、开屏加载长任务一堵整段吞帧
+/// （真机复发实报），元素本体动画走合成路径不依赖
+/// 主线程帧供给。logo origin 静态值 = 参考画幅竖屏精
+/// 确点（50% / 43.56%）；标语纵移 CSS 口径 −0.9%（=
+/// 23.004/2556 参考画幅精确）；非参考画幅由锚点脚本
+/// refine-lite 与应用 fg 脚本按 slice 实测一次性精修
+/// （动态关键帧 mnSplashBreathTagDyn）。
 pub const STATIC_SPLASH_CSS: &str = r#"  /* 静态开屏（背板首帧，应用挂载即摘除） */
   #mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }
   #mn-splash-static .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }
   #mn-splash-static .mn-splash-logo-d { display: none; }
   #mn-splash-static .mn-splash-tagline { fill: #FFFFFF; }
   @media (prefers-reduced-motion: no-preference) {
-    #mn-splash-static .mn-splash-breath-logo { animation: mnSplashBreathLogo 1000ms linear 500ms both; }
-    #mn-splash-static .mn-splash-breath-tag { animation: mnSplashBreathTag 1000ms linear 500ms both; }
+    #mn-splash-static .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }
+    #mn-splash-static .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }
     @keyframes mnSplashBreathLogo { 0% { transform: scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: scale(1); } }
-    @keyframes mnSplashBreathTag { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
+    @keyframes mnSplashBreathTagCss { 0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(-0.9%); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0); } }
   }
   @media (prefers-color-scheme: dark) {
     #mn-splash-static .mn-splash-logo-l { display: none; }

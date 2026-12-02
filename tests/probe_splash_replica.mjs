@@ -289,8 +289,9 @@ async function waitPhases(page, pred, timeout = 5000) {
   ok('S5 早就绪：1100ms 时开屏仍在（动效未结束、不得早退）', (await splashState(page)).present);
   ok('S5 退出后卸载（≤6s）', await waitGone(page, 6000));
   const evs = await waitPhases(page, (e) => e.some((x) => x.kind === 'end'));
-  const kinds = evs.map((e) => e.kind).join(',');
+  const kinds = evs.filter((e) => e.kind !== 'anim').map((e) => e.kind).join(',');
   ok('S5 相位序 show,data,timeline,exit,pace,takeover,end', kinds === 'show,data,timeline,exit,pace,takeover,end', kinds);
+  ok('S5 动画承载记行在位（phase anim：位移接续决策点）', evs.some((e) => e.kind === 'anim'), kinds);
   const show = evs.find((e) => e.kind === 'show');
   const exitEv = evs.find((e) => e.kind === 'exit');
   const paceEv = evs.find((e) => e.kind === 'pace');
@@ -323,7 +324,7 @@ async function waitPhases(page, pred, timeout = 5000) {
   const app = await openApp({ viewport: { width: 393, height: 852 }, reducedMotion: 'reduce' });
   const { page } = app;
   ok('S6 开屏页挂载', await waitSplash(page));
-  const anim = await page.evaluate(() => getComputedStyle(document.querySelector('.mn-splash-breath-logo')).animationName);
+  const anim = await page.evaluate(() => getComputedStyle(document.querySelector('.mn-splash-art-logo')).animationName);
   ok('S6 减动效：呼吸动画未挂载', anim === 'none', anim);
   ok('S6 减动效：就绪后即时卸载（≤5s）', await waitGone(page, 5000));
   const evs = await waitPhases(page, (e) => e.some((x) => x.kind === 'timeline'));
@@ -387,6 +388,12 @@ async function waitPhases(page, pred, timeout = 5000) {
   ok('S10a 开屏页挂载', await waitSplash(page));
   await page.waitForTimeout(300);
   const g = await page.evaluate(() => {
+    // 量法前提（fix_web_splash_anim_root）：呼吸承载迁
+    // svg 元素本体后 art 的 rect 是变换盒——锚盒恒等须
+    // 在静止帧量（与 S9 同前提：冻结动画回 0% 再量）。
+    document.querySelectorAll('.mn-splash-art-logo, .mn-splash-art-tag').forEach((el) => {
+      (el.getAnimations ? el.getAnimations() : []).forEach((a) => { a.pause(); a.currentTime = 0; });
+    });
     const a = document.querySelector('.mn-splash-art').getBoundingClientRect();
     const w = document.getElementById('mn-splash').getBoundingClientRect();
     return { y: a.y, b: a.bottom, h: a.height, wy: w.y, wh: w.height, ih: window.innerHeight };
@@ -463,7 +470,7 @@ for (const [name, vw, vh] of MATRIX) {
   // 测须先把呼吸动画冻结回 0% 静止帧再量（量法前提 =
   // 静止几何；中段采样会把 scale 误读为尺寸误差）。
   await page.evaluate(() => {
-    document.querySelectorAll('.mn-splash-breath-logo, .mn-splash-breath-tag').forEach((el) => {
+    document.querySelectorAll('.mn-splash-art-logo, .mn-splash-art-tag').forEach((el) => {
       (el.getAnimations ? el.getAnimations() : []).forEach((a) => { a.pause(); a.currentTime = 0; });
     });
   });

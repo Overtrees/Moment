@@ -53,14 +53,20 @@ const RECORDER = () => {
     var sp = document.getElementById('mn-splash');
     f.splash = !!sp;
     f.splashOp = sp ? parseFloat(getComputedStyle(sp).opacity) : null;
-    var logo = document.querySelector('#mn-splash .mn-splash-breath-logo') || document.querySelector('#mn-splash-static .mn-splash-breath-logo');
+    // 承载改判（fix_web_splash_anim_root）：动画 ct 取
+    // svg 元素本体（.mn-splash-art-logo)、几何取其内 fg
+    // 组 rect（继承元素变换、与旧组上量法同对象同口径）。
+    var artLogo = document.querySelector('#mn-splash .mn-splash-art-logo') || document.querySelector('#mn-splash-static .mn-splash-art-logo');
+    if (artLogo) {
+      var anims = artLogo.getAnimations ? artLogo.getAnimations() : [];
+      f.anim = anims.length ? { ct: Math.round(anims[0].currentTime || 0), st: anims[0].playState } : null;
+    }
+    var logo = document.querySelector('#mn-splash #mn-splash-fg-logo') || document.querySelector('#mn-splash-static #mn-splash-fg-logo');
     if (logo) {
       var r = logo.getBoundingClientRect();
       f.logoW = Math.round(r.width * 100) / 100;
-      var anims = logo.getAnimations ? logo.getAnimations() : [];
-      f.anim = anims.length ? { ct: Math.round(anims[0].currentTime || 0), st: anims[0].playState } : null;
     }
-    var tag = document.querySelector('#mn-splash .mn-splash-breath-tag') || document.querySelector('#mn-splash-static .mn-splash-breath-tag');
+    var tag = document.querySelector('#mn-splash #mn-splash-fg-tag') || document.querySelector('#mn-splash-static #mn-splash-fg-tag');
     if (tag) f.tagY = Math.round(tag.getBoundingClientRect().y * 100) / 100;
     var pc = document.querySelector('.page-current');
     f.homeOp = pc ? parseFloat(getComputedStyle(pc).opacity) : null;

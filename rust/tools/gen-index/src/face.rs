@@ -296,6 +296,14 @@ pub fn load_pair() -> (SplashData, SplashData) {
 /// 面色改由 html/body 的 background-color 单色持有
 /// （根段由 gen-index main.rs 自 splash.rs 单色常量派
 /// 生）。logo 自身渐变是图标本体、逐值保留。
+/// 承载改判（fix_web_splash_anim_root）：fg 拆两件
+/// `<svg>`（art-logo / art-tag）——呼吸动画的承载体自
+/// SVG 内 `<g>` 迁到 `<svg>` 元素本体（HTML 层元素）：
+/// WebKit 下 `<g>` 的 CSS transform 动画是主线程帧驱动、
+/// 开屏加载长任务一堵即整段吞帧（真机实报图标无动效），
+/// 元素本体动画走合成路径不依赖主线程帧供给。组内结构
+/// （fg-logo/fg-tag + 居中平移对）逐字保留、fg 重锚数学
+/// 不变；呼吸参数（峰值/时序/曲线）逐值不变、只换承载。
 pub fn build_fragment(light: &SplashData, dark: &SplashData) -> String {
     let base = path_from_points(&reduce_collinear(&base_points(&light.base_path), 0.005));
     let tag = strip_dot_zero(&light.tagline_d);
@@ -327,7 +335,7 @@ pub fn build_fragment(light: &SplashData, dark: &SplashData) -> String {
         );
     }
     let mut frag = String::new();
-    frag += "<svg class=\"mn-splash-art\" viewBox=\"0 0 1179 2556\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\" focusable=\"false\">";
+    frag += "<svg class=\"mn-splash-art mn-splash-art-logo\" viewBox=\"0 0 1179 2556\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\" focusable=\"false\">";
     frag += "<defs>";
     frag += &gradient_def("mn-splash-logo-l", &light.logo_gradient);
     frag += &gradient_def("mn-splash-logo-d", &dark.logo_gradient);
@@ -335,17 +343,19 @@ pub fn build_fragment(light: &SplashData, dark: &SplashData) -> String {
     frag += "<clipPath id=\"mn-splash-logo-clip\"><use href=\"#mn-splash-logo-base\"/></clipPath>";
     frag += "</defs>";
     frag += "<g id=\"mn-splash-fg-logo\"><g clip-path=\"url(#mn-splash-logo-clip)\">";
-    frag += "<g transform=\"translate(589.5 1113.5)\"><g class=\"mn-splash-breath-logo\"><g transform=\"translate(-589.5 -1113.5)\">";
+    frag += "<g transform=\"translate(589.5 1113.5)\"><g transform=\"translate(-589.5 -1113.5)\">";
     frag += "<use class=\"mn-splash-logo-l\" href=\"#mn-splash-logo-base\" fill=\"url(#mn-splash-logo-l)\"/>";
     frag += "<use class=\"mn-splash-logo-d\" href=\"#mn-splash-logo-base\" fill=\"url(#mn-splash-logo-d)\"/>";
     frag += &decos;
-    frag += "</g></g></g></g></g>";
-    frag += "<g id=\"mn-splash-fg-tag\"><g class=\"mn-splash-breath-tag\">";
+    frag += "</g></g></g></g>";
+    frag += "</svg>";
+    frag += "<svg class=\"mn-splash-art mn-splash-art-tag\" viewBox=\"0 0 1179 2556\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\" focusable=\"false\">";
+    frag += "<g id=\"mn-splash-fg-tag\">";
     frag += &format!(
         "<path class=\"mn-splash-tagline\" d=\"{}\" transform=\"{}\"/>",
         tag, tag_matrix
     );
-    frag += "</g></g>";
+    frag += "</g>";
     frag += "</svg>";
     frag
 }

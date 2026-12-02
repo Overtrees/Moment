@@ -249,8 +249,12 @@ fn main() {
                 println!("✗ index 缺节奏锚点脚本（__mnSplashT0：驻留/呼吸自背板首帧起算的单点）");
                 ok = false;
             }
-            if !index.contains("#mn-splash-static .mn-splash-breath-logo { animation: mnSplashBreathLogo 1000ms linear 500ms both; }") {
-                println!("✗ 静态开屏 CSS 缺背板呼吸规则（背板须与应用件同参同播、相位由锚点接续）");
+            if !index.contains("#mn-splash-static .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }") {
+                println!("✗ 静态开屏 CSS 缺背板呼吸规则（呼吸须挂 svg 元素本体 .mn-splash-art-logo、与应用件同参同播、相位由锚点接续）");
+                ok = false;
+            }
+            if index.contains("mn-splash-breath-") {
+                println!("✗ 静态片段/CSS 回潮组上呼吸类 mn-splash-breath-*（呼吸承载已迁 svg 元素本体、组上动画在 WebKit 主线程吞帧）");
                 ok = false;
             }
             if ok {

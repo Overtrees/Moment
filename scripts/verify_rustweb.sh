@@ -3478,8 +3478,10 @@ for token in (
     '#mn-splash-static { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }',
     # 背板呼吸 + 节奏锚点（opt_web_splash_pacing）：背板
     # 与应用件同参同播（静态 CSS 同值复刻）、锚点脚本在位。
-    '#mn-splash-static .mn-splash-breath-logo { animation: mnSplashBreathLogo 1000ms linear 500ms both; }',
-    '#mn-splash-static .mn-splash-breath-tag { animation: mnSplashBreathTag 1000ms linear 500ms both; }',
+    # 承载改判（fix_web_splash_anim_root）：呼吸挂 svg 元
+    # 素本体 .mn-splash-art-*（组上动画 WebKit 吞帧）。
+    '#mn-splash-static .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }',
+    '#mn-splash-static .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }',
     'window.__mnSplashT0 = performance.now();',
     'body { background-color: #1462C4; }',
     'body { background-color: #131315; }',
@@ -3537,6 +3539,12 @@ for token in (
     # 位移动画延迟接续相位、exit 拍 pace 行（dwell 自锚
     # 起算/purewait/lag）。
     '"phase pace t={} anchor={} dwell={} purewait={} lag={}"',
+    # 动画承载记行（fix_web_splash_anim_root）：位移接续
+    # 的 elapsed/delay 决策记行（红线 8）+ 承载精修动态
+    # 关键帧 + 位移 eval 作用于 svg 元素本体。
+    '"phase anim t={} elapsed={} delay={}"',
+    "mnSplashBreathTagDyn",
+    ".mn-splash-art-logo, .mn-splash-art-tag",
     "__mnSplashT0",
     "animationDelay",
     '"phase end t={} theme={}"',
@@ -3564,6 +3572,16 @@ for token in (
     if token not in splash:
         bad(f"splash.rs 开屏页要素缺失: {token[:60]}")
 splash_css = (web / "styles/splash.css").read_text(encoding="utf-8")
+# 承载负锁（fix_web_splash_anim_root）：呼吸不得回到
+# SVG <g>——组上呼吸类（mn-splash-breath-*）与用户单位
+# 旧标语关键帧（mnSplashBreathTag）在产物/源码三面零
+# 在位；呼吸只许挂 svg 元素本体 .mn-splash-art-*（正锁
+# 在 ② 与下方 splash_css 规格常量）。
+for token in ('mn-splash-breath-logo', 'mn-splash-breath-tag'):
+    if token in html or token in art or token in splash_css:
+        bad(f"组上呼吸承载回潮: {token}（呼吸须挂 svg 元素本体 .mn-splash-art-*、组上动画在 WebKit 主线程吞帧）")
+if '@keyframes mnSplashBreathTag {' in splash_css or '@keyframes mnSplashBreathTag {' in html:
+    bad("标语旧用户单位关键帧 mnSplashBreathTag 回潮（CSS 口径为 mnSplashBreathTagCss / 动态 mnSplashBreathTagDyn）")
 for token in (
     "#mn-splash { position: fixed; inset: 0; z-index: 5900; overflow: hidden; }",
     "#mn-splash .mn-splash-art { position: absolute; display: block; inset: 0; width: 100%; height: 100%; }",
@@ -3571,9 +3589,11 @@ for token in (
     ".mn-splash-tagline { fill: #FFFFFF; }",
     ".mn-splash-tagline { fill: #F5F5F7; }",
     "mnSplashBreathLogo 1000ms linear 500ms both",
-    "mnSplashBreathTag 1000ms linear 500ms both",
+    "mnSplashBreathTagCss 1000ms linear 500ms both",
+    "#mn-splash .mn-splash-art-logo { transform-origin: 50% 43.56%; will-change: transform; animation: mnSplashBreathLogo 1000ms linear 500ms both; }",
+    "#mn-splash .mn-splash-art-tag { will-change: transform; animation: mnSplashBreathTagCss 1000ms linear 500ms both; }",
     "46% { transform: scale(1.035); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
-    "46% { transform: translateY(-23.004px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
+    "46% { transform: translateY(-0.9%); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }",
     "#mn-splash.mn-splash-leaving { opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; }",
 ):
     if token not in splash_css:

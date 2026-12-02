@@ -10,8 +10,34 @@
 /// 时长位移（相位接续背板）、驻留门自背板首帧起算，
 /// 不再与挂载后的 1500ms 叠加。锚缺失（如旧缓存
 /// index）时应用回落挂载起算（改前行为）。
+/// refine-lite（fix_web_splash_anim_root）：呼吸承载迁
+/// `<svg>` 元素本体后，logo 缩放中心与标语纵移的精确
+/// 值随 slice 变换走——静态 CSS 只带参考画幅（竖屏）
+/// 精确值，本段在首帧绘制前按 innerWidth/Height 一次
+/// 精修背板两件 art（origin 取 slice 映射的 logo 中心
+/// CSS px、标语纵移注入动态关键帧 mnSplashBreathTagDyn
+/// 并改指其名）。脚本在片段之后同步执行、绘制未发生，
+/// 改名重启的动画与原起跑同拍、不可见。应用件由
+/// splash.rs fg 脚本同式精修（含 fg 宽视口 k 因子）。
 pub const SPLASH_ANCHOR_JS: &str = r#"
   window.__mnSplashT0 = performance.now();
+  (function () {
+    try {
+      var vw = window.innerWidth, vh = window.innerHeight;
+      if (!vw || !vh) return;
+      var s = Math.max(vw / 1179, vh / 2556);
+      var logo = document.querySelector('#mn-splash-static .mn-splash-art-logo');
+      if (logo) logo.style.transformOrigin = (vw / 2).toFixed(2) + 'px ' + (vh / 2 + (1113.5 - 1278) * s).toFixed(2) + 'px';
+      var tag = document.querySelector('#mn-splash-static .mn-splash-art-tag');
+      if (tag) {
+        var st = document.createElement('style');
+        st.id = 'mn-splash-dyn';
+        st.textContent = '@keyframes mnSplashBreathTagDyn { 0% { transform: translateY(0px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 46% { transform: translateY(' + (-23.004 * s).toFixed(3) + 'px); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } 100% { transform: translateY(0px); } }';
+        document.head.appendChild(st);
+        tag.style.animationName = 'mnSplashBreathTagDyn';
+      }
+    } catch (e) {}
+  })();
 "#;
 
 pub const MIGRATION_JS: &str = r#"
