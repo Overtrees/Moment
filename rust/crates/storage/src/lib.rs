@@ -190,6 +190,21 @@ pub type Result<T> = std::result::Result<T, StoreError>;
 /// 不兼容变更时递增此值，旧库在下次开库时自动整库重归一。
 pub const NORMALIZE_VERSION: u32 = 1;
 
+/// 种子生命周期标记的库内 meta 键（fix_demo_backfill_
+/// after_import）：种子播种/补入/指南刷新的收口状态
+/// 与库同生共死、只存本表，取代旧设备级标记（Web
+/// localStorage / 原生 UserDefaults 同名键——标记与
+/// 库分家时，导入换库后旧标记与新库语义错位：未落
+/// 标记的设备在导入库上误判未补、冷启回填演示篇）。
+/// 键名与旧设备键同名（同一状态的沿革，收编路径据
+/// 此对名）。值恒 "1"（在位即收口/欠账，语义见键名）。
+pub const SEED_DEMO_BACKFILL_KEY: &str = "moment_seed_demo_backfill_v1";
+/// 首灌未竟欠账旗（库内形）：在位 = 本库首装播种
+/// 有败落待全量修复支补齐。
+pub const SEED_INCOMPLETE_KEY: &str = "moment_seed_incomplete_v1";
+/// 指南文案一次性刷新收口标记（库内形）。
+pub const GUIDE_REFRESH_KEY: &str = "moment_guide_refresh_v1";
+
 /// 对账哈希（fnv1a_64 / library_hash）真源在
 /// moment_core::hash（补丁债 B-9 收口），此处保名再
 /// 出口——ffi / storage-worker / 本 crate 测试的
@@ -419,6 +434,20 @@ impl Store {
         tx.execute_batch(
             "DELETE FROM memos; DELETE FROM attachments; DELETE FROM memos_fts; \
              DELETE FROM meta WHERE key = 'quarantine_json';",
+        )?;
+        // 种子生命周期随换库同事务收口（fix_demo_
+        // backfill_after_import，与上方隔离键同纪律）：
+        // 导入/恢复换入的库恰为备份内容——demo 补入
+        // 问题由导入动作本身终结，同事务盖收口戳，
+        // 冷启永不回填；首灌欠账与指南刷新两旗是旧
+        // 库的生命周期状态，不许漏进新库（欠账旗漏入
+        // 会令新库被修复支加种、指南旗漏入会令新库
+        // 指南永不刷新），同事务清除、由新库自身内
+        // 容重新判定。
+        Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
+        tx.execute(
+            "DELETE FROM meta WHERE key IN (?1, ?2)",
+            params![SEED_INCOMPLETE_KEY, GUIDE_REFRESH_KEY],
         )?;
         for memo in &backup.memos {
             Self::insert_memo(&tx, memo)?;
@@ -851,6 +880,11 @@ impl Store {
             .meta("avatars_json")?
             .and_then(|s| serde_json::from_str(&s).ok())
             .filter(|v: &serde_json::Value| !v.is_null());
+        // 种子收口状态随导出同行（库内 meta → 模型
+        // 字段）：导入方据此（且导入本身强制收口）
+        // 永不在导出库上回填演示篇。
+        let seed_demo_backfilled =
+            self.meta(SEED_DEMO_BACKFILL_KEY)?.as_deref() == Some("1");
         let backup = BackupFile {
             version: 2,
             exported_at: Some(Timestamp(
@@ -858,6 +892,7 @@ impl Store {
             )),
             memos,
             avatars,
+            seed_demo_backfilled,
         };
         // manifest 存量是导入时落下的模型序列化（原生形）；
         // 旧版本写下的原文存量经迁移通道宽容解析兜底。无存
@@ -941,6 +976,15 @@ impl Store {
     pub fn set_meta(&mut self, key: &str, value: &str) -> Result<()> {
         let tx = self.conn.transaction()?;
         Self::set_meta_tx(&tx, key, value)?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// 删除一个 meta 键（不存在即无操作）：种子欠账
+    /// 旗的清除面（收口后不留旗）。
+    pub fn remove_meta(&mut self, key: &str) -> Result<()> {
+        let tx = self.conn.transaction()?;
+        tx.execute("DELETE FROM meta WHERE key = ?1", params![key])?;
         tx.commit()?;
         Ok(())
     }
@@ -1211,6 +1255,12 @@ impl Store {
         for (k, v) in extra_meta {
             Self::set_meta_tx(&tx, k, v)?;
         }
+        // 种子收口单调盖戳（与 swap_library 同纪律的
+        // 弱形态）：模型已收口才落戳，永不因一次未收
+        // 口的写回清掉既有戳（收口是单向状态）。
+        if backup.seed_demo_backfilled {
+            Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
+        }
         tx.commit()?;
         Ok(stats)
     }
@@ -1241,6 +1291,10 @@ impl Store {
         Self::set_meta_tx(&tx, "normalize_version", &NORMALIZE_VERSION.to_string())?;
         for (k, v) in extra_meta {
             Self::set_meta_tx(&tx, k, v)?;
+        }
+        // 种子收口单调盖戳（同 sync_library 口径）。
+        if backup.seed_demo_backfilled {
+            Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
         }
         tx.commit()?;
         Ok(())
@@ -1403,6 +1457,7 @@ mod avatar_tests {
             exported_at: None,
             memos: Vec::new(),
             avatars: None,
+            seed_demo_backfilled: false,
         };
         let mut meta = BTreeMap::new();
         meta.insert(
@@ -2123,6 +2178,7 @@ mod audit_full_tests {
             exported_at: None,
             memos: Vec::new(),
             avatars: None,
+            seed_demo_backfilled: false,
         };
         let manifest = moment_core::Manifest::default();
         store
@@ -2136,6 +2192,99 @@ mod audit_full_tests {
         assert!(
             store.get_meta("quarantine_json").unwrap().is_none()
         );
+    }
+
+    /// 种子收口随换库同行（fix_demo_backfill_after_
+    /// import）：swap 同事务盖 demo 收口戳（与导入包
+    /// 自带旗无关——导入动作本身终结补入问题），并
+    /// 清掉旧库的欠账/指南两旗（不许漏进新库）。
+    #[test]
+    fn swap_library_settles_seed_state() {
+        let mut store = Store::open_in_memory().unwrap();
+        store.set_meta(SEED_INCOMPLETE_KEY, "1").unwrap();
+        store.set_meta(GUIDE_REFRESH_KEY, "1").unwrap();
+        let backup = moment_core::BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: Vec::new(),
+            avatars: None,
+            seed_demo_backfilled: false,
+        };
+        let manifest = moment_core::Manifest::default();
+        store
+            .swap_library(
+                &backup,
+                &manifest,
+                None,
+                moment_core::BackupStats::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            store.get_meta(SEED_DEMO_BACKFILL_KEY).unwrap().as_deref(),
+            Some("1")
+        );
+        assert!(store.get_meta(SEED_INCOMPLETE_KEY).unwrap().is_none());
+        assert!(store.get_meta(GUIDE_REFRESH_KEY).unwrap().is_none());
+    }
+
+    /// sync/replace 的种子戳单调性（负对照）：未收口
+    /// 模型的整库写回永不清既有戳；已收口模型写回
+    /// 落戳。收口是单向状态，防「旧端写回把新库的
+    /// 收口证据冲掉、冷启又回填」。
+    #[test]
+    fn sync_replace_seed_stamp_is_monotone() {
+        let mut store = Store::open_in_memory().unwrap();
+        let mut backup = moment_core::BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: Vec::new(),
+            avatars: None,
+            seed_demo_backfilled: false,
+        };
+        store.sync_library(&backup, &[]).unwrap();
+        assert!(store.get_meta(SEED_DEMO_BACKFILL_KEY).unwrap().is_none());
+        backup.seed_demo_backfilled = true;
+        store.sync_library(&backup, &[]).unwrap();
+        assert_eq!(
+            store.get_meta(SEED_DEMO_BACKFILL_KEY).unwrap().as_deref(),
+            Some("1")
+        );
+        backup.seed_demo_backfilled = false;
+        store.replace_library(&backup, None, &[]).unwrap();
+        assert_eq!(
+            store.get_meta(SEED_DEMO_BACKFILL_KEY).unwrap().as_deref(),
+            Some("1"),
+            "未收口写回不得清除既有收口戳"
+        );
+    }
+
+    /// 导出携带收口标记（库内 meta → 包内字段），未
+    /// 收口库导出不带键（负对照，存量字节口径）。
+    #[test]
+    fn export_backup_carries_seed_flag() {
+        use std::io::Read as _;
+        let dir = std::env::temp_dir().join(format!(
+            "moment-seed-export-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("out.zip");
+        let read_flag = |store: &Store| -> bool {
+            store.export_backup(&zip_path).unwrap();
+            let f = std::fs::File::open(&zip_path).unwrap();
+            let mut za = zip::ZipArchive::new(f).unwrap();
+            let mut s = String::new();
+            za.by_name("memos.json")
+                .unwrap()
+                .read_to_string(&mut s)
+                .unwrap();
+            s.contains("\"seedDemoBackfilled\":true")
+        };
+        let mut store = Store::open_in_memory().unwrap();
+        assert!(!read_flag(&store), "未收口库导出不得带标记");
+        store.set_meta(SEED_DEMO_BACKFILL_KEY, "1").unwrap();
+        assert!(read_flag(&store), "已收口库导出必须带标记");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 

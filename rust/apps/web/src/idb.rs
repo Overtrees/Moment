@@ -360,6 +360,7 @@ fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
         exported_at,
         memos,
         avatars,
+        seed_demo_backfilled,
     } = backup;
     let mut map = serde_json::Map::new();
     map.insert("version".to_string(), serde_json::json!(version));
@@ -367,6 +368,14 @@ fn envelope_of(backup: &BackupFile) -> (String, Vec<String>) {
         if let Ok(v) = serde_json::to_value(e) {
             map.insert("exportedAt".to_string(), v);
         }
+    }
+    // 种子收口标记随信封同行（与模型 serde 同口径：
+    // false 不产出，存量信封字节不变）。
+    if *seed_demo_backfilled {
+        map.insert(
+            "seedDemoBackfilled".to_string(),
+            serde_json::json!(true),
+        );
     }
     if let Some(a) = avatars {
         map.insert("avatars".to_string(), a.clone());

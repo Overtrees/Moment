@@ -27,6 +27,28 @@ pub struct BackupFile {
     pub memos: Vec<Memo>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatars: Option<Value>,
+    /// 种子补入收口标记（fix_demo_backfill_after_import）：
+    /// 「本库的 demo 5 条补入问题已终结」——证据随库同
+    /// 生共死（导出携带、SQLite 侧落 meta、IDB 侧落信
+    /// 封），取代旧设备级标记（Web localStorage / 原生
+    /// UserDefaults 的 moment_seed_demo_backfill_v1：
+    /// 标记与库分家，导入换库后冷启误判未补、把演示篇
+    /// 回填进导入库）。true 的来源只有三处：首装种子集
+    /// 本体（出生即全集）、加载期一次性补入/旧标记收编
+    /// 后的落盘、导入动作本身（apply_import 强制置真：
+    /// 换入的库恰为备份内容，不存在待补问题）。旧备份
+    /// 无此键 → default false（未收口），由上述路径逐
+    /// 库收口；序列化 false 不产出（存量字节不变）。
+    #[serde(
+        rename = "seedDemoBackfilled",
+        default,
+        skip_serializing_if = "is_false"
+    )]
+    pub seed_demo_backfilled: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 /// manifest.json 根对象（原生形）：version + attachments 字典
@@ -47,6 +69,42 @@ impl Default for Manifest {
             version: 1,
             attachments: BTreeMap::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod seed_flag_tests {
+    use super::*;
+
+    /// 旧备份（无 seedDemoBackfilled 键）解析回未收口：
+    /// 导入/加载路径据此走收口流程，不误判已收口。
+    #[test]
+    fn seed_flag_defaults_false_for_legacy_backup() {
+        let b: BackupFile = serde_json::from_str(
+            r#"{"version":2,"memos":[]}"#,
+        )
+        .unwrap();
+        assert!(!b.seed_demo_backfilled);
+    }
+
+    /// 收口标记往返：true 产出键、解析回 true；false
+    /// 不产出键（存量序列化字节与旧形态逐字一致）。
+    #[test]
+    fn seed_flag_roundtrip_and_false_omitted() {
+        let mut b = BackupFile {
+            version: 2,
+            exported_at: None,
+            memos: Vec::new(),
+            avatars: None,
+            seed_demo_backfilled: true,
+        };
+        let s = serde_json::to_string(&b).unwrap();
+        assert!(s.contains(r#""seedDemoBackfilled":true"#), "{s}");
+        let back: BackupFile = serde_json::from_str(&s).unwrap();
+        assert!(back.seed_demo_backfilled);
+        b.seed_demo_backfilled = false;
+        let s = serde_json::to_string(&b).unwrap();
+        assert!(!s.contains("seedDemoBackfilled"), "{s}");
     }
 }
 

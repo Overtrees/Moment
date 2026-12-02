@@ -289,6 +289,31 @@ impl MomentLibrary {
         let store = self.lock_store();
         Ok(store.library_hash()?)
     }
+
+    /// 库内 meta 读（storage.get_meta 的逐字透传）：
+    /// 与库同生共死的状态面——种子生命周期标记
+    /// （fix_demo_backfill_after_import）自此只存库
+    /// 内 meta，判定经本方法读，不再读设备级偏好
+    /// 存储（旧 UserDefaults 标记仅作收编来源）。
+    pub fn get_meta(&self, key: String) -> Result<Option<String>, FfiError> {
+        let store = self.lock_store();
+        Ok(store.get_meta(&key)?)
+    }
+
+    /// 库内 meta 写（storage.set_meta 的逐字透传）。
+    pub fn set_meta(&self, key: String, value: String) -> Result<(), FfiError> {
+        let mut store = self.lock_store();
+        store.set_meta(&key, &value)?;
+        Ok(())
+    }
+
+    /// 库内 meta 删（storage.remove_meta 的逐字透
+    /// 传）：欠账旗的清除面。
+    pub fn remove_meta(&self, key: String) -> Result<(), FfiError> {
+        let mut store = self.lock_store();
+        store.remove_meta(&key)?;
+        Ok(())
+    }
 }
 
 /// 阶段 0 自检样本：三篇规范形备忘（构造经 core 模型解析，
@@ -523,6 +548,17 @@ pub fn run_phase0_checks(dir: String) -> String {
             Err(e) => Err(e.to_string()),
         },
     );
+    // 5b) 导入即收口（fix_demo_backfill_after_import）：
+    // swap 同事务盖种子收口戳——换入的库冷启永不回
+    // 填演示篇；且 B 再导出时标记随包同行。
+    step(&mut lines, &mut fails,
+        "import stamps seed-settled meta in store B",
+        match store_b.get_meta(moment_storage::SEED_DEMO_BACKFILL_KEY) {
+            Ok(Some(v)) if v == "1" => Ok(String::new()),
+            Ok(other) => Err(format!("meta: {other:?}")),
+            Err(e) => Err(e.to_string()),
+        },
+    );
     step(&mut lines, &mut fails,
         "library hash A == B",
         match (hash_a, store_b.memo_hashes()) {
@@ -686,19 +722,44 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json(), 4235);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_avatar_data(), 12219);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_export_backup(), 8333);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_get_meta(), 56715);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(), 981);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(), 36935);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(), 24023);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(), 6449);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment(), 48503);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_meta(), 52231);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_memo(), 26537);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_search_ids_json(), 4028);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_avatar(), 26285);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_set_meta(), 6558);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_upsert_memo_json(), 56811);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_validate_backup(), 63050);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open_readonly(), 7751);
         }
+    }
+
+    #[test]
+    fn meta_roundtrip_via_ffi() {
+        // 库内 meta 三方法往返（种子标记的原生判定
+        // 面）：缺失读 None、写后读回、删后回 None。
+        let dir = std::env::temp_dir().join(format!(
+            "moment-ffi-meta-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("meta.sqlite3");
+        let _ = std::fs::remove_file(&db);
+        let lib = super::MomentLibrary::open(db.to_string_lossy().into_owned()).unwrap();
+        let key = "moment_seed_demo_backfill_v1".to_string();
+        assert_eq!(lib.get_meta(key.clone()).unwrap(), None);
+        lib.set_meta(key.clone(), "1".to_string()).unwrap();
+        assert_eq!(lib.get_meta(key.clone()).unwrap(), Some("1".to_string()));
+        lib.remove_meta(key.clone()).unwrap();
+        assert_eq!(lib.get_meta(key).unwrap(), None);
+        drop(lib);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

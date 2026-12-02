@@ -120,9 +120,31 @@ fn run_pipeline(zip_name: &str) {
         serde_json::from_slice(&src_entries["memos.json"]).unwrap();
     let mut out_memos: Value =
         serde_json::from_slice(&out_entries["memos.json"]).unwrap();
+    // 种子收口戳（fix_demo_backfill_after_import）：
+    // 本管线经 import_backup 换入，导出必带戳（导入
+    // 即收口、随包同行）；戳是换入结算元数据、不入
+    // 深相等口径（与 exportedAt 同列摘除），存在性
+    // 在此单独断言，值口径由 storage 单测
+    // export_backup_carries_seed_flag 锁。
+    assert_eq!(
+        out_memos
+            .as_object()
+            .unwrap()
+            .get("seedDemoBackfilled"),
+        Some(&Value::Bool(true)),
+        "导入后导出必须带种子收口戳"
+    );
     // exportedAt 是导出时刻，两边都摘掉再比
     src_memos.as_object_mut().unwrap().remove("exportedAt");
     out_memos.as_object_mut().unwrap().remove("exportedAt");
+    src_memos
+        .as_object_mut()
+        .unwrap()
+        .remove("seedDemoBackfilled");
+    out_memos
+        .as_object_mut()
+        .unwrap()
+        .remove("seedDemoBackfilled");
     // 原包先过迁移通道（导入同口径）：样本里的顶层 fileId 等
     // 旧形态在导入时已归一，导出与「归一后的原包」深相等。
     moment_core::migrate::normalize_value(&mut src_memos);

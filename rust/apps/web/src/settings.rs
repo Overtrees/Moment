@@ -821,7 +821,14 @@ async fn apply_import(
     // 见 fix_backup_zip_cap 报告 §六），计账入 Diag。
     let mut sink = CollectingSink;
     match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut sink) {
-        Ok((pkg, mig)) => {
+        Ok((mut pkg, mig)) => {
+            // 导入即收口（fix_demo_backfill_after_import）：
+            // 换入的库恰为备份内容，demo 补入问题由导入
+            // 动作本身终结——序列化落盘前强制置真，随库
+            // 同行（IDB 信封 / SQLite meta 双面），冷启
+            // 永不在导入库上回填演示篇（与导入包自带旗
+            // 无关：旧备份无此键同样收口）。
+            pkg.backup.seed_demo_backfilled = true;
             // 导入经一次性迁移通道归一（去兼容第三步 D2、
             // 第四步收紧）：read_backup_zip_migrated_from 在
             // 模型解析前以原始 JSON 过 core::migrate，旧备

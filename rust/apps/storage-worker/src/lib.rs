@@ -660,7 +660,22 @@ mod imp {
                 .map_err(|e| format!("avatars: {e}"))?
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .filter(|v: &Value| !v.is_null());
-            let backup = BackupFile { version: 2, exported_at: None, memos, avatars };
+            // 种子收口标记随库读出（库内 meta → 模型
+            // 字段）：Web 加载判定只认模型字段，标记的
+            // 物理居所（SQLite meta / IDB 信封）在此单
+            // 点桥接（fix_demo_backfill_after_import）。
+            let seed_demo_backfilled = store
+                .get_meta(moment_storage::SEED_DEMO_BACKFILL_KEY)
+                .map_err(|e| format!("seed flag: {e}"))?
+                .as_deref()
+                == Some("1");
+            let backup = BackupFile {
+                version: 2,
+                exported_at: None,
+                memos,
+                avatars,
+                seed_demo_backfilled,
+            };
             let memos_json =
                 serde_json::to_string(&backup).map_err(|e| format!("ser: {e}"))?;
             let manifest_raw = store
@@ -876,6 +891,7 @@ mod caliber_epoch_tests {
             exported_at: None,
             memos,
             avatars: None,
+            seed_demo_backfilled: false,
         }
     }
 

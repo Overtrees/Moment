@@ -133,6 +133,7 @@ fn native_zip_roundtrip_model_direct() {
         exported_at: None,
         memos: Vec::new(),
         avatars: None,
+        seed_demo_backfilled: false,
     };
     let mut attachments_meta = BTreeMap::new();
     attachments_meta.insert(
@@ -307,6 +308,7 @@ fn package_zip(files: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
         exported_at: None,
         memos: Vec::new(),
         avatars: None,
+        seed_demo_backfilled: false,
     };
     let manifest = Manifest {
         version: 1,
