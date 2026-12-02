@@ -3443,12 +3443,22 @@ struct ListView: View {
         collapse: (() -> Void)?, total: Int
     ) -> some View {
         VStack(spacing: 0) {
+            // 封面派生走有界缓存（fix_home_
+            // scroll_perf）：探针本体不变、命
+            // 中后 O(1)，见 HomeCardDerivations。
+            // 派生提至面子树外与卡 body 同趟求
+            // 值、并作子树身份（fix_cover_
+            // register_forensics 定案，报告 §五）：
+            // 源一变身份即变、面按重挂载收敛——
+            // 原地 onChange 投递在 List 细胞 +
+            // AnyView + GeometryReader 栈内实
+            // 证不达（输入已更新而重载/重登记效
+            // 果全程未跑、只在重挂载级事件收
+            // 敛）；源不变身份恒定、无重挂载扰
+            // 动，布局逐值不变。
+            let pair = HomeCardDerivations.shared
+                .cover(for: memo, library: library)
             GeometryReader { geo in
-                // 封面派生走有界缓存（fix_home_
-                // scroll_perf）：探针本体不变、命
-                // 中后 O(1)，见 HomeCardDerivations。
-                let pair = HomeCardDerivations.shared
-                    .cover(for: memo, library: library)
                 ItemImageView(
                     fileId: pair.0,
                     urlString: pair.1,
@@ -3459,6 +3469,7 @@ struct ListView: View {
                     .frame(width: geo.size.width,
                            height: geo.size.height)
             }
+            .id(pair.0 ?? pair.1 ?? "-")
             .frame(maxHeight: .infinity)
             // 图区子面按位取角（贴顶只圆上角、与文
             // 区交界直角，内角规矩）。
@@ -3698,12 +3709,16 @@ struct ListView: View {
         Group {
             if isImage {
                 VStack(spacing: 0) {
+                    // 封面派生走有界缓存（fix_
+                    // home_scroll_perf），同上；
+                    // 提出面子树外 + 源键作子树
+                    // 身份的定案口径同 squareImage-
+                    // Card（fix_cover_register_
+                    // forensics，报告 §五）。
+                    let pair = HomeCardDerivations
+                        .shared.cover(for: memo,
+                                      library: library)
                     GeometryReader { geo in
-                        // 封面派生走有界缓存（fix_
-                        // home_scroll_perf），同上。
-                        let pair = HomeCardDerivations
-                            .shared.cover(for: memo,
-                                          library: library)
                         ItemImageView(
                             fileId: pair.0,
                             urlString: pair.1,
@@ -3714,6 +3729,7 @@ struct ListView: View {
                             .frame(width: geo.size.width,
                                    height: geo.size.height)
                     }
+                    .id(pair.0 ?? pair.1 ?? "-")
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {

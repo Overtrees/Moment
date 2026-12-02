@@ -59,7 +59,9 @@
 | 呈现 | `IMG present <key> via=<pin/cache/disk>`（既有） | MomentMediaDecode.swift | media（既有） | FR211 chain_decode_present_anchor + DC181 |
 | 注销 | `UITEST face image.item unregister instance=cover:<fid>`（既有） | MomentImageViews.swift（unregisterFace） | media（本线新增登记） | FR211 chain_register_anchor + DC181 |
 
-场景侧运行时形态（非 Diag 记行、场景断言形态）：coverStep 内 `cover_newfid_yellow_register_present` / `cover_after_delete_green_register_present`（注册表条目在位、独立于 tone 判读）——FR211 runtime_register_assertion 锁其在位；collect-all 形态——FR211 collect_all_shape 锁。
+补注（取证轮定案，§五.3）：源变更点的担纲分路——编辑器原地改块（replaceImage）因编辑器与库共享 BlockState 实例，persist 比较时旧值已同新值，coverchg 不记行，该路源变更以 `EDIT card replace image` 行（MomentEditorModel）+ rowcover 为账；coverchg 担纲非编辑路 persist 与数组层变更（删块/增块/导入）。链路每一格仍有记行可读，断点判读口径不变。
+
+场景侧运行时形态（非 Diag 记行、场景断言形态）：coverStep 内 `cover_newfid_yellow_register_present`（注册表条目在位、独立于 tone 判读）——[212] runtime_register_assertion 锁其在位；删除腿改判后由 coverAfterDeleteStep 的 `cover_after_delete_url_register_present` + `cover_after_delete_rowcover_followed` 担纲（§五.4）；collect-all 形态——[212] collect_all_shape 锁。
 
 桥可达性（AGENTS.md 红线第 8 条，2026-12-01 22:33 立：每链须有 Moment Bridge MCP 检测路径）：本链检测路径 = `media_content_convergence` 场景经 custom.moment-bridge `uitest_run` 主动验收敛（collect-all 全 11 步 + 运行时登记断言）+ `diag_search` 按上表键名检索逐点记行——触发/守卫/不收敛三态均可经桥读出。决策点记行口径：本链的决策点 = persist 是否携新封面源（coverchg）、对账是否被触发与呈报何集（rowsync）、行派生是否跟随（rowcover）、登记/注销是否发生（face register/unregister）——「该发生而没发生」由相邻两点的记行有无直接读出（如有 coverchg 无 rowsync = 对账未被触发），非只记结果。
 
@@ -75,4 +77,62 @@
 - **判可根治**：若 Diag 显示机制逐环按设计跑（coverchg → rowsync 含新 fid → rowcover 变新），断点在其下一格具体调用（如 ItemImageView 挂载/onChange 段）——报告须逐条论证：消费方普查（该调用点全部消费方与触发面）、机制等价性（修法不改变签名/呈报/登记的契约、只修断点格的输入或时机）、为何不构成消费方补丁（断点格即机制本体落点而非下游绕行）。无论证不上码。
 - **不猜**：§一表中标 inferred 的形态（如行视图 onDisappear 的面实例取值来源）在真机 Diag 实证前不作落码依据；本节判定只认取证轮的 Diag 原文。
 
-（取证轮结果与判定：候选包装机后填。）
+（取证轮结果与判定见 §五。）
+
+## 五、取证轮定案（0.9.101/build 128 取证候选包真机一轮）
+
+runId `46a40e5f-c072`，2026-12-02 09:11 CST，版本实读 0.9.101/128、库 23 篇、夹具孤儿 0。collect-all 首跑，11 步全判（第 7–11 步为三版以来首判）。
+
+### 1. 全步判读
+
+| 步 | 判 | 原始读数 |
+|---|---|---|
+| 1 nav open fixture | ✓ | seat=m-a59b0ec4-712、TRANSITION anim=603ms |
+| 2 warm block red | ✓ | tone=ff0000 |
+| 3 same-fid byte swap | ✓ | tone=0000ff、waitMs 103、IMG invalidate ga gen=2 |
+| 4 new-fid replace | ✓ | 编辑器面 tone=ffff00、waitMs 104 |
+| 5 close editor | ✓ | seat_cleared；登记批 register cover:ga + cover:att-be430716-0a8，无 gd |
+| 6 cover follows new-fid | ✗ | tone none、register_present missing、等满 8093ms（三版同签名） |
+| 7 nav open fixture | ✓ | 开夹具同前；窗内 unregister cover:att-uitest-gd（无先行 register，同旧签名） |
+| 8 delete image block | ✓ | block_face_unmounted=gone |
+| 9 close editor | ✓ | seat_cleared；register cover:att-uitest-gd ×3 迟到出现（见 §五.2） |
+| 10 cover follows deletion | ✗ | 期望 gb 绿、实读 none/missing——期望本身错（§五.4 改判） |
+| 11 purge | ✓ | 探针全 miss、ATTACH reclaim n=4 ids=ga,gb,gc,gd、派生盘全无 |
+
+收尾：夹具 cleaned、run 前后 libraryHash 逐值一致（4611647362585097900）。
+
+### 2. 四类记行时序（运行窗原文，CST）
+
+- 09:11:01.456 `MEMO persist coverchg id=m-a59b0ec4-712 -->att-uitest-ga`（夹具落盘）
+- 09:11:02.114 `APP home rowsync covers=att-uitest-ga,… n=8`；`IMG homepin set n=3`
+- 09:11:02.285 `IMG invalidate fid=att-uitest-gd gen=1`（§一.3 旁证核：**有**，与 EDIT 同毫秒）；`EDIT card replace image b-e2e51b18 fid=att-uitest-gd`
+- 09:11:02.307 `IMG present fid=att-uitest-gd via=cache`（编辑器面收敛）
+- 09:11:02.419 `APP home rowsync covers=att-uitest-gd,… n=8`；`IMG homepin set n=3`（呈报已收 gd）
+- 09:11:02.937 `SCROLL close`（saveNow 宿主在位）
+- 09:11:02.955 `APP home rowcover memo=m-a59b0ec4-712 att-uitest-ga->att-uitest-gd`
+- 09:11:02.975 `APP home rowsync covers=att-uitest-gd,…`
+- **第 6 步全窗（≈8s）：register cover:att-uitest-gd 零行、首页面 IMG present gd 零行**
+- 09:11:11.160 `IMG present fid=att-uitest-gd via=pin`（第 7 步重开转场中面才收敛）
+- 09:11:11.905 `UITEST face image.item register instance=cover:att-uitest-gd`（重挂载级事件）
+- 09:11:12.419 `MEMO persist coverchg id=… att-uitest-gd->https://example.com/uitest.png`（删块落盘、同漏斗）
+- 09:11:12.434 `APP home rowcover … gd->https://…`；12.438 rowsync covers=URL 版
+- 09:11:20.582 `unregister instance=cover:https://example.com/uitest.png`（清理注销——注销记行打的是面的**现行**实例键：面的 urlString 输入彼时已更新为 URL，而其 register/load 全程未跑；URL 面 register/present 全日零行）
+
+### 3. α/β/γ 判读（逐条对 §一.3 判据）
+
+- **α 否**：`SCROLL close` 在窗、saveNow 落盘成立——rowcover 于落盘后 +18ms 依新状态翻转；删块腿 coverchg 经同一 persist 漏斗实证落盘真跑。
+- **β 否**：重演触发未丢失——rowsync 于关编辑器窗内多次重跑且呈报 gd（02.419/02.975），pin 集同步收 gd（homepin set 02.419）。
+- **γ 否**：rowsync 呈报 gd 非 ga、rowcover 同步翻转 ga->gd——派生非陈旧。
+- **coverchg ga->gd 缺行定性（记行盲区、非 persist 未跑）**：`EditorModel` 初始 `blocks = item.blocks`（MomentEditorModel.swift L787）、`BlockState` 为 class——编辑器与库内备忘共享块实例，replaceImage 原地改 node 后，persist 比较时 `memos[idx].coverPair` 已同为 gd（旧=新）故不记行；rowsync 02.419 在落盘前呈报 gd 同因（coverPair 直读节点）。删块是编辑器数组层变更（库内实例未动），故 coverchg 正常记行。链路可观测性不受损：编辑路源变更由 `EDIT card replace image` 行 + rowcover 担纲（§三账补注：coverchg 担纲非编辑路与数组层变更）。
+
+### 4. 断点格 + 第 10 步期望改判
+
+- **断点 = 已挂载封面面的原地源跟随**（§四「判可根治」明文格：ItemImageView 挂载/onChange 段）。链前四环（落盘→呈报→行派生→pin）全收敛；面在第 6 步全窗无重载/重登记/呈现；其后输入已被更新（清理注销以新实例键记行）而 onChange 效果（loader.load + registerFace）全程未跑；面只在重挂载级事件（导航转场细胞重实现）收敛（11.160/11.905）。同型第二例：第 10 步窗内 URL 面同形态（输入已更新、register/present 零行）。微观成因（List 细胞托管 / AnyView 类型擦除 / GeometryReader 捕获三层中哪层吞投递）现有 Diag 不可再分，记为不可分项——修法不押微观成因，押已实证的「重挂载必收敛」。
+- **第 10 步期望改判（场景侧，只修场景）**：删首图块后文档序下一候选 = image(url) 块，URL 过 safeCoverURL（https 直过、与 Web cover_in_node 单一口径，AUD-A-01），定案派生顺位 URL（rowsync/rowcover 双证）；旧期望 gb 绿与定案派生矛盾，属场景期望错。场景改判：判据 = rowcover gd->URL 记行 + URL 封面面登记在位（远端加载沙盒内不确定，tone 不作判据）；产品派生不动。
+
+### 5. 落码（判可根治论证）
+
+- **消费方普查**：ItemImageView 消费方 = 首页封面 2 调用点（list memoRow / grid squareImageCard，均 anchorScope "cover"、均在 GeometryReader 内派生喂入）、画廊瓦、编辑器块面（BlockImageView 同型 onChange、编辑栈内原地收敛有本场景步 3/4 实证）、链接/音乐卡封面、附件行、图片页。缺陷只在首页封面栈（List 细胞 Equatable 行 diff → 观察行 AnyView → GeometryReader 捕获派生）成立；修法只动封面构造单点（2 调用点同一 pattern），ItemImageView 本体与其余消费方逐字不动。
+- **修法**：两调用点把 cover 派生提出 GeometryReader（与卡 body 同趟求值、缓存口径不变），以源键（fid ?? url ?? "-"）作 GeometryReader 子树身份 `.id()`：源变 → 身份变 → 面按重挂载收敛（本轮实证重挂载必收敛：present via=pin 同步直达、register 同拍）；源不变 → 身份恒定、零重挂载、布局几何逐值不变。
+- **机制等价性**：面的 load/register/present 契约、pin 呈报、派生出处、Diag 记行全不变；变的只是「源变更如何送达面」——由依赖原地 onChange 投递改为构造身份保证。与 [210] R2 的关系：R2 保行内容构造的活值送达（本轮 rowcover 实证其成立），本修补其下一格（面子树身份），非推翻、非叠加绕行。
+- **场景侧**：第 10 步改判如 §五.4（coverAfterDeleteStep：rowcover 记行 + URL 面登记在位双判据）；grades 注同步改判。
