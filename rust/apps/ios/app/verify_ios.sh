@@ -26954,7 +26954,7 @@ echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机�
 # 图观察/摘签名封面分量/任一内部点退回 softRemove/
 # 任一收起判据退回裸形态/静默入口掺 arm → 对应
 # 锁恰红）：
-CV210OUT=$(python3 - "$HOMEALL" "$LIBALL" "$LAUNCH" "$UITESTALL" "$BSCENALL" MomentBridgeTools.swift "$HROWSF" <<'PYEOF'
+CV210OUT=$(python3 - "$HOMEALL" "$LIBALL" "$LAUNCH" "$UITESTALL" "$BSCENALL" "$BTOOLSALL" "$HROWSF" <<'PYEOF'
 import sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -26995,10 +26995,15 @@ rowsenum = seg(hrows, "enum HomeListRow", span=3200)
 chk("row_identity_clean",
     "updatedAt" not in rowsenum
     and "cover" not in rowsenum)
+# 声明锚改判（第二轮拆分）：undoToastPendingId
+# 随删除分册跨文件写读放宽 private→internal，
+# 锚去 private 形（生命周期判据不变）。工具面
+# 取材同批改判：tools 入参改 BTOOLSALL 族面
+# （softRemove 桥工具迁 WriteTools 分册）。
 chk("pending_target_lifecycle",
     "undoToastPendingId = id" in lib
     and lib.count("undoToastPendingId = nil") >= 2
-    and "private var undoToastPendingId" in lib)
+    and "var undoToastPendingId" in lib)
 helper = seg(lib, "func dismissUndoToast(ifTargeting",
              span=700)
 chk("retract_single_point",
@@ -27285,8 +27290,18 @@ uitest = open(sys.argv[3]).read()
 dcov = open(sys.argv[4]).read()
 iv = open("MomentImageViews.swift",
           encoding="utf-8").read()
-md = open("MomentMediaDecode.swift",
-          encoding="utf-8").read()
+# 取材改判（第二轮拆分 B 道）：IMG disk hit /
+# IMG present 记行随 Prefetch/Loader 分册迁出
+# 核心件——md 改读媒体族八件合读（判据不变）。
+md = "".join(open(f, encoding="utf-8").read()
+             for f in ["MomentMediaDecode.swift",
+                       "MomentMediaPin.swift",
+                       "MomentMediaBg.swift",
+                       "MomentMediaGeneration.swift",
+                       "MomentMediaPrefetch.swift",
+                       "MomentMediaAvatar.swift",
+                       "MomentImageLoader.swift",
+                       "MomentMediaThumbStore.swift"])
 bad = []
 def chk(name, cond, detail=""):
     print(("FR212 OK " if cond else "FR212 FAIL ")
@@ -27360,7 +27375,10 @@ trans = open(sys.argv[1]).read()
 mdec = open(sys.argv[2]).read()
 dcov = open(sys.argv[3]).read()
 uitest = open(sys.argv[4]).read()
-iv = open("MomentImageViews.swift",
+# 取材改判（第二轮拆分 E 道）：背景层（BGTIME
+# settle/applyStartAt）自 ImageViews 迁独立
+# MemoBackground 件——iv 改读该件（判据不变）。
+iv = open("MomentMemoBackground.swift",
           encoding="utf-8").read()
 bad = []
 def chk(name, cond, detail=""):
@@ -27540,7 +27558,7 @@ echo "[215] persist 前变异残余根治锁（fix_persist_premutation_leak，�
 # PS215-4 场景注册（描述符 + 分发 + 步骤体）
 # + 诊断覆盖登记（rollback 锚 ×2 + mcp 两
 # token；DD211 另验 token 实存）。
-PS215OUT=$(python3 - MomentPersistedLedger.swift "$LIBALL" "$HOMEF" MomentHomePerf.swift MomentBridgeTools.swift MomentBridgeScenarios.swift MomentDiagCoverage.swift <<'PYEOF'
+PS215OUT=$(python3 - MomentPersistedLedger.swift "$LIBALL" "$HOMEALL" MomentHomePerf.swift "$BTOOLSALL" "$BSCENALL" MomentDiagCoverage.swift <<'PYEOF'
 import sys
 led, lib, home, perf, tools, scen, dcov = (
     open(p, encoding="utf-8").read() for p in sys.argv[1:8])
@@ -27558,7 +27576,13 @@ for fn in ["func record(id: String, doc: [[String: Any]])",
            "func blocks(id: String) -> [BlockState]?"]:
     if fn not in led:
         problems.append("PS215-1 ledger fn missing: " + fn)
-pub = seg(lib, "func publishMirror(", "private func reloadStaged(")
+# 取材/锚改判（第二轮拆分）：home/tools/scen
+# 入参改族合读面（HOMEALL/BTOOLSALL/BSCENALL，
+# 计数判据不变）；reloadStaged 随 Load 分册
+# 放宽去 private 形、rb 段尾锚改同文件后继
+# touchMemos（memosVersion 声明迁核心件且拼
+# 接序在 Persist 之前、不可作段尾）。
+pub = seg(lib, "func publishMirror(", "func reloadStaged(")
 if "persistedLedger.align(" not in pub:
     problems.append("PS215-2 publishMirror align missing")
 per = seg(lib, "func persist(_ item: MemoItem)",
@@ -27584,7 +27608,7 @@ for fn in ["func persistedView(_ item: MemoItem) -> MemoItem",
     if fn not in lib:
         problems.append("PS215-2 accessor missing: " + fn)
 rb = seg(lib, "func rollbackToPersisted(id: String)",
-         "private(set) var memosVersion")
+         "func touchMemos()")
 if "memos[idx].blocks = blocks" not in rb \
         or "touchMemos()" not in rb \
         or "MEMO persist rollback" not in rb:
