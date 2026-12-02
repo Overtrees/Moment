@@ -22,7 +22,7 @@
 
 音乐链接贴进去自动变卡片——这种顺手的小惊喜，用着用着还会发现更多。
 
-「此刻」有两个版本：**Web 版**（[canopies-moment.pages.dev](https://canopies-moment.pages.dev)，打开就用、不用安装）与 **iOS 版**（iPhone / iPad 上的原生应用）。
+「此刻」有两个版本：**Web 版**（[canopies-moment.pages.dev](https://canopies-moment.pages.dev)，不用安装）与 **iOS 版**（iPhone / iPad 上的原生应用）。
 
 ## 这个 App 想解决什么问题
 

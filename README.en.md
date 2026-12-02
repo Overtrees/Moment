@@ -22,7 +22,7 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
-> Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — open and write, nothing to install) and a **native iOS app** for iPhone / iPad.
+> Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — nothing to install) and a **native iOS app** for iPhone / iPad.
 >
 > User guides (in Chinese): [使用说明](./docs/user/guide.md) · [数据安全](./docs/user/data-safety.md) · [故障自救](./docs/user/troubleshooting.md).
 
