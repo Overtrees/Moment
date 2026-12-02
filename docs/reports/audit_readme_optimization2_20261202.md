@@ -32,6 +32,15 @@
 - **O5 首页列数颗粒度两版不同（准确口径取舍）**：ZH 只说「多列方卡」，EN 给 3 列 / 4 列 / 1280px 具体数字（已实测属实）。倾向：保持现状——总览层 ZH 的模糊口径更耐漂移，EN 数字属实可留；仅登记备查。
 - **O6 EN「看」节条目次序与 ZH 微差（明了，低）**：置顶/展开收起在 ZH 并入首条、EN 独立成条且位置在形态条之后。倾向：随 O2/O1 对齐时顺手同序，不单独成批。
 
+## 处置账（2026-12-02 用户裁「做」，按上倾向落码）
+
+- **O1 已落码**：① ZH 开发者向末尾补「仓库布局」节，与 EN Repository layout 同构（目录事实经 `ls` 实测：crates 为 core/ffi/storage，apps 为 web/storage-worker/ios/sqlite-spike，spike 仅余 SPIKE_REPORT.md）；② ZH「存」节补「离线可用」一条，按 EN 生产形态段口径（Service Worker 预缓存、首次缓存后离线可编辑）落为用户向亮点句，并注明联网功能除外；③ EN iOS 分发段删 Team ID（ZP7KP7TN22）。**版本/build 号判据**：0.9.102 (build 129) 与 bundle id 保留——依据元信息线既定口径「英文版 Technical overview 内的 iOS 版本号属开发者向现状信息」，且版本号是分发状态的识别锚、与 Team ID 的纯内部标识性质不同；Team ID 删除后该段仍完整表述分发状态。
+- **O2 已落码**：EN 三份指南链接从引言 blockquote 拆出（blockquote 只留版本句），在「What problem does it solve?」之后新设独立 "Start here" 节，与 ZH「先看这几页」同构（四条：三份指南各带一句话说明 + 中文版回链；三份指南为中文文档，条目逐条标 (in Chinese)）。
+- **O3 已落码**：ZH 隐私节代理条补点名域名 `mynote.overtrees.workers.dev`（卡片与图片代理同一域名）。域名落字前已与源码实请求对账：cards.rs `/meta`、blocks.rs `/img` 均请求该域名，与本报告第一节对账一致。
+- **O4 已落码**：EN 隐私节天气条尾句 "This needs network access and API configuration injected at deploy time." 整句删除（该半句属部署细节、用户向隐私节不承载）。
+- **O5 已裁不改**：用户裁「做」按倾向执行，倾向为保持现状——ZH「多列」模糊口径与 EN 具体列数并存，仅登记备查，本批未动。
+- **O6 已落码**：EN「看」节由 6 条重排合并为 5 条，与 ZH 同序同构：置顶/展开收起并入首条；横屏多列形态与双栏编辑合并为第二条（EN 原具体列数 3 列/1280px 起 4 列按 O5 口径保留在该条内）；补 ZH 第三条「图片页」（点图看原图、双击/捏合缩放、GIF 自动播放，EN 原缺）；文件类型识别、返回滑入顺序随 ZH。
+
 ## 四、查过不改（留账防重查）
 
 - 截图排布：五图全宽渲染、首页长图为全页长截图——前批定案口径，不动。

@@ -23,8 +23,6 @@ You don't want to pick a folder first, fight a wall of buttons, or create an acc
 Paste a music link and it becomes a card — the first of many small, thoughtful touches you'll notice as you use it.
 
 > Moment comes in two versions: the **Web app** ([canopies-moment.pages.dev](https://canopies-moment.pages.dev) — nothing to install) and a **native iOS app** for iPhone / iPad.
->
-> User guides (in Chinese): [使用说明](./docs/user/guide.md) · [数据安全](./docs/user/data-safety.md) · [故障自救](./docs/user/troubleshooting.md).
 
 ## What problem does it solve?
 
@@ -36,6 +34,15 @@ Moments like these:
 - 🎵 You hear a song and want a card to come back to
 - 📋 Meeting points, todos, fragments of inspiration — without switching apps
 - ✨ Everyday scraps, but laid out nicely
+
+---
+
+## Start here
+
+- [User guide](./docs/user/guide.md) (in Chinese): how to capture, find, and export day to day — up and running in one page.
+- [Data safety](./docs/user/data-safety.md) (in Chinese): where notes live, how to back up, how to move to a new device, and which actions can lose data.
+- [Troubleshooting](./docs/user/troubleshooting.md) (in Chinese): when it won't open, slows down, or renders oddly, try these steps first.
+- 中文版：[README in Chinese](./README.md).
 
 ---
 
@@ -67,11 +74,10 @@ $$
 `> [!TIP]+ Title` starts expanded, `-` starts collapsed. Legacy emoji shortcodes like `:smile:` and retired custom markers (such as `!!tip`, `#tag`, `$tag$`, `->center<-`) are shown verbatim and never converted or rewritten.
 
 ### 👀 Read
-- Home is grouped by time, so everything is findable at a glance, and full-text search covers Chinese and English alike
-- Portrait phones keep the timeline list; landscape phones and tablets use a three-column card grid; wide desktops (1280px and up) use four columns
-- Pin notes, expand/collapse long groups
+- Home is grouped by time, with pinning and expand/collapse for long groups, and full-text search at the top covers Chinese and English alike
+- Portrait phones keep the timeline list; on landscape, tablets, and wide desktops the home becomes a multi-column card grid (three columns, four from 1280px up) and the editor two-column: each column is an independent container you can edit, scroll, and mix blocks in separately — no block ever spans both columns; saving, undo/redo, and export preserve the left-to-right content order. Narrow landscape phones stay single-column
+- Tap an image to open its image page at full size; double-tap or pinch to zoom, and GIFs play automatically
 - Image-text cards detect file types automatically: images show the original, other files open on tap
-- On tablets and desktops the editor is two-column: each column is an independent container you can edit, scroll, and mix blocks in separately — no block ever spans both columns; saving, undo/redo, and export preserve the left-to-right content order. Narrow landscape phones stay single-column
 - Returning from the editor, the home view slides in following from the right
 
 ### 💾 Store
@@ -126,7 +132,7 @@ These screenshots were retaken on the production site with the current version (
 ## Privacy
 
 - By default, notes and attachments are stored locally on your device; nothing is uploaded to any account, and there is no cloud backup — notes only move between your device and ZIP files you export yourself. Exported ZIP backups are currently not client-side encrypted.
-- The weather feature automatically requests browser geolocation; if that is unavailable it falls back to IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback). This needs network access and API configuration injected at deploy time.
+- The weather feature automatically requests browser geolocation; if that is unavailable it falls back to IP-based location, and sends the coordinates to a weather service to look up weather and city (HeFeng primary, Caiyun fallback).
 - Link metadata and image proxy requests send the target URL to `mynote.overtrees.workers.dev`; that Worker's implementation is not in this repository, so its logging, forwarding, and retention policies cannot be confirmed from here.
 
 ---
@@ -154,7 +160,7 @@ In production the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to W
 
 Pushing to GitHub follows the classic-PAT keyring flow in [`PUSH.md`](./PUSH.md) (in Chinese). The test matrix is in [`TESTING.md`](./TESTING.md) (in Chinese).
 
-Current iOS distribution: the SwiftUI app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently at 0.9.102 (build 129), distributed with test signing (TEST SIGNING, Team ZP7KP7TN22) — the reseller-signing route was closed on 2026-11-28, and capabilities such as iCloud and production push will be set up together once a personal Developer account is ready.
+Current iOS distribution: the SwiftUI app calls the core through the UniFFI surface (`rust/crates/ffi`), bundle id `com.canopies.moment`, currently at 0.9.102 (build 129), distributed with test signing — the reseller-signing route was closed on 2026-11-28, and capabilities such as iCloud and production push will be set up together once a personal Developer account is ready.
 
 Weather lookup, link metadata, and the image proxy are network services (Cloudflare Workers) and are unavailable offline; local note editing and storage are unaffected. The original implementation (React 18 UMD) has been fully retired and is no longer what runs in production; specifications follow the design spec (the legacy specs have been demoted to the evidence layer, see `docs/reports/engineering-notes.md` and related files).
 
