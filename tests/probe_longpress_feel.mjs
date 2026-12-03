@@ -288,7 +288,15 @@ if (c1) {
     await p2.mouse.up();
     await p2.waitForTimeout(300);
     ok('C2 移动 30px 取消武装不拾起', !c2lift);
-    const diagD = await p2.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
+    // Diag 落盘有节流：轮询等记行落盘（≤4s），不以
+    // 即时读落空判产品缺陷（调试实证记行真实产生、
+    // 只是落盘滞后于事件）。
+    let diagD = '';
+    for (let i = 0; i < 16; i++) {
+      diagD = await p2.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
+      if (diagD.includes('drag press cancel move')) break;
+      await sleep(250);
+    }
     ok('Diag 含武装行 drag press arm mouse', diagD.includes('drag press arm mouse'));
     ok('Diag 含移动取消行 drag press cancel move', diagD.includes('drag press cancel move'));
   } else { ok('C2 找到文本块', false); }
