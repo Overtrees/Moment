@@ -54,6 +54,7 @@
 - **改动 Swift 文件类型检（tree，收官规矩）**：MomentLibraryLoad.swift / MomentLibrarySeed.swift 以 build-app2.sh 同参数（COMMON 全量 + 169 文件上下文）逐个 primary 真编译，rc=0、零 error。FFI 静态库重建通过。
 - **连带改判**：SD97-4 标记落点「恰 1」改判「恰 2」（播种成功 + 存量盖戳），判据随语义等强迁移、组头与判据注同步登记（tree 首跑以旧判据恰红 = 天然负对照）。
 - **未竟面（如实登记）**：tree workspace 全量 cargo test 与整包构建因当日多线并发 + 根盘两度逼满（95%）未在本批跑完——workspace cargo 面由本机同版测试代偿（种子六测），整包构建/全量 verify 的产物段由下个组版（0.9.106 在飞线）的 smoke 覆盖本批合入面。Web 生产部署（带 MOMENT_SQLITE 旗标构建）与线上验随合流节号改判（P-04 线已占 §56，本批 Web 锁改判 §57）一并执行，账记于本节追加行。
+- **Web 部署账（2026-12-03 追加）**：生产分支合流 d95040f5（P-04 §56 在位、本批锁改判 §57，合并后 verify_rustweb ALL PASS 216）；tree 以该提交带旗标构建（dist 7.2M、wasm 4,390,917 B），dist 分片回传 md5 逐字一致（0e30b22456…）；staging 注入线上现行 index 的 __APP_CONFIG__ 块（127 B、计数恰 1）后归档新戳 **c266724019**，deploy_api 部署（ad210316.canopies-moment.pages.dev、env=production）；verify_live 主域 + 部署子域双 **LIVE == ARCHIVE**；探针六例自 tree 直打生产 **ALL PASS**（SQLite 旗标形态下 E/F 两例同过）。原生面已合入 main（114bea34），随 0.9.106 组版生效。
 
 ## 六、四维交代
 
