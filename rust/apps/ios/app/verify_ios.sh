@@ -19856,6 +19856,11 @@ echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_g
 #   [157] AP157-2 跨文件对读。
 # AV139-4 头像面零引导文案：avatarButton
 #   段内无 Lang.t 消费、无 edit_add_hint。
+#   P-06 改判注（2026-12-03）：无障碍标签
+#   （.accessibilityLabel/.accessibilityHint
+#   行）非可见文案、不属引导文案——判据剔除
+#   无障碍修饰行后查 Lang.t，引导文案回植
+#   仍恰红（负对照不变）。
 # AV139-5 手势页条目：GesturesView rows 内
 #   头像条在位（图标走 Icons 单源）、序位在
 #   长按拖拽条之后/斜杠条之前（相邻成组）。
@@ -19900,7 +19905,11 @@ else:
         problems.append("AV139-3 edit stroke missing")
     if ab.count("editor.isCardEditing(") != 4:
         problems.append("AV139-3 predicate reads != 4")
-    if "Lang.t(" in ab or "edit_add_hint" in ab:
+    ab_vis = "\n".join(
+        ln for ln in ab.splitlines()
+        if ".accessibilityLabel(" not in ln
+        and ".accessibilityHint(" not in ln)
+    if "Lang.t(" in ab_vis or "edit_add_hint" in ab:
         problems.append("AV139-4 hint copy on avatar face")
 if eview.count("ui.showAvatarChoice = true") != 1 \
         or eview.count("ui.showAvatarPicker = true") != 2:
@@ -22002,7 +22011,7 @@ echo "[160] 回收页多选模式（feat_recycle_multiselect：行内钮/清空�
 #   宽高 frame。
 RM160OUT=$(python3 - "$RBV" "$SETALL" \
     "$LANGDIR" <<'PYEOF'
-import glob, json, os, sys
+import glob, json, os, re, sys
 rbv = open(sys.argv[1], encoding="utf-8").read()
 sv = open(sys.argv[2], encoding="utf-8").read()
 langdir = sys.argv[3]
@@ -22050,7 +22059,12 @@ row = seg(rbv, "private func recycleRow")
 if not row:
     problems.append("RM160-2 recycleRow missing")
 else:
-    if "Button" in row:
+    # P-06 改判注（2026-12-03）：判据原为段内
+    # 子串 "Button" 零出现——无障碍特征
+    # .isButton 非 Button 视图、不属本锁禁面；
+    # 改锁 Button 视图构造形态（Button(/{
+    # /action/role），真钮回植仍恰红。
+    if re.search(r"Button\s*(\(|{|action|role)", row):
         problems.append(
             "RM160-2 row still carries buttons")
     if "onTapGesture" not in row \
