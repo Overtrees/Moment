@@ -365,7 +365,7 @@ pub(super) fn MenuLayer(
             let memo_id = memo_id.clone();
             // 原版 noteTitle 口径：空标题以「无标题」参与内容与文件名
             let eff_title = if t.trim().is_empty() {
-                "无标题".to_string()
+                crate::i18n::t("editor.untitled")
             } else {
                 t.trim().to_string()
             };
@@ -456,6 +456,7 @@ pub(super) fn MenuLayer(
             let manifest_raw = manifest.read().clone();
             let ed_status2 = ed_status;
             let memo_id = memo_id.clone();
+            let layout_anchor = layout_sig.read().clone();
             spawn(async move {
                 let assets = collect_export_assets(&subtitle, &t).await;
                 // 快照缺失才需要附件表走模型渲染 fallback
@@ -472,9 +473,11 @@ pub(super) fn MenuLayer(
                     &page_bg,
                     &assets,
                     &files,
+                    layout_anchor.as_ref(),
                 );
+                let untitled = crate::i18n::t("editor.untitled");
                 let eff_title = if t.trim().is_empty() {
-                    "无标题"
+                    untitled.as_str()
                 } else {
                     t.trim()
                 };
@@ -523,6 +526,7 @@ pub(super) fn MenuLayer(
             let mut open_eval = document::eval(
                 "const w = window.open('', '_blank'); window.__mnPrintWin = w || null; window.__mnPrintOpenOk = w ? 1 : 0; dioxus.send(w ? 1 : 0);",
             );
+            let layout_anchor = layout_sig.read().clone();
             spawn(async move {
                 let mut opened = open_eval.recv::<i64>().await.unwrap_or(-1);
                 if opened < 0 {
@@ -568,6 +572,7 @@ pub(super) fn MenuLayer(
                     &page_bg,
                     &assets,
                     &files,
+                    layout_anchor.as_ref(),
                 );
                 diag::log("EDIT", &format!("export pdf doc {}B", html.len()));
                 // 原版 printAfterImages 口径：document.open 后

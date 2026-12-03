@@ -274,11 +274,13 @@ fn link_card_count_text(node: &Node) -> String {
 /// 导出资产（原版 captureEditorSnapshot + captureEditorChrome +
 /// collectStyleText + 主题变量的等价物，一次 eval 收齐）：
 /// 样式表全文、正文实时 DOM 快照（所见即所得，含 md 预览渲染
-/// 结果；checkbox 状态同步、双栏拍平、blob: 图片转 data: 内嵌，
-/// 保证导出文档自包含）、页眉 chrome 快照（真实的返回钮/标题
-/// 坞/更多钮克隆，剥编辑属性、meta 换成导出副行、高度实测）、
-/// 当前主题模式与根元素全部 CSS 变量的解析值（导出文档里钉死，
-/// 不依赖打开时的系统主题）。
+/// 结果；checkbox 状态同步、双栏结构保留、blob: 图片/视频/
+/// 音频转 data: 内嵌，保证导出文档自包含）、页眉 chrome 快照
+/// （真实的返回钮/标题坞/更多钮克隆，剥编辑属性、meta 换成
+/// 导出副行、高度实测）、当前主题模式与根元素全部 CSS 变量
+/// 的解析值（导出文档里钉死，不依赖打开时的系统主题）、根
+/// 字号（当前文字大小档位）与栏布局（single/flow/
+/// independent，跟随当前页面）。
 pub(super) struct ExportAssets {
     pub(super) css: String,
     pub(super) snapshot_html: Option<String>,
@@ -286,6 +288,8 @@ pub(super) struct ExportAssets {
     pub(super) header_height: f64,
     pub(super) dark: bool,
     pub(super) vars: Vec<(String, String)>,
+    pub(super) root_font_size: String,
+    pub(super) layout: String,
 }
 
 const EXPORT_ASSETS_JS: &str = r##"(async () => {
@@ -297,6 +301,16 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
   } catch (e) {}
   let dark = false;
   try { dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) {}
+  // 根字号 = 当前文字大小档位（应用以根字号 rem 缩放实现
+  // 三档，见 main.rs applyFontSize 等价物）：导出文档须钉
+  // 同值，否则导出物在查看端恒按 16px 渲染、档位丢失
+  //（audit_export_web_sync_20261203 缺口一）。
+  let rootFs = '';
+  try { rootFs = window.getComputedStyle(document.documentElement).fontSize || ''; } catch (e) {}
+  // 栏布局以当前页面实况为准：宽屏双栏时正文是两个物理
+  // .editor-column（流式/独立同形），导出保留双栏不拍平
+  //（同上报告缺口二；窄屏单栏时无 .editor-column）。
+  let layout = 'single';
   const vars = {};
   try {
     const rs = window.getComputedStyle(document.documentElement);
@@ -318,12 +332,9 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
       for (let i = 0; i < oc.length && i < cc.length; i++) {
         if (oc[i].checked) cc[i].setAttribute('checked', ''); else cc[i].removeAttribute('checked');
       }
-      const cols = clone.querySelectorAll('.editor-column');
-      if (cols.length) {
-        const kids = [];
-        cols.forEach((col) => { while (col.childNodes.length) kids.push(col.removeChild(col.childNodes[0])); });
-        while (clone.childNodes.length) clone.removeChild(clone.childNodes[0]);
-        kids.forEach((k) => clone.appendChild(k));
+      const cols = clone.querySelectorAll(':scope > .editor-column');
+      if (cols.length === 2) {
+        layout = bodyEl.classList.contains('is-independent-scroll') ? 'independent' : 'flow';
       }
       clone.classList.remove('show-placeholder');
       clone.classList.remove('is-independent-scroll');
@@ -353,6 +364,32 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
             if (du) img.setAttribute('src', du);
           } catch (e) {}
         }
+      }));
+      // 视频/音频同理：blob: 是会话级 URL，导出文档里必
+      // 死——一并转 data: 内嵌（audit_export_web_sync
+      // _20261203 缺口三；此前只转 img、video 块在导出
+      // HTML/PDF 中恒为坏链）。MIME 以 Blob 类型为准，
+      // 无类型时按文件头嗅探常见视频/音频格式。
+      const mediaEls = Array.prototype.slice.call(clone.querySelectorAll('video, audio, source'));
+      await Promise.all(mediaEls.map(async (el) => {
+        const src = el.getAttribute('src') || '';
+        if (src.indexOf('blob:') !== 0) return;
+        try {
+          const b = await (await fetch(src)).blob();
+          const buf = await b.arrayBuffer();
+          const u8 = new Uint8Array(buf);
+          let mime = b.type || '';
+          if (!mime || mime === 'application/octet-stream') {
+            if (u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70) mime = 'video/mp4';
+            else if (u8[0] === 0x1A && u8[1] === 0x45 && u8[2] === 0xDF && u8[3] === 0xA3) mime = 'video/webm';
+            else if (u8[0] === 0x4F && u8[1] === 0x67 && u8[2] === 0x67 && u8[3] === 0x53) mime = 'video/ogg';
+            else if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) mime = 'audio/mpeg';
+            else if (u8[0] === 0xFF && (u8[1] & 0xE0) === 0xE0) mime = 'audio/mpeg';
+          }
+          const typed = mime && mime !== b.type ? new Blob([buf], { type: mime }) : b;
+          const du = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsDataURL(typed); });
+          if (du) el.setAttribute('src', du);
+        } catch (e) {}
       }));
       snap = clone.innerHTML;
     }
@@ -407,7 +444,7 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
       headerHeight = Math.ceil(top + mh(dock.querySelector('.editor-avatar-button'), 72) + 6 + mh(pill, 66) + 6 + mh(dock.querySelector('.editor-title-meta'), 12) + 16);
     }
   } catch (e) {}
-  dioxus.send(JSON.stringify({ css: css, dark: dark, vars: vars, snap: snap, chromeHtml: chromeHtml, headerHeight: headerHeight }));
+  dioxus.send(JSON.stringify({ css: css, dark: dark, vars: vars, snap: snap, chromeHtml: chromeHtml, headerHeight: headerHeight, rootFs: rootFs, layout: layout }));
 })();"##;
 
 pub(super) async fn collect_export_assets(subtitle: &str, title: &str) -> ExportAssets {
@@ -459,6 +496,18 @@ pub(super) async fn collect_export_assets(subtitle: &str, title: &str) -> Export
         header_height: v.get("headerHeight").and_then(|n| n.as_f64()).unwrap_or(0.0),
         dark: v.get("dark").and_then(|b| b.as_bool()).unwrap_or(false),
         vars,
+        root_font_size: v
+            .get("rootFs")
+            .and_then(|s| s.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_string(),
+        layout: v
+            .get("layout")
+            .and_then(|s| s.as_str())
+            .filter(|s| matches!(*s, "flow" | "independent"))
+            .unwrap_or("single")
+            .to_string(),
     }
 }
 
@@ -529,7 +578,11 @@ pub(super) async fn collect_export_files(
     };
     for node in doc {
         match node.node_type.as_deref().unwrap_or("") {
-            "image" | "imgTextCard" | "imageTextRow" | "attachment" => {
+            // video（文件形）与 musicCard（带 fileId 的音频
+            // 附件走文件行）同为文件承载块，须一并收集——
+            // 此前漏收，兜底渲染无文件可查、块直接消失
+            //（audit_export_web_sync_20261203 缺口三）。
+            "image" | "imgTextCard" | "imageTextRow" | "attachment" | "video" | "musicCard" => {
                 push_id(crate::blocks::file_id(node))
             }
             "gallery" => {
@@ -606,6 +659,15 @@ const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;wid
 .moment-export-shell .editor-body{box-sizing:border-box;min-height:0;padding:4px 0;color:var(--text-main,CanvasText);font:var(--md-font-body,16px)/var(--md-line-height,1.75) var(--font-family-base,-apple-system,BlinkMacSystemFont,sans-serif);overflow-wrap:anywhere}
 .moment-export-shell .editor-body>*:first-child{margin-top:0}
 .moment-export-shell .editor-body>*:last-child{margin-bottom:0}
+.moment-export-shell .editor-body.export-cols>.editor-column{min-width:0}
+.moment-export-shell .editor-body.export-cols>.editor-column>*:first-child{margin-top:0}
+@media(min-width:768px) and (min-height:600px),(min-width:1100px){
+.moment-export-shell .editor-body.export-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,3.2vw,52px)}
+.moment-export-shell .editor-body.export-cols-independent>.editor-column[data-editor-column="left"]{padding-right:16px;border-right:1px solid var(--border-color)}
+.moment-export-shell .editor-body.export-cols-independent>.editor-column[data-editor-column="right"]{padding-left:16px}
+.moment-export-shell .editor-body.export-cols-flow{background-image:linear-gradient(to right,transparent calc(50% - .5px),var(--border-color) calc(50% - .5px),var(--border-color) calc(50% + .5px),transparent calc(50% + .5px));background-repeat:no-repeat}
+.moment-export-shell .editor-body.export-cols .blk-wrap,.moment-export-shell .editor-body.export-cols .atomic,.moment-export-shell .editor-body.export-cols .img-text-card,.moment-export-shell .editor-body.export-cols .img-text-row,.moment-export-shell .editor-body.export-cols .link-card-block,.moment-export-shell .editor-body.export-cols .attachment-file{break-inside:avoid}
+}
 @page{size:auto;margin:16mm}
 @media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:0}.moment-export-header{width:100%;height:185px;margin:0 0 22px;break-inside:avoid}.moment-export-shell .editor-body{min-height:0}.note-title{break-after:avoid}}"#;
 
@@ -634,20 +696,53 @@ pub(super) fn doc_to_html(
     page_bg: &str,
     assets: &ExportAssets,
     files: &std::collections::HashMap<String, ExportFile>,
+    cols_anchor: Option<&moment_core::MemoLayout>,
 ) -> String {
     let name = {
         let t = title.trim();
-        if t.is_empty() { "无标题" } else { t }
+        if t.is_empty() {
+            crate::i18n::t("editor.untitled")
+        } else {
+            t.to_string()
+        }
     };
+    let name = name.as_str();
+    // 栏布局跟随当前页面（assets.layout 为快照实况）：快照
+    // 正文自带双栏结构；兜底模型渲染按同一分界（编辑器
+    // column_boundary 单点）把块分进两个物理栏，不再压平
+    // 成单列（audit_export_web_sync_20261203 缺口二）。
+    let two_col = matches!(assets.layout.as_str(), "flow" | "independent");
     let content = match &assets.snapshot_html {
         Some(s) => s.clone(),
         None => {
             let mut c = String::new();
-            for n in doc {
-                block_html(n, files, &mut c);
+            let boundary = if two_col && doc.len() >= 2 {
+                column_boundary(doc, cols_anchor)
+            } else {
+                doc.len()
+            };
+            if boundary >= 1 && boundary < doc.len() {
+                c.push_str("<div class=\"editor-column\" data-editor-column=\"left\">");
+                for n in &doc[..boundary] {
+                    block_html(n, files, &mut c);
+                }
+                c.push_str("</div><div class=\"editor-column\" data-editor-column=\"right\">");
+                for n in &doc[boundary..] {
+                    block_html(n, files, &mut c);
+                }
+                c.push_str("</div>");
+            } else {
+                for n in doc {
+                    block_html(n, files, &mut c);
+                }
             }
             c
         }
+    };
+    let body_class = if two_col {
+        format!("editor-body export-cols export-cols-{}", assets.layout)
+    } else {
+        "editor-body".to_string()
     };
     let header = match &assets.chrome_html {
         Some(chrome) => {
@@ -657,7 +752,8 @@ pub(super) fn doc_to_html(
                 185.0
             };
             format!(
-                "<header class=\"moment-export-header\" aria-label=\"笔记页眉\" style=\"height:{}px\">{}</header>",
+                "<header class=\"moment-export-header\" aria-label=\"{}\" style=\"height:{}px\">{}</header>",
+                moment_core::escape_attr(&crate::i18n::t("export.header_label")),
                 (h.max(160.0)) as i64,
                 chrome
             )
@@ -679,12 +775,13 @@ pub(super) fn doc_to_html(
             // 原版口径：String.length（UTF-16 单元数）判长标题
             let title_size = if name.encode_utf16().count() > 5 { "11px" } else { "14px" };
             format!(
-                "<header class=\"moment-export-header\" aria-label=\"笔记页眉\" style=\"height:185px\">\
+                "<header class=\"moment-export-header\" aria-label=\"{}\" style=\"height:185px\">\
                  <span class=\"moment-export-control moment-export-back\" aria-hidden=\"true\">{}</span>\
                  <div class=\"moment-export-dock\"><div class=\"moment-export-avatar\">{avatar_markup}</div>\
                  <div class=\"moment-export-title-pill\"><h1 class=\"note-title\" style=\"font-size:{title_size}\">{}</h1></div>\
                  <div class=\"moment-export-meta\">{}</div></div>\
                  <span class=\"moment-export-control moment-export-more\" aria-hidden=\"true\">{}</span></header>",
+                moment_core::escape_attr(&crate::i18n::t("export.header_label")),
                 crate::icons::export_back_markup(),
                 moment_core::escape_text(name),
                 moment_core::escape_text(subtitle),
@@ -699,6 +796,11 @@ pub(super) fn doc_to_html(
     };
     let mode = if assets.dark { "dark" } else { "light" };
     let mut html_style = format!("color-scheme:{mode}");
+    // 根字号钉当前档位：应用字号是根字号 rem 缩放，导出
+    // 文档不钉则在查看端恒按默认 16px 渲染（缺口一）。
+    if !assets.root_font_size.is_empty() {
+        html_style.push_str(&format!(";font-size:{}", assets.root_font_size));
+    }
     for (k, v) in &assets.vars {
         html_style.push_str(&format!(";{k}:{v}"));
     }
@@ -707,12 +809,14 @@ pub(super) fn doc_to_html(
         moment_core::escape_attr(page_bg)
     );
     format!(
-        "<!doctype html>\n<html lang=\"zh-CN\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}><main class=\"moment-export-shell\">{}<div class=\"editor-body\">{}</div></main></body></html>",
+        "<!doctype html>\n<html lang=\"{}\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}><main class=\"moment-export-shell\">{}<div class=\"{}\">{}</div></main></body></html>",
+        moment_core::escape_attr(&crate::i18n::current()),
         moment_core::escape_attr(&html_style),
         moment_core::escape_text(name),
         css,
         body_style,
         header,
+        body_class,
         content
     )
 }
@@ -743,7 +847,10 @@ fn export_img_html(
             f.data_url,
             moment_core::escape_attr(&f.name)
         )),
-        None => out.push_str("<div class=\"media-placeholder\">图片未能导出</div>"),
+        None => out.push_str(&format!(
+            "<div class=\"media-placeholder\">{}</div>",
+            moment_core::escape_text(&crate::i18n::t("export.img_failed"))
+        )),
     }
 }
 
@@ -779,9 +886,9 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
             } else if !url.is_empty() {
                 url.clone()
             } else if is_music {
-                "音乐链接".to_string()
+                crate::i18n::t("export.music_link")
             } else {
-                "网页链接".to_string()
+                crate::i18n::t("export.web_link")
             }
         }
     };
@@ -832,6 +939,85 @@ fn export_link_card_html(node: &Node, is_music: bool, out: &mut String) {
                 card
             )
         }
+    ));
+}
+
+/// 文件卡（附件非图片形 / musicCard 带 fileId 的音频附件
+/// 文件行共用）：文件名 + MIME·大小 + 下载链接（文件缺失
+/// 时纯卡片无链接）。
+fn export_file_card_html(
+    node: &Node,
+    files: &std::collections::HashMap<String, ExportFile>,
+    out: &mut String,
+) {
+    let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
+    let name = f
+        .map(|x| x.name.clone())
+        .or_else(|| node.name.clone())
+        .unwrap_or_else(|| crate::i18n::t("export.att_name"));
+    let meta = f.map(|x| {
+        if x.size > 0 {
+            format!("{} · {}", x.mime, format_bytes(x.size))
+        } else {
+            x.mime.clone()
+        }
+    });
+    let card = format!(
+        "<span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">{}</span>{}</span><span class=\"attachment-hint\">{}</span>",
+        moment_core::escape_text(&name),
+        meta.map(|m| format!(
+            "<span class=\"attachment-meta\">{}</span>",
+            moment_core::escape_text(&m)
+        ))
+        .unwrap_or_default(),
+        moment_core::escape_text(&crate::i18n::t("export.att_download"))
+    );
+    out.push_str("<div class=\"note-media attachment-card\">");
+    match f {
+        Some(file) => out.push_str(&format!(
+            "<a href=\"{}\" download=\"{}\">{}</a>",
+            file.data_url,
+            moment_core::escape_attr(&file.name),
+            card
+        )),
+        None => out.push_str(&format!(
+            "<span class=\"attachment-card-inner\">{}</span>",
+            card
+        )),
+    }
+    out.push_str("</div>");
+}
+
+/// 视频块（原版无此块、本应用扩展形态）：文件形出可播放
+/// 的 <video>（data: 内嵌），URL 形过 http(s) 白名单直出，
+/// 皆无时占位（与编辑器 media.video_no_src 占位同义）。
+fn export_video_html(
+    node: &Node,
+    files: &std::collections::HashMap<String, ExportFile>,
+    out: &mut String,
+) {
+    let f = crate::blocks::file_id(node).and_then(|id| files.get(&id));
+    if let Some(file) = f {
+        out.push_str(&format!(
+            "<div class=\"note-media note-video\"><video controls src=\"{}\" aria-label=\"{}\"></video></div>",
+            file.data_url,
+            moment_core::escape_attr(&file.name)
+        ));
+        return;
+    }
+    let url = node.url.as_deref().unwrap_or("").trim();
+    let safe = moment_core::safe_http_url(url);
+    let low = safe.to_lowercase();
+    if low.starts_with("http://") || low.starts_with("https://") {
+        out.push_str(&format!(
+            "<div class=\"note-media note-video\"><video controls src=\"{}\"></video></div>",
+            moment_core::escape_attr(&safe)
+        ));
+        return;
+    }
+    out.push_str(&format!(
+        "<div class=\"media-placeholder\">{}</div>",
+        moment_core::escape_text(&crate::i18n::t("export.video_failed"))
     ));
 }
 
@@ -906,9 +1092,15 @@ fn block_html(
         }
         "gallery" => {
             let items = crate::blocks::gallery_items(node);
-            out.push_str("<div class=\"note-media gallery-grid\" aria-label=\"图片画廊\">");
+            out.push_str(&format!(
+                "<div class=\"note-media gallery-grid\" aria-label=\"{}\">",
+                moment_core::escape_attr(&crate::i18n::t("export.gallery_label"))
+            ));
             if items.is_empty() {
-                out.push_str("<div class=\"media-placeholder\">空画廊</div>");
+                out.push_str(&format!(
+                    "<div class=\"media-placeholder\">{}</div>",
+                    moment_core::escape_text(&crate::i18n::t("export.gallery_empty"))
+                ));
             } else {
                 for item in &items {
                     match item {
@@ -921,13 +1113,15 @@ fn block_html(
                         crate::blocks::GalleryItem::Url(u) => {
                             let safe = moment_core::safe_image_url(u);
                             if safe.is_empty() {
-                                out.push_str(
-                                    "<div class=\"media-placeholder\">图片未能导出</div>",
-                                );
+                                out.push_str(&format!(
+                                    "<div class=\"media-placeholder\">{}</div>",
+                                    moment_core::escape_text(&crate::i18n::t("export.img_failed"))
+                                ));
                             } else {
                                 out.push_str(&format!(
-                                    "<img class=\"gallery-image\" src=\"{}\" alt=\"图片\">",
-                                    moment_core::escape_attr(&safe)
+                                    "<img class=\"gallery-image\" src=\"{}\" alt=\"{}\">",
+                                    moment_core::escape_attr(&safe),
+                                    moment_core::escape_attr(&crate::i18n::t("export.img_alt"))
                                 ));
                             }
                         }
@@ -944,42 +1138,7 @@ fn block_html(
                     export_img_html(Some(file), "standalone-image", out);
                     out.push_str("</figure>");
                 }
-                _ => {
-                    let name = f
-                        .map(|x| x.name.clone())
-                        .or_else(|| node.name.clone())
-                        .unwrap_or_else(|| "附件".to_string());
-                    let meta = f.map(|x| {
-                        if x.size > 0 {
-                            format!("{} · {}", x.mime, format_bytes(x.size))
-                        } else {
-                            x.mime.clone()
-                        }
-                    });
-                    let card = format!(
-                        "<span class=\"attachment-icon\">📎</span><span class=\"attachment-info\"><span class=\"attachment-name\">{}</span>{}</span><span class=\"attachment-hint\">下载附件</span>",
-                        moment_core::escape_text(&name),
-                        meta.map(|m| format!(
-                            "<span class=\"attachment-meta\">{}</span>",
-                            moment_core::escape_text(&m)
-                        ))
-                        .unwrap_or_default()
-                    );
-                    out.push_str("<div class=\"note-media attachment-card\">");
-                    match f {
-                        Some(file) => out.push_str(&format!(
-                            "<a href=\"{}\" download=\"{}\">{}</a>",
-                            file.data_url,
-                            moment_core::escape_attr(&file.name),
-                            card
-                        )),
-                        None => out.push_str(&format!(
-                            "<span class=\"attachment-card-inner\">{}</span>",
-                            card
-                        )),
-                    }
-                    out.push_str("</div>");
-                }
+                _ => export_file_card_html(node, files, out),
             }
         }
         "imgTextCard" => {
@@ -990,7 +1149,7 @@ fn block_html(
             out.push_str(&format!(
                 "<figcaption class=\"itc-text\">{}</figcaption></figure>",
                 if text.is_empty() {
-                    "<span class=\"muted\">点击查看完整文本</span>".to_string()
+                    format!("<span class=\"muted\">{}</span>", moment_core::escape_text(&crate::i18n::t("export.card_text_hint")))
                 } else {
                     moment_core::escape_text(&text)
                 }
@@ -1004,14 +1163,27 @@ fn block_html(
             out.push_str(&format!(
                 "</div><figcaption class=\"itr-text\">{}</figcaption></figure>",
                 if text.is_empty() {
-                    "<span class=\"muted\">点击查看完整文本</span>".to_string()
+                    format!("<span class=\"muted\">{}</span>", moment_core::escape_text(&crate::i18n::t("export.card_text_hint")))
                 } else {
                     moment_core::escape_text(&text)
                 }
             ));
         }
         "link-card" => export_link_card_html(node, false, out),
-        "musicCard" => export_link_card_html(node, true, out),
+        "musicCard" => {
+            // 带 fileId 的 musicCard 在编辑器里是音频附件
+            // 文件行（blocks.rs 同口径），导出走文件卡；
+            // 其余才是链接/音乐卡。
+            if crate::blocks::file_id(node)
+                .map(|id| files.contains_key(&id))
+                .unwrap_or(false)
+            {
+                export_file_card_html(node, files, out)
+            } else {
+                export_link_card_html(node, true, out)
+            }
+        }
+        "video" => export_video_html(node, files, out),
         "codeBlock" => {
             out.push_str(&format!("<pre>{}</pre>", moment_core::escape_text(&node.plain_text())));
         }
@@ -1140,8 +1312,10 @@ fn md_image(
     match file {
         Some(f) => format!("![{}]({})", md_alt(&f.name), md_url(&f.data_url)),
         None => match fallback_name {
-            Some(n) if !n.is_empty() => format!("[图片：{}]", n),
-            _ => "[图片]".to_string(),
+            Some(n) if !n.is_empty() => {
+                crate::i18n::tf("export.md_image_named", &[("name", &n)])
+            }
+            _ => crate::i18n::t("export.md_image_plain"),
         },
     }
 }
@@ -1204,9 +1378,16 @@ fn block_md_str(
                 crate::blocks::GalleryItem::Url(u) => {
                     let safe = moment_core::safe_image_url(u);
                     if safe.is_empty() {
-                        "[图片：图片]".to_string()
+                        crate::i18n::tf(
+                            "export.md_image_named",
+                            &[("name", &crate::i18n::t("export.img_alt"))],
+                        )
                     } else {
-                        format!("![图片]({})", md_url(&safe))
+                        format!(
+                            "![{}]({})",
+                            crate::i18n::t("export.img_alt"),
+                            md_url(&safe)
+                        )
                     }
                 }
             })
@@ -1224,7 +1405,7 @@ fn block_md_str(
                         .map(|x| x.name.clone())
                         .or_else(|| fid.as_ref().and_then(|id| att_name(id)))
                         .or_else(|| node.name.clone())
-                        .unwrap_or_else(|| "附件".to_string());
+                        .unwrap_or_else(|| crate::i18n::t("export.att_name"));
                     format!("📎 {name}")
                 }
             }
@@ -1237,8 +1418,49 @@ fn block_md_str(
             if caption.is_empty() {
                 img
             } else {
-                format!("{img}\n\n说明：{caption}")
+                format!(
+                    "{img}\n\n{}",
+                    crate::i18n::tf("export.md_caption", &[("caption", caption)])
+                )
             }
+        }
+        "video" => {
+            // 文件形与附件非图片形同口径（📎 名，字节不入
+            // MD）；URL 形出链接（标签优先文件名/节点名）。
+            let fid = crate::blocks::file_id(node);
+            let f = fid.as_ref().and_then(|id| files.get(id));
+            let url = node.url.as_deref().unwrap_or("").trim().to_string();
+            if f.is_none() && (url.starts_with("http://") || url.starts_with("https://")) {
+                let label = node
+                    .name
+                    .clone()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| url.clone())
+                    .replace('\\', "\\\\")
+                    .replace('[', "\\[")
+                    .replace(']', "\\]");
+                format!("[{}]({})", label, md_url(&url))
+            } else {
+                let name = f
+                    .map(|x| x.name.clone())
+                    .or_else(|| fid.as_ref().and_then(|id| att_name(id)))
+                    .or_else(|| node.name.clone())
+                    .unwrap_or_else(|| crate::i18n::t("export.att_name"));
+                format!("📎 {name}")
+            }
+        }
+        // 带 fileId 的 musicCard 是音频附件文件行：与
+        // attachment 非图片形同口径（📎 名），不走链接卡臂。
+        "musicCard"
+            if crate::blocks::file_id(node)
+                .map(|id| files.contains_key(&id))
+                .unwrap_or(false) =>
+        {
+            let name = crate::blocks::file_id(node)
+                .and_then(|id| files.get(&id))
+                .map(|x| x.name.clone())
+                .unwrap_or_else(|| crate::i18n::t("export.att_name"));
+            format!("📎 {name}")
         }
         "link-card" | "musicCard" => {
             let url = node.url.as_deref().unwrap_or("").trim().to_string();
@@ -1629,6 +1851,8 @@ mod tests {
             header_height: 0.0,
             dark: false,
             vars: Vec::new(),
+            root_font_size: String::new(),
+            layout: "single".to_string(),
         };
         let html = doc_to_html(
             "t",
@@ -1638,6 +1862,7 @@ mod tests {
             "",
             &assets,
             &std::collections::HashMap::new(),
+            None,
         );
         assert!(html.contains(
             "<div class=\"note-text note-paragraph\">正文</div>"
@@ -1785,6 +2010,8 @@ mod tests {
             header_height: 0.0,
             dark: false,
             vars: Vec::new(),
+            root_font_size: String::new(),
+            layout: "single".to_string(),
         };
         let html = doc_to_html(
             "t",
@@ -1794,6 +2021,7 @@ mod tests {
             "",
             &assets,
             &std::collections::HashMap::new(),
+            None,
         );
         assert!(html.contains("<ol start=\"3\">"), "missing start attr: {html}");
         assert!(html.contains("<ol><li>首项</li></ol>"), "start=1 must stay bare: {html}");
@@ -1890,6 +2118,216 @@ mod tests {
             md,
             "- *斜*~~删~~`码`[链](<https://example.com/a(b)>)\n"
         );
+    }
+
+    fn bare_assets() -> super::ExportAssets {
+        super::ExportAssets {
+            css: String::new(),
+            snapshot_html: None,
+            chrome_html: None,
+            header_height: 0.0,
+            dark: false,
+            vars: Vec::new(),
+            root_font_size: String::new(),
+            layout: "single".to_string(),
+        }
+    }
+
+    /// 缺口一（audit_export_web_sync_20261203）：根字号须
+    /// 钉进导出 <html>——应用字号是根字号 rem 缩放，不钉
+    /// 则导出物在查看端恒按默认 16px 渲染、当前档位丢失。
+    /// 负对照：未采集到根字号时不冒出 font-size。
+    #[test]
+    fn export_html_pins_root_font_size() {
+        use super::doc_to_html;
+        use moment_core::Node;
+        let doc: Vec<Node> =
+            serde_json::from_str(r#"[{"type":"paragraph","children":[{"text":"正文"}]}]"#)
+                .unwrap();
+        let mut assets = bare_assets();
+        assets.root_font_size = "19px".to_string();
+        let html = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &assets,
+            &std::collections::HashMap::new(),
+            None,
+        );
+        let hs = html.find("<html").unwrap();
+        let tag_end = hs + html[hs..].find('>').unwrap();
+        assert!(
+            html[..tag_end].contains("font-size:19px"),
+            "root font size not pinned: {}",
+            &html[..tag_end]
+        );
+        let html2 = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &bare_assets(),
+            &std::collections::HashMap::new(),
+            None,
+        );
+        let hs2 = html2.find("<html").unwrap();
+        let tag_end2 = hs2 + html2[hs2..].find('>').unwrap();
+        assert!(
+            !html2[..tag_end2].contains("font-size:"),
+            "phantom font-size pinned: {}",
+            &html2[..tag_end2]
+        );
+    }
+
+    /// 缺口二：兜底模型渲染在双栏实况下按分界分进两个
+    /// 物理栏（与编辑器 DOM 同形），不再压平；负对照：
+    /// 单栏实况零栏 div 直出。
+    #[test]
+    fn export_fallback_keeps_two_columns() {
+        use super::doc_to_html;
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"paragraph","id":"a","children":[{"text":"甲"}]},
+              {"type":"paragraph","id":"b","children":[{"text":"乙"}]},
+              {"type":"paragraph","id":"c","children":[{"text":"丙"}]},
+              {"type":"paragraph","id":"d","children":[{"text":"丁"}]}
+            ]"#,
+        )
+        .unwrap();
+        let mut assets = bare_assets();
+        assets.layout = "independent".to_string();
+        let html = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &assets,
+            &std::collections::HashMap::new(),
+            None,
+        );
+        assert!(
+            html.contains("editor-body export-cols export-cols-independent"),
+            "wrapper class missing: {html}"
+        );
+        let left = html
+            .find("<div class=\"editor-column\" data-editor-column=\"left\">")
+            .unwrap();
+        let right = html
+            .find("<div class=\"editor-column\" data-editor-column=\"right\">")
+            .unwrap();
+        assert!(left < right);
+        let between = &html[left..right];
+        assert!(between.contains("甲"), "left column lost blocks: {between}");
+        assert!(!between.contains("丁"), "right block leaked left: {between}");
+        // 负对照：single 时无栏结构
+        let html1 = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &bare_assets(),
+            &std::collections::HashMap::new(),
+            None,
+        );
+        assert!(
+            !html1.contains("<div class=\"editor-column\""),
+            "phantom columns: {html1}"
+        );
+        assert!(
+            !html1.contains("class=\"editor-body export-cols"),
+            "phantom cols class: {html1}"
+        );
+    }
+
+    /// 缺口三：video 块与带 fileId 的 musicCard 在兜底
+    /// HTML/MD 中须有实形——HTML 出可播放 <video> / 文件
+    /// 卡，MD 出 📎 名；此前两臂皆缺、块直接消失。
+    #[test]
+    fn export_video_and_music_file_arms() {
+        use super::{doc_to_html, memo_to_markdown, ExportFile};
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"video","id":"v","attrs":{"fileId":"v1"}},
+              {"type":"musicCard","id":"m","attrs":{"fileId":"a1"}},
+              {"type":"video","id":"vu","url":"https://example.com/clip.mp4"}
+            ]"#,
+        )
+        .unwrap();
+        let mut files = std::collections::HashMap::new();
+        files.insert(
+            "v1".to_string(),
+            ExportFile {
+                name: "录像.mp4".to_string(),
+                mime: "video/mp4".to_string(),
+                data_url: "data:video/mp4;base64,AAAA".to_string(),
+                size: 3,
+            },
+        );
+        files.insert(
+            "a1".to_string(),
+            ExportFile {
+                name: "歌.mp3".to_string(),
+                mime: "audio/mpeg".to_string(),
+                data_url: "data:audio/mpeg;base64,BBBB".to_string(),
+                size: 3,
+            },
+        );
+        let html = doc_to_html("t", &doc, "", None, "", &bare_assets(), &files, None);
+        assert!(
+            html.contains("<video controls src=\"data:video/mp4;base64,AAAA\""),
+            "video file arm missing: {html}"
+        );
+        assert!(
+            html.contains("<video controls src=\"https://example.com/clip.mp4\""),
+            "video url arm missing: {html}"
+        );
+        assert!(
+            html.contains("attachment-card") && html.contains("歌.mp3"),
+            "music file arm missing: {html}"
+        );
+        let md = memo_to_markdown("t", &doc, &files, "{}");
+        assert!(md.contains("📎 录像.mp4"), "md video missing: {md}");
+        assert!(md.contains("📎 歌.mp3"), "md music file missing: {md}");
+        assert!(
+            md.contains("[https://example.com/clip.mp4](https://example.com/clip.mp4)"),
+            "md video url missing: {md}"
+        );
+    }
+
+    /// 缺口四：兜底文案走语言包（宿主单测以 zh-CN 内嵌
+    /// 包解析）——出译文不出键名。
+    #[test]
+    fn export_fallback_strings_resolve_via_lang_pack() {
+        use super::doc_to_html;
+        use moment_core::Node;
+        let doc: Vec<Node> = serde_json::from_str(
+            r#"[
+              {"type":"image","id":"i","attrs":{"fileId":"gone"}},
+              {"type":"gallery","id":"g","attrs":{"items":[]}}
+            ]"#,
+        )
+        .unwrap();
+        let html = doc_to_html(
+            "t",
+            &doc,
+            "",
+            None,
+            "",
+            &bare_assets(),
+            &std::collections::HashMap::new(),
+            None,
+        );
+        assert!(html.contains("图片未能导出"), "img placeholder: {html}");
+        assert!(html.contains("空画廊"), "gallery placeholder: {html}");
+        assert!(!html.contains("export.img_failed"), "raw key leaked: {html}");
+        assert!(!html.contains("export.gallery_empty"), "raw key leaked: {html}");
     }
 }
 

@@ -3963,6 +3963,75 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+# --- 55) 导出跟随当前页面锁（audit_export_web_sync_20261203） ---
+# 四缺口根治的机制锁（判据见 docs/reports/
+# audit_export_web_sync_20261203.md）：① 根字号采集 rootFs
+# + doc_to_html 钉 font-size（当前文字大小档位跟随）；
+# ② 快照不再拍平双栏（拍平片段零残留）+ layout 实况采集
+# + 导出壳双栏网格 CSS + 兜底分栏走 column_boundary 单点；
+# ③ video/musicCard 文件收集 + video 兜底臂 + 快照媒体
+# （video/audio/source）blob 转 data:；④ lang 走
+# i18n::current()（zh-CN 字面零残留）+ 兜底文案键五语
+# 齐备 + i18n t()/current() 的 runtime 守卫在位。
+# 负对照：还原任一机制（如 JS 拍平片段复活、lang 字面
+# 复活）本节恰红（实测账见同报告）。
+echo "§55 导出跟随当前页面锁（audit_export_web_sync_20261203）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import json, pathlib, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §55 " + msg)
+exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+i18n = (web / "src/i18n.rs").read_text(encoding="utf-8")
+# ① 字号跟随
+if "rootFs" not in exp or "root_font_size" not in exp or ";font-size:{}" not in exp:
+    bad("根字号采集/钉死缺失（rootFs → root_font_size → <html> font-size）")
+# ② 双栏跟随
+if "kids.push(col.removeChild" in exp:
+    bad("快照双栏拍平片段复活（.editor-column 子节点搬平）")
+if "layout = bodyEl.classList.contains('is-independent-scroll')" not in exp:
+    bad("快照 layout 实况采集缺失")
+if ".editor-body.export-cols{display:grid" not in exp:
+    bad("导出壳双栏网格 CSS 缺失")
+if "column_boundary(doc, cols_anchor)" not in exp:
+    bad("兜底分栏未走 column_boundary 单点")
+# ③ video / musicCard 文件形
+if '"video" | "musicCard"' not in exp:
+    bad("collect_export_files 漏收 video/musicCard 文件")
+if '"video" => export_video_html' not in exp:
+    bad("block_html video 兜底臂缺失")
+if "querySelectorAll('video, audio, source')" not in exp:
+    bad("快照媒体 blob 转换缺失（video/audio/source）")
+# ④ 语言跟随
+if 'lang=\\"zh-CN\\"' in exp:
+    bad("导出 <html lang> zh-CN 字面复活（应走 i18n::current()）")
+if "crate::i18n::current()" not in exp:
+    bad("doc_to_html 未以 i18n::current() 出 lang")
+for lit in (">图片未能导出<", ">空画廊<", ">下载附件<", "说明：{caption}"):
+    if lit in exp:
+        bad(f"兜底文案字面复活: {lit}（应走 export.* 语言键）")
+keys = ["export.img_failed", "export.gallery_empty", "export.gallery_label",
+        "export.img_alt", "export.card_text_hint", "export.att_download",
+        "export.att_name", "export.music_link", "export.web_link",
+        "export.header_label", "export.video_failed", "export.md_caption",
+        "export.md_image_named", "export.md_image_plain"]
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    pack = json.loads((web / f"lang/{code}.json").read_text(encoding="utf-8"))
+    missing = [k for k in keys if k not in pack]
+    if missing:
+        bad(f"{code} 缺导出兜底键: {missing}")
+if i18n.count("Runtime::try_current") < 2:
+    bad("i18n t()/current() runtime 守卫不足两处（GlobalSignal 裸读会 panic 于无头路径）")
+if not fail:
+    print("✓ §55 导出跟随：根字号钉死 / 双栏保留（快照+兜底同分界） / video·music 文件形全链 / lang 与兜底文案五语跟随 + i18n 守卫")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

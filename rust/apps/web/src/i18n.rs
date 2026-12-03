@@ -64,12 +64,32 @@ fn zh_map() -> &'static HashMap<String, String> {
 }
 
 pub fn current() -> String {
-    CURRENT.read().clone()
+    // 与 t() 同守：GlobalSignal 读须在 Dioxus runtime 内；
+    // runtime 外（主机单测、无头导出等纯逻辑面）无已应用
+    // 语言，直接回默认语——在场行为逐字不变（守卫缘由见
+    // t() 注释；导出 doc_to_html 取 lang 属性时首次把
+    // current() 放上单测路径，audit_export_web_sync
+    // _20261203 缺口四收口）。
+    if dioxus::dioxus_core::Runtime::try_current().is_some() {
+        return CURRENT.read().clone();
+    }
+    DEFAULT_LANG.to_string()
 }
 
 pub fn t(key: &str) -> String {
-    if let Some(v) = PACK.read().get(key) {
-        return v.clone();
+    // PACK 是 GlobalSignal，读它须在 Dioxus runtime 内；
+    // 编辑器工厂等纯逻辑面会在 runtime 外调用本函数
+    // （主机单测、无头导出等），runtime 不在场即无已
+    // 应用语言包，直接走内嵌 zh-CN 保底——与在场时
+    // 「PACK → zh-CN → 键名」的回退链同序、在场行为
+    // 逐字不变（fix_factory_seed_i18n_2 随第二批种子
+    // 走键首次把 t() 放上单测路径而立此守；诊断覆盖批
+    // 改写本函数时守卫丢失、导出单测路径再爆，
+    // audit_export_web_sync_20261203 恢复）。
+    if dioxus::dioxus_core::Runtime::try_current().is_some() {
+        if let Some(v) = PACK.read().get(key) {
+            return v.clone();
+        }
     }
     if let Some(v) = zh_map().get(key) {
         return v.clone();
