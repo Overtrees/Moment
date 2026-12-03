@@ -39,3 +39,11 @@ probe_ms_check_left **ALL PASS**（PROBE_EXIT=0）：
 - Web 面：不单独跑 run_all 全量、不单独部署——随下一轮 Web 合流批（与 B-5 只读打开线合并）在合流树上一次全量后部署、线上复验。
 - 原生面：随 0.9.107 统一组版（全量构建 + verify_ios + MS218 全组贯通）。
 - 本线到此收口：落码、定向探针、本线断言全绿，余项为合流批/组版批的统一验证，不属本线未竟。
+
+## 六、合流与部署回填（2026-12-03，Web 合流批二轮）
+
+- 合流：Web 面五笔（cfcdccf3/d349c6ec + probe 三笔）经 `deploy/web-merge-batch2-20261203` 合入生产分支 `feat/web-splash-rust-page`（尖 989cdb7b），与 B-5 只读打开线同批。原生面未动（归 0.9.107 批）。
+- 全量：合流树 run_all 一次（tree，端口平移 8197 避 msleft 残留服务）——cargo test 全绿、build EXIT=0、verify_rustweb ALL PASS、15/15 冒烟 PASS；本探针在批量跑中因导入确认口径红（见下），单跑复核 ALL PASS。
+- **探针随迁（本批）**：probe_ms_check_left 的导入确认原点 `.backup-btn.primary`——P-05 落地后 primary 已是「合并导入」，与本探针「整库替换夹具」前提不符（toast 等「已导入」超时实证）。按合流批一轮 57 处随迁同口径改点「替换导入」副钮（产品零改动），改后合流 dist 单跑 ALL PASS。
+- 部署：生产戳 **e54f17480d**（wasm md5 e54f17480d1b35bafc863acfcc78e4d6），verify_live 主域 LIVE == ARCHIVE。
+- **线上复验：probe_ms_check_left 直打生产域（窄屏）PASS**——用户 18:33 真机截图的旧右上圈样式已由左置勾选框取代上线。
