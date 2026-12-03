@@ -531,7 +531,6 @@
   "perm.item_push_env": "远程推送",
   "perm.note_push_env": "发送需账号配套",
   "action.export": "导出",
-  "action.done": "完成",
   "list.multi_selected_n": "已选 {n} 项",
   "list.multi_package": "打包方式",
   "list.multi_zip": "打包 ZIP",

@@ -531,7 +531,6 @@
   "perm.item_push_env": "Remote push",
   "perm.note_push_env": "Sending requires account-side setup",
   "action.export": "Export",
-  "action.done": "Done",
   "list.multi_selected_n": "{n} selected",
   "list.multi_package": "Packaging",
   "list.multi_zip": "ZIP archive",

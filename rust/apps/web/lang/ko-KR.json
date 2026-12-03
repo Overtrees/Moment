@@ -531,7 +531,6 @@
   "perm.item_push_env": "원격 푸시",
   "perm.note_push_env": "발송에는 계정 측 준비가 필요",
   "action.export": "내보내기",
-  "action.done": "완료",
   "list.multi_selected_n": "{n}개 선택됨",
   "list.multi_package": "묶는 방식",
   "list.multi_zip": "ZIP으로 묶기",

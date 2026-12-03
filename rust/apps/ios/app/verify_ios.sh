@@ -6190,8 +6190,10 @@ fi
 # lang_coverage 入册 18→19（0.9.98 组版）；
 # persist_snapshot_isolation 随 fix_
 # persist_premutation_leak 入册 19→20；
-# 场景三件 + 量测件在 BPROTO 清单（逐名由
-# B16-3 守，本条查注册表侧）。
+# multiselect_export / multiselect_
+# delete 随 impl_list_multiselect 入册
+# 20→22；场景三件 + 量测件在 BPROTO 清
+# 单（逐名由 B16-3 守，本条查注册表侧）。
 regok=1
 for s in drag_trace_review weather_settings_flow \
          ops_convergence language_roundtrip \
@@ -6207,12 +6209,14 @@ for s in drag_trace_review weather_settings_flow \
          safe_mode_drill ops_command_drill \
          cache_clear_drill home_scroll_perf \
          weather_lang_roundtrip \
-         persist_snapshot_isolation; do
+         persist_snapshot_isolation \
+         multiselect_export \
+         multiselect_delete; do
   grep -q "\"$s\"" "$BSCENALL" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCENALL")" = 20 ]; then
-  ok "B27-2 场景注册表二十景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一 + 落盘隔离一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19、本批随 fix_persist_premutation_leak 入册 19→20）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCENALL")" = 22 ]; then
+  ok "B27-2 场景注册表二十二景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一 + 落盘隔离一 + 多选导出一 + 多选删除一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19、随 fix_persist_premutation_leak 入册 19→20、本批随 impl_list_multiselect 入册 20→22）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi
@@ -6668,7 +6672,16 @@ fi
 # 接线点（ListView body 的闭包实参）新增
 # 入册为第 12 点「header resign wiring」；
 # 普查扩读两文件、点名集恒等口径不变。
-F30CENSUS=$(python3 - "$HOMEALL" "$HHDR" <<'PYEOF'
+# 改判（impl_list_multiselect）：memoRow
+# 左滑两动作随行尾抽修饰器迁 MomentHome-
+# MultiSelect.swift 的 MultiListRowTail，
+# 辞焦同经注入闭包 onResignSearch 到达、
+# memoRow 段内只剩接线点——接线点入册为
+# 第 13 点「memoRow resign wiring」，两
+# 动作改自修饰器段以 onResignSearch() +
+# 后继动作点名入册（delete/pin 名不变）；
+# 普查扩读三文件、点名集恒等口径不变。
+F30CENSUS=$(python3 - "$HOMEALL" "$HHDR" MomentHomeMultiSelect.swift <<'PYEOF'
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
 def is_code(i):
@@ -6745,9 +6758,34 @@ for i in seg_calls(a, b):
     found[k or f"UNNAMED@{i + 1}"] = i
 a, b = find("func memoRow"), find("private func titleRow")
 for i in seg_calls(a, b):
+    if "onResignSearch: { resignSearch() }" in lines[i]:
+        found["memoRow resign wiring"] = i
+        continue
     k = key_by_next(i, [("library.softRemove(memo)", "memoRow delete"),
                         ("library.togglePin(memo)", "memoRow pin")])
     found[k or f"UNNAMED@{i + 1}"] = i
+# MultiListRowTail 段（改判注见段头）：辞焦
+# 字面为 onResignSearch()、后继动作行点名。
+mlines = open(sys.argv[3], encoding="utf-8").read().splitlines()
+def m_is_code(i):
+    return not mlines[i].strip().startswith("//")
+ma = next(i for i, l in enumerate(mlines)
+          if "struct MultiListRowTail" in l)
+mb = next(i for i in range(ma + 1, len(mlines))
+          if mlines[i] == "}")
+mcalls = [i for i in range(ma, mb)
+          if "onResignSearch()" in mlines[i] and m_is_code(i)]
+for i in mcalls:
+    j = i + 1
+    while j < mb and (not mlines[j].strip() or not m_is_code(j)):
+        j += 1
+    nxt = mlines[j] if j < mb else ""
+    if "library.softRemove(memo)" in nxt:
+        found["memoRow delete"] = i
+    elif "library.togglePin(memo)" in nxt:
+        found["memoRow pin"] = i
+    else:
+        found[f"UNNAMED@M{i + 1}"] = i
 REGISTERED = {
     "home.view tapAvatar", "createAndOpen", "openMemo",
     "header avatar", "header compactTitle",
@@ -6755,12 +6793,14 @@ REGISTERED = {
     "makeRowEntry pin", "makeRowEntry delete",
     "squareCard pin", "squareCard delete",
     "memoRow delete", "memoRow pin",
+    "memoRow resign wiring",
 }
 got = set(found)
 if got != REGISTERED or len(calls) + len(hcalls) \
-        != len(REGISTERED):
+        + len(mcalls) != len(REGISTERED):
     print(f"F30-2 census: calls={len(calls)} "
           f"hcalls={len(hcalls)} "
+          f"mcalls={len(mcalls)} "
           f"segmented={len(found)} "
           f"missing={sorted(REGISTERED - got)} "
           f"extra={sorted(got - REGISTERED)}")
@@ -6774,7 +6814,7 @@ if echo "$CAP30" | grep -qF '.focused(searchFocused)' \
    && echo "$CAP30" | grep -qF 'searchCloseSrc = "submit"' \
    && echo "$CAP30" | grep -qF 'searchCloseSrc = "clear"' \
    && [ "$F30CODE" = 0 ]; then
-  ok "F30-2 回车/清除/辞焦路径点名集齐全（12 点恒等）"
+  ok "F30-2 回车/清除/辞焦路径点名集齐全（13 点恒等）"
 else
   bad "F30-2 辞焦路径缺失"
 fi
@@ -6952,8 +6992,16 @@ fi
 # 的行在字面锁下不可见。本条以计数相等守单
 # 源：行构造（listRowBackground 计数）与
 # insets 声明计数恒等且基数 9。
-if [ "$(echo "$LV" | grep -cF '.listRowBackground(Color.clear)')" = 9 ] \
-   && [ "$(echo "$LV" | grep -cF '.listRowInsets(')" = 9 ]; then
+# 改判（impl_list_multiselect）：列表行
+# 尾段（行背景 + insets + 左滑/点按）自
+# memoRow 抽入 MultiListRowTail 修饰器
+# （MomentHomeMultiSelect.swift），一行
+# 的声明随之迁出 $LV 段——普查面扩入该
+# 修饰器段，两面合计计数，恒等与基数 9
+# 不变。
+MSTAIL=$(awk '/^struct MultiListRowTail/,/^}$/' MomentHomeMultiSelect.swift)
+if [ "$(( $(echo "$LV" | grep -cF '.listRowBackground(Color.clear)') + $(echo "$MSTAIL" | grep -cF '.listRowBackground(Color.clear)') ))" = 9 ] \
+   && [ "$(( $(echo "$LV" | grep -cF '.listRowInsets(') + $(echo "$MSTAIL" | grep -cF '.listRowInsets(') ))" = 9 ]; then
   ok "F30-13 全行显式 insets（行数 = 声明数 = 9，零默认依赖）"
 else
   bad "F30-13 存在未声明 insets 的行（默认继承会放大间距）"
@@ -11812,14 +11860,18 @@ fi
 # 截图位置为标准）——顶 126 由 2→1、顶 81
 # 新锁恰 1。新页面手抄间距或新定义
 # 出现，计数即变、本断言即红——须先改盘
-# 点表再改此数。
+# 点表再改此数。改判（impl_list_multi-
+# select）：多选导出底表（标题面）与多
+# 选操作栏（行面）为新登记面、各手抄横
+# 20 一处（与编辑页豁免面同值同口径），
+# 横 20 由 4→6，盘点表先行登记于此。
 if [ "$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 126)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -h 'padding(.top, 81)' ./*.swift | wc -l)" = 1 ] \
    && [ "$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l)" = 2 ] \
-   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 4 ]; then
-  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81=1 · 720框=2 · 横20=4）"
+   && [ "$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)" = 6 ]; then
+  ok "PF61-2 单点唯一 + 标准外字面零新增（定义 1/1 · 顶126=1 · 顶81=1 · 720框=2 · 横20=6）"
 else
   bad "PF61-2 内容框普查漂移（定义=$(grep -h 'func settingsContentFrame' ./*.swift | wc -l)/$(grep -h 'func wideNarrowClamp' ./*.swift | wc -l) 顶126=$(grep -h 'padding(.top, 126)' ./*.swift | wc -l) 顶81=$(grep -h 'padding(.top, 81)' ./*.swift | wc -l) 720框=$(grep -hF '.frame(maxWidth: 720)' ./*.swift | wc -l) 横20=$(grep -h 'padding(.horizontal, 20)' ./*.swift | wc -l)）"
 fi
@@ -12568,24 +12620,34 @@ fi
 # 段 [delete, pin]、网格菜单段 [pin,
 # delete]；缺一、添一、换序皆红（负对照见
 # repay_patch_debt_3.md）。
-HM65OUT=$(python3 - "$HOMEALL" <<'PYEOF'
+# 改判（impl_list_multiselect）：左滑段随
+# MultiListRowTail 迁 MomentHomeMulti-
+# Select.swift（辞焦字面 onResignSearch()、
+# 段界 = 修饰器 struct 两界）；网格菜单的
+# 辞焦对随 MultiGridCardTail 抽出后只剩
+# squareCard 段内的接线闭包对（onPin/
+# onDelete，辞焦字面 resignSearch() 不
+# 变、菜单本体在修饰器内经闭包到达）——
+# 两段改指新家、序列判据逐名恒等不变。
+HM65OUT=$(python3 - "$HOMEALL" MomentHomeMultiSelect.swift <<'PYEOF'
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
-def is_code(i):
-    return not lines[i].strip().startswith("//")
-def find(pat, start=0):
-    for i in range(start, len(lines)):
-        if pat in lines[i]:
+mlines = open(sys.argv[2], encoding="utf-8").read().splitlines()
+def is_code_in(ls, i):
+    return not ls[i].strip().startswith("//")
+def find_in(ls, pat, start=0):
+    for i in range(start, len(ls)):
+        if pat in ls[i]:
             return i
     return -1
-def seq(a, b):
+def seq_in(ls, a, b, marker):
     out = []
     for i in range(a, b):
-        if "resignSearch()" in lines[i] and is_code(i):
+        if marker in ls[i] and is_code_in(ls, i):
             j = i + 1
-            while j < b and (not lines[j].strip() or not is_code(j)):
+            while j < b and (not ls[j].strip() or not is_code_in(ls, j)):
                 j += 1
-            nxt = lines[j] if j < b else ""
+            nxt = ls[j] if j < b else ""
             if "library.softRemove" in nxt:
                 out.append("delete")
             elif "library.togglePin" in nxt:
@@ -12593,11 +12655,14 @@ def seq(a, b):
             else:
                 out.append(f"?@{i + 1}")
     return out
-sw = seq(find("swipeActions(edge: .trailing"),
-         find("private func titleRow"))
-sq = find("private func squareCard")
-cm = seq(find(".contextMenu {", sq),
-         find("private func squareTextCard"))
+sw = seq_in(mlines,
+            find_in(mlines, "struct MultiListRowTail"),
+            find_in(mlines, "struct MultiGridCardTail"),
+            "onResignSearch()")
+cm = seq_in(lines,
+            find_in(lines, "private func squareCard"),
+            find_in(lines, "private func squareTextCard"),
+            "resignSearch()")
 bad = []
 if sw != ["delete", "pin"]:
     bad.append(f"swipe seq {sw} != [delete, pin]")
@@ -12786,9 +12851,12 @@ fi
 # feat_recycle_bin 入册 9→10（0.9.81 合流
 # 并集）；性能量测景 home_scroll_perf
 # （大批量夹具播种 + 定删回收段）随
-# fix_home_scroll_perf 入册 10→11）。
-if [ "$(grep -c 'containsHighRisk: true' "$BSCENALL")" = 11 ]; then
-  ok "B67-6 高危声明恰十一景（场级两段从严口径）"
+# fix_home_scroll_perf 入册 10→11；
+# 多选删除景 multiselect_delete（批量软
+# 删 + 回收漏斗定删段）随 impl_list_
+# multiselect 入册 11→12）。
+if [ "$(grep -c 'containsHighRisk: true' "$BSCENALL")" = 12 ]; then
+  ok "B67-6 高危声明恰十二景（场级两段从严口径）"
 else
   bad "B67-6 高危声明漂移（=$(grep -c 'containsHighRisk: true' "$BSCENALL")）"
 fi
@@ -17791,9 +17859,14 @@ fi
 # （用户/静默两通道共用、计数守恒）；静默
 # 内部删除通道新增其 staged 账行落点（内
 # 部删除链同享耐久口径），落点 5→6。
+# 改判（impl_list_multiselect）：批量软
+# 删 softRemoveBatch 提交点（整组落定后
+# 记行刷盘）与整组撤销恢复 restoreUndo-
+# ToastGroup 汇总行各增一落点，同享删除
+# 链耐久口径，落点 6→8。
 if has 'func flushNow()' "$DIAG" \
-   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")" = 6 ]; then
-  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 六落点刷盘）"
+   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")" = 8 ]; then
+  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 八落点刷盘）"
 else
   bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")）"
 fi
@@ -20308,11 +20381,16 @@ fi
 # 点）逐点守恒、静默通道自带 staged 落点
 # 一，段内 flushNow 2→3；提交行相对
 # presentUndoToast 的先后判据不变。
+# 改判（impl_list_multiselect）：段内增
+# softRemoveBatch（批量提交点）与
+# restoreUndoToastGroup（整组恢复汇总
+# 行）两函数、各带一耐久落点，段内
+# flushNow 3→5；提交行先后判据不变。
 SD141SEG=$(awk '/func softRemove/,/func restorePendingDeletion/' MomentLibraryDeletion.swift)
 if echo "$SD141SEG" | grep -q '软删提交 id=' \
-   && [ "$(echo "$SD141SEG" | grep -c 'flushNow()')" -eq 3 ] \
+   && [ "$(echo "$SD141SEG" | grep -c 'flushNow()')" -eq 5 ] \
    && [ "$(echo "$SD141SEG" | grep -n 'presentUndoToast(id: item.id)' | cut -d: -f1)" -lt "$(echo "$SD141SEG" | grep -n '软删提交 id=' | cut -d: -f1)" ]; then
-  ok "SD141-6 软删提交点耐久行（变更落定后记行 + 段内 flushNow ×3（用户两落点 + 静默通道落点）、死亡窗二分）"
+  ok "SD141-6 软删提交点耐久行（变更落定后记行 + 段内 flushNow ×5（用户两落点 + 批量提交点 + 整组恢复落点 + 静默通道落点）、死亡窗二分）"
 else
   bad "SD141-6 提交点耐久行漂移"
 fi
@@ -20801,13 +20879,19 @@ echo
 echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小批：字数同源口径 / lastEditTs 成功后推进 / verifyStore 待删拆分）"
 # PD148-1：wordCount 段 = paragraph 集 + 去
 #   \n + UTF-16 码元，isText 宽集零残留。
+#   段源改判（impl_list_multiselect）：
+#   wordCount 派生单点化为 static word-
+#   Count(of:)（实例面退化为转调、导出面
+#   共用同点），awk 段锚改指 static 函数
+#   本体，判据（paragraph 集 + UTF-16 +
+#   isText 零残留）不变。
 # PD148-2：persist 段内 lastEditTs 写入点在
 #   upsertMemoJson 之后（行序锁：失败路不推
 #   进）；段内 lastEditTs 恰 1 处。
 # PD148-3：verifyStore 回 pending 拆分 + 两
 #   消费面（Diag 行 pending= / 桥 payload
 #   storePendingCount）同落。
-WC148=$(awk '/var wordCount: Int \{/,/^    }/' "$EMODELALL")
+WC148=$(awk '/static func wordCount\(/,/^    }/' "$EMODELALL")
 if echo "$WC148" | grep -qF 'type == "paragraph"' \
    && echo "$WC148" | grep -qF 'utf16.count' \
    && ! echo "$WC148" | grep -qF 'isText'; then
