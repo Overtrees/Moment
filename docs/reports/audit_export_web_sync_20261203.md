@@ -1,0 +1,59 @@
+# Web 导出跟随当前页面排查与同步根治（audit_export_web_sync_20261203）
+
+用户 2026-12-03 裁定：导出须一比一跟随编辑页当前页面。原生线排查（audit_export_fidelity_20261203）以 Web 导出为基准；本线按**同一张清单**反查 Web 导出自身是否有遗漏——结论：Web 快照复刻主体成立，但查出 **4 个真遗漏**，已全部落码根治 + 断言锁定（分支 fix/web-export-sync，基底生产分支 feat/web-splash-rust-page）。方法：通读 export.rs（1890 行）+ 编辑页渲染源，tree 实跑探针/冒烟双证，不只读码下结论。
+
+## 1. 逐项判定（14 项 × 三格式）
+
+| # | 项 | 判定 | 依据 |
+|---|---|---|---|
+| 1 | 头像（自定义/恐龙兜底） | ✅ 达标 | 快照克隆真实标题坞 + 无头像时恐龙 SVG 兜底（HTML/PDF）；MD 形态必然无 |
+| 2 | 标题胶囊 | ✅ 达标 | chrome 快照含胶囊形态与截断口径 |
+| 3 | 返回按钮 | ✅ 达标 | chrome 快照含静态字形（HTML/PDF） |
+| 4 | 更多菜单钮 | ✅ 达标 | 钮的静态形在 chrome 快照；菜单面板为交互件、静态导出无属必然 |
+| 5 | 自定义背景 | ✅ 达标 | effective_bg 底色落值（色）；Web 无备忘背景图呈现面、导出同无，属两端一致的无此面 |
+| 6 | 内容布局（块序） | ✅ 达标 | 块序 = 数据序，快照与兜底同序 |
+| 7 | 深/浅色跟随 | ✅ 达标 | 与编辑页同 matchMedia 源 + CSS 变量钉死，探针深色例 data-export-theme=dark 实证 |
+| 8 | 卡片块逐类 | ✅ 达标 | 图文/画廊/音乐/链接/附件卡面快照复刻；兜底臂逐类在位（video 臂缺失见缺口三） |
+| 9 | 代码块 | ✅ 达标 | 等宽字体 + 底色面快照保留，不降级段落 |
+| 10 | 字重两档 | ✅ 达标 | 导出 CSS 只用 400/700，无中间字重 |
+| 11 | 语言跟随 | ❌→✅ 已根治 | 缺口四 |
+| 12 | 双栏跟随 | ❌→✅ 已根治 | 缺口二 |
+| 13 | 字体大小跟随 | ❌→✅ 已根治 | 缺口一 |
+| 14 | 斜杠菜单全项产物 | ✅ 达标（快照路径） | 斜杠 19 项产物经快照路径全覆盖；兜底路径 video 臂缺失归缺口三 |
+
+## 2. 四缺口修复账（7dc50e45 + b81dfe22）
+
+### 缺口一：字体大小不跟随
+- 病灶：Web 字号是根字号 rem 缩放，导出 `<html>` 未钉根字号——非中档（14/19px）导出在查看端恒按默认 16px 渲染。
+- 根治：快照采集当前根字号（rootFs）→ ExportAssets.root_font_size → doc_to_html 在 `<html style>` 钉 `font-size`。钉入位置经 b81dfe22 定序为变量段之后，保持 color-scheme + 变量段的既有序列化前缀（导出冒烟主题钉死口径按此锚）。
+
+### 缺口二：双栏被拍平
+- 病灶：快照 JS 主动把两物理栏子节点搬平为单列；兜底渲染亦无分栏。与「双栏跟随」定案相悖。
+- 根治：快照去拍平（拍平片段删除、零残留）+ 采集 layout 实况（is-independent-scroll）+ 导出壳双栏网格 CSS（`.editor-body.export-cols` grid）；兜底渲染走 `column_boundary(doc, cols_anchor)` 单点分栏，与编辑页分界函数同源。
+
+### 缺口三：video 块全链缺失（连带 musicCard 文件形音频行）
+- 病灶：文件收集漏 video/musicCard；快照媒体转换只处理 img 的 blob（video 必死链）；HTML/MD 兜底无 video 臂——视频块在导出中直接消失。
+- 根治：collect_export_files 收 `"video" | "musicCard"` 文件；快照媒体转换扩 `video, audio, source` 元素 blob→data:；兜底 block_html 新增 `"video" => export_video_html` 臂；MD 臂出 📎 文件名形态。
+
+### 缺口四：语言不跟随（连带 i18n 守卫丢失）
+- 病灶：`<html lang="zh-CN">` 写死；MD/HTML 兜底文案十余处中文写死（MD 为主路径，「说明：」前缀每篇图文卡必出）。连带挖出：生产分支 i18n `t()` 的 runtime 守卫曾被诊断批改写丢失，无头路径裸读 GlobalSignal 会 panic。
+- 根治：lang 走 `i18n::current()`；新增 export.* 键 14 个 × 五语（zh-CN/zh-TW/en-US/ja-JP/ko-KR）齐备、兜底文案全量改走语言键（字面零残留由 §55 锁）；`t()`/`current()` 两处 `Runtime::try_current` 守卫恢复。
+
+## 3. 断言与验证账
+
+- **单测**：export 单测 +4（带负对照）；moment-web 全套 123 绿（前班账）。
+- **机制锁**：verify_rustweb 新增 **§55 导出跟随当前页面锁**——四缺口机制逐项锁（根字号采集/钉死、拍平片段零残留、layout 采集、双栏网格 CSS、column_boundary 单点、video/musicCard 收集与兜底臂、媒体选择器、lang 字面零残留、14 键五语齐备、runtime 守卫 ≥2 处）；负对照实测恰红（还原任一机制即红）。
+- **新探针 probe_export_sync**（大字号 19px + 英文 + 独立双栏 + video 夹具 × 浅/深两色，HTML+MD 断言）：tree 首轮全过；本班在 b81dfe22 重建后复跑 **ALL PASS**（lang=en-US、font-size:19px 钉死、export-cols-independent 双栏不串栏、video data: 内嵌无 blob: 残留、MD Caption: 英文前缀、深色 data-export-theme=dark）。
+- **导出冒烟回归**（smoke-rustweb-export）：本班复跑恰 **4 红**，均为「导出返回后 body/root 类与样式未变」（pdf/markdown/html/pdf-blocked 四例）——已在未改的生产基底构建上对照复现，属既存环境项、非本批回归；本批引入的 2 红（主题钉死正则）已由 b81dfe22 定序修复并复绿。
+- 过程留账：tree 8096 端口被旧线残留服务占用，首轮探针曾打在旧产物上全红——换 8107（本分支产物）后全绿；旧产物全红恰成修复前基线对照。
+
+## 4. 数据四维
+
+- **实时性**：导出在触发瞬间采集页面实况（根字号/主题/语言/layout/媒体 blob），无缓存旧值面。
+- **准确性**：钉入值全部取自当前页面真值（computed 根字号、i18n::current()、effective_bg），不写死任何档位/语言/主题字面。
+- **完整性**：video/musicCard 文件块不再丢弃、双栏不拍平、兜底文案不缺语——导出内容集合 = 编辑页内容集合。
+- **可靠性**：兜底分栏与编辑页共用 column_boundary 单点（不漂移）；i18n 守卫恢复使无头/导出路径有确定性回落；§55 锁 + 探针双面防回归。
+
+## 5. 部署账
+
+（部署完成后补记。）
