@@ -200,4 +200,136 @@ extension BridgeScenarios {
             + "/" + field("style=")
             + "/lum" + bucket
     }
+
+    /// SI 步体（搜索索引增量电池，[218]）：四变更类
+    /// 逐类后双路 audit 对账 + 首搜量测。自 Perf 迁出
+    /// （[216] 体量锁：Perf 步表只留一行委托）。
+    static func perfSearchIndexIncremental(
+        _ ctx: BridgeScenarioContext,
+        _ done: @escaping (BridgeScenarioStepOutcome)
+            -> Void
+    ) {
+        var out = BridgeScenarioStepOutcome()
+        let lib = ctx.library
+        guard let fixtureId =
+            ctx.fixtureIds.first,
+              let fixture = lib.memos
+                .first(where: {
+                    $0.id == fixtureId
+                }) else {
+            out.note = "skipped (no "
+                + "fixtures; count=0 tier)"
+            done(out)
+            return
+        }
+        // 增量电池（D-A1 根治）：基线先
+        // 搜一次令索引同步落定（冷态/整
+        // 库替换走 full、不入增量账）；
+        // 其后四变更类逐类经产品写点落
+        // 定、每类后以维护态 vs 现建参考
+        // 帖表双路对账（audit）——任一类
+        // 登记缺位即该类后 audit 分歧。
+        _ = try? lib.computeSearchHits(
+            query: "松针泉")
+        // 类一·编辑：标题追加唯一标记
+        // 词，经 persist 产品路落盘。
+        let token = "增量标记qx7"
+        var edited = fixture
+        edited.title = fixture.title + token
+        lib.persist(edited)
+        // 编辑后首搜（本步主量测）：墙
+        // 钟 + 同步账 + 命中落位。
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let hitsAfterEdit = try? lib
+            .computeSearchHits(query: token)
+        ctx.measurements[
+            "searchFirstAfterEditMs"] =
+            (CFAbsoluteTimeGetCurrent()
+                - t0) * 1000
+        let stats = lib.searchIndexSyncStats
+        ctx.measurements["searchIncrMode"] =
+            stats.mode
+        ctx.measurements[
+            "searchIncrRebuilt"] =
+            stats.rebuilt
+        ctx.measurements[
+            "searchIncrSyncMs"] = stats.ms
+        let auditEdit = lib
+            .searchIndexEquivalenceAudit()
+        // 类二·新建：铸新篇带唯一词，
+        // create + persist 产品路。
+        let tmp = lib.create()
+        var tmpItem = tmp
+        tmpItem.title = "增量新篇qx7"
+        lib.persist(tmpItem)
+        _ = try? lib.computeSearchHits(
+            query: "增量新篇qx7")
+        let auditCreate = lib
+            .searchIndexEquivalenceAudit()
+        // 类三·软删摘除：夹具篇走待删
+        // 核心离库，审计后类四·恢复回
+        // 库再审计。
+        var auditRemove = (mismatches: -1,
+                           first: "not run")
+        var auditRestore = (mismatches: -1,
+                            first: "not run")
+        if let live = lib.memos.first(
+            where: { $0.id == fixtureId }) {
+            lib.softRemove(live)
+            _ = try? lib.computeSearchHits(
+                query: token)
+            auditRemove = lib
+                .searchIndexEquivalenceAudit()
+            _ = lib.restorePendingDeletion(
+                id: fixtureId)
+            _ = try? lib.computeSearchHits(
+                query: token)
+            auditRestore = lib
+                .searchIndexEquivalenceAudit()
+        }
+        let audits = [auditEdit, auditCreate,
+                      auditRemove, auditRestore]
+        let auditBad = audits.filter {
+            $0.mismatches != 0
+        }
+        ctx.measurements[
+            "searchIncrAuditMax"] =
+            audits.map { $0.mismatches }.max()
+            ?? -1
+        out.assertions = [
+            UITestAssertion(
+                name: "search_incr_first_hit",
+                pass: hitsAfterEdit?
+                    .contains(fixtureId)
+                    == true,
+                expected: "edited fixture "
+                    + "hit by new token",
+                actual: hitsAfterEdit == nil
+                    ? "nil"
+                    : "\(hitsAfterEdit!.count) "
+                    + "hits"),
+            UITestAssertion(
+                name: "search_incr_single_rebuild",
+                pass: stats.mode == "incr"
+                    && stats.rebuilt == 1,
+                expected: "mode=incr "
+                    + "rebuilt=1",
+                actual: "mode=\(stats.mode) "
+                    + "rebuilt="
+                    + "\(stats.rebuilt)"),
+            UITestAssertion(
+                name: "search_incr_equiv_all_classes",
+                pass: auditBad.isEmpty,
+                expected: "0 mismatches x4 "
+                    + "classes",
+                actual: auditBad.first
+                    .map {
+                        "\($0.mismatches): "
+                            + $0.first
+                    } ?? "all zero"),
+        ]
+        out.ok = out.assertions
+            .allSatisfy { $0.pass }
+        done(out)
+    }
 }
