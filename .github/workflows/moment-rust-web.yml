@@ -12,20 +12,32 @@ on:
       - 'rust/**'
       - 'scripts/verify_rustweb.sh'
       - 'scripts/verify_docs.sh'
+      - 'scripts/gen_docs_index.py'
       - 'scripts/i18n_deep_check.py'
       - 'tests/run_all_tests.sh'
       - 'smoke-*.mjs'
       - 'probe_*.mjs'
+      # 文档与桥中继同为门禁面：纯文档改动须触发
+      # verify_docs（2026-12-03 审计 E-H1 根治，此前
+      # docs 不在 paths、文档门禁对文档本身失效）；
+      # bridge/** 触发中继清单对账步骤（E-H4/D-L3）。
+      - 'docs/**'
+      - '*.md'
+      - 'bridge/**'
       - '.github/workflows/moment-rust-web.yml'
   pull_request:
     paths:
       - 'rust/**'
       - 'scripts/verify_rustweb.sh'
       - 'scripts/verify_docs.sh'
+      - 'scripts/gen_docs_index.py'
       - 'scripts/i18n_deep_check.py'
       - 'tests/run_all_tests.sh'
       - 'smoke-*.mjs'
       - 'probe_*.mjs'
+      - 'docs/**'
+      - '*.md'
+      - 'bridge/**'
       - '.github/workflows/moment-rust-web.yml'
 
 jobs:
@@ -60,3 +72,11 @@ jobs:
         run: bash scripts/verify_rustweb.sh
       - name: verify docs（文档门禁）
         run: bash scripts/verify_docs.sh
+      # 桥工具清单对账（离线段）：App toolNames × 中继
+      # worker.js TOOLS 描述符表集合须逐字相等，缺件即
+      # 红——防 export_probe 型「名字/哈希对齐、描述符
+      # 缺失」无声复发（2026-12-03 审计 D-L3/E-H4 根
+      # 治）。--live 段需连接器凭据与配对设备、不入
+      # CI，仍由 check_manifest_sync.py --live 人工跑。
+      - name: bridge manifest sync（桥清单对账门禁）
+        run: python3 bridge/relay/check_manifest_sync.py
