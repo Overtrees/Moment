@@ -656,6 +656,12 @@ private var avatarButton: some View {
 /// 用本点；进入语义（状态机写 + Diag）在
 /// EditorModel.enterAvatarEdit 单点。
 private func avatarLongPressFired() {
+    // 触发确认触感（tune_longpress_feel）：与多选
+    // 进入同为离散长按触发点，本面无拾起语义、
+    // 只进编辑态，故 .light 一记（多选/拾起为
+    // .medium）；调用与体感的边界同多选点注。
+    UIImpactFeedbackGenerator(style: .light)
+        .impactOccurred()
     editor.enterAvatarEdit()
 }
 

@@ -16,6 +16,7 @@
 // 态值走 T 令牌与现行 ButtonStyle，不写裸值。
 import Foundation
 import SwiftUI
+import UIKit
 
 /// 多选会话状态承载（与回收页 RecycleUIState 同
 /// 形：模式与勾选集住独立 ObservableObject，行视
@@ -737,6 +738,17 @@ extension MultiSelectStore {
         pressingId = nil
         DiagLog.shared.log(.info,
             "APP multi enter id=\(id)")
+        // 触发确认触感（tune_longpress_feel 具名
+        // 项）：离散触发事件独立于拖拽语境——编辑
+        // 页拾起/落位已用同一生成器（.medium/
+        // .light，MomentEditorBlockRowDrag 同式），
+        // 本点同式接入 .medium；调用事实记行，设备
+        // 体感终判归用户真机（生成器无回执 API、
+        // 不假装已感知）。
+        UIImpactFeedbackGenerator(style: .medium)
+            .impactOccurred()
+        DiagLog.shared.log(.info,
+            "APP multi haptic impact medium")
     }
 
     /// 勾选切换单点（行点按与桥 home.row 动作同

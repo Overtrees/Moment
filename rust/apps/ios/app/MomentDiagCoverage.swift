@@ -111,6 +111,7 @@ enum DiagCoverage {
                       "APP multi enter",
                       "APP multi toggle",
                       "APP multi export start",
+                      "APP multi haptic",
                       "多选导出 ok",
                       "OPS skip step="],
             readout: ["home.view#dest",
@@ -133,6 +134,7 @@ enum DiagCoverage {
                        "APP home rowsync",
                        "APP home rowcover",
                        "APP multi enter",
+                       "APP multi haptic",
                        "APP multi export start"],
             mcp: "diag:HOME derive; diag:APP home rows;"
                 + " diag:APP home rowcover;"
