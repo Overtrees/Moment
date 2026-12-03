@@ -148,6 +148,7 @@ enum DiagCoverage {
                     "MomentEditorModelDragExport.swift",
                     "MomentEditorText.swift",
                     "MomentEditorTextCoordinator.swift",
+                    "MomentInputLatency.swift",
                     "MomentBlockViews.swift",
                     "MomentCardBlockView.swift",
                     "MomentAttachmentBlocks.swift",
@@ -183,6 +184,7 @@ enum DiagCoverage {
                       "EDIT delim autoclose",
                       "DRAG press",
                       "SCROLL open",
+                      "INPUTLAT",
                       "EDIT title session"],
             readout: ["editor.view#focusBlockId",
                       "editor.view#memoId",
@@ -199,6 +201,7 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke"],
             mcp: "diag:EDIT; tool:editor_get_state;"
+                + " tool:metrics_input_latency;"
                 + " surface:editor.view"),
         DiagCoverageEntry(
             module: "background",
@@ -222,6 +225,7 @@ enum DiagCoverage {
             mcp: "diag:BGAPPLY; diag:BGPREP;"
                 + " scenario:bg_apply_instant;"
                 + " scenario:bg_first_entry_flash;"
+                + " tool:metrics_open_settle;"
                 + " surface:editor.background"),
         DiagCoverageEntry(
             module: "md",

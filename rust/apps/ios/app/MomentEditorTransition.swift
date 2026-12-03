@@ -26,9 +26,12 @@ import Combine
 // onBack 闭包直达本宿主的 pop，不依赖环境 dismiss 在
 // 手动 push 承载控制器内的未定口径。
 // TRANSITION 打点：每次呈现一行（push 起点/构建止/
-// 转场止/认领/键盘四时点），下次 Diag 直接验「单段
-// 动画」——claim/kb 时点取 EditorModel 的 CREATE 计
-// 时戳（仅新建篇有戳，其余 kind 记 na，如实）。
+// 转场止/首块可见/认领/键盘时点），下次 Diag 直接验
+// 「单段动画」——claim/kb 时点取 EditorModel 的
+// CREATE 计时戳（仅新建篇有戳，其余 kind 记 na，如
+// 实）；firstblock 取首块行 onAppear 戳（全 kind 通
+// 记，量测口径统一批——与 Web 开篇「首块出现」同
+// 口径判读面，解析单源在桥 BridgeTransitionParser）。
 
 /// 导航控制器探针：挂在首页根视图背景，视图入窗后沿
 /// 响应链找到承载 NavigationStack 的 UINavigation

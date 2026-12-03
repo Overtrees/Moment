@@ -423,6 +423,14 @@ final class EditorModel: ObservableObject {
     var traceClaimOk = false
     var traceClaimInWindow = false
     var traceKb: CFAbsoluteTime = 0
+    /// 首块可见戳（量测口径统一批，audit_dev_
+    /// dimensions §七.3 开篇改判）：首个块行
+    /// onAppear 时刻——与 CREATE 的 appear 戳
+    /// 同机制（SwiftUI 出现回调），供 TRANSITION
+    /// 行 firstblock 段与 Web「点击→首块出现」
+    /// 同口径判读；全 kind 通记（非仅新建篇），
+    /// 未记时段输出 na。
+    var traceFirstBlock: CFAbsoluteTime = 0
     var traceBodyPasses = 0
     var traceClaimLogged = false
     var traceSettleLogged = false
@@ -466,6 +474,15 @@ final class EditorModel: ObservableObject {
             "CREATE claim id=\(item.id) "
             + "ok=\(ok ? 1 : 0) "
             + "inwindow=\(inWindow ? 1 : 0)")
+    }
+
+    /// 首块可见记点（块行 onAppear 首达点调用，
+    /// 两渲染路——单列/栏列——同点）：首达为准、
+    /// 其后行出现不覆写。纯读时钟打点，不改业务
+    /// 时序；TRANSITION 行 firstblock 段据此出数。
+    func noteFirstBlockVisible() {
+        guard traceFirstBlock == 0 else { return }
+        traceFirstBlock = CFAbsoluteTimeGetCurrent()
     }
 
     /// 键盘落定近似点（EditorView 背景读数 safeArea

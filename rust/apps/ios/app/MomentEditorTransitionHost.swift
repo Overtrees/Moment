@@ -477,9 +477,12 @@ final class EditorTransitionHost {
             forKey: ObjectIdentifier(session))
     }
 
-    /// TRANSITION 一行（四时点相对 push 起点 ms）：
+    /// TRANSITION 一行（时点相对 push 起点 ms）：
     /// build=首帧前置构建、anim=纯转场动画段（tBuild→
-    /// tEnd）、claim/kb 取 CREATE 戳（dest 基准换算到
+    /// tEnd）、firstblock=首块可见（首个块行 onAppear，
+    /// 量测口径统一批新增——与 Web「点击→首块出现」
+    /// 同口径的原生面，全 kind 通记、无块/未达记
+    /// na）、claim/kb 取 CREATE 戳（dest 基准换算到
     /// push 基准差 <1ms，同回合）。单段动画的判据：
     /// anim ≈ 系统 push 时长且 claim > anim（认领必在
     /// 转场结束后）、kb > claim。
@@ -499,6 +502,7 @@ final class EditorTransitionHost {
             + "kind=\(session.kind) "
             + "build=\(rel(session.tBuild))ms "
             + "anim=\(animSeg)ms "
+            + "firstblock=\(rel(ed.traceFirstBlock))ms "
             + "claim=\(rel(ed.traceClaim))ms "
             + "kb=\(rel(ed.traceKb))ms")
     }

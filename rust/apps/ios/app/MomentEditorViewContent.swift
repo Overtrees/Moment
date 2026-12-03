@@ -21,6 +21,12 @@ extension EditorView {
                 scrollProbe
                 ForEach(editor.blocks) { block in
                     BlockRow(editor: editor, block: block)
+                        // 首块可见量测记点（量测口径
+                        // 统一批）：首达行 onAppear 记
+                        // 戳、模型内首达为准。
+                        .onAppear {
+                            editor.noteFirstBlockVisible()
+                        }
                 }
                 focusHotZone(slice: editor.blocks)
                 backlinksSection
@@ -245,6 +251,11 @@ extension EditorView {
                 let textual = block.isText
                     || block.type == "quote"
                 BlockRow(editor: editor, block: block)
+                    // 首块可见量测记点（与单列路同点，
+                    // 量测口径统一批）。
+                    .onAppear {
+                        editor.noteFirstBlockVisible()
+                    }
                     .frame(maxWidth: (ui.wide && textual)
                            ? 640 : .infinity)
                     .frame(maxWidth: .infinity,
