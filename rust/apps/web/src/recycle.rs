@@ -14,14 +14,16 @@
 //!
 //! 两态模型：备忘只有「在库 / 在回收页」两态。软删 =
 //! 打 deletedAt 标记落盘 + 登记进回收集（即本模块派生
-//! 集），持久保留、无到期、无自动真删；定删只经
-//! commit_pending_deletion 一条漏斗（回收页单篇/批量
-//! 定删），漏斗内接孤儿附件回收（全库零引用才回收、
-//! 与定删同笔收敛）；恢复经 restore_pending_deletion
+//! 集）；定删只经 commit_pending_deletion 一条漏斗（回
+//! 收页单篇/批量定删），漏斗内接孤儿附件回收（全库零
+//! 引用才回收、与定删同笔收敛）；恢复经 restore_pending_deletion
 //! 任意一篇。旧 8 秒撤销窗模型（到期真删 / 再水化按
 //! 剩余窗分流一族）整套退役。toast 降为纯反馈 + 快捷
 //! 撤销：呈现节奏沿旧窗 8 秒（UNDO_TOAST_MS，仅视
 //! 觉），到点只收起 toast 本身、零状态副作用。
+//! [218] 改判叠加：待删超 30 天启动自动定删（经同一
+//! 漏斗、可关默认开）+ 回收页容量感知，见本文件
+//! autopurge 段与原生 [218] 同规。
 //!
 //! Web 分账（与原生的形态差异，语义不变）：
 //! · 原生定删走 storage 事务内 removeMemoWithReclaim
@@ -338,6 +340,121 @@ pub(crate) fn restore_pending_deletion(
     true
 }
 
+/// [218] 自动清理阈值：待删登记满 30 天（与原生
+/// PendingDeletionCore.autopurgeThresholdMs 同值同规）。
+pub const AUTOPURGE_THRESHOLD_MS: i64 = 30 * 86_400_000;
+
+/// [218] 自动清理开关偏好键（localStorage；缺失 = 开，
+/// 与原生 UserDefaults recycleAutopurge 同规）。
+pub const AUTOPURGE_PREF_KEY: &str = "moment_recycle_autopurge_v1";
+
+fn pref_storage() -> Option<web_sys::Storage> {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok())
+        .flatten()
+}
+
+/// [218] 自动清理开关读数：缺失默认开、显式 "0" 才关。
+pub fn autopurge_enabled() -> bool {
+    pref_storage()
+        .and_then(|s| s.get_item(AUTOPURGE_PREF_KEY).ok().flatten())
+        .map(|v| v != "0")
+        .unwrap_or(true)
+}
+
+/// [218] 自动清理开关写数（"1"/"0" 形态，与 diag autodel 同）。
+pub fn set_autopurge_enabled(on: bool) {
+    if let Some(s) = pref_storage() {
+        let _ = s.set_item(AUTOPURGE_PREF_KEY, if on { "1" } else { "0" });
+    }
+}
+
+/// [218] 自动清理计划（纯函数）：开关关 → 空；到期 =
+/// now − 登记时刻 严格大于阈值（恰 30 天整不算超期）。
+/// 计划序 = 登记序（at 升序、同值 id 升序）。与原生
+/// PendingDeletionCore.autopurgePlan 逐项同规。
+pub fn autopurge_plan(entries: &[(String, i64)], enabled: bool, now_ms: i64) -> Vec<(String, i64)> {
+    if !enabled {
+        return Vec::new();
+    }
+    let mut due: Vec<(String, i64)> = entries
+        .iter()
+        .filter(|(_, at)| now_ms - at > AUTOPURGE_THRESHOLD_MS)
+        .cloned()
+        .collect();
+    due.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    due
+}
+
+/// [218] 回收占用口径（纯函数）：待删篇引用 − 在库篇
+/// 引用 = 独占集（与原生 PendingDeletionCore.footprint
+/// 同规）；返回（独占附件数，字节合计），缺 sizes 的
+/// fid 计 0。
+pub fn recycle_footprint(
+    memos: &[Memo],
+    sizes: &std::collections::HashMap<String, usize>,
+) -> (usize, usize) {
+    let mut pending_refs: HashSet<String> = HashSet::new();
+    let mut live_refs: HashSet<String> = HashSet::new();
+    for m in memos {
+        let mut refs = HashSet::new();
+        collect_memo_refs(m, &mut refs);
+        if m.deleted_at.is_some() {
+            pending_refs.extend(refs);
+        } else {
+            live_refs.extend(refs);
+        }
+    }
+    let exclusive: Vec<&String> = pending_refs.difference(&live_refs).collect();
+    let bytes = exclusive
+        .iter()
+        .map(|f| sizes.get(f.as_str()).copied().unwrap_or(0))
+        .sum();
+    (exclusive.len(), bytes)
+}
+
+/// [218] 字节格式化（与原生 ExportFormat.bytes 同规：
+/// <1KB 原数 B、<1MB 一位小数 KB、其余一位小数 MB）。
+pub fn format_bytes(n: usize) -> String {
+    if n < 1024 {
+        format!("{n} B")
+    } else if n < 1024 * 1024 {
+        format!("{:.1} KB", n as f64 / 1024.0)
+    } else {
+        format!("{:.1} MB", n as f64 / (1024.0 * 1024.0))
+    }
+}
+
+/// [218] 启动自动清理（与原生 Library.runRecycleAutopurge
+/// 同规）：计划经纯核 autopurge_plan，执行逐篇走现行
+/// 定删漏斗 commit_pending_deletion（值键控三态守卫），
+/// 不新开删除路径。每启动恒记决策行；只读形态由漏斗
+/// 内守卫处置。
+pub fn autopurge_at_launch(
+    data: Signal<BackupFile>,
+    manifest: Signal<String>,
+    undo_toast: Signal<Option<(String, i64)>>,
+) {
+    let enabled = autopurge_enabled();
+    let entries = registration_order(&data.read().memos);
+    let plan = autopurge_plan(&entries, enabled, js_sys::Date::now() as i64);
+    let mut purged = 0usize;
+    for (id, at) in &plan {
+        if commit_pending_deletion(data, manifest, undo_toast, id, *at) {
+            purged += 1;
+        }
+    }
+    diag::log(
+        "RECYCLE",
+        &format!(
+            "autopurge check enabled={} due={} purged={}",
+            if enabled { 1 } else { 0 },
+            plan.len(),
+            purged
+        ),
+    );
+}
+
 /// 定删漏斗（全 Web 唯一真删出口）：值键控裁定通过
 /// 才删行落盘，随后同笔回收孤儿附件（IDB 字节 +
 /// manifest 登记）。回收页单篇/批量定删只经此函数。
@@ -568,6 +685,36 @@ pub(crate) fn RecycleBinView(
     let targets_restore = live_selection.clone();
     let targets_purge = live_selection;
 
+    // [218] 容量感知 + 自动清理开关（与原生回收页同位
+    // 同规）：占用经纯核 recycle_footprint 对账（待删
+    // 独占附件字节，异步取 IDB 尺寸后落定）；开关默认
+    // 开、写 localStorage 偏好。
+    let mut footprint = use_signal(|| Option::<(usize, usize)>::None);
+    let mut autopurge_on = use_signal(autopurge_enabled);
+    let ids_key = {
+        let mut ids: Vec<&str> = entries.iter().map(|e| e.id.as_str()).collect();
+        ids.sort();
+        ids.join(",")
+    };
+    use_effect(use_reactive((&ids_key,), move |_| {
+        let memos = data.read().memos.clone();
+        spawn(async move {
+            let mut pending_refs: HashSet<String> = HashSet::new();
+            for m in &memos {
+                if m.deleted_at.is_some() {
+                    collect_memo_refs(m, &mut pending_refs);
+                }
+            }
+            let mut sizes = std::collections::HashMap::new();
+            for fid in &pending_refs {
+                if let Some(n) = persist::attachment_size(fid).await {
+                    sizes.insert(fid.clone(), n);
+                }
+            }
+            footprint.set(Some(recycle_footprint(&memos, &sizes)));
+        });
+    }));
+
     let content_class = if closing {
         "page-content page-slide-out"
     } else {
@@ -638,6 +785,29 @@ pub(crate) fn RecycleBinView(
             div { class: "{content_class}",
                 div {
                     class: if is_selecting { "recycle-body selecting" } else { "recycle-body" },
+                    // [218] 概要卡：容量行 + 自动清理开关
+                    // （原生 summaryCard 同位同规，恒设）。
+                    div { class: "backup-card",
+                        if let Some((_, fp_bytes)) = *footprint.read() {
+                            div { class: "item-meta",
+                                "{i18n::tf(\"recycle.capacity\", &[(\"n\", &entry_count.to_string()), (\"size\", &format_bytes(fp_bytes))])}"
+                            }
+                        }
+                        label { class: "recycle-autopurge-row",
+                            span { "{i18n::t(\"recycle.autopurge\")}" }
+                            input {
+                                r#type: "checkbox",
+                                checked: *autopurge_on.read(),
+                                onchange: move |e| {
+                                    let on = e.checked();
+                                    autopurge_on.set(on);
+                                    set_autopurge_enabled(on);
+                                    diag::log("RECYCLE", &format!("autopurge_toggle -> {}", if on { "on" } else { "off" }));
+                                },
+                            }
+                        }
+                        div { class: "item-meta", "{i18n::t(\"recycle.autopurge_note\")}" }
+                    }
                     if entries.is_empty() {
                         div { class: "backup-card",
                             div { class: "recycle-empty", "{i18n::t(\"recycle.empty\")}" }
@@ -771,6 +941,71 @@ mod tests {
         assert_eq!(commit_verdict(None, 5), CommitVerdict::Absent);
         assert_eq!(commit_verdict(Some(5), 5), CommitVerdict::Commit);
         assert_eq!(commit_verdict(Some(9), 5), CommitVerdict::Stale);
+    }
+
+    // [218] 自动清理计划：恰 30 天整不算超期、+1ms 到期、
+    // 未超期不动、关开关空计划、计划序 = 登记序。
+    #[test]
+    fn autopurge_plan_boundary_switch_order() {
+        let day: i64 = 86_400_000;
+        let now: i64 = 100 * day;
+        let e = |id: &str, at: i64| (id.to_string(), at);
+        assert!(autopurge_plan(&[e("edge", now - 30 * day)], true, now).is_empty());
+        assert_eq!(
+            autopurge_plan(&[e("due", now - 30 * day - 1)], true, now),
+            vec![e("due", now - 30 * day - 1)]
+        );
+        assert!(autopurge_plan(&[e("fresh", now - day)], true, now).is_empty());
+        assert!(autopurge_plan(&[e("due", 0)], false, now).is_empty());
+        assert_eq!(
+            autopurge_plan(
+                &[e("b", 10), e("a", 10), e("c", 5)],
+                true,
+                now
+            ),
+            vec![e("c", 5), e("a", 10), e("b", 10)]
+        );
+    }
+
+    // [218] 占用口径：独占计入、共享扣除、缺 sizes 计 0。
+    #[test]
+    fn footprint_exclusive_only() {
+        let with_ref = |id: &str, deleted: Option<i64>, fid: &str| {
+            let mut m = memo(id, deleted);
+            m.doc = vec![moment_core::Node {
+                node_type: Some("image".to_string()),
+                attrs: {
+                    let mut a = moment_core::model::Attrs::default();
+                    a.file_id = Some(fid.to_string());
+                    a
+                },
+                ..Default::default()
+            }];
+            m
+        };
+        let memos = vec![
+            with_ref("live", None, "shared"),
+            with_ref("pend1", Some(10), "shared"),
+            with_ref("pend2", Some(20), "solo"),
+            with_ref("pend3", Some(30), "nosize"),
+        ];
+        let sizes: std::collections::HashMap<String, usize> = [
+            ("shared".to_string(), 50usize),
+            ("solo".to_string(), 100usize),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(recycle_footprint(&memos, &sizes), (2, 100));
+    }
+
+    // [218] 字节格式化与原生 ExportFormat.bytes 同规。
+    #[test]
+    fn format_bytes_thresholds() {
+        assert_eq!(format_bytes(0), "0 B");
+        assert_eq!(format_bytes(1023), "1023 B");
+        assert_eq!(format_bytes(1024), "1.0 KB");
+        assert_eq!(format_bytes(1536), "1.5 KB");
+        assert_eq!(format_bytes(1024 * 1024), "1.0 MB");
     }
 
     #[test]

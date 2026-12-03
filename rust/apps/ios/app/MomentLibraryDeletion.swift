@@ -452,4 +452,102 @@ extension Library {
         }
     }
 
+    /// 自动清理开关现值（默认开）：键缺失视为
+    /// 开——与回收页 @AppStorage 的默认值同口径
+    /// （键名单点在待删核心 autopurgeDefaultsKey）。
+    var recycleAutopurgeEnabled: Bool {
+        let d = UserDefaults.standard
+        guard d.object(
+            forKey: PendingDeletionCore
+                .autopurgeDefaultsKey) != nil
+        else { return true }
+        return d.bool(
+            forKey: PendingDeletionCore
+                .autopurgeDefaultsKey)
+    }
+
+    /// 启动自动清理（impl_recycle_autopurge，
+    /// P-11）：挂 Library.load 完成收尾、与
+    /// OrphanSweep 同点——全量发布后待删集已按
+    /// 落盘标记再水化完备。到期计划经待删核心
+    /// 单点裁定，逐篇以登记时刻走定删漏斗
+    /// commitPendingDeletion(id:armedAtMs:)
+    /// （全定删唯一漏斗，不新开删除路径；孤儿
+    /// 附件回收在漏斗内同程收口）。快照保留策
+    /// 略（桥快照 10 份/7 天）是备份域、与本清
+    /// 理不同面，互不触碰。决策行每启动一行：
+    /// 开关态/到期数/实清数恒记，未执行（只读
+    /// 拦截）亦记行——非事件可稽（红线 9）。
+    func runRecycleAutopurge() {
+        let enabled = recycleAutopurgeEnabled
+        let marks = pendingDeletions.map {
+            (id: $0.key, atMs: $0.value.atMs)
+        }
+        let plan = PendingDeletionCore.autopurgePlan(
+            enabled: enabled, marks: marks,
+            nowMs: Self.epochMs())
+        if writeBlocked("delete") {
+            DiagLog.shared.log(.info,
+                "RECYCLE autopurge skip readonly"
+                + " enabled=\(enabled ? 1 : 0)"
+                + " due=\(plan.count)")
+            return
+        }
+        var purged = 0
+        for id in plan {
+            guard let at = pendingDeletions[id]?.atMs
+            else { continue }
+            commitPendingDeletion(id: id, armedAtMs: at)
+            if pendingDeletions[id] == nil {
+                purged += 1
+            }
+        }
+        DiagLog.shared.log(.info,
+            "RECYCLE autopurge check"
+            + " enabled=\(enabled ? 1 : 0)"
+            + " due=\(plan.count) purged=\(purged)")
+        if purged > 0 {
+            DiagLog.shared.flushNow()
+        }
+    }
+
+    /// 回收占用（呈现真值，回收页容量行单点）：
+    /// 篇数 = 待删集量；体积 = 待删独占附件的
+    /// 实占字节合计（口径在待删核心 footprint：
+    /// 减与在库共享者），体积源经 FFI
+    /// attachmentSizesJson 只读 length、不取字
+    /// 节本体。库未开/体积源失败回 (篇数, 0)。
+    func recycleFootprint()
+        -> (count: Int, bytes: Int64) {
+        let count = pendingDeletions.count
+        guard let lib,
+              let json = try? lib
+                .attachmentSizesJson(),
+              let data = json.data(using: .utf8),
+              let obj = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: NSNumber]
+        else { return (count, 0) }
+        var sizes: [String: Int64] = [:]
+        for (k, v) in obj {
+            sizes[k] = v.int64Value
+        }
+        var pendingRefs = Set<String>()
+        for entry in pendingDeletions.values {
+            pendingRefs.formUnion(
+                PendingDeletionCore.refs(
+                    ofRaw: entry.item.raw))
+        }
+        var liveRefs = Set<String>()
+        for m in memos {
+            liveRefs.formUnion(
+                PendingDeletionCore.refs(
+                    ofRaw: m.raw))
+        }
+        let fp = PendingDeletionCore.footprint(
+            pendingRefs: pendingRefs,
+            liveRefs: liveRefs, sizes: sizes)
+        return (count, fp.bytes)
+    }
+
 }

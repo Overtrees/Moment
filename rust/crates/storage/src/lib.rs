@@ -754,6 +754,30 @@ impl Store {
         Ok(out)
     }
 
+    /// 全部附件的实占字节（fid → length(data)，id 升
+    /// 序）：回收页容量感知的唯一体积源——只读长度不
+    /// 取字节本体，呈现侧按引用集对账求和（impl_
+    /// recycle_autopurge）。
+    pub fn attachment_sizes(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, i64>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, length(data) FROM attachments \
+                 ORDER BY id",
+            )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+        })?;
+        let mut out = std::collections::BTreeMap::new();
+        for row in rows {
+            let (id, size) = row?;
+            out.insert(id, size);
+        }
+        Ok(out)
+    }
+
     /// 全部附件 id（清单/诊断用）。
     pub fn attachment_ids(&self) -> Result<Vec<String>> {
         let mut stmt = self
@@ -2249,6 +2273,28 @@ mod snapshot_zip_domain_tests {
 #[cfg(test)]
 mod audit_full_tests {
     use super::*;
+
+    #[test]
+    fn attachment_sizes_match_stored_bytes() {
+        // 容量对账锁（impl_recycle_autopurge）：sizes
+        // 必须逐值等于实存字节长度——空库空表、写入
+        // 后逐 fid 对账、覆写后跟随新长度。
+        let store = Store::open_in_memory().unwrap();
+        assert!(store.attachment_sizes().unwrap().is_empty());
+        store.put_attachment("a1", b"12345", None).unwrap();
+        store
+            .put_attachment("a2", b"xy", Some("n.png"))
+            .unwrap();
+        let sizes = store.attachment_sizes().unwrap();
+        assert_eq!(sizes.get("a1"), Some(&5));
+        assert_eq!(sizes.get("a2"), Some(&2));
+        assert_eq!(sizes.len(), 2);
+        store.put_attachment("a1", b"z", None).unwrap();
+        assert_eq!(
+            store.attachment_sizes().unwrap().get("a1"),
+            Some(&1)
+        );
+    }
 
     /// E-8：put_attachment 登记新名时保留既有
     /// mime；附件字节与名册同落。

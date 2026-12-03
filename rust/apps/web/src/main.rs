@@ -2144,6 +2144,10 @@ fn App() -> Element {
                 }
                 None => diag::log("APP", "no persisted state, seed sample"),
             }
+            // [218] 回收自动清理：持久态已应用后检查
+            // （计划/执行/记行收敛在 recycle 单点，
+            // 与原生启动挂点同位）。
+            recycle::autopurge_at_launch(data, manifest, undo_toast);
             // ?open= 深链（原版 tryOpenNote）：id 精确或标题
             // 包含匹配，第一篇命中即打开
             if let Some(open) = web_sys::window()

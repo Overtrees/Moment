@@ -523,6 +523,13 @@ public protocol MomentLibraryProtocol : AnyObject {
     func attachmentNamesJson() throws  -> String
     
     /**
+     * 全部附件实占字节的 JSON 对象（fid → 字节数）：
+     * 回收页容量感知的体积源，只读 length 不取字节
+     * 本体（impl_recycle_autopurge）。
+     */
+    func attachmentSizesJson() throws  -> String
+    
+    /**
      * 附件清单 MIME 表（fid → type）的 JSON 对象：
      * 条目 type 非空才入表。判图清单优先（Web
      * att_file_is_image_raw）：type 在位时 image/
@@ -754,6 +761,18 @@ open func attachmentIdsJson()throws  -> String {
 open func attachmentNamesJson()throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_attachment_names_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * 全部附件实占字节的 JSON 对象（fid → 字节数）：
+     * 回收页容量感知的体积源，只读 length 不取字节
+     * 本体（impl_recycle_autopurge）。
+     */
+open func attachmentSizesJson()throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_attachment_sizes_json(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -1215,6 +1234,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json() != 62152) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_sizes_json() != 48777) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json() != 51632) {

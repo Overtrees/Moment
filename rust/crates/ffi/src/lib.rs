@@ -243,6 +243,14 @@ impl MomentLibrary {
         Ok(serde_json::to_string(&store.attachment_ids()?)?)
     }
 
+    /// 全部附件实占字节的 JSON 对象（fid → 字节数）：
+    /// 回收页容量感知的体积源，只读 length 不取字节
+    /// 本体（impl_recycle_autopurge）。
+    pub fn attachment_sizes_json(&self) -> Result<String, FfiError> {
+        let store = self.lock_store();
+        Ok(serde_json::to_string(&store.attachment_sizes()?)?)
+    }
+
     pub fn search_ids_json(&self, query: String) -> Result<String, FfiError> {
         let store = self.lock_store();
         let ids = store.search(&query)?;
@@ -782,6 +790,7 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_names_json(), 62152);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json(), 4235);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_sizes_json(), 48777);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_avatar_data(), 12219);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_export_backup(), 8333);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_get_meta(), 56715);
