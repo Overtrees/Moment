@@ -9958,6 +9958,18 @@ PYEOF
 else
   bad "SG49-4 产物二进制或签名工具缺失（行为对照无样本）"
 fi
+# SG49-5 构建前置硬停（2026-12-03 审计 E-B3 根治）：
+# macho-entitle 缺失时 build-app2.sh 须在入口硬停
+# （FATAL + exit 1），旧「echo 后继续产出无
+# entitlements 包」的回退口径不得在位。锁的是机制
+# 形态：硬停守卫存在且旧回退文案退场。
+if grep -q 'FATAL: macho-entitle NOT found' "$SH" \
+   && ! grep -q 'bundle without entitlements' "$SH" \
+   && ! grep -q 'no entitle tool' "$SH"; then
+  ok "SG49-5 macho-entitle 缺失构建前置硬停在位（旧 echo 继续口径退场）"
+else
+  bad "SG49-5 macho-entitle 前置硬停缺失或旧回退口径残留"
+fi
 
 echo "[50] 跨块选区一期（F-09 桥接层，定案 plan_cross_block_selection §8.1 / impl_cross_block_selection_p1.md）"
 # X50-1 桥接层单点：纯核心符号全集 + 桥接层入

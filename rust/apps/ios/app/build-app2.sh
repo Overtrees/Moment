@@ -14,6 +14,22 @@ OUT=$HERE/build
 mkdir -p "$OUT"
 CLANG=/usr/lib/llvm-18/bin/clang
 
+# 出包链前置检查（2026-12-03 审计 E-B3 根治）：
+# macho-entitle 是签名面硬依赖（主二进制 + widget
+# appex 两处 embed/validate 皆经它）。缺失即硬停、
+# 不开工——此前口径是嵌入段 echo 后继续产出无
+# entitlements 的包、靠 verify [33] 事后拦：构建白
+# 跑一整轮且产物面带病。改为入口即断；[33] 保留为
+# 产物面事后锁（双层）。accord 缺失口径不变（图标
+# 面有 verify [8] 兜底、非签名面，不在此列）。
+ENTITLE="$HOME/ios-native/bin/macho-entitle"
+if [ ! -x "$ENTITLE" ]; then
+  echo "FATAL: macho-entitle NOT found at $ENTITLE" \
+    "— 出包链硬停（entitlements 无法嵌入/校验，" \
+    "拒绝产出签名面不全的包）" >&2
+  exit 1
+fi
+
 XCC="-Xcc -I$SDK/usr/include -Xcc -fmodule-map-file=$SDK/usr/include/dispatch.modulemap -Xcc -fmodule-map-file=$IOSDIR/bindings/moment_ffiFFI.modulemap"
 COMMON="-target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
 
@@ -12209,17 +12225,13 @@ echo "InfoPlist.strings injected (5 locales)"
 # 内 + 全部页哈希自洽），不过即非零退出、set -e 中断
 # 构建，不带病出包；下方再显式 validate 一道硬门
 # （fix_install_signing_0958：0.9.58 起旧工具嵌坏签名
-# 面而自带弱校验全程绿灯的根治）。工具缺失时不中断
-# （verify [33] 会红、出包门拦下），与 accord 同口径。
-ENTITLE="$HOME/ios-native/bin/macho-entitle"
-if [ -x "$ENTITLE" ]; then
-  "$ENTITLE" embed "$APP/Moment" \
-    "$HERE/Moment.entitlements" --info "$APP/Info.plist"
-  "$ENTITLE" validate "$APP/Moment" --info "$APP/Info.plist"
-  echo "entitlements embedded + validated (aps-environment)"
-else
-  echo "macho-entitle NOT found, bundle without entitlements"
-fi
+# 面而自带弱校验全程绿灯的根治）。工具在位由脚本头
+# 部前置检查硬保证（缺失即断，E-B3 根治），此处无
+# 条件执行。
+"$ENTITLE" embed "$APP/Moment" \
+  "$HERE/Moment.entitlements" --info "$APP/Info.plist"
+"$ENTITLE" validate "$APP/Moment" --info "$APP/Info.plist"
+echo "entitlements embedded + validated (aps-environment)"
 
 # 应用图标 + 开屏底色（Assets.car 路线，2026-11-26
 # 定案）：真源在 icon-src/——moment.icon（Icon
@@ -12375,16 +12387,13 @@ appex_plist["CFBundleVersion"] = main_plist["CFBundleVersion"]
 with open(sys.argv[2], "wb") as f:
     plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
 PYEOF
-if [ -x "$ENTITLE" ]; then
-  "$ENTITLE" embed "$APPEX/MomentLiveOpsWidget" \
-    "$HERE/MomentLiveOpsWidget.entitlements" \
-    --info "$APPEX/Info.plist"
-  "$ENTITLE" validate "$APPEX/MomentLiveOpsWidget" \
-    --info "$APPEX/Info.plist"
-  echo "widget extension injected (empty entitlements, validated)"
-else
-  echo "widget extension injected (no entitle tool)"
-fi
+# 工具在位由头部前置检查硬保证（E-B3），无条件执行。
+"$ENTITLE" embed "$APPEX/MomentLiveOpsWidget" \
+  "$HERE/MomentLiveOpsWidget.entitlements" \
+  --info "$APPEX/Info.plist"
+"$ENTITLE" validate "$APPEX/MomentLiveOpsWidget" \
+  --info "$APPEX/Info.plist"
+echo "widget extension injected (empty entitlements, validated)"
 else
   echo "widget extension compiled + checked only, NOT bundled (BUNDLE_WIDGET_EXT=0; install root-fix)"
 fi
