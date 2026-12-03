@@ -3127,9 +3127,16 @@ if "pub async fn export_idb_mirror" not in settings \
 for anchor in ("OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000",
                "occupied_long_wait",
                "crate::settings::export_idb_mirror()",
-               "storage.occupied_export"):
+               "storage.occupied_export",
+               "storage.occupied_export_empty"):
     if anchor not in main:
         bad("main 占用出口接线缺失: %s" % anchor)
+# B-5：空镜像与失败分开（Ok(None) 专属态 + 专属 Diag
+# 行），不得以失败形态冒充空镜像。
+if "mirror empty: no library in idb mirror yet" not in settings:
+    bad("settings 空镜像专属 Diag 行缺失")
+if "Ok(None) => mirror_export_state.set(4)" not in main:
+    bad("main 空镜像专属态 4 缺失")
 # B-5：只读打开不得接进 Web UI（定案张力留账面）：占用
 # 块内不得出现 open_readonly 消费（全 src 亦零命中——存
 # 储层 API 在 crates/storage，不在本扫描面）。

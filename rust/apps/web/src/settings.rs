@@ -1029,10 +1029,15 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
 /// 本函数的产物是镜像快照而非备份语义。成功回
 /// (篇数, 附件数, 包字节数)，失败回用户无关的短因串
 /// （原文只进 Diag）。
-pub async fn export_idb_mirror() -> Result<(usize, usize, usize), String> {
-    let (memos_json, manifest_json) = crate::idb::load_mirror_state()
-        .await
-        .ok_or_else(|| "mirror empty".to_string())?;
+/// 回 Ok(None) = 镜像为空（dual 形态下镜像在编辑/导入
+/// 保存点与冷启对账时收敛，新装未编辑态可为空）：空镜
+/// 像不产出假备份，由调用方以专属文案告知（与失败分
+/// 开，不让用户误以为数据损坏）。
+pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String> {
+    let Some((memos_json, manifest_json)) = crate::idb::load_mirror_state().await else {
+        diag::log("EXPORT", "mirror empty: no library in idb mirror yet");
+        return Ok(None);
+    };
     let hash = fnv1a64(memos_json.as_bytes());
     // 归一只在内存候选上做（与加载路径 normalize_stock_
     // value 同口径），坏篇隔离后严格解析；校验不过即失
@@ -1083,7 +1088,7 @@ pub async fn export_idb_mirror() -> Result<(usize, usize, usize), String> {
                 "EXPORT",
                 &format!("mirror ok memos={n} atts={m} bytes={size} fnv={hash:016x}"),
             );
-            Ok((n, m, size))
+            Ok(Some((n, m, size)))
         }
         crate::backup::StoreOutcome::Cancelled => {
             diag::log("EXPORT", "mirror share cancelled by user");
