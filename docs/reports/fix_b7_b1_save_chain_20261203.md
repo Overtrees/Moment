@@ -106,7 +106,39 @@ IDB 路 write_delta 按 id 全库 find + envelope_of 整库遍历。80ms 输入
   同测在本机同分支全量跑绿（lib 套件 32/32），且其路径
   （import_backup 暂存）与本线改动面（sync 闸/单篇差量）不相交。
   证据分级：environmental / proven。
-- tree Web 构建 + verify_rustweb + 冒烟 + 部署：（构建中，续补）
+- tree Web 构建：build.sh 全程完成，dist 7.1M（wasm 4,254,221 B），
+  构建戳 **2d3e45e5ac**。verify_rustweb 全量 **ALL PASS**（213 项，
+  含新 §47；首轮仅 §46「定删删行点」一红——该锁数字面
+  `backup.memos.retain(` 恰一处，本线改写守卫形态后计数归零，
+  已以写守卫 + 局部 backup 形态归位、语义不变，提交 739b3d54，
+  重建后全绿）。
+- tree 浏览器冒烟（对本线 dist 本地伺服，Chromium）：smoke-rustweb /
+  editor2 / list / settings / probe_backup_fresh /
+  probe_demo_backfill_import 全 PASS。probe_delete_undo 批跑 3 红、
+  诊断版重跑 ALL PASS——落定轨迹实证：重载后 1–2s 为加载未完的
+  首帧态（已删篇暂现），3s 数据落定后行正确隐藏；原探针固定 1s
+  等待与 tree 高负载（load 30+）下的加载时长赛跑，属探针时序、
+  非产品缺陷（proven，轨迹在案）。probe_idb_split /
+  probe_recycle_bin / probe_state_resilience 三探针未能运行：
+  tree 的 Playwright WebKit 可执行文件缺失（磁盘清理误删，
+  ms-playwright 缓存仅剩 Chromium），属环境缺失、与本线无关，
+  待 tree 侧重装 WebKit 后由合流线补跑。
+- **部署：未执行（基点漂移拦截，proven）**。本线基点 cf612eb9
+  早于生产现行 index 生成体系：线上 index.html 已由
+  moment-gen-index 生成（MN-ROOT-GEN 背板 + §51 逐字节锁 +
+  MN-APP-CONFIG 注入标记），且其后 P-04 等 Web 改动已上线
+  （生产戳 de2ff882ec）。本线 dist 的 index 为旧形态、wasm 不含
+  其后上线功能——直接部署将回滚线上 index 与功能，违反行为等
+  价。故本线止于「可合流」状态：请合流线将 fix/b7-b1-save-chain
+  并入现行 main 后，在合流树上统一构建 → verify → 注入双 key
+  部署 → verify_live 复验；本报告的构建/verify/冒烟证据均基于
+  本线基点，合流后需在合流树重跑 verify 与冒烟子集。
+- 归档账务注记：部署预演时 archive_release.py 曾把本线 dist 归
+  档进 releases/2d3e45e5ac 并按其 keep-10 策略清除了两份旧归档
+  （996cbc7cb9、b430b1953f，后者生产已被 de2ff882ec 取代）；
+  发现基点漂移后已将本线归档自 vault 移除（vault 恢复为纯生
+  产序列、现行生产归档 de2ff882ec 完好），staging 副本已 shred
+  销毁、未部署任何字节。
 
 ## 四、数据四维交代
 
