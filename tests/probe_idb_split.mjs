@@ -344,7 +344,7 @@ function makeMemo(id, title, text, i) {
       await pg.setInputFiles('#file-import', { name: 'imp.zip', mimeType: 'application/zip', buffer: zip });
     }
     await pg.waitForSelector('.backup-modal', { timeout: tag === 'huge' ? 90000 : 15000 });
-    await pg.click('.backup-modal .backup-btn.primary');
+    await pg.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
     await sleep(delay);
     await pg.close().catch(() => {});
     pg = keeper;
@@ -369,7 +369,7 @@ async function importViaUi(pg, zip) {
   await openImport(pg);
   await pg.setInputFiles('#file-import', { name: 'base.zip', mimeType: 'application/zip', buffer: zip });
   await pg.waitForSelector('.backup-modal', { timeout: 10000 });
-  await pg.click('.backup-modal .backup-btn.primary');
+  await pg.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await pg.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 30000 });
   await pg.goto(BASE, { waitUntil: 'load' }).catch(() => {});
   await waitDiag(pg, (ls) => ls.some((l) => l.includes('persisted state applied')), 20000);

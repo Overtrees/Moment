@@ -117,7 +117,7 @@ async function importZip(zipPath) {
   await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page.setInputFiles('#file-import', zipPath);
   await page.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page.click('.backup-modal .backup-btn.primary');
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page.click('.editor-fab.left');
   await page.waitForSelector('.seg-row', { timeout: 8000 });
@@ -532,7 +532,7 @@ await goBack();
   await page2.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
   await page2.setInputFiles('#file-import', '/tmp/canvas_probe.zip');
   await page2.waitForSelector('.backup-modal', { timeout: 8000 });
-  await page2.click('.backup-modal .backup-btn.primary');
+  await page2.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   await page2.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
   await page2.click('.editor-fab.left');
   await page2.waitForSelector('.seg-row', { timeout: 8000 });

@@ -96,7 +96,7 @@ const txt = page => page.evaluate(() => document.body.innerText);
   log('rust.importCancel', await page.evaluate(hb => ({ modalGone: !document.querySelector('.backup-modal'), heroSame: document.querySelector('.backup-hero')?.innerText === hb }), heroBeforeCancel));
   // 导入确认
   await page.setInputFiles('#file-import', REAL); await page.waitForTimeout(700);
-  await page.click('.backup-modal .backup-btn.primary'); await page.waitForTimeout(1500);
+  await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")'); await page.waitForTimeout(1500);
   log('rust.importConfirm', await page.evaluate(() => ({ toast: document.querySelector('.status-toast')?.innerText || 'none', hero: document.querySelector('.backup-hero')?.innerText.replace(/\n/g, ' / '), hist: localStorage.getItem('moment_backup_history') })));
   // 坏 zip
   fs.writeFileSync('/tmp/notzip.zip', 'this is not a zip file at all');

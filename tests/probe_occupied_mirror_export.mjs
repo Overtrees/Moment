@@ -135,7 +135,7 @@ if (mode === 'b5' || mode === 'all') {
   await p1.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
   await p1.setInputFiles('#file-import', tinyZip);
   await p1.waitForSelector('.backup-modal', { timeout: 15000 });
-  await p1.click('.backup-modal .backup-btn.primary');
+  await p1.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
   ok('B5 页1 导入完成', await waitDiag(p1, /IMPORT ok memos=/, 120000));
   let mirror = null;
   for (let i = 0; i < 40; i++) {
@@ -270,7 +270,7 @@ if (mode === 'b8' || mode === 'all') {
         await sleep(50);
       }
     })();
-    await page.click('.backup-modal .backup-btn.primary');
+    await page.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
     const imported = await waitDiag(page, /IMPORT ok memos=/, 300000);
     sampling = false;
     await sampler;

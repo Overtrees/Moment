@@ -54,7 +54,7 @@ await page3.click('.set-row:has-text("备份与恢复")');
 await page3.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
 await page3.setInputFiles('#file-import', process.env.HOME + '/workspace/moment-zip-acceptance/real_backup.zip');
 await page3.waitForSelector('.backup-modal', { timeout: 8000 });
-await page3.click('.backup-modal .backup-btn.primary');
+await page3.click('.backup-modal .backup-btn.secondary:has-text("替换导入")');
 await page3.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), { timeout: 15000 });
 await page3.click('.editor-fab.left');
 await page3.waitForSelector('.seg-row', { timeout: 8000 }); // .seg-row 为设置页独有：等它出现才证明备份页已关闭到位（出场 280ms；.page-content 在备份页自身已成立，不能作到位判据）
