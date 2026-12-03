@@ -177,7 +177,7 @@
 ### CI 实跑账
 
 - 代码+文档混合笔推送（main `5e449a18`）：workflow `moment-rust-web` 实跑 **completed / success**——cargo test、build、verify_rustweb、**verify docs**、**bridge manifest sync** 五步全绿（run 触发于 2026-12-03T03:17Z）。
-- 纯文档笔（本节所在笔）：推送后 CI 触发与绿否以本报告归档后的 run 为准，结论由主线在交付时回读补记于此行——（待回读）。
+- 纯文档笔（本节所在笔 `cd9fca61`，仅改本报告一份）：workflow 实跑 run 47027217558 **completed / success**——纯文档改动经 `docs/**` 路径触发成立、verify docs 与 bridge manifest sync 两步皆绿。E-H1「文档门禁对文档本身失效」就此闭合。
 
 ### 本线未含
 
