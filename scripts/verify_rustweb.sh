@@ -460,7 +460,16 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4409625
+WASM_BUDGET=4507929
+# 2026-12-03 列表多选合入续更（impl_list_multiselect
+# 合入生产分支）：合并构建实测 wasm 4,504,362 B，
+# 超旧预算 94,737 B，归因 = 多选功能面（list.rs 长按
+# 仲裁/多选管线 + main.rs 操作栏/打包面板/组撤销接线
+# + export.rs 分段/合并文档 + recycle.rs 批量软删 +
+# core zip_store）与本机构建环境差（同批 body 根模型
+# 条目实证同源环境差可达 ±31 KB 级）；主预算按归因
+# 增长以 8 KiB 粒度续加 96 KiB（12×8 KiB）→
+# 4,507,929；DIST 未触顶不动。
 # 2026-12-02 诊断覆盖合流续更（feat_web_diag_decision_
 # coverage 合入开屏线）：合并构建实测 wasm 4,408,593 B，
 # 归因 = 诊断线约 110 处决策记行 +39,187（其单线实测
@@ -3114,8 +3123,12 @@ if "let target = undo_toast.read().clone();" not in main_code:
     bad("撤销 handler 未走 let 落 owned 读值口径")
 
 # 消费面接线：首页两删除入口走软删单点、撤销走恢复
-# 同核心、路由与设置行在位。
-if main.count("recycle::soft_delete_memo(data, undo_toast, mid)") != 2:
+# 同核心、路由与设置行在位。改判（impl_list_multi-
+# select 生产合入）：soft_delete_memo 签名增 undo_group
+# 参（单篇路径恒清撤销组、组只属批量提交），两入口
+# 调用形同步——收敛判据本体（两入口同走单点）不变、
+# 普查串按新调用形改判。
+if main.count("recycle::soft_delete_memo(data, undo_toast, undo_group, mid)") != 2:
     bad("首页删除入口未双双收敛 recycle::soft_delete_memo")
 if "recycle::restore_pending_deletion(data, undo_toast, &id)" not in main:
     bad("toast 撤销未走恢复同核心")

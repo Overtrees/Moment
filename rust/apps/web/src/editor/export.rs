@@ -910,7 +910,8 @@ pub(crate) fn merged_doc_to_html(
         moment_core::escape_attr(page_bg)
     );
     format!(
-        "<!doctype html>\n<html lang=\"zh-CN\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}>{}</body></html>",
+        "<!doctype html>\n<html lang=\"{}\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}>{}</body></html>",
+        moment_core::escape_attr(&crate::i18n::current()),
         moment_core::escape_attr(&html_style),
         moment_core::escape_text(name),
         css,
