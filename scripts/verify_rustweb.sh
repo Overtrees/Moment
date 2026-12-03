@@ -4566,6 +4566,83 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 64) 长按手感调优锁（tune_longpress_feel_20261203；节号沿革：§63 已由
+# fix_ephemeral_banner_radius 线在其血统占用，本线取 §64，合流时两节并存、
+# 判据不变） ---
+# 机制锁（判据见 docs/reports/tune_longpress_feel_20261203.md）：
+# ① --press-p 单点注册（@property）+ mn-press-charge 充能帧单点定义；
+# ② 列表行 .pressing 充能 450ms 与 arm_longpress 规格同值、深度式走 --press-p；
+# ③ 列表触发震动渐进增强（vibrate 有能力才震）+ haptic 能力记行 + 取消两记行；
+# ④ 编辑器 .mn-pressing 呈现 + 桥武装挂载/收口 + 决策回传四行（arm 两路/
+#    cancel move/cancel sys）经 drag op；
+# ⑤ 探针在位且登记 run_all。
+echo "§64 长按手感调优（tune_longpress_feel_20261203）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys, os
+web, root = sys.argv[1], sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §64 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+tokens = read("styles/tokens.css")
+base = read("styles/base.css")
+editor_css = read("styles/editor.css")
+list_rs = read("src/list.rs")
+editor_js = read("src/editor/js/editor.js")
+
+if "@property --press-p" not in tokens or "syntax: '<number>'" not in tokens:
+    bad("tokens.css --press-p 注册缺失")
+if base.count("@keyframes mn-press-charge") != 1:
+    bad("base.css mn-press-charge 定义数 != 1（实数 %d）" % base.count("@keyframes mn-press-charge"))
+if "animation: mn-press-charge 450ms linear forwards" not in base:
+    bad("base.css 行 .pressing 充能时长 != 450ms")
+if "var(--press-p, 0)" not in base or "brightness(calc(1 - 0.07 - 0.05" not in base:
+    bad("base.css 行 .pressing 深度式未走 --press-p")
+if "sleep_ms(450)" not in list_rs:
+    bad("list.rs arm_longpress 规格 != 450ms（与 CSS 充能时长脱节）")
+for anchor in ("navigator.vibrate(10)",
+               "row longpress haptic {}",
+               "row longpress cancel scroll",
+               "row longpress cancel swipe"):
+    if anchor not in list_rs:
+        bad("list.rs 长按反馈/决策锚缺失: %s" % anchor)
+if list_rs.count("row longpress cancel scroll") != 2 or list_rs.count("row longpress cancel swipe") != 2:
+    bad("list.rs 取消记行未覆盖两卡（scroll=%d swipe=%d）"
+        % (list_rs.count("row longpress cancel scroll"), list_rs.count("row longpress cancel swipe")))
+if ".mn-pressing" not in editor_css or "var(--mn-press-dur, 480ms)" not in editor_css \
+   or "brightness(calc(1 - 0.03 - 0.05" not in editor_css:
+    bad("editor.css .mn-pressing 呈现缺失")
+for anchor in ("function armPressVisual(unit, ms)",
+               "armPressVisual(u, 480)",
+               "armPressVisual(u, 280)",
+               "pressNote('press arm touch'",
+               "pressNote('press arm mouse'",
+               "pressNote('press cancel move'",
+               "pressNote('press cancel sys'",
+               "classList.remove('mn-pressing')"):
+    if anchor not in editor_js:
+        bad("editor.js 按压机锚缺失: %s" % anchor)
+probe = os.path.join(root, "tests", "probe_longpress_feel.mjs")
+if not os.path.exists(probe):
+    bad("tests/probe_longpress_feel.mjs 缺失")
+else:
+    ptext = open(probe, encoding="utf-8").read()
+    for anchor in ("dispatchTouchEvent", "moment_diag_v1", "LONGPRESS-FEEL ALL PASS"):
+        if anchor not in ptext:
+            bad("探针锚缺失: %s" % anchor)
+    runall = open(os.path.join(root, "tests", "run_all_tests.sh"), encoding="utf-8").read()
+    if "probe_longpress_feel" not in runall:
+        bad("run_all_tests.sh 未登记 probe_longpress_feel")
+if not fail:
+    print("✓ §64 长按手感：--press-p 单点注册+充能帧 / 行 450ms 同值+震动渐进增强+取消记行两卡 / 编辑器武装呈现+决策回传四行 / 探针登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

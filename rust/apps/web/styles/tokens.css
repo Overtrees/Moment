@@ -246,6 +246,22 @@
   --motion-reorder: 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* 长按充能进度（tune_longpress_feel）：武装期渐进指示
+   的单点量——@property 注册使 --press-p 可被
+   @keyframes mn-press-charge 线性插值（未注册的自定
+   义属性只能离散跳变）；消费面 = 列表行 .pressing 与
+   编辑器 .mn-pressing 的 filter 深度（base.css /
+   editor.css），时长由各面武装规格决定（行 450ms /
+   编辑器触摸 480ms / 桌面文本 280ms 经 --mn-press-dur
+   注入）。不支持 @property 的环境（Safari < 16.4）
+   --press-p 恒 0、呈现回落为各面静态按下态，属渐进
+   增强、不假装。 */
+@property --press-p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --primary-bg: #000000;

@@ -2842,7 +2842,26 @@
     if (!press) return;
     if (press.timer) clearTimeout(press.timer);
     if (press.noSelectEl) press.noSelectEl.style.userSelect = '';
+    // 武装呈现收口（tune_longpress_feel）：拾起/取
+    // 消/松手诸路同经本点摘 .mn-pressing；拾起路由
+    // 在 clearPress 之后另挂 .mn-lifted 接棒呈现。
+    press.unit.classList.remove('mn-pressing');
+    press.unit.style.removeProperty('--mn-press-dur');
     press = null;
+  }
+  // 武装呈现挂载：充能时长 = 本次武装规格（触摸
+  // 480 / 桌面文本 280），editor.css .mn-pressing
+  // 消费 --mn-press-dur 与 --press-p。
+  function armPressVisual(unit, ms) {
+    unit.style.setProperty('--mn-press-dur', ms + 'ms');
+    unit.classList.add('mn-pressing');
+  }
+  // 按压机决策回传（红线第 9 条）：武装/移动取消/
+  // 系统取消经 drag op 逐事件记行（dispatch.rs 收
+  // 口记 drag 行），与 pickup/drop/cancel 同通道；
+  // 不走 mnNote——其同代去重口径会吞重复决策。
+  function pressNote(note) {
+    dioxus.send(JSON.stringify({ op: 'drag', note }));
   }
   root.addEventListener('pointerdown', (e) => {
     // 卡片编辑态退出（卡片交互专项）：点编辑卡之外的区
@@ -2868,6 +2887,8 @@
     if (e.pointerType === 'mouse') {
       press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'mouse', kind, timer: 0 };
       if (kind === 'text') {
+        armPressVisual(u, 280);
+        pressNote('press arm mouse');
         // 文本块静止 hold 280ms 拾起；拾起瞬间选区锚在
         // 本块则清选区（浮块不带选区走）。
         press.timer = setTimeout(() => {
@@ -2890,6 +2911,8 @@
       }
       press = { unit: u, pointerId: e.pointerId, x: e.clientX, y: e.clientY, type: 'touch', kind, timer: 0 };
       if (kind === 'text') { u.style.userSelect = 'none'; press.noSelectEl = u; }
+      armPressVisual(u, 480);
+      pressNote('press arm touch');
       press.timer = setTimeout(() => {
         const p = press;
         clearPress();
@@ -2903,7 +2926,7 @@
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     const d2 = dx * dx + dy * dy;
     if (press.type === 'touch') {
-      if (d2 > 100) clearPress();
+      if (d2 > 100) { pressNote('press cancel move'); clearPress(); }
       return;
     }
     // 桌面：原子/组合块移动 ≥6px 即拾起；文本块 hold 中
@@ -2912,6 +2935,7 @@
     if (press.kind === 'text') {
       if (d2 > 36) {
         mnNote('drag veto: text press moved >6px (selection)');
+        pressNote('press cancel move');
         clearPress();
       }
     } else if (d2 >= 36) {
@@ -2925,7 +2949,7 @@
   root.addEventListener('pointerup', clearPress);
   // 手势被滚动接管/系统打断时同步清画布点按记录，不留陈
   // 旧 canvasTap 给后续 pointerup 误用（位移判据为第二道）。
-  root.addEventListener('pointercancel', (e) => { canvasTap = null; canvasEcho = null; clearPress(); });
+  root.addEventListener('pointercancel', (e) => { canvasTap = null; canvasEcho = null; if (press) pressNote('press cancel sys'); clearPress(); });
   // 触摸拖动期间禁滚（非被动 touchmove 的 preventDefault 是
   // 指针事件下唯一可靠的止滚手段）。
   root.addEventListener('touchmove', (e) => {

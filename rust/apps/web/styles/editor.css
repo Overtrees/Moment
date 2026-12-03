@@ -213,6 +213,18 @@
     backdrop-filter: var(--glass-content-filter);
 }
 .editor-body .mn-shift { transition: transform var(--motion-reorder); }
+/* 长按武装呈现（tune_longpress_feel）：按下进入武
+   装即挂 .mn-pressing——充能动画时长由桥按武装规
+   格注入 --mn-press-dur（触摸 480ms / 桌面文本
+   280ms），filter 随 --press-p 自 0.97 加深至
+   0.92（比列表行浅一档：块面含玻璃/图片，深度过
+   大会浑浊）；拾起瞬间桥摘本类、.mn-lifted 接棒，
+   取消/松手同摘即复位。桌面原子块移动拾起无武装
+   期、不经本类。 */
+.editor-body .mn-pressing {
+    animation: mn-press-charge var(--mn-press-dur, 480ms) linear forwards;
+    filter: brightness(calc(1 - 0.03 - 0.05 * var(--press-p, 0)));
+}
 body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 /* 长按起拖的单元禁 iOS 长按呼出菜单，否则拖动被系统手势吞掉 */
 .editor-body .blk-wrap, .editor-body .md-hit { -webkit-touch-callout: none; }
