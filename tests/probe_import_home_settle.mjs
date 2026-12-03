@@ -6,7 +6,8 @@
 //   导入路径回首页的 DOM 落定态（组头/文本卡/图卡/封面 img 数）
 //   必须与同一库 reload 后的落定态逐值相等，且在限时内达成；
 //   Diag 须有 IMPORT ok memos=N 与随后的 PERF recompute memos=N
-//   （收敛链事件面在位）。
+//   （收敛链事件面在位）。reload 侧以等值驱动等待（启动期中
+//   间稳定态≠终局，任意稳定判据会误锁，见 settleEqual 注）。
 // 注意：首页分组渲染对 >2 的子组折叠为首卡 + 展开钮（原版
 // 口径），DOM 卡数结构性小于篇数——严禁用篇数作期望卡数。
 // 负对照：--tamper 少点一次返回（停在设置页），落定断言必须
@@ -85,6 +86,24 @@ async function settleSnap(page, timeoutMs = 20000) {
   }
   return { snap: prev, ms: timeoutMs };
 }
+// reload 侧落定判据不能用「任意稳定态」：启动期存在中间稳定
+// 态（种子库先行呈现、真库随后载入），稳定≠终局。reload 的终
+// 局有确定目标——与导入路径落定态逐值相等——故以等值驱动等
+// 待，到点仍不等才判红，并附全程轨迹供归因（2026-12-03 线上
+// 实测中间态稳定 ≥1s 致旧判据误锁后补此口径）。
+async function settleEqual(page, target, timeoutMs = 30000) {
+  const t0 = Date.now();
+  const traj = [];
+  let last = null;
+  while (Date.now() - t0 < timeoutMs) {
+    const cur = await snap(page);
+    if (!last || !sameSnap(cur, last)) traj.push(`${((Date.now() - t0) / 1000).toFixed(1)}s=${JSON.stringify(cur)}`);
+    last = cur;
+    if (sameSnap(cur, target)) return { snap: cur, ms: Date.now() - t0, traj };
+    await page.waitForTimeout(400);
+  }
+  return { snap: last, ms: timeoutMs, traj };
+}
 const diagLines = (page) => page.evaluate(() => {
   try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
 });
@@ -124,8 +143,8 @@ async function tier(n) {
   ok(`[${n}] 导入路径回首页限时落定`, home.ms < 20000 && home.snap.headers > 0, `ms=${home.ms} snap=${JSON.stringify(home.snap)}`);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.list-item, .img-card', { timeout: 30000 });
-  const re = await settleSnap(page, 20000);
-  ok(`[${n}] 导入路径落定态 == reload 落定态`, sameSnap(home.snap, re.snap), `import=${JSON.stringify(home.snap)} reload=${JSON.stringify(re.snap)} settleMs=${Date.now() - t0}`);
+  const re = await settleEqual(page, home.snap, 30000);
+  ok(`[${n}] 导入路径落定态 == reload 落定态`, sameSnap(home.snap, re.snap), `import=${JSON.stringify(home.snap)} reload=${JSON.stringify(re.snap)} settleMs=${Date.now() - t0} traj=${re.traj.join(' | ')}`);
   await ctx.close();
 }
 
