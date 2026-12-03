@@ -498,3 +498,26 @@ verify_ios.sh 以 echo 组头分段为 **214 段**，另三组为段内嵌子组
 - 准确性：切片逐字原文 + 计数实测（187 段 / 850 ✓），无自比自生成（判据仍在原组内、抽取器只做选择与组装）。
 - 完整性：分类清单全覆盖 217 组（嵌入子组随宿主登记）；新组带产物/工具链依赖而未登记分类即抽取红，不漏检、不静默跳过。
 - 可靠性：守卫与负对照五组在案；组版全量 verify 不动，静态面失效不影响组版口径（入口独立、生成物为临时文件、trap 清理）。
+
+---
+
+## 附记 · tree 磁盘清理（2026-12-03 午间，多线并行构建耗盘处置）
+
+**触发**：多线并行构建把 tree `/data`（20G）耗至约 2.0G 余量（90%），已影响兄弟线 smoke。按既有自决口径只清可再生内容，清理前逐项盘点归属与在跑依赖。
+
+**清理账（实测 du/df）**
+
+| 清理项 | 量 | 依据 |
+|---|---|---|
+| `/data/home/work/Moment/rust/target`（整树） | ≈3,112M | 已收口的 Web 导出同步线 worktree（分支 fix/web-export-sync）的 cargo 构建产物；盘点时无在跑构建以此为 out-dir（在跑构建在 /opt/work/Moment-218、Moment-export-rewrite 与 Moment-lru），源码与 .git 未动 |
+| `/data/accord/target`（整树） | ≈503M | accord 源码仓的 cargo 构建树（2026-11-25 后未再动）；构建实际消费的是已安装副本 `~/ios-native/bin/accord`（在位实证），本树纯属可再生 |
+| `/data/tmp` 内 2026-12-03 之前未动的测试临时目录（idbsplit-*/resil-*/旧 chromium/playwright 临时面等） | ≈481M | 过期测试留存；当日目录一律未碰（多线测试在跑） |
+
+**结果**：`/data` 余量 2,069M → 6,058M（90% → 70%）；清后复核在跑构建进程 11 个如常、两处源码树完整。
+
+**跳过并点名（未硬删）**
+
+- `/data/home/work/` 下旧 release 验证克隆 Moment-release-0989…09100、moment-base、moment-merge（合计约 1.1G）：属源码克隆面，归属/后续用途不明，按口径跳过；如确认退役可再清。
+- `/data/home/tc/sdks` 与 `tc/sdks-local` 各有一份 iPhoneOS27.2.sdk（各 ≈407M）：疑似重复，但工具链面归属未核清，跳过待核。
+- `/data/home/.cache/ms-playwright`（≈542M）：兄弟线 Playwright 浏览器面，清之须重下载且会打断在跑测试，跳过。
+- 在跑线 worktree（xcol-wt / metrics-wt / Moment-buildsplit / Moment-lru 本体）与 0.9.106 组版线工作区（/opt/work/Moment-export-rewrite）：全程未碰。
