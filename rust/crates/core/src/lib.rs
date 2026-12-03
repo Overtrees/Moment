@@ -18,8 +18,8 @@ pub use backup::{AttachmentMeta, BackupFile, Manifest};
 pub use escape::{escape_attr, escape_text};
 pub use hash::{fnv1a_64, library_hash};
 pub use backup_zip::{
-    read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip,
-    write_backup_zip_with_quarantine, AttachmentSink, BackupPackage, BackupStats, BackupZipError,
+    read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip_to, AttachmentSink,
+    AttachmentSource, BackupPackage, BackupStats, BackupZipError, BackupZipWriter,
     CollectingSink, CountingSink, QUARANTINE_ENTRY,
 };
 pub use migrate::{
