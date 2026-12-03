@@ -91,18 +91,32 @@ ok(!b1.diag.some((l) => l.includes('dualwatch total=')),
   'boot1: no dualwatch count line before first cold-boot reconcile');
 
 // —— boot2..4：冷启对账计数递增 ——
-async function bootAndWaitReconcile(tag) {
-  await page.goto(BASE, { waitUntil: 'commit', timeout: 120000 });
-  await page.waitForFunction(() => {
+// Diag 环跨启持久：以导航前对账相关行数为基线，等本启新增行落环后再断言，
+// 避免上一启残行让等待假命中、本启对账未落先读（boot3 竞态实证）。
+async function diagMark() {
+  return page.evaluate(() => {
     try {
       const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
-      return arr.some((l) => typeof l === 'string'
-        && (l.includes('reconcile ok') || l.includes('reconcile skipped')
-          || l.includes('reconcile drift') || l.includes('reconcile fail')));
+      return arr.filter((l) => typeof l === 'string'
+        && (l.includes('reconcile') || l.includes('dualwatch'))).length;
+    } catch { return 0; }
+  });
+}
+
+async function bootAndWaitReconcile(tag) {
+  const n0 = await diagMark();
+  await page.goto(BASE, { waitUntil: 'commit', timeout: 120000 });
+  await page.waitForFunction((n) => {
+    try {
+      const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
+      return arr.filter((l) => typeof l === 'string'
+        && (l.includes('reconcile') || l.includes('dualwatch'))).length > n;
     } catch { return false; }
-  }, null, { timeout: 90000 }).catch(() => {});
+  }, n0, { timeout: 90000 }).catch(() => {});
   await sleep(1500);
   const r = await readDw();
+  const fresh = r.diag.slice(-3);
+  fresh.forEach((l) => console.log(`${tag} diag: ${l.slice(0, 200)}`));
   console.log(`${tag}: dw=${r.raw}`);
   return r;
 }
