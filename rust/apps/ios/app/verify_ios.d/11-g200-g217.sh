@@ -2735,9 +2735,11 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 176→178——血统对账：基 173 + 跨栏 +2 + 多选
 # +2 + 量测 +1 = 178，构建产物实测一致；
 # fix_pdf_text_layer 乙案再改判 178→179：
-# PDF 文本层补录新文件入册净增一遍）
+# PDF 文本层补录新文件入册净增一遍；
+# fix_pdf_supplement_visual 再改判 179→180：
+# 补录增量叠加新文件入册净增一遍）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 179)
+     sh.count("swift-frontend -frontend -c") == 180)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2873,7 +2875,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 177)
+     build.count("MomentGestureHint.swift") == 178)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -2945,7 +2947,7 @@ print("GH219 OK")
 PYEOF
 )
 if [ "$GH219OUT" = "GH219 OK" ]; then
-  ok "GH219-1..8 手势提示（构建接线 177 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
+  ok "GH219-1..8 手势提示（构建接线 178 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
 else
   bad "GH219 手势提示漂移：$GH219OUT"
 fi
@@ -3479,16 +3481,16 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 177 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 177 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 178 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 178 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
-  ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
+  ok "XC218-10 新文件构建接线（两文件 ×178 遍 + 两 .o ×2）"
 else
   bad "XC218-10 构建接线漂移（Target=$(grep -c 'MomentDragTarget.swift' "$SH") Cross=$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")）"
 fi
 
-echo "[220] PDF 文本层补录（fix_pdf_text_layer 乙案，2026-12-03 主线裁定：0.9.107 装机定叉甲支——h1/引言/图文说明三段画进 PDF 却不进文本层（createPDF 保真缺陷、视觉通道全过）；甲案打印面有分页等价性缺口不采用，乙案 = createPDF 视觉产出不动 + 同 WebView JS 量测三类易缺元素逐行 rect/计算样式 + PDFKit 消费方同式比对、只补缺失段（不可见文本 Tr 3 + 透明色双保险、同尺寸单长页重建、补后自验真含才交付、失败回落原件 + Diag 记行）；判据不动：export_probe 57 项与 pdf_text_body「文本真在层内」口径一字不改，EX217-17 检查名集不动、AU54-4 两行保形、GS96-1 落位不变（GS96-2 随新文件入册改判十一文件））"
+echo "[220] PDF 文本层补录（fix_pdf_text_layer 乙案，2026-12-03 主线裁定：0.9.107 装机定叉甲支——h1/引言/图文说明三段画进 PDF 却不进文本层（createPDF 保真缺陷、视觉通道全过）；甲案打印面有分页等价性缺口不采用，乙案 = createPDF 视觉产出不动 + 同 WebView JS 量测三类易缺元素逐行 rect/计算样式 + PDFKit 消费方同式比对、只补缺失段（不可见文本 Tr 3 + 透明色双保险、同尺寸单长页重建、补后自验真含才交付、失败回落原件 + Diag 记行）；判据不动：export_probe 57 项与 pdf_text_body「文本真在层内」口径一字不改，EX217-17 检查名集不动、AU54-4 两行保形、GS96-1 落位不变（GS96-2 随新文件入册改判十一文件）；2026-12-03 晚续修（fix_pdf_supplement_visual）：0.9.108 装机桥验 pdf_visual_body 新红——乙案整页重建把基页内容流重编码、光栅化微差在浅色下压过视觉 OCR 阈值、最弱片段（灰字「已办」）间歇丢失（深色复跑 6 次全过、干扰支机制级排除）；主路改判增量叠加（原件字节严格前缀保全、基页内容流逐字节不动、只追加 Tr 3 补录流——视觉零变更由构造保证），重建降回落，Diag 增 path= 记行分路，[222] 夹具与 PT221 并置（GS96-2 再改判十二文件））"
 # PL220-1 补录子系统落位（独立文件 + 三段构成）
 if [ -f MomentExportPdfTextLayer.swift ] \
    && has 'enum PdfTextLayerSupplementer' MomentExportPdfTextLayer.swift \
@@ -3509,33 +3511,44 @@ if has 'h1, blockquote, figcaption' MomentExportPdfTextLayer.swift \
 else
   bad "PL220-2 量测面漂移"
 fi
-# PL220-3 补录机制：原页打底 + 不可见文本 +
-# 补后自验回落（verify-missing 守卫在位）
+# PL220-3 补录机制（2026-12-03 晚改判，
+# fix_pdf_supplement_visual）：主路 = 增量
+# 叠加（PdfAppendCore：原件字节前缀保全、
+# 基页内容流逐字节不动、字体名注册进
+# /Font 子字典 + Tr 3 新流追加，[222] 夹
+# 具锁）；整页重建降为回落路（原页打底 +
+# 不可见文本 + 补后自验，verify-missing
+# 守卫在位）。
 if has 'drawPDFPage' MomentExportPdfTextLayer.swift \
    && has 'setTextDrawingMode(.invisible)' MomentExportPdfTextLayer.swift \
    && has 'CTLineDraw' MomentExportPdfTextLayer.swift \
    && has 'verify-missing=' MomentExportPdfTextLayer.swift \
-   && has 'missingSegments' MomentExportPdfTextLayer.swift; then
-  ok "PL220-3 补录机制（CGPDFPage 打底 + Tr 3 补绘 + 自验回落守卫）"
+   && has 'missingSegments' MomentExportPdfTextLayer.swift \
+   && has 'enum PdfAppendCore' MomentExportPdfAppend.swift \
+   && has 'PdfAppendCore.transform' MomentExportPdfTextLayer.swift \
+   && has 'appended: true' MomentExportPdfTextLayer.swift; then
+  ok "PL220-3 补录机制（主路增量叠加 + 重建回落 + 自验守卫）"
 else
   bad "PL220-3 补录机制漂移"
 fi
-# PL220-4 PdfMaker 换核接线 + 回落记行三面
-# （补入记段数 / 补录失败 / 量测失败）
+# PL220-4 PdfMaker 换核接线 + 记行面
+# （补入记段数 / 补录路径 / 补录失败 /
+# 量测失败）
 if has 'PdfTextLayerSupplementer.process' MomentExportPdf.swift \
    && has 'PdfTextLayerMeasure.script' MomentExportPdf.swift \
    && has 'EXPORT pdf supplement added=' MomentExportPdf.swift \
+   && has 'EXPORT pdf supplement path=' MomentExportPdf.swift \
    && has 'EXPORT pdf supplement failed' MomentExportPdf.swift \
    && has 'EXPORT pdf measure failed' MomentExportPdf.swift; then
-  ok "PL220-4 PdfMaker 内部换核 + Diag 回落记行三面"
+  ok "PL220-4 PdfMaker 内部换核 + Diag 记行（补入/路径/失败三面）"
 else
   bad "PL220-4 PdfMaker 接线漂移"
 fi
 # PL220-5 构建接线（全遍登记 + primary + .o×2）
-if [ "$(grep -c 'MomentExportPdfTextLayer.swift' "$SH")" = 177 ] \
+if [ "$(grep -c 'MomentExportPdfTextLayer.swift' "$SH")" = 178 ] \
    && [ "$(grep -c 'primary-file "$HERE/MomentExportPdfTextLayer.swift"' "$SH")" = 1 ] \
    && [ "$(grep -c 'export_pdf_textlayer.o' "$SH")" = 2 ]; then
-  ok "PL220-5 补录文件构建接线（177 遍 + primary 恰一 + .o ×2）"
+  ok "PL220-5 补录文件构建接线（178 遍 + primary 恰一 + .o ×2）"
 else
   bad "PL220-5 构建接线漂移（遍数=$(grep -c 'MomentExportPdfTextLayer.swift' "$SH"))"
 fi
@@ -3681,6 +3694,269 @@ if [ "$LP220OUT" = "LP220 OK" ]; then
 else
   bad "LP220 长按触感漂移：$LP220OUT"
 fi
+
+echo "[222] PDF 补录增量叠加（fix_pdf_supplement_visual，2026-12-03：0.9.108 装机桥验 pdf_visual_body 新红续修——乙案整页重建把基页内容流重编码、光栅化微差在浅色下压过视觉 OCR 阈值、最弱片段灰字「已办」间歇丢失；主路改增量叠加：原件字节严格前缀保全、基页内容流逐字节不动、只追加 Tr 3 补录流与 Type0 字体五件，视觉零变更由构造保证，与 PT221 并置；字体名必须注册进 /Resources 的 /Font 子字典——顶层注册解析器查不到（poppler 实证 Unknown font tag、修正后 pdftotext 抽出补录段 + 渲染像素恒等）；夹具七例锁两形态变换/前缀恒等/内容序/基流逐字节在位（六视觉片段全集）/Font 落点/四负对照/runs 映射；本组归 TREE 类（静态段抽取器登记））"
+# PV222-1 构建接线（新文件全遍登记 +
+# primary 恰一 + .o ×2）
+if [ "$(grep -c 'MomentExportPdfAppend.swift' "$SH")" = 178 ] \
+   && [ "$(grep -c 'primary-file \"$HERE/MomentExportPdfAppend.swift\"' "$SH")" = 1 ] \
+   && [ "$(grep -c 'export_pdf_append.o' "$SH")" = 2 ]; then
+  ok "PV222-1 增量叠加文件构建接线（178 遍 + primary 恰一 + .o ×2）"
+else
+  bad "PV222-1 构建接线漂移（遍数=$(grep -c 'MomentExportPdfAppend.swift' "$SH"))"
+fi
+# PV222-2 纯核心夹具实跑：两文件 PURE-CORE
+# 抽段拼接 + 夹具七例（宿主 swiftc 需 -lm：
+# Double.rounded 链 libm）。
+E222D=$(mktemp -d)
+{ sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
+    MomentExportPdfTextLayer.swift
+  sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
+    MomentExportPdfAppend.swift
+} > "$E222D/core.swift"
+cat > "$E222D/main.swift" <<'CORE222EOF'
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func B(_ s: String) -> [UInt8] { [UInt8](s.utf8) }
+func contains(_ hay: [UInt8], _ needle: [UInt8]) -> Bool {
+    if needle.isEmpty || hay.count < needle.count {
+        return false
+    }
+    for i in 0...(hay.count - needle.count) {
+        if hay[i] == needle[0] {
+            var ok = true
+            for k in 1..<needle.count
+            where hay[i + k] != needle[k] {
+                ok = false
+                break
+            }
+            if ok { return true }
+        }
+    }
+    return false
+}
+func padN(_ v: Int, _ w: Int) -> String {
+    var s = String(v)
+    while s.count < w { s = "0" + s }
+    return s
+}
+
+// 合成 PDF（经典 xref 表，与 createPDF 输出同
+// 构）：目录→页树→页（/Contents 单流引用），
+// 基流含六个视觉片段标记（ASCII 替身）。变体：
+// 资源直接字典 / 资源对象引用 / 双页（负例）。
+func buildPDF(indirect: Bool, twoPages: Bool)
+    -> (bytes: [UInt8], startxref: Int,
+        size: Int, payload: [UInt8]) {
+    let payload = B(
+        "BT /F1 16 Tf 1 0 0 1 40 1900 Tm (VIS-H1) Tj ET\n"
+        + "BT /F1 16 Tf 1 0 0 1 40 1800 Tm (VIS-H3) Tj ET\n"
+        + "BT /F1 16 Tf 1 0 0 1 40 1700 Tm (VIS-QUOTE) Tj ET\n"
+        + "BT /F1 16 Tf 1 0 0 1 40 1600 Tm (VIS-TODO) Tj ET\n"
+        + "BT /F1 16 Tf 1 0 0 1 40 1500 Tm (VIS-CAPTION) Tj ET\n"
+        + "BT /F1 16 Tf 1 0 0 1 40 1400 Tm (VIS-LINK) Tj ET\n")
+    var objs: [(Int, [UInt8])] = []
+    objs.append((1, B("<< /Type /Catalog /Pages 2 0 R >>")))
+    if twoPages {
+        objs.append((2, B("<< /Type /Pages /Kids [3 0 R 7 0 R] /Count 2 >>")))
+    } else {
+        objs.append((2, B("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")))
+    }
+    let resDict = "<< /Font << /F1 4 0 R >> >>"
+    if indirect {
+        objs.append((3, B("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 2000] /Resources 6 0 R /Contents 5 0 R >>")))
+    } else {
+        objs.append((3, B("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 2000] /Resources \(resDict) /Contents 5 0 R >>")))
+    }
+    objs.append((4, B("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")))
+    objs.append((5, B("<< /Length \(payload.count) >>\nstream\n") + payload + B("endstream")))
+    var size = 6
+    if indirect {
+        objs.append((6, B(resDict)))
+        size = 7
+    }
+    if twoPages {
+        objs.append((7, B("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 2000] /Resources \(resDict) /Contents 5 0 R >>")))
+        size = 8
+    }
+    var out = B("%PDF-1.4\n")
+    var offsets: [Int: Int] = [:]
+    for (num, body) in objs {
+        offsets[num] = out.count
+        out += B("\(num) 0 obj\n") + body + B("\nendobj\n")
+    }
+    let xrefPos = out.count
+    var xref = "xref\n0 \(size)\n"
+    xref += "0000000000 65535 f \n"
+    for n in 1..<size {
+        xref += "\(padN(offsets[n] ?? 0, 10)) 00000 n \n"
+    }
+    out += B(xref)
+    out += B("trailer\n<< /Size \(size) /Root 1 0 R >>\nstartxref\n\(xrefPos)\n%%EOF\n")
+    return (out, xrefPos, size, payload)
+}
+
+let runTodo = PdfAppendRun(
+    text: "已办", x: 40, baselineY: 1500, fontSize: 16)
+let runQuote = PdfAppendRun(
+    text: "引言", x: 40, baselineY: 1400, fontSize: 16)
+
+// 例 1：直接资源字典——变换成功 + 前缀恒等 +
+// 内容引用序 + 增量段件齐（字体名/Tr 3/十六进
+// 制串/ToUnicode bfchar/Prev 指回）。
+let f1 = buildPDF(indirect: false, twoPages: false)
+let out1 = PdfAppendCore.transform(
+    original: f1.bytes, runs: [runTodo, runQuote])
+check(out1 != nil, "direct-transform")
+if let out1 {
+    check(out1.count > f1.bytes.count
+        && Array(out1[0..<f1.bytes.count]) == f1.bytes,
+        "prefix-identity")
+    check(PdfAppendCore.pageContents(out1) == [5, 6],
+        "contents-order")
+    check(contains(out1, B("/MNSUPP")), "font-name")
+    // 字体名必须注册在 /Font 子字典内（顶层
+    // /Resources 下解析器查不到——poppler 实证）。
+    check(PdfAppendCore.supplementFont(out1) == 10,
+        "suppfont-direct")
+    check(contains(out1, B("3 Tr")), "tr3")
+    check(contains(out1, B("<5DF2529E>")), "hex-todo")
+    check(contains(out1, B("<5DF2> <5DF2>")),
+        "tounicode-todo")
+    check(contains(out1, B("<5F15> <5F15>")),
+        "tounicode-quote")
+    check(contains(out1, B("/Prev \(f1.startxref)")),
+        "prev-chain")
+    // 视觉片段全集逐项在位：基流有效载荷逐字节
+    // 原样出现在输出中（六标记同载荷一并断言）。
+    check(contains(out1, f1.payload), "base-stream-verbatim")
+    for m in ["VIS-H1", "VIS-H3", "VIS-QUOTE",
+              "VIS-TODO", "VIS-CAPTION", "VIS-LINK"] {
+        check(contains(out1, B(m)), "visual-\(m)")
+    }
+}
+
+// 例 2：资源对象引用形态——同样变换成功、字
+// 体名落进资源对象修订版、引用序正确。
+let f2 = buildPDF(indirect: true, twoPages: false)
+let out2 = PdfAppendCore.transform(
+    original: f2.bytes, runs: [runTodo])
+check(out2 != nil, "indirect-transform")
+if let out2 {
+    check(PdfAppendCore.pageContents(out2) == [5, 7],
+        "indirect-contents-order")
+    check(contains(out2, B("/MNSUPP")), "indirect-font")
+    check(PdfAppendCore.supplementFont(out2) == 11,
+        "suppfont-indirect")
+    check(Array(out2[0..<f2.bytes.count]) == f2.bytes,
+        "indirect-prefix")
+}
+
+// 例 3（负对照）：空行集 → nil（不产空增量段）。
+check(PdfAppendCore.transform(
+    original: f1.bytes, runs: []) == nil,
+    "negative-empty-runs")
+
+// 例 4（负对照）：startxref 偏移写坏 → 解析失
+// 败回 nil（不猜测结构）。
+var bad = f1.bytes
+do {
+    let kw = B("startxref")
+    var pos = -1
+    var i = bad.count - kw.count
+    while i >= 0 {
+        if bad[i] == kw[0] {
+            var ok = true
+            for k in 1..<kw.count where bad[i + k] != kw[k] {
+                ok = false
+                break
+            }
+            if ok { pos = i; break }
+        }
+        i -= 1
+    }
+    var j = pos + kw.count
+    while j < bad.count
+            && !(bad[j] >= 0x30 && bad[j] <= 0x39) {
+        j += 1
+    }
+    bad[j] = bad[j] == 0x39 ? 0x38 : bad[j] + 1
+}
+check(PdfAppendCore.transform(
+    original: bad, runs: [runTodo]) == nil,
+    "negative-bad-startxref")
+
+// 例 5（负对照）：双页文档 → nil（单页守卫、
+// 回落重建路处置多页形态）。
+let f3 = buildPDF(indirect: false, twoPages: true)
+check(PdfAppendCore.transform(
+    original: f3.bytes, runs: [runTodo]) == nil,
+    "negative-two-pages")
+
+// 例 6（负对照）：非 BMP 字符（U+20000）→
+// nil（Identity-H 16 位 CID 装不下、回落）。
+check(PdfAppendCore.transform(
+    original: f1.bytes,
+    runs: [PdfAppendRun(text: "𐀀", x: 0,
+        baselineY: 0, fontSize: 16)]) == nil,
+    "negative-non-bmp")
+
+// 例 7：runs 构造——空行跳过、字号随纵向缩放、
+// 基线 = 翻转行底 + 0.22em。
+let seg = PdfFragileSegment(
+    text: "已办引言", fontSize: 16, fontWeight: 400,
+    fontFamily: "test",
+    lines: [
+        PdfFragileLine(text: "已办", x: 10, y: 100,
+                       w: 40, h: 20),
+        PdfFragileLine(text: "", x: 10, y: 130,
+                       w: 0, h: 20),
+        PdfFragileLine(text: "引言", x: 10, y: 160,
+                       w: 40, h: 20),
+    ])
+let runs = PdfAppendCore.runs(
+    segments: [seg], docW: 612, docH: 1000,
+    pageW: 612, pageH: 2000)
+check(runs.count == 2, "runs-skip-empty")
+if runs.count == 2 {
+    check(runs[0].text == "已办"
+        && runs[0].fontSize == 32
+        && runs[0].x == 10, "runs-first")
+    // 行 1：PDF 行底 = 2000 - (100+20)*2 = 1760；
+    // 基线 = 1760 + 32*0.22 = 1767.04。
+    check(abs(runs[0].baselineY - 1767.04) < 0.001,
+        "runs-baseline")
+    check(runs[1].text == "引言", "runs-second")
+}
+
+if failures == 0 {
+    print("PDFAPPEND_CORE_PASS")
+} else {
+    print("PDFAPPEND_CORE_FAIL \(failures)")
+}
+CORE222EOF
+SWIFTC222=""
+for c222 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c222" ] && [ -x "$c222" ]; then
+    SWIFTC222="$c222"; break
+  fi
+done
+if [ -n "$SWIFTC222" ] \
+   && "$SWIFTC222" -lm -O -o "$E222D/core_test" \
+        "$E222D/core.swift" "$E222D/main.swift" \
+        2>"$E222D/err.log" \
+   && [ "$("$E222D/core_test" 2>/dev/null)" = "PDFAPPEND_CORE_PASS" ]; then
+  ok "PV222-2 增量叠加纯核心夹具全过（两形态/前缀恒等/内容序/Font 子字典落点/四负对照/runs 映射）"
+else
+  bad "PV222-2 纯核心夹具失败（swiftc=$SWIFTC222，详见编译/运行输出）"
+fi
+rm -rf "$E222D"
 
 
 echo

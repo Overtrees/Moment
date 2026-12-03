@@ -8,10 +8,18 @@
 // 射，宿主可实跑）、JS 量测（同 WebView 同布局
 // 量三类易缺元素的逐行 rect 与计算样式）、补录
 // 器（PDFKit 以消费方同式抽取比对，只对缺失段
-// 以不可见文本 Tr 3 + 透明色双保险按量得 rect
-// 补绘进同尺寸单页，补后自验文本层真含才交付）。
+// 补不可见文本，补后自验文本层真含才交付）。
 // 任一步失败回落 createPDF 原件（不产坏文件），
 // 回落原因由 PdfMaker 侧 Diag 记行。
+// 2026-12-03 续（fix_pdf_supplement_visual）：
+// 0.9.108 装机桥验 pdf_visual_body 新红一次
+// （浅色下 missing=已办；其后同管线连跑六次全
+// 过、补录 added 恒 4——非确定性丢字，判读为整
+// 页重建的光栅化微变把临界片段压过 OCR 阈值）。
+// 补录主路换为增量叠加（PdfAppendCore：原件字
+// 节严格前缀保全、基页内容流逐字节不动，只在
+// 尾部增量段叠加不可见文本层），整页重建降为
+// 回落路（结构不合/自验不过时启用），原件兜底。
 import Foundation
 import PDFKit
 import CoreText
@@ -72,6 +80,7 @@ enum PdfTextLayerCore {
                 line.w * sx, line.h * sy)
     }
 }
+
 // ── PURE-CORE-END ──
 
 /// JS 量测：createPDF 消费的同一已加载文档内，
@@ -240,12 +249,15 @@ enum PdfTextLayerMeasure {
 }
 
 /// 补录器：比对 → 只补缺失段 → 补后自验。
-/// 全部失败路径回 (原件, .failed(原因))，由调用
-/// 方记 Diag 并交付原件——补录永不让导出变坏。
+/// 主路 = 增量叠加（PdfAppendCore：原件字节前
+/// 缀保全、基页内容流不动）；结构不合或自验不
+/// 过回落整页重建（0.9.108 既有路）；再失败回
+/// (原件, .failed(原因))，由调用方记 Diag 并
+/// 交付原件——补录永不让导出变坏。
 enum PdfTextLayerSupplementer {
     enum Outcome {
         case notNeeded
-        case supplemented(Int)
+        case supplemented(Int, appended: Bool)
         case failed(String)
     }
 
@@ -272,34 +284,62 @@ enum PdfTextLayerSupplementer {
               bounds.width > 0, bounds.height > 0 else {
             return (original, .failed("page-geometry"))
         }
+        // 主路：增量叠加（视觉面与原件逐字节同
+        // 源——0.9.108 视觉回退的根治点）。
+        let runs = PdfAppendCore.runs(
+            segments: missing,
+            docW: measured.docW, docH: measured.docH,
+            pageW: Double(bounds.width),
+            pageH: Double(bounds.height))
+        if let appended = PdfAppendCore.transform(
+            original: [UInt8](original), runs: runs) {
+            let data = Data(appended)
+            if verifyText(data: data, missing: missing)
+                == nil {
+                return (data, .supplemented(
+                    missing.count, appended: true))
+            }
+        }
+        // 回落：整页重建（打底 + Tr 3 补绘）。
         guard let rebuilt = rebuild(
                 original: original, bounds: bounds,
                 missing: missing, measured: measured)
         else { return (original, .failed("rebuild")) }
-        // 补后自验（消费方口径：PDFKit 抽取，与桥
-        // 探针 pdf_text_body 同式）：缺失段须整段
-        // 真在新文本层内，否则回落原件——不交付
-        // 「以为补了」的产物。
-        guard let check = PDFDocument(data: rebuilt)
-        else { return (original, .failed("verify-open")) }
+        if let why = verifyText(
+            data: rebuilt, missing: missing) {
+            return (original, .failed(why))
+        }
+        return (rebuilt, .supplemented(
+            missing.count, appended: false))
+    }
+
+    /// 补后自验（消费方口径：PDFKit 抽取，与桥
+    /// 探针 pdf_text_body 同式）：缺失段须整段
+    /// 真在新文本层内。回 nil = 全段在位；回串
+    /// = 回落原因（不交付「以为补了」的产物）。
+    private static func verifyText(
+        data: Data,
+        missing: [PdfFragileSegment]) -> String? {
+        guard let check = PDFDocument(data: data)
+        else { return "verify-open" }
         let after = PdfTextLayerCore.stripped(
             check.string ?? "")
         let still = missing.filter {
             !after.contains(
                 PdfTextLayerCore.stripped($0.text))
         }
-        guard still.isEmpty else {
-            return (original,
-                    .failed("verify-missing=\(still.count)"))
-        }
-        return (rebuilt, .supplemented(missing.count))
+        return still.isEmpty
+            ? nil : "verify-missing=\(still.count)"
     }
 
-    /// 同尺寸单页重建：原页图形经 CGPDFPage 原样
-    /// 打底（视觉逐像素同路），其上只加缺失段的
-    /// 不可见文本（上下文 textDrawingMode =
-    /// .invisible 即 Tr 3；前景色透明作双保险——
-    /// 任一机制生效即不可见，文本层抽取不受影响）。
+    /// 同尺寸单页重建（回落路——增量叠加结构不
+    /// 合/自验不过时启用）：原页图形经 CGPDFPage
+    /// 打底，其上只加缺失段的不可见文本（上下文
+    /// textDrawingMode = .invisible 即 Tr 3；前
+    /// 景色透明作双保险——任一机制生效即不可见，
+    /// 文本层抽取不受影响）。注：重建会整页重编
+    /// 码、光栅化与原件有微差（0.9.108 视觉回退
+    /// 的判读机制），故只作回落、不作主路。
     private static func rebuild(
         original: Data, bounds: CGRect,
         missing: [PdfFragileSegment],

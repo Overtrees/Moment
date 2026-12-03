@@ -70,9 +70,15 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
                 switch outcome {
                 case .notNeeded:
                     break
-                case .supplemented(let n):
+                case .supplemented(let n, let appended):
                     DiagLog.shared.log(.info,
                         "EXPORT pdf supplement added=\(n)")
+                    // 交付路径记行（决策点可审计）：
+                    // append = 增量叠加主路（原件前缀
+                    // 保全）；rebuild = 回落整页重建。
+                    DiagLog.shared.log(.info,
+                        "EXPORT pdf supplement path="
+                        + (appended ? "append" : "rebuild"))
                     out = final
                 case .failed(let why):
                     DiagLog.shared.log(.error,
