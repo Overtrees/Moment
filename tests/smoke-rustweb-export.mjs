@@ -120,6 +120,22 @@ async function importAndOpen(page) {
   // 快照里是占位形态）；等不到不中断，后续断言会如实反映
   await page.waitForFunction(() => document.querySelectorAll('.editor-body img').length >= 4, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(300);
+  // 基线落定门（2026-12-03 四红根治）：编辑器在开屏
+  // phase 0 已挂载于开屏之下（DOM 在、整页 opacity 抑
+  // 制），上面固定等待合计 ~1.4s 短于开屏退出拍
+  // ~1.52s——不开此门，调用方的 S0 基线会抓到开屏单色
+  // （浅 #1462C4）仍 claim 在 html/body 上的瞬态，而导
+  // 出往返后根色早已交接为编辑页有效背景，两相对照必
+  // 红（pdf/markdown/html/pdf-blocked 四例同型，tree
+  // MutationObserver 轨迹实证：翻转发生在菜单打开之
+  // 前、导出窗口内 body/#editor-root 零变更，导出快照
+  // 本就全程克隆操作不污染活页）。#mn-splash 卸载 =
+  // splash_phase 2，其前 phase 1 退出拍根色交接已完成，
+  // 是确定性落定信号；等不到即整例显性失败，不取瞬态
+  // 基线。pdf-raf-starved 段的本地复刻流程不加此门：
+  // 其断言面（遮罩残留/命中/菜单开关）不含根色基线对
+  // 账，且 rAF 饥饿下 waitForFunction 轮询不可用。
+  await page.waitForFunction(() => !document.querySelector('#mn-splash'), null, { timeout: 10000 });
 }
 
 async function healthCheck(page, label, s0) {
