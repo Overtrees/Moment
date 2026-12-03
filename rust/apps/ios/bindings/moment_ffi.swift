@@ -594,6 +594,17 @@ public protocol MomentLibraryProtocol : AnyObject {
      */
     func listMemosJson() throws  -> String
     
+    /**
+     * 全部备忘内容载荷字节的 JSON 对象（id → 字
+     * 节数）：回收页占用的内容面体积源——只计实
+     * 际内容载荷（口径在 core
+     * Memo::content_payload_bytes：文本/卡片载
+     * 荷，结构包装与附件引用不计、空篇恰为
+     * 0），与 attachment_sizes_json 的附件面合
+     * 成总占用（fix_recycle_footprint_content）。
+     */
+    func memoContentSizesJson() throws  -> String
+    
     func memoCount() throws  -> UInt64
     
     /**
@@ -912,6 +923,22 @@ open func libraryHash()throws  -> UInt64 {
 open func listMemosJson()throws  -> String {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_list_memos_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * 全部备忘内容载荷字节的 JSON 对象（id → 字
+     * 节数）：回收页占用的内容面体积源——只计实
+     * 际内容载荷（口径在 core
+     * Memo::content_payload_bytes：文本/卡片载
+     * 荷，结构包装与附件引用不计、空篇恰为
+     * 0），与 attachment_sizes_json 的附件面合
+     * 成总占用（fix_recycle_footprint_content）。
+     */
+open func memoContentSizesJson()throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_memo_content_sizes_json(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -1334,6 +1361,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json() != 24023) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_memo_content_sizes_json() != 21746) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_memo_count() != 6449) {
