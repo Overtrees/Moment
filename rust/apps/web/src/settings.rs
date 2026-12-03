@@ -714,6 +714,11 @@ pub(crate) fn BackupView(
                         }
                     }
                 }
+                // P-04 常驻数据风险提示：站点数据即全部
+                // 笔记，此前该警示只在救援层边界文案里、
+                // 故障时才可见；现常驻于导出/导入区下方，
+                // 与 icloud_note 并列（警示色走 .warn 变体）。
+                div { class: "backup-note warn", "{i18n::t(\"backup.data_risk_note\")}" }
                 div { class: "backup-note", "{i18n::t(\"backup.icloud_note\")}" }
                 if !history.is_empty() {
                     div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }

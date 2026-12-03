@@ -1824,6 +1824,29 @@ if echo "$BV" | grep -q 'overlayCard(radius: Radius.panel)' \
 else
   bad "S4/S5 备份 toast/hero 形态不对"
 fi
+# P-04 常驻数据风险提示（原生面，2026-12-03）：此前
+# 数据丢失警示只在 Web 救援层/故障面出现；现备份页
+# 导出导入区下方常驻本机口径一行（删 App 即失），
+# 与 Web §56 同批。判据：BackupView 段内引用在位 +
+# 两键五包齐备非空（警示色 T.warning 与引用同块、
+# 由代码评审面守，不另设色锚防误伤同段横幅）。负
+# 对照：摘引用或删任一键本项恰红。
+if echo "$BV" | grep -q 'Lang.t("backup.data_risk_note_app")' \
+   && python3 - "$LANGDIR" <<'PYEOF'
+import json, sys
+codes = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]
+for c in codes:
+    with open(f"{sys.argv[1]}/{c}.json", encoding="utf-8") as f:
+        pack = json.load(f)
+    for k in ("backup.data_risk_note", "backup.data_risk_note_app"):
+        if not pack.get(k, "").strip():
+            sys.exit(1)
+PYEOF
+then
+  ok "P-04 备份页常驻风险提示（原生本机口径）在位、两键五包齐备"
+else
+  bad "P-04 原生备份页常驻风险提示缺失（引用/警示色/五包键）"
+fi
 # （沿革：拆分 B7 后 T.success 定义随令牌族
 # 迁 MomentTokens.swift，该腿改指 $TOKENS。）
 if has 'dyn(0x34C759, 0x34C759)' "$TOKENS"; then
