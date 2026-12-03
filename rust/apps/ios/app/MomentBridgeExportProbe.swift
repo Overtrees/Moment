@@ -98,7 +98,7 @@ enum BridgeExportProbe {
         let htmlAv = ExportHtml.document(ctx: ctxAv)
         ck("html_chrome_avatar_custom",
            htmlAv.contains("alt=\"avatar\"")
-               && !htmlAv.contains(
+               && !bodyMarkup(htmlAv).contains(
                    "moment-export-avatar-fallback"))
         // 双栏面（第三组装：columns 在位 → 真双
         // 栏容器；单栏组装恒无）。
@@ -118,9 +118,10 @@ enum BridgeExportProbe {
             missingFiles: ctx.missingFiles,
             langCode: ctx.langCode)
         ck("html_columns",
-           ExportHtml.document(ctx: ctxCols)
+           bodyMarkup(ExportHtml.document(ctx: ctxCols))
                .contains("export-columns")
-               && !html.contains("export-columns"))
+               && !bodyMarkup(html)
+                   .contains("export-columns"))
         // 背景图面（第四组装：bgImage 入上下文 →
         // 背景层 + 面纱在位）。
         let ctxBg = ExportContext(
@@ -203,6 +204,22 @@ enum BridgeExportProbe {
             deadline: .now() + 15) {
             finish(payload(pdfBytes: 0))
         }
+    }
+
+    // ── 正文标记段（否定断言面收口）──
+    // 导出文档恒内联 ExportTheme.css 于 <head>，
+    // 类名选择器在样式表段恒在位——「某标记不
+    // 出现」类否定断言若对整文档取面永假（0.9.105
+    // 装机实测 html_chrome_avatar_custom /
+    // html_columns 两红定性）。否定面收口至
+    // <body 起的正文标记段：样式表段不入断言面，
+    // 判据意图（兜底头像/双栏容器在标记中缺失）
+    // 不变。
+    private static func bodyMarkup(
+        _ doc: String) -> String {
+        guard let r = doc.range(of: "<body")
+        else { return doc }
+        return String(doc[r.lowerBound...])
     }
 
     // ── 合成夹具 ──

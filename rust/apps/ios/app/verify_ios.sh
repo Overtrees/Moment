@@ -27998,6 +27998,18 @@ need("EX217-13 dispatch", 'case "export_probe"' in tools)
 need("EX217-13 coverage", "tool:export_probe" in cover)
 need("EX217-13 probe-diag", "EXPORT probe" in probe
      and "PdfMaker" in probe)
+# EX217-13 探针否定面收口（0.9.106 根治，审计
+# D-L2）：否定断言须经 bodyMarkup 收口至正文标
+# 记段（样式表段类名恒在位、整文档否定永假）；
+# 旧整文档否定形态复现即红（负对照）。
+need("EX217-13 probe-neg-scope",
+     "func bodyMarkup" in probe
+     and "bodyMarkup(htmlAv)" in probe
+     and "bodyMarkup(html)" in probe)
+need("EX217-13 probe-neg-noregress",
+     "!htmlAv.contains(" not in probe
+     and '!html.contains("export-columns")'
+     not in probe)
 # EX217-14 公式面（SVG 门面 + 原码回落）
 need("EX217-14 math", "MathJaxEngine" in inlines
      and "math-source" in inlines
