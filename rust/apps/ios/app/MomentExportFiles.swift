@@ -6,6 +6,7 @@
 // 不入表——渲染侧走占位口径、并经 missing 账回
 // 传 Diag 审计（不静默丢图，审计 S1-a 收口）。
 import Foundation
+import UIKit
 
 /// 导出文件表条目（Web ExportFile 等价物）。
 struct ExportFileEntry {
@@ -87,6 +88,22 @@ enum ExportFiles {
             name: name, mime: mime, size: data.count,
             dataURL: "data:\(mime);base64,"
                 + data.base64EncodedString())
+    }
+
+    /// 背景图亮度采样解码：字节经库附件通道
+    /// 直读、解码走 MediaDecode 单点（媒体调度
+    /// 契约「解码单点」——导出侧不自持
+    /// UIImage(data:) 直解，MS205 普查面）。
+    /// 失败回 nil、调用方以 0.5 兜底（与编辑
+    /// 页 bg 派生同兜底值）。
+    static func decodedImage(fileId: String,
+                             library: Library)
+        -> UIImage? {
+        let data = library.attachmentData(fileId)
+        guard !data.isEmpty else { return nil }
+        return MediaDecode.image(
+            for: ImageSourceKey(fileId: fileId),
+            data: data, maxPixel: nil)
     }
 
     static func sniffMime(_ d: Data) -> String? {

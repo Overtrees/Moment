@@ -85,7 +85,8 @@ enum ExportContextBuilder {
         if let fid = editor.bgImageFileId,
            let e = files[fid] {
             bgImageDataURL = e.dataURL
-            let lum = decodedImage(e).flatMap {
+            let lum = ExportFiles.decodedImage(
+                fileId: fid, library: library).flatMap {
                 StatusBarPixel.imageLuminance($0)
             } ?? 0.5
             veilAlpha = BgVeilPolicy.veilAlpha(
@@ -127,19 +128,6 @@ enum ExportContextBuilder {
             fileNames: library.attachmentNames,
             missingFiles: missing,
             langCode: LangStore.shared.code)
-    }
-
-    /// 文件条目字节的图像解码（亮度采样用）：从
-    /// data: URL 的 base64 段还原。
-    static func decodedImage(
-        _ e: ExportFileEntry) -> UIImage? {
-        guard let comma = e.dataURL.firstIndex(of: ",")
-        else { return nil }
-        let b64 = String(e.dataURL[
-            e.dataURL.index(after: comma)...])
-        guard let data = Data(base64Encoded: b64)
-        else { return nil }
-        return UIImage(data: data)
     }
 
     /// UIColor → CSS 色字面（不透明出 #rrggbb、
