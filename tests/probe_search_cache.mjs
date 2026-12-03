@@ -19,10 +19,13 @@
 import { chromium } from 'playwright-core';
 
 const base = process.argv[2] || 'http://localhost:8096/';
-const count = Math.min(Math.max(parseInt(process.argv[3] || '1000', 10) || 1000, 1), 1500);
+let count = Math.min(Math.max(parseInt(process.argv[3] || '1000', 10) || 1000, 1), 1500);
 // heavy：每篇 30 段长文，文本构建成本主导搜索耗时——轻夹具
 // 下构建面被渲染管线噪声淹没，全清病灶须在此档判读 A/B。
+// 篇数取 600：须 >512 才能触发全清病灶，又不让导入体积
+// （~28MB@1000）在共享 box 上超时。
 const heavy = process.argv[4] === 'heavy';
+if (heavy && count > 600) count = 600;
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -99,7 +102,7 @@ await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 })
 await page.setInputFiles('#file-import', { name: 'searchcache.zip', mimeType: 'application/zip', buffer: fixtureZip });
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.primary');
-await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 60000 });
+await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: heavy ? 180000 : 60000 });
 await page.click('.editor-fab.left').catch(() => {});
 await page.waitForSelector('.list-item', { timeout: 30000 });
 // 导入后首渲停滞为已登记现象（audit §七：只渲首组不落定、
