@@ -13,8 +13,9 @@
 - 原生 a273912c：多选状态机与操作栏（MomentHomeMultiSelect.swift 新文件）、行尾/网格尾修饰器抽出（MultiListRowTail / MultiGridCardTail）、批量软删登记核心（MomentLibraryDeletion.softRemoveBatch + 整组撤销 restoreUndoToastGroup）、纯核心 MomentMultiExportCore（文件名去重/合并 MD/ZIP 写出/CRC32）、桥场景 multiselect_export / multiselect_delete 注册。
 - Web 858ae5ec：多选模式全链（长按进入、操作栏、导出双打包、批量软删整组撤销），core 新增 zip_store.rs（ZIP STORED 写出，与原生纯核心同口径），探针 tests/probe_multiselect.mjs（七关）。
 - 续跑修复三笔：4f82a07e（类型检抓出的 Diag 插值真缺陷）、dd632a7a（verify 普查对账 13 红全定因改判）、034be32c（MS218-7 键表与删键对齐）。
+- Web 续跑五笔：480b8d04（首编三类真缺陷）、445ac8cb + c318a3b2（探针自身三缺陷）、29758453（探针开屏等待，与生产侧 b755e536 同修）。生产合入八笔见第四节。
 
-体量：34 文件、+3829/−458（基点至 034be32c）。
+体量：34 文件、+3829/−458（基点至 034be32c，双端落码本体）；其后为验证/合入修复笔。
 
 ## 二、tree 验证账（步骤①，原生）
 
@@ -30,12 +31,22 @@
 
 ## 三、tree 验证账（步骤②，Web / Rust）
 
-- cargo test 全仓（tree，rustc 1.99.0）：各套全绿——core 70、storage 以外各套 22/12/10/4/4/4/6/3/3/3 等，合计 150+ 项零失败；唯一红：moment-storage lib 的 avatar_tests::bomb_package_imports_via_staging，失败形态为 `Backup(Io(StorageFull, "No space left on device"))`——tree /data 在多线并行重型测试下两度打满（99%）的环境失败，非代码失败：本分支对 rust/crates/storage 的 diff 为零（git diff 基线核实），该用例为基线存量用例（炸弹形包展开 ≥1GiB，对瞬时磁盘有硬需求）。单跑复验时另一线同名用例正并发展开、同盘竞争，再度 ENOSPC。<!-- BOMB-RERUN-RESULT -->
-- Web 生产口径构建 + probe_multiselect 实跑：<!-- WEB-PROBE-RESULT -->
+- cargo test 全仓（tree，rustc 1.99.0）：各套全绿——core 70、storage 以外各套 22/12/10/4/4/4/6/3/3/3 等，合计 150+ 项零失败；唯一红：moment-storage lib 的 avatar_tests::bomb_package_imports_via_staging，失败形态为 `Backup(Io(StorageFull, "No space left on device"))`——tree /data 在多线并行重型测试下两度打满（99%）的环境失败，非代码失败：本分支对 rust/crates/storage 的 diff 为零（git diff 基线核实），该用例为基线存量用例（炸弹形包展开 ≥1GiB，对瞬时磁盘有硬需求）。单跑复验时另一线同名用例正并发展开、同盘竞争，再度 ENOSPC。部署后追加复验三轮（tree 磁盘回升至 /data 余 2.1G 后）：仍 DiskFull——其中一轮为 SqliteFailure(DiskFull)（用例临时库落根卷 /tmp、根卷 92.4% 满仅余 1.1G）、一轮 TMPDIR 改指 /data 后仍 Backup(Io code 28)（瞬时足迹约 2.3G+ 仍超可用量）。合计四次独立复现、两种文件系统、三种失败形态，加 0.9.106 线在其自有 worktree 的独立同形复现——环境阻塞 proven、与本分支代码无关（storage diff 为零已核）；待 tree 磁盘水位实质恢复（≥3G 可用）后任一线顺带单跑即可销项，本报告先行登记。
+- Web 首编抓修（分支代码此前从未编译）：480b8d04——list.rs 8 处 press_token `set(*read()+1)` 借用冲突改本文件既有两步 idiom；main.rs 两处 rsx 格式段内嵌 if/else 块表达式改 rsx if/else 子节点 idiom（第二处被首轮错误遮蔽、逐轮冒出）；export.rs ExportFile 可见性 pub(super)→pub(crate) 与其消费函数面齐平。
+- Web 构建机位：tree /data 被多线打满 → 本机兜底（rustup 钉版 1.99.0、生产口径 MOMENT_SQLITE=1），分支 dist 指纹 ada8988fe0。
+- probe_multiselect（tree 实跑，分支 dist）：首跑抓修探针自身三缺陷（应用无责）——行选择器 `.memo-list` 前缀在应用 DOM 不存在（445ac8cb）、合并 HTML 段类名应为 export-section（同笔）、行集须排除列表首行「新建笔记」虚拟卡（c318a3b2，改 `.swipe-wrapper:has(.swipe-actions)` 圈定）。终局 **PROBE MULTISELECT ALL PASS（24 项）**：种子 6 行、长按进入/栏动画 toastSlideUpBar/勾选圈 multiCheckIn、计数 2→1、ZIP 清单两篇库序、合并 MD 序 + `---` 分隔、合并 HTML section ×2 各带 background-color:#DAE3F0、删除 −2 行 + 撤销 toast「已删除 2 篇备忘」+ 全量恢复、取消退出干净。
 
 ## 四、Web 部署账（步骤③）
 
-<!-- DEPLOY-RESULT -->
+部署前对账：生产分支 feat/web-splash-rust-page 尖 650059c3（B-3 线），线上指纹 d0d9318855（种子线 dist，P-01 已部署；B-3 dist 392b2b7892 未部署）。本分支基 main、与生产分支 merge-base 深（a1a41963）——**禁直部署分支 dist**（会回退 P-01/B-3），改走 cherry-pick 合入（工作区 Moment-prod-ms，分支 deploy/list-multiselect-prod）：
+
+- 合入八笔：888cc6f0（多选全链）、a30debf0（首编三修）、7bb8b6a4 + ce9880dc（探针两修）、aaddb398（i18n 八键定点移植：自原生笔取键、按锚点入生产五包各 532→540，action.done 不入）、76c9f0c1（生产适配：ExportAssets 补 root_font_size/layout、doc_to_html 补第 8 参 cols_anchor）、137bc5e3（后三门对正）、b755e536（探针开屏等待）。
+- 冲突仅 run_all_tests.sh 与 export.rs 两文件。export.rs 三冲突按并集解：ExportAssets 保生产版 8 字段并放宽 pub(crate)；doc_to_html 回退支保生产内联双栏渲染（防回退导出同步线「双栏不拍平」）；页眉回退支取多选侧抽出的 manual_header_html 并改回生产 i18n 口径（export.header_label）；blocks_content_html 保留为分段专用单列渲染、注释划界；合并空标题回落对齐 i18n（editor.untitled）。
+- 合入后三门对正（137bc5e3）：① §55 真缺陷——merged_doc_to_html 的 `<html lang>` 硬编码 zh-CN 改走 i18n::current()（与 doc_to_html 同口径）；② §46 普查改判——soft_delete_memo 签名增 undo_group 参（单篇恒清撤销组），两入口调用形同步、收敛判据本体不变，普查串按新形改判并注沿革；③ §8 wasm 预算——合并构建实测 4,504,362 B 超旧预算 94,737 B，归因多选功能面 + 构建环境差，按先例以 8 KiB 粒度续加 96 KiB → 4,507,929。
+- 生产门 verify_rustweb.sh 全量：**ALL PASS**（§46/§55/§58 等全组；§51 开屏页化锁的 python 检查需 cargo 在 PATH，补 PATH 后通过——环境项非判据项）。
+- 合并 dist 探针复跑（tree，戳 4e93b89eea）：probe_export_sync **ALL PASS**；smoke-rustweb-export 通过（原版对照段 8097 不可达按设计 SKIP、ERRORS: none）；probe_multiselect 首跑红——长按不进多选，Diag 实证按压时段无任何仲裁记行、行已渲染但 `#mn-splash`（生产构建 Rust 开屏页、全屏固定层、驻留约 1.5s）未退场，按压命中开屏层。定性为探针时序缺陷（应用行为正确、真人操作在开屏后），探针首按前加等开屏节点 detached（b755e536，分支侧同修 29758453），复跑 **PROBE MULTISELECT ALL PASS**。
+- 推送与部署：生产分支快进推送 650059c3 → b755e536（ls-remote 对账一致）；合并构建归档戳 **4e93b89eea**（wasm 4,504,649 B）；staging 注入线上现行 index 的 __APP_CONFIG__ 块（127 B、同锚点 MN-ROOT-GEN:END 后、计数恰 1）；deploy_api.py 直传 28 文件（16 新传），deployment = https://bedbdc68.canopies-moment.pages.dev（production）。
+- verify_live：主域与 deployment 子域 index 均引用 moment-web.4e93b89eea.js、加载器指向 moment-web-4e93b89eea_bg.wasm（HTTP 200、4,504,649 B 与本地构建逐字一致）——**LIVE == ARCHIVE == 4e93b89eea**；双域 __APP_CONFIG__ 计数 1；线上 zh-CN 包 540 键、list.multi_zip「打包 ZIP」/list.multi_selected_n 在位。
 
 ## 五、与导出样式线的合流交叠面注记
 
