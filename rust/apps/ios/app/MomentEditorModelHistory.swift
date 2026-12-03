@@ -468,6 +468,14 @@ extension EditorModel {
     /// 子外长度；复刻该 quirk 需叶子分段模型，
     /// 不在本批。
     var wordCount: Int {
+        Self.wordCount(of: blocks)
+    }
+
+    /// 字数派生单点（实例面与首页多选导出共用：
+    /// 导出不构造 EditorModel，字数口径恒经此点，
+    /// impl_list_multiselect）。
+    static func wordCount(
+        of blocks: [BlockState]) -> Int {
         blocks.filter { $0.type == "paragraph" }
             .reduce(0) {
                 $0 + $1.text

@@ -115,7 +115,7 @@
         overflow: hidden;
         margin-bottom: 24px;
     }
-    .swipe-wrapper { position: relative; overflow: hidden; border-radius: var(--radius-32); corner-shape: round; background: transparent; margin-bottom: 6px; }
+    .swipe-wrapper { position: relative; overflow: hidden; border-radius: var(--radius-32); corner-shape: round; background: transparent; margin-bottom: 6px; box-sizing: border-box; transition: padding-left var(--motion-pop) var(--motion-spring); }
     .swipe-actions {
         position: absolute; right: 0; top: 0; bottom: 0;
         border-radius: var(--radius-32); overflow: hidden;
@@ -686,6 +686,62 @@
 /* 图标集统一批：内含 SVG（16px 字形），盒高以 1lh 锁回 emoji
    时代的行盒高，flex 居中防行内基线把条高顶起。 */
 .backup-toast-icon { flex-shrink: 0; font-size: var(--font-16); display: inline-flex; align-items: center; height: 1lh; }
+/* ── 列表多选（impl_list_multiselect）──
+   行按下态：长按待发期间的即时反馈只走 filter
+   变暗——行 transform 是左滑位移的地盘，filter
+   不与其冲突；与编辑器拾起的玻璃框呈现有意区
+   分（列表无拾起、不混淆）。选中行以 accent 内
+   描边标记（box-shadow inset，不改变几何）。 */
+.img-card, .list-item { transition: filter 0.12s ease; }
+.img-card.pressing, .list-item.pressing { filter: brightness(0.93); }
+.swipe-wrapper.multi-selected .img-card,
+.swipe-wrapper.multi-selected .list-item { box-shadow: inset 0 0 0 2px var(--color-accent); }
+/* 勾选框（impl_multiselect_check_left_20261203
+   改位，用户 2026-12-03 16:09 裁定）：形态复用
+   回收页 .recycle-check（20px 图标、无底盘、未
+   选次级色/已选 accent——类名与图标字面同源，
+   本规则只管定位与进场）；位置 = 卡片本体左侧
+   外（wrapper 左内边、垂直居中），卡片经
+   wrapper padding-left 内缩让位：内缩量 32 =
+   框宽 20 + 间隙 12（回收页行内 gap 同值），右
+   缘不动（wrapper border-box、卡宽随内容盒收
+   窄）；让位过渡走 .swipe-wrapper 的 padding-
+   left transition（浮层弹簧同令牌），勾选框进
+   场与之同令牌同曲线（左滑入 + 淡入）。旧右上
+   盘形圈（top/right 10、22px 描边盘）已退役。 */
+.swipe-wrapper.multi-active { padding-left: 32px; }
+/* 宽屏方卡：图片卡宽随让位收窄后 aspect-ratio
+   会连带高收窄、卡心上移与勾选框（按 wrapper
+   居中）错位 16；多选态改 height:100% 填满单元
+   高（与 .list-item 宽屏 height:100% 同口径），
+   封面 flex 段吸收宽度差、卡心与框心复归同位。 */
+.container .swipe-wrapper.multi-active .img-card { height: 100%; }
+.multi-check { position: absolute; left: 0; top: 50%; z-index: 5; pointer-events: none; animation: multiCheckIn var(--motion-pop) var(--motion-spring) both; }
+@keyframes multiCheckIn { from { opacity: 0; transform: translate(-8px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+/* 操作栏：与 .backup-toast 同定位/同玻璃/同动效
+   族（上滑进场 toastSlideUpBar），z 高于 toast
+   一层（多选删除后栏先退场、toast 随后入场）。 */
+.multi-bar { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 5001; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px 16px; display: flex; align-items: center; gap: 10px; animation: toastSlideUpBar var(--motion-pop) var(--motion-spring) both; }
+.multi-bar-btn { flex-shrink: 0; background: none; border: none; padding: 6px 10px; font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; border-radius: var(--radius-999); -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
+.multi-bar-btn:active { transform: scale(0.975); background: var(--fill-accent-10); }
+.multi-bar-btn.accent { color: var(--color-accent); }
+.multi-bar-btn.danger { color: var(--color-danger); }
+.multi-bar-btn:disabled { opacity: 0.4; }
+.multi-bar-count { font-size: var(--font-14); color: var(--text-secondary); white-space: nowrap; }
+.multi-bar-spacer { flex: 1; }
+/* 导出面板：与备份确认底表同形态（.backup-modal
+   浮置卡 + 透明遮罩 + sheetIn 250ms 纯淡入——底
+   表进场无位移是既定裁定，不另起上滑形态）。 */
+.multi-sheet-scrim { position: fixed; inset: 0; z-index: 6000; background: transparent; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); box-sizing: border-box; }
+.multi-sheet { width: 100%; max-width: 600px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--glass-overlay-border); border-radius: var(--radius-28); padding: 14px; box-sizing: border-box; animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+.multi-sheet-title { font-size: var(--font-15); font-weight: var(--font-weight-bold); color: var(--text-main); padding: 4px 10px 10px; }
+.multi-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 10px; cursor: pointer; border-radius: var(--radius-14); text-align: left; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.15s ease, background 0.15s ease; }
+.multi-row:active { transform: scale(0.975); background: var(--fill-accent-10); }
+.multi-row:disabled { opacity: 0.45; }
+.multi-badge { flex-shrink: 0; width: 34px; text-align: center; font-size: var(--font-11); font-weight: var(--font-weight-bold); color: var(--color-accent); }
+.multi-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.multi-row-title { font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); }
+.multi-row-detail { font-size: var(--font-11); color: var(--text-secondary); line-height: 1.4; }
 .backup-toast-text { flex: 1; min-width: 0; font-size: var(--font-14); font-weight: var(--font-weight-normal); color: var(--text-main); line-height: 1.35; }
 .backup-toast-spinner { flex-shrink: 0; width: 16px; height: 16px; border: 2px solid var(--fill-accent-20); border-top-color: var(--color-accent); border-radius: var(--radius-circle); display: inline-block; animation: toastSpin 0.7s linear infinite; }
 @keyframes toastSpin { to { transform: rotate(360deg); } }

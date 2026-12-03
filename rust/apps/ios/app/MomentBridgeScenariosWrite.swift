@@ -702,4 +702,246 @@ extension BridgeScenarios {
         ]
     }
 
+    // ── multiselect_export（write；
+    // impl_list_multiselect）──
+    // 两夹具经 home.row 动作进入多选并勾选
+    // （视图态回读：multiActive/multiCount/
+    // 行 multiSelected——交互态核对面）→
+    // ZIP（MD）导出：清单逐项对账（条目名 =
+    // ExportFormat.fileName 单点、序 = 库序）
+    // → 合并 HTML：经同链构建器回读断言逐篇
+    // section 在位/顺序/分段底色各自在位。
+    // 夹具由收尾链清理（本场不删夹具）。
+
+    static func multiselectExportSteps()
+        -> [BridgeScenarioStep] {
+        [
+            snapshotStep("multiselect_export"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create two fixtures"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let a = createFixture(
+                        ctx, kind: nil, suffix: "多选甲"),
+                      let b = createFixture(
+                        ctx, kind: nil, suffix: "多选乙")
+                else {
+                    out.ok = false
+                    out.note = "fixture create did "
+                        + "not land in the library"
+                    done(out)
+                    return
+                }
+                ctx.scratch["multiA"] = a
+                ctx.scratch["multiB"] = b
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixtures_registered",
+                        pass: ctx.fixtureGuard(a)
+                            && ctx.fixtureGuard(b),
+                        expected: "both in registry",
+                        actual: "\(a),\(b)"),
+                ]
+                out.ok = ctx.fixtureGuard(a)
+                    && ctx.fixtureGuard(b)
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "enter multiselect + toggle "
+                    + "second fixture (surface)"
+            ) { ctx, done in
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                DispatchQueue.main.async {
+                    var out = BridgeScenarioStepOutcome()
+                    let entered = surfaceInvoke(
+                        "home.row", instance: a,
+                        action: "multiSelect")
+                    _ = surfaceInvoke(
+                        "home.row", instance: b,
+                        action: "multiSelect")
+                    // 呈现注册刷新一拍后回读视图态。
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.35) {
+                        let active = surfaceState(
+                            "home.view", instance: "-",
+                            key: "multiActive")
+                        let count = surfaceState(
+                            "home.view", instance: "-",
+                            key: "multiCount")
+                        let selA = surfaceState(
+                            "home.row", instance: a,
+                            key: "multiSelected")
+                        let selB = surfaceState(
+                            "home.row", instance: b,
+                            key: "multiSelected")
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "row_entry_found",
+                                pass: entered,
+                                expected: "home.row in "
+                                    + "registry",
+                                actual: entered
+                                    ? "found" : "missing"),
+                            UITestAssertion(
+                                name: "multi_active",
+                                pass: active == "true",
+                                expected: "true",
+                                actual: active),
+                            UITestAssertion(
+                                name: "multi_count_2",
+                                pass: count == "2",
+                                expected: "2",
+                                actual: count),
+                            UITestAssertion(
+                                name: "row_a_selected",
+                                pass: selA == "true",
+                                expected: "true",
+                                actual: selA),
+                            UITestAssertion(
+                                name: "row_b_selected",
+                                pass: selB == "true",
+                                expected: "true",
+                                actual: selB),
+                        ]
+                        out.ok = entered
+                            && active == "true"
+                            && count == "2"
+                            && selA == "true"
+                            && selB == "true"
+                        done(out)
+                    }
+                }
+            },
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "export zip (md) + manifest "
+                    + "reconcile") { ctx, done in
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                DispatchQueue.main.async {
+                    var out = BridgeScenarioStepOutcome()
+                    let invoked = surfaceInvoke(
+                        "home.view", instance: "-",
+                        action: "multiExportZip")
+                    DispatchQueue.main.asyncAfter(
+                        deadline: .now() + 0.35) {
+                        // 期望清单：库序（呈现序）
+                        // × fileName 单点，与管线同
+                        // 派生——名或序任一漂移即红。
+                        let ordered = ctx.library
+                            .memos.filter {
+                                $0.id == a || $0.id == b
+                            }
+                        let expected = MultiExportCore
+                            .dedupeFileNames(
+                                ordered.map {
+                                    ExportFormat.fileName(
+                                        title: $0.title,
+                                        ext: "md")
+                                })
+                        let manifest = surfaceState(
+                            "home.view", instance: "-",
+                            key: "multiManifest")
+                        let actual = manifest.isEmpty
+                            ? [] : manifest.split(
+                                separator: ",")
+                                .map(String.init)
+                        let active = surfaceState(
+                            "home.view", instance: "-",
+                            key: "multiActive")
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "export_invoked",
+                                pass: invoked,
+                                expected: "action found",
+                                actual: invoked
+                                    ? "ok" : "missing"),
+                            UITestAssertion(
+                                name: "zip_manifest_exact",
+                                pass: actual == expected,
+                                expected: expected
+                                    .joined(
+                                        separator: ","),
+                                actual: manifest),
+                            UITestAssertion(
+                                name: "multi_exited",
+                                pass: active == "false",
+                                expected: "false",
+                                actual: active),
+                        ]
+                        out.ok = invoked
+                            && actual == expected
+                            && active == "false"
+                        done(out)
+                    }
+                }
+            },
+            BridgeScenarioStep(
+                kind: "assert",
+                label: "merged html sections carry "
+                    + "per-memo background") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                let ordered = ctx.library.memos.filter {
+                    $0.id == a || $0.id == b
+                }
+                let ctxs = ordered.map {
+                    ExportContextBuilder.build(
+                        memo: $0, library: ctx.library)
+                }
+                let html = ExportHtml.mergedDocument(
+                    ctxs: ctxs, pageBreaks: false)
+                let sectionCount = html.components(
+                    separatedBy: "<section class="
+                        + "\"moment-export-section\"")
+                    .count - 1
+                // 逐篇分段对账：按 section 切片，
+                // 每片须含本篇标题与本篇底色。
+                let slices = html.components(
+                    separatedBy: "<section class="
+                        + "\"moment-export-section\"")
+                    .dropFirst()
+                var perSection = slices.count == 2
+                if perSection {
+                    for (slice, c) in zip(
+                        Array(slices), ctxs) {
+                        if !slice.contains(
+                                "background-color:"
+                                + c.pageBgCSS)
+                            || !slice.contains(
+                                c.displayTitle) {
+                            perSection = false
+                        }
+                    }
+                }
+                out.assertions = [
+                    UITestAssertion(
+                        name: "two_sections",
+                        pass: sectionCount == 2,
+                        expected: "2",
+                        actual: "\(sectionCount)"),
+                    UITestAssertion(
+                        name: "section_bg_and_title",
+                        pass: perSection,
+                        expected: "each section has "
+                            + "own bg + title",
+                        actual: perSection
+                            ? "ok" : "mismatch"),
+                ]
+                out.ok = sectionCount == 2 && perSection
+                done(out)
+            },
+        ]
+    }
+
 }

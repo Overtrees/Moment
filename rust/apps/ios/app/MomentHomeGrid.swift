@@ -295,43 +295,27 @@ extension ListView {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
+            // 卡面手势收口 MultiGridCardTail
+            // （impl_list_multiselect 迁入 + 多选
+            // 增量）：点按（展开/打开）/长按进多选/
+            // contextMenu（打开/置顶/删除，置顶与
+            // 删除先辞焦 AUD-A-07 经闭包注入；菜单
+            // 仅非多选态挂载，仲裁见修饰器头注）。
+            .modifier(MultiGridCardTail(
+                memo: memo, store: multiSelect,
+                expand: expand,
+                onOpen: { openMemo(memo) },
+                onPin: {
             // P-06：备忘卡收为单一按钮元素。
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if let expand {
-                    expand()
-                } else {
-                    openMemo(memo)
-                }
-            }
-            .contextMenu {
-                Button {
-                    openMemo(memo)
-                } label: {
-                    Label(Lang.t("list.open"),
-                          systemImage: Icons.pencil)
-                }
-                Button {
                     resignSearch()
                     library.togglePin(memo)
-                } label: {
-                    Label(memo.pinned
-                          ? Lang.t("action.unpin")
-                          : Lang.t("action.pin"),
-                          systemImage: memo.pinned
-                            ? Icons.pinSlash : Icons.pin)
-                }
-                Button(role: .destructive) {
-                    // 网格菜单同辞焦（AUD-A-07）。
+                },
+                onDelete: {
                     resignSearch()
                     library.softRemove(memo)
-                } label: {
-                    Label(Lang.t("action.delete"),
-                          systemImage: Icons.trash)
-                }
-            }
+                }))
         }
         // 行帧通道（U5）：只报帧；home.row 注
         // 册已收口 syncRowRegistry 对账单点
@@ -721,65 +705,22 @@ extension ListView {
                 .glassCard()
             }
         }
+        // 行尾段收口 MultiListRowTail（impl_list_
+        // multiselect 迁入 + 多选增量）：点按（折
+        // 叠态整卡 = 展开，H2——展开提示/打开编辑
+        // 器经 expandHint/onOpen 注入，语义逐项不
+        // 变）/长按进多选/左滑删除置顶（动作先辞
+        // 焦 AUD-A-07，经 onResignSearch 注入）/
+        // 行帧通道（U5）全在修饰器内，单点维护。
+        .modifier(MultiListRowTail(
+            memo: memo, store: multiSelect,
+            library: library, expandHint: expandHint,
+            onOpen: { openMemo(memo) },
+            onResignSearch: { resignSearch() },
+            frameStore: rowFrameStore))
         // P-06：备忘卡收为单一按钮元素。
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            // 折叠态整卡点按 = 展开（H2，Web
-            // render_sub 折叠分支：首卡 on_open 被
-            // 替换为展开动作）；展开态/普通卡才打开
-            // 编辑器。与网格 squareCard 同语义；meta
-            // 行药丸是另一条展开路径，两边并存。
-            if let hint = expandHint {
-                hint.1()
-            } else {
-                openMemo(memo)
-            }
-        }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 3, leading: 16,
-                                  bottom: 3, trailing: 16))
-        .swipeActions(edge: .trailing,
-                      allowsFullSwipe: false) {
-            Button(role: .destructive) {
-                // 列表动作先辞焦（AUD-A-07：搜索
-                // 激活态下左滑删除/置顶后焦点与键
-                // 盘残留，与点按打开的辞焦口径齐）。
-                resignSearch()
-                library.softRemove(memo)
-            } label: {
-                Label(Lang.t("action.delete"),
-                      systemImage: Icons.trash)
-            }
-            .tint(T.danger)
-            Button {
-                resignSearch()
-                library.togglePin(memo)
-            } label: {
-                Label(memo.pinned
-                      ? Lang.t("action.unpin")
-                      : Lang.t("action.pin"),
-                      systemImage: memo.pinned
-                        ? Icons.pinSlash : Icons.pin)
-            }
-            .tint(.orange)
-        }
-        // 行帧通道（U5）：window 坐标帧回报（纯存
-        // 储盒、不触发重演算），供 home.row 面与
-        // P4 探针量测。
-        .background(GeometryReader { geo in
-            Color.clear
-                .onAppear {
-                    rowFrameStore.frames[memo.id] =
-                        geo.frame(in: .global)
-                }
-                .onChange(of: geo.frame(
-                    in: .global)) { f in
-                    rowFrameStore.frames[memo.id] = f
-                }
-        })
         // home.row 注册已收口 syncRowRegistry
         // 对账单点（fix_home_row_registry）：
         // 条目由对账按呈现行集构造（makeRow-

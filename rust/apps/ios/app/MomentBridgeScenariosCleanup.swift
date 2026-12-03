@@ -231,6 +231,10 @@ enum BridgeScenarios {
             return languageRoundtripSteps()
         case "delete_restore_roundtrip":
             return deleteRestoreSteps()
+        case "multiselect_export":
+            return multiselectExportSteps()
+        case "multiselect_delete":
+            return multiselectDeleteSteps()
         case "delete_burst_roundtrip":
             return deleteBurstSteps()
         case "attachment_gc_roundtrip":
@@ -371,6 +375,32 @@ enum BridgeScenarios {
         fixtureItem(ctx, memoId).flatMap {
             BridgeDocHash.of($0)
         } ?? ""
+    }
+
+    /// 场景驱动 UI 面的单点（impl_list_multi-
+    /// select 首用）：经 UITestRegistry 取在册条
+    /// 目调用具名动作——与桥 uitest 工具同一注册
+    /// 面，场景不直调视图本体；条目不在册（目标
+    /// 行未呈现）回 false，步据此如实失败。
+    static func surfaceInvoke(
+        _ id: String, instance: String,
+        action: String) -> Bool {
+        guard let entry = UITestRegistry.shared
+                .entry(id: id, instance: instance),
+              let fn = entry.actions[action]
+        else { return false }
+        fn(nil)
+        return true
+    }
+
+    /// UI 面状态回读（同注册面）：键缺失/条目不
+    /// 在册回空串，断言据此判负。
+    static func surfaceState(
+        _ id: String, instance: String,
+        key: String) -> String {
+        UITestRegistry.shared
+            .entry(id: id, instance: instance)?
+            .state[key]?() ?? ""
     }
 
     /// 块序证据（只 id/type 序列，方案 §5.3）：

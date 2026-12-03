@@ -569,6 +569,15 @@ extension ListView {
                 } ?? ""
             },
             "title": { liveMemo(id)?.title ?? "" },
+            // 多选态回读（impl_list_multiselect
+            // 交互态核对面）：本行勾选与模式在位。
+            "multiSelected": {
+                multiSelect.selection.contains(id)
+                    ? "true" : "false"
+            },
+            "multiActive": {
+                multiSelect.active ? "true" : "false"
+            },
             "coverFileId": {
                 liveMemo(id).map {
                     // 落盘态口径（fix_persist_
@@ -610,6 +619,18 @@ extension ListView {
                     guard let m = liveMemo(id)
                     else { return }
                     openMemo(m)
+                },
+                // 多选进入/切换（impl_list_multi-
+                // select 场景驱动面）：未在多选态 =
+                // 长按进入的等价动作；在多选态 =
+                // 点按切换勾选。与行手势同出
+                // MultiSelectStore 单点。
+                "multiSelect": { _ in
+                    if multiSelect.active {
+                        toggleMultiSelect(id: id)
+                    } else {
+                        enterMultiSelect(id: id)
+                    }
                 },
             ],
             state: state)
@@ -738,7 +759,11 @@ extension ListView {
             Image(systemName: Icons.trash)
                 .font(FontFactory.font(size: f19, weight: .regular))
                 .foregroundStyle(T.textMain)
-            Text(Lang.t("list.deleted_toast"))
+            Text(library.undoToastGroup.count > 1
+                 ? Lang.tf("list.deleted_toast_n",
+                     ["n": String(
+                        library.undoToastGroup.count)])
+                 : Lang.t("list.deleted_toast"))
                 .font(FontFactory.font(size: groupFontSize, weight: .regular))
                 .foregroundStyle(T.textMain)
                 .frame(maxWidth: .infinity,
@@ -748,7 +773,13 @@ extension ListView {
                 // 回收页恢复同一核心操作（feat_
                 // recycle_bin）；toast 已退场时此钮
                 // 不可达，无「过期触发迁移」一说。
-                if let id = library.undoToastId {
+                // 批量软删（多选删除）时撤销组非空：
+                // 整组恢复走 restoreUndoToastGroup
+                // 同一核心逐篇恢复（impl_list_
+                // multiselect）。
+                if library.undoToastGroup.count > 1 {
+                    library.restoreUndoToastGroup()
+                } else if let id = library.undoToastId {
                     library.restorePendingDeletion(id: id)
                 }
             }

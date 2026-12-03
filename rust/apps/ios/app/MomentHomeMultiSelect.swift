@@ -1,0 +1,752 @@
+// ── 首页列表多选模式（impl_list_multiselect，
+// 用户 2026-12-03 定案 + 同日改判 + 交互细节追
+// 加）：长按一篇进多选（该篇即勾选）→ 勾选后底
+// 部操作栏（导出/删除）→ 导出选格式（MD/HTML/
+// PDF），多篇再选打包（ZIP 每篇一文件 / 合并为
+// 一份逐篇分段）；删除走批量软删单点 + 整组撤
+// 销。导出生成全走现行导出链（ExportContext-
+// Builder 双入口同体、ExportMarkdown/ExportHtml/
+// PdfMaker 同出口），不另写生成路径；删除全走
+// stagePendingDeletion 登记核心，不新开删除路
+// 径。交互口径：长按按下态（0.98 缩放 + 按压底
+// 色，0.22 弹簧——与编辑页按压同族、与拖拽拾起
+// 的玻璃框+0.97 呈现有意区分）、勾选圈出现/填充
+// 动画、操作栏 0.28/0.86 弹簧上滑淡入（与撤销
+// toast/底表同族）、计数 numericText 过渡；全部
+// 态值走 T 令牌与现行 ButtonStyle，不写裸值。
+import Foundation
+import SwiftUI
+
+/// 多选会话状态承载（与回收页 RecycleUIState 同
+/// 形：模式与勾选集住独立 ObservableObject，行视
+/// 图与操作栏同读一份）。呈现态（栏在屏/面板阶
+/// 段/分享项）与会话态（勾选集）分开——栏退场不
+/// 动勾选集，动作完成由 ListView 单点收尾退出。
+final class MultiSelectStore: ObservableObject {
+    @Published var active = false
+    @Published var selection: Set<String> = []
+    /// 长按按下中的行 id（按下态呈现的驱动源；
+    /// 识别/取消即清）。
+    @Published var pressingId: String?
+    /// 导出面板阶段：none/format/package（多篇选
+    /// 完格式后再进 package，单篇直出不进）。
+    @Published var sheetStage: MultiSheetStage = .none
+    /// 待分享文件（生成落盘后置位，ShareSheet 绑
+    /// 此呈现；桥场景经 manifest 读生成清单）。
+    @Published var shareItem: MultiShareItem?
+    /// 最近一次多选导出的清单（名:字节,逗号序=
+    /// 勾选呈现序）——桥场景与 Diag 的对账面。
+    @Published var lastManifest = ""
+    /// 已选格式（面板两段间传递）。
+    var format = "md"
+    /// PDF 生成器持有（PdfMaker 自持离屏 WebView，
+    /// 完成前须强引，与 EditorModel.pdfMaker 同式）。
+    var pdfMaker: PdfMaker?
+}
+
+enum MultiSheetStage {
+    case none, format, package
+}
+
+/// 多选导出的打包方式（用户改判：多篇两选；单篇
+/// 恒 single 直出、无打包选择）。
+enum MultiPackage {
+    case single, zip, merge
+}
+
+struct MultiShareItem: Identifiable {
+    let url: URL
+    var id: String { url.path }
+}
+
+extension ListView {
+
+    // MARK: - 状态操作（进/出/切换，决策点逐点记行）
+
+    /// 进多选单点（列表行长按与网格卡长按同出此
+    /// 点，桥 home.row 动作 multiSelect 亦经此）：
+    /// 该篇即勾选；已在多选态时长按不重入（点按
+    /// 切换承担勾选变更，长按无第二语义）。
+    func enterMultiSelect(id: String) {
+        multiSelect.enterFromRow(id: id)
+    }
+
+    /// 勾选切换（多选态点按行）：即时态变更——勾
+    /// 选圈填充与计数过渡由呈现侧动画承担。
+    func toggleMultiSelect(id: String) {
+        multiSelect.toggleFromRow(id: id)
+    }
+
+    /// 退出多选单点（取消钮/动作完成/桥动作同出此
+    /// 点）：清勾选集与全部呈现态。
+    func exitMultiSelect() {
+        guard multiSelect.active
+                || !multiSelect.selection.isEmpty
+        else { return }
+        multiSelect.active = false
+        multiSelect.selection = []
+        multiSelect.pressingId = nil
+        multiSelect.sheetStage = .none
+        DiagLog.shared.log(.info, "APP multi exit")
+    }
+
+    /// 当前勾选的实存篇（呈现序 = 库序，列表呈现
+    /// 与库同序派生；已删/已恢复篇自动不在内——
+    /// 计数与动作的目标集恒以本派生为准，不读
+    /// selection 原始集）。
+    var multiSelectedMemos: [MemoItem] {
+        library.memos.filter {
+            multiSelect.selection.contains($0.id)
+        }
+    }
+
+    // MARK: - 删除（批量软删单点）
+
+    /// 多选删除：目标集先取实存派生 → 退出多选
+    /// （栏先退场）→ softRemoveBatch 逐篇走登记
+    /// 核心 + 一次撤销 toast（整组可撤销）。
+    func multiDelete() {
+        let items = multiSelectedMemos
+        guard !items.isEmpty else { return }
+        exitMultiSelect()
+        library.softRemoveBatch(items)
+    }
+
+    // MARK: - 导出（格式 → 打包 → 生成 → 分享）
+
+    /// 导出面板呈现绑定（两段共用一个 sheet）。
+    var multiExportSheetPresented: Binding<Bool> {
+        Binding(
+            get: { multiSelect.sheetStage != .none },
+            set: { presented in
+                if !presented {
+                    multiSelect.sheetStage = .none
+                }
+            })
+    }
+
+    /// 选格式：单篇直出（无打包段）；多篇进打包段。
+    func chooseMultiFormat(_ format: String) {
+        multiSelect.format = format
+        if multiSelectedMemos.count > 1 {
+            multiSelect.sheetStage = .package
+            DiagLog.shared.log(.info,
+                "APP multi export format=\(format) "
+                + "→ package stage")
+        } else {
+            multiSelect.sheetStage = .none
+            runMultiExport(package: .single)
+        }
+    }
+
+    /// 选打包（打包段两钮）。
+    func chooseMultiPackage(_ package: MultiPackage) {
+        multiSelect.sheetStage = .none
+        runMultiExport(package: package)
+    }
+
+    /// 生成管线（桥 home.view 动作 multiExport 与
+    /// 面板同出此点——检测面与用户面同链）：上下
+    /// 文经 ExportContextBuilder.build(memo:) 逐篇
+    /// 构建（不构造 EditorModel），产物形态按
+    /// format × package 分派到现行出口；完成后置
+    /// shareItem 呈现分享 + 记 manifest + 退出多选。
+    func runMultiExport(package: MultiPackage) {
+        let memos = multiSelectedMemos
+        guard !memos.isEmpty else { return }
+        let format = multiSelect.format
+        let ctxs = memos.map {
+            ExportContextBuilder.build(
+                memo: $0, library: library)
+        }
+        exitMultiSelect()
+        DiagLog.shared.log(.info,
+            "APP multi export start format=\(format) "
+            + "package=\(package) n=\(ctxs.count)")
+        switch (package, format) {
+        case (.single, "md"), (.single, "html"):
+            let ctx = ctxs[0]
+            let text = format == "md"
+                ? ExportMarkdown.document(ctx: ctx)
+                : ExportHtml.document(ctx: ctx)
+            finishMultiExport(
+                data: Data(text.utf8),
+                name: ExportFormat.fileName(
+                    title: ctx.title, ext: format),
+                format: format, package: package,
+                entries: [ExportFormat.fileName(
+                    title: ctx.title, ext: format)])
+        case (.single, "pdf"):
+            makeMultiPDF(
+                html: ExportHtml.document(ctx: ctxs[0]),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "pdf"),
+                package: package)
+        case (.zip, "md"), (.zip, "html"):
+            let names = MultiExportCore.dedupeFileNames(
+                ctxs.map {
+                    ExportFormat.fileName(
+                        title: $0.title, ext: format)
+                })
+            let entries: [(name: String, data: Data)] =
+                ctxs.indices.map { i in
+                    (name: names[i],
+                     data: Data((format == "md"
+                        ? ExportMarkdown.document(
+                            ctx: ctxs[i])
+                        : ExportHtml.document(
+                            ctx: ctxs[i])).utf8))
+                }
+            finishMultiExport(
+                data: MultiExportCore.zipData(
+                    entries: entries),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "zip"),
+                format: format, package: package,
+                entries: names)
+        case (.zip, "pdf"):
+            let names = MultiExportCore.dedupeFileNames(
+                ctxs.map {
+                    ExportFormat.fileName(
+                        title: $0.title, ext: "pdf")
+                })
+            makeMultiPDFsZip(ctxs: ctxs, names: names)
+        case (.merge, "md"):
+            let merged = MultiExportCore.mergedMarkdown(
+                documents: ctxs.map {
+                    ExportMarkdown.document(ctx: $0)
+                })
+            finishMultiExport(
+                data: Data(merged.utf8),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "md"),
+                format: format, package: package,
+                entries: ctxs.map { $0.displayTitle })
+        case (.merge, "html"):
+            let merged = ExportHtml.mergedDocument(
+                ctxs: ctxs, pageBreaks: false)
+            finishMultiExport(
+                data: Data(merged.utf8),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "html"),
+                format: format, package: package,
+                entries: ctxs.map { $0.displayTitle })
+        case (.merge, "pdf"):
+            makeMultiPDF(
+                html: ExportHtml.mergedDocument(
+                    ctxs: ctxs, pageBreaks: true),
+                name: ExportFormat.fileName(
+                    title: ctxs[0].title, ext: "pdf"),
+                package: package)
+        default:
+            DiagLog.shared.log(.error,
+                "多选导出未知组合 format=\(format) "
+                + "package=\(package)")
+        }
+    }
+
+    /// 单 PDF 生成（单篇与合并 PDF 同出此点，出口
+    /// = PdfMaker 现行链）。
+    private func makeMultiPDF(html: String, name: String,
+                              package: MultiPackage) {
+        let maker = PdfMaker()
+        multiSelect.pdfMaker = maker
+        maker.make(html: html, fileName: name) {
+            [self] url in
+            multiSelect.pdfMaker = nil
+            guard let url,
+                  let data = try? Data(
+                    contentsOf: url) else {
+                DiagLog.shared.log(.error,
+                    "多选导出 pdf 失败 name=\(name)")
+                ErrBadge.shared.addError(
+                    Lang.t("errbadge.pdf_failed"))
+                return
+            }
+            finishMultiExport(
+                data: data, name: name, format: "pdf",
+                package: package, entries: [name])
+        }
+    }
+
+    /// ZIP-of-PDF：逐篇顺序生成（PdfMaker 单实例
+    /// 串行，篇序 = 勾选呈现序）→ 全成后打包。
+    private func makeMultiPDFsZip(
+        ctxs: [ExportContext], names: [String]) {
+        var collected: [(name: String, data: Data)] = []
+        func step(_ index: Int) {
+            if index >= ctxs.count {
+                finishMultiExport(
+                    data: MultiExportCore.zipData(
+                        entries: collected),
+                    name: ExportFormat.fileName(
+                        title: ctxs[0].title, ext: "zip"),
+                    format: "pdf", package: .zip,
+                    entries: names)
+                return
+            }
+            let maker = PdfMaker()
+            multiSelect.pdfMaker = maker
+            maker.make(
+                html: ExportHtml.document(ctx: ctxs[index]),
+                fileName: names[index]) { [self] url in
+                multiSelect.pdfMaker = nil
+                guard let url,
+                      let data = try? Data(
+                        contentsOf: url) else {
+                    DiagLog.shared.log(.error,
+                        "多选导出 pdf 逐篇失败 "
+                        + "name=\(names[index])（整包中止）")
+                    ErrBadge.shared.addError(
+                        Lang.t("errbadge.pdf_failed"))
+                    return
+                }
+                collected.append(
+                    (name: names[index], data: data))
+                step(index + 1)
+            }
+        }
+        step(0)
+    }
+
+    /// 生成收尾单点：落盘临时文件 → manifest 记账
+    /// （条目名:字节，桥对账面）→ 分享呈现。
+    private func finishMultiExport(
+        data: Data, name: String, format: String,
+        package: MultiPackage, entries: [String]) {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(name)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            DiagLog.shared.log(.error,
+                "多选导出落盘失败 name=\(name): \(error)")
+            return
+        }
+        multiSelect.lastManifest = entries
+            .joined(separator: ",")
+        DiagLog.shared.log(.info,
+            "多选导出 ok format=\(format) "
+            + "package=\(package) file=\(name) "
+            + "bytes=\(data.count) "
+            + "entries=\(entries.joined(separator: ","))")
+        multiSelect.shareItem = MultiShareItem(url: url)
+    }
+
+    // MARK: - 操作栏与导出面板（呈现）
+
+    /// 底部操作栏（多选态呈现）：取消 / 计数 / 导
+    /// 出 / 删除。进出走 transition 上滑+淡入（本
+    /// 体声明）、0.28/0.86 弹簧由 body 侧作用域提
+    /// 供（与撤销 toast 同值同式）；两动作钮走
+    /// CardPressStyle 按压态；计数以 numericText
+    /// 过渡同步滚动。删除不二次确认——软删 + 撤
+    /// 销窗即现行确认/撤销反馈链（定案）。
+    var multiSelectBar: some View {
+        HStack(spacing: 14) {
+            Button(Lang.t("action.cancel")) {
+                exitMultiSelect()
+            }
+            .font(FontFactory.font(
+                size: groupFontSize, weight: .regular))
+            .foregroundStyle(T.textMain)
+            .buttonStyle(CardPressStyle())
+            Text(Lang.tf("list.multi_selected_n",
+                ["n": String(multiSelectedMemos.count)]))
+                .font(FontFactory.font(
+                    size: groupFontSize, weight: .regular))
+                .foregroundStyle(T.textSecondary)
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.28,
+                                   dampingFraction: 0.86),
+                           value: multiSelectedMemos.count)
+            Spacer(minLength: 4)
+            Button {
+                multiSelect.sheetStage = .format
+            } label: {
+                Label(Lang.t("action.export"),
+                      systemImage: Icons.squareAndArrowUp)
+            }
+            .font(FontFactory.font(
+                size: groupFontSize, weight: .bold))
+            .foregroundStyle(T.accent)
+            .buttonStyle(CardPressStyle())
+            .disabled(multiSelectedMemos.isEmpty)
+            Button(role: .destructive) {
+                multiDelete()
+            } label: {
+                Label(Lang.t("action.delete"),
+                      systemImage: Icons.trash)
+            }
+            .font(FontFactory.font(
+                size: groupFontSize, weight: .bold))
+            .foregroundStyle(T.danger)
+            .buttonStyle(CardPressStyle())
+            .disabled(multiSelectedMemos.isEmpty)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .overlayCard(radius: Radius.panel)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
+        // 进场与撤销 toast 同口径：上滑 + 淡入；
+        // 退场反向（transition 双向同声明）。
+        .transition(.move(edge: .bottom)
+            .combined(with: .opacity))
+    }
+
+    /// 导出面板（两段：格式 → 多篇打包）：行式选
+    /// 择，与编辑页导出选择同文案同明细键；打包段
+    /// 仅多篇到达。行按压态走 CardPressStyle。
+    var multiExportSheet: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(multiSelect.sheetStage == .format
+                 ? Lang.t("export.title")
+                 : Lang.t("list.multi_package"))
+                .font(FontFactory.font(
+                    size: groupFontSize + 2, weight: .bold))
+                .foregroundStyle(T.textMain)
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                .padding(.bottom, 8)
+            if multiSelect.sheetStage == .format {
+                multiExportRow(
+                    badge: "MD",
+                    title: Lang.t("export.md"),
+                    detail: Lang.t("export.md_detail")) {
+                    chooseMultiFormat("md")
+                }
+                multiExportRow(
+                    badge: "<>",
+                    title: Lang.t("export.html"),
+                    detail: Lang.t("export.html_detail")) {
+                    chooseMultiFormat("html")
+                }
+                multiExportRow(
+                    badge: "PDF",
+                    title: Lang.t("export.pdf"),
+                    detail: Lang.t("export.pdf_file_note")) {
+                    chooseMultiFormat("pdf")
+                }
+            } else {
+                multiExportRow(
+                    badge: "ZIP",
+                    title: Lang.t("list.multi_zip"),
+                    detail: Lang.t("list.multi_zip_detail")) {
+                    chooseMultiPackage(.zip)
+                }
+                multiExportRow(
+                    badge: "≡",
+                    title: Lang.t("list.multi_merge"),
+                    detail: Lang.t("list.multi_merge_detail")) {
+                    chooseMultiPackage(.merge)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity,
+               alignment: .leading)
+        .background(T.bg)
+        .presentationDetents([.height(300)])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func multiExportRow(
+        badge: String, title: String, detail: String,
+        action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                // 徽章与编辑页导出选择同形（export-
+                // Choice：accent 字、无底、粗体）。
+                Text(badge)
+                    .font(FontFactory.font(
+                        size: groupFontSize - 3,
+                        weight: .bold))
+                    .foregroundStyle(T.accent)
+                    .frame(width: 34, height: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(FontFactory.font(
+                            size: groupFontSize,
+                            weight: .bold))
+                        .foregroundStyle(T.textMain)
+                    Text(detail)
+                        .font(FontFactory.font(
+                            size: groupFontSize - 2,
+                            weight: .regular))
+                        .foregroundStyle(T.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CardPressStyle())
+    }
+}
+
+// MARK: - 行呈现修饰（勾选框 / 按下态 / 选中态）
+
+/// 勾选框（列表行与网格卡共用呈现，
+/// impl_multiselect_check_left_20261203 改位）：
+/// 形态复用回收页勾选框单点口径（recycleRow：
+/// 20 号 circle/checkmark.circle.fill 图标、无
+/// 底盘、未选次级色/已选 accent——图标单源同
+/// 出 Icons）；位置在卡片本体左侧外（调用侧
+/// padding 让位带内、垂直居中），进场走左滑入
+/// + 淡入（与卡片让位同弹簧）。旧右上 22 号带
+/// padding 圈已退役。填充切换由调用侧
+/// .animation 作用于 selection 值驱动。
+struct MultiCheckCircle: View {
+    let selected: Bool
+    var body: some View {
+        Image(systemName: selected
+              ? Icons.checkmarkCircleFill
+              : Icons.circle)
+            .font(FontFactory.font(size: 20,
+                                   weight: .regular))
+            .foregroundStyle(selected
+                             ? T.accent : T.textSecondary)
+            .transition(.move(edge: .leading)
+                .combined(with: .opacity))
+    }
+}
+
+/// 列表行尾段修饰（自 memoRow 尾段迁入并加多选
+/// 增量，存量行为逐项不变）：点按（普通态=展开
+/// 提示/打开；多选态=切换勾选）、长按进多选
+/// （按下态驱动 pressingId）、左滑删除/置顶、行
+/// 帧通道；多选增量 = 左让位勾选框 + 按下缩放
+/// + 选中底色。左滑在多选态保留（动作与栏内删
+/// 除同出 softRemove 单点，语义不冲突）。
+struct MultiListRowTail: ViewModifier {
+    let memo: MemoItem
+    @ObservedObject var store: MultiSelectStore
+    let library: Library
+    let expandHint: (Int, () -> Void)?
+    let onOpen: () -> Void
+    let onResignSearch: () -> Void
+    let frameStore: ListView.RowFrameStore
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if store.active {
+                    store.toggleFromRow(id: memo.id)
+                } else if let hint = expandHint {
+                    hint.1()
+                } else {
+                    onOpen()
+                }
+            }
+            .onLongPressGesture(
+                minimumDuration: 0.45,
+                maximumDistance: 12) {
+                if !store.active {
+                    store.enterFromRow(id: memo.id)
+                }
+            } onPressingChanged: { pressing in
+                if !store.active {
+                    store.pressingId = pressing
+                        ? memo.id : nil
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(
+                top: 3, leading: 16,
+                bottom: 3, trailing: 16))
+            .swipeActions(edge: .trailing,
+                          allowsFullSwipe: false) {
+                Button(role: .destructive) {
+                    onResignSearch()
+                    library.softRemove(memo)
+                } label: {
+                    Label(Lang.t("action.delete"),
+                          systemImage: Icons.trash)
+                }
+                .tint(T.danger)
+                Button {
+                    onResignSearch()
+                    library.togglePin(memo)
+                } label: {
+                    Label(memo.pinned
+                          ? Lang.t("action.unpin")
+                          : Lang.t("action.pin"),
+                          systemImage: memo.pinned
+                            ? Icons.pinSlash : Icons.pin)
+                }
+                .tint(.orange)
+            }
+            .background(GeometryReader { geo in
+                Color.clear
+                    .onAppear {
+                        frameStore.frames[memo.id] =
+                            geo.frame(in: .global)
+                    }
+                    .onChange(of: geo.frame(
+                        in: .global)) { f in
+                        frameStore.frames[memo.id] = f
+                    }
+            })
+            .background(
+                store.selection.contains(memo.id)
+                    ? T.accent.opacity(0.08)
+                    : Color.clear)
+            // 勾选框改位让位（impl_multiselect_
+            // check_left）：多选态卡片本体左内缩
+            // 32（框 20 + 间隙 12，回收页行内口径
+            // 同值）、右缘不动；勾选框落在让位带
+            // 内（行左缘起、垂直居中）；让位与勾
+            // 选框进场同弹簧（value: store.active）。
+            // 帧通道 background 在让位 padding 之
+            // 前取帧——记的是卡本体帧（未让位口
+            // 径），多选态下与视觉帧差一个让位量，
+            // 消费方（行帧探针）不依赖多选态帧。
+            .padding(.leading, store.active ? 32 : 0)
+            .overlay(alignment: .leading) {
+                if store.active {
+                    MultiCheckCircle(
+                        selected: store.selection
+                            .contains(memo.id))
+                }
+            }
+            .scaleEffect(
+                store.pressingId == memo.id ? 0.98 : 1)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.pressingId)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.selection)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.active)
+    }
+}
+
+/// 网格卡手势修饰（自 squareCard 迁入并加多选
+/// 增量）：点按同列表语义；长按进多选——与
+/// contextMenu 的共存裁定：菜单仅在非多选态挂
+/// 载，长按识别（0.45s）先于系统菜单呈现把模
+/// 式切走、菜单随之卸下，不与进入手势抢呈现；
+/// 多选态下菜单整体不在（勾选/栏承担全部动
+/// 作）。原菜单三项（打开/置顶/删除）在非多选
+/// 态逐项保留、行为不变。
+struct MultiGridCardTail: ViewModifier {
+    let memo: MemoItem
+    @ObservedObject var store: MultiSelectStore
+    let expand: (() -> Void)?
+    let onOpen: () -> Void
+    let onPin: () -> Void
+    let onDelete: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if store.active {
+                    store.toggleFromRow(id: memo.id)
+                } else if let expand {
+                    expand()
+                } else {
+                    onOpen()
+                }
+            }
+            .onLongPressGesture(
+                minimumDuration: 0.45,
+                maximumDistance: 12) {
+                if !store.active {
+                    store.enterFromRow(id: memo.id)
+                }
+            } onPressingChanged: { pressing in
+                if !store.active {
+                    store.pressingId = pressing
+                        ? memo.id : nil
+                }
+            }
+            .background(
+                store.selection.contains(memo.id)
+                    ? T.accent.opacity(0.08)
+                    : Color.clear)
+            // 勾选框改位让位（同 MultiListRowTail
+            // 口径）：卡本体左内缩 32、右缘不动，
+            // 勾选框居让位带内垂直居中；同弹簧。
+            .padding(.leading, store.active ? 32 : 0)
+            .overlay(alignment: .leading) {
+                if store.active {
+                    MultiCheckCircle(
+                        selected: store.selection
+                            .contains(memo.id))
+                }
+            }
+            .scaleEffect(
+                store.pressingId == memo.id ? 0.98 : 1)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.pressingId)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.selection)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.active)
+            .contextMenu {
+                if !store.active {
+                    Button {
+                        onOpen()
+                    } label: {
+                        Label(Lang.t("list.open"),
+                              systemImage: Icons.pencil)
+                    }
+                    Button {
+                        onPin()
+                    } label: {
+                        Label(memo.pinned
+                              ? Lang.t("action.unpin")
+                              : Lang.t("action.pin"),
+                              systemImage: memo.pinned
+                                ? Icons.pinSlash
+                                : Icons.pin)
+                    }
+                    Button(role: .destructive) {
+                        onDelete()
+                    } label: {
+                        Label(Lang.t("action.delete"),
+                              systemImage: Icons.trash)
+                    }
+                }
+            }
+    }
+}
+
+extension MultiSelectStore {
+    /// 长按识别点的进入动作（行修饰器共用）：与
+    /// ListView.enterMultiSelect 同语义——修饰器
+    /// 不持 ListView 本体，进出/切换的呈现无关部
+    /// 分收在本点，ListView 侧入口转调本点（桥动
+    /// 作亦经 ListView 入口）。
+    func enterFromRow(id: String) {
+        guard !active else { return }
+        active = true
+        selection = [id]
+        pressingId = nil
+        DiagLog.shared.log(.info,
+            "APP multi enter id=\(id)")
+    }
+
+    /// 勾选切换单点（行点按与桥 home.row 动作同
+    /// 出此点）。
+    func toggleFromRow(id: String) {
+        if selection.contains(id) {
+            selection.remove(id)
+        } else {
+            selection.insert(id)
+        }
+        DiagLog.shared.log(.info,
+            "APP multi toggle id=\(id) "
+            + "n=\(selection.count)")
+    }
+}

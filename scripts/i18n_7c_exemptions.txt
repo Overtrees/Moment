@@ -64,6 +64,8 @@ zh-TW:group.yesterday
 zh-TW:hint.dismiss
 zh-TW:lang.active
 zh-TW:list.collapse
+zh-TW:list.multi_package
+zh-TW:list.multi_zip
 zh-TW:liveops.done
 zh-TW:media.attachment
 zh-TW:menu.paragraph
