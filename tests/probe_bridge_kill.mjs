@@ -1,0 +1,141 @@
+// 专用探针：存储桥杀 Worker 夹具（fix_b3_rpc_reliability，
+// B-3 根治验收）。旧形态下 Worker 被浏览器回收/终止后，
+// 在途 RPC 永久挂起、无错误事件、bridge() 只判存在不判
+// 存活——保存可静默卡死整会话。本探针在 dual（SQLite
+// 双写）形态下实证新机制四步：
+//   K1 正常路径：首启走 SQLite 桥（Diag load source=
+//      sqlite）、真实键入触发 save_sync 成功行（行为
+//      零变化基线）；
+//   K2 杀桥：经 Playwright workers() 找到 storage-
+//      worker 并在 Worker 内 self.close()（模拟浏览器
+//      回收——主线程收不到任何错误事件，正是旧形态的
+//      盲区）；
+//   K3 有界失败：再次键入触发的 save_sync 必须在写面
+//      超时（60s）内以 Diag「rpc timeout cmd=save_sync」
+//      +「bridge teardown: rpc timeout」两行落地，不许
+//      无限挂起；
+//   K4 新桥恢复：再键入 → rpc 经存活检查重建桥、
+//      re-init 门补跑 init（Diag「bridge re-init before
+//      save_sync」），随后 save_sync 成功行出现在拆除
+//      行之后——后续请求走新桥成功。
+// 全程不得有 wasm trap（pageerror 含 unreachable /
+// moment_panic_v1 非空即红）。
+// 用法：node probe_bridge_kill.mjs [baseURL|distDir]
+//   baseURL（http 开头）= run_all 门禁口径；distDir 或
+//   省略时自带 COOP/COEP 静态服务（默认仓内 dist）。
+// 注意：K3 含 60s 写面超时等待，本探针总时长约 2 分钟。
+import { chromium } from 'playwright-core';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const arg = process.argv[2] || '';
+let BASE = arg.startsWith('http') ? arg : null;
+let server = null;
+if (!BASE) {
+  const distDir = arg ? path.resolve(arg) : path.join(root, '..', 'rust', 'apps', 'web', 'dist');
+  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  server = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/') p = '/index.html';
+    const file = path.join(distDir, p);
+    fs.readFile(file, (err, data) => {
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+      res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      if (err) { res.statusCode = 404; res.end('nf'); return; }
+      res.setHeader('Content-Type', MIME[path.extname(file)] || 'application/octet-stream');
+      res.end(data);
+    });
+  });
+  await new Promise((r) => server.listen(8179, '127.0.0.1', r));
+  BASE = 'http://127.0.0.1:8179/';
+}
+const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const L = (...a) => console.log(...a);
+let fails = 0;
+const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const readDiag = (page) => page.evaluate(() => {
+  try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch (e) { return []; }
+});
+async function waitDiag(page, pred, timeoutMs, label) {
+  const t0 = Date.now();
+  for (;;) {
+    const lines = await readDiag(page);
+    if (pred(lines)) return lines;
+    if (Date.now() - t0 > timeoutMs) { L('… waitDiag timeout:', label); return lines; }
+    await sleep(1000);
+  }
+}
+
+const ctx = await browser.newContext();
+const page = await ctx.newPage();
+const pageErrors = [];
+page.on('pageerror', (e) => pageErrors.push(String(e && e.message || e)));
+
+try {
+  await page.goto(BASE, { waitUntil: 'load' });
+  // K1：SQLite 桥就绪（dual 默认形态）。
+  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('load source=sqlite')), 30000, 'load source=sqlite');
+  ok('K1 首启走 SQLite 桥（load source=sqlite）', lines.some((l) => l.includes('load source=sqlite')),
+    lines.filter((l) => l.includes('backend mode') || l.includes('load source')).join(' | '));
+
+  // 打开首篇种子备忘进编辑器（列表卡点按）。
+  await page.locator('.page-current .container .list-item, .page-current .container .img-card').first().click();
+  await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
+  const para = page.locator('.editor-body [data-bid]').first();
+  await para.click();
+
+  // K1 基线保存：键入 → save_sync 成功行。
+  let off = (await readDiag(page)).length;
+  await page.keyboard.type('X');
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /save_sync upserted=/.test(l)), 20000, 'baseline save_sync');
+  ok('K1 基线保存 save_sync 成功（正常路径零变化）', lines.slice(off).some((l) => /save_sync upserted=/.test(l)),
+    lines.slice(off).filter((l) => l.includes('save_sync')).join(' | '));
+
+  // K2：杀 Worker（Worker 内 self.close，主线程无事件）。
+  const workers = page.workers();
+  const sw = workers.find((w) => w.url().includes('storage-worker'));
+  ok('K2 storage-worker 在册可杀', !!sw, workers.map((w) => w.url()).join(','));
+  if (sw) await sw.evaluate(() => self.close()).catch(() => {});
+  await sleep(1000);
+  ok('K2 Worker 已终止', !page.workers().some((w) => w.url().includes('storage-worker')));
+
+  // K3：再键入 → save_sync 在写面超时内有界失败 + 拆除记账。
+  off = (await readDiag(page)).length;
+  const tKill = Date.now();
+  await page.keyboard.type('Y');
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => l.includes('rpc timeout cmd=save_sync')), 90000, 'rpc timeout');
+  const timeoutLine = lines.slice(off).find((l) => l.includes('rpc timeout cmd=save_sync')) || '';
+  ok('K3 在途保存超时有界失败（Diag rpc timeout）', !!timeoutLine, timeoutLine);
+  ok('K3 超时在写面 60s + 余量内落地', !!timeoutLine && Date.now() - tKill < 80000, `elapsed=${Date.now() - tKill}ms`);
+  ok('K3 整桥拆除记账（bridge teardown）', lines.slice(off).some((l) => l.includes('bridge teardown: rpc timeout cmd=save_sync')),
+    lines.slice(off).filter((l) => l.includes('teardown')).join(' | '));
+
+  // K4：再键入 → 存活检查重建桥 + re-init 门 + 保存成功。
+  off = (await readDiag(page)).length;
+  await page.keyboard.type('Z');
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /save_sync upserted=/.test(l)), 45000, 'recovery save_sync');
+  const tail = lines.slice(off);
+  const idxReinit = tail.findIndex((l) => l.includes('bridge re-init before save_sync'));
+  const idxSave = tail.findIndex((l) => /save_sync upserted=/.test(l));
+  ok('K4 re-init 门补跑 init（bridge re-init before save_sync）', idxReinit >= 0, tail.filter((l) => l.includes('re-init')).join(' | '));
+  ok('K4 后续保存走新桥成功（save_sync 成功行在 re-init 后）', idxSave > idxReinit && idxReinit >= 0,
+    tail.filter((l) => l.includes('save_sync')).join(' | '));
+
+  const panic = await page.evaluate(() => localStorage.getItem('moment_panic_v1') || '');
+  ok('全程无 wasm trap（pageerror 无 unreachable、panic 键为空）',
+    !pageErrors.some((e) => e.includes('unreachable')) && !panic,
+    pageErrors.join(' | ').slice(0, 200));
+} finally {
+  await ctx.close().catch(() => {});
+  await browser.close().catch(() => {});
+  if (server) server.close();
+}
+L(fails === 0 ? 'ALL PASS' : `FAILURES: ${fails}`);
+process.exit(fails === 0 ? 0 : 1);
