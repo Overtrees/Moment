@@ -4408,6 +4408,96 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+echo "§60 B-5 续项：占用态只读打开（用户 2026-12-03 裁定接线；§59 的 open_readonly 零接线锚守的是 storage 层只读开库 API、本项走 IDB 镜像数据面 + 门面零写，两面不相干、锚不互斥）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob, json
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §60 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+srcs = {}
+for p in glob.glob(os.path.join(web, "src", "*.rs")):
+    srcs[os.path.basename(p)] = open(p, encoding="utf-8").read()
+main = srcs.get("main.rs", "")
+persist = srcs.get("persist.rs", "")
+
+# 请求→等待消费→进入，三点接线齐备（请求只置标记、等
+# 待循环 250ms 节拍内消费、落点以镜像只读组装进入）。
+for anchor in ("pub fn request_readonly_open()",
+               "readonly_open requested while occupied",
+               "return WaitOutcome::ReadonlyOpen;",
+               "WaitOutcome::ReadonlyOpen => return readonly_open_state().await",
+               "async fn readonly_open_state()",
+               "enter_readonly source=occupied memos=",
+               "enter_readonly source=occupied mirror=empty"):
+    if anchor not in persist:
+        bad("persist 只读打开接线缺失: %s" % anchor)
+# 数据面必须是镜像只读组装（load_mirror_state），不得
+# 在只读落点出现 load_state 组装（会触发拆条迁移/信封
+# 缓存写）——落点函数体内锚。
+seg = persist.split("async fn readonly_open_state()")[-1].split("fn spawn_takeover_watcher()")[0]
+if "crate::idb::load_mirror_state().await" not in seg:
+    bad("readonly_open_state 未走镜像只读组装")
+if "crate::idb::load_state()" in seg:
+    bad("readonly_open_state 误用 load_state（带写副作用）")
+# 来源标记先行于置只读（同拍 notify 携带 occupied 支
+# 别）：落点内 READONLY_OPEN 置位须在 set_readonly 前。
+if not (0 <= seg.find("READONLY_OPEN.store(true") < seg.find("set_readonly(true)")):
+    bad("readonly_open_state 来源标记未先行于 set_readonly")
+# 门面单点写门：persist 全文件 writes_blocked 闸共 9 处
+# （门面六写面 delta/full/save_all/save_manifest/put/
+# delete_attachments + sqlite 臂三处纵深），缺一即有写
+# 路径绕过门面。
+if persist.count("if writes_blocked()") != 9:
+    bad("persist writes_blocked 闸计数 != 9（实数 %d）" % persist.count("if writes_blocked()"))
+# 拒写记行改判名 write_blocked 且带来源（探针/审计面）。
+if "write_blocked: readonly=" not in persist or "source={source}" not in persist:
+    bad("persist write_blocked 记行缺失或无来源")
+# 接管看守：探 init 成功 → 记行 + 置接管可用。
+for anchor in ("fn spawn_takeover_watcher()",
+               "readonly takeover available: holder released, probe init ready",
+               "set_takeover_ready(true)"):
+    if anchor not in persist:
+        bad("persist 接管看守缺失: %s" % anchor)
+# 空镜像诚实空库数据面（收口标记置真防播种冒充）。
+if "fn empty_library_json()" not in persist \
+   or "seed_demo_backfilled: true" not in persist \
+   or "empty_library_json_is_settled_and_empty" not in persist:
+    bad("persist 空镜像空库数据面/断言缺失")
+# 呈现接线：占用页第二出口 + 来源分流横幅 + 重开钮。
+for anchor in ("persist::request_readonly_open()",
+               "storage.occupied_readonly_open",
+               "storage.occupied_readonly_opening",
+               "storage.readonly_open_banner",
+               "storage.readonly_reload",
+               "storage-readonly-open-btn",
+               "storage_readonly_source"):
+    if anchor not in main:
+        bad("main 只读打开呈现接线缺失: %s" % anchor)
+panels = read("styles/panels.css")
+for cls in (".storage-readonly-open-btn", ".storage-readonly-reload-btn"):
+    if cls not in panels:
+        bad("panels.css 只读打开类缺失: %s" % cls)
+# 五语新键齐平（四键 × 五包）。
+keys = ("storage.occupied_readonly_open", "storage.occupied_readonly_opening",
+        "storage.readonly_open_banner", "storage.readonly_reload")
+for loc in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    pack = json.load(open(os.path.join(web, "lang", loc + ".json"), encoding="utf-8"))
+    for k in keys:
+        if k not in pack or not str(pack[k]).strip():
+            bad("语言包 %s 缺键 %s" % (loc, k))
+
+if not fail:
+    print("✓ §60 B-5 只读打开：请求→等待消费→镜像进入 + 门面 9 闸单点写门 + write_blocked 记行 + 接管看守 + 空镜像诚实空库 + 呈现/五语齐平")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

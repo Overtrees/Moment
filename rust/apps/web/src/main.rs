@@ -1789,6 +1789,15 @@ fn App() -> Element {
     // 回调推送，出常驻横幅；数据面为 IDB 镜像、写路径已
     // 在门面侧拒绝。
     let mut storage_readonly = use_signal(|| false);
+    // 只读来源支别（B-5 续项）：Some("occupied") = 占用
+    // 页只读打开进入（横幅走专属文案）、Some("fallback")
+    // = 硬失败降级（横幅走既有兼容模式文案）；persist 回
+    // 调与 storage_readonly 同拍推送。
+    let mut storage_readonly_source = use_signal(|| Option::<String>::None);
+    // 接管可用（只读打开会话）：持有标签释放后 persist
+    // 看守置位、回调推送——只读横幅追加「以可写方式重
+    // 新打开」钮（整页重载走正常可写加载路径）。
+    let mut takeover_ready = use_signal(|| false);
     // sqlite 形态硬失败阻断：persist 置位、回调推送，出
     // 阻断提示（重试 = 整页重载）。
     let mut storage_unavailable = use_signal(|| false);
@@ -1817,6 +1826,9 @@ fn App() -> Element {
     // 3 失败（文案随态切换，阻断页无 toast 槽位，就地呈
     // 现于按钮本身）。
     let mut mirror_export_state = use_signal(|| 0u8);
+    // 只读打开忙碌态（B-5 续项）：点钮后置真至占用层卸
+    // 载（进入只读呈现即整层消失），防重复点与无反馈。
+    let mut readonly_open_busy = use_signal(|| false);
     use_effect(move || {
         let blocked = *storage_blocked.read();
         let gen = *occupied_gen.peek() + 1;
@@ -1831,6 +1843,7 @@ fn App() -> Element {
         } else {
             occupied_long_wait.set(false);
             mirror_export_state.set(0);
+            readonly_open_busy.set(false);
         }
     });
     // 编辑器首次手势提示（P-U1）：localStorage 一次性标记
@@ -1953,11 +1966,13 @@ fn App() -> Element {
     // 成到提示层消失不再有轮询滞后。回调只 set 信号、不
     // 回调用 persist 写路径。
     use_hook(move || {
-        persist::set_state_listener(move |occ, ro, un, banner| {
+        persist::set_state_listener(move |occ, ro, un, banner, ro_source, takeover| {
             storage_blocked.set(occ);
             storage_readonly.set(ro);
             storage_unavailable.set(un);
             storage_session_banner.set(banner.map(str::to_string));
+            storage_readonly_source.set(ro_source.map(str::to_string));
+            takeover_ready.set(takeover);
             if occ {
                 // 占用即启动终局（B-5 线实证）：SAHPool 独占未
                 // 得时 persist init 在锁等待里 pend，持久状态加
@@ -2897,9 +2912,12 @@ fn App() -> Element {
                     }
                     // 长等待出口（B-5）：等待超阈值才出现；
                     // 只读导出 IDB 镜像留底，不打开应用、不
-                    // 改等待/重试主链（定案对账见 fix_b5_b8
-                    // 报告：只读打开与既有阻断姿态定案有张
-                    // 力，本批不接、留账待裁）。
+                    // 改等待/重试主链。只读打开已于 B-5 续
+                    // 项经用户裁定（2026-12-03）接线：同阈
+                    // 值出现的第二出口——以镜像为数据面进
+                    // 入只读呈现（明示横幅 + 门面零写化解
+                    // 旧定案「只读呈现会误导」的顾虑，对账
+                    // 见 impl_b5_readonly_open 报告）。
                     if *occupied_long_wait.read() {
                         button {
                             class: "empty-state-btn storage-mirror-export-btn",
@@ -2933,6 +2951,29 @@ fn App() -> Element {
                                 }
                             }
                         }
+                        // 只读打开出口（B-5 续项）：与导出同
+                        // 阈值出现；点后只向 persist 发请求
+                        // 标记，等待循环消费后整层卸载、进
+                        // 入只读呈现（数据面、写门与接管看
+                        // 守全在 persist 侧，本层不碰存储）。
+                        button {
+                            class: "empty-state-btn storage-readonly-open-btn",
+                            disabled: *readonly_open_busy.read(),
+                            onclick: move |_| {
+                                if *readonly_open_busy.read() {
+                                    return;
+                                }
+                                readonly_open_busy.set(true);
+                                persist::request_readonly_open();
+                            },
+                            {
+                                if *readonly_open_busy.read() {
+                                    i18n::t("storage.occupied_readonly_opening")
+                                } else {
+                                    i18n::t("storage.occupied_readonly_open")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2954,11 +2995,34 @@ fn App() -> Element {
                     }
                 }
             }
-            // dual 硬失败只读降级横幅：常驻底部，数据可看
+            // 只读横幅（常驻底部）：来源两支文案分流——
+            // occupied = 占用页只读打开（B-5 续项：成因
+            // 是另一标签在用、数据为最近保存副本，接管
+            // 可用后追加重开钮）；fallback = dual 硬失败
+            // 降级（既有兼容模式文案）。两支同为数据可看
             // 可导出、写路径已在门面拒绝。
             if *storage_readonly.read() {
                 div { class: "storage-readonly-banner", role: "alert",
-                    span { {i18n::t("storage.readonly_banner")} }
+                    span {
+                        {
+                            if storage_readonly_source.read().as_deref() == Some("occupied") {
+                                i18n::t("storage.readonly_open_banner")
+                            } else {
+                                i18n::t("storage.readonly_banner")
+                            }
+                        }
+                    }
+                    if *takeover_ready.read() {
+                        button {
+                            class: "storage-readonly-reload-btn",
+                            onclick: move |_| {
+                                if let Some(w) = web_sys::window() {
+                                    let _ = w.location().reload();
+                                }
+                            },
+                            {i18n::t("storage.readonly_reload")}
+                        }
+                    }
                 }
             }
             // 会话 IDB 降级横幅（SQLite 本上下文不可用、

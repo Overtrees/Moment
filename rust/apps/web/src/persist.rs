@@ -171,6 +171,25 @@ static READONLY: AtomicBool = AtomicBool::new(false);
 /// 写路径同样拒绝。
 #[cfg(feature = "sqlite-backend")]
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
+/// 只读打开来源标记（B-5 续项，用户 2026-12-03 裁定）：
+/// 本会话的 READONLY 是经占用页「只读打开」进入的（数
+/// 据面 = IDB 镜像、持有标签仍独占写），与 dual 硬失败
+/// 降级只读（READONLY 单置）来源分立——呈现横幅文案按
+/// 本标记分流，写门不分来源一律拒绝。
+#[cfg(feature = "sqlite-backend")]
+static READONLY_OPEN: AtomicBool = AtomicBool::new(false);
+/// 只读打开请求标记：占用页点「只读打开」置位，独占等
+/// 待循环（sqlite::wait_ready）在其 250ms 节拍内消费，
+/// 以 ReadonlyOpen 结局退出等待——请求与等待的交接只
+/// 经本标记，不改等待/重试主链。
+#[cfg(feature = "sqlite-backend")]
+static READONLY_OPEN_REQ: AtomicBool = AtomicBool::new(false);
+/// 接管可用标记（只读打开会话）：后台看守探得持有标
+/// 签已释放（本标签探针 init 成功）后置位，呈现经状态
+/// 回调推送，横幅出「以可写方式重新打开」（整页重载走
+/// 正常可写加载路径）。
+#[cfg(feature = "sqlite-backend")]
+static TAKEOVER_READY: AtomicBool = AtomicBool::new(false);
 /// 镜像写失败待对账修复标记（Diag 已记行，本标记供对账
 /// 触发判断与后续观测）。
 #[cfg(feature = "sqlite-backend")]
@@ -220,24 +239,43 @@ fn session_banner_kind() -> Option<&'static str> {
     }
 }
 
-// 存储状态呈现回调（App 启动时注册一次）：四值任一
+// 存储状态呈现回调（App 启动时注册一次）：六值任一
 // 变化经 notify_state 以最新值（独占 / 只读降级 /
-// 阻断 / 会话降级横幅支别）同步调用，把状态推给呈现信
-// 号——取代旧 500ms 轮询同步（标记清除到呈现消失曾有
-// 至多 500ms 滞后）。回调只写呈现信号，不得回调
-// persist 写路径：notify 在置位点内同步触发，WASM 单
-// 线程下重入写路径会与独占等待循环纠缠。
+// 阻断 / 会话降级横幅支别 / 只读来源 / 接管可用）同步
+// 调用，把状态推给呈现信号——取代旧 500ms 轮询同步
+// （标记清除到呈现消失曾有至多 500ms 滞后）。回调只
+// 写呈现信号，不得回调 persist 写路径：notify 在置
+// 位点内同步触发，WASM 单线程下重入写路径会与独占
+// 等待循环纠缠。
 #[cfg(feature = "sqlite-backend")]
 thread_local! {
     static STATE_LISTENER: RefCell<
-        Option<Box<dyn FnMut(bool, bool, bool, Option<&'static str>)>>,
+        Option<
+            Box<
+                dyn FnMut(
+                    bool,
+                    bool,
+                    bool,
+                    Option<&'static str>,
+                    Option<&'static str>,
+                    bool,
+                ),
+            >,
+        >,
     > = const { RefCell::new(None) };
 }
 
 /// 注册存储状态呈现回调（见 STATE_LISTENER 注）。无
 /// sqlite-backend 的构建各标记恒定、注册即忽略。
 pub fn set_state_listener(
-    listener: impl FnMut(bool, bool, bool, Option<&'static str>) + 'static,
+    listener: impl FnMut(
+            bool,
+            bool,
+            bool,
+            Option<&'static str>,
+            Option<&'static str>,
+            bool,
+        ) + 'static,
 ) {
     #[cfg(feature = "sqlite-backend")]
     {
@@ -249,9 +287,25 @@ pub fn set_state_listener(
     }
 }
 
-/// 四值统一 notify 入口：各置位点经 set_* 写原子后调
-/// 用，以最新四值触发已注册回调（未注册时静默，标记本
-/// 身仍可经 is_* 读取）。
+/// 只读来源支别（呈现经状态回调推送）：Some
+/// ("occupied") = 占用页只读打开进入、Some("fallback")
+/// = dual 硬失败降级只读、None = 非只读。横幅文案按
+/// 支别分流（两来源的成因与恢复路径不同，不许混淆）。
+#[cfg(feature = "sqlite-backend")]
+fn readonly_source_kind() -> Option<&'static str> {
+    if !READONLY.load(Ordering::Relaxed) {
+        return None;
+    }
+    if READONLY_OPEN.load(Ordering::Relaxed) {
+        Some("occupied")
+    } else {
+        Some("fallback")
+    }
+}
+
+/// 六值统一 notify 入口：各置位点经 set_* 写原子后调
+/// 用，以最新六值触发已注册回调（未注册时静默，标记
+/// 本身仍可经 is_* 读取）。
 #[cfg(feature = "sqlite-backend")]
 fn notify_state() {
     let values = (
@@ -259,10 +313,12 @@ fn notify_state() {
         is_readonly(),
         is_unavailable(),
         session_banner_kind(),
+        readonly_source_kind(),
+        TAKEOVER_READY.load(Ordering::Relaxed),
     );
     STATE_LISTENER.with(|l| {
         if let Some(f) = &mut *l.borrow_mut() {
-            f(values.0, values.1, values.2, values.3);
+            f(values.0, values.1, values.2, values.3, values.4, values.5);
         }
     });
 }
@@ -288,6 +344,43 @@ fn set_readonly(v: bool) {
 fn set_unavailable(v: bool) {
     if UNAVAILABLE.swap(v, Ordering::Relaxed) != v {
         notify_state();
+    }
+}
+
+/// 接管可用置位点（只读打开看守探得接管后调用一次）：
+/// 值真变化才 notify——呈现横幅据此追加重开钮。
+#[cfg(feature = "sqlite-backend")]
+fn set_takeover_ready(v: bool) {
+    if TAKEOVER_READY.swap(v, Ordering::Relaxed) != v {
+        notify_state();
+    }
+}
+
+/// 占用页「只读打开」请求入口（B-5 续项）：呈现层点
+/// 钮时调用——只置请求标记并记决策行，独占等待循环在
+/// 其节拍内消费并以镜像数据面进入只读（进入点记
+/// enter_readonly 行）。非占用态调用无落点（等待循环
+/// 不在跑），标记滞留亦无消费方——下次进入占用等待时
+/// wait_ready 入口先清陈旧请求（见 sqlite::wait_ready）。
+pub fn request_readonly_open() {
+    #[cfg(feature = "sqlite-backend")]
+    {
+        READONLY_OPEN_REQ.store(true, Ordering::Relaxed);
+        crate::diag::log("SQLITE", "readonly_open requested while occupied");
+    }
+}
+
+/// 本会话只读是否经占用页只读打开进入（呈现/审计读
+/// 面；写门不分来源，见 writes_blocked）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub fn is_readonly_open() -> bool {
+    #[cfg(feature = "sqlite-backend")]
+    {
+        READONLY_OPEN.load(Ordering::Relaxed)
+    }
+    #[cfg(not(feature = "sqlite-backend"))]
+    {
+        false
     }
 }
 
@@ -352,17 +445,43 @@ fn writes_blocked() -> bool {
     let ro = READONLY.load(Ordering::Relaxed);
     let un = UNAVAILABLE.load(Ordering::Relaxed);
     if ro || un {
-        // 拒写决策记行（feat_web_diag_decision_coverage）：
-        // 本函数是全部写门的单点收口，五处调用方的拒写
-        // 都在此留一行（log_once 按姿态组合去重，热路径
-        // 稳态零新增行）；此前拒写只能靠更早的姿态行反推。
+        // 拒写决策记行（feat_web_diag_decision_coverage；
+        // B-5 续项改判记名 write_blocked 并带来源）：本
+        // 函数是全部写门的单点收口，门面四写面与各臂内
+        // 闸的拒写都在此留一行（log_once 按姿态+来源组
+        // 合去重，热路径稳态零新增行）；此前拒写只能靠
+        // 更早的姿态行反推。
+        let source = if READONLY_OPEN.load(Ordering::Relaxed) {
+            "occupied-open"
+        } else {
+            "posture"
+        };
         crate::diag::log_once(
-            &format!("writes-blocked-{ro}-{un}"),
+            &format!("write-blocked-{ro}-{un}-{source}"),
             "SQLITE",
-            &format!("write blocked: readonly={ro} unavailable={un}"),
+            &format!("write_blocked: readonly={ro} unavailable={un} source={source}"),
         );
     }
     ro || un
+}
+
+/// 空库 JSON（只读打开且镜像为空时的呈现数据面）：篇
+/// 数为零且种子收口标记置真——镜像为空是双写收敛时点
+/// 事实（见 B-5 报告存储拓扑实证），呈现必须诚实为空
+/// 库，绝不让加载路径把种子样本冒充用户数据（收口标
+/// 记在位则播种门不触发）；本数据面只在内存呈现、零
+/// 落盘（写门全拒）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+fn empty_library_json() -> String {
+    let bf = moment_core::BackupFile {
+        version: 2,
+        exported_at: None,
+        memos: Vec::new(),
+        avatars: None,
+        seed_demo_backfilled: true,
+    };
+    serde_json::to_string(&bf)
+        .unwrap_or_else(|_| "{\"version\":2,\"memos\":[]}".to_string())
 }
 
 /// 门面路由形态：会话 IDB 降级中恒 Idb（数据面与写路
@@ -450,6 +569,18 @@ pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_c
 /// （设计稿 §1.1）；sqlite 主写失败则整体失败（镜像不
 /// 单独写，防分叉）。
 pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
+    // 门面单点写门（B-5 续项收口）：只读/阻断姿态下在
+    // 路由之前短路拒绝——不分后端形态、不落任何一臂，
+    // 拒写记行在 writes_blocked 单点。各臂内同名闸保留
+    // 作纵深（同一判据函数、非第二判据）。本门面原挂
+    // 旧全量 delta 门面，B-7 保存链单篇化后由
+    // save_memo_delta 继任（2026-12-03 合流批二轮对账）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => {
             crate::idb::save_memo_delta(
@@ -478,6 +609,13 @@ pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
 /// 全量写回（加载期归一收敛）。dual 同 delta 的主写 +
 /// 全量镜像口径。
 pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
+    // 门面单点写门（同 save_memo_delta 注）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => {
             crate::idb::save_backup_full(backup).await?;
@@ -504,6 +642,13 @@ pub async fn save_all(
     manifest_raw: &str,
     attachments: &std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<(), JsValue> {
+    // 门面单点写门（同 save_memo_delta 注）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
         #[cfg(feature = "sqlite-backend")]
@@ -516,6 +661,13 @@ pub async fn save_all(
 }
 
 pub async fn save_manifest(manifest_raw: &str) -> Result<(), JsValue> {
+    // 门面单点写门（同 save_memo_delta 注）。
+    #[cfg(feature = "sqlite-backend")]
+    {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+    }
     match route_backend() {
         Backend::Idb => crate::idb::save_manifest(manifest_raw).await,
         #[cfg(feature = "sqlite-backend")]
@@ -681,6 +833,18 @@ fn attachment_set_fingerprint(actual: &[(String, u64)]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_library_json_is_settled_and_empty() {
+        // 只读打开空镜像数据面：必须可严格解析为
+        // BackupFile、篇数为零、种子收口标记置真——标
+        // 记缺失会让加载路径在只读呈现里播种样本冒充
+        // 用户数据（负面对照面）。
+        let parsed: moment_core::BackupFile =
+            serde_json::from_str(&empty_library_json()).expect("empty library parses");
+        assert!(parsed.memos.is_empty());
+        assert!(parsed.seed_demo_backfilled);
+    }
 
     #[test]
     fn backend_value_parsing() {
@@ -1424,6 +1588,10 @@ mod sqlite {
         Unavailable(InstallInfo, u32),
         /// 桥层失败（原文已在 wait_ready 内记 Diag 行）。
         Failed,
+        /// 占用等待中用户点「只读打开」（B-5 续项）：不
+        /// 再等待接管，以 IDB 镜像为数据面进入只读姿态
+        /// （落点 readonly_open_state）。
+        ReadonlyOpen,
     }
 
     /// 就绪等待：分类在每次 init 尝试都重新评估。
@@ -1440,6 +1608,10 @@ mod sqlite {
     /// 即并入接管等待、转 Ready 即正常继续，连续失败达
     /// 上限才退出分流。
     async fn wait_ready() -> WaitOutcome {
+        // 陈旧只读打开请求先清：请求只在占用呈现期可发
+        // （钮在占用页上），进入本次等待前的滞留值无消费
+        // 语义，清后本轮请求从零起算。
+        READONLY_OPEN_REQ.store(false, Ordering::Relaxed);
         let mut announced = false;
         let mut retries = 0u32;
         // 回退定案的连续失败计数（分类变化即清零）：旧
@@ -1493,6 +1665,13 @@ mod sqlite {
                     reset_bridge();
                     let ticks = if retries < 8 { 8 } else { 20 };
                     for _ in 0..ticks {
+                        // 只读打开请求消费（B-5 续项）：在
+                        // 250ms 节拍内查标记，命中即以
+                        // ReadonlyOpen 结局退出等待——不
+                        // 改重试节拍与接管路径本身。
+                        if READONLY_OPEN_REQ.swap(false, Ordering::Relaxed) {
+                            return WaitOutcome::ReadonlyOpen;
+                        }
                         if NUDGE.swap(false, Ordering::Relaxed) {
                             break;
                         }
@@ -1608,6 +1787,79 @@ mod sqlite {
             }
         }
         crate::idb::load_state().await
+    }
+
+    /// 只读打开落点（B-5 续项，用户 2026-12-03 裁定）：
+    /// 占用等待中用户选择只读打开——置只读姿态（来源标
+    /// 记先行、使同拍 notify 携带 occupied 支别）、清占
+    /// 用呈现、起接管看守，数据面 = IDB 镜像只读组装
+    /// （load_mirror_state：不触发迁移、不写信封缓存、
+    /// 不置脏、不参与对账收敛——reconcile 见 READONLY
+    /// 自行跳过）。镜像为空回空库数据面（见
+    /// empty_library_json 注：诚实空库、不冒充种子）。
+    /// 所有权语义不变：持有标签仍是唯一写者，本标签全
+    /// 部写路径经门面单点写门拒绝（writes_blocked）。
+    async fn readonly_open_state() -> Option<(String, String)> {
+        READONLY_OPEN.store(true, Ordering::Relaxed);
+        set_readonly(true);
+        set_occupied(false);
+        spawn_takeover_watcher();
+        match crate::idb::load_mirror_state().await {
+            Some((memos_json, manifest_raw)) => {
+                let n = serde_json::from_str::<serde_json::Value>(&memos_json)
+                    .ok()
+                    .and_then(|v| {
+                        v.get("memos")
+                            .and_then(|m| m.as_array())
+                            .map(|a| a.len())
+                    })
+                    .unwrap_or(0);
+                let fnv = moment_core::fnv1a_64(memos_json.as_bytes());
+                crate::diag::log(
+                    "SQLITE",
+                    &format!("enter_readonly source=occupied memos={n} fnv={fnv:016x}"),
+                );
+                Some((memos_json, manifest_raw))
+            }
+            None => {
+                crate::diag::log(
+                    "SQLITE",
+                    "enter_readonly source=occupied mirror=empty",
+                );
+                Some((empty_library_json(), String::new()))
+            }
+        }
+    }
+
+    /// 接管看守（只读打开会话）：5s 节拍以全新 Worker
+    /// 探 init——持有标签关闭后 SAHPool 句柄释放，探针
+    /// init 成功即本标签已实得锁：记行 + 置接管可用标
+    /// 记（呈现横幅出重开钮，整页重载走正常可写加载）。
+    /// 占用未解（Occupied）与瞬时失败（Unavailable/
+    /// Failed）都继续看守（持有方状态未定、判读只认
+    /// Ready 一义）。探针口径与 wait_ready 的重建重试同
+    /// 源（reset_bridge + bridge_init），只读会话内桥无
+    /// 其他消费方（写面已被门面挡、读面走 IDB），看守
+    /// 独占桥不与业务 RPC 相争。会话退出（页卸载）随
+    /// JS 上下文消亡，无需显式停表。
+    fn spawn_takeover_watcher() {
+        wasm_bindgen_futures::spawn_local(async move {
+            loop {
+                sleep_ms(5000).await;
+                if !READONLY_OPEN.load(Ordering::Relaxed) {
+                    return;
+                }
+                reset_bridge();
+                if let InitOutcome::Ready = bridge_init().await {
+                    crate::diag::log(
+                        "SQLITE",
+                        "readonly takeover available: holder released, probe init ready",
+                    );
+                    set_takeover_ready(true);
+                    return;
+                }
+            }
+        });
     }
 
     /// 存量归一（迁移入参通道，设计稿 §5.2）：与主加载
@@ -1747,6 +1999,7 @@ mod sqlite {
                 return unavailable_state(&info, attempts).await
             }
             WaitOutcome::Failed => return hard_failure_state().await,
+            WaitOutcome::ReadonlyOpen => return readonly_open_state().await,
         }
         let status = match rpc("migration_status", JsValue::UNDEFINED).await {
             Ok(v) => v,

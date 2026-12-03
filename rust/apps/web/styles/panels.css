@@ -410,6 +410,12 @@
 .storage-mirror-export-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
 .storage-mirror-export-btn:disabled { opacity: 0.55; }
 
+/* 占用长等待第二出口「只读打开」钮（B-5 续项）：与导
+   出钮同层同族（描边次级形态），其下并列；打开中禁用
+   变暗（进入只读呈现即随占用层整层卸载）。 */
+.storage-readonly-open-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
+.storage-readonly-open-btn:disabled { opacity: 0.55; }
+
 /* 阻断页「立即重试」点击反馈：按压即时变暗（与外壳钮
    :active 的 opacity 口径同族）；忙碌期（催促已发、等
    接管结果）保持变暗并禁再点，忙碌回落后恢复可点。 */
@@ -431,3 +437,9 @@
    顶之上；无上层占用时变量缺省 0、底距与原口径逐值
    相同。会话横幅（ephemeral/session）同 class 同口径。 */
 .storage-readonly-banner { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: 3900; padding: 12px 16px; border-radius: 28px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--color-warning); color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
+
+/* 只读横幅内接管重开钮（B-5 续项）：接管可用后随横幅
+   同拍出现，描边次级形态与横幅玻璃面同族；点击 = 整
+   页重载走正常可写加载。 */
+.storage-readonly-reload-btn { display: block; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); font-size: var(--font-13); cursor: pointer; }
+.storage-readonly-reload-btn:active { opacity: 0.75; }
