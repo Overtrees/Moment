@@ -295,22 +295,45 @@ pub(crate) fn soft_delete_memo(
     mid: String,
 ) {
     let now = js_sys::Date::now() as i64;
-    let mut backup = data.read().clone();
-    let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) else {
+    // 合流并集（2026-12-03 Web 合流批）：B-7 原地写 +
+    // 单篇提取形态，生产守卫记行（diag_decision_coverage）
+    // 以 found/already 两旗保留 not found / already
+    // deleted 的区分记行。
+    let mut found = false;
+    let mut already = false;
+    let memo = {
+        let mut d = data.write();
+        let mut out = None;
+        if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == mid) {
+            found = true;
+            if m.deleted_at.is_none() {
+                m.deleted_at = Some(now);
+                out = Some(m.clone());
+            } else {
+                already = true;
+            }
+        }
+        out
+    };
+    let Some(memo) = memo else {
         // 软删守卫记行（feat_web_diag_decision_coverage）。
-        diag::log("APP", &format!("delete memo {mid} skipped: not found"));
+        if !found {
+            diag::log("APP", &format!("delete memo {mid} skipped: not found"));
+        } else if already {
+            diag::log("APP", &format!("delete memo {mid} skipped: already deleted"));
+        }
         return;
     };
-    if m.deleted_at.is_some() {
-        diag::log("APP", &format!("delete memo {mid} skipped: already deleted"));
-        return;
-    }
-    m.deleted_at = Some(now);
-    data.set(backup.clone());
     diag::log("APP", &format!("delete memo {mid} (swipe, recycle bin)"));
-    let mid_save = mid.clone();
+    let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
-        let _ = persist::save_backup_delta(&backup, Some(&mid_save), None).await;
+        let delta = persist::MemoDelta {
+            upsert: Some(memo),
+            delete: None,
+            avatars_changed: false,
+            envelope,
+        };
+        let _ = persist::save_memo_delta(&delta).await;
     });
     undo_group.set(Vec::new());
     present_undo_toast(undo_toast, mid, now);
@@ -349,11 +372,24 @@ pub(crate) fn soft_delete_memos(
         "APP",
         &format!("multi delete staged n={} ids={}", staged.len(), staged.join(",")),
     );
-    let backup_save = backup.clone();
-    let staged_save = staged.clone();
+    // 落盘随 B-7 保存链单篇化迁移（2026-12-03 Web 合
+    // 流批）：save_backup_delta 已整组退役，批量路改
+    // 逐篇 MemoDelta upsert（标记后形态），与单篇路
+    // 同一保存单点。
+    let envelope = persist::Envelope::of(&backup);
+    let staged_memos: Vec<moment_core::Memo> = staged
+        .iter()
+        .filter_map(|id| persist::memo_clone(&backup, id))
+        .collect();
     spawn(async move {
-        for id in &staged_save {
-            let _ = persist::save_backup_delta(&backup_save, Some(id), None).await;
+        for memo in staged_memos {
+            let delta = persist::MemoDelta {
+                upsert: Some(memo),
+                delete: None,
+                avatars_changed: false,
+                envelope: envelope.clone(),
+            };
+            let _ = persist::save_memo_delta(&delta).await;
         }
     });
     let last = staged.last().cloned().unwrap_or_default();
@@ -371,22 +407,43 @@ pub(crate) fn restore_pending_deletion(
     mut undo_toast: Signal<Option<(String, i64)>>,
     id: &str,
 ) -> bool {
-    let mut backup = data.read().clone();
-    let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == id) else {
+    // 合流并集（同 soft_delete_memo 口径）：B-7 原地写
+    // + 单篇提取，生产守卫记行以两旗保留。
+    let mut found = false;
+    let mut not_deleted = false;
+    let memo = {
+        let mut d = data.write();
+        let mut out = None;
+        if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == id) {
+            found = true;
+            if m.deleted_at.is_some() {
+                m.deleted_at = None;
+                out = Some(m.clone());
+            } else {
+                not_deleted = true;
+            }
+        }
+        out
+    };
+    let Some(memo) = memo else {
         // 恢复守卫记行（feat_web_diag_decision_coverage）。
-        diag::log("APP", &format!("recycle restore id={id} skipped: not found"));
+        if !found {
+            diag::log("APP", &format!("recycle restore id={id} skipped: not found"));
+        } else if not_deleted {
+            diag::log("APP", &format!("recycle restore id={id} skipped: not deleted"));
+        }
         return false;
     };
-    if m.deleted_at.is_none() {
-        diag::log("APP", &format!("recycle restore id={id} skipped: not deleted"));
-        return false;
-    }
-    m.deleted_at = None;
-    data.set(backup.clone());
     diag::log("APP", &format!("recycle restore id={id}"));
-    let id_owned = id.to_string();
+    let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
-        let _ = persist::save_backup_delta(&backup, Some(&id_owned), None).await;
+        let delta = persist::MemoDelta {
+            upsert: Some(memo),
+            delete: None,
+            avatars_changed: false,
+            envelope,
+        };
+        let _ = persist::save_memo_delta(&delta).await;
     });
     if undo_toast_shows(undo_toast, id) {
         undo_toast.set(None);
@@ -422,16 +479,24 @@ pub(crate) fn commit_pending_deletion(
             return false;
         }
     }
-    let mut backup = data.read().clone();
-    backup.memos.retain(|m| m.id.to_string() != id);
-    data.set(backup.clone());
+    data.write().memos.retain(|m| m.id.to_string() != id);
+    // 回收普查仍需删后全库快照（含回收集引用集）：冷
+    // 路径的只读快照、非保存链，不走单篇口径。
+    let backup = data.read().clone();
     diag::log("APP", &format!("delete memo {id} (purge, recycle bin)"));
     if undo_toast_shows(undo_toast, id) {
         undo_toast.set(None);
     }
+    let envelope = persist::Envelope::of(&data.read());
     let id_owned = id.to_string();
     spawn(async move {
-        let _ = persist::save_backup_delta(&backup, None, Some(&id_owned)).await;
+        let delta = persist::MemoDelta {
+            upsert: None,
+            delete: Some(id_owned),
+            avatars_changed: false,
+            envelope,
+        };
+        let _ = persist::save_memo_delta(&delta).await;
         reclaim_after_purge(backup, manifest).await;
     });
     true

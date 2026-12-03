@@ -55,7 +55,10 @@ mod title;
 mod title_controller;
 
 use bridge::{sync_editor_cleanup, EDITOR_JS};
-use dispatch::{build_backup, handle_bridge_msg, perf_now_ms, save_backup_delta, PersistHandle};
+use dispatch::{
+    apply_memo_to_data, build_memo_update, handle_bridge_msg, perf_now_ms, save_memo_delta,
+    PersistHandle,
+};
 use layers::{BgSheetLayer, CardMenuLayer, MenuLayer, TextSheetLayer, TitleDock};
 use sheets::{
     animate_bg_close, animate_menu_close, animate_text_sheet_close, bg_color_name,
@@ -147,7 +150,7 @@ pub fn Editor(
     // 不再回查总表：doc/title/bg/layout/updated_at/头像全
     // 部由实例信号持有（layout 与 updated_at 的会话内写点
     // 逐点镜像，见各写点注），外部变更（列表侧删除/导入替
-    // 换等）不扰动打开中的实例；写回仍经 build_backup 的
+    // 换等）不扰动打开中的实例；写回仍经 build_memo_update 的
     // 归属守卫（state_owner）落总数据。此前口径是「渲染期
     // 现查优先、挂载快照回退」，回退的现实触发（空备忘关
     // 闭即删除后留槽播出场、查无即回空模板会把离页首帧换
@@ -232,7 +235,7 @@ pub fn Editor(
     let initial_title = use_hook(|| title.read().clone()).clone();
     // 状态归属 id（挂载锁定，同上两快照口径）：本实例的
     // doc/title 等全部挂载期状态只归属这一 id，persist 守
-    // 卫以此校验写目标（见 build_backup）。实例身份由 App
+    // 卫以此校验写目标（见 build_memo_update）。实例身份由 App
     // 槽位键控重挂绑定备忘 id（main.rs），本值与 memo_id
     // prop 在实例生命内恒等——守卫是纵深防御：任何让 prop
     // 与状态归属分叉的回归都会被拒写，而非以新 id 写旧内
@@ -267,7 +270,7 @@ pub fn Editor(
     // 实例自有 layout / updated_at（更严口径）：初值取交接
     // 备忘；会话内每个写总数据 layout 的写点（撤销/重做恢
     // 复、双栏开关、跨栏移动、首次落锚、关闭保存）与每个
-    // build_backup 写回点（persist 句柄、关闭保存）都同笔
+    // build_memo_update 写回点（persist 句柄、关闭保存）都同笔
     // 镜像本信号，渲染与编辑路径只读本信号、不回查总表。
     let mut layout_sig = use_signal(|| layout_init.clone());
     let mut updated_sig = use_signal(|| memo.updated_at.clone());
@@ -443,11 +446,17 @@ pub fn Editor(
                     // 槽位键留存，删除后本实例改由离页条目持有
                     // 渲染（不再依赖 data 查得此备忘）。
                     on_close.call(());
-                    let mut backup = data.read().clone();
-                    backup.memos.retain(|m| m.id.to_string() != memo_id);
-                    data.set(backup.clone());
+                    data.write()
+                        .memos
+                        .retain(|m| m.id.to_string() != memo_id);
                     diag::log("EDIT", &format!("close empty memo -> deleted {memo_id}"));
-                    save_backup_delta(&backup, None, Some(&memo_id)).await;
+                    let delta = persist::MemoDelta {
+                        upsert: None,
+                        delete: Some(memo_id.clone()),
+                        avatars_changed: false,
+                        envelope: persist::Envelope::of(&data.read()),
+                    };
+                    save_memo_delta(&delta).await;
                     return;
                 }
                 // 双栏开启时把归一化 layout 一并落库（原版
@@ -463,45 +472,43 @@ pub fn Editor(
                 // 过保存：layout 派生同出自本实例 doc、随合并
                 // 一并跳过；退出流程本身不受守卫拦截，下方
                 // on_close 照常执行。
-                if let Some(mut backup) =
-                    build_backup(data, &memo_id, &state_owner, d.clone(), title.read().clone())
-                {
+                if let Some((mut memo, envelope)) = build_memo_update(
+                    data,
+                    &memo_id,
+                    &state_owner,
+                    d.clone(),
+                    title.read().clone(),
+                ) {
                     // 实例 updated_at 镜像（与 persist 句柄同
                     // 口径）：出场渲染的时间标签读实例态。
-                    if let Some(m) = backup
-                        .memos
-                        .iter()
-                        .find(|m| m.id.to_string() == memo_id)
-                    {
-                        updated_sig.set(m.updated_at.clone());
-                    }
+                    updated_sig.set(memo.updated_at.clone());
                     if let Some(b) = boundary {
-                        if let Some(m) = backup
-                            .memos
-                            .iter_mut()
-                            .find(|m| m.id.to_string() == memo_id)
-                        {
-                            let ids: Vec<String> = d
-                                .iter()
-                                .map(|n| {
-                                    n.id.as_ref()
-                                        .map(|i| i.to_string())
-                                        .unwrap_or_default()
-                                })
-                                .collect();
-                            let (left, right) = ids.split_at(b.min(ids.len()));
-                            let new_layout = moment_core::MemoLayout {
-                                version: Some(1),
-                                mode: Some("independent".to_string()),
-                                left: Some(left.to_vec()),
-                                right: Some(right.to_vec()),
-                            };
-                            m.layout = Some(new_layout.clone());
-                            layout_sig.set(Some(new_layout));
-                        }
+                        let ids: Vec<String> = d
+                            .iter()
+                            .map(|n| {
+                                n.id.as_ref()
+                                    .map(|i| i.to_string())
+                                    .unwrap_or_default()
+                            })
+                            .collect();
+                        let (left, right) = ids.split_at(b.min(ids.len()));
+                        let new_layout = moment_core::MemoLayout {
+                            version: Some(1),
+                            mode: Some("independent".to_string()),
+                            left: Some(left.to_vec()),
+                            right: Some(right.to_vec()),
+                        };
+                        memo.layout = Some(new_layout.clone());
+                        layout_sig.set(Some(new_layout));
                     }
-                    data.set(backup.clone());
-                    save_backup_delta(&backup, Some(&memo_id), None).await;
+                    apply_memo_to_data(data, &memo);
+                    let delta = persist::MemoDelta {
+                        upsert: Some(memo),
+                        delete: None,
+                        avatars_changed: false,
+                        envelope,
+                    };
+                    save_memo_delta(&delta).await;
                 }
                 // 出场（原版 handleClose 尾段的次序保留、形态
                 // 改栈式交接）：保存完成即刻 on_close，App 把

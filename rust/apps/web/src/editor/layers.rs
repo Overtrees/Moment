@@ -36,18 +36,28 @@ pub(super) fn TitleDock(
                 if let Ok(url) = eval.recv::<String>().await {
                     if !url.is_empty() {
                         avatar_url.set(Some(url.clone()));
-                        let mut backup = data.read().clone();
-                        let mut av = backup
-                            .avatars
-                            .take()
-                            .filter(|v| v.is_object())
-                            .unwrap_or_else(|| json!({}));
-                        if let Some(obj) = av.as_object_mut() {
-                            obj.insert(memo_id.clone(), Value::String(url));
-                        }
-                        backup.avatars = Some(av);
-                        data.set(backup.clone());
-                        save_backup_delta(&backup, None, None).await;
+                        // 信封笔：只动 avatars（就地写回数据
+                        // 信号），落盘走单篇差量的信封面。
+                        let envelope = {
+                            let mut d = data.write();
+                            let mut av = d
+                                .avatars
+                                .take()
+                                .filter(|v| v.is_object())
+                                .unwrap_or_else(|| json!({}));
+                            if let Some(obj) = av.as_object_mut() {
+                                obj.insert(memo_id.clone(), Value::String(url));
+                            }
+                            d.avatars = Some(av);
+                            persist::Envelope::of(&d)
+                        };
+                        let delta = persist::MemoDelta {
+                            upsert: None,
+                            delete: None,
+                            avatars_changed: true,
+                            envelope,
+                        };
+                        save_memo_delta(&delta).await;
                         diag::log("EDIT", &format!("avatar set memo={memo_id}"));
                     }
                 }
@@ -405,12 +415,8 @@ pub(super) fn MenuLayer(
             // 分界按实例 layout 现值算（与总数据同值，写点
             // 全镜像），不回查总表副本。
             let cur_layout = layout_sig.read().clone();
-            let mut backup = data.read().clone();
-            if let Some(m) = backup
-                .memos
-                .iter_mut()
-                .find(|m| m.id.to_string() == memo_id)
-            {
+            let mut memo = persist::memo_clone(&data.read(), &memo_id);
+            if let Some(m) = memo.as_mut() {
                 let d = doc.read().clone();
                 let b = column_boundary(&d, cur_layout.as_ref());
                 let ids: Vec<String> = d
@@ -427,11 +433,21 @@ pub(super) fn MenuLayer(
                 m.layout = Some(new_layout.clone());
                 layout_sig.set(Some(new_layout));
             }
-            data.set(backup.clone());
+            if let Some(m) = &memo {
+                apply_memo_to_data(data, m);
+            }
             diag::log("EDIT", &format!("twopane -> {next}"));
-            let mid = memo_id.clone();
+            let envelope = persist::Envelope::of(&data.read());
             spawn(async move {
-                save_backup_delta(&backup, Some(&mid), None).await;
+                if let Some(m) = memo {
+                    let delta = persist::MemoDelta {
+                        upsert: Some(m),
+                        delete: None,
+                        avatars_changed: false,
+                        envelope,
+                    };
+                    save_memo_delta(&delta).await;
+                }
             });
         }
     };

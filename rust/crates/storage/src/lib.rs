@@ -147,6 +147,17 @@ pub enum StoreError {
     Json(serde_json::Error),
     Backup(moment_core::BackupZipError),
     Io(std::io::Error),
+    /// 全量收敛的收缩安全闸拒绝（B-7 根治）：提交快照
+    /// 相对库内现存篇数异常收缩（空快照或差集删除过半
+    /// 且绝对量超下限），整笔拒绝、库零改动——差集删除
+    /// 自此只在「提交方即全库真值持有者」的全量路径可
+    /// 达，且有下限保护，客户端快照异常收缩不再能把
+    /// 删除提交进库再被单向对账放大。
+    SyncShrinkRefused {
+        existing: usize,
+        submitted: usize,
+        would_delete: usize,
+    },
 }
 
 impl std::fmt::Display for StoreError {
@@ -156,6 +167,14 @@ impl std::fmt::Display for StoreError {
             StoreError::Json(e) => write!(f, "json: {e}"),
             StoreError::Backup(e) => write!(f, "backup: {e}"),
             StoreError::Io(e) => write!(f, "io: {e}"),
+            StoreError::SyncShrinkRefused {
+                existing,
+                submitted,
+                would_delete,
+            } => write!(
+                f,
+                "sync shrink refused: existing={existing} submitted={submitted} would_delete={would_delete}"
+            ),
         }
     }
 }
@@ -1212,10 +1231,23 @@ impl Store {
         Ok(library_hash(&self.active_memo_hashes()?))
     }
 
-    /// 差量同步（阶段二保存路径）：应用侧给全量快照，本
-    /// 函数按逐篇哈希差量落库——内容未变的篇零写入，变
-    /// 化的单行 upsert，快照里消失的删除；avatars 与归一
-    /// 版本戳同事务更新。写放大从全库降到变更篇量级。
+    /// 收缩安全闸的绝对下限：差集删除 ≤ 本值恒放行
+    /// （小库全量收敛与归一隔离的少量掉篇不被误拦）；
+    /// 超过本值且过半才触发拒绝（见 sync_library）。
+    const SHRINK_GATE_ABS: usize = 8;
+
+    /// 全量收敛同步（加载收敛/归一写回专用）：应用侧给
+    /// 全量快照，本函数按逐篇哈希差量落库——内容未变的
+    /// 篇零写入，变化的单行 upsert，快照里消失的删除；
+    /// avatars 与归一版本戳同事务更新。
+    /// 差集删除的调用方登记（B-7 根治）：本函数是差集
+    /// 删除的唯一保留点，调用方只有三处——worker
+    /// cmd_save_sync（save_full 加载收敛，全库真值由加
+    /// 载链构造）、renormalize_library（篇数守恒校验在
+    /// 前、差集恒空）、测试。编辑保存链不经本函数：单
+    /// 篇变更走 apply_memo_delta，删除由调用方显式透
+    /// 传，不靠差集反推。差集删除带收缩安全闸（见函数
+    /// 体），异常收缩整笔拒绝。
     /// extra_meta 与 replace_library 同形：调用方的库级
     /// 戳记（has_library/纪元）随本事务同笔落盘
     /// （audit_perf_data_20261130 F8）——旧形态由 worker
@@ -1229,9 +1261,32 @@ impl Store {
     ) -> Result<SyncStats> {
         let existing: std::collections::HashMap<String, u64> =
             self.memo_hashes()?.into_iter().collect();
-        let mut stats = SyncStats::default();
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for memo in &backup.memos {
+            seen.insert(memo.id.to_string());
+        }
+        // 收缩安全闸（B-7 根治）：差集删除只在本全量收
+        // 敛路径可达，而全量提交方必须是全库真值持有者
+        // （加载收敛/归一写回）。提交相对库内异常收缩 =
+        // 提交方快照不可信（部分加载/竞态收缩），整笔拒
+        // 绝、库零改动：空快照对非空库恒拒；差集删除过
+        // 半且绝对量 > 8 亦拒（小库与归一隔离的少量掉篇
+        // 在下限内放行）。删除的正道是调用方经
+        // apply_memo_delta 显式透传 delete，不靠差集反推。
+        let would_delete = existing.keys().filter(|id| !seen.contains(*id)).count();
+        let refuse = (!existing.is_empty() && backup.memos.is_empty())
+            || (would_delete > Self::SHRINK_GATE_ABS
+                && would_delete * 2 > existing.len());
+        if refuse {
+            return Err(StoreError::SyncShrinkRefused {
+                existing: existing.len(),
+                submitted: backup.memos.len(),
+                would_delete,
+            });
+        }
+        let mut stats = SyncStats::default();
         let tx = self.conn.transaction()?;
+        seen.clear();
         for memo in &backup.memos {
             let id_text = memo.id.to_string();
             seen.insert(id_text.clone());
@@ -1270,6 +1325,54 @@ impl Store {
         }
         tx.commit()?;
         Ok(stats)
+    }
+
+    /// 单篇差量落库（B-1/B-7 根治后编辑保存链的存储落
+    /// 点）：至多一篇 upsert 或一篇 delete + 信封 meta，
+    /// 同一事务。成本只随变更篇大小走，与库规模无关——
+    /// 取代旧热路径「整库快照 → sync_library 全表哈希比
+    /// 对」的全量形态。
+    /// - upsert：单行写入（upsert_memo_tx，FTS 同步维护）。
+    /// - delete：调用方显式透传的删除——行 + FTS 行删除
+    ///   与孤儿回收（reclaim_orphans_tx）同事务，与
+    ///   remove_memo 的定删漏斗同实现，不靠差集反推。
+    /// - avatars_json：Some 时整值落 meta（信封变更专用
+    ///   笔，如头像设置）；delete 笔不传——删篇的死头像
+    ///   条目由回收子程按存续集摘除，传应用侧旧值反而
+    ///   会把已摘条目写回。
+    /// - 归一戳/extra_meta/种子收口戳与 sync_library 同
+    ///   纪律同事务落盘（F8）。
+    /// 返回 delete 笔的回收统计（无 delete 时 None）。
+    pub fn apply_memo_delta(
+        &mut self,
+        upsert: Option<&Memo>,
+        delete: Option<&str>,
+        avatars_json: Option<&str>,
+        seed_backfilled: bool,
+        extra_meta: &[(&str, &str)],
+    ) -> Result<Option<ReclaimStats>> {
+        let tx = self.conn.transaction()?;
+        let mut reclaim = None;
+        if let Some(memo) = upsert {
+            Self::upsert_memo_tx(&tx, memo)?;
+        }
+        if let Some(id_text) = delete {
+            tx.execute("DELETE FROM memos WHERE id_text = ?1", params![id_text])?;
+            tx.execute("DELETE FROM memos_fts WHERE id = ?1", params![id_text])?;
+            reclaim = Some(Self::reclaim_orphans_tx(&tx)?);
+        }
+        if let Some(a) = avatars_json {
+            Self::set_meta_tx(&tx, "avatars_json", a)?;
+        }
+        Self::set_meta_tx(&tx, "normalize_version", &NORMALIZE_VERSION.to_string())?;
+        for (k, v) in extra_meta {
+            Self::set_meta_tx(&tx, k, v)?;
+        }
+        if seed_backfilled {
+            Self::set_meta_tx(&tx, SEED_DEMO_BACKFILL_KEY, "1")?;
+        }
+        tx.commit()?;
+        Ok(reclaim)
     }
 
     /// 整库替换（导入/迁移共用）：单事务清 memos+FTS →

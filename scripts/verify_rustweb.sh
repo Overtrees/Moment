@@ -4249,6 +4249,62 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 
+echo "== §60 B-7/B-1 保存链单篇化（单篇 RPC + 收缩安全闸 + 旧全量保存名零残留；节号沿革：本线自带 §47 与生产 §47（底部槽位让位锁）撞号，2026-12-03 Web 合流批顺延 §60，判据不变） =="
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §60 " + msg)
+    fail = True
+
+def read_rel(base, p):
+    return open(os.path.join(base, p), encoding="utf-8").read()
+
+# 应用侧全 src（含 editor 子目录）合并读数。
+all_src = ""
+for p in glob.glob(os.path.join(web, "src", "**", "*.rs"), recursive=True):
+    all_src += open(p, encoding="utf-8").read() + "\n"
+persist = read_rel(web, "src/persist.rs")
+idb = read_rel(web, "src/idb.rs")
+
+# 单篇差量门面在位（persist/idb 双层）。
+if "pub async fn save_memo_delta" not in persist:
+    bad("persist::save_memo_delta 缺失")
+if "pub struct MemoDelta" not in persist or "pub struct Envelope" not in persist:
+    bad("persist MemoDelta/Envelope 缺失")
+if "pub async fn save_memo_delta" not in idb:
+    bad("idb::save_memo_delta 缺失")
+
+# 旧全量保存链零残留：旧门面名/整库构造/IDB 增量旧路
+# 在应用 src 计数必须为 0（save_backup_full 全量专用
+# 不在此列）。
+for token in ("save_backup_delta", "build_backup", "write_delta",
+              "fn save_delta"):
+    if token in all_src:
+        bad("旧保存链残留: %s" % token)
+
+# Worker 单篇 RPC 在位 + delete 显式透传（不再差集反推）。
+worker = read_rel(web, "../storage-worker/src/lib.rs")
+if "fn cmd_save_memo" not in worker or '"save_memo"' not in worker:
+    bad("storage-worker save_memo RPC 缺失")
+if "apply_memo_delta" not in worker:
+    bad("storage-worker 未接 apply_memo_delta")
+
+# 存储层：单篇事务 + 收缩安全闸在位。
+storage = read_rel(web, "../../crates/storage/src/lib.rs")
+if "pub fn apply_memo_delta" not in storage:
+    bad("storage apply_memo_delta 缺失")
+if "SyncShrinkRefused" not in storage or "SHRINK_GATE_ABS" not in storage:
+    bad("storage 收缩安全闸缺失")
+
+if not fail:
+    print("✓ §60 保存链单篇化：save_memo RPC + apply_memo_delta + 收缩安全闸在位，旧全量保存名（save_backup_delta/build_backup/write_delta/save_delta）零残留")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

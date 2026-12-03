@@ -42,31 +42,31 @@ pub(in crate::editor) fn use_persist(
 let persist = PersistHandle(std::rc::Rc::new({
     let memo_id = memo_id.clone();
     let state_owner = state_owner.clone();
-    move |doc_snapshot: Vec<Node>, title_snapshot: String, mut data: Signal<BackupFile>| {
+    move |doc_snapshot: Vec<Node>, title_snapshot: String, data: Signal<BackupFile>| {
         // Fn 闭包内写信号：句柄本地副本（Signal 为 Copy，
         // 同一底层信号），与本仓桥闭包同口径。
         let mut updated_sig = updated_sig;
         // 守卫拒写（状态归属与写目标不一致）时整笔跳过：
-        // 不 set、不落盘（见 build_backup）。
-        let Some(backup) =
-            build_backup(data, &memo_id, &state_owner, doc_snapshot, title_snapshot)
+        // 不写信号、不落盘（见 build_memo_update）。
+        let Some((memo, envelope)) =
+            build_memo_update(data, &memo_id, &state_owner, doc_snapshot, title_snapshot)
         else {
             return;
         };
-        // 实例自有 updated_at 镜像：build_backup 已把该篇
-        // updated_at bump 到当刻，实例信号同值跟进，渲染
-        // 期时间标签只读实例态（更严口径，见 editor.rs）。
-        if let Some(m) = backup
-            .memos
-            .iter()
-            .find(|m| m.id.to_string() == memo_id)
-        {
-            updated_sig.set(m.updated_at.clone());
-        }
-        data.set(backup.clone());
-        let mid = memo_id.clone();
+        // 实例自有 updated_at 镜像：build_memo_update 已
+        // 把该篇 updated_at bump 到当刻，实例信号同值跟
+        // 进，渲染期时间标签只读实例态（更严口径，见
+        // editor.rs）。
+        updated_sig.set(memo.updated_at.clone());
+        apply_memo_to_data(data, &memo);
         spawn(async move {
-            save_backup_delta(&backup, Some(&mid), None).await;
+            let delta = persist::MemoDelta {
+                upsert: Some(memo),
+                delete: None,
+                avatars_changed: false,
+                envelope,
+            };
+            save_memo_delta(&delta).await;
         });
     }
 }));
