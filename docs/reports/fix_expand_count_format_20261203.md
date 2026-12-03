@@ -40,7 +40,7 @@ deploy/web-merge-batch3-20261203 尖 bedb1c9e）。双分支同文入仓。
   消费点 `MomentHomeGrid.swift` 两处（squareFoldPill 方卡钮 /
   metaRow meta 行钮）的 `list.expand_n` 裸插值 `"\(total)"` /
   `"\(hint.0)"` 全改走门面，无第二实现。
-- Web：新模块 `rust/apps/web/src/countfmt.rs`——纯函数
+- Web：新模块 countfmt.rs（Web 侧分支 fix/expand-count-format-web-20261203，随 Web 批合入）——纯函数
   `compact_for(n, lang)` + 门面 `compact(n)`（语言取
   `i18n::current()`）；`main.rs` 注册 `mod countfmt`，唯一消费点
   （子列折叠 MemoRow 的 expand_text）由 `&total.to_string()` 改走
