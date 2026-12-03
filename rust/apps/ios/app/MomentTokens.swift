@@ -390,6 +390,100 @@ enum T {
                 ? 0x2C2C2E : 0xF4F4F5)
         }
     }
+    // ── 导出面 UIColor 变体（impl_export_snapshot_
+    // rewrite）：导出 CSS 变量须按导出模式解析令牌
+    // 字面值，UIColor 变体与上方 Color 本体逐值同
+    // 源（与 textMainUI 等既有变体同模式），消费面
+    // 仅 ExportTheme 解析点。──
+    static var textSecondaryUI: UIColor {
+        UIColor { tc in
+            UIColor(rgb: tc.userInterfaceStyle == .dark
+                ? 0x98989D : 0x68686D)
+        }
+    }
+    static var glassControlTintUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x38383C)
+                    .withAlphaComponent(0.543)
+                : UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.60)
+        }
+    }
+    static var glassBorderUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.16)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.16)
+        }
+    }
+    static var contentBgUI: UIColor {
+        UIColor { tc in
+            UIColor(rgb: tc.userInterfaceStyle == .dark
+                ? 0x202024 : 0xFFFFFF)
+        }
+    }
+    static var borderSoftUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.10)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.05)
+        }
+    }
+    static var iconMutedUI: UIColor {
+        UIColor { tc in
+            UIColor(rgb: tc.userInterfaceStyle == .dark
+                ? 0xE5E7EB : 0x8A9BB0)
+        }
+    }
+    static var quoteBarUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0x72B7FF)
+                    .withAlphaComponent(0.72)
+                : UIColor(rgb: 0x005BBB)
+                    .withAlphaComponent(0.62)
+        }
+    }
+    static func calloutBgUI(_ v: String) -> UIColor {
+        UIColor { tc in
+            let dark = tc.userInterfaceStyle == .dark
+            switch v {
+            case "tip":
+                return UIColor(rgb: dark ? 0x14301C : 0xEAF7EE)
+            case "warning":
+                return UIColor(rgb: dark ? 0x3A2A10 : 0xFFF4E0)
+            case "important":
+                return UIColor(rgb: dark ? 0x2A1E44 : 0xF1EAFB)
+            case "caution":
+                return UIColor(rgb: dark ? 0x3D1713 : 0xFDECEA)
+            default:
+                return UIColor(rgb: dark ? 0x12283F : 0xEAF2FE)
+            }
+        }
+    }
+    static func calloutAccentUI(_ v: String) -> UIColor {
+        UIColor { tc in
+            let dark = tc.userInterfaceStyle == .dark
+            switch v {
+            case "tip":
+                return UIColor(rgb: dark ? 0x75E29A : 0x1C7A34)
+            case "warning":
+                return UIColor(rgb: dark ? 0xFFBD66 : 0xAD5F00)
+            case "important":
+                return UIColor(rgb: dark ? 0xD39BED : 0x8436AA)
+            case "caution":
+                return UIColor(rgb: dark ? 0xFF8178 : 0xB3261E)
+            default:
+                return UIColor(rgb: dark ? 0x72B7FF : 0x005BBB)
+            }
+        }
+    }
+
     static func dynA(_ light: UInt32, _ la: Double,
                      _ dark: UInt32, _ da: Double) -> Color {
         Color(UIColor { tc in

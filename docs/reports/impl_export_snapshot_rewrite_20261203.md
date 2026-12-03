@@ -57,6 +57,47 @@ rust/apps/web/src/editor/export.rs 的快照复刻语义（原生无实时 DOM�
 | U4 | 字重两档 | 应用内字重定案两档（Web 400/700） | 导出 CSS 全文只许 font-weight 400/700（标题/卡标题/高亮取 700、余 400），禁 500/600/数值中间档；断言以正则普查导出 CSS 与生成器源码双面零中间字重 |
 | U5 | 语言跟随 | Web 导出文档内文案为原文案（zh 固定小差，见 §3 lang 行） | 原生导出物内全部界面性文字走 Lang.t 当下语言：页眉 aria、图片占位、附件下载提示、图文卡空文案、画廊 aria——新增五键（export.img_failed / export.att_download / export.itc_empty / export.gallery_aria / export.header_aria）入五语包（rust/apps/web/lang/*.json 双端共用单源）；callout 标题/副行/未命名回退本已走 Lang；断言锁生成器源码零硬编码界面文案 + 五包键齐 |
 
+再补对账（用户 2026-12-03 两项硬要求 + 斜杠全项覆盖令）：
+
+| # | 项 | Web 侧口径 | 原生落点 |
+|---|---|---|---|
+| U6 | 双栏跟随 | 快照拍平为左→右阅读序单列（Web 呈现即拍平） | 导出跟随编辑页当下栏布局：双栏出真双栏容器、单栏出单栏。栏切分与编辑页同源单点——EditorViewContent 两模式（flow/independent）均以 columnBoundaryIndex 切分渲染（independent 的栏归属经 layout 名单归一为该分界），导出复用同一派生（ExportContext.columns），不另算栏归属；断言 EX217 锁双栏/单栏两形态标记 |
+| U7 | 字号跟随 | Web 文字大小三档 14/16/19（--md-font-body 等变量随档切换） | 原生档位模型不同（定案：跟随系统类别或 App 自选档，经 FontHub 有效类别单点发布）——导出字号以编辑页当下实际渲染字号为真值：ExportTheme 字体变量逐项经 FontFactory.uiFont / Marks 梯度在导出当刻量得 pointSize 钉入（--font-body = dynFont(16)、--font-title = TitleTextField.fieldFont、--font-meta = dynFont(10,.caption2)、--font-h1..h3 = Marks.headingPointSize 梯度经对应 title 样式缩放、--font-quote = dynFont(14,.subheadline)、--font-code = dynFont(13,mono)），CSS 正文零写死字号；映射差异（Web 三档 ↔ 原生 FontHub 档）如实登记、以原生编辑页现行渲染为准；断言锁字体变量在位 + CSS 无字面 font-size（结构常量如 meta 10px 基准亦走变量） |
+
+斜杠清单全项对照（SlashCmds.all 24 项 = 编辑页可插入全集；逐项入
+§6 矩阵与 EX217/探针断言，编辑页能插入而导出无对应呈现即未完项）：
+
+| act | 编辑页产出 | HTML 落点 | MD 落点 |
+|---|---|---|---|
+| heading1/2/3 | heading 块 level 1/2/3 | h1/h2/h3 直出（.note-heading） | #/##/### 直出 |
+| paragraph | paragraph 块 | .note-paragraph 行内渲染 | 正文（行内折回） |
+| quote | quote 块 | blockquote（纯文本 + br） | > 逐行 |
+| todo | todo 块 | .note-todo 勾选形 | - [ ]/- [x] |
+| divider | divider 块 | hr | --- |
+| bold | 行内粗体 | <b>/<strong> | ** ** |
+| italic | 行内斜体 | <i>/<em> | * * |
+| highlight | 行内高亮（runs highlight 键） | <mark class="moment-highlight"> | == ==（源形） |
+| strikethrough | 行内删除线 | <s> | ~~ ~~ |
+| code（inline） | 行内代码 | <code> | ` `（含反引号升级双界） |
+| link | 行内链接 | <a>（白名单） | [文字](url)（尖角形条件同 Web） |
+| mathInline | 行内公式 $…$ | MathJaxEngine SVG 内嵌（.math-inline） | $…$ 原样（MD 惯例） |
+| codeBlock | codeBlock 块 | <pre><code> 等宽 + code-bg 面 | 围栏（长度规则同 Web md_fence） |
+| mathBlock | 段落 $$ 围栏（落盘形态） | .math-display 块级 SVG | $$ 段原样 |
+| bulletList | bulleted-list（可嵌套） | ul/li（行内渲染、嵌套同构） | - 项（嵌套缩进、行内折回） |
+| numberList | numbered-list（attrs.start） | ol（start>1 出 start 属性） | 编号自 start（嵌套各自 start） |
+| callout | callout 块（五变体） | .note-callout 变体面 + 标题行 | > [!VARIANT] + 正文逐行引用 |
+| imgTextCard | imgTextCard 卡 | figure 卡面（图满幅 + figcaption） | 图 data:/占位 + 「说明：」 |
+| imageTextRow | imageTextRow 卡 | figure 左右对半卡面 | 同上 |
+| musicCard | musicCard 卡 | .note-music-card 卡面（封面/标题/副/来源） | [标题](url) |
+| image | image 块 | figure img（data:/URL/占位） | ![名](data:/URL)/[图片：名] |
+| gallery | gallery 块 | .gallery-grid 网格逐项 | 逐项图片式 |
+
+非斜杠可达块型（同入矩阵）：video（文件行/菜单插入）、attachment
+（附件入口）、link-card（粘贴/菜单）、embedCard（数据面，编辑页兜底
+段落）、decorative_divider（数据面，Web 导出有臂）、list-item 嵌套
+子列表、未知块（编辑页降级纯文本——导出同降级为纯文本段落，不吞
+正文）。
+
 同源单点（防漂移纪律）：导出侧不新写任何色值/圆角/派生——CSS 变量由
 MomentTokens 令牌在导出模式下经 UIColor 解析取值注入；卡面字段只读
 BlockState 派生面（cardFace / calloutVariant / calloutTitle / level /
