@@ -4033,20 +4033,65 @@ PYEOF
 [ $? -ne 0 ] && FAIL=1
 
 
-# --- 56) 种子播种门锁（fix_seed_replant_gate_20261203） ---
+# --- 56) 备份页常驻数据风险提示锁（P-04，2026-12-03） ---
+# 此前「清站点数据 = 笔记全失」只写在救援层边界文案、
+# 故障时才出现；现 Web 备份页导出/导入区下方常驻
+# （.backup-note.warn 警示色变体），原生备份页同位补
+# 本机口径一键（删 App 即失）。判据：① Web 渲染点在位
+# （BackupView 内 backup-note warn + 键引用）；② 样式
+# 变体走 --color-warning 令牌；③ 两键五语齐备非空；
+# ④ 原生消费面有 data_risk_note_app 字面引用（与深检
+# 僵尸键门同面）。负对照：删任一键/摘渲染点本节恰红。
+echo "§56 备份页常驻数据风险提示锁（P-04，2026-12-03）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import json, pathlib, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §56 " + msg)
+settings = (web / "src/settings.rs").read_text(encoding="utf-8")
+panels = (web / "styles/panels.css").read_text(encoding="utf-8")
+if 'class: "backup-note warn"' not in settings or 'backup.data_risk_note' not in settings:
+    bad("Web 备份页常驻风险提示渲染点缺失（backup-note warn + backup.data_risk_note）")
+if ".backup-note.warn" not in panels or "color: var(--color-warning)" not in panels:
+    bad(".backup-note.warn 警示色变体缺失（应走 --color-warning 令牌）")
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    pack = json.loads((web / f"lang/{code}.json").read_text(encoding="utf-8"))
+    for k in ("backup.data_risk_note", "backup.data_risk_note_app"):
+        if not pack.get(k, "").strip():
+            bad(f"{code} 缺风险提示键或为空: {k}")
+ios_dir = root / "rust/apps/ios/app"
+swift_hit = False
+if ios_dir.is_dir():
+    for f in ios_dir.glob("*.swift"):
+        if 'Lang.t("backup.data_risk_note_app")' in f.read_text(encoding="utf-8", errors="ignore"):
+            swift_hit = True
+            break
+if not swift_hit:
+    bad("原生备份页未引用 backup.data_risk_note_app（常驻提示未落原生面）")
+if not fail:
+    print("✓ §56 风险提示常驻：Web 备份页渲染点 + 警示色变体令牌 + 两键五语齐备 + 原生同位引用")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
+# --- 57) 种子播种门锁（fix_seed_replant_gate_20261203） ---
 # 2026-12-03 改判（supersede 2026-12-02「记录为零即
 # 播」）：播种门 = 记录为零 且 收口标记缺失（标记 =
 # 本库已完成初始化，居所 [208] 不变）。本节锁机制形
 # 态：① plant_seed_if_empty 门内读 seed_demo_
 # backfilled（摘门条件即红——负对照实测：还原为单条
-# 件 is_empty 时 §56 恰红而播种体赋值语句不顶数）；
+# 件 is_empty 时 §57 恰红而播种体赋值语句不顶数）；
 # ② 加载面存量盖戳记行 + seed_stamp_stock 并入写回
 # 收敛（盖戳不落盘即红）；③ SEED gate 决策记行在
 # 位；④ 探针六例锚（E 已收口空库零播种 / F 导入空备
 # 份零重播）在册。行为面由 cargo seed_plant_tests 六
 # 测 + probe_demo_backfill_import 六例实跑守（原生同
 # 门锁见 verify_ios [214]）。
-echo "§56 种子播种门锁（fix_seed_replant_gate_20261203）"
+echo "§57 种子播种门锁（fix_seed_replant_gate_20261203）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import pathlib, sys
 web = pathlib.Path(sys.argv[1])
@@ -4055,7 +4100,7 @@ fail = False
 def bad(msg):
     global fail
     fail = True
-    print("✗ §56 " + msg)
+    print("✗ §57 " + msg)
 main = (web / "src/main.rs").read_text(encoding="utf-8")
 k = main.find("fn plant_seed_if_empty")
 fnseg = main[k:k + 300] if k >= 0 else ""
@@ -4074,11 +4119,10 @@ for anchor in ("已收口空库零播种", "导入空备份零重播", "空库�
     if anchor not in probe:
         bad(f"探针例锚缺失: {anchor}")
 if not fail:
-    print("✓ §56 种子播种门：记录为零且标记缺失才播 + 存量盖戳落盘 + 决策记行 + 探针六例锚")
+    print("✓ §57 种子播种门：记录为零且标记缺失才播 + 存量盖戳落盘 + 决策记行 + 探针六例锚")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
-
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

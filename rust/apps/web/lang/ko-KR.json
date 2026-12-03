@@ -9,6 +9,8 @@
   "app.splash_icon_aria": "Moment 실행 아이콘",
   "backup.attachments": "개 첨부",
   "backup.confirm_export": "내보내기",
+  "backup.data_risk_note": "메모는 이 브라우저의 사이트 데이터에만 저장됩니다. 사이트 데이터를 지우면 모두 삭제되어 복구할 수 없습니다. 정기적으로 백업을 내보내고 파일은 브라우저 밖에 보관하세요.",
+  "backup.data_risk_note_app": "메모는 이 기기에만 저장됩니다. 앱을 삭제하면 모두 사라져 복구할 수 없습니다. 정기적으로 백업을 내보내고 파일은 기기 밖에 보관하세요.",
   "backup.export_desc": "zip을 파일 앱으로 공유",
   "backup.confirm_import": "복원",
   "backup.export_msg": "모든 메모, 첨부 파일, 아바타를 zip으로 묶어 시스템 공유 패널로 저장하거나 보냅니다.",
