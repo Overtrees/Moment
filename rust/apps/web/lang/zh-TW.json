@@ -215,6 +215,8 @@
   "gestures.swipe_desc": "在備忘列表左滑一行，可置頂或刪除；刪除後 8 秒內可復原",
   "gestures.longpress_name": "長按拖拽",
   "gestures.longpress_desc": "編輯頁長按一塊約半秒拾起，拖到目標位置放下排序；正在編輯的塊長按是選擇文字",
+  "gestures.multiselect_name": "長按多選",
+  "gestures.multiselect_desc": "在備忘列表長按任一篇進入多選，勾選多篇後可一起匯出或刪除",
   "gestures.avatar_name": "長按換頭像",
   "gestures.avatar_desc": "編輯頁長按標題頭像約半秒進入編輯態，再點按頭像即可更換頭像或恢復預設",
   "gestures.slash_name": "斜杠命令",

@@ -1027,6 +1027,7 @@ fn sample_data_at(now: i64) -> BackupFile {
                 p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
                 heading("dg11", "搜索与备份"),
                 p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
+                todo("dg13", false, "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"),
             ]),
             memo("demo_exhibit", "周末看展记录", false, now, vec![
                 p("de1", "今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。"),
@@ -1108,7 +1109,8 @@ mod seed_tests {
                     { "id": "dg9", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "双栏" }] },
                     p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
                     { "id": "dg11", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "搜索与备份" }] },
-                    p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。")
+                    p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
+                    { "id": "dg13", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" }] }
                   ] },
                 { "id": "demo_exhibit", "title": "周末看展记录", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
