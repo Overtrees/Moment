@@ -1411,17 +1411,26 @@ fn arm_longpress(
     });
 }
 
-/// 勾选圈（多选态行内呈现，impl_list_multiselect）：
-/// 未勾选 = 描边空圈，勾选 = accent 实心 + 白勾；
-/// 出现/填充动画在 base.css .multi-check（与原生
-/// MultiCheckCircle 同语义）。
+/// 勾选框（多选态行呈现，impl_multiselect_check_
+/// left_20261203 改位）：形态复用回收页勾选框单
+/// 点口径（.recycle-check：20px circle/check-
+/// circle 图标、stroke 2、未选次级色/已选 accent、
+/// 无底盘——与 recycle.rs 同字面同类名）；位置在
+/// 卡片本体左侧外（.swipe-wrapper 左内边、垂直
+/// 居中），卡片经 wrapper padding-left 32（框
+/// 20 + 间隙 12，回收页行内 gap 同值）内缩让位，
+/// 定位/动画在 base.css .multi-check（与原生
+/// MultiCheckCircle 同语义）。旧右上盘形圈已退役。
 #[component]
 fn MultiCheck(selected: bool) -> Element {
     rsx! {
-        div { class: if selected { "multi-check on" } else { "multi-check" },
-            if selected {
-                { icons::Icon(icons::IconProps { name: "check".to_string(), size: 13, stroke_width: "3".to_string(), stroke: "var(--color-white)".to_string() }) }
-            }
+        span {
+            class: if selected { "recycle-check multi-check on" } else { "recycle-check multi-check" },
+            dangerous_inner_html: if selected {
+                "{icons::svg_markup(\"check-circle\", 20, \"2\", \"currentColor\")}"
+            } else {
+                "{icons::svg_markup(\"circle\", 20, \"2\", \"currentColor\")}"
+            },
         }
     }
 }
@@ -1475,6 +1484,9 @@ pub(crate) fn MemoRow(
     let mut suppress = use_signal(|| false);
     let press_cls = if *pressing.read() { " pressing" } else { "" };
     let wrapper_sel = if multi_selected { "multi-selected" } else { "" };
+    // 多选态 wrapper 让位（勾选框改位）：padding-
+    // left 内缩驱动在 base.css .multi-active。
+    let wrapper_multi = if multi_active { " multi-active" } else { "" };
     let offset = *off.read();
     let p = (offset.unsigned_abs() as f64 / 168.0).min(1.0);
     let pin_p = ((p - 0.35) / 0.65).clamp(0.0, 1.0);
@@ -1488,7 +1500,10 @@ pub(crate) fn MemoRow(
     };
 
     rsx! {
-        div { class: "swipe-wrapper {wrapper_sel}",
+        div { class: "swipe-wrapper {wrapper_sel}{wrapper_multi}",
+            if multi_active {
+                MultiCheck { selected: multi_selected }
+            }
             div { class: "swipe-actions",
                 button {
                     class: "swipe-action-btn act-pin",
@@ -1618,9 +1633,6 @@ pub(crate) fn MemoRow(
                         }
                     },
                     {cover_el}
-                    if multi_active {
-                        MultiCheck { selected: multi_selected }
-                    }
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
@@ -1753,9 +1765,6 @@ pub(crate) fn MemoRow(
                             on_open.call(mid.clone());
                         }
                     },
-                    if multi_active {
-                        MultiCheck { selected: multi_selected }
-                    }
                     div { class: "item-left",
                         div { class: "item-title", style: "display:flex;align-items:center;gap:6px;width:100%;",
                             div { class: "item-title-main",
