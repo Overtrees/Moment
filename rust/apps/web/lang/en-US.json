@@ -530,5 +530,13 @@
   "perm.item_background": "Background tasks",
   "perm.note_background": "System-scheduled: hot-fix fetch and attachment snapshot cleanup",
   "perm.item_push_env": "Remote push",
-  "perm.note_push_env": "Sending requires account-side setup"
+  "perm.note_push_env": "Sending requires account-side setup",
+  "action.export": "Export",
+  "list.multi_selected_n": "{n} selected",
+  "list.multi_package": "Packaging",
+  "list.multi_zip": "ZIP archive",
+  "list.multi_zip_detail": "One file per note",
+  "list.multi_merge": "Merge into one file",
+  "list.multi_merge_detail": "All notes joined in order",
+  "list.deleted_toast_n": "{n} notes deleted"
 }

@@ -530,5 +530,13 @@
   "perm.item_background": "백그라운드 작업",
   "perm.note_background": "시스템이 예약 중: 핫픽스 가져오기와 첨부 스냅샷 정리",
   "perm.item_push_env": "원격 푸시",
-  "perm.note_push_env": "발송에는 계정 측 준비가 필요"
+  "perm.note_push_env": "발송에는 계정 측 준비가 필요",
+  "action.export": "내보내기",
+  "list.multi_selected_n": "{n}개 선택됨",
+  "list.multi_package": "묶는 방식",
+  "list.multi_zip": "ZIP으로 묶기",
+  "list.multi_zip_detail": "메모마다 파일 1개",
+  "list.multi_merge": "하나로 합치기",
+  "list.multi_merge_detail": "순서대로 이어 붙여 파일 1개로",
+  "list.deleted_toast_n": "메모 {n}개를 삭제했습니다"
 }

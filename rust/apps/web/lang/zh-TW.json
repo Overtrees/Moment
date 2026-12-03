@@ -530,5 +530,13 @@
   "perm.item_background": "背景任務",
   "perm.note_background": "系統排程中：熱修復指令拉取與附件快照清理",
   "perm.item_push_env": "遠端推播",
-  "perm.note_push_env": "傳送需帳號配套"
+  "perm.note_push_env": "傳送需帳號配套",
+  "action.export": "匯出",
+  "list.multi_selected_n": "已選 {n} 項",
+  "list.multi_package": "打包方式",
+  "list.multi_zip": "打包 ZIP",
+  "list.multi_zip_detail": "每篇一個檔案",
+  "list.multi_merge": "合併為一份",
+  "list.multi_merge_detail": "逐篇拼接為單個檔案",
+  "list.deleted_toast_n": "已刪除 {n} 篇備忘"
 }
