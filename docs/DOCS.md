@@ -270,7 +270,7 @@
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（70 份）
+### audit_* / audit2_* — 审计线（69 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -298,7 +298,6 @@
 - `audit_editor_state_report.md` — 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
 - `audit_exit_bounce_progress.md` — 页面/弹窗退出过渡「弹跳」排查进度落盘（2026-11-23 停线版）
 - `audit_export_fidelity_20261203.md` — 排查报告：原生导出三格式（MD / HTML / PDF）与编辑页复刻一致性
-- `audit_external_review_verify_20261203.md` — 外部复核文档逐项验真（2026-12-03）
 - `audit_full_2026-11-27.md` — Moment 原生 App 全面审计总册（2026-11-27，只读审计）
 - `audit_full_20261129.md` — 全面排查总报告 — audit_full_20261129
 - `audit_full_a_home.md` — 全面审计 A 片：首页与列表（只读审计，2026-11-27）
@@ -472,11 +471,12 @@
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 
-### plan_* — 方案线（8 份）
+### plan_* — 方案线（9 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
 - `plan_cross_block_selection.md` — 跨块选区（F-09）独立评估 — plan_cross_block_selection
+- `plan_dispatch_allocation_20261203.md` — 机制：双机动态分配（本地机 ↔ 远程验证机）
 - `plan_docs_platform_split_20261202.md` — 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
 - `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
