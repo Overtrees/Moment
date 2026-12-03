@@ -218,12 +218,14 @@ fn push_history(kind: &str, ok: bool, title: &str, detail: &str) {
 /// 设置页（原版 SettingsView 逐项复刻）：玻璃返回圆钮 + 紧凑
 /// 标题 + 顶距内容（.page-content 单点：安全区 + 81px，见
 /// panels.css）；外观（文字大小分段、语言）/ 数据（备份与
-/// 恢复、回收页、诊断）/ 手势（独立栏）/ 关于卡。分区归属经
+/// 恢复、回收页、高级）/ 手势（独立栏）/ 关于卡。分区归属经
 /// fix_settings_reorg 改判（用户 2026-11-28 定案：语言归
 /// 外观、手势单独成栏；Web 无天气设置卡——天气 key 为部署
 /// 注入、无自填 UI，该项只在原生落）。回收页行随
 /// feat_web_recycle_bin 加入数据区（备份行后、带回收集
-/// 计数，与原生设置行同位同义）。
+/// 计数，与原生设置行同位同义）。诊断行随 P-07 运维面收
+/// 纳（2026-12-03）收进高级二级页（AdvancedView），数
+/// 据区末位改置高级行，与原生同构。
 #[component]
 pub(crate) fn SettingsView(
     data: Signal<BackupFile>,
@@ -237,7 +239,7 @@ pub(crate) fn SettingsView(
     on_recycle: EventHandler<()>,
     on_language: EventHandler<()>,
     on_gestures: EventHandler<()>,
-    on_diag: EventHandler<()>,
+    on_advanced: EventHandler<()>,
 ) -> Element {
     let cur_lang_native = i18n::LANGS
         .iter()
@@ -366,10 +368,14 @@ pub(crate) fn SettingsView(
                         span { class: "row-chevron", "›" }
                     }
                     div { class: "about-div" }
-                    div { class: "set-row", onclick: move |_| on_diag.call(()),
+                    // 高级行（P-07 运维面收纳）：诊断自
+                    // 数据区收进高级二级页，入口行置数
+                    // 据区末位（回收行后）；用户功能
+                    // （备份/回收）层级与顺序不变。
+                    div { class: "set-row", onclick: move |_| on_advanced.call(()),
                         div { class: "item-left",
                             div { class: "item-title",
-                                span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
+                                span { class: "item-title-text", "{i18n::t(\"settings.advanced\")}" }
                             }
                         }
                         span { class: "row-chevron", "›" }
@@ -477,6 +483,56 @@ pub(crate) fn GesturesView(
                 // 桌面快捷键说明行（P-U6）：与手势同页收尾，
                 // 键位实现在 App 全局层（冲突表见 main.rs）。
                 div { class: "settings-footer", "{i18n::t(\"shortcuts.line\")}" }
+            }
+        }
+    }
+}
+
+/// 高级页（P-07 运维面收纳，2026-12-03）：运维面收纳
+/// 二级页，页头/进出场与手势页同构（内容层滑动、根层
+/// 不动）。Web 运维面只有诊断一项（桥为原生独有），
+/// 卡内一行进诊断页；诊断页返回改回本页（main.rs
+/// DiagView 的 on_back 随迁）。
+#[component]
+pub(crate) fn AdvancedView(
+    /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
+    closing: bool,
+    on_back: EventHandler<()>,
+    on_diag: EventHandler<()>,
+) -> Element {
+    use_hook(move || {
+        if !closing {
+            diag::log("SET", "advanced enter slideIn");
+        }
+    });
+    let content_class = if closing {
+        "page-content page-slide-out"
+    } else {
+        "page-content page-slide-in"
+    };
+    rsx! {
+        div { class: "advanced-page",
+            button {
+                class: "editor-fab left",
+                aria_label: "{i18n::t(\"editor.back_aria\")}",
+                onclick: move |_| on_back.call(()),
+                span { dangerous_inner_html: "{icons::back_markup()}" }
+            }
+            div {
+                class: "page-title compact",
+                "{i18n::t(\"settings.advanced\")}"
+            }
+            div { class: "{content_class}",
+                div { class: "backup-card",
+                    div { class: "set-row", onclick: move |_| on_diag.call(()),
+                        div { class: "item-left",
+                            div { class: "item-title",
+                                span { class: "item-title-text", "{i18n::t(\"settings.diag\")}" }
+                            }
+                        }
+                        span { class: "row-chevron", "›" }
+                    }
+                }
             }
         }
     }

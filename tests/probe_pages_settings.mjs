@@ -106,8 +106,9 @@ const txt = page => page.evaluate(() => document.body.innerText);
   await page.click('.editor-fab.left'); await page.waitForTimeout(400);
   await page.click('.editor-fab.left'); await page.waitForTimeout(600);
   log('rust.listAfterImport', (await txt(page)).slice(0, 300).replace(/\n/g, ' | '));
-  // 诊断页
+  // 诊断页（P-07 后经高级页两跳）
   await page.$eval('h1.page-title', e => e.click()); await page.waitForTimeout(400);
+  await page.click('.set-row:has-text("高级")'); await page.waitForTimeout(400);
   await page.click('.set-row:has-text("诊断日志")'); await page.waitForSelector('.diag-body', { timeout: 8000 }); await page.waitForTimeout(400);
   log('rust.diag', await page.evaluate(() => { const b = document.querySelector('.diag-body'); const cs = getComputedStyle(b); const lines = b.innerText.split('\n'); const tags = {}; lines.forEach(l => { const m = l.match(/^\[\d{2}:\d{2}:\d{2}\] (\S+)/); if (m) tags[m[1]] = (tags[m[1]] || 0) + 1; }); return { bg: cs.backgroundColor, color: cs.color, font: cs.fontFamily.slice(0, 40), nLines: lines.length, tags, first: lines.slice(0, 3), lsDiag: (localStorage.getItem('moment_diag_v1') || '').length, btns: [...document.querySelectorAll('.diag-actions button')].map(e => e.innerText) }; }));
   // 复制
@@ -119,11 +120,14 @@ const txt = page => page.evaluate(() => document.body.innerText);
   log('rust.diagAfterClear', await page.evaluate(() => ({ body: document.querySelector('.diag-body')?.innerText, ls: localStorage.getItem('moment_diag_v1') })));
   await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.list-item', { timeout: 20000 }); await page.waitForTimeout(500);
   await page.$eval('h1.page-title', e => e.click()); await page.waitForTimeout(400);
+  await page.click('.set-row:has-text("高级")'); await page.waitForTimeout(400);
   await page.click('.set-row:has-text("诊断日志")'); await page.waitForSelector('.diag-body'); await page.waitForTimeout(400);
   log('rust.diagAfterClearReload', await page.evaluate(() => document.querySelector('.diag-body')?.innerText.slice(0, 400)));
-  // 返回链
+  // 返回链（P-07 后三级：诊断 → 高级 → 设置 → 列表）
   await page.click('.editor-fab.left'); await page.waitForTimeout(400);
   log('rust.backChain1', await page.evaluate(() => document.querySelector('.page-title')?.innerText));
+  await page.click('.editor-fab.left'); await page.waitForTimeout(400);
+  log('rust.backChain2', await page.evaluate(() => document.querySelector('.page-title')?.innerText));
   await page.click('.editor-fab.left'); await page.waitForTimeout(600);
   log('rust.backToList', await page.evaluate(() => !!document.querySelector('.list-item')));
   await ctx.close();

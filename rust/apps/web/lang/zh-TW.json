@@ -260,6 +260,7 @@
   "search.placeholder": "搜尋筆記...",
   "search.trigger": "搜尋",
   "settings.about": "關於",
+  "settings.advanced": "進階",
   "settings.appearance": "外觀",
   "settings.backup": "備份與恢復",
   "settings.backup_fresh": "上次備份 {when}",
