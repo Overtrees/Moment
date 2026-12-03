@@ -475,6 +475,8 @@ pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
 /// 冷启对账（设计稿 §2）：列表首绘后由 App 异步调用。
 /// 仅 dual 且本会话未迁移/未导入/未降级时执行；其余形
 /// 态空转。收敛方向只有 SQLite → IDB，对主库只读。
+/// 对账面含两面：备忘逐篇哈希 + 附件集（B-2 扩面，
+/// 见 sqlite::reconcile_attachments）。
 pub async fn reconcile_if_needed() {
     #[cfg(feature = "sqlite-backend")]
     {
