@@ -10,6 +10,7 @@ pub mod inline_editor;
 pub mod inline_html;
 pub mod mathml;
 pub mod md;
+pub mod merge;
 pub mod migrate;
 pub mod model;
 pub mod zip_store;
@@ -21,6 +22,10 @@ pub use backup_zip::{
     read_backup_zip_from, read_backup_zip_migrated_from, write_backup_zip_to, AttachmentSink,
     AttachmentSource, BackupPackage, BackupStats, BackupZipError, BackupZipWriter,
     CollectingSink, CountingSink, QUARANTINE_ENTRY,
+};
+pub use merge::{
+    merged_avatars, merged_manifest, plan_merge, MergeConflict, MergeMemoRef,
+    MergePlan, MergePreview,
 };
 pub use migrate::{
     dry_run_value, manifest_parse_lenient, merge_quarantine, normalize_manifest_value,
