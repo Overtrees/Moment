@@ -1957,6 +1957,17 @@ fn App() -> Element {
             storage_readonly.set(ro);
             storage_unavailable.set(un);
             storage_session_banner.set(banner.map(str::to_string));
+            if occ {
+                // 占用即启动终局（B-5 线实证）：SAHPool 独占未
+                // 得时 persist init 在锁等待里 pend，持久状态加
+                // 载 effect 永不到达收尾，boot_ready 无人置位，
+                // 开屏退出门（动效结束 ∧ boot_ready）永不开，
+                // 占用页连同其上出口被开屏层永久覆盖。此处按
+                // 「全结局同点置位」不变式补齐这一结局：占用
+                // 呈现本身就是本页的就绪形态。接管成功后 occ
+                // 回 false、加载 effect 正常收尾，不受影响。
+                boot_ready.set(true);
+            }
         });
     });
     // 根背景派生（页面色泄漏根治 + 同步根治）：全站根级颜色

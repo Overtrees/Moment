@@ -151,6 +151,11 @@ if (mode === 'b5' || mode === 'all') {
   await p2.goto(base, { waitUntil: 'load' });
   await p2.waitForSelector('.storage-blocked', { timeout: 60000 });
   ok('B5 页2 出占用页', true, `after=${Date.now() - t0}ms`);
+  // 开屏层退场后占用页才可达（占用即启动终局接线）：等
+  // #mn-splash 卸载再量测（无开屏构建上选择器本就缺席、
+  // detached 立即满足）。
+  await p2.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
+  ok('B5 开屏层已退场（占用页可达）', (await p2.$('#mn-splash')) === null);
   await p2.waitForTimeout(4000);
   ok('B5 阈值前出口钮缺席', (await p2.$('.storage-mirror-export-btn')) === null);
   // 「未打开应用」的量法 = 视口中心命中链落在占用层内

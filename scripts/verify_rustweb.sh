@@ -4261,6 +4261,11 @@ if "mirror empty: no library in idb mirror yet" not in settings:
     bad("settings 空镜像专属 Diag 行缺失")
 if "Ok(None) => mirror_export_state.set(4)" not in main:
     bad("main 空镜像专属态 4 缺失")
+# B-5×开屏：占用即启动终局——状态监听器在 occ 时补置
+# boot_ready，否则开屏退出门永不开、占用页被开屏层永
+# 久覆盖（探针实证）。锚锁接线注释 + 置位形态。
+if "占用即启动终局（B-5 线实证）" not in main:
+    bad("main 占用→boot_ready 接线缺失（开屏将永久覆盖占用页）")
 # B-5：只读打开不得接进 Web UI（定案张力留账面）：占用
 # 块内不得出现 open_readonly 消费（全 src 亦零命中——存
 # 储层 API 在 crates/storage，不在本扫描面）。
