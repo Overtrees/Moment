@@ -771,49 +771,51 @@ const SEARCH_CACHE_CAP: usize = 2048;
 /// 有界 LRU（P-W1 根治）：旧实现 HashMap + `len > 512 全清`，
 /// 超 512 篇后每次 miss 整表清空、规模档下每键回退全库逐篇
 /// 重建搜索文本（旧「300 篇 600ms/键」病灶的复活路径）。改
-/// 为逐条淘汰：命中刷新近用序，插入只逐出最久未用条目，热
-/// 集恒在位、冷条目（旧版本键）沉到淘汰端回收。
+/// 为逐条淘汰：每条带访问戳，命中只更新戳（O(1)，热路径零
+/// 扫描——逐键要对全库逐篇命中，任何每命中线性扫描都会反
+/// 成新的热路径税）；仅插入溢出时全表扫最小戳逐出最久未用
+/// 条目。热集恒在位、冷条目（旧版本键）戳旧、先被回收。
 struct SearchCache {
-    map: std::collections::HashMap<String, String>,
-    /// 近用序：front = 最久未用，back = 最近使用。
-    order: std::collections::VecDeque<String>,
+    /// key → (搜索文本, 最近访问戳)
+    map: std::collections::HashMap<String, (String, u64)>,
+    clock: u64,
 }
 
 impl SearchCache {
     fn new() -> Self {
         SearchCache {
             map: std::collections::HashMap::new(),
-            order: std::collections::VecDeque::new(),
+            clock: 0,
         }
+    }
+
+    fn tick(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
     }
 
     fn get(&mut self, key: &str) -> Option<String> {
-        let hit = self.map.get(key)?.clone();
-        self.touch(key);
-        Some(hit)
+        let stamp = self.tick();
+        let entry = self.map.get_mut(key)?;
+        entry.1 = stamp;
+        Some(entry.0.clone())
     }
 
     fn insert(&mut self, key: String, text: String) {
-        let is_new = self.map.insert(key.clone(), text).is_none();
-        if is_new {
-            self.order.push_back(key);
-        } else {
-            self.touch(&key);
-        }
+        let stamp = self.tick();
+        self.map.insert(key, (text, stamp));
         while self.map.len() > SEARCH_CACHE_CAP {
-            match self.order.pop_front() {
+            let oldest = self
+                .map
+                .iter()
+                .min_by_key(|(_, (_, stamp))| *stamp)
+                .map(|(k, _)| k.clone());
+            match oldest {
                 Some(old) => {
                     self.map.remove(&old);
                 }
                 None => break,
             }
-        }
-    }
-
-    fn touch(&mut self, key: &str) {
-        if let Some(pos) = self.order.iter().position(|k| k == key) {
-            let k = self.order.remove(pos).expect("position in range");
-            self.order.push_back(k);
         }
     }
 

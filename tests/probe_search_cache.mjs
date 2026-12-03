@@ -20,6 +20,9 @@ import { chromium } from 'playwright-core';
 
 const base = process.argv[2] || 'http://localhost:8096/';
 const count = Math.min(Math.max(parseInt(process.argv[3] || '1000', 10) || 1000, 1), 1500);
+// heavy：每篇 30 段长文，文本构建成本主导搜索耗时——轻夹具
+// 下构建面被渲染管线噪声淹没，全清病灶须在此档判读 A/B。
+const heavy = process.argv[4] === 'heavy';
 const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const L = (...a) => console.log(...a);
 let fails = 0;
@@ -59,9 +62,9 @@ for (let i = 0; i < count; i++) {
   const created = new Date(now - (i * 400 / Math.max(count, 1)) * 86400000 - (i % 3600) * 1000);
   const iso = created.toISOString();
   const doc = [];
-  const paras = 1 + (i % 3);
+  const paras = heavy ? 30 : 1 + (i % 3);
   for (let p = 0; p < paras; p++) {
-    let text = `性能样本正文 ${i}-${p} ` + bodyText + bodyText;
+    let text = `性能样本正文 ${i}-${p} ` + (heavy ? bodyText.repeat(6) : bodyText + bodyText);
     if (i % 10 === 0 && p === 0) { text += ' 松针泉'; if (p === 0) needleMemos++; }
     doc.push({ id: `b-sc-${i}-${p}`, type: 'paragraph', children: [{ text }] });
   }
@@ -151,10 +154,21 @@ L('SEARCHCACHE miss(warm)', JSON.stringify(miss));
 // 注：列表窗口化（首屏渲染数 < 命中总数），命中数只判两针
 // 一致且 >0，不与夹具分布总数直比（§七量法同口径）。
 ok('命中针落定且两针命中数一致', hit1.ms > 0 && hit1.hits > 0 && hit2.hits === hit1.hits, `hit1=${hit1.ms}ms hits=${hit1.hits} needleMemos=${needleMemos}`);
-ok('暖缓存复搜显著快于冷搜（LRU 热集在位）', hit2.ms > 0 && hit2.ms < hit1.ms, `hit2=${hit2.ms}ms vs hit1=${hit1.ms}ms`);
-ok('暖缓存复搜不劣于 §七基线 334ms（×1.2 余量）', hit2.ms > 0 && hit2.ms <= 400, `hit2=${hit2.ms}ms`);
-ok('未命中针落定且 0 命中', miss.ms > 0 && miss.hits === 0, `miss=${miss.ms}ms`);
-ok('未命中不劣于 §七基线 586ms（×1.2 余量）', miss.ms > 0 && miss.ms <= 700, `miss=${miss.ms}ms`);
+if (heavy) {
+  // heavy 档：构建成本主导，暖复搜应只剩子串扫描——取
+  // hit1 的 0.7 倍为判据（旧实现因全清重建、此项应红，
+  // 即 A/B 判别面；§七基线为轻夹具口径、本档不直比）。
+  ok('heavy 暖复搜只剩扫描成本（< 冷搜 0.7 倍）', hit2.ms > 0 && hit2.ms < hit1.ms * 0.7, `hit2=${hit2.ms}ms vs hit1=${hit1.ms}ms`);
+} else {
+  ok('暖缓存复搜显著快于冷搜（LRU 热集在位）', hit2.ms > 0 && hit2.ms < hit1.ms, `hit2=${hit2.ms}ms vs hit1=${hit1.ms}ms`);
+  ok('暖缓存复搜不劣于 §七基线 334ms（×1.2 余量）', hit2.ms > 0 && hit2.ms <= 400, `hit2=${hit2.ms}ms`);
+}
+// 空结果面恒有 ≤1 个 .list-item 占位（新旧两版同测一致、
+// 非搜索命中），故未命中断言取 ≤1，不取 0（量法口径）。
+ok('未命中针落定且无命中项', miss.ms > 0 && miss.hits <= 1, `miss=${miss.ms}ms hits=${miss.hits}`);
+if (!heavy) {
+  ok('未命中不劣于 §七基线 586ms（×1.2 余量）', miss.ms > 0 && miss.ms <= 700, `miss=${miss.ms}ms`);
+}
 
 L('SEARCHCACHE summary', JSON.stringify({ count, needleMemos, hit1, hit2, miss }));
 await browser.close();
