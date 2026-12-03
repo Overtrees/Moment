@@ -27228,20 +27228,38 @@ else
   bad "DB208-3 worker load_all 桥缺失（Web 双写面读不到库内戳）"
 fi
 # DB208-4 FFI meta 三方法：ffi 导出 + bindings +
-# 契约断言计数 28（0.9.98 组版改判：23 基线 +
-# [206] reclaim_orphans 1 + [208] meta 3；
-# [218] 改判 +1：attachment_sizes_json 新方法
-# （impl_recycle_autopurge 容量面）。
+# 契约断言计数 31（0.9.98 组版改判：23 基线 +
+# [206] reclaim_orphans 1 + [208] meta 3 = 27；
+# 0.9.107 合流改判：[218] attachment_sizes_json
+# +1（impl_recycle_autopurge 容量面）、P-05 合并
+# 导入三方法 +3（impl_import_merge），合计 31。
 if grep -q 'pub fn get_meta' "$FFIRS208" \
    && grep -q 'pub fn set_meta' "$FFIRS208" \
    && grep -q 'pub fn remove_meta' "$FFIRS208" \
    && grep -q 'func getMeta(key: String)' "$BIND" \
    && grep -q 'func setMeta(key: String' "$BIND" \
    && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 28 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 28）"
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 31 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 31）"
 else
   bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
+fi
+# DB208-4b 合并导入面（P-05）：FFI 三方法 + bindings
+# + core/storage 合并单点在位（语义断言在 cargo 测
+# 试：core merge 7 + storage merge_import 4 + ffi
+# 往返 1，本锁只锁接线面不漂移）。
+STORAGEMERGE="$(dirname "$FFIRS208")/../../storage/src/merge.rs"
+COREMERGE="$(dirname "$FFIRS208")/../../core/src/merge.rs"
+if grep -q 'pub fn preview_merge_backup' "$FFIRS208" \
+   && grep -q 'pub fn apply_merge_backup' "$FFIRS208" \
+   && grep -q 'pub fn cancel_merge_backup' "$FFIRS208" \
+   && grep -q 'func previewMergeBackup(zipPath: String, copyTitleSuffix: String)' "$BIND" \
+   && grep -q 'func applyMergeBackup()' "$BIND" \
+   && grep -q 'func cancelMergeBackup()' "$BIND" \
+   && [ -f "$STORAGEMERGE" ] && [ -f "$COREMERGE" ]; then
+  ok "DB208-4b 合并导入 FFI 三方法 + bindings + core/storage 合并单点齐备"
+else
+  bad "DB208-4b 合并导入面漂移（FFI/bindings/合并单点缺一）"
 fi
 # DB208-5 Web 判定面：加载只认模型字段、旧键零写
 # 入（只读收编 + 退役删除）、导入 apply 强制置

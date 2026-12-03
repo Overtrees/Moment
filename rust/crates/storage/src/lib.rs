@@ -24,7 +24,16 @@ pub struct Store {
     /// 读连接写必失败，而隔离原文就在库行里、源库零
     /// 改动即已保全，跳过不丢数据。可写句柄恒 false。
     read_only: bool,
+    /// 合并导入的待决计划（merge.rs）：preview 落
+    /// 暂存后挂此，apply 消费、cancel/替换导入清除；
+    /// None = 无待决合并。暂存区随本字段同生共死
+    /// （Drop 整目录删除）。
+    pending_merge: Option<merge::PendingMerge>,
 }
+
+mod merge;
+
+pub use merge::MergeStats;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImportStats {
@@ -302,6 +311,7 @@ impl Store {
         Ok(Store {
             conn,
             read_only: false,
+            pending_merge: None,
         })
     }
 
@@ -333,6 +343,7 @@ impl Store {
         Ok(Store {
             conn,
             read_only: true,
+            pending_merge: None,
         })
     }
 
@@ -355,6 +366,8 @@ impl Store {
         &mut self,
         zip_path: &Path,
     ) -> Result<(ImportStats, moment_core::MigrationStats)> {
+        // 替换导入使待决合并计划作废（暂存随之回收）。
+        self.pending_merge = None;
         let staging = StagingArea::beside(zip_path)?;
         let mut sink = StagingSink {
             area: &staging,
@@ -381,6 +394,8 @@ impl Store {
         bytes: &[u8],
         store_attachments: bool,
     ) -> Result<(ImportStats, moment_core::MigrationStats)> {
+        // 同 import_backup：替换语义作废待决合并。
+        self.pending_merge = None;
         if store_attachments {
             let staging = StagingArea::in_temp()?;
             let mut sink = StagingSink {

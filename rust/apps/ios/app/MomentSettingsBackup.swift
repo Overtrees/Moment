@@ -48,6 +48,11 @@ struct BackupView: View {
         @Published var backupBusy = false
         @Published var showImporter = false
         @Published var confirmImport = false
+        /// 合并差异预览（P-05）：stage 校验通过后
+        /// 由 previewStagedMergeAsync 填入；非 nil
+        /// 时确认底表呈合并/替换双钮，nil（预览失
+        /// 败回落）呈替换单钮。底表关闭恒清零。
+        @Published var mergePreview: Library.MergePreviewInfo?
         @Published var shareURL: URL?
         @Published var toast: Toast?
         struct Toast: Identifiable {
@@ -300,10 +305,19 @@ struct BackupView: View {
                 // 回主线程执行。
                 ui.backupBusy = true
                 library.stageImportAsync(from: url) { ok in
-                    ui.backupBusy = false
                     if ok {
-                        ui.confirmImport = true
+                        // 差异预览（P-05）：校验通过
+                        // 后先与现库对账，预览随确认
+                        // 底表同呈（合并/替换双钮）；
+                        // 预览失败回落替换单钮（门面
+                        // 已记 Diag/ErrBadge）。
+                        library.previewStagedMergeAsync { info in
+                            ui.backupBusy = false
+                            ui.mergePreview = info
+                            ui.confirmImport = true
+                        }
                     } else {
+                        ui.backupBusy = false
                         library.recordOp(kind: "import", ok: false,
                                          detail: "")
                         showToast(
@@ -391,6 +405,7 @@ struct BackupView: View {
     /// safe，与外层 scrim 底距叠加（Web 同账）。
     private var backupConfirmSheet: some View {
         let isExport = ui.confirmExport
+        let mp = ui.mergePreview
         return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 Color.clear
@@ -398,12 +413,19 @@ struct BackupView: View {
                            maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture {
-                        // 导入确认取消收口暂存（C-2）。
+                        // 导入确认取消收口暂存（C-2）；
+                        // 有待决合并计划时连计划一并
+                        // 弃（P-05 回滚口径：取消零变更）。
                         if ui.confirmImport {
-                            library.discardStagedImport()
+                            if mp != nil {
+                                library.cancelStagedMerge()
+                            } else {
+                                library.discardStagedImport()
+                            }
                         }
                         ui.confirmExport = false
                         ui.confirmImport = false
+                        ui.mergePreview = nil
                     }
                     // P-06：遮罩为冗余关闭路、无障碍隐藏。
                     .accessibilityHidden(true)
@@ -416,7 +438,12 @@ struct BackupView: View {
                         .foregroundStyle(T.textMain)
                     Text(isExport
                         ? Lang.t("backup.export_msg")
-                        : Lang.t("backup.import_msg"))
+                        : (mp != nil
+                            ? Lang.tf("backup.merge_summary",
+                                      ["a": "\(mp!.newMemos.count)",
+                                       "s": "\(mp!.identicalCount)",
+                                       "c": "\(mp!.conflicts.count)"])
+                            : Lang.t("backup.import_msg")))
                         .font(FontFactory.font(size: f13, weight: .regular))
                         .lineSpacing(6)
                         .foregroundStyle(T.textSecondary)
@@ -424,19 +451,51 @@ struct BackupView: View {
                         // 标题→消息 12、消息→按钮 12
                         // （M3，Web panels.css:213,214）。
                         .padding(.top, 12)
+                    // 冲突逐篇清单（P-05 差异预览）：
+                    // 只列标题（无标题以 id 兜底），
+                    // 超 6 篇折余数行，防底表无限长。
+                    if !isExport, let mp, !mp.conflicts.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(Lang.t(
+                                "backup.merge_conflicts_title"))
+                                .font(FontFactory.font(
+                                    size: f12, weight: .bold))
+                                .foregroundStyle(T.textMain)
+                            ForEach(
+                                Array(mp.conflicts.prefix(6)),
+                                id: \.id) { c in
+                                Text("· " + (c.title ?? c.id))
+                                    .font(FontFactory.font(
+                                        size: f12,
+                                        weight: .regular))
+                                    .foregroundStyle(
+                                        T.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            if mp.conflicts.count > 6 {
+                                Text("· +\(mp.conflicts.count - 6)")
+                                    .font(FontFactory.font(
+                                        size: f12,
+                                        weight: .regular))
+                                    .foregroundStyle(
+                                        T.textSecondary)
+                            }
+                        }
+                        .frame(maxWidth: .infinity,
+                               alignment: .leading)
+                        .padding(.top, 10)
+                    }
                     VStack(spacing: 10) {
                         Button {
                             ui.confirmExport = false
                             ui.confirmImport = false
+                            ui.mergePreview = nil
                             // 整包重活走后台（audit_
-                            // perf_data F5）：旧形态确
-                            // 认钮里主线程同步导出/换
-                            // 库，57MB 库冻结数秒；收
-                            // 口分支逐字不变、回主线
-                            // 程执行，busy 期间入口
-                            // 行禁用防重入。
-                            ui.backupBusy = true
+                            // perf_data F5）：收口分支
+                            // 不变、回主线程执行，busy
+                            // 期间入口行禁用防重入。
                             if isExport {
+                                ui.backupBusy = true
                                 library.exportZipAsync { url in
                                     ui.backupBusy = false
                                     if let url {
@@ -457,39 +516,17 @@ struct BackupView: View {
                                             isError: true)
                                     }
                                 }
+                            } else if mp != nil {
+                                runMergeImport()
                             } else {
-                                library.commitStagedImportAsync { outcome in
-                                    ui.backupBusy = false
-                                    // 成败按 ImportOutcome 分支
-                                    // （BK-1）：计数未知走无计数
-                                    // 成功文案（复用记录口径键
-                                    // backup.hist_restored），不
-                                    // 许误报失败——数据其实已换。
-                                    switch outcome {
-                                    case .success(let stats):
-                                        if let stats {
-                                            showToast(
-                                                Lang.tf(
-                                                    "status.imported",
-                                                    ["n": "\(stats.0)",
-                                                     "m": "\(stats.1)"]),
-                                                isError: false)
-                                        } else {
-                                            showToast(
-                                                Lang.t("backup.hist_restored"),
-                                                isError: false)
-                                        }
-                                    case .failure:
-                                        showToast(
-                                            Lang.t("status.import_error"),
-                                            isError: true)
-                                    }
-                                }
+                                runReplaceImport()
                             }
                         } label: {
                             Text(isExport
                                 ? Lang.t("backup.confirm_export")
-                                : Lang.t("backup.confirm_import"))
+                                : (mp != nil
+                                    ? Lang.t("backup.import_merge")
+                                    : Lang.t("backup.confirm_import")))
                                 // 按钮字（M3）：Web
                                 // .backup-btn 14/650 →
                                 // 14/600 定案口径。
@@ -509,13 +546,45 @@ struct BackupView: View {
                                         cornerRadius: Radius.pill))
                         }
                         .buttonStyle(.plain)
+                        // 合并态副钮（P-05）：两模式在
+                        // 确认面并列——主钮合并、副钮
+                        // 替换（整库覆盖，走现行替换链）。
+                        if !isExport, mp != nil {
+                            Button {
+                                ui.confirmExport = false
+                                ui.confirmImport = false
+                                ui.mergePreview = nil
+                                runReplaceImport()
+                            } label: {
+                                Text(Lang.t(
+                                    "backup.import_replace"))
+                                    .font(FontFactory.font(
+                                        size: f14,
+                                        weight: .bold))
+                                    .foregroundStyle(T.textMain)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(minHeight: 44)
+                                    .background(
+                                        T.contentBg,
+                                        in: RoundedRectangle(
+                                            cornerRadius: Radius.pill))
+                            }
+                            .buttonStyle(.plain)
+                        }
                         Button {
-                            // 导入确认取消收口暂存（C-2）。
+                            // 导入确认取消收口暂存（C-2）；
+                            // 有待决合并计划时连计划一并
+                            // 弃（取消零变更，P-05）。
                             if ui.confirmImport {
-                                library.discardStagedImport()
+                                if mp != nil {
+                                    library.cancelStagedMerge()
+                                } else {
+                                    library.discardStagedImport()
+                                }
                             }
                             ui.confirmExport = false
                             ui.confirmImport = false
+                            ui.mergePreview = nil
                         } label: {
                             Text(Lang.t("action.cancel"))
                                 .font(FontFactory.font(
@@ -552,6 +621,60 @@ struct BackupView: View {
         ui.toast = BackupUI.Toast(text: text, isError: isError)
     }
 
+    /// 替换导入执行（确认底表单钮/合并态副钮共用）：
+    /// 后台换库、回主线程按 ImportOutcome 收口——
+    /// 计数未知走无计数成功文案（复用记录口径键
+    /// backup.hist_restored），不许误报失败（BK-1）。
+    private func runReplaceImport() {
+        ui.backupBusy = true
+        library.commitStagedImportAsync { outcome in
+            ui.backupBusy = false
+            switch outcome {
+            case .success(let stats):
+                if let stats {
+                    showToast(
+                        Lang.tf(
+                            "status.imported",
+                            ["n": "\(stats.0)",
+                             "m": "\(stats.1)"]),
+                        isError: false)
+                } else {
+                    showToast(
+                        Lang.t("backup.hist_restored"),
+                        isError: false)
+                }
+            case .failure:
+                showToast(
+                    Lang.t("status.import_error"),
+                    isError: true)
+            }
+        }
+    }
+
+    /// 合并导入执行（确认底表主钮，P-05）：后台
+    /// 落库待决计划，成功走 status.merged 计数
+    /// 文案（新增/副本/附件三数）。
+    private func runMergeImport() {
+        ui.backupBusy = true
+        library.commitStagedMergeAsync { outcome in
+            ui.backupBusy = false
+            switch outcome {
+            case .success(let added, let copies, let atts):
+                showToast(
+                    Lang.tf(
+                        "status.merged",
+                        ["a": "\(added)",
+                         "c": "\(copies)",
+                         "m": "\(atts)"]),
+                    isError: false)
+            case .failure:
+                showToast(
+                    Lang.t("status.import_error"),
+                    isError: true)
+            }
+        }
+    }
+
     /// 操作标题（C10）：记录结构无消息字段，按
     /// kind/ok 映射 Web 的记录消息——导出成功恒走
     /// 系统分享 = 「文件已分享」（「备份已下载」是
@@ -564,6 +687,8 @@ struct BackupView: View {
             return Lang.t("status.shared")
         case ("import", true):
             return Lang.t("backup.hist_restored")
+        case ("merge", true):
+            return Lang.t("backup.hist_merged")
         case ("export", false):
             return Lang.t("backup.hist_export_failed")
         default:
@@ -598,7 +723,9 @@ struct BackupView: View {
             // 1/6、radius 999、玻璃边。
             Text(op.kind == "export"
                 ? Lang.t("backup.kind_export")
-                : Lang.t("backup.kind_restore"))
+                : (op.kind == "merge"
+                    ? Lang.t("backup.import_merge")
+                    : Lang.t("backup.kind_restore")))
                 .font(FontFactory.font(size: f9, weight: .bold))
                 .textCase(.uppercase)
                 .foregroundStyle(T.textSecondary)
