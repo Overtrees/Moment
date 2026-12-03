@@ -4512,6 +4512,60 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 63) 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03） ---
+# 真机实报（2026-12-03 20:08 截图）：首页「无痕/临时会
+# 话」横幅圆角与上下备忘卡明显不同心。定因：横幅
+# .storage-readonly-banner（只读降级/只读打开/会话
+# ephemeral/session 四支共用一 class）border-radius 写
+# 裸值 28px，未走令牌；卡面 .list-item 走
+# var(--radius-32)。名义差 4px，几何差被条高放大：卡
+# 高 ≈61pt、32 ≈ 半高成胶囊；横幅两行高 ≈63pt、28 <
+# 半高留直边段，呈圆角矩形混在胶囊卡之间（截图像素拟
+# 合：横幅弧 R≈80px/26.7pt 纯圆拟合、卡弧 ≈32pt 胶
+# 囊）。槽内其余三者（toast/更新条/救援条）单行高
+# ≈48-50px、28 即胶囊等价值且外壳层自包含裸值是其设
+# 计，不在本节面。本节锁三件：(i) 横幅 border-radius
+# == var(--radius-32) 且规则内无裸 px 圆角；(ii) 卡面
+# .list-item 同令牌（同源锁，非各写一份数值）；(iii)
+# 令牌本体 --radius-32 == 32px 在位。行为侧
+# probe_banner_radius.mjs（computed + 像素弧拟合 + 旧
+# 值负对照）。
+echo "§63 横幅圆角与卡面同令牌锁（fix_ephemeral_banner_radius，2026-12-03）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §63 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+panels = strip_css((web / "styles/panels.css").read_text(encoding="utf-8"))
+base = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
+tokens = strip_css((web / "styles/tokens.css").read_text(encoding="utf-8"))
+m = re.search(r"\.storage-readonly-banner\s*\{([^}]*)\}", panels)
+if not m:
+    bad("panels.css 未找到 .storage-readonly-banner 规则")
+else:
+    rule = norm(m.group(1))
+    if "border-radius:var(--radius-32)" not in rule:
+        bad("横幅 border-radius 应走卡面同令牌 var(--radius-32)")
+    if re.search(r"border-radius:\d", rule):
+        bad("横幅规则内不得有裸 px 圆角")
+li = re.search(r"\.list-item\{[^}]*border-radius:var\(--radius-32\)", norm(base))
+if not li:
+    bad("base.css .list-item 应以 var(--radius-32) 为卡面圆角（与横幅同源）")
+if not re.search(r"--radius-32:32px", norm(tokens)):
+    bad("tokens.css 缺 --radius-32: 32px 令牌本体")
+if not fail:
+    print("✓ §63 横幅圆角：.storage-readonly-banner 与 .list-item 同走 var(--radius-32) 令牌、横幅无裸值、令牌本体 32px 在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

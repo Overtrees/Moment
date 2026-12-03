@@ -423,12 +423,18 @@
 .storage-blocked.is-retrying .empty-state-btn { opacity: 0.55; pointer-events: none; }
 
 /* SQLite 阶段三：dual 硬失败只读降级横幅——常驻底部玻
-   璃条（与提示条同语言：glass 底 + 28px 圆角、无自有阴
-   影），安全区自适配；仅告知，不拦截操作（写路径已在
-   persist 门面拒绝，读/导出照常）。
+   璃条（glass 底、无自有阴影），安全区自适配；仅告知，
+   不拦截操作（写路径已在 persist 门面拒绝，读/导出照
+   常）。圆角与卡面同令牌 var(--radius-32)（2026-12-03
+   fix_ephemeral_banner_radius 改判）：旧裸值 28px 系与
+   槽内单行条同语的旧口径——彼等高 ≈48-50px、28 即胶
+   囊等价值，本横幅两行高 ≈63-65px、28 < 半高留直边
+   段，呈圆角矩形混在胶囊卡之间（用户真机截图实报不
+   同心，弧拟合 26.7pt 对卡 32pt）；改走 32 后两行/
+   单行高下均 ≥ 半高成胶囊，与列表卡同族。§63 锁。
    底部槽位让位（2026-12-01 fix_web_swupd_frame）：本横幅
    与 toast（z 5000）/外壳更新条（z 6000）/救援条（z 6001）
-   同槽（左右 16、底 env+16、圆角 28），横幅两行高大于
+   同槽（左右 16、底 env+16），横幅两行高大于
    三者、同槽叠加时其警告色边框从上层条背后露出顶边与
    上圆角成一圈外框（真机实报更新条被黄框包裹）。横幅
    为槽位最低优先级、恒让位：bottom 末项消费外壳槽位
@@ -436,7 +442,7 @@
    （在场上层占用者最大高度 + 8px 间隙），整条上移至其
    顶之上；无上层占用时变量缺省 0、底距与原口径逐值
    相同。会话横幅（ephemeral/session）同 class 同口径。 */
-.storage-readonly-banner { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: 3900; padding: 12px 16px; border-radius: 28px; background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--color-warning); color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
+.storage-readonly-banner { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px + var(--mn-bottom-slot-lift, 0px)); z-index: 3900; padding: 12px 16px; border-radius: var(--radius-32); background: var(--glass-overlay-bg); backdrop-filter: var(--glass-overlay-filter); -webkit-backdrop-filter: var(--glass-overlay-filter); border: 0.5px solid var(--color-warning); color: var(--text-main); font-size: var(--font-13); line-height: 1.5; text-align: center; }
 
 /* 只读横幅内接管重开钮（B-5 续项）：接管可用后随横幅
    同拍出现，描边次级形态与横幅玻璃面同族；点击 = 整

@@ -732,8 +732,8 @@ init();
 <script>
   // 底部槽位协调（外壳脚本，与 Dioxus 应用解耦：应用未挂
   // 载时也成立，2026-12-01 fix_web_swupd_frame）。
-  // 底部同槽位（左右 max(16px, env)、底 env+16px、圆角
-  // 28px）共有四个占用者：应用只读/会话横幅
+  // 底部同槽位（左右 max(16px, env)、底 env+16px）共有
+  // 四个占用者：应用只读/会话横幅
   // .storage-readonly-banner（z 3900、常驻、带警告色边
   // 框）、应用 toast .backup-toast（z 5000）、外壳更新条
   // #mn-swupd（z 6000）、外壳救援条 #mn-rescue-bar
