@@ -1,0 +1,87 @@
+# 落码报告：原生导出三格式整链重写（对齐 Web 快照复刻）
+
+日期：2026-12-03。裁定：用户 2026-12-03——整链重写、彻底全面重构根治，
+不修补；旧 ExportGen 整链退役删除（grep 零残留、不留兼容层）；渲染语义
+尽量与编辑页同源（令牌、卡面构成、背景合成口径共用单点）。排查依据：
+docs/reports/audit_export_fidelity_20261203.md。基准：同仓 Web 导出
+rust/apps/web/src/editor/export.rs 的快照复刻语义（原生无实时 DOM，
+落点 = 模型渲染 + 全部派生走编辑页同源单点，行为等价）。
+
+## 1. 全域普查（消费面登记，逐个核查）
+
+| # | 入口/消费面 | 位置 | 与旧链关系 | 本批处置 |
+|---|---|---|---|---|
+| C1 | 编辑页导出面板三格式行 | MomentEditorViewPanels.swift exportPanel | 唯一单篇导出 UI 入口：MD/HTML → EditorModel.exportFile(format:)；PDF → EditorModel.exportPDF；产物经 shareExported → ui.shareURL → ShareSheet | 入口签名不变、内部整链换新 |
+| C2 | EditorModel.exportFile / exportPDF / exportBaseName | MomentEditorModelDragExport.swift | 旧链调用点：只传 title + blocks 给 ExportGen | 改写为新链入口（上下文全量构建） |
+| C3 | ExportGen + PdfMaker | MomentExport.swift（297 行） | 旧生成器本体 | 整文件退役删除（见 §2） |
+| C4 | EditorModel.pdfMaker 持有位 | MomentEditorModel.swift:963 | PdfMaker 实例持有 | 保留（类型迁新文件、行为不变） |
+| C5 | 桥工具/场景 | MomentBridgeProtocol.toolNames（41 件）/ BridgeScenarioRegistry / UITest 场景表 | 无任何导出工具/场景（grep 零命中）——红线第 9 条检测路缺口 | 新增桥工具 export_probe（read 级）补检测路 |
+| C6 | 首页/列表页单篇导出入口 | MomentHome*.swift / MomentLibrary*.swift | 无（grep 零命中）——单篇导出只有编辑页一条路 | 登记在册、无动作 |
+| C7 | 备份导出（相邻面） | MomentLibraryBackup.exportZip（FFI exportBackup）；MomentBridgeWriteSupport 快照同路 | ZIP 数据备份、非笔记渲染导出，不经 ExportGen | 不在改判范围、登记防误伤 |
+| C8 | 分享载体 | MomentApp.swift ShareSheet | 通用 URL 分享，导出为其一消费方 | 不动 |
+
+## 2. 退役清单（grep 零残留为据）
+
+- ExportGen 全体删除：markdown / html / mdBlock / htmlBlock / mdRuns /
+  htmlRuns / esc，含其 attachment:// 输出、一行硬编码 CSS、标题层级 +1。
+- MomentExport.swift 整文件删除；PdfMaker 迁 MomentExportPdf.swift
+  （行为不变、两条失败原因 Diag 行保留，AU54-4 取段随迁改指）。
+- EditorModel 旧 exportFile/exportPDF/exportBaseName 实现整段替换
+  （签名保持——同一入口的新实现，非兼容层）。
+- verify 旧锁改判留账：GS96-1/GS96-2（B2 落位锁指向 MomentExport.swift
+  与 ExportGen）改指新链落位判据；计数锁 TS95 随文件数 160 → 164 更新。
+
+## 3. 设计对账（Web 语义清单 → 原生落点）
+
+| Web 语义（export.rs） | 原生落点 |
+|---|---|
+| ExportAssets：chrome 快照 + 实测高 | 模型等价：手工页眉（Web 手工页眉同式）——返回字形 / 72 头像圆 / 66 胶囊（标题 14 粗、超长 11px 档）/ meta 副行 / ••• 字形，字形 SVG 与 Web icons export_back/export_dots 逐字同源、恐龙路径读 DinoView.paths 单源 |
+| effective_bg（色优先、深色压暗、默认 #DAE3F0/#000） | 背景三级派生同编辑页：图 > 色 > 默认。色走 T.memoBgUI 单点（含深色 ×0.55 压暗，与编辑页逐值同源；Web darken ×0.35 为 Web 侧口径差、登记不改）；图以 data: 内嵌作背景层 + BgVeilPolicy.veilAlpha（亮度采样复用 StatusBarPixel.imageLuminance）面纱层复刻编辑页模糊面纱的视觉语义（静态导出以面纱匀色层等价，模糊本体不可静态复刻、登记近似） |
+| collect_export_files（manifest name/type + 字节 → data:） | ExportFile 表：name = library.attachmentNames、type = library.attachmentTypes、字节 = library.attachmentData；缺失走占位口径（图片「图片未能导出」/附件纯名行），Diag 记行不静默 |
+| doc_to_html 块渲染（block_html 全臂） | MomentExportHtml 逐臂同构：heading 层级直出钳 1..6（S4 按两端一致落）、quote 纯文本 + br、todo 勾选形、callout note-markdown 臂、卡面（lkc-* 全字段：封面/标题/副标题/来源）、附件卡（data: 下载链 + mime · 大小）、画廊 gallery-grid 网格、图文卡/行 figcaption、video（原生独有型：url 直出 video 元素 / fileId data: 内嵌、绝不空链） |
+| inlines_to_html（core 单点：b/i/u/s/code + ==高亮== → mark.moment-highlight + 链接白名单） | 行内渲染逐项同构 + 原生 runs 的 highlight 键 → 同 mark 形；sup/sub → sup/sub 元素；行内公式 $…$ 经 MathJaxEngine 出 SVG 内嵌（编辑页同引擎），失败回 .math-source 原码面（编辑器失败面同形态）；$$…$$ 块级公式同理 |
+| memo_to_markdown（toSemanticMarkdown 全臂） | MomentExportMarkdown 逐臂同构：标题转义 + # 级直出、列表 start/嵌套/行内折回（list_item_md 口径）、callout 变体头 + 逐行引用、codeBlock 围栏规则、图片 data:/[图片：名] 占位、附件图 data:/非图「📎 名」、图文卡「说明：」前缀、链接卡 http(s) 门 |
+| export_filename（非法字符 _、尾点/空格去、80 UTF-16 截断、空回退「笔记」） | 新链文件名同口径（旧 exportBaseName 字符集不全、无截断，随退役替换、登记改判） |
+| subtitle = timeAgo · 字数（editor.meta_line 同式） | 副行取编辑页页眉 metaLine 同源值（item.ago + EditorModel.wordCount，Lang.tf editor.meta_line）——复刻对象是原生编辑页；字数口径与 Web export_char_count 的既有差登记在册、不在本批改判 |
+| 双栏：快照拍平（左栏→右栏阅读序） | HTML 出真双栏容器（flow 按 columnBoundaryIndex 切、independent 按 layout 名单分栏，栏内数据序）——比 Web 拍平更贴编辑页当前页面（用户原问口径），差异登记；MD 维持数据序线性（Web MD 同） |
+| lang=\"zh-CN\" 固定（Web 本体亦固定） | 改随 App 当前语言（LangStore 现行码）——原生侧修正、登记改判 |
+| PDF = 同 HTML 走打印 | PdfMaker 同 HTML + createPDF（帧 612×792 不变） |
+
+同源单点（防漂移纪律）：导出侧不新写任何色值/圆角/派生——CSS 变量由
+MomentTokens 令牌在导出模式下经 UIColor 解析取值注入；卡面字段只读
+BlockState 派生面（cardFace / calloutVariant / calloutTitle / level /
+fileId / imageURL / checked / itemStates），不重读 raw node 字典另派生
+（结构面 children/items 除外，与 Web blocks:: 消费位同位）；背景亮度、
+面纱、压暗全走编辑页现有策略点。
+
+## 4. 新链文件（按作用拆分，逐件 ≤1000 行）
+
+- MomentExportContext.swift：ExportContext + ExportFile 表 + 白名单/转义。
+- MomentExportStyles.swift：ExportTheme（令牌解析 → CSS 变量）+ 结构 CSS。
+- MomentExportHtml.swift：HTML 文档 + 块/行内渲染 + 公式 SVG 面。
+- MomentExportMarkdown.swift：MD 文档 + 块/行内折回。
+- MomentExportPdf.swift：PdfMaker（迁入、行为不变）。
+- MomentBridgeExportProbe.swift：桥工具 export_probe 实现（合成全块型
+  夹具 → 三格式生成 + PDF 实制 → 逐项断言回传）。
+- 改写：MomentEditorModelDragExport.swift 导出段；MomentDiagCoverage
+  export 模块条目（文件集/锚/mcp 改指 tool:export_probe、缺口注记销账）；
+  build-app2.sh 接线（160 → 164 遍）；verify_ios.sh 新组 [217] EX217
+  保真断言 + 旧锁改判（GS96/AU54-4/TS95/工具数）。
+
+## 5. 四维交代（落码后逐项复核，见 §7）
+
+- 实时性：导出为点按同步生成、无缓存驻留——生成即当刻模型/库真值，
+  无陈旧面；头像走 FFI 直读（不依赖异步缓存收敛）。
+- 准确性：全部派生走编辑页同源单点（令牌/策略/派生面）；夹具断言锁
+  chrome/data 内嵌/层级/卡面字段逐项落值。
+- 完整性：文件表按文档全量收集（image/gallery/imgTextCard/
+  imageTextRow/attachment/video/bgImage/avatar 七面），缺失出占位不
+  吞块；旧链 grep 零残留、计数锁对账文件集恰等。
+- 可靠性：PDF 失败记行保留 + export_probe 桥检测路；公式渲染失败有
+  确定性回落（.math-source 面）；Diag 导出行带内嵌/占位计数可审计。
+
+## 6. 矩阵对账（落码后填实测，缺项即未完）
+
+（三格式 × 18 块型 × 行内 10 形，落码段补全。）
+
+## 7. 验证账（落码后补）
