@@ -54,6 +54,12 @@
 - **完整性**：video/musicCard 文件块不再丢弃、双栏不拍平、兜底文案不缺语——导出内容集合 = 编辑页内容集合。
 - **可靠性**：兜底分栏与编辑页共用 column_boundary 单点（不漂移）；i18n 守卫恢复使无头/导出路径有确定性回落；§55 锁 + 探针双面防回归。
 
-## 5. 部署账
+## 5. 部署账（2026-12-03，用户令部署）
 
-（部署完成后补记。）
+- **合入**：fix/web-export-sync 快进合入生产分支 feat/web-splash-rust-page（d1cf2cb3 → **6c1017bb**），已推送、远端哈希逐字对账。
+- **部署前验证**：tree 以 6c1017bb 重建生产口径 dist（wasm 4,390,050 B）；verify_rustweb.sh 全量 **ALL PASS**（§55 在内）；probe_export_sync 对本地新 dist 复跑 ALL PASS；smoke-rustweb-export 复跑恰 4 红、与基底既存项逐字一致（见 §3）。
+- **归档**：dist 分片回传本机（md5 对账一致）→ 归档戳 **cda6f24ab9**（releases/cda6f24ab9，wasm md5 cda6f24ab9e4171225155042a096ffb6）。
+- **Staging 注入**：自线上现行 index 提取 `__APP_CONFIG__` 注入块（127 B、QWEATHER_API_KEY 长 32 与登记吻合）逐字注入 staging index（标记位 MN-APP-CONFIG:INJECT），注入后计数恰 1、块逐字在位。
+- **部署**：deploy_api → canopies-moment（production），deployment **a2663313**（https://a2663313.canopies-moment.pages.dev）。Pages API 复核：最新部署 env=production、latest stage deploy=**success**（直传部署不带 git commit 哈希，戳↔HEAD 绑定经「tree 以 6c1017bb 构建 → tar md5 → 归档戳」 provenance 链成立）。
+- **核对**：verify_live 主域 canopies-moment.pages.dev + 部署子域双 **LIVE == ARCHIVE**（sw VERSION 与 wasm md5 均 cda6f24ab9…）；部署后线上 index 复核 `__APP_CONFIG__` 恰 1 处、注入块逐字在位。
+- **线上实测抽验四项**：probe_export_sync 直打生产主域（tree Chromium 全新 profile）**ALL PASS（32 ✓ / 0 ✗）**——根字号钉 19px（浅/深）、双栏 export-cols-independent 不串栏、video data: 内嵌且无 blob: 残留、lang=en-US 跟随 + MD Caption: 英文前缀，四缺口线上端到端成立。
