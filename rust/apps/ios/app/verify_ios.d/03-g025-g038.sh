@@ -244,7 +244,7 @@ fi
 # 的逐名枚举集与 BPROTO 清单名集差集为空——防
 # [16] 与 [25] 两组各说各话（四方口径的仓内半
 # 边；中继侧由 B16-15 盯）。
-b163names=$(sed -n '/^for t in bridge_status/,/; do/p' "$0" \
+b163names=$(sed -n '/^for t in bridge_status/,/; do/p' "$VERIFYALL" \
   | grep -oE '[a-z_]+' | grep -v '^for$\|^in$\|^do$\|^t$' | sort -u)
 protonames2=$(sed -n '/static let toolNames/,/\]/p' "$BPROTO" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort -u)
