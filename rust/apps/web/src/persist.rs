@@ -567,15 +567,105 @@ mod tests {
 mod sqlite {
     use super::*;
 
+    /// 在途请求条目：resolve/reject 与超时句柄同存——
+    /// 回复到达先摘超时、超时先到则摘条目并 reject，
+    /// 两路互斥由「谁先从在途表 remove 成功谁落地」守恒。
+    struct PendingCall {
+        resolve: js_sys::Function,
+        reject: js_sys::Function,
+        timeout_id: i32,
+    }
+
+    /// 存储桥核心（B-3 根治，fix_b3_rpc_reliability_
+    /// 20261203）：Worker 句柄、在途表与存活标记同居一
+    /// 处——onerror / onmessageerror / 超时回调只持本核
+    /// 心即可完成「全量 reject 在途 + 终止句柄 + 标记死
+    /// 亡」，桥的死亡与重建是机制而非调用方约定。旧形
+    /// 态三缺口在此一并消解：rpc 无超时（Worker 被浏览
+    /// 器回收/终止后在途请求永久挂起）、错误事件无人接
+    /// （挂死队列无事件可观测）、bridge() 只判存在不判
+    /// 存活（死桥被反复递交新请求）。
     struct Bridge {
-        worker: web_sys::Worker,
-        pending: Rc<RefCell<HashMap<u32, (js_sys::Function, js_sys::Function)>>>,
+        worker: RefCell<Option<web_sys::Worker>>,
+        pending: Rc<RefCell<HashMap<u32, PendingCall>>>,
         next_id: std::cell::Cell<u32>,
+        /// 死亡标记：onerror / onmessageerror / 任一在途
+        /// 超时置位；bridge() 见死桥先拆净再全新 spawn。
+        dead: std::cell::Cell<bool>,
+        /// 待 init 标记：每次 spawn 置位，init 回 ready
+        /// 清除。死桥重建出的新 Worker 尚未开库——非
+        /// init 的 rpc 先经 rpc() 内的 re-init 门补跑
+        /// bridge_init 才放行本条，杜绝「新桥未 init、
+        /// 后续请求全灭」。
+        needs_init: std::cell::Cell<bool>,
+        /// 就绪戳：spawn 时刻与最近一次收到回复的时刻
+        /// （Date::now 口径）——存活判读与 Diag 对账面。
+        born_ms: f64,
+        last_reply_ms: std::cell::Cell<f64>,
     }
 
     thread_local! {
         static BRIDGE: RefCell<Option<Rc<Bridge>>> =
             const { RefCell::new(None) };
+    }
+
+    /// RPC 超时分级（毫秒）：init = spawn + SAHPool
+    /// install 步位；读面（结果有界、慢即异常）；写面
+    /// （整库序列化与落盘在 Worker 内、量级随库规模）。
+    /// 超时是死亡判据而非失败猜测：Worker 失联后不再
+    /// 回任何消息，唯有超时能把「永久挂起」变成「有界
+    /// 失败 + Diag 有账 + 整桥拆除重建」。
+    fn rpc_timeout_ms(cmd: &str) -> i32 {
+        match cmd {
+            "init" => 30_000,
+            "load_all" | "memo_hashes" | "migration_status" => 20_000,
+            _ => 60_000,
+        }
+    }
+
+    /// 全量 reject 在途请求（桥死亡/拆除的统一落点）：
+    /// 逐条摘超时、以同一错误原文 reject，返回条数供
+    /// Diag 记账。在途请求永不静默孤儿化。
+    fn reject_all_pending(bridge: &Bridge, err: &str) -> usize {
+        let drained: Vec<PendingCall> = bridge
+            .pending
+            .borrow_mut()
+            .drain()
+            .map(|(_, call)| call)
+            .collect();
+        let n = drained.len();
+        if let Some(w) = web_sys::window() {
+            for call in &drained {
+                w.clear_timeout_with_handle(call.timeout_id);
+            }
+        }
+        let err = JsValue::from_str(err);
+        for call in drained {
+            let _ = call.reject.call1(&JsValue::UNDEFINED, &err);
+        }
+        n
+    }
+
+    /// 桥拆除（死亡收口单点）：置死亡标记 → 全量
+    /// reject 在途 → 终止 Worker 句柄 → Diag 记行。已
+    /// 死则幂等返回（onerror 与超时可能同命中一座桥）。
+    /// 全局槽不在此清——bridge() 下次调用见死拆净重
+    /// 建，或 reset_bridge 先行取走。
+    fn teardown_bridge(bridge: &Rc<Bridge>, reason: &str) {
+        if bridge.dead.replace(true) {
+            return;
+        }
+        let n = reject_all_pending(bridge, &format!("storage bridge dead: {reason}"));
+        if let Some(w) = bridge.worker.borrow_mut().take() {
+            w.terminate();
+        }
+        crate::diag::log_warn(
+            "SQLITE",
+            &format!(
+                "bridge teardown: {reason} pending_rejected={n} alive_ms={:.0}",
+                js_sys::Date::now() - bridge.born_ms
+            ),
+        );
     }
 
     async fn sleep_ms(ms: i32) {
@@ -589,20 +679,36 @@ mod sqlite {
     fn bridge() -> Result<Rc<Bridge>, String> {
         let existing = BRIDGE.with(|b| b.borrow().clone());
         if let Some(b) = existing {
-            return Ok(b);
+            if !b.dead.get() {
+                return Ok(b);
+            }
+            // 存活检查：死桥先拆净再重建——在途已在置死
+            // 时全量 reject，此处只终止残句柄并清槽，绝
+            // 不把新请求递给已知死亡的 Worker。
+            if let Some(w) = b.worker.borrow_mut().take() {
+                w.terminate();
+            }
+            BRIDGE.with(|slot| *slot.borrow_mut() = None);
         }
         let opts = web_sys::WorkerOptions::new();
         opts.set_type(web_sys::WorkerType::Module);
         let worker = web_sys::Worker::new_with_options("./storage-worker/worker.js", &opts)
             .map_err(|e| format!("spawn worker: {e:?}"))?;
+        let now = js_sys::Date::now();
         let bridge = Rc::new(Bridge {
-            worker,
+            worker: RefCell::new(None),
             pending: Rc::new(RefCell::new(HashMap::new())),
             next_id: std::cell::Cell::new(0),
+            dead: std::cell::Cell::new(false),
+            needs_init: std::cell::Cell::new(true),
+            born_ms: now,
+            last_reply_ms: std::cell::Cell::new(now),
         });
         let pending = bridge.pending.clone();
+        let alive = bridge.clone();
         let onmessage = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(
             move |e: web_sys::MessageEvent| {
+                alive.last_reply_ms.set(js_sys::Date::now());
                 let data = e.data();
                 let id = js_sys::Reflect::get(&data, &JsValue::from_str("id"))
                     .ok()
@@ -610,7 +716,10 @@ mod sqlite {
                     .map(|v| v as u32);
                 let Some(id) = id else { return };
                 let slot = pending.borrow_mut().remove(&id);
-                let Some((resolve, reject)) = slot else { return };
+                let Some(call) = slot else { return };
+                if let Some(w) = web_sys::window() {
+                    w.clear_timeout_with_handle(call.timeout_id);
+                }
                 let ok = js_sys::Reflect::get(&data, &JsValue::from_str("ok"))
                     .ok()
                     .and_then(|v| v.as_bool())
@@ -618,40 +727,160 @@ mod sqlite {
                 if ok {
                     let result = js_sys::Reflect::get(&data, &JsValue::from_str("result"))
                         .unwrap_or(JsValue::NULL);
-                    let _ = resolve.call1(&JsValue::UNDEFINED, &result);
+                    let _ = call.resolve.call1(&JsValue::UNDEFINED, &result);
                 } else {
                     let err = js_sys::Reflect::get(&data, &JsValue::from_str("error"))
                         .unwrap_or(JsValue::from_str("worker error"));
-                    let _ = reject.call1(&JsValue::UNDEFINED, &err);
+                    let _ = call.reject.call1(&JsValue::UNDEFINED, &err);
                 }
             },
         );
-        bridge
-            .worker
-            .set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
+        worker.set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
         onmessage.forget();
+        // 错误事件统一走桥拆除：Worker 崩溃/脚本加载失
+        // 败（onerror）与消息结构化克隆失败（onmessage-
+        // error）都意味着在途请求永无回复——当场全量
+        // reject 并置死，后续请求经 bridge() 存活检查
+        // 走新桥，不留挂死队列。
+        let err_bridge = bridge.clone();
+        let onerror = Closure::<dyn FnMut(web_sys::ErrorEvent)>::new(
+            move |e: web_sys::ErrorEvent| {
+                teardown_bridge(&err_bridge, &format!("worker onerror: {}", e.message()));
+            },
+        );
+        worker.set_onerror(Some(onerror.as_ref().unchecked_ref()));
+        onerror.forget();
+        let merr_bridge = bridge.clone();
+        let onmessageerror = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(
+            move |_e: web_sys::MessageEvent| {
+                teardown_bridge(&merr_bridge, "worker onmessageerror");
+            },
+        );
+        worker.set_onmessageerror(Some(
+            onmessageerror.as_ref().unchecked_ref(),
+        ));
+        onmessageerror.forget();
+        *bridge.worker.borrow_mut() = Some(worker);
         BRIDGE.with(|b| *b.borrow_mut() = Some(bridge.clone()));
         Ok(bridge)
     }
 
     async fn rpc(cmd: &str, payload: JsValue) -> Result<serde_json::Value, String> {
         let bridge = bridge()?;
+        // re-init 门：死桥重建后首条非 init 请求先补跑
+        // init 握手（分类/打点走 bridge_init 单点），未
+        // ready 即以确定性错误拒绝本条——新 Worker 未开
+        // 库时任何存储命令都只会回协议错误，不如在桥层
+        // 先收口。init 本身与首启 wait_ready 路径不受门
+        // 影响（ready 后标记已清）。
+        if cmd != "init" && bridge.needs_init.get() {
+            crate::diag::log(
+                "SQLITE",
+                &format!("bridge re-init before {cmd} (post-teardown respawn)"),
+            );
+            // Box::pin 打破 rpc → bridge_init → rpc 的
+            // async 递归环（E0733）。
+            match Box::pin(bridge_init()).await {
+                InitOutcome::Ready => {}
+                InitOutcome::Occupied(info) => {
+                    return Err(format!(
+                        "bridge re-init occupied {}",
+                        info.diag_tail()
+                    ));
+                }
+                InitOutcome::Unavailable(info) => {
+                    return Err(format!(
+                        "bridge re-init unavailable {}",
+                        info.diag_tail()
+                    ));
+                }
+                InitOutcome::Failed(e) => {
+                    return Err(format!("bridge re-init failed: {e}"));
+                }
+            }
+        }
         let id = bridge.next_id.get() + 1;
         bridge.next_id.set(id);
         let msg = js_sys::Object::new();
         let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("id"), &JsValue::from_f64(id as f64));
         let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("cmd"), &JsValue::from_str(cmd));
         let _ = js_sys::Reflect::set(&msg, &JsValue::from_str("payload"), &payload);
+        let timeout_ms = rpc_timeout_ms(cmd);
         let pending = bridge.pending.clone();
+        let timeout_bridge = bridge.clone();
+        let cmd_owned = cmd.to_string();
         let promise = js_sys::Promise::new(&mut |resolve, reject| {
-            pending.borrow_mut().insert(id, (resolve, reject));
+            // 超时回调（一次性）：条目仍在在途表才算数
+            // （回复先到已摘除并清超时）——摘除、记
+            // Diag、reject 本条，再整桥拆除：单条超时即
+            // Worker 失联实证，余下在途同命由拆除全量
+            // reject，后续请求走新桥。执行器是 FnMut，
+            // 先克隆再 move 进 FnOnce 回调。
+            let timeout_bridge = timeout_bridge.clone();
+            let cmd_owned = cmd_owned.clone();
+            let on_timeout = Closure::once_into_js(move || {
+                let call = timeout_bridge.pending.borrow_mut().remove(&id);
+                if let Some(call) = call {
+                    crate::diag::log_warn(
+                        "SQLITE",
+                        &format!(
+                            "rpc timeout cmd={cmd_owned} id={id} after {timeout_ms}ms"
+                        ),
+                    );
+                    let err = JsValue::from_str(&format!(
+                        "rpc timeout: {cmd_owned} after {timeout_ms}ms"
+                    ));
+                    let _ = call.reject.call1(&JsValue::UNDEFINED, &err);
+                    teardown_bridge(
+                        &timeout_bridge,
+                        &format!("rpc timeout cmd={cmd_owned}"),
+                    );
+                }
+            });
+            let timeout_id = web_sys::window()
+                .and_then(|w| {
+                    w.set_timeout_with_callback_and_timeout_and_arguments_0(
+                        on_timeout.unchecked_ref(),
+                        timeout_ms,
+                    )
+                    .ok()
+                })
+                .unwrap_or(0);
+            pending.borrow_mut().insert(
+                id,
+                PendingCall {
+                    resolve,
+                    reject,
+                    timeout_id,
+                },
+            );
         });
-        bridge
-            .worker
-            .post_message(&JsValue::from(msg))
-            .map_err(|e| format!("post {cmd}: {e:?}"))?;
+        let posted = {
+            let wb = bridge.worker.borrow();
+            match wb.as_ref() {
+                Some(w) => w.post_message(&JsValue::from(msg)),
+                None => Err(JsValue::UNDEFINED),
+            }
+        };
+        if let Err(e) = posted {
+            // 发送失败：条目与超时一并回收，不留孤儿。
+            if let Some(call) = bridge.pending.borrow_mut().remove(&id) {
+                if let Some(w) = web_sys::window() {
+                    w.clear_timeout_with_handle(call.timeout_id);
+                }
+            }
+            return Err(format!("post {cmd}: {e:?}"));
+        }
         match wasm_bindgen_futures::JsFuture::from(promise).await {
-            Ok(v) => Ok(serde_wasm_json(v)),
+            Ok(v) => {
+                let v = serde_wasm_json(v);
+                if cmd == "init"
+                    && v.get("status").and_then(|s| s.as_str()) == Some("ready")
+                {
+                    bridge.needs_init.set(false);
+                }
+                Ok(v)
+            }
             Err(e) => Err(e.as_string().unwrap_or_else(|| format!("{e:?}"))),
         }
     }
@@ -918,12 +1147,21 @@ mod sqlite {
 
     /// 终止并丢弃当前存储 Worker（接管重试专用，见
     /// wait_ready）：下一次 rpc 经 bridge() 全新 spawn。
-    /// 仅在等待循环内调用——彼时 init 尝试已回、无其他
-    /// RPC 在飞，terminate 不会孤儿化在途请求。
+    /// 「terminate 不孤儿化在途请求」由机制守恒而非调
+    /// 用点约定：拆除经 teardown_bridge 单点——在途非
+    /// 空先记 contract violation 行、再全量 reject 后
+    /// 终止句柄；调用方无需自证无 RPC 在飞（B-3 根治，
+    /// 旧形态此处直接 terminate 且靠注释约定）。
     fn reset_bridge() {
         let old = BRIDGE.with(|b| b.borrow_mut().take());
         if let Some(b) = old {
-            b.worker.terminate();
+            if !b.pending.borrow().is_empty() {
+                crate::diag::log_warn(
+                    "SQLITE",
+                    "reset_bridge with rpc in flight (contract violation)",
+                );
+            }
+            teardown_bridge(&b, "reset_bridge");
         }
     }
 
@@ -975,10 +1213,10 @@ mod sqlite {
                             ),
                         );
                     }
-                    // 本轮尝试已回、无 RPC 在飞：终止旧
-                    // Worker，下一轮在全新实例里重试（见
-                    // 函数注）。催促标记只缩短等待、不改
-                    // 这条路径。
+                    // 终止旧 Worker，下一轮在全新实例里
+                    // 重试（在途不变量由 reset_bridge 的机
+                    // 制守恒，见其注）。催促标记只缩短等
+                    // 待、不改这条路径。
                     reset_bridge();
                     let ticks = if retries < 8 { 8 } else { 20 };
                     for _ in 0..ticks {

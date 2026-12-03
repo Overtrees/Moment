@@ -39,5 +39,5 @@ web-sys = { version = "0.3", features = [
     "EventTarget", "MutationObserver", "MutationObserverInit", "MutationRecord",
     "DomRect", "KeyboardEvent", "Location", "PointerEvent", "MouseEvent", "VisualViewport",
     "CompositionEvent", "ShareData", "FilePropertyBag",
-    "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "Crypto",
+    "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Crypto",
 ] }
