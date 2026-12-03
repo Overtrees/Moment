@@ -1,6 +1,6 @@
 // probe_dualwatch.mjs — SQLite 双写观察期计数（线D）多次冷启实跑断言。
 //
-// 口径：
+// 口径（导入夹具与 UI 路径同 probe_export_sync 实证形态）：
 //   boot1 导入夹具（save_all 双写整库 → 本会话 SESSION_ALIGNED，对账跳过、
 //     不计数——断言 dw 缺失或 total=0、且 Diag 有 reconcile skipped 行）；
 //   boot2..4 每次 reload 冷启：load_state 命中存量 → reconcile 全等 →
@@ -9,10 +9,6 @@
 //   救援层快照（?rescue=1 面板文本）dualwatch 段与上一启落盘逐值一致。
 // 退出码：全过 0，任一断言失败 1。
 import { chromium } from 'playwright-core';
-import { execSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 const BASE = process.env.BASE || 'http://localhost:8109/';
 const EXE = process.env.CHROME_EXE
@@ -21,19 +17,41 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!cond) fails++; };
 
-// —— 夹具：一篇备忘的备份 ZIP（与 probe_export_sync 同法） ——
-const work = mkdtempSync(join(tmpdir(), 'dwprobe-'));
-const memo = {
-  id: 424242001, title: '双写计数探针篇', content: '双写观察期计数探针正文。',
-  createdAt: 1764000000000, updatedAt: 1764000000000,
-  pinned: false, deleted: false, blocks: [], attachments: [],
-};
-const backup = {
-  app: 'mynote', version: 3, exportedAt: 1764000000000,
-  memos: [memo], settings: {}, quarantine: [],
-};
-execSync(`mkdir -p ${work}/z && printf '%s' '${JSON.stringify(backup)}' > ${work}/z/backup.json && cd ${work}/z && zip -q ../fixture.zip backup.json`);
-const fixture = `${work}/fixture.zip`;
+// —— 夹具 ZIP（store 法，同 probe_export_sync） ——
+const crcTable = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buf) { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const chunks = []; const central = []; let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name); const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = crc32(data); const size = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true);
+    chunks.push(Buffer.from(lh.buffer), Buffer.from(name), Buffer.from(data));
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(Buffer.from(ch.buffer), Buffer.from(name));
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((a, c) => a + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return Buffer.concat([...chunks, ...central, Buffer.from(end.buffer)]);
+}
+const ts = new Date().toISOString();
+const fixtureZip = zipStore([
+  { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: ts, memos: [
+    { id: 'dwprobe1', title: '双写计数探针篇', pinned: false, createdAt: ts, updatedAt: ts,
+      doc: [{ id: 'p1', type: 'paragraph', children: [{ text: '双写观察期计数探针正文。' }] }] },
+  ], avatars: {} }) },
+  { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
+]);
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] });
 const ctx = await browser.newContext();
@@ -53,9 +71,28 @@ async function readDw() {
   });
 }
 
+// —— boot1：UI 路径导入夹具 ——
+await page.goto(BASE, { waitUntil: 'load', timeout: 120000 });
+await page.waitForSelector('.list-item', { timeout: 30000 });
+await page.$eval('h1.page-title', (e) => e.click());
+await page.waitForSelector('.page-content', { timeout: 8000 });
+await page.click('.set-row:has-text("备份与恢复")');
+await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
+await page.setInputFiles('#file-import', { name: 'dualwatch.zip', mimeType: 'application/zip', buffer: fixtureZip });
+await page.waitForSelector('.backup-modal', { timeout: 8000 });
+await page.click('.backup-modal .backup-btn.primary');
+await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
+await sleep(3000);
+const b1 = await readDw();
+console.log(`boot1(import): dw=${b1.raw}`);
+ok(b1.state === null || b1.state.total === 0,
+  'boot1 import session: no reconcile counted (aligned skip)');
+ok(b1.diag.some((l) => l.includes('reconcile skipped')),
+  'boot1: Diag carries reconcile skipped decision line');
+
+// —— boot2..4：冷启对账计数递增 ——
 async function bootAndWaitReconcile(tag) {
   await page.goto(BASE, { waitUntil: 'commit', timeout: 120000 });
-  // 等本启对账结局落 Diag（reconcile ok / skipped 皆为结局行）
   await page.waitForFunction(() => {
     try {
       const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
@@ -70,21 +107,6 @@ async function bootAndWaitReconcile(tag) {
   return r;
 }
 
-// —— boot1：导入夹具 ——
-await page.goto(BASE, { waitUntil: 'commit', timeout: 120000 });
-await page.waitForSelector('.memo-row, .memo-card, [class*=memo]', { timeout: 60000 }).catch(() => {});
-await sleep(2000);
-const fi = page.locator('input[type="file"][accept*="zip"]').first();
-await fi.setInputFiles(fixture);
-await sleep(12000);
-const b1 = await readDw();
-console.log(`boot1(import): dw=${b1.raw}`);
-ok(b1.state === null || b1.state.total === 0,
-  'boot1 import session: no reconcile counted (aligned skip)');
-ok(b1.diag.some((l) => l.includes('reconcile skipped')),
-  'boot1: Diag carries reconcile skipped decision line');
-
-// —— boot2..4：冷启对账计数递增 ——
 let prev = b1.state;
 for (let i = 2; i <= 4; i++) {
   const r = await bootAndWaitReconcile(`boot${i}`);
@@ -106,23 +128,19 @@ for (let i = 2; i <= 4; i++) {
 }
 
 // —— 救援层快照面：?rescue=1 面板文本含 dualwatch 段且与落盘一致 ——
-const snap = await page.evaluate(async () => {
-  const st = JSON.parse(localStorage.getItem('moment_dualwatch_v1') || 'null');
-  return st;
-});
 await page.goto(BASE + '?rescue=1', { waitUntil: 'commit', timeout: 120000 });
 await sleep(3000);
 const panelText = await page.evaluate(() => document.body.innerText || '');
 const m = panelText.match(/dualwatch total=(\d+) equal=(\d+) drift=(\d+) fail=(\d+)/);
 ok(!!m, 'rescue snapshot: dualwatch line present');
-if (m && snap) {
-  ok(Number(m[1]) === snap.total && Number(m[2]) === snap.equal
-    && Number(m[3]) === snap.drift && Number(m[4]) === snap.fail,
+if (m && prev) {
+  ok(Number(m[1]) === prev.total && Number(m[2]) === prev.equal
+    && Number(m[3]) === prev.drift && Number(m[4]) === prev.fail,
     `rescue snapshot matches persisted (${m[0]})`);
   const exit = panelText.match(/exit ready=(yes|no) need (\d+) more equal, (\d+) more days/);
   ok(!!exit, 'rescue snapshot: exit status line present');
   if (exit) {
-    const need = Math.max(0, 30 - snap.equal);
+    const need = Math.max(0, 30 - prev.equal);
     ok(Number(exit[2]) === need, `exit need_equal=${exit[2]} matches 30-equal (${need})`);
   }
 }
