@@ -88,6 +88,69 @@ enum ExportTheme {
             ("--font-small", px(Marks.dynFont(
                 size: 12, style: .caption1))),
         ])
+        // 行距变量（fix_export_html_style_20261203）：
+        // 编辑页行距口径是 lineHeightMultiple（乘字
+        // 体自然行高，Marks.withRhythm），CSS 的
+        // line-height 数值乘的是字号——同名 1.75 在
+        // 两侧不等值（编辑页 ≈2.09、CSS 直写 1.75
+        // 每行紧约 16%，用户实报行距不一致）。导出
+        // 侧按同一字体对象量得等效 CSS 值：倍数 ×
+        // (lineHeight / pointSize)，倍数与 withRhythm
+        // 逐面同值（正文 1.75 / H1 1.2 / 余标题 1.28
+        // / 引用 1.6 / 提示 1.65 / 代码 1.6）。
+        func lh(_ f: UIFont, _ multiple: CGFloat)
+            -> String {
+            let v = Double(f.lineHeight
+                / f.pointSize * multiple)
+            return String(format: "%.3f", v)
+        }
+        let bodyF = Marks.dynFont(size: 16)
+        let quoteF = Marks.dynFont(
+            size: 14, style: .subheadline)
+        v.append(contentsOf: [
+            ("--line-body", lh(bodyF, 1.75)),
+            ("--line-h1", lh(Marks.dynFont(
+                size: Marks.headingPointSize(level: 1),
+                weight: .bold, style: .title1), 1.2)),
+            ("--line-h", lh(Marks.dynFont(
+                size: Marks.headingPointSize(level: 2),
+                weight: .bold, style: .title2), 1.28)),
+            ("--line-quote", lh(quoteF, 1.6)),
+            ("--line-callout", lh(quoteF, 1.65)),
+            ("--line-code", lh(Marks.dynFont(
+                size: 13, mono: true), 1.6)),
+        ])
+        // 正文字重钉入（两档定案）：编辑页正文经
+        // FontFactory.effectiveWeight 在系统「粗体
+        // 文本」开启时直取粗体档；导出 CSS 不钉字
+        // 重则打开端恒常规、与编辑页分叉。按导出
+        // 当刻 legibility 钉 400/700（与 EX217-7
+        // 两档普查同集）。
+        v.append(("--font-weight-body",
+                  FontHub.shared.legibility == .bold
+                    ? "700" : "400"))
+        // 胶囊高与页眉高（编辑页 capsuleHeight 同
+        // 式：66 + 标题行与 meta 行相对默认档的行
+        // 高增量和，正增才计；页眉总账 = top 7 +
+        // 头像 72 + gap 6 + 胶囊高 + 留白 16）。
+        let titleF = TitleTextField.fieldFont()
+        let metaF = Marks.dynFont(
+            size: 10, style: .caption2)
+        let delta = (titleF.lineHeight
+            - FontFactory.baseFont(size: 14,
+                weight: .bold).lineHeight)
+            + (metaF.lineHeight
+                - FontFactory.baseFont(size: 10)
+                    .lineHeight)
+        let pillH = 66 + max(0, delta)
+        func pxn(_ n: CGFloat) -> String {
+            n == n.rounded() ? "\(Int(n))px"
+                : String(format: "%.1fpx", n)
+        }
+        v.append(contentsOf: [
+            ("--pill-h", pxn(pillH)),
+            ("--header-h", pxn(101 + pillH)),
+        ])
         return v
     }
 
@@ -107,12 +170,12 @@ enum ExportTheme {
 *{box-sizing:border-box}
 html{color-scheme:light}
 html[data-export-theme="dark"]{color-scheme:dark}
-body{margin:0;color:var(--text-main);font-size:var(--font-body);line-height:1.75;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;overflow-wrap:anywhere}
+body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(--font-weight-body);line-height:var(--line-body);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;overflow-wrap:anywhere}
 .export-bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
 .export-bg img{width:100%;height:100%;object-fit:cover;display:block}
 .export-bg .veil{position:absolute;inset:0}
 .moment-export-shell{box-sizing:border-box;width:min(100%,1120px);margin:0 auto;padding:24px 16px 40px;color:var(--text-main)}
-.moment-export-header{position:relative;box-sizing:border-box;display:block;width:100vw;height:185px;margin:0 0 28px calc(50% - 50vw);padding:0}
+.moment-export-header{position:relative;box-sizing:border-box;display:block;width:100vw;height:var(--header-h);margin:0 0 28px calc(50% - 50vw);padding:0}
 .moment-export-control{box-sizing:border-box;position:absolute;top:7px;display:grid;place-items:center;width:46px;height:46px;border:0.5px solid var(--glass-control-border);border-radius:50%;background:var(--glass-control-bg);color:var(--text-secondary)}
 .moment-export-back{left:16px}
 .moment-export-more{right:16px}
@@ -120,28 +183,32 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);line-height:1.75
 .moment-export-avatar{box-sizing:border-box;width:72px;height:72px;overflow:hidden;border:0.5px solid var(--glass-control-border);border-radius:50%;background:var(--glass-control-bg);display:flex;align-items:flex-end;justify-content:center}
 .moment-export-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .moment-export-avatar-fallback{display:flex;width:100%;height:100%;align-items:flex-end;justify-content:center;overflow:hidden}
-.moment-export-title-pill{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:66px;max-width:100%;height:66px;overflow:hidden;padding:0 20px;border:0.5px solid var(--glass-control-border);border-radius:var(--radius-33);background:var(--glass-control-bg)}
+.moment-export-title-pill{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:66px;max-width:100%;height:var(--pill-h);overflow:hidden;padding:0 20px;border:0.5px solid var(--glass-control-border);border-radius:var(--radius-33);background:var(--glass-control-bg)}
 .moment-export-title-pill .note-title{box-sizing:border-box;max-width:100%;margin:0;color:var(--text-main);font-weight:700;font-size:var(--font-title);line-height:1.3;letter-spacing:-.2px;text-align:center;overflow-wrap:anywhere}
 .moment-export-meta{width:100%;color:var(--text-secondary);font-size:var(--font-meta);line-height:1.2;text-align:center;white-space:nowrap}
 @media(max-width:560px){.moment-export-shell{padding:18px 14px 32px}.moment-export-header{margin-bottom:24px}}
-.editor-body{box-sizing:border-box;min-height:0;padding:4px 0;color:var(--text-main);font-size:var(--font-body);line-height:1.75;overflow-wrap:anywhere}
+.editor-body{box-sizing:border-box;min-height:0;padding:4px 0;color:var(--text-main);font-size:var(--font-body);line-height:var(--line-body);overflow-wrap:anywhere}
 .editor-body>*:first-child{margin-top:0}
 .editor-body>*:last-child{margin-bottom:0}
 .editor-body p{margin:0 0 .65em}
-.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4,.editor-body h5,.editor-body h6{line-height:1.28;margin:1.25em 0 .4em;font-weight:700}
-.editor-body h1{font-size:var(--font-h1)}
+.note-paragraph{margin:0 0 .65em}
+.editor-body ul{margin:.4em 0;padding-left:1.2em}
+.editor-body ol{margin:.4em 0;padding-left:1.4em}
+.editor-body li{padding:2px 0}
+.editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4,.editor-body h5,.editor-body h6{line-height:var(--line-h);margin:1.25em 0 .4em;font-weight:700}
+.editor-body h1{font-size:var(--font-h1);line-height:var(--line-h1)}
 .editor-body h2{font-size:var(--font-h2)}
 .editor-body h3{font-size:var(--font-h3)}
 .editor-body h4,.editor-body h5,.editor-body h6{font-size:var(--font-h4)}
 .editor-body a{color:var(--color-accent)}
-.editor-body blockquote{margin:.75em 0;padding:10px 14px;font-size:var(--font-quote);border-left:3px solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
+.editor-body blockquote{margin:.75em 0;padding:10px 14px;font-size:var(--font-quote);line-height:var(--line-quote);border-left:3px solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
 .note-todo{display:flex;gap:10px;align-items:flex-start;margin:0 0 .65em}
 .todo-checkbox{flex:0 0 auto;width:20px;height:20px;margin-top:3px;border:1.5px solid var(--text-secondary);border-radius:50%;display:grid;place-items:center;color:#fff;font-size:var(--font-small);line-height:1}
 .todo-checkbox.is-checked{background:var(--color-accent);border-color:var(--color-accent)}
 .note-todo.is-checked .todo-text{color:var(--text-muted)}
-.note-callout{margin:.75em 0;padding:12px 14px;font-size:var(--font-quote);border:1px solid var(--border-color);border-radius:var(--radius-12)}
+.note-callout{margin:.75em 0;padding:12px 14px;font-size:var(--font-quote);line-height:var(--line-callout);border:1px solid var(--border-color);border-radius:var(--radius-12)}
 .note-callout .callout-title{font-weight:700;margin-bottom:4px}
-.editor-body pre{max-width:100%;overflow:auto;padding:12px 14px;border:1px solid var(--border-color);border-radius:var(--radius-12);background:var(--code-bg);font-size:var(--font-code);line-height:1.6;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.editor-body pre{max-width:100%;overflow:auto;padding:12px 14px;border:1px solid var(--border-color);border-radius:var(--radius-12);background:var(--code-bg);font-size:var(--font-code);line-height:var(--line-code);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .editor-body code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:5px}
 .editor-body pre code{background:transparent;padding:0}
 mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-radius:4px;padding:0 2px}
@@ -178,12 +245,12 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .attachment-meta{display:block;font-size:var(--font-small);color:var(--text-secondary)}
 .attachment-hint{flex:0 0 auto;font-size:var(--font-small);color:var(--text-secondary)}
 .note-video video{display:block;width:100%;max-width:100%;border-radius:var(--radius-22)}
-.note-decorative-divider{display:flex;align-items:center;gap:12px;color:var(--text-secondary)}
+.note-decorative-divider{display:flex;align-items:center;gap:12px;margin:0 0 .65em;color:var(--text-secondary)}
 .note-decorative-divider hr{flex:1;border:0;border-top:1px solid var(--border-color)}
 .export-columns{display:flex;gap:24px;align-items:flex-start}
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
 @page{size:auto;margin:16mm}
-@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:0}.moment-export-header{width:100%;height:185px;margin:0 0 22px;break-inside:avoid}.note-title{break-after:avoid}}
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 44px 40px}.moment-export-header{width:100%;height:var(--header-h);margin:0 0 22px;break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
 """
 }

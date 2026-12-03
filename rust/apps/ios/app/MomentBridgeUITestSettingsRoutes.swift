@@ -7,7 +7,9 @@ import SwiftUI
 import UIKit
 
 extension UITestScenarioSettings {
-    /// 桥区结构读（SET-06 抽样）。
+    /// 桥区结构读（SET-06 抽样；P-07 后经
+    /// 高级页两跳：根 openAdvanced → 高级页
+    /// openBridge，回根两级 dismiss）。
     static func bridgeStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -22,7 +24,25 @@ extension UITestScenarioSettings {
                 done(out)
                 return
             }
-            settings.actions["openBridge"]?(nil)
+            settings.actions["openAdvanced"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                ctx.surface("settings.advanced")
+                    != nil
+            } done: { okA in
+                out.assertions.append(a(
+                    "advanced_page_present", okA,
+                    "settings.advanced registered",
+                    okA ? "present" : "missing"))
+                guard okA, let advanced = ctx
+                    .surface("settings.advanced")
+                else {
+                    out.ok = false
+                    out.note = "advanced surface "
+                        + "missing"
+                    done(out)
+                    return
+                }
+                advanced.actions["openBridge"]?(nil)
             ctx.poll(timeoutMs: 5000) {
                 ctx.surface("settings.bridge")
                     != nil
@@ -80,6 +100,17 @@ extension UITestScenarioSettings {
                 // （fix_bridge_verify_
                 // followups 口径沿用：在此红、
                 // 不推下一步误报）。
+                // P-07 随迁（2026-12-03）：桥面
+                // 自根数据组收进高级页——开页改
+                // 两跳（根 openAdvanced、高级页
+                // openBridge），回根改两级 dis-
+                // miss（桥面 dismiss 回高级页、
+                // 高级面 dismiss 回根），恒经目
+                // 的面 dismiss 本人（产品返回路
+                // 径口径不变）；判据不放宽：仍须
+                // rootReached 真回根 + 同窗
+                // (root) 行见证，中段加高级页回
+                // 席断言分账两级。
                 guard let bridge = ctx.surface(
                     "settings.bridge") else {
                     out.ok = false
@@ -90,6 +121,29 @@ extension UITestScenarioSettings {
                     return
                 }
                 bridge.actions["dismiss"]?(nil)
+                ctx.poll(timeoutMs: 5000) {
+                    ctx.surface("settings.advanced")
+                        != nil
+                        && ctx.surface(
+                            "settings.bridge") == nil
+                } done: { mid in
+                    out.assertions.append(a(
+                        "bridge_returned_to_advanced",
+                        mid,
+                        "back at advanced page "
+                        + "after bridge leg",
+                        witnessText(ctx)))
+                    guard mid, let advancedBack =
+                        ctx.surface(
+                            "settings.advanced") else {
+                        out.ok = false
+                        out.note = "advanced surface "
+                            + "lost before root "
+                            + "return drive"
+                        done(out)
+                        return
+                    }
+                    advancedBack.actions["dismiss"]?(nil)
                 ctx.poll(timeoutMs: 5000) {
                     rootReached(ctx)
                 } done: { back in
@@ -116,6 +170,8 @@ extension UITestScenarioSettings {
                         .allSatisfy { $0.pass }
                     done(out)
                 }
+                }
+            }
             }
         }
     }

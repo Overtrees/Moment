@@ -250,3 +250,65 @@ EX217-7）、五语键（EX217-9）。
   三方集合对账，缺一即非零退出并点名。本轮实跑三方各 44 件
   全等绿；负对照（以旧 43 件 App 源对账）恰红并点名
   export_probe。后续桥工具增删以此脚本为收口门。
+
+## 补记（2026-12-03 · 二三批线C：PDF 桥内容断言，红线第 9 条 PDF 面闭合）
+
+**缺口**：export_probe 对 PDF 此前只有 `pdf_made`/`pdfBytes` 字节数
+检查——PDF 内呈现（文本是否真落、底色是否真带、图片是否真嵌）无
+任何内容断言，审计 audit_dev_dimensions 点名「PDF 桥检测仍半覆
+盖」。本笔在探针 PDF 段补内容级断言，检查总数 46 → 51。
+
+**新增五项（MomentBridgeExportProbe.pdfContentChecks）**：
+
+- `pdf_pages`：PDFDocument 页数 ≥1（detail 回 pages=N）。
+- `pdf_text_title`：PDFKit 文本层（doc.string）含 ctx.displayTitle。
+- `pdf_text_body`：文本层含正文六片段（一级题/三级题/引言/已办/
+  图文说明/示例站），缺失逐名入 detail。
+- `pdf_bg_color`：首页以 PDFKit thumbnail 按媒体框尺寸渲染，
+  24×32 网格采样、1/16 量化分桶取众数色，桶中心与 ctx.pageBgCSS
+  解析值逐通道比（容差 0.09）。期望色取生成器落值本体
+  （pageBgCSS），非探针自算——若 WebKit 未把 body 底色绘入
+  PDF，本项将如实红，即为该面的检测意义。
+- `pdf_images`：CGPDF 遍历各页 Resources→XObject，
+  Subtype=Image 计数（Form 递归至深度 3），≥1 为过。
+
+无 PDF 数据（实制失败/超时）时五项全落 `no-pdf` 红，与 pdf_made
+红同向、不掩盖。内容检查经守卫只跑一次（实制完成与 15s 超时兜
+底两路先到者落、后到者不重复记账）。
+
+**接线随迁一处**：探针 `import PDFKit` 需主链链接面带框架——
+build-app2.sh 主 app 链接行补 `-framework PDFKit`（一 token；
+appex 不含探针、不加）。此为本笔唯一超出探针/EX217 两面的改
+动，EX217-15 已锁其在位、防静默脱落。
+
+**锁（EX217 扩 1..15）**：EX217-15 锁五检查名在探针内在位 +
+`import PDFKit`/`PDFDocument`/`thumbnail` + `CGPDFDocument`/
+`CGPDFDictionaryApplyBlock` + 构建框架行。负对照本地实证：探针
+副本剥 `pdf_images` → EX217 恰红点名
+`EX217-15 pdfcheck:pdf_images`。
+
+**验证账**：本机 swiftc -parse 过；EX217 单点 python 本地与
+tree 双跑 OK；tree 真类型检（scratch /tmp/gdcheck-pdfprobe，
+build 原 COMMON 参数、探针 primary + 168 件次级 +
+moment_ffi.swift）：**rc=0、error 0、.o 产出**（首轮 4 红为
+CGPDFDictionaryApplyBlock 签名误用——实签为 (dict, block,
+info) 且 block 回 Bool，已按 SDK 头改判、复跑零红）。tree 检
+出基底 main ccaed8d5，bundle md5 对账一致。装机行为实测未跑
+（不单独出包、随下组版；届时 export_probe 应回 51 项）。
+
+**交接点（合流由主线协调）**：分支 `fix/export-probe-pdf-content`
+@ fec4fc98（基底 main ccaed8d5），工作区
+~/workspace/Moment-export-pdfprobe。改动三文件：
+MomentBridgeExportProbe.swift（仅 PDF 段 + import + 文件尾新
+helper 区，与线1 fix/export-probe-neg-scope 的 HTML 检查段/
+bodyMarkup 改动不重叠）、verify_ios.sh（EX217 python 尾部追
+加 EX217-15 + `build = rd(...)` 一行 + 两处「1..14→1..15」字
+串；样式线若同改 EX217 编号字串，合流时以序号连续为准）、
+build-app2.sh（主链接行一 token）。本报告本节即第四个文件。
+
+## 中继线上源一致性修复（2026-12-03 午间补记）
+
+- 背景：仓库 `bridge/relay/worker.js` 已由 52c99d29 去重（export_probe 描述符由两份删至一份、清单 44 件不变），但生产中继 moment-bridge 仍跑含重复条目的旧部署；中继运行时按名去重、对外行为无差异，属源/线上逐字一致性缺口。
+- 处置：以 main 现行 `bridge/relay/worker.js`（md5 `94591ca6…`，描述符 44 件、export_probe 恰一份）经 `bridge/relay/deploy.py` 重新部署 Worker（PUT workers/scripts 200、workers.dev 子域启用 200）。
+- 部署后实证：① `client.py list-tools` 回 44 件、export_probe 恰 1 份；② `check_manifest_sync.py --live` 三方对账 app 44 / relay 44 / live 44，MANIFEST SYNC OK；③ `app_state`/`bridge_status` 调用时 App 处于后台（用户在 Muse App 内），回 `app_offline` 属设计行为，非部署问题——待 App 前台窗口再补一读即可，不阻塞本项收口。
+- 部署源与当前 main 尖（ce201cdb）的 worker.js 逐字节一致（md5 同值复核）。

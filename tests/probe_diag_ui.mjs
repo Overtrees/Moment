@@ -72,7 +72,7 @@ await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 30000 });
 await page.waitForTimeout(800);
 
-// 进诊断页：列表 → 点标题进设置 → 诊断日志行
+// 进诊断页：列表 → 点标题进设置 → 高级行 → 诊断日志行（P-07 收纳后两跳）
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 15000 });
 await page.waitForTimeout(900);
@@ -82,6 +82,8 @@ const settingsCardRadius = await page.evaluate(() => {
   const card = document.querySelector('.backup-card');
   return card ? getComputedStyle(card).borderRadius : '';
 });
+await page.locator('.set-row', { hasText: '高级' }).first().click();
+await page.waitForTimeout(600);
 await page.locator('.set-row', { hasText: '诊断日志' }).first().click();
 await page.waitForSelector('.diag-page', { timeout: 15000 });
 await page.waitForTimeout(600);

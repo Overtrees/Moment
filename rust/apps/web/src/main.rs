@@ -2496,6 +2496,11 @@ fn App() -> Element {
                             diag::log("APP", "shortcut esc -> back");
                             nav.go_back(if cur == "diaglog" {
                                 "diag"
+                            } else if cur == "diag" {
+                                // P-07：诊断返回目标随
+                                // 收纳改高级页（与 Diag-
+                                // View on_back 同点）。
+                                "advanced"
                             } else if cur == "settings" || cur == "image" {
                                 ""
                             } else {
@@ -2584,7 +2589,9 @@ fn App() -> Element {
             if *page.read() == "diag" {
                 DiagView {
                     closing: closing_name == Some("diag"),
-                    on_back: move |_| nav.go_back("settings"),
+                    // 返回改回高级页（P-07 收纳：诊断
+                    // 入口自设置数据组迁高级页）。
+                    on_back: move |_| nav.go_back("advanced"),
                     on_open_log: move |req| {
                         diag_view.set(Some(req));
                         nav.go("diaglog");
@@ -2630,6 +2637,15 @@ fn App() -> Element {
                     closing: closing_name == Some("gestures"),
                     on_back: move |_| nav.go_back("settings"),
                 }
+            } else if *page.read() == "advanced" {
+                // 高级页（P-07 运维面收纳）：设置数据
+                // 组末位高级行进入，卡内诊断行进诊断
+                // 页；返回回设置页。
+                settings::AdvancedView {
+                    closing: closing_name == Some("advanced"),
+                    on_back: move |_| nav.go_back("settings"),
+                    on_diag: move |_| nav.go("diag"),
+                }
             } else if *page.read() == "settings" {
                 settings::SettingsView {
                     data,
@@ -2640,7 +2656,7 @@ fn App() -> Element {
                     on_recycle: move |_| nav.go("recycle"),
                     on_language: move |_| nav.go("language"),
                     on_gestures: move |_| nav.go("gestures"),
-                    on_diag: move |_| nav.go("diag"),
+                    on_advanced: move |_| nav.go("advanced"),
                 }
             } else if *page.read() == "image" {
                 // 图片页（与设置等页同级）：内容取当前请

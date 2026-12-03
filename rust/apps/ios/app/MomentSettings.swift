@@ -366,7 +366,9 @@ struct SettingsView: View {
         }
     }
 
-    /// MCP 桥协调器（M1）：桥行 meta 随链路状态走。
+    /// MCP 桥协调器（M1）：自检锚 bridgeLink 状态
+    /// 随链路状态走（桥行本体随 P-07 迁高级页、
+    /// meta 派生在该页同式承接）。
     @ObservedObject private var bridge =
         BridgeCoordinator.shared
 
@@ -375,15 +377,14 @@ struct SettingsView: View {
     // (item:) 的 item 型约束；无关联值枚举本
     // 有自动一致性，显式写明供约束面直读。
     enum Sub: Identifiable, Hashable {
-        case backup, gestures, language, diag, bridge,
+        case backup, gestures, language, advanced,
              weather, permissions, recycle
         var id: String {
             switch self {
             case .backup: return "backup"
             case .gestures: return "gestures"
             case .language: return "language"
-            case .diag: return "diag"
-            case .bridge: return "bridge"
+            case .advanced: return "advanced"
             case .weather: return "weather"
             case .permissions: return "permissions"
             case .recycle: return "recycle"
@@ -493,18 +494,6 @@ struct SettingsView: View {
                             nav.route = .recycle
                         }
                         rowDivider
-                        SetRow(title: Lang.t("settings.diag")) {
-                            nav.route = .diag
-                        }
-                        rowDivider
-                        // MCP 桥行（M1）：meta = 当前
-                        // 链路状态文案（协调器状态键）。
-                        SetRow(title: Lang.t("settings.bridge"),
-                               meta: Lang.t(
-                                   bridge.linkStateKey)) {
-                            nav.route = .bridge
-                        }
-                        rowDivider
                         // 权限中心（impl_permission_
                         // center）：声明矩阵的运行时
                         // 收口——逐项真读状态、可请求
@@ -522,10 +511,23 @@ struct SettingsView: View {
                         // 改动。落点 = 末位：低频令牌配
                         // 置、权重最末，且与其原位于数
                         // 据组之后的相对序等价。
+                        // P-07 再改判（2026-12-03，用
+                        // 户令审计产品项并行处理）：诊
+                        // 断/桥两运维面收进「高级」二
+                        // 级页（AdvancedView），其入
+                        // 口行置于天气行之后为数据组
+                        // 新末位；天气行本体/副标题键
+                        // /路由仍零改动，用户功能（备
+                        // 份/回收/权限/天气）层级与顺
+                        // 序不变。
                         SetRow(title: Lang.t("settings.weather"),
                                meta: Lang.t(
                                    "settings.weather_sub")) {
                             nav.route = .weather
+                        }
+                        rowDivider
+                        SetRow(title: Lang.t("settings.advanced")) {
+                            nav.route = .advanced
                         }
                     }
                     .glassCard(radius: Radius.panel)
@@ -571,7 +573,7 @@ struct SettingsView: View {
                                 .font(FontFactory.font(size: f16, weight: .bold))
                                 .foregroundStyle(T.textMain)
                             Spacer()
-                            Text("0.9.105")
+                            Text("0.9.106")
                                 .font(FontFactory.font(size: f14, weight: .regular))
                                 .foregroundStyle(T.textSecondary)
                         }
@@ -701,11 +703,8 @@ struct SettingsView: View {
                     "openGestures": { _ in
                         nav.route = .gestures
                     },
-                    "openDiag": { _ in
-                        nav.route = .diag
-                    },
-                    "openBridge": { _ in
-                        nav.route = .bridge
+                    "openAdvanced": { _ in
+                        nav.route = .advanced
                     },
                     "openWeather": { _ in
                         nav.route = .weather
@@ -747,9 +746,12 @@ struct SettingsView: View {
 
 // 设置二级页单一构造点（0.9.78 组版构建门
 // 改判立、fix_settings_tap_dead 沿用）：目
-// 的地直挂形态的目标页构造收此一处，八页
+// 的地直挂形态的目标页构造收此一处，七页
 // 本体与原 switch 逐项同序同体（回收页
-// feat_recycle_bin 加入为第八页）。
+// feat_recycle_bin 加入为第八页；P-07 诊
+// 断/桥两页随高级页收纳迁出、改由
+// AdvancedView 页内构造，本点以
+// AdvancedView 替之，页数八→七）。
 private struct SettingsSubPage: View {
     let sub: SettingsView.Sub
     let library: Library
@@ -764,10 +766,8 @@ private struct SettingsSubPage: View {
             GesturesView()
         case .language:
             LanguageView()
-        case .diag:
-            DiagView(library: library)
-        case .bridge:
-            BridgeSettingsView()
+        case .advanced:
+            AdvancedView(library: library)
         case .weather:
             WeatherView()
         case .permissions:
