@@ -106,7 +106,7 @@ const aProg = tlA.map((r) => r[2]);
 // 单调判读只取武装段（首个 multi=true 样本之前）：
 // 触发瞬间摘类归零是设计形态、不入单调判读。
 const aArmEnd = tlA.findIndex((r) => r[4]);
-const aArm = aArmEnd > 0 ? aProg.slice(0, aArmEnd + 1) : aProg;
+const aArm = aArmEnd > 0 ? aProg.slice(0, aArmEnd) : aProg;
 const aProgMono = aArm.some((v) => v > 0) && aArm.every((v, i) => i === 0 || v >= aArm[i - 1] - 0.001);
 L('A1 progress:', JSON.stringify(aProg));
 ok('A1 武装期渐进指示单调推进', aProgMono && aArm[aArm.length - 1] > 0.5);
@@ -190,7 +190,7 @@ if (b1) {
   ok('B 拾起时点 ≈480ms(±100)', !!bLift && Math.abs(bLift[0] - 480) <= 100, bLift ? `t=${bLift[0]}` : '');
   const bProg = tlB.map((r) => r[2]);
   const bArmEnd = tlB.findIndex((r) => r[3]);
-  const bArm = bArmEnd > 0 ? bProg.slice(0, bArmEnd + 1) : bProg;
+  const bArm = bArmEnd > 0 ? bProg.slice(0, bArmEnd) : bProg;
   L('B progress:', JSON.stringify(bProg));
   ok('B 武装期渐进指示单调推进', bArm.some((v) => v > 0) && bArm.every((v, i) => i === 0 || v >= bArm[i - 1] - 0.001) && bArm[bArm.length - 1] > 0.5);
 
@@ -274,6 +274,7 @@ if (c1) {
     const us = [...document.querySelectorAll('.editor-body [data-bid]')];
     const u = us[us.length - 1];
     if (!u) return null;
+    u.scrollIntoView({ block: 'center' });
     const r = u.getBoundingClientRect();
     return { x: r.left + 24, y: r.top + r.height / 2 };
   });
