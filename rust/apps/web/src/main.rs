@@ -3314,7 +3314,7 @@ fn App() -> Element {
                         key: "undo-{del_id}-{del_at}",
                         class: "backup-toast has-action",
                         span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"del\", 19, \"2.5\", \"currentColor\")}" }
-                        span { class: "backup-toast-text", "{ if undo_group.read().len() > 1 { i18n::tf(\"list.deleted_toast_n\", &[(\"n\", &undo_group.read().len().to_string())]) } else { i18n::t(\"list.deleted_toast\") } }" }
+                        span { class: "backup-toast-text", if undo_group.read().len() > 1 { "{i18n::tf(\"list.deleted_toast_n\", &[(\"n\", &undo_group.read().len().to_string())])}" } else { "{i18n::t(\"list.deleted_toast\")}" } }
                         button {
                             class: "undo-toast-btn",
                             onclick: undo_delete,
@@ -3443,7 +3443,7 @@ fn App() -> Element {
                             span { class: "multi-row-main",
                                 span { class: "multi-row-title", "{i18n::t(\"list.multi_zip\")}" }
                                 span { class: "multi-row-detail",
-                                    "{ if multi_format.read().as_str() == \"pdf\" { i18n::t(\"export.pdf_note\") } else { i18n::t(\"list.multi_zip_detail\") } }"
+                                    if multi_format.read().as_str() == "pdf" { "{i18n::t(\"export.pdf_note\")}" } else { "{i18n::t(\"list.multi_zip_detail\")}" }
                                 }
                             }
                         }
