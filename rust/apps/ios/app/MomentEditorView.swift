@@ -367,6 +367,12 @@ struct EditorView: View {
                 }
                 .onAppear { ui.bgClosing = false }
             }
+            // 一次性手势提示浮层（impl_image_
+            // gesture_hint，审计 P-09）：ZStack
+            // 尾子级、底部浮出不占位；呈现与只出
+            // 一次的裁决在 GestureHintCenter 单
+            // 点，本行只挂呈现面。
+            GestureHintOverlay()
         }
         // 自检驱动注册（U1）：••• 菜单面锚点挂编
         // 辑器根（编辑器在位期间恒在层级）——
@@ -455,6 +461,40 @@ struct EditorView: View {
                     "panelH": { "\(ui.slashPanelH)" },
                     "panelMaxH": {
                         "\(ui.slashPanelMaxH)"
+                    },
+                ])
+        })
+        // 自检驱动注册（impl_image_gesture_hint）：
+        // 一次性手势提示面——两持久旗与在位类直
+        // 读 GestureHintCenter 单点；reset 为自
+        // 检专用复位（清两旗 + 收在位 + 清节流
+        // 账），供桥场景复跑「只出一次」全程判
+        // 读。编辑器在位期间恒在层级（与菜单面
+        // 同纪律），未出提示时三值恒可读。
+        .background(UITestAnchor {
+            UITestSurfaceEntry(
+                id: "editor.gestureHint", kind: "hint",
+                instance: "-",
+                actions: [
+                    "reset": { _ in
+                        GestureHintCenter.shared
+                            .resetForProbe()
+                    },
+                ],
+                state: [
+                    "imageShown": {
+                        GestureHintCenter.hasShown(
+                            .imageCard)
+                            ? "true" : "false"
+                    },
+                    "avatarShown": {
+                        GestureHintCenter.hasShown(
+                            .avatar)
+                            ? "true" : "false"
+                    },
+                    "active": {
+                        GestureHintCenter.shared
+                            .active?.rawValue ?? "none"
                     },
                 ])
         })

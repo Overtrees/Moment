@@ -576,6 +576,15 @@ struct ImageBlockView: View {
                         LiftFrame(faceRadius: Radius.cardL)
                     }
                 }
+                // 一次性手势提示触发点（impl_
+                // image_gesture_hint，审计
+                // P-09）：空图态且非卡编辑态时
+                // 报到；裁决在 GestureHint-
+                // Center 单点。
+                .gestureHintTrigger(
+                    .imageCard,
+                    enabled: !editor.isCardEditing(
+                        block.id))
             } else if let img = loader.image {
                 // Web 口径（线 1 #31/#32）：圆角 22、
                 // 自然宽居中、不放大（宽上限=自然宽）、

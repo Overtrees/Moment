@@ -869,6 +869,8 @@ final class Library: ObservableObject {
            "children":[{"text":"图片与卡片"}]},
           {"id":"g9","type":"paragraph",
            "children":[{"text":"给卡片添加图片，要先长按卡片进入编辑态，再点按添加（防误触）；空卡片上会提示「长按编辑添加」。点开图片进入图片页，双击或双指捏合可以缩放查看，GIF 会自动播放。"}]},
+          {"id":"g16","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"试一试：长按任意一张图片卡进入编辑态，再点按它添加一张图片；标题旁的头像也是先长按进入编辑态、再点按更换"}]},
           {"id":"g10","type":"heading","attrs":{"level":2},
            "children":[{"text":"删除与回收页"}]},
           {"id":"g11","type":"paragraph",

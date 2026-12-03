@@ -473,6 +473,15 @@ struct ImgTextBlockView: View {
         .imageFaceHit(Rectangle()) {
             editor.tapImgTextFace(block)
         }
+        // 一次性手势提示触发点（impl_image_
+        // gesture_hint，审计 P-09）：真空态且
+        // 非卡编辑态时报到；裁决在 Gesture-
+        // HintCenter 单点。
+        .gestureHintTrigger(
+            .imageCard,
+            enabled: block.fileId == nil
+                && block.imageURL == nil
+                && !editor.isCardEditing(block.id))
     }
 
     private var textLabel: some View {
@@ -612,5 +621,14 @@ struct ImgTextBlockView: View {
         .animation(.easeInOut(duration: 0.2),
                    value: loader.image
                     .map(ObjectIdentifier.init))
+        // 一次性手势提示触发点（impl_image_
+        // gesture_hint，审计 P-09）：真空态且
+        // 非卡编辑态时报到；裁决在 Gesture-
+        // HintCenter 单点。
+        .gestureHintTrigger(
+            .imageCard,
+            enabled: block.fileId == nil
+                && block.imageURL == nil
+                && !editor.isCardEditing(block.id))
     }
 }

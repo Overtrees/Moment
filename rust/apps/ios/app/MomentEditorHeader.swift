@@ -637,6 +637,16 @@ private var avatarButton: some View {
                 },
             ])
     })
+    // 一次性手势提示触发点（impl_image_gesture_
+    // hint，审计 P-09）：头像面不设常驻引导词的
+    // 定案不变（见 avatarButton 头注），改以一
+    // 次性浮层点明长按手势——非头像编辑态时报
+    // 到，呈现/只出一次的裁决在 GestureHint-
+    // Center 单点。
+    .gestureHintTrigger(
+        .avatar,
+        enabled: !editor.isCardEditing(
+            EditorModel.avatarEditId))
 }
 
 /// 头像长按进入投递（单点）：UIKit 识别器
