@@ -125,6 +125,10 @@ if (mode === 'b5' || mode === 'all') {
   const p1 = await ctx.newPage();
   await p1.goto(base, { waitUntil: 'load' });
   await p1.waitForSelector('.list-item, .empty-state', { timeout: 60000 });
+  // 生产构建开屏层（#mn-splash）驻留约 1.5s 会吞首批
+  // 点按（P-02 线实证）：驱动 UI 前先等其退场；无开屏
+  // 页的构建此等待即刻落空、无副作用。
+  await p1.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
   await p1.$eval('h1.page-title', (e) => e.click()).catch(() => {});
   await p1.waitForSelector('.page-content', { timeout: 15000 }).catch(() => {});
   await p1.click('.set-row:has-text("备份与恢复")');
@@ -240,6 +244,7 @@ if (mode === 'b8' || mode === 'all') {
     const page = await ctx.newPage();
     await page.goto(base, { waitUntil: 'load' });
     await page.waitForSelector('.list-item, .empty-state', { timeout: 60000 });
+    await page.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
     await page.waitForTimeout(2000);
     const myPids = rendererPids().filter((p) => !pidsBefore.has(p));
     const rss = () => myPids.reduce((a, p) => a + rssOf(p), 0);
