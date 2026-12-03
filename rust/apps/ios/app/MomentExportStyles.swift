@@ -57,7 +57,7 @@ enum ExportTheme {
         // 正文 16、标题梯 28/23/20/17（title1/2/3
         // 样式缩放）、引用/提示 14 subheadline、
         // 代码 13 mono、胶囊 = fieldFont、meta =
-        // 10 caption2、小字 12 caption。
+        // 10 caption2、小字 12 caption1。
         func px(_ f: UIFont) -> String {
             let n = f.pointSize
             return n == n.rounded()
@@ -86,7 +86,7 @@ enum ExportTheme {
             ("--font-code", px(Marks.dynFont(
                 size: 13, mono: true))),
             ("--font-small", px(Marks.dynFont(
-                size: 12, style: .caption))),
+                size: 12, style: .caption1))),
         ])
         return v
     }

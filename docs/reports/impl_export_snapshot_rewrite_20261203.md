@@ -143,8 +143,65 @@ ios.sh 新组 [217] EX217 保真断言 + 旧锁改判（GS96/AU54-4/TS95/
 - 可靠性：PDF 失败记行保留 + export_probe 桥检测路；公式渲染失败有
   确定性回落（.math-source 面）；Diag 导出行带内嵌/占位计数可审计。
 
-## 6. 矩阵对账（落码后填实测，缺项即未完）
+## 6. 矩阵对账（落码落点 + 断言面；行为实测经桥探针随组版跑）
 
-（三格式 × 18 块型 × 行内 10 形，落码段补全。）
+块型 × 格式（HTML 臂 = MomentExportBlocks、MD 臂 =
+MomentExportMarkdown、PDF = 同 HTML 文档打印面）：
 
-## 7. 验证账（落码后补）
+| 块型 | HTML | MD | 探针检查 |
+|---|---|---|---|
+| heading 1–6 | h{level} 直出钳 1..6 | #×level 直出 | html_heading_levels / md_heading_levels |
+| paragraph | inlines 全渲染；独占 $$ 段出块级公式 | mdRuns 折回；$$ 段原样 | html_inline_marks / md_inline_marks / md_math_kept |
+| bulleted/numbered-list | ul/ol（start>1 出属性）+ 嵌套递归 | 缩进递归 + start 计数 | html_list_start / html_list_nested / md_list_start / md_list_nested |
+| todo | checkbox 形（✓/空）+ is-checked | - [x]/- [ ] | html_todo / md_todo |
+| quote | blockquote 纯文本 + br | 逐行 > | （夹具含、结构锁 EX217-12） |
+| callout | 变体面 + Lang 标题行 + inlines | > [!VARIANT] + 逐行引用 | html_callout / md_callout |
+| codeBlock | pre/code（等宽 + codeBg 面） | 围栏长度规则 | html_code_pre / md_code_fence |
+| divider | hr | --- | （结构锁） |
+| decorative_divider | hr + 居中文本 | ---text---/原文 | （结构锁） |
+| image | figure + data: 图/URL 图/占位 | ![](data:)/[图片：名] | html_img_embedded / md_img_embedded |
+| gallery | gallery-grid（缝 4 令牌） | 逐项图片式 | html_gallery_grid |
+| imgTextCard | figure + img + figcaption | 图 + 说明前缀（Lang 键） | md_imgtext_caption |
+| imageTextRow | 行式 figure（左图右文） | 同图文卡臂 | （结构锁） |
+| musicCard | lkc 卡面（封面/标题/副标题/来源、哔哩哔哩隐副标题） | [标题](url) http(s) 门 | html_music_card / html_link_card |
+| link-card | 同上（链接形） | 同上 | md_link_card |
+| attachment | 图附件作图、余为卡（data: download + mime·大小 + Lang 下载注） | 图 data:/📎 名 | html_attachment_card / md_attachment |
+| video（原生独有） | video 元素（url/data: 二形）、无源占位 | [视频 Lang](url/data:) | html_video |
+| embedCard | 编辑页兜底同形（纯文本段） | 折回文本 | （夹具含） |
+| 未知块 | 降级纯文本段（正文不丢） | 折回文本 | — |
+
+行内 10 形（HTML = ExportInlines、MD = mdRuns 折回）：粗/斜/
+下划线（HTML u、MD 无包裹对折纯文本——Web 同口径差登记）/删/
+码（MD 含反引号升级双围栏）/高亮（mark / == 源形，字面与 runs
+键同面）/链接（白名单 + MD 尖角形条件）/sup/sub（HTML 元素、
+MD 折纯文本——Web MD 同）/行内公式（SVG 或原码面 / $ 源形）/
+块级公式（math-display / $$ 源形）。探针检查：html_highlight /
+html_sup_sub / html_math / html_math_display / md_highlight。
+
+斜杠 24 项落点：与 §3 对照表同账——24 项全部映射至上表块型/
+行内臂，无「能插入而无导出呈现」项；表格项不存在（编辑器无表
+格块，登记非缺项）。
+
+页面级：chrome 五件（EX217-2 + 探针 html_chrome_* 五项）、背
+景三级（html_bg_color / html_bg_image_layer）、双模式
+（html_theme_mode）、双栏（html_columns）、头像两态
+（html_chrome_avatar_dino / _custom）、字号变量（html_font_
+vars + EX217-8）、字重两档（html_weight_two_grade +
+EX217-7）、五语键（EX217-9）。
+
+## 7. 验证账
+
+- 本机编译级自检：新链十文件 + 改动五文件 swift-frontend
+  -parse 全过（语法级）；SZ216-2/3 集合审计本地实跑（169 遍
+  primary 恰一、产出 .o 172 = 链接引用 172、零缺链）；
+  EX217 检查块本地提取实跑 = OK；GS96-2 计数面本地核（十文件
+  各 169、十 .o 各 ×2、旧名 0）。
+- tree 真类型检：改动 15 文件以 build-app2.sh 原参数逐件
+  primary 真编译（结果见收口笔）。
+- tree 全量 verify：见收口笔（红仅产物基线为收口线）。
+- 桥 export_probe 行为实测：随下轮组版装机后跑（本轮不组版，
+  探针代码与检查清单已入仓，检查名见 §6）。
+- 仓外同步点：连接器 custom.moment-bridge/bin/client.py 的
+  ALLOWED_TOOLS 与 READ_RETRY_TOOLS 已同步 export_probe
+  （仓外文件、不入本分支提交）；中继 worker.js 在仓内已同步，
+  部署随桥线常规节奏。
