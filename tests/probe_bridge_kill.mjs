@@ -80,8 +80,10 @@ page.on('pageerror', (e) => pageErrors.push(String(e && e.message || e)));
 
 try {
   await page.goto(BASE, { waitUntil: 'load' });
-  // K1：SQLite 桥就绪（dual 默认形态）。
-  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('load source=sqlite')), 30000, 'load source=sqlite');
+  // K1：SQLite 桥就绪（dual 默认形态）。冷启预算 180s：共享构建机整机争用下
+  // 4MB wasm 冷启 + SAH 池初始化可达 ~2 分钟（2026-12-03 tree 实测 30s 超时而
+  // 应用随后正常完成 load + 基线 save，属探针预算不足非应用缺陷），判据不变。
+  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('load source=sqlite')), 180000, 'load source=sqlite');
   ok('K1 首启走 SQLite 桥（load source=sqlite）', lines.some((l) => l.includes('load source=sqlite')),
     lines.filter((l) => l.includes('backend mode') || l.includes('load source')).join(' | '));
 
