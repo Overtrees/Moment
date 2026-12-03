@@ -69,6 +69,9 @@ struct HomeFloatingHeader: View {
                 } label: {
                     AvatarView(size: 72)
                 }
+                // P-06：头像钮补无障碍标签。
+                .accessibilityLabel(
+                    Lang.t("a11y.home_avatar"))
                 // 头像淡出口径（Web 真值）：区间内只降
                 // 至 0.7 + 上移 4，进度满才整隐——此前
                 // 全程淡没与小标题浮现叠加成整块顶栏
@@ -233,6 +236,9 @@ struct HomeFloatingHeader: View {
                         Image(systemName: Icons.xmarkCircleFill)
                             .foregroundStyle(T.textSecondary)
                     }
+                    // P-06：清除搜索图标钮补标签。
+                    .accessibilityLabel(
+                        Lang.t("empty.clear_search"))
                     .padding(.leading, 8)
                 }
             }

@@ -30,6 +30,8 @@ ja-JP:weather.cond.light_rain
 ja-JP:weather.cond.light_snow
 zh-TW:action.cancel
 zh-TW:action.unpin
+zh-TW:a11y.todo_done
+zh-TW:a11y.todo_pending
 zh-TW:app.title
 zh-TW:backup.history
 zh-TW:bg.color_1

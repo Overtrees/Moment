@@ -408,6 +408,15 @@ struct RecycleBinView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
+        // P-06：行收为单一元素；多选态补按钮特征
+        // 与选中状态值（非多选态点按无动作、仅朗读）。
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(
+            ui.selecting ? .isButton : [])
+        .accessibilityValue(ui.selecting
+            ? Lang.t(checked ? "a11y.selected"
+                     : "a11y.not_selected")
+            : "")
         .contentShape(Rectangle())
         .onTapGesture {
             guard ui.selecting else { return }
@@ -441,6 +450,8 @@ struct RecycleBinView: View {
                     .onTapGesture {
                         ui.confirmPurgeBatch = false
                     }
+                    // P-06：遮罩为冗余关闭路、无障碍隐藏。
+                    .accessibilityHidden(true)
                 VStack(spacing: 0) {
                     Text(Lang.t("recycle.purge_batch_title"))
                         .font(FontFactory.font(size: f18,

@@ -536,6 +536,10 @@ struct MdCalloutView: View {
 struct MdPreviewView: View {
     @ObservedObject var editor: EditorModel
     var block: BlockState
+    // P-06 伴生（IL197 规矩）：本批 body 内新增
+    // Lang.t 消费（无障碍自定义动作名），必持
+    // LangStore 观察防语言切换冻结。
+    @EnvironmentObject private var langStore: LangStore
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .callout)
     private var f16: CGFloat = 16
@@ -577,6 +581,13 @@ struct MdPreviewView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // P-06：预览内容保留子元素朗读、补「编辑」
+        // 自定义动作（点按进编辑的无障碍等价路）。
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(
+            named: Text(Lang.t("cardmenu.edit"))) {
+            editor.beginMdEdit(block)
+        }
         .contentShape(Rectangle())
         .onTapGesture { editor.beginMdEdit(block) }
     }

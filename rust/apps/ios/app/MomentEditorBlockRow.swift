@@ -97,6 +97,10 @@ struct CardEditSheets: ViewModifier {
 struct BlockRow: View {
     @ObservedObject var editor: EditorModel
     @ObservedObject var block: BlockState
+    // P-06 伴生（IL197 规矩）：本批 body 内新增
+    // Lang.t 消费（待办钮无障碍标签），必持
+    // LangStore 观察防语言切换冻结。
+    @EnvironmentObject private var langStore: LangStore
     // M30：系统「减弱动态效果」时拖拽类动画降级为
     // 瞬时（Web 全局熔断口径的原生对应）。
     @Environment(\.accessibilityReduceMotion)
@@ -359,6 +363,10 @@ struct BlockRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // P-06：纯图标复选钮补标签 + 状态值。
+                .accessibilityLabel(Lang.t("a11y.todo"))
+                .accessibilityValue(Lang.t(block.checked
+                    ? "a11y.todo_done" : "a11y.todo_pending"))
                 // 文起点对齐 Web：行左 padding 8 + 点击
                 // 域 44 + gap 10 = 62（线 1 #13；原先
                 // trailing −22 压缩使文起点落在 30）。

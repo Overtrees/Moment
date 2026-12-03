@@ -78,6 +78,17 @@ extension EditorView {
                         }
                     }
                     .buttonStyle(CardPressStyle())
+                    // P-06：纯色点补无障碍标签（色名
+                    // 走 bg.color_N 语言包）+ 选中态。
+                    .accessibilityLabel(Lang.tf(
+                        "a11y.bg_color",
+                        ["name": Lang.t(
+                            "bg.color_\(Self.bgColors.firstIndex(of: hex) ?? 0)")]))
+                    .accessibilityAddTraits(
+                        (editor.bgColor == hex
+                            && editor.bgImageFileId == nil)
+                        ? [.isButton, .isSelected]
+                        : .isButton)
                 }
             }
             .padding(.bottom, 16)
@@ -222,6 +233,8 @@ extension EditorView {
                     ui.showMenu = false
                     ui.showExport = false
                 }
+                // P-06：遮罩为冗余关闭路、无障碍隐藏。
+                .accessibilityHidden(true)
             if ui.showExport {
                 exportPanel
                     .transition(.opacity)
@@ -366,6 +379,9 @@ extension EditorView {
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }
+                // P-06：图标返回钮补无障碍标签。
+                .accessibilityLabel(
+                    Lang.t("export.back_aria"))
                 Text(Lang.t("export.title"))
                     .font(FontFactory.font(size: f15, weight: .bold))
                     .foregroundStyle(T.textMain)

@@ -31,6 +31,8 @@ extension EditorView {
                     editor.cardMenuBlockId = nil
                     editor.exitCardEdit(via: "scrim")
                 }
+                // P-06：遮罩为冗余关闭路、无障碍隐藏。
+                .accessibilityHidden(true)
             cardMenuPanel(block: blk, hasEdit: hasEdit)
                 .frame(width: 216)
                 .position(x: panelLeftX(block: blk,
@@ -176,6 +178,8 @@ extension EditorView {
                 .onTapGesture {
                     editor.blockMenuBlockId = nil
                 }
+                // P-06：遮罩为冗余关闭路、无障碍隐藏。
+                .accessibilityHidden(true)
             blockMenuPanel(block: blk)
                 .frame(width: 216, height: panelH)
                 .position(x: panelLeftX(block: blk,

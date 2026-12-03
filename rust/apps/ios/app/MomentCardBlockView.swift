@@ -166,6 +166,8 @@ struct CardBlockView: View {
         }
         .contentCard(radius: Radius.cardL)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .onTapGesture { openCard() }
     }
 
@@ -252,6 +254,8 @@ struct CardBlockView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentCard(radius: Radius.cardL)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .onTapGesture { openCard() }
     }
 
@@ -335,6 +339,8 @@ struct CardBlockView: View {
                 .frame(maxWidth: .infinity,
                        alignment: .leading)
                 .contentShape(Rectangle())
+                // P-06：URL 文自成按钮元素。
+                .accessibilityAddTraits(.isButton)
                 .onTapGesture { openCard() }
             Button {
                 var n = block.node
@@ -417,6 +423,8 @@ struct CardBlockView: View {
         .padding(.vertical, 12)
         .contentCard(radius: Radius.pill)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .onTapGesture { openCard() }
     }
 
@@ -445,6 +453,9 @@ struct CardBlockView: View {
         return AttachmentRow(icon: Icons.musicNote, name: name,
                              hint: Lang.t("media.music"),
                              wide: editor.columnsActive)
+            // P-06：文件行收为单一按钮元素。
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             .contentShape(Rectangle())
             .onTapGesture {
                 if let fid = block.fileId {

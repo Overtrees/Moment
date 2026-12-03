@@ -644,6 +644,7 @@ struct ImageBlockView: View {
         .imageFaceHit(Rectangle()) {
             editor.tapImageBlockFace(block)
         }
+        .imageFaceA11y(editor.faceA11yLabel(block))
         .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 0.2),
                    value: swapID)

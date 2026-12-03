@@ -581,6 +581,8 @@ private var avatarButton: some View {
                    library: editor.library)
     }
     .buttonStyle(.plain)
+    // P-06：头像钮补无障碍标签（键此前零消费）。
+    .accessibilityLabel(Lang.t("editor.avatar_aria"))
     // 长按进入面：识别器由锚点装到祖先链顶端
     // 视图、命中走头像帧过滤（MomentAvatarPress
     // .swift）；进入投递与自检驱动面 longPress

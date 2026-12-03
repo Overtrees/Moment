@@ -82,6 +82,23 @@ extension View {
         modifier(ImageFaceHit(shape: shape,
                               onTap: onTap))
     }
+
+    /// 图面无障碍收口（P-06）：label 非 nil 时面
+    /// 收为单一按钮元素（子内容忽略、标签 +
+    /// isButton）；nil = 惰性面不成元素（与
+    /// ImageFaceRoute .none 同口径）。与
+    /// imageFaceHit 分开声明——命中形计数锁
+    /// （TM85/TP70）不因无障碍层漂移。
+    @ViewBuilder
+    func imageFaceA11y(_ label: String?) -> some View {
+        if let label {
+            accessibilityElement(children: .ignore)
+                .accessibilityLabel(label)
+                .accessibilityAddTraits(.isButton)
+        } else {
+            self
+        }
+    }
 }
 
 // ── 各面点按入口（与手指共用同一闭包：视图手
@@ -126,6 +143,21 @@ extension EditorModel {
         case .none:
             break
         }
+    }
+
+    /// 图面无障碍标签（P-06）：route 惰性恒 nil
+    /// （不成元素），余态以节点文件名、无名回落
+    /// 通用「图片」为标签。与 tapImageBlockFace /
+    /// tapImgTextFace 同谓词（二者 hasSource 口径
+    /// 一致），呈现随状态重演算自动更新。
+    func faceA11yLabel(_ block: BlockState) -> String? {
+        let route = ImageFaceRoute.resolve(
+            cardEditing: isCardEditing(block.id),
+            hasSource: block.fileId != nil
+                || block.imageURL != nil)
+        if route == .none { return nil }
+        return block.node["name"] as? String
+            ?? Lang.t("a11y.image")
     }
 
     /// 图文（卡 imgTextCard / 行 imageTextRow）

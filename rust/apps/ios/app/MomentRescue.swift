@@ -530,6 +530,9 @@ struct WatchdogBar: View {
                     .font(FontFactory.font(size: f12, weight: .bold))
                     .foregroundStyle(T.textSecondary)
             }
+            // P-06：关闭图标钮补无障碍标签。
+            .accessibilityLabel(
+                Lang.t("a11y.watchdog_dismiss"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

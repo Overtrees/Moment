@@ -405,6 +405,8 @@ struct BackupView: View {
                         ui.confirmExport = false
                         ui.confirmImport = false
                     }
+                    // P-06：遮罩为冗余关闭路、无障碍隐藏。
+                    .accessibilityHidden(true)
                 VStack(spacing: 0) {
                     Text(isExport
                         ? Lang.t("backup.export_title")

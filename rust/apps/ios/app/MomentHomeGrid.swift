@@ -295,6 +295,9 @@ extension ListView {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
+            // P-06：备忘卡收为单一按钮元素。
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             .contentShape(Rectangle())
             .onTapGesture {
                 if let expand {
@@ -718,6 +721,9 @@ extension ListView {
                 .glassCard()
             }
         }
+        // P-06：备忘卡收为单一按钮元素。
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .contentShape(Rectangle())
         .onTapGesture {
             // 折叠态整卡点按 = 展开（H2，Web
