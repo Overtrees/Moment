@@ -260,12 +260,83 @@ impl Node {
         }
         out
     }
+
+    /// 内容载荷字节（回收页占用口径的内容面，
+    /// fix_recycle_footprint_content）：只计实际
+    /// 内容——文本串的 UTF-8 字节（行内文本与代
+    /// 码块文本同面）、卡片 meta 载荷的序列化字
+    /// 节、链接/直链/题注/附件名/卡题等内容串、
+    /// gallery 的 url 条目；结构包装不计（id /
+    /// type / 行内标记 / calloutType / status /
+    /// 层级·勾选·序号类 attrs），附件引用 fileId
+    /// 不计（其数据字节在附件面计、引串只是寻
+    /// 址）。空节点（空段落）恰为 0。
+    pub fn content_payload_bytes(&self) -> i64 {
+        let mut n: i64 = 0;
+        if let Some(t) = &self.text {
+            n += t.len() as i64;
+        }
+        if let Some(u) = &self.url {
+            n += u.len() as i64;
+        }
+        if let Some(s) = &self.name {
+            n += s.len() as i64;
+        }
+        if let Some(s) = &self.title {
+            n += s.len() as i64;
+        }
+        if let Some(s) = &self.caption {
+            n += s.len() as i64;
+        }
+        if let Some(m) = &self.meta {
+            n += serde_json::to_string(m)
+                .map(|s| s.len() as i64)
+                .unwrap_or(0);
+        }
+        if let Some(h) = &self.attrs.href {
+            n += h.len() as i64;
+        }
+        if let Some(u) = &self.attrs.url {
+            n += u.len() as i64;
+        }
+        if let Some(t) = &self.attrs.text {
+            n += t.len() as i64;
+        }
+        if let Some(items) = &self.attrs.items {
+            for e in items {
+                if let Some(u) = &e.url {
+                    n += u.len() as i64;
+                }
+            }
+        }
+        if let Some(children) = &self.children {
+            for c in children {
+                n += c.content_payload_bytes();
+            }
+        }
+        n
+    }
 }
 
 impl Memo {
     /// 全文纯文本（搜索索引与摘要用）。
     pub fn plain_text(&self) -> String {
         self.doc.iter().map(|n| n.plain_text()).collect()
+    }
+
+    /// 全篇内容载荷字节：标题文本 + 全部块载荷
+    /// （口径见 Node::content_payload_bytes）。
+    /// 空篇（无标题 + 单空段落）恰为 0——回收页
+    /// 占用对空篇显 0 是真值、非漏算。
+    pub fn content_payload_bytes(&self) -> i64 {
+        let mut n: i64 = 0;
+        if let Some(t) = &self.title {
+            n += t.len() as i64;
+        }
+        for node in &self.doc {
+            n += node.content_payload_bytes();
+        }
+        n
     }
 }
 
@@ -336,4 +407,88 @@ pub fn attachment_refs_in_memo_json(
     let mut out = std::collections::BTreeSet::new();
     walk(memo, &mut out);
     out
+}
+
+#[cfg(test)]
+mod payload_tests {
+    use super::*;
+
+    fn memo_of(json: &str) -> Memo {
+        serde_json::from_str(json).unwrap()
+    }
+
+    /// 空篇正对照（用户 2026-12-03 口径细化）：
+    /// 无标题 + 单空段落的载荷恰为 0——算入正文
+    /// 后空篇仍显 0、结构包装不许凑出非零。
+    #[test]
+    fn empty_memo_payload_is_zero() {
+        let m = memo_of(
+            r#"{"id":"m-empty","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":""}]}]}"#,
+        );
+        assert_eq!(m.content_payload_bytes(), 0);
+        // 无 doc 的缺省空篇同为 0。
+        let m2 = memo_of(
+            r#"{"id":"m-bare","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z"}"#,
+        );
+        assert_eq!(m2.content_payload_bytes(), 0);
+    }
+
+    /// 文本面：标题 + 段落文本按 UTF-8 字节计
+    /// （多字节字按字节不按字数）。
+    #[test]
+    fn text_payload_counts_utf8_bytes() {
+        let m = memo_of(
+            r#"{"id":"m-t","title":"题",
+                "createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":"中文ab"}]}]}"#,
+        );
+        // 题 3B + 中文 6B + ab 2B = 11B。
+        assert_eq!(m.content_payload_bytes(), 11);
+    }
+
+    /// 引用不计、载荷计：纯图片块（只有 fileId）
+    /// 载荷 0（图字节在附件面计）；链接卡 url 与
+    /// 卡片 meta 载荷按其值计。
+    #[test]
+    fn refs_excluded_payloads_counted() {
+        let img = memo_of(
+            r#"{"id":"m-i","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"image",
+                         "attrs":{"fileId":"att-1234567890"}}]}"#,
+        );
+        assert_eq!(img.content_payload_bytes(), 0);
+        let card = memo_of(
+            r#"{"id":"m-c","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"link-card",
+                         "url":"https://example.com",
+                         "meta":{"k":"v"}}]}"#,
+        );
+        // url 19B + meta 序列化 {"k":"v"} 9B。
+        assert_eq!(card.content_payload_bytes(), 19 + 9);
+    }
+
+    /// 代码块文本与 gallery url 条目同计入；
+    /// gallery 的 fileId 条目不计。
+    #[test]
+    fn code_and_gallery_payloads() {
+        let m = memo_of(
+            r#"{"id":"m-g","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"code",
+                         "children":[{"text":"fn main() {}"}]},
+                        {"id":"b2","type":"gallery",
+                         "attrs":{"items":[{"fileId":"a1"},
+                                            {"url":"https://x.co"}]}}]}"#,
+        );
+        // 代码 12B + url 条目 12B。
+        assert_eq!(m.content_payload_bytes(), 24);
+    }
 }

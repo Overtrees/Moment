@@ -587,10 +587,15 @@ extension Library {
 
     /// 回收占用（呈现真值，回收页容量行单点）：
     /// 篇数 = 待删集量；体积 = 待删独占附件的
-    /// 实占字节合计（口径在待删核心 footprint：
-    /// 减与在库共享者），体积源经 FFI
-    /// attachmentSizesJson 只读 length、不取字
-    /// 节本体。库未开/体积源失败回 (篇数, 0)。
+    /// 实占字节 + 待删各篇的内容载荷字节（口
+    /// 径在待删核心 footprint：附件减与在库共
+    /// 享者、内容只计实际载荷——结构包装与引
+    /// 用不计、空篇恰为 0），体积源经 FFI
+    /// attachmentSizesJson / memoContentSizesJson
+    /// 只读长度与载荷、不取字节本体。库未开/
+    /// 附件源失败回 (篇数, 0)；内容源失败降级
+    /// 只计附件面（Diag 行 textSrc=err 记账、
+    /// 不清零已得面）。
     func recycleFootprint()
         -> (count: Int, bytes: Int64) {
         let count = pendingDeletions.count
@@ -606,6 +611,19 @@ extension Library {
         for (k, v) in obj {
             sizes[k] = v.int64Value
         }
+        var contentSizes: [String: Int64] = [:]
+        var contentOk = false
+        if let cjson = try? lib
+                .memoContentSizesJson(),
+           let cdata = cjson.data(using: .utf8),
+           let cobj = try? JSONSerialization
+                .jsonObject(with: cdata)
+                as? [String: NSNumber] {
+            for (k, v) in cobj {
+                contentSizes[k] = v.int64Value
+            }
+            contentOk = true
+        }
         var pendingRefs = Set<String>()
         for entry in pendingDeletions.values {
             pendingRefs.formUnion(
@@ -620,7 +638,15 @@ extension Library {
         }
         let fp = PendingDeletionCore.footprint(
             pendingRefs: pendingRefs,
-            liveRefs: liveRefs, sizes: sizes)
+            liveRefs: liveRefs, sizes: sizes,
+            pendingIds: Set(pendingDeletions.keys),
+            contentSizes: contentSizes)
+        DiagLog.shared.log(.info,
+            "RECYCLE footprint n=\(count)"
+            + " attach=\(fp.bytes - fp.textBytes)"
+            + " text=\(fp.textBytes)"
+            + " total=\(fp.bytes)"
+            + " textSrc=\(contentOk ? "ok" : "err")")
         return (count, fp.bytes)
     }
 

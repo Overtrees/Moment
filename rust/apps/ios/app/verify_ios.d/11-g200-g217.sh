@@ -1317,15 +1317,18 @@ fi
 # [206] reclaim_orphans 1 + [208] meta 3 = 27；
 # 0.9.107 合流改判：[218] attachment_sizes_json
 # +1（impl_recycle_autopurge 容量面）、P-05 合并
-# 导入三方法 +3（impl_import_merge），合计 31。
+# 导入三方法 +3（impl_import_merge），合计 31；
+# 0.9.109 改判：memo_content_sizes_json +1
+# （fix_recycle_footprint_content 内容载荷
+# 面），合计 32。
 if grep -q 'pub fn get_meta' "$FFIRS208" \
    && grep -q 'pub fn set_meta' "$FFIRS208" \
    && grep -q 'pub fn remove_meta' "$FFIRS208" \
    && grep -q 'func getMeta(key: String)' "$BIND" \
    && grep -q 'func setMeta(key: String' "$BIND" \
    && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 31 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 31）"
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 32 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 32）"
 else
   bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
 fi

@@ -1523,7 +1523,8 @@ need("RP218-2 diag-skip", '"RECYCLE autopurge skip readonly' in dele)
 need("RP218-2 key", 'autopurgeDefaultsKey =\n        "recycleAutopurge"' in core
      and "autopurgeDefaultsKey" in dele)
 need("RP218-2 footprint-fn", "recycleFootprint()" in dele
-     and "attachmentSizesJson" in dele)
+     and "attachmentSizesJson" in dele
+     and "memoContentSizesJson" in dele)
 # RP218-3 启动挂点（全量发布收尾、OrphanSweep 同点其后）
 need("RP218-3 hook", "runRecycleAutopurge()" in load
      and load.find("OrphanSweep.runAtLaunch") < load.find("self.runRecycleAutopurge()"))
@@ -1534,10 +1535,15 @@ need("RP218-4 toggle", '@AppStorage("recycleAutopurge")' in binv
 need("RP218-4 uitest", '"bytes"' in binv and '"autopurge"' in binv)
 need("RP218-4 coverage", "RECYCLE autopurge check" in cover
      and "settings.recycle#bytes" in cover)
-# RP218-5 尺寸单点三段（storage / FFI / bindings）
+# RP218-5 尺寸单点三段（storage / FFI / bindings；
+# fix_recycle_footprint_content 扩内容载荷面同
+# 三段：memo_content_sizes / _json / SizesJson）
 need("RP218-5 storage", "pub fn attachment_sizes" in storage)
 need("RP218-5 ffi", "pub fn attachment_sizes_json" in ffi)
 need("RP218-5 bindings", "attachmentSizesJson" in bindings)
+need("RP218-5 storage-content", "pub fn memo_content_sizes" in storage)
+need("RP218-5 ffi-content", "pub fn memo_content_sizes_json" in ffi)
+need("RP218-5 bindings-content", "memoContentSizesJson" in bindings)
 # RP218-6 五语键齐（recycle.capacity/autopurge/
 # autopurge_note × 5 包）
 keys = ["recycle.capacity", "recycle.autopurge",
@@ -1570,7 +1576,8 @@ fi
 # RP218-8 纯核表驱动（宿主 swiftc 编译
 # MomentPendingDeletion.swift + 内嵌断言体真跑）：
 # 到期边界（恰 30 天整不算、+1ms 到期）/ 关开关空
-# 计划 / 计划登记序 / 引用普查 / 占用独占口径。
+# 计划 / 计划登记序 / 引用普查 / 占用独占口径 /
+# 内容载荷面（待删计入·在库不计·空篇恰 0）。
 RP218D=$(mktemp -d)
 cat > "$RP218D/main.swift" <<'RPEOF'
 import Foundation
@@ -1597,6 +1604,16 @@ let fp = PendingDeletionCore.footprint(
     pendingRefs: ["f1", "f2", "f3"], liveRefs: ["f2"],
     sizes: ["f1": 100, "f2": 50])
 check(fp.fids == ["f1", "f3"] && fp.bytes == 100, "footprint exclusive + missing size 0")
+let fp2 = PendingDeletionCore.footprint(
+    pendingRefs: ["f1", "f2", "f3"], liveRefs: ["f2"],
+    sizes: ["f1": 100, "f2": 50],
+    pendingIds: ["m1", "m2", "m3"],
+    contentSizes: ["m1": 30, "m2": 0, "live9": 999])
+check(fp2.textBytes == 30 && fp2.bytes == 130, "footprint content: pending only, empty 0, live excluded")
+let fp3 = PendingDeletionCore.footprint(
+    pendingRefs: [], liveRefs: [], sizes: [:],
+    pendingIds: ["e"], contentSizes: ["e": 0])
+check(fp3.bytes == 0 && fp3.textBytes == 0, "footprint empty memo exactly zero")
 if failures == 0 { print("RP_CORE_PASS") } else { print("RP_CORE_FAIL \(failures)"); exit(1) }
 RPEOF
 SWIFTC218=""
@@ -1611,7 +1628,7 @@ if [ -n "$SWIFTC218" ] \
    && "$SWIFTC218" -O -o "$RP218D/core_test" \
         "MomentPendingDeletion.swift" "$RP218D/main.swift" 2>"$RP218D/err.log" \
    && [ "$("$RP218D/core_test" 2>/dev/null)" = "RP_CORE_PASS" ]; then
-  ok "RP218-8 纯核表驱动全过（到期边界/开关/登记序/普查/占用口径）"
+  ok "RP218-8 纯核表驱动全过（到期边界/开关/登记序/普查/占用口径/内容载荷面）"
 else
   bad "RP218-8 纯核表驱动失败（swiftc=$SWIFTC218）"
   sed 's/^/    RP218-8: /' "$RP218D/err.log" | head -5

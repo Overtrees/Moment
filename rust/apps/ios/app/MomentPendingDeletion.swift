@@ -159,23 +159,38 @@ enum PendingDeletionCore {
         return out
     }
 
-    /// 回收占用口径（纯函数）：计入集 = 回收集
-    /// 引用集 − 在库引用集（与在库共享的附件定
-    /// 删也回收不到、不计其体积——显示值即清空
-    /// 回收页可释放的实占，与定删漏斗回收账同
-    /// 口径）；字节合计按 sizes 求和，sizes 缺
-    /// 条目的 fid 计 0（不虚报）。
+    /// 回收占用口径（纯函数）：两面合计——附
+    /// 件面：计入集 = 回收集引用集 − 在库引用
+    /// 集（与在库共享的附件定删也回收不到、不
+    /// 计其体积），按 sizes 求和、缺条目计 0
+    /// （不虚报）；内容面（fix_recycle_
+    /// footprint_content 扩）：待删各篇的内容
+    /// 载荷字节，按 pendingIds 对 contentSizes
+    /// 求和（在库篇不计、缺条目计 0），载荷口
+    /// 径在 core content_payload_bytes——只计
+    /// 实际内容（文本/卡片载荷），结构包装与
+    /// 附件引用不计、空篇恰为 0。bytes = 两面
+    /// 合计，即清空回收页可释放的实占，与定删
+    /// 漏斗回收账同口径。
     static func footprint(
         pendingRefs: Set<String>,
         liveRefs: Set<String>,
-        sizes: [String: Int64])
-        -> (fids: Set<String>, bytes: Int64) {
+        sizes: [String: Int64],
+        pendingIds: Set<String> = [],
+        contentSizes: [String: Int64] = [:])
+        -> (fids: Set<String>, bytes: Int64,
+            textBytes: Int64) {
         let counted = pendingRefs
             .subtracting(liveRefs)
         var bytes: Int64 = 0
         for fid in counted {
             bytes += sizes[fid] ?? 0
         }
-        return (counted, bytes)
+        var textBytes: Int64 = 0
+        for id in pendingIds {
+            textBytes += contentSizes[id] ?? 0
+        }
+        return (counted, bytes + textBytes,
+                textBytes)
     }
 }

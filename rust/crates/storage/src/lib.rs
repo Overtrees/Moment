@@ -793,6 +793,36 @@ impl Store {
         Ok(out)
     }
 
+    /// 全部备忘的内容载荷字节（id → 载荷字节，
+    /// id 升序）：回收页占用口径的内容面——逐篇
+    /// 解析存储 JSON 后按 core 单点
+    /// Memo::content_payload_bytes 计实际内容
+    /// （文本/卡片载荷，结构包装与附件引用不
+    /// 计；空篇恰为 0）。解析失败行（隔离面坏
+    /// 篇）不入表：其内容不可读、载荷无从计，
+    /// 呈现侧缺条目按 0 计（不虚报）。
+    pub fn memo_content_sizes(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, i64>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id_text, memo_json FROM memos \
+             ORDER BY id_text",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        let mut out = std::collections::BTreeMap::new();
+        for row in rows {
+            let (id, json) = row?;
+            if let Ok(memo) =
+                serde_json::from_str::<Memo>(&json)
+            {
+                out.insert(id, memo.content_payload_bytes());
+            }
+        }
+        Ok(out)
+    }
+
     /// 全部附件 id（清单/诊断用）。
     pub fn attachment_ids(&self) -> Result<Vec<String>> {
         let mut stmt = self
@@ -2309,6 +2339,46 @@ mod audit_full_tests {
             store.attachment_sizes().unwrap().get("a1"),
             Some(&1)
         );
+    }
+
+    #[test]
+    fn memo_content_sizes_match_payload_caliber() {
+        // 内容载荷对账锁（fix_recycle_footprint_
+        // content）：空篇恰为 0（用户口径细化正对
+        // 照）、文本篇逐值等于其文本 UTF-8 字节、
+        // 纯引用篇（只有 fileId）为 0——结构包装
+        // 与引用不许凑出非零。
+        let mut store = Store::open_in_memory().unwrap();
+        assert!(store.memo_content_sizes().unwrap().is_empty());
+        let empty: Memo = serde_json::from_str(
+            r#"{"id":"m-empty","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":""}]}]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&empty).unwrap();
+        let text: Memo = serde_json::from_str(
+            r#"{"id":"m-text","title":"题","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":"中文ab"}]}]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&text).unwrap();
+        let refs_only: Memo = serde_json::from_str(
+            r#"{"id":"m-img","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"image",
+                         "attrs":{"fileId":"att-1"}}]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&refs_only).unwrap();
+        let sizes = store.memo_content_sizes().unwrap();
+        assert_eq!(sizes.get("m-empty"), Some(&0));
+        assert_eq!(sizes.get("m-text"), Some(&11));
+        assert_eq!(sizes.get("m-img"), Some(&0));
+        assert_eq!(sizes.len(), 3);
     }
 
     /// E-8：put_attachment 登记新名时保留既有
