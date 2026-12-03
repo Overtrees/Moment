@@ -353,7 +353,7 @@ rust/apps/web/build.sh
   staging 副本（仅此副本注入天气双 key，仓库与归档恒干净）
         │
         ▼
-  deploy_api（Cloudflare Pages API）→ 归档 releases/<戳>
+  scripts/deploy_api.py（Cloudflare Pages API）→ 归档 releases/<戳>
         │
         ▼
   verify_live <戳>：LIVE == ARCHIVE 才算部署完成

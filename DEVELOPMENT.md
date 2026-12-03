@@ -250,7 +250,9 @@
 
 ## 四、部署与推送纪律
 
-- 【Web】构建：`bash rust/apps/web/build.sh`；部署走 Cloudflare Pages API 部署器，
+- 【Web】构建：`bash rust/apps/web/build.sh`；部署走仓内 Cloudflare Pages API
+  部署器 `scripts/deploy_api.py`（单源；2026-12-03 自仓外检出迁入，审计
+  E-B2 根治——仓外副本已标注退役，勿再用），
   每次部署生成归档并以 `verify_live` 核对 **LIVE == ARCHIVE** 为完成判据，
   不靠业务接口猜测部署状态。
 - 【Web】**天气 key 部署注入纪律**：天气服务 key（和风主用、彩云兜底）

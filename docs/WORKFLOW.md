@@ -575,7 +575,7 @@ tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 `MOMENT_SQLITE=1`，见 3.9）→ `bash scripts/verify_rustweb.sh`
 静态门 → 天气双 key 只注入部署 staging 副本并核对
 仓库与归档保持无 key 干净版（`DEVELOPMENT.md` 第四节）→
-部署器（`deploy_api.py`）出归档并部署 → 以 `verify_live`
+部署器（`scripts/deploy_api.py`，仓内单源）出归档并部署 → 以 `verify_live`
 核对 LIVE == ARCHIVE 为完成判据 → 线上实读（生产戳与
 页面实读对账，不靠业务接口猜部署状态）。
 
