@@ -139,11 +139,14 @@ async function runCase(colorScheme, label) {
     ok(`${label} 根字号钉 19px`, htmlTag.includes('font-size:19px'));
     ok(`${label} 主题跟随 ${colorScheme}`, html.includes(`data-export-theme="${colorScheme === 'dark' ? 'dark' : 'light'}"`));
     ok(`${label} 双栏类 export-cols-independent`, html.includes('export-cols export-cols-independent'));
-    const li = html.indexOf('data-editor-column="left"');
-    const ri = html.indexOf('data-editor-column="right"');
+    // 栏标记须在正文 wrapper 段内找：全文首现是被捕获的
+    // 应用 CSS 里的同名选择器，会假红（量法教训）。
+    const w = html.indexOf('<div class="editor-body export-cols');
+    const li = w >= 0 ? html.indexOf('data-editor-column="left"', w) : -1;
+    const ri = w >= 0 ? html.indexOf('data-editor-column="right"', w) : -1;
     ok(`${label} 两物理栏都在`, li >= 0 && ri > li);
-    const zj = html.indexOf('左栏甲段落');
-    const yy = html.indexOf('右栏乙段落');
+    const zj = w >= 0 ? html.indexOf('左栏甲段落', w) : -1;
+    const yy = w >= 0 ? html.indexOf('右栏乙段落', w) : -1;
     ok(`${label} 左栏内容在左栏、右栏内容在右栏`, zj > li && zj < ri && yy > ri, `L${li} Z${zj} R${ri} Y${yy}`);
     ok(`${label} video 为 data: 内嵌`, /<video[^>]+src="data:video\//.test(html));
     ok(`${label} 全文无 blob: 残留`, !html.includes('blob:'));
