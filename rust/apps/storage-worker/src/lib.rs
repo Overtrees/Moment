@@ -843,6 +843,10 @@ mod imp {
                         established,
                         epoch.as_deref(),
                     ),
+                    // 存量纪元原值（观察期计数面 dualwatch
+                    // 落账用；既有消费方不读此字段，加字段
+                    // 不改变 done/epoch_stale 判读）。
+                    "epoch": epoch,
                 }))
             }),
             "memo_hashes" => cmd_memo_hashes(),
