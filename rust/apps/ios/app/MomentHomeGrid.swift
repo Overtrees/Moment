@@ -306,9 +306,6 @@ extension ListView {
                 expand: expand,
                 onOpen: { openMemo(memo) },
                 onPin: {
-            // P-06：备忘卡收为单一按钮元素。
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
                     resignSearch()
                     library.togglePin(memo)
                 },
@@ -316,6 +313,9 @@ extension ListView {
                     resignSearch()
                     library.softRemove(memo)
                 }))
+            // P-06：备忘卡收为单一按钮元素。
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
         }
         // 行帧通道（U5）：只报帧；home.row 注
         // 册已收口 syncRowRegistry 对账单点
