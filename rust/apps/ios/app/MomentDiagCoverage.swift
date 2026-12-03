@@ -668,6 +668,7 @@ enum DiagCoverage {
                     "MomentExportMarkdown.swift",
                     "MomentExportPdf.swift",
                     "MomentExportPdfTextLayer.swift",
+                    "MomentExportPdfAppend.swift",
                     "MomentMultiExportCore.swift",
                     "MomentBridgeExportProbe.swift"],
             surfaces: [], probes: [],
