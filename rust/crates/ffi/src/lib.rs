@@ -301,6 +301,57 @@ impl MomentLibrary {
         ))
     }
 
+    /// 合并导入预览（P-05）：流式解析校验备份 ZIP
+    /// 并与现库分类对账，返回 MergePreview 的 JSON
+    /// （新增篇/相同计数/冲突逐篇含副本 id 与标题/
+    /// 附件三分类）。只读不落库；计划挂 store 待决
+    /// 面，须经 apply_merge_backup 落库或
+    /// cancel_merge_backup 取消。copy_title_suffix
+    /// 为副本标题的本地化来源标记（如「（来自备
+    /// 份）」），由调用方按当前语言传入。
+    pub fn preview_merge_backup(
+        &self,
+        zip_path: String,
+        copy_title_suffix: String,
+    ) -> Result<String, FfiError> {
+        let mut store = self.lock_store();
+        let (preview, _mig) =
+            store.preview_merge_backup(Path::new(&zip_path), &copy_title_suffix)?;
+        Ok(serde_json::to_string(&preview)?)
+    }
+
+    /// 落库待决合并计划（单事务），返回统计行
+    /// `added= identical= copies= already=
+    /// atts_added= atts_dup= atts_conflict=
+    /// mig_changes= mig_dropped=`（键义与
+    /// import_backup 的 mig 并入口径一致）。
+    pub fn apply_merge_backup(&self) -> Result<String, FfiError> {
+        let mut store = self.lock_store();
+        let (stats, mig) = store.apply_merge_backup()?;
+        let dropped =
+            mig.gallery_items_dropped + mig.manifest_entries_dropped;
+        Ok(format!(
+            "added={} identical={} copies={} already={} atts_added={} atts_dup={} atts_conflict={} mig_changes={} mig_dropped={}",
+            stats.added,
+            stats.identical,
+            stats.copies,
+            stats.already_merged,
+            stats.attachments_added,
+            stats.attachments_duplicate,
+            stats.attachments_conflicting,
+            mig.total_changes(),
+            dropped
+        ))
+    }
+
+    /// 取消待决合并计划：暂存回收、活库零触碰；
+    /// 无待决计划时为空操作。
+    pub fn cancel_merge_backup(&self) -> Result<(), FfiError> {
+        let mut store = self.lock_store();
+        store.cancel_merge_backup();
+        Ok(())
+    }
+
     /// 导出备份 ZIP 到 zip_path（与 Web 版同格式互通）。
     pub fn export_backup(&self, zip_path: String) -> Result<(), FfiError> {
         let store = self.lock_store();
@@ -783,12 +834,15 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_types_json(), 51632);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_ids_json(), 4235);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_avatar_data(), 12219);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup(), 39874);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_cancel_merge_backup(), 58975);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_export_backup(), 8333);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_get_meta(), 56715);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_import_backup(), 981);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_library_hash(), 36935);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_list_memos_json(), 24023);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_memo_count(), 6449);
+            assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_preview_merge_backup(), 23702);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment(), 48503);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_reclaim_orphans(), 16230);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_remove_meta(), 52231);
@@ -801,6 +855,95 @@ mod tests {
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open(), 39671);
             assert_eq!(uniffi_moment_ffi_checksum_constructor_momentlibrary_open_readonly(), 7751);
         }
+    }
+
+    #[test]
+    fn merge_trio_roundtrip_via_ffi() {
+        // 合并三方法往返（P-05）：预览 JSON 形态与
+        // Swift Decodable 对齐（camelCase 字段）、
+        // apply 统计行键齐、cancel 后 apply 报错。
+        use std::collections::BTreeMap;
+        fn pkg(titles: Vec<(&str, &str)>) -> Vec<u8> {
+            let memos: Vec<moment_core::Memo> = titles
+                .into_iter()
+                .map(|(id, body)| moment_core::Memo {
+                    id: moment_core::Id(id.to_string()),
+                    title: Some(format!("T-{id}")),
+                    created_at: moment_core::Timestamp(
+                        "2026-01-01T00:00:00.000Z".to_string(),
+                    ),
+                    updated_at: moment_core::Timestamp(
+                        "2026-01-01T00:00:00.000Z".to_string(),
+                    ),
+                    doc: vec![moment_core::Node {
+                        text: Some(body.to_string()),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                })
+                .collect();
+            let backup = moment_core::BackupFile {
+                version: 2,
+                exported_at: None,
+                memos,
+                avatars: None,
+                seed_demo_backfilled: false,
+            };
+            let manifest = moment_core::Manifest {
+                version: 1,
+                attachments: BTreeMap::new(),
+            };
+            moment_core::write_backup_zip(&backup, &manifest, &BTreeMap::new())
+                .unwrap()
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "moment-ffi-merge-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("lib.sqlite3");
+        let _ = std::fs::remove_file(&db);
+        let lib = super::MomentLibrary::open(db.to_string_lossy().into_owned()).unwrap();
+        let cur_zip = dir.join("cur.zip");
+        std::fs::write(&cur_zip, pkg(vec![("a", "cur-a"), ("b", "shared")])).unwrap();
+        lib.import_backup(cur_zip.to_string_lossy().into_owned()).unwrap();
+        let bak_zip = dir.join("bak.zip");
+        std::fs::write(
+            &bak_zip,
+            pkg(vec![("a", "bak-a"), ("b", "shared"), ("c", "new-c")]),
+        )
+        .unwrap();
+
+        let preview_json = lib
+            .preview_merge_backup(
+                bak_zip.to_string_lossy().into_owned(),
+                "(from backup)".to_string(),
+            )
+            .unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&preview_json).unwrap();
+        assert_eq!(v["newMemos"][0]["id"], "c");
+        assert_eq!(v["identicalCount"], 1);
+        assert_eq!(v["conflicts"][0]["id"], "a");
+        assert_eq!(v["conflicts"][0]["copyTitle"], "T-a(from backup)");
+
+        let stats = lib.apply_merge_backup().unwrap();
+        assert!(stats.contains("added=1"), "{stats}");
+        assert!(stats.contains("copies=1"), "{stats}");
+        assert!(stats.contains("identical=1"), "{stats}");
+        assert_eq!(lib.memo_count().unwrap(), 4);
+
+        // 取消路径：再预览后 cancel，apply 如实报错。
+        lib.preview_merge_backup(
+            bak_zip.to_string_lossy().into_owned(),
+            "(from backup)".to_string(),
+        )
+        .unwrap();
+        lib.cancel_merge_backup().unwrap();
+        assert!(lib.apply_merge_backup().is_err());
+        assert_eq!(lib.memo_count().unwrap(), 4);
+        drop(lib);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

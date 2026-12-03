@@ -301,6 +301,162 @@ extension Library {
         return .success(stats: stats)
     }
 
+    /// FFI 键值统计行通用解析（`k=v k=v` 形态，
+    /// parseStats 的键值面版）：未知键自带入字典、
+    /// 消费方按需取键。
+    static func parseKeyedStats(_ s: String) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for part in s.split(separator: " ") {
+            let kv = part.split(separator: "=")
+            if kv.count == 2, let v = Int(kv[1]) {
+                out[String(kv[0])] = v
+            }
+        }
+        return out
+    }
+
+    /// 合并预览的 Swift 镜像（P-05）：与 core
+    /// MergePreview 的 JSON 逐字段对齐（camelCase，
+    /// FFI preview_merge_backup 直出）。title 可空
+    /// （无标题篇），呈现层以 id 兜底。
+    struct MergeMemoRefInfo: Decodable {
+        var id: String
+        var title: String?
+    }
+
+    struct MergeConflictInfo: Decodable {
+        var id: String
+        var title: String?
+        var copyId: String
+        var copyTitle: String?
+    }
+
+    struct MergePreviewInfo: Decodable {
+        var newMemos: [MergeMemoRefInfo]
+        var identicalCount: Int
+        var conflicts: [MergeConflictInfo]
+        var alreadyMergedCount: Int
+        var newAttachmentIds: [String]
+        var duplicateAttachmentCount: Int
+        var conflictingAttachmentIds: [String]
+    }
+
+    /// 合并提交结果：成败只由 apply 本体决定（与
+    /// ImportOutcome 同纪律）；计数取统计行三键。
+    enum MergeOutcome {
+        case success(added: Int, copies: Int, atts: Int)
+        case failure
+    }
+
+    /// 合并导入第一步半（stage 校验通过后）：对暂
+    /// 存包做差异预览——流式重解析 + 与现库分类对
+    /// 账，只读不落库，计划挂 FFI store 待决面。
+    /// 失败回 nil（Diag + ErrBadge 已记），消费方
+    /// 回落替换单钮确认（包已过 stage 整包校验、
+    /// 替换链完好，合并只是增项）。
+    func previewStagedMerge() -> MergePreviewInfo? {
+        guard let lib else {
+            DiagLog.shared.log(.error,
+                "合并预览失败: 库未打开")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"))
+            return nil
+        }
+        do {
+            let json = try lib.previewMergeBackup(
+                zipPath: pendingImportPath,
+                copyTitleSuffix: Lang.t(
+                    "backup.merge_copy_suffix"))
+            let info = try JSONDecoder().decode(
+                MergePreviewInfo.self,
+                from: Data(json.utf8))
+            DiagLog.shared.log(.info,
+                "IMPORT merge preview new=\(info.newMemos.count) "
+                + "identical=\(info.identicalCount) "
+                + "conflicts=\(info.conflicts.count) "
+                + "attsNew=\(info.newAttachmentIds.count)")
+            return info
+        } catch {
+            DiagLog.shared.log(.error,
+                "合并预览失败: \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"),
+                detail: "\(error)")
+            return nil
+        }
+    }
+
+    /// 合并导入第二步：落库待决计划（单事务）。
+    /// 与 commitStagedImport 同收口纪律：全出口
+    /// 清暂存、实况挂点、提交点后计数/重载不入
+    /// 成败域；记账 kind = "merge"（历史面单独
+    /// 映射「已合并导入」）。
+    func commitStagedMerge() -> MergeOutcome {
+        defer { discardStagedImport() }
+        if writeBlocked("import") { return .failure }
+        let liveId = MomentLiveOps.shared.start(
+            kind: .restore, title: Lang.t("liveops.import"),
+            step: Lang.t("liveops.running"), total: nil)
+        var mergeOk = false
+        defer {
+            MomentLiveOps.shared.end(
+                id: liveId,
+                result: mergeOk ? .ok : .failed,
+                step: mergeOk
+                    ? Lang.t("liveops.done")
+                    : Lang.t("liveops.failed"))
+        }
+        guard let lib else {
+            recordOp(kind: "merge", ok: false, detail: "")
+            DiagLog.shared.log(.error, "合并导入失败: 库未打开")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"))
+            return .failure
+        }
+        let result: String
+        do {
+            result = try lib.applyMergeBackup()
+        } catch {
+            recordOp(kind: "merge", ok: false, detail: "")
+            DiagLog.shared.log(.error, "合并导入失败: \(error)")
+            ErrBadge.shared.addError(
+                Lang.t("errbadge.import_failed"),
+                detail: "\(error)")
+            return .failure
+        }
+        mergeOk = true
+        // 媒体整库失效：与替换导入同点——新篇/新
+        // 附件并入后旧解码产物不得跨库呈现（合并
+        // 只插新 id、字节不换，失效是保守收口）。
+        MediaDecode.invalidateAllMedia(
+            reason: "import")
+        recordOp(kind: "merge", ok: true,
+                 detail: pickedImportName ?? "")
+        DiagLog.shared.log(.info, "合并导入 \(result)")
+        let stats = Self.parseKeyedStats(result)
+        do {
+            try reload(lib: lib)
+        } catch {
+            DiagLog.shared.log(.error,
+                "合并导入后重载失败: \(error)")
+            DispatchQueue.main.async {
+                self.notice = Lang.t(
+                    "notice.import_reload_failed")
+            }
+        }
+        return .success(
+            added: stats["added"] ?? 0,
+            copies: stats["copies"] ?? 0,
+            atts: stats["atts_added"] ?? 0)
+    }
+
+    /// 合并导入取消：弃 FFI 待决计划（暂存回收在
+    /// storage 侧）+ 清本地暂存包，活库零触碰。
+    func cancelStagedMerge() {
+        try? lib?.cancelMergeBackup()
+        discardStagedImport()
+    }
+
     /// 备份重活队列（audit_perf_data_20261130
     /// F5）：导出/导入的整包 FFI（全篇解析 + 全
     /// 部附件字节 + 整 zip 组装）与暂存拷贝旧形
@@ -343,6 +499,27 @@ extension Library {
         completion: @escaping (ImportOutcome) -> Void) {
         backupQueue.async { [weak self] in
             let outcome = self?.commitStagedImport()
+                ?? .failure
+            DispatchQueue.main.async {
+                completion(outcome)
+            }
+        }
+    }
+
+    func previewStagedMergeAsync(
+        completion: @escaping (MergePreviewInfo?) -> Void) {
+        backupQueue.async { [weak self] in
+            let info = self?.previewStagedMerge()
+            DispatchQueue.main.async {
+                completion(info)
+            }
+        }
+    }
+
+    func commitStagedMergeAsync(
+        completion: @escaping (MergeOutcome) -> Void) {
+        backupQueue.async { [weak self] in
+            let outcome = self?.commitStagedMerge()
                 ?? .failure
             DispatchQueue.main.async {
                 completion(outcome)

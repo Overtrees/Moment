@@ -505,6 +505,15 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 public protocol MomentLibraryProtocol : AnyObject {
     
     /**
+     * 落库待决合并计划（单事务），返回统计行
+     * `added= identical= copies= already=
+     * atts_added= atts_dup= atts_conflict=
+     * mig_changes= mig_dropped=`（键义与
+     * import_backup 的 mig 并入口径一致）。
+     */
+    func applyMergeBackup() throws  -> String
+    
+    /**
      * 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
      * 命中备忘 id 的 JSON 数组。
      * 单个附件原始字节（图片块渲染）；不存在返回空 vec。
@@ -536,6 +545,12 @@ public protocol MomentLibraryProtocol : AnyObject {
      * 无头像返回空 vec。
      */
     func avatarData(memoId: String) throws  -> Data
+    
+    /**
+     * 取消待决合并计划：暂存回收、活库零触碰；
+     * 无待决计划时为空操作。
+     */
+    func cancelMergeBackup() throws 
     
     /**
      * 导出备份 ZIP 到 zip_path（与 Web 版同格式互通）。
@@ -573,6 +588,18 @@ public protocol MomentLibraryProtocol : AnyObject {
     func listMemosJson() throws  -> String
     
     func memoCount() throws  -> UInt64
+    
+    /**
+     * 合并导入预览（P-05）：流式解析校验备份 ZIP
+     * 并与现库分类对账，返回 MergePreview 的 JSON
+     * （新增篇/相同计数/冲突逐篇含副本 id 与标题/
+     * 附件三分类）。只读不落库；计划挂 store 待决
+     * 面，须经 apply_merge_backup 落库或
+     * cancel_merge_backup 取消。copy_title_suffix
+     * 为副本标题的本地化来源标记（如「（来自备
+     * 份）」），由调用方按当前语言传入。
+     */
+    func previewMergeBackup(zipPath: String, copyTitleSuffix: String) throws  -> String
     
     /**
      * 写入/覆盖一个附件（添加图片/文件入口）。name
@@ -725,6 +752,20 @@ public static func openReadonly(path: String)throws  -> MomentLibrary {
 
     
     /**
+     * 落库待决合并计划（单事务），返回统计行
+     * `added= identical= copies= already=
+     * atts_added= atts_dup= atts_conflict=
+     * mig_changes= mig_dropped=`（键义与
+     * import_backup 的 mig 并入口径一致）。
+     */
+open func applyMergeBackup()throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_apply_merge_backup(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
      * 中文子串检索（FTS5 trigram，短词回退 LIKE），返回
      * 命中备忘 id 的 JSON 数组。
      * 单个附件原始字节（图片块渲染）；不存在返回空 vec。
@@ -782,6 +823,16 @@ open func avatarData(memoId: String)throws  -> Data {
         FfiConverterString.lower(memoId),$0
     )
 })
+}
+    
+    /**
+     * 取消待决合并计划：暂存回收、活库零触碰；
+     * 无待决计划时为空操作。
+     */
+open func cancelMergeBackup()throws  {try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_cancel_merge_backup(self.uniffiClonePointer(),$0
+    )
+}
 }
     
     /**
@@ -849,6 +900,25 @@ open func listMemosJson()throws  -> String {
 open func memoCount()throws  -> UInt64 {
     return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
     uniffi_moment_ffi_fn_method_momentlibrary_memo_count(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * 合并导入预览（P-05）：流式解析校验备份 ZIP
+     * 并与现库分类对账，返回 MergePreview 的 JSON
+     * （新增篇/相同计数/冲突逐篇含副本 id 与标题/
+     * 附件三分类）。只读不落库；计划挂 store 待决
+     * 面，须经 apply_merge_backup 落库或
+     * cancel_merge_backup 取消。copy_title_suffix
+     * 为副本标题的本地化来源标记（如「（来自备
+     * 份）」），由调用方按当前语言传入。
+     */
+open func previewMergeBackup(zipPath: String, copyTitleSuffix: String)throws  -> String {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError.lift) {
+    uniffi_moment_ffi_fn_method_momentlibrary_preview_merge_backup(self.uniffiClonePointer(),
+        FfiConverterString.lower(zipPath),
+        FfiConverterString.lower(copyTitleSuffix),$0
     )
 })
 }
@@ -1208,6 +1278,9 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_run_phase0_checks() != 34273) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_apply_merge_backup() != 39874) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data() != 31517) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1221,6 +1294,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_avatar_data() != 12219) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_cancel_merge_backup() != 58975) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_export_backup() != 8333) {
@@ -1239,6 +1315,9 @@ private var initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_memo_count() != 6449) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_moment_ffi_checksum_method_momentlibrary_preview_merge_backup() != 23702) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_method_momentlibrary_put_attachment() != 48503) {
