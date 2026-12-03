@@ -1936,6 +1936,10 @@ mod sqlite {
             return;
         }
         let t0 = js_sys::Date::now();
+        // 观察期计数面（dualwatch）：三结局各记一笔，
+        // 计数与结果绑定（漂移/失败不得计全等），计数
+        // 失败不影响对账结论——记账在结论之后、吞错。
+        let epoch = watch_epoch().await;
         match run_reconcile().await {
             Ok((n, 0, 0)) => {
                 crate::diag::log(
@@ -1944,6 +1948,10 @@ mod sqlite {
                         "reconcile ok memos={n} ms={:.0}",
                         js_sys::Date::now() - t0
                     ),
+                );
+                crate::dualwatch::record_reconcile(
+                    crate::dualwatch::ReconcileOutcome::Equal,
+                    epoch,
                 );
             }
             Ok((_, put, del)) => {
@@ -1954,10 +1962,31 @@ mod sqlite {
                         js_sys::Date::now() - t0
                     ),
                 );
+                crate::dualwatch::record_reconcile(
+                    crate::dualwatch::ReconcileOutcome::Drift,
+                    epoch,
+                );
             }
             Err(e) => {
                 crate::diag::log_warn("SQLITE", &format!("reconcile fail {e}"));
+                crate::dualwatch::record_reconcile(
+                    crate::dualwatch::ReconcileOutcome::Fail,
+                    epoch,
+                );
             }
+        }
+    }
+
+    /// 计数面用的库纪元现值：migration_status 回报的
+    /// 存量 library_epoch（不可达 → None，计数面保留
+    /// 上次已知值，不以未知覆盖）。
+    async fn watch_epoch() -> Option<String> {
+        match rpc("migration_status", JsValue::UNDEFINED).await {
+            Ok(v) => v
+                .get("epoch")
+                .and_then(|e| e.as_str())
+                .map(|s| s.to_string()),
+            Err(_) => None,
         }
     }
 

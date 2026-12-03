@@ -7,6 +7,7 @@
 mod backup;
 mod blocks;
 mod diag;
+mod dualwatch;
 mod editor;
 mod errbadge;
 mod icons;

@@ -4194,6 +4194,55 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+# --- 59) 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203；节号沿革：本线自带 §56 与生产 §56（P-04 风险提示）/§57（种子门）撞号，2026-12-03 Web 合流批顺延 §59，判据不变） ---
+# 观察期出口判读落码的机制锁：① dualwatch 模块与落盘
+# 键/出口常数（30 次全等 / 14 天）在位；② persist 对账
+# 三结局各接一笔计数（Equal/Drift/Fail 各恰一处调用，
+# 结果绑定由 dualwatch::record 纯函数 + 宿主单测守，
+# 本节守接线不丢）；③ Worker migration_status 回报
+# epoch 原值（计数落账的纪元来源）；④ 救援层快照直读
+# 同键且出口式常数（30/14）与 Rust 侧镜像一致。
+# 负对照：删任一结局的计数调用、改任一侧常数、worker
+# 去 epoch 字段，本节恰红（实测账见同报告）。
+echo "§59 双写观察期计数面锁（impl_sqlite_dualwrite_counter_20261203）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §59 " + msg)
+dw_path = web / "src/dualwatch.rs"
+if not dw_path.exists():
+    bad("dualwatch.rs 缺失（观察期计数面未落码）")
+    print("✗ §59 计数面缺失，后续检查跳过")
+    sys.exit(1)
+dw = dw_path.read_text(encoding="utf-8")
+if 'WATCH_KEY: &str = "moment_dualwatch_v1"' not in dw:
+    bad("落盘键 moment_dualwatch_v1 缺失/漂移")
+if "EXIT_MIN_DAYS: i64 = 14" not in dw or "EXIT_MIN_EQUAL: u32 = 30" not in dw:
+    bad("出口常数漂移（应 14 天 / 30 次全等）")
+persist = (web / "src/persist.rs").read_text(encoding="utf-8")
+for outcome in ("Equal", "Drift", "Fail"):
+    if persist.count(f"ReconcileOutcome::{outcome}") != 1:
+        bad(f"persist 对账{outcome}结局的计数接线不是恰一处")
+if "mod dualwatch;" not in (web / "src/main.rs").read_text(encoding="utf-8"):
+    bad("main.rs 未声明 mod dualwatch")
+worker = (root / "rust/apps/storage-worker/src/lib.rs").read_text(encoding="utf-8")
+if '"epoch": epoch' not in worker:
+    bad("storage-worker migration_status 未回报 epoch 原值")
+html = (web / "index.html").read_text(encoding="utf-8")
+if "moment_dualwatch_v1" not in html or "DualWatch:" not in html:
+    bad("救援层快照未直读计数面（键/DualWatch 行缺失）")
+if "30 - (dw.equal" not in html or "dwDays >= 14" not in html:
+    bad("救援层出口式常数与 Rust 侧不一致（30/14 镜像漂移）")
+if not fail:
+    print("✓ §59 观察期计数面：落盘键/出口常数 / 对账三结局各恰一笔 / worker epoch 回报 / 救援层直读镜像")
+sys.exit(1 if fail else 0)
+PYEOF
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

@@ -10,6 +10,7 @@ splash | splash.rs | phase timeline t={} reason=; phase anim t={} elapsed={} del
 rescue-drain | diag.rs | backend switch at=; watchdog {} at=; panel opened at=; repair boot | probe:probe_rescue.mjs, diag:RESCUE | 救援条目折入 Diag（repair/backend/watchdog/panel 四类）
 diag-core | diag.rs | cap: dropped {} oldest lines; init: stored log parse failed, discarded; init: archives parse failed, discarded | diag:DIAG | 日志环超限丢行记账/初始化坏值记账
 persist-dual | persist.rs | write blocked: readonly=; reconcile skipped:; save_sync failed:; migration_status rpc failed:; load decision: both backends empty | probe:probe_storage_mode.mjs, diag:SQLITE | 双写拒写/对账五因跳过/主写失败/迁移状态 RPC 失败/两后端皆空
+dualwatch | dualwatch.rs | dualwatch total={} equal={} | probe:probe_dualwatch.mjs, diag:SQLITE | 观察期计数落账（对账三结局绑定计数、出口现值随行；persist 三结局接线由 §56 锁）
 idb | idb.rs | rename skipped: legacy db has no stores; rename already committed: meta present in new db; has_library_data: open failed, reporting false; save_all rejected: memos_json unsplittable; entries outside order table, appended by id | probe:probe_idb_split.mjs, diag:IDB | 迁移改名两支/有库判定失败/整存拒绝/顺序表外条目
 backup-io | backup.rs | share failed ({}), falling back to download; fetch -> none (cancelled or no file) | probe:probe_backup_fresh.mjs, diag:EXPORT | 备份分享回落/导入取回为空
 weather | weather.rs | cache discard reason=; fetch skipped: already in flight; now missing, falling back to caiyun; temp unparsable, falling back to caiyun; city lookup failed, falling back to ip city | probe:probe_weather.mjs, diag:WEATHER | 缓存弃置五因/在飞去重/和风缺失回落/城市反查回落
