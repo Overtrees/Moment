@@ -90,3 +90,34 @@
 
 1. 路线：乙案（推荐，零形态变更）还是甲案（分页版式 + 判据改判打包）？
 2. 若甲案：`pdf_visual_body` 全页化改判与单篇 PDF 分页形态，属产品/判据层决策，须用户或主线明裁后另线落码。
+
+## 八、乙案落码账（2026-12-03，主线裁定后同线续办）
+
+主线裁定：**走乙案**——甲案（打印面）有实证等价性缺口（分页改变产品形态 + `pdf_visual_body` 首页 OCR 判据必红），不采用。以下为乙案落码与验证账（分支同前 `fix/pdf-text-layer`）。
+
+### 落码面
+
+- **新文件 `MomentExportPdfTextLayer.swift`（补录子系统，独立成文件）**，三段构成：
+  - 纯核心 `PdfTextLayerCore`（PURE-CORE 段，可独立编译实跑）：缺失判定（片段集与层文本双侧空白归一后子串比对，与探针消费方 `pdf_text_body` 的 `String.contains` 同式——归一只吸收 createPDF 抽取的空白差异，不放宽判据）+ rect 映射（CSS 左上原点 → PDF 左下原点，双轴缩放 + y 翻转，纯函数逐值可验）。
+  - 量测 `PdfTextLayerMeasure`：在产出该 PDF 的同一已加载 WebView 内跑 JS——选择器 `h1, blockquote, figcaption`（恰对应三类易缺段：heading/quote/imgTextCard+imageTextRow），逐元素以 TreeWalker 取文本节点、逐字 `Range.getClientRects()` 按行聚合（同行 y 差 < 2.0），连同计算样式（fontFamily/fontSize/fontWeight）与文档内容总高回 JSON；逐字总量上限 6000，超限回 error 走回落路，不静默截断。
+  - 补录器 `PdfTextLayerSupplementer`：PDFKit 抽原 PDF 全文 → 纯核心定缺失段 → 守卫（单页、mediaBox 原点为零、rotation 0，任一不合回落）→ 以 CGPDFContext 同尺寸单页重建：`drawPDFPage` 原页打底（视觉逐像素同路），缺失段逐行以不可见文本（`setTextDrawingMode(.invisible)` 即 Tr 3 + 前景色 alpha 0 双保险）按量得 rect 与计算样式字体补绘，基线按 `CTFontGetDescent` 对齐 → **补后 PDFKit 自验**：仍缺失则整件回落原件并记 `verify-missing=` 原因。字体近似口径：苹方按字重取 SC 名、其余具名族取首个可解析者、系统回退走工厂单点 `FontFactory.baseFont`（UIFont 构造单源纪律 DT46-1，未缩放 = CSS px 原值口径）。
+- **`MomentExportPdf.swift`（PdfMaker 内部换核）**：`createPDF` 成功后链入 `supplement(wv:data:)`——量测 → 补录 → 写临时文件交付；四点消费接口（异步回调形态、文件名、错误面）同形不动。Diag 三面：成功 `.info "EXPORT pdf supplement added=\(n)"`；补录失败 `.error "EXPORT pdf supplement failed: \(why)"`；量测失败 `.error "EXPORT pdf measure failed: \(…)"`——**一切失败均回落 createPDF 原件交付，不产坏文件**。随迁保形：AU54-4 两行（`PDF make nav failed` / `PDF make create failed`）各恰 1、GS96-1 `final class PdfMaker` 落位不变、EX217-17 探针检查名集不动。
+- **`MomentDiagCoverage.swift`**：export 条目认领新文件 + 决策锚（`EXPORT pdf supplement failed` / `EXPORT pdf measure failed`）与成功行锚登记（DD211/DC181 普查同批绿）。
+- **构建接线**：新文件入全部主遍（遍数基数 176 → 177）+ 专属 primary 遍（`export_pdf_textlayer.o`）+ 主链接行登记；appex 两遍不入（主 App 专属件口径同导出族）。全仓同基数锁同步改判（计数断言 47 处 + MS218-8 总遍数 178 → 179 + GS96-2 改判十一文件 ×177 遍 + 十一 .o ×2 并扩清单）——改判口径与历次新文件入册一致（基数对账：173 基 + 跨栏 2 + 多选 2 + 量测 1 + 本件 1，逐笔可溯）。
+
+### 新锁
+
+- **[220] PL220（静态）**：子系统落位 / 量测面 token / 补录机制（打底 + Tr 3 + 自验守卫）/ PdfMaker 换核与 Diag 三面 / 构建接线（177 遍 + primary 恰一 + .o ×2）/ DiagCoverage 登记，六项。
+- **[221] PT221（TREE 类，已登记静态段抽取器 TREE 集）**：纯核心夹具表驱动实跑——缺失段样本恰命中三段、不缺失样本零补录（负对照）、空白归一不误判、空段跳过、rect 翻转（1:1）与缩放（y×2）逐值对账，五例。
+
+### 验证账（本线定向，全量归合流批）
+
+- 本机静态段 `verify_ios_static.sh`：**ALL PASS，860 ✓ / 0 ✗**（基线 854 + PL220 六项新增；[221] 按 TREE 类正确排除于静态段）。途中四红（DT46-1/SF116/BS186/IL197-3 字体构造单源普查）定因为本线新文件直造 `UIFont.systemFont`——已按纪律改走工厂单点 `FontFactory.baseFont` 根治（非改锁放行），复跑全绿。
+- 改动 Swift 文件 primary 真类型检（构建同款 swift-frontend 参数、各文件自身 primary 遍）：`MomentExportPdfTextLayer.swift` / `MomentExportPdf.swift` / `MomentDiagCoverage.swift` 三件 **RC=0、零诊断输出**。
+- [221] 夹具本机实跑（工具链在位）：`PDFLAYER_CORE_PASS`（五例全过）。
+- 数据四维：实时性——补录在导出当刻同步完成，无缓存/异步收敛面；准确性——缺失判定以 PDFKit 抽取真值与消费方同式比对、补后自验再核，判据（57 项）一字未动；完整性——只补缺失段、在位段零触碰，视觉面由原页打底逐像素同路，失败整件回落原件不产半成品；可靠性——量测/补录/自验三处失败面均有确定性回落 + Diag 记行，决策点可审计。
+
+### 装机期望判读（归 0.9.108 组版）
+
+- export_probe 57 项复跑期望**全绿**：`pdf_text_body` 以「文本真在层内」转绿（判据未改）、`pdf_visual_body` 维持 PASS、其余 55 项不动；Diag 期望 `EXPORT pdf layers textMissing=0 visualMissing=0` + `EXPORT pdf supplement added=3`（探针文档恰三易缺段）。
+- 若装机仍见 textMissing > 0：按 Diag 分流——有 `EXPORT pdf supplement failed` 行读其原因（守卫/自验/写盘）；有 `EXPORT pdf measure failed` 行属量测面（JS 异常或超限）；两者皆无而 added 已记，则缺失段不在三类选择器覆盖内，须扩选择器面另立账。

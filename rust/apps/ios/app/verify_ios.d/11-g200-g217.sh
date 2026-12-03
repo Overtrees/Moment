@@ -2648,9 +2648,11 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # MS218-8 构建接线：总遍数 + 两 primary + 链
 # 接行两 .o（2026-12-03 合流批改判：总遍数
 # 176→178——血统对账：基 173 + 跨栏 +2 + 多选
-# +2 + 量测 +1 = 178，构建产物实测一致）
+# +2 + 量测 +1 = 178，构建产物实测一致；
+# fix_pdf_text_layer 乙案再改判 178→179：
+# PDF 文本层补录新文件入册净增一遍）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 178)
+     sh.count("swift-frontend -frontend -c") == 179)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2781,10 +2783,12 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# GH219-1 新文件落位 + 构建接线（176 遍基数）
+# GH219-1 新文件落位 + 构建接线（遍数基数
+# 随新文件入册同步改判：176→177，fix_pdf_
+# text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 176)
+     build.count("MomentGestureHint.swift") == 177)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -2856,7 +2860,7 @@ print("GH219 OK")
 PYEOF
 )
 if [ "$GH219OUT" = "GH219 OK" ]; then
-  ok "GH219-1..8 手势提示（构建接线 176 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
+  ok "GH219-1..8 手势提示（构建接线 177 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
 else
   bad "GH219 手势提示漂移：$GH219OUT"
 fi
@@ -3390,14 +3394,150 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 176 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 176 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 177 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 177 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
-  ok "XC218-10 新文件构建接线（两文件 ×176 遍 + 两 .o ×2）"
+  ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
 else
   bad "XC218-10 构建接线漂移（Target=$(grep -c 'MomentDragTarget.swift' "$SH") Cross=$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")）"
 fi
+
+echo "[220] PDF 文本层补录（fix_pdf_text_layer 乙案，2026-12-03 主线裁定：0.9.107 装机定叉甲支——h1/引言/图文说明三段画进 PDF 却不进文本层（createPDF 保真缺陷、视觉通道全过）；甲案打印面有分页等价性缺口不采用，乙案 = createPDF 视觉产出不动 + 同 WebView JS 量测三类易缺元素逐行 rect/计算样式 + PDFKit 消费方同式比对、只补缺失段（不可见文本 Tr 3 + 透明色双保险、同尺寸单长页重建、补后自验真含才交付、失败回落原件 + Diag 记行）；判据不动：export_probe 57 项与 pdf_text_body「文本真在层内」口径一字不改，EX217-17 检查名集不动、AU54-4 两行保形、GS96-1 落位不变（GS96-2 随新文件入册改判十一文件））"
+# PL220-1 补录子系统落位（独立文件 + 三段构成）
+if [ -f MomentExportPdfTextLayer.swift ] \
+   && has 'enum PdfTextLayerSupplementer' MomentExportPdfTextLayer.swift \
+   && has 'enum PdfTextLayerMeasure' MomentExportPdfTextLayer.swift \
+   && has 'enum PdfTextLayerCore' MomentExportPdfTextLayer.swift \
+   && has 'PURE-CORE-BEGIN' MomentExportPdfTextLayer.swift; then
+  ok "PL220-1 补录子系统落位（独立文件 + 纯核心/量测/补录器三段）"
+else
+  bad "PL220-1 补录子系统缺件"
+fi
+# PL220-2 量测面：三类易缺选择器 + 逐字 rect +
+# 计算样式（与 createPDF 同一已加载文档）
+if has 'h1, blockquote, figcaption' MomentExportPdfTextLayer.swift \
+   && has 'getClientRects' MomentExportPdfTextLayer.swift \
+   && has 'getComputedStyle' MomentExportPdfTextLayer.swift \
+   && has 'createTreeWalker' MomentExportPdfTextLayer.swift; then
+  ok "PL220-2 JS 量测面（三类选择器 + 逐字 Range rect + 计算样式）"
+else
+  bad "PL220-2 量测面漂移"
+fi
+# PL220-3 补录机制：原页打底 + 不可见文本 +
+# 补后自验回落（verify-missing 守卫在位）
+if has 'drawPDFPage' MomentExportPdfTextLayer.swift \
+   && has 'setTextDrawingMode(.invisible)' MomentExportPdfTextLayer.swift \
+   && has 'CTLineDraw' MomentExportPdfTextLayer.swift \
+   && has 'verify-missing=' MomentExportPdfTextLayer.swift \
+   && has 'missingSegments' MomentExportPdfTextLayer.swift; then
+  ok "PL220-3 补录机制（CGPDFPage 打底 + Tr 3 补绘 + 自验回落守卫）"
+else
+  bad "PL220-3 补录机制漂移"
+fi
+# PL220-4 PdfMaker 换核接线 + 回落记行三面
+# （补入记段数 / 补录失败 / 量测失败）
+if has 'PdfTextLayerSupplementer.process' MomentExportPdf.swift \
+   && has 'PdfTextLayerMeasure.script' MomentExportPdf.swift \
+   && has 'EXPORT pdf supplement added=' MomentExportPdf.swift \
+   && has 'EXPORT pdf supplement failed' MomentExportPdf.swift \
+   && has 'EXPORT pdf measure failed' MomentExportPdf.swift; then
+  ok "PL220-4 PdfMaker 内部换核 + Diag 回落记行三面"
+else
+  bad "PL220-4 PdfMaker 接线漂移"
+fi
+# PL220-5 构建接线（全遍登记 + primary + .o×2）
+if [ "$(grep -c 'MomentExportPdfTextLayer.swift' "$SH")" = 177 ] \
+   && [ "$(grep -c 'primary-file "$HERE/MomentExportPdfTextLayer.swift"' "$SH")" = 1 ] \
+   && [ "$(grep -c 'export_pdf_textlayer.o' "$SH")" = 2 ]; then
+  ok "PL220-5 补录文件构建接线（177 遍 + primary 恰一 + .o ×2）"
+else
+  bad "PL220-5 构建接线漂移（遍数=$(grep -c 'MomentExportPdfTextLayer.swift' "$SH"))"
+fi
+# PL220-6 诊断覆盖登记（文件认领 + 决策锚）
+if has 'MomentExportPdfTextLayer.swift' MomentDiagCoverage.swift \
+   && has '"EXPORT pdf supplement failed"' MomentDiagCoverage.swift \
+   && has '"EXPORT pdf measure failed"' MomentDiagCoverage.swift; then
+  ok "PL220-6 DiagCoverage 导出条目登记（新文件 + 两决策锚）"
+else
+  bad "PL220-6 诊断覆盖登记缺件"
+fi
+
+echo "[221] PDF 补录纯核心夹具实跑（fix_pdf_text_layer 乙案：缺失判定与坐标映射是补录的决策核心，抽 PURE-CORE 段以宿主编译器表驱动实跑——缺失段样本须恰命中三段、不缺失样本零补录（负对照）、空白归一不误判、rect 翻转/缩放逐值对账；本组归 TREE 类（静态段抽取器登记），组版全量 verify 与本线定向各跑一次）"
+# PT221-1 纯核心表驱动：抽段编译 + 夹具五例
+E221D=$(mktemp -d)
+sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
+  MomentExportPdfTextLayer.swift > "$E221D/core.swift"
+cat > "$E221D/main.swift" <<'CORE221EOF'
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func seg(_ t: String) -> PdfFragileSegment {
+    PdfFragileSegment(text: t, fontSize: 16, fontWeight: 400,
+                      fontFamily: "test",
+                      lines: [PdfFragileLine(
+                          text: t, x: 0, y: 0, w: 10, h: 10)])
+}
+let segs = [seg("一级题"), seg("三级题"),
+            seg("引言"), seg("图文说明")]
+// 例 1：缺失段样本——文本层只有三级题与其余
+// 在位片段，三易缺段恰全命中、顺序不变。
+let layer1 = "探针标题 三级题 已办 示例站 正文"
+let miss1 = PdfTextLayerCore.missingSegments(
+    segs, layerText: layer1)
+check(miss1.map { $0.text }
+      == ["一级题", "引言", "图文说明"],
+      "missing-hit-3")
+// 例 2（负对照）：全在位 → 零补录。
+let layer2 = "一级题 三级题 引言 图文说明"
+check(PdfTextLayerCore.missingSegments(
+    segs, layerText: layer2).isEmpty,
+    "negative-none-missing")
+// 例 3：空白归一——层内插入空白/换行不误判缺失。
+let layer3 = "一 级\n题 三级题 引 言 图文说明"
+check(PdfTextLayerCore.missingSegments(
+    segs, layerText: layer3).isEmpty,
+    "whitespace-normalized")
+// 例 4：空文本段永不判缺失。
+check(PdfTextLayerCore.missingSegments(
+    [seg("")], layerText: "").isEmpty,
+    "empty-segment-skip")
+// 例 5：rect 映射——同尺寸翻转 + 异尺寸缩放。
+let line = PdfFragileLine(text: "x", x: 10, y: 100,
+                          w: 200, h: 30)
+let r1 = PdfTextLayerCore.pdfLineRect(
+    line, docW: 612, docH: 2000, pageW: 612, pageH: 2000)
+check(r1.x == 10 && r1.y == 1870 && r1.w == 200
+      && r1.h == 30, "rect-flip-1to1")
+let r2 = PdfTextLayerCore.pdfLineRect(
+    line, docW: 612, docH: 1000, pageW: 612, pageH: 2000)
+check(r2.x == 10 && r2.y == 1740 && r2.w == 200
+      && r2.h == 60, "rect-scale-y2")
+if failures == 0 {
+    print("PDFLAYER_CORE_PASS")
+} else {
+    print("PDFLAYER_CORE_FAIL \(failures)")
+}
+CORE221EOF
+SWIFTC221=""
+for c221 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c221" ] && [ -x "$c221" ]; then
+    SWIFTC221="$c221"; break
+  fi
+done
+if [ -n "$SWIFTC221" ] \
+   && "$SWIFTC221" -O -o "$E221D/core_test" \
+        "$E221D/core.swift" "$E221D/main.swift" \
+        2>"$E221D/err.log" \
+   && [ "$("$E221D/core_test" 2>/dev/null)" = "PDFLAYER_CORE_PASS" ]; then
+  ok "PT221-1 补录纯核心表驱动全过（缺失命中/零补录负对照/空白归一/rect 翻转缩放）"
+else
+  bad "PT221-1 纯核心表驱动失败（swiftc=$SWIFTC221，详见编译/运行输出）"
+fi
+rm -rf "$E221D"
 
 
 echo
