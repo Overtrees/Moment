@@ -97,6 +97,10 @@ struct CardEditSheets: ViewModifier {
 struct BlockRow: View {
     @ObservedObject var editor: EditorModel
     @ObservedObject var block: BlockState
+    // P-06 伴生（IL197 规矩）：本批 body 内新增
+    // Lang.t 消费（待办钮无障碍标签），必持
+    // LangStore 观察防语言切换冻结。
+    @EnvironmentObject private var langStore: LangStore
     // M30：系统「减弱动态效果」时拖拽类动画降级为
     // 瞬时（Web 全局熔断口径的原生对应）。
     @Environment(\.accessibilityReduceMotion)
