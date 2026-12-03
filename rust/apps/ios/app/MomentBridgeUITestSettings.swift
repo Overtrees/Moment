@@ -195,7 +195,10 @@ enum UITestScenarioSettings {
     }
 
     /// 诊断页（SET-05 UI 腿 + SET-11 状态腿）
-    /// 与日志页抽样（SET-12）。
+    /// 与日志页抽样（SET-12）。P-07 后经高级
+    /// 页两跳打开（根 openAdvanced → 高级页
+    /// openDiag）；收尾不变（诊断面 close-
+    /// Route + 根 closeRoute 整栈弹回）。
     static func diagStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -210,7 +213,21 @@ enum UITestScenarioSettings {
                 done(out)
                 return
             }
-            settings.actions["openDiag"]?(nil)
+            settings.actions["openAdvanced"]?(nil)
+            ctx.poll(timeoutMs: 5000) {
+                ctx.surface("settings.advanced")
+                    != nil
+            } done: { okA in
+                guard okA, let advanced =
+                    ctx.surface(
+                        "settings.advanced") else {
+                    out.ok = false
+                    out.note = "advanced page "
+                        + "missing"
+                    done(out)
+                    return
+                }
+                advanced.actions["openDiag"]?(nil)
             ctx.poll(timeoutMs: 5000) {
                 ctx.surface("settings.diag")
                     != nil
@@ -306,6 +323,7 @@ enum UITestScenarioSettings {
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -313,9 +331,11 @@ enum UITestScenarioSettings {
     /// 路由三态读（fix_settings_bridge_
     /// root_witness）：面在席读 route 值；
     /// 面缺席回 surface_absent——与 route
-    /// 值域（""/backup/gestures/language/
-    /// diag/bridge/weather/permissions）不
-    /// 相交的显式令牌。缺席不是路由状态：
+    /// 值域（""/backup/recycle/gestures/
+    /// language/advanced/weather/
+    /// permissions；P-07 后 diag/bridge 归
+    /// 高级页 AdvancedNav 路由、不再经根面）
+    /// 不相交的显式令牌。缺席不是路由状态：
     /// 根面条目的 route 闭包恒非空（注册点
     /// 单点），读 nil 只可能是条目缺席；
     /// 旧口径以 ?? "none" 渲染进 route 型

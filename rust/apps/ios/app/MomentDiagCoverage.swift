@@ -355,6 +355,7 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "settings",
             files: ["MomentSettings.swift",
+                    "MomentSettingsAdvanced.swift",
                     "MomentSettingsBackup.swift",
                     "MomentSettingsWeather.swift",
                     "MomentSettingsGestures.swift",
@@ -363,6 +364,7 @@ enum DiagCoverage {
                     "MomentLang.swift",
                     "MomentFontFactory.swift"],
             surfaces: ["settings.view",
+                       "settings.advanced",
                        "settings.backup",
                        "settings.gestures",
                        "settings.textsize",
@@ -370,12 +372,15 @@ enum DiagCoverage {
             probes: [],
             anchors: ["SET settings enter",
                       "SET route",
+                      "SET advanced enter",
+                      "SET adv route",
                       "BACKUP backup enter",
                       "SET textsize",
                       "LANG applied",
                       "FONT override",
                       "IMPORT pick"],
             readout: ["settings.view#route",
+                      "settings.advanced#route",
                       "settings.view#lang",
                       "settings.backup#memoCount",
                       "settings.backup#lastExportTs",
@@ -395,10 +400,12 @@ enum DiagCoverage {
                       "settings.weather#hasCustom"],
             failNote: "", exempt: "", cover: "",
             decision: ["LANG applied",
-                       "FONT override"],
+                       "FONT override",
+                       "SET adv route"],
             mcp: "diag:LANG; diag:FONT;"
                 + " tool:settings_get;"
-                + " surface:settings.view"),
+                + " surface:settings.view;"
+                + " surface:settings.advanced"),
         DiagCoverageEntry(
             module: "permissions",
             files: ["MomentPermissions.swift"],
