@@ -2379,11 +2379,16 @@ mod sqlite {
                 expected.extend(moment_core::attachment_refs_in_memo_json(&v));
             }
         }
-        let raw = crate::idb::get_all_attachments().await;
-        let actual: Vec<(String, u64)> = raw
-            .iter()
-            .map(|(id, bytes)| (id.clone(), moment_core::fnv1a_64(bytes)))
-            .collect();
+        // 合流改写（线F × B-2 交叉）：idb::get_all_attachments
+        // 已随流式写线退役，此处按同线迁移形态改 ids 列举 +
+        // 逐份取（取不到的个别附件不入账，与旧口径「只带回
+        // 取到的」一致）；指纹只需哈希、不整包驻留。
+        let mut actual: Vec<(String, u64)> = Vec::new();
+        for id in crate::idb::attachment_ids().await {
+            if let Some(bytes) = crate::idb::get_attachment(&id).await {
+                actual.push((id, moment_core::fnv1a_64(&bytes)));
+            }
+        }
         let fp = attachment_set_fingerprint(&actual);
         let (missing, extra) = attachment_drift(&expected, &actual);
         if missing.is_empty() && extra.is_empty() {
