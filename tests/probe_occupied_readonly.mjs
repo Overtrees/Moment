@@ -159,8 +159,21 @@ ok('R1 只读横幅为占用专属文案（明示只读）',
   bannerText.includes('只读模式') && bannerText.includes('修改不会保存'), bannerText.trim().slice(0, 60));
 ok('R1 占用层已卸载', (await p2.$('.storage-blocked')) === null);
 await p2.waitForSelector('.list-item', { timeout: 30000 });
+// 篇目量法（2026-12-03 首跑改判）：首页按日期组折叠——
+// 3 篇夹具同日（6/1）只呈 1 张卡 + 「展开 3 条」，直数
+// .list-item 恒为 1、非呈现缺失。量法 = 展开折叠组后
+// 再数卡数（与组内篇数对账）。
+const listText0 = await p2.$eval('.page-current', (e) => e.innerText);
+if (listText0.includes('展开')) {
+  await p2.evaluate(() => {
+    const el = [...document.querySelectorAll('.page-current *')]
+      .find((n) => n.children.length === 0 && /展开\s*\d+\s*条/.test(n.textContent || ''));
+    if (el) el.click();
+  });
+  await sleep(1200);
+}
 const itemCount = await p2.$$eval('.list-item', (els) => els.length);
-ok('R1 列表呈现镜像篇目', itemCount >= 3, `items=${itemCount}`);
+ok('R1 列表呈现镜像篇目（展开日期组后计数）', itemCount >= 3, `items=${itemCount}`);
 ok('R1 Diag enter_readonly 行', await waitDiag(p2, /enter_readonly source=occupied memos=3/, 30000),
   (await diagLines(p2)).filter((l) => l.includes('enter_readonly')).pop() || 'none');
 
