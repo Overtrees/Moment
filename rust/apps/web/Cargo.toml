@@ -39,7 +39,7 @@ web-sys = { version = "0.3", features = [
     "EventTarget", "MutationObserver", "MutationObserverInit", "MutationRecord",
     "DomRect", "KeyboardEvent", "Location", "PointerEvent", "MouseEvent", "VisualViewport",
     "CompositionEvent", "ShareData", "FilePropertyBag",
-    "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "Crypto",
+    "Worker", "WorkerOptions", "WorkerType", "MessageEvent", "ErrorEvent", "Crypto",
     # 开屏页相位时刻（splash.rs perf_now / 派生 takeover 行）：
     # performance.now() 与 SPLASH 相位同钟（文档加载起算）。
     "Performance",
