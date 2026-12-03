@@ -271,6 +271,14 @@ struct GalleryBlockView: View {
             addBar
         }
         }
+        // 一次性手势提示触发点（impl_image_
+        // gesture_hint，审计 P-09）：真空态且非
+        // 卡编辑态时报到（编辑态内追加入口与文
+        // 案已动作属实、无所教）；呈现/只出一次
+        // 的裁决在 GestureHintCenter 单点。
+        .gestureHintTrigger(
+            .imageCard,
+            enabled: items.isEmpty && !editing)
     }
 
     /// 有图态追加入口（卡编辑态）：格网下方整

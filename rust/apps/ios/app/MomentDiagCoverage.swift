@@ -687,5 +687,22 @@ enum DiagCoverage {
             failNote: "",
             exempt: "纯布局/等待工具，无自有状态迁移与失败面；量测回写与等待结果由消费面呈现",
             cover: "桥设置页通话卡与诊断卡（bridge/diag 两模块的面与行）"),
+        DiagCoverageEntry(
+            module: "gesturehint",
+            files: ["MomentGestureHint.swift"],
+            surfaces: ["editor.gestureHint"],
+            probes: [],
+            anchors: ["HINT show",
+                      "HINT hide",
+                      "HINT skip",
+                      "HINT reset"],
+            readout: ["editor.gestureHint#imageShown",
+                      "editor.gestureHint#avatarShown",
+                      "editor.gestureHint#active"],
+            failNote: "呈现失败无独立通道：呈现态与两持久旗经 editor.gestureHint 面三判读键直读，呈现/收起/跳过逐点有 HINT 行",
+            exempt: "", cover: "",
+            decision: ["HINT skip"],
+            decisionNote: "跳过双因（shown 已示过 / busy 他类在位）各落 HINT skip 行（每类每启动至多一行防刷屏）：不出提示时 Diag 直接读出是哪一因，不出第二类被吞亦有账",
+            mcp: "diag:HINT; surface:editor.gestureHint"),
     ]
 }
