@@ -89,9 +89,11 @@ await page.waitForSelector('.glass-search-trigger', { state: 'attached', timeout
 await page.waitForSelector('.swipe-wrapper:has(.swipe-actions)', { timeout: 8000 });
 await page.waitForTimeout(800);
 
-// 展开折叠子列（展开钮在首卡 meta 行；循环点至消失）
+// 展开折叠子列（展开钮在首卡 meta 行；展开/收起同
+// .expand-btn 类、靠文案区分——只点「展开」，点到收起
+// 会把已展开组切回收起，首跑实证）。
 for (let i = 0; i < 8; i++) {
-  const btn = page.locator('.swipe-wrapper:has(.swipe-actions) .expand-btn').first();
+  const btn = page.locator('.swipe-wrapper:has(.swipe-actions) .expand-btn', { hasText: '展开' }).first();
   if (await btn.count() === 0) break;
   await btn.click().catch(() => {});
   await page.waitForTimeout(350);
