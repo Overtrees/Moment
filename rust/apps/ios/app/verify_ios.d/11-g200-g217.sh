@@ -3539,6 +3539,64 @@ else
 fi
 rm -rf "$E221D"
 
+echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
+# LP220-1..3 单点 python 对账。
+LP220OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+multi = rd("MomentHomeMultiSelect.swift")
+header = rd("MomentEditorHeader.swift")
+drag = rd("MomentEditorBlockRowDrag.swift")
+cover = rd("MomentDiagCoverage.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# LP220-1 多选进入：.medium 触感在 enterFromRow
+# 体内、enter 记行之后（触发点同体），且有专属
+# haptic 记行与 UIKit 导入。
+seg = multi.split("func enterFromRow")[1].split("func ")[0] \
+    if "func enterFromRow" in multi else ""
+need("LP220-1 multi-haptic",
+     "UIImpactFeedbackGenerator(style: .medium)" in seg
+     and "impactOccurred()" in seg
+     and "APP multi haptic impact medium" in seg
+     and seg.index("APP multi enter")
+         < seg.index("APP multi haptic impact medium"))
+need("LP220-1 multi-uikit", "import UIKit" in multi)
+# LP220-2 头像长按进入：.light 触感在投递单点内、
+# 先于 enterAvatarEdit 调用。
+seg2 = header.split("func avatarLongPressFired()")[1].split("}")[0] \
+    if "func avatarLongPressFired()" in header else ""
+need("LP220-2 avatar-haptic",
+     "UIImpactFeedbackGenerator(style: .light)" in seg2
+     and "impactOccurred()" in seg2
+     and seg2.index("impactOccurred()")
+         < seg2.index("enterAvatarEdit()"))
+# LP220-3 同族守恒 + 覆盖登记：编辑器拾起/落位
+# 触感仍在（.medium 拾起/.light 落位）、新记行
+# 入 DiagCoverage 锚与 decision。
+need("LP220-3 drag-haptics-kept",
+     "UIImpactFeedbackGenerator(style: .medium)" in drag
+     and "UIImpactFeedbackGenerator(style: .light)" in drag)
+need("LP220-3 coverage",
+     '"APP multi haptic"' in cover)
+if problems:
+    print("LP220 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("LP220 OK")
+PYEOF
+)
+if [ "$LP220OUT" = "LP220 OK" ]; then
+  ok "LP220-1..3 长按触发触感（多选 .medium+记行 / 头像 .light / 拾起落位同族守恒 + 覆盖登记）"
+else
+  bad "LP220 长按触感漂移：$LP220OUT"
+fi
+
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
