@@ -16,7 +16,7 @@
 //   R3 接管恢复：关闭页1（持有方释放）→ 看守探得接管
 //      （Diag readonly takeover available）→ 横幅重开钮
 //      出现 → 点之整页重载 → 只读横幅与占用层皆缺席、
-//      编辑保存 save_sync 成功行落地（可写恢复实证）。
+//      编辑保存 save_memo 成功行落地（可写恢复实证）。
 //   全程页2 无 wasm trap（pageerror 含 unreachable 即
 //   红）。
 // 用法：node probe_occupied_readonly.mjs <base>
@@ -119,7 +119,8 @@ await p1.click('.set-row:has-text("备份与恢复")');
 await p1.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
 await p1.setInputFiles('#file-import', tinyZip);
 await p1.waitForSelector('.backup-modal', { timeout: 15000 });
-await p1.click('.backup-modal .backup-btn.primary');
+// P-05 双钮随迁（2026-12-03 合流批二轮）：primary 已是「合并导入」，前置要整库替换夹具，改点「替换导入」副钮。
+await p1.click('.backup-modal .backup-btn:has-text("替换导入")');
 ok('前置 页1 导入完成', await waitDiag(p1, /IMPORT ok memos=/, 120000));
 let mirror1 = null;
 for (let i = 0; i < 40; i++) {
@@ -212,7 +213,7 @@ await p2.setInputFiles('#file-import', tinyZip);
 await p2.waitForSelector('.backup-modal', { timeout: 15000 }).catch(() => {});
 const modal = await p2.$('.backup-modal');
 if (modal) {
-  await p2.click('.backup-modal .backup-btn.primary');
+  await p2.click('.backup-modal .backup-btn:has-text("替换导入")'); // P-05 双钮随迁：写尝试口径与前置同（替换导入面）
   await p2.waitForTimeout(6000);
 }
 const importOkAfter = (await diagLines(p2)).filter((l) => /IMPORT ok/.test(l)).length;
@@ -250,13 +251,13 @@ if (reloadBtn) {
     const t = Date.now();
     while (Date.now() - t < 60000) {
       const ls = await diagLines(p2);
-      if (ls.slice(off3).some((l) => /save_sync upserted=/.test(l))) return ls;
+      if (ls.slice(off3).some((l) => /save_memo upserted=/.test(l))) return ls;
       await sleep(600);
     }
     return diagLines(p2);
   })();
-  ok('R3 可写恢复（save_sync 成功）', savedLines.slice(off3).some((l) => /save_sync upserted=/.test(l)),
-    savedLines.slice(off3).filter((l) => l.includes('save_sync')).join(' | ') || 'none');
+  ok('R3 可写恢复（save_memo 成功）', savedLines.slice(off3).some((l) => /save_memo upserted=/.test(l)),
+    savedLines.slice(off3).filter((l) => l.includes('save_memo')).join(' | ') || 'none');
 }
 ok('全程无 wasm trap', !pageErrors.some((e) => e.includes('unreachable')), pageErrors.join(' | ').slice(0, 200));
 
