@@ -48,7 +48,11 @@ enum GestureHintKind: String {
     }
 
     /// 提示文案键（五语包 hint.* 命名空间）。
-    var langKey: String {
+    /// 名避 langKey：深检动态值域解析按属性名跨
+    /// 文件取首个声明，PermKind.langKey（perm.
+    /// status_ 拼接）同名会被本声明抢值域——
+    /// 2026-12-03 本线实测 14 键误判僵尸后改名。
+    var hintTextKey: String {
         switch self {
         case .imageCard: return "hint.image_add_longpress"
         case .avatar: return "hint.avatar_longpress"
@@ -185,7 +189,7 @@ struct GestureHintOverlay: View {
                     Image(systemName: Icons.handTap)
                         .font(FontFactory.font(
                             size: f14, weight: .regular))
-                    Text(Lang.t(kind.langKey))
+                    Text(Lang.t(kind.hintTextKey))
                         .font(FontFactory.font(
                             size: f14, weight: .regular))
                 }
