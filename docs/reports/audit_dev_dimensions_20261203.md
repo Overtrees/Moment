@@ -150,3 +150,35 @@
 - 性能：仓内报告与场景/探针源码盘点 + 静态热点 grep；本轮未新跑装机量测，unknown 项均明示。
 - 工程健康：workflow/脚本实读 + verify_docs 实跑（EXIT 1 为本轮实测）+ 计数类命令实测。
 - 未覆盖：真机手感终判、WebKit 口径、tree 侧实跑 verify 全量（本轮以 0.9.105 组版冒烟 1142 全绿为最近实证）。
+
+## 六、第一批收口账 · 门禁线（2026-12-03 落码）
+
+本线只落第一批中的门禁三件（发现 1 / 5 / 12+7），性能跑数件归另一线。逐件账：
+
+### 件一 · 文档门禁修复（发现 1：E-H1 + E-H2）
+
+- **D1 假阳性根治**（`34163317`）：判据自「枚举 scheme 前缀」改判为**链接形态判据**——目标以 URI scheme 起头（RFC 3986 scheme 形态），或任一路径段恰为纯 scheme 记号（如 `url/data:` 的尾段 `data:`），即判为 URI/格式记法示例、非相对文件引用。机理：文件名段不可能是裸 scheme 形（仓内文件名无冒号），故真悬空判定零放宽；冒号内嵌于段中的路径（如 data:gone.md 一形）不命中豁免、仍查存在性。判据与沿革已写入 `scripts/verify_docs.sh` D1 实现注与文件头。
+- **负对照（双向实证）**：/tmp 副本注入夹具（真悬空相对链接、冒号内嵌段悬空、相对路径悬空、scheme 示例三形、有效链接）：旧判据 7 红（4 处假阳性 = 本报告 impl 篇 2 处 + 夹具 scheme 示例 2 处）；新判据恰红 3 处真悬空、scheme 示例全免、冒号内嵌段照抓。
+- **连带收口**：本报告与产品维度审计报告补证据状态标注（D5 形态）入仓；DOCS §三经 `gen_docs_index.py` 重生成（424 → 426 份）。`verify_docs.sh` 本地全绿（D1 138 链接 / D2 1472 引用 / D3 交叉比一致 / D4 / D5 475/475）。
+- **CI 触发面**（`126eaf71`）：workflow push/pull_request 的 paths 补 `docs/**`、`*.md`、`bridge/**`、`scripts/gen_docs_index.py`（D3 生成器同属文档门禁面）。触发实证见本节末「CI 实跑账」——本节所在笔即纯文档推送。
+
+### 件二 · 中继对账接门禁（发现 5：D-L3 / E-H4）
+
+- **落点**：`moment-rust-web.yml` 新增步骤 `bridge manifest sync`，跑 `python3 bridge/relay/check_manifest_sync.py`（离线段）。触发口径：随 workflow 全量触发面（含新补的 `bridge/**`），与 verify_docs 同 job 串行、任一红即 job 红、实际拦住合并/推送后续批。
+- **判据**：App `MomentBridgeProtocol.toolNames` 集合 × 中继 `worker.js` TOOLS 描述符集合逐字相等，不等即非零退出并点名缺/余件。基线实测 44 == 44。
+- **负对照**：副本中自 App 名表删 `export_probe` 一件 → 退出 1 并点名 `EXTRA vs app: ['export_probe']`，门禁有牙实证。
+- **边界**：`--live` 段（线上 list-tools 三方比）需连接器凭据与配对设备，不入 CI，仍按脚本说明人工跑；CI 只钉仓内两方（App × 中继描述符），即 export_probe 事故的实际漂移面。
+
+### 件三 · 构建/部署单点收口（发现 12：E-B3；发现 7：E-B2）
+
+- **macho-entitle 硬停**（`8bc72ce9`）：`build-app2.sh` 头部新增前置检查——工具不可执行即 FATAL + exit 1、不开工；主二进制与 appex 两处嵌入点去条件无条件执行（`"$ENTITLE" validate` 调用点恰两处不变，SG49-2 口径无扰）。accord 等非签名面工具口径不变。断言：verify_ios [49] 新增 **SG49-5**（硬停守卫在位 + 旧「bundle without entitlements / no entitle tool」回退文案退场），静态条件本地实测 PASS；假 HOME 实跑构建脚本证缺失即断（exit 1、未进编译）。
+- **deploy_api.py 入仓**（`5e449a18`）：自 `moment-ab/tools/deploy_api.py` 逐字节迁入 `scripts/deploy_api.py`（md5 `4e941258` 两侧一致、py_compile 过）。登记三处：DEVELOPMENT 第四节（部署纪律正源）、WORKFLOW 8.2、ARCHITECTURE 部署链图，均指仓内路径。仓外副本文件头已标注退役（勿再用、仅作历史参照）；证据层历史报告中对旧路径的引用属历史记录，不回改。CI paths 补 `scripts/deploy_api.py`。
+
+### CI 实跑账
+
+- 代码+文档混合笔推送（main `5e449a18`）：workflow `moment-rust-web` 实跑 **completed / success**——cargo test、build、verify_rustweb、**verify docs**、**bridge manifest sync** 五步全绿（run 触发于 2026-12-03T03:17Z）。
+- 纯文档笔（本节所在笔）：推送后 CI 触发与绿否以本报告归档后的 run 为准，结论由主线在交付时回读补记于此行——（待回读）。
+
+### 本线未含
+
+- 第一批第 4 件（性能跑数补账）归性能线；E-H4 中 `smoke-*.mjs`/`probe_*.mjs` paths 无 `tests/` 前缀疑似不命中一项不在本线三件内，仍留账待主线派单。
