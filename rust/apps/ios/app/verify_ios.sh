@@ -626,7 +626,7 @@ FFI_RS=../../../crates/ffi/src/lib.rs
 b_vals=$(grep -o '!= [0-9]*)' ../bindings/moment_ffi.swift | grep -o '[0-9]*' | sort -n)
 t_vals=$(grep -o 'checksum_[a-z0-9_]*(), [0-9]*)' "$FFI_RS" | awk -F', ' '{print $NF}' | tr -d ')' | sort -n)
 if [ -n "$b_vals" ] && [ "$b_vals" = "$t_vals" ]; then
-  ok "23 项 checksum 双向一致（改导出面未重生 bindings 会在此红）"
+  ok "24 项 checksum 双向一致（改导出面未重生 bindings 会在此红）"
 else
   bad "checksum 不一致：bindings 与 ffi 契约测试表对不上"
 fi
@@ -17790,9 +17790,12 @@ fi
 # （用户/静默两通道共用、计数守恒）；静默
 # 内部删除通道新增其 staged 账行落点（内
 # 部删除链同享耐久口径），落点 5→6。
+# 改判（[218] 回收自动清理）：启动自动定删
+# 执行后（purged>0）新增刷盘落点——自动清理
+# 的删除与用户定删同享耐久口径，落点 6→7。
 if has 'func flushNow()' "$DIAG" \
-   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")" = 6 ]; then
-  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 六落点刷盘）"
+   && [ "$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")" = 7 ]; then
+  ok "DC120-2 删除链 Diag 耐久化（flushNow 定义 + 七落点刷盘）"
 else
   bad "DC120-2 Diag 耐久面漂移（flushNow=$(grep -c 'func flushNow()' "$DIAG") sites=$(grep -c 'DiagLog.shared.flushNow()' "$LIBALL")）"
 fi
@@ -24624,6 +24627,138 @@ else
 fi
 echo "[183] 公式捕获层真机定罪与整机制再修（fix_math_capture_device）——整组退役存根（refactor_math_jsc_svg §3.6）：旧快照捕获链（根层承载/捕获面级联/双口径墨门/捕获探针 MathCaptureProbe）随成像链整替全数删除、本组锁面（MC183-1..4）随之退役；与机制无关的两锁——斜杠按身份选中（原 MC183-5）与时间账拆步（原 MC183-6）——迁入 [189] 续锁为 MJ189-7/8；新链锁面见 [189]。本组保留组号与存根回声，中段 ALL PASS 清单不动。"
 # （退役存根：无断言。）
+echo "[218] 回收站自动清理 + 容量感知（impl_recycle_autopurge_20261203，产品项 P-11：待删超 30 天启动自动定删——计划经纯核、执行只走现行定删漏斗 commitPendingDeletion、不新开删除路径；开关默认开可关；回收页容量 = 篇数 + 待删独占附件字节，尺寸经 storage attachment_sizes / FFI attachment_sizes_json 单点；与桥快照保留策略不同面不冲突；Web 同规（recycle.rs autopurge 段 + 启动挂点 + persist attachment_size）；锁机制面 + 纯核表驱动行为面，负对照：阈值改值/漏斗旁路/挂点缺失/五语键缺失任一即红）"
+RP218OUT=$(python3 - <<'PYEOF'
+import json, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+core = rd("MomentPendingDeletion.swift")
+dele = rd("MomentLibraryDeletion.swift")
+load = rd("MomentLibraryLoad.swift")
+binv = rd("MomentRecycleBin.swift")
+cover = rd("MomentDiagCoverage.swift")
+ffi = rd("../../../crates/ffi/src/lib.rs")
+storage = rd("../../../crates/storage/src/lib.rs")
+bindings = rd("../bindings/moment_ffi.swift")
+web_recycle = rd("../../web/src/recycle.rs")
+web_main = rd("../../web/src/main.rs")
+web_persist = rd("../../web/src/persist.rs")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RP218-1 纯核三件 + 阈值字面
+need("RP218-1 threshold", "autopurgeThresholdMs: Int64 = 30 * 86_400_000" in core)
+for tok in ["autopurgePlan", "footprint", "refs(ofRaw", "collectRefs"]:
+    need("RP218-1 core:" + tok, tok in core)
+# RP218-2 执行面：只走漏斗（removeMemoWithReclaim
+# 在删除文件内只许漏斗本体一处）+ 决策记行 + 开关读数
+need("RP218-2 funnel-call", "commitPendingDeletion(id: id, armedAtMs: at)" in dele)
+need("RP218-2 no-bypass", dele.count("removeMemoWithReclaim") == 1)
+need("RP218-2 diag-check", '"RECYCLE autopurge check' in dele)
+need("RP218-2 diag-skip", '"RECYCLE autopurge skip readonly' in dele)
+need("RP218-2 key", 'autopurgeDefaultsKey = "recycleAutopurge"' in core
+     and "autopurgeDefaultsKey" in dele)
+need("RP218-2 footprint-fn", "recycleFootprint()" in dele
+     and "attachmentSizesJson" in dele)
+# RP218-3 启动挂点（全量发布收尾、OrphanSweep 同点其后）
+need("RP218-3 hook", "runRecycleAutopurge()" in load
+     and load.find("OrphanSweep.runAtLaunch") < load.find("self.runRecycleAutopurge()"))
+# RP218-4 回收页 UI：容量行 + 开关 + 记行 + UITest 面
+need("RP218-4 capacity", 'Lang.tf("recycle.capacity"' in binv)
+need("RP218-4 toggle", '@AppStorage("recycleAutopurge")' in binv
+     and '"RECYCLE autopurge_toggle' in binv)
+need("RP218-4 uitest", '"bytes"' in binv and '"autopurge"' in binv)
+need("RP218-4 coverage", "RECYCLE autopurge check" in cover
+     and "settings.recycle#bytes" in cover)
+# RP218-5 尺寸单点三段（storage / FFI / bindings）
+need("RP218-5 storage", "pub fn attachment_sizes" in storage)
+need("RP218-5 ffi", "pub fn attachment_sizes_json" in ffi)
+need("RP218-5 bindings", "attachmentSizesJson" in bindings)
+# RP218-6 五语键齐（recycle.capacity/autopurge/
+# autopurge_note × 5 包）
+keys = ["recycle.capacity", "recycle.autopurge",
+        "recycle.autopurge_note"]
+for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    pack = json.load(open("../../web/lang/%s.json" % code,
+                          encoding="utf-8"))
+    miss = [k for k in keys if k not in pack]
+    need("RP218-6 lang:" + code, not miss)
+# RP218-7 Web 同规：阈值/纯核/执行/挂点/尺寸面
+need("RP218-7 web-threshold",
+     "AUTOPURGE_THRESHOLD_MS: i64 = 30 * 86_400_000" in web_recycle)
+need("RP218-7 web-plan", "pub fn autopurge_plan" in web_recycle
+     and "pub fn recycle_footprint" in web_recycle)
+need("RP218-7 web-exec", "pub fn autopurge_at_launch" in web_recycle
+     and "autopurge check enabled=" in web_recycle)
+need("RP218-7 web-hook", "recycle::autopurge_at_launch" in web_main)
+need("RP218-7 web-size", "pub async fn attachment_size" in web_persist)
+if problems:
+    print("RP218 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RP218 OK")
+PYEOF
+)
+if [ "$RP218OUT" = "RP218 OK" ]; then
+  ok "RP218-1..7 结构锁（纯核阈值/漏斗单点无旁路/启动挂点/回收页容量+开关/Diag 覆盖/尺寸三段/五语键/Web 同规）"
+else
+  bad "RP218 结构漂移：$RP218OUT"
+fi
+# RP218-8 纯核表驱动（宿主 swiftc 编译
+# MomentPendingDeletion.swift + 内嵌断言体真跑）：
+# 到期边界（恰 30 天整不算、+1ms 到期）/ 关开关空
+# 计划 / 计划登记序 / 引用普查 / 占用独占口径。
+RP218D=$(mktemp -d)
+cat > "$RP218D/main.swift" <<'RPEOF'
+import Foundation
+var failures = 0
+func check(_ c: Bool, _ n: String) { if !c { failures += 1; print("FAIL \(n)") } }
+let day: Int64 = 86_400_000
+let now: Int64 = 100 * day
+check(PendingDeletionCore.autopurgePlan(enabled: true,
+    marks: [(id: "edge", atMs: now - 30 * day)], nowMs: now).isEmpty, "edge 30d not due")
+check(PendingDeletionCore.autopurgePlan(enabled: true,
+    marks: [(id: "due", atMs: now - 30 * day - 1)], nowMs: now) == ["due"], "30d+1ms due")
+check(PendingDeletionCore.autopurgePlan(enabled: true,
+    marks: [(id: "fresh", atMs: now - day)], nowMs: now).isEmpty, "fresh not due")
+check(PendingDeletionCore.autopurgePlan(enabled: false,
+    marks: [(id: "due", atMs: 0)], nowMs: now).isEmpty, "disabled empty plan")
+check(PendingDeletionCore.autopurgePlan(enabled: true,
+    marks: [(id: "b", atMs: 10), (id: "a", atMs: 10), (id: "c", atMs: 5)],
+    nowMs: now) == ["c", "a", "b"], "plan registration order")
+let raw: [String: Any] = ["doc": [["attrs": ["fileId": "f1"]],
+    ["attrs": ["items": [["fileId": "f2"], "f3"]]],
+    ["bg": ["fileId": ""]]]]
+check(PendingDeletionCore.refs(ofRaw: raw) == ["f1", "f2", "f3"], "refs census")
+let fp = PendingDeletionCore.footprint(
+    pendingRefs: ["f1", "f2", "f3"], liveRefs: ["f2"],
+    sizes: ["f1": 100, "f2": 50])
+check(fp.fids == ["f1", "f3"] && fp.bytes == 100, "footprint exclusive + missing size 0")
+if failures == 0 { print("RP_CORE_PASS") } else { print("RP_CORE_FAIL \(failures)"); exit(1) }
+RPEOF
+SWIFTC218=""
+for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c218" ] && [ -x "$c218" ]; then
+    SWIFTC218="$c218"; break
+  fi
+done
+if [ -n "$SWIFTC218" ] \
+   && "$SWIFTC218" -O -o "$RP218D/core_test" \
+        "MomentPendingDeletion.swift" "$RP218D/main.swift" 2>"$RP218D/err.log" \
+   && [ "$("$RP218D/core_test" 2>/dev/null)" = "RP_CORE_PASS" ]; then
+  ok "RP218-8 纯核表驱动全过（到期边界/开关/登记序/普查/占用口径）"
+else
+  bad "RP218-8 纯核表驱动失败（swiftc=$SWIFTC218）"
+  sed 's/^/    RP218-8: /' "$RP218D/err.log" | head -5
+  "$RP218D/core_test" 2>/dev/null | sed 's/^/    RP218-8: /' | head -5
+fi
+rm -rf "$RP218D"
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181])"; else echo "FAIL"; exit 1; fi
@@ -26909,16 +27044,18 @@ else
   bad "DB208-3 worker load_all 桥缺失（Web 双写面读不到库内戳）"
 fi
 # DB208-4 FFI meta 三方法：ffi 导出 + bindings +
-# 契约断言计数 27（0.9.98 组版改判：23 基线 +
-# [206] reclaim_orphans 1 + [208] meta 3）。
+# 契约断言计数 28（0.9.98 组版改判：23 基线 +
+# [206] reclaim_orphans 1 + [208] meta 3；
+# [218] 改判 +1：attachment_sizes_json 新方法
+# （impl_recycle_autopurge 容量面）。
 if grep -q 'pub fn get_meta' "$FFIRS208" \
    && grep -q 'pub fn set_meta' "$FFIRS208" \
    && grep -q 'pub fn remove_meta' "$FFIRS208" \
    && grep -q 'func getMeta(key: String)' "$BIND" \
    && grep -q 'func setMeta(key: String' "$BIND" \
    && grep -q 'func removeMeta(key: String' "$BIND" \
-   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 27 ]; then
-  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 27）"
+   && [ "$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208")" = 28 ]; then
+  ok "DB208-4 FFI getMeta/setMeta/removeMeta 三方法齐备（bindings + 契约断言 28）"
 else
   bad "DB208-4 FFI meta 面漂移（asserts=$(grep -c 'assert_eq!(uniffi_moment_ffi_checksum' "$FFIRS208"))"
 fi
@@ -28015,4 +28152,4 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217][218])"; else echo "FAIL"; exit 1; fi

@@ -26,6 +26,15 @@
 // 头两槽与全选钮文案只读此派生、不散写条件。
 // 回收集为空时保持空态、编辑钮不显示。
 //
+// P-11 追加（impl_recycle_autopurge，用户
+// 2026-12-03 令）：列表上方恒设管理卡——容量
+// 行（篇数 + 独占附件实占，Library
+// .recycleFootprint 单点、口径在待删核心）与
+// 自动清理开关（@AppStorage recycleAutopurge、
+// 默认开；超 30 天启动清理的执行面在 Library
+// .runRecycleAutopurge、经定删漏斗）。开关变
+// 更记 RECYCLE autopurge_toggle 行。
+//
 // 形态语言沿设置族：ChromeView 页头（左右
 // 槽单点）+ settingsContentFrame 内容框 +
 // glassCard 行卡；定删二次确认沿备份确认底
@@ -77,8 +86,18 @@ struct RecycleBinView: View {
         @Published var selecting = false
         @Published var selection: Set<String> = []
         @Published var confirmPurgeBatch = false
+        /// 容量快照（P-11）：进页与行集变化时经
+        /// Library.recycleFootprint 刷新——FFI 体
+        /// 积扫描不进 body 重演路径（与 DiagView
+        /// 快照模型同口径）。
+        @Published var footprintBytes: Int64 = 0
     }
     @StateObject private var ui = RecycleUIState()
+    /// 自动清理开关（默认开，与执行面
+    /// Library.recycleAutopurgeEnabled 同键同
+    /// 默认值；键名单点在待删核心）。
+    @AppStorage("recycleAutopurge")
+    private var autopurge = true
 
     /// 行集单点派生：待删集按删除时刻降序（最近
     /// 删的在前），同值 id 升序定序——与核心登记
@@ -274,6 +293,8 @@ struct RecycleBinView: View {
                        trailing: headerTrailing) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        summaryCard
+                            .padding(.bottom, 12)
                         if entries.isEmpty {
                             Text(Lang.t("recycle.empty"))
                                 .font(FontFactory.font(
@@ -355,16 +376,85 @@ struct RecycleBinView: View {
                         ui.confirmPurgeBatch
                             ? "true" : "false"
                     },
+                    "bytes": {
+                        "\(ui.footprintBytes)"
+                    },
+                    "autopurge": {
+                        autopurge ? "on" : "off"
+                    },
                 ])
         })
         .onAppear {
             DiagLog.shared.log(.info,
                 "RECYCLE enter n="
                 + "\(library.pendingDeletions.count)")
+            refreshFootprint()
         }
         .onChange(of: entries.map { $0.item.id }) { _ in
             pruneSelection()
+            refreshFootprint()
         }
+    }
+
+    /// 容量快照刷新单点：进页与行集变化共用。
+    private func refreshFootprint() {
+        ui.footprintBytes =
+            library.recycleFootprint().bytes
+    }
+
+    /// 管理卡（P-11）：容量行 + 自动清理开关 +
+    /// 说明行，恒设于列表上方（集空亦在——开关
+    /// 须在有到期篇出现前可关）。形态沿诊断页
+    /// 设置卡：开关行（标题 + 系统 Toggle）、说
+    /// 明行独立成行（次级色）。
+    private var summaryCard: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(Lang.tf("recycle.capacity", [
+                    "n": "\(entries.count)",
+                    "size": ExportFormat.bytes(
+                        Int(ui.footprintBytes)),
+                ]))
+                    .font(FontFactory.font(
+                        size: f14, weight: .regular))
+                    .foregroundStyle(T.textMain)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            Rectangle()
+                .fill(T.borderSoft)
+                .frame(height: 0.5)
+                .padding(.horizontal, 16)
+            HStack {
+                Text(Lang.t("recycle.autopurge"))
+                    .font(FontFactory.font(
+                        size: f16, weight: .bold))
+                    .foregroundStyle(T.textMain)
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { autopurge },
+                    set: { autopurge = $0
+                           DiagLog.shared.log(.info,
+                               "RECYCLE autopurge_toggle"
+                               + " -> "
+                               + "\($0 ? "on" : "off")")
+                    }))
+                    .labelsHidden()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            Text(Lang.t("recycle.autopurge_note"))
+                .font(FontFactory.font(
+                    size: f13, weight: .regular))
+                .lineSpacing(f13 * 0.45)
+                .foregroundStyle(T.textSecondary)
+                .frame(maxWidth: .infinity,
+                       alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+        }
+        .glassCard(radius: Radius.panel)
     }
 
     /// 单行：标题（空回退无标题）+ 删除时间/块数
