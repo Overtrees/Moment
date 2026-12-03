@@ -53,7 +53,8 @@ const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // ops 层 + 两段提交] + 救援两件 [rescue_clear_
 // caches / rescue_open_readonly，ops 层 + 两
 // 段提交；open_readonly 仅安全模式可调、入
-// App 安全模式受限集]，合计 43 件）。
+// App 安全模式受限集]；导出保真批入册：
+// export_probe [read 级]，合计 44 件）。
 // 场景门归属：scenarios_list / scenarios_get_
 // result / metrics_create_settle /
 // metrics_drag_trace 为 read 级；
@@ -116,6 +117,11 @@ const TOOLS = [
       properties: {},
       additionalProperties: false,
     },
+  },
+  {
+    name: "export_probe",
+    description: "导出保真探针（read）：App 内以合成全块型夹具经真实导出链生成 MD/HTML/PDF 并逐项断言，只回检查名/判定/计数，不回正文、不写库。",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "notes_list",

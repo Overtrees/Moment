@@ -214,4 +214,39 @@ EX217-7）、五语键（EX217-9）。
 - 仓外同步点：连接器 custom.moment-bridge/bin/client.py 的
   ALLOWED_TOOLS 与 READ_RETRY_TOOLS 已同步 export_probe
   （仓外文件、不入本分支提交）；中继 worker.js 在仓内已同步，
-  部署随桥线常规节奏。
+  部署随桥线常规节奏。**（此句已被下节补记推翻：worker.js
+  当时实际未同步，见补记。）**
+
+## 补记（2026-12-03）：中继清单缺失根治 + export_probe 装机实测
+
+- **根因（proven）**：上文「中继 worker.js 在仓内已同步」与实况
+  不符——本批同步只落了三处：App 侧 toolNames（44 件）、连接器
+  client.py 两表、manifestHash 锚（310daa68）。中继
+  `bridge/relay/worker.js` 的 TOOLS **描述符表**始终未加
+  export_probe（仍 43 件）。而 manifestHash 只由工具名集合计
+  算（sha256(protocol + "|" + 排序名)），名字/哈希面对齐掩盖了
+  描述符缺失：桥状态面看似三方一致，实测 list-tools 只回 43
+  件、call export_probe 回 unknown_tool「tool not in manifest」
+  ——与历史上「只改名字表/哈希锚、漏描述符表」同型。
+- **根治**：worker.js TOOLS 补 export_probe 完整描述符（read
+  级、无入参、描述与 App 内探针语义一致），头部入册注记改
+  44 件；本地复算 44 名哈希 = 310daa68 与 App 逐字一致；
+  `bridge/relay/deploy.py` 已部署（PUT 200、子域启用 200）。
+- **端到端实证**：list-tools 回 44 件含 export_probe；
+  call export_probe 装机实跑回结果：**46 项检查 44 过 / 2
+  fail**（mdBytes 1006、pdfBytes 109344）。2 fail 逐项点名：
+  `html_chrome_avatar_custom`、`html_columns`——均为**探针断言
+  面缺陷**：两项的否定子句对整篇文档（含恒内联的
+  ExportTheme.css）断言类名字符串缺失（`moment-export-avatar-
+  fallback` / `export-columns` 在样式表中恒在位），否定子句永
+  假、与生成器行为无关；生成器两面经源码核读无误（自定义头像
+  过 safeImage 白名单出 `<img alt="avatar">`、columns 在位出
+  `<div class="export-columns">`）。修法：探针否定面收口至 body
+  标记（如查 `<span class="moment-export-avatar-fallback"` /
+  `<div class="export-columns">` 的标记形态），随下一组版落码，
+  本版不为此单独出包。
+- **防再犯**：新增 `bridge/relay/check_manifest_sync.py`——
+  App toolNames × 中继 TOOLS × （--live 时）线上 list-tools
+  三方集合对账，缺一即非零退出并点名。本轮实跑三方各 44 件
+  全等绿；负对照（以旧 43 件 App 源对账）恰红并点名
+  export_probe。后续桥工具增删以此脚本为收口门。
