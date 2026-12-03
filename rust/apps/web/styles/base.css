@@ -710,6 +710,12 @@
    场与之同令牌同曲线（左滑入 + 淡入）。旧右上
    盘形圈（top/right 10、22px 描边盘）已退役。 */
 .swipe-wrapper.multi-active { padding-left: 32px; }
+/* 宽屏方卡：图片卡宽随让位收窄后 aspect-ratio
+   会连带高收窄、卡心上移与勾选框（按 wrapper
+   居中）错位 16；多选态改 height:100% 填满单元
+   高（与 .list-item 宽屏 height:100% 同口径），
+   封面 flex 段吸收宽度差、卡心与框心复归同位。 */
+.container .swipe-wrapper.multi-active .img-card { height: 100%; }
 .multi-check { position: absolute; left: 0; top: 50%; z-index: 5; pointer-events: none; animation: multiCheckIn var(--motion-pop) var(--motion-spring) both; }
 @keyframes multiCheckIn { from { opacity: 0; transform: translate(-8px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
 /* 操作栏：与 .backup-toast 同定位/同玻璃/同动效
