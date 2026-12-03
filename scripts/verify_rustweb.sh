@@ -4566,10 +4566,10 @@ if ".mn-pressing" not in editor_css or "var(--mn-press-dur, 480ms)" not in edito
 for anchor in ("function armPressVisual(unit, ms)",
                "armPressVisual(u, 480)",
                "armPressVisual(u, 280)",
-               "note: 'press arm touch'",
-               "note: 'press arm mouse'",
-               "note: 'press cancel move'",
-               "note: 'press cancel sys'",
+               "pressNote('press arm touch'",
+               "pressNote('press arm mouse'",
+               "pressNote('press cancel move'",
+               "pressNote('press cancel sys'",
                "classList.remove('mn-pressing')"):
     if anchor not in editor_js:
         bad("editor.js 按压机锚缺失: %s" % anchor)
