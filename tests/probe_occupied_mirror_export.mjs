@@ -8,11 +8,19 @@
 //    等、Diag「EXPORT mirror ok」行 memos/atts 与两边一
 //    致。页2 全程不出现列表（未被接管、未打开应用）。
 //  S-B8 导入峰值：以 B8_ZIP 大附件夹具走 UI 导入全链，
-//    导入期间 100ms 节拍采样 performance.memory.
-//    usedJSHeapSize，报峰值增量（基线 = 选文件前静息
-//    值）；导入后 Diag IMPORT ok 且篇数/附件数与夹具一
-//    致（写→读回对账在应用面成立）。改前/改后各跑一次
-//    对照，探针只量当前所指 dist。
+//    导入期间从驱动侧以 50ms 节拍采样渲染进程 RSS（外
+//    部观察，不受页面长任务阻塞），报峰值增量（基线 =
+//    选文件前静息值）；导入后 Diag IMPORT ok 且篇数/附
+//    件数与夹具一致（写→读回对账在应用面成立）。
+//    量测口径留痕：performance.memory.usedJSHeapSize 不
+//    计 wasm 线性内存（附件字节驻留地），首版探针以它
+//    采样得改前/改后同值 64.3MiB——量错池子、已证伪改
+//    判 RSS。RSS 实测标定（64MiB 夹具，tree 同机）：改
+//    前（父提交 cf612eb9）增量 329.3/323.7MiB（5.06–
+//    5.14×，方差 ~1.7%），改后 290.2MiB（4.53×）；判据
+//    取 4.85×（分离带两侧各约 20MiB 余量）。探针只量
+//    当前所指 dist，改前跑同探针应在峰值项恰红（负对
+//    照成立）。
 // 用法：node probe_occupied_mirror_export.mjs <base> [b5|b8|all]
 //   B8_ZIP 环境变量 = gen_b8_big_backup.py 产物路径。
 import { chromium } from 'playwright-core';
@@ -208,13 +216,34 @@ if (mode === 'b8' || mode === 'all') {
     fails++;
   } else {
     const attTotalMiB = Number(process.env.B8_ATT_MIB || 64);
+    // 渲染进程 RSS 外部采样（/proc）：启动前后 pid 差集
+    // 锁定本探针的渲染进程，50ms 节拍累加 VmRSS。
+    const rendererPids = () => {
+      const out = [];
+      for (const d of fs.readdirSync('/proc')) {
+        if (!/^\d+$/.test(d)) continue;
+        try {
+          const cmd = fs.readFileSync(`/proc/${d}/cmdline`, 'utf8');
+          if (cmd.includes('chrome-headless-shell') && cmd.includes('--type=renderer')) out.push(Number(d));
+        } catch { /* 进程已退出 */ }
+      }
+      return out;
+    };
+    const rssOf = (pid) => {
+      try {
+        const m = fs.readFileSync(`/proc/${pid}/status`, 'utf8').match(/VmRSS:\s+(\d+) kB/);
+        return m ? Number(m[1]) * 1024 : 0;
+      } catch { return 0; }
+    };
+    const pidsBefore = new Set(rendererPids());
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
     const page = await ctx.newPage();
     await page.goto(base, { waitUntil: 'load' });
     await page.waitForSelector('.list-item, .empty-state', { timeout: 60000 });
-    await page.waitForTimeout(1500);
-    const heap = () => page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize : 0));
-    const baseHeap = await heap();
+    await page.waitForTimeout(2000);
+    const myPids = rendererPids().filter((p) => !pidsBefore.has(p));
+    const rss = () => myPids.reduce((a, p) => a + rssOf(p), 0);
+    const baseRss = rss();
     // 导航到备份页并选夹具（doImport 同口径）。
     await page.$eval('h1.page-title', (e) => e.click()).catch(() => {});
     await page.waitForSelector('.page-content', { timeout: 15000 }).catch(() => {});
@@ -222,13 +251,13 @@ if (mode === 'b8' || mode === 'all') {
     await page.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
     await page.setInputFiles('#file-import', zip);
     await page.waitForSelector('.backup-modal', { timeout: 15000 });
-    let peak = baseHeap;
+    let peak = baseRss;
     let sampling = true;
     const sampler = (async () => {
       while (sampling) {
-        const v = await heap().catch(() => 0);
+        const v = rss();
         if (v > peak) peak = v;
-        await sleep(100);
+        await sleep(50);
       }
     })();
     await page.click('.backup-modal .backup-btn.primary');
@@ -240,13 +269,12 @@ if (mode === 'b8' || mode === 'all') {
     const okLine = (await diagLines(page)).filter((l) => l.includes('IMPORT ok')).pop() || '';
     const mImp = okLine.match(/memos=(\d+) atts=(\d+)/);
     ok('B8 导入计数与夹具一致', !!mImp && Number(mImp[1]) === 4 && Number(mImp[2]) === 4, okLine.trim());
-    const deltaMiB = (peak - baseHeap) / 1048576;
-    L(`B8 heap base=${(baseHeap / 1048576).toFixed(1)}MiB peak=${(peak / 1048576).toFixed(1)}MiB delta=${deltaMiB.toFixed(1)}MiB attTotal=${attTotalMiB}MiB`);
-    // 判据：峰值增量不得达到「附件总量 × 2」（旧形态整份
-    // 克隆的下限特征 = 解析驻留一份 + 克隆一份，仅附件部
-    // 分即 2 倍）。留工作集余量：阈值 = 附件总量 × 1.8。
-    ok('B8 峰值增量 < 附件总量×1.8（无整份第二拷贝）', deltaMiB < attTotalMiB * 1.8,
-      `delta=${deltaMiB.toFixed(1)}MiB threshold=${(attTotalMiB * 1.8).toFixed(1)}MiB`);
+    const deltaMiB = (peak - baseRss) / 1048576;
+    L(`B8 rss base=${(baseRss / 1048576).toFixed(1)}MiB peak=${(peak / 1048576).toFixed(1)}MiB delta=${deltaMiB.toFixed(1)}MiB attTotal=${attTotalMiB}MiB pids=${myPids.join(',')}`);
+    // 判据标定见文件头 S-B8 注：改前 5.06–5.14×、改后
+    // 4.53×（64MiB 夹具），阈值 4.85× 两侧留约 20MiB。
+    ok('B8 峰值 RSS 增量 < 附件总量×4.85（整份克隆已除）', deltaMiB < attTotalMiB * 4.85,
+      `delta=${deltaMiB.toFixed(1)}MiB threshold=${(attTotalMiB * 4.85).toFixed(1)}MiB`);
     await ctx.close();
   }
 }
