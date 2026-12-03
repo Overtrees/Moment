@@ -796,13 +796,15 @@ pub(super) fn doc_to_html(
     };
     let mode = if assets.dark { "dark" } else { "light" };
     let mut html_style = format!("color-scheme:{mode}");
-    // 根字号钉当前档位：应用字号是根字号 rem 缩放，导出
-    // 文档不钉则在查看端恒按默认 16px 渲染（缺口一）。
-    if !assets.root_font_size.is_empty() {
-        html_style.push_str(&format!(";font-size:{}", assets.root_font_size));
-    }
     for (k, v) in &assets.vars {
         html_style.push_str(&format!(";{k}:{v}"));
+    }
+    // 根字号钉当前档位：应用字号是根字号 rem 缩放，导出
+    // 文档不钉则在查看端恒按默认 16px 渲染（缺口一）。
+    // 置于变量段之后：保持 color-scheme + 变量段的既有
+    // 序列化前缀形态（导出冒烟的主题钉死口径按此锚）。
+    if !assets.root_font_size.is_empty() {
+        html_style.push_str(&format!(";font-size:{}", assets.root_font_size));
     }
     let body_style = format!(
         " style=\"background-color:{};color:var(--text-main,CanvasText)\"",
