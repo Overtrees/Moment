@@ -16389,7 +16389,11 @@ echo "[97] 种子 demo 5 条补齐（feat_seed_demo_backfill，2026-11-29 用户
 #   AllSeeds）退役零残留；demoSeedMemos 调用恰
 #   1（仅空库播种）；demoBackfillKey 标记落点
 #   恰 1（空库播种成功）；播种 Diag 行在位、旧
-#   补入 Diag 零残留。沿革（audit_full_20261129
+#   补入 Diag 零残留。2026-12-03 再改判（P-01
+#   播种门解耦）：标记落点改判恰 2——播种成功
+#   写点 + 存量盖戳支写点（标记语义=本库已完
+#   成初始化，盖戳支形态锁见 [214]-4），判据
+#   随语义等强迁移。沿革（audit_full_20261129
 #   E-6）：首灌逐篇容错 + incomplete 旗记账保
 #   留（旗不再触发修复，见 [127] 改判）。
 SD97OUT=$(python3 - "$SRC" "$LIBALL" <<'PYEOF'
@@ -16468,14 +16472,16 @@ import re
 # 空库播种成功）；demoSeedMemos 调用由 3 改判
 # 恰 1（仅空库播种）；旧补入 Diag 零残留、播
 # 种 Diag 在位。判据随触发改判等强迁移。
+# 2026-12-03 再改判（P-01）：标记落点恰 1 改判
+# 恰 2（播种成功 + 存量盖戳，见组头注）。
 if "static func backfillDemoSeeds" in src \
         or "static func backfillAllSeeds" in src:
     problems.append("backfill fn residue")
 if src.count("Self.backfillDemoSeeds(") != 0 \
         or src.count("Self.backfillAllSeeds(") != 0:
     problems.append("backfill call residue")
-if len(re.findall(r"setSeedMarker\(\s*Self\.demoBackfillKey", src)) != 1:
-    problems.append("seed marker writes != 1")
+if len(re.findall(r"setSeedMarker\(\s*Self\.demoBackfillKey", src)) != 2:
+    problems.append("seed marker writes != 2")
 if src.count("Self.demoSeedMemos(now:") != 1:
     problems.append("demoSeedMemos calls != 1")
 if "SEED demo backfill inserted=" in src:
@@ -16489,7 +16495,7 @@ print("SD97 OK")
 PYEOF
 )
 if [ "$SD97OUT" = "SD97 OK" ]; then
-  ok "SD97-1..4 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 播种单落点/补入退役零残留/Diag 接线"
+  ok "SD97-1..4 种子集 guide 恰一/welcome 零残留 + demo 5 条 id/标题/url 集锁（meta null/status loading 各 4、恒不置顶）+ 相对偏移 0/1/3/7/14 + 标记双落点（播种+盖戳）/补入退役零残留/Diag 接线"
 else
   bad "SD97 种子 demo 补齐漂移：$SD97OUT"
 fi
@@ -26875,7 +26881,7 @@ echo
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207])"; else echo "FAIL"; exit 1; fi
-echo "[208] 导入后演示篇回填根治锁（fix_demo_backfill_after_import：种子生命周期标记与库同生共死——判定证据收敛到库内三居所（core BackupFile.seedDemoBackfilled 字段 / SQLite meta 三键 / IDB 信封同名字段），导入 swap 同事务收口（盖 demo 戳 + 清旧库欠账/指南两旗），sync/replace 单调盖戳、导出与 worker load_all 双向桥接；设备级旧标记（Web localStorage / 原生 UserDefaults）退役为收编来源、禁止再写。行为面由 storage/ffi cargo 测 + Web 探针 probe_demo_backfill_import 实跑守（2026-12-02 改判后四例：导入非空零回填/旧存量非空零补入/标记脱钩零回填/空库整集播种），本组锁机制形态（触发改判锁见 [214]）。组号 [208]）"
+echo "[208] 导入后演示篇回填根治锁（fix_demo_backfill_after_import：种子生命周期标记与库同生共死——判定证据收敛到库内三居所（core BackupFile.seedDemoBackfilled 字段 / SQLite meta 三键 / IDB 信封同名字段），导入 swap 同事务收口（盖 demo 戳 + 清旧库欠账/指南两旗），sync/replace 单调盖戳、导出与 worker load_all 双向桥接；设备级旧标记（Web localStorage / 原生 UserDefaults）退役为收编来源、禁止再写。行为面由 storage/ffi cargo 测 + Web 探针 probe_demo_backfill_import 实跑守（2026-12-03 改判后六例：导入非空零回填/旧存量非空零补入/标记脱钩零回填/空库整集播种/已收口空库零播种/导入空备份零重播），本组锁机制形态（触发改判锁见 [214]）。组号 [208]）"
 COREBK=../../../crates/core/src/backup.rs
 STORRS=../../../crates/storage/src/lib.rs
 WORKERRS=../../storage-worker/src/lib.rs
@@ -27534,18 +27540,20 @@ echo
 
 
 echo
-echo "[214] 种子集改判与空库播种锁（fix_seed_set_first_memo_removed，用户 2026-12-02 裁定：种子集去掉《第一篇备忘》、余 6 篇保留；播种触发 = 首次启动或空库自动播种——supersede [208] 的 settled 空库门控与存量一次性补入：触发只认库内记录数，记录为零整集播种（删光定删后重启重播、导入空备份播种均为本裁明示后果），非空库绝不播种（导入非空库零回填由触发面本身保证）。双端同集同触发；行为面由 Web cargo seed_plant_tests 四测 + 探针 probe_demo_backfill_import 四例（A 导入非空零回填/B 非空零播种/C 标记脱钩/D 空库播种）实跑守，本组锁机制形态。组号 [214]）"
+echo "[214] 种子集改判与播种门锁（fix_seed_set_first_memo_removed + fix_seed_replant_gate，用户 2026-12-02 裁定种子集去《第一篇备忘》余 6 篇；2026-12-03 改判播种门，supersede 2026-12-02 的「空库即播」：播种门 = 库内记录为零 且 收口标记缺失（标记 = 本库已完成初始化，居所 [208] 不变）——真首启/全新数据才整集播种，删光定删后重启、导入空备份均为「空库 + 标记在位」零重播，非空绝不播种且非空标记缺失由加载盖戳堵残孔。双端同集同门；行为面由 Web cargo seed_plant_tests 六测 + 探针 probe_demo_backfill_import 六例（A 导入非空零回填/B 非空零播种/C 标记脱钩/D 空库播种/E 已收口空库零播种/F 导入空备份零重播）实跑守，本组锁机制形态。组号 [214]）"
 # SEED214-1 原生种子集恰 6：seedMemos 基础集
 #   恰 1（guide）+ demoSeedIds 恰 5；welcome 与
 #   《第一篇备忘》在 seedMemos 段零残留。
 # SEED214-2 原生触发形态：load 首灌支条件 =
-#   memoCount == 0 单条（无 seedMarker 门控复合
-#   形态）、SEED gate 决策行与播种记行在位。
+#   memoCount == 0 && !seedGateMarker 复合门
+#   （缺任一输入即红）、存量盖戳支与 SEED gate
+#   决策行、播种记行在位。
 # SEED214-3 Web 同口径：sample_data_at 恰 6 篇
-#   memo 构造、plant_seed_if_empty 在位且 load
-#   面调用、旧 seed_demo_backfill 零残留、gate/
-#   planted 两记行在位。
-# SEED214-4 探针四例在册（文件含 B/D 两例锚）。
+#   memo 构造、plant_seed_if_empty 在位且门内读
+#   seed_demo_backfilled、load 面调用、存量盖戳
+#   记行在位、旧 seed_demo_backfill 零残留、
+#   gate/planted 两记行在位。
+# SEED214-4 探针六例在册（文件含 B/D/E/F 例锚）。
 SEED214OUT=$(python3 - "$LIBALL" ../../web/src/main.rs ../../../../tests/probe_demo_backfill_import.mjs <<'PYEOF'
 import sys
 lib = open(sys.argv[1], encoding="utf-8").read()
@@ -27586,10 +27594,14 @@ if n_demo != 5:
 
 i = lib.find("if memoCount == 0")
 cond = lib[i:i + 160] if i >= 0 else ""
-if i < 0 or "seedMarker" in cond.split("{")[0]:
-    problems.append("native empty trigger gated or missing")
+if i < 0 or "!seedGateMarker" not in cond.split("{")[0]:
+    problems.append("native empty trigger not marker-gated")
+if "if memoCount > 0 && !seedGateMarker" not in lib:
+    problems.append("native stock stamp branch missing")
 if "SEED gate count=" not in lib:
     problems.append("native seed gate diag missing")
+if "SEED gate stamp stock library" not in lib:
+    problems.append("native stock stamp diag missing")
 if "SEED plant empty library" not in lib:
     problems.append("native plant diag missing")
 
@@ -27599,6 +27611,10 @@ if seg6.count('memo("demo_') != 6:
     problems.append("web seed set != 6")
 if "fn plant_seed_if_empty" not in web:
     problems.append("web plant fn missing")
+k = web.find("fn plant_seed_if_empty")
+fnseg = web[k:k + 300] if k >= 0 else ""
+if "|| data.seed_demo_backfilled" not in fnseg:
+    problems.append("web plant gate does not read marker")
 if "plant_seed_if_empty(&mut parsed" not in web:
     problems.append("web plant call missing")
 if "seed_demo_backfill(" in web:
@@ -27606,9 +27622,14 @@ if "seed_demo_backfill(" in web:
 if "seed gate memos=" not in web \
         or "seed planted (empty library, 6 memos)" not in web:
     problems.append("web seed diag missing")
+if "seed gate stamped stock library" not in web:
+    problems.append("web stock stamp diag missing")
 
 if "非空零播种" not in probe or "空库播种" not in probe:
     problems.append("probe B/D anchors missing")
+if "已收口空库零播种" not in probe \
+        or "导入空备份零重播" not in probe:
+    problems.append("probe E/F anchors missing")
 if problems:
     print("SEED214 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -27616,7 +27637,7 @@ print("SEED214 OK")
 PYEOF
 )
 if [ "$SEED214OUT" = "SEED214 OK" ]; then
-  ok "SEED214-1..4 双端种子集恰 6（去《第一篇备忘》）+ 空库播种触发形态（记录数单判据、无标记门控）+ Web plant 单点/旧补入零残留 + 探针四例锚"
+  ok "SEED214-1..4 双端种子集恰 6（去《第一篇备忘》）+ 播种门形态（记录为零且标记缺失、双端同门 + 存量盖戳）+ Web plant 单点/旧补入零残留 + 探针六例锚"
 else
   bad "SEED214 种子改判漂移：$SEED214OUT"
 fi

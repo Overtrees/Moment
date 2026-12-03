@@ -23,12 +23,15 @@ extension Library {
     /// swap_library）；UserDefaults 同名键仅作收编
     /// 来源（adoptSeedMarkers 过户后退役）。判定单
     /// 点 = seedMarker(_:lib:)（fix_demo_backfill_
-    /// after_import）。触发改判注（2026-12-02）：
-    /// 播种触发已改判为「记录数为零即播」（见 load
-    /// 首灌支），本标记不再作播种门控——只余收口
-    /// 记账与 swap 同事务收口面（[208] 机制不变）；
-    /// 当年「导入空库冷启被首灌」自本裁起为预期行
-    /// 为（空库即播种），非缺陷。
+    /// after_import）。触发改判注（2026-12-03，
+    /// supersede 2026-12-02 的「记录数为零即
+    /// 播」）：本标记 = 「本库已完成初始化」，与
+    /// 记录数同为播种门两输入——记录为零且标记
+    /// 缺失（真首启/全新数据）才播种（见 load 首
+    /// 灌支）；标记在位而库空（删光定删、导入空
+    /// 备份）零重播。标记落点三路：播种收口、存
+    /// 量非空加载盖戳、导入 swap 同事务收口
+    /// （[208] 居所机制不变）。
     static let demoBackfillKey = "moment_seed_demo_backfill_v1"
 
     /// 首灌未竟旗（audit_full_20261129 E-6）：空库
