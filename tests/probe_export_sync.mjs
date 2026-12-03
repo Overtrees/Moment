@@ -120,6 +120,19 @@ async function runCase(colorScheme, label) {
     return b ? await b.text() : null;
   });
   ok(`${label} HTML 导出物已捕获`, !!html, html ? html.length : 0);
+  if (html && process.env.DEBUG) {
+    const tagEnd = html.indexOf('>', html.indexOf('<html'));
+    console.log('HTMLTAG', html.slice(html.indexOf('<html'), tagEnd).slice(0, 500));
+    console.log('chrome-snapshot:', html.includes('editor-title-dock'), 'fallback-header:', html.includes('moment-export-dock'), 'data-bid:', html.includes('data-bid='));
+    const bi = html.indexOf('blob:');
+    console.log('blob ctx:', bi >= 0 ? html.slice(Math.max(0, bi - 120), bi + 60) : 'none');
+    const bo = html.indexOf('<div class="editor-body');
+    console.log('BODY OPEN:', html.slice(bo, bo + 220));
+    const vi = html.indexOf('<video');
+    console.log('VIDEO TAG:', vi >= 0 ? html.slice(vi, vi + 160) : 'none');
+    const ls = await page.evaluate(() => ({ lang: localStorage.getItem('moment_lang'), pack: !!localStorage.getItem('moment_pack_en-US') }));
+    console.log('LS:', JSON.stringify(ls));
+  }
   if (html) {
     const htmlTag = html.slice(html.indexOf('<html'), html.indexOf('>', html.indexOf('<html')));
     ok(`${label} lang 跟随 en-US`, htmlTag.includes('lang="en-US"'), htmlTag.slice(0, 60));
