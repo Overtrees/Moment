@@ -233,8 +233,7 @@ extension Library {
         if writeBlocked("delete") { return }
         DiagLog.shared.log(.info,
             "APP multi delete tap n=\(items.count) "
-            + "ids=\(items.map(\.id)"
-                .joined(separator: ","))")
+            + "ids=\(items.map(\.id).joined(separator: ","))")
         var stagedIds: [String] = []
         for item in items {
             if stagePendingDeletion(item) != nil {
