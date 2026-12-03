@@ -115,7 +115,7 @@
         overflow: hidden;
         margin-bottom: 24px;
     }
-    .swipe-wrapper { position: relative; overflow: hidden; border-radius: var(--radius-32); corner-shape: round; background: transparent; margin-bottom: 6px; }
+    .swipe-wrapper { position: relative; overflow: hidden; border-radius: var(--radius-32); corner-shape: round; background: transparent; margin-bottom: 6px; box-sizing: border-box; transition: padding-left var(--motion-pop) var(--motion-spring); }
     .swipe-actions {
         position: absolute; right: 0; top: 0; bottom: 0;
         border-radius: var(--radius-32); overflow: hidden;
@@ -696,12 +696,22 @@
 .img-card.pressing, .list-item.pressing { filter: brightness(0.93); }
 .swipe-wrapper.multi-selected .img-card,
 .swipe-wrapper.multi-selected .list-item { box-shadow: inset 0 0 0 2px var(--color-accent); }
-/* 勾选圈：出现走浮层弹簧（scale+淡入，与原生
-   MultiCheckCircle 同语义）；勾选 = accent 实心
-   白勾，未勾选 = 次级描边圈。 */
-.multi-check { position: absolute; top: 10px; right: 10px; z-index: 5; width: 22px; height: 22px; border-radius: var(--radius-circle); border: 1.5px solid var(--text-secondary); background: var(--glass-content-bg); display: flex; align-items: center; justify-content: center; pointer-events: none; animation: multiCheckIn var(--motion-pop) var(--motion-spring) both; }
-.multi-check.on { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-white); }
-@keyframes multiCheckIn { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+/* 勾选框（impl_multiselect_check_left_20261203
+   改位，用户 2026-12-03 16:09 裁定）：形态复用
+   回收页 .recycle-check（20px 图标、无底盘、未
+   选次级色/已选 accent——类名与图标字面同源，
+   本规则只管定位与进场）；位置 = 卡片本体左侧
+   外（wrapper 左内边、垂直居中），卡片经
+   wrapper padding-left 内缩让位：内缩量 32 =
+   框宽 20 + 间隙 12（回收页行内 gap 同值），右
+   缘不动（wrapper border-box、卡宽随内容盒收
+   窄）；让位过渡走 .swipe-wrapper 的 padding-
+   left transition（浮层弹簧同令牌），勾选框进
+   场与之同令牌同曲线（左滑入 + 淡入）。旧右上
+   盘形圈（top/right 10、22px 描边盘）已退役。 */
+.swipe-wrapper.multi-active { padding-left: 32px; }
+.multi-check { position: absolute; left: 0; top: 50%; z-index: 5; pointer-events: none; animation: multiCheckIn var(--motion-pop) var(--motion-spring) both; }
+@keyframes multiCheckIn { from { opacity: 0; transform: translate(-8px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
 /* 操作栏：与 .backup-toast 同定位/同玻璃/同动效
    族（上滑进场 toastSlideUpBar），z 高于 toast
    一层（多选删除后栏先退场、toast 随后入场）。 */
