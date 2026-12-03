@@ -2188,11 +2188,16 @@ fi
 # 合计沿革：拆分 B12 后导出/导入挂点（start 2 /
 # end 2）随 Library 迁 MomentLibrary.swift，
 # 两计数改判四文件合计（同式求和、基数不变）。
-if [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 4 ] \
-   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
+# 改判（0.9.107 合流，P-05 合并导入）：合并导入
+# 新增实况挂点一处（commitStagedMerge 的 start +
+# defer end，与替换导入同式），start 4→5、end
+# 5→6；§5.3 表的「导出/导入」行扩为导出/替换
+# 导入/合并导入三行，判据形态不变。
+if [ "$(grep -c 'MomentLiveOps.shared.start' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 5 ] \
+   && [ "$(grep -c 'MomentLiveOps.shared.end' "$BTOOLSALL" "$UITESTALL" "$SRC" "$LIBALL" | awk -F: '{s+=$2} END {print s}')" = 6 ] \
    && [ "$(grep -c 'MomentLiveOps.shared.update' "$UITESTALL")" = 1 ] \
    && has 'liveLongOpTools' "$BTOOLSALL"; then
-  ok "B34-6 实况挂点计数与 §5.3 表一致（start 4 / end 5 / update 1）"
+  ok "B34-6 实况挂点计数与 §5.3 表一致（start 5 / end 6 / update 1）"
 else
   bad "B34-6 实况挂点漂移"
 fi
@@ -2356,6 +2361,10 @@ fi
 # 已全改最小高/胶囊生长——备份确认双钮（BackupView
 # 段 minHeight 44 ×2、全文件 frame(height: 44)
 # 零）、诊断日志页（DiagLogPage 段 minHeight 46
+# 改判（0.9.107 合流，P-05 合并导入）：合并导入
+# 预览底表新增取消钮同式 minHeight 44，BackupView
+# 段计数 2→3（仍为生长式 minHeight、非定高残留，
+# 判据形态不变）。
 # 归零：原导出文字胶囊的生长式 minHeight 随胶囊
 # 改图标钮退役——用户 2026-11-28 改判，图标钮定
 # 尺寸 46 不装文字、形态由 [59] DL59 锁）、错误
@@ -2368,7 +2377,7 @@ BV36=$(awk '/^struct BackupView/,/^struct GesturesView/' "$SETALL")
 DL36=$(sed -n '/^struct DiagLogPage/,$p' "$DIAGVIEW")
 EB36=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
 if [ "$(( $(grep -cF 'frame(height: 44)' "$SRC") + $(grep -cF 'frame(height: 44)' "$SETALL") ))" = 0 ] \
-   && [ "$(echo "$BV36" | grep -cF 'frame(minHeight: 44)')" = 2 ] \
+   && [ "$(echo "$BV36" | grep -cF 'frame(minHeight: 44)')" = 3 ] \
    && [ "$(echo "$DL36" | grep -cF 'frame(minHeight: 46)')" = 0 ] \
    && [ "$(echo "$DL36" | grep -cF 'frame(height: 46)')" = 0 ] \
    && echo "$EB36" | grep -qF 'minWidth: 36, minHeight: 36' \

@@ -1840,9 +1840,12 @@ fi
 # Library 迁 MomentLibrary.swift，三计数腿
 # 改指 $LIBRARY（基数不变）；机器词直传零
 # 残留两腿扩至两文件同查（段内现恒零）。
-if [ "$(grep -c 'liveops.done' "$LIBALL")" = 2 ] \
-   && [ "$(grep -c 'liveops.failed' "$LIBALL")" = 2 ] \
-   && [ "$(grep -c 'liveops.running' "$LIBALL")" = 2 ] \
+# 改判（0.9.107 合流，P-05 合并导入）：合并导入
+# 新增终态步名一组（running/done/failed 各一，
+# 与替换导入同式本地化），三计数腿 2→3。
+if [ "$(grep -c 'liveops.done' "$LIBALL")" = 3 ] \
+   && [ "$(grep -c 'liveops.failed' "$LIBALL")" = 3 ] \
+   && [ "$(grep -c 'liveops.running' "$LIBALL")" = 3 ] \
    && [ "$(grep -c 'liveops.done' "$UITESTALL")" = 1 ] \
    && [ "$(grep -c 'liveops.failed' "$UITESTALL")" = 2 ] \
    && [ "$(( $(grep -c 'step: "export"' "$SRC") + $(grep -c 'step: "export"' "$LIBALL") ))" = 0 ] \

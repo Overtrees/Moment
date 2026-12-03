@@ -283,4 +283,51 @@ extension EditorModel {
             completion(url)
         }
     }
+
+    // ── 双栏派生单点（SZ216 体量续拆自
+    // MomentEditorModel.swift 迁入：核心文件合流
+    // 后 1022 行超限，本段为编辑器与导出共用的
+    // 纯派生面、与本文件导出作用域同族）──
+
+    /// 双栏模式决议单点（init 与首页多选导出共用：
+    /// mode 在位优先；有 layout 无 mode 默认
+    /// independent（G-2）；无 layout 读用户级默认）。
+    /// 自 init 逐字抽出——首页导出不构造 EditorModel
+    /// （其 init 对空/原子尾文档有补块落盘副作用，
+    /// 导出是只读路径不得触发），派生口径恒经此点，
+    /// 不许出现第二份决议（impl_list_multiselect）。
+    static func twoPaneIndependent(
+        for item: MemoItem) -> Bool {
+        let rawLayout = item.raw["layout"]
+            as? [String: Any]
+        if let mode = rawLayout?["mode"] as? String {
+            return mode == "independent"
+        }
+        if rawLayout != nil { return true }
+        return UserDefaults.standard.bool(
+            forKey: "editorIndependentScroll")
+    }
+
+    /// 当前有效分界：independent 走锚优先、flow 恒走
+    /// 规范估高（Web 口径：flow 不读不写 layout 分界）。
+    var columnBoundaryIndex: Int {
+        Self.columnBoundary(blocks: blocks,
+                            layout: layout,
+                            independent: twoPaneIndependent)
+    }
+
+    /// 有效分界派生单点（实例面与首页多选导出共用：
+    /// 导出不构造 EditorModel，分界口径恒经此点，
+    /// impl_list_multiselect）。
+    static func columnBoundary(
+        blocks: [BlockState],
+        layout: [String: Any]?,
+        independent: Bool) -> Int {
+        if independent, let l = layout,
+           let b = normalizeBoundary(
+               blocks: blocks, layout: l) {
+            return b
+        }
+        return canonicalBoundary(blocks: blocks)
+    }
 }

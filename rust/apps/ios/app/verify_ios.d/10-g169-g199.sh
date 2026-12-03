@@ -1773,6 +1773,10 @@ echo "[186] 显式粗体形态单源收口锁（refactor_bold_single_source，�
 # 出口（FontFactory.font 跨度含 .bold、app
 # 面）基线钉 108（收口后实测：原在册 14 +
 # A 类收口 93 + B 类 1）。
+# 改判（0.9.107 合流）：新功能面经工厂正口新增
+# 粗体出口 8（多选 +5、回收自动清理 +1、备份
+# 合并导入 +2），基线 108→116，旁路零残留判据
+# 不变。
 BS186OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 problems = []
@@ -1847,8 +1851,8 @@ for name, t in texts.items():
     if name in ("MomentFontFactory.swift", WIDGET):
         continue
     outlets += spans_with(t, "FontFactory.font(", ".bold")
-if outlets != 108:
-    problems.append("factory bold outlets != 108 (%d)" % outlets)
+if outlets != 116:
+    problems.append("factory bold outlets != 116 (%d)" % outlets)
 if problems:
     print("BS186 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -1856,7 +1860,7 @@ print("BS186 OK")
 PYEOF
 )
 if [ "$BS186OUT" = "BS186 OK" ]; then
-  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 108 钉）"
+  ok "BS186-1/2 粗体单源普查（旁路三形态单点外零、白名单扩展 1/4 与基准段 2 钉）+ 单点出口（boldVariant 定义/消费恰一、mono 出口、工厂粗体出口 116 钉）"
 else
   bad "BS186 粗体单源漂移：$BS186OUT"
 fi

@@ -180,8 +180,13 @@ fi
 # 确认底表段内 ImportOutcome 分支与无计数成功
 # 文案（复用 backup.hist_restored）在位；commit
 # 体内重载失败 Diag + notice 键在位。
-if [ "$(echo "$SHT40" | grep -cF 'case .success(let stats)')" = 1 ] \
-   && [ "$(echo "$SHT40" | grep -cF 'Lang.t("backup.hist_restored")')" = 1 ] \
+# 取段随迁（0.9.107 合流，P-05）：ImportOutcome
+# 收口随替换导入执行体迁入 runReplaceImport（底表
+# 只剩呈现），前两腿改自 RRI40 独立取段（BK40-3
+# 的底表段 SHT40 保持不动），判据不变。
+RRI40=$(awk '/private func runReplaceImport/,/^    private func runMergeImport/' "$SETALL")
+if [ "$(echo "$RRI40" | grep -cF 'case .success(let stats)')" = 1 ] \
+   && [ "$(echo "$RRI40" | grep -cF 'Lang.t("backup.hist_restored")')" = 1 ] \
    && [ "$(echo "$CSI40" | grep -cF 'notice.import_reload_failed')" = 1 ] \
    && [ "$(echo "$CSI40" | grep -cF '导入后重载失败')" = 1 ]; then
   ok "BK40-4 计数未知走无计数成功文案 + 重载失败 Diag/notice 接线"

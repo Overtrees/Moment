@@ -1086,6 +1086,10 @@ chk("invalidate_buckets",
     and "IMG invalidate fid=" in inv)
 # INV-3 整库失效：本体整层作废全在位 + 两漏斗在
 # importBackup 成功后接线（调用点恰二）。
+# 改判（0.9.107 合流，P-05 合并导入）：合并提交
+# 同为整库内容变更，commitStagedMerge 在
+# applyMergeBackup 成功后同式接线整库失效——
+# 调用点恰三，增合并段顺序腿，判据形态不变。
 inva = seg(md, "static func invalidateAllMedia(",
            end="/// 选图回程预热")
 chk("invalidate_all_body",
@@ -1101,13 +1105,18 @@ chk("invalidate_all_body",
     and "contentChangedNotification" in inva)
 imp = seg(lib, "func commitStagedImport()",
           end="func commitStagedImportAsync")
+mrg = seg(lib, "func commitStagedMerge()",
+          end="func commitStagedImportAsync")
 rst = seg(lib, "func bridgeRestoreFromSnapshot(",
           span=4500)
 chk("invalidate_all_wiring",
-    lib.count("MediaDecode.invalidateAllMedia(") == 2
+    lib.count("MediaDecode.invalidateAllMedia(") == 3
     and "invalidateAllMedia" in imp
     and imp.find("importBackup")
         < imp.find("invalidateAllMedia")
+    and "invalidateAllMedia" in mrg
+    and mrg.find("applyMergeBackup")
+        < mrg.find("invalidateAllMedia")
     and "invalidateAllMedia" in rst
     and rst.find("importBackup")
         < rst.find("invalidateAllMedia"))
@@ -1364,7 +1373,7 @@ echo "[210] 内容变更收敛全类锁（fix_cover_fid_follow，0.9.99 装机�
 # 图观察/摘签名封面分量/任一内部点退回 softRemove/
 # 任一收起判据退回裸形态/静默入口掺 arm → 对应
 # 锁恰红）：
-CV210OUT=$(python3 - "$HOMEALL" "$LIBALL" "$LAUNCH" "$UITESTALL" "$BSCENALL" "$BTOOLSALL" "$HROWSF" <<'PYEOF'
+CV210OUT=$(python3 - "$HOMEALL" "$LIBALL" "$LAUNCH" "$UITESTALL" "$BSCENALL" "$BTOOLSALL" "$HROWSF" "MomentHomeMultiSelect.swift" <<'PYEOF'
 import sys
 homef = open(sys.argv[1]).read()
 lib = open(sys.argv[2]).read()
@@ -1422,8 +1431,13 @@ chk("retract_single_point",
     and lib.count("dismissUndoToast(ifTargeting: id)") == 2
     and lib.count("undoToastId == id") == 2
     and lib.count("self.undoToastId == id") == 1)
+# 取段随迁（0.9.107 合流，P-02 批量软删）：
+# stagePendingDeletion 与 removeSilently 之间新
+# 增 softRemoveBatch（用户通道、合法持 toast），
+# stage 段尾锚改指其文档注记——段恢复为登记核心
+# 本体，纯度判据不变。
 stage = seg(lib, "private func stagePendingDeletion",
-            end="/// 静默内部删除")
+            end="/// 批量软删")
 silent = seg(lib, "func removeSilently",
              end="/// 恢复回收集内任意一篇")
 soft = seg(lib, "func softRemove",
@@ -1444,8 +1458,14 @@ chk("internal_sites_silent",
     and "removeSilently(item)" in scensweep
     and uitest.count("lib.removeSilently(item)") == 2
     and "lib.softRemove(item)" not in uitest)
+# 扩源改判（0.9.107 合流，P-02）：行尾段自
+# ListRows 迁 MomentHomeMultiSelect.swift，其左滑
+# 删除 softRemove 调用面随迁——首页用户调用面
+# 计数改两文件合计（恰 3 不变）。
+homef_ms = open(sys.argv[8]).read()
 chk("user_sites_intact",
-    homef.count(".softRemove(") == 3
+    homef.count(".softRemove(")
+        + homef_ms.count(".softRemove(") == 3
     and "library.softRemove(item)" in tools
     and bscen.count(".softRemove(item)") == 3)
 print("CV210 BAD " + ",".join(bad) if bad
@@ -2494,7 +2514,8 @@ def rd(p):
     except OSError:
         return ""
 ctx = rd("MomentExportContext.swift")
-emodel = rd("MomentEditorModel.swift")
+emodel = rd("MomentEditorModel.swift") \
+    + rd("MomentEditorModelDragExport.swift")
 multi = rd("MomentHomeMultiSelect.swift")
 core = rd("MomentMultiExportCore.swift")
 home = rd("MomentHome.swift")

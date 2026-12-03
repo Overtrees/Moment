@@ -522,6 +522,7 @@ struct MultiCheckCircle: View {
 /// 除同出 softRemove 单点，语义不冲突）。
 struct MultiListRowTail: ViewModifier {
     let memo: MemoItem
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject var store: MultiSelectStore
     let library: Library
     let expandHint: (Int, () -> Void)?
@@ -637,6 +638,7 @@ struct MultiListRowTail: ViewModifier {
 /// 态逐项保留、行为不变。
 struct MultiGridCardTail: ViewModifier {
     let memo: MemoItem
+    @EnvironmentObject private var langStore: LangStore
     @ObservedObject var store: MultiSelectStore
     let expand: (() -> Void)?
     let onOpen: () -> Void

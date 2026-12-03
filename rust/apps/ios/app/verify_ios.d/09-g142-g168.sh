@@ -191,12 +191,18 @@ echo "[146] 性能/数据四性审计 F5（audit_perf_data_20261130 E-4：备份
 # PD146-3：ErrBadge.add 主线程收口（后台投递
 #   跳主线程再落 @Published）。
 # PD146-4：busy 门（状态位 + 入口行 disabled）。
+# 改判（0.9.107 合流，P-05 合并导入）：合并导入
+# 新增两异步入口（previewStagedMergeAsync /
+# commitStagedMergeAsync，同队列同式），入口
+# 3→5、backupQueue.async 计数 3→5。
 if [ "$(grep -cF 'label: "moment.backup"' "$LIBALL")" = 1 ] \
    && [ "$(grep -cF 'func exportZipAsync(' "$LIBALL")" = 1 ] \
    && [ "$(grep -cF 'func stageImportAsync(' "$LIBALL")" = 1 ] \
    && [ "$(grep -cF 'func commitStagedImportAsync(' "$LIBALL")" = 1 ] \
-   && [ "$(grep -cF 'backupQueue.async' "$LIBALL")" = 3 ]; then
-  ok "PD146-1 备份串行队列 + 三异步入口在位"
+   && [ "$(grep -cF 'func previewStagedMergeAsync(' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'func commitStagedMergeAsync(' "$LIBALL")" = 1 ] \
+   && [ "$(grep -cF 'backupQueue.async' "$LIBALL")" = 5 ]; then
+  ok "PD146-1 备份串行队列 + 五异步入口在位"
 else
   bad "PD146-1 备份异步入口漂移"
 fi
