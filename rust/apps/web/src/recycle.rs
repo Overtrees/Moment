@@ -388,7 +388,12 @@ pub(crate) fn commit_pending_deletion(
             return false;
         }
     }
-    data.write().memos.retain(|m| m.id.to_string() != id);
+    // 全局唯一定删删行点（§46 锁）：就地写守卫内摘行，
+    // 不再整库克隆 + set 整表。
+    {
+        let mut backup = data.write();
+        backup.memos.retain(|m| m.id.to_string() != id);
+    }
     // 回收普查仍需删后全库快照（含回收集引用集）：冷
     // 路径的只读快照、非保存链，不走单篇口径。
     let backup = data.read().clone();
