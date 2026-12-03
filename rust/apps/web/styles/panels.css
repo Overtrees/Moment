@@ -55,6 +55,11 @@
     padding: 0 4px;
     margin-top: 10px;
 }
+/* P-04 常驻风险提示变体：与超期横幅同警示色（--color-warning），
+   只换文字色、不另起卡面形态。 */
+.backup-note.warn {
+    color: var(--color-warning);
+}
 .backup-section-title {
     font-size: 0.8125rem;
     font-weight: var(--font-weight-normal);

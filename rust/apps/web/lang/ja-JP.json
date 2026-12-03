@@ -9,6 +9,8 @@
   "app.splash_icon_aria": "Moment 起動アイコン",
   "backup.attachments": "件の添付",
   "backup.confirm_export": "エクスポート",
+  "backup.data_risk_note": "メモはこのブラウザのサイトデータ内にのみ保存されます。サイトデータを消去するとすべて失われ、復元できません。定期的にバックアップをエクスポートし、ファイルはブラウザの外に保管してください。",
+  "backup.data_risk_note_app": "メモはこの端末内にのみ保存されます。Appを削除するとすべて失われ、復元できません。定期的にバックアップをエクスポートし、ファイルは端末の外に保管してください。",
   "backup.export_desc": "zip をファイル App に共有",
   "backup.confirm_import": "復元する",
   "backup.export_msg": "すべてのメモ・添付ファイル・アバターを zip にまとめ、システムの共有パネルから保存または送信します。",

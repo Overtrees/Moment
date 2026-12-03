@@ -186,6 +186,17 @@ struct BackupView: View {
                         // （audit_perf_data F5）。
                         .disabled(ui.backupBusy)
 
+                        // P-04 常驻数据风险提示（原生
+                        // 口径：数据只在本机、删 App 即
+                        // 失）：与 Web .backup-note.warn
+                        // 同位同版式、警示色。
+                        Text(Lang.t("backup.data_risk_note_app"))
+                            .font(FontFactory.font(size: f13, weight: .regular))
+                            .lineSpacing(7)
+                            .foregroundStyle(T.warning)
+                            .padding(.horizontal, 4)
+                            .padding(.top, 10)
+
                         Text(Lang.t("backup.icloud_note"))
                             .font(FontFactory.font(size: f13, weight: .regular))
                             // 行高/顶距（M5）：Web
