@@ -1129,6 +1129,8 @@ async fn build_export_zip(
         }
     }
     Ok(writer.finish()?.into_inner())
+}
+
 /// 确认后执行合并导入（P-05）：现库为底 + 计划插入
 /// 篇/附件并入，清单与头像走 core 合并单点，合并后
 /// 整份快照经 persist::save_all 落盘（与替换导入同
