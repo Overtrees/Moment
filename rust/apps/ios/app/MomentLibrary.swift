@@ -147,6 +147,13 @@ final class Library: ObservableObject {
     /// (ifTargeting:) 单点判此二态。
     var undoToastPendingId: String?
 
+    /// 批量软删的撤销组（impl_list_multiselect）：
+    /// 多选删除一次提交的全部篇 id（提交序）；toast
+    /// 撤销据此整组恢复。单篇软删恒空组——撤销走
+    /// undoToastId 本身。组随 toast 生命周期：新软
+    /// 删请求覆盖、收起清空（dismissUndoToast）。
+    var undoToastGroup: [String] = []
+
     /// 撤销条绑定面：最近一篇待删（toast 撤销
     /// 动作与桥旧口径的目标派生）。派生经待删核
     /// 心（fix_consecutive_delete_crash）：同值

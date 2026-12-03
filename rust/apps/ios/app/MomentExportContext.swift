@@ -69,20 +69,92 @@ enum ExportContextBuilder {
             == .dark
     }
 
+    /// 构建输入（编辑器面与首页多选面同构）：两
+    /// 入口各自把当下真值收齐到本形，派生本体单
+    /// 点——背景三级/面纱/双栏切分/副行口径全仓
+    /// 一份，不许入口各写一份（impl_list_
+    /// multiselect 双入口同链）。
+    struct Input {
+        let item: MemoItem
+        let title: String
+        let blocks: [BlockState]
+        let bgColor: String?
+        let bgImageFileId: String?
+        let columnsActive: Bool
+        let boundary: Int
+        let wordCount: Int
+        let library: Library
+    }
+
     /// 自 EditorModel 当下状态构建（导出入口与桥
     /// 探针共用本点，保证检测面与用户面同链）。
     static func build(editor: EditorModel) -> ExportContext {
-        let library = editor.library
+        build(input: Input(
+            item: editor.item,
+            title: editor.title,
+            blocks: editor.blocks,
+            bgColor: editor.bgColor,
+            bgImageFileId: editor.bgImageFileId,
+            columnsActive: editor.columnsActive,
+            boundary: editor.columnBoundaryIndex,
+            wordCount: editor.wordCount,
+            library: editor.library))
+    }
+
+    /// 自备忘本体构建（首页多选导出面）：不构造
+    /// EditorModel——其 init 对空/原子尾文档有补
+    /// 块 + 调度落盘的副作用，导出是只读路径不得
+    /// 触发。全部派生经编辑器同名单点（twoPane-
+    /// Independent / columnBoundary / wordCount
+    /// (of:)）；双栏在位按编辑页宽屏公式（Editor-
+    /// ViewContent.syncWide 同式）以当前窗口尺寸
+    /// 代入——即「此刻打开该篇」的同值。
+    static func build(memo: MemoItem,
+                      library: Library) -> ExportContext {
+        let layout = memo.raw["layout"]
+            as? [String: Any]
+        let independent = EditorModel
+            .twoPaneIndependent(for: memo)
+        return build(input: Input(
+            item: memo,
+            title: memo.title,
+            blocks: memo.blocks,
+            bgColor: memo.bgColor,
+            bgImageFileId: memo.bgImageFileId,
+            columnsActive: windowColumnsActive,
+            boundary: EditorModel.columnBoundary(
+                blocks: memo.blocks, layout: layout,
+                independent: independent),
+            wordCount: EditorModel.wordCount(
+                of: memo.blocks),
+            library: library))
+    }
+
+    /// 编辑页宽屏判定（syncWide 同式）以当前窗口
+    /// 尺寸代入：全屏应用的编辑页尺寸即窗口尺寸。
+    static var windowColumnsActive: Bool {
+        let size = UIApplication.shared
+            .connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.screen.bounds.size ?? .zero
+        return (size.width >= 768 && size.height >= 600)
+            || size.width >= 1100
+    }
+
+    /// 派生本体（双入口单点）：背景三级（图 >
+    /// 色 > 默认，与编辑页 MemoBackgroundLayer-
+    /// View 同序）/面纱/双栏切分/副行在此一份。
+    private static func build(
+        input: Input) -> ExportContext {
+        let library = input.library
         let dark = currentDark
         let (files, missing) = ExportFiles.collect(
-            blocks: editor.blocks,
-            bgImageFileId: editor.bgImageFileId,
+            blocks: input.blocks,
+            bgImageFileId: input.bgImageFileId,
             library: library)
-        // 背景三级派生（图 > 色 > 默认，与编辑页
-        // MemoBackgroundLayerView 同序）。
         var bgImageDataURL: String? = nil
         var veilAlpha: Double = 0
-        if let fid = editor.bgImageFileId,
+        if let fid = input.bgImageFileId,
            let e = files[fid] {
             bgImageDataURL = e.dataURL
             let lum = ExportFiles.decodedImage(
@@ -94,36 +166,36 @@ enum ExportContextBuilder {
         }
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)
-        let pageBg = T.memoBgUI(editor.bgColor)
+        let pageBg = T.memoBgUI(input.bgColor)
             .resolvedColor(with: traits)
         let veil = T.bgUI.resolvedColor(with: traits)
         // 双栏：编辑页分界单点（两模式同源）。
         var columns: [[BlockState]]? = nil
-        if editor.columnsActive,
-           editor.blocks.count > 1 {
-            let b = min(max(editor.columnBoundaryIndex,
-                            0), editor.blocks.count)
-            columns = [Array(editor.blocks[..<b]),
-                       Array(editor.blocks[b...])]
+        if input.columnsActive,
+           input.blocks.count > 1 {
+            let b = min(max(input.boundary,
+                            0), input.blocks.count)
+            columns = [Array(input.blocks[..<b]),
+                       Array(input.blocks[b...])]
         }
-        let trimmed = editor.title
+        let trimmed = input.title
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return ExportContext(
-            title: editor.title,
+            title: input.title,
             displayTitle: trimmed.isEmpty
                 ? Lang.t("editor.untitled") : trimmed,
             subtitle: Lang.tf("editor.meta_line",
-                ["ago": editor.item.ago,
-                 "n": String(editor.wordCount)]),
+                ["ago": input.item.ago,
+                 "n": String(input.wordCount)]),
             avatarDataURL: library.exportAvatarDataURL(
-                for: editor.item.id),
+                for: input.item.id),
             dark: dark,
             pageBgCSS: cssColor(pageBg),
             bgImageDataURL: bgImageDataURL,
             bgVeilCSS: cssColor(veil),
             bgVeilAlpha: veilAlpha,
             columns: columns,
-            blocks: editor.blocks,
+            blocks: input.blocks,
             files: files,
             fileNames: library.attachmentNames,
             missingFiles: missing,

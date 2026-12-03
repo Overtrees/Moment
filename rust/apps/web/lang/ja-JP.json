@@ -529,5 +529,14 @@
   "perm.item_background": "バックグラウンドタスク",
   "perm.note_background": "システムがスケジュール中：ホットフィックス取得と添付スナップショットの整理",
   "perm.item_push_env": "リモートプッシュ",
-  "perm.note_push_env": "送信にはアカウント側の準備が必要"
+  "perm.note_push_env": "送信にはアカウント側の準備が必要",
+  "action.export": "書き出し",
+  "action.done": "完了",
+  "list.multi_selected_n": "{n} 件選択中",
+  "list.multi_package": "まとめ方",
+  "list.multi_zip": "ZIP にまとめる",
+  "list.multi_zip_detail": "メモごとに1ファイル",
+  "list.multi_merge": "1つに結合",
+  "list.multi_merge_detail": "順番に連結して1ファイルに",
+  "list.deleted_toast_n": "{n} 件のメモを削除しました"
 }

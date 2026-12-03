@@ -95,6 +95,9 @@ extension Library {
                 else { return }
                 self.undoToastId = nil
                 self.undoToastWork = nil
+                // 到期退场同散撤销组（与收起单点
+                // 同口径：组只在 toast 在屏期成立）。
+                self.undoToastGroup = []
             }
             self.undoToastWork = dismiss
             DispatchQueue.main.asyncAfter(
@@ -117,6 +120,9 @@ extension Library {
         undoToastWork?.cancel()
         undoToastWork = nil
         undoToastId = nil
+        // 撤销组随 toast 同生命周期：收起即组散
+        // （组撤销只在 toast 在屏期成立）。
+        undoToastGroup = []
     }
 
     /// 按目标收起（fix_cover_fid_follow 收起单
@@ -146,6 +152,8 @@ extension Library {
         guard let staged = stagePendingDeletion(item)
         else { return }
         let now = staged.atMs
+        // 单篇软删恒空撤销组（撤销目标 = 本篇）。
+        undoToastGroup = []
         presentUndoToast(id: item.id)
         // 提交点耐久行（fix_single_delete_
         // crash，0.9.81 合流保留）：模型层变更
@@ -209,6 +217,73 @@ extension Library {
         touchMemos()
         pendingDeletions[item.id] = (it, now)
         return (it, now)
+    }
+
+    /// 批量软删（impl_list_multiselect 多选删除）：
+    /// 与单篇 softRemove 同链——逐篇经登记核心
+    /// stagePendingDeletion（身份键控/打标落盘/
+    /// 摘列表/登记待删集逐项同口径，不新开删除
+    /// 路径），呈现收敛为一次 toast：呈现目标 =
+    /// 末篇（最近一篇语义），撤销组 = 全部实登记
+    /// 篇 id（提交序），toast 撤销整组恢复（见
+    /// restoreUndoToastGroup）。逐篇落盘失败只跳
+    /// 该篇（核心已记 error 行），余篇继续——批
+    /// 量账以实登记集为准，意图行与提交行对账。
+    func softRemoveBatch(_ items: [MemoItem]) {
+        if writeBlocked("delete") { return }
+        DiagLog.shared.log(.info,
+            "APP multi delete tap n=\(items.count) "
+            + "ids=\(items.map(\.id)"
+                .joined(separator: ","))")
+        var stagedIds: [String] = []
+        for item in items {
+            if stagePendingDeletion(item) != nil {
+                stagedIds.append(item.id)
+            }
+        }
+        guard let last = stagedIds.last else {
+            DiagLog.shared.log(.warn,
+                "批量软删零登记（全数落盘失败或"
+                + "只读）n=\(items.count)")
+            return
+        }
+        undoToastGroup = stagedIds
+        presentUndoToast(id: last)
+        DiagLog.shared.log(.info,
+            "批量软删提交 n=\(stagedIds.count)/"
+            + "\(items.count) "
+            + "ids=\(stagedIds.joined(separator: ","))")
+        DiagLog.shared.flushNow()
+    }
+
+    /// 撤销组整组恢复（多选删除的 toast 撤销面）：
+    /// 逐篇走 restorePendingDeletion 同一核心（逆
+    /// 提交序，与连删后逐篇撤销的终态等价：全组
+    /// 回列表、摘标落盘逐篇为据）。组在首篇恢复
+    /// 命中呈现目标时随 toast 收起清空——本函数
+    /// 先把组取到本地再逐篇恢复，不受中途清空影
+    /// 响。返回实恢复篇数（消费方/场景对账面）。
+    @discardableResult
+    func restoreUndoToastGroup() -> Int {
+        let group = undoToastGroup
+        guard group.count > 1 else {
+            if let only = group.first {
+                return restorePendingDeletion(id: only)
+                    ? 1 : 0
+            }
+            return 0
+        }
+        var restored = 0
+        for id in group.reversed() {
+            if restorePendingDeletion(id: id) {
+                restored += 1
+            }
+        }
+        undoToastGroup = []
+        DiagLog.shared.log(.info,
+            "批量撤销恢复 n=\(restored)/\(group.count)")
+        DiagLog.shared.flushNow()
+        return restored
     }
 
     /// 静默内部删除（fix_cover_fid_follow 语义
