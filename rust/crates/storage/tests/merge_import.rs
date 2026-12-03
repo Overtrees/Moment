@@ -58,8 +58,15 @@ fn package(
 }
 
 fn tmp_zip(tag: &str, bytes: &[u8]) -> PathBuf {
+    // 每次调用独立目录：本文件四条测试在同一二进
+    // 制内并行（同 pid），共用固定目录会互覆写
+    // pkg.zip——读方撞上半截包即 UnexpectedEof
+    // （全量负载下实证、单跑彩票式漏过）。
+    static SEQ: std::sync::atomic::AtomicU64 =
+        std::sync::atomic::AtomicU64::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
-        "moment-merge-import-{tag}-{}",
+        "moment-merge-import-{tag}-{}-{seq}",
         std::process::id()
     ));
     std::fs::create_dir_all(&dir).unwrap();
