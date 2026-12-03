@@ -285,10 +285,13 @@ fn present_undo_toast(mut undo_toast: Signal<Option<(String, i64)>>, id: String,
 
 /// 软删一篇（首页两个左滑删除入口共用）：打标记 +
 /// 落盘 + 亮撤销 toast。数据本体不删；重载靠标记全
-/// 量再水化进回收集（见 main.rs 加载效应）。
+/// 量再水化进回收集（见 main.rs 加载效应）。单篇
+/// 路径恒清撤销组（组只属批量提交，impl_list_
+/// multiselect）。
 pub(crate) fn soft_delete_memo(
     mut data: Signal<BackupFile>,
     undo_toast: Signal<Option<(String, i64)>>,
+    mut undo_group: Signal<Vec<String>>,
     mid: String,
 ) {
     let now = js_sys::Date::now() as i64;
@@ -306,7 +309,54 @@ pub(crate) fn soft_delete_memo(
     spawn(async move {
         let _ = persist::save_backup_delta(&backup, Some(&mid_save), None).await;
     });
+    undo_group.set(Vec::new());
     present_undo_toast(undo_toast, mid, now);
+}
+
+/// 批量软删（首页多选删除，impl_list_multiselect）：
+/// 与单篇同一标记路径——逐篇打 deletedAt（已标记者
+/// 跳过、逐篇对账），一次落盘集提交，呈现收敛为一
+/// 次撤销 toast：呈现值 = 末篇（最近一篇语义），撤
+/// 销组 = 全部实标记篇 id（提交序），toast 撤销整
+/// 组恢复（restore_pending_deletion 逐篇同核心）。
+/// 返回实标记篇数（消费方对账面）。
+pub(crate) fn soft_delete_memos(
+    mut data: Signal<BackupFile>,
+    undo_toast: Signal<Option<(String, i64)>>,
+    mut undo_group: Signal<Vec<String>>,
+    ids: Vec<String>,
+) -> usize {
+    let now = js_sys::Date::now() as i64;
+    let mut backup = data.read().clone();
+    let mut staged: Vec<String> = Vec::new();
+    for id in &ids {
+        if let Some(m) = backup.memos.iter_mut().find(|m| &m.id.to_string() == id) {
+            if m.deleted_at.is_none() {
+                m.deleted_at = Some(now);
+                staged.push(id.clone());
+            }
+        }
+    }
+    if staged.is_empty() {
+        diag::log("APP", "multi delete staged none (all already deleted)");
+        return 0;
+    }
+    data.set(backup.clone());
+    diag::log(
+        "APP",
+        &format!("multi delete staged n={} ids={}", staged.len(), staged.join(",")),
+    );
+    let backup_save = backup.clone();
+    let staged_save = staged.clone();
+    spawn(async move {
+        for id in &staged_save {
+            let _ = persist::save_backup_delta(&backup_save, Some(id), None).await;
+        }
+    });
+    let last = staged.last().cloned().unwrap_or_default();
+    undo_group.set(staged.clone());
+    present_undo_toast(undo_toast, last, now);
+    staged.len()
 }
 
 /// 恢复任意一篇（回收页恢复、首页 toast 撤销共用核

@@ -214,7 +214,7 @@ pub(super) fn begin_export_open(
 /// 上复刻该口径：paragraph 按 orig_char_count，link-card 按
 /// 原版渲染器的 textContent 逐字拼（字段以 editor.render.js
 /// 的 link-card 分支为准）。
-pub(super) fn export_char_count(doc: &[Node]) -> usize {
+pub(crate) fn export_char_count(doc: &[Node]) -> usize {
     let mut total = orig_char_count(doc);
     for node in doc {
         if node.block_type() == Some("link-card") {
@@ -274,13 +274,13 @@ fn link_card_count_text(node: &Node) -> String {
 /// 坞/更多钮克隆，剥编辑属性、meta 换成导出副行、高度实测）、
 /// 当前主题模式与根元素全部 CSS 变量的解析值（导出文档里钉死，
 /// 不依赖打开时的系统主题）。
-pub(super) struct ExportAssets {
-    pub(super) css: String,
-    pub(super) snapshot_html: Option<String>,
-    pub(super) chrome_html: Option<String>,
-    pub(super) header_height: f64,
-    pub(super) dark: bool,
-    pub(super) vars: Vec<(String, String)>,
+pub(crate) struct ExportAssets {
+    pub(crate) css: String,
+    pub(crate) snapshot_html: Option<String>,
+    pub(crate) chrome_html: Option<String>,
+    pub(crate) header_height: f64,
+    pub(crate) dark: bool,
+    pub(crate) vars: Vec<(String, String)>,
 }
 
 const EXPORT_ASSETS_JS: &str = r##"(async () => {
@@ -509,7 +509,7 @@ fn base64_encode(bytes: &[u8]) -> String {
 /// 收集文档引用的全部附件并解析为 data: URL（IDB 字节 +
 /// manifest 的 name/type）。缺失字节的附件不入表，渲染侧走
 /// 原版的占位/纯文本口径。
-pub(super) async fn collect_export_files(
+pub(crate) async fn collect_export_files(
     doc: &[Node],
     manifest_raw: &str,
 ) -> std::collections::HashMap<String, ExportFile> {
@@ -621,7 +621,7 @@ fn export_avatar_fallback() -> String {
 /// 变量解析值钉在 <html> 上（原版 exportThemeAttributes）；
 /// body 带页面底色（原版 pageBackgroundColor，调用方已按
 /// effective_bg 口径算好）。
-pub(super) fn doc_to_html(
+pub(crate) fn doc_to_html(
     title: &str,
     doc: &[Node],
     subtitle: &str,
@@ -636,13 +636,7 @@ pub(super) fn doc_to_html(
     };
     let content = match &assets.snapshot_html {
         Some(s) => s.clone(),
-        None => {
-            let mut c = String::new();
-            for n in doc {
-                block_html(n, files, &mut c);
-            }
-            c
-        }
+        None => blocks_content_html(doc, files),
     };
     let header = match &assets.chrome_html {
         Some(chrome) => {
@@ -657,35 +651,7 @@ pub(super) fn doc_to_html(
                 chrome
             )
         }
-        None => {
-            // C-30：页眉头像 src 过图片白名单，被拦回落
-            // 默认头像（原版导出页眉同走 safeImageUrl 口径）
-            let avatar_markup = match avatar_url {
-                Some(u) => {
-                    let safe = moment_core::safe_image_url(u);
-                    if safe.is_empty() {
-                        export_avatar_fallback()
-                    } else {
-                        format!("<img src=\"{}\" alt=\"avatar\">", moment_core::escape_attr(&safe))
-                    }
-                }
-                None => export_avatar_fallback(),
-            };
-            // 原版口径：String.length（UTF-16 单元数）判长标题
-            let title_size = if name.encode_utf16().count() > 5 { "11px" } else { "14px" };
-            format!(
-                "<header class=\"moment-export-header\" aria-label=\"笔记页眉\" style=\"height:185px\">\
-                 <span class=\"moment-export-control moment-export-back\" aria-hidden=\"true\">{}</span>\
-                 <div class=\"moment-export-dock\"><div class=\"moment-export-avatar\">{avatar_markup}</div>\
-                 <div class=\"moment-export-title-pill\"><h1 class=\"note-title\" style=\"font-size:{title_size}\">{}</h1></div>\
-                 <div class=\"moment-export-meta\">{}</div></div>\
-                 <span class=\"moment-export-control moment-export-more\" aria-hidden=\"true\">{}</span></header>",
-                crate::icons::export_back_markup(),
-                moment_core::escape_text(name),
-                moment_core::escape_text(subtitle),
-                crate::icons::export_dots_markup()
-            )
-        }
+        None => manual_header_html(name, subtitle, avatar_url),
     };
     let css = if assets.css.trim().is_empty() {
         format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}")
@@ -709,6 +675,123 @@ pub(super) fn doc_to_html(
         body_style,
         header,
         content
+    )
+}
+
+/// 模型渲染正文（快照缺失时的回退支本体，doc_to_html
+/// 与合并分段共用单点）。
+fn blocks_content_html(
+    doc: &[Node],
+    files: &std::collections::HashMap<String, ExportFile>,
+) -> String {
+    let mut c = String::new();
+    for n in doc {
+        block_html(n, files, &mut c);
+    }
+    c
+}
+
+/// 手工页眉（chrome 快照缺失时的回退支本体，
+/// doc_to_html 与合并分段共用单点）：头像过图片
+/// 白名单、长标题字号按 UTF-16 单元数判（原版口径）。
+fn manual_header_html(name: &str, subtitle: &str, avatar_url: Option<&str>) -> String {
+    // C-30：页眉头像 src 过图片白名单，被拦回落
+    // 默认头像（原版导出页眉同走 safeImageUrl 口径）
+    let avatar_markup = match avatar_url {
+        Some(u) => {
+            let safe = moment_core::safe_image_url(u);
+            if safe.is_empty() {
+                export_avatar_fallback()
+            } else {
+                format!("<img src=\"{}\" alt=\"avatar\">", moment_core::escape_attr(&safe))
+            }
+        }
+        None => export_avatar_fallback(),
+    };
+    // 原版口径：String.length（UTF-16 单元数）判长标题
+    let title_size = if name.encode_utf16().count() > 5 { "11px" } else { "14px" };
+    format!(
+        "<header class=\"moment-export-header\" aria-label=\"笔记页眉\" style=\"height:185px\">\
+         <span class=\"moment-export-control moment-export-back\" aria-hidden=\"true\">{}</span>\
+         <div class=\"moment-export-dock\"><div class=\"moment-export-avatar\">{avatar_markup}</div>\
+         <div class=\"moment-export-title-pill\"><h1 class=\"note-title\" style=\"font-size:{title_size}\">{}</h1></div>\
+         <div class=\"moment-export-meta\">{}</div></div>\
+         <span class=\"moment-export-control moment-export-more\" aria-hidden=\"true\">{}</span></header>",
+        crate::icons::export_back_markup(),
+        moment_core::escape_text(name),
+        moment_core::escape_text(subtitle),
+        crate::icons::export_dots_markup()
+    )
+}
+
+/// 合并分段的定位与分隔口径（merged_doc_to_html
+/// 注入）：section 自成块、篇间分隔线 + 间距；打印
+/// 时逐篇起新页（首篇不分页，PDF 合并经打印窗同
+/// 文档直用）。
+const EXPORT_SECTION_CSS: &str = ".export-section{position:relative;overflow:hidden}.export-section+.export-section{border-top:1px solid var(--border-color,GrayText);margin-top:8px}@media print{.export-section{page-break-before:always}.export-section:first-child{page-break-before:auto}}";
+
+/// 合并分段（多选导出「合并为一份」Web 口径，
+/// impl_list_multiselect）：单篇 section——内联本
+/// 篇底色、承载本篇手工页眉与正文（列表路径无实
+/// 时快照，恒走模型渲染回退支，与单篇同体）。各
+/// 篇底色互不污染（不共用一套底，保真不为合并
+/// 牺牲，与原生 mergedDocument 同口径）。
+pub(crate) fn doc_section_html(
+    title: &str,
+    doc: &[Node],
+    subtitle: &str,
+    avatar_url: Option<&str>,
+    page_bg: &str,
+    files: &std::collections::HashMap<String, ExportFile>,
+) -> String {
+    let name = {
+        let t = title.trim();
+        if t.is_empty() { "无标题" } else { t }
+    };
+    format!(
+        "<section class=\"export-section\" style=\"background-color:{};color:var(--text-main,CanvasText)\"><main class=\"moment-export-shell\">{}<div class=\"editor-body\">{}</div></main></section>",
+        moment_core::escape_attr(page_bg),
+        manual_header_html(name, subtitle, avatar_url),
+        blocks_content_html(doc, files)
+    )
+}
+
+/// 合并文档（多选导出「合并为一份」）：壳组装与
+/// doc_to_html 同口径（模式/变量钉入 <html>、CSS
+/// 回退支 + 分段 CSS），body 为逐篇 section 顺序
+/// 拼接、底色取首篇（section 各带本篇底色，body
+/// 底只作分段外露边）。
+pub(crate) fn merged_doc_to_html(
+    title: &str,
+    sections: &[String],
+    page_bg: &str,
+    assets: &ExportAssets,
+) -> String {
+    let name = {
+        let t = title.trim();
+        if t.is_empty() { "无标题" } else { t }
+    };
+    let css = if assets.css.trim().is_empty() {
+        format!("{EXPORT_FALLBACK_CSS}\n{EXPORT_SHELL_CSS}\n{EXPORT_SECTION_CSS}")
+    } else {
+        format!("{}\n{}\n{}", assets.css, EXPORT_SHELL_CSS, EXPORT_SECTION_CSS)
+    };
+    let mode = if assets.dark { "dark" } else { "light" };
+    let mut html_style = format!("color-scheme:{mode}");
+    for (k, v) in &assets.vars {
+        html_style.push_str(&format!(";{k}:{v}"));
+    }
+    let body_style = format!(
+        " style=\"background-color:{};color:var(--text-main,CanvasText)\"",
+        moment_core::escape_attr(page_bg)
+    );
+    format!(
+        "<!doctype html>\n<html lang=\"zh-CN\" data-export-theme=\"{mode}\" style=\"{}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"{mode}\"><title>{}</title><style>{}</style></head><body{}>{}</body></html>",
+        moment_core::escape_attr(&html_style),
+        moment_core::escape_text(name),
+        css,
+        body_style,
+        sections.join("\n")
     )
 }
 
@@ -1056,7 +1139,7 @@ fn block_html(
 /// 语义 Markdown 导出（原版 export.js toSemanticMarkdown 口径：
 /// 标题行转义、块间 \n\n 连接、尾部单个 \n；图片/附件用解析
 /// 后的 data: URL，缺失时走原版占位口径）。
-pub(super) fn memo_to_markdown(
+pub(crate) fn memo_to_markdown(
     title: &str,
     doc: &[Node],
     files: &std::collections::HashMap<String, ExportFile>,
@@ -1459,7 +1542,7 @@ fn list_md(node: &Node, ordered: bool, depth: usize, out: &mut String) {
 
 /// 导出文件名（原版 toFilename 口径：非法字符转 _、去尾部
 /// 点/空格、截 80 字、空则「笔记」）。
-pub(super) fn export_filename(title: &str, ext: &str) -> String {
+pub(crate) fn export_filename(title: &str, ext: &str) -> String {
     let mut base: String = title
         .trim()
         .chars()
@@ -1504,7 +1587,36 @@ pub(super) fn export_filename(title: &str, ext: &str) -> String {
 /// 再 click、随后移除，object URL 延迟 1s 才撤销——游离锚点
 /// 的 click 在 Safari 上可能不触发下载，同步撤销也会掐断
 /// 刚启动的下载）。
-pub(super) fn download_text(filename: &str, text: &str, mime: &str) {
+/// 批量导出条目名去重（多选 ZIP 清单，impl_list_
+/// multiselect）：输入为已过 export_filename 的成品
+/// 名（含扩展名）；首个同名原样，其后同名在扩展名
+/// 前插「 (2)」「 (3)」…，与已用名冲突继续递增——
+/// 输出与输入同序、同数、互异（与原生 MultiExport-
+/// Core.dedupeFileNames 同规则，清单对账双端同口径）。
+pub(crate) fn dedupe_filenames(names: Vec<String>) -> Vec<String> {
+    let mut used = std::collections::HashSet::new();
+    let mut out: Vec<String> = Vec::with_capacity(names.len());
+    for name in names {
+        if used.insert(name.clone()) {
+            out.push(name);
+            continue;
+        }
+        let (base, ext) = match name.rfind('.') {
+            Some(idx) if idx > 0 => (name[..idx].to_string(), name[idx..].to_string()),
+            _ => (name.clone(), String::new()),
+        };
+        let mut n = 2;
+        let mut candidate = format!("{base} ({n}){ext}");
+        while !used.insert(candidate.clone()) {
+            n += 1;
+            candidate = format!("{base} ({n}){ext}");
+        }
+        out.push(candidate);
+    }
+    out
+}
+
+pub(crate) fn download_text(filename: &str, text: &str, mime: &str) {
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -1518,7 +1630,39 @@ pub(super) fn download_text(filename: &str, text: &str, mime: &str) {
     let Ok(blob) = web_sys::Blob::new_with_str_sequence_and_options(&parts, &opts) else {
         return;
     };
-    let Ok(url) = web_sys::Url::create_object_url_with_blob(&blob) else {
+    download_blob(filename, &blob, &window, &document);
+}
+
+/// 浏览器下载一段字节（多选 ZIP 容器出口，与
+/// download_text 同锚点口径：挂 body 再 click、
+/// object URL 延迟 1s 撤销）。
+pub(crate) fn download_bytes(filename: &str, bytes: &[u8], mime: &str) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(document) = window.document() else {
+        return;
+    };
+    let arr = js_sys::Uint8Array::from(bytes);
+    let parts = js_sys::Array::new();
+    parts.push(&arr);
+    let opts = web_sys::BlobPropertyBag::new();
+    opts.set_type(mime);
+    let Ok(blob) = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &opts) else {
+        return;
+    };
+    download_blob(filename, &blob, &window, &document);
+}
+
+/// 下载尾段单点（文本/字节共用）：object URL →
+/// 隐藏锚点 click → 1s 后撤销。
+fn download_blob(
+    filename: &str,
+    blob: &web_sys::Blob,
+    window: &web_sys::Window,
+    document: &web_sys::Document,
+) {
+    let Ok(url) = web_sys::Url::create_object_url_with_blob(blob) else {
         return;
     };
     if let Ok(a) = document.create_element("a") {
@@ -1562,6 +1706,24 @@ pub(crate) fn time_label(ms: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::export_filename;
+
+    /// 多选 ZIP 清单去重（impl_list_multiselect）：
+    /// 同名后篇加「 (n)」、与既有同名继续递增、序
+    /// 与数不变（与原生宿主表同向量）。
+    #[test]
+    fn dedupe_filenames_suffixes_duplicates() {
+        use super::dedupe_filenames;
+        let input: Vec<String> = ["a.md", "a.md", "a.md", "b.md", "a (2).md"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(
+            dedupe_filenames(input),
+            vec!["a.md", "a (2).md", "a (3).md", "b.md", "a (2) (2).md"]
+        );
+        let nodot: Vec<String> = ["x", "x"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(dedupe_filenames(nodot), vec!["x", "x (2)"]);
+    }
 
     fn base_of(title: &str) -> String {
         export_filename(title, "md")
