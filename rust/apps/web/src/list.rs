@@ -1441,13 +1441,13 @@ pub(crate) fn MemoRow(
                             if !eng && dy.abs() > dx.abs() + 8.0 {
                                 drag.set(None);
                                 off.set(0);
-                                press_token.set(*press_token.read() + 1);
+                                { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
                                 return;
                             }
                             if !eng && dx.abs() > 5.0 {
                                 eng = true;
-                                press_token.set(*press_token.read() + 1);
+                                { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
                             }
                             if eng {
@@ -1458,7 +1458,7 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointerup: move |_| {
-                        press_token.set(*press_token.read() + 1);
+                        { let t = *press_token.read() + 1; press_token.set(t); }
                         pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
@@ -1467,7 +1467,7 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointercancel: move |_| {
-                        press_token.set(*press_token.read() + 1);
+                        { let t = *press_token.read() + 1; press_token.set(t); }
                         pressing.set(false);
                         drag.set(None);
                         off.set(0);
@@ -1579,13 +1579,13 @@ pub(crate) fn MemoRow(
                             if !eng && dy.abs() > dx.abs() + 8.0 {
                                 drag.set(None);
                                 off.set(0);
-                                press_token.set(*press_token.read() + 1);
+                                { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
                                 return;
                             }
                             if !eng && dx.abs() > 5.0 {
                                 eng = true;
-                                press_token.set(*press_token.read() + 1);
+                                { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
                             }
                             if eng {
@@ -1596,7 +1596,7 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointerup: move |_| {
-                        press_token.set(*press_token.read() + 1);
+                        { let t = *press_token.read() + 1; press_token.set(t); }
                         pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
@@ -1605,7 +1605,7 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointercancel: move |_| {
-                        press_token.set(*press_token.read() + 1);
+                        { let t = *press_token.read() + 1; press_token.set(t); }
                         pressing.set(false);
                         drag.set(None);
                         off.set(0);

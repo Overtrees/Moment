@@ -458,8 +458,10 @@ pub(super) async fn collect_export_assets(subtitle: &str, title: &str) -> Export
 }
 
 /// 导出附件解析结果（原版 files 表的等价物）：导出文档/Markdown
-/// 里的图片与附件都以 data: URL 自包含呈现。
-pub(super) struct ExportFile {
+/// 里的图片与附件都以 data: URL 自包含呈现。可见性 pub(crate)：
+/// 列表多选导出（list.rs）与编辑页导出同链、经本模块 pub(crate)
+/// 函数消费本型（签名含本型，类型可见性须与函数面齐平）。
+pub(crate) struct ExportFile {
     name: String,
     mime: String,
     data_url: String,
