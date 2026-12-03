@@ -63,3 +63,40 @@
 - **部署**：deploy_api → canopies-moment（production），deployment **a2663313**（https://a2663313.canopies-moment.pages.dev）。Pages API 复核：最新部署 env=production、latest stage deploy=**success**（直传部署不带 git commit 哈希，戳↔HEAD 绑定经「tree 以 6c1017bb 构建 → tar md5 → 归档戳」 provenance 链成立）。
 - **核对**：verify_live 主域 canopies-moment.pages.dev + 部署子域双 **LIVE == ARCHIVE**（sw VERSION 与 wasm md5 均 cda6f24ab9…）；部署后线上 index 复核 `__APP_CONFIG__` 恰 1 处、注入块逐字在位。
 - **线上实测抽验四项**：probe_export_sync 直打生产主域（tree Chromium 全新 profile）**ALL PASS（32 ✓ / 0 ✗）**——根字号钉 19px（浅/深）、双栏 export-cols-independent 不串栏、video data: 内嵌且无 blob: 残留、lang=en-US 跟随 + MD Caption: 英文前缀，四缺口线上端到端成立。
+
+## 6. 四红根治账（2026-12-03，用户点名：既存红不许当基线放行）
+
+§3、§5 把导出冒烟 4 红（pdf/markdown/html/pdf-blocked 四例「导出返回后 body/root 类与样式未变」）记为「既存环境项、非本批回归」——该定性**本节推翻作废**：红就是红，须定因根治，不得以基线对照放行。
+
+### 6.1 定因（proven，tree 实证）
+
+诊断探针复刻冒烟夹具与流程、加 MutationObserver 全程记录 body / #editor-root / html 的 class/style 变更轨迹（attributeOldValue），四例逐例实跑：
+
+- **导出过程无污染**：四例在「菜单打开 → 导出点击 → 返回体检」的整个导出窗口内，body 与 #editor-root 的 class/style **零变更**。源码侧同证：EXPORT_ASSETS_JS 对正文与 chrome 全程 cloneNode 克隆操作，活页只读（checkbox 状态同步亦写在克隆上）。
+- **真因 = 冒烟基线 S0 的捕获时机落在开屏交接拍之前**：编辑器在开屏 phase 0 已挂载于开屏之下（DOM 已在、整页 opacity 抑制，见 main.rs SplashPage 渲染注），而 importAndOpen 只等 `.editor-body [data-bid]` 出现 + 固定等待（合计 ~1.35–1.45s），短于开屏退出拍 ~1.52s。S0 因此抓到开屏单色（浅色 #1462C4）仍 claim 在 body 上的瞬态（bodyStyle=`background-color: rgb(20, 98, 196)`）；其后 ~80ms 开屏退出、根色交接为编辑页有效背景 #DAE3F0（轨迹与 Diag `SPLASH phase takeover` / `APP root bg -> #DAE3F0` 逐拍吻合，且发生在菜单打开之前），导出往返约 3s 后的 S1 已是交接值，对照必红。
+- **竞态反证**：markdown 例在诊断轮次中 S0 恰落在交接之后（基线即 #DAE3F0），该例全程全等——同一断言同例时红时绿，只由 S0 落点决定，与导出行为无关。
+- 差异面仅 body 内联 background-color 一项；bodyClass、#editor-root style 四例恒等。
+
+### 6.2 根治（判据一字未动）
+
+- 断言的字段集与严格相等口径**一字未改**，不存在冒烟侧改判据放行。修的是基线捕获的前置条件：`importAndOpen` 在返回前加**开屏落定门**——等 `#mn-splash` 节点卸载（splash_phase 2 的确定性 DOM 信号；根色交接已于 phase 1 退出拍完成）再交出页面，S0 只取落定真值。此与同文件 pdf-raf-starved 段「等 Diag 落定行再走」的先例同型。
+- 同文件 raf-starved 复刻流程不加此门：其断言面（遮罩残留/命中/菜单开关）不含根色基线对账，且 rAF 饥饿下 waitForFunction 默认轮询不可用——差异理由已注在落码处。
+
+### 6.3 断言账
+
+- **转绿**：tree 对现行生产构建复跑 smoke-rustweb-export **78 ✓ / 0 ✗、ERRORS: none**，四例该断言全绿。
+- **负对照（恰红）**：向四路共经的 `animate_export_close` 临时注入一处真实污染（对活页 body 内联样式 `setProperty('--mn-nc-pollute','1')`、不复原），重建后复跑——恰四例「返回后 body/root 类与样式未变」变红、其余 74 项全绿。证明修复后的断言对真污染仍有牙，绿不是放水。注入验毕即还原（git checkout），未入任何提交。
+- **全量回归**（干净重建产物）：smoke-rustweb-export ERRORS: none；probe_export_sync ALL PASS；verify_rustweb.sh 全量 ALL PASS；cargo test -p moment-web **123 passed / 0 failed**。
+
+### 6.4 部署账
+
+- 本批**产品代码零变更**（只动 tests/smoke-rustweb-export.mjs 的基线前置条件）：tree 以生产分支代码干净重建，wasm md5 = `cda6f24ab9e4171225155042a096ffb6`，与现行生产戳 cda6f24ab9 **逐字一致**（构建确定性）——线上现行产物即 HEAD 产品代码，无新产物需上传。
+- 修复笔 **d3f2d632** 已合入生产分支 feat/web-splash-rust-page 并推送，远端哈希逐字对账。
+- **核对**：verify_live 主域 canopies-moment.pages.dev + 部署子域 a2663313 双 **LIVE == ARCHIVE**；线上 probe_export_sync 直打生产主域复跑 **ALL PASS（32 ✓）**。
+
+### 6.5 数据四维
+
+- **实时性**：基线改为等确定性落定信号（DOM 节点卸载），不靠固定延时赌时序。
+- **准确性**：S0/S1 同为页面落定真值，开屏瞬态不再冒充基线；导出行为本身经轨迹证明零污染。
+- **完整性**：四例覆盖与断言字段集不减一分，负对照覆盖四条导出路径全体。
+- **可靠性**：落定门等不到即整例显性失败（10s 超时抛错），不静默取瞬态；断言对真污染的检出能力已由负对照实证锁定。
