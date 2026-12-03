@@ -3,9 +3,10 @@
 // 在途 RPC 永久挂起、无错误事件、bridge() 只判存在不判
 // 存活——保存可静默卡死整会话。本探针在 dual（SQLite
 // 双写）形态下实证新机制四步：
-//   K1 正常路径：首启走 SQLite 桥（Diag load source=
-//      sqlite）、真实键入触发 save_sync 成功行（行为
-//      零变化基线）；
+//   K1 正常路径：首启基线 save_sync 成功 + reload 二启
+//      走 SQLite 桥 load（Diag load source=sqlite；全新
+//      档首启两后端皆空走种子路径、不记 load 行，故 load
+//      判据置于二启）、行为零变化基线；
 //   K2 杀桥：经 Playwright workers() 找到 storage-
 //      worker 并在 Worker 内 self.close()（模拟浏览器
 //      回收——主线程收不到任何错误事件，正是旧形态的
@@ -80,12 +81,14 @@ page.on('pageerror', (e) => pageErrors.push(String(e && e.message || e)));
 
 try {
   await page.goto(BASE, { waitUntil: 'load' });
-  // K1：SQLite 桥就绪（dual 默认形态）。冷启预算 180s：共享构建机整机争用下
-  // 4MB wasm 冷启 + SAH 池初始化可达 ~2 分钟（2026-12-03 tree 实测 30s 超时而
-  // 应用随后正常完成 load + 基线 save，属探针预算不足非应用缺陷），判据不变。
-  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('load source=sqlite')), 180000, 'load source=sqlite');
-  ok('K1 首启走 SQLite 桥（load source=sqlite）', lines.some((l) => l.includes('load source=sqlite')),
-    lines.filter((l) => l.includes('backend mode') || l.includes('load source')).join(' | '));
+  // K1：SQLite 桥正常路径。判据口径（2026-12-03 tree 两轮实测校准）：
+  // 全新档两后端皆空时 load_state 在 load_all 后提前返回 None 走种子路径、
+  // 不记 load source 行——故 load 记行须在已有库的二启验证；首启只验桥可用
+  // （基线 save_sync 成功）。冷启预算放宽：共享构建机整机争用下 4MB wasm
+  // 冷启 + SAH 池初始化可达 ~2 分钟，等待预算按 180s 给，判据本身不变。
+  let lines = await waitDiag(page, (ls) => ls.some((l) => l.includes('backend mode=dual')), 180000, 'backend mode=dual');
+  ok('K1 首启 dual 形态入桥', lines.some((l) => l.includes('backend mode=dual')),
+    lines.filter((l) => l.includes('backend mode')).join(' | '));
 
   // 打开首篇种子备忘进编辑器（列表卡点按）。
   await page.locator('.page-current .container .list-item, .page-current .container .img-card').first().click();
@@ -96,9 +99,20 @@ try {
   // K1 基线保存：键入 → save_sync 成功行。
   let off = (await readDiag(page)).length;
   await page.keyboard.type('X');
-  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /save_sync upserted=/.test(l)), 20000, 'baseline save_sync');
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => /save_sync upserted=/.test(l)), 60000, 'baseline save_sync');
   ok('K1 基线保存 save_sync 成功（正常路径零变化）', lines.slice(off).some((l) => /save_sync upserted=/.test(l)),
     lines.slice(off).filter((l) => l.includes('save_sync')).join(' | '));
+
+  // K1 二启 load 路径：reload 后库已在 SQLite，load_all 必记 load source 行。
+  off = (await readDiag(page)).length;
+  await page.reload({ waitUntil: 'load' });
+  lines = await waitDiag(page, (ls) => ls.slice(off).some((l) => l.includes('load source=sqlite')), 180000, 'load source=sqlite (2nd boot)');
+  ok('K1 二启走 SQLite 桥 load（load source=sqlite）', lines.slice(off).some((l) => l.includes('load source=sqlite')),
+    lines.slice(off).filter((l) => l.includes('load source') || l.includes('load_all failed')).join(' | '));
+  // 回到编辑器（供 K2 后续键入）。
+  await page.locator('.page-current .container .list-item, .page-current .container .img-card').first().click();
+  await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
+  await page.locator('.editor-body [data-bid]').first().click();
 
   // K2：杀 Worker（Worker 内 self.close，主线程无事件）。
   const workers = page.workers();
