@@ -16,8 +16,11 @@ on:
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
       - 'tests/run_all_tests.sh'
-      - 'smoke-*.mjs'
-      - 'probe_*.mjs'
+      # 探针/冒烟脚本全在 tests/ 下：模式须带 tests/
+      # 前缀（无前缀只匹配根目录、永不命中——2026-12-03
+      # 审计 E-H4 留账，f3fa2708 单文件探针笔零 run 反证）。
+      - 'tests/smoke-*.mjs'
+      - 'tests/probe_*.mjs'
       # 文档与桥中继同为门禁面：纯文档改动须触发
       # verify_docs（2026-12-03 审计 E-H1 根治，此前
       # docs 不在 paths、文档门禁对文档本身失效）；
@@ -35,8 +38,8 @@ on:
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
       - 'tests/run_all_tests.sh'
-      - 'smoke-*.mjs'
-      - 'probe_*.mjs'
+      - 'tests/smoke-*.mjs'
+      - 'tests/probe_*.mjs'
       - 'docs/**'
       - '*.md'
       - 'bridge/**'
@@ -82,3 +85,13 @@ jobs:
       # CI，仍由 check_manifest_sync.py --live 人工跑。
       - name: bridge manifest sync（桥清单对账门禁）
         run: python3 bridge/relay/check_manifest_sync.py
+      # iOS 断言静态段（二三批·线A，审计 E-H3）：verify_
+      # ios.sh 的 217 组中，源码形态/普查/清单类组由抽
+      # 取器逐字切片在本 runner 独立跑（普通 Linux 无
+      # iOS 工具链/构建产物）；产物依赖组（ipa/bundle/
+      # 签名面）与 swiftc 抽段实跑组仍归组版全量
+      # verify，口径不变——CI 是增量防线、非替代。分
+      # 类清单与防漂移令牌守卫在抽取器内（新组带产物/
+      # 工具链依赖而未登记分类时抽取即红）。
+      - name: verify ios static（iOS 断言静态段）
+        run: bash rust/apps/ios/app/verify_ios_static.sh

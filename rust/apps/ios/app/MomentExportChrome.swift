@@ -1,7 +1,14 @@
 // ── 导出页眉 chrome 与背景层（整链重写）：与
 // Web 导出手工页眉同构——返回字形 / 72 头像圆 /
-// 66 标题胶囊 / meta 副行 / ••• 字形，静态呈现
-// （aria-hidden 于钮面、页眉带 aria-label）。
+// 66 标题胶囊（内含 meta 副行）/ ••• 字形，静态
+// 呈现（aria-hidden 于钮面、页眉带 aria-label）。
+// meta 落位从编辑页真形态（fix_export_html_
+// style_20261203）：双端编辑页 meta 恒在胶囊内
+// （原生胶囊 VStack 标题+meta 同一玻璃面、Web
+// .editor-title-meta 是 .editor-title-capsule 子
+// 节点、快照克隆同然）；初版照 Web 兜底页眉把
+// meta 排成胶囊外兄弟行，用户实报「副标题跑出
+// 来了」，本批收口入胶囊。
 // 字形 SVG 与 Web icons 的 export_back_markup /
 // export_dots_markup 逐字同源；恐龙路径读
 // DinoView.paths 单源（与应用内头像同一份 path
@@ -52,9 +59,12 @@ enum ExportChrome {
         return dinoFallback()
     }
 
-    /// 页眉全量（高 185 与 Web 壳口径同值：top 7
-    /// + 头像 72 + gap 6 + 胶囊 66 + meta + 留白
-    /// 的静态总账）。
+    /// 页眉全量（高 = --header-h 变量：top 7 +
+    /// 头像 72 + gap 6 + 胶囊 --pill-h（默认档
+    /// 66、内含 meta）+ 留白 16 的静态总账，随
+    /// 字号档由 ExportTheme 按编辑页 capsule-
+    /// Height 同式量得；旧 185 定值含胶囊外 meta
+    /// 的重复计账，随 meta 入胶囊退役）。
     static func header(_ ctx: ExportContext) -> String {
         // 呈现标题：编辑页非编辑态截断口径（超
         // 10 标量 → 前 10 +「…」），全文入 title
@@ -64,7 +74,7 @@ enum ExportChrome {
         let shown = full.unicodeScalars.count > 10
             ? scalarPrefix(full, 10) + "…" : full
         return """
-        <header class="moment-export-header" aria-label="\(ExportEsc.attr(Lang.t("export.header_aria")))" style="height:185px"><span class="moment-export-control moment-export-back" aria-hidden="true">\(backMarkup)</span><div class="moment-export-dock"><div class="moment-export-avatar">\(avatarMarkup(ctx))</div><div class="moment-export-title-pill"><h1 class="note-title" title="\(ExportEsc.attr(full))">\(ExportEsc.text(shown))</h1></div><div class="moment-export-meta">\(ExportEsc.text(ctx.subtitle))</div></div><span class="moment-export-control moment-export-more" aria-hidden="true">\(dotsMarkup)</span></header>
+        <header class="moment-export-header" aria-label="\(ExportEsc.attr(Lang.t("export.header_aria")))" style="height:var(--header-h)"><span class="moment-export-control moment-export-back" aria-hidden="true">\(backMarkup)</span><div class="moment-export-dock"><div class="moment-export-avatar">\(avatarMarkup(ctx))</div><div class="moment-export-title-pill"><h1 class="note-title" title="\(ExportEsc.attr(full))">\(ExportEsc.text(shown))</h1><div class="moment-export-meta">\(ExportEsc.text(ctx.subtitle))</div></div></div><span class="moment-export-control moment-export-more" aria-hidden="true">\(dotsMarkup)</span></header>
         """
     }
 
