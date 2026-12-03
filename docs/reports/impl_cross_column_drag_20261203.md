@@ -43,8 +43,8 @@
 
 - **verify 新组 [218]（XC218-1..10）**：纯核心在位 + 纯度负对照；**XC218-2 行为表编译实跑**（宿主 swiftc 与内嵌断言体同编：跨栏双向、栏内上下、命中自身不动、中点严界、远端不跨栏瞬移、分界派生/单栏 nil、空集回 from，共 17 断言）；引擎双轴面、窗口帧同点回报、模型单点四件、commitDrag 两路并存、dragShift 区间式 + 回退门并存、呈现接线、桥景注册、构建接线计数（171 遍）。
 - **桥景 `drag_cross_column`**（新增 `MomentBridgeUITestDragCross.swift`，B25-11 普查名集 28→29 同步）：强置双栏模型态 + 合成窗口帧（与行盒量测同点字段）驱动行面四入口本体，三段断言——左→右跨栏（块序、layout 一刀切 left++right == 文档序、锚同数、落盘序、trace 四段齐）、右→左跨栏、栏内相邻换位不回归（cross=false、左栏成员集不变）。证据上限如实声明于 grades：识别器投递与真实宽屏呈现不在证据面（recognizer = unknown by construction），归真机 iPad 终判。
-- **计数锁同步**：构建遍数 169→171（两新文件各 +1 primary 遍），verify 内 43 处功能计数锁同步更新；SZ216-2/3 集合对账在接线后即时复跑全过。
-- **tree 验证**（worktree /data/home/xcol-wt @ d01ac09e，基底 = 现行 main 52c99d29，本批已 rebase 至其上）：FFI 静态库 cargo 构建 exit 0 → build-app2.sh 全量构建 exit 0（171 遍 primary 全过 + 链接/签名/打包，含 11 个改动文件的真类型检——期间定点捕获并修复一处 Double→CGPoint 隐式转换、树上构建首轮即绿）→ **verify_ios.sh 全量 ALL PASS：1153 项 ✓ / 0 红，组 [65]–[218] 全覆盖**（XC218 十项全绿、B25-11 二十九景普查绿、EB63-6/7/8 与 U68-4 旧锁不回归）。cargo test --workspace 未随跑：本批零 Rust 改动，且 tree /tmp tmpfs 一度被占满致其环境性失败（os error 28、非代码面），Rust 面回归归 CI（合入后 workflow 实跑）。
+- **计数锁同步**：构建遍数随合流演进——本批基底 169→171（两新文件各 +1 primary 遍），合入前 main 又经 P-07（+1 遍）与线A（CI 静态段抽取）合流至 170，本批 rebase 至现行 main（2835abaf）后按合流真值重算为 **172**：verify 内全部功能计数锁（两代合计）统一改判 172、SZ216-2/3 集合对账复跑全过；[218] 因含 swiftc 实跑段（XC218-2）已按线A 抽取器口径登记 TREE 分类（verify_ios_static_extract.py），CI 静态面不误纳。
+- **tree 验证**（worktree /data/home/xcol-wt）：基底 52c99d29 版（d01ac09e）先行全量实跑——FFI 静态库 cargo 构建 exit 0 → build-app2.sh 全量构建 exit 0（171 遍 primary 全过 + 链接/签名/打包，含 11 个改动文件的真类型检——期间定点捕获并修复一处 Double→CGPoint 隐式转换）→ **verify_ios.sh 全量 ALL PASS：1153 项 ✓ / 0 红，组 [65]–[218] 全覆盖**（XC218 十项全绿、B25-11 二十九景普查绿、EB63-6/7/8 与 U68-4 旧锁不回归）。合流终态（2835abaf + 本批两笔）另在本机以 CI 同口径跑静态段（verify_ios_static.sh）：850 项 ✓、仓内零红——唯一红 B16-24 为仓外连接器 ALLOWED_TOOLS 未同步 perf 线两新工具（metrics_input_latency / metrics_open_settle，线A 报告已登记「连接器腿在飞态」），与本批改动面无关（本批未动桥工具集、其余五腿全等）。合流终态的 tree 全量复跑见下行。cargo test --workspace 未随跑：本批零 Rust 改动，且 tree /tmp tmpfs 一度被占满致其环境性失败（os error 28、非代码面），Rust 面回归归 CI（合入后 workflow 实跑）。
 
 ## 四维交代（数据红线第 7 条）
 
