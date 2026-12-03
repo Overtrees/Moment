@@ -762,9 +762,75 @@ pub(crate) fn matches_search(memo: &Memo, q: &str) -> bool {
     search_text(memo).contains(&q)
 }
 
+/// 搜索文本缓存容量（条）。单条 = 一篇备忘的全文小写拼接
+/// （KB 级），2048 条约数 MB、浏览器可承受；且 >1000 档全库
+/// 文本可全量驻留，另留约一倍余量给编辑产生的旧键（键含
+/// updatedAt，编辑即新键、旧键不再命中）自然沉降淘汰。
+const SEARCH_CACHE_CAP: usize = 2048;
+
+/// 有界 LRU（P-W1 根治）：旧实现 HashMap + `len > 512 全清`，
+/// 超 512 篇后每次 miss 整表清空、规模档下每键回退全库逐篇
+/// 重建搜索文本（旧「300 篇 600ms/键」病灶的复活路径）。改
+/// 为逐条淘汰：命中刷新近用序，插入只逐出最久未用条目，热
+/// 集恒在位、冷条目（旧版本键）沉到淘汰端回收。
+struct SearchCache {
+    map: std::collections::HashMap<String, String>,
+    /// 近用序：front = 最久未用，back = 最近使用。
+    order: std::collections::VecDeque<String>,
+}
+
+impl SearchCache {
+    fn new() -> Self {
+        SearchCache {
+            map: std::collections::HashMap::new(),
+            order: std::collections::VecDeque::new(),
+        }
+    }
+
+    fn get(&mut self, key: &str) -> Option<String> {
+        let hit = self.map.get(key)?.clone();
+        self.touch(key);
+        Some(hit)
+    }
+
+    fn insert(&mut self, key: String, text: String) {
+        let is_new = self.map.insert(key.clone(), text).is_none();
+        if is_new {
+            self.order.push_back(key);
+        } else {
+            self.touch(&key);
+        }
+        while self.map.len() > SEARCH_CACHE_CAP {
+            match self.order.pop_front() {
+                Some(old) => {
+                    self.map.remove(&old);
+                }
+                None => break,
+            }
+        }
+    }
+
+    fn touch(&mut self, key: &str) {
+        if let Some(pos) = self.order.iter().position(|k| k == key) {
+            let k = self.order.remove(pos).expect("position in range");
+            self.order.push_back(k);
+        }
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    #[cfg(test)]
+    fn contains(&self, key: &str) -> bool {
+        self.map.contains_key(key)
+    }
+}
+
 thread_local! {
-    static SEARCH_CACHE: std::cell::RefCell<std::collections::HashMap<String, String>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
+    static SEARCH_CACHE: std::cell::RefCell<SearchCache> =
+        std::cell::RefCell::new(SearchCache::new());
 }
 
 fn search_text(memo: &Memo) -> String {
@@ -774,7 +840,7 @@ fn search_text(memo: &Memo) -> String {
         memo.updated_at.to_millis().unwrap_or(0),
         memo.title.as_deref().unwrap_or("")
     );
-    if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow().get(&key).cloned()) {
+    if let Some(hit) = SEARCH_CACHE.with(|c| c.borrow_mut().get(&key)) {
         return hit;
     }
     let mut fields: Vec<String> = vec![memo.title.clone().unwrap_or_default()];
@@ -847,13 +913,7 @@ fn search_text(memo: &Memo) -> String {
         walk_node(n, &mut fields);
     }
     let text = fields.join(" ").to_lowercase();
-    SEARCH_CACHE.with(|c| {
-        let mut map = c.borrow_mut();
-        if map.len() > 512 {
-            map.clear();
-        }
-        map.insert(key, text.clone());
-    });
+    SEARCH_CACHE.with(|c| c.borrow_mut().insert(key, text.clone()));
     text
 }
 
@@ -1938,3 +1998,62 @@ mod math_gate_tests {
 }
 
 
+
+#[cfg(test)]
+mod search_cache_tests {
+    use super::{SearchCache, SEARCH_CACHE_CAP};
+
+    fn key(id: &str, ver: u64) -> String {
+        format!("{id}|{ver}|title-{id}")
+    }
+
+    // P-W1 回归：超限只逐条淘汰最久未用、绝不整表清空——填满
+    // 后再插入一条，最旧一条出局、其余全部在位（旧实现此处
+    // 全清，命中集归零）。
+    #[test]
+    fn overflow_evicts_only_oldest() {
+        let mut c = SearchCache::new();
+        for i in 0..SEARCH_CACHE_CAP {
+            c.insert(key(&format!("m{i}"), 1), format!("text-{i}"));
+        }
+        assert_eq!(c.len(), SEARCH_CACHE_CAP);
+        c.insert(key("new", 1), "text-new".into());
+        assert_eq!(c.len(), SEARCH_CACHE_CAP);
+        assert!(!c.contains(&key("m0", 1)), "最久未用应被逐出");
+        assert!(c.contains(&key("m1", 1)), "次旧条目必须保留（旧实现全清即红）");
+        assert!(c.contains(&key(&format!("m{}", SEARCH_CACHE_CAP - 1), 1)));
+        assert!(c.contains(&key("new", 1)));
+    }
+
+    // 命中刷新近用序：触碰最旧条目后，它不再是淘汰首选。
+    #[test]
+    fn hit_refreshes_recency() {
+        let mut c = SearchCache::new();
+        for i in 0..SEARCH_CACHE_CAP {
+            c.insert(key(&format!("m{i}"), 1), format!("text-{i}"));
+        }
+        assert_eq!(c.get(&key("m0", 1)).as_deref(), Some("text-0"));
+        c.insert(key("new", 1), "text-new".into());
+        assert!(c.contains(&key("m0", 1)), "刚命中的热键必须保留");
+        assert!(!c.contains(&key("m1", 1)), "淘汰应落在未触碰的最旧条目");
+    }
+
+    // 编辑换版形态：同 id 旧键（旧 updatedAt）不再命中后自然
+    // 沉降，新键在位；同键重插只更新值、不增条数。
+    #[test]
+    fn stale_version_sinks_and_reinsert_updates() {
+        let mut c = SearchCache::new();
+        c.insert(key("a", 1), "old".into());
+        c.insert(key("a", 1), "old2".into());
+        assert_eq!(c.len(), 1);
+        assert_eq!(c.get(&key("a", 1)).as_deref(), Some("old2"));
+        // 灌入近满后继续编辑 a 至新版：旧版键先被逐出，新版保留。
+        for i in 0..SEARCH_CACHE_CAP {
+            c.insert(key(&format!("x{i}"), 1), "t".into());
+        }
+        c.insert(key("a", 2), "new".into());
+        assert!(c.contains(&key("a", 2)));
+        assert!(!c.contains(&key("a", 1)), "旧版键应已被逐出");
+        assert_eq!(c.len(), SEARCH_CACHE_CAP);
+    }
+}
