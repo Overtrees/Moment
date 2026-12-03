@@ -1777,17 +1777,25 @@ for code, want in exp.items():
     pack = json.loads((d / f"{code}.json").read_text(encoding="utf-8"))
     if pack.get("settings.advanced") != want:
         ok = False
+# 构建接线（PD73 纪律：计数判定在本普查内
+# 行计点、不以 shell 精确计数形态落锁）：
+# 新文件全遍登记 170 行 + .o 行恰 2（自有
+# 遍产出 + 主链接行）+ primary 在位。
+sh_lines = pathlib.Path("build-app2.sh").read_text(
+    encoding="utf-8").splitlines()
+if sum(1 for ln in sh_lines
+       if "MomentSettingsAdvanced.swift" in ln) != 170:
+    ok = False
+if sum(1 for ln in sh_lines
+       if '"$OUT/settings_advanced.o"' in ln) != 2:
+    ok = False
+if not any('primary-file "$HERE/'
+           'MomentSettingsAdvanced.swift"' in ln
+           for ln in sh_lines):
+    ok = False
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  sr5ok=1
-else
-  sr5ok=0
-fi
-if [ "$sr5ok" = 1 ] \
-   && [ "$(grep -c 'MomentSettingsAdvanced.swift' "$SH")" = 170 ] \
-   && [ "$(grep -c '"$OUT/settings_advanced.o"' "$SH")" = 2 ] \
-   && grep -q 'primary-file "$HERE/MomentSettingsAdvanced.swift"' "$SH"; then
   ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 170 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
@@ -3138,16 +3146,35 @@ fi
 # + 高级行 + AdvancedView 构造点，桥行
 # 本体与桥页构造改自高级页文件直读（判
 # 据「桥行与桥页接线在位」不变、落点随
-# 迁）。
-if has 'case .advanced' "$SETALL" \
-   && has '"settings.advanced"' "$SETALL" \
-   && has 'AdvancedView(library:' "$SETALL" \
-   && has '"settings.bridge"' "MomentSettingsAdvanced.swift" \
-   && has 'BridgeSettingsView()' "MomentSettingsAdvanced.swift" \
-   && has 'struct BridgeSettingsView' "$BSET"; then
+# 迁）。形态升级（PD73 纪律）：原 has 链
+# 六点在位判定改 python 普查单点（弱形态
+# 零增量、判据逐项不变）。
+B167OUT=$(python3 - "$SETALL" "$BSET" <<'PYEOF'
+import sys
+sv = open(sys.argv[1], encoding="utf-8").read()
+bset = open(sys.argv[2], encoding="utf-8").read()
+adv = open("MomentSettingsAdvanced.swift",
+           encoding="utf-8").read()
+problems = []
+for lit, src, where in (
+        ("case .advanced", sv, "SETALL"),
+        ('"settings.advanced"', sv, "SETALL"),
+        ("AdvancedView(library:", sv, "SETALL"),
+        ('"settings.bridge"', adv, "ADV"),
+        ("BridgeSettingsView()", adv, "ADV"),
+        ("struct BridgeSettingsView", bset, "BSET")):
+    if lit not in src:
+        problems.append(f"{where} missing {lit}")
+if problems:
+    print("B16-7 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("B16-7 OK")
+PYEOF
+)
+if [ "$B167OUT" = "B16-7 OK" ]; then
   ok "B16-7 高级页桥行 + 桥页接线在位（P-07 收纳改判）"
 else
-  bad "B16-7 设置接线缺失"
+  bad "B16-7 设置接线缺失：$B167OUT"
 fi
 # B16-8 配对身份稳定 + 待配对会话落盘（根治，
 # 定案 fix_bridge_pairing_state.md）：pending
