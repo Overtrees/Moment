@@ -4032,6 +4032,53 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+
+# --- 56) 种子播种门锁（fix_seed_replant_gate_20261203） ---
+# 2026-12-03 改判（supersede 2026-12-02「记录为零即
+# 播」）：播种门 = 记录为零 且 收口标记缺失（标记 =
+# 本库已完成初始化，居所 [208] 不变）。本节锁机制形
+# 态：① plant_seed_if_empty 门内读 seed_demo_
+# backfilled（摘门条件即红——负对照实测：还原为单条
+# 件 is_empty 时 §56 恰红而播种体赋值语句不顶数）；
+# ② 加载面存量盖戳记行 + seed_stamp_stock 并入写回
+# 收敛（盖戳不落盘即红）；③ SEED gate 决策记行在
+# 位；④ 探针六例锚（E 已收口空库零播种 / F 导入空备
+# 份零重播）在册。行为面由 cargo seed_plant_tests 六
+# 测 + probe_demo_backfill_import 六例实跑守（原生同
+# 门锁见 verify_ios [214]）。
+echo "§56 种子播种门锁（fix_seed_replant_gate_20261203）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §56 " + msg)
+main = (web / "src/main.rs").read_text(encoding="utf-8")
+k = main.find("fn plant_seed_if_empty")
+fnseg = main[k:k + 300] if k >= 0 else ""
+if k < 0:
+    bad("plant_seed_if_empty 缺失")
+elif "|| data.seed_demo_backfilled" not in fnseg:
+    bad("播种门未读收口标记（退回空库即播即红）")
+if "seed gate memos={} settled={}" not in main:
+    bad("SEED gate 决策记行缺失")
+if "seed gate stamped stock library" not in main:
+    bad("存量盖戳记行缺失")
+if "|| seed_stamp_stock" not in main:
+    bad("存量盖戳未并入写回收敛（盖戳不落盘）")
+probe = (root / "tests/probe_demo_backfill_import.mjs").read_text(encoding="utf-8")
+for anchor in ("已收口空库零播种", "导入空备份零重播", "空库播种", "非空零播种"):
+    if anchor not in probe:
+        bad(f"探针例锚缺失: {anchor}")
+if not fail:
+    print("✓ §56 种子播种门：记录为零且标记缺失才播 + 存量盖戳落盘 + 决策记行 + 探针六例锚")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

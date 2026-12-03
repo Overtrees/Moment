@@ -1369,24 +1369,28 @@ fn seed_pin_swap(data: &mut BackupFile) -> bool {
     true
 }
 
-/// 空库播种（2026-12-02 用户改判，supersede
-/// [208] 的存量一次性补入与空库不补口径）：播种
-/// 触发只认库内容本身——备忘记录为零即整集播
-/// 种（种子集 = sample_data_at 的 6 篇：使用指
-/// 南 + 原版示例 5 条；《第一篇备忘》从未入 Web
-/// 种子集、原生侧同批退出，双端同集）。落点涵
-/// 盖：有存量信封但记录为零（删光后逐篇定删、
-/// 导入空备份替换全库）——删光定删后重启重播
-/// 是本裁明示后果。非空库绝不播种：不按 id 补
-/// 缺、不认任何收口标记（[208] 的导入零回填自
-/// 此由触发面本身保证；seed_demo_backfilled 字
-/// 段退为出生/导入记账，判定不再读它）。回收页
-/// 里的待删篇仍是记录——全数待删不算空库、不
-/// 重播。只换 memos：avatars 等其余字段逐字不
-/// 动。返回是否播种，供调用方并入写回收敛并记
-/// Diag。
+/// 空库播种（2026-12-03 用户改判，supersede
+/// 2026-12-02 的「记录为零即播」）：播种门 =
+/// 记录为零 且 收口标记缺失。标记
+/// （seed_demo_backfilled）语义 = 「本库已完成
+/// 初始化」：播种收口、出生数据、导入 apply 强
+/// 制置真、存量非空加载盖戳四路同归（[208] 居
+/// 所机制不变——IDB 信封 / SQLite meta 双桥同
+/// 行）。故：真首启/全新数据（标记缺失）才整集
+/// 播种（种子集 = sample_data_at 的 6 篇：使用
+/// 指南 + 原版示例 5 条；《第一篇备忘》从未入
+/// Web 种子集、原生侧同批退出，双端同集）；
+/// 删光后逐篇定删、导入空备份替换全库等「空库
+/// + 标记在位」情形零重播；清站点数据后标记随
+/// 数据全清、属真首启可再播（语义登记见
+/// fix_seed_replant_gate_20261203）。非空库绝不
+/// 播种：不按 id 补缺（[208] 的导入零回填由触
+/// 发面与导入收口双保证）。回收页里的待删篇仍
+/// 是记录——全数待删不算空库、不重播。只换
+/// memos：avatars 等其余字段逐字不动。返回是
+/// 否播种，供调用方并入写回收敛并记 Diag。
 fn plant_seed_if_empty(data: &mut BackupFile, now: i64) -> bool {
-    if !data.memos.is_empty() {
+    if !data.memos.is_empty() || data.seed_demo_backfilled {
         return false;
     }
     let seed = sample_data_at(now);
@@ -1471,10 +1475,11 @@ mod seed_plant_tests {
         assert!(!ids(&seed).iter().any(|i| i == "welcome"));
     }
 
-    /// 空库播种：记录为零 → 整集落入且与同刻种子
-    /// 逐值一致（相对时间分布 0/−1/−3/−7/−14 天随
-    /// 参照构造一并锁住）、收口记账落字段；再跑幂
-    /// 等（已非空、零动作、全库逐值不变）。
+    /// 空库播种：记录为零且标记缺失（真首启）→
+    /// 整集落入且与同刻种子逐值一致（相对时间分
+    /// 布 0/−1/−3/−7/−14 天随参照构造一并锁住）、
+    /// 收口记账落字段；再跑幂等（已非空、零动作、
+    /// 全库逐值不变）。
     #[test]
     fn plant_seeds_empty_library_with_full_set() {
         let mut stock = sample_data_at(NOW);
@@ -1517,6 +1522,34 @@ mod seed_plant_tests {
         let before = serde_json::to_value(&stock).unwrap();
         assert!(!plant_seed_if_empty(&mut stock, NOW));
         assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+    }
+
+    /// 新门核心负对照（2026-12-03 改判）：记录为
+    /// 零但收口标记在位（删光定删后重启 / 导入空备
+    /// 份的库内形态）→ 零重播、逐值不变。旧「空库
+    /// 即播」形态在此恰红。
+    #[test]
+    fn plant_skips_empty_library_with_marker() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.clear();
+        stock.seed_demo_backfilled = true;
+        let before = serde_json::to_value(&stock).unwrap();
+        assert!(!plant_seed_if_empty(&mut stock, NOW));
+        assert_eq!(serde_json::to_value(&stock).unwrap(), before);
+    }
+
+    /// 标记回落（2026-12-03 改判）：收口字段缺失
+    /// （旧备份反序列化默认 false）且记录为零 →
+    /// 按真首启播种并落标记——标记损坏/缺失不堵
+    /// 首启，自愈收口。
+    #[test]
+    fn plant_falls_back_when_marker_missing() {
+        let mut stock = sample_data_at(NOW);
+        stock.memos.clear();
+        stock.seed_demo_backfilled = false;
+        assert!(plant_seed_if_empty(&mut stock, NOW));
+        assert!(stock.seed_demo_backfilled);
+        assert_eq!(stock.memos.len(), 6);
     }
 }
 
@@ -2162,17 +2195,17 @@ fn App() -> Element {
                                     "seed pin swap skipped: preconditions unmet",
                                 );
                             }
-                            // 种子播种判定（2026-12-02
+                            // 种子播种判定（2026-12-03
                             // 改判，plant_seed_if_empty）：
-                            // 只认库内容本身——记录为零即
-                            // 整集播种，非空绝不播种。判定
-                            // 输入逐趟记行（SEED gate），
-                            // 播与不播可审计。收口字段退为
-                            // 出生/导入记账（导入在 apply
+                            // 记录为零且收口标记缺失才播
+                            // 种，非空绝不播种。判定输入
+                            // 逐趟记行（SEED gate），播与
+                            // 不播可审计。收口字段 = 本库
+                            // 初始化标记（导入在 apply
                             // 处强制置真、SQLite 侧经 meta
                             // 桥接、IDB 侧经信封同行——
-                            // [208] 居所机制不变），判定不
-                            // 再读它；旧 localStorage 标记
+                            // [208] 居所机制不变），判定
+                            // 读它；旧 localStorage 标记
                             // 与判定脱钩，在位即退役清理。
                             if legacy_seed_demo_backfill_marked() {
                                 retire_legacy_seed_demo_backfill_mark();
@@ -2185,6 +2218,25 @@ fn App() -> Element {
                                     parsed.seed_demo_backfilled
                                 ),
                             );
+                            // 存量盖戳（2026-12-03 配套）：
+                            // 非空而标记缺失（旧库存量信
+                            // 封无戳的残面）→ 本趟盖戳并
+                            // 入写回收敛：本库已有存量、
+                            // 按定义不是真首启，盖后日后
+                            // 删光也不重播。只置字段、不
+                            // 动备忘。
+                            let seed_stamp_stock = if !parsed.memos.is_empty()
+                                && !parsed.seed_demo_backfilled
+                            {
+                                parsed.seed_demo_backfilled = true;
+                                diag::log(
+                                    "APP",
+                                    "seed gate stamped stock library (marker migration)",
+                                );
+                                true
+                            } else {
+                                false
+                            };
                             let seed_planted =
                                 plant_seed_if_empty(&mut parsed, now_ms);
                             if seed_planted {
@@ -2254,6 +2306,7 @@ fn App() -> Element {
                                     || recovered > 0
                                     || guide_refreshed
                                     || pin_swapped
+                                    || seed_stamp_stock
                                     || seed_planted)
                             {
                                 let _saved = persist::save_backup_full(

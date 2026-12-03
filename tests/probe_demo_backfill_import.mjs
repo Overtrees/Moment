@@ -1,6 +1,7 @@
-// 探针（fix_demo_backfill_after_import 立项；2026-12-02
-// 种子改判后口径）：播种触发只认库内记录数——非空绝不
-// 播种、记录为零整集播种，四例：
+// 探针（fix_demo_backfill_after_import 立项；2026-12-03
+// 种子改判后口径，fix_seed_replant_gate）：播种门 = 记
+// 录为零 且 收口标记缺失——非空绝不播种、已收口空库
+// 零重播、真首启整集播种，六例：
 //   A 导入非空零回填：全新 profile → UI 真导入不含演
 //     示篇的夹具备份（且夹具包本身无 seedDemoBackfilled
 //     键，即最旧形态的备份）→ 冷启 → 库内篇集恰为夹具
@@ -10,15 +11,22 @@
 //     集 → 再冷启篇集不变（幂等）。旧形态在此恰红
 //     （会按缺失 id 补 demo 5 篇）。
 //   C 标记脱钩：旧存量库 + 旧设备标记（localStorage）
-//     在位 → 冷启仍零回填（标记不再影响判定）、设备
-//     标记退役。
-//   D 空库播种：IDB 直写空存量（信封在位、记录为零）
-//     冷启 → 种子 6 篇整集落入（guide + demo 5，集内
-//     无 welcome/《第一篇备忘》）。
-// B/C/D 经 moment_backend_v1=idb 钉 IDB 面直写存量——
-// 判定逻辑在加载面、与后端无关；A 走默认双写面与真
-// 导入路径。落盘回读走 IDB 组装读（与 probe_seed_
-// placeholder 同通道）。
+//     在位 → 冷启仍零回填（设备标记不作判定、库内标
+//     记为准）、设备标记退役。
+//   D 空库播种（真首启等价面）：IDB 直写空存量（信封
+//     在位、记录为零、收口戳缺失 = 标记缺失）冷启 →
+//     种子 6 篇整集落入（guide + demo 5，集内无
+//     welcome/《第一篇备忘》）。
+//   E 已收口空库零播种（2026-12-03 新门核心例）：IDB
+//     直写空存量且信封带收口戳（删光定删后重启的库内
+//     形态）→ 冷启篇集仍为空、收口戳仍在位。旧「空库
+//     即播」形态在此恰红。
+//   F 导入空备份零重播：UI 真导入零篇夹具备份 → 冷启
+//     篇集仍为空（导入 apply 强制收口、门不重播）。
+// B/C/D/E 经 moment_backend_v1=idb 钉 IDB 面直写存
+// 量——判定逻辑在加载面、与后端无关；A/F 走默认双写
+// 面与真导入路径。落盘回读走 IDB 组装读（与 probe_
+// seed_placeholder 同通道）。
 // 用法：node probe_demo_backfill_import.mjs [base]
 import { chromium } from 'playwright-core';
 
@@ -123,8 +131,11 @@ const sameSet = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await ctx.close();
 }
 
-// ---------- B/C/D 共用：IDB 直写存量 ----------
-async function bootLegacyStock(withMarker, fixture = FIXTURE) {
+// ---------- B/C/D/E 共用：IDB 直写存量 ----------
+// stamped=true 时信封带 seedDemoBackfilled 收口戳
+// （E 例：已收口空库）；emptyAfter=true 时冷启后库仍
+// 为空、无 .list-item 可等，改等页标题 + 落定窗。
+async function bootLegacyStock(withMarker, fixture = FIXTURE, stamped = false, emptyAfter = false) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
   await ctx.addInitScript(() => {
     localStorage.setItem('moment_backend_v1', 'idb');
@@ -134,13 +145,15 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE) {
   page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForSelector('.list-item', { timeout: 20000 });
-  await page.evaluate(async (fixture) => {
+  await page.evaluate(async ({ fixture, stamped }) => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('moment-web'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     await new Promise((res, rej) => {
       const tx = db.transaction(['kv', 'memos'], 'readwrite');
       const kv = tx.objectStore('kv'); const memos = tx.objectStore('memos');
-      // 旧存量信封：无 seedDemoBackfilled 键。
-      kv.put(JSON.stringify({ version: 2 }), 'backup_meta');
+      // 存量信封：stamped 时带收口戳，否则无
+      // seedDemoBackfilled 键（旧存量形态）。
+      const meta = stamped ? { version: 2, seedDemoBackfilled: true } : { version: 2 };
+      kv.put(JSON.stringify(meta), 'backup_meta');
       kv.put(JSON.stringify(fixture.map((m) => m.id)), 'memos_order');
       kv.put(JSON.stringify({ version: 1, attachments: {} }), 'manifest_raw');
       kv.delete('memos_json');
@@ -148,12 +161,17 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE) {
       for (const m of fixture) memos.put(JSON.stringify(m), m.id);
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
-  }, fixture);
+  }, { fixture, stamped });
   if (withMarker) {
     await page.evaluate(() => localStorage.setItem('moment_seed_demo_backfill_v1', '1'));
   }
   await page.reload({ waitUntil: 'load' });
-  await page.waitForSelector('.list-item', { timeout: 20000 });
+  if (emptyAfter) {
+    await page.waitForSelector('h1.page-title', { timeout: 20000 });
+    await page.waitForTimeout(1500);
+  } else {
+    await page.waitForSelector('.list-item', { timeout: 20000 });
+  }
   return { ctx, page };
 }
 
@@ -179,7 +197,7 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE) {
   await ctx.close();
 }
 
-// ---------- D：空存量 → 整集播种 6 篇 ----------
+// ---------- D：空存量 + 标记缺失 → 整集播种 6 篇 ----------
 {
   const { ctx, page } = await bootLegacyStock(false, []);
   const lib = await readSettled(page);
@@ -189,6 +207,49 @@ async function bootLegacyStock(withMarker, fixture = FIXTURE) {
   await page.waitForSelector('.list-item', { timeout: 20000 });
   const lib2 = await readSettled(page);
   ok('D 再冷启篇集不变（播后非空、零重播）', sameSet(lib2.ids, SEED_IDS), JSON.stringify(lib2.ids));
+  await ctx.close();
+}
+
+// ---------- E：已收口空库 → 零播种（删光重播负对照） ----------
+{
+  const { ctx, page } = await bootLegacyStock(false, [], true, true);
+  const lib = await readSettled(page);
+  ok('E 已收口空库零播种：冷启篇集仍为空（旧空库即播在此恰红）', sameSet(lib.ids, []), JSON.stringify(lib.ids));
+  ok('E 收口戳仍在位', lib.stamped === true);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('h1.page-title', { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  const lib2 = await readSettled(page);
+  ok('E 再冷启仍为空（幂等）', sameSet(lib2.ids, []), JSON.stringify(lib2.ids));
+  await ctx.close();
+}
+
+// ---------- F：导入空备份 → 冷启零重播 ----------
+{
+  const emptyZip = zipStore([
+    { name: 'memos.json', data: JSON.stringify({ version: 2, exportedAt: TS, memos: [], avatars: {} }) },
+    { name: 'manifest.json', data: JSON.stringify({ version: 1, attachments: {} }) },
+  ]);
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 160)));
+  await page.goto(base, { waitUntil: 'load' });
+  await page.waitForSelector('.list-item', { timeout: 20000 });
+  await page.$eval('h1.page-title', (e) => e.click());
+  await page.waitForSelector('.page-content', { timeout: 8000 });
+  await page.click('.set-row:has-text("备份与恢复")');
+  await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
+  await page.setInputFiles('#file-import', { name: 'empty_backup_fixture.zip', mimeType: 'application/zip', buffer: emptyZip });
+  await page.waitForSelector('.backup-modal', { timeout: 8000 });
+  await page.click('.backup-modal .backup-btn.primary');
+  await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 15000 });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('h1.page-title', { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  const lib = await readSettled(page);
+  ok('F 导入空备份零重播：冷启篇集仍为空', sameSet(lib.ids, []), JSON.stringify(lib.ids));
+  ok('F 导入库信封带收口戳', lib.stamped === true);
   await ctx.close();
 }
 
