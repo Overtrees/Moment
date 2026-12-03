@@ -6,6 +6,7 @@
 
 mod backup;
 mod blocks;
+mod countfmt;
 mod diag;
 mod dualwatch;
 mod editor;
@@ -3218,7 +3219,7 @@ fn App() -> Element {
                                                         class: "card-expand-wrapper",
                                                         list::MemoRow {
                                                             memo: sub[0].clone(),
-                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &total.to_string())])),
+                                                            expand_text: Some(i18n::tf("list.expand_n", &[("n", &countfmt::compact(total as u64))])),
                                                             on_open: {
                                                                 let fold_key = fold_key.clone();
                                                                 move |mid: String| {
