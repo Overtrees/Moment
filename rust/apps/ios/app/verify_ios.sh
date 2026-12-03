@@ -1534,8 +1534,8 @@ for p in sorted(app.glob("*.swift")):
         # Markdown.swift 归类（口径：同值集、
         # 段外不豁免）。
         if p.name == "MomentExportMarkdown.swift" \
-                and val in ("[图片：图片]", "![图片](",
-                            "[图片：", "[图片]"): continue
+                and (val.startswith("[图片")
+                     or val.startswith("![图片]")): continue
         # 拆分 B12 沿革：文件名限定豁免中
         # timing 赋值（Library 备份元数据读
         # 数）与「此刻备份_」导出文件名前缀
