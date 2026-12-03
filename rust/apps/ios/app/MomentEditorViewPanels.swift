@@ -83,8 +83,7 @@ extension EditorView {
                     .accessibilityLabel(Lang.tf(
                         "a11y.bg_color",
                         ["name": Lang.t(
-                            "bg.color_\(Self.bgColors"
-                            + ".firstIndex(of: hex) ?? 0)")]))
+                            "bg.color_\(Self.bgColors.firstIndex(of: hex) ?? 0)")]))
                     .accessibilityAddTraits(
                         (editor.bgColor == hex
                             && editor.bgImageFileId == nil)
