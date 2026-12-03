@@ -478,7 +478,9 @@ mod imp {
         }
     }
 
-    /// 开库（含 SAHPool 安装与开库整库重归一）。install
+    /// 开库（含 SAHPool 安装与开库整库重归一；重归一逐
+    /// 篇隔离、其失败降级记 Diag 不阻断 ready，见函数
+    /// 内注）。install
     /// 失败回结构化分类（见 classify_install_error）：
     /// status=occupied 仅当失败在 handle 步（真锁冲突），
     /// 其余步位 status=unavailable（本上下文存储不可用，
@@ -510,9 +512,16 @@ mod imp {
             PoolInstall::Failed(f) => return Ok(f.to_json()),
         };
         let mut store = Store::open(Path::new(DB_NAME)).map_err(|e| format!("open: {e}"))?;
-        let renormalized = store
-            .renormalize_library()
-            .map_err(|e| format!("renormalize: {e}"))?;
+        // 开库重归一失败不阻断启动（B-4 根治）：坏篇已由
+        // renormalize_library 逐篇隔离、不再是失败源；此
+        // 处残余失败（IO/写回）只随 ready 回复带回主线程
+        // 记 Diag、本轮不升戳，下个冷启重试——「整页打
+        // 不开」从 init 路径上消失，不留兜底分支。
+        let (renormalized, renormalize_quarantined, renormalize_error) =
+            match store.renormalize_library() {
+                Ok(outcome) => (outcome.changes, outcome.quarantined, None),
+                Err(e) => (0, 0, Some(e.to_string())),
+            };
         let memos = store.memo_count().map_err(|e| format!("count: {e}"))?;
         let migrated = store
             .get_meta("migration_stamp")
@@ -524,9 +533,13 @@ mod imp {
             "memos": memos,
             "migrated": migrated,
             "renormalized": renormalized,
+            "renormalize_quarantined": renormalize_quarantined,
             "pool": pool,
             "pool_dir": pool_dir,
         });
+        if let Some(err) = renormalize_error {
+            reply["renormalize_error"] = json!(err);
+        }
         if let Some(from) = renamed_from {
             reply["renamed_from"] = json!(from);
         }

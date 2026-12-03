@@ -125,14 +125,15 @@ fn renormalize_upgrades_stale_version() {
     store.upsert_memo(&old).unwrap();
     store.set_meta("normalize_version", "0").unwrap();
     // 现行版本即为 1 且该篇已是原生形：归一无变更、只升戳。
-    let changed = store.renormalize_library().unwrap();
-    assert_eq!(changed, 0);
+    let outcome = store.renormalize_library().unwrap();
+    assert_eq!(outcome.changes, 0);
+    assert_eq!(outcome.quarantined, 0);
     assert_eq!(
         store.get_meta("normalize_version").unwrap().as_deref(),
         Some(NORMALIZE_VERSION.to_string().as_str())
     );
     // 已是现行版本：直接返回 0。
-    assert_eq!(store.renormalize_library().unwrap(), 0);
+    assert_eq!(store.renormalize_library().unwrap().changes, 0);
 }
 
 #[test]
