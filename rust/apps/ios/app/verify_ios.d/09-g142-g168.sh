@@ -1792,7 +1792,7 @@ echo "[163] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh�
 # 喂入——三态（未改→refreshed / 改过→
 # skipped-edited / 缺篇→absent）+ current 防
 # 御态 + 键序鲁棒（无序重序列化仍判等价）+
-# 内容基线（旧 5 块 / 新 16 块、关键行为词、
+# 内容基线（旧 5 块 / 新 17 块（2026-12-03 补 g17 多选试行条，GM220 同批改判）、关键行为词、
 # 过期词不在新版）。
 GR163D=$(mktemp -d)
 python3 - "$LIBALL" "$GR163D/main.swift" <<'PYEOF'
@@ -1834,8 +1834,8 @@ check(legacyDoc != nil, "legacy parses")
 check(currentDoc != nil, "current parses")
 check((legacyDoc as? [[String: Any]])?.count == 5,
       "legacy 5 blocks")
-check((currentDoc as? [[String: Any]])?.count == 16,
-      "current 16 blocks")
+check((currentDoc as? [[String: Any]])?.count == 17,
+      "current 17 blocks")
 let curText = allText(currentDoc)
 for kw in ["回收页", "长按编辑添加", "三指", "多选",
            "ZIP", "拼音", "头像"] {
@@ -1890,7 +1890,7 @@ if [ -n "$SWIFTC162" ] \
    && "$SWIFTC162" -O -o "$GR163D/gr_test" \
         "$GR163D/main.swift" 2>"$GR163D/err.log" \
    && [ "$("$GR163D/gr_test" 2>/dev/null)" = "GUIDE_REFRESH_PASS" ]; then
-  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→16 块/关键行为词/过期词零残留）"
+  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→17 块/关键行为词/过期词零残留）"
 else
   bad "GR163-1 刷新判定表驱动失败（swiftc=$SWIFTC162）"
   sed 's/^/    GR163-1: /' "$GR163D/err.log" | head -5

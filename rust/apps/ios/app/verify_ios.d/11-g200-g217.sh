@@ -352,6 +352,91 @@ then
 else
   bad "SP203-6/7 原生种子场景语言集/夹具容量缺格"
 fi
+echo "[220] 手势预览页补「长按多选」条（audit_gesture_preview_multiselect_20261203，用户 2026-12-03 问询核查：P-02 列表多选手势此前双端手势页与双端种子指南均无条目，本组补齐并锁。锁机制面：原生/Web 手势页条目在位与序位（左滑之后、长按拖拽之前）、五语两键 parity、双端种子指南试行条（原生 g17 / Web dg13）；行为面由 Web probe_gestures 与装机手势页走查守。负对照：摘任一条目/任一语键/任一试行条 → 对应子项即红）"
+# GM220-1..4 单点 python 对账（子项失败逐名
+# 回报）。
+GM220OUT=$(python3 - <<'PYEOF'
+import json, os, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+gv = rd("MomentSettingsGestures.swift")
+lib = rd("MomentLibrary.swift")
+icons = rd("MomentIcons.swift")
+wset = rd("../../web/src/settings.rs")
+wmain = rd("../../web/src/main.rs")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+def seg(text, start, end):
+    i = text.find(start)
+    if i < 0: return ""
+    j = text.find(end, i + len(start))
+    return text[i:j] if j >= 0 else text[i:]
+gseg = seg(gv, "struct GesturesView", "var body")
+isw = gseg.find('Lang.t("gestures.swipe_name")')
+ims = gseg.find('Lang.t("gestures.multiselect_name")')
+ilp = gseg.find('Lang.t("gestures.longpress_name")')
+need("GM220-1 native-row", ims >= 0
+     and 'Lang.t("gestures.multiselect_desc")' in gseg
+     and "Icons.checklist" in gseg)
+need("GM220-1 native-order",
+     isw >= 0 and ilp >= 0 and isw < ims < ilp)
+need("GM220-1 icon-source",
+     'static let checklist = "checklist"' in icons)
+langdir = os.path.join("..", "..", "web", "lang")
+counts = []
+for name in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    try:
+        pack = json.load(open(os.path.join(
+            langdir, name + ".json"), encoding="utf-8"))
+    except Exception:
+        problems.append("GM220-2 lang unreadable " + name)
+        continue
+    counts.append(len(pack))
+    for k in ("gestures.multiselect_name",
+              "gestures.multiselect_desc"):
+        if not pack.get(k):
+            problems.append("GM220-2 key missing "
+                            + name + " " + k)
+    if name == "zh-CN":
+        need("GM220-2 zh-value",
+             pack.get("gestures.multiselect_name")
+             == "长按多选"
+             and pack.get("gestures.multiselect_desc")
+             == "在备忘列表长按任意一篇进入多选，勾选多篇后可一起导出或删除")
+if len(set(counts)) > 1:
+    problems.append("GM220-2 key count mismatch")
+wseg = seg(wset, "pub(crate) fn GesturesView",
+           "pub(crate) fn BackupView")
+need("GM220-3 web-row",
+     '("todo", "gestures.multiselect_name", '
+     '"gestures.multiselect_desc")' in wseg
+     and "[(&str, &str, &str); 6]" in wseg)
+wsw = wseg.find('"gestures.swipe_name"')
+wms = wseg.find('"gestures.multiselect_name"')
+wlp = wseg.find('"gestures.longpress_name"')
+need("GM220-3 web-order",
+     wsw >= 0 and wlp >= 0 and wsw < wms < wlp)
+need("GM220-4 native-seed", '"id":"g17"' in lib
+     and "长按列表里任意一篇备忘进入多选" in lib)
+need("GM220-4 web-seed", '"dg13"' in wmain
+     and "长按列表里任意一篇备忘进入多选" in wmain)
+if problems:
+    print("GM220 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("GM220 OK")
+PYEOF
+)
+if [ "$GM220OUT" = "GM220 OK" ]; then
+  ok "GM220-1..4 手势页多选条双端在位/序位 + 图标单源 + 五语两键 parity/zh 值 + 双端种子试行条 g17/dg13"
+else
+  bad "GM220 手势页多选条漂移：$GM220OUT"
+fi
+
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203]"; else echo "FAIL"; exit 1; fi

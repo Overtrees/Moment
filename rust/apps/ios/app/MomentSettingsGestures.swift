@@ -30,6 +30,9 @@ struct GesturesView: View {
         [
             (Icons.handDraw, Lang.t("gestures.swipe_name"),
              Lang.t("gestures.swipe_desc")),
+            (Icons.checklist,
+             Lang.t("gestures.multiselect_name"),
+             Lang.t("gestures.multiselect_desc")),
             (Icons.handTap, Lang.t("gestures.longpress_name"),
              Lang.t("gestures.longpress_desc")),
             (Icons.personCropCircle,
