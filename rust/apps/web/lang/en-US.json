@@ -404,6 +404,7 @@
   "status.exported": "Local backup downloaded (.zip)",
   "status.import_error": "Import failed (existing data untouched)",
   "status.import_invalid": "Import failed: the selected file is not a valid backup zip (existing data untouched)",
+  "status.import_incomplete": "Import failed: backup attachments are incomplete, please import again (existing data untouched)",
   "status.imported": "Imported: {n} memos · {m} attachments (saved on this device)",
   "time.am": "AM",
   "time.pm": "PM",

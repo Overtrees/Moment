@@ -404,6 +404,7 @@
   "status.exported": "ローカルバックアップをダウンロードしました (.zip)",
   "status.import_error": "読み込み失敗（既存データは変更なし）",
   "status.import_invalid": "読み込み失敗：選択したファイルは有効なバックアップ zip ではありません（既存データは変更なし）",
+  "status.import_incomplete": "読み込み失敗：バックアップの添付が不完全です。再度読み込んでください（既存データは変更なし）",
   "status.imported": "読み込み完了：メモ {n} 件 · 添付 {m} 件（端末に保存済み）",
   "time.am": "午前",
   "time.pm": "午後",

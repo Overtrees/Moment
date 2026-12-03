@@ -49,6 +49,11 @@ pub struct BackupStats {
     pub attachments: usize,
     /// 附件解压字节量。
     pub attachment_bytes: u64,
+    /// manifest 声明却缺 ZIP 条目的附件数（覆盖缺口计
+    /// 账，见 [`BackupPackage::missing_attachments`]；
+    /// 只记不拦——拒绝与否由导入落点以
+    /// [`BackupPackage::require_complete`] 判）。
+    pub missing_attachments: usize,
 }
 
 /// 附件接收端：解析器逐条目把解码流交给 sink，sink 决
@@ -111,6 +116,30 @@ pub struct BackupPackage<T> {
     pub attachments: BTreeMap<String, T>,
     /// 解析期计账（只记不拦，见 [`BackupStats`]）。
     pub stats: BackupStats,
+    /// 附件覆盖缺口：manifest 声明的附件 id 中没有对
+    /// 应 ZIP 条目的那些（升序）。校验方向单向——
+    /// manifest 含未被备忘引用的条目是现行设计，只查
+    /// 「声明 ⊆ 实有条目」；ZIP 里多出的未声明条目不
+    /// 在此列（照常收录）。缺口非空的包导入落库即留
+    /// 悬空引用，导入落点必须先过
+    /// [`BackupPackage::require_complete`]。
+    pub missing_attachments: Vec<String>,
+}
+
+impl<T> BackupPackage<T> {
+    /// 导入落库前的覆盖门：manifest 声明的每个附件都
+    /// 必须有 ZIP 条目在包内，缺一即整包拒绝（导入方
+    /// 据此报「附件不完整，请重新导入」）。校验/计数
+    /// 等只读消费方不经本门，仍可读缺口包做计账。
+    pub fn require_complete(&self) -> Result<()> {
+        if self.missing_attachments.is_empty() {
+            Ok(())
+        } else {
+            Err(BackupZipError::IncompleteAttachments(
+                self.missing_attachments.clone(),
+            ))
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -119,6 +148,9 @@ pub enum BackupZipError {
     Json(serde_json::Error),
     Io(std::io::Error),
     MissingEntry(&'static str),
+    /// manifest 声明的附件在包内没有条目（id 升序）：
+    /// 导入落库会留悬空引用，整包拒绝。
+    IncompleteAttachments(Vec<String>),
 }
 
 impl std::fmt::Display for BackupZipError {
@@ -128,6 +160,12 @@ impl std::fmt::Display for BackupZipError {
             BackupZipError::Json(e) => write!(f, "json: {e}"),
             BackupZipError::Io(e) => write!(f, "io: {e}"),
             BackupZipError::MissingEntry(n) => write!(f, "backup missing entry: {n}"),
+            BackupZipError::IncompleteAttachments(ids) => write!(
+                f,
+                "backup attachments incomplete: {} declared entries missing from package ({})",
+                ids.len(),
+                ids.join(",")
+            ),
         }
     }
 }
@@ -229,12 +267,24 @@ fn read_package<R: Read + Seek, S: AttachmentSink>(
         }
     }
 
+    // 覆盖缺口计账（解析面单点）：manifest 声明键减去
+    // 实有条目键。方向单向（见 BackupPackage 字段注）；
+    // BTreeMap 键序即升序，缺口表天然有序。
+    let missing_attachments: Vec<String> = manifest
+        .attachments
+        .keys()
+        .filter(|id| !attachments.contains_key(*id))
+        .cloned()
+        .collect();
+    stats.missing_attachments = missing_attachments.len();
+
     Ok((
         BackupPackage {
             backup,
             manifest,
             attachments,
             stats,
+            missing_attachments,
         },
         mig_stats,
     ))

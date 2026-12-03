@@ -404,6 +404,7 @@
   "status.exported": "本地备份已下载 (.zip)",
   "status.import_error": "导入失败（现有数据未动）",
   "status.import_invalid": "导入失败：所选文件不是有效的备份 zip（现有数据未动）",
+  "status.import_incomplete": "导入失败：备份附件不完整，请重新导入（现有数据未动）",
   "status.imported": "已导入：{n} 条备忘 · {m} 个附件（已存本机）",
   "time.am": "上午",
   "time.pm": "下午",

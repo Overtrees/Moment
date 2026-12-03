@@ -752,6 +752,40 @@ pub async fn clear_fallback_marker() -> Result<(), JsValue> {
     kv_delete(&db, FALLBACK_MARKER_KEY).await
 }
 
+/// 附件分叉待复查标记 kv 键（B-2 根治）：双写导入第
+/// 二段（IDB 附件面）失败、或冷启对账检出附件集与真
+/// 源集分叉时置 "1"。附件字节只在本店，备忘对账再全
+/// 等也证明不了附件面——本键令分叉跨冷启存续、必被
+/// 对账复查：收敛全等才清，缺失条目（字节不在本机）
+/// 未补齐前不清。与 MIRROR_DIRTY（会话内备忘镜像标
+/// 记）的分工：彼管备忘面、本键管附件面且落盘。普通
+/// kv 键，全量写回/分条迁移均不触本键。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub const ATTACH_DIRTY_KEY: &str = "attach_dirty";
+
+/// 读回附件分叉标记（无标记/坏值同判未置位）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub async fn load_attach_dirty() -> bool {
+    let Ok(db) = open_db().await else {
+        return false;
+    };
+    matches!(kv_get(&db, ATTACH_DIRTY_KEY).await, Ok(Some(v)) if v == "1")
+}
+
+/// 置位附件分叉标记。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub async fn save_attach_dirty() -> Result<(), JsValue> {
+    let db = open_db().await?;
+    kv_put(&db, ATTACH_DIRTY_KEY, "1").await
+}
+
+/// 清除附件分叉标记（对账复查收敛全等时调用）。
+#[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
+pub async fn clear_attach_dirty() -> Result<(), JsValue> {
+    let db = open_db().await?;
+    kv_delete(&db, ATTACH_DIRTY_KEY).await
+}
+
 /// 附件 id 清单（只读键，不读字节）：迁移对账计数用。
 #[cfg_attr(not(feature = "sqlite-backend"), allow(dead_code))]
 pub async fn attachment_ids() -> Vec<String> {

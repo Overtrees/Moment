@@ -544,6 +544,72 @@ fn parse_stages_attachments_to_files() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// 手工组包（覆盖校验专用）：manifest 声明集与附件条
+/// 目集由参数独立控制，便于制造声明/实有不一致的包。
+fn build_zip(declared: &[&str], entries: &[&str]) -> Vec<u8> {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let opts = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated);
+    writer.start_file("memos.json", opts).unwrap();
+    writer
+        .write_all(br#"{"version":2,"memos":[]}"#)
+        .unwrap();
+    let declared_json: Vec<String> = declared
+        .iter()
+        .map(|id| format!(r#""{id}":{{"name":"{id}.bin","type":""}}"#))
+        .collect();
+    let manifest = format!(
+        r#"{{"version":1,"attachments":{{{}}}}}"#,
+        declared_json.join(",")
+    );
+    writer.start_file("manifest.json", opts).unwrap();
+    writer.write_all(manifest.as_bytes()).unwrap();
+    for id in entries {
+        writer.start_file(format!("attachments/{id}"), opts).unwrap();
+        writer.write_all(format!("bytes-{id}").as_bytes()).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}
+
+#[test]
+fn missing_declared_attachment_is_counted_and_gated() {
+    // manifest 声明 a1+a2、包内只有 a1 条目：解析本身
+    // 成功（只读消费方仍可计账），缺口逐 id 落包，
+    // require_complete 整包拒绝并点名缺失 id。
+    let bytes = build_zip(&["a1", "a2"], &["a1"]);
+    let pkg = parse_collect(&bytes);
+    assert_eq!(pkg.missing_attachments, vec!["a2".to_string()]);
+    assert_eq!(pkg.stats.missing_attachments, 1);
+    assert_eq!(pkg.stats.attachments, 1);
+    let err = pkg.require_complete().unwrap_err();
+    assert!(
+        matches!(&err, BackupZipError::IncompleteAttachments(ids) if ids == &vec!["a2".to_string()]),
+        "gate error must name missing ids: {err}"
+    );
+    assert!(err.to_string().contains("a2"), "display names id: {err}");
+
+    // 迁移通道同口径（用户导入的唯一入口）。
+    let (mpkg, _) = parse_collect_migrated(&bytes);
+    assert_eq!(mpkg.missing_attachments, vec!["a2".to_string()]);
+    assert!(mpkg.require_complete().is_err());
+}
+
+#[test]
+fn undeclared_extra_entry_is_not_a_gap() {
+    // 方向单向：ZIP 里多出未声明条目不算缺口（照常收
+    // 录）；声明全有条目时覆盖门通过。
+    let bytes = build_zip(&["a1"], &["a1", "extra"]);
+    let pkg = parse_collect(&bytes);
+    assert!(pkg.missing_attachments.is_empty());
+    assert_eq!(pkg.attachments.len(), 2);
+    pkg.require_complete().unwrap();
+
+    // 空声明空条目：完整。
+    let pkg = parse_collect(&build_zip(&[], &[]));
+    assert!(pkg.missing_attachments.is_empty());
+    pkg.require_complete().unwrap();
+}
+
 #[test]
 fn real_backup_zip_roundtrip() {
     check_roundtrip("real_backup.zip");

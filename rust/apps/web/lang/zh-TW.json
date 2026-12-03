@@ -404,6 +404,7 @@
   "status.exported": "本機備份已下載 (.zip)",
   "status.import_error": "匯入失敗（現有資料未動）",
   "status.import_invalid": "匯入失敗：所選檔案不是有效的備份 zip（現有資料未動）",
+  "status.import_incomplete": "匯入失敗：備份附件不完整，請重新匯入（現有資料未動）",
   "status.imported": "已匯入：{n} 條備忘 · {m} 個附件（已存本機）",
   "time.am": "上午",
   "time.pm": "下午",
