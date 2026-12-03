@@ -60,6 +60,7 @@
 > 2026-12-03 午补跑追记：用户置前台停首页后三档补跑全程完成（各全 10 步 measured），§七阻塞格已全部回填、§7.3 滚动/搜索/开篇/内存改判、D-A1 的 1000 档 scanMs 补齐（190.1ms）；仅档位真冷启（协议外）与原生输入延迟（无量测面）两项维持缺位，理由见 §7.3/§7.4。
 > 2026-12-03 量测口径线追记（线4）：上记两项缺位已落码根治——① 开篇同口径：编辑器落定链新增首块可见埋点（EditorModel `traceFirstBlock` 戳 + 单列/双栏两处块行渲染点记点），TRANSITION 行新增 `firstblock` 段（相对 push 起点、与 Web「首块出现」同口径），桥 `metrics_open_settle` 可读、perf 景同源记 `openFirstBlockMs`；② 输入延迟量测面：新文件 MomentInputLatency.swift 以时间戳对量测（正文变更落模型→其后首个 CADisplayLink 呈现帧 targetTimestamp，组字中间态由既有守卫排除），窗口聚合 Diag `INPUTLAT` 行（n/avg/p95/max），桥 `metrics_input_latency` 可读——全程不依赖正文回传。桥清单 44→46 件四方同步（新 manifestHash 5dc82322…，同式复算待装机实读复核），verify 新组 [218] ML218 三锁（埋点存在性 + 记行形态 + 负对照）。验证账：分支 feat/metrics-caliber-20261203 与 0.9.106 合流态（fdeef26a）tree 全量构建零 error + verify 1146 项 ALL PASS；其后再合 P-07 批（474627b8）后本机静态段全量 STATIC ALL PASS（含 [218]），但 tree 全量构建三度被外部进程清理中断（38/128 遍处进程消失、非代码 error，同期他线构建存活，死因未定性），最终合并态全量构建/verify 待 tree 稳定后补跑，合入 main 与中继 46 件部署随之顺延。首组同口径数值（openFirstBlockMs / INPUTLAT）须待含本批的组版装机后经桥实跑回填本节——装机现行 0.9.106 不含本批，不冒充已测；复跑规程：装机后 perf 景 13 档读 `openFirstBlockMs`、编辑页实输一段后 `metrics_input_latency` 读窗。另本线 verify 顺带暴露并已根治 main 既存缺陷一处：中继 worker.js 的 export_probe 描述符重复登记两份（B16-15 名单逐行比对实红；集合口径对账不察），52c99d29 已由他线同修合入。
 > 2026-12-03 晚装机回填（0.9.107 / build 134，桥实跑，详见 verify_0.9.107_install_20261203.md）：① **openFirstBlockMs 首组值 = 89ms**（perf 景 13 档，run 86c1c3d7-3d06；`metrics_open_settle` 同源 TRANSITION 行逐字互证 `build=3ms anim=609ms firstblock=89ms`）——与 Web 开篇「首块出现」同口径首个原生值；同景 openMs（全落定口径）616ms、parseMs 3.0ms、searchHitMs 11.0ms（13 档）。② **INPUTLAT 仍未落值（阻塞如实登记）**：装机后 `metrics_input_latency` 两度读窗皆 totalMatched=0——量测面已随版入机且工具可读，但窗口须以编辑页真人实输一段触发（桥按设计无正文打字工具、不能合成输入），待用户在任意备忘编辑页实输后同工具复读回填，本轮不臆造。③ manifestHash 装机实读 = 5dc82322… 与同式复算一致；中继已按现行源部署 46 件、`check_manifest_sync --live` 三方对账 OK。
+> 2026-12-03 晚二度回填（0.9.108 / build 135，用户实输后桥复读）：**INPUTLAT 首组值 = 19.8ms，阻塞就此解除**——用户在新建备忘（m-1d3a2077-ebf）编辑页真人实输后，`metrics_input_latency` 读窗命中 1 窗，Diag 原行 `INPUTLAT id=m-1d3a2077-ebf n=1 avg=19.8ms p95=19.8ms max=19.8ms`（ts 2026-12-03 22:27 CST），跨窗聚合 totalSamples=1 / weightedAvg=19.8ms / max=19.8ms。样本量 n=1 属首组落值、只判量级不判分布；与 Web 编辑输入首响 20–23ms（§七.1）同量级，原生不劣于 Web（§七.1 对应格与 §七.3 判读已同步改判）。同批同源读数并记：TRANSITION 新增两行——open（m-acd9ca46-129）build=132ms anim=768ms firstblock=320ms；create（同上实输篇）build=4ms anim=649ms firstblock=131ms claim=894ms；CREATE settle 首行（同篇）create=10ms model=4ms dest=0ms appear=131ms listpass=0x0ms avatar=1ms bodypass=1。
 
 ### 2.2 热点隐患
 
@@ -203,7 +204,7 @@
 | 搜索命中（松针泉） | 12.0ms / 2 命中（同步 scanMs 口径，补跑） | 31.4ms / 10 命中 | 190.1ms / 100 命中 | 307ms / 2 命中 | 310ms / 10 命中 | 334ms / 渲染窗 31（结果总数 100、窗口化呈现） |
 | 搜索未命中 | 0.70ms / 0（补跑） | 0.36ms / 0 | 0.93ms / 0 | 526ms / 0 | 529ms / 0 | 586ms / 0 |
 | 开篇 openMs | 717.3ms（导航开篇→编辑器落定口径，补跑） | 666.0ms | 822.8ms | 59ms | 64ms | 63ms |
-| 编辑输入延迟 | 无量测面（§七.4） | 同左 | 同左 | 首响 23ms / 整串落定 25ms、帧窗 gt16=0 gt33=0 | 21 / 24ms、同帧账 | 20 / 22ms、同帧账 |
+| 编辑输入延迟 | INPUTLAT 19.8ms（实库单窗 n=1、非档位口径，0.9.108 实输回填，见 §二追记） | 同左 | 同左 | 首响 23ms / 整串落定 25ms、帧窗 gt16=0 gt33=0 | 21 / 24ms、同帧账 | 20 / 22ms、同帧账 |
 | 内存驻留 | 静息起点 76.4MB；落定后 211.4MB、夹具清理后 149.9MB（补跑，注见 7.2） | 起点 100.6MB；落定 186.0MB、清理后 134.1MB | 起点 101.0MB；落定 181.9MB、清理后 135.8MB | JS 堆 ≈9.5MB | ≈9.5MB | ≈11.3MB |
 
 口径注：
@@ -233,7 +234,7 @@
 | 滚动 | **程序化同口径：Web 优于**——Web 三档 gt16=gt33=0、max 16.7 全扁平；原生三档 p95 同为 16.67、fps 59.0–59.6，但每档有少量长帧（gt33 1 / 3 / 5、max 33.3–39.3），长帧工作由 sbEval/sbSample 两桶主导（补跑 proven）。真手指面仅原生有数（sbEval 单次 max 168.4）、Web 无真手指面，该面不可比 | proven（程序化口径双侧实测） |
 | 搜索 | **原生不劣于（同步口径数值更低）**：原生 scanMs 命中 12.0 / 31.4 / 190.1ms 随命中数近线性（≈1.9ms/命中）、未命中三档 ≤0.93ms；Web UI 口径命中 307→334ms、未命中 526→586ms（含键入 ~90/300ms 与 100ms 轮询粒度）。**D-A1 的 1000 档 scanMs 缺数就此补齐（190.1ms）**；Web 1000 档未见旧「600ms/键」病灶复活（P-W1 静态路径在位、UI 量级不显著，inferred） | proven 双侧实测 / inferred 口径换算 |
 | 开篇 | 数值不可直比：原生 openMs 717.3 / 666.0 / 822.8ms 为导航通道开篇→编辑器全落定（含夹具篇首帧与 settle 判定），Web 59–64ms 为点击→首块出现；原生落定量级 ~0.7–0.8s 三档扁平、用户可感知，建议后续以「首块可见」同口径埋点再判 | proven 双侧实测 / inferred 口径差 |
-| 输入延迟 | Web 整串首响 20–23ms、落定 22–25ms、输入窗零长帧（proven，整串口径）；原生无量测面（桥正文级工具因正文过中继的加密评审被刻意扣留，uitest 驱动无打字延迟场景）——量测缺位本身记为缺口，不可判 | Web proven / 原生 proven 缺位 |
+| 输入延迟 | Web 整串首响 20–23ms、落定 22–25ms、输入窗零长帧（proven，整串口径）；原生量测面已随量测口径线落地（INPUTLAT 时间戳对口径：正文变更落模型→首个呈现帧，全程不依赖正文回传），0.9.108 装机实输首组值 19.8ms（n=1）与 Web 首响同量级——**原生不劣于 Web**；n=1 只判量级、分布待样本累积 | Web proven / 原生 proven 读数（不劣判读 inferred，样本量小） |
 | 内存 | 口径不可比（phys_footprint vs JS 堆），不判优劣；原生差额构成已定性：落定值三档 181.9–211.4MB 不随篇数增长（cover 解码主导）、清理后 134.1–149.9MB 不回落起点为图缓存驻留（inferred），无数据残留 | proven 读数 / inferred 构成 |
 
 ### 7.4 阻塞与量测缺陷账（如实登记）
@@ -241,6 +242,7 @@
 - **原生档位跑阻塞（已解除，2026-12-03 午补跑）**：原四要素账保留作过程记录——在等步 4–10 与 100/1000 两档、卡点为步 4 须首页滚动视图在键窗口内（跑数时用户停留设置页、其后 app_offline）。用户将 App 置前台停首页后，同日午间按同协议补跑三档全程（run 3e7324df-c400 / 130b0a4f-9888 / ffcc37ec-48b3，各全 10 步 ok、verdict=measured），§7.1 对应格已回填、§7.3 滚动/搜索/开篇/内存四项已改判。仍缺位者仅两项：档位真冷启（协议外，与景收尾清理互斥，既定协议不测）与原生编辑输入延迟（无量测面，见 §7.3）。
 - **仓内 Web 探针与现行 DOM 脱节（proven）**：`tests/probe_scroll_perf.mjs` 三处失效——卡片选择器 `.list-item` 单形（现行双形 `.list-item` 文本行 / `.img-card` 图卡、新建卡行须剔除）、搜索 `.glass-search-input` 直达（现行须先点 `.glass-search-trigger` 展开面板）、开篇点卡与 `goBack` 返回（现行开篇点 `.img-body`、同日组卡首击为展开、返回走 `.editor-fab.left`）。按原样跑将产出错误读数（本轮首跑实证：rendered=2 系选择器误读）。本轮以仓外副本修正量法后跑数（副本未入仓、跑后已清），仓内探针待主线立项修正。
 - **夹具零残留对账**：原生 13 档失败跑后 app_state 回基线逐值一致（memoCount 8、pendingDeletionCount 2、libraryHash 11529928421504578902、uitestFixtureOrphans 0）✓；桥快照按其保留策略新增 1 份（演练安全网、非用户数据）✓。Web 夹具全程在 tree 浏览器临时配置内、随上下文销毁 ✓；tree 仓内本轮探针变体与调试脚本已全数删除、`git status` 仅余他人既存改动 ✓。**补跑后复核（2026-12-03 午）**：三档补跑后 app_state 再读逐值一致（memoCount 8、pendingDeletionCount 2、libraryHash 11529928421504578902、uitestFixtureOrphans 0）✓；三景证据包 mirrorDivergenceCount 皆 0、步 1 快照为本轮安全网（同保留策略）。
+- **INPUTLAT 回填追记（2026-12-03 晚）**：上记「仍缺位两项」中的原生编辑输入延迟就此解除——量测面随量测口径线入机（0.9.107 起），0.9.108 装机后用户实输触发首窗，INPUTLAT = 19.8ms（n=1），§七.1 对应格与 §七.3 判读已同步改判，回填正文见 §二晚二度回填追记。仍缺位者仅档位真冷启一项（协议外、既定不测）。
 
 ## 八、尾巴根治账 · 测试基建两件（2026-12-03 落码）
 
