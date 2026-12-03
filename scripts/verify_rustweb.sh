@@ -2824,7 +2824,13 @@ st = open(os.path.join(
     root, "rust/crates/storage/src/lib.rs"),
     encoding="utf-8").read()
 i = st.find("pub fn export_backup")
-j = st.find("fn list_memos_ordered_for_export", i)
+# 段界取下一个同级函数定义（结构边界）：旧形态以邻函数
+# list_memos_ordered_for_export 的名字作段界，该函数随
+# B-4 根治退役后段界失效、判据被空段误红——判据不动，
+# 只把段界改回「export_backup 函数本体」这一结构事实。
+cands = [p for p in (st.find("\n    fn ", i + 1),
+                     st.find("\n    pub fn ", i + 1)) if p >= 0]
+j = min(cands) if cands else -1
 seg = st[i:j] if i >= 0 and j > i else ""
 if 'with_extension("zip.tmp")' not in seg:
     bad("export_backup 缺 .tmp 临时名")
