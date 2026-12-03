@@ -419,6 +419,8 @@ extension EditorView {
                 set: { _ in editor.toggleTwoPane() }))
                 .labelsHidden()
                 .tint(T.accent)
+                // P-06：空标题 Toggle 补无障碍标签。
+                .accessibilityLabel(Lang.t("menu.twopane"))
         }
         .padding(.horizontal, 10)
         // 双栏行自有度量（Web editor.css:896-935）：

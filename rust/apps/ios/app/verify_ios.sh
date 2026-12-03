@@ -28014,5 +28014,204 @@ else
   bad "EX217 导出保真漂移：$EX217OUT"
 fi
 
+echo "[218] VoiceOver 标注普查（impl_voiceover_labels_20261203，P-06：基线 accessibilityLabel 全仓 13 处 → 逐面补齐；锁机制面：五语 a11y 键齐、Button 标签普查分类（图标钮无标签即红、CUSTOM 须入裁定册）、空标题 Toggle 必带标签、onTapGesture 处置普查（已治/遮罩隐藏/登记豁免）、图面命中点必随 imageFaceA11y 收口、点名锁；负对照：撤任一处标签/处置对应子项即红）"
+AX218OUT=$(python3 - <<'AXEOF'
+import json, os, re, sys
+
+APP = "."
+EXCLUDE = ("UITest", "Scenarios", "Export", "DiagCoverage",
+           "LiveOps", "LiveActivity", "BridgeTools",
+           "BridgeProtocol", "BridgeTransport", "BridgeOps",
+           "BridgeRestore", "BridgeEditorTools",
+           "BridgeReadTools", "BridgeExportProbe",
+           "BridgeSettingsTools")
+files = {}
+for fn in sorted(os.listdir(APP)):
+    if fn.endswith(".swift") and not any(x in fn for x in EXCLUDE):
+        files[fn] = open(os.path.join(APP, fn),
+                         encoding="utf-8").read()
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+
+# AX218-1 五语键齐（a11y.* 11 键 × 5 包）
+A11Y_KEYS = ["a11y.home_avatar", "a11y.watchdog_dismiss",
+             "a11y.todo", "a11y.todo_done", "a11y.todo_pending",
+             "a11y.remove_image", "a11y.image",
+             "a11y.tap_to_edit", "a11y.selected",
+             "a11y.not_selected", "a11y.bg_color"]
+for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    pack = json.load(open("../../web/lang/%s.json" % code,
+                          encoding="utf-8"))
+    miss = [k for k in A11Y_KEYS if k not in pack]
+    need("AX218-1 lang:" + code, not miss)
+
+# ---- Button 普查分类器 ----
+def balanced(src, i, open_c, close_c):
+    depth = 0
+    j = i
+    while j < len(src):
+        c = src[j]
+        if c == open_c:
+            depth += 1
+        elif c == close_c:
+            depth -= 1
+            if depth == 0:
+                return src[i:j + 1], j + 1
+        j += 1
+    return src[i:], len(src)
+
+def parse_button(src, start):
+    """return (args, label_region, tail) or None"""
+    i = start + len("Button")
+    while i < len(src) and src[i] in " \t\n":
+        i += 1
+    args = ""
+    if i < len(src) and src[i] == "(":
+        args, i = balanced(src, i, "(", ")")
+        while i < len(src) and src[i] in " \t\n":
+            i += 1
+    if i >= len(src) or src[i] != "{":
+        return None
+    blk1, e1 = balanced(src, i, "{", "}")
+    j = e1
+    while j < len(src) and src[j] in " \t\n":
+        j += 1
+    label = None
+    lend = e1
+    if src[j:j + 6] == "label:":
+        k = src.find("{", j)
+        if k >= 0:
+            label, lend = balanced(src, k, "{", "}")
+    elif j < len(src) and src[j] == "{":
+        label, lend = balanced(src, j, "{", "}")
+    if label is None:
+        # 单尾随闭包：带 action: 的形参表 → 闭包即 label；
+        # 无形参表（Button {）→ 闭包为 action、无 label 区
+        if "action:" in args or "action)" in args:
+            label, lend = blk1, e1
+        elif args:
+            label, lend = blk1, e1
+        else:
+            return (args, "", src[e1:e1 + 500])
+    return (args, label, src[lend:lend + 500])
+
+# 已裁定 CUSTOM（label 为含 Text 的自定义视图/标题串入参）
+REGISTRY = [
+    ("MomentHomeGrid.swift", "state.action"),
+    ("MomentBridgeSettings.swift", "ui.keyCopied"),
+    ("MomentBridgeSettings.swift", "ui.confirmRevoke"),
+    ("MomentHomeHeader.swift", "CompactTitle"),
+    ("MomentPermissions.swift", "rowContent(kind, status)"),
+    ("MomentSettingsLanguage.swift", "rowCard("),
+]
+PRIMS = ("Image(", "ZStack", "HStack", "VStack", "Circle",
+         "RoundedRectangle", "Rectangle", "Color", "Spacer",
+         "Capsule", "Ellipse", "Path", "Group")
+for fn, src in files.items():
+    for m in re.finditer(r"\bButton\b(?!Style)", src):
+        parsed = parse_button(src, m.start())
+        if parsed is None:
+            continue
+        args, label, tail = parsed
+        if re.match(r'\(\s*"', args) or "Lang.t" in args[:40]:
+            continue  # 标题串 init
+        if "Text(" in label or "Label(" in label:
+            continue
+        if "accessibilityLabel" in tail:
+            continue
+        if any(fn == f and a in (args + label)
+               for f, a in REGISTRY):
+            continue
+        # 判定 label 区构成：仅图元 = ICON-ONLY；含其它
+        # 自定义视图调用 = CUSTOM 未裁定
+        views = set(re.findall(r"\b([A-Z]\w*)\s*\(", label))
+        custom = views - {v.rstrip("(") for v in PRIMS} \
+            - {"FontFactory"}
+        kind = "CUSTOM" if custom else "ICON-ONLY"
+        line = src.count("\n", 0, m.start()) + 1
+        problems.append("AX218-2 %s:%d %s label=%r"
+                        % (fn, line, kind, label[:40]))
+
+# AX218-3 空标题 Toggle 必带标签
+for fn, src in files.items():
+    for m in re.finditer(r'Toggle\(\s*""', src):
+        win = src[m.start():m.start() + 1500]
+        need("AX218-3 toggle:%s:%d"
+             % (fn, src.count("\n", 0, m.start()) + 1),
+             "accessibilityLabel" in win)
+
+# AX218-4 onTapGesture 处置普查（已治/遮罩隐藏/登记豁免）
+TAP_TOKENS = ("accessibilityHidden(true)",
+              "accessibilityElement(",
+              "accessibilityAddTraits(",
+              "accessibilityAction(",
+              "imageFaceA11y(")
+TAP_EXEMPT = [
+    ("MomentEditorView.swift", "exitCardEdit(via:"),
+    ("MomentEditorViewContent.swift", "EDIT canvas focus"),
+    ("MomentImageFace.swift", "perform: onTap"),
+]
+for fn, src in files.items():
+    for m in re.finditer(r"\.onTapGesture", src):
+        win = src[max(0, m.start() - 450):m.start() + 420]
+        if any(t in win for t in TAP_TOKENS):
+            continue
+        winx = src[m.start():m.start() + 700]
+        if any(fn == f and a in winx for f, a in TAP_EXEMPT):
+            continue
+        problems.append("AX218-4 tap:%s:%d"
+                        % (fn, src.count("\n", 0, m.start()) + 1))
+
+# AX218-5 图面命中点必随无障碍收口
+for fn, src in files.items():
+    for m in re.finditer(r"\.imageFaceHit\(", src):
+        win = src[m.start():m.start() + 500]
+        need("AX218-5 face:%s:%d"
+             % (fn, src.count("\n", 0, m.start()) + 1),
+             ".imageFaceA11y(" in win)
+
+# AX218-6 点名锁（高值面标签在位）
+SPOTS = [
+    ("MomentEditorHeader.swift",
+     '.accessibilityLabel(Lang.t("editor.avatar_aria"))'),
+    ("MomentDiagView.swift",
+     '.accessibilityLabel(Lang.t("common.back_aria"))'),
+    ("MomentHomeHeader.swift", 'Lang.t("a11y.home_avatar")'),
+    ("MomentHomeHeader.swift", 'Lang.t("empty.clear_search")'),
+    ("MomentRescue.swift", 'Lang.t("a11y.watchdog_dismiss")'),
+    ("MomentEditorViewPanels.swift",
+     'Lang.t("export.back_aria")'),
+    ("MomentEditorViewPanels.swift", '"a11y.bg_color"'),
+    ("MomentEditorBlockRow.swift", '"a11y.todo_done"'),
+    ("MomentEditorViewContent.swift",
+     '.accessibilityLabel(Lang.t("menu.twopane"))'),
+    ("MomentBridgeSettings.swift", ".accessibilityLabel(name)"),
+    ("MomentImageFace.swift", "func imageFaceA11y"),
+    ("MomentImageFace.swift", "func faceA11yLabel"),
+]
+for fn, tok in SPOTS:
+    need("AX218-6 spot:%s:%s" % (fn, tok[:28]),
+         tok in files.get(fn, ""))
+need("AX218-6 diag-count",
+     files.get("MomentDiagView.swift", "")
+     .count("accessibilityLabel") >= 3)
+need("AX218-6 bridge-count",
+     files.get("MomentBridgeSettings.swift", "")
+     .count("accessibilityLabel") >= 3)
+
+if problems:
+    print("AX218 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AX218 OK")
+AXEOF
+)
+if [ "$AX218OUT" = "AX218 OK" ]; then
+  ok "AX218-1..6 VoiceOver 普查（五语键/Button 分类/Toggle 标签/点按面处置/图面收口/点名锁）"
+else
+  bad "AX218 VoiceOver 普查漂移：$AX218OUT"
+fi
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217][218])"; else echo "FAIL"; exit 1; fi

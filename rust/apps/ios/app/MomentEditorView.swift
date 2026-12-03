@@ -349,6 +349,8 @@ struct EditorView: View {
                                 ui.beginBgClose(
                                     apply: false, color: nil)
                             }
+                            // P-06：遮罩冗余关闭路隐藏。
+                            .accessibilityHidden(true)
                         bgSheet
                             .frame(maxWidth: 600)
                             .padding(.horizontal, 14)

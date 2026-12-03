@@ -577,6 +577,13 @@ struct MdPreviewView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // P-06：预览内容保留子元素朗读、补「编辑」
+        // 自定义动作（点按进编辑的无障碍等价路）。
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(
+            named: Text(Lang.t("cardmenu.edit"))) {
+            editor.beginMdEdit(block)
+        }
         .contentShape(Rectangle())
         .onTapGesture { editor.beginMdEdit(block) }
     }
