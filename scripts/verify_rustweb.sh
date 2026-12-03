@@ -4408,14 +4408,14 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
-echo "§60 B-5 续项：占用态只读打开（用户 2026-12-03 裁定接线；§59 的 open_readonly 零接线锚守的是 storage 层只读开库 API、本项走 IDB 镜像数据面 + 门面零写，两面不相干、锚不互斥）"
+echo "§62 B-5 续项：占用态只读打开（用户 2026-12-03 裁定接线；§61 的 open_readonly 零接线锚守的是 storage 层只读开库 API、本项走 IDB 镜像数据面 + 门面零写，两面不相干、锚不互斥；节号沿革：本线在旧血统自带 §60，与生产 §60（B-7/B-1 保存链单篇化）撞号，2026-12-03 Web 合流批二轮改判 §62，判据不变；闸计数合流改判 9→10（B-7 sqlite::save_memo_delta 纵深闸并入），见节内计数注）"
 python3 - "$WEB" <<'PYEOF'
 import sys, os, glob, json
 web = sys.argv[1]
 fail = False
 def bad(msg):
     global fail
-    print("✗ §60 " + msg)
+    print("✗ §62 " + msg)
     fail = True
 
 def read(p):
@@ -4450,12 +4450,18 @@ if "crate::idb::load_state()" in seg:
 # 别）：落点内 READONLY_OPEN 置位须在 set_readonly 前。
 if not (0 <= seg.find("READONLY_OPEN.store(true") < seg.find("set_readonly(true)")):
     bad("readonly_open_state 来源标记未先行于 set_readonly")
-# 门面单点写门：persist 全文件 writes_blocked 闸共 9 处
-# （门面六写面 delta/full/save_all/save_manifest/put/
-# delete_attachments + sqlite 臂三处纵深），缺一即有写
+# 门面单点写门：persist 全文件 writes_blocked 闸共 10 处
+# （门面六写面 memo_delta（B-7 继任旧 delta 门面）/full/
+# save_all/save_manifest/put/delete_attachments +
+# sqlite 臂四处纵深 save_with_mirror/save_memo_delta/
+# save_all/save_manifest），缺一即有写路径绕过门面。
+# 计数沿革：本线旧血统锁 9（门面六 + sqlite 三），
+# 合流时 B-7 的 sqlite::save_memo_delta 纵深闸并入
+# → 改判 10 入册（2026-12-03 合流批二轮），写面覆
+# 盖口径不变。
 # 路径绕过门面。
-if persist.count("if writes_blocked()") != 9:
-    bad("persist writes_blocked 闸计数 != 9（实数 %d）" % persist.count("if writes_blocked()"))
+if persist.count("if writes_blocked()") != 10:
+    bad("persist writes_blocked 闸计数 != 10（实数 %d）" % persist.count("if writes_blocked()"))
 # 拒写记行改判名 write_blocked 且带来源（探针/审计面）。
 if "write_blocked: readonly=" not in persist or "source={source}" not in persist:
     bad("persist write_blocked 记行缺失或无来源")
@@ -4494,7 +4500,7 @@ for loc in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
             bad("语言包 %s 缺键 %s" % (loc, k))
 
 if not fail:
-    print("✓ §60 B-5 只读打开：请求→等待消费→镜像进入 + 门面 9 闸单点写门 + write_blocked 记行 + 接管看守 + 空镜像诚实空库 + 呈现/五语齐平")
+    print("✓ §62 B-5 只读打开：请求→等待消费→镜像进入 + 门面 10 闸单点写门 + write_blocked 记行 + 接管看守 + 空镜像诚实空库 + 呈现/五语齐平")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
