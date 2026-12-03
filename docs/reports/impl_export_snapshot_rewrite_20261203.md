@@ -197,10 +197,18 @@ EX217-7）、五语键（EX217-9）。
   EX217 检查块本地提取实跑 = OK；GS96-2 计数面本地核（十文件
   各 169、十 .o 各 ×2、旧名 0）。
 - tree 真类型检：改动 15 文件以 build-app2.sh 原参数逐件
-  primary 真编译（结果见收口笔）。
-- tree 全量 verify：见收口笔（红仅产物基线为收口线）。
-- 桥 export_probe 行为实测：随下轮组版装机后跑（本轮不组版，
-  探针代码与检查清单已入仓，检查名见 §6）。
+  primary 真编译 **15/15 零 error**（首轮抓真错一处：
+  TextStyle.caption→caption1 已修，见 fea83623）；tree 全量
+  构建成功（ipa 产物面就绪）。
+- tree 全量 verify：2026-12-03 收口复跑（tree 工作区
+  /opt/work/Moment-export-rewrite @ 2bb781bd，bundle 同步）：
+  **ALL PASS——1142 项 ✓ / 0 红，组 [65]–[217] 全含，
+  EX217-1..14 全过**；优于「红仅产物基线 6」收口线（产物面
+  因工作区存上轮构建产物而全绿）。MS205 连带红已于 2bb781bd
+  根治（解码改走 MediaDecode 单点、判据不变）。
+- 桥 export_probe 行为实测：随 0.9.105 组版装机后跑（探针
+  代码与检查清单已入仓，检查名见 §6；列 release_0.9.105
+  装机后待验项）。
 - 仓外同步点：连接器 custom.moment-bridge/bin/client.py 的
   ALLOWED_TOOLS 与 READ_RETRY_TOOLS 已同步 export_probe
   （仓外文件、不入本分支提交）；中继 worker.js 在仓内已同步，
