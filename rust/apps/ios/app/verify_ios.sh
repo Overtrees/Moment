@@ -407,6 +407,22 @@ TREEWAIT=MomentTreeWait.swift
 KIND=MomentBlockKind.swift
 RELAY=../../../../bridge/relay/worker.js
 SH=build-app2.sh
+# 构建脚本拆分（refactor_build_scripts_20261203）：build-app2.sh
+# 瘦身为编排入口、编译遍与尾段分置 build-app2.d/ 分段；构建面
+# 取材统一走合读面 BUILDALL（编排入口 + 全分段按源序拼接、内
+# 容逐字保全，与 Swift 族合读面同式），$SH 改指合读面。
+BUILDALL=$(mktemp /tmp/moment_build_family.XXXXXX)
+for bf in build-app2.sh build-app2.d/*.sh; do
+  [ -f "$bf" ] && cat "$bf"
+done > "$BUILDALL"
+SH=$BUILDALL
+# 本脚本自身体量拆分（同批）：verify_ios.sh 瘦身为编排入口、
+# 组段分置 verify_ios.d/ 分段；自读面（[73] PD73 棘轮普查）
+# 统一走合读面 VERIFYALL（编排入口 + 全分段按源序拼接）。
+VERIFYALL=$(mktemp /tmp/moment_verify_family.XXXXXX)
+for vf in verify_ios.sh verify_ios.d/*.sh; do
+  [ -f "$vf" ] && cat "$vf"
+done > "$VERIFYALL"
 IPA=build/Moment-stage2.ipa
 [ "${1:-}" = "--ipa" ] && IPA="$2"
 fail=0
@@ -497,7 +513,7 @@ fi
 # 与 sysroot 版本无关，改指行为等价（钉值沿革：
 # ios16.0 → ios17.0，2026-11-30 target 抬 17 裁定，
 # 见下方部署目标锁）。
-if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh build-app2.sh \
+if grep -nE '27\.1|\.ios-sdk' smoke_ios.sh "$SH" \
      ../build-app.sh ../build-ipa.sh ../spike/build-spike.sh >/dev/null 2>&1; then
   bad "构建脚本仍引用 iPhoneOS27.1/.ios-sdk（SDK 单点 27.2 定案）"
 else
@@ -510,8 +526,8 @@ fi
 # -target 恒 ios17.0 在位。回潮任一 16 钉值即红。
 # 形态走派生普查（python 直读五脚本），不增
 # PD73 弱断言存量（PRES 帽 1408 不动）。
-DTGT=$(python3 - <<'PYEOF'
-import re
+DTGT=$(python3 - "$SH" <<'PYEOF'
+import re, sys
 scripts = ["smoke_ios.sh", "build-app2.sh",
            "../build-app.sh", "../build-ipa.sh",
            "../spike/build-spike.sh"]
@@ -521,6 +537,10 @@ for p in scripts:
         texts[p] = open(p, encoding="utf-8").read()
     except OSError:
         texts[p] = ""
+# 构建脚本拆分后 build-app2.sh 为编排入口：正文经合读面
+# 回读（主调以 $SH 合读面路径为 argv[1] 传入，判据不变）。
+texts["build-app2.sh"] = open(
+    sys.argv[1], encoding="utf-8").read()
 pin16 = re.compile(
     r"ios16|MinimumOSVersion</key><string>16"
     r"|minimum-deployment-target 16|min-os 16")
@@ -782,12 +802,12 @@ fi
 # [8] 只锁 LightContent 字符串存在、与「声明恒
 # 白」旧口径绑定，本批起改锁两键形态、<false/>
 # 回潮即红。
-if grep -q "CFBundleIconName" "build-app2.sh" \
-   && grep -q "UIColorName" "build-app2.sh" \
-   && grep -q "UIStatusBarStyleLightContent" "build-app2.sh" \
-   && grep -q "UIViewControllerBasedStatusBarAppearance</key><true/>" "build-app2.sh" \
-   && ! grep -q "UIViewControllerBasedStatusBarAppearance</key><false/>" "build-app2.sh" \
-   && grep -q "accord" "build-app2.sh"; then
+if grep -q "CFBundleIconName" "$SH" \
+   && grep -q "UIColorName" "$SH" \
+   && grep -q "UIStatusBarStyleLightContent" "$SH" \
+   && grep -q "UIViewControllerBasedStatusBarAppearance</key><true/>" "$SH" \
+   && ! grep -q "UIViewControllerBasedStatusBarAppearance</key><false/>" "$SH" \
+   && grep -q "accord" "$SH"; then
   ok "Info.plist 图标/开屏/状态栏声明在构建脚本内（开屏帧 LightContent + VC 化已翻 true）"
 else
   bad "构建脚本缺 CFBundleIconName/UIColorName/状态栏/accord 任一项（或 VC 化未翻、<false/> 回潮）"
@@ -8987,7 +9007,7 @@ fi
 # 沿革：拆分 B5 后 dynFont 随 Marks 迁
 # MomentMarks.swift（全文件 uiFont( 调用
 # 仅此一处），委托在位腿改指 $MARKS。
-DT46OUT=$(python3 - "$SRC" build-app2.sh . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" <<'PYEOF'
+DT46OUT=$(python3 - "$SRC" "$SH" . "$DIAG" "$DIAGVIEW" "$MDVIEWSALL" "$SETALL" "$EVIEWALL" "$HOMEALL" "$HHDR" <<'PYEOF'
 import os, re, sys
 src_path, sh_path, appdir = sys.argv[1], sys.argv[2], sys.argv[3]
 fail = []
@@ -9785,11 +9805,11 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
+if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
-  bad "E47-8 构建接线漂移（MomentUndo.swift=$(grep -c 'MomentUndo.swift' build-app2.sh) undo.o=$(grep -c 'undo.o' build-app2.sh)）"
+  bad "E47-8 构建接线漂移（MomentUndo.swift=$(grep -c 'MomentUndo.swift' "$SH") undo.o=$(grep -c 'undo.o' "$SH")）"
 fi
 # E47-9 选区替换断链接线（EDT-14 步 5 根治，
 # fix_undo_step5_selection.md）：核心 noteText-
@@ -10337,13 +10357,13 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
+if [ "$(grep -c 'MomentXSel.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'xsel.o' "$SH")" = 2 ] \
+   && [ "$(grep -c 'xsel_bridge.o' "$SH")" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
 else
-  bad "X50-7 构建接线漂移（XSel=$(grep -c 'MomentXSel.swift' build-app2.sh) Bridge=$(grep -c 'MomentXSelBridge.swift' build-app2.sh)）"
+  bad "X50-7 构建接线漂移（XSel=$(grep -c 'MomentXSel.swift' "$SH") Bridge=$(grep -c 'MomentXSelBridge.swift' "$SH")）"
 fi
 
 echo "[51] 跨块选区二期（F-09 Shift+方向任意端点扩展 + 段内分段着色，定案 plan_cross_block_selection §8.1 二期 / impl_cross_block_selection_p2.md）"
@@ -10816,21 +10836,21 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 169 ] \
-   && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarRender.swift' build-app2.sh)" = 0 ] \
-   && [ "$(grep -c 'MomentStatusBarImage.swift' build-app2.sh)" = 0 ] \
-   && [ "$(grep -c 'statusbar_render.o' build-app2.sh)" = 0 ] \
-   && [ "$(grep -c 'statusbar_image.o' build-app2.sh)" = 0 ]; then
+if [ "$(grep -c 'MomentSplashHost.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'splash_host.o' "$SH")" = 2 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' "$SH")" = 169 ] \
+   && [ "$(grep -c 'statusbar_engine.o' "$SH")" = 2 ] \
+   && [ "$(grep -c 'statusbar_root.o' "$SH")" = 2 ] \
+   && [ "$(grep -c 'statusbar_pixel.o' "$SH")" = 2 ] \
+   && [ "$(grep -c 'MomentStatusBarRender.swift' "$SH")" = 0 ] \
+   && [ "$(grep -c 'MomentStatusBarImage.swift' "$SH")" = 0 ] \
+   && [ "$(grep -c 'statusbar_render.o' "$SH")" = 0 ] \
+   && [ "$(grep -c 'statusbar_image.o' "$SH")" = 0 ]; then
   ok "SB-2 构建接线（开屏承载 69 遍 + splash_host.o ×2、状态栏三文件各 69 遍 + 三 .o 各 ×2、两代采样器文件名零残留）"
 else
-  bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' build-app2.sh) Engine=$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)）"
+  bad "SB-2 构建接线漂移（Splash=$(grep -c 'MomentSplashHost.swift' "$SH") Engine=$(grep -c 'MomentStatusBarEngine.swift' "$SH")）"
 fi
 # SB-8 开屏方向锁 + iPad 守卫（改判，fix_
 # splash_flash_sequence）：单承载重构后承载
@@ -10854,8 +10874,8 @@ if [ "$(grep -c 'supportedInterfaceOrientationsFor' "$SPLASH")" = 1 ] \
    && has 'return .portrait' "$SPLASH" \
    && has 'setNeedsUpdateOfSupportedInterfaceOrientations' "$SPLASH" \
    && has 'UIApplicationDelegateAdaptor(MomentAppDelegate.self)' "$SRC" \
-   && grep -qF 'UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>' build-app2.sh \
-   && [ "$(grep -c 'UISupportedInterfaceOrientations</key>' build-app2.sh)" = 0 ] \
+   && grep -qF 'UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>' "$SH" \
+   && [ "$(grep -c 'UISupportedInterfaceOrientations</key>' "$SH")" = 0 ] \
    && has 'min(0.72, size.width / 1200)' MomentSplash.swift \
    && has 'isPad ? size.height' MomentSplash.swift; then
   ok "SB-8 开屏方向锁单点（委托掩码门 + idiom 闸 + 重估入口、承载 override 已退役）+ iPad 守卫（plist 逐字/无全局键/画布 isPad 分支在位）"
@@ -13638,7 +13658,7 @@ echo "[73] 断言棘轮（补丁债偿还批三，audit_patch_debt §九.3：弱
 # 1388→1408——状态栏线 [53] +18、标题线
 # [24] T24-13 +2。帽随合并实测设至
 # 406 / 1408，FLOOR 34 不变。
-PD73OUT=$(python3 - verify_ios.sh <<'PYEOF'
+PD73OUT=$(python3 - "$VERIFYALL" <<'PYEOF'
 import re, sys
 CNT_CAP, PRES_CAP = 406, 1408
 cnt = floor_ = pres = 0
@@ -16189,7 +16209,7 @@ echo "[95] 文字大小 App 档机制锁（feat_text_size，用户 2026-11-29 �
 # B9 后 48→49、拆分 B10 后 49→50、拆分
 # B11 后 50→51、拆分 B12 后 51→52、
 # 拆分 B13 后 52→53、拆分 B14 后 53→54）。
-TS95OUT=$(python3 - <<'PYEOF'
+TS95OUT=$(python3 - "$SH" <<'PYEOF'
 import glob, json, sys
 problems = []
 texts = {}
@@ -16199,7 +16219,7 @@ ff = texts.get("MomentFontFactory.swift", "")
 ts = texts.get("MomentTextSize.swift", "")
 app = texts.get("MomentApp.swift", "")
 stv = texts.get("MomentSettings.swift", "")
-sh = open("build-app2.sh", encoding="utf-8").read()
+sh = open(sys.argv[1], encoding="utf-8").read()
 
 def seg(text, start_pat, oc="{", cc="}"):
     i = text.find(start_pat)
@@ -27763,9 +27783,9 @@ done
 # swift-frontend duplicate input 判死——UITest/
 # Scenarios/EditorModel 三道接线共 22 遍中招，
 # 2026-12-02 接管线全量扫描定点修复后立此锁）。
-SZ216B=$(python3 - <<'PYEOF'
-import re
-src = open("build-app2.sh", encoding="utf-8").read()
+SZ216B=$(python3 - "$SH" <<'PYEOF'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
 marker = "$TC/usr/bin/swift-frontend -frontend -c \\\n"
 bad = []
 for b in src.split(marker)[1:]:
@@ -27794,9 +27814,9 @@ fi
 # verify 静态面未检出，2026-12-02 组版线定因后立
 # 此锁：集合对账 编译产出 − 主链 − appex 链 = ∅
 # 且 主链 − 编译产出 = ∅）。
-SZ216C=$(python3 - <<'PYEOF'
-import re
-lines = open("build-app2.sh", encoding="utf-8").read().split("\n")
+SZ216C=$(python3 - "$SH" <<'PYEOF'
+import re, sys
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
 cmds = []
 cur = ""
 for ln in lines:
