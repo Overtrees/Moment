@@ -7,6 +7,121 @@ import Foundation
 import SwiftUI
 import UIKit
 
+// ── 搜索补充索引纯核心（D-A1 增量维护）──
+// 帖表（unigram/bigram → id 集）+ 逐篇克集
+// （摘除时按篇扣减的依据）。纯值类型、零外
+// 部依赖：verify [218] 以 SEARCH-CORE 标记
+// 抽段编译、表驱动实测（变更序列 ↔ 整库重
+// 建逐项等价 + 漏登记负对照）。产品面经
+// Library 的同步漏斗（ensureSearchIndex）
+// 调用，本类型不自知 memos 与版本。
+// SEARCH-CORE-BEGIN
+struct SearchGramIndex {
+    private(set) var unigram:
+        [Character: Set<String>] = [:]
+    private(set) var bigram:
+        [String: Set<String>] = [:]
+    private(set) var memoGrams:
+        [String: (uni: Set<Character>,
+                  bi: Set<String>)] = [:]
+
+    /// 单篇克集（与整库重建同一抽取口径：
+    /// 全字符集 + 相邻字对集）。
+    static func grams(of haystack: String)
+        -> (uni: Set<Character>, bi: Set<String>) {
+        let chars = Array(haystack)
+        var bi = Set<String>()
+        if chars.count >= 2 {
+            for i in 0..<(chars.count - 1) {
+                bi.insert(String(
+                    [chars[i], chars[i + 1]]))
+            }
+        }
+        return (Set(chars), bi)
+    }
+
+    /// 登记/更新单篇：先按旧克集扣减、再按新
+    /// haystack 挂帖（同篇恒走全扣全挂——逐
+    /// 克差分无收益，扣挂口径单点更易对账）。
+    mutating func upsert(id: String,
+                         haystack: String) {
+        remove(id: id)
+        let g = Self.grams(of: haystack)
+        memoGrams[id] = g
+        for c in g.uni {
+            unigram[c, default: []].insert(id)
+        }
+        for b in g.bi {
+            bigram[b, default: []].insert(id)
+        }
+    }
+
+    /// 摘除单篇：按其克集逐帖扣减；帖集空即
+    /// 摘键（与整库重建「空帖不存在」的形态
+    /// 恒等——等价对账的前提）。
+    mutating func remove(id: String) {
+        guard let g = memoGrams.removeValue(
+            forKey: id) else { return }
+        for c in g.uni {
+            unigram[c]?.remove(id)
+            if unigram[c]?.isEmpty == true {
+                unigram[c] = nil
+            }
+        }
+        for b in g.bi {
+            bigram[b]?.remove(id)
+            if bigram[b]?.isEmpty == true {
+                bigram[b] = nil
+            }
+        }
+    }
+
+    /// 整库重建（冷启/整库替换的同步面 + 等
+    /// 价对账的参考形态）：清空后逐篇挂帖。
+    /// 与增量维护的终态逐项等价是本核心的定
+    /// 义性不变量（[218] 表驱动锁）。
+    mutating func rebuildAll(
+        _ entries: [(id: String, haystack: String)]
+    ) {
+        unigram = [:]
+        bigram = [:]
+        memoGrams = [:]
+        for e in entries {
+            upsert(id: e.id, haystack: e.haystack)
+        }
+    }
+
+    /// 与另一索引的差分（等价对账）：回分歧
+    /// 描述（空 = 逐项等价）。比对面 = 两帖
+    /// 表 + 逐篇克集，三面任一分歧即报。
+    func diff(against other: SearchGramIndex)
+        -> [String] {
+        var out: [String] = []
+        if unigram != other.unigram {
+            out.append("unigram postings differ")
+        }
+        if bigram != other.bigram {
+            out.append("bigram postings differ")
+        }
+        if memoGrams.count != other.memoGrams.count {
+            out.append("memoGrams count "
+                + "\(memoGrams.count) vs "
+                + "\(other.memoGrams.count)")
+        } else {
+            for (id, g) in memoGrams {
+                if other.memoGrams[id]?.uni != g.uni
+                    || other.memoGrams[id]?.bi
+                        != g.bi {
+                    out.append(
+                        "memoGrams[\(id)] differ")
+                }
+            }
+        }
+        return out
+    }
+}
+// SEARCH-CORE-END
+
 extension Library {
     // ── 反向链接（Web wiki 口径）：他篇正文（跳过代码
     // 块子树、剥反引号段）出现 [[标题]] 即引用本篇；键 =
@@ -315,24 +430,60 @@ extension Library {
     /// 随备忘内容变——旧形态每键对全库非命中篇
     /// 现建一遍（递归 walk + join + 整串 lower-
     /// cased，O(全库文本量) 的构建开销逐键重付）。
-    /// 本缓存以 memosVersion 为代：版本一变整表
-    /// 作废（与归组缓存同据——内容变更必经
-    /// touchMemos bump 是既有不变量），同代内每
-    /// 篇至多建一次、跨查询复用；扫描本体仍逐篇
-    /// contains（Web 子串口径不变，结果逐项等
-    /// 价）。
+    /// 失效口径改判（D-A1 增量根治）：旧形态以
+    /// memosVersion 为代、版本一变整表作废——
+    /// 任一篇编辑令全库缓存陪葬、下一轮扫描逐
+    /// 篇重建。本缓存改按篇失效：写点经 note-
+    /// SearchStale/Removed 摘除变篇条目，未变
+    /// 篇跨代复用（内容不变 ⇒ 拼装文本不变，
+    /// 逐项等价）；整库替换经 noteSearch-
+    /// LibraryReplaced 整表清（新库内容与旧
+    /// 缓存无对应关系）。扫描本体仍逐篇
+    /// contains（Web 子串口径不变）。
 
     private func haystack(of memo: MemoItem) -> String {
-        if haystackCacheVersion != memosVersion {
-            haystackCacheVersion = memosVersion
-            haystackCache = [:]
-        }
         if let cached = haystackCache[memo.id] {
             return cached
         }
         let built = Self.searchHaystack(of: memo)
         haystackCache[memo.id] = built
         return built
+    }
+
+    /// 搜索派生面变更登记（D-A1 增量根治的写
+    /// 点漏斗）：memos 的每个写点在变更落定、
+    /// touchMemos 之前调用——persist/回滚/新
+    /// 建/恢复走 Stale（内容变或新增）、软删摘
+    /// 除走 Removed、整库替换（publishMirror
+    /// 发布/prepareNormalStart 清空）走
+    /// Replaced。与 touchMemos 同纪律：写点全
+    /// 集由 verify [15]（bump 普查）与 [218]
+    /// （登记普查）双锁，漏登记即红。登记只动
+    /// 账面（缓存摘除 + 标记集），帖表变更恒
+    /// 在 ensureSearchIndex 同步点收口（单写
+    /// 者纪律——同步外零帖表写）。
+    func noteSearchStale(id: String) {
+        haystackCache[id] = nil
+        searchIndexGone.remove(id)
+        searchIndexDirty.insert(id)
+    }
+
+    func noteSearchRemoved(id: String) {
+        haystackCache[id] = nil
+        searchIndexDirty.remove(id)
+        searchIndexGone.insert(id)
+    }
+
+    /// 整库替换登记（世代隔离）：旧库的脏/摘
+    /// 除标记与 haystack 缓存一并清零、新代只
+    /// 认整库重建旗——标记跨库残留会把新库同
+    /// id 篇按旧内容同步（串版），本点是其唯
+    /// 一清道；同步侧另有 id 集审计兜底。
+    func noteSearchLibraryReplaced() {
+        haystackCache = [:]
+        searchIndexDirty = []
+        searchIndexGone = []
+        searchIndexNeedsRebuild = true
     }
 
     /// 补充扫描候选索引（fix_scroll_arch_debt
@@ -345,34 +496,113 @@ extension Library {
     /// needle ⇒ 含 needle 的每个字符（单字路）
     /// 与每个相邻字对（双字路），故真命中必在
     /// 候选内；候选逐一以原谓词 contains 复验，
-    /// 假阳性全滤。索引以 memosVersion 为代
-    /// （与 haystack 缓存同据），首查惰性全建
-    /// （O(全库文本) 一次/代，与旧首扫建缓存
-    /// 同量级），此后逐键只付候选验证。
+    /// 假阳性全滤。
 
+    /// 索引同步（D-A1 增量根治）：D1 旧形态以
+    /// memosVersion 为代、首查整库重建帖表
+    /// （O(全库文本) 一次/代）——每次编辑 bump
+    /// 版本即令下一搜重付全库建索引，与 D1 候
+    /// 选验证的收益在规模档对冲（审计 D-A1）。
+    /// 新形态惰性增量同步：整库重建旗在位（冷
+    /// 启/整库替换登记）才整库建；否则只同步
+    /// 登记集——脏篇按现行 haystack 重挂、摘
+    /// 除篇按克集扣帖，未变篇帖表原样保留，
+    /// 编辑后首搜成本 O(变更篇) 而非 O(全库)。
+    /// 同步后以 id 集审计收口（准确性底线）：
+    /// 维护态篇集与现行 memos 分歧（登记面有
+    /// 漏）即记 warn 并确定性回落整库重建——
+    /// 增量是快路、审计保真值。同步账（mode/
+    /// 篇数/ms）记 Diag 行并入 searchIndex-
+    /// SyncStats 供场景 SI 步读数。
     private func ensureSearchIndex() {
-        if searchIndexVersion == memosVersion { return }
-        searchIndexVersion = memosVersion
-        searchIndexUnigram = [:]
-        searchIndexBigram = [:]
-        for m in memos {
-            let chars = Array(haystack(of: m))
-            for c in Set(chars) {
-                searchIndexUnigram[c, default: []]
-                    .insert(m.id)
-            }
-            if chars.count >= 2 {
-                var grams = Set<String>()
-                for i in 0..<(chars.count - 1) {
-                    grams.insert(String(
-                        [chars[i], chars[i + 1]]))
-                }
-                for g in grams {
-                    searchIndexBigram[g, default: []]
-                        .insert(m.id)
-                }
+        if searchIndexNeedsRebuild {
+            let t0 = CFAbsoluteTimeGetCurrent()
+            searchGramIndex.rebuildAll(memos.map {
+                (id: $0.id, haystack: haystack(of: $0))
+            })
+            searchIndexDirty = []
+            searchIndexGone = []
+            searchIndexNeedsRebuild = false
+            searchIndexVersion = memosVersion
+            let ms = (CFAbsoluteTimeGetCurrent()
+                - t0) * 1000
+            searchIndexSyncStats = (
+                "full", memos.count, 0, ms)
+            DiagLog.shared.log(.info,
+                "SEARCH index sync mode=full "
+                + "n=\(memos.count) ms="
+                + String(format: "%.1f", ms))
+            return
+        }
+        if searchIndexDirty.isEmpty
+            && searchIndexGone.isEmpty
+            && searchIndexVersion == memosVersion {
+            return
+        }
+        let t0 = CFAbsoluteTimeGetCurrent()
+        var rebuilt = 0
+        var removed = 0
+        for id in searchIndexGone {
+            searchGramIndex.remove(id: id)
+            removed += 1
+        }
+        searchIndexGone = []
+        let byId = Dictionary(
+            memos.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first })
+        for id in searchIndexDirty {
+            if let m = byId[id] {
+                searchGramIndex.upsert(
+                    id: id, haystack: haystack(of: m))
+                rebuilt += 1
+            } else {
+                // 脏篇已不在库（登记后又被摘除而
+                // 摘除登记缺位）：按摘除收口，下
+                // 方审计统一兜底。
+                searchGramIndex.remove(id: id)
+                removed += 1
             }
         }
+        searchIndexDirty = []
+        searchIndexVersion = memosVersion
+        if Set(searchGramIndex.memoGrams.keys)
+            != Set(byId.keys) {
+            DiagLog.shared.log(.warn,
+                "SEARCH index audit diverge "
+                + "indexed="
+                + "\(searchGramIndex.memoGrams.count) "
+                + "memos=\(byId.count) "
+                + "-> full rebuild")
+            searchIndexNeedsRebuild = true
+            ensureSearchIndex()
+            return
+        }
+        let ms = (CFAbsoluteTimeGetCurrent()
+            - t0) * 1000
+        searchIndexSyncStats = (
+            "incr", rebuilt, removed, ms)
+        if rebuilt + removed > 0 {
+            DiagLog.shared.log(.info,
+                "SEARCH index sync mode=incr "
+                + "rebuilt=\(rebuilt) "
+                + "removed=\(removed) ms="
+                + String(format: "%.1f", ms))
+        }
+    }
+
+    /// 增量↔整库双路对账（场景 SI 步专用）：
+    /// 维护态帖表 vs 以现行 memos 现建的参考
+    /// 帖表逐项比对（两帖表 + 逐篇克集三面）。
+    /// 回分歧数与首条分歧（0 = 逐项等价）。
+    func searchIndexEquivalenceAudit()
+        -> (mismatches: Int, first: String) {
+        ensureSearchIndex()
+        var ref = SearchGramIndex()
+        ref.rebuildAll(memos.map {
+            (id: $0.id, haystack: haystack(of: $0))
+        })
+        let d = searchGramIndex.diff(against: ref)
+        return (d.count, d.first ?? "")
     }
 
     /// 增量收窄账（同线 D1）：上一查询（同代）
@@ -417,12 +647,13 @@ extension Library {
         if chars.isEmpty { return nil }
         ensureSearchIndex()
         if chars.count == 1 {
-            return searchIndexUnigram[chars[0]] ?? []
+            return searchGramIndex.unigram[chars[0]] ?? []
         }
         var acc: Set<String>?
         for i in 0..<(chars.count - 1) {
             let g = String([chars[i], chars[i + 1]])
-            guard let posting = searchIndexBigram[g]
+            guard let posting = searchGramIndex
+                .bigram[g]
             else { return [] }
             acc = acc.map { $0.intersection(posting) }
                 ?? posting
