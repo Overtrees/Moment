@@ -92,6 +92,42 @@ enum BridgeExportProbe {
         ck("html_weight_two_grade",
            !html.contains("font-weight:500")
                && !html.contains("font-weight:600"))
+        // meta 落位（fix_export_html_style_20261203）：
+        // 编辑页真形态 = meta 在胶囊内标题之下；
+        // 胶囊外兄弟行形态（初版照 Web 兜底页眉）
+        // 即红。
+        ck("html_meta_inside_pill",
+           metaInsidePill(html))
+        // 行距等效值：文档钉入的 --line-body 须与
+        // 当场按编辑页字体量得的等效 CSS 值一致
+        // （lineHeightMultiple × lineHeight /
+        // pointSize），防名义值直写回潮。
+        let expectedLine = Double(
+            Marks.dynFont(size: 16).lineHeight
+                / 16 * 1.75)
+        var lineOK = false
+        if let r = html.range(of: "--line-body:") {
+            let num = html[r.upperBound...]
+                .prefix(while: {
+                    $0.isNumber || $0 == "."
+                })
+            if let v = Double(String(num)) {
+                lineOK = abs(v - expectedLine) < 0.01
+            }
+        }
+        ck("html_line_body", lineOK,
+           "expected="
+               + String(format: "%.3f", expectedLine))
+        // 段距：段落块下距规则在位（初版 .note-
+        // paragraph 零规则、段落全贴死）。
+        ck("html_para_margin",
+           html.contains(
+               ".note-paragraph{margin:0 0 .65em}"))
+        // 正文字重钉入（两档）：变量在位、值域
+        // {400,700} 由 html_weight_two_grade 与
+        // EX217-7 普查共守。
+        ck("html_weight_body_var",
+           html.contains("--font-weight-body:"))
         // 自定义头像面（第二组装：头像 data URL
         // 入上下文 → 页眉出 img、不出恐龙）。
         let ctxAv = makeContext(avatar: pngDataURL)
@@ -140,6 +176,11 @@ enum BridgeExportProbe {
                .contains("export-bg"))
         // ── MD 面 ──
         ck("md_title", md.hasPrefix("# 探针标题"))
+        // MD 无 meta 属格式形态（Web memo_to_
+        // markdown 同式：# 标题 + 块、无副行）——
+        // 锁定缺失为设计、防误补。
+        ck("md_meta_absent_by_design",
+           !md.contains(ctx.subtitle))
         ck("md_heading_levels",
            md.contains("\n# 一级题") && md.contains("\n### 三级题"))
         ck("md_inline_marks",
@@ -220,6 +261,28 @@ enum BridgeExportProbe {
         guard let r = doc.range(of: "<body")
         else { return doc }
         return String(doc[r.lowerBound...])
+    }
+
+    // ── meta 落位判据 ──
+    // 胶囊开标签与 meta 之间只许标题元素（</h1>
+    // > 在位、无 </div> 闭合胶囊）——胶囊外兄
+    // 弟行形态在 meta 前必有胶囊的 </div>，据此
+    // 判别；meta 另须在更多钮之前（坞内序）。
+    private static func metaInsidePill(
+        _ doc: String) -> Bool {
+        let body = bodyMarkup(doc)
+        guard let pill = body.range(
+                of: "moment-export-title-pill"),
+              let meta = body.range(
+                of: "moment-export-meta"),
+              let more = body.range(
+                of: "moment-export-more")
+        else { return false }
+        let seg = body[pill.upperBound
+            ..<meta.lowerBound]
+        return seg.contains("</h1>")
+            && !seg.contains("</div>")
+            && meta.lowerBound < more.lowerBound
     }
 
     // ── 合成夹具 ──
