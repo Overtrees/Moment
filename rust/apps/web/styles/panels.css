@@ -265,6 +265,14 @@
    16、字 14 粗体；行卡沿 .backup-card 呈现，行内布局
    与设置行同构（item-left/item-title/item-meta）。 */
 .recycle-page { background: var(--primary-bg); min-height: 100vh; }
+/* 高级页（P-07 运维面收纳）：根层与 .diag-page /
+   .recycle-page 同口径（根背景 + 全高，§39 F-2
+   内联样式棘轮下新页不带内联）；标题胶囊恒显三值
+   由本页作用域类规则承接（与设置族各页内联同值：
+   visibility visible / opacity 1 / pointer-events
+   none，后两值 .page-title.compact 本已同值）。 */
+.advanced-page { background: var(--primary-bg); min-height: 100vh; }
+.advanced-page .page-title.compact { visibility: visible; opacity: 1; pointer-events: none; }
 .recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: 46px; padding: 0 16px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-body.selecting { padding-bottom: 64px; }
 .recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }

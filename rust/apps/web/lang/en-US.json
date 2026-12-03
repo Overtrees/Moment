@@ -260,6 +260,7 @@
   "search.placeholder": "Search notes...",
   "search.trigger": "Search",
   "settings.about": "About",
+  "settings.advanced": "Advanced",
   "settings.appearance": "Appearance",
   "settings.backup": "Backup & restore",
   "settings.backup_fresh": "Last backup {when}",

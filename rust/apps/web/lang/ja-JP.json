@@ -260,6 +260,7 @@
   "search.placeholder": "ノートを検索...",
   "search.trigger": "検索",
   "settings.about": "について",
+  "settings.advanced": "詳細設定",
   "settings.appearance": "外観",
   "settings.backup": "バックアップと復元",
   "settings.backup_fresh": "前回のバックアップ {when}",

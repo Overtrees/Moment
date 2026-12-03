@@ -110,6 +110,8 @@ await page.waitForTimeout(900);
 await sweepNames('gestures');
 await page.click('.editor-fab.left');
 await page.waitForTimeout(900);
+await page.locator('.set-row', { hasText: '高级' }).first().click();
+await page.waitForTimeout(900);
 await page.locator('.set-row', { hasText: '诊断日志' }).first().click();
 await page.waitForTimeout(900);
 await sweepNames('diag');

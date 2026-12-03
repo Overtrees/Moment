@@ -17,7 +17,7 @@ await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
 
 const settingsText = await page.evaluate(() => document.body.innerText);
-for (const s of ['设置', '外观', '文字大小', '数据', '备份与恢复', '语言', '诊断日志', '关于', '版本', '2.2.7', '联系我们', 'overcanopies@gmail.com', '此刻，值得被记住。']) {
+for (const s of ['设置', '外观', '文字大小', '数据', '备份与恢复', '语言', '高级', '关于', '版本', '2.2.7', '联系我们', 'overcanopies@gmail.com', '此刻，值得被记住。']) {
   if (!settingsText.includes(s)) { ok('settings contains ' + s, false); }
 }
 ok('settings structure complete', true);
@@ -85,7 +85,9 @@ ok('export sheet cancels', true);
 await page.click('.editor-fab.left');
 await page.waitForSelector('.page-content', { timeout: 8000 });
 
-// 诊断页：从设置进入，日志 UI 在
+// 诊断页：从设置经高级页进入（P-07 收纳），日志 UI 在
+await page.click('.set-row:has-text("高级")');
+await page.waitForTimeout(600);
 await page.click('.set-row:has-text("诊断日志")');
 await page.waitForSelector('.diag-body', { timeout: 8000 });
 const diagText = await page.$eval('.diag-body', (e) => e.innerText);
