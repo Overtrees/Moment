@@ -67,7 +67,7 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（441 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（442 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -542,9 +542,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（22 份）
+### 其他单件 / 小组（23 份）
 
-未入上列命名线的单件与小组（本组前缀实况：chore 2、eval 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、verify 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：chore 2、eval 2、verify 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1），各自主题见文件名与标题。
 
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
@@ -567,6 +567,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `study_e17_start.md` — E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
 - `toolchain_sdk_single_272.md` — SDK 合并：构建脚本单点 iPhoneOS27.2（2026-11-29）
 - `triage_probe_batch3_c11_c12.md` — probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
+- `verify_0.9.107_install_20261203.md` — 0.9.107 装机桥验证报告（2026-12-03 晚）
 - `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
 
 ### docs/archive/ — 归档打包（49 份）
