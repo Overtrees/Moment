@@ -57,6 +57,6 @@
 
 ## 五、未竟面（归属明确）
 
-- Web probe_gestures 实跑、moment-web cargo 单测（含 seed 金标）：随下一轮 Web 合流批在 tree 跑。
+- Web probe_gestures 实跑、moment-web cargo 单测（含 seed 金标）：已随三轮 Web 合流批（2026-12-03 晚）在 tree 跑完——probe_gestures 在合流树 run_all 与生产域各 ALL PASS 一次；Web 面已部署上线（生产戳 ac9654c792，终局报告 docs/reports/deploy_web_merge_batch3_20261203.md）。合流形态：自本线 main 血统提交摘取 Web 面单笔入 deploy/web-merge-batch3-20261203；原生面与 GM220 原生侧仍归 0.9.108。附带随迁：probe_shortcuts 内嵌的手势行数断言 5→6 已同步（合流批内修复并复跑 PASS）。
 - 原生装机手势页走查（7 行呈现）：随 0.9.108 装机验。
 - verify_ios.sh 在 release/0.9.107 分支已拆为 verify_ios.d/ 分段形态；本组基于 main 单体形态落码，合流至组版分支时 GM220 段需按拆分形态迁入对应分段（合流批注意项）。

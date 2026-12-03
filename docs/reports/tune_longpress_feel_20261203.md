@@ -78,3 +78,7 @@ probe_longpress_feel **ALL PASS**（终局轮读数）：
 - 原生多选手势本体为 SwiftUI .onLongPressGesture：其在本应用有静默死亡前科（头像 [139]），多选场景桥验此前经 store 单点驱动、非手势本身；手势真机存活归 0.9.108 装机手验清单（长按任一行应感 .medium 一震并进多选）。
 - iOS Safari Web 面震动不可得为平台事实，haptic=none 记行即审计面；编辑器 hapticTap 的 switch hack 窗口（17.4≤ver<26.5）维持现状、iOS 27 Web 编辑器拾起无震动同理。
 - @property 不支持环境（Safari < 16.4）：--press-p 恒 0、呈现回落各面静态按下态（列表 0.93 / 编辑器无深度变化），属渐进增强降级、不假装。
+
+## 部署账（2026-12-03 三轮批回填）
+
+- Web 面已随三轮 Web 合流批上线：合流分支 deploy/web-merge-batch3-20261203（§64 与横幅线 §63 双节并存、无撞号），verify_rustweb ALL PASS；probe_longpress_feel 在合流树 run_all 与生产域各 ALL PASS 一次；生产戳 ac9654c792（前戳 e54f17480d），终局报告见 docs/reports/deploy_web_merge_batch3_20261203.md。原生面（tune/longpress-feel-native-20261203）未入本批、归 0.9.108。
