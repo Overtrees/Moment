@@ -350,8 +350,12 @@ except Exception as e:  # 生成器自身失败（无 H1 等）也判红并给�
     fail = True
 
 # --- D4) release 一致性（硬） ---
-build = (ROOT / "rust/apps/ios/app/build-app2.sh") \
-    .read_text(encoding="utf-8")
+# 构建脚本拆分后版本串在分段内：按 BUILDALL 合读面口径
+# （编排入口 + build-app2.d/*.sh 按名序拼接）取全文。
+_app_dir = ROOT / "rust/apps/ios/app"
+build = (_app_dir / "build-app2.sh").read_text(encoding="utf-8")
+for _seg in sorted((_app_dir / "build-app2.d").glob("*.sh")):
+    build += _seg.read_text(encoding="utf-8")
 cm = re.search(
     r"CFBundleShortVersionString</key><string>"
     r"(\d+)\.(\d+)\.(\d+)</string>", build)
