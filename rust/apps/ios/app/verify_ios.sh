@@ -28208,8 +28208,11 @@ need("MS218-6 tails", "MultiListRowTail(" in grid
      and "MultiGridCardTail(" in grid
      and ".swipeActions" not in grid
      and ".contextMenu" not in grid)
-# MS218-7 五语新键 9 × 5
-keys = ["action.export", "action.done",
+# MS218-7 五语新键 8 × 5（改判：action.done
+# 自始无消费面——多选退出走 action.cancel，
+# 该键与 i18n 僵尸普查相冲，本批删键并同步
+# 本表，9→8）
+keys = ["action.export",
         "list.multi_selected_n", "list.multi_package",
         "list.multi_zip", "list.multi_zip_detail",
         "list.multi_merge", "list.multi_merge_detail",
