@@ -24,7 +24,7 @@
 | `rust/apps/ios/app/MomentEditorView.swift` | `editor.blockRow` 注册面 state 字典：branch / math / display / video 四判读键的装配点。 |
 | `rust/apps/ios/app/MomentSvgRaster.swift`（393 行） | SVG **图片文件**光栅化器（图片解码漏斗旁路）：内容嗅探分流 + 离屏（-4000）WKWebView 全幅快照 + scale 回填；**本身仍是 WebView 快照**，非原生 SVG 路径渲染器；仓内无任何原生 SVG 渲染件。消费点仅 MomentMediaDecode（图片漏斗）。 |
 | `rust/apps/ios/app/MomentMediaDecode.swift` | 图片解码漏斗：SVG 字节 → SvgRasterizer 改道点（与公式链无耦合，边界证据）。 |
-| `rust/apps/ios/app/MomentExport.swift` | 导出（MD/HTML/PDF）：mdRuns/htmlRuns 消费 MdRender.runs 的 text/样式键，**全文零 Math/MathImageStore/renderMathml 引用**（grep 实证）；公式在导出中以 tex 原文（run text）呈现，不嵌图。PdfMaker 的 WKWebView 是 HTML→PDF 通用路、与公式成像无关。 |
+| `MomentExport.swift`（旧导出生成器，已于 2026-12-03 导出整链重写时退役删除） | 导出（MD/HTML/PDF）：mdRuns/htmlRuns 消费 MdRender.runs 的 text/样式键，**全文零 Math/MathImageStore/renderMathml 引用**（grep 实证）；公式在导出中以 tex 原文（run text）呈现，不嵌图。PdfMaker 的 WKWebView 是 HTML→PDF 通用路、与公式成像无关。 |
 | `rust/apps/ios/app/MomentDelimClose.swift` | 定界符自动闭合：源码文本层，镜像 core `split_math` 切分口径 + `MemoItem.stripLooksLikeMath` 门控移植；只产/改源码 tex，不触成像。 |
 | `rust/apps/ios/app/MomentOps.swift` / `MomentBridgeOps.swift` / `MomentBridgeScenarios.swift` | OpsStep.mathPreheat（「公式预热」）步名登记与场景禁用步引用——现无预热调用（store 懒加载），仅登记面。 |
 | `rust/apps/ios/app/MomentDiagCoverage.swift` | 普查清单 `md` 模块条目：files=[MomentMdViews, MomentMarks]，anchors=[MATH inline queued/ready/failed/inkdiverge、MATH host、MATH probe、MD textgroup attach]，无 readout 键。 |
@@ -114,7 +114,7 @@
 | 5 | MdSegsView（分段 + MD build 记行） | display 段 → MdMathView；行内组构建记 states/attach/bounds | **随块级裁定** | 分段口径（core 解析树）不变；MD build 行的 states 取自 peek、bounds 取自首附件——新链下逐字可续。 |
 | 6 | **块级公式路 MdMathView / MathWebView / MathHeightBox** | 可见 WKWebView 直渲 core MathML + 高度回读 | **随本线同换（建议，待确认）** | 若块级留旧路：同篇内行内（MathJax 字形）与块级（WebKit MathML 字形）两套排版并存、且 WebKit 依赖只退一半。 同换 = display tex 走同一 JSC 链（display 模式）→ 原生栅格图居中呈（长公式横滚由滚动容器承接，现 webview 横滚的等价点在门三方案落实）。留用理由找不出 proven 级的——其「proven 能绘」只证 WebKit 直呈可用，不证与新行内链并存可接受。**此项与 §0.3 同属待确认。** |
 | 7 | MathImageStore 缓存与持久化 | 内存 entries（键 字号×2\|明暗\|tex）、无磁盘持久化 | **需适配（内部）** | 无存量图文件/键迁移问题（proven：entries 仅内存、进程重启自然重建）。新链缓存键须纳入排版器版本维度（防同进程内新旧混杂——整替后同进程只有新链，键形状可保留；门三定）。明暗维度：SVG 路径字形须按明暗喂色（现行靠 webview 配色 + overrideUserInterfaceStyle；新链栅格时以当前正文色描路径——适配点在 store/栅格面，消费方无感）。 |
-| 8 | 导出 MomentExport（MD/HTML/PDF） | runs 的 text/样式键；零公式成像引用 | **不受影响** | 边界证据：MomentExport.swift 全文 grep `Math` 零命中；公式导出恒为 tex 原文（mdRuns 以 run text 输出），不嵌图不嵌 MathML，成像链替换不及其面。PDF 路 PdfMaker 为通用 HTML 排版、与公式无关。 |
+| 8 | 导出 MomentExport（MD/HTML/PDF） | runs 的 text/样式键；零公式成像引用 | **不受影响** | 边界证据：MomentExport.swift（已退役）全文 grep `Math` 零命中；公式导出恒为 tex 原文（mdRuns 以 run text 输出），不嵌图不嵌 MathML，成像链替换不及其面。PDF 路 PdfMaker 为通用 HTML 排版、与公式无关。 |
 | 9 | 斜杠插入 / 定界符闭合（MomentDelimClose、slash mathInline） | 源码层产 tex（占位 $x$、补闭合） | **不受影响** | 只操作源码文本与 core 切分/门控的 Swift 移植，不触成像（MomentDelimClose.swift 头注与调用点实证）。其场景格（闭合七格）的**呈现判读**经 roundtrip 场景间接受益于新链，格本身不改判据。 |
 | 10 | core split_math / 门控三移植（core、Web list.rs、Home stripLooksLikeMath、DelimClose 移植） | 源码切分与公式认定 | **不受影响** | 本线只换成像段（MathML 发射之后）；`render_mathml` 的 FFI 面在新链下无 iOS 消费方后如何处置（保留供 Web/他端 vs iOS 侧停用）属 core 资产面——iOS 侧停调即可，core 函数本身 Web 仍在用，**不删**。 |
 | 11 | 场景 math_render_roundtrip | 五态对照 + 三路 + 重进格；断言含 MATH inline ready/attach/display/MD build 行 | **需适配** | 判读行名与状态语义大部可续（ready/failed/attach/display 同名同义）；mathSettleMs 的推导依据（绘制等待梯 + 级联快照）随新链改判为 JSC 渲染耗时口径；斜杠身份选中等场景侧已修项不动。 |
@@ -192,7 +192,7 @@
 
 1. **文档数据只承载 tex 原文**：备忘正文以源码文本存于 SQLite memos 表（`rust/crates/storage/src/lib.rs` CREATE TABLE memos；模型序列化的是块源码）；公式在数据层只是 `$…$` 源码跨度——`mathTex` run 由 MdRender 在渲染期从块源码派生（MomentMarks.swift:254-257 头注「mathTex 只由 MdRender 产生」+ MdRender 产 run 处）。成像链只读 tex、从不回写文档：MathImageStore 的全部状态 = 内存字典 `entries: [String: Entry]`（MomentMdViews.swift:1169）+ 队列/版本号，无 FileManager / UserDefaults / FFI 存储调用（pump/finish 全路径实读）。
 2. **备份 ZIP 只承载 tex 原文**：`export_backup`（storage/src/lib.rs:833）序列化 `BackupFile{version: 2, memos, avatars}` + attachments 表字节（按 id）；对 backup.rs / backup_zip.rs / storage lib.rs 三文件 grep `math|MathML|render_mathml` **零命中**（2026-12-01 复跑）。公式图永不进 attachments 表：其唯一入库路径是附件上传 API，公式链产出的 UIImage 只存内存字典、无入库调用点。
-3. **导出只承载 tex 原文**：MomentExport.swift 全文 grep `Math` 零命中（§0.5 #8）；公式以 run text（tex 原文）输出，不嵌图不嵌 MathML。
+3. **导出只承载 tex 原文**：MomentExport.swift（已退役）全文 grep `Math` 零命中（§0.5 #8）；公式以 run text（tex 原文）输出，不嵌图不嵌 MathML。
 4. **core 切分/门控与文档格式零改动**：本线不动 core 任何文件；`split_math` / 门控谓词 / `render_mathml` 源码逐字保留——iOS 仅**停调** `renderMathml`（Web 仍在用，不删）；bindings 文件（moment_ffi.swift）不重生、FFI 导出面不变 → UniFFI checksum 契约不受影响（改 ffi 导出面才须重跑 bindgen，本线不改）。
 5. **结论**：本线改动面被限制在 iOS 成像段（排版器 + 栅格 + store 内部 + 块级呈现 + 判读/场景/普查的随动改判）；文档格式、备份格式、导出内容、core 全部零变更。存量笔记在新版打开时**数据不动、仅呈现层按新排版重渲**（换貌已随 A 接受）。门四收官前以第 1–3 条同式 grep 复跑对账，任一条出现反证即停报主线。
 
