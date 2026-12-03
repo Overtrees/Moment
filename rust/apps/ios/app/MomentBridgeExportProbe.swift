@@ -3,10 +3,14 @@
 // ——合成全块型夹具经真实 BlockState 构造 → 真
 // 链生成 MD/HTML（ExportContext 手工组装：文件
 // 表以合成条目喂入、生成器与用户面同一份）→
-// PdfMaker 实制 PDF，逐项断言回传。夹具正文不
-// 出桥（只回检查名/判定/计数），不写库、不动
-// 用户数据。
+// PdfMaker 实制 PDF，逐项断言回传。PDF 面除
+// 字节数外另有内容级断言（PDFKit 文本层抽取、
+// 首页渲染像素采样对账背景落值、CGPDF 图片对
+// 象计数），红线第 9 条 PDF 面在此闭合。夹具
+// 正文不出桥（只回检查名/判定/计数），不写
+// 库、不动用户数据。
 import Foundation
+import PDFKit
 import UIKit
 
 enum BridgeExportProbe {
@@ -190,19 +194,270 @@ enum BridgeExportProbe {
                 "pdfBytes": pdfBytes,
             ]
         }
+        // 内容级检查只跑一次（实制完成与超时兜底
+        // 两路共用此守卫，先到者落检查、后到者只
+        // 走 finish 守卫）。
+        var pdfChecked = false
+        let runPdfChecks: (Data?) -> Void = { data in
+            guard !pdfChecked else { return }
+            pdfChecked = true
+            pdfContentChecks(data: data, ctx: ctx, ck: ck)
+        }
         DispatchQueue.main.async {
             maker.make(html: html,
                        fileName: "export-probe.pdf") { url in
-                let bytes = url.flatMap {
-                    (try? Data(contentsOf: $0))?.count
-                } ?? 0
-                finish(payload(pdfBytes: bytes))
+                let data = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runPdfChecks(data)
+                finish(payload(pdfBytes: data?.count ?? 0))
             }
         }
         DispatchQueue.main.asyncAfter(
             deadline: .now() + 15) {
+            runPdfChecks(nil)
             finish(payload(pdfBytes: 0))
         }
+    }
+
+    // ── PDF 内容级断言 ──
+    // 文本层（PDFKit）：页数、标题与正文关键片段
+    // 在位；呈现面：首页渲染像素采样取众数色对
+    // 账 ctx.pageBgCSS 落值；图片面：CGPDF 页资
+    // 源 XObject 中 Subtype=Image 计数（Form 递
+    // 归）。无 PDF 数据时五项全落 no-pdf 红（与
+    // pdf_made 红同向、不掩盖）。
+    private static func pdfContentChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data) else {
+            for name in ["pdf_pages", "pdf_text_title",
+                         "pdf_text_body", "pdf_bg_color",
+                         "pdf_images"] {
+                ck(name, false, "no-pdf")
+            }
+            return
+        }
+        ck("pdf_pages", doc.pageCount >= 1,
+           "pages=\(doc.pageCount)")
+        let text = doc.string ?? ""
+        ck("pdf_text_title",
+           text.contains(ctx.displayTitle),
+           "chars=\(text.count)")
+        let fragments = ["一级题", "三级题", "引言",
+                         "已办", "图文说明", "示例站"]
+        let missing = fragments.filter {
+            !text.contains($0)
+        }
+        ck("pdf_text_body", missing.isEmpty,
+           missing.isEmpty
+               ? "fragments=\(fragments.count)"
+               : "missing="
+                   + missing.joined(separator: ","))
+        pdfBgCheck(doc: doc, ctx: ctx, ck: ck)
+        let images = pdfImageCount(data: data)
+        ck("pdf_images", images >= 1, "images=\(images)")
+    }
+
+    // 首页渲染采样：24×32 网格取样、按 1/16 量
+    // 化分桶取众数色（正文/卡面为少数面、页底应
+    // 占采样多数），桶中心与期望色逐通道比（容
+    // 差 0.09：桶宽 1/16≈0.0625 + 渲染色管偏
+    // 移）。期望色自 ctx.pageBgCSS 解析（生成器
+    // 落值本体，非探针自算）。
+    private static func pdfBgCheck(
+        doc: PDFDocument, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let expect = parseCSSColor(ctx.pageBgCSS)
+        else {
+            ck("pdf_bg_color", false, "no-expect")
+            return
+        }
+        guard let page = doc.page(at: 0) else {
+            ck("pdf_bg_color", false, "no-page")
+            return
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let size = CGSize(width: max(bounds.width, 1),
+                          height: max(bounds.height, 1))
+        let img = page.thumbnail(of: size, for: .mediaBox)
+        guard let (w, h, px) = rgbaPixels(img) else {
+            ck("pdf_bg_color", false, "no-render")
+            return
+        }
+        var hist: [Int: Int] = [:]
+        let gx = 24, gy = 32
+        for iy in 0..<gy {
+            for ix in 0..<gx {
+                let x = (ix * 2 + 1) * w / (gx * 2)
+                let y = (iy * 2 + 1) * h / (gy * 2)
+                let off = (y * w + x) * 4
+                let key = (Int(px[off]) / 16) << 16
+                    | (Int(px[off + 1]) / 16) << 8
+                    | (Int(px[off + 2]) / 16)
+                hist[key, default: 0] += 1
+            }
+        }
+        guard let top = hist.max(by: {
+            $0.value < $1.value
+        }) else {
+            ck("pdf_bg_color", false, "no-samples")
+            return
+        }
+        let sample = (
+            (CGFloat((top.key >> 16) & 0xff) + 0.5) / 16,
+            (CGFloat((top.key >> 8) & 0xff) + 0.5) / 16,
+            (CGFloat(top.key & 0xff) + 0.5) / 16)
+        let tol: CGFloat = 0.09
+        let ok = abs(sample.0 - expect.0) <= tol
+            && abs(sample.1 - expect.1) <= tol
+            && abs(sample.2 - expect.2) <= tol
+        ck("pdf_bg_color", ok,
+           "mode=#\(hexString(sample)) expect="
+               + "\(ctx.pageBgCSS) share="
+               + "\(top.value)/\(gx * gy)")
+    }
+
+    private static func rgbaPixels(
+        _ img: UIImage) -> (Int, Int, [UInt8])? {
+        guard let cg = img.cgImage else { return nil }
+        let w = cg.width, h = cg.height
+        guard w > 0, h > 0 else { return nil }
+        var px = [UInt8](repeating: 0,
+                         count: w * h * 4)
+        let drawn = px.withUnsafeMutableBytes {
+            raw -> Bool in
+            guard let base = raw.baseAddress,
+                  let cctx = CGContext(
+                      data: base, width: w, height: h,
+                      bitsPerComponent: 8,
+                      bytesPerRow: w * 4,
+                      space: CGColorSpaceCreateDeviceRGB(),
+                      bitmapInfo:
+                          CGImageAlphaInfo
+                              .premultipliedLast.rawValue)
+            else { return false }
+            cctx.draw(cg, in: CGRect(x: 0, y: 0,
+                                     width: w,
+                                     height: h))
+            return true
+        }
+        return drawn ? (w, h, px) : nil
+    }
+
+    // cssColor 出口形态两支：#rrggbb（不透明）与
+    // rgba(r,g,b,a)（透明）——取前三通道。
+    private static func parseCSSColor(
+        _ css: String)
+        -> (CGFloat, CGFloat, CGFloat)? {
+        let s = css.trimmingCharacters(
+            in: .whitespaces)
+        if s.hasPrefix("#"), s.count == 7 {
+            guard let v = Int(s.dropFirst(), radix: 16)
+            else { return nil }
+            return (CGFloat((v >> 16) & 0xff) / 255,
+                    CGFloat((v >> 8) & 0xff) / 255,
+                    CGFloat(v & 0xff) / 255)
+        }
+        let nums = s.filter {
+            "0123456789,".contains($0)
+        }.split(separator: ",").compactMap {
+            Int($0)
+        }
+        guard nums.count >= 3 else { return nil }
+        return (CGFloat(nums[0]) / 255,
+                CGFloat(nums[1]) / 255,
+                CGFloat(nums[2]) / 255)
+    }
+
+    private static func hexString(
+        _ rgb: (CGFloat, CGFloat, CGFloat)) -> String {
+        func h(_ v: CGFloat) -> String {
+            String(format: "%02x",
+                   Int((min(max(v, 0), 1) * 255)
+                       .rounded()))
+        }
+        return h(rgb.0) + h(rgb.1) + h(rgb.2)
+    }
+
+    // ── CGPDF 图片对象计数 ──
+    private final class ImageCountBox { var n = 0 }
+
+    private static func pdfImageCount(
+        data: Data) -> Int {
+        guard let provider = CGDataProvider(
+                data: data as CFData),
+              let doc = CGPDFDocument(provider),
+              doc.numberOfPages > 0
+        else { return 0 }
+        var total = 0
+        for i in 1...doc.numberOfPages {
+            guard let page = doc.page(at: i),
+                  let pageDict = page.dictionary
+            else { continue }
+            var resources: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(
+                pageDict, "Resources", &resources),
+               let resources {
+                total += countImages(
+                    resources: resources, depth: 0)
+            }
+        }
+        return total
+    }
+
+    private static func countImages(
+        resources: CGPDFDictionaryRef,
+        depth: Int) -> Int {
+        var xobjects: CGPDFDictionaryRef?
+        guard CGPDFDictionaryGetDictionary(
+            resources, "XObject", &xobjects),
+              let xobjects else { return 0 }
+        let box = ImageCountBox()
+        CGPDFDictionaryApplyBlock(
+            xobjects,
+            { _, object, infoPtr in
+                if let infoPtr {
+                    let box = Unmanaged<ImageCountBox>
+                        .fromOpaque(infoPtr)
+                        .takeUnretainedValue()
+                    box.n += imageCountInXObject(
+                        object, depth: depth)
+                }
+                return true
+            },
+            Unmanaged.passUnretained(box).toOpaque())
+        return box.n
+    }
+
+    // 单个 XObject 流：Subtype=Image 记 1；Form
+    // 递归其 Resources（深度上限 3）。
+    private static func imageCountInXObject(
+        _ object: CGPDFObjectRef, depth: Int) -> Int {
+        var stream: CGPDFStreamRef?
+        guard CGPDFObjectGetValue(
+            object, .stream, &stream),
+              let stream,
+              let sdict = CGPDFStreamGetDictionary(
+                  stream)
+        else { return 0 }
+        var subtype: UnsafePointer<CChar>?
+        guard CGPDFDictionaryGetName(
+            sdict, "Subtype", &subtype),
+              let subtype else { return 0 }
+        let kind = String(cString: subtype)
+        if kind == "Image" { return 1 }
+        if kind == "Form", depth < 3 {
+            var sub: CGPDFDictionaryRef?
+            if CGPDFDictionaryGetDictionary(
+                sdict, "Resources", &sub),
+               let sub {
+                return countImages(
+                    resources: sub, depth: depth + 1)
+            }
+        }
+        return 0
     }
 
     // ── 合成夹具 ──
