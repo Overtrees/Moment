@@ -6,12 +6,19 @@
 // PdfMaker 实制 PDF，逐项断言回传。PDF 面除
 // 字节数外另有内容级断言（PDFKit 文本层抽取、
 // 首页渲染像素采样对账背景落值、CGPDF 图片对
-// 象计数），红线第 9 条 PDF 面在此闭合。夹具
-// 正文不出桥（只回检查名/判定/计数），不写
-// 库、不动用户数据。
+// 象计数），红线第 9 条 PDF 面在此闭合。正文
+// 片段另设视觉通道（首页渲染图 Vision OCR）与
+// 文本层分立判读：0.9.106 装机实跑 pdf_text_
+// body 三片段红、而同文档其余片段与图片对象
+// 皆在——文本层缺失与视觉缺失是两个故障域，
+// 单靠 doc.string 一红无法定分（量测完整性），
+// 双通道同跑后由两红的组合定分。夹具正文不
+// 出桥（只回检查名/判定/计数），不写库、不
+// 动用户数据。
 import Foundation
 import PDFKit
 import UIKit
+import Vision
 
 enum BridgeExportProbe {
     private static var retainedMaker: PdfMaker?
@@ -301,19 +308,26 @@ enum BridgeExportProbe {
 
     // ── PDF 内容级断言 ──
     // 文本层（PDFKit）：页数、标题与正文关键片段
-    // 在位；呈现面：首页渲染像素采样取众数色对
-    // 账 ctx.pageBgCSS 落值；图片面：CGPDF 页资
-    // 源 XObject 中 Subtype=Image 计数（Form 递
-    // 归）。无 PDF 数据时五项全落 no-pdf 红（与
-    // pdf_made 红同向、不掩盖）。
+    // 在位；视觉面（Vision OCR，同批补）：首页渲
+    // 染图识别正文片段，与文本层分立——两面组合
+    // 定分「没画出来」（双红，生成/绘制侧缺陷）
+    // 与「画了但文本层无此段」（仅文本层红，PDF
+    // 文本保真缺陷）；呈现面：首页渲染像素采样
+    // 取众数色对账 ctx.pageBgCSS 落值；图片面：
+    // CGPDF 页资源 XObject 中 Subtype=Image 计
+    // 数（Form 递归）。无 PDF 数据时六项全落
+    // no-pdf 红（与 pdf_made 红同向、不掩盖）。
+    private static let pdfFragments = ["一级题", "三级题",
+        "引言", "已办", "图文说明", "示例站"]
+
     private static func pdfContentChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data) else {
             for name in ["pdf_pages", "pdf_text_title",
-                         "pdf_text_body", "pdf_bg_color",
-                         "pdf_images"] {
+                         "pdf_text_body", "pdf_visual_body",
+                         "pdf_bg_color", "pdf_images"] {
                 ck(name, false, "no-pdf")
             }
             return
@@ -324,8 +338,7 @@ enum BridgeExportProbe {
         ck("pdf_text_title",
            text.contains(ctx.displayTitle),
            "chars=\(text.count)")
-        let fragments = ["一级题", "三级题", "引言",
-                         "已办", "图文说明", "示例站"]
+        let fragments = pdfFragments
         let missing = fragments.filter {
             !text.contains($0)
         }
@@ -334,9 +347,73 @@ enum BridgeExportProbe {
                ? "fragments=\(fragments.count)"
                : "missing="
                    + missing.joined(separator: ","))
+        let visual = pdfVisualMissing(doc: doc,
+                                      fragments: fragments)
+        if let visual {
+            ck("pdf_visual_body", visual.isEmpty,
+               visual.isEmpty
+                   ? "fragments=\(fragments.count)"
+                   : "missing="
+                       + visual.joined(separator: ","))
+        } else {
+            ck("pdf_visual_body", false, "ocr-failed")
+        }
+        // 双通道定分记行（红线第 9 条决策点）：只
+        // 记计数——文本层缺 n 段 / 视觉缺 m 段的组
+        // 合即断点读数，夹具正文不入 Diag。
+        DiagLog.shared.log(
+            missing.isEmpty && (visual?.isEmpty ?? false)
+                ? .info : .error,
+            "EXPORT pdf layers textMissing=\(missing.count) "
+                + "visualMissing=\(visual?.count ?? -1)")
         pdfBgCheck(doc: doc, ctx: ctx, ck: ck)
         let images = pdfImageCount(data: data)
         ck("pdf_images", images >= 1, "images=\(images)")
+    }
+
+    // ── PDF 视觉通道（Vision OCR）──
+    // 首页按媒体框渲染（长边钳 3600px）后以
+    // VNRecognizeTextRequest（.accurate、zh-Hans
+    // 优先）识别全文，归一去空白后逐片段判在
+    // 位。回 nil = 渲染或识别本身失败（消费面
+    // 落 ocr-failed 红，不冒充视觉缺失）。识别
+    // 面只认「画出来了没有」，与文本层抽取互
+    // 不替代——两面各记各的账。
+    private static func pdfVisualMissing(
+        doc: PDFDocument,
+        fragments: [String]) -> [String]? {
+        guard let page = doc.page(at: 0) else {
+            return nil
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let longSide = max(bounds.width, bounds.height)
+        guard longSide > 0 else { return nil }
+        let scale = min(2.0, 3600.0 / longSide)
+        let size = CGSize(width: bounds.width * scale,
+                          height: bounds.height * scale)
+        let img = page.thumbnail(of: size, for: .mediaBox)
+        guard let cg = img.cgImage else { return nil }
+        let req = VNRecognizeTextRequest()
+        req.recognitionLevel = .accurate
+        req.usesLanguageCorrection = false
+        req.recognitionLanguages = ["zh-Hans", "en-US"]
+        let handler = VNImageRequestHandler(
+            cgImage: cg, options: [:])
+        do {
+            try handler.perform([req])
+        } catch {
+            return nil
+        }
+        guard let results = req.results else {
+            return nil
+        }
+        let joined = results.compactMap {
+            $0.topCandidates(1).first?.string
+        }.joined(separator: "\n")
+        let flat = joined.filter {
+            !$0.isWhitespace && !$0.isNewline
+        }
+        return fragments.filter { !flat.contains($0) }
     }
 
     // 首页渲染采样：24×32 网格取样、按 1/16 量

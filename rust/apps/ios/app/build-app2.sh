@@ -12154,7 +12154,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
-  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit \
+  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
   "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
   "$OUT/drag.o" "$OUT/transition.o" \

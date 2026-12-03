@@ -28242,8 +28242,8 @@ need("EX217-16 probe-mdmeta",
 # 合；原编号 EX217-15 与样式线 15/16 撞号，合
 # 流改判 17、判据不变）
 for tok in ["pdf_pages", "pdf_text_title",
-            "pdf_text_body", "pdf_bg_color",
-            "pdf_images"]:
+            "pdf_text_body", "pdf_visual_body",
+            "pdf_bg_color", "pdf_images"]:
     need("EX217-17 pdfcheck:" + tok, tok in probe)
 need("EX217-17 pdfkit", "import PDFKit" in probe
      and "PDFDocument" in probe
@@ -28251,6 +28251,17 @@ need("EX217-17 pdfkit", "import PDFKit" in probe
 need("EX217-17 cgpdf", "CGPDFDocument" in probe
      and "CGPDFDictionaryApplyBlock" in probe)
 need("EX217-17 framework", "-framework PDFKit" in build)
+# EX217-17 视觉通道（pdf_text_body 定因补，2026-
+# 12-03）：正文片段视觉面经 Vision OCR 独立判
+# 读，与文本层分立——通道缺位（import/请求/检
+# 查名/框架任一回退）即红，防双通道退化回单
+# 通道一红无法定分。
+need("EX217-17 vision", "import Vision" in probe
+     and "VNRecognizeTextRequest" in probe
+     and "pdfVisualMissing" in probe
+     and "pdf_visual_body" in probe)
+need("EX217-17 vision-framework",
+     "-framework Vision" in build)
 if problems:
     print("EX217 FAIL: " + "; ".join(problems))
     sys.exit(1)
