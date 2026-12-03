@@ -1632,7 +1632,7 @@ fn App() -> Element {
     let mut mirror_export_state = use_signal(|| 0u8);
     use_effect(move || {
         let blocked = *storage_blocked.read();
-        let gen = occupied_gen.peek() + 1;
+        let gen = *occupied_gen.peek() + 1;
         occupied_gen.set(gen);
         if blocked {
             spawn(async move {
