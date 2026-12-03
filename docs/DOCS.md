@@ -83,7 +83,7 @@
 - `fix_audit_0962_b127.md` — 审计 0.9.62 批 1+2+7 落码报告（fix_audit_0962_b127）
 - `fix_avatar_dino_position.md` — 头像恐龙圆内构图调整（fix_avatar_dino_position）
 - `fix_avatar_longpress_dead.md` — 头像长按没反应根治 — fix_avatar_longpress_dead
-- `fix_b2_attachment_coverage_20261203.md` — B-2 附件覆盖校验根治（导入覆盖门 + ATTACH_DIRTY + 冷启附件面对账）
+- `fix_b4_renormalize_isolation_20261203.md` — B-4 根治：renormalize 逐篇隔离 + cmd_init 降级（fix_b4_renormalize_isolation）
 - `fix_backup_zip_cap.md` — 备份 ZIP 50MiB 上限顶穿根治（fix_backup_zip_cap）
 - `fix_bg_apply_instant.md` — 换图不即时生效第四轮根治：willSet 时序断点与传播链收口（fix_bg_apply_instant）
 - `fix_bg_bottom_band_5.md` — 背景底部带区第五轮根治：背景子系统整面重构（fix_bg_bottom_band_5）
