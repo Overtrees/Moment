@@ -895,13 +895,13 @@ pub(crate) fn BackupView(
                             // 冲突逐篇清单（P-05 差异预览）：
                             // 标题呈现（无标题以 id 兜底），
                             // 超 6 篇折余数行，与原生底表同口径。
-                            div { style: "text-align:left;margin-top:10px;",
-                                div { style: "font-size:var(--font-12);font-weight:var(--font-weight-bold);color:var(--text-primary);", "{i18n::t(\"backup.merge_conflicts_title\")}" }
+                            div { class: "merge-conflicts",
+                                div { class: "merge-conflicts-title", "{i18n::t(\"backup.merge_conflicts_title\")}" }
                                 for (ci, t) in conflict_rows.iter().take(6).enumerate() {
-                                    div { key: "{ci}", style: "font-size:var(--font-12);color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", "· {t}" }
+                                    div { key: "{ci}", class: "merge-conflict-item", "· {t}" }
                                 }
                                 if conflict_extra > 0 {
-                                    div { style: "font-size:var(--font-12);color:var(--text-secondary);", "· +{conflict_extra}" }
+                                    div { class: "merge-conflict-extra", "· +{conflict_extra}" }
                                 }
                             }
                         }

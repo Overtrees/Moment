@@ -259,6 +259,12 @@
 @keyframes sheetIn { from { opacity: 0; } to { opacity: 1; } }
 .backup-modal-title { font-size: var(--font-18); font-weight: var(--font-weight-bold); text-align: center; margin-bottom: 12px; }
 .backup-modal-msg { font-size: var(--font-13); line-height: 1.45; color: var(--text-secondary); text-align: center; margin-bottom: 12px; }
+/* 合并冲突预览（P-05）：左对齐块 + 粗体小标题 + 次级
+   色逐篇行（单行省略），自内联 style 迁入（§39 F-2）。 */
+.merge-conflicts { text-align: left; margin-top: 10px; }
+.merge-conflicts-title { font-size: var(--font-12); font-weight: var(--font-weight-bold); color: var(--text-primary); }
+.merge-conflict-item { font-size: var(--font-12); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.merge-conflict-extra { font-size: var(--font-12); color: var(--text-secondary); }
 .backup-modal-actions { display: flex; flex-direction: column; gap: 10px; }
 .backup-modal-actions .backup-btn { width: 100%; height: 44px; }
 /* 定删主钮（回收页批量定删确认）：danger 实色白字——

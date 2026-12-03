@@ -373,9 +373,9 @@ pub(crate) fn soft_delete_memos(
         &format!("multi delete staged n={} ids={}", staged.len(), staged.join(",")),
     );
     // 落盘随 B-7 保存链单篇化迁移（2026-12-03 Web 合
-    // 流批）：save_backup_delta 已整组退役，批量路改
-    // 逐篇 MemoDelta upsert（标记后形态），与单篇路
-    // 同一保存单点。
+    // 流批）：旧全量增量保存已整组退役，批量路改逐篇
+    // MemoDelta upsert（标记后形态），与单篇路同一
+    // 保存单点。
     let envelope = persist::Envelope::of(&backup);
     let staged_memos: Vec<moment_core::Memo> = staged
         .iter()
