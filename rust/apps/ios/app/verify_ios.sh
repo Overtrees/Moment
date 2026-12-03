@@ -27898,7 +27898,7 @@ else
 fi
 
 echo "[217] 导出快照复刻保真（impl_export_snapshot_rewrite_20261203，用户 2026-12-03 裁定整链重写：旧生成器整链退役、新链十文件按作用拆分、上下文一次收齐编辑页当下真值——头像/背景/明暗/双栏/字号/语言；锁机制面：chrome 存在性、data: 内嵌、背景落值、卡面字段、层级直出、字重两档、字号变量、斜杠 24 项落点、桥检测路；行为面由桥 export_probe 合成夹具实跑）"
-# EX217-1..14 单点 python 对账（子项失败逐名
+# EX217-1..17 单点 python 对账（子项失败逐名
 # 回报；负对照：任一新文件回退旧形态——如
 # attachment:// 复现、CSS 写死字号、中间字重、
 # 斜杠落点缺失——对应子项即红）。
@@ -27922,6 +27922,7 @@ proto = rd("MomentBridgeProtocol.swift")
 tools = rd("MomentBridgeTools.swift")
 cover = rd("MomentDiagCoverage.swift")
 drag = rd("MomentEditorModelDragExport.swift")
+build = rd("build-app2.sh")
 gen = ctx + files + styles + chrome + inlines + blocks + html + md
 problems = []
 def need(name, cond):
@@ -28007,10 +28008,73 @@ need("EX217-13 dispatch", 'case "export_probe"' in tools)
 need("EX217-13 coverage", "tool:export_probe" in cover)
 need("EX217-13 probe-diag", "EXPORT probe" in probe
      and "PdfMaker" in probe)
+# EX217-13 探针否定面收口（0.9.106 根治，审计
+# D-L2）：否定断言须经 bodyMarkup 收口至正文标
+# 记段（样式表段类名恒在位、整文档否定永假）；
+# 旧整文档否定形态复现即红（负对照）。
+need("EX217-13 probe-neg-scope",
+     "func bodyMarkup" in probe
+     and "bodyMarkup(htmlAv)" in probe
+     and "bodyMarkup(html)" in probe)
+need("EX217-13 probe-neg-noregress",
+     "!htmlAv.contains(" not in probe
+     and '!html.contains("export-columns")'
+     not in probe)
 # EX217-14 公式面（SVG 门面 + 原码回落）
 need("EX217-14 math", "MathJaxEngine" in inlines
      and "math-source" in inlines
      and "math-display" in inlines)
+# EX217-15 meta 入胶囊（fix_export_html_style_
+# 20261203：双端编辑页真形态 = meta 在胶囊内标
+# 题之下；初版照 Web 兜底页眉排成胶囊外兄弟行、
+# 用户实报。胶囊外形态 + 页眉高 185 定值（含
+# meta 重复计账）复现即红）
+pi = chrome.find("moment-export-title-pill")
+mi = chrome.find("moment-export-meta")
+need("EX217-15 meta-in-pill", 0 <= pi < mi
+     and "</div><div class=\"moment-export-meta\""
+     not in chrome
+     and "height:var(--header-h)" in chrome)
+need("EX217-15 no-185", "185px" not in chrome
+     and "185px" not in styles)
+# EX217-16 排版真值（同批：行距等效变量——编辑
+# 页 lineHeightMultiple 乘自然行高、CSS 名义值
+# 直写即红；段距 .65em；列表规则；正文字重钉
+# 入；探针行为断言四点在位）
+for tok in ["--line-body",
+            "line-height:var(--line-body)",
+            "--line-h1", "--line-quote",
+            "--line-callout", "--line-code",
+            "--font-weight-body", "--pill-h",
+            "--header-h",
+            ".note-paragraph{margin:0 0 .65em}",
+            ".editor-body ul{", ".editor-body ol{",
+            ".editor-body li{"]:
+    need("EX217-16 type:" + tok, tok in styles)
+need("EX217-16 no-nominal-lh",
+     "line-height:1.75" not in styles)
+need("EX217-16 probe-meta",
+     "html_meta_inside_pill" in probe
+     and "metaInsidePill" in probe)
+need("EX217-16 probe-line", "html_line_body" in probe)
+need("EX217-16 probe-para", "html_para_margin" in probe)
+need("EX217-16 probe-mdmeta",
+     "md_meta_absent_by_design" in probe)
+# EX217-17 PDF 内容级断言（线C：探针 PDF 段：文
+# 本层抽取 + 像素采样底色对账 + 图片对象计数；
+# 桥 PDF 面不止字节数——红线第 9 条 PDF 面闭
+# 合；原编号 EX217-15 与样式线 15/16 撞号，合
+# 流改判 17、判据不变）
+for tok in ["pdf_pages", "pdf_text_title",
+            "pdf_text_body", "pdf_bg_color",
+            "pdf_images"]:
+    need("EX217-17 pdfcheck:" + tok, tok in probe)
+need("EX217-17 pdfkit", "import PDFKit" in probe
+     and "PDFDocument" in probe
+     and "thumbnail" in probe)
+need("EX217-17 cgpdf", "CGPDFDocument" in probe
+     and "CGPDFDictionaryApplyBlock" in probe)
+need("EX217-17 framework", "-framework PDFKit" in build)
 if problems:
     print("EX217 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -28018,7 +28082,7 @@ print("EX217 OK")
 PYEOF
 )
 if [ "$EX217OUT" = "EX217 OK" ]; then
-  ok "EX217-1..14 导出保真（上下文六面/chrome/data: 内嵌/背景模式/卡面全集/行内+层级/字重两档/字号变量/五语 9 键/双栏/斜杠落点/桥检测路/公式双面）"
+  ok "EX217-1..17 导出保真（上下文六面/chrome/data: 内嵌/背景模式/卡面全集/行内+层级/字重两档/字号变量/五语 9 键/双栏/斜杠落点/桥检测路/公式双面/meta 入胶囊/排版真值/PDF 内容断言）"
 else
   bad "EX217 导出保真漂移：$EX217OUT"
 fi

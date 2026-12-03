@@ -15,10 +15,45 @@
 //  - 程序化滚动与真手指的口径差与原生景同注：输入
 //    面不同、帧构成同路可判读。
 //
+// 量法口径（2026-12-03 按现行 DOM 修正，审计 §7.4
+// 登记的三处脱节已根治）：
+//  - 卡片计数：首页双形并计——文本行 .list-item 与
+//    图卡 .img-card，地标限定在语义容器
+//    .page-current .container 内，且剔除新建卡行
+//    （.list-item 内含 .new-card-title 者）。列表为
+//    窗口化呈现（首屏 20–30 卡），DOM 计数以窗口
+//    为准、非全量。
+//  - 首帧落定双记：导入路径落定（importSettle，回
+//    首页后行数 plateau 值与耗时；导入路径存在首
+//    组停滞缺陷时 plateau 停在首组、由
+//    importStalled 标记）与 reload 落定
+//    （reloadSettle，§七对照表 Web 格口径，
+//    firstFrameMs 取此值）。
+//  - 搜索：搜索胶囊为二态——收起时只有
+//    .glass-search-trigger，须先点 trigger 展开
+//    面板、.glass-search-input 出现后才可键入。
+//  - 开篇：点图卡卡面 .img-body；同日组卡首击为
+//    展开组（不打开），须循环重定位再击，openMs
+//    自末次点击起算至编辑器首块 [data-bid] 出现；
+//    返回走编辑器 .editor-fab.left（不用 goBack）。
+//  - 导入后回首页为两级返回（备份子页→设置主
+//    页→首页），逐级点返回钮直至首页容器出现；
+//    设置行同为 .list-item，无作用域计数会误读。
+//  - 滚动驱动：滚动体自 .container 语义容器向上
+//    溯源首个可滚祖先（终点 document 滚动体），
+//    不再全 DOM 扫描猜测。
+//  - 落定判据统一为动画落定口径：行数连续 3 次
+//    （200ms 间隔）不变视为落定，不取过渡中读数。
+// 入仓实跑（2026-12-03，tree 无头 Chromium、生产
+// 口径 dist）：三档全绿、与审计 §七同量级（帧
+// 463/513/797 零长帧、reload 落定 827/831/838ms、
+// 搜索命中 315/314/334ms、开篇 49/74/65ms），账见
+// docs/reports/audit_dev_dimensions_20261203.md §八。
+//
 // 用法：node probe_scroll_perf.mjs [base] [count]
 //   base  = 已服务的 Web 构建（dist），缺省
 //           http://localhost:8096/
-//   count = 100 / 1000（缺省 100）
+//   count = 13 / 100 / 1000（缺省 100，上限 1500）
 // 引擎：默认 Chromium headless shell（仓内探针惯
 // 例）；PERFWEB_ENGINE=webkit 时改走 Playwright
 // WebKit（须 box 上装有 webkit 构建，缺失即报错退
@@ -26,7 +61,7 @@
 import { chromium, webkit } from 'playwright-core';
 import zlib from 'node:zlib';
 
-const base = process.argv[2] || 'http://localhost: 8096/';
+const base = process.argv[2] || 'http://localhost:8096/';
 const count = Math.min(Math.max(parseInt(process.argv[3] || '100', 10) || 100, 1), 1500);
 const engineName = process.env.PERFWEB_ENGINE || 'chromium';
 const L = (...a) => console.log(...a);
@@ -154,11 +189,26 @@ await ctx.addInitScript(() => { try { localStorage.setItem('moment_hint_editor_v
 const page = await ctx.newPage();
 page.on('pageerror', (e) => L('PAGEERROR', String(e).slice(0, 200)));
 
-// ── 导入 + 首帧落定 ──
-const tImport0 = Date.now();
+// ── 行计数（双形并计、地标限定语义容器、剔新建卡行）──
+const ROW_SEL = '.page-current .container .list-item:not(:has(.new-card-title)), .page-current .container .img-card';
+const rowCount = () => page.locator(ROW_SEL).count();
+// 落定：行数连续 3 次（200ms 间隔）不变且 >0。
+async function settleCount(maxMs) {
+  let last = -1, stable = 0;
+  const t0 = Date.now();
+  while (Date.now() - t0 < maxMs) {
+    const n = await rowCount();
+    if (n === last && n > 0) { stable++; if (stable >= 3) return { n, ms: Date.now() - t0 }; }
+    else { stable = 0; last = n; }
+    await page.waitForTimeout(200);
+  }
+  return { n: last, ms: -1 };
+}
+
+// ── 导入 + 首帧落定（双口径）──
 await page.goto(base, { waitUntil: 'load' });
-await page.waitForSelector('.list-item', { timeout: 30000 });
-await page.$eval('h1.page-title', (e) => e.click());
+await page.waitForSelector(ROW_SEL, { timeout: 30000 });
+await page.$eval('.page-current h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 15000 });
 await page.click('.set-row:has-text("备份与恢复")');
 await page.waitForSelector('#file-import', { state: 'attached', timeout: 8000 });
@@ -166,34 +216,43 @@ await page.setInputFiles('#file-import', { name: 'perfweb.zip', mimeType: 'appli
 await page.waitForSelector('.backup-modal', { timeout: 8000 });
 await page.click('.backup-modal .backup-btn.primary');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 30000 });
-// 回首页（导入后在设置页内，返回列表）
-await page.click('.editor-fab.left').catch(() => {});
-await page.waitForSelector('.list-item', { timeout: 20000 });
-// 首帧落定：渲染条目数稳定 600ms
-let lastN = -1, stableAt = 0, firstFrameMs = -1;
-for (let i = 0; i < 60; i++) {
-  const n = await page.locator('.list-item').count();
-  if (n === lastN && n > 0) { stableAt++; if (stableAt >= 3) { firstFrameMs = Date.now() - tImport0; break; } }
-  else { stableAt = 0; lastN = n; }
-  await page.waitForTimeout(200);
+// 回首页：导入后位于备份子页，返回为两级（子页→
+// 设置主页→首页），逐级点 .editor-fab.left 直至首页
+// 语义容器 .page-current .container 出现（单点一级
+// 只回到设置主页，其 .list-item 为设置行、与首页行
+// 同名——旧探针无作用域等待正中此误）。
+for (let i = 0; i < 3; i++) {
+  if (await page.locator('.page-current .container').count()) break;
+  await page.click('.editor-fab.left').catch(() => {});
+  await page.waitForTimeout(900);
 }
-const rendered = lastN;
-ok('导入后列表落定', rendered > 0, `rendered=${rendered} firstFrameMs=${firstFrameMs}`);
+await page.waitForSelector(ROW_SEL, { timeout: 20000 });
+// 导入路径落定：plateau 值如实记（首组停滞缺陷在位时
+// plateau 停在首组，不等全量、由 importStalled 标记）。
+const imp = await settleCount(12000);
+const importSettleMs = imp.ms, importRendered = imp.n;
+// reload 落定（§七对照表 Web 格口径）：重载后行数落定。
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector(ROW_SEL, { timeout: 30000 });
+const rel = await settleCount(20000);
+const reloadSettleMs = rel.ms, rendered = rel.n;
+const importStalled = importRendered > 0 && rendered > importRendered;
+const firstFrameMs = reloadSettleMs;
+ok('导入后列表落定', rendered > 0, `rendered=${rendered} reloadSettleMs=${reloadSettleMs} importRendered=${importRendered} importSettleMs=${importSettleMs} importStalled=${importStalled}`);
 await page.waitForTimeout(800);
 
-// ── 定距定速滚动（rAF 帧分布）──
+// ── 定距定速滚动（rAF 帧分布；滚动体自语义容器溯源）──
 const drive = await page.evaluate(async () => {
-  let best = document.scrollingElement;
-  let bestArea = 0;
-  const cand = [document.scrollingElement, document.body, ...document.querySelectorAll('*')];
-  for (const el of cand) {
-    if (!el || el.scrollHeight === undefined) continue;
-    if (el.scrollHeight > el.clientHeight * 1.2 && el.clientHeight > 200) {
-      const area = el.clientWidth * el.clientHeight;
-      if (area > bestArea) { bestArea = area; best = el; }
-    }
+  const cont = document.querySelector('.page-current .container');
+  let best = null;
+  let el = cont;
+  while (el && el !== document.documentElement) {
+    if (el.scrollHeight > el.clientHeight * 1.2 && el.clientHeight > 200) { best = el; break; }
+    el = el.parentElement;
   }
+  if (!best) best = document.scrollingElement;
   if (!best) return { error: 'no scroller' };
+  const scroller = best === document.scrollingElement ? 'document' : (best.className || best.tagName);
   const deltas = [];
   let last = performance.now();
   let running = true;
@@ -223,30 +282,35 @@ const drive = await page.evaluate(async () => {
     gt33: d.filter((x) => x > 33).length,
     max: d.length ? d[d.length - 1] : 0,
     p95: q(0.95),
-    dist, scrollHeight: best.scrollHeight,
+    dist, scrollHeight: best.scrollHeight, scroller,
     heapMB: (performance.memory ? performance.memory.usedJSHeapSize / 1048576 : -1),
   };
 });
 L('PERFWEB drive', JSON.stringify(drive));
 ok('滚动帧流成立', !drive.error && drive.frames > 50, `frames=${drive.frames}`);
 
-// ── 搜索两针 ──
+// ── 搜索两针（先点 trigger 展开面板）──
+async function ensureSearchOpen() {
+  if (await page.locator('.page-current .glass-search-input').count()) return;
+  await page.click('.page-current .glass-search-trigger', { timeout: 8000 });
+  await page.waitForSelector('.page-current .glass-search-input', { timeout: 8000 });
+}
 async function searchNeedle(needle) {
-  const input = page.locator('.glass-search-input').first();
+  await ensureSearchOpen();
+  const input = page.locator('.page-current .glass-search-input').first();
   await input.click({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(150);
   const t0 = Date.now();
   await page.keyboard.type(needle, { delay: 30 });
   let last = -1, stable = 0, ms = -1, hits = -1;
   for (let i = 0; i < 40; i++) {
-    const n = await page.locator('.list-item').count();
+    const n = await rowCount();
     if (n === last) { stable++; if (stable >= 2) { ms = Date.now() - t0; hits = n; break; } }
     else { stable = 0; last = n; }
     await page.waitForTimeout(100);
   }
   // 清空复位
-  await page.keyboard.press('Control+a').catch(() => {});
-  await page.keyboard.press('Backspace').catch(() => {});
+  await input.fill('').catch(() => {});
   await page.waitForTimeout(400);
   return { ms, hits };
 }
@@ -260,26 +324,36 @@ try {
 L('PERFWEB search', JSON.stringify({ hit: searchHit, miss: searchMiss }));
 ok('搜索命中针落定', searchHit.ms > 0 && searchHit.hits > 0, `hitMs=${searchHit.ms} hits=${searchHit.hits}`);
 
-// ── 开篇 ──
-let openMs = -1;
+// ── 开篇（点 .img-body；同日组首击展开、循环重定位；
+// 末击起算；返回走 .editor-fab.left）──
+let openMs = -1, openClicks = 0;
 try {
-  const items = page.locator('.list-item');
-  const n = await items.count();
-  const t0 = Date.now();
-  await items.nth(Math.floor(n / 2)).click();
-  await page.waitForSelector('.editor-body [data-bid]', { timeout: 15000 });
-  openMs = Date.now() - t0;
-  await page.goBack();
-  await page.waitForSelector('.list-item', { timeout: 15000 });
+  for (let attempt = 0; attempt < 4 && openMs < 0; attempt++) {
+    const bodies = page.locator('.page-current .container .img-card .img-body');
+    const n = await bodies.count();
+    if (!n) break;
+    const t0 = Date.now();
+    await bodies.nth(Math.floor(n / 2)).click();
+    openClicks++;
+    try {
+      await page.waitForSelector('.editor-body [data-bid]', { timeout: 2500 });
+      openMs = Date.now() - t0;
+    } catch (e) { /* 首击为同日组展开时编辑器不出现，重定位再击 */ }
+  }
+  if (openMs > 0) {
+    await page.click('.editor-fab.left');
+    await page.waitForSelector(ROW_SEL, { timeout: 15000 });
+  }
 } catch (e) {
   L('OPEN MEASURE FAILED', String(e).slice(0, 160));
 }
-L('PERFWEB open', JSON.stringify({ openMs }));
-ok('开篇落定', openMs > 0, `openMs=${openMs}`);
+L('PERFWEB open', JSON.stringify({ openMs, openClicks }));
+ok('开篇落定', openMs > 0, `openMs=${openMs} clicks=${openClicks}`);
 
 L('PERFWEB summary', JSON.stringify({
   engine: engineName, tierCount: count, rendered,
-  firstFrameMs, drive, searchHit, searchMiss, openMs,
+  importRendered, importSettleMs, importStalled, reloadSettleMs, firstFrameMs,
+  drive, searchHit, searchMiss, openMs, openClicks,
 }));
 await browser.close();
 process.exit(fails ? 1 : 0);

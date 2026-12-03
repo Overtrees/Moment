@@ -12251,7 +12251,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
 "$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
   -fuse-ld=lld -Wl,-adhoc_codesign \
   -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
-  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation \
+  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit \
   -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
   "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
   "$OUT/drag.o" "$OUT/transition.o" \
@@ -12332,8 +12332,8 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Moment</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.9.105</string>
-  <key>CFBundleVersion</key><string>132</string>
+  <key>CFBundleShortVersionString</key><string>0.9.106</string>
+  <key>CFBundleVersion</key><string>133</string>
   <key>MinimumOSVersion</key><string>17.0</string>
   <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
   <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
