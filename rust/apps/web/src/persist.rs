@@ -30,7 +30,7 @@
 //!   save_backup_full  → Worker save_sync + IDB 分条全量镜像
 //!   save_all          → Worker import_library + IDB save_all 全量镜像（两段提交）
 //!   save_manifest     → Worker save_manifest + IDB kv 镜像同写
-//!   put/get/get_all_attachments → IDB attachments（文件式，两形态同）
+//!   put/get/attachment_ids → IDB attachments（文件式，两形态同）
 //!   blob_url*         → idb.rs 纯函数（不经门面）
 //!
 //! 迁移编排（dual/sqlite 首启、IDB 有存量而 SQLite 无库
@@ -466,10 +466,6 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
         }
     }
     crate::idb::delete_attachments(ids).await
-}
-
-pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
-    crate::idb::get_all_attachments().await
 }
 
 /// 冷启对账（设计稿 §2）：列表首绘后由 App 异步调用。

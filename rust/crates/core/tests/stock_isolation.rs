@@ -4,7 +4,7 @@
 //! 语义不变、不被隔离放宽；隔离区合并去重与导出附带。
 
 use moment_core::migrate::{merge_quarantine, normalize_stock_value, normalize_value};
-use moment_core::{write_backup_zip_with_quarantine, BackupFile, Manifest};
+use moment_core::{write_backup_zip_to, BackupFile, Manifest};
 use serde_json::{json, Value};
 
 /// 收集 sink 解析（测试便利层）：迁移通道流式读，附件在
@@ -209,13 +209,17 @@ fn quarantine_rides_backup_export_and_import_ignores_it() {
         serde_json::from_value(json!({ "version": 2, "memos": [good_memo("good-a", "alpha body")] }))
             .expect("夹具可解析");
     let quarantine_doc = "[{\"id\":\"bad-1\",\"doc\":\"x\"}]";
-    let bytes = write_backup_zip_with_quarantine(
+    let mut empty_source: std::collections::BTreeMap<String, Vec<u8>> =
+        std::collections::BTreeMap::new();
+    let bytes = write_backup_zip_to(
+        std::io::Cursor::new(Vec::new()),
         &backup,
         &Manifest::default(),
-        &std::collections::BTreeMap::new(),
-        quarantine_doc,
+        Some(quarantine_doc),
+        &mut empty_source,
     )
-    .expect("导出应成功");
+    .expect("导出应成功")
+    .into_inner();
     // 条目在包内且逐字一致。
     let mut archive =
         zip::ZipArchive::new(std::io::Cursor::new(bytes.clone())).expect("zip 可读");

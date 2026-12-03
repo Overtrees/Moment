@@ -130,6 +130,58 @@ impl moment_core::AttachmentSink for StagingSink<'_> {
     }
 }
 
+/// 写侧附件来源（与 StagingSink 对偶）：ids 先行全取
+/// （仅 id 文本，量级可忽略），字节经 blob_open 增量读
+/// 流出、写方逐块拉取——导出峰值内存与附件总量、最大
+/// 单附件均解耦（impl_backup_streaming_write）。
+struct SqliteAttachmentSource<'a> {
+    conn: &'a Connection,
+    ids: Vec<String>,
+}
+
+impl<'a> SqliteAttachmentSource<'a> {
+    fn load(conn: &'a Connection) -> Result<Self> {
+        let mut stmt = conn.prepare("SELECT id FROM attachments ORDER BY id")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        let mut ids = Vec::new();
+        for row in rows {
+            ids.push(row?);
+        }
+        Ok(Self { conn, ids })
+    }
+}
+
+impl moment_core::AttachmentSource for SqliteAttachmentSource<'_> {
+    fn ids(&self) -> Vec<String> {
+        self.ids.clone()
+    }
+
+    fn open(
+        &mut self,
+        id: &str,
+    ) -> std::result::Result<
+        Box<dyn std::io::Read + '_>,
+        moment_core::BackupZipError,
+    > {
+        let to_io = |e: rusqlite::Error| {
+            moment_core::BackupZipError::Io(std::io::Error::other(e))
+        };
+        let rowid: i64 = self
+            .conn
+            .query_row(
+                "SELECT rowid FROM attachments WHERE id = ?1",
+                params![id],
+                |r| r.get(0),
+            )
+            .map_err(to_io)?;
+        let blob = self
+            .conn
+            .blob_open("main", "attachments", "data", rowid, true)
+            .map_err(to_io)?;
+        Ok(Box::new(blob))
+    }
+}
+
 /// 测试便利层：收集 sink 解析（附件在 sink 侧集成内存
 /// 字节，便于逐值对账）。
 #[cfg(test)]
@@ -916,42 +968,43 @@ impl Store {
             .and_then(|s| moment_core::manifest_parse_lenient(&s))
             .unwrap_or_default();
 
-        let mut attachments: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-        {
-            let mut stmt = self
-                .conn
-                .prepare("SELECT id, data FROM attachments ORDER BY id")?;
-            let rows = stmt.query_map([], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
-            })?;
-            for row in rows {
-                let (id, data) = row?;
-                attachments.insert(id, data);
-            }
-        }
         let quarantine = self.meta("quarantine_json")?;
-        let bytes = match quarantine
+        let quarantine = quarantine
             .as_deref()
             .map(str::trim)
-            .filter(|q| !q.is_empty() && *q != "[]")
-        {
-            Some(q) => moment_core::write_backup_zip_with_quarantine(
-                &backup, &manifest, &attachments, q,
-            )?,
-            None => moment_core::write_backup_zip(
-                &backup, &manifest, &attachments,
-            )?,
-        };
+            .filter(|q| !q.is_empty() && *q != "[]");
         // 原子落盘（audit_perf_data_20261130 F9）：
-        // 整包先写同目录 .tmp 再 rename 替换——旧
-        // 形态直写最终路径，写半被杀留同名残包：
-        // 占导出保留 3 份的名额、可被误分享（恢复
-        // 时校验会拒、数据安全，但用户先见坏包）。
-        // tmp 名以 .tmp 结尾，不匹配保留回收的
-        // 「备份前缀 + .zip」名序口径；rename 失
-        // 败顺手清 tmp 再报。
+        // 先写同目录 .tmp 再 rename 替换——旧形态直
+        // 写最终路径，写半被杀留同名残包：占导出保留
+        // 3 份的名额、可被误分享（恢复时校验会拒、数
+        // 据安全，但用户先见坏包）。tmp 名以 .tmp 结
+        // 尾，不匹配保留回收的「备份前缀 + .zip」名
+        // 序口径；写/rename 失败顺手清 tmp 再报。
+        // 流式写出（impl_backup_streaming_write）：
+        // ZIP 直落 .tmp 文件，附件经 SqliteAttachment
+        // Source 的 BLOB 增量读逐块压入——峰值内存与
+        // 附件总量、最大单附件均解耦（旧形态：全表附
+        // 件先装内存图、再整包构建字节，两份随包大小
+        // 线性的驻留同存，实测 120MiB 包导出峰值增量
+        // 157MiB）。
         let tmp_path = zip_path.with_extension("zip.tmp");
-        std::fs::write(&tmp_path, &bytes)?;
+        let write_outcome = (|| -> Result<()> {
+            let file = std::fs::File::create(&tmp_path)?;
+            let mut source = SqliteAttachmentSource::load(&self.conn)?;
+            let mut out = moment_core::write_backup_zip_to(
+                std::io::BufWriter::new(file),
+                &backup,
+                &manifest,
+                quarantine,
+                &mut source,
+            )?;
+            out.flush()?;
+            Ok(())
+        })();
+        if let Err(e) = write_outcome {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(e);
+        }
         if let Err(e) = std::fs::rename(&tmp_path, zip_path) {
             let _ = std::fs::remove_file(&tmp_path);
             return Err(e.into());
@@ -1598,8 +1651,15 @@ mod avatar_tests {
         let payload = vec![9u8; 51 * 1024 * 1024];
         let mut files = BTreeMap::new();
         files.insert("big".to_string(), payload.clone());
-        let bytes =
-            moment_core::write_backup_zip(&backup, &manifest, &files).unwrap();
+        let bytes = moment_core::write_backup_zip_to(
+            std::io::Cursor::new(Vec::new()),
+            &backup,
+            &manifest,
+            None,
+            &mut files,
+        )
+        .unwrap()
+        .into_inner();
         std::fs::write(&zip_path, &bytes).unwrap();
 
         let mut store = Store::open_in_memory().unwrap();

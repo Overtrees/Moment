@@ -154,7 +154,16 @@ fn import_backup_bytes_no_attachments_mode() {
         files.insert("att-1".to_string(), vec![1u8, 2, 3]);
         (backup, manifest, files)
     };
-    let bytes = moment_core::write_backup_zip(&pkg_backup, &manifest, &files).unwrap();
+    let mut files = files;
+    let bytes = moment_core::write_backup_zip_to(
+        std::io::Cursor::new(Vec::new()),
+        &pkg_backup,
+        &manifest,
+        None,
+        &mut files,
+    )
+    .unwrap()
+    .into_inner();
     let mut store = Store::open_in_memory().unwrap();
     let (stats, _mig) = store.import_backup_bytes(&bytes, false).unwrap();
     assert_eq!(stats.memos, 1);

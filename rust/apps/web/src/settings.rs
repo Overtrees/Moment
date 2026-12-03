@@ -3,8 +3,7 @@
 
 use dioxus::prelude::*;
 use moment_core::{
-    read_backup_zip_migrated_from, write_backup_zip, BackupFile, CollectingSink, CountingSink,
-    Timestamp,
+    read_backup_zip_migrated_from, BackupFile, CollectingSink, CountingSink, Timestamp,
 };
 
 use crate::backup::BackupProvider;
@@ -872,6 +871,39 @@ async fn apply_import(
     }
 }
 
+/// 导出组包（流式写面）：组装器定型条目先行，附件逐
+/// id 取出喂入、喂完即弃。id 列出后取不到的个别附件
+/// 跳过并记 Diag——旧 get_all_attachments 口径同样只
+/// 带回取到的，语义不变。
+async fn build_export_zip(
+    backup: &BackupFile,
+    manifest: &moment_core::Manifest,
+    quarantine_raw: Option<&str>,
+    att_ids: &[String],
+) -> Result<Vec<u8>, moment_core::BackupZipError> {
+    let mut writer = moment_core::BackupZipWriter::new(
+        std::io::Cursor::new(Vec::new()),
+        backup,
+        manifest,
+        quarantine_raw,
+    )?;
+    for id in att_ids {
+        match persist::get_attachment(id).await {
+            Some(bytes) => {
+                writer
+                    .write_attachment(id, &mut std::io::Cursor::new(bytes.as_slice()))?;
+            }
+            None => {
+                diag::log(
+                    "EXPORT",
+                    &format!("attachment {id} listed but unreadable, skipped"),
+                );
+            }
+        }
+    }
+    Ok(writer.finish()?.into_inner())
+}
+
 async fn handle_export(
     mut backup: BackupFile,
     manifest_json: String,
@@ -884,8 +916,13 @@ async fn handle_export(
     // 无头像时强制填 {}——ZIP 转原生（D1 已拍板）后删除该强制键
     // （去兼容笔5）；avatars 字段与 storage 往返是头像功能的数据
     // 通道，不属兼容层，保留。
-    let atts = persist::get_all_attachments().await;
-    let att_map: std::collections::BTreeMap<String, Vec<u8>> = atts.into_iter().collect();
+    // 流式组包（impl_backup_streaming_write）：附件 id
+    // 先行列出（排序后与旧 BTreeMap 收集的条目序逐项一
+    // 致），逐份取出喂入组装器、喂完即弃——附件不再全
+    // 量驻留与整包字节同存；整包字节单份驻留是送出边
+    // 界（Blob/分享）的固有形态。
+    let mut att_ids = persist::attachment_ids().await;
+    att_ids.sort();
     // manifest 模型直出（第五步）：应用内字符串应为导入/编辑
     // 写下的原生形，直解即中；旧版本存量原文经迁移通道宽容
     // 解析兜底，全坏回退空清单——导出不因清单存量形态失败。
@@ -899,13 +936,11 @@ async fn handle_export(
             .map(|v| v.as_array().map(|a| !a.is_empty()).unwrap_or(false))
             .unwrap_or(false)
     });
-    let zip_result = match &quarantine_raw {
-        Some(q) => moment_core::write_backup_zip_with_quarantine(&backup, &manifest, &att_map, q),
-        None => write_backup_zip(&backup, &manifest, &att_map),
-    };
+    let zip_result =
+        build_export_zip(&backup, &manifest, quarantine_raw.as_deref(), &att_ids).await;
     match zip_result {
         Ok(bytes) => {
-            diag::log("EXPORT", &format!("ok {}B atts={}", bytes.len(), att_map.len()));
+            diag::log("EXPORT", &format!("ok {}B atts={}", bytes.len(), att_ids.len()));
             if let Some(q) = &quarantine_raw {
                 let n = serde_json::from_str::<serde_json::Value>(q)
                     .ok()

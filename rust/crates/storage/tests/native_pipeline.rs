@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::PathBuf;
 
-use moment_core::{write_backup_zip, AttachmentMeta, BackupFile, Manifest};
+use moment_core::{write_backup_zip_to, AttachmentMeta, BackupFile, Manifest};
 use moment_storage::Store;
 use serde_json::{json, Value};
 
@@ -65,7 +65,16 @@ fn native_package() -> (BackupFile, Manifest, BTreeMap<String, Vec<u8>>) {
 }
 
 fn write_zip(tag: &str, backup: &BackupFile, manifest: &Manifest, files: &BTreeMap<String, Vec<u8>>) -> PathBuf {
-    let bytes = write_backup_zip(backup, manifest, files).unwrap();
+    let mut source = files.clone();
+    let bytes = write_backup_zip_to(
+        std::io::Cursor::new(Vec::new()),
+        backup,
+        manifest,
+        None,
+        &mut source,
+    )
+    .unwrap()
+    .into_inner();
     let path = std::env::temp_dir().join(format!(
         "moment_native_pipeline_{}_{}.zip",
         std::process::id(),

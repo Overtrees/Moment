@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 
 use moment_core::{
-    write_backup_zip, AttachmentMeta, BackupFile, Manifest, Node,
+    write_backup_zip_to, AttachmentMeta, BackupFile, Manifest, Node,
 };
 use serde_json::{json, Value};
 
@@ -180,6 +180,24 @@ fn census(nodes: &[Node], out: &mut BTreeMap<String, usize>) {
     }
 }
 
+/// 测试便利层：内存字节图经流式写面组包成 Vec。
+fn write_zip_bytes(
+    backup: &BackupFile,
+    manifest: &Manifest,
+    files: &std::collections::BTreeMap<String, Vec<u8>>,
+) -> Vec<u8> {
+    let mut source = files.clone();
+    write_backup_zip_to(
+        std::io::Cursor::new(Vec::new()),
+        backup,
+        manifest,
+        None,
+        &mut source,
+    )
+    .unwrap()
+    .into_inner()
+}
+
 #[test]
 fn native_fixture_block_census_and_text() {
     let backup = native_backup();
@@ -237,7 +255,7 @@ fn native_fixture_zip_roundtrip_lossless() {
     let manifest = native_manifest();
     let files = native_files();
 
-    let out = write_backup_zip(&backup, &manifest, &files).unwrap();
+    let out = write_zip_bytes(&backup, &manifest, &files);
     let pkg = parse(&out);
     assert_eq!(pkg.backup, backup, "backup model after zip roundtrip");
     assert_eq!(pkg.manifest, manifest, "manifest model after zip roundtrip");
@@ -270,7 +288,7 @@ fn native_fixture_is_migration_fixed_point() {
     let backup = native_backup();
     let manifest = native_manifest();
     let files = native_files();
-    let out = write_backup_zip(&backup, &manifest, &files).unwrap();
+    let out = write_zip_bytes(&backup, &manifest, &files);
     let (pkg, stats) = parse_migrated(&out);
     assert_eq!(
         stats.total_changes(),

@@ -774,29 +774,6 @@ pub async fn get_attachment(id: &str) -> Option<Vec<u8>> {
     Some(arr.to_vec())
 }
 
-pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
-    let mut out = Vec::new();
-    let Ok(db) = open_db().await else { return out };
-    let Ok(s) = store(&db, ATT, IdbTransactionMode::Readonly) else {
-        return out;
-    };
-    let Ok(keys_v) = await_req(&s.get_all_keys().unwrap()).await else {
-        return out;
-    };
-    let keys = js_sys::Array::from(&keys_v);
-    for k in keys.iter() {
-        if let Some(id) = k.as_string() {
-            if let Ok(v) = await_req(&s.get(&k).unwrap()).await {
-                if !v.is_undefined() && !v.is_null() {
-                    let arr: js_sys::Uint8Array = v.unchecked_into();
-                    out.push((id, arr.to_vec()));
-                }
-            }
-        }
-    }
-    out
-}
-
 /// 附件字节 → Blob 对象 URL（图片/音视频渲染与下载共用）。
 pub fn blob_url(bytes: &[u8]) -> Option<String> {
     let arr = js_sys::Uint8Array::from(bytes);
