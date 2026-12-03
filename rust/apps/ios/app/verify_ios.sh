@@ -19970,9 +19970,14 @@ echo "[139] 头像长按门禁 + 手势页引导补齐（feat_avatar_longpress_g
 #   exitCardEdit 退场清戳在位。
 # AV139-3 长按口径与呈现：头像长按 0.48 与
 #   DragPressEngine 拾起时长同值；编辑态蓝
-#   环走 EditStroke(36)；谓词读点段内恰 4
+#   环走 EditStroke(36)；谓词读点段内恰 5
 #   （钮守卫/蓝环 overlay/自检面 editing/
-#   stroke 两回读，同谓词单点）。沿革改判
+#   stroke 两回读 + 手势提示触发点启用条件
+#   一读，同谓词单点）。改判（2026-12-03
+#   impl_image_gesture_hint）：第五读为一
+#   次性手势提示的触发条件——只读谓词决定
+#   是否报到、不写任何门禁状态，门禁行为
+#   零变更（GH218-8 另守）。沿革改判
 #   （fix_avatar_longpress_dead）：初版锁
 #   SwiftUI .onLongPressGesture 承载——该
 #   载体 0.9.80 真机从未触发、整组退役，本
@@ -20024,8 +20029,8 @@ else:
         problems.append("AV139-3 retired gesture residue")
     if "EditStroke(faceRadius: 36)" not in ab:
         problems.append("AV139-3 edit stroke missing")
-    if ab.count("editor.isCardEditing(") != 4:
-        problems.append("AV139-3 predicate reads != 4")
+    if ab.count("editor.isCardEditing(") != 5:
+        problems.append("AV139-3 predicate reads != 5")
     if "Lang.t(" in ab or "edit_add_hint" in ab:
         problems.append("AV139-4 hint copy on avatar face")
 if eview.count("ui.showAvatarChoice = true") != 1 \
@@ -22437,7 +22442,7 @@ echo "[163] 使用指南更新 + 老用户一次性刷新（feat_guide_refresh�
 # 喂入——三态（未改→refreshed / 改过→
 # skipped-edited / 缺篇→absent）+ current 防
 # 御态 + 键序鲁棒（无序重序列化仍判等价）+
-# 内容基线（旧 5 块 / 新 15 块、关键行为词、
+# 内容基线（旧 5 块 / 新 16 块、关键行为词、
 # 过期词不在新版）。
 GR163D=$(mktemp -d)
 python3 - "$LIBALL" "$GR163D/main.swift" <<'PYEOF'
@@ -22479,8 +22484,8 @@ check(legacyDoc != nil, "legacy parses")
 check(currentDoc != nil, "current parses")
 check((legacyDoc as? [[String: Any]])?.count == 5,
       "legacy 5 blocks")
-check((currentDoc as? [[String: Any]])?.count == 15,
-      "current 15 blocks")
+check((currentDoc as? [[String: Any]])?.count == 16,
+      "current 16 blocks")
 let curText = allText(currentDoc)
 for kw in ["回收页", "长按编辑添加", "三指", "多选",
            "ZIP", "拼音", "头像"] {
@@ -22535,7 +22540,7 @@ if [ -n "$SWIFTC162" ] \
    && "$SWIFTC162" -O -o "$GR163D/gr_test" \
         "$GR163D/main.swift" 2>"$GR163D/err.log" \
    && [ "$("$GR163D/gr_test" 2>/dev/null)" = "GUIDE_REFRESH_PASS" ]; then
-  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→15 块/关键行为词/过期词零残留）"
+  ok "GR163-1 刷新判定表驱动全过（三态 + current + 键序鲁棒 + 内容基线 5→16 块/关键行为词/过期词零残留）"
 else
   bad "GR163-1 刷新判定表驱动失败（swiftc=$SWIFTC162）"
   sed 's/^/    GR163-1: /' "$GR163D/err.log" | head -5
