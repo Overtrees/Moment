@@ -134,6 +134,12 @@ const inter = (a, b) => {
   return (w > 0 && h > 0) ? w * h : 0;
 };
 async function longPressRow(i) {
+  // 展开段点击会把页面滚下（click 自动滚入视野），首行可至
+  // 视口上方 y<0——boundingBox 为负时 mouse 按在视口外、永不
+  // 命中（实证：scrollY=935 时两轮长按零进入）。先滚回视野
+  // 再取盒，与真手指前提一致（手指也只能按看得见的行）。
+  await rows().nth(i).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(350);
   const box = await rows().nth(i).boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
