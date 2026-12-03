@@ -47,7 +47,13 @@
 
 ## 五、验证账
 
-（待 tree 全量回填：cargo seed_plant_tests、verify_ios 全量 [214]、verify_rustweb §56、探针六例 tree 实跑、Web 部署线上验。）
+- **cargo seed_plant_tests（本机 1.99 工具链）**：6/6 全过（原四测 + 新增两测）。
+- **探针六例（本机对新构建 dist 实跑，MOMENT_SQLITE=0 构建——播种门在共用加载面、与旗标无关）**：A–F 全过、ALL PASS（14 项检查）。E（已收口空库零播种）/F（导入空备份零重播）两新核心例通过；D 真首启恰播 6 篇。
+- **verify_rustweb 全量（本机）**：ALL PASS 215 项，§56 在内（首跑唯一红为 §51 内嵌脚本缺 cargo PATH 的环境伪影，带 PATH 复跑全绿）。
+- **verify_ios [214] / [97] SD97**：[214] python 块对合并后源码正例 OK、负对照三例恰红；SD97 改判后本地 OK。tree 全量跑（基底 = 0.9.106 在飞合流点 4f3305b8 + 本批三文件）：971 项绿、SD97 在位绿；其余红均为基底面——产物基线（ipa/Assets.car/开屏向量/语言包：该 worktree 构建被 tree 根盘满打断于 bridge 族编译段、产物未成）、B16-15 中继清单、DT46-1/SF116 字体普查（他线文件）、SG49-4 产物面，与本批面无关，逐项已在首轮无构建跑中同形复现（基底自带）。脚本分段口径注：verify_ios 第一段任一红即 exit，后段（含 [214]）须待产物齐备的组版跑覆盖——[214] 本体已按脚本真口径（$LIBALL 拼接面传参）单独执行验证。
+- **改动 Swift 文件类型检（tree，收官规矩）**：MomentLibraryLoad.swift / MomentLibrarySeed.swift 以 build-app2.sh 同参数（COMMON 全量 + 169 文件上下文）逐个 primary 真编译，rc=0、零 error。FFI 静态库重建通过。
+- **连带改判**：SD97-4 标记落点「恰 1」改判「恰 2」（播种成功 + 存量盖戳），判据随语义等强迁移、组头与判据注同步登记（tree 首跑以旧判据恰红 = 天然负对照）。
+- **未竟面（如实登记）**：tree workspace 全量 cargo test 与整包构建因当日多线并发 + 根盘两度逼满（95%）未在本批跑完——workspace cargo 面由本机同版测试代偿（种子六测），整包构建/全量 verify 的产物段由下个组版（0.9.106 在飞线）的 smoke 覆盖本批合入面。Web 生产部署（带 MOMENT_SQLITE 旗标构建）与线上验随合流节号改判（P-04 线已占 §56，本批 Web 锁改判 §57）一并执行，账记于本节追加行。
 
 ## 六、四维交代
 

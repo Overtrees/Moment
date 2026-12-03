@@ -72,7 +72,7 @@
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（192 份）
+### fix_* — 修复线（193 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -214,6 +214,7 @@
 - `fix_search_tap_dead.md` — 首页搜索胶囊点按无反应根治：字段常驻（2026-11-27）
 - `fix_search_text_font_factory.md` — 搜索文本字重跟随系统 + 全仓同症普查（fix_search_text_font_factory）
 - `fix_seed_placeholder_i18n.md` — 图文卡种子占位文双端同改走键（fix/seed-placeholder-i18n）
+- `fix_seed_replant_gate_20261203.md` — P-01 空库重播种子根治（fix_seed_replant_gate，2026-12-03）
 - `fix_seed_scenario_ja_tw_rounds_20261202.md` — 种子场景补日语/繁中两轮（fix_seed_scenario_ja_tw_rounds_20261202）
 - `fix_seed_set_first_memo_removed_20261202.md` — 种子集改判落地（fix_seed_set_first_memo_removed_20261202）
 - `fix_settings_bridge_return_step4.md` — 桥腿回根 step 4 再红定因与根治（fix_settings_bridge_return_step4）
@@ -269,7 +270,7 @@
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（70 份）
+### audit_* / audit2_* — 审计线（69 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -297,7 +298,6 @@
 - `audit_editor_state_report.md` — 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
 - `audit_exit_bounce_progress.md` — 页面/弹窗退出过渡「弹跳」排查进度落盘（2026-11-23 停线版）
 - `audit_export_fidelity_20261203.md` — 排查报告：原生导出三格式（MD / HTML / PDF）与编辑页复刻一致性
-- `audit_external_review_verify_20261203.md` — 外部复核文档逐项验真（2026-12-03）
 - `audit_full_2026-11-27.md` — Moment 原生 App 全面审计总册（2026-11-27，只读审计）
 - `audit_full_20261129.md` — 全面排查总报告 — audit_full_20261129
 - `audit_full_a_home.md` — 全面审计 A 片：首页与列表（只读审计，2026-11-27）
