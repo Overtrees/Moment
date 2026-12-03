@@ -50,6 +50,11 @@ async function enterTwo() {
 
 await page.goto(base, { waitUntil: 'load' });
 await page.waitForSelector('.swipe-wrapper:has(.swipe-actions)', { timeout: 20000 });
+// 生产构建含 Rust 开屏页（#mn-splash 全屏固定层、约
+// 1.5s 驻留）：开屏退场前行已渲染但按压命中的是开屏
+// 层、不到行仲裁——等开屏节点脱离后再按（合入生产
+// 后首跑实证；分支 dist 无开屏页时此等待即刻通过）。
+await page.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
 await page.waitForTimeout(600);
 const total0 = await rows().count();
 ok('种子列表在场（≥3 行）', total0 >= 3, `rows=${total0}`);
