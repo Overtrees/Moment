@@ -424,6 +424,7 @@
   "storage.occupied_exporting": "Exporting…",
   "storage.occupied_export_done": "Copy exported",
   "storage.occupied_export_failed": "Export failed, please retry",
+  "storage.occupied_export_empty": "No copy to export yet",
   "storage.readonly_banner": "Compatibility mode (read-only): the new storage is temporarily unavailable. Showing your most recently saved copy — you can view and export, but not edit for now.",
   "storage.ephemeral_banner": "Private / temporary session: the local database is unavailable in this mode. Your work is kept only in this window and will be cleared when it closes.",
   "storage.session_banner": "The local database is temporarily unavailable, so a backup storage is in use. Your changes are saved as usual and the database will be restored automatically on next launch.",

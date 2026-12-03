@@ -2888,7 +2888,11 @@ fn App() -> Element {
                                 mirror_export_state.set(1);
                                 spawn(async move {
                                     match crate::settings::export_idb_mirror().await {
-                                        Ok(_) => mirror_export_state.set(2),
+                                        Ok(Some(_)) => mirror_export_state.set(2),
+                                        // 镜像为空是收敛时点问题、
+                                        // 不是失败：专属态 4 文案，
+                                        // 不让用户误读为数据损坏。
+                                        Ok(None) => mirror_export_state.set(4),
                                         Err(e) => {
                                             diag::log("EXPORT", &format!("mirror failed: {e}"));
                                             mirror_export_state.set(3);
@@ -2901,6 +2905,7 @@ fn App() -> Element {
                                     1 => i18n::t("storage.occupied_exporting"),
                                     2 => i18n::t("storage.occupied_export_done"),
                                     3 => i18n::t("storage.occupied_export_failed"),
+                                    4 => i18n::t("storage.occupied_export_empty"),
                                     _ => i18n::t("storage.occupied_export"),
                                 }
                             }

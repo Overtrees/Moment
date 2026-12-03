@@ -106,13 +106,33 @@ const fingerprint = (memos) => fnv1a(memos.map((m) => `${m.id}|${m.updatedAt}|${
 
 // ---------------- S-B5 ----------------
 if (mode === 'b5' || mode === 'all') {
+  // 前置：页1 先导入微型包（3 篇 3 附件）——导入经
+  // save_all 的镜像段把 IDB 镜像写满（dual 形态下镜像
+  // 在编辑/导入保存点收敛，新装种子态镜像为空、出口会
+  // 回「暂无可导出的副本」，那条路径由 Diag 行与钮态单
+  // 独留证、不在本场景内）。导入后轮询镜像至计数落定。
+  const tinyZip = path.join(os.tmpdir(), 'b5_tiny_backup.zip');
+  execSync(`python3 "${path.join(path.dirname(new URL(import.meta.url).pathname), 'gen_b8_big_backup.py')}" ${tinyZip} 3 0`);
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, acceptDownloads: true });
   const p1 = await ctx.newPage();
   await p1.goto(base, { waitUntil: 'load' });
   await p1.waitForSelector('.list-item, .empty-state', { timeout: 60000 });
-  await p1.waitForTimeout(1200);
-  const mirror = await mirrorRead(p1);
-  ok('B5 页1 加载完成且镜像可读', !!mirror && mirror.count > 0, mirror ? `memos=${mirror.count} atts=${mirror.attCount}` : 'null');
+  await p1.$eval('h1.page-title', (e) => e.click()).catch(() => {});
+  await p1.waitForSelector('.page-content', { timeout: 15000 }).catch(() => {});
+  await p1.click('.set-row:has-text("备份与恢复")');
+  await p1.waitForSelector('#file-import', { state: 'attached', timeout: 15000 });
+  await p1.setInputFiles('#file-import', tinyZip);
+  await p1.waitForSelector('.backup-modal', { timeout: 15000 });
+  await p1.click('.backup-modal .backup-btn.primary');
+  ok('B5 页1 导入完成', await waitDiag(p1, /IMPORT ok memos=/, 120000));
+  let mirror = null;
+  for (let i = 0; i < 40; i++) {
+    mirror = await mirrorRead(p1);
+    if (mirror && mirror.count === 3 && mirror.attCount === 3) break;
+    await sleep(1500);
+  }
+  ok('B5 页1 镜像已收敛（导入落镜像）', !!mirror && mirror.count === 3 && mirror.attCount === 3,
+    mirror ? `memos=${mirror.count} atts=${mirror.attCount}` : 'null');
 
   const p2 = await ctx.newPage();
   const t0 = Date.now();
@@ -121,7 +141,19 @@ if (mode === 'b5' || mode === 'all') {
   ok('B5 页2 出占用页', true, `after=${Date.now() - t0}ms`);
   await p2.waitForTimeout(4000);
   ok('B5 阈值前出口钮缺席', (await p2.$('.storage-mirror-export-btn')) === null);
-  ok('B5 页2 未打开应用（无列表）', (await p2.$('.list-item')) === null);
+  // 「未打开应用」的量法 = 视口中心命中链落在占用层内
+  // （覆盖层是 page-current 内的覆盖形态，列表 DOM 可
+  // 以在树里存在——存在不等于可达；命中判定才算数。
+  // 首跑曾以 .list-item DOM 缺席断言、被覆盖形态证伪，
+  // 已改判此量法。）
+  const hitChain = await p2.evaluate(() => {
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const chain = [];
+    let n = el;
+    while (n && chain.length < 6) { chain.push(String(n.className || '')); n = n.parentElement; }
+    return chain.join(' < ');
+  });
+  ok('B5 页2 未打开应用（中心命中在占用层内）', hitChain.includes('storage-blocked'), hitChain);
 
   const btnDeadline = t0 + 185000;
   let btn = null;
@@ -157,7 +189,14 @@ if (mode === 'b5' || mode === 'all') {
     `exp=${fingerprint(expMemos)} mirror=${fingerprint(mirror.memos)}`);
   ok('B5 Diag 计数与镜像一致', !!mDiag && Number(mDiag[1]) === mirror.count && Number(mDiag[2]) === mirror.attCount,
     okLine.trim());
-  ok('B5 导出后页2 仍在占用页', (await p2.$('.storage-blocked')) !== null && (await p2.$('.list-item')) === null);
+  const hitChain2 = await p2.evaluate(() => {
+    const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const chain = [];
+    let n = el;
+    while (n && chain.length < 6) { chain.push(String(n.className || '')); n = n.parentElement; }
+    return chain.join(' < ');
+  });
+  ok('B5 导出后页2 仍在占用页', (await p2.$('.storage-blocked')) !== null && hitChain2.includes('storage-blocked'), hitChain2);
   await ctx.close();
 }
 
