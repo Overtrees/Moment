@@ -2194,6 +2194,7 @@ pub(crate) fn multi_export_go(
                 &page_bg,
                 &assets,
                 &files,
+                memo.layout.as_ref(),
             );
             let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
             let section = ex::doc_section_html(
