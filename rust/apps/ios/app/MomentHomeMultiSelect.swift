@@ -486,25 +486,29 @@ extension ListView {
     }
 }
 
-// MARK: - 行呈现修饰（勾选圈 / 按下态 / 选中态）
+// MARK: - 行呈现修饰（勾选框 / 按下态 / 选中态）
 
-/// 勾选圈（列表行与网格卡共用呈现）：多选态出
-/// 现（scale+淡入过渡）；勾选 = accent 实心勾，
-/// 未勾选 = 次级描边圈。填充切换由调用侧
+/// 勾选框（列表行与网格卡共用呈现，
+/// impl_multiselect_check_left_20261203 改位）：
+/// 形态复用回收页勾选框单点口径（recycleRow：
+/// 20 号 circle/checkmark.circle.fill 图标、无
+/// 底盘、未选次级色/已选 accent——图标单源同
+/// 出 Icons）；位置在卡片本体左侧外（调用侧
+/// padding 让位带内、垂直居中），进场走左滑入
+/// + 淡入（与卡片让位同弹簧）。旧右上 22 号带
+/// padding 圈已退役。填充切换由调用侧
 /// .animation 作用于 selection 值驱动。
 struct MultiCheckCircle: View {
     let selected: Bool
     var body: some View {
         Image(systemName: selected
               ? Icons.checkmarkCircleFill
-              : Icons.checkmarkCircle)
-            .font(FontFactory.font(size: 22,
+              : Icons.circle)
+            .font(FontFactory.font(size: 20,
                                    weight: .regular))
             .foregroundStyle(selected
                              ? T.accent : T.textSecondary)
-            .padding(10)
-            .contentShape(Rectangle())
-            .transition(.scale(scale: 0.6)
+            .transition(.move(edge: .leading)
                 .combined(with: .opacity))
     }
 }
@@ -513,7 +517,7 @@ struct MultiCheckCircle: View {
 /// 增量，存量行为逐项不变）：点按（普通态=展开
 /// 提示/打开；多选态=切换勾选）、长按进多选
 /// （按下态驱动 pressingId）、左滑删除/置顶、行
-/// 帧通道；多选增量 = 勾选圈 overlay + 按下缩放
+/// 帧通道；多选增量 = 左让位勾选框 + 按下缩放
 /// + 选中底色。左滑在多选态保留（动作与栏内删
 /// 除同出 softRemove 单点，语义不冲突）。
 struct MultiListRowTail: ViewModifier {
@@ -587,17 +591,28 @@ struct MultiListRowTail: ViewModifier {
                         frameStore.frames[memo.id] = f
                     }
             })
-            .overlay(alignment: .topTrailing) {
+            .background(
+                store.selection.contains(memo.id)
+                    ? T.accent.opacity(0.08)
+                    : Color.clear)
+            // 勾选框改位让位（impl_multiselect_
+            // check_left）：多选态卡片本体左内缩
+            // 32（框 20 + 间隙 12，回收页行内口径
+            // 同值）、右缘不动；勾选框落在让位带
+            // 内（行左缘起、垂直居中）；让位与勾
+            // 选框进场同弹簧（value: store.active）。
+            // 帧通道 background 在让位 padding 之
+            // 前取帧——记的是卡本体帧（未让位口
+            // 径），多选态下与视觉帧差一个让位量，
+            // 消费方（行帧探针）不依赖多选态帧。
+            .padding(.leading, store.active ? 32 : 0)
+            .overlay(alignment: .leading) {
                 if store.active {
                     MultiCheckCircle(
                         selected: store.selection
                             .contains(memo.id))
                 }
             }
-            .background(
-                store.selection.contains(memo.id)
-                    ? T.accent.opacity(0.08)
-                    : Color.clear)
             .scaleEffect(
                 store.pressingId == memo.id ? 0.98 : 1)
             .animation(.spring(response: 0.22,
@@ -606,6 +621,9 @@ struct MultiListRowTail: ViewModifier {
             .animation(.spring(response: 0.22,
                                dampingFraction: 0.8),
                        value: store.selection)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.active)
     }
 }
 
@@ -649,17 +667,21 @@ struct MultiGridCardTail: ViewModifier {
                         ? memo.id : nil
                 }
             }
-            .overlay(alignment: .topTrailing) {
+            .background(
+                store.selection.contains(memo.id)
+                    ? T.accent.opacity(0.08)
+                    : Color.clear)
+            // 勾选框改位让位（同 MultiListRowTail
+            // 口径）：卡本体左内缩 32、右缘不动，
+            // 勾选框居让位带内垂直居中；同弹簧。
+            .padding(.leading, store.active ? 32 : 0)
+            .overlay(alignment: .leading) {
                 if store.active {
                     MultiCheckCircle(
                         selected: store.selection
                             .contains(memo.id))
                 }
             }
-            .background(
-                store.selection.contains(memo.id)
-                    ? T.accent.opacity(0.08)
-                    : Color.clear)
             .scaleEffect(
                 store.pressingId == memo.id ? 0.98 : 1)
             .animation(.spring(response: 0.22,
@@ -668,6 +690,9 @@ struct MultiGridCardTail: ViewModifier {
             .animation(.spring(response: 0.22,
                                dampingFraction: 0.8),
                        value: store.selection)
+            .animation(.spring(response: 0.22,
+                               dampingFraction: 0.8),
+                       value: store.active)
             .contextMenu {
                 if !store.active {
                     Button {

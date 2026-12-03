@@ -28199,6 +28199,26 @@ need("MS218-5 bar-motion",
      and "value: multiSelect.active" in home)
 need("MS218-5 no-raw-hex",
      not re.search(r"#[0-9a-fA-F]{6}\b", multi))
+# MS218-5b 勾选框改位（impl_multiselect_check_
+# left_20261203，用户 2026-12-03 16:09 改判）：
+# 回收页形态单点（20 号 Icons.circle/实心填、
+# 无底盘）+ 双尾左让位 32（框 20 + 间隙 12）
+# + 左侧 overlay + 让位动画绑 store.active；
+# 负对照：右上 overlay 与旧未选图标零残留。
+need("MS218-5b check-form",
+     "Icons.circle" in multi
+     and "size: 20" in multi
+     and "Icons.checkmarkCircle)" not in multi)
+need("MS218-5b inset-32",
+     multi.count(
+       ".padding(.leading, store.active ? 32 : 0)")
+     == 2)
+need("MS218-5b overlay-leading",
+     multi.count(".overlay(alignment: .leading)")
+     == 2
+     and ".topTrailing" not in multi)
+need("MS218-5b inset-anim",
+     multi.count("value: store.active") >= 2)
 # MS218-6 手势仲裁：网格菜单仅非多选态挂载 +
 # 行尾/网格尾收口修饰器（原位零残留）
 need("MS218-6 grid-menu-conditional",
