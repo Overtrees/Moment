@@ -220,6 +220,17 @@ pub struct SyncStats {
     pub unchanged: usize,
 }
 
+/// renormalize_library 的结果账：changes 为归一变更
+/// 总数（含隔离数，与 MigrationStats::total_changes
+/// 同口径，另加 JSON 文本不可解析行的收敛数）；
+/// quarantined 为本次隔离保全的坏篇数（原文已落
+/// meta `quarantine_json`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RenormalizeOutcome {
+    pub changes: usize,
+    pub quarantined: usize,
+}
+
 /// 定删回收统计（fix_orphan_attachment_gc）：
 /// remove_memo 在删除同一事务内回收的孤儿附件账。
 /// ids 为回收的附件 id（已排序）——含 attachments
@@ -956,20 +967,6 @@ impl Store {
         Ok(())
     }
 
-    /// 导出时备忘按创建时间正序（与原版导出文件里的顺序同类）；
-    /// 验收按 id 对齐比较，不依赖此顺序。
-    fn list_memos_ordered_for_export(&self) -> Result<Vec<Memo>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT memo_json FROM memos ORDER BY created_ms ASC",
-        )?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(serde_json::from_str(&row?)?);
-        }
-        Ok(out)
-    }
-
     fn meta(&self, key: &str) -> Result<Option<String>> {
         let mut stmt = self.conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
         let mut rows = stmt.query(params![key])?;
@@ -1312,42 +1309,80 @@ impl Store {
 
     /// 开库整库重归一（方案 (b) 的开库半段）：meta 的
     /// normalize_version 低于 NORMALIZE_VERSION 时，把全
-    /// 库以 Value 形态过 core::migrate 归一通道，校验
-    /// （篇数守恒）后差量写回并升戳。返回归一通道的变更
-    /// 总数（0 = 已是现行版本或归一无变更）。校验不过则
-    /// 整笔放弃、原库不动（与加载期归一的 validate-then-
-    /// swap 同纪律）。
-    pub fn renormalize_library(&mut self) -> Result<usize> {
+    /// 库以 Value 形态过 core::migrate 的**逐篇**归一通道
+    /// （[`moment_core::normalize_stock_value`]，与加载路
+    /// 径 `list_memos_tolerant` 的隔离语义同源同键）：
+    /// 单篇结构坏行整篇隔离保全（原文先落 meta
+    /// `quarantine_json`，再写回收敛），好篇归一后差量
+    /// 写回并升戳。一篇坏行不再整库判死（B-4 根治：旧
+    /// 形态走严格列表 + 整包归一 + 篇数守恒校验，坏行使
+    /// 本函数恒 Err、升戳永败、每个冷启必复现）。返回
+    /// 变更账（0 变更 = 已是现行版本或归一无变更，只升
+    /// 戳）。写回经 sync_library：其以 backup.avatars 覆
+    /// 写 avatars_json，故须把现行头像带回 backup，防
+    /// 写回清头像（renormalize_preserves_avatars 锁）。
+    pub fn renormalize_library(&mut self) -> Result<RenormalizeOutcome> {
         let cur: u32 = self
             .meta("normalize_version")?
             .and_then(|s| s.parse().ok())
             .unwrap_or(0);
         if cur >= NORMALIZE_VERSION {
-            return Ok(0);
+            return Ok(RenormalizeOutcome::default());
         }
-        let memos = self.list_memos_ordered_for_export()?;
-        if memos.is_empty() {
+        // 原始行（导出序 = 创建时间正序，与旧严格列表同
+        // 序）：逐行以 Value 读——归一作用于模型解析前
+        // 的原文，旧形行（数值时间戳等）在此可救；JSON
+        // 文本不可解析者整串作字符串条目隔离（与
+        // list_memos_tolerant_impl 的条目形态一致）。
+        let raw_rows: Vec<String> = {
+            let mut stmt = self
+                .conn
+                .prepare("SELECT memo_json FROM memos ORDER BY created_ms ASC")?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            rows.collect::<std::result::Result<_, _>>()?
+        };
+        if raw_rows.is_empty() {
             self.set_meta("normalize_version", &NORMALIZE_VERSION.to_string())?;
-            return Ok(0);
+            return Ok(RenormalizeOutcome::default());
         }
-        let mut value =
-            serde_json::json!({ "version": 2, "memos": serde_json::to_value(&memos)? });
-        let stats = moment_core::normalize_value(&mut value);
-        if stats.total_changes() == 0 {
+        let mut entries: Vec<serde_json::Value> = Vec::with_capacity(raw_rows.len());
+        let mut quarantined: Vec<serde_json::Value> = Vec::new();
+        for raw in &raw_rows {
+            match serde_json::from_str::<serde_json::Value>(raw) {
+                Ok(v) => entries.push(v),
+                Err(_) => quarantined.push(serde_json::Value::String(raw.clone())),
+            }
+        }
+        let mut value = serde_json::json!({ "version": 2, "memos": entries });
+        let outcome = moment_core::normalize_stock_value(&mut value);
+        // 文本不可解析行的收敛同样是变更（行将离开主库、
+        // 原文进隔离区），计入变更账以驱动写回。
+        let changes = outcome.stats.total_changes() + quarantined.len();
+        quarantined.extend(outcome.quarantined.iter().cloned());
+        if changes == 0 {
             self.set_meta("normalize_version", &NORMALIZE_VERSION.to_string())?;
-            return Ok(0);
+            return Ok(RenormalizeOutcome::default());
         }
-        let backup: BackupFile = serde_json::from_value(value)?;
-        if backup.memos.len() != memos.len() {
-            return Err(StoreError::Json(serde_json::Error::io(
-                std::io::Error::new(
-                    std::io::ErrorKind::InvalidData,
-                    "renormalize validation failed: memo count changed",
-                ),
-            )));
+        // 隔离原文先落盘保全，才可写回收敛（normalize_
+        // stock_value 的调用契约）；合并去重使中途失败后
+        // 的重试不重复堆积。
+        if !quarantined.is_empty() {
+            let existing = self.meta("quarantine_json")?;
+            let (merged, _) =
+                moment_core::merge_quarantine(existing.as_deref(), &quarantined);
+            self.set_meta("quarantine_json", &merged)?;
         }
+        let mut backup: BackupFile = serde_json::from_value(value)?;
+        backup.avatars = self
+            .meta("avatars_json")?
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .filter(|v| !v.is_null());
+        let n_quarantined = quarantined.len();
         self.sync_library(&backup, &[])?;
-        Ok(stats.total_changes())
+        Ok(RenormalizeOutcome {
+            changes,
+            quarantined: n_quarantined,
+        })
     }
 }
 
@@ -1731,7 +1766,8 @@ mod quarantine_tests {
             )
             .unwrap();
 
-        // 严格路径仍抛错（renormalize 等整库校验面靠它）。
+        // 严格路径本身仍抛错（容错是调用方选择，不下沉
+        // 到严格列表语义里）。
         assert!(store.list_memos().is_err());
 
         let (memos, n) = store.list_memos_tolerant().unwrap();
@@ -1762,6 +1798,102 @@ mod quarantine_tests {
         let text = String::from_utf8_lossy(&bytes);
         assert!(text.contains("quarantine.json"));
         std::fs::remove_dir_all(&dir).ok();
+    }
+}
+
+#[cfg(test)]
+mod renormalize_isolation_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn insert_raw(store: &Store, id_text: &str, created_ms: i64, raw: &str) {
+        store
+            .conn
+            .execute(
+                "INSERT INTO memos (id_json, id_text, title, pinned, created_ms, updated_ms, plain_text, memo_json) VALUES (?1, ?2, '', 0, ?3, ?3, '', ?4)",
+                params![format!("\"{id_text}\""), id_text, created_ms, raw],
+            )
+            .unwrap();
+    }
+
+    /// B-4 负对照/回归锁：坏行（结构坏 + JSON 不可解析）
+    /// 在位、戳落后时，renormalize 不得整库抛错——好篇
+    /// 照常、坏篇原文进 quarantine_json、戳照常升。
+    #[test]
+    fn renormalize_quarantines_bad_rows_and_stamps() {
+        let mut store = Store::open_in_memory().unwrap();
+        insert_raw(
+            &store,
+            "g-1",
+            1,
+            r#"{"id":"g-1","title":"好篇","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        );
+        // 旧形（毫秒数值时间戳）：严格解析不过、归一可救。
+        insert_raw(
+            &store,
+            "o-1",
+            2,
+            r#"{"id":"o-1","createdAt":1767225600000,"updatedAt":1767225600000,"doc":[]}"#,
+        );
+        // 结构坏篇：归一后仍过不了模型解析 → 整篇隔离。
+        insert_raw(&store, "bad", 3, r#"{"id":123,"createdAt":5}"#);
+        // JSON 文本不可解析 → 整串作字符串条目隔离。
+        insert_raw(&store, "broken", 4, r#"{"id":"x-1", broken"#);
+        store.set_meta("normalize_version", "0").unwrap();
+
+        let outcome = store.renormalize_library().unwrap();
+        assert_eq!(outcome.quarantined, 2);
+        assert!(outcome.changes > 0);
+        // 好篇 + 被救回的旧形篇在库；坏行已收敛出 memos。
+        assert_eq!(store.memo_count().unwrap(), 2);
+        let (memos, n_bad) = store.list_memos_tolerant().unwrap();
+        assert_eq!(memos.len(), 2);
+        assert_eq!(n_bad, 0);
+        // 隔离原文保全：对象条目与字符串条目各一。
+        let q = store.get_meta("quarantine_json").unwrap().unwrap();
+        let qv: serde_json::Value = serde_json::from_str(&q).unwrap();
+        let entries = qv.as_array().unwrap();
+        assert_eq!(entries.len(), 2);
+        assert!(entries.iter().any(|e| e["id"] == json!(123)));
+        assert!(entries
+            .iter()
+            .any(|e| e.as_str().is_some_and(|s| s.contains("broken"))));
+        // 戳照常升；再跑为无-op、隔离不膨胀。
+        assert_eq!(
+            store.get_meta("normalize_version").unwrap().as_deref(),
+            Some(NORMALIZE_VERSION.to_string().as_str())
+        );
+        let again = store.renormalize_library().unwrap();
+        assert_eq!(again.changes, 0);
+        assert_eq!(again.quarantined, 0);
+        assert_eq!(store.get_meta("quarantine_json").unwrap().unwrap(), q);
+    }
+
+    /// 写回不得清掉头像（sync_library 以 backup.avatars
+    /// 覆写 avatars_json，renormalize 构造的 backup 须把
+    /// 现行头像带回）。
+    #[test]
+    fn renormalize_preserves_avatars() {
+        let mut store = Store::open_in_memory().unwrap();
+        store
+            .set_avatar("g-1", Some(b"data:image/png;base64,AAA".to_vec()))
+            .unwrap();
+        // 严格可解析、但归一有变更（块类型旧名 music 待改
+        // musicCard）：改前形态下 sync 写回会以空 avatars
+        // 覆写 avatars_json。
+        insert_raw(
+            &store,
+            "o-1",
+            1,
+            r#"{"id":"o-1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[{"type":"music","id":"o-p1","children":[{"text":""}]}]}"#,
+        );
+        store.set_meta("normalize_version", "0").unwrap();
+        let outcome = store.renormalize_library().unwrap();
+        assert!(outcome.changes > 0);
+        assert_eq!(
+            store.get_avatar("g-1").unwrap().as_deref(),
+            Some(b"data:image/png;base64,AAA".as_slice())
+        );
     }
 }
 

@@ -1264,6 +1264,7 @@ mod sqlite {
                         log_default_pool_dir(&v);
                     }
                     log_pool_renamed(&v);
+                    log_renormalize_outcome(&v);
                     InitOutcome::Ready
                 }
                 Some("occupied") => InitOutcome::Occupied(InstallInfo::from_reply(&v)),
@@ -1299,6 +1300,35 @@ mod sqlite {
         if let Some(from) = v.get("renamed_from").and_then(|s| s.as_str()) {
             let dir = v.get("pool_dir").and_then(|s| s.as_str()).unwrap_or("?");
             crate::diag::log("SQLITE", &format!("pool renamed: {from} -> {dir}"));
+        }
+    }
+
+    /// 开库重归一留痕（B-4）：Worker init 回复带回隔离
+    /// 数与降级错误——隔离在位记行（原文在 SQLite 的
+    /// quarantine_json），降级失败记 warn 行（本轮未升
+    /// 戳、下个冷启重试，启动本身已继续）。每会话一次。
+    fn log_renormalize_outcome(v: &serde_json::Value) {
+        static LOGGED: AtomicBool = AtomicBool::new(false);
+        if LOGGED.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        if let Some(err) = v.get("renormalize_error").and_then(|s| s.as_str()) {
+            crate::diag::log_warn(
+                "SQLITE",
+                &format!("renormalize failed, startup continues: {err}"),
+            );
+        }
+        let quarantined = v
+            .get("renormalize_quarantined")
+            .and_then(|n| n.as_u64())
+            .unwrap_or(0);
+        if quarantined > 0 {
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "renormalize quarantined={quarantined} (originals in sqlite quarantine_json)"
+                ),
+            );
         }
     }
 
