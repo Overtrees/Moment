@@ -267,6 +267,29 @@ pub const RESCUE_JS: &str = r#"
           }
         }
       } catch (e) {}
+      // 双写观察期计数直读（dualwatch.rs 落盘面）：出
+      // 口距离在此算出（还差几次全等 / 天数 / 是否全
+      // 等链未断）；常数 30/14 与 dualwatch.rs 的
+      // EXIT_MIN_EQUAL/EXIT_MIN_DAYS 同值、verify §56
+      // 锁两处对齐。坏值/缺失即不出行，不影响快照。
+      try {
+        var dwRaw = localStorage.getItem('moment_dualwatch_v1');
+        if (dwRaw) {
+          var dw = JSON.parse(dwRaw);
+          if (dw && typeof dw === 'object') {
+            var dwDays = dw.since > 0 ? Math.max(0, Math.floor((Date.now() - dw.since) / 86400000)) : 0;
+            var dwRemaining = Math.max(0, 30 - (dw.equal || 0));
+            snap.dualwatch = {
+              total: dw.total || 0, equal: dw.equal || 0,
+              drift: dw.drift || 0, fail: dw.fail || 0,
+              last: dw.last_result || '',
+              epoch: dw.epoch == null ? '?' : String(dw.epoch),
+              remaining: dwRemaining, days: dwDays,
+              ready: dwDays >= 14 && dwRemaining === 0 && !dw.drift && !dw.fail
+            };
+          }
+        }
+      } catch (e) {}
       var jobs = [];
       if ('serviceWorker' in navigator) {
         jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -319,6 +342,10 @@ pub const RESCUE_JS: &str = r#"
       out.push('Caches(' + snap.caches.length + '): ' + snap.caches.join(', '));
       out.push('IDB(' + snap.idb.length + '): ' + snap.idb.map(function (d) { return d.name + ' v' + d.version + (d.stores ? ' [' + d.stores.join(',') + ']' : ''); }).join(' | '));
       out.push('LS(' + snap.ls.length + '): ' + snap.ls.map(function (e) { return e.k + '=' + e.len + (typeof e.lines === 'number' && e.lines >= 0 ? '(' + e.lines + ' lines)' : ''); }).join(', '));
+      if (snap.dualwatch) {
+        var dwt = snap.dualwatch;
+        out.push('DualWatch: total=' + dwt.total + ' equal=' + dwt.equal + ' drift=' + dwt.drift + ' fail=' + dwt.fail + ' last=' + (dwt.last || 'none') + ' epoch=' + dwt.epoch + ' exit remaining_equal=' + dwt.remaining + ' days=' + dwt.days + '/14 chain_intact=' + (!dwt.drift && !dwt.fail) + ' ready=' + dwt.ready);
+      }
       if (snap.afterRepair) out.push('afterRepair: yes');
       return out.join('\n');
     }
