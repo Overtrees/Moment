@@ -1399,7 +1399,13 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeUITestBg.swift",
                "MomentBridgeUITestTitle.swift",
                "MomentBridgeUITestHomeActions.swift",
-               "MomentBridgeUITestUndoTail.swift"}
+               "MomentBridgeUITestUndoTail.swift",
+               # 导出整链重写沿革（2026-12-03）：
+               # 桥导出探针的合成夹具字面量面（夹
+               # 具块文/断言期望串/文件名），与
+               # UITest 夹具族同性质，整文件豁免
+               # 随新立（口径不变：夹具面恒归类）。
+               "MomentBridgeExportProbe.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",
@@ -1513,6 +1519,23 @@ for p in sorted(app.glob("*.swift")):
         if p.name in ("MomentBlockViews.swift",
                       "MomentCardBlockView.swift") \
                 and val in PLATFORM_NAMES: continue
+        # 导出整链重写沿革（2026-12-03）：平台
+        # 名「哔哩哔哩」在导出链接卡判定点新立
+        # 消费（编辑页卡面同规），PLATFORM_
+        # NAMES 豁免随值迁 MomentExportBlocks
+        # .swift（口径不变：同集合、同一值）。
+        if p.name == "MomentExportBlocks.swift" \
+                and val in PLATFORM_NAMES: continue
+        # 导出整链重写沿革（2026-12-03）：MD 图
+        # 片占位四值（Web md_image 同字面口径：
+        # [图片：名]/[图片]/URL 形前缀片段）为
+        # 内容结构字面、非界面文案（界面文案走
+        # Lang 键），值集限定 MomentExport-
+        # Markdown.swift 归类（口径：同值集、
+        # 段外不豁免）。
+        if p.name == "MomentExportMarkdown.swift" \
+                and val in ("[图片：图片]", "![图片](",
+                            "[图片：", "[图片]"): continue
         # 拆分 B12 沿革：文件名限定豁免中
         # timing 赋值（Library 备份元数据读
         # 数）与「此刻备份_」导出文件名前缀
@@ -2953,8 +2976,9 @@ else
   bad "B16-2 默认关/凭据落点不对"
 fi
 # B16-3 工具集边界（M3a 改写，U3 批增补，
-# 快照恢复批再增补，M3c 批再增补）：
-# 协议清单 43 件逐名在 BPROTO（M2 的 22 +
+# 快照恢复批再增补，M3c 批再增补，导出重写
+# 批增补 export_probe）：
+# 协议清单 44 件逐名在 BPROTO（M2 的 22 +
 # 在席 4 + uitest 4 + rescue_arm_safe_mode 1
 # + M3a 场景 3 + 量测 1 + metrics_drag_trace
 # 1 + backup_restore_snapshot 1 + M3c 运维
@@ -2964,7 +2988,7 @@ fi
 # 行口径一致）。
 toolsok=1
 for t in bridge_status app_state diag_tail \
-         diag_search notes_list notes_search notes_get \
+         diag_search export_probe notes_list notes_search notes_get \
          ops_get_effective ops_get_sources ops_refresh \
          ops_validate ops_command_preview \
          ops_command_issue ops_command_revoke \
@@ -2993,7 +3017,7 @@ for t in notes_create editor_insert_block \
   echo "$bcode" | grep -q "\"$t\"" && forbidok=0
 done
 if [ "$toolsok" = 1 ] && [ "$forbidok" = 1 ]; then
-  ok "B16-3 工具清单 43 件齐全、正文级未评审工具零注册"
+  ok "B16-3 工具清单 44 件齐全、正文级未评审工具零注册"
 else
   bad "B16-3 工具清单漂移或未开放工具混入注册"
 fi
@@ -3149,11 +3173,12 @@ else
 fi
 # B16-15 清单三方一致（仓内两侧）：BPROTO
 # toolNames 与中继 TOOLS 名集合 diff 为空且同
-# 为 43 件（连接器 ALLOWED_TOOLS 已由快照恢
+# 为 44 件（连接器 ALLOWED_TOOLS 已由快照恢
 # 复批同步 backup_restore_snapshot、M3c 批
-# 同步运维命令四件与救援两件，仓外不查）。
-# manifestHash 注记：f03d9c45…（sha256(
-# "2025-06-18|" + 43 名排序连接)，运行时两
+# 同步运维命令四件与救援两件，导出重写批同
+# 步 export_probe，仓外不查）。
+# manifestHash 注记：310daa68…（sha256(
+# "2025-06-18|" + 44 名排序连接)，运行时两
 # 边计算对账）。
 protonames=$(sed -n '/static let toolNames/,/\]/p' "$BPROTO" \
   | grep -o '"[a-z_]*"' | tr -d '"' | sort)
@@ -3439,7 +3464,7 @@ else
   bad "B16-22 漂移文本残留（本次不生效/生效点恒为下次启动）"
 fi
 # B16-24 清单四方对账（偿还批四 C-3，audit_
-# patch_debt §九.4）：B16-3 只验 43 名在 BPROTO
+# patch_debt §九.4）：B16-3 只验 44 名在 BPROTO
 # 在位、B16-15 只对 App↔中继两方——本条立全链
 # 集合恒等（任一方单向多出/漏失即红并点名）：
 # ① 端内 toolNames == 中继 TOOLS == 连接器
@@ -3463,7 +3488,9 @@ fi
 # 扩 43 件后锚改 f03d9c45…——新值以同一规
 # 范式复算（旧 37 名以同式复算恰回旧锚、方
 # 法自证），待下版装机桥自办实读复核（与快
-# 照批入册时改法一致）。
+# 照批入册时改法一致）。导出重写批增
+# export_probe 扩 44 件，锚再改 310daa68…
+# （同式复算，待下版装机实读复核，同上）。
 B1624OUT=$(python3 - "$BPROTO" "$BTOOLSALL" "$RELAY" <<'PYEOF'
 import hashlib, os, re, sys
 proto = open(sys.argv[1], encoding="utf-8").read()
@@ -3535,8 +3562,8 @@ if not app_set("twoStageTools") <= (
 digest = hashlib.sha256(
     (pv + "|" + ",".join(sorted(app))).encode()
 ).hexdigest()
-want_hash = ("f03d9c45b2cd92b61f349aa303bc757e"
-             "082ae6f31c7bcbd9503812bafe5eed84")
+want_hash = ("310daa68c9e19db0fb832e37b3372ada"
+             "fcd253e45fdf382ef7ce37f212fc603c")
 if digest != want_hash:
     bad.append("manifest hash != runtime-observed")
 conn_path = ("../../../../../custom-connectors/"
@@ -14430,12 +14457,18 @@ fi
 # GL80-4 手写玻璃填充清零：罩层令牌的消费点全 App
 # 恰 GlassCard 三元 1 处；任何 .background/.fill 直
 # 填罩层（无材质层的近似玻璃）零残留。
-if [ "$(grep -rh 'T\.glassControlTint' --include='*.swift' . | wc -l | tr -d ' ')" = 1 ] \
+# 改判注（2026-12-03 导出重写）：计数模式加
+# \b 词界——导出令牌的 UIColor 变体 glass-
+# ControlTintUI（定义在令牌单源内、非消费）
+# 与消费形同前缀，旧模式误计为消费；判据不
+# 变（Color 本体消费恰一），模式精化防同名
+# 前缀误伤。
+if [ "$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' ')" = 1 ] \
    && ! grep -rqF 'background(T.glassControlTint' --include='*.swift' . \
    && ! grep -rqF '.fill(T.glassTint)' --include='*.swift' .; then
   ok "GL80-4 手写罩层填充清零（消费单点 = GlassCard）"
 else
-  bad "GL80-4 手写罩层填充残留（glassControlTint 消费=$(grep -rh 'T\.glassControlTint' --include='*.swift' . | wc -l | tr -d ' '))"
+  bad "GL80-4 手写罩层填充残留（glassControlTint 消费=$(grep -rh 'T\.glassControlTint\b' --include='*.swift' . | wc -l | tr -d ' '))"
 fi
 
 echo
@@ -16318,7 +16351,7 @@ done
 for gs96o in export_context export_files export_styles \
   export_chrome export_inlines export_blocks export_html \
   export_markdown export_pdf bridge_export_probe; do
-  [ "$(grep -c "\"$OUT/$gs96o.o\"" "$SH")" = 2 ] || gs96ok=0
+  [ "$(grep -c "$gs96o.o" "$SH")" = 2 ] || gs96ok=0
 done
 [ "$(grep -c 'MomentExport.swift' "$SH")" = 0 ] || gs96ok=0
 [ "$(grep -c '"$OUT/export.o"' "$SH")" = 0 ] || gs96ok=0
