@@ -2446,6 +2446,8 @@ pub(crate) fn multi_export_go(
             }
         }
     });
+}
+
 #[cfg(test)]
 mod search_cache_tests {
     use super::{SearchCache, SEARCH_CACHE_CAP};
