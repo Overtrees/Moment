@@ -66,7 +66,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（426 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（428 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -342,7 +342,7 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
-### impl_* — 实现线（37 份）
+### impl_* — 实现线（39 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -368,8 +368,10 @@
 - `impl_i18n_tail.md` — i18n 收尾批（审计登记余项）——只读准备 · 停门回报
 - `impl_ios_entitlements_liveops.md` — iOS 权限声明拉满 + Live Activity 操作期保活（2026-11-27）
 - `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
+- `impl_list_multiselect_20261203.md` — P-02 列表页多选 — 落地报告（2026-12-03）
 - `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
 - `impl_media_enhance.md` — 媒体增强批：Gallery 删/排序 + 视频插入路径（F-14 / F-15）
+- `impl_multiselect_check_left_20261203.md` — P-02 多选勾选框改位 — 落地报告（2026-12-03）
 - `impl_pairing_qr.md` — 配对二维码：流向与载荷定案 + 落码清单（2026-11-27，只读设计、停门）
 - `impl_pairing_qr_code.md` — 配对二维码：落码篇（2026-11-27）
 - `impl_permission_center.md` — 权限中心批：声明矩阵的运行时收口（impl_permission_center）
