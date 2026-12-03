@@ -10,7 +10,7 @@
 //  ③ 导出 MD → 打包段（两行）→ ZIP 下载：中央目录文件名逐
 //     项 == 两篇标题（库序）+ .md；
 //  ④ 合并 MD 下载：两篇标题按库序在位、篇间有 --- 分隔；
-//  ⑤ 合并 HTML 下载：.moment-export-section ×2、每段内联
+//  ⑤ 合并 HTML 下载：.export-section ×2、每段内联
 //     background-color（各自底色承载）；
 //  ⑥ 删除两篇 → 列表行数 -2、撤销 toast 文案含「2」→ 点撤
 //     销 → 行数与两篇标题全量恢复；
@@ -27,7 +27,7 @@ let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
-const rows = () => page.locator('.memo-list .swipe-wrapper');
+const rows = () => page.locator('.swipe-wrapper');
 const rowTitle = async (i) => {
   const t = await rows().nth(i).locator('.img-card, .list-item').first().innerText();
   return t.split('\n').map(s => s.trim()).filter(Boolean)[0] || '';
@@ -47,7 +47,7 @@ async function enterTwo() {
 }
 
 await page.goto(base, { waitUntil: 'load' });
-await page.waitForSelector('.memo-list .swipe-wrapper', { timeout: 20000 });
+await page.waitForSelector('.swipe-wrapper', { timeout: 20000 });
 await page.waitForTimeout(600);
 const total0 = await rows().count();
 ok('种子列表在场（≥3 行）', total0 >= 3, `rows=${total0}`);
@@ -129,7 +129,7 @@ ok('合并 MD 篇间 --- 分隔', mergedMd.includes('\n---\n'));
 // ⑤ 合并 HTML 分段底色
 await enterTwo();
 const mergedHtml = (await exportVia('html', 1)).toString('utf8');
-const sections = [...mergedHtml.matchAll(/<section class="moment-export-section" style="([^"]*)"/g)];
+const sections = [...mergedHtml.matchAll(/<section class="export-section" style="([^"]*)"/g)];
 ok('合并 HTML section ×2', sections.length === 2, `n=${sections.length}`);
 ok('每段内联 background-color', sections.every(s => s[1].includes('background-color:')), sections.map(s => s[1]).join(' | '));
 const ha = mergedHtml.indexOf(titleA), hb = mergedHtml.indexOf(titleB);
