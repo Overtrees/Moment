@@ -4123,6 +4123,64 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+echo "§58 存储桥 RPC 可靠性锁（fix_b3_rpc_reliability，2026-12-03；节号沿革：生产分支 §47–§57 已占用（§57 为种子播种门）、本节顺延 §58，判据不变；行为侧杀 Worker 夹具见 tests/probe_bridge_kill.mjs）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §58 " + msg)
+    fail = True
+
+srcs = {}
+for p in glob.glob(os.path.join(web, "src", "*.rs")):
+    srcs[os.path.basename(p)] = open(p, encoding="utf-8").read()
+persist = srcs.get("persist.rs", "")
+if not persist:
+    bad("persist.rs 缺失")
+    sys.exit(1)
+
+# ① 读写分级超时单点在位且三档齐（init/读面/写面）。
+if "fn rpc_timeout_ms" not in persist:
+    bad("rpc_timeout_ms 超时分级单点缺失")
+for tier in ('"init" => 30_000', '"load_all" | "memo_hashes" | "migration_status" => 20_000', "_ => 60_000"):
+    if tier not in persist:
+        bad("超时档缺失: %s" % tier)
+if "rpc timeout cmd=" not in persist:
+    bad("超时 Diag 记行缺失（非事件须可读出断点）")
+
+# ② 错误事件双接线 + 统一拆除单点。
+if "set_onerror" not in persist or "set_onmessageerror" not in persist:
+    bad("worker onerror/onmessageerror 未双接线")
+if persist.count("fn teardown_bridge") != 1:
+    bad("teardown_bridge 拆除单点 != 1")
+if "fn reject_all_pending" not in persist:
+    bad("reject_all_pending 全量 reject 落点缺失")
+if "bridge teardown:" not in persist:
+    bad("桥拆除 Diag 记行缺失")
+
+# ③ bridge() 存活检查：死桥不得直接递交。
+if "if !b.dead.get()" not in persist:
+    bad("bridge() 存活检查（dead 标记判读）缺失")
+
+# ④ re-init 门：非 init 请求在 needs_init 时先补握手。
+if "bridge re-init before" not in persist or "needs_init" not in persist:
+    bad("re-init 门（needs_init）缺失")
+
+# ⑤ reset_bridge 机制守恒：不得再现「裸 terminate」
+# （旧形态 b.worker.terminate() 直调）；terminate 只许
+# 出现在 teardown/死桥清理两处机制落点。
+if "b.worker.terminate()" in persist:
+    bad("reset_bridge 裸 terminate 残留（旧约定形态）")
+if "reset_bridge with rpc in flight" not in persist:
+    bad("reset_bridge 在途 contract violation 记行缺失")
+
+if not fail:
+    print("✓ §58 存储桥 RPC 可靠性：分级超时 + onerror/onmessageerror 双接线 + teardown 单点全量 reject + bridge() 存活检查 + re-init 门 + reset 机制守恒")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
