@@ -107,7 +107,9 @@ await page.waitForSelector('.list-item', { timeout: 30000 });
 // SEARCH_CACHE 为页内 thread_local，reload 后仍冷缓存，
 // hit1 冷搜口径不变。
 await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
+// 开屏未卸载会拦截一切点击（heavy 档实证）——此处不许吞
+// 超时：等不到卸载即整探针失败，不带病量测。
+await page.waitForSelector('#mn-splash', { state: 'detached', timeout: heavy ? 60000 : 30000 });
 await page.waitForSelector('.list-item', { timeout: 30000 });
 // 列表落定：渲染数稳定
 {
@@ -144,6 +146,7 @@ async function searchNeedle(needle) {
   return { ms, hits };
 }
 
+await page.waitForSelector('.glass-search-trigger', { state: 'visible', timeout: 30000 });
 const hit1 = await searchNeedle('松针泉');
 L('SEARCHCACHE hit1(cold)', JSON.stringify(hit1));
 const hit2 = await searchNeedle('松针泉');
