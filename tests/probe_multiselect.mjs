@@ -27,7 +27,9 @@ let fails = 0;
 const ok = (name, cond, extra = '') => { L(cond ? '✓' : '✗ FAIL', name, extra); if (!cond) fails++; };
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
-const rows = () => page.locator('.swipe-wrapper');
+// 备忘行 = 带滑动动作的 wrapper（列表首行「新建笔记」虚拟卡
+// 同为 .swipe-wrapper 但无 .swipe-actions、非备忘，须排除）。
+const rows = () => page.locator('.swipe-wrapper:has(.swipe-actions)');
 const rowTitle = async (i) => {
   const t = await rows().nth(i).locator('.img-card, .list-item').first().innerText();
   return t.split('\n').map(s => s.trim()).filter(Boolean)[0] || '';
@@ -47,7 +49,7 @@ async function enterTwo() {
 }
 
 await page.goto(base, { waitUntil: 'load' });
-await page.waitForSelector('.swipe-wrapper', { timeout: 20000 });
+await page.waitForSelector('.swipe-wrapper:has(.swipe-actions)', { timeout: 20000 });
 await page.waitForTimeout(600);
 const total0 = await rows().count();
 ok('种子列表在场（≥3 行）', total0 >= 3, `rows=${total0}`);
