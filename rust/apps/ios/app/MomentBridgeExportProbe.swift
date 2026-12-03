@@ -293,8 +293,7 @@ enum BridgeExportProbe {
               let more = body.range(
                 of: "moment-export-more")
         else { return false }
-        let seg = body[pill.upperBound
-            ..<meta.lowerBound]
+        let seg = body[pill.upperBound..<meta.lowerBound]
         return seg.contains("</h1>")
             && !seg.contains("</div>")
             && meta.lowerBound < more.lowerBound
