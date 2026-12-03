@@ -1,6 +1,6 @@
 # Moment 文档总索引（DOCS.md）
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-03
 > 定位：全仓 Markdown 总索引：三级分层定位与处置账。
 > 事实源：文档分层与索引以本文为准；更新触发：任何文档新增、改名或退役时。
 
@@ -38,6 +38,7 @@
 
 - [`docs/retrospect-2026-11-21-27.md`](./retrospect-2026-11-21-27.md) — 2026-11-21→27 高密度迭代周的阶段回顾：事实脊柱、定案口径与该周 reports 索引。
 - [`docs/retrospect-2026-11-25-12-02.md`](./retrospect-2026-11-25-12-02.md) — 2026-11-25→12-02 阶段回顾：Web 与 iOS 分章按主题归并（定因/机制/断言锁编号），衔接上期。
+- [`docs/retrospect-2026-12-02-03.md`](./retrospect-2026-12-02-03.md) — 2026-12-02→12-03 阶段回顾：两轮 Web 合流批、iOS 0.9.103–0.9.107、双维度审计与治理口径，含在途与待出货账，衔接上期。
 
 ### 存储 Worker（SQLite 接入专题，rust/apps/storage-worker/）【Web】
 
@@ -66,13 +67,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（432 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（456 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（193 份）
+### fix_* — 修复线（201 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -83,6 +84,10 @@
 - `fix_audit_0962_b127.md` — 审计 0.9.62 批 1+2+7 落码报告（fix_audit_0962_b127）
 - `fix_avatar_dino_position.md` — 头像恐龙圆内构图调整（fix_avatar_dino_position）
 - `fix_avatar_longpress_dead.md` — 头像长按没反应根治 — fix_avatar_longpress_dead
+- `fix_b2_attachment_coverage_20261203.md` — B-2 附件覆盖校验根治（导入覆盖门 + ATTACH_DIRTY + 冷启附件面对账）
+- `fix_b4_renormalize_isolation_20261203.md` — B-4 根治：renormalize 逐篇隔离 + cmd_init 降级（fix_b4_renormalize_isolation）
+- `fix_b5_b8_20261203.md` — B-5 占用出口 + B-8 导入去克隆 根治报告（2026-12-03）
+- `fix_b7_b1_save_chain_20261203.md` — B-7+B-1 保存链根治报告（2026-12-03）
 - `fix_backup_zip_cap.md` — 备份 ZIP 50MiB 上限顶穿根治（fix_backup_zip_cap）
 - `fix_bg_apply_instant.md` — 换图不即时生效第四轮根治：willSet 时序断点与传播链收口（fix_bg_apply_instant）
 - `fix_bg_bottom_band_5.md` — 背景底部带区第五轮根治：背景子系统整面重构（fix_bg_bottom_band_5）
@@ -192,6 +197,8 @@
 - `fix_ops_effective_scope.md` — OPS 生效口径双轨修订（S13）+ ops_refresh 补 effectiveScope — 设计（停门待放行）
 - `fix_orphan_attachment_gc.md` — 孤儿附件定删回收（fix_orphan_attachment_gc）
 - `fix_page_frame_align_all.md` — 全页面内容框对齐设置页口径：全量盘点与收敛锁
+- `fix_pdf_text_body_20261203.md` — 定因报告：export_probe `pdf_text_body` 三片段缺失（fix_pdf_text_body）
+- `fix_pdf_text_layer_20261203.md` — 方案评估报告：PDF 甲支修复——打印面等价性核查与停报裁定（fix_pdf_text_layer）
 - `fix_permissions_feedback63.md` — 权限页装机反馈修复（fix_permissions_feedback63）
 - `fix_permissions_page.md` — fix_permissions_page — 权限页两项根治（去圆形包裹 + 本地网络重进恒落「未检测」）
 - `fix_permissions_uiux.md` — 权限页 UIUX 调优（fix_permissions_uiux）
@@ -258,6 +265,7 @@
 - `fix_undo_view_sync_step7.md` — 撤销面三项收口（fix_undo_view_sync_step7）
 - `fix_weather_subtitle_i18n.md` — 设置页天气项副标题文案更换 + 五语同步（2026-11-27）
 - `fix_web_boot_latency.md` — Web 启动慢排查根治（fix_web_boot_latency）
+- `fix_web_data_risk_notice_20261203.md` — P-04 备份页常驻数据风险提示（2026-12-03）
 - `fix_web_editor_toprow_safearea.md` — 编辑器顶行簇安全区收口（fix_web_editor_toprow_safearea）
 - `fix_web_firstframe_sync_seed.md` — Web 首帧一跳根治（fix/web-firstframe-sync-seed，2026-11-29）
 - `fix_web_float_safearea_sides.md` — fix_web_float_safearea_sides — Web 层外同病收口（浮动面两侧安全区公式）
@@ -267,10 +275,11 @@
 - `fix_web_imgtext_fill.md` — Web 图文卡满宽同查 + 统一根治报告
 - `fix_web_light_bg_dae3f0.md` — Web 浅色默认背景改判 #DAE3F0（与原生同批）
 - `fix_web_page_frame_align.md` — Web 全页面内容框对齐设置页口径（2026-11-28）
+- `fix_web_search_cache_lru_20261203.md` — Web 搜索缓存改 LRU 根治（fix_web_search_cache_lru_20261203）
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（69 份）
+### audit_* / audit2_* — 审计线（72 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -298,6 +307,8 @@
 - `audit_editor_state_report.md` — 编辑页「编辑态」全面审计报告（Rust Web 版 vs 原版）
 - `audit_exit_bounce_progress.md` — 页面/弹窗退出过渡「弹跳」排查进度落盘（2026-11-23 停线版）
 - `audit_export_fidelity_20261203.md` — 排查报告：原生导出三格式（MD / HTML / PDF）与编辑页复刻一致性
+- `audit_export_web_sync_20261203.md` — Web 导出跟随当前页面排查与同步根治（audit_export_web_sync_20261203）
+- `audit_external_review_verify_20261203.md` — 外部复核文档逐项验真（2026-12-03）
 - `audit_full_2026-11-27.md` — Moment 原生 App 全面审计总册（2026-11-27，只读审计）
 - `audit_full_20261129.md` — 全面排查总报告 — audit_full_20261129
 - `audit_full_a_home.md` — 全面审计 A 片：首页与列表（只读审计，2026-11-27）
@@ -306,6 +317,7 @@
 - `audit_full_d_media.md` — 全面审计分报告 D 片：媒体与图片页（只读审计）
 - `audit_full_e_platform.md` — 全面审计 E 片：平台与模块层（只读审计）
 - `audit_gaps_report.md` — Mynote Rust Web 版 · 与原版剩余差距全量盘点
+- `audit_gesture_preview_multiselect_20261203.md` — 手势预览页「列表长按多选」指引核查与补齐（audit_gesture_preview_multiselect_20261203）
 - `audit_home_other_deep.md` — 首页及非编辑页全面深挖审计（2026-11-27）
 - `audit_image_first_entry_flash.md` — 图片首入闪骨架 + 首启静默 全面排查与根治（fix/image-first-entry-flash）
 - `audit_independent_columns.md` — 宽屏独立滚动模式「真独立双栏容器」取证 + 差距审计
@@ -344,10 +356,12 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
-### impl_* — 实现线（40 份）
+### impl_* — 实现线（48 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
+- `impl_b5_readonly_open_20261203.md` — B-5 续项：Web 占用态「只读打开」落码报告（2026-12-03）
+- `impl_backup_streaming_write_20261203.md` — 备份写侧流式化（线F · 2026-12-03）
 - `impl_backup_tail.md` — 备份小批（审计登记余项收口）— 只读准备 · 停门
 - `impl_bridge_backup_restore.md` — 桥快照恢复工具 backup_restore_snapshot 落地（impl）
 - `impl_bridge_live_keepalive.md` — 桥连接实况保活：桥会话 Live Activity + 驻留成对量测（2026-11-27）
@@ -356,6 +370,7 @@
 - `impl_conversion_e3.md` — E3 转换语义单点化批 · 落码报告
 - `impl_cross_block_selection_p1.md` — 跨块选区一期落码报告（F-09 桥接层）
 - `impl_cross_block_selection_p2.md` — 跨块选区二期落码报告（F-09 Shift+方向端点扩展 + 段内分段着色）
+- `impl_cross_column_drag_20261203.md` — P-08 跨栏拖拽落地报告（impl_cross_column_drag_20261203）
 - `impl_dt_home_resilience.md` — 首页领地 DT 韧性补批报告（impl_dt_home_resilience）
 - `impl_dt_layout_resilience.md` — Dynamic Type 布局韧性批报告（impl_dt_layout_resilience）
 - `impl_dynamic_type_full.md` — 文字大小真跟随——Dynamic Type 全量实装（impl_dynamic_type_full）
@@ -369,14 +384,18 @@
 - `impl_i18n_i4i5.md` — i18n I4/I5 落地报告（全面审计批 5）
 - `impl_i18n_tail.md` — i18n 收尾批（审计登记余项）——只读准备 · 停门回报
 - `impl_image_gesture_hint_20261203.md` — P-09 落地报告：加图门禁发现路径补强（impl_image_gesture_hint_20261203）
+- `impl_import_merge_20261203.md` — 合并导入 + 差异预览落地报告（产品审计 P-05，2026-12-03）
 - `impl_ios_entitlements_liveops.md` — iOS 权限声明拉满 + Live Activity 操作期保活（2026-11-27）
 - `impl_ipad_fit8.md` — iPad 大屏贴合新 8 项根治报告（impl_ipad_fit8）
+- `impl_list_multiselect_20261203.md` — P-02 列表页多选 — 落地报告（2026-12-03）
 - `impl_liveops_design.md` — 实况按功能样式设计（impl_liveops_design）
 - `impl_media_enhance.md` — 媒体增强批：Gallery 删/排序 + 视频插入路径（F-14 / F-15）
+- `impl_multiselect_check_left_20261203.md` — P-02 多选勾选框改位 — 落地报告（2026-12-03）
 - `impl_pairing_qr.md` — 配对二维码：流向与载荷定案 + 落码清单（2026-11-27，只读设计、停门）
 - `impl_pairing_qr_code.md` — 配对二维码：落码篇（2026-11-27）
 - `impl_permission_center.md` — 权限中心批：声明矩阵的运行时收口（impl_permission_center）
 - `impl_radius_consolidation.md` — 圆角收口 R1+R2 落码报告（令牌单源全覆盖 + 嵌套派生复审）
+- `impl_recycle_autopurge_20261203.md` — P-11 回收站自动清理 + 容量感知（[218]）
 - `impl_rescue_arm.md` — rescue_arm_safe_mode 布防消费点落码报告（M2 §7.3 接线批 / M3c 开工前置）
 - `impl_rescue_integrity.md` — 救援完整性小批 + 只读入口落码（2026-11-27）
 - `impl_rescue_r1.md` — 落码报告：原生自救机制 R1 + 热更新指令通道（0.9.45）
@@ -384,6 +403,7 @@
 - `impl_search_index_incremental_20261203.md` — 落码报告：原生搜索补充索引增量化（impl_search_index_incremental_20261203）
 - `impl_settings_advanced_20261203.md` — P-07 落地报告：设置页运维面收纳（高级二级页）
 - `impl_statusbar_native_adaptation.md` — 状态栏字体颜色适应——纯原生方案根治（impl_statusbar_native_adaptation）
+- `impl_voiceover_labels_20261203.md` — P-06 原生 VoiceOver 标注补齐（2026-12-03）
 - `impl_weather_settings.md` — 设置页天气分组重构 · 落码报告
 - `impl_weather_tail.md` — 天气小批 · 登记余项收口（只读准备 + 落码设计，停门）
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
@@ -472,11 +492,12 @@
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 
-### plan_* — 方案线（8 份）
+### plan_* — 方案线（9 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
 - `plan_cross_block_selection.md` — 跨块选区（F-09）独立评估 — plan_cross_block_selection
+- `plan_dispatch_allocation_20261203.md` — 机制：双机动态分配（本地机 ↔ 远程验证机）
 - `plan_docs_platform_split_20261202.md` — 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
 - `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
@@ -485,12 +506,13 @@
 - `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（6 份）
+### refactor_* — 重构线（7 份）
 
 结构重构与去兼容清理的方案与落地。
 
 - `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
 - `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
+- `refactor_build_scripts_20261203.md` — 构建/校验脚本拆分报告（二三批·线E，2026-12-03）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
@@ -532,16 +554,19 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（22 份）
+### 其他单件 / 小组（25 份）
 
-未入上列命名线的单件与小组（本组前缀实况：chore 2、eval 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、verify 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：chore 2、deploy 2、eval 2、archive 1、ci 1、deepdive 1、design 1、doc 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、verify 1），各自主题见文件名与标题。
 
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
 - `ci_diag_8c143c5.md` — CI 定因：moment-rust-web 在 8c143c5 Run failed（2026-11-29）
 - `deepdive_inline_math.md` — 行内公式呈现路径代码级深挖定性（J1/E5）
+- `deploy_web_merge_batch2_20261203.md` — Web 合流部署批二轮终局（deploy_web_merge_batch2_20261203）
+- `deploy_web_merge_batch_20261203.md` — Web 合流部署批终局（deploy_web_merge_batch_20261203）
 - `design_lightbox_rootcolor.md` — 灯箱颜色链彻底重构——取证与方案设计
+- `doc_consolidation_20261203.md` — 文档体系梳理 2026-12-03：两日汇总入册 + README 核对 + 精简盘点
 - `engineering-notes.md` — Mynote 工程沉淀
 - `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
 - `eval_docs_index_duplication_20261202.md` — 评估：文档总索引（DOCS.md）与正文软链接是否重复（2026-12-02）

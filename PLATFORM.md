@@ -100,7 +100,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/retrospect-2026-11-25-12-02.md` 二 |
 | 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格，2026-12-01 改判分叉；门控/切分仍在 core 同治 | `docs/reports/refactor_math_jsc_svg.md` |
 | 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/reports/feat_weather_i18n.md` |
-| 存储后端 | 分治 | IDB / SQLite 双写观察期（出口 2026-12-12，带库纪元新鲜度门） | App 本地 SQLite（core），无观察期面 | `DEVELOPMENT.md` 二；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
+| 存储后端 | 分治 | IDB / SQLite 双写观察期（出口纯计数口径：自 2026-12-03 部署起 ≥14 天且 ≥30 次冷启对账全等，带库纪元新鲜度门） | App 本地 SQLite（core），无观察期面 | `DEVELOPMENT.md` 二；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
 | 多人 / 同步 | 分治 | 不做同步后端（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |

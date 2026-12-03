@@ -56,6 +56,7 @@ Moments like these:
 - Markdown auto-rendering (**bold**, *italic*, ~~strikethrough~~, `inline code`; in-app extras include ==highlight==, callouts, math, footnotes, superscript and subscript; [[wiki-links]] are tappable and jump to the linked note, and notes linking to the current one are computed automatically as backlinks)
 - Adding or replacing images requires a long press to enter the card's edit state first — a deliberate guard against accidental changes; the same applies to changing your avatar
 - Long-press a block to drag and reorder it; long-pressing a block you are editing selects text instead, never drags
+- Long-press any note in the list to enter multi-select: export several notes at once (as a bundle or merged into one file) or delete them in batch (via the recycle bin, undoable)
 - Export a single note as Markdown, HTML, or PDF: Markdown keeps semantic content and representable media links; HTML/PDF preserve the editor's card structure and styling
 
 ```md
@@ -82,8 +83,9 @@ $$
 
 ### 💾 Store
 - Local by default: notes live only on your device (in the browser's local storage on Web, in the app's own data area on iOS), and the two platforms' data is independent — nothing syncs automatically
-- ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup; imports are validated as a whole package, then replace everything
-- Recycle bin: deleted notes land in the recycle bin (Settings → Data) first, where any of them can be restored; permanent deletion happens only there, by hand — nothing expires automatically
+- ZIP export/import (includes all images, attachments, and your avatar) from Settings → Data → Backup; imports are validated as a whole package first, then either replace everything or merge in (identical notes kept, conflicts saved as copies)
+- Multi-tab: if the app is already open in another tab of the same browser, a new tab can open read-only (no editing, no overwriting each other) or export a backup of the current mirror
+- Recycle bin: deleted notes land in the recycle bin (Settings → Data) first, where any of them can be restored; permanent deletion happens only there. On iOS, entries kept longer than 30 days are permanently deleted automatically (on by default, can be turned off in the recycle bin); on Web nothing expires automatically
 - Works offline: after the first visit, the app is pre-cached by a Service Worker, so you can open, edit, and save notes with no connection (network features such as weather and link/music card fetching excluded)
 
 ### 🎨 Tune
@@ -155,7 +157,7 @@ In production the Web app is Rust (Dioxus 0.7 DOM Web + Rust Core) compiled to W
 
 ### Three places the platforms implement differently (same effect, different approach)
 
-- **Local storage**: on Web, SQLite in the browser (OPFS SAHPool, with storage moved into a Worker) as the primary store plus an IndexedDB mirror in dual-write (dual-write observation until 2026-12-12, then decided by the reconciliation criteria); attachments are stored as files. On iOS, a single SQLite store inside the app. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
+- **Local storage**: on Web, SQLite in the browser (OPFS SAHPool, with storage moved into a Worker) as the primary store plus an IndexedDB mirror in dual-write (dual-write observation counting from the 2026-12-03 deployment, exit decided by a counter criterion — at least 14 days and 30 cold-start reconciliations all equal); attachments are stored as files. On iOS, a single SQLite store inside the app. Write paths, migration, and reconciliation rules are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (in Chinese).
 - **Math**: on Web, the Rust core renders formulas to MathML in pure Rust, with no KaTeX JavaScript runtime; on iOS, MathJax renders to SVG inside JavaScriptCore.
 - **Splash**: the Web splash lasts 1.5 seconds in total (including the readiness wait); iOS uses a native splash — the two duration figures intentionally differ.
 
