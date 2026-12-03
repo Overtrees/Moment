@@ -3682,6 +3682,159 @@ else
   bad "LP220 长按触感漂移：$LP220OUT"
 fi
 
+echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203，用户 2026-12-03 定案：缩写恒 1 位小数、整数部分 ≤3 位、再大跳档；单位按语言自动——中文 万/亿、日 万/億、韩 만/억 系 ×10⁴ 档、英文 k/M 系 ×10³ 档；单点 = MomentHomeRows.swift ExpandCountCore 纯核心 + ExpandCount 门面，Grid 两消费点全走它、无第二实现；Web 同规在 countfmt.rs / verify_rustweb §65）"
+# CF222-1 单点与消费接线 python 对账。
+CF222OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+rows = rd("MomentHomeRows.swift")
+grid = rd("MomentHomeGrid.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("CF222-1 core-defined",
+     rows.count("enum ExpandCountCore") == 1
+     and "static func format(_ n: Int, lang: String)" in rows
+     and rows.count("PURE-CORE-BEGIN") == 1)
+need("CF222-1 facade",
+     "enum ExpandCount" in rows
+     and "LangStore.shared.code" in rows)
+need("CF222-1 consume-count",
+     grid.count('Lang.tf("list.expand_n"') == 2)
+need("CF222-1 consume-routed",
+     grid.count("ExpandCount.format(total)") == 1
+     and grid.count("ExpandCount.format(hint.0)") == 1)
+need("CF222-1 no-raw-interp",
+     '"\\(total)"' not in grid
+     and '"\\(hint.0)"' not in grid)
+if problems:
+    print("CF222 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("CF222 OK")
+PYEOF
+)
+if [ "$CF222OUT" = "CF222 OK" ]; then
+  ok "CF222-1 折叠计数单点（ExpandCountCore 定义恰一 + 门面取 LangStore 码 + Grid 两消费点全走格式化、无裸插值残留）"
+else
+  bad "CF222-1 折叠计数接线漂移：$CF222OUT"
+fi
+# CF222-2 纯核心表驱动：抽段编译 + 边界集实跑
+# （五语逐值 + 负对照扫掠：绝不两位小数/四位
+# 整数/未跳档 1000k 式串；本组归 TREE 类——
+# 静态段抽取器登记 222 于 TREE 集）。
+E222D=$(mktemp -d)
+sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
+  MomentHomeRows.swift > "$E222D/core.swift"
+cat > "$E222D/main.swift" <<'CORE222EOF'
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func eq(_ lang: String, _ n: Int, _ want: String) {
+    let got = ExpandCountCore.format(n, lang: lang)
+    check(got == want,
+          "eq \(lang) \(n) got=\(got) want=\(want)")
+}
+eq("zh-CN", 0, "0")
+eq("zh-CN", 7, "7")
+eq("zh-CN", 999, "999")
+eq("zh-CN", 1000, "1000")
+eq("zh-CN", 9999, "9999")
+eq("zh-CN", 10000, "1.0万")
+eq("zh-CN", 123456, "12.3万")
+eq("zh-CN", 999949, "100.0万")
+eq("zh-CN", 999950, "100.0万")
+eq("zh-CN", 9999999, "0.1亿")
+eq("zh-CN", 99999999, "1.0亿")
+eq("zh-CN", 100000000, "1.0亿")
+eq("zh-CN", 123456789, "1.2亿")
+eq("zh-CN", 999999999, "10.0亿")
+eq("zh-TW", 9999, "9999")
+eq("zh-TW", 10000, "1.0萬")
+eq("zh-TW", 123456, "12.3萬")
+eq("zh-TW", 100000000, "1.0億")
+eq("ja-JP", 10000, "1.0万")
+eq("ja-JP", 123456, "12.3万")
+eq("ja-JP", 100000000, "1.0億")
+eq("ko-KR", 10000, "1.0만")
+eq("ko-KR", 123456, "12.3만")
+eq("ko-KR", 100000000, "1.0억")
+eq("en-US", 0, "0")
+eq("en-US", 7, "7")
+eq("en-US", 999, "999")
+eq("en-US", 1000, "1.0k")
+eq("en-US", 9999, "10.0k")
+eq("en-US", 10000, "10.0k")
+eq("en-US", 123456, "123.5k")
+eq("en-US", 999949, "999.9k")
+eq("en-US", 999950, "1.0M")
+eq("en-US", 1500000, "1.5M")
+eq("en-US", 999999999, "1.0B")
+let langs = ["zh-CN", "zh-TW", "ja-JP", "ko-KR",
+             "en-US"]
+let sweep = [0, 1, 9, 10, 99, 100, 999, 1000,
+             1024, 9999, 10000, 99999, 100000,
+             999949, 999950, 999999, 1000000,
+             9999999, 99999999, 999999999,
+             123456789, 9999999999, 999999999999]
+let forbidden = ["1000k", "1000M", "1000万",
+                 "1000萬", "1000亿", "1000億",
+                 "1000만", "1000억"]
+let asciiDigits = Set("0123456789")
+for lang in langs {
+    for n in sweep {
+        let s = ExpandCountCore.format(n, lang: lang)
+        for f in forbidden {
+            check(!s.contains(f),
+                  "neg-unpromoted \(lang) \(n) -> \(s)")
+        }
+        if s.contains(".") {
+            let parts = s.split(separator: ".")
+            check(parts.count == 2,
+                  "neg-dotparts \(lang) \(n) -> \(s)")
+            if parts.count == 2 {
+                check(parts[0].count >= 1
+                      && parts[0].count <= 3,
+                      "neg-intdigits \(lang) \(n) -> \(s)")
+                let fracDigits = parts[1].prefix(
+                    while: { asciiDigits.contains($0) }
+                ).count
+                check(fracDigits == 1,
+                      "neg-fracdigits \(lang) \(n) -> \(s)")
+            }
+        }
+    }
+}
+if failures == 0 {
+    print("COUNTFMT_CORE_PASS")
+} else {
+    print("COUNTFMT_CORE_FAIL \(failures)")
+}
+CORE222EOF
+SWIFTC222=""
+for c222 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c222" ] && [ -x "$c222" ]; then
+    SWIFTC222="$c222"; break
+  fi
+done
+if [ -n "$SWIFTC222" ] \
+   && "$SWIFTC222" -O -o "$E222D/core_test" \
+        "$E222D/core.swift" "$E222D/main.swift" \
+        2>"$E222D/err.log" \
+   && [ "$("$E222D/core_test" 2>/dev/null)" = "COUNTFMT_CORE_PASS" ]; then
+  ok "CF222-2 折叠计数纯核心表驱动全过（五语边界逐值 + 负对照扫掠：恒 1 位小数/整数 ≤3 位/跳档正确）"
+else
+  bad "CF222-2 折叠计数纯核心表驱动失败（swiftc=$SWIFTC222，详见编译/运行输出）"
+fi
+rm -rf "$E222D"
+
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi

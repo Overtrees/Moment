@@ -532,7 +532,7 @@ extension ListView {
     ) -> some View {
         if let expand {
             Button(Lang.tf("list.expand_n",
-                           ["n": "\(total)"])) { expand() }
+                           ["n": ExpandCount.format(total)])) { expand() }
                 .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.glassLabel)
                 .padding(.horizontal, 10)
@@ -838,7 +838,7 @@ extension ListView {
             // padding 4/10、radius 14、glass-label 色）。
             if let hint = expandHint {
                 Button(Lang.tf("list.expand_n",
-                               ["n": "\(hint.0)"])) {
+                               ["n": ExpandCount.format(hint.0)])) {
                     hint.1()
                 }
                     .font(FontFactory.font(size: f11, weight: .regular))
