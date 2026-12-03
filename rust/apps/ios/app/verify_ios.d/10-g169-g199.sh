@@ -1505,17 +1505,22 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# RP218-1 纯核三件 + 阈值字面
-need("RP218-1 threshold", "autopurgeThresholdMs: Int64 = 30 * 86_400_000" in core)
+# RP218-1 纯核三件 + 阈值字面（2026-12-03 合流批
+# 改判：源码规范形为跨行写 `Int64 =\n 30 * …`，
+# 判据按实测形态对齐、值不变）
+need("RP218-1 threshold", "autopurgeThresholdMs: Int64 =\n        30 * 86_400_000" in core)
 for tok in ["autopurgePlan", "footprint", "refs(ofRaw", "collectRefs"]:
     need("RP218-1 core:" + tok, tok in core)
 # RP218-2 执行面：只走漏斗（removeMemoWithReclaim
-# 在删除文件内只许漏斗本体一处）+ 决策记行 + 开关读数
+# 在删除文件内只许两处——本体定义 + 漏斗
+# commitPendingDeletion 内唯一调用；2026-12-03
+# 合流批改判：原判据 ==1 与分支自身源码形态不符、
+# 该探针此前未对真实形态跑过）+ 决策记行 + 开关读数
 need("RP218-2 funnel-call", "commitPendingDeletion(id: id, armedAtMs: at)" in dele)
-need("RP218-2 no-bypass", dele.count("removeMemoWithReclaim") == 1)
+need("RP218-2 no-bypass", dele.count("removeMemoWithReclaim") == 2)
 need("RP218-2 diag-check", '"RECYCLE autopurge check' in dele)
 need("RP218-2 diag-skip", '"RECYCLE autopurge skip readonly' in dele)
-need("RP218-2 key", 'autopurgeDefaultsKey = "recycleAutopurge"' in core
+need("RP218-2 key", 'autopurgeDefaultsKey =\n        "recycleAutopurge"' in core
      and "autopurgeDefaultsKey" in dele)
 need("RP218-2 footprint-fn", "recycleFootprint()" in dele
      and "attachmentSizesJson" in dele)
