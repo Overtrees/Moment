@@ -47,6 +47,16 @@ rust/apps/web/src/editor/export.rs 的快照复刻语义（原生无实时 DOM�
 | lang=\"zh-CN\" 固定（Web 本体亦固定） | 改随 App 当前语言（LangStore 现行码）——原生侧修正、登记改判 |
 | PDF = 同 HTML 走打印 | PdfMaker 同 HTML + createPDF（帧 612×792 不变） |
 
+补充对账（用户 2026-12-03 追加强调五项，全部入矩阵与断言面）：
+
+| # | 项 | Web 侧口径 | 原生落点 |
+|---|---|---|---|
+| U1 | 明暗模式 | 快照口径：导出时 prefers-color-scheme 定 mode，全部 CSS 变量取该模式解析值钉入 <html style>，带 data-export-theme + color-scheme meta，文档不随打开环境翻转 | 导出时取 UITraitCollection.current 的 userInterfaceStyle（编辑页当下模式）为唯一模式源；ExportTheme 按该模式解析全部令牌值钉入文档（:root 变量 + color-scheme + data-export-theme），深色导出 = 深底深字面、与编辑页当下逐值同源；断言 EX217 锁双模式各一份落值 |
+| U2 | 卡片块卡面 | block_html 卡面全臂：图文卡（图满幅 + 文区）、图文行（左右对半）、画廊网格、音乐/链接卡（封面 2.4:1 + 标题粗体 + 副标题 + 来源行）、附件卡（图标/名/mime·大小/下载链）、图片 figure | 逐类同构（类名同名、构成同序），字段只读 BlockState.cardFace 等派生面；§6 矩阵逐类一行、桥探针逐类断言卡面标记在位 |
+| U3 | 代码块 | 快照带编辑器代码面；fallback 为 <pre> 纯文本（编辑器本体无语法着色令牌、为等宽 + code-bg 面） | 原生编辑器代码块同为等宽 + T.codeBg 底 + Radius.block + 描边面（无语法着色层，与 Web 同定性）——导出 <pre><code> 走等宽字体栈 + codeBg 令牌底 + 12 圆角 + 内距，绝不降级段落；断言锁 pre/code 标记与 --code-bg 落值 |
+| U4 | 字重两档 | 应用内字重定案两档（Web 400/700） | 导出 CSS 全文只许 font-weight 400/700（标题/卡标题/高亮取 700、余 400），禁 500/600/数值中间档；断言以正则普查导出 CSS 与生成器源码双面零中间字重 |
+| U5 | 语言跟随 | Web 导出文档内文案为原文案（zh 固定小差，见 §3 lang 行） | 原生导出物内全部界面性文字走 Lang.t 当下语言：页眉 aria、图片占位、附件下载提示、图文卡空文案、画廊 aria——新增五键（export.img_failed / export.att_download / export.itc_empty / export.gallery_aria / export.header_aria）入五语包（rust/apps/web/lang/*.json 双端共用单源）；callout 标题/副行/未命名回退本已走 Lang；断言锁生成器源码零硬编码界面文案 + 五包键齐 |
+
 同源单点（防漂移纪律）：导出侧不新写任何色值/圆角/派生——CSS 变量由
 MomentTokens 令牌在导出模式下经 UIColor 解析取值注入；卡面字段只读
 BlockState 派生面（cardFace / calloutVariant / calloutTitle / level /
