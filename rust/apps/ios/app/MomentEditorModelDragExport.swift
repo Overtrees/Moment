@@ -106,29 +106,28 @@ extension EditorModel {
         draggingId = nil; dragDy = 0
     }
 
-    // ── 单篇导出（Web 口径：MD/HTML/PDF 三路） ──
-
-    private var exportBaseName: String {
-        let t = title.trimmingCharacters(in: .whitespaces)
-        let bad = CharacterSet(charactersIn: "/:\\?%*|\"<>")
-        let cleaned = t.components(separatedBy: bad)
-            .joined(separator: "_")
-        return cleaned.isEmpty ? Lang.t("editor.untitled") : cleaned
-    }
+    // ── 单篇导出（整链重写 impl_export_snapshot_
+    // rewrite：MD/HTML/PDF 三路共用 ExportContext
+    // 当下真值——头像/背景/明暗/双栏/文件表全量入
+    // 链，生成器为 ExportMarkdown / ExportHtml 新
+    // 链；旧生成器整链已退役删除） ──
 
     func exportFile(format: String) -> URL? {
+        let ctx = ExportContextBuilder.build(editor: self)
         let content = format == "md"
-            ? ExportGen.markdown(title: title, blocks: blocks)
-            : ExportGen.html(title: title, blocks: blocks)
+            ? ExportMarkdown.document(ctx: ctx)
+            : ExportHtml.document(ctx: ctx)
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent(
-                "\(exportBaseName).\(format)")
+            .appendingPathComponent(ExportFormat.fileName(
+                title: title, ext: format))
         do {
             try content.write(to: url, atomically: true,
                               encoding: .utf8)
             DiagLog.shared.log(.info,
                 "单篇导出 \(format) ok bytes="
-                + "\(content.utf8.count) id=\(item.id)")
+                + "\(content.utf8.count) id=\(item.id)"
+                + " embedded=\(ctx.files.count)"
+                + " missing=\(ctx.missingFiles.count)")
             return url
         } catch {
             DiagLog.shared.log(.error,
@@ -138,11 +137,13 @@ extension EditorModel {
     }
 
     func exportPDF(completion: @escaping (URL?) -> Void) {
-        let html = ExportGen.html(title: title, blocks: blocks)
+        let ctx = ExportContextBuilder.build(editor: self)
+        let html = ExportHtml.document(ctx: ctx)
         let maker = PdfMaker()
         pdfMaker = maker
         maker.make(html: html,
-                   fileName: "\(exportBaseName).pdf") {
+                   fileName: ExportFormat.fileName(
+                       title: title, ext: "pdf")) {
             [weak self] url in
             self?.pdfMaker = nil
             if url != nil {

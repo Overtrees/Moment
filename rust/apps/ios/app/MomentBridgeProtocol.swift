@@ -103,6 +103,7 @@ enum BridgeProto {
         "app_state",
         "diag_tail",
         "diag_search",
+        "export_probe",
         "notes_list",
         "notes_search",
         "notes_get",

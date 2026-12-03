@@ -109,6 +109,15 @@ const TOOLS = [
     },
   },
   {
+    name: "export_probe",
+    description: "导出保真探针：合成全块型夹具经 App 内真链生成 MD/HTML/PDF，逐项断言回传（chrome/内嵌/卡面/公式/双栏/双模式），只读、不动用户数据。",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
     name: "notes_list",
     description: "笔记摘要列表（id/标题/置顶/时间/块数/docHash），游标分页。",
     inputSchema: {

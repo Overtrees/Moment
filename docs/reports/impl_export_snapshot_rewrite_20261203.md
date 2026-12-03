@@ -105,19 +105,31 @@ fileId / imageURL / checked / itemStates），不重读 raw node 字典另派生
 （结构面 children/items 除外，与 Web blocks:: 消费位同位）；背景亮度、
 面纱、压暗全走编辑页现有策略点。
 
-## 4. 新链文件（按作用拆分，逐件 ≤1000 行）
+## 4. 新链文件切分图（按作用拆分，逐件 ≤1000 行硬线、零豁免）
 
-- MomentExportContext.swift：ExportContext + ExportFile 表 + 白名单/转义。
-- MomentExportStyles.swift：ExportTheme（令牌解析 → CSS 变量）+ 结构 CSS。
-- MomentExportHtml.swift：HTML 文档 + 块/行内渲染 + 公式 SVG 面。
-- MomentExportMarkdown.swift：MD 文档 + 块/行内折回。
-- MomentExportPdf.swift：PdfMaker（迁入、行为不变）。
-- MomentBridgeExportProbe.swift：桥工具 export_probe 实现（合成全块型
-  夹具 → 三格式生成 + PDF 实制 → 逐项断言回传）。
-- 改写：MomentEditorModelDragExport.swift 导出段；MomentDiagCoverage
-  export 模块条目（文件集/锚/mcp 改指 tool:export_probe、缺口注记销账）；
-  build-app2.sh 接线（160 → 164 遍）；verify_ios.sh 新组 [217] EX217
-  保真断言 + 旧锁改判（GS96/AU54-4/TS95/工具数）。
+用户 2026-12-03 强调：不要造上帝文件——按作用独立成文件。切分图
+（预估行数以落码实测回填，全部远低于 1000 行硬线）：
+
+| 文件 | 作用（单一职责） | 预估行数 |
+|---|---|---|
+| MomentExportContext.swift | 上下文构建：标题/副行/头像/背景三级派生/双栏切分/语言 + 基础口径（转义 ExportEsc、白名单 ExportURLGuard） | ~330 |
+| MomentExportFiles.swift | 资源内嵌：ExportFileEntry + 文件表收集/解析（清单双表 + 字节通道 + 类型嗅探）+ 字节格式 + 导出文件名 | ~200 |
+| MomentExportStyles.swift | 主题与样式：ExportTheme 令牌解析（色/圆角/字号变量）+ 结构 CSS | ~230 |
+| MomentExportChrome.swift | 页眉 chrome：返回/••• 字形、头像（自定义/恐龙单源）、标题胶囊、meta、背景层组装 | ~230 |
+| MomentExportInlines.swift | 行内格式：runs → HTML（标记/高亮切分/链接）+ 公式扫描分段 + MathJax SVG 门面 | ~330 |
+| MomentExportBlocks.swift | 块渲染：HTML 全块型臂（文本族/卡面族/媒体族/列表递归） | ~430 |
+| MomentExportHtml.swift | HTML 出口：文档壳组装（html/head/body + 背景层 + chrome + 栏/正文装配） | ~150 |
+| MomentExportMarkdown.swift | MD 出口：文档组装 + 块/行内折回（列表递归/围栏/变体头） | ~430 |
+| MomentExportPdf.swift | PDF 出口：PdfMaker（迁入、行为不变） | ~110 |
+| MomentBridgeExportProbe.swift | 桥检测：export_probe 工具（合成夹具 → 三格式 + PDF 实制 → 逐项断言） | ~280 |
+
+依赖方向单向：Html/Markdown/Pdf 出口 → Blocks/Inlines/Chrome →
+Context/Files/Styles；生成器互不引用、共享面只经 Context 与令牌。
+改写：MomentEditorModelDragExport.swift 导出段；MomentDiagCoverage
+export 模块条目（文件集/锚/mcp 改指 tool:export_probe、缺口注记
+销账）；build-app2.sh 接线（文件数 160 → 169、遍数同增）；verify_
+ios.sh 新组 [217] EX217 保真断言 + 旧锁改判（GS96/AU54-4/TS95/
+工具数）。
 
 ## 5. 四维交代（落码后逐项复核，见 §7）
 

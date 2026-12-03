@@ -1,0 +1,337 @@
+// ── 桥导出探针（整链重写补红线第 9 条检测路，
+// 审计 S5 收口）：export_probe 工具（read 级）
+// ——合成全块型夹具经真实 BlockState 构造 → 真
+// 链生成 MD/HTML（ExportContext 手工组装：文件
+// 表以合成条目喂入、生成器与用户面同一份）→
+// PdfMaker 实制 PDF，逐项断言回传。夹具正文不
+// 出桥（只回检查名/判定/计数），不写库、不动
+// 用户数据。
+import Foundation
+import UIKit
+
+enum BridgeExportProbe {
+    private static var retainedMaker: PdfMaker?
+    private static let pngDataURL =
+        "data:image/png;base64,"
+        + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
+        + "AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5E"
+        + "rkJggg=="
+
+    static func run(
+        completion: @escaping ([String: Any]) -> Void) {
+        let ctx = makeContext(avatar: nil)
+        let md = ExportMarkdown.document(ctx: ctx)
+        let html = ExportHtml.document(ctx: ctx)
+        var checks: [[String: Any]] = []
+        func ck(_ name: String, _ pass: Bool,
+                _ detail: String = "") {
+            checks.append(["name": name, "pass": pass,
+                           "detail": detail])
+        }
+        // ── HTML 面 ──
+        ck("html_chrome_header",
+           html.contains("moment-export-header"))
+        ck("html_chrome_avatar_dino",
+           html.contains("moment-export-avatar-fallback"))
+        ck("html_chrome_title_pill",
+           html.contains("moment-export-title-pill")
+               && html.contains("note-title"))
+        ck("html_chrome_meta",
+           html.contains("moment-export-meta"))
+        ck("html_chrome_buttons",
+           html.contains("moment-export-back")
+               && html.contains("moment-export-more"))
+        ck("html_theme_mode",
+           html.contains("data-export-theme=\"\(ctx.dark ? "dark" : "light")\""))
+        ck("html_no_dead_ref",
+           !html.contains("attachment://"))
+        ck("html_bg_color",
+           html.contains("background-color:"))
+        ck("html_heading_levels",
+           html.contains("<h1>") && html.contains("<h3>"))
+        ck("html_inline_marks",
+           html.contains("<b>") || html.contains("<strong>"))
+        ck("html_highlight",
+           html.contains("<mark class=\"moment-highlight\">"))
+        ck("html_sup_sub",
+           html.contains("<sup>") && html.contains("<sub>"))
+        ck("html_math",
+           html.contains("math-inline")
+               || html.contains("math-source"),
+           html.contains("math-inline") ? "svg" : "source-fallback")
+        ck("html_math_display",
+           html.contains("math-display")
+               || html.contains("math-source"))
+        ck("html_code_pre",
+           html.contains("<pre><code>"))
+        ck("html_todo",
+           html.contains("todo-checkbox"))
+        ck("html_callout",
+           html.contains("note-callout")
+               && html.contains("--callout-warning-bg"))
+        ck("html_list_start",
+           html.contains("<ol start=\"3\">"))
+        ck("html_list_nested",
+           html.contains("<ul>") && html.contains("<li>"))
+        ck("html_gallery_grid",
+           html.contains("gallery-grid"))
+        ck("html_img_embedded",
+           html.contains("data:image/png;base64,"))
+        ck("html_link_card",
+           html.contains("lkc-title")
+               && html.contains("lkc-source"))
+        ck("html_music_card",
+           html.contains("note-music-card"))
+        ck("html_attachment_card",
+           html.contains("attachment-card")
+               && html.contains("download="))
+        ck("html_video",
+           html.contains("<video"))
+        ck("html_font_vars",
+           html.contains("--font-body:"))
+        ck("html_weight_two_grade",
+           !html.contains("font-weight:500")
+               && !html.contains("font-weight:600"))
+        // 自定义头像面（第二组装：头像 data URL
+        // 入上下文 → 页眉出 img、不出恐龙）。
+        let ctxAv = makeContext(avatar: pngDataURL)
+        let htmlAv = ExportHtml.document(ctx: ctxAv)
+        ck("html_chrome_avatar_custom",
+           htmlAv.contains("alt=\"avatar\"")
+               && !htmlAv.contains(
+                   "moment-export-avatar-fallback"))
+        // 双栏面（第三组装：columns 在位 → 真双
+        // 栏容器；单栏组装恒无）。
+        let half = ctx.blocks.count / 2
+        let ctxCols = ExportContext(
+            title: ctx.title, displayTitle: ctx.displayTitle,
+            subtitle: ctx.subtitle,
+            avatarDataURL: ctx.avatarDataURL,
+            dark: ctx.dark, pageBgCSS: ctx.pageBgCSS,
+            bgImageDataURL: ctx.bgImageDataURL,
+            bgVeilCSS: ctx.bgVeilCSS,
+            bgVeilAlpha: ctx.bgVeilAlpha,
+            columns: [Array(ctx.blocks[..<half]),
+                      Array(ctx.blocks[half...])],
+            blocks: ctx.blocks, files: ctx.files,
+            fileNames: ctx.fileNames,
+            missingFiles: ctx.missingFiles,
+            langCode: ctx.langCode)
+        ck("html_columns",
+           ExportHtml.document(ctx: ctxCols)
+               .contains("export-columns")
+               && !html.contains("export-columns"))
+        // 背景图面（第四组装：bgImage 入上下文 →
+        // 背景层 + 面纱在位）。
+        let ctxBg = ExportContext(
+            title: ctx.title, displayTitle: ctx.displayTitle,
+            subtitle: ctx.subtitle,
+            avatarDataURL: nil, dark: ctx.dark,
+            pageBgCSS: ctx.pageBgCSS,
+            bgImageDataURL: pngDataURL,
+            bgVeilCSS: ctx.bgVeilCSS, bgVeilAlpha: 0.4,
+            columns: nil, blocks: ctx.blocks,
+            files: ctx.files, fileNames: ctx.fileNames,
+            missingFiles: ctx.missingFiles,
+            langCode: ctx.langCode)
+        ck("html_bg_image_layer",
+           ExportHtml.document(ctx: ctxBg)
+               .contains("export-bg"))
+        // ── MD 面 ──
+        ck("md_title", md.hasPrefix("# 探针标题"))
+        ck("md_heading_levels",
+           md.contains("\n# 一级题") && md.contains("\n### 三级题"))
+        ck("md_inline_marks",
+           md.contains("**粗**") && md.contains("*斜*")
+               && md.contains("~~删~~"))
+        ck("md_highlight", md.contains("==高亮=="))
+        ck("md_todo", md.contains("- [x]") && md.contains("- [ ]"))
+        ck("md_callout", md.contains("> [!WARNING]"))
+        ck("md_code_fence",
+           md.contains("````\n含 ``` 围栏"))
+        ck("md_list_start", md.contains("\n3. 甲项"))
+        ck("md_list_nested", md.contains("\n  - 子项"))
+        ck("md_img_embedded",
+           md.contains("](data:image/png;base64,"))
+        ck("md_no_dead_ref", !md.contains("attachment://"))
+        ck("md_imgtext_caption",
+           md.contains(Lang.t("export.itc_caption_prefix")))
+        ck("md_attachment", md.contains("📎 报告.pdf"))
+        ck("md_link_card",
+           md.contains("[示例站](https://example.com)"))
+        ck("md_math_kept", md.contains("$x^2$"))
+        // ── PDF 面（实制；PdfMaker 须自持到回调
+        // ——静态位保留、完成即清） ──
+        let maker = PdfMaker()
+        retainedMaker = maker
+        var finished = false
+        let finish: ([String: Any]) -> Void = { payload in
+            guard !finished else { return }
+            finished = true
+            retainedMaker = nil
+            completion(payload)
+        }
+        func payload(pdfBytes: Int) -> [String: Any] {
+            ck("pdf_made", pdfBytes > 1000,
+               "bytes=\(pdfBytes)")
+            let failed = checks.filter {
+                ($0["pass"] as? Bool) == false
+            }
+            DiagLog.shared.log(
+                failed.isEmpty ? .info : .error,
+                "EXPORT probe checks=\(checks.count) "
+                    + "failed=\(failed.count)")
+            return [
+                "checks": checks,
+                "passed": checks.count - failed.count,
+                "failed": failed.count,
+                "mdBytes": md.utf8.count,
+                "htmlBytes": html.utf8.count,
+                "pdfBytes": pdfBytes,
+            ]
+        }
+        DispatchQueue.main.async {
+            maker.make(html: html,
+                       fileName: "export-probe.pdf") { url in
+                let bytes = url.flatMap {
+                    (try? Data(contentsOf: $0))?.count
+                } ?? 0
+                finish(payload(pdfBytes: bytes))
+            }
+        }
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 15) {
+            finish(payload(pdfBytes: 0))
+        }
+    }
+
+    // ── 合成夹具 ──
+
+    private static func entry(_ name: String,
+                              _ mime: String)
+        -> ExportFileEntry {
+        ExportFileEntry(name: name, mime: mime,
+                        size: 68, dataURL: pngDataURL)
+    }
+
+    private static func block(
+        _ node: [String: Any]) -> BlockState {
+        BlockState(node: node)
+    }
+
+    private static func makeContext(
+        avatar: String?) -> ExportContext {
+        let files: [String: ExportFileEntry] = [
+            "probe-img": entry("图.png", "image/png"),
+            "probe-att": entry("报告.pdf", "application/pdf"),
+            "probe-vid": entry("片.mp4", "video/mp4"),
+        ]
+        let blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "一级题"]]]),
+            block(["type": "heading",
+                   "attrs": ["level": 3],
+                   "children": [["text": "三级题"]]]),
+            block(["type": "paragraph", "children": [
+                ["text": "粗", "bold": true],
+                ["text": "斜", "italic": true],
+                ["text": "删", "strikethrough": true],
+                ["text": "码", "code": true],
+                ["text": "高亮", "highlight": true],
+                ["text": "x"],
+                ["text": "2", "sup": true],
+                ["text": "下", "sub": true],
+                ["text": "公式 $x^2$ 在此"],
+            ]]),
+            block(["type": "paragraph", "children": [
+                ["text": "$$\n\\frac{1}{2}\n$$"],
+            ]]),
+            block(["type": "todo",
+                   "attrs": ["checked": true],
+                   "children": [["text": "已办"]]]),
+            block(["type": "todo",
+                   "children": [["text": "未办"]]]),
+            block(["type": "quote",
+                   "children": [["text": "引言"]]]),
+            block(["type": "callout",
+                   "calloutType": "warning",
+                   "children": [["text": "小心"]]]),
+            block(["type": "codeBlock",
+                   "children": [["text": "含 ``` 围栏"]]]),
+            block(["type": "bulleted-list", "children": [
+                ["type": "list-item", "children": [
+                    ["text": "父项"],
+                    ["type": "bulleted-list", "children": [
+                        ["type": "list-item",
+                         "children": [["text": "子项"]]],
+                    ]],
+                ]],
+            ]]),
+            block(["type": "numbered-list",
+                   "attrs": ["start": 3],
+                   "children": [
+                       ["type": "list-item",
+                        "children": [["text": "甲项"]]],
+                       ["type": "list-item",
+                        "children": [["text": "乙项"]]],
+                   ]]),
+            block(["type": "divider"]),
+            block(["type": "image",
+                   "attrs": ["fileId": "probe-img"]]),
+            block(["type": "image",
+                   "attrs": ["url": "https://example.com/a.png"]]),
+            block(["type": "gallery",
+                   "attrs": ["items": [
+                       ["fileId": "probe-img"],
+                       ["url": "https://example.com/b.png"],
+                   ]]]),
+            block(["type": "imgTextCard",
+                   "attrs": ["fileId": "probe-img"],
+                   "text": "图文说明"]),
+            block(["type": "imageTextRow",
+                   "attrs": ["url": "https://example.com/c.png"],
+                   "text": ""]),
+            block(["type": "musicCard",
+                   "url": "https://music.example.com/s/1",
+                   "meta": ["title": "歌名",
+                            "subtitle": "歌手",
+                            "source": "示例音乐",
+                            "cover": "https://example.com/cov.png"]]),
+            block(["type": "link-card",
+                   "url": "https://example.com",
+                   "meta": ["title": "示例站",
+                            "source": "example.com"]]),
+            block(["type": "attachment",
+                   "attrs": ["fileId": "probe-att",
+                             "name": "报告.pdf"]]),
+            block(["type": "video",
+                   "url": "https://example.com/v.mp4"]),
+            block(["type": "video",
+                   "attrs": ["fileId": "probe-vid"]]),
+            block(["type": "embedCard",
+                   "children": [["text": "嵌入文本"]]]),
+        ]
+        let traits = UITraitCollection(
+            userInterfaceStyle: ExportContextBuilder
+                .currentDark ? .dark : .light)
+        return ExportContext(
+            title: "探针标题",
+            displayTitle: "探针标题",
+            subtitle: "刚刚 · 42 字",
+            avatarDataURL: avatar,
+            dark: ExportContextBuilder.currentDark,
+            pageBgCSS: ExportContextBuilder.cssColor(
+                T.bgUI.resolvedColor(with: traits)),
+            bgImageDataURL: nil,
+            bgVeilCSS: ExportContextBuilder.cssColor(
+                T.bgUI.resolvedColor(with: traits)),
+            bgVeilAlpha: 0,
+            columns: nil,
+            blocks: blocks,
+            files: files,
+            fileNames: ["probe-att": "报告.pdf"],
+            missingFiles: [],
+            langCode: LangStore.shared.code)
+    }
+}

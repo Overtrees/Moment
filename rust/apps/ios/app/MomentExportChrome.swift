@@ -1,0 +1,90 @@
+// ── 导出页眉 chrome 与背景层（整链重写）：与
+// Web 导出手工页眉同构——返回字形 / 72 头像圆 /
+// 66 标题胶囊 / meta 副行 / ••• 字形，静态呈现
+// （aria-hidden 于钮面、页眉带 aria-label）。
+// 字形 SVG 与 Web icons 的 export_back_markup /
+// export_dots_markup 逐字同源；恐龙路径读
+// DinoView.paths 单源（与应用内头像同一份 path
+// 数据）；标题呈现走编辑页非编辑态口径（超 10
+// 标量截断前 10 +「…」，全文入 title 属性——与
+// Web chrome 快照的文本/title 分工同式）。
+import Foundation
+
+enum ExportChrome {
+    /// 返回字形（Web export_back_markup 逐字）。
+    static let backMarkup =
+        "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"15 18 9 12 15 6\"></polyline></svg>"
+
+    /// ••• 字形（Web export_dots_markup 逐字）。
+    static let dotsMarkup =
+        "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"2\"></circle><circle cx=\"12\" cy=\"12\" r=\"2\"></circle><circle cx=\"19\" cy=\"12\" r=\"2\"></circle></svg>"
+
+    /// 恐龙兜底（Web export_avatar_fallback 同
+    /// 形：60 号线稿、下移 10、描边 icon-muted
+    /// 令牌色）。
+    static func dinoFallback() -> String {
+        let paths = DinoView.paths.map {
+            "<path d=\"\($0)\"></path>"
+        }.joined()
+        return "<span class=\"moment-export-avatar-fallback\""
+            + " aria-hidden=\"true\">"
+            + "<svg viewBox=\"0 0 512 512\" width=\"60\""
+            + " height=\"60\" fill=\"none\""
+            + " stroke=\"var(--color-icon-muted)\""
+            + " stroke-width=\"22\" stroke-linecap=\"round\""
+            + " stroke-linejoin=\"round\""
+            + " style=\"transform:translateY(10px)\">"
+            + paths + "</svg></span>"
+    }
+
+    /// 头像面：自定义头像过图片白名单（Web 页眉
+    /// 头像同走 safeImageUrl 口径，被拦回落恐龙）；
+    /// 无自定义头像恒恐龙。
+    static func avatarMarkup(
+        _ ctx: ExportContext) -> String {
+        if let u = ctx.avatarDataURL {
+            let safe = ExportURLGuard.safeImage(u)
+            if !safe.isEmpty {
+                return "<img src=\"\(ExportEsc.attr(safe))\""
+                    + " alt=\"avatar\">"
+            }
+        }
+        return dinoFallback()
+    }
+
+    /// 页眉全量（高 185 与 Web 壳口径同值：top 7
+    /// + 头像 72 + gap 6 + 胶囊 66 + meta + 留白
+    /// 的静态总账）。
+    static func header(_ ctx: ExportContext) -> String {
+        // 呈现标题：编辑页非编辑态截断口径（超
+        // 10 标量 → 前 10 +「…」），全文入 title
+        // 属性；空标题回退未命名（displayTitle
+        // 已在上下文侧落定）。
+        let full = ctx.displayTitle
+        let shown = full.unicodeScalars.count > 10
+            ? scalarPrefix(full, 10) + "…" : full
+        return """
+        <header class="moment-export-header" aria-label="\(ExportEsc.attr(Lang.t("export.header_aria")))" style="height:185px"><span class="moment-export-control moment-export-back" aria-hidden="true">\(backMarkup)</span><div class="moment-export-dock"><div class="moment-export-avatar">\(avatarMarkup(ctx))</div><div class="moment-export-title-pill"><h1 class="note-title" title="\(ExportEsc.attr(full))">\(ExportEsc.text(shown))</h1></div><div class="moment-export-meta">\(ExportEsc.text(ctx.subtitle))</div></div><span class="moment-export-control moment-export-more" aria-hidden="true">\(dotsMarkup)</span></header>
+        """
+    }
+
+    /// 背景层：有背景图时出固定层（图 cover +
+    /// 面纱匀色层，alpha 经 BgVeilPolicy 在上下
+    /// 文侧派生）；无图回空串（底色由 body 的
+    /// background-color 承担）。编辑页背景的模
+    /// 糊本体不可静态复刻——以面纱层等价其视觉
+    /// 语义（报告 §3 登记近似）。
+    static func backgroundLayer(
+        _ ctx: ExportContext) -> String {
+        guard let bg = ctx.bgImageDataURL else {
+            return ""
+        }
+        let alpha = String(format: "%.3f",
+                           ctx.bgVeilAlpha)
+        return "<div class=\"export-bg\">"
+            + "<img src=\"\(bg)\" alt=\"\">"
+            + "<div class=\"veil\" style=\"background:"
+            + "\(ctx.bgVeilCSS);opacity:\(alpha)\">"
+            + "</div></div>"
+    }
+}

@@ -432,6 +432,12 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        case "export_probe":
+            // 导出保真探针（read 级）：合成夹具经
+            // 真链生成三格式并逐项断言回传。
+            BridgeExportProbe.run { payload in
+                ok(payload)
+            }
         case "notes_list":
             guard let library else {
                 fail(.libraryUnavailable); return
