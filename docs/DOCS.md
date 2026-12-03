@@ -67,13 +67,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（448 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（450 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（196 份）
+### fix_* — 修复线（198 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -140,6 +140,7 @@
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
+- `fix_expand_count_format_20261203.md` — 时间流分组折叠计数缩写格式化（fix_expand_count_format_20261203）
 - `fix_export_html_style_20261203.md` — 修复报告：导出 HTML 样式与 meta 落位（三格式对账）
 - `fix_factory_seed_i18n_2.md` — 工厂种子文走键第二批（fix/factory-seed-i18n-2）
 - `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
@@ -205,6 +206,7 @@
 - `fix_readme_index_slim_20261202.md` — README 文档索引节瘦身 — 成段罗列改紧凑指针块
 - `fix_readme_overhaul_20261202.md` — README 整体调优（2026-12-02）
 - `fix_readme_screenshots_20261202.md` — README 截图收尾（U1）— 五面逐份完整性判定、三面换新、两面待补拍
+- `fix_recycle_footprint_20261203.md` — 回收页占用算入内容载荷（fix_recycle_footprint_content）
 - `fix_redo_caret_real_path.md` — 重做落点真实路径根治（fix_redo_caret_real_path）
 - `fix_rescue_safearea_census.md` — fix_rescue_safearea_census — 救援安全区全面排查 + 根治（Web 半）
 - `fix_roundtrip_adjudicate_0992.md` — roundtrip 场景侧两项裁定+修复（fix/roundtrip-adjudicate-0992，随下一版车）
