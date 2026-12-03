@@ -431,11 +431,13 @@ pub async fn save_backup_full(backup: &moment_core::BackupFile) -> Result<(), Js
 /// 导入（两段提交，设计稿 §5.6）：SQLite import_library
 /// 与 IDB 侧落盘无法同事务——dual 的 IDB 段是全量镜像，
 /// sqlite 的 IDB 段只是附件替换；任一段失败分别记 Diag，
-/// 半成品由下次冷启对账（dual）收敛。
+/// 半成品由下次冷启对账（dual）收敛。附件按引用取调用
+/// 方的解析产物图（BTreeMap），全链不再复制第二份
+/// （B-8 根治，fix_b5_b8 报告）。
 pub async fn save_all(
     memos_json: &str,
     manifest_raw: &str,
-    attachments: &[(String, Vec<u8>)],
+    attachments: &std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<(), JsValue> {
     match route_backend() {
         Backend::Idb => crate::idb::save_all(memos_json, manifest_raw, attachments).await,
@@ -1838,7 +1840,7 @@ mod sqlite {
     pub async fn save_all(
         memos_json: &str,
         manifest_raw: &str,
-        attachments: &[(String, Vec<u8>)],
+        attachments: &std::collections::BTreeMap<String, Vec<u8>>,
     ) -> Result<(), JsValue> {
         if writes_blocked() {
             return Err(JsValue::from_str("storage readonly/unavailable"));

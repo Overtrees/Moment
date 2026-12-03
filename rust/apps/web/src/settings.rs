@@ -821,9 +821,11 @@ async fn apply_import(
     mut gen: Signal<u32>,
 ) {
     // 解析走 core 流式读 + 收集 sink：逐条目增量解码；
-    // 附件字节在 sink 侧累积（persist::save_all 以整份字
-    // 节为输入单位，落 OPFS 时逐份写——Web 面口径差登记
-    // 见 fix_backup_zip_cap 报告 §六），计账入 Diag。
+    // 附件字节在 sink 侧累积一份（解析产物本身），落库
+    // 时 persist::save_all 按引用取 pkg.attachments、不
+    // 再复制第二份（B-8 根治，fix_b5_b8 报告）；落 OPFS
+    // 时逐份写——Web 面口径差登记见 fix_backup_zip_cap
+    // 报告 §六，计账入 Diag。
     let mut sink = CollectingSink;
     match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut sink) {
         Ok((mut pkg, mig)) => {
@@ -858,10 +860,8 @@ async fn apply_import(
             // 从此只有原生形，不再存导入原文。
             let manifest_json = serde_json::to_string(&pkg.manifest)
                 .unwrap_or_else(|_| "{\"version\":1,\"attachments\":{}}".to_string());
-            let atts: Vec<(String, Vec<u8>)> =
-                pkg.attachments.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-            let (n, m) = (pkg.backup.memos.len(), atts.len());
-            if let Err(e) = persist::save_all(&memos_json, &manifest_json, &atts).await {
+            let (n, m) = (pkg.backup.memos.len(), pkg.attachments.len());
+            if let Err(e) = persist::save_all(&memos_json, &manifest_json, &pkg.attachments).await {
                 diag::log("IMPORT", &format!("save err: {e:?}"));
                 push_history("restore", false, &i18n::t("backup.hist_import_failed"), "");
                 toast.show("error", i18n::t("status.import_error"));
@@ -965,6 +965,91 @@ async fn handle_export(
             // 失败也记历史（审计 S5）；detail 不放内部错误原文
             push_history("export", false, &i18n::t("backup.hist_export_failed"), "");
             toast.show("error", i18n::tf("status.export_failed", &[("e", &e.to_string())]));
+        }
+    }
+}
+
+/// FNV-1a 64（镜像对账哈希：与 storage 侧 memo_hashes 同
+/// 族算法，对组装后的 memos_json 字节计算，Diag 与探针
+/// 两侧同口径复算即对账）。
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in bytes {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+/// 占用出口：导出当前 IDB 镜像（B-5，fix_b5_b8 报告）。
+/// 场景 = 本标签被另一标签独占、应用未加载：IDB 镜像是
+/// 同源共享的现行数据，本函数全程只读（组装走
+/// idb::load_mirror_state、归一只在内存候选上做、不写
+/// 回），把镜像按现行备份包形制导出给用户留底——不打
+/// 开应用、不呈现任何可编辑面。与设置页常规导出的口径
+/// 差：镜像逐字导出（含回收中待删篇），不做待删过滤——
+/// 本函数的产物是镜像快照而非备份语义。成功回
+/// (篇数, 附件数, 包字节数)，失败回用户无关的短因串
+/// （原文只进 Diag）。
+pub async fn export_idb_mirror() -> Result<(usize, usize, usize), String> {
+    let (memos_json, manifest_json) = crate::idb::load_mirror_state()
+        .await
+        .ok_or_else(|| "mirror empty".to_string())?;
+    let hash = fnv1a64(memos_json.as_bytes());
+    // 归一只在内存候选上做（与加载路径 normalize_stock_
+    // value 同口径），坏篇隔离后严格解析；校验不过即失
+    // 败，镜像原文一行不动。
+    let mut raw: serde_json::Value = serde_json::from_str(&memos_json)
+        .map_err(|e| format!("mirror parse: {e}"))?;
+    let outcome = moment_core::migrate::normalize_stock_value(&mut raw);
+    let mut backup: BackupFile =
+        serde_json::from_value(raw).map_err(|e| format!("mirror model: {e}"))?;
+    if !outcome.quarantined.is_empty() {
+        diag::log(
+            "EXPORT",
+            &format!(
+                "mirror export isolated={} (originals stay in mirror)",
+                outcome.quarantined.len()
+            ),
+        );
+    }
+    backup.exported_at = Some(Timestamp(crate::timeutil::now_iso()));
+    let atts = persist::get_all_attachments().await;
+    let att_map: std::collections::BTreeMap<String, Vec<u8>> = atts.into_iter().collect();
+    let manifest = moment_core::manifest_parse_lenient(&manifest_json).unwrap_or_default();
+    let mut quarantine_entries: Vec<serde_json::Value> = crate::idb::load_quarantine()
+        .await
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    // 本次内存归一新隔离的坏篇原文一并随包（与存量隔离
+    // 区同形合并）：镜像快照不静默丢篇，原文以
+    // quarantine.json 条目离开设备（导入侧忽略该条目）。
+    quarantine_entries.extend(outcome.quarantined.iter().cloned());
+    let quarantine_raw = if quarantine_entries.is_empty() {
+        None
+    } else {
+        Some(serde_json::to_string(&quarantine_entries).unwrap_or_default())
+    };
+    let zip_result = match &quarantine_raw {
+        Some(q) => moment_core::write_backup_zip_with_quarantine(&backup, &manifest, &att_map, q),
+        None => write_backup_zip(&backup, &manifest, &att_map),
+    };
+    let bytes = zip_result.map_err(|e| format!("mirror zip: {e}"))?;
+    let (n, m, size) = (backup.memos.len(), att_map.len(), bytes.len());
+    let filename = export_filename();
+    let provider = crate::backup::current();
+    match provider.store(&filename, &bytes).await {
+        crate::backup::StoreOutcome::Shared | crate::backup::StoreOutcome::Downloaded => {
+            diag::log(
+                "EXPORT",
+                &format!("mirror ok memos={n} atts={m} bytes={size} fnv={hash:016x}"),
+            );
+            Ok((n, m, size))
+        }
+        crate::backup::StoreOutcome::Cancelled => {
+            diag::log("EXPORT", "mirror share cancelled by user");
+            Err("cancelled".to_string())
         }
     }
 }

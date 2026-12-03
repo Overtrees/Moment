@@ -1802,6 +1802,36 @@ fn App() -> Element {
     // 碌期按钮变暗且不重复触发——点击从此有可见回应，
     // 不再是点了没反应。
     let mut retry_busy = use_signal(|| false);
+    // 占用长等待出口（B-5，fix_b5_b8 报告）：被独占等待
+    // 超过阈值后，阻断页在重试钮之外追加「导出数据副
+    // 本」出口（只读导出 IDB 镜像，settings::export_idb_
+    // mirror）；接管成功整层卸载时随 storage_blocked 清
+    // 除而复位。gen 为集次守卫（peek 读写不订阅本
+    // effect）：反复独占/接管时旧计时任务不得给新一集
+    // 提前点亮出口。阈值 120s 与复核建议的 2 分钟同值。
+    const OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000;
+    let mut occupied_long_wait = use_signal(|| false);
+    let mut occupied_gen = use_signal(|| 0u32);
+    // 镜像导出反馈态：0 待导出 / 1 导出中 / 2 已导出 /
+    // 3 失败（文案随态切换，阻断页无 toast 槽位，就地呈
+    // 现于按钮本身）。
+    let mut mirror_export_state = use_signal(|| 0u8);
+    use_effect(move || {
+        let blocked = *storage_blocked.read();
+        let gen = occupied_gen.peek() + 1;
+        occupied_gen.set(gen);
+        if blocked {
+            spawn(async move {
+                sleep_ms(OCCUPIED_EXPORT_DELAY_MS).await;
+                if *storage_blocked.read() && *occupied_gen.peek() == gen {
+                    occupied_long_wait.set(true);
+                }
+            });
+        } else {
+            occupied_long_wait.set(false);
+            mirror_export_state.set(0);
+        }
+    });
     // 编辑器首次手势提示（P-U1）：localStorage 一次性标记
     // moment_hint_editor_v1，点「知道了」落标记后永不再显。
     let mut gesture_hint_seen = use_signal(|| {
@@ -2841,6 +2871,40 @@ fn App() -> Element {
                                 retry_busy.set(false);
                             });
                         },
+                    }
+                    // 长等待出口（B-5）：等待超阈值才出现；
+                    // 只读导出 IDB 镜像留底，不打开应用、不
+                    // 改等待/重试主链（定案对账见 fix_b5_b8
+                    // 报告：只读打开与既有阻断姿态定案有张
+                    // 力，本批不接、留账待裁）。
+                    if *occupied_long_wait.read() {
+                        button {
+                            class: "empty-state-btn storage-mirror-export-btn",
+                            disabled: *mirror_export_state.read() == 1,
+                            onclick: move |_| {
+                                if *mirror_export_state.read() == 1 {
+                                    return;
+                                }
+                                mirror_export_state.set(1);
+                                spawn(async move {
+                                    match crate::settings::export_idb_mirror().await {
+                                        Ok(_) => mirror_export_state.set(2),
+                                        Err(e) => {
+                                            diag::log("EXPORT", &format!("mirror failed: {e}"));
+                                            mirror_export_state.set(3);
+                                        }
+                                    }
+                                });
+                            },
+                            {
+                                match *mirror_export_state.read() {
+                                    1 => i18n::t("storage.occupied_exporting"),
+                                    2 => i18n::t("storage.occupied_export_done"),
+                                    3 => i18n::t("storage.occupied_export_failed"),
+                                    _ => i18n::t("storage.occupied_export"),
+                                }
+                            }
+                        }
                     }
                 }
             }

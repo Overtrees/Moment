@@ -4194,6 +4194,77 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+echo "§59 B-5/B-8 根治（fix_b5_b8，2026-12-03；B-8 导入附件去克隆：save_all 全链按引用取 BTreeMap、克隆收集整段零残留；B-5 占用长等待出口：阈值后只读导出 IDB 镜像，只读打开不接线——与阻断姿态定案的对账见报告）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §59 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+srcs = {}
+for p in glob.glob(os.path.join(web, "src", "*.rs")):
+    srcs[os.path.basename(p)] = open(p, encoding="utf-8").read()
+main = srcs.get("main.rs", "")
+settings = srcs.get("settings.rs", "")
+persist = srcs.get("persist.rs", "")
+idb = srcs.get("idb.rs", "")
+
+# B-8：克隆收集整段零残留（旧形态标识全 src 计数 0）。
+for name, text in srcs.items():
+    if "(k.clone(), v.clone())" in text:
+        bad("B-8 附件克隆收集残留在 %s" % name)
+# B-8：save_all 全链签名按引用取图（persist 门面 + sqlite
+# 臂 + idb 两函数），旧切片签名零残留。
+if persist.count("attachments: &std::collections::BTreeMap<String, Vec<u8>>") != 2:
+    bad("persist save_all 双签名未按引用取图")
+if idb.count("attachments: &std::collections::BTreeMap<String, Vec<u8>>") != 2:
+    bad("idb save_all/replace_attachments 未按引用取图")
+for name, text in srcs.items():
+    if "attachments: &[(String, Vec<u8>)]" in text:
+        bad("B-8 旧切片签名残留在 %s" % name)
+if "persist::save_all(&memos_json, &manifest_json, &pkg.attachments)" not in settings:
+    bad("settings 导入未按引用直传 pkg.attachments")
+
+# B-5：只读镜像读面 + 导出单点 + 占用页出口接线齐备。
+if "pub async fn load_mirror_state" not in idb:
+    bad("idb::load_mirror_state 缺失")
+if "pub async fn export_idb_mirror" not in settings \
+   or "load_mirror_state" not in settings:
+    bad("settings::export_idb_mirror 缺失或未走只读读面")
+for anchor in ("OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000",
+               "occupied_long_wait",
+               "crate::settings::export_idb_mirror()",
+               "storage.occupied_export",
+               "storage.occupied_export_empty"):
+    if anchor not in main:
+        bad("main 占用出口接线缺失: %s" % anchor)
+# B-5：空镜像与失败分开（Ok(None) 专属态 + 专属 Diag
+# 行），不得以失败形态冒充空镜像。
+if "mirror empty: no library in idb mirror yet" not in settings:
+    bad("settings 空镜像专属 Diag 行缺失")
+if "Ok(None) => mirror_export_state.set(4)" not in main:
+    bad("main 空镜像专属态 4 缺失")
+# B-5：只读打开不得接进 Web UI（定案张力留账面）：占用
+# 块内不得出现 open_readonly 消费（全 src 亦零命中——存
+# 储层 API 在 crates/storage，不在本扫描面）。
+for name, text in srcs.items():
+    if "open_readonly" in text:
+        bad("open_readonly 被接进 Web UI: %s" % name)
+panels = read("styles/panels.css")
+if ".storage-mirror-export-btn" not in panels:
+    bad("panels.css 镜像出口钮类缺失")
+
+if not fail:
+    print("✓ §59 B-5/B-8：save_all 按引用全链 + 克隆零残留 + 镜像只读读面/导出单点 + 占用阈值出口接线 + open_readonly 零接线")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
