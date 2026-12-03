@@ -48,11 +48,11 @@ heavy 夹具（600 篇 × 30 段长文，构建成本主导；>512 触发病灶�
 
 ## 5. 全量回归
 
-（待 run_all 回填）
+2026-12-03 随 Web 合流批（deploy/web-merge-batch-20261203）在合流树合并跑一次（用户「验证合并跑」口径）：cargo test 全量绿、build.sh EXIT=0、verify_rustweb ALL PASS（含本线 § 对应锚）；浏览器段 run_all 全列中本线探针 probe_search_cache 在合流 dist 上 PASS。合流批全量判读与红名单 A/B 定性见 deploy_web_merge_batch_20261203.md（本批引入红 = 0）。
 
 ## 6. 部署与线上复验
 
-（待回填）
+2026-12-03 随合流批部署生产：生产分支 feat/web-splash-rust-page 快进至 81bf1475，归档戳 **8f9f50dc0b**（wasm md5 8f9f50dc0b84d1376b3fc12200516d53），deploy_api 直传 canopies-moment production，verify_live 双域（mynote-rustweb.pages.dev / canopies-moment.pages.dev）均 LIVE == ARCHIVE。线上复验：probe_search_cache 直打生产域 exit=0 全过（LRU 命中/淘汰行为与本地同口径）。
 
 ## 7. 数据四维
 
