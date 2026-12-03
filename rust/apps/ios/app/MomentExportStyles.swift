@@ -137,10 +137,10 @@ enum ExportTheme {
         let metaF = Marks.dynFont(
             size: 10, style: .caption2)
         let delta = (titleF.lineHeight
-            - UIFont.systemFont(ofSize: 14,
+            - FontFactory.baseFont(size: 14,
                 weight: .bold).lineHeight)
             + (metaF.lineHeight
-                - UIFont.systemFont(ofSize: 10)
+                - FontFactory.baseFont(size: 10)
                     .lineHeight)
         let pillH = 66 + max(0, delta)
         func pxn(_ n: CGFloat) -> String {
