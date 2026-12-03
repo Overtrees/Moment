@@ -11,8 +11,13 @@
 #     必须存在；带 #锚点的链接，锚点须命中目标 MD 的
 #     标题（GitHub slug 口径）。存在性判定前剥离 ? 查询
 #     参数与 # 片段（查询参数非文件名，见 D1 实现注）。
-#     方案示例占位（无 / 且
-#     无 . 的裸词、含 … 的省略式）与外部 scheme 不查。
+#     方案示例占位（无 / 且无 . 的裸词、含 … 的省略式）
+#     与 scheme 形态不查——scheme 形态按链接形态判据：
+#     目标以 URI scheme 起头，或任一路径段恰为纯 scheme
+#     记号（如格式示例 url/data: 的尾段 data:）；文件名
+#     段不可能是裸 scheme 形（仓内文件名无冒号），故此
+#     豁免不放宽真悬空判定（2026-12-03 根治，见 D1 实现
+#     注与负对照账）。
 #  D2 反引号引用（硬，僵尸键的文档版）：`裸名.md` 须
 #     在全仓文档语料（除 node_modules）有同名文件；
 #     以 docs/、scripts/、rust/ 开头的根相对路径（支
@@ -143,6 +148,24 @@ for p, t in texts.items():
         tgt = m.group(1)
         if tgt.startswith(("http://", "https://", "mailto:",
                            "#", "sandbox://")):
+            continue
+        # scheme 形态（链接形态判据，2026-12-03 根治假阳
+        # 性）：目标以 URI scheme 起头（scheme = ALPHA
+        # *( ALPHA / DIGIT / "+" / "-" / "." ) ":"，RFC
+        # 3986），或任一路径段恰为纯 scheme 记号（如导
+        # 出格式示例 [视频](url/data:) 的尾段 data:），
+        # 均为 URI/格式记法示例、非相对文件引用。此前
+        # 只枚举 http/https/mailto/sandbox 前缀，data:
+        # 形示例被当相对路径判悬空（impl_export 报告
+        # data:/URL、url/data: 两处假红）。文件名段不可
+        # 能是裸 scheme 形（仓内文件名无冒号），真悬空
+        # 不放宽：冒号内嵌于段中的路径（如 data:gone
+        # .md）不命中本条、仍照常查存在性（负对照见
+        # audit_dev_dimensions_20261203.md 第一批补记）。
+        if re.match(r"[A-Za-z][A-Za-z0-9+.\-]*:", tgt) \
+                or any(re.fullmatch(
+                    r"[A-Za-z][A-Za-z0-9+.\-]*:", seg)
+                    for seg in tgt.split("/")):
             continue
         if "…" in tgt:
             continue

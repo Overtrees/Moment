@@ -66,7 +66,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（424 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（426 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -268,7 +268,7 @@
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（67 份）
+### audit_* / audit2_* — 审计线（69 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -285,6 +285,7 @@
 - `audit_detail_home.md` — 数值级对齐排查 · 线 3：首页（列表态 + 宽屏网格态）
 - `audit_detail_image_page.md` — 数值级对齐排查 · 图片页（灯箱页，原生 iOS vs Rust Web）
 - `audit_detail_settings.md` — 数值级对齐排查 · 线 4：设置族 / 诊断 / 图片页 / 搜索 / 天气
+- `audit_dev_dimensions_20261203.md` — 开发者维度审计（2026-12-03）
 - `audit_diag_decision_coverage.md` — 诊断决策层覆盖审计（audit_diag_decision_coverage）
 - `audit_docs_coverage_20261202.md` — 文档覆盖排查报告（2026-12-02）
 - `audit_docs_optimization_20261202.md` — 文档双维度优化审计（2026-12-02）
@@ -321,6 +322,7 @@
 - `audit_parity_rust_vs_original.md` — Rust 版 vs Web 原版平价性自查自证审计
 - `audit_patch_debt.md` — 补丁债全仓普查总册（audit_patch_debt）
 - `audit_perf_data_20261130.md` — 全面排查：性能/响应性 + 数据四性专项审计（2026-11-30）
+- `audit_product_dimensions_20261203.md` — 产品维度审计（2026-12-03，双端，只审计未落码）
 - `audit_readme_optimization2_20261202.md` — README 再优化审计（第二轮）
 - `audit_readme_product_coverage_20261202.md` — README 产品覆盖审计（2026-12-02）
 - `audit_readme_redundancy_20261202.md` — README 全面冗余排查与合并 — 逐项账与待裁清单

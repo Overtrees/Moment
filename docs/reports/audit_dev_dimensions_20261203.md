@@ -1,0 +1,152 @@
+# 开发者维度审计（2026-12-03）
+
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-03）
+> 审计范围：以数据四维（实时性/准确性/完整性/可靠性）为纲 + 性能证据 + 工程健康。只审计未落码。
+> 基线：main @ 6bf08821（0.9.105 / Web 生产戳 cda6f24ab9）。证据分级：proven（源码/实测坐实）/ inferred（代码形态推断）/ unknown（无数据）。
+
+## 〇、总判
+
+底盘健康面实证在位：FFI 三层 checksum 契约、SZ216 体量锁豁免清零、备份流式导入 + 校验后单事务换库、persist 落盘态账本、Diag 决策覆盖（原生 DD211 构造强制 + Web §54 清单锁）、D3 反自比交叉比门禁。
+
+主要风险不在功能面，而在**证据与门禁的执行面**：① 文档门禁对文档改动本身失效、当前 main 上 verify_docs 实际带红无人知；② iOS 全部防线（verify 217 组）无 CI 兜底、只靠 tree 组版人工执行；③ 性能量测基建齐全但数值回填断链——「原生 ≥ Web」立标自 2026-11-30 立项至今从未被数值判读，1000 篇档从未真跑；④ 新落的防漂移脚本（check_manifest_sync.py）未接入任何门禁，同型事故可无声复发。
+
+## 一、四维逐维抽查
+
+### 1.1 实时性（变更事件驱动即时收敛）
+
+- **达标（proven）**：原生库面经 Library 发布/订阅即时收敛，设置经 FontHub/LangStore 单点派生；种子/persist 收敛有桥场景实证（persist_snapshot_isolation 13/13、seed 五轮 164/164，2026-12-02 装机）。OPS 指令有 ops_convergence 跨重启收敛景。
+- **设计性最终一致（proven，观察期）**：Web 双写镜像靠冷启 reconcile 单向收敛（persist.rs:1492 起），观察期内属定案形态；出口判据 ≥14 天且 ≥30 次冷启对账全等，定于 2026-12-12。
+- **隐患 D-R1（inferred，低）**：观察期计数无代码内计数器（grep reconcile 计数器零命中），出口判定靠人工读 Diag `reconcile ok/drift` 行累计——≥30 次冷启的账无自动稽核面，12-12 出口决策的证据链是人工的。建议：persist 层落一个本地计数（冷启对账次数 + 最近全等时刻），成本低，收益 = 出口判据可稽核。
+
+### 1.2 准确性（呈现即带版本/世代的真值）
+
+- **达标（proven）**：媒体世代令牌（MomentMediaGeneration.swift generationToken/generationIsCurrent）、搜索命中集带 memosVersion 失效判定（searchHitsVersion）、封面改读落盘态账本（persistedCoverPair）、桥清单 manifestHash 三方对账（310daa68）。
+- **隐患 D-A1（proven 机制 / inferred 量级，中）**：原生搜索补充索引 ensureSearchIndex 以 memosVersion 为代**整库全量重建**（MomentLibraryLinks.swift:353-376：逐篇重建 haystack + unigram/bigram 全帖）。每次 persist 都 bump 版本 ⇒ 编辑后首次搜索付全库重建成本，与 D1「逐键降为候选验证」的收益在规模档下对冲。建议：索引按篇增量更新（键入单篇新旧 haystack 差分），或索引代次与内容代次解耦；动前先取 1000 档 scanMs 实数定量。
+- **隐患 D-A2（proven，低）**：媒体解码缓存键 = fileId/url + 像素桶（MomentMediaDecode.swift:212-219），不含内容版本——现行 fileId 按上传唯一，替换必换 id，实际不构成呈旧；仅登记为口径依赖（若未来出现同 id 换字节路径即失效）。
+
+### 1.3 完整性（不丢、不串、不外加；孤儿回收）
+
+- **达标（proven）**：定删孤儿回收双端同口径（reclaim_orphans_tx + 加载期兜底扫，attachment_gc_roundtrip 景）；备份导入 = 流式解析校验 → 暂存 → 单事务全量替换（storage/lib.rs import_backup/apply_package），迁移剔除条目随回执上交可稽；待删项不进导出 ZIP（Web U3 同口径）。
+- **隐患 D-C1（proven，已登记留账，中低）**：备份**写侧**仍整包内存构建（backup_zip.rs:24-28 自述「其流式化另行留账」）。导入侧已流式化，导出侧在大库（附件总量 GiB 级）时内存峰值随包大小线性，用户主动触发、非校验门，故仅为内存风险。建议：随下次备份链动工时一并流式化写侧，成本中。
+
+### 1.4 可靠性（竞态守卫、失败回落、Diag 有账）
+
+- **达标（proven）**：persist 失败统一 rollbackToPersisted + 记行；双写硬失败自动降级只读 + 横幅；救援壳/安全模式/哨兵齐备；桥会话恢复令牌 + 心跳去存储化。
+- **缺口 D-L1（proven，中）**：PDF 导出桥检测仅「生成成功」级——export_probe 对 HTML/MD 有 44 项内容断言，对 PDF 只有 `pdf_made`（pdfBytes > 1000，MomentBridgeExportProbe.swift:175）一项字节数检查。PDF 内的 chrome/背景/双栏呈现无桥侧内容断言，红线第 9 条在 PDF 面仍是半覆盖。建议：PDF 文本层抽取（PDFKit 抽 text/annotation）后断言标题/关键串在位 + 页数 >0，成本中低。
+- **缺口 D-L2（proven，中）**：export_probe 两项否定断言面缺陷（html_chrome_avatar_custom / html_columns，装机实测 44/46）已定性、修法已登记，但**未落码**，随下组版顺带——在修前探针恒报 2 红，长期会钝化红账敏感度。建议：下组版必带，不再顺延。
+- **缺口 D-L3（proven，中）**：check_manifest_sync.py（App toolNames × 中继 TOOLS × 线上 list-tools 三方对账）未接入任何门禁（grep.github/scripts/verify/smoke/tests 零命中）。2026-12-03 的 export_probe 中继缺失事故正是此型。建议：离线模式挂 verify_ios 一组或 CI（见工程健康 F1.3）。
+- **已知项复核**：封面链 decision 字段待 forensics 交付（沿袭登记，非本轮新发现）；Web 无 DD211 等价构造强制——Web 现有 §54 静态清单锁（清单对账型），与原生「构造点强制登记」不同型，属覆盖形态差而非空白，维持登记、优先级低。
+
+## 二、性能（原生 vs Web 对照）
+
+### 2.1 核心结论（proven）
+
+量测基建三方齐备（原生 ScrollFrameMeter 六桶 + footprint、桥景 home_scroll_perf 十步、Web probe_scroll_perf），但 **fix_home_scroll_perf.md §6 对照表自 2026-11-30 立项至今整表未回填一格**；0.9.89–0.9.92 四版把三档复跑逐版结转，0.9.93 后判读序只剩 100 档。逐项状态：
+
+| 指标 | 原生 | Web | 状态 |
+|---|---|---|---|
+| 冷启全程 | 无真值（Diag LAUNCH 行在位未回读） | 无真值 | unknown |
+| 冷启 parse 段 | 7.2ms（13 档，0.9.89 装机 run 6eafe34d） | 无 | proven（小档） |
+| 首页首帧 | 103ms（13 档，旧口径；新口径无回填） | 无 | proven（旧口径） |
+| 滚动帧率 | 13 档满节拍；100 档 fps=59.9（run 52f079af） | 探针从未跑数 | proven（≤100 档） |
+| 滚动 gt16/gt33/max/p95 | 自 0.9.91 逐版顺延、无一版回填 | 无 | unknown |
+| 编辑输入延迟 | 无量测场景 | 无 ms 值 | unknown |
+| 搜索延迟 | 场景字段在位、数值从未回填 | 仅旧注释轶闻 300 篇 600ms/键（修后无复测） | unknown |
+| 内存驻留 | 13 档静息 79.1MB；规模档落定值未回填（712.7MB 已定罪为量法假数） | 无 | 部分 proven |
+
+**规模档真跑账（proven by absence）**：13 档真跑过；100 档真跑 ≥2 轮但只回填通过性、数值未落报告；**1000 档从未真跑**，全仓仅见夹具设计与「线性外推」登记。唯一能证伪/证成「规模乘积项已消解」的证据缺位。
+
+### 2.2 热点隐患
+
+- **P-W1（proven 静态 / inferred 影响，中高）**：Web 搜索缓存 SEARCH_CACHE 以 `len > 512 → 全清` 淘汰（list.rs search_text 尾段）——>512 篇时缓存永不稳定，每键回退全库逐篇重建搜索文本，即旧注释「300 篇 600ms/键」病灶在规模档的复活路径；原生 D1 已根治、Web 无等价物，两端规模行为分叉。建议：改 LRU/按篇失效（缓存键已含 updatedAt），成本低–中。
+- **P-W2（proven 静态 / unknown 量级，中）**：Web groups_memo 每次击键/数据变全量重跑：排序 O(N log N) + 全滤 + 逐篇 clone（main.rs:2151-2170、list.rs:871/893），Diag 量测行在位无回填。1000 档下克隆全库/键为首要嫌疑。
+- **P-N1（proven 机制，中）**：编辑 persist 在主线程全篇 encode + FFI upsert + FTS 删重插（停键 0.6s 后），长篇连打时与输入同线程；输入延迟无实测与此互为因果缺口。结构候选（移后台）已入账未排期，涉落盘序须慎。
+- **P-N2（proven 静态 / unknown 运行时，低中）**：编辑器打开全块实例化（ScrollView+VStack+ForEach，无窗口化，MomentEditorViewContent.swift:22），500/1000 块无结构护栏；立项阈值已定（1000 块 build ≳1000ms）未触发判读。
+- **P-N3（proven 频次 / unknown 成本，观察）**：状态栏像素采样 = 根图层离屏渲染、主线程、40ms 节流，Diag 实证 flip 最密 54 次/60s；单次成本无计时回填。用户已锁「效果达标、只许等价优化」，维持已备 A/B 协议、不单独立项。
+- **P-N4（inferred，低）**：Diag 高频行挤 2000 行环——快滚一轮约千行，SCROLLPERF 长帧行可被挤出窗外，这正是 gt33 逐行复核屡屡「回读时已滚出」的结构原因之一。建议：SCROLLPERF 行单独小环或升格直刷，成本低、收益 = 长帧证据可回读。
+- **P-W3（proven，低）**：Web 列表滚动监听无 rAF 节流（main.rs:68），逐事件跨桥回送；已被 memo 隔离大部缓解，残余为桥往返成本。建议 JS 侧 rAF 合并，成本低。
+- 已消解不重复报：滚动每帧全 body 重演、liveMemo 线性扫、卡面派生、冷启全量 parse、备份三面主线程等，均 proven 已落且有 verify 锁。
+
+## 三、工程健康
+
+### 3.1 CI 覆盖面（proven 为主）
+
+仓内仅 2 个 workflow（moment-rust-web.yml、build-assets-car.yml）。
+
+- **E-H1（高）**：moment-rust-web.yml 的 paths（:14-33）不含 `docs/**`、`*.md`——verify_docs 只在此 workflow 内跑（:70-71），**纯文档改动不触发任何 CI，文档门禁对文档本身失效**。实证后果见 E-H2。
+- **E-H2（高，实跑）**：当前 main 上 `bash scripts/verify_docs.sh` **EXIT 1**：D1 把 impl_export_snapshot_rewrite 报告正文中的 `data:` 示例记法误判为悬空链接（:94,164,171 一带，假阳性——检查器 scheme 边界不一致）。其余 D2–D5 全绿（D3 已是逆序副本 + LANG=C 交叉比，反自比达标）。红自 0.9.105 报告落地起无人看见，正是 E-H1 的实证。建议：D1 对 scheme 示例加豁免形态 + docs 入 CI paths，成本低。
+- **E-H3（高）**：Swift 改动会触发 CI（在 rust/** 内）但 job 步骤只有 cargo/wasm/web/verify_rustweb/verify_docs——**verify_ios.sh（28,005 行、217 组）在 CI 中从不运行**，iOS 防线全靠 tree 组版人工执行，漏跑无声。根源之一是 verify_ios 与 ipa 产物强耦合（[5] 组查产物）无法纯静态跑。建议：verify_ios 拆 `--static-only` 段入 CI，成本中、收益高。
+- **E-H4（中）**：bridge/relay（worker.js 1,504 行）与 check_manifest_sync.py 不在任何 CI paths（与 D-L3 同根）。另 paths 中 `smoke-*.mjs`/`probe_*.mjs` 无 `tests/` 前缀，而 74 个.mjs 全在 tests/ 下，GitHub minimatch `*` 不跨 `/`，该模式大概率永不命中（位置 proven / 匹配语义 inferred）——建议改 `tests/**` 并以一次探针改动 PR 实证。
+- **E-H5（低中）**：build-assets-car.yml 仅 workflow_dispatch，图标/开屏改动无自动重编提醒（文件头已自述取舍，登记为人工单点）。
+
+### 3.2 构建链脆弱点
+
+- **E-B1（中高，proven）**：tree 同步 = git bundle + push_small.py 脚本通道，无仓内可执行清单，基点选取/补丁/冒烟全靠操作者记忆；叠加运行时安全检查每批拦停一次须用户批准，是出包时延主因之一。建议：同步流程脚本化入仓（scripts/tree_sync.sh + 步骤清单），成本中。
+- **E-B2（中，proven）**：Web 部署器 deploy_api.py 不在本仓（实存于另一检出 moment-ab/tools/），WORKFLOW/ARCHITECTURE 描述的部署流程在本仓无可执行文件——部署链是仓外人工单点，换机不可复现。建议入仓 scripts/ 并纳入 CI paths，成本低、收益中高。
+- **E-B3（中，proven）**：macho-entitle 缺失时 build-app2.sh 仅 echo 后**继续出包**（:12214-12221），靠 verify [33] 事后拦；工具在位时 AMFI 口径 validate 是健康项。建议：缺失即非零退出，成本极低。
+- **E-B4（中，proven）**：shell 侧上帝文件在 SZ216 覆盖之外——verify_ios.sh 28,005 行、build-app2.sh 12,404 行（逐文件 swiftc 调用逐行展开）。接线漏补曾实发（0.9.104 的 25 件.o 只编不链，靠 SZ216-3 锁兜住）。建议：build 文件清单改清单文件/循环生成；verify_ios 按组分文件，成本中高、分步做。
+- **E-B5（低中，proven）**：本机兜底工具链路径硬编码（$HOME/ios-native、tree /opt/tc），仓内无 provisioning 清单，机器替换整链失效靠技能文档重建。
+
+### 3.3 FFI 面（健康项）
+
+导出 27 符号；三层防线齐备（cargo 契约测试 27 条 assert_eq 逐符号钉值 / verify [3] 调用面 / [6] bindings 与断言表双向对读，实测两侧各 27 集合一致）。唯一小缺口：bindgen 再生无仓内脚本（靠文档口述），但漏做必然被 [6] 拦红，风险已兜住；建议补 scripts/regen_bindings.sh 固化命令，成本低。文案漂移一处：[6] ok 文案写死「23 项」、实际 27 项（锁文本未随机制更新，判据无误），成本极低。
+
+### 3.4 模块耦合（proven 计数 / inferred 趋势）
+
+- 169 个 Swift 文件共 83,326 行，>1000 行 0 件、豁免清零（健康）；但 ≥900 行 15 件全员贴顶（最高 999，距上限 ≤36 行），任何小功能追加先付拆分成本——拆分压力常态化。
+- 第二轮拆分登记的跨文件放宽（private→internal）仅报告可数即 ≥180 处，模块内聚实际靠「同模块 internal 全可见」维持：文件拆分 ≠ 封装收敛，后续三拆边际成本会上升。建议：三拆时以「放宽不新增」为验收项之一。
+- 桥注册单点（toolNames 单表 + 中继 TOOLS 表）有对账设计、缺自动执行（见 D-L3/E-H4）。
+- 仓库卫生（低）：本地分支 246 条、docs/reports 424 份——陈旧分支定期清理可降认知噪音，成本低。
+
+## 四、发现清单（按严重度排序）
+
+| # | 发现 | 维度 | 级别 | 成本 | 收益 |
+|---|---|---|---|---|---|
+| 1 | E-H1+E-H2 文档门禁失效：docs 不触发 CI 且 main 上 verify_docs 实红（D1 假阳性）无人知 | 可靠性/工程 | proven，高 | 低 | 高 |
+| 2 | E-H3 iOS verify 217 组零 CI，防线靠人工执行 | 可靠性/工程 | proven，高 | 中 | 高 |
+| 3 | 性能数值回填断链：对照表整表空白、1000 档从未真跑、「原生 ≥ Web」从未判读 | 性能 | proven，高 | 低（一轮装机桥跑） | 高 |
+| 4 | P-W1 Web 搜索缓存 512 篇全清塌陷路径，两端规模行为分叉 | 准确性/性能 | proven 静态，中高 | 低–中 | 中高 |
+| 5 | D-L3/E-H4 check_manifest_sync 未接门禁 + relay 不在 CI paths | 可靠性 | proven，中 | 低 | 中高 |
+| 6 | D-L1 PDF 桥检测仅字节数级，内容无断言 | 可靠性 | proven，中 | 中低 | 中 |
+| 7 | E-B2 Web 部署器不在仓内，部署链仓外单点 | 工程 | proven，中 | 低 | 中高 |
+| 8 | E-B1 tree bundle 同步无仓内清单，人工单点 + 每批批准拦停 | 工程 | proven，中高 | 中 | 中 |
+| 9 | D-A1 原生搜索索引整库重建（编辑后首搜付全库成本） | 准确性/性能 | proven 机制，中 | 中（先取实数） | 随规模 |
+| 10 | D-L2 export_probe 2 项断言缺陷未落码，探针恒 2 红钝化红账 | 可靠性 | proven，中 | 低 | 中 |
+| 11 | E-B4 shell 侧上帝文件（verify 28k 行 / build 12.4k 行）在体量锁外 | 工程 | proven，中 | 中高 | 中 |
+| 12 | E-B3 macho-entitle 缺失不中断构建 | 可靠性/工程 | proven，中 | 极低 | 中 |
+| 13 | P-N1 persist 主线程全篇 encode（长篇输入同线程） | 性能 | proven 机制，中 | 中高 | 中 |
+| 14 | D-C1 备份写侧整包内存构建（已登记留账） | 完整性/性能 | proven，中低 | 中 | 中 |
+| 15 | P-W2 Web groups_memo 逐键全量重算 + 逐篇 clone | 性能 | proven 静态，中 | 中 | 中 |
+| 16 | D-R1 双写观察期计数无自动稽核面（12-12 出口靠人工读账） | 实时性/可靠性 | inferred，低中 | 低 | 中 |
+| 17 | P-N4 Diag 环挤出 SCROLLPERF 长帧行 | 可靠性（证据面） | inferred，低 | 低 | 中 |
+| 18 | P-N2 编辑器全块实例化无窗口化（阈值未触发） | 性能 | proven 静态，低中 | 高 | 待判读 |
+| 19 | CI paths 探针模式疑似永不命中 tests/ | 工程 | inferred，低中 | 极低 | 中 |
+| 20 | 贴顶文件 15 件 + 放宽 ≥180 处，三拆边际成本上升 | 工程 | proven/inferred，低中 | — | 登记跟踪 |
+| 21 | FFI bindgen 无仓内脚本；[6] 文案「23 项」漂移（实 27） | 工程 | proven，低 | 极低 | 低 |
+| 22 | P-N3 状态栏采样单次成本 unknown（用户已锁，只观察） | 性能 | unknown，低 | — | 维持 A/B 协议 |
+| 23 | 分支 246 条 / 报告 424 份卫生项 | 工程 | proven，低 | 低 | 低 |
+
+## 五、优化路线图建议
+
+**第一批（低成本高收益，先行）**
+1. docs/**、*.md 入 CI paths + D1 scheme 假阳性豁免——恢复文档门禁可信（发现 1）。
+2. check_manifest_sync.py 离线模式挂 verify_ios/CI；bridge/relay 入 paths（发现 5）。
+3. macho-entitle 缺失即停；deploy_api.py 入仓；CI 探针 paths 改 tests/** 并实证（发现 12/7/19）。
+4. 性能跑数补账一轮：1000 档首跑（parse/帧账/搜索/落定 footprint）+ 100 档数值全回填 + 真手指 SCROLLPERF 回读 + Web probe 两档真跑——一次关闭最老判读债（发现 3），并为发现 9/13/15/18 提供定量依据。
+
+**第二批（中成本）**
+5. verify_ios 拆静态段入 CI（发现 2）。
+6. Web 搜索缓存淘汰改 LRU/按篇失效（发现 4）；PDF 桥内容断言（发现 6）；export_probe 断言修随下组版必带（发现 10）。
+7. 双写观察期计数落码，为 12-12 出口备稽核账（发现 16）；SCROLLPERF 独立小环（发现 17）。
+
+**第三批（结构项，排期）**
+8. build-app2.sh 清单化生成、verify_ios 分组拆文件（发现 11）；tree 同步脚本化入仓（发现 8）。
+9. 备份写侧流式化（发现 14）；persist 编码移后台（发现 13，须连落盘序一并设计）；搜索索引增量化（发现 9，以第一批实数为立项依据）。
+10. 编辑器窗口化维持阈值门，以大块样本 census 判读触发与否（发现 18）。
+
+## 六、审计方法与边界
+
+- 原生四维抽查：存储/FTS/备份/导出探针/persist/种子/桥清单源码直读 + 装机桥实读（app_state/export_probe 结果）。
+- 性能：仓内报告与场景/探针源码盘点 + 静态热点 grep；本轮未新跑装机量测，unknown 项均明示。
+- 工程健康：workflow/脚本实读 + verify_docs 实跑（EXIT 1 为本轮实测）+ 计数类命令实测。
+- 未覆盖：真机手感终判、WebKit 口径、tree 侧实跑 verify 全量（本轮以 0.9.105 组版冒烟 1142 全绿为最近实证）。
