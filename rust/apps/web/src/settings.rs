@@ -426,8 +426,10 @@ pub(crate) fn SettingsView(
 /// （文件选择器）本就可达 iCloud Drive，只以一行静态说明
 /// 把路径讲清，不加按钮/管线。
 /// 手势预览页（批 12 P-U1）：设置页入口进入的只读说明页，
-/// 五个核心手势各一行（图标 + 名称 + 说明），文案走语言
+/// 核心手势各一行（图标 + 名称 + 说明），文案走语言
 /// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
+/// 2026-12-03 补「长按多选」行（P-02 列表多选手势，
+/// 与原生 GesturesView 同序：左滑之后）。
 #[component]
 pub(crate) fn GesturesView(
     /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
@@ -445,8 +447,9 @@ pub(crate) fn GesturesView(
         "page-content page-slide-in"
     };
     // 图标为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
-    let rows: [(&str, &str, &str); 5] = [
+    let rows: [(&str, &str, &str); 6] = [
         ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
+        ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
         ("press", "gestures.longpress_name", "gestures.longpress_desc"),
         ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
         ("columns", "gestures.columns_name", "gestures.columns_desc"),

@@ -206,6 +206,8 @@
   "gestures.swipe_desc": "목록에서 행을 왼쪽으로 스와이프하면 고정하거나 삭제할 수 있습니다. 삭제는 8초 이내에 취소할 수 있습니다",
   "gestures.longpress_name": "길게 눌러 드래그",
   "gestures.longpress_desc": "편집 페이지에서 블록을 약 0.5초 길게 누르면 들어 올려 드래그로 순서를 바꿀 수 있습니다. 편집 중인 블록을 길게 누르면 텍스트가 선택됩니다",
+  "gestures.multiselect_name": "길게 눌러 다중 선택",
+  "gestures.multiselect_desc": "메모 목록에서 아무 메모나 길게 누르면 다중 선택 모드로 들어가, 여러 개를 선택해 한 번에 내보내거나 삭제할 수 있습니다",
   "gestures.avatar_name": "길게 눌러 아바타 변경",
   "gestures.avatar_desc": "편집 페이지에서 제목 아바타를 약 0.5초 길게 눌러 편집 상태로 들어간 뒤, 아바타를 탭하면 변경하거나 기본 아바타로 되돌릴 수 있습니다",
   "gestures.slash_name": "슬래시 명령",

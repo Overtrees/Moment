@@ -206,6 +206,8 @@
   "gestures.swipe_desc": "リストで行を左にスワイプすると、ピン留めや削除ができます。削除は8秒以内なら元に戻せます",
   "gestures.longpress_name": "長押しドラッグ",
   "gestures.longpress_desc": "編集ページでブロックを約0.5秒長押しすると持ち上げてドラッグで並べ替えできます。編集中のブロックの長押しはテキスト選択になります",
+  "gestures.multiselect_name": "長押しで複数選択",
+  "gestures.multiselect_desc": "メモ一覧で任意のメモを長押しすると複数選択モードになり、複数にチェックを入れてまとめて書き出しや削除ができます",
   "gestures.avatar_name": "長押しでアバター変更",
   "gestures.avatar_desc": "編集ページでタイトルアバターを約0.5秒長押しして編集状態に入り、アバターをタップすると変更またはデフォルトに戻せます",
   "gestures.slash_name": "スラッシュコマンド",

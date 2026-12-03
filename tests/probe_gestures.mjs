@@ -5,7 +5,7 @@
 //     点「知道了」消失 + localStorage 标记落盘 + Diag 记
 //     dismissed；再次打开编辑器不再出现；
 //  ③ 设置页手势速览入口：设置页有「手势速览」行，点入
-//     速览页含 5 行手势说明，返回回设置页。
+//     速览页含 6 行手势说明（含 2026-12-03 补的「长按多选」），返回回设置页。
 // 用法：node probe_gestures.mjs [base]
 import { chromium } from 'playwright-core';
 const base = process.argv[2] || 'http://localhost:8096/';
@@ -43,6 +43,7 @@ for (const sec of ['左滑一行', '长按拖拽排序', '斜杠插入', '双栏
   ok(`① 指南含「${sec}」节`, bodyText.includes(sec));
 }
 ok('① 指南含可试手势的待办行', bodyText.includes('试一试：长按这行'));
+ok('① 指南含多选试行条（dg13）', bodyText.includes('试一试：长按列表里任意一篇备忘进入多选'));
 
 // ② 编辑器首次提示（首次打开编辑器即本次）
 const hint = page.locator('.gesture-hint');
@@ -70,9 +71,9 @@ const grow = page.locator('.set-row', { hasText: '手势速览' });
 ok('③ 设置页有手势速览行', (await grow.count()) === 1);
 await grow.first().click();
 await page.waitForTimeout(900);
-ok('③ 速览页 5 行', (await page.locator('.gesture-row').count()) === 5);
+ok('③ 速览页 6 行', (await page.locator('.gesture-row').count()) === 6);
 const gtext = await page.locator('.backup-card').innerText();
-for (const n of ['左滑列表行', '长按拖拽', '斜杠命令', '双栏编辑', '快速搜索']) {
+for (const n of ['左滑列表行', '长按多选', '长按拖拽', '斜杠命令', '双栏编辑', '快速搜索']) {
   ok(`③ 速览含「${n}」`, gtext.includes(n));
 }
 ok('③ Diag 记 gestures enter', await diagHas('gestures enter slideIn'));
