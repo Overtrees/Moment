@@ -1,8 +1,8 @@
 // probe_dualwatch.mjs — SQLite 双写观察期计数（线D）多次冷启实跑断言。
 //
 // 口径（导入夹具与 UI 路径同 probe_export_sync 实证形态）：
-//   boot1 导入夹具（save_all 双写整库 → 本会话 SESSION_ALIGNED，对账跳过、
-//     不计数——断言 dw 缺失或 total=0、且 Diag 有 reconcile skipped 行）；
+//   boot1 导入夹具（save_all 双写整库 → 本会话 SESSION_ALIGNED 不触发
+//     对账——断言 dw 缺失或 total=0、且 Diag 无 dualwatch 计数行）；
 //   boot2..4 每次 reload 冷启：load_state 命中存量 → reconcile 全等 →
 //     计数 total 与 equal 恰 +1，last=equal，epoch 与 worker 回报一致；
 //   Diag 行 dualwatch total={} equal={} 与落盘 JSON 逐值一致；
@@ -87,8 +87,8 @@ const b1 = await readDw();
 console.log(`boot1(import): dw=${b1.raw}`);
 ok(b1.state === null || b1.state.total === 0,
   'boot1 import session: no reconcile counted (aligned skip)');
-ok(b1.diag.some((l) => l.includes('reconcile skipped')),
-  'boot1: Diag carries reconcile skipped decision line');
+ok(!b1.diag.some((l) => l.includes('dualwatch total=')),
+  'boot1: no dualwatch count line before first cold-boot reconcile');
 
 // —— boot2..4：冷启对账计数递增 ——
 async function bootAndWaitReconcile(tag) {
@@ -121,7 +121,15 @@ for (let i = 2; i <= 4; i++) {
   ok(s.last_result === 'equal', `boot${i}: last_result=equal`);
   ok(s.epoch === '1', `boot${i}: library_epoch recorded = ${s.epoch}`);
   ok(typeof s.last_at === 'number' && s.last_at > 0, `boot${i}: last_at stamped`);
-  const line = r.diag.filter((l) => l.includes('dualwatch total=')).pop();
+  // Diag 环落盘可能晚于计数键（两条独立写路）：等环内出现本启计数行再断言。
+  await page.waitForFunction((t) => {
+    try {
+      const arr = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
+      return arr.some((l) => typeof l === 'string' && l.includes(`dualwatch total=${t} `));
+    } catch { return false; }
+  }, s.total, { timeout: 20000 }).catch(() => {});
+  const r2 = await readDw();
+  const line = r2.diag.filter((l) => l.includes('dualwatch total=')).pop();
   ok(!!line && line.includes(`dualwatch total=${s.total} equal=${s.equal}`),
     `boot${i}: Diag line matches persisted state (${line || 'missing'})`);
   prev = s;
@@ -129,19 +137,21 @@ for (let i = 2; i <= 4; i++) {
 
 // —— 救援层快照面：?rescue=1 面板文本含 dualwatch 段且与落盘一致 ——
 await page.goto(BASE + '?rescue=1', { waitUntil: 'commit', timeout: 120000 });
-await sleep(3000);
+await page.waitForFunction(
+  () => (document.body.innerText || '').includes('DualWatch:'),
+  null, { timeout: 30000 }).catch(() => {});
 const panelText = await page.evaluate(() => document.body.innerText || '');
-const m = panelText.match(/dualwatch total=(\d+) equal=(\d+) drift=(\d+) fail=(\d+)/);
-ok(!!m, 'rescue snapshot: dualwatch line present');
+const m = panelText.match(/DualWatch: total=(\d+) equal=(\d+) drift=(\d+) fail=(\d+)/);
+ok(!!m, 'rescue snapshot: DualWatch line present');
 if (m && prev) {
   ok(Number(m[1]) === prev.total && Number(m[2]) === prev.equal
     && Number(m[3]) === prev.drift && Number(m[4]) === prev.fail,
     `rescue snapshot matches persisted (${m[0]})`);
-  const exit = panelText.match(/exit ready=(yes|no) need (\d+) more equal, (\d+) more days/);
-  ok(!!exit, 'rescue snapshot: exit status line present');
+  const exit = panelText.match(/exit remaining_equal=(\d+) days=(\d+)\/14/);
+  ok(!!exit, 'rescue snapshot: exit status fields present');
   if (exit) {
     const need = Math.max(0, 30 - prev.equal);
-    ok(Number(exit[2]) === need, `exit need_equal=${exit[2]} matches 30-equal (${need})`);
+    ok(Number(exit[1]) === need, `exit remaining_equal=${exit[1]} matches 30-equal (${need})`);
   }
 }
 
