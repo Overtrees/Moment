@@ -99,10 +99,17 @@ await page.click('.backup-modal .backup-btn.primary');
 await page.waitForFunction(() => document.querySelector('.backup-toast')?.innerText.includes('已导入'), null, { timeout: 60000 });
 await page.click('.editor-fab.left').catch(() => {});
 await page.waitForSelector('.list-item', { timeout: 30000 });
+// 导入后首渲停滞为已登记现象（audit §七：只渲首组不落定、
+// reload 后落定）——按跑数线同口径 reload 后取落定列表；
+// SEARCH_CACHE 为页内 thread_local，reload 后仍冷缓存，
+// hit1 冷搜口径不变。
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('#mn-splash', { state: 'detached', timeout: 20000 }).catch(() => {});
+await page.waitForSelector('.list-item', { timeout: 30000 });
 // 列表落定：渲染数稳定
 {
   let last = -1, stable = 0;
-  for (let i = 0; i < 60 && stable < 3; i++) {
+  for (let i = 0; i < 90 && stable < 3; i++) {
     const n = await page.locator('.list-item').count();
     if (n === last && n > 0) stable++; else { stable = 0; last = n; }
     await page.waitForTimeout(200);
