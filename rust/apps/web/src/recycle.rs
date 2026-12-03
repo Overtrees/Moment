@@ -292,19 +292,30 @@ pub(crate) fn soft_delete_memo(
     mid: String,
 ) {
     let now = js_sys::Date::now() as i64;
-    let mut backup = data.read().clone();
-    let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) else {
+    let memo = {
+        let mut d = data.write();
+        let mut out = None;
+        if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == mid) {
+            if m.deleted_at.is_none() {
+                m.deleted_at = Some(now);
+                out = Some(m.clone());
+            }
+        }
+        out
+    };
+    let Some(memo) = memo else {
         return;
     };
-    if m.deleted_at.is_some() {
-        return;
-    }
-    m.deleted_at = Some(now);
-    data.set(backup.clone());
     diag::log("APP", &format!("delete memo {mid} (swipe, recycle bin)"));
-    let mid_save = mid.clone();
+    let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
-        let _ = persist::save_backup_delta(&backup, Some(&mid_save), None).await;
+        let delta = persist::MemoDelta {
+            upsert: Some(memo),
+            delete: None,
+            avatars_changed: false,
+            envelope,
+        };
+        let _ = persist::save_memo_delta(&delta).await;
     });
     present_undo_toast(undo_toast, mid, now);
 }
@@ -318,19 +329,30 @@ pub(crate) fn restore_pending_deletion(
     mut undo_toast: Signal<Option<(String, i64)>>,
     id: &str,
 ) -> bool {
-    let mut backup = data.read().clone();
-    let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == id) else {
+    let memo = {
+        let mut d = data.write();
+        let mut out = None;
+        if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == id) {
+            if m.deleted_at.is_some() {
+                m.deleted_at = None;
+                out = Some(m.clone());
+            }
+        }
+        out
+    };
+    let Some(memo) = memo else {
         return false;
     };
-    if m.deleted_at.is_none() {
-        return false;
-    }
-    m.deleted_at = None;
-    data.set(backup.clone());
     diag::log("APP", &format!("recycle restore id={id}"));
-    let id_owned = id.to_string();
+    let envelope = persist::Envelope::of(&data.read());
     spawn(async move {
-        let _ = persist::save_backup_delta(&backup, Some(&id_owned), None).await;
+        let delta = persist::MemoDelta {
+            upsert: Some(memo),
+            delete: None,
+            avatars_changed: false,
+            envelope,
+        };
+        let _ = persist::save_memo_delta(&delta).await;
     });
     if undo_toast_shows(undo_toast, id) {
         undo_toast.set(None);
@@ -366,16 +388,24 @@ pub(crate) fn commit_pending_deletion(
             return false;
         }
     }
-    let mut backup = data.read().clone();
-    backup.memos.retain(|m| m.id.to_string() != id);
-    data.set(backup.clone());
+    data.write().memos.retain(|m| m.id.to_string() != id);
+    // 回收普查仍需删后全库快照（含回收集引用集）：冷
+    // 路径的只读快照、非保存链，不走单篇口径。
+    let backup = data.read().clone();
     diag::log("APP", &format!("delete memo {id} (purge, recycle bin)"));
     if undo_toast_shows(undo_toast, id) {
         undo_toast.set(None);
     }
+    let envelope = persist::Envelope::of(&data.read());
     let id_owned = id.to_string();
     spawn(async move {
-        let _ = persist::save_backup_delta(&backup, None, Some(&id_owned)).await;
+        let delta = persist::MemoDelta {
+            upsert: None,
+            delete: Some(id_owned),
+            avatars_changed: false,
+            envelope,
+        };
+        let _ = persist::save_memo_delta(&delta).await;
         reclaim_after_purge(backup, manifest).await;
     });
     true

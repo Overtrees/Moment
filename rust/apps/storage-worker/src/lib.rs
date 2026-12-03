@@ -733,6 +733,53 @@ mod imp {
         })
     }
 
+    /// 单篇差量保存（B-1/B-7 根治后编辑保存链的落点）：
+    /// payload 字段——memo_json（upsert 的单篇，可缺）、
+    /// delete_id（显式删除的篇 id，可缺）、avatars_json
+    /// （信封变更时传全值，可缺）、seed_backfilled
+    /// （收口戳随附）。三者至多其一为主操作（信封笔三
+    /// 者皆缺、只落 meta）。落库走 storage 的
+    /// apply_memo_delta 单事务：has_library 与现行纪元
+    /// 随本笔同事务盖戳（F8 同口径）。
+    fn cmd_save_memo(payload: &JsValue) -> Result<Value, String> {
+        let t0 = now_ms();
+        let memo: Option<moment_core::Memo> = match payload_str(payload, "memo_json") {
+            Ok(s) => Some(
+                serde_json::from_str(&s).map_err(|e| format!("memo parse: {e}"))?,
+            ),
+            Err(_) => None,
+        };
+        let delete_id = payload_str(payload, "delete_id").ok();
+        let avatars_json = payload_str(payload, "avatars_json").ok();
+        let seed_backfilled = js_sys::Reflect::get(
+            payload,
+            &JsValue::from_str("seed_backfilled"),
+        )
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+        with_store(|store| {
+            let reclaim = store
+                .apply_memo_delta(
+                    memo.as_ref(),
+                    delete_id.as_deref(),
+                    avatars_json.as_deref(),
+                    seed_backfilled,
+                    &[
+                        ("has_library", "1"),
+                        (LIBRARY_EPOCH_KEY, LIBRARY_EPOCH),
+                    ],
+                )
+                .map_err(|e| format!("save_memo: {e}"))?;
+            Ok(json!({
+                "upserted": if memo.is_some() { 1 } else { 0 },
+                "deleted": if delete_id.is_some() { 1 } else { 0 },
+                "reclaimed": reclaim.map(|r| r.ids.len()).unwrap_or(0),
+                "ms": now_ms() - t0,
+            }))
+        })
+    }
+
     fn cmd_import_library(payload: &JsValue) -> Result<Value, String> {
         let t0 = now_ms();
         let memos_json = payload_str(payload, "memos_json")?;
@@ -849,6 +896,7 @@ mod imp {
             "migrate" => cmd_migrate(payload),
             "load_all" => cmd_load_all(),
             "save_sync" => cmd_save_sync(payload),
+            "save_memo" => cmd_save_memo(payload),
             "import_library" => cmd_import_library(payload),
             "save_manifest" => cmd_save_manifest(payload),
             "search" => cmd_search(payload),

@@ -711,7 +711,7 @@ pub(super) fn layout_json(layout: &Option<moment_core::MemoLayout>) -> Option<St
 
 /// 把 layout 快照写回总数据（撤销/重做恢复）：None 清空
 /// 锚、回到无锚规范分界。写后由调用方 persist 一并落盘
-/// （build_backup 保留 memo.layout，锚随之持久化）。实例
+/// （build_memo_update 保留 memo.layout，锚随之持久化）。实例
 /// layout 信号同笔镜像——写回总数据的每个 layout 写点都
 /// 须同步实例态，读口（layout_json）才恒与存量一致。
 pub(super) fn apply_memo_layout(

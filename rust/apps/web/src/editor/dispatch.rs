@@ -1,7 +1,7 @@
 //! 桥消息分发与持久化（批 14 二轮自 editor.rs 拆出）：
 //! JS 桥消息的统一处理入口（handle_bridge_msg）、持久化
-//! 句柄（PersistHandle）与 persist 落盘半边（build_backup
-//! 合并总数据 + save_backup_delta 分条增量写 IDB）、桥侧 inputSync 的
+//! 句柄（PersistHandle）与 persist 落盘半边（build_memo_update
+//! 只构造变更篇 + 信封、save_memo_delta 单篇落盘）、桥侧 inputSync 的
 //! Diag 节流钟。只做文件组织，行为不变。
 
 use super::*;
@@ -19,7 +19,8 @@ thread_local! {
         std::cell::Cell::new((0.0, 0));
 }
 
-/// 把标题+文档合并进总数据（persist 与离开路径共用）。
+/// 把标题+文档合并进变更篇（persist 与离开路径共用）：
+/// 只构造该篇 + 信封现值，不再整库克隆（B-1 根治）。
 /// 一致性守卫（纵深防御）：doc/title 是 Editor 实例的挂载
 /// 期状态、只归属其加载 id（state_owner）；写目标 memo_id
 /// 与之不一致即拒写、记 Diag 并返回 None——实例身份本由
@@ -27,15 +28,16 @@ thread_local! {
 /// 恒等、守卫永不触发；它拦的是「prop 换 id 而状态未换」
 /// 类回归以新 id 写旧内容覆盖目标篇存量的损坏模式（曾实
 /// 证）。调用方收到 None 须整笔跳过落盘（离开路径只跳保
-/// 存、不拦退出）。目标篇不在 data 中时维持旧口径：合并
-/// 无处落点、原样返回（留槽渲染等场景的空写无副作用）。
-pub(super) fn build_backup(
+/// 存、不拦退出）。目标篇不在 data 中时同样返回 None：
+/// 合并无处落点、整笔无写——信封变更有独立落盘笔（头
+/// 像笔），本函数只管篇内容，空写无副作用。
+pub(super) fn build_memo_update(
     data: Signal<BackupFile>,
     memo_id: &str,
     state_owner: &str,
     doc_snapshot: Vec<Node>,
     title_snapshot: String,
-) -> Option<BackupFile> {
+) -> Option<(moment_core::Memo, persist::Envelope)> {
     if memo_id != state_owner {
         diag::log(
             "EDIT",
@@ -43,32 +45,34 @@ pub(super) fn build_backup(
         );
         return None;
     }
-    let mut backup = data.read().clone();
-    if let Some(m) = backup
-        .memos
-        .iter_mut()
-        .find(|m| m.id.to_string() == memo_id)
-    {
-        m.title = if title_snapshot.is_empty() {
-            None
-        } else {
-            Some(title_snapshot)
-        };
-        m.doc = doc_snapshot;
-        m.updated_at = moment_core::model::Timestamp(now_iso());
-    }
-    Some(backup)
+    let data_read = data.read();
+    let mut memo = persist::memo_clone(&data_read, memo_id)?;
+    memo.title = if title_snapshot.is_empty() {
+        None
+    } else {
+        Some(title_snapshot)
+    };
+    memo.doc = doc_snapshot;
+    memo.updated_at = moment_core::model::Timestamp(now_iso());
+    let envelope = persist::Envelope::of(&data_read);
+    Some((memo, envelope))
 }
 
-/// persist 落盘：分条增量写（idb 层记 IDB 结果行）。upsert/
-/// delete 为本笔变更的篇目（各至多一篇；纯信封变更如头像
-/// 两者皆 None，信封经缓存比对有变才写）。
-pub(super) async fn save_backup_delta(
-    backup: &BackupFile,
-    upsert: Option<&str>,
-    delete: Option<&str>,
-) {
-    if let Err(e) = persist::save_backup_delta(backup, upsert, delete).await {
+/// 就地把一篇写回总数据信号（只触该篇，不整库克隆、
+/// 不整表替换）：订阅者通知与 set 整表等价（信号写入
+/// 本身即变更事件），列表/首页派生照常收敛。
+pub(super) fn apply_memo_to_data(mut data: Signal<BackupFile>, memo: &moment_core::Memo) {
+    let mut d = data.write();
+    if let Some(m) = d.memos.iter_mut().find(|m| m.id == memo.id) {
+        *m = memo.clone();
+    }
+}
+
+/// persist 落盘：单篇差量（存储层记结果行）。upsert/
+/// delete 为本笔变更的篇目（各至多一篇；纯信封变更如
+/// 头像两者皆 None、avatars_changed 置真）。
+pub(super) async fn save_memo_delta(delta: &persist::MemoDelta) {
+    if let Err(e) = persist::save_memo_delta(delta).await {
         diag::log("EDIT", &format!("save err: {e:?}"));
     }
 }

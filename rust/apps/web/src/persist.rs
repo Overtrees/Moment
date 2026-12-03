@@ -26,7 +26,7 @@
 //!
 //! 桥口径表（消费面 → dual 落点）：
 //!   load_state        → Worker load_all（迁移编排后）
-//!   save_backup_delta → Worker save_sync + IDB 分条增量镜像
+//!   save_memo_delta   → Worker save_memo + IDB 分条单篇镜像
 //!   save_backup_full  → Worker save_sync + IDB 分条全量镜像
 //!   save_all          → Worker import_library + IDB save_all 全量镜像（两段提交）
 //!   save_manifest     → Worker save_manifest + IDB kv 镜像同写
@@ -364,25 +364,90 @@ pub async fn load_state() -> Option<(String, String)> {
     }
 }
 
-/// 编辑保存（分条增量口径）。dual：SQLite 主写成功即成
-/// 功，镜像失败只记行 + 置待对账标记，不让保存报错（设
-/// 计稿 §1.1）；sqlite 主写失败则整体失败（镜像不单独
-/// 写，防分叉）。
-pub async fn save_backup_delta(
-    backup: &moment_core::BackupFile,
-    upsert: Option<&str>,
-    delete: Option<&str>,
-) -> Result<(), JsValue> {
+/// 信封现值（BackupFile 去 memos 的字段集）：保存链自
+/// 数据状态只读信封字段构造，不克隆 memos。
+#[derive(Clone)]
+pub struct Envelope {
+    pub version: u32,
+    pub exported_at: Option<moment_core::model::Timestamp>,
+    pub avatars: Option<serde_json::Value>,
+    pub seed_demo_backfilled: bool,
+}
+
+impl Envelope {
+    pub fn of(backup: &moment_core::BackupFile) -> Self {
+        Envelope {
+            version: backup.version,
+            exported_at: backup.exported_at.clone(),
+            avatars: backup.avatars.clone(),
+            seed_demo_backfilled: backup.seed_demo_backfilled,
+        }
+    }
+
+    /// IDB 信封 meta 字节（与 idb 全量写同单点构造）。
+    fn meta_json(&self) -> String {
+        crate::idb::envelope_meta(
+            self.version,
+            self.exported_at.as_ref(),
+            self.seed_demo_backfilled,
+            self.avatars.as_ref(),
+        )
+    }
+
+    /// SQLite avatars_json meta 值（信封变更笔专用）。
+    fn avatars_json(&self) -> String {
+        self.avatars
+            .as_ref()
+            .map(|a| a.to_string())
+            .unwrap_or_else(|| "null".to_string())
+    }
+}
+
+/// 单篇差量（保存链统一入参，B-1/B-7 根治）：至多一
+/// 篇 upsert 或一篇 delete + 信封现值——整库 BackupFile
+/// 不再进保存链。avatars_changed = 本笔含 avatars 变
+/// 更（SQLite 侧据此落 avatars meta；IDB 侧信封恒经
+/// meta 比对落盘，不看本旗）。delete 笔的删除由调用
+/// 方显式给出（透传至存储层定删），不靠全量差集反推。
+pub struct MemoDelta {
+    pub upsert: Option<moment_core::Memo>,
+    pub delete: Option<String>,
+    pub avatars_changed: bool,
+    pub envelope: Envelope,
+}
+
+/// 单篇克隆（保存链单篇构造的共用件）：自总数据只读
+/// 借用中按 id 取一篇的克隆，调用方在克隆上变更后经
+/// save_memo_delta 落盘 + 写回数据信号。
+pub fn memo_clone(backup: &moment_core::BackupFile, id: &str) -> Option<moment_core::Memo> {
+    backup.memos.iter().find(|m| m.id.to_string() == id).cloned()
+}
+
+/// 编辑保存（单篇差量口径）。dual：SQLite 主写成功即
+/// 成功，镜像失败只记行 + 置待对账标记，不让保存报错
+/// （设计稿 §1.1）；sqlite 主写失败则整体失败（镜像不
+/// 单独写，防分叉）。
+pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
     match route_backend() {
         Backend::Idb => {
-            crate::idb::save_backup_delta(backup, upsert, delete).await?;
+            crate::idb::save_memo_delta(
+                delta.upsert.as_ref(),
+                delta.delete.as_deref(),
+                &delta.envelope.meta_json(),
+            )
+            .await?;
             Ok(())
         }
         #[cfg(feature = "sqlite-backend")]
-        Backend::Dual | Backend::Sqlite => sqlite::save_delta(backup, upsert, delete).await,
+        Backend::Dual | Backend::Sqlite => sqlite::save_memo_delta(delta).await,
         #[cfg(not(feature = "sqlite-backend"))]
         _ => {
-            crate::idb::save_backup_delta(backup, upsert, delete).await?;
+            crate::idb::save_memo_delta(
+                delta.upsert.as_ref(),
+                delta.delete.as_deref(),
+                &delta.envelope.meta_json(),
+            )
+            .await?;
             Ok(())
         }
     }
@@ -1353,14 +1418,14 @@ mod sqlite {
         )
     }
 
-    /// 主写 + 镜像的统一落点：SQLite save_sync 成功后，
-    /// dual 再落 IDB 镜像（delta/full 由 mirror_full 决
-    /// 定），结果段拼进同一条 SQLITE save_sync 行（设计
-    /// 稿 §1.1）；镜像失败不报错、置 MIRROR_DIRTY 待对账。
-    async fn save_with_mirror(
-        backup: &moment_core::BackupFile,
-        mirror: Option<(Option<&str>, Option<&str>, bool)>,
-    ) -> Result<(), JsValue> {
+    /// 全量写回的主写 + 镜像落点：SQLite save_sync 成功
+    /// 后，dual 再落 IDB 全量镜像，结果段拼进同一条
+    /// SQLITE save_sync 行（设计稿 §1.1）；镜像失败不报
+    /// 错、置 MIRROR_DIRTY 待对账。save_sync 是全量收敛
+    /// 专用面（加载期归一收敛），其差集删除带 storage
+    /// 层收缩安全闸；单篇保存走 save_memo_delta，不经
+    /// 本函数。
+    async fn save_with_mirror(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
         if writes_blocked() {
             return Err(JsValue::from_str("storage readonly/unavailable"));
         }
@@ -1371,18 +1436,12 @@ mod sqlite {
             .map_err(|e| JsValue::from_str(&e))?;
         let (up, del, un, ms) = sync_counts(&rep);
         let base = format!("save_sync upserted={up} deleted={del} unchanged={un} {ms:.0}ms");
-        match (backend(), mirror) {
-            (Backend::Dual, Some((upsert, delete, full))) => {
-                let mirrored = if full {
-                    crate::idb::save_backup_full(backup)
-                        .await
-                        .map(|s| (s.upserts, s.deletes))
-                } else {
-                    crate::idb::save_backup_delta(backup, upsert, delete)
-                        .await
-                        .map(|s| (s.upserts, s.deletes))
-                };
-                match mirrored {
+        match backend() {
+            Backend::Dual => {
+                match crate::idb::save_backup_full(backup)
+                    .await
+                    .map(|s| (s.upserts, s.deletes))
+                {
                     Ok((mu, md)) => {
                         crate::diag::log(
                             "SQLITE",
@@ -1405,16 +1464,80 @@ mod sqlite {
         Ok(())
     }
 
-    pub async fn save_delta(
-        backup: &moment_core::BackupFile,
-        upsert: Option<&str>,
-        delete: Option<&str>,
-    ) -> Result<(), JsValue> {
-        save_with_mirror(backup, Some((upsert, delete, false))).await
+    pub async fn save_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
+        save_with_mirror(backup).await
     }
 
-    pub async fn save_full(backup: &moment_core::BackupFile) -> Result<(), JsValue> {
-        save_with_mirror(backup, Some((None, None, true))).await
+    /// 单篇差量主写 + 镜像：Worker save_memo 成功后，
+    /// dual 再落 IDB 分条单篇镜像（与 save_with_mirror
+    /// 同政策：镜像失败不报错、置 MIRROR_DIRTY 待对账；
+    /// 主写失败整体失败）。
+    pub async fn save_memo_delta(delta: &MemoDelta) -> Result<(), JsValue> {
+        if writes_blocked() {
+            return Err(JsValue::from_str("storage readonly/unavailable"));
+        }
+        let memo_json = match &delta.upsert {
+            Some(m) => Some(
+                serde_json::to_string(m)
+                    .map_err(|e| JsValue::from_str(&format!("save_memo serialize: {e}")))?,
+            ),
+            None => None,
+        };
+        let avatars_json = if delta.avatars_changed {
+            Some(delta.envelope.avatars_json())
+        } else {
+            None
+        };
+        let mut pairs: Vec<(&str, JsValue)> = Vec::new();
+        if let Some(j) = &memo_json {
+            pairs.push(("memo_json", JsValue::from_str(j)));
+        }
+        if let Some(d) = &delta.delete {
+            pairs.push(("delete_id", JsValue::from_str(d)));
+        }
+        if let Some(a) = &avatars_json {
+            pairs.push(("avatars_json", JsValue::from_str(a)));
+        }
+        pairs.push((
+            "seed_backfilled",
+            JsValue::from_bool(delta.envelope.seed_demo_backfilled),
+        ));
+        let rep = rpc("save_memo", obj_payload(&pairs))
+            .await
+            .map_err(|e| JsValue::from_str(&e))?;
+        let up = rep.get("upserted").and_then(|v| v.as_u64()).unwrap_or(0);
+        let del = rep.get("deleted").and_then(|v| v.as_u64()).unwrap_or(0);
+        let ms = rep.get("ms").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let base = format!("save_memo upserted={up} deleted={del} {ms:.0}ms");
+        match backend() {
+            Backend::Dual => {
+                match crate::idb::save_memo_delta(
+                    delta.upsert.as_ref(),
+                    delta.delete.as_deref(),
+                    &delta.envelope.meta_json(),
+                )
+                .await
+                {
+                    Ok(st) => {
+                        crate::diag::log(
+                            "SQLITE",
+                            &format!("{base} mirror=ok up={} del={}", st.upserts, st.deletes),
+                        );
+                    }
+                    Err(e) => {
+                        MIRROR_DIRTY.store(true, Ordering::Relaxed);
+                        crate::diag::log_warn(
+                            "SQLITE",
+                            &format!("{base} mirror=fail {e:?}"),
+                        );
+                    }
+                }
+            }
+            _ => {
+                crate::diag::log("SQLITE", &base);
+            }
+        }
+        Ok(())
     }
 
     pub async fn save_all(

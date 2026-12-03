@@ -2275,11 +2275,18 @@ fn App() -> Element {
     let vis_h = if is_compact { "hidden" } else { "visible" };
     let op_title = if is_compact { 0.0 } else { title_op };
 
-    // 单篇变更落盘（分条增量写）：upsert 为本笔变更的篇目
-    // id；整库形态由 idb 层信封/顺序维护。
-    let persist = move |backup: BackupFile, upsert: Option<String>| {
+    // 单篇变更落盘（单篇差量）：只带变更篇本体 + 信封
+    // 现值，整库不进保存链；篇序由存储层增量维护（新
+    // 篇追加尾部，与下方 memos.push 语义一致）。
+    let persist = move |memo: Memo, envelope: persist::Envelope| {
         spawn(async move {
-            let _ = persist::save_backup_delta(&backup, upsert.as_deref(), None).await;
+            let delta = persist::MemoDelta {
+                upsert: Some(memo),
+                delete: None,
+                avatars_changed: false,
+                envelope,
+            };
+            let _ = persist::save_memo_delta(&delta).await;
         });
     };
 
@@ -2369,12 +2376,11 @@ fn App() -> Element {
             }],
             ..Default::default()
         };
-        let mut backup = data.read().clone();
-        backup.memos.push(memo);
-        data.set(backup.clone());
+        data.write().memos.push(memo.clone());
         new_ids.write().insert(now.to_string());
         diag::log("APP", &format!("new memo id={now}"));
-        persist(backup, Some(now.to_string()));
+        let envelope = persist::Envelope::of(&data.read());
+        persist(memo, envelope);
         open_memo(now.to_string());
     };
 
@@ -2716,20 +2722,27 @@ fn App() -> Element {
                                                                 }
                                                             },
                                                             on_pin: move |mid: String| {
-                                                                let mut backup = data.read().clone();
-                                                                if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) {
-                                                                    let cur = m.pinned.unwrap_or(false);
-                                                                    m.pinned = Some(!cur);
-                                                                    // 原版 togglePin（memo-list.js:302-308）：
-                                                                    // 翻 pinned 的同时刷新 updatedAt，
-                                                                    // 组内排序与落库口径随之对齐
-                                                                    m.updated_at = moment_core::model::Timestamp(
-                                                                        crate::timeutil::now_iso(),
-                                                                    );
-                                                                }
-                                                                data.set(backup.clone());
+                                                                let memo = {
+                                                                    let mut d = data.write();
+                                                                    let mut out = None;
+                                                                    if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == mid) {
+                                                                        let cur = m.pinned.unwrap_or(false);
+                                                                        m.pinned = Some(!cur);
+                                                                        // 原版 togglePin（memo-list.js:302-308）：
+                                                                        // 翻 pinned 的同时刷新 updatedAt，
+                                                                        // 组内排序与落库口径随之对齐
+                                                                        m.updated_at = moment_core::model::Timestamp(
+                                                                            crate::timeutil::now_iso(),
+                                                                        );
+                                                                        out = Some(m.clone());
+                                                                    }
+                                                                    out
+                                                                };
                                                                 diag::log("APP", &format!("pin toggle {mid}"));
-                                                                persist(backup, Some(mid));
+                                                                if let Some(memo) = memo {
+                                                                    let envelope = persist::Envelope::of(&data.read());
+                                                                    persist(memo, envelope);
+                                                                }
                                                             },
                                                             on_delete: move |mid: String| {
                                                                 recycle::soft_delete_memo(data, undo_toast, mid);
@@ -2754,20 +2767,27 @@ fn App() -> Element {
                                                             expand_text: if total > 2 && i == total - 1 { Some(i18n::t("list.collapse")) } else { None },
                                                             on_open: move |mid: String| open_memo(mid),
                                                             on_pin: move |mid: String| {
-                                                                let mut backup = data.read().clone();
-                                                                if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) {
-                                                                    let cur = m.pinned.unwrap_or(false);
-                                                                    m.pinned = Some(!cur);
-                                                                    // 原版 togglePin（memo-list.js:302-308）：
-                                                                    // 翻 pinned 的同时刷新 updatedAt，
-                                                                    // 组内排序与落库口径随之对齐
-                                                                    m.updated_at = moment_core::model::Timestamp(
-                                                                        crate::timeutil::now_iso(),
-                                                                    );
-                                                                }
-                                                                data.set(backup.clone());
+                                                                let memo = {
+                                                                    let mut d = data.write();
+                                                                    let mut out = None;
+                                                                    if let Some(m) = d.memos.iter_mut().find(|m| m.id.to_string() == mid) {
+                                                                        let cur = m.pinned.unwrap_or(false);
+                                                                        m.pinned = Some(!cur);
+                                                                        // 原版 togglePin（memo-list.js:302-308）：
+                                                                        // 翻 pinned 的同时刷新 updatedAt，
+                                                                        // 组内排序与落库口径随之对齐
+                                                                        m.updated_at = moment_core::model::Timestamp(
+                                                                            crate::timeutil::now_iso(),
+                                                                        );
+                                                                        out = Some(m.clone());
+                                                                    }
+                                                                    out
+                                                                };
                                                                 diag::log("APP", &format!("pin toggle {mid}"));
-                                                                persist(backup, Some(mid));
+                                                                if let Some(memo) = memo {
+                                                                    let envelope = persist::Envelope::of(&data.read());
+                                                                    persist(memo, envelope);
+                                                                }
                                                             },
                                                             on_delete: move |mid: String| {
                                                                 recycle::soft_delete_memo(data, undo_toast, mid);
@@ -2921,12 +2941,11 @@ fn App() -> Element {
                                     }],
                                     ..Default::default()
                                 };
-                                let mut backup = data.read().clone();
-                                backup.memos.push(memo);
-                                data.set(backup.clone());
+                                data.write().memos.push(memo.clone());
                                 new_ids.write().insert(now.to_string());
                                 diag::log("WIKI", &format!("create '{requested}' id={now}"));
-                                persist(backup, Some(now.to_string()));
+                                let envelope = persist::Envelope::of(&data.read());
+                                persist(memo, envelope);
                                 open_memo(now.to_string());
                             }
                             },
