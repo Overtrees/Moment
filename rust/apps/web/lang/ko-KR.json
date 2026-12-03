@@ -404,6 +404,7 @@
   "status.exported": "로컬 백업을 다운로드했어요 (.zip)",
   "status.import_error": "가져오기 실패 (기존 데이터는 그대로)",
   "status.import_invalid": "가져오기 실패: 선택한 파일이 유효한 백업 zip이 아닙니다 (기존 데이터는 그대로)",
+  "status.import_incomplete": "가져오기 실패: 백업 첨부 파일이 불완전합니다. 다시 가져와 주세요 (기존 데이터는 그대로)",
   "status.imported": "가져오기 완료: 메모 {n}개 · 첨부 {m}개 (기기에 저장됨)",
   "time.am": "오전",
   "time.pm": "오후",

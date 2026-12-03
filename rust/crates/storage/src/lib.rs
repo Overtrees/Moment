@@ -365,6 +365,10 @@ impl Store {
             std::io::BufReader::new(file),
             &mut sink,
         )?;
+        // 覆盖门（B-2 根治）：manifest 声明的附件缺包内
+        // 条目即整包拒绝——落库即留悬空引用，校验不过
+        // 活库逐字节不动（暂存随函数退出清理）。
+        pkg.require_complete()?;
         let stats = self.apply_package(&pkg, true)?;
         Ok((stats, mig))
     }
@@ -391,6 +395,7 @@ impl Store {
                 std::io::Cursor::new(bytes),
                 &mut sink,
             )?;
+            pkg.require_complete()?;
             let stats = self.apply_package(&pkg, true)?;
             Ok((stats, mig))
         } else {
@@ -399,6 +404,11 @@ impl Store {
                 std::io::Cursor::new(bytes),
                 &mut sink,
             )?;
+            // 覆盖门同口径：本面虽不落附件字节，换入的
+            // manifest 声明集就是新库的附件真源集，缺条
+            // 目的包换库后附件面（Web 的 IDB 店）永远凑
+            // 不齐声明集，同拒。
+            pkg.require_complete()?;
             let stats = self.swap_library(&pkg.backup, &pkg.manifest, None, pkg.stats)?;
             Ok((stats, mig))
         }
@@ -1674,6 +1684,81 @@ mod avatar_tests {
         assert_eq!(store.library_hash().unwrap(), hash_before);
         assert_eq!(store.memo_count().unwrap(), count_before);
         assert_no_staging_left(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn incomplete_attachment_package_rejected_library_untouched() {
+        // B-2 覆盖门：manifest 声明 a1+a2、包内只有 a1
+        // 条目——三条导入面（文件 / 字节落盘 / 字节计数）
+        // 全拒，活库逐值不动；补齐 a2 后同包可导。
+        use std::io::Write as _;
+        let dir = std::env::temp_dir().join(format!(
+            "moment-incomplete-import-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let build = |entries: &[&str]| -> Vec<u8> {
+            let mut buf = Vec::new();
+            {
+                let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
+                let opts = zip::write::SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Deflated);
+                writer.start_file("memos.json", opts).unwrap();
+                writer
+                    .write_all(br#"{"version":2,"memos":[]}"#)
+                    .unwrap();
+                writer.start_file("manifest.json", opts).unwrap();
+                writer
+                    .write_all(
+                        br#"{"version":1,"attachments":{"a1":{"name":"a1.bin","type":""},"a2":{"name":"a2.bin","type":""}}}"#,
+                    )
+                    .unwrap();
+                for id in entries {
+                    writer.start_file(format!("attachments/{id}"), opts).unwrap();
+                    writer.write_all(format!("bytes-{id}").as_bytes()).unwrap();
+                }
+                let _ = writer.finish().unwrap();
+            }
+            buf
+        };
+
+        let mut store = Store::open_in_memory().unwrap();
+        let seed: Memo = serde_json::from_str(
+            r#"{"id":"seed-1","createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-01-01T00:00:00.000Z","doc":[]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&seed).unwrap();
+        let hash_before = store.library_hash().unwrap();
+
+        let incomplete = build(&["a1"]);
+        let zip_path = dir.join("incomplete.zip");
+        std::fs::write(&zip_path, &incomplete).unwrap();
+        let err = store.import_backup(&zip_path).unwrap_err().to_string();
+        assert!(
+            err.contains("incomplete") && err.contains("a2"),
+            "file import must name the gap: {err}"
+        );
+        assert!(
+            store.import_backup_bytes(&incomplete, true).is_err(),
+            "bytes+store face must reject"
+        );
+        assert!(
+            store.import_backup_bytes(&incomplete, false).is_err(),
+            "bytes+count face must reject"
+        );
+        assert_eq!(store.library_hash().unwrap(), hash_before);
+        assert_eq!(store.memo_count().unwrap(), 1);
+        assert_no_staging_left(&dir);
+
+        // 补齐后可导、附件逐 id 落库。
+        let complete = build(&["a1", "a2"]);
+        let (stats, _) = store.import_backup_bytes(&complete, true).unwrap();
+        assert_eq!(stats.attachments, 2);
+        assert_eq!(
+            store.attachment_data("a2").unwrap().as_deref(),
+            Some(b"bytes-a2".as_slice())
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 

@@ -693,6 +693,14 @@ pub(crate) fn BackupView(
                                         // 态（平台形态，口径差登记见报告 §六）。
                                         let mut vsink = CountingSink::default();
                                         match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut vsink) {
+                                            Ok((vpkg, _)) if !vpkg.missing_attachments.is_empty() => {
+                                                // 覆盖门（B-2）：声明附件缺条目在
+                                                // 校验段即拒，不进确认弹窗——落库
+                                                // 只会留悬空引用。
+                                                diag::log("IMPORT", &format!("validate incomplete attachments missing={} ids={}", vpkg.missing_attachments.len(), vpkg.missing_attachments.join(",")));
+                                                push_history("restore", false, &i18n::t("backup.hist_import_failed"), &name);
+                                                toast.show("error", i18n::t("status.import_incomplete"));
+                                            }
                                             Ok((vpkg, _)) => {
                                                 diag::log("IMPORT", &format!("validate ok entries={} expanded={}", vpkg.stats.entries, vpkg.stats.expanded_bytes));
                                                 pending.set(Some(bytes));
@@ -872,6 +880,13 @@ async fn apply_import(
     // 见 fix_backup_zip_cap 报告 §六），计账入 Diag。
     let mut sink = CollectingSink;
     match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut sink) {
+        Ok((pkg, _)) if !pkg.missing_attachments.is_empty() => {
+            // 覆盖门（B-2）：与校验段同判据的落库前最后一
+            // 道——声明附件缺条目整包拒绝、现有数据未动。
+            diag::log("IMPORT", &format!("incomplete attachments missing={} ids={}", pkg.missing_attachments.len(), pkg.missing_attachments.join(",")));
+            push_history("restore", false, &i18n::t("backup.hist_import_failed"), &file_name);
+            toast.show("error", i18n::t("status.import_incomplete"));
+        }
         Ok((mut pkg, mig)) => {
             // 导入即收口（fix_demo_backfill_after_import）：
             // 换入的库恰为备份内容，demo 补入问题由导入

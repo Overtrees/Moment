@@ -517,6 +517,53 @@ fn drift_counts(
     (put, del)
 }
 
+/// 附件漂移比对（纯函数，可单测；B-2 对账面扩入附件
+/// 集）：expected = 真源集（SQLite 现行库 manifest 声
+/// 明键 ∪ 存续备忘引用集）；actual = IDB ATT 店的
+/// (id, 字节 FNV 哈希）清单。missing = 真源有而店
+/// 缺；extra = 店有而真源无。哈希不参与判读（字节在
+/// 本机只有一份、无第二来源可比），职责是给 Diag 的
+/// 集合指纹提供可复算输入（见 attachment_set_
+/// fingerprint）。
+#[cfg(feature = "sqlite-backend")]
+fn attachment_drift(
+    expected: &std::collections::BTreeSet<String>,
+    actual: &[(String, u64)],
+) -> (Vec<String>, Vec<String>) {
+    let actual_ids: std::collections::HashSet<&str> =
+        actual.iter().map(|(id, _)| id.as_str()).collect();
+    let missing: Vec<String> = expected
+        .iter()
+        .filter(|id| !actual_ids.contains(id.as_str()))
+        .cloned()
+        .collect();
+    let mut extra: Vec<String> = actual
+        .iter()
+        .map(|(id, _)| id.clone())
+        .filter(|id| !expected.contains(id))
+        .collect();
+    extra.sort();
+    extra.dedup();
+    (missing, extra)
+}
+
+/// 附件集指纹（Diag 记账用）：(id, 哈希）升序拼接后
+/// 再 FNV——同一附件集在任何会话复算同值，分叉前后
+/// 各留一枚即可在 Diag 里对账。
+#[cfg(feature = "sqlite-backend")]
+fn attachment_set_fingerprint(actual: &[(String, u64)]) -> u64 {
+    let mut sorted: Vec<&(String, u64)> = actual.iter().collect();
+    sorted.sort();
+    let mut acc = String::new();
+    for (id, h) in sorted {
+        acc.push_str(id);
+        acc.push(':');
+        acc.push_str(&h.to_string());
+        acc.push('\n');
+    }
+    moment_core::fnv1a_64(acc.as_bytes())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -560,6 +607,45 @@ mod tests {
         // 镜像全缺 → 全部 put。
         i.clear();
         assert_eq!(drift_counts(&s, &i), (2, 0));
+    }
+
+    #[cfg(feature = "sqlite-backend")]
+    #[test]
+    fn attachment_drift_counting() {
+        use std::collections::BTreeSet;
+        let expected: BTreeSet<String> =
+            ["a1".to_string(), "a2".to_string()].into_iter().collect();
+        let actual: Vec<(String, u64)> =
+            vec![("a1".to_string(), 11), ("a2".to_string(), 22)];
+        assert_eq!(
+            attachment_drift(&expected, &actual),
+            (Vec::<String>::new(), Vec::<String>::new())
+        );
+        // 真源声明而店缺 → missing（B-2 分叉形态）。
+        let actual: Vec<(String, u64)> = vec![("a1".to_string(), 11)];
+        assert_eq!(
+            attachment_drift(&expected, &actual),
+            (vec!["a2".to_string()], Vec::<String>::new())
+        );
+        // 店有旧库残留 → extra。
+        let actual: Vec<(String, u64)> = vec![
+            ("a1".to_string(), 11),
+            ("a2".to_string(), 22),
+            ("ghost".to_string(), 33),
+        ];
+        assert_eq!(
+            attachment_drift(&expected, &actual),
+            (Vec::<String>::new(), vec!["ghost".to_string()])
+        );
+        // 指纹与输入序无关、同集同值。
+        let shuffled: Vec<(String, u64)> =
+            vec![("a2".to_string(), 22), ("a1".to_string(), 11)];
+        let ordered: Vec<(String, u64)> =
+            vec![("a1".to_string(), 11), ("a2".to_string(), 22)];
+        assert_eq!(
+            attachment_set_fingerprint(&shuffled),
+            attachment_set_fingerprint(&ordered)
+        );
     }
 }
 
@@ -1417,6 +1503,42 @@ mod sqlite {
         save_with_mirror(backup, Some((None, None, true))).await
     }
 
+    /// ATTACH_DIRTY 置位点收口（B-2）：置位走 idb kv 落
+    /// 盘（跨冷启存续、对账复查的入口条件）。置位本身
+    /// 失败只记行——对账的附件集比对不依赖本标记也会
+    /// 重新检出分叉并补置，不静默丢失。
+    async fn mark_attach_dirty(reason: &str) {
+        match crate::idb::save_attach_dirty().await {
+            Ok(()) => crate::diag::log_warn(
+                "SQLITE",
+                &format!("attach dirty set: {reason}"),
+            ),
+            Err(e) => crate::diag::log_warn(
+                "SQLITE",
+                &format!("attach dirty set failed: {e:?}"),
+            ),
+        }
+    }
+
+    /// ATTACH_DIRTY 清除点收口：仅已置位时动作，清除记
+    /// 行——置位/清除成对入账，分叉生命周期在 Diag 里
+    /// 闭合可审计。
+    async fn clear_attach_dirty(reason: &str) {
+        if !crate::idb::load_attach_dirty().await {
+            return;
+        }
+        match crate::idb::clear_attach_dirty().await {
+            Ok(()) => crate::diag::log(
+                "SQLITE",
+                &format!("attach dirty cleared: {reason}"),
+            ),
+            Err(e) => crate::diag::log_warn(
+                "SQLITE",
+                &format!("attach dirty clear failed: {e:?}"),
+            ),
+        }
+    }
+
     pub async fn save_all(
         memos_json: &str,
         manifest_raw: &str,
@@ -1447,6 +1569,9 @@ mod sqlite {
         match seg {
             Ok(how) => {
                 SESSION_ALIGNED.store(true, Ordering::Relaxed);
+                // 附件面已随本段全量落齐：先前的分叉标记
+                // 由本次成功导入终结（B-2）。
+                clear_attach_dirty("import seg2 ok").await;
                 crate::diag::log(
                     "SQLITE",
                     &format!(
@@ -1465,6 +1590,10 @@ mod sqlite {
                         attachments.len()
                     ),
                 );
+                // 第二段失败 = 附件面与已提交的新库分叉
+                // （备忘收敛救不了附件）：置落盘标记，冷
+                // 启对账必复查附件集（B-2）。
+                mark_attach_dirty("import seg2 failed").await;
             }
         }
         Ok(())
@@ -1551,6 +1680,9 @@ mod sqlite {
             }
         }
         let (put, del) = drift_counts(&sqlite_hashes, &idb_hashes);
+        // SQLite 真源对（备忘全量 + manifest 原文）：备忘
+        // 收敛与附件面对账共用同一次 load_all 回读。
+        let mut source: Option<(String, String)> = None;
         if put + del > 0 {
             // 收敛：SQLite 全量 → IDB 分条全量镜像写回
             // （对 SQLite 只读；写回不动 quarantine 键）。
@@ -1558,16 +1690,126 @@ mod sqlite {
             let memos_json = la
                 .get("memos_json")
                 .and_then(|s| s.as_str())
-                .unwrap_or_default();
+                .unwrap_or_default()
+                .to_string();
+            let manifest_raw = la
+                .get("manifest_raw")
+                .and_then(|s| s.as_str())
+                .unwrap_or_default()
+                .to_string();
             let backup: moment_core::BackupFile =
-                serde_json::from_str(memos_json).map_err(|e| format!("sqlite parse: {e}"))?;
+                serde_json::from_str(&memos_json).map_err(|e| format!("sqlite parse: {e}"))?;
             crate::idb::save_backup_full(&backup)
                 .await
                 .map_err(|e| format!("converge write: {e:?}"))?;
             if MIRROR_DIRTY.swap(false, Ordering::Relaxed) {
                 crate::diag::log("SQLITE", "mirror dirty cleared by reconcile");
             }
+            source = Some((memos_json, manifest_raw));
         }
+        // 附件面对账（B-2）：备忘全等不再冒充整库全等，
+        // 附件集独立比对收敛（见 reconcile_attachments）。
+        reconcile_attachments(source).await?;
         Ok((sqlite_hashes.len(), put, del))
+    }
+
+    /// 冷启附件面对账（B-2 根治）：真源集 = SQLite 现行
+    /// 库的 manifest 声明键 ∪ 存续备忘引用集（与原生孤
+    /// 儿回收同一判据单点 attachment_refs_in_memo_json
+    /// ——被备忘引用的 id 永不误删）；实有集 = IDB ATT
+    /// 店 (id, 字节 FNV 哈希）。收敛动作：extra（旧库
+    /// 残留）逐 id 删除入账；missing 的字节不在本机、
+    /// 无从恢复——置 ATTACH_DIRTY + WARN 逐 id 记账，
+    /// 待重新导入补齐后由本面对账清除，绝不静默当作
+    /// 全等。真源解析不成（manifest/memos 坏形）→ 本
+    /// 轮跳过（判据不全不动刀，同原生回收的跳过口径）。
+    async fn reconcile_attachments(
+        source: Option<(String, String)>,
+    ) -> Result<(), String> {
+        let (memos_json, manifest_raw) = match source {
+            Some(pair) => pair,
+            None => {
+                let la = rpc("load_all", JsValue::UNDEFINED).await?;
+                (
+                    la.get("memos_json")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                    la.get("manifest_raw")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                )
+            }
+        };
+        let Some(manifest) = moment_core::manifest_parse_lenient(&manifest_raw) else {
+            crate::diag::log_warn(
+                "SQLITE",
+                "attach reconcile skipped: manifest unparseable",
+            );
+            return Ok(());
+        };
+        let backup: moment_core::BackupFile = match serde_json::from_str(&memos_json) {
+            Ok(b) => b,
+            Err(e) => {
+                crate::diag::log_warn(
+                    "SQLITE",
+                    &format!("attach reconcile skipped: memos parse {e}"),
+                );
+                return Ok(());
+            }
+        };
+        let mut expected: std::collections::BTreeSet<String> =
+            manifest.attachments.keys().cloned().collect();
+        for m in &backup.memos {
+            if let Ok(v) = serde_json::to_value(m) {
+                expected.extend(moment_core::attachment_refs_in_memo_json(&v));
+            }
+        }
+        let raw = crate::idb::get_all_attachments().await;
+        let actual: Vec<(String, u64)> = raw
+            .iter()
+            .map(|(id, bytes)| (id.clone(), moment_core::fnv1a_64(bytes)))
+            .collect();
+        let fp = attachment_set_fingerprint(&actual);
+        let (missing, extra) = attachment_drift(&expected, &actual);
+        if missing.is_empty() && extra.is_empty() {
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "attach reconcile ok atts={} setfp={fp:016x}",
+                    actual.len()
+                ),
+            );
+            clear_attach_dirty("attach reconcile converged").await;
+            return Ok(());
+        }
+        if !extra.is_empty() {
+            crate::idb::delete_attachments(&extra)
+                .await
+                .map_err(|e| format!("attach converge delete: {e:?}"))?;
+        }
+        if missing.is_empty() {
+            crate::diag::log(
+                "SQLITE",
+                &format!(
+                    "attach reconcile drift extra={} converged setfp={fp:016x}",
+                    extra.len()
+                ),
+            );
+            clear_attach_dirty("attach reconcile converged").await;
+        } else {
+            crate::diag::log_warn(
+                "SQLITE",
+                &format!(
+                    "attach reconcile drift missing={} [{}] extra_removed={} setfp={fp:016x}",
+                    missing.len(),
+                    missing.join(","),
+                    extra.len()
+                ),
+            );
+            mark_attach_dirty("attach reconcile missing").await;
+        }
+        Ok(())
     }
 }
