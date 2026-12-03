@@ -267,6 +267,7 @@
   "search.placeholder": "搜索笔记...",
   "search.trigger": "搜索",
   "settings.about": "关于",
+  "settings.advanced": "高级",
   "settings.appearance": "外观",
   "settings.backup": "备份与恢复",
   "settings.backup_fresh": "上次备份 {when}",

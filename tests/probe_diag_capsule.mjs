@@ -38,6 +38,8 @@ await page.waitForTimeout(800);
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 15000 });
 await page.waitForTimeout(900);
+await page.locator('.set-row', { hasText: '高级' }).first().click();
+await page.waitForTimeout(600);
 await page.locator('.set-row', { hasText: '诊断日志' }).first().click();
 await page.waitForSelector('.diag-page', { timeout: 15000 });
 await page.waitForTimeout(600);
