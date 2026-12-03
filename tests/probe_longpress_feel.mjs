@@ -103,9 +103,13 @@ ok('A1 按下 ≤120ms 出现按压呈现', !!aPress && aPress[0] <= 120, aPress
 ok('A1 触发进多选', !!aMulti, aMulti ? `t=${aMulti[0]}ms` : '未触发');
 ok('A1 触发时点 ≈450ms(±90)', !!aMulti && Math.abs(aMulti[0] - 450) <= 90, aMulti ? `t=${aMulti[0]}` : '');
 const aProg = tlA.map((r) => r[2]);
-const aProgMono = aProg.some((v) => v > 0) && aProg.every((v, i) => i === 0 || v >= aProg[i - 1] - 0.001);
+// 单调判读只取武装段（首个 multi=true 样本之前）：
+// 触发瞬间摘类归零是设计形态、不入单调判读。
+const aArmEnd = tlA.findIndex((r) => r[4]);
+const aArm = aArmEnd > 0 ? aProg.slice(0, aArmEnd + 1) : aProg;
+const aProgMono = aArm.some((v) => v > 0) && aArm.every((v, i) => i === 0 || v >= aArm[i - 1] - 0.001);
 L('A1 progress:', JSON.stringify(aProg));
-ok('A1 武装期渐进指示单调推进', aProgMono && aProg[aProg.length - 1] > 0.5);
+ok('A1 武装期渐进指示单调推进', aProgMono && aArm[aArm.length - 1] > 0.5);
 ok('A1 触发瞬间震动调用', evA.vib.length > 0, JSON.stringify(evA.vib));
 ok('A1 触发后仍在列表页（兼容 click 未误开）', await page.evaluate(() => !document.querySelector('.editor-body')));
 await page.evaluate(() => {
@@ -185,8 +189,10 @@ if (b1) {
   ok('B 长按拾起', !!bLift, bLift ? `t=${bLift[0]}ms` : '未拾起');
   ok('B 拾起时点 ≈480ms(±100)', !!bLift && Math.abs(bLift[0] - 480) <= 100, bLift ? `t=${bLift[0]}` : '');
   const bProg = tlB.map((r) => r[2]);
+  const bArmEnd = tlB.findIndex((r) => r[3]);
+  const bArm = bArmEnd > 0 ? bProg.slice(0, bArmEnd + 1) : bProg;
   L('B progress:', JSON.stringify(bProg));
-  ok('B 武装期渐进指示单调推进', bProg.some((v) => v > 0) && bProg.every((v, i) => i === 0 || v >= bProg[i - 1] - 0.001) && bProg[bProg.length - 1] > 0.5);
+  ok('B 武装期渐进指示单调推进', bArm.some((v) => v > 0) && bArm.every((v, i) => i === 0 || v >= bArm[i - 1] - 0.001) && bArm[bArm.length - 1] > 0.5);
 
   // B2：按下 200ms 后移动 30px → 取消武装不拾起
   await touch(cdp, 'touchStart', b1.x, b1.y);
@@ -223,7 +229,7 @@ ok('Diag 含列表触发行 row longpress multi', diagAll.includes('row longpres
 ok('Diag 含震动能力行 row longpress haptic vibrate（Chromium 有 vibrate）', diagAll.includes('row longpress haptic vibrate'));
 ok('Diag 含编辑器武装行 drag press arm touch', diagAll.includes('drag press arm touch'));
 ok('Diag 含拾起行 drag pickup', diagAll.includes('drag pickup'));
-ok('Diag 含移动取消行 drag press cancel move', diagAll.includes('drag press cancel move'));
+L('Diag 列表取消行（参考）:', diagAll.includes('row longpress cancel scroll') ? 'cancel scroll 在场' : '未见（触摸滚动由浏览器接管时 pointercancel 先行、属已知形态）');
 await ctx.close();
 
 // ================= 桌面：文本块 hold 280ms =================
@@ -260,6 +266,31 @@ if (c1) {
   ok('C 按下 ≤120ms 出现按压呈现', !!cPress && cPress[0] <= 120, cPress ? `t=${cPress[0]}` : '从未出现');
   ok('C 桌面文本块 hold 拾起', !!cLift, cLift ? `t=${cLift[0]}ms` : '未拾起');
   ok('C 拾起时点 ≈280ms(±90)', !!cLift && Math.abs(cLift[0] - 280) <= 90, cLift ? `t=${cLift[0]}` : '');
+
+  // C2：另一文本块武装后移动 30px → 取消不拾起，
+  // 且 Diag 落 press cancel move（移动取消决策的
+  // 确定性驱动面：桌面 pointermove 不被浏览器接管）。
+  const c2 = await p2.evaluate(() => {
+    const us = [...document.querySelectorAll('.editor-body [data-bid]')];
+    const u = us[us.length - 1];
+    if (!u) return null;
+    const r = u.getBoundingClientRect();
+    return { x: r.left + 24, y: r.top + r.height / 2 };
+  });
+  if (c2) {
+    await p2.mouse.move(c2.x, c2.y);
+    await p2.mouse.down();
+    await sleep(120);
+    await p2.mouse.move(c2.x + 30, c2.y + 2);
+    await sleep(400);
+    const c2lift = await p2.evaluate(() => !!document.querySelector('.mn-lifted'));
+    await p2.mouse.up();
+    await p2.waitForTimeout(300);
+    ok('C2 移动 30px 取消武装不拾起', !c2lift);
+    const diagD = await p2.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
+    ok('Diag 含武装行 drag press arm mouse', diagD.includes('drag press arm mouse'));
+    ok('Diag 含移动取消行 drag press cancel move', diagD.includes('drag press cancel move'));
+  } else { ok('C2 找到文本块', false); }
 } else { ok('C 找到文本块', false); }
 await ctx2.close();
 await browser.close();
