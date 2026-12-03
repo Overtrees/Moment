@@ -16,8 +16,11 @@ on:
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
       - 'tests/run_all_tests.sh'
-      - 'smoke-*.mjs'
-      - 'probe_*.mjs'
+      # 探针/冒烟脚本全在 tests/ 下：模式须带 tests/
+      # 前缀（无前缀只匹配根目录、永不命中——2026-12-03
+      # 审计 E-H4 留账，f3fa2708 单文件探针笔零 run 反证）。
+      - 'tests/smoke-*.mjs'
+      - 'tests/probe_*.mjs'
       # 文档与桥中继同为门禁面：纯文档改动须触发
       # verify_docs（2026-12-03 审计 E-H1 根治，此前
       # docs 不在 paths、文档门禁对文档本身失效）；
@@ -35,8 +38,8 @@ on:
       - 'scripts/deploy_api.py'
       - 'scripts/i18n_deep_check.py'
       - 'tests/run_all_tests.sh'
-      - 'smoke-*.mjs'
-      - 'probe_*.mjs'
+      - 'tests/smoke-*.mjs'
+      - 'tests/probe_*.mjs'
       - 'docs/**'
       - '*.md'
       - 'bridge/**'
