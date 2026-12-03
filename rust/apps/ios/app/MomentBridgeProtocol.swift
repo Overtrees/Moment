@@ -51,6 +51,15 @@ enum BridgeProto {
     /// BridgeDragTraceParser 单一收集/解析，
     /// 矩阵 §5 切换点）——清单合计 36 件，门归
     /// 属同 metrics_create_settle 为 read 级。
+    /// 量测口径统一批入册（2026-12-03）：量测
+    /// 两件（metrics_open_settle，TRANSITION
+    /// 行解析——开篇 firstblock 首块可见段与
+    /// Web 同口径；metrics_input_latency，
+    /// INPUTLAT 行解析——输入延迟时间戳对聚
+    /// 合、不依赖正文回传）——清单合计 46 件，
+    /// 门归属同为 read 级，manifestHash 随之
+    /// 更新（5dc82322…，同式复算，待下版装机
+    /// 桥自办实读复核，与历批改法一致）。
     /// 快照恢复批入册（M3 §9.3）：backup_
     /// restore_snapshot（按快照 id 全库恢复；
     /// ops 层 + 两段提交 + 事前用户指令 + 恢复
@@ -142,6 +151,8 @@ enum BridgeProto {
         "scenarios_get_result",
         "metrics_create_settle",
         "metrics_drag_trace",
+        "metrics_open_settle",
+        "metrics_input_latency",
         "backup_restore_snapshot",
     ]
 

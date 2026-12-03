@@ -58,6 +58,7 @@
 
 > 2026-12-03 跑数线回填：三档实测数值与逐项判读见本文 §七「性能对照表」（Web 三档全出；原生 13 档步 1–3 + Diag 面出数、场景步 4–10 与 100/1000 档因设备页面状态阻塞，卡点与实测上限在 §七.4 点名）。§2.1 表内 unknown 格以 §七为准更新判读，原文保留作立项时点记录。
 > 2026-12-03 午补跑追记：用户置前台停首页后三档补跑全程完成（各全 10 步 measured），§七阻塞格已全部回填、§7.3 滚动/搜索/开篇/内存改判、D-A1 的 1000 档 scanMs 补齐（190.1ms）；仅档位真冷启（协议外）与原生输入延迟（无量测面）两项维持缺位，理由见 §7.3/§7.4。
+> 2026-12-03 量测口径线追记（线4）：上记两项缺位已落码根治——① 开篇同口径：编辑器落定链新增首块可见埋点（EditorModel `traceFirstBlock` 戳 + 单列/双栏两处块行渲染点记点），TRANSITION 行新增 `firstblock` 段（相对 push 起点、与 Web「首块出现」同口径），桥 `metrics_open_settle` 可读、perf 景同源记 `openFirstBlockMs`；② 输入延迟量测面：新文件 MomentInputLatency.swift 以时间戳对量测（正文变更落模型→其后首个 CADisplayLink 呈现帧 targetTimestamp，组字中间态由既有守卫排除），窗口聚合 Diag `INPUTLAT` 行（n/avg/p95/max），桥 `metrics_input_latency` 可读——全程不依赖正文回传。桥清单 44→46 件四方同步（新 manifestHash 5dc82322…，同式复算待装机实读复核），verify 新组 [218] ML218 三锁（埋点存在性 + 记行形态 + 负对照）。验证账：分支 feat/metrics-caliber-20261203 与 0.9.106 合流态（fdeef26a）tree 全量构建零 error + verify 1146 项 ALL PASS；其后再合 P-07 批（474627b8）后本机静态段全量 STATIC ALL PASS（含 [218]），但 tree 全量构建三度被外部进程清理中断（38/128 遍处进程消失、非代码 error，同期他线构建存活，死因未定性），最终合并态全量构建/verify 待 tree 稳定后补跑，合入 main 与中继 46 件部署随之顺延。首组同口径数值（openFirstBlockMs / INPUTLAT）须待含本批的组版装机后经桥实跑回填本节——装机现行 0.9.106 不含本批，不冒充已测；复跑规程：装机后 perf 景 13 档读 `openFirstBlockMs`、编辑页实输一段后 `metrics_input_latency` 读窗。另本线 verify 顺带暴露并已根治 main 既存缺陷一处：中继 worker.js 的 export_probe 描述符重复登记两份（B16-15 名单逐行比对实红；集合口径对账不察），52c99d29 已由他线同修合入。
 
 ### 2.2 热点隐患
 

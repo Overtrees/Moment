@@ -292,6 +292,102 @@ enum BridgeCreateSettleParser {
 
 }
 
+// ── TRANSITION 解析（metrics_open_settle 本
+// 体；home_scroll_perf 景开篇步复用同一解析器
+// 取 firstblock 段，单一来源）──
+// 行形态（EditorTransitionHost.logTransition）：
+// TRANSITION id=<id> kind=<kind> build=<n|na>ms
+// anim=<n|na>ms firstblock=<n|na>ms claim=
+// <n|na>ms kb=<n|na>ms（各段相对 push 起点）。
+// firstblock = 首块可见段（量测口径统一批）：
+// 与 Web 开篇「点击→首块出现」同口径的原生面；
+// 旧行（本批前）无此段，解析出 null 如实。
+
+enum BridgeTransitionParser {
+
+    static func parseLine(
+        _ text: String
+    ) -> (memoId: String, kind: String,
+          segments: [String: Any])? {
+        guard text.hasPrefix("TRANSITION id=")
+        else { return nil }
+        var memoId = ""
+        var kind = ""
+        var segments: [String: Any] = [:]
+        func msValue(_ raw: String) -> Any {
+            let v = raw.hasSuffix("ms")
+                ? String(raw.dropLast(2)) : raw
+            if v == "na" { return NSNull() }
+            return Int(v) ?? NSNull()
+        }
+        for token in text.split(separator: " ") {
+            let parts = token.split(
+                separator: "=", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            let key = String(parts[0])
+            let raw = String(parts[1])
+            switch key {
+            case "id":
+                memoId = raw
+            case "kind":
+                kind = raw
+            case "build", "anim", "firstblock",
+                 "claim", "kb":
+                segments[key] = msValue(raw)
+            default:
+                continue
+            }
+        }
+        guard !memoId.isEmpty else { return nil }
+        return (memoId, kind, segments)
+    }
+}
+
+// ── INPUTLAT 解析（metrics_input_latency 本
+// 体）──
+// 行形态（InputLatencyMeter.flush）：
+// INPUTLAT id=<id> n=<k> avg=<x.x>ms p95=
+// <x.x>ms max=<x.x>ms（一行 = 一聚合窗：变更
+// 落模型→首个呈现帧的延迟样本窗）。
+
+enum BridgeInputLatParser {
+
+    static func parseLine(
+        _ text: String
+    ) -> (memoId: String,
+          stats: [String: Any])? {
+        guard text.hasPrefix("INPUTLAT id=")
+        else { return nil }
+        var memoId = ""
+        var stats: [String: Any] = [:]
+        func msValue(_ raw: String) -> Any {
+            let v = raw.hasSuffix("ms")
+                ? String(raw.dropLast(2)) : raw
+            return Double(v) ?? NSNull()
+        }
+        for token in text.split(separator: " ") {
+            let parts = token.split(
+                separator: "=", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            let key = String(parts[0])
+            let raw = String(parts[1])
+            switch key {
+            case "id":
+                memoId = raw
+            case "n":
+                stats["n"] = Int(raw) ?? NSNull()
+            case "avg", "p95", "max":
+                stats[key] = msValue(raw)
+            default:
+                continue
+            }
+        }
+        guard !memoId.isEmpty,
+              stats["n"] is Int else { return nil }
+        return (memoId, stats)
+    }
+}
+
 // ── 场景工具面（分发器 case 背后）──
 
 enum BridgeScenarioTools {
@@ -517,6 +613,131 @@ enum BridgeMetricsTools {
                 .guardedRawLines(
                     entries, limit: limit),
             "totalLines": entries.count,
+        ])
+    }
+
+    /// metrics_open_settle（量测口径统一批）：
+    /// 解析 Diag 中 TRANSITION 行（开篇/关联打
+    /// 开的转场分段 build/anim/firstblock/
+    /// claim/kb，相对 push 起点），回逐段数值与
+    /// 原始行。firstblock 段 = 首块可见，与 Web
+    /// 开篇「首块出现」同口径判读面（§七.3 开篇
+    /// 改判的落点）；只出数不出结论。
+    static func openSettle(
+        _ args: [String: Any]
+    ) -> Result<[String: Any], BridgeToolError> {
+        DiagLog.shared.loadIfNeeded()
+        let limit = min(100, max(1,
+            (args["limit"] as? NSNumber)?.intValue
+                ?? 20))
+        var matched: [(entry: DiagEntry,
+                       memoId: String, kind: String,
+                       segments: [String: Any])] = []
+        for e in DiagLog.shared.today
+        where e.text.hasPrefix("TRANSITION id=") {
+            guard let parsed = BridgeTransitionParser
+                .parseLine(e.text) else {
+                continue
+            }
+            if let want = args["memoId"] as? String,
+               !want.isEmpty, parsed.memoId != want {
+                continue
+            }
+            if let k = args["kind"] as? String,
+               !k.isEmpty, parsed.kind != k {
+                continue
+            }
+            if let since = (args["sinceTs"]
+                as? NSNumber)?.doubleValue,
+               e.ts * 1000 < since {
+                continue
+            }
+            matched.append((e, parsed.memoId,
+                            parsed.kind,
+                            parsed.segments))
+        }
+        let page = Array(matched.suffix(limit))
+        return .success([
+            "entries": page.map { m in
+                [
+                    "ts": Int64(m.entry.ts * 1000),
+                    "memoId": m.memoId,
+                    "kind": m.kind,
+                    "segments": m.segments,
+                    "raw": m.entry.text,
+                ] as [String: Any]
+            },
+            "returned": page.count,
+            "totalMatched": matched.count,
+        ])
+    }
+
+    /// metrics_input_latency（量测口径统一批）：
+    /// 解析 Diag 中 INPUTLAT 行（输入延迟聚合
+    /// 窗：变更落模型→首个呈现帧），回逐窗数值
+    /// 与原始行 + 跨窗汇总（总样本/加权均值/最
+    /// 大值；p95 跨窗不可重构，只随逐窗出）。
+    /// 量测法不依赖正文回传（见 MomentInput-
+    /// Latency.swift 文件头）；只出数不出结论。
+    static func inputLatency(
+        _ args: [String: Any]
+    ) -> Result<[String: Any], BridgeToolError> {
+        DiagLog.shared.loadIfNeeded()
+        let limit = min(100, max(1,
+            (args["limit"] as? NSNumber)?.intValue
+                ?? 20))
+        var matched: [(entry: DiagEntry,
+                       memoId: String,
+                       stats: [String: Any])] = []
+        for e in DiagLog.shared.today
+        where e.text.hasPrefix("INPUTLAT id=") {
+            guard let parsed = BridgeInputLatParser
+                .parseLine(e.text) else {
+                continue
+            }
+            if let want = args["memoId"] as? String,
+               !want.isEmpty, parsed.memoId != want {
+                continue
+            }
+            if let since = (args["sinceTs"]
+                as? NSNumber)?.doubleValue,
+               e.ts * 1000 < since {
+                continue
+            }
+            matched.append((e, parsed.memoId,
+                            parsed.stats))
+        }
+        var totalN = 0
+        var weightedSum = 0.0
+        var overallMax = 0.0
+        for m in matched {
+            let n = (m.stats["n"] as? Int) ?? 0
+            let avg = (m.stats["avg"] as? Double) ?? 0
+            let mx = (m.stats["max"] as? Double) ?? 0
+            totalN += n
+            weightedSum += avg * Double(n)
+            overallMax = max(overallMax, mx)
+        }
+        let page = Array(matched.suffix(limit))
+        return .success([
+            "entries": page.map { m in
+                [
+                    "ts": Int64(m.entry.ts * 1000),
+                    "memoId": m.memoId,
+                    "stats": m.stats,
+                    "raw": m.entry.text,
+                ] as [String: Any]
+            },
+            "returned": page.count,
+            "totalMatched": matched.count,
+            "aggregate": [
+                "totalSamples": totalN,
+                "weightedAvgMs": totalN > 0
+                    ? weightedSum / Double(totalN)
+                    : NSNull(),
+                "maxMs": totalN > 0
+                    ? overallMax : NSNull(),
+            ] as [String: Any],
         ])
     }
 }

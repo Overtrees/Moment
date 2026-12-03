@@ -33,7 +33,15 @@ extension BlockTextView {
         /// 已做全量布局的文本签名（内容+宽度）：未变
         /// 则跳过 ensureLayout，防滚动期反复全量布局。
         var laidOutSig = ""
+        /// 输入延迟量测（量测口径统一批）：变更落
+        /// 模型→首个呈现帧的时间戳对聚合，本
+        /// Coordinator（每块文本视图一件）持有；
+        /// 只记时刻与聚合值、不碰正文（见
+        /// MomentInputLatency.swift 文件头）。
+        let inputMeter = InputLatencyMeter()
         init(_ p: BlockTextView) { parent = p }
+
+        deinit { inputMeter.invalidate() }
 
         func textViewDidBeginEditing(_ tv: UITextView) {
             parent.editor?.editingBlockId = parent.block.id
@@ -52,6 +60,9 @@ extension BlockTextView {
         }
 
         func textViewDidEndEditing(_ tv: UITextView) {
+            // 输入延迟量测收口（量测口径统一批）：
+            // 失焦即出账当前窗（空窗不出行）。
+            inputMeter.flush()
             // 聚焦请求收口（fix_focus_request_
             // revoke）：本块失焦即撤销指向本块的
             // 待投递聚焦请求——请求投递成功后的
@@ -358,6 +369,13 @@ extension BlockTextView {
                 parent.editor?.collapseXSel()
             }
             guard tv.markedTextRange == nil else { return }
+            // 输入延迟量测记点（量测口径统一批）：
+            // 此处 = 变更提交点（组字中间态已在上
+            // 方守卫早退、与 Web 非组字输入同语
+            // 境），记起点戳，落定由量测件的呈现
+            // 帧回调收口。
+            inputMeter.noteChange(
+                memoId: parent.editor?.item.id ?? "")
             parent.block.runs = Marks.runs(
                 from: tv.attributedText,
                 base: Marks.baseFont(for: parent.block),
