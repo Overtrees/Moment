@@ -12,6 +12,7 @@ pub mod mathml;
 pub mod md;
 pub mod migrate;
 pub mod model;
+pub mod zip_store;
 
 pub use backup::{AttachmentMeta, BackupFile, Manifest};
 pub use escape::{escape_attr, escape_text};

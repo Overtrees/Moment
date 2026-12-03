@@ -1287,6 +1287,83 @@ fn TagList(tags: Vec<String>) -> Element {
 
 /// 一行笔记（原版 SwipeRow / ImageCard 的合一实现）：
 /// .swipe-wrapper > .swipe-actions（进度揭示） + .list-item / .img-card。
+/// 多选进入单点（行长按与探针/桥面同出此点，
+/// impl_list_multiselect）：该篇即勾选；已在多选
+/// 态不重入（点按切换承担勾选变更）。
+pub(crate) fn multi_enter(
+    mut active: Signal<bool>,
+    mut sel: Signal<std::collections::HashSet<String>>,
+    mid: &str,
+) {
+    if *active.read() {
+        return;
+    }
+    active.set(true);
+    let mut s = std::collections::HashSet::new();
+    s.insert(mid.to_string());
+    sel.set(s);
+    diag::log("APP", &format!("multi enter {mid}"));
+}
+
+/// 勾选切换单点（多选态行点按）。
+pub(crate) fn multi_toggle(
+    mut sel: Signal<std::collections::HashSet<String>>,
+    mid: &str,
+) {
+    let mut s = sel.read().clone();
+    if !s.remove(mid) {
+        s.insert(mid.to_string());
+    }
+    diag::log("APP", &format!("multi toggle {mid} n={}", s.len()));
+    sel.set(s);
+}
+
+/// 长按计时臂（MemoRow 两卡共用）：450ms 后令牌
+/// 仍有效（未抬手/未移动接管/未滑动）且行未滑开
+/// → 触发多选进入并置 suppress 吞尾随 click。
+/// 450ms 与原生同值；与编辑器块拾起 480ms 有意
+/// 区分（列表无拾起、呈现不混淆）。
+#[allow(clippy::too_many_arguments)]
+fn arm_longpress(
+    token: Signal<u64>,
+    my: u64,
+    mut suppress: Signal<bool>,
+    mut pressing: Signal<bool>,
+    off: Signal<i32>,
+    moved: Signal<bool>,
+    mid: String,
+    on_longpress: EventHandler<String>,
+) {
+    spawn(async move {
+        sleep_ms(450).await;
+        if *token.read() != my {
+            return;
+        }
+        pressing.set(false);
+        if *off.read() != 0 || *moved.read() {
+            return;
+        }
+        suppress.set(true);
+        diag::log("APP", &format!("row longpress multi {mid}"));
+        on_longpress.call(mid);
+    });
+}
+
+/// 勾选圈（多选态行内呈现，impl_list_multiselect）：
+/// 未勾选 = 描边空圈，勾选 = accent 实心 + 白勾；
+/// 出现/填充动画在 base.css .multi-check（与原生
+/// MultiCheckCircle 同语义）。
+#[component]
+fn MultiCheck(selected: bool) -> Element {
+    rsx! {
+        div { class: if selected { "multi-check on" } else { "multi-check" },
+            if selected {
+                { icons::Icon(icons::IconProps { name: "check".to_string(), size: 13, stroke_width: "3".to_string(), stroke: "var(--color-white)".to_string() }) }
+            }
+        }
+    }
+}
+
 #[component]
 pub(crate) fn MemoRow(
     memo: Memo,
@@ -1295,6 +1372,9 @@ pub(crate) fn MemoRow(
     on_pin: EventHandler<String>,
     on_delete: EventHandler<String>,
     on_expand: EventHandler<()>,
+    on_longpress: EventHandler<String>,
+    multi_active: bool,
+    multi_selected: bool,
     gen: Signal<u32>,
     manifest: Signal<String>,
 ) -> Element {
@@ -1325,6 +1405,14 @@ pub(crate) fn MemoRow(
     let mut off = use_signal(|| 0i32);
     let mut drag = use_signal(|| Option::<(f64, f64, i32, bool)>::None);
     let mut moved = use_signal(|| false);
+    // 长按进多选（impl_list_multiselect）：令牌
+    // （按下递增、抬手/接管再递增作废）、按下态
+    // （.pressing 呈现驱动）、尾随 click 吞咽。
+    let mut press_token = use_signal(|| 0u64);
+    let mut pressing = use_signal(|| false);
+    let mut suppress = use_signal(|| false);
+    let press_cls = if *pressing.read() { " pressing" } else { "" };
+    let wrapper_sel = if multi_selected { "multi-selected" } else { "" };
     let offset = *off.read();
     let p = (offset.unsigned_abs() as f64 / 168.0).min(1.0);
     let pin_p = ((p - 0.35) / 0.65).clamp(0.0, 1.0);
@@ -1338,7 +1426,7 @@ pub(crate) fn MemoRow(
     };
 
     rsx! {
-        div { class: "swipe-wrapper",
+        div { class: "swipe-wrapper {wrapper_sel}",
             div { class: "swipe-actions",
                 button {
                     class: "swipe-action-btn act-pin",
@@ -1371,7 +1459,7 @@ pub(crate) fn MemoRow(
             }
             if is_image_card {
                 div {
-                    class: "img-card",
+                    class: "img-card{press_cls}",
                     // D-21：原版 ImageCard 键盘可达性逐值——
                     // role=group、tabIndex=0、aria-label 硬编码
                     // 中文与原版一致（blocks.rs 既有 aria 先例）。
@@ -1393,9 +1481,16 @@ pub(crate) fn MemoRow(
                             }
                         }
                     },
-                    onpointerdown: move |e: Event<PointerData>| {
-                        let (x, y) = ptr_xy(&e);
-                        drag.set(Some((x, y, *off.read(), false)));
+                    onpointerdown: {
+                        let mid = mid.clone();
+                        move |e: Event<PointerData>| {
+                            let (x, y) = ptr_xy(&e);
+                            drag.set(Some((x, y, *off.read(), false)));
+                            let my = *press_token.read() + 1;
+                            press_token.set(my);
+                            pressing.set(true);
+                            arm_longpress(press_token, my, suppress, pressing, off, moved, mid.clone(), on_longpress);
+                        }
                     },
                     onpointermove: move |e: Event<PointerData>| {
                         let drag_cur = *drag.read();
@@ -1407,9 +1502,15 @@ pub(crate) fn MemoRow(
                             if !eng && dy.abs() > dx.abs() + 8.0 {
                                 drag.set(None);
                                 off.set(0);
+                                press_token.set(*press_token.read() + 1);
+                                pressing.set(false);
                                 return;
                             }
-                            if !eng && dx.abs() > 5.0 { eng = true; }
+                            if !eng && dx.abs() > 5.0 {
+                                eng = true;
+                                press_token.set(*press_token.read() + 1);
+                                pressing.set(false);
+                            }
                             if eng {
                                 if dx.abs() > 8.0 { moved.set(true); }
                                 off.set((base + dx as i32).clamp(-168, 0));
@@ -1418,6 +1519,8 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointerup: move |_| {
+                        press_token.set(*press_token.read() + 1);
+                        pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
                             off.set(if cur < -55 { -168 } else { 0 });
@@ -1425,6 +1528,8 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointercancel: move |_| {
+                        press_token.set(*press_token.read() + 1);
+                        pressing.set(false);
                         drag.set(None);
                         off.set(0);
                     },
@@ -1440,6 +1545,7 @@ pub(crate) fn MemoRow(
                             // 后的重渲染之前派发，快照滞后会误判
                             // 未开启、走下方 moved 吞掉路径而漏记
                             // 本行（原版同理读 gesture ref 现值）。
+                            if *suppress.read() { suppress.set(false); return; }
                             if *off.read() != 0 {
                                 diag::log("APP", &format!("row open-state tap noop {mid}"));
                                 return;
@@ -1450,6 +1556,9 @@ pub(crate) fn MemoRow(
                         }
                     },
                     {cover_el}
+                    if multi_active {
+                        MultiCheck { selected: multi_selected }
+                    }
                     div { class: "img-body",
                         div { class: "img-text",
                             div { class: "t",
@@ -1486,7 +1595,7 @@ pub(crate) fn MemoRow(
                 }
             } else {
                 div {
-                    class: "list-item",
+                    class: "list-item{press_cls}",
                     // D-21：原版 SwipeRow 键盘可达性逐值——
                     // role=group、tabIndex=0、aria-label 硬编码
                     // 中文与原版一致。
@@ -1510,9 +1619,16 @@ pub(crate) fn MemoRow(
                             }
                         }
                     },
-                    onpointerdown: move |e: Event<PointerData>| {
-                        let (x, y) = ptr_xy(&e);
-                        drag.set(Some((x, y, *off.read(), false)));
+                    onpointerdown: {
+                        let mid = mid.clone();
+                        move |e: Event<PointerData>| {
+                            let (x, y) = ptr_xy(&e);
+                            drag.set(Some((x, y, *off.read(), false)));
+                            let my = *press_token.read() + 1;
+                            press_token.set(my);
+                            pressing.set(true);
+                            arm_longpress(press_token, my, suppress, pressing, off, moved, mid.clone(), on_longpress);
+                        }
                     },
                     onpointermove: move |e: Event<PointerData>| {
                         let drag_cur = *drag.read();
@@ -1524,9 +1640,15 @@ pub(crate) fn MemoRow(
                             if !eng && dy.abs() > dx.abs() + 8.0 {
                                 drag.set(None);
                                 off.set(0);
+                                press_token.set(*press_token.read() + 1);
+                                pressing.set(false);
                                 return;
                             }
-                            if !eng && dx.abs() > 5.0 { eng = true; }
+                            if !eng && dx.abs() > 5.0 {
+                                eng = true;
+                                press_token.set(*press_token.read() + 1);
+                                pressing.set(false);
+                            }
                             if eng {
                                 if dx.abs() > 8.0 { moved.set(true); }
                                 off.set((base + dx as i32).clamp(-168, 0));
@@ -1535,6 +1657,8 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointerup: move |_| {
+                        press_token.set(*press_token.read() + 1);
+                        pressing.set(false);
                         if drag.read().is_some() {
                             let cur = *off.read();
                             off.set(if cur < -55 { -168 } else { 0 });
@@ -1542,6 +1666,8 @@ pub(crate) fn MemoRow(
                         }
                     },
                     onpointercancel: move |_| {
+                        press_token.set(*press_token.read() + 1);
+                        pressing.set(false);
                         drag.set(None);
                         off.set(0);
                     },
@@ -1558,12 +1684,16 @@ pub(crate) fn MemoRow(
                             // 路径同口径、行为不变。无位移的普
                             // 通点按仍走下方开启态收起 / 打开备
                             // 忘两分支，语义逐字不变。
+                            if *suppress.read() { suppress.set(false); return; }
                             if *moved.read() { moved.set(false); return; }
                             if *off.read() != 0 { off.set(0); return; }
                             diag::log("APP", &format!("row open {mid}"));
                             on_open.call(mid.clone());
                         }
                     },
+                    if multi_active {
+                        MultiCheck { selected: multi_selected }
+                    }
                     div { class: "item-left",
                         div { class: "item-title", style: "display:flex;align-items:center;gap:6px;width:100%;",
                             div { class: "item-title-main",
@@ -1938,3 +2068,319 @@ mod math_gate_tests {
 }
 
 
+
+/// 退出多选单点（取消钮/动作完成同出此点）：
+/// 清勾选集与面板阶段，模式退场。
+pub(crate) fn multi_exit(
+    mut active: Signal<bool>,
+    mut sel: Signal<std::collections::HashSet<String>>,
+    mut stage: Signal<u8>,
+) {
+    if *active.read() {
+        diag::log("APP", "multi exit");
+    }
+    active.set(false);
+    sel.set(std::collections::HashSet::new());
+    stage.set(0);
+}
+
+/// 多选导出完成 toast（列表面反馈，与编辑页导出
+/// 成功 toast 同裁定）：置文案 + 2.2s 后同值才收。
+fn multi_export_toast(mut toast: Signal<Option<String>>, msg: String) {
+    toast.set(Some(msg.clone()));
+    spawn(async move {
+        sleep_ms(2200).await;
+        let cur = toast.peek().clone();
+        if cur.as_deref() == Some(msg.as_str()) {
+            toast.set(None);
+        }
+    });
+}
+
+/// 多选导出管线（impl_list_multiselect；面板行点
+/// 击同步段进入——PDF 打印窗的 window.open 必须
+/// 在本同步段内建 eval，同 editor export_pdf 口
+/// 径）：目标集 = 库序实存勾选篇；逐篇原料与编辑
+/// 页导出同派生（副行 time_ago + 字数、per-note
+/// 头像、effective_bg、附件表 collect_export_
+/// files），生成走 editor::export 同出口（doc_to_
+/// html / memo_to_markdown / doc_section_html /
+/// merged_doc_to_html），不另写生成路径。列表路
+/// 径无实时 DOM 快照：assets 恒走回退支（fallback
+/// CSS + 手工页眉），与编辑页快照缺失时同口径。
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn multi_export_go(
+    data: Signal<moment_core::BackupFile>,
+    manifest: Signal<String>,
+    active: Signal<bool>,
+    sel: Signal<std::collections::HashSet<String>>,
+    stage: Signal<u8>,
+    toast: Signal<Option<String>>,
+    format: String,
+    package: &'static str,
+) {
+    use crate::editor::export as ex;
+    let backup = data.read().clone();
+    let sel_now = sel.read().clone();
+    let memos: Vec<Memo> = backup
+        .memos
+        .iter()
+        .filter(|m| sel_now.contains(&m.id.to_string()) && m.deleted_at.is_none())
+        .cloned()
+        .collect();
+    if memos.is_empty() {
+        return;
+    }
+    multi_exit(active, sel, stage);
+    diag::log(
+        "APP",
+        &format!("multi export start format={format} package={package} n={}", memos.len()),
+    );
+    let manifest_raw = manifest.read().clone();
+    let avatars = backup.avatars.clone();
+    let mut open_eval = if format == "pdf" {
+        Some(document::eval(
+            "const w = window.open('', '_blank'); window.__mnPrintWin = w || null; window.__mnPrintOpenOk = w ? 1 : 0; dioxus.send(w ? 1 : 0);",
+        ))
+    } else {
+        None
+    };
+    spawn(async move {
+        struct Item {
+            title: String,
+            eff: String,
+            html: String,
+            md: String,
+            section: String,
+        }
+        let mut items: Vec<Item> = Vec::new();
+        for memo in &memos {
+            let title = memo.title.clone().unwrap_or_default();
+            let eff = if title.trim().is_empty() {
+                "无标题".to_string()
+            } else {
+                title.trim().to_string()
+            };
+            let subtitle = format!(
+                "{} · {}",
+                time_ago(&memo.updated_at),
+                i18n::tf(
+                    "editor.words",
+                    &[("n", &ex::export_char_count(&memo.doc).to_string())],
+                )
+            );
+            let avatar = avatars
+                .as_ref()
+                .and_then(|a| a.get(&memo.id.to_string()))
+                .and_then(|v| v.as_str())
+                .map(|s| s.to_string());
+            let page_bg = crate::editor::effective_bg(&memo.bg_color);
+            let files = ex::collect_export_files(&memo.doc, &manifest_raw).await;
+            let assets = ex::ExportAssets {
+                css: String::new(),
+                snapshot_html: None,
+                chrome_html: None,
+                header_height: 0.0,
+                dark: crate::scheme_is_dark(),
+                vars: Vec::new(),
+                root_font_size: String::new(),
+                layout: "single".to_string(),
+            };
+            let html = ex::doc_to_html(
+                &title,
+                &memo.doc,
+                &subtitle,
+                avatar.as_deref(),
+                &page_bg,
+                &assets,
+                &files,
+            );
+            let md = ex::memo_to_markdown(&title, &memo.doc, &files, &manifest_raw);
+            let section = ex::doc_section_html(
+                &title,
+                &memo.doc,
+                &subtitle,
+                avatar.as_deref(),
+                &page_bg,
+                &files,
+            );
+            items.push(Item { title, eff, html, md, section });
+        }
+        let first_eff = items.first().map(|i| i.eff.clone()).unwrap_or_default();
+        let titles: Vec<String> = items.iter().map(|i| i.title.clone()).collect();
+        match (package, format.as_str()) {
+            ("single", "md") => {
+                let name = ex::export_filename(&first_eff, "md");
+                ex::download_text(&name, &items[0].md, "text/markdown;charset=utf-8");
+                multi_export_toast(toast, i18n::t("export.done"));
+                diag::log("APP", &format!("multi export ok format=md package=single entries={name}"));
+            }
+            ("single", "html") => {
+                let name = ex::export_filename(&first_eff, "html");
+                ex::download_text(&name, &items[0].html, "text/html;charset=utf-8");
+                multi_export_toast(toast, i18n::t("export.done_html"));
+                diag::log("APP", &format!("multi export ok format=html package=single entries={name}"));
+            }
+            ("zip", "md") | ("zip", "html") => {
+                let ext = format.as_str();
+                let names = ex::dedupe_filenames(
+                    items.iter().map(|i| ex::export_filename(&i.eff, ext)).collect(),
+                );
+                let entries: Vec<(String, Vec<u8>)> = items
+                    .iter()
+                    .zip(names.iter())
+                    .map(|(i, n)| {
+                        (
+                            n.clone(),
+                            (if ext == "md" { &i.md } else { &i.html })
+                                .as_bytes()
+                                .to_vec(),
+                        )
+                    })
+                    .collect();
+                match moment_core::zip_store::build_zip(&entries) {
+                    Ok(bytes) => {
+                        ex::download_bytes(
+                            &ex::export_filename(&first_eff, "zip"),
+                            &bytes,
+                            "application/zip",
+                        );
+                        multi_export_toast(
+                            toast,
+                            i18n::t(if ext == "md" {
+                                "export.done"
+                            } else {
+                                "export.done_html"
+                            }),
+                        );
+                        diag::log(
+                            "APP",
+                            &format!(
+                                "multi export ok format={ext} package=zip entries={}",
+                                names.join(",")
+                            ),
+                        );
+                    }
+                    Err(e) => {
+                        diag::log("APP", &format!("multi export zip failed: {e}"));
+                    }
+                }
+            }
+            ("merge", "md") => {
+                let parts: Vec<String> = items
+                    .iter()
+                    .map(|i| i.md.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+                let merged = if parts.is_empty() {
+                    String::new()
+                } else {
+                    parts.join("\n\n---\n\n") + "\n"
+                };
+                ex::download_text(
+                    &ex::export_filename(&first_eff, "md"),
+                    &merged,
+                    "text/markdown;charset=utf-8",
+                );
+                multi_export_toast(toast, i18n::t("export.done"));
+                diag::log(
+                    "APP",
+                    &format!("multi export ok format=md package=merge entries={}", titles.join(",")),
+                );
+            }
+            ("merge", "html") => {
+                let assets = ex::ExportAssets {
+                    css: String::new(),
+                    snapshot_html: None,
+                    chrome_html: None,
+                    header_height: 0.0,
+                    dark: crate::scheme_is_dark(),
+                    vars: Vec::new(),
+                    root_font_size: String::new(),
+                    layout: "single".to_string(),
+                };
+                let merged = ex::merged_doc_to_html(
+                    &first_eff,
+                    &items.iter().map(|i| i.section.clone()).collect::<Vec<_>>(),
+                    &crate::editor::effective_bg(&memos[0].bg_color),
+                    &assets,
+                );
+                ex::download_text(
+                    &ex::export_filename(&first_eff, "html"),
+                    &merged,
+                    "text/html;charset=utf-8",
+                );
+                multi_export_toast(toast, i18n::t("export.done_html"));
+                diag::log(
+                    "APP",
+                    &format!("multi export ok format=html package=merge entries={}", titles.join(",")),
+                );
+            }
+            ("single", "pdf") | ("merge", "pdf") => {
+                let html = if package == "single" {
+                    items[0].html.clone()
+                } else {
+                    let assets = ex::ExportAssets {
+                        css: String::new(),
+                        snapshot_html: None,
+                        chrome_html: None,
+                        header_height: 0.0,
+                        dark: crate::scheme_is_dark(),
+                        vars: Vec::new(),
+                        root_font_size: String::new(),
+                        layout: "single".to_string(),
+                    };
+                    ex::merged_doc_to_html(
+                        &first_eff,
+                        &items.iter().map(|i| i.section.clone()).collect::<Vec<_>>(),
+                        &crate::editor::effective_bg(&memos[0].bg_color),
+                        &assets,
+                    )
+                };
+                let mut opened = -1i64;
+                if let Some(ev) = open_eval.as_mut() {
+                    opened = ev.recv::<i64>().await.unwrap_or(-1);
+                }
+                if opened < 0 {
+                    let mut flag_eval =
+                        document::eval("dioxus.send(window.__mnPrintOpenOk ? 1 : 0);");
+                    opened = flag_eval.recv::<i64>().await.unwrap_or(0);
+                }
+                if opened == 0 {
+                    crate::errbadge::add_warn(&i18n::t("export.pdf_blocked"), None);
+                    diag::log("APP", "multi export pdf blocked by popup blocker");
+                    return;
+                }
+                let js = format!(
+                    "const w = window.__mnPrintWin; \
+                     let wrote = 0; \
+                     if (w && !w.closed) {{ \
+                       w.document.open(); \
+                       w.document.write({}); \
+                       w.document.close(); \
+                       wrote = 1; \
+                       const imgs = Array.prototype.slice.call(w.document.images || []); \
+                       Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => {{ const tm = setTimeout(res, 2500); im.onload = im.onerror = () => {{ clearTimeout(tm); res(); }}; }}))) \
+                         .then(() => setTimeout(() => {{ if (!w.closed) {{ w.focus(); w.print(); }} }}, 120)); \
+                     }} \
+                     dioxus.send(wrote);",
+                    serde_json::to_string(&html).unwrap_or_default()
+                );
+                let mut eval = document::eval(&js);
+                let wrote = eval.recv::<i64>().await.unwrap_or(0);
+                if wrote == 0 {
+                    crate::errbadge::add_warn(&i18n::t("export.pdf_failed"), None);
+                    diag::log("APP", "multi export pdf window gone before write");
+                    return;
+                }
+                diag::log(
+                    "APP",
+                    &format!("multi export ok format=pdf package={package} entries={}", titles.join(",")),
+                );
+            }
+            _ => {
+                diag::log("APP", &format!("multi export unknown combo format={format} package={package}"));
+            }
+        }
+    });
+}
