@@ -19,10 +19,12 @@ await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.list-item', { timeout: 20000 });
 ok('no pack fetched for builtin zh-CN', fetches.length === 0);
 
-// 设置 → 语言 → English (US)
+// 设置 → 语言 → English (US)（语言行为外观组 .list-item，
+// 非数据卡 .set-row——fix_settings_reorg 迁组后行本体类名
+// 随迁，本选择器随之对正，2026-12-03 合流批随迁）
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
-await page.click('.set-row:has-text("语言")');
+await page.click('.list-item:has-text("语言")');
 await page.waitForSelector('.list-item:has-text("English")', { timeout: 8000 });
 await page.click('.list-item:has-text("English")');
 await page.waitForFunction(() => document.body.innerText.includes('Language'), { timeout: 10000 });
@@ -60,7 +62,7 @@ ok('language persists after reload', afterReload.includes('Search'));
 // 切回简体中文
 await page.$eval('h1.page-title', (e) => e.click());
 await page.waitForSelector('.page-content', { timeout: 8000 });
-await page.click('.set-row:has-text("Language")');
+await page.click('.list-item:has-text("Language")');
 await page.waitForSelector('.list-item:has-text("简体中文")', { timeout: 8000 });
 await page.click('.list-item:has-text("简体中文")');
 await page.waitForFunction(() => document.body.innerText.includes('语言'), { timeout: 10000 });
