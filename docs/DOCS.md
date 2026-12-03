@@ -67,7 +67,7 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（443 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（445 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -273,7 +273,7 @@
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（69 份）
+### audit_* / audit2_* — 审计线（70 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -309,6 +309,7 @@
 - `audit_full_d_media.md` — 全面审计分报告 D 片：媒体与图片页（只读审计）
 - `audit_full_e_platform.md` — 全面审计 E 片：平台与模块层（只读审计）
 - `audit_gaps_report.md` — Mynote Rust Web 版 · 与原版剩余差距全量盘点
+- `audit_gesture_preview_multiselect_20261203.md` — 手势预览页「列表长按多选」指引核查与补齐（audit_gesture_preview_multiselect_20261203）
 - `audit_home_other_deep.md` — 首页及非编辑页全面深挖审计（2026-11-27）
 - `audit_image_first_entry_flash.md` — 图片首入闪骨架 + 首启静默 全面排查与根治（fix/image-first-entry-flash）
 - `audit_independent_columns.md` — 宽屏独立滚动模式「真独立双栏容器」取证 + 差距审计
@@ -543,9 +544,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（23 份）
+### 其他单件 / 小组（24 份）
 
-未入上列命名线的单件与小组（本组前缀实况：chore 2、eval 2、verify 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：chore 2、eval 2、verify 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
@@ -568,6 +569,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `study_e17_start.md` — E-17 ①（有序列表编号起始值）方案研究（2026-11-24，只读研究、未落码）
 - `toolchain_sdk_single_272.md` — SDK 合并：构建脚本单点 iPhoneOS27.2（2026-11-29）
 - `triage_probe_batch3_c11_c12.md` — probe_batch3 C-11/C-12 两红 triage（只定性，未落码）
+- `tune_longpress_feel_20261203.md` — 长按手感全面调优（tune_longpress_feel_20261203）
 - `verify_0.9.107_install_20261203.md` — 0.9.107 装机桥验证报告（2026-12-03 晚）
 - `verify_live_2026-11-26.md` — 活体验证报告 · 2026-11-26（Web 全量回归 + 原生接线深核）
 
