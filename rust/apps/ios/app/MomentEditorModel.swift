@@ -42,6 +42,24 @@ final class EditorModel: ObservableObject {
     @Published var blocks: [BlockState]
     @Published var draggingId: String?
     @Published var dragDy: CGFloat = 0
+    /// 横向跟手量（P-08 跨栏）：仅 independent
+    /// 且几何快照在位时入呈现/落点；余模式恒被
+    /// 消费面忽略（落点仍走 dy 路）。
+    @Published var dragDx: CGFloat = 0
+    /// 跨栏几何快照（P-08，非 Published）：拾起
+    /// 瞬间冻结的各行窗口帧 + 拾起指针原点（窗
+    /// 口坐标），与 dragGeomIds 同步校验（拖拽
+    /// 期间块集变化即失效回退）。落点单点
+    /// dragTargetIndex 在 DragExport 段。
+    var dragGeomRects: [DragTargetRect] = []
+    var dragGeomIds: [String] = []
+    var dragPointer0: CGPoint?
+    /// 落点变化打点的已记值（变化才记，防刷屏）。
+    var dragTargetLogged = -1
+    /// 跨栏几何快照在位判据（呈现面消费）。
+    var dragGeomActive: Bool {
+        !dragGeomRects.isEmpty && dragPointer0 != nil
+    }
     /// 落位回弹（M20）：drop 后被拖块在新位的起始偏
     /// 移，弹簧归零（settleId 标记块、settleDy 偏移）。
     @Published var settleId: String?

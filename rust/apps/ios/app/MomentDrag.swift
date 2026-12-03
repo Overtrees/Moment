@@ -63,8 +63,13 @@ final class DragPressEngine: NSObject,
     struct Row {
         weak var hostView: UIView?
         var enabled: () -> Bool
-        var onPickup: () -> Void
-        var onDrag: (CGFloat) -> Void
+        /// 拾起回调携窗口坐标拾起点（跨栏落点判定
+        /// 的指针原点，P-08）；既有行只用纵向位移
+        /// 时忽略此点即可。
+        var onPickup: (CGPoint) -> Void
+        /// 拖动回调携窗口坐标双轴位移（dx, dy）
+        /// （P-08 跨栏扩展；dy 口径与旧单参一致）。
+        var onDrag: (CGFloat, CGFloat) -> Void
         var onDrop: () -> Void
         var onCancel: () -> Void
     }
@@ -76,7 +81,9 @@ final class DragPressEngine: NSObject,
     private var rows: [String: Row] = [:]
     private var targetId: String?
     private var picked = false
-    private var startY: CGFloat = 0
+    /// 拾起点窗口坐标（双轴位移原点，P-08；旧
+    /// startY 单值已并入此点）。
+    private var startPoint: CGPoint = .zero
     // 打点补全（0.9.49）：认领时刻与起点（滚动视图
     // 坐标），供 handle 的状态行算 ms（距认领）与
     // disp（位移）；.changed 防刷屏两旗。
@@ -267,15 +274,17 @@ final class DragPressEngine: NSObject,
                 return
             }
             picked = true
-            startY = r.location(in: nil).y
+            startPoint = r.location(in: nil)
             // 拾起即锁滚动：跟指期间内容不再被 pan
             // 带走（落位/取消/失败统一恢复）。
             scrollView?.isScrollEnabled = false
-            row.onPickup()
+            row.onPickup(startPoint)
         case .changed:
             if picked, let id = targetId,
                let row = rows[id] {
-                row.onDrag(r.location(in: nil).y - startY)
+                let p = r.location(in: nil)
+                row.onDrag(p.x - startPoint.x,
+                           p.y - startPoint.y)
             }
         case .ended:
             if picked, let id = targetId,
@@ -430,8 +439,8 @@ final class UndoSwipeEngine: NSObject,
 struct DragPressAnchor: UIViewRepresentable {
     var blockId: String
     var enabled: Bool
-    var onPickup: () -> Void
-    var onDrag: (CGFloat) -> Void
+    var onPickup: (CGPoint) -> Void
+    var onDrag: (CGFloat, CGFloat) -> Void
     var onDrop: () -> Void
     var onCancel: () -> Void
     /// 在席编辑器（UndoSwipeEngine 绑定源）：与

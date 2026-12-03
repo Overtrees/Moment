@@ -220,6 +220,30 @@ final class UITestDriver {
                 steps: UITestScenarioDragPickup
                     .steps),
             UITestScenarioDef(
+                name: "drag_cross_column",
+                fixture: .blocks,
+                grades: {
+                    var g = grades(
+                        "P-08 跨栏拖拽：independent "
+                        + "落点/跨栏块序/layout 一刀"
+                        + "切/锚同数维护/落盘序以模"
+                        + "型与注册面 proven；景内强"
+                        + "置双栏模型态 + 合成窗口帧"
+                        + "（与行盒量测同点字段）驱"
+                        + "动行面四入口本体。真实宽"
+                        + "屏呈现与识别器投递不在证"
+                        + "据面，归真机 iPad 终判。")
+                    g["recognizer"] =
+                        "unknown (by construction)"
+                    g["geometry"] =
+                        "synthetic-injected "
+                        + "(same fields as row "
+                        + "measurement)"
+                    return g
+                }(),
+                steps: UITestScenarioDragCrossColumn
+                    .steps),
+            UITestScenarioDef(
                 name: "home_search_cycle",
                 fixture: .title,
                 grades: grades(

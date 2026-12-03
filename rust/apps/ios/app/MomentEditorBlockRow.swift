@@ -186,6 +186,15 @@ struct BlockRow: View {
                         "drag": { d in
                             dragMove(CGFloat(d ?? 0))
                         },
+                        // 横向位移驱动同体（跨栏场
+                        // 景，P-08）：与引擎路同调
+                        // dragMove(dx:dy:) 的 dx 侧，
+                        // dy 保持当前值。
+                        "dragX": { d in
+                            dragMove(
+                                dx: CGFloat(d ?? 0),
+                                dy: editor.dragDy)
+                        },
                         "drop": { _ in dragDrop() },
                         "cancel": { _ in dragCancel() },
                         // 图面点按驱动同体（点按
@@ -679,6 +688,14 @@ struct BlockRow: View {
                         in: .named("editorScroll")).minY
                     block.frameMinX = geo.frame(
                         in: .named("editorScroll")).minX
+                    // 窗口帧回报（跨栏几何面，
+                    // P-08）：与 editorScroll 帧同
+                    // 点、.global 同一坐标系两栏
+                    // 可比，拾起时由模型快照消费。
+                    block.winMinX = geo.frame(
+                        in: .global).minX
+                    block.winMinY = geo.frame(
+                        in: .global).minY
                     // 卡面通道（U2）：行级面（面 ≡
                     // 行槽）与行帧同点回报；面在子
                     // 视图的块型（liftFaceRadius ==
@@ -719,12 +736,22 @@ struct BlockRow: View {
                         block.faceMinX = x
                     }
                 }
+                .onChange(of: geo.frame(
+                    in: .global).minX) { x in
+                    block.winMinX = x
+                }
+                .onChange(of: geo.frame(
+                    in: .global).minY) { y in
+                    block.winMinY = y
+                }
         })
         .background(DragPressAnchor(
             blockId: block.id,
             enabled: dragAllowed,
-            onPickup: dragPickup,
-            onDrag: dragMove,
+            onPickup: { p in dragPickup(at: p) },
+            onDrag: { dx, dy in
+                dragMove(dx: dx, dy: dy)
+            },
             onDrop: dragDrop,
             onCancel: dragCancel,
             editor: editor))
@@ -755,7 +782,7 @@ struct BlockRow: View {
                        : .spring(response: 0.22,
                                  dampingFraction: 0.8),
                    value: editor.draggingId == block.id)
-        .offset(y: rowDragOffset)
+        .offset(x: rowDragOffsetX, y: rowDragOffset)
         // M20：兄弟让位以 Web 曲线 260ms 跟随（shift 为
         // 离散两值，动画即 .mn-shift 的 transform 过渡）。
         .animation(reduceMotion

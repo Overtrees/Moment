@@ -40,6 +40,16 @@ final class BlockState: ObservableObject, Identifiable {
     /// 块左缘在 editorScroll 坐标中的位置（面板横向
     /// 锚栏用；independent 右栏为该栏自身空间坐标）。
     var frameMinX: CGFloat = 0
+    /// 块左缘/顶在窗口（.global）坐标中的位置（跨栏
+    /// 拖拽几何面，P-08）：editorScroll 空间只左栏
+    /// 有祖先、两栏不可比，跨栏落点判定须全行同一
+    /// 坐标系；由 BlockRow 行盒 GeometryReader 与
+    /// frameMinX 同点以 frame(in: .global) 回报。
+    /// 非 Published（量测面不触发重演算，同口径）。
+    /// 未回报判据：rowW == 0（帧未到，与行宽同点
+    /// 回报、同步到达）。
+    var winMinX: CGFloat = 0
+    var winMinY: CGFloat = 0
     /// 卡面量测通道（U2 地基，矩阵 §6.1）：卡面在
     /// editorScroll 坐标中的帧（minX/minY/W/H）与
     /// 面半径派生回读。回报分工：行级面块型（面 ≡
