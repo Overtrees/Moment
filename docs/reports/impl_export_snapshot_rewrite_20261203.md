@@ -305,3 +305,10 @@ bodyMarkup 改动不重叠）、verify_ios.sh（EX217 python 尾部追
 加 EX217-15 + `build = rd(...)` 一行 + 两处「1..14→1..15」字
 串；样式线若同改 EX217 编号字串，合流时以序号连续为准）、
 build-app2.sh（主链接行一 token）。本报告本节即第四个文件。
+
+## 中继线上源一致性修复（2026-12-03 午间补记）
+
+- 背景：仓库 `bridge/relay/worker.js` 已由 52c99d29 去重（export_probe 描述符由两份删至一份、清单 44 件不变），但生产中继 moment-bridge 仍跑含重复条目的旧部署；中继运行时按名去重、对外行为无差异，属源/线上逐字一致性缺口。
+- 处置：以 main 现行 `bridge/relay/worker.js`（md5 `94591ca6…`，描述符 44 件、export_probe 恰一份）经 `bridge/relay/deploy.py` 重新部署 Worker（PUT workers/scripts 200、workers.dev 子域启用 200）。
+- 部署后实证：① `client.py list-tools` 回 44 件、export_probe 恰 1 份；② `check_manifest_sync.py --live` 三方对账 app 44 / relay 44 / live 44，MANIFEST SYNC OK；③ `app_state`/`bridge_status` 调用时 App 处于后台（用户在 Muse App 内），回 `app_offline` 属设计行为，非部署问题——待 App 前台窗口再补一读即可，不阻塞本项收口。
+- 部署源与当前 main 尖（ce201cdb）的 worker.js 逐字节一致（md5 同值复核）。
