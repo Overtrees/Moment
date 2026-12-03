@@ -44,6 +44,11 @@
 //    不再全 DOM 扫描猜测。
 //  - 落定判据统一为动画落定口径：行数连续 3 次
 //    （200ms 间隔）不变视为落定，不取过渡中读数。
+// 入仓实跑（2026-12-03，tree 无头 Chromium、生产
+// 口径 dist）：三档全绿、与审计 §七同量级（帧
+// 463/513/797 零长帧、reload 落定 827/831/838ms、
+// 搜索命中 315/314/334ms、开篇 49/74/65ms），账见
+// docs/reports/audit_dev_dimensions_20261203.md §八。
 //
 // 用法：node probe_scroll_perf.mjs [base] [count]
 //   base  = 已服务的 Web 构建（dist），缺省
