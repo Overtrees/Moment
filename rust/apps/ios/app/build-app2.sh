@@ -34,6 +34,7 @@ XCC="-Xcc -I$SDK/usr/include -Xcc -fmodule-map-file=$SDK/usr/include/dispatch.mo
 COMMON="-target arm64-apple-ios17.0 -sdk $SDK -resource-dir $RD -module-cache-path $HOME/ios-native/swift-cache -module-name MomentMain -swift-version 5 -parse-as-library -Onone -I$MODS -I$IOSDIR/bindings $XCC"
 
 $TC/usr/bin/swift-frontend -frontend -c \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -104,6 +105,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   $COMMON -o "$OUT/moment_ffi.o"
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentApp.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -232,6 +234,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSplash.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -251,6 +254,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLaunch.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -321,6 +325,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentOps.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -391,6 +396,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   "$HERE/MomentOps.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentRescue.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -461,6 +467,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentDrag.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -533,6 +540,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
   "$HERE/MomentDrag.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -603,6 +611,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
   "$HERE/MomentDrag.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -673,6 +682,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentDrag.swift" \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridge.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -797,6 +807,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgePairing.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -815,6 +826,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeProtocol.swift" \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeTools.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -938,6 +950,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeReadTools.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1009,6 +1022,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeWriteSupport.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1080,6 +1094,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeEditorTools.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1151,6 +1166,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeWriteTools.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1222,6 +1238,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeSettingsTools.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1241,6 +1258,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeTransport.swift" \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
   "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1362,6 +1380,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeOpsCommand.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1382,6 +1401,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1454,6 +1474,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1573,6 +1594,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorSeatNav.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1644,6 +1666,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorTransitionHost.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1670,6 +1693,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITest.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -1788,6 +1812,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestFixture.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1859,6 +1884,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestDriver.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1930,6 +1956,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestDriverRun.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -1953,6 +1980,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestEditor.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2071,6 +2099,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestTitle.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2094,6 +2123,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestMath.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2212,6 +2242,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestSlash.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2283,6 +2314,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestMathSteps.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2306,6 +2338,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestBlocks.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2424,6 +2457,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestUndoTail.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2447,6 +2481,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestImage.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2565,6 +2600,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestGallery.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2636,6 +2672,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestProbes.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2659,6 +2696,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestHome.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2777,6 +2815,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestHomeActions.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2800,6 +2839,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestCover.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -2918,6 +2958,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestCoverBucket.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -2941,6 +2982,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestSettings.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3059,6 +3101,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestSettingsRoutes.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3130,6 +3173,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestTapMatrix.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3153,6 +3197,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestChrome.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3271,6 +3316,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestBg.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3294,6 +3340,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeUITestMedia.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3365,6 +3412,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/TitleTextField.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3435,6 +3483,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorTransition.swift" \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3508,6 +3557,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
   "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLiveOps.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -3579,6 +3629,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/TitleTapCaret.swift" \
   "$HERE/MomentLiveOps.swift" \
   "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3646,6 +3697,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3764,6 +3816,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosEngine.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3835,6 +3888,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosCleanup.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -3860,6 +3914,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosRead.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -3978,6 +4033,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosLang.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4003,6 +4059,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosOps.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4075,6 +4132,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosWrite.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4193,6 +4251,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosWriteDelete.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4264,6 +4323,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosWriteRecycle.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4335,6 +4395,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosWriteDrag.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4360,6 +4421,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosSnapshot.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4478,6 +4540,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosRestore.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4503,6 +4566,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosPerf.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4621,6 +4685,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosPerfSeed.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -4646,6 +4711,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeOps.swift" \
   "$HERE/MomentBridgeSettings.swift" \
   "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeScenariosTools.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4724,6 +4790,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveOps.swift" \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeQR.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4811,6 +4878,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeRestore.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4871,6 +4939,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLiveActivity.swift" \
   "$HERE/MomentLiveOpsAttributes.swift" \
   "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSvgRaster.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -4957,6 +5026,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentPermissions.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5030,6 +5100,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentFontFactory.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5101,6 +5172,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentUndo.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
@@ -5140,12 +5212,161 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
   $COMMON -o "$OUT/undo.o"
+# P-08 跨栏落点纯核心新文件（impl_cross_column_drag_20261203：
+# DragTargetCore 指针规则）：同拆分例，以 -primary-file 出一个 .o；
+# 其余各遍已把它作次级输入（跨文件符号可见）。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentBridgeUITestDragCross.swift" \
+  "$HERE/MomentUndo.swift" \
+  -primary-file "$HERE/MomentDragTarget.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  $COMMON -o "$OUT/drag_target.o"
+# P-08 跨栏拖拽桥景新文件（impl_cross_column_drag_20261203：
+# drag_cross_column 场景）：同拆分例，以 -primary-file 出一个 .o；
+# 其余各遍已把它作次级输入（跨文件符号可见）。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" \
+  "$HERE/MomentUndo.swift" \
+  -primary-file "$HERE/MomentBridgeUITestDragCross.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  $COMMON -o "$OUT/uitest_drag_cross.o"
 # 待删集决策核心新文件（fix_consecutive_delete_crash：PendingDeletionCore 纯状态机）：同拆分例，以
 # -primary-file 出一个 .o；其余各遍已把它作次级
 # 输入（跨文件符号可见）。
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -5218,6 +5439,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
 $TC/usr/bin/swift-frontend -frontend -c \
   "$IOSDIR/bindings/moment_ffi.swift" \
   "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentPendingDeletion.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -5315,6 +5537,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentRecycleBin.swift" \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentXSel.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5389,6 +5612,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentWeather.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5458,6 +5682,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentCappedScroll.swift" \
   "$HERE/MomentWeather.swift" \
   "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5526,6 +5751,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
   "$HERE/MomentWeather.swift" \
@@ -5598,6 +5824,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentCappedScroll.swift" \
   "$HERE/MomentWeather.swift" \
   "$HERE/MomentTextSize.swift" \
@@ -5670,6 +5897,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageLoad.swift" \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentWeather.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
@@ -5742,6 +5970,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImageFace.swift" \
   "$HERE/MomentCappedScroll.swift" \
   "$HERE/MomentWeather.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentTextSize.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -5819,6 +6048,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportPdf.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -5888,6 +6118,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportContext.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -5957,6 +6188,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportFiles.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6026,6 +6258,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportStyles.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6095,6 +6328,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportChrome.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6164,6 +6398,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportInlines.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6233,6 +6468,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportBlocks.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6302,6 +6538,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportHtml.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6371,6 +6608,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentExportMarkdown.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6440,6 +6678,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBridgeExportProbe.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
@@ -6533,6 +6772,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -6584,6 +6824,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
   "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
   "$HERE/MomentDiagCoverage.swift" \
@@ -6656,6 +6897,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentDiag.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
@@ -6726,6 +6968,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentVideoViews.swift" \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
@@ -6798,6 +7041,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentImagePage.swift" \
   "$HERE/MomentDiag.swift" \
   "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentDiagView.swift" \
   "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
@@ -6870,6 +7114,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentDiag.swift" \
   "$HERE/MomentDiagCoverage.swift" \
   "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMarks.swift" \
   "$HERE/MomentLang.swift" \
   "$HERE/MomentMediaDecode.swift" \
@@ -6957,6 +7202,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLang.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -7028,6 +7274,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaDecode.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -7098,6 +7345,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaPin.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7169,6 +7417,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaBg.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7240,6 +7489,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaGeneration.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7311,6 +7561,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaPrefetch.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7382,6 +7633,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaAvatar.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7453,6 +7705,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMediaThumbStore.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7524,6 +7777,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentImageLoader.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7596,6 +7850,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentTokens.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -7662,6 +7917,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
   "$HERE/MomentMathSvgRaster.swift" \
@@ -7737,6 +7993,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMdBlockViews.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -7805,6 +8062,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMathEngine.swift" \
   "$HERE/MomentMathSvgRaster.swift" \
   "$HERE/MomentMathStore.swift" \
@@ -7877,6 +8135,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMathSvgRaster.swift" \
   "$HERE/MomentMathStore.swift" \
   "$HERE/MomentMathViews.swift" \
@@ -7949,6 +8208,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
   "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMathStore.swift" \
   "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
@@ -8021,6 +8281,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentMathEngine.swift" \
   "$HERE/MomentMathSvgRaster.swift" \
   "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMathViews.swift" \
   "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8088,6 +8349,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentDelimClose.swift" \
   "$HERE/MomentMdViews.swift" \
   "$HERE/MomentMathEngine.swift" \
@@ -8164,6 +8426,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBlockViews.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -8234,6 +8497,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentCardBlockView.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8305,6 +8569,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentAttachmentBlocks.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8377,6 +8642,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorText.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -8447,6 +8713,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorTextCoordinator.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8521,6 +8788,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSettings.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -8591,6 +8859,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSettingsBackup.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8662,6 +8931,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSettingsWeather.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8733,6 +9003,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSettingsGestures.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8804,6 +9075,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSettingsLanguage.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8875,6 +9147,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSettingsAdvanced.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -8946,6 +9219,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentSettings.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9017,6 +9291,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibraryTypes.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9088,6 +9363,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibrarySeed.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9159,6 +9435,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibraryLoad.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9230,6 +9507,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibraryDeletion.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9301,6 +9579,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibraryPersist.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9372,6 +9651,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibraryBackup.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9443,6 +9723,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLibraryLinks.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9514,6 +9795,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeDerive.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9585,6 +9867,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeAvatar.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9656,6 +9939,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeScroll.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9727,6 +10011,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeListRows.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9798,6 +10083,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeGrid.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -9876,6 +10162,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentPersistedLedger.swift" \
   $COMMON -o "$OUT/persistedledger.o"
 # 编辑器视图拆分文件（refactor_godfile_split
@@ -9940,6 +10227,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorView.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10010,6 +10298,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorViewPanels.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -10081,6 +10370,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorViewContent.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -10151,6 +10441,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorBlockRow.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10221,6 +10512,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorBlockRowDrag.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -10291,6 +10583,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorHeader.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10360,6 +10653,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorMenus.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10429,6 +10723,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10500,6 +10795,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelMd.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10571,6 +10867,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelHistory.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10642,6 +10939,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelBlocks.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10713,6 +11011,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelNav.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10784,6 +11083,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelSlash.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10855,6 +11155,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelSlashCmds.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10926,6 +11227,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelCards.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -10997,6 +11299,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentEditorModelDragExport.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
@@ -11069,6 +11372,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentIcons.swift" \
   "$HERE/MomentHome.swift" \
   "$HERE/MomentHomePerf.swift" \
@@ -11145,6 +11449,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHome.swift" \
   $COMMON -o "$OUT/home.o"
 # 首页滚动性能件（fix_home_scroll_perf 立）：帧量测/分桶/卡派生缓存，同拆分例以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
@@ -11215,6 +11520,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomePerf.swift" \
   $COMMON -o "$OUT/homeperf.o"
 # 首页浮动页眉件（fix_home_scroll_perf 立）：页眉订阅粒度拆分，同拆分例以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
@@ -11285,6 +11591,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeHeader.swift" \
   $COMMON -o "$OUT/homeheader.o"
 # 首页行集派生核心（fix_single_delete_crash 立）：primary 一遍。
@@ -11355,6 +11662,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentHomeRows.swift" \
   $COMMON -o "$OUT/homerows.o"
 # 头像长按识别拆分文件（fix_avatar_longpress_dead 立）：同拆分例，以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
@@ -11425,6 +11733,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomePerf.swift" \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
   $COMMON -o "$OUT/avatarpress.o"
 # 桥实况调度纯核心拆分文件（fix_live_activity_scheduling 立）：同拆分例，以 -primary-file 出一个 .o；其余各遍已把它作次级文件收录。
@@ -11495,6 +11804,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentLiveActivity.swift" \
   $COMMON -o "$OUT/liveactivity.o"
 $TC/usr/bin/swift-frontend -frontend -c \
@@ -11564,6 +11874,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentHomeHeader.swift" \
   "$HERE/MomentHomeRows.swift" \
   "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentImageViews.swift" \
   $COMMON -o "$OUT/imgviews.o"
 # 图片视图拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
@@ -11627,6 +11938,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentEditorView.swift" \
   "$HERE/MomentEditorModel.swift" \
   "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentMemoBackground.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
@@ -11673,6 +11985,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentWeather.swift" \
   "$HERE/MomentTextSize.swift" \
   "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -11751,6 +12064,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
   "$HERE/MomentVideoViews.swift" \
@@ -11824,6 +12138,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentBlockKind.swift" \
   "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
   "$HERE/MomentVideoViews.swift" \
@@ -11894,6 +12209,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
@@ -11967,6 +12283,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentStatusBarRoot.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -12040,6 +12357,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentXSelBridge.swift" \
   "$HERE/MomentSplashHost.swift" \
   "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
   -primary-file "$HERE/MomentStatusBarPixel.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
@@ -12100,6 +12418,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/bridge_restore.o" \
   "$OUT/svg_raster.o" "$OUT/permissions.o" \
   "$OUT/font_factory.o" "$OUT/undo.o" \
+  "$OUT/drag_target.o" "$OUT/uitest_drag_cross.o" \
   "$OUT/pendingdeletion.o" \
   "$OUT/recyclebin.o" \
   "$OUT/xsel.o" "$OUT/xsel_bridge.o" \

@@ -328,6 +328,11 @@ extension EditorView {
                 }
                 .coordinateSpace(name: "editorScroll")
                 .scrollDismissesKeyboard(.interactively)
+                // 拖拽期放行裁剪（P-08 跨栏）：被
+                // 拖行横移越栏时不被本栏滚动视口
+                // 裁掉；静止期口径不变。
+                .scrollClipDisabled(
+                    editor.draggingId != nil)
                 .frame(maxHeight: .infinity)
                 Rectangle()
                     .fill(T.borderSoft)
@@ -340,6 +345,8 @@ extension EditorView {
                         .background(bandTriggerProbe)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .scrollClipDisabled(
+                    editor.draggingId != nil)
                 .frame(maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)

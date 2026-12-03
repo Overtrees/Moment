@@ -15,6 +15,14 @@ extension EditorModel {
         if draggingId == id {
             draggingId = nil
             dragDy = 0
+            // 跨栏几何会话同点清零（P-08）：快
+            // 照/指针原点/打点已记值不跨会话残
+            // 留，防下次拾起误用旧帧。
+            dragDx = 0
+            dragGeomRects = []
+            dragGeomIds = []
+            dragPointer0 = nil
+            dragTargetLogged = -1
         }
         if cardMenuBlockId == id {
             cardMenuBlockId = nil
@@ -24,52 +32,158 @@ extension EditorModel {
         }
     }
 
-    /// 拖拽落点按各块实测高累加（Web 口径；固定步距对
-    /// 高块必错位）。行间隙 6 与 BlockRow 排版一致。
+    /// 跨栏几何快照捕获（P-08）：independent 拾
+    /// 起瞬间冻结各行窗口帧。任一行帧未回报
+    /// （rowW/height 为 0）即整快照放弃并记行
+    /// ——落点回退 dy 累加路 + 栏内钳制，行为
+    /// 不劣于旧口径（决策记行，红线第 9 条）。
+    /// 指针原点：引擎拾起点优先；驱动面无点时
+    /// 回退被拖块自身帧中心（场景以合成帧驱动
+    /// 时落点仍由同一指针规则决定）。
+    func captureDragGeom(pointer: CGPoint?) {
+        dragGeomRects = []
+        dragGeomIds = []
+        dragPointer0 = nil
+        dragTargetLogged = -1
+        guard columnsActive, twoPaneIndependent,
+              let did = draggingId,
+              let from = blocks.firstIndex(
+                  where: { $0.id == did })
+        else { return }
+        var rects: [DragTargetRect] = []
+        rects.reserveCapacity(blocks.count)
+        for b in blocks {
+            guard b.rowW > 0, b.height > 0 else {
+                DiagLog.shared.log(.warn,
+                    "DRAG geom missing id=\(b.id) "
+                    + "fallback=dy")
+                return
+            }
+            rects.append(DragTargetRect(
+                x: Double(b.winMinX),
+                y: Double(b.winMinY),
+                w: Double(b.rowW),
+                h: Double(b.height)))
+        }
+        dragGeomRects = rects
+        dragGeomIds = blocks.map { $0.id }
+        dragPointer0 = pointer ?? CGPoint(
+            x: CGFloat(rects[from].x
+                + rects[from].w / 2),
+            y: CGFloat(rects[from].y
+                + rects[from].h / 2))
+        DiagLog.shared.log(.info,
+            "DRAG geom captured n=\(rects.count) "
+            + "b=\(columnBoundaryIndex)")
+    }
+
+    /// 跨栏落点单点（P-08）：快照在位且拖拽期
+    /// 间块集未变（ids 对账）时，以拾起原点 +
+    /// 双轴位移为当前指针、经 DragTargetCore
+    /// 指针规则求文档序落点；否则回 nil（调用
+    /// 方走 dy 累加回退路）。commitDrag 与
+    /// dragShift 同源消费本点，落点/让位不分叉。
+    func dragTargetIndex() -> Int? {
+        guard let did = draggingId,
+              let from = blocks.firstIndex(
+                  where: { $0.id == did }),
+              dragGeomActive,
+              dragGeomIds == blocks.map({ $0.id }),
+              let p0 = dragPointer0
+        else { return nil }
+        return DragTargetCore.targetIndex(
+            rects: dragGeomRects, from: from,
+            px: Double(p0.x + dragDx),
+            py: Double(p0.y + dragDy))
+    }
+
+    /// 落点变化打点（P-08）：dragMove 每帧调用，
+    /// 落点下标变化才记行（目标栏一并记），逐
+    /// 帧不刷屏；无快照恒不记。
+    func logDragTargetIfChanged() {
+        guard let t = dragTargetIndex(),
+              t != dragTargetLogged,
+              let p0 = dragPointer0
+        else { return }
+        dragTargetLogged = t
+        let col = DragTargetCore.pointerColumn(
+            rects: dragGeomRects,
+            boundary: columnBoundaryIndex,
+            px: Double(p0.x + dragDx))
+        DiagLog.shared.log(.info,
+            "DRAG target to=\(t) col=\(col)")
+    }
+
+    /// 拖拽落点两路（P-08）：independent 且跨栏
+    /// 几何快照在位时走 DragTargetCore 指针规则
+    /// （可跨栏，落点 = 文档序插入位）；否则回退
+    /// 按各块实测高累加（Web 口径；固定步距对高
+    /// 块必错位）+ 栏内钳制。行间隙 6 与 BlockRow
+    /// 排版一致。
     func commitDrag() {
         guard let id = draggingId,
               let from = blocks.firstIndex(where: { $0.id == id })
-        else { draggingId = nil; dragDy = 0; return }
+        else {
+            draggingId = nil; dragDy = 0; dragDx = 0
+            dragGeomRects = []; dragGeomIds = []
+            dragPointer0 = nil; dragTargetLogged = -1
+            return
+        }
         let gap: CGFloat = 6
         var to = from
-        if dragDy > 0 {
-            var acc: CGFloat = 0
-            var j = from
-            while j + 1 < blocks.count {
-                let h = (blocks[j + 1].height > 0
-                    ? blocks[j + 1].height : 40) + gap
-                if dragDy > acc + h / 2 {
-                    acc += h
-                    j += 1
-                    to = j
-                } else { break }
-            }
-        } else if dragDy < 0 {
-            var acc: CGFloat = 0
-            var j = from
-            while j - 1 >= 0 {
-                let h = (blocks[j - 1].height > 0
-                    ? blocks[j - 1].height : 40) + gap
-                if -dragDy > acc + h / 2 {
-                    acc += h
-                    j -= 1
-                    to = j
-                } else { break }
-            }
-        }
-        // 双栏呈现时落点钳制在来源栏内（跨栏拖拽单列一
-        // 步，未做）；单栏时不钳制。M-09：钳制只对
-        // independent 成立——flow 分界是内容派生、无
-        // 栏界可钳，旧与 independent 共用钳制令 flow
-        // 拖拽被隐形栏界截断（Web move_block 无任何
-        // 钳制）；与 dragShift 的栏界门同源同改。
+        // 跨栏标记（主路专用）：来源栏 ≠ 落点栏
+        // 时为真；回退路恒 nil（落盘后记行区分）。
+        var crossFlag: Bool? = nil
         if columnsActive, twoPaneIndependent,
-           blocks.count > 1 {
+           let target = dragTargetIndex() {
+            to = target
             let b = columnBoundaryIndex
-            if from < b {
-                to = min(to, b - 1)
-            } else {
-                to = max(to, b)
+            crossFlag = DragTargetCore.column(
+                of: from, boundary: b)
+                != DragTargetCore.column(
+                    of: to, boundary: b)
+        } else {
+            if dragDy > 0 {
+                var acc: CGFloat = 0
+                var j = from
+                while j + 1 < blocks.count {
+                    let h = (blocks[j + 1].height > 0
+                        ? blocks[j + 1].height : 40) + gap
+                    if dragDy > acc + h / 2 {
+                        acc += h
+                        j += 1
+                        to = j
+                    } else { break }
+                }
+            } else if dragDy < 0 {
+                var acc: CGFloat = 0
+                var j = from
+                while j - 1 >= 0 {
+                    let h = (blocks[j - 1].height > 0
+                        ? blocks[j - 1].height : 40) + gap
+                    if -dragDy > acc + h / 2 {
+                        acc += h
+                        j -= 1
+                        to = j
+                    } else { break }
+                }
+            }
+            // 回退路落点钳制在来源栏内（主路指针
+            // 规则不钳——跨栏即其职责）；单栏时不
+            // 钳制。M-09：钳制只对 independent 成
+            // 立——flow 分界是内容派生、无栏界可
+            // 钳，旧与 independent 共用钳制令 flow
+            // 拖拽被隐形栏界截断（Web move_block
+            // 无任何钳制）；与 dragShift 的栏界门
+            // 同源同改。
+            if columnsActive, twoPaneIndependent,
+               blocks.count > 1 {
+                let b = columnBoundaryIndex
+                if from < b {
+                    to = min(to, b - 1)
+                } else {
+                    to = max(to, b)
+                }
             }
         }
         // F-16 拖拽维护 layout 锚：重排前以现 layout
@@ -101,9 +215,20 @@ extension EditorModel {
                     "EDIT drag anchor maintained "
                     + "boundary=\(ab)")
             }
+            if let cross = crossFlag {
+                // 跨栏落位记行（P-08）：trace 完
+                // 整性面——拾起 geom captured →
+                // target 变化行 → 本行 → 锚维护行
+                // 四段可由 Diag 完整读出。
+                DiagLog.shared.log(.info,
+                    "DRAG commit from=\(from) "
+                    + "to=\(to) cross=\(cross)")
+            }
             scheduleSave()
         }
-        draggingId = nil; dragDy = 0
+        draggingId = nil; dragDy = 0; dragDx = 0
+        dragGeomRects = []; dragGeomIds = []
+        dragPointer0 = nil; dragTargetLogged = -1
     }
 
     // ── 单篇导出（整链重写 impl_export_snapshot_

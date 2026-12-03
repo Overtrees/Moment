@@ -48,6 +48,9 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # HomeActions、Cover 后 CoverBucket、Settings
 # 后 Routes/TapMatrix、Chrome 后 Bg（各核心旧
 # 单文件声明序），件数 15→23。
+# P-08 增补（impl_cross_column_drag_20261203）：
+# Home 后接 DragCross（跨栏拖拽景分册），件
+# 数 23→24。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
@@ -64,6 +67,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestGallery.swift \
   MomentBridgeUITestProbes.swift \
   MomentBridgeUITestHome.swift \
+  MomentBridgeUITestDragCross.swift \
   MomentBridgeUITestHomeActions.swift \
   MomentBridgeUITestCover.swift \
   MomentBridgeUITestCoverBucket.swift \
@@ -1784,7 +1788,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path("build-app2.sh").read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 170:
+       if "MomentSettingsAdvanced.swift" in ln) != 172:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1796,7 +1800,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 170 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 172 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi
@@ -3432,7 +3436,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$LIBALL" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 170 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -6030,7 +6034,7 @@ else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
-# patch_debt §九.4）：catalog 二十八景名集与
+# patch_debt §九.4）：catalog 二十九景名集与
 # 登记期望恒等（期望出处：plan_selftest_
 # coverage 矩阵 §6 + U4a/U2/U3/U5 各批报告
 # + 0.9.66 两景定案报告 + EDT-63（fix_native_
@@ -6078,6 +6082,7 @@ want = {
     "undo_redo_roundtrip", "image_block_seated_load",
     "gallery_items_follow", "gallery_add_append",
     "drag_pickup_statemachine",
+    "drag_cross_column",
     "home_search_cycle", "home_surface_roundtrip",
     "home_list_actions", "home_row_delete_sync",
     "image_page_open",
@@ -6128,7 +6133,7 @@ PYEOF
 B2511CODE=$?
 echo "$B2511OUT" | sed 's/^/  /'
 if [ "$B2511CODE" = 0 ]; then
-  ok "B25-11 UITest 目录普查（二十八景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
+  ok "B25-11 UITest 目录普查（二十九景名集恒等 + 每景构造器步 ≥1 + 断言追加 ≥1 + enum 定义集 == 引用集）"
 else
   bad "B25-11 UITest 目录普查漂移（见上 B25-11 行）"
 fi
@@ -9890,7 +9895,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 170 ] \
+if [ "$(grep -c 'MomentUndo.swift' build-app2.sh)" = 172 ] \
    && [ "$(grep -c 'undo.o' build-app2.sh)" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -10442,8 +10447,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 170 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 170 ] \
+if [ "$(grep -c 'MomentXSel.swift' build-app2.sh)" = 172 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' build-app2.sh)" = 172 ] \
    && [ "$(grep -c 'xsel.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' build-app2.sh)" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"
@@ -10921,11 +10926,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 170 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' build-app2.sh)" = 172 ] \
    && [ "$(grep -c 'splash_host.o' build-app2.sh)" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 170 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 170 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 170 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' build-app2.sh)" = 172 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' build-app2.sh)" = 172 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' build-app2.sh)" = 172 ] \
    && [ "$(grep -c 'statusbar_engine.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' build-app2.sh)" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' build-app2.sh)" = 2 ] \
@@ -12412,6 +12417,12 @@ fi
 # EB63-7 flow 不钳（M-09）：commitDrag 落点钳
 # 制与 dragShift 栏界门同源同式——两段均含
 # twoPaneIndependent 条件（flow 下两门皆开）。
+# 沿革（P-08，impl_cross_column_drag_
+# 20261203）：independent 落点主路改指针规则
+# （DragTargetCore，可跨栏、不钳）；本锁两式
+# 现守回退路（dy 累加 + 栏内钳制）与 dragShift
+# 回退栏界门——主路在位与两路分流由 [218]
+# XC218-6/7 另锁，判据本体不变。
 # 取段沿革：拆分 B13 后 dragShift 随 Block-
 # Row 迁 MomentEditorView.swift，EB63SEG_
 # DS 取段改指 $EVIEW（commitDrag 段留 $SRC）。
@@ -13358,7 +13369,7 @@ fi
 # （repay_patch_debt_2）；其后状态栏原生适应批增三文件 primary 遍，
 # 0.9.67 合并实测至 34（release_0.9.67 沿革）；其后 fix_image_area_
 # tap_matrix 增 imageface primary 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentTreeWait.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'treewait.o' "$SH")" = 2 ]; then
   ok "PD71-4 入树等待构建接线（69 遍 + treewait.o ×2）"
 else
@@ -13553,7 +13564,7 @@ fi
 # 0.9.67 沿革）；其后 fix_image_area_tap_
 # matrix 增 imageface primary 遍至 35（本批
 # 沿革）。
-if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentBlockKind.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'blockkind.o' "$SH")" = 2 ]; then
   ok "PD72-3 分类表构建接线（69 遍 + blockkind.o ×2）"
 else
@@ -15247,7 +15258,7 @@ fi
 # scroll primary 遍后全文件计数 35 → 36；
 # refactor_godfile_split 第一步增 weather
 # primary 遍后 36 → 37（各计数锁同批改判）。
-if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentImageFace.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'imageface.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageFace.swift"' "$SH"; then
   ok "TM85-4 图面文件构建接线（69 遍 + imageface.o ×2 + primary 在位）"
@@ -15572,7 +15583,7 @@ print("CS88 OK")
 PYEOF
 )
 if [ "$CS88OUT" = "CS88 OK" ] \
-   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 170 ] \
+   && [ "$(grep -c 'MomentCappedScroll.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'capped_scroll.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentCappedScroll.swift"' "$SH"; then
   ok "CS88-1/2/3 限高令牌单点（定义恰一）+ 量测组件/三态面退役零残留（限高文件/桥页/场景）+ 构建接线 69 遍（组版 0.9.74 对账：单卡改判语义 + 文字大小线文件登记 37→38 合流；拆分 B2 增 export 遍 38→39；拆分 B3 增 video/imgpage 两遍 39→41；拆分 B4 增 diag/diagview 两遍 41→43；拆分 B5 增 marks/lang 两遍 43→45；拆分 B6 增 mediadecode 遍 45→46；拆分 B7 增 tokens 遍 46→47；拆分 B8 增 mdviews 遍 47→48；拆分 B9 增 blockviews 遍 48→49；拆分 B10 增 editortext 遍 49→50；拆分 B11 增 settings 遍 50→51；拆分 B12 增 library 遍 51→52；拆分 B13 增 editorview 遍 52→53；拆分 B14 增 editormodel 遍 53→54；图标批增 icons 遍 54→55；连删根治批增 pendingdeletion 遍 55→56；拆分 B15 增 home 遍 56→57；拆分 B16 增 imgviews 遍 57→58；单删根治批增 homerows 遍 58→59；回收页批增 recyclebin 遍 59→60；头像长按根治批增 avatarpress 遍 60→61；桥实况调度批增 liveactivity 遍 61→62）"
@@ -16130,7 +16141,7 @@ fi
 # 计数锁同步改判）。其后拆分 B14 增
 # editormodel primary 遍，基数 53→54（同式
 # 计数锁同步改判）。
-if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentWeather.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/weather.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentWeather.swift"' "$SH"; then
   ok "GS93-2 天气文件构建接线（69 遍 + weather.o ×2 + primary 在位）"
@@ -16409,8 +16420,8 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     if miss:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
-if sh.count("MomentTextSize.swift") != 170:
-    problems.append("build passes != 170")
+if sh.count("MomentTextSize.swift") != 172:
+    problems.append("build passes != 172")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
@@ -16463,7 +16474,7 @@ for gs96f in MomentExportContext.swift \
   MomentExportBlocks.swift MomentExportHtml.swift \
   MomentExportMarkdown.swift MomentExportPdf.swift \
   MomentBridgeExportProbe.swift; do
-  [ "$(grep -c "$gs96f" "$SH")" = 170 ] || gs96ok=0
+  [ "$(grep -c "$gs96f" "$SH")" = 172 ] || gs96ok=0
   grep -q "primary-file \"\$HERE/$gs96f\"" "$SH" || gs96ok=0
 done
 for gs96o in export_context export_files export_styles \
@@ -16474,7 +16485,7 @@ done
 [ "$(grep -c 'MomentExport.swift' "$SH")" = 0 ] || gs96ok=0
 [ "$(grep -c '"$OUT/export.o"' "$SH")" = 0 ] || gs96ok=0
 if [ "$gs96ok" = 1 ]; then
-  ok "GS96-2 导出新链构建接线（十文件 ×170 遍 + 十 .o ×2 + primary 全在位 + 旧件零残留）"
+  ok "GS96-2 导出新链构建接线（十文件 ×172 遍 + 十 .o ×2 + primary 全在位 + 旧件零残留）"
 else
   bad "GS96-2 导出新链构建接线漂移"
 fi
@@ -16624,7 +16635,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B4 增两遍 41→43；拆分 B5
 # 增两遍 43→45；拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentVideoViews.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'video.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentVideoViews.swift"' "$SH"; then
   ok "GS98-2 视频文件构建接线（69 遍 + video.o ×2 + primary 在位）"
@@ -16652,7 +16663,7 @@ fi
 # 计数面；基数沿革：拆分 B4 增两遍 41→43；
 # 拆分 B5 增两遍 43→45；拆分 B6 增一遍
 # 45→46）。
-if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentImagePage.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'imgpage.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImagePage.swift"' "$SH"; then
   ok "GS99-2 图片页文件构建接线（69 遍 + imgpage.o ×2 + primary 在位）"
@@ -16684,7 +16695,7 @@ fi
 # （集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentDiag.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'diag\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiag.swift"' "$SH"; then
   ok "GS100-2 诊断管线文件构建接线（69 遍 + diag.o ×2 + primary 在位）"
@@ -16712,7 +16723,7 @@ fi
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B5 增两遍 43→45；拆分 B6
 # 增一遍 45→46）。
-if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentDiagView.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'diagview\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentDiagView.swift"' "$SH"; then
   ok "GS101-2 诊断页文件构建接线（69 遍 + diagview.o ×2 + primary 在位）"
@@ -16741,7 +16752,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentMarks.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'marks\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMarks.swift"' "$SH"; then
   ok "GS102-2 行内标记文件构建接线（69 遍 + marks.o ×2 + primary 在位）"
@@ -16770,7 +16781,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数面；
 # 基数沿革：拆分 B6 增一遍 45→46）。
-if [ "$(grep -c 'MomentLang.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentLang.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/lang.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLang.swift"' "$SH"; then
   ok "GS103-2 语言文件构建接线（69 遍 + lang.o ×2 + primary 在位）"
@@ -16799,7 +16810,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentMediaDecode.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'mediadecode\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMediaDecode.swift"' "$SH"; then
   ok "GS104-2 媒体解码文件构建接线（69 遍 + mediadecode.o ×2 + primary 在位）"
@@ -16848,7 +16859,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentTokens.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'tokens\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentTokens.swift"' "$SH"; then
   ok "GS105-2 令牌文件构建接线（69 遍 + tokens.o ×2 + primary 在位）"
@@ -16898,7 +16909,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary 在
 # 位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentMdViews.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'mdviews\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentMdViews.swift"' "$SH"; then
   ok "GS106-2 Md 文件构建接线（69 遍 + mdviews.o ×2 + primary 在位）"
@@ -16937,7 +16948,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentBlockViews.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/blockviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentBlockViews.swift"' "$SH"; then
   ok "GS107-2 块视图文件构建接线（69 遍 + blockviews.o ×2 + primary 在位）"
@@ -16962,7 +16973,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计数
 # 面）。
-if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentEditorText.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'editortext\.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorText.swift"' "$SH"; then
   ok "GS108-2 编辑器文本文件构建接线（69 遍 + editortext.o ×2 + primary 在位）"
@@ -17000,7 +17011,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentSettings.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/settings.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentSettings.swift"' "$SH"; then
   ok "GS109-2 设置族文件构建接线（69 遍 + settings.o ×2 + primary 在位）"
@@ -17030,7 +17041,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentLibrary.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/library.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentLibrary.swift"' "$SH"; then
   ok "GS110-2 数据层文件构建接线（69 遍 + library.o ×2 + primary 在位）"
@@ -17063,7 +17074,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentEditorView.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/editorview.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorView.swift"' "$SH"; then
   ok "GS111-2 编辑器视图文件构建接线（69 遍 + editorview.o ×2 + primary 在位）"
@@ -17096,7 +17107,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentEditorModel.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/editormodel.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentEditorModel.swift"' "$SH"; then
   ok "GS112-2 编辑器模型文件构建接线（69 遍 + editormodel.o ×2 + primary 在位）"
@@ -17176,7 +17187,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentIcons.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/icons.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentIcons.swift"' "$SH"; then
   ok "GS113-3 图标文件构建接线（69 遍 + icons.o ×2 + primary 在位）"
@@ -17212,7 +17223,7 @@ fi
 # 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentHome.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentHome.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/home.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHome.swift"' "$SH"; then
   ok "GS122-2 首页文件构建接线（69 遍 + home.o ×2 + primary 在位）"
@@ -18059,7 +18070,7 @@ rm -rf "$DC120D"
 # 59→60；头像长按根治批 avatarpress 遍登
 # 记后 60→61，0.9.81 合流）+ .o 两处（出
 # .o + 链接行）。
-if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentPendingDeletion.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'pendingdeletion.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentPendingDeletion.swift"' "$SH"; then
   ok "DC120-4 待删核心文件构建接线（69 遍 + pendingdeletion.o ×2 + primary 在位）"
@@ -18413,7 +18424,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 172 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -20410,7 +20421,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
@@ -21400,7 +21411,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 170 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -21747,7 +21758,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -22972,7 +22983,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
@@ -24336,10 +24347,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 170 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -24454,7 +24465,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 170 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 172 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -24876,7 +24887,7 @@ if has 'EDIT delim autoclose' "$EMODELALL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXTALL")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 170 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 172 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -28204,5 +28215,195 @@ else
   bad "EX217 导出保真漂移：$EX217OUT"
 fi
 
+echo "[218] 跨栏拖拽（impl_cross_column_drag_20261203，产品审计 P-08 定案补齐：independent 双栏此前落点栏内钳制、跨栏一步未做——本组锁新机制全集：DragTargetCore 指针规则（Web computeTarget 等价：二维最近单元 + 中点判前后 + remove/insert 终位）纯核心编译实跑、引擎双轴位移、窗口帧同点回报、拾起几何快照 + ids 对账失效回退、落点单点 commitDrag/dragShift 同源消费、区间让位跨界、被拖行横移跟指 + 拖拽期裁剪放行、DRAG trace 四段记行、桥景 drag_cross_column 注册；flow 不跨栏定案不变（主路与钳制同以 twoPaneIndependent 为门、flow 恒走原路），落盘恒一刀切（F-16 锚同数维护，EB63-8 不动））"
+# XC218-1 纯核心在位 + 纯度（负对照：混入
+# UI 框架即失去宿主编译资格、行为表失效）。
+if has 'enum DragTargetCore' MomentDragTarget.swift \
+   && has 'static func targetIndex' MomentDragTarget.swift \
+   && has 'static func dividerX' MomentDragTarget.swift \
+   && has 'static func pointerColumn' MomentDragTarget.swift \
+   && ! grep -q 'import SwiftUI' MomentDragTarget.swift \
+   && ! grep -q 'import UIKit' MomentDragTarget.swift; then
+  ok "XC218-1 跨栏落点纯核心在位（DragTargetCore + 纯度无 UI 依赖）"
+else
+  bad "XC218-1 纯核心缺件或纯度漂移"
+fi
+# XC218-2 核心行为表驱动：MomentDragTarget
+# .swift 与内嵌断言体以宿主 swiftc 编译运行
+# ——跨栏双向/栏内上下/命中自身不动/中点严
+# 界（py == midY 判后、py == midY−1 判前）/
+# 远端不跨栏瞬移/分界派生与单栏 nil/空集回
+# from，任一不符即红（沿 X50-2 先例）。
+XC218D=$(mktemp -d)
+cat > "$XC218D/main.swift" <<'XC218EOF'
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond {
+        failures += 1
+        print("FAIL \(name)")
+    }
+}
+func R(_ x: Double, _ y: Double) -> DragTargetRect {
+    DragTargetRect(x: x, y: y, w: 280, h: 50)
+}
+// 双栏合成几何（分界 3）：左栏 x=16、右栏
+// x=344、栏宽 280、行高 50、栏内 y 200/256/312。
+let rects = [R(16, 200), R(16, 256), R(16, 312),
+             R(344, 200), R(344, 256), R(344, 312)]
+func T(_ from: Int, _ px: Double, _ py: Double)
+    -> Int {
+    DragTargetCore.targetIndex(
+        rects: rects, from: from, px: px, py: py)
+}
+check(T(0, 484, 240) == 3, "cross L2R after right head")
+check(T(0, 484, 210) == 2, "before right head is left tail")
+check(T(4, 156, 210) == 0, "cross R2L to head")
+check(T(1, 156, 352) == 2, "in-column down")
+check(T(2, 156, 210) == 0, "in-column up to head")
+check(T(1, 156, 281) == 1, "own center no move")
+check(T(5, 484, 337) == 5, "own center right tail")
+check(T(0, 156, 700) == 2, "far below stays own column end")
+check(T(0, 484, 225) == 3, "midpoint exact is after")
+check(T(0, 484, 224) == 2, "midpoint minus one is before")
+check(DragTargetCore.dividerX(
+        rects: rects, boundary: 3) == 320,
+      "divider derived 320")
+check(DragTargetCore.dividerX(
+        rects: rects, boundary: 0) == nil,
+      "divider nil at boundary 0")
+check(DragTargetCore.dividerX(
+        rects: rects, boundary: 6) == nil,
+      "divider nil at boundary count")
+check(DragTargetCore.pointerColumn(
+        rects: rects, boundary: 3, px: 484) == 1,
+      "pointer column right")
+check(DragTargetCore.pointerColumn(
+        rects: rects, boundary: 3, px: 156) == 0,
+      "pointer column left")
+check(DragTargetCore.column(of: 3, boundary: 3) == 1
+      && DragTargetCore.column(of: 2, boundary: 3) == 0,
+      "index column attribution")
+check(DragTargetCore.targetIndex(
+        rects: [], from: 0, px: 10, py: 10) == 0,
+      "empty rects returns from")
+
+if failures == 0 {
+    print("DRAG_TARGET_PASS")
+} else {
+    print("DRAG_TARGET_FAIL \(failures)")
+    exit(1)
+}
+XC218EOF
+SWIFTC218=""
+for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c218" ] && [ -x "$c218" ]; then
+    SWIFTC218="$c218"; break
+  fi
+done
+if [ -n "$SWIFTC218" ] \
+   && "$SWIFTC218" -O -o "$XC218D/dt_test" \
+        MomentDragTarget.swift "$XC218D/main.swift" \
+        2>"$XC218D/err.log" \
+   && [ "$("$XC218D/dt_test" 2>/dev/null)" = "DRAG_TARGET_PASS" ]; then
+  ok "XC218-2 落点核心行为表全过（跨栏双向/栏内/自身/中点严界/分界派生）"
+else
+  bad "XC218-2 落点核心行为表失败（swiftc=$SWIFTC218，详见编译/运行输出）"
+  sed 's/^/    XC218-2: /' "$XC218D/err.log" | head -5
+  "$XC218D/dt_test" 2>/dev/null | sed 's/^/    XC218-2: /' | head -5
+fi
+rm -rf "$XC218D"
+# XC218-3 引擎双轴面：拾起携窗口点、拖动携
+# 双轴位移（旧单轴 startY 口径退役）。
+if has 'var onPickup: (CGPoint) -> Void' MomentDrag.swift \
+   && has 'var onDrag: (CGFloat, CGFloat) -> Void' MomentDrag.swift \
+   && has 'row.onPickup(startPoint)' MomentDrag.swift \
+   && has 'row.onDrag(p.x - startPoint.x,' MomentDrag.swift; then
+  ok "XC218-3 按压引擎双轴投递（拾起点 + dx/dy）"
+else
+  bad "XC218-3 引擎投递面漂移"
+fi
+# XC218-4 窗口帧通道：BlockState 两字段 +
+# 行盒 GeometryReader 同点回报（.global）。
+if has 'var winMinX: CGFloat = 0' MomentLibraryTypes.swift \
+   && has 'var winMinY: CGFloat = 0' MomentLibraryTypes.swift \
+   && has 'block.winMinX = geo.frame(' "$EVIEWALL" \
+   && has 'block.winMinY = geo.frame(' "$EVIEWALL"; then
+  ok "XC218-4 窗口帧字段 + 行盒同点回报"
+else
+  bad "XC218-4 窗口帧通道缺件"
+fi
+# XC218-5 模型单点：快照捕获（缺帧记行回
+# 退）+ 落点单点（ids 对账守卫）+ 变化打点
+# + commit 记行四件。
+if has 'func captureDragGeom(pointer: CGPoint?)' "$EMODELALL" \
+   && has 'DRAG geom captured' "$EMODELALL" \
+   && has 'DRAG geom missing' "$EMODELALL" \
+   && has 'func dragTargetIndex() -> Int?' "$EMODELALL" \
+   && has 'dragGeomIds == blocks.map' "$EMODELALL" \
+   && has 'func logDragTargetIfChanged()' "$EMODELALL" \
+   && has 'DRAG target to=' "$EMODELALL" \
+   && has 'DRAG commit from=' "$EMODELALL"; then
+  ok "XC218-5 几何快照 + 落点单点 + trace 记行四件"
+else
+  bad "XC218-5 模型跨栏面缺件"
+fi
+# XC218-6 commitDrag 两路分流：主路指针规则
+# 在位 + 回退路钳制保留（负对照同锁）。
+XC218SEG_CD=$(awk '/func commitDrag/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if echo "$XC218SEG_CD" | grep -q 'let target = dragTargetIndex()' \
+   && echo "$XC218SEG_CD" | grep -q 'to = min(to, b - 1)' \
+   && echo "$XC218SEG_CD" | grep -q 'crossFlag'; then
+  ok "XC218-6 落位主路（指针规则）+ 回退钳制并存"
+else
+  bad "XC218-6 落位两路分流漂移"
+fi
+# XC218-7 dragShift 两路：区间让位（跨界统
+# 一式）+ 回退栏界门保留。
+XC218SEG_DS=$(awk '/var dragShift/ {f=1} f {print} f && /^    }$/ {exit}' "$EVIEWALL")
+if echo "$XC218SEG_DS" | grep -q 'me > from && me <= to' \
+   && echo "$XC218SEG_DS" | grep -q 'me < from && me >= to' \
+   && echo "$XC218SEG_DS" | grep -q 'if (from < b) != (me < b) { return 0 }'; then
+  ok "XC218-7 让位区间式（跨界）+ 回退栏界门并存"
+else
+  bad "XC218-7 让位两路漂移"
+fi
+# XC218-8 呈现接线：被拖行横移跟指 + 拖拽
+# 期裁剪放行 + 行面 dragX 驱动同体。
+if has 'var rowDragOffsetX: CGFloat' "$EVIEWALL" \
+   && has '.offset(x: rowDragOffsetX, y: rowDragOffset)' "$EVIEWALL" \
+   && has 'scrollClipDisabled(' "$EVIEWALL" \
+   && has '"dragX": { d in' "$EVIEWALL" \
+   && has 'dragMove(dx: dx, dy: dy)' "$EVIEWALL"; then
+  ok "XC218-8 横移跟指 + 裁剪放行 + dragX 驱动接线"
+else
+  bad "XC218-8 呈现接线缺件"
+fi
+# XC218-9 桥景注册 + 断言面（一刀切 + trace
+# commit 双向）；名集恒等由 B25-11 普查守。
+if has 'name: "drag_cross_column"' "$UITESTALL" \
+   && has 'UITestScenarioDragCrossColumn' "$UITESTALL" \
+   && has 'anchor_one_cut' "$UITESTALL" \
+   && has 'DRAG commit from=' "$UITESTALL" \
+   && has 'cross=false' "$UITESTALL"; then
+  ok "XC218-9 跨栏桥景注册 + 一刀切/trace 断言面"
+else
+  bad "XC218-9 桥景缺件"
+fi
+# XC218-10 构建接线：两新文件全遍登记 +
+# 两 .o 恰 2（primary 产出 + 主链接行）。
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 172 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 172 ] \
+   && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
+   && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
+  ok "XC218-10 新文件构建接线（两文件 ×172 遍 + 两 .o ×2）"
+else
+  bad "XC218-10 构建接线漂移（Target=$(grep -c 'MomentDragTarget.swift' "$SH") Cross=$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")）"
+fi
+
+
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217])"; else echo "FAIL"; exit 1; fi
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217][218])"; else echo "FAIL"; exit 1; fi

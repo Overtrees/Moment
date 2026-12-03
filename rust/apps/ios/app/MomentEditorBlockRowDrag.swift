@@ -50,10 +50,23 @@ extension BlockRow {
     // 否决）。方法体与抽取前行内闭包逐字等价
     // （行为等价重构，verify [68] 锁接线）。
 
-    /// 拾起（原 onPickup 闭包体）。
+    /// 拾起（驱动面入口：无窗口拾起点，几何快
+    /// 照的指针原点回退被拖块自身帧中心）。
     func dragPickup() {
+        dragPickup(at: nil)
+    }
+
+    /// 拾起（原 onPickup 闭包体；P-08 起引擎路
+    /// 携窗口拾起点，供跨栏落点判定的指针原点）。
+    func dragPickup(at point: CGPoint?) {
         if editor.draggingId == nil {
             editor.draggingId = block.id
+            // 跨栏几何快照（P-08）：independent
+            // 时拾起瞬间冻结各行窗口帧（让位/落
+            // 位期间帧随偏移变，不可现读）；帧
+            // 缺失即回退 dy 累加路 + 栏内钳制
+            // （行为不劣于旧口径，模型侧记行）。
+            editor.captureDragGeom(pointer: point)
             // M21 触觉：拾起中震（Web hapticTap
             // 在 iOS Safari 不可靠，原生补齐属
             // 等价更优）。
@@ -87,14 +100,21 @@ extension BlockRow {
         }
     }
 
-    /// 跟手（原 onDrag 闭包体）。
+    /// 跟手（驱动面入口：只给纵向位移，横向保
+    /// 持当前值——与引擎路共用双轴核心）。
     func dragMove(_ dy: CGFloat) {
+        dragMove(dx: editor.dragDx, dy: dy)
+    }
+
+    /// 跟手（原 onDrag 闭包体；P-08 起双轴）。
+    func dragMove(dx: CGFloat, dy: CGFloat) {
         if editor.draggingId == block.id {
+            editor.dragDx = dx
             editor.dragDy = dy
             // 转入拖动即收起拾起菜单（Web
-            // dragMove >10px 收菜单同口径，两
-            // 套菜单同）。
-            if abs(dy) > 10 {
+            // dragMove 任一轴 >10px 收菜单同口
+            // 径，两套菜单同）。
+            if abs(dx) > 10 || abs(dy) > 10 {
                 if editor.blockMenuBlockId
                     == block.id {
                     editor.blockMenuBlockId = nil
@@ -104,6 +124,10 @@ extension BlockRow {
                     editor.cardMenuBlockId = nil
                 }
             }
+            // 跨栏落点变化打点（P-08）：目标下
+            // 标/栏变化才记，逐帧不刷屏；无快
+            // 照（回退路）恒不记。
+            editor.logDragTargetIfChanged()
         }
     }
 
@@ -245,9 +269,29 @@ extension BlockRow {
         return dragShift
     }
 
+    /// 行横向偏移（P-08）：仅被拖行、仅 inde-
+    /// pendent 且跨栏几何快照在位时跟指横移
+    /// （Web 被拖单元双轴 translate 同口径）；
+    /// 单栏/flow/回退路恒 0（横向位移不入呈现，
+    /// 与旧口径一致）。
+    var rowDragOffsetX: CGFloat {
+        if editor.draggingId == block.id,
+           editor.columnsActive,
+           editor.twoPaneIndependent,
+           editor.dragGeomActive {
+            return editor.dragDx
+        }
+        return 0
+    }
+
     /// M20 兄弟让位量：与 commitDrag 完全同源的落点
-    /// 判定（实测高累加、过半换位、栏内钳制）——被拖
-    /// 块落点越过本行时，本行反向让出被拖块全高。
+    /// 判定——被拖块落点越过本行时，本行反向让出被
+    /// 拖块全高。P-08 起两路：跨栏几何快照在位时
+    /// 落点由 DragTargetCore 指针规则给出，让位按
+    /// (from, to) 文档序区间统一算（区间天然可跨
+    /// 分界，两栏兄弟同式让位，与 Web 两栏 FLIP
+    /// 同构）；无快照回退旧路（实测高累加、过半换
+    /// 位、栏内钳制）。
     var dragShift: CGFloat {
         guard let did = editor.draggingId,
               did != block.id,
@@ -256,6 +300,20 @@ extension BlockRow {
               let me = editor.blocks.firstIndex(
                   where: { $0.id == block.id })
         else { return 0 }
+        if editor.columnsActive,
+           editor.twoPaneIndependent,
+           let to = editor.dragTargetIndex() {
+            if to == from { return 0 }
+            let gap: CGFloat = 6
+            let dragH = (editor.blocks[from].height > 0
+                ? editor.blocks[from].height : 40) + gap
+            if to > from {
+                return (me > from && me <= to)
+                    ? -dragH : 0
+            }
+            return (me < from && me >= to)
+                ? dragH : 0
+        }
         if editor.columnsActive,
            editor.twoPaneIndependent,
            editor.blocks.count > 1 {
