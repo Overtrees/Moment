@@ -9,6 +9,8 @@
   "app.splash_icon_aria": "此刻啟動圖標",
   "backup.attachments": "個附件",
   "backup.confirm_export": "確認匯出",
+  "backup.data_risk_note": "筆記只保存在此瀏覽器的網站資料中，清除網站資料將全部遺失且無法復原。請定期匯出備份，並把備份檔案存到瀏覽器之外。",
+  "backup.data_risk_note_app": "筆記只保存在這台裝置上，刪除 App 將全部遺失且無法復原。請定期匯出備份，並把備份檔案存到裝置之外。",
   "backup.export_desc": "分享 zip 到系統檔案 App",
   "backup.confirm_import": "確認恢復",
   "backup.export_msg": "打包全部筆記、附件與頭像為 zip，將透過系統分享面板保存或傳送。",
