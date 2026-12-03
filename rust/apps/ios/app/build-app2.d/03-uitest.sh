@@ -1,0 +1,1724 @@
+# build-app2 分段 03-uitest：桥自检驱动族（编排入口 build-app2.sh
+# 按序 source；与原单文件同序同文，切分账见
+# docs/reports/refactor_build_scripts_20261203.md）。
+# U1 批新文件（UI 自检驱动 / 标题字段 representable /
+# 落点映射纯函数）：同拆分例，各自以 -primary-file
+# 出一个 .o。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITest.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest.o"
+# 桥 UITest 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestFixture.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_fixture.o"
+# 桥 UITest 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestDriver.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_driver.o"
+# 桥 UITest 拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestDriverRun.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_driverrun.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestEditor.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_editor.o"
+# 桥 UITest 编辑器拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestTitle.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_title.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestMath.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_math.o"
+# 桥 UITest 数学拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestSlash.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_slash.o"
+# 桥 UITest 数学拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestMathSteps.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_mathsteps.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestBlocks.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_blocks.o"
+# 桥 UITest 块拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestUndoTail.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_undotail.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestImage.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_image.o"
+# 桥 UITest 图片拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestGallery.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_gallery.o"
+# 桥 UITest 图片拆分文件（refactor_godfile_round2 桥核心道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestProbes.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_probes.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestHome.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_home.o"
+# 桥 UITest 首页拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestHomeActions.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_homeactions.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestCover.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_cover.o"
+# 桥 UITest 封面拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestCoverBucket.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_coverbucket.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestSettings.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_settings.o"
+# 桥 UITest 设置拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestSettingsRoutes.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_settingsroutes.o"
+# 桥 UITest 设置拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestTapMatrix.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_tapmatrix.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestChrome.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_chrome.o"
+# 桥 UITest 铬拆分文件（refactor_godfile_round2 尾批 F 道）：primary 一遍。
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentBridgeUITest.swift" "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestBg.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentBridgeUITestMedia.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_bg.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$IOSDIR/bindings/moment_ffi.swift" \
+  "$HERE/MomentApp.swift" "$HERE/MomentLaunch.swift" \
+  "$HERE/MomentOps.swift" "$HERE/MomentRescue.swift" \
+  "$HERE/MomentDrag.swift" \
+  "$HERE/MomentBridgeProtocol.swift" \
+  "$HERE/MomentBridgeTransport.swift" \
+  "$HERE/MomentBridge.swift" "$HERE/MomentBridgeTools.swift" \
+  "$HERE/MomentBridgeRestore.swift" \
+  "$HERE/MomentBridgeOps.swift" \
+  "$HERE/MomentBridgeSettings.swift" \
+  "$HERE/MomentEditorTransition.swift" \
+  "$HERE/MomentBridgeScenarios.swift" \
+  "$HERE/MomentInputLatency.swift" \
+  -primary-file "$HERE/MomentBridgeUITestMedia.swift" \
+  "$HERE/MomentTreeWait.swift" \
+  "$HERE/MomentStatusBarEngine.swift" \
+  "$HERE/MomentStatusBarRoot.swift" \
+  "$HERE/MomentStatusBarPixel.swift" \
+  "$HERE/MomentBlockKind.swift" \
+  "$HERE/TitleTextField.swift" \
+  "$HERE/TitleTapCaret.swift" \
+  "$HERE/MomentLiveOps.swift" \
+  "$HERE/MomentLiveActivity.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  "$HERE/MomentBridgeQR.swift" \
+  "$HERE/MomentSvgRaster.swift" \
+  "$HERE/MomentFontFactory.swift" \
+  "$HERE/MomentPermissions.swift" \
+  "$HERE/MomentUndo.swift" \
+  "$HERE/MomentPendingDeletion.swift" \
+  "$HERE/MomentRecycleBin.swift" \
+  "$HERE/MomentXSel.swift" \
+  "$HERE/MomentImageLoad.swift" \
+  "$HERE/MomentImageFace.swift" \
+  "$HERE/MomentCappedScroll.swift" \
+  "$HERE/MomentWeather.swift" \
+  "$HERE/MomentTextSize.swift" \
+  "$HERE/MomentXSelBridge.swift" \
+  "$HERE/MomentSplashHost.swift" \
+  "$HERE/MomentExportContext.swift" "$HERE/MomentExportFiles.swift" "$HERE/MomentExportStyles.swift" "$HERE/MomentExportChrome.swift" "$HERE/MomentExportInlines.swift" "$HERE/MomentExportBlocks.swift" "$HERE/MomentExportHtml.swift" "$HERE/MomentExportMarkdown.swift" "$HERE/MomentExportPdf.swift" "$HERE/MomentBridgeExportProbe.swift" \
+  "$HERE/MomentVideoViews.swift" \
+  "$HERE/MomentImagePage.swift" \
+  "$HERE/MomentDiag.swift" \
+  "$HERE/MomentDiagCoverage.swift" \
+  "$HERE/MomentDiagView.swift" \
+  "$HERE/MomentMarks.swift" \
+  "$HERE/MomentLang.swift" \
+  "$HERE/MomentMediaDecode.swift" \
+  "$HERE/MomentTokens.swift" \
+  "$HERE/MomentMdViews.swift" \
+  "$HERE/MomentMathEngine.swift" \
+  "$HERE/MomentMathSvgRaster.swift" \
+  "$HERE/MomentMathStore.swift" \
+  "$HERE/MomentMathViews.swift" \
+  "$HERE/MomentDelimClose.swift" \
+  "$HERE/MomentBlockViews.swift" \
+  "$HERE/MomentEditorText.swift" \
+  "$HERE/MomentSettings.swift" \
+  "$HERE/MomentLibrary.swift" \
+  "$HERE/MomentPersistedLedger.swift" \
+  "$HERE/MomentEditorView.swift" \
+  "$HERE/MomentEditorModel.swift" \
+  "$HERE/MomentIcons.swift" \
+  "$HERE/MomentImageViews.swift" \
+  "$HERE/MomentHome.swift" \
+  "$HERE/MomentHomePerf.swift" \
+  "$HERE/MomentHomeHeader.swift" \
+  "$HERE/MomentHomeRows.swift" \
+  "$HERE/MomentAvatarPress.swift" "$HERE/MomentHomeDerive.swift" "$HERE/MomentHomeAvatar.swift" "$HERE/MomentHomeScroll.swift" "$HERE/MomentHomeListRows.swift" "$HERE/MomentHomeGrid.swift" "$HERE/MomentHomeMultiSelect.swift" "$HERE/MomentMultiExportCore.swift" "$HERE/MomentLibraryLoad.swift" "$HERE/MomentLibraryDeletion.swift" "$HERE/MomentLibraryPersist.swift" "$HERE/MomentLibraryBackup.swift" "$HERE/MomentLibraryLinks.swift" "$HERE/MomentEditorBlockRow.swift" "$HERE/MomentEditorHeader.swift" "$HERE/MomentEditorMenus.swift" "$HERE/MomentEditorModelMd.swift" "$HERE/MomentEditorModelHistory.swift" "$HERE/MomentEditorModelBlocks.swift" "$HERE/MomentEditorModelNav.swift" "$HERE/MomentEditorModelSlash.swift" "$HERE/MomentEditorModelSlashCmds.swift" "$HERE/MomentEditorModelCards.swift" "$HERE/MomentEditorModelDragExport.swift" "$HERE/MomentBridgeScenariosRead.swift" "$HERE/MomentBridgeScenariosOps.swift" "$HERE/MomentBridgeScenariosWrite.swift" "$HERE/MomentBridgeScenariosWriteDelete.swift" "$HERE/MomentBridgeScenariosWriteRecycle.swift" "$HERE/MomentBridgeScenariosWriteDrag.swift" "$HERE/MomentBridgeScenariosSnapshot.swift" "$HERE/MomentBridgeScenariosPerf.swift" "$HERE/MomentBridgeScenariosTools.swift" "$HERE/MomentBridgeUITest.swift" "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestMath.swift" "$HERE/MomentBridgeUITestBlocks.swift" "$HERE/MomentBridgeUITestImage.swift" "$HERE/MomentBridgeUITestHome.swift" "$HERE/MomentBridgeUITestCover.swift" "$HERE/MomentBridgeUITestSettings.swift" "$HERE/MomentBridgeUITestChrome.swift" "$HERE/MomentSettingsBackup.swift" "$HERE/MomentSettingsWeather.swift" "$HERE/MomentSettingsGestures.swift" "$HERE/MomentSettingsLanguage.swift" "$HERE/MomentSettingsAdvanced.swift" "$HERE/MomentBridgeUITestFixture.swift" "$HERE/MomentBridgeUITestDriver.swift" "$HERE/MomentBridgeUITestDriverRun.swift" "$HERE/MomentBridgeScenariosEngine.swift" "$HERE/MomentBridgeScenariosCleanup.swift" "$HERE/MomentBridgeUITestGallery.swift" "$HERE/MomentBridgeUITestProbes.swift" "$HERE/MomentMediaPin.swift" "$HERE/MomentMediaBg.swift" "$HERE/MomentMediaGeneration.swift" "$HERE/MomentMediaPrefetch.swift" "$HERE/MomentMediaAvatar.swift" "$HERE/MomentMediaThumbStore.swift" "$HERE/MomentImageLoader.swift" "$HERE/MomentBridgeReadTools.swift" "$HERE/MomentBridgeWriteSupport.swift" "$HERE/MomentBridgeEditorTools.swift" "$HERE/MomentBridgeWriteTools.swift" "$HERE/MomentBridgeSettingsTools.swift" "$HERE/MomentCardBlockView.swift" "$HERE/MomentAttachmentBlocks.swift" "$HERE/MomentLibraryTypes.swift" "$HERE/MomentLibrarySeed.swift" "$HERE/MomentEditorViewPanels.swift" "$HERE/MomentEditorViewContent.swift" "$HERE/MomentBridgeScenariosRestore.swift" "$HERE/MomentBridgeUITestSlash.swift" "$HERE/MomentBridgeUITestMathSteps.swift" "$HERE/MomentBridgeUITestSettingsRoutes.swift" "$HERE/MomentBridgeUITestTapMatrix.swift" "$HERE/MomentBridgeUITestCoverBucket.swift" "$HERE/MomentEditorSeatNav.swift" "$HERE/MomentEditorTransitionHost.swift" "$HERE/MomentBridgeUITestBg.swift" "$HERE/MomentBridgeUITestTitle.swift" "$HERE/MomentMemoBackground.swift" "$HERE/MomentBridgePairing.swift" "$HERE/MomentBridgeUITestHomeActions.swift" "$HERE/MomentBridgeUITestUndoTail.swift" "$HERE/MomentEditorTextCoordinator.swift" "$HERE/MomentMdBlockViews.swift" "$HERE/MomentBridgeScenariosLang.swift" "$HERE/MomentEditorBlockRowDrag.swift" "$HERE/MomentBridgeScenariosPerfSeed.swift" "$HERE/MomentBridgeOpsCommand.swift" "$HERE/MomentSplash.swift" "$HERE/MomentGestureHint.swift" "$HERE/MomentDragTarget.swift" "$HERE/MomentBridgeUITestDragCross.swift" \
+  $COMMON -o "$OUT/bridge_uitest_media.o"

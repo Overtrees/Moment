@@ -1,0 +1,412 @@
+# build-app2 分段 10-tail：链接/组装/签名/小组件/封包
+# （编排入口 build-app2.sh 按序 source；与原单文件
+# 同序同文，切分账见 docs/reports/
+# refactor_build_scripts_20261203.md）。
+echo "objects ok"
+
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" -c \
+  "$IOSDIR/src/stub.c" -o "$OUT/stub.o"
+export PATH=/usr/lib/llvm-18/bin:$PATH
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
+  -fuse-ld=lld -Wl,-adhoc_codesign \
+  -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
+  -framework SwiftUI -framework WebKit -framework UIKit -framework Foundation -framework CoreLocation -framework PDFKit -framework Vision \
+  -o "$OUT/Moment" "$OUT/app.o" "$OUT/moment_ffi.o" \
+  "$OUT/launch.o" "$OUT/ops.o" "$OUT/rescue.o" \
+  "$OUT/drag.o" "$OUT/transition.o" \
+  "$OUT/bridge_protocol.o" "$OUT/bridge_transport.o" \
+  "$OUT/bridge.o" "$OUT/bridge_tools.o" \
+  "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_settingstools.o" \
+  "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" \
+  "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
+  "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
+  "$OUT/title_caret.o" "$OUT/liveops.o" \
+  "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" "$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \
+  "$OUT/bridge_scenarios_engine.o" "$OUT/bridge_scenarios_cleanup.o" \
+  "$OUT/liveops_attr.o" "$OUT/bridge_qr.o" \
+  "$OUT/bridge_restore.o" \
+  "$OUT/svg_raster.o" "$OUT/permissions.o" \
+  "$OUT/font_factory.o" "$OUT/undo.o" \
+  "$OUT/drag_target.o" "$OUT/uitest_drag_cross.o" \
+  "$OUT/pendingdeletion.o" \
+  "$OUT/recyclebin.o" \
+  "$OUT/xsel.o" "$OUT/xsel_bridge.o" \
+  "$OUT/imageload.o" \
+  "$OUT/imageface.o" \
+  "$OUT/capped_scroll.o" \
+  "$OUT/weather.o" \
+  "$OUT/textsize.o" \
+  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/input_latency.o" "$OUT/gesture_hint.o" \
+  "$OUT/video.o" \
+  "$OUT/imgpage.o" \
+  "$OUT/diag.o" \
+  "$OUT/diagcoverage.o" \
+  "$OUT/diagview.o" \
+  "$OUT/marks.o" \
+  "$OUT/lang.o" \
+  "$OUT/mediadecode.o" \
+  "$OUT/media_pin.o" "$OUT/media_bg.o" "$OUT/media_generation.o" "$OUT/media_prefetch.o" "$OUT/media_avatar.o" "$OUT/media_thumbstore.o" "$OUT/image_loader.o" \
+  "$OUT/tokens.o" \
+  "$OUT/mdviews.o" \
+  "$OUT/math_engine.o" "$OUT/math_raster.o" \
+  "$OUT/math_store.o" "$OUT/math_views.o" \
+  "$OUT/delim_close.o" \
+  "$OUT/blockviews.o" \
+  "$OUT/card_blockview.o" "$OUT/attachment_blocks.o" \
+  "$OUT/editortext.o" \
+  "$OUT/settings.o" "$OUT/settings_backup.o" "$OUT/settings_weather.o" "$OUT/settings_gestures.o" "$OUT/settings_language.o" "$OUT/settings_advanced.o" \
+  "$OUT/library.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_multiselect.o" "$OUT/multi_export_core.o" \
+  "$OUT/persistedledger.o" \
+  "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_menus.o" \
+  "$OUT/editorview_panels.o" "$OUT/editorview_content.o" \
+  "$OUT/editormodel.o" "$OUT/editormodel_md.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
+  "$OUT/icons.o" \
+  "$OUT/home.o" \
+  "$OUT/homeperf.o" \
+  "$OUT/homeheader.o" \
+  "$OUT/homerows.o" \
+  "$OUT/avatarpress.o" \
+  "$OUT/liveactivity.o" \
+  "$OUT/imgviews.o" \
+  "$OUT/splash_host.o" "$OUT/treewait.o" \
+  "$OUT/blockkind.o" \
+  "$OUT/statusbar_engine.o" "$OUT/statusbar_root.o" \
+  "$OUT/statusbar_pixel.o" \
+  "$IOSDIR/../../target/aarch64-apple-ios/ios/libmoment_ffi.a" \
+  "$OUT/stub.o" "$OUT/bridge_scenarios_restore.o" "$OUT/bridge_uitest_slash.o" "$OUT/bridge_uitest_mathsteps.o" "$OUT/bridge_uitest_settingsroutes.o" "$OUT/bridge_uitest_tapmatrix.o" "$OUT/bridge_uitest_coverbucket.o" "$OUT/editor_seatnav.o" "$OUT/editor_transitionhost.o" "$OUT/bridge_uitest_bg.o" "$OUT/bridge_uitest_title.o" "$OUT/memo_background.o" "$OUT/bridge_pairing.o" "$OUT/bridge_uitest_homeactions.o" "$OUT/bridge_uitest_undotail.o" "$OUT/editortext_coordinator.o" "$OUT/md_blockviews.o" "$OUT/bridge_scenarios_lang.o" "$OUT/editor_blockrowdrag.o" "$OUT/bridge_scenarios_perfseed.o" "$OUT/bridge_opscommand.o" "$OUT/splash.o"
+python3 "$SKILL/scripts/check-macho.py" "$OUT/Moment"
+
+APP=$OUT/Moment.app
+rm -rf "$APP" && mkdir -p "$APP"
+cp "$OUT/Moment" "$APP/Moment"
+chmod 755 "$APP/Moment"
+cat > "$APP/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+  <key>CFBundleDisplayName</key><string>此刻</string>
+  <key>CFBundleExecutable</key><string>Moment</string>
+  <key>CFBundleIdentifier</key><string>com.canopies.moment</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Moment</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.9.106</string>
+  <key>CFBundleVersion</key><string>133</string>
+  <key>MinimumOSVersion</key><string>17.0</string>
+  <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+  <key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+  <key>NSLocationWhenInUseUsageDescription</key><string>用于显示你所在城市的天气</string>
+  <key>NSCameraUsageDescription</key><string>用于拍摄照片并添加到备忘</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>用于从相册选取照片和视频添加到备忘</string>
+  <key>NSPhotoLibraryAddUsageDescription</key><string>用于把备忘中的图片保存到相册</string>
+  <key>NSMicrophoneUsageDescription</key><string>用于录制语音并添加到备忘</string>
+  <key>NSFaceIDUsageDescription</key><string>用于通过面容 ID 解锁应用</string>
+  <key>NSLocalNetworkUsageDescription</key><string>用于在局域网内发现并连接你的其他设备</string>
+  <key>NSBonjourServices</key><array><string>_moment._tcp</string></array>
+  <key>NSCalendarsUsageDescription</key><string>用于访问你的日历</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>用于访问你的日历</string>
+  <key>NSRemindersUsageDescription</key><string>用于访问你的提醒事项</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>用于访问你的提醒事项</string>
+  <key>NSSupportsLiveActivities</key><true/>
+  <key>NSSupportsLiveActivitiesFrequentUpdates</key><true/>
+  <key>CADisableMinimumFrameDurationOnPhone</key><true/>
+  <key>UIBackgroundModes</key><array><string>remote-notification</string><string>processing</string><string>fetch</string></array>
+  <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>com.canopies.moment.bg.processing</string><string>com.canopies.moment.bg.refresh</string></array>
+  <key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string><key>UIImageRespectsSafeAreaInsets</key><false/></dict>
+  <key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
+  <key>UIViewControllerBasedStatusBarAppearance</key><true/>
+  <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconName</key><string>AppIcon</string></dict></dict>
+  <key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconName</key><string>AppIcon</string></dict></dict>
+</dict>
+</plist>
+PLIST
+
+# 五语 InfoPlist.strings（权限批提前落地 i18n I5 的
+# 系统面部分）：显示名五语 + 七项用途串本地化，主
+# plist 内保留 zh-CN 默认值、.strings 按系统语言
+# 覆盖。文案真源 = impl_ios_entitlements_liveops.md
+# §四全表，改文案先改报告再改此处（verify [33] 锁
+# 键集五份一致）。
+write_infoplist_strings() {
+  # $1 = lproj 目录名，$2 = 显示名，其后 11 个参数依次为
+  # 定位/相机/相册读/相册写/麦克风/FaceID/本地网络/
+  # 日历（旧）/日历（全访问）/提醒（旧）/提醒（全访问）。
+  # 日历/提醒四串为权限中心批增补（impl_permission_
+  # center.md）：A 段矩阵 #12 原裁不声明，本批按用户
+  # 权限中心口径补声明以使 EventKit 请求路径存在。
+  local dir="$APP/$1.lproj"
+  mkdir -p "$dir"
+  {
+    printf '"CFBundleDisplayName" = "%s";\n' "$2"
+    printf '"NSLocationWhenInUseUsageDescription" = "%s";\n' "$3"
+    printf '"NSCameraUsageDescription" = "%s";\n' "$4"
+    printf '"NSPhotoLibraryUsageDescription" = "%s";\n' "$5"
+    printf '"NSPhotoLibraryAddUsageDescription" = "%s";\n' "$6"
+    printf '"NSMicrophoneUsageDescription" = "%s";\n' "$7"
+    printf '"NSFaceIDUsageDescription" = "%s";\n' "$8"
+    printf '"NSLocalNetworkUsageDescription" = "%s";\n' "$9"
+    printf '"NSCalendarsUsageDescription" = "%s";\n' "${10}"
+    printf '"NSCalendarsFullAccessUsageDescription" = "%s";\n' "${11}"
+    printf '"NSRemindersUsageDescription" = "%s";\n' "${12}"
+    printf '"NSRemindersFullAccessUsageDescription" = "%s";\n' "${13}"
+  } > "$dir/InfoPlist.strings"
+}
+write_infoplist_strings zh-Hans "此刻" \
+  "用于显示你所在城市的天气" \
+  "用于拍摄照片并添加到备忘" \
+  "用于从相册选取照片和视频添加到备忘" \
+  "用于把备忘中的图片保存到相册" \
+  "用于录制语音并添加到备忘" \
+  "用于通过面容 ID 解锁应用" \
+  "用于在局域网内发现并连接你的其他设备" \
+  "用于访问你的日历" \
+  "用于访问你的日历" \
+  "用于访问你的提醒事项" \
+  "用于访问你的提醒事项"
+write_infoplist_strings zh-Hant "此刻" \
+  "用於顯示你所在城市的天氣" \
+  "用於拍攝照片並加入備忘" \
+  "用於從相簿選取照片和影片加入備忘" \
+  "用於把備忘中的圖片儲存到相簿" \
+  "用於錄製語音並加入備忘" \
+  "用於透過面容 ID 解鎖應用程式" \
+  "用於在區域網路內尋找並連接你的其他裝置" \
+  "用於存取你的日曆" \
+  "用於存取你的日曆" \
+  "用於存取你的提醒事項" \
+  "用於存取你的提醒事項"
+write_infoplist_strings en "Moment" \
+  "Show the weather for the city you are in" \
+  "Take photos and add them to your notes" \
+  "Pick photos and videos from your library to add to your notes" \
+  "Save images from your notes to your photo library" \
+  "Record voice and add it to your notes" \
+  "Unlock the app with Face ID" \
+  "Discover and connect to your other devices on the local network" \
+  "Access your calendar" \
+  "Access your calendar" \
+  "Access your reminders" \
+  "Access your reminders"
+write_infoplist_strings ja "瞬間" \
+  "現在いる都市の天気を表示するために使用します" \
+  "写真を撮影してメモに追加するために使用します" \
+  "ライブラリから写真やビデオを選んでメモに追加するために使用します" \
+  "メモの画像をフォトライブラリに保存するために使用します" \
+  "音声を録音してメモに追加するために使用します" \
+  "Face IDでアプリのロックを解除するために使用します" \
+  "ローカルネットワーク上の他のデバイスを検出して接続するために使用します" \
+  "カレンダーにアクセスするために使用します" \
+  "カレンダーにアクセスするために使用します" \
+  "リマインダーにアクセスするために使用します" \
+  "リマインダーにアクセスするために使用します"
+write_infoplist_strings ko "순간" \
+  "현재 계신 도시의 날씨를 표시하는 데 사용됩니다" \
+  "사진을 촬영해 메모에 추가하는 데 사용됩니다" \
+  "보관함에서 사진과 동영상을 선택해 메모에 추가하는 데 사용됩니다" \
+  "메모의 이미지를 사진 보관함에 저장하는 데 사용됩니다" \
+  "음성을 녹음해 메모에 추가하는 데 사용됩니다" \
+  "Face ID로 앱 잠금을 해제하는 데 사용됩니다" \
+  "로컬 네트워크에서 다른 기기를 찾아 연결하는 데 사용됩니다" \
+  "캘린더에 접근하는 데 사용됩니다" \
+  "캘린더에 접근하는 데 사용됩니다" \
+  "미리 알림에 접근하는 데 사용됩니다" \
+  "미리 알림에 접근하는 데 사용됩니다"
+echo "InfoPlist.strings injected (5 locales)"
+
+# Entitlements 嵌入（权限批）：ld64.lld 的 adhoc 签名
+# 不带 entitlements，装机重签会原样保留二进制内嵌集，
+# 故构建期以 macho-entitle（tree ~/ios-native/bin，
+# 自补工具、源码 workspace/ios-tools/macho_entitle.py）
+# 把 Moment.entitlements 嵌进主二进制——embed 收尾自
+# 带 AMFI 口径全量校验（validate：签名区落 __LINKEDIT
+# 内 + 全部页哈希自洽），不过即非零退出、set -e 中断
+# 构建，不带病出包；下方再显式 validate 一道硬门
+# （fix_install_signing_0958：0.9.58 起旧工具嵌坏签名
+# 面而自带弱校验全程绿灯的根治）。工具在位由脚本头
+# 部前置检查硬保证（缺失即断，E-B3 根治），此处无
+# 条件执行。
+"$ENTITLE" embed "$APP/Moment" \
+  "$HERE/Moment.entitlements" --info "$APP/Info.plist"
+"$ENTITLE" validate "$APP/Moment" --info "$APP/Info.plist"
+echo "entitlements embedded + validated (aps-environment)"
+
+# 应用图标 + 开屏底色（Assets.car 路线，2026-11-26
+# 定案）：真源在 icon-src/——moment.icon（Icon
+# Composer 三外观：浅/深/着色）+ Assets.xcassets
+# （LaunchBackground colorset，浅 #2379DC / 深
+# #1F1F21，与开屏底色同值）。用 accord（Linux 版
+# actool，~/ios-native/bin/accord）编译：.icon 包名
+# 即 catalog 内图标名，故先复制改名 AppIcon.icon
+# 对齐 CFBundleIconName=AppIcon（包内一字不动）。
+# 只把 Assets.car 装进 .app；accord 顺手吐的散落
+# AppIcon*.png 绝不入包（入包系统就按普通 PNG 图
+# 标处理、不读 car——技能 package.md 口径）。
+# accord 缺失时不中断构建，但 verify [8] 会红、
+# 出包门拦下。构建目录放 $OUT（/tmp 是 512M
+# tmpfs，car 中间产物会把它撑爆）。
+ACCORD="$HOME/ios-native/bin/accord"
+CARWORK="$OUT/carbuild"
+if [ -x "$ACCORD" ] && [ -f "$HERE/icon-src/moment.icon/icon.json" ]; then
+  rm -rf "$CARWORK" && mkdir -p "$CARWORK"
+  cp -R "$HERE/icon-src/moment.icon" "$CARWORK/AppIcon.icon"
+  cp -R "$HERE/icon-src/Assets.xcassets" "$CARWORK/Assets.xcassets"
+  "$ACCORD" --compile "$CARWORK/out" \
+    --platform iphoneos \
+    --minimum-deployment-target 17.0 \
+    --app-icon AppIcon \
+    --target-device iphone --target-device ipad \
+    --output-partial-info-plist "$CARWORK/out/partial.plist" \
+    --output-format human-readable-text \
+    "$CARWORK/AppIcon.icon" "$CARWORK/Assets.xcassets"
+  cp "$CARWORK/out/Assets.car" "$APP/Assets.car"
+  echo "Assets.car injected (icon 3 appearances + LaunchBackground colorset)"
+else
+  echo "accord or icon-src NOT found, bundle without Assets.car"
+fi
+
+# 开屏矢量资源（用户素材包 native-splash）：原生开屏
+# 视图只读这两份 vector.json（Canvas 矢量绘制，PNG
+# 素材同目录留档、位图路径未启用）。
+for th in light dark; do
+  SJ="$HERE/assets/native-splash/MomentSplash-$th-vector.json"
+  if [ -f "$SJ" ]; then
+    cp "$SJ" "$APP/"
+    echo "splash vector injected ($th)"
+  else
+    echo "splash vector NOT found ($th)"
+  fi
+done
+
+# 天气 key 构建注入（用户裁定）：源文件在仓外
+# ~/ios-native/weather-keys.json（不入 git）；存在则打进
+# bundle，缺失则天气链按 Web 无 key 口径静默不发请求。
+if [ -f "$HOME/ios-native/weather-keys.json" ]; then
+  cp "$HOME/ios-native/weather-keys.json" "$APP/weather-keys.json"
+  echo "weather keys injected (bundle)"
+else
+  echo "weather keys NOT found, bundle without keys"
+fi
+
+# 五语语言包（原生 i18n I1，立项 plan_native_i18n.md）：
+# 真源 = Web 语言包 rust/apps/web/lang/*.json，构建
+# 时原样拷入 .app/lang/——单一真源、与 Web 永远同
+# 源，完整性由 verify [9] 以 md5 对账。缺源时不中断
+# 构建，但 verify [9] 会红、出包门拦下。
+LANGSRC="$HERE/../../web/lang"
+if [ -f "$LANGSRC/zh-CN.json" ]; then
+  mkdir -p "$APP/lang"
+  cp "$LANGSRC"/*.json "$APP/lang/"
+  echo "lang packs injected (5, from web source)"
+else
+  echo "lang packs NOT found, bundle without lang"
+fi
+
+# 公式引擎资产（refactor_math_jsc_svg §3.5）：
+# MathJax 打包产物（assets/mathjax/，打包脚本
+# tools/build_mathjax_bundle.mjs）原样拷入
+# .app/mathjax/——引擎在运行时自 Bundle 读
+# 入、版本与 sha256 以同目录 VERSION 为账，
+# 完整性由 verify [189] 对账。缺源时不中断
+# 构建，但 verify [189] 会红、出包门拦下。
+MJXSRC="$HERE/assets/mathjax"
+if [ -f "$MJXSRC/mathjax-svg.js" ]; then
+  mkdir -p "$APP/mathjax"
+  cp "$MJXSRC/mathjax-svg.js" "$MJXSRC/VERSION" \
+    "$APP/mathjax/"
+  echo "mathjax asset injected (3.2.2)"
+else
+  echo "mathjax asset NOT found, bundle without mathjax"
+fi
+
+# Live Activity 扩展（权限批，定案 §5.2）：可见实况
+# 必须有 widget extension 绘制。两文件以 $COMMON 同
+# 旗标编译（模块名与主 App 同为 MomentMain——
+# ActivityAttributes 跨进程按类型全名匹配，两侧同名
+# 同构是硬要求），单独链接成 appex 二进制、自有
+# Info.plist、entitlements 为空集（实况不依赖 app
+# group 共享容器，矩阵 #27）。编译与 check-macho
+# 保持（防代码腐烂），捆绑与否由下方开关门控。
+# 捆绑开关（0.9.61 装机过渡处置，定案 fix_
+# install_signing_0958.md 附记）：用户二分实测
+# ——交付包去掉 appex 后可装（剥 entitlements
+# 版与保留 entitlements 版均可装）、带 appex
+# 的两版（原版与 VB）均不可装，消去法闭合：
+# 真阻因 = appex 本体被捆绑。机理未定，候选
+# 含现行签名通道的 profile 不覆盖 appex 的
+# bundle id（com.canopies.moment.liveops）、
+# 签名通道对嵌套 bundle 的处理、appex 结构面
+# 等，根治排查另线展开（diag_appex_install.
+# md）——本开关只是过渡：保证本版可装，appex
+# 照常编译 + check-macho（防腐烂）但不拷入
+# PlugIns/ 交付；待根治定案、appex 以可装形
+# 态回归时，把开关置 1 即恢复捆绑（下方版本
+# 同步与 entitle/validate 随开关一并恢复）。
+BUNDLE_WIDGET_EXT=0
+$TC/usr/bin/swift-frontend -frontend -c \
+  -primary-file "$HERE/MomentLiveOpsWidget.swift" \
+  "$HERE/MomentLiveOpsAttributes.swift" \
+  $COMMON -o "$OUT/liveops_widget.o"
+$TC/usr/bin/swift-frontend -frontend -c \
+  "$HERE/MomentLiveOpsWidget.swift" \
+  -primary-file "$HERE/MomentLiveOpsAttributes.swift" \
+  $COMMON -o "$OUT/liveops_widget_attr.o"
+"$CLANG" -target arm64-apple-ios17.0 -isysroot "$SDK" \
+  -fuse-ld=lld -Wl,-adhoc_codesign \
+  -L$SDK/usr/lib/swift -Wl,-rpath,/usr/lib/swift \
+  -framework SwiftUI -framework WidgetKit \
+  -framework UIKit -framework Foundation \
+  -o "$OUT/MomentLiveOpsWidget" \
+  "$OUT/liveops_widget.o" "$OUT/liveops_widget_attr.o" \
+  "$OUT/stub.o"
+python3 "$SKILL/scripts/check-macho.py" \
+  "$OUT/MomentLiveOpsWidget"
+if [ "$BUNDLE_WIDGET_EXT" = 1 ]; then
+APPEX="$APP/PlugIns/MomentLiveOpsWidget.appex"
+mkdir -p "$APPEX"
+cp "$OUT/MomentLiveOpsWidget" "$APPEX/MomentLiveOpsWidget"
+chmod 755 "$APPEX/MomentLiveOpsWidget"
+cp "$HERE/MomentLiveOpsWidget-Info.plist" \
+  "$APPEX/Info.plist"
+# appex 版本与主程序单源同步（fix_install_signing_
+# 0958）：静态 plist 的版本曾冻在 0.9.57/84、与主程序
+# 逐版脱钩；拷入后以刚生成的主程序 Info.plist 为单
+# 源回写两键，再走 entitle（slot-1 哈希的须是同步
+# 后的 plist，故同步必须在 embed 之前）。
+python3 - "$APP/Info.plist" "$APPEX/Info.plist" <<'PYEOF'
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    main_plist = plistlib.load(f)
+with open(sys.argv[2], "rb") as f:
+    appex_plist = plistlib.load(f)
+appex_plist["CFBundleShortVersionString"] = \
+    main_plist["CFBundleShortVersionString"]
+appex_plist["CFBundleVersion"] = main_plist["CFBundleVersion"]
+with open(sys.argv[2], "wb") as f:
+    plistlib.dump(appex_plist, f, fmt=plistlib.FMT_XML)
+PYEOF
+# 工具在位由头部前置检查硬保证（E-B3），无条件执行。
+"$ENTITLE" embed "$APPEX/MomentLiveOpsWidget" \
+  "$HERE/MomentLiveOpsWidget.entitlements" \
+  --info "$APPEX/Info.plist"
+"$ENTITLE" validate "$APPEX/MomentLiveOpsWidget" \
+  --info "$APPEX/Info.plist"
+echo "widget extension injected (empty entitlements, validated)"
+else
+  echo "widget extension compiled + checked only, NOT bundled (BUNDLE_WIDGET_EXT=0; install root-fix)"
+fi
+
+# 封包硬断言（0.9.61 装机根治）：开关关闭时交付
+# .app 内绝不允许出现 PlugIns/，在场即停构建、
+# 不带病出包（与 verify [52] INS52-3 同锁）。
+if [ "$BUNDLE_WIDGET_EXT" != 1 ] && [ -e "$APP/PlugIns" ]; then
+  echo "FATAL: BUNDLE_WIDGET_EXT off but PlugIns present in app bundle" >&2
+  exit 1
+fi
+
+rm -rf "$OUT/Payload" && mkdir -p "$OUT/Payload"
+cp -r "$APP" "$OUT/Payload/"
+IPA=$OUT/Moment-stage2.ipa
+(cd "$OUT" && rm -f "$IPA" && zip -qr "$IPA" Payload)
+ls -la "$IPA"
