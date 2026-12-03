@@ -156,11 +156,13 @@ await page.evaluate(() => {
 });
 await page.waitForSelector('.editor-body', { timeout: 10000 });
 await page.waitForTimeout(1500);
-const units = await page.evaluate(() => [...document.querySelectorAll('.editor-body [data-wtype], .editor-body .blk-wrap')]
-  .map((e) => e.getAttribute('data-wtype') || e.className));
+const units = await page.evaluate(() => [...document.querySelectorAll('.editor-body [data-bid]')]
+  .map((e) => e.getAttribute('data-bid')));
 L('B units:', JSON.stringify(units.slice(0, 20)));
+// 目标 = 第三块文本段（光标不在其中——开篇焦点至多
+// 落首块；文本块光标不在本块时触摸长按武装拾起）。
 const b1 = await page.evaluate(() => {
-  const u = document.querySelector('.editor-body .blk-wrap');
+  const u = document.querySelectorAll('.editor-body [data-bid]')[2];
   if (!u) return null;
   u.scrollIntoView({ block: 'center' });
   const r = u.getBoundingClientRect();
@@ -213,8 +215,15 @@ if (b1) {
     ok('B3 编辑中文本块长按不拾起', !b3lift);
   } else { L('B3 跳过：无可编辑文本块'); }
 } else {
-  ok('B 找到可拾起块', false, '无 .blk-wrap');
+  ok('B 找到可拾起块', false, '无第三块');
 }
+// ---- Diag 决策行（红线第 9 条检测路径） ----
+const diagAll = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
+ok('Diag 含列表触发行 row longpress multi', diagAll.includes('row longpress multi'));
+ok('Diag 含震动能力行 row longpress haptic vibrate（Chromium 有 vibrate）', diagAll.includes('row longpress haptic vibrate'));
+ok('Diag 含编辑器武装行 drag press arm touch', diagAll.includes('drag press arm touch'));
+ok('Diag 含拾起行 drag pickup', diagAll.includes('drag pickup'));
+ok('Diag 含移动取消行 drag press cancel move', diagAll.includes('drag press cancel move'));
 await ctx.close();
 
 // ================= 桌面：文本块 hold 280ms =================

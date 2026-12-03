@@ -1406,7 +1406,24 @@ fn arm_longpress(
             return;
         }
         suppress.set(true);
+        // 触发确认反馈（tune_longpress_feel 具名项）：
+        // navigator.vibrate 按平台能力渐进增强——有能
+        // 力即震 10ms；无能力（iOS Safari 已知不支持）
+        // 不假装，确认由多选呈现本身承担（勾选框与操
+        // 作栏进场）。eval 回值即本次能力实证、记行留
+        // 痕（haptic=vibrate/none 两分）。
+        let mut vib_eval = document::eval(
+            "dioxus.send(typeof navigator.vibrate === 'function' ? (navigator.vibrate(10), 1) : 0);",
+        );
+        let vib = vib_eval.recv::<i64>().await.unwrap_or(0);
         diag::log("APP", &format!("row longpress multi {mid}"));
+        diag::log(
+            "APP",
+            &format!(
+                "row longpress haptic {}",
+                if vib == 1 { "vibrate" } else { "none" }
+            ),
+        );
         on_longpress.call(mid);
     });
 }
@@ -1577,6 +1594,10 @@ pub(crate) fn MemoRow(
                             let dy = y - sy;
                             let mut eng = engaged;
                             if !eng && dy.abs() > dx.abs() + 8.0 {
+                                // 纵向接管 = 滚动意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel scroll");
                                 drag.set(None);
                                 off.set(0);
                                 { let t = *press_token.read() + 1; press_token.set(t); }
@@ -1584,6 +1605,10 @@ pub(crate) fn MemoRow(
                                 return;
                             }
                             if !eng && dx.abs() > 5.0 {
+                                // 横向接管 = 左滑意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel swipe");
                                 eng = true;
                                 { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
@@ -1712,6 +1737,10 @@ pub(crate) fn MemoRow(
                             let dy = y - sy;
                             let mut eng = engaged;
                             if !eng && dy.abs() > dx.abs() + 8.0 {
+                                // 纵向接管 = 滚动意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel scroll");
                                 drag.set(None);
                                 off.set(0);
                                 { let t = *press_token.read() + 1; press_token.set(t); }
@@ -1719,6 +1748,10 @@ pub(crate) fn MemoRow(
                                 return;
                             }
                             if !eng && dx.abs() > 5.0 {
+                                // 横向接管 = 左滑意图：长按
+                                // 武装在此取消（决策记行，
+                                // tune_longpress_feel）。
+                                diag::log("APP", "row longpress cancel swipe");
                                 eng = true;
                                 { let t = *press_token.read() + 1; press_token.set(t); }
                                 pressing.set(false);
