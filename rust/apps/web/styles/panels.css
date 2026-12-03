@@ -387,7 +387,13 @@
    无位移）；③ 消失端即时移除——条件渲染随标记清除即卸
    载，与救援层关闭即 removeChild 的外壳口径一致，不设
    淡出。 */
-.storage-blocked { position: fixed; inset: 0; z-index: 4000; display: flex; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+.storage-blocked { position: fixed; inset: 0; z-index: 4000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--mn-root-bg, var(--primary-bg)); padding: calc(env(safe-area-inset-top) + 24px) calc(env(safe-area-inset-right) + 24px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 24px); animation: sheetIn var(--motion-sheet) var(--motion-spring) both; }
+
+/* 占用长等待出口钮（B-5）：次级形态（描边、透明底，
+   与主钮的实心强调分层），位于空状态块之下；导出中
+   禁用变暗，形态与 .storage-blocked 的忙碌口径同族。 */
+.storage-mirror-export-btn { margin-top: 4px; background: transparent; border: 1px solid var(--color-accent); color: var(--color-accent); }
+.storage-mirror-export-btn:disabled { opacity: 0.55; }
 
 /* 阻断页「立即重试」点击反馈：按压即时变暗（与外壳钮
    :active 的 opacity 口径同族）；忙碌期（催促已发、等
