@@ -1190,7 +1190,6 @@ async fn apply_merge_import(
             att_map.entry(id.clone()).or_insert_with(|| b.clone());
         }
     }
-    let atts: Vec<(String, Vec<u8>)> = att_map.into_iter().collect();
     let memos_json = match serde_json::to_string(&merged) {
         Ok(s) => s,
         Err(e) => {
@@ -1209,8 +1208,10 @@ async fn apply_merge_import(
         .unwrap_or_else(|_| {
             "{\"version\":1,\"attachments\":{}}".to_string()
         });
+    // 落盘按 B-8 引用化签名直传字节图（合流批并入
+    // B-5/B-8 时改判：旧 Vec 收集转换退役）。
     if let Err(e) =
-        persist::save_all(&memos_json, &manifest_json, &atts).await
+        persist::save_all(&memos_json, &manifest_json, &att_map).await
     {
         diag::log("IMPORT", &format!("merge save err: {e:?}"));
         push_history(
@@ -1396,8 +1397,17 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
         );
     }
     backup.exported_at = Some(Timestamp(crate::timeutil::now_iso()));
-    let atts = persist::get_all_attachments().await;
-    let att_map: std::collections::BTreeMap<String, Vec<u8>> = atts.into_iter().collect();
+    // 附件面随线F 流式化对正（合流批并入 B-5 时改判）：
+    // get_all_attachments 已退役，改走在册 id 清单逐份
+    // 探取（附件字节恒在 IDB 店、占用态可达，与镜像读
+    // 面同店）；取不到的个别附件不入包（旧整表口径同
+    // 样只带回取到的，语义不变），计数以实取为准。
+    let mut att_ids: Vec<String> = Vec::new();
+    for id in persist::attachment_ids().await {
+        if persist::get_attachment(&id).await.is_some() {
+            att_ids.push(id);
+        }
+    }
     let manifest = moment_core::manifest_parse_lenient(&manifest_json).unwrap_or_default();
     let mut quarantine_entries: Vec<serde_json::Value> = crate::idb::load_quarantine()
         .await
@@ -1413,12 +1423,19 @@ pub async fn export_idb_mirror() -> Result<Option<(usize, usize, usize)>, String
     } else {
         Some(serde_json::to_string(&quarantine_entries).unwrap_or_default())
     };
-    let zip_result = match &quarantine_raw {
-        Some(q) => moment_core::write_backup_zip_with_quarantine(&backup, &manifest, &att_map, q),
-        None => write_backup_zip(&backup, &manifest, &att_map),
-    };
-    let bytes = zip_result.map_err(|e| format!("mirror zip: {e}"))?;
-    let (n, m, size) = (backup.memos.len(), att_map.len(), bytes.len());
+    // 组包走线F 流式写面（build_export_zip 与设置页常
+    // 规导出同点）：定型条目 + 隔离区原文 + 附件逐份喂
+    // 入；旧整包 write_backup_zip(_with_quarantine) 已
+    // 随线F 退役，产物条目序/压缩口径同形。
+    let bytes = build_export_zip(
+        &backup,
+        &manifest,
+        quarantine_raw.as_deref(),
+        &att_ids,
+    )
+    .await
+    .map_err(|e| format!("mirror zip: {e}"))?;
+    let (n, m, size) = (backup.memos.len(), att_ids.len(), bytes.len());
     let filename = export_filename();
     let provider = crate::backup::current();
     match provider.store(&filename, &bytes).await {
