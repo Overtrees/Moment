@@ -441,6 +441,8 @@ struct RecycleBinView: View {
                                + "\($0 ? "on" : "off")")
                     }))
                     .labelsHidden()
+                    .accessibilityLabel(
+                        Lang.t("recycle.autopurge"))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)

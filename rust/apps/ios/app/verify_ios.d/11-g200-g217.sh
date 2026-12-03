@@ -2645,10 +2645,12 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
                           encoding="utf-8"))
     miss = [k for k in keys if k not in pack]
     need("MS218-7 lang:" + code, not miss)
-# MS218-8 构建接线：176 遍 + 两 primary + 链
-# 接行两 .o
+# MS218-8 构建接线：总遍数 + 两 primary + 链
+# 接行两 .o（2026-12-03 合流批改判：总遍数
+# 176→178——血统对账：基 173 + 跨栏 +2 + 多选
+# +2 + 量测 +1 = 178，构建产物实测一致）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 176)
+     sh.count("swift-frontend -frontend -c") == 178)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2997,6 +2999,18 @@ TAP_EXEMPT = [
     ("MomentEditorView.swift", "exitCardEdit(via:"),
     ("MomentEditorViewContent.swift", "EDIT canvas focus"),
     ("MomentImageFace.swift", "perform: onTap"),
+    # 2026-12-03 合流批登记三件（AX218 首跑全量
+    # 普查面）：多选两尾巴的点按收口在组合点
+    # （行/卡本体 accessibilityElement .combine +
+    # isButton，MomentHomeGrid 两面）、不在修饰器
+    # 本体窗内；备份遮罩已 accessibilityHidden
+    # 收口、P-05 取消闭包变长致收口落普查窗外；
+    # 手势提示为瞬态面（内容静态文本可朗读、点
+    # 按仅关闭、超时自散）。
+    ("MomentHomeMultiSelect.swift",
+     "store.toggleFromRow(id: memo.id)"),
+    ("MomentSettingsBackup.swift", "cancelStagedMerge()"),
+    ("MomentGestureHint.swift", "center.dismissByTap()"),
 ]
 for fn, src in files.items():
     for m in re.finditer(r"\.onTapGesture", src):
