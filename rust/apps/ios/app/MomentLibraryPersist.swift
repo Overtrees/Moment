@@ -216,6 +216,7 @@ extension Library {
             let newKey = newPair.0 ?? newPair.1 ?? "-"
             memos[idx] = it
             memos.sort(by: Self.memoOrder)
+            noteSearchStale(id: it.id)
             touchMemos()
             if oldKey != newKey {
                 DiagLog.shared.log(.info,
@@ -276,6 +277,7 @@ extension Library {
             return
         }
         memos[idx].blocks = blocks
+        noteSearchStale(id: id)
         touchMemos()
         DiagLog.shared.log(.warn,
             "MEMO persist rollback id=\(id)")
@@ -374,6 +376,7 @@ extension Library {
         if memos.firstIndex(where: { $0.id == item.id }) == nil
             && !isReadOnly {
             memos.insert(item, at: 0)
+            noteSearchStale(id: item.id)
             touchMemos()
         }
         DiagLog.shared.log(.info, "APP row new \(item.id)")

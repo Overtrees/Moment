@@ -20683,8 +20683,14 @@ echo "[142] 性能/数据四性审计 F1（audit_perf_data_20261130：搜索 hay
 # PD142-2：haystack 缓存接入计算单点（段内经
 #   haystack(of:) 且直建调用零残留；静态构建器
 #   定义恰 1）。
-# PD142-3：缓存代际键 = memosVersion（段内失
-#   效判定在位）——内容变更必失效、无陈旧窗。
+# PD142-3：缓存失效口径（改判 2026-12-03，
+#   D-A1 增量根治）：旧锁「代际键 = memos-
+#   Version + 整表作废」随机制退役——新形态
+#   按篇失效（段内只读缓存、无整表作废残留；
+#   变篇条目由写点登记 noteSearchStale/
+#   Removed 摘除、LIBALL 恰 2 处摘除点）。
+#   判据意图不变：内容变更必失效、无陈旧窗；
+#   登记全集另由 [218] 写点普查锁。
 # PD142-4：GroupsKey 命中分量随 Set 化（归组
 #   相等比较口径不变）。
 CS142=$(awk '/func computeSearchHits\(query:/,/^    }/' "$LIBALL")
@@ -20702,11 +20708,12 @@ if echo "$CS142" | grep -qF 'haystack(of: m).contains(needle)' \
 else
   bad "PD142-2 haystack 缓存接线漂移（计算单点未走缓存或构建器分叉）"
 fi
-if echo "$HS142" | grep -qF 'haystackCacheVersion != memosVersion' \
-   && echo "$HS142" | grep -qF 'haystackCache = [:]'; then
-  ok "PD142-3 haystack 缓存代际失效（memosVersion 键 + 整表作废）"
+if echo "$HS142" | grep -qF 'if let cached = haystackCache[memo.id]' \
+   && [ "$(echo "$HS142" | grep -cF 'haystackCache = [:]')" = 0 ] \
+   && [ "$(grep -cF 'haystackCache[id] = nil' "$LIBALL")" = 2 ]; then
+  ok "PD142-3 haystack 按篇失效（写点登记摘除 ×2 + 整表作废退役）"
 else
-  bad "PD142-3 haystack 缓存失效键漂移（陈旧窗风险）"
+  bad "PD142-3 haystack 失效形态漂移（陈旧窗或整表作废回潮）"
 fi
 if [ "$(grep -cF 'var hits: Set<String>?' "$HOMEALL")" = 1 ]; then
   ok "PD142-4 GroupsKey 命中分量 Set 化"
@@ -22993,7 +23000,7 @@ echo "[187] 滚动架构债三项根治（fix_scroll_arch_debt：fix_home_scroll
 # BSCEN 恰 1（场景等价电池对照调用）。
 n_fs_lib=$(grep -c 'computeSearchHitsFullScan' "$LIBALL")
 n_fs_scen=$(grep -c 'computeSearchHitsFullScan' "$BSCENALL")
-if has 'searchIndexBigram' "$LIBALL" \
+if has 'SearchGramIndex' "$LIBALL" \
    && has 'supplementalCandidateIds' "$LIBALL" \
    && has 'ensureSearchIndex' "$LIBALL" \
    && [ "$n_fs_lib" = 1 ] && [ "$n_fs_scen" = 1 ]; then
@@ -28226,4 +28233,143 @@ else
 fi
 
 echo
-if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217])"; else echo "FAIL"; exit 1; fi
+echo "[218] 搜索补充索引增量化（impl_search_index_incremental_20261203，审计 D-A1 根治：索引以 memosVersion 为代整库重建改增量维护——写点登记脏/摘除、惰性同步只动受影响篇、世代隔离 + id 集审计回落；haystack 同步改按篇失效（PD142-3 改判同批）；等价口径 = 增量维护终态与整库重建逐项全等（帖表 + 逐篇克集），命中集/排序由 memos 序决定、不经索引排序）"
+# SI218-1 纯核心表驱动：SEARCH-CORE 段抽取
+#   编译实测——变更序列（建/改/删/重加/幂等）
+#   每步与整库重建逐项等价 + 帖 spot 查 +
+#   负对照两件（漏摘除/漏更新各一：跳过一步
+#   维护后 diff 必须非空——对账无牙即红）。
+SI218D=$(mktemp -d)
+awk '/SEARCH-CORE-BEGIN/,/SEARCH-CORE-END/' "$LIBALL" > "$SI218D/core.swift"
+cat > "$SI218D/main.swift" <<'SIEOF'
+var failures = 0
+func expect(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+let base: [(id: String, haystack: String)] = [
+    ("a", "松针泉边听雨"),
+    ("b", "松针 落叶 ab"),
+    ("c", "x"),
+    ("d", ""),
+    ("e", "ababa 重复字对 aa"),
+]
+var ref = SearchGramIndex()
+ref.rebuildAll(base)
+var m = SearchGramIndex()
+for e in base { m.upsert(id: e.id, haystack: e.haystack) }
+expect(m.diff(against: ref).isEmpty, "seq-build equiv")
+var cur = base
+cur[1] = ("b", "全新的内容 zq")
+m.upsert(id: "b", haystack: "全新的内容 zq")
+var ref2 = SearchGramIndex()
+ref2.rebuildAll(cur)
+expect(m.diff(against: ref2).isEmpty, "edit equiv")
+m.remove(id: "c")
+cur.removeAll { $0.id == "c" }
+var ref3 = SearchGramIndex()
+ref3.rebuildAll(cur)
+expect(m.diff(against: ref3).isEmpty, "remove equiv")
+m.upsert(id: "c", haystack: "松")
+cur.append(("c", "松"))
+m.upsert(id: "a", haystack: "松针泉边听雨")
+var ref4 = SearchGramIndex()
+ref4.rebuildAll(cur)
+expect(m.diff(against: ref4).isEmpty, "readd+idem equiv")
+expect(m.unigram["松"]?.contains("a") == true, "uni posting")
+expect(m.bigram["松针"]?.contains("a") == true, "bi posting")
+expect(m.unigram["x"] == nil, "empty posting pruned")
+var curBad = cur
+curBad.removeAll { $0.id == "a" }
+var refBad = SearchGramIndex()
+refBad.rebuildAll(curBad)
+expect(!m.diff(against: refBad).isEmpty,
+       "neg skip-remove detected")
+let curBad2 = cur.map {
+    $0.id == "e" ? ("e", "改动后文本") : $0
+}
+var refBad2 = SearchGramIndex()
+refBad2.rebuildAll(curBad2)
+expect(!m.diff(against: refBad2).isEmpty,
+       "neg skip-upsert detected")
+if failures == 0 {
+    print("SEARCH_CORE_PASS")
+} else {
+    print("SEARCH_CORE_FAIL \(failures)")
+}
+SIEOF
+SWIFTC218=""
+for c218 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+           "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c218" ] && [ -x "$c218" ]; then
+    SWIFTC218="$c218"; break
+  fi
+done
+if [ -n "$SWIFTC218" ] \
+   && "$SWIFTC218" -O -o "$SI218D/core_test" \
+        "$SI218D/core.swift" "$SI218D/main.swift" \
+        2>"$SI218D/err.log" \
+   && [ "$("$SI218D/core_test" 2>/dev/null)" = "SEARCH_CORE_PASS" ]; then
+  ok "SI218-1 索引纯核心表驱动全过（变更序列↔重建逐项等价 + 负对照两件）"
+else
+  bad "SI218-1 索引纯核心表驱动失败（swiftc=$SWIFTC218，详见编译/运行输出）"
+  sed 's/^/    SI218-1: /' "$SI218D/err.log" | head -5
+  "$SI218D/core_test" 2>/dev/null | sed 's/^/    SI218-1: /' | head -5
+fi
+rm -rf "$SI218D"
+# SI218-2 写点登记普查：memos 七写点逐点恰
+#   一登记（段内计数）+ 总计数锁（grep 含定
+#   义行：Stale 恰 5 = 定义 + persist/回滚/
+#   新建/恢复、Removed 恰 2 = 定义 + 软删摘
+#   除、Replaced 恰 3 = 定义 +
+#   publishMirror/prepareNormalStart）。
+SEG218P=$(awk '/func persist\(_ item/,/^    }/' "$LIBALL")
+SEG218R=$(awk '/private func rollbackToPersisted/,/^    }/' "$LIBALL")
+SEG218C=$(awk '/func create\(\) -> MemoItem/,/^    }/' "$LIBALL")
+SEG218D2=$(awk '/private func stagePendingDeletion/,/^    }/' "$LIBALL")
+SEG218U=$(awk '/func restorePendingDeletion/,/^    }/' "$LIBALL")
+SEG218M=$(awk '/func publishMirror/,/^    }/' "$LIBALL")
+SEG218N=$(awk '/func prepareNormalStart/,/^    }/' "$LIBALL")
+if [ "$(echo "$SEG218P" | grep -cF 'noteSearchStale(id: it.id)')" = 1 ] \
+   && [ "$(echo "$SEG218R" | grep -cF 'noteSearchStale(id: id)')" = 1 ] \
+   && [ "$(echo "$SEG218C" | grep -cF 'noteSearchStale(id: item.id)')" = 1 ] \
+   && [ "$(echo "$SEG218D2" | grep -cF 'noteSearchRemoved(id: item.id)')" = 1 ] \
+   && [ "$(echo "$SEG218U" | grep -cF 'noteSearchStale(id: id)')" = 1 ] \
+   && [ "$(echo "$SEG218M" | grep -cF 'noteSearchLibraryReplaced()')" = 1 ] \
+   && [ "$(echo "$SEG218N" | grep -cF 'noteSearchLibraryReplaced()')" = 1 ] \
+   && [ "$(grep -cF 'noteSearchStale(id:' "$LIBALL")" = 5 ] \
+   && [ "$(grep -cF 'noteSearchRemoved(id:' "$LIBALL")" = 2 ] \
+   && [ "$(grep -cF 'noteSearchLibraryReplaced()' "$LIBALL")" = 3 ]; then
+  ok "SI218-2 写点登记普查（七写点逐点恰一 + 总计数 5/2/3 含定义）"
+else
+  bad "SI218-2 写点登记漂移（漏登记即索引陈旧，逐段计数对账）"
+fi
+# SI218-3 同步机制面：增量同步 + 审计回落 +
+#   同步账/Diag 行在位。
+SEG218S=$(awk '/private func ensureSearchIndex/,/^    }/' "$LIBALL")
+if echo "$SEG218S" | grep -qF 'searchGramIndex.rebuildAll' \
+   && echo "$SEG218S" | grep -qF 'searchGramIndex.upsert' \
+   && echo "$SEG218S" | grep -qF 'SEARCH index audit diverge' \
+   && echo "$SEG218S" | grep -qF 'searchIndexNeedsRebuild = true' \
+   && has 'SEARCH index sync mode=full' "$LIBALL" \
+   && has 'SEARCH index sync mode=incr' "$LIBALL" \
+   && has 'func searchIndexEquivalenceAudit' "$LIBALL"; then
+  ok "SI218-3 增量同步 + id 集审计回落 + 同步账/记行在位"
+else
+  bad "SI218-3 同步机制漂移（增量面或审计回落缺失）"
+fi
+# SI218-4 场景 SI 步 + Diag 锚登记：桥检测路
+#   （步名/三断言/量测键）与覆盖清单双在位。
+if has 'search index incremental (SI)' "$BSCENALL" \
+   && has 'search_incr_single_rebuild' "$BSCENALL" \
+   && has 'search_incr_equiv_all_classes' "$BSCENALL" \
+   && has 'searchFirstAfterEditMs' "$BSCENALL" \
+   && has '"SEARCH index sync"' MomentDiagCoverage.swift \
+   && has '"SEARCH index audit"' MomentDiagCoverage.swift; then
+  ok "SI218-4 场景 SI 步 + Diag 锚登记（桥检测路在位）"
+else
+  bad "SI218-4 场景步或 Diag 锚缺失（机制无真机判读面）"
+fi
+
+echo
+if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185][186][187][188][189][190][191][192][193][194][195][196][197][198][199][200][201][202][203][204][205][206][207][208][209][210][211][212][213][214][215][216][217][218])"; else echo "FAIL"; exit 1; fi

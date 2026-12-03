@@ -389,6 +389,7 @@ extension Library {
         let block = {
             self.mirrorPublishGeneration += 1
             self.memos = visible
+            self.noteSearchLibraryReplaced()
             // 落盘态账本全量对齐（fix_persist_
             // premutation_leak）：发布集（可见 +
             // 待删）即落盘全集，集外旧账不留

@@ -344,7 +344,7 @@
 - `audit_wide_list.md` — 宽屏列表页适配审计（Rust Web vs 原版）— 时间流分组 / 叠卡 / 卡片 / 头部元素
 - `audit_widescreen.md` — 大屏（PC / 平板 / 横屏）适配审计（审计线 E）
 
-### impl_* — 实现线（38 份）
+### impl_* — 实现线（39 份）
 
 已定案方案的落地实现报告：落点、口径对账与验收结果。
 
@@ -380,6 +380,7 @@
 - `impl_rescue_integrity.md` — 救援完整性小批 + 只读入口落码（2026-11-27）
 - `impl_rescue_r1.md` — 落码报告：原生自救机制 R1 + 热更新指令通道（0.9.45）
 - `impl_rescue_r2r3.md` — 自救 R2 + R3 落码记录（未提交、未 bump，版号由主线排）
+- `impl_search_index_incremental_20261203.md` — 落码报告：原生搜索补充索引增量化（impl_search_index_incremental_20261203）
 - `impl_settings_advanced_20261203.md` — P-07 落地报告：设置页运维面收纳（高级二级页）
 - `impl_statusbar_native_adaptation.md` — 状态栏字体颜色适应——纯原生方案根治（impl_statusbar_native_adaptation）
 - `impl_weather_settings.md` — 设置页天气分组重构 · 落码报告

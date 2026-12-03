@@ -482,6 +482,12 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
+                label: "search index incremental (SI)"
+            ) { ctx, done in
+                perfSearchIndexIncremental(ctx, done)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
                 label: "incremental regroup (D2)"
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()
