@@ -471,6 +471,16 @@ WASM_BUDGET=4720921
 # 项可归因、非异常膨胀；主预算按归因增长以 8 KiB
 # 粒度续加 212,992（26×8 KiB）→ 4,720,921；DIST
 # 未触顶不动。
+# 2026-12-03 B-5/B-8 批续更（fix_b5_b8_prod，随合流
+# 批并入）：同 rustc 1.99.0、同生产口径下，生产分支
+# 尖 b755e536 构建实测 wasm 4,504,521 B，本批达
+# 4,539,098 B（+34,577 B），逐项可归因于本批 Web
+# 代码增长——B-5 镜像只读组装 + 镜像导出单点 + 占
+# 用页阈值出口状态机与五语文案消费点；B-8 为签名按
+# 引用化、体积中性。非编译器漂移（同分支尖同机构建
+# 对照实测；与主线同批归因 +35,981 B 同量级互证）。
+# 并入合流批后主预算按合并构建实测终定（见本节末
+# 合并续更记账）。
 # 2026-12-03 列表多选合入续更（impl_list_multiselect
 # 合入生产分支）：合并构建实测 wasm 4,504,362 B，
 # 超旧预算 94,737 B，归因 = 多选功能面（list.rs 长按
@@ -4315,6 +4325,82 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
+echo "§61 B-5/B-8 根治（fix_b5_b8，2026-12-03；节号沿革：本线在生产血统自带 §59 与合流批 §59（双写计数）撞号，2026-12-03 合流批并入时顺延 §61，判据不变；B-8 导入附件去克隆：save_all 全链按引用取 BTreeMap、克隆收集整段零残留；B-5 占用长等待出口：阈值后只读导出 IDB 镜像，只读打开在本批不接线——其后用户 2026-12-03 16:30 已裁可接，由只读打开线另行落码并改判本节 open_readonly 锚）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os, glob
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §61 " + msg)
+    fail = True
+
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+srcs = {}
+for p in glob.glob(os.path.join(web, "src", "*.rs")):
+    srcs[os.path.basename(p)] = open(p, encoding="utf-8").read()
+main = srcs.get("main.rs", "")
+settings = srcs.get("settings.rs", "")
+persist = srcs.get("persist.rs", "")
+idb = srcs.get("idb.rs", "")
+
+# B-8：克隆收集整段零残留（旧形态标识全 src 计数 0）。
+for name, text in srcs.items():
+    if "(k.clone(), v.clone())" in text:
+        bad("B-8 附件克隆收集残留在 %s" % name)
+# B-8：save_all 全链签名按引用取图（persist 门面 + sqlite
+# 臂 + idb 两函数），旧切片签名零残留。
+if persist.count("attachments: &std::collections::BTreeMap<String, Vec<u8>>") != 2:
+    bad("persist save_all 双签名未按引用取图")
+if idb.count("attachments: &std::collections::BTreeMap<String, Vec<u8>>") != 2:
+    bad("idb save_all/replace_attachments 未按引用取图")
+for name, text in srcs.items():
+    if "attachments: &[(String, Vec<u8>)]" in text:
+        bad("B-8 旧切片签名残留在 %s" % name)
+if "persist::save_all(&memos_json, &manifest_json, &pkg.attachments)" not in settings:
+    bad("settings 导入未按引用直传 pkg.attachments")
+
+# B-5：只读镜像读面 + 导出单点 + 占用页出口接线齐备。
+if "pub async fn load_mirror_state" not in idb:
+    bad("idb::load_mirror_state 缺失")
+if "pub async fn export_idb_mirror" not in settings \
+   or "load_mirror_state" not in settings:
+    bad("settings::export_idb_mirror 缺失或未走只读读面")
+for anchor in ("OCCUPIED_EXPORT_DELAY_MS: u32 = 120_000",
+               "occupied_long_wait",
+               "crate::settings::export_idb_mirror()",
+               "storage.occupied_export",
+               "storage.occupied_export_empty"):
+    if anchor not in main:
+        bad("main 占用出口接线缺失: %s" % anchor)
+# B-5：空镜像与失败分开（Ok(None) 专属态 + 专属 Diag
+# 行），不得以失败形态冒充空镜像。
+if "mirror empty: no library in idb mirror yet" not in settings:
+    bad("settings 空镜像专属 Diag 行缺失")
+if "Ok(None) => mirror_export_state.set(4)" not in main:
+    bad("main 空镜像专属态 4 缺失")
+# B-5×开屏：占用即启动终局——状态监听器在 occ 时补置
+# boot_ready，否则开屏退出门永不开、占用页被开屏层永
+# 久覆盖（探针实证）。锚锁接线注释 + 置位形态。
+if "占用即启动终局（B-5 线实证）" not in main:
+    bad("main 占用→boot_ready 接线缺失（开屏将永久覆盖占用页）")
+# B-5：只读打开不得接进 Web UI（定案张力留账面）：占用
+# 块内不得出现 open_readonly 消费（全 src 亦零命中——存
+# 储层 API 在 crates/storage，不在本扫描面）。
+for name, text in srcs.items():
+    if "open_readonly" in text:
+        bad("open_readonly 被接进 Web UI: %s" % name)
+panels = read("styles/panels.css")
+if ".storage-mirror-export-btn" not in panels:
+    bad("panels.css 镜像出口钮类缺失")
+
+if not fail:
+    print("✓ §61 B-5/B-8：save_all 按引用全链 + 克隆零残留 + 镜像只读读面/导出单点 + 占用阈值出口接线 + open_readonly 零接线")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
