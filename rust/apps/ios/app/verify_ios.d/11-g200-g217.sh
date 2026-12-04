@@ -2748,9 +2748,14 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # fix_pdf_bg_fullpage 再改判 178→179：探针
 # 夹具拆分新文件入册净增一遍；
 # pdf-selfdraw 基线合流再改判 179→180：探针
-# PDF 判读段拆分新文件入册净增一遍）
+# PDF 判读段拆分新文件入册净增一遍；
+# 0.9.115 合流再改判 186→187：tap 线
+# EditorTextView 拆分入册净增一遍——该线
+# 逐文件基数 184→185 已改判、本总遍数漏改，
+# 合流树实测 187（185 文件各一 primary +
+# LiveOps 属性双目标 +1 + 尾段 +1）据实改判）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 186)
+     sh.count("swift-frontend -frontend -c") == 187)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
