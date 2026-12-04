@@ -56,6 +56,11 @@ struct ListView: View {
     /// 制、注册真值源改回呈现行集本身。
     final class RowRegistryStore: ObservableObject {
         var owners: [String: UUID] = [:]
+        /// 折叠子列面 owner（fix_scenario_row_
+        /// lookup）：home.sublist 注册与行面同一
+        /// 对账点管辖（syncRowRegistry），键 =
+        /// 子列键（组 id + img/txt）。
+        var sublistOwners: [String: UUID] = [:]
     }
     @StateObject var rowRegistryStore =
         RowRegistryStore()

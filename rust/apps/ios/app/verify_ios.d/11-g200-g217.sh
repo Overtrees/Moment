@@ -4115,6 +4115,103 @@ else
 fi
 rm -rf "$E222D"
 
+echo "[223] 场景行查找折叠口径（fix_scenario_row_lookup_20261204：0.9.109 装机桥验 multiselect_export 两跑同点红——夹具落折叠子列被折去位、行不入呈现行集、注册表无其条目，场景按「行必在册」旧口径直调 surfaceInvoke 即 missing；多选功能本体无回退（真机手用正常）。根治三件：① 展开/收起收口 expandSublist/collapseSublist 单点（列表提示/网格钮/桥面三路同体、Diag 同行），expandedKeys 裸写清零；② syncRowRegistry 对账扩面——折叠子列挂 home.sublist 面（expand 动作 + hiddenIds/expanded 回读、与行面同对账点同生灭），对账签名扩折叠集分量（隐藏集变即触发对账）；③ 场景行查找改 surfaceInvokeRow(s) 折叠感知口径（不在册且属折叠子列 → 经 home.sublist 展开 → 轮询入册再调；不属任何折叠子列如实失败 + SCENARIO rowlookup error 行，禁硬编码跳过）。同族普查：SI 搜索景走索引直读、拖拽景走块序/Diag、perf 景走 Diag 行等待——均不经行注册表，无同盲区（报告列账）。新面/新行已登记 DiagCoverage（home surfaces/readout/decision + bridge anchor）"
+# SR223-1..4 机制对账（python 单点核查 + 负对照）。
+SR223OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+rows = rd("MomentHomeListRows.swift")
+grid = rd("MomentHomeGrid.swift")
+home = rd("MomentHome.swift")
+clean = rd("MomentBridgeScenariosCleanup.swift")
+write = rd("MomentBridgeScenariosWrite.swift")
+wdel = rd("MomentBridgeScenariosWriteDelete.swift")
+cov = rd("MomentDiagCoverage.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# SR223-1 展开/收起单点：定义恰一 + 记行在定义内 +
+# 四消费面全走单点 + 裸写清零（负对照）。
+need("SR223-1 expand-single",
+     rows.count("func expandSublist(key: String)") == 1
+     and rows.count("func collapseSublist(key: String)") == 1
+     and rows.count("APP row expand tap") == 1
+     and rows.count("APP row collapse tap") == 1)
+need("SR223-1 no-raw-writes",
+     "expandedKeys.insert" not in grid
+     and "expandedKeys.remove" not in grid
+     and rows.count("expandedKeys.insert") == 1
+     and rows.count("expandedKeys.remove") == 1)
+need("SR223-1 routed",
+     rows.count("expandSublist(key: key)") == 2
+     and rows.count("collapseSublist(key: key)") == 1
+     and grid.count("expandSublist(key: key)") == 1
+     and grid.count("collapseSublist(key: key)") == 1)
+# SR223-2 子列面与对账扩面：条目构造单点 + 同点对账
+# （集外注销/离场全清）+ 签名覆盖折叠集 + 折叠派生
+# 只走 HomeRows.fold 单点（负对照：无第二份 >2 规则）。
+need("SR223-2 sublist-entry",
+     rows.count('id: "home.sublist"') == 1
+     and "func makeSublistEntry" in rows
+     and '"hiddenIds"' in rows
+     and '"expanded"' in rows)
+need("SR223-2 reconcile",
+     "sublistOwners" in home
+     and rows.count("unregisterSublist") >= 3
+     and "let foldedNow = foldedSublists" in rows)
+need("SR223-2 signature-and-fold",
+     rows.count("foldedSublists") >= 3
+     and rows.count("HomeRows.fold(") == 2
+     and "total > 2" not in rows)
+# SR223-3 场景折叠感知口径：helper 定义 + 决策记行
+# 齐 + 两景全部行调用改走 helper（负对照：Write/
+# WriteDelete 内 surfaceInvoke 直调 home.row 零残留）
+# + 失败路 done(false) 在位（不假成功）。
+def direct_row_invokes(src):
+    n = 0
+    i = 0
+    while True:
+        i = src.find("surfaceInvoke(", i)
+        if i < 0:
+            return n
+        if '"home.row"' in src[i:i + 80]:
+            n += 1
+        i += 1
+need("SR223-3 helper",
+     clean.count("func surfaceInvokeRow(") == 1
+     and clean.count("func surfaceInvokeRows(") == 1
+     and "SCENARIO rowlookup expand" in clean
+     and "SCENARIO rowlookup missing" in clean
+     and "SCENARIO rowlookup timeout" in clean
+     and clean.count("done(false)") >= 2)
+need("SR223-3 migrated",
+     write.count("surfaceInvokeRows(") == 1
+     and wdel.count("surfaceInvokeRows(") == 2
+     and direct_row_invokes(write) == 0
+     and direct_row_invokes(wdel) == 0)
+# SR223-4 诊断普查登记：新面/新回读键/新锚双向在册。
+need("SR223-4 coverage",
+     '"home.sublist"' in cov
+     and "home.sublist#hiddenIds" in cov
+     and "home.sublist#expanded" in cov
+     and '"SCENARIO rowlookup"' in cov
+     and '"APP row expand tap"' in cov)
+if problems:
+    print("SR223 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SR223 OK")
+PYEOF
+)
+if [ "$SR223OUT" = "SR223 OK" ]; then
+  ok "SR223-1..4 场景行查找折叠口径（展开单点四路同体 + home.sublist面对账扩面 + 签名覆盖折叠集 + 场景 helper 折叠感知 + 普查登记，负对照齐）"
+else
+  bad "SR223 场景行查找折叠口径漂移：$SR223OUT"
+fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi

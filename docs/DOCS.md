@@ -67,13 +67,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（451 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（452 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（198 份）
+### fix_* — 修复线（199 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -213,6 +213,7 @@
 - `fix_safearea_census.md` — fix_safearea_census — 原生安全区异常全面普查 + 根治
 - `fix_scenario_adjudicate.md` — 场景量法定罪修正（fix_scenario_adjudicate）
 - `fix_scenario_fixture_hygiene.md` — 场景 fixture 卫生根治（fix_scenario_fixture_hygiene）
+- `fix_scenario_row_lookup_20261204.md` — fix_scenario_row_lookup — 桥场景行查找折叠口径补齐（多选两景折叠盲区根治）
 - `fix_scroll_arch_debt.md` — 滚动架构债三项根治（fix/scroll-arch-debt）
 - `fix_search_capsule_align.md` — 搜索胶囊图文对齐 + 搜索文本粗体不明显 根治（fix_search_capsule_align）
 - `fix_search_capsule_glyph_size.md` — 搜索胶囊文本与图标视觉大小不一致 根治（fix_search_capsule_glyph_size）

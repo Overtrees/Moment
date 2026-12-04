@@ -132,14 +132,12 @@ extension ListView {
                 stacked: folded,
                 total: memos.count,
                 expand: folded
-                    ? { nav.expandedKeys.insert(key)
-                        DiagLog.shared.log(.info,
-                            "APP row expand tap \(key)") } : nil,
+                    ? { expandSublist(key: key) }
+                    : nil,
                 collapse: (!folded && memos.count > 2
                     && memo.id == shown.last?.id)
-                    ? { nav.expandedKeys.remove(key)
-                        DiagLog.shared.log(.info,
-                            "APP row collapse tap \(key)") } : nil)
+                    ? { collapseSublist(key: key) }
+                    : nil)
         }
     }
 

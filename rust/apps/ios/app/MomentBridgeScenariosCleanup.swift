@@ -403,6 +403,94 @@ enum BridgeScenarios {
             .state[key]?() ?? ""
     }
 
+    /// 行面动作（折叠感知，fix_scenario_row_
+    /// lookup）：目标行在册直达；不在册且被子
+    /// 列折叠隐藏时，先经 home.sublist 展开动
+    /// 作走 app 展开单点（与手指点按同一机制、
+    /// Diag 同行），再轮询注册表待行入册后调
+    /// 动作。既不在册又不属任何折叠子列（搜
+    /// 索过滤在位等）如实失败 + 记 error 行，
+    /// 不硬编码跳过、不假成功。调用方须在主
+    /// 队列（各写步既有纪律）；轮询走 ctx.poll
+    /// 同口径（100ms 一轮、3s 上限）。
+    static func surfaceInvokeRow(
+        _ ctx: BridgeScenarioContext,
+        memoId: String, action: String,
+        done: @escaping (Bool) -> Void) {
+        if surfaceInvoke("home.row",
+                         instance: memoId,
+                         action: action) {
+            done(true)
+            return
+        }
+        let folded = UITestRegistry.shared.all()
+            .first { e in
+                guard e.id == "home.sublist",
+                      let hidden = e
+                        .state["hiddenIds"]?()
+                else { return false }
+                return hidden
+                    .split(separator: ",")
+                    .map(String.init)
+                    .contains(memoId)
+            }
+        guard let folded,
+              surfaceInvoke("home.sublist",
+                            instance: folded.instance,
+                            action: "expand") else {
+            DiagLog.shared.log(.error,
+                "SCENARIO rowlookup missing "
+                + "memo=\(memoId)")
+            done(false)
+            return
+        }
+        DiagLog.shared.log(.info,
+            "SCENARIO rowlookup expand "
+            + "memo=\(memoId) "
+            + "key=\(folded.instance)")
+        ctx.poll(timeoutMs: 3_000) {
+            UITestRegistry.shared.entry(
+                id: "home.row",
+                instance: memoId) != nil
+        } done: { presented in
+            guard presented else {
+                DiagLog.shared.log(.error,
+                    "SCENARIO rowlookup timeout "
+                    + "memo=\(memoId)")
+                done(false)
+                return
+            }
+            done(surfaceInvoke("home.row",
+                               instance: memoId,
+                               action: action))
+        }
+    }
+
+    /// 行面动作序（surfaceInvokeRow 的多行
+    /// 串行形）：逐行保呈现后调用，结果逐行
+    /// 回报（序与入参同）。
+    static func surfaceInvokeRows(
+        _ ctx: BridgeScenarioContext,
+        memoIds: [String], action: String,
+        done: @escaping ([Bool]) -> Void) {
+        var results: [Bool] = []
+        func next() {
+            guard results.count < memoIds.count
+            else {
+                done(results)
+                return
+            }
+            surfaceInvokeRow(
+                ctx,
+                memoId: memoIds[results.count],
+                action: action) { ok in
+                results.append(ok)
+                next()
+            }
+        }
+        next()
+    }
+
     /// 块序证据（只 id/type 序列，方案 §5.3）：
     /// 经库镜像回读——与桥块序回读同一资料源。
     static func fixtureBlockOrder(
