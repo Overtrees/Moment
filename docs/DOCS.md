@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（488 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（497 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（217 份）
+### fix_* — 修复线（223 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -95,6 +95,7 @@
 - `fix_bg_first_entry_flash.md` — 图背景备忘冷首入闪空根治（fix_bg_first_entry_flash）
 - `fix_bg_image_edges.md` — 编辑页背景图顶部/底部渲染异常 · 排查与根治
 - `fix_bg_sheet_remove_stale_20261204.md` — 背景底表移除图片后按钮布局不刷新根治（fix_bg_sheet_remove_stale）
+- `fix_bg_sheet_remove_stale_r2_20261204.md` — 背景底表移除刷新彻底根治（fix_bg_sheet_remove_stale_r2）
 - `fix_bg_transition_flash.md` — 自定义背景图笔记过渡闪白根治（fix_bg_transition_flash）
 - `fix_bridge_calls_safearea.md` — 桥设置页「最近调用」底部实心栏根治（fix_bridge_calls_safearea）
 - `fix_bridge_pairing_inapp.md` — MCP 桥配对去 Safari 跳转、改 App 内确认（fix_bridge_pairing_inapp）
@@ -150,6 +151,7 @@
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
 - `fix_editor_tap_session_20261204.md` — 正文点按不立编辑会话根治（0.9.115 装机续证 → 机制替换）
 - `fix_expand_count_format_20261203.md` — 时间流分组折叠计数缩写格式化（fix_expand_count_format_20261203）
+- `fix_export_geometry_converge2_20261204.md` — 导出几何收敛扩展（fix_export_geometry_converge2_20261204）
 - `fix_export_html_style_20261203.md` — 修复报告：导出 HTML 样式与 meta 落位（三格式对账）
 - `fix_factory_seed_i18n_2.md` — 工厂种子文走键第二批（fix/factory-seed-i18n-2）
 - `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
@@ -157,6 +159,7 @@
 - `fix_forward_delete_merge.md` — AUD-B-05 落码：编辑器块末前向删除与下一块合并
 - `fix_frame_top_inset_81.md` — 设置族内容框顶距改判 126 → 81（用户 2026-11-28 裁定）
 - `fix_gallery_skeleton_spawn.md` — 画廊加图后下方冒出空骨架卡——排查与根治（fix_gallery_skeleton_spawn）
+- `fix_gate_static_coverage_20261204.md` — 门禁治理：静态段三笔欠账补齐（fix_gate_static_coverage，2026-12-04）
 - `fix_gc_scene_step4.md` — fix_gc_scene_step4 — attachment_gc_roundtrip 步 4 裁定与场景量法修法
 - `fix_gc_scene_step5_adjudicate.md` — fix_gc_scene_step5_adjudicate — attachment_gc_roundtrip 步 5 裁定与注册表残留根治
 - `fix_glass_blur_census.md` — 玻璃模糊全面排查与根治（fix_glass_blur_census）
@@ -208,6 +211,7 @@
 - `fix_pdf_bg_fullpage_20261204.md` — PDF 导出自定义背景图未覆盖全页：定因与根治（fix_pdf_bg_fullpage_20261204）
 - `fix_pdf_bgcolor_fullpage_20261204.md` — PDF/HTML 背景全页覆盖根治（fix_pdf_bgcolor_fullpage_20261204）
 - `fix_pdf_bgimg_probe_caliber_20261204.md` — PDF 背景覆盖探针采样口径定因与根治（fix_pdf_bgimg_probe_caliber_20261204）
+- `fix_pdf_content_inset_20261204.md` — 导出内容列几何收敛根治（fix_pdf_content_inset_20261204）
 - `fix_pdf_draw_invalid_bytes_20261204.md` — PDF 自绘字节无效定因根治 — 取数早于 EndPDFContext 的成形序缺陷
 - `fix_pdf_draw_probe_chain_20261204.md` — PDF 自绘阶段一装机证伪定因 — Maker 产出与探针检查之间的断链
 - `fix_pdf_longdoc_settle_20261204.md` — 定因与修复报告：PDF 长文档导出失败（紧急）+ 打印面双断点 (a)(b)（fix_pdf_longdoc_settle）
@@ -266,6 +270,7 @@
 - `fix_statusbar_sampling_integrity.md` — 状态栏采样完整性审计与根治（fix_statusbar_sampling_integrity）
 - `fix_style_menu_pickup_retire_20261204.md` — 样式菜单骑拾起退役（fix/style-menu-pickup-retire，2026-12-04）
 - `fix_svg_image_page.md` — SVG 附件图片页解码死路（P2-7）— 定性与根治设计（停门稿）
+- `fix_tails_cleanup_20261204.md` — 尾巴清零批：桥景 SI 步清理泄漏 + docs/user 三页英文版 + 索引评估截断补全（2026-12-04）
 - `fix_title_capsule_center.md` — 标题胶囊预览态居中根治
 - `fix_title_capsule_center2.md` — 标题胶囊预览态居中二次根治
 - `fix_title_capsule_reedit.md` — 标题胶囊不能二次编辑——根治报告
@@ -521,7 +526,7 @@
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 
-### plan_* — 方案线（9 份）
+### plan_* — 方案线（10 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
@@ -531,6 +536,7 @@
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
 - `plan_native_rescue.md` — 原生自救机制补齐规格（对 Web 救援层全量对表）
 - `plan_pdf_selfdraw_20261204.md` — 设计报告：PDF 自绘渲染（CoreText 直绘 CGPDFContext）阶段一——设计 + 真机小样（plan_pdf_selfdraw）
+- `plan_pdf_selfdraw_stage2_20261204.md` — 实现计划：PDF 自绘阶段二——全块覆盖矩阵 + 换核（plan_pdf_selfdraw_stage2）
 - `plan_title_tap_caret.md` — 截断标题点按落点映射（审计 B-4）——根治实施方案
 - `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
@@ -584,9 +590,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（31 份）
+### 其他单件 / 小组（33 份）
 
-未入上列命名线的单件与小组（本组前缀实况：eval 3、verify 3、chore 2、merge 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：eval 5、verify 3、chore 2、merge 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
@@ -597,7 +603,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `design_lightbox_rootcolor.md` — 灯箱颜色链彻底重构——取证与方案设计
 - `engineering-notes.md` — Mynote 工程沉淀
 - `eval_bg_image_option.md` — 评估：自定义背景弹窗加入「图像」可选项（2026-11-30）
+- `eval_card_menu_expand_text_family_20261204.md` — 评估：卡菜单机制能否拓展到非卡块（机制统一性复核）
 - `eval_docs_index_duplication_20261202.md` — 评估：文档总索引（DOCS.md）与正文软链接是否重复（2026-12-02）
+- `eval_text_family_menu_edit_gate_20261204.md` — 评估：非普通文本块编辑进入改走长按菜单（防误触命题）
 - `eval_text_longpress_pickup_style_menu_20261204.md` — 评估：非编辑文本段长按 → 拾起 + 样式菜单（Web 有无与保留必要）
 - `govern_assertion_registry_frontload_20261204.md` — 治理报告：断言登记面前置——普查拆入本机静态段 + 合流硬门 + 登记清单单点化（govern_assertion_registry_frontload）
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
