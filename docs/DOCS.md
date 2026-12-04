@@ -67,13 +67,13 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（451 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（454 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（198 份）
+### fix_* — 修复线（199 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -233,6 +233,7 @@
 - `fix_snapshot_zip_domain.md` — 快照 zip 域批：规范域第四面（计数）收口与 zip 收录域实证
 - `fix_splash_flash_sequence.md` — 开屏闪现根治（fix_splash_flash_sequence）
 - `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28）
+- `fix_square_highlight_corners_20261204.md` — 直角高亮全面排查根治（fix_square_highlight_corners_20261204）
 - `fix_statusbar_appearance_toggle.md` — 状态栏三症状统一根治：落定收敛机制（fix_statusbar_appearance_toggle）
 - `fix_statusbar_appearance_trigger.md` — 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
 - `fix_statusbar_band_content.md` — 状态栏「带下内容」根治（fix_statusbar_band_content）
@@ -549,10 +550,11 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（26 份）
+### 其他单件 / 小组（27 份）
 
-未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
+- `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
