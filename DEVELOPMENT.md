@@ -611,9 +611,11 @@ ZIP 导出/导入。
 否现行、最近核对日期与事实源只在 `docs/DOCS.md` 索引行
 与本章登记，不进文档本体。
 
-现行用户向文档共五份：`README.md`、`README.en.md`、
+现行用户向文档共八份：`README.md`、`README.en.md`、
 `docs/user/guide.md`、`docs/user/data-safety.md`、
-`docs/user/troubleshooting.md`；新增用户向文档落笔即按
+`docs/user/troubleshooting.md`、`docs/user/guide.en.md`、
+`docs/user/data-safety.en.md`、
+`docs/user/troubleshooting.en.md`；新增用户向文档落笔即按
 形态二，头尾均不放状态行。
 
 - 状态取值：现行 / 证据 / 归档。证据与归档文档不回改正文，

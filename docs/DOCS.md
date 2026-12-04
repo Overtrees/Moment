@@ -6,7 +6,7 @@
 
 
 > 全仓 Markdown 的总目录：先按本页三级定位，再进原文。
-> 盘点口径：全仓 Markdown 按三级分层——根目录现行、`docs/` 现行（本页 + WORKFLOW + 两期阶段回顾 + 用户向 3 份）、模块内现行说明、`docs/reports/` 证据层、`docs/archive/` 归档层。**份数不在本文头部写死**（判据：头部散文写死份数曾三现漂移——根目录 8/9/10 份、全仓 457→470→472）；证据层与归档层的份数以第三节生成名录的节/组标题为准（脚本生成、随文件增减自动跟随，生成纪律见 `DEVELOPMENT.md` 第七章 7.7），历史时点的数量账与每笔处置见文末处置账。覆盖排查见 `audit_docs_coverage_20261202.md`；结构治理批的逐份账见 `fix_docs_structure_20261202.md`。
+> 盘点口径：全仓 Markdown 按三级分层——根目录现行、`docs/` 现行（本页 + WORKFLOW + 两期阶段回顾 + 用户向 6 份）、模块内现行说明、`docs/reports/` 证据层、`docs/archive/` 归档层。**份数不在本文头部写死**（判据：头部散文写死份数曾三现漂移——根目录 8/9/10 份、全仓 457→470→472）；证据层与归档层的份数以第三节生成名录的节/组标题为准（脚本生成、随文件增减自动跟随，生成纪律见 `DEVELOPMENT.md` 第七章 7.7），历史时点的数量账与每笔处置见文末处置账。覆盖排查见 `audit_docs_coverage_20261202.md`；结构治理批的逐份账见 `fix_docs_structure_20261202.md`。
 > reports 是历史证据层：原则上不删原文、不改原文；结论以根规范与本页分级为准，reports 只作证据回溯。
 
 ## 一、现行必读
@@ -32,6 +32,9 @@
 - [`docs/user/guide.md`](./user/guide.md) — 使用说明：记笔记与块编辑、卡片与图片、搜索、双栏、单篇导出、设置项与备份迁移入口。
 - [`docs/user/data-safety.md`](./user/data-safety.md) — 数据安全：数据只存本机、无云端同步的现状、ZIP 备份保全与整包替换口径、会丢数据的操作红线。
 - [`docs/user/troubleshooting.md`](./user/troubleshooting.md) — 故障自救：救援层入口与修复启动边界、iOS 闪退处置、找开发者时要带的诊断与信息。
+- [`docs/user/guide.en.md`](./user/guide.en.md) — 英文版使用说明：与中文版逐节同构、内容逐项对应，中英互链。
+- [`docs/user/data-safety.en.md`](./user/data-safety.en.md) — 英文版数据安全：与中文版逐节同构、内容逐项对应，中英互链。
+- [`docs/user/troubleshooting.en.md`](./user/troubleshooting.en.md) — 英文版故障自救：与中文版逐节同构、内容逐项对应，中英互链。
 - [`README.en.md`](../README.en.md) — 英文版 README：与中文版同结构、按现行事实写，中英互链。
 
 ### 阶段回顾
@@ -70,13 +73,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（484 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（485 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（214 份）
+### fix_* — 修复线（215 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -262,6 +265,7 @@
 - `fix_statusbar_sampling.md` — 状态栏字色根治第二阶段：全局背景色采样落码
 - `fix_statusbar_sampling_integrity.md` — 状态栏采样完整性审计与根治（fix_statusbar_sampling_integrity）
 - `fix_svg_image_page.md` — SVG 附件图片页解码死路（P2-7）— 定性与根治设计（停门稿）
+- `fix_tails_cleanup_20261204.md` — 尾巴清零批：桥景 SI 步清理泄漏 + docs/user 三页英文版 + 索引评估截断补全（2026-12-04）
 - `fix_title_capsule_center.md` — 标题胶囊预览态居中根治
 - `fix_title_capsule_center2.md` — 标题胶囊预览态居中二次根治
 - `fix_title_capsule_reedit.md` — 标题胶囊不能二次编辑——根治报告

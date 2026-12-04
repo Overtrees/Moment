@@ -39,9 +39,9 @@ Moments like these:
 
 ## Start here
 
-- [User guide](./docs/user/guide.md) (in Chinese): how to capture, find, and export day to day — up and running in one page.
-- [Data safety](./docs/user/data-safety.md) (in Chinese): where notes live, how to back up, how to move to a new device, and which actions can lose data.
-- [Troubleshooting](./docs/user/troubleshooting.md) (in Chinese): when it won't open, slows down, or renders oddly, try these steps first.
+- [User guide](./docs/user/guide.en.md): how to capture, find, and export day to day — up and running in one page.
+- [Data safety](./docs/user/data-safety.en.md): where notes live, how to back up, how to move to a new device, and which actions can lose data.
+- [Troubleshooting](./docs/user/troubleshooting.en.md): when it won't open, slows down, or renders oddly, try these steps first.
 - 中文版：[README in Chinese](./README.md).
 
 ---
@@ -87,7 +87,7 @@ $$
 - Works offline: after the first visit, the app is pre-cached by a Service Worker, so you can open, edit, and save notes with no connection (network features such as weather and link/music card fetching excluded)
 
 ### 🎨 Tune
-- Font size is adjustable in Settings (each platform handles it its own way — see the [user guide](./docs/user/guide.md))
+- Font size is adjustable in Settings (each platform handles it its own way — see the [user guide](./docs/user/guide.en.md))
 - Interface language: five choices — Simplified Chinese, Traditional Chinese, English, Japanese, and Korean — or follow the system
 - Note background colors (8 choices, with the header gradient adapting automatically)
 - Weather appears on the home screen; it needs location and network, and denying location never affects note-taking
@@ -177,7 +177,7 @@ As it actually is:
 
 ## Platform differences
 
-The feature overview above applies to both versions; the settled overview of how the two platforms differ is in [`PLATFORM.md`](./PLATFORM.md) (in Chinese), and per-platform how-to detail is in the [user guide](./docs/user/guide.md) (in Chinese).
+The feature overview above applies to both versions; the settled overview of how the two platforms differ is in [`PLATFORM.md`](./PLATFORM.md) (in Chinese), and per-platform how-to detail is in the [user guide](./docs/user/guide.en.md).
 
 ---
 
