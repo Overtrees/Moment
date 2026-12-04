@@ -1535,8 +1535,13 @@ else
   bad "小差9 方卡药丸形态不对"
 fi
 # 追加·微差 11/12：标题上限 flex 推导式在位。
-if has 'mainW \* 0.6' "$HOMEALL"; then
-  ok "微差11/12 标题上限 flex 推导在位"
+# 2026-12-04 改判（align_card_face_text_image，
+# 用户令以图片卡为准对齐）：原推导（文本卡上限
+# mainW * 0.6）退役、两卡统一 = mainW——本格改锁
+# 新推导在位 + 旧式零残留；严口径单点锁在 [225]。
+if has 'let titleCap = mainW' "$HOMEALL" \
+   && ! has 'mainW \* 0.6' "$HOMEALL"; then
+  ok "微差11/12 标题上限统一推导在位（2026-12-04 改判）"
 else
   bad "微差11/12 标题上限推导缺失"
 fi

@@ -4114,6 +4114,57 @@ else
   bad "CF222-2 折叠计数纯核心表驱动失败（swiftc=$SWIFTC222，详见编译/运行输出）"
 fi
 rm -rf "$E222D"
+echo "[225] 卡面截断口径对齐（align_card_face_text_image，2026-12-04 用户令：文本卡与图片卡标题/胶囊截断以图片卡为单源对齐；判据 docs/reports/align_card_face_text_image_20261204.md；Web 同规在 verify_rustweb §67 + probe_card_face_align 同内容双卡对照探针）"
+# AF225-1 源码形态对账（纯文本断言、无工具链依赖）：
+# ① titleRow 标题上限两卡统一 = mainW（let titleCap
+#    = mainW 恰一），0.6 系数全 app 零残留；
+# ② titleRow 签名无 isImage 分叉参、两消费点同签名；
+# ③ 胶囊单枚上限 chipCap = w * 0.25 - 2 恰一定义、
+#    恰一消费（.frame(maxWidth: chipCap)）。
+AF225OUT=$(python3 - <<'PYEOF'
+import glob, re, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+grid = rd("MomentHomeGrid.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("AF225-1 titlecap-single",
+     grid.count("let titleCap = mainW") == 1)
+need("AF225-1 chipcap-def",
+     grid.count("let chipCap = w * 0.25 - 2") == 1)
+need("AF225-1 chipcap-consume",
+     grid.count(".frame(maxWidth: chipCap)") == 1)
+need("AF225-1 sig-nobranch",
+     re.search(r"titleRow\(_ memo: MemoItem,\s+size: CGFloat\)",
+               grid) is not None
+     and "isImage: Bool = false) -> some View" not in grid)
+need("AF225-1 consume-count",
+     grid.count("titleRow(memo, size:") == 2)
+residue = []
+for p in glob.glob("*.swift"):
+    t = rd(p)
+    code = "\n".join(l for l in t.split("\n")
+                     if not l.strip().startswith("//"))
+    if "mainW * 0.6" in code:
+        residue.append(p)
+need("AF225-1 no-06-residue", not residue)
+if problems:
+    print("AF225 FAIL: " + "; ".join(problems)
+          + ("; residue=" + ",".join(residue) if residue else ""))
+    sys.exit(1)
+print("AF225 OK")
+PYEOF
+)
+if [ "$AF225OUT" = "AF225 OK" ]; then
+  ok "AF225-1 卡面对齐单点（标题上限两卡统一 mainW + 0.6 全 app 零残留 + titleRow 无 isImage 分叉 + 胶囊 chipCap 单点定义/消费）"
+else
+  bad "AF225-1 卡面对齐接线漂移：$AF225OUT"
+fi
 
 
 echo "[223] 选中高亮形状同心锁（fix_square_highlight_corners_20261204，用户 2026-12-04 真机实报：多选已选卡背后浅蓝矩形四角直角突出于胶囊卡圆角之外；定因 = 两行尾修饰器以裸 Color 作 background——裸色层挂卡面之外、不吃卡自身 clipShape，帧同框而角必直；根治 = 高亮收 SelectionTint 形状单点（宿主同半径圆角形填充），半径随宿主面令牌（行卡 cardL / 方卡 grid、与各面 glassCard 同值）；负对照：旧裸色形态回潮 / 半径与宿主面脱钩 / 未选中落层——对应子项即红；几何终判（逐角像素）归组版装机桥验，本组锁机制形态）"
