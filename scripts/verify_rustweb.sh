@@ -4892,6 +4892,56 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+# --- 69) 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204；
+# 节号沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在其血统
+# 预占、§67/§68 已由卡面对齐/标签恢复两线在合流批四占用，本线原取 §67、
+# 合流批四重排为 §69，判据不变；原生同案 [223] SH223） ---
+# 机制锁（判据见 docs/reports/fix_square_highlight_corners_20261204.md）：
+# ① 选中标记只走卡本体 inset box-shadow 内描边（选择子覆盖
+#    .img-card/.list-item 两形态），描边随卡 border-radius 成形；
+# ② 凡 .multi-selected 呈现规则内不得有 background（垫层回潮口）；
+# ③ 几何探针 probe_selected_highlight 在位且登记 run_all（逐角像素采样
+#    + 缺陷克隆负对照）。
+echo "§69 多选选中高亮形状同心锁（fix_square_highlight_corners_20261204）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, sys
+web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §69 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+base = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
+rules = re.findall(r"([^{}]*\.multi-selected[^{}]*)\{([^}]*)\}", base)
+sel_rules = [(s, b) for s, b in rules if "box-shadow" in b or "background" in b]
+if not sel_rules:
+    bad(".multi-selected 呈现规则缺失（卡本体描边规则）")
+for sel, body in sel_rules:
+    nb = norm(body)
+    if "background" in nb:
+        bad(f"选中规则不得带 background（卡外垫层回潮口）：{sel.strip()[:60]}")
+    if "box-shadow" in nb and "box-shadow:inset" not in nb:
+        bad(f"选中描边必须为 inset 内描边：{sel.strip()[:60]}")
+inset_sels = " ".join(s for s, b in sel_rules
+                      if "box-shadow:inset" in norm(b)
+                      and "var(--color-accent)" in norm(b))
+if ".img-card" not in inset_sels or ".list-item" not in inset_sels:
+    bad("inset+accent 描边选择子应覆盖卡本体两形态（.img-card 与 .list-item）")
+probe = root / "tests/probe_selected_highlight.mjs"
+if not probe.exists():
+    bad("tests/probe_selected_highlight.mjs 缺失")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_selected_highlight" not in run_all:
+    bad("run_all_tests.sh 未登记 probe_selected_highlight")
+if not fail:
+    print("✓ §69 选中高亮：卡本体 inset 描边两形态、无 background 垫层口、探针在位且登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
