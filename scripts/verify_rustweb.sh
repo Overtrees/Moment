@@ -460,7 +460,21 @@ python3 "$ROOT/scripts/i18n_deep_check.py" "$WEB" "$ROOT"
 # dist 5,466,709 B（本机构建实测），增长逐项可归因；
 # 预算按同口径（实测 +5%）续更。
 DIST_BUDGET=5740044
-WASM_BUDGET=4778265
+WASM_BUDGET=4399104
+# 2026-12-04 体积根治重定标（chore/wasm-size-govern，
+# govern_wasm_size_20261204.md）：构建链固化两项结构性
+# 杠杆——build.sh 加 binaryen 133 钉版 wasm-opt -Oz 后
+# 优化段（批 13 登记待启用多年、本批落定；主/Worker 两
+# 产物、特性开关限目标可发集）+ build.rs CSS 空白折叠
+# （chore 审计已验未落的第二顺位杠杆）。tree 同机构建
+# 实测主 wasm 4,185,903 B（治理前批四合并实测
+# 4,772,590、−586,687/−12.3%：wasm-opt ≈−571 KB +
+# CSS 折叠 −15,448，逐项可归因）；dist 7,067,908 B。
+# 主预算按立门口径（实测 +5%、8 KiB 取整）重定标
+# 4,399,104、余量 213,201 B——此后抬顶须先过治理报告
+# 候选清单（editor.js minifier 为第一候选）、不许以放
+# 宽预算吸收增长或工具漂移（rustc 与 binaryen 双钉版）。
+# DIST_BUDGET 未触顶不动。
 # 2026-12-04 合流批四续更（deploy/web-merge-batch4：
 # §65 展开计数格式化 + §66 多选禁选 + §67 卡面对齐 +
 # §68 标签恢复 + §69 直角高亮防回潮合入）：合并构建
