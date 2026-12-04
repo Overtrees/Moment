@@ -2022,26 +2022,7 @@ else
   bad "EB63-9 面板光标行锚漂移"
 fi
 
-echo "[64] 媒体解码管线收口（审计批 3）"
-# MD64-1 管线单点：MediaDecode 本体（解码/共
-# 享缓存/帧时长取数）+ ImageIO 缩略图降采样
-# 路 + 三字典（GIF/APNG/WebP）取数在位；旧
-# decodeImage 零残留（与 SVG42-1 分工：彼锁
-# publish 汇合调用面、此锁管线本体）。拆分
-# B6 沿革：管线本体随媒体解码族迁 $MDEC，
-# 六 has 改指（锁内容不变）；decodeImage 恒
-# 零仍查 $SRC。
-if has 'enum MediaDecode' "$MDECALL" \
-   && has 'static func image(for key' "$MDECALL" \
-   && has 'NSCache<NSString, UIImage>' "$MDECALL" \
-   && has 'CGImageSourceCreateThumbnailAtIndex' "$MDECALL" \
-   && has 'kCGImagePropertyAPNGDictionary' "$MDECALL" \
-   && has 'kCGImagePropertyWebPDictionary' "$MDECALL" \
-   && [ "$(grep -cF 'decodeImage(' "$SRC")" = 0 ]; then
-  ok "MD64-1 解码管线单点（缓存 + 降采样 + 三字典帧时长、旧路零残留）"
-else
-  bad "MD64-1 解码管线漂移"
-fi
+echo "[64] 媒体解码管线收口（审计批 3；普查面 MD64-1/-3/-4/-5 已迁 [231] 前置静态段，本组只余 MD64-2 宿主实跑、归 TREE 类）"
 # MD64-2 帧时长裁定表驱动：MomentImageLoad
 # .swift 纯核心（MediaFrameTiming）以宿主
 # swiftc 编译运行——候选序（GIF 双位/APNG
@@ -2109,6 +2090,27 @@ else
   "$MD64D/media_test" 2>/dev/null | sed 's/^/    MD64-2: /' | head -5
 fi
 rm -rf "$MD64D"
+
+echo "[231] 媒体承载普查（2026-12-04 断言登记面前置治理：MD64-1/-3/-4/-5 自 [64] 逐字迁出——四项均纯源码扫描、原被同组 MD64-2 的宿主编译实跑拖入 TREE 类、只在组版冒烟第 4 步才跑，0.9.111 MD64-3 头像残留额度红即此漏；迁出后入本机静态段、合流前本地门禁可拦，判据逐字不变、全量 verify 仍按组序跑本组）"
+# MD64-1 管线单点：MediaDecode 本体（解码/共
+# 享缓存/帧时长取数）+ ImageIO 缩略图降采样
+# 路 + 三字典（GIF/APNG/WebP）取数在位；旧
+# decodeImage 零残留（与 SVG42-1 分工：彼锁
+# publish 汇合调用面、此锁管线本体）。拆分
+# B6 沿革：管线本体随媒体解码族迁 $MDEC，
+# 六 has 改指（锁内容不变）；decodeImage 恒
+# 零仍查 $SRC。
+if has 'enum MediaDecode' "$MDECALL" \
+   && has 'static func image(for key' "$MDECALL" \
+   && has 'NSCache<NSString, UIImage>' "$MDECALL" \
+   && has 'CGImageSourceCreateThumbnailAtIndex' "$MDECALL" \
+   && has 'kCGImagePropertyAPNGDictionary' "$MDECALL" \
+   && has 'kCGImagePropertyWebPDictionary' "$MDECALL" \
+   && [ "$(grep -cF 'decodeImage(' "$SRC")" = 0 ]; then
+  ok "MD64-1 解码管线单点（缓存 + 降采样 + 三字典帧时长、旧路零残留）"
+else
+  bad "MD64-1 解码管线漂移"
+fi
 # MD64-3 块内动图承载（AUD-D-01）：AnimImage-
 # View 定义恰 1、五面消费恰 5（ItemImageView
 # 瓦/封面共用、图块、MD 图、图文卡两面）；
