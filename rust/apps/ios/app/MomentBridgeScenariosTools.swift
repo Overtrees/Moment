@@ -70,8 +70,6 @@ enum BridgeDragTraceParser {
             return "converge"
         case text.hasPrefix("DRAG menu show"):
             return "menu_show"
-        case text.hasPrefix("DRAG menu delete"):
-            return "menu_delete"
         case text.hasPrefix("DRAG drop"):
             return "drop"
         case text.hasPrefix("DRAG cancel"):
@@ -123,7 +121,7 @@ enum BridgeDragTraceParser {
                 ]
             case "press_state", "pickup",
                  "converge", "menu_show",
-                 "menu_delete", "drop", "cancel":
+                 "drop", "cancel":
                 guard var c = cur else { continue }
                 var events = c["events"]
                     as? [String] ?? []

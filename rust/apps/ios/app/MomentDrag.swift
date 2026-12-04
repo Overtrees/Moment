@@ -26,9 +26,10 @@ import UIKit
 //   down 引擎全程所有、菜单骑拾起）：滚动视图级单识别
 //   器 + 行注册表命中过滤 + 与 pan 显式并行（拾起靠锁
 //   滚动让行，不靠 require）；行级长按消费者清零——
-//   .contextMenu 已删（块菜单改由拾起呈现，见
-//   EditorView.blockMenuLayer；其类型转换项集已于
-//   2026-12-04 退役、仅删除块单项留置），卡片行菜单保留其
+//   .contextMenu 已删（拾起菜单改由拾起呈现，见
+//   EditorView 统一拾起菜单层；原文本族菜单的类型
+//   转换项集已于 2026-12-04 退役、仅删除块单项留
+//   置，同日晚形态 U 并入统一层），卡片行菜单保留其
 //   SwiftUI 长按（引擎对其 disarmed、不与之争）。
 // 全链打点：engine attached / press target / press
 //   disarmed / pickup（行侧）/ menu show（行侧）/

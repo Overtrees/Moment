@@ -2335,7 +2335,7 @@ else
   bad "CG66-3 editCardTypes 漂移（新成员应只出删除此块）"
 fi
 # CG66-4 分类单点：isStructuralAtomic 定义式恒为
-# !isText || cardMenuTypes 成员判定，全文件 cardMenuTypes.contains 恰两处消费（本谓词 + BlockRow.isCardType）。
+# !isText || cardMenuTypes 成员判定，全文件 cardMenuTypes.contains 恰一处消费（本谓词单点）。
 # 沿革：拆分 B12 后 isStructuralAtomic 定义
 # 随 BlockState 迁 MomentLibrary.swift，两
 # 定义腿改指 $LIBRARY；contains 消费两处分
@@ -2345,10 +2345,15 @@ fi
 # 其后拆分 B13 后 BlockRow 消费点随编辑器
 # 视图族迁 $EVIEW，计数改判三文件合计恒 2
 # （同行算术和式、基数不变）。
+# 改判（2026-12-04，fix_menu_unify_formU，
+# R51）：形态 U 后菜单路由消费（行侧卡型判
+# 定）整段退役，本集回归结构分类单一职责——
+# contains 消费改判恰一处（本谓词），计数式
+# 形态不变、基数 2 改判 1。
 if has 'var isStructuralAtomic: Bool' "$LIBALL" \
    && has '!isText || EditorModel.cardMenuTypes.contains(type)' "$LIBALL" \
-   && [ "$(( $(grep -cF 'cardMenuTypes.contains' "$SRC") + $(grep -cF 'cardMenuTypes.contains' "$LIBALL") + $(grep -cF 'cardMenuTypes.contains' "$EVIEWALL") ))" = 2 ]; then
-  ok "CG66-4 结构原子分类单点（isStructuralAtomic）+ 成员集恰两处消费"
+   && [ "$(( $(grep -cF 'cardMenuTypes.contains' "$SRC") + $(grep -cF 'cardMenuTypes.contains' "$LIBALL") + $(grep -cF 'cardMenuTypes.contains' "$EVIEWALL") ))" = 1 ]; then
+  ok "CG66-4 结构原子分类单点（isStructuralAtomic）+ 成员集恰一处消费"
 else
   bad "CG66-4 分类单点漂移（定义式/消费点数不符）"
 fi

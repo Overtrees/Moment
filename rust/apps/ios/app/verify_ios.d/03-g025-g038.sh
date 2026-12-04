@@ -1087,15 +1087,18 @@ if echo "$GLY29" | grep -qF 'struct CheckmarkGlyph: Shape' \
 else
   bad "F29-4 勾形缺失或混入文字"
 fi
-# F29-5 抑制矩阵：展开派生六格齐全（菜单/导出/
-# 底表/拖拽/卡片菜单/块菜单任一在位即抑制）。
+# F29-5 抑制矩阵：展开派生格齐全（菜单/导出/
+# 底表/拖拽/拾起菜单任一在位即抑制）。
+# 改判（2026-12-04，fix_menu_unify_formU，
+# R51）：形态 U 后菜单单层单字段，原「块菜单」
+# 抑制格随字段退役删除、矩阵六格改判五格（本
+# 锁 PRES 净减 1 点，PD73 基线随之）。
 if echo "$EXP29" | grep -qF '!ui.showMenu' \
    && echo "$EXP29" | grep -qF '!ui.showExport' \
    && echo "$EXP29" | grep -qF '!ui.showBgSheet' \
    && echo "$EXP29" | grep -qF 'editor.draggingId == nil' \
-   && echo "$EXP29" | grep -qF 'editor.cardMenuBlockId == nil' \
-   && echo "$EXP29" | grep -qF 'editor.blockMenuBlockId == nil'; then
-  ok "F29-5 展开抑制矩阵六格齐全"
+   && echo "$EXP29" | grep -qF 'editor.cardMenuBlockId == nil'; then
+  ok "F29-5 展开抑制矩阵五格齐全"
 else
   bad "F29-5 抑制格缺失"
 fi
@@ -1123,15 +1126,18 @@ fi
 # token 四点（声明/两注册/ deinit 遍历注销）在
 # 位、removeObserver 全文件恰一处（EditorUI
 # deinit，防观察泄漏与第二注销点）；doneExpan
-# ded 输入基数 = 首项 kbVisible + 六抑制格
-# （合取行 5 行：首行并两格；六格字面由 F29-5
-# 逐个锁，本条锁基数——增删任一输入即红）。
+# ded 输入基数 = 首项 kbVisible + 五抑制格
+# （合取 && 计数 4；五格字面由 F29-5 逐个锁，
+# 本条锁基数——增删任一输入即红）。
 # 沿革：拆分 B13 后三计数腿随 EditorUI 迁
 # MomentEditorView.swift 改指 $EVIEW。
+# 改判（2026-12-04，fix_menu_unify_formU，
+# R51）：抑制格随形态 U 由六改五（菜单单字
+# 段），&& 基数 5 改判 4（与 F29-5 同批）。
 if [ "$(grep -cF 'EDIT kb visible=' "$EVIEWALL")" = 1 ] \
    && [ "$(grep -cF 'kbTokens' "$EVIEWALL")" = 4 ] \
    && [ "$(grep -cF 'removeObserver' "$EVIEWALL")" = 1 ] \
-   && [ "$(echo "$EXP29" | grep -cF '&&')" = 5 ]; then
+   && [ "$(echo "$EXP29" | grep -cF '&&')" = 4 ]; then
   ok "F29-7 kb 翻转行/观察注销/派生基数在位"
 else
   bad "F29-7 事实链判读面或派生基数不符"
@@ -2474,8 +2480,10 @@ else
 fi
 # DT36-7 固定尺寸文字容器白名单计数锁：以下定尺
 # 寸容器经盘点在册（理由见 impl_dt_layout_
-# resilience §白名单）——216 菜单面板 ×2（行最小
-# 高 + 内滚/自然高）、246 编辑菜单/导出面板 ×3
+# resilience §白名单）——216 菜单面板 ×1（行最小
+# 高 + 自然高；2026-12-04 形态 U 前为 ×2：卡菜
+# 单层 + 文本族菜单层各一帧，统一后归一、白名
+# 单 §3 已先行改判）、246 编辑菜单/导出面板 ×3
 # （换行 + 内滚）、188 图文行 ×1（设计截断、全
 # 文经编辑可达）、366 图库瓦 ×2（空态占位瓦
 # 源行 ×1 + 图瓦源行 ×1；有图态添加瓦曾 +1、
@@ -2490,7 +2498,7 @@ fi
 # 辑菜单/导出面板随编辑器视图族迁 Moment-
 # EditorView.swift，两腿改指 $EVIEW。）
 RS36=MomentRescue.swift
-if [ "$(grep -cF 'frame(width: 216' "$EVIEWALL")" = 2 ] \
+if [ "$(grep -cF 'frame(width: 216' "$EVIEWALL")" = 1 ] \
    && [ "$(grep -cF 'frame(width: 246' "$EVIEWALL")" = 3 ] \
    && [ "$(grep -cF 'frame(height: 188)' "$BVIEWSALL")" = 1 ] \
    && [ "$(grep -cF 'frame(height: 366)' "$BVIEWSALL")" = 2 ] \

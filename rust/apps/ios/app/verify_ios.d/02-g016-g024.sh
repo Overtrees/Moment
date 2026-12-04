@@ -813,15 +813,19 @@ else
   bad "T17-11 independent 栏内距或 panelLeftX 原点账漂移"
 fi
 # T17-12 正文顶 padding 对齐 Web 155（审计
-# L-7）：三形态 padding 各一、三层浮层 indepen-
+# L-7）：三形态 padding 各一、浮层 indepen-
 # dent 偏移各一、占位账 195/187/179 各一，旧
 # 168 在编辑几何面零残留。
 # 沿革：拆分 B13 后 155 六腿随 EditorView 迁
 # MomentEditorView.swift 改指 $EVIEW；168
 # 零残留两腿改判两文件合计恒 0（同行算术和
 # 式、锁内容不变）。
+# 改判（2026-12-04，fix_menu_unify_formU，
+# R51）：浮层偏移原三层（斜杠层/卡菜单层/文
+# 本族菜单层）——文本族菜单层随形态 U 退役，
+# 偏移计数 3 改判 2（斜杠层 + 统一菜单层）。
 if [ "$(grep -c 'padding(.top, 155)' "$EVIEWALL")" = 3 ] \
-   && [ "$(grep -c '? 155 : 0' "$EVIEWALL")" = 3 ] \
+   && [ "$(grep -c '? 155 : 0' "$EVIEWALL")" = 2 ] \
    && [ "$(( $(grep -c 'padding(.top, 168)' "$SRC") + $(grep -c 'padding(.top, 168)' "$EVIEWALL") ))" = 0 ] \
    && [ "$(( $(grep -c '? 168 : 0' "$SRC") + $(grep -c '? 168 : 0' "$EVIEWALL") ))" = 0 ] \
    && has 'ui.viewH - 195' "$EVIEWALL" \

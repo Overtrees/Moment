@@ -42,12 +42,16 @@ else
 fi
 # IPAD39-4 浮层菜单锚块 + 视口钳制：panelLeftX
 # 左缘钳制式单点（锚栏左缘、两侧 12）；上下翻转
-# 式（越底改上方、顶钳 12）卡菜单/块菜单各一处。
+# 式（越底改上方、顶钳 12）在菜单层内一处。
 # 沿革：拆分 B13 后菜单层随 EditorView 迁
 # MomentEditorView.swift，两腿改指 $EVIEW。
+# 改判（2026-12-04，fix_menu_unify_formU，
+# R51）：翻转式原卡菜单/文本族菜单两层各一
+# 处——形态 U 统一单层后改判恰一处（锚定/钳
+# 制/翻转口径逐值不变、消费层归一）。
 if has 'min(max(x, 12), max(12, viewW - panelW - 12))' "$EVIEWALL" \
-   && [ "$(grep -c '> geo.size.height - 12' "$EVIEWALL")" = 2 ]; then
-  ok "IPAD39-4 菜单锚块定位 + 视口钳制/翻转双层守恒"
+   && [ "$(grep -c '> geo.size.height - 12' "$EVIEWALL")" = 1 ]; then
+  ok "IPAD39-4 菜单锚块定位 + 视口钳制/翻转单层守恒"
 else
   bad "IPAD39-4 菜单锚定或视口钳制漂移"
 fi
