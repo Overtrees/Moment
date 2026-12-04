@@ -3639,6 +3639,61 @@ if has 'body{background-color:' MomentBridgeExportProbe.swift \
 else
   bad "PR234-23 纸面框负对照夹具形态缺件"
 fi
+# PR234-24 待办行几何守覆盖（fix_export_todo_
+# inset_20261204：用户 116 装机实报面补检测
+# 路——待办行量测器 + 期望推导 + 双面判读 +
+# 双面负对照 + 无待办夹具 + HTML 直读判读 +
+# stage 接线 + todogeo 记行锚三登记）
+if has 'func todoRowFrame(' MomentBridgeExportProbePdf.swift \
+   && has 'func todoGeoExpect(' MomentBridgeExportProbePdf.swift \
+   && has 'func pdfTodoGeoChecks(' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_draw_todo_geo' MomentBridgeExportProbePdf.swift \
+   && has 'func pdfTodoGeoControlChecks(' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_todo_geo_control' MomentBridgeExportProbeBg.swift \
+   && has 'func htmlTodoGeoChecks(' MomentBridgeExportProbeBg.swift \
+   && has 'html_todo_geo' MomentBridgeExportProbe.swift \
+   && has 'makeGeoNoTodoContext' MomentBridgeExportProbeFixture.swift \
+   && has 'DrawGeoStageRunner' MomentBridgeExportProbePdf.swift \
+   && has '"EXPORT pdf todogeo"' MomentDiagCoverage.swift \
+   && has '"EXPORT html todogeo"' MomentDiagCoverage.swift \
+   && has '"EXPORT pdf draw todogeo"' MomentDiagCoverage.swift; then
+  ok "PR234-24 待办行几何守覆盖（量测 + 双面判读 + 双面负对照 + HTML 直读 + 锚登记）"
+else
+  bad "PR234-24 待办行几何守覆盖缺件"
+fi
+# PR234-25 窄对照期望改判锁（fix_export_todo_
+# inset_20261204，R51 血统见 Bg 判读头注）：
+# 打印面窄对照判据 = 双侧定量带 [0.170,
+# 0.225]、旧单侧 ≥0.20 字面在 Bg 册清零
+# （屏面 html_geo_narrow_control 的 ≥0.20
+# 为 612 直读口径、不在此列）。
+if has 'f.left >= 0.170' MomentBridgeExportProbeBg.swift \
+   && has 'f.left <= 0.225' MomentBridgeExportProbeBg.swift \
+   && [ "$(grep -c 'seen = f.left >= 0.20' MomentBridgeExportProbeBg.swift)" = 0 ]; then
+  ok "PR234-25 窄对照期望改判（双侧定量带 + 旧字面清零）"
+else
+  bad "PR234-25 窄对照期望改判缺件"
+fi
+# PR234-26 待办规格收敛锁（fix_export_todo_
+# inset_20261204：两导出面待办度量收敛编辑
+# 页单点的构造点——CSS 槽 44/圆 ::before/
+# --todo-d 派生/居中/删除线 + 自绘文 +62/
+# 宽 −70/todoD 解析；旧字面（CSS 20 见方、
+# 自绘 +30）双面清零，任一面回退即红）
+if has '--todo-d' MomentExportStyles.swift \
+   && has '.note-todo{display:flex;gap:10px;align-items:center' MomentExportStyles.swift \
+   && has 'todo-checkbox::before' MomentExportStyles.swift \
+   && has 'width:44px;height:44px' MomentExportStyles.swift \
+   && has 'text-decoration:line-through' MomentExportStyles.swift \
+   && has 'todoD' MomentExportPdfDraw.swift \
+   && has 'colX + 62' MomentExportPdfDrawBlocks.swift \
+   && has 'colW - 70' MomentExportPdfDrawBlocks.swift \
+   && [ "$(grep -c 'width:20px;height:20px' MomentExportStyles.swift)" = 0 ] \
+   && [ "$(grep -c 'colX + 30' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
+  ok "PR234-26 待办规格收敛（双面同式 + --todo-d 单点 + 旧字面清零）"
+else
+  bad "PR234-26 待办规格收敛缺件"
+fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
 # SD237-1 渲染器落位与零 WebKit 耦合（自绘

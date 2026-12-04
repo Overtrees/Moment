@@ -184,24 +184,43 @@ extension PdfDrawFlow {
         }
         var attr = Marks.withRhythm(raw, block: b)
         if b.checked {
-            // 已办文本 muted（快照 .is-done 口径；
-            // 编辑面 applyDoneStyle 同色）。
+            // 已办 = 删除线 + 变灰（编辑面
+            // applyDoneStyle 全量；旧形只变灰、
+            // 删除线缺位——fix_export_todo_
+            // inset 对表收敛，删除线由 drawRun-
+            // Decorations 逐 run 补画）。
             let m = NSMutableAttributedString(
                 attributedString: attr)
+            let full = NSRange(
+                location: 0, length: m.length)
             m.addAttribute(.foregroundColor,
                            value: theme.textMuted,
-                           range: NSRange(
-                               location: 0,
-                               length: m.length))
+                           range: full)
+            m.addAttribute(.strikethroughStyle,
+                           value: 1, range: full)
             attr = m
         }
-        let textW = colW - 30
+        // 行度量收敛编辑页单点（fix_export_
+        // todo_inset_20261204）：行左内距 8 +
+        // 勾选槽 44 + 间隙 10 → 文起点 colX+62、
+        // 文宽 colW−70；圆径 theme.todoD（编
+        // 辑页 min(f22, 30) 派生、经 vars 单
+        // 点）槽内居中；行高 = max(44, 文高)、
+        // 圆与文同轴垂直居中（编辑页 HStack
+        // .center 同形）。旧形（圆 20 贴列左、
+        // 文 +30、顶对齐）系抄快照 CSS 旧值，
+        // 与 CSS 面同批退役。
+        let d = theme.todoD
+        let textW = colW - 70
         let h = measureText(attr, width: textW)
-        keepTogether(height: h)
-        // 圆钮（20 见方、块首 +3）。
+        let rowH = max(44, h)
+        keepTogether(height: rowH)
         guard let c = pageCtx else { return }
-        let box = CGRect(x: colX, y: cursor + 3,
-                         width: 20, height: 20)
+        let savedY = cursor
+        let box = CGRect(
+            x: colX + 8 + (44 - d) / 2,
+            y: savedY + (rowH - d) / 2,
+            width: d, height: d)
         let path = UIBezierPath(ovalIn: box).cgPath
         if b.checked {
             theme.accent.setFill()
@@ -213,17 +232,20 @@ extension PdfDrawFlow {
             c.strokePath()
             drawCenteredLine(
                 text: "✓",
-                font: Marks.dynFont(size: 12),
+                font: FontFactory.baseFont(
+                    size: d * 0.55),
                 color: .white, cx: box.midX,
-                topY: box.minY, width: 20,
-                lineHeight: 20)
+                topY: box.minY, width: d,
+                lineHeight: d)
         } else {
             c.addPath(path)
             theme.textSecondary.setStroke()
             c.setLineWidth(1.5)
             c.strokePath()
         }
-        flowText(attr, x: colX + 30, width: textW)
+        advance((rowH - h) / 2)
+        flowText(attr, x: colX + 62, width: textW)
+        cursorYReset(to: savedY + rowH)
         advance(base.pointSize * 0.65)
     }
 

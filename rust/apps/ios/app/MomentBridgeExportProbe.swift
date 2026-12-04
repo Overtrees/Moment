@@ -452,11 +452,19 @@ enum BridgeExportProbe {
                 pdfGeoBandChecks(data: data,
                     ctx: makeGeoContext(),
                     columns: false, ck: ck)
+                pdfTodoGeoChecks(data: data,
+                    ctx: makeGeoContext(),
+                    draw: false, ck: ck)
             case "columns":
                 pdfGeoBandChecks(data: data,
                     ctx: makeGeoContext(
                         columns: true),
                     columns: true, ck: ck)
+            case "notodo":
+                pdfTodoGeoControlChecks(
+                    data: data,
+                    ctx: makeGeoNoTodoContext(),
+                    draw: false, ck: ck)
             default:
                 pdfGeoNarrowControlChecks(
                     data: data,
@@ -478,7 +486,8 @@ enum BridgeExportProbe {
             for n in ["html_geo_band",
                       "html_geo_chrome",
                       "html_geo_columns",
-                      "html_geo_narrow_control"] {
+                      "html_geo_narrow_control",
+                      "html_todo_geo"] {
                 ck(n, false, "no-measure")
             }
         }
@@ -535,8 +544,27 @@ enum BridgeExportProbe {
                                 try? Data(
                                     contentsOf: $0)
                             })
-                        runHtmlGeoStage {
-                            done()
+                        // 待办负对照续制（fix_
+                        // export_todo_inset）：
+                        // 无待办几何夹具同链一
+                        // 册、待办量测须报无行。
+                        let m4 = PdfMaker()
+                        retainedMaker = m4
+                        m4.make(html:
+                            ExportHtml.document(
+                                ctx:
+                                    makeGeoNoTodoContext()),
+                                fileName:
+                                    "export-probe-geo-notodo.pdf") {
+                            url in
+                            runGeoPdf("notodo",
+                                url.flatMap {
+                                    try? Data(
+                                        contentsOf: $0)
+                                })
+                            runHtmlGeoStage {
+                                done()
+                            }
                         }
                     }
                 }
@@ -697,6 +725,7 @@ enum BridgeExportProbe {
             runGeoPdf("single", nil)
             runGeoPdf("columns", nil)
             runGeoPdf("narrow", nil)
+            runGeoPdf("notodo", nil)
             failHtmlGeo()
             runDrawChecks(nil)
             drawGeoRunner.failClosed(ck: ck)
@@ -834,6 +863,7 @@ extension BridgeExportProbe {
                     + String(format:
                         "l=%.3f w=%.3f back=%.3f",
                         lFrac, wFrac, bFrac))
+            htmlTodoGeoChecks(values: v, ck: ck)
             let m2 = ProbeGeoMeasurer()
             m2.measure(html: htmlColumns) { v2 in
                 let vw2 = v2["vw"] ?? 0

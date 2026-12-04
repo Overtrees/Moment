@@ -661,25 +661,22 @@ extension BridgeExportProbe {
                 CGFloat(b) / CGFloat(n) / 255)
     }
 
-    /// 内容列标记带框（fix_pdf_content_inset）：
-    /// 首页渲染逐行扫代码底色带——代码块
-    /// （pre）是满列宽绘画带（底色 = --code-
-    /// bg 令牌落值），逐像素判带（与代码色逐
-    /// 通道差 ≤0.05 且与页底色最大通道差
-    /// >0.03，防玻璃胶囊等近色面混入），每行
-    /// 取最长连续带段，段长 ≥ 页宽 minRunFrac
-    /// 的行入框：带左 = 各行段首最小值、带右
-    /// = 各行段尾最大值（页宽分数）。几何夹
-    /// 具内除 pre 外无 ≥1/4 页宽的代码色面
-    /// （胶囊宽 ≈130、钮 46、勾选圈 20 皆在
-    /// 阈下），量测对象唯一。无合格行回 nil
-    /// （消费面落 no-band 红、不冒充已量）。
-    static func codeBandFrame(
+    /// 内容列标记带扫描（fix_pdf_content_inset 立、
+    /// fix_export_todo_inset 抽共用）：首页渲染逐行扫
+    /// 代码底色带（pre 满列宽绘画带、底色 = --code-bg
+    /// 落值；判带 = 与代码色逐通道差 ≤0.05 且与页底
+    /// 色最大通道差 >0.03），每行取最长连续带段、段
+    /// 长 ≥ 页宽 minRunFrac 的行入框，回像素面与带
+    /// 框（左/右/底行）。夹具内除 pre 外无 ≥1/4 页宽
+    /// 的代码色面，量测对象唯一。无合格行回 nil。
+    static func bandScan(
         doc: PDFDocument,
         code: (CGFloat, CGFloat, CGFloat),
         bg: (CGFloat, CGFloat, CGFloat),
         minRunFrac: Double)
-        -> (left: Double, right: Double)? {
+        -> (w: Int, h: Int, px: [UInt8],
+            leftPx: Int, rightPx: Int,
+            bottomPx: Int)? {
         guard let page = doc.page(at: 0) else {
             return nil
         }
@@ -706,6 +703,7 @@ extension BridgeExportProbe {
         let minRun = Int(minRunFrac * Double(w))
         var left: Int? = nil
         var right: Int? = nil
+        var bottom = -1
         for y in 0..<h {
             var runStart: Int? = nil
             var best: (Int, Int)? = nil
@@ -734,12 +732,31 @@ extension BridgeExportProbe {
                b.1 - b.0 + 1 >= minRun {
                 left = min(left ?? b.0, b.0)
                 right = max(right ?? b.1, b.1)
+                bottom = max(bottom, y)
             }
         }
         guard let l = left, let r = right
         else { return nil }
-        return (Double(l) / Double(w),
-                Double(r + 1) / Double(w))
+        return (w, h, px, l, r, bottom)
+    }
+
+    /// 内容列标记带框（fix_export_todo_
+    /// inset 起为 bandScan 薄封装：扫描单
+    /// 点在 bandScan、本面只回左右缘分数、
+    /// 旧消费面口径不变；todoRowFrame 共
+    /// 用同趟像素面与带框）。
+    static func codeBandFrame(
+        doc: PDFDocument,
+        code: (CGFloat, CGFloat, CGFloat),
+        bg: (CGFloat, CGFloat, CGFloat),
+        minRunFrac: Double)
+        -> (left: Double, right: Double)? {
+        guard let s = bandScan(doc: doc,
+              code: code, bg: bg,
+              minRunFrac: minRunFrac)
+        else { return nil }
+        return (Double(s.leftPx) / Double(s.w),
+                Double(s.rightPx + 1) / Double(s.w))
     }
 
     /// 几何夹具的代码色期望（浅色档令牌落值，
@@ -801,12 +818,19 @@ extension BridgeExportProbe {
                 + "\(columns ? 1 : 0) " + detail)
     }
 
-    /// 内容几何负对照（fix_pdf_content_inset）：
-    /// 注入加宽内缩（shell 横向 padding
-    /// 150px）的文档另制一册——标记带左缘须
-    /// 被量出 ≥0.20（远离规格带），证内容几
-    /// 何量测非盲、内缩漂移有检测路；量不出
-    /// 或仍落带内即本项红。
+    /// 内容几何负对照（fix_pdf_content_inset
+    /// 立、fix_export_todo_inset_20261204 期
+    /// 望改判）：注入加宽内缩（shell 横向
+    /// padding 150px）另制一册——带左缘须
+    /// 落定量带 [0.170, 0.225]，证量测非盲；
+    /// 量不出或出带即红。改判血统（R51）：
+    /// 原 ≥0.20 按 150/612 的 1:1 假设推
+    /// 导；116 装机实测 0.196 与同趟常态带
+    /// 0.100/0.801 联立得打印布局视口 ≈765
+    /// CSS px（150/765、76.47/765、列宽比
+    /// 三读自洽；屏面同注入 0.245 证注入无
+    /// 病）——期望口径问题、非产品缺陷；
+    /// 判据意图不变、单侧下限改双侧带更严。
     static func pdfGeoNarrowControlChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
@@ -824,12 +848,81 @@ extension BridgeExportProbe {
                 "EXPORT pdf geoband narrow band=none")
             return
         }
-        let seen = f.left >= 0.20
+        let seen = f.left >= 0.170
+            && f.left <= 0.225
         let detail = String(format:
             "l=%.3f", f.left)
         ck("pdf_geo_narrow_control", seen, detail)
         DiagLog.shared.log(seen ? .info : .error,
             "EXPORT pdf geoband narrow " + detail)
+    }
+
+    /// 待办几何负对照（fix_export_todo_inset）：
+    /// 无待办夹具（带在位、带下段落）产物上待办
+    /// 量测须报无行——段落首墨贴带左、无勾选签
+    /// 名，不得虚报；量出行或无产物即红。双面共
+    /// 用（draw 分流名与记行锚）。
+    static func pdfTodoGeoControlChecks(
+        data: Data?, ctx: ExportContext,
+        draw: Bool,
+        ck: (String, Bool, String) -> Void) {
+        let name = draw ? "pdf_draw_todo_geo_control"
+            : "pdf_todo_geo_control"
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS)
+        else {
+            ck(name, false, "no-pdf")
+            DiagLog.shared.log(.error, draw
+                ? "EXPORT pdf draw todogeo control no-pdf"
+                : "EXPORT pdf todogeo control no-pdf")
+            return
+        }
+        let f = todoRowFrame(doc: doc,
+            bg: bg, code: code)
+        let clean = f == nil
+        ck(name, clean,
+           clean ? "row=none" : "row=found")
+        DiagLog.shared.log(clean ? .info : .error, draw
+            ? "EXPORT pdf draw todogeo control "
+                + (clean ? "row=none" : "row=found")
+            : "EXPORT pdf todogeo control "
+                + (clean ? "row=none" : "row=found"))
+    }
+
+    /// HTML 屏面待办几何判读（fix_export_todo_
+    /// inset）：ProbeGeoMeasurer 同趟 JS 读数（槽
+    /// /文 rect 与 --todo-d 落值）对账屏面规格——
+    /// 槽左 =(16+8)/612、文 =(16+62)/612、圆左 =
+    /// 槽左 +(44−D)/2（D 取文档落值）；CSS 面几
+    /// 何直读路，与打印面像素量测互证。
+    static func htmlTodoGeoChecks(
+        values v: [String: Double],
+        ck: (String, Bool, String) -> Void) {
+        let vw = v["vw"] ?? 0
+        let slotL = v["todoSlotL"] ?? -1
+        let textL = v["todoTextL"] ?? -1
+        let d = v["todoD"] ?? 0
+        guard vw > 0, slotL >= 0, textL > 0,
+              d > 0 else {
+            ck("html_todo_geo", false, "no-todo")
+            DiagLog.shared.log(.error,
+                "EXPORT html todogeo none")
+            return
+        }
+        let slotF = slotL / vw
+        let textF = textL / vw
+        let circF = (slotL + (44 - d) / 2) / vw
+        let ok = slotF >= 0.031 && slotF <= 0.047
+            && textF >= 0.119 && textF <= 0.136
+            && circF >= 0.049 && circF <= 0.066
+        let detail = String(format:
+            "c=%.3f t=%.3f slot=%.3f d=%.1f",
+            circF, textF, slotF, d)
+        ck("html_todo_geo", ok, detail)
+        DiagLog.shared.log(ok ? .info : .error,
+            "EXPORT html todogeo " + detail)
     }
 }
 
@@ -883,7 +976,7 @@ final class ProbeGeoMeasurer:
             deadline: .now() + 0.3) { [weak self] in
             guard let self else { return }
             self.webView.evaluateJavaScript(
-                "(function(){var q=function(s){return document.querySelector(s)};var r=function(e){return e?e.getBoundingClientRect():null};var pre=q('.editor-body pre');var back=q('.moment-export-back');var cols=document.querySelectorAll('.export-col');var pr=r(pre),br=r(back);var c1=cols.length?r(cols[0]):null;var c2=cols.length>1?r(cols[1]):null;return {vw:window.innerWidth,preL:pr?pr.left:-1,preW:pr?pr.width:0,backL:br?br.left:-1,col1L:c1?c1.left:-1,col1W:c1?c1.width:0,col2L:c2?c2.left:-1,col2W:c2?c2.width:0}})()")
+                "(function(){var q=function(s){return document.querySelector(s)};var r=function(e){return e?e.getBoundingClientRect():null};var pre=q('.editor-body pre');var back=q('.moment-export-back');var cols=document.querySelectorAll('.export-col');var pr=r(pre),br=r(back);var c1=cols.length?r(cols[0]):null;var c2=cols.length>1?r(cols[1]):null;var cb=q('.editor-body .todo-checkbox');var tt=q('.editor-body .todo-text');var cr=r(cb),tr=r(tt);var td=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--todo-d'))||0;return {vw:window.innerWidth,preL:pr?pr.left:-1,preW:pr?pr.width:0,backL:br?br.left:-1,col1L:c1?c1.left:-1,col1W:c1?c1.width:0,col2L:c2?c2.left:-1,col2W:c2?c2.width:0,todoSlotL:cr?cr.left:-1,todoTextL:tr?tr.left:-1,todoD:td}})()")
             { obj, _ in
                 var out: [String: Double] = [:]
                 if let d = obj as? [String: Any] {

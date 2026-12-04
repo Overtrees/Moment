@@ -88,6 +88,19 @@ enum ExportTheme {
             ("--font-small", px(Marks.dynFont(
                 size: 12, style: .caption1))),
         ])
+        // 待办圆径（fix_export_todo_inset_
+        // 20261204）：编辑页勾选字形口径单点——
+        // title2 派生基准 22、封顶 30（Moment-
+        // EditorBlockRow 的 min(f22, 30) 同式）；
+        // 导出两面共用本派生（CSS ::before 圆径
+        // 引用 var(--todo-d)、自绘经 PdfDraw-
+        // Theme 解析同值），禁任一面另抄数字。
+        let todoD = min(Marks.dynFont(
+            size: 22, style: .title2).pointSize, 30)
+        v.append(("--todo-d",
+                  todoD == todoD.rounded()
+                    ? "\(Int(todoD))px"
+                    : String(format: "%.1fpx", todoD)))
         // 行距变量（fix_export_html_style_20261203）：
         // 编辑页行距口径是 lineHeightMultiple（乘字
         // 体自然行高，Marks.withRhythm），CSS 的
@@ -186,6 +199,18 @@ enum ExportTheme {
     /// Maker 纸面 = 内容实测框），内缩量改由
     /// 只内缩内容盒的 shell padding 承接——
     /// 总量守恒、提供者唯一。
+    /// 待办行口径（fix_export_todo_inset_
+    /// 20261204 改判）：旧形（勾选 20 见方贴列
+    /// 左、文 +30、顶对齐）系导出壳早期自带近
+    /// 似值、从未对过编辑页——0.9.116 装机用
+    /// 户实报文起点显著左偏。改判收敛编辑页单
+    /// 点：行内距 8 / 勾选槽 44 / 间隙 10（文
+    /// 起点 = 列左 +62、文宽 = 列宽 −70）、圆
+    /// 径 var(--todo-d) 槽内居中、行内垂直居
+    /// 中（多行待办勾选居中于文块）、已办 =
+    /// 删除线 + 变灰（编辑面 applyDoneStyle
+    /// 全量；变灰色 --text-muted 与 doneText
+    /// 逐值同源）。自绘面 drawTodo 同式同值。
     static let css = """
 *{box-sizing:border-box}
 html{color-scheme:light}
@@ -223,10 +248,11 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body h4,.editor-body h5,.editor-body h6{font-size:var(--font-h4)}
 .editor-body a{color:var(--color-accent)}
 .editor-body blockquote{margin:.75em 0;padding:10px 14px;font-size:var(--font-quote);line-height:var(--line-quote);border-left:3px solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
-.note-todo{display:flex;gap:10px;align-items:flex-start;margin:0 0 .65em}
-.todo-checkbox{flex:0 0 auto;width:20px;height:20px;margin-top:3px;border:1.5px solid var(--text-secondary);border-radius:50%;display:grid;place-items:center;color:#fff;font-size:var(--font-small);line-height:1}
-.todo-checkbox.is-checked{background:var(--color-accent);border-color:var(--color-accent)}
-.note-todo.is-checked .todo-text{color:var(--text-muted)}
+.note-todo{display:flex;gap:10px;align-items:center;margin:0 0 .65em;padding:0 8px}
+.todo-checkbox{flex:0 0 auto;position:relative;width:44px;height:44px;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
+.todo-checkbox::before{content:"";position:absolute;left:50%;top:50%;width:var(--todo-d);height:var(--todo-d);transform:translate(-50%,-50%);box-sizing:border-box;border:1.5px solid var(--text-secondary);border-radius:50%}
+.todo-checkbox.is-checked::before{background:var(--color-accent);border-color:var(--color-accent)}
+.note-todo.is-checked .todo-text{color:var(--text-muted);text-decoration:line-through}
 .note-callout{margin:.75em 0;padding:12px 14px;font-size:var(--font-quote);line-height:var(--line-callout);border:1px solid var(--border-color);border-radius:var(--radius-12)}
 .note-callout .callout-title{font-weight:700;margin-bottom:4px}
 .editor-body pre{max-width:100%;overflow:auto;padding:12px 14px;border:1px solid var(--border-color);border-radius:var(--radius-12);background:var(--code-bg);font-size:var(--font-code);line-height:var(--line-code);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}

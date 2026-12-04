@@ -301,6 +301,39 @@ extension BridgeExportProbe {
             langCode: g.langCode)
     }
 
+    /// 待办几何负对照夹具（fix_export_todo_
+    /// inset_20261204）：与 makeGeoContext 同
+    /// 形（题/段/代码带在位）但去两待办、带下
+    /// 补一段同文段落——待办行量测器在此须报
+    /// 无行（段落行首墨贴列左、无勾选签名），
+    /// 证 pdf_todo_geo / pdf_draw_todo_geo 的
+    /// 正对照非虚报。其余字段与几何夹具逐值
+    /// 同源（makeDrawGeoControlContext 同式）。
+    static func makeGeoNoTodoContext()
+        -> ExportContext {
+        let g = makeGeoContext()
+        let para2 = block(["type": "paragraph",
+            "children": [["text": "几何正文，量测"
+                + "内容列内缩与列宽。"]]])
+        return ExportContext(
+            title: g.title,
+            displayTitle: g.displayTitle,
+            subtitle: g.subtitle,
+            avatarDataURL: g.avatarDataURL,
+            dark: g.dark, pageBgCSS: g.pageBgCSS,
+            bgImageDataURL: g.bgImageDataURL,
+            bgVeilCSS: g.bgVeilCSS,
+            bgVeilAlpha: g.bgVeilAlpha,
+            columns: nil,
+            blocks: g.blocks.filter {
+                $0.type != "todo"
+            } + [para2],
+            files: g.files,
+            fileNames: g.fileNames,
+            missingFiles: g.missingFiles,
+            langCode: g.langCode)
+    }
+
     /// 自绘小样夹具（plan_pdf_selfdraw 阶段一）：
     /// 最硬特征集切片——28px 一级题 / 富文本段
     /// （粗/斜/高亮/代码/链接/上下标）/ 嵌套引
