@@ -693,7 +693,11 @@ extension ListView {
                 .glassCard()
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    titleRow(memo, size: 16)
+                    // 标题字号两卡统一 15（图片卡
+                    // 口径，fix_card_align_native_
+                    // runtime_20261204 改判：16/15
+                    // 分叉直接决定标题显示字数）。
+                    titleRow(memo, size: 15)
                     metaRow(memo, isImage: false,
                             expandHint: expandHint,
                             collapseHint: collapseHint)
@@ -730,42 +734,57 @@ extension ListView {
 
     private func titleRow(_ memo: MemoItem,
                           size: CGFloat) -> some View {
-        // 标题上限口径（审计二轮更正 C-A7）：Web
-        // .item-title-text 的 max-width 60% 以其包含
-        // 块 .item-title-main 为基数；title-main 与
-        // .item-tag-list 各 flex:1（basis 0）——有
-        // 标签时两区各占半行，文本卡标题上限 =
-        // 60% × 半行 ≈ 30% 行宽；无标签时 tag-list
-        // 不渲染、main 独占整行、上限 60% 行宽。
-        // 图文卡 .img-card-title-text 无 max-width，
-        // 占满 title-main 全宽。此前恒按 0.6×整行：
-        // 有标签时长标题多显约一倍、图文卡截断偏早。
-        // ── 2026-12-04 改判（align_card_face，用户真机
-        // 截图实报文本卡与图片卡卡面不对齐、令以图片卡
-        // 为准；报告 align_card_face_text_image_
-        // 20261204.md）：上段 60% 口径退役——标题上限
-        // 两卡统一 = mainW（标题区全宽），isImage 分叉
-        // 参随之删除；胶囊新增单枚上限 chipCap（标签
-        // 区半宽 − 2，与 Web calc(50% - 2px) 同式），
-        // 此前单枚无上限、长标签整枚占满标签区（截图
-        // 中图片卡胶囊的「截断」实为标签区框 clipped
-        // 副产物、非单枚口径）。Web 同步收敛于
-        // verify_rustweb §67、原生锁 verify_ios [223]。
+        // 标题行布局沿革：C-A7 曾按 Web 60% 推
+        // 导（文本卡上限 mainW×0.6、图文卡全
+        // 宽）；2026-12-04 AF225 改判两卡上限
+        // 统一（标题 = 标题区全宽、胶囊单枚
+        // chipCap），见 align_card_face_text_
+        // image_20261204.md。── 同日运行时复核
+        // 改判（fix_card_align_native_runtime_
+        // 20261204，用户装 0.9.110 后实报「为
+        // 什么还是不一样」）：AF225 只改了上限
+        // 常数，分配仍走 maxWidth 软帧 + Spacer
+        // 的 SwiftUI 协商——装机实测量得标题实
+        // 渲染 140.7 / 153.7pt 均未达上限
+        // 164.5、欠量随内容漂移；胶囊被协商压
+        // 至约 1/3 区宽（chipCap 80.25 从不生
+        // 效），单枚字数随协商漂移；且两调用点
+        // 字号 16（文）/ 15（图）分叉直接决定
+        // 标题显示字数差。本行改判：布局决定
+        // 全量收口纯核心 HomeTitleRowMath（定
+        // 额帧 + 胶囊等额水位配宽 + 呈现串按
+        // 实测宽预截断），本函数只按数落帧、零
+        // 协商面；字号两调用点统一为图片卡的
+        // 15（用户令以图片卡为准）。布局决定
+        // 经 onAppear 记 Diag「HOME titlerow」
+        // 行（TitleRowDiagGate 去重），装机桥
+        // 验可逐卡读数对账；判据见本线报告。
         GeometryReader { geo in
             let w = geo.size.width
             // 标签派生走有界缓存（fix_home_
             // scroll_perf），同 squareTags。
             let cardTags = HomeCardDerivations.shared
                 .tags(for: memo, library: library)
-            let hasTags = !cardTags.isEmpty
-            // title-main 宽：有标签半行、无标签整行。
-            let mainW = hasTags ? w * 0.5 : w
-            // 标题上限两卡统一 = mainW（2026-12-04
-            // 改判，见函数头注）；胶囊单枚上限 =
-            // 标签区（w×0.5）半宽 − 2。
-            let titleCap = mainW
-            let chipCap = w * 0.25 - 2
-            HStack(spacing: 6) {
+            // 胶囊字形度量与渲染同源：渲染字体
+            // = FontFactory.font(size: f10,
+            // .regular)，其本体即 baseFont(f10,
+            // effectiveWeight(.regular)) 的
+            // CTFont 桥——度量直取同一 UIFont
+            // 实测（NSString UIKit 度量），与
+            // 核心注入契约同值同源。
+            let chipUIFont = FontFactory.baseFont(
+                size: f10,
+                weight: FontFactory.effectiveWeight(
+                    .regular, style: .body))
+            let layout = HomeTitleRowMath.layout(
+                rowWidth: w, pinned: memo.pinned,
+                tags: cardTags,
+                measure: { text in
+                    (text as NSString).size(
+                        withAttributes: [.font: chipUIFont]
+                    ).width
+                })
+            HStack(spacing: HomeTitleRowMath.rowSpacing) {
                 if memo.pinned {
                     Circle()
                         .fill(T.warning)
@@ -783,43 +802,42 @@ extension ListView {
                         weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
-                    .frame(maxWidth: titleCap,
+                    .frame(width: layout.titleWidth,
                            alignment: .leading)
-                Spacer(minLength: 4)
-                if hasTags {
-                    // 标签区：flex:1 半行封顶、右对
-                    // 齐；chip 间距 4（.item-tag-list
-                    // gap，二轮微差）。
-                    HStack(spacing: 4) {
-                        ForEach(cardTags.prefix(3),
-                                id: \.self) { tag in
-                            // chip 本体（Web .glass-
-                            // tag + 行卡内联度量：accent
-                            // 蓝字、control 底 + 边、
-                            // font 10 / line-height 18 /
-                            // padding 0/5，base.css:354-
-                            // 358、list.rs:1164-1172）。
-                            // 此前灰字、无边、高 ≈16
-                            // （B2 登记项）。高以 min-
-                            // Height 18 承载（DT 韧性
-                            // 类 B，impl_dt_home_resi-
-                            // lience R-1）：18 是 Web
-                            // 行高本体、默认档托底逐值
-                            // 不变，AX 档随字生长不裁；
-                            // 行盒 20×titleFontScale
-                            // 同步缩放、恒容得下。
-                            Text("#\(tag)")
+                if layout.tagAreaWidth > 0 {
+                    // 标签区：定宽、右对齐；chip
+                    // 本体（Web .glass-tag + 行卡
+                    // 内联度量：accent 蓝字、
+                    // control 底 + 边、font 10 /
+                    // line-height 18 / padding
+                    // 0/5，base.css:354-358、
+                    // list.rs:1164-1172）。高以
+                    // minHeight 18 承载（DT 韧性
+                    // 类 B，impl_dt_home_resi-
+                    // lience R-1）：18 是 Web 行
+                    // 高本体、默认档托底逐值不
+                    // 变，AX 档随字生长不裁；行
+                    // 盒 20×titleFontScale 同步
+                    // 缩放、恒容得下。胶囊宽与呈
+                    // 现串由布局核心定额（chip.
+                    // width 含双侧 padding、串
+                    // 已预截断），本处只落帧。
+                    HStack(spacing: HomeTitleRowMath.chipSpacing) {
+                        ForEach(Array(layout.chips.enumerated()),
+                                id: \.offset) { _, chip in
+                            Text(chip.text)
                                 .font(FontFactory.font(size: f10, weight: .regular))
                                 .foregroundStyle(
                                     T.glassLabelAccent)
                                 .lineLimit(1)
-                                .padding(.horizontal, 5)
+                                .padding(.horizontal,
+                                          HomeTitleRowMath.chipPaddingH)
                                 .frame(minHeight: 18)
                                 .glassControl(radius: Radius.pill)
-                                .frame(maxWidth: chipCap)
+                                .frame(width: chip.width)
                         }
                     }
-                    .frame(maxWidth: w * 0.5,
+                    .frame(width: layout.tagAreaWidth,
                            alignment: .trailing)
                     .clipped()
                 }
@@ -828,6 +846,11 @@ extension ListView {
             // 号经 titleFontScale 随 Dynamic Type 放
             // 大，行盒同步 20×scale，防大字号档挤压。
             .frame(height: 20 * titleFontScale)
+            .onAppear {
+                TitleRowDiagGate.record(
+                    memoId: memo.id, rowWidth: w,
+                    layout: layout, tags: cardTags)
+            }
         }
         .frame(height: 20 * titleFontScale)
     }

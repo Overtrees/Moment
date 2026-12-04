@@ -4115,12 +4115,25 @@ else
 fi
 rm -rf "$E222D"
 echo "[225] 卡面截断口径对齐（align_card_face_text_image，2026-12-04 用户令：文本卡与图片卡标题/胶囊截断以图片卡为单源对齐；判据 docs/reports/align_card_face_text_image_20261204.md；Web 同规在 verify_rustweb §67 + probe_card_face_align 同内容双卡对照探针）"
+# AF225-1 改判注（fix_card_align_native_runtime_
+# 20261204，同日运行时复核）：0.9.110 装机实测证
+# 明 AF225 的上限口径虽已统一、分配机制（maxWidth
+# 软帧 + Spacer 协商）使实渲染恒未达上限且随内容
+# 漂移——本组原断言（titleCap/chipCap 在 titleRow
+# 内的定义/消费形态）随实现收口纯核心 HomeTitle
+# RowMath 而改判：口径值（对半定额、chipCap 同
+# 式）迁核心保值、本组改锁「口径迁核 + 字号分叉
+# 退役 + 旧形态零残留」，分配机制与定额帧的严口
+# 径锁在 [226] AF226。
 # AF225-1 源码形态对账（纯文本断言、无工具链依赖）：
-# ① titleRow 标题上限两卡统一 = mainW（let titleCap
-#    = mainW 恰一），0.6 系数全 app 零残留；
+# ① chipCap 口径式迁 MomentHomeRows.swift 布局核
+#    心恰一定义（值逐字不变）；
 # ② titleRow 签名无 isImage 分叉参、两消费点同签名；
-# ③ 胶囊单枚上限 chipCap = w * 0.25 - 2 恰一定义、
-#    恰一消费（.frame(maxWidth: chipCap)）。
+# ③ 标题字号两调用点统一 15（图片卡口径）：size: 15
+#    恰二、size: 16 零残留；
+# ④ 旧形态零残留：let titleCap / .frame(maxWidth:
+#    chipCap) 全 app 代码面（剥注释）零、mainW * 0.6
+#    零残留（沿革不变）。
 AF225OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 def rd(p):
@@ -4129,30 +4142,31 @@ def rd(p):
     except OSError:
         return ""
 grid = rd("MomentHomeGrid.swift")
+rows = rd("MomentHomeRows.swift")
 problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-need("AF225-1 titlecap-single",
-     grid.count("let titleCap = mainW") == 1)
-need("AF225-1 chipcap-def",
-     grid.count("let chipCap = w * 0.25 - 2") == 1)
-need("AF225-1 chipcap-consume",
-     grid.count(".frame(maxWidth: chipCap)") == 1)
+need("AF225-1 chipcap-in-core",
+     rows.count("let chipCap = w * 0.25 - 2") == 1)
 need("AF225-1 sig-nobranch",
      re.search(r"titleRow\(_ memo: MemoItem,\s+size: CGFloat\)",
                grid) is not None
      and "isImage: Bool = false) -> some View" not in grid)
 need("AF225-1 consume-count",
      grid.count("titleRow(memo, size:") == 2)
+need("AF225-1 fontsize-unified",
+     grid.count("titleRow(memo, size: 15)") == 2
+     and grid.count("titleRow(memo, size: 16)") == 0)
 residue = []
 for p in glob.glob("*.swift"):
     t = rd(p)
     code = "\n".join(l for l in t.split("\n")
                      if not l.strip().startswith("//"))
-    if "mainW * 0.6" in code:
+    if "mainW * 0.6" in code or "let titleCap =" in code \
+            or ".frame(maxWidth: chipCap)" in code:
         residue.append(p)
-need("AF225-1 no-06-residue", not residue)
+need("AF225-1 no-legacy-residue", not residue)
 if problems:
     print("AF225 FAIL: " + "; ".join(problems)
           + ("; residue=" + ",".join(residue) if residue else ""))
@@ -4161,7 +4175,7 @@ print("AF225 OK")
 PYEOF
 )
 if [ "$AF225OUT" = "AF225 OK" ]; then
-  ok "AF225-1 卡面对齐单点（标题上限两卡统一 mainW + 0.6 全 app 零残留 + titleRow 无 isImage 分叉 + 胶囊 chipCap 单点定义/消费）"
+  ok "AF225-1 卡面对齐口径迁核（chipCap 同式入布局核心 + 字号两调用点统一 15 + titleCap 软帧旧形态全 app 零残留）"
 else
   bad "AF225-1 卡面对齐接线漂移：$AF225OUT"
 fi
@@ -4284,6 +4298,244 @@ if [ "$HT224KEYS" = "OK" ]; then
 else
   bad "HT224-4 五语包 hashtag 键缺失"
 fi
+
+echo "[226] 标题行布局定额单点（fix_card_align_native_runtime_20261204，用户 2026-12-04 装 0.9.110 后实报「为什么还是不一样」；定因 = AF225 只收敛上限常数、分配仍走 maxWidth 软帧 + Spacer 协商（装机实测标题/胶囊实渲染均未达上限且随内容漂移）+ 两调用点字号 16/15 分叉直决标题字数；根治 = 布局决定收口纯核心 HomeTitleRowMath 定额分配（标题/标签区定宽帧、胶囊等额水位配宽 + 呈现串按实测宽预截断、核心无卡种入参）+ 字号统一 15 + Diag「HOME titlerow」布局记行；判据 docs/reports/fix_card_align_native_runtime_20261204.md；本组归 TREE 类——静态段抽取器登记 226 于 TREE 集）"
+# AF226-1 源码形态对账（纯文本断言、无工具链依赖）：
+# ① 核心纯度：TITLEROW 段在 MomentHomeRows.swift
+#    恰一对标记、含 HomeTitleRowMath、段内无卡种
+#    入参（isImage 零）、文件恒纯 Foundation；
+# ② 接线定额：titleRow 恰一消费核心、标题/标签
+#    区/胶囊三帧恒定宽（.frame(width:)）、titleRow
+#    函数体内 maxWidth 与 Spacer 零残留；
+# ③ Diag 记行：TitleRowDiagGate 定义 + record 消
+#    费恰一、「HOME titlerow」字面在位。
+AF226OUT=$(python3 - <<'PYEOF'
+import re, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+rows = rd("MomentHomeRows.swift")
+grid = rd("MomentHomeGrid.swift")
+perf = rd("MomentHomePerf.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("AF226-1 markers",
+     rows.count("TITLEROW-CORE-BEGIN") == 1
+     and rows.count("TITLEROW-CORE-END") == 1)
+seg = ""
+m = re.search(r"TITLEROW-CORE-BEGIN(.*?)TITLEROW-CORE-END",
+              rows, re.S)
+if m:
+    seg = m.group(1)
+need("AF226-1 core-defined", "enum HomeTitleRowMath" in seg)
+need("AF226-1 no-cardtype-input", "isImage" not in seg)
+need("AF226-1 rows-pure",
+     "import SwiftUI" not in rows
+     and "import UIKit" not in rows)
+need("AF226-1 consume-single",
+     grid.count("HomeTitleRowMath.layout(") == 1)
+need("AF226-1 fixed-frames",
+     ".frame(width: layout.titleWidth," in grid
+     and ".frame(width: layout.tagAreaWidth," in grid
+     and grid.count(".frame(width: chip.width)") == 1)
+tbody = ""
+m2 = re.search(r"private func titleRow\(.*?\n    \}\n",
+               grid, re.S)
+if m2:
+    # 剥注释行后查（函数头沿革注里有旧形态字面、
+    # 非执行面，与 AF225 残留检查同口径）。
+    tbody = "\n".join(
+        l for l in m2.group(0).split("\n")
+        if not l.strip().startswith("//"))
+need("AF226-1 no-negotiation",
+     len(tbody) > 0 and "maxWidth" not in tbody
+     and "Spacer(" not in tbody)
+need("AF226-1 diag-gate",
+     grid.count("TitleRowDiagGate.record(") == 1
+     and "enum TitleRowDiagGate" in perf
+     and perf.count("\"HOME titlerow memo=") == 1)
+if problems:
+    print("AF226 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("AF226 OK")
+PYEOF
+)
+if [ "$AF226OUT" = "AF226 OK" ]; then
+  ok "AF226-1 标题行布局单点（核心纯 Foundation 无卡种入参 + titleRow 定宽三帧零协商 + Diag 记行闸在位）"
+else
+  bad "AF226-1 标题行布局接线漂移：$AF226OUT"
+fi
+# AF226-2 纯核心表驱动：抽段编译 + 实跑（真机两
+# 篇内容复刻逐值 + 水位冻结序 + chipCap 生效点 +
+# 负对照扫掠：多行宽下 Σ配宽/单枚上限/呈现串可
+# 入帧恒成立——协商旧形态下皆可破）。
+E226D=$(mktemp -d)
+{ echo 'import Foundation'
+  sed -n '/TITLEROW-CORE-BEGIN/,/TITLEROW-CORE-END/p' \
+    MomentHomeRows.swift
+} > "$E226D/core.swift"
+cat > "$E226D/main.swift" <<'CORE226EOF'
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func approx(_ a: CGFloat, _ b: CGFloat,
+            _ tol: CGFloat = 0.01) -> Bool {
+    abs(a - b) <= tol
+}
+// 确定性桩度量（10pt 名义面）：CJK/省略号满
+// 格 10、# 5.5、拉丁小写/数字 5.5、大写 7、
+// 空格 3、其余 6。本表只验分配算法与截断契
+// 约（度量同源性由消费方 UIFont 注入保证、
+// 归装机 Diag 读数验）。
+func stubMeasure(_ s: String) -> CGFloat {
+    var w: CGFloat = 0
+    for ch in s {
+        if ch == "…" { w += 10 }
+        else if ch == "#" { w += 5.5 }
+        else if ch == " " { w += 3 }
+        else if let v = ch.unicodeScalars.first?.value,
+                v >= 0x2E80 { w += 10 }
+        else if ch.isUppercase { w += 7 }
+        else if ch.isLetter || ch.isNumber { w += 5.5 }
+        else { w += 6 }
+    }
+    return w
+}
+func lay(_ w: CGFloat = 329, pinned: Bool = false,
+         tags: [String]) -> HomeTitleRowMath.Layout {
+    HomeTitleRowMath.layout(rowWidth: w, pinned: pinned,
+                            tags: tags, measure: stubMeasure)
+}
+func fitOK(_ l: HomeTitleRowMath.Layout) -> Bool {
+    for c in l.chips {
+        if stubMeasure(c.text) + 10 > c.width + 0.001 {
+            return false
+        }
+        if c.text.hasSuffix("…")
+            && stubMeasure(c.text) + 10 > c.width - 0.5 + 0.001 {
+            return false
+        }
+    }
+    return true
+}
+
+// A 真机文本篇复刻（w=329、标签实值）
+let t34 = String(repeating: "t", count: 34)
+let a = lay(tags: ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"])
+check(approx(a.titleWidth, 164.5), "A titleWidth")
+check(approx(a.tagAreaWidth, 158.5), "A tagAreaWidth")
+check(a.chips.count == 3, "A count")
+check(a.chips.allSatisfy { approx($0.width, 150.5 / 3, 0.02) },
+      "A widths equal-thirds")
+check(approx(a.chips.reduce(0) { $0 + $1.width }, 150.5),
+      "A sum")
+check(a.chips.map(\.text) == ["#标题…", "#rryy…", "#Thet…"],
+      "A texts \(a.chips.map(\.text))")
+check(fitOK(a), "A fit")
+
+// B 真机图片篇复刻：饱和输入几何与 A 逐值同
+let b = lay(tags: ["你笨呐嗯OKJoe", t34, "ttttttyttyyy"])
+check(b.chips.map(\.width) == a.chips.map(\.width),
+      "B widths == A widths")
+check(b.chips.map(\.text) == ["#你笨…", "#tttt…", "#tttt…"],
+      "B texts \(b.chips.map(\.text))")
+check(fitOK(b), "B fit")
+
+// C 同输入同输出（决定性）
+check(lay(tags: ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"]) == a,
+      "C deterministic")
+
+// D 短标签贴合（不拉长、不截断）
+let d = lay(tags: ["The", "标题"])
+check(d.chips.map(\.width) == [33.5, 35.5], "D widths")
+check(d.chips.map(\.text) == ["#The", "#标题"], "D texts")
+
+// E 无标签：标题整行、标签区 0
+let e = lay(tags: [])
+check(e.titleWidth == 329 && e.tagAreaWidth == 0
+      && e.chips.isEmpty, "E notags")
+
+// F 置顶：标题宽扣圆点区 12
+let f = lay(pinned: true, tags: ["标题胶囊"])
+check(approx(f.titleWidth, 152.5), "F titleWidth")
+check(f.chips.first?.width == 55.5
+      && f.chips.first?.text == "#标题胶囊", "F chip")
+
+// G 单枚长标签：chipCap 恰生效（80.25）
+let g = lay(tags: [t34])
+check(g.chips.first.map { approx($0.width, 80.25, 0.001) } ?? false,
+      "G chipCap")
+check(g.chips.first?.text == "#ttttttttt…",
+      "G text \(g.chips.first?.text ?? "-")")
+check(fitOK(g), "G fit")
+
+// H 水位冻结序：短枚冻结贴合、中枚冻结、长
+// 枚吃余量（按输入位决定、不按大小重排）
+let h = lay(tags: ["The", t34, "标题胶囊"])
+check(h.chips.map(\.width) == [33.5, 61.5, 55.5],
+      "H widths \(h.chips.map(\.width))")
+check(h.chips[0].text == "#The"
+      && h.chips[2].text == "#标题胶囊"
+      && h.chips[1].text == "#tttttt…", "H texts")
+check(fitOK(h), "H fit")
+
+// I 负对照扫掠：多行宽 × 多标签集，恒满足
+// Σ配宽 + 间距 ≤ 标签区、单枚 ≤ chipCap、
+// 呈现串可入帧、标题/标签区划分恒等行宽
+let sets: [[String]] = [
+    ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"],
+    ["你笨呐嗯OKJoe", t34, "ttttttyttyyy"],
+    ["The"], ["a", "bb", "ccc"], [t34, t34, t34],
+    ["短", "中等长度标签词", "x"],
+]
+for w in [CGFloat(320), 329, 361, 393, 500] {
+    for tags in sets {
+        let l = lay(w, tags: tags)
+        let n = l.chips.count
+        let sum = l.chips.reduce(0) { $0 + $1.width }
+            + CGFloat(max(0, n - 1)) * 4
+        check(sum <= l.tagAreaWidth + 0.01,
+              "I sum w=\(w) tags=\(tags.count)")
+        check(l.chips.allSatisfy {
+            $0.width <= w * 0.25 - 2 + 0.01 && $0.width >= 0
+        }, "I cap w=\(w) tags=\(tags.count)")
+        check(fitOK(l), "I fit w=\(w) tags=\(tags.count)")
+        check(approx(l.titleWidth + 6 + l.tagAreaWidth, w, 0.001),
+              "I partition w=\(w)")
+    }
+}
+
+if failures == 0 {
+    print("TITLEROW_CORE_PASS")
+} else {
+    print("TITLEROW_CORE_FAIL \(failures)")
+}
+CORE226EOF
+SWIFTC226=""
+for c226 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c226" ] && [ -x "$c226" ]; then
+    SWIFTC226="$c226"; break
+  fi
+done
+if [ -n "$SWIFTC226" ] \
+   && "$SWIFTC226" -O -o "$E226D/core_test" \
+        "$E226D/core.swift" "$E226D/main.swift" \
+        2>"$E226D/err.log" \
+   && [ "$("$E226D/core_test" 2>/dev/null)" = "TITLEROW_CORE_PASS" ]; then
+  ok "AF226-2 标题行布局纯核心表驱动全过（真机两篇复刻逐值 + 水位冻结序 + chipCap 生效点 + 负对照扫掠）"
+else
+  bad "AF226-2 标题行布局纯核心表驱动失败（swiftc=$SWIFTC226，详见编译/运行输出）"
+fi
+rm -rf "$E226D"
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi

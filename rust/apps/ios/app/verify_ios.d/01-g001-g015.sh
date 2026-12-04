@@ -1539,11 +1539,20 @@ fi
 # 用户令以图片卡为准对齐）：原推导（文本卡上限
 # mainW * 0.6）退役、两卡统一 = mainW——本格改锁
 # 新推导在位 + 旧式零残留；严口径单点锁在 [225]。
-if has 'let titleCap = mainW' "$HOMEALL" \
-   && ! has 'mainW \* 0.6' "$HOMEALL"; then
-  ok "微差11/12 标题上限统一推导在位（2026-12-04 改判）"
+# 同日再改判（fix_card_align_native_runtime_
+# 20261204，0.9.110 装机运行时实测推翻「上限
+# 即分配」：软帧协商下标题/胶囊实渲染均未达
+# 上限、随内容漂移）：布局决定收口纯核心
+# HomeTitleRowMath 定额分配，titleCap 软上限
+# 形态退役——本格改锁核心消费在位 + 两代旧
+# 式（0.6 系数 / titleCap 软帧）零残留；严口
+# 径单点锁改指 [226]。
+if has 'HomeTitleRowMath.layout(' "$HOMEALL" \
+   && ! has 'mainW \* 0.6' "$HOMEALL" \
+   && ! has 'let titleCap = mainW' "$HOMEALL"; then
+  ok "微差11/12 标题行布局定额单点在位（2026-12-04 运行时复核改判）"
 else
-  bad "微差11/12 标题上限推导缺失"
+  bad "微差11/12 标题行布局推导缺失"
 fi
 # 追加·小差 7：摘要 strip_markdown 全规则链在位。
 if has 'static func stripFootnoteDef' "$HOMEALL" \
