@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 186)
+     build.count("MomentGestureHint.swift") == 187)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 186 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 186 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 187 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 187 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"

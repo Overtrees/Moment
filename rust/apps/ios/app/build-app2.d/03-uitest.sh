@@ -449,6 +449,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentBridgeScenarios.swift" \
   "$HERE/MomentInputLatency.swift" \
   "$HERE/MomentBridgeUITestEditor.swift" "$HERE/MomentBridgeUITestHashtag.swift" -primary-file "$HERE/MomentBridgeUITestTapFocus.swift" \
+  "$HERE/MomentBridgeUITestBgSheet.swift" \
   "$HERE/MomentTreeWait.swift" \
   "$HERE/MomentStatusBarEngine.swift" \
   "$HERE/MomentStatusBarRoot.swift" \
@@ -1856,6 +1857,7 @@ $TC/usr/bin/swift-frontend -frontend -c \
   "$HERE/MomentLibrary.swift" \
   "$HERE/MomentInputLatency.swift" \
   -primary-file "$HERE/MomentBridgeUITestBgSheet.swift" "$HERE/MomentBridgeUITestBg.swift" \
+  "$HERE/MomentBridgeUITestTapFocus.swift" \
   "$HERE/MomentPersistedLedger.swift" \
   "$HERE/MomentIcons.swift" \
   "$HERE/MomentImageViews.swift" \
