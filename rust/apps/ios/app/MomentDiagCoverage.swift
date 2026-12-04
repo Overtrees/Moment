@@ -221,7 +221,8 @@ enum DiagCoverage {
                       "SCROLL open",
                       "INPUTLAT",
                       "EDIT title session",
-                      "EDIT sel"],
+                      "EDIT sel",
+                      "EDIT bgsheet derive"],
             readout: ["editor.view#focusBlockId",
                       "editor.view#memoId",
                       "editor.blockRow#type",
@@ -237,7 +238,8 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
-                       "EDIT sel gate"],
+                       "EDIT sel gate",
+                       "EDIT bgsheet derive"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
