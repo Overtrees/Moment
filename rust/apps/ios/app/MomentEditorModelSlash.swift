@@ -481,7 +481,17 @@ extension EditorModel {
                                  tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
         if l > 0 {
-            if act == "highlight" {
+            if act == "hashtag" {
+                // 标签（2026-12-04 用户裁定恢复，原版
+                // inline_hashtag ['#','']）：与行内公式
+                // 同族——'#' 是字面文本（编辑态保留字
+                // 面、落盘纯文本），只在选区首加前缀、
+                // 无后缀；产出由首页标签扫描（Home
+                // tags）派生卡面胶囊，不入 runs 标记
+                // 模型、不造第二格式。
+                insertRun(b, at: s, run: ["text": "#"])
+                pendingCaretOffset = s + l + 1
+            } else if act == "highlight" {
                 insertRun(b, at: s + l, run: ["text": "=="])
                 insertRun(b, at: s, run: ["text": "=="])
                 pendingCaretOffset = s + l + 2
@@ -499,7 +509,16 @@ extension EditorModel {
             }
         } else {
             let at = slashTokenStart
-            if act == "highlight" {
+            if act == "hashtag" {
+                // 无选区占位：'#'+种子文纯文本（同高亮
+                // 占位口径：写入时按当前语言解析、落盘
+                // 纯文本）；不走下方通例——通例会给种
+                // 子文打 act 标记键，hashtag 非标记型、
+                // 打标即造第二格式。
+                let ph = "#\(Lang.t("editor.inline_seed"))"
+                insertRun(b, at: at, run: ["text": ph])
+                pendingCaretOffset = at + ph.count
+            } else if act == "highlight" {
                 // 占位文走语言包键（fix_factory_seed_
                 // i18n_2，同种子文口径）：写入时按当前
                 // 语言解析、落盘仍为纯文本，存量已落盘
@@ -573,7 +592,7 @@ extension EditorModel {
             pushHistory()
         }
         let inlineActs: Set<String> = [
-            "bold", "italic", "code", "strikethrough",
+            "bold", "italic", "code", "strikethrough", "hashtag",
             "highlight", "link", "mathInline",
         ]
         if inlineActs.contains(act) {

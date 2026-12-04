@@ -773,17 +773,18 @@ then
 else
   bad "7c 豁免登记与实算不一致（见上两行，定性后登记或改译）"
 fi
-# I4：斜杠表换键锁——24 项 titleLangKey/subLangKey
+# I4：斜杠表换键锁——25 项 titleLangKey/subLangKey
 # 存键 + 计算属性解析面在位（与 Web 存键同构）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# 计数沿革：24 → 25（2026-12-04 hashtag 恢复，restore_hashtag_20261204；新项专锁见 [223] HT223）。
 SLSEG=$(awk '/^enum SlashCmds/,/^    \]$/' "$EMODELALL")
-if [ "$(echo "$SLSEG" | grep -c 'titleLangKey: "slash\.')" = 24 ] \
-   && [ "$(echo "$SLSEG" | grep -c 'subLangKey: "slash\.')" = 24 ] \
+if [ "$(echo "$SLSEG" | grep -c 'titleLangKey: "slash\.')" = 25 ] \
+   && [ "$(echo "$SLSEG" | grep -c 'subLangKey: "slash\.')" = 25 ] \
    && has 'var title: String { Lang.t(titleLangKey) }' "$EMODELALL" \
    && has 'var sub: String { Lang.t(subLangKey) }' "$EMODELALL"; then
-  ok "I4 斜杠表 24 项已存键（titleLangKey/subLangKey + Lang.t 解析面）"
+  ok "I4 斜杠表 25 项已存键（titleLangKey/subLangKey + Lang.t 解析面）"
 else
-  bad "I4 斜杠表换键不全（24 组键字段与解析面须齐备）"
+  bad "I4 斜杠表换键不全（25 组键字段与解析面须齐备）"
 fi
 # AUD-C-04：EditorView 头部须有 LangStore 观察声明
 # （编辑器整树含斜杠面板随语言重演算）。

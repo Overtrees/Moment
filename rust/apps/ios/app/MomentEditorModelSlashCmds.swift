@@ -62,6 +62,7 @@ enum SlashCmds {
         .init(act: "bold", oid: "bold", ty: "inline_bold", icon: Icons.bold, titleLangKey: "slash.bold", subLangKey: "slash.bold_sub", shortcut: "** **", group: 0, kw: "b bold 加粗 粗体", py: "jc"),
         .init(act: "italic", oid: "italic", ty: "inline_italic", icon: Icons.italic, titleLangKey: "slash.italic", subLangKey: "slash.italic_sub", shortcut: "* *", group: 0, kw: "i italic 斜体 倾斜", py: "xt"),
         .init(act: "highlight", oid: "highlight", ty: "inline_highlight", icon: Icons.highlighter, titleLangKey: "slash.highlight", subLangKey: "slash.highlight_sub", shortcut: "== ==", group: 0, kw: "h highlight 高亮", py: "gl"),
+        .init(act: "hashtag", oid: "hashtag", ty: "inline_hashtag", icon: Icons.number, titleLangKey: "slash.hashtag", subLangKey: "slash.hashtag_sub", shortcut: "#", group: 0, kw: "tag hashtag 标签 #", py: "bq"),
         .init(act: "codeBlock", oid: "codeBlock", ty: "code_block", icon: Icons.chevronLeftForwardslashChevronRight, titleLangKey: "slash.code_block", subLangKey: "slash.code_block_sub", shortcut: "```", group: 0, kw: "code codeblock 代码块", py: "dmk"),
         .init(act: "mathBlock", oid: "mathBlock", ty: "math_block", icon: Icons.sum, titleLangKey: "slash.math_block", subLangKey: "slash.math_block_sub", shortcut: "$$", group: 0, kw: "math formula block 公式块", py: "gsk"),
         .init(act: "bulletList", oid: "unorderedList", ty: "unordered_list", icon: Icons.listBullet, titleLangKey: "slash.bullet_list", subLangKey: "slash.bullet_list_sub", shortcut: "- ", group: 0, kw: "list ul 无序列表 列表", py: "wxl"),

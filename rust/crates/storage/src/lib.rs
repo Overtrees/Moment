@@ -3069,3 +3069,71 @@ mod orphan_gc_tests {
         assert_eq!(raw, "corrupt{");
     }
 }
+
+#[cfg(test)]
+mod hashtag_search_tests {
+    use super::*;
+
+    fn memo(id: &str, body: &str, updated: &str) -> Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id,
+            "title": format!("篇{id}"),
+            "createdAt": "2026-01-02T03:04:05.000Z",
+            "updatedAt": updated,
+            "doc": [
+                { "type": "paragraph", "id": format!("{id}-p1"),
+                  "children": [{ "text": body }] }
+            ]
+        }))
+        .unwrap()
+    }
+
+    /// 标签值搜索映射（2026-12-04 hashtag 恢复线
+    /// 实测坐实并锁）：标签以纯文本 #值 存在于正文，
+    /// FTS 内容即 plain_text（含 # 原文）——带 # 查
+    /// 询经 trigram 逐字三元组只命中真带标签的篇，
+    /// 不带 # 查询按值子串命中全部含值篇。两输入形
+    /// 态都命中目标篇、无关篇与纯提及篇不被 # 查询
+    /// 误命中（负对照），编辑改标签后旧值即时零命
+    /// 中、新值命中（upsert 的 FTS 先删后插收敛）。
+    #[test]
+    fn hashtag_value_search_mapping() {
+        let mut store = Store::open_in_memory().unwrap();
+        store.upsert_memo(&memo("tag-a", "周末去爬山 #标签 好天气", "2026-01-02T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("tag-b", "四天三夜 #旅行日记 完结", "2026-01-03T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("tag-c", "普通正文没有标记", "2026-01-04T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("tag-d", "标签在句中无井号", "2026-01-05T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("lat-a", "trip notes #travel and #travel2024 end", "2026-01-06T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("lat-b", "travel without hash", "2026-01-07T03:04:05.000Z")).unwrap();
+
+        // 带 # ：只命中带标签篇（纯提及篇 tag-d /
+        // lat-b 为负对照）。
+        assert_eq!(store.search("#标签").unwrap(), vec!["tag-a".to_string()]);
+        assert_eq!(store.search("#旅行日记").unwrap(), vec!["tag-b".to_string()]);
+        assert_eq!(store.search("#travel").unwrap(), vec!["lat-a".to_string()]);
+        assert_eq!(store.search("#travel2024").unwrap(), vec!["lat-a".to_string()]);
+        // 不带 # ：按值命中全部含值篇（标签篇的正文
+        // 本含值原文，一并命中是值映射的应有之义）。
+        let mut hits = store.search("标签").unwrap();
+        hits.sort();
+        assert_eq!(hits, vec!["tag-a".to_string(), "tag-d".to_string()]);
+        assert_eq!(store.search("旅行日记").unwrap(), vec!["tag-b".to_string()]);
+        let mut hits = store.search("travel").unwrap();
+        hits.sort();
+        assert_eq!(hits, vec!["lat-a".to_string(), "lat-b".to_string()]);
+        // 不存在的值：两形态皆空。
+        assert!(store.search("#不存在的标签").unwrap().is_empty());
+        assert!(store.search("不存在的值").unwrap().is_empty());
+
+        // 紧贴前文（无空格分隔）同样成标签、同样命中。
+        store.upsert_memo(&memo("mid-a", "爬山#标签紧贴前文", "2026-01-08T03:04:05.000Z")).unwrap();
+        let mut hits = store.search("#标签").unwrap();
+        hits.sort();
+        assert_eq!(hits, vec!["mid-a".to_string(), "tag-a".to_string()]);
+        // 编辑收敛：改标签后旧值零命中、新值命中。
+        store.upsert_memo(&memo("mid-a", "爬山#新标签紧贴前文", "2026-01-09T03:04:05.000Z")).unwrap();
+        assert_eq!(store.search("#标签").unwrap(), vec!["tag-a".to_string()]);
+        assert_eq!(store.search("#新标签").unwrap(), vec!["mid-a".to_string()]);
+        assert_eq!(store.search("新标签").unwrap(), vec!["mid-a".to_string()]);
+    }
+}

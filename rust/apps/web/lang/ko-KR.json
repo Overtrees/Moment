@@ -378,6 +378,8 @@
   "slash.gallery_sub": "여러 이미지 갤러리 삽입",
   "slash.group_basic": "기본 블록",
   "slash.group_media": "미디어 블록",
+  "slash.hashtag": "태그",
+  "slash.hashtag_sub": "#태그 삽입",
   "slash.heading1": "제목 1",
   "slash.heading1_sub": "제목 1",
   "slash.heading2": "제목 2",

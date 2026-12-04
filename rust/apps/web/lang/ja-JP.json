@@ -378,6 +378,8 @@
   "slash.gallery_sub": "複数画像のギャラリーを挿入",
   "slash.group_basic": "基本ブロック",
   "slash.group_media": "メディアブロック",
+  "slash.hashtag": "タグ",
+  "slash.hashtag_sub": "#タグを挿入",
   "slash.heading1": "見出し 1",
   "slash.heading1_sub": "見出し 1",
   "slash.heading2": "見出し 2",

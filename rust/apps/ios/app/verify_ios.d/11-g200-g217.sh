@@ -4116,5 +4116,53 @@ fi
 rm -rf "$E222D"
 
 
+echo "[223] 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版定义 inline_hashtag ['#','']——选区加 # 前缀、无选区 #+种子文，产出纯文本 #标签，与首页标签扫描派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 I4 改判 24 → 25 同批；搜索值映射经 storage/FFI 实测现行已覆盖（带 # 只命中带标签篇、不带 # 按值命中、编辑收敛），断言在 storage hashtag_search_tests、本组只锁菜单/分发/执行/图标/五语键面）"
+# HT223-1 定义面：命令表条目全字段（act/oid/
+# ty/icon/文案键）在位。
+if has 'act: "hashtag", oid: "hashtag", ty: "inline_hashtag"' "$EMODELALL" \
+   && has 'icon: Icons.number, titleLangKey: "slash.hashtag", subLangKey: "slash.hashtag_sub"' "$EMODELALL"; then
+  ok "HT223-1 斜杠表 hashtag 条目在位（inline_hashtag + number 图标 + 五语文案键）"
+else
+  bad "HT223-1 斜杠表 hashtag 条目缺失或字段漂移"
+fi
+# HT223-2 分发 + 执行：inlineActs 收编 hashtag；
+# 选区臂字面前缀 run、无选区臂 '#'+种子文纯文本
+# run（负面对照：hashtag 不得落入通例标记 run——
+# 标记键 act:true 形即第二格式）。
+if has '"strikethrough", "hashtag",' "$EMODELALL" \
+   && [ "$(grep -c 'if act == "hashtag" {' "$EMODELALL")" = 2 ] \
+   && hasE 'insertRun\(b, at: s, run: \["text": "#"\]\)' "$EMODELALL" \
+   && hasE 'let ph = "#\\\(Lang\.t\("editor\.inline_seed"\)\)"' "$EMODELALL"; then
+  ok "HT223-2 hashtag 分发与双臂执行在位（选区前缀/无选区占位，纯文本族）"
+else
+  bad "HT223-2 hashtag 分发或执行臂缺失"
+fi
+# HT223-3 图标单源：number 符号名只在
+# MomentIcons.swift 定义（GS113 单源口径）。
+if has 'static let number = "number"' MomentIcons.swift; then
+  ok "HT223-3 Icons.number 单源在位"
+else
+  bad "HT223-3 Icons.number 缺失"
+fi
+# HT223-4 五语键：slash.hashtag/_sub 五包齐且
+# 非空（消费方 = 本表与 Web SLASH_CMDS 同键，
+# 僵尸键门禁由 verify_rustweb §1 + 深检守）。
+HT223KEYS=$(python3 - <<'PYEOF'
+import json, sys
+ok = True
+for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    d = json.load(open(f"../../web/lang/{code}.json"))
+    for k in ("slash.hashtag", "slash.hashtag_sub"):
+        if not d.get(k):
+            ok = False
+print("OK" if ok else "MISSING")
+PYEOF
+)
+if [ "$HT223KEYS" = "OK" ]; then
+  ok "HT223-4 五语包 slash.hashtag/_sub 齐备非空"
+else
+  bad "HT223-4 五语包 hashtag 键缺失"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
