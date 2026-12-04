@@ -188,9 +188,20 @@
         flex: 0 0 auto; min-width: 0;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         display: block;
-        max-width: 60%;
+        /* 标题截断口径与图片卡 .img-card-title-text 对齐
+           （align_card_face，2026-12-04 用户令）：此前
+           max-width:60%（以 .item-title-main 为基数）令文本
+           卡标题恒比图片卡早截约四成，收敛为同值 100%——
+           两卡标题同以各自标题区全宽为上限、单行省略。
+           锁 verify_rustweb §67、行为 probe_card_face_align。 */
+        max-width: 100%;
     }
     .item-tag-list { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex: 1; flex-wrap: wrap; min-width: 0; overflow: hidden; }
+    /* 标签胶囊单枚截断口径单点（align_card_face，2026-12-04）：
+       两卡共用 TagList 组件、共用本规则——单枚上限 = 标签区
+       半宽（与宽屏图片卡既有 calc(50% - 2px) 同式，宽屏侧
+       同值收敛于 .container .item-tag 一条，不再分卡各写）。 */
+    .item-tag { max-width: calc(50% - 2px); overflow: hidden; text-overflow: ellipsis; }
     .item-tag-more { display: none; }
     .item-title.new-card-title {
         color: var(--text-secondary);
@@ -216,7 +227,14 @@
        list.rs 内联 display:flex 整串迁此（单
        消费点、逐值不变），遵样式立规。 */
     .img-text .t { font-size: 0.9375rem; font-weight: var(--font-weight-bold); display: flex; align-items: center; gap: 6px; width: 100%; }
-    .img-card-title-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* flex: 1 1 0%（align_card_face，2026-12-04）：.t 行内
+       标题与标签区改与文本卡 .item-title 同分布（两区各
+       flex:1、basis 0 对半）——此前标题按内容基准（flex
+       0 1 auto），标题内容超行宽时收缩全由 basis 0 的标
+       签区承担、标签区被压至 0 宽（探针实证：标题 408px
+       内容下标签区 0px、胶囊成 10px 碎条）；对半后两区
+       宽恒定、与原生 titleRow 的 mainW 对半口径一致。 */
+    .img-card-title-text { flex: 1 1 0%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .img-text .m { font-size: 0.75rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
     .expand-btn {
         display: inline-flex; align-items: center; gap: 4px;
@@ -512,7 +530,10 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     .container .item-tag {
         box-sizing: border-box;
         flex: 0 1 auto;
-        max-width: 100%;
+        /* 单枚上限与图片卡同值（align_card_face，2026-12-04）：
+           此前文本卡 100%、图片卡 calc(50% - 2px) 分叉，
+           收敛为本条单点、图片卡侧同值声明已删。 */
+        max-width: calc(50% - 2px);
         overflow: hidden;
         text-overflow: ellipsis;
         font-size: var(--font-11) !important;
@@ -596,7 +617,8 @@ input::placeholder, textarea::placeholder { color: var(--color-placeholder); opa
     }
     .container .img-card .item-tag {
         flex: 0 1 auto;
-        max-width: calc(50% - 2px);
+        /* max-width 已收敛至 .container .item-tag 单点
+           （align_card_face，2026-12-04），此处只留字号面差异。 */
         font-size: var(--font-10) !important;
         line-height: 18px !important;
         padding: 0 6px !important;
