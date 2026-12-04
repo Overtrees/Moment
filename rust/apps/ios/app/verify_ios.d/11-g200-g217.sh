@@ -3960,8 +3960,8 @@ else
   bad "PV222-2 纯核心夹具失败（swiftc=$SWIFTC222，详见编译/运行输出）"
 fi
 rm -rf "$E222D"
-echo "[223] PDF 增量叠加真机形态与拒因记行（fix_pdf_append_realdevice，2026-12-04：0.9.109 装机桥验浅色连跑 3 次确定性 path=rebuild——增量主路真机从未接合、旧记行只记 path 结果不记被拒守卫（红线第 9 条决策记行缺口）；本组锁三面：① 守卫具名拒因——transformDiagnosed 回 reason 码（structure.*/chain.*/runs-empty/non-bmp/selfverify）、补录器合成回落原因（append-reject:<守卫>/append-verify:<自验因>）、PdfMaker 记 path=rebuild reason= 行，一次真机导出即读出断点；② 补录字体身份改系统真实字体名 PingFangSC-Regular（非嵌入 CID 字体靠名称在消费方解析、自造名无落点不入抽取；资源键 /MNSUPP 不变、产物字节不得再含自造名）；③ 真机形态夹具——Quartz 特征骨架（1.3 头 + 二进制注释行 + 对象号乱序 + /Info+/ID trailer + xref 两子段 + 页 /Annots//CropBox + 资源 ExtGState/ProcSet + Type0 子集字体条目，据真 Quartz PDFContext 产物结构转录、内容脱敏）须 ACCEPT，xref 流骨架须以 structure.xref-not-table 具名被拒；本组归 TREE 类（静态段抽取器登记））"
-# PV223-1 源码形态：拒因面 + 记行接线 + 字体身份
+echo "[228] PDF 增量叠加真机形态与拒因记行（fix_pdf_append_realdevice，2026-12-04：0.9.109 装机桥验浅色连跑 3 次确定性 path=rebuild——增量主路真机从未接合、旧记行只记 path 结果不记被拒守卫（红线第 9 条决策记行缺口）；本组锁三面：① 守卫具名拒因——transformDiagnosed 回 reason 码（structure.*/chain.*/runs-empty/non-bmp/selfverify）、补录器合成回落原因（append-reject:<守卫>/append-verify:<自验因>）、PdfMaker 记 path=rebuild reason= 行，一次真机导出即读出断点；② 补录字体身份改系统真实字体名 PingFangSC-Regular（非嵌入 CID 字体靠名称在消费方解析、自造名无落点不入抽取；资源键 /MNSUPP 不变、产物字节不得再含自造名）；③ 真机形态夹具——Quartz 特征骨架（1.3 头 + 二进制注释行 + 对象号乱序 + /Info+/ID trailer + xref 两子段 + 页 /Annots//CropBox + 资源 ExtGState/ProcSet + Type0 子集字体条目，据真 Quartz PDFContext 产物结构转录、内容脱敏）须 ACCEPT，xref 流骨架须以 structure.xref-not-table 具名被拒；本组归 TREE 类（静态段抽取器登记））"
+# PV228-1 源码形态：拒因面 + 记行接线 + 字体身份
 if has 'transformDiagnosed' MomentExportPdfAppend.swift \
    && has 'structure.xref-not-table' MomentExportPdfAppend.swift \
    && has 'chain.kids-count' MomentExportPdfAppend.swift \
@@ -3969,19 +3969,19 @@ if has 'transformDiagnosed' MomentExportPdfAppend.swift \
    && has 'append-verify:' MomentExportPdfTextLayer.swift \
    && has '" reason=' MomentExportPdf.swift \
    && has '/BaseFont /PingFangSC-Regular' MomentExportPdfAppend.swift; then
-  ok "PV223-1 拒因记行面（transformDiagnosed 具名码 + 回落原因合成 + path reason= 记行 + 字体真实名）"
+  ok "PV228-1 拒因记行面（transformDiagnosed 具名码 + 回落原因合成 + path reason= 记行 + 字体真实名）"
 else
-  bad "PV223-1 拒因记行面漂移"
+  bad "PV228-1 拒因记行面漂移"
 fi
-# PV223-2 纯核心夹具实跑：真机形态两骨架 +
+# PV228-2 纯核心夹具实跑：真机形态两骨架 +
 # 拒因读数四例 + 字体身份字节断言。
-E223D=$(mktemp -d)
+E228D=$(mktemp -d)
 { sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
     MomentExportPdfTextLayer.swift
   sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
     MomentExportPdfAppend.swift
-} > "$E223D/core.swift"
-cat > "$E223D/main.swift" <<'CORE223EOF'
+} > "$E228D/core.swift"
+cat > "$E228D/main.swift" <<'CORE228EOF'
 import Foundation
 
 var failures = 0
@@ -4183,25 +4183,25 @@ if failures == 0 {
 } else {
     print("PDFAPPEND_RD_FAIL \(failures)")
 }
-CORE223EOF
-SWIFTC223=""
-for c223 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+CORE228EOF
+SWIFTC228=""
+for c228 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
             "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
             "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c223" ] && [ -x "$c223" ]; then
-    SWIFTC223="$c223"; break
+  if [ -n "$c228" ] && [ -x "$c228" ]; then
+    SWIFTC228="$c228"; break
   fi
 done
-if [ -n "$SWIFTC223" ] \
-   && "$SWIFTC223" -lm -O -o "$E223D/core_test" \
-        "$E223D/core.swift" "$E223D/main.swift" \
-        2>"$E223D/err.log" \
-   && [ "$("$E223D/core_test" 2>/dev/null)" = "PDFAPPEND_RD_PASS" ]; then
-  ok "PV223-2 真机形态夹具全过（Quartz 骨架 ACCEPT/内容序/前缀 + xref 流具名拒 + 拒因四例 + 字体身份字节断言）"
+if [ -n "$SWIFTC228" ] \
+   && "$SWIFTC228" -lm -O -o "$E228D/core_test" \
+        "$E228D/core.swift" "$E228D/main.swift" \
+        2>"$E228D/err.log" \
+   && [ "$("$E228D/core_test" 2>/dev/null)" = "PDFAPPEND_RD_PASS" ]; then
+  ok "PV228-2 真机形态夹具全过（Quartz 骨架 ACCEPT/内容序/前缀 + xref 流具名拒 + 拒因四例 + 字体身份字节断言）"
 else
-  bad "PV223-2 真机形态夹具失败（swiftc=$SWIFTC223，详见编译/运行输出）"
+  bad "PV228-2 真机形态夹具失败（swiftc=$SWIFTC228，详见编译/运行输出）"
 fi
-rm -rf "$E223D"
+rm -rf "$E228D"
 echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203，用户 2026-12-03 定案：缩写恒 1 位小数、整数部分 ≤3 位、再大跳档；单位按语言自动——中文 万/亿、日 万/億、韩 만/억 系 ×10⁴ 档、英文 k/M 系 ×10³ 档；单点 = MomentHomeRows.swift ExpandCountCore 纯核心 + ExpandCount 门面，Grid 两消费点全走它、无第二实现；Web 同规在 countfmt.rs / verify_rustweb §65）"
 # CF222-1 单点与消费接线 python 对账。
 CF222OUT=$(python3 - <<'PYEOF'
@@ -4422,9 +4422,9 @@ else
   bad "AF225-1 卡面对齐接线漂移：$AF225OUT"
 fi
 
-echo "[223] 场景行查找折叠口径（fix_scenario_row_lookup_20261204：0.9.109 装机桥验 multiselect_export 两跑同点红——夹具落折叠子列被折去位、行不入呈现行集、注册表无其条目，场景按「行必在册」旧口径直调 surfaceInvoke 即 missing；多选功能本体无回退（真机手用正常）。根治三件：① 展开/收起收口 expandSublist/collapseSublist 单点（列表提示/网格钮/桥面三路同体、Diag 同行），expandedKeys 裸写清零；② syncRowRegistry 对账扩面——折叠子列挂 home.sublist 面（expand 动作 + hiddenIds/expanded 回读、与行面同对账点同生灭），对账签名扩折叠集分量（隐藏集变即触发对账）；③ 场景行查找改 surfaceInvokeRow(s) 折叠感知口径（不在册且属折叠子列 → 经 home.sublist 展开 → 轮询入册再调；不属任何折叠子列如实失败 + SCENARIO rowlookup error 行，禁硬编码跳过）。同族普查：SI 搜索景走索引直读、拖拽景走块序/Diag、perf 景走 Diag 行等待——均不经行注册表，无同盲区（报告列账）。新面/新行已登记 DiagCoverage（home surfaces/readout/decision + bridge anchor）"
-# SR223-1..4 机制对账（python 单点核查 + 负对照）。
-SR223OUT=$(python3 - <<'PYEOF'
+echo "[229] 场景行查找折叠口径（fix_scenario_row_lookup_20261204：0.9.109 装机桥验 multiselect_export 两跑同点红——夹具落折叠子列被折去位、行不入呈现行集、注册表无其条目，场景按「行必在册」旧口径直调 surfaceInvoke 即 missing；多选功能本体无回退（真机手用正常）。根治三件：① 展开/收起收口 expandSublist/collapseSublist 单点（列表提示/网格钮/桥面三路同体、Diag 同行），expandedKeys 裸写清零；② syncRowRegistry 对账扩面——折叠子列挂 home.sublist 面（expand 动作 + hiddenIds/expanded 回读、与行面同对账点同生灭），对账签名扩折叠集分量（隐藏集变即触发对账）；③ 场景行查找改 surfaceInvokeRow(s) 折叠感知口径（不在册且属折叠子列 → 经 home.sublist 展开 → 轮询入册再调；不属任何折叠子列如实失败 + SCENARIO rowlookup error 行，禁硬编码跳过）。同族普查：SI 搜索景走索引直读、拖拽景走块序/Diag、perf 景走 Diag 行等待——均不经行注册表，无同盲区（报告列账）。新面/新行已登记 DiagCoverage（home surfaces/readout/decision + bridge anchor）"
+# SR229-1..4 机制对账（python 单点核查 + 负对照）。
+SR229OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
     try:
@@ -4442,40 +4442,40 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# SR223-1 展开/收起单点：定义恰一 + 记行在定义内 +
+# SR229-1 展开/收起单点：定义恰一 + 记行在定义内 +
 # 四消费面全走单点 + 裸写清零（负对照）。
-need("SR223-1 expand-single",
+need("SR229-1 expand-single",
      rows.count("func expandSublist(key: String)") == 1
      and rows.count("func collapseSublist(key: String)") == 1
      and rows.count("APP row expand tap") == 1
      and rows.count("APP row collapse tap") == 1)
-need("SR223-1 no-raw-writes",
+need("SR229-1 no-raw-writes",
      "expandedKeys.insert" not in grid
      and "expandedKeys.remove" not in grid
      and rows.count("expandedKeys.insert") == 1
      and rows.count("expandedKeys.remove") == 1)
-need("SR223-1 routed",
+need("SR229-1 routed",
      rows.count("expandSublist(key: key)") == 2
      and rows.count("collapseSublist(key: key)") == 1
      and grid.count("expandSublist(key: key)") == 1
      and grid.count("collapseSublist(key: key)") == 1)
-# SR223-2 子列面与对账扩面：条目构造单点 + 同点对账
+# SR229-2 子列面与对账扩面：条目构造单点 + 同点对账
 # （集外注销/离场全清）+ 签名覆盖折叠集 + 折叠派生
 # 只走 HomeRows.fold 单点（负对照：无第二份 >2 规则）。
-need("SR223-2 sublist-entry",
+need("SR229-2 sublist-entry",
      rows.count('id: "home.sublist"') == 1
      and "func makeSublistEntry" in rows
      and '"hiddenIds"' in rows
      and '"expanded"' in rows)
-need("SR223-2 reconcile",
+need("SR229-2 reconcile",
      "sublistOwners" in home
      and rows.count("unregisterSublist") >= 3
      and "let foldedNow = foldedSublists" in rows)
-need("SR223-2 signature-and-fold",
+need("SR229-2 signature-and-fold",
      rows.count("foldedSublists") >= 3
      and rows.count("HomeRows.fold(") == 2
      and "total > 2" not in rows)
-# SR223-3 场景折叠感知口径：helper 定义 + 决策记行
+# SR229-3 场景折叠感知口径：helper 定义 + 决策记行
 # 齐 + 两景全部行调用改走 helper（负对照：Write/
 # WriteDelete 内 surfaceInvoke 直调 home.row 零残留）
 # + 失败路 done(false) 在位（不假成功）。
@@ -4489,35 +4489,35 @@ def direct_row_invokes(src):
         if '"home.row"' in src[i:i + 80]:
             n += 1
         i += 1
-need("SR223-3 helper",
+need("SR229-3 helper",
      clean.count("func surfaceInvokeRow(") == 1
      and clean.count("func surfaceInvokeRows(") == 1
      and "SCENARIO rowlookup expand" in clean
      and "SCENARIO rowlookup missing" in clean
      and "SCENARIO rowlookup timeout" in clean
      and clean.count("done(false)") >= 2)
-need("SR223-3 migrated",
+need("SR229-3 migrated",
      write.count("surfaceInvokeRows(") == 1
      and wdel.count("surfaceInvokeRows(") == 2
      and direct_row_invokes(write) == 0
      and direct_row_invokes(wdel) == 0)
-# SR223-4 诊断普查登记：新面/新回读键/新锚双向在册。
-need("SR223-4 coverage",
+# SR229-4 诊断普查登记：新面/新回读键/新锚双向在册。
+need("SR229-4 coverage",
      '"home.sublist"' in cov
      and "home.sublist#hiddenIds" in cov
      and "home.sublist#expanded" in cov
      and '"SCENARIO rowlookup"' in cov
      and '"APP row expand tap"' in cov)
 if problems:
-    print("SR223 FAIL: " + "; ".join(problems))
+    print("SR229 FAIL: " + "; ".join(problems))
     sys.exit(1)
-print("SR223 OK")
+print("SR229 OK")
 PYEOF
 )
-if [ "$SR223OUT" = "SR223 OK" ]; then
-  ok "SR223-1..4 场景行查找折叠口径（展开单点四路同体 + home.sublist面对账扩面 + 签名覆盖折叠集 + 场景 helper 折叠感知 + 普查登记，负对照齐）"
+if [ "$SR229OUT" = "SR229 OK" ]; then
+  ok "SR229-1..4 场景行查找折叠口径（展开单点四路同体 + home.sublist面对账扩面 + 签名覆盖折叠集 + 场景 helper 折叠感知 + 普查登记，负对照齐）"
 else
-  bad "SR223 场景行查找折叠口径漂移：$SR223OUT"
+  bad "SR229 场景行查找折叠口径漂移：$SR229OUT"
 fi
 
 echo "[223] 选中高亮形状同心锁（fix_square_highlight_corners_20261204，用户 2026-12-04 真机实报：多选已选卡背后浅蓝矩形四角直角突出于胶囊卡圆角之外；定因 = 两行尾修饰器以裸 Color 作 background——裸色层挂卡面之外、不吃卡自身 clipShape，帧同框而角必直；根治 = 高亮收 SelectionTint 形状单点（宿主同半径圆角形填充），半径随宿主面令牌（行卡 cardL / 方卡 grid、与各面 glassCard 同值）；负对照：旧裸色形态回潮 / 半径与宿主面脱钩 / 未选中落层——对应子项即红；几何终判（逐角像素）归组版装机桥验，本组锁机制形态）"
@@ -4637,12 +4637,12 @@ if [ "$HT224KEYS" = "OK" ]; then
 else
   bad "HT224-4 五语包 hashtag 键缺失"
 fi
-echo "[226] 个人头像（impl_home_avatar_20261204，用户 2026-12-04 定案：首页头像补与编辑页标题坞头像同款编辑——长按门禁 + 同一换图链；显示三级优先派生 编辑头像 > iCloud 账号头像 > 默认恐龙，编辑恒最高、账号更新只在未编辑时跟随且走事件驱动（NSUbiquityIdentityDidChange + 回前台重读、无轮询无 TTL）；派生单点 ProfileAvatarCore.resolve（纯核心夹具直测）、存储单点 ProfileAvatarStore（设备级 UserDefaults 单键、非库内容不进 avatars 逐篇通道）；iCloud 账号级现行 = 能力位占位（无公开 API 返回 Apple ID 头像图 + entitlements 无 iCloud 容器 + TEST SIGNING 零容器授权，实证见报告），provider 面可替换、派生与呈现不随实现变；组号 [226] 避 0.9.110 线已占 [223]-[225]；本组归 TREE 类（静态段抽取器登记））"
-# PA226-1 单点与接线 python 对账（定义唯一/派生
+echo "[230] 个人头像（impl_home_avatar_20261204，用户 2026-12-04 定案：首页头像补与编辑页标题坞头像同款编辑——长按门禁 + 同一换图链；显示三级优先派生 编辑头像 > iCloud 账号头像 > 默认恐龙，编辑恒最高、账号更新只在未编辑时跟随且走事件驱动（NSUbiquityIdentityDidChange + 回前台重读、无轮询无 TTL）；派生单点 ProfileAvatarCore.resolve（纯核心夹具直测）、存储单点 ProfileAvatarStore（设备级 UserDefaults 单键、非库内容不进 avatars 逐篇通道）；iCloud 账号级现行 = 能力位占位（无公开 API 返回 Apple ID 头像图 + entitlements 无 iCloud 容器 + TEST SIGNING 零容器授权，实证见报告），provider 面可替换、派生与呈现不随实现变；组号 [230]（基点自编 [226]、0.9.111 合流与 AF226 撞号重排定号）；本组归 TREE 类（静态段抽取器登记））"
+# PA230-1 单点与接线 python 对账（定义唯一/派生
 # 只在存储内/存储键全仓唯一字面/页眉消费新钮/编
 # 辑页逐篇头像面未动/长按 tag 分面/事件驱动两信
 # 号面在位 + 无轮询负对照/Diag 决策行六面在位）。
-PA226=$(python3 - <<'PYEOF'
+PA230=$(python3 - <<'PYEOF'
 import glob, re
 def read(p):
     return open(p, encoding="utf-8").read()
@@ -4692,18 +4692,18 @@ for line in ["HOME avatar source ",
 print(" ".join(bad))
 PYEOF
 )
-if [ -z "$PA226" ]; then
-  ok "PA226-1 个人头像单点/接线/事件面/Diag 决策行对账（派生只在存储内解析、存储键全仓唯一、页眉已换新钮、编辑页逐篇头像零触碰、长按 tag 分面、双信号事件驱动无轮询）"
+if [ -z "$PA230" ]; then
+  ok "PA230-1 个人头像单点/接线/事件面/Diag 决策行对账（派生只在存储内解析、存储键全仓唯一、页眉已换新钮、编辑页逐篇头像零触碰、长按 tag 分面、双信号事件驱动无轮询）"
 else
-  bad "PA226-1 个人头像对账漂移：$PA226"
+  bad "PA230-1 个人头像对账漂移：$PA230"
 fi
-# PA226-2 纯核心夹具实跑：PROFILE-CORE 抽段 +
+# PA230-2 纯核心夹具实跑：PROFILE-CORE 抽段 +
 # 优先级四态表驱动 + 负对照扫掠（编辑在位时账号
 # 永不覆盖）+ 清除回落链 + Diag 同名字面锁。
-E226D=$(mktemp -d)
+E230D=$(mktemp -d)
 sed -n '/PROFILE-CORE-BEGIN/,/PROFILE-CORE-END/p' \
-  MomentHomeAvatar.swift > "$E226D/core.swift"
-cat > "$E226D/main.swift" <<'CORE226EOF'
+  MomentHomeAvatar.swift > "$E230D/core.swift"
+cat > "$E230D/main.swift" <<'CORE230EOF'
 import Foundation
 
 var failures = 0
@@ -4731,25 +4731,25 @@ if failures == 0 {
 } else {
     print("PROFILE_AVATAR_CORE_FAIL \(failures)")
 }
-CORE226EOF
-SWIFTC226=""
-for c226 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+CORE230EOF
+SWIFTC230=""
+for c230 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
             "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
             "$(command -v swiftc 2>/dev/null)"; do
-  if [ -n "$c226" ] && [ -x "$c226" ]; then
-    SWIFTC226="$c226"; break
+  if [ -n "$c230" ] && [ -x "$c230" ]; then
+    SWIFTC230="$c230"; break
   fi
 done
-if [ -n "$SWIFTC226" ] \
-   && "$SWIFTC226" -O -o "$E226D/core_test" \
-        "$E226D/core.swift" "$E226D/main.swift" \
-        2>"$E226D/err.log" \
-   && [ "$("$E226D/core_test" 2>/dev/null)" = "PROFILE_AVATAR_CORE_PASS" ]; then
-  ok "PA226-2 个人头像纯核心表驱动全过（四态优先级 + 负对照：编辑在位账号永不覆盖 + 清除回落链 + 字面锁）"
+if [ -n "$SWIFTC230" ] \
+   && "$SWIFTC230" -O -o "$E230D/core_test" \
+        "$E230D/core.swift" "$E230D/main.swift" \
+        2>"$E230D/err.log" \
+   && [ "$("$E230D/core_test" 2>/dev/null)" = "PROFILE_AVATAR_CORE_PASS" ]; then
+  ok "PA230-2 个人头像纯核心表驱动全过（四态优先级 + 负对照：编辑在位账号永不覆盖 + 清除回落链 + 字面锁）"
 else
-  bad "PA226-2 个人头像纯核心表驱动失败（swiftc=$SWIFTC226，详见编译/运行输出）"
+  bad "PA230-2 个人头像纯核心表驱动失败（swiftc=$SWIFTC230，详见编译/运行输出）"
 fi
-rm -rf "$E226D"
+rm -rf "$E230D"
 
 
 echo "[226] 标题行布局定额单点（fix_card_align_native_runtime_20261204，用户 2026-12-04 装 0.9.110 后实报「为什么还是不一样」；定因 = AF225 只收敛上限常数、分配仍走 maxWidth 软帧 + Spacer 协商（装机实测标题/胶囊实渲染均未达上限且随内容漂移）+ 两调用点字号 16/15 分叉直决标题字数；根治 = 布局决定收口纯核心 HomeTitleRowMath 定额分配（标题/标签区定宽帧、胶囊等额水位配宽 + 呈现串按实测宽预截断、核心无卡种入参）+ 字号统一 15 + Diag「HOME titlerow」布局记行；判据 docs/reports/fix_card_align_native_runtime_20261204.md；本组归 TREE 类——静态段抽取器登记 226 于 TREE 集）"

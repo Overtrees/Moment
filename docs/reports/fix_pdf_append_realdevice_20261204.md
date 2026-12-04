@@ -30,15 +30,15 @@
 
 - **拒因记行（红线第 9 条缺口收口）**：`PdfAppendCore` 新增 `transformDiagnosed(original:runs:) -> (data, reason)`，`transform` 降为其无记行包装（PV222 既有调用面不动）。`parseStructure` / `pageChain` 全守卫穿 `reject` 具名码：`structure.no-startxref / xref-not-table / xref-parse / trailer-parse / encrypt / prev-present / no-root`、`chain.root / pages / kids-count / page / contents-kind / contents-empty / resources-body / resources-kind / resources-missing / font-body / font-kind`、`runs-empty / non-bmp / patch.contents-kind / selfverify`。其中 `structure.xref-not-table` 专名 xref 流签名（startxref 落点非 xref 表关键字）。
 - **回落原因合成与记行**：补录器把两条回落因合成 reason 码（`append-reject:<守卫名>` / `append-verify:<自验因>`），随 `Outcome.supplemented` 上送；重建再失败时 failed 原因串前缀同码（账不丢）。PdfMaker 记行扩展：`EXPORT pdf supplement path=rebuild reason=<码>`（append 行保形不变）。DiagCoverage 导出条目既有前缀锚 `EXPORT pdf supplement` 覆盖新行、无需改登记。
-- **补录字体身份根治**：增量段三处字体名 `/MomentSupp` → **`/PingFangSC-Regular`**（Type0 /BaseFont、CIDFont /BaseFont、FontDescriptor /FontName 同步）——系统真实字体名、消费方按名可解析；资源键 `/MNSUPP` 不变（文档内名、与字体身份无关）。产物字节不得再含自造名（PV223 字节断言锁）。
+- **补录字体身份根治**：增量段三处字体名 `/MomentSupp` → **`/PingFangSC-Regular`**（Type0 /BaseFont、CIDFont /BaseFont、FontDescriptor /FontName 同步）——系统真实字体名、消费方按名可解析；资源键 `/MNSUPP` 不变（文档内名、与字体身份无关）。产物字节不得再含自造名（PV228 字节断言锁）。
 - **回落次序不变**：append 不合（被拒/自验不过）才回落重建、再失败回原件，交付判据（PDFKit 抽取真含才交付）一字未动。
 
 ## 三、断言与验证账
 
-- **新组 [223] PV223**（verify_ios.d/11，与 PV222 并置、归 TREE 类、静态段抽取器 TREE 集已登记 223；注：0.9.110 分支另有同号组（SH223 等），合流时按既有惯例重排组号）：
-  - PV223-1 源码形态：transformDiagnosed 与具名码在位、补录器 append-reject:/append-verify: 合成在位、PdfMaker ` reason=` 记行在位、Append 含 `/BaseFont /PingFangSC-Regular`。
-  - PV223-2 宿主实跑五例：① **Quartz 特征骨架**（据真样本结构转录、内容脱敏：%PDF-1.3 + 二进制注释行、对象号乱序、trailer /Info+/ID、xref 两子段含缺号自由项、页 /Annots//CropBox、资源 ProcSet/ExtGState、Type0 子集字体条目）→ ACCEPT + 前缀恒等 + 内容序 [3,14] + supplementFont=18 + 字体身份字节断言（新名在位、自造名零残留）；② **xref 流骨架** → 具名拒 `structure.xref-not-table`；③ 拒因读数三例（runs-empty / non-bmp / chain.kids-count）+ 成功 reason=nil。
-- **本机实跑（2026-12-04）**：PV223-1 ✓ / PV223-2 ✓（PDFAPPEND_RD_PASS）；PV222-1/2 复跑 ✓（核心换核无回归）；PT221 ✓；PL220-1..6 ✓；verify_ios_static.sh **STATIC ALL PASS**；改动三文件（MomentExportPdf / MomentExportPdfTextLayer / MomentExportPdfAppend）以 build-app2.sh 同款参数逐个 primary 真编译**零 error、.o 全产出**。
+- **新组 [228] PV228**（0.9.111 合流定号：基点自编 [223] 与 0.9.110 的 SH223 撞号、重排 [228]；verify_ios.d/11，与 PV222 并置、归 TREE 类、静态段抽取器 TREE 集已登记 228）：
+  - PV228-1 源码形态：transformDiagnosed 与具名码在位、补录器 append-reject:/append-verify: 合成在位、PdfMaker ` reason=` 记行在位、Append 含 `/BaseFont /PingFangSC-Regular`。
+  - PV228-2 宿主实跑五例：① **Quartz 特征骨架**（据真样本结构转录、内容脱敏：%PDF-1.3 + 二进制注释行、对象号乱序、trailer /Info+/ID、xref 两子段含缺号自由项、页 /Annots//CropBox、资源 ProcSet/ExtGState、Type0 子集字体条目）→ ACCEPT + 前缀恒等 + 内容序 [3,14] + supplementFont=18 + 字体身份字节断言（新名在位、自造名零残留）；② **xref 流骨架** → 具名拒 `structure.xref-not-table`；③ 拒因读数三例（runs-empty / non-bmp / chain.kids-count）+ 成功 reason=nil。
+- **本机实跑（2026-12-04）**：PV228-1 ✓ / PV228-2 ✓（PDFAPPEND_RD_PASS）；PV222-1/2 复跑 ✓（核心换核无回归）；PT221 ✓；PL220-1..6 ✓；verify_ios_static.sh **STATIC ALL PASS**；改动三文件（MomentExportPdf / MomentExportPdfTextLayer / MomentExportPdfAppend）以 build-app2.sh 同款参数逐个 primary 真编译**零 error、.o 全产出**。
 - **离线复证**：改后核心对 11 份真 Quartz 样本扫掠结果与改前逐份一致（6 ACCEPT / 5 具名 REJECT）；Quartz 样本叠加产物 pdftotext 抽出补录段、pdffonts 列 PingFangSC-Regular（CID TrueType / Identity-H / uni=yes）。
 - **全量 verify 归 0.9.111 合流批**（验证合并跑口径，本线不抢跑）。
 
@@ -54,5 +54,5 @@
 
 - **实时性**：导出为一次性生成链、无缓存/驻留面，补录与记行都在生成当趟完成。
 - **准确性**：交付仍以 PDFKit 抽取自验为唯一闸（缺失段整段真在才交付）；记行 reason 码与实际被拒守卫一一对应（夹具逐码实证、非文案装饰）。
-- **完整性**：主路原件字节严格前缀保全、基页内容流逐字节不动（PV222/PV223 双锁）；字体改名只动增量段新对象三处名字字段，基面零触碰；回落链 append → rebuild → 原件确定性不变，不产半成品。
+- **完整性**：主路原件字节严格前缀保全、基页内容流逐字节不动（PV222/PV228 双锁）；字体改名只动增量段新对象三处名字字段，基面零触碰；回落链 append → rebuild → 原件确定性不变，不产半成品。
 - **可靠性**：守卫集与回落次序未动、只增可观测性与字体可解析性；任一新记行路径失败不影响交付路径本身（reason 为纯数据上送、无新增 IO/异步面）。

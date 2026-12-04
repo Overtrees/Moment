@@ -39,7 +39,7 @@
 - `MomentAvatarPress.swift`：识别器加 `tag` 参数（默认 "EDIT"，编辑页输出逐字不变），首页传 "HOME" 分面记行。
 - `MomentHomeHeader.swift`：裸 Button+AvatarView 换 HomeAvatarButton(size:72)，常态点按仍进设置、回调逐字保留。
 - `MomentDiagCoverage.swift`：home 模块登记 surfaces +home.avatar、readout +home.avatar#editing/#source、anchors +4、decision +2、mcp +diag:HOME avatar（红线第 9 条桥检测路径）。
-- 校验新组 **[226] PA226**（避 0.9.110 已占 [223]–[225]）入 verify_ios.d/11-g200-g217.sh + 静态抽取 TREE 集：PA226-1 单点/接线/事件面/Diag 对账；PA226-2 纯核心夹具（四态 + 负对照：编辑在位账号永不覆盖、清除回落链、字面锁），变异负对照实证咬合（FAIL ft/fallback-account）。
+- 校验新组 **[230] PA230**（基点自编 [226]、0.9.111 合流与 AF226 撞号重排定号；避 0.9.110 已占 [223]–[225]）入 verify_ios.d/11-g200-g217.sh + 静态抽取 TREE 集：PA230-1 单点/接线/事件面/Diag 对账；PA230-2 纯核心夹具（四态 + 负对照：编辑在位账号永不覆盖、清除回落链、字面锁），变异负对照实证咬合（FAIL ft/fallback-account）。
 - 校验连带改判（判据不降、皆留沿革注）：R31-8 Circle 锚 8→9；AP157-4 改 tag 插值词干 + 默认 EDIT 锁；F30-2 头像点名窗改前 3 后 6 行 + 字面 HomeAvatarButton；R31-3/MS205/IL197/DC181 经复用与登记零改判达标。
 
 ## 五、Web 实现账
@@ -70,7 +70,7 @@
 
 ## 九、验证账
 
-- 原生：改动 5 个 Swift 文件以 build-app2 同款参数逐个 primary 真编译零 error（含 MomentLibrary.swift g14 改文后复编）；verify_ios_static 本机 STATIC ALL PASS（含 PA226、[161] 指南刷新组在 g14 改文后仍全绿）；PA226-2 夹具单跑全过 + 变异负对照咬合。
+- 原生：改动 5 个 Swift 文件以 build-app2 同款参数逐个 primary 真编译零 error（含 MomentLibrary.swift g14 改文后复编）；verify_ios_static 本机 STATIC ALL PASS（含 PA230、[161] 指南刷新组在 g14 改文后仍全绿）；PA230-2 夹具单跑全过 + 变异负对照咬合。
 - Web：cargo test -p moment-web 140/140 全过（新增派生三测）；verify_rustweb 本机 §70 通过，全卷仅 dist 缺失 14 项红——未构建工作树的环境基线类（dist 不存在），与基线红集同类、无本线新增红。
 - **未竟面**：真机/桥面实测（长按进编辑态、换图、来源切换读面）归合流组版装机批（原生 0.9.111）；Web 线上探针复验归下一轮 Web 合流部署批；iCloud 真源接入待个人 Developer 账号与容器到位后替换 provider 实现。
 

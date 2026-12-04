@@ -13,9 +13,9 @@
 
 ## 二、修法（根治三件，无场景内硬编码跳过）
 
-1. **展开/收起单点**（MomentHomeListRows.swift）：新增 `ListView.expandSublist(key:)` / `collapseSublist(key:)`——`nav.expandedKeys` 写入 + Diag「APP row expand/collapse tap」记行只此一份；原四处同体闭包（列表展开/收起提示 MomentHomeListRows、网格展开/收起钮 MomentHomeGrid）全部改走单点，`expandedKeys.insert/remove` 裸写全仓清零（SR223-1 负对照锁）。
+1. **展开/收起单点**（MomentHomeListRows.swift）：新增 `ListView.expandSublist(key:)` / `collapseSublist(key:)`——`nav.expandedKeys` 写入 + Diag「APP row expand/collapse tap」记行只此一份；原四处同体闭包（列表展开/收起提示 MomentHomeListRows、网格展开/收起钮 MomentHomeGrid）全部改走单点，`expandedKeys.insert/remove` 裸写全仓清零（SR229-1 负对照锁）。
 2. **注册对账扩面**（MomentHomeListRows.swift + MomentHome.swift）：`syncRowRegistry` 在同一对账点兼管折叠子列面——按与 cardRows 同派生同规则（`HomeRows.fold` 单点）算出折叠子列集 `foldedSublists`，为每个折叠子列注册 `home.sublist` 面（instance = 子列键；动作 `expand` 与手指点按同出 expandSublist 单点；状态 `hiddenIds` = 被折去 id 序、`expanded`），集外注销、离场（clearRowRegistry）全清；owner 存 RowRegistryStore.sublistOwners。对账触发签名 `rowSyncSignature` 同步扩折叠集分量——隐藏集一变（新篇落入折叠位/隐藏篇被删，呈现行集本身不变时）也触发对账，子列面 hidden 集不吃陈旧值。呈现/渲染真值零变化（本面只读派生、不入呈现行集）。
-3. **场景行查找折叠感知口径**（MomentBridgeScenariosCleanup.swift）：新增 `BridgeScenarios.surfaceInvokeRow(s)`——行在册直达；不在册且属某折叠子列 hidden 集时，经该子列 home.sublist 的 expand 动作走 app 展开单点（Diag 增 `SCENARIO rowlookup expand memo= key=` 对账行），再以 ctx.poll（100ms 一轮、3s 上限）待行入册后调动作；既不在册又不属任何折叠子列（搜索过滤在位等）如实失败并记 `SCENARIO rowlookup missing`（error），展开后超时记 `SCENARIO rowlookup timeout`（error）——不假成功、无跳过分支。multiselect_export 第 2 步、multiselect_delete 第 2/4 步全部行调用改走此口径（两文件内 surfaceInvoke 直调 home.row 零残留，SR223-3 负对照锁）；各步原有断言集与判读一字未动。
+3. **场景行查找折叠感知口径**（MomentBridgeScenariosCleanup.swift）：新增 `BridgeScenarios.surfaceInvokeRow(s)`——行在册直达；不在册且属某折叠子列 hidden 集时，经该子列 home.sublist 的 expand 动作走 app 展开单点（Diag 增 `SCENARIO rowlookup expand memo= key=` 对账行），再以 ctx.poll（100ms 一轮、3s 上限）待行入册后调动作；既不在册又不属任何折叠子列（搜索过滤在位等）如实失败并记 `SCENARIO rowlookup missing`（error），展开后超时记 `SCENARIO rowlookup timeout`（error）——不假成功、无跳过分支。multiselect_export 第 2 步、multiselect_delete 第 2/4 步全部行调用改走此口径（两文件内 surfaceInvoke 直调 home.row 零残留，SR229-3 负对照锁）；各步原有断言集与判读一字未动。
 
 新面/新行同步登记诊断普查（MomentDiagCoverage.swift）：home 模块 surfaces 增 home.sublist、readout 增 home.sublist#hiddenIds / #expanded、anchors/decision 增「APP row expand tap」；bridge 模块 anchors 增「SCENARIO rowlookup」。本线不新增 Swift 文件（构建遍数不变）、不新增桥工具（46 件清单不变）。
 
@@ -38,9 +38,9 @@
 ## 四、验证账（定向；全量归合流批）
 
 - **真类型检**：改动 7 件 Swift（MomentHome / MomentHomeListRows / MomentHomeGrid / MomentBridgeScenariosCleanup / MomentBridgeScenariosWrite / MomentBridgeScenariosWriteDelete / MomentDiagCoverage）以 build-app2.sh 原命令块逐个 primary 真编译（本机兜底，参数不降格）——**全零 error、.o 产出**；swiftc -parse 全过。
-- **新锁 [223] SR223**（verify_ios.d/11 段，python 机制对账）：SR223-1 展开单点（定义恰一/记行在定义内/四消费面全走单点/裸写清零）、SR223-2 子列面（构造单点/同点对账/签名覆盖折叠集/折叠派生只走 HomeRows.fold、无第二份 >2 规则）、SR223-3 场景口径（helper 定义/三决策记行齐/两景迁移计数/直调零残留/失败路 done(false) 在位）、SR223-4 普查登记双向在册。修复树全过；**负对照**：同一检查对未修复基线（release/0.9.109 原树）四子项全红。
-- **静态段全量**：本机 `verify_ios_static.sh` **STATIC ALL PASS**（含 [181] 诊断普查双向对账、[216] 体量锁、[223] 本组）——零新增红。体量：MomentHomeListRows.swift 991 行（≤1000 锁内）。
-- **组号沿革**：[223] 为本线在 109 基点自编（基点最高 [222]）；0.9.110 线已占 SH223/HT224/AF225，合流时本组须按合流序顺延重定号（预计 [226]），锁值/判据不动。
+- **新锁 [229] SR229**（0.9.111 合流定号：基点自编 [223] 与 SH223/PV228 撞号、重排 [229]）（verify_ios.d/11 段，python 机制对账）：SR229-1 展开单点（定义恰一/记行在定义内/四消费面全走单点/裸写清零）、SR229-2 子列面（构造单点/同点对账/签名覆盖折叠集/折叠派生只走 HomeRows.fold、无第二份 >2 规则）、SR229-3 场景口径（helper 定义/三决策记行齐/两景迁移计数/直调零残留/失败路 done(false) 在位）、SR229-4 普查登记双向在册。修复树全过；**负对照**：同一检查对未修复基线（release/0.9.109 原树）四子项全红。
+- **静态段全量**：本机 `verify_ios_static.sh` **STATIC ALL PASS**（含 [181] 诊断普查双向对账、[216] 体量锁、[229] 本组）——零新增红。体量：MomentHomeListRows.swift 991 行（≤1000 锁内）。
+- **组号沿革**：[223] 为本线在 109 基点自编（基点最高 [222]）；0.9.110 线已占 SH223/HT224/AF225——0.9.111 合流已重定号 **[229] SR229**，锁值/判据不动。
 
 ## 五、四维交代
 
