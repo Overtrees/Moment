@@ -1,8 +1,10 @@
 // 编辑器文本族（上帝文件拆分 B10 自 MomentApp.swift 迁出，
 // 纯搬移零行为变更；拆分总图见 docs/reports/
-// plan_godfile_split.md）。EditorTextView（自适应高度
-// UITextView，系统输入法组字）+ BlockTextView（块文本
-// UIViewRepresentable + Coordinator）整段迁出。
+// plan_godfile_split.md）。BlockTextView（块文本
+// UIViewRepresentable + Coordinator）整段迁出；
+// EditorTextView（UITextView 子类）原同居本文件，
+// fix_editor_body_tap_focus 体量锁 [216] 治理时
+// 独立为 MomentEditorTextView.swift（纯搬移）。
 import Foundation
 import SwiftUI
 import UIKit
@@ -45,224 +47,69 @@ final class EngineUndoManager: UndoManager {
         object anObject: Any?) {}
 }
 
-// ── 自适应高度 UITextView（系统输入法组字） ─────────
-/// 编辑器文本视图：粘贴先过分流（成卡判定），消费则
-/// 不走原生粘贴（Web paste 口径）。
-final class EditorTextView: UITextView {
-    var onPasteText: ((String) -> Bool)?
-    var onPasteImage: ((Data) -> Bool)?
-    /// 入窗回调（补丁债偿还批一 A-1）：由
-    /// BlockTextView 注入——新建篇初始落焦认领
-    /// 的入窗单点。视图真入窗是认领的因果时刻
-    /// （window != nil 保证），替代转场宿主旧
-    /// 0.2s 定时重开门的近似兜底（已删）。
-    var onDidMoveToWindow: (() -> Void)?
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window != nil {
-            onDidMoveToWindow?()
-        }
-    }
-    /// 跨块方向键导航的模型钩（BlockTextView 注入）：
-    /// pressesBegan 先问 EditorModel.handleKey，消费
-    /// 则默认光标移动不发生。
-    weak var navEditor: EditorModel?
-    var navBlockId: String?
-    /// 硬件键盘 Shift 按压态（Shift+Enter 软换行判定；
-    /// UITextViewDelegate 不带修饰键，只能在按键事件
-    /// 层跟踪）。
-    private(set) var shiftHeld = false
-
-    /// 选区活动端推定（F-09 二期 xselExtend 的原生
-    /// 端点源）：UITextView.selectedRange 不记方
-    /// 向（哪端是扩展中的活动端），而 Web native-
-    /// Ends 取 selection 的真实锚/焦——原生等价推
-    /// 定 = 逐次选区变化中「未动的一端为锚、动端
-    /// 为活动端」：从收拢光标长出选区时光标端即
-    /// 锚；其后单端移动者为活动端；双端齐动（替
-    /// 换式跳变）保持旧推定。程序化投递（落点/撤
-    /// 销恢复选区）不经 textViewDidChangeSelection
-    /// 回调、推定不更新——默认活动端在尾（初值
-    /// true），与恢复选区的存储读法（location 起
-    /// 向后延展）同口径。回调挂 Coordinator.text-
-    /// ViewDidChangeSelection，与 xsel 在位无关恒
-    /// 记（选区建立期 xsel 尚不在位）。
-    private(set) var xselFocusAtEnd = true
-    private var xselPrevSel = NSRange(location: NSNotFound,
-                                      length: 0)
-
-    func noteXSelSelection() {
-        let cur = selectedRange
-        if cur.length == 0 {
-            xselFocusAtEnd = true
-        } else if xselPrevSel.location != NSNotFound,
-                  cur != xselPrevSel {
-            if cur.location == xselPrevSel.location {
-                xselFocusAtEnd = true
-            } else if cur.location + cur.length
-                        == xselPrevSel.location
-                            + xselPrevSel.length {
-                xselFocusAtEnd = false
-            }
-        }
-        xselPrevSel = cur
-    }
-
-    // E2/F-12 单轨（fix_undo_redo_apply 改判）：
-    // 系统手势面（三指滑/摇一摇/编辑菜单撤销项）
-    // 只投 undoManager——旧形态钉 nil 等于把手势
-    // 投进虚空；自加的三指 UISwipeGestureRecog-
-    // nizer 与文本交互/滚动手势竞争、真机从未达
-    // 漏斗（0.9.75 复现窗内无撤销步行、只有会话
-    // 边界去重行），整套退役。现返回转发管理器
-    // （EngineUndoManager）：投递直达模型漏斗、
-    // 注册面空转，记账仍只在模型栈——单轨不变、
-    // 无双撤，手势第一次真正接通。
-    override var undoManager: UndoManager? {
-        engineUndo.engine = navEditor
-        return engineUndo
-    }
-    private let engineUndo = EngineUndoManager()
-
-    // 三指编辑手势单主（fix_undo_view_sync_
-    // step7）：系统编辑手势（三指滑/捏合/三指
-    // 点按）在本应用层级从未投递达漏斗——
-    // 0.9.76 真机全天路线行零命中（定因见报
-    // 告）。文本面关系统面：三指滑改由编辑器
-    // 滚动视图级 UndoSwipeEngine 单主投递
-    // （MomentDrag.swift），防同一手势双投；
-    // 捏合复制/粘贴与三指点按菜单随系统面同
-    // 关（复制/粘贴与编辑菜单仍有长按选区菜
-    // 单面；摇一摇与菜单撤销项走 undoManager
-    // 解析、不经本面、不受影响）。
-    override var editingInteractionConfiguration:
-        UIEditingInteractionConfiguration { .none }
-
-    override func paste(_ sender: Any?) {
-        let pb = UIPasteboard.general
-        // F-09 一期：跨块选区在位时粘贴 = 整段替换
-        // （Web paste 同位）——纯文本优先于图片分流
-        // （替换本体在 Coordinator.handlePaste 的
-        // xsel 支）；剪贴板无文本则清选后走下方常
-        // 规分流（Web 无文本清 xsel 同口径）。
-        if let ed = navEditor, ed.xsel != nil {
-            if let s = pb.string, let onPasteText,
-               onPasteText(s) {
-                return
-            }
-            ed.clearXSel()
-        }
-        if let onPasteImage, let img = pb.image,
-           let data = img.pngData()
-               ?? img.jpegData(compressionQuality: 0.9),
-           onPasteImage(data) {
-            return
-        }
-        if let s = pb.string,
-           let onPasteText, onPasteText(s) {
-            return
-        }
-        super.paste(sender)
-    }
-
-    /// 复制/剪切（F-09 一期菜单面）：xsel 在位时走
-    /// 虚拟选区（复制 = 选区文本写剪贴板、剪切 =
-    /// 复制 + 整段删除，与 Cmd+C/X 同体）；不在位
-    /// 放行系统块内行为。
-    override func copy(_ sender: Any?) {
-        if let ed = navEditor, ed.xsel != nil {
-            if let t = ed.xselClipboardText(), !t.isEmpty {
-                UIPasteboard.general.string = t
-            }
-            return
-        }
-        super.copy(sender)
-    }
-
-    override func cut(_ sender: Any?) {
-        if let ed = navEditor, ed.xsel != nil {
-            if let t = ed.cutXSelText(), !t.isEmpty {
-                UIPasteboard.general.string = t
-            }
-            return
-        }
-        super.cut(sender)
-    }
-
-    /// 全选（F-09 一期菜单面）：升为全文虚拟选区
-    /// （Web Cmd+A 同口径；源码态块内不触发、保
-    /// 持块内全选）。无编辑器钩时放行系统行为。
-    override func selectAll(_ sender: Any?) {
-        if let ed = navEditor,
-           !ed.isXSelSourceBlock(navBlockId ?? "") {
-            ed.selectAllXSel()
-            return
-        }
-        super.selectAll(sender)
-    }
-
-    override func canPerformAction(
-        _ action: Selector, withSender sender: Any?) -> Bool {
-        // xsel 在位时原生选区收拢于锚点（长度 0），
-        // 系统默认不给复制/剪切项——选区面在位即放
-        // 行，动作本体走上方覆写。
-        if navEditor?.xsel != nil,
-           action == #selector(copy(_:))
-            || action == #selector(cut(_:)) {
-            return true
-        }
-        return super.canPerformAction(action,
-                                      withSender: sender)
-    }
-
-    override func pressesBegan(_ presses: Set<UIPress>,
-                               with event: UIPressesEvent?) {
-        if event?.modifierFlags.contains(.shift) == true {
-            shiftHeld = true
-        }
-        // 方向键分发（斜杠面板/跨块导航）：模型消费
-        // 的按键不调 super——UITextView 的默认按键处
-        // 理（光标移动/选区扩展）随之不发生。
-        if let navEditor, let navBlockId {
-            for p in presses
-            where navEditor.handleKey(self,
-                                      blockId: navBlockId,
-                                      press: p) {
-                return
-            }
-        }
-        super.pressesBegan(presses, with: event)
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>,
-                               with event: UIEvent?) {
-        // 点按散目标列会话（Web pointerdown 口径）。
-        navEditor?.resetArrowGoal()
-        super.touchesBegan(touches, with: event)
-    }
-
-    override func pressesEnded(_ presses: Set<UIPress>,
-                               with event: UIPressesEvent?) {
-        shiftHeld = event?.modifierFlags
-            .contains(.shift) ?? false
-        super.pressesEnded(presses, with: event)
-    }
-
-    override func pressesCancelled(
-        _ presses: Set<UIPress>,
-        with event: UIPressesEvent?) {
-        shiftHeld = false
-        super.pressesCancelled(presses, with: event)
-    }
-}
-
 struct BlockTextView: UIViewRepresentable {
     @ObservedObject var block: BlockState
     var editor: EditorModel?
     /// 非空时本视图编辑的是该列表块的一个 list-item。
     var listParent: BlockState? = nil
     var onChange: () -> Void
+
+    /// 选区门就绪谓词（fix_editor_body_tap_focus
+    /// 根治单点，makeUIView 初值与 updateUIView
+    /// 同步共用）：门开 ⇔ 本块可受焦——正在编辑、
+    /// 或聚焦意图已指向本块（focusBlockId：点按/
+    /// 画布/结构操作/桥共用同一意图面）、或本块
+    /// 是新建篇初始认领目标。SEL238 初版只认编辑
+    /// 态一项，构成自指涉死锁：落焦投递到达时门
+    /// 恒关（editingBlockId 只能由 didBegin-
+    /// Editing 置位、而编辑会话在关门态下不启
+    /// 动），becomeFirstResponder 回 true 却无编
+    /// 辑会话（0.9.114 真机实报 + 桥复现 proven：
+    /// claim ok=1 后 begin 恒缺席、键盘恒不升）。
+    /// 此即「置焦时目标未就绪」反模式族（0.9.53
+    /// 标题胶囊 / 0.9.56 搜索胶囊同族，彼时载体
+    /// 为视图层级缺席、本次为交互门关）——谓词
+    /// 含意图项后，认领在 updateUIView 内先同步
+    /// 开门、后消费投递（既有调用序），构造上
+    /// 「claim 时目标必已就绪」。非编辑且无意图
+    /// 的块门恒关：SEL238 的长按分工（选区长按
+    /// 不启动、拾起独占）逐值不变。
+    static func selGateWanted(_ editor: EditorModel?,
+                              blockId: String) -> Bool {
+        guard let editor else { return false }
+        if editor.editingBlockId == blockId {
+            return true
+        }
+        if editor.focusBlockId == blockId {
+            return true
+        }
+        if editor.wantsInitialFocus,
+           editor.focusGateOpen,
+           editor.blocks.first(where: { $0.isText })?.id
+            == blockId {
+            return true
+        }
+        return false
+    }
+
+    /// 选区门同步兑现单点：谓词求值 + 翻转落
+    /// 视图 + gate 记行三件同点。updateUIView
+    /// 逐轮调用（认领消费之前）；跨块导航
+    /// navFocus 在同步投递前同点调用——一切落
+    /// 焦投递到达目标时门必已按谓词开启（类级
+    /// 机制，TF239 锁）。
+    static func applySelGate(_ tv: UITextView,
+                             editor: EditorModel?,
+                             blockId: String) {
+        let want = selGateWanted(editor,
+                                 blockId: blockId)
+        if tv.isSelectable != want {
+            tv.isSelectable = want
+            DiagLog.shared.log(.info,
+                "EDIT sel gate \(blockId) "
+                + (want ? "on" : "off"))
+        }
+    }
 
     func makeUIView(context: Context) -> UITextView {
         let tv = EditorTextView()
@@ -301,13 +148,14 @@ struct BlockTextView: UIViewRepresentable {
         // 只剩选区长按一方，由引擎并行放开 + 拾起收
         // 敛选区（convergeSelectionOnPickup）覆盖。
         tv.textDragInteraction?.isEnabled = false
-        // 选区门初值（fix_editor_crossline_
-        // selection）：与 updateUIView 的逐轮同
-        // 步同值——非编辑块建场即关（beginMdEdit
-        // 先置 editingBlockId 后建场的路径在此
-        // 读到已编辑态、初值即开）。
-        tv.isSelectable =
-            editor?.editingBlockId == block.id
+        // 选区门初值：与 updateUIView 的逐轮同
+        // 步同谓词（selGateWanted 单点）——非编
+        // 辑且无聚焦意图的块建场即关；beginMd-
+        // Edit 先置 editingBlockId 后建场、点按/
+        // 认领意图先行建场的路径在此读到就绪
+        // 态、初值即开。
+        tv.isSelectable = Self.selGateWanted(
+            editor, blockId: block.id)
         tv.delegate = context.coordinator
         // 行内标签胶囊的布局委托安装（HT236）：片
         // 段绘制面单点，安装真值记 Diag（见
@@ -560,13 +408,19 @@ struct BlockTextView: UIViewRepresentable {
         // 发布的重演算轮），记 EDIT sel gate 行
         // 供装机判读。置于聚焦认领消费之前：认
         // 领同轮投递的光标/选区已在开门态下达。
-        let selWant = editor?.editingBlockId == block.id
-        if tv.isSelectable != selWant {
-            tv.isSelectable = selWant
-            DiagLog.shared.log(.info,
-                "EDIT sel gate \(block.id) "
-                + (selWant ? "on" : "off"))
-        }
+        // 【fix_editor_body_tap_focus 更正】上句
+        // 在 SEL238 谓词下不成立：认领轮里
+        // editingBlockId 尚未置位（只能由投递成
+        // 功后的 didBeginEditing 置位），门在投
+        // 递瞬间恒关——投递落在未就绪目标上被
+        // 吞（0.9.114 点正文无反应定因）。谓词
+        // 改走 selGateWanted 单点（含聚焦意图
+        // 项）：本同步段先于认领消费执行，意图
+        // 在位即同轮先开门、后投递。同步动作本
+        // 体收敛 applySelGate 单点（updateUIView
+        // 与跨块导航 navFocus 共用同一兑现面）。
+        Self.applySelGate(tv, editor: editor,
+                          blockId: block.id)
         let key = "\(block.type)-\(block.level)-"
             + "\(block.nodeVersion)"
         let typeChanged = context.coordinator.lastTypeKey != key
@@ -846,9 +700,15 @@ struct BlockTextView: UIViewRepresentable {
         let ok = tv.becomeFirstResponder()
         coordinator.focusClaimAttempts += 1
         let attempt = coordinator.focusClaimAttempts
+        // gate= 投递瞬间的选区门真值（fix_editor_
+        // body_tap_focus 判读面）：ok=1 而 gate=0
+        // = 投递落在未就绪目标、编辑会话不启动
+        // （0.9.114 病灶形态）——与随后的 EDIT
+        // focus begin 有无对位，断点直读。
         DiagLog.shared.log(.info,
             "EDIT focus claim \(block.id) "
-            + "ok=\(ok ? 1 : 0) try=\(attempt)")
+            + "ok=\(ok ? 1 : 0) try=\(attempt) "
+            + "gate=\(tv.isSelectable ? 1 : 0)")
         guard ok else {
             if attempt >= 3 {
                 // 有界耗尽：清请求防陈旧请求日后劫

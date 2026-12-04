@@ -188,7 +188,7 @@ cat MomentBridge.swift MomentBridgePairing.swift > "$BRIDGEALL"
 BOPSALL=$(mktemp /tmp/moment_bridgeops_family.XXXXXX)
 cat MomentBridgeOps.swift MomentBridgeOpsCommand.swift > "$BOPSALL"
 ETEXTALL=$(mktemp /tmp/moment_editortext_family.XXXXXX)
-cat MomentEditorText.swift MomentEditorTextCoordinator.swift > "$ETEXTALL"
+cat MomentEditorTextView.swift MomentEditorText.swift MomentEditorTextCoordinator.swift > "$ETEXTALL"
 MDVIEWSALL=$(mktemp /tmp/moment_mdviews_family.XXXXXX)
 cat MomentMdViews.swift MomentMdBlockViews.swift > "$MDVIEWSALL"
 IMGVALL=$(mktemp /tmp/moment_imageviews_family.XXXXXX)

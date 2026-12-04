@@ -53,7 +53,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/delim_close.o" \
   "$OUT/blockviews.o" \
   "$OUT/card_blockview.o" "$OUT/attachment_blocks.o" \
-  "$OUT/editortext.o" "$OUT/editorhashtag.o" \
+  "$OUT/editortext.o" "$OUT/editortextview.o" "$OUT/editorhashtag.o" \
   "$OUT/settings.o" "$OUT/settings_backup.o" "$OUT/settings_weather.o" "$OUT/settings_gestures.o" "$OUT/settings_language.o" "$OUT/settings_advanced.o" \
   "$OUT/library.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_multiselect.o" "$OUT/multi_export_core.o" \
   "$OUT/persistedledger.o" \

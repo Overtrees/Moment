@@ -51,6 +51,14 @@ extension BlockTextView {
         deinit { inputMeter.invalidate() }
 
         func textViewDidBeginEditing(_ tv: UITextView) {
+            // 编辑会话真启动的见证行（fix_editor_
+            // body_tap_focus 判读面）：claim ok=1
+            // 而无本行 = 落焦被吞（0.9.114 病灶断
+            // 点形态——此前 begin 无记行、失败不可
+            // 直读，红线第 9 条缺口）。
+            DiagLog.shared.log(.info,
+                "EDIT focus begin "
+                + "\(parent.block.id)")
             parent.editor?.editingBlockId = parent.block.id
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。

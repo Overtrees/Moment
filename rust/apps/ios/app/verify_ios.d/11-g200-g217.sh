@@ -2886,7 +2886,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 184)
+     build.count("MomentGestureHint.swift") == 185)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3499,8 +3499,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 184 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 184 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 185 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 185 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -4901,16 +4901,33 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# SEL238-1 选区门机制：谓词（editingBlockId ==
-# block.id）在 MomentEditorText.swift 恰两处
-# （makeUIView 初值 + updateUIView 同步），同
-# 步段含翻转判定与 gate 记行字面量。
-need("SEL238-1 gate-predicate-x2",
-     text.count("editingBlockId == block.id") >= 2)
+# SEL238-1 选区门机制（fix_editor_body_tap_
+# focus 改判，2026-12-04）：谓词收敛为单点
+# selGateWanted（编辑态 + 聚焦意图 + 初始认
+# 领目标三项）——初版谓词只认编辑态、构成落
+# 焦自指涉死锁（claim 到达时门恒关、投递被
+# 吞，0.9.114 真机定因），旧「谓词逐字两处」
+# 锁把病灶形态锁成正确性证据、同 [24]/F30-1
+# 前科，已改写为单点形态锁：helper 三项在
+# 位、make/update 两处共用、旧裸谓词零残留。
+helper = text.split("static func selGateWanted")[1] \
+    .split("func makeUIView")[0] \
+    if "static func selGateWanted" in text else ""
+need("SEL238-1 gate-helper-terms",
+     "editingBlockId == blockId" in helper
+     and "focusBlockId == blockId" in helper
+     and "wantsInitialFocus" in helper
+     and "blocks.first(where: { $0.isText })" in helper)
+need("SEL238-1 gate-helper-shared",
+     text.count("selGateWanted(") >= 3)
+need("SEL238-1 gate-old-predicate-gone",
+     "editingBlockId == block.id" not in text)
 upd = text.split("func updateUIView")[1] \
     if "func updateUIView" in text else ""
-need("SEL238-1 gate-sync", "tv.isSelectable != selWant" in upd)
-need("SEL238-1 gate-diag", "EDIT sel gate" in upd)
+need("SEL238-1 gate-sync",
+     "applySelGate(tv" in upd
+     and "tv.isSelectable != want" in text)
+need("SEL238-1 gate-diag", "EDIT sel gate" in text)
 # SEL238-2 负对照（单点性）：编辑器文本面禁无
 # 条件 isSelectable = true（门必须状态派生）；
 # 全 app isSelectable 赋值点只许选区门与 MD 预
@@ -4973,6 +4990,97 @@ if [ "$SEL238OUT" = "SEL238 OK" ]; then
   ok "SEL238-1..5 正文选区跨行（选区门双点同步+状态派生 / 赋值单点负对照 / 拾起分工不回归 / EDIT sel 判读面三登记 / 跨行选择场景与夹具）"
 else
   bad "SEL238 正文选区跨行漂移：$SEL238OUT"
+fi
+echo "[239] 正文点按落焦根治（fix_editor_body_tap_focus_20261204，用户 2026-12-04 18:25 于 0.9.114 真机实报：编辑页点正文区无反应、光标不出键盘不弹；定因 proven（桥复现 + 代码对读）：SEL238 选区门谓词只认编辑态构成自指涉死锁——落焦投递（点按/画布 claim/初始认领/桥 focus）到达时目标门恒关，becomeFirstResponder 回 true 而编辑会话不启动（桥实证：claim ok=1 后 EDIT focus begin 恒缺席、editingBlockId 高频采样恒 None、EDIT sel gate 全天零翻转；标题路径全程正常）；反模式族「置焦时目标未就绪」（0.9.53/0.9.56 同族、载体由层级缺席变为交互门关）；根治 = 门谓词单点 selGateWanted 含聚焦意图项（claim 时目标必已就绪、构造性质）+ EditorTextView 旁观式点按识别器恢复点按入口（写意图走认领单点、落点经 closestPosition 换算）+ Diag 判读面补齐（EDIT tap focus 决策行 / EDIT focus begin 见证行 / claim 行 gate= 字段）；SEL238 长按分工与跨行场景不变量同步改判（场景门不变量改读 selGateWanted 单点）；本组归静态段，装机判读见报告 fix_editor_body_tap_focus_20261204.md）"
+# TF239-1..6 单点 python 对账（纯文本断言、无工具链依赖）。
+TF239OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+text = rd("MomentEditorText.swift")
+tview = rd("MomentEditorTextView.swift")
+coord = rd("MomentEditorTextCoordinator.swift")
+dcov = rd("MomentDiagCoverage.swift")
+sel = rd("MomentBridgeScenariosWriteSelect.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+handler = tview.split("func focusTapFired")[1] \
+    .split("weak var navEditor")[0] \
+    if "func focusTapFired" in tview else ""
+# TF239-1 点按入口形态：旁观识别器（不取消触
+# 摸、系统点按面不受扰）+ 双 init 安装单点
+# （载体 MomentEditorTextView.swift）。
+need("TF239-1 tap-install",
+     "installFocusTap()" in tview
+     and "tap.cancelsTouchesInView = false" in tview)
+# TF239-2 意图写入序与投递单点：落点先于意图
+# 置位；handler 内禁直调 becomeFirstResponder
+# （投递恒走认领单点 consumeFocusRequest）。
+need("TF239-2 intent-order",
+     "ed.pendingCaretOffset = caret" in handler
+     and "ed.focusBlockId = bid" in handler
+     and handler.index("ed.pendingCaretOffset = caret")
+         < handler.index("ed.focusBlockId = bid"))
+need("TF239-2 no-direct-claim",
+     "becomeFirstResponder" not in handler)
+# TF239-3 时长守卫与重复投递守卫：长按同位松
+# 手（>0.35s）不误报点按；编辑中/意图在途/
+# 菜单在席不重投。
+need("TF239-3 duration-guard",
+     "focusTapDownAt = Date()" in tview
+     and "0.35" in handler)
+need("TF239-3 state-guards",
+     "ed.editingBlockId != bid" in handler
+     and "ed.focusBlockId != bid" in handler
+     and "ed.cardMenuBlockId == nil" in handler)
+# TF239-4 判读面：tap 决策行 + claim 行 gate=
+# 字段 + begin 见证行三件在位。
+need("TF239-4 tap-diag", "EDIT tap focus" in handler)
+need("TF239-4 claim-gate-field",
+     "gate=\\(tv.isSelectable" in text)
+need("TF239-4 begin-witness",
+     "EDIT focus begin" in coord)
+# TF239-5 DiagCoverage 登记：两新行各 anchor
+# + decision 双登记（计数 ≥2）。
+need("TF239-5 dcov-tap",
+     dcov.count('"EDIT tap focus"') >= 2)
+need("TF239-5 dcov-begin",
+     dcov.count('"EDIT focus begin"') >= 2)
+# TF239-6 跨行场景门不变量改读单点谓词（防场
+# 景与产品谓词再分叉——SEL238 初版分叉形态）。
+need("TF239-6 scenario-single-source",
+     "selGateWanted" in sel)
+# TF239-7 全仓普查收口：跨块导航 navFocus 的
+# 同步投递同构就绪（意图先行 + applySelGate
+# 开门 + 后投递，三序锁死）——类级机制「落焦
+# 投递时目标必已就绪」的最后一处直投面。
+nav = rd("MomentEditorModelNav.swift")
+navseg = nav.split("private func navFocus")[1] \
+    .split("struct LineBox")[0] \
+    if "private func navFocus" in nav else ""
+need("TF239-7 nav-readiness",
+     "focusBlockId = unit.block.id" in navseg
+     and "applySelGate" in navseg
+     and "becomeFirstResponder()" in navseg
+     and navseg.index("focusBlockId = unit.block.id")
+         < navseg.index("applySelGate")
+     and navseg.index("applySelGate")
+         < navseg.index("becomeFirstResponder()"))
+if problems:
+    print("TF239 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("TF239 OK")
+PYEOF
+)
+if [ "$TF239OUT" = "TF239 OK" ]; then
+  ok "TF239-1..7 正文点按落焦（旁观点按入口+意图写入序 / 投递单点负对照 / 时长与状态守卫 / tap·gate·begin 判读面 / DiagCoverage 双登记 / 场景谓词单点 / 跨块导航就绪三序）"
+else
+  bad "TF239 正文点按落焦漂移：$TF239OUT"
 fi
 
 echo

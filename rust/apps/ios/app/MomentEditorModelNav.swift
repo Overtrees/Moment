@@ -481,8 +481,24 @@ extension EditorModel {
         }
         let len = (tv2.text as NSString).length
         let off = min(max(offset ?? len, 0), len)
-        tv2.becomeFirstResponder()
-        tv2.selectedRange = NSRange(location: off, length: 0)
+        // 落焦就绪（fix_editor_body_tap_focus 全
+        // 仓普查补）：旧形态直调 becomeFirst-
+        // Responder——目标块非编辑态时选区门关、
+        // 投递与 claim 同病（被吞且无断点行）。
+        // 改同构：意图先行（focusBlockId）+
+        // applySelGate 同步开门、后投递；投递
+        // 成功即经撤销单点清意图（防认领单点
+        // 二次投递、清账点恒收敛 FR191 单点），
+        // 未成则意图留账由认领单点后续轮兜底。
+        focusBlockId = unit.block.id
+        BlockTextView.applySelGate(
+            tv2, editor: self, blockId: unit.block.id)
+        if tv2.becomeFirstResponder() {
+            revokePendingFocusRequest(
+                target: unit.block.id, via: "navFocus")
+            tv2.selectedRange = NSRange(
+                location: off, length: 0)
+        }
         if dir == "↑" || dir == "↓" { arrowManual = true }
         DiagLog.shared.log(
             .info,
