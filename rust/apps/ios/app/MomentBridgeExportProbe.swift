@@ -233,6 +233,14 @@ enum BridgeExportProbe {
             retainedMaker = nil
             completion(payload)
         }
+        // 渲染几何读数（2026-12-04 可观测性升
+        // 级）：格式化器页数/落定拍数经 PdfMaker
+        // 回调收集、页高由检查面自 PDFDocument
+        // 读回——进 payload 顶层（非检查项），分
+        // 页几何判别在探针单趟内自足、不再另查
+        // Diag。
+        var renderInfo: [String: Int] = [:]
+        var renderInfoLong: [String: Int] = [:]
         func payload(pdfBytes: Int) -> [String: Any] {
             ck("pdf_made", pdfBytes > 1000,
                "bytes=\(pdfBytes)")
@@ -243,7 +251,7 @@ enum BridgeExportProbe {
                 failed.isEmpty ? .info : .error,
                 "EXPORT probe checks=\(checks.count) "
                     + "failed=\(failed.count)")
-            return [
+            var out: [String: Any] = [
                 "checks": checks,
                 "passed": checks.count - failed.count,
                 "failed": failed.count,
@@ -251,6 +259,9 @@ enum BridgeExportProbe {
                 "htmlBytes": html.utf8.count,
                 "pdfBytes": pdfBytes,
             ]
+            out["renderInfo"] = renderInfo
+            out["renderInfoLong"] = renderInfoLong
+            return out
         }
         // 内容级检查只跑一次（实制完成与超时兜底
         // 两路共用此守卫，先到者落检查、后到者只
@@ -266,6 +277,10 @@ enum BridgeExportProbe {
             guard !longChecked else { return }
             longChecked = true
             pdfLongContentChecks(data: data, ck: ck)
+        }
+        maker.onRenderInfo = { pages, ticks in
+            renderInfo = ["formatterPages": pages,
+                          "settleTicks": ticks]
         }
         DispatchQueue.main.async {
             maker.make(html: pdfHtml,
@@ -283,6 +298,10 @@ enum BridgeExportProbe {
                 // 被覆盖，检查落 pdf_long_* 三项。
                 let longMaker = PdfMaker()
                 retainedMaker = longMaker
+                longMaker.onRenderInfo = { pages, ticks in
+                    renderInfoLong = ["formatterPages": pages,
+                                      "settleTicks": ticks]
+                }
                 let longHtml = ExportHtml.document(
                     ctx: makeLongContext())
                 longMaker.make(html: longHtml,
@@ -418,8 +437,11 @@ enum BridgeExportProbe {
             }
             return
         }
+        let pageH = doc.page(at: 0)?.bounds(
+            for: .mediaBox).height ?? 0
         ck("pdf_pages", doc.pageCount >= 1,
-           "pages=\(doc.pageCount)")
+           "pages=\(doc.pageCount) pageH="
+               + "\(Int(pageH.rounded()))")
         let text = doc.string ?? ""
         ck("pdf_text_title",
            text.contains(ctx.displayTitle),
@@ -486,28 +508,42 @@ enum BridgeExportProbe {
               let doc = PDFDocument(data: data) else {
             for name in ["pdf_long_made",
                          "pdf_long_pages",
-                         "pdf_long_tail"] {
+                         "pdf_long_tail",
+                         "pdf_long_end"] {
                 ck(name, false, "no-pdf")
             }
             return
         }
         ck("pdf_long_made", data.count > 1000,
            "bytes=\(data.count)")
+        let longPageH = doc.page(at: 0)?.bounds(
+            for: .mediaBox).height ?? 0
         ck("pdf_long_pages", doc.pageCount == 1,
-           "pages=\(doc.pageCount)")
+           "pages=\(doc.pageCount) pageH="
+               + "\(Int(longPageH.rounded()))")
         let text = doc.string ?? ""
         ck("pdf_long_tail", text.contains("长篇尾标"),
+           "chars=\(text.count)")
+        // 末块锚点（2026-12-04 判别升级）：尾
+        // todo 后还有末块 link-card（示例站，短
+        // 面已证可抽）——尾/末在缺组合直接分流
+        // 尾部截断（两缺）与单块深位丢失（尾缺
+        // 末在），不靠 chars 总数推算。
+        ck("pdf_long_end", text.contains("示例站"),
            "chars=\(text.count)")
     }
 
     // ── PDF 视觉通道（Vision OCR）──
-    // 首页按媒体框渲染（长边钳 3600px）后以
-    // VNRecognizeTextRequest（.accurate、zh-Hans
-    // 优先）识别全文，归一去空白后逐片段判在
-    // 位。回 nil = 渲染或识别本身失败（消费面
-    // 落 ocr-failed 红，不冒充视觉缺失）。识别
-    // 面只认「画出来了没有」，与文本层抽取互
-    // 不替代——两面各记各的账。
+    // 首页按媒体框渲染（长边钳 3600px）后识别全
+    // 文、归一去空白逐片段判在位；只认「画出来
+    // 了没有」，与文本层抽取互不替代。回 nil =
+    // 渲染/识别本身失败（消费面落 ocr-failed
+    // 红，不冒充视觉缺失）。2026-12-04 判别升
+    // 级：整页 + 上下半页三趟取并集——整页长图
+    // 被识别器内部分辨率钳制时小字/孤立行易整
+    // 段漏识（已办两轮整页恒缺、文本层恒在，即
+    // 此型假缺），半页趟像素密度翻倍、仍缺才向
+    // 「真未画」加权。
     private static func pdfVisualMissing(
         doc: PDFDocument,
         fragments: [String]) -> [String]? {
@@ -522,6 +558,32 @@ enum BridgeExportProbe {
                           height: bounds.height * scale)
         let img = page.thumbnail(of: size, for: .mediaBox)
         guard let cg = img.cgImage else { return nil }
+        var images = [cg]
+        let half = cg.height / 2
+        if half > 0 {
+            let rects = [CGRect(x: 0, y: 0,
+                                width: cg.width, height: half),
+                         CGRect(x: 0, y: half,
+                                width: cg.width,
+                                height: cg.height - half)]
+            images += rects.compactMap { cg.cropping(to: $0) }
+        }
+        var flat = ""
+        var anyRun = false
+        for image in images {
+            if let text = ocrText(image) {
+                anyRun = true
+                flat += text
+            }
+        }
+        guard anyRun else { return nil }
+        return fragments.filter { !flat.contains($0) }
+    }
+
+    /// 单图 OCR（去空白归一回全文）；识别失败回
+    /// nil，与「识别成功但无此片段」分立。
+    private static func ocrText(
+        _ cg: CGImage) -> String? {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate
         req.usesLanguageCorrection = false
@@ -539,10 +601,9 @@ enum BridgeExportProbe {
         let joined = results.compactMap {
             $0.topCandidates(1).first?.string
         }.joined(separator: "\n")
-        let flat = joined.filter {
+        return joined.filter {
             !$0.isWhitespace && !$0.isNewline
         }
-        return fragments.filter { !flat.contains($0) }
     }
 
     // 首页渲染采样：24×32 网格取样、按 1/16 量
@@ -590,18 +651,29 @@ enum BridgeExportProbe {
             ck("pdf_bg_color", false, "no-samples")
             return
         }
-        let sample = (
-            (CGFloat((top.key >> 16) & 0xff) + 0.5) / 16,
-            (CGFloat((top.key >> 8) & 0xff) + 0.5) / 16,
-            (CGFloat(top.key & 0xff) + 0.5) / 16)
+        func bucketRGB(_ key: Int)
+            -> (CGFloat, CGFloat, CGFloat) {
+            ((CGFloat((key >> 16) & 0xff) + 0.5) / 16,
+             (CGFloat((key >> 8) & 0xff) + 0.5) / 16,
+             (CGFloat(key & 0xff) + 0.5) / 16)
+        }
+        let sample = bucketRGB(top.key)
         let tol: CGFloat = 0.09
         let ok = abs(sample.0 - expect.0) <= tol
             && abs(sample.1 - expect.1) <= tol
             && abs(sample.2 - expect.2) <= tol
+        // 前三桶回读（2026-12-04 判别升级）：只
+        // 回众数时「半页白+半页底色」与「全页未
+        // 画」不可分——次桶色/份额即分流证据。
+        let top3 = hist.sorted { $0.value > $1.value }
+            .prefix(3).map {
+                "#\(hexString(bucketRGB($0.key)))"
+                    + ":\($0.value)"
+            }.joined(separator: ",")
         ck("pdf_bg_color", ok,
            "mode=#\(hexString(sample)) expect="
                + "\(ctx.pageBgCSS) share="
-               + "\(top.value)/\(gx * gy)")
+               + "\(top.value)/\(gx * gy) top3=\(top3)")
     }
 
     private static func rgbaPixels(
