@@ -243,6 +243,7 @@ enum BridgeExportProbe {
         // Diag。
         var renderInfo: [String: Int] = [:]
         var renderInfoLong: [String: Int] = [:]
+        var renderInfoBg: [String: Int] = [:]
         func payload(pdfBytes: Int) -> [String: Any] {
             ck("pdf_made", pdfBytes > 1000,
                "bytes=\(pdfBytes)")
@@ -263,6 +264,7 @@ enum BridgeExportProbe {
             ]
             out["renderInfo"] = renderInfo
             out["renderInfoLong"] = renderInfoLong
+            out["renderInfoBg"] = renderInfoBg
             return out
         }
         // 内容级检查只跑一次（实制完成与超时兜底
@@ -454,6 +456,18 @@ enum BridgeExportProbe {
                     // 景的长夹具同趟作负对照。
                     let bgMaker = PdfMaker()
                     retainedMaker = bgMaker
+                    // 背景制渲染读数（fix_pdf_
+                    // bgimg_probe_caliber）：格
+                    // 式化器页数进 payload——拼
+                    // 接几何（页框高 vs 文档高）
+                    // 的判别读数与采样 edge 比
+                    // 互证，不再只靠 Diag 行。
+                    bgMaker.onRenderInfo = { pages,
+                        ticks in
+                        renderInfoBg = [
+                            "formatterPages": pages,
+                            "settleTicks": ticks]
+                    }
                     let bgHtml = ExportHtml.document(
                         ctx: ctxBgTall)
                     bgMaker.make(html: bgHtml,

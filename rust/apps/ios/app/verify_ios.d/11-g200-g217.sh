@@ -3715,6 +3715,20 @@ if has 'EXPORT ctx form=' MomentExportContext.swift \
   ok "PR234-16 覆盖补齐记行（ctx 形态行 + missing 记行 + 清单登记）"
 else
   bad "PR234-16 覆盖补齐记行缺件"
+# PR234-17 背景覆盖采样框改判与刺激自检
+# （fix_pdf_bgimg_probe_caliber：页框分数取
+# 点改文档框取点——底缘/右缘由渲染像素自扫
+# 定界；夹具图完好形态特征段 + 刺激自解码
+# 检查；背景制渲染读数进 payload）
+if has 'pdf_bgimg_stimulus' MomentBridgeExportProbePdf.swift \
+   && has 'docFrame' MomentBridgeExportProbePdf.swift \
+   && has 'bottomPoints' MomentBridgeExportProbePdf.swift \
+   && has 'frameMatch' MomentBridgeExportProbePdf.swift \
+   && has 'renderInfoBg' MomentBridgeExportProbe.swift \
+   && has 'EQVR42u3SQQ0AAAgDsSnB' MomentBridgeExportProbeFixture.swift; then
+  ok "PR234-17 背景覆盖采样框改判（文档框取点 + 刺激自检 + 背景制读数）"
+else
+  bad "PR234-17 背景覆盖采样框改判缺件"
 fi
 
 echo "[236] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"

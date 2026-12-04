@@ -13,16 +13,23 @@ extension BridgeExportProbe {
     /// 蓝）：与页底色（浅 #dae3f0 / 深色根色）
     /// 大色差、面纱合成后仍可分——覆盖采样以
     /// 合成期望色对账（fix_pdf_bg_fullpage）。
-    private static let bgPngDataURL =
+    /// 可见性放宽至 internal：探针判读面以此图
+    /// 做刺激自检（pdf_bgimg_stimulus，解码 +
+    /// 尺寸 + 中心色，fix_pdf_bgimg_probe_
+    /// caliber——初版 base64 在源码中被截断、
+    /// IDAT 不完整致刺激恒坏、正对照全灭的教
+    /// 训，自检红须与覆盖红分立命名）。
+    static let bgPngDataURL =
         "data:image/png;base64,"
         + "iVBORw0KGgoAAAANSUhEUgAAAPAAAABQCAIA"
-        + "AACoK28rAAAA80lEQVR4nO3SwQkAIBDAsJvE"
-        + "Fd3/pUsIQglkgD46ax/ImO8F8JChSTE0KYYm"
-        + "xdCkGJoUQ5NiaFIMTYqhSTE0KYYmxdCkGJoU"
-        + "Q5NiaFIMTYqhSTE0KYYmxdCkGJoUQ5NiaFIM"
-        + "TYqhSTE0KYYmxdCkGJoUQ5NiaFIMTYqhSTE0"
-        + "KYYmxdCkGJoUQ5NiaFIMTYqhSTE0KYYmxdCk"
-        + "GJoUQ5NyAY+hCs2P2IpSAAAAAElFTkSuQmCC"
+        + "AACoK28rAAAAsElEQVR42u3SQQ0AAAgDsSnB"
+        + "Iv5f4GNpUgWXy+xBjUiAocHQYGgwNIYGQ4Oh"
+        + "wdBgaAwNhgZDg6HB0BgaDA2GBkODoTE0GBoM"
+        + "DYYGQ2NoMDQYGgwNhsbQYGgwNBgaDI2hwdBg"
+        + "aDA0hgZDg6HB0GBoDA2GBkODocHQGBoMDYYG"
+        + "Q4OhMTQYGgwNhgZDY2gwNBgaDA2GxtBgaDA0"
+        + "GBoMjaHB0GBoMDQYGkODocHQYGgMDR0ej6EK"
+        + "zXhBSBYAAAAASUVORK5CYII="
     // ── 合成夹具 ──
 
     static func entry(_ name: String,

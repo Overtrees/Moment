@@ -194,35 +194,38 @@ extension BridgeExportProbe {
         // 「无图不误判覆盖」同证）。期望合成色按
         // 背景夹具同式（图色 ×0.65 + 面纱色
         // ×0.35、面纱色 = 页底根色）在此重构。
+        // 采样框随正面对齐（fix_pdf_bgimg_probe_
+        // caliber）：初版以页框分数取点——拼接几
+        // 何下页尾未绘画带使本对照 flat/tinted
+        // 双零、恰证采样框不合文档框（本对照即
+        // 采样器自检：已知平色文档的文档底带须
+        // 回平色）；改走 DocFrame 文档框取点，
+        // 判据（flat ≥65%、tinted ≤35%）不变。
         guard let pageBg = parseCSSColor(pageBgCSS)
         else {
             ck("pdf_bgimg_absent_control", false,
                "no-expect")
             return
         }
-        let rows: [Double] = [0.90, 0.94, 0.98]
-        let cols: [Double] = (0..<12).map {
-            0.04 + 0.92 * Double($0) / 11
+        guard let frame = docFrame(doc: doc) else {
+            ck("pdf_bgimg_absent_control", false,
+               "no-frame")
+            return
         }
-        let points = rows.flatMap { y in
-            cols.map { x in (x, y) }
-        }
-        let flat = matchRatio(doc: doc, expect: pageBg,
+        let points = frame.bottomPoints()
+        let flat = frameMatch(frame, expect: pageBg,
             tol: 0.10, points: points)
         let comp = compositeExpect(veil: pageBg,
                                    alpha: 0.35)
-        let tinted = matchRatio(doc: doc, expect: comp,
+        let tinted = frameMatch(frame, expect: comp,
             tol: 0.10, points: points)
-        if let flat, let tinted {
-            ck("pdf_bgimg_absent_control",
-               flat.0 * 20 >= flat.1 * 13
-                   && tinted.0 * 20 <= tinted.1 * 7,
-               "flat=\(flat.0)/\(flat.1) tinted="
-                   + "\(tinted.0)/\(tinted.1)")
-        } else {
-            ck("pdf_bgimg_absent_control", false,
-               "no-render")
-        }
+        ck("pdf_bgimg_absent_control",
+           flat.0 * 20 >= flat.1 * 13
+               && tinted.0 * 20 <= tinted.1 * 7,
+           "flat=\(flat.0)/\(flat.1) tinted="
+               + "\(tinted.0)/\(tinted.1) edge="
+               + String(format: "%.2f",
+                        frame.edgeFrac))
     }
 
     // ── PDF 背景覆盖面断言（fix_pdf_bg_fullpage）──
@@ -236,9 +239,23 @@ extension BridgeExportProbe {
     // 色底上、两项必红；修复后背景层贴页面包装
     // 层全幅全高、采样全中。无 PDF 数据时三项
     // 全落 no-pdf 红（不掩盖）。
+    // 采样框改判（fix_pdf_bgimg_probe_caliber，
+    // 2026-12-04 小样包装机判读）：初版以 PDF
+    // 页框分数取点（页底 = 页框 0.90..0.98）——
+    // PdfMaker 拼接几何下页框总高 = 纸面高 ×
+    // 格式化器页数、打印布局高与屏面实测高不
+    // 等，文档绘画范围只是页框的一部分，页尾
+    // 未绘画带（渲染呈白）使页底/右缘采样恒落
+    // 带外、与负对照同灭（量测框之病、非产品
+    // 未覆盖——同日用户真机实篇重导已证背景全
+    // 页覆盖）。改判：采样框由渲染像素面自身
+    // 定界（DocFrame 底缘/右缘扫描），采样点
+    // 一律落在文档绘画范围内，判据意图（底带
+    // 与右列须为合成色）不变。
     static func pdfBgTallContentChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
+        bgStimulusCheck(ck: ck)
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data) else {
             for name in ["pdf_bgimg_made",
@@ -248,9 +265,12 @@ extension BridgeExportProbe {
             }
             return
         }
+        let pageH = doc.page(at: 0)?.bounds(
+            for: .mediaBox).height ?? 0
         ck("pdf_bgimg_made",
            data.count > 1000 && doc.pageCount == 1,
-           "bytes=\(data.count) pages=\(doc.pageCount)")
+           "bytes=\(data.count) pages=\(doc.pageCount)"
+               + " pageH=\(Int(pageH.rounded()))")
         guard let veil = parseCSSColor(ctx.bgVeilCSS)
         else {
             ck("pdf_bgimg_cover_bottom", false,
@@ -261,47 +281,205 @@ extension BridgeExportProbe {
         }
         let expect = compositeExpect(veil: veil,
             alpha: ctx.bgVeilAlpha)
-        let rows: [Double] = [0.90, 0.94, 0.98]
-        let cols: [Double] = (0..<12).map {
-            0.04 + 0.92 * Double($0) / 11
+        guard let frame = docFrame(doc: doc) else {
+            ck("pdf_bgimg_cover_bottom", false,
+               "no-frame")
+            ck("pdf_bgimg_cover_right", false,
+               "no-frame")
+            return
         }
-        let bottom = matchRatio(doc: doc,
+        let bottom = frameMatch(frame,
             expect: expect, tol: 0.10,
-            points: rows.flatMap { y in
-                cols.map { x in (x, y) }
-            })
-        let right = matchRatio(doc: doc,
+            points: frame.bottomPoints())
+        let right = frameMatch(frame,
             expect: expect, tol: 0.10,
-            points: (0..<12).map { i in
-                (0.985, 0.15 + 0.80 * Double(i) / 11)
-            })
+            points: frame.rightPoints())
         // 覆盖判读记行（红线第 9 条）：命中比即断
-        // 点读数——底/右两面哪面未覆盖靠此分流。
+        // 点读数——底/右两面哪面未覆盖靠此分流；
+        // edge = 文档底缘占页框高比（拼接几何读
+        // 数、<1 即页尾有未绘画带）。
         DiagLog.shared.log(
-            (bottom?.0 ?? 0) * 20 >= (bottom?.1 ?? 1) * 13
-                && (right?.0 ?? 0) * 20
-                    >= (right?.1 ?? 1) * 13
+            bottom.0 * 20 >= bottom.1 * 13
+                && right.0 * 20 >= right.1 * 13
                 ? .info : .error,
             "EXPORT pdf bgcover bottom="
-                + "\(bottom?.0 ?? -1)/\(bottom?.1 ?? 0)"
+                + "\(bottom.0)/\(bottom.1)"
                 + " right="
-                + "\(right?.0 ?? -1)/\(right?.1 ?? 0)")
-        if let bottom {
-            ck("pdf_bgimg_cover_bottom",
-               bottom.0 * 20 >= bottom.1 * 13,
-               "match=\(bottom.0)/\(bottom.1)")
-        } else {
-            ck("pdf_bgimg_cover_bottom", false,
-               "no-render")
+                + "\(right.0)/\(right.1)"
+                + " edge="
+                + String(format: "%.2f",
+                         frame.edgeFrac))
+        ck("pdf_bgimg_cover_bottom",
+           bottom.0 * 20 >= bottom.1 * 13,
+           "match=\(bottom.0)/\(bottom.1) edge="
+               + String(format: "%.2f",
+                        frame.edgeFrac))
+        ck("pdf_bgimg_cover_right",
+           right.0 * 20 >= right.1 * 13,
+           "match=\(right.0)/\(right.1) redge="
+               + String(format: "%.2f",
+                        frame.rightFrac))
+    }
+
+    /// 背景夹具刺激自检（fix_pdf_bgimg_probe_
+    /// caliber）：夹具图在探针内自解码——尺寸
+    /// （240×80）与中心/四角像素须与 bgImgRGB
+    /// 同值（容差 0.02）。初版夹具 base64 在源
+    /// 码中被截断（IDAT 声明 243B 仅存 175B、
+    /// zlib 流不完整、本机解码实证），图在导
+    /// 出文档中根本无法成像、覆盖检查全灭曾被
+    /// 误读为产品未覆盖——刺激完整性自此独立
+    /// 成项、坏刺激落本项红、不与覆盖红混账。
+    /// 解码走 MediaDecode 单点（MS205 解码普
+    /// 查口径：探针不私自直解）。
+    private static func bgStimulusCheck(
+        ck: (String, Bool, String) -> Void) {
+        let prefix = "data:image/png;base64,"
+        guard bgPngDataURL.hasPrefix(prefix),
+              let data = Data(base64Encoded:
+                  String(bgPngDataURL.dropFirst(
+                      prefix.count))),
+              let img = MediaDecode.decode(data,
+                  maxPixel: nil),
+              let (w, h, px) = rgbaPixels(img)
+        else {
+            ck("pdf_bgimg_stimulus", false,
+               "undecodable")
+            return
         }
-        if let right {
-            ck("pdf_bgimg_cover_right",
-               right.0 * 20 >= right.1 * 13,
-               "match=\(right.0)/\(right.1)")
-        } else {
-            ck("pdf_bgimg_cover_right", false,
-               "no-render")
+        let probes = [(w / 2, h / 2), (4, 4),
+                      (w - 5, 4), (4, h - 5),
+                      (w - 5, h - 5)]
+        var worst: CGFloat = 0
+        for (x, y) in probes {
+            guard let s = patchSamplePx(px, w, h,
+                cx: x, cy: y) else { continue }
+            worst = max(worst,
+                abs(s.0 - bgImgRGB.0),
+                abs(s.1 - bgImgRGB.1),
+                abs(s.2 - bgImgRGB.2))
         }
+        ck("pdf_bgimg_stimulus",
+           w == 240 && h == 80 && worst <= 0.02,
+           "size=\(w)x\(h) worst="
+               + String(format: "%.3f", worst))
+    }
+
+    /// 文档绘画框（fix_pdf_bgimg_probe_caliber）：
+    /// 首页渲染一次、由像素面自身定出文档绘画
+    /// 范围——底缘 = 自底向上首个绘画行（行内
+    /// 绘画列占比 ≥1/2），右缘 = 底带行段内最
+    /// 右绘画列。未绘画区在 PDFKit 渲染中呈纯
+    /// 白（任一通道 <243 即绘画：平色底 #dae3f0
+    /// 三通道 218/227/240 皆达标、合成色更深）。
+    /// 底缘须 > 页高 1/4 才成框（全白/近全白页
+    /// 回 nil、消费面落 no-frame 红不冒充）。
+    private struct DocFrame {
+        let w: Int
+        let h: Int
+        let px: [UInt8]
+        let bottomEdge: Int
+        let rightEdge: Int
+        var edgeFrac: Double {
+            Double(bottomEdge + 1) / Double(h)
+        }
+        var rightFrac: Double {
+            Double(rightEdge + 1) / Double(w)
+        }
+        /// 页底三行 × 十二列（文档框内相对底缘
+        /// 0.90/0.94/0.98、横向 0.04..0.96）。
+        func bottomPoints() -> [(Int, Int)] {
+            let rows = [0.90, 0.94, 0.98].map {
+                Int($0 * Double(bottomEdge))
+            }
+            let cols = (0..<12).map {
+                Int((0.04 + 0.92 * Double($0) / 11)
+                    * Double(w))
+            }
+            return rows.flatMap { y in
+                cols.map { x in (x, y) }
+            }
+        }
+        /// 右缘一列 × 十二行（右缘内缩 4px、纵
+        /// 向文档框 0.15..0.95）。
+        func rightPoints() -> [(Int, Int)] {
+            let x = max(0, rightEdge - 4)
+            return (0..<12).map { i in
+                (x, Int((0.15 + 0.80 * Double(i) / 11)
+                    * Double(bottomEdge)))
+            }
+        }
+    }
+
+    private static func docFrame(
+        doc: PDFDocument) -> DocFrame? {
+        guard let page = doc.page(at: 0) else {
+            return nil
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let size = CGSize(width: max(bounds.width, 1),
+                          height: max(bounds.height, 1))
+        let img = page.thumbnail(of: size, for: .mediaBox)
+        guard let (w, h, px) = rgbaPixels(img) else {
+            return nil
+        }
+        func painted(_ x: Int, _ y: Int) -> Bool {
+            let off = (y * w + x) * 4
+            return px[off] < 243
+                || px[off + 1] < 243
+                || px[off + 2] < 243
+        }
+        var edge: Int? = nil
+        var y = h - 1
+        while y >= 0 {
+            var hit = 0, tot = 0
+            var x = 0
+            while x < w {
+                tot += 1
+                if painted(x, y) { hit += 1 }
+                x += 8
+            }
+            if tot > 0, hit * 2 >= tot {
+                edge = y
+                break
+            }
+            y -= 1
+        }
+        guard let bottomEdge = edge,
+              bottomEdge > h / 4 else { return nil }
+        var right = 0
+        var ry = bottomEdge / 2
+        while ry <= bottomEdge {
+            var x = w - 1
+            while x >= 0, !painted(x, ry) { x -= 2 }
+            right = max(right, x)
+            ry += 16
+        }
+        return DocFrame(w: w, h: h, px: px,
+                        bottomEdge: bottomEdge,
+                        rightEdge: right)
+    }
+
+    /// 文档框内采样命中比：逐点 5×5 patch 均
+    /// 值与期望色逐通道比（容差 tol），回（命
+    /// 中数， 总点数）。
+    private static func frameMatch(
+        _ f: DocFrame,
+        expect: (CGFloat, CGFloat, CGFloat),
+        tol: CGFloat,
+        points: [(Int, Int)]) -> (Int, Int) {
+        var matched = 0
+        for (cx, cy) in points {
+            guard let s = patchSamplePx(f.px, f.w,
+                f.h, cx: cx, cy: cy)
+            else { continue }
+            if abs(s.0 - expect.0) <= tol
+                && abs(s.1 - expect.1) <= tol
+                && abs(s.2 - expect.2) <= tol {
+                matched += 1
+            }
+        }
+        return (matched, points.count)
     }
 
     /// 短篇背景矩阵判读（fix_pdf_bgcanvas）：
@@ -480,6 +658,17 @@ extension BridgeExportProbe {
             Int(fx * Double(w))))
         let cy = min(h - 1, max(0,
             Int(fy * Double(h))))
+        return patchSamplePx(px, w, h, cx: cx, cy: cy)
+    }
+
+    /// 像素坐标单点采样（5×5 patch 均值、归一
+    /// 0…1）：patchSample 的像素入点本体——分
+    /// 数入点（页框采样）与像素入点（文档框采
+    /// 样/刺激自检）共用同一均值口径。
+    private static func patchSamplePx(
+        _ px: [UInt8], _ w: Int, _ h: Int,
+        cx: Int, cy: Int)
+        -> (CGFloat, CGFloat, CGFloat)? {
         var r = 0, g = 0, b = 0, n = 0
         for dy in -2...2 {
             for dx in -2...2 {
