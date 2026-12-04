@@ -2112,8 +2112,10 @@ rm -rf "$MD64D"
 # MD64-3 块内动图承载（AUD-D-01）：AnimImage-
 # View 定义恰 1、五面消费恰 5（ItemImageView
 # 瓦/封面共用、图块、MD 图、图文卡两面）；
-# 块内媒体面 Image(uiImage: 代码残留恰 1 =
-# 头像自定义图（非媒体解码面、不在本批口径）。
+# 块内媒体面 Image(uiImage: 代码残留恰 2 =
+# 头像呈现面（逐篇头像组件自定义图 + 个人
+# 头像面、皆静态呈现、非媒体解码面、不在
+# 本批口径）。
 # 拆分 B6 沿革：定义随 AnimImageView 迁
 # $MDEC 改指（恰 1 不变）；消费 5 与头像残留
 # 仍在 $SRC 不动。
@@ -2127,9 +2129,15 @@ rm -rf "$MD64D"
 # 拆分 B16 沿革：消费 5 中 ItemImageView/
 # ImageBlockView 2 点随段 8 迁 $IMGV，消费
 # 计数改判四文件合计恒 5（同式）。
+# 0.9.111 沿革：头像呈现收进新文件
+# MomentHomeAvatar.swift 成 2 处（:135 逐篇
+# 头像组件自定义图面、:374 ProfileAvatarFace
+# 个人头像面），HOMEALL 头像残留额度改判
+# 1→2（判据意图不变：媒体解码面仍走
+# AnimImageView/MediaDecode 单点）。
 if [ "$(grep -c 'struct AnimImageView' "$MDECALL")" = 1 ] \
    && [ "$(( $(grep -c 'AnimImageView(' "$SRC") + $(grep -c 'AnimImageView(' "$BVIEWSALL") + $(grep -c 'AnimImageView(' "$MDVIEWSALL") + $(grep -c 'AnimImageView(' "$IMGVALL") ))" = 5 ] \
-   && [ "$(grep -cF 'Image(uiImage:' "$HOMEALL")" = 1 ]; then
+   && [ "$(grep -cF 'Image(uiImage:' "$HOMEALL")" = 2 ]; then
   ok "MD64-3 动图承载五面统一（AnimImageView 定义 1 + 消费 5）"
 else
   bad "MD64-3 动图承载漂移（AnimImageView=$(grep -c 'AnimImageView(' "$SRC") Image(uiImage:=$(grep -cF 'Image(uiImage:' "$HOMEALL")）"
