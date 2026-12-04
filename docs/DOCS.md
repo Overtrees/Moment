@@ -70,7 +70,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（484 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（485 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -517,7 +517,7 @@
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 
-### plan_* — 方案线（9 份）
+### plan_* — 方案线（10 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
@@ -527,6 +527,7 @@
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
 - `plan_native_rescue.md` — 原生自救机制补齐规格（对 Web 救援层全量对表）
 - `plan_pdf_selfdraw_20261204.md` — 设计报告：PDF 自绘渲染（CoreText 直绘 CGPDFContext）阶段一——设计 + 真机小样（plan_pdf_selfdraw）
+- `plan_pdf_selfdraw_stage2_20261204.md` — 实现计划：PDF 自绘阶段二——全块覆盖矩阵 + 换核（plan_pdf_selfdraw_stage2）
 - `plan_title_tap_caret.md` — 截断标题点按落点映射（审计 B-4）——根治实施方案
 - `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
