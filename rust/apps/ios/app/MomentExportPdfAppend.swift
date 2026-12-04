@@ -10,6 +10,15 @@
 // 只依赖 Swift 标准库（输入类型 PdfFragile-
 // Segment 与坐标映射 PdfTextLayerCore 来自
 // 补录子系统的纯核心段，同模块共编）。
+// 2026-12-04 续（fix_pdf_append_realdevice）：
+// 0.9.109 装机桥验浅色连跑 3 次确定性 path=
+// rebuild——增量主路在真机从未接合而旧记行只
+// 记 path 结果、不记被拒守卫（红线第 9 条决
+// 策记行缺口）。本轮：每道守卫具名拒因（trans-
+// formDiagnosed 回 reason 码、宿主记 Diag）；
+// 补录字体 /BaseFont 改用系统真实字体名（见
+// transform 内注：自造名在消费方字体解析面无
+// 落点、文本层抽取不可达）。
 
 // ── PURE-CORE-BEGIN ──
 // 纯核心：只依赖 Swift 标准库（宿主 swiftc 可
@@ -40,6 +49,13 @@ struct PdfAppendRun {
 /// 输出形态）；任一不合回 nil，宿主回落整页重
 /// 建路。变换后以同一解析器自验（前缀恒等 +
 /// /Contents 引用序）才回数据。只依赖标准库。
+/// 字体身份（2026-12-04 改判）：/BaseFont 与
+/// FontDescriptor /FontName 用系统真实字体名
+/// PingFangSC-Regular——非嵌入 CID 字体靠名
+/// 称在消费方解析，自造名（旧 /MomentSupp）
+/// 在 CoreGraphics/PDFKit 字体解析面无落点、
+/// 按该字体绘制的文本不入抽取；资源键仍为
+/// /MNSUPP（文档内名、与字体身份无关）。
 enum PdfAppendCore {
     /// 量测段 → 叠加行：坐标走 pdfLineRect 同
     /// 映射；基线 = 行底 + 0.22em 近似 descent
@@ -72,8 +88,11 @@ enum PdfAppendCore {
     /// 象号序列（链式解析增量修订；失败回 nil）。
     static func pageContents(
         _ bytes: [UInt8]) -> [Int]? {
-        guard let st = parseStructure(bytes, chain: true),
-              let info = pageChain(bytes, st) else {
+        var dummy: String? = nil
+        guard let st = parseStructure(
+                bytes, chain: true, reject: &dummy),
+              let info = pageChain(
+                bytes, st, reject: &dummy) else {
             return nil
         }
         return info.contents
@@ -84,8 +103,11 @@ enum PdfAppendCore {
     /// 失败回 nil）。
     static func supplementFont(
         _ bytes: [UInt8]) -> Int? {
-        guard let st = parseStructure(bytes, chain: true),
-              let info = pageChain(bytes, st) else {
+        var dummy: String? = nil
+        guard let st = parseStructure(
+                bytes, chain: true, reject: &dummy),
+              let info = pageChain(
+                bytes, st, reject: &dummy) else {
             return nil
         }
         return info.suppFont
@@ -96,21 +118,40 @@ enum PdfAppendCore {
     static func transform(
         original: [UInt8], runs: [PdfAppendRun])
         -> [UInt8]? {
+        transformDiagnosed(
+            original: original, runs: runs).data
+    }
+
+    /// 带拒因的变换入口（fix_pdf_append_real-
+    /// device）：被拒时 reason 回被拒守卫的具
+    /// 名码（structure.* = 结构解析面、chain.*
+    /// = 页链面、其余为变换本体守卫），宿主据
+    /// 此记 Diag 决策行——真机一次导出即读出
+    /// 断点，不再只有 path 结果无原因（红线第
+    /// 9 条）。成功时 reason 为 nil。
+    static func transformDiagnosed(
+        original: [UInt8], runs: [PdfAppendRun])
+        -> (data: [UInt8]?, reason: String?) {
         let eff = runs.filter { !$0.text.isEmpty }
-        guard !eff.isEmpty else { return nil }
+        guard !eff.isEmpty else {
+            return (nil, "runs-empty")
+        }
         var used = Set<UInt32>()
         for run in eff {
             for sc in run.text.unicodeScalars {
                 guard sc.value <= 0xFFFF else {
-                    return nil
+                    return (nil, "non-bmp")
                 }
                 used.insert(sc.value)
             }
         }
+        var reason: String? = nil
         guard let st = parseStructure(
-                original, chain: false),
-              let info = pageChain(original, st)
-        else { return nil }
+                original, chain: false,
+                reject: &reason),
+              let info = pageChain(
+                original, st, reject: &reason)
+        else { return (nil, reason ?? "structure") }
         let streamObj = st.size
         let toUniObj = st.size + 1
         let descObj = st.size + 2
@@ -166,7 +207,7 @@ enum PdfAppendCore {
                 info.pageBody,
                 (pos..<pos, bytes(" \(streamObj) 0 R")))
         default:
-            return nil
+            return (nil, "patch.contents-kind")
         }
         let fontPos = info.fontDict.lowerBound + 2
         if info.fontCreate {
@@ -198,20 +239,23 @@ enum PdfAppendCore {
         emit(toUniObj, 0, streamObjText(toUniObj, cmap))
         emit(descObj, 0, objText(descObj, 0, bytes(
             "<< /Type /FontDescriptor /FontName"
-            + " /MomentSupp /Flags 4 /FontBBox"
+            + " /PingFangSC-Regular /Flags 4"
+            + " /FontBBox"
             + " [0 -220 1000 920] /Ascent 880"
             + " /Descent -220 /CapHeight 700"
             + " /StemV 80 >>")))
         emit(cidObj, 0, objText(cidObj, 0, bytes(
             "<< /Type /Font /Subtype /CIDFontType2"
-            + " /BaseFont /MomentSupp /CIDSystemInfo"
+            + " /BaseFont /PingFangSC-Regular"
+            + " /CIDSystemInfo"
             + " << /Registry (Adobe) /Ordering"
             + " (Identity) /Supplement 0 >>"
             + " /FontDescriptor \(descObj) 0 R"
             + " /DW 1000 /CIDToGIDMap /Identity >>")))
         emit(fontObj, 0, objText(fontObj, 0, bytes(
             "<< /Type /Font /Subtype /Type0"
-            + " /BaseFont /MomentSupp /Encoding"
+            + " /BaseFont /PingFangSC-Regular"
+            + " /Encoding"
             + " /Identity-H /DescendantFonts"
             + " [\(cidObj) 0 R] /ToUnicode"
             + " \(toUniObj) 0 R >>")))
@@ -241,14 +285,17 @@ enum PdfAppendCore {
             + " /Prev \(st.startxref) >>\nstartxref\n"
             + "\(xrefPos)\n%%EOF\n")
         // 自验：前缀恒等 + 链式重解析内容引用序。
+        var reason2: String? = nil
         guard out.count > original.count,
               Array(out[0..<original.count]) == original,
-              let st2 = parseStructure(out, chain: true),
-              let info2 = pageChain(out, st2),
+              let st2 = parseStructure(
+                out, chain: true, reject: &reason2),
+              let info2 = pageChain(
+                out, st2, reject: &reason2),
               info2.contents == info.contents + [streamObj],
               info2.suppFont == fontObj
-        else { return nil }
-        return out
+        else { return (nil, "selfverify") }
+        return (out, nil)
     }
 
     // ── 字节/记号层小工具 ──
@@ -537,12 +584,16 @@ enum PdfAppendCore {
     /// chain=false：原件须为单修订（有 /Prev 即
     /// 不合）；chain=true：沿 /Prev 合并各修订段
     /// xref（新段优先），供叠加后自验重解析。
+    /// reject 回填被拒守卫具名码（fix_pdf_append_
+    /// realdevice 决策记行面；只读面传哑元弃置）。
     private static func parseStructure(
-        _ b: [UInt8], chain: Bool) -> Structure? {
+        _ b: [UInt8], chain: Bool,
+        reject: inout String?) -> Structure? {
         guard let sxPos = lastFind(b, bytes("startxref")),
               let (sxVal, _) = intAt(
                 b, skipWS(b, sxPos + 9)),
               sxVal >= 0, sxVal < b.count else {
+            reject = "structure.no-startxref"
             return nil
         }
         var merged: [Int: (off: Int, gen: Int)] = [:]
@@ -552,8 +603,15 @@ enum PdfAppendCore {
         var hops = 0
         while true {
             hops += 1
-            guard hops <= 8 else { return nil }
+            guard hops <= 8 else {
+                reject = "structure.xref-parse"
+                return nil
+            }
             guard matches(b, offset, "xref") else {
+                // startxref 落点不是 xref 表关键字
+                // ——xref 流形态（/Type /XRef 对象）
+                // 的签名，经典表解析在此断点。
+                reject = "structure.xref-not-table"
                 return nil
             }
             var i = offset + 4
@@ -563,6 +621,7 @@ enum PdfAppendCore {
                 if matches(b, i, "trailer") {
                     guard let (tv, _) = scanValue(b, i + 7),
                           tv.kind == .dict else {
+                        reject = "structure.trailer-parse"
                         return nil
                     }
                     trailerDict = tv.range
@@ -572,6 +631,7 @@ enum PdfAppendCore {
                       let (count, i2) = intAt(
                         b, skipWS(b, i1)),
                       count >= 0, count < 100000 else {
+                    reject = "structure.xref-parse"
                     return nil
                 }
                 i = i2
@@ -580,12 +640,16 @@ enum PdfAppendCore {
                             b, skipWS(b, i)),
                           let (gen, j2) = intAt(
                             b, skipWS(b, j1)) else {
+                        reject = "structure.xref-parse"
                         return nil
                     }
                     let li = skipWS(b, j2)
                     guard li < b.count,
                           b[li] == 0x6E || b[li] == 0x66
-                    else { return nil }
+                    else {
+                        reject = "structure.xref-parse"
+                        return nil
+                    }
                     if b[li] == 0x6E
                         && merged[first + k] == nil {
                         merged[first + k] = (off, gen)
@@ -594,9 +658,11 @@ enum PdfAppendCore {
                 }
             }
             guard let td = trailerDict else {
+                reject = "structure.trailer-parse"
                 return nil
             }
             if dictLookup(b, td, "Encrypt") != nil {
+                reject = "structure.encrypt"
                 return nil
             }
             if root == nil {
@@ -605,16 +671,21 @@ enum PdfAppendCore {
                       let sv = dictLookup(b, td, "Size"),
                       let (sz, _) = intAt(
                         b, sv.range.lowerBound) else {
+                    reject = "structure.no-root"
                     return nil
                 }
                 root = (rn, rg)
                 size = sz
             }
             if let pv = dictLookup(b, td, "Prev") {
-                guard chain,
-                      let (p, _) = intAt(
+                guard chain else {
+                    reject = "structure.prev-present"
+                    return nil
+                }
+                guard let (p, _) = intAt(
                         b, pv.range.lowerBound),
                       p >= 0, p < b.count else {
+                    reject = "structure.xref-parse"
                     return nil
                 }
                 offset = p
@@ -622,7 +693,10 @@ enum PdfAppendCore {
             }
             break
         }
-        guard let r = root else { return nil }
+        guard let r = root else {
+            reject = "structure.no-root"
+            return nil
+        }
         return Structure(entries: merged,
             rootNum: r.num, rootGen: r.gen,
             size: size, startxref: sxVal)
@@ -686,27 +760,37 @@ enum PdfAppendCore {
     /// Root → Pages → 单 Kid 页 → /Contents 与
     /// /Resources → /Font 子字典落点（资源页内
     /// 优先、父节点继承兜底；资源/字体字典形态
-    /// 各分直接字典与对象引用两路）。
+    /// 各分直接字典与对象引用两路）。reject 回
+    /// 填被拒守卫具名码（chain.* 面）。
     private static func pageChain(
-        _ b: [UInt8], _ st: Structure) -> PageInfo? {
+        _ b: [UInt8], _ st: Structure,
+        reject: inout String?) -> PageInfo? {
         guard let (rootBody, _) = objectBody(
                 b, st, st.rootNum),
               let (rootVal, _) = scanValue(rootBody, 0),
               rootVal.kind == .dict,
               let pagesVal = dictLookup(
                 rootBody, rootVal.range, "Pages"),
-              case .ref(let pagesNum, _) = pagesVal.kind,
-              let (pagesBody, pagesGen) = objectBody(
+              case .ref(let pagesNum, _) = pagesVal.kind
+        else {
+            reject = "chain.root"
+            return nil
+        }
+        guard let (pagesBody, pagesGen) = objectBody(
                 b, st, pagesNum),
               let (pagesVal, _) = scanValue(pagesBody, 0),
               pagesVal.kind == .dict,
               let kidsVal = dictLookup(
                 pagesBody, pagesVal.range, "Kids"),
               kidsVal.kind == .array else {
+            reject = "chain.pages"
             return nil
         }
         let kids = arrayRefs(pagesBody, kidsVal.range)
-        guard kids.count == 1 else { return nil }
+        guard kids.count == 1 else {
+            reject = "chain.kids-count"
+            return nil
+        }
         let pageNum = kids[0].0
         guard let (pageBody, pageGen) = objectBody(
                 b, st, pageNum),
@@ -714,7 +798,10 @@ enum PdfAppendCore {
               pageVal.kind == .dict,
               let contentsVal = dictLookup(
                 pageBody, pageVal.range, "Contents")
-        else { return nil }
+        else {
+            reject = "chain.page"
+            return nil
+        }
         let contents: [Int]
         switch contentsVal.kind {
         case .ref(let n, _):
@@ -723,9 +810,13 @@ enum PdfAppendCore {
             contents = arrayRefs(
                 pageBody, contentsVal.range).map { $0.0 }
         default:
+            reject = "chain.contents-kind"
             return nil
         }
-        guard !contents.isEmpty else { return nil }
+        guard !contents.isEmpty else {
+            reject = "chain.contents-empty"
+            return nil
+        }
         // 资源字典候选（首个命中为准）：(所在体,
         // 字典跨度, 对象号, gen)。
         var resCand: (body: [UInt8], dict: Range<Int>,
@@ -742,14 +833,21 @@ enum PdfAppendCore {
             case .ref(let rn, _):
                 guard let (rb, rg) = objectBody(b, st, rn),
                       let (rbv, _) = scanValue(rb, 0),
-                      rbv.kind == .dict else { return nil }
+                      rbv.kind == .dict else {
+                    reject = "chain.resources-body"
+                    return nil
+                }
                 resCand = (rb, rbv.range, rn, rg)
             default:
+                reject = "chain.resources-kind"
                 return nil
             }
             break
         }
-        guard let cand = resCand else { return nil }
+        guard let cand = resCand else {
+            reject = "chain.resources-missing"
+            return nil
+        }
         func makeInfo(
             fontBody: [UInt8], fontNum: Int,
             fontGen: Int, fontDict: Range<Int>,
@@ -782,11 +880,15 @@ enum PdfAppendCore {
         case .ref(let fn, _):
             guard let (fb, fg) = objectBody(b, st, fn),
                   let (fbv, _) = scanValue(fb, 0),
-                  fbv.kind == .dict else { return nil }
+                  fbv.kind == .dict else {
+                reject = "chain.font-body"
+                return nil
+            }
             return makeInfo(
                 fontBody: fb, fontNum: fn, fontGen: fg,
                 fontDict: fbv.range, fontCreate: false)
         default:
+            reject = "chain.font-kind"
             return nil
         }
     }

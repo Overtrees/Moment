@@ -67,7 +67,7 @@
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
 <<<<<<< HEAD
-## 三、历史归档：docs/reports/（455 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（452 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -194,6 +194,7 @@
 - `fix_ops_effective_scope.md` — OPS 生效口径双轨修订（S13）+ ops_refresh 补 effectiveScope — 设计（停门待放行）
 - `fix_orphan_attachment_gc.md` — 孤儿附件定删回收（fix_orphan_attachment_gc）
 - `fix_page_frame_align_all.md` — 全页面内容框对齐设置页口径：全量盘点与收敛锁
+- `fix_pdf_append_realdevice_20261204.md` — 修复报告：PDF 增量叠加真机未接合——拒因记行 + 补录字体身份根治（fix_pdf_append_realdevice）
 - `fix_pdf_supplement_visual_20261203.md` — 修复报告：PDF 补录视觉回退续修——主路改增量叠加（fix_pdf_supplement_visual）
 - `fix_pdf_text_body_20261203.md` — 定因报告：export_probe `pdf_text_body` 三片段缺失（fix_pdf_text_body）
 - `fix_pdf_text_layer_20261203.md` — 方案评估报告：PDF 甲支修复——打印面等价性核查与停报裁定（fix_pdf_text_layer）
@@ -233,7 +234,6 @@
 - `fix_snapshot_zip_domain.md` — 快照 zip 域批：规范域第四面（计数）收口与 zip 收录域实证
 - `fix_splash_flash_sequence.md` — 开屏闪现根治（fix_splash_flash_sequence）
 - `fix_sqlite_caliber_restore.md` — MOMENT_SQLITE 口径恢复（带旗标定案 + 新鲜度门）（2026-11-28）
-- `fix_square_highlight_corners_20261204.md` — 直角高亮全面排查根治（fix_square_highlight_corners_20261204）
 - `fix_statusbar_appearance_toggle.md` — 状态栏三症状统一根治：落定收敛机制（fix_statusbar_appearance_toggle）
 - `fix_statusbar_appearance_trigger.md` — 状态栏原生适应补遗——外观切换补案（fix_statusbar_appearance_trigger）
 - `fix_statusbar_band_content.md` — 状态栏「带下内容」根治（fix_statusbar_band_content）
@@ -403,7 +403,7 @@
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（57 份）
+### release_* — 发布线（56 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -417,7 +417,6 @@
 - `release_0.9.107.md` — 0.9.107 发布报告（build 134，现行版）
 - `release_0.9.108.md` — 0.9.108 发布报告（build 135，现行版）
 - `release_0.9.109.md` — 0.9.109 发布报告（build 136，现行版）
-- `release_0.9.110.md` — 0.9.110 发布报告（build 137，现行版）
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
@@ -551,11 +550,10 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（27 份）
+### 其他单件 / 小组（25 份）
 
-未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
-- `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
 - `chore_web_wasm_slim.md` — Web wasm 减重审计 + 缩放合入（chore/web-wasm-slim）
@@ -571,7 +569,6 @@ Diag 日志体系、打点与诊断页相关专项。
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `remove_statusbar_sampling.md` — 背景色采样整套去除（状态栏回系统默认口径）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
-- `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
 - `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
 - `spec_backlinks.md` — Wiki 链接与反向链接 — 功能规格（原版逆向 · 供 Rust 版 1:1 实现）

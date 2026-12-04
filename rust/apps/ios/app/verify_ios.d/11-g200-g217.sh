@@ -3960,6 +3960,248 @@ else
   bad "PV222-2 纯核心夹具失败（swiftc=$SWIFTC222，详见编译/运行输出）"
 fi
 rm -rf "$E222D"
+echo "[223] PDF 增量叠加真机形态与拒因记行（fix_pdf_append_realdevice，2026-12-04：0.9.109 装机桥验浅色连跑 3 次确定性 path=rebuild——增量主路真机从未接合、旧记行只记 path 结果不记被拒守卫（红线第 9 条决策记行缺口）；本组锁三面：① 守卫具名拒因——transformDiagnosed 回 reason 码（structure.*/chain.*/runs-empty/non-bmp/selfverify）、补录器合成回落原因（append-reject:<守卫>/append-verify:<自验因>）、PdfMaker 记 path=rebuild reason= 行，一次真机导出即读出断点；② 补录字体身份改系统真实字体名 PingFangSC-Regular（非嵌入 CID 字体靠名称在消费方解析、自造名无落点不入抽取；资源键 /MNSUPP 不变、产物字节不得再含自造名）；③ 真机形态夹具——Quartz 特征骨架（1.3 头 + 二进制注释行 + 对象号乱序 + /Info+/ID trailer + xref 两子段 + 页 /Annots//CropBox + 资源 ExtGState/ProcSet + Type0 子集字体条目，据真 Quartz PDFContext 产物结构转录、内容脱敏）须 ACCEPT，xref 流骨架须以 structure.xref-not-table 具名被拒；本组归 TREE 类（静态段抽取器登记））"
+# PV223-1 源码形态：拒因面 + 记行接线 + 字体身份
+if has 'transformDiagnosed' MomentExportPdfAppend.swift \
+   && has 'structure.xref-not-table' MomentExportPdfAppend.swift \
+   && has 'chain.kids-count' MomentExportPdfAppend.swift \
+   && has 'append-reject:' MomentExportPdfTextLayer.swift \
+   && has 'append-verify:' MomentExportPdfTextLayer.swift \
+   && has '" reason=' MomentExportPdf.swift \
+   && has '/BaseFont /PingFangSC-Regular' MomentExportPdfAppend.swift; then
+  ok "PV223-1 拒因记行面（transformDiagnosed 具名码 + 回落原因合成 + path reason= 记行 + 字体真实名）"
+else
+  bad "PV223-1 拒因记行面漂移"
+fi
+# PV223-2 纯核心夹具实跑：真机形态两骨架 +
+# 拒因读数四例 + 字体身份字节断言。
+E223D=$(mktemp -d)
+{ sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
+    MomentExportPdfTextLayer.swift
+  sed -n '/PURE-CORE-BEGIN/,/PURE-CORE-END/p' \
+    MomentExportPdfAppend.swift
+} > "$E223D/core.swift"
+cat > "$E223D/main.swift" <<'CORE223EOF'
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+func B(_ s: String) -> [UInt8] { [UInt8](s.utf8) }
+func contains(_ hay: [UInt8], _ needle: [UInt8]) -> Bool {
+    if needle.isEmpty || hay.count < needle.count {
+        return false
+    }
+    for i in 0...(hay.count - needle.count) {
+        if hay[i] == needle[0] {
+            var ok = true
+            for k in 1..<needle.count
+            where hay[i + k] != needle[k] {
+                ok = false
+                break
+            }
+            if ok { return true }
+        }
+    }
+    return false
+}
+func padN(_ v: Int, _ w: Int) -> String {
+    var s = String(v)
+    while s.count < w { s = "0" + s }
+    return s
+}
+
+let runTodo = PdfAppendRun(
+    text: "已办", x: 40, baselineY: 700, fontSize: 16)
+
+// ── 例 1：Quartz 特征骨架（真 Quartz PDFContext
+// 产物结构转录：%PDF-1.3 + 二进制注释行、对象
+// 号乱序（目录 6/页树 7/页 8/内容流 3）、trailer
+// 带 /Info 与 /ID（十六进制串内含换行）、xref
+// 两子段（0 号自由头 + 3..13 段、5 号缺号自由
+// 项）、页带 /Annots//CropBox、资源带 ProcSet/
+// ExtGState、/Font 内 Type0 子集字体条目）。
+func buildQuartz() -> [UInt8] {
+    let payload = B(
+        "BT /F1 16 Tf 1 0 0 1 40 700 Tm (VIS-H1) Tj ET\n")
+    var objs: [(Int, [UInt8])] = []
+    objs.append((3, B("<< /Length \(payload.count) >>\nstream\n")
+        + payload + B("endstream")))
+    objs.append((4, B("<< /Producer (Quartz-trait fixture)"
+        + " /CreationDate (D:20261204000000Z) >>")))
+    objs.append((6, B("<< /Type /Catalog /Pages 7 0 R >>")))
+    objs.append((7, B("<< /Type /Pages /Kids [8 0 R]"
+        + " /Count 1 >>")))
+    objs.append((8, B("<< /Type /Page /Parent 7 0 R"
+        + " /MediaBox [0 0 612 792]"
+        + " /CropBox [0 0 612 792] /Annots [10 0 R]"
+        + " /Resources << /ProcSet [/PDF /Text /ImageB]"
+        + " /ExtGState << /GS0 11 0 R >>"
+        + " /Font << /F1 9 0 R >> >>"
+        + " /Contents 3 0 R >>")))
+    objs.append((9, B("<< /Type /Font /Subtype /Type0"
+        + " /BaseFont /ABCDEE+PingFangSC-Regular"
+        + " /Encoding /Identity-H"
+        + " /DescendantFonts [12 0 R]"
+        + " /ToUnicode 13 0 R >>")))
+    objs.append((10, B("<< /Type /Annot /Subtype /Link"
+        + " /Rect [0 0 10 10]"
+        + " /A << /S /URI /URI (https://example.com) >> >>")))
+    objs.append((11, B("<< /Type /ExtGState /CA 1 /ca 1 >>")))
+    objs.append((12, B("<< /Type /Font"
+        + " /Subtype /CIDFontType2"
+        + " /BaseFont /ABCDEE+PingFangSC-Regular >>")))
+    let tu = B("BT /F1 12 Tf (x) Tj ET\n")
+    objs.append((13, B("<< /Length \(tu.count) >>\nstream\n")
+        + tu + B("endstream")))
+    var out = B("%PDF-1.3\n%")
+    out += [0xC4, 0xE5, 0xF2, 0xE5, 0xEB, 0xA7,
+            0xF3, 0xA0, 0xD0, 0xC4]
+    out += B("\n")
+    var offsets: [Int: Int] = [:]
+    for (num, body) in objs {
+        offsets[num] = out.count
+        out += B("\(num) 0 obj\n") + body + B("\nendobj\n")
+    }
+    let xrefPos = out.count
+    var xref = "xref\n0 1\n0000000000 65535 f \n3 11\n"
+    for n in 3...13 {
+        if let off = offsets[n] {
+            xref += "\(padN(off, 10)) 00000 n \n"
+        } else {
+            xref += "0000000000 65535 f \n"
+        }
+    }
+    out += B(xref)
+    out += B("trailer\n<< /Size 14 /Root 6 0 R"
+        + " /Info 4 0 R /ID"
+        + " [<0123456789abcdef0123456789abcdef>\n"
+        + "<0123456789abcdef0123456789abcdef>] >>"
+        + "\nstartxref\n\(xrefPos)\n%%EOF\n")
+    return out
+}
+let qz = buildQuartz()
+let qzDiag = PdfAppendCore.transformDiagnosed(
+    original: qz, runs: [runTodo])
+check(qzDiag.data != nil, "quartz-accept")
+check(qzDiag.reason == nil, "quartz-reason-nil")
+if let out = qzDiag.data {
+    check(Array(out[0..<qz.count]) == qz, "quartz-prefix")
+    check(PdfAppendCore.pageContents(out) == [3, 14],
+        "quartz-contents-order")
+    check(PdfAppendCore.supplementFont(out) == 18,
+        "quartz-suppfont")
+    // 字体身份：产物字节含真实名、自造名零残留。
+    check(contains(out, B("/BaseFont /PingFangSC-Regular")),
+        "font-basefont-real")
+    check(contains(out, B("/FontName /PingFangSC-Regular")),
+        "font-descname-real")
+    check(!contains(out, B("MomentSupp")),
+        "font-old-name-absent")
+}
+
+// ── 例 2：xref 流骨架（startxref 落点为 /Type
+// /XRef 对象）→ 具名被拒 structure.xref-not-table。
+let xsHeader = B("%PDF-1.6\n")
+let xsObj = B("5 0 obj\n<< /Type /XRef /Size 6"
+    + " /Root 1 0 R /W [1 4 2] /Length 0 >>"
+    + "\nstream\n\nendstream\nendobj\n")
+var xs = xsHeader + xsObj
+xs += B("startxref\n\(xsHeader.count)\n%%EOF\n")
+let xsDiag = PdfAppendCore.transformDiagnosed(
+    original: xs, runs: [runTodo])
+check(xsDiag.data == nil, "xrefstream-reject")
+check(xsDiag.reason == "structure.xref-not-table",
+    "xrefstream-reason")
+
+// ── 例 3：拒因读数（PV222 同型合成夹具）——
+// 空集 / 非 BMP / 双页三负例各回具名码、成功回 nil。
+func buildSimple(twoPages: Bool) -> [UInt8] {
+    let payload = B(
+        "BT /F1 16 Tf 1 0 0 1 40 700 Tm (VIS-H1) Tj ET\n")
+    var objs: [(Int, [UInt8])] = []
+    objs.append((1, B("<< /Type /Catalog /Pages 2 0 R >>")))
+    if twoPages {
+        objs.append((2, B("<< /Type /Pages"
+            + " /Kids [3 0 R 7 0 R] /Count 2 >>")))
+    } else {
+        objs.append((2, B("<< /Type /Pages"
+            + " /Kids [3 0 R] /Count 1 >>")))
+    }
+    let res = "<< /Font << /F1 4 0 R >> >>"
+    objs.append((3, B("<< /Type /Page /Parent 2 0 R"
+        + " /MediaBox [0 0 612 2000]"
+        + " /Resources \(res) /Contents 5 0 R >>")))
+    objs.append((4, B("<< /Type /Font /Subtype /Type1"
+        + " /BaseFont /Helvetica >>")))
+    objs.append((5, B("<< /Length \(payload.count) >>\nstream\n")
+        + payload + B("endstream")))
+    var size = 6
+    if twoPages {
+        objs.append((7, B("<< /Type /Page /Parent 2 0 R"
+            + " /MediaBox [0 0 612 2000]"
+            + " /Resources \(res) /Contents 5 0 R >>")))
+        size = 8
+    }
+    var out = B("%PDF-1.4\n")
+    var offsets: [Int: Int] = [:]
+    for (num, body) in objs {
+        offsets[num] = out.count
+        out += B("\(num) 0 obj\n") + body + B("\nendobj\n")
+    }
+    let xrefPos = out.count
+    var xref = "xref\n0 \(size)\n"
+    xref += "0000000000 65535 f \n"
+    for n in 1..<size {
+        xref += "\(padN(offsets[n] ?? 0, 10)) 00000 n \n"
+    }
+    out += B(xref)
+    out += B("trailer\n<< /Size \(size) /Root 1 0 R >>"
+        + "\nstartxref\n\(xrefPos)\n%%EOF\n")
+    return out
+}
+let s1 = buildSimple(twoPages: false)
+check(PdfAppendCore.transformDiagnosed(
+    original: s1, runs: []).reason == "runs-empty",
+    "reason-runs-empty")
+check(PdfAppendCore.transformDiagnosed(
+    original: s1,
+    runs: [PdfAppendRun(text: "𐀀", x: 0,
+        baselineY: 0, fontSize: 16)]).reason == "non-bmp",
+    "reason-non-bmp")
+check(PdfAppendCore.transformDiagnosed(
+    original: buildSimple(twoPages: true),
+    runs: [runTodo]).reason == "chain.kids-count",
+    "reason-kids-count")
+check(PdfAppendCore.transformDiagnosed(
+    original: s1, runs: [runTodo]).reason == nil,
+    "reason-success-nil")
+
+if failures == 0 {
+    print("PDFAPPEND_RD_PASS")
+} else {
+    print("PDFAPPEND_RD_FAIL \(failures)")
+}
+CORE223EOF
+SWIFTC223=""
+for c223 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c223" ] && [ -x "$c223" ]; then
+    SWIFTC223="$c223"; break
+  fi
+done
+if [ -n "$SWIFTC223" ] \
+   && "$SWIFTC223" -lm -O -o "$E223D/core_test" \
+        "$E223D/core.swift" "$E223D/main.swift" \
+        2>"$E223D/err.log" \
+   && [ "$("$E223D/core_test" 2>/dev/null)" = "PDFAPPEND_RD_PASS" ]; then
+  ok "PV223-2 真机形态夹具全过（Quartz 骨架 ACCEPT/内容序/前缀 + xref 流具名拒 + 拒因四例 + 字体身份字节断言）"
+else
+  bad "PV223-2 真机形态夹具失败（swiftc=$SWIFTC223，详见编译/运行输出）"
+fi
+rm -rf "$E223D"
 echo "[222] 折叠计数缩写格式化（fix_expand_count_format_20261203，用户 2026-12-03 定案：缩写恒 1 位小数、整数部分 ≤3 位、再大跳档；单位按语言自动——中文 万/亿、日 万/億、韩 만/억 系 ×10⁴ 档、英文 k/M 系 ×10³ 档；单点 = MomentHomeRows.swift ExpandCountCore 纯核心 + ExpandCount 门面，Grid 两消费点全走它、无第二实现；Web 同规在 countfmt.rs / verify_rustweb §65）"
 # CF222-1 单点与消费接线 python 对账。
 CF222OUT=$(python3 - <<'PYEOF'
