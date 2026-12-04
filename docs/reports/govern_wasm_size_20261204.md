@@ -115,7 +115,39 @@ binaryen 机器面：本机与 tree 均已装 `~/tools/binaryen-133`
 
 ## 五、验证账
 
-（回填：verify_rustweb / cargo test / run_all 与关键探针结果）
+- **verify_rustweb（tree、治理 dist）**：旧预算口径 ALL PASS；
+  重定标后新预算口径复跑 **ALL PASS、零红**，§8 行：
+  `✓ wasm 体积 4185903 B ≤ 预算 4399104 B`。
+- **cargo test -p moment-web（tree）**：146 passed / 0 failed
+  （批五预备线因本机内存水位未跑的合流树单测，本线在 tree
+  补齐）。
+- **接口恒等（node 24）**：见 §二——exports 逐名恒等、imports
+  仅剪 10 死绑定。
+- **run_all（tree）**：首跑全红经定因**为环境面、非治理引入**
+  ——新工作树缺 node_modules（`Cannot find package
+  'playwright-core'`，套件未及启动浏览器）且当时 /data 被
+  挤至 0.6 G 空闲（本线 target 2.4 G 已回收、回 3.1 G）；
+  同跑 cargo 段 moment-storage 1 红同属该时段磁盘挤压
+  （大夹具类测试对空闲敏感）。基线对照 = 批四 run_all2
+  同机红集（15 冒烟全过、30 探针为 tree 环境红集；关键
+  探针多选/多选禁选/长按/卡面对齐在基线为绿）。补链
+  node_modules 后重跑结果：15/15 冒烟全过；探针红集
+  **26 项 ⊂ 批四基线 30 项**（同机同口径），多出基线的
+  仅 probe_rescue / probe_longpress_feel 两项——治理 dist
+  单跑复验**双 ALL PASS（exit 0）**，定性为 packed run_all
+  期间的负载抖动（长按三项迟滞 +60~130 ms 为帧节奏被拉伸
+  的一致签名；rescue 的 .out 本身即 ALL PASS、败在退出码
+  面）。cargo 段 storage 1 红点名
+  `avatar_tests::bomb_package_imports_via_staging`，死因
+  Sqlite **DiskFull**（/data 一度仅 1.4 G 空闲）；腾至
+  3.9 G 后单跑通过——环境因、与治理及批五代码均无关
+  （该夹具的 staging 残渣问题为既有留账项）。
+  **结论：治理零新增红、行为等价成立。**
+- **任务点名关键探针**：导出（smoke-rustweb-export)、
+  搜索（冒烟组覆盖）、多选（probe_multiselect /
+  probe_multiselect_selection / probe_ms_check_left)、
+  长按（probe_longpress_feel 单跑）、对齐
+  （probe_card_face_align）——全绿。
 
 ## 六、衔接与未竟
 
