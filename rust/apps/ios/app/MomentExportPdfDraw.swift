@@ -147,12 +147,19 @@ final class PdfDrawMaker {
 
 /// 自绘渲染引擎（纸面/流式布局/逐块绘制）。
 enum PdfDrawEngine {
-    // 纸面（设计报告 §三）：Letter 612×792、
-    // 四边距 45pt（≈@page 16mm），内容列
-    // 522×702。单高页形态自此退役（T1）。
+    // 纸面（设计报告 §三）：Letter 612×792。
+    // 单高页形态自此退役（T1）。
+    // 内容边距 = 导出收敛规格同账（fix_pdf_
+    // content_inset 收敛、fix_export_geo_
+    // converge2 规格绑定）：与打印面 shell
+    // padding calc(16mm + 16px) 同两分量——
+    // 16mm 纸面边距量（45.35pt）+ 16 壳内
+    // 距，合计 61.35，内容列 489.3×669.3。
+    // 规格改判时本值与 CSS 单点同批改判
+    // （PR234-21 规格绑定锁）。
     static let pageW: CGFloat = 612
     static let pageH: CGFloat = 792
-    static let margin: CGFloat = 45
+    static let margin: CGFloat = 45.35 + 16
     static var contentW: CGFloat {
         pageW - margin * 2
     }

@@ -226,6 +226,81 @@ extension BridgeExportProbe {
             langCode: base.langCode)
     }
 
+    /// 内容几何夹具（fix_pdf_content_inset_
+    /// 20261204）：一级题 + 段落 + 代码块 + 已
+    /// 办/未办——代码块（pre）的代码底色带是满
+    /// 列宽绘画带，其左右缘即内容列左右缘（屏
+    /// 面/打印面同理），作内容列几何的标记带；
+    /// 浅色默认底（与生产落值同源）、无背景图。
+    /// columns=true 时代码块入左栏（左栏带左缘
+    /// 仍为 shell 内缩、带宽为栏宽），右栏放段
+    /// 落与待办——双栏形态同趟判读。
+    static func makeGeoContext(
+        columns: Bool = false) -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let head = block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "几何题"]]])
+        let para = block(["type": "paragraph",
+            "children": [["text": "几何正文，量测"
+                + "内容列内缩与列宽。"]]])
+        let code = block(["type": "codeBlock",
+            "children": [["text": "几何标记带"]]])
+        let todoA = block(["type": "todo",
+            "attrs": ["checked": true],
+            "children": [["text": "几何已办"]]])
+        let todoB = block(["type": "todo",
+            "children": [["text": "几何未办"]]])
+        let all = [head, para, code, todoA, todoB]
+        let lightBg = ExportContextBuilder.cssColor(
+            T.bgUI.resolvedColor(
+                with: UITraitCollection(
+                    userInterfaceStyle: .light)))
+        return ExportContext(
+            title: "几何探针", displayTitle: "几何探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: false, pageBgCSS: lightBg,
+            bgImageDataURL: nil,
+            bgVeilCSS: base.bgVeilCSS, bgVeilAlpha: 0,
+            columns: columns
+                ? [[head, code], [para, todoA, todoB]]
+                : nil,
+            blocks: all,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
+    /// 自绘几何负对照夹具（fix_export_geo_
+    /// converge2）：与 makeGeoContext 同形去
+    /// 代码块——直绘产物上不应出现满列宽代码
+    /// 带，供 pdf_draw_geo_noband_control 判
+    /// 量测器在自绘面不虚报（其余字段与几何
+    /// 夹具逐值同源、仅 blocks 过滤一处）。
+    static func makeDrawGeoControlContext()
+        -> ExportContext {
+        let g = makeGeoContext()
+        return ExportContext(
+            title: g.title,
+            displayTitle: g.displayTitle,
+            subtitle: g.subtitle,
+            avatarDataURL: g.avatarDataURL,
+            dark: g.dark, pageBgCSS: g.pageBgCSS,
+            bgImageDataURL: g.bgImageDataURL,
+            bgVeilCSS: g.bgVeilCSS,
+            bgVeilAlpha: g.bgVeilAlpha,
+            columns: nil,
+            blocks: g.blocks.filter {
+                $0.type != "codeBlock"
+            },
+            files: g.files,
+            fileNames: g.fileNames,
+            missingFiles: g.missingFiles,
+            langCode: g.langCode)
+    }
+
     /// 自绘小样夹具（plan_pdf_selfdraw 阶段一）：
     /// 最硬特征集切片——28px 一级题 / 富文本段
     /// （粗/斜/高亮/代码/链接/上下标）/ 嵌套引

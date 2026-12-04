@@ -303,6 +303,13 @@ enum BridgeExportProbe {
             pdfDrawContentChecks(data: data,
                 ctx: ctxDraw, ck: ck)
         }
+        // 自绘内容几何面（fix_export_geo_
+        // converge2）：编排归 DrawGeoStage-
+        // Runner（ProbePdf 册、与判读同居）——
+        // 几何夹具 + 无带对照夹具各直绘一册，
+        // 代码带分数判读 + 量测器虚报负对照，
+        // 双面守扩展到自绘出口。
+        let drawGeoRunner = DrawGeoStageRunner()
         // 短篇背景矩阵面（fix_pdf_bgcanvas）：四
         // 形态短夹具串行续制——同一 PdfMaker
         // 链、页底带采样判读（pdf_bgs_*），用户
@@ -337,12 +344,19 @@ enum BridgeExportProbe {
                 runShortStage(idx + 1, done: done)
             }
         }
-        // 纸面框负对照面（fix_pdf_side_white）：
-        // 短篇 light 夹具文档注入窄化规则（绘画
-        // 层宽 80% 居中、两侧各约 10% 纸面带）
-        // 另制一册——paperFrame 须量出两侧纸面
-        // 带（pdf_paper_narrow_control），证纸
-        // 面框量测非盲、白边类故障有检测路。
+        // 纸面框负对照面（fix_pdf_side_white 立、
+        // fix_export_geo_converge2 修）：短篇
+        // light 夹具文档注入窄化规则另制一册——
+        // paperFrame 须量出两侧纸面带（pdf_
+        // paper_narrow_control），证纸面框量测
+        // 非盲、白边类故障有检测路。原注入只窄
+        // 包装层一处：body 内联底色与期望色同
+        // 值、其盒满纸宽，两侧带被 body 照画——
+        // 对照自始不成立（0.9.115 装机实测
+        // l=0.003 r=0.997 满幅读数定因）。修
+        // 正注入双管：body 底色以 !important
+        // 压白（压过内联色）+ 包装层宽 80% 居
+        // 中，两侧各约 10% 纸面带无绘画者。
         var paperNarrowChecked = false
         let runPaperNarrow: (Data?) -> Void = {
             data in
@@ -360,7 +374,9 @@ enum BridgeExportProbe {
                 ctx: makeBgShortContext("light"))
                 .replacingOccurrences(
                     of: "</style>",
-                    with: ".moment-export-page{"
+                    with: "body{background-color:"
+                        + "#ffffff !important}"
+                        + ".moment-export-page{"
                         + "width:80%;margin-left:auto;"
                         + "margin-right:auto}</style>")
             m.make(html: html,
@@ -418,6 +434,112 @@ enum BridgeExportProbe {
                 }
                 runMergedChecks(d)
                 done()
+            }
+        }
+        // 内容几何面（fix_pdf_content_inset）：
+        // 几何夹具三制串行（单/双栏 PDF + 加
+        // 宽内缩负对照 PDF）+ HTML 屏面量测三
+        // 读——背景由纸面框守、内容列几何由本
+        // 面守（0.9.115 回归全绿出厂的盲区）。
+        var geoPdfChecked = Set<String>()
+        let runGeoPdf: (String, Data?) -> Void = {
+            kind, data in
+            guard !geoPdfChecked.contains(kind)
+            else { return }
+            geoPdfChecked.insert(kind)
+            switch kind {
+            case "single":
+                pdfGeoBandChecks(data: data,
+                    ctx: makeGeoContext(),
+                    columns: false, ck: ck)
+            case "columns":
+                pdfGeoBandChecks(data: data,
+                    ctx: makeGeoContext(
+                        columns: true),
+                    columns: true, ck: ck)
+            default:
+                pdfGeoNarrowControlChecks(
+                    data: data,
+                    ctx: makeGeoContext(), ck: ck)
+            }
+        }
+        func geoNarrowHtml(_ gctx: ExportContext)
+            -> String {
+            ExportHtml.document(ctx: gctx)
+                .replacingOccurrences(of: "</style>",
+                    with: ".moment-export-shell{"
+                        + "padding-left:150px;"
+                        + "padding-right:150px}</style>")
+        }
+        var htmlGeoChecked = false
+        let failHtmlGeo: () -> Void = {
+            guard !htmlGeoChecked else { return }
+            htmlGeoChecked = true
+            for n in ["html_geo_band",
+                      "html_geo_chrome",
+                      "html_geo_columns",
+                      "html_geo_narrow_control"] {
+                ck(n, false, "no-measure")
+            }
+        }
+        let runHtmlGeoStage: (
+            @escaping () -> Void) -> Void = { done in
+            guard !htmlGeoChecked else {
+                done()
+                return
+            }
+            htmlGeoChecked = true
+            htmlGeoChecks(
+                htmlSingle: ExportHtml.document(
+                    ctx: makeGeoContext()),
+                htmlColumns: ExportHtml.document(
+                    ctx: makeGeoContext(
+                        columns: true)),
+                htmlNarrow: geoNarrowHtml(
+                    makeGeoContext()),
+                ck: ck) {
+                done()
+            }
+        }
+        func runGeoStage(
+            done: @escaping () -> Void) {
+            let m1 = PdfMaker()
+            retainedMaker = m1
+            m1.make(html: ExportHtml.document(
+                        ctx: makeGeoContext()),
+                    fileName:
+                        "export-probe-geo.pdf") { url in
+                runGeoPdf("single", url.flatMap {
+                    try? Data(contentsOf: $0)
+                })
+                let m2 = PdfMaker()
+                retainedMaker = m2
+                m2.make(html: ExportHtml.document(
+                            ctx: makeGeoContext(
+                                columns: true)),
+                        fileName:
+                            "export-probe-geo-cols.pdf") {
+                    url in
+                    runGeoPdf("columns", url.flatMap {
+                        try? Data(contentsOf: $0)
+                    })
+                    let m3 = PdfMaker()
+                    retainedMaker = m3
+                    m3.make(html: geoNarrowHtml(
+                                makeGeoContext()),
+                            fileName:
+                                "export-probe-geo-narrow.pdf") {
+                        url in
+                        runGeoPdf("narrow",
+                            url.flatMap {
+                                try? Data(
+                                    contentsOf: $0)
+                            })
+                        runHtmlGeoStage {
+                            done()
+                        }
+                    }
+                }
             }
         }
         // HTML 几何面（fix_pdf_bgcanvas）：导出
@@ -520,6 +642,7 @@ enum BridgeExportProbe {
                         runShortStage(0) {
                             runPaperNarrowStage {
                             runMergedStage {
+                            runGeoStage {
                                 // 自绘小样串行续制
                                 // （阶段一）：切片夹
                                 // 具经 PdfDrawMaker
@@ -542,13 +665,17 @@ enum BridgeExportProbe {
                                                 contentsOf: $0)
                                         }
                                     runDrawChecks(ddata)
-                                    runHtmlFillStage {
-                                        finish(payload(
-                                            pdfBytes:
-                                                data?.count
-                                                    ?? 0))
+                                    drawGeoRunner.run(
+                                        ck: ck) {
+                                        runHtmlFillStage {
+                                            finish(payload(
+                                                pdfBytes:
+                                                    data?.count
+                                                        ?? 0))
+                                        }
                                     }
                                 }
+                            }
                             }
                             }
                         }
@@ -567,7 +694,12 @@ enum BridgeExportProbe {
             }
             runPaperNarrow(nil)
             runMergedChecks(nil)
+            runGeoPdf("single", nil)
+            runGeoPdf("columns", nil)
+            runGeoPdf("narrow", nil)
+            failHtmlGeo()
             runDrawChecks(nil)
+            drawGeoRunner.failClosed(ck: ck)
             failHtmlFill()
             finish(payload(pdfBytes: 0))
         }
@@ -662,6 +794,94 @@ extension BridgeExportProbe {
     }
 }
 
+extension BridgeExportProbe {
+    /// HTML 内容几何判读（fix_pdf_content_
+    /// inset）：屏面 JS rect 直读——单栏标记
+    /// 带（pre）左缘/宽比对账屏面规格（内缩
+    /// 16/612 ≈ 0.026、列宽比 ≈ 0.948）、页
+    /// 眉返回钮左缘同带、双栏左缘/间隙 24/
+    /// 等宽、负对照须被量出（左缘 ≥0.20）。
+    /// 读数入 detail 与 Diag（EXPORT html
+    /// geoband）。
+    static func htmlGeoChecks(
+        htmlSingle: String, htmlColumns: String,
+        htmlNarrow: String,
+        ck: @escaping (String, Bool, String)
+            -> Void,
+        done: @escaping () -> Void) {
+        let m1 = ProbeGeoMeasurer()
+        m1.measure(html: htmlSingle) { v in
+            let vw = v["vw"] ?? 0
+            let preL = (v["preL"] ?? -1)
+            let preW = v["preW"] ?? 0
+            let backL = (v["backL"] ?? -1)
+            let lFrac = vw > 0 ? preL / vw : -1
+            let wFrac = vw > 0 ? preW / vw : 0
+            let bFrac = vw > 0 ? backL / vw : -1
+            let okBand = lFrac >= 0.019
+                && lFrac <= 0.034
+                && wFrac >= 0.92 && wFrac <= 0.97
+            ck("html_geo_band", okBand,
+               String(format: "l=%.3f w=%.3f",
+                      lFrac, wFrac))
+            let okChrome = bFrac >= 0.019
+                && bFrac <= 0.034
+            ck("html_geo_chrome", okChrome,
+               String(format: "back=%.3f", bFrac))
+            DiagLog.shared.log(
+                okBand && okChrome ? .info : .error,
+                "EXPORT html geoband single "
+                    + String(format:
+                        "l=%.3f w=%.3f back=%.3f",
+                        lFrac, wFrac, bFrac))
+            let m2 = ProbeGeoMeasurer()
+            m2.measure(html: htmlColumns) { v2 in
+                let vw2 = v2["vw"] ?? 0
+                let c1L = (v2["col1L"] ?? -1)
+                let c1W = v2["col1W"] ?? 0
+                let c2L = (v2["col2L"] ?? -1)
+                let c2W = v2["col2W"] ?? 0
+                let cFrac = vw2 > 0
+                    ? c1L / vw2 : -1
+                let gap = c2L - (c1L + c1W)
+                let okCols = cFrac >= 0.019
+                    && cFrac <= 0.034
+                    && gap >= 20 && gap <= 28
+                    && abs(c1W - c2W) <= 3
+                ck("html_geo_columns", okCols,
+                   String(format:
+                       "l=%.3f gap=%.1f w1=%.0f"
+                       + " w2=%.0f",
+                       cFrac, gap, c1W, c2W))
+                DiagLog.shared.log(
+                    okCols ? .info : .error,
+                    "EXPORT html geoband cols "
+                        + String(format:
+                            "l=%.3f gap=%.1f",
+                            cFrac, gap))
+                let m3 = ProbeGeoMeasurer()
+                m3.measure(html: htmlNarrow) { v3 in
+                    let vw3 = v3["vw"] ?? 0
+                    let nL = (v3["preL"] ?? -1)
+                    let nFrac = vw3 > 0
+                        ? nL / vw3 : -1
+                    let seen = nFrac >= 0.20
+                    ck("html_geo_narrow_control",
+                       seen,
+                       String(format:
+                           "l=%.3f", nFrac))
+                    DiagLog.shared.log(
+                        seen ? .info : .error,
+                        "EXPORT html geoband narrow "
+                            + String(format:
+                                "l=%.3f", nFrac))
+                    done()
+                }
+            }
+        }
+    }
+}
+
 /// 探针 HTML 量测器（fix_pdf_bgcanvas）：离屏
 /// 高视口 WebView 加载导出文档、导航完成落定
 /// 一拍后经 JS 读包装层/背景层几何矩形。自持
@@ -729,3 +949,8 @@ private final class ProbeHtmlMeasurer:
         fire([:])
     }
 }
+
+/// 内容几何量测器 ProbeGeoMeasurer 随跨文件
+/// 共用面迁 MomentBridgeExportProbeBg.swift
+/// （本文件体量锁余量收口，fix_pdf_content_
+/// inset）。
