@@ -364,6 +364,8 @@
   "slash.gallery_sub": "Insert a multi-image gallery",
   "slash.group_basic": "Basic blocks",
   "slash.group_media": "Media blocks",
+  "slash.hashtag": "Hashtag",
+  "slash.hashtag_sub": "Insert a #tag",
   "slash.heading1": "Heading 1",
   "slash.heading1_sub": "Heading 1",
   "slash.heading2": "Heading 2",

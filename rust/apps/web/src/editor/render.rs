@@ -34,6 +34,7 @@ pub(super) const SLASH_CMDS: &[SlashCmd] = &[
     SlashCmd { act: "bold", icon: "bold", title: "slash.bold", sub: "slash.bold_sub", shortcut: "** **", group: 0, oid: "bold", ty: "inline_bold", kw: "b bold 加粗 粗体", py: "jc" },
     SlashCmd { act: "italic", icon: "italic", title: "slash.italic", sub: "slash.italic_sub", shortcut: "* *", group: 0, oid: "italic", ty: "inline_italic", kw: "i italic 斜体 倾斜", py: "xt" },
     SlashCmd { act: "highlight", icon: "highlight", title: "slash.highlight", sub: "slash.highlight_sub", shortcut: "== ==", group: 0, oid: "highlight", ty: "inline_highlight", kw: "h highlight 高亮", py: "gl" },
+    SlashCmd { act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq" },
     SlashCmd { act: "codeBlock", icon: "codeBlock", title: "slash.code_block", sub: "slash.code_block_sub", shortcut: "```", group: 0, oid: "codeBlock", ty: "code_block", kw: "code codeblock 代码块", py: "dmk" },
     SlashCmd { act: "bulletList", icon: "list", title: "slash.bullet_list", sub: "slash.bullet_list_sub", shortcut: "- ", group: 0, oid: "unorderedList", ty: "unordered_list", kw: "list ul 无序列表 列表", py: "wxl" },
     SlashCmd { act: "numberList", icon: "olist", title: "slash.number_list", sub: "slash.number_list_sub", shortcut: "1. ", group: 0, oid: "orderedList", ty: "ordered_list", kw: "ol list 有序列表 列表", py: "yxl" },

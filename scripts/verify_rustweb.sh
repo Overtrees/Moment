@@ -4845,6 +4845,53 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+echo "§68 斜杠标签恢复（restore_hashtag_20261204，用户 2026-12-04 裁定：原版 2026-11-17 v2.2.7 删除的 7 项斜杠命令只恢复 hashtag 一项，其余 6 项不动；原版 inline_hashtag ['#','']——产出纯文本 #标签，与列表标签扫描 scan_tags 派生胶囊同口径、不造第二格式；落位 = highlight 之后、codeBlock 之前（原版邻位）；计数基线 22 → 23；§65/§66/§67 为并行线占用（本线原顺延 §67）、合流批四重排为 §68）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys, os, json, re
+web, root = sys.argv[1], sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §68 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+render = read("src/editor/render.rs")
+m = re.search(r"pub\(super\) const SLASH_CMDS: &\[SlashCmd\] = &\[(.*?)\n\];", render, re.S)
+if not m:
+    bad("render.rs SLASH_CMDS 表未找到")
+else:
+    body = m.group(1)
+    if body.count("SlashCmd {") != 23:
+        bad("SLASH_CMDS 项数 != 23（实数 %d）" % body.count("SlashCmd {"))
+    entry = 'act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq"'
+    if entry not in body:
+        bad("SLASH_CMDS hashtag 条目缺失或字段漂移")
+    elif not (body.index('act: "highlight"') < body.index('act: "hashtag"') < body.index('act: "codeBlock"')):
+        bad("hashtag 落位不在 highlight 与 codeBlock 之间")
+icons = read("src/icons.rs")
+if '"hashtag" => "M4 9h16|M4 15h16|M10 3l-2 18|M16 3l-2 18"' not in icons:
+    bad("icons.rs hashtag 路径缺失")
+slash_rs = read("src/editor/hooks/slash.rs")
+if '"strikethrough", "hashtag"]' not in slash_rs:
+    bad("INLINE_ACTS 未收编 hashtag")
+editor_js = read("src/editor/js/editor.js")
+if "act === 'hashtag'" not in editor_js or "createTextNode('#')" not in editor_js:
+    bad("editor.js applyInline hashtag 字面前缀分支缺失")
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    d = json.load(open(os.path.join(web, "lang", code + ".json"), encoding="utf-8"))
+    for k in ("slash.hashtag", "slash.hashtag_sub"):
+        if not d.get(k):
+            bad("lang/%s 缺键 %s" % (code, k))
+list_rs = read("src/list.rs")
+if "hashtag_value_search_mapping_web" not in list_rs:
+    bad("list.rs 标签搜索映射单测缺失")
+if not fail:
+    print("✓ §68 斜杠标签恢复：SLASH_CMDS 23 项 + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
