@@ -71,6 +71,8 @@ pub(crate) fn paths(name: &str) -> Option<&'static str> {
         "bold" => "M7 4h6a4 4 0 0 1 0 8H7z|M7 12h7a4 4 0 0 1 0 8H7z",
         "italic" => "M15 4H9|M15 4l-6 16|M15 20H9",
         "highlight" => "M4 16 14 6l4 4L8 20H4z|M12 8l4 4|M3 21h14",
+        // 标签（2026-12-04 恢复原版 hashtag 图标语义，feather hash 同形、描边口径同上）。
+        "hashtag" => "M4 9h16|M4 15h16|M10 3l-2 18|M16 3l-2 18",
         "codeBlock" => "M4 4h16v16H4z|m9 9-3 3 3 3|m15 9 3 3-3 3",
         "list" => "M9 6h12|M9 12h12|M9 18h12|M4 6h.01|M4 12h.01|M4 18h.01",
         "olist" => "M3 7h2V4H3m0 5h2|M3 12h2v3H3m0 0 1.5-1.5|M3 20h2v-3H3m0 0 1.5 1.5|M9 5h12|M9 12h12|M9 19h12",

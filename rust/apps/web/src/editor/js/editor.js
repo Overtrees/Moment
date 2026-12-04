@@ -1999,6 +1999,46 @@
         }
       }
     }
+    if (act === 'hashtag') {
+      // 标签（2026-12-04 用户裁定恢复，原版 inline_hashtag
+      // ['#','']）：字面前缀族——不造元素，只在选区首插
+      // 入 '#' 纯文本（无选区插入 '#'+种子文），产出与
+      // 列表标签扫描（list.rs scan_tags）渲染口径一致的
+      // 纯文本 #标签，不引入元素/标记第二格式。落点全
+      // 走既有偏移口径（selectRange/rangeOffsets），不
+      // 依赖 insertNode 对非折叠选区的范围调整语义。
+      const hsel = window.getSelection();
+      let hRange = null;
+      if (hsel.rangeCount
+        && el.contains(hsel.getRangeAt(0).startContainer)) {
+        hRange = hsel.getRangeAt(0);
+      }
+      if (hRange) {
+        const o = rangeOffsets(el, hRange);
+        if (o.len > 0) {
+          if (selectRange(el, o.start, 0)) {
+            window.getSelection().getRangeAt(0)
+              .insertNode(document.createTextNode('#'));
+            selectRange(el, o.start + 1 + o.len, 0);
+          }
+        } else if (selectRange(el, o.start, 0)) {
+          const seed = '#' + (window.__mnSeedInline || '');
+          window.getSelection().getRangeAt(0)
+            .insertNode(document.createTextNode(seed));
+          selectRange(el, o.start + seed.length, 0);
+        }
+      } else {
+        const seedNode = document
+          .createTextNode('#' + (window.__mnSeedInline || ''));
+        el.appendChild(seedNode);
+        const after = document.createRange();
+        after.setStartAfter(seedNode);
+        after.collapse(true);
+        hsel.removeAllRanges();
+        hsel.addRange(after);
+      }
+      return el.innerHTML;
+    }
     const tag = act === 'bold' ? 'b'
       : act === 'italic' ? 'i'
       : act === 'strikethrough' ? 's'

@@ -2548,3 +2548,52 @@ mod search_cache_tests {
         assert_eq!(c.len(), SEARCH_CACHE_CAP);
     }
 }
+
+#[cfg(test)]
+mod hashtag_search_tests {
+    use super::search_text;
+
+    fn memo(id: &str, body: &str) -> moment_core::Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "title": "t", "pinned": false,
+            "createdAt": "2026-11-24T00:00:00+08:00",
+            "updatedAt": "2026-11-24T00:00:00+08:00",
+            "doc": [
+                { "id": "p", "type": "paragraph",
+                  "children": [{ "text": body }] }
+            ],
+        }))
+        .expect("memo json")
+    }
+
+    /// 与 matches_search 同谓词（其本体 = diag 留痕
+    /// 一行 + 查询小写化 + 本谓词）：宿主测试不直调
+    /// matches_search——diag 的日期面走 js_sys、非
+    /// wasm 目标必 panic（该 crate 宿主测试的既有约
+    /// 束，纯函数面才可测）。
+    fn hit(m: &moment_core::Memo, q: &str) -> bool {
+        search_text(m).contains(&q.to_lowercase())
+    }
+
+    /// 标签值搜索映射（Web 面，2026-12-04 hashtag
+    /// 恢复线实测坐实并锁）：Web 搜索是 search_text
+    /// 子串口径——正文 text 字段含 #标签 原文，带 #
+    /// 与不带 # 两形态都命中带标签篇；纯提及篇（有
+    /// 值无 #）不被带 # 查询误命中（负对照），与存
+    /// 储层 FTS 口径（storage hashtag_search_tests）
+    /// 双端同义。
+    #[test]
+    fn hashtag_value_search_mapping_web() {
+        let tagged = memo("w-tag", "周末去爬山 #标签 好天气");
+        assert!(hit(&tagged, "#标签"));
+        assert!(hit(&tagged, "标签"));
+        assert!(!hit(&tagged, "#旅行"));
+        let plain = memo("w-plain", "标签在句中无井号");
+        assert!(!hit(&plain, "#标签"));
+        assert!(hit(&plain, "标签"));
+        let latin = memo("w-latin", "trip notes #travel2024 end");
+        assert!(hit(&latin, "#travel2024"));
+        assert!(hit(&latin, "travel2024"));
+        assert!(!hit(&latin, "#标签"));
+    }
+}

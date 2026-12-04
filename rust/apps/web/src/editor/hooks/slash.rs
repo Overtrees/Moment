@@ -5,7 +5,7 @@
 use super::super::*;
 
 /// 行内斜杠命令：不改块类型，由 JS 桥对选区就地执行。
-pub(in crate::editor) const INLINE_ACTS: &[&str] = &["bold", "italic", "highlight", "code", "strikethrough"];
+pub(in crate::editor) const INLINE_ACTS: &[&str] = &["bold", "italic", "highlight", "code", "strikethrough", "hashtag"];
 
 pub(in crate::editor) fn use_slash_click(
     mut doc: Signal<Vec<Node>>,
