@@ -27,7 +27,7 @@ enum ExportHtml {
         return """
         <!doctype html>
         <html lang="\(ExportEsc.attr(ctx.langCode))" data-export-theme="\(mode)" style="\(ExportEsc.attr(root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(ExportEsc.text(ctx.displayTitle))</title><style>:root{\(root)}
-        \(ExportTheme.css)</style></head><body style="background-color:\(ctx.pageBgCSS);color:var(--text-main)">\(ExportChrome.backgroundLayer(ctx))<main class="moment-export-shell">\(ExportChrome.header(ctx))<div class="editor-body">\(bodyContent(ctx: ctx))</div></main></body></html>
+        \(ExportTheme.css)</style></head><body style="background-color:\(ctx.pageBgCSS);color:var(--text-main)"><div class="moment-export-page">\(ExportChrome.backgroundLayer(ctx))<main class="moment-export-shell">\(ExportChrome.header(ctx))<div class="editor-body">\(bodyContent(ctx: ctx))</div></main></div></body></html>
         """
     }
 
@@ -54,8 +54,8 @@ enum ExportHtml {
     /// 合并文档（多选导出「合并为一份」）：逐篇
     /// section 顺序拼接，篇间以分隔线 + 间距断开；
     /// 每 section 内联本篇 pageBgCSS 底色并承载本
-    /// 篇背景层（.export-bg 在 section 内改绝对定
-    /// 位，见 sectionCSS）与本篇页眉 chrome——各
+    /// 篇背景层（.export-bg 绝对定位贴 section，
+    /// 与单篇包装层同一构造）与本篇页眉 chrome——各
     /// 篇主题底互不污染。pageBreaks=true 时（PDF
     /// 出口）第二篇起 section 带 page-break-
     /// before:always，逐篇起新页。文档根的模式/
@@ -90,16 +90,13 @@ enum ExportHtml {
     }
 
     /// 合并分段的定位与分隔口径：section 自成定位
-    /// 上下文（背景层由 fixed 改 absolute 贴本篇）、
-    /// 篇间分隔线用既有边框令牌色，间距与正文同尺。
+    /// 上下文（背景层 absolute inset:0 贴本篇——与
+    /// 单篇页面包装层同一构造，基础样式单点供给、
+    /// 此处不再重声明）、篇间分隔线用既有边框令
+    /// 牌色，间距与正文同尺。
     static let sectionCSS =
         ".moment-export-section{position:relative;"
         + "overflow:hidden}"
-        + ".moment-export-section .export-bg{"
-        + "position:absolute;inset:0;z-index:0}"
-        + ".moment-export-section"
-        + " .moment-export-shell{position:relative;"
-        + "z-index:1}"
         + ".moment-export-section"
         + " + .moment-export-section{border-top:1px"
         + " solid var(--border);margin-top:8px}"

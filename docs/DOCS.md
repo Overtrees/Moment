@@ -199,6 +199,7 @@
 - `fix_orphan_attachment_gc.md` — 孤儿附件定删回收（fix_orphan_attachment_gc）
 - `fix_page_frame_align_all.md` — 全页面内容框对齐设置页口径：全量盘点与收敛锁
 - `fix_pdf_append_realdevice_20261204.md` — 修复报告：PDF 增量叠加真机未接合——拒因记行 + 补录字体身份根治（fix_pdf_append_realdevice）
+- `fix_pdf_bg_fullpage_20261204.md` — PDF 导出自定义背景图未覆盖全页：定因与根治（fix_pdf_bg_fullpage_20261204）
 - `fix_pdf_longdoc_settle_20261204.md` — 定因与修复报告：PDF 长文档导出失败（紧急）+ 打印面双断点 (a)(b)（fix_pdf_longdoc_settle）
 - `fix_pdf_probe_diagnosis_20261204.md` — 定因报告：0.9.113 装机 export_probe 五红（56/61）逐项定因 + 打印管线行为总账（fix_pdf_probe_diagnosis）
 - `fix_pdf_supplement_visual_20261203.md` — 修复报告：PDF 补录视觉回退续修——主路改增量叠加（fix_pdf_supplement_visual）

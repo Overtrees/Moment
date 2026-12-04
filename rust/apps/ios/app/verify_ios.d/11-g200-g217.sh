@@ -2742,9 +2742,11 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # fix_pdf_supplement_visual 再改判 179→180：
 # 补录增量叠加新文件入册净增一遍；
 # refactor_pdf_single_pass 再改判 180→178：
-# 补录装置两文件整套删除各退一遍）
+# 补录装置两文件整套删除各退一遍；
+# fix_pdf_bg_fullpage 再改判 178→179：探针
+# 夹具拆分新文件入册净增一遍）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 178)
+     sh.count("swift-frontend -frontend -c") == 179)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2777,7 +2779,7 @@ print("MS218 OK")
 PYEOF
 )
 if [ "$MS218OUT" = "MS218 OK" ]; then
-  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 9 键/构建 176 遍/场景注册/纯核心在位）"
+  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 9 键/构建 177 遍/场景注册/纯核心在位）"
 else
   bad "MS218 多选静态漂移：$MS218OUT"
 fi
@@ -2880,7 +2882,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 176)
+     build.count("MomentGestureHint.swift") == 177)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -2952,7 +2954,7 @@ print("GH219 OK")
 PYEOF
 )
 if [ "$GH219OUT" = "GH219 OK" ]; then
-  ok "GH219-1..8 手势提示（构建接线 176 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
+  ok "GH219-1..8 手势提示（构建接线 177 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
 else
   bad "GH219 手势提示漂移：$GH219OUT"
 fi
@@ -3493,11 +3495,11 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 176 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 176 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 177 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 177 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
-  ok "XC218-10 新文件构建接线（两文件 ×176 遍 + 两 .o ×2）"
+  ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
 else
   bad "XC218-10 构建接线漂移（Target=$(grep -c 'MomentDragTarget.swift' "$SH") Cross=$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")）"
 fi
@@ -3597,7 +3599,7 @@ echo "[234c] PDF 打印面页底色（fix_pdf_longdoc_settle (a) 面，2026-12-0
 # 篇文档根声明 + print 壳规则 + 守卫在位；
 # 合并文档侧不得定义 --page-bg）
 if has '--page-bg' MomentExportHtml.swift \
-   && has 'body:not(:has(> .export-bg)) .moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift \
+   && has 'body:not(:has(.export-bg)) .moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift \
    && [ "$(grep -c 'page-bg:' MomentExportHtml.swift)" = 1 ]; then
   ok "PR234-9 打印面页底色（--page-bg 钉入 + print 壳规则 + 图层守卫）"
 else
@@ -3628,6 +3630,39 @@ if has 'onRenderInfo' MomentExportPdf.swift \
   ok "PR234-12 探针可观测性（页数/页高/前三桶/末块锚点/OCR 并集）"
 else
   bad "PR234-12 探针可观测性缺件"
+fi
+echo "[234e] PDF 背景图全页覆盖（fix_pdf_bg_fullpage_20261204，0.9.113 真机实报：带自定义背景图的实篇导出、背景只盖上半页且右缘留平色窄边——定层：单篇 .export-bg 为 position:fixed，包含块是打印页框/布局视口（612×792 帧）而非文档内容盒，高度止于帧高、宽度被页框收窄；合并分段早已用 absolute+relative section 同病已免、单篇未跟上。改判：背景层构造双面统一——单篇加 .moment-export-page 定位包装层、.export-bg 基础规则改 absolute inset:0（包含块 = 内容盒、全幅全高由构造保证），section 侧重声明删净归基础单点；print 页底守卫选择器随结构改（:has(.export-bg)，PR234-9 同步改判）；探针补背景+高内容夹具第三制、页底/右缘像素采样断言覆盖 + 无图长夹具负对照；Diag 补 EXPORT bg 决策行与渲染行 bg/尺寸读数、探针 bgcover 判读行）"
+# PR234-11 背景层全页覆盖构造（包装层定位上
+# 下文 + 背景层 absolute 单点 + fixed 形态清
+# 零 + section 重声明删净 + shell 叠序单点）
+if has '.moment-export-page{position:relative}' MomentExportStyles.swift \
+   && has '.export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' MomentExportStyles.swift \
+   && [ "$(grep -c 'export-bg{position:fixed' MomentExportStyles.swift)" = 0 ] \
+   && [ "$(grep -c 'moment-export-section .export-bg' MomentExportHtml.swift)" = 0 ] \
+   && has 'moment-export-page' MomentExportHtml.swift \
+   && has '.moment-export-shell{position:relative;z-index:1' MomentExportStyles.swift; then
+  ok "PR234-11 背景层全页覆盖构造（包装层 + absolute 单点 + fixed 清零）"
+else
+  bad "PR234-11 背景层全页覆盖构造缺件"
+fi
+# PR234-13 背景覆盖探针与记行（背景高夹具 +
+# 第三制 + 页底/右缘覆盖检查 + 负对照 + 决
+# 策/判读记行 + DiagCoverage 锚登记；原 bg 线
+# 自编 PR234-12 与定因线可观测性锁撞号，
+# pdf-selfdraw 基线合流改判 13）
+if has 'makeBgTallContext' MomentBridgeExportProbeFixture.swift \
+   && has 'export-probe-bg.pdf' MomentBridgeExportProbe.swift \
+   && has 'pdf_bgimg_made' MomentBridgeExportProbe.swift \
+   && has 'pdf_bgimg_cover_bottom' MomentBridgeExportProbe.swift \
+   && has 'pdf_bgimg_cover_right' MomentBridgeExportProbe.swift \
+   && has 'pdf_bgimg_absent_control' MomentBridgeExportProbe.swift \
+   && has 'EXPORT pdf bgcover' MomentBridgeExportProbe.swift \
+   && has 'EXPORT bg fid=' MomentExportContext.swift \
+   && has 'hasBgLayer' MomentExportPdf.swift \
+   && has '"EXPORT bg"' MomentDiagCoverage.swift; then
+  ok "PR234-13 背景覆盖探针与记行（夹具 + 四检查 + 双记行 + 锚登记）"
+else
+  bad "PR234-13 背景覆盖探针与记行缺件"
 fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"

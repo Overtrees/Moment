@@ -41,6 +41,10 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     private var web: WKWebView?
     private var fileName = "export.pdf"
     private var done: ((URL?) -> Void)?
+    /// 文档含背景图层（make 入口按标记判定、决
+    /// 策记行读此——背景覆盖面的装机判读以渲染
+    /// 行 bg 标记 + 纸面尺寸与探针采样互证）。
+    private var hasBgLayer = false
     // 内容尺寸落定等待（2026-12-04 长文档定
     // 因：didFinish 只保证导航完成、不保证首
     // 次布局落定——长文档在 didFinish 同步单
@@ -70,6 +74,8 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
               completion: @escaping (URL?) -> Void) {
         self.fileName = fileName
         done = completion
+        hasBgLayer = html.contains(
+            "class=\"export-bg\"")
         let wv = WKWebView(frame: CGRect(
             x: 0, y: 0, width: 612, height: 792))
         wv.navigationDelegate = self
@@ -214,7 +220,10 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         // 信号，装机判读直接分流。
         DiagLog.shared.log(.info,
             "EXPORT pdf render path=print pages=\(pages)"
-                + " settle=\(settleTicks)")
+                + " settle=\(settleTicks)"
+                + " bg=\(hasBgLayer ? 1 : 0)"
+                + " size=\(Int(content.width))x"
+                + "\(Int(content.height))")
         onRenderInfo?(pages, settleTicks)
         var url: URL?
         let target = FileManager.default

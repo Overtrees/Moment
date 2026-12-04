@@ -157,12 +157,27 @@ enum ExportContextBuilder {
         if let fid = input.bgImageFileId,
            let e = files[fid] {
             bgImageDataURL = e.dataURL
-            let lum = ExportFiles.decodedImage(
-                fileId: fid, library: library).flatMap {
+            let decoded = ExportFiles.decodedImage(
+                fileId: fid, library: library)
+            let lum = decoded.flatMap {
                 StatusBarPixel.imageLuminance($0)
             } ?? 0.5
             veilAlpha = BgVeilPolicy.veilAlpha(
                 luminance: lum, dark: dark)
+            // 背景决策记行（红线第 9 条）：图在位
+            // 的导出以此对账——源图像素尺寸（填
+            // 充判定的输入面）/采样亮度/面纱 alpha
+            // 全量，覆盖异常时与渲染行 bg 标记 +
+            // 探针采样三方定分。
+            let px = decoded.map {
+                "\(Int($0.size.width * $0.scale))x"
+                    + "\(Int($0.size.height * $0.scale))"
+            } ?? "none"
+            DiagLog.shared.log(.info,
+                "EXPORT bg fid=\(fid) px=\(px)"
+                + " lum=" + String(format: "%.3f", lum)
+                + " veil=" + String(format: "%.3f",
+                    veilAlpha))
         }
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)
