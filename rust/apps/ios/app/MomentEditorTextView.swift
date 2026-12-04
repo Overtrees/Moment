@@ -25,7 +25,14 @@ final class EditorTextView: UITextView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
+            // 选区拖动观测入窗重扫（迟装的文本交
+            // 互识别器在此补齐观测，幂等）。
+            installSelectionDragObservation()
             onDidMoveToWindow?()
+        } else {
+            // 离窗兜底释放选区锁滚（视图拆除中识
+            // 别器终态可能不再投递，锁不许悬空）。
+            releaseSelScrollLock()
         }
     }
 
@@ -50,9 +57,23 @@ final class EditorTextView: UITextView {
     override func gestureRecognizerShouldBegin(
         _ gr: UIGestureRecognizer) -> Bool {
         if gr is UILongPressGestureRecognizer,
-           let ed = navEditor, let bid = navBlockId,
-           !ed.isEditingTextBlock(bid, isText: true) {
-            return false
+           let ed = navEditor, let bid = navBlockId {
+            // 否决裁决记行（fix_editor_selection_
+            // drag_arbitration，红线第 9 条决策点
+            // 覆盖）：本点是长按分工的唯一裁决面，
+            // 此前全程无记行——真机「长按无选区」
+            // 的非事件在 Diag 里不可判读（0.9.116
+            // 装机三例长按后无 sel 行、裁决对错无
+            // 证）。裁决与记行同点同值：vetoed 即
+            // 规则单点求值的否决结论，editing/
+            // allow 两值由其派生、与返回值恒同
+            // 值，装机对位 EDIT sel span 行判层。
+            let vetoed = !ed.isEditingTextBlock(bid, isText: true)
+            DiagLog.shared.log(.info,
+                "EDIT sel veto \(bid) "
+                + "editing=\(vetoed ? 0 : 1) "
+                + "allow=\(vetoed ? 0 : 1)")
+            if vetoed { return false }
         }
         return true
     }
@@ -246,5 +267,143 @@ final class EditorTextView: UITextView {
         with event: UIPressesEvent?) {
         shiftHeld = false
         super.pressesCancelled(presses, with: event)
+    }
+
+    // ── 选区拖动相（fix_editor_selection_drag_
+    // arbitration）──
+    /// 实现存在性定性（本线 git 考古 + 全树普查，
+    /// 报告 §一）：编辑块内跨行拖选这条路径**自
+    /// 始无应用侧实现**——历代与选区相关的代码只
+    /// 有分工/状态三层（[236] 选区门、TF239 意图
+    /// 谓词、116 否决点），拖动相（触点跟随/位置
+    /// 推进/滚动让行）零代码、整体托付 UITextView
+    /// 原生拖动；而原生拖动在本 App 的自定义容器
+    /// （SwiftUI ScrollView + 交互式键盘收起 +
+    /// 祖先识别器族）内从未被真机验证成立过（桥
+    /// 景 grades 自诞生声明 gestureArbitration=
+    /// unknown；113 报告 §2.2 已把编辑块内路径判
+    /// code-clean、把「滚动面偷拖」登记为机制 S
+    /// 未证推测并明确不落码，其 C2 真手指确认项
+    /// ① 正是本轮 116 装机复报的同一手势）。故
+    /// 病因不是「机制冲突压制了既有实现」，而是
+    /// **让行从未实现**：原生拖动无所有者，116
+    /// 真机 Diag 的形态（选区更新单次跳变、选区
+    /// 已立后继续拖动被页面滚动接管 SCROLL
+    /// v≈600 而选区冻结）是无让行时的必然呈现。
+    /// 本面为拖动相首次建立应用侧所有权，两件：
+    /// ① 观测：对本视图自有识别器族（长按 + pan，
+    ///    排除本视图自身滚动 pan）挂 target 观测
+    ///    其状态变迁——只观测、不改其仲裁参数；
+    ///    识别器清单首装时记行（平台构成入账，
+    ///    iOS 版本漂移时判读有据）。
+    /// ② 锁滚：任一被观测识别器在「本视图为第一
+    ///    响应者」时进入 began，即按 DragPress-
+    ///    Engine 拾起已证的同式锁住祖先滚动视图
+    ///    （isScrollEnabled=false，pan 随之取消、
+    ///    无从接管拖动相），识别器终态（ended/
+    ///    cancelled/failed）即恢复。锁只存在于
+    ///    选区手势存续期：点按/普通滚动（无识别
+    ///    器 began）永不入锁，滚动口径零变更。
+    /// 释放三面兜底：识别器终态 / 失焦（Coord-
+    /// inator endEditing 调用）/ 离窗（didMove-
+    /// ToWindow window==nil），恒幂等。
+    private var selObservedIds: Set<ObjectIdentifier> = []
+    /// 已观测识别器数（桥景回读面：观测在位判据）。
+    private(set) var selObservedCount = 0
+    private weak var selLockedScrollView: UIScrollView?
+    private var selLockHeld = false
+
+    /// 观测安装（makeUIView 与入窗两面调用，幂
+    /// 等重扫：文本交互的识别器若迟装，入窗重扫
+    /// 补齐；已观测者以身份集去重）。
+    func installSelectionDragObservation() {
+        var names: [String] = []
+        for gr in gestureRecognizers ?? [] {
+            let isLP = gr is UILongPressGestureRecognizer
+            let isPan = gr is UIPanGestureRecognizer
+            names.append(String(describing:
+                type(of: gr)))
+            guard isLP || isPan,
+                  gr !== panGestureRecognizer
+            else { continue }
+            let oid = ObjectIdentifier(gr)
+            if selObservedIds.insert(oid).inserted {
+                gr.addTarget(self,
+                    action: #selector(selRecognizerFired(_:)))
+                selObservedCount += 1
+            }
+        }
+        // 识别器清单记行（每会话一次）：类名全集
+        // 是平台构成事实——拖动识别器的类名/在位
+        // 随 iOS 版本可变，装机判读先看本行确认
+        // 观测面真实构成，不凭假设。
+        DiagLog.shared.logOnce(
+            "sel-recog-inventory", .info,
+            "EDIT sel recog n=\(names.count) "
+            + names.joined(separator: ","))
+    }
+
+    @objc private func selRecognizerFired(
+        _ gr: UIGestureRecognizer) {
+        guard isFirstResponder,
+              let bid = navBlockId else { return }
+        let kind =
+            gr is UILongPressGestureRecognizer
+            ? "lp" : "pan"
+        switch gr.state {
+        case .began:
+            DiagLog.shared.log(.info,
+                "EDIT sel drag \(bid) kind=\(kind) "
+                + "state=began loc=\(selectedRange.location) "
+                + "len=\(selectedRange.length)")
+            engageSelScrollLock(bid)
+        case .ended, .cancelled, .failed:
+            let name = gr.state == .ended ? "ended"
+                : gr.state == .cancelled ? "cancelled"
+                : "failed"
+            DiagLog.shared.log(.info,
+                "EDIT sel drag \(bid) kind=\(kind) "
+                + "state=\(name) loc=\(selectedRange.location) "
+                + "len=\(selectedRange.length)")
+            releaseSelScrollLock()
+        default:
+            break
+        }
+    }
+
+    private func engageSelScrollLock(_ bid: String) {
+        guard !selLockHeld else { return }
+        var cur = superview
+        while let c = cur {
+            if let sv = c as? UIScrollView {
+                if sv.isScrollEnabled {
+                    sv.isScrollEnabled = false
+                    selLockedScrollView = sv
+                    selLockHeld = true
+                    DiagLog.shared.log(.info,
+                        "EDIT sel lock \(bid) on")
+                }
+                return
+            }
+            cur = c.superview
+        }
+    }
+
+    /// 锁释放单点（恒幂等）：识别器终态 / 失焦 /
+    /// 离窗三面共用；只恢复本面亲手锁住的那枚
+    /// 滚动视图（与 DragPressEngine 的无条件恢
+    /// 复分工：引擎锁归引擎、本面锁归本面，交
+    /// 叠窗口以先终结者恢复为界——双锁同存只
+    /// 发生于选区手势与他块拾起的双指交叠，无
+    /// 单指路径可达）。
+    func releaseSelScrollLock() {
+        guard selLockHeld else { return }
+        selLockHeld = false
+        selLockedScrollView?.isScrollEnabled = true
+        selLockedScrollView = nil
+        if let bid = navBlockId {
+            DiagLog.shared.log(.info,
+                "EDIT sel lock \(bid) off")
+        }
     }
 }
