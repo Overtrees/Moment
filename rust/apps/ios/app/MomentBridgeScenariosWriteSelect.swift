@@ -10,6 +10,12 @@
 // 位。（fix_editor_tap_session 机制替换：SEL238 的
 // isSelectable 状态门已退役，本景判读面自门翻转记行
 // 改为仲裁裁决回读，不变量强度不变。）
+// （fix_editor_selection_drag_arbitration 续：否决裁
+// 决自本批起同点记行 EDIT sel veto、本景两步各断言
+// 一态记行在环；拖动相的观测 + 锁滚装配前提（识别
+// 器可观测 + 清单记行）由新步 drag_observation_
+// armed 回读——真实拖动相的终判仍归装机 Diag 对位
+// （EDIT sel drag/lock 行与 span 行同窗判读）。
 
 import Foundation
 import UIKit
@@ -37,6 +43,18 @@ extension BridgeScenarios {
         _ tv: EditorTextView) -> Bool {
         tv.gestureRecognizerShouldBegin(
             UILongPressGestureRecognizer())
+    }
+
+    /// Diag 今日环内字面前缀存在性（fix_editor_
+    /// selection_drag_arbitration 判读面回读）：
+    /// 否决裁决行/识别器清单行均为「决策已记行」
+    /// 的存在性断言源，与 selSpanMax 同读法。
+    private static func diagHas(_ prefix: String)
+        -> Bool {
+        DiagLog.shared.loadIfNeeded()
+        return DiagLog.shared.today.contains {
+            $0.text.hasPrefix(prefix)
+        }
     }
 
     /// EDIT sel 行跨度最大值（Diag 今日环内本块
@@ -221,6 +239,17 @@ extension BridgeScenarios {
                     let allowed = seatedTV(longId)
                         .map { longPressAllowed($0.1) }
                         ?? false
+                    // 否决裁决记行（fix_editor_
+                    // selection_drag_arbitration）：
+                    // 上方 longPressAllowed 的同步求
+                    // 值即裁决本体、现同点记行——本
+                    // 步断言 editing=1 allow=1 行已
+                    // 入 Diag 环（决策点覆盖的桥侧
+                    // 证据面：真机长按无选区的非事
+                    // 件自此可对位判读）。
+                    let vetoLogged = diagHas(
+                        "EDIT sel veto \(longId) "
+                        + "editing=1 allow=1")
                     out.assertions = [
                         UITestAssertion(
                             name: "editing_and_responder",
@@ -236,8 +265,15 @@ extension BridgeScenarios {
                                 + "allowed",
                             actual: allowed ? "allowed"
                                 : "vetoed"),
+                        UITestAssertion(
+                            name: "veto_diag_allows_editing",
+                            pass: vetoLogged,
+                            expected: "veto line "
+                                + "editing=1 allow=1",
+                            actual: vetoLogged
+                                ? "logged" : "missing"),
                     ]
-                    out.ok = ok && allowed
+                    out.ok = ok && allowed && vetoLogged
                     done(out)
                 }
             },
@@ -332,6 +368,14 @@ extension BridgeScenarios {
                     let allowed = seatedTV(longId)
                         .map { longPressAllowed($0.1) }
                         ?? true
+                    // 否决记行负对照（同上批）：失
+                    // 焦后裁决回读同步产 editing=0
+                    // allow=0 行——两态记行齐全，
+                    // 「裁决点无记行」的旧缺口在桥
+                    // 侧有双向证据。
+                    let vetoLogged = diagHas(
+                        "EDIT sel veto \(longId) "
+                        + "editing=0 allow=0")
                     out.assertions = [
                         UITestAssertion(
                             name: "editing_moved_away",
@@ -346,10 +390,51 @@ extension BridgeScenarios {
                                 + "vetoed",
                             actual: allowed ? "allowed"
                                 : "vetoed"),
+                        UITestAssertion(
+                            name: "veto_diag_vetoes_blur",
+                            pass: vetoLogged,
+                            expected: "veto line "
+                                + "editing=0 allow=0",
+                            actual: vetoLogged
+                                ? "logged" : "missing"),
                     ]
-                    out.ok = ok && !allowed
+                    out.ok = ok && !allowed && vetoLogged
                     done(out)
                 }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "selection drag observation armed"
+            ) { ctx, done in
+                // 拖动仲裁观测在位（fix_editor_
+                // selection_drag_arbitration）：本
+                // 景的程序化面证不到真实拖动，但
+                // 「观测 + 锁滚」的装配前提（文本
+                // 视图自有长按/pan 识别器可观测、
+                // 清单记行已出）在此回读——前提不
+                // 立则真机锁滚无从谈起、本步先红。
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                var out = BridgeScenarioStepOutcome()
+                let observed = seatedTV(longId)
+                    .map { $0.1.selObservedCount } ?? 0
+                let inventory = diagHas("EDIT sel recog")
+                out.assertions = [
+                    UITestAssertion(
+                        name: "drag_observation_armed",
+                        pass: observed > 0,
+                        expected: "observed > 0",
+                        actual: "observed=\(observed)"),
+                    UITestAssertion(
+                        name: "recog_inventory_logged",
+                        pass: inventory,
+                        expected: "EDIT sel recog "
+                            + "line present",
+                        actual: inventory ? "logged"
+                            : "missing"),
+                ]
+                out.ok = observed > 0 && inventory
+                done(out)
             },
             BridgeScenarioStep(
                 kind: "callInternal",

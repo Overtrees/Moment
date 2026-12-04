@@ -115,6 +115,12 @@ struct BlockTextView: UIViewRepresentable {
         // UIKit 默认 true——长按分工走手势层仲
         // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
+        // 选区拖动仲裁观测安装（fix_editor_
+        // selection_drag_arbitration）：本视图自
+        // 有识别器族的状态观测 + 拖动期锁滚，入
+        // 窗时由 EditorTextView.didMoveToWindow
+        // 重扫补齐迟装识别器。
+        tv.installSelectionDragObservation()
         // 行内标签胶囊的布局委托安装（HT236）：片
         // 段绘制面单点，安装真值记 Diag（见
         // MomentEditorHashtag.swift）。

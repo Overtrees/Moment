@@ -149,6 +149,7 @@
 - `fix_editor_crossline_selection_20261204.md` — 编辑页正文选区不能跨行——定因与根治（fix_editor_crossline_selection，2026-12-04）
 - `fix_editor_hashtag_pill_20261204.md` — 正文行内 hashtag 胶囊根治（HT236）
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
+- `fix_editor_selection_drag_arbitration_20261204.md` — 编辑页正文跨行选择依旧不行——实现存在性定性与拖动相首次实现（fix_editor_selection_drag_arbitration，2026-12-04）
 - `fix_editor_tap_session_20261204.md` — 正文点按不立编辑会话根治（0.9.115 装机续证 → 机制替换）
 - `fix_expand_count_format_20261203.md` — 时间流分组折叠计数缩写格式化（fix_expand_count_format_20261203）
 - `fix_export_geometry_converge2_20261204.md` — 导出几何收敛扩展（fix_export_geometry_converge2_20261204）

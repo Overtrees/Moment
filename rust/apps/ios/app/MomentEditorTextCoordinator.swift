@@ -92,6 +92,13 @@ extension BlockTextView {
             // 输入延迟量测收口（量测口径统一批）：
             // 失焦即出账当前窗（空窗不出行）。
             inputMeter.flush()
+            // 选区拖动锁滚的失焦释放面（fix_
+            // editor_selection_drag_arbitration）：
+            // 会话结束则选区手势必已终结，残锁在
+            // 此收净（与识别器终态/离窗两面互为兜
+            // 底，释放单点恒幂等）。
+            (tv as? EditorTextView)?
+                .releaseSelScrollLock()
             // 聚焦请求收口（fix_focus_request_
             // revoke）：本块失焦即撤销指向本块的
             // 待投递聚焦请求——请求投递成功后的

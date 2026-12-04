@@ -225,6 +225,10 @@ enum DiagCoverage {
                       "INPUTLAT",
                       "EDIT title session",
                       "EDIT sel",
+                      "EDIT sel veto",
+                      "EDIT sel drag",
+                      "EDIT sel lock",
+                      "EDIT sel recog",
                       "EDIT bgsheet derive"],
             readout: ["editor.view#focusBlockId",
                       "editor.view#memoId",
@@ -242,6 +246,7 @@ enum DiagCoverage {
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
                        "EDIT focus begin",
+                       "EDIT sel veto",
                        "EDIT bgsheet derive"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
