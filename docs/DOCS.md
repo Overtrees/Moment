@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（484 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（485 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（214 份）
+### fix_* — 修复线（215 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -95,6 +95,7 @@
 - `fix_bg_first_entry_flash.md` — 图背景备忘冷首入闪空根治（fix_bg_first_entry_flash）
 - `fix_bg_image_edges.md` — 编辑页背景图顶部/底部渲染异常 · 排查与根治
 - `fix_bg_sheet_remove_stale_20261204.md` — 背景底表移除图片后按钮布局不刷新根治（fix_bg_sheet_remove_stale）
+- `fix_bg_sheet_remove_stale_r2_20261204.md` — 背景底表移除刷新彻底根治（fix_bg_sheet_remove_stale_r2）
 - `fix_bg_transition_flash.md` — 自定义背景图笔记过渡闪白根治（fix_bg_transition_flash）
 - `fix_bridge_calls_safearea.md` — 桥设置页「最近调用」底部实心栏根治（fix_bridge_calls_safearea）
 - `fix_bridge_pairing_inapp.md` — MCP 桥配对去 Safari 跳转、改 App 内确认（fix_bridge_pairing_inapp）
