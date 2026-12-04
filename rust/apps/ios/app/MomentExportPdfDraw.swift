@@ -127,18 +127,16 @@ struct PdfDrawTheme {
 final class PdfDrawMaker {
     func make(ctx: ExportContext, fileName: String,
               completion: @escaping (URL?) -> Void) {
-        // 渲染恒主线程（2026-12-04 装机定因，
-        // fix_pdf_draw_probe_chain）：UIGraphics
-        // PDF 上下文栈与主线程绑定——旧形在后
-        // 台队列渲染，上下文虽建立、流式计数照
-        // 常推进，产出字节却未成形（PDFDocument
-        // 拒收），六项 pdf_draw_* 全落 no-pdf，
-        // 而引擎成功行与探针收口行仅差 3ms 定
-        // 分（非时序、非交付 plumbing——同趟三
-        // 制 PdfMaker 全程主线程同 plumbing 全
-        // 通）。与 PdfMaker 同口径收口主线程；
+        // 渲染恒主线程（fix_pdf_draw_probe_
+        // chain 决策保留：与 PdfMaker 同口径；
         // 阶段二若需后台渲染须改走 CGPDFContext
-        // 直建、不经 UIGraphics 上下文栈。
+        // 直建、不经 UIGraphics 上下文栈）。注：
+        // 该线「后台队列致字节未成形」的因果判
+        // 读已被 0.9.114 装机证伪——主线程构建
+        // 同症（invalid-output bytes=32105
+        // pages=0/5）；字节无效真因在 renderAll
+        // 取数序（End 前快照未成形字节），见
+        // renderAll 内注与 SD237-7。
         DispatchQueue.main.async {
             let url = PdfDrawEngine.render(
                 ctx: ctx, fileName: fileName)
@@ -284,9 +282,11 @@ final class PdfDrawFlow {
                           width: PdfDrawEngine.pageW,
                           height: PdfDrawEngine.pageH)
         UIGraphicsBeginPDFContextToData(buf, rect, nil)
-        defer { UIGraphicsEndPDFContext() }
         guard let c = UIGraphicsGetCurrentContext()
         else {
+            // 上下文已开启：失败路也须显式 End
+            // 弹出图形栈（与成功路同序收口）。
+            UIGraphicsEndPDFContext()
             failReason = "no-context"
             return nil
         }
@@ -299,6 +299,20 @@ final class PdfDrawFlow {
             drawBlock(b)
             firstBlock = false
         }
+        // 字节成形序（2026-12-04 二次装机定因，
+        // fix_pdf_draw_invalid_bytes）：PDF 文档
+        // 的页树/目录/交叉引用只在 EndPDFContext
+        // 时落盘——取数必须在 End 之后。旧形
+        // defer End + return buf as Data：返回值
+        // 先于 defer 物化，NSMutableData→Data 桥
+        // 接快照取到的是未成形字节（内容流在位
+        // 32KB、页树未落），CGPDF 解析恒 0 页，
+        // 与线程无关（主线程同症、114 装机实
+        // 证）。生产面 MomentExportPdf 同 API 的
+        // End→取数序为仓内对照。SD237-7 锁此序，
+        // defer End 形态为负对照。
+        UIGraphicsEndPDFContext()
+        gtx = nil
         return buf as Data
     }
 

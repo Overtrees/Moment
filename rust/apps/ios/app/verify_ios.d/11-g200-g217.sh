@@ -3784,13 +3784,13 @@ else
   bad "SD237-4 自绘探针小样接线缺件"
 fi
 # SD237-5 渲染线程与产物守门（fix_pdf_draw_
-# probe_chain 装机定因：PdfDrawMaker 旧形在
-# 后台队列跑 UIGraphics PDF 渲染——上下文建
-# 立、Swift 计数照常，产出字节未成形且旧判
-# 据冒充成功。Maker 恒主线程 + 引擎 CGPDF
+# probe_chain：Maker 恒主线程 + 引擎 CGPDF
 # 页数对账守门、invalid-output 失败行落点；
 # 负对照 = 文件内 DispatchQueue.global 零命
-# 中）。
+# 中。注：该线「后台队列致字节未成形」因果
+# 已被 0.9.114 装机证伪（主线程同症），字节
+# 无效真因见 SD237-7 取数序；本锁断言（主线
+# 程 + 守门在位）不变。）
 if has 'DispatchQueue.main.async' MomentExportPdfDraw.swift \
    && has 'CGPDFDocument' MomentExportPdfDraw.swift \
    && has 'numberOfPages' MomentExportPdfDraw.swift \
@@ -3810,6 +3810,25 @@ if has 'no-pdf:' MomentBridgeExportProbePdf.swift \
   ok "SD237-6 自绘检查失败分段与普查记行"
 else
   bad "SD237-6 自绘检查失败分段与普查记行缺件"
+fi
+# SD237-7 字节成形序（fix_pdf_draw_invalid_
+# bytes 装机定因：renderAll 旧形 defer End +
+# return buf as Data——返回值先于 defer 物
+# 化，NSMutableData→Data 快照取到 End 前未
+# 成形字节：内容流在位（32105B）而页树/目
+# 录只在 End 时落盘，CGPDF 解析恒 0 页；主
+# 线程同症证伪队列因果，生产面 MomentExport-
+# Pdf 的 End→取数序为仓内对照。End 须显式
+# 先于取数；负对照 = defer End 形态零命中）。
+sd7body=$(awk '/func renderAll\(\)/{f=1} f{print} f&&/^    }$/{exit}' MomentExportPdfDraw.swift)
+sd7end=$(printf '%s\n' "$sd7body" | grep -n 'UIGraphicsEndPDFContext()' | head -1 | cut -d: -f1)
+sd7ret=$(printf '%s\n' "$sd7body" | grep -n 'return buf as Data' | head -1 | cut -d: -f1)
+if [ -n "$sd7end" ] && [ -n "$sd7ret" ] \
+   && [ "$sd7end" -lt "$sd7ret" ] \
+   && [ "$(grep -c 'defer { UIGraphicsEndPDFContext() }' MomentExportPdfDraw.swift)" = 0 ]; then
+  ok "SD237-7 自绘字节成形序（End 先于取数 + defer 形态零命中）"
+else
+  bad "SD237-7 自绘字节成形序缺件"
 fi
 
 echo "[235] 诊断存储残留治理（audit_diag_web_remnants_20261204，用户 2026-12-04 实问「为什么原来旧版 Web 的诊断还残留」；普查定性：DiagLog 存量自 0.8.0 落地起无格式版本标、loadIfNeeded 无条件解码全部存量，历代已退役记行只能以存储形态留在 60 份归档里被现行诊断页原样展示——残留正体是原生旧版本条目（全仓历史关键词普查证明原生发射面从未有 Web 存储时代记行：双写/IDB/dualwatch/serviceWorker 零命中）；治理四件：① DiagLog 存储格式版本门（v2 标记，无标/异标一次性清存量 + 审计行入新账首行、Diag 账面可审计）；② 启动哨兵旧 UserDefaults 三键一次性收口（0.9.45 迁文件后写方退役，load 两路读毕必删、迁移自灭）；③ ErrBadge loc 死字段删除（Web 形态、原生恒空、K22-9 同笔改判）；④ 备份旧键 backupOps 孤儿清理（0.6.x 字符串数组键、V2 取代后读方退役，唯一读口在位即删）。ErrBadge 本体为内存态、重启即清（用户 2026-11-26 裁定设计，非残留）；本组归静态段（纯源码扫描））"
