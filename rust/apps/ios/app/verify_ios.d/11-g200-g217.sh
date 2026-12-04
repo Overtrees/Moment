@@ -5661,9 +5661,9 @@ else
   bad "BGS244-3 驱动面/场景登记漂移"
 fi
 
-echo "[245] 选区拖动相首次实现（fix_editor_selection_drag_arbitration_20261204，用户 2026-12-04 21:49 于 0.9.116 真机续报：编辑页正文跨行选择依旧不行；22:10 质询纠正排查次序后先行实现存在性定性，结论 (a) 从未实现——git 考古（选区相关代码只有分工/状态三层：[236] 门 16bd002c、TF239 b4d3e927、116 否决点 84f3ee98，无任何一笔增删过拖动相代码，(b) 回归截断无从谈起）+ 全树普查（编辑器文本面 touchesMoved 零覆写、closestPosition/selectedTextRange 消费面只有驱动/导航/标题三处、xsel 为模型级虚拟选区非触摸拖）+ 113 报告自证（§2.2 编辑块内路径判 code-clean、滚动面偷拖登记为机制 S 未证推测并明确不落码，C2 真手指确认项① 即本轮复报手势、从未通过；桥景 grades 自诞生 gestureArbitration=unknown）。113 的非编辑块双所有者才是真 (c) 机制冲突、已于分工层根治且 116 Diag 复证无病——与本线对象（编辑块内拖动相）非同一路径；本线初版报告曾预设 (c)、经质询纠正为 (a)：原生拖动在本自定义容器内无让行可依，116 Diag 的单次跳变/滚动接管是无实现时的必然呈现。根治 = 为拖动相首次建立应用侧所有权：EditorTextView 对自有识别器族（长按+pan、排除自身滚动 pan）挂状态观测（只观测不改仲裁参数），任一识别器在第一响应期 began 即按 DragPressEngine 拾起已证同式锁祖先滚动（isScrollEnabled=false、pan 取消 = 让行本体），终态/失焦/离窗三面幂等释放；否决裁决同点记行 EDIT sel veto（决策点零记行的红线第 9 条缺口同批补齐），识别器清单记行 EDIT sel recog 入账平台构成；桥景增否决记行双态断言 + 观测在位步。本组归静态段，装机判读见报告；组号 [245] 与 hashtag 线 HT245 撞号、合流时按 BGS244 先例改判（见报告 §七）"
-# SD245-1..5 单点 python 对账（纯文本断言、无工具链依赖）。
-SD245OUT=$(python3 - <<'PYEOF'
+echo "[246] 选区拖动相首次实现（fix_editor_selection_drag_arbitration_20261204，用户 2026-12-04 21:49 于 0.9.116 真机续报：编辑页正文跨行选择依旧不行；22:10 质询纠正排查次序后先行实现存在性定性，结论 (a) 从未实现——git 考古（选区相关代码只有分工/状态三层：[236] 门 16bd002c、TF239 b4d3e927、116 否决点 84f3ee98，无任何一笔增删过拖动相代码，(b) 回归截断无从谈起）+ 全树普查（编辑器文本面 touchesMoved 零覆写、closestPosition/selectedTextRange 消费面只有驱动/导航/标题三处、xsel 为模型级虚拟选区非触摸拖）+ 113 报告自证（§2.2 编辑块内路径判 code-clean、滚动面偷拖登记为机制 S 未证推测并明确不落码，C2 真手指确认项① 即本轮复报手势、从未通过；桥景 grades 自诞生 gestureArbitration=unknown）。113 的非编辑块双所有者才是真 (c) 机制冲突、已于分工层根治且 116 Diag 复证无病——与本线对象（编辑块内拖动相）非同一路径；本线初版报告曾预设 (c)、经质询纠正为 (a)：原生拖动在本自定义容器内无让行可依，116 Diag 的单次跳变/滚动接管是无实现时的必然呈现。根治 = 为拖动相首次建立应用侧所有权：EditorTextView 对自有识别器族（长按+pan、排除自身滚动 pan）挂状态观测（只观测不改仲裁参数），任一识别器在第一响应期 began 即按 DragPressEngine 拾起已证同式锁祖先滚动（isScrollEnabled=false、pan 取消 = 让行本体），终态/失焦/离窗三面幂等释放；否决裁决同点记行 EDIT sel veto（决策点零记行的红线第 9 条缺口同批补齐），识别器清单记行 EDIT sel recog 入账平台构成；桥景增否决记行双态断言 + 观测在位步。本组归静态段，装机判读见报告；组号原 [245] 与 hashtag 线 HT245 撞号、0.9.117 合流时按 BGS244 先例改判为 [246]（见报告 §七）"
+# SD246-1..5 单点 python 对账（纯文本断言、无工具链依赖）。
+SD246OUT=$(python3 - <<'PYEOF'
 import glob, re, sys
 def rd(p):
     try:
@@ -5679,41 +5679,41 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# SD245-1 否决裁决记行：裁决点同点产
+# SD246-1 否决裁决记行：裁决点同点产
 # EDIT sel veto 行（editing/allow 两值由
 # 同一次规则单点求值派生），且否决形态与
 # TF239-2 锁面逐字同（记行不改裁决形态）。
-need("SD245-1 veto-log-literal",
+need("SD246-1 veto-log-literal",
      "EDIT sel veto" in tview and "allow=" in tview)
-need("SD245-1 veto-single-eval",
+need("SD246-1 veto-single-eval",
      "let vetoed = !ed.isEditingTextBlock(" in tview)
-# SD245-2 观测装配：安装函数 + target 挂载
+# SD246-2 观测装配：安装函数 + target 挂载
 # + 清单记行 + 两调用面（makeUIView 建场 /
 # didMoveToWindow 入窗重扫）。
-need("SD245-2 install-fn",
+need("SD246-2 install-fn",
      "installSelectionDragObservation" in tview)
-need("SD245-2 target-attach",
+need("SD246-2 target-attach",
      "addTarget" in tview
      and "selRecognizerFired" in tview)
-need("SD245-2 inventory-literal",
+need("SD246-2 inventory-literal",
      "EDIT sel recog" in tview)
-need("SD245-2 call-sites",
+need("SD246-2 call-sites",
      "installSelectionDragObservation" in text
      and tview.count(
          "installSelectionDragObservation()") >= 2)
-# SD245-3 锁滚纪律：began 锁 / 终态释 + 释
+# SD246-3 锁滚纪律：began 锁 / 终态释 + 释
 # 放单点三面（识别器终态、失焦、离窗）+
 # EDIT sel drag/lock 记行字面量。
-need("SD245-3 drag-log-literal",
+need("SD246-3 drag-log-literal",
      "EDIT sel drag" in tview)
-need("SD245-3 lock-log-literal",
+need("SD246-3 lock-log-literal",
      "EDIT sel lock" in tview)
-need("SD245-3 lock-write",
+need("SD246-3 lock-write",
      "sv.isScrollEnabled = false" in tview)
-need("SD245-3 release-single-point",
+need("SD246-3 release-single-point",
      "func releaseSelScrollLock" in tview
      and "releaseSelScrollLock()" in coord)
-# SD245-4 负对照（锁滚写面普查）：全 app
+# SD246-4 负对照（锁滚写面普查）：全 app
 # isScrollEnabled = false 的写点文件集恒
 # 为既有五面（文本视图自身 / MD 承载 /
 # SVG 网页 / 拾起引擎 / 本线文本视图锁），
@@ -5734,29 +5734,29 @@ for p in glob.glob("*.swift"):
         if lock_re.search(l):
             stray.append(p)
             break
-need("SD245-4 lock-writers-census", not stray)
-# SD245-5 登记与场景：DiagCoverage 四锚 +
+need("SD246-4 lock-writers-census", not stray)
+# SD246-5 登记与场景：DiagCoverage 四锚 +
 # decision 一锚；桥景三断言名在位。
-need("SD245-5 dcov-anchors",
+need("SD246-5 dcov-anchors",
      '"EDIT sel veto"' in dcov
      and '"EDIT sel drag"' in dcov
      and '"EDIT sel lock"' in dcov
      and '"EDIT sel recog"' in dcov)
-need("SD245-5 scenario-assertions",
+need("SD246-5 scenario-assertions",
      "veto_diag_allows_editing" in sel
      and "veto_diag_vetoes_blur" in sel
      and "drag_observation_armed" in sel)
 if problems:
-    print("SD245 FAIL: " + "; ".join(problems)
+    print("SD246 FAIL: " + "; ".join(problems)
           + ("; stray=" + ",".join(stray) if stray else ""))
     sys.exit(1)
-print("SD245 OK")
+print("SD246 OK")
 PYEOF
 )
-if [ "$SD245OUT" = "SD245 OK" ]; then
-  ok "SD245-1..5 选区拖动相（否决记行+单次求值 / 观测装配双调用面 / 锁滚三面释放单点 / 锁滚写面五面普查负对照 / Diag 登记+桥景三断言）"
+if [ "$SD246OUT" = "SD246 OK" ]; then
+  ok "SD246-1..5 选区拖动相（否决记行+单次求值 / 观测装配双调用面 / 锁滚三面释放单点 / 锁滚写面五面普查负对照 / Diag 登记+桥景三断言）"
 else
-  bad "SD245 选区拖动仲裁漂移：$SD245OUT"
+  bad "SD246 选区拖动仲裁漂移：$SD246OUT"
 fi
 
 echo

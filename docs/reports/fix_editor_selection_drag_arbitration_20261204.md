@@ -2,7 +2,7 @@
 
 > 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
 
-分支 `fix/editor-selection-crossline-20261204`（自 release/0.9.116 尖 e0161370 拉），归 0.9.117 队列。断言组 **[245] SD245**（与 hashtag 线 HT245 撞号、合流改判待主线，见 §七）；桥景 **editor_selection_crossline**（扩步）；Diag 新增记行族 **EDIT sel veto / drag / lock / recog**。用户 2026-12-04 21:49 于 0.9.116 真机续报，22:10 质询纠正排查次序（不许预设机制冲突、先答实现存在性），本报告按纠正后次序组织。
+分支 `fix/editor-selection-crossline-20261204`（自 release/0.9.116 尖 e0161370 拉），归 0.9.117 队列。断言组 **[246] SD246**（原取 [245] SD245，与 hashtag 线 HT245 撞号，0.9.117 合流时由主线按 BGS244 先例改判为 [246]、判据逐字不变，见 §七）；桥景 **editor_selection_crossline**（扩步）；Diag 新增记行族 **EDIT sel veto / drag / lock / recog**。用户 2026-12-04 21:49 于 0.9.116 真机续报，22:10 质询纠正排查次序（不许预设机制冲突、先答实现存在性），本报告按纠正后次序组织。
 
 ## 〇、结论先行
 
@@ -103,13 +103,13 @@
 
 ## 六、断言与验证账（R51）
 
-- **新组 [245] SD245-1..5**（`verify_ios.d/11-g200-g217.sh`，静态段）：-1 否决记行字面量 + 单次求值形态；-2 观测装配（安装函数/target 挂载/清单记行/双调用面计数）；-3 锁滚纪律（drag/lock 记行字面量、锁写点、释放单点含 Coordinator 面）；-4 **负对照普查**：全 app `isScrollEnabled = false` 写点文件集恒为既有五面（文本视图自身 / MD 承载 / SVG 网页 / 拾起引擎 / 本线），新写面回潮即红；-5 DiagCoverage 四锚登记 + 桥景三断言名在位。SEL238/TF239 旧锁零改动（否决形态逐字守恒后全绿）。
+- **新组 [246] SD246-1..5**（`verify_ios.d/11-g200-g217.sh`，静态段）：-1 否决记行字面量 + 单次求值形态；-2 观测装配（安装函数/target 挂载/清单记行/双调用面计数）；-3 锁滚纪律（drag/lock 记行字面量、锁写点、释放单点含 Coordinator 面）；-4 **负对照普查**：全 app `isScrollEnabled = false` 写点文件集恒为既有五面（文本视图自身 / MD 承载 / SVG 网页 / 拾起引擎 / 本线），新写面回潮即红；-5 DiagCoverage 四锚登记 + 桥景三断言名在位。SEL238/TF239 旧锁零改动（否决形态逐字守恒后全绿）。
 - **桥景扩断言**（`editor_selection_crossline`）：焦点步增 `veto_diag_allows_editing`、迁焦步增 `veto_diag_vetoes_blur`（否决记行双态在环的桥侧证据）、新增步 `selection drag observation armed`（`drag_observation_armed` + `recog_inventory_logged`）——真实拖动相终判仍归装机 Diag（grades 不冒充，维持 unknown 声明至 117 装机判读后由主线改判）。
-- **验证账**：`verify_ios_static.sh` **STATIC ALL PASS**（含 [245]）；改动 5 个 Swift 文件以 build-app2.sh 原参数逐个 primary 真编译（本机工具链 6.4.2，`swift-frontend -c -primary-file` 五遍）**EXIT 0 ×5、error 计数 0**；`verify_ios_merge_gate.sh` **MERGE GATE PASS**（戳见提交笔）。全量冒烟归合流批（验证合并跑口径），本线不自跑。
+- **验证账**：`verify_ios_static.sh` **STATIC ALL PASS**（含 [246]）；改动 5 个 Swift 文件以 build-app2.sh 原参数逐个 primary 真编译（本机工具链 6.4.2，`swift-frontend -c -primary-file` 五遍）**EXIT 0 ×5、error 计数 0**；`verify_ios_merge_gate.sh` **MERGE GATE PASS**（戳见提交笔）。全量冒烟归合流批（验证合并跑口径），本线不自跑。
 
 ## 七、登记册逐项打勾（REGISTRY_CHECKLIST）
 
-iOS 侧：#1 verify 新组——已取 [245] 入静态段；**撞号告知**：hashtag 线（`fix/hashtag-list-surface-20261204`）已在其分支用 [245] HT245，两线同基点 e0161370 并行取号，合流时须按 BGS244 先例（[240]→[244]）对其中一组改判组号并注血统，请主线合流时处置（本线不擅自改号以免与待办线再撞）。#2 I5 CJK 门——新增记行字面量均为 ASCII 键值串、代码注释不入字面量面，静态 [9] 已绿。#3/#4 图面与无障碍——无新图面、无新 Button/手势面（本线是既有手势的让行实现，非新交互），不适用。#5 DiagCoverage——editor 条目 anchors 增 `EDIT sel veto/drag/lock/recog` 四锚、decision 增 `EDIT sel veto`，mcp 既有 `scenario:editor_selection_crossline` 覆盖，[181]/[211] 静态已绿。#6 语言包——无新 UI 文案。#7 构建接线——无新文件，构建遍与计数不变。#8 种子/指南——不适用。#9 手势页——无新手势条目（既有「长按选字」行为的首次实现，不新增手势）。#10 桥面——场景原地扩步，无新场景 id/工具/注册面，清单基线不变。Web 侧四册均不适用。
+iOS 侧：#1 verify 新组——已取 [246] 入静态段（原 [245]，合流改判）；**撞号处置（合流已办）**：hashtag 线（`fix/hashtag-list-surface-20261204`）在其分支用 [245] HT245，两线同基点 e0161370 并行取号；0.9.117 合流时主线按 BGS244 先例将本组改判 [246] SD246（判据逐字不变、血统在此），HT245 保号。#2 I5 CJK 门——新增记行字面量均为 ASCII 键值串、代码注释不入字面量面，静态 [9] 已绿。#3/#4 图面与无障碍——无新图面、无新 Button/手势面（本线是既有手势的让行实现，非新交互），不适用。#5 DiagCoverage——editor 条目 anchors 增 `EDIT sel veto/drag/lock/recog` 四锚、decision 增 `EDIT sel veto`，mcp 既有 `scenario:editor_selection_crossline` 覆盖，[181]/[211] 静态已绿。#6 语言包——无新 UI 文案。#7 构建接线——无新文件，构建遍与计数不变。#8 种子/指南——不适用。#9 手势页——无新手势条目（既有「长按选字」行为的首次实现，不新增手势）。#10 桥面——场景原地扩步，无新场景 id/工具/注册面，清单基线不变。Web 侧四册均不适用。
 
 ## 八、装机判读法（117 装机确认清单，确认而非发现）
 
