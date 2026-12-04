@@ -4954,6 +4954,46 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+# --- 70) 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204，用户
+# 2026-12-04 评估后裁定：卡面没必要显示 #；节号沿革：§65–§69 已由
+# 合流批四各线占用，本线取 §70；原生同规 [227] TH227） ---
+# 机制锁（判据见 docs/reports/impl_card_tag_no_hash_20261204.md）：
+# ① 呈现剥 # 收敛单点 tag_label（定义恰一、TagList 渲染恰一消费，
+#    旧裸 "{tag}" 渲染清零）；② 扫描值本体不变（scan_tags 仍产带 #
+#    值、口径注在位——编辑字面/搜索映射的依据面不动）；③ 单测在位
+#    （card_tag_label_no_hash：剥 #/截断对象/孤立 # 负对照/搜索复证；
+#    hashtag_value_search_mapping_web：搜索双形态，与 §68 同守）。
+echo "§70 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204）"
+python3 - "$WEB" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §70 " + msg)
+src = (web / "src/list.rs").read_text(encoding="utf-8")
+if src.count("fn tag_label(") != 1:
+    bad("tag_label 呈现单点定义应恰一")
+if src.count("tag_label(tag)") != 1:
+    bad("tag_label 渲染消费应恰一（TagList 单点）")
+seg = src.split("fn TagList")[1].split("\nfn ")[0] \
+    if "fn TagList" in src else ""
+if "{tag_label(tag)}" not in seg:
+    bad("TagList 未按 tag_label 呈现（剥 # 未接线）")
+if '"{tag}"' in seg:
+    bad("TagList 仍有裸 \"{tag}\" 渲染（# 前缀回潮口）")
+if "扫描文本中的 #标签（含 # 前缀）" not in src:
+    bad("scan_tags 值本体口径注缺失（扫描值应仍带 #）")
+for t in ("fn card_tag_label_no_hash",
+          "fn hashtag_value_search_mapping_web"):
+    if t not in src:
+        bad(f"单测缺失：{t}")
+if not fail:
+    print("✓ §70 胶囊去 #：tag_label 单点定义/消费 / TagList 剥 # 呈现 / 扫描值本体带 # 不变 / 单测在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
