@@ -119,23 +119,6 @@ struct BlockRow: View {
     @ScaledMetric(relativeTo: .subheadline)
     private var f15: CGFloat = 15
 
-    /// 卡片类块（Web CARD_MENU_TYPES）：0.9.49 起与
-    /// 文本块同走按压引擎拾起（Web pickup 对全部块
-    /// 单元一视同仁、原子块全可拖、卡菜单骑拾起；
-    /// 用户 2026-11-27 纠正口径）——本判定现只决定
-    /// 拾起后骑哪套菜单（卡菜单 cardMenuBlockId vs
-    /// 删除块单项菜单 blockMenuBlockId），不再决定
-    /// 武装与否。此前「卡片不参与拖拽、菜单优先」是
-    /// 0.9.19 的范围裁剪、非 Web 口径，已废；其独
-    /// 立 SwiftUI 长按（CardMenuGesture）同轮退役。
-    /// 成员集 2026-11-28 起含原生扩展 codeBlock/
-    /// embedCard（impl_card_guard_unify）：同集另经
-    /// BlockState.isStructuralAtomic 驱动合并守卫与
-    /// 选中描边，成员的删除/结构溶解自此只经本菜单。
-    var isCardType: Bool {
-        EditorModel.cardMenuTypes.contains(block.type)
-    }
-
     /// MD 段落行分支单源（fix_math_render_chain）：
     /// rowMain 的预览分支判据、行面 branch 状态、
     /// EDIT md branch 迁移记行三面共用本值——判
@@ -161,9 +144,10 @@ struct BlockRow: View {
     // 淡底+3px 蓝竖条+10 圆角，提示 = 语义淡底+12 圆角；
     // 块操作收进长按菜单（与原版一致，常驻按钮已撤）。
     var body: some View {
-        // 删除菜单已改由按压引擎拾起呈现
-        // （blockMenuLayer，0.9.47；原类型转换项集
-        // 已于 2026-12-04 退役）：旧 .contextMenu 的
+        // 拾起菜单已改由按压引擎拾起呈现（统一层
+        // cardMenuLayer，形态 U；旧独立长按菜单
+        // 0.9.47 出身、其类型转换项集已于
+        // 2026-12-04 退役）：旧 .contextMenu 的
         // UIContextMenuInteraction 自带行级长按识别、
         // 与拾起同抢一个触点，是第二轮根治清零的行级
         // 竞争消费者之一，不再回潮（verify [14] 锁）。
@@ -282,10 +266,8 @@ struct BlockRow: View {
                             "\(rowDragOffset)"
                         },
                         "menuShown": {
-                            (editor.cardMenuBlockId
+                            editor.cardMenuBlockId
                                 == block.id
-                             || editor.blockMenuBlockId
-                                == block.id)
                                 ? "true" : "false"
                         },
                         "faceRadius": {

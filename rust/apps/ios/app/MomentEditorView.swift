@@ -301,12 +301,10 @@ struct EditorView: View {
             if editor.slashBlockId != nil {
                 slashLayer
             }
+            // 拾起浮层菜单（形态 U 全块型单层，拾
+            // 起骑乘呈现，锚块面）。
             if editor.cardMenuBlockId != nil {
                 cardMenuLayer
-                    .transition(.opacity)
-            }
-            if editor.blockMenuBlockId != nil {
-                blockMenuLayer
                     .transition(.opacity)
             }
             // ••• 菜单进出场（M13）：右上锚点 scale 0.92 +

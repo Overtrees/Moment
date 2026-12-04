@@ -273,10 +273,10 @@ private var headerOverlay: some View {
 /// impl_editor_done_capsule.md）：菜单/导出面板
 /// 在位（showMenu/showExport）、背景底表在位
 /// （showBgSheet）、拖拽拾起中（draggingId）、
-/// 卡片/块菜单在位（cardMenuBlockId/blockMenu-
-/// BlockId）——这些浮层都在页眉之上或接管手势，
-/// 完成段一律抑制、胶囊保持圆钮（点 ••• 开菜单
-/// 时胶囊同拍缩回、面板自上方盖入，无稳态重
+/// 拾起菜单在位（cardMenuBlockId，形态 U 后全块
+/// 型单字段）——这些浮层都在页眉之上或接管手
+/// 势，完成段一律抑制、胶囊保持圆钮（点 ••• 开
+/// 菜单时胶囊同拍缩回、面板自上方盖入，无稳态重
 /// 叠）。斜杠面板与链接表单不抑制：同属编辑会
 /// 话，完成即既有失焦链的确定性出口（与旧键盘
 /// 上方工具栏钮在位时的可达口径一致）。
@@ -286,7 +286,6 @@ private var doneExpanded: Bool {
         && !ui.showBgSheet
         && editor.draggingId == nil
         && editor.cardMenuBlockId == nil
-        && editor.blockMenuBlockId == nil
 }
 
 /// 尾随竖向胶囊（用户 2026-11-27 规格）：••• 圆

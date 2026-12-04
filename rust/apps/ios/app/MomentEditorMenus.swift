@@ -53,11 +53,19 @@ extension EditorView {
                 instance: editor.cardMenuBlockId ?? "-",
                 actions: [
                     "edit": { _ in
+                        // 形态 U：菜单泛化全块型
+                        // 后本面在文本族菜单在席时
+                        // 亦存在；edit 动作只对有
+                        // 编辑项的块型可达（与菜单
+                        // 项同集派生），余者恒不触
+                        // 发（与手指同界）。
                         if let blk = editor.blocks.first(
                             where: {
                                 $0.id
                                     == editor.cardMenuBlockId
-                            }) {
+                            }),
+                           EditorModel.editCardTypes
+                            .contains(blk.type) {
                             cardMenuEditAction(blk)
                         }
                     },
@@ -106,8 +114,30 @@ extension EditorView {
         return min(max(x, 12), max(12, viewW - panelW - 12))
     }
 
-    /// 卡片浮层菜单本体（Web .card-menu-panel：项与
-    /// ••• 菜单同 menuItem 度量，浮层档、radius 22）。
+    /// 删除项标题键分派（形态 U 等价账）：统一层
+    /// 承接两族旧标题——卡族「删除此块」（editor.
+    /// delete_block）、文本族「删除块」（menu.
+    /// delete_block），五语中四语两键字面不同（仅
+    /// en 同值），标题须逐族保原值（甲逐项等价底
+    /// 线）。文本族判据 = 内容可打字/成列（isText/
+    /// isList）且非代码块——代码块 2026-11-28 已
+    /// 归卡机制、标题随卡族。本分派只决定标题字
+    /// 面：不决定菜单呈现（全块型无条件）与项集
+    /// （editCardTypes 派生），亦不读结构原子分类
+    /// 集（解耦硬约束）。
+    private func deleteTitleKey(
+        for block: BlockState) -> String {
+        (block.isText || block.isList)
+            && block.type != "codeBlock"
+            ? "menu.delete_block"
+            : "editor.delete_block"
+    }
+
+    /// 拾起浮层菜单本体（Web .card-menu-panel：项
+    /// 与 ••• 菜单同 menuItem 度量，浮层档、radius
+    /// 22）。形态 U 后全块型共用：有编辑项的块型出
+    /// 编辑+删除，余者只出删除（面板高随项数派生，
+    /// 仅删除恒 64 与旧文本族面板逐值相同）。
     private func cardMenuPanel(block: BlockState?,
                                hasEdit: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -117,7 +147,9 @@ extension EditorView {
                 }
             }
             if let block {
-                menuItem(icon: Icons.trash, title: Lang.t("editor.delete_block"),
+                menuItem(icon: Icons.trash,
+                         title: Lang.t(
+                            deleteTitleKey(for: block)),
                          danger: true) {
                     // 菜单/编辑态的收口已随 delete-
                     // Block 模型单点（fix_card_edit_
@@ -148,74 +180,6 @@ extension EditorView {
         } else {
             editor.enterCardEdit(block)
         }
-    }
-
-    /// 删除块单项菜单呈现层（0.9.47 出身）：锚定/
-    /// 翻转/钳制与 cardMenuLayer 同口径；由按压引
-    /// 擎拾起时置位 blockMenuBlockId（行侧 onPick-
-    /// up），转入拖动自动收起、原地松手留存，点遮
-    /// 罩关闭。样式转换七项已退役（2026-12-04 用
-    /// 户裁定，eval_text_longpress_pickup_style_
-    /// menu：样式菜单骑拾起为原生独有形态、Web
-    /// 拾起文本块无菜单，七项转换收敛编辑内斜杠
-    /// 单路径）；本层留置的唯一理由 = 删除块在编
-    /// 辑内无同位等价入口（硬门核实见 fix_style_
-    /// menu_pickup_retire 报告），其最终处置（单
-    /// 项最小保留 / 编辑内补入口后整层退役）待用
-    /// 户裁定——裁定前本层只承载删除块一项，面板
-    /// 高恒单项（menuItem 50 + 内距 14）。
-    var blockMenuLayer: some View {
-        GeometryReader { geo in
-            let menuBid = editor.blockMenuBlockId ?? ""
-            let blk = editor.blocks.first { $0.id == menuBid }
-            let top = (blk?.frameMinY ?? 160)
-                + (editor.twoPaneIndependent ? 155 : 0)
-            let bh = blk?.height ?? 24
-            let panelH: CGFloat = 50 + 14
-            let below = top + bh + 8
-            let panelTop = below + panelH
-                > geo.size.height - 12
-                ? max(12, top - 8 - panelH)
-                : below
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    editor.blockMenuBlockId = nil
-                }
-                // P-06：遮罩为冗余关闭路、无障碍隐藏。
-                .accessibilityHidden(true)
-            blockMenuPanel(block: blk)
-                .frame(width: 216, height: panelH)
-                .position(x: panelLeftX(block: blk,
-                                        panelW: 216,
-                                        viewW: geo.size.width)
-                            + 108,
-                          y: panelTop + panelH / 2)
-        }
-    }
-
-    /// 删除块单项菜单本体（浮层档、radius 22 与卡
-    /// 菜单同形态）。转换七项退役后恒只一项（留置
-    /// 理由见 blockMenuLayer 头注）；ScrollView 容
-    /// 器为旧多项形态的结构遗存、单项下恒不滚动，
-    /// 随本层最终处置一并裁量、本轮不动结构。
-    private func blockMenuPanel(block: BlockState?)
-        -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let block {
-                    menuItem(icon: Icons.trash, title: Lang.t("menu.delete_block"),
-                             danger: true) {
-                        editor.blockMenuBlockId = nil
-                        editor.deleteBlock(block)
-                        DiagLog.shared.log(.info,
-                            "DRAG menu delete id=\(block.id)")
-                    }
-                }
-            }
-            .padding(7)
-        }
-        .overlayCard()
     }
 
     /// 斜杠/链接面板浮层（从 body 拆出独立计算属性：

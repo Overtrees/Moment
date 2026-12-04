@@ -149,26 +149,32 @@ final class EditorModel: ObservableObject {
             "EDIT card replace image \(id) fid=\(fileId)")
     }
 
-    // ── 卡片浮层菜单 + 卡编辑态（F1/F2，Web layers.rs
-    // CardMenuLayer 口径）──
-    // 卡片防误触机制的成员单点：拾起菜单路由（BlockRow
-    // .isCardType）与结构守卫分类（BlockState
-    // .isStructuralAtomic）同集消费——成员的编辑/删除
-    // 只经拾起卡菜单、键盘永不删除/溶解成员。基线 =
-    // Web CARD_MENU_TYPES 九型；codeBlock 与
-    // embedCard 为原生扩展（用户 2026-11-28 指令：
+    // ── 拾起浮层菜单 + 卡编辑态（F1/F2，Web layers.rs
+    // CardMenuLayer 口径；2026-12-04 形态 U 起菜单泛
+    // 化全块型、单层单字段 cardMenuBlockId）──
+    // 卡片防误触机制的成员单点：本集现只喂结构守卫
+    // 分类（BlockState.isStructuralAtomic）——成员
+    // 的编辑/删除只经拾起菜单、键盘永不删除/溶解成
+    // 员。基线 = Web CARD_MENU_TYPES 九型；codeBlock
+    // 与 embedCard 为原生扩展（用户 2026-11-28 指令：
     // 代码块接入本机制 + 全块型普查归一，定案
     // impl_card_guard_unify.md）：codeBlock 是源码态
     // 字面块（Web B11 同类），embedCard 是原子兜底
     // 块、二者原先游离于集外（代码块走文本合并流四
-    // 向可溶解、embedCard 拾起误走块菜单）。与 Web
-    // 的此两处差异为有意偏离、报告在案。其中可进编
-    // 辑态/有编辑动作的为 editCardTypes（Web
+    // 向可溶解、embedCard 拾起误走文本族菜单）。与
+    // Web 的此两处差异为有意偏离、报告在案。其中可
+    // 进编辑态/有编辑动作的为 editCardTypes（Web
     // has_edit 名单），musicCard 的「编辑」是即时输
     // URL 动作、不设持续编辑态；新成员不入
     // editCardTypes——菜单只出「删除此块」（与
     // divider/attachment/video/link-card 同形态），
     // 代码块打字编辑仍是点按直入（其主功能路径）。
+    // 形态 U 解耦（2026-12-04，用户裁定）：拾起菜
+    // 单置位无条件、不再经本集路由——本集回归结构
+    // 分类单一职责，成员逐字不动（菜单路由与原子
+    // 分类解耦为评估硬约束：误扩本集会毁文本合并
+    // 模型；verify J14-6 负对照 + CG66-4 恰一处消
+    // 费同守）。
     static let cardMenuTypes: Set<String> = [
         "imgTextCard", "imageTextRow", "image", "gallery",
         "musicCard", "link-card", "attachment", "video",
@@ -188,12 +194,6 @@ final class EditorModel: ObservableObject {
     /// 全共用，不另起第二套状态。块 id 恒 b- 前
     /// 缀、与哨兵不撞。
     static let avatarEditId = "__avatar__"
-    /// 删除块单项菜单（0.9.47 出身）：由按压引擎拾
-    /// 起呈现（替代已删的 .contextMenu），状态与呈
-    /// 现见 EditorView.blockMenuLayer。样式转换七
-    /// 项已于 2026-12-04 退役，本状态现只承载删除
-    /// 块一项（留置理由与待裁处置见该层头注）。
-    @Published var blockMenuBlockId: String?
 
     /// 蓝框出现谓词（单点，fix_card_edit_chrome_
     /// lifecycle）：卡编辑态的唯一判定——呈现

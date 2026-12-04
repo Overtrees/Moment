@@ -194,6 +194,7 @@
 - `fix_math_render_chain.md` — fix_math_render_chain —— 行内公式渲染链：全链判读面 + 认领确定性 + 真实路径场景
 - `fix_md_cache_stale.md` — MD 预览缓存陈旧隐患：定性与根治（fix_md_cache_stale）
 - `fix_media_convergence_surface.md` — [207] 装机判读红项根治：同 fid 换字节后已挂载面原地不收敛（fix_media_convergence_surface）
+- `fix_menu_unify_formU_20261204.md` — 拾起菜单统一（形态 U）（fix/menu-unify-formU，2026-12-04）
 - `fix_music_card_hydrate.md` — fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治
 - `fix_native_gallery_batch.md` — 原生画廊批（fix_native_gallery_batch）
 - `fix_native_weather_district.md` — 原生天气地址区级精度调优（fix_native_weather_district）

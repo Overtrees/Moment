@@ -84,23 +84,23 @@ extension BlockRow {
                 DiagLog.shared.log(.info,
                     "DRAG converge id=\(block.id)")
             }
-            // 菜单骑拾起：拾起即贴块弹出、转入
-            // 拖动（>10px）自动收起、原地松手留
-            // 存待点选。卡片块出卡菜单——此段与
-            // Web 同构（Web pickup 对卡片块发
-            // cardMenu）；文本/列表块在 Web 拾
-            // 起无菜单（纯排序），原生样式转换
-            // 菜单骑拾起系 0.9.47 自加承接、已
-            // 于 2026-12-04 退役（旧注「Web 同
-            // 构」对文本块不成立、据评估更正）；
-            // 余者现只出删除块单项菜单——删除
-            // 块在编辑内无等价入口、其处置待用
-            // 户裁定（见 blockMenuLayer 头注）。
-            if isCardType {
-                editor.cardMenuBlockId = block.id
-            } else {
-                editor.blockMenuBlockId = block.id
-            }
+            // 菜单骑拾起（形态 U，2026-12-04
+            // 统一）：拾起即贴块弹出、转入拖动
+            // （>10px）自动收起、原地松手留存
+            // 待点选。呈现单层单字段：置位无条
+            // 件、不再按块族分路——卡族出编辑+
+            // 删除（此段与 Web 同构：Web pickup
+            // 对卡片块发 cardMenu），文本/列表
+            // 族只出删除块一项（Web 拾起文本块
+            // 无菜单、纯排序；原生此项因删除块
+            // 在编辑内无等价入口留置，用户
+            // 2026-12-04 裁甲 + 形态 U 改判：
+            // 可见行为逐项不变、实现归属并入
+            // 本层，旧第二套菜单层整段退役）。
+            // 置位不读结构原子分类集——该集只
+            // 喂合并守卫、成员逐字不动（解耦
+            // 硬约束，评估 §三.4）。
+            editor.cardMenuBlockId = block.id
             DiagLog.shared.log(.info,
                 "DRAG menu show id=\(block.id)")
         }
@@ -119,12 +119,9 @@ extension BlockRow {
             editor.dragDy = dy
             // 转入拖动即收起拾起菜单（Web
             // dragMove 任一轴 >10px 收菜单同口
-            // 径，两套菜单同）。
+            // 径；形态 U 后菜单单层单字段、一清
+            // 即尽）。
             if abs(dx) > 10 || abs(dy) > 10 {
-                if editor.blockMenuBlockId
-                    == block.id {
-                    editor.blockMenuBlockId = nil
-                }
                 if editor.cardMenuBlockId
                     == block.id {
                     editor.cardMenuBlockId = nil

@@ -6,11 +6,12 @@ import SwiftUI
 import UIKit
 extension EditorModel {
     /// 拖拽态单点复位（M-10）：手势取消与行卸载两
-    /// 路共用——除跟手量外，拾起骑乘的卡片/块菜单
-    /// 一并按 id 清除，防取消后孤儿菜单残留在已复
-    /// 位行上（Web 菜单会话随手势终局消亡、无此残
-    /// 留面）。原地松手（onDrop → commitDrag）不
-    /// 经此路：菜单留待点选是定案设计。
+    /// 路共用——除跟手量外，拾起骑乘的菜单（形态
+    /// U 后单层单字段）一并按 id 清除，防取消后孤
+    /// 儿菜单残留在已复位行上（Web 菜单会话随手势
+    /// 终局消亡、无此残留面）。原地松手（onDrop →
+    /// commitDrag）不经此路：菜单留待点选是定案
+    /// 设计。
     func clearDragState(for id: String) {
         if draggingId == id {
             draggingId = nil
@@ -26,9 +27,6 @@ extension EditorModel {
         }
         if cardMenuBlockId == id {
             cardMenuBlockId = nil
-        }
-        if blockMenuBlockId == id {
-            blockMenuBlockId = nil
         }
     }
 

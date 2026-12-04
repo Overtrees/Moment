@@ -2488,40 +2488,45 @@ if has 'DRAG engine attached' "$DRAG" \
 else
   bad "J14-5 拖拽打点缺失（下轮真机将无从定位）"
 fi
-# J14-6 菜单改由拾起呈现：blockMenuBlockId 状态 +
-# 呈现层 + 拾起置位三点齐备（旧 contextMenu 项集的
-# 行为等价承接面）。
+# J14-6 菜单改由拾起呈现：统一菜单状态 + 呈现层 +
+# 拾起置位齐备（旧 contextMenu 项集的行为等价承
+# 接面）。
 # 取点沿革：拆分 B13 后呈现层/置位/面板三点
 # 随 BlockRow/EditorView 迁 $EVIEW，改指新
 # 文件；状态点（EditorModel）留 $SRC。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 改判（2026-12-04，fix_style_menu_pickup_retire，
-# R51）：样式转换七项退役（用户裁定：样式菜单骑
-# 拾起为原生独有形态、七项转换收敛编辑内斜杠单
-# 路径）——本锁改守「删除块单项菜单由拾起呈现」：
-# 原四腿不变，新增面板段（$EMENUS 取段）负查
-# （setBlockType 调用与转换七项文案键在段内零命
-# 中）+ 删除项正查（menu.delete_block 键与
-# deleteBlock 调用在段内在位）；正负两腿各并一
-# 行落码（PD73 棘轮纪律：基线 PRES 1406/帽
-# 1408，本锁净增恰 2 点、不动帽）。删除块本身因编
-# 辑内无同位等价入口留置待用户裁定（报告在案），
-# 其去留不在本锁处置面。
+# R51）：样式转换七项退役——本锁改守「删除块单
+# 项菜单由拾起呈现」：面板段负查（转换项零残
+# 留）+ 删除项正查（两腿并行落码，PD73 净增 2）。
+# 改判（2026-12-04，fix_menu_unify_formU，R51）：
+# 用户裁形态 U——第二套菜单层（文本族单项层）
+# 整段退役、统一层泛化全块型、拾起无条件置位单
+# 字段。本锁随之改守统一形态：状态/层/置位三腿
+# 改指统一字段与层；面板段（$EMENUS 取段：标题
+# 分派函数 + 面本体）正查删除动作单点与两族标
+# 题键同在（删除标题逐族保原值 = 甲等价）；负
+# 查两腿——旧层标识全 app 零残留（grep *.swift）
+# + 解耦负对照（文本族七型不在结构原子分类集
+# 内而菜单可达：菜单路由与原子分类解耦、硬禁
+# 扩集）。腿数与原式同为 6（段正查并一行、两负
+# 查各一行），PD73 PRES 中性、不动帽。
 # 血统续注（2026-12-04，fix_setblocktype_
-# retire）：负查字面 setBlockType 的模型本体
-# 已于同日整段退役（产品消费方归零、用户裁
-# 整段去除），本锁该字面自此为防复活守、判
-# 据与计数不变。
-BMSEG=$(awk '/func blockMenuPanel/,/var slashLayer/' "$EMENUS")
-if has '@Published var blockMenuBlockId' "$EMODELALL" \
-   && has 'var blockMenuLayer' "$EVIEWALL" \
-   && has 'editor.blockMenuBlockId = block.id' "$EVIEWALL" \
-   && has 'func blockMenuPanel' "$EVIEWALL" \
-   && echo "$BMSEG" | grep -qF '"menu.delete_block"' && echo "$BMSEG" | grep -qF 'editor.deleteBlock(block)' \
-   && ! echo "$BMSEG" | grep -qE 'setBlockType|"menu\.paragraph"|"slash\.heading|"slash\.todo"|"slash\.quote"|"callout\.tip"'; then
-  ok "J14-6 删除块单项菜单由拾起呈现（转换项零残留 + 删除项在位）"
+# retire，116 合流并注）：负查字面 setBlockType
+# 的模型本体已整段退役（产品消费方归零、用户
+# 裁整段去除），该字面并入下式零残留腿作防复
+# 活守、判据与计数不变。
+CMSEG=$(awk '/func deleteTitleKey/,/func cardMenuEditAction/' "$EMENUS")
+if has '@Published var cardMenuBlockId' "$EMODELALL" \
+   && has 'var cardMenuLayer' "$EVIEWALL" \
+   && has 'editor.cardMenuBlockId = block.id' "$EVIEWALL" \
+   && echo "$CMSEG" | grep -qF 'editor.deleteBlock(block)' && echo "$CMSEG" | grep -qF '"menu.delete_block"' && echo "$CMSEG" | grep -qF '"editor.delete_block"' && echo "$CMSEG" | grep -qF 'deleteTitleKey(for: block)' \
+   && ! grep -rqE 'blockMenu|isCardType' --include='*.swift' . \
+   && ! awk '/static let cardMenuTypes/,/\]/' "$EMODELALL" | grep -qE '"paragraph"|"heading"|"todo"|"quote"|"callout"|"bulleted-list"|"numbered-list"' \
+   && ! echo "$CMSEG" | grep -qF 'setBlockType'; then
+  ok "J14-6 拾起菜单统一单层（全块型置位 + 删除单点双标题 + 旧层零残留 + 解耦负对照）"
 else
-  bad "J14-6 拾起菜单承接面缺失或转换项残留"
+  bad "J14-6 拾起菜单统一形态缺失（分层残留/标题分派缺失/分类集被扩）"
 fi
 # J14-7 构建接入：MomentDrag.swift 在构建脚本的
 # primary 轮与链接行中在位（漏接 = 符号缺失构建红，

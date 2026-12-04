@@ -358,13 +358,10 @@ enum UITestScenarioDragPickup {
                     "order changed"))
                 out.assertions.append(a(
                     "cancel_menu_cleared",
-                    ed.cardMenuBlockId == nil
-                        && ed.blockMenuBlockId
-                            == nil,
-                    "menus nil",
-                    "card=\(ed.cardMenuBlockId ?? "-")"
-                    + " block="
-                    + (ed.blockMenuBlockId ?? "-")))
+                    ed.cardMenuBlockId == nil,
+                    "menu nil",
+                    "card="
+                    + (ed.cardMenuBlockId ?? "-")))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
@@ -372,19 +369,20 @@ enum UITestScenarioDragPickup {
         }
     }
 
-    /// 菜单路由双向守（2026-12-04 样式菜单退
-    /// 役）：文本块/列表块拾起 → 只置 blockMenu-
-    /// BlockId（删除块单项的呈现载体）、cardMenu-
-    /// BlockId 恒空；卡片块（divider）拾起 → 只置
-    /// cardMenuBlockId（卡菜单仍呈现）、blockMenu-
-    /// BlockId 恒空。面板构成（零转换项）桥无视图
-    /// 树内省面、由 verify J14-6 静态锁守（与
-    /// EDT-30 先例同分工）；本步守运行时路由面。
+    /// 菜单路由统一守（2026-12-04 形态 U 改
+    /// 判）：文本块/列表块/卡片块拾起 → 一律只
+    /// 置 cardMenuBlockId（统一拾起菜单单字
+    /// 段）、取消后全清。文本/列表族菜单可达而
+    /// 其块型不在结构原子分类集内（解耦负对
+    /// 照）由 verify J14-6 静态锁守；面板构成
+    /// （文本族只出删除项、删除标题逐族原值）
+    /// 桥无视图树内省面、亦归 J14-6（与 EDT-30
+    /// 先例同分工）；本步守运行时置位/收口面。
     static func menuRoutingStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
-            label: "pickup menu routing: text/list "
-                + "vs card") { ctx, done in
+            label: "pickup menu routing: unified "
+                + "all types") { ctx, done in
             var out = UITestStepOutcome()
             let byType = ctx.store["blockIdByType"]
                 as? [String: String]
@@ -411,11 +409,11 @@ enum UITestScenarioDragPickup {
                 done(out)
                 return
             }
-            let cases: [(id: String, block: Bool,
+            let cases: [(id: String,
                           name: String)] = [
-                (pid, true, "text"),
-                (lid, true, "list"),
-                (did, false, "card"),
+                (pid, "text"),
+                (lid, "list"),
+                (did, "card"),
             ]
             func runCase(_ i: Int) {
                 if i >= cases.count {
@@ -433,33 +431,18 @@ enum UITestScenarioDragPickup {
                 }
                 r.actions["pickup"]?(nil)
                 ctx.poll(timeoutMs: 5000) {
-                    c.block
-                        ? ed.blockMenuBlockId == c.id
-                            && ed.cardMenuBlockId
-                                == nil
-                        : ed.cardMenuBlockId == c.id
-                            && ed.blockMenuBlockId
-                                == nil
+                    ed.cardMenuBlockId == c.id
                 } done: { ok in
                     out.assertions.append(a(
                         "\(c.name)_pickup_menu_routing",
                         ok,
-                        c.block
-                            ? "blockMenu=\(c.id) "
-                                + "card=nil"
-                            : "cardMenu=\(c.id) "
-                                + "block=nil",
-                        "block="
-                        + (ed.blockMenuBlockId
-                            ?? "nil")
-                        + " card="
+                        "menu=\(c.id)",
+                        "menu="
                         + (ed.cardMenuBlockId
                             ?? "nil")))
                     r.actions["cancel"]?(nil)
                     ctx.poll(timeoutMs: 5000) {
                         ed.draggingId == nil
-                            && ed.blockMenuBlockId
-                                == nil
                             && ed.cardMenuBlockId
                                 == nil
                     } done: { ok2 in
