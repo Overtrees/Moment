@@ -70,7 +70,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（465 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（466 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -283,7 +283,7 @@
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（70 份）
+### audit_* / audit2_* — 审计线（71 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -302,6 +302,7 @@
 - `audit_detail_settings.md` — 数值级对齐排查 · 线 4：设置族 / 诊断 / 图片页 / 搜索 / 天气
 - `audit_dev_dimensions_20261203.md` — 开发者维度审计（2026-12-03）
 - `audit_diag_decision_coverage.md` — 诊断决策层覆盖审计（audit_diag_decision_coverage）
+- `audit_diag_web_remnants_20261204.md` — 诊断残留普查与治理（audit_diag_web_remnants）
 - `audit_docs_coverage_20261202.md` — 文档覆盖排查报告（2026-12-02）
 - `audit_docs_optimization_20261202.md` — 文档双维度优化审计（2026-12-02）
 - `audit_drag_pickup_round3.md` — 拖拽拾起第三轮排查报告（0.9.47 真机证据定因）

@@ -93,11 +93,32 @@ enum LaunchSentinelStore {
         DiagLog.diagDirPath() + "/launch-sentinel.json"
     }
 
+    /// 旧格式键（0.9.45 前哨兵存 UserDefaults）：
+    /// 写方随哨兵迁 diag 域文件时退役，此后只剩
+    /// 下方 load 的迁移读。一次性收口
+    /// （audit_diag_web_remnants_20261204）：
+    /// load 两路读毕必删三键——文件在位时残键永
+    /// 被影子覆盖、删之无感；文件缺位时折叠旧
+    /// 值写文件后删键。迁移自灭：任一设备跑过
+    /// 一次本版后旧键不复存在，折叠路只可能在
+    /// 「文件缺失且旧键尚存」的首启发生一次。
+    private static let legacyDefaultsKeys =
+        ["launchInProgress", "launchStep",
+         "launchCrashStreak"]
+
+    private static func removeLegacyDefaults() {
+        let d = UserDefaults.standard
+        for k in legacyDefaultsKeys {
+            d.removeObject(forKey: k)
+        }
+    }
+
     static func load() -> LaunchSentinel {
         if let data = try? Data(
                 contentsOf: URL(fileURLWithPath: filePath)),
            let s = try? JSONDecoder().decode(
                 LaunchSentinel.self, from: data) {
+            removeLegacyDefaults()
             return s
         }
         let d = UserDefaults.standard
@@ -105,6 +126,13 @@ enum LaunchSentinelStore {
         s.busy = d.bool(forKey: "launchInProgress")
         s.step = d.string(forKey: "launchStep") ?? ""
         s.streak = d.integer(forKey: "launchCrashStreak")
+        // 折叠落文件（仅旧键实存时——全新安装无
+        // 旧键，不凭空造文件，行为与旧路恒等）。
+        if legacyDefaultsKeys.contains(
+            where: { d.object(forKey: $0) != nil }) {
+            save(s)
+        }
+        removeLegacyDefaults()
         return s
     }
 

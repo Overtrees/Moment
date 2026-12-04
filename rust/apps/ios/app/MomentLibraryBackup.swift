@@ -121,7 +121,18 @@ extension Library {
     }
 
     static func loadOps() -> [BackupOp] {
-        guard let data = UserDefaults.standard.data(
+        // 旧格式孤儿键一次性清理（audit_diag_web_
+        // remnants_20261204）：0.6.x 的最近操作存
+        // UserDefaults "backupOps" 字符串数组，
+        // 0.8.0 结构化 V2 落地后其读方退役、旧键
+        // 只剩残值跨版本留在设备上。本面是备份操
+        // 作记录的唯一读口，在位即删（删后恒缺、
+        // 后续调用无 op），与 V2 账面互不相干。
+        let d = UserDefaults.standard
+        if d.object(forKey: "backupOps") != nil {
+            d.removeObject(forKey: "backupOps")
+        }
+        guard let data = d.data(
                 forKey: "backupOpsV2"),
               let ops = try? JSONDecoder().decode(
                 [BackupOp].self, from: data) else { return [] }

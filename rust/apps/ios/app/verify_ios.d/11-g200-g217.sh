@@ -3565,6 +3565,67 @@ else
   bad "PR234-6 诊断覆盖登记漂移"
 fi
 
+echo "[235] 诊断存储残留治理（audit_diag_web_remnants_20261204，用户 2026-12-04 实问「为什么原来旧版 Web 的诊断还残留」；普查定性：DiagLog 存量自 0.8.0 落地起无格式版本标、loadIfNeeded 无条件解码全部存量，历代已退役记行只能以存储形态留在 60 份归档里被现行诊断页原样展示——残留正体是原生旧版本条目（全仓历史关键词普查证明原生发射面从未有 Web 存储时代记行：双写/IDB/dualwatch/serviceWorker 零命中）；治理四件：① DiagLog 存储格式版本门（v2 标记，无标/异标一次性清存量 + 审计行入新账首行、Diag 账面可审计）；② 启动哨兵旧 UserDefaults 三键一次性收口（0.9.45 迁文件后写方退役，load 两路读毕必删、迁移自灭）；③ ErrBadge loc 死字段删除（Web 形态、原生恒空、K22-9 同笔改判）；④ 备份旧键 backupOps 孤儿清理（0.6.x 字符串数组键、V2 取代后读方退役，唯一读口在位即删）。ErrBadge 本体为内存态、重启即清（用户 2026-11-26 裁定设计，非残留）；本组归静态段（纯源码扫描））"
+# DG235-1 格式门落位（版本常量 + 标记文件 +
+# 清理函数 + 调用点在 loadIfNeeded 内且先于
+# 存量首读 + 清理删两文件）
+DG235_CALL=$(grep -n '^        purgeLegacyStoreIfNeeded()$' MomentDiag.swift | head -1 | cut -d: -f1)
+DG235_STORED=$(grep -n 'let stored: \[DiagEntry\] = read(todayPath)' MomentDiag.swift | head -1 | cut -d: -f1)
+if has 'static let storeFormatVersion = 2' MomentDiag.swift \
+   && has 'store-format.txt' MomentDiag.swift \
+   && has 'private func purgeLegacyStoreIfNeeded()' MomentDiag.swift \
+   && [ -n "$DG235_CALL" ] && [ -n "$DG235_STORED" ] \
+   && [ "$DG235_CALL" -lt "$DG235_STORED" ] \
+   && has 'removeItem(atPath: todayPath)' MomentDiag.swift \
+   && has 'removeItem(atPath: archivePath)' MomentDiag.swift; then
+  ok "DG235-1 Diag 存储格式门（v2 标记 + 解码前验标 + 清两文件）"
+else
+  bad "DG235-1 Diag 存储格式门缺件或调用序漂移（call=$DG235_CALL stored=$DG235_STORED）"
+fi
+# DG235-2 审计落账 + 覆盖登记（审计行模板在
+# DiagLog 本体、计数暂存面在位、新锚入
+# DiagCoverage diag 条目）
+if has 'DIAG store legacy purge today=' MomentDiag.swift \
+   && has 'legacyPurgeAudit' MomentDiag.swift \
+   && has '"DIAG store legacy purge"' MomentDiagCoverage.swift; then
+  ok "DG235-2 清理审计行 + DiagCoverage 新锚登记"
+else
+  bad "DG235-2 清理审计行或覆盖登记缺失"
+fi
+# DG235-3 哨兵旧键收口（删除点在位 + 旧键字
+# 面量只许存于 Launch 本体与 Lang 存量判据名
+# 列表两文件 + 全仓无写方）
+if has 'removeLegacyDefaults' MomentLaunch.swift \
+   && has 'removeObject(forKey: k)' MomentLaunch.swift \
+   && [ "$(grep -l '"launchInProgress"' *.swift | sort | tr '\n' ' ')" = "MomentLang.swift MomentLaunch.swift " ] \
+   && [ "$(grep -cE 'set\([^)]*forKey: "(launchInProgress|launchStep|launchCrashStreak)"' *.swift | grep -v ':0' | wc -l | tr -d ' ')" = 0 ]; then
+  ok "DG235-3 哨兵旧 UserDefaults 三键收口（删点在位 + 无写方 + 字面量两文件）"
+else
+  bad "DG235-3 哨兵旧键收口漂移"
+fi
+# DG235-4 负对照：ErrBadge loc 死字段零残留
+# （字段/构造实参/面板读点三形态全清；回潮
+# 任一即红）
+if [ "$(grep -c 'var loc: String' MomentDiag.swift)" = 0 ] \
+   && [ "$(grep -c 'loc: \"\"' MomentDiag.swift)" = 0 ] \
+   && [ "$(grep -c 'e\.loc' MomentDiag.swift)" = 0 ]; then
+  ok "DG235-4 ErrBadge loc 死字段零残留（负对照）"
+else
+  bad "DG235-4 ErrBadge loc 死字段回潮"
+fi
+# DG235-5 备份旧键孤儿清理（0.6.x 的
+# "backupOps" 字符串数组键，V2 取代后读方
+# 退役）：删点在唯一读口 loadOps、旧键字面
+# 量只许存于 MomentLibraryBackup.swift 一
+# 文件、旧读形态 stringArray 零残留。
+if has 'removeObject(forKey: "backupOps")' MomentLibraryBackup.swift \
+   && [ "$(grep -l '"backupOps"' *.swift | tr '\n' ' ')" = "MomentLibraryBackup.swift " ] \
+   && [ "$(grep -c 'stringArray(forKey: "backupOps")' *.swift | grep -v ':0' | wc -l | tr -d ' ')" = 0 ]; then
+  ok "DG235-5 备份旧键 backupOps 孤儿清理（删点单点 + 旧读形态零残留）"
+else
+  bad "DG235-5 备份旧键孤儿清理漂移"
+fi
+
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
 # LP220-1..3 单点 python 对账。
 LP220OUT=$(python3 - <<'PYEOF'
