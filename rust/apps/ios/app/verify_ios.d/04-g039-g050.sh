@@ -1087,6 +1087,15 @@ fi
 # ——普查扩读 $MMVIEWS（尾加、want 1）、
 # $MDVIEWS 总量 7 → 6（逐名守恒不变：
 # want_sm 的 MdMathView 1 改自新文件计）。
+# 改判（fix_bg_sheet_remove_stale）：背景
+# 底表本体自 EditorView 计算属性抽为独立
+# 视图 BgSheetView（自持订阅根治、见
+# [239]），自带与 EditorView 同基的
+# @ScaledMetric 4（f20 title3 / f13 foot-
+# note / f15 subheadline / f11 caption2，
+# 逐值同源）——$EVIEWALL 总量 27 → 31、
+# want_sm 增 BgSheetView 4（判外面编辑链
+# 逐名守恒口径不变）。
 DT467OUT=$(python3 - "$SRC" "$BSET" "$RESCUE" "$PERMF" "$VIDEO" "$IPAGE" "$DIAG" "$DIAGVIEW" "$MDECALL" "$TOKENS" "$MDVIEWSALL" "$BVIEWSALL" "$ETEXTALL" "$SETALL" "$LIBALL" "$EVIEWALL" "$EMODELALL" "$HOMEALL" "$IMGVALL" "$MMVIEWS" <<'PYEOF'
 import re, sys
 want = {
@@ -1103,6 +1112,7 @@ want = {
 }
 want_sm = {
     "EditorView": 14, "EditorHeaderView": 8,
+    "BgSheetView": 4,
     "MdBlockView": 2, "BlockRow": 5,
     "CardBlockView": 6, "GalleryBlockView": 5,
     "ListBlockView": 4, "MdCalloutView": 3,
@@ -1128,7 +1138,7 @@ want_sm = {
 # 触发 groupFontSize；别名本体仍解析至
 # 同类型内的 scaledSize 派生、无绕行），
 # 派生计数随之 −2；守恒口径不变。
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 27, 0, 0, 1, 1]
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 31, 0, 0, 1, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:21]):

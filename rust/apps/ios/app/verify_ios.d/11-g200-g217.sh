@@ -5122,5 +5122,45 @@ else
   bad "TF239 正文点按落焦漂移：$TF239OUT"
 fi
 
+echo "[239] 背景底表派生订阅归属根治（fix_bg_sheet_remove_stale：0.9.114 真机实报——底表内移除图片后编辑页即时收敛（Diag EDIT bg image remove → BGAPPLY fid=- +7ms proven）、底表按钮布局冻结在有图态不回选择图片钮；定因 = 底表全部状态派生的唯一读点在 EditorView 计算属性内、求值于 body 的 GeometryReader 闭包子面，订阅归宿主而派生子面不随对象级失效重演算（同树对照：编辑页走宿主 Combine 命令式同步恒活、预览层自持 @StateObject 恒活；同族前科 [169] 合成面自持订阅失效、呈递两度改判终落命令式单点）；根治 = 底表本体抽为自持订阅的独立视图 BgSheetView（@ObservedObject editor/ui + LangStore 观察，与 EditorHeaderView 同形），派生与落值同归一视图；Diag 补 EDIT bgsheet derive 派生决策行（editor 模块 anchors/decision 双登记、diag:EDIT 桥检测在位）"
+PANELS=MomentEditorViewPanels.swift
+BGSRANGE=$(awk '/^struct BgSheetView: View \{/,/^}/' "$PANELS")
+# BGS239-1 订阅归属：本体独立视图 + 三订阅在位
+# + 呈现工位只做工厂呈递（负面对照：派生回落
+# extension 计算属性即订阅归属丢失、本条先红）。
+if has 'struct BgSheetView: View' "$PANELS" \
+   && has 'BgSheetView(editor: editor, ui: ui)' "$PANELS" \
+   && printf '%s' "$BGSRANGE" | grep -q '@ObservedObject var editor: EditorModel' \
+   && printf '%s' "$BGSRANGE" | grep -q '@ObservedObject var ui: EditorView.EditorUI' \
+   && printf '%s' "$BGSRANGE" | grep -q '@EnvironmentObject private var langStore: LangStore'; then
+  ok "BGS239-1 底表订阅归属（独立视图自持 editor/ui/LangStore 三订阅 + 工位工厂呈递）"
+else
+  bad "BGS239-1 底表订阅归属漂移"
+fi
+# BGS239-2 派生单点同归：图片分支/色点选中/移
+# 除区三派生全在 BgSheetView 段内，且全文件
+# editor.bgImageFileId 读点无一落在段外（负面
+# 对照：任一派生读点外逸至非订阅上下文即红）。
+BGS_IN=$(printf '%s' "$BGSRANGE" | grep -c 'editor\.bgImageFileId')
+BGS_ALL=$(grep -c 'editor\.bgImageFileId' "$PANELS")
+if [ "$(printf '%s' "$BGSRANGE" | grep -c 'if let bgFid = editor.bgImageFileId')" = 1 ] \
+   && printf '%s' "$BGSRANGE" | grep -q 'editor.bgColor == hex' \
+   && printf '%s' "$BGSRANGE" | grep -q 'editor.bgColor != nil' \
+   && [ "$BGS_IN" = "$BGS_ALL" ] && [ "$BGS_ALL" -gt 0 ]; then
+  ok "BGS239-2 底表派生单点同归（图片分支/色点选中/移除区全在自持订阅视图内、读点零外逸）"
+else
+  bad "BGS239-2 底表派生单点漂移"
+fi
+# BGS239-3 Diag 派生决策行 + 双值变更钩子 +
+# DiagCoverage 双登记（anchors + decision）。
+if has 'EDIT bgsheet derive fid=' "$PANELS" \
+   && has 'onChange(of: editor.bgImageFileId)' "$PANELS" \
+   && has 'onChange(of: editor.bgColor)' "$PANELS" \
+   && [ "$(grep -c '"EDIT bgsheet derive"' MomentDiagCoverage.swift)" = 2 ]; then
+  ok "BGS239-3 底表派生 Diag 决策行（derive 记行 + 双值钩子 + 覆盖表双登记）"
+else
+  bad "BGS239-3 底表派生 Diag 覆盖漂移"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi

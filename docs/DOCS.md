@@ -94,6 +94,7 @@
 - `fix_bg_extreme_blur_band.md` — 背景填充第三态：极端短缺改模糊延展带（fix_bg_extreme_blur_band）
 - `fix_bg_first_entry_flash.md` — 图背景备忘冷首入闪空根治（fix_bg_first_entry_flash）
 - `fix_bg_image_edges.md` — 编辑页背景图顶部/底部渲染异常 · 排查与根治
+- `fix_bg_sheet_remove_stale_20261204.md` — 背景底表移除图片后按钮布局不刷新根治（fix_bg_sheet_remove_stale）
 - `fix_bg_transition_flash.md` — 自定义背景图笔记过渡闪白根治（fix_bg_transition_flash）
 - `fix_bridge_calls_safearea.md` — 桥设置页「最近调用」底部实心栏根治（fix_bridge_calls_safearea）
 - `fix_bridge_pairing_inapp.md` — MCP 桥配对去 Safari 跳转、改 App 内确认（fix_bridge_pairing_inapp）

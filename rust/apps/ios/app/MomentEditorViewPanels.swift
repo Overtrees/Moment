@@ -1,18 +1,56 @@
 // 编辑器视图面板族（上帝文件拆分第二轮二次拆分自
 // MomentEditorView.swift 迁出，纯搬移零行为变更）。
-// EditorView 的背景底表/菜单面板/导出面板整段迁出
-// （extension EditorView）。
+// EditorView 的菜单面板/导出面板整段迁出（extension
+// EditorView）+ 背景底表本体 BgSheetView（自持订阅
+// 的独立视图，fix_bg_sheet_remove_stale 抽出）。
 import Foundation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
 extension EditorView {
-    /// 背景色底表（Web BgSheet 口径）：8 色点 + 移除行。
-    /// 图片区为原生先行面（feat_bg_image_option 方案
-    /// A：Web 呈现后置、数据面已共享），形态沿本表行
-    /// 口径扩展，不改 Web 既有色面度量。
+    /// 背景底表呈现工位：本体 = BgSheetView（自持订
+    /// 阅的独立视图，见本文件下段）——底表内全部状态
+    /// 派生（色点选中/图片分支/移除区可见性）的订阅
+    /// 归属必须在消费视图本体（fix_bg_sheet_remove_
+    /// stale 根治点）：旧形派生跑在本宿主 body 的
+    /// GeometryReader 闭包子面内、只靠宿主对象级失效
+    /// 传递，真机实证移除图片后模型已落值、编辑页
+    /// （宿主命令式同步链）已收敛而底表按钮布局冻结
+    /// 不收敛；同面 MemoBgImageLayer 自持 @StateObject
+    /// 恒活为同树对照。呈递形态与度量全在本体一处。
     var bgSheet: some View {
+        BgSheetView(editor: editor, ui: ui)
+    }
+}
+
+/// 背景底表本体（Web BgSheet 口径）：8 色点 + 移除
+/// 行。图片区为原生先行面（feat_bg_image_option 方
+/// 案 A：Web 呈现后置、数据面已共享），形态沿本表
+/// 行口径扩展，不改 Web 既有色面度量。自持订阅三
+/// 件：editor（背景两值 + 落值动作）、ui（呈现/选
+/// 图器/实测高）、LangStore（Lang 消费面观察全覆
+/// 盖口径，与 EditorHeaderView 同形）。字号度量与
+/// EditorView 同基（f20 title3 / f13 footnote /
+/// f15 subheadline / f11 caption2，逐值同源）。
+struct BgSheetView: View {
+    @ObservedObject var editor: EditorModel
+    @ObservedObject var ui: EditorView.EditorUI
+    @EnvironmentObject private var langStore: LangStore
+    @ScaledMetric(relativeTo: .title3)
+    private var f20: CGFloat = 20
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .subheadline)
+    private var f15: CGFloat = 15
+    @ScaledMetric(relativeTo: .caption2)
+    private var f11: CGFloat = 11
+
+    static let bgColors = ["#eaeef2", "#e8e0d4", "#d4e8d0",
+                           "#d0e0e8", "#e8d0d4", "#fff3e0",
+                           "#e8e0f0", "#f0e8d0"]
+
+    var body: some View {
         // Web .bg-sheet 全度量：padding 20（底 = 20 +
         // 安全区）、head 居中（标题 20/700 tracking
         // -0.3、副 13 主色 70%、间距 4、head 下 16）、
@@ -214,11 +252,38 @@ extension EditorView {
                 : (ui.viewH < 500 ? 240 : 300),
             max(0, ui.viewH - 28)))
         .overlayCard(radius: Radius.panel)
+        .onAppear { logDerive() }
+        .onChange(of: editor.bgImageFileId) { _ in
+            logDerive()
+        }
+        .onChange(of: editor.bgColor) { _ in
+            logDerive()
+        }
     }
 
-    static let bgColors = ["#eaeef2", "#e8e0d4", "#d4e8d0",
-                           "#d0e0e8", "#e8d0d4", "#fff3e0",
-                           "#e8e0f0", "#f0e8d0"]
+    /// 底表派生决策记行（fix_bg_sheet_remove_stale
+    /// 补覆盖）：表开/背景两值变更各一行——派生选了
+    /// 哪支（image = 预览 + 换/移除钮、add = 选择图
+    /// 片钮）与移除区可见性随行可读；模型落值行
+    /// （EDIT bg image *）之后无本行 = 派生没跑（断
+    /// 点在订阅段）、有本行而呈现不符 = 渲染段，两
+    /// 段自此可分判（旧形零记行、非事件不可直读）。
+    private func logDerive() {
+        DiagLog.shared.log(.info,
+            "EDIT bgsheet derive fid="
+            + (editor.bgImageFileId ?? "-")
+            + " color=" + (editor.bgColor ?? "-")
+            + " branch="
+            + (editor.bgImageFileId != nil
+                ? "image" : "add")
+            + " removeAll="
+            + ((editor.bgColor != nil
+                || editor.bgImageFileId != nil)
+                ? "1" : "0"))
+    }
+}
+
+extension EditorView {
 
     // ••• 面板（Web .editor-menu-panel 度量：宽 246、radius
     // 22、浮层 overlay 档、行高 50、图标 accent）。条目 =
