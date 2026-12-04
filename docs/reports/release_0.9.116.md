@@ -19,7 +19,9 @@
 
 ## 二、组版与冒烟账
 
-（冒烟后回填。）
+- **合流硬门终局**：`MERGE GATE PASS head=570cb6dd`（版本笔；其前对账笔后静态复跑 ALL PASS——合流首跑 34 红全数收口：普查锁合流改判 31 项 + DT46-6 真接线缺陷 1 项 + SR-5/B16-23 同族归一，明细见 merge_09116_20261204.md）。
+- tree 同步 / 冒烟 / 出包（主线直执，2026-12-04）：bundle 两段（前置笔 3124df38——tree 克隆缺 115 回填笔、先补一段；主段 3124df38..570cb6dd）同步后 `smoke_ios.sh` 四阶 **SMOKE ALL GREEN**（cargo test --workspace / FFI 静态库重建 / ipa 构建 / verify_ios.sh 全量，含 [240]–[244] 新组与 MS218-8=189、逐文件基数 187 的合流值全绿）。
+- ipa `Moment-0.9.116.ipa` 14,875,952 B、md5 7a0a88a1766c799563585d1abb7e24c0（tree 与本机拉回逐值一致）。
 
 ## 三、装机后待验清单（WORKFLOW 8.6 增量包）
 
