@@ -4891,6 +4891,13 @@ if '"strikethrough", "hashtag"]' not in slash_rs:
 editor_js = read("src/editor/js/editor.js")
 if "act === 'hashtag'" not in editor_js or "createTextNode('#')" not in editor_js:
     bad("editor.js applyInline hashtag 字面前缀分支缺失")
+# Enter 键分发口（editor.js keydown 面板分支）读的是 JS 侧
+# INLINE_ACTS 常量表——与 hooks/slash.rs 的 Rust 侧表是两个
+# 分发面，hashtag 必须双面收编（合流批四线上复验实证：
+# 漏 JS 表时 Enter 落 slashApply 块路径、令牌剥后无 #）。
+mjs = re.search(r"const INLINE_ACTS = \[([^\]]*)\]", editor_js)
+if not mjs or "'hashtag'" not in mjs.group(1):
+    bad("editor.js JS 侧 INLINE_ACTS 未收编 hashtag（Enter 分发面）")
 for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
     d = json.load(open(os.path.join(web, "lang", code + ".json"), encoding="utf-8"))
     for k in ("slash.hashtag", "slash.hashtag_sub"):
