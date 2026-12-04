@@ -21,7 +21,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
   "$OUT/title_caret.o" "$OUT/liveops.o" \
-  "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" ""$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_write_select.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \
+  "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" "$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_write_select.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \
   "$OUT/bridge_scenarios_engine.o" "$OUT/bridge_scenarios_cleanup.o" \
   "$OUT/liveops_attr.o" "$OUT/bridge_qr.o" \
   "$OUT/bridge_restore.o" \
