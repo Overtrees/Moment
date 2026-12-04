@@ -47,7 +47,8 @@ extension BridgeExportProbe {
               let doc = PDFDocument(data: data) else {
             for name in ["pdf_bgimg_made",
                          "pdf_bgimg_cover_bottom",
-                         "pdf_bgimg_cover_right"] {
+                         "pdf_bgimg_cover_right",
+                         "pdf_bgimg_paper_frame"] {
                 ck(name, false, "no-pdf")
             }
             return
@@ -64,6 +65,8 @@ extension BridgeExportProbe {
                "no-expect")
             ck("pdf_bgimg_cover_right", false,
                "no-expect")
+            ck("pdf_bgimg_paper_frame", false,
+               "no-expect")
             return
         }
         let expect = compositeExpect(veil: veil,
@@ -72,6 +75,8 @@ extension BridgeExportProbe {
             ck("pdf_bgimg_cover_bottom", false,
                "no-frame")
             ck("pdf_bgimg_cover_right", false,
+               "no-frame")
+            ck("pdf_bgimg_paper_frame", false,
                "no-frame")
             return
         }
@@ -106,6 +111,13 @@ extension BridgeExportProbe {
            "match=\(right.0)/\(right.1) redge="
                + String(format: "%.2f",
                         frame.rightFrac))
+        // 纸面框（fix_pdf_side_white）：同册另以
+        // 纸面四边判全幅——文档框采样看不见纸面
+        // 级内缩，本项补之。
+        pdfPaperFrameCheck(data: data,
+            expect: expect,
+            name: "pdf_bgimg_paper_frame",
+            tag: "bgimg", ck: ck)
     }
 
     /// 背景夹具刺激自检（fix_pdf_bgimg_probe_
@@ -269,6 +281,154 @@ extension BridgeExportProbe {
         return (matched, points.count)
     }
 
+    /// 纸面框（fix_pdf_side_white）：以期望背
+    /// 景色在页框渲染上逐边定界——四边分数 =
+    /// 背景绘画抵达纸面左/右/上/下边的分数
+    /// （背景本体色 patch 逐点比对、边 = 自该
+    /// 侧起首个命中占比 ≥1/2 的列/行）。Doc-
+    /// Frame 按「任何绘画」定界且只及底/右——
+    /// 纸面级横向内缩（@page 边距类成因）在其
+    /// 框外不可见，本框按背景本体色四边全扫
+    /// 补此盲区（用户 2026-12-04 令：覆盖不全
+    /// 就加）。框跨度 ≤1/4 页宽/高回 nil。
+    static func paperFrame(
+        doc: PDFDocument,
+        expect: (CGFloat, CGFloat, CGFloat),
+        tol: CGFloat)
+        -> (left: Double, right: Double,
+            top: Double, bottom: Double)? {
+        guard let page = doc.page(at: 0) else {
+            return nil
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let size = CGSize(width: max(bounds.width, 1),
+                          height: max(bounds.height, 1))
+        let img = page.thumbnail(of: size,
+            for: .mediaBox)
+        guard let (w, h, px) = rgbaPixels(img)
+        else { return nil }
+        func hit(_ x: Int, _ y: Int) -> Bool {
+            guard let s = patchSamplePx(px, w, h,
+                cx: x, cy: y) else { return false }
+            return abs(s.0 - expect.0) <= tol
+                && abs(s.1 - expect.1) <= tol
+                && abs(s.2 - expect.2) <= tol
+        }
+        func colEdge(fromLeft: Bool) -> Int? {
+            var x = fromLeft ? 2 : w - 3
+            while x >= 0, x < w {
+                var hitN = 0, tot = 0
+                var y = 2
+                while y < h {
+                    tot += 1
+                    if hit(x, y) { hitN += 1 }
+                    y += 16
+                }
+                if tot > 0, hitN * 2 >= tot {
+                    return x
+                }
+                x += fromLeft ? 1 : -1
+            }
+            return nil
+        }
+        func rowEdge(fromTop: Bool) -> Int? {
+            var y = fromTop ? 2 : h - 3
+            while y >= 0, y < h {
+                var hitN = 0, tot = 0
+                var x = 2
+                while x < w {
+                    tot += 1
+                    if hit(x, y) { hitN += 1 }
+                    x += 16
+                }
+                if tot > 0, hitN * 2 >= tot {
+                    return y
+                }
+                y += fromTop ? 1 : -1
+            }
+            return nil
+        }
+        guard let l = colEdge(fromLeft: true),
+              let r = colEdge(fromLeft: false),
+              let t = rowEdge(fromTop: true),
+              let b = rowEdge(fromTop: false),
+              r - l > w / 4, b - t > h / 4
+        else { return nil }
+        return (Double(l) / Double(w),
+                Double(r + 1) / Double(w),
+                Double(t) / Double(h),
+                Double(b + 1) / Double(h))
+    }
+
+    /// 纸面框检查（fix_pdf_side_white）：四边
+    /// 分数以 3 位小数入 detail 与 Diag 记行
+    /// （EXPORT pdf paperframe）——判读口径：
+    /// 背景绘画须抵达纸面四边（左/上 ≤0.010、
+    /// 右/下 ≥0.990）；任一侧内缩（纸面白边）
+    /// 即红、分数点名内缩量。
+    static func pdfPaperFrameCheck(
+        data: Data?,
+        expect: (CGFloat, CGFloat, CGFloat),
+        name: String, tag: String,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let f = paperFrame(doc: doc,
+                  expect: expect, tol: 0.10)
+        else {
+            ck(name, false, "no-frame")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf paperframe \(tag)"
+                    + " frame=none")
+            return
+        }
+        let ok = f.left <= 0.010
+            && f.right >= 0.990
+            && f.top <= 0.010
+            && f.bottom >= 0.990
+        let detail = String(format:
+            "l=%.3f r=%.3f t=%.3f b=%.3f",
+            f.left, f.right, f.top, f.bottom)
+        ck(name, ok, detail)
+        DiagLog.shared.log(ok ? .info : .error,
+            "EXPORT pdf paperframe \(tag) "
+                + detail)
+    }
+
+    /// 纸面框负对照（fix_pdf_side_white）：人
+    /// 造窄快照（绘画层宽 80% 居中、两侧各约
+    /// 10% 纸面带）经同一 paperFrame 量测——
+    /// 左/右分数须落入带内（左 ≥0.05、右
+    /// ≤0.95）证量测面看得见纸面级白边；量
+    /// 不出即本项红（仪器盲区不许出厂）。
+    static func pdfPaperNarrowControlChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let expect = parseCSSColor(
+                  ctx.pageBgCSS),
+              let f = paperFrame(doc: doc,
+                  expect: expect, tol: 0.10)
+        else {
+            ck("pdf_paper_narrow_control", false,
+               "no-frame")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf paperframe narrow"
+                    + " frame=none")
+            return
+        }
+        let seen = f.left >= 0.05
+            && f.right <= 0.95
+        let detail = String(format:
+            "l=%.3f r=%.3f", f.left, f.right)
+        ck("pdf_paper_narrow_control", seen,
+           detail)
+        DiagLog.shared.log(seen ? .info : .error,
+            "EXPORT pdf paperframe narrow "
+                + detail)
+    }
+
     /// 短篇背景矩阵判读（fix_pdf_bgcanvas）：
     /// 短内容 + 标准页框——页底带（三行 0.80/
     /// 0.90/0.98 × 12 列 patch 采样）须以有效
@@ -285,10 +445,13 @@ extension BridgeExportProbe {
         let made = "pdf_bgs_" + variant + "_made"
         let bottom = "pdf_bgs_" + variant
             + "_bottom"
+        let paper = "pdf_bgs_" + variant
+            + "_paper"
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data) else {
             ck(made, false, "no-pdf")
             ck(bottom, false, "no-pdf")
+            ck(paper, false, "no-pdf")
             DiagLog.shared.log(.error,
                 "EXPORT pdf bgshort variant="
                     + "\(variant) made=0 bottom=-1/0")
@@ -310,6 +473,7 @@ extension BridgeExportProbe {
         }
         guard let expect else {
             ck(bottom, false, "no-expect")
+            ck(paper, false, "no-expect")
             return
         }
         let rows: [Double] = [0.80, 0.90, 0.98]
@@ -333,6 +497,12 @@ extension BridgeExportProbe {
             "EXPORT pdf bgshort variant=\(variant)"
                 + " made=1 bottom="
                 + "\(m?.0 ?? -1)/\(m?.1 ?? 0)")
+        // 纸面框（fix_pdf_side_white）：页底带采
+        // 样以页框分数取点、纸面级横向内缩须另
+        // 以四边分数判读，本项补之。
+        pdfPaperFrameCheck(data: data,
+            expect: expect, name: paper,
+            tag: "bgs-" + variant, ck: ck)
     }
 
     /// 合并尾部判读（fix_pdf_bgcanvas）：两微

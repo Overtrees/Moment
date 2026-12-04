@@ -337,6 +337,43 @@ enum BridgeExportProbe {
                 runShortStage(idx + 1, done: done)
             }
         }
+        // 纸面框负对照面（fix_pdf_side_white）：
+        // 短篇 light 夹具文档注入窄化规则（绘画
+        // 层宽 80% 居中、两侧各约 10% 纸面带）
+        // 另制一册——paperFrame 须量出两侧纸面
+        // 带（pdf_paper_narrow_control），证纸
+        // 面框量测非盲、白边类故障有检测路。
+        var paperNarrowChecked = false
+        let runPaperNarrow: (Data?) -> Void = {
+            data in
+            guard !paperNarrowChecked else { return }
+            paperNarrowChecked = true
+            pdfPaperNarrowControlChecks(data: data,
+                ctx: makeBgShortContext("light"),
+                ck: ck)
+        }
+        func runPaperNarrowStage(
+            done: @escaping () -> Void) {
+            let m = PdfMaker()
+            retainedMaker = m
+            let html = ExportHtml.document(
+                ctx: makeBgShortContext("light"))
+                .replacingOccurrences(
+                    of: "</style>",
+                    with: ".moment-export-page{"
+                        + "width:80%;margin-left:auto;"
+                        + "margin-right:auto}</style>")
+            m.make(html: html,
+                   fileName:
+                       "export-probe-paper-narrow.pdf") {
+                url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runPaperNarrow(d)
+                done()
+            }
+        }
         // 合并尾部面（fix_pdf_bgcanvas）：两微篇
         // 合并制 PDF（与生产同式 pageBreaks），
         // 页底带对账末篇底色（pdf_merged_*）；
@@ -481,6 +518,7 @@ enum BridgeExportProbe {
                         // → HTML 几何，串行续制（fix_
                         // pdf_bgcanvas 补检测路）。
                         runShortStage(0) {
+                            runPaperNarrowStage {
                             runMergedStage {
                                 // 自绘小样串行续制
                                 // （阶段一）：切片夹
@@ -512,6 +550,7 @@ enum BridgeExportProbe {
                                     }
                                 }
                             }
+                            }
                         }
                     }
                 }
@@ -526,6 +565,7 @@ enum BridgeExportProbe {
             where !bgsChecked.contains(v) {
                 runBgShort(v, nil)
             }
+            runPaperNarrow(nil)
             runMergedChecks(nil)
             runDrawChecks(nil)
             failHtmlFill()

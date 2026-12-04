@@ -3732,6 +3732,26 @@ if has 'pdf_bgimg_stimulus' MomentBridgeExportProbeBg.swift \
 else
   bad "PR234-17 背景覆盖采样框改判缺件"
 fi
+# PR234-18 纸面框量测与 @page 边距清零
+# （fix_pdf_side_white：@page margin:0 在位
+# 且 16mm 退役——绘画域 = 纸面全框的定义
+# 点；paperFrame 背景色四边扫描 + 纸面检查
+# 接入 tall/短篇四形态 + 窄化负对照 stage
+# + paperframe 记行锚登记）
+if has '@page{size:auto;margin:0}' MomentExportStyles.swift \
+   && ! grep -q 'margin:16mm' MomentExportStyles.swift \
+   && has 'func paperFrame(' MomentBridgeExportProbeBg.swift \
+   && has 'func pdfPaperFrameCheck(' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_bgimg_paper_frame' MomentBridgeExportProbeBg.swift \
+   && has 'func pdfPaperNarrowControlChecks(' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_paper_narrow_control' MomentBridgeExportProbeBg.swift \
+   && has 'runPaperNarrowStage' MomentBridgeExportProbe.swift \
+   && has 'EXPORT pdf paperframe' MomentBridgeExportProbeBg.swift \
+   && has '"EXPORT pdf paperframe"' MomentDiagCoverage.swift; then
+  ok "PR234-18 纸面框量测与 @page 边距清零（四边扫描 + 窄化负对照）"
+else
+  bad "PR234-18 纸面框量测与 @page 边距清零缺件"
+fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
 # SD237-1 渲染器落位与零 WebKit 耦合（自绘
