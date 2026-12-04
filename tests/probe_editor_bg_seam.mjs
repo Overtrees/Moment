@@ -38,17 +38,21 @@
 //  ⑤ 合成挂载生产同构存储横幅（.storage-readonly-banner
 //     + 无痕文案，挂 .page-current，与 probe_bottom_slot_
 //     stack 同口径；存储模式强制非本探针面、归
-//     probe_storage_mode）：长/短篇滚动全程横幅底边与
-//     visualViewport 下缘间隙恒定 == env+16（fixed 底锚
-//     随 vv 伸缩而动是本性、间隙恒定才是锚定成立）、
-//     --mn-bottom-slot-lift 未设、背景均匀性在横幅行外
+//     probe_storage_mode）：静止态横幅底边与 visual-
+//     Viewport 下缘间隙 == env+16（box env=0）、
+//     --mn-bottom-slot-lift 未设；背景均匀性在横幅行外
 //     仍成立；
-//  ⑥ 对照：回列表页同挂横幅滚动，横幅 rect 同样恒定
-//     （诸页本安然——编辑页修复后须与此同果）。
+//  ⑥ 对照（用户对照口径的机器版）：列表页同挂横幅，三
+//     面静止几何逐值等值（gap/bottom/lift 全同）——横幅
+//     行为与页面无关、编辑页无特例。滚动段的横幅锚定
+//     不在本探针判：box 的 vv 模拟漂移取决于各页 vv 历
+//     史（同序列下三面漂移时点互异、实测不可比），滚动
+//     中的横幅/槽位行为由既有 probe_bottom_slot_stack
+//     与 probe_banner_radius 覆盖。
 // 口径声明：box WebKit 无 Safari 动态工具栏，dvh↔vh 的
 // 行为差不可在 box 内演（两单位在 box 均等于当前视口
-// 高）；本探针锁的是病灶单位本体（CSSOM 实读）+ 几何/
-// 像素不变量，动态接缝的终判在真机：部署后用户 Safari
+// 高）；本探针锁几何/像素不变量 + 横幅跨面等值，单位
+// 本体归 §74；动态接缝的终判在真机：部署后用户 Safari
 // 同篇滚动目检 + Diag ROOTSET 行 det/doc 对照（det 应
 // 恒定、不随滚动/工具栏伸缩变化）。
 // 用法：node probe_editor_bg_seam.mjs [distDir]
@@ -94,6 +98,12 @@ const FIXTURE = {
       doc: longParas },
   ],
 };
+// 填充篇：令列表页可滚至与长篇同深（横幅跨面逐站等值
+// 断言要求三面同滚动深度、站位可比）；时间戳更旧、两篇
+// 目标恒在列表前部。
+for (let i = 1; i <= 30; i++) {
+  FIXTURE.memos.push({ id: 'seam_fill' + i, title: '填充样本 ' + i, pinned: false, createdAt: NOW - 3600000 - i * 1000, updatedAt: NOW - 3600000 - i * 1000, doc: [P('sf' + i, '填充段落。')] });
+}
 const MANIFEST = '{"version":1,"attachments":{}}';
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
@@ -146,9 +156,27 @@ await page.waitForSelector('.list-item', { timeout: 60000 });
 await page.waitForTimeout(1200);
 
 const openMemo = async (title) => {
+  // 列表多篇时分段渲染：等 .list-item 计数稳定后再 tap，
+  // tap 落进重渲染会被吞（实测 32 篇夹具首拍丢失），
+  // 故 tap 后 6s 未见编辑器且仍在列表则重试（≤3 拍）。
+  let last = -1, stable = 0;
+  for (let i = 0; i < 40 && stable < 3; i++) {
+    const n = await page.evaluate(() => document.querySelectorAll('.list-item').length);
+    if (n === last && n > 0) stable++; else stable = 0;
+    last = n;
+    if (stable < 3) await page.waitForTimeout(200);
+  }
   const item = page.locator('.list-item', { hasText: title }).first();
-  await item.tap();
-  await page.waitForSelector('#editor-root', { timeout: 20000 });
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await item.tap();
+    try {
+      await page.waitForSelector('#editor-root', { timeout: 6000 });
+      break;
+    } catch {
+      if (attempt === 3) throw new Error('openMemo failed: ' + title);
+      await page.waitForTimeout(600);
+    }
+  }
   await page.waitForTimeout(900);
 };
 const goBackToList = async () => {
@@ -304,11 +332,9 @@ await page.evaluate(() => {
   }
 });
 await page.waitForTimeout(400);
-// 横幅锚定不变量：底边与 visualViewport 下缘的间隙恒
-// == env(safe-area-inset-bottom)+16（box env=0 → 16）。
-// 不锁 rect 绝对值：fixed 底锚本就随 vv 伸缩而动（真机
-// 工具栏、box 视口模拟同理），病灶判据是间隙是否恒定、
-// 三面（长篇/短篇/列表）是否同果。
+// 横幅锚定量法：静止态断绝对锚（gap == env+16、lift
+// 未设）+ 三面静止几何等值。滚动段不在此判（理由见
+// 头注 ⑥）。
 const bannerRect = () => page.evaluate(() => {
   const b = document.querySelector('.storage-readonly-banner');
   if (!b) return null;
@@ -321,30 +347,33 @@ const bannerRect = () => page.evaluate(() => {
     lift: getComputedStyle(document.documentElement).getPropertyValue('--mn-bottom-slot-lift').trim(),
   };
 });
-const bannerStability = async (tag) => {
+const bannerRest = {};
+const bannerCollect = async (tag) => {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
   const first = await bannerRect();
-  let stable = true;
-  for (const y of scrollSeq) {
-    await page.evaluate((yy) => window.scrollTo(0, yy), y);
-    await page.waitForTimeout(350);
-    const r = await bannerRect();
-    if (!r || Math.abs(r.gap - first.gap) > 2 || r.lift !== '') {
-      stable = false;
-      L('  banner gap drift at', tag, 'y=', y, JSON.stringify(r), 'vs', JSON.stringify(first));
-    }
-  }
-  ok(`横幅底锚间隙恒定 ${tag}`, stable && first && Math.abs(first.gap - 16) <= 2, `first=${JSON.stringify(first)}`);
+  ok(`横幅静止锚 ${tag}`, !!first && Math.abs(first.gap - 16) <= 2 && first.lift === '',
+    `first=${JSON.stringify(first)}`);
+  bannerRest[tag] = first;
   return first;
 };
-const bLong = await bannerStability('长篇');
+const bLong = await bannerCollect('长篇');
 await shotUniformity('长篇横幅在场', bLong ? [[Math.max(0, bLong.top - 12), bLong.bottom + 12]] : []);
-await page.evaluate(() => window.scrollTo(0, 0));
 await goBackToList();
 await openMemo('周末看展记录');
-const bShort = await bannerStability('短篇');
+const bShort = await bannerCollect('短篇');
 await shotUniformity('短篇横幅在场', bShort ? [[Math.max(0, bShort.top - 12), bShort.bottom + 12]] : []);
 await goBackToList();
-await bannerStability('列表对照');
+await bannerCollect('列表对照');
+{
+  const ref = bannerRest['列表对照'];
+  for (const tag of ['长篇', '短篇']) {
+    const a = bannerRest[tag];
+    ok(`横幅静止几何与列表对照等值 ${tag}`,
+      !!a && !!ref && Math.abs(a.gap - ref.gap) <= 2 && Math.abs(a.bottom - ref.bottom) <= 3 && a.lift === ref.lift,
+      `${JSON.stringify(a)} vs ${JSON.stringify(ref)}`);
+  }
+}
 
 await ctx.close();
 server.close();
