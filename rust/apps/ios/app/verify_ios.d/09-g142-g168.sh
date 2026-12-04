@@ -2109,7 +2109,12 @@ fi
 # 面）；改判沿革（fix_bg_apply_instant）：桥
 # 场景 bg_apply_instant 经同一落值入口做真实
 # 路径防回归（测试夹具面、非用户面），计数锁
-# 升级为具名集锁、判据本体不变。
+# 升级为具名集锁、判据本体不变。再改判
+# （fix_bg_sheet_remove_stale_r2）：移除行条
+# 件改读底表镜像（派生输入收口）——含图项锁
+# 改判 mirror 形；文件集增桥自检底表场景
+# （bg_sheet_remove_refresh 经同一落值入口
+# 做同拍翻支防回归，同为测试夹具面）。
 BG164FILES=$(grep -l 'setBgImage' ./*.swift \
   | xargs -n1 basename | LC_ALL=C sort | tr '\n' ' ')
 if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
@@ -2117,9 +2122,9 @@ if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
    && grep -q 'Lang.t("bg.image_remove")' "$EVIEWALL" \
    && grep -q 'ui.showBgImagePicker = true' "$EVIEWALL" \
    && grep -q 'editor.setBgImage(fid)' "$EVIEWALL" \
-   && grep -q 'editor.bgImageFileId != nil' "$EVIEWALL" \
-   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift " ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具）"
+   && grep -q 'mirror.bgImageFileId != nil' "$EVIEWALL" \
+   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景）"
 else
   bad "BG164-5 底表图面漂移"
 fi

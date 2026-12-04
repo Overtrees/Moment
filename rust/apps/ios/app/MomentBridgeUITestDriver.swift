@@ -419,6 +419,27 @@ final class UITestDriver {
                     + "格。"),
                 steps: UITestScenarioBgFlash.steps),
             UITestScenarioDef(
+                name: "bg_sheet_remove_refresh",
+                fixture: .blocks,
+                grades: grades(
+                    "fix_bg_sheet_remove_stale_"
+                    + "r2：背景底表内移除背景图"
+                    + "后按钮布局同拍翻支判读——"
+                    + "驱动经 editor.bgSheet 面"
+                    + "以与底表移除钮同一模型单"
+                    + "点（setBg-Image）驱动移"
+                    + "除，断言呈报分支通道（仅"
+                    + "BgSheetView 完成含新派"
+                    + "生的更新才推进）同会话内"
+                    + "≤3s 翻 add、derive 记行"
+                    + " branch=add 落于落值行之"
+                    + "后，正反两轮；物理点按的"
+                    + "命中与投递不在证据面（命"
+                    + "中类口径），归真机装机格"
+                    + "终判。"),
+                steps: UITestScenarioBgSheetRemove
+                    .steps),
+            UITestScenarioDef(
                 name: "bg_first_entry_flash",
                 fixture: .blocks,
                 grades: grades(

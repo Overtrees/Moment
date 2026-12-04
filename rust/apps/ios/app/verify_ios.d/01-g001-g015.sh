@@ -1421,7 +1421,10 @@ for code, want in exp.items():
 # （基数沿革：184 → 185，fix_editor_body_
 # tap_focus 增 editortextview primary 遍；
 # 185 → 186，fix_editor_tap_session 增
-# bridgeuitesttapfocus primary 遍。）
+# bridgeuitesttapfocus primary 遍；
+# 185 → 186，fix_bg_sheet_remove_stale_r2
+# 增 bgsheet 场景 primary 遍；116 合流树
+# 两增并存，基数 185 → 187 据实合并改判。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines

@@ -2231,10 +2231,13 @@ if has 'var actionStart: Date?' "$UITESTALL" \
 else
   bad "RA190-1 动作锚原语漂移"
 fi
-# RA190-2 标锚点恰二：斜杠/Done 两路在
-# done 按下前各标一次，多标少标皆漂移。
-if [ "$(grep -c 'ctx.markAction()' "$UITESTALL")" = 2 ]; then
-  ok "RA190-2 标锚点恰二（slash/done 两路 done 前标锚）"
+# RA190-2 标锚点恰三：斜杠/Done 两路在
+# done 按下前各标一次 + 底表移除刷新景在
+# 移除前标一次（窗口内 derive 落序判读，
+# fix_bg_sheet_remove_stale_r2 增），多标
+# 少标皆漂移。
+if [ "$(grep -c 'ctx.markAction()' "$UITESTALL")" = 3 ]; then
+  ok "RA190-2 标锚点恰三（slash/done 两路 done 前标锚 + 底表移除景标锚）"
 else
   bad "RA190-2 标锚点漂移（n=$(grep -c 'ctx.markAction()' "$UITESTALL")）"
 fi

@@ -473,7 +473,10 @@ fi
 # 签胶囊真实输入路径）+
 # fix_editor_tap_session（TF239 续）增
 # editor_body_tap_focus 景（正文点按落
-# 焦识别器同一入口全链），写于
+# 焦识别器同一入口全链）+
+# fix_bg_sheet_remove_stale_r2 增 bg_
+# sheet_remove_refresh 景（底表移除同
+# 拍翻支判读），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -522,6 +525,7 @@ want = {
     "bg_first_entry_flash",
     "hashtag_pill_roundtrip",
     "editor_body_tap_focus",
+    "bg_sheet_remove_refresh",
 }
 bad = []
 if set(pairs) != want:

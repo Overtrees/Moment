@@ -2,41 +2,118 @@
 // MomentEditorView.swift 迁出，纯搬移零行为变更）。
 // EditorView 的菜单面板/导出面板整段迁出（extension
 // EditorView）+ 背景底表本体 BgSheetView（自持订阅
-// 的独立视图，fix_bg_sheet_remove_stale 抽出）。
+// 的独立视图，fix_bg_sheet_remove_stale 抽出；派生
+// 输入收口 BgSheetMirror，fix_bg_sheet_remove_
+// stale_r2 再根治，见下段）。
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
 extension EditorView {
-    /// 背景底表呈现工位：本体 = BgSheetView（自持订
-    /// 阅的独立视图，见本文件下段）——底表内全部状态
-    /// 派生（色点选中/图片分支/移除区可见性）的订阅
-    /// 归属必须在消费视图本体（fix_bg_sheet_remove_
-    /// stale 根治点）：旧形派生跑在本宿主 body 的
-    /// GeometryReader 闭包子面内、只靠宿主对象级失效
-    /// 传递，真机实证移除图片后模型已落值、编辑页
-    /// （宿主命令式同步链）已收敛而底表按钮布局冻结
-    /// 不收敛；同面 MemoBgImageLayer 自持 @StateObject
-    /// 恒活为同树对照。呈递形态与度量全在本体一处。
+    /// 背景底表呈现工位：本体 = BgSheetView（见本
+    /// 文件下段）。呈递形态与度量全在本体一处；派
+    /// 生输入的收口在 BgSheetMirror（本体 @State-
+    /// Object 自持），本工位只做工厂呈递。
     var bgSheet: some View {
         BgSheetView(editor: editor, ui: ui)
+    }
+}
+
+/// 背景底表派生输入镜像（fix_bg_sheet_remove_
+/// stale_r2 根治点）：底表全部状态派生（图片分
+/// 支/色点选中/移除区可见性 + derive 记行）只读
+/// 本镜像，不再直读 EditorModel 的两值。
+///
+/// 沿革与定因：0.9.114 派生读点独居宿主 Geometry-
+/// Reader 闭包子面、零自有订阅——移除后永不刷新；
+/// 0.9.115 抽 BgSheetView 自持 @ObservedObject 后
+/// 推进为「迟一拍」——第一次变更派生不呈现、第二
+/// 次交互（同值重复发布）才呈现（用户真机实报）。
+/// 症状形本身分判断点：若断在渲染段（body 已重演
+/// 算而显示陈旧），同值重发布产出的树与前一拍全等、
+/// 无可刷新之物，第二次点按不可能治愈；第二次点
+/// 按能治愈 ⇒ 第一次发布未被底表派生消费。写点/
+/// 模型/宿主链同期 proven 无病（Diag 落值行 →
+/// BGAPPLY +7ms），断点收窄在「发布 → 底表派生
+/// 消费」一段：经呈现工位转交的 @ObservedObject
+/// 失效传递在本宿主位（if 分支 + GeometryReader
+/// 闭包 + 宿主 body 高频重演算的视图值反复重建）
+/// 不可靠（微观步级机制 inferred，与 [169] 宿主
+/// 位失效定界同级）。
+///
+/// 喂入纪律与宿主背景链 armBgChangeSync 同规（该
+/// 链对同两发布者的消费已真机 proven、+7ms 收
+/// 敛，且其注释记有 0.9.87「willSet 发射内直读得
+/// 旧值」的同族前科）：sink 只置合并门、绝不在发
+/// 射内读值；跳下一主轮转以模型现值（已落定）回
+/// 填镜像。镜像为本体 @StateObject 自持——消费形
+/// 式收口为本仓已验两形态之合（命令式 sink 喂入
+/// + 自持对象发布），派生关键路径不再经转交订
+/// 阅。镜像初值 = 建表时模型现值（开表前变更由
+/// 初值承接、开表后变更由 sink 承接，无窗）。
+final class BgSheetMirror: ObservableObject {
+    @Published private(set) var bgColor: String?
+    @Published private(set) var bgImageFileId: String?
+    private var sink: AnyCancellable?
+    private var syncPending = false
+
+    init(editor: EditorModel) {
+        bgColor = editor.bgColor
+        bgImageFileId = editor.bgImageFileId
+        sink = Publishers.Merge(
+            editor.$bgColor.map { _ in () },
+            editor.$bgImageFileId.map { _ in () }
+        ).sink { [weak self, weak editor] _ in
+            guard let self, let editor,
+                  !self.syncPending else { return }
+            self.syncPending = true
+            DispatchQueue.main.async {
+                [weak self, weak editor] in
+                guard let self, let editor else {
+                    return
+                }
+                self.syncPending = false
+                if self.bgColor != editor.bgColor {
+                    self.bgColor = editor.bgColor
+                }
+                if self.bgImageFileId
+                    != editor.bgImageFileId {
+                    self.bgImageFileId =
+                        editor.bgImageFileId
+                }
+            }
+        }
     }
 }
 
 /// 背景底表本体（Web BgSheet 口径）：8 色点 + 移除
 /// 行。图片区为原生先行面（feat_bg_image_option 方
 /// 案 A：Web 呈现后置、数据面已共享），形态沿本表
-/// 行口径扩展，不改 Web 既有色面度量。自持订阅三
-/// 件：editor（背景两值 + 落值动作）、ui（呈现/选
-/// 图器/实测高）、LangStore（Lang 消费面观察全覆
-/// 盖口径，与 EditorHeaderView 同形）。字号度量与
-/// EditorView 同基（f20 title3 / f13 footnote /
-/// f15 subheadline / f11 caption2，逐值同源）。
+/// 行口径扩展，不改 Web 既有色面度量。订阅归属
+/// （fix_bg_sheet_remove_stale_r2 再根治）：背景
+/// 两值的派生只读自持镜像 mirror（@StateObject，
+/// 喂入纪律见 BgSheetMirror）；editor 退为纯引用
+/// （落值动作 setBgImage + 预览层 library 的目标，
+/// 其发布不再驱动本视图派生）；ui（呈现/选图器/
+/// 实测高）与 LangStore（Lang 消费面观察全覆盖口
+/// 径）保持自持观察。字号度量与 EditorView 同基
+/// （f20 title3 / f13 footnote / f15 subheadline /
+/// f11 caption2，逐值同源）。
 struct BgSheetView: View {
-    @ObservedObject var editor: EditorModel
+    let editor: EditorModel
     @ObservedObject var ui: EditorView.EditorUI
+    @StateObject private var mirror: BgSheetMirror
     @EnvironmentObject private var langStore: LangStore
+
+    init(editor: EditorModel,
+         ui: EditorView.EditorUI) {
+        self.editor = editor
+        _ui = ObservedObject(wrappedValue: ui)
+        _mirror = StateObject(
+            wrappedValue: BgSheetMirror(editor: editor))
+    }
     @ScaledMetric(relativeTo: .title3)
     private var f20: CGFloat = 20
     @ScaledMetric(relativeTo: .footnote)
@@ -95,8 +172,8 @@ struct BgSheetView: View {
                         // 选中态 = 生效态（feat_bg_image_
                         // option）：图在位时图优先、色点
                         // 不显对勾（存储色仍作回落面）。
-                        let selected = editor.bgColor == hex
-                            && editor.bgImageFileId == nil
+                        let selected = mirror.bgColor == hex
+                            && mirror.bgImageFileId == nil
                         ZStack {
                             Circle()
                                 .fill(T.colorOf(hex))
@@ -123,8 +200,8 @@ struct BgSheetView: View {
                         ["name": Lang.t(
                             "bg.color_\(Self.bgColors.firstIndex(of: hex) ?? 0)")]))
                     .accessibilityAddTraits(
-                        (editor.bgColor == hex
-                            && editor.bgImageFileId == nil)
+                        (mirror.bgColor == hex
+                            && mirror.bgImageFileId == nil)
                         ? [.isButton, .isSelected]
                         : .isButton)
                 }
@@ -142,7 +219,7 @@ struct BgSheetView: View {
                 .fill(T.borderSoft)
                 .frame(height: 0.5)
                 .padding(.top, 4)
-            if let bgFid = editor.bgImageFileId {
+            if let bgFid = mirror.bgImageFileId {
                 MemoBgImageLayer(
                     fileId: bgFid, library: editor.library)
                     .id(bgFid)
@@ -197,8 +274,8 @@ struct BgSheetView: View {
                 .buttonStyle(RowPressStyle(radius: 16))
                 .padding(.top, 10)
             }
-            if editor.bgColor != nil
-                || editor.bgImageFileId != nil {
+            if mirror.bgColor != nil
+                || mirror.bgImageFileId != nil {
                 // 移除区（Web .bg-remove-wrap 口径，
                 // J2-F15）：边线前 margin-top 4、线后
                 // padding-top 10（在 Button 上）。
@@ -252,34 +329,52 @@ struct BgSheetView: View {
                 : (ui.viewH < 500 ? 240 : 300),
             max(0, ui.viewH - 28)))
         .overlayCard(radius: Radius.panel)
-        .onAppear { logDerive() }
-        .onChange(of: editor.bgImageFileId) { _ in
+        .onAppear {
             logDerive()
+            reportBranch()
         }
-        .onChange(of: editor.bgColor) { _ in
+        .onChange(of: mirror.bgImageFileId) { _ in
             logDerive()
+            reportBranch()
+        }
+        .onChange(of: mirror.bgColor) { _ in
+            logDerive()
+            reportBranch()
         }
     }
 
     /// 底表派生决策记行（fix_bg_sheet_remove_stale
-    /// 补覆盖）：表开/背景两值变更各一行——派生选了
-    /// 哪支（image = 预览 + 换/移除钮、add = 选择图
-    /// 片钮）与移除区可见性随行可读；模型落值行
-    /// （EDIT bg image *）之后无本行 = 派生没跑（断
-    /// 点在订阅段）、有本行而呈现不符 = 渲染段，两
-    /// 段自此可分判（旧形零记行、非事件不可直读）。
+    /// 补覆盖，r2 改读镜像）：表开/镜像两值变更各一
+    /// 行——派生选了哪支（image = 预览 + 换/移除钮、
+    /// add = 选择图片钮）与移除区可见性随行可读；
+    /// 模型落值行（EDIT bg image *）之后无本行 =
+    /// 派生输入没到（断点在喂入段）、有本行而呈现
+    /// 不符 = 渲染段，两段自此可分判。
     private func logDerive() {
         DiagLog.shared.log(.info,
             "EDIT bgsheet derive fid="
-            + (editor.bgImageFileId ?? "-")
-            + " color=" + (editor.bgColor ?? "-")
+            + (mirror.bgImageFileId ?? "-")
+            + " color=" + (mirror.bgColor ?? "-")
             + " branch="
-            + (editor.bgImageFileId != nil
+            + (mirror.bgImageFileId != nil
                 ? "image" : "add")
             + " removeAll="
-            + ((editor.bgColor != nil
-                || editor.bgImageFileId != nil)
+            + ((mirror.bgColor != nil
+                || mirror.bgImageFileId != nil)
                 ? "1" : "0"))
+    }
+
+    /// 呈报分支量测通道（r2 新增，非 @Published 回
+    /// 写、与 menuPanelFrame 同纪律）：把本视图最近
+    /// 一次完成更新后所呈的分支写入 EditorUI 通道，
+    /// 供自检驱动 editor.bgSheet 面直读——通道只由
+    /// 本视图的 onAppear/镜像变更钩子推进，派生没跑
+    /// 则通道恒停旧值，驱动据此分判「派生未达」与
+    /// 「呈现未随」（后者通道已翻而真机目检不符）。
+    private func reportBranch() {
+        ui.bgSheetPresentedBranch =
+            mirror.bgImageFileId != nil
+                ? "image" : "add"
     }
 }
 

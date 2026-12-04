@@ -254,6 +254,14 @@ struct EditorView: View {
         /// 首帧走构成估高；帧高 = min(实测， 视口 − 28），
         /// 超出内滚——矮高 × 大字号组合下底表不再顶出屏外。
         @Published var bgSheetH: CGFloat = 0
+        /// 背景底表呈报分支量测通道（fix_bg_sheet_
+        /// remove_stale_r2）：BgSheetView 在其更新
+        /// 落定点（onAppear/镜像变更钩子）回写最近
+        /// 所呈分支（image/add），非 @Published、不
+        /// 触发重演算（与 menuPanelFrame 同纪律）；
+        /// 自检驱动 editor.bgSheet 面据此判读派生
+        /// 是否同拍呈现。
+        var bgSheetPresentedBranch: String = ""
         /// 导出面板实测内容高（同 bgSheetH 机制）：
         /// 帧高 = min(实测, 视口 − 67)，超高内滚；
         /// 默认档内容恒低于上限、呈现逐值不变。
@@ -406,6 +414,44 @@ struct EditorView: View {
                         ui.menuPanelH
                             > max(200, ui.viewH - 67)
                             ? "true" : "false"
+                    },
+                ])
+        })
+        // 自检驱动注册（fix_bg_sheet_remove_stale_
+        // r2）：背景底表面挂编辑器根（恒在层级）——
+        // open 与菜单背景行同两写（bgClosing 先置、
+        // showBgSheet 后置），removeImage 与底表
+        // 移除钮同调模型单点 setBgImage(nil)，close
+        // 走 beginBgClose 不生效路；状态 presented-
+        // Branch 读 BgSheetView 呈报通道（派生完成
+        // 更新才推进），与 modelFid（模型现值）对
+        // 读即分判「派生未达 / 呈现未随」。
+        .background(UITestAnchor {
+            UITestSurfaceEntry(
+                id: "editor.bgSheet", kind: "panel",
+                instance: "-",
+                actions: [
+                    "open": { _ in
+                        ui.bgClosing = true
+                        ui.showBgSheet = true
+                    },
+                    "close": { _ in
+                        ui.beginBgClose(
+                            apply: false, color: nil)
+                    },
+                    "removeImage": { _ in
+                        editor.setBgImage(nil)
+                    },
+                ],
+                state: [
+                    "open": {
+                        ui.showBgSheet ? "true" : "false"
+                    },
+                    "presentedBranch": {
+                        ui.bgSheetPresentedBranch
+                    },
+                    "modelFid": {
+                        editor.bgImageFileId ?? "-"
                     },
                 ])
         })
