@@ -3616,6 +3616,19 @@ if has 'pdfControlTexts' MomentBridgeExportProbe.swift \
 else
   bad "PR234-10 二分对照夹具缺件"
 fi
+echo "[234f] PDF 探针可观测性（fix_pdf_probe_observability_20261204，0.9.113 装机 56/61 定因线：五红判别曾卡在读数不足——格式化器页数只入 Diag、底色只回众数、长文档尾部只有总数、OCR 整页单趟恒漏已办；改判探针单趟自带全判别读数：渲染回调回页数/拍数进 payload、页高入检查 detail、底色回前三桶、长文档补末块锚点分流截断 vs 单块丢失、OCR 整页+半页三趟并集；产品行为零改动）"
+# PR234-12 探针可观测性升级（渲染回调 + 页
+# 高读数 + 底色前三桶 + 末块锚点 + OCR 并集）
+if has 'onRenderInfo' MomentExportPdf.swift \
+   && has 'onRenderInfo' MomentBridgeExportProbe.swift \
+   && has 'renderInfoLong' MomentBridgeExportProbe.swift \
+   && has 'pdf_long_end' MomentBridgeExportProbe.swift \
+   && has 'top3=' MomentBridgeExportProbe.swift \
+   && has 'ocrText' MomentBridgeExportProbe.swift; then
+  ok "PR234-12 探针可观测性（页数/页高/前三桶/末块锚点/OCR 并集）"
+else
+  bad "PR234-12 探针可观测性缺件"
+fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
 # LP220-1..3 单点 python 对账。

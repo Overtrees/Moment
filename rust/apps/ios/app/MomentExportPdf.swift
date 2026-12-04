@@ -50,6 +50,13 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     // 落定故探针未覆盖。改判：挂窗后轮询尺寸
     // 至连续两读不变（落定）才量测生成，等待
     // 有界、超时取末次非零值续行、恒零才失败。
+    /// 渲染读数回调（探针可观测性，2026-12-04）：
+    /// 生成成功后回格式化器页数与落定拍数——两
+    /// 值此前只入 Diag 记行、桥侧须另查日志才
+    /// 能判读分页几何；经此回调进探针 payload，
+    /// 单次探针即自带判别（生产消费方不设、nil
+    /// 无副作用）。
+    var onRenderInfo: ((Int, Int) -> Void)?
     private var settleWork: DispatchWorkItem?
     private var settleLast = CGSize.zero
     private var settleStable = 0
@@ -208,6 +215,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         DiagLog.shared.log(.info,
             "EXPORT pdf render path=print pages=\(pages)"
                 + " settle=\(settleTicks)")
+        onRenderInfo?(pages, settleTicks)
         var url: URL?
         let target = FileManager.default
             .temporaryDirectory
