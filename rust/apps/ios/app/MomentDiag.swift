@@ -144,9 +144,11 @@ final class ErrBadge: ObservableObject {
         let id = UUID()
         var kind: String  // "ERROR" / "WARN"
         var message: String
-        /// 位置（Web loc：仅全局错误来源有；原生无
-        /// 全局错误钩、恒空，面板非空才显——批 K F5）。
-        var loc: String
+        // 位置字段已删（audit_diag_web_remnants_
+        // 20261204）：Web loc 仅全局错误钩来源有，
+        // 原生无全局错误钩、该字段自批 K F5 移植
+        // 起恒空、面板条件永假——Web 形态死字段，
+        // 按尾巴清零删除（K22-9 同笔改判）。
         /// 底层错误文本（Web stack 的平台等价物）：
         /// 投递点手握 error 时传入，面板以堆栈块呈
         /// 现；无则空、面板不显（批 K F5）。
@@ -204,7 +206,7 @@ final class ErrBadge: ObservableObject {
             .prefix(cap)
             .joined(separator: "\n")
         entries.append(Entry(
-            kind: kind, message: message, loc: "",
+            kind: kind, message: message,
             detail: det, time: Self.stamp))
         if entries.count > 20 {
             entries.removeFirst(entries.count - 20)
@@ -370,14 +372,11 @@ struct ErrBadgeOverlay: View {
                                     .foregroundStyle(
                                         T.textMain)
                                 // meta 行（Web eb-
-                                // entry-meta）：loc 非
-                                // 空才显 + 完整时间串。
-                                HStack(spacing: 8) {
-                                    if !e.loc.isEmpty {
-                                        Text(e.loc)
-                                    }
-                                    Text(e.time)
-                                }
+                                // entry-meta 的原生
+                                // 形态）：完整时间串单
+                                // 项（loc 字段已删——
+                                // 见 Entry 注）。
+                                Text(e.time)
                                 .font(FontFactory.font(size: f10, weight: .regular))
                                 .foregroundStyle(
                                     T.textSecondary)
@@ -447,6 +446,30 @@ final class DiagLog: ObservableObject {
     @Published var archives: [DiagArchive] = []
     private var loaded = false
 
+    /// 存储格式版本（audit_diag_web_remnants_
+    /// 20261204）：v1 = 无标记的旧格式（≤0.9.112
+    /// 全部存量）——条目只有 ts/level/text、无写方
+    /// 版本标，历代已退役记行（旧状态栏桥面/旧开
+    /// 屏呈递/旧 PDF 生成面等）只能以存储形态留
+    /// 在归档里、被现行诊断页原样展示。v2 起落盘
+    /// 带标记文件；loadIfNeeded 解码存量前先验
+    /// 标：无标/异标即一次性清存量（today +
+    /// archives 两文件），并在新账首行记审计行
+    /// （计数在行内），条目生命周期自此回归当天
+    /// 环 + 按天冻结 + 60 帽的既有口径。标记与
+    /// 日志同域（diag 隔离域），本类只用
+    /// Foundation 文件面（叶子纪律不变）。
+    static let storeFormatVersion = 2
+    private var formatMarkerPath: String {
+        dir + "/store-format.txt"
+    }
+    /// 格式门清存量的审计计数（today 条数 / 归
+    /// 档份数 / 归档总条数）：清存在 loadIfNeeded
+    /// 首段发生（today 环尚未就绪），计数暂存于
+    /// 此、收口时落账后清。
+    private var legacyPurgeAudit: (today: Int,
+        archives: Int, entries: Int)?
+
     /// diag 隔离域目录（哨兵文件与热更新指令缓存同
     /// 域共用此真源：库坏时此域仍可读写）。纯路径计
     /// 算 + 建目录，不依赖任何其他单例（叶子纪律）。
@@ -505,9 +528,43 @@ final class DiagLog: ObservableObject {
     /// 未落地前暂存于此，落地时按新→旧合并。
     private var pendingFrozen: [DiagArchive] = []
 
+    /// 旧格式存量一次性清理（格式门）：标记在位
+    /// 且值 = 当前版本则无 op；否则先数存量（审
+    /// 计行计数面，解码失败按 0 计），删 today/
+    /// archives 两文件、写标记、暂存审计计数待
+    /// loadIfNeeded 收口落账。删除后本次加载读
+    /// 到的即空存量，后续冻结/落盘路径不变。
+    private func purgeLegacyStoreIfNeeded() {
+        let marker = try? String(
+            contentsOfFile: formatMarkerPath,
+            encoding: .utf8)
+        if marker?.trimmingCharacters(
+            in: .whitespacesAndNewlines)
+            == "\(Self.storeFormatVersion)" { return }
+        let oldToday: [DiagEntry] = read(todayPath) ?? []
+        let oldArch: [DiagArchive] =
+            read(archivePath) ?? []
+        legacyPurgeAudit = (
+            today: oldToday.count,
+            archives: oldArch.count,
+            entries: oldArch.reduce(0) {
+                $0 + $1.entries.count })
+        let fm = FileManager.default
+        try? fm.removeItem(atPath: todayPath)
+        try? fm.removeItem(atPath: archivePath)
+        try? Data("\(Self.storeFormatVersion)".utf8)
+            .write(to: URL(
+                fileURLWithPath: formatMarkerPath),
+                   options: .atomic)
+    }
+
     func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
+        // 格式门先于一切存量解码（见 storeFormat
+        // Version 注）：旧格式存量在此一次性清毕，
+        // 其后读到的存量恒为现行格式。
+        purgeLegacyStoreIfNeeded()
         let stored: [DiagEntry] = read(todayPath) ?? []
         let todayKey = DiagEntry(
             ts: Date().timeIntervalSince1970, level: "info",
@@ -543,6 +600,23 @@ final class DiagLog: ObservableObject {
         // 冻结/删除（派生自存量数据，幂等无损）。
         structuralDirty = true
         scheduleStructuralFlush()
+        // 格式门审计落账：存量已清、today 环已按
+        // （空）存量就绪，审计行入新账首行——清
+        // 理本身在 Diag 账面留痕可审计（计数 =
+        // 清理前存量实数）。入环经 log 本体漏斗
+        // （loaded 已置真、appendEntry 的
+        // loadIfNeeded 调用即返、不递归；与
+        // landArchives 的截断记行同式），落盘随
+        // 结构 flush 并行（structuralDirty 已置）。
+        if let audit = legacyPurgeAudit {
+            legacyPurgeAudit = nil
+            DiagLog.shared.log(.warn,
+                "DIAG store legacy purge today="
+                + "\(audit.today) archives="
+                + "\(audit.archives) entries="
+                + "\(audit.entries) format=v"
+                + "\(Self.storeFormatVersion)")
+        }
     }
 
     /// 归档后台解码：只做读盘 + 解码（纯函数

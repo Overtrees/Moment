@@ -1885,20 +1885,23 @@ if echo "$CBK" | grep -q 'private var isBilibili' \
 else
   bad "K22-8 F10 B 站副标题抑制仍缺 URL 分支"
 fi
-# K22-9 F5：ErrBadge 条目带 loc/detail、时间改
+# K22-9 F5：ErrBadge 条目带 detail、时间改
 # 完整 locale 串（类段内旧 HH:mm:ss 格式串零残
 # 留）、detail 行数上限与面板堆栈块在位。
 # （取段沿革：拆分 B4 两段改指 $DIAG。）
+# （改判，audit_diag_web_remnants_20261204：
+# 原 loc 判据退场——Web loc 字段在原生恒空、
+# 面板条件永假，属 Web 形态死字段，已删除；
+# loc 零残留改由 [235] DG235-4 负对照守。）
 EBK=$(awk '/^final class ErrBadge/,/^struct ErrBadgeOverlay/' "$DIAG")
 EBO=$(awk '/^struct ErrBadgeOverlay/,/^final class DiagLog/' "$DIAG")
-if echo "$EBK" | grep -q 'var loc: String' \
-   && echo "$EBK" | grep -q 'var detail: String' \
+if echo "$EBK" | grep -q 'var detail: String' \
    && echo "$EBK" | grep -q 'f.dateStyle = .medium' \
    && ! echo "$EBK" | grep -q 'dateFormat = "HH:mm:ss"' \
    && echo "$EBK" | grep -q 'kind == "WARN" ? 4 : 8' \
    && echo "$EBO" | grep -q 'e.detail.isEmpty' \
    && echo "$EBO" | grep -q 'e.message.prefix(120)'; then
-  ok "K22-9 F5 徽章条目 loc/detail + 完整时间 + 堆栈块"
+  ok "K22-9 F5 徽章条目 detail + 完整时间 + 堆栈块"
 else
   bad "K22-9 F5 徽章条目信息量未补齐"
 fi
