@@ -43,6 +43,7 @@ editor-cards | editor/cards.rs | resolve {} -> {}; music input resolve {} <- {} 
 editor-render | editor/render.rs | slash recent <- {}; todo toggle {} -> {} | diag:EDIT | 渲染侧交互记行（呈现分流本身无决策记行，行为探针代偿，见报告）
 imgzoom | imgzoom.rs |  |  | 纯几何守卫群：无 Diag（宿主单测 10 例锁逻辑）；无 Diag 检测路径为已知边界，报告定性登记
 timeutil | timeutil.rs |  |  | 纯时间换算函数，无决策点
+countfmt | countfmt.rs |  |  | 纯格式化函数（计数缩写算术 + 语言门面查表），宿主单测边界表锁（§65）；无决策点、无 Diag（合流批四补登：展开计数线新增文件随 §54 全文件认领口径入册）
 icons | icons.rs |  |  | 图标集呈现，无决策点
 splash-art | splash.rs |  |  | 开屏 SVG 本体：原 splash_art.rs 已并入 splash.rs（fix_web_splash_single_file 单源收拢），生成物同源、无独立决策点（决策记行归 splash 行）
 editor-title-view | editor/title.rs |  |  | 标题呈现（截断/占位），决策在 title_controller；本文件无决策点
