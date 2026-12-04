@@ -170,10 +170,15 @@ fn CompactTitle(
 /// 元素重挂（组件调用处挂键不重挂子组件根节点，见 list.rs
 /// AvatarContent 注释），不引入额外节点。
 #[component]
-fn KeyedAvatar(scheme_tick: Signal<u32>, size: u32) -> Element {
+fn KeyedAvatar(
+    scheme_tick: Signal<u32>,
+    size: u32,
+    avatar_gen: Signal<u32>,
+) -> Element {
     let gen = *scheme_tick.read();
+    let src_gen = *avatar_gen.read();
     rsx! {
-        list::AvatarContent { size, remount_gen: gen }
+        list::AvatarContent { size, remount_gen: gen, src_gen }
     }
 }
 
@@ -1923,6 +1928,16 @@ fn App() -> Element {
     let mut expanded = use_signal(HashSet::<String>::new);
     // 列表滚动位置（驱动标题收缩与紧凑胶囊，原版 TITLE_THRESHOLD=30）
     let mut scroll_y = use_signal(|| 0f64);
+    // 个人头像（impl_home_avatar_20261204）：编辑代际
+    // （写入/清除递增、头像面订阅重派生）+ 编辑态/选择
+    // 面/按压计时代际/进入时刻（长按 480ms 进编辑态、
+    // 收尾点击 300ms 吞噬，与原生 HomeAvatarButton
+    // 同口径；派生单点在 list::home_avatar_source）。
+    let mut profile_avatar_gen = use_signal(|| 0u32);
+    let mut profile_edit = use_signal(|| false);
+    let mut profile_menu = use_signal(|| false);
+    let mut profile_press_gen = use_signal(|| 0u32);
+    let mut profile_edit_at = use_signal(|| 0f64);
     let mut search_open = use_signal(|| false);
     use_hook(spawn_safe_probe);
     // 根色变量变更监视（VARMUT）：App 生命周期内只装一次、
@@ -3146,7 +3161,131 @@ fn App() -> Element {
                             class: "page-title",
                             style: "transform:scale({title_scale}) translateY({title_ty}px);opacity:{op_title};visibility:{vis_h};transform-origin:left center;pointer-events:auto;cursor:pointer;display:inline-block;width:fit-content;",
                             onclick: move |_| nav.go("settings"),
-                            KeyedAvatar { scheme_tick, size: 72 }
+                            // 个人头像（impl_home_avatar
+                            // _20261204）：常态点击冒泡回
+                            // h1 进设置（既有行为）；长按
+                            // 480ms 进编辑态（蓝环），编
+                            // 辑态点击才走换图链（有编辑
+                            // 头像出选择面、无则直达选
+                            // 图），与原生 HomeAvatar
+                            // Button 同门禁同口径。
+                            div {
+                                class: if *profile_edit.read() { "home-avatar-wrap editing" } else { "home-avatar-wrap" },
+                                onpointerdown: move |_| {
+                                    let g = *profile_press_gen.read() + 1;
+                                    profile_press_gen.set(g);
+                                    spawn(async move {
+                                        sleep_ms(480).await;
+                                        if *profile_press_gen.read() == g {
+                                            if *profile_edit.read() {
+                                                // 编辑态内再长按 = 退出（Web 页眉常驻、无选图面关闭/离树面，以再长按收口）。
+                                                profile_edit.set(false);
+                                                profile_menu.set(false);
+                                                diag::log("HOME", "avatar edit exit (web longpress)");
+                                            } else {
+                                                profile_edit.set(true);
+                                                profile_edit_at.set(js_sys::Date::now());
+                                                diag::log("HOME", "avatar edit enter (web)");
+                                            }
+                                        }
+                                    });
+                                },
+                                onpointerup: move |_| {
+                                    let g = *profile_press_gen.read() + 1;
+                                    profile_press_gen.set(g);
+                                },
+                                onpointerleave: move |_| {
+                                    let g = *profile_press_gen.read() + 1;
+                                    profile_press_gen.set(g);
+                                },
+                                onclick: move |evt| {
+                                    if !*profile_edit.read() {
+                                        return;
+                                    }
+                                    evt.stop_propagation();
+                                    // 进入收尾点击吞噬（300ms，与原生时戳口径同值）。
+                                    if js_sys::Date::now() - *profile_edit_at.read() < 300.0 {
+                                        return;
+                                    }
+                                    if *profile_menu.read() {
+                                        profile_menu.set(false);
+                                        profile_edit.set(false);
+                                        diag::log("HOME", "avatar edit exit (web dismiss)");
+                                    } else if list::local_storage_item("profile_avatar")
+                                        .filter(|v| !v.is_empty())
+                                        .is_some()
+                                    {
+                                        profile_menu.set(true);
+                                    } else {
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "const i = document.getElementById('file-profile-avatar'); if (i) i.click(); dioxus.send(null);",
+                                            );
+                                            let _ = eval.recv::<serde_json::Value>().await;
+                                        });
+                                    }
+                                },
+                                KeyedAvatar { scheme_tick, size: 72, avatar_gen: profile_avatar_gen }
+                                if *profile_menu.read() {
+                                    div { class: "home-avatar-menu",
+                                        button {
+                                            onclick: move |evt| {
+                                                evt.stop_propagation();
+                                                profile_menu.set(false);
+                                                spawn(async move {
+                                                    let mut eval = document::eval(
+                                                        "const i = document.getElementById('file-profile-avatar'); if (i) i.click(); dioxus.send(null);",
+                                                    );
+                                                    let _ = eval.recv::<serde_json::Value>().await;
+                                                });
+                                            },
+                                            "{i18n::t(\"editor.avatar_change\")}"
+                                        }
+                                        button {
+                                            class: "danger",
+                                            onclick: move |evt| {
+                                                evt.stop_propagation();
+                                                list::set_local_storage_item("profile_avatar", None);
+                                                let g = *profile_avatar_gen.read() + 1;
+                                                profile_avatar_gen.set(g);
+                                                profile_menu.set(false);
+                                                profile_edit.set(false);
+                                                diag::log("HOME", "avatar edited reset (web)");
+                                            },
+                                            "{i18n::t(\"editor.avatar_reset\")}"
+                                        }
+                                        button {
+                                            onclick: move |evt| {
+                                                evt.stop_propagation();
+                                                profile_menu.set(false);
+                                            },
+                                            "{i18n::t(\"action.cancel\")}"
+                                        }
+                                    }
+                                }
+                                input {
+                                    id: "file-profile-avatar",
+                                    r#type: "file",
+                                    accept: "image/*",
+                                    class: "hidden-input",
+                                    onchange: move |_| {
+                                        spawn(async move {
+                                            let mut eval = document::eval(
+                                                "const f = document.getElementById('file-profile-avatar'); const file = f && f.files && f.files[0]; if (f) { f.value = ''; } if (!file) { dioxus.send(''); } else { const r = new FileReader(); r.onload = () => dioxus.send(String(r.result || '')); r.onerror = () => dioxus.send(''); r.readAsDataURL(file); }",
+                                            );
+                                            if let Ok(url) = eval.recv::<String>().await {
+                                                if !url.is_empty() {
+                                                    list::set_local_storage_item("profile_avatar", Some(&url));
+                                                    let g = *profile_avatar_gen.read() + 1;
+                                                    profile_avatar_gen.set(g);
+                                                    profile_edit.set(false);
+                                                    diag::log("HOME", "avatar edited set (web)");
+                                                }
+                                            }
+                                        });
+                                    },
+                                }
+                            }
                         }
                         SearchCapsule { scheme_tick, search_open, query, compact: is_compact }
                     }
