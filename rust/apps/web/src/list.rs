@@ -41,6 +41,20 @@ fn scan_tags(text: &str, tags: &mut Vec<String>) {
     }
 }
 
+/// 胶囊呈现文本（impl_card_tag_no_hash_20261204，
+/// 用户 2026-12-04 评估后裁定）：扫描值带 # 前缀是
+/// 本体（编辑输入语法与搜索值映射都以 #标签 字面
+/// 为据），卡面呈现时剥 #——「这是标签」的信号已
+/// 由蓝色胶囊本体承担、# 是重复标记且白占一字宽；
+/// 剥后文本即截断对象（.item-tag 的 max-width +
+/// ellipsis 对呈现文本咬合、每枚多显一字）。呈现
+/// 单点 = TagList，全卡共用；原生同规在
+/// MomentHomeGrid 两呈现点（锁 verify_ios
+/// [227] TH227），本端锁 verify_rustweb §70。
+fn tag_label(tag: &str) -> &str {
+    tag.strip_prefix('#').unwrap_or(tag)
+}
+
 fn strip_tag_tokens(text: &str) -> String {
     let mut out = String::new();
     let chars: Vec<char> = text.chars().collect();
@@ -1333,7 +1347,9 @@ fn TagList(tags: Vec<String>) -> Element {
                     "data-tag-index": "{i}",
                     key: "{tag}-{i}",
                     style: "font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;",
-                    "{tag}"
+                    // 呈现剥 #（tag_label 单点，值本体
+                    // 不动；key 仍用原值保身份稳定）。
+                    "{tag_label(tag)}"
                 }
             }
             if tags.len() > 2 {
@@ -2551,7 +2567,7 @@ mod search_cache_tests {
 
 #[cfg(test)]
 mod hashtag_search_tests {
-    use super::search_text;
+    use super::{scan_tags, search_text, tag_label};
 
     fn memo(id: &str, body: &str) -> moment_core::Memo {
         serde_json::from_value(serde_json::json!({
@@ -2595,5 +2611,35 @@ mod hashtag_search_tests {
         assert!(hit(&latin, "#travel2024"));
         assert!(hit(&latin, "travel2024"));
         assert!(!hit(&latin, "#标签"));
+    }
+
+    /// 卡面胶囊去 #（impl_card_tag_no_hash_20261204）：
+    /// 扫描值本体带 # 不变、呈现函数 tag_label 剥 #
+    /// ——胶囊文本与截断对象都是剥后文本（每枚多显
+    /// 一字）；负对照：正文里孤立的 #（后无标签字
+    /// 符）不产生标签、不上卡面；搜索映射与上测同
+    /// 篇复证不受呈现改动影响。
+    #[test]
+    fn card_tag_label_no_hash() {
+        // 值本体：scan_tags 产出仍带 #（编辑/搜索面
+        // 的依据不动）。
+        let mut tags: Vec<String> = Vec::new();
+        scan_tags("周末 #标签一 与 #travel2024 同行", &mut tags);
+        assert_eq!(tags, vec!["#标签一".to_string(), "#travel2024".to_string()]);
+        // 呈现：剥 # 后的文本即胶囊文本与截断对象。
+        let labels: Vec<&str> = tags.iter().map(|t| tag_label(t)).collect();
+        assert_eq!(labels, vec!["标签一", "travel2024"]);
+        assert!(labels.iter().all(|l| !l.starts_with('#')));
+        // 无前缀值直通（防御口径，不造第二格式）。
+        assert_eq!(tag_label("标签"), "标签");
+        assert_eq!(tag_label("#"), "");
+        // 负对照：孤立 #（后接空格/行尾）不产生标签。
+        let mut none: Vec<String> = Vec::new();
+        scan_tags("价格 # 5 元 #", &mut none);
+        assert!(none.is_empty());
+        // 搜索映射同篇复证：呈现改动不扰值映射。
+        let tagged = memo("w-tag2", "周末去爬山 #标签 好天气");
+        assert!(hit(&tagged, "#标签"));
+        assert!(hit(&tagged, "标签"));
     }
 }

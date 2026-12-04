@@ -40,7 +40,10 @@ import { fileURLToPath } from 'node:url';
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'rust', 'apps', 'web');
 const MIME = { '.css': 'text/css', '.html': 'text/html' };
 const TITLE = '好咯公民命名哦明明明明和明明哦婆婆哦婆婆人MSN儿长长长';
-const TAGS = ['#你笨呐嗯OKJoe', '#' + 't'.repeat(34), '#ttttttyttyyy'];
+// 胶囊呈现文本（harness 按生产 TagList 同构）：2026-12-04
+// impl_card_tag_no_hash 起呈现剥 #，故 TAGS 取剥后文本
+// （源标签为 #你笨呐嗯OKJoe / #t×34 / #ttttttyttyyy）。
+const TAGS = ['你笨呐嗯OKJoe', 't'.repeat(34), 'ttttttyttyyy'];
 const chip = (t, i, extra = '') =>
   `<span class="glass-tag item-tag" data-tag-index="${i}" style="font-size:var(--font-10);padding:0 5px;border-radius:var(--radius-999);line-height:18px;white-space:nowrap;${extra}">${t}</span>`;
 const chips = (extra = '') => TAGS.map((t, i) => chip(t, i, extra)).join('') +
