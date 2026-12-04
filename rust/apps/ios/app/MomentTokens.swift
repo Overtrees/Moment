@@ -847,6 +847,29 @@ struct EditStroke: View {
     }
 }
 
+/// 选中态高亮面（fix_square_highlight_corners_
+/// 20261204，用户 2026-12-04 真机实报定因）：底色
+/// 以宿主面同半径圆角形填充作 background——不用
+/// 裸 Color 矩形：裸色层挂在卡面之外、不吃卡自身
+/// 的 clipShape，帧虽与卡同框、四角必成直角突出
+/// 于胶囊卡圆角之外（多选选中态实报形态）。形状
+/// 与色值收本单点：半径由调用方按宿主面令牌给出
+/// （列表行卡 Radius.cardL、网格方卡 Radius.grid，
+/// 与各面 glassCard 调用同值），本构件不读状态、
+/// 不写第二个数；未选中不落任何层（负对照口径）。
+struct SelectionTint: ViewModifier {
+    let selected: Bool
+    let radius: CGFloat
+    func body(content: Content) -> some View {
+        content.background {
+            if selected {
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(T.accent.opacity(0.08))
+            }
+        }
+    }
+}
+
 /// 内容卡面（Web .link-card-block 等编辑器内卡片口径）：
 /// 实色 content 底 + 0.5 边 + 圆角裁切（不用浮层玻璃
 /// 的材质半透底——那是菜单/底表的面）。
@@ -904,6 +927,11 @@ extension View {
     }
     func glassControl(radius: CGFloat) -> some View {
         modifier(GlassCard(radius: radius, control: true))
+    }
+    func selectionTint(_ selected: Bool,
+                       radius: CGFloat) -> some View {
+        modifier(SelectionTint(selected: selected,
+                               radius: radius))
     }
 }
 
