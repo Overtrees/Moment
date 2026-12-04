@@ -26,8 +26,38 @@ else
   cargo build -p moment-web --target wasm32-unknown-unknown --release
 fi
 cd "$WEB_DIR"
+# wasm-opt 后优化（2026-12-04 体积根治 govern_wasm_size：
+# §8 预算连批告急的根因是构建链缺后优化段——批 13 登记
+# 待启用多年未固化，本批落定）。bindgen 产物过 binaryen
+# -Oz：主 wasm 实测 −11.8%、Worker −8.7%（Dec-1 生产产物
+# 口径），exports 恒等、仅剪未被调用的 import（胶水全量
+# 提供、实例化不受影响，node 实证见治理报告）。
+# 定位序：$WASM_OPT → PATH → ~/tools/binaryen-133（钉版
+# 133，本机/tree/CI 三面同装、sha256 在案）；找不到即停
+# 建——不静默跳过（静默跳过会让 §8 误以为治理在位、重蹈
+# 旗标漂移静默降级覆辙）。
+# 特性开关 = rustc 1.99 wasm32 目标可发集（读侧许可）：
+# 不开 --all-features/gc——优化器无从发出目标外构造
+# （gc 增益 52 KB 实测在案、按尾部风险不取，见报告）。
+WASM_OPT_BIN="${WASM_OPT:-}"
+if [ -z "$WASM_OPT_BIN" ]; then
+  if command -v wasm-opt >/dev/null 2>&1; then
+    WASM_OPT_BIN="$(command -v wasm-opt)"
+  elif [ -x "$HOME/tools/binaryen-133/bin/wasm-opt" ]; then
+    WASM_OPT_BIN="$HOME/tools/binaryen-133/bin/wasm-opt"
+  else
+    echo "缺 wasm-opt（binaryen 133）：装到 ~/tools/binaryen-133 或置 WASM_OPT 环境变量" >&2
+    exit 1
+  fi
+fi
+WASM_OPT_FLAGS="--enable-bulk-memory --enable-sign-ext --enable-mutable-globals --enable-nontrapping-float-to-int --enable-multivalue --enable-reference-types"
+optimize_wasm() {
+  "$WASM_OPT_BIN" $WASM_OPT_FLAGS -Oz "$1" -o "$1.opt"
+  mv "$1.opt" "$1"
+}
 rm -rf dist
 wasm-bindgen --target web --out-dir dist --out-name moment-web ../../target/wasm32-unknown-unknown/release/moment-web.wasm
+optimize_wasm dist/moment-web_bg.wasm
 cp index.html dist/index.html
 cp manifest.json dist/manifest.json
 cp icon-192.png icon-512.png dist/
@@ -76,6 +106,7 @@ if [ "$SQLITE_BUILD" = "1" ]; then
   (cd ../storage-worker && cargo build --release --target wasm32-unknown-unknown)
   mkdir -p dist/storage-worker/pkg
   wasm-bindgen --target web --out-dir dist/storage-worker/pkg --out-name moment_storage_worker ../storage-worker/target/wasm32-unknown-unknown/release/moment_storage_worker.wasm
+  optimize_wasm dist/storage-worker/pkg/moment_storage_worker_bg.wasm
   cp ../storage-worker/web/worker.js dist/storage-worker/worker.js
   cp ../storage-worker/web/index.html dist/storage-worker/index.html
   sed -i "s|'./lang/ko-KR.json',|'./lang/ko-KR.json',\n  './storage-worker/worker.js',\n  './storage-worker/pkg/moment_storage_worker.js',\n  './storage-worker/pkg/moment_storage_worker_bg.wasm',|" dist/sw.js
