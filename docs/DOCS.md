@@ -549,9 +549,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（25 份）
+### 其他单件 / 小组（26 份）
 
-未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
 - `chore_ios_target_17.md` — iOS deployment target 抬 17 + 兼容支退役 — chore_ios_target_17（中段报告）
@@ -568,6 +568,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
 - `remove_statusbar_sampling.md` — 背景色采样整套去除（状态栏回系统默认口径）
 - `rename_to_moment.md` — 全仓 mynote → moment 重命名盘点与执行单
+- `restore_hashtag_20261204.md` — 斜杠标签（hashtag）恢复 — restore_hashtag_20261204
 - `scope_a2_flow_span.md` — A-2 流式跨栏批 范围核定（只读核定，不落码）
 - `slim_wasm_equal_cut.md` — Web 等额瘦身（slim/wasm-equal-cut）报告
 - `spec_backlinks.md` — Wiki 链接与反向链接 — 功能规格（原版逆向 · 供 Rust 版 1:1 实现）

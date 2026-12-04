@@ -45,6 +45,7 @@ enum Icons {
     static let infoCircleFill = "info.circle.fill"
     static let lightbulbFill = "lightbulb.fill"
     static let noteText = "note.text"
+    static let number = "number"
     static let link = "link"
     static let musicNote = "music.note"
     static let playRectangle = "play.rectangle"

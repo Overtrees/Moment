@@ -378,6 +378,8 @@
   "slash.gallery_sub": "插入多圖圖庫",
   "slash.group_basic": "基礎塊",
   "slash.group_media": "媒體塊",
+  "slash.hashtag": "標籤",
+  "slash.hashtag_sub": "插入 #標籤",
   "slash.heading1": "標題 1",
   "slash.heading1_sub": "一級標題",
   "slash.heading2": "標題 2",
