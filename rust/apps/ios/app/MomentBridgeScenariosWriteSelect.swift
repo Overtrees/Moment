@@ -158,11 +158,19 @@ extension BridgeScenarios {
                         return
                     }
                     // 门不变量（与初始编辑态无关
-                    // 恒成立）：可选性与「本块正在
-                    // 编辑」逐值同值——初始落焦认
-                    // 领若已开门，读数同为开。
-                    let want = ed.editingBlockId
-                        == longId
+                    // 恒成立）：可选性与「本块可受
+                    // 焦」逐值同值——就绪谓词单点
+                    // selGateWanted（编辑中/聚焦意
+                    // 图在位/初始认领目标三项；
+                    // fix_editor_body_tap_focus
+                    // 起意图项入谓词：SEL238 初版
+                    // 只认编辑态、落焦投递恒落在
+                    // 关门目标上被吞，0.9.114 定
+                    // 因）。初始落焦认领若已开门，
+                    // 读数同为开。
+                    let want = BlockTextView
+                        .selGateWanted(ed,
+                                       blockId: longId)
                     let editingNow = ed.editingBlockId
                         ?? "none"
                     out.assertions = [

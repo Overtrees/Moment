@@ -179,6 +179,7 @@ enum DiagCoverage {
                     "MomentEditorModelCards.swift",
                     "MomentEditorModelDragExport.swift",
                     "MomentEditorText.swift",
+                    "MomentEditorTextView.swift",
                     "MomentEditorTextCoordinator.swift",
                     "MomentEditorHashtag.swift",
                     "MomentInputLatency.swift",
@@ -214,6 +215,8 @@ enum DiagCoverage {
                       "EDIT slash",
                       "EDIT undo",
                       "EDIT focus claim",
+                      "EDIT focus begin",
+                      "EDIT tap focus",
                       "EDIT focus revoke",
                       "EDIT delim autoclose",
                       "EDIT hashtag",
@@ -237,6 +240,8 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
+                       "EDIT tap focus",
+                       "EDIT focus begin",
                        "EDIT sel gate"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"

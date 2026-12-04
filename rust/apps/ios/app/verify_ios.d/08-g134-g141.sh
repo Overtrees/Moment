@@ -193,8 +193,14 @@ if "?.pushHistory()" in etext:
     problems.append("UR121-4 direct pushHistory residue in ETEXT")
 # UR121-5 手势转发面（转发类/覆写/注册空转/
 # 视图返回转发实例 + 滑动识别器全仓零残留）。
+# 段尾锚沿革：原锚「// ── 自适应高度 UITextView」
+# 随 EditorTextView 拆分（fix_editor_body_tap_
+# focus 体量治理，类迁 MomentEditorTextView.
+# swift、ETEXTALL 拼接序改本文件在先）失效，
+# 改指同文件内 EngineUndoManager 之后的下一
+# 声明 struct BlockTextView（段界语义不变）。
 mgr = seg(etext, "final class EngineUndoManager",
-          "// ── 自适应高度 UITextView")
+          "struct BlockTextView")
 if "final class EngineUndoManager: UndoManager" not in etext:
     problems.append("UR121-5 manager class missing")
 if mgr.count("engine?.undo()") != 1 \
@@ -338,7 +344,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 184 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 185 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -2349,7 +2355,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 184 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 185 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"
