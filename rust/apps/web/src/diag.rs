@@ -1035,6 +1035,12 @@ pub fn batch(script: &str) -> Option<String> {
 
 /// GEO 片段（POST 用口径，脚本内联展开）：临时探针元素
 /// 实测 env(safe-area-inset-top)（与 SAFE 行同法）。
+/// det/doc 两字段（fix_web_editor_scroll_bg_seam 补，红线
+/// 9 背景层决策记行）：det = 编辑页整页包裹 .detail 的
+/// 实高（不在编辑页为 -1）、doc = 文档总高——真机判读
+/// 「整页高是否随滚动/工具栏伸缩而变」的一手量测：修复
+/// 后 det/doc 在同一编辑会话内应恒定（.detail 已收敛
+/// 100vh 稳定口径），若再随 vv 变化即病灶复活。
 const PROBE_JS: &str = r#"(() => {
   const de = document.documentElement, bd = document.body;
   const cs = getComputedStyle(de), bs = getComputedStyle(bd);
@@ -1042,13 +1048,15 @@ const PROBE_JS: &str = r#"(() => {
   p.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;padding-top:env(safe-area-inset-top)';
   bd.appendChild(p); const sat = getComputedStyle(p).paddingTop; p.remove();
   const vv = window.visualViewport;
+  const det = document.querySelector('.detail');
   const nc = s => s.replace(/\s/g, '');
   return 'html=' + nc(cs.backgroundColor) + ' body=' + nc(bs.backgroundColor)
     + ' var=' + (cs.getPropertyValue('--mn-root-bg').trim() || '(unset)')
     + ' rgb=' + (cs.getPropertyValue('--mn-root-rgb').trim() || '(unset)')
     + ' inl=' + (nc(de.style.backgroundColor) || '(unset)') + '/' + (nc(bd.style.backgroundColor) || '(unset)')
     + ' vv=' + (vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-')
-    + ' sy=' + Math.round(window.scrollY || 0) + ' sat=' + sat;
+    + ' sy=' + Math.round(window.scrollY || 0) + ' sat=' + sat
+    + ' det=' + (det ? det.offsetHeight : -1) + ' doc=' + de.scrollHeight;
 })()"#;
 
 /// 残留普查：交接/清理类节点的存亡计数 + body 直接子节点。

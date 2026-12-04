@@ -5074,6 +5074,57 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- §74 编辑页整页高收敛（fix_web_editor_scroll_bg_seam，
+# 2026-12-04 用户真机实报：编辑页上滚背景被分割、接缝在
+# 页面下部横幅附近；同横幅诸页无恙唯编辑页。节号沿革：
+# §72/§73 已由批六手势头像条/Web 打印内缩两线占用，本线
+# 取 §74） ---
+# 机制锁（判据见 docs/reports/fix_web_editor_scroll_bg_
+# seam_20261204.md）：① .detail 整页高 = 100vh 稳定口径、
+#    动态视口单位（dvh/svh/lvh）不得出现在 .detail 规则
+#    （病灶本体：dvh 随 Safari 工具栏于手势中变化、整页
+#    高与文档高同拍变化、背景层手势中重绘成缝）；② Diag
+#    背景层量测记行含 det/doc 字段（红线 9：真机判读整页
+#    高是否随滚动变化的一手记行不得缺席）；③ 探针在位并
+#    已登记 run_all（几何/像素不变量 + 横幅 vv 相对锚对
+#    照 + Diag 字段实读；单位本体由本节静态锁守——box
+#    WebKit 的 CSSOM 不完整暴露应用样式表、运行时实读
+#    不成立，与开屏 100dvh 负锁同层同法）。
+echo "§74 编辑页整页高收敛 100vh（fix_web_editor_scroll_bg_seam）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §74 " + msg)
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
+m = re.search(r"\.detail\s*\{([^}]*)\}", css)
+if not m:
+    bad("editor.css .detail 规则缺失")
+else:
+    body = m.group(1)
+    if "min-height: 100vh" not in body:
+        bad(".detail min-height 应为 100vh 稳定口径")
+    for unit in ("100dvh", "100svh", "100lvh"):
+        if unit in body:
+            bad(f".detail 规则含动态视口单位 {unit}（病灶本体，禁止回潮）")
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+if "' det='" not in diag or "' doc='" not in diag:
+    bad("diag.rs PROBE_JS 缺 det/doc 背景层量测字段（红线 9 记行）")
+if not (root / "tests/probe_editor_bg_seam.mjs").exists():
+    bad("tests/probe_editor_bg_seam.mjs 探针缺失")
+runall = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_editor_bg_seam" not in runall:
+    bad("run_all_tests.sh 未登记 probe_editor_bg_seam")
+if not fail:
+    print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 run_all")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
