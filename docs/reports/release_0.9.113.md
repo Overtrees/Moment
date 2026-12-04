@@ -11,11 +11,14 @@
 | PDF 导出失败根治 + 页底色（`fix/pdf-longdoc-settle-20261204` @ 9690382e → 合流笔 `8ecc62a8`） | 定因 proven（桥侧 Diag 与用户实报逐毫秒对齐）：`PdfMaker` 在 `didFinish` 回调内同步单读 `scrollView.contentSize`，该回调不保证首布局落定——读到 0 即落 `PDF make create failed: empty content size` 硬失败；短夹具布局恒早落定故冒烟/桥验从未覆盖，长篇必中、短篇在布局未落定时同样中（用户两报同源）。修法（机制替换）：量测改**落定等待**——挂窗前移后有界轮询（90ms/拍、上限 56 拍 ≈5s），宽高皆正且连续两拍等值才进原生成段；超时末值续行、恒零才落原失败行（AU54-4 两行保形）；决策记行加 `settle=<拍数>` 读数。同笔 (a) `pdf_bg_color` 根治：纯色页底唯一承载 body 内联色、打印面不做根背景传播——单篇根声明钉入 `--page-bg`（ctx 有效底色单点）+ @media print 壳背景规则（有背景图层时 `:has` 守卫让行、合并文档不定义变量不压平分段底色），新锁 PR234-9。探针补长夹具第二制（28 段长段落 + 引用/图片 + 尾标 todo），新检查 `pdf_long_made` / `pdf_long_pages` / `pdf_long_tail`，检查总数 57 → 60，新锁 PR234-7（落定等待，负对照实测）/ PR234-8（长夹具） |
 | 二分对照夹具并入探针（组版追加笔 `9fe027f0`） | 承 fix 线报告 §3.2：(b) `pdf_text_body` 三缺（一级题 / 引言 / 图文说明，视觉在场、文本层独缺）经元素/字号/字重/颜色/位置/发射路径/包裹层/white-space 八轴普查**全轴证伪**、定因未闭合。本版把二分对照矩阵并入 export_probe：短夹具同文档同趟注入八个对照控件（甲 = h1 规格 28px/700 落 p 元素；乙 = h3 承 28px；丙 = h1 落 20px；丁 = blockquote 落正文 16px；戊 = 裸 div 正文规格；己 = 卡外 figure>figcaption；庚 = 卡外 span.itc-text；辛 = blockquote 内嵌 span），新检查 `pdf_text_controls` 首跑作**量测跑**（detail 回缺失集供二分判读，Diag 只记 `controlsMissing` 计数），检查总数 60 → **61**。新锁 PR234-10（夹具构造面）；改动文件以构建同款参数 primary 真编译零 error |
 
-合流账：两笔均以 112 尖为基点、cherry-pick 干净入、无冲突。DOCS §三合流后重生成（计数见终账回填）。
+合流账：两笔均以 112 尖为基点、cherry-pick 干净入、无冲突。DOCS §三合流后重生成：reports 467 份 + archive 49 份（生成器逐字一致、文档门已验）。
 
 ## 二、组版与冒烟账
 
-（R50 合流硬门终戳、tree 冒烟四步结果与 ipa 对账见终账回填笔。）
+- **合流硬门终戳**：`MERGE GATE PASS head=148fa0e89e99a8ab9a76a9962405c84978316559 2026-12-04T06:52:56Z`（三检全绿：工作树干净 / STATIC ALL PASS（含普查面 [231][232] 与本版新锁组 [234] PR234）/ 文档门全 ✓——R50 第二验延续 112 首验的零登记遗漏）。
+- tree 同步：增量 bundle（基点 = tree 现行 112 尖 `5a37cbe1`）分片传 tree，双侧 md5 `d3ecae9db18e1bdfb61d22ed32ee7169` 逐值一致；克隆 `/data/home/work/Moment-108` checkout `148fa0e8`、跟踪文件干净。令牌四查：开跑前 /data 余 1.9G 不达 2.5G 线 → 按已收口线清理规则回收 Web 批五工作树 `Moment-b5` 的构建产物（target 2.7G + dist + `/data/batch5.bundle`，逐目录核无在跑进程引用、工具链面未动，源码克隆保留）→ /data 余 4.6G ✓ / 根卷余 2.8G ✓ / 无同类进程 ✓ / 负载 0.42 ✓。
+- tree 冒烟（2026-12-04，`smoke_ios.sh` 四步合并跑一次）：**四步全绿，`SMOKE ALL GREEN — 可出包`**——cargo test --workspace ✓ → FFI 重建 ✓ → ipa 构建 ✓ → verify_ios **ALL PASS**（含 [65]–[116] 组）。
+- 产物：Moment-0.9.113.ipa（0.9.113 / build 140，bundle id com.canopies.moment），**14,642,555 B，md5 `b8997bca9707efd0312378c7888cc9c6`**，拉回 ~/workspace/your_files/、本地与 tree md5 逐值一致。
 
 ## 三、装机后待验清单
 
