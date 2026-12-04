@@ -331,6 +331,16 @@ enum T {
     }
     static var checkChecked: Color { dyn(0x0066CC, 0x0A84FF) }
     static var linkBlue: Color { dyn(0x005BBB, 0x72B7FF) }
+    /// 玻璃标签强调色 UIColor 变体（与 glassLabelAccent
+    /// 逐值同源，Web --glass-label-accent）：正文行内
+    /// 标签胶囊字色专用（HT236）——与 linkBlueUI 同值
+    /// 不同令牌、不可代用（glassLabelAccent 头注同旨）。
+    static var glassLabelAccentUI: UIColor {
+        UIColor { tc in
+            UIColor(rgb: tc.userInterfaceStyle == .dark
+                ? 0x72B7FF : 0x005BBB)
+        }
+    }
     /// 链接色 UIColor 变体（与 linkBlue 同值）：MD
     /// 属性串 _link 段前景专用（J2-M01，Web
     /// --md-link-color）。

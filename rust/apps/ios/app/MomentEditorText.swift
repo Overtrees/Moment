@@ -302,6 +302,10 @@ struct BlockTextView: UIViewRepresentable {
         // 敛选区（convergeSelectionOnPickup）覆盖。
         tv.textDragInteraction?.isEnabled = false
         tv.delegate = context.coordinator
+        // 行内标签胶囊的布局委托安装（HT236）：片
+        // 段绘制面单点，安装真值记 Diag（见
+        // MomentEditorHashtag.swift）。
+        HashtagPillLayout.install(into: tv)
         reloadContent(tv)
         // 粘贴分流（Web 口径）：裸 URL/内嵌媒体 URL 成卡。
         let coord = context.coordinator
@@ -382,10 +386,30 @@ struct BlockTextView: UIViewRepresentable {
             .foregroundColor: baseColor,
         ]
         tv.textColor = baseColor
-        tv.attributedText = Marks.withRhythm(
-            Marks.attributed(runs: block.runs, base: base,
-                             baseColor: baseColor),
-            block: block)
+        let built = NSMutableAttributedString(
+            attributedString: Marks.withRhythm(
+                Marks.attributed(runs: block.runs,
+                                 base: base,
+                                 baseColor: baseColor),
+                block: block))
+        // 行内标签胶囊涂装（HT236）：建串面单点——
+        // 回车拆块/撤销/外部变更的整串重建在此成
+        // 形；代码块是源码面不涂。成形段数变化记
+        // 行（与刷新面的 EDIT hashtag pills 成对，
+        // 判读面见 MomentEditorHashtag.swift）。
+        if block.type != "codeBlock" {
+            let before = HashtagPillPaint
+                .markedRanges(in: tv.attributedText)
+                .count
+            let n = HashtagPillPaint.apply(
+                to: built, baseColor: baseColor)
+            if n != before {
+                DiagLog.shared.log(.info,
+                    "EDIT hashtag form \(block.id) "
+                    + "n=\(n)")
+            }
+        }
+        tv.attributedText = built
         applyDoneStyle(tv)
     }
 
@@ -634,6 +658,21 @@ struct BlockTextView: UIViewRepresentable {
         if tv.markedTextRange == nil {
             refreshXSelHighlight(
                 tv, coordinator: context.coordinator)
+        }
+        // 行内标签胶囊的非编辑态刷新（HT236）：
+        // 编辑中（第一响应者）不刷新——键入期恒字
+        // 面、成形只在回车重建面（见 reloadCon-
+        // tent）；失焦/外部变更后的更新轮在此按当
+        // 前文本重算段集（删 # 溶解、改字面收
+        // 敛），变化才记行。组字中同 xsel 面不入。
+        if tv.markedTextRange == nil,
+           !tv.isFirstResponder,
+           block.type != "codeBlock",
+           let n = HashtagPillPaint.refresh(
+               storage: tv.textStorage,
+               baseColor: Self.baseColorUI(for: block)) {
+            DiagLog.shared.log(.info,
+                "EDIT hashtag pills \(block.id) n=\(n)")
         }
     }
 

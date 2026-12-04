@@ -180,6 +180,7 @@ enum DiagCoverage {
                     "MomentEditorModelDragExport.swift",
                     "MomentEditorText.swift",
                     "MomentEditorTextCoordinator.swift",
+                    "MomentEditorHashtag.swift",
                     "MomentInputLatency.swift",
                     "MomentBlockViews.swift",
                     "MomentCardBlockView.swift",
@@ -215,6 +216,7 @@ enum DiagCoverage {
                       "EDIT focus claim",
                       "EDIT focus revoke",
                       "EDIT delim autoclose",
+                      "EDIT hashtag",
                       "DRAG press",
                       "SCROLL open",
                       "INPUTLAT",
@@ -232,7 +234,8 @@ enum DiagCoverage {
                       "image.imgtext#hasImage",
                       "image.imgtext#failed"],
             failNote: "", exempt: "", cover: "",
-            decision: ["EDIT focus revoke"],
+            decision: ["EDIT focus revoke",
+                       "EDIT hashtag layout"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view"),
@@ -547,6 +550,7 @@ enum DiagCoverage {
                     "MomentBridgeUITestDriver.swift",
                     "MomentBridgeUITestDriverRun.swift",
                     "MomentBridgeUITestEditor.swift",
+                    "MomentBridgeUITestHashtag.swift",
                     "MomentBridgeUITestTitle.swift",
                     "MomentBridgeUITestMath.swift",
                     "MomentBridgeUITestSlash.swift",

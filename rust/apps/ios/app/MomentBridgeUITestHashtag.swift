@@ -1,0 +1,488 @@
+// ── 桥内 UI 自检 · 正文行内标签胶囊景（HT236）──
+// hashtag_pill_roundtrip：真实输入路径实跑——
+// 经注册表取在席块的真 UITextView，becomeFirst-
+// Responder 后以 UITextInput 的 insertText/
+// deleteBackward 驱动（与软键盘同一 delegate
+// 链：shouldChange → 拆块/放行 → didChange 落
+// 模型；非 feedBlockText 的模型喂入）。断言面：
+// 回车前字面（无标记段）→ 回车拆块同拍成胶囊
+// （标记段逐值 + 片段类在位 + Diag 成形行 +
+// 正文/runs 逐字无污染）→ 窗口渲染像素判读
+// （胶囊填充在位 + 圆角外透背景）→ 选区可入
+// 胶囊内 + 删 # 辞焦后胶囊溶解 → 与 ==高亮==
+// 并存互不串扰。物理键投递/IME 组字不在证据
+// 面（目录 grades 注明）。
+
+import Foundation
+import SwiftUI
+import UIKit
+
+enum UITestScenarioHashtagPill {
+
+    private static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    /// 在席编辑器 + 首个文本块 + 其真文本视图
+    /// （实例随重建换代，每次现取、不缓存）。
+    private static func liveTV(
+        _ ctx: UITestRunContext
+    ) -> (EditorModel, BlockState, EditorTextView)? {
+        guard let ed = UITestShared.seatedEditor(ctx),
+              let block = ed.blocks.first(
+                where: { $0.isText }),
+              let tv = ed.tvForBlock(block.id)
+        else { return nil }
+        return (ed, block, tv)
+    }
+
+    private static func marks(
+        _ tv: UITextView) -> [NSRange] {
+        HashtagPillPaint.markedRanges(
+            in: tv.textStorage)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            // 步 2：聚焦首块、真输入 #标题——回车
+            // 前必须恒字面（成形时机 = 回车，非逐
+            // 字变形，用户 2026-12-04 钉死）。
+            UITestStep(
+                kind: "invoke",
+                label: "type hashtag literal") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (ed, block, tv) = liveTV(ctx)
+                else {
+                    out.ok = false
+                    out.note = "live tv unavailable"
+                    done(out)
+                    return
+                }
+                ctx.store["srcBlockId"] = block.id
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    tv.insertText("#标题")
+                    out.assertions.append(a(
+                        "model_text_synced",
+                        block.text == "#标题",
+                        "#标题", block.text))
+                    out.assertions.append(a(
+                        "literal_before_enter",
+                        marks(tv).isEmpty,
+                        "no pill marks",
+                        "\(marks(tv))"))
+                    out.assertions.append(a(
+                        "editor_seat_kept",
+                        ed.editingBlockId == block.id,
+                        block.id,
+                        ed.editingBlockId ?? "none"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 3：回车（真输入链 → splitBlock →
+            // 源块整串重建）——胶囊同拍成形：标记
+            // 段逐值 == #标题 全段、正文与 runs 逐
+            // 字无污染、片段类在位、Diag 成形行。
+            UITestStep(
+                kind: "invoke",
+                label: "enter forms pill") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (_, block, tv) = liveTV(ctx)
+                else {
+                    out.ok = false
+                    out.note = "live tv unavailable"
+                    done(out)
+                    return
+                }
+                tv.insertText("\n")
+                let want = [NSRange(location: 0,
+                                    length: 3)]
+                ctx.poll(timeoutMs: 5000) {
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          ed.blocks.count >= 2,
+                          let src = ed.blocks.first(
+                            where: { $0.id == block.id }),
+                          let tv2 = ed.tvForBlock(src.id)
+                    else { return false }
+                    return marks(tv2) == want
+                } done: { formed in
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          let src = ed.blocks.first(
+                            where: { $0.id == block.id }),
+                          let tv2 = ed.tvForBlock(src.id)
+                    else {
+                        out.ok = false
+                        out.note = "source block lost"
+                        done(out)
+                        return
+                    }
+                    out.assertions.append(a(
+                        "pill_formed_on_enter", formed,
+                        "marks == [(0,3)]",
+                        "\(marks(tv2))"))
+                    out.assertions.append(a(
+                        "source_text_intact",
+                        src.text == "#标题",
+                        "#标题", src.text))
+                    let runsText = src.runs.map {
+                        $0["text"] as? String ?? ""
+                    }.joined()
+                    out.assertions.append(a(
+                        "runs_unpolluted",
+                        runsText == "#标题",
+                        "#标题", runsText))
+                    var fragOK = false
+                    if let lm = tv2.textLayoutManager {
+                        lm.enumerateTextLayoutFragments(
+                            from: lm.documentRange
+                                .location,
+                            options: [.ensuresLayout]
+                        ) { frag in
+                            if frag is
+                                HashtagPillLayoutFragment {
+                                fragOK = true
+                            }
+                            return true
+                        }
+                    }
+                    out.assertions.append(a(
+                        "pill_fragment_class", fragOK,
+                        "HashtagPillLayoutFragment",
+                        fragOK ? "in use" : "absent"))
+                    let diagHit = ctx.windowEntries()
+                        .contains {
+                            $0.text.contains(
+                                "EDIT hashtag form")
+                        }
+                    out.assertions.append(a(
+                        "diag_form_logged", diagHit,
+                        "EDIT hashtag form line",
+                        diagHit ? "seen" : "missing"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 4：像素判读——窗口整页渲染采样：
+            // 胶囊中心（填充/字色域）与段外背景须
+            // 可分、胶囊圆角外采样点须与背景同色
+            // （圆角形态的像素证据，非方角涂底）。
+            UITestStep(
+                kind: "assert",
+                label: "pill pixel readout") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let srcId = ctx.store[
+                        "srcBlockId"] as? String,
+                      let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let tv = ed.tvForBlock(srcId),
+                      let lm = tv.textLayoutManager,
+                      let window = tv.window
+                else {
+                    out.ok = false
+                    out.note = "pixel surface unavailable"
+                    done(out)
+                    return
+                }
+                let range = marks(tv).first
+                guard let range,
+                      let segStart = lm.location(
+                        lm.documentRange.location,
+                        offsetBy: range.location),
+                      let segEnd = lm.location(
+                        segStart,
+                        offsetBy: range.length),
+                      let segRange = NSTextRange(
+                        location: segStart, end: segEnd)
+                else {
+                    out.ok = false
+                    out.note = "no pill range"
+                    done(out)
+                    return
+                }
+                var segRect: CGRect?
+                lm.enumerateTextSegments(
+                    in: segRange, type: .standard,
+                    options: []
+                ) { _, rect, _, _ in
+                    segRect = rect
+                    return false
+                }
+                guard let segRect else {
+                    out.ok = false
+                    out.note = "no segment rect"
+                    done(out)
+                    return
+                }
+                var pill = segRect.offsetBy(
+                    dx: tv.textContainerInset.left,
+                    dy: tv.textContainerInset.top)
+                let fontSize = (tv.textStorage
+                    .attribute(.font,
+                               at: range.location,
+                               effectiveRange: nil)
+                    as? UIFont)?.pointSize ?? 16
+                let pad = fontSize * 0.34
+                pill.origin.x -= pad
+                pill.size.width += pad * 2
+                let h = min(pill.height,
+                            fontSize * 1.62)
+                pill.origin.y += (pill.height - h) / 2
+                pill.size.height = h
+                let winPill = tv.convert(pill, to: nil)
+                guard let px = Self.windowPixels(
+                    window) else {
+                    out.ok = false
+                    out.note = "window render failed"
+                    done(out)
+                    return
+                }
+                func sample(_ p: CGPoint)
+                    -> (Int, Int, Int)? {
+                    let x = Int(p.x), y = Int(p.y)
+                    guard x >= 0, y >= 0,
+                          x < px.w, y < px.h
+                    else { return nil }
+                    let i = (y * px.w + x) * 4
+                    return (Int(px.buf[i]),
+                            Int(px.buf[i + 1]),
+                            Int(px.buf[i + 2]))
+                }
+                func dist(
+                    _ c1: (Int, Int, Int)?,
+                    _ c2: (Int, Int, Int)?) -> Int {
+                    guard let c1, let c2 else {
+                        return -1
+                    }
+                    return abs(c1.0 - c2.0)
+                        + abs(c1.1 - c2.1)
+                        + abs(c1.2 - c2.2)
+                }
+                let center = CGPoint(
+                    x: winPill.midX, y: winPill.midY)
+                let corner = CGPoint(
+                    x: winPill.minX + 1.5,
+                    y: winPill.minY + 1.5)
+                let outside = CGPoint(
+                    x: winPill.minX - pad - 4,
+                    y: winPill.midY)
+                let dCenter = dist(sample(center),
+                                   sample(outside))
+                let dCorner = dist(sample(corner),
+                                   sample(outside))
+                out.assertions.append(a(
+                    "pill_fill_present", dCenter > 30,
+                    "center-vs-bg dist > 30",
+                    "dist=\(dCenter)"))
+                out.assertions.append(a(
+                    "pill_corner_rounded", dCorner >= 0
+                        && dCorner <= 24,
+                    "corner-vs-bg dist <= 24",
+                    "dist=\(dCorner)"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            // 步 5：选区可入胶囊内任意偏移（胶囊
+            // 是显示层、文本仍是普通字面）；删 #
+            // 后辞焦——非编辑态刷新须把胶囊溶解
+            // （收敛断言）。
+            UITestStep(
+                kind: "invoke",
+                label: "edit in pill + dissolve") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let srcId = ctx.store[
+                        "srcBlockId"] as? String,
+                      let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let src = ed.blocks.first(
+                        where: { $0.id == srcId }),
+                      let tv = ed.tvForBlock(srcId)
+                else {
+                    out.ok = false
+                    out.note = "source tv unavailable"
+                    done(out)
+                    return
+                }
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "refocus not landed"
+                        done(out)
+                        return
+                    }
+                    tv.selectedRange = NSRange(
+                        location: 1, length: 1)
+                    out.assertions.append(a(
+                        "selection_inside_pill",
+                        tv.selectedRange == NSRange(
+                            location: 1, length: 1),
+                        "(1,1)",
+                        "\(tv.selectedRange)"))
+                    tv.selectedRange = NSRange(
+                        location: 1, length: 0)
+                    tv.deleteBackward()
+                    out.assertions.append(a(
+                        "hash_deleted",
+                        src.text == "标题",
+                        "标题", src.text))
+                    _ = tv.resignFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        guard let tvNow = ed.tvForBlock(
+                            srcId) else { return false }
+                        return marks(tvNow).isEmpty
+                    } done: { dissolved in
+                        let now = ed.tvForBlock(srcId)
+                            .map { marks($0) } ?? []
+                        out.assertions.append(a(
+                            "pill_dissolved_on_blur",
+                            dissolved,
+                            "no pill marks",
+                            "\(now)"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 6：并存——同段 ==高亮== 与 #标签：
+            // 回车成形后胶囊只落标签段、高亮底仍
+            // 在、正文逐字不变（既有 acts 不回归）。
+            UITestStep(
+                kind: "invoke",
+                label: "coexist with highlight") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                      let blank = ed.blocks.first(
+                        where: { $0.isText
+                            && $0.text.isEmpty }),
+                      let tv = ed.tvForBlock(blank.id)
+                else {
+                    out.ok = false
+                    out.note = "blank block unavailable"
+                    done(out)
+                    return
+                }
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    let literal = "==高亮== 与 #标签"
+                    tv.insertText(literal)
+                    tv.insertText("\n")
+                    // #标签 段：字面下标 10 起、长 3
+                    // （== 高亮 == ␣ 与 ␣ # 标 签）。
+                    let want = [NSRange(location: 10,
+                                        length: 3)]
+                    ctx.poll(timeoutMs: 5000) {
+                        guard let tvNow = ed.tvForBlock(
+                            blank.id) else {
+                            return false
+                        }
+                        return marks(tvNow) == want
+                    } done: { formed in
+                        let tvNow = ed.tvForBlock(
+                            blank.id) ?? tv
+                        var tint = false
+                        tvNow.textStorage
+                            .enumerateAttribute(
+                                .backgroundColor,
+                                in: NSRange(
+                                    location: 0,
+                                    length: tvNow
+                                        .textStorage
+                                        .length)
+                            ) { v, _, _ in
+                                if v != nil {
+                                    tint = true
+                                }
+                            }
+                        out.assertions.append(a(
+                            "coexist_pill_formed", formed,
+                            "marks == [(10,3)]",
+                            "\(marks(tvNow))"))
+                        out.assertions.append(a(
+                            "coexist_text_intact",
+                            blank.text == literal,
+                            literal, blank.text))
+                        out.assertions.append(a(
+                            "coexist_highlight_kept",
+                            tint,
+                            "highlight tint present",
+                            tint ? "present" : "absent"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 窗口整页渲染 → RGBA 像素缓冲（scale 1、
+    /// 点==像素；CG 位图上下翻转在采样侧换算）。
+    private static func windowPixels(
+        _ window: UIWindow
+    ) -> (buf: [UInt8], w: Int, h: Int)? {
+        let size = window.bounds.size
+        guard size.width > 0, size.height > 0
+        else { return nil }
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        fmt.opaque = true
+        let img = UIGraphicsImageRenderer(
+            size: size, format: fmt).image { _ in
+            window.drawHierarchy(
+                in: window.bounds,
+                afterScreenUpdates: true)
+        }
+        guard let cg = img.cgImage else { return nil }
+        let w = cg.width, h = cg.height
+        var buf = [UInt8](repeating: 0,
+                           count: w * h * 4)
+        guard let ctx = CGContext(
+            data: &buf, width: w, height: h,
+            bitsPerComponent: 8, bytesPerRow: w * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(cg, in: CGRect(x: 0, y: 0,
+                                width: w, height: h))
+        return (buf, w, h)
+    }
+}
