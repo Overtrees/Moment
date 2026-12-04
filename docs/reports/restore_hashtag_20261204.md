@@ -45,7 +45,7 @@
 
 - 原生计数锁 I4（verify_ios.d/01）：斜杠表文案键计数 24 → 25，沿革注记在锁头。
 - 原生新锁 [223] HT223（verify_ios.d/11）：条目全字段、分发与双臂执行、图标单源、五语键四子项。
-- Web 新锁 §67（verify_rustweb.sh）：SLASH_CMDS 23 项 + 条目/落位、图标、INLINE_ACTS、editor.js 分支、五语键、搜索单测在位。编号说明：§65/§66 为并行线占用，本线顺延 §67，合流时三节并存。
+- Web 新锁 §68（verify_rustweb.sh；本线原顺延 §67，合流批四按 §65 展开计数 / §66 选区冲突 / §67 卡面对齐 / §68 本线 / §69 直角高亮重排）：SLASH_CMDS 23 项 + 条目/落位、图标、INLINE_ACTS、editor.js 分支、五语键、搜索单测在位。
 - README 功能清单「斜杠命令面板：22 种」→「23 种」（双分支同改）。
 - 导出保真矩阵映射登记：hashtag 产出 = 段落字面文本，归 `impl_export_snapshot_rewrite_20261203.md` §3 矩阵的 paragraph 行（正文行内折回），无新块型、无新呈现面，导出链零改动（证据报告不回改，此行即映射登记）。
 - 种子《使用指南》对手势/命令仅泛述、无逐项枚举，无需改。
@@ -62,7 +62,7 @@
 - `cargo test -p moment-storage`：全套绿，含新 `hashtag_value_search_mapping`。
 - `cargo test -p moment-web`：138 项全绿，含新 `hashtag_value_search_mapping_web`；`node --check` editor.js 语法过。
 - 原生 `verify_ios_static.sh`：STATIC ALL PASS，含 I4（25）与 HT223-1..4。
-- Web `verify_rustweb.sh` 本机跑：除 dist 缺失类环境性红（新工作树未构建 dist）外零红；§1 五语 parity 与 §67 单独复跑均过。
+- Web `verify_rustweb.sh` 本机跑：除 dist 缺失类环境性红（新工作树未构建 dist）外零红；§1 五语 parity 与 §68 单独复跑均过（当时节号 §67、合流批四重排 §68）。
 - i18n 深检（双工作树口径各一次）：562 键、僵尸扫描净；仅警告为既存 zh-TW 同值项，与本线无关。
 - 改动 Swift 文件 `swiftc -parse` 三件全过；**真类型检（逐文件 primary 真编译）与全量 verify/冒烟归合流批构建面**，本线未在本机跑全量（合并跑口径）。
 - 未竟面：插入 → 卡面渲染 → 搜索的浏览器/真机全链实测归合流批部署后探针与装机手验；Web 合流批构建时须先核 §8 wasm 预算余量（本线新增 editor.js 分支与 Rust 表项，余量在百字节级，超限先行体积治理再合流）。
