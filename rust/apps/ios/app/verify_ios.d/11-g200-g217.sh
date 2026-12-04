@@ -2361,7 +2361,8 @@ inlines = rd("MomentExportInlines.swift")
 blocks = rd("MomentExportBlocks.swift")
 html = rd("MomentExportHtml.swift")
 md = rd("MomentExportMarkdown.swift")
-probe = rd("MomentBridgeExportProbe.swift")
+probe = rd("MomentBridgeExportProbe.swift") \
+    + rd("MomentBridgeExportProbePdf.swift")
 proto = rd("MomentBridgeProtocol.swift")
 tools = rd("MomentBridgeTools.swift")
 cover = rd("MomentDiagCoverage.swift")
@@ -2744,9 +2745,11 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # refactor_pdf_single_pass 再改判 180→178：
 # 补录装置两文件整套删除各退一遍；
 # fix_pdf_bg_fullpage 再改判 178→179：探针
-# 夹具拆分新文件入册净增一遍）
+# 夹具拆分新文件入册净增一遍；
+# pdf-selfdraw 基线合流再改判 179→180：探针
+# PDF 判读段拆分新文件入册净增一遍）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 179)
+     sh.count("swift-frontend -frontend -c") == 180)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2882,7 +2885,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 177)
+     build.count("MomentGestureHint.swift") == 178)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3495,8 +3498,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 177 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 177 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 178 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 178 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
@@ -3585,11 +3588,11 @@ else
 fi
 # PR234-8 探针长文档夹具（长夹具构造 + 第
 # 二制文件名 + pdf_long_* 三项检查名在位）
-if has 'makeLongContext' MomentBridgeExportProbe.swift \
+if has 'makeLongContext' MomentBridgeExportProbeFixture.swift \
    && has 'export-probe-long.pdf' MomentBridgeExportProbe.swift \
-   && has 'pdf_long_made' MomentBridgeExportProbe.swift \
-   && has 'pdf_long_pages' MomentBridgeExportProbe.swift \
-   && has 'pdf_long_tail' MomentBridgeExportProbe.swift; then
+   && has 'pdf_long_made' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_long_pages' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_long_tail' MomentBridgeExportProbePdf.swift; then
   ok "PR234-8 探针长文档夹具（长夹具 + 第二制 + pdf_long 三项）"
 else
   bad "PR234-8 探针长文档夹具缺件"
@@ -3608,12 +3611,12 @@ fi
 echo "[234d] PDF 文本层三缺二分对照（0.9.113 组版追加，承 fix_pdf_longdoc_settle §3.2：(b) 三缺八轴普查全轴证伪、定因未闭合——探针短夹具同文档同趟注入八对照控件（元素/规格/包裹/嵌套各变一轴），pdf_text_controls 首跑作量测跑回缺失集供二分判读，判读后锁期望集；本锁只守夹具构造面与检查在位，判读结论归装机桥验）"
 # PR234-10 二分对照夹具（控件矩阵构造 + 注
 # 入单点 + pdf_text_controls 检查名在位）
-if has 'pdfControlTexts' MomentBridgeExportProbe.swift \
-   && has 'controlsMarkup' MomentBridgeExportProbe.swift \
-   && has 'injectingControls' MomentBridgeExportProbe.swift \
-   && has 'pdf_text_controls' MomentBridgeExportProbe.swift \
-   && has '对照甲' MomentBridgeExportProbe.swift \
-   && has '对照辛' MomentBridgeExportProbe.swift; then
+if has 'pdfControlTexts' MomentBridgeExportProbePdf.swift \
+   && has 'controlsMarkup' MomentBridgeExportProbePdf.swift \
+   && has 'injectingControls' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_text_controls' MomentBridgeExportProbePdf.swift \
+   && has '对照甲' MomentBridgeExportProbePdf.swift \
+   && has '对照辛' MomentBridgeExportProbePdf.swift; then
   ok "PR234-10 二分对照夹具（八控件矩阵 + 注入单点 + 量测检查）"
 else
   bad "PR234-10 二分对照夹具缺件"
@@ -3624,9 +3627,9 @@ echo "[234f] PDF 探针可观测性（fix_pdf_probe_observability_20261204，0.9
 if has 'onRenderInfo' MomentExportPdf.swift \
    && has 'onRenderInfo' MomentBridgeExportProbe.swift \
    && has 'renderInfoLong' MomentBridgeExportProbe.swift \
-   && has 'pdf_long_end' MomentBridgeExportProbe.swift \
-   && has 'top3=' MomentBridgeExportProbe.swift \
-   && has 'ocrText' MomentBridgeExportProbe.swift; then
+   && has 'pdf_long_end' MomentBridgeExportProbePdf.swift \
+   && has 'top3=' MomentBridgeExportProbePdf.swift \
+   && has 'ocrText' MomentBridgeExportProbePdf.swift; then
   ok "PR234-12 探针可观测性（页数/页高/前三桶/末块锚点/OCR 并集）"
 else
   bad "PR234-12 探针可观测性缺件"
@@ -3652,11 +3655,11 @@ fi
 # pdf-selfdraw 基线合流改判 13）
 if has 'makeBgTallContext' MomentBridgeExportProbeFixture.swift \
    && has 'export-probe-bg.pdf' MomentBridgeExportProbe.swift \
-   && has 'pdf_bgimg_made' MomentBridgeExportProbe.swift \
-   && has 'pdf_bgimg_cover_bottom' MomentBridgeExportProbe.swift \
-   && has 'pdf_bgimg_cover_right' MomentBridgeExportProbe.swift \
-   && has 'pdf_bgimg_absent_control' MomentBridgeExportProbe.swift \
-   && has 'EXPORT pdf bgcover' MomentBridgeExportProbe.swift \
+   && has 'pdf_bgimg_made' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_bgimg_cover_bottom' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_bgimg_cover_right' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_bgimg_absent_control' MomentBridgeExportProbePdf.swift \
+   && has 'EXPORT pdf bgcover' MomentBridgeExportProbePdf.swift \
    && has 'EXPORT bg fid=' MomentExportContext.swift \
    && has 'hasBgLayer' MomentExportPdf.swift \
    && has '"EXPORT bg"' MomentDiagCoverage.swift; then

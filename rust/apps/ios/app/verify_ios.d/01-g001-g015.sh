@@ -993,8 +993,14 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # fix_pdf_bg_fullpage）：夹具段迁
                # 出 MomentBridgeExportProbeFixture
                # .swift 同为夹具字面量面，豁免随迁。
+               # 探针判读拆分沿革（2026-12-04，
+               # pdf-selfdraw 基线）：PDF 判读段
+               # 迁出 MomentBridgeExportProbePdf
+               # .swift（片段期望串同性质），豁
+               # 免随迁。
                "MomentBridgeExportProbe.swift",
-               "MomentBridgeExportProbeFixture.swift"}
+               "MomentBridgeExportProbeFixture.swift",
+               "MomentBridgeExportProbePdf.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",
@@ -1398,7 +1404,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 177:
+       if "MomentSettingsAdvanced.swift" in ln) != 178:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
