@@ -99,7 +99,8 @@ enum DiagCoverage {
                     "MomentHomeHeader.swift",
                     "MomentHomeMultiSelect.swift",
                     "MomentHomePerf.swift"],
-            surfaces: ["home.view", "home.row"],
+            surfaces: ["home.view", "home.row",
+                       "home.sublist"],
             probes: ["home_geometry"],
             anchors: ["APP home rows derived",
                       "APP search capsule",
@@ -107,6 +108,7 @@ enum DiagCoverage {
                       "CREATE listpass",
                       "APP home rowsync",
                       "APP home rowcover",
+                      "APP row expand tap",
                       "HOME derive frozen",
                       "APP multi enter",
                       "APP multi toggle",
@@ -126,13 +128,16 @@ enum DiagCoverage {
                       "home.row#form",
                       "home.row#coverFileId",
                       "home.row#pinned",
-                      "home.row#multiSelected"],
+                      "home.row#multiSelected",
+                      "home.sublist#hiddenIds",
+                      "home.sublist#expanded"],
             failNote: "本模块记行全为 info：搜索/保存等失败证据在 library 模块的失败行（搜索失败/保存失败族），首页本体无独立失败通道",
             exempt: "", cover: "",
             decision: ["HOME derive frozen",
                        "OPS skip step=",
                        "APP home rowsync",
                        "APP home rowcover",
+                       "APP row expand tap",
                        "APP multi enter",
                        "APP multi haptic",
                        "APP multi export start"],
@@ -143,7 +148,8 @@ enum DiagCoverage {
                 + " scenario:media_content_convergence;"
                 + " scenario:multiselect_export;"
                 + " scenario:multiselect_delete;"
-                + " surface:home.view"),
+                + " surface:home.view;"
+                + " surface:home.sublist"),
         DiagCoverageEntry(
             module: "editor",
             files: ["MomentEditorView.swift",
@@ -562,6 +568,7 @@ enum DiagCoverage {
                       "BRIDGE restore",
                       "BRIDGE snapshot orphan",
                       "SCENARIO run begin",
+                      "SCENARIO rowlookup",
                       "UITEST run begin",
                       "SET bridge enter",
                       "BGFLASH",

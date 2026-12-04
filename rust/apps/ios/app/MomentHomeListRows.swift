@@ -406,30 +406,76 @@ extension ListView {
         }
     }
 
+    /// 子列展开单点（fix_scenario_row_lookup）：
+    /// 手指路径（列表提示/网格钮）与桥
+    /// home.sublist 展开动作同体——机制只此
+    /// 一份、Diag 记行同点。
+    func expandSublist(key: String) {
+        nav.expandedKeys.insert(key)
+        DiagLog.shared.log(.info,
+            "APP row expand tap \(key)")
+    }
+
+    /// 子列收起单点（与展开单点成对）。
+    func collapseSublist(key: String) {
+        nav.expandedKeys.remove(key)
+        DiagLog.shared.log(.info,
+            "APP row collapse tap \(key)")
+    }
+
     /// 展开提示重建（派生数据 → 旧同体闭包）：
-    /// 仅 .expand 携带（计数、组键）。
+    /// 仅 .expand 携带（计数、组键）；闭包体走
+    /// expandSublist 单点。
     private func hintExpand(
         _ hint: HomeRowHint, key: String
     ) -> (Int, () -> Void)? {
         guard case .expand(let count) = hint
         else { return nil }
         return (count, {
-            nav.expandedKeys.insert(key)
-            DiagLog.shared.log(.info,
-                "APP row expand tap \(key)")
+            expandSublist(key: key)
         })
     }
 
-    /// 收起提示重建：仅 .collapse 携带组键。
+    /// 收起提示重建：仅 .collapse 携带组键；
+    /// 闭包体走 collapseSublist 单点。
     private func hintCollapse(
         _ hint: HomeRowHint, key: String
     ) -> (() -> Void)? {
         guard case .collapse = hint else { return nil }
         return {
-            nav.expandedKeys.remove(key)
-            DiagLog.shared.log(.info,
-                "APP row collapse tap \(key)")
+            collapseSublist(key: key)
         }
+    }
+
+    /// 折叠子列集（fix_scenario_row_lookup）：
+    /// 与 cardRows 同派生同规则（HomeRows.fold
+    /// 单点）——折叠中子列的键 + 被折去的 id
+    /// 序。注册对账据此挂 home.sublist 面，场
+    /// 景行查找经它走真实展开路径补齐折叠盲
+    /// 区；本集不入呈现行集，渲染真值不变。
+    private var foldedSublists:
+        [(key: String, hidden: [String])] {
+        var out: [(key: String,
+                    hidden: [String])] = []
+        for g in groupShapes {
+            for (isImage, ids) in
+                [(true, g.imageIds),
+                 (false, g.textIds)] {
+                let key = "\(g.id)-"
+                    + (isImage ? "img" : "txt")
+                let (shown, folded) =
+                    HomeRows.fold(
+                        total: ids.count,
+                        expanded: nav.expandedKeys
+                            .contains(key))
+                if folded {
+                    out.append((key: key,
+                        hidden: Array(
+                            ids.dropFirst(shown))))
+                }
+            }
+        }
+        return out
     }
 
     /// 图/文子列间隔行（C-A3，账面 2026-11-27
@@ -485,10 +531,12 @@ extension ListView {
     }
 
     /// 对账签名：呈现行集的 id/形态/判图/封
-    /// 面源串——集变、形态切换（宽窄）、判图
-    /// 迁移（图↔文子列）、图行封面源变更任一
-    /// 发生即变；标题/置顶变化不入签名（状态
-    /// 闭包现查模型，不靠重注册保鲜）。
+    /// 面源串 + 折叠子列集串（fix_scenario_
+    /// row_lookup 扩面）——集变、形态切换
+    /// （宽窄）、判图迁移（图↔文子列）、图行
+    /// 封面源变更、折叠隐藏集变更任一发生即
+    /// 变；标题/置顶变化不入签名（状态闭包
+    /// 现查模型，不靠重注册保鲜）。
     /// 封面源分量（fix_cover_fid_follow 改判）：
     /// 旧注把封面变化一并排除，其立论只对
     /// home.row 条目成立（闭包现查）；对账同
@@ -509,7 +557,7 @@ extension ListView {
     }
 
     private var rowSyncSignatureDerived: String {
-        shownRows.map { row in
+        let cards = shownRows.map { row in
             var s = "\(row.memo.id)|\(row.form)|"
                 + "\(row.isImage ? 1 : 0)"
             if row.isImage {
@@ -519,6 +567,15 @@ extension ListView {
             }
             return s
         }.joined(separator: ",")
+        // 折叠集分量（fix_scenario_row_lookup）：
+        // 对账管辖面已扩至折叠子列面，触发签名
+        // 须同面覆盖——隐藏集一变即触发对账，
+        // 子列面 hidden 集不吃陈旧值。
+        let folded = foldedSublists.map {
+            "\($0.key):"
+                + $0.hidden.joined(separator: ",")
+        }.joined(separator: ";")
+        return cards + "##" + folded
     }
 
     /// 行面状态/动作的模型现查（注册条目闭包
@@ -650,6 +707,45 @@ extension ListView {
         rowFrameStore.frames[id] = nil
     }
 
+    /// home.sublist 条目构造（fix_scenario_
+    /// row_lookup）：折叠子列的桥面——展开动
+    /// 作同出 expandSublist 单点；状态回读隐
+    /// 藏集（场景据此定位被折行所属子列）与
+    /// 展开态。只在折叠成立时存在，对账摘除。
+    private func makeSublistEntry(
+        key: String, hidden: [String]
+    ) -> UITestSurfaceEntry {
+        UITestSurfaceEntry(
+            id: "home.sublist", kind: "sublist",
+            instance: key,
+            actions: [
+                "expand": { _ in
+                    expandSublist(key: key)
+                },
+            ],
+            state: [
+                "hiddenIds": {
+                    hidden.joined(separator: ",")
+                },
+                "expanded": {
+                    nav.expandedKeys.contains(key)
+                        ? "true" : "false"
+                },
+            ])
+    }
+
+    /// 折叠子列面注销（与行面同点收口）。
+    private func unregisterSublist(
+        _ key: String) {
+        if let owner = rowRegistryStore
+            .sublistOwners[key] {
+            UITestRegistry.shared.unregister(
+                owner: owner)
+            rowRegistryStore
+                .sublistOwners[key] = nil
+        }
+    }
+
     /// 注册对账（fix_home_row_registry 单点）：
     /// 管辖集与呈现行集对齐——集外注销（连
     /// 帧）、集内以稳定 owner 重注册（条目闭
@@ -738,6 +834,31 @@ extension ListView {
             // 本行起同点刷盘收口。
             DiagLog.shared.flushNow()
         }
+        // 折叠子列面对账（fix_scenario_row_
+        // lookup）：与行面同一对账点——集外注
+        // 销、集内以稳定 owner 重注册（条目随
+        // 每趟对账以现行 hidden 集重铸）。
+        let foldedNow = foldedSublists
+        let wantKeys = Set(foldedNow.map {
+            $0.key
+        })
+        for key in Array(rowRegistryStore
+            .sublistOwners.keys)
+        where !wantKeys.contains(key) {
+            unregisterSublist(key)
+        }
+        for f in foldedNow {
+            if rowRegistryStore
+                .sublistOwners[f.key] == nil {
+                rowRegistryStore
+                    .sublistOwners[f.key] = UUID()
+            }
+            UITestRegistry.shared.register(
+                makeSublistEntry(
+                    key: f.key, hidden: f.hidden),
+                owner: rowRegistryStore
+                    .sublistOwners[f.key]!)
+        }
     }
 
     /// 离场全注销（ListView 退出层级时行面不
@@ -746,6 +867,10 @@ extension ListView {
         for id in Array(rowRegistryStore
             .owners.keys) {
             unregisterRow(id)
+        }
+        for key in Array(rowRegistryStore
+            .sublistOwners.keys) {
+            unregisterSublist(key)
         }
     }
 

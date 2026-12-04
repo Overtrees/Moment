@@ -214,6 +214,7 @@
 - `fix_safearea_census.md` — fix_safearea_census — 原生安全区异常全面普查 + 根治
 - `fix_scenario_adjudicate.md` — 场景量法定罪修正（fix_scenario_adjudicate）
 - `fix_scenario_fixture_hygiene.md` — 场景 fixture 卫生根治（fix_scenario_fixture_hygiene）
+- `fix_scenario_row_lookup_20261204.md` — fix_scenario_row_lookup — 桥场景行查找折叠口径补齐（多选两景折叠盲区根治）
 - `fix_scroll_arch_debt.md` — 滚动架构债三项根治（fix/scroll-arch-debt）
 - `fix_search_capsule_align.md` — 搜索胶囊图文对齐 + 搜索文本粗体不明显 根治（fix_search_capsule_align）
 - `fix_search_capsule_glyph_size.md` — 搜索胶囊文本与图标视觉大小不一致 根治（fix_search_capsule_glyph_size）

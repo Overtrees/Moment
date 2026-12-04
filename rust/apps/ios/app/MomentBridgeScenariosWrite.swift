@@ -758,62 +758,77 @@ extension BridgeScenarios {
                     as? String ?? ""
                 DispatchQueue.main.async {
                     var out = BridgeScenarioStepOutcome()
-                    let entered = surfaceInvoke(
-                        "home.row", instance: a,
-                        action: "multiSelect")
-                    _ = surfaceInvoke(
-                        "home.row", instance: b,
-                        action: "multiSelect")
-                    // 呈现注册刷新一拍后回读视图态。
-                    DispatchQueue.main.asyncAfter(
-                        deadline: .now() + 0.35) {
-                        let active = surfaceState(
-                            "home.view", instance: "-",
-                            key: "multiActive")
-                        let count = surfaceState(
-                            "home.view", instance: "-",
-                            key: "multiCount")
-                        let selA = surfaceState(
-                            "home.row", instance: a,
-                            key: "multiSelected")
-                        let selB = surfaceState(
-                            "home.row", instance: b,
-                            key: "multiSelected")
-                        out.assertions = [
-                            UITestAssertion(
-                                name: "row_entry_found",
-                                pass: entered,
-                                expected: "home.row in "
-                                    + "registry",
-                                actual: entered
-                                    ? "found" : "missing"),
-                            UITestAssertion(
-                                name: "multi_active",
-                                pass: active == "true",
-                                expected: "true",
-                                actual: active),
-                            UITestAssertion(
-                                name: "multi_count_2",
-                                pass: count == "2",
-                                expected: "2",
-                                actual: count),
-                            UITestAssertion(
-                                name: "row_a_selected",
-                                pass: selA == "true",
-                                expected: "true",
-                                actual: selA),
-                            UITestAssertion(
-                                name: "row_b_selected",
-                                pass: selB == "true",
-                                expected: "true",
-                                actual: selB),
-                        ]
-                        out.ok = entered
-                            && active == "true"
-                            && count == "2"
-                            && selA == "true"
-                            && selB == "true"
-                        done(out)
+                    // 行查找走折叠感知口径（fix_
+                    // scenario_row_lookup）：夹具
+                    // 落折叠位时先经子列展开补齐
+                    // 呈现、再调行动作。
+                    surfaceInvokeRows(
+                        ctx, memoIds: [a, b],
+                        action: "multiSelect") {
+                        results in
+                        let entered = results.first
+                            ?? false
+                        // 呈现注册刷新一拍后回读
+                        // 视图态。
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now()
+                                + 0.35) {
+                            let active =
+                                surfaceState(
+                                    "home.view",
+                                    instance: "-",
+                                    key: "multiActive")
+                            let count =
+                                surfaceState(
+                                    "home.view",
+                                    instance: "-",
+                                    key: "multiCount")
+                            let selA =
+                                surfaceState(
+                                    "home.row",
+                                    instance: a,
+                                    key: "multiSelected")
+                            let selB =
+                                surfaceState(
+                                    "home.row",
+                                    instance: b,
+                                    key: "multiSelected")
+                            out.assertions = [
+                                UITestAssertion(
+                                    name: "row_entry_found",
+                                    pass: entered,
+                                    expected: "home.row in "
+                                        + "registry",
+                                    actual: entered
+                                        ? "found" : "missing"),
+                                UITestAssertion(
+                                    name: "multi_active",
+                                    pass: active == "true",
+                                    expected: "true",
+                                    actual: active),
+                                UITestAssertion(
+                                    name: "multi_count_2",
+                                    pass: count == "2",
+                                    expected: "2",
+                                    actual: count),
+                                UITestAssertion(
+                                    name: "row_a_selected",
+                                    pass: selA == "true",
+                                    expected: "true",
+                                    actual: selA),
+                                UITestAssertion(
+                                    name: "row_b_selected",
+                                    pass: selB == "true",
+                                    expected: "true",
+                                    actual: selB),
+                            ]
+                            out.ok = entered
+                                && active == "true"
+                                && count == "2"
+                                && selA == "true"
+                                && selB == "true"
+                            done(out)
+                        }
                     }
                 }
             },
