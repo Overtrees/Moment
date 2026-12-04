@@ -5075,6 +5075,70 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
+# --- §72 手势页头像条（feat_gesture_avatar_web_row_20261204，
+# 用户 2026-12-04 裁定 Web 补条：原生手势页早有头像条、Web
+# 恒缺且全仓零消费 avatar 两键；文案 gestures.avatar_* 的
+# 双处合并值已由文案合并线（feat_gesture_avatar_merge_web）
+# 先行落定，本节锁消费面、值不动） ---
+# 机制锁：① GesturesView 行表恰 7 行且 avatar 行消费
+# gestures.avatar_name/desc 两键、各恰一处；② 序位
+# longpress < avatar < slash（与原生 AV139-5 同序）；
+# ③ 图标集 avatar 名在位（人像居圆）；④ 五语两键齐且
+# desc 含双处指称（首页 + 编辑页）；⑤ 探针行数改判 7
+# 与头像行断言在位。
+echo "§72 手势页头像条（feat_gesture_avatar_web_row_20261204）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys, os, json
+web, root = sys.argv[1], sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §72 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+settings = read("src/settings.rs")
+icons = read("src/icons.rs")
+
+seg = settings.split("fn GesturesView", 1)[1].split("fn AdvancedView", 1)[0]
+rows = [ln for ln in seg.splitlines() if '"gestures.' in ln and '_name"' in ln]
+if len(rows) != 7:
+    bad("GesturesView 行表应恰 7 行（实数 %d）" % len(rows))
+def pos(key):
+    return seg.find(key)
+if pos("gestures.avatar_name") < 0 or pos("gestures.avatar_desc") < 0:
+    bad("GesturesView 头像行未消费 gestures.avatar_name/desc")
+if not (0 <= pos("gestures.longpress_name") < pos("gestures.avatar_name") < pos("gestures.slash_name")):
+    bad("GesturesView 序位非 longpress < avatar < slash")
+if seg.count("gestures.avatar_name") != 1 or seg.count("gestures.avatar_desc") != 1:
+    bad("GesturesView avatar 两键消费应恰一处（name=%d desc=%d）"
+        % (seg.count("gestures.avatar_name"), seg.count("gestures.avatar_desc")))
+if '"avatar" =>' not in icons:
+    bad("icons.rs avatar 图标缺失")
+probe = open(os.path.join(root, "tests", "probe_gestures.mjs"), encoding="utf-8").read()
+if "=== 7" not in probe or "长按换头像" not in probe:
+    bad("probe_gestures 行数/头像行断言未改判 7")
+langs = {}
+for f in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    langs[f] = json.load(open(os.path.join(web, "lang", f + ".json"), encoding="utf-8"))
+    for k in ("gestures.avatar_name", "gestures.avatar_desc"):
+        if not langs[f].get(k):
+            bad("%s 键缺失/空: %s" % (f, k))
+home_marks = {"zh-CN": "首页", "zh-TW": "首頁", "en-US": "home",
+              "ja-JP": "ホーム", "ko-KR": "홈"}
+edit_marks = {"zh-CN": "编辑页", "zh-TW": "編輯頁", "en-US": "editor",
+              "ja-JP": "編集", "ko-KR": "편집"}
+for f in langs:
+    d = langs[f].get("gestures.avatar_desc", "")
+    if home_marks[f] not in d or edit_marks[f] not in d:
+        bad("%s avatar_desc 双处指称不全" % f)
+if not fail:
+    print("✓ §72 手势页头像条：行表 7 行+avatar 两键消费恰一 / 序位 longpress<avatar<slash / 图标在位 / 五语双处指称 / 探针改判 7")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
 else

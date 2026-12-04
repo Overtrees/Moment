@@ -434,6 +434,10 @@ pub(crate) fn SettingsView(
 /// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
 /// 2026-12-03 补「长按多选」行（P-02 列表多选手势，
 /// 与原生 GesturesView 同序：左滑之后）。
+/// 2026-12-04 补「长按换头像」行（用户裁定 Web 补条：
+/// 与原生同位，长按之后、斜杠之前；文案 gestures.
+/// avatar_* 为双处合并口径，值由文案合并线先行落定，
+/// 本行只消费不改值）。
 #[component]
 pub(crate) fn GesturesView(
     /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
@@ -451,10 +455,11 @@ pub(crate) fn GesturesView(
         "page-content page-slide-in"
     };
     // 图标为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
-    let rows: [(&str, &str, &str); 6] = [
+    let rows: [(&str, &str, &str); 7] = [
         ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
         ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
         ("press", "gestures.longpress_name", "gestures.longpress_desc"),
+        ("avatar", "gestures.avatar_name", "gestures.avatar_desc"),
         ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
         ("columns", "gestures.columns_name", "gestures.columns_desc"),
         ("search", "gestures.search_name", "gestures.search_desc"),
