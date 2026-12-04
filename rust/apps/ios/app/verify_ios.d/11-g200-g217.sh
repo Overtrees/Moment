@@ -3039,7 +3039,14 @@ def parse_button(src, start):
     return (args, label, src[lend:lend + 500])
 
 # 已裁定 CUSTOM（label 为含 Text 的自定义视图/标题串入参）
+# 2026-12-04 0.9.111 补登（沿革）：MomentHomeAvatar 的
+# ProfileAvatarFace 为纯图面，其 VoiceOver 标签面不在
+# 本体文件内——唯一消费点 MomentHomeHeader 以 P-06
+# 口径挂 .accessibilityLabel(Lang.t("a11y.home_avatar"))
+# （五语键经 AX218-1 证齐），属已有等值标签面，裁定
+# 入册；判据意图不变（无标签的 CUSTOM 仍红）。
 REGISTRY = [
+    ("MomentHomeAvatar.swift", "ProfileAvatarFace"),
     ("MomentHomeGrid.swift", "state.action"),
     ("MomentBridgeSettings.swift", "ui.keyCopied"),
     ("MomentBridgeSettings.swift", "ui.confirmRevoke"),
