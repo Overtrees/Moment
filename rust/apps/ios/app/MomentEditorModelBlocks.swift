@@ -21,19 +21,23 @@ extension EditorModel {
         n["attrs"] = attrs.isEmpty ? nil : attrs
     }
 
-    /// 块型转换单点（Web apply_type 口径）：块菜
-    /// 单 setBlockType 与斜杠 applySlash 的 convert
-    /// 两路径共用——先清旧类型字段、再按目标设新
-    /// 字段（heading 设 level、todo 恒设 checked
-    /// =false），根除 checked/level 残留落盘与
-    /// 「转回待办勾选复活」（F-03）；待办重转两
-    /// 路径 checked 口径随之收敛一致（m-02）。
+    /// 块型转换单点（Web apply_type 口径）：斜
+    /// 杠 applySlash 的 convert 与智能前缀
+    /// convertSmartPrefix 两路径共用——先清旧
+    /// 类型字段、再按目标设新字段（heading 设
+    /// level、todo 恒设 checked=false），根除
+    /// checked/level 残留落盘与「转回待办勾选
+    /// 复活」（F-03）；待办重转两路径 checked
+    /// 口径随之收敛一致（m-02）。菜单直入路径
+    /// setBlockType 已随样式菜单退役整段去除
+    /// （2026-12-04 用户裁：无消费方即去除）。
     /// calloutType 不设：重转提示保留既有变体
-    /// （M-04），新转入缺省呈现 note 与旧菜单路
+    /// （M-04），新转入缺省呈现 note 与斜杠路
     /// 径同果。children 不在此动（两路径各有口
-    /// 径：菜单保留原 children、斜杠以当前 runs
-    /// 重组后调用本点）；checked 镜像同步（转入
-    /// todo 恒 false）；nodeVersion 由调用方 bump。
+    /// 径：斜杠以当前 runs 重组后调用本点、智
+    /// 能前缀以捕获纯文本重组后调用本点）；
+    /// checked 镜像同步（转入 todo 恒 false）；
+    /// nodeVersion 由调用方 bump。
     func convertNodeType(_ b: BlockState, type: String,
                          level: Int = 2) {
         var n = b.node
@@ -55,8 +59,8 @@ extension EditorModel {
 
     /// 尾随空段补插（Web needsTrailingParagraph
     /// 口径）：转 todo/callout 后下一块不是现成
-    /// 空段就补一段（M-03，菜单/斜杠顶层路径共
-    /// 用；callout 与 todo 同臂系 Web op_convert
+    /// 空段就补一段（M-03，斜杠顶层路径 todo/
+    /// callout 两臂共用；两臂同系 Web op_convert
     /// 顶层口径，斜杠审计 S7）；焦点不动。现成
     /// 空段判定与 Web is_empty_para 同式
     /// （paragraph 且纯文本 trim 后为空）。
@@ -131,20 +135,6 @@ extension EditorModel {
         b.node = n
         b.nodeVersion += 1
         scheduleSave()
-    }
-
-    func setBlockType(_ b: BlockState, type: String,
-                      level: Int = 2) {
-        pushHistory()
-        convertNodeType(b, type: type, level: level)
-        if type == "todo" || type == "callout" {
-            ensureTrailingEmptyPara(after: b)
-        }
-        b.nodeVersion += 1
-        scheduleSave()
-        DiagLog.shared.log(.info,
-            "EDIT convert \(b.id) -> \(type)"
-            + (type == "heading" ? " level=\(level)" : ""))
     }
 
     /// 智能前缀命中（F-02，Web ops.rs smart_prefix_

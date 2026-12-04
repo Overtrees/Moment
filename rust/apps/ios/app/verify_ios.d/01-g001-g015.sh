@@ -2507,6 +2507,11 @@ fi
 # 1408，本锁净增恰 2 点、不动帽）。删除块本身因编
 # 辑内无同位等价入口留置待用户裁定（报告在案），
 # 其去留不在本锁处置面。
+# 血统续注（2026-12-04，fix_setblocktype_
+# retire）：负查字面 setBlockType 的模型本体
+# 已于同日整段退役（产品消费方归零、用户裁
+# 整段去除），本锁该字面自此为防复活守、判
+# 据与计数不变。
 BMSEG=$(awk '/func blockMenuPanel/,/var slashLayer/' "$EMENUS")
 if has '@Published var blockMenuBlockId' "$EMODELALL" \
    && has 'var blockMenuLayer' "$EVIEWALL" \

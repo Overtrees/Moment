@@ -10,9 +10,10 @@ import UIKit
 // 全块型在位（类型序对模板）+ 帧落定（块顶序
 // 单调）+ 待办勾选两轮落盘回读（toggleTodo-
 // Checked 具名入口）+ 未知块再保存保真 + 转换
-// 清字段（E3 落码后语义：转出待办清 checked、
-// 转出标题清 level；E3 未落前本步预期红，依
-// 赖见 impl_uitest_u4a.md）。
+// 清字段（E3 语义：转出待办清 checked、转入
+// 待办 checked=false；驱动经斜杠转换路径——
+// 原直入例与标题转出例已随 setBlockType 退
+// 役改判，见步内注）。
 
 enum UITestScenarioBlockMatrix {
 
@@ -191,9 +192,21 @@ enum UITestScenarioBlockMatrix {
                 done(out)
             },
             // 转换清字段（E3 语义）：已勾待办转
-            // 段落 → node 无 checked 残留；标题
-            // 转段落 → 无 level 残留；段落转待
-            // 办 → checked=false 在位。
+            // 段落 → node 无 checked 残留；段落
+            // 转待办 → checked=false 在位。驱动
+            // 改走编辑内斜杠转换路径（feedBlock-
+            // Text 开会话 + applySlash 执行，与
+            // 产品同路）：原模型直入 setBlockType
+            // 已整段退役（2026-12-04 用户裁：产
+            // 品消费方归零即去除，本步为其最后
+            // 消费方、随之改判）。原第三例「标
+            // 题转段落清 level」随函数同批退
+            // 役：标题转出已无产品面（斜杠 M-01
+            // 守卫不入标题、智能前缀只扫段落、
+            // 菜单已退役），不留测已删功能的孤
+            // 儿断言；清键语义本体仍在转换单点
+            // clearTypeFields、由待办转出例同证
+            // 其清键臂在位。
             UITestStep(
                 kind: "invoke",
                 label: "conversion clears fields") {
@@ -206,10 +219,7 @@ enum UITestScenarioBlockMatrix {
                         as? [String: String],
                       let tid = byType["todo"],
                       let todo = ed.blocks.first(
-                        where: { $0.id == tid }),
-                      let hid = byType["heading"],
-                      let head = ed.blocks.first(
-                        where: { $0.id == hid })
+                        where: { $0.id == tid })
                 else {
                     out.ok = false
                     out.note = "matrix fixture "
@@ -220,8 +230,9 @@ enum UITestScenarioBlockMatrix {
                 if !todo.checked {
                     ed.toggleTodoChecked(todo)
                 }
-                ed.setBlockType(todo,
-                                type: "paragraph")
+                UITestShared.feedBlockText(
+                    ed, todo, "/")
+                ed.applySlash("paragraph")
                 let todoAttrs = todo.node["attrs"]
                     as? [String: Any] ?? [:]
                 out.assertions.append(UITestShared.a(
@@ -229,17 +240,9 @@ enum UITestScenarioBlockMatrix {
                     todoAttrs["checked"] == nil,
                     "checked absent",
                     "\(String(describing: todoAttrs["checked"]))"))
-                ed.setBlockType(head,
-                                type: "paragraph")
-                let headAttrs = head.node["attrs"]
-                    as? [String: Any] ?? [:]
-                out.assertions.append(UITestShared.a(
-                    "heading_out_clears_level",
-                    headAttrs["level"] == nil,
-                    "level absent",
-                    "\(String(describing: headAttrs["level"]))"))
-                ed.setBlockType(todo,
-                                type: "todo")
+                UITestShared.feedBlockText(
+                    ed, todo, "/")
+                ed.applySlash("todo")
                 let backAttrs = todo.node["attrs"]
                     as? [String: Any] ?? [:]
                 out.assertions.append(UITestShared.a(
