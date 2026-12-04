@@ -709,6 +709,7 @@ enum DiagCoverage {
                       "EXPORT bg missing",
                       "EXPORT pdf bgshort",
                       "EXPORT html bgfill",
+                      "EXPORT pdf paperframe",
                       "EXPORT pdf mergedbg"],
             readout: [],
             failNote: "", exempt: "", cover: "",
