@@ -462,20 +462,12 @@ fi
 # 深检 7b 僵尸键反向扫描（包 ⊆ 引用 ∪ 动态
 # 认领）、7c 豁免登记棘轮（实算集 == 登记
 # 集）。负对照三组见 repay_patch_debt_3.md。
-# 产物含五包且与 Web 源 md5 一致（单一真源对账；
-# APPB 沿 [8] 的 build/Moment.app）。
-langok=1
-for c in zh-CN zh-TW en-US ja-JP ko-KR; do
-  if [ ! -f "$APPB/lang/$c.json" ]; then langok=0; break; fi
-  m1=$(md5sum "$LANGDIR/$c.json" | cut -d' ' -f1)
-  m2=$(md5sum "$APPB/lang/$c.json" | cut -d' ' -f1)
-  if [ "$m1" != "$m2" ]; then langok=0; break; fi
-done
-if [ "$langok" = 1 ]; then
-  ok "产物五包在位且与 Web 源 md5 一致"
-else
-  bad "产物语言包缺失或与 Web 源不一致（先重新构建）"
-fi
+# 产物五包 md5 对账原在此处（[9] 唯一产物依赖
+# 子检）——2026-12-04 断言登记面前置治理迁出
+# 至 [233]（ARTIFACT 类）：本组其余子检（五语
+# 键集/Swift 引用键/I3/I4/I5 全量 CJK 门等）
+# 均纯源码扫描，自此整组入本机静态段、合流
+# 前本地门禁可拦（0.9.109 I5 未归类红即此漏）。
 # Swift 引用键五语齐全：提取 Lang.t / Lang.tf 键名
 # （含跨行调用），逐个断言五包都在。
 # 沿革：拆分 B14 后 EditorModel 段（含
@@ -1194,6 +1186,22 @@ then
   ok "I5 全量 CJK 门：全 App 字面量逐个归类（未归类零）"
 else
   bad "I5 全量 CJK 门有未归类字面量（见上 unclassified 行）"
+fi
+
+echo "[233] 产物语言包对账（2026-12-04 前置治理自 [9] 迁出：[9] 唯一产物依赖子检——产物含五包且与 Web 源 md5 一致，单一真源对账；APPB 沿 [8] 的 build/Moment.app。本组归 ARTIFACT 类、只在组版全量 verify 跑，判据逐字不变）"
+# 产物含五包且与 Web 源 md5 一致（单一真源对账；
+# APPB 沿 [8] 的 build/Moment.app）。
+langok=1
+for c in zh-CN zh-TW en-US ja-JP ko-KR; do
+  if [ ! -f "$APPB/lang/$c.json" ]; then langok=0; break; fi
+  m1=$(md5sum "$LANGDIR/$c.json" | cut -d' ' -f1)
+  m2=$(md5sum "$APPB/lang/$c.json" | cut -d' ' -f1)
+  if [ "$m1" != "$m2" ]; then langok=0; break; fi
+done
+if [ "$langok" = 1 ]; then
+  ok "产物五包在位且与 Web 源 md5 一致"
+else
+  bad "产物语言包缺失或与 Web 源不一致（先重新构建）"
 fi
 
 echo "[10] 审计二轮 G+H 与追加项（0.9.43）"

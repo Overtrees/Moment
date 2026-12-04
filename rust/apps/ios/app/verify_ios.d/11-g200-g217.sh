@@ -2955,7 +2955,7 @@ else
   bad "GH219 手势提示漂移：$GH219OUT"
 fi
 
-echo "[218] VoiceOver 标注普查（impl_voiceover_labels_20261203，P-06：基线 accessibilityLabel 全仓 13 处 → 逐面补齐；锁机制面：五语 a11y 键齐、Button 标签普查分类（图标钮无标签即红、CUSTOM 须入裁定册）、空标题 Toggle 必带标签、onTapGesture 处置普查（已治/遮罩隐藏/登记豁免）、图面命中点必随 imageFaceA11y 收口、点名锁；负对照：撤任一处标签/处置对应子项即红）"
+echo "[232] VoiceOver 标注普查（impl_voiceover_labels_20261203，P-06：基线 accessibilityLabel 全仓 13 处 → 逐面补齐；锁机制面：五语 a11y 键齐、Button 标签普查分类（图标钮无标签即红、CUSTOM 须入裁定册）、空标题 Toggle 必带标签、onTapGesture 处置普查（已治/遮罩隐藏/登记豁免）、图面命中点必随 imageFaceA11y 收口、点名锁；负对照：撤任一处标签/处置对应子项即红；组号沿革：本段原挂 [218] 与多组撞号、整号被静态段抽取器归 TREE 类（同号他段含宿主实跑），普查本体纯源码扫描，2026-12-04 断言登记面前置治理独立成组 [232] 入本机静态段，子检号 AX218-* 与判据一字不变——0.9.111 AX218-2 头像钮未登记红即此漏）"
 AX218OUT=$(python3 - <<'AXEOF'
 import json, os, re, sys
 
