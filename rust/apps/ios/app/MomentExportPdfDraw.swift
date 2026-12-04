@@ -48,6 +48,10 @@ struct PdfDrawTheme {
     let radiusPill: CGFloat
     let pillH: CGFloat
     let headerH: CGFloat
+    /// 待办圆径（fix_export_todo_inset）：与
+    /// 胶囊高同模式经 vars 解析 --todo-d（编
+    /// 辑页勾选字形派生单点在 ExportTheme）。
+    let todoD: CGFloat
     /// vars 全表（callout 变体色等长尾取数面）。
     let varsMap: [String: String]
 
@@ -59,6 +63,7 @@ struct PdfDrawTheme {
         }
         var pillH: CGFloat = 66
         var headerH: CGFloat = 167
+        var todoD: CGFloat = 22
         var map: [String: String] = [:]
         for (k, v) in ExportTheme.vars(dark: dark) {
             map[k] = v
@@ -67,6 +72,9 @@ struct PdfDrawTheme {
             }
             if k == "--header-h", let n = parsePt(v) {
                 headerH = n
+            }
+            if k == "--todo-d", let n = parsePt(v) {
+                todoD = n
             }
         }
         return PdfDrawTheme(
@@ -88,6 +96,7 @@ struct PdfDrawTheme {
             radiusCard: Radius.cardS,
             radiusPill: Radius.titleCapsule,
             pillH: pillH, headerH: headerH,
+            todoD: todoD,
             varsMap: map)
     }
 
