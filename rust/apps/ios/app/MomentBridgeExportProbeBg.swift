@@ -161,7 +161,7 @@ extension BridgeExportProbe {
     /// 三通道 218/227/240 皆达标、合成色更深）。
     /// 底缘须 > 页高 1/4 才成框（全白/近全白页
     /// 回 nil、消费面落 no-frame 红不冒充）。
-    private struct DocFrame {
+    struct DocFrame {
         let w: Int
         let h: Int
         let px: [UInt8]
