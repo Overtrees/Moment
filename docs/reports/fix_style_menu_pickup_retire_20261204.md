@@ -1,5 +1,7 @@
 # 样式菜单骑拾起退役（fix/style-menu-pickup-retire，2026-12-04）
 
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
 分支 `fix/style-menu-pickup-retire-20261204`（自正文点击根治线 `fix/editor-tap-session-20261204` @ 84f3ee98 拉）。
 裁定来源：用户 2026-12-04 20:13 按评估报告 [eval_text_longpress_pickup_style_menu_20261204.md](eval_text_longpress_pickup_style_menu_20261204.md) 建议改形态——文本/列表块拾起不再呈现样式菜单、拾起回归纯排序与 Web 对齐；七项类型转换收敛编辑内斜杠单路径；「删除块」先核编辑内等价入口、无则单独请裁。
 
