@@ -271,13 +271,31 @@ final class HomeCardDerivations {
             let pair = view.coverPair(
                 names: library.attachmentNames,
                 types: library.attachmentTypes)
-            return Entry(
+            let entry = Entry(
                 coverFid: pair.0,
                 coverURL: pair.1,
                 summaryImage: view.summary(isImage: true),
                 summaryText: view.summary(isImage: false),
                 tags: view.tags,
                 ago: view.ago)
+            // 标签派生非事件记行（fix_hashtag_
+            // list_surface_20261204，红线第 9 条
+            // 决策记行）：段落首子文本含 # 却派
+            // 生零标签 = 扫描口径外的形态（# 在
+            // 非首子 run / 非段落块等）——卡面
+            // 无胶囊的断点须能靠 Diag 直接读出，
+            // 不许只剩「没显示」。记行点 = 派生
+            // 入缓存的唯一计算点（每篇每版本一
+            // 次，常态零行）；判读：diag_search
+            // "HOME tagscan"。
+            if entry.tags.isEmpty,
+               view.paraFirstTexts.contains(
+                   where: { $0.contains("#") }) {
+                DiagLog.shared.log(.warn,
+                    "HOME tagscan memo=\(memo.id) "
+                    + "hash=1 tags=0")
+            }
+            return entry
         }
         entries[key] = made
         order.append(key)
@@ -303,6 +321,14 @@ final class HomeCardDerivations {
     func tags(for memo: MemoItem, library: Library)
         -> [String] {
         entry(for: memo, library: library).tags
+    }
+
+    /// 标签集逗号连接形（桥面回读口径：home.row
+    /// tags 状态键单点消费，无标签为空串）。
+    func tagsJoined(for memo: MemoItem,
+                    library: Library) -> String {
+        tags(for: memo, library: library)
+            .joined(separator: ",")
     }
 
     func ago(for memo: MemoItem, library: Library)

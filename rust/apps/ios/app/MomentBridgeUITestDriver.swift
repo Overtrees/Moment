@@ -271,6 +271,20 @@ final class UITestDriver {
                 steps: UITestScenarioHomeSurface
                     .steps),
             UITestScenarioDef(
+                name: "home_card_tags",
+                fixture: .tags,
+                grades: grades(
+                    "列表面标签派生（fix_hashtag_"
+                    + "list_surface_20261204）：夹"
+                    + "具段落标签集在行面状态/派生"
+                    + "本体/桥读面三面同值 proven；"
+                    + "待办含 # 不入集为负对照（口"
+                    + "径 = 段落扫描、与 Web 同）；"
+                    + "胶囊像素呈现不在证据面，归"
+                    + "真机目检。"),
+                steps: UITestScenarioHomeCardTags
+                    .steps),
+            UITestScenarioDef(
                 name: "home_list_actions",
                 fixture: .media,
                 grades: grades(

@@ -922,3 +922,79 @@ enum UITestScenarioHomeSurface {
 }
 
 
+
+// ── home_card_tags（fix_hashtag_list_surface_
+// 20261204）：列表面标签派生的桥侧收口景——
+// 夹具（.tags：两段段落含标签 + 待办含 # 负
+// 对照）的卡面标签集在三面同值：行面状态键
+// （卡 body 同一派生缓存）、派生本体（落盘
+// 态视图 MemoItem.tags）、桥读面 memoSummary
+// .tags。任一面分叉即红；待办标签不入集由
+// 期望集逐值相等守（多一枚即红）。
+
+enum UITestScenarioHomeCardTags {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestHomeSurfaces.a(
+            name, pass, expected, actual)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestStep(
+                kind: "assert",
+                label: "card tags three-face") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                let want = ["标签", "旅行"]
+                ctx.poll(timeoutMs: 5000) {
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) != nil
+                } done: { seated in
+                    guard seated else {
+                        out.ok = false
+                        out.note = "fixture row "
+                            + "missing"
+                        done(out)
+                        return
+                    }
+                    let rowTags = UITestHomeSurfaces
+                        .rowState(ctx.fixtureId,
+                                  "tags") ?? "none"
+                    out.assertions.append(a(
+                        "row_tags_state",
+                        rowTags == want.joined(
+                            separator: ","),
+                        want.joined(separator: ","),
+                        rowTags))
+                    let memo = ctx.library.memos
+                        .first(where: {
+                            $0.id == ctx.fixtureId
+                        })
+                    let view = memo.map {
+                        ctx.library.persistedView($0)
+                    }
+                    let derived = view?.tags ?? []
+                    out.assertions.append(a(
+                        "derive_tags",
+                        derived == want,
+                        "\(want)", "\(derived)"))
+                    let summaryTags = view.flatMap {
+                        BridgeReadTools.memoSummary(
+                            $0)["tags"] as? [String]
+                    } ?? []
+                    out.assertions.append(a(
+                        "readface_tags",
+                        summaryTags == want,
+                        "\(want)", "\(summaryTags)"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+        ]
+    }
+}

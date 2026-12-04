@@ -55,6 +55,13 @@ enum UITestFixtureKind {
     /// 离开后长段选区门须回关）。正文为夹具内
     /// 置模板、永不经中继。
     case longtext
+    /// 列表面标签派生夹具（fix_hashtag_list_
+    /// surface_20261204）：两段段落含标签（含
+    /// 跨段重复值验去重保序）+ 一条待办含 #
+    /// （负对照：派生口径只扫段落、待办标签
+    /// 不入卡面——与 Web summarize 同口径）。
+    /// 预期派生集 = [标签, 旅行]。
+    case tags
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -240,6 +247,16 @@ enum UITestFixtureTemplate {
                 node("paragraph",
                      text: "自检填充 \($0)")
             }
+        case .tags:
+            nodes = [
+                node("paragraph",
+                     text: "周末去爬山 #标签 好天气"),
+                node("todo",
+                     text: "待办里的 #待办标签 不入卡面",
+                     attrs: ["checked": false]),
+                node("paragraph",
+                     text: "第二段 #旅行 与 #标签 重复去重"),
+            ]
         case .tall:
             nodes = [node("paragraph",
                           text: "自检段落甲")]

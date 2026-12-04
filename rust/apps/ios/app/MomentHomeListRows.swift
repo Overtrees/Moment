@@ -626,6 +626,12 @@ extension ListView {
                 } ?? ""
             },
             "title": { liveMemo(id)?.title ?? "" },
+            // 卡面标签集回读（fix_hashtag_list_
+            // surface 检测路）：派生缓存同源。
+            "tags": { liveMemo(id).map {
+                HomeCardDerivations.shared.tagsJoined(
+                    for: $0, library: library)
+            } ?? "" },
             // 多选态回读（impl_list_multiselect
             // 交互态核对面）：本行勾选与模式在位。
             "multiSelected": {
