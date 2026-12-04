@@ -345,28 +345,31 @@ fi
 # 场景本体 EDT-16/17 归 U4a，本组只锁落码构造）──
 # B25-E3-1 转换单点：convertNodeType 定义恰 1、
 # clearTypeFields 定义恰 1；调用点全集逐个点名
-# 恰 3——① setBlockType（模型直入路径；原块菜单
-# 消费方已随样式菜单于 2026-12-04 退役，本路径
-# 现为漏斗直入点、桥景转换景经此行使，计数与段
-# 锚不变——fix_style_menu_pickup_retire 改判注
-# 记）② applySlash
-# 的 convert 闭包（斜杠路径）③ convertSmartPrefix
-# （E1 智能前缀路径）。③系 2026-11-27 跨批对账
-# 改锚：F-02 智能前缀转换与斜杠同构、正当经同
-# 一漏斗（逐点列名与正当性见 impl_editor_loop_
-# e1.md F-02 节）；三段各恰 1 + 总数恰 3，防无
-# 名第四点混入、亦防任一点名路径脱漏斗。
+# 恰 2——① applySlash 的 convert 闭包（斜杠路
+# 径）② convertSmartPrefix（E1 智能前缀路径）。
+# ②系 2026-11-27 跨批对账改锚：F-02 智能前缀
+# 转换与斜杠同构、正当经同一漏斗（逐点列名与
+# 正当性见 impl_editor_loop_e1.md F-02 节）；
+# 两段各恰 1 + 总数恰 2，防无名第三点混入、亦
+# 防任一点名路径脱漏斗。
+# 改判（2026-12-04，fix_setblocktype_retire，
+# R51）：原第三点 setBlockType（模型直入路径）
+# 整段退役——其产品消费方（块菜单）已随样式
+# 菜单退役归零、仅剩桥景消费，用户裁「无消费
+# 方即去除」，桥景转换步改走斜杠路径同义复
+# 测；本锁同步摘除直入段锚与计数（3→2）。
+# PD73 口径：段锚腿（echo 段回读）本不入
+# CNT 分类、总数行系同行改值，本锁 CNT 净
+# 0（本批 CNT 实降 1 在 E3-6 菜单条件腿）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-E3SEG_MENU=$(awk '/func setBlockType/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 E3SEG_SLASH=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 E3SEG_SMART=$(awk '/func convertSmartPrefix/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if [ "$(grep -c 'func convertNodeType' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'func clearTypeFields' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'convertNodeType(b' "$EMODELALL")" = 3 ] \
-  && [ "$(echo "$E3SEG_MENU" | grep -c 'convertNodeType(b')" = 1 ] \
+  && [ "$(grep -c 'convertNodeType(b' "$EMODELALL")" = 2 ] \
   && [ "$(echo "$E3SEG_SLASH" | grep -c 'convertNodeType(b')" = 1 ] \
   && [ "$(echo "$E3SEG_SMART" | grep -c 'convertNodeType(b')" = 1 ]; then
-  ok "B25-E3-1 转换单点在位（定义 1 + 三路径逐点点名：直入/斜杠/智能前缀）"
+  ok "B25-E3-1 转换单点在位（定义 1 + 两路径逐点点名：斜杠/智能前缀）"
 else
   bad "B25-E3-1 转换单点缺失或路径未收敛"
 fi
@@ -409,30 +412,37 @@ fi
 # （ensureTrailingEmptyPara 定义 1 + 调用 3；
 # 计数原为 3，callout 扩围微批新增斜杠调用 1
 # 后改判为 4，见 fix_callout_trailing_para.md）。
+# 改判（2026-12-04，fix_setblocktype_retire，
+# R51）：setBlockType 整段退役摘除其尾随空段
+# 调用 1，总数 4→3（定义 1 + 斜杠 todo/callout
+# 两臂调用 2），PD73 CNT 存量不变（同行改值）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 if [ "$(grep -c 'func stripMdLineRuns' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'func listLineRuns' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'func runsSplitByLine' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'let lineRuns = listLineRuns(b)' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODELALL")" = 4 ]; then
+  && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODELALL")" = 3 ]; then
   ok "B25-E3-5 逐行拆项/剥前缀/尾随空段构造齐全"
 else
   bad "B25-E3-5 F-06/M-05/M-03 构造缺失"
 fi
 # B25-E3-6 callout 尾随空段（微批
 # fix_callout_trailing_para.md，Web op_convert
-# 顶层臂 callout 与 todo 同臂）：菜单路径补段
-# 条件扩为 todo||callout 恰 1；斜杠 callout
+# 顶层臂 callout 与 todo 同臂）：斜杠 callout
 # convert（全文件恰 1）后紧跟顶层守卫补段——
 # 守卫与调用在其后 8 行内同在（列表项升格路
 # 守卫外不补，Web Item 臂同口径）。
+# 改判（2026-12-04，fix_setblocktype_retire，
+# R51）：原菜单路径腿（setBlockType 内
+# todo||callout 扩条件恰 1）随函数整段退役摘
+# 除——菜单路径已不存在，本锁自此只守斜杠单
+# 路径接入；PD73 CNT 存量随之实降 1（帽不动）。
 calloutpos=$(grep -n 'convert("callout")' "$EMODELALL" | head -1 | cut -d: -f1)
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'type == "todo" || type == "callout"' "$EMODELALL")" = 1 ] \
-  && [ -n "$calloutpos" ] \
+if [ -n "$calloutpos" ] \
   && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODELALL" | grep -q 'if parentList == nil' \
   && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODELALL" | grep -q 'ensureTrailingEmptyPara(after: b)'; then
-  ok "B25-E3-6 callout 尾随空段两路径接入（菜单扩条件 + 斜杠顶层守卫）"
+  ok "B25-E3-6 callout 尾随空段斜杠顶层守卫接入（菜单路径已随 setBlockType 退役）"
 else
   bad "B25-E3-6 callout 尾随空段接入缺失"
 fi
