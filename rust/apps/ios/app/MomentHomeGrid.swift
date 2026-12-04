@@ -498,7 +498,18 @@ extension ListView {
                 // 字生长，不再被 glassControl
                 // 纵向裁字（旧定高在 AX5 行高
                 // ≈42/47 下必裁）。
-                Text("#\(tag)")
+                // 胶囊文本 = 标签值本体、无 # 前缀
+                // （2026-12-04 用户裁定 impl_card_
+                // tag_no_hash：# 是编辑输入语法与
+                // 搜索提示的标记，卡面纯展示面不
+                // 呈现；标签值由扫描派生、本就不
+                // 含 #，呈现层不再补前缀——每枚
+                // 多显一字、截断按无 # 文本计。
+                // 编辑面字面/斜杠菜单产出/搜索值
+                // 映射一律不动；行卡同口径在
+                // titleRow、Web 同规在 TagList，
+                // 锁 verify_ios [227] TH227）。
+                Text(tag)
                     .font(FontFactory.font(size: small ? f10 : f11, weight: .regular))
                     .foregroundStyle(T.glassLabelAccent)
                     .lineLimit(1)
@@ -808,7 +819,15 @@ extension ListView {
                             // 不变，AX 档随字生长不裁；
                             // 行盒 20×titleFontScale
                             // 同步缩放、恒容得下。
-                            Text("#\(tag)")
+                            // 胶囊文本 = 标签值本体、
+                            // 无 # 前缀（2026-12-04
+                            // 裁定 impl_card_tag_no_
+                            // hash，口径全文见 square-
+                            // Tags 同文件注；截断由
+                            // chipCap 帧对无 # 文本
+                            // 本体咬合、每枚多显一
+                            // 字，宽度机制不动）。
+                            Text(tag)
                                 .font(FontFactory.font(size: f10, weight: .regular))
                                 .foregroundStyle(
                                     T.glassLabelAccent)
