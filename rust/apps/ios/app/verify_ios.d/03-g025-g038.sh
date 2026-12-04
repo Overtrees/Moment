@@ -457,6 +457,9 @@ fi
 # fix_editor_hashtag_pill（HT236）增
 # hashtag_pill_roundtrip 景（正文行内标
 # 签胶囊真实输入路径），写于
+# fix_bg_sheet_remove_stale_r2 增 bg_
+# sheet_remove_refresh 景（底表移除同
+# 拍翻支判读），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -504,6 +507,7 @@ want = {
     "bg_transition_flash",
     "bg_first_entry_flash",
     "hashtag_pill_roundtrip",
+    "bg_sheet_remove_refresh",
 }
 bad = []
 if set(pairs) != want:

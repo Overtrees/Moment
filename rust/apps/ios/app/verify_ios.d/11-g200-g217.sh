@@ -2753,9 +2753,12 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # EditorTextView 拆分入册净增一遍——该线
 # 逐文件基数 184→185 已改判、本总遍数漏改，
 # 合流树实测 187（185 文件各一 primary +
-# LiveOps 属性双目标 +1 + 尾段 +1）据实改判）
+# LiveOps 属性双目标 +1 + 尾段 +1）据实改判；
+# fix_bg_sheet_remove_stale_r2 再改判
+# 187→188：底表场景新文件入册净增一遍，
+# 逐文件基数 185→186 同批改判）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 187)
+     sh.count("swift-frontend -frontend -c") == 188)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2891,7 +2894,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 185)
+     build.count("MomentGestureHint.swift") == 186)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3504,8 +3507,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 185 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 186 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -5127,44 +5130,88 @@ else
   bad "TF239 正文点按落焦漂移：$TF239OUT"
 fi
 
-echo "[239] 背景底表派生订阅归属根治（fix_bg_sheet_remove_stale：0.9.114 真机实报——底表内移除图片后编辑页即时收敛（Diag EDIT bg image remove → BGAPPLY fid=- +7ms proven）、底表按钮布局冻结在有图态不回选择图片钮；定因 = 底表全部状态派生的唯一读点在 EditorView 计算属性内、求值于 body 的 GeometryReader 闭包子面，订阅归宿主而派生子面不随对象级失效重演算（同树对照：编辑页走宿主 Combine 命令式同步恒活、预览层自持 @StateObject 恒活；同族前科 [169] 合成面自持订阅失效、呈递两度改判终落命令式单点）；根治 = 底表本体抽为自持订阅的独立视图 BgSheetView（@ObservedObject editor/ui + LangStore 观察，与 EditorHeaderView 同形），派生与落值同归一视图；Diag 补 EDIT bgsheet derive 派生决策行（editor 模块 anchors/decision 双登记、diag:EDIT 桥检测在位）"
+echo "[239] 背景底表派生订阅归属根治（fix_bg_sheet_remove_stale：0.9.114 真机实报——底表内移除图片后编辑页即时收敛（Diag EDIT bg image remove → BGAPPLY fid=- +7ms proven）、底表按钮布局冻结在有图态不回选择图片钮；定因 = 底表全部状态派生的唯一读点在 EditorView 计算属性内、求值于 body 的 GeometryReader 闭包子面，订阅归宿主而派生子面不随对象级失效重演算（同树对照：编辑页走宿主 Combine 命令式同步恒活、预览层自持 @StateObject 恒活；同族前科 [169] 合成面自持订阅失效、呈递两度改判终落命令式单点）；根治 = 底表本体抽为自持订阅的独立视图 BgSheetView（@ObservedObject editor/ui + LangStore 观察，与 EditorHeaderView 同形），派生与落值同归一视图；Diag 补 EDIT bgsheet derive 派生决策行（editor 模块 anchors/decision 双登记、diag:EDIT 桥检测在位）；r2 再根治（fix_bg_sheet_remove_stale_r2，0.9.115 装机实报迟一拍签名）：115 形态未根治——派生输入收口 BgSheetMirror（本体 @StateObject 自持、喂入与宿主背景链同规），本组三锁随机制改判、[240] 锁喂入纪律/呈报通道/桥场景）"
 PANELS=MomentEditorViewPanels.swift
 BGSRANGE=$(awk '/^struct BgSheetView: View \{/,/^}/' "$PANELS")
-# BGS239-1 订阅归属：本体独立视图 + 三订阅在位
-# + 呈现工位只做工厂呈递（负面对照：派生回落
-# extension 计算属性即订阅归属丢失、本条先红）。
+BGSMRANGE=$(awk '/^final class BgSheetMirror/,/^}/' "$PANELS")
+# BGS239-1 改判（r2，R51）：订阅归属由「本体自
+# 持 @ObservedObject editor」改判为「本体自持
+# @StateObject 镜像 + editor 退纯引用」——115
+# 形态装机实证迟一拍未根治，旧期望随根治同批
+# 作废（负面对照：镜像丢失或 editor 回观察形
+# 即本条先红）。
 if has 'struct BgSheetView: View' "$PANELS" \
    && has 'BgSheetView(editor: editor, ui: ui)' "$PANELS" \
-   && printf '%s' "$BGSRANGE" | grep -q '@ObservedObject var editor: EditorModel' \
+   && printf '%s' "$BGSRANGE" | grep -q '@StateObject private var mirror: BgSheetMirror' \
+   && printf '%s' "$BGSRANGE" | grep -q 'let editor: EditorModel' \
    && printf '%s' "$BGSRANGE" | grep -q '@ObservedObject var ui: EditorView.EditorUI' \
    && printf '%s' "$BGSRANGE" | grep -q '@EnvironmentObject private var langStore: LangStore'; then
-  ok "BGS239-1 底表订阅归属（独立视图自持 editor/ui/LangStore 三订阅 + 工位工厂呈递）"
+  ok "BGS239-1 底表派生输入收口自持镜像（editor 退纯引用 + ui/LangStore 观察不变）"
 else
-  bad "BGS239-1 底表订阅归属漂移"
+  bad "BGS239-1 底表镜像订阅归属漂移"
 fi
-# BGS239-2 派生单点同归：图片分支/色点选中/移
-# 除区三派生全在 BgSheetView 段内，且全文件
-# editor.bgImageFileId 读点无一落在段外（负面
-# 对照：任一派生读点外逸至非订阅上下文即红）。
-BGS_IN=$(printf '%s' "$BGSRANGE" | grep -c 'editor\.bgImageFileId')
-BGS_ALL=$(grep -c 'editor\.bgImageFileId' "$PANELS")
-if [ "$(printf '%s' "$BGSRANGE" | grep -c 'if let bgFid = editor.bgImageFileId')" = 1 ] \
-   && printf '%s' "$BGSRANGE" | grep -q 'editor.bgColor == hex' \
-   && printf '%s' "$BGSRANGE" | grep -q 'editor.bgColor != nil' \
-   && [ "$BGS_IN" = "$BGS_ALL" ] && [ "$BGS_ALL" -gt 0 ]; then
-  ok "BGS239-2 底表派生单点同归（图片分支/色点选中/移除区全在自持订阅视图内、读点零外逸）"
+# BGS239-2 改判（r2）：派生读点作用域由「全数
+# 在本体内」改判为「本体段 editor 两值直读清
+# 零 + 模型读点全数收口镜像类」（负面对照：
+# 本体任一派生回直读 editor 两值即红——那正
+# 是迟一拍的旧消费面）。
+BGS_IN_FID=$(printf '%s' "$BGSRANGE" | grep -c 'editor\.bgImageFileId')
+BGS_IN_COL=$(printf '%s' "$BGSRANGE" | grep -c 'editor\.bgColor')
+BGS_MIR_FID=$(printf '%s' "$BGSMRANGE" | grep -c 'editor\.bgImageFileId')
+BGS_MIR_COL=$(printf '%s' "$BGSMRANGE" | grep -c 'editor\.bgColor')
+if [ "$BGS_IN_FID" = 0 ] && [ "$BGS_IN_COL" = 0 ] \
+   && [ "$BGS_MIR_FID" -ge 3 ] && [ "$BGS_MIR_COL" -ge 3 ] \
+   && printf '%s' "$BGSRANGE" | grep -q 'if let bgFid = mirror.bgImageFileId' \
+   && printf '%s' "$BGSRANGE" | grep -q 'mirror.bgColor == hex'; then
+  ok "BGS239-2 底表派生只读镜像（本体直读清零、模型读面收口镜像类）"
 else
-  bad "BGS239-2 底表派生单点漂移"
+  bad "BGS239-2 底表派生读面漂移（body fid=$BGS_IN_FID col=$BGS_IN_COL mir fid=$BGS_MIR_FID col=$BGS_MIR_COL）"
 fi
-# BGS239-3 Diag 派生决策行 + 双值变更钩子 +
-# DiagCoverage 双登记（anchors + decision）。
+# BGS239-3 改判（r2）：derive 记行双钩改挂镜
+# 像两值；DiagCoverage 双登记不变。
 if has 'EDIT bgsheet derive fid=' "$PANELS" \
-   && has 'onChange(of: editor.bgImageFileId)' "$PANELS" \
-   && has 'onChange(of: editor.bgColor)' "$PANELS" \
+   && has 'onChange(of: mirror.bgImageFileId)' "$PANELS" \
+   && has 'onChange(of: mirror.bgColor)' "$PANELS" \
    && [ "$(grep -c '"EDIT bgsheet derive"' MomentDiagCoverage.swift)" = 2 ]; then
-  ok "BGS239-3 底表派生 Diag 决策行（derive 记行 + 双值钩子 + 覆盖表双登记）"
+  ok "BGS239-3 底表派生 Diag 决策行（derive 记行改读镜像 + 镜像双钩 + 覆盖表双登记）"
 else
   bad "BGS239-3 底表派生 Diag 覆盖漂移"
+fi
+
+echo "[240] 背景底表镜像喂入纪律 + 呈报通道 + 桥场景登记（fix_bg_sheet_remove_stale_r2：锁「状态变更后同拍派生即呈现」的机制——镜像喂入与宿主背景链 armBgChangeSync 同规：Publishers.Merge 订阅两发布者、sink 只置合并门不直读发射值、跳下一主轮转回读模型现值、相等守卫防无谓发布；呈报通道 bgSheetPresentedBranch 为非 @Published 量测通道（menuPanelFrame 同纪律）、只由 BgSheetView 更新落定点回写，驱动据此分判派生未达/呈现未随；驱动面 editor.bgSheet（open 与菜单同两写、removeImage 与移除钮同模型单点）+ 场景 bg_sheet_remove_refresh 双登记为桥侧收口路径）"
+# BGS240-1 镜像喂入纪律四件在位（负面对照：
+# sink 内直读发射值/同步回填即回 0.9.87 旧病，
+# 本条锁 Merge + 下轮转 + 现值回读 + 守卫）。
+if has 'Publishers.Merge(' "$PANELS" \
+   && has 'editor.$bgColor.map { _ in () }' "$PANELS" \
+   && has 'editor.$bgImageFileId.map { _ in () }' "$PANELS" \
+   && printf '%s' "$BGSMRANGE" | grep -q 'DispatchQueue.main.async' \
+   && printf '%s' "$BGSMRANGE" | grep -q 'if self.bgColor != editor.bgColor' \
+   && printf '%s' "$BGSMRANGE" | grep -q 'if self.bgImageFileId'; then
+  ok "BGS240-1 镜像喂入纪律（Merge 订阅 + 下轮转现值回读 + 相等守卫）"
+else
+  bad "BGS240-1 镜像喂入纪律漂移"
+fi
+# BGS240-2 呈报通道：非发布形声明 + 本体回写
+# 在位（负面对照：通道改 @Published 即引入
+# 回写重演算环、本条先红）。
+if has 'var bgSheetPresentedBranch: String = ""' MomentEditorView.swift \
+   && ! grep -q '@Published var bgSheetPresentedBranch' MomentEditorView.swift \
+   && printf '%s' "$BGSRANGE" | grep -q 'ui.bgSheetPresentedBranch ='; then
+  ok "BGS240-2 呈报通道非发布形 + 底表本体回写在位"
+else
+  bad "BGS240-2 呈报通道形态漂移"
+fi
+# BGS240-3 驱动面 + 场景双登记（收口证据的
+# 桥侧路径存在性；场景本体步序见报告）。
+if has 'id: "editor.bgSheet"' MomentEditorView.swift \
+   && has '"removeImage": { _ in' MomentEditorView.swift \
+   && has 'name: "bg_sheet_remove_refresh"' MomentBridgeUITestDriver.swift \
+   && has 'enum UITestScenarioBgSheetRemove' MomentBridgeUITestBgSheet.swift \
+   && has 'bgs_flip_first' MomentBridgeUITestBgSheet.swift; then
+  ok "BGS240-3 驱动面 editor.bgSheet + 移除刷新场景双登记在位"
+else
+  bad "BGS240-3 驱动面/场景登记漂移"
 fi
 
 echo

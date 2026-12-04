@@ -54,6 +54,9 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # HT236 增补（fix_editor_hashtag_pill_
 # 20261204）：Editor 后接 Hashtag（正文标
 # 签胶囊景分册），件数 24→25。
+# BGS240 增补（fix_bg_sheet_remove_stale_
+# r2）：Bg 后接 BgSheet（底表移除刷新景
+# 分册），件数 25→26。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
@@ -80,6 +83,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestTapMatrix.swift \
   MomentBridgeUITestChrome.swift \
   MomentBridgeUITestBg.swift \
+  MomentBridgeUITestBgSheet.swift \
   MomentBridgeUITestMedia.swift > "$UITESTALL"
 # 桥 Scenarios 族合读面（拆分图序：核心/读/运维/
 # 写/快照/性能/工具；场景体类断言取材面，同上）。

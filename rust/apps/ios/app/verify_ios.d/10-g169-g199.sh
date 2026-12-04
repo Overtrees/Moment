@@ -1068,10 +1068,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 185 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -1186,7 +1186,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 185 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 186 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -1762,7 +1762,7 @@ if has 'EDIT delim autoclose' "$EMODELALL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXTALL")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -2227,10 +2227,13 @@ if has 'var actionStart: Date?' "$UITESTALL" \
 else
   bad "RA190-1 动作锚原语漂移"
 fi
-# RA190-2 标锚点恰二：斜杠/Done 两路在
-# done 按下前各标一次，多标少标皆漂移。
-if [ "$(grep -c 'ctx.markAction()' "$UITESTALL")" = 2 ]; then
-  ok "RA190-2 标锚点恰二（slash/done 两路 done 前标锚）"
+# RA190-2 标锚点恰三：斜杠/Done 两路在
+# done 按下前各标一次 + 底表移除刷新景在
+# 移除前标一次（窗口内 derive 落序判读，
+# fix_bg_sheet_remove_stale_r2 增），多标
+# 少标皆漂移。
+if [ "$(grep -c 'ctx.markAction()' "$UITESTALL")" = 3 ]; then
+  ok "RA190-2 标锚点恰三（slash/done 两路 done 前标锚 + 底表移除景标锚）"
 else
   bad "RA190-2 标锚点漂移（n=$(grep -c 'ctx.markAction()' "$UITESTALL")）"
 fi

@@ -750,7 +750,7 @@ print("RB151 OK")
 PYEOF
 )
 if [ "$RB151OUT" = "RB151 OK" ] \
-   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 185 ] \
+   && [ "$(grep -c 'MomentRecycleBin.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'recyclebin.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentRecycleBin.swift"' "$SH"; then
   ok "RB151-1..7 生命周期单点 + 窗机制零残留 + toast 纯呈现 + 设置入口 + 回收页形态/五语 + 构建接线（69 遍 + recyclebin.o ×2） + 回收全环景"
@@ -1103,7 +1103,7 @@ else
 fi
 # AP157-6 构建接线：新文件 69 遍 +
 # avatarpress.o 两处 + primary 在位。
-if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentAvatarPress.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'avatarpress.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentAvatarPress.swift"' "$SH"; then
   ok "AP157-6 头像长按文件构建接线（69 遍 + avatarpress.o ×2 + primary 在位）"
@@ -2109,7 +2109,12 @@ fi
 # 面）；改判沿革（fix_bg_apply_instant）：桥
 # 场景 bg_apply_instant 经同一落值入口做真实
 # 路径防回归（测试夹具面、非用户面），计数锁
-# 升级为具名集锁、判据本体不变。
+# 升级为具名集锁、判据本体不变。再改判
+# （fix_bg_sheet_remove_stale_r2）：移除行条
+# 件改读底表镜像（派生输入收口）——含图项锁
+# 改判 mirror 形；文件集增桥自检底表场景
+# （bg_sheet_remove_refresh 经同一落值入口
+# 做同拍翻支防回归，同为测试夹具面）。
 BG164FILES=$(grep -l 'setBgImage' ./*.swift \
   | xargs -n1 basename | LC_ALL=C sort | tr '\n' ' ')
 if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
@@ -2117,9 +2122,9 @@ if grep -q 'Lang.t("bg.image_add")' "$EVIEWALL" \
    && grep -q 'Lang.t("bg.image_remove")' "$EVIEWALL" \
    && grep -q 'ui.showBgImagePicker = true' "$EVIEWALL" \
    && grep -q 'editor.setBgImage(fid)' "$EVIEWALL" \
-   && grep -q 'editor.bgImageFileId != nil' "$EVIEWALL" \
-   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift " ]; then
-  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具）"
+   && grep -q 'mirror.bgImageFileId != nil' "$EVIEWALL" \
+   && [ "$BG164FILES" = "MomentBridgeScenariosSnapshot.swift MomentBridgeUITestBgSheet.swift MomentEditorModel.swift MomentEditorModelHistory.swift MomentEditorView.swift MomentEditorViewPanels.swift " ]; then
+  ok "BG164-5 底表三路可达（选/换/移除 + 直达选图 + 豁免只限底表面；setBgImage 文件集 = 模型核心+历史扩展/编辑页（含 Panels 分册）/桥场景快照夹具/桥自检底表场景）"
 else
   bad "BG164-5 底表图面漂移"
 fi
@@ -2333,7 +2338,7 @@ fi
 # LA165-4 构建接线：新文件 69 遍 + liveactivity
 # .o ×2 + primary 在位（遍数随文件登记逐增，
 # 本批 61→62）。
-if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentLiveActivity.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'liveactivity.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentLiveActivity.swift"' "$SH"; then
   ok "LA165-4 调度核心文件构建接线（69 遍 + liveactivity.o ×2 + primary 在位）"
