@@ -472,11 +472,11 @@ fi
 # fix_image_area_tap_matrix 增 imageface primary 遍至 35（本批沿革）；splash_host.o 恰 2、状态栏三 .o 各
 # 恰 2（自有遍 -o + 主链接行）；两代采样
 # 器文件名（渲染/图片）延续零残留。
-if [ "$(grep -c 'MomentSplashHost.swift' "$SH")" = 178 ] \
+if [ "$(grep -c 'MomentSplashHost.swift' "$SH")" = 176 ] \
    && [ "$(grep -c 'splash_host.o' "$SH")" = 2 ] \
-   && [ "$(grep -c 'MomentStatusBarEngine.swift' "$SH")" = 178 ] \
-   && [ "$(grep -c 'MomentStatusBarRoot.swift' "$SH")" = 178 ] \
-   && [ "$(grep -c 'MomentStatusBarPixel.swift' "$SH")" = 178 ] \
+   && [ "$(grep -c 'MomentStatusBarEngine.swift' "$SH")" = 176 ] \
+   && [ "$(grep -c 'MomentStatusBarRoot.swift' "$SH")" = 176 ] \
+   && [ "$(grep -c 'MomentStatusBarPixel.swift' "$SH")" = 176 ] \
    && [ "$(grep -c 'statusbar_engine.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'statusbar_root.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'statusbar_pixel.o' "$SH")" = 2 ] \

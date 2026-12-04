@@ -166,6 +166,13 @@ enum ExportTheme {
 
     /// 结构 CSS 全文（变量经 var() 引用、零色值字
     /// 面；字体栈为结构字面，与 Web 导出同栈）。
+    /// 尾段 @media print 的几何值与屏面逐值对齐
+    /// （2026-12-04 整链重构改判）：PDF 出口自此
+    /// 经打印面生成（MomentExportPdf），打印布局
+    /// 的 shell 内距/页眉宽与下距若与屏面分叉，
+    /// PDF 版式即与 HTML 出口分叉——两面同值由
+    /// 构造保等价，只余 break-inside 与颜色保真
+    /// 两项打印专属规则。
     static let css = """
 *{box-sizing:border-box}
 html{color-scheme:light}
@@ -251,6 +258,6 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
 @page{size:auto;margin:16mm}
-@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 44px 40px}.moment-export-header{width:100%;height:var(--header-h);margin:0 0 22px;break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 16px 40px}.moment-export-header{width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
 """
 }
