@@ -252,6 +252,12 @@ enum BridgeExportProbe {
             pdfChecked = true
             pdfContentChecks(data: data, ctx: ctx, ck: ck)
         }
+        var longChecked = false
+        let runLongPdfChecks: (Data?) -> Void = { data in
+            guard !longChecked else { return }
+            longChecked = true
+            pdfLongContentChecks(data: data, ck: ck)
+        }
         DispatchQueue.main.async {
             maker.make(html: html,
                        fileName: "export-probe.pdf") { url in
@@ -259,12 +265,33 @@ enum BridgeExportProbe {
                     try? Data(contentsOf: $0)
                 }
                 runPdfChecks(data)
-                finish(payload(pdfBytes: data?.count ?? 0))
+                // 长文档面串行续制（2026-12-04 补
+                // 面）：短夹具布局在导航完成前已落
+                // 定、从未覆盖尺寸落定竞态——长篇
+                // 导出装机实报命中 empty content
+                // size。同趟第二制以长夹具走同一
+                // PdfMaker 链，落定等待与长纸面同
+                // 被覆盖，检查落 pdf_long_* 三项。
+                let longMaker = PdfMaker()
+                retainedMaker = longMaker
+                let longHtml = ExportHtml.document(
+                    ctx: makeLongContext())
+                longMaker.make(html: longHtml,
+                    fileName: "export-probe-long.pdf") {
+                    lurl in
+                    let ldata = lurl.flatMap {
+                        try? Data(contentsOf: $0)
+                    }
+                    runLongPdfChecks(ldata)
+                    finish(payload(
+                        pdfBytes: data?.count ?? 0))
+                }
             }
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 15) {
+            deadline: .now() + 30) {
             runPdfChecks(nil)
+            runLongPdfChecks(nil)
             finish(payload(pdfBytes: 0))
         }
     }
@@ -369,6 +396,36 @@ enum BridgeExportProbe {
         pdfBgCheck(doc: doc, ctx: ctx, ck: ck)
         let images = pdfImageCount(data: data)
         ck("pdf_images", images >= 1, "images=\(images)")
+    }
+
+    // ── PDF 长文档面断言 ──
+    // 长夹具第二制的三项：制成（字节量级）、单
+    // 页形态（输出页数恰 1——长纸面一页成文的
+    // 形态锁）、尾部落盘（尾块 todo 文本入文本
+    // 层：todo 文本在短夹具已证可抽，此处只判
+    // 「长文档尾部内容真进了产物」、不与正文
+    // 文本层保真面（pdf_text_body）混账）。无
+    // PDF 数据时三项全落 no-pdf 红（与短面同
+    // 式、不掩盖）。
+    private static func pdfLongContentChecks(
+        data: Data?,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data) else {
+            for name in ["pdf_long_made",
+                         "pdf_long_pages",
+                         "pdf_long_tail"] {
+                ck(name, false, "no-pdf")
+            }
+            return
+        }
+        ck("pdf_long_made", data.count > 1000,
+           "bytes=\(data.count)")
+        ck("pdf_long_pages", doc.pageCount == 1,
+           "pages=\(doc.pageCount)")
+        let text = doc.string ?? ""
+        ck("pdf_long_tail", text.contains("长篇尾标"),
+           "chars=\(text.count)")
     }
 
     // ── PDF 视觉通道（Vision OCR）──
@@ -628,6 +685,57 @@ enum BridgeExportProbe {
     private static func block(
         _ node: [String: Any]) -> BlockState {
         BlockState(node: node)
+    }
+
+    /// 长文档夹具（2026-12-04 补面）：28 段长
+    /// 段落（每段约 380 字）+ 中段引用与图片，
+    /// 内容高度达短夹具数倍量级——首布局时长
+    /// 与 data: 图解码撑高同被拉长，专覆盖尺
+    /// 寸落定等待面（短夹具布局早落定、竞态不
+    /// 显形）。尾块 checked todo「长篇尾标」作
+    /// 尾部落盘标的（todo 文本可抽已由短面证）。
+    /// 其余上下文字段借短夹具组装（同文件表 /
+    /// 同模式 / 同底色），只换正文与标题。
+    private static func makeLongContext()
+        -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let para = String(repeating:
+            "长篇压测段落，量测布局落定与纸面生成。",
+            count: 20)
+        var blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "长篇题"]]]),
+        ]
+        for i in 0..<28 {
+            blocks.append(block(["type": "paragraph",
+                "children": [["text": para]]]))
+            if i == 13 {
+                blocks.append(block(["type": "quote",
+                    "children": [["text": "长篇引言"]]]))
+                blocks.append(block(["type": "image",
+                    "attrs": ["fileId": "probe-img"]]))
+            }
+        }
+        blocks.append(block(["type": "todo",
+            "attrs": ["checked": true],
+            "children": [["text": "长篇尾标"]]]))
+        blocks.append(block(["type": "link-card",
+            "url": "https://example.com",
+            "meta": ["title": "示例站",
+                     "source": "example.com"]]))
+        return ExportContext(
+            title: "长篇探针", displayTitle: "长篇探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: base.dark, pageBgCSS: base.pageBgCSS,
+            bgImageDataURL: nil,
+            bgVeilCSS: base.bgVeilCSS, bgVeilAlpha: 0,
+            columns: nil, blocks: blocks,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
     }
 
     private static func makeContext(

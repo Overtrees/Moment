@@ -3564,6 +3564,45 @@ if has '"EXPORT pdf render"' MomentDiagCoverage.swift \
 else
   bad "PR234-6 诊断覆盖登记漂移"
 fi
+echo "[234b] PDF 长文档尺寸落定（fix_pdf_longdoc_settle，2026-12-04：0.9.112 装机实报长篇导出直接失败——Diag 原因行「PDF make create failed: empty content size」定层：didFinish 同步单读 contentSize、长文档首布局未落定恒读 0；改判落定等待（挂窗后轮询至连续两读不变、有界超时、末值续行），量测读落定值与 AGENTS 量测纪律同型；探针补长文档夹具一例（短夹具布局早落定、竞态不显形））"
+# PR234-7 尺寸落定等待机制（等待入口 + 轮
+# 询 + 稳定判据 + 拍数上限 + settle 读数入
+# 决策记行；contentSize 读取收敛轮询单点、
+# didFinish 直读形态清零）
+if has 'beginSettle' MomentExportPdf.swift \
+   && has 'settlePoll' MomentExportPdf.swift \
+   && has 'settleMaxTicks' MomentExportPdf.swift \
+   && has 'settleStable' MomentExportPdf.swift \
+   && has 'render(wv, content: settleLast)' MomentExportPdf.swift \
+   && has 'settle=' MomentExportPdf.swift \
+   && [ "$(grep -c 'wv.scrollView.contentSize' MomentExportPdf.swift)" = 1 ] \
+   && [ "$(grep -c 'didFinish' MomentExportPdf.swift)" -ge 1 ]; then
+  ok "PR234-7 尺寸落定等待（轮询单点 + 稳定判据 + 有界上限 + settle 读数）"
+else
+  bad "PR234-7 尺寸落定等待缺件"
+fi
+# PR234-8 探针长文档夹具（长夹具构造 + 第
+# 二制文件名 + pdf_long_* 三项检查名在位）
+if has 'makeLongContext' MomentBridgeExportProbe.swift \
+   && has 'export-probe-long.pdf' MomentBridgeExportProbe.swift \
+   && has 'pdf_long_made' MomentBridgeExportProbe.swift \
+   && has 'pdf_long_pages' MomentBridgeExportProbe.swift \
+   && has 'pdf_long_tail' MomentBridgeExportProbe.swift; then
+  ok "PR234-8 探针长文档夹具（长夹具 + 第二制 + pdf_long 三项）"
+else
+  bad "PR234-8 探针长文档夹具缺件"
+fi
+echo "[234c] PDF 打印面页底色（fix_pdf_longdoc_settle (a) 面，2026-12-04：0.9.112 装机 pdf_bg_color 红定层——纯色页底只由 body 内联色承担、打印面不做根背景传播、文档内无 in-flow 满页绘画者；改判 --page-bg 变量钉入单篇根声明 + @media print 壳背景规则（背景图在位时 :has 守卫让行、分段文档不定义变量不压平），屏面零改动）"
+# PR234-9 打印面页底色绘画者（变量钉入单
+# 篇文档根声明 + print 壳规则 + 守卫在位；
+# 合并文档侧不得定义 --page-bg）
+if has '--page-bg' MomentExportHtml.swift \
+   && has 'body:not(:has(> .export-bg)) .moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift \
+   && [ "$(grep -c 'page-bg:' MomentExportHtml.swift)" = 1 ]; then
+  ok "PR234-9 打印面页底色（--page-bg 钉入 + print 壳规则 + 图层守卫）"
+else
+  bad "PR234-9 打印面页底色缺件"
+fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
 # LP220-1..3 单点 python 对账。

@@ -41,6 +41,23 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     private var web: WKWebView?
     private var fileName = "export.pdf"
     private var done: ((URL?) -> Void)?
+    // 内容尺寸落定等待（2026-12-04 长文档定
+    // 因：didFinish 只保证导航完成、不保证首
+    // 次布局落定——长文档在 didFinish 同步单
+    // 读 scrollView.contentSize 恒为 0、命中
+    // 「empty content size」硬失败（0.9.112 装
+    // 机实报、Diag 原因行定层）；短夹具布局早
+    // 落定故探针未覆盖。改判：挂窗后轮询尺寸
+    // 至连续两读不变（落定）才量测生成，等待
+    // 有界、超时取末次非零值续行、恒零才失败。
+    private var settleWork: DispatchWorkItem?
+    private var settleLast = CGSize.zero
+    private var settleStable = 0
+    private var settleTicks = 0
+    /// 落定轮询单拍时长与总上限（拍数）：56
+    /// 拍 × 90ms ≈ 5s——探针 15s 兜底内留足
+    /// 生成余量，用户面导出亦不至久等。
+    private static let settleMaxTicks = 56
 
     func make(html: String, fileName: String,
               completion: @escaping (URL?) -> Void) {
@@ -64,26 +81,82 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
 
     func webView(_ wv: WKWebView,
                  didFinish navigation: WKNavigation!) {
-        render(wv)
+        beginSettle(wv)
     }
 
-    /// 打印面单次生成：纸面按已加载文档的实测
-    /// 内容尺寸定为一页（高 +2pt 吸收布局量化误
-    /// 差、尾部以页底色传播同色不可见）；formatter
-    /// 若仍报多页（内容高被低估），逐页纵向拼入
-    /// 同一输出页、总高随页数——内容零丢失、形
-    /// 态确定。渲染失败（无内容尺寸 / 零页）记
-    /// 失败原因行并回 nil，不产坏文件。
-    private func render(_ wv: WKWebView) {
-        // 打印 formatter 须 WebView 在窗口层级内
-        // 才产出页面（未挂载可产空白/零页）：渲染
-        // 期临时挂入 key window 隐形呈现，毕即摘
-        // 除（finish 单点）。
+    /// 尺寸落定等待入口：先挂窗（打印 formatter
+    /// 须 WebView 在窗口层级内才产出页面、布局
+    /// 亦随挂载推进；未挂载可产空白/零页）——渲
+    /// 染期临时挂入 key window 隐形呈现，毕由
+    /// finish 单点摘除。挂窗后启落定轮询（幂等：
+    /// 重入 didFinish 不重开）。
+    private func beginSettle(_ wv: WKWebView) {
         if wv.window == nil, let win = Self.keyWindow() {
             win.addSubview(wv)
             wv.alpha = 0
         }
-        let content = wv.scrollView.contentSize
+        guard settleWork == nil else { return }
+        settleLast = .zero
+        settleStable = 0
+        settleTicks = 0
+        scheduleSettlePoll(wv)
+    }
+
+    private func scheduleSettlePoll(_ wv: WKWebView) {
+        let work = DispatchWorkItem { [weak self] in
+            self?.settlePoll(wv)
+        }
+        settleWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.09, execute: work)
+    }
+
+    /// 落定轮询单拍：读 scrollView.contentSize，
+    /// 宽高皆正且与上拍等值（±0.5pt）记一稳定
+    /// 拍、连续两拍即落定收口生成；尺寸仍在变
+    /// （长文档布局推进 / data: 图解码撑高）则
+    /// 续等。达上限：末次非零则以末值生成（宁
+    /// 出件不误报失败，决策记行 settle 读数留
+    /// 痕）、恒零才落「empty content size」。
+    private func settlePoll(_ wv: WKWebView) {
+        guard web === wv, done != nil else { return }
+        settleTicks += 1
+        let size = wv.scrollView.contentSize
+        if size.width > 0, size.height > 0,
+           abs(size.width - settleLast.width) <= 0.5,
+           abs(size.height - settleLast.height) <= 0.5 {
+            settleStable += 1
+        } else {
+            settleStable = 0
+        }
+        if size.width > 0, size.height > 0 {
+            settleLast = size
+        }
+        if settleStable >= 2 {
+            settleWork = nil
+            render(wv, content: settleLast)
+            return
+        }
+        if settleTicks >= Self.settleMaxTicks {
+            settleWork = nil
+            // 恒零走 render 的空尺寸分支收口（失
+            // 败原因行单点、不在此另写第二份）。
+            render(wv, content: settleLast)
+            return
+        }
+        scheduleSettlePoll(wv)
+    }
+
+    /// 打印面单次生成：纸面按已落定实测的内容
+    /// 尺寸定为一页（高 +2pt 吸收布局量化误
+    /// 差、尾部以页底色传播同色不可见）；formatter
+    /// 若仍报多页（内容高被低估），逐页纵向拼入
+    /// 同一输出页、总高随页数——内容零丢失、形
+    /// 态确定。渲染失败（零页 / 落定超时尺寸恒
+    /// 零的空尺寸）记失败原因行并回 nil，不产
+    /// 坏文件。
+    private func render(_ wv: WKWebView,
+                        content: CGSize) {
         var failReason: String? = nil
         var pages = 0
         var data: NSMutableData? = nil
@@ -133,7 +206,8 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         // 页数即断点读数——pages>1 即内容高低估的
         // 信号，装机判读直接分流。
         DiagLog.shared.log(.info,
-            "EXPORT pdf render path=print pages=\(pages)")
+            "EXPORT pdf render path=print pages=\(pages)"
+                + " settle=\(settleTicks)")
         var url: URL?
         let target = FileManager.default
             .temporaryDirectory
@@ -153,6 +227,8 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
     }
 
     private func finish(_ url: URL?) {
+        settleWork?.cancel()
+        settleWork = nil
         web?.removeFromSuperview()
         web = nil
         done?(url)

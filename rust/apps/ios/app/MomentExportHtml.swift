@@ -13,7 +13,17 @@ import Foundation
 enum ExportHtml {
     static func document(ctx: ExportContext) -> String {
         let mode = ctx.dark ? "dark" : "light"
+        // --page-bg（2026-12-04 PDF 底色定因）：
+        // 纯色页底此前只由 body 内联 background-
+        // color 承担，而打印面不做根背景传播
+        // （0.9.112 装机 pdf_bg_color 红、众数
+        // 色为白定层）——底色须有 in-flow 绘画
+        // 者：变量钉入根声明、@media print 壳规
+        // 则消费（MomentExportStyles）。合并文档
+        // 不定义此变量（分段底色各自 in-flow、
+        // 壳规则遇未定义变量自动失效、不压平）。
         let root = ExportTheme.rootDecl(dark: ctx.dark)
+            + ";--page-bg:\(ctx.pageBgCSS)"
         return """
         <!doctype html>
         <html lang="\(ExportEsc.attr(ctx.langCode))" data-export-theme="\(mode)" style="\(ExportEsc.attr(root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(ExportEsc.text(ctx.displayTitle))</title><style>:root{\(root)}
