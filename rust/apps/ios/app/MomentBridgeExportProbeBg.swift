@@ -9,10 +9,15 @@
 // frameMatch/compositeExpect/matchRatio 与
 // ProbePdf 侧 rgbaPixels/parseCSSColor）随迁
 // 改 internal（extension 同体、private 文件
-// 作用域不跨文件）。
+// 作用域不跨文件）。fix_pdf_content_inset
+// 续入：内容列标记带量测（codeBandFrame /
+// pdfGeoBandChecks / 加宽负对照）与 HTML
+// 内容几何量测器 ProbeGeoMeasurer（自
+// Probe 本体迁入、本册为探针量测共用面）。
 import Foundation
 import PDFKit
 import UIKit
+import WebKit
 
 extension BridgeExportProbe {
     // ── PDF 背景覆盖面断言（fix_pdf_bg_fullpage）──
@@ -643,5 +648,245 @@ extension BridgeExportProbe {
         return (CGFloat(r) / CGFloat(n) / 255,
                 CGFloat(g) / CGFloat(n) / 255,
                 CGFloat(b) / CGFloat(n) / 255)
+    }
+
+    /// 内容列标记带框（fix_pdf_content_inset）：
+    /// 首页渲染逐行扫代码底色带——代码块
+    /// （pre）是满列宽绘画带（底色 = --code-
+    /// bg 令牌落值），逐像素判带（与代码色逐
+    /// 通道差 ≤0.05 且与页底色最大通道差
+    /// >0.03，防玻璃胶囊等近色面混入），每行
+    /// 取最长连续带段，段长 ≥ 页宽 minRunFrac
+    /// 的行入框：带左 = 各行段首最小值、带右
+    /// = 各行段尾最大值（页宽分数）。几何夹
+    /// 具内除 pre 外无 ≥1/4 页宽的代码色面
+    /// （胶囊宽 ≈130、钮 46、勾选圈 20 皆在
+    /// 阈下），量测对象唯一。无合格行回 nil
+    /// （消费面落 no-band 红、不冒充已量）。
+    static func codeBandFrame(
+        doc: PDFDocument,
+        code: (CGFloat, CGFloat, CGFloat),
+        bg: (CGFloat, CGFloat, CGFloat),
+        minRunFrac: Double)
+        -> (left: Double, right: Double)? {
+        guard let page = doc.page(at: 0) else {
+            return nil
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let size = CGSize(width: max(bounds.width, 1),
+                          height: max(bounds.height, 1))
+        let img = page.thumbnail(of: size,
+            for: .mediaBox)
+        guard let (w, h, px) = rgbaPixels(img)
+        else { return nil }
+        func isBand(_ x: Int, _ y: Int) -> Bool {
+            let off = (y * w + x) * 4
+            let r = CGFloat(px[off]) / 255
+            let g = CGFloat(px[off + 1]) / 255
+            let b = CGFloat(px[off + 2]) / 255
+            let dCode = max(abs(r - code.0),
+                            abs(g - code.1),
+                            abs(b - code.2))
+            let dBg = max(abs(r - bg.0),
+                          abs(g - bg.1),
+                          abs(b - bg.2))
+            return dCode <= 0.05 && dBg > 0.03
+        }
+        let minRun = Int(minRunFrac * Double(w))
+        var left: Int? = nil
+        var right: Int? = nil
+        for y in 0..<h {
+            var runStart: Int? = nil
+            var best: (Int, Int)? = nil
+            for x in 0..<w {
+                if isBand(x, y) {
+                    if runStart == nil {
+                        runStart = x
+                    }
+                    if x == w - 1, let s = runStart,
+                       best == nil
+                        || (best != nil
+                            && x - s
+                                > best!.1 - best!.0) {
+                        best = (s, x)
+                    }
+                } else if let s = runStart {
+                    if best == nil
+                        || x - 1 - s
+                            > best!.1 - best!.0 {
+                        best = (s, x - 1)
+                    }
+                    runStart = nil
+                }
+            }
+            if let b = best,
+               b.1 - b.0 + 1 >= minRun {
+                left = min(left ?? b.0, b.0)
+                right = max(right ?? b.1, b.1)
+            }
+        }
+        guard let l = left, let r = right
+        else { return nil }
+        return (Double(l) / Double(w),
+                Double(r + 1) / Double(w))
+    }
+
+    /// 几何夹具的代码色期望（浅色档令牌落值，
+    /// 经 cssColor/parseCSSColor 既有单点往返，
+    /// 与夹具组装同式）。
+    private static func geoCodeExpect()
+        -> (CGFloat, CGFloat, CGFloat)? {
+        let css = ExportContextBuilder.cssColor(
+            T.codeBgUI.resolvedColor(
+                with: UITraitCollection(
+                    userInterfaceStyle: .light)))
+        return parseCSSColor(css)
+    }
+
+    /// 内容列几何判读（fix_pdf_content_inset）：
+    /// 打印面标记带左右缘分数对账收敛规格——
+    /// 内容总内缩 = 16mm + 16px ≈ 61.35/612
+    /// ≈ 0.100、列宽比 ≈ 0.800（单栏）；双栏
+    /// 左栏带宽比 ≈ 0.380（栏间隙 24 计入）。
+    /// 0.9.115 回归形态（总内缩仅 16）下左缘
+    /// 读 ≈0.026 必红——纸面框只守背景、本项
+    /// 补内容列这一面。分数同入 detail 与
+    /// Diag 记行（EXPORT pdf geoband）。
+    static func pdfGeoBandChecks(
+        data: Data?, ctx: ExportContext,
+        columns: Bool,
+        ck: (String, Bool, String) -> Void) {
+        let name = columns
+            ? "pdf_geo_band_columns"
+            : "pdf_geo_band"
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS),
+              let f = codeBandFrame(doc: doc,
+                  code: code, bg: bg,
+                  minRunFrac: columns ? 0.25 : 0.40)
+        else {
+            ck(name, false, "no-band")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf geoband cols="
+                    + "\(columns ? 1 : 0) band=none")
+            return
+        }
+        let width = f.right - f.left
+        let okL = f.left >= 0.082
+            && f.left <= 0.118
+        let okW = columns
+            ? (width >= 0.34 && width <= 0.42)
+            : (width >= 0.76 && width <= 0.84)
+        let detail = String(format:
+            "l=%.3f w=%.3f", f.left, width)
+        ck(name, okL && okW, detail)
+        DiagLog.shared.log(
+            okL && okW ? .info : .error,
+            "EXPORT pdf geoband cols="
+                + "\(columns ? 1 : 0) " + detail)
+    }
+
+    /// 内容几何负对照（fix_pdf_content_inset）：
+    /// 注入加宽内缩（shell 横向 padding
+    /// 150px）的文档另制一册——标记带左缘须
+    /// 被量出 ≥0.20（远离规格带），证内容几
+    /// 何量测非盲、内缩漂移有检测路；量不出
+    /// 或仍落带内即本项红。
+    static func pdfGeoNarrowControlChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS),
+              let f = codeBandFrame(doc: doc,
+                  code: code, bg: bg,
+                  minRunFrac: 0.25)
+        else {
+            ck("pdf_geo_narrow_control", false,
+               "no-band")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf geoband narrow band=none")
+            return
+        }
+        let seen = f.left >= 0.20
+        let detail = String(format:
+            "l=%.3f", f.left)
+        ck("pdf_geo_narrow_control", seen, detail)
+        DiagLog.shared.log(seen ? .info : .error,
+            "EXPORT pdf geoband narrow " + detail)
+    }
+}
+
+/// 探针内容几何量测器（fix_pdf_content_
+/// inset，自 MomentBridgeExportProbe.swift
+/// 随跨文件共用面迁入、可见性放宽 internal）：
+/// 与 ProbeHtmlMeasurer 同纪律（离屏 612×
+/// 1000、自持至回调、10s 超时空读收口）——
+/// JS 直读标记带（首个 pre）/页眉返回钮/
+/// 双栏两栏的 rect 与视口宽，屏面内容几何
+/// 的桥侧量测路。
+final class ProbeGeoMeasurer:
+    NSObject, WKNavigationDelegate {
+    static var current: ProbeGeoMeasurer?
+    private let webView: WKWebView
+    private var onDone: (([String: Double]) -> Void)?
+    private var fired = false
+
+    override init() {
+        webView = WKWebView(frame: CGRect(
+            x: 0, y: 0, width: 612, height: 1000))
+        super.init()
+        webView.navigationDelegate = self
+    }
+
+    func measure(
+        html: String,
+        done: @escaping ([String: Double]) -> Void) {
+        onDone = done
+        ProbeGeoMeasurer.current = self
+        webView.loadHTMLString(html, baseURL: nil)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 10) { [weak self] in
+            self?.fire([:])
+        }
+    }
+
+    private func fire(_ v: [String: Double]) {
+        guard !fired else { return }
+        fired = true
+        if ProbeGeoMeasurer.current === self {
+            ProbeGeoMeasurer.current = nil
+        }
+        onDone?(v)
+        onDone = nil
+    }
+
+    func webView(_ wv: WKWebView,
+                 didFinish navigation: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.3) { [weak self] in
+            guard let self else { return }
+            self.webView.evaluateJavaScript(
+                "(function(){var q=function(s){return document.querySelector(s)};var r=function(e){return e?e.getBoundingClientRect():null};var pre=q('.editor-body pre');var back=q('.moment-export-back');var cols=document.querySelectorAll('.export-col');var pr=r(pre),br=r(back);var c1=cols.length?r(cols[0]):null;var c2=cols.length>1?r(cols[1]):null;return {vw:window.innerWidth,preL:pr?pr.left:-1,preW:pr?pr.width:0,backL:br?br.left:-1,col1L:c1?c1.left:-1,col1W:c1?c1.width:0,col2L:c2?c2.left:-1,col2W:c2?c2.width:0}})()")
+            { obj, _ in
+                var out: [String: Double] = [:]
+                if let d = obj as? [String: Any] {
+                    for (k, val) in d {
+                        out[k] = (val as? NSNumber)?
+                            .doubleValue ?? -1
+                    }
+                }
+                self.fire(out)
+            }
+        }
+    }
+
+    func webView(_ wv: WKWebView,
+                 didFail navigation: WKNavigation!,
+                 withError error: Error) {
+        fire([:])
     }
 }

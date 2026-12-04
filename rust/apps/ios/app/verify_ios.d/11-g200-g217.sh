@@ -3548,13 +3548,19 @@ if [ "$(grep -c 'MomentExportPdfTextLayer.swift' "$SH")" = 0 ] \
 else
   bad "PR234-3 构建面残留"
 fi
-# PR234-4 打印面几何对齐（@media print 与屏
-# 面同值：shell 内距 16px、页眉宽 100vw 与下
-# 距 28px；44px 旧打印内距清零）
-if has '.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 16px 40px}' MomentExportStyles.swift \
+# PR234-4 打印面几何（改判 2026-12-04 fix_
+# pdf_content_inset：原判据「shell 打印内距
+# 与屏面逐值同值」已被 0.9.115 装机证伪——
+# 它放行了 @page 边距归零后的内容总内缩塌
+# 陷（61.35→16）；改判后的机制：页眉宽/下距
+# 仍与屏面同值，shell 横向打印内距 = 收敛
+# 单点 calc(16mm + 16px)（见 PR234-19），
+# 纵向 24/40 不变。复核锁的是新机制、旧形
+# 态期望同批退役（R51 血统注记）。
+if has '.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px calc(16mm + 16px) 40px}' MomentExportStyles.swift \
    && [ "$(grep -c '24px 44px' MomentExportStyles.swift)" = 0 ] \
    && has 'width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid' MomentExportStyles.swift; then
-  ok "PR234-4 打印面几何对齐（shell 内距/页眉宽与下距同屏面值）"
+  ok "PR234-4 打印面几何对齐（页眉同屏面值 + 横向内距收敛单点）"
 else
   bad "PR234-4 打印面几何漂移"
 fi
@@ -3756,6 +3762,43 @@ if has '@page{size:auto;margin:0}' MomentExportStyles.swift \
   ok "PR234-18 纸面框量测与 @page 边距清零（四边扫描 + 窄化负对照）"
 else
   bad "PR234-18 纸面框量测与 @page 边距清零缺件"
+fi
+
+echo "[234d] 内容列几何收敛（fix_pdf_content_inset_20261204，用户 2026-12-04 升格全面统一收敛：@page margin 在 114 前一职二用——既是背景绘画盒的边距输入、又是内容总内缩的提供者之一；side_white 线只按背景环一职归零，0.9.115 装机实报内容列贴左缘（总内缩 61.35→16、列宽仍旧盒宽、右侧空带），且纸面框只守背景、内容几何无守而全绿出厂。收敛：每个几何量只留一个提供者——背景出血 = .moment-export-page 绘画域 + @page margin:0（PR234-18 守）；内容横向总内缩（打印面）= shell padding 单点 calc(16mm + 16px)，总量守恒 61.35；屏面内缩 = 同一 shell padding 的屏面值 16px；纵向 = 高度链 + 两面同值 24/40。双面守 = 纸面框（背景）+ 内容带量测（内容列），HTML/PDF 两出口、单栏/双栏同守）"
+# PR234-19 内缩提供者收敛单点（打印面 calc
+# 在位 + @page margin:0 与之成对 + shell 规
+# 则全仓恰三处（屏面基规/窄屏面/打印面）
+# 且组装层零 shell 规则——平行提供者无共
+# 存即红）
+if has '@page{size:auto;margin:0}' MomentExportStyles.swift \
+   && has 'padding:24px calc(16mm + 16px) 40px' MomentExportStyles.swift \
+   && [ "$(grep -c 'moment-export-shell{' MomentExportStyles.swift)" = 3 ] \
+   && [ "$(grep -c 'moment-export-shell{' MomentExportHtml.swift)" = 0 ]; then
+  ok "PR234-19 内容内缩收敛单点（打印 calc + @page 0 成对 + shell 规则恰三处）"
+else
+  bad "PR234-19 内容内缩收敛单点缺件"
+fi
+# PR234-20 内容列几何双面守覆盖（PDF 代码
+# 带量测 + 单/双栏判读 + 加宽负对照 + HTML
+# JS rect 量测三读 + geo stage 接线 + 夹具
+# + geoband 记行锚双登记）
+if has 'func codeBandFrame(' MomentBridgeExportProbeBg.swift \
+   && has 'func pdfGeoBandChecks(' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_geo_band_columns' MomentBridgeExportProbeBg.swift \
+   && has 'func pdfGeoNarrowControlChecks(' MomentBridgeExportProbeBg.swift \
+   && has 'EXPORT pdf geoband' MomentBridgeExportProbeBg.swift \
+   && has 'func htmlGeoChecks(' MomentBridgeExportProbe.swift \
+   && has 'html_geo_band' MomentBridgeExportProbe.swift \
+   && has 'html_geo_columns' MomentBridgeExportProbe.swift \
+   && has 'html_geo_narrow_control' MomentBridgeExportProbe.swift \
+   && has 'runGeoStage' MomentBridgeExportProbe.swift \
+   && has 'ProbeGeoMeasurer' MomentBridgeExportProbe.swift \
+   && has 'makeGeoContext' MomentBridgeExportProbeFixture.swift \
+   && has '"EXPORT pdf geoband"' MomentDiagCoverage.swift \
+   && has '"EXPORT html geoband"' MomentDiagCoverage.swift; then
+  ok "PR234-20 内容几何双面守覆盖（带量测 + 双栏 + 负对照 + HTML 三读 + 锚登记）"
+else
+  bad "PR234-20 内容几何双面守覆盖缺件"
 fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"

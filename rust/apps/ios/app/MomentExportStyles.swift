@@ -166,20 +166,26 @@ enum ExportTheme {
 
     /// 结构 CSS 全文（变量经 var() 引用、零色值字
     /// 面；字体栈为结构字面，与 Web 导出同栈）。
-    /// 尾段 @media print 的几何值与屏面逐值对齐
-    /// （2026-12-04 整链重构改判）：PDF 出口自此
-    /// 经打印面生成（MomentExportPdf），打印布局
-    /// 的 shell 内距/页眉宽与下距若与屏面分叉，
-    /// PDF 版式即与 HTML 出口分叉——两面同值由
-    /// 构造保等价，只余 break-inside 与颜色保真
-    /// 两项打印专属规则。@page 边距恒 0（fix_
-    /// pdf_side_white_20261204）：本导出的纸面即
-    /// 文档本身（PdfMaker 纸面 = 内容实测框、全
-    /// 出血），内容内缩由 shell padding 单点承
-    /// 担；@page margin 是打印布局盒（背景绘画
-    /// 者 .moment-export-page 的盒）的唯一边距
-    /// 输入——非 0 即整布局连同背景被内缩、纸
-    /// 面两侧露白（用户 0.9.114 实报）。
+    /// 尾段 @media print 的几何口径（2026-12-04
+    /// 整链重构 + fix_pdf_content_inset_20261204
+    /// 收敛改判）：页眉宽与下距仍与屏面同值；
+    /// shell 横向内距改判为收敛单点——内容总内
+    /// 缩 = 纸面边距量 16mm + 壳内距 16px，由
+    /// @media print 的 shell padding 一处提供
+    /// （calc(16mm + 16px)），纵向两面同值
+    /// 24/40 不变（纵向在 0.9.114 即由高度链锚
+    /// 定纸框、@page 纵向边距从未作用于内容位
+    /// 置）。沿革：16mm 原由 @page margin 兼供
+    /// ——它同时是背景绘画者 .moment-export-
+    /// page 布局盒的边距输入（一职二用），
+    /// fix_pdf_side_white 只按背景环一职将其
+    /// 归零，内容总内缩随之由 61.35 跌至 16px
+    /// （0.9.115 装机实报：内容列贴左缘、列宽
+    /// 仍旧盒宽、右侧空带）。@page margin 恒
+    /// 0 保背景全出血（纸面即文档本身、Pdf-
+    /// Maker 纸面 = 内容实测框），内缩量改由
+    /// 只内缩内容盒的 shell padding 承接——
+    /// 总量守恒、提供者唯一。
     static let css = """
 *{box-sizing:border-box}
 html{color-scheme:light}
@@ -266,6 +272,6 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
 @page{size:auto;margin:0}
-@media print{html,body{height:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-page{min-height:100%}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 16px 40px}.moment-export-header{width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
+@media print{html,body{height:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-page{min-height:100%}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px calc(16mm + 16px) 40px}.moment-export-header{width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
 """
 }
