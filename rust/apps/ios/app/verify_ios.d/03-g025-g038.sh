@@ -1243,8 +1243,12 @@ hcalls = [i for i, l in enumerate(hlines)
           if "onResignSearch()" in l
           and not l.strip().startswith("//")]
 for i in hcalls:
-    fwd = "\n".join(hlines[i:i + 6])
-    if "AvatarView(size: 72)" in fwd:
+    # 改判（impl_home_avatar_20261204）：头像点
+    # 载体由裸 Button+AvatarView 改 HomeAvatar
+    # Button（钮头行在调用行之前），窗改前 3 后
+    # 6 行、字面随形改判，点名口径不变。
+    fwd = "\n".join(hlines[max(0, i - 3):i + 6])
+    if "HomeAvatarButton(size: 72)" in fwd:
         found["header avatar"] = i
     elif "CompactTitle(text:" in fwd:
         found["header compactTitle"] = i
@@ -1945,10 +1949,13 @@ fi
 # 再沿革：拆分 B13 后 Capsule 2 处与 Circle
 # 2 处随编辑器视图族迁 MomentEditorView
 # .swift，两计数改判含 $EVIEW 合计恒 9/8
-# （同式）。
+# （同式）。再改判（impl_home_avatar
+# _20261204）：个人头像面贴图圆裁新增
+# Circle 1 处（$HOMEALL 内 ProfileAvatar
+# Face），Circle 改判 8 → 9、Capsule 不变。
 if [ "$(( $(grep -c 'Capsule()' "$SRC") + $(grep -c 'Capsule()' "$BVIEWSALL") + $(grep -c 'Capsule()' "$DIAG") + $(grep -c 'Capsule()' "$EVIEWALL") + $(grep -c 'Capsule()' "$HOMEALL") ))" = 9 ] \
-   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWSALL") + $(grep -c 'Circle()' "$SETALL") + $(grep -c 'Circle()' "$EVIEWALL") + $(grep -c 'Circle()' "$HOMEALL") ))" = 8 ]; then
-  ok "R31-8 Capsule 9 / Circle 8 计数锚"
+   && [ "$(( $(grep -c 'Circle()' "$SRC") + $(grep -c 'Circle()' "$BVIEWSALL") + $(grep -c 'Circle()' "$SETALL") + $(grep -c 'Circle()' "$EVIEWALL") + $(grep -c 'Circle()' "$HOMEALL") ))" = 9 ]; then
+  ok "R31-8 Capsule 9 / Circle 9 计数锚"
 else
   bad "R31-8 隐式形状计数漂移"
 fi

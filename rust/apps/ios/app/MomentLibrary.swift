@@ -904,7 +904,7 @@ final class Library: ObservableObject {
           {"id":"g13","type":"heading","attrs":{"level":2},
            "children":[{"text":"首页与设置"}]},
           {"id":"g14","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"试一试：长按首页头像，给自己换一张头像"}]},
+           "children":[{"text":"试一试：长按首页头像进入编辑态，再点按头像，给自己换一张头像"}]},
           {"id":"g15","type":"paragraph",
            "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。"}]},
           {"id":"g17","type":"todo","attrs":{"checked":false},

@@ -41,6 +41,11 @@ final class AvatarPressRecognizer: NSObject,
 
     private(set) var recognizer:
         UILongPressGestureRecognizer!
+    /// 记行分面标签（impl_home_avatar_20261204）：
+    /// 默认 EDIT = 编辑页坞头像（既有行逐字不变）；
+    /// 首页头像传 HOME，两面共用本识别器而 Diag 各
+    /// 读各行、不混台账。
+    var tag: String = "EDIT"
     /// 进入投递回调（锚点每次 update 以最新闭包
     /// 刷新，与 DragPressAnchor 行注册同纪律）。
     var onPress: () -> Void = {}
@@ -88,7 +93,7 @@ final class AvatarPressRecognizer: NSObject,
         pressOrigin = pt
         changedLogged = false
         DiagLog.shared.log(.info,
-            "EDIT avatar press target "
+            "\(tag) avatar press target "
             + "x=\(Int(pt.x)) y=\(Int(pt.y))")
         return true
     }
@@ -125,7 +130,7 @@ final class AvatarPressRecognizer: NSObject,
         @unknown default: name = "other"
         }
         DiagLog.shared.log(.info,
-            "EDIT avatar press state=\(name) "
+            "\(tag) avatar press state=\(name) "
             + "ms=\(ms) disp=\(disp)")
     }
 
@@ -163,6 +168,9 @@ final class AvatarPressRecognizer: NSObject,
 /// 不持手势语义（语义在 AvatarPressRecognizer
 /// 与 EditorHeaderView 两单点）。
 struct AvatarPressAnchor: UIViewRepresentable {
+    /// 记行分面标签（默认 EDIT 与既有调用点逐字等
+    /// 价；首页头像传 "HOME"，见识别器 tag 注）。
+    var tag: String = "EDIT"
     var onPress: () -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -224,6 +232,7 @@ struct AvatarPressAnchor: UIViewRepresentable {
                 press = AvatarPressRecognizer()
             }
             press?.onPress = anchor.onPress
+            press?.tag = anchor.tag
             press?.frameSource = view
             guard let host = topHost(from: view)
             else {
@@ -252,7 +261,7 @@ struct AvatarPressAnchor: UIViewRepresentable {
                             onTimeout: {
                                 DiagLog.shared.log(
                                     .warn,
-                                    "EDIT avatar press attach timeout (no window)")
+                                    "\(anchor.tag) avatar press attach timeout (no window)")
                             })
                 }
                 return
@@ -272,7 +281,7 @@ struct AvatarPressAnchor: UIViewRepresentable {
                     host.addGestureRecognizer(rec)
                 }
                 DiagLog.shared.log(.info,
-                    "EDIT avatar press attached")
+                    "\(anchor.tag) avatar press attached")
             }
         }
 

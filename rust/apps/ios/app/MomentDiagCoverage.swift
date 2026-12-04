@@ -100,11 +100,16 @@ enum DiagCoverage {
                     "MomentHomeMultiSelect.swift",
                     "MomentHomePerf.swift"],
             surfaces: ["home.view", "home.row",
-                       "home.sublist"],
+                       "home.sublist",
+                       "home.avatar"],
             probes: ["home_geometry"],
             anchors: ["APP home rows derived",
                       "APP search capsule",
                       "HOME groups assemble",
+                      "HOME avatar source",
+                      "HOME avatar account refresh",
+                      "HOME avatar edited",
+                      "HOME avatar edit",
                       "CREATE listpass",
                       "APP home rowsync",
                       "APP home rowcover",
@@ -130,7 +135,9 @@ enum DiagCoverage {
                       "home.row#pinned",
                       "home.row#multiSelected",
                       "home.sublist#hiddenIds",
-                      "home.sublist#expanded"],
+                      "home.sublist#expanded",
+                      "home.avatar#editing",
+                      "home.avatar#source"],
             failNote: "本模块记行全为 info：搜索/保存等失败证据在 library 模块的失败行（搜索失败/保存失败族），首页本体无独立失败通道",
             exempt: "", cover: "",
             decision: ["HOME derive frozen",
@@ -140,9 +147,12 @@ enum DiagCoverage {
                        "APP row expand tap",
                        "APP multi enter",
                        "APP multi haptic",
+                       "HOME avatar source",
+                       "HOME avatar account refresh",
                        "APP multi export start"],
             mcp: "diag:HOME derive; diag:APP home rows;"
                 + " diag:APP home rowcover;"
+                + " diag:HOME avatar;"
                 + " diag:APP multi;"
                 + " scenario:home_scroll_perf;"
                 + " scenario:media_content_convergence;"

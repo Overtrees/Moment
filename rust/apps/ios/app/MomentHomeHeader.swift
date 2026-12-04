@@ -63,11 +63,14 @@ struct HomeFloatingHeader: View {
     var body: some View {
         ZStack {
             HStack(alignment: .top, spacing: 12) {
-                Button {
+                // 首页头像钮（impl_home_avatar
+                // _20261204）：个人头像面 + 同款编辑
+                // （长按门禁换图）收编 HomeAvatar
+                // Button；常态点按仍进设置（回调即
+                // 旧钮 action 逐字）。
+                HomeAvatarButton(size: 72) {
                     onResignSearch()
                     nav.dest = .settings
-                } label: {
-                    AvatarView(size: 72)
                 }
                 // P-06：头像钮补无障碍标签。
                 .accessibilityLabel(
