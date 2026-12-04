@@ -14,7 +14,9 @@
 
 ## 二、组版与冒烟账
 
-（待 tree 冒烟后回填。）
+- **合流硬门终局**：`MERGE GATE PASS head=db489c8e`（版本笔；合流树静态段 STATIC ALL PASS——三线新组 [234] PR234-24..26 / [245] HT245 + [245b] / [246] SD246 全绿，组号撞号与 DOCS 索引冲突收口见合流账）。
+- tree 同步 / 冒烟 / 出包（主线直执，2026-12-04）：bundle 单段（^570cb6dd，81,537 B）同步后 `smoke_ios.sh` 四阶 **SMOKE ALL GREEN**（cargo test --workspace / FFI 静态库重建 / ipa 构建 / verify_ios.sh 全量，含 export_probe 夹具面与三线新断言组全绿）。
+- ipa `Moment-0.9.117.ipa` 14,913,920 B、md5 ded303db7fdb6a0be497b16bb6eb067f（tree 与本机拉回逐值一致）。
 
 ## 三、装机后待验清单（WORKFLOW 8.6 增量包）
 
