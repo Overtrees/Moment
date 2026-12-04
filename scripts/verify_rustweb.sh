@@ -4643,6 +4643,76 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 67) 卡面截断口径对齐锁（align_card_face_text_image，2026-12-04；节号
+# 沿革：§65 已由展开计数 Web 面线、§66 已由多选选区冲突线在同批候选占用，
+# 本线取 §67，合流时三节并存、判据不变） ---
+# 判据（docs/reports/align_card_face_text_image_20261204.md）：
+# ① 文本卡标题 .item-title-text max-width == 100%（与图片卡同以标题区全宽
+#    为上限），60% 旧值零残留；
+# ② 图片卡标题 .img-card-title-text 走 flex: 1 1 0%（.t 行与文本卡同分布
+#    对半，标签区不被长标题压塌）；
+# ③ 胶囊单枚上限单点：窄屏 .item-tag 与宽屏 .container .item-tag 同式
+#    calc(50% - 2px)，图片卡宽屏规则不再自带 max-width（同值收敛、非两份）；
+# ④ 行为探针在位且登记 run_all。
+echo "§67 卡面截断口径对齐（align_card_face_text_image_20261204）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, sys, os
+web = pathlib.Path(sys.argv[1]); root = sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §67 " + msg)
+def strip_css(t):
+    return re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+base = strip_css((web / "styles/base.css").read_text(encoding="utf-8"))
+nbase = norm(base)
+# ① 标题口径
+m = re.search(r"\.item-title-text\{([^}]*)\}", nbase)
+if not m:
+    bad("base.css 未找到窄屏 .item-title-text 规则")
+elif "max-width:100%" not in m.group(1):
+    bad("窄屏 .item-title-text max-width 应为 100%（实得 %s）" % m.group(1)[:80])
+if "max-width:60%" in nbase:
+    bad("base.css 仍有 max-width:60% 残留（标题旧口径未清）")
+# ② 图片卡标题 flex 对半
+m2 = re.search(r"\.img-card-title-text\{([^}]*)\}", nbase)
+if not m2:
+    bad("base.css 未找到窄屏 .img-card-title-text 规则")
+elif "flex:110%" not in m2.group(1):
+    bad("窄屏 .img-card-title-text 应走 flex: 1 1 0%（实得 %s）" % m2.group(1)[:80])
+# ③ 胶囊单点
+m3 = re.search(r"\.item-tag\{([^}]*)\}", nbase)
+if not m3:
+    bad("base.css 未找到窄屏 .item-tag 规则（胶囊上限单点缺失）")
+elif "max-width:calc(50%-2px)" not in m3.group(1):
+    bad("窄屏 .item-tag max-width 应为 calc(50% - 2px)")
+m4 = re.search(r"\.container\.item-tag\{([^}]*)\}", nbase)
+if not m4:
+    bad("base.css 未找到宽屏 .container .item-tag 规则")
+elif "max-width:calc(50%-2px)" not in m4.group(1):
+    bad("宽屏 .container .item-tag max-width 应为 calc(50% - 2px)（与图片卡同值单点）")
+m5 = re.search(r"\.container\.img-card\.item-tag\{([^}]*)\}", nbase)
+if not m5:
+    bad("base.css 未找到宽屏 .container .img-card .item-tag 规则")
+elif "max-width" in m5.group(1):
+    bad("宽屏图片卡 .item-tag 不得再自带 max-width（应收敛至 .container .item-tag 单点）")
+# ④ 探针登记
+probe = os.path.join(root, "tests", "probe_card_face_align.mjs")
+if not os.path.exists(probe):
+    bad("tests/probe_card_face_align.mjs 缺失")
+else:
+    runall = open(os.path.join(root, "tests", "run_all_tests.sh"), encoding="utf-8").read()
+    if "probe_card_face_align" not in runall:
+        bad("run_all_tests.sh 未登记 probe_card_face_align")
+if not fail:
+    print("✓ §67 卡面对齐：标题 100% 同口径（60% 零残留）/ 图片卡标题 flex 对半 / 胶囊上限 calc(50% - 2px) 双宽单点 / 探针登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
