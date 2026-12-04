@@ -18,7 +18,7 @@
 ## 二、组版与冒烟账
 
 - **合流硬门终戳**：`MERGE GATE PASS head=3deae815f60b055c1b7538a10c31454323c26999 2026-12-04T09:24:23Z`（工作树干净 + verify_ios_static 全绿 + 文档门全绿，R50 三检；首跑仅红 SEL 报告缺证据层标注一行、补行后复跑 PASS）。
-- tree 同步 / 冒烟 / 出包：归主线直执（派单定），回填于此。
+- tree 同步 / 冒烟 / 出包（主线直执，2026-12-04）：bundle 三段（基点 b50accca → bd85f030 → 8dbb5d42 → a2c39449）同步 tree 克隆 Moment-108，`smoke_ios.sh` 四阶 **SMOKE ALL GREEN**；ipa `Moment-0.9.114.ipa` 14,813,717 B、md5 bd91dd1eaa834cd01652ac7300ae77e4（tree 与本机拉回逐值一致）。组版途中构建级定罪三处合流潜伏缺陷并当场根治（均已成笔）：① WriteDrag 遍内 WriteSelect 重复输入（显式次级与标准清单双登记，5bc5fa8e 前笔）；② DocFrame 拆分后 private 未随文件头既定口径改 internal（8dbb5d42）；③ 10-tail 链接清单 `""$` 误字致引号奇偶错位、尾段语法断裂（a2c39449）。三处同型：静态门与计数对账均不覆盖构建脚本语法/跨文件作用域，唯真实构建可判——与 R50「测试测不出的读代码/靠真实路径定因」互证；后续合流批静态段宜补 build-app2.d 拼接 `bash -n` 与跨文件 private 作用域两检（留账待立项）。
 
 ## 三、装机后待验清单
 
