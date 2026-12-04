@@ -63,7 +63,7 @@ Swift `private`/`fileprivate` 为文件作用域：声明留 private 而被他�
 ## 六、验证账
 
 - `verify_ios_static.sh`：**STATIC ALL PASS**，✓ 1060，组面含 [240][241][242][243]（抽取器 FORBIDDEN 守卫无点名）。
-- `verify_ios_merge_gate.sh`：见本线收口戳（工作树成笔后跑，戳记于交账）。
+- `verify_ios_merge_gate.sh`：**MERGE GATE PASS head=ac862121627797dd709efab8222283860875d28e**（2026-12-04T12:38:26Z，内容笔上实跑；本回填笔仅动本报告文本）。
 - 全量 verify（冒烟第 4 步）口径不变：[218] 余段（MS218-11/SI218/XC218/RP218）与 [240]/[241] 在全量段按组序照跑，判据无一降级；本线未在 tree 跑冒烟（按验证合并跑口径，全量归合流批）。
 
 ## 七、四维交代
