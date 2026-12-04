@@ -215,6 +215,15 @@ enum BridgeExportProbe {
         ck("md_math_kept", md.contains("$x^2$"))
         // ── PDF 面（实制；PdfMaker 须自持到回调
         // ——静态位保留、完成即清） ──
+        // 二分对照矩阵（2026-12-04 组版追加）：
+        // 短夹具正文三片段（一级题/引言/图文说明）
+        // 文本层独缺、八轴普查全轴证伪——同文档
+        // 同趟注入八个对照控件（各变一轴：元素/
+        // 规格/包裹/嵌套），pdf_text_controls 回
+        // 缺失集作二分判读（量测跑首跑不定分、
+        // 判读后锁期望集）。注入只及 PDF 制面、
+        // HTML/MD 断言面仍取原文档。
+        let pdfHtml = injectingControls(html)
         let maker = PdfMaker()
         retainedMaker = maker
         var finished = false
@@ -259,7 +268,7 @@ enum BridgeExportProbe {
             pdfLongContentChecks(data: data, ck: ck)
         }
         DispatchQueue.main.async {
-            maker.make(html: html,
+            maker.make(html: pdfHtml,
                        fileName: "export-probe.pdf") { url in
                 let data = url.flatMap {
                     try? Data(contentsOf: $0)
@@ -347,6 +356,55 @@ enum BridgeExportProbe {
     private static let pdfFragments = ["一级题", "三级题",
         "引言", "已办", "图文说明", "示例站"]
 
+    // ── 二分对照矩阵（(b) 三缺定因，fix_pdf_
+    // longdoc_settle §3.2）──
+    // 八控件与原三缺同文档同趟、各变一轴：甲 =
+    // h1 规格（28px/700）落 p 元素；乙 = h3 承
+    // 28px；丙 = h1 落 20px；丁 = blockquote 落
+    // 正文 16px；戊 = 裸 div 正文规格；己 = 卡
+    // 外 figure>figcaption（脱 img-text-card 包
+    // 裹）；庚 = 卡外 span.itc-text（脱 figure
+    // 包裹）；辛 = blockquote 内嵌 span（引言的
+    // 直文本改嵌套）。判读分流：缺随元素走 →
+    // 生成侧标记面；随规格走 → 样式面；控件全
+    // 在唯原三段缺 → 块构成/顺序面；控件与原
+    // 三段同型缺 → 格式化器内在行为（升级自绘
+    // 案待裁）。首跑作量测跑：pdf_text_controls
+    // 的 detail 回缺失集供判读、本检查暂以「全
+    // 在」为绿（判读后把期望集锁为正式断言）。
+    private static let pdfControlTexts = ["对照甲",
+        "对照乙", "对照丙", "对照丁", "对照戊",
+        "对照己", "对照庚", "对照辛"]
+
+    private static func controlsMarkup() -> String {
+        "<p style=\"font-size:28px;font-weight:700\">"
+            + "对照甲</p>"
+            + "<h3 style=\"font-size:28px\">对照乙</h3>"
+            + "<h1 style=\"font-size:20px\">对照丙</h1>"
+            + "<blockquote style=\"font-size:16px\">"
+            + "对照丁</blockquote>"
+            + "<div>对照戊</div>"
+            + "<figure><figcaption>对照己"
+            + "</figcaption></figure>"
+            + "<span class=\"itc-text\">对照庚</span>"
+            + "<blockquote><span>对照辛</span>"
+            + "</blockquote>"
+    }
+
+    // 注入单点：控件置于 shell 内、editor-body
+    // 之后（与正文同绘画流、类样式同源）；无
+    // </main> 锚则原样返回——控件缺位会由
+    // pdf_text_controls 全缺红显形、不掩盖。
+    private static func injectingControls(
+        _ doc: String) -> String {
+        guard let anchor = doc.range(
+            of: "</main>", options: .backwards)
+        else { return doc }
+        return doc.replacingCharacters(
+            in: anchor.lowerBound..<anchor.lowerBound,
+            with: controlsMarkup())
+    }
+
     private static func pdfContentChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
@@ -354,7 +412,8 @@ enum BridgeExportProbe {
               let doc = PDFDocument(data: data) else {
             for name in ["pdf_pages", "pdf_text_title",
                          "pdf_text_body", "pdf_visual_body",
-                         "pdf_bg_color", "pdf_images"] {
+                         "pdf_bg_color", "pdf_images",
+                         "pdf_text_controls"] {
                 ck(name, false, "no-pdf")
             }
             return
@@ -374,6 +433,18 @@ enum BridgeExportProbe {
                ? "fragments=\(fragments.count)"
                : "missing="
                    + missing.joined(separator: ","))
+        // 二分对照读数（量测跑）：缺失集经
+        // detail 回桥侧判读、Diag 只记计数（夹
+        // 具正文不入 Diag 的既有口径）。
+        let controlMissing = pdfControlTexts.filter {
+            !text.contains($0)
+        }
+        ck("pdf_text_controls", controlMissing.isEmpty,
+           controlMissing.isEmpty
+               ? "controls=\(pdfControlTexts.count)"
+               : "missing="
+                   + controlMissing.joined(
+                       separator: ","))
         let visual = pdfVisualMissing(doc: doc,
                                       fragments: fragments)
         if let visual {
@@ -392,7 +463,8 @@ enum BridgeExportProbe {
             missing.isEmpty && (visual?.isEmpty ?? false)
                 ? .info : .error,
             "EXPORT pdf layers textMissing=\(missing.count) "
-                + "visualMissing=\(visual?.count ?? -1)")
+                + "visualMissing=\(visual?.count ?? -1) "
+                + "controlsMissing=\(controlMissing.count)")
         pdfBgCheck(doc: doc, ctx: ctx, ck: ck)
         let images = pdfImageCount(data: data)
         ck("pdf_images", images >= 1, "images=\(images)")

@@ -3603,6 +3603,19 @@ if has '--page-bg' MomentExportHtml.swift \
 else
   bad "PR234-9 打印面页底色缺件"
 fi
+echo "[234d] PDF 文本层三缺二分对照（0.9.113 组版追加，承 fix_pdf_longdoc_settle §3.2：(b) 三缺八轴普查全轴证伪、定因未闭合——探针短夹具同文档同趟注入八对照控件（元素/规格/包裹/嵌套各变一轴），pdf_text_controls 首跑作量测跑回缺失集供二分判读，判读后锁期望集；本锁只守夹具构造面与检查在位，判读结论归装机桥验）"
+# PR234-10 二分对照夹具（控件矩阵构造 + 注
+# 入单点 + pdf_text_controls 检查名在位）
+if has 'pdfControlTexts' MomentBridgeExportProbe.swift \
+   && has 'controlsMarkup' MomentBridgeExportProbe.swift \
+   && has 'injectingControls' MomentBridgeExportProbe.swift \
+   && has 'pdf_text_controls' MomentBridgeExportProbe.swift \
+   && has '对照甲' MomentBridgeExportProbe.swift \
+   && has '对照辛' MomentBridgeExportProbe.swift; then
+  ok "PR234-10 二分对照夹具（八控件矩阵 + 注入单点 + 量测检查）"
+else
+  bad "PR234-10 二分对照夹具缺件"
+fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
 # LP220-1..3 单点 python 对账。
