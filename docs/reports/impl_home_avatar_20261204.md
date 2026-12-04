@@ -47,7 +47,7 @@
 - `list.rs`：`HomeAvatarSource` 三级枚举 + `home_avatar_source` 纯派生 + `local_storage_item`/`set_local_storage_item` 读/写单点（None=摘键）；AvatarContent 改派生消费（新增 src_gen 代际 prop 订阅重读）；`home_avatar_tests` 三测（编辑压账号 / 账号→恐龙回落 / 空串缺席）。
 - `main.rs`：App 加 profile_avatar_gen / profile_edit / profile_menu / profile_press_gen / profile_edit_at 信号；页眉 h1 头像包 `.home-avatar-wrap`：pointerdown 480ms 计时进/出编辑态、pointerup/leave 取消、编辑态 click 截断冒泡 + 进入后 300ms 收尾点击吞噬（与原生时戳口径同值）；有编辑图弹选择面（更换/恢复默认/取消，复用 editor.avatar_* 文案），无图直触 `#file-profile-avatar` 文件输入（FileReader 读 data URL，与 editor pick_avatar 同形）；写入/清除经写单点 + 代际递增 + Diag 记行 `HOME avatar edited set/reset (web)`、`HOME avatar edit enter (web)` 等。
 - `base.css`：`.home-avatar-wrap` / `.editing`（outline 2px accent + offset 3px，与原生 EditStroke 同几何）/ `.home-avatar-menu`（玻璃令牌 `--glass-control-*`、危险项 `--color-danger`，无裸值）。
-- 校验新节 **§70**（避批四已占 §65–§69）入 scripts/verify_rustweb.sh：派生单点+三测 / 写单点恰两处 / 长按编辑+选图面+Diag 三记行。
+- 校验新节 **§70**（避批四已占 §65–§69）入 scripts/verify_rustweb.sh：派生单点+三测 / 写单点恰两处 / 长按编辑+选图面+Diag 三记行。（节号沿革：批五合流时与去 # 线同占 §70，本节重排 **§71**、判据不变，见 prep_web_merge_batch5_20261204。）
 - **与原生的分叉（如实登记）**：① Web 页眉常驻、无选图面关闭/离树面，编辑态退出以「编辑态内再长按」收口（原生靠选图面关闭/离树）；② Web 选图存 FileReader data URL 原图，无 JPEG 0.85 压缩（浏览器侧无现行解码压缩单点，属呈现层差异、非派生口径差异）。
 
 ## 六、描述改正（《使用指南》种子 g14）
@@ -71,7 +71,7 @@
 ## 九、验证账
 
 - 原生：改动 5 个 Swift 文件以 build-app2 同款参数逐个 primary 真编译零 error（含 MomentLibrary.swift g14 改文后复编）；verify_ios_static 本机 STATIC ALL PASS（含 PA226、[161] 指南刷新组在 g14 改文后仍全绿）；PA226-2 夹具单跑全过 + 变异负对照咬合。
-- Web：cargo test -p moment-web 140/140 全过（新增派生三测）；verify_rustweb 本机 §70 通过，全卷仅 dist 缺失 14 项红——未构建工作树的环境基线类（dist 不存在），与基线红集同类、无本线新增红。
+- Web：cargo test -p moment-web 140/140 全过（新增派生三测）；verify_rustweb 本机 §70 通过（批五合流后为 §71），全卷仅 dist 缺失 14 项红——未构建工作树的环境基线类（dist 不存在），与基线红集同类、无本线新增红。
 - **未竟面**：真机/桥面实测（长按进编辑态、换图、来源切换读面）归合流组版装机批（原生 0.9.111）；Web 线上探针复验归下一轮 Web 合流部署批；iCloud 真源接入待个人 Developer 账号与容器到位后替换 provider 实现。
 
 ## 十、处置
