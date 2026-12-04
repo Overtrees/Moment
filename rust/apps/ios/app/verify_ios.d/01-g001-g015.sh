@@ -1361,7 +1361,7 @@ fi
 # （目的地 body 直挂 item 恰一、两页构造、
 # 行序 诊断<桥、自检面与 Diag 产线、分隔
 # 线同值）+ settings.advanced 五语值锁 +
-# 新文件构建接线计数（170 遍 + .o 恰 2）。
+# 新文件构建接线计数（184 遍 + .o 恰 2）。
 if python3 - "$LANGDIR" "$SH" <<'PYEOF'
 import json, pathlib, sys
 root = pathlib.Path("MomentSettings.swift").read_text(encoding="utf-8")
@@ -1411,7 +1411,7 @@ for code, want in exp.items():
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
-# 新文件全遍登记 170 行 + .o 行恰 2（自有
+# 新文件全遍登记 184 行 + .o 行恰 2（自有
 # 遍产出 + 主链接行）+ primary 在位。
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
@@ -1428,7 +1428,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 177 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 184 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（474 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（478 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（209 份）
+### fix_* — 修复线（210 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -143,6 +143,7 @@
 - `fix_drag_pickup_visual.md` — 拖拽拾起渲染根治报告（0.9.50）：卡片拾起多出白色背景块
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
+- `fix_editor_crossline_selection_20261204.md` — 编辑页正文选区不能跨行——定因与根治（fix_editor_crossline_selection，2026-12-04）
 - `fix_editor_hashtag_pill_20261204.md` — 正文行内 hashtag 胶囊根治（HT236）
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
 - `fix_expand_count_format_20261203.md` — 时间流分组折叠计数缩写格式化（fix_expand_count_format_20261203）
@@ -290,7 +291,7 @@
 - `fix_web_xsel_edge.md` — Web 跨块选区边角洞核修（非 K5 路径丢弃首/尾外侧原子）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（70 份）
+### audit_* / audit2_* — 审计线（71 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -309,6 +310,7 @@
 - `audit_detail_settings.md` — 数值级对齐排查 · 线 4：设置族 / 诊断 / 图片页 / 搜索 / 天气
 - `audit_dev_dimensions_20261203.md` — 开发者维度审计（2026-12-03）
 - `audit_diag_decision_coverage.md` — 诊断决策层覆盖审计（audit_diag_decision_coverage）
+- `audit_diag_web_remnants_20261204.md` — 诊断残留普查与治理（audit_diag_web_remnants）
 - `audit_docs_coverage_20261202.md` — 文档覆盖排查报告（2026-12-02）
 - `audit_docs_optimization_20261202.md` — 文档双维度优化审计（2026-12-02）
 - `audit_drag_pickup_round3.md` — 拖拽拾起第三轮排查报告（0.9.47 真机证据定因）
@@ -418,7 +420,7 @@
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（60 份）
+### release_* — 发布线（61 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -436,6 +438,7 @@
 - `release_0.9.111.md` — 0.9.111 发布报告（build 138，现行版）
 - `release_0.9.112.md` — 0.9.112 发布报告（build 139，现行版）
 - `release_0.9.113.md` — 0.9.113 发布报告（build 140，现行版）
+- `release_0.9.114.md` — 0.9.114 发布报告（build 141，现行版）
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
@@ -572,9 +575,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（28 份）
+### 其他单件 / 小组（29 份）
 
-未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：verify 3、chore 2、eval 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、merge 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
@@ -588,6 +591,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `eval_docs_index_duplication_20261202.md` — 评估：文档总索引（DOCS.md）与正文软链接是否重复（2026-12-02）
 - `govern_assertion_registry_frontload_20261204.md` — 治理报告：断言登记面前置——普查拆入本机静态段 + 合流硬门 + 登记清单单点化（govern_assertion_registry_frontload）
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
+- `merge_09114_20261204.md` — 0.9.114 合流收尾报告（2026-12-04）
 - `moment-visual-language.md` — Mynote 视觉规范：响应式布局、导出一致性与玻璃材质
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）

@@ -832,7 +832,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
         problems.append("lang %s missing %s" % (code, miss))
 # TS95-7
 if sh.count("MomentTextSize.swift") != 184:
-    problems.append("build passes != 180")
+    problems.append("build passes != 184")
 if 'primary-file "$HERE/MomentTextSize.swift"' not in sh:
     problems.append("textsize primary missing")
 if sh.count("textsize.o") != 2:
