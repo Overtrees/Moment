@@ -115,6 +115,7 @@ enum DiagCoverage {
                       "APP home rowcover",
                       "APP row expand tap",
                       "HOME derive frozen",
+                      "HOME tagscan",
                       "APP multi enter",
                       "APP multi toggle",
                       "APP multi export start",
@@ -131,6 +132,7 @@ enum DiagCoverage {
                       "home.view#multiCount",
                       "home.view#multiManifest",
                       "home.row#form",
+                      "home.row#tags",
                       "home.row#coverFileId",
                       "home.row#pinned",
                       "home.row#multiSelected",
@@ -141,6 +143,7 @@ enum DiagCoverage {
             failNote: "本模块记行全为 info：搜索/保存等失败证据在 library 模块的失败行（搜索失败/保存失败族），首页本体无独立失败通道",
             exempt: "", cover: "",
             decision: ["HOME derive frozen",
+                       "HOME tagscan",
                        "OPS skip step=",
                        "APP home rowsync",
                        "APP home rowcover",
@@ -150,8 +153,11 @@ enum DiagCoverage {
                        "HOME avatar source",
                        "HOME avatar account refresh",
                        "APP multi export start"],
-            mcp: "diag:HOME derive; diag:APP home rows;"
+            mcp: "diag:HOME derive; diag:HOME tagscan;"
+                + " diag:APP home rows;"
                 + " diag:APP home rowcover;"
+                + " scenario:home_card_tags;"
+                + " scenario:home_card_tagonly;"
                 + " diag:HOME avatar;"
                 + " diag:APP multi;"
                 + " scenario:home_scroll_perf;"
@@ -245,6 +251,7 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
+                       "EDIT hashtag commit-form",
                        "EDIT focus begin",
                        "EDIT sel veto",
                        "EDIT bgsheet derive"],

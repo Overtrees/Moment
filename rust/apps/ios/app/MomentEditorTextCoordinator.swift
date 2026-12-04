@@ -46,6 +46,13 @@ extension BlockTextView {
         /// 只记时刻与聚合值、不碰正文（见
         /// MomentInputLatency.swift 文件头）。
         let inputMeter = InputLatencyMeter()
+        /// 组字在途旗（fix_hashtag_fullchain_
+        /// 20261204）：didChange 见 marked 即置
+        /// 位、首个 unmarked didChange 消费并清
+        /// 零——组字提交（IME 回车/点选提交）的
+        /// 检出单点，供提交拍成形触发判读（见
+        /// textViewDidChange 尾段）。
+        var wasComposing = false
         init(_ p: BlockTextView) { parent = p }
 
         deinit { inputMeter.invalidate() }
@@ -403,8 +410,15 @@ extension BlockTextView {
                 // 体 nil 守卫、逐 marked 更新重复调
                 // 无副作用）。
                 parent.editor?.collapseXSel()
+                // 组字在途置旗（成形触发检出，见尾
+                // 段）：逐 marked 更新重复置位无副
+                // 作用、提交/取消拍由首个 unmarked
+                // didChange 单点消费。
+                wasComposing = true
             }
             guard tv.markedTextRange == nil else { return }
+            let commitTransition = wasComposing
+            wasComposing = false
             // 输入延迟量测记点（量测口径统一批）：
             // 此处 = 变更提交点（组字中间态已在上
             // 方守卫早退、与 Web 非组字输入同语
@@ -425,6 +439,49 @@ extension BlockTextView {
             // 型后扫全 doc 转首个命中段落；组字期已
             // 在上方守卫早退、不会以拼音中间态命中。
             parent.editor?.applySmartPrefixIfNeeded()
+            // 组字提交成形触发（fix_hashtag_
+            // fullchain_20261204，IME 面定因见报
+            // 告）：IME 回车被组字提交消费、不达
+            // shouldChange 的拆块支（其 marked
+            // 守卫恒放行），提交后块仍为第一响应
+            // 者——既有两成形面（reloadContent
+            // 重建 / updateUIView 非编辑态刷新）
+            // 皆不覆盖此拍，标签在中文输入下恒
+            // 不成形（非 IME 回车拆块则同拍成
+            // 形，两路不对称）。本触发补齐该拍：
+            // 全量同步后对活 textStorage 做一次
+            // 涂装刷新——纯属性写（文本/runs 零
+            // 触、Marks.runs 回读不消费此二键、
+            // 数据零侵入不变）、段集未变恒空转
+            // （refresh 返回 nil、无标签提交零
+            // 记行零扰动）；组字取消同路收敛
+            // （终态文本无标签即空转）。成形发
+            // 生记行 EDIT hashtag commit-form，
+            // 与 form/pills 两面成三面判读。
+            if commitTransition,
+               parent.block.type != "codeBlock" {
+                let baseColor = BlockTextView
+                    .baseColorUI(for: parent.block)
+                if let n = HashtagPillPaint.refresh(
+                    storage: tv.textStorage,
+                    baseColor: baseColor) {
+                    DiagLog.shared.log(.info,
+                        "EDIT hashtag commit-form "
+                        + "\(parent.block.id) n=\(n)")
+                    // 输入属性复位基准（与 reload-
+                    // Content 同口径、只在真成形
+                    // 时）：防紧随胶囊段后键入继承
+                    // 胶囊前景色（显示层残留、runs
+                    // 回读不消费前景、本复位只归
+                    // 视觉面）；未成形的提交不触输
+                    // 入属性（组字上下文零扰动）。
+                    tv.typingAttributes = [
+                        .font: Marks.baseFont(
+                            for: parent.block),
+                        .foregroundColor: baseColor,
+                    ]
+                }
+            }
         }
 
         // F-09 一期失效对账（Web selectionchange 对

@@ -447,6 +447,185 @@ enum UITestScenarioHashtagPill {
                     }
                 }
             },
+            // 步 7：IME 组字提交成形（fix_hashtag_
+            // fullchain_20261204）——以 setMarked-
+            // Text/insertText 模拟组字全程（与真
+            // IME 同一 delegate 链：组字期 should-
+            // Change 被 marked 守卫放行、回车提交
+            // 不达拆块支；提交拍 didChange 全量同
+            // 步 + 成形触发）：# 直输 → 拼音组字
+            // → insertText 提交。断言：提交后块
+            // 仍持焦（未走失焦刷新面）而胶囊已成
+            // 形 + 提交成形 Diag 行在账。尾段回车
+            // 拆块为步 8 留空块。
+            UITestStep(
+                kind: "invoke",
+                label: "ime commit forms pill") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                ctx.poll(timeoutMs: 5000) {
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          ed.tvForBlock(blank.id) != nil
+                    else { return false }
+                    return true
+                } done: { ready in
+                    guard ready,
+                          let ed = UITestShared
+                            .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          let tv = ed.tvForBlock(blank.id)
+                    else {
+                        out.ok = false
+                        out.note = "blank block unavailable"
+                        done(out)
+                        return
+                    }
+                    ctx.store["imeBlockId"] = blank.id
+                    _ = tv.becomeFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        tv.isFirstResponder
+                    } done: { focused in
+                        guard focused else {
+                            out.ok = false
+                            out.note = "focus not landed"
+                            done(out)
+                            return
+                        }
+                        tv.insertText("#")
+                        tv.setMarkedText(
+                            "duhang",
+                            selectedRange: NSRange(
+                                location: 0, length: 6))
+                        tv.insertText("独行")
+                        let want = [NSRange(location: 0,
+                                            length: 3)]
+                        ctx.poll(timeoutMs: 5000) {
+                            guard let tvNow = ed
+                                .tvForBlock(blank.id)
+                            else { return false }
+                            return tvNow.isFirstResponder
+                                && marks(tvNow) == want
+                        } done: { formed in
+                            let tvNow = ed.tvForBlock(
+                                blank.id) ?? tv
+                            out.assertions.append(a(
+                                "ime_commit_text",
+                                blank.text == "#独行",
+                                "#独行", blank.text))
+                            out.assertions.append(a(
+                                "ime_pill_formed_focused",
+                                formed,
+                                "marks == [(0,3)] while FR",
+                                "\(marks(tvNow))"))
+                            let diagHit = ctx
+                                .windowEntries()
+                                .contains {
+                                    $0.text.contains(
+                                        "EDIT hashtag "
+                                        + "commit-form "
+                                        + blank.id)
+                                }
+                            out.assertions.append(a(
+                                "ime_diag_commit_form",
+                                diagHit,
+                                "commit-form line",
+                                diagHit ? "seen"
+                                    : "missing"))
+                            // 尾段拆块留空块（步 8）。
+                            tvNow.insertText("\n")
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            },
+            // 步 8：组字提交负对照——无标签的组字
+            // 提交不得成形、不得记 commit-form 行
+            // （触发空转的确定性回落）。
+            UITestStep(
+                kind: "invoke",
+                label: "ime commit plain no pill") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                ctx.poll(timeoutMs: 5000) {
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          ed.tvForBlock(blank.id) != nil
+                    else { return false }
+                    return true
+                } done: { ready in
+                    guard ready,
+                          let ed = UITestShared
+                            .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          let tv = ed.tvForBlock(blank.id)
+                    else {
+                        out.ok = false
+                        out.note = "blank block unavailable"
+                        done(out)
+                        return
+                    }
+                    _ = tv.becomeFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        tv.isFirstResponder
+                    } done: { focused in
+                        guard focused else {
+                            out.ok = false
+                            out.note = "focus not landed"
+                            done(out)
+                            return
+                        }
+                        tv.insertText("随记")
+                        tv.setMarkedText(
+                            "mingtian",
+                            selectedRange: NSRange(
+                                location: 0, length: 8))
+                        tv.insertText("明天")
+                        ctx.poll(timeoutMs: 5000) {
+                            blank.text == "随记明天"
+                        } done: { synced in
+                            out.assertions.append(a(
+                                "ime_plain_text",
+                                synced,
+                                "随记明天", blank.text))
+                            out.assertions.append(a(
+                                "ime_plain_no_pill",
+                                marks(tv).isEmpty,
+                                "no pill marks",
+                                "\(marks(tv))"))
+                            let diagHit = ctx
+                                .windowEntries()
+                                .contains {
+                                    $0.text.contains(
+                                        "EDIT hashtag "
+                                        + "commit-form "
+                                        + blank.id)
+                                }
+                            out.assertions.append(a(
+                                "ime_plain_no_diag",
+                                !diagHit,
+                                "no commit-form line",
+                                diagHit ? "seen"
+                                    : "absent"))
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            },
             UITestShared.closeStep(),
         ]
     }
@@ -484,5 +663,85 @@ enum UITestScenarioHashtagPill {
         ctx.draw(cg, in: CGRect(x: 0, y: 0,
                                 width: w, height: h))
         return (buf, w, h)
+    }
+}
+
+// ── home_card_tagonly（fix_hashtag_fullchain_
+// 20261204）：整段单标签形态的列表面收口景——
+// 夹具（.tagOnly：整段一标签的 run 分段三变
+// 体 + 无标签段 + 待办负对照，首变体居首块）
+// 的卡面标签集三面同值（行面状态键 / 派生本
+// 体 / 桥读面）。旧取材（段落首子）下三变体
+// 恒空集或截断值、本景恒红；取材修复（段落
+// 行内纯文本拼接）后全过——分段形态命中与
+// 标题位不免除呈现由期望集逐值相等守（少一
+// 枚/错一字/多一枚待办标签即红）。本景置本
+// 文件（标签链场景族同置；MomentBridgeUI-
+// TestHome.swift 已达体量锁 1000 行）。
+
+enum UITestScenarioHomeCardTagOnly {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestHomeSurfaces.a(
+            name, pass, expected, actual)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestStep(
+                kind: "assert",
+                label: "tagonly card tags three-face") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                let want = ["独行", "远方", "空首"]
+                ctx.poll(timeoutMs: 5000) {
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) != nil
+                } done: { seated in
+                    guard seated else {
+                        out.ok = false
+                        out.note = "fixture row "
+                            + "missing"
+                        done(out)
+                        return
+                    }
+                    let rowTags = UITestHomeSurfaces
+                        .rowState(ctx.fixtureId,
+                                  "tags") ?? "none"
+                    out.assertions.append(a(
+                        "row_tags_state",
+                        rowTags == want.joined(
+                            separator: ","),
+                        want.joined(separator: ","),
+                        rowTags))
+                    let memo = ctx.library.memos
+                        .first(where: {
+                            $0.id == ctx.fixtureId
+                        })
+                    let view = memo.map {
+                        ctx.library.persistedView($0)
+                    }
+                    let derived = view?.tags ?? []
+                    out.assertions.append(a(
+                        "derive_tags",
+                        derived == want,
+                        "\(want)", "\(derived)"))
+                    let summaryTags = view.flatMap {
+                        BridgeReadTools.memoSummary(
+                            $0)["tags"] as? [String]
+                    } ?? []
+                    out.assertions.append(a(
+                        "readface_tags",
+                        summaryTags == want,
+                        "\(want)", "\(summaryTags)"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+        ]
     }
 }

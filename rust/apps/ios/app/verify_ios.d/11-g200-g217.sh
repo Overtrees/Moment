@@ -5761,3 +5761,92 @@ fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
+
+echo "[245] 列表面标签检测路补齐（fix_hashtag_list_surface_20261204，0.9.116 装机用户实报「#标签不在首页列表面出现」：通读定性——派生（MemoItem.tags 段落首子扫描）与两呈现点（squareTags/titleRow）代码全链在位、与 Web 同口径，断点不在代码缺失而在检测路缺失：桥读面 memoSummary 无 tags 字段、home.row 注册面无 tags 状态键、派生零标签的非事件无 Diag 记行——装机无从判读派生真值、故障只能靠肉眼。本组锁检测路三件 + 桥景登记 + 派生单点负对照；呈现本体与扫描口径逐字不动，行为判读归桥景 home_card_tags 与装机 Diag）"
+# HT245-1 桥读面 tags 字段（源 = 落盘态视图的
+# MemoItem.tags 同点，非第二扫描）。
+if has '"tags": item.tags' MomentBridgeReadTools.swift; then
+  ok "HT245-1 memoSummary tags 字段在位（派生单点同源）"
+else
+  bad "HT245-1 memoSummary tags 字段缺失"
+fi
+# HT245-2 行面 tags 状态键（与卡 body 同一派生
+# 缓存 HomeCardDerivations.tags）。
+if has '"tags": {' MomentHomeListRows.swift \
+   && has '.tagsJoined(' MomentHomeListRows.swift \
+   && has 'func tagsJoined' MomentHomePerf.swift; then
+  ok "HT245-2 home.row tags 状态键在位（派生缓存同源）"
+else
+  bad "HT245-2 home.row tags 状态键缺失"
+fi
+# HT245-3 派生非事件 Diag 行 + 覆盖登记三件
+# （anchors/decision/readout）。
+if has 'HOME tagscan memo=' MomentHomePerf.swift \
+   && has '"HOME tagscan"' MomentDiagCoverage.swift \
+   && has '"home.row#tags"' MomentDiagCoverage.swift; then
+  ok "HT245-3 HOME tagscan 非事件记行 + 覆盖登记在位"
+else
+  bad "HT245-3 tagscan 记行/登记缺失"
+fi
+# HT245-4 桥景 + 夹具登记（场景普查 want 集同
+# 批已在 [25] B25-U4a-1 增 home_card_tags）。
+if has 'name: "home_card_tags"' MomentBridgeUITestDriver.swift \
+   && has 'enum UITestScenarioHomeCardTags' MomentBridgeUITestHome.swift \
+   && has 'case tags' MomentBridgeUITestFixture.swift \
+   && has 'case .tags:' MomentBridgeUITestFixture.swift; then
+  ok "HT245-4 home_card_tags 景 + .tags 夹具双登记在位"
+else
+  bad "HT245-4 景/夹具登记缺失"
+fi
+# HT245-5 派生单点负对照：首页族内标签派生定
+# 义恰一（MemoItem.tags），检测路三件只消费不
+# 另起扫描（第二扫描出现即红）。
+if [ "$(grep -c 'var tags: \[String\]' "$HOMEALL")" = 1 ]; then
+  ok "HT245-5 标签派生单点（首页族定义恰一）"
+else
+  bad "HT245-5 标签派生定义数漂移"
+fi
+
+echo "[245b] 标签全链根治（fix_hashtag_fullchain_20261204，用户 22:21 升级口径：映射异常全面排查、四维逐维落码——派生取材对 run 分段不敏感 + IME 组字提交成形触发 + 整段单标签桥景 + 覆盖登记）"
+# HT245-6 派生取材修复：tags 扫描基面 = 段落
+# 行内纯文本（paraPlainTexts），tagscan 非事件
+# 记行同基面；摘要取材（paraFirstTexts）保持
+# 不动（负对照：summary 仍走 firstParaText 面）。
+if has 'var paraPlainTexts' MomentHomeDerive.swift \
+   && has 'paraPlainTexts.joined' MomentHomeDerive.swift \
+   && has 'view.paraPlainTexts' MomentHomePerf.swift \
+   && has 'func summary(isImage: Bool)' MomentHomeDerive.swift; then
+  ok "HT245-6 派生取材=段落行内纯文本（分段不敏感）+ tagscan 同基面"
+else
+  bad "HT245-6 派生取材/tagscan 基面漂移"
+fi
+# HT245-7 IME 组字提交成形触发：组字在途旗 +
+# 提交拍涂装刷新 + commit-form 记行三件同在
+# 协调器（触发单点、非呈现层补丁）。
+if has 'var wasComposing' MomentEditorTextCoordinator.swift \
+   && has 'EDIT hashtag commit-form' MomentEditorTextCoordinator.swift \
+   && has 'HashtagPillPaint.refresh' MomentEditorTextCoordinator.swift; then
+  ok "HT245-7 组字提交成形触发单点在位（旗+刷新+记行）"
+else
+  bad "HT245-7 组字提交成形触发缺失/漂移"
+fi
+# HT245-8 整段单标签桥景 + 夹具登记（[25] 普
+# 查 want 集同批已增 home_card_tagonly）。
+if has 'name: "home_card_tagonly"' MomentBridgeUITestDriver.swift \
+   && has 'enum UITestScenarioHomeCardTagOnly' MomentBridgeUITestHashtag.swift \
+   && has 'case tagOnly' MomentBridgeUITestFixture.swift \
+   && has 'case .tagOnly:' MomentBridgeUITestFixture.swift; then
+  ok "HT245-8 home_card_tagonly 景 + .tagOnly 夹具双登记在位"
+else
+  bad "HT245-8 tagonly 景/夹具登记缺失"
+fi
+# HT245-9 覆盖登记：commit-form 决策行 + tag-
+# only 场景入 DiagCoverage（红线 9 可审计面）。
+if has '"EDIT hashtag commit-form"' MomentDiagCoverage.swift \
+   && has 'scenario:home_card_tagonly' MomentDiagCoverage.swift \
+   && has 'ime commit forms pill' MomentBridgeUITestHashtag.swift \
+   && has 'ime commit plain no pill' MomentBridgeUITestHashtag.swift; then
+  ok "HT245-9 commit-form/tagonly 覆盖登记 + IME 双步在位"
+else
+  bad "HT245-9 覆盖登记/IME 场景步缺失"
+fi

@@ -506,6 +506,8 @@ want = {
     "drag_pickup_statemachine",
     "drag_cross_column",
     "home_search_cycle", "home_surface_roundtrip",
+    "home_card_tags",
+    "home_card_tagonly",
     "home_list_actions", "home_row_delete_sync",
     "image_page_open",
     "image_page_open_cards",
