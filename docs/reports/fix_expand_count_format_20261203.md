@@ -87,3 +87,16 @@ deploy/web-merge-batch3-20261203 尖 bedb1c9e）。双分支同文入仓。
   跑）归合流批；装机/线上目检（大计数分组折叠钮实际呈现）归
   0.9.109 装机与 Web 合流批部署后。
 - DOCS §三索引按惯例由合流批重生成，本线未动。
+
+## 组版改判注（0.9.109 合流冒烟定因，2026-12-04）
+
+tree 全量 verify 两红同源于本线门面落点：① SD141-4 整文件宿主
+编译 MomentHomeRows.swift 时门面引用 LangStore 不在作用域——该
+文件有自含契约（派生核心纯 Foundation），门面置此破约；② I5
+CJK 门对单位后缀表字面量（萬/億/兆/万/亿）未归类。改判：门面
+ExpandCount 迁 MomentHomeGrid.swift（消费文件、语言状态在域
+内），HomeRows 只留纯核心；CF222-1 随迁（门面改查 Grid + 新
+增 rows-pure 负断言：HomeRows 零 LangStore 引用）；单位后缀按
+I5 门既有惯例以文件+值集限定归类（数据值、非界面文案）。行
+为逐值不变，CF222-2 边界集口径不动。本地实证：SD141-4 夹具
+HOME_ROWS_PASS、I5 段 PASS、CF222-1 OK。

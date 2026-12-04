@@ -278,12 +278,6 @@ enum ExpandCountCore {
     }
 }
 // ── PURE-CORE-END ──
-
-/// 折叠计数缩写门面：语言取 LangStore 当前生效
-/// 码，规则本体在 ExpandCountCore 纯核心。
-enum ExpandCount {
-    static func format(_ n: Int) -> String {
-        ExpandCountCore.format(
-            n, lang: LangStore.shared.code)
-    }
-}
+// 注：门面 ExpandCount 不置本文件——本文件由
+// SD141-4 整文件宿主编译（自含契约），门面须
+// 取当前语言码、随消费方置 MomentHomeGrid.swift。

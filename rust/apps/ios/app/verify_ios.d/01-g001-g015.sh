@@ -1159,6 +1159,15 @@ for p in sorted(app.glob("*.swift")):
                     or 'var timing' in _window: continue
         if p.name == "MomentLibraryBackup.swift":
             if "此刻备份_" in val: continue
+        # fix_expand_count_format 沿革（2026-12-03）：
+        # 折叠计数单位后缀表（按语言码选档的数
+        # 据值、非界面文案——界面文案走 Lang
+        # 键）随 ExpandCountCore 纯核心立于
+        # MomentHomeRows.swift，值集限定该文件
+        # 归类（口径不变：同值集、段外不豁免）。
+        if p.name == "MomentHomeRows.swift" \
+                and val in {"萬", "億", "兆",
+                            "万", "亿"}: continue
         # 拆分 B14 沿革：SlashCmds 的 kw 过滤
         # 全集（24 条命令关键词行）与图文卡占
         # 位模板两值（PH_TEMPLATES）随编辑器

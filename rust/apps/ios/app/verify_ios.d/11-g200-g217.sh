@@ -3980,8 +3980,10 @@ need("CF222-1 core-defined",
      and "static func format(_ n: Int, lang: String)" in rows
      and rows.count("PURE-CORE-BEGIN") == 1)
 need("CF222-1 facade",
-     "enum ExpandCount" in rows
-     and "LangStore.shared.code" in rows)
+     "enum ExpandCount" in grid
+     and "LangStore.shared.code" in grid)
+need("CF222-1 rows-pure",
+     "LangStore" not in rows)
 need("CF222-1 consume-count",
      grid.count('Lang.tf("list.expand_n"') == 2)
 need("CF222-1 consume-routed",
