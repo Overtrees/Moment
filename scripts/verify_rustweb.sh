@@ -5138,6 +5138,47 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 73) 导出打印面内缩跨端收敛锁（fix_export_geo_converge2，2026-12-04） ---
+# 用户 2026-12-04 裁：导出几何两笔登记欠账（自绘 margin 平行值 / Web 打印
+# 内缩异值）不留置、与原生收敛同批根治。原生收敛规格（fix_pdf_content_
+# inset）：内容横向总内缩 = 16mm 纸面边距量（45.35）+ 16 壳内距 = 61.35
+# （612 纸宽口径，shell padding calc(16mm + 16px) 单点）。Web 打印面原为
+# @page 16mm + 打印 shell padding 0 = 45.35、与规格异值。本节锁：① @page
+# 16mm 在位不动；② 打印 shell 横向 padding 16px（总量 61.35 同值、纵向
+# 仍 @page 单供不叠加）；③ 旧打印 padding:0 全量形态清零；④ 屏面 shell
+# padding 24px 16px 40px 与窄屏面 18px 14px 32px 逐字不动（不误伤屏面）。
+echo "§73 导出打印面内缩跨端收敛锁（fix_export_geo_converge2）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys, os
+web, root = sys.argv[1], sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §73 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+exp = read("src/editor/export.rs")
+if "@page{size:auto;margin:16mm}" not in exp:
+    bad("@page 16mm 边距量缺失")
+seg = exp.split("@media print{html,body", 1)
+print_shell = ".moment-export-shell{width:100%;max-width:none;margin:0;padding:0 16px}"
+if len(seg) < 2 or print_shell not in seg[1].split("}\"#;", 1)[0]:
+    bad("打印 shell 横向 padding 16px 未在 @media print 段内（总量未收敛 61.35）")
+if ".moment-export-shell{width:100%;max-width:none;margin:0;padding:0}" in exp:
+    bad("旧打印 shell padding:0 全量形态残留")
+if ".moment-export-shell{box-sizing:border-box;width:min(100%,1120px);margin:0 auto;padding:24px 16px 40px" not in exp:
+    bad("屏面 shell padding 24px 16px 40px 被误伤")
+if "@media(max-width:560px){.moment-export-shell{padding:18px 14px 32px}" not in exp:
+    bad("窄屏面 shell padding 18px 14px 32px 被误伤")
+
+if not fail:
+    print("✓ §73 导出打印面内缩跨端收敛：@page 16mm + 打印 shell 横 16px = 总量 61.35 与原生同值 / 旧 padding:0 清零 / 屏面与窄屏面逐字不动")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
