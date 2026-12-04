@@ -5074,6 +5074,57 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- §75 标签派生取材换全段拼接（fix_web_tag_derive_concat
+# _20261204：原生 hashtag 全链线登记的跨端同病——首子
+# 取材对 run 分段敏感、分段形漏检/截断错值；节号沿革：
+# §72/§73 已由手势头像条/打印内缩线、§74 已由背景线与
+# 导出待办线在同批候选占用，本线取 §75，合流撞号时主线
+# 按先例顺延、判据不变） ---
+# 机制锁：① 取材单点 para_inline_text 定义恰一（直接子
+#    节点 text 顺序拼接、link 不下钻）；② summarize_
+#    uncached 标签扫描只经拼接面（scan_tags(&full 在位、
+#    首子 scan_tags(text 清零）；③ 预览首子口径守恒
+#    （c.first() 在位——行为等价面不随标签取材变）；
+#    ④ 分段形单测四件在位；⑤ 探针在位且登记 run_all。
+echo "§75 标签派生取材全段拼接（fix_web_tag_derive_concat_20261204）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, sys
+web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §75 " + msg)
+src = (web / "src/list.rs").read_text(encoding="utf-8")
+if src.count("fn para_inline_text(") != 1:
+    bad("para_inline_text 取材单点定义应恰一")
+seg = src.split("fn summarize_uncached")[1].split("\nfn ")[0] \
+    if "fn summarize_uncached" in src else ""
+if "para_inline_text(node)" not in seg:
+    bad("summarize_uncached 未消费拼接取材面")
+if "scan_tags(&full" not in seg:
+    bad("标签扫描未落在拼接全文上（scan_tags(&full 缺失）")
+if "scan_tags(text" in seg:
+    bad("首子取材扫描回潮（scan_tags(text 仍在 summarize_uncached 内）")
+if "c.first()" not in seg:
+    bad("预览首子取材缺失（行为等价面被误动）")
+for t in ("fn tag_derive_segmented_variants",
+          "fn tag_derive_single_run_control",
+          "fn tag_derive_multi_run_dedup_cap",
+          "fn tag_derive_negative_controls"):
+    if t not in src:
+        bad(f"分段形单测缺失：{t}")
+if not (root / "tests/probe_tag_derive.mjs").exists():
+    bad("探针 tests/probe_tag_derive.mjs 缺失")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_tag_derive" not in run_all:
+    bad("探针未登记 run_all_tests.sh")
+if not fail:
+    print("✓ §75 标签派生：para_inline_text 单点拼接取材 / 扫描只经拼接面+首子扫描清零 / 预览首子守恒 / 分段形四测+探针登记 run_all")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
