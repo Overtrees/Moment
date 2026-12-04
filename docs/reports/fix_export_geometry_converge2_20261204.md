@@ -75,8 +75,8 @@
 
 - verify_ios_static：**STATIC ALL PASS**（PR234-21/22/23 ✓、PR234-4/19/20 不回退 ✓、SZ216 ✓）。
 - swiftc -parse：改动六文件（Draw / Probe / ProbeBg / ProbePdf / Fixture / DiagCoverage）全过；verify 分片 bash -n 过。
-- 真类型检：tree 全量构建换入对账（见回填）。
-- 合流门：见回填。
+- 真类型检（tree 全量构建）：本线 + 上一线全部改动文件（7 个 Swift，3124df38..HEAD 差分集）以 md5 对账换入 tree 克隆跑 build-app2.sh——首轮抓到实错 1 处（DrawGeoStageRunner.run 的 ck 被逃逸闭包捕获、缺 @escaping，swiftc -parse 不可见、全量构建才现形），修复后重跑：**objects ok → 链接完成、error 计数 0**。打包尾段（check-macho/签名/zip）与类型检无关且纯 Python 校验耗时长，判读达成后终止并还原 tree 克隆（git 状态无已跟踪改动）——本线类型检口径 = 整模块真编译 + 链接零错，ipa 产出归 116 组版冒烟。
+- 合流门：**MERGE GATE PASS head=3c9e3aea**（@escaping 修复笔随后、只动函数签名一词、静态段复跑 ALL PASS）。
 - Web：§73 单独跑正/负对照实测 + 全量 verify_rustweb 本地红集对账（§4）；Web 构建与部署归批六合流（tree 构建），本线只交源码 + 验证账。
 - **装机判读（116 发布 E2E 增量包）**：桥跑 export_probe（总项 95）：新增 `pdf_draw_geo_band` ✓ l≈0.100 w≈0.800、`pdf_draw_geo_noband_control` ✓ band=none；`pdf_paper_narrow_control` 恢复 ✓ l≈0.100 r≈0.900（Diag `EXPORT pdf paperframe narrow` 同值）；不回退对账：纸面框族 l≈0.000 r≈1.000、pdf_geo_band/html_geo_* 分数与收敛带一致、pdf_draw_* 六项全绿（自绘小样分页随列窄化页数只增不减、pages ≥3 判据恒立）。
 

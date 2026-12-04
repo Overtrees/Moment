@@ -738,7 +738,7 @@ final class DrawGeoStageRunner {
     private var bandDone = false
     private var controlDone = false
 
-    func run(ck: (String, Bool, String) -> Void,
+    func run(ck: @escaping (String, Bool, String) -> Void,
              done: @escaping () -> Void) {
         let geoCtx = BridgeExportProbe
             .makeGeoContext()
