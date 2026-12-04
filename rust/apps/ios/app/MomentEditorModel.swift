@@ -188,9 +188,11 @@ final class EditorModel: ObservableObject {
     /// 全共用，不另起第二套状态。块 id 恒 b- 前
     /// 缀、与哨兵不撞。
     static let avatarEditId = "__avatar__"
-    /// 块类型转换菜单（0.9.47）：由按压引擎拾起呈现
-    /// （替代已删的 .contextMenu），状态与呈现见
-    /// EditorView.blockMenuLayer。
+    /// 删除块单项菜单（0.9.47 出身）：由按压引擎拾
+    /// 起呈现（替代已删的 .contextMenu），状态与呈
+    /// 现见 EditorView.blockMenuLayer。样式转换七
+    /// 项已于 2026-12-04 退役，本状态现只承载删除
+    /// 块一项（留置理由与待裁处置见该层头注）。
     @Published var blockMenuBlockId: String?
 
     /// 蓝框出现谓词（单点，fix_card_edit_chrome_

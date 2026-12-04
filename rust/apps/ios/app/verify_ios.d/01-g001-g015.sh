@@ -2495,13 +2495,28 @@ fi
 # 随 BlockRow/EditorView 迁 $EVIEW，改指新
 # 文件；状态点（EditorModel）留 $SRC。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# 改判（2026-12-04，fix_style_menu_pickup_retire，
+# R51）：样式转换七项退役（用户裁定：样式菜单骑
+# 拾起为原生独有形态、七项转换收敛编辑内斜杠单
+# 路径）——本锁改守「删除块单项菜单由拾起呈现」：
+# 原四腿不变，新增面板段（$EMENUS 取段）负查
+# （setBlockType 调用与转换七项文案键在段内零命
+# 中）+ 删除项正查（menu.delete_block 键与
+# deleteBlock 调用在段内在位）；正负两腿各并一
+# 行落码（PD73 棘轮纪律：基线 PRES 1406/帽
+# 1408，本锁净增恰 2 点、不动帽）。删除块本身因编
+# 辑内无同位等价入口留置待用户裁定（报告在案），
+# 其去留不在本锁处置面。
+BMSEG=$(awk '/func blockMenuPanel/,/var slashLayer/' "$EMENUS")
 if has '@Published var blockMenuBlockId' "$EMODELALL" \
    && has 'var blockMenuLayer' "$EVIEWALL" \
    && has 'editor.blockMenuBlockId = block.id' "$EVIEWALL" \
-   && has 'func blockMenuPanel' "$EVIEWALL"; then
-  ok "J14-6 类型转换菜单由拾起呈现（状态/呈现/置位齐备）"
+   && has 'func blockMenuPanel' "$EVIEWALL" \
+   && echo "$BMSEG" | grep -qF '"menu.delete_block"' && echo "$BMSEG" | grep -qF 'editor.deleteBlock(block)' \
+   && ! echo "$BMSEG" | grep -qE 'setBlockType|"menu\.paragraph"|"slash\.heading|"slash\.todo"|"slash\.quote"|"callout\.tip"'; then
+  ok "J14-6 删除块单项菜单由拾起呈现（转换项零残留 + 删除项在位）"
 else
-  bad "J14-6 拾起菜单承接面缺失"
+  bad "J14-6 拾起菜单承接面缺失或转换项残留"
 fi
 # J14-7 构建接入：MomentDrag.swift 在构建脚本的
 # primary 轮与链接行中在位（漏接 = 符号缺失构建红，

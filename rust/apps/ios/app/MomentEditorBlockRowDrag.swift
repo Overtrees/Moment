@@ -84,12 +84,18 @@ extension BlockRow {
                 DiagLog.shared.log(.info,
                     "DRAG converge id=\(block.id)")
             }
-            // 菜单骑拾起（Web 同构，0.9.47 起文
-            // 本块如此、0.9.49 起卡片块同）：拾
-            // 起即贴块弹出、转入拖动（>10px）
-            // 自动收起、原地松手留存待点选。卡
-            // 片块出卡菜单、余者出类型转换菜单
-            // （旧 .contextMenu 项集的承接面）。
+            // 菜单骑拾起：拾起即贴块弹出、转入
+            // 拖动（>10px）自动收起、原地松手留
+            // 存待点选。卡片块出卡菜单——此段与
+            // Web 同构（Web pickup 对卡片块发
+            // cardMenu）；文本/列表块在 Web 拾
+            // 起无菜单（纯排序），原生样式转换
+            // 菜单骑拾起系 0.9.47 自加承接、已
+            // 于 2026-12-04 退役（旧注「Web 同
+            // 构」对文本块不成立、据评估更正）；
+            // 余者现只出删除块单项菜单——删除
+            // 块在编辑内无等价入口、其处置待用
+            // 户裁定（见 blockMenuLayer 头注）。
             if isCardType {
                 editor.cardMenuBlockId = block.id
             } else {

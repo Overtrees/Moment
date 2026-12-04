@@ -272,7 +272,6 @@
   "menu.delete_block": "블록 삭제",
   "menu.export": "노트 내보내기",
   "menu.export_sub": "Markdown · HTML · PDF",
-  "menu.paragraph": "본문",
   "menu.redo": "다시 실행",
   "menu.redo_sub": "단축키 → Cmd+Shift+Z / 세 손가락 오른쪽 스와이프",
   "menu.twopane": "2열 독립 스크롤",

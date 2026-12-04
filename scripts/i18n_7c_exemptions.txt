@@ -68,7 +68,6 @@ zh-TW:list.multi_package
 zh-TW:list.multi_zip
 zh-TW:liveops.done
 zh-TW:media.attachment
-zh-TW:menu.paragraph
 zh-TW:menu.redo
 zh-TW:perm.item_location
 zh-TW:perm.item_notifications

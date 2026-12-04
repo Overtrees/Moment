@@ -41,6 +41,7 @@ enum UITestScenarioDragPickup {
             dragFlowStep(),
             dropOrderStep(),
             cancelResetStep(),
+            menuRoutingStep(),
             UITestShared.closeStep(),
         ]
     }
@@ -48,6 +49,9 @@ enum UITestScenarioDragPickup {
     /// 拾起引用块（行级面）：拾起态 face 与行盒
     /// 同值断言（P2 景内自给段，EDT-27）+ 菜单
     /// 骑拾起（EDT-30）+ cancel 复位（EDT-25）。
+    /// EDT-30 语义改判（2026-12-04）：样式菜单退
+    /// 役后 menuShown 所示为删除块单项菜单（转换
+    /// 项已零），断言本体（菜单随拾起呈现）不变。
     static func quotePickupFaceStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -133,7 +137,9 @@ enum UITestScenarioDragPickup {
     }
 
     /// 拾起段落 → 拖动：跟手量、菜单自动收起
-    /// （>10）、下邻行让位量对读（EDT-26）。
+    /// （>10）、下邻行让位量对读（EDT-26）。菜单
+    /// = 删除块单项菜单（2026-12-04 改判，同
+    /// quotePickupFaceStep 头注）。
     static func dragFlowStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -363,6 +369,111 @@ enum UITestScenarioDragPickup {
                     .allSatisfy { $0.pass }
                 done(out)
             }
+        }
+    }
+
+    /// 菜单路由双向守（2026-12-04 样式菜单退
+    /// 役）：文本块/列表块拾起 → 只置 blockMenu-
+    /// BlockId（删除块单项的呈现载体）、cardMenu-
+    /// BlockId 恒空；卡片块（divider）拾起 → 只置
+    /// cardMenuBlockId（卡菜单仍呈现）、blockMenu-
+    /// BlockId 恒空。面板构成（零转换项）桥无视图
+    /// 树内省面、由 verify J14-6 静态锁守（与
+    /// EDT-30 先例同分工）；本步守运行时路由面。
+    static func menuRoutingStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "pickup menu routing: text/list "
+                + "vs card") { ctx, done in
+            var out = UITestStepOutcome()
+            let byType = ctx.store["blockIdByType"]
+                as? [String: String]
+            // 卡/列表方向各取首个行面在册的块（夹
+            // 具行注册随渲染到达、两候选互为兜底）。
+            let lid = byType.flatMap { bt in
+                ["bulleted-list", "numbered-list"]
+                    .compactMap { bt[$0] }
+                    .first(where: { row($0) != nil })
+            }
+            let did = byType.flatMap { bt in
+                ["divider", "codeBlock"]
+                    .compactMap { bt[$0] }
+                    .first(where: { row($0) != nil })
+            }
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let pid = (ctx.store[
+                    "paragraphIds"]
+                    as? [String])?.first,
+                  let lid, let did else {
+                out.ok = false
+                out.note = "routing fixture missing"
+                done(out)
+                return
+            }
+            let cases: [(id: String, block: Bool,
+                          name: String)] = [
+                (pid, true, "text"),
+                (lid, true, "list"),
+                (did, false, "card"),
+            ]
+            func runCase(_ i: Int) {
+                if i >= cases.count {
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                    return
+                }
+                let c = cases[i]
+                guard let r = row(c.id) else {
+                    out.ok = false
+                    out.note = "row missing \(c.id)"
+                    done(out)
+                    return
+                }
+                r.actions["pickup"]?(nil)
+                ctx.poll(timeoutMs: 5000) {
+                    c.block
+                        ? ed.blockMenuBlockId == c.id
+                            && ed.cardMenuBlockId
+                                == nil
+                        : ed.cardMenuBlockId == c.id
+                            && ed.blockMenuBlockId
+                                == nil
+                } done: { ok in
+                    out.assertions.append(a(
+                        "\(c.name)_pickup_menu_routing",
+                        ok,
+                        c.block
+                            ? "blockMenu=\(c.id) "
+                                + "card=nil"
+                            : "cardMenu=\(c.id) "
+                                + "block=nil",
+                        "block="
+                        + (ed.blockMenuBlockId
+                            ?? "nil")
+                        + " card="
+                        + (ed.cardMenuBlockId
+                            ?? "nil")))
+                    r.actions["cancel"]?(nil)
+                    ctx.poll(timeoutMs: 5000) {
+                        ed.draggingId == nil
+                            && ed.blockMenuBlockId
+                                == nil
+                            && ed.cardMenuBlockId
+                                == nil
+                    } done: { ok2 in
+                        out.assertions.append(a(
+                            "\(c.name)_menu_cleared",
+                            ok2, "all nil",
+                            "drag="
+                            + (ed.draggingId
+                                ?? "nil")))
+                        runCase(i + 1)
+                    }
+                }
+            }
+            runCase(0)
         }
     }
 }
