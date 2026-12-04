@@ -4114,6 +4114,57 @@ else
   bad "CF222-2 折叠计数纯核心表驱动失败（swiftc=$SWIFTC222，详见编译/运行输出）"
 fi
 rm -rf "$E222D"
+echo "[223] 卡面截断口径对齐（align_card_face_text_image，2026-12-04 用户令：文本卡与图片卡标题/胶囊截断以图片卡为单源对齐；判据 docs/reports/align_card_face_text_image_20261204.md；Web 同规在 verify_rustweb §67 + probe_card_face_align 同内容双卡对照探针）"
+# AF223-1 源码形态对账（纯文本断言、无工具链依赖）：
+# ① titleRow 标题上限两卡统一 = mainW（let titleCap
+#    = mainW 恰一），0.6 系数全 app 零残留；
+# ② titleRow 签名无 isImage 分叉参、两消费点同签名；
+# ③ 胶囊单枚上限 chipCap = w * 0.25 - 2 恰一定义、
+#    恰一消费（.frame(maxWidth: chipCap)）。
+AF223OUT=$(python3 - <<'PYEOF'
+import glob, re, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+grid = rd("MomentHomeGrid.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+need("AF223-1 titlecap-single",
+     grid.count("let titleCap = mainW") == 1)
+need("AF223-1 chipcap-def",
+     grid.count("let chipCap = w * 0.25 - 2") == 1)
+need("AF223-1 chipcap-consume",
+     grid.count(".frame(maxWidth: chipCap)") == 1)
+need("AF223-1 sig-nobranch",
+     re.search(r"titleRow\(_ memo: MemoItem,\s+size: CGFloat\)",
+               grid) is not None
+     and "isImage: Bool = false) -> some View" not in grid)
+need("AF223-1 consume-count",
+     grid.count("titleRow(memo, size:") == 2)
+residue = []
+for p in glob.glob("*.swift"):
+    t = rd(p)
+    code = "\n".join(l for l in t.split("\n")
+                     if not l.strip().startswith("//"))
+    if "mainW * 0.6" in code:
+        residue.append(p)
+need("AF223-1 no-06-residue", not residue)
+if problems:
+    print("AF223 FAIL: " + "; ".join(problems)
+          + ("; residue=" + ",".join(residue) if residue else ""))
+    sys.exit(1)
+print("AF223 OK")
+PYEOF
+)
+if [ "$AF223OUT" = "AF223 OK" ]; then
+  ok "AF223-1 卡面对齐单点（标题上限两卡统一 mainW + 0.6 全 app 零残留 + titleRow 无 isImage 分叉 + 胶囊 chipCap 单点定义/消费）"
+else
+  bad "AF223-1 卡面对齐接线漂移：$AF223OUT"
+fi
 
 
 echo

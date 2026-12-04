@@ -679,8 +679,7 @@ extension ListView {
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {
-                        titleRow(memo, size: 15,
-                                 isImage: true)
+                        titleRow(memo, size: 15)
                         metaRow(memo, isImage: true,
                                 expandHint: expandHint,
                                 collapseHint: collapseHint)
@@ -730,8 +729,7 @@ extension ListView {
     }
 
     private func titleRow(_ memo: MemoItem,
-                          size: CGFloat,
-                          isImage: Bool = false) -> some View {
+                          size: CGFloat) -> some View {
         // 标题上限口径（审计二轮更正 C-A7）：Web
         // .item-title-text 的 max-width 60% 以其包含
         // 块 .item-title-main 为基数；title-main 与
@@ -742,6 +740,17 @@ extension ListView {
         // 图文卡 .img-card-title-text 无 max-width，
         // 占满 title-main 全宽。此前恒按 0.6×整行：
         // 有标签时长标题多显约一倍、图文卡截断偏早。
+        // ── 2026-12-04 改判（align_card_face，用户真机
+        // 截图实报文本卡与图片卡卡面不对齐、令以图片卡
+        // 为准；报告 align_card_face_text_image_
+        // 20261204.md）：上段 60% 口径退役——标题上限
+        // 两卡统一 = mainW（标题区全宽），isImage 分叉
+        // 参随之删除；胶囊新增单枚上限 chipCap（标签
+        // 区半宽 − 2，与 Web calc(50% - 2px) 同式），
+        // 此前单枚无上限、长标签整枚占满标签区（截图
+        // 中图片卡胶囊的「截断」实为标签区框 clipped
+        // 副产物、非单枚口径）。Web 同步收敛于
+        // verify_rustweb §67、原生锁 verify_ios [223]。
         GeometryReader { geo in
             let w = geo.size.width
             // 标签派生走有界缓存（fix_home_
@@ -751,7 +760,11 @@ extension ListView {
             let hasTags = !cardTags.isEmpty
             // title-main 宽：有标签半行、无标签整行。
             let mainW = hasTags ? w * 0.5 : w
-            let titleCap = isImage ? mainW : mainW * 0.6
+            // 标题上限两卡统一 = mainW（2026-12-04
+            // 改判，见函数头注）；胶囊单枚上限 =
+            // 标签区（w×0.5）半宽 − 2。
+            let titleCap = mainW
+            let chipCap = w * 0.25 - 2
             HStack(spacing: 6) {
                 if memo.pinned {
                     Circle()
@@ -803,6 +816,7 @@ extension ListView {
                                 .padding(.horizontal, 5)
                                 .frame(minHeight: 18)
                                 .glassControl(radius: Radius.pill)
+                                .frame(maxWidth: chipCap)
                         }
                     }
                     .frame(maxWidth: w * 0.5,
