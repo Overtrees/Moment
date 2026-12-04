@@ -20,6 +20,13 @@
 // 节严格前缀保全、基页内容流逐字节不动，只在
 // 尾部增量段叠加不可见文本层），整页重建降为
 // 回落路（结构不合/自验不过时启用），原件兜底。
+// 2026-12-04 续（fix_pdf_append_realdevice）：
+// 0.9.109 装机浅色连跑 3 次确定性 path=rebuild
+// ——主路在真机从未接合。补录器把两条回落因
+// （append 被拒守卫名 / 叠加后 PDFKit 自验因）
+// 合成 reason 码随 Outcome 上送，PdfMaker 记
+// path=rebuild reason= 行（红线第 9 条决策记
+// 行）；叠加字体身份改系统真实名（Append 侧）。
 import Foundation
 import PDFKit
 import CoreText
@@ -257,7 +264,12 @@ enum PdfTextLayerMeasure {
 enum PdfTextLayerSupplementer {
     enum Outcome {
         case notNeeded
-        case supplemented(Int, appended: Bool)
+        /// reason：appended=false（回落重建）时
+        /// 的回落原因码（append-reject:<守卫名>
+        /// / append-verify:<自验因>），供 PdfMaker
+        /// 记 path= 决策行；appended=true 时 nil。
+        case supplemented(Int, appended: Bool,
+                          reason: String?)
         case failed(String)
     }
 
@@ -285,32 +297,49 @@ enum PdfTextLayerSupplementer {
             return (original, .failed("page-geometry"))
         }
         // 主路：增量叠加（视觉面与原件逐字节同
-        // 源——0.9.108 视觉回退的根治点）。
+        // 源——0.9.108 视觉回退的根治点）。被拒
+        // 守卫名 / 叠加后自验因都收进回落原因码
+        // （fix_pdf_append_realdevice：旧形态两
+        // 条回落路同记 path=rebuild、无从分断，
+        // 红线第 9 条决策记行缺口）。
         let runs = PdfAppendCore.runs(
             segments: missing,
             docW: measured.docW, docH: measured.docH,
             pageW: Double(bounds.width),
             pageH: Double(bounds.height))
-        if let appended = PdfAppendCore.transform(
-            original: [UInt8](original), runs: runs) {
+        var fallbackReason: String? = nil
+        let diagnosed = PdfAppendCore.transformDiagnosed(
+            original: [UInt8](original), runs: runs)
+        if let appended = diagnosed.data {
             let data = Data(appended)
-            if verifyText(data: data, missing: missing)
-                == nil {
+            if let why = verifyText(
+                data: data, missing: missing) {
+                fallbackReason = "append-verify:\(why)"
+            } else {
                 return (data, .supplemented(
-                    missing.count, appended: true))
+                    missing.count, appended: true,
+                    reason: nil))
             }
+        } else {
+            fallbackReason = "append-reject:"
+                + (diagnosed.reason ?? "unknown")
         }
         // 回落：整页重建（打底 + Tr 3 补绘）。
         guard let rebuilt = rebuild(
                 original: original, bounds: bounds,
                 missing: missing, measured: measured)
-        else { return (original, .failed("rebuild")) }
+        else {
+            return (original, .failed(
+                (fallbackReason ?? "") + "+rebuild"))
+        }
         if let why = verifyText(
             data: rebuilt, missing: missing) {
-            return (original, .failed(why))
+            return (original, .failed(
+                (fallbackReason ?? "") + "+\(why)"))
         }
         return (rebuilt, .supplemented(
-            missing.count, appended: false))
+            missing.count, appended: false,
+            reason: fallbackReason))
     }
 
     /// 补后自验（消费方口径：PDFKit 抽取，与桥
