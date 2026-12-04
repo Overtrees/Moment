@@ -1945,17 +1945,77 @@ pub(crate) fn EmptyState(
     }
 }
 
-/// 头像内容：Google 头像（localStorage google_avatar）或恐龙线稿玻璃圆。
+/// 个人头像来源三级（impl_home_avatar_20261204，与原生
+/// ProfileAvatarCore 同规）：① 用户编辑头像（localStorage
+/// profile_avatar）② 账号头像（Google，localStorage
+/// google_avatar）③ 恐龙。编辑恒最高——账号侧更新只在
+/// 未编辑时可见（编辑后账号换图不覆盖，由本派生构造
+/// 保证）。派生纯函数单点，呈现与手势面只读其结果。
+#[derive(Debug, PartialEq)]
+pub(crate) enum HomeAvatarSource {
+    Edited(String),
+    Account(String),
+    Dino,
+}
+
+pub(crate) fn home_avatar_source(
+    edited: Option<String>,
+    account: Option<String>,
+) -> HomeAvatarSource {
+    let keep = |v: Option<String>| v.filter(|s| !s.is_empty());
+    if let Some(u) = keep(edited) {
+        return HomeAvatarSource::Edited(u);
+    }
+    if let Some(u) = keep(account) {
+        return HomeAvatarSource::Account(u);
+    }
+    HomeAvatarSource::Dino
+}
+
+/// localStorage 读单点（头像两键与其余消费面共用形态）。
+pub(crate) fn local_storage_item(key: &str) -> Option<String> {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(key).ok().flatten())
+}
+
+/// localStorage 写单点（None = 摘键，与读侧空串同义
+/// 皆为「无」；个人头像写入/清除只经本点）。
+pub(crate) fn set_local_storage_item(key: &str, value: Option<&str>) {
+    if let Some(s) = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+    {
+        match value {
+            Some(v) => {
+                let _ = s.set_item(key, v);
+            }
+            None => {
+                let _ = s.remove_item(key);
+            }
+        }
+    }
+}
+
+/// 头像内容：个人头像派生（编辑 > Google 账号 > 恐龙）。
 /// remount_gen = 方案代际：根元素以其为键，翻转时在本组件模板内
 /// 重挂（玻璃背板层在新方案下首次合成）。键不能挂在组件调用处
 /// ——本框架下组件键变化不重挂子组件根节点（探针实证），必须
 /// 落到根元素上（与 SearchCapsule 的元素键同一机制）。
+/// src_gen = 头像代际（编辑写入/清除时由 App 递增）：本组件
+/// 订阅其变化重读 localStorage 派生（编辑即时收敛）。
 #[component]
-pub(crate) fn AvatarContent(size: u32, remount_gen: u32) -> Element {
-    let google = web_sys::window()
-        .and_then(|w| w.local_storage().ok().flatten())
-        .and_then(|s| s.get_item("google_avatar").ok().flatten())
-        .filter(|s| !s.is_empty());
+pub(crate) fn AvatarContent(size: u32, remount_gen: u32, src_gen: u32) -> Element {
+    let _ = src_gen;
+    let source = home_avatar_source(
+        local_storage_item("profile_avatar"),
+        local_storage_item("google_avatar"),
+    );
+    let google = match &source {
+        HomeAvatarSource::Edited(u) | HomeAvatarSource::Account(u) => {
+            Some(u.clone())
+        }
+        HomeAvatarSource::Dino => None,
+    };
     rsx! {
         if let Some(src) = google {
             img {
@@ -1971,6 +2031,53 @@ pub(crate) fn AvatarContent(size: u32, remount_gen: u32) -> Element {
                 span { dangerous_inner_html: "{icons::dino_markup(size - 8, 10)}" }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod home_avatar_tests {
+    use super::{home_avatar_source, HomeAvatarSource};
+
+    fn s(v: &str) -> Option<String> {
+        Some(v.to_string())
+    }
+
+    #[test]
+    fn edited_beats_account() {
+        // 编辑恒最高：账号值无论为何都不覆盖（负对照）。
+        assert_eq!(
+            home_avatar_source(s("data:edited"), s("https://acc")),
+            HomeAvatarSource::Edited("data:edited".into())
+        );
+        assert_eq!(
+            home_avatar_source(s("data:edited"), None),
+            HomeAvatarSource::Edited("data:edited".into())
+        );
+    }
+
+    #[test]
+    fn account_then_dino_fallback() {
+        assert_eq!(
+            home_avatar_source(None, s("https://acc")),
+            HomeAvatarSource::Account("https://acc".into())
+        );
+        assert_eq!(
+            home_avatar_source(None, None),
+            HomeAvatarSource::Dino
+        );
+    }
+
+    #[test]
+    fn empty_string_is_absent() {
+        // 清除编辑 = 空串/缺键同义：回落账号级，再回落恐龙。
+        assert_eq!(
+            home_avatar_source(s(""), s("https://acc")),
+            HomeAvatarSource::Account("https://acc".into())
+        );
+        assert_eq!(
+            home_avatar_source(s(""), s("")),
+            HomeAvatarSource::Dino
+        );
     }
 }
 

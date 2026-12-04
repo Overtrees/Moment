@@ -90,6 +90,33 @@
     .page-title.scrolling {
 
     }
+    /* 个人头像（impl_home_avatar_20261204）：包裹层承
+       长按编辑；编辑态蓝环与原生 EditStroke 同几何
+       （2px accent + offset 3px）；选择面走玻璃令牌。 */
+    .home-avatar-wrap {
+        position: relative; border-radius: var(--radius-circle);
+    }
+    .home-avatar-wrap.editing {
+        outline: 2px solid var(--color-accent); outline-offset: 3px;
+    }
+    .home-avatar-menu {
+        position: absolute; top: calc(100% + 10px); left: 0; z-index: 1200;
+        min-width: 176px; padding: 6px; border-radius: var(--radius-20);
+        background: var(--glass-control-bg);
+        border: 0.5px solid var(--glass-control-border);
+        backdrop-filter: var(--glass-control-filter);
+        -webkit-backdrop-filter: var(--glass-control-filter);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    .home-avatar-menu button {
+        display: block; width: 100%; padding: 10px 12px; border: none;
+        background: transparent; color: var(--text-main);
+        font-size: 15px; font-weight: var(--font-weight-normal);
+        text-align: left; border-radius: 12px; cursor: pointer;
+    }
+    .home-avatar-menu button.danger {
+        color: var(--color-danger);
+    }
     .page-title.compact {
         position: fixed;
         top: calc(env(safe-area-inset-top) + 7px);

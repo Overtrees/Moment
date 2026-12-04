@@ -4994,6 +4994,65 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- §71 首页个人头像（impl_home_avatar_20261204：编辑级 >
+# 账号级(google_avatar) > 恐龙三级派生单点 + 长按编辑门禁；
+# 节号沿革：本线原取 §70，批五合流与去 # 线同占 §70、本节
+# 重排 §71，判据不变） ---
+# 机制锁：① list::home_avatar_source 纯派生三级 + 空串缺席
+# 三测在位；② AvatarContent 只消费派生（src_gen 代际订阅
+# 重派生）；③ 写入/清除只经 set_local_storage_item 单点且
+# 键名 profile_avatar 唯一；④ 页眉长按 480ms 编辑态 +
+# file-profile-avatar 选图面 + Diag 三记行（enter/set/
+# reset）。
+echo "§71 首页个人头像（impl_home_avatar_20261204）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys, os
+web, root = sys.argv[1], sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §71 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+list_rs = read("src/list.rs")
+main_rs = read("src/main.rs")
+base = read("styles/base.css")
+
+if "pub(crate) fn home_avatar_source(" not in list_rs:
+    bad("list.rs home_avatar_source 派生单点缺失")
+for variant in ("HomeAvatarSource::Edited", "HomeAvatarSource::Account",
+                "HomeAvatarSource::Dino"):
+    if variant not in list_rs:
+        bad("list.rs 三级来源变体缺失: %s" % variant)
+for t in ("fn edited_beats_account", "fn account_then_dino_fallback",
+          "fn empty_string_is_absent"):
+    if t not in list_rs:
+        bad("list.rs 派生测试缺失: %s" % t)
+if 'local_storage_item("profile_avatar")' not in list_rs \
+        or 'local_storage_item("google_avatar")' not in list_rs:
+    bad("list.rs 头像两键读单点缺失")
+if "pub(crate) fn set_local_storage_item(" not in list_rs:
+    bad("list.rs set_local_storage_item 写单点缺失")
+if main_rs.count('set_local_storage_item("profile_avatar"') != 2:
+    bad("main.rs profile_avatar 写入/清除应恰 2 处（set/reset）")
+for anchor in ("home-avatar-wrap", "file-profile-avatar",
+               "profile_press_gen", "avatar_gen: profile_avatar_gen"):
+    if anchor not in main_rs:
+        bad("main.rs 页眉头像锚缺失: %s" % anchor)
+for line in ('"avatar edit enter (web)"', '"avatar edited set (web)"',
+             '"avatar edited reset (web)"'):
+    if line not in main_rs:
+        bad("main.rs Diag 记行缺失: %s" % line)
+if ".home-avatar-wrap.editing" not in base or ".home-avatar-menu" not in base:
+    bad("base.css 头像编辑态/选择面样式缺失")
+if not fail:
+    print("✓ §71 首页个人头像：三级派生单点+三测 / 写单点恰两处 / 长按编辑+选图面+Diag 三记行")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
