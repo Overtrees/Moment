@@ -4115,6 +4115,120 @@ else
 fi
 rm -rf "$E222D"
 
+echo "[226] 个人头像（impl_home_avatar_20261204，用户 2026-12-04 定案：首页头像补与编辑页标题坞头像同款编辑——长按门禁 + 同一换图链；显示三级优先派生 编辑头像 > iCloud 账号头像 > 默认恐龙，编辑恒最高、账号更新只在未编辑时跟随且走事件驱动（NSUbiquityIdentityDidChange + 回前台重读、无轮询无 TTL）；派生单点 ProfileAvatarCore.resolve（纯核心夹具直测）、存储单点 ProfileAvatarStore（设备级 UserDefaults 单键、非库内容不进 avatars 逐篇通道）；iCloud 账号级现行 = 能力位占位（无公开 API 返回 Apple ID 头像图 + entitlements 无 iCloud 容器 + TEST SIGNING 零容器授权，实证见报告），provider 面可替换、派生与呈现不随实现变；组号 [226] 避 0.9.110 线已占 [223]-[225]；本组归 TREE 类（静态段抽取器登记））"
+# PA226-1 单点与接线 python 对账（定义唯一/派生
+# 只在存储内/存储键全仓唯一字面/页眉消费新钮/编
+# 辑页逐篇头像面未动/长按 tag 分面/事件驱动两信
+# 号面在位 + 无轮询负对照/Diag 决策行六面在位）。
+PA226=$(python3 - <<'PYEOF'
+import glob, re
+def read(p):
+    return open(p, encoding="utf-8").read()
+bad = []
+home = read("MomentHomeAvatar.swift")
+hdr = read("MomentHomeHeader.swift")
+press = read("MomentAvatarPress.swift")
+ehdr = read("MomentEditorHeader.swift")
+if home.count("enum ProfileAvatarCore") != 1:
+    bad.append("core-not-single")
+if home.count("ProfileAvatarCore.resolve(") != 2:
+    bad.append("resolve-calls=%d" % home.count("ProfileAvatarCore.resolve("))
+others = [p for p in glob.glob("*.swift")
+          if p != "MomentHomeAvatar.swift"
+          and "ProfileAvatarCore" in read(p)]
+if others:
+    bad.append("core-leak:%s" % ",".join(others))
+key_hits = [p for p in glob.glob("*.swift")
+            if "moment_profile_avatar_v1" in read(p)]
+if key_hits != ["MomentHomeAvatar.swift"] \
+        or home.count("moment_profile_avatar_v1") != 1:
+    bad.append("key-not-single:%s" % ",".join(key_hits))
+if "HomeAvatarButton(size: 72)" not in hdr:
+    bad.append("header-not-wired")
+if "AvatarView(size: 72)" in hdr:
+    bad.append("header-old-avatar-remains")
+if "AvatarView(size: 72," not in ehdr:
+    bad.append("editor-avatar-moved")
+if press.count('var tag: String = "EDIT"') != 2:
+    bad.append("press-tag-default")
+if 'AvatarPressAnchor(tag: "HOME")' not in home:
+    bad.append("home-tag-missing")
+for sig in ["NSUbiquityIdentityDidChange",
+            "didBecomeActiveNotification"]:
+    if sig not in home:
+        bad.append("signal-missing:%s" % sig)
+if "scheduledTimer" in home:
+    bad.append("polling-found")
+for line in ["HOME avatar source ",
+             "HOME avatar account refresh via=",
+             "HOME avatar edited set",
+             "HOME avatar edited reset",
+             "HOME avatar edit enter",
+             "HOME avatar edit exit"]:
+    if line not in home:
+        bad.append("diag-missing:%s" % line)
+print(" ".join(bad))
+PYEOF
+)
+if [ -z "$PA226" ]; then
+  ok "PA226-1 个人头像单点/接线/事件面/Diag 决策行对账（派生只在存储内解析、存储键全仓唯一、页眉已换新钮、编辑页逐篇头像零触碰、长按 tag 分面、双信号事件驱动无轮询）"
+else
+  bad "PA226-1 个人头像对账漂移：$PA226"
+fi
+# PA226-2 纯核心夹具实跑：PROFILE-CORE 抽段 +
+# 优先级四态表驱动 + 负对照扫掠（编辑在位时账号
+# 永不覆盖）+ 清除回落链 + Diag 同名字面锁。
+E226D=$(mktemp -d)
+sed -n '/PROFILE-CORE-BEGIN/,/PROFILE-CORE-END/p' \
+  MomentHomeAvatar.swift > "$E226D/core.swift"
+cat > "$E226D/main.swift" <<'CORE226EOF'
+import Foundation
+
+var failures = 0
+func check(_ cond: Bool, _ name: String) {
+    if !cond { failures += 1; print("FAIL \(name)") }
+}
+// 四态全表（优先级 编辑 > 账号 > 恐龙）。
+check(ProfileAvatarCore.resolve(hasEdited: true, hasAccount: true) == .edited, "tt")
+check(ProfileAvatarCore.resolve(hasEdited: true, hasAccount: false) == .edited, "tf")
+check(ProfileAvatarCore.resolve(hasEdited: false, hasAccount: true) == .account, "ft")
+check(ProfileAvatarCore.resolve(hasEdited: false, hasAccount: false) == .dino, "ff")
+// 负对照扫掠：编辑在位时账号无论何值永不覆盖。
+for a in [true, false] {
+    check(ProfileAvatarCore.resolve(hasEdited: true, hasAccount: a) == .edited, "neg-override-\(a)")
+}
+// 清除编辑后的回落链：有账号落账号、无账号落恐龙。
+check(ProfileAvatarCore.resolve(hasEdited: false, hasAccount: true) == .account, "fallback-account")
+check(ProfileAvatarCore.resolve(hasEdited: false, hasAccount: false) == .dino, "fallback-dino")
+// 来源字面与 Diag 行同名（改名即红）。
+check(ProfileAvatarSource.edited.rawValue == "edited", "raw-edited")
+check(ProfileAvatarSource.account.rawValue == "account", "raw-account")
+check(ProfileAvatarSource.dino.rawValue == "dino", "raw-dino")
+if failures == 0 {
+    print("PROFILE_AVATAR_CORE_PASS")
+} else {
+    print("PROFILE_AVATAR_CORE_FAIL \(failures)")
+}
+CORE226EOF
+SWIFTC226=""
+for c226 in "$HOME/ios-native/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "/opt/tc/swift-6.4.2-RELEASE-ubuntu22.04/usr/bin/swiftc" \
+            "$(command -v swiftc 2>/dev/null)"; do
+  if [ -n "$c226" ] && [ -x "$c226" ]; then
+    SWIFTC226="$c226"; break
+  fi
+done
+if [ -n "$SWIFTC226" ] \
+   && "$SWIFTC226" -O -o "$E226D/core_test" \
+        "$E226D/core.swift" "$E226D/main.swift" \
+        2>"$E226D/err.log" \
+   && [ "$("$E226D/core_test" 2>/dev/null)" = "PROFILE_AVATAR_CORE_PASS" ]; then
+  ok "PA226-2 个人头像纯核心表驱动全过（四态优先级 + 负对照：编辑在位账号永不覆盖 + 清除回落链 + 字面锁）"
+else
+  bad "PA226-2 个人头像纯核心表驱动失败（swiftc=$SWIFTC226，详见编译/运行输出）"
+fi
+rm -rf "$E226D"
+
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi

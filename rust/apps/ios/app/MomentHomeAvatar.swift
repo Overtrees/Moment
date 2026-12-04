@@ -173,6 +173,386 @@ extension Notification.Name {
         Notification.Name("momentAvatarChanged")
 }
 
+// ── 个人头像（首页头像，impl_home_avatar_20261204）──
+// 定案（用户 2026-12-04）：首页头像补上与编辑页标
+// 题坞头像同款的编辑（长按门禁 + 同一换图链），显
+// 示按三级优先派生：① 用户编辑头像 ② iCloud 账
+// 号头像 ③ 默认恐龙；编辑级恒最高——账号侧更新
+// 只在未编辑时跟随。个人头像是「给自己」的身份数
+// 据、非库内容：存储走设备级 UserDefaults 单点
+// （与 Web google_avatar 的 localStorage 同型），
+// 不进 avatars 通道（那是逐篇笔记头像、随库走），
+// 不随导库/换库变化。派生只经 ProfileAvatarCore
+// .resolve 单点，呈现层只读 ProfileAvatarStore 的
+// 派生结果，不自判来源。
+
+// PROFILE-CORE-BEGIN
+/// 个人头像来源三级（呈现与 Diag 同名，勿改字面）。
+enum ProfileAvatarSource: String {
+    case edited
+    case account
+    case dino
+}
+
+/// 优先级派生纯核心（Foundation-only、夹具直测）：
+/// 编辑恒最高、账号次之、皆无回落恐龙。账号级只
+/// 在未编辑时可达——「编辑后账号更新永不覆盖」由
+/// 本函数构造保证（hasEdited 为真时不看 hasAccount）。
+enum ProfileAvatarCore {
+    static func resolve(hasEdited: Bool,
+                        hasAccount: Bool) -> ProfileAvatarSource {
+        if hasEdited { return .edited }
+        if hasAccount { return .account }
+        return .dino
+    }
+}
+// PROFILE-CORE-END
+
+/// 账号头像来源面（能力位）：派生只问本面要「当
+/// 前账号头像 data URL」与可用性，来源实现可替换，
+/// 派生与呈现不随实现变。
+protocol AccountAvatarProviding {
+    /// 账号头像读取通道是否成立（不成立时派生把账
+    /// 号级视为不可达、刷新记行 result=unavailable）。
+    var isAvailable: Bool { get }
+    func accountAvatarDataURL() -> String?
+}
+
+/// iCloud 账号头像来源（现行实现 = 能力位占位）。
+/// 可行性实证（2026-12-04，报告 impl_home_avatar
+/// _20261204）：① 系统无公开 API 返回 Apple ID 头
+/// 像图——CloudKit 只给用户记录标识、不含照片；
+/// GameKit 照片是游戏中心身份、非 Apple ID 头像，
+/// 不采用；② 本应用 entitlements 无 iCloud 容器
+/// 键、现行 TEST SIGNING 授权零 iCloud 容器，
+/// CloudKit 通道本身亦不可用。故本实现恒回 nil、
+/// isAvailable=false（账号级暂不可达、派生回落恐
+/// 龙），正规读取路径出现时只换本类实现。不许以
+/// 假数据充数。
+final class ICloudAccountAvatarProvider: AccountAvatarProviding {
+    var isAvailable: Bool { false }
+    func accountAvatarDataURL() -> String? { nil }
+}
+
+/// 个人头像单点（FontHub 同式全局单例）：编辑头像
+/// 存 UserDefaults 单键（data URL），账号头像经
+/// provider 面读取；任一输入变化即经 resolve 重派
+/// 生并发布。Diag 决策面三行：来源迁移（source
+/// A->B）、账号刷新（account refresh via/result）、
+/// 编辑写入（edited set/reset）——非事件（该刷新未
+/// 收敛、账号级不可达）皆可由行读出断点。实时跟随
+/// 走事件驱动两信号面：NSUbiquityIdentityDidChange
+/// （iCloud 账号变更系统通知）+ 回前台 didBecome
+/// Active 重读账号级；无轮询、无 TTL。账号刷新只
+/// 改账号级输入——编辑级在位时派生恒 edited，账号
+/// 更新不覆盖（resolve 构造保证）。
+final class ProfileAvatarStore: ObservableObject {
+    static let shared = ProfileAvatarStore()
+
+    /// 编辑头像存储键（全仓唯一字面，PA224 锁）。
+    static let editedKey = "moment_profile_avatar_v1"
+
+    @Published private(set) var source: ProfileAvatarSource = .dino
+    @Published private(set) var displayImage: UIImage?
+
+    private var editedDataURL: String?
+    private var accountDataURL: String?
+    private let provider: AccountAvatarProviding
+    private var observers: [NSObjectProtocol] = []
+
+    var hasEdited: Bool {
+        !(editedDataURL ?? "").isEmpty
+    }
+    private var hasAccount: Bool {
+        !(accountDataURL ?? "").isEmpty
+    }
+
+    init(provider: AccountAvatarProviding =
+        ICloudAccountAvatarProvider()) {
+        self.provider = provider
+        editedDataURL = UserDefaults.standard
+            .string(forKey: Self.editedKey)
+        accountDataURL = provider.accountAvatarDataURL()
+        recompute(logTransition: false)
+        let nc = NotificationCenter.default
+        observers.append(nc.addObserver(
+            forName: .NSUbiquityIdentityDidChange,
+            object: nil, queue: .main) { [weak self] _ in
+            self?.refreshAccount(via: "ubiquity")
+        })
+        observers.append(nc.addObserver(
+            forName: UIApplication
+                .didBecomeActiveNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            self?.refreshAccount(via: "foreground")
+        })
+    }
+
+    /// 派生重算单点：来源与呈现图只在此写。来源迁
+    /// 移记行（init 首算不记，避免启动噪声冒充迁移）。
+    private func recompute(logTransition: Bool) {
+        let next = ProfileAvatarCore.resolve(
+            hasEdited: hasEdited, hasAccount: hasAccount)
+        let url = hasEdited ? editedDataURL : accountDataURL
+        displayImage = url.flatMap {
+            MediaDecode.avatarImage(fromDataURL: $0)
+        }
+        if next != source {
+            if logTransition {
+                DiagLog.shared.log(.info,
+                    "HOME avatar source \(source.rawValue)"
+                    + "->\(next.rawValue)"
+                    + " edited=\(hasEdited ? 1 : 0)"
+                    + " account=\(hasAccount ? 1 : 0)")
+            }
+            source = next
+        }
+    }
+
+    /// 账号级重读（事件驱动两信号面 + init 共用）：
+    /// 结果四态记行——unavailable（通道不成立）/
+    /// empty（通道成立但无头像）/ updated（值变）/
+    /// same（值未变）；该刷新而没刷新、刷新而没收
+    /// 敛皆可由本行与 source 迁移行对读判读。
+    func refreshAccount(via: String) {
+        let fresh = provider.accountAvatarDataURL()
+        let result: String
+        if !provider.isAvailable {
+            result = "unavailable"
+        } else if (fresh ?? "").isEmpty {
+            result = "empty"
+        } else if fresh != accountDataURL {
+            result = "updated"
+        } else {
+            result = "same"
+        }
+        DiagLog.shared.log(.info,
+            "HOME avatar account refresh via=\(via)"
+            + " result=\(result)")
+        if fresh != accountDataURL {
+            accountDataURL = fresh
+        }
+        recompute(logTransition: true)
+    }
+
+    /// 编辑头像写入单点（结果侧纪律同 Library
+    /// .setAvatar：写成功才改内存态与记成功行）：
+    /// 非空 = 设编辑头像；nil/空 = 清除编辑、派生
+    /// 回落账号级或恐龙（回落目标一并记行）。
+    func setEdited(_ dataURL: String?) {
+        if let url = dataURL, !url.isEmpty {
+            UserDefaults.standard.set(url,
+                forKey: Self.editedKey)
+            editedDataURL = url
+            DiagLog.shared.log(.info,
+                "HOME avatar edited set bytes=\(url.count)")
+        } else {
+            UserDefaults.standard.removeObject(
+                forKey: Self.editedKey)
+            editedDataURL = nil
+            let fallback = ProfileAvatarCore.resolve(
+                hasEdited: false, hasAccount: hasAccount)
+            DiagLog.shared.log(.info,
+                "HOME avatar edited reset"
+                + " fallback=\(fallback.rawValue)")
+        }
+        recompute(logTransition: true)
+    }
+}
+
+/// 个人头像面（首页呈现）：派生图整圆贴图、无图
+/// 回落恐龙面本体 AvatarView（同组件复用、构图与
+/// 玻璃圆不另起第二实现）。
+struct ProfileAvatarFace: View {
+    var size: CGFloat
+    @ObservedObject private var store =
+        ProfileAvatarStore.shared
+
+    var body: some View {
+        Group {
+            if let img = store.displayImage {
+                Image(uiImage: img)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+            } else {
+                AvatarView(size: size)
+            }
+        }
+    }
+}
+
+/// 首页头像钮（impl_home_avatar_20261204）：与编
+/// 辑页标题坞头像同款编辑——常态点按进设置（既有
+/// 行为不变）；长按（AvatarPressAnchor 与编辑页同
+/// 器同参 0.48s/10pt、tag=HOME 分面记行）进编辑
+/// 态（EditStroke 蓝环、面半径同坞头像）；编辑态
+/// 点按才走换图链（有编辑头像先出选择、无则直达
+/// 选图），防误触门禁与卡块/坞头像同规（用户
+/// 2026-11-30 裁定 D-7 的首页延伸、2026-12-04
+/// 定案补齐）。进入收尾抬手以时戳吞噬（与 Editor
+/// Model.avatarTapIsEnterTail 同口径 0.3s，押时戳
+/// 不押手势仲裁次序）。退出汇聚：选图完成/选图面
+/// 关闭/恢复默认/钮离树四点，皆记 exit 行。
+/// 首页头像钮的 UI 态（现行工具链下 @State 宏插件
+/// 不可用、全仓零 @State 的既有纪律——编辑态/换图
+/// 面旗收编 ObservableObject，与 EditorView 的
+/// UIState 同式）。
+final class HomeAvatarUIState: ObservableObject {
+    @Published var editing = false
+    @Published var showChoice = false
+    @Published var showPicker = false
+    var enteredAt: Date?
+}
+
+struct HomeAvatarButton: View {
+    var size: CGFloat = 72
+    var onOpenSettings: () -> Void
+    @ObservedObject private var store =
+        ProfileAvatarStore.shared
+    @StateObject private var ui = HomeAvatarUIState()
+    // 语言观察（IL197 口径）：本钮消费 Lang.t（换
+    // 图选择面文案），须持 LangStore 观察使语言切换
+    // 即时收敛（与 HomeFloatingHeader 同式）。
+    @EnvironmentObject private var langStore: LangStore
+
+    var body: some View {
+        Button {
+            tapAction()
+        } label: {
+            ProfileAvatarFace(size: size)
+        }
+        .buttonStyle(.plain)
+        // 长按进入面：与坞头像同一识别器、命中走头
+        // 像帧过滤（MomentAvatarPress.swift），tag
+        // 分面使 Diag 与编辑页各读各行。
+        .background(AvatarPressAnchor(tag: "HOME") {
+            longPressFired()
+        })
+        .overlay {
+            if ui.editing {
+                EditStroke(faceRadius: size / 2)
+            }
+        }
+        // 自检驱动注册（与 editor.avatar 同式）：
+        // longPress/tap 与手指同体两单点，状态回读
+        // 编辑态/换图面旗/当前来源三级。
+        .background(UITestAnchor {
+            UITestSurfaceEntry(
+                id: "home.avatar", kind: "avatar",
+                instance: "-",
+                actions: [
+                    "longPress": { _ in
+                        longPressFired()
+                    },
+                    "tap": { _ in tapAction() },
+                    "dismiss": { _ in
+                        ui.showPicker = false
+                        ui.showChoice = false
+                    },
+                ],
+                state: [
+                    "editing": {
+                        ui.editing ? "on" : "off"
+                    },
+                    "picker": {
+                        ui.showPicker ? "on" : "off"
+                    },
+                    "choice": {
+                        ui.showChoice ? "on" : "off"
+                    },
+                    "source": { store.source.rawValue },
+                ])
+        })
+        .confirmationDialog(
+            Lang.t("editor.avatar_title"),
+            isPresented: Binding(
+                get: { ui.showChoice },
+                set: { ui.showChoice = $0 }),
+            titleVisibility: .visible) {
+            Button(Lang.t("editor.avatar_change")) {
+                ui.showPicker = true
+            }
+            Button(Lang.t("editor.avatar_reset"),
+                   role: .destructive) {
+                store.setEdited(nil)
+                exitEdit(via: "reset")
+            }
+            Button(Lang.t("action.cancel"),
+                   role: .cancel) {}
+        }
+        .sheet(isPresented: Binding(
+            get: { ui.showPicker },
+            set: { ui.showPicker = $0 }), onDismiss: {
+            if ui.editing { exitEdit(via: "pickerDismiss") }
+        }) {
+            PhotoPicker { data, _ in
+                // 与坞头像同链同果（JPEG data URL 存
+                // 头像单点）：解码不直解——经头像解码
+                // 单点 MediaDecode.avatarImage（桶内
+                // 限像素解码、MS205 解码收敛口径）得
+                // 限尺寸图再转 JPEG，与编辑页直转的
+                // 落盘形态等价、字节更省。
+                let raw = "data:image/jpeg;base64,"
+                    + data.base64EncodedString()
+                if let img = MediaDecode.avatarImage(
+                    fromDataURL: raw),
+                   let jpg = img.jpegData(
+                    compressionQuality: 0.85) {
+                    store.setEdited(
+                        "data:image/jpeg;base64,"
+                        + jpg.base64EncodedString())
+                }
+                exitEdit(via: "pick")
+            }
+        }
+        .onDisappear {
+            if ui.editing { exitEdit(via: "disappear") }
+        }
+    }
+
+    /// 长按进入投递（单点）：识别器 .began 与自检
+    /// 驱动面 longPress 动作同体调用本点。
+    private func longPressFired() {
+        guard !ui.editing else { return }
+        ui.editing = true
+        ui.enteredAt = Date()
+        DiagLog.shared.log(.info,
+            "HOME avatar edit enter")
+    }
+
+    /// 点按分流（单点）：非编辑态进设置（既有行
+    /// 为）；编辑态内才走换图链——收尾抬手吞噬、
+    /// 有编辑头像先出选择、无则直接选图（与坞头像
+    /// avatarTapAction 同构）。
+    private func tapAction() {
+        guard ui.editing else {
+            onOpenSettings()
+            return
+        }
+        if let t = ui.enteredAt,
+           Date().timeIntervalSince(t) < 0.3 {
+            DiagLog.shared.log(.info,
+                "HOME avatar tap enter-tail")
+            return
+        }
+        if store.hasEdited {
+            ui.showChoice = true
+        } else {
+            ui.showPicker = true
+        }
+    }
+
+    private func exitEdit(via: String) {
+        guard ui.editing else { return }
+        ui.editing = false
+        ui.enteredAt = nil
+        DiagLog.shared.log(.info,
+            "HOME avatar edit exit (\(via))")
+    }
+}
+
 // ── 列表 ───────────────────────────────────────────
 /// 首页滚动探针（fix_home_regressions_0957）：直读
 /// 承载滚动视图的 contentOffset + adjustedContent-

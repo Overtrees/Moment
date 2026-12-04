@@ -1075,12 +1075,18 @@ else
   bad "AP157-3 识别器姿态/过滤漂移（simul=$(grep -c 'gr === recognizer' "$APRESS"))"
 fi
 # AP157-4 全程打点：认领/状态/装载/超时四
-# 行齐（[139] 零打点盲区根治的锁）。
-if has 'EDIT avatar press target' "$APRESS" \
-   && has 'EDIT avatar press state=' "$APRESS" \
-   && has 'EDIT avatar press attached' "$APRESS" \
-   && has 'EDIT avatar press attach timeout' "$APRESS"; then
-  ok "AP157-4 长按全程打点（target/state/attached/timeout 四行）"
+# 行齐（[139] 零打点盲区根治的锁）。改判
+# （impl_home_avatar_20261204）：记行改
+# tag 插值分面（EDIT/HOME 共用识别器），
+# 判据随形改四行词干 + tag 默认 EDIT 锁
+# ——EDIT 面输出逐字不变、HOME 面同式可读，
+# 判据不降。
+if has 'avatar press target' "$APRESS" \
+   && has 'avatar press state=' "$APRESS" \
+   && has 'avatar press attached' "$APRESS" \
+   && has 'avatar press attach timeout' "$APRESS" \
+   && has 'var tag: String = "EDIT"' "$APRESS"; then
+  ok "AP157-4 长按全程打点（target/state/attached/timeout 四行，tag 分面）"
 else
   bad "AP157-4 长按打点缺行"
 fi
