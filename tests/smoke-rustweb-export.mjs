@@ -214,6 +214,25 @@ const MEASURE = () => {
     preFont: cs(q('.editor-body pre'), 'font-size'),
     imgs: document.querySelectorAll('.editor-body img').length,
     todoBoxes: document.querySelectorAll('.editor-body .todo-checkbox').length,
+    todoGeo: (() => {
+      const row = q('.editor-body .note-todo');
+      const doneRow = q('.editor-body .note-todo.is-checked');
+      if (!row) return null;
+      const rr = row.getBoundingClientRect();
+      const slot = row.querySelector('.todo-checkbox').getBoundingClientRect();
+      const txt = row.querySelector('.todo-text').getBoundingClientRect();
+      const para = q('.editor-body p, .editor-body .note-text:not(.note-todo)');
+      const pr = para ? para.getBoundingClientRect() : null;
+      const dt = doneRow ? doneRow.querySelector('.todo-text') : null;
+      return {
+        slotW: Math.round(slot.width), slotH: Math.round(slot.height),
+        slotLeft: +(slot.left - rr.left).toFixed(1),
+        textOff: +(txt.left - rr.left).toFixed(1),
+        rowH: Math.round(rr.height),
+        paraOff: pr ? +(pr.left - rr.left).toFixed(1) : null,
+        doneStrike: dt ? cs(dt, 'text-decoration-line') : null,
+      };
+    })(),
     text: body ? body.innerText : '',
     headerText: header ? header.innerText : '',
     fabsOutsideHeader: [...document.querySelectorAll('.editor-fab')].filter(e => !e.closest('.moment-export-header')).length,
@@ -442,6 +461,13 @@ for (const format of ['pdf', 'markdown', 'html']) {
     ok('打印 壳层 print 边距归零', rustM.shellPadTop === '0px', rustM.shellPadTop);
     ok('打印 正文图齐全', rustM.imgs >= 4, rustM.imgs);
     ok('打印 待办复选框齐全', rustM.todoBoxes === 2, rustM.todoBoxes);
+    // §74 待办行几何收敛编辑页 .todo-row 规格：44 槽贴行内距 8、
+    // 文字起点 +62（8+44+10）、已办删除线；段落负对照起点贴行左
+    // （量测须能区分待办行与普通段落，防虚报）。
+    ok('打印 待办槽 44×44 且左贴行内距 8', rustM.todoGeo && rustM.todoGeo.slotW === 44 && rustM.todoGeo.slotH === 44 && Math.abs(rustM.todoGeo.slotLeft - 8) <= 1, JSON.stringify(rustM.todoGeo));
+    ok('打印 待办文字起点 +62', rustM.todoGeo && Math.abs(rustM.todoGeo.textOff - 62) <= 1.5, rustM.todoGeo && rustM.todoGeo.textOff);
+    ok('打印 已办文字带删除线', rustM.todoGeo && /line-through/.test(rustM.todoGeo.doneStrike || ''), rustM.todoGeo && rustM.todoGeo.doneStrike);
+    ok('打印 段落负对照起点不带待办偏移', rustM.todoGeo && rustM.todoGeo.paraOff !== null && rustM.todoGeo.paraOff < 20, rustM.todoGeo && rustM.todoGeo.paraOff);
     ok('打印 标题字号大于正文', parseFloat(rustM.h2Font) > parseFloat(rustM.bodyFont), `${rustM.h2Font} vs ${rustM.bodyFont}`);
   }
   // 原版同输入生成（不可达则跳过整段）
