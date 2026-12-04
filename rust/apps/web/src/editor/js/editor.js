@@ -1906,7 +1906,7 @@
     }
   });
 
-  const INLINE_ACTS = ['bold', 'italic', 'highlight', 'code', 'strikethrough'];
+  const INLINE_ACTS = ['bold', 'italic', 'highlight', 'code', 'strikethrough', 'hashtag'];
   let savedRange = null;
   onGlobal(document, 'selectionchange', () => {
     const sel = window.getSelection();
