@@ -70,7 +70,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（497 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（499 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -433,7 +433,7 @@
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（62 份）
+### release_* — 发布线（63 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -453,6 +453,7 @@
 - `release_0.9.113.md` — 0.9.113 发布报告（build 140，现行版）
 - `release_0.9.114.md` — 0.9.114 发布报告（build 141，现行版）
 - `release_0.9.115.md` — 0.9.115 发布报告（build 142，现行版）
+- `release_0.9.116.md` — 0.9.116 发布报告（build 143，现行版）
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
@@ -590,9 +591,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（33 份）
+### 其他单件 / 小组（34 份）
 
-未入上列命名线的单件与小组（本组前缀实况：eval 5、verify 3、chore 2、merge 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：eval 5、merge 3、verify 3、chore 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
@@ -611,6 +612,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `measure_e17_list_export.md` — E-17 双端同夹具实测（2026-11-24，只实测未落码）
 - `merge_09114_20261204.md` — 0.9.114 合流收尾报告（2026-12-04）
 - `merge_09115_20261204.md` — 0.9.115 合流账（2026-12-04）
+- `merge_09116_20261204.md` — 0.9.116 合流账（2026-12-04）
 - `moment-visual-language.md` — Mynote 视觉规范：响应式布局、导出一致性与玻璃材质
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
