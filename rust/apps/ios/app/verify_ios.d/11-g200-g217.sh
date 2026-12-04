@@ -2777,7 +2777,7 @@ print("MS218 OK")
 PYEOF
 )
 if [ "$MS218OUT" = "MS218 OK" ]; then
-  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 9 键/构建 176 遍/场景注册/纯核心在位）"
+  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 9 键/构建 177 遍/场景注册/纯核心在位）"
 else
   bad "MS218 多选静态漂移：$MS218OUT"
 fi
@@ -2880,7 +2880,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 176)
+     build.count("MomentGestureHint.swift") == 177)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -2952,7 +2952,7 @@ print("GH219 OK")
 PYEOF
 )
 if [ "$GH219OUT" = "GH219 OK" ]; then
-  ok "GH219-1..8 手势提示（构建接线 176 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
+  ok "GH219-1..8 手势提示（构建接线 177 遍/只出一次机制/五触发点/宿主+注册面/五语两键/指南 g16/覆盖登记/门禁零变更）"
 else
   bad "GH219 手势提示漂移：$GH219OUT"
 fi
@@ -3493,11 +3493,11 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 176 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 176 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 177 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 177 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
-  ok "XC218-10 新文件构建接线（两文件 ×176 遍 + 两 .o ×2）"
+  ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
 else
   bad "XC218-10 构建接线漂移（Target=$(grep -c 'MomentDragTarget.swift' "$SH") Cross=$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")）"
 fi
@@ -4545,6 +4545,103 @@ if [ "$TH227OUT" = "TH227 OK" ]; then
   ok "TH227-1..3 卡面胶囊去 #（补前缀形态全 app 零残留 / 两呈现点渲染值本体 / 编辑产出与扫描标记不动）"
 else
   bad "TH227 卡面胶囊去 # 漂移：$TH227OUT"
+fi
+
+echo "[236] 正文选区跨行根治（fix_editor_crossline_selection_20261204，用户 2026-12-04 15:00 于 0.9.113 真机实报：正文区选择文本不能跨行；定因 proven（构造级）：非编辑文本块长按有双所有者——按压引擎（480ms、与全部识别器并行放开）与 UITextView 选区长按同启，引擎拾起后 converge 清选区、或选区在已拾起块内起步且拖动被块跟随吃掉（单栏拾起只跟 Y：行内横移仍推进选区、纵向越行冻结，恰为实报形态）；编辑块内路径全量通读无钳制代码（负对照面）；根治 = 选区门按编辑态确定性分工：BlockTextView 的 isSelectable 随 editingBlockId 逐轮同步（与 dragAllowed 同谓词两面同源），非编辑块文本交互根本不启动、长按恒归拾起，编辑块内选区纯系统面零竞争；Diag 判读面 EDIT sel（门翻转 gate 行 + 选区行跨度 span 行）补齐红线第 9 条（此前原生选区全程零记行）；桥景 editor_selection_crossline 锁状态机（门不变量/落焦开门/跨行选区保持/迁移回关/拾起负对照），手指仲裁 grades 声明 unknown、靠门构造与 Diag 对位判读；本组归静态段）"
+# SEL236-1..5 单点 python 对账（纯文本断言、无工具链依赖）。
+SEL236OUT=$(python3 - <<'PYEOF'
+import glob, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+text = rd("MomentEditorText.swift")
+import re
+coord = rd("MomentEditorTextCoordinator.swift")
+rowdrag = rd("MomentEditorBlockRowDrag.swift")
+drag = rd("MomentDrag.swift")
+dcov = rd("MomentDiagCoverage.swift")
+scen = rd("MomentBridgeScenarios.swift")
+cleanup = rd("MomentBridgeScenariosCleanup.swift")
+sel = rd("MomentBridgeScenariosWriteSelect.swift")
+fixture = rd("MomentBridgeUITestFixture.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# SEL236-1 选区门机制：谓词（editingBlockId ==
+# block.id）在 MomentEditorText.swift 恰两处
+# （makeUIView 初值 + updateUIView 同步），同
+# 步段含翻转判定与 gate 记行字面量。
+need("SEL236-1 gate-predicate-x2",
+     text.count("editingBlockId == block.id") >= 2)
+upd = text.split("func updateUIView")[1] \
+    if "func updateUIView" in text else ""
+need("SEL236-1 gate-sync", "tv.isSelectable != selWant" in upd)
+need("SEL236-1 gate-diag", "EDIT sel gate" in upd)
+# SEL236-2 负对照（单点性）：编辑器文本面禁无
+# 条件 isSelectable = true（门必须状态派生）；
+# 全 app isSelectable 赋值点只许选区门与 MD 预
+# 览承载两文件（回潮第三赋值面即红）。
+need("SEL236-2 no-literal-true",
+     "isSelectable = true" not in text)
+allowed = {"MomentEditorText.swift",
+           "MomentMdViews.swift"}
+stray = []
+assign_re = re.compile(r"isSelectable\s*=[^=]")
+for p in glob.glob("*.swift"):
+    if p in allowed:
+        continue
+    for l in rd(p).split("\n"):
+        if l.strip().startswith("//"):
+            continue
+        if assign_re.search(l):
+            stray.append(p)
+            break
+need("SEL236-2 assignment-single-source", not stray)
+# SEL236-3 负对照（分工不回归）：行侧武装谓词
+# 与引擎计时逐字在位（拾起面未被选区门改动）。
+need("SEL236-3 dragallowed-intact",
+     "!(block.isText && editor.editingBlockId == block.id)"
+     in rowdrag)
+need("SEL236-3 engine-timing-intact",
+     "lp.minimumPressDuration = 0.48" in drag)
+# SEL236-4 Diag 判读面：Coordinator 记行本体 +
+# DiagCoverage 三登记（anchor/decision/mcp）。
+need("SEL236-4 span-logger", "noteSelSpan" in coord)
+need("SEL236-4 span-literal",
+     "EDIT sel \\(parent.block.id)" in coord)
+need("SEL236-4 dcov-anchor", '"EDIT sel"' in dcov)
+need("SEL236-4 dcov-decision",
+     '"EDIT sel gate"' in dcov)
+need("SEL236-4 dcov-mcp",
+     "scenario:editor_selection_crossline" in dcov)
+# SEL236-5 场景与夹具：描述符/分发/步体三面 +
+# longtext 夹具两面（枚举 + 构建支）。
+need("SEL236-5 descriptor",
+     'id: "editor_selection_crossline"' in scen)
+need("SEL236-5 dispatch",
+     'case "editor_selection_crossline"' in cleanup)
+need("SEL236-5 steps",
+     "editorSelectionCrosslineSteps" in sel
+     and "gate_matches_editing" in sel
+     and "selection_unchanged" in sel
+     and "pickup_still_arms" in sel)
+need("SEL236-5 fixture",
+     "case longtext" in fixture
+     and "case .longtext:" in fixture)
+if problems:
+    print("SEL236 FAIL: " + "; ".join(problems)
+          + ("; stray=" + ",".join(stray) if stray else ""))
+    sys.exit(1)
+print("SEL236 OK")
+PYEOF
+)
+if [ "$SEL236OUT" = "SEL236 OK" ]; then
+  ok "SEL236-1..5 正文选区跨行（选区门双点同步+状态派生 / 赋值单点负对照 / 拾起分工不回归 / EDIT sel 判读面三登记 / 跨行选择场景与夹具）"
+else
+  bad "SEL236 正文选区跨行漂移：$SEL236OUT"
 fi
 
 echo

@@ -301,6 +301,13 @@ struct BlockTextView: UIViewRepresentable {
         // 只剩选区长按一方，由引擎并行放开 + 拾起收
         // 敛选区（convergeSelectionOnPickup）覆盖。
         tv.textDragInteraction?.isEnabled = false
+        // 选区门初值（fix_editor_crossline_
+        // selection）：与 updateUIView 的逐轮同
+        // 步同值——非编辑块建场即关（beginMdEdit
+        // 先置 editingBlockId 后建场的路径在此
+        // 读到已编辑态、初值即开）。
+        tv.isSelectable =
+            editor?.editingBlockId == block.id
         tv.delegate = context.coordinator
         reloadContent(tv)
         // 粘贴分流（Web 口径）：裸 URL/内嵌媒体 URL 成卡。
@@ -509,6 +516,32 @@ struct BlockTextView: UIViewRepresentable {
             etv.navBlockId = block.id
             editor?.registerTV(etv, blockId: block.id)
             installWindowClaim(etv)
+        }
+        // 选区门同步（fix_editor_crossline_
+        // selection，根治长按双所有者竞态）：
+        // 0.9.49 起按压引擎与 UITextView 选区长
+        // 按并行放开——非编辑文本块的长按同启两
+        // 路：引擎 480ms 拾起后 converge 清选区，
+        // 或选区在已被拾起的块内起步、拖动被块
+        // 跟随吃掉（单栏拾起只跟 Y：行内横移手
+        // 指仍推进选区、纵向越行被冻结，恰为
+        // 「行内可扩、越不过行界」的实报形态）。
+        // 分工改由构造决定、不再靠时序：选区只
+        // 在编辑块开放（isSelectable 随 editing-
+        // BlockId 逐轮同步），非编辑块的文本交
+        // 互根本不启动、长按恒归拾起（与武装口
+        // 径 dragAllowed 同谓词、两面同源）；编
+        // 辑块内选区为纯系统面、零竞争。翻转只
+        // 发生在编辑态迁移点（didBegin/didEnd
+        // 发布的重演算轮），记 EDIT sel gate 行
+        // 供装机判读。置于聚焦认领消费之前：认
+        // 领同轮投递的光标/选区已在开门态下达。
+        let selWant = editor?.editingBlockId == block.id
+        if tv.isSelectable != selWant {
+            tv.isSelectable = selWant
+            DiagLog.shared.log(.info,
+                "EDIT sel gate \(block.id) "
+                + (selWant ? "on" : "off"))
         }
         let key = "\(block.type)-\(block.level)-"
             + "\(block.nodeVersion)"

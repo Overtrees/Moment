@@ -33,6 +33,13 @@ extension BlockTextView {
         /// 已做全量布局的文本签名（内容+宽度）：未变
         /// 则跳过 ensureLayout，防滚动期反复全量布局。
         var laidOutSig = ""
+        /// 选区行跨度记行签名（fix_editor_
+        /// crossline_selection）：非空选区的
+        /// (loc,len,行跨度) 签名——只在签名变
+        /// 化时记一行、收拢记一行终态，常态打
+        /// 字的零长光标移动不入账（判读面见
+        /// noteSelSpan）。
+        var selSpanSig = ""
         /// 输入延迟量测（量测口径统一批）：变更落
         /// 模型→首个呈现帧的时间戳对聚合，本
         /// Coordinator（每块文本视图一件）持有；
@@ -401,6 +408,13 @@ extension BlockTextView {
         // noteXSelSelection）。
         func textViewDidChangeSelection(_ tv: UITextView) {
             (tv as? EditorTextView)?.noteXSelSelection()
+            // 选区行跨度记行（fix_editor_
+            // crossline_selection）：与 xsel 在
+            // 位无关恒记（判读面本体 noteSelSpan；
+            // 组字期不记，中间态非选区事实）。
+            if tv.markedTextRange == nil {
+                noteSelSpan(tv)
+            }
             // 纯选区移动同路刷斜杠（A-2）：面板在位块
             // 的 token 区间随光标重判；组字期不刷（与
             // didChange 的组字守卫同口径）。
@@ -416,6 +430,86 @@ extension BlockTextView {
                 location: tv.selectedRange.location,
                 length: tv.selectedRange.length,
                 marked: tv.markedTextRange != nil)
+        }
+
+        /// 选区行跨度记行（fix_editor_crossline_
+        /// selection，红线第 9 条判读面）：原生选
+        /// 区此前全程零记行——「选区为何停在行
+        /// 界」在设备侧无证可查（0.9.113 装机实
+        /// 报只能靠代码推断）。本面把每次非空选
+        /// 区的 (loc,len,起止视觉行) 记成 EDIT
+        /// sel 行：跨行成立时 lines 跨度 >1 一行
+        /// 可读；拖动中跨度签名不变不刷屏、收拢
+        /// 记 clear 终态。判读（与 DRAG/SCROLL
+        /// 既有行三方对位）：跨度恒 1 且同期有
+        /// DRAG pickup = 拾起竞态（选区门已根
+        /// 治、复现即门失效）；跨度恒 1、无
+        /// DRAG 行而 SCROLL y 推进 = 滚动面吃
+        /// 拖（另线定因）；跨度恒 1 且两面皆无
+        /// = 文本交互内部（平台面，携行请裁）。
+        private func noteSelSpan(_ tv: UITextView) {
+            let r = tv.selectedRange
+            if r.length == 0 {
+                if !selSpanSig.isEmpty {
+                    selSpanSig = ""
+                    DiagLog.shared.log(.info,
+                        "EDIT sel \(parent.block.id) "
+                        + "clear")
+                }
+                return
+            }
+            guard let lm = tv.textLayoutManager
+            else { return }
+            let a = Self.lineIndex(
+                lm, offset: r.location)
+            let b = Self.lineIndex(
+                lm, offset: r.location + r.length)
+            let sig = "\(r.location):\(r.length)"
+                + ":\(a)-\(b)"
+            if sig != selSpanSig {
+                selSpanSig = sig
+                DiagLog.shared.log(.info,
+                    "EDIT sel \(parent.block.id) "
+                    + "loc=\(r.location) "
+                    + "len=\(r.length) "
+                    + "lines=\(a)-\(b)")
+            }
+        }
+
+        /// 偏移 → 视觉行序（1 起，TextKit 2 片段
+        /// 顺序枚举、命中即止）：与 EditorModel.
+        /// lineBoxes 同量测口径（片段 + 行片段字
+        /// 符区间），本面只取行序不取几何，故在
+        /// 协调器就地实现、不借模型注册表。
+        private static func lineIndex(
+            _ lm: NSTextLayoutManager, offset: Int
+        ) -> Int {
+            lm.ensureLayout(for: lm.documentRange)
+            let docStart = lm.documentRange.location
+            var idx = 0
+            var result = 1
+            var found = false
+            lm.enumerateTextLayoutFragments(
+                from: docStart, options: [.ensuresLayout]
+            ) { frag in
+                let fs = lm.offset(
+                    from: docStart,
+                    to: frag.rangeInElement.location)
+                for line in frag.textLineFragments {
+                    idx += 1
+                    let s = fs
+                        + line.characterRange.location
+                    let e = s
+                        + line.characterRange.length
+                    if offset >= s && offset <= e {
+                        result = idx
+                        found = true
+                        return false
+                    }
+                }
+                return !found
+            }
+            return result
         }
     }
 }

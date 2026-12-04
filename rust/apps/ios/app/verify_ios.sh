@@ -96,6 +96,7 @@ cat MomentBridgeScenarios.swift \
   MomentBridgeScenariosWriteDelete.swift \
   MomentBridgeScenariosWriteRecycle.swift \
   MomentBridgeScenariosWriteDrag.swift \
+  MomentBridgeScenariosWriteSelect.swift \
   MomentBridgeScenariosSnapshot.swift \
   MomentBridgeScenariosRestore.swift \
   MomentBridgeScenariosPerf.swift \

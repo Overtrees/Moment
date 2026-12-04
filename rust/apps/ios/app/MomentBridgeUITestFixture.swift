@@ -48,6 +48,13 @@ enum UITestFixtureKind {
     /// 建时的真实起点形态，无预置正文可污染
     /// 写入值判读。
     case seedBank
+    /// 跨行选择夹具（fix_editor_crossline_
+    /// selection）：一段长正文（恒折行 ≥6 行）
+    /// + 一段短段落——选区门分工与跨行选区保
+    /// 持的判读台；短段供焦点迁移负对照（焦点
+    /// 离开后长段选区门须回关）。正文为夹具内
+    /// 置模板、永不经中继。
+    case longtext
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -366,6 +373,20 @@ enum UITestFixtureTemplate {
             nodes = (1...38).map { _ in
                 node("paragraph", text: "")
             }
+        case .longtext:
+            // 长段恒折行多行（判读台前提，场景步
+            // 以行盒实测复核 ≥3 行、不成立如实
+            // 失败）：同一句意四遍连写、无换行
+            // 字面，折行纯由承载宽度决定。
+            let sentence = "正文区的文本选择应当能够"
+                + "自由跨越视觉行边界，从第一行连续"
+                + "扩展到任意后续行而不被行界截断。"
+            nodes = [
+                node("paragraph",
+                     text: sentence + sentence
+                         + sentence + sentence),
+                node("paragraph", text: "自检段落乙"),
+            ]
         }
         let blocks = nodes.map { BlockState(node: $0) }
         var byType: [String: String] = [:]

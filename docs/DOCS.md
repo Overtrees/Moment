@@ -143,6 +143,7 @@
 - `fix_drag_pickup_visual.md` — 拖拽拾起渲染根治报告（0.9.50）：卡片拾起多出白色背景块
 - `fix_dynamic_type_follow.md` — 文字大小「真跟随系统」全面排查根治（fix_dynamic_type_follow）
 - `fix_e3_liststart_type.md` — E3 批 listStart 类型错误修复
+- `fix_editor_crossline_selection_20261204.md` — 编辑页正文选区不能跨行定因与根治：选区门按编辑态分工（fix_editor_crossline_selection，2026-12-04）
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
 - `fix_expand_count_format_20261203.md` — 时间流分组折叠计数缩写格式化（fix_expand_count_format_20261203）
 - `fix_export_html_style_20261203.md` — 修复报告：导出 HTML 样式与 meta 落位（三格式对账）
