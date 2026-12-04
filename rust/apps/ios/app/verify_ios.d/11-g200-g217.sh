@@ -3718,6 +3718,34 @@ if has 'makeDrawSliceContext' MomentBridgeExportProbeFixture.swift \
 else
   bad "SD236-4 自绘探针小样接线缺件"
 fi
+# SD236-5 渲染线程与产物守门（fix_pdf_draw_
+# probe_chain 装机定因：PdfDrawMaker 旧形在
+# 后台队列跑 UIGraphics PDF 渲染——上下文建
+# 立、Swift 计数照常，产出字节未成形且旧判
+# 据冒充成功。Maker 恒主线程 + 引擎 CGPDF
+# 页数对账守门、invalid-output 失败行落点；
+# 负对照 = 文件内 DispatchQueue.global 零命
+# 中）。
+if has 'DispatchQueue.main.async' MomentExportPdfDraw.swift \
+   && has 'CGPDFDocument' MomentExportPdfDraw.swift \
+   && has 'numberOfPages' MomentExportPdfDraw.swift \
+   && has 'PDF draw failed: invalid-output' MomentExportPdfDraw.swift \
+   && [ "$(grep -c 'DispatchQueue.global' MomentExportPdfDraw.swift)" = 0 ]; then
+  ok "SD236-5 自绘主线程渲染与产物守门（定因落锁）"
+else
+  bad "SD236-5 自绘主线程渲染与产物守门缺件"
+fi
+# SD236-6 检查层失败分段与普查记行（六项
+# no-pdf 旧形三态塌一 + 普查行 guard 后失
+# 落——detail 分段带字节、失败分支普查行同
+# 落，断点 Diag 单面可读）。
+if has 'no-pdf:' MomentBridgeExportProbePdf.swift \
+   && has 'censusMissing=na' MomentBridgeExportProbePdf.swift \
+   && has 'stage=' MomentBridgeExportProbePdf.swift; then
+  ok "SD236-6 自绘检查失败分段与普查记行"
+else
+  bad "SD236-6 自绘检查失败分段与普查记行缺件"
+fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
 # LP220-1..3 单点 python 对账。

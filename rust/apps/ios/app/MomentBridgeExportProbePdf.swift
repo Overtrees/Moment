@@ -680,7 +680,8 @@ extension BridgeExportProbe {
     // 假绿）；视觉 = 首页 ∪ 末页 OCR 并集判关
     // 键片段（跨页两端同证）；背景 = 末页页底
     // 采样对账合成期望色（T2 跨页一致的末页
-    // 证）。无 PDF 时六项全落 no-pdf 红。
+    // 证）。无 PDF 时六项全落 no-pdf:<段位> 红
+    // （三态分段 + 失败分支普查行，SD236-6）。
     static func pdfDrawContentChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
@@ -689,11 +690,28 @@ extension BridgeExportProbe {
                      "pdf_draw_census_absent",
                      "pdf_draw_visual",
                      "pdf_draw_bg_lastpage"]
+        // 失败分段（fix_pdf_draw_probe_chain）：
+        // 旧形把 nil/空/不可解析三态塌成同一
+        // no-pdf、且普查记行位于 guard 之后——
+        // 失败分支零记行、断点不可从 Diag 读
+        // （0.9.113 小样装机实证：引擎成功行在
+        // 位而普查行全无）。改判：detail 带段
+        // 位与字节数、失败分支同落普查行
+        // （censusMissing=na + stage=），三态在
+        // 探针与 Diag 两面皆可分。
+        let byteCount = data?.count ?? 0
+        let stage = data == nil ? "no-data"
+            : (byteCount == 0 ? "empty" : "unparseable")
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data) else {
             for name in names {
-                ck(name, false, "no-pdf")
+                ck(name, false,
+                   "no-pdf:\(stage) bytes=\(byteCount)")
             }
+            DiagLog.shared.log(.error,
+                "EXPORT pdf draw layers censusMissing=na"
+                    + " stage=\(stage)"
+                    + " bytes=\(byteCount)")
             return
         }
         ck("pdf_draw_made", data.count > 1000,
