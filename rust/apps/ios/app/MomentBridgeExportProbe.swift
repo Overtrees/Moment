@@ -22,11 +22,15 @@ import Vision
 
 enum BridgeExportProbe {
     private static var retainedMaker: PdfMaker?
-    private static let pngDataURL =
+    static let pngDataURL =
         "data:image/png;base64,"
         + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
         + "AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5E"
         + "rkJggg=="
+    /// 背景夹具图的源色（采样合成期望的输入，
+    /// 与 bgPngDataURL 的像素值同源单点）。
+    private static let bgImgRGB: (CGFloat, CGFloat,
+        CGFloat) = (0x1e / 255, 0x6f / 255, 1.0)
 
     static func run(
         completion: @escaping ([String: Any]) -> Void) {
@@ -265,7 +269,16 @@ enum BridgeExportProbe {
         let runLongPdfChecks: (Data?) -> Void = { data in
             guard !longChecked else { return }
             longChecked = true
-            pdfLongContentChecks(data: data, ck: ck)
+            pdfLongContentChecks(data: data,
+                pageBgCSS: ctx.pageBgCSS, ck: ck)
+        }
+        var bgTallChecked = false
+        let ctxBgTall = makeBgTallContext()
+        let runBgTallChecks: (Data?) -> Void = { data in
+            guard !bgTallChecked else { return }
+            bgTallChecked = true
+            pdfBgTallContentChecks(data: data,
+                ctx: ctxBgTall, ck: ck)
         }
         DispatchQueue.main.async {
             maker.make(html: pdfHtml,
@@ -292,15 +305,36 @@ enum BridgeExportProbe {
                         try? Data(contentsOf: $0)
                     }
                     runLongPdfChecks(ldata)
-                    finish(payload(
-                        pdfBytes: data?.count ?? 0))
+                    // 背景覆盖面串行续制（fix_pdf_
+                    // bg_fullpage）：背景图 + 高内容
+                    // 夹具走同一 PdfMaker 链——旧形
+                    // 态下背景层只盖首段高度、右缘
+                    // 留平色窄边（0.9.113 真机实
+                    // 报），pdf_bgimg_* 以页底与右
+                    // 缘像素采样断言全页覆盖；无背
+                    // 景的长夹具同趟作负对照。
+                    let bgMaker = PdfMaker()
+                    retainedMaker = bgMaker
+                    let bgHtml = ExportHtml.document(
+                        ctx: ctxBgTall)
+                    bgMaker.make(html: bgHtml,
+                        fileName: "export-probe-bg.pdf") {
+                        burl in
+                        let bdata = burl.flatMap {
+                            try? Data(contentsOf: $0)
+                        }
+                        runBgTallChecks(bdata)
+                        finish(payload(
+                            pdfBytes: data?.count ?? 0))
+                    }
                 }
             }
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 30) {
+            deadline: .now() + 40) {
             runPdfChecks(nil)
             runLongPdfChecks(nil)
+            runBgTallChecks(nil)
             finish(payload(pdfBytes: 0))
         }
     }
@@ -480,13 +514,14 @@ enum BridgeExportProbe {
     // PDF 数据时三项全落 no-pdf 红（与短面同
     // 式、不掩盖）。
     private static func pdfLongContentChecks(
-        data: Data?,
+        data: Data?, pageBgCSS: String,
         ck: (String, Bool, String) -> Void) {
         guard let data, !data.isEmpty,
               let doc = PDFDocument(data: data) else {
             for name in ["pdf_long_made",
                          "pdf_long_pages",
-                         "pdf_long_tail"] {
+                         "pdf_long_tail",
+                         "pdf_bgimg_absent_control"] {
                 ck(name, false, "no-pdf")
             }
             return
@@ -498,6 +533,197 @@ enum BridgeExportProbe {
         let text = doc.string ?? ""
         ck("pdf_long_tail", text.contains("长篇尾标"),
            "chars=\(text.count)")
+        // 背景覆盖负对照（fix_pdf_bg_fullpage）：
+        // 本夹具无背景图——页底采样须为页底色本
+        // 色、且不得呈背景合成色（采样器可分性与
+        // 「无图不误判覆盖」同证）。期望合成色按
+        // 背景夹具同式（图色 ×0.65 + 面纱色
+        // ×0.35、面纱色 = 页底根色）在此重构。
+        guard let pageBg = parseCSSColor(pageBgCSS)
+        else {
+            ck("pdf_bgimg_absent_control", false,
+               "no-expect")
+            return
+        }
+        let rows: [Double] = [0.90, 0.94, 0.98]
+        let cols: [Double] = (0..<12).map {
+            0.04 + 0.92 * Double($0) / 11
+        }
+        let points = rows.flatMap { y in
+            cols.map { x in (x, y) }
+        }
+        let flat = matchRatio(doc: doc, expect: pageBg,
+            tol: 0.10, points: points)
+        let comp = compositeExpect(veil: pageBg,
+                                   alpha: 0.35)
+        let tinted = matchRatio(doc: doc, expect: comp,
+            tol: 0.10, points: points)
+        if let flat, let tinted {
+            ck("pdf_bgimg_absent_control",
+               flat.0 * 20 >= flat.1 * 13
+                   && tinted.0 * 20 <= tinted.1 * 7,
+               "flat=\(flat.0)/\(flat.1) tinted="
+                   + "\(tinted.0)/\(tinted.1)")
+        } else {
+            ck("pdf_bgimg_absent_control", false,
+               "no-render")
+        }
+    }
+
+    // ── PDF 背景覆盖面断言（fix_pdf_bg_fullpage）──
+    // 背景图 + 高内容夹具第三制：制成/单页 + 页
+    // 底三行与右缘一列的像素采样对账合成期望色
+    // （图色 ×(1−veil) + 面纱色 ×veil，输入全取
+    // 夹具上下文落值）。采样点取 5×5  patch 均
+    // 值（字形笔画稀释）、逐点容差 0.10、行列多
+    // 数（≥65%）判覆盖——旧形态（fixed 层只盖
+    // 首段 + 右缘窄边）下页底/右缘采样恒落在平
+    // 色底上、两项必红；修复后背景层贴页面包装
+    // 层全幅全高、采样全中。无 PDF 数据时三项
+    // 全落 no-pdf 红（不掩盖）。
+    private static func pdfBgTallContentChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data) else {
+            for name in ["pdf_bgimg_made",
+                         "pdf_bgimg_cover_bottom",
+                         "pdf_bgimg_cover_right"] {
+                ck(name, false, "no-pdf")
+            }
+            return
+        }
+        ck("pdf_bgimg_made",
+           data.count > 1000 && doc.pageCount == 1,
+           "bytes=\(data.count) pages=\(doc.pageCount)")
+        guard let veil = parseCSSColor(ctx.bgVeilCSS)
+        else {
+            ck("pdf_bgimg_cover_bottom", false,
+               "no-expect")
+            ck("pdf_bgimg_cover_right", false,
+               "no-expect")
+            return
+        }
+        let expect = compositeExpect(veil: veil,
+            alpha: ctx.bgVeilAlpha)
+        let rows: [Double] = [0.90, 0.94, 0.98]
+        let cols: [Double] = (0..<12).map {
+            0.04 + 0.92 * Double($0) / 11
+        }
+        let bottom = matchRatio(doc: doc,
+            expect: expect, tol: 0.10,
+            points: rows.flatMap { y in
+                cols.map { x in (x, y) }
+            })
+        let right = matchRatio(doc: doc,
+            expect: expect, tol: 0.10,
+            points: (0..<12).map { i in
+                (0.985, 0.15 + 0.80 * Double(i) / 11)
+            })
+        // 覆盖判读记行（红线第 9 条）：命中比即断
+        // 点读数——底/右两面哪面未覆盖靠此分流。
+        DiagLog.shared.log(
+            (bottom?.0 ?? 0) * 20 >= (bottom?.1 ?? 1) * 13
+                && (right?.0 ?? 0) * 20
+                    >= (right?.1 ?? 1) * 13
+                ? .info : .error,
+            "EXPORT pdf bgcover bottom="
+                + "\(bottom?.0 ?? -1)/\(bottom?.1 ?? 0)"
+                + " right="
+                + "\(right?.0 ?? -1)/\(right?.1 ?? 0)")
+        if let bottom {
+            ck("pdf_bgimg_cover_bottom",
+               bottom.0 * 20 >= bottom.1 * 13,
+               "match=\(bottom.0)/\(bottom.1)")
+        } else {
+            ck("pdf_bgimg_cover_bottom", false,
+               "no-render")
+        }
+        if let right {
+            ck("pdf_bgimg_cover_right",
+               right.0 * 20 >= right.1 * 13,
+               "match=\(right.0)/\(right.1)")
+        } else {
+            ck("pdf_bgimg_cover_right", false,
+               "no-render")
+        }
+    }
+
+    /// 背景合成期望色：图色 ×(1−alpha) + 面纱
+    /// 色 ×alpha（探针夹具图为纯色、合成恒定，
+    /// 与生成面 veil 匀色层同式）。
+    private static func compositeExpect(
+        veil: (CGFloat, CGFloat, CGFloat),
+        alpha: Double)
+        -> (CGFloat, CGFloat, CGFloat) {
+        let a = CGFloat(alpha)
+        return (bgImgRGB.0 * (1 - a) + veil.0 * a,
+                bgImgRGB.1 * (1 - a) + veil.1 * a,
+                bgImgRGB.2 * (1 - a) + veil.2 * a)
+    }
+
+    /// 采样命中比：首页按媒体框渲染、逐点取
+    /// 5×5 patch 均值与期望色逐通道比（容差
+    /// tol），回 (命中数, 总点数)；渲染失败回
+    /// nil（消费面落 no-render 红、不冒充未覆
+    /// 盖）。
+    private static func matchRatio(
+        doc: PDFDocument,
+        expect: (CGFloat, CGFloat, CGFloat),
+        tol: CGFloat,
+        points: [(Double, Double)]) -> (Int, Int)? {
+        guard let page = doc.page(at: 0) else {
+            return nil
+        }
+        let bounds = page.bounds(for: .mediaBox)
+        let size = CGSize(width: max(bounds.width, 1),
+                          height: max(bounds.height, 1))
+        let img = page.thumbnail(of: size, for: .mediaBox)
+        guard let (w, h, px) = rgbaPixels(img) else {
+            return nil
+        }
+        var matched = 0
+        for (fx, fy) in points {
+            guard let s = patchSample(px, w, h,
+                                      fx: fx, fy: fy)
+            else { continue }
+            if abs(s.0 - expect.0) <= tol
+                && abs(s.1 - expect.1) <= tol
+                && abs(s.2 - expect.2) <= tol {
+                matched += 1
+            }
+        }
+        return (matched, points.count)
+    }
+
+    /// 单点采样（5×5 patch 均值、归一 0…1）：
+    /// 背景为匀色面、字形笔画在 patch 内被稀
+    /// 释，采样值仍以背景合成色为主分量。
+    private static func patchSample(
+        _ px: [UInt8], _ w: Int, _ h: Int,
+        fx: Double, fy: Double)
+        -> (CGFloat, CGFloat, CGFloat)? {
+        let cx = min(w - 1, max(0,
+            Int(fx * Double(w))))
+        let cy = min(h - 1, max(0,
+            Int(fy * Double(h))))
+        var r = 0, g = 0, b = 0, n = 0
+        for dy in -2...2 {
+            for dx in -2...2 {
+                let x = cx + dx, y = cy + dy
+                guard x >= 0, y >= 0, x < w, y < h
+                else { continue }
+                let off = (y * w + x) * 4
+                r += Int(px[off])
+                g += Int(px[off + 1])
+                b += Int(px[off + 2])
+                n += 1
+            }
+        }
+        guard n > 0 else { return nil }
+        return (CGFloat(r) / CGFloat(n) / 255,
+                CGFloat(g) / CGFloat(n) / 255,
+                CGFloat(b) / CGFloat(n) / 255)
     }
 
     // ── PDF 视觉通道（Vision OCR）──
@@ -743,186 +969,5 @@ enum BridgeExportProbe {
             }
         }
         return 0
-    }
-
-    // ── 合成夹具 ──
-
-    private static func entry(_ name: String,
-                              _ mime: String)
-        -> ExportFileEntry {
-        ExportFileEntry(name: name, mime: mime,
-                        size: 68, dataURL: pngDataURL)
-    }
-
-    private static func block(
-        _ node: [String: Any]) -> BlockState {
-        BlockState(node: node)
-    }
-
-    /// 长文档夹具（2026-12-04 补面）：28 段长
-    /// 段落（每段约 380 字）+ 中段引用与图片，
-    /// 内容高度达短夹具数倍量级——首布局时长
-    /// 与 data: 图解码撑高同被拉长，专覆盖尺
-    /// 寸落定等待面（短夹具布局早落定、竞态不
-    /// 显形）。尾块 checked todo「长篇尾标」作
-    /// 尾部落盘标的（todo 文本可抽已由短面证）。
-    /// 其余上下文字段借短夹具组装（同文件表 /
-    /// 同模式 / 同底色），只换正文与标题。
-    private static func makeLongContext()
-        -> ExportContext {
-        let base = makeContext(avatar: nil)
-        let para = String(repeating:
-            "长篇压测段落，量测布局落定与纸面生成。",
-            count: 20)
-        var blocks: [BlockState] = [
-            block(["type": "heading",
-                   "attrs": ["level": 1],
-                   "children": [["text": "长篇题"]]]),
-        ]
-        for i in 0..<28 {
-            blocks.append(block(["type": "paragraph",
-                "children": [["text": para]]]))
-            if i == 13 {
-                blocks.append(block(["type": "quote",
-                    "children": [["text": "长篇引言"]]]))
-                blocks.append(block(["type": "image",
-                    "attrs": ["fileId": "probe-img"]]))
-            }
-        }
-        blocks.append(block(["type": "todo",
-            "attrs": ["checked": true],
-            "children": [["text": "长篇尾标"]]]))
-        blocks.append(block(["type": "link-card",
-            "url": "https://example.com",
-            "meta": ["title": "示例站",
-                     "source": "example.com"]]))
-        return ExportContext(
-            title: "长篇探针", displayTitle: "长篇探针",
-            subtitle: base.subtitle,
-            avatarDataURL: nil,
-            dark: base.dark, pageBgCSS: base.pageBgCSS,
-            bgImageDataURL: nil,
-            bgVeilCSS: base.bgVeilCSS, bgVeilAlpha: 0,
-            columns: nil, blocks: blocks,
-            files: base.files,
-            fileNames: base.fileNames,
-            missingFiles: [],
-            langCode: base.langCode)
-    }
-
-    private static func makeContext(
-        avatar: String?) -> ExportContext {
-        let files: [String: ExportFileEntry] = [
-            "probe-img": entry("图.png", "image/png"),
-            "probe-att": entry("报告.pdf", "application/pdf"),
-            "probe-vid": entry("片.mp4", "video/mp4"),
-        ]
-        let blocks: [BlockState] = [
-            block(["type": "heading",
-                   "attrs": ["level": 1],
-                   "children": [["text": "一级题"]]]),
-            block(["type": "heading",
-                   "attrs": ["level": 3],
-                   "children": [["text": "三级题"]]]),
-            block(["type": "paragraph", "children": [
-                ["text": "粗", "bold": true],
-                ["text": "斜", "italic": true],
-                ["text": "删", "strikethrough": true],
-                ["text": "码", "code": true],
-                ["text": "高亮", "highlight": true],
-                ["text": "x"],
-                ["text": "2", "sup": true],
-                ["text": "下", "sub": true],
-                ["text": "公式 $x^2$ 在此"],
-            ]]),
-            block(["type": "paragraph", "children": [
-                ["text": "$$\n\\frac{1}{2}\n$$"],
-            ]]),
-            block(["type": "todo",
-                   "attrs": ["checked": true],
-                   "children": [["text": "已办"]]]),
-            block(["type": "todo",
-                   "children": [["text": "未办"]]]),
-            block(["type": "quote",
-                   "children": [["text": "引言"]]]),
-            block(["type": "callout",
-                   "calloutType": "warning",
-                   "children": [["text": "小心"]]]),
-            block(["type": "codeBlock",
-                   "children": [["text": "含 ``` 围栏"]]]),
-            block(["type": "bulleted-list", "children": [
-                ["type": "list-item", "children": [
-                    ["text": "父项"],
-                    ["type": "bulleted-list", "children": [
-                        ["type": "list-item",
-                         "children": [["text": "子项"]]],
-                    ]],
-                ]],
-            ]]),
-            block(["type": "numbered-list",
-                   "attrs": ["start": 3],
-                   "children": [
-                       ["type": "list-item",
-                        "children": [["text": "甲项"]]],
-                       ["type": "list-item",
-                        "children": [["text": "乙项"]]],
-                   ]]),
-            block(["type": "divider"]),
-            block(["type": "image",
-                   "attrs": ["fileId": "probe-img"]]),
-            block(["type": "image",
-                   "attrs": ["url": "https://example.com/a.png"]]),
-            block(["type": "gallery",
-                   "attrs": ["items": [
-                       ["fileId": "probe-img"],
-                       ["url": "https://example.com/b.png"],
-                   ]]]),
-            block(["type": "imgTextCard",
-                   "attrs": ["fileId": "probe-img"],
-                   "text": "图文说明"]),
-            block(["type": "imageTextRow",
-                   "attrs": ["url": "https://example.com/c.png"],
-                   "text": ""]),
-            block(["type": "musicCard",
-                   "url": "https://music.example.com/s/1",
-                   "meta": ["title": "歌名",
-                            "subtitle": "歌手",
-                            "source": "示例音乐",
-                            "cover": "https://example.com/cov.png"]]),
-            block(["type": "link-card",
-                   "url": "https://example.com",
-                   "meta": ["title": "示例站",
-                            "source": "example.com"]]),
-            block(["type": "attachment",
-                   "attrs": ["fileId": "probe-att",
-                             "name": "报告.pdf"]]),
-            block(["type": "video",
-                   "url": "https://example.com/v.mp4"]),
-            block(["type": "video",
-                   "attrs": ["fileId": "probe-vid"]]),
-            block(["type": "embedCard",
-                   "children": [["text": "嵌入文本"]]]),
-        ]
-        let traits = UITraitCollection(
-            userInterfaceStyle: ExportContextBuilder
-                .currentDark ? .dark : .light)
-        return ExportContext(
-            title: "探针标题",
-            displayTitle: "探针标题",
-            subtitle: "刚刚 · 42 字",
-            avatarDataURL: avatar,
-            dark: ExportContextBuilder.currentDark,
-            pageBgCSS: ExportContextBuilder.cssColor(
-                T.bgUI.resolvedColor(with: traits)),
-            bgImageDataURL: nil,
-            bgVeilCSS: ExportContextBuilder.cssColor(
-                T.bgUI.resolvedColor(with: traits)),
-            bgVeilAlpha: 0,
-            columns: nil,
-            blocks: blocks,
-            files: files,
-            fileNames: ["probe-att": "报告.pdf"],
-            missingFiles: [],
-            langCode: LangStore.shared.code)
     }
 }

@@ -1,0 +1,250 @@
+// ── 桥导出探针·合成夹具（自 MomentBridge-
+// ExportProbe.swift 按作用拆分迁出，纯搬移 +
+// 可见性随跨文件 extension 放宽）：export_
+// probe 的全部合成上下文构造单点——全块型短
+// 夹具 / 长文档夹具 / 背景覆盖夹具（fix_pdf_
+// bg_fullpage）与文件表条目构造。夹具正文不
+// 出桥、不写库、不动用户数据（与本体同纪律）。
+import Foundation
+import UIKit
+
+extension BridgeExportProbe {
+    /// 背景覆盖夹具图（240×80 纯色 #1e6fff 强
+    /// 蓝）：与页底色（浅 #dae3f0 / 深色根色）
+    /// 大色差、面纱合成后仍可分——覆盖采样以
+    /// 合成期望色对账（fix_pdf_bg_fullpage）。
+    private static let bgPngDataURL =
+        "data:image/png;base64,"
+        + "iVBORw0KGgoAAAANSUhEUgAAAPAAAABQCAIA"
+        + "AACoK28rAAAA80lEQVR4nO3SwQkAIBDAsJvE"
+        + "Fd3/pUsIQglkgD46ax/ImO8F8JChSTE0KYYm"
+        + "xdCkGJoUQ5NiaFIMTYqhSTE0KYYmxdCkGJoU"
+        + "Q5NiaFIMTYqhSTE0KYYmxdCkGJoUQ5NiaFIM"
+        + "TYqhSTE0KYYmxdCkGJoUQ5NiaFIMTYqhSTE0"
+        + "KYYmxdCkGJoUQ5NiaFIMTYqhSTE0KYYmxdCk"
+        + "GJoUQ5NyAY+hCs2P2IpSAAAAAElFTkSuQmCC"
+    // ── 合成夹具 ──
+
+    static func entry(_ name: String,
+                              _ mime: String)
+        -> ExportFileEntry {
+        ExportFileEntry(name: name, mime: mime,
+                        size: 68, dataURL: pngDataURL)
+    }
+
+    static func block(
+        _ node: [String: Any]) -> BlockState {
+        BlockState(node: node)
+    }
+
+    /// 长文档夹具（2026-12-04 补面）：28 段长
+    /// 段落（每段约 380 字）+ 中段引用与图片，
+    /// 内容高度达短夹具数倍量级——首布局时长
+    /// 与 data: 图解码撑高同被拉长，专覆盖尺
+    /// 寸落定等待面（短夹具布局早落定、竞态不
+    /// 显形）。尾块 checked todo「长篇尾标」作
+    /// 尾部落盘标的（todo 文本可抽已由短面证）。
+    /// 其余上下文字段借短夹具组装（同文件表 /
+    /// 同模式 / 同底色），只换正文与标题。
+    static func makeLongContext()
+        -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let para = String(repeating:
+            "长篇压测段落，量测布局落定与纸面生成。",
+            count: 20)
+        var blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "长篇题"]]]),
+        ]
+        for i in 0..<28 {
+            blocks.append(block(["type": "paragraph",
+                "children": [["text": para]]]))
+            if i == 13 {
+                blocks.append(block(["type": "quote",
+                    "children": [["text": "长篇引言"]]]))
+                blocks.append(block(["type": "image",
+                    "attrs": ["fileId": "probe-img"]]))
+            }
+        }
+        blocks.append(block(["type": "todo",
+            "attrs": ["checked": true],
+            "children": [["text": "长篇尾标"]]]))
+        blocks.append(block(["type": "link-card",
+            "url": "https://example.com",
+            "meta": ["title": "示例站",
+                     "source": "example.com"]]))
+        return ExportContext(
+            title: "长篇探针", displayTitle: "长篇探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: base.dark, pageBgCSS: base.pageBgCSS,
+            bgImageDataURL: nil,
+            bgVeilCSS: base.bgVeilCSS, bgVeilAlpha: 0,
+            columns: nil, blocks: blocks,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
+    /// 背景覆盖夹具（fix_pdf_bg_fullpage）：纯
+    /// 色背景图 + 高内容（10 段长段落 + 中段图
+    /// 片，纸面高 ≈ 4,000pt 量级、远超旧 fixed
+    /// 层 792pt 帧高与两页堆叠高）——背景层覆
+    /// 盖缺口在页底/右缘采样下无可藏。其余上下
+    /// 文借短夹具组装（同文件表/同模式），面纱
+    /// 色 = 根色、alpha 钉 0.35（合成期望可算）。
+    static func makeBgTallContext()
+        -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let para = String(repeating:
+            "背景压测段落，量测背景层全页覆盖。",
+            count: 20)
+        var blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "背景题"]]]),
+        ]
+        for i in 0..<10 {
+            blocks.append(block(["type": "paragraph",
+                "children": [["text": para]]]))
+            if i == 4 {
+                blocks.append(block(["type": "image",
+                    "attrs": ["fileId": "probe-img"]]))
+            }
+        }
+        blocks.append(block(["type": "todo",
+            "attrs": ["checked": true],
+            "children": [["text": "背景尾标"]]]))
+        return ExportContext(
+            title: "背景探针", displayTitle: "背景探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: base.dark, pageBgCSS: base.pageBgCSS,
+            bgImageDataURL: bgPngDataURL,
+            bgVeilCSS: base.bgVeilCSS,
+            bgVeilAlpha: 0.35,
+            columns: nil, blocks: blocks,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
+    static func makeContext(
+        avatar: String?) -> ExportContext {
+        let files: [String: ExportFileEntry] = [
+            "probe-img": entry("图.png", "image/png"),
+            "probe-att": entry("报告.pdf", "application/pdf"),
+            "probe-vid": entry("片.mp4", "video/mp4"),
+        ]
+        let blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "一级题"]]]),
+            block(["type": "heading",
+                   "attrs": ["level": 3],
+                   "children": [["text": "三级题"]]]),
+            block(["type": "paragraph", "children": [
+                ["text": "粗", "bold": true],
+                ["text": "斜", "italic": true],
+                ["text": "删", "strikethrough": true],
+                ["text": "码", "code": true],
+                ["text": "高亮", "highlight": true],
+                ["text": "x"],
+                ["text": "2", "sup": true],
+                ["text": "下", "sub": true],
+                ["text": "公式 $x^2$ 在此"],
+            ]]),
+            block(["type": "paragraph", "children": [
+                ["text": "$$\n\\frac{1}{2}\n$$"],
+            ]]),
+            block(["type": "todo",
+                   "attrs": ["checked": true],
+                   "children": [["text": "已办"]]]),
+            block(["type": "todo",
+                   "children": [["text": "未办"]]]),
+            block(["type": "quote",
+                   "children": [["text": "引言"]]]),
+            block(["type": "callout",
+                   "calloutType": "warning",
+                   "children": [["text": "小心"]]]),
+            block(["type": "codeBlock",
+                   "children": [["text": "含 ``` 围栏"]]]),
+            block(["type": "bulleted-list", "children": [
+                ["type": "list-item", "children": [
+                    ["text": "父项"],
+                    ["type": "bulleted-list", "children": [
+                        ["type": "list-item",
+                         "children": [["text": "子项"]]],
+                    ]],
+                ]],
+            ]]),
+            block(["type": "numbered-list",
+                   "attrs": ["start": 3],
+                   "children": [
+                       ["type": "list-item",
+                        "children": [["text": "甲项"]]],
+                       ["type": "list-item",
+                        "children": [["text": "乙项"]]],
+                   ]]),
+            block(["type": "divider"]),
+            block(["type": "image",
+                   "attrs": ["fileId": "probe-img"]]),
+            block(["type": "image",
+                   "attrs": ["url": "https://example.com/a.png"]]),
+            block(["type": "gallery",
+                   "attrs": ["items": [
+                       ["fileId": "probe-img"],
+                       ["url": "https://example.com/b.png"],
+                   ]]]),
+            block(["type": "imgTextCard",
+                   "attrs": ["fileId": "probe-img"],
+                   "text": "图文说明"]),
+            block(["type": "imageTextRow",
+                   "attrs": ["url": "https://example.com/c.png"],
+                   "text": ""]),
+            block(["type": "musicCard",
+                   "url": "https://music.example.com/s/1",
+                   "meta": ["title": "歌名",
+                            "subtitle": "歌手",
+                            "source": "示例音乐",
+                            "cover": "https://example.com/cov.png"]]),
+            block(["type": "link-card",
+                   "url": "https://example.com",
+                   "meta": ["title": "示例站",
+                            "source": "example.com"]]),
+            block(["type": "attachment",
+                   "attrs": ["fileId": "probe-att",
+                             "name": "报告.pdf"]]),
+            block(["type": "video",
+                   "url": "https://example.com/v.mp4"]),
+            block(["type": "video",
+                   "attrs": ["fileId": "probe-vid"]]),
+            block(["type": "embedCard",
+                   "children": [["text": "嵌入文本"]]]),
+        ]
+        let traits = UITraitCollection(
+            userInterfaceStyle: ExportContextBuilder
+                .currentDark ? .dark : .light)
+        return ExportContext(
+            title: "探针标题",
+            displayTitle: "探针标题",
+            subtitle: "刚刚 · 42 字",
+            avatarDataURL: avatar,
+            dark: ExportContextBuilder.currentDark,
+            pageBgCSS: ExportContextBuilder.cssColor(
+                T.bgUI.resolvedColor(with: traits)),
+            bgImageDataURL: nil,
+            bgVeilCSS: ExportContextBuilder.cssColor(
+                T.bgUI.resolvedColor(with: traits)),
+            bgVeilAlpha: 0,
+            columns: nil,
+            blocks: blocks,
+            files: files,
+            fileNames: ["probe-att": "报告.pdf"],
+            missingFiles: [],
+            langCode: LangStore.shared.code)
+    }
+}

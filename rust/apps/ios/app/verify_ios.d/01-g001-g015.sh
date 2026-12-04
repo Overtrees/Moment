@@ -989,7 +989,12 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 具块文/断言期望串/文件名），与
                # UITest 夹具族同性质，整文件豁免
                # 随新立（口径不变：夹具面恒归类）。
-               "MomentBridgeExportProbe.swift"}
+               # 探针夹具拆分沿革（2026-12-04，
+               # fix_pdf_bg_fullpage）：夹具段迁
+               # 出 MomentBridgeExportProbeFixture
+               # .swift 同为夹具字面量面，豁免随迁。
+               "MomentBridgeExportProbe.swift",
+               "MomentBridgeExportProbeFixture.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",
@@ -1393,7 +1398,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 176:
+       if "MomentSettingsAdvanced.swift" in ln) != 177:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1405,7 +1410,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 176 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 177 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi

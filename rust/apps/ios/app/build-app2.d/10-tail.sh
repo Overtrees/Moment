@@ -36,7 +36,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/capped_scroll.o" \
   "$OUT/weather.o" \
   "$OUT/textsize.o" \
-  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/input_latency.o" "$OUT/gesture_hint.o" \
+  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/input_latency.o" "$OUT/gesture_hint.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
   "$OUT/diag.o" \
