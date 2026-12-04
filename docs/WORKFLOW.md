@@ -611,3 +611,31 @@ tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 原文不删不改 → 阶段性回顾归并（retrospect 与
 `docs/DOCS.md` 总索引）把 reports 结论提升为现行
 口径，索引覆盖全量、处置逐笔列账。
+
+### 8.6 发布 E2E 清单（iOS，2026-12-04 立）
+
+本项目无流水线级自动化 E2E：Linux 工具链只能出包、
+无 iOS 运行环境，唯一运行时是用户真机且装包须用户
+动手。发布终验以桥驱动的真机 E2E 清单代之，固定包
+每版必跑、装机后一趟跑完再交账，任一红项未清不算
+收口。清单两层：
+
+- **固定包（每版必跑）**：export_probe 全项（导出
+  HTML/MD/PDF 三链真跑判读）；核心流程场景——
+  create_transition、editor_selection_crossline、
+  hashtag_pill_roundtrip、slash_menu_flow、
+  undo_redo_roundtrip、drag_semantic_reorder、
+  delete_restore_roundtrip、recycle_bin_roundtrip、
+  multiselect_export、multiselect_delete、
+  language_roundtrip、bg_apply_instant、
+  home_surface_roundtrip、settings_surface_roundtrip、
+  snapshot_restore_drill。
+- **增量包（本版改动面）**：发布报告 §三逐项点名
+  本版改动面对应的场景与 Diag 判读行；改动面无现成
+  场景覆盖的，按 R51 同批补场景或在报告中明示以
+  「用户实测 + Diag 判读法」代之，不许留空。
+
+执行纪律：用户装机 → App 前台 → 主线经桥一趟跑完
+固定包 + 增量包 → 逐项以场景结论与 Diag 锚判读、
+结果入发布报告；场景红先走 8.4 量法定罪链再定罪
+产品。
