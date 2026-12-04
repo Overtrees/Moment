@@ -319,8 +319,11 @@ enum HomeTitleRowMath {
     /// 置顶圆点区（点 6 + 间距 6）。
     static let pinZone: CGFloat = 12
 
-    /// 一枚胶囊的呈现决定：呈现串（恒含 #
-    /// 前缀、超配宽时已带 … 尾截断）与总宽。
+    /// 一枚胶囊的呈现决定：呈现串（标签值
+    /// 本体、无 # 前缀——卡面纯展示口径
+    /// impl_card_tag_no_hash_20261204，
+    /// 0.9.111 合流叠加；超配宽时已带 …
+    /// 尾截断）与总宽。
     struct Chip: Equatable {
         var text: String
         var width: CGFloat
@@ -357,7 +360,7 @@ enum HomeTitleRowMath {
         // calc(50% − 2px) 同式 = 标签区半宽 −2，
         // 以行宽表为 w×0.25 − 2）。
         let chipCap = w * 0.25 - 2
-        let full = shown.map { "#" + $0 }
+        let full = shown
         let ideals = full.map {
             measure($0) + chipPaddingH * 2
         }

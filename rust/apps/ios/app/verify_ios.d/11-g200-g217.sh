@@ -4879,25 +4879,37 @@ func fitOK(_ l: HomeTitleRowMath.Layout) -> Bool {
     return true
 }
 
-// A 真机文本篇复刻（w=329、标签实值）
+// A 真机文本篇复刻（w=329、标签实值）。
+// 0.9.111 合流改判（TH227 去 # 叠加）：呈现串
+// 改标签值本体后，首枚理想宽 50 恰 ≤ 水位 →
+// 冻结贴合全显、余两枚同落水位 50.25——A 的
+// 几何不再与饱和篇 B 逐值同（旧期望 [#标题…]
+// 系含 # 口径）；饱和输入跨内容逐值同改由
+// A2（全饱和）与 B 对账担（见下）。
 let t34 = String(repeating: "t", count: 34)
 let a = lay(tags: ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"])
 check(approx(a.titleWidth, 164.5), "A titleWidth")
 check(approx(a.tagAreaWidth, 158.5), "A tagAreaWidth")
 check(a.chips.count == 3, "A count")
-check(a.chips.allSatisfy { approx($0.width, 150.5 / 3, 0.02) },
-      "A widths equal-thirds")
+check(approx(a.chips[0].width, 50)
+      && approx(a.chips[1].width, 50.25)
+      && approx(a.chips[2].width, 50.25),
+      "A widths (first ideal-fit, rest water-level)")
 check(approx(a.chips.reduce(0) { $0 + $1.width }, 150.5),
       "A sum")
-check(a.chips.map(\.text) == ["#标题…", "#rryy…", "#Thet…"],
+check(a.chips.map(\.text) == ["标题胶囊", "rryyu…", "Thett…"],
       "A texts \(a.chips.map(\.text))")
 check(fitOK(a), "A fit")
 
-// B 真机图片篇复刻：饱和输入几何与 A 逐值同
+// B 真机图片篇复刻：三枚全饱和 → 等额三分；
+// 全饱和的 A2 输入与 B 逐值同（跨内容同规）
 let b = lay(tags: ["你笨呐嗯OKJoe", t34, "ttttttyttyyy"])
-check(b.chips.map(\.width) == a.chips.map(\.width),
-      "B widths == A widths")
-check(b.chips.map(\.text) == ["#你笨…", "#tttt…", "#tttt…"],
+check(b.chips.allSatisfy { approx($0.width, 150.5 / 3, 0.02) },
+      "B widths equal-thirds")
+let a2 = lay(tags: ["标题胶囊标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"])
+check(a2.chips.map(\.width) == b.chips.map(\.width),
+      "B widths == saturated-A2 widths")
+check(b.chips.map(\.text) == ["你笨…", "ttttt…", "ttttt…"],
       "B texts \(b.chips.map(\.text))")
 check(fitOK(b), "B fit")
 
@@ -4907,8 +4919,8 @@ check(lay(tags: ["标题胶囊", "rryyuuuiiiiiii", "Thettttyyy"]) == a,
 
 // D 短标签贴合（不拉长、不截断）
 let d = lay(tags: ["The", "标题"])
-check(d.chips.map(\.width) == [33.5, 35.5], "D widths")
-check(d.chips.map(\.text) == ["#The", "#标题"], "D texts")
+check(d.chips.map(\.width) == [28, 30], "D widths")
+check(d.chips.map(\.text) == ["The", "标题"], "D texts")
 
 // E 无标签：标题整行、标签区 0
 let e = lay(tags: [])
@@ -4918,25 +4930,25 @@ check(e.titleWidth == 329 && e.tagAreaWidth == 0
 // F 置顶：标题宽扣圆点区 12
 let f = lay(pinned: true, tags: ["标题胶囊"])
 check(approx(f.titleWidth, 152.5), "F titleWidth")
-check(f.chips.first?.width == 55.5
-      && f.chips.first?.text == "#标题胶囊", "F chip")
+check(f.chips.first?.width == 50
+      && f.chips.first?.text == "标题胶囊", "F chip")
 
 // G 单枚长标签：chipCap 恰生效（80.25）
 let g = lay(tags: [t34])
 check(g.chips.first.map { approx($0.width, 80.25, 0.001) } ?? false,
       "G chipCap")
-check(g.chips.first?.text == "#ttttttttt…",
+check(g.chips.first?.text == "tttttttttt…",
       "G text \(g.chips.first?.text ?? "-")")
 check(fitOK(g), "G fit")
 
 // H 水位冻结序：短枚冻结贴合、中枚冻结、长
 // 枚吃余量（按输入位决定、不按大小重排）
 let h = lay(tags: ["The", t34, "标题胶囊"])
-check(h.chips.map(\.width) == [33.5, 61.5, 55.5],
+check(h.chips.map(\.width) == [28, 72.5, 50],
       "H widths \(h.chips.map(\.width))")
-check(h.chips[0].text == "#The"
-      && h.chips[2].text == "#标题胶囊"
-      && h.chips[1].text == "#tttttt…", "H texts")
+check(h.chips[0].text == "The"
+      && h.chips[2].text == "标题胶囊"
+      && h.chips[1].text == "ttttttttt…", "H texts")
 check(fitOK(h), "H fit")
 
 // I 负对照扫掠：多行宽 × 多标签集，恒满足
@@ -4989,6 +5001,78 @@ else
   bad "AF226-2 标题行布局纯核心表驱动失败（swiftc=$SWIFTC226，详见编译/运行输出）"
 fi
 rm -rf "$E226D"
+
+
+echo "[227] 卡面胶囊去 # 前缀（impl_card_tag_no_hash_20261204，用户 2026-12-04 评估后裁定：卡面没必要显示 #——「这是标签」的信号已由蓝色胶囊本体承担、# 是重复标记且白占一字宽；# 的作用面在编辑输入语法与搜索提示、两处保留；落点 = 呈现单点：标签值由 MomentHomeDerive 扫描派生、本就不含 #，两呈现点（squareTags 方卡 / titleRow 行卡）此前各自在 Text 插值补前缀——补前缀形态全 app 清零、胶囊文本 = 标签值本体；截断按无 # 文本计（titleRow chipCap 帧与方卡行宽对新文本本体咬合、每枚多显一字，宽度机制 AF225 不动）；编辑面字面/斜杠菜单产出/搜索值映射一律不动（负面对照 TH227-3）；Web 同规在 list.rs TagList + verify_rustweb §70；编号沿革：本组基点自编 [227]、0.9.111 合流定号 [227]（110 基点空位）；合流改判（与 AF226 同改 MomentHomeGrid/Rows）：titleRow 呈现已改经 HomeTitleRowMath 定额核心（宽度段以 AF226 为准、文本口径叠加），TH227-2 行卡判据由 Text(tag) 改为 Text(chip.text)、TH227-1 增核心段代码行无 # 字面构造——两呈现点呈标签值本体的判据强度不变）"
+# TH227-1..3 单点 python 对账（纯文本断言、无工具链依赖）。
+TH227OUT=$(python3 - <<'PYEOF'
+import glob, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+grid = rd("MomentHomeGrid.swift")
+derive = rd("MomentHomeDerive.swift")
+slash = rd("MomentEditorModelSlash.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# TH227-1 补 # 前缀形态全 app 零残留（代码行口径，
+# 注释提及不计）：任一 .swift 代码行含 "#\(tag)"
+# 即回潮。
+residue = []
+for p in glob.glob("*.swift"):
+    for l in rd(p).split("\n"):
+        if l.strip().startswith("//"):
+            continue
+        if '"#\\(tag)"' in l:
+            residue.append(p)
+            break
+need("TH227-1 noprefix-residue", not residue)
+# TH227-1 核心面（0.9.111 合流改判）：行卡呈现串
+# 由 HomeTitleRowMath 核心构造——核心段代码行
+# （剥注释）含 "#" 字面构造即回潮。
+rows = rd("MomentHomeRows.swift")
+core_seg = rows.split("TITLEROW-CORE-BEGIN")[1] \
+    .split("TITLEROW-CORE-END")[0] \
+    if "TITLEROW-CORE-BEGIN" in rows else ""
+core_code = "\n".join(
+    l for l in core_seg.split("\n")
+    if not l.strip().startswith("//"))
+need("TH227-1 core-noprefix", '"#"' not in core_code)
+# TH227-2 两呈现点各渲染标签值本体：方卡
+# Text(tag) 全文件恰 1 处且在 squareTags 段；
+# 行卡经核心呈现 Text(chip.text) 在 titleRow
+# 段（单点之外的第三呈现面出现即红）。
+need("TH227-2 chip-count", grid.count("Text(tag)") == 1)
+sq = grid.split("private func squareTags")[1] \
+    .split("private func squareFoldPill")[0] \
+    if "private func squareTags" in grid else ""
+tr = grid.split("private func titleRow")[1] \
+    .split("private func metaRow")[0] \
+    if "private func titleRow" in grid else ""
+need("TH227-2 square-site", "Text(tag)" in sq)
+need("TH227-2 titlerow-site", "Text(chip.text)" in tr)
+# TH227-3 负面对照（不动面）：斜杠 hashtag 无选区
+# 臂仍产出 '#'+种子文纯文本（编辑面产出不变）；
+# 派生扫描仍以 # 为标签标记（值映射本体不变）。
+need("TH227-3 editor-seed",
+     '"#\\(Lang.t("editor.inline_seed"))"' in slash)
+need("TH227-3 scan-marker", 'if ch == "#"' in derive)
+if problems:
+    print("TH227 FAIL: " + "; ".join(problems)
+          + ("; residue=" + ",".join(residue) if residue else ""))
+    sys.exit(1)
+print("TH227 OK")
+PYEOF
+)
+if [ "$TH227OUT" = "TH227 OK" ]; then
+  ok "TH227-1..3 卡面胶囊去 #（补前缀形态全 app 零残留 / 两呈现点渲染值本体 / 编辑产出与扫描标记不动）"
+else
+  bad "TH227 卡面胶囊去 # 漂移：$TH227OUT"
+fi
 
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
