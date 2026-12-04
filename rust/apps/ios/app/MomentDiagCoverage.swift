@@ -677,7 +677,6 @@ enum DiagCoverage {
         DiagCoverageEntry(
             module: "export",
             files: ["MomentExportContext.swift",
-                    "MomentExportContext.swift",
                     "MomentExportFiles.swift",
                     "MomentExportStyles.swift",
                     "MomentExportChrome.swift",

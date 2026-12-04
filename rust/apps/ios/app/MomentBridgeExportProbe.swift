@@ -566,7 +566,7 @@ extension BridgeExportProbe {
     /// 以空读数落红不挂起（定因 C9）。
     static func htmlBgFillChecks(
         htmlColor: String, htmlImage: String,
-        ck: (String, Bool, String) -> Void,
+        ck: @escaping (String, Bool, String) -> Void,
         done: @escaping () -> Void) {
         let m1 = ProbeHtmlMeasurer()
         m1.measure(html: htmlColor) { v in

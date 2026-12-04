@@ -3704,7 +3704,7 @@ if has 'pageH \*= CGFloat(n)' MomentExportPdf.swift \
 else
   bad "PR234-15 纸面收敛与合并尾部绘画者缺件"
 fi
-echo "[234h] 导出背景覆盖补齐（fix_pdf_bgcanvas_20261204 覆盖普查，用户 2026-12-04 16:44 令：盲区当线补齐、不作降级判读借口——背景图未解析静默降级补记行、纯色形态上下文侧记行新立、DiagCoverage 导出条目文件清单补 MomentExportContext.swift）"
+echo "[234h] 导出背景覆盖补齐（fix_pdf_bgcanvas_20261204 覆盖普查，用户 2026-12-04 16:44 令：盲区当线补齐、不作降级判读借口——背景图未解析静默降级补记行、纯色形态上下文侧记行新立、DiagCoverage 导出条目锚集补 EXPORT ctx/bg missing/bgshort/html bgfill/mergedbg 五锚；文件清单 MomentExportContext.swift 原已在册、WIP 误加重复条目已于收官复核清零）"
 # PR234-16 覆盖补齐记行（ctx 形态行 + bg
 # missing 降级行 + 登记三件）
 if has 'EXPORT ctx form=' MomentExportContext.swift \

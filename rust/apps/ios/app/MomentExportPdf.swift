@@ -184,20 +184,33 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         } else {
             let pageW = content.width
             var pageH = content.height + 2
-            let renderer = PdfSinglePageRenderer()
-            renderer.pageRectValue = CGRect(
+            let baseRect = CGRect(
                 x: 0, y: 0, width: pageW, height: pageH)
+            let renderer = PdfSinglePageRenderer()
+            renderer.pageRectValue = baseRect
             renderer.addPrintFormatter(
                 wv.viewPrintFormatter(),
                 startingAtPageAt: 0)
             // 纸面收敛（定因见函数头注）：报多页
             // 即放大纸面重排，原始页数留 rawPages
-            // 入记行供判读收敛是否生效。
+            // 入记行供判读收敛是否生效。无进展守
+            // 卫：放大后页数纹丝不动 = 重排未生效
+            // （页数读数未随纸面刷新/分页与高无
+            // 关）——回落基线几何走旧堆叠出件，
+            // 不让纸面连乘放大产出比基线更坏的
+            // 巨页（收敛失败的行为下限 = 旧形态）。
+            var prevN = 0
             for _ in 0..<3 {
                 let n = renderer.numberOfPages
                 if n <= 0 { break }
                 if rawPages == 0 { rawPages = n }
                 if n == 1 { break }
+                if n == prevN {
+                    pageH = content.height + 2
+                    renderer.pageRectValue = baseRect
+                    break
+                }
+                prevN = n
                 pageH *= CGFloat(n)
                 renderer.pageRectValue = CGRect(
                     x: 0, y: 0, width: pageW,
