@@ -4643,6 +4643,81 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 66) 列表卡面文本选择三件套锁（fix_multiselect_text_selection_
+# conflict，2026-12-04；节号沿革：§65 已由展开计数 Web 面线在其血统
+# 占用，本线取 §66，合流时两节并存、判据不变） ---
+# 机制锁（判据见 docs/reports/fix_multiselect_text_selection_
+# conflict_20261204.md）：WebKit 选区机理只认 -webkit-user-select
+# （与标准属性分开计算），iOS 长按选区另受 -webkit-touch-callout
+# 管辖——首页时间流卡面（非编辑表面）两卡规则必须三件齐备；编辑
+# 表面不在作用域（.editor-body 本体不得被禁选，全局通配禁选零在
+# 位）；探针在位且登记 run_all。
+echo "§66 列表卡面文本选择三件套（fix_multiselect_text_selection_conflict）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys, os, re
+web, root = sys.argv[1], sys.argv[2]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §66 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+base = read("styles/base.css")
+editor_css = read("styles/editor.css")
+# 先剥注释再解析：判据只认声明本体，注释里的属性名不许蒙混过关；
+# 选择器捕获也不被规则前注释污染。
+base = re.sub(r"/\*.*?\*/", " ", base, flags=re.S)
+editor_css = re.sub(r"/\*.*?\*/", " ", editor_css, flags=re.S)
+trio = ("user-select: none", "-webkit-user-select: none", "-webkit-touch-callout: none")
+
+def blocks(css):
+    return re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+
+# ① .list-item 主规则（以 position/padding 锚定位）三件齐备
+li = [b for (s, b) in blocks(base) if s.strip() == ".list-item" and "padding: 14px 16px" in b]
+if len(li) != 1:
+    bad(".list-item 主规则定位失败（命中 %d）" % len(li))
+else:
+    for t in trio:
+        if t not in li[0]:
+            bad(".list-item 主规则缺 %s" % t)
+# ② .img-card 主规则（以 margin-bottom 锚定位）三件齐备
+ic = [b for (s, b) in blocks(base) if s.strip() == ".img-card" and "margin-bottom: 6px" in b]
+if len(ic) != 1:
+    bad(".img-card 主规则定位失败（命中 %d）" % len(ic))
+else:
+    for t in trio:
+        if t not in ic[0]:
+            bad(".img-card 主规则缺 %s" % t)
+# ③ 作用域负对照：.editor-body 本体规则不得带禁选；全局通配不得带禁选
+eb = [b for (s, b) in blocks(editor_css) if s.strip() == ".editor-body"]
+for b in eb:
+    if "user-select: none" in b or "-webkit-user-select: none" in b:
+        bad(".editor-body 本体规则被禁选（编辑面误入作用域）")
+for css_name, css in (("base.css", base), ("editor.css", editor_css)):
+    for (s, b) in blocks(css):
+        if s.strip() == "*" and "user-select" in b:
+            bad("%s 全局通配 * 带 user-select（作用域外溢）" % css_name)
+# ④ 探针在位且登记 run_all
+probe = os.path.join(root, "tests", "probe_multiselect_selection.mjs")
+if not os.path.exists(probe):
+    bad("tests/probe_multiselect_selection.mjs 缺失")
+else:
+    ptext = open(probe, encoding="utf-8").read()
+    for anchor in ("webkitUserSelect", "dispatchTouchEvent", "MULTISELECT-SELECTION ALL PASS"):
+        if anchor not in ptext:
+            bad("探针锚缺失: %s" % anchor)
+    runall = open(os.path.join(root, "tests", "run_all_tests.sh"), encoding="utf-8").read()
+    if "probe_multiselect_selection" not in runall:
+        bad("run_all_tests.sh 未登记 probe_multiselect_selection")
+if not fail:
+    print("✓ §66 卡面三件套：.list-item/.img-card 三件齐备（标准+prefixed+callout） / 编辑面不在作用域 / 探针登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"

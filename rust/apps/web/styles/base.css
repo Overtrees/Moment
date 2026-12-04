@@ -166,7 +166,15 @@
         border: 0.5px solid var(--glass-content-border);
         cursor: pointer;
         transition: transform 0.22s cubic-bezier(0.25,0.46,0.45,0.94);
-        user-select: none; gap: 12px;
+        /* 文本选择三件套（fix_multiselect_text_selection_conflict，
+           §66 锁）：WebKit 的选区机理只认 -webkit-user-select——它
+           与标准属性分开计算（探针实测：本规则标准属性已 none 时
+           prefixed 仍为 text、标题在 WebKit 可被双击选词），iOS
+           长按选区/callout 另受 -webkit-touch-callout 管辖；只写
+           标准属性时 Safari 长按标题即被系统选区抓走，与应用长按
+           （450ms 进多选+充能）并发冲突。三件缺一不可；
+           .img-card 同式（见其规则）。 */
+        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; gap: 12px;
     }
 
     .item-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
@@ -196,7 +204,10 @@
     .newcard-weather { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; flex-shrink: 0; padding-left: 12px; }
     .weather-temp { font-size: var(--font-16); font-weight: var(--font-weight-bold); color: var(--text-main); line-height: 1.1; letter-spacing: -0.5px; }
     .weather-city { font-size: var(--font-12); color: var(--text-secondary); line-height: 1.2; }
-.img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; margin-bottom: 6px; }
+/* 文本选择三件套同 .list-item（fix_multiselect_text_selection_
+   conflict，§66 锁）：图文卡同为列表长按面，原本连标准属性都没
+   写、整卡可被系统选区抓走。 */
+.img-card { background: var(--glass-content-bg); backdrop-filter: var(--glass-content-filter); -webkit-backdrop-filter: var(--glass-content-filter); border: 0.5px solid var(--glass-content-border); border-radius: var(--radius-32); corner-shape: round; margin-bottom: 6px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .img-card:last-child { margin-bottom: 0; }
     .img-cover { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--glass-content-bg); -webkit-touch-callout: none; border-radius: var(--radius-32) 32px 0 0; corner-shape: round; }
     .img-body { padding: 10px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
