@@ -2749,7 +2749,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # pdf-selfdraw 基线合流再改判 179→180：探针
 # PDF 判读段拆分新文件入册净增一遍）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 180)
+     sh.count("swift-frontend -frontend -c") == 182)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2885,7 +2885,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 178)
+     build.count("MomentGestureHint.swift") == 180)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3498,8 +3498,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 178 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 178 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 180 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 180 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
@@ -3666,6 +3666,57 @@ if has 'makeBgTallContext' MomentBridgeExportProbeFixture.swift \
   ok "PR234-13 背景覆盖探针与记行（夹具 + 四检查 + 双记行 + 锚登记）"
 else
   bad "PR234-13 背景覆盖探针与记行缺件"
+fi
+
+echo "[236] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
+# SD236-1 渲染器落位与零 WebKit 耦合（自绘
+# 与打印面分立：禁 import WebKit、帧绘制经
+# CTFramesetter 单点、纸面常量在位）。
+if has 'final class PdfDrawMaker' MomentExportPdfDraw.swift \
+   && has 'final class PdfDrawFlow' MomentExportPdfDraw.swift \
+   && has 'CTFramesetterCreateFrame' MomentExportPdfDraw.swift \
+   && has 'UIGraphicsBeginPDFContextToData' MomentExportPdfDraw.swift \
+   && [ "$(grep -c 'import WebKit' MomentExportPdfDraw.swift)" = 0 ] \
+   && [ "$(grep -c 'import WebKit' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
+  ok "SD236-1 自绘渲染器落位（Maker/Flow + CoreText 帧绘制 + 零 WebKit）"
+else
+  bad "SD236-1 自绘渲染器落位缺件"
+fi
+# SD236-2 主题单源与归因复用（色/半径经令牌、
+# 计算标量经 ExportTheme.vars、runs 归因经
+# 编辑面 Marks 单点——禁自绘侧另抄规格）。
+if has 'ExportTheme.vars' MomentExportPdfDraw.swift \
+   && has 'Marks.attributed' MomentExportPdfDrawBlocks.swift \
+   && has 'Marks.withRhythm' MomentExportPdfDrawBlocks.swift \
+   && has 'Marks.baseFont' MomentExportPdfDrawBlocks.swift; then
+  ok "SD236-2 自绘主题单源（vars 解析 + Marks 归因复用）"
+else
+  bad "SD236-2 自绘主题单源缺件"
+fi
+# SD236-3 Diag 记行与覆盖登记（成功/失败两
+# 行 + DiagCoverage 锚与决策键双登记）。
+if has 'EXPORT pdf draw' MomentExportPdfDraw.swift \
+   && has 'PDF draw failed' MomentExportPdfDraw.swift \
+   && has '"EXPORT pdf draw"' MomentDiagCoverage.swift \
+   && has '"PDF draw failed"' MomentDiagCoverage.swift \
+   && has 'MomentExportPdfDraw.swift' MomentDiagCoverage.swift \
+   && has 'MomentExportPdfDrawBlocks.swift' MomentDiagCoverage.swift; then
+  ok "SD236-3 自绘 Diag 记行与覆盖登记"
+else
+  bad "SD236-3 自绘 Diag 记行与覆盖登记缺件"
+fi
+# SD236-4 探针小样接线（切片夹具 + 普查期
+# 望集单点 + 六检查 + 第四制串行接线）。
+if has 'makeDrawSliceContext' MomentBridgeExportProbeFixture.swift \
+   && has 'drawCensusFragments' MomentBridgeExportProbeFixture.swift \
+   && has 'drawCensusFragments' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_draw_census' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_draw_bg_lastpage' MomentBridgeExportProbePdf.swift \
+   && has 'PdfDrawMaker' MomentBridgeExportProbe.swift \
+   && has 'export-probe-draw.pdf' MomentBridgeExportProbe.swift; then
+  ok "SD236-4 自绘探针小样接线（夹具 + 普查 + 六检查 + 第四制）"
+else
+  bad "SD236-4 自绘探针小样接线缺件"
 fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"

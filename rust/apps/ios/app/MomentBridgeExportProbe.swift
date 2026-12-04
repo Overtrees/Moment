@@ -22,6 +22,7 @@ import Vision
 
 enum BridgeExportProbe {
     private static var retainedMaker: PdfMaker?
+    private static var retainedDrawMaker: PdfDrawMaker?
     static let pngDataURL =
         "data:image/png;base64,"
         + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
@@ -287,6 +288,18 @@ enum BridgeExportProbe {
             pdfBgTallContentChecks(data: data,
                 ctx: ctxBgTall, ck: ck)
         }
+        // 自绘小样面（plan_pdf_selfdraw 阶段一）：
+        // 第四制走 PdfDrawMaker 自绘链（非打印
+        // 面）——T3 普查口径（夹具全部片段期望
+        // 集、缺失集为空）+ 末页背景采样。
+        var drawChecked = false
+        let ctxDraw = makeDrawSliceContext()
+        let runDrawChecks: (Data?) -> Void = { data in
+            guard !drawChecked else { return }
+            drawChecked = true
+            pdfDrawContentChecks(data: data,
+                ctx: ctxDraw, ck: ck)
+        }
         maker.onRenderInfo = { pages, ticks in
             renderInfo = ["formatterPages": pages,
                           "settleTicks": ticks]
@@ -339,17 +352,32 @@ enum BridgeExportProbe {
                             try? Data(contentsOf: $0)
                         }
                         runBgTallChecks(bdata)
-                        finish(payload(
-                            pdfBytes: data?.count ?? 0))
+                        // 自绘小样串行续制（阶段一）：
+                        // 切片夹具经 PdfDrawMaker 直
+                        // 绘——与打印面三制分立判读。
+                        let drawMaker = PdfDrawMaker()
+                        retainedDrawMaker = drawMaker
+                        drawMaker.make(ctx: ctxDraw,
+                            fileName: "export-probe-draw.pdf") {
+                            durl in
+                            retainedDrawMaker = nil
+                            let ddata = durl.flatMap {
+                                try? Data(contentsOf: $0)
+                            }
+                            runDrawChecks(ddata)
+                            finish(payload(
+                                pdfBytes: data?.count ?? 0))
+                        }
                     }
                 }
             }
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 40) {
+            deadline: .now() + 60) {
             runPdfChecks(nil)
             runLongPdfChecks(nil)
             runBgTallChecks(nil)
+            runDrawChecks(nil)
             finish(payload(pdfBytes: 0))
         }
     }

@@ -132,6 +132,111 @@ extension BridgeExportProbe {
             langCode: base.langCode)
     }
 
+    /// 自绘小样夹具（plan_pdf_selfdraw 阶段一）：
+    /// 最硬特征集切片——28px 一级题 / 富文本段
+    /// （粗/斜/高亮/代码/链接/上下标）/ 嵌套引
+    /// 用（runs 含加粗段 + 换行次行）/ 图文卡
+    /// （figcaption 面）/ 已办未办 / 独立图片 /
+    /// 12 段分页长文（末段尾标），背景图全页 +
+    /// 面纱 0.35（合成期望与 bgImgRGB 同账）、
+    /// 头像 nil 走恐龙兜底。期望片段集单点 =
+    /// drawCensusFragments（探针普查同源）。
+    static let drawTitleFull =
+        "自绘小样标题甲乙丙丁戊己庚辛"
+    static let drawTitleShown =
+        "自绘小样标题甲乙丙丁…"
+    static let drawSubtitle = "自绘副标二零二六"
+    static var drawCensusFragments: [String] {
+        var out = [drawTitleShown, drawSubtitle,
+                   "自绘一级题", "自绘正文",
+                   "自绘粗体", "自绘斜体", "自绘高亮",
+                   "drawCode", "自绘链接", "自绘上标",
+                   "自绘下标", "自绘引言首段",
+                   "自绘引言加粗", "自绘引言尾段",
+                   "自绘引言次行", "自绘图文说明",
+                   "自绘已办", "自绘未办"]
+        for i in 1...12 {
+            out.append(String(format: "自绘段%02d", i))
+        }
+        out.append("自绘尾标")
+        return out
+    }
+
+    static func makeDrawSliceContext()
+        -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let files: [String: ExportFileEntry] = [
+            "probe-img": ExportFileEntry(
+                name: "图.png", mime: "image/png",
+                size: 68, dataURL: bgPngDataURL),
+        ]
+        var blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "自绘一级题"]]]),
+            block(["type": "paragraph", "children": [
+                ["text": "自绘正文"],
+                ["text": "自绘粗体", "bold": true],
+                ["text": "与"],
+                ["text": "自绘斜体", "italic": true],
+                ["text": "与"],
+                ["text": "自绘高亮",
+                 "highlight": true],
+                ["text": "与"],
+                ["text": "drawCode", "code": true],
+                ["text": "与"],
+                ["type": "link",
+                 "attrs": ["url":
+                    "https://example.com"],
+                 "children": [["text": "自绘链接"]]],
+                ["text": "及"],
+                ["text": "自绘上标", "sup": true],
+                ["text": "与"],
+                ["text": "自绘下标", "sub": true],
+            ]]),
+            block(["type": "quote", "children": [
+                ["text": "自绘引言首段"],
+                ["text": "自绘引言加粗", "bold": true],
+                ["text": "自绘引言尾段\n自绘引言次行"],
+            ]]),
+            block(["type": "imgTextCard",
+                   "attrs": ["fileId": "probe-img"],
+                   "text": "自绘图文说明"]),
+            block(["type": "todo",
+                   "attrs": ["checked": true],
+                   "children": [["text": "自绘已办"]]]),
+            block(["type": "todo",
+                   "children": [["text": "自绘未办"]]]),
+            block(["type": "image",
+                   "attrs": ["fileId": "probe-img"]]),
+        ]
+        let filler = String(repeating:
+            "分页压测填充文本，量测真分页与跨页背景一致。",
+            count: 6)
+        for i in 1...12 {
+            var t = String(format: "自绘段%02d ", i)
+                + filler
+            if i == 12 { t += "自绘尾标" }
+            blocks.append(block([
+                "type": "paragraph",
+                "children": [["text": t]]]))
+        }
+        return ExportContext(
+            title: drawTitleFull,
+            displayTitle: drawTitleFull,
+            subtitle: drawSubtitle,
+            avatarDataURL: nil,
+            dark: false, pageBgCSS: "#dae3f0",
+            bgImageDataURL: bgPngDataURL,
+            bgVeilCSS: "#ffffff",
+            bgVeilAlpha: 0.35,
+            columns: nil, blocks: blocks,
+            files: files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
     static func makeContext(
         avatar: String?) -> ExportContext {
         let files: [String: ExportFileEntry] = [

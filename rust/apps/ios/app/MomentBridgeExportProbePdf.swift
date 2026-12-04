@@ -70,7 +70,7 @@ extension BridgeExportProbe {
     // 之后（与正文同绘画流、类样式同源）；无
     // </main> 锚则原样返回——控件缺位会由
     // pdf_text_controls 全缺红显形、不掩盖。
-    private static func injectingControls(
+    static func injectingControls(
         _ doc: String) -> String {
         guard let anchor = doc.range(
             of: "</main>", options: .backwards)
@@ -326,8 +326,9 @@ extension BridgeExportProbe {
         doc: PDFDocument,
         expect: (CGFloat, CGFloat, CGFloat),
         tol: CGFloat,
-        points: [(Double, Double)]) -> (Int, Int)? {
-        guard let page = doc.page(at: 0) else {
+        points: [(Double, Double)],
+        page pageIndex: Int = 0) -> (Int, Int)? {
+        guard let page = doc.page(at: pageIndex) else {
             return nil
         }
         let bounds = page.bounds(for: .mediaBox)
@@ -394,8 +395,9 @@ extension BridgeExportProbe {
     // 「真未画」加权。
     private static func pdfVisualMissing(
         doc: PDFDocument,
-        fragments: [String]) -> [String]? {
-        guard let page = doc.page(at: 0) else {
+        fragments: [String],
+        page pageIndex: Int = 0) -> [String]? {
+        guard let page = doc.page(at: pageIndex) else {
             return nil
         }
         let bounds = page.bounds(for: .mediaBox)
@@ -663,5 +665,118 @@ extension BridgeExportProbe {
             }
         }
         return 0
+    }
+
+    // ── PDF 自绘面断言（plan_pdf_selfdraw 阶
+    // 段一）──
+    // 第四制（PdfDrawMaker 直绘）的验收口径：
+    // T3 普查——期望集 = 夹具全部文本片段
+    // （drawCensusFragments 单点：页眉呈现题/
+    // 副标 + 一级题 + 行内五形态 + 引言四段 +
+    // 图文说明 + 已办/未办 + 段标 ×12 + 尾标），
+    // 抽取与期望双侧去全部空白后逐片段判在位、
+    // 缺失集为空才绿（替代六片段抽查的 T3 新
+    // 口径）；负对照 = 虚构片段必缺（防抽取面
+    // 假绿）；视觉 = 首页 ∪ 末页 OCR 并集判关
+    // 键片段（跨页两端同证）；背景 = 末页页底
+    // 采样对账合成期望色（T2 跨页一致的末页
+    // 证）。无 PDF 时六项全落 no-pdf 红。
+    static func pdfDrawContentChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        let names = ["pdf_draw_made", "pdf_draw_pages",
+                     "pdf_draw_census",
+                     "pdf_draw_census_absent",
+                     "pdf_draw_visual",
+                     "pdf_draw_bg_lastpage"]
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data) else {
+            for name in names {
+                ck(name, false, "no-pdf")
+            }
+            return
+        }
+        ck("pdf_draw_made", data.count > 1000,
+           "bytes=\(data.count)")
+        let pageH = doc.page(at: 0)?.bounds(
+            for: .mediaBox).height ?? 0
+        ck("pdf_draw_pages",
+           doc.pageCount >= 3
+               && abs(pageH - 792) < 1,
+           "pages=\(doc.pageCount) pageH="
+               + "\(Int(pageH.rounded()))")
+        func squash(_ s: String) -> String {
+            s.filter { !$0.isWhitespace }
+        }
+        let flat = squash(doc.string ?? "")
+        let fragments = drawCensusFragments
+        let missing = fragments.filter {
+            !flat.contains(squash($0))
+        }
+        ck("pdf_draw_census", missing.isEmpty,
+           missing.isEmpty
+               ? "fragments=\(fragments.count)"
+               : "missing="
+                   + missing.joined(separator: ","))
+        let ghost = "自绘不存在的片段"
+        ck("pdf_draw_census_absent",
+           !flat.contains(ghost), "ghost-absent")
+        // 视觉并集（首页 + 末页两趟 OCR）：任一
+        // 趟失败只落该趟缺失不判负——两趟皆败才
+        // ocr-failed。
+        let keyFrags = ["自绘一级题", "自绘图文说明",
+                        "自绘尾标"]
+        var seen = Set<String>()
+        var anyRun = false
+        let pageIdxs = [0, doc.pageCount - 1]
+        for idx in Set(pageIdxs) {
+            if let miss = pdfVisualMissing(
+                doc: doc, fragments: keyFrags,
+                page: idx) {
+                anyRun = true
+                for f in keyFrags where !miss.contains(f) {
+                    seen.insert(f)
+                }
+            }
+        }
+        if anyRun {
+            let visualMissing = keyFrags.filter {
+                !seen.contains($0)
+            }
+            ck("pdf_draw_visual", visualMissing.isEmpty,
+               visualMissing.isEmpty
+                   ? "fragments=\(keyFrags.count)"
+                   : "missing=" + visualMissing.joined(
+                       separator: ","))
+        } else {
+            ck("pdf_draw_visual", false, "ocr-failed")
+        }
+        // 末页背景（T2）：页底三行采样对账合成
+        // 期望（图色 ×0.65 + 白面纱 ×0.35，与夹
+        // 具落值同式）；页位 = 末页。
+        let expect = compositeExpect(
+            veil: (1, 1, 1), alpha: 0.35)
+        let rows: [Double] = [0.90, 0.94, 0.98]
+        let cols: [Double] = (0..<12).map {
+            0.04 + 0.92 * Double($0) / 11
+        }
+        let points = rows.flatMap { y in
+            cols.map { x in (x, y) }
+        }
+        if let m = matchRatio(
+            doc: doc, expect: expect, tol: 0.10,
+            points: points, page: doc.pageCount - 1) {
+            ck("pdf_draw_bg_lastpage",
+               m.0 * 20 >= m.1 * 13,
+               "match=\(m.0)/\(m.1)")
+        } else {
+            ck("pdf_draw_bg_lastpage", false,
+               "no-render")
+        }
+        DiagLog.shared.log(
+            missing.isEmpty ? .info : .error,
+            "EXPORT pdf draw layers censusMissing="
+                + "\(missing.count) pages="
+                + "\(doc.pageCount)")
     }
 }
