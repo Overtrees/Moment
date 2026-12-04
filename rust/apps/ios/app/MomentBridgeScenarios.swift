@@ -381,6 +381,29 @@ enum BridgeScenarioRegistry {
                 + "重排→回读块序→导航通道重开再"
                 + "回读（语义序与落盘面）"),
         BridgeScenarioDescriptor(
+            id: "editor_selection_crossline",
+            requiredScopes: ["write"],
+            containsHighRisk: false,
+            requiresUserDirective: false,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "gate": "proven",
+                "selectionState": "proven",
+                "gestureArbitration": "unknown",
+                "touchFeel": "unknown",
+            ],
+            summary: "长段夹具开编辑器→选区门不"
+                + "变量（可选性与编辑态逐值同值）"
+                + "→落焦开门+记行→程序化跨 3 行选"
+                + "区 0.8s 后逐值不变+EDIT sel 跨"
+                + "度记行→焦点迁移门回关+记行→拾"
+                + "起负对照不回归（fix_editor_"
+                + "crossline_selection；手指仲裁"
+                + "不在本景证据面、靠选区门构造与"
+                + "Diag 对位判读）"),
+        BridgeScenarioDescriptor(
             id: "create_transition",
             requiredScopes: ["write"],
             containsHighRisk: false,

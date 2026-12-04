@@ -705,7 +705,9 @@ fi
 # persist_premutation_leak 入册 19→20；
 # multiselect_export / multiselect_
 # delete 随 impl_list_multiselect 入册
-# 20→22；场景三件 + 量测件在 BPROTO 清
+# 20→22；editor_selection_crossline 随
+# fix_editor_crossline_selection 入册
+# 22→23；场景三件 + 量测件在 BPROTO 清
 # 单（逐名由 B16-3 守，本条查注册表侧）。
 regok=1
 for s in drag_trace_review weather_settings_flow \
@@ -724,12 +726,13 @@ for s in drag_trace_review weather_settings_flow \
          weather_lang_roundtrip \
          persist_snapshot_isolation \
          multiselect_export \
-         multiselect_delete; do
+         multiselect_delete \
+         editor_selection_crossline; do
   grep -q "\"$s\"" "$BSCENALL" || regok=0
 done
 if [ "$regok" = 1 ] \
-   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCENALL")" = 22 ]; then
-  ok "B27-2 场景注册表二十二景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一 + 落盘隔离一 + 多选导出一 + 多选删除一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19、随 fix_persist_premutation_leak 入册 19→20、本批随 impl_list_multiselect 入册 20→22）"
+   && [ "$(grep -c 'BridgeScenarioDescriptor(' "$BSCENALL")" = 23 ]; then
+  ok "B27-2 场景注册表二十三景齐全（M3a 四 + M3b 四 + 回归景二 + M3c 三 + 连删压测一 + 附件回收一 + 回收全环一 + 背景即时一 + 性能量测一 + 天气语言一 + 落盘隔离一 + 多选导出一 + 多选删除一 + 跨行选择一；0.9.89 合流并集改判 17→18、0.9.98 随 [204] weather_lang_roundtrip 入册 18→19、随 fix_persist_premutation_leak 入册 19→20、本批随 impl_list_multiselect 入册 20→22、随 fix_editor_crossline_selection 入册 22→23）"
 else
   bad "B27-2 场景注册表缺景或条目数漂移"
 fi

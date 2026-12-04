@@ -2362,7 +2362,8 @@ blocks = rd("MomentExportBlocks.swift")
 html = rd("MomentExportHtml.swift")
 md = rd("MomentExportMarkdown.swift")
 probe = rd("MomentBridgeExportProbe.swift") \
-    + rd("MomentBridgeExportProbePdf.swift")
+    + rd("MomentBridgeExportProbePdf.swift") \
+    + rd("MomentBridgeExportProbeBg.swift")
 proto = rd("MomentBridgeProtocol.swift")
 tools = rd("MomentBridgeTools.swift")
 cover = rd("MomentDiagCoverage.swift")
@@ -2749,7 +2750,7 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # pdf-selfdraw 基线合流再改判 179→180：探针
 # PDF 判读段拆分新文件入册净增一遍）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 182)
+     sh.count("swift-frontend -frontend -c") == 186)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2885,7 +2886,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 180)
+     build.count("MomentGestureHint.swift") == 184)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3498,8 +3499,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 180 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 180 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 184 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 184 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×177 遍 + 两 .o ×2）"
@@ -3658,11 +3659,11 @@ fi
 # pdf-selfdraw 基线合流改判 13）
 if has 'makeBgTallContext' MomentBridgeExportProbeFixture.swift \
    && has 'export-probe-bg.pdf' MomentBridgeExportProbe.swift \
-   && has 'pdf_bgimg_made' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_bgimg_cover_bottom' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_bgimg_cover_right' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_bgimg_made' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_bgimg_cover_bottom' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_bgimg_cover_right' MomentBridgeExportProbeBg.swift \
    && has 'pdf_bgimg_absent_control' MomentBridgeExportProbePdf.swift \
-   && has 'EXPORT pdf bgcover' MomentBridgeExportProbePdf.swift \
+   && has 'EXPORT pdf bgcover' MomentBridgeExportProbeBg.swift \
    && has 'EXPORT bg fid=' MomentExportContext.swift \
    && has 'hasBgLayer' MomentExportPdf.swift \
    && has '"EXPORT bg"' MomentDiagCoverage.swift; then
@@ -3677,14 +3678,14 @@ echo "[234g] 背景画布全域根治（fix_pdf_bgcanvas_20261204，用户 2026-
 if has 'bgShortVariants' MomentBridgeExportProbeFixture.swift \
    && has 'func makeBgShortContext(' MomentBridgeExportProbeFixture.swift \
    && has 'func makeBgTinyContext(' MomentBridgeExportProbeFixture.swift \
-   && has 'func pdfBgShortChecks(' MomentBridgeExportProbePdf.swift \
-   && has 'pdf_bgs_' MomentBridgeExportProbePdf.swift \
-   && has 'func pdfMergedBgChecks(' MomentBridgeExportProbePdf.swift \
+   && has 'func pdfBgShortChecks(' MomentBridgeExportProbeBg.swift \
+   && has 'pdf_bgs_' MomentBridgeExportProbeBg.swift \
+   && has 'func pdfMergedBgChecks(' MomentBridgeExportProbeBg.swift \
    && has 'func htmlBgFillChecks(' MomentBridgeExportProbe.swift \
    && has 'html_bgfill_image' MomentBridgeExportProbe.swift \
    && has 'export-probe-bgs-' MomentBridgeExportProbe.swift \
    && has 'export-probe-merged.pdf' MomentBridgeExportProbe.swift \
-   && has 'EXPORT pdf bgshort' MomentBridgeExportProbePdf.swift \
+   && has 'EXPORT pdf bgshort' MomentBridgeExportProbeBg.swift \
    && has 'EXPORT html bgfill' MomentBridgeExportProbe.swift \
    && has '"EXPORT pdf bgshort"' MomentDiagCoverage.swift \
    && has '"EXPORT html bgfill"' MomentDiagCoverage.swift; then
@@ -3715,15 +3716,16 @@ if has 'EXPORT ctx form=' MomentExportContext.swift \
   ok "PR234-16 覆盖补齐记行（ctx 形态行 + missing 记行 + 清单登记）"
 else
   bad "PR234-16 覆盖补齐记行缺件"
+fi
 # PR234-17 背景覆盖采样框改判与刺激自检
 # （fix_pdf_bgimg_probe_caliber：页框分数取
 # 点改文档框取点——底缘/右缘由渲染像素自扫
 # 定界；夹具图完好形态特征段 + 刺激自解码
 # 检查；背景制渲染读数进 payload）
-if has 'pdf_bgimg_stimulus' MomentBridgeExportProbePdf.swift \
-   && has 'docFrame' MomentBridgeExportProbePdf.swift \
-   && has 'bottomPoints' MomentBridgeExportProbePdf.swift \
-   && has 'frameMatch' MomentBridgeExportProbePdf.swift \
+if has 'pdf_bgimg_stimulus' MomentBridgeExportProbeBg.swift \
+   && has 'docFrame' MomentBridgeExportProbeBg.swift \
+   && has 'bottomPoints' MomentBridgeExportProbeBg.swift \
+   && has 'frameMatch' MomentBridgeExportProbeBg.swift \
    && has 'renderInfoBg' MomentBridgeExportProbe.swift \
    && has 'EQVR42u3SQQ0AAAgDsSnB' MomentBridgeExportProbeFixture.swift; then
   ok "PR234-17 背景覆盖采样框改判（文档框取点 + 刺激自检 + 背景制读数）"
@@ -3731,8 +3733,8 @@ else
   bad "PR234-17 背景覆盖采样框改判缺件"
 fi
 
-echo "[236] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
-# SD236-1 渲染器落位与零 WebKit 耦合（自绘
+echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
+# SD237-1 渲染器落位与零 WebKit 耦合（自绘
 # 与打印面分立：禁 import WebKit、帧绘制经
 # CTFramesetter 单点、纸面常量在位）。
 if has 'final class PdfDrawMaker' MomentExportPdfDraw.swift \
@@ -3741,22 +3743,22 @@ if has 'final class PdfDrawMaker' MomentExportPdfDraw.swift \
    && has 'UIGraphicsBeginPDFContextToData' MomentExportPdfDraw.swift \
    && [ "$(grep -c 'import WebKit' MomentExportPdfDraw.swift)" = 0 ] \
    && [ "$(grep -c 'import WebKit' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
-  ok "SD236-1 自绘渲染器落位（Maker/Flow + CoreText 帧绘制 + 零 WebKit）"
+  ok "SD237-1 自绘渲染器落位（Maker/Flow + CoreText 帧绘制 + 零 WebKit）"
 else
-  bad "SD236-1 自绘渲染器落位缺件"
+  bad "SD237-1 自绘渲染器落位缺件"
 fi
-# SD236-2 主题单源与归因复用（色/半径经令牌、
+# SD237-2 主题单源与归因复用（色/半径经令牌、
 # 计算标量经 ExportTheme.vars、runs 归因经
 # 编辑面 Marks 单点——禁自绘侧另抄规格）。
 if has 'ExportTheme.vars' MomentExportPdfDraw.swift \
    && has 'Marks.attributed' MomentExportPdfDrawBlocks.swift \
    && has 'Marks.withRhythm' MomentExportPdfDrawBlocks.swift \
    && has 'Marks.baseFont' MomentExportPdfDrawBlocks.swift; then
-  ok "SD236-2 自绘主题单源（vars 解析 + Marks 归因复用）"
+  ok "SD237-2 自绘主题单源（vars 解析 + Marks 归因复用）"
 else
-  bad "SD236-2 自绘主题单源缺件"
+  bad "SD237-2 自绘主题单源缺件"
 fi
-# SD236-3 Diag 记行与覆盖登记（成功/失败两
+# SD237-3 Diag 记行与覆盖登记（成功/失败两
 # 行 + DiagCoverage 锚与决策键双登记）。
 if has 'EXPORT pdf draw' MomentExportPdfDraw.swift \
    && has 'PDF draw failed' MomentExportPdfDraw.swift \
@@ -3764,11 +3766,11 @@ if has 'EXPORT pdf draw' MomentExportPdfDraw.swift \
    && has '"PDF draw failed"' MomentDiagCoverage.swift \
    && has 'MomentExportPdfDraw.swift' MomentDiagCoverage.swift \
    && has 'MomentExportPdfDrawBlocks.swift' MomentDiagCoverage.swift; then
-  ok "SD236-3 自绘 Diag 记行与覆盖登记"
+  ok "SD237-3 自绘 Diag 记行与覆盖登记"
 else
-  bad "SD236-3 自绘 Diag 记行与覆盖登记缺件"
+  bad "SD237-3 自绘 Diag 记行与覆盖登记缺件"
 fi
-# SD236-4 探针小样接线（切片夹具 + 普查期
+# SD237-4 探针小样接线（切片夹具 + 普查期
 # 望集单点 + 六检查 + 第四制串行接线）。
 if has 'makeDrawSliceContext' MomentBridgeExportProbeFixture.swift \
    && has 'drawCensusFragments' MomentBridgeExportProbeFixture.swift \
@@ -3777,11 +3779,11 @@ if has 'makeDrawSliceContext' MomentBridgeExportProbeFixture.swift \
    && has 'pdf_draw_bg_lastpage' MomentBridgeExportProbePdf.swift \
    && has 'PdfDrawMaker' MomentBridgeExportProbe.swift \
    && has 'export-probe-draw.pdf' MomentBridgeExportProbe.swift; then
-  ok "SD236-4 自绘探针小样接线（夹具 + 普查 + 六检查 + 第四制）"
+  ok "SD237-4 自绘探针小样接线（夹具 + 普查 + 六检查 + 第四制）"
 else
-  bad "SD236-4 自绘探针小样接线缺件"
+  bad "SD237-4 自绘探针小样接线缺件"
 fi
-# SD236-5 渲染线程与产物守门（fix_pdf_draw_
+# SD237-5 渲染线程与产物守门（fix_pdf_draw_
 # probe_chain 装机定因：PdfDrawMaker 旧形在
 # 后台队列跑 UIGraphics PDF 渲染——上下文建
 # 立、Swift 计数照常，产出字节未成形且旧判
@@ -3794,20 +3796,20 @@ if has 'DispatchQueue.main.async' MomentExportPdfDraw.swift \
    && has 'numberOfPages' MomentExportPdfDraw.swift \
    && has 'PDF draw failed: invalid-output' MomentExportPdfDraw.swift \
    && [ "$(grep -c 'DispatchQueue.global' MomentExportPdfDraw.swift)" = 0 ]; then
-  ok "SD236-5 自绘主线程渲染与产物守门（定因落锁）"
+  ok "SD237-5 自绘主线程渲染与产物守门（定因落锁）"
 else
-  bad "SD236-5 自绘主线程渲染与产物守门缺件"
+  bad "SD237-5 自绘主线程渲染与产物守门缺件"
 fi
-# SD236-6 检查层失败分段与普查记行（六项
+# SD237-6 检查层失败分段与普查记行（六项
 # no-pdf 旧形三态塌一 + 普查行 guard 后失
 # 落——detail 分段带字节、失败分支普查行同
 # 落，断点 Diag 单面可读）。
 if has 'no-pdf:' MomentBridgeExportProbePdf.swift \
    && has 'censusMissing=na' MomentBridgeExportProbePdf.swift \
    && has 'stage=' MomentBridgeExportProbePdf.swift; then
-  ok "SD236-6 自绘检查失败分段与普查记行"
+  ok "SD237-6 自绘检查失败分段与普查记行"
 else
-  bad "SD236-6 自绘检查失败分段与普查记行缺件"
+  bad "SD237-6 自绘检查失败分段与普查记行缺件"
 fi
 
 echo "[220] 长按触发触感对齐（tune_longpress_feel_20261203：离散长按触发点确认反馈——多选进入 .medium + 记行、头像长按进入 .light；与编辑器拾起/落位既有触感同生成器同族；负对照：撤任一触发点的 impactOccurred 对应子项即红；体感终判归真机、本锁只守调用接线与记行）"
@@ -4814,6 +4816,102 @@ if [ "$HT236OUT" = "HT236 OK" ]; then
   ok "HT236-1..7 正文行内标签胶囊（扫描单点同口径 / 涂装两面单点 / runs 零侵入负对照 / 代码块排除 / glass 令牌单源 / 片段绘制+记行 / 装机景注册）"
 else
   bad "HT236 正文行内标签胶囊漂移：$HT236OUT"
+fi
+echo "[238] 正文选区跨行根治（fix_editor_crossline_selection_20261204，用户 2026-12-04 15:00 于 0.9.113 真机实报：正文区选择文本不能跨行；定因 proven（构造级）：非编辑文本块长按有双所有者——按压引擎（480ms、与全部识别器并行放开）与 UITextView 选区长按同启，引擎拾起后 converge 清选区、或选区在已拾起块内起步且拖动被块跟随吃掉（单栏拾起只跟 Y：行内横移仍推进选区、纵向越行冻结，恰为实报形态）；编辑块内路径全量通读无钳制代码（负对照面）；根治 = 选区门按编辑态确定性分工：BlockTextView 的 isSelectable 随 editingBlockId 逐轮同步（与 dragAllowed 同谓词两面同源），非编辑块文本交互根本不启动、长按恒归拾起，编辑块内选区纯系统面零竞争；Diag 判读面 EDIT sel（门翻转 gate 行 + 选区行跨度 span 行）补齐红线第 9 条（此前原生选区全程零记行）；桥景 editor_selection_crossline 锁状态机（门不变量/落焦开门/跨行选区保持/迁移回关/拾起负对照），手指仲裁 grades 声明 unknown、靠门构造与 Diag 对位判读；本组归静态段）"
+# SEL238-1..5 单点 python 对账（纯文本断言、无工具链依赖）。
+SEL238OUT=$(python3 - <<'PYEOF'
+import glob, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+text = rd("MomentEditorText.swift")
+import re
+coord = rd("MomentEditorTextCoordinator.swift")
+rowdrag = rd("MomentEditorBlockRowDrag.swift")
+drag = rd("MomentDrag.swift")
+dcov = rd("MomentDiagCoverage.swift")
+scen = rd("MomentBridgeScenarios.swift")
+cleanup = rd("MomentBridgeScenariosCleanup.swift")
+sel = rd("MomentBridgeScenariosWriteSelect.swift")
+fixture = rd("MomentBridgeUITestFixture.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# SEL238-1 选区门机制：谓词（editingBlockId ==
+# block.id）在 MomentEditorText.swift 恰两处
+# （makeUIView 初值 + updateUIView 同步），同
+# 步段含翻转判定与 gate 记行字面量。
+need("SEL238-1 gate-predicate-x2",
+     text.count("editingBlockId == block.id") >= 2)
+upd = text.split("func updateUIView")[1] \
+    if "func updateUIView" in text else ""
+need("SEL238-1 gate-sync", "tv.isSelectable != selWant" in upd)
+need("SEL238-1 gate-diag", "EDIT sel gate" in upd)
+# SEL238-2 负对照（单点性）：编辑器文本面禁无
+# 条件 isSelectable = true（门必须状态派生）；
+# 全 app isSelectable 赋值点只许选区门与 MD 预
+# 览承载两文件（回潮第三赋值面即红）。
+need("SEL238-2 no-literal-true",
+     "isSelectable = true" not in text)
+allowed = {"MomentEditorText.swift",
+           "MomentMdViews.swift"}
+stray = []
+assign_re = re.compile(r"isSelectable\s*=[^=]")
+for p in glob.glob("*.swift"):
+    if p in allowed:
+        continue
+    for l in rd(p).split("\n"):
+        if l.strip().startswith("//"):
+            continue
+        if assign_re.search(l):
+            stray.append(p)
+            break
+need("SEL238-2 assignment-single-source", not stray)
+# SEL238-3 负对照（分工不回归）：行侧武装谓词
+# 与引擎计时逐字在位（拾起面未被选区门改动）。
+need("SEL238-3 dragallowed-intact",
+     "!(block.isText && editor.editingBlockId == block.id)"
+     in rowdrag)
+need("SEL238-3 engine-timing-intact",
+     "lp.minimumPressDuration = 0.48" in drag)
+# SEL238-4 Diag 判读面：Coordinator 记行本体 +
+# DiagCoverage 三登记（anchor/decision/mcp）。
+need("SEL238-4 span-logger", "noteSelSpan" in coord)
+need("SEL238-4 span-literal",
+     "EDIT sel \\(parent.block.id)" in coord)
+need("SEL238-4 dcov-anchor", '"EDIT sel"' in dcov)
+need("SEL238-4 dcov-decision",
+     '"EDIT sel gate"' in dcov)
+need("SEL238-4 dcov-mcp",
+     "scenario:editor_selection_crossline" in dcov)
+# SEL238-5 场景与夹具：描述符/分发/步体三面 +
+# longtext 夹具两面（枚举 + 构建支）。
+need("SEL238-5 descriptor",
+     'id: "editor_selection_crossline"' in scen)
+need("SEL238-5 dispatch",
+     'case "editor_selection_crossline"' in cleanup)
+need("SEL238-5 steps",
+     "editorSelectionCrosslineSteps" in sel
+     and "gate_matches_editing" in sel
+     and "selection_unchanged" in sel
+     and "pickup_still_arms" in sel)
+need("SEL238-5 fixture",
+     "case longtext" in fixture
+     and "case .longtext:" in fixture)
+if problems:
+    print("SEL238 FAIL: " + "; ".join(problems)
+          + ("; stray=" + ",".join(stray) if stray else ""))
+    sys.exit(1)
+print("SEL238 OK")
+PYEOF
+)
+if [ "$SEL238OUT" = "SEL238 OK" ]; then
+  ok "SEL238-1..5 正文选区跨行（选区门双点同步+状态派生 / 赋值单点负对照 / 拾起分工不回归 / EDIT sel 判读面三登记 / 跨行选择场景与夹具）"
+else
+  bad "SEL238 正文选区跨行漂移：$SEL238OUT"
 fi
 
 echo

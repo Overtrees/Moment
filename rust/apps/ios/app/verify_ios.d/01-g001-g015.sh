@@ -970,6 +970,10 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeScenariosWriteDelete.swift",
                "MomentBridgeScenariosWriteRecycle.swift",
                "MomentBridgeScenariosWriteDrag.swift",
+               # SEL238 增补（fix_editor_crossline_
+               # selection_20261204）：跨行选择景分
+               # 册同为自检夹具字面量面，豁免随新文件。
+               "MomentBridgeScenariosWriteSelect.swift",
                "MomentBridgeScenariosSnapshot.swift",
                "MomentBridgeScenariosPerf.swift",
                "MomentBridgeScenariosTools.swift",
@@ -1004,7 +1008,11 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 免随迁。
                "MomentBridgeExportProbe.swift",
                "MomentBridgeExportProbeFixture.swift",
-               "MomentBridgeExportProbePdf.swift"}
+               "MomentBridgeExportProbePdf.swift",
+               # 0.9.114 合流再拆沿革：背景覆盖面
+               # 判读段迁 MomentBridgeExportProbeBg
+               # .swift（同性质片段期望串），豁免随迁。
+               "MomentBridgeExportProbeBg.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",
@@ -1408,7 +1416,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 180:
+       if "MomentSettingsAdvanced.swift" in ln) != 184:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

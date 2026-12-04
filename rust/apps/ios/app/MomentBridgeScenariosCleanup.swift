@@ -243,6 +243,8 @@ enum BridgeScenarios {
             return recycleBinSteps()
         case "drag_semantic_reorder":
             return dragSemanticReorderSteps()
+        case "editor_selection_crossline":
+            return editorSelectionCrosslineSteps()
         case "create_transition":
             return createTransitionSteps()
         case "bg_apply_instant":

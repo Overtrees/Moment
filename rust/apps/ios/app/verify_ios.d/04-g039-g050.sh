@@ -1714,7 +1714,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 180 ] \
+if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 184 ] \
    && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -2266,8 +2266,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' "$SH")" = 180 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' "$SH")" = 180 ] \
+if [ "$(grep -c 'MomentXSel.swift' "$SH")" = 184 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' "$SH")" = 184 ] \
    && [ "$(grep -c 'xsel.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' "$SH")" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"

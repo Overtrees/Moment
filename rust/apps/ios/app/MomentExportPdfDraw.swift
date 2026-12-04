@@ -18,7 +18,7 @@
 // 为平行路径：生产 PdfMaker（打印面）不动，
 // 本件只供桥探针小样调用；阶段二换核生产面。
 // 本文件禁 WebKit 导入（自绘与 WebView 零
-// 耦合，SD236 锁守）。
+// 耦合，SD237 锁守）。
 import Foundation
 import UIKit
 import CoreText

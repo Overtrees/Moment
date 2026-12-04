@@ -21,7 +21,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
   "$OUT/title_caret.o" "$OUT/liveops.o" \
-  "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" "$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \
+  "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" ""$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_write_select.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \
   "$OUT/bridge_scenarios_engine.o" "$OUT/bridge_scenarios_cleanup.o" \
   "$OUT/liveops_attr.o" "$OUT/bridge_qr.o" \
   "$OUT/bridge_restore.o" \
@@ -36,7 +36,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/capped_scroll.o" \
   "$OUT/weather.o" \
   "$OUT/textsize.o" \
-  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/bridge_export_probe_pdf.o" "$OUT/export_pdf_draw.o" "$OUT/export_pdf_draw_blocks.o" "$OUT/input_latency.o" "$OUT/gesture_hint.o" \
+  "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/bridge_export_probe_pdf.o" "$OUT/bridge_export_probe_bg.o" "$OUT/export_pdf_draw.o" "$OUT/export_pdf_draw_blocks.o" "$OUT/input_latency.o" "$OUT/gesture_hint.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
   "$OUT/diag.o" \

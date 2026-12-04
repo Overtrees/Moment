@@ -220,7 +220,8 @@ enum DiagCoverage {
                       "DRAG press",
                       "SCROLL open",
                       "INPUTLAT",
-                      "EDIT title session"],
+                      "EDIT title session",
+                      "EDIT sel"],
             readout: ["editor.view#focusBlockId",
                       "editor.view#memoId",
                       "editor.blockRow#type",
@@ -235,10 +236,12 @@ enum DiagCoverage {
                       "image.imgtext#failed"],
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke",
-                       "EDIT hashtag layout"],
+                       "EDIT hashtag layout",
+                       "EDIT sel gate"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
-                + " surface:editor.view"),
+                + " surface:editor.view;"
+                + " scenario:editor_selection_crossline"),
         DiagCoverageEntry(
             module: "background",
             files: ["MomentEditorTransition.swift",
@@ -540,6 +543,7 @@ enum DiagCoverage {
                     "MomentBridgeScenariosWriteDelete.swift",
                     "MomentBridgeScenariosWriteRecycle.swift",
                     "MomentBridgeScenariosWriteDrag.swift",
+                    "MomentBridgeScenariosWriteSelect.swift",
                     "MomentBridgeScenariosSnapshot.swift",
                     "MomentBridgeScenariosRestore.swift",
                     "MomentBridgeScenariosPerf.swift",
@@ -693,6 +697,7 @@ enum DiagCoverage {
                     "MomentBridgeExportProbe.swift",
                     "MomentBridgeExportProbeFixture.swift",
                     "MomentBridgeExportProbePdf.swift",
+                    "MomentBridgeExportProbeBg.swift",
                     "MomentExportPdfDraw.swift",
                     "MomentExportPdfDrawBlocks.swift"],
             surfaces: [], probes: [],
