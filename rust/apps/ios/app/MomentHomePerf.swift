@@ -331,3 +331,44 @@ enum HomePerfMemory {
         return Double(info.phys_footprint) / 1_048_576
     }
 }
+
+// ── 标题行布局 Diag 记行闸（fix_card_align_
+// native_runtime_20261204，[226]）：布局决定
+// （HomeTitleRowMath 输出）是呈现决策点，按
+// 诊断全覆盖口径须有 Diag 记行可读——同
+// （篇 + 行宽取整 + 标签集）一会话只记一
+// 行，防 List 行重演刷满 Diag 容量（2000
+// 行）；装机桥验经 diag_search "HOME
+// titlerow" 逐卡读数（w / titleW / tagW /
+// 每枚胶囊宽+呈现字数）与截图对账。宿主取
+// 本文件（首页量测/诊断族），消费点在
+// MomentHomeGrid.titleRow。
+@MainActor
+enum TitleRowDiagGate {
+    private static var seen: Set<String> = []
+
+    static func record(memoId: String,
+                       rowWidth w: CGFloat,
+                       layout: HomeTitleRowMath.Layout,
+                       tags: [String]) {
+        guard layout.tagAreaWidth > 0 else { return }
+        let key = memoId + "|"
+            + String(Int(w.rounded())) + "|"
+            + tags.joined(separator: "\u{1}")
+        if seen.contains(key) { return }
+        if seen.count > 512 { seen.removeAll() }
+        seen.insert(key)
+        let chips = layout.chips.map {
+            String(format: "%.1f/%d",
+                   $0.width, $0.text.count)
+        }.joined(separator: ",")
+        DiagLog.shared.log(.info,
+            "HOME titlerow memo=\(memoId)"
+            + " w=" + String(format: "%.1f", w)
+            + " titleW="
+            + String(format: "%.1f", layout.titleWidth)
+            + " tagW="
+            + String(format: "%.1f", layout.tagAreaWidth)
+            + " chips=" + chips)
+    }
+}
