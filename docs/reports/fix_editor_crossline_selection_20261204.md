@@ -1,6 +1,8 @@
 # 编辑页正文选区不能跨行——定因与根治（fix_editor_crossline_selection，2026-12-04）
 
-分支 `fix/editor-crossline-selection-20261204`（自 release/0.9.113 尖 9dcf2fc1 拉），归 0.9.114 队列。断言组 **[236] SEL236**；桥景 **editor_selection_crossline**；Diag 新增记行族 **EDIT sel**。
+> 状态：证据层历史记录——本文形成于其正文所述时点，只作证据回溯，不代表现行口径；现行口径以根目录规范与总索引（docs/DOCS.md）分级为准。（结构治理标注，2026-12-02）
+
+分支 `fix/editor-crossline-selection-20261204`（自 release/0.9.113 尖 9dcf2fc1 拉），归 0.9.114 队列。断言组 **[236] SEL236**（0.9.114 合流改判 **[238] SEL238**，见 merge_09114_20261204.md §三）；桥景 **editor_selection_crossline**；Diag 新增记行族 **EDIT sel**。
 
 ## 一、实报
 
