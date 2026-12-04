@@ -262,6 +262,22 @@ extension BridgeScenarios {
         var tmpItem = tmp
         tmpItem.title = "增量新篇qx7"
         lib.persist(tmpItem)
+        // 自建必登记（清理泄漏根治）：
+        // 本步自建篇与种子夹具同籍——
+        // 登记名册 + ctx.fixtureIds，run
+        // 收尾无论成败经夹具清理漏斗定
+        // 删验净。旧形未登记：清理漏斗
+        // 只扫登记集，本篇跑后留库（留
+        // 篇形态泄漏，0.9.107 装机卫生
+        // 账实证 memoCount 8→9、终态靠
+        // 哈希对账降格 hygiene_failed
+        // 事后检出、篇本身靠人工桥删；
+        // verify_0.9.107_install §六）。
+        UITestFixture.register(tmp.id)
+        ctx.fixtureIds.append(tmp.id)
+        DiagLog.shared.log(.info,
+            "SCENARIO fixture create "
+            + "id=\(tmp.id)")
         _ = try? lib.computeSearchHits(
             query: "增量新篇qx7")
         let auditCreate = lib

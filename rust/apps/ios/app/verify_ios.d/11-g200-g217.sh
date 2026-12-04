@@ -3330,6 +3330,29 @@ if has 'search index incremental (SI)' "$BSCENALL" \
 else
   bad "SI218-4 场景步或 Diag 锚缺失（机制无真机判读面）"
 fi
+# SI218-5 场景自建篇登记普查（清理泄漏防
+#   回归）：收尾夹具清理漏斗只扫登记集
+#   （ctx.fixtureIds + 夹具名册），场景内
+#   铸篇未登记即跑后留篇——SI 步类二自建
+#   篇旧形漏登记、0.9.107 装机卫生账实证
+#   留篇（memoCount 8→9、人工桥删收场，
+#   verify_0.9.107_install §六）。锁 = SI
+#   步段内 tmp 登记两件恰一 + 全场景面总
+#   计数对账（铸篇点 4 = createFixture /
+#   gcFixture / perfSeed / SI 类二；登记
+#   点 register / append 各 4，逐点同数）
+#   + 引擎收尾清理漏斗在位。
+SEG218SI=$(awk '/static func perfSearchIndexIncremental/,/^    }$/' "$BSCENALL")
+if [ "$(echo "$SEG218SI" | grep -cF 'UITestFixture.register(tmp.id)')" = 1 ] \
+   && [ "$(echo "$SEG218SI" | grep -cF 'ctx.fixtureIds.append(tmp.id)')" = 1 ] \
+   && [ "$(grep -cE 'let [a-zA-Z]+ = [a-zA-Z.]*\.create\(\)' "$BSCENALL")" = 4 ] \
+   && [ "$(grep -cF 'UITestFixture.register(' "$BSCENALL")" = 4 ] \
+   && [ "$(grep -cF 'fixtureIds.append(' "$BSCENALL")" = 4 ] \
+   && has 'BridgeScenarioFixtureCleanup.run' "$BSCENALL"; then
+  ok "SI218-5 场景自建篇登记普查（SI 类二登记恰一 + 铸篇/登记总计数 4/4/4 + 收尾漏斗在位）"
+else
+  bad "SI218-5 场景自建篇登记漂移（未登记铸篇即收尾漏删留篇，逐点对账）"
+fi
 
 echo "[218] 跨栏拖拽（impl_cross_column_drag_20261203，产品审计 P-08 定案补齐：independent 双栏此前落点栏内钳制、跨栏一步未做——本组锁新机制全集：DragTargetCore 指针规则（Web computeTarget 等价：二维最近单元 + 中点判前后 + remove/insert 终位）纯核心编译实跑、引擎双轴位移、窗口帧同点回报、拾起几何快照 + ids 对账失效回退、落点单点 commitDrag/dragShift 同源消费、区间让位跨界、被拖行横移跟指 + 拖拽期裁剪放行、DRAG trace 四段记行、桥景 drag_cross_column 注册；flow 不跨栏定案不变（主路与钳制同以 twoPaneIndependent 为门、flow 恒走原路），落盘恒一刀切（F-16 锚同数维护，EB63-8 不动））"
 # XC218-1 纯核心在位 + 纯度（负对照：混入

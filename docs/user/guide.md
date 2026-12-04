@@ -1,5 +1,7 @@
 # 使用说明
 
+English: [User Guide in English](./guide.en.md)
+
 「此刻」是一个打开就能写的记录工具：不用先建文件夹，不用注册账号，写下的东西默认只存在你自己的设备上。这一页讲日常怎么用；数据存在哪、怎么备份见[数据安全](./data-safety.md)，打不开、变慢了怎么办见[故障自救](./troubleshooting.md)。
 
 「此刻」有两端：**Web 版**（浏览器打开 canopies-moment.pages.dev）和 **iOS 版**（iPhone / iPad 上的 App）。两端功能一致、操作大同小异；下文每节会标明是两端一致还是有差异，有差异的地方分端写清。

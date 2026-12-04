@@ -397,6 +397,8 @@ CUR_LAYER = [
     "docs/DOCS.md", "docs/WORKFLOW.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
     "docs/user/troubleshooting.md",
+    "docs/user/guide.en.md", "docs/user/data-safety.en.md",
+    "docs/user/troubleshooting.en.md",
     "docs/retrospect-2026-11-21-27.md",
     "docs/retrospect-2026-11-25-12-02.md",
     "rust/apps/storage-worker/PHASE2_REPORT.md",
@@ -410,13 +412,15 @@ CUR_LAYER = [
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
-# 用户向五份走形态二（无状态行，规范 7.1 再改判
+# 用户向八份走形态二（无状态行，规范 7.1 再改判
 # 2026-12-02）：全文不得有头置元信息块、不得有状态行
 # （中英式样任一位置命中即红）。
 USER_FACING = {
     "README.md", "README.en.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
     "docs/user/troubleshooting.md",
+    "docs/user/guide.en.md", "docs/user/data-safety.en.md",
+    "docs/user/troubleshooting.en.md",
 }
 FOOT_CN = re.compile(
     r"文档状态\*\*[：:](现行|证据|归档) · "
