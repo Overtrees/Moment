@@ -228,7 +228,7 @@
   "gestures.multiselect_name": "长按多选",
   "gestures.multiselect_desc": "在备忘列表长按任意一篇进入多选，勾选多篇后可一起导出或删除",
   "gestures.avatar_name": "长按换头像",
-  "gestures.avatar_desc": "编辑页长按标题头像约半秒进入编辑态，再点按头像即可更换头像或恢复默认",
+  "gestures.avatar_desc": "首页头像与编辑页标题头像，长按约半秒进入编辑态，再点按即可更换头像或恢复默认",
   "gestures.slash_name": "斜杠命令",
   "gestures.slash_desc": "在空段落输入 / ，插入标题、待办、图片、卡片等块",
   "gestures.columns_name": "双栏编辑",
