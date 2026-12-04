@@ -5653,3 +5653,47 @@ if [ "$(grep -c 'var tags: \[String\]' "$HOMEALL")" = 1 ]; then
 else
   bad "HT245-5 标签派生定义数漂移"
 fi
+
+echo "[245b] 标签全链根治（fix_hashtag_fullchain_20261204，用户 22:21 升级口径：映射异常全面排查、四维逐维落码——派生取材对 run 分段不敏感 + IME 组字提交成形触发 + 整段单标签桥景 + 覆盖登记）"
+# HT245-6 派生取材修复：tags 扫描基面 = 段落
+# 行内纯文本（paraPlainTexts），tagscan 非事件
+# 记行同基面；摘要取材（paraFirstTexts）保持
+# 不动（负对照：summary 仍走 firstParaText 面）。
+if has 'var paraPlainTexts' MomentHomeDerive.swift \
+   && has 'paraPlainTexts.joined' MomentHomeDerive.swift \
+   && has 'view.paraPlainTexts' MomentHomePerf.swift \
+   && has 'func summary(isImage: Bool)' MomentHomeDerive.swift; then
+  ok "HT245-6 派生取材=段落行内纯文本（分段不敏感）+ tagscan 同基面"
+else
+  bad "HT245-6 派生取材/tagscan 基面漂移"
+fi
+# HT245-7 IME 组字提交成形触发：组字在途旗 +
+# 提交拍涂装刷新 + commit-form 记行三件同在
+# 协调器（触发单点、非呈现层补丁）。
+if has 'var wasComposing' MomentEditorTextCoordinator.swift \
+   && has 'EDIT hashtag commit-form' MomentEditorTextCoordinator.swift \
+   && has 'HashtagPillPaint.refresh' MomentEditorTextCoordinator.swift; then
+  ok "HT245-7 组字提交成形触发单点在位（旗+刷新+记行）"
+else
+  bad "HT245-7 组字提交成形触发缺失/漂移"
+fi
+# HT245-8 整段单标签桥景 + 夹具登记（[25] 普
+# 查 want 集同批已增 home_card_tagonly）。
+if has 'name: "home_card_tagonly"' MomentBridgeUITestDriver.swift \
+   && has 'enum UITestScenarioHomeCardTagOnly' MomentBridgeUITestHashtag.swift \
+   && has 'case tagOnly' MomentBridgeUITestFixture.swift \
+   && has 'case .tagOnly:' MomentBridgeUITestFixture.swift; then
+  ok "HT245-8 home_card_tagonly 景 + .tagOnly 夹具双登记在位"
+else
+  bad "HT245-8 tagonly 景/夹具登记缺失"
+fi
+# HT245-9 覆盖登记：commit-form 决策行 + tag-
+# only 场景入 DiagCoverage（红线 9 可审计面）。
+if has '"EDIT hashtag commit-form"' MomentDiagCoverage.swift \
+   && has 'scenario:home_card_tagonly' MomentDiagCoverage.swift \
+   && has 'ime commit forms pill' MomentBridgeUITestHashtag.swift \
+   && has 'ime commit plain no pill' MomentBridgeUITestHashtag.swift; then
+  ok "HT245-9 commit-form/tagonly 覆盖登记 + IME 双步在位"
+else
+  bad "HT245-9 覆盖登记/IME 场景步缺失"
+fi

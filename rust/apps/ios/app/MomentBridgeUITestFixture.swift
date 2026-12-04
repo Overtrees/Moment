@@ -62,6 +62,18 @@ enum UITestFixtureKind {
     /// 不入卡面——与 Web summarize 同口径）。
     /// 预期派生集 = [标签, 旅行]。
     case tags
+    /// 整段单标签形态夹具（fix_hashtag_
+    /// fullchain_20261204）：一段正文恰为一
+    /// 个 #标签、且以 run 分段形态落盘的三
+    /// 变体（# 独立 run / 标签中途分段 / 首
+    /// run 空串）+ 无标签正文段 + 待办含 #
+    /// 负对照；首变体居首块（标题位负对照：
+    /// 被标题消费不免除标签呈现）。分段形
+    /// 态是斜杠选区加 # 的真实落盘形（ins-
+    /// ertRun 独立成 run、childrenFrom 不合
+    /// 并）。预期派生集 = [独行, 远方, 空首]
+    /// （文档序、恰满上限 3）。
+    case tagOnly
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -256,6 +268,22 @@ enum UITestFixtureTemplate {
                      attrs: ["checked": false]),
                 node("paragraph",
                      text: "第二段 #旅行 与 #标签 重复去重"),
+            ]
+        case .tagOnly:
+            nodes = [
+                node("paragraph",
+                     children: [["text": "#"],
+                                ["text": "独行"]]),
+                node("paragraph",
+                     children: [["text": "#远"],
+                                ["text": "方"]]),
+                node("paragraph",
+                     children: [["text": ""],
+                                ["text": "#空首"]]),
+                node("paragraph", text: "正文一段"),
+                node("todo",
+                     text: "待办里的 #不入集 不入卡面",
+                     attrs: ["checked": false]),
             ]
         case .tall:
             nodes = [node("paragraph",

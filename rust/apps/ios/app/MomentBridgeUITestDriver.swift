@@ -285,6 +285,22 @@ final class UITestDriver {
                 steps: UITestScenarioHomeCardTags
                     .steps),
             UITestScenarioDef(
+                name: "home_card_tagonly",
+                fixture: .tagOnly,
+                grades: grades(
+                    "整段单标签形态派生（fix_"
+                    + "hashtag_fullchain_20261204）"
+                    + "：整段一标签的 run 分段三变"
+                    + "体（# 独立 run/中途分段/首 "
+                    + "run 空串）在行面状态/派生本"
+                    + "体/桥读面三面同值 proven，"
+                    + "首块标题位不免除呈现、待办"
+                    + "含 # 不入集为负对照；胶囊像"
+                    + "素呈现不在证据面，归真机目"
+                    + "检。"),
+                steps: UITestScenarioHomeCardTagOnly
+                    .steps),
+            UITestScenarioDef(
                 name: "home_list_actions",
                 fixture: .media,
                 grades: grades(
@@ -594,8 +610,13 @@ final class UITestDriver {
                     + "动（与软键盘同一 delegate "
                     + "链），证回车前字面/回车成形/"
                     + "标记段逐值/像素圆角判读/删 # "
-                    + "辞焦溶解/与高亮并存；物理键投"
-                    + "递与 IME 组字不在证据面，归真"
+                    + "辞焦溶解/与高亮并存；IME 组字"
+                    + "经 setMarkedText/insertText "
+                    + "同 delegate 链模拟（组字提交"
+                    + "成形 + 无标签提交负对照在证"
+                    + "据面，fix_hashtag_fullchain_"
+                    + "20261204）；物理键投递与真 "
+                    + "IME 词库行为不在证据面，归真"
                     + "机终判。"),
                 steps: UITestScenarioHashtagPill
                     .steps),

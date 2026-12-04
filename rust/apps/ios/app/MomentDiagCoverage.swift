@@ -157,6 +157,7 @@ enum DiagCoverage {
                 + " diag:APP home rows;"
                 + " diag:APP home rowcover;"
                 + " scenario:home_card_tags;"
+                + " scenario:home_card_tagonly;"
                 + " diag:HOME avatar;"
                 + " diag:APP multi;"
                 + " scenario:home_scroll_perf;"
@@ -246,6 +247,7 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
+                       "EDIT hashtag commit-form",
                        "EDIT focus begin",
                        "EDIT bgsheet derive"],
             mcp: "diag:EDIT; tool:editor_get_state;"

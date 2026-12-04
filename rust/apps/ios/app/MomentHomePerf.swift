@@ -279,17 +279,22 @@ final class HomeCardDerivations {
                 tags: view.tags,
                 ago: view.ago)
             // 标签派生非事件记行（fix_hashtag_
-            // list_surface_20261204，红线第 9 条
-            // 决策记行）：段落首子文本含 # 却派
-            // 生零标签 = 扫描口径外的形态（# 在
-            // 非首子 run / 非段落块等）——卡面
-            // 无胶囊的断点须能靠 Diag 直接读出，
-            // 不许只剩「没显示」。记行点 = 派生
-            // 入缓存的唯一计算点（每篇每版本一
-            // 次，常态零行）；判读：diag_search
-            // "HOME tagscan"。
+            // list_surface_20261204 立、fix_
+            // hashtag_fullchain_20261204 换基
+            // 面，红线第 9 条决策记行）：段落行
+            // 内纯文本含 # 却派生零标签 = 扫描
+            // 口径外的形态（# 在非段落块 / # 后
+            // 无标签字等）——卡面无胶囊的断点
+            // 须能靠 Diag 直接读出，不许只剩
+            // 「没显示」。记行点 = 派生入缓存的
+            // 唯一计算点（每篇每版本一次，常态
+            // 零行）；判读：diag_search
+            // "HOME tagscan"。基面与派生取材
+            // 同面（paraPlainTexts）：旧基面
+            // （首子）下分段形态会令记行误触/
+            // 漏触，取材修复后两面恒同值。
             if entry.tags.isEmpty,
-               view.paraFirstTexts.contains(
+               view.paraPlainTexts.contains(
                    where: { $0.contains("#") }) {
                 DiagLog.shared.log(.warn,
                     "HOME tagscan memo=\(memo.id) "
