@@ -20,7 +20,13 @@
 ## 二、组版与冒烟账
 
 - **R50 合流硬门（本版首验）**：首跑 gate 1/3 工作树干净 ✓、gate 2/3 静态段 **STATIC ALL PASS**（含前置普查面 [9] I5 / [181] / [198] / [211] / [231] MD64 / [232] AX218 / [234] PR234 全绿——本版三线均无登记面遗漏，与 111 连环两红形成对照）、gate 3/3 文档门仅 1 红：D4 release 一致性（release_0.9.112.md 缺失）。定因：非门误报——D4 头注早有「提交顺序不变量」（bump 笔必须与 release 报告同笔落，0.9.59/61/62 三版实证），本线首跑时先行单独提交了版本笔，属组版线自身时序偏差。处置：本报告补齐后与版本笔同笔收口（amend），复跑门禁取终戳，不绕行、不改判据。
-- tree 同步与冒烟：合流门终绿后另行记账（bundle 双侧 md5、令牌四查、`smoke_ios.sh` 四步结果与 ipa 账在出包后回填本节）。
+- **合流硬门终戳**：`MERGE GATE PASS head=5a37cbe11799e14b06198cb2f8436b7e2390027e 2026-12-04T05:39:19Z`（三检全绿：工作树干净 / STATIC ALL PASS / 文档门 5 项全 ✓）。
+- tree 同步：增量 bundle（基点 a1e8f559）分片传 /data，双侧 md5 `fecbc8bf…` 逐值一致；克隆 `/data/home/work/Moment-108` checkout `release/0.9.112 @ 5a37cbe1`、跟踪文件干净。令牌四查开跑时全过（无同类进程 / 负载 0.35 / /data 余 3.6G / 根卷余 2.8G）。
+- tree 冒烟（2026-12-04，`smoke_ios.sh` 四步）：
+  - 首跑第 1 步 1 红：`avatar_tests::bomb_package_imports_via_staging`（moment-storage）——**环境因、非本版代码面**（本版合流零 Rust 变更）：cargo 构建写盘把 /data 自 3.6G 压至 1.2G，bomb 测试 ≥1GiB 级 staging 展开失败、残留 493M（run-3838377）。与 0.9.111 同点同因（该测试在余量充足时历轮全过）。
+  - 处置（执行环境面、测试与断言一字未动）：清 bomb 残留 493M + 已收口线克隆逐项列账回收约 456M（Moment-b4、release-0996/0992/0990/0989/0997、Moment-govern、m107.bundle；逐目录核无在跑进程引用、工具链面未动；在跑的 Web 批五工作树 Moment-b5 未动）→ /data 余 2.1G；再按 0.9.111 先例把 `target/test-storage-bomb` 经符号链接定向根卷 /var/tmp（余 2.8G）后重跑，跑后链接已撤除、目录复原、根卷暂存已清。
+  - 二跑：**四步全绿，`SMOKE ALL GREEN — 可出包`**——cargo 全测 ✓ → FFI 重建 ✓ → ipa 构建 ✓ → verify **1195 ✓ / 0 ✗ ALL PASS**（0.9.111 基线 1200，净 −5 = 补录四组锁 PL220/PT221/PV222/PV228 删除 −11、PR234 接位 +6、[233] 迁出计数口径相抵；本版新组 [231][232][233][234] 全 ✓）。
+- 产物：Moment-0.9.112.ipa（0.9.112 / build 139，bundle id com.canopies.moment），**14,631,214 B，md5 `95b61bcb3eea30e3c09a97586943cbe2`**，分片拉回 ~/workspace/your_files/、本地与 tree md5 逐值一致。
 
 ## 三、装机后待验清单
 
