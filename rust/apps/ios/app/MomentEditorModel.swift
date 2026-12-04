@@ -100,6 +100,22 @@ final class EditorModel: ObservableObject {
     @Published var focusBlockId: String?
     @Published var focusCaretEnd = false
     @Published var editingBlockId: String?
+    /// 长按分工的规则单点（fix_editor_tap_
+    /// session 机制替换）：「本块是正在编辑的
+    /// 文本块」⇔ 长按归文本（选区）；其余块的
+    /// 长按归块拾起。两个执行点同源消费本谓
+    /// 词、各自不再重述规则——拾起侧 Drag-
+    /// PressEngine 经行武装 dragAllowed 读，
+    /// 文本侧 EditorTextView 的识别器否决点
+    /// （gestureRecognizerShouldBegin）读。
+    /// SEL238 的 isSelectable 状态门与本谓词
+    /// 是同一规则的两套执行（状态谓词层 +
+    /// 手势层），双机制并存即 0.9.114/115 连
+    /// 坏的结构根源，已整段退役（报告 Q3）。
+    func isEditingTextBlock(_ blockId: String,
+                            isText: Bool) -> Bool {
+        isText && editingBlockId == blockId
+    }
     /// 跨块虚拟选区（F-09 一期，MomentXSel.swift /
     /// MomentXSelBridge.swift）：模型层选区状态单
     /// 点，桥接层状态机维护；nil = 无跨块选区（原

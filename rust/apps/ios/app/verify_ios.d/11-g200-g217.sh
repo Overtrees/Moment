@@ -2753,9 +2753,15 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # EditorTextView 拆分入册净增一遍——该线
 # 逐文件基数 184→185 已改判、本总遍数漏改，
 # 合流树实测 187（185 文件各一 primary +
-# LiveOps 属性双目标 +1 + 尾段 +1）据实改判）
+# LiveOps 属性双目标 +1 + 尾段 +1）据实改判；
+# fix_editor_tap_session 再改判 187→188：
+# 点按落焦装机景新文件 MomentBridgeUITest-
+# TapFocus 入册净增一遍、逐文件基数 185→
+# 186 同批改判（46 处普查锁），合读面实测
+# 188（186 文件各一 primary + LiveOps 双
+# 目标 +1 + 尾段 +1）据实改判）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 187)
+     sh.count("swift-frontend -frontend -c") == 188)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -2891,7 +2897,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 185)
+     build.count("MomentGestureHint.swift") == 186)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3504,8 +3510,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 185 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 186 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -4922,7 +4928,7 @@ if [ "$HT236OUT" = "HT236 OK" ]; then
 else
   bad "HT236 正文行内标签胶囊漂移：$HT236OUT"
 fi
-echo "[238] 正文选区跨行根治（fix_editor_crossline_selection_20261204，用户 2026-12-04 15:00 于 0.9.113 真机实报：正文区选择文本不能跨行；定因 proven（构造级）：非编辑文本块长按有双所有者——按压引擎（480ms、与全部识别器并行放开）与 UITextView 选区长按同启，引擎拾起后 converge 清选区、或选区在已拾起块内起步且拖动被块跟随吃掉（单栏拾起只跟 Y：行内横移仍推进选区、纵向越行冻结，恰为实报形态）；编辑块内路径全量通读无钳制代码（负对照面）；根治 = 选区门按编辑态确定性分工：BlockTextView 的 isSelectable 随 editingBlockId 逐轮同步（与 dragAllowed 同谓词两面同源），非编辑块文本交互根本不启动、长按恒归拾起，编辑块内选区纯系统面零竞争；Diag 判读面 EDIT sel（门翻转 gate 行 + 选区行跨度 span 行）补齐红线第 9 条（此前原生选区全程零记行）；桥景 editor_selection_crossline 锁状态机（门不变量/落焦开门/跨行选区保持/迁移回关/拾起负对照），手指仲裁 grades 声明 unknown、靠门构造与 Diag 对位判读；本组归静态段）"
+echo "[238] 正文选区跨行根治（fix_editor_crossline_selection_20261204，用户 2026-12-04 15:00 于 0.9.113 真机实报：正文区选择文本不能跨行；定因 proven（构造级）：非编辑文本块长按有双所有者——按压引擎（480ms、与全部识别器并行放开）与 UITextView 选区长按同启，引擎拾起后 converge 清选区、或选区在已拾起块内起步且拖动被块跟随吃掉（单栏拾起只跟 Y：行内横移仍推进选区、纵向越行冻结，恰为实报形态）；编辑块内路径全量通读无钳制代码（负对照面）；根治 = 选区门按编辑态确定性分工：BlockTextView 的 isSelectable 随 editingBlockId 逐轮同步（与 dragAllowed 同谓词两面同源），非编辑块文本交互根本不启动、长按恒归拾起，编辑块内选区纯系统面零竞争；Diag 判读面 EDIT sel（门翻转 gate 行 + 选区行跨度 span 行）补齐红线第 9 条（此前原生选区全程零记行）；桥景 editor_selection_crossline 锁状态机（门不变量/落焦开门/跨行选区保持/迁移回关/拾起负对照），手指仲裁 grades 声明 unknown、靠门构造与 Diag 对位判读；本组归静态段。【fix_editor_tap_session 机制替换改判】状态门本体已被后续定案整段退役（0.9.114/115 连坏于门耦合）：分工改由规则单点 isEditingTextBlock + 手势层两执行点（dragAllowed 武装 / EditorTextView 识别器否决）承担，可选性恒开；本组锁面随之改写为规则单点与零残留形态，跨行选择与拾起分工的行为判据逐值不变）"
 # SEL238-1..5 单点 python 对账（纯文本断言、无工具链依赖）。
 SEL238OUT=$(python3 - <<'PYEOF'
 import glob, sys
@@ -4933,6 +4939,8 @@ def rd(p):
         return ""
 text = rd("MomentEditorText.swift")
 import re
+emodel = rd("MomentEditorModel.swift")
+tview = rd("MomentEditorTextView.swift")
 coord = rd("MomentEditorTextCoordinator.swift")
 rowdrag = rd("MomentEditorBlockRowDrag.swift")
 drag = rd("MomentDrag.swift")
@@ -4945,41 +4953,36 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# SEL238-1 选区门机制（fix_editor_body_tap_
-# focus 改判，2026-12-04）：谓词收敛为单点
-# selGateWanted（编辑态 + 聚焦意图 + 初始认
-# 领目标三项）——初版谓词只认编辑态、构成落
-# 焦自指涉死锁（claim 到达时门恒关、投递被
-# 吞，0.9.114 真机定因），旧「谓词逐字两处」
-# 锁把病灶形态锁成正确性证据、同 [24]/F30-1
-# 前科，已改写为单点形态锁：helper 三项在
-# 位、make/update 两处共用、旧裸谓词零残留。
-helper = text.split("static func selGateWanted")[1] \
-    .split("func makeUIView")[0] \
-    if "static func selGateWanted" in text else ""
-need("SEL238-1 gate-helper-terms",
-     "editingBlockId == blockId" in helper
-     and "focusBlockId == blockId" in helper
-     and "wantsInitialFocus" in helper
-     and "blocks.first(where: { $0.isText })" in helper)
-need("SEL238-1 gate-helper-shared",
-     text.count("selGateWanted(") >= 3)
-need("SEL238-1 gate-old-predicate-gone",
-     "editingBlockId == block.id" not in text)
-upd = text.split("func updateUIView")[1] \
-    if "func updateUIView" in text else ""
-need("SEL238-1 gate-sync",
-     "applySelGate(tv" in upd
-     and "tv.isSelectable != want" in text)
-need("SEL238-1 gate-diag", "EDIT sel gate" in text)
-# SEL238-2 负对照（单点性）：编辑器文本面禁无
-# 条件 isSelectable = true（门必须状态派生）；
-# 全 app isSelectable 赋值点只许选区门与 MD 预
-# 览承载两文件（回潮第三赋值面即红）。
-need("SEL238-2 no-literal-true",
-     "isSelectable = true" not in text)
-allowed = {"MomentEditorText.swift",
-           "MomentMdViews.swift"}
+# SEL238-1 仲裁机制（fix_editor_tap_session
+# 机制替换再改判，2026-12-04）：SEL238 初版
+# 的 isSelectable 状态门（谓词逐轮同步）与
+# TF239 的意图条款先后于 0.9.114/115 坏在同
+# 一耦合（状态谓词层开关文本交互总开关、落
+# 焦跨异步更新轮对齐），整段退役。新机制 =
+# 规则单点（EditorModel.isEditingTextBlock）
+# + 手势层两执行点（行武装 dragAllowed 消
+# 费同谓词 / EditorTextView 识别器否决点消
+# 费同谓词）；门本体零残留为负面对照。
+need("SEL238-1 rule-single-source",
+     "func isEditingTextBlock" in emodel)
+need("SEL238-1 gate-gone",
+     "selGateWanted" not in text
+     and "applySelGate" not in text
+     and "EDIT sel gate" not in text)
+need("SEL238-1 veto-point",
+     "gestureRecognizerShouldBegin" in tview
+     and "UILongPressGestureRecognizer" in tview
+     and "isEditingTextBlock" in tview)
+need("SEL238-1 drag-consumes-rule",
+     "isEditingTextBlock" in rowdrag)
+# SEL238-2 负对照（恒开不变量）：编辑器文本
+# 面 isSelectable 零赋值（恒开靠无人写）；全
+# app isSelectable 赋值点只许 MD 预览承载一
+# 文件（编辑器面回潮任一赋值即红）。
+need("SEL238-2 text-no-assignment",
+     "isSelectable =" not in text
+     and "isSelectable =" not in tview)
+allowed = {"MomentMdViews.swift"}
 stray = []
 assign_re = re.compile(r"isSelectable\s*=[^=]")
 for p in glob.glob("*.swift"):
@@ -4992,11 +4995,13 @@ for p in glob.glob("*.swift"):
             stray.append(p)
             break
 need("SEL238-2 assignment-single-source", not stray)
-# SEL238-3 负对照（分工不回归）：行侧武装谓词
-# 与引擎计时逐字在位（拾起面未被选区门改动）。
-need("SEL238-3 dragallowed-intact",
-     "!(block.isText && editor.editingBlockId == block.id)"
-     in rowdrag)
+# SEL238-3 负对照（分工不回归）：行侧武装经
+# 规则单点求值（不在行层重述编辑比较）+ 引
+# 擎计时逐字在位（拾起面未被仲裁改动）。
+need("SEL238-3 dragallowed-via-rule",
+     "isEditingTextBlock(block.id" in rowdrag
+     and "editor.editingBlockId == block.id"
+         not in rowdrag)
 need("SEL238-3 engine-timing-intact",
      "lp.minimumPressDuration = 0.48" in drag)
 # SEL238-4 Diag 判读面：Coordinator 记行本体 +
@@ -5006,7 +5011,7 @@ need("SEL238-4 span-literal",
      "EDIT sel \\(parent.block.id)" in coord)
 need("SEL238-4 dcov-anchor", '"EDIT sel"' in dcov)
 need("SEL238-4 dcov-decision",
-     '"EDIT sel gate"' in dcov)
+     '"EDIT sel gate"' not in dcov)
 need("SEL238-4 dcov-mcp",
      "scenario:editor_selection_crossline" in dcov)
 # SEL238-5 场景与夹具：描述符/分发/步体三面 +
@@ -5017,9 +5022,11 @@ need("SEL238-5 dispatch",
      'case "editor_selection_crossline"' in cleanup)
 need("SEL238-5 steps",
      "editorSelectionCrosslineSteps" in sel
-     and "gate_matches_editing" in sel
+     and "veto_matches_editing" in sel
+     and "longpress_allowed_editing" in sel
      and "selection_unchanged" in sel
-     and "pickup_still_arms" in sel)
+     and "pickup_still_arms" in sel
+     and "selGateWanted" not in sel)
 need("SEL238-5 fixture",
      "case longtext" in fixture
      and "case .longtext:" in fixture)
@@ -5031,11 +5038,11 @@ print("SEL238 OK")
 PYEOF
 )
 if [ "$SEL238OUT" = "SEL238 OK" ]; then
-  ok "SEL238-1..5 正文选区跨行（选区门双点同步+状态派生 / 赋值单点负对照 / 拾起分工不回归 / EDIT sel 判读面三登记 / 跨行选择场景与夹具）"
+  ok "SEL238-1..5 正文选区跨行（仲裁规则单点+门零残留 / 可选性恒开零赋值负对照 / 拾起分工经规则单点不回归 / EDIT sel 判读面+gate 登记退役 / 跨行选择场景仲裁回读与夹具）"
 else
   bad "SEL238 正文选区跨行漂移：$SEL238OUT"
 fi
-echo "[239] 正文点按落焦根治（fix_editor_body_tap_focus_20261204，用户 2026-12-04 18:25 于 0.9.114 真机实报：编辑页点正文区无反应、光标不出键盘不弹；定因 proven（桥复现 + 代码对读）：SEL238 选区门谓词只认编辑态构成自指涉死锁——落焦投递（点按/画布 claim/初始认领/桥 focus）到达时目标门恒关，becomeFirstResponder 回 true 而编辑会话不启动（桥实证：claim ok=1 后 EDIT focus begin 恒缺席、editingBlockId 高频采样恒 None、EDIT sel gate 全天零翻转；标题路径全程正常）；反模式族「置焦时目标未就绪」（0.9.53/0.9.56 同族、载体由层级缺席变为交互门关）；根治 = 门谓词单点 selGateWanted 含聚焦意图项（claim 时目标必已就绪、构造性质）+ EditorTextView 旁观式点按识别器恢复点按入口（写意图走认领单点、落点经 closestPosition 换算）+ Diag 判读面补齐（EDIT tap focus 决策行 / EDIT focus begin 见证行 / claim 行 gate= 字段）；SEL238 长按分工与跨行场景不变量同步改判（场景门不变量改读 selGateWanted 单点）；本组归静态段，装机判读见报告 fix_editor_body_tap_focus_20261204.md）"
+echo "[239] 正文点按落焦根治（fix_editor_body_tap_focus_20261204，用户 2026-12-04 18:25 于 0.9.114 真机实报：编辑页点正文区无反应、光标不出键盘不弹；定因 proven（桥复现 + 代码对读）：SEL238 选区门谓词只认编辑态构成自指涉死锁——落焦投递（点按/画布 claim/初始认领/桥 focus）到达时目标门恒关，becomeFirstResponder 回 true 而编辑会话不启动（桥实证：claim ok=1 后 EDIT focus begin 恒缺席、editingBlockId 高频采样恒 None、EDIT sel gate 全天零翻转；标题路径全程正常）；反模式族「置焦时目标未就绪」（0.9.53/0.9.56 同族、载体由层级缺席变为交互门关）；根治 = 门谓词单点 selGateWanted 含聚焦意图项（claim 时目标必已就绪、构造性质）+ EditorTextView 旁观式点按识别器恢复点按入口（写意图走认领单点、落点经 closestPosition 换算）+ Diag 判读面补齐（EDIT tap focus 决策行 / EDIT focus begin 见证行 / claim 行 gate= 字段）；SEL238 长按分工与跨行场景不变量同步改判（场景门不变量改读 selGateWanted 单点）；本组归静态段，装机判读见报告 fix_editor_body_tap_focus_20261204.md。【fix_editor_tap_session 机制替换改判】115 装机续证本组形态仍不立会话（claim/gate 全通、begin 恒缺席），门 + 旁观识别器 + 意图就绪整组退役：点按归 UIKit 原生、认领降为纯投递、意图退役收敛 begin 单点；本组锁面改写为新机制形态与旧形态零残留，报告 fix_editor_tap_session_20261204.md）"
 # TF239-1..6 单点 python 对账（纯文本断言、无工具链依赖）。
 TF239OUT=$(python3 - <<'PYEOF'
 import sys
@@ -5053,68 +5060,106 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-handler = tview.split("func focusTapFired")[1] \
-    .split("weak var navEditor")[0] \
-    if "func focusTapFired" in tview else ""
-# TF239-1 点按入口形态：旁观识别器（不取消触
-# 摸、系统点按面不受扰）+ 双 init 安装单点
-# （载体 MomentEditorTextView.swift）。
-need("TF239-1 tap-install",
-     "installFocusTap()" in tview
-     and "tap.cancelsTouchesInView = false" in tview)
-# TF239-2 意图写入序与投递单点：落点先于意图
-# 置位；handler 内禁直调 becomeFirstResponder
-# （投递恒走认领单点 consumeFocusRequest）。
-need("TF239-2 intent-order",
-     "ed.pendingCaretOffset = caret" in handler
-     and "ed.focusBlockId = bid" in handler
-     and handler.index("ed.pendingCaretOffset = caret")
-         < handler.index("ed.focusBlockId = bid"))
-need("TF239-2 no-direct-claim",
-     "becomeFirstResponder" not in handler)
-# TF239-3 时长守卫与重复投递守卫：长按同位松
-# 手（>0.35s）不误报点按；编辑中/意图在途/
-# 菜单在席不重投。
-need("TF239-3 duration-guard",
-     "focusTapDownAt = Date()" in tview
-     and "0.35" in handler)
-need("TF239-3 state-guards",
-     "ed.editingBlockId != bid" in handler
-     and "ed.focusBlockId != bid" in handler
-     and "ed.cardMenuBlockId == nil" in handler)
-# TF239-4 判读面：tap 决策行 + claim 行 gate=
-# 字段 + begin 见证行三件在位。
-need("TF239-4 tap-diag", "EDIT tap focus" in handler)
+# TF239-1..7 于 fix_editor_tap_session 机制
+# 替换再改判：旁观识别器与意图门形态整组退
+# 役（点按归 UIKit 原生、无应用代码），旧锁
+# 的 handler 段提取与写入序/守卫诸项随之作
+# 废，本组改锁新机制形态 + 旧形态零残留。
+# TF239-1 旁观识别器零残留 + 文本视图子类无
+# 落焦代码（落焦归 UIKit/认领面、本类只剩
+# 仲裁否决与输入 plumbing）。
+need("TF239-1 recognizer-gone",
+     "installFocusTap" not in tview
+     and "focusTapFired" not in tview
+     and "handleFocusTap" not in tview)
+need("TF239-1 no-focus-code",
+     "becomeFirstResponder" not in tview)
+# TF239-2 仲裁否决形态：长按族 + 规则单点求
+# 值（不在视图层重述编辑比较）。
+need("TF239-2 veto-form",
+     "!ed.isEditingTextBlock(bid, isText: true)"
+     in tview)
+# TF239-3 点按路径无应用记行（EDIT tap focus
+# 随识别器退役、两文件零残留）。
+need("TF239-3 tap-line-gone",
+     "EDIT tap focus" not in tview
+     and "EDIT tap focus" not in text)
+# TF239-4 判读面：claim 行 gate= 字段（恒开
+# 见证）+ begin 见证行在位。
 need("TF239-4 claim-gate-field",
      "gate=\\(tv.isSelectable" in text)
 need("TF239-4 begin-witness",
      "EDIT focus begin" in coord)
-# TF239-5 DiagCoverage 登记：两新行各 anchor
-# + decision 双登记（计数 ≥2）。
+# TF239-5 DiagCoverage 登记：tap 行登记已摘
+# （计数 0）；begin 行 anchor + decision 双
+# 登记（计数 ≥2）。
 need("TF239-5 dcov-tap",
-     dcov.count('"EDIT tap focus"') >= 2)
+     dcov.count('"EDIT tap focus"') == 0)
 need("TF239-5 dcov-begin",
      dcov.count('"EDIT focus begin"') >= 2)
-# TF239-6 跨行场景门不变量改读单点谓词（防场
-# 景与产品谓词再分叉——SEL238 初版分叉形态）。
+# TF239-6 跨行场景仲裁不变量改读否决点回读
+# （场景与产品机制同源、防再分叉）。
 need("TF239-6 scenario-single-source",
-     "selGateWanted" in sel)
+     "selGateWanted" not in sel
+     and "longPressAllowed" in sel)
 # TF239-7 全仓普查收口：跨块导航 navFocus 的
-# 同步投递同构就绪（意图先行 + applySelGate
-# 开门 + 后投递，三序锁死）——类级机制「落焦
-# 投递时目标必已就绪」的最后一处直投面。
+# 同步投递形态——意图先行 + 直投（目标恒就
+# 绪、无开门调用），二序锁死。
 nav = rd("MomentEditorModelNav.swift")
 navseg = nav.split("private func navFocus")[1] \
     .split("struct LineBox")[0] \
     if "private func navFocus" in nav else ""
 need("TF239-7 nav-readiness",
      "focusBlockId = unit.block.id" in navseg
-     and "applySelGate" in navseg
+     and "applySelGate" not in navseg
      and "becomeFirstResponder()" in navseg
      and navseg.index("focusBlockId = unit.block.id")
-         < navseg.index("applySelGate")
-     and navseg.index("applySelGate")
          < navseg.index("becomeFirstResponder()"))
+# TF239-8..10 续锁（fix_editor_tap_session，
+# 0.9.115 装机续证：tap/claim/gate 三段全通而
+# begin 恒缺席；机制替换后本组锁新机制的时
+# 序维与零残留——中途形态（翻转推迟投递）未
+# 出货即被机制替换 supersede，其标识零残留
+# 为负面对照）。
+# TF239-8 推迟投递形态零残留：defer 记行/
+# 去重旗/翻转捕获三件两文件 + 覆盖表全清。
+need("TF239-8 defer-gone",
+     "EDIT focus defer" not in text
+     and "focusClaimDeferred" not in text
+     and "focusClaimDeferred" not in coord
+     and "gateFlipped" not in text)
+need("TF239-8 dcov-defer",
+     dcov.count('"EDIT focus defer"') == 0)
+# TF239-9 意图退役单点 = begin：MomentEditor-
+# Text.swift 内 focusBlockId 清账只余耗尽定账
+# 一处（成功异步清账与已持焦落点支清账清零的
+# 负对照）；didBeginEditing 内含目标限定退役；
+# navFocus 成功路径不再撤销意图（同病清零）。
+need("TF239-9 text-single-clear",
+     text.count("ed.focusBlockId = nil") == 1)
+beginseg = coord.split(
+    "func textViewDidBeginEditing")[1] \
+    .split("func textViewDidEndEditing")[0] \
+    if "func textViewDidBeginEditing" in coord else ""
+need("TF239-9 begin-retires",
+     "focusBlockId == parent.block.id" in beginseg
+     and "focusBlockId = nil" in beginseg)
+need("TF239-9 nav-no-revoke",
+     "revokePendingFocusRequest" not in navseg)
+# TF239-10 装机景与判读面：新景注册在位、
+# 景内以原生落焦等效序列（closestPosition
+# 求落点）判读 begin、并回读仲裁否决点（驱
+# 动不另造投递路径的构造锁）。
+driver = rd("MomentBridgeUITestDriver.swift")
+tapscen = rd("MomentBridgeUITestTapFocus.swift")
+need("TF239-10 scenario-registered",
+     '"editor_body_tap_focus"' in driver)
+need("TF239-10 scenario-entry",
+     "closestPosition" in tapscen
+     and "EDIT focus begin" in tapscen
+     and "handleFocusTap" not in tapscen)
+need("TF239-10 scenario-arbitration",
+     "gestureRecognizerShouldBegin" in tapscen)
 if problems:
     print("TF239 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -5122,7 +5167,7 @@ print("TF239 OK")
 PYEOF
 )
 if [ "$TF239OUT" = "TF239 OK" ]; then
-  ok "TF239-1..7 正文点按落焦（旁观点按入口+意图写入序 / 投递单点负对照 / 时长与状态守卫 / tap·gate·begin 判读面 / DiagCoverage 双登记 / 场景谓词单点 / 跨块导航就绪三序）"
+  ok "TF239-1..10 正文点按落焦（识别器零残留+视图无落焦代码 / 仲裁否决经规则单点 / 点按无应用记行 / claim·begin 判读面 / tap 登记退役+begin 双登记 / 场景仲裁同源 / 跨块导航直投二序 / 推迟形态零残留 / 意图退役单点=begin+nav 同病清零 / 点按装机景原生序列+仲裁回读注册）"
 else
   bad "TF239 正文点按落焦漂移：$TF239OUT"
 fi

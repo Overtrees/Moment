@@ -481,21 +481,24 @@ extension EditorModel {
         }
         let len = (tv2.text as NSString).length
         let off = min(max(offset ?? len, 0), len)
-        // 落焦就绪（fix_editor_body_tap_focus 全
-        // 仓普查补）：旧形态直调 becomeFirst-
-        // Responder——目标块非编辑态时选区门关、
-        // 投递与 claim 同病（被吞且无断点行）。
-        // 改同构：意图先行（focusBlockId）+
-        // applySelGate 同步开门、后投递；投递
-        // 成功即经撤销单点清意图（防认领单点
-        // 二次投递、清账点恒收敛 FR191 单点），
-        // 未成则意图留账由认领单点后续轮兜底。
+        // 落焦投递（fix_editor_tap_session 机制
+        // 替换后形态）：目标恒就绪（可选性恒
+        // 开、无门可开），意图先行 + 直投。意
+        // 图退役口径：投递成功不清 focusBlockId
+        // （回 true 不证会话建立、意图须存活至
+        // begin，退役单点在 Coordinator.did-
+        // BeginEditing；旧「成功即经撤销单点清
+        // 意图」已删）。只清落点副产物（防已持
+        // 焦落点支以陈旧落点覆盖本处选区）；投
+        // 递未成或受理未接合时意图留账、由认领
+        // 单点后续轮兜底（其 isFirstResponder
+        // 守卫防二次投递已持焦视图）。沿革：
+        // SEL238 时代此处曾同步开选区门（apply-
+        // SelGate），门退役后该调用整段删除。
         focusBlockId = unit.block.id
-        BlockTextView.applySelGate(
-            tv2, editor: self, blockId: unit.block.id)
         if tv2.becomeFirstResponder() {
-            revokePendingFocusRequest(
-                target: unit.block.id, via: "navFocus")
+            pendingCaretOffset = nil
+            pendingSelectionLength = 0
             tv2.selectedRange = NSRange(
                 location: off, length: 0)
         }

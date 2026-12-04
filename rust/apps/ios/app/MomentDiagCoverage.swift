@@ -216,7 +216,6 @@ enum DiagCoverage {
                       "EDIT undo",
                       "EDIT focus claim",
                       "EDIT focus begin",
-                      "EDIT tap focus",
                       "EDIT focus revoke",
                       "EDIT delim autoclose",
                       "EDIT hashtag",
@@ -241,14 +240,13 @@ enum DiagCoverage {
             failNote: "", exempt: "", cover: "",
             decision: ["EDIT focus revoke",
                        "EDIT hashtag layout",
-                       "EDIT tap focus",
                        "EDIT focus begin",
-                       "EDIT sel gate",
                        "EDIT bgsheet derive"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
-                + " scenario:editor_selection_crossline"),
+                + " scenario:editor_selection_crossline;"
+                + " scenario:editor_body_tap_focus"),
         DiagCoverageEntry(
             module: "background",
             files: ["MomentEditorTransition.swift",
@@ -563,6 +561,7 @@ enum DiagCoverage {
                     "MomentBridgeUITestDriverRun.swift",
                     "MomentBridgeUITestEditor.swift",
                     "MomentBridgeUITestHashtag.swift",
+                    "MomentBridgeUITestTapFocus.swift",
                     "MomentBridgeUITestTitle.swift",
                     "MomentBridgeUITestMath.swift",
                     "MomentBridgeUITestSlash.swift",

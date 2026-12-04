@@ -951,6 +951,11 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # pill_20261204）：标签胶囊景分册同
                # 为自检夹具字面量面，豁免随新文件。
                "MomentBridgeUITestHashtag.swift",
+               # TF239 续增补（fix_editor_tap_
+               # session_20261204）：正文点按落焦
+               # 景分册同为自检夹具字面量面，豁
+               # 免随新文件。
+               "MomentBridgeUITestTapFocus.swift",
                "MomentBridgeUITestMath.swift",
                "MomentBridgeUITestBlocks.swift",
                "MomentBridgeUITestImage.swift",
@@ -1411,14 +1416,16 @@ for code, want in exp.items():
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
-# 新文件全遍登记 185 行 + .o 行恰 2（自有
+# 新文件全遍登记 186 行 + .o 行恰 2（自有
 # 遍产出 + 主链接行）+ primary 在位。
 # （基数沿革：184 → 185，fix_editor_body_
-# tap_focus 增 editortextview primary 遍。）
+# tap_focus 增 editortextview primary 遍；
+# 185 → 186，fix_editor_tap_session 增
+# bridgeuitesttapfocus primary 遍。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 185:
+       if "MomentSettingsAdvanced.swift" in ln) != 186:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

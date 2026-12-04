@@ -388,7 +388,8 @@ extension BlockRow {
     /// 一触点双路竞抢（拾起史三轮根治的同型病灶），
     /// 退出编辑态（点卡外）即恢复武装。
     var dragAllowed: Bool {
-        !(block.isText && editor.editingBlockId == block.id)
+        !editor.isEditingTextBlock(block.id,
+                                   isText: block.isText)
             && !editor.isCardEditing(block.id)
     }
 

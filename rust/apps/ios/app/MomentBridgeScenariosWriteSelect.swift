@@ -1,10 +1,15 @@
 // ── MCP 桥场景库·写景族·跨行选择（fix_editor_crossline_selection）──
 // editor_selection_crossline 的 BridgeScenarios 扩展。
-// 判读面分工：本景证状态机（选区门随编辑态翻转、编辑态内
-// 程序化跨行选区不被任何代码收敛/钳制、拾起与落焦负对照
-// 不回归）；真实手指的识别器仲裁不在本景证据面（grades 已
-// 声明 unknown）——其判读靠选区门构造（非编辑块文本交互
-// 根本不启动）+ EDIT sel/DRAG Diag 行在真实尝试中的对位。
+// 判读面分工：本景证状态机（长按仲裁随编辑态翻转——
+// 非编辑块选区长按被否决点回读证伪、编辑块放行；编辑
+// 态内程序化跨行选区不被任何代码收敛/钳制、拾起与落
+// 焦负对照不回归）；真实手指的识别器仲裁不在本景证
+// 据面（grades 已声明 unknown）——其判读靠仲裁构造
+// （非编辑块的选区长按在识别器将启瞬间被否决、根本
+// 不启动）+ EDIT sel/DRAG Diag 行在真实尝试中的对
+// 位。（fix_editor_tap_session 机制替换：SEL238 的
+// isSelectable 状态门已退役，本景判读面自门翻转记行
+// 改为仲裁裁决回读，不变量强度不变。）
 
 import Foundation
 import UIKit
@@ -23,17 +28,15 @@ extension BridgeScenarios {
         return (ed, tv)
     }
 
-    /// EDIT sel gate 记行在位判读（Diag 今日环）：
-    /// 门翻转的因果证据在记行面，不以状态回读
-    /// 代替（状态可由其他路径同值、记行证路径）。
-    private static func gateLineSeen(
-        _ blockId: String, on: Bool) -> Bool {
-        DiagLog.shared.loadIfNeeded()
-        let want = "EDIT sel gate \(blockId) "
-            + (on ? "on" : "off")
-        return DiagLog.shared.today.contains {
-            $0.text.contains(want)
-        }
+    /// 长按仲裁裁决回读：以同类识别器实例问视
+    /// 图的否决点（gestureRecognizerShould-
+    /// Begin）——裁决只取决于识别器族 + 模型
+    /// 编辑态，替身实例与视图内部实例同判；回
+    /// 读即裁决本体的同步求值，非状态侧写。
+    private static func longPressAllowed(
+        _ tv: EditorTextView) -> Bool {
+        tv.gestureRecognizerShouldBegin(
+            UILongPressGestureRecognizer())
     }
 
     /// EDIT sel 行跨度最大值（Diag 今日环内本块
@@ -139,7 +142,7 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "gate invariant before focus"
+                label: "arbitration invariant before focus"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -157,41 +160,42 @@ extension BridgeScenarios {
                         done(out)
                         return
                     }
-                    // 门不变量（与初始编辑态无关
-                    // 恒成立）：可选性与「本块可受
-                    // 焦」逐值同值——就绪谓词单点
-                    // selGateWanted（编辑中/聚焦意
-                    // 图在位/初始认领目标三项；
-                    // fix_editor_body_tap_focus
-                    // 起意图项入谓词：SEL238 初版
-                    // 只认编辑态、落焦投递恒落在
-                    // 关门目标上被吞，0.9.114 定
-                    // 因）。初始落焦认领若已开门，
-                    // 读数同为开。
-                    let want = BlockTextView
-                        .selGateWanted(ed,
-                                       blockId: longId)
-                    let editingNow = ed.editingBlockId
-                        ?? "none"
+                    // 仲裁不变量（与初始编辑态无关
+                    // 恒成立）：可选性恒开 + 选区长
+                    // 按裁决与「本块正在编辑」逐值
+                    // 同值——规则单点 isEditing-
+                    // TextBlock 的两执行面（否决点
+                    // 回读 + 武装口径）在本步同读。
+                    // 初始落焦认领若已使本块编辑
+                    // 中，裁决同为放行。
+                    let editing = ed.isEditingTextBlock(
+                        longId, isText: true)
+                    let allowed = longPressAllowed(tv)
                     out.assertions = [
                         UITestAssertion(
-                            name: "gate_matches_editing",
-                            pass: tv.isSelectable
-                                == want,
-                            expected: "selectable="
-                                + "\(want)",
+                            name: "selectable_always_open",
+                            pass: tv.isSelectable,
+                            expected: "selectable=true",
                             actual: "selectable="
-                                + "\(tv.isSelectable) "
-                                + "editing="
-                                + editingNow),
+                                + "\(tv.isSelectable)"),
+                        UITestAssertion(
+                            name: "veto_matches_editing",
+                            pass: allowed == editing,
+                            expected: "allowed="
+                                + "\(editing)",
+                            actual: "allowed="
+                                + "\(allowed) editing="
+                                + (ed.editingBlockId
+                                    ?? "none")),
                     ]
-                    out.ok = tv.isSelectable == want
+                    out.ok = tv.isSelectable
+                        && allowed == editing
                     done(out)
                 }
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "focus long block, gate opens"
+                label: "focus long block, arbitration follows"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -211,30 +215,29 @@ extension BridgeScenarios {
                     return ed.editingBlockId
                         == longId
                         && tv.isFirstResponder
-                        && tv.isSelectable
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
-                    let line = gateLineSeen(
-                        longId, on: true)
+                    let allowed = seatedTV(longId)
+                        .map { longPressAllowed($0.1) }
+                        ?? false
                     out.assertions = [
                         UITestAssertion(
-                            name: "editing_and_gate_on",
+                            name: "editing_and_responder",
                             pass: ok,
                             expected: "editing + "
-                                + "firstResponder + "
-                                + "selectable",
+                                + "firstResponder",
                             actual: ok ? "all true"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "gate_on_diag_line",
-                            pass: line,
-                            expected: "EDIT sel gate "
-                                + "on line",
-                            actual: line ? "seen"
-                                : "missing"),
+                            name: "longpress_allowed_editing",
+                            pass: allowed,
+                            expected: "long-press "
+                                + "allowed",
+                            actual: allowed ? "allowed"
+                                : "vetoed"),
                     ]
-                    out.ok = ok && line
+                    out.ok = ok && allowed
                     done(out)
                 }
             },
@@ -302,7 +305,7 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "focus moves away, gate closes"
+                label: "focus moves away, arbitration flips back"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -319,33 +322,32 @@ extension BridgeScenarios {
                     return
                 }
                 ctx.poll(timeoutMs: 5_000) {
-                    guard let (ed, tv) = seatedTV(
+                    guard let (ed, _) = seatedTV(
                         longId) else { return false }
                     return ed.editingBlockId
                         == shortId
-                        && !tv.isSelectable
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
-                    let line = gateLineSeen(
-                        longId, on: false)
+                    let allowed = seatedTV(longId)
+                        .map { longPressAllowed($0.1) }
+                        ?? true
                     out.assertions = [
                         UITestAssertion(
-                            name: "gate_closed_on_blur",
+                            name: "editing_moved_away",
                             pass: ok,
-                            expected: "editing moved "
-                                + "+ selectable off",
-                            actual: ok ? "closed"
+                            expected: "editing moved",
+                            actual: ok ? "moved"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "gate_off_diag_line",
-                            pass: line,
-                            expected: "EDIT sel gate "
-                                + "off line",
-                            actual: line ? "seen"
-                                : "missing"),
+                            name: "longpress_vetoed_on_blur",
+                            pass: !allowed,
+                            expected: "long-press "
+                                + "vetoed",
+                            actual: allowed ? "allowed"
+                                : "vetoed"),
                     ]
-                    out.ok = ok && line
+                    out.ok = ok && !allowed
                     done(out)
                 }
             },
