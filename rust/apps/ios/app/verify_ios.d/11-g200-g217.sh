@@ -3597,16 +3597,19 @@ if has 'makeLongContext' MomentBridgeExportProbeFixture.swift \
 else
   bad "PR234-8 探针长文档夹具缺件"
 fi
-echo "[234c] PDF 打印面页底色（fix_pdf_longdoc_settle (a) 面，2026-12-04：0.9.112 装机 pdf_bg_color 红定层——纯色页底只由 body 内联色承担、打印面不做根背景传播、文档内无 in-flow 满页绘画者；改判 --page-bg 变量钉入单篇根声明 + @media print 壳背景规则（背景图在位时 :has 守卫让行、分段文档不定义变量不压平），屏面零改动）"
-# PR234-9 打印面页底色绘画者（变量钉入单
-# 篇文档根声明 + print 壳规则 + 守卫在位；
-# 合并文档侧不得定义 --page-bg）
+echo "[234c] PDF 打印面页底色（fix_pdf_bgcanvas_20261204 改判，承 fix_pdf_longdoc_settle (a) 面：PR234-9 的 @media print 壳规则绘画盒止于内容高、0.9.113 装机再证伪——绘画者收敛为 .moment-export-page 包装层本体：底色由其 background 直画（--page-bg 保留为画源单点）、盒以画布全域定义（屏面 min-height:100vh、打印面 html/body 高度链 + min-height:100% 取页框高），色/图同构、与内容高解耦；壳规则删净零残留、合并文档不定义 --page-bg 不压平）"
+# PR234-9 背景绘画域单点（包装层本体任绘画
+# 者 + 双面画布域在位 + 壳规则清零 + 变量
+# 单点）
 if has '--page-bg' MomentExportHtml.swift \
-   && has 'body:not(:has(.export-bg)) .moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift \
+   && has '.moment-export-page{position:relative;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
+   && has '.moment-export-page{min-height:100%}' MomentExportStyles.swift \
+   && has 'html,body{height:100%' MomentExportStyles.swift \
+   && [ "$(grep -c 'moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'page-bg:' MomentExportHtml.swift)" = 1 ]; then
-  ok "PR234-9 打印面页底色（--page-bg 钉入 + print 壳规则 + 图层守卫）"
+  ok "PR234-9 背景绘画域单点（包装层绘画者 + 画布全域 + 壳规则清零）"
 else
-  bad "PR234-9 打印面页底色缺件"
+  bad "PR234-9 背景绘画域单点缺件"
 fi
 echo "[234d] PDF 文本层三缺二分对照（0.9.113 组版追加，承 fix_pdf_longdoc_settle §3.2：(b) 三缺八轴普查全轴证伪、定因未闭合——探针短夹具同文档同趟注入八对照控件（元素/规格/包裹/嵌套各变一轴），pdf_text_controls 首跑作量测跑回缺失集供二分判读，判读后锁期望集；本锁只守夹具构造面与检查在位，判读结论归装机桥验）"
 # PR234-10 二分对照夹具（控件矩阵构造 + 注
@@ -3638,7 +3641,7 @@ echo "[234e] PDF 背景图全页覆盖（fix_pdf_bg_fullpage_20261204，0.9.113 
 # PR234-11 背景层全页覆盖构造（包装层定位上
 # 下文 + 背景层 absolute 单点 + fixed 形态清
 # 零 + section 重声明删净 + shell 叠序单点）
-if has '.moment-export-page{position:relative}' MomentExportStyles.swift \
+if has '.moment-export-page{position:relative;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
    && has '.export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' MomentExportStyles.swift \
    && [ "$(grep -c 'export-bg{position:fixed' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'moment-export-section .export-bg' MomentExportHtml.swift)" = 0 ] \
@@ -3666,6 +3669,52 @@ if has 'makeBgTallContext' MomentBridgeExportProbeFixture.swift \
   ok "PR234-13 背景覆盖探针与记行（夹具 + 四检查 + 双记行 + 锚登记）"
 else
   bad "PR234-13 背景覆盖探针与记行缺件"
+fi
+echo "[234g] 背景画布全域根治（fix_pdf_bgcanvas_20261204，用户 2026-12-04 三报 + 问题矩阵：PDF 三形态短篇只盖内容高、HTML 只有背景图止于内容尾——代码层定因 C1–C4：背景绘画盒恒等于内容盒、画布（页框/视口）无人任绘画者；根治收敛快照构造单点：包装层本体任绘画者 + 画布域双面定义（PR234-9 改判）、PdfMaker 纸面按格式化器页数收敛至单页、合并包装层仅打印面任尾部绘画者；探针补短篇四形态矩阵 + 合并尾部 + HTML 几何三面检测路，判读以真机实篇为准、静态绿不冒充）"
+# PR234-14 背景矩阵检测路（短夹具四形态 +
+# 页底判读 + 合并判读 + HTML 几何量测 +
+# 记行锚登记）
+if has 'bgShortVariants' MomentBridgeExportProbeFixture.swift \
+   && has 'func makeBgShortContext(' MomentBridgeExportProbeFixture.swift \
+   && has 'func makeBgTinyContext(' MomentBridgeExportProbeFixture.swift \
+   && has 'func pdfBgShortChecks(' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_bgs_' MomentBridgeExportProbePdf.swift \
+   && has 'func pdfMergedBgChecks(' MomentBridgeExportProbePdf.swift \
+   && has 'func htmlBgFillChecks(' MomentBridgeExportProbe.swift \
+   && has 'html_bgfill_image' MomentBridgeExportProbe.swift \
+   && has 'export-probe-bgs-' MomentBridgeExportProbe.swift \
+   && has 'export-probe-merged.pdf' MomentBridgeExportProbe.swift \
+   && has 'EXPORT pdf bgshort' MomentBridgeExportProbePdf.swift \
+   && has 'EXPORT html bgfill' MomentBridgeExportProbe.swift \
+   && has '"EXPORT pdf bgshort"' MomentDiagCoverage.swift \
+   && has '"EXPORT html bgfill"' MomentDiagCoverage.swift; then
+  ok "PR234-14 背景矩阵检测路（短篇四形态 + 合并尾部 + HTML 几何）"
+else
+  bad "PR234-14 背景矩阵检测路缺件"
+fi
+# PR234-15 纸面收敛与合并尾部绘画者（页数
+# 收敛有界迭代 + rawpages 记行 + 合并包装
+# 层打印面规则 + --merged-tail 单点）
+if has 'pageH \*= CGFloat(n)' MomentExportPdf.swift \
+   && has 'rawpages=' MomentExportPdf.swift \
+   && has 'moment-export-merged' MomentExportHtml.swift \
+   && has '--merged-tail' MomentExportHtml.swift \
+   && has '.moment-export-merged{' MomentExportHtml.swift; then
+  ok "PR234-15 纸面收敛与合并尾部绘画者（收敛迭代 + merged-tail）"
+else
+  bad "PR234-15 纸面收敛与合并尾部绘画者缺件"
+fi
+echo "[234h] 导出背景覆盖补齐（fix_pdf_bgcanvas_20261204 覆盖普查，用户 2026-12-04 16:44 令：盲区当线补齐、不作降级判读借口——背景图未解析静默降级补记行、纯色形态上下文侧记行新立、DiagCoverage 导出条目文件清单补 MomentExportContext.swift）"
+# PR234-16 覆盖补齐记行（ctx 形态行 + bg
+# missing 降级行 + 登记三件）
+if has 'EXPORT ctx form=' MomentExportContext.swift \
+   && has 'EXPORT bg missing' MomentExportContext.swift \
+   && has '"MomentExportContext.swift"' MomentDiagCoverage.swift \
+   && has '"EXPORT ctx"' MomentDiagCoverage.swift \
+   && has '"EXPORT bg missing"' MomentDiagCoverage.swift; then
+  ok "PR234-16 覆盖补齐记行（ctx 形态行 + missing 记行 + 清单登记）"
+else
+  bad "PR234-16 覆盖补齐记行缺件"
 fi
 
 echo "[236] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"

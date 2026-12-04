@@ -178,7 +178,7 @@ enum ExportTheme {
 html{color-scheme:light}
 html[data-export-theme="dark"]{color-scheme:dark}
 body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(--font-weight-body);line-height:var(--line-body);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;overflow-wrap:anywhere}
-.moment-export-page{position:relative}
+.moment-export-page{position:relative;min-height:100vh;background:var(--page-bg)}
 .export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}
 .export-bg img{width:100%;height:100%;object-fit:cover;display:block}
 .export-bg .veil{position:absolute;inset:0}
@@ -259,6 +259,6 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
 @page{size:auto;margin:16mm}
-@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 16px 40px}body:not(:has(.export-bg)) .moment-export-shell{background:var(--page-bg)}.moment-export-header{width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
+@media print{html,body{height:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-page{min-height:100%}.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px 16px 40px}.moment-export-header{width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
 """
 }

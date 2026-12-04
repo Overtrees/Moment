@@ -19,6 +19,7 @@ import Foundation
 import PDFKit
 import UIKit
 import Vision
+import WebKit
 
 enum BridgeExportProbe {
     private static var retainedMaker: PdfMaker?
@@ -300,6 +301,116 @@ enum BridgeExportProbe {
             pdfDrawContentChecks(data: data,
                 ctx: ctxDraw, ck: ck)
         }
+        // 短篇背景矩阵面（fix_pdf_bgcanvas）：四
+        // 形态短夹具串行续制——同一 PdfMaker
+        // 链、页底带采样判读（pdf_bgs_*），用户
+        // 实报短篇半白的桥侧检测路（定因 C9）。
+        var bgsChecked = Set<String>()
+        let runBgShort: (String, Data?) -> Void = {
+            variant, data in
+            guard !bgsChecked.contains(variant)
+            else { return }
+            bgsChecked.insert(variant)
+            pdfBgShortChecks(data: data,
+                ctx: makeBgShortContext(variant),
+                variant: variant, ck: ck)
+        }
+        func runShortStage(
+            _ idx: Int,
+            done: @escaping () -> Void) {
+            guard idx < bgShortVariants.count
+            else { done(); return }
+            let variant = bgShortVariants[idx]
+            let m = PdfMaker()
+            retainedMaker = m
+            m.make(html: ExportHtml.document(
+                       ctx: makeBgShortContext(
+                           variant)),
+                   fileName: "export-probe-bgs-"
+                       + "\(variant).pdf") { url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runBgShort(variant, d)
+                runShortStage(idx + 1, done: done)
+            }
+        }
+        // 合并尾部面（fix_pdf_bgcanvas）：两微篇
+        // 合并制 PDF（与生产同式 pageBreaks），
+        // 页底带对账末篇底色（pdf_merged_*）；
+        // 组装面另以字符串级判读（包装层 + 两
+        // 分段 + 末篇底色在位）。
+        var mergedChecked = false
+        let tinyCtxs = [
+            makeBgTinyContext(pageBg: nil),
+            makeBgTinyContext(pageBg: "#cf6b4f"),
+        ]
+        let mergedHtml = ExportHtml.mergedDocument(
+            ctxs: tinyCtxs, pageBreaks: false)
+        ck("html_merged_sections",
+           mergedHtml.contains("moment-export-merged")
+               && mergedHtml.components(
+                   separatedBy:
+                       "class=\"moment-export-section\"")
+                   .count - 1 == 2
+               && mergedHtml.contains(
+                   tinyCtxs[1].pageBgCSS),
+           "sections=2")
+        let runMergedChecks: (Data?) -> Void = {
+            data in
+            guard !mergedChecked else { return }
+            mergedChecked = true
+            pdfMergedBgChecks(data: data,
+                lastBgCSS: tinyCtxs[1].pageBgCSS,
+                ck: ck)
+        }
+        func runMergedStage(
+            done: @escaping () -> Void) {
+            let m = PdfMaker()
+            retainedMaker = m
+            m.make(html: ExportHtml.mergedDocument(
+                       ctxs: tinyCtxs,
+                       pageBreaks: true),
+                   fileName:
+                       "export-probe-merged.pdf") {
+                url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runMergedChecks(d)
+                done()
+            }
+        }
+        // HTML 几何面（fix_pdf_bgcanvas）：导出
+        // HTML 在高视口 WebView 中实测包装层/背
+        // 景层几何——屏面绘画域 = 视口的桥侧证
+        // （字符串级检查够不到的几何面，定因
+        // C9）。
+        var htmlFillChecked = false
+        let runHtmlFillStage: (
+            @escaping () -> Void) -> Void = { done in
+            guard !htmlFillChecked else {
+                done()
+                return
+            }
+            htmlFillChecked = true
+            htmlBgFillChecks(
+                htmlColor: ExportHtml.document(
+                    ctx: makeBgShortContext("light")),
+                htmlImage: ExportHtml.document(
+                    ctx: makeBgShortContext("image")),
+                ck: ck) {
+                done()
+            }
+        }
+        let failHtmlFill: () -> Void = {
+            guard !htmlFillChecked else { return }
+            htmlFillChecked = true
+            ck("html_bgfill_color", false,
+               "no-measure")
+            ck("html_bgfill_image", false,
+               "no-measure")
+        }
         maker.onRenderInfo = { pages, ticks in
             renderInfo = ["formatterPages": pages,
                           "settleTicks": ticks]
@@ -352,21 +463,41 @@ enum BridgeExportProbe {
                             try? Data(contentsOf: $0)
                         }
                         runBgTallChecks(bdata)
-                        // 自绘小样串行续制（阶段一）：
-                        // 切片夹具经 PdfDrawMaker 直
-                        // 绘——与打印面三制分立判读。
-                        let drawMaker = PdfDrawMaker()
-                        retainedDrawMaker = drawMaker
-                        drawMaker.make(ctx: ctxDraw,
-                            fileName: "export-probe-draw.pdf") {
-                            durl in
-                            retainedDrawMaker = nil
-                            let ddata = durl.flatMap {
-                                try? Data(contentsOf: $0)
+                        // 短篇矩阵 → 合并尾部 → 自绘
+                        // → HTML 几何，串行续制（fix_
+                        // pdf_bgcanvas 补检测路）。
+                        runShortStage(0) {
+                            runMergedStage {
+                                // 自绘小样串行续制
+                                // （阶段一）：切片夹
+                                // 具经 PdfDrawMaker
+                                // 直绘——与打印面分
+                                // 立判读。
+                                let drawMaker =
+                                    PdfDrawMaker()
+                                retainedDrawMaker =
+                                    drawMaker
+                                drawMaker.make(
+                                    ctx: ctxDraw,
+                                    fileName:
+                                        "export-probe-draw.pdf") {
+                                    durl in
+                                    retainedDrawMaker =
+                                        nil
+                                    let ddata =
+                                        durl.flatMap {
+                                            try? Data(
+                                                contentsOf: $0)
+                                        }
+                                    runDrawChecks(ddata)
+                                    runHtmlFillStage {
+                                        finish(payload(
+                                            pdfBytes:
+                                                data?.count
+                                                    ?? 0))
+                                    }
+                                }
                             }
-                            runDrawChecks(ddata)
-                            finish(payload(
-                                pdfBytes: data?.count ?? 0))
                         }
                     }
                 }
@@ -377,7 +508,13 @@ enum BridgeExportProbe {
             runPdfChecks(nil)
             runLongPdfChecks(nil)
             runBgTallChecks(nil)
+            for v in bgShortVariants
+            where !bgsChecked.contains(v) {
+                runBgShort(v, nil)
+            }
+            runMergedChecks(nil)
             runDrawChecks(nil)
+            failHtmlFill()
             finish(payload(pdfBytes: 0))
         }
     }
@@ -417,5 +554,124 @@ enum BridgeExportProbe {
         return seg.contains("</h1>")
             && !seg.contains("</div>")
             && meta.lowerBound < more.lowerBound
+    }
+}
+
+extension BridgeExportProbe {
+    /// HTML 几何判读（fix_pdf_bgcanvas）：两份
+    /// 短篇文档（平色/背景图）在 612×1000 高视
+    /// 口 WebView 中实测——包装层高须及视口高
+    /// （屏面绘画域 = 视口）、背景层须与包装层
+    /// 同盒（贴顶、全高）。量测自带上限、超时
+    /// 以空读数落红不挂起（定因 C9）。
+    static func htmlBgFillChecks(
+        htmlColor: String, htmlImage: String,
+        ck: (String, Bool, String) -> Void,
+        done: @escaping () -> Void) {
+        let m1 = ProbeHtmlMeasurer()
+        m1.measure(html: htmlColor) { v in
+            let innerH = v["innerH"] ?? 0
+            let pageH = v["pageH"] ?? 0
+            let okC = innerH > 0
+                && pageH >= innerH - 1
+            ck("html_bgfill_color", okC,
+               "pageH=\(Int(pageH.rounded()))"
+                   + " innerH="
+                   + "\(Int(innerH.rounded()))")
+            let m2 = ProbeHtmlMeasurer()
+            m2.measure(html: htmlImage) { v2 in
+                let innerH2 = v2["innerH"] ?? 0
+                let pageH2 = v2["pageH"] ?? 0
+                let bgH = v2["bgH"] ?? 0
+                let bgTop = v2["bgTop"] ?? -1
+                let pageTop = v2["pageTop"] ?? 0
+                let hasBg = v2["hasBg"] ?? 0
+                let okI = hasBg == 1
+                    && pageH2 >= innerH2 - 1
+                    && bgH >= pageH2 - 1
+                    && bgTop <= pageTop + 1
+                ck("html_bgfill_image", okI,
+                   "bgH=\(Int(bgH.rounded()))"
+                       + " pageH="
+                       + "\(Int(pageH2.rounded()))")
+                DiagLog.shared.log(
+                    okC && okI ? .info : .error,
+                    "EXPORT html bgfill color="
+                        + "\(Int(pageH.rounded()))/"
+                        + "\(Int(innerH.rounded()))"
+                        + " image="
+                        + "\(Int(bgH.rounded()))/"
+                        + "\(Int(pageH2.rounded()))")
+                done()
+            }
+        }
+    }
+}
+
+/// 探针 HTML 量测器（fix_pdf_bgcanvas）：离屏
+/// 高视口 WebView 加载导出文档、导航完成落定
+/// 一拍后经 JS 读包装层/背景层几何矩形。自持
+/// （current）至回调单点收口；10s 超时以空读
+/// 数收口——判读落红、不挂起探针链（红线 8）。
+private final class ProbeHtmlMeasurer:
+    NSObject, WKNavigationDelegate {
+    static var current: ProbeHtmlMeasurer?
+    private let webView: WKWebView
+    private var onDone: (([String: Double]) -> Void)?
+    private var fired = false
+
+    override init() {
+        webView = WKWebView(frame: CGRect(
+            x: 0, y: 0, width: 612, height: 1000))
+        super.init()
+        webView.navigationDelegate = self
+    }
+
+    func measure(
+        html: String,
+        done: @escaping ([String: Double]) -> Void) {
+        onDone = done
+        ProbeHtmlMeasurer.current = self
+        webView.loadHTMLString(html, baseURL: nil)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 10) { [weak self] in
+            self?.fire([:])
+        }
+    }
+
+    private func fire(_ v: [String: Double]) {
+        guard !fired else { return }
+        fired = true
+        if ProbeHtmlMeasurer.current === self {
+            ProbeHtmlMeasurer.current = nil
+        }
+        onDone?(v)
+        onDone = nil
+    }
+
+    func webView(_ wv: WKWebView,
+                 didFinish navigation: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.3) { [weak self] in
+            guard let self else { return }
+            self.webView.evaluateJavaScript(
+                "(function(){var p=document.querySelector('.moment-export-page');var b=document.querySelector('.export-bg');var pr=p?p.getBoundingClientRect():null;var br=b?b.getBoundingClientRect():null;return {innerH:window.innerHeight,pageTop:pr?pr.top:-1,pageH:pr?pr.height:0,bgTop:br?br.top:-1,bgH:br?br.height:0,hasBg:b?1:0}})()")
+            { obj, _ in
+                var out: [String: Double] = [:]
+                if let d = obj as? [String: Any] {
+                    for (k, val) in d {
+                        out[k] = (val as? NSNumber)?
+                            .doubleValue ?? -1
+                    }
+                }
+                self.fire(out)
+            }
+        }
+    }
+
+    func webView(_ wv: WKWebView,
+                 didFail navigation: WKNavigation!,
+                 withError error: Error) {
+        fire([:])
     }
 }

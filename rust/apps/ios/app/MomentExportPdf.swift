@@ -160,30 +160,49 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         scheduleSettlePoll(wv)
     }
 
-    /// 打印面单次生成：纸面按已落定实测的内容
-    /// 尺寸定为一页（高 +2pt 吸收布局量化误
-    /// 差、尾部以页底色传播同色不可见）；formatter
-    /// 若仍报多页（内容高被低估），逐页纵向拼入
-    /// 同一输出页、总高随页数——内容零丢失、形
-    /// 态确定。渲染失败（零页 / 落定超时尺寸恒
-    /// 零的空尺寸）记失败原因行并回 nil，不产
-    /// 坏文件。
+    /// 打印面单次生成：纸面以已落定实测的内容
+    /// 尺寸起步（高 +2pt 吸收布局量化误差），
+    /// 再按格式化器页数收敛——屏面实测只是打
+    /// 印内容高的估计，报多页即估计偏低；旧形
+    /// 逐页堆叠出的尾段没有任何绘画者（背景
+    /// 绘画域止于内容高、不及堆叠总高，fix_
+    /// pdf_bgcanvas 代码层定因 C3）。改以页数
+    /// ×纸面高为新纸面重排至单页（有界 3
+    /// 轮），纸面 ≥ 打印内容高、绘画域 = 页
+    /// 框由构造恒立；收敛不成才回落堆叠出件
+    /// （不误报失败）。渲染失败（零页 / 落定
+    /// 超时尺寸恒零的空尺寸）记失败原因行并
+    /// 回 nil，不产坏文件。
     private func render(_ wv: WKWebView,
                         content: CGSize) {
         var failReason: String? = nil
         var pages = 0
+        var rawPages = 0
         var data: NSMutableData? = nil
         if content.width <= 0 || content.height <= 0 {
             failReason = "empty content size"
         } else {
             let pageW = content.width
-            let pageH = content.height + 2
+            var pageH = content.height + 2
             let renderer = PdfSinglePageRenderer()
             renderer.pageRectValue = CGRect(
                 x: 0, y: 0, width: pageW, height: pageH)
             renderer.addPrintFormatter(
                 wv.viewPrintFormatter(),
                 startingAtPageAt: 0)
+            // 纸面收敛（定因见函数头注）：报多页
+            // 即放大纸面重排，原始页数留 rawPages
+            // 入记行供判读收敛是否生效。
+            for _ in 0..<3 {
+                let n = renderer.numberOfPages
+                if n <= 0 { break }
+                if rawPages == 0 { rawPages = n }
+                if n == 1 { break }
+                pageH *= CGFloat(n)
+                renderer.pageRectValue = CGRect(
+                    x: 0, y: 0, width: pageW,
+                    height: pageH)
+            }
             pages = renderer.numberOfPages
             if pages <= 0 {
                 failReason = "zero pages"
@@ -220,6 +239,7 @@ final class PdfMaker: NSObject, WKNavigationDelegate {
         // 信号，装机判读直接分流。
         DiagLog.shared.log(.info,
             "EXPORT pdf render path=print pages=\(pages)"
+                + " rawpages=\(rawPages)"
                 + " settle=\(settleTicks)"
                 + " bg=\(hasBgLayer ? 1 : 0)"
                 + " size=\(Int(content.width))x"

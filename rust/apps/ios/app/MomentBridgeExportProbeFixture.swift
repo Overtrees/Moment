@@ -132,6 +132,93 @@ extension BridgeExportProbe {
             langCode: base.langCode)
     }
 
+    /// 短篇背景矩阵形态集（fix_pdf_bgcanvas）：
+    /// 浅色默认 / 深色默认 / 自定义色 / 背景
+    /// 图——用户实报三形态 + 深色对照同集，探
+    /// 针接线与检查命名共用本单点。
+    static let bgShortVariants = ["light", "dark",
+                                  "custom", "image"]
+
+    /// 短篇背景夹具（fix_pdf_bgcanvas）：短内容
+    /// （一级题 + 一段 + 已办/未办，内容高 ≈
+    /// 450pt 量级）+ 标准页框——页框高于内容时
+    /// 背景只画到内容尾即用户实报的短篇半白原
+    /// 形，页底带采样下无可藏。四形态同内容、
+    /// 只变背景面：light/dark 取 T.bgUI 按模式
+    /// 解析的根色（与生产落值同源）、custom 钉
+    /// 与默认色/白色都大色差的 #cf6b4f、image
+    /// 用覆盖夹具同图 + 面纱 0.35（合成期望同
+    /// 式）。
+    static func makeBgShortContext(
+        _ variant: String) -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let dark = variant == "dark"
+        let traits = UITraitCollection(
+            userInterfaceStyle: dark ? .dark : .light)
+        let root = ExportContextBuilder.cssColor(
+            T.bgUI.resolvedColor(with: traits))
+        var pageBg = root
+        if variant == "custom" {
+            pageBg = "#cf6b4f"
+        }
+        let image = variant == "image"
+        let blocks: [BlockState] = [
+            block(["type": "heading",
+                   "attrs": ["level": 1],
+                   "children": [["text": "短篇题"]]]),
+            block(["type": "paragraph", "children": [
+                ["text": "短篇正文，量测短内容下"
+                    + "背景绘画域须满页框。"]]]),
+            block(["type": "todo",
+                   "attrs": ["checked": true],
+                   "children": [["text": "短篇已办"]]]),
+            block(["type": "todo",
+                   "children": [["text": "短篇未办"]]]),
+        ]
+        return ExportContext(
+            title: "短篇探针", displayTitle: "短篇探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: dark, pageBgCSS: pageBg,
+            bgImageDataURL: image ? bgPngDataURL : nil,
+            bgVeilCSS: root,
+            bgVeilAlpha: image ? 0.35 : 0,
+            columns: nil, blocks: blocks,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
+    /// 微篇夹具（fix_pdf_bgcanvas 合并面）：单段
+    /// 正文——两微篇合并后总高仍低于页框下限，
+    /// 合并尾段（末篇之后到页框底）成为可判读
+    /// 的独立区域。pageBg nil = 浅色根色落值。
+    static func makeBgTinyContext(
+        pageBg: String?) -> ExportContext {
+        let base = makeContext(avatar: nil)
+        let root = ExportContextBuilder.cssColor(
+            T.bgUI.resolvedColor(with: UITraitCollection(
+                userInterfaceStyle: .light)))
+        let blocks: [BlockState] = [
+            block(["type": "paragraph", "children": [
+                ["text": "微篇正文，量测合并尾部"
+                    + "绘画域。"]]]),
+        ]
+        return ExportContext(
+            title: "微篇探针", displayTitle: "微篇探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: false, pageBgCSS: pageBg ?? root,
+            bgImageDataURL: nil, bgVeilCSS: root,
+            bgVeilAlpha: 0,
+            columns: nil, blocks: blocks,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
     /// 自绘小样夹具（plan_pdf_selfdraw 阶段一）：
     /// 最硬特征集切片——28px 一级题 / 富文本段
     /// （粗/斜/高亮/代码/链接/上下标）/ 嵌套引

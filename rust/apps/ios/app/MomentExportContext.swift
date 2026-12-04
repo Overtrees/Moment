@@ -178,6 +178,13 @@ enum ExportContextBuilder {
                 + " lum=" + String(format: "%.3f", lum)
                 + " veil=" + String(format: "%.3f",
                     veilAlpha))
+        } else if let fid = input.bgImageFileId {
+            // 背景图声明在位但文件未解析（收集缺
+            // 失）：静默退平色即形态无声丢失——决
+            // 策记行留账（红线第 9 条），导出按平
+            // 色续行、不阻断。
+            DiagLog.shared.log(.error,
+                "EXPORT bg missing fid=\(fid)")
         }
         let traits = UITraitCollection(
             userInterfaceStyle: dark ? .dark : .light)
@@ -195,6 +202,22 @@ enum ExportContextBuilder {
         }
         let trimmed = input.title
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        let pageBgCSS = cssColor(pageBg)
+        // 导出形态与有效底色决策记行（红线第 9
+        // 条）：三格式、两入口（编辑页/多选）共
+        // 用本构建单点——形态（图/自定义色/默
+        // 认）与按导出模式解析后的有效底色在此
+        // 一锤，背景绘画异常时与渲染行/探针采样
+        // 三方定分（纯色形态此前无上下文侧记
+        // 行、定因无账可查）。
+        let form = bgImageDataURL != nil ? "image"
+            : (input.bgColor != nil ? "color"
+               : "default")
+        DiagLog.shared.log(.info,
+            "EXPORT ctx form=\(form) bg=\(pageBgCSS)"
+            + " dark=\(dark ? 1 : 0)"
+            + " cols=\(columns != nil ? 1 : 0)"
+            + " missing=\(missing.count)")
         return ExportContext(
             title: input.title,
             displayTitle: trimmed.isEmpty
@@ -205,7 +228,7 @@ enum ExportContextBuilder {
             avatarDataURL: library.exportAvatarDataURL(
                 for: input.item.id),
             dark: dark,
-            pageBgCSS: cssColor(pageBg),
+            pageBgCSS: pageBgCSS,
             bgImageDataURL: bgImageDataURL,
             bgVeilCSS: cssColor(veil),
             bgVeilAlpha: veilAlpha,

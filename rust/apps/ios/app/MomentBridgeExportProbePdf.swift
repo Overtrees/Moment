@@ -304,6 +304,123 @@ extension BridgeExportProbe {
         }
     }
 
+    /// 短篇背景矩阵判读（fix_pdf_bgcanvas）：
+    /// 短内容 + 标准页框——页底带（三行 0.80/
+    /// 0.90/0.98 × 12 列 patch 采样）须以有效
+    /// 背景本体命中 ≥65%：色形态对账 ctx.
+    /// pageBgCSS 落值、图形态对账面纱合成期望
+    /// （与 bgTall 同式）。用户实报的短篇半白
+    /// 在此无可藏——旧 pdf_bg_color 众数判读
+    /// 不测页底，覆盖判读由本面接管（定因 C8/
+    /// C9）。
+    static func pdfBgShortChecks(
+        data: Data?, ctx: ExportContext,
+        variant: String,
+        ck: (String, Bool, String) -> Void) {
+        let made = "pdf_bgs_" + variant + "_made"
+        let bottom = "pdf_bgs_" + variant
+            + "_bottom"
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data) else {
+            ck(made, false, "no-pdf")
+            ck(bottom, false, "no-pdf")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf bgshort variant="
+                    + "\(variant) made=0 bottom=-1/0")
+            return
+        }
+        ck(made, data.count > 1000
+               && doc.pageCount == 1,
+           "bytes=\(data.count) pages="
+               + "\(doc.pageCount)")
+        let expect: (CGFloat, CGFloat, CGFloat)?
+        if variant == "image" {
+            expect = parseCSSColor(ctx.bgVeilCSS)
+                .map {
+                    compositeExpect(veil: $0,
+                        alpha: ctx.bgVeilAlpha)
+                }
+        } else {
+            expect = parseCSSColor(ctx.pageBgCSS)
+        }
+        guard let expect else {
+            ck(bottom, false, "no-expect")
+            return
+        }
+        let rows: [Double] = [0.80, 0.90, 0.98]
+        let cols: [Double] = (0..<12).map {
+            0.04 + 0.92 * Double($0) / 11
+        }
+        let m = matchRatio(doc: doc, expect: expect,
+            tol: 0.10,
+            points: rows.flatMap { y in
+                cols.map { x in (x, y) }
+            })
+        if let m {
+            ck(bottom, m.0 * 20 >= m.1 * 13,
+               "match=\(m.0)/\(m.1)")
+        } else {
+            ck(bottom, false, "no-render")
+        }
+        DiagLog.shared.log(
+            (m?.0 ?? 0) * 20 >= (m?.1 ?? 1) * 13
+                ? .info : .error,
+            "EXPORT pdf bgshort variant=\(variant)"
+                + " made=1 bottom="
+                + "\(m?.0 ?? -1)/\(m?.1 ?? 0)")
+    }
+
+    /// 合并尾部判读（fix_pdf_bgcanvas）：两微
+    /// 篇合并制 PDF——页底带须为末篇有效底色：
+    /// section 只盖各自内容盒、尾段由合并包装
+    /// 层绘画域承担；无合并绘画者时尾段露白即
+    /// 此红（定因 C4）。
+    static func pdfMergedBgChecks(
+        data: Data?, lastBgCSS: String,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data) else {
+            ck("pdf_merged_made", false, "no-pdf")
+            ck("pdf_merged_bottom", false, "no-pdf")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf mergedbg made=0"
+                    + " bottom=-1/0")
+            return
+        }
+        ck("pdf_merged_made",
+           data.count > 1000 && doc.pageCount == 1,
+           "bytes=\(data.count) pages="
+               + "\(doc.pageCount)")
+        guard let expect = parseCSSColor(lastBgCSS)
+        else {
+            ck("pdf_merged_bottom", false,
+               "no-expect")
+            return
+        }
+        let rows: [Double] = [0.80, 0.90, 0.98]
+        let cols: [Double] = (0..<12).map {
+            0.04 + 0.92 * Double($0) / 11
+        }
+        let m = matchRatio(doc: doc, expect: expect,
+            tol: 0.10,
+            points: rows.flatMap { y in
+                cols.map { x in (x, y) }
+            })
+        if let m {
+            ck("pdf_merged_bottom",
+               m.0 * 20 >= m.1 * 13,
+               "match=\(m.0)/\(m.1)")
+        } else {
+            ck("pdf_merged_bottom", false,
+               "no-render")
+        }
+        DiagLog.shared.log(
+            (m?.0 ?? 0) * 20 >= (m?.1 ?? 1) * 13
+                ? .info : .error,
+            "EXPORT pdf mergedbg made=1 bottom="
+                + "\(m?.0 ?? -1)/\(m?.1 ?? 0)")
+    }
+
     /// 背景合成期望色：图色 ×(1−alpha) + 面纱
     /// 色 ×alpha（探针夹具图为纯色、合成恒定，
     /// 与生成面 veil 匀色层同式）。

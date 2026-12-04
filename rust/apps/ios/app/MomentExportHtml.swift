@@ -13,15 +13,23 @@ import Foundation
 enum ExportHtml {
     static func document(ctx: ExportContext) -> String {
         let mode = ctx.dark ? "dark" : "light"
-        // --page-bg（2026-12-04 PDF 底色定因）：
-        // 纯色页底此前只由 body 内联 background-
-        // color 承担，而打印面不做根背景传播
-        // （0.9.112 装机 pdf_bg_color 红、众数
-        // 色为白定层）——底色须有 in-flow 绘画
-        // 者：变量钉入根声明、@media print 壳规
-        // 则消费（MomentExportStyles）。合并文档
-        // 不定义此变量（分段底色各自 in-flow、
-        // 壳规则遇未定义变量自动失效、不压平）。
+        // --page-bg（2026-12-04 背景绘画域定
+        // 因，fix_pdf_bgcanvas_20261204 改判）：
+        // 背景的唯一绘画者 = .moment-export-
+        // page 包装层本体——其盒以画布全域定
+        // 义（屏面 min-height:100vh、打印面
+        // html/body 高度链 + min-height:100%
+        // 取页框高），底色由包装层 background
+        // 直画、背景图层（.export-bg absolute
+        // inset:0）贴同一盒，色/图同构、与内
+        // 容高解耦。此前两代绘画者均已装机证
+        // 伪：body 内联色在打印面不做根背景传
+        // 播、@media print 壳规则的绘画盒止于
+        // 内容高（0.9.112/0.9.113 装机 pdf_bg_
+        // color 恒红、短篇色/图同止于内容尾）；
+        // 壳规则已删净、变量保留为包装层画源
+        // 单点。合并文档不定义此变量（分段底
+        // 色各自内联、互不压平）。
         let root = ExportTheme.rootDecl(dark: ctx.dark)
             + ";--page-bg:\(ctx.pageBgCSS)"
         return """
@@ -64,9 +72,19 @@ enum ExportHtml {
     static func mergedDocument(
         ctxs: [ExportContext],
         pageBreaks: Bool) -> String {
-        guard let first = ctxs.first else { return "" }
+        guard let first = ctxs.first,
+              let last = ctxs.last else { return "" }
         let mode = first.dark ? "dark" : "light"
+        // --merged-tail（fix_pdf_bgcanvas 改判）：
+        // 合并文档的尾部绘画者 = .moment-export-
+        // merged 包装层（仅 @media print 消费、
+        // 值 = 末篇有效底色）：section 只盖各自
+        // 内容盒、body 色打印面不传播——短篇集
+        // 合并时末篇之后到页框底的尾段此前无人
+        // 绘画（与单篇 C1 同型）。屏面不给包装
+        // 层任何规则，呈现零变化。
         let root = ExportTheme.rootDecl(dark: first.dark)
+            + ";--merged-tail:\(last.pageBgCSS)"
         let sections = ctxs.enumerated().map { (i, ctx) in
             let brk = (pageBreaks && i > 0)
                 ? ";page-break-before:always" : ""
@@ -85,7 +103,7 @@ enum ExportHtml {
         <!doctype html>
         <html lang="\(ExportEsc.attr(first.langCode))" data-export-theme="\(mode)" style="\(ExportEsc.attr(root))"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="\(mode)"><title>\(ExportEsc.text(first.displayTitle))</title><style>:root{\(root)}
         \(ExportTheme.css)
-        \(sectionCSS)</style></head><body style="background-color:\(first.pageBgCSS);color:var(--text-main)">\(sections)</body></html>
+        \(sectionCSS)</style></head><body style="background-color:\(first.pageBgCSS);color:var(--text-main)"><div class="moment-export-merged">\(sections)</div></body></html>
         """
     }
 
@@ -100,4 +118,7 @@ enum ExportHtml {
         + ".moment-export-section"
         + " + .moment-export-section{border-top:1px"
         + " solid var(--border);margin-top:8px}"
+        + "@media print{.moment-export-merged{"
+        + "min-height:100%;background:"
+        + "var(--merged-tail)}}"
 }
