@@ -719,6 +719,7 @@ enum DiagCoverage {
                       "EXPORT pdf paperframe",
                       "EXPORT pdf geoband",
                       "EXPORT html geoband",
+                      "EXPORT pdf draw geoband",
                       "EXPORT pdf mergedbg"],
             readout: [],
             failNote: "", exempt: "", cover: "",

@@ -400,12 +400,21 @@ extension BridgeExportProbe {
                 + detail)
     }
 
-    /// 纸面框负对照（fix_pdf_side_white）：人
-    /// 造窄快照（绘画层宽 80% 居中、两侧各约
-    /// 10% 纸面带）经同一 paperFrame 量测——
-    /// 左/右分数须落入带内（左 ≥0.05、右
-    /// ≤0.95）证量测面看得见纸面级白边；量
-    /// 不出即本项红（仪器盲区不许出厂）。
+    /// 纸面框负对照（fix_pdf_side_white 立、
+    /// fix_export_geo_converge2 修判据）：人
+    /// 造窄快照（body 底色压白 + 绘画层宽
+    /// 80% 居中、两侧各约 10% 纸面带）经同一
+    /// paperFrame 量测——左/右分数须落定量
+    /// 带（左 ∈ [0.07, 0.13]、右 ∈ [0.87,
+    /// 0.93]，即 80% 宽的构造期望 0.100/
+    /// 0.900 ± 0.03）证量测面看得见纸面级
+    /// 白边且读数合构造量。原判据（左 ≥0.05、
+    /// 右 ≤0.95）从未被一次通过运行验证过：
+    /// 原夹具只窄包装层、body 内联底色满纸
+    /// 宽照画两侧带，对照自始不成立（0.9.115
+    /// 装机 l=0.003 r=0.997)——本批随夹具修
+    /// 正同批改判（R51 血统注记）；量不出或
+    /// 出带即本项红（仪器盲区不许出厂）。
     static func pdfPaperNarrowControlChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
@@ -423,8 +432,10 @@ extension BridgeExportProbe {
                     + " frame=none")
             return
         }
-        let seen = f.left >= 0.05
-            && f.right <= 0.95
+        let seen = f.left >= 0.07
+            && f.left <= 0.13
+            && f.right >= 0.87
+            && f.right <= 0.93
         let detail = String(format:
             "l=%.3f r=%.3f", f.left, f.right)
         ck("pdf_paper_narrow_control", seen,
@@ -733,8 +744,10 @@ extension BridgeExportProbe {
 
     /// 几何夹具的代码色期望（浅色档令牌落值，
     /// 经 cssColor/parseCSSColor 既有单点往返，
-    /// 与夹具组装同式）。
-    private static func geoCodeExpect()
+    /// 与夹具组装同式）。自绘几何判读共用
+    /// （fix_export_geo_converge2 可见性放宽：
+    /// pdfDrawGeoBandChecks 在 ProbePdf 册）。
+    static func geoCodeExpect()
         -> (CGFloat, CGFloat, CGFloat)? {
         let css = ExportContextBuilder.cssColor(
             T.codeBgUI.resolvedColor(

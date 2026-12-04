@@ -303,6 +303,13 @@ enum BridgeExportProbe {
             pdfDrawContentChecks(data: data,
                 ctx: ctxDraw, ck: ck)
         }
+        // 自绘内容几何面（fix_export_geo_
+        // converge2）：编排归 DrawGeoStage-
+        // Runner（ProbePdf 册、与判读同居）——
+        // 几何夹具 + 无带对照夹具各直绘一册，
+        // 代码带分数判读 + 量测器虚报负对照，
+        // 双面守扩展到自绘出口。
+        let drawGeoRunner = DrawGeoStageRunner()
         // 短篇背景矩阵面（fix_pdf_bgcanvas）：四
         // 形态短夹具串行续制——同一 PdfMaker
         // 链、页底带采样判读（pdf_bgs_*），用户
@@ -337,12 +344,19 @@ enum BridgeExportProbe {
                 runShortStage(idx + 1, done: done)
             }
         }
-        // 纸面框负对照面（fix_pdf_side_white）：
-        // 短篇 light 夹具文档注入窄化规则（绘画
-        // 层宽 80% 居中、两侧各约 10% 纸面带）
-        // 另制一册——paperFrame 须量出两侧纸面
-        // 带（pdf_paper_narrow_control），证纸
-        // 面框量测非盲、白边类故障有检测路。
+        // 纸面框负对照面（fix_pdf_side_white 立、
+        // fix_export_geo_converge2 修）：短篇
+        // light 夹具文档注入窄化规则另制一册——
+        // paperFrame 须量出两侧纸面带（pdf_
+        // paper_narrow_control），证纸面框量测
+        // 非盲、白边类故障有检测路。原注入只窄
+        // 包装层一处：body 内联底色与期望色同
+        // 值、其盒满纸宽，两侧带被 body 照画——
+        // 对照自始不成立（0.9.115 装机实测
+        // l=0.003 r=0.997 满幅读数定因）。修
+        // 正注入双管：body 底色以 !important
+        // 压白（压过内联色）+ 包装层宽 80% 居
+        // 中，两侧各约 10% 纸面带无绘画者。
         var paperNarrowChecked = false
         let runPaperNarrow: (Data?) -> Void = {
             data in
@@ -360,7 +374,9 @@ enum BridgeExportProbe {
                 ctx: makeBgShortContext("light"))
                 .replacingOccurrences(
                     of: "</style>",
-                    with: ".moment-export-page{"
+                    with: "body{background-color:"
+                        + "#ffffff !important}"
+                        + ".moment-export-page{"
                         + "width:80%;margin-left:auto;"
                         + "margin-right:auto}</style>")
             m.make(html: html,
@@ -649,11 +665,14 @@ enum BridgeExportProbe {
                                                 contentsOf: $0)
                                         }
                                     runDrawChecks(ddata)
-                                    runHtmlFillStage {
-                                        finish(payload(
-                                            pdfBytes:
-                                                data?.count
-                                                    ?? 0))
+                                    drawGeoRunner.run(
+                                        ck: ck) {
+                                        runHtmlFillStage {
+                                            finish(payload(
+                                                pdfBytes:
+                                                    data?.count
+                                                        ?? 0))
+                                        }
                                     }
                                 }
                             }
@@ -680,6 +699,7 @@ enum BridgeExportProbe {
             runGeoPdf("narrow", nil)
             failHtmlGeo()
             runDrawChecks(nil)
+            drawGeoRunner.failClosed(ck: ck)
             failHtmlFill()
             finish(payload(pdfBytes: 0))
         }

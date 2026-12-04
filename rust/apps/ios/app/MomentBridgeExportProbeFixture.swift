@@ -273,6 +273,34 @@ extension BridgeExportProbe {
             langCode: base.langCode)
     }
 
+    /// 自绘几何负对照夹具（fix_export_geo_
+    /// converge2）：与 makeGeoContext 同形去
+    /// 代码块——直绘产物上不应出现满列宽代码
+    /// 带，供 pdf_draw_geo_noband_control 判
+    /// 量测器在自绘面不虚报（其余字段与几何
+    /// 夹具逐值同源、仅 blocks 过滤一处）。
+    static func makeDrawGeoControlContext()
+        -> ExportContext {
+        let g = makeGeoContext()
+        return ExportContext(
+            title: g.title,
+            displayTitle: g.displayTitle,
+            subtitle: g.subtitle,
+            avatarDataURL: g.avatarDataURL,
+            dark: g.dark, pageBgCSS: g.pageBgCSS,
+            bgImageDataURL: g.bgImageDataURL,
+            bgVeilCSS: g.bgVeilCSS,
+            bgVeilAlpha: g.bgVeilAlpha,
+            columns: nil,
+            blocks: g.blocks.filter {
+                $0.type != "codeBlock"
+            },
+            files: g.files,
+            fileNames: g.fileNames,
+            missingFiles: g.missingFiles,
+            langCode: g.langCode)
+    }
+
     /// 自绘小样夹具（plan_pdf_selfdraw 阶段一）：
     /// 最硬特征集切片——28px 一级题 / 富文本段
     /// （粗/斜/高亮/代码/链接/上下标）/ 嵌套引

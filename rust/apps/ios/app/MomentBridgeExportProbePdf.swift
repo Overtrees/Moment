@@ -646,4 +646,160 @@ extension BridgeExportProbe {
                 + "\(missing.count) pages="
                 + "\(doc.pageCount)")
     }
+
+    /// 自绘内容列几何判读（fix_export_geo_
+    /// converge2）：自绘边距规格绑定后的自绘
+    /// 出口几何面——几何夹具（makeGeoContext
+    /// 同面）经 PdfDrawMaker 直绘，代码带左
+    /// 缘/列宽分数须与打印面同带（收敛规格总
+    /// 内缩 61.35/612 ≈ 0.100、列宽 ≈
+    /// 0.800）。旧平行值 margin=45 下左缘 ≈
+    /// 0.074、列宽 ≈ 0.853 必红——自绘边距与
+    /// 收敛规格脱钩自此有检测路。分数同入
+    /// detail 与 Diag 记行（EXPORT pdf draw
+    /// geoband），量测器与打印面共用
+    /// codeBandFrame 单点。
+    static func pdfDrawGeoBandChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS),
+              let f = codeBandFrame(doc: doc,
+                  code: code, bg: bg,
+                  minRunFrac: 0.40)
+        else {
+            ck("pdf_draw_geo_band", false,
+               "no-band")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf draw geoband band=none")
+            return
+        }
+        let width = f.right - f.left
+        let okL = f.left >= 0.082
+            && f.left <= 0.118
+        let okW = width >= 0.76 && width <= 0.84
+        let detail = String(format:
+            "l=%.3f w=%.3f", f.left, width)
+        ck("pdf_draw_geo_band", okL && okW,
+           detail)
+        DiagLog.shared.log(
+            okL && okW ? .info : .error,
+            "EXPORT pdf draw geoband " + detail)
+    }
+
+    /// 自绘内容几何负对照（fix_export_geo_
+    /// converge2）：无代码块的同形夹具
+    /// （makeDrawGeoControlContext）直绘产物
+    /// 上，量测器须报无带——证带量测在自绘
+    /// 面不虚报（页眉胶囊/头像等近色面不冒充
+    /// 代码带）；量出带或无产物即本项红。仪
+    /// 器对窄带偏移的灵敏度由打印面 pdf_geo_
+    /// narrow_control 同器证明（codeBandFrame
+    /// 共用单点），本项守虚报面。
+    static func pdfDrawGeoControlChecks(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard let data, !data.isEmpty,
+              let doc = PDFDocument(data: data),
+              let code = geoCodeExpect(),
+              let bg = parseCSSColor(ctx.pageBgCSS)
+        else {
+            ck("pdf_draw_geo_noband_control",
+               false, "no-pdf")
+            DiagLog.shared.log(.error,
+                "EXPORT pdf draw geoband control"
+                    + " no-pdf")
+            return
+        }
+        let f = codeBandFrame(doc: doc,
+            code: code, bg: bg, minRunFrac: 0.25)
+        let clean = f == nil
+        ck("pdf_draw_geo_noband_control", clean,
+           clean ? "band=none" : "band=found")
+        DiagLog.shared.log(
+            clean ? .info : .error,
+            "EXPORT pdf draw geoband control "
+                + (clean ? "band=none"
+                         : "band=found"))
+    }
+}
+
+/// 自绘内容几何 stage 编排（fix_export_geo_
+/// converge2，与判读同居本册）：几何夹具与
+/// 无带对照夹具各经 PdfDrawMaker 直绘一册
+/// 串行续制；实例自持在制 Maker 与两项
+/// once 守卫——每轮探针一实例，实制与看门
+/// 狗 nil 兜底共用同一守卫（先到者落检查、
+/// 后到者跳过），与主册各 stage 守卫同纪律。
+final class DrawGeoStageRunner {
+    private var maker: PdfDrawMaker?
+    private var bandDone = false
+    private var controlDone = false
+
+    func run(ck: (String, Bool, String) -> Void,
+             done: @escaping () -> Void) {
+        let geoCtx = BridgeExportProbe
+            .makeGeoContext()
+        let m1 = PdfDrawMaker()
+        maker = m1
+        m1.make(ctx: geoCtx,
+                fileName:
+                    "export-probe-draw-geo.pdf") {
+            url in
+            self.maker = nil
+            self.bandOnce(
+                data: url.flatMap {
+                    try? Data(contentsOf: $0)
+                }, ctx: geoCtx, ck: ck)
+            let ctlCtx = BridgeExportProbe
+                .makeDrawGeoControlContext()
+            let m2 = PdfDrawMaker()
+            self.maker = m2
+            m2.make(ctx: ctlCtx,
+                    fileName:
+                        "export-probe-draw-geoctl.pdf") {
+                url2 in
+                self.maker = nil
+                self.controlOnce(
+                    data: url2.flatMap {
+                        try? Data(contentsOf: $0)
+                    }, ctx: ctlCtx, ck: ck)
+                done()
+            }
+        }
+    }
+
+    /// 看门狗兜底：stage 未达/未完时以 nil
+    /// 落两项红（已落不重落，守卫共用）。
+    func failClosed(
+        ck: (String, Bool, String) -> Void) {
+        bandOnce(data: nil,
+            ctx: BridgeExportProbe
+                .makeGeoContext(), ck: ck)
+        controlOnce(data: nil,
+            ctx: BridgeExportProbe
+                .makeDrawGeoControlContext(),
+            ck: ck)
+    }
+
+    private func bandOnce(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard !bandDone else { return }
+        bandDone = true
+        BridgeExportProbe.pdfDrawGeoBandChecks(
+            data: data, ctx: ctx, ck: ck)
+    }
+
+    private func controlOnce(
+        data: Data?, ctx: ExportContext,
+        ck: (String, Bool, String) -> Void) {
+        guard !controlDone else { return }
+        controlDone = true
+        BridgeExportProbe
+            .pdfDrawGeoControlChecks(
+                data: data, ctx: ctx, ck: ck)
+    }
 }

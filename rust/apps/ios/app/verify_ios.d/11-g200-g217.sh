@@ -3800,6 +3800,53 @@ if has 'func codeBandFrame(' MomentBridgeExportProbeBg.swift \
 else
   bad "PR234-20 内容几何双面守覆盖缺件"
 fi
+# PR234-21 自绘边距规格绑定（fix_export_geo_
+# converge2，用户 2026-12-04 裁两笔登记欠账
+# 不留置）：自绘 margin 由平行值 45 改判收敛
+# 规格同账表达式 45.35 + 16——与打印面 calc
+# (16mm + 16px) 两分量逐一对应（16mm 边距
+# 量 pt 值 + 壳内距）；旧字面清零；规格单点
+# （CSS calc）与自绘值成对在位——任一侧改
+# 判而另一侧未随即红，「换核即漂」面退役。
+if has 'static let margin: CGFloat = 45.35 + 16' MomentExportPdfDraw.swift \
+   && [ "$(grep -c 'static let margin: CGFloat = 45$' MomentExportPdfDraw.swift)" = 0 ] \
+   && has 'padding:24px calc(16mm + 16px) 40px' MomentExportStyles.swift; then
+  ok "PR234-21 自绘边距规格绑定（45.35+16 同账 + CSS 单点成对 + 旧平行值清零）"
+else
+  bad "PR234-21 自绘边距规格绑定缺件"
+fi
+# PR234-22 自绘内容几何守覆盖（fix_export_
+# geo_converge2：双面守扩展到自绘出口——几
+# 何带判读 + 无带负对照 + 对照夹具 + stage
+# 接线 + draw geoband 记行锚登记）
+if has 'func pdfDrawGeoBandChecks(' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_draw_geo_band' MomentBridgeExportProbePdf.swift \
+   && has 'func pdfDrawGeoControlChecks(' MomentBridgeExportProbePdf.swift \
+   && has 'pdf_draw_geo_noband_control' MomentBridgeExportProbePdf.swift \
+   && has 'EXPORT pdf draw geoband' MomentBridgeExportProbePdf.swift \
+   && has 'makeDrawGeoControlContext' MomentBridgeExportProbeFixture.swift \
+   && has 'final class DrawGeoStageRunner' MomentBridgeExportProbePdf.swift \
+   && has 'drawGeoRunner.run(' MomentBridgeExportProbe.swift \
+   && has '"EXPORT pdf draw geoband"' MomentDiagCoverage.swift; then
+  ok "PR234-22 自绘内容几何守覆盖（带判读 + 无带对照 + 锚登记）"
+else
+  bad "PR234-22 自绘内容几何守覆盖缺件"
+fi
+# PR234-23 纸面框负对照夹具形态（fix_export_
+# geo_converge2：对照有效性的构造点——body
+# 底色压白注入与包装层 80% 窄化成对在位 +
+# 定量带判据；原单窄包装层形态自始不成立
+# （115 装机满幅读数），任一构造件缺失即
+# 退回该形态、装机必红——静态先锁构造）
+if has 'body{background-color:' MomentBridgeExportProbe.swift \
+   && has '#ffffff !important}' MomentBridgeExportProbe.swift \
+   && has 'width:80%;margin-left:auto;' MomentBridgeExportProbe.swift \
+   && has 'f.left >= 0.07' MomentBridgeExportProbeBg.swift \
+   && has 'f.right <= 0.93' MomentBridgeExportProbeBg.swift; then
+  ok "PR234-23 纸面框负对照夹具形态（压白 + 窄化成对 + 定量带）"
+else
+  bad "PR234-23 纸面框负对照夹具形态缺件"
+fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
 # SD237-1 渲染器落位与零 WebKit 耦合（自绘
