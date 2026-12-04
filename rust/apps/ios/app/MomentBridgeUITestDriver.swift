@@ -549,6 +549,22 @@ final class UITestDriver {
                 steps: UITestScenarioSeedPlaceholder
                     .steps),
             UITestScenarioDef(
+                name: "hashtag_pill_roundtrip",
+                fixture: .title,
+                grades: grades(
+                    "HT236：正文行内标签胶囊的真实"
+                    + "输入路径回路——经注册表取真 "
+                    + "UITextView、以 UITextInput "
+                    + "insertText/deleteBackward 驱"
+                    + "动（与软键盘同一 delegate "
+                    + "链），证回车前字面/回车成形/"
+                    + "标记段逐值/像素圆角判读/删 # "
+                    + "辞焦溶解/与高亮并存；物理键投"
+                    + "递与 IME 组字不在证据面，归真"
+                    + "机终判。"),
+                steps: UITestScenarioHashtagPill
+                    .steps),
+            UITestScenarioDef(
                 name: "media_content_convergence",
                 fixture: .mediaOpen,
                 grades: grades(

@@ -51,12 +51,16 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # P-08 增补（impl_cross_column_drag_20261203）：
 # Home 后接 DragCross（跨栏拖拽景分册），件
 # 数 23→24。
+# HT236 增补（fix_editor_hashtag_pill_
+# 20261204）：Editor 后接 Hashtag（正文标
+# 签胶囊景分册），件数 24→25。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
   MomentBridgeUITestDriver.swift \
   MomentBridgeUITestDriverRun.swift \
   MomentBridgeUITestEditor.swift \
+  MomentBridgeUITestHashtag.swift \
   MomentBridgeUITestTitle.swift \
   MomentBridgeUITestMath.swift \
   MomentBridgeUITestSlash.swift \

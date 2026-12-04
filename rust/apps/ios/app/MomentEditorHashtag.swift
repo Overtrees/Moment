@@ -1,0 +1,320 @@
+// ── 正文行内标签胶囊（HT236，用户 2026-12-04
+// 钉死形态）──
+// 定因（源码实证，报告 fix_editor_hashtag_pill_
+// 20261204）：编辑面行内渲染的唯一通道是 runs
+// 模型（Marks.attributed 构建、Marks.runs(from:)
+// 回读字体特征），`#标题` 纯文本不产生任何标记；
+// 字面语法 acts 的既有呈现机制是「显示层涂装、
+// 不入 runs」（==高亮== 经 Marks.applyHighlightTint
+// 在建串时涂底）。hashtag 在两层皆缺：无解析、
+// 无涂装——本文件补齐两层，形态按用户裁定：
+// 输入成形、回车后即时渲染成胶囊包裹文本（与
+// 卡面 .glass-tag 同语义：glassLabelAccent 字色
+// + glassControl 底/边），非仅变色。
+//
+// 成形时机（与 Web 编辑器 Enter 臂同点）：涂装
+// 只在建串（reloadContent）与「非编辑态刷新」
+// 两面发生——编辑中（第一响应者）的块不刷新，
+// 键入期恒字面；回车拆块后源块 nodeVersion 变
+// 更触发整串重建、涂装同拍落位。编辑/退格的收
+// 敛同走非编辑态刷新（与 applyHighlightTint 的
+// 边界重形成口径一致）。
+//
+// 数据面零侵入：胶囊是显示层属性（自定义键
+// .momentHashtag + 前景覆写），Marks.runs(from:)
+// 不读此二者（逐键已核），正文 text/runs/落盘
+// 与无胶囊时逐字一致；# 字面保留在胶囊内——
+// 编辑面不隐藏字面字符（==高亮== 保字面同规），
+// 去 # 是卡面纯展示面的口径（TH227）、不串面。
+
+import Foundation
+import UIKit
+
+extension NSAttributedString.Key {
+    /// 行内标签胶囊的显示层标记键：只供布局片段
+    /// 绘制与涂装对账，任何回读/落盘路径不得消费。
+    static let momentHashtag = NSAttributedString.Key(
+        "momentHashtag")
+}
+
+/// 标签扫描单点：与 Web scan_tags / is_tag_char
+/// （list.rs）及原生卡面派生 MomentHomeDerive.tags
+/// 逐字同口径——`#` 起始、其后 1 个以上标签字
+/// （alphanumerics ∪ '_' ∪ '-'，CJK 已含于
+/// alphanumerics）即成段，任意位置、无前置边界
+/// 要求；段含 `#` 本体。返回 UTF-16 偏移段。
+/// 纯 Foundation、无 UIKit 依赖（宿主 harness
+/// 可直跑，见报告实跑账）。
+enum HashtagScan {
+    static func isTagChar(_ ch: Character) -> Bool {
+        if ch == "_" || ch == "-" { return true }
+        return ch.unicodeScalars.allSatisfy {
+            CharacterSet.alphanumerics.contains($0)
+        }
+    }
+
+    static func ranges(in text: String) -> [NSRange] {
+        let chars = Array(text)
+        guard !chars.isEmpty else { return [] }
+        var offsets = [Int](repeating: 0,
+                            count: chars.count + 1)
+        for i in chars.indices {
+            offsets[i + 1] = offsets[i]
+                + chars[i].utf16.count
+        }
+        var out: [NSRange] = []
+        var i = 0
+        while i < chars.count {
+            if chars[i] == "#" {
+                var j = i + 1
+                while j < chars.count,
+                      isTagChar(chars[j]) {
+                    j += 1
+                }
+                if j > i + 1 {
+                    out.append(NSRange(
+                        location: offsets[i],
+                        length: offsets[j] - offsets[i]))
+                    i = j
+                    continue
+                }
+            }
+            i += 1
+        }
+        return out
+    }
+}
+
+/// 涂装 pass（显示层单点）：建串面（reloadContent
+/// 的可变副本）与刷新面（在席 textStorage）共用
+/// 本体。涂前先清旧标记段并恢复其前景为基准色
+/// （带删除线的段不恢复——完成态待办的整串灰字
+/// 由 applyDoneStyle 后置覆写、不归本面管）。
+/// 资格守卫：段首带 attachment（公式图位）/link
+/// （链接段）/等宽字体（行内代码）/删除线（完成
+/// 态）的段不涂——胶囊只落普通正文段。
+enum HashtagPillPaint {
+
+    static func markedRanges(
+        in attr: NSAttributedString) -> [NSRange] {
+        guard attr.length > 0 else { return [] }
+        var out: [NSRange] = []
+        attr.enumerateAttribute(
+            .momentHashtag,
+            in: NSRange(location: 0, length: attr.length)
+        ) { v, r, _ in
+            if v != nil { out.append(r) }
+        }
+        return out
+    }
+
+    private static func eligible(
+        _ attr: NSAttributedString, at loc: Int) -> Bool {
+        let a = attr.attributes(
+            at: loc, effectiveRange: nil)
+        if a[.attachment] != nil { return false }
+        if a[.link] != nil { return false }
+        if a[.strikethroughStyle] != nil { return false }
+        if let f = a[.font] as? UIFont,
+           f.fontDescriptor.symbolicTraits
+            .contains(.traitMonoSpace) {
+            return false
+        }
+        return true
+    }
+
+    /// 全量涂装（清旧 → 按现行文本重扫）：返回实
+    /// 涂段数。建串面与刷新面同体，段集恒由文本
+    /// 当前真值派生（准确性：标记范围与字面严格
+    /// 对应，不留陈旧段）。
+    @discardableResult
+    static func apply(
+        to attr: NSMutableAttributedString,
+        baseColor: UIColor) -> Int {
+        for r in markedRanges(in: attr) {
+            attr.removeAttribute(.momentHashtag,
+                                 range: r)
+            let a = attr.attributes(
+                at: r.location, effectiveRange: nil)
+            if a[.strikethroughStyle] == nil {
+                attr.addAttribute(.foregroundColor,
+                                  value: baseColor,
+                                  range: r)
+            }
+        }
+        var n = 0
+        for r in HashtagScan.ranges(in: attr.string)
+        where eligible(attr, at: r.location) {
+            attr.addAttribute(.momentHashtag,
+                              value: true, range: r)
+            attr.addAttribute(.foregroundColor,
+                              value: T.glassLabelAccentUI,
+                              range: r)
+            n += 1
+        }
+        return n
+    }
+
+    /// 非编辑态刷新（updateUIView 面）：现存段集
+    /// 与文本派生段集（含资格过滤）逐值一致则不
+    /// 写（返回 nil，防每轮更新白扰布局）；变化
+    /// 才整段重涂并返回新段数（供 Diag 记账）。
+    static func refresh(
+        storage: NSTextStorage,
+        baseColor: UIColor) -> Int? {
+        let want = HashtagScan.ranges(in: storage.string)
+            .filter { eligible(storage, at: $0.location) }
+        if markedRanges(in: storage) == want {
+            return nil
+        }
+        storage.beginEditing()
+        let n = apply(to: storage, baseColor: baseColor)
+        storage.endEditing()
+        return n
+    }
+}
+
+/// 胶囊绘制片段（TextKit 2 定制布局片段）：draw
+/// 先于正文绘制标记段的胶囊底（glassControlTint
+/// 填充 + glassBorder 描边、半径 = 高/2 的真胶
+/// 囊形，非 .backgroundColor 的方角涂底），再
+/// super.draw 绘字形——字色由涂装面的前景覆写
+/// 承担。段矩形经 enumerateTextSegments 求（与
+/// 选区/高亮同源的段几何面），坐标按片段原点
+/// 换算到绘制上下文。
+final class HashtagPillLayoutFragment:
+    NSTextLayoutFragment {
+
+    override func draw(at point: CGPoint,
+                       in context: CGContext) {
+        drawPills(at: point, in: context)
+        super.draw(at: point, in: context)
+    }
+
+    private func drawPills(at point: CGPoint,
+                           in context: CGContext) {
+        guard let lm = textLayoutManager,
+              let storage = lm.textContentManager
+                  as? NSTextContentStorage
+        else { return }
+        let docStart = lm.documentRange.location
+        let fragStart = lm.offset(
+            from: docStart, to: rangeInElement.location)
+        let fragEnd = lm.offset(
+            from: docStart, to: rangeInElement.endLocation)
+        guard fragEnd > fragStart else { return }
+        let fragRange = NSRange(
+            location: fragStart,
+            length: fragEnd - fragStart)
+        let traits = UITraitCollection.current
+        let fill = T.glassControlTintUI
+            .resolvedColor(with: traits)
+        let stroke = T.glassBorderUI
+            .resolvedColor(with: traits)
+        guard let full = storage.attributedString
+        else { return }
+        for r in HashtagPillPaint.markedRanges(
+            in: full) {
+            let hit = NSIntersectionRange(r, fragRange)
+            guard hit.length > 0 else { continue }
+            let fontSize = (full.attribute(
+                .font, at: hit.location,
+                effectiveRange: nil) as? UIFont)?
+                .pointSize ?? 16
+            guard let segStart = lm.location(
+                    docStart, offsetBy: hit.location),
+                  let segEnd = lm.location(
+                    segStart, offsetBy: hit.length),
+                  let segRange = NSTextRange(
+                    location: segStart, end: segEnd)
+            else { continue }
+            lm.enumerateTextSegments(
+                in: segRange, type: .standard,
+                options: []) { _, rect, _, _ in
+                var pill = rect.offsetBy(
+                    dx: point.x
+                        - layoutFragmentFrame.origin.x,
+                    dy: point.y
+                        - layoutFragmentFrame.origin.y)
+                // 横向内距按字号派生（卡面 chip
+                // 5–7pt@10–11pt 的同比例放大）；
+                // 纵向收边到字形行的胶囊高（卡面
+                // 行高比 ≈1.6 同口径、上限钳制）。
+                let pad = fontSize * 0.34
+                pill.origin.x -= pad
+                pill.size.width += pad * 2
+                let h = min(pill.height,
+                            fontSize * 1.62)
+                pill.origin.y += (pill.height - h) / 2
+                pill.size.height = h
+                let path = UIBezierPath(
+                    roundedRect: pill,
+                    cornerRadius: h / 2)
+                fill.setFill()
+                path.fill()
+                stroke.setStroke()
+                path.lineWidth = 1
+                path.stroke()
+                return true
+            }
+        }
+    }
+}
+
+/// 布局委托（片段工厂）：全部元素回胶囊片段类
+/// （无标记段时 drawPills 零命中、与系统片段等
+/// 价）。安装面见 HashtagPillLayout.install。
+final class HashtagPillLayoutDelegate: NSObject,
+    NSTextLayoutManagerDelegate {
+
+    static let shared = HashtagPillLayoutDelegate()
+
+    func textLayoutManager(
+        _ textLayoutManager: NSTextLayoutManager,
+        textLayoutFragmentFor location: NSTextLocation
+    ) -> NSTextLayoutFragment {
+        var element: NSTextElement?
+        textLayoutManager.textContentManager?
+            .enumerateTextElements(from: location) {
+                el in
+                element = el
+                return false
+            }
+        guard let element else {
+            return NSTextLayoutFragment(
+                textElement: NSTextElement(
+                    textContentManager:
+                        textLayoutManager
+                            .textContentManager),
+                range: nil)
+        }
+        return HashtagPillLayoutFragment(
+            textElement: element, range: nil)
+    }
+}
+
+/// 布局委托安装单点（BlockTextView.makeUIView
+/// 调用）：委托位空才装、已被占用（UIKit 或他
+/// 面）绝不覆盖——两态各记一次性 Diag 行，装机
+/// 判读以此行定安装真值（decision 记行，红线 9）。
+enum HashtagPillLayout {
+    static func install(into tv: UITextView) {
+        guard let lm = tv.textLayoutManager
+        else { return }
+        if lm.delegate
+            === HashtagPillLayoutDelegate.shared {
+            return
+        }
+        if lm.delegate == nil {
+            lm.delegate = HashtagPillLayoutDelegate
+                .shared
+            DiagLog.shared.logOnce(
+                "edit-hashtag-layout-ok", .info,
+                "EDIT hashtag layout delegate=1")
+        } else {
+            DiagLog.shared.logOnce(
+                "edit-hashtag-layout-blocked", .warn,
+                "EDIT hashtag layout delegate=0")
+        }
+    }
+}

@@ -18,7 +18,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/bridge.o" "$OUT/bridge_tools.o" \
   "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_settingstools.o" \
   "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" \
-  "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
+  "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
   "$OUT/title_caret.o" "$OUT/liveops.o" \
   "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" "$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \
@@ -53,7 +53,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/delim_close.o" \
   "$OUT/blockviews.o" \
   "$OUT/card_blockview.o" "$OUT/attachment_blocks.o" \
-  "$OUT/editortext.o" \
+  "$OUT/editortext.o" "$OUT/editorhashtag.o" \
   "$OUT/settings.o" "$OUT/settings_backup.o" "$OUT/settings_weather.o" "$OUT/settings_gestures.o" "$OUT/settings_language.o" "$OUT/settings_advanced.o" \
   "$OUT/library.o" "$OUT/library_load.o" "$OUT/library_deletion.o" "$OUT/library_persist.o" "$OUT/library_backup.o" "$OUT/library_links.o" "$OUT/library_types.o" "$OUT/library_seed.o" "$OUT/home_derive.o" "$OUT/home_avatar.o" "$OUT/home_scroll.o" "$OUT/home_listrows.o" "$OUT/home_grid.o" "$OUT/home_multiselect.o" "$OUT/multi_export_core.o" \
   "$OUT/persistedledger.o" \

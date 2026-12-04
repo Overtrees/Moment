@@ -4740,5 +4740,81 @@ else
   bad "TH227 卡面胶囊去 # 漂移：$TH227OUT"
 fi
 
+echo "[236] 正文行内标签胶囊（fix_editor_hashtag_pill_20261204，HT236，用户 2026-12-04 钉死形态：正文输入 #标题、回车后即时渲染成胶囊包裹文本——与卡面 .glass-tag 同语义、非仅变色；定因：编辑面 runs 模型无 hashtag 通道 + 字面 acts 的显示层涂装链无此函数，两层皆缺；落法 = 扫描单点（与 Web scan_tags/卡面派生同口径）+ 显示层涂装（自定义键、不入 runs）+ TextKit 2 定制布局片段绘真胶囊（glass 令牌族）；成形时机与 Web Enter 臂同点：编辑中不刷新、回车重建面成形；本组归静态段（纯源码扫描），行为面由宿主 harness（扫描器实跑）+ 装机景 hashtag_pill_roundtrip（真实输入路径）守）"
+HT236OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+core = rd("MomentEditorHashtag.swift")
+text = rd("MomentEditorText.swift")
+marks = rd("MomentMarks.swift")
+tokens = rd("MomentTokens.swift")
+driver = rd("MomentBridgeUITestDriver.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# HT236-1 扫描单点与口径：HashtagScan 定义恰一处、
+# 字符类与 Web scan_tags 同面（alphanumerics +
+# '_'/'-' 字面守卫 + '#' 起始 + 非空判定）。
+need("HT236-1 scan-def", core.count("enum HashtagScan") == 1)
+need("HT236-1 scan-charset",
+     "CharacterSet.alphanumerics" in core
+     and 'ch == "_" || ch == "-"' in core)
+need("HT236-1 scan-nonempty", "if j > i + 1" in core)
+# HT236-2 涂装单点：定义在核心文件、消费恰两面
+# （建串 reloadContent 的 apply + 非编辑态 refresh）。
+need("HT236-2 paint-def",
+     core.count("enum HashtagPillPaint") == 1)
+need("HT236-2 apply-site",
+     text.count("HashtagPillPaint.apply(") == 1)
+need("HT236-2 refresh-site",
+     text.count("HashtagPillPaint.refresh(") == 1)
+# HT236-3 负面对照（数据零侵入）：runs 回读本体
+# 不得消费胶囊键/字色键——胶囊恒显示层、落盘逐字。
+runs_seg = marks.split("static func runs(from")[-1]
+need("HT236-3 runs-clean",
+     "momentHashtag" not in runs_seg
+     and "glassLabelAccent" not in runs_seg)
+need("HT236-3 key-def",
+     core.count("static let momentHashtag") == 1)
+# HT236-4 代码块排除两面在位（源码面不涂装）。
+need("HT236-4 codeblock-guard",
+     text.count('block.type != "codeBlock"') >= 2)
+# HT236-5 令牌单源：字色 UI 变体在令牌文件定义、
+# 绘制只消费 glass 三令牌、无裸值色。
+need("HT236-5 token-def",
+     "static var glassLabelAccentUI" in tokens)
+need("HT236-5 token-use",
+     "T.glassControlTintUI" in core
+     and "T.glassBorderUI" in core
+     and "T.glassLabelAccentUI" in core)
+# HT236-6 绘制与记行面：布局片段 + 委托安装 +
+# decision 记行（layout/form/pills 三行首实存）。
+need("HT236-6 fragment",
+     "final class HashtagPillLayoutFragment" in core
+     and "enumerateTextSegments" in core)
+need("HT236-6 diag",
+     "EDIT hashtag layout delegate=1" in core
+     and "EDIT hashtag form" in text
+     and "EDIT hashtag pills" in text)
+# HT236-7 装机景注册在位（行为面归该景实跑）。
+need("HT236-7 scenario",
+     '"hashtag_pill_roundtrip"' in driver)
+if problems:
+    print("HT236 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("HT236 OK")
+PYEOF
+)
+if [ "$HT236OUT" = "HT236 OK" ]; then
+  ok "HT236-1..7 正文行内标签胶囊（扫描单点同口径 / 涂装两面单点 / runs 零侵入负对照 / 代码块排除 / glass 令牌单源 / 片段绘制+记行 / 装机景注册）"
+else
+  bad "HT236 正文行内标签胶囊漂移：$HT236OUT"
+fi
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi

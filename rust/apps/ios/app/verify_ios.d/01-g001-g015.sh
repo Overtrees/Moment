@@ -947,6 +947,10 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                "MomentBridgeScenariosEngine.swift",
                "MomentBridgeScenariosCleanup.swift",
                "MomentBridgeUITestEditor.swift",
+               # HT236 增补（fix_editor_hashtag_
+               # pill_20261204）：标签胶囊景分册同
+               # 为自检夹具字面量面，豁免随新文件。
+               "MomentBridgeUITestHashtag.swift",
                "MomentBridgeUITestMath.swift",
                "MomentBridgeUITestBlocks.swift",
                "MomentBridgeUITestImage.swift",
