@@ -272,7 +272,6 @@
   "menu.delete_block": "Delete block",
   "menu.export": "Export note",
   "menu.export_sub": "Markdown · HTML · PDF",
-  "menu.paragraph": "Body text",
   "menu.redo": "Redo",
   "menu.redo_sub": "Shortcut → Cmd+Shift+Z / three-finger swipe right",
   "menu.twopane": "Two-pane independent scroll",

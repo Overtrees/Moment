@@ -29,78 +29,32 @@ final class EditorTextView: UITextView {
         }
     }
 
-    /// 正文点按聚焦入口（fix_editor_body_tap_focus，
-    /// 2026-12-04）：SEL238 选区门关闭时 UITextView
-    /// 自身的点按落焦随文本交互一并停摆（0.9.114
-    /// 真机实报：点正文无光标无键盘；桥复现 claim
-    /// ok=1 而 EDIT focus begin 恒缺席、editing-
-    /// BlockId 恒不置位）——点按入口改由本识别器
-    /// 承担：非编辑块点按 → 写聚焦意图（focus-
-    /// BlockId + 点位落点）→ 认领单点投递（门谓词
-    /// 含意图项、投递时门已开，见 selGateWanted）。
-    /// cancelsTouchesInView=false 旁观式挂载：编
-    /// 辑中系统点按（落点/双击选词）全程不受扰，
-    /// 本识别器只在非编辑态由 handler 守卫放行。
-    override init(frame: CGRect,
-                  textContainer: NSTextContainer?) {
-        super.init(frame: frame,
-                   textContainer: textContainer)
-        installFocusTap()
-    }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        installFocusTap()
-    }
-
-    private func installFocusTap() {
-        let tap = UITapGestureRecognizer(
-            target: self,
-            action: #selector(focusTapFired(_:)))
-        tap.cancelsTouchesInView = false
-        addGestureRecognizer(tap)
-    }
-
-    /// 最近一次按下时刻（点按时长守卫源）：长按
-    /// 拾起后的同位松手（≥480ms）不误报点按；拖
-    /// 动由点按识别器自身的移动容差自败。
-    private var focusTapDownAt: Date?
-
-    @objc private func focusTapFired(
-        _ gr: UITapGestureRecognizer) {
-        guard let ed = navEditor, let bid = navBlockId
-        else { return }
-        // 已在本块编辑中（系统点按自理落点）、意
-        // 图已在途、卡菜单在席（拾起呈现面）：不
-        // 重复投递。
-        guard ed.editingBlockId != bid,
-              ed.focusBlockId != bid,
-              ed.cardMenuBlockId == nil else { return }
-        if let down = focusTapDownAt,
-           Date().timeIntervalSince(down) > 0.35 {
-            return
+    /// 长按分工的文本侧执行点（fix_editor_tap_
+    /// session 机制替换，SEL238 状态门整段退役）：
+    /// 本视图的可选性恒开（isSelectable 无人赋
+    /// 值、UIKit 默认 true）——点按落焦与编辑中
+    /// 选区全走 UIKit 原生面，无旁路识别器、无
+    /// 状态门。唯一被仲裁的是长按一族（选区/放
+    /// 大镜的 UILongPressGestureRecognizer）：
+    /// 非本块编辑中即否决其启动，长按由此独归
+    /// DragPressEngine 拾起。否决点是 UIKit 给
+    /// 视图对自身识别器的唯一裁决面，裁决在识
+    /// 别器将启的同步瞬间读 editingBlockId（由
+    /// didBegin/EndEditing 同步置清、无声明式更
+    /// 新轮介入），不存在门同步时序。规则本体
+    /// 不在此重述：与拾起侧 dragAllowed 同源消
+    /// 费 EditorModel.isEditingTextBlock（分工
+    /// 只一处说了算，见该谓词注与报告 Q1–Q3）。
+    /// 点按/双击识别器不在否决面：单点原生落
+    /// 焦、双击原生选词，均为编辑会话的正道。
+    override func gestureRecognizerShouldBegin(
+        _ gr: UIGestureRecognizer) -> Bool {
+        if gr is UILongPressGestureRecognizer,
+           let ed = navEditor, let bid = navBlockId,
+           !ed.isEditingTextBlock(bid, isText: true) {
+            return false
         }
-        var caret = -1
-        if let pos = closestPosition(
-            to: gr.location(in: self)) {
-            // UITextInput 偏移与 selectedRange 同
-            // 为 UTF-16 口径；pendingCaretOffset
-            // 消费面为字符口径，换算单点在此。
-            let u16 = offset(
-                from: beginningOfDocument, to: pos)
-            let s = text ?? ""
-            caret = String(decoding:
-                s.utf16.prefix(max(0, u16)),
-                as: UTF16.self).count
-            ed.pendingCaretOffset = caret
-        } else {
-            ed.focusCaretEnd = true
-        }
-        // 意图置位恒在落点之后：认领消费读到的落
-        // 点即本点位（与画布路径同序）。
-        ed.focusBlockId = bid
-        DiagLog.shared.log(.info,
-            "EDIT tap focus \(bid) at=\(caret)")
+        return true
     }
     /// 跨块方向键导航的模型钩（BlockTextView 注入）：
     /// pressesBegan 先问 EditorModel.handleKey，消费
@@ -276,7 +230,6 @@ final class EditorTextView: UITextView {
     override func touchesBegan(_ touches: Set<UITouch>,
                                with event: UIEvent?) {
         // 点按散目标列会话（Web pointerdown 口径）。
-        focusTapDownAt = Date()
         navEditor?.resetArrowGoal()
         super.touchesBegan(touches, with: event)
     }

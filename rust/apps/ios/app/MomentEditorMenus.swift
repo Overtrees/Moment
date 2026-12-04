@@ -150,14 +150,20 @@ extension EditorView {
         }
     }
 
-    /// 块类型转换菜单呈现层（0.9.47）：锚定/翻转/钳
-    /// 制与 cardMenuLayer 同口径；由按压引擎拾起时
-    /// 置位 blockMenuBlockId（行侧 onPickup），转入
-    /// 拖动自动收起、原地松手留存，点遮罩关闭。项
-    /// 集 = 旧 .contextMenu 全集（文本块七项转换 +
-    /// 删除块；非文本非卡行只有删除块），面板高按
-    /// 项数（menuItem 50/项 + 内距 14）、上限 340
-    /// 超出内滚。
+    /// 删除块单项菜单呈现层（0.9.47 出身）：锚定/
+    /// 翻转/钳制与 cardMenuLayer 同口径；由按压引
+    /// 擎拾起时置位 blockMenuBlockId（行侧 onPick-
+    /// up），转入拖动自动收起、原地松手留存，点遮
+    /// 罩关闭。样式转换七项已退役（2026-12-04 用
+    /// 户裁定，eval_text_longpress_pickup_style_
+    /// menu：样式菜单骑拾起为原生独有形态、Web
+    /// 拾起文本块无菜单，七项转换收敛编辑内斜杠
+    /// 单路径）；本层留置的唯一理由 = 删除块在编
+    /// 辑内无同位等价入口（硬门核实见 fix_style_
+    /// menu_pickup_retire 报告），其最终处置（单
+    /// 项最小保留 / 编辑内补入口后整层退役）待用
+    /// 户裁定——裁定前本层只承载删除块一项，面板
+    /// 高恒单项（menuItem 50 + 内距 14）。
     var blockMenuLayer: some View {
         GeometryReader { geo in
             let menuBid = editor.blockMenuBlockId ?? ""
@@ -165,9 +171,7 @@ extension EditorView {
             let top = (blk?.frameMinY ?? 160)
                 + (editor.twoPaneIndependent ? 155 : 0)
             let bh = blk?.height ?? 24
-            let itemCount = (blk?.isText == true ? 7 : 0) + 1
-            let panelH = min(CGFloat(itemCount) * 50 + 14,
-                             340)
+            let panelH: CGFloat = 50 + 14
             let below = top + bh + 8
             let panelTop = below + panelH
                 > geo.size.height - 12
@@ -190,59 +194,15 @@ extension EditorView {
         }
     }
 
-    /// 类型转换菜单本体（项与动作 = 旧 .contextMenu
-    /// 全集同义；浮层档、radius 22 与卡菜单同形态）。
+    /// 删除块单项菜单本体（浮层档、radius 22 与卡
+    /// 菜单同形态）。转换七项退役后恒只一项（留置
+    /// 理由见 blockMenuLayer 头注）；ScrollView 容
+    /// 器为旧多项形态的结构遗存、单项下恒不滚动，
+    /// 随本层最终处置一并裁量、本轮不动结构。
     private func blockMenuPanel(block: BlockState?)
         -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if let block, block.isText {
-                    menuItem(icon: Icons.textAlignleft,
-                             title: Lang.t("menu.paragraph")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "paragraph")
-                    }
-                    menuItem(icon: Icons.textformatSize,
-                             title: Lang.t("slash.heading1")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "heading",
-                                            level: 1)
-                    }
-                    menuItem(icon: Icons.textformatSize,
-                             title: Lang.t("slash.heading2")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "heading",
-                                            level: 2)
-                    }
-                    menuItem(icon: Icons.textformatSize,
-                             title: Lang.t("slash.heading3")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "heading",
-                                            level: 3)
-                    }
-                    menuItem(icon: Icons.checklist,
-                             title: Lang.t("slash.todo")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "todo")
-                    }
-                    menuItem(icon: Icons.quoteOpening,
-                             title: Lang.t("slash.quote")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "quote")
-                    }
-                    menuItem(icon: Icons.exclamationmarkBubble,
-                             title: Lang.t("callout.tip")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "callout")
-                    }
-                }
                 if let block {
                     menuItem(icon: Icons.trash, title: Lang.t("menu.delete_block"),
                              danger: true) {

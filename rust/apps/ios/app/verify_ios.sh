@@ -61,6 +61,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestDriverRun.swift \
   MomentBridgeUITestEditor.swift \
   MomentBridgeUITestHashtag.swift \
+  MomentBridgeUITestTapFocus.swift \
   MomentBridgeUITestTitle.swift \
   MomentBridgeUITestMath.swift \
   MomentBridgeUITestSlash.swift \

@@ -565,6 +565,31 @@ final class UITestDriver {
                 steps: UITestScenarioHashtagPill
                     .steps),
             UITestScenarioDef(
+                name: "editor_body_tap_focus",
+                fixture: .longtext,
+                grades: grades(
+                    "TF239 续（fix_editor_tap_"
+                    + "session）：正文点按落焦全链"
+                    + "——机制替换后点按路径无应用"
+                    + "代码（可选性恒开、原生落"
+                    + "焦），本景以原生落焦等效动"
+                    + "作序列驱动（closestPosi-"
+                    + "tion 求落点→becomeFirst-"
+                    + "Responder→selectedRange "
+                    + "落点），证会话建立链（focus "
+                    + "begin→在席编辑态→kb "
+                    + "visible=1→落点逐值）+ 长"
+                    + "按仲裁两态回读（非编辑否"
+                    + "决/编辑放行）+ 真输入落模"
+                    + "型 + 辞焦收口；物理触摸投"
+                    + "递一段已由 0.9.115 真机 "
+                    + "Diag 实证（触摸到达本视图 "
+                    + "20 次），新机制下该段之后"
+                    + "再无应用代码，不在本景证据"
+                    + "面，归真机终判互补。"),
+                steps: UITestScenarioBodyTapFocus
+                    .steps),
+            UITestScenarioDef(
                 name: "media_content_convergence",
                 fixture: .mediaOpen,
                 grades: grades(

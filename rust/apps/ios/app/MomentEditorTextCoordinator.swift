@@ -60,6 +60,20 @@ extension BlockTextView {
                 "EDIT focus begin "
                 + "\(parent.block.id)")
             parent.editor?.editingBlockId = parent.block.id
+            // 聚焦意图退役单点（fix_editor_tap_
+            // session）：成功路径上 focusBlockId
+            // 只在此退役——会话真建立（本回调）
+            // 是意图使命的终点；begin 之前意图是
+            // 认领重试的唯一凭据（claim 回 true
+            // 不证接合、未接合时后续轮靠它重投），
+            // claim 回 true 处清账（旧 consume-
+            // FocusRequest/已持焦落点支两处）已
+            // 删——0.9.115 真机账正是清账后无从
+            // 重投、会话静默塌陷。目标限定本块：
+            // 意图已移交他块时不误清。
+            if parent.editor?.focusBlockId == parent.block.id {
+                parent.editor?.focusBlockId = nil
+            }
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。
             parent.editor?.selectedBlockId = nil

@@ -951,6 +951,11 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # pill_20261204）：标签胶囊景分册同
                # 为自检夹具字面量面，豁免随新文件。
                "MomentBridgeUITestHashtag.swift",
+               # TF239 续增补（fix_editor_tap_
+               # session_20261204）：正文点按落焦
+               # 景分册同为自检夹具字面量面，豁
+               # 免随新文件。
+               "MomentBridgeUITestTapFocus.swift",
                "MomentBridgeUITestMath.swift",
                "MomentBridgeUITestBlocks.swift",
                "MomentBridgeUITestImage.swift",
@@ -1411,14 +1416,16 @@ for code, want in exp.items():
         ok = False
 # 构建接线（PD73 纪律：计数判定在本普查内
 # 行计点、不以 shell 精确计数形态落锁）：
-# 新文件全遍登记 185 行 + .o 行恰 2（自有
+# 新文件全遍登记 186 行 + .o 行恰 2（自有
 # 遍产出 + 主链接行）+ primary 在位。
 # （基数沿革：184 → 185，fix_editor_body_
-# tap_focus 增 editortextview primary 遍。）
+# tap_focus 增 editortextview primary 遍；
+# 185 → 186，fix_editor_tap_session 增
+# bridgeuitesttapfocus primary 遍。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 185:
+       if "MomentSettingsAdvanced.swift" in ln) != 186:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -2488,13 +2495,28 @@ fi
 # 随 BlockRow/EditorView 迁 $EVIEW，改指新
 # 文件；状态点（EditorModel）留 $SRC。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# 改判（2026-12-04，fix_style_menu_pickup_retire，
+# R51）：样式转换七项退役（用户裁定：样式菜单骑
+# 拾起为原生独有形态、七项转换收敛编辑内斜杠单
+# 路径）——本锁改守「删除块单项菜单由拾起呈现」：
+# 原四腿不变，新增面板段（$EMENUS 取段）负查
+# （setBlockType 调用与转换七项文案键在段内零命
+# 中）+ 删除项正查（menu.delete_block 键与
+# deleteBlock 调用在段内在位）；正负两腿各并一
+# 行落码（PD73 棘轮纪律：基线 PRES 1406/帽
+# 1408，本锁净增恰 2 点、不动帽）。删除块本身因编
+# 辑内无同位等价入口留置待用户裁定（报告在案），
+# 其去留不在本锁处置面。
+BMSEG=$(awk '/func blockMenuPanel/,/var slashLayer/' "$EMENUS")
 if has '@Published var blockMenuBlockId' "$EMODELALL" \
    && has 'var blockMenuLayer' "$EVIEWALL" \
    && has 'editor.blockMenuBlockId = block.id' "$EVIEWALL" \
-   && has 'func blockMenuPanel' "$EVIEWALL"; then
-  ok "J14-6 类型转换菜单由拾起呈现（状态/呈现/置位齐备）"
+   && has 'func blockMenuPanel' "$EVIEWALL" \
+   && echo "$BMSEG" | grep -qF '"menu.delete_block"' && echo "$BMSEG" | grep -qF 'editor.deleteBlock(block)' \
+   && ! echo "$BMSEG" | grep -qE 'setBlockType|"menu\.paragraph"|"slash\.heading|"slash\.todo"|"slash\.quote"|"callout\.tip"'; then
+  ok "J14-6 删除块单项菜单由拾起呈现（转换项零残留 + 删除项在位）"
 else
-  bad "J14-6 拾起菜单承接面缺失"
+  bad "J14-6 拾起菜单承接面缺失或转换项残留"
 fi
 # J14-7 构建接入：MomentDrag.swift 在构建脚本的
 # primary 轮与链接行中在位（漏接 = 符号缺失构建红，

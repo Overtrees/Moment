@@ -531,6 +531,10 @@ echo "[174] 聚焦请求认领硬化（fix_inline_math_enter_vanish：0.9.86 装
 # FC174-1 认领单点：定义恰一、调用四点（更
 # 新消费支/递归重试/入窗钩经 attemptPending-
 # FocusClaim/定义行）、入窗补认领定义+钩调用。
+# （fix_editor_tap_session 中途形态曾改判 5
+# ——翻转推迟投递增一调用面；机制替换（门退
+# 役、认领回直投）后该调用面整段删除、复归
+# 4，血统见 fix_editor_tap_session 报告。）
 if [ "$(grep -c 'consumeFocusRequest(' "$ETEXTALL")" = 4 ] \
    && [ "$(grep -c 'attemptPendingFocusClaim(' "$ETEXTALL")" = 2 ] \
    && grep -q 'func consumeFocusRequest' "$ETEXTALL"; then
@@ -1068,10 +1072,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 185 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -1186,7 +1190,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 185 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 186 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -1762,7 +1766,7 @@ if has 'EDIT delim autoclose' "$EMODELALL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXTALL")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 185 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 186 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
@@ -2321,15 +2325,20 @@ else
   bad "FR191-5 记行/登记缺失"
 fi
 # FR191-6 消费面形态守恒（防消费方补丁回
-# 潮）：ETEXT 内 focusBlockId 清账恰三处
-# （既有投递成功异步清/认领耗尽清/已聚焦
-# 落点异步清）、EVIEW 内零清账；投递单点
+# 潮）：ETEXT 内 focusBlockId 清账恰二处
+# （认领耗尽定账清 / didBeginEditing 意图退
+# 役）、EVIEW 内零清账；投递单点
 # consumeFocusRequest 与入窗补认领在位。
-if [ "$(grep -c 'focusBlockId = nil' "$ETEXTALL")" = 3 ] \
+# （fix_editor_tap_session 改判 3→2：旧三处
+# 中的两处成功路径清账——投递成功异步清与
+# 已聚焦落点异步清——即 0.9.115 意图早亡的
+# 清账点、已整组退役；成功路径退役收敛至
+# begin 单点，细粒度形态由 TF239-9 锁。）
+if [ "$(grep -c 'focusBlockId = nil' "$ETEXTALL")" = 2 ] \
    && [ "$(grep -c 'focusBlockId = nil' "$EVIEWALL")" = 0 ] \
    && grep -q 'private func consumeFocusRequest' "$ETEXTALL" \
    && grep -q 'private func attemptPendingFocusClaim' "$ETEXTALL"; then
-  ok "FR191-6 消费面形态守恒（清账恰三 + 投递单点在位）"
+  ok "FR191-6 消费面形态守恒（清账恰二：耗尽+begin 退役 + 投递单点在位）"
 else
   bad "FR191-6 消费面漂移（ETEXT nil=$(grep -c 'focusBlockId = nil' "$ETEXTALL") EVIEW nil=$(grep -c 'focusBlockId = nil' "$EVIEWALL")）"
 fi

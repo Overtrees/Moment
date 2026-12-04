@@ -54,62 +54,24 @@ struct BlockTextView: UIViewRepresentable {
     var listParent: BlockState? = nil
     var onChange: () -> Void
 
-    /// 选区门就绪谓词（fix_editor_body_tap_focus
-    /// 根治单点，makeUIView 初值与 updateUIView
-    /// 同步共用）：门开 ⇔ 本块可受焦——正在编辑、
-    /// 或聚焦意图已指向本块（focusBlockId：点按/
-    /// 画布/结构操作/桥共用同一意图面）、或本块
-    /// 是新建篇初始认领目标。SEL238 初版只认编辑
-    /// 态一项，构成自指涉死锁：落焦投递到达时门
-    /// 恒关（editingBlockId 只能由 didBegin-
-    /// Editing 置位、而编辑会话在关门态下不启
-    /// 动），becomeFirstResponder 回 true 却无编
-    /// 辑会话（0.9.114 真机实报 + 桥复现 proven：
-    /// claim ok=1 后 begin 恒缺席、键盘恒不升）。
-    /// 此即「置焦时目标未就绪」反模式族（0.9.53
-    /// 标题胶囊 / 0.9.56 搜索胶囊同族，彼时载体
-    /// 为视图层级缺席、本次为交互门关）——谓词
-    /// 含意图项后，认领在 updateUIView 内先同步
-    /// 开门、后消费投递（既有调用序），构造上
-    /// 「claim 时目标必已就绪」。非编辑且无意图
-    /// 的块门恒关：SEL238 的长按分工（选区长按
-    /// 不启动、拾起独占）逐值不变。
-    static func selGateWanted(_ editor: EditorModel?,
-                              blockId: String) -> Bool {
-        guard let editor else { return false }
-        if editor.editingBlockId == blockId {
-            return true
-        }
-        if editor.focusBlockId == blockId {
-            return true
-        }
-        if editor.wantsInitialFocus,
-           editor.focusGateOpen,
-           editor.blocks.first(where: { $0.isText })?.id
-            == blockId {
-            return true
-        }
-        return false
-    }
-
-    /// 选区门同步兑现单点：谓词求值 + 翻转落
-    /// 视图 + gate 记行三件同点。updateUIView
-    /// 逐轮调用（认领消费之前）；跨块导航
-    /// navFocus 在同步投递前同点调用——一切落
-    /// 焦投递到达目标时门必已按谓词开启（类级
-    /// 机制，TF239 锁）。
-    static func applySelGate(_ tv: UITextView,
-                             editor: EditorModel?,
-                             blockId: String) {
-        let want = selGateWanted(editor,
-                                 blockId: blockId)
-        if tv.isSelectable != want {
-            tv.isSelectable = want
-            DiagLog.shared.log(.info,
-                "EDIT sel gate \(blockId) "
-                + (want ? "on" : "off"))
-        }
-    }
+    /// 【机制替换，fix_editor_tap_session】
+    /// SEL238 的选区门（状态谓词逐轮同步
+    /// isSelectable）已整段退役：isSelectable
+    /// 是文本交互总开关而非选区开关——以状态
+    /// 谓词开关它，落焦投递与会话接合被迫跨
+    /// 声明式更新轮与意图生命周期对齐，
+    /// 0.9.114（门关吞投递）与 0.9.115（翻转
+    /// 同轮投递不接合、意图早亡门回关）连坏
+    /// 于同一耦合。现行分工：可选性恒开、点
+    /// 按/选区全原生；长按分工由规则单点
+    /// EditorModel.isEditingTextBlock 裁决，
+    /// 执行点在手势层两处（引擎行武装 drag-
+    /// Allowed + EditorTextView 的识别器否
+    /// 决 gestureRecognizerShouldBegin）。
+    /// 本面只剩聚焦请求的投递执行（consume-
+    /// FocusRequest 等）：目标恒就绪、无就绪
+    /// 谓词。沿革与三问答卷见报告 fix_editor_
+    /// tap_session_20261204.md。
 
     func makeUIView(context: Context) -> UITextView {
         let tv = EditorTextView()
@@ -148,14 +110,10 @@ struct BlockTextView: UIViewRepresentable {
         // 只剩选区长按一方，由引擎并行放开 + 拾起收
         // 敛选区（convergeSelectionOnPickup）覆盖。
         tv.textDragInteraction?.isEnabled = false
-        // 选区门初值：与 updateUIView 的逐轮同
-        // 步同谓词（selGateWanted 单点）——非编
-        // 辑且无聚焦意图的块建场即关；beginMd-
-        // Edit 先置 editingBlockId 后建场、点按/
-        // 认领意图先行建场的路径在此读到就绪
-        // 态、初值即开。
-        tv.isSelectable = Self.selGateWanted(
-            editor, blockId: block.id)
+        // 可选性恒开（fix_editor_tap_session 机
+        // 制替换）：isSelectable 不赋值、保持
+        // UIKit 默认 true——长按分工走手势层仲
+        // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
         // 行内标签胶囊的布局委托安装（HT236）：片
         // 段绘制面单点，安装真值记 Diag（见
@@ -389,38 +347,13 @@ struct BlockTextView: UIViewRepresentable {
             editor?.registerTV(etv, blockId: block.id)
             installWindowClaim(etv)
         }
-        // 选区门同步（fix_editor_crossline_
-        // selection，根治长按双所有者竞态）：
-        // 0.9.49 起按压引擎与 UITextView 选区长
-        // 按并行放开——非编辑文本块的长按同启两
-        // 路：引擎 480ms 拾起后 converge 清选区，
-        // 或选区在已被拾起的块内起步、拖动被块
-        // 跟随吃掉（单栏拾起只跟 Y：行内横移手
-        // 指仍推进选区、纵向越行被冻结，恰为
-        // 「行内可扩、越不过行界」的实报形态）。
-        // 分工改由构造决定、不再靠时序：选区只
-        // 在编辑块开放（isSelectable 随 editing-
-        // BlockId 逐轮同步），非编辑块的文本交
-        // 互根本不启动、长按恒归拾起（与武装口
-        // 径 dragAllowed 同谓词、两面同源）；编
-        // 辑块内选区为纯系统面、零竞争。翻转只
-        // 发生在编辑态迁移点（didBegin/didEnd
-        // 发布的重演算轮），记 EDIT sel gate 行
-        // 供装机判读。置于聚焦认领消费之前：认
-        // 领同轮投递的光标/选区已在开门态下达。
-        // 【fix_editor_body_tap_focus 更正】上句
-        // 在 SEL238 谓词下不成立：认领轮里
-        // editingBlockId 尚未置位（只能由投递成
-        // 功后的 didBeginEditing 置位），门在投
-        // 递瞬间恒关——投递落在未就绪目标上被
-        // 吞（0.9.114 点正文无反应定因）。谓词
-        // 改走 selGateWanted 单点（含聚焦意图
-        // 项）：本同步段先于认领消费执行，意图
-        // 在位即同轮先开门、后投递。同步动作本
-        // 体收敛 applySelGate 单点（updateUIView
-        // 与跨块导航 navFocus 共用同一兑现面）。
-        Self.applySelGate(tv, editor: editor,
-                          blockId: block.id)
+        // 长按分工不在本面（fix_editor_tap_
+        // session 机制替换）：SEL238 的选区门逐
+        // 轮同步已整段退役——分工由手势层仲裁
+        // （规则单点 isEditingTextBlock、执行点
+        // dragAllowed + EditorTextView 识别器否
+        // 决），本面回到纯投递/内容同步，无就绪
+        // 同步段。沿革见文件头机制注。
         let key = "\(block.type)-\(block.level)-"
             + "\(block.nodeVersion)"
         let typeChanged = context.coordinator.lastTypeKey != key
@@ -508,9 +441,14 @@ struct BlockTextView: UIViewRepresentable {
             // 消失」）；成功校验/重试/记账见
             // consumeFocusRequest（fix_inline_math_
             // enter_vanish，与 claimInitialFocus 的
-            // 0.9.48 硬化同口径）。
+            // 0.9.48 硬化同口径）。目标恒就绪
+            // （fix_editor_tap_session 机制替换：
+            // 可选性恒开、无门可翻），本支回到直
+            // 投形态——投递时序不再与任何状态同
+            // 步耦合。
             consumeFocusRequest(
-                tv, ed: ed, coordinator: context.coordinator)
+                tv, ed: ed,
+                coordinator: context.coordinator)
         }
         // 已聚焦块的光标落点请求（斜杠行内命令/转块后
         // 落 token 起点）：视图已持焦点时直接落选区。
@@ -530,12 +468,18 @@ struct BlockTextView: UIViewRepresentable {
                     text.count))
             tv.selectedRange = NSRange(
                 location: caretNow, length: selEnd - caretNow)
+            // 意图不清账（fix_editor_tap_session）：
+            // isFirstResponder 只证响应者受理、非
+            // 会话已建立——本支与认领支同点清账是
+            // 0.9.115 意图早亡的第二清账点。落点副
+            // 产物（落点/选长）照清；focusBlockId
+            // 的退役归 didBeginEditing 单点，本支
+            // 服务的已编辑块（begin 先于意图发生）
+            // 其残留意图由 didEndEditing 的撤销单
+            // 点收口，有界不悬空。
             DispatchQueue.main.async {
                 ed.pendingCaretOffset = nil
                 ed.pendingSelectionLength = 0
-                if ed.focusBlockId == block.id {
-                    ed.focusBlockId = nil
-                }
             }
         }
         // F-09 二期段内分段着色刷新（状态机见
@@ -689,6 +633,13 @@ struct BlockTextView: UIViewRepresentable {
     /// Window 钩（attemptPendingFocusClaim）这
     /// 一因果事件驱动；入窗后的真失败仍走下方
     /// 有界重试，try 计数自此只计真投递。
+    /// 【意图退役时点更正，fix_editor_tap_
+    /// session】上文「成功才投递光标并清请求」
+    /// 的清请求半句自 0.9.116 起改判：成功路径
+    /// 不再清 focusBlockId——退役单点移至 did-
+    /// BeginEditing（会话真建立的见证点）；本
+    /// 函数内清账只余耗尽定账一处。落点投递与
+    /// 重试口径逐字不变。
     private func consumeFocusRequest(
         _ tv: UITextView, ed: EditorModel,
         coordinator: Coordinator) {
@@ -700,11 +651,13 @@ struct BlockTextView: UIViewRepresentable {
         let ok = tv.becomeFirstResponder()
         coordinator.focusClaimAttempts += 1
         let attempt = coordinator.focusClaimAttempts
-        // gate= 投递瞬间的选区门真值（fix_editor_
-        // body_tap_focus 判读面）：ok=1 而 gate=0
-        // = 投递落在未就绪目标、编辑会话不启动
-        // （0.9.114 病灶形态）——与随后的 EDIT
-        // focus begin 有无对位，断点直读。
+        // gate= 投递瞬间的可选性真值（判读面）：
+        // fix_editor_tap_session 机制替换后可选
+        // 性恒开、本字段恒 1——0.9.114/115 时代
+        // 它是「投递落在未就绪目标」的断点读数
+        // （ok=1 而 gate=0 = 会话不启动）；现作
+        // 恒开不变量的在位见证保留，若再现 0 即
+        // 有新赋值面回潮、与 begin 有无对位直读。
         DiagLog.shared.log(.info,
             "EDIT focus claim \(block.id) "
             + "ok=\(ok ? 1 : 0) try=\(attempt) "
@@ -757,11 +710,20 @@ struct BlockTextView: UIViewRepresentable {
                 text.count))
         tv.selectedRange = NSRange(
             location: caret, length: selEnd - caret)
+        // 意图退役不在此处（fix_editor_tap_
+        // session 更正）：旧形态在 claim 回 true
+        // 的下一周期即清 focusBlockId——但回 true
+        // 只证响应者受理、不证会话建立（begin 可
+        // 能永不到达，0.9.115 真机账）；意图是
+        // begin 之前唯一持门状态，清早一拍门即
+        // 回关、滞后的会话接合被拆除。成功路径
+        // 的意图退役单点 = Coordinator.textView-
+        // DidBeginEditing；本处只清选长（投递副
+        // 产物、与会话存亡无关）。失败耗尽与撤
+        // 销面（endEditing/done/删块）的清账不
+        // 在此列、逐字不变。
         DispatchQueue.main.async {
             ed.pendingSelectionLength = 0
-            if ed.focusBlockId == block.id {
-                ed.focusBlockId = nil
-            }
         }
     }
 

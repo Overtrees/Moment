@@ -18,7 +18,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/bridge.o" "$OUT/bridge_tools.o" \
   "$OUT/bridge_readtools.o" "$OUT/bridge_writesupport.o" "$OUT/bridge_editortools.o" "$OUT/bridge_writetools.o" "$OUT/bridge_settingstools.o" \
   "$OUT/bridge_ops.o" "$OUT/bridge_settings.o" \
-  "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
+  "$OUT/bridge_uitest.o" "$OUT/bridge_uitest_editor.o" "$OUT/bridge_uitest_hashtag.o" "$OUT/bridge_uitest_tapfocus.o" "$OUT/bridge_uitest_math.o" "$OUT/bridge_uitest_blocks.o" "$OUT/bridge_uitest_image.o" "$OUT/bridge_uitest_home.o" "$OUT/bridge_uitest_cover.o" "$OUT/bridge_uitest_settings.o" "$OUT/bridge_uitest_chrome.o" "$OUT/bridge_uitest_media.o" "$OUT/title_field.o" \
   "$OUT/bridge_uitest_fixture.o" "$OUT/bridge_uitest_driver.o" "$OUT/bridge_uitest_driverrun.o" "$OUT/bridge_uitest_gallery.o" "$OUT/bridge_uitest_probes.o" \
   "$OUT/title_caret.o" "$OUT/liveops.o" \
   "$OUT/bridge_scenarios.o" "$OUT/bridge_scenarios_read.o" "$OUT/bridge_scenarios_ops.o" "$OUT/bridge_scenarios_write.o" "$OUT/bridge_scenarios_write_delete.o" "$OUT/bridge_scenarios_write_recycle.o" "$OUT/bridge_scenarios_write_drag.o" "$OUT/bridge_scenarios_write_select.o" "$OUT/bridge_scenarios_snapshot.o" "$OUT/bridge_scenarios_perf.o" "$OUT/bridge_scenarios_tools.o" \

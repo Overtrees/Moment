@@ -345,7 +345,11 @@ fi
 # 场景本体 EDT-16/17 归 U4a，本组只锁落码构造）──
 # B25-E3-1 转换单点：convertNodeType 定义恰 1、
 # clearTypeFields 定义恰 1；调用点全集逐个点名
-# 恰 3——① setBlockType（块菜单路径）② applySlash
+# 恰 3——① setBlockType（模型直入路径；原块菜单
+# 消费方已随样式菜单于 2026-12-04 退役，本路径
+# 现为漏斗直入点、桥景转换景经此行使，计数与段
+# 锚不变——fix_style_menu_pickup_retire 改判注
+# 记）② applySlash
 # 的 convert 闭包（斜杠路径）③ convertSmartPrefix
 # （E1 智能前缀路径）。③系 2026-11-27 跨批对账
 # 改锚：F-02 智能前缀转换与斜杠同构、正当经同
@@ -362,7 +366,7 @@ if [ "$(grep -c 'func convertNodeType' "$EMODELALL")" = 1 ] \
   && [ "$(echo "$E3SEG_MENU" | grep -c 'convertNodeType(b')" = 1 ] \
   && [ "$(echo "$E3SEG_SLASH" | grep -c 'convertNodeType(b')" = 1 ] \
   && [ "$(echo "$E3SEG_SMART" | grep -c 'convertNodeType(b')" = 1 ]; then
-  ok "B25-E3-1 转换单点在位（定义 1 + 三路径逐点点名：菜单/斜杠/智能前缀）"
+  ok "B25-E3-1 转换单点在位（定义 1 + 三路径逐点点名：直入/斜杠/智能前缀）"
 else
   bad "B25-E3-1 转换单点缺失或路径未收敛"
 fi
@@ -456,7 +460,10 @@ fi
 # 执行覆盖），写于
 # fix_editor_hashtag_pill（HT236）增
 # hashtag_pill_roundtrip 景（正文行内标
-# 签胶囊真实输入路径），写于
+# 签胶囊真实输入路径）+
+# fix_editor_tap_session（TF239 续）增
+# editor_body_tap_focus 景（正文点按落
+# 焦识别器同一入口全链），写于
 # 本断言内、独立于被测代码）；
 # 每景 steps 引用的构造器 enum 段内须真构造
 # ≥1 步且 ≥1 条断言追加——B25-U4a-1/B68 组只
@@ -504,6 +511,7 @@ want = {
     "bg_transition_flash",
     "bg_first_entry_flash",
     "hashtag_pill_roundtrip",
+    "editor_body_tap_focus",
 }
 bad = []
 if set(pairs) != want:

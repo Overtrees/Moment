@@ -272,7 +272,6 @@
   "menu.delete_block": "刪除區塊",
   "menu.export": "匯出筆記",
   "menu.export_sub": "Markdown · HTML · PDF",
-  "menu.paragraph": "正文",
   "menu.redo": "重做",
   "menu.redo_sub": "快捷鍵→ Cmd+Shift+Z / 三指右滑",
   "menu.twopane": "雙欄獨立捲動",

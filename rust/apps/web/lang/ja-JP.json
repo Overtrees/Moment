@@ -272,7 +272,6 @@
   "menu.delete_block": "ブロックを削除",
   "menu.export": "ノートを書き出す",
   "menu.export_sub": "Markdown · HTML · PDF",
-  "menu.paragraph": "本文",
   "menu.redo": "やり直す",
   "menu.redo_sub": "ショートカット → Cmd+Shift+Z / 3 本指右スワイプ",
   "menu.twopane": "2ペイン独立スクロール",
