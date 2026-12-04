@@ -2544,261 +2544,23 @@ else
   bad "EX217 导出保真漂移：$EX217OUT"
 fi
 
-echo "[218] 原生量测口径统一（审计二批·线4，用户 2026-12-03 令：双维度审计 §七两处量测缺位根治——① 开篇口径：原生 openMs 为「导航→全落定」、Web 为「首块可见」不可直比，编辑器落定链补首块可见同口径埋点（TRANSITION 行 firstblock 段 + 桥 metrics_open_settle + perf 景 openFirstBlockMs）；② 输入延迟：桥正文工具扣留致原生无量测面，立不依赖正文回传的时间戳对量测（变更落模型→首个呈现帧，Diag INPUTLAT 聚合行 + 桥 metrics_input_latency）；锁埋点存在性与记行形态，数值面由桥实跑判读）"
-# ML218-1 首块可见埋点链：模型戳字段 + 记点
-# 函数 + 转场宿主 TRANSITION 行 firstblock 段
-# （全仓恰一发点，负对照）+ 编辑器两处块行渲
-# 染点挂记点 + perf 景同源取段记
-# openFirstBlockMs。
-if has 'var traceFirstBlock: CFAbsoluteTime = 0' MomentEditorModel.swift \
-   && has 'func noteFirstBlockVisible()' MomentEditorModel.swift \
-   && has 'firstblock=\\(rel(ed.traceFirstBlock))' MomentEditorTransitionHost.swift \
-   && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ] \
-   && [ "$(grep -c 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" = 2 ] \
-   && has 'openFirstBlockMs' MomentBridgeScenariosPerf.swift; then
-  ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点 + perf 景 openFirstBlockMs）"
-else
-  bad "ML218-1 首块可见埋点链漂移"
-fi
-# ML218-2 输入延迟量测面：INPUTLAT 行形态
-# （id/n/avg/p95/max，恰一发点文件，负对照）
-# + DisplayLink 呈现帧口径 + Coordinator 三
-# 接点（变更记点/失焦 flush/析构收口）。
-if has '"INPUTLAT id=\\(memoId) n=\\(n) "' MomentInputLatency.swift \
-   && has 'avg=\\(f1(avg))ms p95=\\(f1(p95))ms' MomentInputLatency.swift \
-   && has 'max=\\(f1(mx))ms' MomentInputLatency.swift \
-   && has 'link.targetTimestamp' MomentInputLatency.swift \
-   && [ "$(grep -lF '"INPUTLAT id=\(memoId)' *.swift | wc -l | tr -d ' ')" = 1 ] \
-   && has 'inputMeter.noteChange(' MomentEditorTextCoordinator.swift \
-   && has 'inputMeter.flush()' MomentEditorTextCoordinator.swift \
-   && has 'inputMeter.invalidate()' MomentEditorTextCoordinator.swift; then
-  ok "ML218-2 输入延迟量测面（INPUTLAT 行形态 + 呈现帧口径 + Coordinator 三接点）"
-else
-  bad "ML218-2 输入延迟量测面漂移"
-fi
-# ML218-3 桥侧可读：两共享解析器 + 两工具本
-# 体 + 两分发 case（清单名/哈希由 B16-3/15/
-# 24 锁，本条锁解析与分发实体在位）。
-if has 'enum BridgeTransitionParser' MomentBridgeScenariosTools.swift \
-   && has 'enum BridgeInputLatParser' MomentBridgeScenariosTools.swift \
-   && has 'static func openSettle(' MomentBridgeScenariosTools.swift \
-   && has 'static func inputLatency(' MomentBridgeScenariosTools.swift \
-   && has 'case "metrics_open_settle":' MomentBridgeTools.swift \
-   && has 'case "metrics_input_latency":' MomentBridgeTools.swift; then
-  ok "ML218-3 桥量测读面（TRANSITION/INPUTLAT 双解析器 + metrics_open_settle/metrics_input_latency 分发）"
-else
-  bad "ML218-3 桥量测读面漂移"
-fi
+# ── 原 [218] 量测段（ML218-1..3）已整段迁出
+# 为 [241]（fix_gate_static_coverage_20261204：
+# 该段纯源码扫描、原被同号 [218] 他段的宿主
+# 实跑拖入 TREE 类；迁出后入静态段，子检号
+# ML218-* 与判据逐字不变，见本文件尾 [241]）。
 
 
-echo "[218] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读）"
-# MS218-1..10 单点 python 对账（负对照：首页
-# 导出若构造 EditorModel、批量删除若绕开登记
-# 核心、合并若共用一套底、网格菜单若与长按同
-# 挂无条件——对应子项即红）。
-MS218OUT=$(python3 - "$SH" <<'PYEOF'
-import json, re, sys
-def rd(p):
-    try:
-        return open(p, encoding="utf-8").read()
-    except OSError:
-        return ""
-ctx = rd("MomentExportContext.swift")
-emodel = rd("MomentEditorModel.swift") \
-    + rd("MomentEditorModelDragExport.swift")
-multi = rd("MomentHomeMultiSelect.swift")
-core = rd("MomentMultiExportCore.swift")
-home = rd("MomentHome.swift")
-grid = rd("MomentHomeGrid.swift")
-rows = rd("MomentHomeListRows.swift")
-dele = rd("MomentLibraryDeletion.swift")
-lib = rd("MomentLibrary.swift")
-html = rd("MomentExportHtml.swift")
-cover = rd("MomentDiagCoverage.swift")
-scen = rd("MomentBridgeScenarios.swift")
-scenClean = rd("MomentBridgeScenariosCleanup.swift")
-scenWrite = rd("MomentBridgeScenariosWrite.swift")
-scenDel = rd("MomentBridgeScenariosWriteDelete.swift")
-sh = rd(sys.argv[1])
-problems = []
-def need(name, cond):
-    if not cond:
-        problems.append(name)
-# MS218-1 上下文双入口同体：Input 单点 + 两
-# build 入口 + 派生单点（twoPane/columnBoundary/
-# wordCount 静态化且 init/实例面转调）
-need("MS218-1 input", "struct Input" in ctx
-     and ctx.count("build(input: Input(") == 2
-     and "build(memo:" in ctx)
-need("MS218-1 derive", "static func twoPaneIndependent" in emodel
-     and "static func columnBoundary" in emodel
-     and "Self.twoPaneIndependent(for: item)" in emodel)
-need("MS218-1 no-editor-ctor", "EditorModel(" not in multi)
-# MS218-2 多选状态与呈现接线
-for tok in ["final class MultiSelectStore",
-            "@Published var active",
-            "@Published var selection",
-            "var multiSelectBar",
-            "func runMultiExport",
-            "func multiDelete",
-            "MultiExportCore.dedupeFileNames",
-            "ExportHtml.mergedDocument",
-            "MultiExportCore.zipData"]:
-    need("MS218-2 multi:" + tok, tok in multi)
-need("MS218-2 home-store",
-     "@StateObject var multiSelect = MultiSelectStore()" in home)
-for tok in ['"multiDelete"', '"multiExit"',
-            '"multiExportZip"', '"multiExportMerge"',
-            '"multiActive"', '"multiCount"',
-            '"multiManifest"']:
-    need("MS218-2 home.view:" + tok, tok in home)
-for tok in ['"multiSelect"', '"multiSelected"',
-            '"multiActive"']:
-    need("MS218-2 home.row:" + tok, tok in rows)
-# MS218-3 批量删除单点：登记核心三调用点
-# （softRemove/removeSilently/softRemoveBatch）
-# + 撤销组声明与整组恢复 + toast 组分支
-need("MS218-3 stage-calls",
-     dele.count("stagePendingDeletion(") == 4)
-need("MS218-3 batch", "func softRemoveBatch" in dele
-     and "func restoreUndoToastGroup" in dele
-     and "undoToastGroup = stagedIds" in dele)
-need("MS218-3 group-decl", "var undoToastGroup" in lib)
-need("MS218-3 toast-branch",
-     "restoreUndoToastGroup()" in rows
-     and "list.deleted_toast_n" in rows)
-need("MS218-3 group-clear",
-     dele.count("undoToastGroup = []") >= 3)
-# MS218-4 合并文档逐篇分段：section + 本篇底
-# 色 + 分页 + 单篇正文单点不分叉
-need("MS218-4 merged", "func mergedDocument" in html
-     and "moment-export-section" in html
-     and "page-break-before:always" in html
-     and "sectionCSS" in html)
-need("MS218-4 body-single",
-     html.count("bodyContent(ctx:") >= 2)
-# MS218-5 交互令牌：长按 0.45 双修饰器 + 按下
-# 弹簧 0.22 + 栏弹簧经 body 作用域 + 勾选圈过
-# 渡 + 计数 numericText + 按压样式 + 零裸 hex
-need("MS218-5 longpress",
-     multi.count("minimumDuration: 0.45") == 2)
-need("MS218-5 press-spring",
-     multi.count("response: 0.22") >= 2
-     and "MultiCheckCircle" in multi
-     and ".combined(with: .opacity)" in multi)
-need("MS218-5 bar-motion",
-     "contentTransition(.numericText())" in multi
-     and multi.count("CardPressStyle()") >= 3
-     and "value: multiSelect.active" in home)
-need("MS218-5 no-raw-hex",
-     not re.search(r"#[0-9a-fA-F]{6}\b", multi))
-# MS218-5b 勾选框改位（impl_multiselect_check_
-# left_20261203，用户 2026-12-03 16:09 改判）：
-# 回收页形态单点（20 号 Icons.circle/实心填、
-# 无底盘）+ 双尾左让位 32（框 20 + 间隙 12）
-# + 左侧 overlay + 让位动画绑 store.active；
-# 负对照：右上 overlay 与旧未选图标零残留。
-need("MS218-5b check-form",
-     "Icons.circle" in multi
-     and "size: 20" in multi
-     and "Icons.checkmarkCircle)" not in multi)
-need("MS218-5b inset-32",
-     multi.count(
-       ".padding(.leading, store.active ? 32 : 0)")
-     == 2)
-need("MS218-5b overlay-leading",
-     multi.count(".overlay(alignment: .leading)")
-     == 2
-     and ".topTrailing" not in multi)
-need("MS218-5b inset-anim",
-     multi.count("value: store.active") >= 2)
-# MS218-6 手势仲裁：网格菜单仅非多选态挂载 +
-# 行尾/网格尾收口修饰器（原位零残留）
-need("MS218-6 grid-menu-conditional",
-     "if !store.active" in multi
-     and ".contextMenu" in multi)
-need("MS218-6 tails", "MultiListRowTail(" in grid
-     and "MultiGridCardTail(" in grid
-     and ".swipeActions" not in grid
-     and ".contextMenu" not in grid)
-# MS218-7 五语新键 8 × 5（改判：action.done
-# 自始无消费面——多选退出走 action.cancel，
-# 该键与 i18n 僵尸普查相冲，本批删键并同步
-# 本表，9→8）
-keys = ["action.export",
-        "list.multi_selected_n", "list.multi_package",
-        "list.multi_zip", "list.multi_zip_detail",
-        "list.multi_merge", "list.multi_merge_detail",
-        "list.deleted_toast_n"]
-for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
-    pack = json.load(open("../../web/lang/%s.json" % code,
-                          encoding="utf-8"))
-    miss = [k for k in keys if k not in pack]
-    need("MS218-7 lang:" + code, not miss)
-# MS218-8 构建接线：总遍数 + 两 primary + 链
-# 接行两 .o（2026-12-03 合流批改判：总遍数
-# 176→178——血统对账：基 173 + 跨栏 +2 + 多选
-# +2 + 量测 +1 = 178，构建产物实测一致；
-# fix_pdf_text_layer 乙案再改判 178→179：
-# PDF 文本层补录新文件入册净增一遍；
-# fix_pdf_supplement_visual 再改判 179→180：
-# 补录增量叠加新文件入册净增一遍；
-# refactor_pdf_single_pass 再改判 180→178：
-# 补录装置两文件整套删除各退一遍；
-# fix_pdf_bg_fullpage 再改判 178→179：探针
-# 夹具拆分新文件入册净增一遍；
-# pdf-selfdraw 基线合流再改判 179→180：探针
-# PDF 判读段拆分新文件入册净增一遍；
-# 0.9.115 合流再改判 186→187：tap 线
-# EditorTextView 拆分入册净增一遍——该线
-# 逐文件基数 184→185 已改判、本总遍数漏改，
-# 合流树实测 187（185 文件各一 primary +
-# LiveOps 属性双目标 +1 + 尾段 +1）据实改判；
-# fix_editor_tap_session 与
-# fix_bg_sheet_remove_stale_r2 各自再改判
-# 187→188（各增一新文件、逐文件基数各
-# 185→186）；116 合流树两增并存：逐文件
-# 基数 187、合读面实测 189（187 文件各一
-# primary + LiveOps 双目标 +1 + 尾段 +1）
-# 据实合并改判）
-need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 189)
-need("MS218-8 primary-multi",
-     sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
-need("MS218-8 primary-core",
-     sh.count('-primary-file "$HERE/MomentMultiExportCore.swift"') == 1)
-need("MS218-8 link", '"$OUT/home_multiselect.o"' in sh
-     and '"$OUT/multi_export_core.o"' in sh)
-# MS218-9 场景注册三点 + Diag 认领
-for tok in ['"multiselect_export"', '"multiselect_delete"']:
-    need("MS218-9 desc:" + tok, tok in scen)
-    need("MS218-9 steps:" + tok, tok in scenClean)
-need("MS218-9 exp-steps", "multiselectExportSteps" in scenWrite
-     and "zip_manifest_exact" in scenWrite
-     and "section_bg_and_title" in scenWrite)
-need("MS218-9 del-steps", "multiselectDeleteSteps" in scenDel
-     and "undo_group_exact" in scenDel
-     and "restored_count_2" in scenDel)
-need("MS218-9 coverage",
-     "MomentHomeMultiSelect.swift" in cover
-     and "MomentMultiExportCore.swift" in cover
-     and "APP multi enter" in cover
-     and "批量软删提交" in cover)
-# MS218-10 纯核心三面在位（宿主真跑见下段）
-for tok in ["func zipData", "func dedupeFileNames",
-            "func mergedMarkdown", "func crc32"]:
-    need("MS218-10 core:" + tok, tok in core)
-if problems:
-    print("MS218 FAIL: " + "; ".join(problems))
-    sys.exit(1)
-print("MS218 OK")
-PYEOF
-)
-if [ "$MS218OUT" = "MS218 OK" ]; then
-  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 9 键/构建 184 遍/场景注册/纯核心在位）"
-else
-  bad "MS218 多选静态漂移：$MS218OUT"
-fi
+echo "[218] 列表多选（impl_list_multiselect_20261203，用户 2026-12-03 定案 + 同日改判打包双选 + 交互细节追加：长按进多选、底部操作栏导出/删除；导出走现行链双入口同体、多篇 ZIP/合并双选、合并逐篇分段各带底色；删除走登记核心批量软删 + 整组撤销；锁机制面：上下文双入口单点、批量删除单点、手势仲裁、交互令牌、五语键、构建接线、场景注册；纯核心以宿主表驱动真跑 + zipfile 消费方口径回读；2026-12-04 门禁治理改判：静态对账 MS218-1..10 已迁出为 [240] 入静态段，本组只余 MS218-11 宿主实跑）"
+# ── MS218-1..10 静态对账已整段迁出为 [240]
+# （fix_gate_static_coverage_20261204：该块纯
+# 源码对账、原被同组 MS218-11 的宿主实跑拖入
+# TREE 类，0.9.115 冒烟首轮 MS218-8 总遍数红
+# 即此漏；迁出后入静态段、合流门可拦，子检
+# 号 MS218-* 与判据逐字不变，见本文件尾
+# [240]）。本组余 MS218-11 宿主实跑（归全量
+# verify / 冒烟第 4 步，口径不变）。
+
 # MS218-11 宿主表驱动：纯核心真跑（CRC 已知向
 # 量/去重全序/合并拼接）+ 产物 ZIP 经 python
 # zipfile 消费方口径回读（名序/内容/CRC）。
@@ -5286,7 +5048,7 @@ else
   bad "TF239 正文点按落焦漂移：$TF239OUT"
 fi
 
-echo "[239] 背景底表派生订阅归属根治（fix_bg_sheet_remove_stale：0.9.114 真机实报——底表内移除图片后编辑页即时收敛（Diag EDIT bg image remove → BGAPPLY fid=- +7ms proven）、底表按钮布局冻结在有图态不回选择图片钮；定因 = 底表全部状态派生的唯一读点在 EditorView 计算属性内、求值于 body 的 GeometryReader 闭包子面，订阅归宿主而派生子面不随对象级失效重演算（同树对照：编辑页走宿主 Combine 命令式同步恒活、预览层自持 @StateObject 恒活；同族前科 [169] 合成面自持订阅失效、呈递两度改判终落命令式单点）；根治 = 底表本体抽为自持订阅的独立视图 BgSheetView（@ObservedObject editor/ui + LangStore 观察，与 EditorHeaderView 同形），派生与落值同归一视图；Diag 补 EDIT bgsheet derive 派生决策行（editor 模块 anchors/decision 双登记、diag:EDIT 桥检测在位）；r2 再根治（fix_bg_sheet_remove_stale_r2，0.9.115 装机实报迟一拍签名）：115 形态未根治——派生输入收口 BgSheetMirror（本体 @StateObject 自持、喂入与宿主背景链同规），本组三锁随机制改判、[240] 锁喂入纪律/呈报通道/桥场景）"
+echo "[239] 背景底表派生订阅归属根治（fix_bg_sheet_remove_stale：0.9.114 真机实报——底表内移除图片后编辑页即时收敛（Diag EDIT bg image remove → BGAPPLY fid=- +7ms proven）、底表按钮布局冻结在有图态不回选择图片钮；定因 = 底表全部状态派生的唯一读点在 EditorView 计算属性内、求值于 body 的 GeometryReader 闭包子面，订阅归宿主而派生子面不随对象级失效重演算（同树对照：编辑页走宿主 Combine 命令式同步恒活、预览层自持 @StateObject 恒活；同族前科 [169] 合成面自持订阅失效、呈递两度改判终落命令式单点）；根治 = 底表本体抽为自持订阅的独立视图 BgSheetView（@ObservedObject editor/ui + LangStore 观察，与 EditorHeaderView 同形），派生与落值同归一视图；Diag 补 EDIT bgsheet derive 派生决策行（editor 模块 anchors/decision 双登记、diag:EDIT 桥检测在位）；r2 再根治（fix_bg_sheet_remove_stale_r2，0.9.115 装机实报迟一拍签名）：115 形态未根治——派生输入收口 BgSheetMirror（本体 @StateObject 自持、喂入与宿主背景链同规），本组三锁随机制改判、[244] 锁喂入纪律/呈报通道/桥场景）"
 PANELS=MomentEditorViewPanels.swift
 BGSRANGE=$(awk '/^struct BgSheetView: View \{/,/^}/' "$PANELS")
 BGSMRANGE=$(awk '/^final class BgSheetMirror/,/^}/' "$PANELS")
@@ -5333,9 +5095,483 @@ if has 'EDIT bgsheet derive fid=' "$PANELS" \
 else
   bad "BGS239-3 底表派生 Diag 覆盖漂移"
 fi
+echo "[240] 多选静态对账（fix_gate_static_coverage_20261204 迁出：MS218-1..10 自 [218] 列表多选组整段迁入——原组含 MS218-11 宿主实跑、整号归静态段抽取器 TREE 类，静态对账只在组版冒烟第 4 步才跑，0.9.115 冒烟首轮 MS218-8 总遍数过期（186≠187 实测）即此漏、合流门拦不住；迁出后本组入静态段、合流前本地门禁可拦，判据逐字不变（仅 ok 行显示文案 9 键→8 键、184 遍→187 遍随实值更正、116 合流树再实测 189 遍）、全量 verify 仍按组序跑本组；MS218-11 宿主实跑保留于 [218]（冒烟第 4 步全量 verify），口径不变）"
+# MS218-1..10 单点 python 对账（负对照：首页
+# 导出若构造 EditorModel、批量删除若绕开登记
+# 核心、合并若共用一套底、网格菜单若与长按同
+# 挂无条件——对应子项即红）。
+MS218OUT=$(python3 - "$SH" <<'PYEOF'
+import json, re, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+ctx = rd("MomentExportContext.swift")
+emodel = rd("MomentEditorModel.swift") \
+    + rd("MomentEditorModelDragExport.swift")
+multi = rd("MomentHomeMultiSelect.swift")
+core = rd("MomentMultiExportCore.swift")
+home = rd("MomentHome.swift")
+grid = rd("MomentHomeGrid.swift")
+rows = rd("MomentHomeListRows.swift")
+dele = rd("MomentLibraryDeletion.swift")
+lib = rd("MomentLibrary.swift")
+html = rd("MomentExportHtml.swift")
+cover = rd("MomentDiagCoverage.swift")
+scen = rd("MomentBridgeScenarios.swift")
+scenClean = rd("MomentBridgeScenariosCleanup.swift")
+scenWrite = rd("MomentBridgeScenariosWrite.swift")
+scenDel = rd("MomentBridgeScenariosWriteDelete.swift")
+sh = rd(sys.argv[1])
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# MS218-1 上下文双入口同体：Input 单点 + 两
+# build 入口 + 派生单点（twoPane/columnBoundary/
+# wordCount 静态化且 init/实例面转调）
+need("MS218-1 input", "struct Input" in ctx
+     and ctx.count("build(input: Input(") == 2
+     and "build(memo:" in ctx)
+need("MS218-1 derive", "static func twoPaneIndependent" in emodel
+     and "static func columnBoundary" in emodel
+     and "Self.twoPaneIndependent(for: item)" in emodel)
+need("MS218-1 no-editor-ctor", "EditorModel(" not in multi)
+# MS218-2 多选状态与呈现接线
+for tok in ["final class MultiSelectStore",
+            "@Published var active",
+            "@Published var selection",
+            "var multiSelectBar",
+            "func runMultiExport",
+            "func multiDelete",
+            "MultiExportCore.dedupeFileNames",
+            "ExportHtml.mergedDocument",
+            "MultiExportCore.zipData"]:
+    need("MS218-2 multi:" + tok, tok in multi)
+need("MS218-2 home-store",
+     "@StateObject var multiSelect = MultiSelectStore()" in home)
+for tok in ['"multiDelete"', '"multiExit"',
+            '"multiExportZip"', '"multiExportMerge"',
+            '"multiActive"', '"multiCount"',
+            '"multiManifest"']:
+    need("MS218-2 home.view:" + tok, tok in home)
+for tok in ['"multiSelect"', '"multiSelected"',
+            '"multiActive"']:
+    need("MS218-2 home.row:" + tok, tok in rows)
+# MS218-3 批量删除单点：登记核心三调用点
+# （softRemove/removeSilently/softRemoveBatch）
+# + 撤销组声明与整组恢复 + toast 组分支
+need("MS218-3 stage-calls",
+     dele.count("stagePendingDeletion(") == 4)
+need("MS218-3 batch", "func softRemoveBatch" in dele
+     and "func restoreUndoToastGroup" in dele
+     and "undoToastGroup = stagedIds" in dele)
+need("MS218-3 group-decl", "var undoToastGroup" in lib)
+need("MS218-3 toast-branch",
+     "restoreUndoToastGroup()" in rows
+     and "list.deleted_toast_n" in rows)
+need("MS218-3 group-clear",
+     dele.count("undoToastGroup = []") >= 3)
+# MS218-4 合并文档逐篇分段：section + 本篇底
+# 色 + 分页 + 单篇正文单点不分叉
+need("MS218-4 merged", "func mergedDocument" in html
+     and "moment-export-section" in html
+     and "page-break-before:always" in html
+     and "sectionCSS" in html)
+need("MS218-4 body-single",
+     html.count("bodyContent(ctx:") >= 2)
+# MS218-5 交互令牌：长按 0.45 双修饰器 + 按下
+# 弹簧 0.22 + 栏弹簧经 body 作用域 + 勾选圈过
+# 渡 + 计数 numericText + 按压样式 + 零裸 hex
+need("MS218-5 longpress",
+     multi.count("minimumDuration: 0.45") == 2)
+need("MS218-5 press-spring",
+     multi.count("response: 0.22") >= 2
+     and "MultiCheckCircle" in multi
+     and ".combined(with: .opacity)" in multi)
+need("MS218-5 bar-motion",
+     "contentTransition(.numericText())" in multi
+     and multi.count("CardPressStyle()") >= 3
+     and "value: multiSelect.active" in home)
+need("MS218-5 no-raw-hex",
+     not re.search(r"#[0-9a-fA-F]{6}\b", multi))
+# MS218-5b 勾选框改位（impl_multiselect_check_
+# left_20261203，用户 2026-12-03 16:09 改判）：
+# 回收页形态单点（20 号 Icons.circle/实心填、
+# 无底盘）+ 双尾左让位 32（框 20 + 间隙 12）
+# + 左侧 overlay + 让位动画绑 store.active；
+# 负对照：右上 overlay 与旧未选图标零残留。
+need("MS218-5b check-form",
+     "Icons.circle" in multi
+     and "size: 20" in multi
+     and "Icons.checkmarkCircle)" not in multi)
+need("MS218-5b inset-32",
+     multi.count(
+       ".padding(.leading, store.active ? 32 : 0)")
+     == 2)
+need("MS218-5b overlay-leading",
+     multi.count(".overlay(alignment: .leading)")
+     == 2
+     and ".topTrailing" not in multi)
+need("MS218-5b inset-anim",
+     multi.count("value: store.active") >= 2)
+# MS218-6 手势仲裁：网格菜单仅非多选态挂载 +
+# 行尾/网格尾收口修饰器（原位零残留）
+need("MS218-6 grid-menu-conditional",
+     "if !store.active" in multi
+     and ".contextMenu" in multi)
+need("MS218-6 tails", "MultiListRowTail(" in grid
+     and "MultiGridCardTail(" in grid
+     and ".swipeActions" not in grid
+     and ".contextMenu" not in grid)
+# MS218-7 五语新键 8 × 5（改判：action.done
+# 自始无消费面——多选退出走 action.cancel，
+# 该键与 i18n 僵尸普查相冲，本批删键并同步
+# 本表，9→8）
+keys = ["action.export",
+        "list.multi_selected_n", "list.multi_package",
+        "list.multi_zip", "list.multi_zip_detail",
+        "list.multi_merge", "list.multi_merge_detail",
+        "list.deleted_toast_n"]
+for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
+    pack = json.load(open("../../web/lang/%s.json" % code,
+                          encoding="utf-8"))
+    miss = [k for k in keys if k not in pack]
+    need("MS218-7 lang:" + code, not miss)
+# MS218-8 构建接线：总遍数 + 两 primary + 链
+# 接行两 .o（2026-12-03 合流批改判：总遍数
+# 176→178——血统对账：基 173 + 跨栏 +2 + 多选
+# +2 + 量测 +1 = 178，构建产物实测一致；
+# fix_pdf_text_layer 乙案再改判 178→179：
+# PDF 文本层补录新文件入册净增一遍；
+# fix_pdf_supplement_visual 再改判 179→180：
+# 补录增量叠加新文件入册净增一遍；
+# refactor_pdf_single_pass 再改判 180→178：
+# 补录装置两文件整套删除各退一遍；
+# fix_pdf_bg_fullpage 再改判 178→179：探针
+# 夹具拆分新文件入册净增一遍；
+# pdf-selfdraw 基线合流再改判 179→180：探针
+# PDF 判读段拆分新文件入册净增一遍；
+# 0.9.115 合流再改判 186→187：tap 线
+# EditorTextView 拆分入册净增一遍——该线
+# 逐文件基数 184→185 已改判、本总遍数漏改，
+# 合流树实测 187（185 文件各一 primary +
+# LiveOps 属性双目标 +1 + 尾段 +1）据实改判；
+# 0.9.116 合流再改判 187→189：tap 景与底表
+# 景两新文件并存入册（逐文件基数 187），
+# 合流树实测 189 据实改判）
+need("MS218-8 passes",
+     sh.count("swift-frontend -frontend -c") == 189)
+need("MS218-8 primary-multi",
+     sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
+need("MS218-8 primary-core",
+     sh.count('-primary-file "$HERE/MomentMultiExportCore.swift"') == 1)
+need("MS218-8 link", '"$OUT/home_multiselect.o"' in sh
+     and '"$OUT/multi_export_core.o"' in sh)
+# MS218-9 场景注册三点 + Diag 认领
+for tok in ['"multiselect_export"', '"multiselect_delete"']:
+    need("MS218-9 desc:" + tok, tok in scen)
+    need("MS218-9 steps:" + tok, tok in scenClean)
+need("MS218-9 exp-steps", "multiselectExportSteps" in scenWrite
+     and "zip_manifest_exact" in scenWrite
+     and "section_bg_and_title" in scenWrite)
+need("MS218-9 del-steps", "multiselectDeleteSteps" in scenDel
+     and "undo_group_exact" in scenDel
+     and "restored_count_2" in scenDel)
+need("MS218-9 coverage",
+     "MomentHomeMultiSelect.swift" in cover
+     and "MomentMultiExportCore.swift" in cover
+     and "APP multi enter" in cover
+     and "批量软删提交" in cover)
+# MS218-10 纯核心三面在位（宿主真跑见 [218] MS218-11）
+for tok in ["func zipData", "func dedupeFileNames",
+            "func mergedMarkdown", "func crc32"]:
+    need("MS218-10 core:" + tok, tok in core)
+if problems:
+    print("MS218 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("MS218 OK")
+PYEOF
+)
+if [ "$MS218OUT" = "MS218 OK" ]; then
+  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 8 键/构建 189 遍/场景注册/纯核心在位）"
+else
+  bad "MS218 多选静态漂移：$MS218OUT"
+fi
 
-echo "[240] 背景底表镜像喂入纪律 + 呈报通道 + 桥场景登记（fix_bg_sheet_remove_stale_r2：锁「状态变更后同拍派生即呈现」的机制——镜像喂入与宿主背景链 armBgChangeSync 同规：Publishers.Merge 订阅两发布者、sink 只置合并门不直读发射值、跳下一主轮转回读模型现值、相等守卫防无谓发布；呈报通道 bgSheetPresentedBranch 为非 @Published 量测通道（menuPanelFrame 同纪律）、只由 BgSheetView 更新落定点回写，驱动据此分判派生未达/呈现未随；驱动面 editor.bgSheet（open 与菜单同两写、removeImage 与移除钮同模型单点）+ 场景 bg_sheet_remove_refresh 双登记为桥侧收口路径）"
-# BGS240-1 镜像喂入纪律四件在位（负面对照：
+echo "[241] 量测口径静态锁（fix_gate_static_coverage_20261204 迁出：ML218-1..3 自 [218] 原生量测口径统一组整段迁入——该段纯源码扫描（埋点存在性与记行形态），原被同号 [218] 他段（多选/搜索/跨栏/回收）的宿主实跑拖入 TREE 类；迁出后入静态段，子检号 ML218-* 与判据逐字不变、全量 verify 仍按组序跑本组；数值面仍由桥实跑判读，不在本组）"
+# ML218-1 首块可见埋点链：模型戳字段 + 记点
+# 函数 + 转场宿主 TRANSITION 行 firstblock 段
+# （全仓恰一发点，负对照）+ 编辑器两处块行渲
+# 染点挂记点 + perf 景同源取段记
+# openFirstBlockMs。
+if has 'var traceFirstBlock: CFAbsoluteTime = 0' MomentEditorModel.swift \
+   && has 'func noteFirstBlockVisible()' MomentEditorModel.swift \
+   && has 'firstblock=\\(rel(ed.traceFirstBlock))' MomentEditorTransitionHost.swift \
+   && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ] \
+   && [ "$(grep -c 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" = 2 ] \
+   && has 'openFirstBlockMs' MomentBridgeScenariosPerf.swift; then
+  ok "ML218-1 首块可见同口径埋点（模型戳 + TRANSITION firstblock 段恰一发点 + 两渲染点记点 + perf 景 openFirstBlockMs）"
+else
+  bad "ML218-1 首块可见埋点链漂移"
+fi
+# ML218-2 输入延迟量测面：INPUTLAT 行形态
+# （id/n/avg/p95/max，恰一发点文件，负对照）
+# + DisplayLink 呈现帧口径 + Coordinator 三
+# 接点（变更记点/失焦 flush/析构收口）。
+if has '"INPUTLAT id=\\(memoId) n=\\(n) "' MomentInputLatency.swift \
+   && has 'avg=\\(f1(avg))ms p95=\\(f1(p95))ms' MomentInputLatency.swift \
+   && has 'max=\\(f1(mx))ms' MomentInputLatency.swift \
+   && has 'link.targetTimestamp' MomentInputLatency.swift \
+   && [ "$(grep -lF '"INPUTLAT id=\(memoId)' *.swift | wc -l | tr -d ' ')" = 1 ] \
+   && has 'inputMeter.noteChange(' MomentEditorTextCoordinator.swift \
+   && has 'inputMeter.flush()' MomentEditorTextCoordinator.swift \
+   && has 'inputMeter.invalidate()' MomentEditorTextCoordinator.swift; then
+  ok "ML218-2 输入延迟量测面（INPUTLAT 行形态 + 呈现帧口径 + Coordinator 三接点）"
+else
+  bad "ML218-2 输入延迟量测面漂移"
+fi
+# ML218-3 桥侧可读：两共享解析器 + 两工具本
+# 体 + 两分发 case（清单名/哈希由 B16-3/15/
+# 24 锁，本条锁解析与分发实体在位）。
+if has 'enum BridgeTransitionParser' MomentBridgeScenariosTools.swift \
+   && has 'enum BridgeInputLatParser' MomentBridgeScenariosTools.swift \
+   && has 'static func openSettle(' MomentBridgeScenariosTools.swift \
+   && has 'static func inputLatency(' MomentBridgeScenariosTools.swift \
+   && has 'case "metrics_open_settle":' MomentBridgeTools.swift \
+   && has 'case "metrics_input_latency":' MomentBridgeTools.swift; then
+  ok "ML218-3 桥量测读面（TRANSITION/INPUTLAT 双解析器 + metrics_open_settle/metrics_input_latency 分发）"
+else
+  bad "ML218-3 桥量测读面漂移"
+fi
+
+echo "[242] 构建脚本拼接语法（fix_gate_static_coverage_20261204，0.9.114 组版留账①：10-tail 链接清单误字致引号奇偶错位、尾段语法断裂，静态门不覆盖构建脚本语法、唯真实构建可判；本组对构建合读面 $SH——build-app2.sh 编排入口 + build-app2.d 全分段按源序拼接、与构建本体同面——跑 bash -n，拼接产物语法断裂在合流门即红）"
+# BS242-1 拼接产物 bash -n（负对照：任一分段
+# 引号奇偶错位/关键字未闭合 → 拼接面语法错
+# 即红）。
+BS242ERR=$(mktemp /tmp/bs242_err.XXXXXX)
+if bash -n "$SH" 2>"$BS242ERR"; then
+  ok "BS242-1 构建拼接语法（build-app2 合读面 bash -n 通过）"
+else
+  bad "BS242-1 构建拼接语法断裂：$(head -1 "$BS242ERR")"
+fi
+rm -f "$BS242ERR"
+
+echo "[243] 跨文件 private 作用域（fix_gate_static_coverage_20261204，0.9.114 组版留账②：文件拆分后 private 声明被他文件引用——DocFrame 拆分后 private 未随口径改 internal、ProbeBg/Pdf 跨文件共用面随迁改 internal 两例，静态门不覆盖跨文件作用域、唯真实构建可判；本组三规则静态普查：PV243-1 顶层 private 类型（全仓同名声明恰一）被他文件引用；PV243-2 顶层 private 自由函数/变量同上（点号成员引用不计）；PV243-3 同型跨文件 private 成员——类型声明恰居一文件、函数按参数标签集区分重载——被同型他文件块内裸引用或 T.name 限定引用命中；任一命中即红，覆盖面与盲区见报告 fix_gate_static_coverage_20261204）"
+# PV243-1..3 单点 python 普查（负对照：任一
+# private 声明被他文件引用——对应规则即红）。
+PV243OUT=$(python3 - <<'PYEOF'
+#!/usr/bin/env python3
+# PV243 prototype v4: rules 1+2 (depth-0) + rule 3 (unique-type members,
+# functions keyed by argument labels; word-set prefilter for speed).
+import re, sys, glob, os
+
+D = "."
+files = sorted(glob.glob(os.path.join(D, "*.swift")))
+
+BLOCK_COMMENT = re.compile(r'/\*.*?\*/', re.S)
+LINE_COMMENT = re.compile(r'//[^\n]*')
+ML_STRING = re.compile(r'"""(?:\\.|[^\\])*?"""', re.S)
+STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
+
+def strip(src):
+    src = BLOCK_COMMENT.sub(' ', src)
+    src = ML_STRING.sub('""', src)
+    src = STRING.sub('""', src)
+    src = LINE_COMMENT.sub('', src)
+    return src
+
+DECLKW = r'(?:class|struct|enum|protocol|actor|func|var|let|typealias)'
+PRIV_DECL = re.compile(r'\b(?:private|fileprivate)\s+(?:(?:final|static|class|lazy|weak|override|mutating|nonmutating|convenience|required)\s+)*(' + DECLKW + r')\s+([A-Za-z_][A-Za-z0-9_]*)')
+ANY_DECL = re.compile(r'\b' + DECLKW + r'\s+([A-Za-z_][A-Za-z0-9_]*)')
+TYPE_DECL = re.compile(r'\b(?:class|struct|enum|protocol|actor)\s+([A-Za-z_][A-Za-z0-9_]*)')
+EXT_HEAD = re.compile(r'\b(private\s+)?extension\s+([A-Za-z_][A-Za-z0-9_.]*)')
+WORD = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+
+texts, lines_of, depth_of, words_in = {}, {}, {}, {}
+for f in files:
+    t = strip(open(f, encoding="utf-8").read())
+    texts[f] = t
+    ls = t.split("\n")
+    lines_of[f] = ls
+    words_in[f] = set(WORD.findall(t))
+    ds = []; d = 0
+    for ln in ls:
+        ds.append(d)
+        d += ln.count("{") - ln.count("}")
+    depth_of[f] = ds
+
+any_decl, type_decl_files = {}, {}
+for f, ls in lines_of.items():
+    base = os.path.basename(f)
+    for ln in ls:
+        for m in ANY_DECL.finditer(ln):
+            any_decl.setdefault(m.group(1), set()).add(base)
+        for m in TYPE_DECL.finditer(ln):
+            type_decl_files.setdefault(m.group(1), set()).add(base)
+
+problems = []
+n1 = n2 = 0
+for f, ls in lines_of.items():
+    base = os.path.basename(f)
+    for i, ln in enumerate(ls):
+        if depth_of[f][i] != 0:
+            continue
+        for m in PRIV_DECL.finditer(ln):
+            kw, name = m.group(1), m.group(2)
+            if len(any_decl.get(name, set())) != 1:
+                continue
+            is_type = kw in ("class", "struct", "enum", "protocol", "actor", "typealias")
+            if is_type: n1 += 1
+            else: n2 += 1
+            pat = re.compile(r'\b' + re.escape(name) + r'\b')
+            for g, gt in texts.items():
+                gb = os.path.basename(g)
+                if gb == base or name not in words_in[g]:
+                    continue
+                for mm in pat.finditer(gt):
+                    if not is_type and mm.start() > 0 and gt[mm.start()-1] == '.':
+                        continue
+                    problems.append("PV243-%d %s: private %s in %s, referenced in %s"
+                                    % (1 if is_type else 2, name, kw, base, gb))
+                    break
+
+def blocks_of(t):
+    spans = []
+    for m in EXT_HEAD.finditer(t):
+        b = t.find("{", m.end())
+        if b < 0: continue
+        depth = 1; j = b + 1
+        while j < len(t) and depth:
+            if t[j] == "{": depth += 1
+            elif t[j] == "}": depth -= 1
+            j += 1
+        spans.append((m.group(2).split(".")[-1], b, j, bool(m.group(1))))
+    for m in TYPE_DECL.finditer(t):
+        b = t.find("{", m.end())
+        if b < 0: continue
+        depth = 1; j = b + 1
+        while j < len(t) and depth:
+            if t[j] == "{": depth += 1
+            elif t[j] == "}": depth -= 1
+            j += 1
+        spans.append((m.group(1), b, j, False))
+    return spans
+
+def labels_of(t, pos):
+    """pos just after 'name'; if next non-space is '(', parse arg labels."""
+    i = pos
+    while i < len(t) and t[i] in " \t\n": i += 1
+    if i >= len(t) or t[i] != "(":
+        return None
+    depth = 1; j = i + 1; start = j
+    while j < len(t) and depth:
+        if t[j] == "(": depth += 1
+        elif t[j] == ")": depth -= 1
+        j += 1
+    inner = t[start:j-1]
+    if not inner.strip():
+        return ()
+    labels = []
+    d = 0; cur = ""
+    parts = []
+    for ch in inner:
+        if ch in "([<": d += 1
+        elif ch in ")]>": d -= 1
+        if ch == "," and d == 0:
+            parts.append(cur); cur = ""
+        else:
+            cur += ch
+    parts.append(cur)
+    for p in parts:
+        p = p.strip()
+        mm = re.match(r'(?:@\w+\s+)?([A-Za-z_][A-Za-z0-9_]*|_)\s*:', p)
+        if mm: labels.append(mm.group(1))
+        else:
+            mm2 = re.match(r'([A-Za-z_][A-Za-z0-9_]*|_)', p)
+            labels.append(mm2.group(1) if mm2 else "?")
+    return tuple(labels)
+
+type_blocks = {f: blocks_of(t) for f, t in texts.items()}
+FUNC_DECL = re.compile(r'\bfunc\s+([A-Za-z_][A-Za-z0-9_]*)')
+VAR_DECL = re.compile(r'\b(?:var|let)\s+([A-Za-z_][A-Za-z0-9_]*)')
+# member keys: (type, kind, name, labels) -> (priv_files, all_files)
+memb = {}
+for f, bl in type_blocks.items():
+    base = os.path.basename(f)
+    for (tn, s, e, pext) in bl:
+        body = texts[f][s:e]
+        for m in FUNC_DECL.finditer(body):
+            lab = labels_of(body, m.end())
+            key = (tn, "func", m.group(1), lab)
+            memb.setdefault(key, (set(), set()))[1].add(base)
+        for m in VAR_DECL.finditer(body):
+            key = (tn, "var", m.group(1), None)
+            memb.setdefault(key, (set(), set()))[1].add(base)
+        if pext:
+            for m in FUNC_DECL.finditer(body):
+                lab = labels_of(body, m.end())
+                memb.setdefault((tn, "func", m.group(1), lab), (set(), set()))[0].add(base)
+            for m in VAR_DECL.finditer(body):
+                memb.setdefault((tn, "var", m.group(1), None), (set(), set()))[0].add(base)
+        for m in PRIV_DECL.finditer(body):
+            if m.group(1) == "func":
+                lab = labels_of(body, m.end())
+                memb.setdefault((tn, "func", m.group(2), lab), (set(), set()))[0].add(base)
+            elif m.group(1) in ("var", "let"):
+                memb.setdefault((tn, "var", m.group(2), None), (set(), set()))[0].add(base)
+
+n3 = 0
+for (tn, kind, name, lab), (pfiles, afiles) in sorted(memb.items()):
+    if not pfiles or pfiles != afiles:
+        continue
+    if len(type_decl_files.get(tn, set())) != 1:
+        continue
+    n3 += 1
+    for f, bl in type_blocks.items():
+        base = os.path.basename(f)
+        if base in pfiles or name not in words_in[f]:
+            continue
+        t = texts[f]
+        hit = False
+        if kind == "func":
+            # qualified call T.name(labels...) anywhere in file
+            for m in re.finditer(r'\b' + re.escape(tn) + r'\.' + re.escape(name) + r'\b', t):
+                if labels_of(t, m.end()) == lab:
+                    hit = True; break
+            if not hit:
+                for (tn2, s, e, pext) in bl:
+                    if tn2 != tn: continue
+                    body = t[s:e]
+                    for m in re.finditer(r'(?<![A-Za-z0-9_.])' + re.escape(name) + r'\b', body):
+                        if labels_of(body, m.end()) == lab:
+                            hit = True; break
+                    if hit: break
+        else:
+            for (tn2, s, e, pext) in bl:
+                if tn2 == tn and re.search(r'\b' + re.escape(name) + r'\b', t[s:e]):
+                    hit = True; break
+            if not hit and re.search(r'\b' + re.escape(tn) + r'\.' + re.escape(name) + r'\b', t):
+                hit = True
+        if hit:
+            problems.append("PV243-3 %s.%s%s: private member in %s, referenced in %s"
+                            % (tn, name, lab if lab is not None else "",
+                               sorted(pfiles), base))
+
+if problems:
+    print("PV243 FAIL: " + "; ".join(problems[:6]))
+    sys.exit(1)
+print("PV243 OK")
+PYEOF
+)
+if [ "$PV243OUT" = "PV243 OK" ]; then
+  ok "PV243-1..3 跨文件 private 作用域（顶层类型/自由符号/同型成员三规则普查零命中）"
+else
+  bad "PV243 跨文件 private 作用域漂移：$PV243OUT"
+fi
+echo "[244] 背景底表镜像喂入纪律 + 呈报通道 + 桥场景登记（fix_bg_sheet_remove_stale_r2，116 合流改判：组号原 [240] 与门禁治理线迁出组撞号、本组合流树改判为 [244]、子检号 BGS244-* 判据不变：锁「状态变更后同拍派生即呈现」的机制——镜像喂入与宿主背景链 armBgChangeSync 同规：Publishers.Merge 订阅两发布者、sink 只置合并门不直读发射值、跳下一主轮转回读模型现值、相等守卫防无谓发布；呈报通道 bgSheetPresentedBranch 为非 @Published 量测通道（menuPanelFrame 同纪律）、只由 BgSheetView 更新落定点回写，驱动据此分判派生未达/呈现未随；驱动面 editor.bgSheet（open 与菜单同两写、removeImage 与移除钮同模型单点）+ 场景 bg_sheet_remove_refresh 双登记为桥侧收口路径）"
+# BGS244-1 镜像喂入纪律四件在位（负面对照：
 # sink 内直读发射值/同步回填即回 0.9.87 旧病，
 # 本条锁 Merge + 下轮转 + 现值回读 + 守卫）。
 if has 'Publishers.Merge(' "$PANELS" \
@@ -5344,30 +5580,30 @@ if has 'Publishers.Merge(' "$PANELS" \
    && printf '%s' "$BGSMRANGE" | grep -q 'DispatchQueue.main.async' \
    && printf '%s' "$BGSMRANGE" | grep -q 'if self.bgColor != editor.bgColor' \
    && printf '%s' "$BGSMRANGE" | grep -q 'if self.bgImageFileId'; then
-  ok "BGS240-1 镜像喂入纪律（Merge 订阅 + 下轮转现值回读 + 相等守卫）"
+  ok "BGS244-1 镜像喂入纪律（Merge 订阅 + 下轮转现值回读 + 相等守卫）"
 else
-  bad "BGS240-1 镜像喂入纪律漂移"
+  bad "BGS244-1 镜像喂入纪律漂移"
 fi
-# BGS240-2 呈报通道：非发布形声明 + 本体回写
+# BGS244-2 呈报通道：非发布形声明 + 本体回写
 # 在位（负面对照：通道改 @Published 即引入
 # 回写重演算环、本条先红）。
 if has 'var bgSheetPresentedBranch: String = ""' MomentEditorView.swift \
    && ! grep -q '@Published var bgSheetPresentedBranch' MomentEditorView.swift \
    && printf '%s' "$BGSRANGE" | grep -q 'ui.bgSheetPresentedBranch ='; then
-  ok "BGS240-2 呈报通道非发布形 + 底表本体回写在位"
+  ok "BGS244-2 呈报通道非发布形 + 底表本体回写在位"
 else
-  bad "BGS240-2 呈报通道形态漂移"
+  bad "BGS244-2 呈报通道形态漂移"
 fi
-# BGS240-3 驱动面 + 场景双登记（收口证据的
+# BGS244-3 驱动面 + 场景双登记（收口证据的
 # 桥侧路径存在性；场景本体步序见报告）。
 if has 'id: "editor.bgSheet"' MomentEditorView.swift \
    && has '"removeImage": { _ in' MomentEditorView.swift \
    && has 'name: "bg_sheet_remove_refresh"' MomentBridgeUITestDriver.swift \
    && has 'enum UITestScenarioBgSheetRemove' MomentBridgeUITestBgSheet.swift \
    && has 'bgs_flip_first' MomentBridgeUITestBgSheet.swift; then
-  ok "BGS240-3 驱动面 editor.bgSheet + 移除刷新场景双登记在位"
+  ok "BGS244-3 驱动面 editor.bgSheet + 移除刷新场景双登记在位"
 else
-  bad "BGS240-3 驱动面/场景登记漂移"
+  bad "BGS244-3 驱动面/场景登记漂移"
 fi
 
 echo
