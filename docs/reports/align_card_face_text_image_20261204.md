@@ -90,3 +90,9 @@
 - 全量验证（Web run_all / 原生组版冒烟）归合流批，本线未跑。
 - 原生真机目检（同内容双卡对照、长标签胶囊省略形态）随下一组版装机批验。
 - DOCS 索引重生成留合流批（与同批各线同口径）。
+
+## 七、合流与部署账（2026-12-04 批四回填，Web 面）
+
+- 合流：本线 Web 面 e419db72 以合流笔 28c57dd2 入 deploy/web-merge-batch4-20261204，verify 节 §67 在位。
+- 全量：probe_card_face_align 在合流树与生产域各 ALL PASS 一次；wasm 增量归因 +128 B。附带判读：冒烟 list 的「tag chips with #」在全量重跑中一度读到无 # 文本，基线/新树单跑双面皆绿、TAGS 双面同为 `#标签甲`，系负载下量测伪影、非本线回归。
+- 部署：随批四上线，生产戳 8c4edbb84a。终局报告见 docs/reports/deploy_web_merge_batch4_20261204.md。
