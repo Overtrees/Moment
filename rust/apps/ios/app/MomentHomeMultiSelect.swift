@@ -593,10 +593,14 @@ struct MultiListRowTail: ViewModifier {
                         frameStore.frames[memo.id] = f
                     }
             })
-            .background(
-                store.selection.contains(memo.id)
-                    ? T.accent.opacity(0.08)
-                    : Color.clear)
+            // 选中高亮挂卡面形状层（Selection-
+            // Tint 单点、行卡半径 cardL 与卡面
+            // glassCard 同值；旧裸 Color 矩形底
+            // 四角直角突出已退役，fix_square_
+            // highlight_corners_20261204）。
+            .selectionTint(
+                store.selection.contains(memo.id),
+                radius: Radius.cardL)
             // 勾选框改位让位（impl_multiselect_
             // check_left）：多选态卡片本体左内缩
             // 32（框 20 + 间隙 12，回收页行内口径
@@ -670,10 +674,13 @@ struct MultiGridCardTail: ViewModifier {
                         ? memo.id : nil
                 }
             }
-            .background(
-                store.selection.contains(memo.id)
-                    ? T.accent.opacity(0.08)
-                    : Color.clear)
+            // 选中高亮挂卡面形状层（Selection-
+            // Tint 单点、方卡半径 grid 与卡面
+            // glassCard 同值；旧裸 Color 矩形底
+            // 已退役，见 MultiListRowTail 同注）。
+            .selectionTint(
+                store.selection.contains(memo.id),
+                radius: Radius.grid)
             // 勾选框改位让位（同 MultiListRowTail
             // 口径）：卡本体左内缩 32、右缘不动，
             // 勾选框居让位带内垂直居中；同弹簧。

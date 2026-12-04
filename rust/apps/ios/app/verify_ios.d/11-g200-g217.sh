@@ -3683,5 +3683,75 @@ else
 fi
 
 
+echo "[223] 选中高亮形状同心锁（fix_square_highlight_corners_20261204，用户 2026-12-04 真机实报：多选已选卡背后浅蓝矩形四角直角突出于胶囊卡圆角之外；定因 = 两行尾修饰器以裸 Color 作 background——裸色层挂卡面之外、不吃卡自身 clipShape，帧同框而角必直；根治 = 高亮收 SelectionTint 形状单点（宿主同半径圆角形填充），半径随宿主面令牌（行卡 cardL / 方卡 grid、与各面 glassCard 同值）；负对照：旧裸色形态回潮 / 半径与宿主面脱钩 / 未选中落层——对应子项即红；几何终判（逐角像素）归组版装机桥验，本组锁机制形态）"
+# SH223-1..4 单点 python 对账。
+SH223OUT=$(python3 - <<'PYEOF'
+import glob, re, sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+tokens = rd("MomentTokens.swift")
+multi = rd("MomentHomeMultiSelect.swift")
+grid = rd("MomentHomeGrid.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# SH223-1 形状单点本体：圆角形填充 + 色值单源
+# + 未选中不落层（if selected 守卫在填充之前）。
+seg = tokens.split("struct SelectionTint")[1] \
+    .split("struct ContentCard")[0] \
+    if "struct SelectionTint" in tokens else ""
+need("SH223-1 body", "RoundedRectangle(cornerRadius: radius)" in seg
+     and ".fill(T.accent.opacity(0.08))" in seg
+     and "if selected" in seg
+     and seg.index("if selected")
+         < seg.index("RoundedRectangle(cornerRadius: radius)"))
+need("SH223-1 facade", "func selectionTint(_ selected: Bool" in tokens
+     and "modifier(SelectionTint(selected: selected," in tokens)
+# SH223-2 两调用点：列表行尾 cardL、网格卡尾
+# grid，各经单点门面、无第二实现。
+ltail = multi.split("struct MultiListRowTail")[1] \
+    .split("struct MultiGridCardTail")[0] \
+    if "struct MultiListRowTail" in multi else ""
+gtail = multi.split("struct MultiGridCardTail")[1] \
+    .split("extension MultiSelectStore")[0] \
+    if "struct MultiGridCardTail" in multi else ""
+need("SH223-2 list", ".selectionTint(" in ltail
+     and "radius: Radius.cardL" in ltail)
+need("SH223-2 grid", ".selectionTint(" in gtail
+     and "radius: Radius.grid" in gtail)
+# SH223-3 半径同值对账：宿主面本体半径与高亮
+# 半径同令牌（行卡 glassCard 默认 cardL、方卡
+# glassCard(radius: Radius.grid)）。
+need("SH223-3 face-list",
+     "var radius: CGFloat = Radius.cardL" in tokens)
+need("SH223-3 face-grid",
+     ".glassCard(radius: Radius.grid)" in grid)
+# SH223-4 负对照：旧裸 Color 选中底全仓零残
+# 留——色值字面全仓恰一处（单点本体）、多选
+# 文件内无三元裸色 background 形态。
+hits = 0
+for p in glob.glob("*.swift"):
+    hits += rd(p).count("T.accent.opacity(0.08)")
+need("SH223-4 literal-once", hits == 1)
+need("SH223-4 no-bare-ternary",
+     re.search(r"selection\.contains\(memo\.id\)\s*"
+               r"\?\s*T\.accent", multi) is None)
+if problems:
+    print("SH223 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("SH223 OK")
+PYEOF
+)
+if [ "$SH223OUT" = "SH223 OK" ]; then
+  ok "SH223-1..4 选中高亮形状同心（单点圆角形填充 / 两调用点半径随宿主令牌 / 旧裸色零残留 + 未选中不落层）"
+else
+  bad "SH223 选中高亮形状漂移：$SH223OUT"
+fi
+
+
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
