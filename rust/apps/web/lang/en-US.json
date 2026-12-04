@@ -218,7 +218,7 @@
   "gestures.multiselect_name": "Long-press to multi-select",
   "gestures.multiselect_desc": "In the memo list, long-press any memo to enter multi-select, then check several memos to export or delete them together",
   "gestures.avatar_name": "Long-press to change avatar",
-  "gestures.avatar_desc": "In the editor, long-press the title avatar for about half a second to enter edit mode, then tap the avatar to change it or restore the default",
+  "gestures.avatar_desc": "Long-press the home avatar or the editor's title avatar for about half a second to enter edit mode, then tap it to change the avatar or restore the default",
   "gestures.slash_name": "Slash commands",
   "gestures.slash_desc": "Type / in an empty paragraph to insert headings, to-dos, images, cards and more",
   "gestures.columns_name": "Two columns",

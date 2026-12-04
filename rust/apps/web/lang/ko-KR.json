@@ -218,7 +218,7 @@
   "gestures.multiselect_name": "길게 눌러 다중 선택",
   "gestures.multiselect_desc": "메모 목록에서 아무 메모나 길게 누르면 다중 선택 모드로 들어가, 여러 개를 선택해 한 번에 내보내거나 삭제할 수 있습니다",
   "gestures.avatar_name": "길게 눌러 아바타 변경",
-  "gestures.avatar_desc": "편집 페이지에서 제목 아바타를 약 0.5초 길게 눌러 편집 상태로 들어간 뒤, 아바타를 탭하면 변경하거나 기본 아바타로 되돌릴 수 있습니다",
+  "gestures.avatar_desc": "홈 아바타와 편집 페이지의 제목 아바타 모두 약 0.5초 길게 눌러 편집 상태로 들어간 뒤, 탭하면 아바타를 변경하거나 기본값으로 되돌릴 수 있습니다",
   "gestures.slash_name": "슬래시 명령",
   "gestures.slash_desc": "빈 단락에서 / 를 입력하면 제목, 할 일, 이미지, 카드 등을 삽입할 수 있습니다",
   "gestures.columns_name": "두 단 편집",
