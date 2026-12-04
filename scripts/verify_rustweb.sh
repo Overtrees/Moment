@@ -4643,6 +4643,65 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+# --- 65) 折叠计数缩写格式化锁（fix_expand_count_format_20261203；节号沿革：
+# §63/§64 已由横幅圆角/长按线在合流血统占用，本线取 §65，判据不变） ---
+# 机制锁（判据见 docs/reports/fix_expand_count_format_20261203.md）：
+# ① countfmt.rs 单点（compact_for 纯函数 + compact 门面走 i18n::current）；
+# ② main.rs 注册 mod countfmt 且 list.expand_n 消费点改走 compact、旧
+#    total.to_string() 裸串零残留于该键；
+# ③ 边界集单测表在位（五语逐值锚 + 负对照扫掠函数）——实跑归 cargo test
+#    （本线定向已跑、合流批全量复跑）；原生同规在 ExpandCountCore /
+#    verify_ios [222] CF222。
+echo "§65 折叠计数缩写格式化（fix_expand_count_format_20261203）"
+python3 - "$WEB" <<'PYEOF'
+import sys, os
+web = sys.argv[1]
+fail = False
+def bad(msg):
+    global fail
+    print("✗ §65 " + msg)
+    fail = True
+def read(p):
+    return open(os.path.join(web, p), encoding="utf-8").read()
+
+cf_path = os.path.join(web, "src/countfmt.rs")
+if not os.path.exists(cf_path):
+    bad("src/countfmt.rs 缺失")
+    cf = ""
+else:
+    cf = read("src/countfmt.rs")
+main = read("src/main.rs")
+
+if "pub fn compact_for" not in cf or "pub fn compact(" not in cf:
+    bad("countfmt.rs 单点函数缺失（compact_for/compact）")
+if "i18n::current()" not in cf:
+    bad("countfmt.rs 门面未走 i18n::current()")
+if "mod countfmt;" not in main:
+    bad("main.rs 未注册 mod countfmt")
+if 'countfmt::compact(total as u64)' not in main:
+    bad("main.rs list.expand_n 消费点未改走 countfmt::compact")
+if '("n", &total.to_string())' in main:
+    bad("main.rs expand_n 旧裸串 total.to_string() 残留")
+for anchor in ('"12.3万"', '"123.5k"', '"1.0M"', "999950",
+               "negative_shape_sweep"):
+    if anchor not in cf:
+        bad("countfmt.rs 边界集单测锚缺失: %s" % anchor)
+# 单点守恒：compact_for 定义全仓恰一（src 全域）。
+hits = []
+for root, _dirs, files in os.walk(os.path.join(web, "src")):
+    for fn in files:
+        if fn.endswith(".rs"):
+            p = os.path.join(root, fn)
+            if "fn compact_for" in open(p, encoding="utf-8").read():
+                hits.append(os.path.relpath(p, web))
+if hits != ["src/countfmt.rs"]:
+    bad("compact_for 定义点漂移: %s" % hits)
+if not fail:
+    print("✓ §65 折叠计数：countfmt.rs 单点（compact_for+门面）/ main.rs 注册+消费改走+旧裸串零残留 / 边界集单测表在位 / 定义全仓恰一")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
