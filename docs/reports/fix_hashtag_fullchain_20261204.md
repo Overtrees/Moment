@@ -87,6 +87,6 @@ Web `summarize_uncached`（list.rs:628-646）与原生基点同病：首子取�
 - 宿主派生实跑（基点逐字复制 + 最小桩，swiftc 6.4.2）：基点 9 例 4 红（分段漏检 ×3 + 截断错值 ×1）；修复后 11 例全过。
 - 静态段 `verify_ios_static.sh`：**STATIC ALL PASS**（含新 [245b] HT245-6..9、[25] 普查 want 集双向恒等）。
 - 改动 7 个 Swift 文件以 build-app2 第一遍原参数（187 输入、同 COMMON）逐个 primary **真编译零 error**：MomentHomeDerive / MomentHomePerf / MomentEditorTextCoordinator / MomentBridgeUITestFixture / MomentBridgeUITestDriver / MomentBridgeUITestHashtag / MomentDiagCoverage。
-- 合流门 `verify_ios_merge_gate.sh`：见收口回执（本节随门结果回填）。
+- 合流门 `verify_ios_merge_gate.sh`：**MERGE GATE PASS head=46d705cc**（三门全过：工作树干净 / STATIC ALL PASS / 文档门 §三一致性）。
 - 体量：MomentBridgeUITestHome.swift 未触（1000/1000）；MomentBridgeUITestHashtag.swift 488 → 747（<1000）；其余改动文件均在锁内。
 - 登记册逐册打勾：iOS 册——派生/呈现（本线主体）、Diag 覆盖册（commit-form/tagonly 登记）、桥景册（新景 + 扩步）、断言册（[245b] + [25] 改判）；Web 册——同病登记 §六（不动码）；文档册——本报告 + DOCS 索引再生。
