@@ -22,6 +22,7 @@
 import Foundation
 import UIKit
 import CoreText
+import CoreGraphics
 
 /// 自绘主题：色/半径经令牌单点（T / Radius，
 /// 与 ExportTheme.vars 同调用面）；计算标量
@@ -126,12 +127,22 @@ struct PdfDrawTheme {
 final class PdfDrawMaker {
     func make(ctx: ExportContext, fileName: String,
               completion: @escaping (URL?) -> Void) {
-        DispatchQueue.global(qos: .userInitiated).async {
+        // 渲染恒主线程（2026-12-04 装机定因，
+        // fix_pdf_draw_probe_chain）：UIGraphics
+        // PDF 上下文栈与主线程绑定——旧形在后
+        // 台队列渲染，上下文虽建立、流式计数照
+        // 常推进，产出字节却未成形（PDFDocument
+        // 拒收），六项 pdf_draw_* 全落 no-pdf，
+        // 而引擎成功行与探针收口行仅差 3ms 定
+        // 分（非时序、非交付 plumbing——同趟三
+        // 制 PdfMaker 全程主线程同 plumbing 全
+        // 通）。与 PdfMaker 同口径收口主线程；
+        // 阶段二若需后台渲染须改走 CGPDFContext
+        // 直建、不经 UIGraphics 上下文栈。
+        DispatchQueue.main.async {
             let url = PdfDrawEngine.render(
                 ctx: ctx, fileName: fileName)
-            DispatchQueue.main.async {
-                completion(url)
-            }
+            completion(url)
         }
     }
 }
@@ -162,6 +173,28 @@ enum PdfDrawEngine {
                 "PDF draw failed: \(reason)")
             return nil
         }
+        // 产物有效性守门（同定因）：字节非空且
+        // CGPDF 可解析、解析页数与流式计数一
+        // 致才算成功——旧判据只看 Swift 侧计数
+        // 与文件写成功，未成形字节被当成功交
+        // 付、成功行与真产物脱钩。坏产物自此在
+        // 源头落 invalid-output 失败行回 nil，
+        // 成功行必对应可解析真产物（附字节数）。
+        var pdfPages = 0
+        if let provider = CGDataProvider(
+               data: data as CFData),
+           let doc = CGPDFDocument(provider) {
+            pdfPages = doc.numberOfPages
+        }
+        guard data.count > 0, pdfPages > 0,
+              pdfPages == flow.pageCount else {
+            DiagLog.shared.log(.error,
+                "PDF draw failed: invalid-output"
+                    + " bytes=\(data.count)"
+                    + " pages=\(pdfPages)"
+                    + "/\(flow.pageCount)")
+            return nil
+        }
         let colsTag = ctx.columns == nil
             ? "1" : "flat"
         DiagLog.shared.log(.info,
@@ -169,6 +202,7 @@ enum PdfDrawEngine {
                 + " blocks=\(ctx.blocks.count)"
                 + " fallback=\(flow.fallbackCount)"
                 + " cols=\(colsTag)"
+                + " bytes=\(data.count)"
                 + " size=\(Int(pageW))x\(Int(pageH))")
         let target = FileManager.default
             .temporaryDirectory
