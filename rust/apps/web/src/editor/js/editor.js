@@ -2128,11 +2128,17 @@
     tpl.innerHTML = html;
     const norm = (s) => (s || '').replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
     if (norm(tpl.content.textContent) !== norm(el.textContent)) {
-      mnNote('inline paint skip stale bid=' + bid); return;
+      mnNote('inline paint skip stale bid=' + bid +
+        ' cand=' + JSON.stringify(norm(tpl.content.textContent).slice(-16)) +
+        ' dom=' + JSON.stringify(norm(el.textContent).slice(-16)));
+      return;
     }
     const sig = (n) => [...n.querySelectorAll('span.mn-tag, mark.moment-highlight')]
       .map((e) => e.tagName + ':' + e.textContent).join('|');
-    if (sig(tpl.content) === sig(el)) return;
+    if (sig(tpl.content) === sig(el)) {
+      mnNote('inline paint skip same bid=' + bid);
+      return;
+    }
     const sel = window.getSelection();
     let caret = -1;
     if (sel.rangeCount) {
