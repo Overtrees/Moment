@@ -120,6 +120,14 @@ EXEMPT_FILE_TOKEN = {
      "rust/README.md"),
     ("docs/reports/audit_specs_report.md",
      "rust/apps/web/README.md"),
+    # 历史记录：两文件为 xsel 虚拟选区层本体，随
+    # 文本层原生化重构（2026-12-05）整段退役删除；
+    # 该报告为其落码时点记录、正文不回改（退役账
+    # 见 refactor_editor_native_text_run_20261205.md）。
+    ("docs/reports/impl_cross_block_selection_p1.md",
+     "rust/apps/ios/app/MomentXSel.swift"),
+    ("docs/reports/impl_cross_block_selection_p1.md",
+     "rust/apps/ios/app/MomentXSelBridge.swift"),
 }
 
 def exempt(rel, tok):
