@@ -130,13 +130,12 @@ final class RunCoordinator: NSObject,
             ed.editingBlockId = nil
         }
         if pendingFontRefresh {
-            pendingFontRefresh = false
-            parent.reloadRun(tv)
-            // 重建已落、签名同拍同步（fix_run_
-            // decor_todo_hashtag）：防下轮 update-
-            // UIView 以陈旧签名再判 sigChanged
-            // 整游程重建一次（无谓全量重排）。
-            lastSignature = parent.signature()
+            // 呈现单点收口（fix_run_decor_
+            // carrier）：重建 + 签名/代次落账经
+            // presentFromModel 单点（旧内联形态
+            // 退役，P-1）。
+            presentFromModel(reason: "font",
+                             deliverCaret: false)
         }
     }
 
@@ -477,6 +476,7 @@ final class RunCoordinator: NSObject,
                 + "tail=\(tail.id) del=\(deleted) "
                 + "lines=1")
             ed.scheduleSave()
+            presentFromModel(reason: "span")
             return (head, EditorModel.charOffset(
                 text: head.text, utf16Offset: caret))
         }
@@ -527,6 +527,7 @@ final class RunCoordinator: NSObject,
             + "tail=\(tail.id) del=\(deleted) "
             + "lines=\(lines.count)")
         ed.scheduleSave()
+        presentFromModel(reason: "span")
         return (tail, EditorModel.charOffset(
             text: tail.text, utf16Offset: caret))
     }

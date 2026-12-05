@@ -57,6 +57,9 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # BGS240 增补（fix_bg_sheet_remove_stale_
 # r2）：Bg 后接 BgSheet（底表移除刷新景
 # 分册），件数 25→26。
+# 121 增补（fix_run_decor_carrier_20261205）：
+# Slash 后接 EnterSplit（回车拆段景分册），
+# 件数 26→27。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
@@ -68,6 +71,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestTitle.swift \
   MomentBridgeUITestMath.swift \
   MomentBridgeUITestSlash.swift \
+  MomentBridgeUITestEnterSplit.swift \
   MomentBridgeUITestMathSteps.swift \
   MomentBridgeUITestBlocks.swift \
   MomentBridgeUITestUndoTail.swift \

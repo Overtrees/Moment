@@ -291,18 +291,33 @@ struct RunRow: View {
             }
             return
         }
+        // 内容断言（fix_run_decor_carrier_
+        // 20261205，R51 锁形态）：墨量（采样非
+        // 透明像素）达阈才算捕获成功——尺寸对
+        // 内容空（两代重放原语的假成功形态）记
+        // ok=0 why=blank 且不设浮层（原位段保
+        // 持可见、不被空浮层覆盖）。
+        guard snap.ink >= 20 else {
+            DiagLog.shared.log(.warn,
+                "EDIT drag snap \(id) ok=0 "
+                + "why=blank px=\(snap.ink) "
+                + "box=\(Int(snap.box.width))x"
+                + "\(Int(snap.box.height))")
+            return
+        }
         rowState.snapImage = snap.image
         rowState.snapBox = snap.box
         rowState.snapFor = id
-        // 捕获账（盒/图双尺寸，fix_run_decor_
-        // todo_hashtag）：装机判读以两值相等定
-        // 捕获面收敛、漂移即归捕获原语面。
+        // 捕获账（盒/图双尺寸 + 墨量，fix_run_
+        // decor_carrier 改判）：装机判读以两值
+        // 相等 + px 达量定捕获面收敛。
         DiagLog.shared.log(.info,
             "EDIT drag snap \(id) ok=1 "
             + "box=\(Int(snap.box.width))x"
             + "\(Int(snap.box.height)) img="
             + "\(Int(snap.image.size.width))x"
-            + "\(Int(snap.image.size.height))")
+            + "\(Int(snap.image.size.height)) "
+            + "px=\(snap.ink)")
     }
 
     // ── 列表游程 ───────────────────────────────

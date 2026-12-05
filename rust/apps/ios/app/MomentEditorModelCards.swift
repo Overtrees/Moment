@@ -380,6 +380,8 @@ extension EditorModel {
                     DiagLog.shared.log(.info,
                         "EDIT merge list-item \(item.id) "
                         + "case=whole-list")
+                    presentRun(anchorId: p.id,
+                               reason: "merge-back")
                     return
                 } else {
                     return
@@ -437,6 +439,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge list-item \(item.id) "
                 + "case=\(mergeCase)")
+            presentRun(anchorId: focusBlockId ?? item.id,
+                       reason: "merge-back")
             // 智能前缀尾扫（F-02，Web merge 消息尾）。
             applySmartPrefixIfNeeded()
             return
@@ -504,6 +508,8 @@ extension EditorModel {
         }
         list.nodeVersion += 1
         scheduleSave()
+        presentRun(anchorId: focusBlockId ?? item.id,
+                   reason: "merge-back")
         // 智能前缀尾扫（F-02，Web merge 消息尾同位）。
         applySmartPrefixIfNeeded()
     }
@@ -548,6 +554,8 @@ extension EditorModel {
             }
             list.nodeVersion += 1
             scheduleSave()
+            presentRun(anchorId: item.id,
+                       reason: "merge-fwd")
             applySmartPrefixIfNeeded()
             return
         }
@@ -592,6 +600,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge list-item fwd "
                 + "\(item.id) case=\(diagCase)")
+            presentRun(anchorId: focusBlockId ?? item.id,
+                       reason: "merge-fwd")
             applySmartPrefixIfNeeded()
             return
         }
@@ -640,6 +650,7 @@ extension EditorModel {
         }
         list.nodeVersion += 1
         scheduleSave()
+        presentRun(anchorId: item.id, reason: "merge-fwd")
         applySmartPrefixIfNeeded()
     }
 

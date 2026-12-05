@@ -271,15 +271,14 @@ struct RunTextView: UIViewRepresentable {
         if (contentMismatch || sigChanged || epochChanged)
             && tv.markedTextRange == nil
             && (!tv.isFirstResponder || sigChanged) {
-            let anchor = tv.isFirstResponder
-                ? captureAnchor(tv) : nil
-            reloadRun(tv)
-            coord.fontEpoch = epoch
-            coord.pendingFontRefresh = false
-            coord.lastSignature = sig
-            if let anchor {
-                restoreAnchor(tv, anchor: anchor)
-            }
+            // 执行体收口呈现单点（fix_run_decor_
+            // carrier_20261205，P-1）：锚捕获/重
+            // 建/签名与代次落账经 presentFromModel
+            // 单点（旧内联执行体退役）；落点投递
+            // 仍归下方既有两面（聚焦认领/已持焦
+            // 投递），故 deliverCaret=false。
+            coord.presentFromModel(reason: "gate",
+                                   deliverCaret: false)
         } else if epochChanged && tv.isFirstResponder
                     && tv.markedTextRange == nil {
             coord.fontEpoch = epoch
@@ -377,41 +376,6 @@ struct RunTextView: UIViewRepresentable {
                 }
             }
         }
-    }
-
-    /// 重建前选区锚捕获（块身份 + 块内偏移）：重
-    /// 建后按新映射还原（撤销整表替换等持焦重
-    /// 建面不丢光标归属）。
-    private func captureAnchor(
-        _ tv: UITextView
-    ) -> (startId: String, startLocal: Int,
-          endId: String, endLocal: Int)? {
-        guard let coord = tv.delegate as? RunCoordinator,
-              let s = coord.runMap.locate(
-                  tv.selectedRange.location),
-              let e = coord.runMap.locate(
-                  tv.selectedRange.location
-                      + tv.selectedRange.length)
-        else { return nil }
-        return (s.block.id, s.local, e.block.id, e.local)
-    }
-
-    private func restoreAnchor(
-        _ tv: UITextView,
-        anchor: (startId: String, startLocal: Int,
-                 endId: String, endLocal: Int)) {
-        guard let coord = tv.delegate as? RunCoordinator
-        else { return }
-        let start = coord.runMap.offset(
-            blockId: anchor.startId,
-            local: anchor.startLocal)
-            ?? coord.runMap.length
-        let end = coord.runMap.offset(
-            blockId: anchor.endId,
-            local: anchor.endLocal) ?? start
-        tv.selectedRange = NSRange(
-            location: start,
-            length: max(0, end - start))
     }
 
     // ── 聚焦认领三面（块面同口径、目标 = 成员块）──

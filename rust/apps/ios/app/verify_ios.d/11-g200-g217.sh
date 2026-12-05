@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 194)
+     build.count("MomentGestureHint.swift") == 195)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 194 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 194 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 195 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 195 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -5464,9 +5464,13 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 191→192：探针像素判读新文件入册净增一
 # 遍（逐文件基数 189→190），实测 192；
 # 0.9.119 合流改判 195→196：两线增量叠加
-# （逐文件基数 193+1=194），合流树实测为准）
+# （逐文件基数 193+1=194），合流树实测为准；
+# 121 改判 196→197（fix_run_decor_carrier_
+# 20261205）：enter_split 景新文件入册净增
+# 一遍（逐文件基数 194→195），本线实测 197
+# 据实改判）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 196)
+     sh.count("swift-frontend -frontend -c") == 197)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -6048,7 +6052,7 @@ if [ "$RN248OUT" = "RN248 OK" ]; then
 else
   bad "RN248 游程新面漂移：$RN248OUT"
 fi
-echo "[249] 游程呈现链根治（fix_run_decor_todo_hashtag_20261205：勾选呈现直达刷新 / 重载门签名不预消费 / 缘饰呈现与量测分离 / 派生分账与范围枚举 / 选区行序增量枚举 / 快照捕获换原语 / 呈现链 Diag 决策覆盖。本组归静态段，行为判读归装机 Diag 时序对账（toggle→present、frag factory→decor draw/pilldraw、snap box/img）与桥景 hashtag_pill_roundtrip）"
+echo "[249] 游程呈现链根治（fix_run_decor_todo_hashtag_20261205：勾选呈现直达刷新 / 重载门签名不预消费 / 缘饰呈现与量测分离 / 派生分账与范围枚举 / 选区行序增量枚举 / 快照捕获换原语 / 呈现链 Diag 决策覆盖。本组归静态段，行为判读归装机 Diag 时序对账（toggle→present、frag factory→decor draw/pilldraw、snap box/img）与桥景 hashtag_pill_roundtrip）。121 改判注记（fix_run_decor_carrier_20261205，R51）：RD249-1/2/8/9 随呈现单点整替改判——勾选呈现由属性 splice 旁路改判 op 直达 presentFromModel 整游程重建、门执行体收口单点、快照由 drawHierarchy 改判片段直绘 + 墨量断言；新机制全量锁见 [250] 组）"
 RD249OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -6069,19 +6073,24 @@ problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# RD249-1 勾选呈现直达：状态变更单点记行 +
-# 路由协调器直达刷新；刷新本体（属性拼回 +
-# 缘饰钮同点复位 + present 记行）在布局面。
+# RD249-1 勾选呈现直达（121 改判）：状态变更
+# 单点记行 + 经 presentRun 转接直达呈现单点；
+# 旧属性 splice 旁路整段退役（负对照：定义与
+# 调用与 splice 原语在运行面零残留）。
 need("RD249-1 toggle-line",
      "EDIT todo toggle" in modelblocks)
 need("RD249-1 toggle-route",
-     "refreshTodoPresentation(b)" in modelblocks
-     and "tvForBlock(b.id)" in modelblocks)
-need("RD249-1 refresh-def",
-     "func refreshTodoPresentation" in runlayout
-     and "EDIT todo present" in runlayout
-     and "removeAttribute" in runlayout
-     and "setAttributes" in runlayout)
+     "presentRun(anchorId: b.id, reason: \"toggle\")"
+     in modelblocks)
+need("RD249-1 splice-retired",
+     "func refreshTodoPresentation"
+     not in runlayout
+     and "refreshTodoPresentation(b)"
+     not in modelblocks
+     and ".refreshTodoPresentation("
+     not in runlayout + modelblocks
+     and "setAttributes" not in runlayout
+     and "displayKeys" not in runlayout)
 # RD249-2 重载门签名不预消费：无条件赋值形态
 # 退役（负对照）、skip 记行与签名留待重试在位。
 need("RD249-2 no-preconsume",
@@ -6092,8 +6101,10 @@ need("RD249-2 skip-line",
      "EDIT run reload-skip" in runview
      and "reloadSkipSig" in runview)
 need("RD249-2 consume-on-reload",
-     "reloadRun(tv)" in runview
-     and "coord.lastSignature = sig" in runview)
+     "presentFromModel(reason: \"gate\"" in runview
+     and "reloadRun(tv)" in runlayout
+     and "lastSignature = parent.signature()"
+     in runlayout)
 # RD249-3 缘饰呈现与量测分离：updateUIView 每
 # 轮复位呈现 + 段帧空自愈直调布局面。
 need("RD249-3 edge-refresh",
@@ -6137,23 +6148,27 @@ need("RD249-6 refresh-scoped",
 need("RD249-7 lineindex-incr",
      "ensureLayout(for: lm.documentRange)"
      not in runcoord)
-# RD249-8 快照捕获换原语：drawHierarchy + 零
-# 原点渲染器 + 显式 scale；旧 bounds 渲染器
-# 形态退役（负对照）；浮层 resizable + 捕获账。
-need("RD249-8 snap-hierarchy",
-     "drawHierarchy" in runlayout
-     and "UIGraphicsImageRenderer(\n            size: rect.size"
-         in runlayout)
-need("RD249-8 snap-nobounds",
-     "UIGraphicsImageRenderer(\n            bounds: rect)"
-     not in runlayout
-     and "layer.render(in:" not in runlayout)
+# RD249-8 快照捕获换原语（121 改判）：片段直
+# 绘 + 墨量回读；drawHierarchy 整面退役（负对
+# 照：运行面零残留——它只重放图层已提交内容、
+# 永不触发片段绘制，F-3）；浮层 resizable +
+# 捕获账带 px 与空白判因。
+need("RD249-8 snap-fragdraw",
+     "frag.draw(at:" in runlayout
+     and "enumerateTextLayoutFragments"
+     in runlayout
+     and "inkPixels" in runlayout)
+need("RD249-8 snap-nohierarchy",
+     "drawHierarchy(in:" not in runlayout
+     and ".drawHierarchy" not in runlayout)
 need("RD249-8 snap-display",
      ".resizable()" in runrow
-     and "EDIT drag snap" in runrow)
+     and "EDIT drag snap" in runrow
+     and "why=blank" in runrow
+     and "px=" in runrow)
 # RD249-9 呈现链 Diag 覆盖：新锚登记于覆盖清
 # 单 + 发射点实存（双向）。
-for a in ["EDIT todo toggle", "EDIT todo present",
+for a in ["EDIT todo toggle", "EDIT run present",
           "EDIT run layout", "EDIT run reload-skip",
           "EDIT run frag", "EDIT hashtag pilldraw",
           "EDIT run decor draw", "EDIT drag snap"]:
@@ -6171,7 +6186,116 @@ print("RD249 OK")
 PYEOF
 )
 if [ "$RD249OUT" = "RD249 OK" ]; then
-  ok "RD249-1..9 游程呈现链（勾选直达刷新 / 签名不预消费 / 缘饰呈现分离 / 布局记行 / 派生分账 / 范围枚举 / 增量行序 / 快照换原语 / Diag 覆盖）"
+  ok "RD249-1..9 游程呈现链（勾选直达呈现单点[121改判] / 签名单点落账[121改判] / 缘饰呈现分离 / 布局记行 / 派生分账 / 范围枚举 / 增量行序 / 快照片段直绘[121改判] / Diag 覆盖）"
 else
   bad "RD249 游程呈现链漂移：$RD249OUT"
+fi
+
+echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw/pilldraw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + slash_menu_flow + editor_selection_crossline）"
+RD250OUT=$(python3 - <<'PYEOF'
+import sys, glob
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+runview = rd("MomentEditorRunView.swift")
+runlayout = rd("MomentEditorRunLayout.swift")
+runrow = rd("MomentEditorRunRow.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+inline = rd("MomentEditorInline.swift")
+hashtag = rd("MomentEditorHashtag.swift")
+decor = rd("MomentEditorRunDecor.swift")
+modelblocks = rd("MomentEditorModelBlocks.swift")
+modelslash = rd("MomentEditorModelSlash.swift")
+modelcards = rd("MomentEditorModelCards.swift")
+tokens = rd("MomentTokens.swift")
+driver = rd("MomentBridgeUITestDriver.swift")
+entersplit = rd("MomentBridgeUITestEnterSplit.swift")
+appall = ""
+for p in glob.glob("Moment*.swift"):
+    appall += rd(p)
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD250-1 呈现单点：定义恰一处（布局面）、
+# presentRun 转接定义在位、op 调用面清单逐个
+# 在位（split/insert/merge-back/merge-fwd/
+# exit-empty/exit-list/heading-enter/smart/
+# toggle/span/gate/font）。
+need("RD250-1 present-def-once",
+     appall.count("func presentFromModel(") == 1
+     and "func presentFromModel(" in runlayout)
+need("RD250-1 present-line",
+     "EDIT run present" in runlayout
+     and "reason:" in runlayout)
+need("RD250-1 presentRun-def",
+     "func presentRun(anchorId: String" in modelblocks
+     and "EDIT run present" in modelblocks)
+for src, frag in [
+    (modelblocks, 'reason: "split"'),
+    (modelblocks, 'reason: "insert"'),
+    (modelblocks, 'reason: "merge-back"'),
+    (modelblocks, 'reason: "merge-fwd"'),
+    (modelblocks, 'reason: "exit-empty"'),
+    (modelblocks, 'reason: "exit-list"'),
+    (modelblocks, 'reason: "smart"'),
+    (modelblocks, 'reason: "toggle"'),
+    (modelslash, 'reason: "heading-enter"'),
+    (modelcards, 'reason: "merge-back"'),
+    (modelcards, 'reason: "merge-fwd"'),
+    (runcoord, 'reason: "span"'),
+    (runcoord, 'reason: "font"'),
+    (runview, 'reason: "gate"'),
+]:
+    need("RD250-1 wire:" + frag, frag in src)
+# RD250-2 工厂契约签名：三参形在位（两委托）、
+# 两参旧形零残留（负对照，F-1 根因形态）。
+need("RD250-2 factory-run",
+     "in textElement: NSTextElement" in decor
+     and ") -> NSTextLayoutFragment {" in decor)
+need("RD250-2 factory-single",
+     "in textElement: NSTextElement" in hashtag)
+need("RD250-2 factory-oldform-gone",
+     "textLayoutFragmentFor location: "
+     "NSTextLocation\n" not in decor
+     and "textLayoutFragmentFor location: "
+     "NSTextLocation\n" not in hashtag
+     and ") -> NSTextLayoutFragment {" in decor
+     and ") -> NSTextLayoutFragment {" in hashtag
+     and ") -> NSTextLayoutFragment? {" not in decor
+     and ") -> NSTextLayoutFragment? {"
+     not in hashtag)
+# RD250-3 done 灰派生单点：doneTextUI 消费方
+# 恰一处 = Inline 派生点（与删除线同函数同
+# 拍）；呈现面无第二写色点（负对照）。
+need("RD250-3 done-single-consumer",
+     appall.count("doneTextUI") == 2
+     and "doneTextUI" in inline
+     and "doneTextUI" in tokens)
+need("RD250-3 done-with-strike",
+     "applyDoneStyle" in inline
+     and "strikethroughStyle" in inline)
+# RD250-4 enter_split 景：注册 + 委托链真发
+# 回车 + 呈现行断言 + 软换行负对照在位。
+need("RD250-4 scenario-registered",
+     '"enter_split"' in driver
+     and "UITestScenarioEnterSplit" in driver)
+need("RD250-4 scenario-body",
+     "typeViaDelegateChain(tv, \"\\n\")"
+     in entersplit
+     and "EDIT run present " in entersplit
+     and "shiftHeld = true" in entersplit
+     and "no_new_block" in entersplit)
+if problems:
+    print("RD250 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD250 OK")
+PYEOF
+)
+if [ "$RD250OUT" = "RD250 OK" ]; then
+  ok "RD250-1..4 呈现单点（op 直达清单 / 工厂契约签名 / done 灰派生单点 / enter_split 景）"
+else
+  bad "RD250 呈现单点漂移：$RD250OUT"
 fi

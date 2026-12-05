@@ -263,108 +263,130 @@ extension RunCoordinator {
         }
     }
 
-    // ── 待办勾选呈现直达刷新 ───────────────────
+    // ── 模型驱动呈现单点 ─────────────────────
 
-    /// 勾选呈现的显示层键全集（InlineDerive 派
-    /// 生串可产出的属性键）：拼回前整段清此集、
-    /// 再按派生串逐段写回——派生是全量函数，清
-    /// + 写 = 精确重派生（不留旧键残段）。
-    private static let displayKeys:
-        [NSAttributedString.Key] = [
-            .font, .foregroundColor, .backgroundColor,
-            .underlineStyle, .strikethroughStyle,
-            .link, .kern, .paragraphStyle,
-            .baselineOffset, .attachment,
-            .momentHashtag,
-        ]
-
-    /// 待办勾选呈现直达刷新（fix_run_decor_
-    /// todo_hashtag）：勾选翻转是纯呈现态变更
-    /// （文本/宽度/段长全不变）——旧面唯一刷新
-    /// 路 = SwiftUI 重演算 → updateUIView 签名
-    /// 门 → 整游程重建，任一环吞变更（签名在门
-    /// 前被消费、组字期挡门）即呈现冻结至下次
-    /// 文本变更；且缘饰钮呈现只在布局面（sig =
-    /// 宽 + 文本哈希）复位、勾选变更恒不命中。
-    /// 本点由状态变更单点（EditorModel.toggle-
-    /// TodoChecked）直达调用：段派生串按当前
-    /// checked 经 InlineDerive 单点重派生、属性
-    /// 层拼回活存储（文本零触 ⇒ 不触发 did-
-    /// Change、段长不变、RunMap/光标零扰），缘
-    /// 饰钮呈现同点复位。记行 EDIT todo present
-    /// 逐次落账（spliced/btn/why），装机判读以
-    /// toggle 行 → present 行的时序对账定链。
-    func refreshTodoPresentation(_ block: BlockState) {
-        let checked = block.checked ? 1 : 0
-        guard let tv = tvRef,
-              tv.markedTextRange == nil,
-              let seg = runMap.segment(
-                forBlockId: block.id)
-        else {
+    /// 游程呈现收敛的唯一执行体（fix_run_decor_
+    /// carrier_20261205，普查 P-1/P-2 整替）：
+    /// 模型侧结构/状态 op（splitBlock/insert-
+    /// Lines/merge*/exit*/headingEnter/replace-
+    /// RunSpan/toggleTodoChecked）与收敛面
+    /// （updateUIView 签名门、didEndEditing 字
+    /// 体补刷）共用本点——锚捕获 → 整游程重建
+    /// （reloadRun，派生经 InlineDerive 单点、
+    /// 整串赋值落位）→ 签名/代次同拍落账 →
+    /// 锚还原 → 按 focus 意图投递落点 → 布局
+    /// 面强刷（型别变更的缘饰成员差分不依赖
+    /// 文本哈希命中）→ present 记行落账。
+    /// 旧三路（门内联执行体 / didEndEditing 内
+    /// 联 / toggle 的属性 splice 旁路）整段退
+    /// 役：splice 的属性拼回在真机丢 done 前
+    /// 景色（F-2：派生与算法 proven 无误、丢
+    /// 失环在 TK2 存储内部不可见），整串重建
+    /// 与初载同原语、属性全量落位有真机实证。
+    /// 组字中不重建（变更归收敛网、记 deferred
+    /// 行留账）。
+    func presentFromModel(reason: String,
+                          deliverCaret: Bool = true) {
+        guard let tv = tvRef else { return }
+        guard tv.markedTextRange == nil else {
             DiagLog.shared.log(.info,
-                "EDIT todo present \(block.id) "
-                + "checked=\(checked) spliced=0 "
-                + "btn=0 why=noview")
+                "EDIT run present \(reason) "
+                + "deferred=composing")
             return
         }
-        let idx = runMap.segments.firstIndex {
-            $0.block.id == block.id
-        } ?? 0
-        let style = RunStyle.paragraphStyle(
-            for: block, isFirst: idx == 0, gap: runGap)
-        let (built0, _) = InlineDerive.build(
-            block: block, paragraphStyle: style)
-        // 与 reloadRun 的段构成逐项同式：软换行
-        // 子段的 spacingBefore 覆写同点同值。
-        let built = NSMutableAttributedString(
-            attributedString: built0)
-        let text = block.text as NSString
-        if text.length > 0 {
-            let nl = text.range(of: "\n").location
-            if nl != NSNotFound, nl + 1 < built.length {
-                built.addAttribute(
-                    .paragraphStyle,
-                    value: RunStyle.styleWithoutBefore(
-                        for: block),
-                    range: NSRange(
-                        location: nl + 1,
-                        length: built.length - nl - 1))
-            }
+        let anchor = captureAnchorRun(tv)
+        parent.reloadRun(tv)
+        lastSignature = parent.signature()
+        fontEpoch = FontHub.shared.epoch
+        pendingFontRefresh = false
+        if let anchor {
+            restoreAnchorRun(tv, anchor: anchor)
         }
-        let storage = tv.textStorage
-        var spliced = 0
-        if built.length == seg.range.length,
-           seg.range.location + seg.range.length
-               <= storage.length {
-            storage.beginEditing()
-            for key in Self.displayKeys {
-                storage.removeAttribute(
-                    key, range: seg.range)
-            }
-            built.enumerateAttributes(
-                in: NSRange(location: 0,
-                            length: built.length),
-                options: []
-            ) { attrs, r, _ in
-                storage.setAttributes(
-                    attrs,
-                    range: NSRange(
-                        location: seg.range.location
-                            + r.location,
-                        length: r.length))
-            }
-            storage.endEditing()
-            spliced = 1
+        if deliverCaret {
+            deliverFocusCaret(tv)
         }
-        var btn = 0
-        if let b = edgeButtons[block.id] {
-            refreshTodoButton(b, block: block)
-            btn = 1
-        }
+        laidOutSig = ""
+        handleLayout()
         DiagLog.shared.log(.info,
-            "EDIT todo present \(block.id) "
-            + "checked=\(checked) spliced=\(spliced) "
-            + "btn=\(btn)")
+            "EDIT run present \(reason) "
+            + "members=\(runMap.segments.count)")
+    }
+
+    /// 重建前选区锚捕获（块身份 + 块内偏移）：
+    /// RunTextView 私有本下沉至此为单点（P-7），
+    /// 语义逐字同旧（重建后按新映射还原、成员
+    /// 已并失的锚由落点投递面收口）。
+    private func captureAnchorRun(
+        _ tv: UITextView
+    ) -> (startId: String, startLocal: Int,
+          endId: String, endLocal: Int)? {
+        guard let s = runMap.locate(
+                tv.selectedRange.location),
+              let e = runMap.locate(
+                tv.selectedRange.location
+                    + tv.selectedRange.length)
+        else { return nil }
+        return (s.block.id, s.local, e.block.id, e.local)
+    }
+
+    private func restoreAnchorRun(
+        _ tv: UITextView,
+        anchor: (startId: String, startLocal: Int,
+                 endId: String, endLocal: Int)) {
+        guard let start = runMap.offset(
+                blockId: anchor.startId,
+                local: anchor.startLocal),
+              let end = runMap.offset(
+                blockId: anchor.endId,
+                local: anchor.endLocal)
+        else { return }
+        tv.selectedRange = NSRange(
+            location: start,
+            length: max(0, end - start))
+    }
+
+    /// 落点投递（focus 意图消费，RunTextView.
+    /// deliverCaret 的协调器形态）：持焦才投；
+    /// pendingCaretOffset 在位恒优先按其投递；
+    /// 无 pending 时仅当光标现属他块才按意图
+    /// （focusCaretEnd ? 块末 : 块首）迁入焦
+    /// 点块——光标已在焦点块内且无 pending 则
+    /// 不扰（toggle 等纯状态 op 的零扰口径）。
+    private func deliverFocusCaret(_ tv: UITextView) {
+        guard let ed = editor,
+              tv.isFirstResponder,
+              let fid = ed.focusBlockId,
+              let seg = runMap.segment(forBlockId: fid)
+        else { return }
+        let block = seg.block
+        let caretChar: Int
+        if let off = ed.pendingCaretOffset {
+            caretChar = min(off, block.text.count)
+        } else {
+            let caretBlockId = runMap.locate(
+                tv.selectedRange.location)?.block.id
+            guard caretBlockId != fid else { return }
+            caretChar = ed.focusCaretEnd
+                ? block.text.count : 0
+        }
+        let loc = seg.range.location
+            + EditorModel.utf16Offset(
+                text: block.text,
+                charOffset: caretChar)
+        let endLoc = seg.range.location
+            + EditorModel.utf16Offset(
+                text: block.text,
+                charOffset: min(
+                    caretChar + ed.pendingSelectionLength,
+                    block.text.count))
+        tv.selectedRange = NSRange(
+            location: loc, length: endLoc - loc)
+        if ed.pendingCaretOffset != nil {
+            DispatchQueue.main.async {
+                ed.pendingCaretOffset = nil
+                ed.pendingSelectionLength = 0
+            }
+        }
     }
 
     /// 缘饰呈现刷新（与布局量测分离，fix_run_
@@ -608,43 +630,104 @@ extension RunCoordinator {
 extension RunCoordinator {
 
     /// 段快照（拾起呈现面，设计稿 §3.6）：段盒
-    /// 区域的文本视图层渲染图（段面饰/缘饰子视
-    /// 图同入镜、页面底透明）——RunRow 在拾起
-    /// 瞬间捕获、跟手期作浮层呈现（原位段以页
-    /// 面底覆盖保留段高）。
+    /// 区域的文本图（段面饰/缘饰子视图同入镜、
+    /// 页面底透明）——RunRow 在拾起瞬间捕获、
+    /// 跟手期作浮层呈现（原位段以页面底覆盖保
+    /// 留段高）。返回三元组含内容墨量 ink（采
+    /// 样非透明像素计数）：消费面以 ink 定成
+    /// 败（见 RunRow.captureSnapshot），「尺寸
+    /// 对内容空」不再冒充成功（R51）。
+    /// 捕获原语整替（fix_run_decor_carrier_
+    /// 20261205，F-3 定案）：两代重放式原语
+    /// （layer.render → drawHierarchy）只重放
+    /// 图层已提交内容、永不调用 NSTextLayout-
+    /// Fragment.draw，TK2 字形只存在于片段
+    /// draw 中——尺寸对而内容恒空的代码级定
+    /// 因。整替为片段直绘：枚举与段盒相交的
+    /// 默认布局片段（可达性由 computeSegment-
+    /// Frames 的同路枚举 proven）逐个 draw
+    /// (at:in:) 渲入图像上下文（片段自带面
+    /// 饰/胶囊/字形全量绘制）；缘饰子视图
+    /// （勾选钮/提示标题）以其 layer 随后合
+    /// 成（层序 = 片段 → 缘饰，与活视图同序）。
     func snapshot(forBlockId id: String)
-        -> (image: UIImage, box: CGRect)? {
+        -> (image: UIImage, box: CGRect, ink: Int)? {
         guard let tv = tvRef,
-              let box = segmentBoxes[id]
+              let box = segmentBoxes[id],
+              let lm = tv.textLayoutManager
         else { return nil }
         let rect = CGRect(
             x: 0, y: box.top, width: tv.bounds.width,
             height: box.height)
         guard rect.height > 0, rect.width > 0
         else { return nil }
-        // 捕获原语换机制（fix_run_decor_todo_
-        // hashtag）：旧形态 = UIGraphicsImage-
-        // Renderer(bounds: 非零原点 rect) +
-        // 手工 translate + layer.render——渲染
-        // 器对 bounds 原点的坐标约定与手工平移
-        // 叠加后捕获域不可证（装机实报快照空白/
-        // 尺寸错位），且 layer.render 对 TextKit
-        // 2 文本画布的覆盖无保证。改判规范形：
-        // 零原点渲染器（尺寸 = 段盒）+ 显式
-        // scale + drawHierarchy（系统屏幕快照
-        // 同路、含文本画布与缘饰子视图），坐标
-        // 换算只剩一处平移、无二义。
         let format = UIGraphicsImageRendererFormat()
         format.scale = tv.window?.screen.scale
             ?? UIScreen.main.scale
         let renderer = UIGraphicsImageRenderer(
             size: rect.size, format: format)
+        let inset = tv.textContainerInset
         let img = renderer.image { ctx in
-            ctx.cgContext.translateBy(
-                x: -rect.minX, y: -rect.minY)
-            tv.drawHierarchy(
-                in: tv.bounds, afterScreenUpdates: true)
+            let cg = ctx.cgContext
+            let docStart = lm.documentRange.location
+            lm.enumerateTextLayoutFragments(
+                from: docStart, options: [.ensuresLayout]
+            ) { frag in
+                let fr = frag.layoutFragmentFrame
+                let viewRect = CGRect(
+                    x: fr.origin.x + inset.left,
+                    y: fr.origin.y + inset.top,
+                    width: fr.width, height: fr.height)
+                if viewRect.intersects(rect) {
+                    frag.draw(at: CGPoint(
+                        x: viewRect.minX - rect.minX,
+                        y: viewRect.minY - rect.minY),
+                        in: cg)
+                }
+                return true
+            }
+            for pool in [edgeButtons, edgeTitles] {
+                for (_, v) in pool
+                where v.frame.intersects(rect) {
+                    cg.saveGState()
+                    cg.translateBy(
+                        x: v.frame.minX - rect.minX,
+                        y: v.frame.minY - rect.minY)
+                    v.layer.render(in: cg)
+                    cg.restoreGState()
+                }
+            }
         }
-        return (img, rect)
+        return (img, rect, Self.inkPixels(img))
+    }
+
+    /// 内容墨量（快照内容断言的量测单点）：图
+    /// 按 1/4 步进降采样入位图、计 alpha > 8
+    /// 的采样点——字形/面饰/缘饰任一类内容在
+    /// 位即非零量级，纯透明图恒 0。
+    private static func inkPixels(
+        _ image: UIImage) -> Int {
+        guard let cg = image.cgImage,
+              cg.width > 0, cg.height > 0
+        else { return 0 }
+        let sw = max(1, cg.width / 4)
+        let sh = max(1, cg.height / 4)
+        guard let ctx = CGContext(
+            data: nil, width: sw, height: sh,
+            bitsPerComponent: 8, bytesPerRow: sw * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return 0 }
+        ctx.draw(cg, in: CGRect(
+            x: 0, y: 0, width: sw, height: sh))
+        guard let data = ctx.data else { return 0 }
+        let px = data.bindMemory(
+            to: UInt8.self, capacity: sw * sh * 4)
+        var n = 0
+        for i in 0..<(sw * sh) where px[i * 4 + 3] > 8 {
+            n += 1
+        }
+        return n
     }
 }

@@ -79,8 +79,10 @@ final class EditorTextView: UITextView {
     var navBlockId: String?
     /// 硬件键盘 Shift 按压态（Shift+Enter 软换行判定；
     /// UITextViewDelegate 不带修饰键，只能在按键事件
-    /// 层跟踪）。
-    private(set) var shiftHeld = false
+    /// 层跟踪）。写入面 = presses 三法；内部可见是为桥
+    /// 景 enter_split 的负对照留同体驱动面（UIPresses-
+    /// Event 不可构造、场景无法伪造按键事件）。
+    var shiftHeld = false
 
     // E2/F-12 单轨（fix_undo_redo_apply 改判）：
     // 系统手势面（三指滑/摇一摇/编辑菜单撤销项）

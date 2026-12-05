@@ -1,0 +1,222 @@
+import UIKit
+
+// 回车拆段场景 enter_split（fix_run_decor_
+// carrier_20261205 新立，R51）：普通段落回车
+// 的呈现收敛硬门——120 装机实报「回车不换
+// 行」的桥侧复刻面。经委托链真发回车（与键
+// 盘同序：shouldChange → splitBlock → 呈现
+// 单点），断言三层同拍：模型拆段、Diag 呈现
+// 行（EDIT run present split）、游程串内容与
+// 落点。负对照 = Shift 软换行不拆块（同键不
+// 同支，防回车支误吞/误拆）。
+
+enum UITestScenarioEnterSplit {
+
+    private static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    private static func liveTV(
+        _ ctx: UITestRunContext
+    ) -> (EditorModel, BlockState, EditorTextView)? {
+        guard let ed = UITestShared.seatedEditor(ctx),
+              let block = ed.blocks.first(
+                where: { $0.type == "paragraph" }),
+              let tv = ed.tvForBlock(block.id)
+        else { return nil }
+        return (ed, block, tv)
+    }
+
+    private static func segOffset(
+        _ tv: UITextView, _ blockId: String) -> Int {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let seg = rc.runMap.segment(
+                forBlockId: blockId)
+        else { return 0 }
+        return seg.range.location
+    }
+
+    private static func presentLines(
+        _ ctx: UITestRunContext,
+        _ reason: String) -> Int {
+        ctx.windowEntries().filter {
+            $0.text.hasPrefix(
+                "EDIT run present " + reason)
+        }.count
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            // 步 2：段末键入两字（基线文本记账，
+            // 夹具段已有文本不碍判读）。
+            UITestStep(
+                kind: "invoke",
+                label: "type two chars") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (ed, block, tv) = liveTV(ctx)
+                else {
+                    out.ok = false
+                    out.note = "live tv unavailable"
+                    done(out)
+                    return
+                }
+                ctx.store["srcBlockId"] = block.id
+                ctx.store["baseText"] = block.text
+                ctx.store["blocksBefore"] =
+                    ed.blocks.count
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    tv.selectedRange = NSRange(
+                        location: segOffset(tv, block.id)
+                            + (block.text as NSString)
+                                .length,
+                        length: 0)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "甲乙")
+                    out.assertions.append(a(
+                        "model_text_appended",
+                        block.text.hasSuffix("甲乙"),
+                        "…甲乙", block.text))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 3：光标落两字之间真发回车——模
+            // 型拆段 + 呈现行 + 游程串 + 落点四锚。
+            UITestStep(
+                kind: "invoke",
+                label: "enter splits run") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (ed, block, tv) = liveTV(ctx)
+                else {
+                    out.ok = false
+                    out.note = "live tv unavailable"
+                    done(out)
+                    return
+                }
+                let base = ctx.store["baseText"]
+                    as? String ?? ""
+                let before = ctx.store["blocksBefore"]
+                    as? Int ?? ed.blocks.count
+                tv.selectedRange = NSRange(
+                    location: segOffset(tv, block.id)
+                        + (base as NSString).length + 1,
+                    length: 0)
+                UITestScenarioUndoRedo
+                    .typeViaDelegateChain(tv, "\n")
+                ctx.poll(timeoutMs: 5000) {
+                    ed.blocks.count == before + 1
+                        && presentLines(ctx, "split")
+                            >= 1
+                } done: { presented in
+                    let idx = ed.blocks.firstIndex(
+                        where: { $0 === block }) ?? -1
+                    let tail = idx >= 0
+                        && idx + 1 < ed.blocks.count
+                        ? ed.blocks[idx + 1] : nil
+                    out.assertions.append(a(
+                        "split_presented", presented,
+                        "blocks+1 ∧ present split ≥1",
+                        "blocks=\(ed.blocks.count)/"
+                            + "\(before) present="
+                            + "\(presentLines(ctx, "split"))"))
+                    out.assertions.append(a(
+                        "head_tail_texts",
+                        block.text == base + "甲"
+                            && tail?.text == "乙",
+                        "\(base)甲 | 乙",
+                        "\(block.text) | "
+                            + "\(tail?.text ?? "none")"))
+                    if let tail {
+                        ctx.store["tailBlockId"] = tail.id
+                        let joined = tv.textStorage
+                            .string
+                        out.assertions.append(a(
+                            "run_storage_joined",
+                            joined.contains(base + "甲")
+                                && joined.contains("乙"),
+                            "storage ∋ 甲段 ∧ 乙段",
+                            joined))
+                        out.assertions.append(a(
+                            "focus_on_tail",
+                            ed.focusBlockId == tail.id,
+                            tail.id,
+                            ed.focusBlockId ?? "none"))
+                        out.assertions.append(a(
+                            "caret_at_tail_start",
+                            tv.selectedRange.location
+                                == segOffset(tv, tail.id)
+                                && tv.selectedRange
+                                    .length == 0,
+                            "caret=\(segOffset(tv, tail.id))",
+                            "caret=\(tv.selectedRange.location)"))
+                    }
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 4（负对照）：Shift+回车 = 软换行
+            // ——块数不变、换行入同块文本、无新拆
+            // 段呈现行。
+            UITestStep(
+                kind: "invoke",
+                label: "shift enter soft break") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (ed, _, tv) = liveTV(ctx),
+                      let tailId = ctx.store[
+                        "tailBlockId"] as? String,
+                      let tail = ed.blocks.first(
+                        where: { $0.id == tailId })
+                else {
+                    out.ok = false
+                    out.note = "tail unavailable"
+                    done(out)
+                    return
+                }
+                let countBefore = ed.blocks.count
+                let splitLinesBefore = presentLines(
+                    ctx, "split")
+                tv.shiftHeld = true
+                UITestScenarioUndoRedo
+                    .typeViaDelegateChain(tv, "\n")
+                tv.shiftHeld = false
+                out.assertions.append(a(
+                    "no_new_block",
+                    ed.blocks.count == countBefore,
+                    "\(countBefore)",
+                    "\(ed.blocks.count)"))
+                out.assertions.append(a(
+                    "soft_break_in_block",
+                    tail.text.contains("\n"),
+                    "tail ∋ \\n", tail.text))
+                out.assertions.append(a(
+                    "no_split_present",
+                    presentLines(ctx, "split")
+                        == splitLinesBefore,
+                    "\(splitLinesBefore)",
+                    "\(presentLines(ctx, "split"))"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            UITestShared.closeStep(),
+        ]
+    }
+}

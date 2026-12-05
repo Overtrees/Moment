@@ -360,32 +360,21 @@ final class HashtagPillLayoutDelegate: NSObject,
 
     func textLayoutManager(
         _ textLayoutManager: NSTextLayoutManager,
-        textLayoutFragmentFor location: NSTextLocation
+        textLayoutFragmentFor location: NSTextLocation,
+        in textElement: NSTextElement
     ) -> NSTextLayoutFragment {
         // 工厂达记行（fix_run_decor_todo_hashtag）：
         // 委托赋值在位（delegate=1）不等于工厂被
         // 布局管理器实际调用——首达记一行，装机
-        // 判读以此行在/不在定工厂面真值。
+        // 判读以此行在/不在定工厂面真值。签名定
+        // 案见 RunDecor 侧同法注（F-1：旧两参形
+        // 非协议选择子、永不派发，本形为契约确
+        // 切形、element 协议直喂）。
         DiagLog.shared.logOnce(
             "edit-frag-factory-single", .info,
             "EDIT run frag factory=single")
-        var element: NSTextElement?
-        textLayoutManager.textContentManager?
-            .enumerateTextElements(from: location) {
-                el in
-                element = el
-                return false
-            }
-        guard let element else {
-            return NSTextLayoutFragment(
-                textElement: NSTextElement(
-                    textContentManager:
-                        textLayoutManager
-                            .textContentManager),
-                range: nil)
-        }
         return HashtagPillLayoutFragment(
-            textElement: element, range: nil)
+            textElement: textElement, range: nil)
     }
 }
 

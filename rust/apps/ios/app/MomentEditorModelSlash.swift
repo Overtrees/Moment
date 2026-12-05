@@ -929,6 +929,8 @@ extension EditorModel {
         focusBlockId = p.id
         focusCaretEnd = false
         scheduleSave()
+        presentRun(anchorId: block.id,
+                   reason: "heading-enter")
     }
 
 }

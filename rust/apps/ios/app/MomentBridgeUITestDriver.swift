@@ -103,6 +103,18 @@ final class UITestDriver {
                     + "令抽样待 U4b 块面 setText。"),
                 steps: UITestScenarioSlash.steps),
             UITestScenarioDef(
+                name: "enter_split",
+                fixture: .blocks,
+                grades: grades(
+                    "回车拆段呈现收敛（fix_run_"
+                    + "decor_carrier）：委托链真发"
+                    + "回车 → 模型拆段 ∧ EDIT run "
+                    + "present split 行 ∧ 游程串接"
+                    + "合 ∧ 落点落尾块段首；负对照"
+                    + " Shift 软换行不拆块。触摸投"
+                    + "递与键盘呈现不在证据面。"),
+                steps: UITestScenarioEnterSplit.steps),
+            UITestScenarioDef(
                 name: "math_render_roundtrip",
                 fixture: .math,
                 grades: grades(

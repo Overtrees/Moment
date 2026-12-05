@@ -125,11 +125,13 @@ extension EditorModel {
     /// 待办勾选切换（具名入口，U4a 抽取）：勾选钮
     /// 与自检驱动共用同一体——压历史、翻转、回写
     /// node attrs、版本自增、排保存，五步恒同序。
-    /// 呈现收口（fix_run_decor_todo_hashtag）：
-    /// 翻转记行 EDIT todo toggle 后，游程成员直
-    /// 达其协调器刷呈现（状态变更单点 → 呈现单
-    /// 点，不经 SwiftUI 重演算/签名门中转）；单
-    /// 块面成员由 BlockRow 的 @ObservedObject
+    /// 呈现收口（fix_run_decor_carrier 改判）：
+    /// 翻转记行 EDIT todo toggle 后经 present-
+    /// Run 直达游程呈现单点（presentFromModel
+    /// 整游程重建，不经 SwiftUI 重演算/签名门
+    /// 中转）；旧 refreshTodoPresentation 的属
+    /// 性 splice 旁路已整段退役（F-2）。单块面
+    /// 成员由 BlockRow 的 @ObservedObject
     /// block 自刷、不经此路（present 行缺失即
     /// 读作单块面，判读口径见 DiagCoverage）。
     func toggleTodoChecked(_ b: BlockState) {
@@ -145,9 +147,30 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "EDIT todo toggle \(b.id) "
             + "checked=\(b.checked ? 1 : 0)")
-        if let tv = tvForBlock(b.id),
+        presentRun(anchorId: b.id, reason: "toggle")
+    }
+
+    /// 游程呈现直达转接（fix_run_decor_carrier_
+    /// 20261205，普查 P-1）：结构/状态 op 的呈
+    /// 现收口单点——经视图注册表定位锚块的游
+    /// 程视图、调其协调器 presentFromModel 同
+    /// 步重建（执行体在 RunCoordinator 布局
+    /// 面）。锚块不在游程（单块面成员/行形成
+    /// 变化面）时无操作：单块面由 BlockRow 直
+    /// 观察 block 自收敛、行形成变化由行重建
+    /// + makeUIView 承接。锚为游程型却无协调
+    /// 器（视图未注册）记 miss 行留账（红线
+    /// 9：非事件可读）。
+    func presentRun(anchorId: String, reason: String) {
+        if let tv = tvForBlock(anchorId),
            let rc = tv.runCoordinator {
-            rc.refreshTodoPresentation(b)
+            rc.presentFromModel(reason: reason)
+        } else if let b = blocks.first(
+            where: { $0.id == anchorId }),
+            RunFormation.isRunType(b) {
+            DiagLog.shared.log(.warn,
+                "EDIT run present \(reason) "
+                + "miss \(anchorId)")
         }
     }
 
@@ -298,6 +321,7 @@ extension EditorModel {
         focusBlockId = b.id
         focusCaretEnd = false
         pendingCaretOffset = text.count
+        presentRun(anchorId: b.id, reason: "smart")
     }
 
     func addImageBlock(fileId: String) {
@@ -491,6 +515,7 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT split \(b.type) \(b.id) -> \(nb.id)")
+        presentRun(anchorId: b.id, reason: "split")
         // 智能前缀尾扫（F-02，Web split 消息尾同位）。
         applySmartPrefixIfNeeded()
     }
@@ -510,6 +535,7 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT split-exit-styled \(b.id)")
+        presentRun(anchorId: b.id, reason: "exit-empty")
     }
 
 
@@ -551,6 +577,8 @@ extension EditorModel {
             focusCaretEnd = true
             DiagLog.shared.log(.info,
                 "EDIT merge empty \(b.id) -> \(target.id)")
+            presentRun(anchorId: target.id,
+                       reason: "merge-back")
         } else if b.isStructuralAtomic {
             // 结构守卫·自身支（卡片机制，
             // impl_card_guard_unify）：成员（代码块）
@@ -576,6 +604,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge \(b.id) -> \(prev.id) "
                 + "at \(junction)")
+            presentRun(anchorId: prev.id,
+                       reason: "merge-back")
         } else if prev.type == "bulleted-list"
             || prev.type == "numbered-list",
             let last = prev.itemStates.last {
@@ -593,6 +623,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge \(b.id) -> list-item "
                 + "\(last.id)")
+            presentRun(anchorId: last.id,
+                       reason: "merge-back")
         } else {
             // F-08：非空块段首退格撞原子前驱——Web
             // op_merge 原子支口径：不删原子块、不并
@@ -654,6 +686,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge fwd empty \(b.id) "
                 + "-> \(target.id)")
+            presentRun(anchorId: target.id,
+                       reason: "merge-fwd")
         } else if i < blocks.count - 1 {
             let next = blocks[i + 1]
             if b.isStructuralAtomic {
@@ -676,6 +710,8 @@ extension EditorModel {
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd \(next.id) "
                     + "-> \(b.id) at \(junction)")
+                presentRun(anchorId: b.id,
+                           reason: "merge-fwd")
             } else if next.isList,
                       let first = next.itemStates.first {
                 // T-13 镜像：下一列表首项并入当前
@@ -700,6 +736,8 @@ extension EditorModel {
                     "EDIT merge fwd list-item "
                     + "\(first.id) -> \(b.id) "
                     + "at \(junction)")
+                presentRun(anchorId: b.id,
+                           reason: "merge-fwd")
             } else {
                 // 原子后继（F-08 镜像）：不删原子
                 // 块、不并文本，只带入选中态，两块
@@ -836,6 +874,7 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT insert lines \(lines.count) into \(b.id)")
+        presentRun(anchorId: b.id, reason: "insert")
         // 智能前缀尾扫（F-02，Web pasteText 消息尾
         // 同位：「# 标题行\n正文」首块成标题）。
         applySmartPrefixIfNeeded()
@@ -894,6 +933,12 @@ extension EditorModel {
         focusBlockId = p.id
         focusCaretEnd = false
         scheduleSave()
+        // 列表侧呈现直达（锚 = 存续首项；新段落
+        // 的行形成走行重建承接）。
+        if let survivor = list.itemStates.first {
+            presentRun(anchorId: survivor.id,
+                       reason: "exit-list")
+        }
     }
 
 }

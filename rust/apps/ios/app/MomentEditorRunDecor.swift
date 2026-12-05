@@ -37,9 +37,20 @@ final class RunLayoutDelegate: NSObject,
     /// decor_todo_hashtag）。
     private var factoryLogged = false
 
+    /// 片段工厂（契约确切形，fix_run_decor_
+    /// carrier_20261205 F-1 定案）：协议选择子
+    /// 为 textLayoutManager:textLayoutFragment-
+    /// ForLocation:inTextElement:（SDK 头
+    /// NSTextLayoutManager.h:346）——旧两参形
+    /// 是另一个选择子、可选协议方法不报编译
+    /// 错、布局管理器永不派发，真机三记行全
+    /// 零即此。改判：三参契约形、element 由协
+    /// 议直喂（旧 enumerate 自取 element 的绕
+    /// 行整段删净）。
     func textLayoutManager(
         _ textLayoutManager: NSTextLayoutManager,
-        textLayoutFragmentFor location: NSTextLocation
+        textLayoutFragmentFor location: NSTextLocation,
+        in textElement: NSTextElement
     ) -> NSTextLayoutFragment {
         // 工厂达记行（红线 9 决策覆盖）：委托赋
         // 值（EDIT hashtag layout delegate=1）只
@@ -51,23 +62,8 @@ final class RunLayoutDelegate: NSObject,
             DiagLog.shared.log(.info,
                 "EDIT run frag factory=run")
         }
-        var element: NSTextElement?
-        textLayoutManager.textContentManager?
-            .enumerateTextElements(from: location) {
-                el in
-                element = el
-                return false
-            }
-        guard let element else {
-            return NSTextLayoutFragment(
-                textElement: NSTextElement(
-                    textContentManager:
-                        textLayoutManager
-                            .textContentManager),
-                range: nil)
-        }
         return RunDecorFragment(
-            textElement: element, range: nil)
+            textElement: textElement, range: nil)
     }
 }
 
