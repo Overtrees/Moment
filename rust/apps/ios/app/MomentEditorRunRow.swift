@@ -105,7 +105,14 @@ struct RunRow: View {
             if let did = editor.draggingId,
                slice.contains(where: { $0.id == did }),
                let img = snapImage, snapFor == did {
+                // resizable（fix_run_decor_todo_
+                // hashtag）：无此修饰时 Image 按图
+                // 固有 pt 尺寸居中绘制、与 snapBox
+                // 帧脱钩（捕获 scale/尺寸任一漂移
+                // 即错位呈现）——显式拉伸到段盒帧、
+                // 呈现尺寸单点归 snapBox。
                 Image(uiImage: img)
+                    .resizable()
                     .frame(width: snapBox.width,
                            height: snapBox.height)
                     .overlay {
@@ -268,6 +275,15 @@ struct RunRow: View {
               let rc = tv.delegate as? RunCoordinator,
               let snap = rc.snapshot(forBlockId: id)
         else {
+            // 成员拾起却无快照（段盒未量到）：记
+            // 行留账（fix_run_decor_todo_
+            // hashtag）——浮层/原位覆盖双双不出的
+            // 非事件须可读出断点。
+            if let id,
+               members.contains(where: { $0.id == id }) {
+                DiagLog.shared.log(.warn,
+                    "EDIT drag snap \(id) ok=0")
+            }
             if rowState.snapFor != nil
                 && editor.draggingId == nil {
                 rowState.snapFor = nil
@@ -278,6 +294,15 @@ struct RunRow: View {
         rowState.snapImage = snap.image
         rowState.snapBox = snap.box
         rowState.snapFor = id
+        // 捕获账（盒/图双尺寸，fix_run_decor_
+        // todo_hashtag）：装机判读以两值相等定
+        // 捕获面收敛、漂移即归捕获原语面。
+        DiagLog.shared.log(.info,
+            "EDIT drag snap \(id) ok=1 "
+            + "box=\(Int(snap.box.width))x"
+            + "\(Int(snap.box.height)) img="
+            + "\(Int(snap.image.size.width))x"
+            + "\(Int(snap.image.size.height))")
     }
 
     // ── 列表游程 ───────────────────────────────

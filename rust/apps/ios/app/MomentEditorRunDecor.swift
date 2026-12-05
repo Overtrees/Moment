@@ -33,11 +33,24 @@ final class RunLayoutDelegate: NSObject,
     NSTextLayoutManagerDelegate {
 
     var context: RunDecorContext?
+    /// 工厂达记行闩（实例级一次性，fix_run_
+    /// decor_todo_hashtag）。
+    private var factoryLogged = false
 
     func textLayoutManager(
         _ textLayoutManager: NSTextLayoutManager,
         textLayoutFragmentFor location: NSTextLocation
     ) -> NSTextLayoutFragment {
+        // 工厂达记行（红线 9 决策覆盖）：委托赋
+        // 值（EDIT hashtag layout delegate=1）只
+        // 证安装动作、非证工厂被调用；首达记行
+        // 后，装机 Diag 无此行 = 片段面（胶囊/
+        // 面饰/标记）整体未达的代码外断点。
+        if !factoryLogged {
+            factoryLogged = true
+            DiagLog.shared.log(.info,
+                "EDIT run frag factory=run")
+        }
         var element: NSTextElement?
         textLayoutManager.textContentManager?
             .enumerateTextElements(from: location) {
@@ -78,6 +91,15 @@ final class RunDecorFragment:
               let decor = delegate.context,
               !decor.segments.isEmpty
         else { return }
+        // 面饰绘制达记行（fix_run_decor_todo_
+        // hashtag）：drawDecor 首达记一行（段数
+        // = 上下文段表），与 frag factory 行成对
+        // 判读片段绘制链（工厂达 → 片段建 →
+        // draw 达）的断点落位。
+        DiagLog.shared.logOnce(
+            "edit-run-decor-draw", .info,
+            "EDIT run decor draw segs="
+            + "\(decor.segments.count)")
         let docStart = lm.documentRange.location
         let fragStart = lm.offset(
             from: docStart, to: rangeInElement.location)

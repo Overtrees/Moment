@@ -6048,3 +6048,130 @@ if [ "$RN248OUT" = "RN248 OK" ]; then
 else
   bad "RN248 游程新面漂移：$RN248OUT"
 fi
+echo "[249] 游程呈现链根治（fix_run_decor_todo_hashtag_20261205：勾选呈现直达刷新 / 重载门签名不预消费 / 缘饰呈现与量测分离 / 派生分账与范围枚举 / 选区行序增量枚举 / 快照捕获换原语 / 呈现链 Diag 决策覆盖。本组归静态段，行为判读归装机 Diag 时序对账（toggle→present、frag factory→decor draw/pilldraw、snap box/img）与桥景 hashtag_pill_roundtrip）"
+RD249OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+runview = rd("MomentEditorRunView.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+runlayout = rd("MomentEditorRunLayout.swift")
+runrow = rd("MomentEditorRunRow.swift")
+inline = rd("MomentEditorInline.swift")
+hashtag = rd("MomentEditorHashtag.swift")
+decor = rd("MomentEditorRunDecor.swift")
+modelblocks = rd("MomentEditorModelBlocks.swift")
+dcov = rd("MomentDiagCoverage.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD249-1 勾选呈现直达：状态变更单点记行 +
+# 路由协调器直达刷新；刷新本体（属性拼回 +
+# 缘饰钮同点复位 + present 记行）在布局面。
+need("RD249-1 toggle-line",
+     "EDIT todo toggle" in modelblocks)
+need("RD249-1 toggle-route",
+     "refreshTodoPresentation(b)" in modelblocks
+     and "tvForBlock(b.id)" in modelblocks)
+need("RD249-1 refresh-def",
+     "func refreshTodoPresentation" in runlayout
+     and "EDIT todo present" in runlayout
+     and "removeAttribute" in runlayout
+     and "setAttributes" in runlayout)
+# RD249-2 重载门签名不预消费：无条件赋值形态
+# 退役（负对照）、skip 记行与签名留待重试在位。
+need("RD249-2 no-preconsume",
+     "let sigChanged = coord.lastSignature != sig\n"
+     "        coord.lastSignature = sig"
+     not in runview)
+need("RD249-2 skip-line",
+     "EDIT run reload-skip" in runview
+     and "reloadSkipSig" in runview)
+need("RD249-2 consume-on-reload",
+     "reloadRun(tv)" in runview
+     and "coord.lastSignature = sig" in runview)
+# RD249-3 缘饰呈现与量测分离：updateUIView 每
+# 轮复位呈现 + 段帧空自愈直调布局面。
+need("RD249-3 edge-refresh",
+     "func refreshEdgePresentations" in runlayout
+     and "coord.refreshEdgePresentations()"
+         in runview)
+need("RD249-3 layout-selfheal",
+     "coord.segmentFrames.isEmpty" in runview
+     and "coord.handleLayout()" in runview)
+# RD249-4 布局面决策记行三行（首帧/空帧/恢复）。
+need("RD249-4 layout-lines",
+     "EDIT run layout first" in runlayout
+     and "EDIT run layout empty" in runlayout
+     and "EDIT run layout recover" in runlayout)
+# RD249-5 派生分账：repaint 回 RepaintResult、
+# derive 记行只认 pills；旧合并回退形态退役
+# （负对照：回退计数表达式零残留）。
+need("RD249-5 repaint-split",
+     "struct RepaintResult" in inline
+     and "res.pills" in inline)
+need("RD249-5 repaint-nofallback",
+     "pills ?? HashtagPillPaint" not in inline)
+need("RD249-5 derive-pills-only",
+     runcoord.count(".pills") >= 1
+     and "EDIT hashtag derive" in runcoord)
+# RD249-6 标记枚举范围化：范围版定义在位、
+# refresh(range:) 内不再全长枚举（负对照以
+# 函数体切片核）。
+need("RD249-6 scoped-def",
+     "markedRanges(\n        in: attr: NSAttributedString,"
+     in hashtag
+     or "range: NSRange) -> [NSRange]" in hashtag)
+body = hashtag[hashtag.find("storage: NSTextStorage, range: NSRange"):]
+body = body[:body.find("/// 胶囊绘制片段")]
+need("RD249-6 refresh-scoped",
+     "markedRanges(in: storage, range: scope)"
+     in body
+     and "markedRanges(in: storage)" not in body)
+# RD249-7 选区行序增量枚举：全量 ensure 退役
+# （负对照）、枚举无 ensuresLayout 预热。
+need("RD249-7 lineindex-incr",
+     "ensureLayout(for: lm.documentRange)"
+     not in runcoord)
+# RD249-8 快照捕获换原语：drawHierarchy + 零
+# 原点渲染器 + 显式 scale；旧 bounds 渲染器
+# 形态退役（负对照）；浮层 resizable + 捕获账。
+need("RD249-8 snap-hierarchy",
+     "drawHierarchy" in runlayout
+     and "UIGraphicsImageRenderer(\n            size: rect.size"
+         in runlayout)
+need("RD249-8 snap-nobounds",
+     "UIGraphicsImageRenderer(\n            bounds: rect)"
+     not in runlayout
+     and "layer.render(in:" not in runlayout)
+need("RD249-8 snap-display",
+     ".resizable()" in runrow
+     and "EDIT drag snap" in runrow)
+# RD249-9 呈现链 Diag 覆盖：新锚登记于覆盖清
+# 单 + 发射点实存（双向）。
+for a in ["EDIT todo toggle", "EDIT todo present",
+          "EDIT run layout", "EDIT run reload-skip",
+          "EDIT run frag", "EDIT hashtag pilldraw",
+          "EDIT run decor draw", "EDIT drag snap"]:
+    need("RD249-9 dcov:" + a, a in dcov)
+need("RD249-9 emit-factory",
+     "EDIT run frag factory=run" in decor
+     and "EDIT run frag factory=single" in hashtag)
+need("RD249-9 emit-draw",
+     "EDIT hashtag pilldraw" in hashtag
+     and "EDIT run decor draw" in decor)
+if problems:
+    print("RD249 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD249 OK")
+PYEOF
+)
+if [ "$RD249OUT" = "RD249 OK" ]; then
+  ok "RD249-1..9 游程呈现链（勾选直达刷新 / 签名不预消费 / 缘饰呈现分离 / 布局记行 / 派生分账 / 范围枚举 / 增量行序 / 快照换原语 / Diag 覆盖）"
+else
+  bad "RD249 游程呈现链漂移：$RD249OUT"
+fi

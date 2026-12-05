@@ -244,7 +244,6 @@ struct RunTextView: UIViewRepresentable {
         }
         let sig = signature()
         let sigChanged = coord.lastSignature != sig
-        coord.lastSignature = sig
         // 初始落焦认领（块面同位：认领尝试先于内
         // 容重载，投递面 attemptInitialClaim）。
         let initialClaim = attemptInitialClaim(tv)
@@ -255,6 +254,15 @@ struct RunTextView: UIViewRepresentable {
         // 118 两不变量的游程等价形态（回车拆块
         // 源块版本变 → 持焦亦重建、hashtag 派生
         // 同拍落位）。
+        // 签名消费口径（fix_run_decor_todo_
+        // hashtag）：签名只在「重建已落」或「内
+        // 容核对无异」两态被消费——旧形态在门前
+        // 无条件消费，门被组字/持焦挡下的一轮即
+        // 把变更永久吞掉（此后 sigChanged 恒
+        // 假、重建永不再触发，呈现冻结至下次文
+        // 本变更；勾选翻转的整游程重建即此路）。
+        // 被挡轮记 skip 行（同因去重）、签名留
+        // 待下轮重演算重试（失焦发布即收敛）。
         let epoch = FontHub.shared.epoch
         let epochChanged = coord.fontEpoch != epoch
         let joinedText = memberBlocks.map { $0.text }
@@ -268,6 +276,7 @@ struct RunTextView: UIViewRepresentable {
             reloadRun(tv)
             coord.fontEpoch = epoch
             coord.pendingFontRefresh = false
+            coord.lastSignature = sig
             if let anchor {
                 restoreAnchor(tv, anchor: anchor)
             }
@@ -286,6 +295,34 @@ struct RunTextView: UIViewRepresentable {
                 ]
             }
             coord.pendingFontRefresh = true
+        } else if contentMismatch || sigChanged
+                    || epochChanged {
+            // 门被挡轮（组字中 / 持焦且变更非签
+            // 名面）：变更未消费、签名不落账，下
+            // 轮重演算重试；skip 记行同因去重。
+            let why = tv.markedTextRange != nil
+                ? "composing" : "focus"
+            let skipKey = sig + "|" + why
+            if coord.reloadSkipSig != skipKey {
+                coord.reloadSkipSig = skipKey
+                DiagLog.shared.log(.info,
+                    "EDIT run reload-skip why=\(why)")
+            }
+        } else {
+            // 无变更轮：内容核对无异、签名消费。
+            coord.lastSignature = sig
+        }
+        // 缘饰呈现复位 + 段帧自愈（fix_run_
+        // decor_todo_hashtag）：缘饰呈现与布局
+        // 量测分离（纯状态变更每轮即达、不依赖
+        // 布局 sig）；段帧空而成员非空时直调布
+        // 局面补量（其 sig 守卫在帧空时自放行、
+        // 量到即收敛）。
+        coord.refreshEdgePresentations()
+        if coord.segmentFrames.isEmpty,
+           !coord.runMap.isEmpty,
+           tv.bounds.width > 0 {
+            coord.handleLayout()
         }
         // 聚焦请求消费（目标为游程成员时）。
         if !initialClaim, let ed = editor,
@@ -332,7 +369,8 @@ struct RunTextView: UIViewRepresentable {
             for seg in coord.runMap.segments {
                 if let n = InlineDerive.repaint(
                     storage: tv.textStorage,
-                    range: seg.range, block: seg.block) {
+                    range: seg.range,
+                    block: seg.block).pills {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag pills "
                         + "\(seg.block.id) n=\(n)")

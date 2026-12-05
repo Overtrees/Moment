@@ -244,6 +244,14 @@ enum DiagCoverage {
                       "EDIT replace run-span",
                       "EDIT run rebuild",
                       "EDIT hashtag derive",
+                      "EDIT todo toggle",
+                      "EDIT todo present",
+                      "EDIT run layout",
+                      "EDIT run reload-skip",
+                      "EDIT run frag",
+                      "EDIT hashtag pilldraw",
+                      "EDIT run decor draw",
+                      "EDIT drag snap",
                       "EDIT bgsheet derive"],
             readout: ["editor.view#focusBlockId",
                       "editor.view#memoId",
@@ -264,7 +272,11 @@ enum DiagCoverage {
                        "EDIT focus begin",
                        "EDIT sel run veto",
                        "EDIT run rebuild",
+                       "EDIT todo present",
+                       "EDIT run reload-skip",
+                       "EDIT run layout",
                        "EDIT bgsheet derive"],
+            decisionNote: "游程呈现链（fix_run_decor_todo_hashtag）：勾选翻转 EDIT todo toggle → 呈现直达 EDIT todo present（spliced/btn/why）时序对账，present 缺失读作单块面自刷；重载门被挡轮 EDIT run reload-skip（why=composing/focus、签名不消费留下轮收敛）；布局面 EDIT run layout first/empty/recover 定段帧首达；片段链 EDIT run frag factory → EDIT run decor draw / EDIT hashtag pilldraw 定工厂与绘制达位；拾起捕获 EDIT drag snap 的 box/img 双尺寸定捕获面。桥检测 = scenario:hashtag_pill_roundtrip + diag:EDIT todo / EDIT run / EDIT hashtag pilldraw",
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
