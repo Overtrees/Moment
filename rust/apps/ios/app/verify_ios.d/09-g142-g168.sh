@@ -268,14 +268,21 @@ fi
 
 echo
 echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小批：字数同源口径 / lastEditTs 成功后推进 / verifyStore 待删拆分）"
-# PD148-1：wordCount 段 = paragraph 集 + 去
-#   \n + UTF-16 码元，isText 宽集零残留。
-#   段源改判（impl_list_multiselect）：
-#   wordCount 派生单点化为 static word-
-#   Count(of:)（实例面退化为转调、导出面
-#   共用同点），awk 段锚改指 static 函数
-#   本体，判据（paragraph 集 + UTF-16 +
-#   isText 零残留）不变。
+# PD148-1：wordCount 段 = 计数集 + 去 \n +
+#   UTF-16 码元。段源改判（impl_list_
+#   multiselect）：wordCount 派生单点化为
+#   static wordCount(of:)（实例面退化为转
+#   调、导出面共用同点），awk 段锚改指
+#   static 函数本体。
+#   口径改判（2026-12-05 用户裁定，
+#   fix_wordcount_all_text_20261205）：计
+#   数集由「仅 paragraph」扩为全部文本块
+#   ——isText 集（paragraph/heading/quote/
+#   todo/callout/codeBlock）+ 列表递归
+#   （isList 子项 + list-item 嵌套），原子
+#   /卡片块走 guard 落 0；本锁随之改判：
+#   锁三分支在位 + UTF-16 + 旧 paragraph
+#   单集过滤形态缺席（负对照防旧口径回潮）。
 # PD148-2：persist 段内 lastEditTs 写入点在
 #   upsertMemoJson 之后（行序锁：失败路不推
 #   进）；段内 lastEditTs 恰 1 处。
@@ -283,10 +290,12 @@ echo "[148] 性能/数据四性审计 F7（audit_perf_data_20261130 准确性小
 #   消费面（Diag 行 pending= / 桥 payload
 #   storePendingCount）同落。
 WC148=$(awk '/static func wordCount\(/,/^    }/' "$EMODELALL")
-if echo "$WC148" | grep -qF 'type == "paragraph"' \
+if echo "$WC148" | grep -qF 'block.isList' \
+   && echo "$WC148" | grep -qF 'type == "list-item"' \
+   && echo "$WC148" | grep -qF 'block.isText' \
    && echo "$WC148" | grep -qF 'utf16.count' \
-   && ! echo "$WC148" | grep -qF 'isText'; then
-  ok "PD148-1 字数同源口径（paragraph 集 + UTF-16 码元，isText 宽集退役）"
+   && ! echo "$WC148" | grep -qF 'type == "paragraph"'; then
+  ok "PD148-1 字数改判口径（文本块全集 + 列表递归 + UTF-16 码元，paragraph 单集退役）"
 else
   bad "PD148-1 字数口径漂移"
 fi
