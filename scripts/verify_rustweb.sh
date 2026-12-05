@@ -5538,6 +5538,72 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
+
+echo "§83 MD 双态呈现面（web-md-bistate-view；两态 DOM 标记单点 + 编辑态视觉分界 + 点击/键盘回编辑接线 + 公式热区同规 + 代码编辑态多行口径）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import re, sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §83 " + msg)
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
+# 渲染态标记：两处 .md-hit（单块 + 列表组）各一、别无分号
+if render.count('"data-mdstate": "render"') != 2:
+    bad("渲染态标记应恰 2 处（单块/列表组 .md-hit）")
+# 编辑态标记：EditableDiv 渲染属性 + mdsrc 调用点恰一处传 edit
+if '"data-mdstate": mdstate' not in render:
+    bad("EditableDiv 未渲染 data-mdstate 属性")
+if render.count('mdstate: "edit".to_string()') != 1:
+    bad("mdsrc 调用点传 edit 应恰 1 处")
+# 状态值域负对照：只许 render/edit 两值
+vals = set(re.findall(r'"data-mdstate":\s*"(\w+)"', render)) | set(re.findall(r'mdstate:\s*"(\w+)"', render))
+if not vals <= {"render", "edit"}:
+    bad(f"data-mdstate 值域外溢：{sorted(vals)}")
+# 回编辑接线单点：进入函数 + 键盘口 + 列表组合并进入，各须定义+双接线
+for t in ("fn enter_md_source(", "fn md_enter_key(", "fn merged_list_enter("):
+    if t not in render:
+        bad(f"回编辑接线缺失：{t}")
+if render.count("enter_md_source(") < 3:
+    bad("enter_md_source 接线不全（定义 + 单块点击 + 单块键盘）")
+if render.count("merged_list_enter(") < 3:
+    bad("merged_list_enter 接线不全（定义 + 组点击 + 组键盘）")
+# 呈现面不发提交（负对照）：提交触发（mdDone）归状态机，
+# render 面只置 MdEdit 进入、不代行提交
+if "mdDone" in render:
+    bad("render.rs 出现 mdDone（呈现面越界发提交）")
+# CSS：编辑态分界三件 + 公式热区光标
+m = re.search(r"\.editor-body \.md-src \{([^}]*)\}", css)
+if not m:
+    bad("editor.css 缺 .md-src 编辑态规则")
+else:
+    body = m.group(1)
+    if "var(--fill-subtle)" not in body or "var(--border-color)" not in body:
+        bad(".md-src 未走既有令牌（fill-subtle/border-color）")
+    if "#" in body:
+        bad(".md-src 含裸色值（须走令牌）")
+    # 代码块编辑态多行口径（丙线裁决对齐）：编辑态不得带
+    # 单行约束，源码须可多行续写
+    if "nowrap" in body or "white-space" in body:
+        bad(".md-src 带单行约束（违代码编辑态多行口径）")
+for t in (".editor-body .md-hit:focus-visible", ".editor-body .md-hit .math-inline"):
+    if t not in css:
+        bad(f"editor.css 双态呈现缺失：{t}")
+# 探针在位 + 登记
+if not (root / "tests/probe_md_bistate.mjs").exists():
+    bad("probe_md_bistate 未建")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_md_bistate" not in run_all:
+    bad("probe_md_bistate 未登记 run_all")
+if not fail:
+    print("✓ §83 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 探针登记")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
 else

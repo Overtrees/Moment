@@ -129,75 +129,106 @@ pub(super) fn MergedListPreview(
     persist: PersistHandle,
 ) -> Element {
     let md_ctx = try_use_context::<crate::blocks::MdEdit>();
-    let first = bids.first().cloned().unwrap_or_default();
     let bids_attr = bids.join(",");
+    let bids_key = bids.clone();
+    // 点击/键盘两个 move 闭包各持一份 persist 克隆（句柄
+    // 本体被任一闭包移入即不可再用）。
+    let persist_click = persist.clone();
+    let persist_key = persist;
     rsx! {
         div {
             class: "md-hit",
             "data-bids": "{bids_attr}",
+            // MD 双态（web-md-bistate-view）：渲染态标记，
+            // 与单块预览同值；点击/回车/空格同入源码编辑
+            // （merged_list_enter 单点）。
+            "data-mdstate": "render",
+            tabindex: "0",
             onclick: move |_| {
-                let Some(c) = md_ctx else { return };
-                let mut d = doc.read().clone();
-                // 成员须仍是紧邻的顶层段落且顺序一致（渲染后
-                // 文档可能已变）；对不上就只进首块源码编辑。
-                let mut ok = false;
-                if let Some(Loc::Top(top)) = find_loc(&d, &first) {
-                    let mut idxs = Vec::new();
-                    for (k, b) in bids.iter().enumerate() {
-                        match d.get(top + k) {
-                            Some(n)
-                                if n.id.as_deref() == Some(b.as_str())
-                                    && n.block_type() == Some("paragraph") =>
-                            {
-                                idxs.push(top + k);
-                            }
-                            _ => break,
-                        }
-                    }
-                    if idxs.len() == bids.len() && idxs.len() >= 2 {
-                        let joined: String = idxs
-                            .iter()
-                            .map(|&ix| d[ix].plain_text().trim().to_string())
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        let n0 = node_at_mut(&mut d, Loc::Top(top));
-                        n0.children = Some(vec![text_node(&joined)]);
-                        for &ix in idxs[1..].iter().rev() {
-                            d.remove(ix);
-                        }
-                        ok = true;
-                    }
+                merged_list_enter(md_ctx, doc, title, data, persist_click.clone(), &bids);
+            },
+            onkeydown: move |e: Event<KeyboardData>| {
+                if md_enter_key(&e) {
+                    merged_list_enter(md_ctx, doc, title, data, persist_key.clone(), &bids_key);
                 }
-                if ok {
-                    doc.set(d.clone());
-                    persist.call(d, title.read().clone(), data);
-                }
-                let mut s = c.0;
-                s.set(Some(first.clone()));
-                diag::log(
-                    "EDIT",
-                    &format!(
-                        "md preview -> source edit {first} form=list-group caret=end offset={} (merged={ok}, {} blocks)",
-                        doc.read()
-                            .iter()
-                            .find(|n| n.id.as_deref() == Some(first.as_str()))
-                            .map(|n| n.plain_text().encode_utf16().count())
-                            .unwrap_or(0),
-                        bids.len()
-                    ),
-                );
-                // 落点 = 合并源码末尾（原版 use-editor-dom.js:117-135
-                // 对 .md-preview.block 还原后 selectNodeContents +
-                // collapse(false)；M9 审计的 focusOffset 1 是元素
-                // 节点偏移=唯一文本子节点之后，即末尾，复测见
-                // 第八批探针）。同步武装桥的挂载守卫（本组件随即
-                // 卸载，spawn/eval 与旧 setTimeout 60ms 均在此竞
-                // 速丢失，见 sync_arm_md_focus）。
-                sync_arm_md_focus(&first);
             },
             crate::blocks::MdPreview { text }
         }
     }
+}
+
+/// 列表组渲染态 → 源码编辑态的进入单点（点击与键盘共用，
+/// 自 MergedListPreview 的 onclick 原样抽出，行为不变）：
+/// 成员仍紧邻同序时先合并回首块（存储形态不变、首块 id
+/// 与位置保留），再置 MdEdit 进源码编辑、落点合并源码末
+/// 尾；成员对不上就只进首块源码编辑。
+fn merged_list_enter(
+    ctx: Option<crate::blocks::MdEdit>,
+    mut doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    data: Signal<BackupFile>,
+    persist: PersistHandle,
+    bids: &[String],
+) {
+    let Some(c) = ctx else { return };
+    let first = bids.first().cloned().unwrap_or_default();
+    let mut d = doc.read().clone();
+    // 成员须仍是紧邻的顶层段落且顺序一致（渲染后
+    // 文档可能已变）；对不上就只进首块源码编辑。
+    let mut ok = false;
+    if let Some(Loc::Top(top)) = find_loc(&d, &first) {
+        let mut idxs = Vec::new();
+        for (k, b) in bids.iter().enumerate() {
+            match d.get(top + k) {
+                Some(n)
+                    if n.id.as_deref() == Some(b.as_str())
+                        && n.block_type() == Some("paragraph") =>
+                {
+                    idxs.push(top + k);
+                }
+                _ => break,
+            }
+        }
+        if idxs.len() == bids.len() && idxs.len() >= 2 {
+            let joined: String = idxs
+                .iter()
+                .map(|&ix| d[ix].plain_text().trim().to_string())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let n0 = node_at_mut(&mut d, Loc::Top(top));
+            n0.children = Some(vec![text_node(&joined)]);
+            for &ix in idxs[1..].iter().rev() {
+                d.remove(ix);
+            }
+            ok = true;
+        }
+    }
+    if ok {
+        doc.set(d.clone());
+        persist.call(d, title.read().clone(), data);
+    }
+    let mut s = c.0;
+    s.set(Some(first.clone()));
+    diag::log(
+        "EDIT",
+        &format!(
+            "md preview -> source edit {first} form=list-group caret=end offset={} (merged={ok}, {} blocks)",
+            doc.read()
+                .iter()
+                .find(|n| n.id.as_deref() == Some(first.as_str()))
+                .map(|n| n.plain_text().encode_utf16().count())
+                .unwrap_or(0),
+            bids.len()
+        ),
+    );
+    // 落点 = 合并源码末尾（原版 use-editor-dom.js:117-135
+    // 对 .md-preview.block 还原后 selectNodeContents +
+    // collapse(false)；M9 审计的 focusOffset 1 是元素
+    // 节点偏移=唯一文本子节点之后，即末尾，复测见
+    // 第八批探针）。同步武装桥的挂载守卫（本组件随即
+    // 卸载，spawn/eval 与旧 setTimeout 60ms 均在此竞
+    // 速丢失，见 sync_arm_md_focus）。
+    sync_arm_md_focus(&first);
 }
 
 /// 渲染段（web-editor-text-run S2，设计 §2.1）：顶层块序
@@ -586,34 +617,35 @@ pub(super) fn EditorBlock(
                             cls: "blk-p ed-line".to_string(),
                             force_btype: "mdsrc".to_string(),
                             initial_html: esc,
+                            // MD 双态：编辑态标记（渲染态为两处
+                            // .md-hit 的 data-mdstate="render"）。
+                            mdstate: "edit".to_string(),
                         }
                     }
                 } else {
                     let ctx = md_ctx;
                     let plain_off = plain.encode_utf16().count();
+                    // 块级形态（代码/表格/多块）预览自身无可聚焦
+                    // 子元素，热区本体挂 tabindex 承接键盘进入；
+                    // 行内形态由内层 p（tabindex=0）承接、键入
+                    // 冒泡到本 onkeydown（web-md-bistate-view）。
+                    let block_form = crate::blocks::md_is_block_preview(&plain);
+                    let bid_key = bid.clone();
                     rsx! {
                         div {
                             class: "md-hit",
                             "data-bids": "{bid}",
+                            // MD 双态：渲染态标记（与列表组同值），
+                            // 点击/回车/空格同入源码编辑
+                            // （enter_md_source 单点）。
+                            "data-mdstate": "render",
+                            tabindex: if block_form { Some("0") } else { None },
                             onclick: move |_| {
-                                if let Some(c) = ctx {
-                                    let mut s = c.0;
-                                    s.set(Some(bid.clone()));
-                                    diag::log(
-                                        "EDIT",
-                                        &format!(
-                                            "md preview -> source edit {bid} form=single caret=end offset={plain_off}"
-                                        ),
-                                    );
-                                    // 落点 = 源码末尾（原版同行为：
-                                    // use-editor-dom.js:117-135 块级预览
-                                    // 与 183-238 通用还原均为
-                                    // selectNodeContents + collapse(false)，
-                                    // 表格分行时落最后一行末尾——单块模型
-                                    // 下即全文末尾；点击位置不参与落点）。
-                                    // 同步武装桥的挂载守卫 __mnFocusAtMount，
-                                    // 不再 setTimeout 硬等（与 list-group 同路）。
-                                    sync_arm_md_focus(&bid);
+                                enter_md_source(ctx, &bid, "single", plain_off);
+                            },
+                            onkeydown: move |e: Event<KeyboardData>| {
+                                if md_enter_key(&e) {
+                                    enter_md_source(ctx, &bid_key, "single", plain_off);
                                 }
                             },
                             crate::blocks::MdPreview { text: plain }
@@ -810,6 +842,11 @@ pub(super) fn EditableDiv(
     cls: String,
     force_btype: Option<String>,
     initial_html: Option<String>,
+    /// MD 双态编辑态标记（web-md-bistate-view）：仅源码编
+    /// 辑态传 Some("edit")——组件据此挂 data-mdstate 属性
+    /// 与 .md-src 呈现类（编辑态视觉分界）；其余编辑面不
+    /// 传，两者皆缺席、DOM 逐字不变。
+    mdstate: Option<String>,
 ) -> Element {
     let bid = node.id.clone().unwrap_or_default();
     let btype = force_btype
@@ -820,11 +857,17 @@ pub(super) fn EditableDiv(
             .clone()
             .unwrap_or_else(|| inlines_to_editor_html_painted(node.children.as_deref().unwrap_or(&[])))
     });
+    let cls = if mdstate.is_some() {
+        format!("{cls} md-src")
+    } else {
+        cls
+    };
     rsx! {
         div {
             class: "{cls}",
             "data-bid": "{bid}",
             "data-btype": "{btype}",
+            "data-mdstate": mdstate,
             contenteditable: "true",
             dangerous_inner_html: "{initial}",
         }
@@ -1232,6 +1275,46 @@ pub(super) fn SlashPanel(
                 }
             }
         }
+    }
+}
+
+/// MD 渲染态 → 源码编辑态的进入单点（单块预览的点击与
+/// 键盘共用，web-md-bistate-view）：置 MdEdit 上下文 +
+/// 同步武装桥的挂载落点守卫。落点 = 源码末尾（原版同行
+/// 为：use-editor-dom.js:117-135 块级预览与 183-238 通用
+/// 还原均为 selectNodeContents + collapse(false)，表格
+/// 分行时落最后一行末尾——单块模型下即全文末尾；点击位
+/// 置不参与落点）。双态状态机本体（编辑态的回车生效、
+/// 提交后落点处置）归双态重构甲线，本函数只承接呈现面
+/// 的「进入」动作，进入机制与既有点击路逐字同。
+pub(super) fn enter_md_source(
+    ctx: Option<crate::blocks::MdEdit>,
+    bid: &str,
+    form: &str,
+    caret_off: usize,
+) {
+    let Some(c) = ctx else { return };
+    let mut s = c.0;
+    s.set(Some(bid.to_string()));
+    diag::log(
+        "EDIT",
+        &format!("md preview -> source edit {bid} form={form} caret=end offset={caret_off}"),
+    );
+    // 同步武装（不再 setTimeout 硬等，与 list-group 同路，
+    // 见 sync_arm_md_focus）。
+    sync_arm_md_focus(bid);
+}
+
+/// MD 渲染态的键盘进入口径（与点击同入）：回车/空格视
+/// 为激活（行内预览 p 的 aria-label 承诺「按回车或空格
+/// 编辑」，此前只有点击接线、键盘激活无路）。空格拦截
+/// 默认滚动；其余键不干预（Tab 焦点移动等原生行为保留）。
+pub(super) fn md_enter_key(e: &Event<KeyboardData>) -> bool {
+    if e.key() == Key::Enter || e.key() == Key::Character(" ".to_string()) {
+        e.prevent_default();
+        true
+    } else {
+        false
     }
 }
 
