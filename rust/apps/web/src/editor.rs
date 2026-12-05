@@ -657,18 +657,23 @@ pub fn Editor(
     };
     let link_state = link_for.read().clone();
     let (link_x, link_top, link_bottom) = *link_pos.read();
-    // 根节点进/出场（原版 editor.js 根 style 三态，时长/曲线
-    // 字面量与原版一致、不走 var()）：关闭中 slideOut
-    // forwards；进场 slideIn both、animDone 后摘除。摘除不能
-    // 用空串：dioxus-web 的 style 保留路径只覆写不删属性，
-    // 声明从 style 串里消失不会从 CSSOM 移除（计时与置位
-    // 均实测到达、动画却常驻），须显式 animation:none 覆写
+    // 根节点进/出场三态（§39 F-2 迁全局表）：状态类承载
+    // 于 styles/editor.css（#editor-root.page-anim-in/
+    // out/none），时长/曲线字面量与原版一致、不走 var()
+    // （与 .page-slide-in 跟随 --motion-page-transition
+    // 的口径有意分叉）：关闭中 out（slideOut forwards）；
+    // 进场 in（slideIn both）、animDone 后切 none 摘除。
+    // 摘除不靠声明消失（旧内联 style 路的教训：dioxus-web
+    // 的 style 保留路径只覆写不删属性、声明从 style 串
+    // 消失不会从 CSSOM 移除、动画却常驻），none 类内显
+    // 式 animation:none 覆写落定，与旧内联覆写语义逐值
+    // 相同。
     let page_anim = if closing {
-        "animation:slideOutToRight 0.28s cubic-bezier(0.22,0.61,0.36,1) forwards;"
+        "page-anim-out"
     } else if *page_anim_done.read() {
-        "animation:none;"
+        "page-anim-none"
     } else {
-        "animation:slideInFromRight 0.28s cubic-bezier(0.22,0.61,0.36,1) both;"
+        "page-anim-in"
     };
 
     rsx! {
@@ -698,7 +703,7 @@ pub fn Editor(
             // 色派生注）。稳态视觉逐值不变：默认 #DAE3F0 /
             // 自定义色 / 深色压暗皆经 effective_bg 在根上同
             // 一派生（set_bg 发起任务内先行直写同点）。
-            style: "{page_anim}",
+            class: "{page_anim}",
             button {
                 class: "editor-fab left",
                 aria_label: "{crate::i18n::t(\"editor.back_aria\")}",
