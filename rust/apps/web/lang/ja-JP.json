@@ -218,7 +218,7 @@
   "gestures.multiselect_name": "長押しで複数選択",
   "gestures.multiselect_desc": "メモ一覧で任意のメモを長押しすると複数選択モードになり、複数にチェックを入れてまとめて書き出しや削除ができます",
   "gestures.avatar_name": "長押しでアバター変更",
-  "gestures.avatar_desc": "編集ページでタイトルアバターを約0.5秒長押しして編集状態に入り、アバターをタップすると変更またはデフォルトに戻せます",
+  "gestures.avatar_desc": "ホームのアバターも編集ページのタイトルアバターも、約0.5秒長押しして編集状態に入り、タップすると変更またはデフォルトに戻せます",
   "gestures.slash_name": "スラッシュコマンド",
   "gestures.slash_desc": "空の段落で / と入力すると、見出し、ToDo、画像、カードなどを挿入できます",
   "gestures.columns_name": "2カラム編集",
