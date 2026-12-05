@@ -675,9 +675,9 @@ pub fn Editor(
         div {
             id: "editor-root",
             // 背景单源（fix_web_bg_root_single，2026-12-05）：
-            // 本节点不再自带整屏背景——整屏背景由根单点承载
-            // （apply_root_bg 派生：编辑页在场时 html/body 内
-            // 联 backgroundColor 与 --mn-root-bg 恒为本篇有效
+            // 本节点不再自带整屏背景——整屏背景由根色派生
+            // 单点承载（编辑页在场时 html/body 内联
+            // backgroundColor 与 --mn-root-bg 恒为本篇有效
             // 背景，与旧自有底逐值相同）。沿革：本节点自有底
             // 本为返回列表顶部白带定案（2026-11-23）的留置形
             // 态，前提是「与根色同值即非第二来源」；2026-12-05
