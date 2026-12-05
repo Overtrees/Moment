@@ -118,6 +118,12 @@ struct BlockTextView: UIViewRepresentable {
         // 行内标签为纯属性涂装（HT236 改判）：无
         // 布局委托安装面——片段用系统默认类，涂
         // 装单点见 MomentEditorHashtag.swift。
+        // 键盘附件条安装（123 件 1）：正文工具
+        // 栏的系统停靠面（inputAccessoryView）。
+        if let editor {
+            EditorAccessory.install(
+                into: tv, editor: editor)
+        }
         reloadContent(tv)
         // 粘贴分流（Web 口径）：裸 URL/内嵌媒体 URL 成卡。
         let coord = context.coordinator

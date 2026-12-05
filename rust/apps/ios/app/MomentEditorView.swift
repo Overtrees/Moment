@@ -309,13 +309,11 @@ struct EditorView: View {
             if editor.slashBlockId != nil {
                 slashLayer
             }
-            // MD 菜单选区条（17:12 增补入口②③）：
-            // 键盘在位时挂载，条内按选区态分流
-            // （套用条/样式钮），见 Menus mdBar-
-            // Layer。
-            if ui.kbVisible {
-                mdBarLayer
-            }
+            // MD 菜单选区条已迁键盘附件条（fix_
+            // native_123_verdicts 件 1）：承载 =
+            // 正文文本视图的 inputAccessoryView
+            // （MomentEditorAccessory），本 ZStack
+            // 不再挂浮条。
             // 拾起浮层菜单（形态 U 全块型单层，拾
             // 起骑乘呈现，锚块面）。
             if editor.cardMenuBlockId != nil {

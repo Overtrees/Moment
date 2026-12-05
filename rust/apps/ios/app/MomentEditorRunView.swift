@@ -65,6 +65,12 @@ struct RunTextView: UIViewRepresentable {
                 "edit-hashtag-layout-ok", .info,
                 "EDIT hashtag layout delegate=1")
         }
+        // 键盘附件条安装（123 件 1）：正文工具
+        // 栏的系统停靠面（inputAccessoryView）。
+        if let editor {
+            EditorAccessory.install(
+                into: tv, editor: editor)
+        }
         tv.onLayoutSubviews = { [weak coord] in
             coord?.handleLayout()
         }
