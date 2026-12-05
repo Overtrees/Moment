@@ -5338,6 +5338,62 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
+# --- §78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag，
+# 2026-12-05；二次定因 Diag 缺口补行，判据 docs/reports/
+# diag_web_bg_seam_redux_20261205.md §六） ---
+# 机制锁：① APP SCROLLTRACE 采样行发射点在位（init 装配
+# install_scrolltrace + 采样记行 + capped 记账行）；
+# ② 采样字段集齐（t/pg/sy/vvh/vvot/ov/ih/det/doc——过滚
+# 判读须一次读全：过滚标志 ov、视口偏移 vvot 与文档侧
+# det/doc/ih 同行对照）；③ 节流与上限常量在位（100ms 节
+# 流 + 每页面段 60 行封顶，防滚动热路径刷屏与性能反噬）；
+# ④ PROBE_JS 增 thm（theme-color 当值）/erb（#editor-
+# root 下缘坐标）两字段（ROOTSET/POST 共用同一脚本）；
+# ⑤ probe_editor_bg_seam 含 SCROLLTRACE 采样断言（滚动
+# 后 Diag 有行且字段齐；ov 真值归真机、box 不锁）。
+# 节号沿革：§77 已由批七 Web 游程线占用，本线取 §78。
+echo "§78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §78 " + msg)
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+if "fn install_scrolltrace" not in diag or "install_scrolltrace();" not in diag:
+    bad("diag.rs SCROLLTRACE 装配缺失（install_scrolltrace 定义/init 调用）")
+if "SCROLLTRACE t=" not in diag:
+    bad("diag.rs SCROLLTRACE 采样记行发射点缺失")
+if "SCROLLTRACE capped" not in diag:
+    bad("diag.rs SCROLLTRACE capped 记账行缺失")
+for tok in ("return pg + ' sy='", "' vvh='", "' vvot='", "' ov='",
+            "' ih='", "' det='", "' doc='"):
+    if tok not in diag:
+        bad(f"SCROLLTRACE_JS 字段缺失: {tok}")
+if "SCROLLTRACE_CAP: usize = 60" not in diag:
+    bad("SCROLLTRACE 每页面段上限常量 60 缺失")
+if "SCROLLTRACE_THROTTLE_MS: f64 = 100.0" not in diag:
+    bad("SCROLLTRACE 节流常量 100ms 缺失")
+if "' thm='" not in diag or 'meta[name="theme-color"]' not in diag:
+    bad("PROBE_JS thm=（theme-color 当值）字段缺失")
+if "' erb='" not in diag or "getElementById('editor-root')" not in diag:
+    bad("PROBE_JS erb=（#editor-root 下缘坐标）字段缺失")
+probe = root / "tests/probe_editor_bg_seam.mjs"
+if not probe.exists():
+    bad("tests/probe_editor_bg_seam.mjs 探针缺失")
+else:
+    ptext = probe.read_text(encoding="utf-8")
+    if "SCROLLTRACE" not in ptext or "SCROLLTRACE t=" not in ptext:
+        bad("probe_editor_bg_seam 缺 SCROLLTRACE 采样断言")
+if not fail:
+    print("✓ §78 过滚采样：SCROLLTRACE 发射/字段/节流封顶 + PROBE thm·erb + 探针采样断言")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
 else

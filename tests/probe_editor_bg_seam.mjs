@@ -319,6 +319,23 @@ await goBackToList();
 await openMemo('长篇排查样本');
 await scrollThrough('长篇无横幅', true);
 
+// ── ②b SCROLLTRACE 采样（feat_web_scrolltrace_diag，
+// 2026-12-05）：滚动后 Diag 应有 APP SCROLLTRACE 采样行
+// 且字段齐（t/pg/sy/vvh/vvot/ov/ih/det/doc）。口径：box
+// WebKit 无 rubber-band、过滚不成立、ov 恒 0 属预期——
+// 本探针只锁发射与字段集，ov 真值（过滚瞬间采样）归真
+// 机判读（用户过滚后导出 Diag，主线按行判读）。 ──
+await page.evaluate(() => window.scrollTo(0, 300));
+await page.waitForTimeout(350);
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(350);
+const stLines = (await readDiag()).filter((l) => l.includes('SCROLLTRACE'));
+ok('Diag SCROLLTRACE 采样行在位', stLines.length > 0, `n=${stLines.length}`);
+const stLast = stLines.length ? stLines[stLines.length - 1] : '';
+ok('SCROLLTRACE 字段齐 (t/pg/sy/vvh/vvot/ov/ih/det/doc)',
+  /SCROLLTRACE t=\d+ pg=\S+ sy=-?\d+ vvh=-?\d+ vvot=-?\d+ ov=[01] ih=\d+ det=-?\d+ doc=\d+/.test(stLast),
+  stLast.slice(0, 220));
+
 // ── ③ 合成横幅在场：长篇 + 短篇 + 列表对照 ──
 await page.evaluate(() => {
   if (!document.querySelector('.storage-readonly-banner')) {
