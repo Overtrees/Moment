@@ -155,11 +155,27 @@ const snapTwo = () => {
     || el.getAttribute('data-bid')
     || el.querySelector('[data-bid]')?.getAttribute('data-bid')
     || null;
+  // 枚举口径改判（批七修复线，断言血统）：S2 游程宿主把同
+  // 栏连续文本块合一为栏直子，旧枚举按直子取首 bid 只见
+  // 11/15 块（F3/F4/F6a/F7e/F9 同源假红；栏内逐 bid 枚举
+  // 与落盘模型序已证产品无恙）。现与桥 allUnits 同口径：
+  // .run-host 展开为段落条目（w 取段落行宽）、.md-hit 取
+  // data-bids 首 id、其余直子照旧。
+  const entriesOf = (child) => {
+    if (child.classList && child.classList.contains('run-host')) {
+      return Array.from(child.children).map((p) => ({ bid: bidOf(p), el: p }));
+    }
+    const multi = child.getAttribute && child.getAttribute('data-bids');
+    if (multi) return [{ bid: multi.split(',').filter(Boolean)[0] || null, el: child }];
+    return [{ bid: bidOf(child), el: child }];
+  };
   const cols = body.querySelectorAll(':scope > .editor-column');
   const grab = (col) => {
     const cs = getComputedStyle(col);
     const colCW = Math.round(col.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
-    return Array.from(col.children).filter((c) => !c.classList.contains('md-trail')).map((c) => ({ bid: bidOf(c), w: Math.round(c.getBoundingClientRect().width), colW: Math.round(col.getBoundingClientRect().width), colCW }));
+    return Array.from(col.children).filter((c) => !c.classList.contains('md-trail'))
+      .flatMap(entriesOf)
+      .map(({ bid, el }) => ({ bid, w: Math.round(el.getBoundingClientRect().width), colW: Math.round(col.getBoundingClientRect().width), colCW }));
   };
   const bcs = getComputedStyle(body);
   return {
@@ -258,8 +274,9 @@ ok('F4b 重开切分逐块全等', eq(flatIds(s2), flat1));
 // ---------- F8 画布落焦 ----------
 await page.evaluate(() => {
   const cols = document.querySelectorAll('.editor-body > .editor-column');
-  const last = cols[1].lastElementChild;
-  if (last) last.scrollIntoView({ block: 'end' });
+  const eds = Array.from(cols[1].querySelectorAll('[data-bid]')).filter((n) => n.isContentEditable);
+  const last = eds[eds.length - 1];
+  if (last) last.scrollIntoView({ block: 'center' });
 });
 await page.waitForTimeout(500);
 const focusRes = await page.evaluate(() => {
@@ -268,21 +285,50 @@ const focusRes = await page.evaluate(() => {
   const rightCol = cols[1];
   const rr = rightCol.getBoundingClientRect();
   const br = body.getBoundingClientRect();
-  const lastBlockBottom = Math.max(...Array.from(rightCol.children).map((c) => c.getBoundingClientRect().bottom));
+  const lastBlockBottom = Math.max(...Array.from(rightCol.querySelectorAll('[data-bid], [data-wrapbid]')).map((c) => c.getBoundingClientRect().bottom));
   // 期望落点：右栏最后一个可编辑单元——常态即 p9；若打开
   // 时物化了尾随空段，它排在 p9 后、同为合法落点。
   const eds = Array.from(rightCol.querySelectorAll('[data-bid]')).filter((n) => n.isContentEditable);
   const lastEd = eds[eds.length - 1];
   const x = rr.x + rr.width / 2;
-  // 点击点：右栏末块之下、body 之内、视口之内（长页须先
-  // 滚动入视口，视口外坐标点不到任何元素）
-  const y = Math.min(br.bottom - 24, lastBlockBottom + 40, window.innerHeight - 12);
-  const el = document.elementFromPoint(x, y);
-  return { x, y, hit: el ? (el.className || el.tagName) : 'none', expect: lastEd ? lastEd.getAttribute('data-bid') : null };
+  // 点击点（量法改判，批七修复线）：旧公式 y=min(body底−24,
+  // 末块底+40, 视口底−12) 在长页被视口钳到末块本体上（实
+  // 测命中 p9 块内、canvas 路由按设计不接管块内点按）——
+  // 改为自末块底向下逐 8px 扫描，取首个 elementFromPoint
+  // 命中空白面（body/栏/pad 且不在任何块内）的点；扫不到
+  // 则 hit 如实上报、断言红得其所。
+  let pick = null;
+  const trace = [];
+  // 扫描下限只受视口约束：末块之下 body 底到 pad 底之间
+  // 的 .editor-pad 空白同属画布落焦面（detailbg 路，实测
+  // 末块底 854/视口 900 时 body 内仅余数 px、合法点在
+  // pad 区）——旧版以 body 底为限时扫描区间为空集。
+  const yMax = window.innerHeight - 8;
+  for (let y = lastBlockBottom + 8; y <= yMax; y += 8) {
+    const el = document.elementFromPoint(x, y);
+    if (trace.length < 14) trace.push([Math.round(y), el ? String(el.className || el.tagName) : 'none']);
+    if (!el) continue;
+    if (el.closest && el.closest('[data-bid], [data-wrapbid]')) continue;
+    if (el === body || el === rightCol || (el.classList && (el.classList.contains('editor-pad') || el.classList.contains('editor-spread') || el.classList.contains('editor-column')))) {
+      pick = { y, hit: (el.className || el.tagName) };
+      break;
+    }
+  }
+  return { x, y: pick ? pick.y : null, hit: pick ? pick.hit : 'no-blank-point', trace, lastBlockBottom: Math.round(lastBlockBottom), yMax: Math.round(yMax), expect: lastEd ? lastEd.getAttribute('data-bid') : null };
 });
-await page.mouse.click(focusRes.x, focusRes.y);
-await page.waitForTimeout(600);
-const focusBid = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-bid'));
+if (focusRes.y !== null) {
+  await page.mouse.click(focusRes.x, focusRes.y);
+  await page.waitForTimeout(600);
+}
+// 焦点判读改判：游程宿主下 activeElement 恒为 .run-host
+// （无 data-bid、旧读法恒 null）；真值 = 原生选区锚点所
+// 在的可编辑段（与桥 canvasFocusRoute 落焦同面）。
+const focusBid = await page.evaluate(() => {
+  const sel = document.getSelection();
+  const an = sel && sel.anchorNode;
+  const el = an ? (an.nodeType === 1 ? an : an.parentElement) : null;
+  return el && el.closest ? (el.closest('[data-bid]')?.getAttribute('data-bid') || null) : null;
+});
 console.log('F8 click:', JSON.stringify(focusRes), 'focus=', focusBid);
 ok('F8 点右栏末块下方空白焦点落右栏末可编辑块（p9 或其尾随段）', !!focusBid && focusBid === focusRes.expect, `focus=${focusBid} expect=${focusRes.expect}`);
 await page.keyboard.press('Escape');
@@ -448,10 +494,20 @@ const narrow = await page.evaluate(() => {
     || el.querySelector('[data-bid]')?.getAttribute('data-bid')
     || null;
   const kids = Array.from(body.children).filter((c) => !c.classList.contains('md-trail'));
+  // 同 snapTwo 改判：.run-host 展开为段落条目再比序/量宽。
+  const entriesOf = (child) => {
+    if (child.classList && child.classList.contains('run-host')) {
+      return Array.from(child.children).map((p) => ({ bid: bidOf(p), el: p }));
+    }
+    const multi = child.getAttribute && child.getAttribute('data-bids');
+    if (multi) return [{ bid: multi.split(',').filter(Boolean)[0] || null, el: child }];
+    return [{ bid: bidOf(child), el: child }];
+  };
+  const entries = kids.flatMap(entriesOf);
   return {
     colCount: body.querySelectorAll(':scope > .editor-column').length,
-    ids: kids.map((c) => bidOf(c)),
-    widths: kids.map((c) => Math.round(c.getBoundingClientRect().width)),
+    ids: entries.map((e) => e.bid),
+    widths: entries.map((e) => Math.round(e.el.getBoundingClientRect().width)),
     bodyW: Math.round(body.getBoundingClientRect().width),
   };
 });

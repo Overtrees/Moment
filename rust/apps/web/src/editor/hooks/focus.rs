@@ -153,8 +153,21 @@ use_effect(move || {
     if let Some((bid, off)) = req {
         focus_req.set(None);
         spawn(async move {
+            // 落点消费改走挂载守卫（批七修复线整替）：一次性
+            // __mnFocus 在「落点本身引发的渲染重构」下必丢——
+            // 如 Enter 拆段后焦点落新段使源段失活、para_md
+            // 段随之退出游程、整只 .run-host 被换新节点，焦
+            // 点随旧宿主脱落（smoke-highlight ③ 实证：focus
+            // req applied 后紧跟 blur、activeElement=BODY）。
+            // __mnFocusAtMount 是 M9 已证的站立守卫：目标被
+            // 重挂载即对新节点重落、只在用户接管（按键/点
+            // 按/组字/焦点转他块）时撤防，与 md 源码落点同
+            // 机制单点。守卫缺席（桥未就绪）才回落一次性
+            // __mnFocus 并记 dropped。
             let js = format!(
-                "if (window.__mnFocus) {{ window.__mnFocus({}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
+                "if (window.__mnFocusAtMount) {{ window.__mnFocusAtMount({}, {}); dioxus.send(1); }} else if (window.__mnFocus) {{ window.__mnFocus({}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
+                serde_json::to_string(&bid).unwrap_or_default(),
+                off,
                 serde_json::to_string(&bid).unwrap_or_default(),
                 off
             );

@@ -314,7 +314,17 @@ const belowId = (() => {
   const i = (docAt6 || []).findIndex((b) => b.id === 'mc-cap');
   return i >= 0 ? (docAt6[i + 1]?.id || '') : '';
 })();
-const focusBelow = await page.evaluate(() => document.activeElement?.dataset?.bid || '');
+// 焦点判读改判（批七修复线，量法复审账）：旧法读
+// activeElement.dataset.bid——游程宿主模型下焦点元素恒
+// 为 .run-host（无 data-bid），读数恒空、与焦点真值无
+// 关（实测同轮选区锚点确在新空段内、产品落焦无恙）。
+// 改读原生选区锚点所在的 [data-bid]（与落焦同面）。
+const focusBelow = await page.evaluate(() => {
+  const s = window.getSelection();
+  const n = s && s.anchorNode;
+  const el = n ? (n.nodeType === 1 ? n : n.parentElement) : null;
+  return (el && el.closest ? el.closest('[data-bid]')?.getAttribute('data-bid') : null) || '';
+});
 ok('⑥ 解析后焦点落卡下方新补空段首', !!belowId && focusBelow === belowId && belowId !== 'mc-mus',
   `below=${belowId} focus=${focusBelow}`);
 

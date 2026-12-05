@@ -1115,9 +1115,20 @@
     }
     if (el) {
       if (el.dataset.bid === caretBid) caretBid = null;
-      dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
-      if (el.dataset.btype === 'mdsrc') {
-        dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
+      // 结构性卸载不算用户失焦（批七修复线，与下方回顶判
+      // 定同口径整段对齐）：宿主/块被重渲染替换时浏览器对
+      // 脱离文档的节点补发 focusout，若照发 blurBlock 会把
+      // active_edit 误清、mdsrc 误收——焦点存续由落点守卫
+      // （__mnFocusAtMount）与随后的 focusBlock 记账，不靠
+      // 这次伪失焦。判据 = 事件目标已不在文档内（真失焦时
+      // 目标恒在文档内、blur 先于任何结构变更发生）。
+      if (!document.contains(e.target)) {
+        mnNote('focus focusout structural-skip bid=' + el.dataset.bid);
+      } else {
+        dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
+        if (el.dataset.btype === 'mdsrc') {
+          dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
+        }
       }
       // 失焦回顶（滚动审计 S8，原版 use-editor-dom.js:425-450）：
       // 焦点真正离开编辑区（不在正文、不在标题坞、也不是刚
@@ -1993,7 +2004,22 @@
   window.__mnInline = (act, bid) => {
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return '';
-    return applyInline(act, el);
+    const html = applyInline(act, el);
+    // 落点回传（批七修复线）：applyInline 收尾已把光标置
+    // 于包裹/插入点之后，此处按块内文本偏移量出并暂存，
+    // 供 Rust 写回后以 (bid, off) 复位——写回重渲染会替
+    // 换该块 DOM，不复位则光标随旧节点一起丢失、块翻预
+    // 览后键入落空（斜杠高亮实证）。直调契约不变（仍返
+    // HTML 串），落点走旁路全局。
+    try {
+      const sel = window.getSelection();
+      if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
+        window.__mnInlineCaret = { bid, off: rangeOffsets(el, sel.getRangeAt(0)).start };
+      } else {
+        window.__mnInlineCaret = { bid, off: 0 };
+      }
+    } catch (_) { window.__mnInlineCaret = { bid, off: 0 }; }
+    return html;
   };
   window.__mnApplyLink = (url, bid) => {
     // D-10（原版 use-slash.js applyLink 同点位）：URL 里的

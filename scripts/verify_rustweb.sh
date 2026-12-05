@@ -5460,6 +5460,11 @@ if ejs.count("hostOf(el).focus()") < 6:
     bad(f"聚焦宿主口径应 ≥6 处（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('hostOf(el).focus()')}")
 if "focus caret-track bid=" not in ejs or "op: 'focusBlock'" not in ejs:
     bad("光标段跟踪器缺失（selectionchange → focusBlock）")
+# focus_req 落点消费须走挂载守卫（批七修复线）：一次性 __mnFocus
+# 在落点引发的宿主重挂载（para_md 失活退游程）下必丢焦点
+focus_rs = (web / "src/editor/hooks/focus.rs").read_text(encoding="utf-8")
+if "window.__mnFocusAtMount" not in focus_rs:
+    bad("focus_req 落点消费未走挂载守卫 __mnFocusAtMount（一次性落点在宿主重挂载下必丢焦点）")
 # S2 的跨段转换接线已由 S3 摘除，其缺席负对照在 §81（本节不再重复设锁）
 if "sync defer composing bid=" not in ejs or "composingBid" not in ejs:
     bad("组字段落同步延后缺失（陷阱 1 宿主口径）")
@@ -5577,8 +5582,10 @@ if '"replaceRange" =>' not in dispatch or "op_replace_range" not in dispatch:
 if "pub(super) fn op_replace_range(" not in ops:
     bad("ops op_replace_range 签名变更（K5 契约应不变）")
 # 探针改判在位：不转换断言 + 守卫记行断言 + 钳制臂 + 跨空段粘贴臂
+# （钳制端点期望改判注血统：批七修复线——端点为 [data-bid] 段落
+# 粒度，旧「f=rh-list@6」整块模型期望改判为末项「f=rh-li2@4」）
 for t in ("跨段原生选区保持原生（选区本体归浏览器原生，S4）", "sel native-span edit type a=rh-p1@2 f=rh-p2@3",
-          "f=rh-list@6", "sel native-span edit paste a=rh-p3@3 f=rh-p4@2", "rh-pe"):
+          "f=rh-li2@4", "sel native-span edit paste a=rh-p3@3 f=rh-p4@2", "rh-pe"):
     if t not in probe:
         bad(f"probe_run_host S3 断言缺失：{t}")
 if not fail:

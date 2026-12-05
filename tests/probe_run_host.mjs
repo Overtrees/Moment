@@ -308,9 +308,14 @@ ok('列表项打字落模型：列表二 → 列表二改', !!list && !!list.ite
 
 // ── 8. 跨源码块钳制（S3）：callout@2 → p3@2，途中隔列表与 codeBlock ──
 // guardSpan 口径：焦点越过源码块（codeBlock）即钳到其前
-// 一段末尾——列表整块（两项文本共 6 字）末端 rh-list@6。
-// 本节排在 §7 之后：钳制替换会消费列表块，列表打字断言
-// 须先行。
+// 一段末尾。端点粒度改判（批七修复线，断言血统）：旧期望
+// 按单块列表模型写列表整块 rh-list@6；现行 DOM 中列表块
+// 无 [data-bid] 元素（仅 .list-wrap 宿主），guardSpan 在
+// [data-bid] 段落粒度上步进，钳点 = 列表末项 rh-li2、偏
+// 移 = 其当前文本长——本节排在 §7 之后、li2 已成「列表
+// 二改」（4 字），故期望 f=rh-li2@4（tree 实跑 Diag 逐字
+// 实证）。本节排后另因：钳制替换会消费列表块，列表打字
+// 断言须先行。
 await page.evaluate(() => {
   const co = document.querySelector('[data-bid="rh-callout"]');
   const p3 = document.querySelector('[data-bid="rh-p3"]');
@@ -331,8 +336,8 @@ const coAfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-cal
 ok('钳制替换后 codeBlock 原样存活（源码块不被跨越）', !!codeAfterClamp && codeAfterClamp.text === 'code line', JSON.stringify(codeAfterClamp));
 ok('钳制替换未及 p3：仍为 尾段 #结尾 补', !!p3AfterClamp && p3AfterClamp.text === '尾段 #结尾 补', JSON.stringify(p3AfterClamp));
 ok('钳制替换落头块：callout = 提示Z', !!coAfterClamp && coAfterClamp.text === '提示Z', JSON.stringify(coAfterClamp));
-const diagClamp = await readDiagExpect(page, 'sel native-span edit type a=rh-callout@2 f=rh-list@6');
-ok('Diag 钳制记行：焦端被钳为 rh-list@6（codeBlock 前一段末尾）', diagClamp.some((l) => String(l).includes('sel native-span edit type a=rh-callout@2 f=rh-list@6')), '');
+const diagClamp = await readDiagExpect(page, 'sel native-span edit type a=rh-callout@2 f=rh-li2@4');
+ok('Diag 钳制记行：焦端被钳为 rh-li2@4（codeBlock 前一段 = 列表末项末尾）', diagClamp.some((l) => String(l).includes('sel native-span edit type a=rh-callout@2 f=rh-li2@4')), '');
 
 // ── 9. 陷阱 1：组字段落全量同步延后 ──
 await page.evaluate(() => { window.__mnFocus('rh-p4', 2); });

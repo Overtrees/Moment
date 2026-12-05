@@ -122,22 +122,36 @@ async function openMemo(page, title) {
 // 页内工具（字符串注入，各 evaluate 自带）
 const HELPERS = `
 window.__findUnit = (bid) => {
+  // 单元模型改判（批七修复线，断言血统）：S2 游程宿主化后
+  // 桥的单元口径 = allUnits——.run-host 本体不是单元、展开
+  // 为其段落直子（editor.js allUnits/unitOf）。旧探针只枚举
+  // body 直子且 bid 只认首个后代，宿主内 lm-head/todo/quote
+  // 永不可达、lm-para 几何量到整宿主（361×202）——量法与
+  // 宿主结构脱节的假红。现按桥同口径展开宿主，bid 解析序
+  // 与桥 unitBids 逐字同序（data-bids → 自带 data-bid/
+  // wrapbid → 首个内嵌 [data-bid]）。
   const body = document.querySelector('.editor-body');
   const units = [];
+  const bidsOf = (u) => {
+    const multi = u.getAttribute('data-bids');
+    if (multi) return multi.split(',').filter(Boolean);
+    const own = u.getAttribute('data-bid') || u.getAttribute('data-wrapbid');
+    if (own) return [own];
+    const inner = u.querySelector ? u.querySelector('[data-bid]') : null;
+    return inner ? [inner.getAttribute('data-bid')] : null;
+  };
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList && child.classList.contains('editor-column')) { walk(child); continue; }
-      units.push(child);
+      if (child.classList && child.classList.contains('run-host')) {
+        for (const p of child.children) { if (bidsOf(p)) units.push(p); }
+        continue;
+      }
+      if (bidsOf(child)) units.push(child);
     }
   };
   walk(body);
-  return units.find((u) => {
-    const multi = u.getAttribute('data-bids');
-    if (multi) return multi.split(',').includes(bid);
-    const own = u.getAttribute('data-bid') || u.getAttribute('data-wrapbid');
-    if (own) return own === bid;
-    return u.querySelector('[data-bid]')?.getAttribute('data-bid') === bid;
-  }) || null;
+  return units.find((u) => (bidsOf(u) || []).includes(bid)) || null;
 };
 window.__cornersPx = (el) => {
   const cs = getComputedStyle(el);

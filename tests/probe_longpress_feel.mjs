@@ -205,14 +205,37 @@ if (b1) {
   ok('B2 移动 30px 取消武装不拾起', !b2lift);
 
   // B3：编辑中文本块长按 → 不拾起（选区路径不回退）
+  // 量法改判（批七修复线，量法复审账）：旧法 u.focus()
+  // 对 RunLine（非 contenteditable 本体、宿主才可聚焦）
+  // 调用是空转——光标从未进块，按压机 caretInUnit 否决
+  // 无从触发、长按照常拾起（产品否决机制本身无恙：
+  // B2 窗口的 press cancel 决策行即其在岗证据）。改走
+  // 真实编辑态建立：先点入该块（宿主获焦、光标落块内
+  // 并断言在位），再长按验不拾起；点位取首文本行字形
+  // rect（同 drag_pickup ⑥a 改判，避行间空隙落点）。
   const b3 = await page.evaluate(() => {
     const u = [...document.querySelectorAll('.editor-body [data-bid]')].find((e) => e.isContentEditable);
     if (!u) return null;
-    u.focus();
-    const r = u.getBoundingClientRect();
-    return { x: r.left + 20, y: r.top + r.height / 2 };
+    const walker = document.createTreeWalker(u, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node && !node.textContent.length) node = walker.nextNode();
+    if (!node) return null;
+    const rng = document.createRange();
+    rng.setStart(node, 0); rng.setEnd(node, Math.min(5, node.textContent.length));
+    const rr = rng.getBoundingClientRect();
+    return { x: rr.x + 20, y: rr.y + rr.height / 2, bid: u.getAttribute('data-bid') };
   });
   if (b3) {
+    await touch(cdp, 'touchStart', b3.x, b3.y);
+    await touch(cdp, 'touchEnd', b3.x, b3.y);
+    await sleep(450);
+    const caretIn = await page.evaluate((bid) => {
+      const s = window.getSelection();
+      const n = s && s.anchorNode;
+      const el = n ? (n.nodeType === 1 ? n : n.parentElement) : null;
+      return !!el && !!el.closest('[data-bid="' + bid + '"]');
+    }, b3.bid);
+    ok('B3 前置：点入后光标在该文本块内', caretIn);
     await touch(cdp, 'touchStart', b3.x, b3.y);
     await sleep(750);
     const b3lift = await page.evaluate(() => !!document.querySelector('.mn-lifted'));

@@ -159,7 +159,25 @@ ok('① 悬停后无拖柄元素', await noHandleEl(page));
 
 // ⑥a 文本块快拖 = 选词，不拾起
 await scrollUnitIntoView(page, 'tc02');
-const t2 = await unitRect(page, 'tc02');
+// 拖点量法改判（批七修复线，量法复审账）：旧法取段落元
+// 素 rect 的几何中心作拖拽行——多行段行高（≈27px）远大
+// 于字形高（17px），中心 y 易落在行间空隙；无头
+// Chromium 对空隙起拖只放光标不建选区（anchor 随指针
+// 漂移、selLen 恒 0），与产品无关（同页对照：沿首行字
+// 形 rect 拖拽 selLen 立得、产品选区机能无恙；CSS
+// grid/column-count/user-select 逐项对照均无关）。改沿
+// 段首文本行的字形 rect 拖拽——真人拖选起手必落在文字
+// 上，此为该手势的真实模型。
+const t2 = await page.evaluate(() => {
+  const el = document.querySelector('[data-bid="tc02"]');
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node && !node.textContent.length) node = walker.nextNode();
+  const rng = document.createRange();
+  rng.setStart(node, 0); rng.setEnd(node, Math.min(5, node.textContent.length));
+  const rr = rng.getBoundingClientRect();
+  return { x: rr.x, cy: rr.y + rr.height / 2 };
+});
 await page.mouse.move(t2.x + 6, t2.cy);
 await page.mouse.down();
 for (let i = 1; i <= 4; i++) {

@@ -250,6 +250,14 @@ ok('B-10 标题 input 内 Ctrl+Z 不触发应用撤销', !!docB10 && docB10.leng
 // 改判浏览器原生拖选——夹具三段同属一个游程宿主，真实鼠
 // 标拖选即原生跨段选区；粘贴经原生守卫臂（paste 监听
 // nativeSpan）落 replaceRange，模型侧按行落块口径不变。
+// 批七修复线量法修正（断言血统）：S5 复跑实证——页面初载、
+// 宿主未聚焦时直接拖拽，无头 Chromium 不在宿主内成形选区
+// （选区飘移至页眉文本、activeElement 停在 BODY），粘贴遂
+// 落普通 caret 路、模型形态被误读为粘贴臂缺陷；同流程先点
+// 入块内聚焦后，拖选成形且守卫臂逐字正确（Diag 实证
+// replace range pb8-1@2..pb8-3@2）。真实用户拖选前必先点
+// 入编辑器，故量法补聚焦前置 + 选区成形前置断言（成形失
+// 败即红在前置、不再误判粘贴面）；模型断言一字未动。
 async function spanPaste(memoId, text) {
   await openMemo(memoId);
   const pt = async (bi, off) => page.evaluate(([bi, off]) => {
@@ -264,9 +272,42 @@ async function spanPaste(memoId, text) {
     return null;
   }, [bi, off]);
   const p0 = await pt(0, 2); const p1 = await pt(2, 2);
+  // 就绪门（批七修复线复验补强）：进场 slideIn 未落定时
+  // 点位随动画位移、桥未就绪时点击被画布吞——旧版仅等
+  // 700ms，机器繁忙时点击落空、拖拽在编辑区外成形（实
+  // 测 activeElement=BODY、选区不在任何块内）。等动画
+  // 落定（highlight 冒烟同款判据）+ 点后断言光标确在首
+  // 块内，未在位则重点一次。
+  await page.waitForFunction(
+    () => { const r = document.querySelector('#editor-root'); return !r || r.getAnimations().length === 0; },
+    null,
+    { timeout: 8000, polling: 100 }
+  ).catch(() => {});
+  const caretInFirst = () => page.evaluate(() => {
+    const s = window.getSelection();
+    const n = s && s.anchorNode;
+    const el = n ? (n.nodeType === 1 ? n : n.parentElement) : null;
+    const b = el && el.closest ? el.closest('[data-bid]') : null;
+    const els = [...document.querySelectorAll('.editor-body [data-bid]')];
+    return !!b && els[0] && b === els[0];
+  });
+  await page.mouse.click(p0.x, p0.y);
+  await page.waitForTimeout(300);
+  if (!(await caretInFirst())) {
+    await page.mouse.click(p0.x, p0.y);
+    await page.waitForTimeout(300);
+  }
   await page.mouse.move(p0.x, p0.y); await page.mouse.down();
   await page.mouse.move(p1.x, p1.y, { steps: 12 }); await page.waitForTimeout(150); await page.mouse.up();
   await page.waitForTimeout(300);
+  const spanFormed = await page.evaluate(() => {
+    const s = window.getSelection();
+    if (!s.rangeCount || s.isCollapsed) return false;
+    const nb = (n) => { const el = n.nodeType === 1 ? n : n.parentElement; const b = el && el.closest ? el.closest('[data-bid]') : null; return b ? b.dataset.bid : null; };
+    const a = nb(s.anchorNode); const f = nb(s.focusNode);
+    return !!a && !!f && a !== f;
+  });
+  ok('B-8 前置：原生跨段选区成形（' + memoId + '）', spanFormed);
   await page.evaluate((t) => {
     const el = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-bid]') ? document.activeElement : document.querySelector('.editor-body [data-bid]');
     const ev = new Event('paste', { bubbles: true, cancelable: true });
