@@ -11,7 +11,9 @@
 
 ## 二、验证账
 
-（待回填：合流门 / tree 冒烟四阶 / ipa 尺寸与 md5 双侧对账。）
+- 合流门：MERGE GATE PASS head=2ccb4386（解账修正见 merge_09119_20261205.md）。
+- tree 冒烟四阶（Moment-108 克隆）：首轮 1 阶 cargo 一红——moment-storage `bomb_package_imports_via_staging`，定性为 /data 压至 1.1G 的磁盘环境因（清已收口批六克隆腾 1.8G 后单跑全过、两线均未触 storage），重跑后 1–3 阶全过；4 阶 verify 唯一红 IMG55-7（构建名单锁仍锚已退役 XSel、计数归零）——改锚 ExportProbePixel 并注血统（703b310b，仅 verify 脚本、ipa 不受影响），verify 全量单独重跑 **ALL PASS（✗ 计数 0，含 [248] RN248-1..7）**。综合判读 SMOKE ALL GREEN。
+- ipa：build/Moment-stage2.ipa，15,050,558 B，md5 **0121da17f8fe65453cfb3c1314a44db1**（tree/本机双侧一致），交付于 workspace/your_files/Moment-0.9.119.ipa。ipa 构建自 74296583（其后 703b310b 仅动 verify 脚本）。
 
 ## 三、装机判读（8.6 增量包）
 
