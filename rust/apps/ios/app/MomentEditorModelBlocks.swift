@@ -113,9 +113,9 @@ extension EditorModel {
 
     /// 列表头部摘除 removed 项后 start 递增
     /// （Web shift_list_start 口径）：存续项显示
-    /// 号不变（F-05）。可见性为内部级：跨块选区
-    /// replaceRange（MomentXSelBridge.swift 的
-    /// EditorModel 扩展）共用此单点，不另写一份。
+    /// 号不变（F-05）。可见性为内部级：跨文件
+    /// 消费方（ModelCards 等）共用此单点，不另
+    /// 写一份。
     func shiftListStart(_ list: BlockState,
                         by removed: Int) {
         guard removed > 0 else { return }

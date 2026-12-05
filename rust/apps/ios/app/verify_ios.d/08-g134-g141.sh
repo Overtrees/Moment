@@ -344,7 +344,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 193 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -2359,7 +2359,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 193 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"

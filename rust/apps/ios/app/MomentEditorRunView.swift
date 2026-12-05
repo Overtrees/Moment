@@ -130,12 +130,36 @@ struct RunTextView: UIViewRepresentable {
         let members = memberBlocks
         let gap: CGFloat = listHost != nil ? 2 : 6
         coord?.runGap = gap
+        // 成形记行基线（与块面 reloadContent 同
+        // 义）：重建前各段在旧串中的标记段数——
+        // 建串后逐段比对、变化才记 EDIT hashtag
+        // form（成形时机判读面双面同名同义）。
+        var marksBefore: [String: Int] = [:]
+        if let oldMap = coord?.runMap, !oldMap.isEmpty {
+            let old = tv.textStorage
+            for seg in oldMap.segments {
+                guard seg.range.location
+                        + seg.range.length <= old.length
+                else { continue }
+                let sub = old.attributedSubstring(
+                    from: seg.range)
+                marksBefore[seg.block.id] =
+                    HashtagPillPaint.markedRanges(
+                        in: sub).count
+            }
+        }
         let joined = NSMutableAttributedString()
         for (i, b) in members.enumerated() {
             let style = RunStyle.paragraphStyle(
                 for: b, isFirst: i == 0, gap: gap)
-            let (seg, _) = InlineDerive.build(
+            let (seg, n) = InlineDerive.build(
                 block: b, paragraphStyle: style)
+            if b.type != "codeBlock",
+               n != (marksBefore[b.id] ?? 0) {
+                DiagLog.shared.log(.info,
+                    "EDIT hashtag form \(b.id) "
+                    + "n=\(n)")
+            }
             let segM = NSMutableAttributedString(
                 attributedString: seg)
             // 块内软换行子段：spacingBefore 只落

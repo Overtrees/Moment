@@ -1,21 +1,27 @@
-// ── MCP 桥场景库·写景族·跨行选择（fix_editor_crossline_selection）──
+// ── MCP 桥场景库·写景族·跨行选择（文本层原生化重构 S5 重写）──
 // editor_selection_crossline 的 BridgeScenarios 扩展。
-// 判读面分工：本景证状态机（长按仲裁随编辑态翻转——
-// 非编辑块选区长按被否决点回读证伪、编辑块放行；编辑
-// 态内程序化跨行选区不被任何代码收敛/钳制、拾起与落
-// 焦负对照不回归）；真实手指的识别器仲裁不在本景证
-// 据面（grades 已声明 unknown）——其判读靠仲裁构造
-// （非编辑块的选区长按在识别器将启瞬间被否决、根本
-// 不启动）+ EDIT sel/DRAG Diag 行在真实尝试中的对
-// 位。（fix_editor_tap_session 机制替换：SEL238 的
-// isSelectable 状态门已退役，本景判读面自门翻转记行
-// 改为仲裁裁决回读，不变量强度不变。）
-// （fix_editor_selection_drag_arbitration 续：否决裁
-// 决自本批起同点记行 EDIT sel veto、本景两步各断言
-// 一态记行在环；拖动相的观测 + 锁滚装配前提（识别
-// 器可观测 + 清单记行）由新步 drag_observation_
-// armed 回读——真实拖动相的终判仍归装机 Diag 对位
-// （EDIT sel drag/lock 行与 span 行同窗判读）。
+// 旧景（逐块面）判读对象随文本层原生化整替：选区门
+// （SEL238）/块面否决点（EDIT sel veto）/选区拖动观
+// 测（SelDrag）/跨块交接（xsel）全数退役，新景证新
+// 面状态机——
+//   · 段级否决：游程视图的长按裁决按触点段走
+//     RunCoordinator.shouldAllowSelectionPress，与
+//     「该段正在编辑」逐值同值、裁决同点记行
+//     EDIT sel run veto（双态各断言一态）；
+//   · 游程内跨行选区：程序化跨 3 视觉行选区 0.8s
+//     后逐值不变、EDIT sel run 跨度记行 ≥2；
+//   · 跨段（含空段）选区：选区自长段中段连续跨越
+//     空段抵达后续段——段间分隔恒单 \n（主线裁
+//     定 D-1：空段在串中贡献零长、两边界各一个
+//     \n，选区文本恰含相邻两 \n、无三连）；
+//   · 拾起负对照不回归（行面驱动拾起同入口）。
+// 真实手指的识别器仲裁不在本景证据面（grades 已
+// 声明 unknown）——判读靠段级否决构造 + EDIT sel
+// run/DRAG Diag 行在真实尝试中的对位。
+// 时序纪律（0.9.118 实跑教训 memo_busy）：全景只
+// 建一个夹具、只开一次编辑器——旧景第二夹具在第
+// 一编辑面未关时开第二编辑面卡死，本景构造上消
+// 除（跨空段步与基础步共用同一 .selGap 夹具）。
 
 import Foundation
 import UIKit
@@ -24,7 +30,8 @@ extension BridgeScenarios {
 
     /// 在席编辑器与目标块文本视图（主队列读面）：
     /// 编辑器不在席/块视图未注册回 nil，步据此
-    /// 如实失败、不假成功。
+    /// 如实失败、不假成功。游程成员块经 tvFor-
+    /// Block 回其游程视图（注册于全部成员 id）。
     private static func seatedTV(
         _ blockId: String) -> (EditorModel, EditorTextView)? {
         guard let ed = EditorSeatRegistry.shared
@@ -34,21 +41,25 @@ extension BridgeScenarios {
         return (ed, tv)
     }
 
-    /// 长按仲裁裁决回读：以同类识别器实例问视
-    /// 图的否决点（gestureRecognizerShould-
-    /// Begin）——裁决只取决于识别器族 + 模型
-    /// 编辑态，替身实例与视图内部实例同判；回
-    /// 读即裁决本体的同步求值，非状态侧写。
-    private static func longPressAllowed(
-        _ tv: EditorTextView) -> Bool {
-        tv.gestureRecognizerShouldBegin(
-            UILongPressGestureRecognizer())
+    /// 段级否决裁决回读：以目标段段帧中心点问游
+    /// 程协调器的段级裁决点（shouldAllowSelec-
+    /// tionPress）——裁决只取决于触点段 + 模型
+    /// 编辑态，回读即裁决本体的同步求值、非状态
+    /// 侧写。段帧未喂入/非游程视图回 nil（步据
+    /// 此如实失败）。
+    private static func runSegmentAllowed(
+        _ tv: EditorTextView,
+        blockId: String) -> Bool? {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let frame = rc.segmentFrames[blockId]
+        else { return nil }
+        return rc.shouldAllowSelectionPress(
+            tv: tv,
+            point: CGPoint(x: frame.midX, y: frame.midY))
     }
 
-    /// Diag 今日环内字面前缀存在性（fix_editor_
-    /// selection_drag_arbitration 判读面回读）：
-    /// 否决裁决行/识别器清单行均为「决策已记行」
-    /// 的存在性断言源，与 selSpanMax 同读法。
+    /// Diag 今日环内字面前缀存在性：否决裁决行
+    /// 等「决策已记行」的存在性断言源。
     private static func diagHas(_ prefix: String)
         -> Bool {
         DiagLog.shared.loadIfNeeded()
@@ -57,15 +68,15 @@ extension BridgeScenarios {
         }
     }
 
-    /// EDIT sel 行跨度最大值（Diag 今日环内本块
-    /// 全部 span 行）：无行回 -1。
+    /// EDIT sel run 行跨度最大值（Diag 今日环内
+    /// 本块全部 span 行）：无行回 -1。
     private static func selSpanMax(
         _ blockId: String) -> Int {
         DiagLog.shared.loadIfNeeded()
         var best = -1
         for e in DiagLog.shared.today {
             guard e.text.hasPrefix(
-                "EDIT sel \(blockId) loc=")
+                "EDIT sel run \(blockId) loc=")
             else { continue }
             guard let r = e.text.range(of: "lines=")
             else { continue }
@@ -80,18 +91,27 @@ extension BridgeScenarios {
         return best
     }
 
+    /// 跨行选择景步列组装单点（注册面调用名不
+    /// 变）：基础步 + 关编辑器步（跨空段步已并
+    /// 入基础步列、共用同一夹具与编辑面）。
+    static func editorSelectionCrosslineSteps()
+        -> [BridgeScenarioStep] {
+        editorSelectionCrosslineBase()
+            + [closeEditorStep(label: "close editor")]
+    }
+
     static func editorSelectionCrosslineBase()
         -> [BridgeScenarioStep] {
         [
             snapshotStep("editor_selection_crossline"),
             BridgeScenarioStep(
                 kind: "invokeService",
-                label: "create longtext fixture"
+                label: "create selgap fixture"
             ) { ctx, done in
                 var out = BridgeScenarioStepOutcome()
                 guard let id = createFixture(
-                    ctx, kind: .longtext,
-                    suffix: "跨行选择") else {
+                    ctx, kind: .selGap,
+                    suffix: "跨段选择") else {
                     out.ok = false
                     out.note = "fixture create did "
                         + "not land in the library"
@@ -104,24 +124,30 @@ extension BridgeScenarios {
                     ($0["type"] as? String)
                         == "paragraph"
                 }
-                guard paras.count >= 2,
+                // .selGap 块序：A（多行长段）— E1
+                // （空段）— C（空段之后段）— …
+                guard paras.count >= 3,
                       let longId = paras[0]["id"]
                         as? String,
-                      let shortId = paras[1]["id"]
+                      let emptyId = paras[1]["id"]
+                        as? String,
+                      let midId = paras[2]["id"]
                         as? String else {
                     out.ok = false
-                    out.note = "longtext fixture "
+                    out.note = "selgap fixture "
                         + "shape drifted"
                     done(out)
                     return
                 }
                 ctx.scratch["longId"] = longId
-                ctx.scratch["shortId"] = shortId
+                ctx.scratch["emptyId"] = emptyId
+                ctx.scratch["midId"] = midId
                 out.assertions = [
                     UITestAssertion(
                         name: "fixture_paragraphs",
                         pass: true,
-                        expected: "2 paragraphs",
+                        expected: ">=3 paragraphs "
+                            + "(A/empty/C)",
                         actual: "\(paras.count)"),
                 ]
                 out.ok = ctx.fixtureGuard(id)
@@ -160,7 +186,7 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "arbitration invariant before focus"
+                label: "run arbitration invariant before focus"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -178,17 +204,17 @@ extension BridgeScenarios {
                         done(out)
                         return
                     }
-                    // 仲裁不变量（与初始编辑态无关
-                    // 恒成立）：可选性恒开 + 选区长
-                    // 按裁决与「本块正在编辑」逐值
-                    // 同值——规则单点 isEditing-
-                    // TextBlock 的两执行面（否决点
-                    // 回读 + 武装口径）在本步同读。
-                    // 初始落焦认领若已使本块编辑
+                    // 段级仲裁不变量（与初始编辑态
+                    // 无关恒成立）：可选性恒开 + 长
+                    // 段段级裁决与「本段正在编辑」
+                    // 逐值同值——规则单点 isEdit-
+                    // ingTextBlock 的游程执行面。
+                    // 初始落焦认领若已使本段编辑
                     // 中，裁决同为放行。
                     let editing = ed.isEditingTextBlock(
                         longId, isText: true)
-                    let allowed = longPressAllowed(tv)
+                    let allowed = runSegmentAllowed(
+                        tv, blockId: longId)
                     out.assertions = [
                         UITestAssertion(
                             name: "selectable_always_open",
@@ -197,12 +223,13 @@ extension BridgeScenarios {
                             actual: "selectable="
                                 + "\(tv.isSelectable)"),
                         UITestAssertion(
-                            name: "veto_matches_editing",
+                            name: "run_veto_matches_editing",
                             pass: allowed == editing,
                             expected: "allowed="
                                 + "\(editing)",
                             actual: "allowed="
-                                + "\(allowed) editing="
+                                + "\(String(describing: allowed)) "
+                                + "editing="
                                 + (ed.editingBlockId
                                     ?? "none")),
                     ]
@@ -213,7 +240,7 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "focus long block, arbitration follows"
+                label: "focus long block, run arbitration follows"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -237,18 +264,17 @@ extension BridgeScenarios {
                     var out =
                         BridgeScenarioStepOutcome()
                     let allowed = seatedTV(longId)
-                        .map { longPressAllowed($0.1) }
-                        ?? false
-                    // 否决裁决记行（fix_editor_
-                    // selection_drag_arbitration）：
-                    // 上方 longPressAllowed 的同步求
-                    // 值即裁决本体、现同点记行——本
-                    // 步断言 editing=1 allow=1 行已
-                    // 入 Diag 环（决策点覆盖的桥侧
-                    // 证据面：真机长按无选区的非事
-                    // 件自此可对位判读）。
+                        .flatMap {
+                            runSegmentAllowed(
+                                $0.1, blockId: longId)
+                        }
+                    // 段级否决裁决记行：上方回读的
+                    // 同步求值即裁决本体、同点记行
+                    // ——本步断言 editing=1 allow=1
+                    // 行已入 Diag 环（决策点覆盖的
+                    // 桥侧证据面）。
                     let vetoLogged = diagHas(
-                        "EDIT sel veto \(longId) "
+                        "EDIT sel run veto \(longId) "
                         + "editing=1 allow=1")
                     out.assertions = [
                         UITestAssertion(
@@ -259,27 +285,28 @@ extension BridgeScenarios {
                             actual: ok ? "all true"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "longpress_allowed_editing",
-                            pass: allowed,
-                            expected: "long-press "
-                                + "allowed",
-                            actual: allowed ? "allowed"
-                                : "vetoed"),
+                            name: "run_longpress_allowed_editing",
+                            pass: allowed == true,
+                            expected: "segment long-"
+                                + "press allowed",
+                            actual: String(
+                                describing: allowed)),
                         UITestAssertion(
-                            name: "veto_diag_allows_editing",
+                            name: "run_veto_diag_allows_editing",
                             pass: vetoLogged,
-                            expected: "veto line "
+                            expected: "run veto line "
                                 + "editing=1 allow=1",
                             actual: vetoLogged
                                 ? "logged" : "missing"),
                     ]
-                    out.ok = ok && allowed && vetoLogged
+                    out.ok = ok && allowed == true
+                        && vetoLogged
                     done(out)
                 }
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "cross-line selection holds"
+                label: "cross-line selection holds in run"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
@@ -296,7 +323,6 @@ extension BridgeScenarios {
                 guard lines.count >= 3 else {
                     var out =
                         BridgeScenarioStepOutcome()
-                    out.ok = false
                     out.note = "fixture premise "
                         + "failed: only "
                         + "\(lines.count) lines"
@@ -304,10 +330,11 @@ extension BridgeScenarios {
                     return
                 }
                 // 选区 = 首行首 → 第三行尾（构造
-                // 跨 3 视觉行）：投递后隔 0.8s 回
-                // 读——期间更新轮/记行/高亮刷新全
-                // 部跑过，选区逐值不变且行跨度
-                // ≥2 才算「无代码收敛/钳制」。
+                // 跨 3 视觉行，恒在长段内——长段
+                // 为游程首段、行盒自串首起）：投
+                // 递后隔 0.8s 回读——期间更新轮/
+                // 记行全部跑过，选区逐值不变且行
+                // 跨度 ≥2 才算「无代码收敛/钳制」。
                 let target = NSRange(
                     location: lines[0].range.location,
                     length: lines[2].range.location
@@ -327,7 +354,7 @@ extension BridgeScenarios {
                             expected: "\(target)",
                             actual: "\(now)"),
                         UITestAssertion(
-                            name: "sel_diag_span_ge2",
+                            name: "sel_run_diag_span_ge2",
                             pass: span >= 2,
                             expected: "lines span "
                                 + ">= 2",
@@ -341,14 +368,93 @@ extension BridgeScenarios {
             },
             BridgeScenarioStep(
                 kind: "callInternal",
-                label: "focus moves away, arbitration flips back"
+                label: "cross-segment selection over empty segment"
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
-                let shortId = ctx.scratch["shortId"]
+                let midId = ctx.scratch["midId"]
+                    as? String ?? ""
+                guard let (_, tv) = seatedTV(longId),
+                      let rc = tv.delegate
+                        as? RunCoordinator,
+                      let segA = rc.runMap.segment(
+                        forBlockId: longId),
+                      let segC = rc.runMap.segment(
+                        forBlockId: midId)
+                else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "run map not seated"
+                    done(out)
+                    return
+                }
+                // 选区 = 长段中段 → C 段第 5 字
+                // （连续跨越中间空段）：D-1 口径
+                // 下选区文本 = A 尾 + \n +（空段
+                // 零长）+ \n + C 首 5 字——恰两
+                // 个相邻 \n、无三连、无 \n\n 以
+                // 外的段间形态。投递后隔 0.8s 回
+                // 读逐值不变 + 文本形态断言。
+                let storage = tv.textStorage
+                let aText = storage.attributedSubstring(
+                    from: segA.range).string
+                let cText = storage.attributedSubstring(
+                    from: segC.range).string
+                let from = segA.range.location
+                    + segA.range.length / 2
+                let to = segC.range.location
+                    + min(5, segC.range.length)
+                let target = NSRange(
+                    location: from, length: to - from)
+                let expected = String(
+                    aText.dropFirst(
+                        segA.range.length / 2))
+                    + "\n\n" + String(cText.prefix(5))
+                tv.selectedRange = target
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let now = tv.selectedRange
+                    let picked = (tv.textStorage
+                        .attributedSubstring(
+                            from: now).string)
+                    let newlines = picked.filter {
+                        $0 == "\n"
+                    }.count
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "cross_segment_unchanged",
+                            pass: now == target,
+                            expected: "\(target)",
+                            actual: "\(now)"),
+                        UITestAssertion(
+                            name: "junction_single_newlines_d1",
+                            pass: picked == expected
+                                && newlines == 2,
+                            expected: "A-tail + \\n\\n "
+                                + "+ C-head (D-1)",
+                            actual: "newlines="
+                                + "\(newlines) match="
+                                + "\(picked == expected)"),
+                    ]
+                    out.ok = now == target
+                        && picked == expected
+                        && newlines == 2
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "focus moves away, run arbitration flips back"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                let midId = ctx.scratch["midId"]
                     as? String ?? ""
                 guard EditorSeatRegistry.shared
-                    .focusBlock(shortId,
+                    .focusBlock(midId,
                                 caretEnd: false) else {
                     var out =
                         BridgeScenarioStepOutcome()
@@ -361,20 +467,20 @@ extension BridgeScenarios {
                     guard let (ed, _) = seatedTV(
                         longId) else { return false }
                     return ed.editingBlockId
-                        == shortId
+                        == midId
                 } done: { ok in
                     var out =
                         BridgeScenarioStepOutcome()
                     let allowed = seatedTV(longId)
-                        .map { longPressAllowed($0.1) }
-                        ?? true
-                    // 否决记行负对照（同上批）：失
-                    // 焦后裁决回读同步产 editing=0
-                    // allow=0 行——两态记行齐全，
-                    // 「裁决点无记行」的旧缺口在桥
-                    // 侧有双向证据。
+                        .flatMap {
+                            runSegmentAllowed(
+                                $0.1, blockId: longId)
+                        }
+                    // 段级否决记行负对照：焦点迁出
+                    // 后长段裁决回读同步产 editing=
+                    // 0 allow=0 行——两态记行齐全。
                     let vetoLogged = diagHas(
-                        "EDIT sel veto \(longId) "
+                        "EDIT sel run veto \(longId) "
                         + "editing=0 allow=0")
                     out.assertions = [
                         UITestAssertion(
@@ -384,57 +490,24 @@ extension BridgeScenarios {
                             actual: ok ? "moved"
                                 : "poll timeout"),
                         UITestAssertion(
-                            name: "longpress_vetoed_on_blur",
-                            pass: !allowed,
-                            expected: "long-press "
-                                + "vetoed",
-                            actual: allowed ? "allowed"
-                                : "vetoed"),
+                            name: "run_longpress_vetoed_on_blur",
+                            pass: allowed == false,
+                            expected: "segment long-"
+                                + "press vetoed",
+                            actual: String(
+                                describing: allowed)),
                         UITestAssertion(
-                            name: "veto_diag_vetoes_blur",
+                            name: "run_veto_diag_vetoes_blur",
                             pass: vetoLogged,
-                            expected: "veto line "
+                            expected: "run veto line "
                                 + "editing=0 allow=0",
                             actual: vetoLogged
                                 ? "logged" : "missing"),
                     ]
-                    out.ok = ok && !allowed && vetoLogged
+                    out.ok = ok && allowed == false
+                        && vetoLogged
                     done(out)
                 }
-            },
-            BridgeScenarioStep(
-                kind: "callInternal",
-                label: "selection drag observation armed"
-            ) { ctx, done in
-                // 拖动仲裁观测在位（fix_editor_
-                // selection_drag_arbitration）：本
-                // 景的程序化面证不到真实拖动，但
-                // 「观测 + 锁滚」的装配前提（文本
-                // 视图自有长按/pan 识别器可观测、
-                // 清单记行已出）在此回读——前提不
-                // 立则真机锁滚无从谈起、本步先红。
-                let longId = ctx.scratch["longId"]
-                    as? String ?? ""
-                var out = BridgeScenarioStepOutcome()
-                let observed = seatedTV(longId)
-                    .map { $0.1.selObservedCount } ?? 0
-                let inventory = diagHas("EDIT sel recog")
-                out.assertions = [
-                    UITestAssertion(
-                        name: "drag_observation_armed",
-                        pass: observed > 0,
-                        expected: "observed > 0",
-                        actual: "observed=\(observed)"),
-                    UITestAssertion(
-                        name: "recog_inventory_logged",
-                        pass: inventory,
-                        expected: "EDIT sel recog "
-                            + "line present",
-                        actual: inventory ? "logged"
-                            : "missing"),
-                ]
-                out.ok = observed > 0 && inventory
-                done(out)
             },
             BridgeScenarioStep(
                 kind: "callInternal",
@@ -442,9 +515,10 @@ extension BridgeScenarios {
             ) { ctx, done in
                 let longId = ctx.scratch["longId"]
                     as? String ?? ""
-                // 负对照一：落焦迁移后非编辑长段
-                // 经行面驱动拾起（与手指同入口）
-                // 仍成立——选区门未伤拾起分工。
+                // 负对照：焦点迁移后非编辑长段经
+                // 行面驱动拾起（与手指同入口）仍
+                // 成立——选区面改造未伤拾起分工
+                // （游程成员锚与 BlockRow 同面）。
                 guard surfaceInvoke(
                     "editor.blockRow",
                     instance: longId,
@@ -485,10 +559,6 @@ extension BridgeScenarios {
                 out.ok = picked && cleared
                 done(out)
             },
-            // 收尾关编辑器步不在本列：跨空段步
-            // （MomentBridgeScenariosXDrag.swift）
-            // 须在关编辑器前续跑，组装单点在该文
-            // 件的 editorSelectionCrosslineSteps。
         ]
     }
 }

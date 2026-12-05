@@ -16,8 +16,8 @@
 // 觉跟随与打点，落点下标不依赖它（与 Web 的
 // index 单轨一致）。
 // 本文件由 verify [218] 与内嵌断言体一起以宿
-// 主 swiftc 编译运行（行为表驱动，同 XSelCore/
-// UndoHistoryCore 先例）。
+// 主 swiftc 编译运行（行为表驱动，同 Undo-
+// HistoryCore 先例）。
 
 /// 快照帧（窗口坐标，Double 域）。
 struct DragTargetRect {

@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 197)
+     build.count("MomentGestureHint.swift") == 193)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 197 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 193 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 193 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -4939,6 +4939,7 @@ import re
 emodel = rd("MomentEditorModel.swift")
 tview = rd("MomentEditorTextView.swift")
 coord = rd("MomentEditorTextCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
 rowdrag = rd("MomentEditorBlockRowDrag.swift")
 drag = rd("MomentDrag.swift")
 dcov = rd("MomentDiagCoverage.swift")
@@ -4966,10 +4967,16 @@ need("SEL238-1 gate-gone",
      "selGateWanted" not in text
      and "applySelGate" not in text
      and "EDIT sel gate" not in text)
+# 改判（文本层原生化重构 S4，2026-12-05，
+# R51）：块面否决点退役——裁决面迁游程段级
+# （TextView 游程支路由 + RunCoordinator 段
+# 级裁决消费规则单点），本锁改守新形态（机
+# 制 = 规则单点 + 手势层执行点，判据随迁）。
 need("SEL238-1 veto-point",
      "gestureRecognizerShouldBegin" in tview
      and "UILongPressGestureRecognizer" in tview
-     and "isEditingTextBlock" in tview)
+     and "shouldAllowSelectionPress" in tview
+     and "isEditingTextBlock" in runcoord)
 need("SEL238-1 drag-consumes-rule",
      "isEditingTextBlock" in rowdrag)
 # SEL238-2 负对照（恒开不变量）：编辑器文本
@@ -5051,6 +5058,7 @@ def rd(p):
 text = rd("MomentEditorText.swift")
 tview = rd("MomentEditorTextView.swift")
 coord = rd("MomentEditorTextCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
 dcov = rd("MomentDiagCoverage.swift")
 sel = rd("MomentBridgeScenariosWriteSelect.swift")
 problems = []
@@ -5073,9 +5081,14 @@ need("TF239-1 no-focus-code",
      "becomeFirstResponder" not in tview)
 # TF239-2 仲裁否决形态：长按族 + 规则单点求
 # 值（不在视图层重述编辑比较）。
+# 改判（文本层原生化重构 S4，2026-12-05，
+# R51）：否决形态随裁决面迁游程段级——形态
+# 本体在 RunCoordinator（段 id 求值 + 裁决
+# 记行同点），TextView 只路由。
 need("TF239-2 veto-form",
-     "!ed.isEditingTextBlock(bid, isText: true)"
-     in tview)
+     "isEditingTextBlock(" in runcoord
+     and "EDIT sel run veto" in runcoord
+     and "shouldAllowSelectionPress" in tview)
 # TF239-3 点按路径无应用记行（EDIT tap focus
 # 随识别器退役、两文件零残留）。
 need("TF239-3 tap-line-gone",
@@ -5096,9 +5109,15 @@ need("TF239-5 dcov-begin",
      dcov.count('"EDIT focus begin"') >= 2)
 # TF239-6 跨行场景仲裁不变量改读否决点回读
 # （场景与产品机制同源、防再分叉）。
+# 改判（文本层原生化重构 S5，2026-12-05，R51）：
+# 桥景随新面重写——回读点自块面否决点（long-
+# PressAllowed）改指游程段级裁决回读（runSeg-
+# mentAllowed 调 RunCoordinator.shouldAllow-
+# SelectionPress 本体），同源命题不变。
 need("TF239-6 scenario-single-source",
      "selGateWanted" not in sel
-     and "longPressAllowed" in sel)
+     and "runSegmentAllowed" in sel
+     and "shouldAllowSelectionPress" in sel)
 # TF239-7 全仓普查收口：跨块导航 navFocus 的
 # 同步投递形态——意图先行 + 直投（目标恒就
 # 绪、无开门调用），二序锁死。
@@ -5393,9 +5412,13 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 本线实测 191 据实改判；
 # 文本层原生化重构改判 191→199：新文件
 # 8 件入册各增一 primary 遍（逐文件基数
-# 189→197），本线实测 199 据实改判）
+# 189→197），本线实测 199 据实改判；
+# 同线 S4 退役再改判 199→195：xsel/
+# xsel_bridge/editor_seldrag/bridge_
+# scenarios_xdrag 四文件整删各退一遍
+# （逐文件基数 197→193），实测 195）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 199)
+     sh.count("swift-frontend -frontend -c") == 195)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5739,111 +5762,8 @@ else
   bad "BGS244-3 驱动面/场景登记漂移"
 fi
 
-echo "[246] 选区拖动相首次实现（fix_editor_selection_drag_arbitration_20261204，用户 2026-12-04 21:49 于 0.9.116 真机续报：编辑页正文跨行选择依旧不行；22:10 质询纠正排查次序后先行实现存在性定性，结论 (a) 从未实现——git 考古（选区相关代码只有分工/状态三层：[236] 门 16bd002c、TF239 b4d3e927、116 否决点 84f3ee98，无任何一笔增删过拖动相代码，(b) 回归截断无从谈起）+ 全树普查（编辑器文本面 touchesMoved 零覆写、closestPosition/selectedTextRange 消费面只有驱动/导航/标题三处、xsel 为模型级虚拟选区非触摸拖）+ 113 报告自证（§2.2 编辑块内路径判 code-clean、滚动面偷拖登记为机制 S 未证推测并明确不落码，C2 真手指确认项① 即本轮复报手势、从未通过；桥景 grades 自诞生 gestureArbitration=unknown）。113 的非编辑块双所有者才是真 (c) 机制冲突、已于分工层根治且 116 Diag 复证无病——与本线对象（编辑块内拖动相）非同一路径；本线初版报告曾预设 (c)、经质询纠正为 (a)：原生拖动在本自定义容器内无让行可依，116 Diag 的单次跳变/滚动接管是无实现时的必然呈现。根治 = 为拖动相首次建立应用侧所有权：EditorTextView 对自有识别器族（长按+pan、排除自身滚动 pan）挂状态观测（只观测不改仲裁参数），任一识别器在第一响应期 began 即按 DragPressEngine 拾起已证同式锁祖先滚动（isScrollEnabled=false、pan 取消 = 让行本体），终态/失焦/离窗三面幂等释放；否决裁决同点记行 EDIT sel veto（决策点零记行的红线第 9 条缺口同批补齐），识别器清单记行 EDIT sel recog 入账平台构成；桥景增否决记行双态断言 + 观测在位步。本组归静态段，装机判读见报告；组号原 [245] 与 hashtag 线 HT245 撞号、0.9.117 合流时按 BGS244 先例改判为 [246]（见报告 §七）"
-# SD246-1..5 单点 python 对账（纯文本断言、无工具链依赖）。
-SD246OUT=$(python3 - <<'PYEOF'
-import glob, re, sys
-def rd(p):
-    try:
-        return open(p, encoding="utf-8").read()
-    except OSError:
-        return ""
-tview = rd("MomentEditorTextView.swift")
-text = rd("MomentEditorText.swift")
-coord = rd("MomentEditorTextCoordinator.swift")
-dcov = rd("MomentDiagCoverage.swift")
-sel = rd("MomentBridgeScenariosWriteSelect.swift")
-problems = []
-def need(name, cond):
-    if not cond:
-        problems.append(name)
-# SD246-1 否决裁决记行：裁决点同点产
-# EDIT sel veto 行（editing/allow 两值由
-# 同一次规则单点求值派生），且否决形态与
-# TF239-2 锁面逐字同（记行不改裁决形态）。
-need("SD246-1 veto-log-literal",
-     "EDIT sel veto" in tview and "allow=" in tview)
-need("SD246-1 veto-single-eval",
-     "let vetoed = !ed.isEditingTextBlock(" in tview)
-# SD246-2 观测装配：安装函数 + target 挂载
-# + 清单记行 + 两调用面（makeUIView 建场 /
-# didMoveToWindow 入窗重扫）。
-need("SD246-2 install-fn",
-     "installSelectionDragObservation" in tview)
-need("SD246-2 target-attach",
-     "addTarget" in tview
-     and "selRecognizerFired" in tview)
-need("SD246-2 inventory-literal",
-     "EDIT sel recog" in tview)
-need("SD246-2 call-sites",
-     "installSelectionDragObservation" in text
-     and tview.count(
-         "installSelectionDragObservation()") >= 2)
-# SD246-3 锁滚纪律：began 锁 / 终态释 + 释
-# 放单点三面（识别器终态、失焦、离窗）+
-# EDIT sel drag/lock 记行字面量。
-need("SD246-3 drag-log-literal",
-     "EDIT sel drag" in tview)
-need("SD246-3 lock-log-literal",
-     "EDIT sel lock" in tview)
-need("SD246-3 lock-write",
-     "sv.isScrollEnabled = false" in tview)
-need("SD246-3 release-single-point",
-     "func releaseSelScrollLock" in tview
-     and "releaseSelScrollLock()" in coord)
-# SD246-4 负对照（锁滚写面普查）：全 app
-# isScrollEnabled = false 的写点文件集恒
-# 为既有五面（文本视图自身 / MD 承载 /
-# SVG 网页 / 拾起引擎 / 本线文本视图锁），
-# 新写面回潮即红。
-# 改判（文本层原生化重构 S1，2026-12-05）：
-# MomentEditorRunView.swift 入集——游程视图
-# makeUIView 对自有文本视图禁滚，与 Block-
-# TextView（MomentEditorText.swift 已在集）
-# 同类同义、非选区锁写面；普查锁的是锁滚写
-# 面的回潮、本条按机制实测改判并注血统。
-allowed = {"MomentEditorText.swift",
-           "MomentMdViews.swift",
-           "MomentSvgRaster.swift",
-           "MomentDrag.swift",
-           "MomentEditorTextView.swift",
-           "MomentEditorRunView.swift"}
-stray = []
-lock_re = re.compile(r"isScrollEnabled\s*=\s*false")
-for p in glob.glob("*.swift"):
-    if p in allowed:
-        continue
-    for l in rd(p).split("\n"):
-        if l.strip().startswith("//"):
-            continue
-        if lock_re.search(l):
-            stray.append(p)
-            break
-need("SD246-4 lock-writers-census", not stray)
-# SD246-5 登记与场景：DiagCoverage 四锚 +
-# decision 一锚；桥景三断言名在位。
-need("SD246-5 dcov-anchors",
-     '"EDIT sel veto"' in dcov
-     and '"EDIT sel drag"' in dcov
-     and '"EDIT sel lock"' in dcov
-     and '"EDIT sel recog"' in dcov)
-need("SD246-5 scenario-assertions",
-     "veto_diag_allows_editing" in sel
-     and "veto_diag_vetoes_blur" in sel
-     and "drag_observation_armed" in sel)
-if problems:
-    print("SD246 FAIL: " + "; ".join(problems)
-          + ("; stray=" + ",".join(stray) if stray else ""))
-    sys.exit(1)
-print("SD246 OK")
-PYEOF
-)
-if [ "$SD246OUT" = "SD246 OK" ]; then
-  ok "SD246-1..5 选区拖动相（否决记行+单次求值 / 观测装配双调用面 / 锁滚三面释放单点 / 锁滚写面五面普查负对照 / Diag 登记+桥景三断言）"
-else
-  bad "SD246 选区拖动仲裁漂移：$SD246OUT"
-fi
-
+echo "[246] 选区拖动相（fix_editor_selection_drag_arbitration）——整组退役存根（文本层原生化重构 S4，2026-12-05）：选区拖动观测 + 锁滚 + 块面否决点（EDIT sel veto/recog/drag/lock）随逐块面退役全数删除、本组锁面（SD246-1..5）随之退役；新面等价面 = 游程段级否决（EDIT sel run veto）+ 拾起仲裁归DragPressEngine 单点，锁面见 [248]。本组保留组号与存根回声。"
+# （退役存根：无断言。）
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116])"; else echo "FAIL"; exit 1; fi
 
@@ -5969,101 +5889,114 @@ if grep -qF 'insertRun(b, at: s, run: ["text": "#"])' MomentEditorModelSlash.swi
 else
   bad "HT245-12 斜杠臂形态/步 3 断言键漂移"
 fi
-echo "[247] 触摸跨块拖动交接（fix_selection_cross_empty_20261205，0.9.117 装机用户真手指实报「跨行选择可拖选可复制、但跨不了空行」：定因 proven——逐块 UITextView 原生选区被平台钳在宿主块内（实报篇首块 243 字、Diag 选区 loc=2 len=241 恰封顶块尾），F-09 虚拟选区只有全选/键盘两条驱动面、纯核心文件头明载触摸跨块拖选缓做从未实现交接，117 拖动相只补观测+锁滚同样不交接；空段只是用户路径上最先撞到的块界形态、非截断守卫。根治 = 在 117 已观测的识别器 .changed 上建边缘交接：拖点越出宿主块行盒即把选区交接给 xsel（锚=原生选区固定端、焦经跨块命中测试、空段恒落零位被 span 连续跨越、复制文本沿既有逐单元 \n\n join），终态跨块保 xsel 并收拢原生选区于锚/回块内交还原生选区；会话存续期对账暂停以会话为界不悬空。本组归静态段，行为判读归桥景 xdrag 六步与装机 Diag 对位）"
-# SD247-1..7 单点 python 对账（纯文本断言、无工具链依赖）。
-SD247OUT=$(python3 - <<'PYEOF'
-import glob
+echo "[247] 触摸跨块拖动交接（fix_selection_cross_empty_20261205）——整组退役存根（文本层原生化重构 S4，2026-12-05）：SelDrag 交接 + xsel span 随模拟层整替全数删除、本组锁面（SD247-1..7）随之退役；跨行/跨空段选择在新面为游程内原生选区，行为判读归桥景 editor_selection_crossline（S5 重写）与装机 Diag（EDIT sel run）。本组保留组号与存根回声。"
+# （退役存根：无断言。）
+echo "[248] 文本层原生化重构新面（refactor_editor_native_text_run_20261205：游程文本层——RunMap 映射单点 / runReloadGate 签名守卫（118 versionChanged 不变量的游程等价形态）/ InlineDerive 单一派生渲染单点 / 段级否决 / 退役面 grep 零残留 / Diag 新行登记 / 桥景新面。本组归静态段，行为判读归桥景 editor_selection_crossline + hashtag_pill_roundtrip 与装机 Diag 对位）"
+RN248OUT=$(python3 - <<'PYEOF'
+import glob, sys
 def rd(p):
     try:
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
-drag = rd("MomentEditorSelDrag.swift")
+runmap = rd("MomentEditorRunMap.swift")
+runview = rd("MomentEditorRunView.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+runkeys = rd("MomentEditorRunKeys.swift")
+text = rd("MomentEditorText.swift")
 tview = rd("MomentEditorTextView.swift")
-bridge = rd("MomentXSelBridge.swift")
-model = rd("MomentEditorModel.swift")
+inline = rd("MomentEditorInline.swift")
 dcov = rd("MomentDiagCoverage.swift")
-xd = rd("MomentBridgeScenariosXDrag.swift")
 sel = rd("MomentBridgeScenariosWriteSelect.swift")
-fix = rd("MomentBridgeUITestFixture.swift")
-build = ""
-for p in glob.glob("build-app2.d/*.sh"):
-    build += rd(p)
 problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# SD247-1 交接本体四面 + Diag 四行字面量。
-need("SD247-1 drag-fns",
-     "func selDragMoved" in drag
-     and "func selDragEnded" in drag
-     and "func selDragAbort" in drag
-     and "func selDragHitTest" in drag)
-need("SD247-1 drag-diag",
-     "EDIT sel xdrag engage" in drag
-     and "EDIT sel xdrag focus" in drag
-     and "EDIT sel xdrag end state=" in drag
-     and "EDIT sel xdrag nohit" in drag)
-need("SD247-1 session-struct",
-     "struct SelDragSession" in drag)
-# SD247-2 识别器转发接线：.changed 转发窗
-# 口点 + 终态收口 + 离窗兜底，三面同在文
-# 本视图。
-need("SD247-2 changed-forward",
-     "case .changed:" in tview
-     and "selDragMoved(" in tview
-     and "gr.location(in: nil)" in tview)
-need("SD247-2 end-forward",
-     "selDragEnded(tv: self)" in tview)
-need("SD247-2 abort-on-window-exit",
-     "selDragAbort()" in tview)
-# SD247-3 对账暂停守卫：noteXSelNative-
-# Selection 首行守卫（在 marked 收拢支之前）。
-gi = bridge.find("if selDrag != nil { return }")
-mi = bridge.find("if marked {")
-need("SD247-3 reconcile-suspension",
-     gi >= 0 and mi >= 0 and gi < mi
-     and "func noteXSelNativeSelection" in bridge)
-# SD247-4 会话状态位（模型单点、非 @Published）。
-need("SD247-4 model-slot",
-     "var selDrag: SelDragSession?" in model)
-# SD247-5 Diag 登记：锚 + 决策 + 文件清单。
-need("SD247-5 dcov",
-     '"EDIT sel xdrag"' in dcov
-     and '"MomentEditorSelDrag.swift"' in dcov)
-# SD247-6 桥景与夹具：组装单点 + 六步标签
-# + 关键断言名（含负对照两断言）+ .selGap
-# 夹具双登记 + 基础步改名。
-need("SD247-6 composer",
-     "editorSelectionCrosslineSteps" in xd
-     and "editorSelectionCrosslineBase" in sel)
-need("SD247-6 step-labels",
-     "xdrag create selgap fixture" in xd
-     and "xdrag cross single empty into C" in xd
-     and "xdrag focus lands on empty block" in xd
-     and "xdrag return into A restores native" in xd
-     and "xdrag cross two empties C into D" in xd)
-need("SD247-6 assertions",
-     "xdrag_clipboard_exact" in xd
-     and "xdrag_empty_segment_zero" in xd
-     and "xdrag_two_empties_clipboard" in xd
-     and "xdrag_return_native_restored" in xd
-     and "xdrag_end_keeps_xsel" in xd)
-need("SD247-6 fixture",
-     "case selGap" in fix and "case .selGap:" in fix)
-# SD247-7 构建接线：两新文件各恰一 primary
-# 遍（DT46-6 集合对账的本线面）。
-need("SD247-7 primaries",
-     build.count('-primary-file "$HERE/MomentEditorSelDrag.swift"') == 1
-     and build.count('-primary-file "$HERE/MomentBridgeScenariosXDrag.swift"') == 1)
+# RN248-1 RunMap 映射单点：定义恰一 + 消费面
+# 经 locate/segment/offset 换算（协调器/边缘
+# 键/撤销取数三面在位）。
+need("RN248-1 runmap-def",
+     runmap.count("struct RunMap") == 1)
+need("RN248-1 runmap-uses",
+     runcoord.count("runMap.locate(") >= 1
+     and runcoord.count("runMap.segment(") >= 1
+     and runkeys.count("runMap") >= 1)
+# RN248-2 重载门等价不变量（§3.8）：签名含
+# nodeVersion、门析取含 sigChanged 且持焦支
+# 以 sigChanged 放行（versionChanged 等价支）。
+need("RN248-2 signature-version",
+     "nodeVersion" in runview)
+need("RN248-2 gate-form",
+     "let sigChanged = coord.lastSignature != sig"
+         in runview
+     and "(contentMismatch || sigChanged || epochChanged)"
+         in runview
+     and "(!tv.isFirstResponder || sigChanged)"
+         in runview)
+# RN248-3 退役零残留：四文件不存在 + 全 app
+# 代码行（剥注释）退役符号零残留。
+import os
+for f in ["MomentXSel.swift", "MomentXSelBridge.swift",
+          "MomentEditorSelDrag.swift",
+          "MomentBridgeScenariosXDrag.swift"]:
+    need("RN248-3 file-gone:" + f, not os.path.exists(f))
+residue = []
+for p in glob.glob("*.swift"):
+    for ln in rd(p).split("\n"):
+        if ln.strip().startswith("//"):
+            continue
+        for sym in ["XSel", "xsel", "SelDrag", "selDrag",
+                    "selectAllXSel", "replaceXSel",
+                    "xselRowCovered", "refreshXSelHighlight",
+                    "installSelectionDragObservation",
+                    "EDIT sel veto", "EDIT replace range"]:
+            if sym in ln:
+                residue.append(p + ":" + sym)
+                break
+need("RN248-3 zero-residue", not residue)
+# RN248-4 Diag 登记：新行四锚 + decision 两锚
+# 在位、退役锚零残留。
+for a in ['"EDIT sel run"', '"EDIT sel run veto"',
+          '"EDIT replace run-span"',
+          '"EDIT run rebuild"',
+          '"EDIT hashtag derive"']:
+    need("RN248-4 dcov:" + a, a in dcov)
+for a in ['"EDIT sel veto"', '"EDIT sel drag"',
+          '"EDIT sel lock"', '"EDIT sel recog"',
+          '"EDIT sel xdrag"', '"EDIT xsel"',
+          '"EDIT replace range"']:
+    need("RN248-4 dcov-gone:" + a, a not in dcov)
+# RN248-5 段级否决：裁决点 + 记行在协调器、
+# TextView 游程支路由在位。
+need("RN248-5 segment-veto",
+     "func shouldAllowSelectionPress" in runcoord
+     and "EDIT sel run veto" in runcoord
+     and "shouldAllowSelectionPress" in tview)
+# RN248-6 单一派生单点：InlineDerive 定义恰
+# 一、两建串面同调 build、派生记行在位。
+need("RN248-6 derive-def",
+     inline.count("enum InlineDerive") == 1)
+need("RN248-6 derive-uses",
+     "InlineDerive.buildBlock" in text
+     and "InlineDerive.build" in runview
+     and "EDIT hashtag derive" in runcoord)
+# RN248-7 桥景新面：段级回读 + 双态断言名 +
+# D-1 连接断言名在位。
+need("RN248-7 scenario",
+     "runSegmentAllowed" in sel
+     and "run_veto_diag_allows_editing" in sel
+     and "run_veto_diag_vetoes_blur" in sel
+     and "junction_single_newlines_d1" in sel)
 if problems:
-    print("SD247 FAIL: " + "; ".join(problems))
-    raise SystemExit(1)
-print("SD247 OK")
+    print("RN248 FAIL: " + "; ".join(problems)
+          + ("; residue=" + ",".join(residue[:5])
+             if residue else ""))
+    sys.exit(1)
+print("RN248 OK")
 PYEOF
 )
-if [ "$SD247OUT" = "SD247 OK" ]; then
-  ok "SD247-1..7 触摸跨块交接（交接本体+Diag 四行 / 识别器三面转发 / 对账暂停守卫序 / 会话状态位 / Diag 登记 / 桥景六步+负对照断言+.selGap 夹具 / 双 primary 接线）"
+if [ "$RN248OUT" = "RN248 OK" ]; then
+  ok "RN248-1..7 游程新面（RunMap 单点 / 重载门签名守卫 / 退役零残留 / Diag 新行登记 / 段级否决 / InlineDerive 单点 / 桥景新面）"
 else
-  bad "SD247 触摸跨块交接漂移：$SD247OUT"
+  bad "RN248 游程新面漂移：$RN248OUT"
 fi

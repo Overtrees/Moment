@@ -23,13 +23,6 @@ extension BlockTextView {
         /// 数——请求换块即归零，成功/耗尽同清。
         var focusClaimFor: String?
         var focusClaimAttempts = 0
-        /// F-09 二期分段着色状态：当前已涂段
-        /// （UTF-16）与涂前段内既有背景的快照
-        /// （收段时逐段恢复——Marks 自有背景[行
-        /// 内代码/高亮等]不整段剔除，见
-        /// refreshXSelHighlight）。
-        var xselSegRange: NSRange?
-        var xselSegSaved: [(NSRange, UIColor?)] = []
         /// 已做全量布局的文本签名（内容+宽度）：未变
         /// 则跳过 ensureLayout，防滚动期反复全量布局。
         var laidOutSig = ""
@@ -99,13 +92,6 @@ extension BlockTextView {
             // 输入延迟量测收口（量测口径统一批）：
             // 失焦即出账当前窗（空窗不出行）。
             inputMeter.flush()
-            // 选区拖动锁滚的失焦释放面（fix_
-            // editor_selection_drag_arbitration）：
-            // 会话结束则选区手势必已终结，残锁在
-            // 此收净（与识别器终态/离窗两面互为兜
-            // 底，释放单点恒幂等）。
-            (tv as? EditorTextView)?
-                .releaseSelScrollLock()
             // 聚焦请求收口（fix_focus_request_
             // revoke）：本块失焦即撤销指向本块的
             // 待投递聚焦请求——请求投递成功后的
@@ -170,21 +156,6 @@ extension BlockTextView {
                   parent.block.isText
                     || parent.block.type == "list-item"
             else { return true }
-            // F-09 一期：跨块选区在位时一切文本变更
-            // 经选区替换漏斗（Web keydown 接管的软件
-            // 键盘等价面）——回车 = enter 替换，其余
-            // （键入/删除/多行插入）= 整段替换；组字
-            // 中不达此处（上方 marked 守卫 + 组字开
-            // 始收拢双保险），斜杠等块内流程亦不达
-            // （选区在位时击键先归替换，Web 同序）。
-            if ed.xsel != nil {
-                if text == "\n" {
-                    ed.replaceXSel(text: "", enter: true)
-                } else {
-                    ed.replaceXSel(text: text, enter: false)
-                }
-                return false
-            }
             let full = tv.attributedText
                 ?? NSAttributedString()
             let loc = min(range.location, full.length)
@@ -319,15 +290,6 @@ extension BlockTextView {
         /// EditorModel 判成卡（仅顶层文本块）。
         func handlePaste(text: String, tv: UITextView)
             -> Bool {
-            // F-09 一期：跨块选区在位时粘贴 = 整段
-            // 替换（Web paste 同位，先于成卡分流；
-            // 锚点为列表项时亦然，Web 任意可编辑宿
-            // 主同口径）。
-            if let editor = parent.editor,
-               editor.xsel != nil {
-                editor.replaceXSel(text: text, enter: false)
-                return true
-            }
             guard parent.listParent == nil,
                   let editor = parent.editor else {
                 return false
@@ -402,14 +364,6 @@ extension BlockTextView {
             // 全量同步，终态同源无残留（提交瞬间全
             // 量重算 runs 的既有口径不变）。
             if tv.markedTextRange != nil {
-                // F-09 一期组字收拢（Web composition-
-                // start 同位，挂同一组字判定点、不另
-                // 起守卫）：组字开始即收拢跨块选区到
-                // 焦点端——组字文本只落焦点端块的原
-                // 生面，绝不经 replaceRange（收拢本
-                // 体 nil 守卫、逐 marked 更新重复调
-                // 无副作用）。
-                parent.editor?.collapseXSel()
                 // 组字在途置旗（成形触发检出，见尾
                 // 段）：逐 marked 更新重复置位无副
                 // 作用、提交/取消拍由首个 unmarked
@@ -484,20 +438,11 @@ extension BlockTextView {
             }
         }
 
-        // F-09 一期失效对账（Web selectionchange 对
-        // 账同构，挂既有选区变化回调面）：原生选区
-        // 变化即与跨块选区对账——组字先收拢、非空
-        // 选区或落点离锚点即清选（判定本体在桥接
-        // 层 noteXSelNativeSelection，单点）。二期
-        // 活动端跟踪同挂此回调、先行记（与 xsel 在
-        // 位无关，推定本体在 EditorTextView.
-        // noteXSelSelection）。
         func textViewDidChangeSelection(_ tv: UITextView) {
-            (tv as? EditorTextView)?.noteXSelSelection()
             // 选区行跨度记行（fix_editor_
-            // crossline_selection）：与 xsel 在
-            // 位无关恒记（判读面本体 noteSelSpan；
-            // 组字期不记，中间态非选区事实）。
+            // crossline_selection）：恒记（判读面
+            // 本体 noteSelSpan；组字期不记，中间
+            // 态非选区事实）。
             if tv.markedTextRange == nil {
                 noteSelSpan(tv)
             }
@@ -509,13 +454,6 @@ extension BlockTextView {
                ed.slashBlockId == parent.block.id {
                 refreshSlash(tv)
             }
-            guard let ed = parent.editor, ed.xsel != nil
-            else { return }
-            ed.noteXSelNativeSelection(
-                blockId: parent.block.id,
-                location: tv.selectedRange.location,
-                length: tv.selectedRange.length,
-                marked: tv.markedTextRange != nil)
         }
 
         /// 选区行跨度记行（fix_editor_crossline_

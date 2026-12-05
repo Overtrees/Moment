@@ -98,10 +98,6 @@ final class RunCoordinator: NSObject,
 
     func textViewDidBeginEditing(_ tv: UITextView) {
         guard let ed = editor else { return }
-        // 跨块虚拟选区与游程原生面不共存（S4 退
-        // 役前的过渡守卫）：入游程编辑即收拢，防
-        // 陈旧 xsel 以块视图坐标污染游程。
-        if ed.xsel != nil { ed.collapseXSel() }
         let caret = runMap.locate(tv.selectedRange.location)
         let bid = caret?.block.id ?? members.first?.id ?? ""
         DiagLog.shared.log(.info,
@@ -118,7 +114,6 @@ final class RunCoordinator: NSObject,
 
     func textViewDidEndEditing(_ tv: UITextView) {
         inputMeter.flush()
-        (tv as? EditorTextView)?.releaseSelScrollLock()
         guard let ed = editor else { return }
         if let eid = ed.editingBlockId,
            runMap.contains(blockId: eid) {
@@ -152,7 +147,6 @@ final class RunCoordinator: NSObject,
               tv.markedTextRange == nil,
               !runMap.isEmpty
         else { return true }
-        if ed.xsel != nil { ed.collapseXSel() }
         let idxs = runMap.segmentIndices(
             intersecting: range)
         guard !idxs.isEmpty else { return true }
@@ -162,10 +156,9 @@ final class RunCoordinator: NSObject,
         if text.contains("\n") {
             if idxs.count > 1 {
                 // 跨段选择 + 回车：先整段删除收敛为
-                // 单块接合点，再走单块回车分发（与
-                // 退役 xsel 的 replace+enter 两拍同
-                // 序）；多行粘贴跨段同走 replaceRun-
-                // Span 的行分发。
+                // 单块接合点，再走单块回车分发；多
+                // 行粘贴跨段同走 replaceRunSpan 的
+                // 行分发。
                 if text == "\n" {
                     guard let junction = replaceRunSpan(
                         tv: tv, range: range, text: "")
@@ -859,10 +852,6 @@ final class RunCoordinator: NSObject,
               let seg = runMap.segment(
                 forBlockId: caret.block.id)
         else { return false }
-        if ed.xsel != nil {
-            ed.replaceXSel(text: text, enter: false)
-            return true
-        }
         let block = caret.block
         let base = Marks.baseFont(for: block)
         let suppress = block.type == "todo" && block.checked

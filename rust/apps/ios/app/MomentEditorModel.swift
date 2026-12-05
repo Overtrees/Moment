@@ -116,13 +116,6 @@ final class EditorModel: ObservableObject {
                             isText: Bool) -> Bool {
         isText && editingBlockId == blockId
     }
-    /// 跨块虚拟选区（F-09 一期，MomentXSel.swift /
-    /// MomentXSelBridge.swift）：模型层选区状态单
-    /// 点，桥接层状态机维护；nil = 无跨块选区（原
-    /// 生选区收拢在锚点块内）。
-    @Published var xsel: XSel?
-    /// 触摸跨块会话（fix_selection_cross_empty_20261205，MomentEditorSelDrag.swift）：非 @Published（呈现只认 xsel）、nil = 无会话。
-    var selDrag: SelDragSession?
     /// 原子块选中态（F-08，Web sel_block 同位）：段
     /// 首退格撞原子前驱时置位、行面描边呈现；纯视
     /// 图态不落盘，键盘永不据此删块（Web 选中态下

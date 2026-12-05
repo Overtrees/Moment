@@ -593,23 +593,6 @@ struct BlockRow: View {
         .padding(.vertical, block.type == "callout" ? 12
                     : block.type == "quote" ? 10
                     : block.type == "codeBlock" ? 12 : 0)
-        .background {
-            // 跨块选区行面高亮（F-09，Web ::high-
-            // light(mn-xsel) 同值 T.xselHighlight）：
-            // 仅端点容器之间的原子行整行着色（Web
-            // 原子单元整块着色同面）；文本行走段内
-            // 分段着色（BlockTextView 属性层，二
-            // 期）不在此面。本层先于行底色落 = 绘
-            // 在底色之上、字形之下（CSS Highlight
-            // 层序同构）；覆盖判定单点在桥接层
-            // xselRowCovered。
-            if editor.xselRowCovered(block) {
-                RoundedRectangle(cornerRadius:
-                    block.type == "quote"
-                        ? Radius.quote : Radius.block)
-                    .fill(T.xselHighlight)
-            }
-        }
         .background(rowBackground,
                     in: RoundedRectangle(cornerRadius:
                         block.type == "quote"

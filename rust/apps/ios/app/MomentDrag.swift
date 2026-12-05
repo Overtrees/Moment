@@ -610,7 +610,7 @@ struct DragPressAnchor: UIViewRepresentable {
 /// 撤销/重做只调 EditorModel 漏斗（与滑动触发
 /// 同点同体）；剪切/复制/粘贴只经响应链标准编
 /// 辑动作投给第一响应者（与长按菜单同体、含
-/// EditorTextView 的 xsel 覆写面）；可用态只读
+/// EditorTextView 的粘贴分流面）；可用态只读
 /// 引擎旗（canUndo/canRedo）与第一响应者的
 /// canPerformAction，不持第二状态源。条本体
 /// 恒单实例：在席时再呼出只刷新可用态与计时、
