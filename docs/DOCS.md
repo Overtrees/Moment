@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（528 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（530 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（239 份）
+### fix_* — 修复线（240 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -209,6 +209,7 @@
 - `fix_media_convergence_surface.md` — [207] 装机判读红项根治：同 fid 换字节后已挂载面原地不收敛（fix_media_convergence_surface）
 - `fix_menu_unify_formU_20261204.md` — 拾起菜单统一（形态 U）（fix/menu-unify-formU，2026-12-04）
 - `fix_music_card_hydrate.md` — fix_music_card_hydrate — 音乐卡恒卡骨架全面排查 + 根治
+- `fix_native_123_verdicts_20261205.md` — 123 线报告：0.9.122 装机判读四件未结项——代码层定因 + 根治落码
 - `fix_native_gallery_batch.md` — 原生画廊批（fix_native_gallery_batch）
 - `fix_native_weather_district.md` — 原生天气地址区级精度调优（fix_native_weather_district）
 - `fix_native_weather_lang_coverage.md` — 天气位置名按语言覆盖 — 普查、根治与覆盖（fix/native-weather-lang-coverage）
@@ -320,7 +321,7 @@
 - `fix_wordcount_all_text_20261205.md` — 字数口径改判双端同改线报告（fix_wordcount_all_text_20261205）
 - `fix_workflow_coldstart_check_20261202.md` — 冷启动复测入 WORKFLOW 接管清单（2026-12-02）
 
-### audit_* / audit2_* — 审计线（71 份）
+### audit_* / audit2_* — 审计线（72 份）
 
 只读全面排查与差距盘点：逐线对齐原版/Web 规格、数值级差异与定因取证，不直接改代码。
 
@@ -364,6 +365,7 @@
 - `audit_katex_eval.md` — KaTeX 数学公式渲染立项评估（只读评估，未改任何代码）
 - `audit_landscape_wide.md` — 横屏 / 宽屏全页面 UIUX 审计（2026-11-27，只审未落码）
 - `audit_markdown_full.md` — 审计线 D：Markdown 完整适配核查 + 可优化点
+- `audit_md_menu_census_20261205.md` — MD 菜单逐项普查 + 根治报告（audit_md_menu_census_20261205）
 - `audit_md_preview.md` — E16 余项调研：Web 版 MD 源段落失焦预览机制（供原生实现）
 - `audit_native_diag_rescue.md` — 原生诊断 + 自救机制与 Web 对齐清点（2026-11-26）
 - `audit_native_gallery_add.md` — 原生画廊有图态添加路径同型排查（2026-11-28）

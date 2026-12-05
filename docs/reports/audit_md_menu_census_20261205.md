@@ -1,5 +1,7 @@
 # MD 菜单逐项普查 + 根治报告（audit_md_menu_census_20261205）
 
+> 状态：证据层历史记录（普查账）· 适用端 iOS · 最近核对 2026-12-05
+
 线：audit/md-menu-census-20261205，基点 release/0.9.122 @ 29c32c62。
 落码提交：**c656aa31**（已推送，ls-remote 对账一致）。
 口径：菜单 group 0 全 20 项逐项 × 功能（双态设计）/ UIUX 渲染 / Diag / 桥景四维；
