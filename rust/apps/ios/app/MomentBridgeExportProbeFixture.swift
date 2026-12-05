@@ -95,6 +95,60 @@ extension BridgeExportProbe {
             langCode: base.langCode)
     }
 
+    /// MD 双态夹具（audit_export_md_fidelity_
+    /// 20261205）：双态 MD 内容的存储形态 =
+    /// paragraph 块 + MD 源文本（forgeMd 实证形）
+    /// ——主夹具全为 typed 块、MD 源段落覆盖恒
+    /// 零（F1 漏检的量法根源），本夹具逐语法源
+    /// 形各一、专守导出解析树面；末两块为带行
+    /// 内标记的 typed quote/todo（守两臂 runs
+    /// 改判）。其余上下文字段借短夹具组装。
+    static func makeMdContext()
+        -> ExportContext {
+        let base = makeContext(avatar: nil)
+        func para(_ text: String) -> BlockState {
+            block(["type": "paragraph",
+                   "children": [["text": text]]])
+        }
+        let blocks: [BlockState] = [
+            para("# MD一级标题"),
+            para("正文含**粗体**与*斜体*与`码`与"
+                + "==高亮==与[链接](https://example.com)"
+                + "与#标签一枚"),
+            para("- [ ] MD未办事项\n- [x] MD已办事项"),
+            para("> MD引用一行\n> 引用第二行"),
+            para("```\nlet x = 1\n```"),
+            para("> [!WARNING] 自定义注意标题\n"
+                + "> 标注正文一行"),
+            para("| 列甲 | 列乙 |\n| --- | ---: |\n"
+                + "| 甲一 | 乙一 |"),
+            para("---"),
+            para("$$\n\\\\frac{1}{2}\n$$"),
+            para("- 父项\n  - 子项"),
+            para("正文带脚注[^1]\n\n[^1]: 脚注内容一则"),
+            block(["type": "quote", "children": [
+                ["text": "引言"],
+                ["text": "粗引", "bold": true],
+            ]]),
+            block(["type": "todo", "children": [
+                ["text": "办"],
+                ["text": "粗事", "bold": true],
+            ]]),
+        ]
+        return ExportContext(
+            title: "MD探针", displayTitle: "MD探针",
+            subtitle: base.subtitle,
+            avatarDataURL: nil,
+            dark: base.dark, pageBgCSS: base.pageBgCSS,
+            bgImageDataURL: nil,
+            bgVeilCSS: base.bgVeilCSS, bgVeilAlpha: 0,
+            columns: nil, blocks: blocks,
+            files: base.files,
+            fileNames: base.fileNames,
+            missingFiles: [],
+            langCode: base.langCode)
+    }
+
     /// 背景覆盖夹具（fix_pdf_bg_fullpage）：纯
     /// 色背景图 + 高内容（10 段长段落 + 中段图
     /// 片，纸面高 ≈ 4,000pt 量级、远超旧 fixed
@@ -553,5 +607,116 @@ extension BridgeExportProbe {
             fileNames: ["probe-att": "报告.pdf"],
             missingFiles: [],
             langCode: LangStore.shared.code)
+    }
+}
+
+extension BridgeExportProbe {
+    // ── 正文标记段（否定断言面收口）──
+    // 自 MomentBridgeExportProbe.swift 按作
+    // 用迁出（体量锁分工，audit_export_md_
+    // fidelity_20261205）：导出文档恒内联
+    // ExportTheme.css 于 <head>，类名选择器
+    // 在样式表段恒在位——「某标记不出现」类
+    // 否定断言若对整文档取面永假（0.9.105 装
+    // 机实测两红定性）。否定面收口至 <body
+    // 起的正文标记段，判据意图不变。
+    // 导出文档恒内联 ExportTheme.css 于 <head>，
+    // 类名选择器在样式表段恒在位——「某标记不
+    // 出现」类否定断言若对整文档取面永假（0.9.105
+    // 装机实测 html_chrome_avatar_custom /
+    // html_columns 两红定性）。否定面收口至
+    // 判据意图（兜底头像/双栏容器在标记中缺失）
+    // 不变。
+    static func bodyMarkup(
+        _ doc: String) -> String {
+        guard let r = doc.range(of: "<body")
+        else { return doc }
+        return String(doc[r.lowerBound...])
+    }
+
+    // ── meta 落位判据 ──
+    // 胶囊开标签与 meta 之间只许标题元素（</h1>
+    // > 在位、无 </div> 闭合胶囊）——胶囊外兄
+    // 弟行形态在 meta 前必有胶囊的 </div>，据此
+    // 判别；meta 另须在更多钮之前（坞内序）。
+    static func metaInsidePill(
+        _ doc: String) -> Bool {
+        let body = bodyMarkup(doc)
+        guard let pill = body.range(
+                of: "moment-export-title-pill"),
+              let meta = body.range(
+                of: "moment-export-meta"),
+              let more = body.range(
+                of: "moment-export-more")
+        else { return false }
+        let seg = body[pill.upperBound..<meta.lowerBound]
+        return seg.contains("</h1>")
+            && !seg.contains("</div>")
+            && meta.lowerBound < more.lowerBound
+    }
+
+    /// MD 双态面判读（audit_export_md_
+    /// fidelity_20261205）：MD 源段落须经解
+    /// 析树渲染入 HTML（源符号不入正文）、
+    /// MD 格式保源码形态（格式既定口径）、
+    /// typed quote/todo 两臂行内标记保真。
+    /// 夹具见 makeMdContext；调用点在探针
+    /// run() 的 MD 面之后（体量锁分工迁出）。
+    static func mdChecks(
+        ck: (String, Bool) -> Void) {
+        let mdCtx = makeMdContext()
+        let mdBody = bodyMarkup(
+            ExportHtml.document(ctx: mdCtx))
+        let mdMd = ExportMarkdown.document(
+            ctx: mdCtx)
+        ck("html_md_heading",
+           mdBody.contains("<h1>MD一级标题</h1>")
+               && !mdBody.contains("# MD一级标题"))
+        ck("html_md_inline",
+           mdBody.contains("<b>粗体</b>")
+               && mdBody.contains("<code>码</code>")
+               && mdBody.contains("moment-highlight"))
+        ck("html_md_tag",
+           mdBody.contains(
+               "<span class=\"mn-tag\">#标签一枚</span>"))
+        ck("html_md_task",
+           mdBody.contains("md-checkbox")
+               && mdBody.contains("MD已办事项")
+               && !mdBody.contains("- [ ]"))
+        ck("html_md_quote",
+           mdBody.contains("<blockquote>")
+               && mdBody.contains("MD引用一行")
+               && !mdBody.contains("&gt; MD引用"))
+        ck("html_md_code",
+           mdBody.contains("<pre><code>")
+               && mdBody.contains("let x = 1")
+               && !mdBody.contains("```"))
+        ck("html_md_callout",
+           mdBody.contains("note-callout")
+               && mdBody.contains("自定义注意标题"))
+        ck("html_md_table",
+           mdBody.contains("md-table")
+               && mdBody.contains("甲一"))
+        ck("html_md_divider",
+           mdBody.contains("note-divider"))
+        ck("html_md_math_display",
+           mdBody.contains("math-display")
+               || mdBody.contains("math-source"))
+        ck("html_md_list_nested",
+           mdBody.contains("父项")
+               && mdBody.contains("子项"))
+        ck("html_md_footnote",
+           mdBody.contains("md-footnotes")
+               && mdBody.contains("脚注内容一则")
+               && !mdBody.contains("[^1]:"))
+        ck("html_quote_marks",
+           mdBody.contains(
+               "<blockquote>引言<b>粗引</b></blockquote>"))
+        ck("html_todo_marks",
+           mdBody.contains("办<b>粗事</b>"))
+        ck("md_md_source_form",
+           mdMd.contains("# MD一级标题")
+               && mdMd.contains("- [ ] MD未办事项")
+               && mdMd.contains("#标签一枚"))
     }
 }

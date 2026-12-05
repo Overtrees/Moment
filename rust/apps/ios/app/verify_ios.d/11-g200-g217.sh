@@ -2363,7 +2363,13 @@ html = rd("MomentExportHtml.swift")
 md = rd("MomentExportMarkdown.swift")
 probe = rd("MomentBridgeExportProbe.swift") \
     + rd("MomentBridgeExportProbePdf.swift") \
-    + rd("MomentBridgeExportProbeBg.swift")
+    + rd("MomentBridgeExportProbeBg.swift") \
+    + rd("MomentBridgeExportProbeFixture.swift")
+# （audit_export_md_fidelity_20261205 改判注血
+# 统：探针本体达体量锁临界、bodyMarkup/
+# metaInsidePill 两判读辅助与 MD 双态判读迁
+# 夹具 extension——探针族读面补齐夹具文件，
+# 各断言判据逐字不变。）
 proto = rd("MomentBridgeProtocol.swift")
 tools = rd("MomentBridgeTools.swift")
 cover = rd("MomentDiagCoverage.swift")
@@ -2390,7 +2396,20 @@ for tok in ["moment-export-header", "moment-export-avatar",
 need("EX217-2 dino", "DinoView.paths" in chrome)
 need("EX217-2 aria-lang", 'Lang.t("export.header_aria")' in chrome)
 # EX217-3 资源内嵌：死引用零残留 + data: 构造点
-need("EX217-3 no-dead-ref", "attachment://" not in gen)
+# （audit_export_md_fidelity_20261205 改判注血
+# 统：MD 解析树图片的 attachment:// 前缀剥除是
+# 「消费死引用 → data: 内嵌」的解析点、非发射
+# 点——字面仅许出现在 ExportMdTree.imageHTML
+# 的剥除位（doc 注 + hasPrefix + dropFirst），
+# 切除该位后其余生成面零残留的原判据不变，并
+# 正向断言剥除位在位。）
+_gen_noatt = gen
+_ai = _gen_noatt.find("/// 解析树图片（编辑页")
+_aj = _gen_noatt.find("/// 标注（解析树形）", _ai)
+if _ai >= 0 and _aj > _ai:
+    _gen_noatt = _gen_noatt[:_ai] + _gen_noatt[_aj:]
+need("EX217-3 no-dead-ref", "attachment://" not in _gen_noatt
+     and 'src.hasPrefix("attachment://")' in blocks)
 need("EX217-3 dataurl", "data:\\(mime);base64," in files
      and "dataURL" in blocks)
 # EX217-4 背景与模式：主题钉入 + 令牌解析
@@ -6592,4 +6611,110 @@ if [ "$RD252OUT" = "RD252 OK" ]; then
   ok "RD252-1..5 公式源区间（core 区间 / FFI checksum / 落点单点 / 点按面接线 / 景步）"
 else
   bad "RD252 公式源区间机制漂移：$RD252OUT"
+fi
+echo "[254] 导出 MD 保真机制锁（audit_export_md_fidelity_20261205：MD 源段落经解析树导出（同门分发 + ExportMdTree 节点全集）/ typed quote·todo 两臂 runs 化 / 引用面底色令牌正绑 + 全边 / 标注标题面收归 CSS / H1 下边线 / 分隔线渐变类 / 正文标签涂装导出面 / export_probe MD 双态扩项。本组归静态段，行为判读归装机桥景 export_probe（html_md_* / md_md_source_form）与装机导出实物对账）"
+EX254OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+blocks = rd("MomentExportBlocks.swift")
+inlines = rd("MomentExportInlines.swift")
+styles = rd("MomentExportStyles.swift")
+probe = rd("MomentBridgeExportProbe.swift")
+fixture = rd("MomentBridgeExportProbeFixture.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+def seg(src, a, b):
+    i = src.find(a)
+    j = src.find(b, i + 1) if i >= 0 else -1
+    return src[i:j] if i >= 0 and j > i else ""
+# EX254-1 MD 源段落分发单点：与编辑页 mdKind
+# 同门（mdClassify != none）、同 FFI 解析点。
+need("EX254-1 dispatch",
+     "ExportMdTree.isMdSource(b)" in blocks
+     and 'mdClassify(text: b.text) != "none"' in blocks
+     and "mdParseJson(text: b.text)" in blocks)
+# EX254-2 解析树节点全集（与 MdBlockView.
+# content 同集 + Divider 单元变体）。
+for kind in ['"Heading"', '"Para"', '"Code"',
+             '"Math"', '"Quote"', '"Callout"',
+             '"List"', '"Table"', '"Footnotes"',
+             '"Divider"']:
+    need("EX254-2 node:" + kind,
+         ("case " + kind + ":") in blocks
+         or ('name == "Divider"' in blocks
+             and kind == '"Divider"'))
+# EX254-3 typed quote/todo 两臂 runs 化（旧纯
+# 文本臂零残留于两臂切片内）。
+qseg = seg(blocks, 'case "quote":', 'case "callout":')
+need("EX254-3 quote-runs",
+     "ExportInlines.html(runs: b.runs)" in qseg
+     and "ExportEsc.text" not in qseg)
+tseg = seg(blocks, 'case "todo":', 'case "codeBlock":')
+need("EX254-3 todo-runs",
+     "ExportInlines.html(runs: b.runs)" in tseg
+     and "ExportEsc.text(b.text)" not in tseg)
+# EX254-4 标注标题面：行内 accent 字色退役、
+# CSS 单点承担（15 bold textMain 变量面）。
+cseg = seg(blocks, 'case "callout":', 'case "todo":')
+need("EX254-4 callout-title",
+     "color:var(--callout-" not in cseg
+     and ".callout-title{font-weight:700;"
+         "font-size:var(--font-callout-title);"
+         "color:var(--text-main)" in styles)
+# EX254-5 引用面：--quote-bg 正绑 quoteBgUI
+# （旧误绑 quoteTextUI 零残留）+ CSS 消费。
+need("EX254-5 quote-bg",
+     '("--quote-bg", css(T.quoteBgUI))' in styles
+     and '("--quote-bg", css(T.quoteTextUI))'
+         not in styles
+     and "background:var(--quote-bg)" in styles)
+# EX254-6 H1 下边线 + 分隔线渐变类（typed 臂
+# 与解析树臂共用 .note-divider）。
+need("EX254-6 h1-hr",
+     "border-bottom:1px solid var(--border-color);"
+     "padding-bottom:7px" in styles
+     and ".note-divider{border:0;height:1px;"
+         "background:linear-gradient" in styles
+     and blocks.count("note-divider") >= 3)
+# EX254-7 正文标签涂装导出面：同扫描单点 +
+# 终裁形 CSS + 变量正绑。
+need("EX254-7 tag",
+     "HashtagScan.ranges" in inlines
+     and 'class=\\"mn-tag\\"' in inlines
+     and ".mn-tag{color:var(--label-accent)}"
+         in styles
+     and '("--label-accent", css('
+         "T.glassLabelAccentUI))" in styles)
+# EX254-8 探针扩项在位（夹具 + 十五检；判读
+# 本体在夹具文件 mdChecks、探针 run() 留调用
+# 点——体量锁分工，见报告落码账）。
+need("EX254-8 fixture",
+     "makeMdContext" in fixture
+     and "mdChecks(ck:" in probe)
+for ck in ["html_md_heading", "html_md_inline",
+           "html_md_tag", "html_md_task",
+           "html_md_quote", "html_md_code",
+           "html_md_callout", "html_md_table",
+           "html_md_divider", "html_md_math_display",
+           "html_md_list_nested", "html_md_footnote",
+           "html_quote_marks", "html_todo_marks",
+           "md_md_source_form"]:
+    need("EX254-8 probe:" + ck,
+         ('ck("' + ck + '"') in fixture)
+if problems:
+    print("EX254 FAIL: " + "; ".join(problems))
+else:
+    print("EX254 OK")
+PYEOF
+)
+if [ "$EX254OUT" = "EX254 OK" ]; then
+  ok "EX254-1..8 导出 MD 保真（解析树分发/节点全集/两臂 runs 化/标注标题/引用底色/H1 线与分隔线/标签涂装/探针扩项）"
+else
+  bad "EX254 导出 MD 保真机制漂移：$EX254OUT"
 fi
