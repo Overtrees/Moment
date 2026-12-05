@@ -311,6 +311,17 @@ fn painted_negative_controls() {
     assert_eq!(editor_html_to_inlines(&html), typed);
 }
 
+/// NBSP 归一（S1）：浏览器在元素边界生成的 &nbsp; 折
+/// 回为普通空格、不入模型；涂装读回同口径。
+#[test]
+fn nbsp_folded_to_space() {
+    let back = editor_html_to_inlines("记：<span class=\"mn-tag\">#旅行</span>&nbsp;再");
+    assert_eq!(back, vec![plain("记：#旅行 再")]);
+    // 含 NBSP 的字面输入经写→读得空格形（登记口径差）。
+    let back = editor_html_to_inlines(&inlines_to_editor_html(&[plain("甲\u{a0}乙")]));
+    assert_eq!(back, vec![plain("甲 乙")]);
+}
+
 #[test]
 fn html_stability_matrix() {
     for html in [

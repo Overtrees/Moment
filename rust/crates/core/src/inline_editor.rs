@@ -55,6 +55,10 @@
 //!   折叠时丢弃——编辑口径的保留字母表就是标记 bool + url。
 //! - 字面文本里用户自敲的标记字符不做反斜杠转义（与原版一
 //!   致：它们在模型里是字面、在 md 预览里如何解释与原版同）。
+//! - U+00A0（不换行空格）在本对内归一为普通空格（fold_text）：
+//!   浏览器在行内元素边界把普通空格序列化为 &nbsp; 的编辑
+//!   伪影不入模型；含 NBSP 的字面输入经本对写→读得空格形
+//!   （恒等性对此一字符让位，S1 登记）。
 
 use crate::inline_html::{html_to_inlines, split_highlight};
 use crate::md::tag_spans;
@@ -164,9 +168,9 @@ fn fold_node_literal(node: &Node, in_link: bool, out: &mut String) {
             return;
         }
         let body = if in_link {
-            escape_link_text(text)
+            escape_link_text(&fold_text(text))
         } else {
-            text.clone()
+            fold_text(text)
         };
         let (open, close) = literal_wraps(node, &body);
         out.push_str(&open);
@@ -279,7 +283,7 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String, paint: bool) {
             let (open, close) = literal_wraps(n, n.text.as_deref().unwrap_or(""));
             let mut inner = String::new();
             inner.push_str(&open);
-            inner.push_str(n.text.as_deref().unwrap_or(""));
+            inner.push_str(&fold_text(n.text.as_deref().unwrap_or("")));
             inner.push_str(&close);
             out.push_str("<u>");
             out.push_str(&emit_literal(&inner, paint));
@@ -309,6 +313,21 @@ pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
         out.push(empty_text());
     }
     out
+}
+
+/// 编辑器读回的文本归一：不换行空格 U+00A0 → 普通空格。
+/// 浏览器在行内元素边界（胶囊/高亮/下划线）编辑时把普
+/// 通空格序列化为 &nbsp;（与零宽空格同类的编辑伪影，
+/// 非用户输入本意），折回模型前归一，防伪影入模型
+/// （web-editor-text-run S1 派生涂装引入元素边界后的
+/// 配套口径）。仅本编辑对读侧；渲染对/导入路
+/// （html_to_inlines）不经此归一，存量 NBSP 保真不变。
+fn fold_text(text: &str) -> String {
+    if text.contains('\u{a0}') {
+        text.replace('\u{a0}', " ")
+    } else {
+        text.to_string()
+    }
 }
 
 fn empty_text() -> Node {
@@ -343,6 +362,7 @@ fn fold_parsed(node: &Node, out: &mut Vec<Node>, buf: &mut String) {
         if text.is_empty() {
             return;
         }
+        let text = &fold_text(text);
         let (open, close) = literal_wraps(node, text);
         if is_underline(node) {
             flush_buf(out, buf);

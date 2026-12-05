@@ -1,5 +1,8 @@
 // Rust Web 高亮冒烟：编辑器 ==高亮== 实时效果三路——
-// ① 手打 ==重点== 闭合瞬间就地包 <mark>（不等重开）
+// ① 手打 ==重点== 闭合同步后派生涂装成 <mark>（不等重
+//    开；web-editor-text-run S1 机制改判：旧「闭合瞬间
+//    JS 就地包元素」事件路已退役，成形 = 落模型后 core
+//    派生重涂，时序以同步拍为准、断言等值不变）
 // ② 斜杠高亮命令空选区插入 mark 占位、键入即带高亮
 // ③ __mnInline 有选区时直接包 mark
 // 以及往返持久：刷新后高亮仍在且 == 不露字面（存 == 字面；
@@ -94,16 +97,21 @@ const wrapped = await page.evaluate(() => {
 console.log('WRAPPED:', wrapped);
 ok('selection wrapped in mark', typeof wrapped === 'string' && wrapped.includes('<mark class="moment-highlight">包裹测试</mark>'));
 
-// 诊断：实时高亮同步应有 EDIT 日志。Diag 落盘为 1s 节流合
+// 诊断：高亮成形应有 EDIT 日志。Diag 落盘为 1s 节流合
 // 并写（批10 T-F），固定短等再读会落在节流窗内假红，改轮
 // 询等目标行落盘（200ms 步进、上限约 6s）后仍按原判据断言。
+// 判据改判（S1，R51）：旧行 'highlight mark synced' 是已
+// 退役的 realtimeHighlight→pasteSync 路记行；派生机制的
+// 等价证据 = Rust 侧 'inline paint queued' 记行（成形决
+// 策点），断言对象随机制换代、覆盖意图（成形必有 Diag
+// 账）不变。
 let diag = '';
 for (let i = 0; i < 30; i++) {
   diag = await page.evaluate(() => localStorage.getItem('moment_diag_v1') || '');
-  if (diag.includes('highlight mark synced')) break;
+  if (diag.includes('inline paint queued')) break;
   await page.waitForTimeout(200);
 }
-ok('diag logs highlight sync', diag.includes('highlight mark synced'));
+ok('diag logs highlight paint', diag.includes('inline paint queued'));
 
 // ④ 刷新持久：高亮仍在（存字面 ==、打开重渲染为行内预览 span），且不露 ==
 await page.click('.editor-fab.left');

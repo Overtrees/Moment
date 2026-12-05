@@ -2126,7 +2126,7 @@
     if (composing) { mnNote('inline paint skip composing bid=' + bid); return; }
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
-    const norm = (s) => (s || '').replace(/\u200b/g, '');
+    const norm = (s) => (s || '').replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
     if (norm(tpl.content.textContent) !== norm(el.textContent)) {
       mnNote('inline paint skip stale bid=' + bid); return;
     }
