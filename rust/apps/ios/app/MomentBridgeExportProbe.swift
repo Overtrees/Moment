@@ -215,6 +215,10 @@ enum BridgeExportProbe {
         ck("md_link_card",
            md.contains("[示例站](https://example.com)"))
         ck("md_math_kept", md.contains("$x^2$"))
+        // ── MD 双态面扩项（audit_export_md_
+        // fidelity_20261205）：判读本体迁夹具
+        // 文件 mdChecks（本文件体量锁分工）。
+        mdChecks(ck: { n, p in ck(n, p) })
         // ── PDF 面（实制；PdfMaker 须自持到回调
         // ——静态位保留、完成即清） ──
         // 二分对照矩阵（2026-12-04 组版追加）：
@@ -738,42 +742,6 @@ enum BridgeExportProbe {
         }
     }
 
-    // ── 正文标记段（否定断言面收口）──
-    // 导出文档恒内联 ExportTheme.css 于 <head>，
-    // 类名选择器在样式表段恒在位——「某标记不
-    // 出现」类否定断言若对整文档取面永假（0.9.105
-    // 装机实测 html_chrome_avatar_custom /
-    // html_columns 两红定性）。否定面收口至
-    // <body 起的正文标记段：样式表段不入断言面，
-    // 判据意图（兜底头像/双栏容器在标记中缺失）
-    // 不变。
-    private static func bodyMarkup(
-        _ doc: String) -> String {
-        guard let r = doc.range(of: "<body")
-        else { return doc }
-        return String(doc[r.lowerBound...])
-    }
-
-    // ── meta 落位判据 ──
-    // 胶囊开标签与 meta 之间只许标题元素（</h1>
-    // > 在位、无 </div> 闭合胶囊）——胶囊外兄
-    // 弟行形态在 meta 前必有胶囊的 </div>，据此
-    // 判别；meta 另须在更多钮之前（坞内序）。
-    private static func metaInsidePill(
-        _ doc: String) -> Bool {
-        let body = bodyMarkup(doc)
-        guard let pill = body.range(
-                of: "moment-export-title-pill"),
-              let meta = body.range(
-                of: "moment-export-meta"),
-              let more = body.range(
-                of: "moment-export-more")
-        else { return false }
-        let seg = body[pill.upperBound..<meta.lowerBound]
-        return seg.contains("</h1>")
-            && !seg.contains("</div>")
-            && meta.lowerBound < more.lowerBound
-    }
 }
 
 extension BridgeExportProbe {

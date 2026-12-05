@@ -33,7 +33,16 @@ enum ExportTheme {
             ("--color-accent", css(T.linkBlueUI)),
             ("--color-icon-muted", css(T.iconMutedUI)),
             ("--quote-bar", css(T.quoteBarUI)),
-            ("--quote-bg", css(T.quoteTextUI)),
+            // --quote-bg 改判（audit_export_md_
+            // fidelity_20261205）：旧值误绑
+            // quoteTextUI（文字色令牌充背景值）且
+            // CSS 从未消费——改绑编辑页引用面底
+            // 色单点 quoteBgUI 并由 blockquote 规
+            // 则消费（见 CSS 段）。
+            ("--quote-bg", css(T.quoteBgUI)),
+            ("--label-accent", css(T.glassLabelAccentUI)),
+            ("--check-border", css(T.checkBorderUI)),
+            ("--check-checked", css(T.checkCheckedUI)),
             ("--math-fail", css(T.mathFailUI)),
             ("--radius-10", "\(Int(Radius.quote))px"),
             ("--radius-12", "\(Int(Radius.block))px"),
@@ -99,6 +108,25 @@ enum ExportTheme {
             ("--font-h4", px(Marks.dynFont(
                 size: Marks.headingPointSize(level: 4),
                 weight: .bold, style: .title3))),
+            // MD 解析树标题梯尾两级（MdBlockView
+            // 硬梯 13/11，与 typed 标题的
+            // headingPointSize（≥4 恒 17）是编辑
+            // 页既有双口径、各自同形）：仅
+            // .md-tree 作用域消费。
+            ("--font-h5", px(Marks.dynFont(
+                size: 13, weight: .bold,
+                style: .subheadline))),
+            ("--font-h6", px(Marks.dynFont(
+                size: 11, weight: .bold,
+                style: .footnote))),
+            // 标注标题（编辑页 MdCalloutView /
+            // BlockRow 同值 15 bold subheadline）。
+            ("--font-callout-title", px(Marks.dynFont(
+                size: 15, weight: .bold,
+                style: .subheadline))),
+            // 脚注字号（MdBlockView Footnotes 13）。
+            ("--font-foot", px(Marks.dynFont(
+                size: 13, style: .footnote))),
             ("--font-quote", px(Marks.dynFont(
                 size: 14, style: .subheadline))),
             ("--font-code", px(Marks.dynFont(
@@ -300,12 +328,12 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body ul ol,.editor-body ol ol{padding-left:5.5979cqw}
 .editor-body li{padding:2px 0}
 .editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4,.editor-body h5,.editor-body h6{line-height:var(--line-h);margin:1.25em 0 .4em;font-weight:700}
-.editor-body h1{font-size:var(--font-h1);line-height:var(--line-h1)}
+.editor-body h1{font-size:var(--font-h1);line-height:var(--line-h1);border-bottom:1px solid var(--border-color);padding-bottom:7px}
 .editor-body h2{font-size:var(--font-h2)}
 .editor-body h3{font-size:var(--font-h3)}
 .editor-body h4,.editor-body h5,.editor-body h6{font-size:var(--font-h4)}
 .editor-body a{color:var(--color-accent)}
-.editor-body blockquote{margin:.75em 0;padding:10px 3.8781%;font-size:var(--font-quote);line-height:var(--line-quote);border-left:0.7634cqw solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
+.editor-body blockquote{margin:.75em 0;padding:10px 3.8781%;font-size:var(--font-quote);line-height:var(--line-quote);background:var(--quote-bg);border:1px solid var(--border-color);border-left:0.7634cqw solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
 .note-todo{display:flex;gap:2.7701%;align-items:center;margin:0 0 .65em;padding:0 2.2161%}
 .todo-checkbox{flex:0 0 auto;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
 .todo-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--text-secondary);border-radius:50%}
@@ -313,7 +341,7 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .todo-check{grid-area:1/1;position:relative}
 .note-todo.is-checked .todo-text{color:var(--text-muted);text-decoration:line-through}
 .note-callout{margin:.75em 0;padding:12px 3.8781%;font-size:var(--font-quote);line-height:var(--line-callout);border:1px solid var(--border-color);border-radius:var(--radius-12)}
-.note-callout .callout-title{font-weight:700;margin-bottom:4px}
+.note-callout .callout-title{font-weight:700;font-size:var(--font-callout-title);color:var(--text-main);margin-bottom:4px}
 .editor-body pre{max-width:100%;overflow:auto;padding:12px 3.8781%;border:1px solid var(--border-color);border-radius:var(--radius-12);background:var(--code-bg);font-size:var(--font-code);line-height:var(--line-code);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .editor-body code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:5px}
 .editor-body pre code{background:transparent;padding:0}
@@ -353,6 +381,27 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .note-video video{display:block;width:100%;max-width:100%;border-radius:var(--radius-22)}
 .note-decorative-divider{display:flex;align-items:center;gap:3.3241%;margin:0 0 .65em;color:var(--text-secondary)}
 .note-decorative-divider hr{flex:1;border:0;border-top:1px solid var(--border-color)}
+.note-divider{border:0;height:1px;background:linear-gradient(to right,transparent,var(--border-color),transparent);margin:6px 0}
+.mn-tag{color:var(--label-accent)}
+.wiki-link{color:var(--color-accent);text-decoration:underline dotted}
+.md-tree h5{font-size:var(--font-h5)}
+.md-tree h6{font-size:var(--font-h6)}
+.editor-body blockquote h1,.note-callout h1{border-bottom:0;padding-bottom:0}
+.md-para{margin:0}
+.md-image{display:block;max-width:100%;height:auto;border-radius:var(--radius-10);margin:6px 0}
+.md-task{display:flex;gap:8px;align-items:flex-start}
+.md-checkbox{flex:0 0 auto;width:.95em;height:.95em;margin-top:.18em;box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:3px;display:grid;place-items:center;color:#fff;font-size:var(--font-quote);line-height:1}
+.md-checkbox.is-checked{background:var(--check-checked);border-color:var(--check-checked)}
+.md-task-body{flex:1;min-width:0}
+.md-table-wrap{overflow-x:auto;margin:.75em 0}
+.md-table{border-collapse:separate;border-spacing:0;background:var(--glass-content-bg);border:1px solid var(--border-color);border-radius:var(--radius-12);overflow:hidden}
+.md-table th{font-size:var(--font-small);font-weight:700;color:var(--text-muted);padding:9px 12px;border-bottom:1px solid var(--border-color);max-width:288px}
+.md-table td{font-size:var(--font-quote);padding:9px 12px;max-width:288px}
+.md-table tbody tr:not(:last-child) td{border-bottom:1px solid var(--border-color)}
+.md-footnotes{border-top:1px solid var(--border-color);margin-top:1em;padding-top:8px;font-size:var(--font-foot);color:var(--text-secondary)}
+.md-fn{margin:3px 0}
+.md-fn-num{margin-right:6px}
+.md-fn-back{color:var(--color-accent);margin-left:5px}
 .export-columns{display:flex;gap:7.7562%;align-items:flex-start}
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
