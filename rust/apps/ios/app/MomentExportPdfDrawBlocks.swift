@@ -208,7 +208,7 @@ extension PdfDrawFlow {
         // 起点 colX+62、文宽 colW−70（编辑页
         // 值），三量同乘 scaleK；圆径 theme.
         // todoD（编辑页 min(f22, 30) 派生、经
-        // vars vw 折 pt 已含 k）槽内居中；行
+        // vars cqw 折 pt 已含 k）槽内居中；行
         // 高 = max(44k, 文高)、圆与文同轴垂直
         // 居中（编辑页 HStack .center 同形）。
         // 旧形（圆 20 贴列左、文 +30、顶对齐）

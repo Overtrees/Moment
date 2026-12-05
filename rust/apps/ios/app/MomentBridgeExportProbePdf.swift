@@ -761,6 +761,8 @@ extension BridgeExportProbe {
     /// ±0.011 覆盖栅格量化与字形左承口）；
     /// 双面共用（draw 分流名、期望同式）。
     /// 旧形态下两点差期望 0.02–0.07 必红。
+    /// 圆径同趟入判（fix_export_print_
+    /// scale_20261205，见函数内注）。
     static func pdfTodoGeoChecks(
         data: Data?, ctx: ExportContext,
         draw: Bool,
@@ -781,13 +783,27 @@ extension BridgeExportProbe {
             return
         }
         let exp = todoGeoExpect()
+        // 圆径断言（fix_export_print_scale_
+        // 20261205 补齐量面）：此前两面只量圆
+        // 左缘/文起点——圆在槽内居中、径缩水
+        // 时左缘位移仅半个径差、藏在 ±0.011
+        // 容差内（118 装机实测径 ×0.807 而本
+        // 项绿），径量测自此入判据：期望 =
+        // 编辑页比例 D/393、容差 ±0.006（径
+        // 差 0.0111 的缺陷读数必在带外、栅格
+        // 量化 ±2px≈0.003 在带内）。
+        let dMeas = todoRowDiameter(doc: doc,
+            bg: bg, code: code) ?? -1
+        let dExp = todoDiamExpect()
         let ok = abs(f.circle - exp.circle)
                 <= 0.011
             && abs(f.text - exp.text) <= 0.011
+            && abs(dMeas - dExp) <= 0.006
         let detail = String(format:
-            "c=%.3f t=%.3f expc=%.3f expt=%.3f",
+            "c=%.3f t=%.3f expc=%.3f expt=%.3f"
+            + " d=%.3f expd=%.3f",
             f.circle, f.text, exp.circle,
-            exp.text)
+            exp.text, dMeas, dExp)
         ck(name, ok, detail)
         DiagLog.shared.log(ok ? .info : .error, draw
             ? "EXPORT pdf draw todogeo " + detail

@@ -1021,7 +1021,13 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 0.9.114 合流再拆沿革：背景覆盖面
                # 判读段迁 MomentBridgeExportProbeBg
                # .swift（同性质片段期望串），豁免随迁。
-               "MomentBridgeExportProbeBg.swift"}
+               # 像素判读入册沿革（2026-12-05，
+               # fix_export_print_scale）：打印面
+               # 像素判读段新立 MomentBridgeExport-
+               # ProbePixel.swift（同性质判读串），
+               # 豁免随立。
+               "MomentBridgeExportProbeBg.swift",
+               "MomentBridgeExportProbePixel.swift"}
 FUNC_SPANS = {"wikiKey", "envHeaderText", "buildExportFile",
               "cityToCn",
               "mdBlock", "htmlBlock",

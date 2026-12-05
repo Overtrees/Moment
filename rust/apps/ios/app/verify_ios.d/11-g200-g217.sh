@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 193)
+     build.count("MomentGestureHint.swift") == 194)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 193 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 193 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 194 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 194 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -3356,10 +3356,16 @@ fi
 # 0 4.0712% 40px（16/393）、页眉下距两面
 # 同 0（首块顶 155 全账见 PR234-27）；锁
 # 随机制改判、旧字面同批清零。
+# 三改判 2026-12-05 fix_export_print_
+# scale：页眉宽/居中量尺 vw→cqw（打印布
+# 局视口 ≈765 与 vw 参照 612 分家、页眉
+# 带 ×0.807 窄化装机坐实），锁字面随之
+# 改判、vw 旧字面同批清零（PR234-28 守
+# cqw 机制全量）。
 if has '.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 4.0712% 40px}' MomentExportStyles.swift \
    && [ "$(grep -c '24px 44px' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'calc(16mm' MomentExportStyles.swift)" = 0 ] \
-   && has 'width:100vw;margin:0 0 0 calc(50% - 50vw);break-inside:avoid' MomentExportStyles.swift; then
+   && has 'width:100cqw;margin:0 0 0 calc(50% - 50cqw);break-inside:avoid' MomentExportStyles.swift; then
   ok "PR234-4 打印面几何对齐（页眉同屏面值 + 横向内距编辑页比例单点）"
 else
   bad "PR234-4 打印面几何漂移"
@@ -3414,7 +3420,7 @@ echo "[234c] PDF 打印面页底色（fix_pdf_bgcanvas_20261204 改判，承 fix
 # 者 + 双面画布域在位 + 壳规则清零 + 变量
 # 单点）
 if has '--page-bg' MomentExportHtml.swift \
-   && has '.moment-export-page{position:relative;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
+   && has '.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
    && has '.moment-export-page{min-height:100%}' MomentExportStyles.swift \
    && has 'html,body{height:100%' MomentExportStyles.swift \
    && [ "$(grep -c 'moment-export-shell{background:var(--page-bg)}' MomentExportStyles.swift)" = 0 ] \
@@ -3453,7 +3459,7 @@ echo "[234e] PDF 背景图全页覆盖（fix_pdf_bg_fullpage_20261204，0.9.113 
 # PR234-11 背景层全页覆盖构造（包装层定位上
 # 下文 + 背景层 absolute 单点 + fixed 形态清
 # 零 + section 重声明删净 + shell 叠序单点）
-if has '.moment-export-page{position:relative;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
+if has '.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}' MomentExportStyles.swift \
    && has '.export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}' MomentExportStyles.swift \
    && [ "$(grep -c 'export-bg{position:fixed' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'moment-export-section .export-bg' MomentExportHtml.swift)" = 0 ] \
@@ -3707,6 +3713,10 @@ fi
 # 2.7701%）、自绘 62/70 同乘 scaleK、
 # --todo-d 改 vw 发出 + parseVW 折算；
 # 锁随构造改判、px 旧字面同批清零。
+# 改判 2026-12-05 fix_export_print_
+# scale：--todo-d 单位 vw→cqw（见
+# PR234-28），ok 文案随之改判、锁面字
+# 面（--todo-d/parseVW 名）不变。
 if has '--todo-d' MomentExportStyles.swift \
    && has '.note-todo{display:flex;gap:2.7701%;align-items:center' MomentExportStyles.swift \
    && has 'todo-checkbox::before' MomentExportStyles.swift \
@@ -3719,7 +3729,7 @@ if has '--todo-d' MomentExportStyles.swift \
    && [ "$(grep -c 'width:44px;height:44px' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'width:20px;height:20px' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'colX + 30' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
-  ok "PR234-26 待办规格收敛（双面比例同式 + --todo-d vw 单点 + 旧字面清零）"
+  ok "PR234-26 待办规格收敛（双面比例同式 + --todo-d cqw 单点 + 旧字面清零）"
 else
   bad "PR234-26 待办规格收敛缺件"
 fi
@@ -3730,7 +3740,7 @@ fi
 # 例尺寸 + 自绘 scaleK 单点 + 探针期望编
 # 辑页推导）且旧量尺字面（打印推导账）双
 # 面清零，任一面回退绝对 px 几何即红。
-if has 'calc(21.6285vw' MomentExportStyles.swift \
+if has 'calc(21.6285cqw' MomentExportStyles.swift \
    && has 'width:11.7048%;aspect-ratio:1/1' MomentExportStyles.swift \
    && has 'width:26.7658%;aspect-ratio:1/1' MomentExportStyles.swift \
    && has 'var scaleK: CGFloat' MomentExportPdfDraw.swift \
@@ -3742,6 +3752,39 @@ if has 'calc(21.6285vw' MomentExportStyles.swift \
   ok "PR234-27 编辑页比例制总锁（双面比例构造 + 期望编辑页推导 + 旧量尺清零）"
 else
   bad "PR234-27 编辑页比例制总锁缺件"
+fi
+# PR234-28 打印面量尺与待办绘画序锁
+# （fix_export_print_scale_20261205 +
+# fix_export_todo_check_20261205，R51 新
+# 立）：机制两件——① 横向量尺 vw→cqw：
+# 容器单点（页面包装层 + 合并分段）+
+# vars/CSS cqw 字面成套 + 数字 vw 字面
+# 清零（打印布局视口与 vw 参照分家为
+# 118 装机实测 ×0.807 窄化定因，构造上
+# 参照实宽即无第二量尺）；② 待办圆绘
+# 画序：圆与勾同格叠放（grid-area 1/1 +
+# .todo-check 定位内层）+ 旧绝对定位盖
+# 勾字面清零。探针像素/页眉判读与圆径
+# 断言落位同锁（宿主实跑见 export_
+# probe：pdf_todo_checked_glyph /
+# pdf_todo_unchecked_hollow /
+# pdf_header_* / pdf_todo_geo 径判）。
+if has 'container-type:inline-size' MomentExportStyles.swift \
+   && has 'container-type:inline-size' MomentExportHtml.swift \
+   && has '%.4fcqw' MomentExportStyles.swift \
+   && has 'grid-area:1/1' MomentExportStyles.swift \
+   && has '.todo-check{grid-area:1/1;position:relative}' MomentExportStyles.swift \
+   && has 'todo-check' MomentExportBlocks.swift \
+   && has 'pdf_todo_checked_glyph' MomentBridgeExportProbePixel.swift \
+   && has 'pdf_todo_unchecked_hollow' MomentBridgeExportProbePixel.swift \
+   && has 'pdf_header_back_left' MomentBridgeExportProbePixel.swift \
+   && has 'todoRowDiameter' MomentBridgeExportProbePdf.swift \
+   && has 'pdfTodoPixelChecks' MomentBridgeExportProbe.swift \
+   && [ "$(grep -c '[0-9]vw' MomentExportStyles.swift)" = 0 ] \
+   && [ "$(grep -c 'position:absolute;left:50%;top:50%' MomentExportStyles.swift)" = 0 ]; then
+  ok "PR234-28 打印面 cqw 量尺 + 待办绘画序 + 像素/页眉/圆径判读落位"
+else
+  bad "PR234-28 打印面量尺/绘画序锁缺件"
 fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
@@ -5416,9 +5459,14 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 同线 S4 退役再改判 199→195：xsel/
 # xsel_bridge/editor_seldrag/bridge_
 # scenarios_xdrag 四文件整删各退一遍
-# （逐文件基数 197→193），实测 195）
+# （逐文件基数 197→193），实测 195；
+# fix_export_todo_check_20261205 改判
+# 191→192：探针像素判读新文件入册净增一
+# 遍（逐文件基数 189→190），实测 192；
+# 0.9.119 合流改判 195→196：两线增量叠加
+# （逐文件基数 193+1=194），合流树实测为准）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 195)
+     sh.count("swift-frontend -frontend -c") == 196)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",

@@ -41,7 +41,9 @@ enum ExportBlocks {
                 + "\"><span class=\"todo-checkbox"
                 + (c ? " is-checked" : "")
                 + "\" aria-hidden=\"true\">"
-                + (c ? "✓" : "")
+                + (c
+                    ? "<span class=\"todo-check\">✓</span>"
+                    : "")
                 + "</span><span class=\"todo-text\">"
                 + t + "</span></div>"
         case "codeBlock":
