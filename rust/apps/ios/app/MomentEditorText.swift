@@ -368,6 +368,12 @@ struct BlockTextView: UIViewRepresentable {
         }
         // 拆/并块后 nodeVersion 变化：即便本视图还持焦点
         // 也要按新 runs 重载（否则旧全文残留在已拆块里）。
+        // fix_hashtag_enter_form_20261205 更正：versionChanged
+        // 须进下方重载门的触发析取本身——旧形态只拿它放宽第
+        // 一响应者条件，文本/类型/世代皆未变时（如回车在块末
+        // 拆块、源块 before == 全文）重载永不触发，源块整串重
+        // 建（含 hashtag 成形）被推迟到焦点迁走后的 blur 刷新
+        // 副作用、非同拍落位（117 装机桥验实证，见该报告）。
         let versionChanged =
             context.coordinator.lastVersion != block.nodeVersion
         if versionChanged {
@@ -411,7 +417,7 @@ struct BlockTextView: UIViewRepresentable {
         let epochChanged =
             context.coordinator.fontEpoch != epoch
         if (tv.text != block.text || typeChanged
-                || epochChanged)
+                || epochChanged || versionChanged)
             && tv.markedTextRange == nil
             && (!tv.isFirstResponder || versionChanged) {
             reloadContent(tv)

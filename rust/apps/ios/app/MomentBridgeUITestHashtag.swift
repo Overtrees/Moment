@@ -1,10 +1,19 @@
 // ── 桥内 UI 自检 · 正文行内标签胶囊景（HT236）──
 // hashtag_pill_roundtrip：真实输入路径实跑——
 // 经注册表取在席块的真 UITextView，becomeFirst-
-// Responder 后以 UITextInput 的 insertText/
-// deleteBackward 驱动（与软键盘同一 delegate
-// 链：shouldChange → 拆块/放行 → didChange 落
-// 模型；非 feedBlockText 的模型喂入）。断言面：
+// Responder 后以真委托链驱动（UITestScenario-
+// UndoRedo.typeViaDelegateChain：shouldChange
+// → 放行才 replace → didChange 落模型；非
+// feedBlockText 的模型喂入）。量法更正（fix_
+// hashtag_enter_form_20261205）：UITextView.
+// insertText 直写文本存储、绕过 shouldChange
+// （0.9.76 真机计数器实证，见 UndoRedo 驱动件
+// 头注）——旧形态以 insertText 键入回车永不达
+// 拆块支，117 装机步 3 红系量法红；结构键与普
+// 通键入一律走委托链，IME 组字段保留 UIText-
+// Input 本道（setMarkedText + insertText 提交
+// 即组字投递本体、App 的提交拍挂在 didChange
+// 消费面）。断言面：
 // 回车前字面（无标记段）→ 回车拆块同拍成胶囊
 // （标记段逐值 + 片段类在位 + Diag 成形行 +
 // 正文/runs 逐字无污染）→ 窗口渲染像素判读
@@ -74,7 +83,8 @@ enum UITestScenarioHashtagPill {
                         done(out)
                         return
                     }
-                    tv.insertText("#标题")
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "#标题")
                     out.assertions.append(a(
                         "model_text_synced",
                         block.text == "#标题",
@@ -110,7 +120,8 @@ enum UITestScenarioHashtagPill {
                     done(out)
                     return
                 }
-                tv.insertText("\n")
+                UITestScenarioUndoRedo
+                    .typeViaDelegateChain(tv, "\n")
                 let want = [NSRange(location: 0,
                                     length: 3)]
                 ctx.poll(timeoutMs: 5000) {
@@ -342,9 +353,14 @@ enum UITestScenarioHashtagPill {
                             location: 1, length: 1),
                         "(1,1)",
                         "\(tv.selectedRange)"))
+                    // 删 # 本体：委托链以选区 (0,1)
+                    // + 空替换投递（与旧 deleteBack-
+                    // ward 在落点 (1,0) 的删除等值，
+                    // 但经 shouldChange 真链）。
                     tv.selectedRange = NSRange(
-                        location: 1, length: 0)
-                    tv.deleteBackward()
+                        location: 0, length: 1)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "")
                     out.assertions.append(a(
                         "hash_deleted",
                         src.text == "标题",
@@ -399,8 +415,10 @@ enum UITestScenarioHashtagPill {
                         return
                     }
                     let literal = "==高亮== 与 #标签"
-                    tv.insertText(literal)
-                    tv.insertText("\n")
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, literal)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "\n")
                     // #标签 段：字面下标 10 起、长 3
                     // （== 高亮 == ␣ 与 ␣ # 标 签）。
                     let want = [NSRange(location: 10,
@@ -497,7 +515,8 @@ enum UITestScenarioHashtagPill {
                             done(out)
                             return
                         }
-                        tv.insertText("#")
+                        UITestScenarioUndoRedo
+                            .typeViaDelegateChain(tv, "#")
                         tv.setMarkedText(
                             "duhang",
                             selectedRange: NSRange(
@@ -537,8 +556,11 @@ enum UITestScenarioHashtagPill {
                                 "commit-form line",
                                 diagHit ? "seen"
                                     : "missing"))
-                            // 尾段拆块留空块（步 8）。
-                            tvNow.insertText("\n")
+                            // 尾段拆块留空块（步 8）：
+                            // 结构键走委托链真拆块。
+                            UITestScenarioUndoRedo
+                                .typeViaDelegateChain(
+                                    tvNow, "\n")
                             out.ok = out.assertions
                                 .allSatisfy { $0.pass }
                             done(out)
@@ -587,7 +609,8 @@ enum UITestScenarioHashtagPill {
                             done(out)
                             return
                         }
-                        tv.insertText("随记")
+                        UITestScenarioUndoRedo
+                            .typeViaDelegateChain(tv, "随记")
                         tv.setMarkedText(
                             "mingtian",
                             selectedRange: NSRange(

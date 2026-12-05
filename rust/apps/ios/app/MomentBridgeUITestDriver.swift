@@ -605,19 +605,23 @@ final class UITestDriver {
                 grades: grades(
                     "HT236：正文行内标签胶囊的真实"
                     + "输入路径回路——经注册表取真 "
-                    + "UITextView、以 UITextInput "
-                    + "insertText/deleteBackward 驱"
-                    + "动（与软键盘同一 delegate "
-                    + "链），证回车前字面/回车成形/"
-                    + "标记段逐值/像素圆角判读/删 # "
-                    + "辞焦溶解/与高亮并存；IME 组字"
-                    + "经 setMarkedText/insertText "
-                    + "同 delegate 链模拟（组字提交"
-                    + "成形 + 无标签提交负对照在证"
-                    + "据面，fix_hashtag_fullchain_"
-                    + "20261204）；物理键投递与真 "
-                    + "IME 词库行为不在证据面，归真"
-                    + "机终判。"),
+                    + "UITextView、结构键与普通键入"
+                    + "以真委托链驱动（typeViaDele-"
+                    + "gateChain：shouldChange → 放"
+                    + "行 replace → didChange；量法"
+                    + "更正 fix_hashtag_enter_form_"
+                    + "20261205——insertText 直写存"
+                    + "储绕过 shouldChange、非键盘等"
+                    + "价物，0.9.76 实证），证回车前"
+                    + "字面/回车成形/标记段逐值/像素"
+                    + "圆角判读/删 # 辞焦溶解/与高亮"
+                    + "并存；IME 组字段经 setMarked-"
+                    + "Text + insertText 提交模拟（组"
+                    + "字投递本体，组字提交成形 + 无"
+                    + "标签提交负对照在证据面，fix_"
+                    + "hashtag_fullchain_20261204）；"
+                    + "物理键投递与真 IME 词库行为不"
+                    + "在证据面，归真机终判。"),
                 steps: UITestScenarioHashtagPill
                     .steps),
             UITestScenarioDef(

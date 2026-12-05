@@ -5850,3 +5850,37 @@ if has '"EDIT hashtag commit-form"' MomentDiagCoverage.swift \
 else
   bad "HT245-9 覆盖登记/IME 场景步缺失"
 fi
+
+echo "[245c] 回车成形触发收敛（fix_hashtag_enter_form_20261205，0.9.117 装机桥验 hashtag_pill_roundtrip 步 3 红复盘：双断点——量法断点 = 场景以 UITextInput insertText 键入回车，而 insertText 直写文本存储绕过 shouldChangeTextIn（0.9.76 真机计数器实证、UndoRedo 驱动件头注在案），回车永不达拆块支、换行原生落字进模型（步 3 actual 正文 = 带换行的整串为决定性证据）；产品断点 = BlockTextView.updateUIView 重载门的 versionChanged 只放宽第一响应者条件、未入触发析取，块末拆块（源块文本不变）时源块整串重建永不触发、成形被推迟到焦点迁走后的 blur 刷新副作用而非同拍。根治 = 重载门触发析取并入 versionChanged（其定义注的既定意图）+ 场景结构键/普通键入改走真委托链 typeViaDelegateChain（步 3 断言逐字不动）；成形触发集收敛为三面同调 HashtagPillPaint 单点：重建面 reloadContent / 非编辑刷新面 / IME 提交拍 commit-form。本组锁触发单点与量法，行为判读归桥景全步 + 118 装机）"
+# HT245-10 重载门触发单点：versionChanged 在触
+# 发析取内（与放宽第一响应者条件的第二处同在，
+# 缺一即退回「版本变而文本不变则不重载」旧病）。
+if has '|| epochChanged || versionChanged)' MomentEditorText.swift \
+   && has '(!tv.isFirstResponder || versionChanged)' MomentEditorText.swift; then
+  ok "HT245-10 重载门触发析取含 versionChanged（拆块同拍重载）"
+else
+  bad "HT245-10 重载门触发析取漂移（versionChanged 脱落）"
+fi
+# HT245-11 场景量法：回车经真委托链投递；负对
+# 照——场景内 insertText 结构键与 deleteBackward
+# 零残留（IME 提交的两处 insertText 为组字投递
+# 本体、不在此列，其字面为中文提交串非结构键）。
+if grep -qF 'typeViaDelegateChain(tv, "\n")' MomentBridgeUITestHashtag.swift \
+   && ! grep -qF 'insertText("\n")' MomentBridgeUITestHashtag.swift \
+   && ! grep -qF 'deleteBackward()' MomentBridgeUITestHashtag.swift; then
+  ok "HT245-11 桥景回车走真委托链 + insertText 结构键/deleteBackward 零残留"
+else
+  bad "HT245-11 桥景量法漂移（结构键回落 insertText 或委托链缺失）"
+fi
+# HT245-12 两臂负对照 + 断言完整性：斜杠臂仍为
+# 模型级纯文本插入（不打 act 标记、成形归 T1
+# 重建面）；场景步 3 断言键逐字在位（量法更正
+# 不得弱化断言）。
+if grep -qF 'insertRun(b, at: s, run: ["text": "#"])' MomentEditorModelSlash.swift \
+   && has 'pill_formed_on_enter' MomentBridgeUITestHashtag.swift \
+   && has 'source_text_intact' MomentBridgeUITestHashtag.swift \
+   && has 'diag_form_logged' MomentBridgeUITestHashtag.swift; then
+  ok "HT245-12 斜杠臂纯文本插入在位 + 步 3 断言键逐字未弱化"
+else
+  bad "HT245-12 斜杠臂形态/步 3 断言键漂移"
+fi
