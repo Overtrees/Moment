@@ -5079,7 +5079,10 @@ PYEOF
 # 2026-12-04 用户真机实报：编辑页上滚背景被分割、接缝在
 # 页面下部横幅附近；同横幅诸页无恙唯编辑页。节号沿革：
 # §72/§73 已由批六手势头像条/Web 打印内缩两线占用，本线
-# 取 §74） ---
+# 取 §74；2026-12-05 fix_web_bg_root_single 续锁背景单源
+# 形态于本节 ④⑤⑥：#editor-root 无自带整屏背景 + 根派生
+# 单点承载 effective_bg，判据见 docs/reports/fix_web_bg_
+# root_single_20261205.md） ---
 # 机制锁（判据见 docs/reports/fix_web_editor_scroll_bg_
 # seam_20261204.md）：① .detail 整页高 = 100vh 稳定口径、
 #    动态视口单位（dvh/svh/lvh）不得出现在 .detail 规则
@@ -5115,13 +5118,29 @@ else:
 diag = (web / "src/diag.rs").read_text(encoding="utf-8")
 if "' det='" not in diag or "' doc='" not in diag:
     bad("diag.rs PROBE_JS 缺 det/doc 背景层量测字段（红线 9 记行）")
+# 背景单源续锁（fix_web_bg_root_single，2026-12-05 过滚
+# 接缝终判 H-A2）：④ #editor-root 不得再自带整屏背景
+# （旧内联形态 "background:{}" 须缺席、作负对照；元素
+# 底边恰在文档底、过滚入视口与画布填充成同值界面线，
+# 色值同源不解、唯撤层根治）；⑤ 根承载单点在位（App
+# 派生以 effective_bg 算值、apply_root_bg 落地——整屏
+# 背景的唯一 paint 源）；⑥ #editor-root 节点本体在位
+# （撤的是背景声明、不是节点）。
+editor_rs = (web / "src/editor.rs").read_text(encoding="utf-8")
+if '"background:{}' in editor_rs:
+    bad("editor.rs #editor-root 旧自有整屏背景形态回潮（背景单源已收敛根，禁止元素层再自带）")
+if 'id: "editor-root"' not in editor_rs:
+    bad("editor.rs #editor-root 节点缺失")
+main_rs = (web / "src/main.rs").read_text(encoding="utf-8")
+if "apply_root_bg(target.as_deref())" not in main_rs or "editor::effective_bg(&bgc)" not in main_rs:
+    bad("main.rs 根背景派生单点缺失（apply_root_bg 落地 / effective_bg 算值）")
 if not (root / "tests/probe_editor_bg_seam.mjs").exists():
     bad("tests/probe_editor_bg_seam.mjs 探针缺失")
 runall = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
 if "probe_editor_bg_seam" not in runall:
     bad("run_all_tests.sh 未登记 probe_editor_bg_seam")
 if not fail:
-    print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 run_all")
+    print("✓ §74 编辑页整页高：.detail=100vh 无动态单位 / Diag det·doc 记行 / 探针在位且登记 run_all / 背景单源（#editor-root 无自带整屏背景 + 根派生单点在位）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5606,6 +5625,65 @@ if "async function spanPaste(" not in pb or "B-8 跨段粘贴" not in pb:
     bad("probe_bridge_input B-8 口径未随 S4 改判（原生拖选 + 跨段粘贴）")
 if not fail:
     print("✓ §82 虚拟选区退役：editor.js 全文标识零命中（硬门）/ 引擎件逐项负对照（端点表/涂装/拖拽接管/Shift 步进/Ctrl+A 接管/双换行拼接）/ 原生归宿正锚三点 / 四探针口径连带清零 + B-8 改判在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
+# --- §78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag，
+# 2026-12-05；二次定因 Diag 缺口补行，判据 docs/reports/
+# diag_web_bg_seam_redux_20261205.md §六） ---
+# 机制锁：① APP SCROLLTRACE 采样行发射点在位（init 装配
+# install_scrolltrace + 采样记行 + capped 记账行）；
+# ② 采样字段集齐（t/pg/sy/vvh/vvot/ov/ih/det/doc——过滚
+# 判读须一次读全：过滚标志 ov、视口偏移 vvot 与文档侧
+# det/doc/ih 同行对照；pg 须为 'pg=' + pg 拼接形态——
+# 裸词形态曾漏过本锁、被探针 ②b 字段检查在 run_all 抓
+# 红，2026-12-05 补锁拼接形态堵盲区）；③ 节流与上限
+# 常量在位（100ms 节流 + 每页面段 60 行封顶，防滚动
+# 热路径刷屏与性能反噬）；
+# ④ PROBE_JS 增 thm（theme-color 当值）/erb（#editor-
+# root 下缘坐标）两字段（ROOTSET/POST 共用同一脚本）；
+# ⑤ probe_editor_bg_seam 含 SCROLLTRACE 采样断言（滚动
+# 后 Diag 有行且字段齐；ov 真值归真机、box 不锁）。
+# 节号沿革：§77 已由批七 Web 游程线占用，本线取 §78。
+echo "§78 过滚接缝 Diag 采样（feat_web_scrolltrace_diag）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, sys
+web = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §78 " + msg)
+diag = (web / "src/diag.rs").read_text(encoding="utf-8")
+if "fn install_scrolltrace" not in diag or "install_scrolltrace();" not in diag:
+    bad("diag.rs SCROLLTRACE 装配缺失（install_scrolltrace 定义/init 调用）")
+if "SCROLLTRACE t=" not in diag:
+    bad("diag.rs SCROLLTRACE 采样记行发射点缺失")
+if "SCROLLTRACE capped" not in diag:
+    bad("diag.rs SCROLLTRACE capped 记账行缺失")
+for tok in ("return 'pg=' + pg + ' sy='", "' vvh='", "' vvot='", "' ov='",
+            "' ih='", "' det='", "' doc='"):
+    if tok not in diag:
+        bad(f"SCROLLTRACE_JS 字段缺失: {tok}")
+if "SCROLLTRACE_CAP: usize = 60" not in diag:
+    bad("SCROLLTRACE 每页面段上限常量 60 缺失")
+if "SCROLLTRACE_THROTTLE_MS: f64 = 100.0" not in diag:
+    bad("SCROLLTRACE 节流常量 100ms 缺失")
+if "' thm='" not in diag or 'meta[name="theme-color"]' not in diag:
+    bad("PROBE_JS thm=（theme-color 当值）字段缺失")
+if "' erb='" not in diag or "getElementById('editor-root')" not in diag:
+    bad("PROBE_JS erb=（#editor-root 下缘坐标）字段缺失")
+probe = root / "tests/probe_editor_bg_seam.mjs"
+if not probe.exists():
+    bad("tests/probe_editor_bg_seam.mjs 探针缺失")
+else:
+    ptext = probe.read_text(encoding="utf-8")
+    if "SCROLLTRACE" not in ptext or "SCROLLTRACE t=" not in ptext:
+        bad("probe_editor_bg_seam 缺 SCROLLTRACE 采样断言")
+if not fail:
+    print("✓ §78 过滚采样：SCROLLTRACE 发射/字段/节流封顶 + PROBE thm·erb + 探针采样断言")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

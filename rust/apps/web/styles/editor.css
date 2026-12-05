@@ -189,6 +189,17 @@
     from { opacity: 1; transform: translate3d(0, 0, 0); }
     to   { opacity: 0.92; transform: translate3d(16px, 0, 0); }
 }
+/* 编辑页根节点进/出场三态（§39 F-2 内联样式迁全局表，
+   fix_web_bg_root_single 续）：editor.rs 以状态类切换承
+   载、不再走内联 style。三值与旧内联逐值相同（时长/曲
+   线字面量、不走 var()——与 base.css .page-slide-in 跟
+   随 --motion-page-transition 的口径有意分叉，根节点沿
+   原版字面量）；none 态类内显式 animation:none 覆写，
+   保旧内联覆写语义（摘除进场动画靠显式覆写落定、不靠
+   声明消失）。 */
+#editor-root.page-anim-in { animation: slideInFromRight 0.28s cubic-bezier(0.22,0.61,0.36,1) both; }
+#editor-root.page-anim-out { animation: slideOutToRight 0.28s cubic-bezier(0.22,0.61,0.36,1) forwards; }
+#editor-root.page-anim-none { animation: none; }
 .block {
     transition: transform 0.15s ease, opacity 0.15s ease;
     cursor: default;
@@ -1255,7 +1266,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
    不在本病面，维持原值）。落焦背景区口径不变义：.detail
    本体受理头部以下点按落焦的几何判定只读其盒，静止态本
    层高度与诸页同式（视口高下限），受理面不缩。§74 静态
-   锁 + probe_editor_bg_seam 守。 */
+   锁 + probe_editor_bg_seam 守。续（2026-12-05，
+   fix_web_bg_root_single）：#editor-root 自有整屏背景
+   已退役、整屏背景收敛根单源（过滚同值界面线 H-A2 根
+   治，见 editor.rs 根节点注）；本层现仅为内容盒，高度
+   口径不变。 */
 .detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
 .editor-pad { padding: calc(env(safe-area-inset-top) + 155px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 @media (max-width: 430px) { .editor-pad { padding-left: 16px; padding-right: 16px; } }

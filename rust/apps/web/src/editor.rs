@@ -659,39 +659,53 @@ pub fn Editor(
     };
     let link_state = link_for.read().clone();
     let (link_x, link_top, link_bottom) = *link_pos.read();
-    // 根节点进/出场（原版 editor.js 根 style 三态，时长/曲线
-    // 字面量与原版一致、不走 var()）：关闭中 slideOut
-    // forwards；进场 slideIn both、animDone 后摘除。摘除不能
-    // 用空串：dioxus-web 的 style 保留路径只覆写不删属性，
-    // 声明从 style 串里消失不会从 CSSOM 移除（计时与置位
-    // 均实测到达、动画却常驻），须显式 animation:none 覆写
+    // 根节点进/出场三态（§39 F-2 迁全局表）：状态类承载
+    // 于 styles/editor.css（#editor-root.page-anim-in/
+    // out/none），时长/曲线字面量与原版一致、不走 var()
+    // （与 .page-slide-in 跟随 --motion-page-transition
+    // 的口径有意分叉）：关闭中 out（slideOut forwards）；
+    // 进场 in（slideIn both）、animDone 后切 none 摘除。
+    // 摘除不靠声明消失（旧内联 style 路的教训：dioxus-web
+    // 的 style 保留路径只覆写不删属性、声明从 style 串
+    // 消失不会从 CSSOM 移除、动画却常驻），none 类内显
+    // 式 animation:none 覆写落定，与旧内联覆写语义逐值
+    // 相同。
     let page_anim = if closing {
-        "animation:slideOutToRight 0.28s cubic-bezier(0.22,0.61,0.36,1) forwards;"
+        "page-anim-out"
     } else if *page_anim_done.read() {
-        "animation:none;"
+        "page-anim-none"
     } else {
-        "animation:slideInFromRight 0.28s cubic-bezier(0.22,0.61,0.36,1) both;"
+        "page-anim-in"
     };
 
     rsx! {
         div {
             id: "editor-root",
-            // 有效背景（自定义色深色压暗 / 默认 #DAE3F0 / 深色 #000）；
-            // 写具体色不用 var()（CSSOM 对 var() 简写静默拒绝的坑）。
-            // 恒自带有效背景、关闭中不改 transparent：离页窗口
-            // 内页面状态未提交（Nav 提交点后移，selected 保留
-            // 至卸载帧），根色派生同刻给出同一备忘的有效背景，
-            // 本节点自有底与根色单源同值——不是异色第二来源，
-            // 编辑器以自身底色出场、衬底不透入页色；提交帧本
-            // 实例卸载与根色翻值同属一次渲染提交（返回列表顶
-            // 部白带定案终版，见 main.rs 根色派生注）。曾试
-            // closing 改 transparent：带区虽正，衬底透出列表
-            // 色 8 色阶成交换式残差，已回退。
-            style: format!(
-                "background:{};{}",
-                effective_bg(&bg_state),
-                page_anim
-            ),
+            // 背景单源（fix_web_bg_root_single，2026-12-05）：
+            // 本节点不再自带整屏背景——整屏背景由根色派生
+            // 单点承载（编辑页在场时 html/body 内联
+            // backgroundColor 与 --mn-root-bg 恒为本篇有效
+            // 背景，与旧自有底逐值相同）。沿革：本节点自有底
+            // 本为返回列表顶部白带定案（2026-11-23）的留置形
+            // 态，前提是「与根色同值即非第二来源」；2026-12-05
+            // 过滚接缝终判推翻该前提在过滚面的成立——真机
+            // Diag 实证（SCROLLTRACE 过滚 32 采样 det/doc/ih/
+            // vvh 全恒定、五路同色、erb 恰抵文档底）：唯编辑
+            // 页把整屏背景托给元素层、其底边恰在文档底边，
+            // 底部过滚时该边被拉入视口，与浏览器以根色对文
+            // 档外区域的画布填充之间成同值绘制界面线（H-A2）。
+            // 色值同源救不了界面边，唯撤层根治：本节点透明
+            // 后，文档内由根背景透下、文档外由画布以同源根
+            // 色填充，同一 paint 源、无元素底边可入视口。离
+            // 页窗口内页面状态未提交（Nav 提交点后移），根
+            // 派生同刻仍给出本篇有效背景，出场衬底即根色同
+            // 值（与 2026-11-23 closing 改 transparent 旧案的分
+            // 界：旧案失败于状态已提交、根已翻列表色；现行
+            // 提交点后移使窗口内根恒为编辑色，见 main.rs 根
+            // 色派生注）。稳态视觉逐值不变：默认 #DAE3F0 /
+            // 自定义色 / 深色压暗皆经 effective_bg 在根上同
+            // 一派生（set_bg 发起任务内先行直写同点）。
+            class: "{page_anim}",
             button {
                 class: "editor-fab left",
                 aria_label: "{crate::i18n::t(\"editor.back_aria\")}",

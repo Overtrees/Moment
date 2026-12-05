@@ -23,7 +23,10 @@
 //     .page-current 无子元素），编辑器不进 fixed 离页层
 //     （.editor-stage.leaving 计算 position 非 fixed）、以
 //     当前页身份在流内播 slideOut，#editor-root 自有底恒
-//     为开时基线；根色派生（页面状态纯函数、输入无离页
+//     为开时基线（2026-12-05 fix_web_bg_root_single 后
+//     基线即透明：自有整屏背景已退役、整屏背景收敛根单
+//     源，本断言现锁「离页全程恒透明」、出场衬底色由根
+//     色恒编辑值断言承载）；根色派生（页面状态纯函数、输入无离页
 //     特例）窗口内恒为编辑值（提交点语义保留：selected
 //     留至卸载帧同任务才清除）；提交帧编辑器卸载、列表
 //     挂载、根色翻转同帧（列表首现与根色撤除 ±1 帧对
@@ -223,7 +226,7 @@ function assess(label, fr, t0, { checkBg, edBase, checkSlide, serial }) {
     ok(`${label} 离页基线已捕获`, !!edBase && !!edBase.varBg && !!edBase.edBg,
        edBase ? `var=${edBase.varBg} ed=${edBase.edBg}` : '无基线');
     if (lvIdxs.length > 0 && edBase) {
-      ok(`${label} 离页期间编辑器根自有底恒为基线`,
+      ok(`${label} 离页期间编辑器根自有底恒为基线（单源后基线=透明）`,
          lvIdxs.every((i) => F[i].edbg === edBase.edBg),
          String(F[lvIdxs[0]].edbg));
       ok(`${label} 离页期间根色恒为编辑值（状态未提交）`,

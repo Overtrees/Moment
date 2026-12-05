@@ -789,6 +789,7 @@ pub fn init() {
         on_hide.forget();
     }
     install_error_hooks();
+    install_scrolltrace();
 }
 
 // ── 等级维（2026-11-25 改版）────────────────────────
@@ -1041,6 +1042,14 @@ pub fn batch(script: &str) -> Option<String> {
 /// 「整页高是否随滚动/工具栏伸缩而变」的一手量测：修复
 /// 后 det/doc 在同一编辑会话内应恒定（.detail 已收敛
 /// 100vh 稳定口径），若再随 vv 变化即病灶复活。
+/// thm/erb 两字段（feat_web_scrolltrace_diag 补，过滚接缝
+/// 二次定因 Diag 缺口，判据 diag_web_bg_seam_redux §六）：
+/// thm = theme-color meta 当前 content（双 meta 按当前
+/// scheme 取生效者、无则 (absent)）——验铬面值与根色同
+/// 步（过滚画布填充若取铬面值、其当值须先有账）；erb =
+/// #editor-root 下缘的文档坐标（offsetTop 链累加 +
+/// offsetHeight，不在编辑页为 na）——与 doc 之差即文档
+/// 底 body 条宽，供判读界面线落在 erb 处还是 doc 处。
 const PROBE_JS: &str = r#"(() => {
   const de = document.documentElement, bd = document.body;
   const cs = getComputedStyle(de), bs = getComputedStyle(bd);
@@ -1049,6 +1058,21 @@ const PROBE_JS: &str = r#"(() => {
   bd.appendChild(p); const sat = getComputedStyle(p).paddingTop; p.remove();
   const vv = window.visualViewport;
   const det = document.querySelector('.detail');
+  const dark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false;
+  let thm = '(absent)';
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    const md = m.getAttribute('media') || '';
+    if ((dark && md.indexOf('dark') >= 0) || (!dark && md.indexOf('light') >= 0)) {
+      thm = m.getAttribute('content') || '(absent)';
+    }
+  });
+  const er = document.getElementById('editor-root');
+  let erb = 'na';
+  if (er) {
+    let y = 0, n = er;
+    while (n) { y += n.offsetTop; n = n.offsetParent; }
+    erb = String(y + er.offsetHeight);
+  }
   const nc = s => s.replace(/\s/g, '');
   return 'html=' + nc(cs.backgroundColor) + ' body=' + nc(bs.backgroundColor)
     + ' var=' + (cs.getPropertyValue('--mn-root-bg').trim() || '(unset)')
@@ -1056,7 +1080,8 @@ const PROBE_JS: &str = r#"(() => {
     + ' inl=' + (nc(de.style.backgroundColor) || '(unset)') + '/' + (nc(bd.style.backgroundColor) || '(unset)')
     + ' vv=' + (vv ? Math.round(vv.height) + '/' + Math.round(vv.offsetTop) : '-')
     + ' sy=' + Math.round(window.scrollY || 0) + ' sat=' + sat
-    + ' det=' + (det ? det.offsetHeight : -1) + ' doc=' + de.scrollHeight;
+    + ' det=' + (det ? det.offsetHeight : -1) + ' doc=' + de.scrollHeight
+    + ' thm=' + thm + ' erb=' + erb;
 })()"#;
 
 /// 残留普查：交接/清理类节点的存亡计数 + body 直接子节点。
@@ -1176,6 +1201,183 @@ pub fn log_modal(tag: &str, phase: &str) {
             }
         }
     }
+}
+
+// ── 过滚接缝滚动采样（feat_web_scrolltrace_diag，2026-12-05）──
+// 背景：批六 §74 首诊（.detail 100dvh→100vh）上线后用户真
+// 机两报接缝依旧，二次定因（docs/reports/diag_web_bg_seam_
+// redux_20261205.md）坐实形态 = 只在底部 rubber-band 过滚
+// 时出现、正常滚动无——既有 Diag 对过滚瞬间零采样（ROOTSET
+// 只在根色写入点发射、det/doc 恒定与画布绘制不在同一量
+// 面），本采样补此缺口：拉动全程 det/doc/vvh/vvot/ih 是否
+// 真恒定，须有行可查，应用侧才可结案或回滚定因。
+// 形态：init 装配一次（幂等）、全页在场（编辑页/设置子
+// 页/首页同装，判读须跨页对照、行内 pg= 自带页面签名）；
+// 事件源 = window scroll + visualViewport resize/scroll；
+// 节流 = 前缘 100ms 直采 + 尾缘补采一发（过滚峰值不丢、
+// 静止后不空转）；去重 = 采样串与上行逐字同则不记行；
+// 上限 = 每页面段（pg 签名变化即新段）60 行，超出停记
+// 并补一行 capped 记账（每段至多一行）。
+// 性能口径：事件处理只做一次时刻比较，采样至多每 100ms
+// 一次同步批量 eval（与 PROBE_JS 同量级、亚毫秒），记行
+// 仅在值变化时发生——滚动热路径无布局写、无额外重排请
+// 求（offsetHeight/scrollHeight 为读量测，与既有探针同级）。
+const SCROLLTRACE_CAP: usize = 60;
+const SCROLLTRACE_THROTTLE_MS: f64 = 100.0;
+
+/// 采样脚本：返回「pg= sy= vvh= vvot= ov= ih= det= doc=」
+/// 一行串（t= 由记行侧补 performance.now）。ov = 过滚标
+/// 志（sy<0 或 sy+ih>doc+1 时 1）；pg = 页面签名（edit/
+/// advanced/recycle/diag/imgpage/settings/home 粗分，够
+/// 跨页对照与分段封顶）。
+const SCROLLTRACE_JS: &str = r#"(() => {
+  const de = document.documentElement;
+  const vv = window.visualViewport;
+  const det = document.querySelector('.detail');
+  const sy = Math.round(window.scrollY || 0);
+  const ih = window.innerHeight;
+  const doc = de.scrollHeight;
+  const ov = (sy < 0 || sy + ih > doc + 1) ? 1 : 0;
+  let pg = 'home';
+  if (det) pg = 'edit';
+  else if (document.querySelector('.advanced-page')) pg = 'advanced';
+  else if (document.querySelector('.recycle-page')) pg = 'recycle';
+  else if (document.querySelector('.diag-page')) pg = 'diag';
+  else if (document.querySelector('.img-page')) pg = 'imgpage';
+  else if (document.querySelector('.page-content')) pg = 'settings';
+  return 'pg=' + pg + ' sy=' + sy
+    + ' vvh=' + (vv ? Math.round(vv.height) : -1)
+    + ' vvot=' + (vv ? Math.round(vv.offsetTop) : -1)
+    + ' ov=' + ov + ' ih=' + ih
+    + ' det=' + (det ? det.offsetHeight : -1) + ' doc=' + doc;
+})()"#;
+
+#[derive(Default)]
+struct ScrollTraceState {
+    /// 上一行采样串（去重比对；含 pg 前缀）。
+    last_key: String,
+    /// 当前页面段签名与段内已记行数（封顶分段）。
+    page: String,
+    count: usize,
+    capped: bool,
+    /// 节流账：上次采样时刻与尾缘补采是否已挂。
+    last_sample_ms: f64,
+    trailing_armed: bool,
+}
+
+fn scrolltrace_state() -> &'static Mutex<ScrollTraceState> {
+    static ST: OnceLock<Mutex<ScrollTraceState>> = OnceLock::new();
+    ST.get_or_init(|| Mutex::new(ScrollTraceState::default()))
+}
+
+fn perf_now_ms() -> f64 {
+    web_sys::window()
+        .and_then(|w| w.performance())
+        .map(|p| p.now())
+        .unwrap_or(0.0)
+}
+
+/// 采一发：值无变化不记行；页面段变化重置封顶计数；段
+/// 内超 60 行停记并补 capped 记账行（每段一行）。
+fn scrolltrace_sample() {
+    let Some(s) = batch(SCROLLTRACE_JS) else {
+        return;
+    };
+    let mut emit: Option<String> = None;
+    let mut emit_capped = false;
+    {
+        let mut st = scrolltrace_state().lock().unwrap();
+        if s == st.last_key {
+            return;
+        }
+        st.last_key = s.clone();
+        let pg = s.split(' ').next().unwrap_or("").to_string();
+        if pg != st.page {
+            st.page = pg;
+            st.count = 0;
+            st.capped = false;
+        }
+        if st.count >= SCROLLTRACE_CAP {
+            if !st.capped {
+                st.capped = true;
+                emit_capped = true;
+            }
+        } else {
+            st.count += 1;
+            emit = Some(s);
+        }
+    }
+    if emit_capped {
+        log("APP", "SCROLLTRACE capped");
+    }
+    if let Some(s) = emit {
+        let t = perf_now_ms() as i64;
+        log("APP", &format!("SCROLLTRACE t={t} {s}"));
+    }
+}
+
+/// 事件入口（节流）：距上次采样 ≥100ms 直采；否则至多
+/// 挂一发尾缘补采（到点重采最终态），保证过滚峰值与回
+/// 弹终态不丢、又不在滚动中高频 eval。
+fn scrolltrace_on_event() {
+    let now = perf_now_ms();
+    let arm_delay: Option<i32> = {
+        let mut st = scrolltrace_state().lock().unwrap();
+        if now - st.last_sample_ms >= SCROLLTRACE_THROTTLE_MS {
+            st.last_sample_ms = now;
+            None
+        } else if !st.trailing_armed {
+            st.trailing_armed = true;
+            Some((SCROLLTRACE_THROTTLE_MS - (now - st.last_sample_ms)).ceil() as i32)
+        } else {
+            return;
+        }
+    };
+    match arm_delay {
+        None => scrolltrace_sample(),
+        Some(delay) => {
+            if let Some(w) = web_sys::window() {
+                let cb = wasm_bindgen::closure::Closure::once_into_js(move || {
+                    {
+                        let mut st = scrolltrace_state().lock().unwrap();
+                        st.trailing_armed = false;
+                        st.last_sample_ms = perf_now_ms();
+                    }
+                    scrolltrace_sample();
+                });
+                let _ = w.set_timeout_with_callback_and_timeout_and_arguments_0(
+                    cb.unchecked_ref(),
+                    delay.max(0),
+                );
+            } else {
+                scrolltrace_state().lock().unwrap().trailing_armed = false;
+            }
+        }
+    }
+}
+
+static SCROLLTRACE_INSTALLED: AtomicBool = AtomicBool::new(false);
+
+/// 滚动采样装配（init 调一次，幂等）：window scroll +
+/// visualViewport resize/scroll 三源同入口；装配后先采
+/// 一发静止基线行（判读的静止对照端）。
+fn install_scrolltrace() {
+    if SCROLLTRACE_INSTALLED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let Some(w) = web_sys::window() else { return };
+    let on_event = wasm_bindgen::closure::Closure::wrap(Box::new(move |_: web_sys::Event| {
+        scrolltrace_on_event();
+    }) as Box<dyn FnMut(web_sys::Event)>);
+    let cb: &js_sys::Function = on_event.as_ref().unchecked_ref();
+    let _ = w.add_event_listener_with_callback("scroll", cb);
+    if let Some(vv) = w.visual_viewport() {
+        let target: web_sys::EventTarget = vv.unchecked_into();
+        let _ = target.add_event_listener_with_callback("resize", cb);
+        let _ = target.add_event_listener_with_callback("scroll", cb);
+    }
+    on_event.forget();
+    scrolltrace_sample();
 }
 
 pub fn lines() -> Vec<String> {
