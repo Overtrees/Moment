@@ -4876,7 +4876,7 @@ else
   bad "TH227 卡面胶囊去 # 漂移：$TH227OUT"
 fi
 
-echo "[236] 正文行内标签胶囊（fix_editor_hashtag_pill_20261204，HT236，用户 2026-12-04 钉死形态：正文输入 #标题、回车后即时渲染成胶囊包裹文本——与卡面 .glass-tag 同语义、非仅变色；定因：编辑面 runs 模型无 hashtag 通道 + 字面 acts 的显示层涂装链无此函数，两层皆缺；落法 = 扫描单点（与 Web scan_tags/卡面派生同口径）+ 显示层涂装（自定义键、不入 runs）+ TextKit 2 定制布局片段绘真胶囊（glass 令牌族）；成形时机与 Web Enter 臂同点：编辑中不刷新、回车重建面成形；本组归静态段（纯源码扫描），行为面由宿主 harness（扫描器实跑）+ 装机景 hashtag_pill_roundtrip（真实输入路径）守）"
+echo "[236] 正文行内标签胶囊（fix_editor_hashtag_pill_20261204，HT236，用户 2026-12-04 钉死形态：正文输入 #标题、回车后即时渲染成胶囊包裹文本——与卡面 .glass-tag 同语义、非仅变色；定因：编辑面 runs 模型无 hashtag 通道 + 字面 acts 的显示层涂装链无此函数，两层皆缺；落法 = 扫描单点（与 Web scan_tags/卡面派生同口径）+ 显示层涂装（自定义键、不入 runs）+ TextKit 2 定制布局片段绘真胶囊（glass 令牌族）；成形时机与 Web Enter 臂同点：编辑中不刷新、回车重建面成形；本组归静态段（纯源码扫描），行为面由宿主 harness（扫描器实跑）+ 装机景 hashtag_pill_roundtrip（真实输入路径）守；2026-12-05 改判增补 HT236-8（fix_pill_no_hash，用户裁定双端同步）：渲染态胶囊去 #、只显文字——抑制 = 首字前景透明 + kern 进宽补偿、清除面逐值还原、done 覆写后建串尾重申）"
 HT236OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -4967,6 +4967,32 @@ need("HT236-6 diag",
 # HT236-7 装机景注册在位（行为面归该景实跑）。
 need("HT236-7 scenario",
      '"hashtag_pill_roundtrip"' in driver)
+# HT236-8 渲染态去 #（fix_pill_no_hash_
+# 20261205 改判，用户 2026-12-05 18:28 裁定
+# 双端同步：胶囊只显文字、不显 #；推翻 HT236
+# 初版「# 字面保留在胶囊内」口径——原口径与
+# Web/core 旧锁定形同值、裁定双端改判，判据
+# 随裁定改判、旧口径入负对照，注血统于此）。
+# 锁的机制 = 涂装单点内的字形抑制三件（抑
+# 制/还原/重申各一定义）+ 两涂装面（apply/
+# refresh）抑制与还原调用各恰一对 + done 覆
+# 写后的重申调用在建串尾恰一 + runs 回读不
+# 消费 kern（数据零侵入负对照扩面）。
+need("HT236-8 suppress-def",
+     core.count("func suppressHashGlyph") == 1
+     and core.count("func restoreHashGlyph") == 1
+     and core.count("func reassertHashSuppression")
+     == 1)
+need("HT236-8 suppress-sites",
+     core.count("suppressHashGlyph(in:") == 2
+     and core.count("restoreHashGlyph(in:") == 2
+     and core.count("value: UIColor.clear") == 2)
+need("HT236-8 reassert-site",
+     inline.count("reassertHashSuppression(in:") == 1)
+need("HT236-8 runs-kern-clean",
+     "kern" not in runs_seg)
+need("HT236-8 old-form-retired",
+     "不隐藏字面字符" not in core)
 if problems:
     print("HT236 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -4974,7 +5000,7 @@ print("HT236 OK")
 PYEOF
 )
 if [ "$HT236OUT" = "HT236 OK" ]; then
-  ok "HT236-1..7 正文行内标签胶囊（扫描单点同口径 / 涂装两面单点 / runs 零侵入负对照 / 代码块排除 / glass 令牌单源 / 片段绘制+记行 / 装机景注册）"
+  ok "HT236-1..8 正文行内标签胶囊（扫描单点同口径 / 涂装两面单点 / runs 零侵入负对照 / 代码块排除 / glass 令牌单源 / 片段绘制+记行 / 装机景注册 / 渲染态去 # 字形抑制）"
 else
   bad "HT236 正文行内标签胶囊漂移：$HT236OUT"
 fi

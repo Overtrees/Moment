@@ -19,9 +19,10 @@
 // 产生与托管统一归本派生遍（普查节举证见报告
 // impl_editor_native_text_run_20261205.md）。
 // 数据零侵入不变：派生产物只落显示层属性
-// （.momentHashtag/前景覆写/高亮底），Marks.
-// runs(from:) 回读不消费，text/runs/落盘逐字
-// 不变。
+// （.momentHashtag/前景覆写/高亮底/胶囊去 #
+// 的 kern 进宽补偿——fix_pill_no_hash），
+// Marks.runs(from:) 回读不消费（前景/kern 逐
+// 键已核），text/runs/落盘逐字不变。
 
 import Foundation
 import UIKit
@@ -67,6 +68,14 @@ enum InlineDerive {
                 to: m, baseColor: baseColor)
         }
         applyDoneStyle(m, block: block)
+        // 去 # 重申（fix_pill_no_hash_20261205）：
+        // done 全串前景覆写会盖回抑制的透明前景
+        // ——收尾按标记段重申首字透明（机制单点
+        // 在 HashtagPillPaint、本处只调用）。
+        if pills > 0 {
+            HashtagPillPaint
+                .reassertHashSuppression(in: m)
+        }
         return (m, pills)
     }
 
