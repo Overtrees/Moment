@@ -78,16 +78,28 @@
   };
 
   let composing = false;
-  root.addEventListener('compositionstart', () => { composing = true; });
+  // 组字段落（S2）：compositionstart 时的选区锚点段——全量
+  // 同步的组字延后判定以它为准（宿主口径，见 collectSync）。
+  let composingBid = null;
+  root.addEventListener('compositionstart', () => {
+    composing = true;
+    const sel = window.getSelection();
+    const aEl = sel && sel.anchorNode && root.contains(sel.anchorNode)
+      ? nodeBlockEl(sel.anchorNode) : null;
+    composingBid = aEl ? aEl.dataset.bid : null;
+  });
   root.addEventListener('compositionend', (e) => {
     composing = false;
+    composingBid = null;
     // 组字结束显式重放输入管线（批 1 B-11，原版双跑口径）：
     // 组字期间的 input 被 composing 守卫挡下，部分 WebKit 在
     // compositionend 后不补发 input——斜杠检测/智能前缀/音乐
     // 复检会漏掉已提交文本。这里以组字目标块直调 processInput
     // （具名函数声明、前向引用靠提升）；浏览器随后补发的
     // input 再跑一遍同管线，各项均为幂等复检（原版同为双跑）。
-    const el = e.target && e.target.closest ? e.target.closest('[data-bid]') : null;
+    // 目标块经 editableOf 解析（游程下事件 target 是宿主、
+    // 靠选区锚点段回落）。
+    const el = editableOf(e);
     if (el) processInput(el);
   });
 
@@ -96,7 +108,28 @@
   let lastFocusBid = null;
   let musicPasteTx = null;
 
-  const editableOf = (e) => e.target.closest ? e.target.closest('[data-bid]') : null;
+  const editableOf = (e) => {
+    const t = e.target;
+    if (t && t.closest) {
+      const el = t.closest('[data-bid]');
+      if (el) return el;
+    }
+    // 游程宿主下事件 target 是宿主（自身无 data-bid）：活动
+    // 段 = 原生选区锚点所在段落（与光标段跟踪器同源）。
+    const sel = window.getSelection();
+    if (sel && sel.anchorNode && root.contains(sel.anchorNode)) return nodeBlockEl(sel.anchorNode);
+    return null;
+  };
+
+  // 宿主口径（S2，设计 §2.4 的 DOM 侧映射单点）：段落的
+  // 可编辑宿主 = 最近的 [contenteditable] 祖先——游程段
+  // 落 → .run-host / .list-wrap；自带宿主块（codeBlock /
+  // mdsrc / 音乐胶囊）→ 自身。聚焦一律先聚焦宿主、再在
+  // 段落内以 Range 置光标（陷阱 2）。
+  function hostOf(el) {
+    if (!el || !el.closest) return el;
+    return el.closest('[contenteditable]') || el;
+  }
 
   function fragHtml(range) {
     const d = document.createElement('div');
@@ -126,7 +159,7 @@
     return Array.from(root.querySelectorAll('[data-bid]')).filter((n) => n.isContentEditable);
   }
   function setCaretEdge(el, toEnd) {
-    el.focus();
+    hostOf(el).focus();
     const r = document.createRange();
     r.selectNodeContents(el);
     r.collapse(!toEnd);
@@ -135,7 +168,7 @@
     sel.addRange(r);
   }
   function setCaretByPoint(el, x, y) {
-    el.focus();
+    hostOf(el).focus();
     if (!document.caretRangeFromPoint) return false;
     const range = document.caretRangeFromPoint(x, y);
     if (!range || !el.contains(range.startContainer)) return false;
@@ -381,6 +414,17 @@
       if (el.dataset.btype === 'mdsrc') return;
       // 音乐输入胶囊的文本是占位/待解析 URL，不落模型（节点无 children）
       if (el.dataset.btype === 'musicInput') return;
+      // 组字段落延后（S2 陷阱 1）：组字中 innerHTML 是未
+      // 提交的组字中间态、绝不入模型；延后 ≠ 丢弃——
+      // compositionend 重放 processInput、随后的 inputSync
+      // 与下一拍全量自然收。设计 §1.4 记述的 data-ime-defer
+      // 延后在代码中从未存在（全仓 grep 零命中），本段按
+      // 其意图以宿主口径补齐：焦点恒在宿主、段落身份只能
+      // 由组字起点段（compositionstart 锚点段）给出。
+      if (composing && composingBid && el.dataset.bid === composingBid) {
+        mnNote('sync defer composing bid=' + composingBid);
+        return;
+      }
       map[el.dataset.bid] = el.innerHTML;
     });
     return map;
@@ -466,7 +510,7 @@
   function placeNativeAt(pos) {
     const el = root.querySelector('[data-bid="' + pos.bid + '"]');
     if (!el) return;
-    el.focus();
+    hostOf(el).focus();
     const p = rangePoint(el, pos.off);
     const r = document.createRange();
     r.setStart(p[0], p[1]);
@@ -767,6 +811,47 @@
     if (ends.a.bid !== xsel.a.bid || ends.a.off !== xsel.a.off) clearXsel();
   });
 
+  // 光标段跟踪器（S2 陷阱 3）：游程宿主下 focusin 只到宿
+  // 主、不再逐段触发——活动段改由此跟踪：原生选区锚点段
+  // 变化即发 focusBlock（与旧 focusin 同语义：活动段 =
+  // 光标所在段），lastFocusBid / focusUnit（拾起的「光标
+  // 在本块」守卫）同拍更新。焦点不在正文宿主内（标题坞 /
+  // 点原子块后焦点落 body 等）不跟踪。
+  // 同一监听兼跨段选区守卫：触摸手柄 / 键盘扩展在宿主内
+  // 新能把原生选区跨段展开——展开即转既有 xsel（端点读
+  // 原生选点、编辑走 replaceRange：K5 契约不变、只换驱
+  // 动源）；原生光标随 setXsel 收拢锚点、高亮由 xsel 承
+  // 担，与鼠标拖拽接管同形态。组字中不转（组字选区是输
+  // 入法自有）。
+  let caretBid = null;
+  onGlobal(document, 'selectionchange', () => {
+    if (dragSel || composing) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.anchorNode || !root.contains(sel.anchorNode)) return;
+    const aEl = nodeBlockEl(sel.anchorNode);
+    if (!aEl) return;
+    const host = hostOf(aEl);
+    if (!host || document.activeElement !== host) return;
+    if (!sel.isCollapsed && !xsel) {
+      const ends = nativeEnds();
+      if (ends && ends.a.bid !== ends.f.bid) {
+        mnNote('sel native-span->xsel a=' + ends.a.bid + '@' + ends.a.off + ' f=' + ends.f.bid + '@' + ends.f.off);
+        setXsel(ends.a, ends.f, null);
+        return;
+      }
+    }
+    if (sel.isCollapsed || xsel) {
+      const bid = aEl.dataset.bid;
+      if (bid !== caretBid) {
+        caretBid = bid;
+        lastFocusBid = bid;
+        focusUnit = unitOf(aEl);
+        dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid }));
+        mnNote('focus caret-track bid=' + bid);
+      }
+    }
+  });
+
   // 斜杠行悬停同步选中（D-7，原版 onPointerEnter/onMouseEnter
   // 即 setSlashSelectedIndex）：悬停行即 sel，Enter 分支读
   // .slash-row.sel 应用的随之是悬停项；已是 sel 的行不重复
@@ -1007,6 +1092,8 @@
       if (!cur) return;
       if (cur.dataset.btype === 'mdsrc') return;
       if (cur.dataset.btype === 'musicInput') return;
+      // 组字段落延后与 collectSync 同口径（S2 陷阱 1）。
+      if (composing && composingBid && dbid === composingBid) return;
       map[dbid] = cur.innerHTML;
     });
     return map;
@@ -1160,6 +1247,10 @@
   root.addEventListener('focusin', (e) => {
     const el = editableOf(e);
     if (el) {
+      // 游程段落的 focusin 只到宿主、活动段由光标段跟踪
+      // 器发 focusBlock（陷阱 3）；本监听只接管自带宿主
+      // 的块（hostOf(el) === el：codeBlock/mdsrc/胶囊）。
+      if (hostOf(el) !== el) return;
       lastFocusBid = el.dataset.bid;
       dioxus.send(JSON.stringify({ op: 'focusBlock', id: el.dataset.bid }));
     }
@@ -1183,8 +1274,17 @@
   }, true);
 
   root.addEventListener('focusout', (e) => {
-    const el = editableOf(e);
+    let el = editableOf(e);
+    if (!el && caretBid && e.target && e.target.closest && e.target.closest('[contenteditable]')) {
+      // 宿主失焦且选区已撤（部分 WebKit blur 后选区即空，
+      // editableOf 无从解析）：离焦段 = 跟踪器记的光标段，
+      // blurBlock 与下方失焦回顶判定以它为准（陷阱 3 的
+      // 失焦侧）。
+      el = root.querySelector('[data-bid="' + caretBid + '"]');
+      if (el) mnNote('focus host-focusout bid=' + caretBid);
+    }
     if (el) {
+      if (el.dataset.bid === caretBid) caretBid = null;
       dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
       if (el.dataset.btype === 'mdsrc') {
         dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
@@ -1924,7 +2024,7 @@
     // 经常落空；无选区时加粗/斜体更是空转。新实现：剥离前先
     // 按偏移捕获选区，剥离后按偏移差重建选区，再手工包裹元素；
     // 无选区则插入带原版占位文「文字」的包裹，光标落其后。
-    el.focus();
+    hostOf(el).focus();
     const sel = window.getSelection();
     let range = null;
     if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
@@ -2039,7 +2139,7 @@
     url = String(url).replace(/\(/g, '%28').replace(/\)/g, '%29');
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return '';
-    el.focus();
+    hostOf(el).focus();
     const had = restoreSel(el);
     const sel = window.getSelection();
     if (had && sel.rangeCount && !sel.getRangeAt(0).collapsed) {
@@ -2073,7 +2173,10 @@
         else { mnNote('focus retry exhausted bid=' + bid); }
         return;
       }
-      el.focus();
+      // 陷阱 2（S2）：先聚焦宿主、再在段落内以文本游走置
+      // Range——段落自身非 contenteditable 时 el.focus()
+      // 是空转（焦点不入、键盘不达）。
+      hostOf(el).focus();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let remaining = offset;
       let n = walker.nextNode();
@@ -2266,6 +2369,12 @@
     while (el && el !== body && el !== root) {
       const p = el.parentElement;
       if (!p) return null;
+      // 游程段落即单元（S2）：上行到 .run-host 直子即停，
+      // 不把整宿主当一个单元（段落自身形状/拖拽口径与逐
+      // 块时代的块单元一致）。
+      if (p.classList && p.classList.contains('run-host')) {
+        return unitBids(el) ? el : null;
+      }
       if (p === body || (p.classList && p.classList.contains('editor-column'))) {
         return unitBids(el) ? el : null;
       }
@@ -2280,6 +2389,11 @@
     const collect = (parent) => {
       for (const child of parent.children) {
         if (child.classList && child.classList.contains('editor-column')) { collect(child); continue; }
+        // 游程宿主展开为段落单元（S2）：宿主本体不是单元。
+        if (child.classList && child.classList.contains('run-host')) {
+          for (const p of child.children) { if (unitBids(p)) out.push(p); }
+          continue;
+        }
         if (unitBids(child)) out.push(child);
       }
     };
@@ -2319,7 +2433,12 @@
   // focusUnit 只作「光标在本块内」判定（触屏文本块长按
   // 不武装的依据）；旧拖柄的 hover/click/scroll 刷新监听
   // 已随拖柄删除。
-  root.addEventListener('focusin', (e) => { focusUnit = unitOf(e.target); });
+  root.addEventListener('focusin', (e) => {
+    // .run-host 的 focusUnit 由光标段跟踪器按锚点段给出
+    //（宿主本体不是段落单元）；其余沿旧口径。
+    if (e.target && e.target.classList && e.target.classList.contains('run-host')) return;
+    focusUnit = unitOf(e.target);
+  });
   // 单元分类：data-bids 多块组与 todo/标注/列表等含内嵌
   // 可编辑区的为组合块；blk-wrap（data-wrapbid）为原子
   // 块；单元本体即 contenteditable 文本的为文本块；其

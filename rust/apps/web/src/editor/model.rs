@@ -320,11 +320,8 @@ pub(super) fn normalize_inline_forms(doc: &mut Vec<Node>) -> usize {
 /// use-editor-dom.js:117-132 还原为单个源码段（其余块消
 /// 失）。Rust 块流在渲染层等价成组，点击时把模型合并回
 /// 首块（见 MergedListPreview），存储形态不变（段落文本本
-/// 就可含 \n）。
-pub(super) enum FlowRun {
-    Single(usize),
-    ListGroup(Vec<usize>),
-}
+/// 就可含 \n）。成组划分在 render.rs 的 text_runs（S2 起
+/// 取代旧 flow_runs/FlowRun，组员判定仍为本函数单点）。
 
 /// 组员资格（原版 LIST_RE，md-blocks.js:9）：段落修剪后以
 /// [-*] 或 数字. 开头（后跟空白）；且非源码编辑/聚焦态、
@@ -362,39 +359,6 @@ pub(super) fn is_list_group_member(
         i += 1;
     }
     i > 0 && i + 1 < b.len() && b[i] == b'.' && (b[i + 1] as char).is_whitespace()
-}
-
-/// 把 [start, end) 区间的块序切成渲染单元（同流内成组，
-/// 不跨调用方给定的区间边界 = 不跨栏）。
-pub(super) fn flow_runs(
-    doc: &[Node],
-    range: std::ops::Range<usize>,
-    kinds: &[bool],
-    editing_id: Option<&str>,
-    active_id: Option<&str>,
-) -> Vec<FlowRun> {
-    let mut runs = Vec::new();
-    let mut i = range.start;
-    while i < range.end {
-        if is_list_group_member(&doc[i], kinds[i], editing_id, active_id) {
-            let mut j = i + 1;
-            while j < range.end
-                && is_list_group_member(&doc[j], kinds[j], editing_id, active_id)
-            {
-                j += 1;
-            }
-            if j - i >= 2 {
-                runs.push(FlowRun::ListGroup((i..j).collect()));
-            } else {
-                runs.push(FlowRun::Single(i));
-            }
-            i = j;
-        } else {
-            runs.push(FlowRun::Single(i));
-            i += 1;
-        }
-    }
-    runs
 }
 
 /// 占位符显隐的空判定（B-14，原版 editor.js 正文宿主

@@ -70,13 +70,27 @@
 /* Every editable block may shrink within a narrow phone or an independent column. */
 .editor-body,
 .editor-body > *,
-.editor-body .editor-column > * {
+.editor-body .editor-column > *,
+.editor-body .run-host > * {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
 }
 .editor-body > *,
-.editor-body .editor-column > * { overflow-wrap: anywhere; }
+.editor-body .editor-column > *,
+.editor-body .run-host > * { overflow-wrap: anywhere; }
+
+/* 游程宿主（web-editor-text-run S2）：样式中性——margin/
+   padding/border 全 0、不设宽高，段落间距仍由段落自身
+   margin 承担（宿主无边框/内距，首末段 margin 折叠穿透
+   与逐块宿主时代的兄弟折叠同值）；72ch 居中改由下方媒
+   体查询把宿主本体纳入（段落盒 = 宿主盒宽，量测等价）。 */
+.run-host {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+}
 .editor-body [data-type="todo"] .todo-text { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: normal; }
 .editor-body .atomic,
 .editor-body .img-text-card,
@@ -629,7 +643,11 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
       .editor-body > .blk-h4,
       .editor-body > .blk-quote,
       .editor-body > .todo-row,
-      .editor-body > .md-hit {
+      .editor-body > .md-hit,
+      /* 游程宿主（S2）：段落不再是 body 直子，宿主本体纳
+         入同一 72ch 居中（段落填满宿主、盒宽与旧制逐块
+         居中一致） */
+      .editor-body > .run-host {
         box-sizing: border-box;
         width: min(100%, 72ch);
         max-width: 72ch;
@@ -1171,7 +1189,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-h4,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .blk-quote,
   .editor-spread > .editor-body.is-independent-scroll .editor-column > .todo-row,
-  .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-hit {
+  .editor-spread > .editor-body.is-independent-scroll .editor-column > .md-hit,
+  .editor-spread > .editor-body.is-independent-scroll .editor-column > .run-host {
     box-sizing: border-box;
     width: min(100%, 72ch);
     max-width: 72ch;
@@ -1201,7 +1220,8 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-h4,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .blk-quote,
   .editor-spread > .editor-body.is-flow-columns .editor-column > .todo-row,
-  .editor-spread > .editor-body.is-flow-columns .editor-column > .md-hit {
+  .editor-spread > .editor-body.is-flow-columns .editor-column > .md-hit,
+  .editor-spread > .editor-body.is-flow-columns .editor-column > .run-host {
     box-sizing: border-box;
     width: min(100%, 72ch);
     max-width: 72ch;

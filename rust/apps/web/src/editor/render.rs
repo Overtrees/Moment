@@ -200,6 +200,299 @@ pub(super) fn MergedListPreview(
     }
 }
 
+/// 渲染段（web-editor-text-run S2，设计 §2.1）：顶层块序
+/// 按游程划分——连续文本块合一宿主（Text）、列表块自成
+/// 宿主（List）、md 列表组预览（ListGroup，与旧 flow_runs
+/// 同口径）、其余单块断游程（Single：codeBlock/mdsrc/
+/// md 预览段/musicInput/原子岛，形态不变）。
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum RunSeg {
+    Text(Vec<usize>),
+    List(usize),
+    ListGroup(Vec<usize>),
+    Single(usize),
+}
+
+impl RunSeg {
+    pub(super) fn idxs(&self) -> &[usize] {
+        match self {
+            RunSeg::Text(v) | RunSeg::ListGroup(v) => v,
+            RunSeg::List(i) | RunSeg::Single(i) => std::slice::from_ref(i),
+        }
+    }
+}
+
+/// 文本游程成员判定（设计 §2.1）：heading/quote/todo/
+/// callout 恒入游程；paragraph 入游程 ⟺ 非源码编辑态
+///（mdsrc 断）且非「未聚焦的 md 分类段」（预览断，R-1
+/// MD 段恒断游程）——聚焦中的 md 分类段呈普通段落形、
+/// 入游程，失焦转预览时成员资格随渲染重分。
+fn is_text_run_member(
+    node: &Node,
+    para_md: bool,
+    editing_id: Option<&str>,
+    active_id: Option<&str>,
+) -> bool {
+    match node.block_type() {
+        Some("heading") | Some("quote") | Some("todo") | Some("callout") => true,
+        Some("paragraph") => {
+            let bid = node.id.as_deref().unwrap_or("");
+            if editing_id == Some(bid) {
+                return false;
+            }
+            if para_md && active_id != Some(bid) {
+                return false;
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
+/// 游程划分单点（设计 §2.1，取代 flow_runs）：把
+/// [range] 区间的块序切成渲染段。双栏时在分栏 ranges
+/// 内各自划分、不跨栏（与 flow_runs 分栏口径一致）；
+/// 列表组组员判定与 flow_runs 同源（is_list_group_member）。
+pub(super) fn text_runs(
+    doc: &[Node],
+    range: std::ops::Range<usize>,
+    kinds: &[bool],
+    editing_id: Option<&str>,
+    active_id: Option<&str>,
+) -> Vec<RunSeg> {
+    let mut runs = Vec::new();
+    let mut i = range.start;
+    while i < range.end {
+        if is_list_group_member(&doc[i], kinds[i], editing_id, active_id) {
+            let mut j = i + 1;
+            while j < range.end
+                && is_list_group_member(&doc[j], kinds[j], editing_id, active_id)
+            {
+                j += 1;
+            }
+            if j - i >= 2 {
+                runs.push(RunSeg::ListGroup((i..j).collect()));
+            } else {
+                runs.push(RunSeg::Single(i));
+            }
+            i = j;
+        } else if is_text_run_member(&doc[i], kinds[i], editing_id, active_id) {
+            let mut j = i + 1;
+            while j < range.end
+                && is_text_run_member(&doc[j], kinds[j], editing_id, active_id)
+            {
+                j += 1;
+            }
+            runs.push(RunSeg::Text((i..j).collect()));
+            i = j;
+        } else if matches!(doc[i].block_type(), Some("bulleted-list") | Some("numbered-list")) {
+            runs.push(RunSeg::List(i));
+            i += 1;
+        } else {
+            runs.push(RunSeg::Single(i));
+            i += 1;
+        }
+    }
+    runs
+}
+
+/// 游程段落行（EditableDiv 的宿主内对应物）：非受控口径
+/// 同 EditableDiv（use_hook 锁初始涂装 HTML、此后内容归
+/// 浏览器、模型同步走桥），唯不自带 contenteditable——
+/// 可编辑性由宿主（.run-host / .list-wrap）统辖，段落元
+/// 素 isContentEditable 继承为 true。data-bid/data-btype
+/// 恒在本元素上（其 innerHTML == 块行内 HTML，设计 §2.2）。
+#[component]
+pub(super) fn RunLine(node: Node, cls: String) -> Element {
+    let bid = node.id.clone().unwrap_or_default();
+    let btype = node.block_type().unwrap_or("paragraph").to_string();
+    let initial = use_hook(|| {
+        inlines_to_editor_html_painted(node.children.as_deref().unwrap_or(&[]))
+    });
+    rsx! {
+        div {
+            class: "{cls}",
+            "data-bid": "{bid}",
+            "data-btype": "{btype}",
+            dangerous_inner_html: "{initial}",
+        }
+    }
+}
+
+/// 游程段落（设计 §2.2）：外层形状与 EditorBlock 对应分
+/// 支逐项同形（blk-p/blk-h/blockquote/todo-row/callout），
+/// 内层承载行内 HTML 的元素换 RunLine。成员恒非源码编辑
+/// 态/非预览态（划分已排除），故不读 MdEdit/ActiveEdit
+/// 上下文。
+#[component]
+pub(super) fn RunPara(
+    node: Node,
+    doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    data: Signal<BackupFile>,
+    persist: PersistHandle,
+) -> Element {
+    let ty = node.block_type().unwrap_or("").to_string();
+    match ty.as_str() {
+        "heading" => {
+            let lv = crate::blocks::heading_level(&node);
+            let cls = format!("blk-h{lv} ed-line");
+            rsx! { RunLine { node, cls } }
+        }
+        "quote" => {
+            rsx! {
+                blockquote { class: "blk-quote",
+                    RunLine { node, cls: "ed-line".to_string() }
+                }
+            }
+        }
+        "callout" => {
+            let variant = node
+                .callout_type
+                .as_deref()
+                .unwrap_or("note")
+                .to_lowercase();
+            let title_key = match variant.as_str() {
+                "warning" => "callout.warning",
+                "tip" => "callout.tip",
+                "important" => "callout.important",
+                "caution" => "callout.caution",
+                _ => "callout.note",
+            };
+            let vcls = if matches!(
+                variant.as_str(),
+                "note" | "warning" | "tip" | "important" | "caution"
+            ) {
+                variant.clone()
+            } else {
+                "note".to_string()
+            };
+            let icon = crate::icons::callout_icon_markup(&vcls);
+            rsx! {
+                div { class: "callout callout-{vcls}",
+                    div { class: "callout-header",
+                        span { class: "callout-icon", dangerous_inner_html: "{icon}" }
+                        span { class: "callout-title", "{crate::i18n::t(title_key)}" }
+                    }
+                    RunLine { node, cls: "callout-body ed-line".to_string() }
+                }
+            }
+        }
+        "todo" => {
+            let done = crate::blocks::todo_checked(&node);
+            let bid = node.id.clone().unwrap_or_default();
+            let label = node.plain_text();
+            rsx! {
+                div { class: if done { "todo-row done" } else { "todo-row" },
+                    button {
+                        class: if done { "todo-checkbox on" } else { "todo-checkbox" },
+                        role: "checkbox",
+                        "aria-checked": "{done}",
+                        "aria-label": "{label}",
+                        onclick: {
+                            let bid = bid.clone();
+                            let mut doc = doc;
+                            let persist = persist.clone();
+                            move |_| {
+                                let mut d = doc.read().clone();
+                                if let Some(loc) = find_loc(&d, &bid) {
+                                    let n = node_at_mut(&mut d, loc);
+                                    let cur = crate::blocks::todo_checked(n);
+                                    set_attr(n, "checked", json!(!cur));
+                                    doc.set(d.clone());
+                                    persist.call(d, title.read().clone(), data);
+                                    diag::log("EDIT", &format!("todo toggle {bid} -> {}", !cur));
+                                }
+                            }
+                        },
+                    }
+                    RunLine { node, cls: "todo-text ed-line".to_string() }
+                }
+            }
+        }
+        _ => {
+            rsx! { RunLine { node, cls: "blk-p ed-line".to_string() } }
+        }
+    }
+}
+
+/// 文本游程宿主（设计 §2.2）：一个 contenteditable div
+/// 统辖段内全部段落；样式中性（CSS .run-host margin/
+/// padding/border 全 0），段落间距仍由段落自身 margin
+/// 承担（与逐块宿主时代的兄弟折叠同值）。段落以 bid
+/// 为 key：成员增删时存活段落的 DOM 节点不重挂。
+#[component]
+pub(super) fn RunHost(
+    nodes: Vec<Node>,
+    doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    data: Signal<BackupFile>,
+    persist: PersistHandle,
+) -> Element {
+    rsx! {
+        div { class: "run-host", contenteditable: "true",
+            for node in nodes.iter() {
+                RunPara {
+                    key: "{node.id.clone().unwrap_or_default()}",
+                    node: node.clone(),
+                    doc,
+                    title,
+                    data,
+                    persist: persist.clone(),
+                }
+            }
+        }
+    }
+}
+
+/// 渲染段分发（editor.rs 三处装配点共用）：Text → RunHost、
+/// List → EditorBlock 列表分支（.list-wrap 自身为宿主）、
+/// ListGroup → MergedListPreview、Single → EditorBlock。
+#[component]
+pub(super) fn RunSegView(
+    seg: RunSeg,
+    nodes: Vec<Node>,
+    gen: Signal<u32>,
+    doc: Signal<Vec<Node>>,
+    title: Signal<String>,
+    data: Signal<BackupFile>,
+    persist: PersistHandle,
+    media_req: Signal<Option<MediaReq>>,
+    para_md: bool,
+) -> Element {
+    match seg {
+        RunSeg::Text(_) => rsx! {
+            RunHost { nodes, doc, title, data, persist: persist.clone() }
+        },
+        RunSeg::List(_) => {
+            let node = nodes.into_iter().next().unwrap_or_default();
+            rsx! {
+                EditorBlock { node, gen, doc, title, data, persist: persist.clone(), media_req, para_md: false }
+            }
+        }
+        RunSeg::ListGroup(_) => {
+            let gtext = nodes
+                .iter()
+                .map(|n| n.plain_text().trim().to_string())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let gbids: Vec<String> = nodes
+                .iter()
+                .map(|n| n.id.clone().unwrap_or_default())
+                .collect();
+            rsx! {
+                MergedListPreview { bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
+            }
+        }
+        RunSeg::Single(_) => {
+            let node = nodes.into_iter().next().unwrap_or_default();
+            rsx! {
+                EditorBlock { node, gen, doc, title, data, persist: persist.clone(), media_req, para_md }
+            }
+        }
+    }
+}
+
 // 尾随空段已模型化（见 materialize_trails）：尾随位置在
 // 打开备忘时即补成真实空段落块、会话内由物化 effect 续
 // 补，渲染走普通 EditorBlock 路径，不再有视图层占位。
@@ -238,7 +531,7 @@ pub(super) fn EditorBlock(
     persist: PersistHandle,
     media_req: Signal<Option<MediaReq>>,
     /// 批 11 MD-P2：段落 md 分类有无预判（父级每渲染趟单
-    /// 点计算，与 flow_runs 组员判定同源）；仅段落分支
+    /// 点计算，与 text_runs 组员判定同源）；仅段落分支
     /// 消费，非段落传 false。
     para_md: bool,
 ) -> Element {
@@ -283,7 +576,7 @@ pub(super) fn EditorBlock(
             let plain = node.plain_text();
             let bid = node.id.clone().unwrap_or_default();
             // 批 11 MD-P2：门控用父级预判 para_md（与
-            // flow_runs 同一趟分类），不在此重跑 md_classify。
+            // text_runs 同一趟分类），不在此重跑 md_classify。
             if editing || (!active && para_md) {
                 if editing {
                     let esc = moment_core::escape_text(&plain).replace('\n', "<br>");
@@ -418,17 +711,22 @@ pub(super) fn EditorBlock(
             }
         }
         "bulleted-list" | "numbered-list" => {
+            // 列表游程（S2，设计 §2.1）：.list-wrap 本身为
+            // contenteditable 宿主、项即段落（RunLine 不自
+            // 带可编辑属性，继承宿主）——与文本游程同构，
+            // 项间原生选区/落点由宿主统辖。本分支只经
+            // RunSeg::List 到达。
             let ordered = ty == "numbered-list";
             let start = list_start(&node);
             let kids = node.children.clone().unwrap_or_default();
             rsx! {
-                div { class: "list-wrap",
+                div { class: "list-wrap", contenteditable: "true",
                     for (j, item) in kids.iter().enumerate() {
                         div { key: "{item.id.clone().unwrap_or_default()}", class: "list-row",
                             span { class: "list-marker",
                                 if ordered { "{start + j as u64}." } else { "•" }
                             }
-                            EditableDiv { node: item.clone(), cls: "ed-line".to_string() }
+                            RunLine { node: item.clone(), cls: "ed-line".to_string() }
                         }
                     }
                 }

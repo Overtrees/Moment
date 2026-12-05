@@ -67,12 +67,12 @@ use sheets::{
 };
 use model::{
     apply_memo_layout, backlinks_cached, clear_type_fields, editable_units, empty_text_node,
-    ensure_ids, find_loc, flow_runs, inlines_len, is_atomic_class,
+    ensure_ids, find_loc, inlines_len, is_atomic_class, is_list_group_member,
     is_empty_para, is_text_block, layout_json, list_start, materialize_trails, new_block,
     gen_id, next_is_empty_para, node_at, node_at_mut, normalize_inline_forms,
     orig_char_count, outside_survives,
     placeholder_shows, plain_len, remove_start_field, restore_focus, set_attr, set_list_start,
-    shift_list_start, split_inlines_at, text_node, BacklinkCache, FlowRun, Loc,
+    shift_list_start, split_inlines_at, text_node, BacklinkCache, Loc,
 };
 use crate::timeutil::now_iso;
 pub(crate) use model::warm_open_pure_paths;
@@ -82,7 +82,7 @@ use ops::{
     op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
 };
 pub(crate) use ops::recover_pending_input;
-use render::{slash_record_recent, EditorBlock, MergedListPreview, SlashPanel};
+use render::{slash_record_recent, text_runs, RunSeg, RunSegView, SlashPanel};
 use export::{
     animate_export_close, begin_export_open, collect_export_assets, collect_export_files,
     doc_to_html, download_text, export_char_count, export_filename, memo_to_markdown,
@@ -603,12 +603,12 @@ pub fn Editor(
     }
     // 尾随空段已在模型层（materialize_trails 于打开时与会
     // 话内 effect 补齐），渲染无需再算视图层尾随位置。
-    // 跨块列表组合并（M6）：按流区间预计算渲染单元；双栏
-    // 左右栏各自成流、不跨栏成组（原版同流相邻才成组）。
+    // 游程划分（S2）：按流区间预计算渲染段；双栏左右栏
+    // 各自成流、不跨栏成段（原版同流相邻才成组）。
     let editing_id = md_edit.read().clone();
     let active_id = active_edit.read().clone();
     // 批 11 MD-P2 单点化：段落 md 分类每渲染趟只算一次
-    // （para_kinds 与 doc_snapshot 下标对齐），flow_runs 的
+    // （para_kinds 与 doc_snapshot 下标对齐），text_runs 的
     // 组员判定与 EditorBlock 的预览门控共同消费——此前两处
     // 各自 plain_text + md_classify 重跑。两个消费方都只需
     // 分类有无，故只存 bool（不克隆 MdKind 本体）。
@@ -628,14 +628,14 @@ pub fn Editor(
     let (runs_all, runs_left, runs_right) = if show_cols {
         (
             Vec::new(),
-            flow_runs(
+            text_runs(
                 &doc_snapshot,
                 0..boundary,
                 &para_kinds,
                 editing_id.as_deref(),
                 active_id.as_deref(),
             ),
-            flow_runs(
+            text_runs(
                 &doc_snapshot,
                 boundary..doc_snapshot.len(),
                 &para_kinds,
@@ -645,7 +645,7 @@ pub fn Editor(
         )
     } else {
         (
-            flow_runs(
+            text_runs(
                 &doc_snapshot,
                 0..doc_snapshot.len(),
                 &para_kinds,
@@ -833,47 +833,35 @@ pub fn Editor(
                             c
                         },
                             div { class: "editor-column", "data-editor-column": "left",
-                                for run in runs_left.iter() {
+                                for seg in runs_left.iter() {
                                     {
-                                        match run {
-                                            FlowRun::Single(bi) => {
-                                                let block = &doc_snapshot[*bi];
-                                                rsx! {
-                                                    EditorBlock { key: "{epoch}-{block.id.clone().unwrap_or_default()}", node: block.clone(), gen, doc, title, data, persist: persist.clone(), media_req, para_md: para_kinds[*bi] }
-                                                }
-                                            }
-                                            FlowRun::ListGroup(idxs) => {
-                                                let gtext = idxs.iter().map(|&ix| doc_snapshot[ix].plain_text().trim().to_string()).collect::<Vec<_>>().join("\n");
-                                                let gbids: Vec<String> = idxs.iter().map(|&ix| doc_snapshot[ix].id.clone().unwrap_or_default()).collect();
-                                                let gfirst = gbids.first().cloned().unwrap_or_default();
-                                                let glast = *idxs.last().unwrap();
-                                                rsx! {
-                                                    MergedListPreview { key: "{epoch}-lg-{gfirst}", bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
-                                                }
-                                            }
+                                        let nodes: Vec<Node> = seg.idxs().iter().map(|&i| doc_snapshot[i].clone()).collect();
+                                        let first_bid = nodes.first().and_then(|n| n.id.clone()).unwrap_or_default();
+                                        let key_mid = match seg {
+                                            RunSeg::Text(_) => format!("run-{first_bid}"),
+                                            RunSeg::ListGroup(_) => format!("lg-{first_bid}"),
+                                            _ => first_bid.clone(),
+                                        };
+                                        let seg_pmd = match seg { RunSeg::Single(bi) => para_kinds[*bi], _ => false };
+                                        rsx! {
+                                            RunSegView { key: "{epoch}-{key_mid}", seg: seg.clone(), nodes, gen, doc, title, data, persist: persist.clone(), media_req, para_md: seg_pmd }
                                         }
                                     }
                                 }
                             }
                             div { class: "editor-column", "data-editor-column": "right",
-                                for run in runs_right.iter() {
+                                for seg in runs_right.iter() {
                                     {
-                                        match run {
-                                            FlowRun::Single(bi) => {
-                                                let block = &doc_snapshot[*bi];
-                                                rsx! {
-                                                    EditorBlock { key: "{epoch}-{block.id.clone().unwrap_or_default()}", node: block.clone(), gen, doc, title, data, persist: persist.clone(), media_req, para_md: para_kinds[*bi] }
-                                                }
-                                            }
-                                            FlowRun::ListGroup(idxs) => {
-                                                let gtext = idxs.iter().map(|&ix| doc_snapshot[ix].plain_text().trim().to_string()).collect::<Vec<_>>().join("\n");
-                                                let gbids: Vec<String> = idxs.iter().map(|&ix| doc_snapshot[ix].id.clone().unwrap_or_default()).collect();
-                                                let gfirst = gbids.first().cloned().unwrap_or_default();
-                                                let glast = *idxs.last().unwrap();
-                                                rsx! {
-                                                    MergedListPreview { key: "{epoch}-lg-{gfirst}", bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
-                                                }
-                                            }
+                                        let nodes: Vec<Node> = seg.idxs().iter().map(|&i| doc_snapshot[i].clone()).collect();
+                                        let first_bid = nodes.first().and_then(|n| n.id.clone()).unwrap_or_default();
+                                        let key_mid = match seg {
+                                            RunSeg::Text(_) => format!("run-{first_bid}"),
+                                            RunSeg::ListGroup(_) => format!("lg-{first_bid}"),
+                                            _ => first_bid.clone(),
+                                        };
+                                        let seg_pmd = match seg { RunSeg::Single(bi) => para_kinds[*bi], _ => false };
+                                        rsx! {
+                                            RunSegView { key: "{epoch}-{key_mid}", seg: seg.clone(), nodes, gen, doc, title, data, persist: persist.clone(), media_req, para_md: seg_pmd }
                                         }
                                     }
                                 }
@@ -885,24 +873,18 @@ pub fn Editor(
                             && doc_snapshot[0].node_type.as_deref() == Some("paragraph")
                             && placeholder_shows(&doc_snapshot[0])
                         { "editor-body show-placeholder" } else { "editor-body" },
-                            for run in runs_all.iter() {
+                            for seg in runs_all.iter() {
                                 {
-                                    match run {
-                                        FlowRun::Single(bi) => {
-                                            let block = &doc_snapshot[*bi];
-                                            rsx! {
-                                                EditorBlock { key: "{epoch}-{block.id.clone().unwrap_or_default()}", node: block.clone(), gen, doc, title, data, persist: persist.clone(), media_req, para_md: para_kinds[*bi] }
-                                            }
-                                        }
-                                        FlowRun::ListGroup(idxs) => {
-                                            let gtext = idxs.iter().map(|&ix| doc_snapshot[ix].plain_text().trim().to_string()).collect::<Vec<_>>().join("\n");
-                                            let gbids: Vec<String> = idxs.iter().map(|&ix| doc_snapshot[ix].id.clone().unwrap_or_default()).collect();
-                                            let gfirst = gbids.first().cloned().unwrap_or_default();
-                                            let glast = *idxs.last().unwrap();
-                                            rsx! {
-                                                MergedListPreview { key: "{epoch}-lg-{gfirst}", bids: gbids, text: gtext, doc, title, data, persist: persist.clone() }
-                                            }
-                                        }
+                                    let nodes: Vec<Node> = seg.idxs().iter().map(|&i| doc_snapshot[i].clone()).collect();
+                                    let first_bid = nodes.first().and_then(|n| n.id.clone()).unwrap_or_default();
+                                    let key_mid = match seg {
+                                        RunSeg::Text(_) => format!("run-{first_bid}"),
+                                        RunSeg::ListGroup(_) => format!("lg-{first_bid}"),
+                                        _ => first_bid.clone(),
+                                    };
+                                    let seg_pmd = match seg { RunSeg::Single(bi) => para_kinds[*bi], _ => false };
+                                    rsx! {
+                                        RunSegView { key: "{epoch}-{key_mid}", seg: seg.clone(), nodes, gen, doc, title, data, persist: persist.clone(), media_req, para_md: seg_pmd }
                                     }
                                 }
                             }
