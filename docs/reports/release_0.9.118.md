@@ -14,8 +14,9 @@
 
 ## 二、组版与冒烟账
 
-- **合流硬门**：`MERGE GATE PASS`（合流解账 head=41e883c1；版本笔后复跑终值回填于此）。
-- tree 同步 / 冒烟 / 出包（主线直执）：回填。
+- **合流硬门终局**：`MERGE GATE PASS head=6172302f`（版本笔；合流树静态段 STATIC ALL PASS——三线新组 [245c] HT245-10..12 / [247] SD247-1..7 / PR234-27 与 PR234 改判组全绿，合流冲突解账见合流账）。
+- tree 同步 / 冒烟 / 出包（主线直执，2026-12-05）：开工前清理已收口线旧克隆四件（Moment-bgseam / Moment-webtag / Moment-base / Moment-b5，共约 2.3G，分支均在本机工作区留存）使 /data 余量回到 4.6G；bundle 单段（^db489c8e，80,341 B）同步后 `smoke_ios.sh` 四阶 **SMOKE ALL GREEN**（cargo test --workspace / FFI 静态库重建 / ipa 构建 / verify_ios.sh 全量，含三线新断言组与 export_probe 夹具面全绿）。
+- ipa `Moment-0.9.118.ipa` 14,958,190 B、md5 255e1791eabc962c8f3cc8db6baf8672（tree 与本机拉回逐值一致）。
 
 ## 三、装机后待验清单（WORKFLOW 8.6 增量包）
 
