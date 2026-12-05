@@ -1,6 +1,6 @@
 // 专用探针：游程宿主化（web-editor-text-run S2；S3 段改判 §4/§8/§10）。
 // 病史：逐块 contenteditable 宿主下原生选区被钳在块内、
-// 跨段选择只能靠桥内 xsel 虚拟选区 + CSS 高亮 + 触摸交
+// 跨段选择只能靠桥内虚拟选区 + CSS 高亮 + 触摸交
 // 接模拟（与原生线同病）。S2 根治第一步：连续文本块
 // （paragraph/heading/quote/todo/callout）合一 .run-host
 // 宿主、列表 .list-wrap 自成宿主、codeBlock/mdsrc/md 预
@@ -9,12 +9,15 @@
 // focusBlock（陷阱 3）、组字段落全量同步延后（陷阱 1）、
 // S1 两件浏览器边界行为在宿主下复核（块尾元素尾零宽锚
 // 不吸字、元素后首空格模型侧恒普通空格无 NBSP）。
-// S3 改判（断言血统）：跨段编辑守卫的驱动源由 xsel 换为
-// 原生 Selection——§4 原「转 xsel 后 replaceRange」改判
-// 为「选区保持原生不转 xsel、守卫在编辑动作点直读原生
-// 端点落 replaceRange」（K5 契约不变）；新增 §8 跨源码
-// 块钳制臂与 §10 跨段粘贴臂；夹具加空段 rh-pe 供 §10
-// 跨空段粘贴合并断言。
+// S3 改判（断言血统）：跨段编辑守卫的驱动源由桥内虚拟
+// 选区换为原生 Selection——§4 原「转虚拟选区后
+// replaceRange」改判为「选区保持原生、守卫在编辑动作点
+// 直读原生端点落 replaceRange」（K5 契约不变）；新增 §8
+// 跨源码块钳制臂与 §10 跨段粘贴臂；夹具加空段 rh-pe 供
+// §10 跨空段粘贴合并断言。
+// S4 改判（断言血统）：虚拟选区引擎整段退役——§4 的桥内
+// 选区探针面（window 全局读面）随之删除，选区本体归浏
+// 览器原生的断言由 §4 端点断言直接承载。
 // 用法：node probe_run_host.mjs [base]
 import { chromium } from 'playwright-core';
 
@@ -181,11 +184,11 @@ const diag1 = await readDiag(page);
 ok('Diag 有 focus block rh-p2（跟踪器→focusBlock 落 Rust）', diag1.some((l) => String(l).includes('focus block rh-p2')), '');
 
 // ── 4. 跨段原生选区 → 原生守卫直驱 replaceRange（S3 改判） ──
-// S2 口径是展开即转 xsel；S3 起选区保持原生形态，守卫在
-// 编辑动作点（keydown / beforeinput / paste / cut）直读
-// 原生端点。本节锁：不转换（__mnXSel 恒 null、原生选区
-// 未被收拢）、守卫决策记行在位、键入经 replaceRange 落
-// 模型与 S2 时代逐字同果。
+// S2 口径是展开即转虚拟选区；S3 起选区保持原生形态，守
+// 卫在编辑动作点（keydown / beforeinput / paste / cut）
+// 直读原生端点。本节锁：不转换（原生选区未被收拢）、守
+// 卫决策记行在位、键入经 replaceRange 落模型与 S2 时代
+// 逐字同果。
 await page.evaluate(() => {
   const p1 = document.querySelector('[data-bid="rh-p1"]');
   const p2 = document.querySelector('[data-bid="rh-p2"]');
@@ -201,13 +204,11 @@ const spanState = await page.evaluate(() => {
   const sel = window.getSelection();
   const bidOf = (n) => { const el = n && n.nodeType === 1 ? n.closest('[data-bid]') : n && n.parentElement ? n.parentElement.closest('[data-bid]') : null; return el ? el.dataset.bid : null; };
   return {
-    xsel: window.__mnXSel ? window.__mnXSel() : 'missing',
     collapsed: sel.isCollapsed,
     aBid: bidOf(sel.anchorNode), fBid: bidOf(sel.focusNode),
   };
 });
-ok('跨段原生选区保持原生（不转 xsel，S3）', spanState.xsel === null, JSON.stringify(spanState));
-ok('原生选区未被收拢：端点仍跨 rh-p1 → rh-p2', spanState.collapsed === false && spanState.aBid === 'rh-p1' && spanState.fBid === 'rh-p2', JSON.stringify(spanState));
+ok('跨段原生选区保持原生（选区本体归浏览器原生，S4）', spanState.collapsed === false && spanState.aBid === 'rh-p1' && spanState.fBid === 'rh-p2', JSON.stringify(spanState));
 await page.keyboard.type('X');
 await page.waitForTimeout(500);
 const docAfterReplace = await readDoc(page, '游程宿主篇');

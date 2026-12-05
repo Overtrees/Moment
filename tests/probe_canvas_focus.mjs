@@ -235,10 +235,12 @@ await openMemoByTitle('画布内容乙');
   await page.mouse.click(cx, u2.top + Math.max(2, u2.h / 2));
   await page.waitForTimeout(300);
   ok('内容备忘 点第二段落该段（基线）', (await selBid()) === u2.bid, await selBid());
-  // ③ 跨块拖拽选区不被画布路由拽塌：拖拽收尾的 click
+  // ③ 跨段拖拽选区不被画布路由拽塌：拖拽收尾的 click
   // target 是共同祖先 body，与空白点按同形——守卫（手势
-  // 起点在块内 + xsel 在场）必须拦下，选区锚点与虚拟选
-  // 区高亮保持（B-8 同源回归）。
+  // 起点在块内 + 原生选区未收拢）必须拦下，选区保持
+  // （B-8 同源回归）。S4 改判（断言血统）：拖选自桥内虚
+  // 拟选区（CSS 高亮呈现）改判浏览器原生选区，量测口径
+  // 随之换原生选区锚点段 + 未收拢 + 文本长。
   const pt = async (bid, off) => page.evaluate(([b, o]) => {
     const el = document.querySelector(`[data-bid="${b}"]`);
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -256,10 +258,9 @@ await openMemoByTitle('画布内容乙');
   const dragState = await page.evaluate(() => {
     const s = getSelection();
     const el = s.anchorNode?.nodeType === 1 ? s.anchorNode : s.anchorNode?.parentElement;
-    const hl = window.CSS && CSS.highlights && CSS.highlights.get('mn-xsel');
-    return { anchor: el?.closest?.('[data-bid]')?.dataset?.bid || '', hl: hl ? hl.size : -1 };
+    return { anchor: el?.closest?.('[data-bid]')?.dataset?.bid || '', collapsed: s.isCollapsed, len: s.toString().length };
   });
-  ok('内容备忘 跨块拖拽选区不被画布路由拽塌', dragState.anchor === u1.bid && dragState.hl > 0, JSON.stringify(dragState));
+  ok('内容备忘 跨段拖拽选区不被画布路由拽塌', dragState.anchor === u1.bid && !dragState.collapsed && dragState.len > 0, JSON.stringify(dragState));
 }
 await goBack();
 

@@ -5375,16 +5375,14 @@ if "fn flow_runs(" in model or "enum FlowRun" in model or "flow_runs(" in editor
 # 装配点三处共用 RunSegView
 if editor.count("RunSegView {") != 3:
     bad(f"editor.rs RunSegView 装配点应恰 3 处，实 {editor.count('RunSegView {')}")
-# 桥三陷阱锚：hostOf 单点 / 光标段跟踪器 / 跨段转 xsel / 组字延后
+# 桥三陷阱锚：hostOf 单点 / 光标段跟踪器 / 组字延后
 if "function hostOf(el)" not in ejs:
     bad("桥 hostOf 宿主映射单点缺失")
 if ejs.count("hostOf(el).focus()") < 6:
     bad(f"聚焦宿主口径应 ≥6 处（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('hostOf(el).focus()')}")
 if "focus caret-track bid=" not in ejs or "op: 'focusBlock'" not in ejs:
     bad("光标段跟踪器缺失（selectionchange → focusBlock）")
-# 跨段转 xsel 锁已由 S3 改判退役（守卫换原生驱动），其缺席负对照与新驱动锁见 §81
-if "sel native-span->xsel" in ejs:
-    bad("S2 跨段转 xsel 接线残留（S3 应已摘除、改判锁见 §81）")
+# S2 的跨段转换接线已由 S3 摘除，其缺席负对照在 §81（本节不再重复设锁）
 if "sync defer composing bid=" not in ejs or "composingBid" not in ejs:
     bad("组字段落同步延后缺失（陷阱 1 宿主口径）")
 if "p.classList.contains('run-host')" not in ejs and 'p.classList && p.classList.contains(\'run-host\')' not in ejs:
@@ -5477,7 +5475,7 @@ if "native-span->xsel" in ejs:
 if "setXsel(ends.a" in ejs:
     bad("S2 转换调用形态残留（setXsel(ends.a…）")
 # 守卫臂接线点：keydown 先行判定 / paste / cut / copy / 组字前收拢
-for t in ("if (!xsel && nativeEditSpan(e)) return;",
+for t in ("if (nativeEditSpan(e)) return;",
           "addEventListener('cut'", "addEventListener('copy'",
           "sel native-span compose-collapse", "sendReplaceSpan(nspan, pt, 'paste')"):
     if t not in ejs:
@@ -5488,12 +5486,54 @@ if '"replaceRange" =>' not in dispatch or "op_replace_range" not in dispatch:
 if "pub(super) fn op_replace_range(" not in ops:
     bad("ops op_replace_range 签名变更（K5 契约应不变）")
 # 探针改判在位：不转换断言 + 守卫记行断言 + 钳制臂 + 跨空段粘贴臂
-for t in ("跨段原生选区保持原生（不转 xsel，S3）", "sel native-span edit type a=rh-p1@2 f=rh-p2@3",
+for t in ("跨段原生选区保持原生（选区本体归浏览器原生，S4）", "sel native-span edit type a=rh-p1@2 f=rh-p2@3",
           "f=rh-list@6", "sel native-span edit paste a=rh-p3@3 f=rh-p4@2", "rh-pe"):
     if t not in probe:
         bad(f"probe_run_host S3 断言缺失：{t}")
 if not fail:
-    print("✓ §81 原生选点驱动：nativeSpan 读面单点（nativeEnds/guardSpan/orderPair 复用）/ keydown+beforeinput+paste+cut/copy 守卫臂全集 / sendReplaceOrd 发送单点（两驱动共用）/ S2 转换接线负对照零残留 / K5 契约不变 / 探针 §4 改判+§4b 删除+§8 钳制+§10 粘贴在位")
+    print("✓ §81 原生选点驱动：nativeSpan 读面单点（nativeEnds/guardSpan/orderPair 复用）/ keydown+beforeinput+paste+cut/copy 守卫臂全集 / sendReplaceOrd 发送单点（原生单轨）/ S2 转换接线负对照零残留 / K5 契约不变 / 探针 §4 改判+§4b 删除+§8 钳制+§10 粘贴在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
+
+echo "§82 虚拟选区引擎退役（web-editor-text-run S4；选区生成/呈现全归浏览器原生、作用域限本游程）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §82 " + msg)
+ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+# 硬门：编辑器桥全文（代码与注释）无退役引擎标识（不分大小写）
+if "xsel" in ejs.lower():
+    bad("editor.js 残留退役引擎标识（全文不分大小写应零命中）")
+# 引擎件逐项缺席（负对照，与上行总锁互为双保险）
+for t in ("function setXsel(", "function clearXsel(", "function collapseXsel(",
+          "function copyXsel(", "function selectAllXsel(", "function xselExtend(",
+          "function paintXsel(", "function sendReplace(", "__mnXSel", "mn-xsel",
+          "::highlight", "CSS.highlights", "new Highlight(", "dragSel",
+          "join('\\n\\n')"):
+    if t in ejs:
+        bad(f"退役引擎件残留：{t}")
+# 原生归宿正锚（与 §81 同面复核关键三点：守卫先行 / paste 原生臂 / 组字收拢）
+for t in ("if (nativeEditSpan(e)) return;", "sendReplaceSpan(nspan, pt, 'paste')",
+          "sel native-span compose-collapse"):
+    if t not in ejs:
+        bad(f"原生归宿正锚缺失：{t}")
+# 探针口径连带：四探针无退役引擎口径、B-8 新口径在位
+for name in ("probe_bridge_input", "probe_canvas_focus", "probe_drag_pickup", "probe_run_host"):
+    p = (root / f"tests/{name}.mjs").read_text(encoding="utf-8")
+    if "xsel" in p.lower():
+        bad(f"{name} 残留退役引擎口径")
+pb = (root / "tests/probe_bridge_input.mjs").read_text(encoding="utf-8")
+if "async function spanPaste(" not in pb or "B-8 跨段粘贴" not in pb:
+    bad("probe_bridge_input B-8 口径未随 S4 改判（原生拖选 + 跨段粘贴）")
+if not fail:
+    print("✓ §82 虚拟选区退役：editor.js 全文标识零命中（硬门）/ 引擎件逐项负对照（端点表/涂装/拖拽接管/Shift 步进/Ctrl+A 接管/双换行拼接）/ 原生归宿正锚三点 / 四探针口径连带清零 + B-8 改判在位")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

@@ -1,6 +1,7 @@
 // 探针（批 1 bridge.rs）：输入/组字/粘贴/选区九项——
 // B-11 组字结束重放、B-5 beforeinput 三指撤销、B-10 全局
-// 撤销兜底、B-8 xsel 跨块粘贴（双侧量测口径：按行落块）、
+// 撤销兜底、B-8 跨段选区粘贴（S4 改判：原生拖选 + 原生守
+// 卫 replaceRange，双侧量测口径：按行落块）、
 // B-9 音乐胶囊粘贴分流+错位回收、B-13 原子块点击插段区
 // 分档、B-12 方向键目标列会话、MD-C5 包裹空白外置、
 // D-1 斜杠触发抑制。Chromium 口径。
@@ -244,8 +245,12 @@ await page.waitForTimeout(500);
 docB10 = await readDoc(page, '桥探针B10');
 ok('B-10 标题 input 内 Ctrl+Z 不触发应用撤销', !!docB10 && docB10.length === 5, 'n=' + (docB10 || []).length);
 
-// ---------- B-8：xsel 跨块粘贴（量测口径：按行落块） ----------
-async function xselPaste(memoId, text) {
+// ---------- B-8：跨段选区粘贴（量测口径：按行落块） ----------
+// S4 改判（断言血统）：选区生成由桥内虚拟选区（指针接管）
+// 改判浏览器原生拖选——夹具三段同属一个游程宿主，真实鼠
+// 标拖选即原生跨段选区；粘贴经原生守卫臂（paste 监听
+// nativeSpan）落 replaceRange，模型侧按行落块口径不变。
+async function spanPaste(memoId, text) {
   await openMemo(memoId);
   const pt = async (bi, off) => page.evaluate(([bi, off]) => {
     const els = [...document.querySelectorAll('.editor-body [data-bid]')];
@@ -270,12 +275,12 @@ async function xselPaste(memoId, text) {
   }, text);
   await page.waitForTimeout(1200);
 }
-await xselPaste('pb-b8a', 'x\ny\n\nz');
+await spanPaste('pb-b8a', 'x\ny\n\nz');
 const docB8a = await readDoc(page, '桥探针B8甲');
-ok('B-8 xsel 粘贴 x\\ny\\n\\nz 按行落块（与原版量测一致）', eq((docB8a || []).map((b) => b.text), ['aax', 'y', '', 'zcc']), JSON.stringify((docB8a || []).map((b) => b.text)));
-await xselPaste('pb-b8b', 'XX');
+ok('B-8 跨段粘贴 x\\ny\\n\\nz 按行落块（与原版量测一致）', eq((docB8a || []).map((b) => b.text), ['aax', 'y', '', 'zcc']), JSON.stringify((docB8a || []).map((b) => b.text)));
+await spanPaste('pb-b8b', 'XX');
 const docB8b = await readDoc(page, '桥探针B8乙');
-ok('B-8 xsel 粘贴单行整段替换为一块', eq((docB8b || []).map((b) => b.text), ['aaXXcc']), JSON.stringify((docB8b || []).map((b) => b.text)));
+ok('B-8 跨段粘贴单行整段替换为一块', eq((docB8b || []).map((b) => b.text), ['aaXXcc']), JSON.stringify((docB8b || []).map((b) => b.text)));
 
 // ---------- B-9：音乐胶囊粘贴事务 ----------
 async function musicStatus(title) {

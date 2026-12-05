@@ -166,17 +166,9 @@ for (let i = 1; i <= 4; i++) {
   await page.mouse.move(t2.x + 6 + i * 14, t2.cy);
   await page.waitForTimeout(25);
 }
-// 编辑器的拖选是桥内虚拟选区（CSS Highlight mn-xsel 呈现，
-// 端点存桥内 xsel），原生 Selection 不承载拖选——按产品
-// 的真实选区表示量：高亮区间文本长度（无 Highlight API
-// 时回退原生选区长度）。
-const selLen = await page.evaluate(() => {
-  try {
-    const hl = window.CSS && CSS.highlights && CSS.highlights.get('mn-xsel');
-    if (hl && hl.size) { let n = 0; for (const r of hl) n += r.toString().length; return n; }
-  } catch (_) {}
-  return window.getSelection()?.toString().length || 0;
-});
+// 编辑器的拖选自 S4 起归浏览器原生（桥内虚拟选区退役），
+// 原生 Selection 即产品的真实选区表示——直接量其文本长度。
+const selLen = await page.evaluate(() => window.getSelection()?.toString().length || 0);
 ok('⑥ 文本块快拖不拾起', (await liftedBid(page)) === null);
 ok('⑥ 文本块快拖产生选区', selLen > 0, 'selLen=' + selLen);
 await page.mouse.up();
