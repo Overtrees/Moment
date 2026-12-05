@@ -1618,7 +1618,7 @@ fn InlineSegs(segs: Vec<InlineSeg>) -> Element {
                         }
                     }
                 },
-                InlineSeg::Math { tex, display } => rsx! {
+                InlineSeg::Math { tex, display, .. } => rsx! {
                     MathSpan { key: "m{i}", tex: tex.clone(), display: *display }
                 },
                 InlineSeg::Break => rsx! { br { key: "r{i}" } },

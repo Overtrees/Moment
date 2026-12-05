@@ -494,6 +494,11 @@ pub fn md_is_block_preview(text: String) -> bool {
 /// md 源文本的完整解析树 JSON（core::md 的 MdBlock /
 /// InlineSeg 序列化形，serde 外部标签枚举表示），供原生
 /// 侧解码后以原生组件渲染预览。序列化失败回 "[]"。
+/// InlineSeg 的 Math 段除 tex/display 外带 start/end 源
+/// 区间：字符偏移、相对 text 全文、半开 [start, end)、
+/// 含双侧定界符（切片逐字 = 定界符 + tex + 定界符）；
+/// 原生侧据此为行内/display 公式挂点按面，点之落 TeX
+/// 源区间（start + 定界符长）进编辑态。
 #[uniffi::export]
 pub fn md_parse_json(text: String) -> String {
     let blocks = moment_core::md::parse_md_document(&text);
@@ -713,6 +718,34 @@ mod tests {
     }
 
     #[test]
+    fn md_parse_json_math_src_range() {
+        // Math 段 JSON 带 start/end 源区间（原生点按面
+        // 数据源）：「前 $a+b$ 后」中 $ 在字符下标 2、
+        // 段长 5 → [2, 7)；display 段同理 [0, 7)。
+        let json = super::md_parse_json("前 $a+b$ 后".into());
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let segs = v[0]["Para"]["segs"].as_array().unwrap();
+        let math = segs
+            .iter()
+            .find_map(|s| s.get("Math"))
+            .expect("Math 段应在 JSON 中");
+        assert_eq!(math["tex"], "a+b");
+        assert_eq!(math["display"], false);
+        assert_eq!(math["start"], 2);
+        assert_eq!(math["end"], 7);
+        let json = super::md_parse_json("首 $$x$$ 尾".into());
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let segs = v[0]["Para"]["segs"].as_array().unwrap();
+        let math = segs
+            .iter()
+            .find_map(|s| s.get("Math"))
+            .expect("Math 段应在 JSON 中");
+        assert_eq!(math["display"], true);
+        assert_eq!(math["start"], 2);
+        assert_eq!(math["end"], 7);
+    }
+
+    #[test]
     fn list_memos_json_wrapped_shape() {
         // 数据契约（批 A 定案）：输出恒为包装形
         // {"memos":[...],"quarantined":n}——Swift 侧
@@ -842,11 +875,14 @@ mod tests {
         // 调用即在 uniffiEnsureInitialized 断言闪退
         // （0.9.17 真机实证）。改本 crate 导出面后须重
         // 跑 bindgen 回拷 bindings，并同步更新此表。
+        // 血统：md_parse_json 31673 → 49460（2026-12-05
+        // 公式源区间线：仅其文档注释补 start/end 字段说
+        // 明，签名不变；bindgen 实测新值回填）。
         unsafe {
             use crate::*;
             assert_eq!(uniffi_moment_ffi_checksum_func_md_classify(), 9200);
             assert_eq!(uniffi_moment_ffi_checksum_func_md_is_block_preview(), 52026);
-            assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 31673);
+            assert_eq!(uniffi_moment_ffi_checksum_func_md_parse_json(), 49460);
             assert_eq!(uniffi_moment_ffi_checksum_func_render_mathml(), 63517);
             assert_eq!(uniffi_moment_ffi_checksum_func_run_phase0_checks(), 34273);
             assert_eq!(uniffi_moment_ffi_checksum_method_momentlibrary_attachment_data(), 31517);

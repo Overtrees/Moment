@@ -1259,6 +1259,11 @@ public func mdIsBlockPreview(text: String) -> Bool {
  * md 源文本的完整解析树 JSON（core::md 的 MdBlock /
  * InlineSeg 序列化形，serde 外部标签枚举表示），供原生
  * 侧解码后以原生组件渲染预览。序列化失败回 "[]"。
+ * InlineSeg 的 Math 段除 tex/display 外带 start/end 源
+ * 区间：字符偏移、相对 text 全文、半开 [start, end)、
+ * 含双侧定界符（切片逐字 = 定界符 + tex + 定界符）；
+ * 原生侧据此为行内/display 公式挂点按面，点之落 TeX
+ * 源区间（start + 定界符长）进编辑态。
  */
 public func mdParseJson(text: String) -> String {
     return try!  FfiConverterString.lift(try! rustCall() {
@@ -1315,7 +1320,7 @@ private var initializationResult: InitializationResult = {
     if (uniffi_moment_ffi_checksum_func_md_is_block_preview() != 52026) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_moment_ffi_checksum_func_md_parse_json() != 31673) {
+    if (uniffi_moment_ffi_checksum_func_md_parse_json() != 49460) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_moment_ffi_checksum_func_render_mathml() != 63517) {

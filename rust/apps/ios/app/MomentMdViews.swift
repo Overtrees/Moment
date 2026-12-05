@@ -258,6 +258,13 @@ struct MdTextGroupView: UIViewRepresentable {
     // 抓出声明序不一致（本线本地仅 parse 级自检
     // 未及），声明移位收口、行为等价。
     var onOpenURL: (URL) -> OpenURLAction.Result
+    /// 行内公式点按回调（公式源区间线
+    /// 2026-12-05）：参数 = 被点公式在本组内
+    /// 的序号（Marks.mathTapIndexKey 的值，
+    /// 与组公式区间表同序）；nil = 本组不挂
+    /// 公式点按面。声明置于 onOpenURL 之后，
+    /// 既有调用点（表头/表体不传此参）零影响。
+    var onMathTap: ((Int) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(parent: self)
@@ -295,6 +302,7 @@ struct MdTextGroupView: UIViewRepresentable {
     func updateUIView(_ tv: UITextView,
                       context: Context) {
         context.coordinator.parent = self
+        context.coordinator.syncMathTap(tv)
         tv.textColor = textColor
         tv.isSelectable = interactive
         tv.isUserInteractionEnabled = interactive
@@ -375,10 +383,65 @@ struct MdTextGroupView: UIViewRepresentable {
             self.parent = parent
         }
 
+        /// 公式点按识别器（公式源区间线）：与
+        /// onMathTap 的有无同步——在位且未挂则
+        /// 挂、撤位则摘。cancelsTouchesInView
+        /// = false 与链接点按/选区共存，命中与
+        /// 否在 handleMathTap 内按字符属性判。
+        private var mathTapRecognizer:
+            UITapGestureRecognizer?
+
+        func syncMathTap(_ tv: UITextView) {
+            if parent.onMathTap != nil {
+                guard mathTapRecognizer == nil
+                else { return }
+                let g = UITapGestureRecognizer(
+                    target: self,
+                    action: #selector(handleMathTap(_:)))
+                g.cancelsTouchesInView = false
+                tv.addGestureRecognizer(g)
+                mathTapRecognizer = g
+            } else if let g = mathTapRecognizer {
+                tv.removeGestureRecognizer(g)
+                mathTapRecognizer = nil
+            }
+        }
+
+        /// 点按落点：字符下标 → mathTapIndex
+        /// 序号 → 回调。带 .link 的字符不走公
+        /// 式面（链接是显式作者动作目标、优先
+        /// 于公式回编辑）；序号缺失（非公式字
+        /// 符）静默不动作。
+        @objc func handleMathTap(
+            _ g: UITapGestureRecognizer) {
+            guard let tv = textView,
+                  let onMathTap = parent.onMathTap
+            else { return }
+            var p = g.location(in: tv)
+            p.x -= tv.textContainerInset.left
+                - tv.textContainer.lineFragmentPadding
+            p.y -= tv.textContainerInset.top
+            let idx = tv.layoutManager.characterIndex(
+                for: p, in: tv.textContainer,
+                fractionOfDistanceBetweenInsertionPoints: nil)
+            let s = tv.attributedText
+            guard idx < s.length else { return }
+            if s.attribute(.link, at: idx,
+                           effectiveRange: nil) != nil {
+                return
+            }
+            if let n = s.attribute(
+                Marks.mathTapIndexKey, at: idx,
+                effectiveRange: nil) as? Int {
+                onMathTap(n)
+            }
+        }
+
         func attach(to tv: UITextView,
                     parent: MdTextGroupView) {
             self.parent = parent
             textView = tv
+            syncMathTap(tv)
             guard parent.mathRebuild != nil else { return }
             storeSink = MathImageStore.shared.$version
                 .dropFirst()
@@ -405,6 +468,11 @@ struct MdTextGroupView: UIViewRepresentable {
         func detach() {
             storeSink?.cancel()
             storeSink = nil
+            if let tv = textView,
+               let g = mathTapRecognizer {
+                tv.removeGestureRecognizer(g)
+            }
+            mathTapRecognizer = nil
             textView = nil
         }
 
@@ -432,6 +500,11 @@ struct MdSegsView: View {
     var base: UIFont
     var block: BlockState
     var library: Library
+    /// 公式点按宿主（公式源区间线 2026-12-05）：
+    /// 非 nil 时 display 组与行内公式按解析树
+    /// 源区间挂点按面（点之落 TeX 区间进编辑
+    /// 态）；nil = 纯呈现（脚注体等无交互面）。
+    var editor: EditorModel? = nil
     @Environment(\.wikiTap) private var wikiTap
     @Environment(\.openURL) private var openURL
     // 行内公式就绪交付已下沉承载（Coordinator
@@ -447,7 +520,11 @@ struct MdSegsView: View {
                     MdImageView(urlString: src,
                                 library: library)
                 } else if let tex = g.math {
-                    MdMathView(tex: tex)
+                    MdMathView(tex: tex,
+                               editor: editor,
+                               block: block,
+                               srcStart: g.mathStart,
+                               srcOpenLen: 2)
                 } else {
                     // 承载换只读 UITextView（附件穿
                     // SwiftUI Text 必空白，见
@@ -457,6 +534,7 @@ struct MdSegsView: View {
                     // 由环境 openURL 执行系统打开
                     // （原 .systemAction 等价）。
                     let builtAttr = buildGroupAttr(g.segs)
+                    let taps = Self.inlineMathRanges(g.segs)
                     MdTextGroupView(
                         attr: builtAttr,
                         interactive: MdRender.hasInteractive(
@@ -480,7 +558,21 @@ struct MdSegsView: View {
                             }
                             openURL(url)
                             return .handled
-                        })
+                        },
+                        onMathTap: editor != nil
+                            && !taps.isEmpty
+                            ? { n in
+                                guard n < taps.count,
+                                      let editor
+                                else { return }
+                                let t = taps[n]
+                                editor.beginMdEdit(
+                                    block,
+                                    mathStart: t.start,
+                                    openLen: t.openLen,
+                                    tex: t.tex)
+                            }
+                            : nil)
                         .frame(maxWidth: .infinity,
                                alignment: .leading)
                 }
@@ -492,6 +584,51 @@ struct MdSegsView: View {
         var segs: [Any] = []
         var image: String?
         var math: String?
+        /// display 组的源区间起点（解析树 Math
+        /// 段 start，公式源区间线）；呈现组恒有
+        /// 值、文本/图组不用。
+        var mathStart: Int = 0
+    }
+
+    /// 组内行内公式区间表（公式源区间线）：与
+    /// MdRender.runs 同序递归（Strong/Em/
+    /// Underline 样式递归、Link 子段），收集
+    /// Math 段 (start, openLen, tex)——序号与
+    /// Marks.attributed 给 mathTex run 打的序
+    /// 号（mathTapIndexKey）同序同值，点按回
+    /// 查落点。空 tex 段与 runs 的 push 空守
+    /// 卫同口径跳过（序号不漂移）。
+    static func inlineMathRanges(
+        _ segs: [Any])
+        -> [(start: Int, openLen: Int, tex: String)] {
+        var out: [(start: Int, openLen: Int,
+                   tex: String)] = []
+        for s in segs {
+            guard let d = s as? [String: Any],
+                  let k = d.keys.first, let v = d[k]
+            else { continue }
+            switch k {
+            case "Math":
+                let lv = v as? [String: Any] ?? [:]
+                let tex = lv["tex"] as? String ?? ""
+                guard !tex.isEmpty else { continue }
+                out.append((
+                    start: lv["start"] as? Int ?? 0,
+                    openLen: (lv["display"] as? Bool
+                        ?? false) ? 2 : 1,
+                    tex: tex))
+            case "Strong", "Em", "Underline":
+                out += inlineMathRanges(
+                    v as? [Any] ?? [])
+            case "Link":
+                let lv = v as? [String: Any] ?? [:]
+                out += inlineMathRanges(
+                    lv["children"] as? [Any] ?? [])
+            default:
+                break
+            }
+        }
+        return out
     }
 
     /// 组串构建单点：构建后即记呈现构建行（见
@@ -578,7 +715,8 @@ struct MdSegsView: View {
                     cur = Group()
                 }
                 out.append(Group(
-                    math: mv["tex"] as? String ?? ""))
+                    math: mv["tex"] as? String ?? "",
+                    mathStart: mv["start"] as? Int ?? 0))
             } else {
                 cur.segs.append(s)
             }
