@@ -13,7 +13,9 @@
 
 ## 二、验证账
 
-（待回填：合流门 / tree 冒烟四阶 / ipa 尺寸与 md5 双侧对账。）
+- 合流门：MERGE GATE PASS head=60ed5146（两线合入后终版）。
+- tree 冒烟四阶（Moment-108 克隆）：**SMOKE ALL GREEN**（verify 全量 ✗ 计数 0，含 [249] RD249 与 PD148-1 改判）。
+- ipa：build/Moment-stage2.ipa，15,065,181 B，md5 **5bac02beb2b936100c5408e03cefb46f**（tree/本机双侧一致），交付于 workspace/your_files/Moment-0.9.120.ipa。
 
 ## 三、装机判读
 
