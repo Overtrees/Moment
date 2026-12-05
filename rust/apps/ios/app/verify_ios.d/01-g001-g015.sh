@@ -1465,11 +1465,12 @@ for code, want in exp.items():
 # 增长至 198；0.9.123 合流两增并存（编辑
 # 附件条 + MD 双态 cycles 景两 primary 遍）
 # 实测改判 198 → 199，账见 release_0.9.
-# 123.md §二。）
+# 123.md §二。其后 SZ216 拆分 MomentEditor-
+# RunSpan 入册增一遍、实测改判 199 → 200。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 199:
+       if "MomentSettingsAdvanced.swift" in ln) != 200:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
