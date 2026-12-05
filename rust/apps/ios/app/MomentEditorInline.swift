@@ -8,21 +8,19 @@
 //     粗/斜/行内代码/高亮旗/下划线/删除线/链接/
 //     上下标——建串遍内由 runs 派生；
 //   · 字面派生族（纯文本扫描）：==…== 高亮字面
-//     （Marks.applyHighlightTint）与 hashtag 胶
-//     囊（HashtagScan + HashtagPillPaint）——同
-//     在建串遍内涂装；活存储上经 repaint 按受
-//     影响段落范围同遍重涂（成形主路径，文本变
-//     更后派生、不依赖回车事件链单环）。
-// 胶囊的原子性（真胶囊形 + 横向外扩 + 描边）无
-// 法由 .backgroundColor 纯属性表达，绘制仍由
-// HashtagPillLayoutFragment 承担，但其标记段的
-// 产生与托管统一归本派生遍（普查节举证见报告
-// impl_editor_native_text_run_20261205.md）。
+//     （Marks.applyHighlightTint）与 hashtag 标
+//     签蓝字（HashtagScan + HashtagTagPaint）——
+//     同在建串遍内涂装；活存储上经 repaint 按
+//     受影响段落范围同遍重涂（成形主路径，文本
+//     变更后派生、不依赖回车事件链单环）。
+// 标签呈现 = 纯属性涂装（标记 + 前景蓝），无
+// 定制片段绘制面（胶囊形态 2026-12-05 改判退
+// 役、只余卡面 SwiftUI 路径，见 MomentEditor-
+// Hashtag.swift 文件头）。
 // 数据零侵入不变：派生产物只落显示层属性
-// （.momentHashtag/前景覆写/高亮底/胶囊去 #
-// 的 kern 进宽补偿——fix_pill_no_hash），
-// Marks.runs(from:) 回读不消费（前景/kern 逐
-// 键已核），text/runs/落盘逐字不变。
+// （.momentHashtag/前景覆写/高亮底），Marks.
+// runs(from:) 回读不消费（前景逐键已核），
+// text/runs/落盘逐字不变。
 
 import Foundation
 import UIKit
@@ -32,11 +30,11 @@ enum InlineDerive {
     /// 整块建串派生遍（单块面与游程段共用本体）：
     /// paragraphStyle 由调用面给（单块面 =
     /// Marks.rhythmStyle、游程面 = RunStyle 含间
-    /// 距账与缩进账）；返回 (派生串, 胶囊段数)。
+    /// 距账与缩进账）；返回 (派生串, 标签段数)。
     static func build(
         block: BlockState,
         paragraphStyle: NSParagraphStyle?
-    ) -> (attr: NSAttributedString, pills: Int) {
+    ) -> (attr: NSAttributedString, tags: Int) {
         let base = Marks.baseFont(for: block)
         let baseColor = BlockTextView.baseColorUI(
             for: block)
@@ -62,30 +60,26 @@ enum InlineDerive {
                 range: NSRange(location: 0,
                                length: m.length))
         }
-        var pills = 0
+        var tags = 0
         if block.type != "codeBlock" {
-            pills = HashtagPillPaint.apply(
+            tags = HashtagTagPaint.apply(
                 to: m, baseColor: baseColor)
         }
+        // 完成态覆写在涂装之后（与胶囊时代同序）：
+        // 已办待办整串灰字覆写含标签段——标签在
+        // 完成态随正文同灰（`#` 字面在位、无抑制
+        // 需重申，改判后本面收尾无附加动作）。
         applyDoneStyle(m, block: block)
-        // 去 # 重申（fix_pill_no_hash_20261205）：
-        // done 全串前景覆写会盖回抑制的透明前景
-        // ——收尾按标记段重申首字透明（机制单点
-        // 在 HashtagPillPaint、本处只调用）。
-        if pills > 0 {
-            HashtagPillPaint
-                .reassertHashSuppression(in: m)
-        }
-        return (m, pills)
+        return (m, tags)
     }
 
     /// 单块面口径：段落样式 = Marks.rhythmStyle
     /// （BlockTextView.reloadContent 的现行构成
     /// 逐项等价——attributed + 节奏 + 字距 + 高
-    /// 亮 + 胶囊 + 完成态）。
+    /// 亮 + 标签 + 完成态）。
     static func buildBlock(
         _ block: BlockState
-    ) -> (attr: NSAttributedString, pills: Int) {
+    ) -> (attr: NSAttributedString, tags: Int) {
         build(block: block,
               paragraphStyle: Marks.rhythmStyle(
                 for: block))
@@ -108,7 +102,7 @@ enum InlineDerive {
     }
 
     /// 重涂账目（两派生族分账，fix_run_decor_
-    /// todo_hashtag）：pills = hashtag 标记段变
+    /// todo_hashtag）：tags = hashtag 标记段变
     /// 化后的段数（未变 nil）；highlight = ==
     /// 高亮底是否有写。旧形态合并为单一 Int? —
     /// 仅高亮变化时也回「现行标记数」冒充 hashtag
@@ -117,22 +111,22 @@ enum InlineDerive {
     /// derive 行无法判读成形/溶解真值——分账后
     /// derive 行恒等价于标记段真实变更。
     struct RepaintResult {
-        var pills: Int? = nil
+        var tags: Int? = nil
         var highlight = false
         /// 任一派生有写（键入属性复位面的触发口
         /// 径与旧形态同值：变更才复位）。
         var changed: Bool {
-            pills != nil || highlight
+            tags != nil || highlight
         }
     }
 
     /// 活存储派生重涂：对 range 覆盖的段落范围
-    /// 按当前文本重涂字面派生族（hashtag 胶囊
+    /// 按当前文本重涂字面派生族（hashtag 标签
     /// + == 高亮字面底）——文本变更后由协调器
-    /// 对受影响块段调用。胶囊成形面分工（fix_
+    /// 对受影响块段调用。标签成形面分工（fix_
     /// run_present_residuals_20261205 F-2）：
-    /// 非编辑态调用成形（formPills 默认真）；
-    /// 编辑中块由协调器传 formPills = false 收
+    /// 非编辑态调用成形（formTags 默认真）；
+    /// 编辑中块由协调器传 formTags = false 收
     /// 敛为字面（成形归建串/非编辑态刷新）。
     /// 属性派生族（runs 标记）
     /// 在活存储上即存储属性本身（键入属性由协
@@ -142,7 +136,7 @@ enum InlineDerive {
     static func repaint(
         storage: NSTextStorage, range: NSRange,
         block: BlockState,
-        formPills: Bool = true) -> RepaintResult {
+        formTags: Bool = true) -> RepaintResult {
         var res = RepaintResult()
         guard block.type != "codeBlock",
               storage.length > 0 else { return res }
@@ -156,13 +150,13 @@ enum InlineDerive {
                                 range: range) {
             res.highlight = true
         }
-        // formPills = false = 编辑中块的字面收敛
+        // formTags = false = 编辑中块的字面收敛
         // （fix_run_present_residuals_20261205
-        // F-2）：胶囊派生集恒空、高亮重涂不受
+        // F-2）：标签派生集恒空、高亮重涂不受
         // 影响（高亮为字面底涂装、无成形语义）。
-        res.pills = HashtagPillPaint.refresh(
+        res.tags = HashtagTagPaint.refresh(
             storage: storage, range: range,
-            baseColor: baseColor, forming: formPills)
+            baseColor: baseColor, forming: formTags)
         return res
     }
 

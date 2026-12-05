@@ -1,9 +1,9 @@
 // ── 游程段面饰（文本层原生化重构 S2）──
 // 逐块行盒的面饰（引用/提示底 + 描边、引用左
 // 条、标题一底线、列表标记）在游程内由布局片
-// 段按段绘制：RunDecorFragment（HashtagPill-
-// LayoutFragment 子类——胶囊绘制继承、段面饰
-// 先行）按 RunDecorContext（RunMap 段表 + 列
+// 段按段绘制：RunDecorFragment（系统布局片
+// 段子类——段面饰先行、字形随后）按 RunDecor-
+// Context（RunMap 段表 + 列
 // 表标记账）在每片段内对相交段绘其面饰部分。
 // 几何逐值对表现行行盒：底面圆角 quote=Radius.
 // quote、余=Radius.block，纵向覆蓋 = 段文本上
@@ -67,11 +67,13 @@ final class RunLayoutDelegate: NSObject,
     }
 }
 
-/// 装饰片段：draw 先绘段面饰、再 super（胶囊
-/// + 字形）——层序 = 底面 < 胶囊 < 字形（与行
-/// 盒 .background < 内容的 SwiftUI 层序同构）。
+/// 装饰片段：draw 先绘段面饰、再 super（字
+/// 形）——层序 = 底面 < 字形（与行盒 .back-
+/// ground < 内容的 SwiftUI 层序同构）。标签蓝
+/// 字为纯属性涂装、不经本片段（胶囊片段基类
+/// 随 HT236 改判退役、本类直继系统片段类）。
 final class RunDecorFragment:
-    HashtagPillLayoutFragment {
+    NSTextLayoutFragment {
 
     override func draw(at point: CGPoint,
                        in context: CGContext) {

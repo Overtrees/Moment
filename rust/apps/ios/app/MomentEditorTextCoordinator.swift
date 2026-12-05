@@ -415,12 +415,12 @@ extension BlockTextView {
             // 记行零扰动）；组字取消同路收敛
             // （终态文本无标签即空转）。成形发
             // 生记行 EDIT hashtag commit-form，
-            // 与 form/pills 两面成三面判读。
+            // 与 form/tags 两面成三面判读。
             if commitTransition,
                parent.block.type != "codeBlock" {
                 let baseColor = BlockTextView
                     .baseColorUI(for: parent.block)
-                if let n = HashtagPillPaint.refresh(
+                if let n = HashtagTagPaint.refresh(
                     storage: tv.textStorage,
                     baseColor: baseColor) {
                     DiagLog.shared.log(.info,
@@ -428,8 +428,8 @@ extension BlockTextView {
                         + "\(parent.block.id) n=\(n)")
                     // 输入属性复位基准（与 reload-
                     // Content 同口径、只在真成形
-                    // 时）：防紧随胶囊段后键入继承
-                    // 胶囊前景色（显示层残留、runs
+                    // 时）：防紧随标签段后键入继承
+                    // 标签前景色（显示层残留、runs
                     // 回读不消费前景、本复位只归
                     // 视觉面）；未成形的提交不触输
                     // 入属性（组字上下文零扰动）。
