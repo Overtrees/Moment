@@ -64,6 +64,16 @@ final class RunCoordinator: NSObject,
     /// 子视图定位 / 拾起命中帧 / BlockState 量测
     /// 回写的共同读面。
     var segmentFrames: [String: CGRect] = [:]
+    /// 段首行字形中心 y（文本视图坐标系，布局面
+    /// 与段帧同遍喂入）：待办勾选钮的纵向锚单点
+    /// 读面（fix_native_123_verdicts_20261205
+    /// 件 4——锚对象 = 首行字形中心，非段帧并集
+    /// 中点：并集含全段行距分配、多行段系统性偏
+    /// 移，F-4 段帧中心锚装机未达位）。
+    var segmentFirstLineCenters: [String: CGFloat] = [:]
+    /// 待办锚判读记行闩（首达帧每钮记一行
+    /// glyph/btn/segmid 三值、装机读数定锚真值）。
+    var todoAnchorLogged = false
     /// 段盒（文本视图坐标系）：段帧 + 间距账换
     /// 算出的行盒等价矩形（顶/高）——量测回写与
     /// 拾起命中帧的共同读面（布局面整表重算）。

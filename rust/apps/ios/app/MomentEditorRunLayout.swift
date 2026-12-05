@@ -102,6 +102,7 @@ extension RunCoordinator {
         guard let lm = tv.textLayoutManager
         else { return }
         var frames: [String: CGRect] = [:]
+        var centers: [String: CGFloat] = [:]
         let docStart = lm.documentRange.location
         lm.enumerateTextLayoutFragments(
             from: docStart, options: [.ensuresLayout]
@@ -122,10 +123,35 @@ extension RunCoordinator {
                 let id = loc.block.id
                 frames[id] = frames[id]
                     .map { $0.union(r) } ?? r
+                // 首行字形中心（件 4 锚量测）：段内
+                // 首个行片段的基线（片段坐标 →
+                // 视图坐标：片段原点 + 容器顶内
+                // 距 + 行字形原点 y）减字体上下伸
+                // 半距——字形墨迹的几何中心，与行
+                // 高倍数（Marks.rhythmStyle 1.75）
+                // 分配的行盒中心解耦（行距分配不
+                // 进字形中心）。字体取段首字字体、
+                // 缺失回落视图字体。
+                if centers[id] == nil {
+                    let font = (tv.textStorage
+                        .attribute(.font, at: s,
+                                   effectiveRange: nil)
+                        as? UIFont) ?? tv.font
+                    if let font {
+                        let baseline = frag
+                            .layoutFragmentFrame.origin.y
+                            + tv.textContainerInset.top
+                            + line.glyphOrigin.y
+                        centers[id] = baseline
+                            - (font.ascender
+                               + font.descender) / 2
+                    }
+                }
             }
             return true
         }
         segmentFrames = frames
+        segmentFirstLineCenters = centers
     }
 
     /// 段盒换算：boxTop₀ = 0（行盒顶 = 视图
@@ -230,28 +256,48 @@ extension RunCoordinator {
                 let btn = edgeButtons[b.id]
                     ?? makeTodoButton(id: b.id, tv: tv)
                 edgeButtons[b.id] = btn
-                // 纵向锚 = 段文本帧中心（fix_run_
-                // present_residuals_20261205
-                // F-4）：旧形态按段盒高居中且
-                // max(0,·) 顶锚——段盒含段间间
-                // 距账、单行段盒高 < 44 时钮被
-                // 顶到盒顶，钮中心恒低于文本行
-                // 中心约 (44 − 行高)/2。段帧
-                // （typographicBounds 并集）为
-                // 文本视觉真值，钮中心与之对齐
-                // = 单块面 HStack .center 同口
-                // 径（钮中心 ≡ 文本中心）；段
-                // 帧未量到（空段等）回落段盒中
-                // 心（同为中心语义的确定性回
-                // 落）。
-                let centerY = segmentFrames[b.id]?
-                    .midY ?? (box.top
-                        + box.height / 2)
+                // 纵向锚 = 段首行字形中心（fix_
+                // native_123_verdicts_20261205
+                // 件 4，整替 F-4 段帧中心锚）：
+                // F-4 的量测对象是段内全部行
+                // typographicBounds 的并集中点
+                // ——多行段即全段中间行（截图二
+                // 行项实证）、单行段的 bounds 中
+                // 心含行高倍数 1.75 的行距分配、
+                // 与字形墨迹中心系统性偏离（装
+                // 机判读：文本相对图标下移）。
+                // 字形中心由基线与字体上下伸直
+                // 接派生（computeSegmentFrames
+                // 同遍量测）、与行距分配解耦；
+                // 未量到（空段等）回落段帧中
+                // 点、再回落段盒中心（确定性回
+                // 落链、语义恒为中心）。
+                let centerY = segmentFirstLineCenters[
+                        b.id]
+                    ?? segmentFrames[b.id]?.midY
+                    ?? (box.top + box.height / 2)
                 btn.frame = CGRect(
                     x: 8,
                     y: centerY - 22,
                     width: 44, height: 44)
                 refreshTodoButton(btn, block: b)
+                // 锚判读记行（首达帧每钮一行）：
+                // glyph = 钮中心的设计真值、
+                // btn = 落帧后的实际中心、segmid
+                // = 旧锚（段帧并集中点）对照值
+                // ——装机读数三值定锚达位与旧锚
+                // 偏差量（红线 9 决策记行）。
+                if !todoAnchorLogged {
+                    DiagLog.shared.log(.info,
+                        "EDIT run todo anchor id="
+                        + "\(b.id) glyph="
+                        + "\(Int(centerY.rounded())) "
+                        + "btn="
+                        + "\(Int(btn.frame.midY.rounded())) "
+                        + "segmid="
+                        + "\(Int((segmentFrames[b.id]?"
+                            .midY ?? -1).rounded()))")
+                }
             }
             if b.type == "callout" {
                 wantedTitles.insert(b.id)
@@ -266,6 +312,9 @@ extension RunCoordinator {
                     height: titleH - 5)
                 refreshCalloutTitle(v, block: b)
             }
+        }
+        if !todoAnchorLogged, !wantedButtons.isEmpty {
+            todoAnchorLogged = true
         }
         for (id, btn) in edgeButtons
         where !wantedButtons.contains(id) {
