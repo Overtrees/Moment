@@ -144,6 +144,23 @@ MD 语法项与既有正文的套用分两入口，按唤起时选区形态分�
 - **骨架弱化呈现**：编辑态内骨架字符（前缀/围栏/标记）须弱化呈现（降对比）、正文为视觉主体。现行 mdsrc 为纯文本编辑面、无骨架着色——**新增面**（呈现层，须与纯文本编辑模型相容的方案，候落码批设计细化）。
 - **渲染同路同形**：套用产物的渲染态与原生 MD 段走同一路（para_md 派生 → MdPreview，§1.2）——已然，无新增渲染面。
 
+### 2.9 三入口矩阵与套用落码定案（2026-12-05 套用批落码，主线 17:12 增补指令）
+
+套用菜单三入口共用一套项集（SLASH_CMDS 单表）与套用逻辑（op_convert / op_md_apply_span 两单点），入口只差唤起方式与锚点来源：
+
+| 入口 | 唤起 | 锚点/选区 | 分发 |
+|---|---|---|---|
+| ① 打 `/` | 输入侦测（`slashDetect` 单点，普通段与 mdsrc 共用） | 令牌所在块 + 令牌位 | slashApply → `op_convert`（宿块套用/换骨架/脱骨架/公式插空骨架） |
+| ② 选区浮条 | 非折叠选区在场（桥 selectionchange 去抖判定，两端非源码块）→ `MdApplyBar`（项集 = SLASH_CMDS 可套用子集：双态集 + formula + paragraph） | 原生选区端点（nativeEnds + guardSpan 钳制） | 浮条 pointerdown preventDefault 保选区 → `__mnMdApply` → `mdApply` → `op_md_apply_span` 逐段套用 |
+| ③ 顶栏样式钮 | 编辑页顶栏 `.editor-fab.md-menu`（Web 无键盘工具栏宿主，落顶栏与菜单 fab 同列、键盘弹起恒可见）pointerdown | 当前光标块 + 光标锚（slashCaretAnchor 同尺） | `__mnOpenMdMenu` 发 `slash` op 开同一面板 → 与入口① 同分发（段级套当前段） |
+
+- **mdApply op 契约**（主线已确认此名）：`{op:'mdApply', act, aBid, aOff, fBid, fOff, sync}`，端点为 UTF-16 偏移；Rust 侧先落 sync 同步图再逐段套用。逐段语义：段级 act 逐段 `op_md_apply`（整段化）；formula 逐段包交段（单段空选区插 `$$`、落点居中；多段空交段跳过）；paragraph 逐段剥骨架（编辑段被剥同步清 MdEdit）。原子块/不可套用块逐段跳过并计数入 Diag（`md apply span … units/skipped`）。端点为列表项时只取端点项（登记边界）。MdEdit 单槽不变：落首个被套用段、余段渲染态呈现点入各自进编辑态。
+- **「不毁选区」负对照口径**：浮条唤起与关闭（Esc）不预先收拢/替换原生选区——分发只读端点快照、按钮 pointerdown 不夺焦；探针锁「开条 → Esc 关条后选区文本与端点块逐字不变」+「公式包裹后选区原文成 TeX 主体在位」（MB-NC/MB-F）。
+- **往返保真规则定案**（md_source_for 落码）：待办勾选标记属骨架——todo 重套逐行保勾选态（`[x]` 不覆写、标记不双叠，`[]` 旧形归一 `[ ]`）；换非 todo 项时标记随骨架剥离（源分类在 strip 前判定，防「[ ] 起首普通文本」误剥）；callout 同型重套保首行原文（类型标记/折叠符/自定义标题不被 `[!NOTE]` 占位覆写）。同项幂等由 strip-then-wrap 构造 + 主机单测锁（md_bistate_tests::md_source_reapply_idempotent 等）。
+- **编辑态内再套用落码**：mdsrc 经 slashDetect 放行唤起菜单；换项走 op_convert 的 strip-then-wrap（宿块 html 读回时骨架 span 经 editor_html_to_inlines 折字面、无损）；paragraph 脱骨架为 op_convert 新分流（strip 变化或宿块在编辑态即接管、清 MdEdit）；行内命令在源码内走字面标记包裹（桥 applyInlineSource / __mnInlineSrc、落 mdText），不经元素包裹；非双态项（分割线/卡片）转换编辑态宿块时 op_convert 统一清 MdEdit 防悬指。
+- **骨架弱化落码**：`md_source_painted_html`（render.rs）为编辑态初值 HTML 构造单点——骨架段包 `.md-skel` span、CSS 以 `--md-text-muted` 弱化；只在挂载初值生效（打字新生骨架下次进入时才弱化），此为与纯文本模型相容的登记边界（活 DOM 逐键重涂与光标/组字冲突，不取）。
+- **formula 菜单项落码**：SLASH_CMDS 增 formula 项（group 0、图标 `formula` 新入图标集、五语键 slash.formula*）；§68 计数基线 23 → 24 改判注血统（丙线 A6 条件改判兑现）。formula 不入 MD_BISTATE_ACTS（行内套用、非段级双态项，成员断言已登记）。
+
 ---
 
 ## 三、接口契约（AL-1 态契约总表；乙/丙线按此绑定）
@@ -163,7 +180,7 @@ MD 语法项与既有正文的套用分两入口，按唤起时选区形态分�
 | 公式渲染 | `MathSpan` / `render_mathml` | blocks.rs / core mathml，零改动复用；公式无独立态/类名新增（渲染类 `.math-inline` / `.math-block` / `.math-source` 沿现行归乙线消费） | 复用 |
 | 公式菜单预留 | act 名 | 若加菜单项 act = `formula`：插入 `$…$` 源码 + 必要时置 MdEdit，不得新造态路 | 预留 |
 | 套用入口 | 入口矩阵（§2.8） | 无选区（空宿块）= 插入新块（`op_md_apply` 空骨架落形）；有选区/段内光标 = 套用（宿块全文包裹）；段级整段化、多段逐段；行内（公式）包裹选区/无选区空骨架光标居中、钳制段内、跨原子块逐段跳过；编辑态内换项 = 换骨架、「普通文本」（act `paragraph`）= 脱骨架、同项幂等不叠 | 甲（增补；多段/行内/编辑态内再套用为新增面） |
-| 套用 op | `op_md_apply`（宿块）/ `mdApply`（选区级，提议名） | 宿块套用沿现行 slashApply → op_convert → `op_md_apply`；选区级套用（多段逐段 + 行内包裹）新 op 提议名 `mdApply`（携 act + 选区锚点），待主线确认后落码批实现，不得另造第二状态路 | 甲（宿块已落码 / 选区级提议） |
+| 套用 op | `op_md_apply`（宿块）/ `mdApply`（选区级，主线已确认此名、套用批已落码） | 宿块套用沿现行 slashApply → op_convert → `op_md_apply`；选区级套用（多段逐段 + 行内包裹）走桥 `mdApply` 消息 → `op_md_apply_span`（携 act + 选区锚点），不另造第二状态路；三入口矩阵与逐段语义见 §2.9 | 甲（宿块已落码）/ 套用批（选区级已落码） |
 | 断言 | verify §83 | 锁本线接线形态（状态机单点/MD 路由/回车判定/失焦不提交/围栏/公式复用面） | 甲 |
 | 运行时断言 | 丙线 | MB 系列场景按 §2.2/§2.3 表逐项对账（失焦负对照 = AL-5） | 丙 |
 
@@ -178,3 +195,4 @@ MD 语法项与既有正文的套用分两入口，按唤起时选区形态分�
 - editor.js：新增 MD 双态段（`mdTextUpto`/`mdCaretLine`/`mdItemOf`/`mdEnterRoute`/`mdCommit`/`mdDropItemAndCommit`/`mdEnterKey`）；keydown 的 codeBlock|mdsrc 共享臂头加 mdsrc Enter 分界；beforeinput 总线加 mdsrc insertParagraph 臂（置于原生选区守卫之前）；focusout 摘除 mdsrc→mdDone 发送（AL-5）。光标行判定不用 caretInfo（其 offset 走 Range.toString()、`<br>` 不计数，与 innerText 行口径系统性偏差）——`mdTextUpto` 按文档序行走、`<br>`/块边界折 `\n`。
 - verify_rustweb.sh 新增 §83（形态锁：态真值单点/MD 路由单点/真型退役负对照/落焦双路同武装/data-mdkind 契约/智能前缀围栏/回车分界两路共用/失焦不提交负对照）。
 - 17:07 增补（设计同步、无落码）：新增 §2.8 套用交互模型（入口二分/段级整段化与多段逐段/行内包裹与钳制/编辑态内换骨架·脱骨架·同项幂等/往返保真与有损点登记/骨架弱化呈现/渲染同路同形），逐条标注已落码覆盖面与新增面；§三契约表加「套用入口」「套用 op」两行（选区级 op 名 `mdApply` 为提议、待主线确认）；§2.6 补行内套用规则指针。新增面（多段逐段套用、行内套用、编辑态内唤起菜单与 paragraph 脱骨架分流、骨架弱化呈现）候主线派落码批。
+- 套用批落码（2026-12-05，双态合流线 refactor/web-md-bistate-apply）：新增 §2.9 定案（三入口矩阵/mdApply 契约/不毁选区口径/往返规则/骨架弱化边界）；落码与断言账见 docs/reports/impl_web_md_bistate_apply_20261205.md。
