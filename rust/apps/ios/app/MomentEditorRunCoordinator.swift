@@ -38,6 +38,13 @@ final class RunCoordinator: NSObject,
     /// 目标即归零、成功/耗尽同清）。
     var focusClaimFor: String?
     var focusClaimAttempts = 0
+    /// 落焦意图投递账（fix_run_present_
+    /// residuals_20261205 F-6）：updateUIView
+    /// 上轮所见 focusBlockId 值——已持焦投递
+    /// 面以「意图值变化」为边沿触发（同一意图
+    /// 只投一次，防投递后用户手移光标被后续
+    /// 渲染轮拽回；新意图换值即再投）。
+    var lastFocusIntent: String?
     /// 组字在途旗（块协调器同名单点语义）。
     var wasComposing = false
     /// 选区行跨度记行签名（块协调器同口径）。
@@ -666,15 +673,25 @@ final class RunCoordinator: NSObject,
                              delta: delta)
                 parent.onChange()
                 refreshSlash(tv)
-                // 派生重涂（成形主路径，主线裁定
-                // 4）：受影响段按当前文本派生胶囊
-                // 与高亮——不依赖回车事件链。记行
-                // 只认 pills 分账（fix_run_decor_
-                // todo_hashtag）：高亮单变不再冒
-                // 充 derive 行。
+                // 派生重涂：受影响段按当前文本重
+                // 涂高亮；胶囊在编辑中块恒字面
+                // （fix_run_present_residuals_
+                // 20261205 F-2，整替 121「成形
+                // 主路径」口径——didChange 在持
+                // 焦编辑面即时成形与 HT236 文件
+                // 头口径及双态模型相悖、桥景
+                // hashtag_pill_roundtrip step 2
+                // 实证）：formPills 按持焦态传
+                // ——持焦恒不形（派生集恒空、既
+                // 有标记同路清除）、非持焦的程
+                // 序化写入面照旧成形。记行只认
+                // pills 分账（fix_run_decor_
+                // todo_hashtag）：高亮单变不再
+                // 冒充 derive 行。
                 let rp = InlineDerive.repaint(
                     storage: storage, range: newRange,
-                    block: block)
+                    block: block,
+                    formPills: !tv.isFirstResponder)
                 if let n = rp.pills {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
@@ -699,11 +716,16 @@ final class RunCoordinator: NSObject,
             }
         }
         // 组字提交拍（T3 覆盖面保留，主线裁定
-        // 4）：提交后对光标段再派生一遍——主路径
-        // 已在上方 repaint 覆盖未组字直打；组字
-        // 提交的 didChange 同拍亦走上方同步（组
-        // 字中间态在守卫处冻结、提交拍的存储即
-        // 终态），本拍为提交专属记行面。
+        // 4）：提交后对光标段再派生一遍——主拍
+        // repaint 已按 F-2 分工在持焦时抑制成
+        // 形（逐键直打恒字面），组字提交是契约
+        // 内的「提交」成形点（桥景 hashtag_
+        // pill_roundtrip step 7 锁：IME 提交后
+        // 持焦态成形 + 本记行；step 2 只禁直打
+        // 逐键成形、两步不相悖）——本拍恒成形
+        // （formPills 默认真），与单块面 Text-
+        // Coordinator 的 commit-form 面同规同
+        // 名。
         if commitTransition,
            let caret = runMap.locate(
                tv.selectedRange.location),

@@ -230,10 +230,26 @@ extension RunCoordinator {
                 let btn = edgeButtons[b.id]
                     ?? makeTodoButton(id: b.id, tv: tv)
                 edgeButtons[b.id] = btn
+                // 纵向锚 = 段文本帧中心（fix_run_
+                // present_residuals_20261205
+                // F-4）：旧形态按段盒高居中且
+                // max(0,·) 顶锚——段盒含段间间
+                // 距账、单行段盒高 < 44 时钮被
+                // 顶到盒顶，钮中心恒低于文本行
+                // 中心约 (44 − 行高)/2。段帧
+                // （typographicBounds 并集）为
+                // 文本视觉真值，钮中心与之对齐
+                // = 单块面 HStack .center 同口
+                // 径（钮中心 ≡ 文本中心）；段
+                // 帧未量到（空段等）回落段盒中
+                // 心（同为中心语义的确定性回
+                // 落）。
+                let centerY = segmentFrames[b.id]?
+                    .midY ?? (box.top
+                        + box.height / 2)
                 btn.frame = CGRect(
                     x: 8,
-                    y: box.top + max(0,
-                        (box.height - 44) / 2),
+                    y: centerY - 22,
                     width: 44, height: 44)
                 refreshTodoButton(btn, block: b)
             }
@@ -271,9 +287,12 @@ extension RunCoordinator {
     /// Lines/merge*/exit*/headingEnter/replace-
     /// RunSpan/toggleTodoChecked）与收敛面
     /// （updateUIView 签名门、didEndEditing 字
-    /// 体补刷）共用本点——锚捕获 → 整游程重建
-    /// （reloadRun，派生经 InlineDerive 单点、
-    /// 整串赋值落位）→ 签名/代次同拍落账 →
+    /// 体补刷）共用本点——锚捕获 → 成员集自模
+    /// 型真值解析（fix_run_present_residuals_
+    /// 20261205 F-1：回填 parent.blocks，治
+    /// op 同步直达时缓存 struct 的陈旧成员）
+    /// → 整游程重建（reloadRun，派生经
+    /// InlineDerive 单点、整串赋值落位）→ 签名/代次同拍落账 →
     /// 锚还原 → 按 focus 意图投递落点 → 布局
     /// 面强刷（型别变更的缘饰成员差分不依赖
     /// 文本哈希命中）→ present 记行落账。
@@ -295,6 +314,7 @@ extension RunCoordinator {
             return
         }
         let anchor = captureAnchorRun(tv)
+        resolveMembersFromModel()
         parent.reloadRun(tv)
         lastSignature = parent.signature()
         fontEpoch = FontHub.shared.epoch
@@ -310,6 +330,68 @@ extension RunCoordinator {
         DiagLog.shared.log(.info,
             "EDIT run present \(reason) "
             + "members=\(runMap.segments.count)")
+    }
+
+    /// 成员集自模型真值解析（fix_run_present_
+    /// residuals_20261205 F-1）：op 在委托回调
+    /// 内同步直达 presentFromModel 时，协调器
+    /// 缓存的 parent（SwiftUI struct）仍是上一
+    /// 演算轮的成员集——split 刚入的新块不在
+    /// 其中（真机 Diag present split members
+    /// =1）、merge 删去的块仍在其中（删块被
+    /// 旧成员「复活」进 storage），陈旧双向。
+    /// 重建前以编辑器模型为真值源解析本游程
+    /// 当前成员并回填 parent.blocks：锚 = 现
+    /// 成员首个仍存活块（op 的锚块经视图注册
+    /// 表定位到本协调器、其同游程成员身份由
+    /// 构造保证）；顶层游程经 RunFormation.
+    /// units 取含锚的 .run 单元，列表游程经
+    /// RunFormation.listSlices 取含锚切片（与
+    /// RunRow 呈现切分共用单点）。解析不出
+    /// （游程已解散、行将由 SwiftUI 拆除）维
+    /// 持现成员收敛。成员集变化记 resolve 决
+    /// 策行（红线 9）；签名随回填后 parent 同
+    /// 拍落新值、收敛门退化为无变更轮。
+    private func resolveMembersFromModel() {
+        guard let ed = editor else { return }
+        let current = parent.blocks
+        let resolved: [BlockState]?
+        if let host = parent.listHost {
+            guard let anchor = current.first(
+                where: { b in
+                    host.itemStates.contains(
+                        where: { $0 === b })
+                })
+            else { return }
+            resolved = RunFormation.listSlices(
+                host: host).first(where: {
+                    $0.contains(
+                        where: { $0 === anchor })
+                })
+        } else {
+            guard let anchor = current.first(
+                where: { b in
+                    ed.blocks.contains(
+                        where: { $0 === b })
+                })
+            else { return }
+            resolved = RunFormation.units(
+                for: ed.blocks, editor: ed)
+                .compactMap { unit -> [BlockState]? in
+                    guard case .run(let bs) = unit
+                    else { return nil }
+                    return bs.contains(
+                        where: { $0 === anchor })
+                        ? bs : nil
+                }.first
+        }
+        guard let resolved,
+              resolved.map(\.id) != current.map(\.id)
+        else { return }
+        DiagLog.shared.log(.info,
+            "EDIT run members resolve "
+            + "\(current.count)->\(resolved.count)")
+        parent.blocks = resolved
     }
 
     /// 重建前选区锚捕获（块身份 + 块内偏移）：
@@ -352,7 +434,12 @@ extension RunCoordinator {
     /// （focusCaretEnd ? 块末 : 块首）迁入焦
     /// 点块——光标已在焦点块内且无 pending 则
     /// 不扰（toggle 等纯状态 op 的零扰口径）。
-    private func deliverFocusCaret(_ tv: UITextView) {
+    /// 消费面恰二、同语义：presentFromModel 的
+    /// op 同拍投递与 updateUIView 的已持焦站立
+    /// 投递（fix_run_present_residuals_
+    /// 20261205 F-6，后者补 focusBlockId-only
+    /// 意图在已持焦时的无消费方洞）。
+    func deliverFocusCaret(_ tv: UITextView) {
         guard let ed = editor,
               tv.isFirstResponder,
               let fid = ed.focusBlockId,

@@ -4935,12 +4935,22 @@ need("HT236-4 codeblock-guard",
      text.count('block.type != "codeBlock"') >= 2)
 # HT236-5 令牌单源：字色 UI 变体在令牌文件定义、
 # 绘制只消费 glass 三令牌、无裸值色。
+# 改判（fix_run_present_residuals_20261205
+# F-3，R51）：描边令牌由 glassBorderUI 改判
+# glassControlBorderUI——Web .mn-tag 的
+# border 单点为 --glass-control-border
+# （tokens.css:64/301），旧锁把异令牌串用
+# 钉成了期望值；判据随设计真值改判、旧值入
+# 负对照。
 need("HT236-5 token-def",
-     "static var glassLabelAccentUI" in tokens)
+     "static var glassLabelAccentUI" in tokens
+     and "static var glassControlBorderUI"
+     in tokens)
 need("HT236-5 token-use",
      "T.glassControlTintUI" in core
-     and "T.glassBorderUI" in core
-     and "T.glassLabelAccentUI" in core)
+     and "T.glassControlBorderUI" in core
+     and "T.glassLabelAccentUI" in core
+     and "T.glassBorderUI" not in core)
 # HT236-6 绘制与记行面：布局片段 + 委托安装 +
 # decision 记行（layout/form/pills 三行首实存）。
 # 改判（文本层原生化重构，2026-12-05，R51）：
@@ -6191,7 +6201,7 @@ else
   bad "RD249 游程呈现链漂移：$RD249OUT"
 fi
 
-echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw/pilldraw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + md_dual_state + editor_selection_crossline）"
+echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw/pilldraw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + md_dual_state + editor_selection_crossline）。122 改判注记（fix_run_present_residuals_20261205 代双态线完成处置，R51）：RD250-1 接线清单 reason:smart 一项随双态线 smart prefix 整替退役（基点 370ee693 已零残留、双态报告 §退役账在案）自清单摘除——静态段在 122 基点因此预存一红、非本线引入"
 RD250OUT=$(python3 - <<'PYEOF'
 import sys, glob
 def rd(p):
@@ -6241,7 +6251,6 @@ for src, frag in [
     (modelblocks, 'reason: "merge-fwd"'),
     (modelblocks, 'reason: "exit-empty"'),
     (modelblocks, 'reason: "exit-list"'),
-    (modelblocks, 'reason: "smart"'),
     (modelblocks, 'reason: "toggle"'),
     (modelslash, 'reason: "heading-enter"'),
     (modelcards, 'reason: "merge-back"'),
@@ -6312,4 +6321,126 @@ if [ "$RD250OUT" = "RD250 OK" ]; then
   ok "RD250-1..5 呈现单点（op 直达清单 / 工厂契约签名 / done 灰派生单点 / enter_split 景 / md_dual_state 景）"
 else
   bad "RD250 呈现单点漂移：$RD250OUT"
+fi
+echo "[251] 122 残件根治机制锁（fix_run_present_residuals_20261205：成员集自模型真值解析 / 编辑中胶囊字面分工 / 胶囊几何逐值对 Web / 待办钮段帧对中 / 拾起玻璃板层序 / 落焦意图站立消费。本组归静态段，行为判读归装机 Diag 时序对账（present split members=2、members resolve 行、编辑中 marks=0、commit-form 成形）与桥景 enter_split + hashtag_pill_roundtrip + editor_selection_crossline 复跑）"
+RD251OUT=$(python3 - <<'PYEOF'
+import sys, glob
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+runview = rd("MomentEditorRunView.swift")
+runlayout = rd("MomentEditorRunLayout.swift")
+runrow = rd("MomentEditorRunRow.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+runmap = rd("MomentEditorRunMap.swift")
+inline = rd("MomentEditorInline.swift")
+hashtag = rd("MomentEditorHashtag.swift")
+tokens = rd("MomentTokens.swift")
+appall = ""
+for p in glob.glob("Moment*.swift"):
+    appall += rd(p)
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD251-1 成员解析（F-1）：解析点定义在位且在
+# presentFromModel 内先于 reloadRun 调用；
+# resolve 决策行在位；列表切片单点在
+# RunFormation、RunRow 只消费（旧内联分组零
+# 残留，负对照）。
+need("RD251-1 resolve-def",
+     "func resolveMembersFromModel()" in runlayout
+     and "EDIT run members resolve" in runlayout)
+_pm = runlayout.find("func presentFromModel(")
+need("RD251-1 resolve-before-reload",
+     _pm >= 0
+     and runlayout.find("resolveMembersFromModel()",
+                        _pm)
+         < runlayout.find("parent.reloadRun(tv)",
+                          _pm))
+need("RD251-1 slices-single-point",
+     "static func listSlices(" in runmap
+     and "RunFormation.listSlices(" in runrow
+     and "RunFormation.listSlices(" in runlayout)
+need("RD251-1 rowrow-inline-grouping-gone",
+     "func flush()" not in runrow
+     and "cur.append(item)" not in runrow)
+# RD251-2 成形分工（F-2）：forming/formPills
+# 开关在位、didChange 主拍按持焦态传抑制、
+# 提交拍恒成形且记行名不变（负对照：改名形
+# 零残留）。
+need("RD251-2 forming-switch",
+     "forming: Bool = true" in hashtag
+     and "formPills: Bool = true" in inline
+     and "forming: formPills" in inline)
+need("RD251-2 didchange-suppresses",
+     "formPills: !tv.isFirstResponder" in runcoord)
+need("RD251-2 commit-form-kept",
+     "EDIT hashtag commit-form " in runcoord
+     and "commit-literal" not in appall)
+# RD251-3 胶囊几何（F-3）：新令牌逐值在位、
+# drawPills 消费新令牌 + 7pt 定值 + 字体行盒
+# 派生；旧串值（0.34/1.62/glassBorderUI）零
+# 残留（负对照）。
+need("RD251-3 token",
+     "glassControlBorderUI" in tokens
+     and "withAlphaComponent(0.24)" in tokens
+     and "withAlphaComponent(0.20)" in tokens)
+need("RD251-3 drawpills-values",
+     "T.glassControlBorderUI" in hashtag
+     and "let pad: CGFloat = 7" in hashtag
+     and "segFont?.lineHeight" in hashtag)
+need("RD251-3 old-values-gone",
+     "glassBorderUI" not in hashtag
+     and "fontSize * 0.34" not in hashtag
+     and "fontSize * 1.62" not in hashtag)
+# RD251-4 待办钮段帧对中（F-4）：钮 y 由段帧
+# 中心派生；旧段盒顶锚式零残留（负对照）。
+need("RD251-4 frame-centered",
+     "segmentFrames[b.id]?" in runlayout
+     and "centerY - 22" in runlayout)
+need("RD251-4 box-anchor-gone",
+     "(box.height - 44) / 2" not in runlayout)
+# RD251-5 拾起层序（F-5）：快照浮层的
+# LiftFrame 挂 .background（内容之下）；旧
+# .overlay 挂法零残留（负对照）。
+_img = runrow.find("Image(uiImage: img)")
+need("RD251-5 liftframe-background",
+     _img >= 0
+     and ".background {" in runrow[_img:]
+     and runrow.find("LiftFrame(faceRadius:",
+                     _img)
+         > runrow.find(".background {", _img))
+need("RD251-5 liftframe-overlay-gone",
+     ".overlay {" not in runrow)
+# RD251-6 落焦站立消费（F-6）：意图账在位、
+# updateUIView 边沿触发 + deliverFocusCaret
+# 单点调用；投递体恰一处定义；旧内联投递面
+# 零残留（负对照）。
+need("RD251-6 intent-ledger",
+     "var lastFocusIntent" in runcoord
+     and "coord.lastFocusIntent = editor?.focusBlockId"
+         in runview)
+need("RD251-6 standing-consumer",
+     "coord.lastFocusIntent != fid" in runview
+     and "coord.deliverFocusCaret(tv)" in runview)
+need("RD251-6 deliver-once",
+     appall.count("func deliverFocusCaret(") == 1
+     and "func deliverFocusCaret(" in runlayout)
+need("RD251-6 inline-face-gone",
+     "let fid = ed.focusBlockId,\n"
+     "           let off = ed.pendingCaretOffset"
+     not in runview)
+if problems:
+    print("RD251 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD251 OK")
+PYEOF
+)
+if [ "$RD251OUT" = "RD251 OK" ]; then
+  ok "RD251-1..6 残件根治（成员解析 / 成形分工 / 胶囊几何 / 待办对中 / 拾起层序 / 落焦消费）"
+else
+  bad "RD251 残件根治机制漂移：$RD251OUT"
 fi

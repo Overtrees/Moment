@@ -279,10 +279,11 @@ enum DiagCoverage {
                        "EDIT sel run veto",
                        "EDIT run rebuild",
                        "EDIT run present",
+                       "EDIT run members resolve",
                        "EDIT run reload-skip",
                        "EDIT run layout",
                        "EDIT bgsheet derive"],
-            decisionNote: "游程呈现链（fix_run_decor_carrier 改判）：模型 op（split/merge/insert/exit/toggle/span）与收敛门共用呈现单点 presentFromModel——op 记行（EDIT split / EDIT slash / EDIT todo toggle）后必有 EDIT run present <reason> 同拍落账，present 缺失 = 呈现断（miss 行 = 锚无协调器、deferred=composing = 组字挡回待收敛网）；重载门被挡轮 EDIT run reload-skip（why=composing/focus、签名不消费留下轮收敛）；布局面 EDIT run layout first/empty/recover 定段帧首达；片段链 EDIT run frag factory（契约三参签名修通后）→ EDIT run decor draw / EDIT hashtag pilldraw 定工厂与绘制达位、三行仍零即上修平台面改走覆盖层；拾起捕获 EDIT drag snap 的 box/img 双尺寸 + px 墨量定捕获面（ok=0 why=blank = 片段直绘未出墨）。桥检测 = scenario:hashtag_pill_roundtrip + scenario:enter_split + diag:EDIT run present / EDIT run frag / EDIT hashtag pilldraw",
+            decisionNote: "游程呈现链（fix_run_decor_carrier 改判）：模型 op（split/merge/insert/exit/toggle/span）与收敛门共用呈现单点 presentFromModel——op 记行（EDIT split / EDIT slash / EDIT todo toggle）后必有 EDIT run present <reason> 同拍落账，present 缺失 = 呈现断（miss 行 = 锚无协调器、deferred=composing = 组字挡回待收敛网）；成员集自模型真值解析（fix_run_present_residuals_20261205 F-1）：present 重建前 EDIT run members resolve a->b 定缓存 struct 陈旧成员已被回填（split 拍必有 1->2、present split members=2 为收敛真值）；重载门被挡轮 EDIT run reload-skip（why=composing/focus、签名不消费留下轮收敛）；布局面 EDIT run layout first/empty/recover 定段帧首达；片段链 EDIT run frag factory（契约三参签名修通后）→ EDIT run decor draw / EDIT hashtag pilldraw 定工厂与绘制达位、三行仍零即上修平台面改走覆盖层；拾起捕获 EDIT drag snap 的 box/img 双尺寸 + px 墨量定捕获面（ok=0 why=blank = 片段直绘未出墨）。桥检测 = scenario:hashtag_pill_roundtrip + scenario:enter_split + diag:EDIT run present / EDIT run frag / EDIT hashtag pilldraw",
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
                 + " surface:editor.view;"
