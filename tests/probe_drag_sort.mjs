@@ -101,9 +101,16 @@ const domUnits = (page) => page.evaluate(() => {
     const inner = el.querySelector('[data-bid]');
     return inner ? [inner.getAttribute('data-bid')] : null;
   };
+  // 单元模型与桥 allUnits 同口径（S3 清探针债 ⑤）：.run-host
+  // 本体不是单元、其直子展开为单元（宿主内非首成员段落同
+  // 列）；bidsOf 分辨率与桥 unitBids 同序。
   const collect = (parent, arr) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) continue;
+      if (child.classList?.contains('run-host')) {
+        for (const p of child.children) { const b = bidsOf(p); if (b) { arr.push(...b); out.all.push(...b); } }
+        continue;
+      }
       const b = bidsOf(child);
       if (b) { arr.push(...b); out.all.push(...b); }
     }
@@ -119,6 +126,8 @@ const unitEl = (page, bid) => page.evaluateHandle((b) => {
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) { walk(child); continue; }
+      // 桥 allUnits 同口径（债 ⑤）：游程宿主展开其直子为单元
+      if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
       units.push(child);
     }
   };
@@ -174,6 +183,7 @@ async function mouseDrag(page, fromBid, toBid, toHalf /* 'top'|'bottom' */, samp
         const walk = (parent) => {
           for (const child of parent.children) {
             if (child.classList?.contains('editor-column')) { walk(child); continue; }
+            if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
             units.push(child);
           }
         };

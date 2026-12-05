@@ -1,4 +1,4 @@
-// 专用探针：游程宿主化（web-editor-text-run S2）。
+// 专用探针：游程宿主化（web-editor-text-run S2；S3 段改判 §4/§8/§10）。
 // 病史：逐块 contenteditable 宿主下原生选区被钳在块内、
 // 跨段选择只能靠桥内 xsel 虚拟选区 + CSS 高亮 + 触摸交
 // 接模拟（与原生线同病）。S2 根治第一步：连续文本块
@@ -6,11 +6,15 @@
 // 宿主、列表 .list-wrap 自成宿主、codeBlock/mdsrc/md 预
 // 览恒断游程。本探针锁：宿主结构与段落序、宿主聚焦口径
 // （陷阱 2：__mnFocus 先聚焦宿主）、光标段跟踪发
-// focusBlock（陷阱 3）、跨段原生选区转 xsel 后经
-// replaceRange 落模型（K5 契约不变、驱动源换原生选
-// 点）、组字段落全量同步延后（陷阱 1）、S1 两件浏览器
-// 边界行为在宿主下复核（块尾元素尾零宽锚不吸字、元素
-// 后首空格模型侧恒普通空格无 NBSP）。
+// focusBlock（陷阱 3）、组字段落全量同步延后（陷阱 1）、
+// S1 两件浏览器边界行为在宿主下复核（块尾元素尾零宽锚
+// 不吸字、元素后首空格模型侧恒普通空格无 NBSP）。
+// S3 改判（断言血统）：跨段编辑守卫的驱动源由 xsel 换为
+// 原生 Selection——§4 原「转 xsel 后 replaceRange」改判
+// 为「选区保持原生不转 xsel、守卫在编辑动作点直读原生
+// 端点落 replaceRange」（K5 契约不变）；新增 §8 跨源码
+// 块钳制臂与 §10 跨段粘贴臂；夹具加空段 rh-pe 供 §10
+// 跨空段粘贴合并断言。
 // 用法：node probe_run_host.mjs [base]
 import { chromium } from 'playwright-core';
 
@@ -62,6 +66,7 @@ const FIXTURE = [{
     ] },
     { id: 'rh-code', type: 'codeBlock', children: [T('code line')] },
     { id: 'rh-p3', type: 'paragraph', children: [T('尾段 #结尾')] },
+    { id: 'rh-pe', type: 'paragraph', children: [] },
     { id: 'rh-p4', type: 'paragraph', children: [T('末段文字')] },
   ],
 }];
@@ -148,7 +153,7 @@ const struct = await page.evaluate(() => {
 ok('文本游程宿主恰 2 个（列表/代码断游程）', struct.hostCount === 2, JSON.stringify(struct.hostCount));
 ok('宿主 contenteditable=true', struct.hostCe.every((v) => v === 'true'), JSON.stringify(struct.hostCe));
 ok('游程一成员序 = p1/h/p2/q/todo/callout', JSON.stringify(struct.run1) === JSON.stringify(['rh-p1', 'rh-h', 'rh-p2', 'rh-q', 'rh-todo', 'rh-callout']), JSON.stringify(struct.run1));
-ok('游程二成员序 = p3/p4（代码块后重成游程）', JSON.stringify(struct.run2) === JSON.stringify(['rh-p3', 'rh-p4']), JSON.stringify(struct.run2));
+ok('游程二成员序 = p3/pe/p4（代码块后重成游程、空段在内）', JSON.stringify(struct.run2) === JSON.stringify(['rh-p3', 'rh-pe', 'rh-p4']), JSON.stringify(struct.run2));
 ok('段落不自带 contenteditable 属性', struct.p2OwnCe === null, JSON.stringify(struct.p2OwnCe));
 ok('段落 isContentEditable 继承宿主为 true', struct.p2IsCe === true);
 ok('宿主内段落涂装在位（p2 胶囊）', struct.p2Tags.some((t) => t.includes('标签')), JSON.stringify(struct.p2Tags));
@@ -175,7 +180,12 @@ await page.waitForTimeout(400);
 const diag1 = await readDiag(page);
 ok('Diag 有 focus block rh-p2（跟踪器→focusBlock 落 Rust）', diag1.some((l) => String(l).includes('focus block rh-p2')), '');
 
-// ── 4. 跨段原生选区 → xsel 转换 → replaceRange 落模型 ──
+// ── 4. 跨段原生选区 → 原生守卫直驱 replaceRange（S3 改判） ──
+// S2 口径是展开即转 xsel；S3 起选区保持原生形态，守卫在
+// 编辑动作点（keydown / beforeinput / paste / cut）直读
+// 原生端点。本节锁：不转换（__mnXSel 恒 null、原生选区
+// 未被收拢）、守卫决策记行在位、键入经 replaceRange 落
+// 模型与 S2 时代逐字同果。
 await page.evaluate(() => {
   const p1 = document.querySelector('[data-bid="rh-p1"]');
   const p2 = document.querySelector('[data-bid="rh-p2"]');
@@ -187,15 +197,44 @@ await page.evaluate(() => {
   sel.addRange(r);
 });
 await page.waitForTimeout(350);
-const xsel = await page.evaluate(() => window.__mnXSel ? window.__mnXSel() : null);
-ok('跨段原生选区被转 xsel', !!xsel, JSON.stringify(xsel));
-ok('xsel 端点 = rh-p1@2 → rh-p2@3', !!xsel && xsel.aBid === 'rh-p1' && xsel.aOff === 2 && xsel.fBid === 'rh-p2' && xsel.fOff === 3, JSON.stringify(xsel));
+const spanState = await page.evaluate(() => {
+  const sel = window.getSelection();
+  const bidOf = (n) => { const el = n && n.nodeType === 1 ? n.closest('[data-bid]') : n && n.parentElement ? n.parentElement.closest('[data-bid]') : null; return el ? el.dataset.bid : null; };
+  return {
+    xsel: window.__mnXSel ? window.__mnXSel() : 'missing',
+    collapsed: sel.isCollapsed,
+    aBid: bidOf(sel.anchorNode), fBid: bidOf(sel.focusNode),
+  };
+});
+ok('跨段原生选区保持原生（不转 xsel，S3）', spanState.xsel === null, JSON.stringify(spanState));
+ok('原生选区未被收拢：端点仍跨 rh-p1 → rh-p2', spanState.collapsed === false && spanState.aBid === 'rh-p1' && spanState.fBid === 'rh-p2', JSON.stringify(spanState));
 await page.keyboard.type('X');
 await page.waitForTimeout(500);
 const docAfterReplace = await readDoc(page, '游程宿主篇');
 const first = docAfterReplace && docAfterReplace[0];
 ok('replaceRange 落模型：首块 = 第一X + p2 余段', !!first && first.text === '第一X #标签 存量', JSON.stringify(docAfterReplace && docAfterReplace.map((b) => b.text)));
-ok('replaceRange 后块数 10 → 8（标题与 p2 并入首块）', !!docAfterReplace && docAfterReplace.length === 8, String(docAfterReplace && docAfterReplace.length));
+ok('replaceRange 后块数 11 → 9（标题与 p2 并入首块）', !!docAfterReplace && docAfterReplace.length === 9, String(docAfterReplace && docAfterReplace.length));
+const diagS3 = await readDiag(page);
+ok('Diag 有 sel native-span edit type 记行（守卫决策点、端点 p1@2→p2@3）', diagS3.some((l) => String(l).includes('sel native-span edit type a=rh-p1@2 f=rh-p2@3')), '');
+
+// ── 4b. 跨段 Backspace（原生守卫删除臂）：q@2 → todo@2 ──
+await page.evaluate(() => {
+  const q = document.querySelector('[data-bid="rh-q"]');
+  const todo = document.querySelector('[data-bid="rh-todo"]');
+  const r = document.createRange();
+  r.setStart(q.firstChild, 2);
+  r.setEnd(todo.firstChild, 2);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+});
+await page.waitForTimeout(200);
+await page.keyboard.press('Backspace');
+await page.waitForTimeout(500);
+const docAfterSpanDel = await readDoc(page, '游程宿主篇');
+const qMerged = docAfterSpanDel && docAfterSpanDel.find((b) => b.id === 'rh-q');
+ok('跨段删除落模型：q 与 todo 合并 = 引用事项（头块型存活）', !!qMerged && qMerged.text === '引用事项', JSON.stringify(docAfterSpanDel && docAfterSpanDel.map((b) => b.text)));
+ok('跨段删除后块数 9 → 8（todo 被并入）', !!docAfterSpanDel && docAfterSpanDel.length === 8 && !docAfterSpanDel.some((b) => b.id === 'rh-todo'), String(docAfterSpanDel && docAfterSpanDel.length));
 
 // ── 5. S1 边界复核一：块尾元素尾零宽锚（宿主内非尾段） ──
 // 落点取段落真末尾（选区折叠到内容末尾 = 零宽锚之后，
@@ -244,7 +283,35 @@ const docAfterList = await readDoc(page, '游程宿主篇');
 const list = docAfterList && docAfterList.find((b) => b.id === 'rh-list');
 ok('列表项打字落模型：列表二 → 列表二改', !!list && !!list.items && list.items[1] === '列表二改', JSON.stringify(list));
 
-// ── 8. 陷阱 1：组字段落全量同步延后 ──
+// ── 8. 跨源码块钳制（S3）：callout@2 → p3@2，途中隔列表与 codeBlock ──
+// guardSpan 口径：焦点越过源码块（codeBlock）即钳到其前
+// 一段末尾——列表整块（两项文本共 6 字）末端 rh-list@6。
+// 本节排在 §7 之后：钳制替换会消费列表块，列表打字断言
+// 须先行。
+await page.evaluate(() => {
+  const co = document.querySelector('[data-bid="rh-callout"]');
+  const p3 = document.querySelector('[data-bid="rh-p3"]');
+  const r = document.createRange();
+  r.setStart(co.firstChild, 2);
+  r.setEnd(p3.firstChild, 2);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+});
+await page.waitForTimeout(200);
+await page.keyboard.type('Z');
+await page.waitForTimeout(500);
+const docAfterClamp = await readDoc(page, '游程宿主篇');
+const codeAfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-code');
+const p3AfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-p3');
+const coAfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-callout');
+ok('钳制替换后 codeBlock 原样存活（源码块不被跨越）', !!codeAfterClamp && codeAfterClamp.text === 'code line', JSON.stringify(codeAfterClamp));
+ok('钳制替换未及 p3：仍为 尾段 #结尾 补', !!p3AfterClamp && p3AfterClamp.text === '尾段 #结尾 补', JSON.stringify(p3AfterClamp));
+ok('钳制替换落头块：callout = 提示Z', !!coAfterClamp && coAfterClamp.text === '提示Z', JSON.stringify(coAfterClamp));
+const diagClamp = await readDiag(page);
+ok('Diag 钳制记行：焦端被钳为 rh-list@6（codeBlock 前一段末尾）', diagClamp.some((l) => String(l).includes('sel native-span edit type a=rh-callout@2 f=rh-list@6')), '');
+
+// ── 9. 陷阱 1：组字段落全量同步延后 ──
 await page.evaluate(() => { window.__mnFocus('rh-p4', 2); });
 await page.waitForTimeout(200);
 const syncMap = await page.evaluate(() => {
@@ -267,6 +334,31 @@ const p4c = docAfterIme && docAfterIme.find((b) => b.id === 'rh-p4');
 ok('组字结束重放后中间态落模型（延后≠丢弃）', !!p4c && p4c.text === '组字中间态ZZZ', JSON.stringify(p4c));
 const diag2 = await readDiag(page);
 ok('Diag 有 sync defer composing 记行（陷阱 1 决策点）', diag2.some((l) => String(l).includes('sync defer composing')), '');
+
+// ── 10. 跨段粘贴（S3 守卫 paste 臂）：p3@3 → p4@2，途中隔空段 rh-pe ──
+// 合成 ClipboardEvent 直派宿主（paste 监听的守卫臂读
+// clipboardData 纯文本 → sendReplaceSpan）。期望：p3 头
+// 段余 + 贴 + p4 尾段余合并、空段与 p4 被消费。
+await page.evaluate(() => {
+  const p3 = document.querySelector('[data-bid="rh-p3"]');
+  const p4 = document.querySelector('[data-bid="rh-p4"]');
+  const r = document.createRange();
+  r.setStart(p3.firstChild, 3);
+  r.setEnd(p4.firstChild, 2);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(r);
+  const dt = new DataTransfer();
+  dt.setData('text/plain', '贴');
+  p3.closest('[contenteditable]').dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+});
+await page.waitForTimeout(500);
+const docAfterPaste = await readDoc(page, '游程宿主篇');
+const p3Pasted = docAfterPaste && docAfterPaste.find((b) => b.id === 'rh-p3');
+ok('跨段粘贴落模型：p3 = 尾段 贴中间态ZZZ', !!p3Pasted && p3Pasted.text === '尾段 贴中间态ZZZ', JSON.stringify(docAfterPaste && docAfterPaste.map((b) => b.text)));
+ok('跨段粘贴后块数 7 → 5（空段与 p4 被消费）', !!docAfterPaste && docAfterPaste.length === 5 && !docAfterPaste.some((b) => b.id === 'rh-pe') && !docAfterPaste.some((b) => b.id === 'rh-p4'), String(docAfterPaste && docAfterPaste.length));
+const diagPaste = await readDiag(page);
+ok('Diag 有 sel native-span edit paste 记行', diagPaste.some((l) => String(l).includes('sel native-span edit paste a=rh-p3@3 f=rh-p4@2')), '');
 
 await browser.close();
 L(fails === 0 ? 'PROBE PASS' : 'PROBE FAIL (' + fails + ')');

@@ -5382,8 +5382,9 @@ if ejs.count("hostOf(el).focus()") < 6:
     bad(f"聚焦宿主口径应 ≥6 处（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('hostOf(el).focus()')}")
 if "focus caret-track bid=" not in ejs or "op: 'focusBlock'" not in ejs:
     bad("光标段跟踪器缺失（selectionchange → focusBlock）")
-if "sel native-span->xsel" not in ejs:
-    bad("跨段原生选区转 xsel 守卫缺失")
+# 跨段转 xsel 锁已由 S3 改判退役（守卫换原生驱动），其缺席负对照与新驱动锁见 §81
+if "sel native-span->xsel" in ejs:
+    bad("S2 跨段转 xsel 接线残留（S3 应已摘除、改判锁见 §81）")
 if "sync defer composing bid=" not in ejs or "composingBid" not in ejs:
     bad("组字段落同步延后缺失（陷阱 1 宿主口径）")
 if "p.classList.contains('run-host')" not in ejs and 'p.classList && p.classList.contains(\'run-host\')' not in ejs:
@@ -5398,7 +5399,7 @@ run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
 if "probe_run_host" not in run_all:
     bad("探针未登记 run_all_tests.sh")
 if not fail:
-    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+跨段转 xsel+组字延后）/ CSS 宿主中性与 72ch 三组 / 探针登记 run_all")
+    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 run_all")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5445,6 +5446,54 @@ for t in ("fn all_todo_doc_counts_todo_text",
         bad(f"字数单元测试缺失：{t}")
 if not fail:
     print("✓ §80 字数改判口径：char_count 单点计数集全集（文本块+列表递归）/ UTF-16+去\\n 算法 / 旧 orig 与 link-card 计数退役零残留 / 编辑页与导出面同点 / 单元测试三组在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
+
+echo "§81 原生选点驱动 replaceRange（web-editor-text-run S3；跨段编辑守卫驱动源由 xsel 换原生 Selection、replaceRange/K5 契约不变）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §81 " + msg)
+ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
+dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
+probe = (root / "tests/probe_run_host.mjs").read_text(encoding="utf-8")
+# 驱动源单点与守卫件全集（读面/排序/发送/记行）
+for t in ("function nativeSpan()", "function nativeEditSpan(e)", "function nativeSpanBeforeInput(e)",
+          "function sendReplaceSpan(", "function sendReplaceOrd(", "function orderPair(",
+          "function spanText(ord)", "sel native-span edit "):
+    if t not in ejs:
+        bad(f"S3 守卫锚缺失：{t}")
+# 旧驱动接线缺席（负对照）：S2 的 selectionchange 转换整段退役零残留
+if "native-span->xsel" in ejs:
+    bad("S2 跨段转 xsel 接线残留（native-span->xsel 字面在位）")
+if "setXsel(ends.a" in ejs:
+    bad("S2 转换调用形态残留（setXsel(ends.a…）")
+# 守卫臂接线点：keydown 先行判定 / paste / cut / copy / 组字前收拢
+for t in ("if (!xsel && nativeEditSpan(e)) return;",
+          "addEventListener('cut'", "addEventListener('copy'",
+          "sel native-span compose-collapse", "sendReplaceSpan(nspan, pt, 'paste')"):
+    if t not in ejs:
+        bad(f"S3 守卫接线缺失：{t}")
+# K5 契约不变：dispatch 路由与 op 签名原样
+if '"replaceRange" =>' not in dispatch or "op_replace_range" not in dispatch:
+    bad("dispatch replaceRange 路由变更（K5 契约应不变）")
+if "pub(super) fn op_replace_range(" not in ops:
+    bad("ops op_replace_range 签名变更（K5 契约应不变）")
+# 探针改判在位：不转换断言 + 守卫记行断言 + 钳制臂 + 跨空段粘贴臂
+for t in ("跨段原生选区保持原生（不转 xsel，S3）", "sel native-span edit type a=rh-p1@2 f=rh-p2@3",
+          "f=rh-list@6", "sel native-span edit paste a=rh-p3@3 f=rh-p4@2", "rh-pe"):
+    if t not in probe:
+        bad(f"probe_run_host S3 断言缺失：{t}")
+if not fail:
+    print("✓ §81 原生选点驱动：nativeSpan 读面单点（nativeEnds/guardSpan/orderPair 复用）/ keydown+beforeinput+paste+cut/copy 守卫臂全集 / sendReplaceOrd 发送单点（两驱动共用）/ S2 转换接线负对照零残留 / K5 契约不变 / 探针 §4 改判+§4b 删除+§8 钳制+§10 粘贴在位")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

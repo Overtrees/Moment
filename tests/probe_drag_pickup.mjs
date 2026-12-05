@@ -93,6 +93,8 @@ const unitEl = (page, bid) => page.evaluateHandle((b) => {
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) { walk(child); continue; }
+      // 桥 allUnits 同口径（S3 清探针债 ⑤）：游程宿主展开其直子为单元
+      if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
       units.push(child);
     }
   };
@@ -247,6 +249,7 @@ const flip = await page.evaluate(() => {
   const walk = (parent) => {
     for (const child of parent.children) {
       if (child.classList?.contains('editor-column')) { walk(child); continue; }
+      if (child.classList?.contains('run-host')) { for (const p of child.children) units.push(p); continue; }
       units.push(child);
     }
   };

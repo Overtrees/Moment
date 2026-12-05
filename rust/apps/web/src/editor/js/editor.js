@@ -433,13 +433,19 @@
   // ═══ 跨块选区 ═══
   // 原版 .editor-body 是单个 contentEditable 宿主，浏览器原生
   // 选区可跨任意块（拖拽 / Shift+方向 / Ctrl+A / 编程 Range 均
-  // 已活体实测）。Rust 版每块一个 CE 宿主，Chrome 把原生选区
+  // 已活体实测）。Rust 版逐块 CE 宿主时代，Chrome 把原生选区
   // 钳在宿主内——桥内维护虚拟选区 xsel（端点 = bid + UTF-16
   // 偏移，口径同 caretInfo），CSS Custom Highlight 绘画，编辑
   // 动作经 replaceRange 模型 op 落地；原生选区同时收拢到锚
   // 点避免双重选区显示。源码态块（mdsrc/codeBlock/musicInput）
   // 不作端点、不可被跨越：其内容是瞬时编辑态、模型 op 不感
   // 知未同步文本。
+  // S2 游程宿主化后分工演进：宿主内原生选区已可跨段，S2 先
+  // 以「展开即转 xsel」保数据面；S3 起跨段编辑守卫换原生驱
+  // 动——原生跨段选区的删除/替换/粘贴/剪切在编辑动作点直读
+  // 原生端点（nativeSpan）驱动同一 replaceRange（见守卫节），
+  // 不再经 xsel 转换。xsel 本体留给其余生成面（鼠标拖拽接
+  // 管 / Shift+方向跨块步进 / Ctrl+A 全选），S4 整体退役。
   const xselHl = (window.CSS && CSS.highlights && window.Highlight) ? new Highlight() : null;
   if (xselHl) CSS.highlights.set('mn-xsel', xselHl);
   const xselStyle = document.createElement('style');
@@ -519,14 +525,19 @@
     sel.removeAllRanges();
     sel.addRange(r);
   }
+  // 端点排序（文档序 = editableBlocks 阅读序）：xsel 与原生
+  // 跨段选区（nativeSpan）共用的唯一排序点，不另立第二套。
+  function orderPair(a, f) {
+    const blocks = editableBlocks();
+    const ai = blocks.findIndex((b) => b.dataset.bid === a.bid);
+    const fi = blocks.findIndex((b) => b.dataset.bid === f.bid);
+    if (ai < 0 || fi < 0) return null;
+    if (ai < fi || (ai === fi && a.off <= f.off)) return [a, f];
+    return [f, a];
+  }
   function xselOrder() {
     if (!xsel) return null;
-    const blocks = editableBlocks();
-    const ai = blocks.findIndex((b) => b.dataset.bid === xsel.a.bid);
-    const fi = blocks.findIndex((b) => b.dataset.bid === xsel.f.bid);
-    if (ai < 0 || fi < 0) return null;
-    if (ai < fi || (ai === fi && xsel.a.off <= xsel.f.off)) return [xsel.a, xsel.f];
-    return [xsel.f, xsel.a];
+    return orderPair(xsel.a, xsel.f);
   }
   function paintXsel() {
     if (!xselHl) return;
@@ -578,6 +589,28 @@
     }
     return focus;
   }
+  // 原生跨段选区（S3 守卫的驱动源，选区读面单点）：原生
+  // Selection 两端落在不同段落时给出 {a, f, ord}——a/f 为
+  // 选区原锚/焦（焦点经 guardSpan 钳制、与 setXsel 同口
+  // 径），ord 为文档序端点（orderPair）。端点映射走
+  // nativeEnds（nodeBlockEl → data-bid + posFromNode 的
+  // UTF-16 偏移），与 S2 的 hostOf/段落口径同源、不新造
+  // 映射。返回 null 的情形（放行原生块内/宿主自有行为）：
+  // 无选区、折叠、同段、端点不在正文或不在可编辑块列、
+  // 锚点落源码态块（源码块自有原生编辑、守卫不接管）、
+  // 钳制后与锚点重合（选区实跨源码块被钳为空）。
+  function nativeSpan() {
+    const ends = nativeEnds();
+    if (!ends || ends.collapsed || ends.a.bid === ends.f.bid) return null;
+    const aEl = root.querySelector('[data-bid="' + ends.a.bid + '"]');
+    const fEl = root.querySelector('[data-bid="' + ends.f.bid + '"]');
+    if (!aEl || !fEl || isSrcBlock(aEl)) return null;
+    const f = guardSpan(ends.a, ends.f);
+    if (f.bid === ends.a.bid && f.off === ends.a.off) return null;
+    const ord = orderPair(ends.a, f);
+    if (!ord) return null;
+    return { a: ends.a, f, ord };
+  }
   function setXsel(anchor, focus, whole) {
     if (!whole) focus = guardSpan(anchor, focus);
     if (!whole && anchor.bid === focus.bid && anchor.off === focus.off) {
@@ -596,16 +629,14 @@
   }
   function clearXsel() { xsel = null; paintXsel(); }
   function collapseXsel() { if (!xsel) return; const f = xsel.f; clearXsel(); placeNativeAt(f); }
-  function xselText() {
-    if (!xsel) return '';
-    const ord = xselOrder();
-    if (!ord) return '';
+  // 已排序端点间的逐段文本（xselText 与 spanText 共用）。
+  function spanParts(ord) {
     const s = ord[0];
     const en = ord[1];
     const blocks = editableBlocks();
     const si = blocks.findIndex((b) => b.dataset.bid === s.bid);
     const ei = blocks.findIndex((b) => b.dataset.bid === en.bid);
-    if (si < 0 || ei < 0) return '';
+    if (si < 0 || ei < 0) return [];
     const parts = [];
     for (let i = si; i <= ei; i++) {
       const t = blockText(blocks[i]);
@@ -613,9 +644,37 @@
       const to = i === ei ? en.off : t.length;
       parts.push(t.slice(from, to));
     }
-    return parts.join('\n\n');
+    return parts;
+  }
+  function xselText() {
+    if (!xsel) return '';
+    const ord = xselOrder();
+    if (!ord) return '';
+    return spanParts(ord).join('\n\n');
+  }
+  // 原生跨段选区的文本：段间单 '\n'——原生线 D-1 裁定的段
+  // 间真值（与浏览器对原生跨段选区的纯文本序列化同口
+  // 径）；xsel 的 '\n\n' 是虚拟选区时代口径，S4 退役时随
+  // xsel 一并消失，本段原生路先行对齐。
+  function spanText(ord) {
+    return spanParts(ord).join('\n');
+  }
+  function copySpan(span) {
+    const t = spanText(span.ord);
+    if (t && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).catch((e) => mnErr('clipboard', e));
+    }
   }
   window.__mnXSel = () => xsel ? { aBid: xsel.a.bid, aOff: xsel.a.off, fBid: xsel.f.bid, fOff: xsel.f.off, text: xselText() } : null;
+  // replaceRange 发送单点（K5 契约不变）：端点 + 插入文本
+  // + 回车标记 + 全文标记 + 先行全量同步。xsel 与原生跨段
+  // 选区两驱动源共用本点，op 字段逐字同形。
+  function sendReplaceOrd(ord, text, enter, fromStart, toEnd) {
+    dioxus.send(JSON.stringify({
+      op: 'replaceRange', aBid: ord[0].bid, aOff: ord[0].off, fBid: ord[1].bid, fOff: ord[1].off,
+      text: text || '', enter: !!enter, fromStart: !!fromStart, toEnd: !!toEnd, sync: collectSync(),
+    }));
+  }
   function sendReplace(text, enter) {
     if (!xsel) return;
     const ord = xselOrder();
@@ -623,10 +682,18 @@
     const toEnd = !!xsel.toEnd;
     clearXsel();
     if (!ord) return;
-    dioxus.send(JSON.stringify({
-      op: 'replaceRange', aBid: ord[0].bid, aOff: ord[0].off, fBid: ord[1].bid, fOff: ord[1].off,
-      text: text || '', enter: !!enter, fromStart: fromStart, toEnd: toEnd, sync: collectSync(),
-    }));
+    sendReplaceOrd(ord, text, enter, fromStart, toEnd);
+  }
+  // 原生跨段选区的 replaceRange 发送：端点已由 nativeSpan
+  // 给全，fromStart/toEnd 恒假——端点外侧块存活判定
+  // （outside_survives）未顶到该侧恒保留，与端点全指定时
+  // 的可达状态逐字同果（model.rs 契约注）。决策记行走
+  // mnNote（红线 9）：动作 + ord 端点 + 插入长度。
+  function sendReplaceSpan(span, text, why, enter) {
+    const ord = span.ord;
+    mnNote('sel native-span edit ' + why + ' a=' + ord[0].bid + '@' + ord[0].off
+      + ' f=' + ord[1].bid + '@' + ord[1].off + ' len=' + (text ? text.length : 0));
+    sendReplaceOrd(ord, text, enter, false, false);
   }
   function copyXsel() {
     const t = xselText();
@@ -658,6 +725,59 @@
     }
     if (idx > 0) { const p = blocks[idx - 1]; return { bid: p.dataset.bid, off: blockText(p).length }; }
     return { bid: el.dataset.bid, off: 0 };
+  }
+  // ═══ 跨段编辑守卫（S3：原生选点驱动）═══
+  // 原生跨段选区在场时的编辑动作拦截：删除 / 回车 / 单字
+  // 键覆打 / 剪切 / 复制 / 粘贴（paste 监听内）/ 虚拟键盘
+  // 与系统编辑菜单的 beforeinput 与 cut/copy 事件——全部
+  // 直读 nativeSpan 端点经 sendReplaceSpan 落 replaceRange，
+  // 不再经 xsel 转换（S2 的 selectionchange 转换接线已摘
+  // 除）。拦截面与 xsel 分支逐项对齐（见 S3 报告等价账）；
+  // 未拦截的键（纯方向键收拢、Shift+方向扩展、Esc 等）放
+  // 行原生/既有分支——选区本体是浏览器自有选区，收拢与
+  // 扩展由浏览器原生完成，与原版单宿主行为同形。
+  // keydown 入口：仅编辑性按键才读选区（方向/修饰/功能键
+  // 零读、零副作用）。返回 true = 已处理。
+  function nativeEditSpan(e) {
+    const k = e.key;
+    const mod = e.ctrlKey || e.metaKey;
+    const actionable = k === 'Backspace' || k === 'Delete' || k === 'Enter'
+      || (mod && (k === 'c' || k === 'C' || k === 'x' || k === 'X'))
+      || (k.length === 1 && !mod && !e.altKey);
+    if (!actionable) return false;
+    const span = nativeSpan();
+    if (!span) return false;
+    if (mod) {
+      e.preventDefault();
+      copySpan(span);
+      if (k === 'x' || k === 'X') sendReplaceSpan(span, '', 'cut');
+      return true;
+    }
+    if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); sendReplaceSpan(span, '', 'del'); return true; }
+    if (k === 'Enter') { e.preventDefault(); sendReplaceSpan(span, '', 'enter', true); return true; }
+    e.preventDefault();
+    sendReplaceSpan(span, k, 'type');
+    return true;
+  }
+  // beforeinput 入口（虚拟键盘 / 系统编辑菜单 / IME 直送
+  // 的编辑动作不经可识别 keydown——iOS 虚拟键盘字母键的
+  // keydown 恒为 Unidentified、触摸选区后的覆打走本路）：
+  // 与 keydown 同拦截面。keydown 已取消的按键不会再产生
+  // beforeinput，两路不双发。insertFromPaste 不在此处理
+  // （paste 事件先行、由 paste 监听的守卫臂拦截）。
+  function nativeSpanBeforeInput(e) {
+    const t = e.inputType;
+    const isDel = t === 'deleteContentBackward' || t === 'deleteContentForward' || t === 'deleteByCut';
+    const isEnter = t === 'insertParagraph' || t === 'insertLineBreak';
+    const isText = (t === 'insertText' || t === 'insertReplacementText') && typeof e.data === 'string' && e.data.length > 0;
+    if (!isDel && !isEnter && !isText) return false;
+    const span = nativeSpan();
+    if (!span) return false;
+    e.preventDefault();
+    if (isDel) sendReplaceSpan(span, '', 'del-bi');
+    else if (isEnter) sendReplaceSpan(span, '', 'enter-bi', true);
+    else sendReplaceSpan(span, e.data, 'type-bi');
+    return true;
   }
   function pointRect(el, off) {
     const p = rangePoint(el, off);
@@ -798,7 +918,17 @@
   });
   root.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') dragSel = null; });
   // 组合输入开始前先收拢选区（删除会与 IME 抢占同一块 DOM）
-  root.addEventListener('compositionstart', () => { if (xsel) collapseXsel(); });
+  root.addEventListener('compositionstart', () => {
+    if (xsel) collapseXsel();
+    // 原生跨段选区同规（S3）：组字前收拢到焦端（焦点段 =
+    // 组字落点，与 xsel 收拢端同侧），防 IME 在跨段选区上
+    // 直改 DOM 与模型分叉。
+    const cspan = nativeSpan();
+    if (cspan) {
+      mnNote('sel native-span compose-collapse f=' + cspan.f.bid + '@' + cspan.f.off);
+      placeNativeAt(cspan.f);
+    }
+  });
   // 外部光标移动（编程落点 __mnFocus、触摸点按落点等）使选区
   // 失效：原生选区一旦不在锚点收拢（或展开为原生选区），桥内
   // 选区即作废，避免陈旧跨度被下一次击键误替换。桥内自身落点
@@ -817,12 +947,12 @@
   // 光标所在段），lastFocusBid / focusUnit（拾起的「光标
   // 在本块」守卫）同拍更新。焦点不在正文宿主内（标题坞 /
   // 点原子块后焦点落 body 等）不跟踪。
-  // 同一监听兼跨段选区守卫：触摸手柄 / 键盘扩展在宿主内
-  // 新能把原生选区跨段展开——展开即转既有 xsel（端点读
-  // 原生选点、编辑走 replaceRange：K5 契约不变、只换驱
-  // 动源）；原生光标随 setXsel 收拢锚点、高亮由 xsel 承
-  // 担，与鼠标拖拽接管同形态。组字中不转（组字选区是输
-  // 入法自有）。
+  // S3 起本监听不再兼跨段转换：S2 曾在此把原生跨段选区
+  // 转 xsel（记行 native-span 转 xsel），S3 守卫改在编辑动
+  // 作点直读原生端点（nativeEditSpan / nativeSpanBefore-
+  // Input / paste 守卫臂），选区保持原生形态存续——本监
+  // 听对跨段选区只做锚点段跟踪（活动段 = 选区锚点段，
+  // 编辑落点所在段），不改选区本体。
   let caretBid = null;
   onGlobal(document, 'selectionchange', () => {
     if (dragSel || composing) return;
@@ -832,23 +962,13 @@
     if (!aEl) return;
     const host = hostOf(aEl);
     if (!host || document.activeElement !== host) return;
-    if (!sel.isCollapsed && !xsel) {
-      const ends = nativeEnds();
-      if (ends && ends.a.bid !== ends.f.bid) {
-        mnNote('sel native-span->xsel a=' + ends.a.bid + '@' + ends.a.off + ' f=' + ends.f.bid + '@' + ends.f.off);
-        setXsel(ends.a, ends.f, null);
-        return;
-      }
-    }
-    if (sel.isCollapsed || xsel) {
-      const bid = aEl.dataset.bid;
-      if (bid !== caretBid) {
-        caretBid = bid;
-        lastFocusBid = bid;
-        focusUnit = unitOf(aEl);
-        dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid }));
-        mnNote('focus caret-track bid=' + bid);
-      }
+    const bid = aEl.dataset.bid;
+    if (bid !== caretBid) {
+      caretBid = bid;
+      lastFocusBid = bid;
+      focusUnit = unitOf(aEl);
+      dioxus.send(JSON.stringify({ op: 'focusBlock', id: bid }));
+      mnNote('focus caret-track bid=' + bid);
     }
   });
 
@@ -912,6 +1032,11 @@
       // 下方选区/编辑处理，不再另发 slashClose。
       if (e.key === 'Escape') { return; }
     }
+    // 原生跨段选区守卫（S3）：原生选区跨段在场时编辑键直
+    // 读原生端点走 replaceRange（nativeEditSpan），先于
+    // xsel 链判定（两选区形态互斥：xsel 在场时原生选区恒
+    // 收拢于锚点、nativeSpan 恒 null，顺序无争）。
+    if (!xsel && nativeEditSpan(e)) return;
     // 跨块选区接管（xsel 引擎）：选区激活时编辑键走
     // replaceRange；Shift+方向仅在跨块步进时接管扩展；
     // Ctrl+A 全文选区（原版单宿主原生行为，分块架构补齐）。
@@ -1793,6 +1918,11 @@
       }));
       return;
     }
+    // 原生跨段选区守卫（S3）：虚拟键盘 / 系统编辑菜单直送
+    // 的编辑动作在此拦截（keydown 口径见 nativeEditSpan）；
+    // 组字中的 beforeinput 是输入法自有，不接管。命中守卫
+    // 同属非粘贴 beforeinput，旧粘贴事务一并作废。
+    if (!e.isComposing && nativeSpanBeforeInput(e)) { musicPasteTx = null; return; }
     if (e.inputType !== 'insertFromPaste') { musicPasteTx = null; return; }
     const mi = engagedMusicInput();
     if (!mi) { musicPasteTx = null; return; }
@@ -1840,6 +1970,30 @@
     return true;
   }
 
+  // 系统编辑菜单的 cut/copy 事件（S3 守卫臂）：原生跨段
+  // 选区在场时，剪切 = spanText 直供剪贴板 + replaceRange
+  // 清空、复制 = spanText 直供剪贴板数据；均 preventDefault
+  // 防浏览器原生改 DOM 与模型分叉。keydown 的 Ctrl+C/X
+  // 已先行拦截时不会再产生本事件，两路不双发。
+  root.addEventListener('cut', (e) => {
+    const span = nativeSpan();
+    if (!span) return;
+    e.preventDefault();
+    const t = spanText(span.ord);
+    if (t && e.clipboardData) e.clipboardData.setData('text/plain', t);
+    sendReplaceSpan(span, '', 'cut-ev');
+  });
+  root.addEventListener('copy', (e) => {
+    const span = nativeSpan();
+    if (!span) return;
+    const t = spanText(span.ord);
+    if (!t || !e.clipboardData) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', t);
+    mnNote('sel native-span edit copy-ev a=' + span.ord[0].bid + '@' + span.ord[0].off
+      + ' f=' + span.ord[1].bid + '@' + span.ord[1].off + ' len=' + t.length);
+  });
+
   root.addEventListener('paste', (e) => {
     const el = editableOf(e);
     if (!el) return;
@@ -1850,6 +2004,17 @@
       const pt = cd.getData('text/plain');
       if (pt) { e.preventDefault(); sendReplace(pt); return; }
       clearXsel();
+    }
+    // 原生跨段选区在场时粘贴 = 整段替换（S3 守卫臂，与
+    // xsel 臂同位同义）：纯文本走 replaceRange；无纯文本
+    // （图片粘贴等）时先把原生选区收拢到选区起点再放行
+    // 下行既有分流（与 xsel 臂 clearXsel 的后果对齐，防
+    // 带跨段选区进 caret 口径的粘贴路径）。
+    const nspan = nativeSpan();
+    if (nspan) {
+      const pt = cd.getData('text/plain');
+      if (pt) { e.preventDefault(); sendReplaceSpan(nspan, pt, 'paste'); return; }
+      placeNativeAt(nspan.ord[0]);
     }
     const text = cd.getData('text/plain');
     const trimmed = (text || '').trim();
