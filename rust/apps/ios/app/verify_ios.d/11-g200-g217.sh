@@ -6649,8 +6649,6 @@ fi
 
 echo "[256] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊/完成迁入）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）"
 KB256OUT=$(python3 - <<'PYEOF'
-echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
-RD253OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
     try:
@@ -6766,6 +6764,27 @@ if [ "$KB256OUT" = "KB253 OK" ]; then
   ok "KB256-1..5 附件条承载/素条形态/完成单点/会话盖戳分诊/缩放单点+等比+补偿"
 else
   bad "KB253 123 判读根治机制漂移：$KB256OUT"
+fi
+echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
+RD253OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+slash = rd("MomentEditorModelSlash.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+detect = rd("MomentEditorModelSlashDetect.swift")
+menus = rd("MomentEditorMenus.swift")
+diagcov = rd("MomentDiagCoverage.swift")
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+cmddefs = rd("MomentEditorModelSlashCmds.swift")
+emodel = slash + modelmd + detect + menus
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
 # RD253-1 strip 整替：全树走查单点在位、旧逐
 # 行助手与勾选预扫零残留（负对照）；元数据
 # 三键（callout 头/围栏/起始号）随 strip 出。
