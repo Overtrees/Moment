@@ -25,7 +25,7 @@
 | `rust/apps/ios/app/MomentSvgRaster.swift`（393 行） | SVG **图片文件**光栅化器（图片解码漏斗旁路）：内容嗅探分流 + 离屏（-4000）WKWebView 全幅快照 + scale 回填；**本身仍是 WebView 快照**，非原生 SVG 路径渲染器；仓内无任何原生 SVG 渲染件。消费点仅 MomentMediaDecode（图片漏斗）。 |
 | `rust/apps/ios/app/MomentMediaDecode.swift` | 图片解码漏斗：SVG 字节 → SvgRasterizer 改道点（与公式链无耦合，边界证据）。 |
 | `MomentExport.swift`（旧导出生成器，已于 2026-12-03 导出整链重写时退役删除） | 导出（MD/HTML/PDF）：mdRuns/htmlRuns 消费 MdRender.runs 的 text/样式键，**全文零 Math/MathImageStore/renderMathml 引用**（grep 实证）；公式在导出中以 tex 原文（run text）呈现，不嵌图。PdfMaker 的 WKWebView 是 HTML→PDF 通用路、与公式成像无关。 |
-| ~~`rust/apps/ios/app/MomentDelimClose.swift`~~（已退役删除：MD 双态线 2026-12-05 整删——回车统一 commit、不补闭合靠派生重切，见 fix_editor_md_dual_state_20261205.md） | 定界符自动闭合：源码文本层，镜像 core `split_math` 切分口径 + `MemoItem.stripLooksLikeMath` 门控移植；只产/改源码 tex，不触成像。 |
+| 定界符自动闭合文件（MomentDelimClose，已退役删除：MD 双态线 2026-12-05 整删——回车统一 commit、不补闭合靠派生重切，见 fix_editor_md_dual_state_20261205.md） | 定界符自动闭合：源码文本层，镜像 core `split_math` 切分口径 + `MemoItem.stripLooksLikeMath` 门控移植；只产/改源码 tex，不触成像。 |
 | `rust/apps/ios/app/MomentOps.swift` / `MomentBridgeOps.swift` / `MomentBridgeScenarios.swift` | OpsStep.mathPreheat（「公式预热」）步名登记与场景禁用步引用——现无预热调用（store 懒加载），仅登记面。 |
 | `rust/apps/ios/app/MomentDiagCoverage.swift` | 普查清单 `md` 模块条目：files=[MomentMdViews, MomentMarks]，anchors=[MATH inline queued/ready/failed/inkdiverge、MATH host、MATH probe、MD textgroup attach]，无 readout 键。 |
 | `rust/apps/ios/app/MomentBridgeUITest.swift` | 场景两景：`math_render_roundtrip`（.math 夹具：$q$、混排 $E=mc^2$、块级 $$\n\frac{a}{b}\n$$、定界符闭合七格 $x+y$/$a+b$/$a$ 等；对照五态 + Done/回车/斜杠三路 + 重进格）与 `math_capture_probe`（生产格 + 因子格判读）。 |
