@@ -773,15 +773,12 @@ extension BridgeExportProbe {
         return parseCSSColor(css)
     }
 
-    /// 内容列几何判读（fix_pdf_content_inset）：
-    /// 打印面标记带左右缘分数对账收敛规格——
-    /// 内容总内缩 = 16mm + 16px ≈ 61.35/612
-    /// ≈ 0.100、列宽比 ≈ 0.800（单栏）；双栏
-    /// 左栏带宽比 ≈ 0.380（栏间隙 24 计入）。
-    /// 0.9.115 回归形态（总内缩仅 16）下左缘
-    /// 读 ≈0.026 必红——纸面框只守背景、本项
-    /// 补内容列这一面。分数同入 detail 与
-    /// Diag 记行（EXPORT pdf geoband）。
+    /// 内容列几何判读（fix_pdf_content_inset 立、fix_export_fidelity_full_20261205 判据改判）：
+    /// 打印面标记带左右缘分数对账编辑页比例规格——列内缩 16/393 ≈ 0.041、列宽比
+    /// 361/393 ≈ 0.919（单栏）；双栏左栏带宽比 ≈ 0.424（栏净距 28/393 计入）。改判
+    /// 血统（R51）：旧带按 61.35 收敛规格（0.100/0.800、双栏 0.380）推导、该量尺已随
+    /// 用户 2026-12-05 裁退役；新带 = 编辑页比例 ±0.010/±0.020（双栏）。0.9.115 回归
+    /// 形态（总内缩仅 16）下左缘读 ≈0.026 仍在新带外必红——纸面框只守背景、本项补内容列这一面。分数同入 detail 与 Diag 记行（EXPORT pdf geoband）。
     static func pdfGeoBandChecks(
         data: Data?, ctx: ExportContext,
         columns: Bool,
@@ -804,11 +801,11 @@ extension BridgeExportProbe {
             return
         }
         let width = f.right - f.left
-        let okL = f.left >= 0.082
-            && f.left <= 0.118
+        let okL = f.left >= 0.031
+            && f.left <= 0.051
         let okW = columns
-            ? (width >= 0.34 && width <= 0.42)
-            : (width >= 0.76 && width <= 0.84)
+            ? (width >= 0.404 && width <= 0.444)
+            : (width >= 0.899 && width <= 0.939)
         let detail = String(format:
             "l=%.3f w=%.3f", f.left, width)
         ck(name, okL && okW, detail)
@@ -891,21 +888,23 @@ extension BridgeExportProbe {
                 + (clean ? "row=none" : "row=found"))
     }
 
-    /// HTML 屏面待办几何判读（fix_export_todo_
-    /// inset）：ProbeGeoMeasurer 同趟 JS 读数（槽
-    /// /文 rect 与 --todo-d 落值）对账屏面规格——
-    /// 槽左 =(16+8)/612、文 =(16+62)/612、圆左 =
-    /// 槽左 +(44−D)/2（D 取文档落值）；CSS 面几
-    /// 何直读路，与打印面像素量测互证。
+    /// HTML 屏面待办几何判读（fix_export_todo_inset 立、fix_export_fidelity_full_20261205
+    /// 判据改判）：ProbeGeoMeasurer 同趟 JS 读数（槽/文 rect 与 ::before 圆实测宽）对账
+    /// 编辑页比例规格——槽左 =(16+8)/393、文 =(16+62)/393、圆左 = 槽左 +(槽宽 −D)/2
+    /// （D/槽宽取渲染实测、分数与渲染宽无关）；CSS 面几何直读路，与打印面像素量测互证。
+    /// 改判血统（R51）：旧期望按 612 量测宽的绝对 px 账（(16+8)/612 等）推导——量测宽
+    /// 即分母、与被测面同谋，编辑页比例制下同批退役；圆径读数改 ::before 计算宽
+    /// （--todo-d 已改 vw 字面、getPropertyValue 直读得 vw 数值非 px，同批换读法）。
     static func htmlTodoGeoChecks(
         values v: [String: Double],
         ck: (String, Bool, String) -> Void) {
         let vw = v["vw"] ?? 0
         let slotL = v["todoSlotL"] ?? -1
+        let slotW = v["todoSlotW"] ?? 0
         let textL = v["todoTextL"] ?? -1
         let d = v["todoD"] ?? 0
-        guard vw > 0, slotL >= 0, textL > 0,
-              d > 0 else {
+        guard vw > 0, slotL >= 0, slotW > 0,
+              textL > 0, d > 0 else {
             ck("html_todo_geo", false, "no-todo")
             DiagLog.shared.log(.error,
                 "EXPORT html todogeo none")
@@ -913,10 +912,15 @@ extension BridgeExportProbe {
         }
         let slotF = slotL / vw
         let textF = textL / vw
-        let circF = (slotL + (44 - d) / 2) / vw
-        let ok = slotF >= 0.031 && slotF <= 0.047
-            && textF >= 0.119 && textF <= 0.136
-            && circF >= 0.049 && circF <= 0.066
+        let circF = (slotL + (slotW - d) / 2) / vw
+        let dEd = Double(min(Marks.dynFont(
+            size: 22, style: .title2)
+            .pointSize, 30))
+        let circExp = (16 + 8 + (44 - dEd) / 2)
+            / 393
+        let ok = slotF >= 0.052 && slotF <= 0.070
+            && textF >= 0.188 && textF <= 0.209
+            && abs(circF - circExp) <= 0.0105
         let detail = String(format:
             "c=%.3f t=%.3f slot=%.3f d=%.1f",
             circF, textF, slotF, d)
@@ -926,14 +930,11 @@ extension BridgeExportProbe {
     }
 }
 
-/// 探针内容几何量测器（fix_pdf_content_
-/// inset，自 MomentBridgeExportProbe.swift
-/// 随跨文件共用面迁入、可见性放宽 internal）：
-/// 与 ProbeHtmlMeasurer 同纪律（离屏 612×
-/// 1000、自持至回调、10s 超时空读收口）——
-/// JS 直读标记带（首个 pre）/页眉返回钮/
-/// 双栏两栏的 rect 与视口宽，屏面内容几何
-/// 的桥侧量测路。
+/// 探针内容几何量测器（fix_pdf_content_inset，自 MomentBridgeExportProbe.swift 随跨文件
+/// 共用面迁入、可见性放宽 internal）：与 ProbeHtmlMeasurer 同纪律（离屏 612×1000、自持
+/// 至回调、10s 超时空读收口）——JS 直读标记带（首个 pre）/页眉返回钮/双栏两栏/待办槽
+/// 与圆（::before 计算宽，fix_export_fidelity_full_20261205 换读法）的 rect 与视口宽，
+/// 屏面内容几何的桥侧量测路。
 final class ProbeGeoMeasurer:
     NSObject, WKNavigationDelegate {
     static var current: ProbeGeoMeasurer?
@@ -976,7 +977,7 @@ final class ProbeGeoMeasurer:
             deadline: .now() + 0.3) { [weak self] in
             guard let self else { return }
             self.webView.evaluateJavaScript(
-                "(function(){var q=function(s){return document.querySelector(s)};var r=function(e){return e?e.getBoundingClientRect():null};var pre=q('.editor-body pre');var back=q('.moment-export-back');var cols=document.querySelectorAll('.export-col');var pr=r(pre),br=r(back);var c1=cols.length?r(cols[0]):null;var c2=cols.length>1?r(cols[1]):null;var cb=q('.editor-body .todo-checkbox');var tt=q('.editor-body .todo-text');var cr=r(cb),tr=r(tt);var td=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--todo-d'))||0;return {vw:window.innerWidth,preL:pr?pr.left:-1,preW:pr?pr.width:0,backL:br?br.left:-1,col1L:c1?c1.left:-1,col1W:c1?c1.width:0,col2L:c2?c2.left:-1,col2W:c2?c2.width:0,todoSlotL:cr?cr.left:-1,todoTextL:tr?tr.left:-1,todoD:td}})()")
+                "(function(){var q=function(s){return document.querySelector(s)};var r=function(e){return e?e.getBoundingClientRect():null};var pre=q('.editor-body pre');var back=q('.moment-export-back');var cols=document.querySelectorAll('.export-col');var pr=r(pre),br=r(back);var c1=cols.length?r(cols[0]):null;var c2=cols.length>1?r(cols[1]):null;var cb=q('.editor-body .todo-checkbox');var tt=q('.editor-body .todo-text');var cr=r(cb),tr=r(tt);var td=cb?parseFloat(getComputedStyle(cb,'::before').getPropertyValue('width'))||0:0;return {vw:window.innerWidth,preL:pr?pr.left:-1,preW:pr?pr.width:0,backL:br?br.left:-1,col1L:c1?c1.left:-1,col1W:c1?c1.width:0,col2L:c2?c2.left:-1,col2W:c2?c2.width:0,todoSlotL:cr?cr.left:-1,todoSlotW:cr?cr.width:0,todoTextL:tr?tr.left:-1,todoD:td}})()")
             { obj, _ in
                 var out: [String: Double] = [:]
                 if let d = obj as? [String: Any] {

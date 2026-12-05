@@ -647,15 +647,12 @@ extension BridgeExportProbe {
                 + "\(doc.pageCount)")
     }
 
-    /// 待办行量测（fix_export_todo_inset）：
-    /// bandScan 同趟像素面上，带底行下首个
-    /// 合勾选签名的行组 →（圆左缘， 文起
-    /// 点， 带左缘）页宽分数。签名 = 首墨
-    /// 相对带左偏移 ∈ [0.010, 0.045]（行内
-    /// 距 8 + 圆槽内居中内缩）∧ 首墨簇宽
-    /// ≤0.055（圆径 ≤30 + 描边）∧ 簇后空
-    /// 缺 ≥0.010 后再起墨（文起点）；段落
-    /// 行首墨贴带左或无此空缺 → 不成行。
+    /// 待办行量测（fix_export_todo_inset 立、fix_export_fidelity_full_20261205 签名带改判）：
+    /// bandScan 同趟像素面上，带底行下首个合勾选签名的行组 →（圆左缘，文起点，带左缘）页宽分数。
+    /// 签名 = 首墨相对带左偏移 ∈ [0.010, 0.065]（比例制下 = (8k + (44k − dk)/2)/612 ≈ 0.048；
+    /// 旧带 [0.010, 0.045] 按未比例化值推导、改判同批放宽）∧ 首墨簇宽 ≤0.075（圆径分数 =
+    /// d/393 ≈ 0.056 + 描边；旧 0.055 同因改判）∧ 簇后空缺 ≥0.010 后再起墨（文起点）；
+    /// 段落行首墨贴带左或无此空缺 → 不成行。
     static func todoRowFrame(
         doc: PDFDocument,
         bg: (CGFloat, CGFloat, CGFloat),
@@ -714,7 +711,7 @@ extension BridgeExportProbe {
             else { continue }
             let off = c0 - s.leftPx
             guard off >= Int(0.010 * Double(w)),
-                  off <= Int(0.045 * Double(w))
+                  off <= Int(0.065 * Double(w))
             else { continue }
             var empty = 0
             var t0: Int? = nil
@@ -732,7 +729,7 @@ extension BridgeExportProbe {
             }
             guard let t0,
                   gapStart - c0
-                      <= Int(0.055 * Double(w))
+                      <= Int(0.075 * Double(w))
             else { continue }
             return (Double(c0) / Double(w),
                     Double(t0) / Double(w),
@@ -741,33 +738,28 @@ extension BridgeExportProbe {
         return nil
     }
 
-    /// 待办两点期望（fix_export_todo_
-    /// inset）：以同趟实测带左缘为锚按比例
-    /// 推导——期望 = 带左 ×（基准内缩 +
-    /// 行内偏移）/ 基准内缩（格式化器基准
-    /// = 打印 calc 的 CSS px 账 76.4724、
-    /// 自绘基准 = 61.35pt；行内偏移同出编
-    /// 辑页单点：圆左 = 8 + (44 − D)/2、
-    /// 文 = 62，D 与两生成面同式）。比例
-    /// 式使打印版面缩放自动抵消、不钉常数。
-    static func todoGeoExpect(
-        bandLeft: Double, draw: Bool)
+    /// 待办两点期望（fix_export_todo_inset 立、fix_export_fidelity_full_20261205 改判）：
+    /// 期望 = 编辑页宽比例绝对值——圆左 = (16 + 8 + (44 − D)/2)/393、文 = 78/393
+    /// （D = 编辑页派生 min(title2 22, 30)、编辑页刻度）。改判血统（R51）：旧式以实测
+    /// 带左为锚按打印管线基准（76.4724 CSS px / 61.35pt）缩放推导，其分母即 0.9.117
+    /// 装机被用户判退的打印推导量尺（实测 t=0.180 在旧式下「达标」、编辑页同位 0.198
+    /// 判不足）；新式分母换编辑页基准宽 393、两生成面同式，缩放由被测面自身比例制承担。
+    /// 注：编辑页真值 78/393 = 0.198 系代码值（16 + 62）与用户截图逐像素量测（78.0pt）
+    /// 双证；主线先前以视觉定位估得的 0.220 系量测误差、本批更正（报告 §二）。
+    static func todoGeoExpect()
         -> (circle: Double, text: Double) {
         let d = Double(min(Marks.dynFont(
             size: 22, style: .title2)
             .pointSize, 30))
-        let base = draw ? 61.35 : 76.4724
-        let circleOff = 8 + (44 - d) / 2
-        return (bandLeft * (base + circleOff)
-                    / base,
-                bandLeft * (base + 62) / base)
+        let circle = (16 + 8 + (44 - d) / 2) / 393
+        return (circle, 78 / 393)
     }
 
     /// 待办行几何判读（fix_export_todo_
     /// inset）：几何夹具产物上量圆左缘与
     /// 文起点对账 todoGeoExpect（容差
     /// ±0.011 覆盖栅格量化与字形左承口）；
-    /// 双面共用（draw 分流名/锚/基准）。
+    /// 双面共用（draw 分流名、期望同式）。
     /// 旧形态下两点差期望 0.02–0.07 必红。
     static func pdfTodoGeoChecks(
         data: Data?, ctx: ExportContext,
@@ -788,8 +780,7 @@ extension BridgeExportProbe {
                 : "EXPORT pdf todogeo row=none")
             return
         }
-        let exp = todoGeoExpect(
-            bandLeft: f.bandLeft, draw: draw)
+        let exp = todoGeoExpect()
         let ok = abs(f.circle - exp.circle)
                 <= 0.011
             && abs(f.text - exp.text) <= 0.011
@@ -803,18 +794,12 @@ extension BridgeExportProbe {
             : "EXPORT pdf todogeo " + detail)
     }
 
-    /// 自绘内容列几何判读（fix_export_geo_
-    /// converge2）：自绘边距规格绑定后的自绘
-    /// 出口几何面——几何夹具（makeGeoContext
-    /// 同面）经 PdfDrawMaker 直绘，代码带左
-    /// 缘/列宽分数须与打印面同带（收敛规格总
-    /// 内缩 61.35/612 ≈ 0.100、列宽 ≈
-    /// 0.800）。旧平行值 margin=45 下左缘 ≈
-    /// 0.074、列宽 ≈ 0.853 必红——自绘边距与
-    /// 收敛规格脱钩自此有检测路。分数同入
-    /// detail 与 Diag 记行（EXPORT pdf draw
-    /// geoband），量测器与打印面共用
-    /// codeBandFrame 单点。
+    /// 自绘内容列几何判读（fix_export_geo_converge2 立、fix_export_fidelity_full_20261205
+    /// 判据改判）：几何夹具（makeGeoContext 同面）经 PdfDrawMaker 直绘，代码带左缘/列宽
+    /// 分数须与打印面同带（编辑页比例规格：内缩 16/393 ≈ 0.041、列宽 361/393 ≈ 0.919）。
+    /// 改判血统（R51）：旧带 [0.082, 0.118]/[0.76, 0.84] 按 61.35 收敛规格（0.100/0.800）
+    /// 推导、该量尺已随用户 2026-12-05 裁退役；新带 = 编辑页比例 ±0.010。分数同入
+    /// detail 与 Diag 记行（EXPORT pdf draw geoband），量测器与打印面共用 codeBandFrame 单点。
     static func pdfDrawGeoBandChecks(
         data: Data?, ctx: ExportContext,
         ck: (String, Bool, String) -> Void) {
@@ -833,9 +818,9 @@ extension BridgeExportProbe {
             return
         }
         let width = f.right - f.left
-        let okL = f.left >= 0.082
-            && f.left <= 0.118
-        let okW = width >= 0.76 && width <= 0.84
+        let okL = f.left >= 0.031
+            && f.left <= 0.051
+        let okW = width >= 0.899 && width <= 0.939
         let detail = String(format:
             "l=%.3f w=%.3f", f.left, width)
         ck("pdf_draw_geo_band", okL && okW,

@@ -47,10 +47,18 @@ struct PdfDrawTheme {
     let radiusCard: CGFloat
     let radiusPill: CGFloat
     let pillH: CGFloat
+    /// 页眉坞栈高（fix_export_fidelity_full_
+    /// 20261205）：--header-h 已改 calc(vw 栈
+    /// + px 胶囊）不可直解——自绘面以同式自
+    /// 组：坞栈 85（top 7 + 头像 72 + gap 6）
+    /// × k（页宽/编辑页基准宽 393）+ pillH
+    /// （字体派生、px 解析不变）。
     let headerH: CGFloat
-    /// 待办圆径（fix_export_todo_inset）：与
-    /// 胶囊高同模式经 vars 解析 --todo-d（编
-    /// 辑页勾选字形派生单点在 ExportTheme）。
+    /// 待办圆径（fix_export_todo_inset 立、
+    /// 20261205 单位改判）：--todo-d 已改 vw
+    /// 发出（编辑页宽比例量），经 parseVW 按
+    /// 纸面宽折 pt（= 编辑页值 × k）；派生单
+    /// 点仍在 ExportTheme。
     let todoD: CGFloat
     /// vars 全表（callout 变体色等长尾取数面）。
     let varsMap: [String: String]
@@ -62,7 +70,6 @@ struct PdfDrawTheme {
             c.resolvedColor(with: traits)
         }
         var pillH: CGFloat = 66
-        var headerH: CGFloat = 167
         var todoD: CGFloat = 22
         var map: [String: String] = [:]
         for (k, v) in ExportTheme.vars(dark: dark) {
@@ -70,13 +77,15 @@ struct PdfDrawTheme {
             if k == "--pill-h", let n = parsePt(v) {
                 pillH = n
             }
-            if k == "--header-h", let n = parsePt(v) {
-                headerH = n
-            }
-            if k == "--todo-d", let n = parsePt(v) {
+            if k == "--todo-d", let n = parseVW(v) {
                 todoD = n
             }
         }
+        // 页眉高自组（85k + pillH，见 headerH
+        // 字段注）：k 与 PdfDrawFlow.scaleK 同
+        // 一派生（页宽/393），两处同式。
+        let headerH = 85 * (PdfDrawEngine.pageW
+            / 393) + pillH
         return PdfDrawTheme(
             dark: dark,
             textMain: rz(T.textMainUI),
@@ -104,6 +113,17 @@ struct PdfDrawTheme {
     static func parsePt(_ s: String) -> CGFloat? {
         let t = s.hasSuffix("px") ? String(s.dropLast(2)) : s
         return Double(t).map { CGFloat($0) }
+    }
+
+    /// vars vw 字面值折 pt（"5.5980vw" → 值 ×
+    /// 纸面宽/100；fix_export_fidelity_full_
+    /// 20261205：宽比例量经 vars 传自绘面的单
+    /// 点折算，393 基准下 = 编辑页值 × 页宽/
+    /// 393）。
+    static func parseVW(_ s: String) -> CGFloat? {
+        guard s.hasSuffix("vw") else { return nil }
+        return Double(String(s.dropLast(2)))
+            .map { CGFloat($0) * PdfDrawEngine.pageW / 100 }
     }
 
     /// CSS 色字面 → UIColor（ExportContextBuilder
@@ -158,17 +178,21 @@ final class PdfDrawMaker {
 enum PdfDrawEngine {
     // 纸面（设计报告 §三）：Letter 612×792。
     // 单高页形态自此退役（T1）。
-    // 内容边距 = 导出收敛规格同账（fix_pdf_
-    // content_inset 收敛、fix_export_geo_
-    // converge2 规格绑定）：与打印面 shell
-    // padding calc(16mm + 16px) 同两分量——
-    // 16mm 纸面边距量（45.35pt）+ 16 壳内
-    // 距，合计 61.35，内容列 489.3×669.3。
-    // 规格改判时本值与 CSS 单点同批改判
-    // （PR234-21 规格绑定锁）。
+    // 内容边距 = 编辑页比例规格（fix_export_
+    // fidelity_full_20261205 改判，用户
+    // 2026-12-05 裁导出几何按编辑页宽比例
+    // 复刻）：编辑页列内缩 16 / 基准宽 393 →
+    // 纸面 margin = 612 × 16/393 ≈ 24.92、内
+    // 容列 ≈ 562.2（91.86%）；与格式化器
+    // shell padding-inline 4.0712% 同一规格
+    // 的自绘形态（PR234-21 规格绑定锁改判
+    // 同批）。旧同账 61.35（16mm + 16px 打
+    // 印管线推导）退役——其列宽比 79.95% 与
+    // 编辑页 91.86% 的差即 0.9.117 装机实报
+    // 「正文左内缩仍不足」的量尺根源。
     static let pageW: CGFloat = 612
     static let pageH: CGFloat = 792
-    static let margin: CGFloat = 45.35 + 16
+    static let margin: CGFloat = pageW * 16 / 393
     static var contentW: CGFloat {
         pageW - margin * 2
     }
@@ -281,6 +305,17 @@ final class PdfDrawFlow {
         self.theme = theme
     }
 
+    /// 编辑页比例缩放因子（fix_export_
+    /// fidelity_full_20261205）：k = 纸面宽 /
+    /// 编辑页基准宽 393——全部横向几何量与
+    /// chrome 尺寸经 k 派生（编辑页 pt 值 ×
+    /// k），字体与纵向量不入 k（字号跟随 App
+    /// 当前档、纵向沿字体流）。逐块绘制扩展
+    /// （MomentExportPdfDrawBlocks）共用本点。
+    var scaleK: CGFloat {
+        PdfDrawEngine.pageW / 393
+    }
+
     private var contentX: CGFloat { PdfDrawEngine.margin }
     private var contentW: CGFloat {
         PdfDrawEngine.contentW
@@ -384,23 +419,28 @@ final class PdfDrawFlow {
         c.restoreGState()
     }
 
-    // ── 页眉 chrome（第一页流首）──
+    // ── 页眉 chrome（第一页流首；几何经
+    // scaleK 比例派生，fix_export_fidelity_
+    // full_20261205）──
     private func drawHeader() {
         guard let c = gtx else { return }
         let top = cursorY
         let pageW = PdfDrawEngine.pageW
-        // 返回 / 更多圆钮（46 玻璃圆 + 字形）。
+        let k = scaleK
+        // 返回 / 更多圆钮（46 玻璃圆 + 字形，
+        // 位移与尺寸同乘 k）。
         drawControlCircle(
-            center: CGPoint(x: 16 + 23, y: top + 7 + 23),
+            center: CGPoint(x: (16 + 23) * k,
+                            y: top + (7 + 23) * k),
             glyph: .back)
         drawControlCircle(
-            center: CGPoint(x: pageW - 16 - 23,
-                            y: top + 7 + 23),
+            center: CGPoint(x: pageW - (16 + 23) * k,
+                            y: top + (7 + 23) * k),
             glyph: .dots)
         // 头像 72 圆（自定义图 cover / 恐龙线稿）。
-        let avSize: CGFloat = 72
+        let avSize: CGFloat = 72 * k
         let avRect = CGRect(
-            x: pageW / 2 - avSize / 2, y: top + 7,
+            x: pageW / 2 - avSize / 2, y: top + 7 * k,
             width: avSize, height: avSize)
         let avPath = UIBezierPath(
             ovalIn: avRect).cgPath
@@ -432,11 +472,12 @@ final class PdfDrawFlow {
             text: shown, font: titleFont)
         let metaW = Self.lineWidth(
             text: ctx.subtitle, font: metaFont)
-        let pillW = min(max(max(titleW, metaW) + 40,
-                            66), pageW - 124)
+        let pillW = min(max(max(titleW, metaW)
+                            + 40 * k,
+                            66 * k), pageW - 124 * k)
         let pillRect = CGRect(
             x: pageW / 2 - pillW / 2,
-            y: top + 7 + avSize + 6,
+            y: top + 7 * k + avSize + 6 * k,
             width: pillW, height: theme.pillH)
         let pillPath = UIBezierPath(
             roundedRect: pillRect,
@@ -454,7 +495,7 @@ final class PdfDrawFlow {
         c.clip()
         let titleH = titleFont.lineHeight * 1.3
         let metaH = metaFont.lineHeight * 1.2
-        let innerW = pillW - 40
+        let innerW = pillW - 40 * k
         var ty = pillRect.minY + (theme.pillH
             - titleH - 3 - metaH) / 2
         drawCenteredLine(
@@ -469,7 +510,10 @@ final class PdfDrawFlow {
             cx: pageW / 2, topY: ty, width: innerW,
             lineHeight: metaH)
         c.restoreGState()
-        cursorY = top + theme.headerH + 28 + 4
+        // 首块顶（同批改判）：坞底 + 正文顶间隙
+        // 4k——旧 +28 系格式化器旧页眉下距的镜
+        // 像值、该面已改判 0，镜像同批退役。
+        cursorY = top + theme.headerH + 4 * k
     }
 
     private enum Glyph { case back, dots }
@@ -477,9 +521,10 @@ final class PdfDrawFlow {
     private func drawControlCircle(center: CGPoint,
                                    glyph: Glyph) {
         guard let c = gtx else { return }
-        let rect = CGRect(x: center.x - 23,
-                          y: center.y - 23,
-                          width: 46, height: 46)
+        let k = scaleK
+        let rect = CGRect(x: center.x - 23 * k,
+                          y: center.y - 23 * k,
+                          width: 46 * k, height: 46 * k)
         let path = UIBezierPath(ovalIn: rect).cgPath
         theme.glassControlBg.setFill()
         c.addPath(path)
@@ -493,9 +538,11 @@ final class PdfDrawFlow {
         switch glyph {
         case .back:
             // chevron（24 框 polyline 15 18 9 12
-            // 15 6，绘 22 见方、线宽 2.5 同比）。
-            let s: CGFloat = 22 / 24
-            let ox = center.x - 11, oy = center.y - 11
+            // 15 6，绘 22 见方、线宽 2.5 同比；
+            // 22/11/2.5 同乘 k）。
+            let s: CGFloat = 22 * k / 24
+            let ox = center.x - 11 * k
+            let oy = center.y - 11 * k
             c.setLineWidth(2.5 * s)
             c.setLineCap(.round)
             c.setLineJoin(.round)
@@ -508,12 +555,13 @@ final class PdfDrawFlow {
                                   y: oy + 6 * s))
             c.strokePath()
         case .dots:
-            let s: CGFloat = 22 / 24
+            let s: CGFloat = 22 * k / 24
             for gx in [5.0, 12.0, 19.0] {
                 let r = CGRect(
-                    x: center.x - 11 + CGFloat(gx) * s
+                    x: center.x - 11 * k
+                        + CGFloat(gx) * s - 2 * s,
+                    y: center.y - 11 * k + 12 * s
                         - 2 * s,
-                    y: center.y - 11 + 12 * s - 2 * s,
                     width: 4 * s, height: 4 * s)
                 c.fillEllipse(in: r)
             }
@@ -521,14 +569,17 @@ final class PdfDrawFlow {
     }
 
     /// 恐龙线稿（DinoView.paths 同源 path 数据、
-    /// CG 解析同 M/L/C 令牌集）：60 见方、下移
-    /// 10、描边 iconMuted（快照兜底同形）。
+    /// CG 解析同 M/L/C 令牌集）：线稿边 = 头
+    /// 像边 ×60/72、下移 = 头像边 ×10/72、描
+    /// 边 iconMuted（快照兜底同形；比例派生
+    /// fix_export_fidelity_full_20261205）。
     private func drawDino(in avRect: CGRect) {
         guard let c = gtx else { return }
-        let box: CGFloat = 60
+        let box: CGFloat = avRect.width * 60 / 72
         let scale = box / 512
         let ox = avRect.midX - box / 2
-        let oy = avRect.maxY - box + 10
+        let oy = avRect.maxY - box
+            + avRect.width * 10 / 72
         theme.iconMuted.setStroke()
         c.setLineWidth(22 * scale)
         c.setLineCap(.round)
