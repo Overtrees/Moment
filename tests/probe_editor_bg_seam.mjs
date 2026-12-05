@@ -24,9 +24,10 @@
 //     detailH 恒等于 dvh 解析高（852）而与可见视口
 //     innerH（765）脱钩（见报告）；
 //  ② 短篇（内容不及一屏，与实报篇同形态）：.detail 高
-//     ≥ 视口高、#editor-root 完整覆盖 .detail 与文档全高
-//     （背景层无下缘缺口），html/body/#editor-root 三面
-//     computed 底色逐值相同（根色单源不破）；
+//     ≥ 视口高、#editor-root 盒完整覆盖 .detail 与文档
+//     全高（无下缘缺口），html/body 两面 computed 底色
+//     逐值相同且 #editor-root computed 背景为透明（整屏
+//     背景只由根 paint、元素层不自带——背景单源本体）；
 //  ③ Diag ROOTSET 行含 det=/doc= 字段（红线 9：背景层
 //     决策量测须有 Diag 记行，真机以此判读 det 与 vv 的
 //     关系）；
@@ -55,6 +56,17 @@
 // 本体归 §74；动态接缝的终判在真机：部署后用户 Safari
 // 同篇滚动目检 + Diag ROOTSET 行 det/doc 对照（det 应
 // 恒定、不随滚动/工具栏伸缩变化）。
+// 续（2026-12-05，fix_web_bg_root_single）：真机终判已
+// 回——过滚（底部 rubber-band）接缝与 §74 的 dvh 病灶
+// 异源：SCROLLTRACE 过滚采样 det/doc/ih/vvh 全恒定、
+// 五路同色、erb 恰抵文档底，坐实 H-A2 同值绘制界面
+// （#editor-root 元素层底边恰在文档底、过滚入视口与
+// 浏览器画布填充成线）。修法 = #editor-root 自有整屏
+// 背景退役、整屏背景收敛根单源。本探针判读同步：② 的
+// 「三面同色」改判为「html/body 同值 + #editor-root
+// computed 背景透明」（根单源本体）；box 无 rubber-
+// band、过滚界面线不可在 box 内演，终判仍在真机（过
+// 滚目检无带 + SCROLLTRACE ov=1 行 det/doc 恒定复核）。
 // 用法：node probe_editor_bg_seam.mjs [distDir]
 import { webkit } from 'playwright-core';
 import http from 'node:http';
@@ -291,7 +303,7 @@ const scrollThrough = async (tag, withShots) => {
     }
     if (withShots) await shotUniformity(`${tag} @${y}`);
   }
-  ok(`背景层全程覆盖视口 ${tag}`, coverOk);
+  ok(`编辑器盒全程覆盖视口 ${tag}（几何不变量；整屏底色本体归根 paint）`, coverOk);
 };
 
 // ── ① 短篇：单位本体 + 覆盖 + 三面同色 + Diag 字段 ──
@@ -306,8 +318,8 @@ const g0 = await geo();
 L('geo(short)', JSON.stringify(g0));
 ok('短篇 .detail 撑满视口', g0.detailH >= g0.innerH - 1, `detailH=${g0.detailH} innerH=${g0.innerH}`);
 ok('短篇 #editor-root 覆盖 .detail', g0.erootH >= g0.detailH - 1, `erootH=${g0.erootH}`);
-ok('短篇背景层抵文档底（无下缘缺口）', g0.docH - g0.erootBottom <= 40, `docH=${g0.docH} erootBottom=${g0.erootBottom}`);
-ok('三面底色同值（根色单源）', g0.htmlBg === g0.bodyBg && g0.bodyBg === g0.erootBg, `${g0.htmlBg} / ${g0.bodyBg} / ${g0.erootBg}`);
+ok('短篇编辑器盒抵文档底（无下缘缺口）', g0.docH - g0.erootBottom <= 40, `docH=${g0.docH} erootBottom=${g0.erootBottom}`);
+ok('根单源底色（html/body 同值 + #editor-root 透明）', g0.htmlBg === g0.bodyBg && (g0.erootBg === 'rgba(0, 0, 0, 0)' || g0.erootBg === 'transparent'), `${g0.htmlBg} / ${g0.bodyBg} / ${g0.erootBg}`);
 const diagLines = await readDiag();
 const rootset = diagLines.filter((l) => l.includes('ROOTSET'));
 ok('Diag ROOTSET 行在位', rootset.length > 0, `n=${rootset.length}`);
