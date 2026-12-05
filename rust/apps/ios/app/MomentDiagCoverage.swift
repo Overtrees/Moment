@@ -194,6 +194,7 @@ enum DiagCoverage {
                     "MomentEditorRunMap.swift",
                     "MomentEditorRunView.swift",
                     "MomentEditorRunCoordinator.swift",
+                    "MomentEditorRunSpan.swift",
                     "MomentEditorRunKeys.swift",
                     "MomentEditorRunLayout.swift",
                     "MomentEditorRunDecor.swift",
