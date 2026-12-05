@@ -414,7 +414,7 @@ extension EditorModel {
         if let tv = tvForBlock(block.id),
            let rc = tv.delegate as? RunCoordinator,
            let box = rc.segmentBoxes[block.id] {
-            let o = tv.convert(.zero, to: nil)
+            let o = tv.convert(CGPoint.zero, to: nil)
             origin = CGPoint(x: o.x,
                              y: o.y + box.top)
             size = CGSize(width: tv.bounds.width,

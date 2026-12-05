@@ -288,6 +288,8 @@ extension RunCoordinator {
                 // ——装机读数三值定锚达位与旧锚
                 // 偏差量（红线 9 决策记行）。
                 if !todoAnchorLogged {
+                    let segMid = segmentFrames[b.id]?
+                        .midY ?? -1
                     DiagLog.shared.log(.info,
                         "EDIT run todo anchor id="
                         + "\(b.id) glyph="
@@ -295,8 +297,7 @@ extension RunCoordinator {
                         + "btn="
                         + "\(Int(btn.frame.midY.rounded())) "
                         + "segmid="
-                        + "\(Int((segmentFrames[b.id]?"
-                            .midY ?? -1).rounded()))")
+                        + "\(Int(segMid.rounded()))")
                 }
             }
             if b.type == "callout" {
