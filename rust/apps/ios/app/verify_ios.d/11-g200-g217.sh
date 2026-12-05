@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 195)
+     build.count("MomentGestureHint.swift") == 197)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 195 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 195 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 197 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 197 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -5479,8 +5479,14 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # 20261205）：enter_split 景新文件入册净增
 # 一遍（逐文件基数 194→195），本线实测 197
 # 据实改判）
+# [216] 体量锁拆分改判 197→199（fix_sz216_
+# split_20261205）：MomentEditorModel 与
+# MomentEditorModelSlash 超限拆出 Trace/
+# SlashDetect 两新文件各入册一 primary 遍
+# （逐文件基数 195→197、全仓 41 处文件计数
+# 锁同步改判），合流树实测 199 据实改判。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 197)
+     sh.count("swift-frontend -frontend -c") == 199)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5521,11 +5527,15 @@ fi
 echo "[241] 量测口径静态锁（fix_gate_static_coverage_20261204 迁出：ML218-1..3 自 [218] 原生量测口径统一组整段迁入——该段纯源码扫描（埋点存在性与记行形态），原被同号 [218] 他段（多选/搜索/跨栏/回收）的宿主实跑拖入 TREE 类；迁出后入静态段，子检号 ML218-* 与判据逐字不变、全量 verify 仍按组序跑本组；数值面仍由桥实跑判读，不在本组）"
 # ML218-1 首块可见埋点链：模型戳字段 + 记点
 # 函数 + 转场宿主 TRANSITION 行 firstblock 段
+# （改指沿革：[216] 体量锁拆分 fix_sz216_
+# split_20261205 后记点函数随 CREATE 计时面
+# 迁 MomentEditorModelTrace.swift，本腿改指
+# 新文件、锁内容不变；戳字段仍留核心文件）
 # （全仓恰一发点，负对照）+ 编辑器两处块行渲
 # 染点挂记点 + perf 景同源取段记
 # openFirstBlockMs。
 if has 'var traceFirstBlock: CFAbsoluteTime = 0' MomentEditorModel.swift \
-   && has 'func noteFirstBlockVisible()' MomentEditorModel.swift \
+   && has 'func noteFirstBlockVisible()' MomentEditorModelTrace.swift \
    && has 'firstblock=\\(rel(ed.traceFirstBlock))' MomentEditorTransitionHost.swift \
    && [ "$(grep -hF 'firstblock=\(rel' *.swift | wc -l | tr -d ' ')" = 1 ] \
    && [ "$(grep -c 'editor.noteFirstBlockVisible()' MomentEditorViewContent.swift)" = 2 ] \

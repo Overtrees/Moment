@@ -59,7 +59,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/persistedledger.o" \
   "$OUT/editorview.o" "$OUT/editor_blockrow.o" "$OUT/editor_header.o" "$OUT/editor_menus.o" \
   "$OUT/editorview_panels.o" "$OUT/editorview_content.o" \
-  "$OUT/editormodel.o" "$OUT/editormodel_md.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
+  "$OUT/editormodel.o" "$OUT/editormodel_trace.o" "$OUT/editormodel_md.o" "$OUT/editormodel_history.o" "$OUT/editormodel_blocks.o" "$OUT/editormodel_nav.o" "$OUT/editormodel_slash.o" "$OUT/editormodel_slashdetect.o" "$OUT/editormodel_slashcmds.o" "$OUT/editormodel_cards.o" "$OUT/editormodel_dragexport.o" \
   "$OUT/icons.o" \
   "$OUT/home.o" \
   "$OUT/homeperf.o" \
