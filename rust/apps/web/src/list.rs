@@ -638,18 +638,44 @@ pub(crate) fn summarize(memo: &Memo, max_len: usize) -> Summary {
     sum
 }
 
-/// 原版 preview.js summarizeMemoDoc：只看段落块首个子节点的文本。
+/// 段落行内纯文本取材（标签派生专用，
+/// fix_web_tag_derive_concat_20261204）：直接子节点
+/// 的 text 顺序拼接——对 run 分段不敏感（斜杠插入
+/// 令 # 独立成 run、落盘不合并，分段形在往返中恒
+/// 定）；link 等容器子节点不下钻（其 text 不在直接
+/// 子节点上），与原生 paraPlainTexts 逐项同口径。
+/// 预览取材不走此面（仍首子，见 summarize_uncached）。
+fn para_inline_text(node: &moment_core::Node) -> String {
+    node.children
+        .as_ref()
+        .map(|kids| {
+            kids.iter()
+                .filter_map(|c| c.text.as_deref())
+                .collect::<String>()
+        })
+        .unwrap_or_default()
+}
+
+/// 原版 preview.js summarizeMemoDoc 口径分工（2026-12-04
+/// 标签取材修复后）：预览仍只看段落块首个子节点的文本
+/// （与原生 summary 同构、行为等价面不动）；标签改走
+/// para_inline_text 全段拼接——首子取材对 run 分段敏
+/// 感（漏检/截断错值），原生 hashtag 全链线已同病根
+/// 治（fix_hashtag_fullchain_20261204 §六登记本面）。
 fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
     let mut paras: Vec<String> = Vec::new();
     let mut tags: Vec<String> = Vec::new();
     for node in &memo.doc {
         match node.node_type.as_deref() {
             Some("paragraph") => {
+                let full = para_inline_text(node);
+                if !full.trim().is_empty() {
+                    scan_tags(&full, &mut tags);
+                }
                 if let Some(first) = node.children.as_ref().and_then(|c| c.first()) {
                     let text = first.text.clone().unwrap_or_default();
                     let text = text.trim();
                     if !text.is_empty() {
-                        scan_tags(text, &mut tags);
                         paras.push(text.to_string());
                     }
                 }
@@ -657,13 +683,20 @@ fn summarize_uncached(memo: &Memo, max_len: usize) -> Summary {
             _ => {}
         }
     }
+    let tags: Vec<String> = tags.into_iter().take(3).collect();
     if paras.is_empty() {
+        // 预览无文本面时的回退与下方同序：有标签以首
+        // 标签（剥 #）为预览、无标签回 i18n 空文案；
+        // 标签集不再随预览为空被弃（分段形/首子空形
+        // 的标签只在此路可达）。
         return Summary {
-            preview: i18n::t("list.no_more_text"),
-            tags: Vec::new(),
+            preview: tags
+                .first()
+                .map(|t| t.trim_start_matches('#').to_string())
+                .unwrap_or_else(|| i18n::t("list.no_more_text")),
+            tags,
         };
     }
-    let tags: Vec<String> = tags.into_iter().take(3).collect();
     let joined = paras.join(" ");
     let stripped = strip_tag_tokens(&strip_markdown(&joined));
     let cut: String = stripped.chars().take(max_len).collect();
@@ -2748,5 +2781,119 @@ mod hashtag_search_tests {
         let tagged = memo("w-tag2", "周末去爬山 #标签 好天气");
         assert!(hit(&tagged, "#标签"));
         assert!(hit(&tagged, "标签"));
+    }
+}
+
+#[cfg(test)]
+mod tag_derive_segmented_tests {
+    use super::summarize_uncached;
+
+    /// 以原始 children 形态造篇（分段形夹具须逐 run
+    /// 给 children，不能走单 text 简写）。
+    fn memo_doc(id: &str, doc: serde_json::Value) -> moment_core::Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "title": "t", "pinned": false,
+            "createdAt": "2026-11-24T00:00:00+08:00",
+            "updatedAt": "2026-11-24T00:00:00+08:00",
+            "doc": doc,
+        }))
+        .expect("memo json")
+    }
+
+    fn para(id: &str, children: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({ "id": id, "type": "paragraph", "children": children })
+    }
+
+    fn tags_of(m: &moment_core::Memo) -> Vec<String> {
+        summarize_uncached(m, 80).tags
+    }
+
+    /// 分段形三变体（原生 hashtag 全链线宿主实测同
+    /// 表，fix_hashtag_fullchain_20261204 §二）：斜杠
+    /// 插入令 # 独立成 run、落盘不合并——首子取材对
+    /// 此形漏检或呈截断错值，全段拼接取材须全命中。
+    #[test]
+    fn tag_derive_segmented_variants() {
+        // 变体 1：# 独立 run。
+        let m = memo_doc("seg-hash-run", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "#" }, { "text": "旅行" }]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#旅行".to_string()]);
+        // 变体 2：标签中途被 run 边界截断——不得呈错值。
+        let m = memo_doc("seg-mid-split", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "#旅" }, { "text": "行" }]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#旅行".to_string()]);
+        // 变体 3：首 run 空串、标签在后续 run。
+        let m = memo_doc("seg-empty-first", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "" }, { "text": "#旅行" }]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#旅行".to_string()]);
+    }
+
+    /// 单 run 对照：既有命中形态不回归；预览取材
+    /// （首子）不随标签取材变——同篇 preview 逐字守恒。
+    #[test]
+    fn tag_derive_single_run_control() {
+        let m = memo_doc("ctl-single", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "周末去爬山 #旅行 好天气" }]))
+        ]));
+        let s = summarize_uncached(&m, 80);
+        assert_eq!(s.tags, vec!["#旅行".to_string()]);
+        // 基点实值钉死（标签令牌剥除后两侧空格并存，
+        // 无二次折叠——行为等价的判据面）。
+        assert_eq!(s.preview, "周末去爬山  好天气");
+        // 分段形同值对照：标签命中同值，预览仍按首子
+        // 口径（首子为「#」→ 预览即「#」剥标签令牌后
+        // 的原样，与基点逐字一致）。
+        let m = memo_doc("ctl-seg-preview", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "#" }, { "text": "旅行" }]))
+        ]));
+        let s = summarize_uncached(&m, 80);
+        assert_eq!(s.preview, "#");
+    }
+
+    /// 跨 run 多标签 + 去重保序 + 上限 3（扫描本体
+    /// 口径不动，只换取材基面）。
+    #[test]
+    fn tag_derive_multi_run_dedup_cap() {
+        let m = memo_doc("multi", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "去 #甲 和 #" }, { "text": "乙 同行" }])),
+            para("p2", serde_json::json!([{ "text": "#甲 重现 #丙 #丁" }]))
+        ]));
+        assert_eq!(
+            tags_of(&m),
+            vec!["#甲".to_string(), "#乙".to_string(), "#丙".to_string()]
+        );
+    }
+
+    /// 负对照：非段落块不入扫描面；孤立 # 不成标签；
+    /// link 子节点不下钻（其内文本不在直接子节点
+    /// text 上，与原生 paraPlainTexts 同口径）。
+    #[test]
+    fn tag_derive_negative_controls() {
+        // 待办块含 #：不在段落扫描面。
+        let m = memo_doc("neg-todo", serde_json::json!([
+            { "id": "t1", "type": "todo",
+              "attrs": { "checked": false },
+              "children": [{ "text": "#待办标签" }] },
+            para("p1", serde_json::json!([{ "text": "普通正文" }]))
+        ]));
+        assert!(tags_of(&m).is_empty());
+        // 孤立 #（后接空格）不成标签。
+        let m = memo_doc("neg-lone-hash", serde_json::json!([
+            para("p1", serde_json::json!([{ "text": "价格 # 5 元" }]))
+        ]));
+        assert!(tags_of(&m).is_empty());
+        // link 子节点内 # 不下钻；同段后续 run 的 # 命中。
+        let m = memo_doc("neg-link", serde_json::json!([
+            para("p1", serde_json::json!([
+                { "text": "看 " },
+                { "type": "link", "url": "https://example.com",
+                  "children": [{ "text": "#链接内" }] },
+                { "text": " 与 #段面" }
+            ]))
+        ]));
+        assert_eq!(tags_of(&m), vec!["#段面".to_string()]);
     }
 }
