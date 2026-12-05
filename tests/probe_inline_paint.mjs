@@ -8,6 +8,11 @@
 // 退役。本探针锁：键入成胶囊/成高亮、分段存量初始涂
 // 装、负对照不成形、涂装不入模型（往返字面恒等）、
 // 重进再派生。
+// 断言处置（2026-12-05 胶囊去 # 改判，双端同步）：
+// 既有 tags 断言读 textContent——锁的是 DOM 文本 =
+// 模型字面（#标签 恒在，去 # 只动呈现不动文本），
+// 全部保留不改判；呈现形新锁由下方视觉断言承担
+// （.mn-tag-hash 消墨子段字号 0/宽 0 + 首字无空缺）。
 // 用法：node probe_inline_paint.mjs [base]
 import { chromium } from 'playwright-core';
 
@@ -106,17 +111,43 @@ async function openMemo(id) {
 const paintState = (bid) => page.evaluate((b) => {
   const el = document.querySelector('[data-bid="' + b + '"]');
   if (!el) return null;
+  // 胶囊视觉实读（去 # 呈现锁）：hash 子段计算字号/
+  // 宽度 + 可见首字距胶囊左缘（边框 1 + 内距 7 ≈ 8、
+  // >10 即 # 占位留空缺或消墨失效）。
+  const pillVisual = (e) => {
+    const h = e.querySelector('.mn-tag-hash');
+    let firstGlyphLeft = null;
+    const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (h && h.contains(n)) continue;
+      if (!n.textContent) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      const rects = r.getClientRects();
+      if (rects.length) { firstGlyphLeft = rects[0].left; break; }
+    }
+    const er = e.getBoundingClientRect();
+    return {
+      hashFontSize: h ? getComputedStyle(h).fontSize : null,
+      hashWidth: h ? h.getBoundingClientRect().width : null,
+      gap: firstGlyphLeft === null ? null : Math.round((firstGlyphLeft - er.left) * 10) / 10,
+    };
+  };
   return {
     tags: [...el.querySelectorAll('span.mn-tag')].map((e) => e.textContent),
+    pills: [...el.querySelectorAll('span.mn-tag')].map(pillVisual),
     marks: [...el.querySelectorAll('mark.moment-highlight')].map((e) => e.textContent),
     text: el.textContent,
   };
 }, bid);
+const pillNoHash = (st) => !!st && st.pills.length > 0 && st.pills.every((p) =>
+  p.hashFontSize === '0px' && p.hashWidth === 0 && p.gap !== null && p.gap >= 6 && p.gap <= 10.5);
 
 // ---------- 分段存量：初始 HTML 即派生涂装 ----------
 await openMemo('ip-seg');
 let st = await paintState('ip-seg-p1');
 ok('分段存量段初始涂装 → 胶囊 [#露营]', JSON.stringify(st?.tags) === JSON.stringify(['#露营']), JSON.stringify(st));
+ok('存量胶囊去 # 呈现（# 消墨零宽 + 首字无空缺）', pillNoHash(st), JSON.stringify(st?.pills));
 st = await paintState('ip-seg-p2');
 ok('负对照段（价 # 格）无胶囊', Array.isArray(st?.tags) && st.tags.length === 0, JSON.stringify(st));
 
@@ -135,6 +166,7 @@ await page.waitForFunction(() => {
 }, null, { timeout: 8000 }).catch(() => {});
 st = await paintState('ip-type-p1');
 ok('键入 #旅行+空格 → 胶囊成形', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
+ok('键入胶囊去 # 呈现（# 消墨零宽 + 首字无空缺）', pillNoHash(st), JSON.stringify(st?.pills));
 
 // ---------- 键入成形：==重点== → 高亮（事件路退役后派生） ----------
 await page.keyboard.type('再 ==重点== 好', { delay: 40 });

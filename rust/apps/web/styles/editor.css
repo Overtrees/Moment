@@ -423,8 +423,14 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 /* 正文 hashtag 胶囊（web-editor-text-run S1 派生涂装）：
    与卡面 .glass-tag 同令牌同形态（accent 字色/玻璃底/
    边框/全圆角），字号随正文不缩（正文内嵌呈现、非卡面
-   11px 列表语境）；含 # 本体（模型字面即呈现）。 */
+   11px 列表语境）。去 # 呈现（2026-12-05 改判，双端
+   同步，推翻旧「含 # 本体」口径）：# 是语法符号、渲
+   染态不露——core 涂装把跨度首字 # 单包 .mn-tag-hash
+   子段，此处字号 0 消墨且不占宽（胶囊内不留空缺、
+   可见形 = 底衬 + 纯文字，与卡面 .item-tag 同形）；
+   DOM 文本恒字面 #标签、模型/读回不变。 */
 .mn-tag { display: inline; padding: 0 7px; border-radius: var(--radius-999); background: var(--glass-control-bg); border: 1px solid var(--glass-control-border); color: var(--glass-label-accent); white-space: nowrap; }
+.mn-tag-hash { font-size: 0; }
 .moment-strikethrough { background: var(--fill-hover); padding: 0 2px; }
 .wiki-backlinks { box-sizing: border-box; width: min(100%, 720px); margin: 24px auto 0; padding: 14px 0 0; border-top: 1px solid var(--border-color); }
 .wiki-backlinks-title { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--font-12); font-weight: var(--font-weight-bold); }

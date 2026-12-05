@@ -281,7 +281,7 @@ fn painted_derivation_roundtrip() {
     // 普通空格、下方恒等断言即其证。
     assert_eq!(
         html,
-        "周末 <span class=\"mn-tag\">#露营</span>&nbsp;与 <mark class=\"moment-highlight\">重点</mark>&nbsp;完毕"
+        "周末 <span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>露营</span>&nbsp;与 <mark class=\"moment-highlight\">重点</mark>&nbsp;完毕"
     );
     // 读回恒等：span 剥壳、mark 还原字面 ==。
     assert_eq!(editor_html_to_inlines(&html), nodes);
@@ -295,7 +295,7 @@ fn painted_derivation_roundtrip() {
     let html = inlines_to_editor_html_painted(&nested);
     assert_eq!(
         html,
-        "<mark class=\"moment-highlight\"><span class=\"mn-tag\">#标签</span></mark>外"
+        "<mark class=\"moment-highlight\"><span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>标签</span></mark>外"
     );
     assert_eq!(editor_html_to_inlines(&html), nested);
     // 下划线段内的标签同样涂装、往返保下划线节点；
@@ -304,7 +304,7 @@ fn painted_derivation_roundtrip() {
     let html = inlines_to_editor_html_painted(&u);
     assert_eq!(
         html,
-        "<u><span class=\"mn-tag\">#线</span></u>\u{200b}"
+        "<u><span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>线</span></u>\u{200b}"
     );
     assert_eq!(editor_html_to_inlines(&html), u);
 }
@@ -318,7 +318,7 @@ fn painted_block_end_element_gets_zwsp_anchor() {
     let nodes = vec![plain("#标签")];
     assert_eq!(
         inlines_to_editor_html_painted(&nodes),
-        "<span class=\"mn-tag\">#标签</span>\u{200b}"
+        "<span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>标签</span>\u{200b}"
     );
     literal_identity_painted(nodes);
     let nodes = vec![plain("前 ==亮==")];
@@ -331,9 +331,27 @@ fn painted_block_end_element_gets_zwsp_anchor() {
     let nodes = vec![plain("#标签 后")];
     assert_eq!(
         inlines_to_editor_html_painted(&nodes),
-        "<span class=\"mn-tag\">#标签</span>&nbsp;后"
+        "<span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>标签</span>&nbsp;后"
     );
     literal_identity_painted(nodes);
+}
+
+/// 胶囊去 # 呈现（2026-12-05 改判，双端同步）：每
+/// 枚胶囊恰一个 .mn-tag-hash 消墨子段、形态单点为
+/// 「.mn-tag 开标签 → 消墨子段（仅 #）→ 标签字」；
+/// DOM 文本恒字面（往返恒等、# 不入模型增删）。
+#[test]
+fn painted_tag_hash_hidden_form() {
+    let nodes = vec![plain("记 #甲 与 #乙丙 尾")];
+    let html = inlines_to_editor_html_painted(&nodes);
+    assert_eq!(html.matches("mn-tag-hash").count(), 2);
+    assert_eq!(html.matches("<span class=\"mn-tag\">").count(), 2);
+    assert!(html.contains("<span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>甲</span>"));
+    assert!(html.contains("<span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>乙丙</span>"));
+    literal_identity_painted(nodes);
+    // 负对照：无标签文本不产任何胶囊/消墨子段。
+    let html = inlines_to_editor_html_painted(&[plain("价格 # 5 元")]);
+    assert!(!html.contains("mn-tag"));
 }
 
 #[test]
@@ -345,7 +363,10 @@ fn painted_negative_controls() {
     );
     let typed = vec![plain("<span class=\"mn-tag\">#假</span>")];
     let html = inlines_to_editor_html_painted(&typed);
-    assert!(!html.contains("<span class=\"mn-tag\">#假</span>") || html.contains("&lt;span"));
+    // 去 # 改判（2026-12-05）后派生真胶囊为消墨子段
+    // 新形；旧形（# 紧贴 .mn-tag 开标签）不得出现。
+    assert!(html.contains("<span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>假</span>"));
+    assert!(!html.contains("<span class=\"mn-tag\">#假</span>"));
     assert!(html.contains("&lt;span"));
     // 字面文本里的 #假 仍按文法派生真胶囊（与上行不冲突：
     // 派生只认文本 #、不认用户敲的元素形）。
@@ -356,7 +377,14 @@ fn painted_negative_controls() {
 /// 回为普通空格、不入模型；涂装读回同口径。
 #[test]
 fn nbsp_folded_to_space() {
+    // 旧形（无消墨子段）输入读回兼容：解析器剥任意
+    // span 壳保字、不认具体形态。
     let back = editor_html_to_inlines("记：<span class=\"mn-tag\">#旅行</span>&nbsp;再");
+    assert_eq!(back, vec![plain("记：#旅行 再")]);
+    // 新形（去 # 消墨子段）输入读回同值：# 字面保全。
+    let back = editor_html_to_inlines(
+        "记：<span class=\"mn-tag\"><span class=\"mn-tag-hash\">#</span>旅行</span>&nbsp;再",
+    );
     assert_eq!(back, vec![plain("记：#旅行 再")]);
     // 含 NBSP 的字面输入经写→读得空格形（登记口径差）。
     let back = editor_html_to_inlines(&inlines_to_editor_html(&[plain("甲\u{a0}乙")]));

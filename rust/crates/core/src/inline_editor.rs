@@ -243,6 +243,12 @@ fn push_painted_text(out: &mut String, chars: &[char], after_el: &mut bool) {
 /// 有口径），模型恒为字面文本、零迁移。成形不再依赖
 /// 任何事件链——文本在、派生即在（取代 JS 实时高亮的
 /// 事件包元素路与正文面胶囊的成形触发）。
+/// 胶囊去 # 呈现（2026-12-05 改判，双端同步）：跨度
+/// 首字 # 是语法符号、渲染态不露——emit 时单包
+/// `<span class="mn-tag-hash">` 子段，样式面以字号 0
+/// 消墨且不占宽（editor.css 单点）；胶囊跨度/底衬与
+/// DOM 文本（恒字面 #标签）不变，读回/模型等价比对/
+/// 光标字符偏移口径全不受影响。
 fn emit_painted(lit: &str) -> String {
     let mut out = String::new();
     let mut after_el = false;
@@ -256,7 +262,12 @@ fn emit_painted(lit: &str) -> String {
         for (s, e) in tag_spans(&seg) {
             push_painted_text(&mut out, &chars[cur..s], &mut after_el);
             out.push_str("<span class=\"mn-tag\">");
-            push_escaped_chars(&mut out, &chars[s..e]);
+            // 跨度首字恒为 #（tag_spans 文法保证 e>s+1）：
+            // 单包消墨子段，见上方函数头改判注。
+            out.push_str("<span class=\"mn-tag-hash\">");
+            push_escaped_chars(&mut out, &chars[s..s + 1]);
+            out.push_str("</span>");
+            push_escaped_chars(&mut out, &chars[s + 1..e]);
             out.push_str("</span>");
             after_el = true;
             cur = e;
