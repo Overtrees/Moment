@@ -16,6 +16,7 @@
   "a11y.selected": "Selected",
   "a11y.not_selected": "Not selected",
   "a11y.bg_color": "Background color {name}",
+  "a11y.md_styles": "Open styles menu",
   "app.title": "Moment",
   "app.splash_icon_aria": "Moment launch icon",
   "backup.attachments": "attachments",

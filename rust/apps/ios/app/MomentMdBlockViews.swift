@@ -91,6 +91,12 @@ struct MdBlockView: View {
     // 新档重算、base 变化驱动 MdSegsView 重建
     // attributed 串（MdTextGroupView 随之换串）。
     @ObservedObject private var fontHub = FontHub.shared
+    // Lang.t 消费（渲染态勾选钮无障碍标签/状
+    // 态值，0.9.122 合流门 AX218 补入），必持
+    // LangStore 观察防语言切换冻结（IL197 机
+    // 制；与同文件 MdPreviewView 同式，环境对
+    // 象由 App 根注入）。
+    @EnvironmentObject private var langStore: LangStore
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .footnote)
     private var f13: CGFloat = 13
@@ -310,6 +316,17 @@ struct MdBlockView: View {
                                             ordinal:
                                                 itemOrdinal)
                                 } label: { box }
+                                // P-06：纯图标复选钮补
+                                // 标签 + 状态值（与编辑
+                                // 面 BlockRow 同口径；
+                                // 0.9.122 合流门 AX218
+                                // 定罪补齐）。
+                                .accessibilityLabel(
+                                    Lang.t("a11y.todo"))
+                                .accessibilityValue(
+                                    Lang.t(checked
+                                        ? "a11y.todo_done"
+                                        : "a11y.todo_pending"))
                                 .buttonStyle(.plain)
                             } else {
                                 box

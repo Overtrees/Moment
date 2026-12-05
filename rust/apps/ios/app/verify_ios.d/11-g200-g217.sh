@@ -2758,12 +2758,18 @@ def need(name, cond):
     if not cond:
         problems.append(name)
 
-# AX218-1 五语键齐（a11y.* 11 键 × 5 包）
+# AX218-1 五语键齐（a11y.* 12 键 × 5 包；
+# 2026-12-05 0.9.122 合流门改判：mdBar 三入
+# 口③样式钮（MomentEditorMenus）为纯图标新
+# UI、无既有键可复用，五语包同批新增
+# a11y.md_styles、键表 11→12 扩容，判据不变
+# ——新键缺任一包即红）
 A11Y_KEYS = ["a11y.home_avatar", "a11y.watchdog_dismiss",
              "a11y.todo", "a11y.todo_done", "a11y.todo_pending",
              "a11y.remove_image", "a11y.image",
              "a11y.tap_to_edit", "a11y.selected",
-             "a11y.not_selected", "a11y.bg_color"]
+             "a11y.not_selected", "a11y.bg_color",
+             "a11y.md_styles"]
 for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
     pack = json.load(open("../../web/lang/%s.json" % code,
                           encoding="utf-8"))
@@ -2894,6 +2900,16 @@ TAP_EXEMPT = [
      "store.toggleFromRow(id: memo.id)"),
     ("MomentSettingsBackup.swift", "cancelStagedMerge()"),
     ("MomentGestureHint.swift", "center.dismissByTap()"),
+    # 2026-12-05 0.9.122 合流批登记：公式点按面
+    # （MdMathView，两宿主 MdBlockView/MdSegs-
+    # View 恒在 MdPreviewView 容器内）——点按的
+    # 无障碍等价路在组合点：容器 .accessibility-
+    # Element(children: .contain) + 「编辑」自定
+    # 义动作直达 beginMdEdit 同块（P-06 既定口
+    # 径，见 MomentMdBlockViews 容器注），逐段
+    # 区间落点为指针精度增益、非独立功能；处置
+    # 不在本体 420 字窗内，与上三件同型入册。
+    ("MomentMathViews.swift", "editor.beginMdEdit("),
 ]
 for fn, src in files.items():
     for m in re.finditer(r"\.onTapGesture", src):

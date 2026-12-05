@@ -234,7 +234,18 @@ extension EditorModel {
         DiagLog.shared.log(.info,
             "EDIT md commit \(block.id) "
             + "kind=\(mdKind(for: block))")
-        focusBlockId = nil
+        // 聚焦请求收口走撤销单点（FR191）：提
+        // 交 = 会话收口、与 done 同形——三元组
+        // 清账 + 记行经 revokePendingFocus-
+        // Request，不在此自清 focusBlockId 一
+        // 元（0.9.122 合流门定罪：残留
+        // pendingCaretOffset 会在下个仅置
+        // focusBlockId 的请求（split/merge
+        // 路）投递时优先夺位、光标落错偏移，
+        // 且随后 didEndEditing 的目标限定撤销
+        // 会因 focusBlockId 已空而早退、三元
+        // 组永不清账）。
+        revokePendingFocusRequest(via: "mdcommit")
         UIApplication.shared.sendAction(
             #selector(UIResponder
                 .resignFirstResponder),

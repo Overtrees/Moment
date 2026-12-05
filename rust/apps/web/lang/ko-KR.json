@@ -16,6 +16,7 @@
   "a11y.selected": "선택됨",
   "a11y.not_selected": "선택 안 됨",
   "a11y.bg_color": "배경 색상 {name}",
+  "a11y.md_styles": "스타일 메뉴 열기",
   "app.title": "Moment",
   "app.splash_icon_aria": "Moment 실행 아이콘",
   "backup.attachments": "개 첨부",

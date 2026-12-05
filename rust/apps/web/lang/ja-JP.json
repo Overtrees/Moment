@@ -16,6 +16,7 @@
   "a11y.selected": "選択済み",
   "a11y.not_selected": "未選択",
   "a11y.bg_color": "背景色 {name}",
+  "a11y.md_styles": "スタイルメニューを開く",
   "app.title": "Moment",
   "app.splash_icon_aria": "Moment 起動アイコン",
   "backup.attachments": "件の添付",

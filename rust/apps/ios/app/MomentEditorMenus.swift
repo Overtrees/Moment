@@ -752,6 +752,13 @@ extension EditorView {
                                             radius:
                                                 Radius.pill)
                                 }
+                                // P-06：纯图标钮补标签
+                                // （三入口③样式钮；
+                                // 0.9.122 合流门 AX218
+                                // 定罪补齐）。
+                                .accessibilityLabel(
+                                    Lang.t(
+                                        "a11y.md_styles"))
                                 .buttonStyle(.plain)
                                 Spacer()
                             }

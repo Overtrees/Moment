@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（527 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（528 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（238 份）
+### fix_* — 修复线（239 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -165,6 +165,7 @@
 - `fix_forward_delete_merge.md` — AUD-B-05 落码：编辑器块末前向删除与下一块合并
 - `fix_frame_top_inset_81.md` — 设置族内容框顶距改判 126 → 81（用户 2026-11-28 裁定）
 - `fix_gallery_skeleton_spawn.md` — 画廊加图后下方冒出空骨架卡——排查与根治（fix_gallery_skeleton_spawn）
+- `fix_gate122_dispositions_20261205.md` — 0.9.122 合流门四红处置账（fix_gate122_dispositions_20261205）
 - `fix_gate_static_coverage_20261204.md` — 门禁治理：静态段三笔欠账补齐（fix_gate_static_coverage，2026-12-04）
 - `fix_gc_scene_step4.md` — fix_gc_scene_step4 — attachment_gc_roundtrip 步 4 裁定与场景量法修法
 - `fix_gc_scene_step5_adjudicate.md` — fix_gc_scene_step5_adjudicate — attachment_gc_roundtrip 步 5 裁定与注册表残留根治

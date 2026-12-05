@@ -16,6 +16,7 @@
   "a11y.selected": "已選中",
   "a11y.not_selected": "未選中",
   "a11y.bg_color": "背景顏色 {name}",
+  "a11y.md_styles": "打開樣式選單",
   "app.title": "此刻",
   "app.splash_icon_aria": "此刻啟動圖標",
   "backup.attachments": "個附件",
