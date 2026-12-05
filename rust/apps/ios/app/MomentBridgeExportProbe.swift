@@ -455,6 +455,10 @@ enum BridgeExportProbe {
                 pdfTodoGeoChecks(data: data,
                     ctx: makeGeoContext(),
                     draw: false, ck: ck)
+                pdfTodoPixelChecks(data: data,
+                    ctx: makeGeoContext(), ck: ck)
+                pdfHeaderGeoChecks(data: data,
+                    ctx: makeGeoContext(), ck: ck)
             case "columns":
                 pdfGeoBandChecks(data: data,
                     ctx: makeGeoContext(

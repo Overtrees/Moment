@@ -42,12 +42,22 @@ enum ExportTheme {
             ("--radius-33", "\(Int(Radius.titleCapsule))px"),
             // 媒体间隙（fix_export_fidelity_full_
             // 20261205 比例制改判）：导出几何按编
-            // 辑页宽 393 的比例复刻——间隙以 vw
+            // 辑页宽 393 的比例复刻——间隙以 cqw
             // 发出（4/393），393 宽处与编辑页 4pt
             // 逐值相等、任意渲染宽自动同构；旧
             // px 字面在宽渲染面相对缩水（612 处
             // 应为 6.2 却恒 4），同 --todo-d 改判。
-            ("--media-gap", String(format: "%.4fvw",
+            // 单位 vw→cqw 改判（fix_export_print_
+            // scale_20261205）：打印格式化器布局
+            // 视口（≈765 CSS px）与 vw 参照（离
+            // 屏 WebView 框 612）分家、vw 量在打
+            // 印面恒按 612/765≈0.80 缩水（用户
+            // 2026-12-05 同篇实测：待办圆径/页眉
+            // 钮径 ×0.807、页眉带居中窄化）；cqw
+            // 参照页面包装层实宽（.moment-export-
+            // page / 合并分段 section 的 container
+            // 单点），两面同构、构造上无第二量尺。
+            ("--media-gap", String(format: "%.4fcqw",
                 MediaGeom.gap / 393 * 100)),
         ]
         for variant in ["note", "tip", "warning",
@@ -105,15 +115,18 @@ enum ExportTheme {
         // 派生（CSS ::before 圆径引用 var(--
         // todo-d)、自绘经 PdfDrawTheme 解析同
         // 值），禁任一面另抄数字。发出单位改
-        // vw（值/393）：圆径是宽比例量（编辑
+        // cqw（值/393）：圆径是宽比例量（编辑
         // 页 22/393），px 字面在 612 渲染面只
         // 占 3.6% 而编辑页占 5.6%——用户
         // 2026-12-05 裁导出几何一律按编辑页
-        // 宽比例复刻，px 形态同批退役。
+        // 宽比例复刻，px 形态同批退役。cqw 口
+        // 径见 --media-gap 注（fix_export_
+        // print_scale_20261205：vw 在打印面
+        // 参照错位、圆径实测 ×0.807）。
         let todoD = min(Marks.dynFont(
             size: 22, style: .title2).pointSize, 30)
         v.append(("--todo-d", String(format:
-            "%.4fvw", todoD / 393 * 100)))
+            "%.4fcqw", todoD / 393 * 100)))
         // 行距变量（fix_export_html_style_20261203）：
         // 编辑页行距口径是 lineHeightMultiple（乘字
         // 体自然行高，Marks.withRhythm），CSS 的
@@ -161,7 +174,7 @@ enum ExportTheme {
         // （fix_export_fidelity_full_20261205）：
         // 坞栈 (top 7 + 头像 72 + gap 6 = 85) 是
         // 宽比例量、按编辑页宽 393 以 vw 发出
-        // （85/393 = 21.6285vw），胶囊高为字体
+        // （85/393 = 21.6285cqw），胶囊高为字体
         // 派生量保持 px——--header-h = calc(vw
         // 栈 + px 胶囊)，393 宽处 = 85 + pillH
         // 与编辑页逐值相等、宽面自动同构；旧
@@ -189,7 +202,7 @@ enum ExportTheme {
         }
         v.append(contentsOf: [
             ("--pill-h", pxn(pillH)),
-            ("--header-h", "calc(21.6285vw + "
+            ("--header-h", "calc(21.6285cqw + "
                 + pxn(pillH) + ")"),
         ])
         return v
@@ -212,9 +225,10 @@ enum ExportTheme {
     /// 一律按编辑页宽比例复刻——编辑页基准宽
     /// 393，全部横向量（列内缩/各块行内量/页眉
     /// chrome 尺寸与位移）以 %（对包含块）或
-    /// vw（对页宽）发出，393 宽处与编辑页 pt
-    /// 值逐值相等、任意渲染宽（屏面/612 量测
-    /// 面/765 打印视口）自动同构；字体派生量
+    /// cqw（对页面包装层实宽）发出，393 宽处与
+    /// 编辑页 pt 值逐值相等、任意渲染宽（屏面
+    /// /612 量测面/765 打印布局）自动同构；字
+    /// 体派生量
     /// （字号/行高/胶囊高）保持绝对（字号跟随
     /// App 当前档定案）；纵向量除首块顶外沿
     /// 字体流（em/px）不入比例制。旧判据（打印
@@ -241,25 +255,34 @@ enum ExportTheme {
     /// 8 / 勾选槽 44 / 间隙 10（文起点 = 列左
     /// +62、文宽 = 列宽 −70）收敛编辑页单点
     /// 不变，三量改按列宽 361 比例发出（%）、
-    /// 圆径 var(--todo-d) 已改 vw（变量段），
+    /// 圆径 var(--todo-d) 已改 cqw（变量段），
     /// 槽内居中、行内垂直居中、已办 = 删除线
     /// + 变灰不变。自绘面 drawTodo 同式同值
     /// （k = 页宽/393 缩放）。
+    /// 待办圆绘画序（fix_export_todo_check_
+    /// 20261205）：圆与勾同格叠放——::before
+    /// 与 .todo-check 同置 grid-area 1/1、圆为
+    /// 非定位网格项先画、勾为 position:
+    /// relative 内层元素后画，绘制次序由构造
+    /// 保证（旧形 ::before 绝对定位 + 勾为裸
+    /// 文本节点：定位伪元素恒压非定位文本、
+    /// 已办蓝圆把白勾整幅盖住，118 装机用户
+    /// 实报 PDF/HTML 双面同病）。
     static let css = """
 *{box-sizing:border-box}
 html{color-scheme:light}
 html[data-export-theme="dark"]{color-scheme:dark}
 body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(--font-weight-body);line-height:var(--line-body);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;overflow-wrap:anywhere}
-.moment-export-page{position:relative;min-height:100vh;background:var(--page-bg)}
+.moment-export-page{position:relative;container-type:inline-size;min-height:100vh;background:var(--page-bg)}
 .export-bg{position:absolute;inset:0;z-index:0;overflow:hidden}
 .export-bg img{width:100%;height:100%;object-fit:cover;display:block}
 .export-bg .veil{position:absolute;inset:0}
 .moment-export-shell{position:relative;z-index:1;box-sizing:border-box;width:min(100%,1120px);margin:0 auto;padding:0 4.0712% 40px;color:var(--text-main)}
-.moment-export-header{position:relative;box-sizing:border-box;display:block;width:100vw;height:var(--header-h);margin:0 0 0 calc(50% - 50vw);padding:0}
-.moment-export-control{box-sizing:border-box;position:absolute;top:1.7812vw;display:grid;place-items:center;width:11.7048%;aspect-ratio:1/1;border:0.5px solid var(--glass-control-border);border-radius:50%;background:var(--glass-control-bg);color:var(--text-secondary)}
+.moment-export-header{position:relative;box-sizing:border-box;display:block;width:100cqw;height:var(--header-h);margin:0 0 0 calc(50% - 50cqw);padding:0}
+.moment-export-control{box-sizing:border-box;position:absolute;top:1.7812cqw;display:grid;place-items:center;width:11.7048%;aspect-ratio:1/1;border:0.5px solid var(--glass-control-border);border-radius:50%;background:var(--glass-control-bg);color:var(--text-secondary)}
 .moment-export-back{left:4.0712%}
 .moment-export-more{right:4.0712%}
-.moment-export-dock{position:absolute;top:1.7812vw;left:15.7751%;right:15.7751%;display:flex;flex-direction:column;align-items:center;gap:1.5267vw}
+.moment-export-dock{position:absolute;top:1.7812cqw;left:15.7751%;right:15.7751%;display:flex;flex-direction:column;align-items:center;gap:1.5267cqw}
 .moment-export-avatar{box-sizing:border-box;width:26.7658%;aspect-ratio:1/1;overflow:hidden;border:0.5px solid var(--glass-control-border);border-radius:50%;background:var(--glass-control-bg);display:flex;align-items:flex-end;justify-content:center}
 .moment-export-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .moment-export-avatar-fallback{display:flex;width:100%;height:100%;align-items:flex-end;justify-content:center;overflow:hidden}
@@ -271,10 +294,10 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body>*:last-child{margin-bottom:0}
 .editor-body p{margin:0 0 .65em}
 .note-paragraph{margin:0 0 .65em}
-.editor-body ul{margin:.4em 0;padding-left:7.1247vw}
-.editor-body ol{margin:.4em 0;padding-left:7.1247vw}
-.editor-body ul ul,.editor-body ol ul{padding-left:4.8346vw}
-.editor-body ul ol,.editor-body ol ol{padding-left:5.5979vw}
+.editor-body ul{margin:.4em 0;padding-left:7.1247cqw}
+.editor-body ol{margin:.4em 0;padding-left:7.1247cqw}
+.editor-body ul ul,.editor-body ol ul{padding-left:4.8346cqw}
+.editor-body ul ol,.editor-body ol ol{padding-left:5.5979cqw}
 .editor-body li{padding:2px 0}
 .editor-body h1,.editor-body h2,.editor-body h3,.editor-body h4,.editor-body h5,.editor-body h6{line-height:var(--line-h);margin:1.25em 0 .4em;font-weight:700}
 .editor-body h1{font-size:var(--font-h1);line-height:var(--line-h1)}
@@ -282,11 +305,12 @@ body{margin:0;color:var(--text-main);font-size:var(--font-body);font-weight:var(
 .editor-body h3{font-size:var(--font-h3)}
 .editor-body h4,.editor-body h5,.editor-body h6{font-size:var(--font-h4)}
 .editor-body a{color:var(--color-accent)}
-.editor-body blockquote{margin:.75em 0;padding:10px 3.8781%;font-size:var(--font-quote);line-height:var(--line-quote);border-left:0.7634vw solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
+.editor-body blockquote{margin:.75em 0;padding:10px 3.8781%;font-size:var(--font-quote);line-height:var(--line-quote);border-left:0.7634cqw solid var(--quote-bar);border-radius:var(--radius-10);color:var(--text-muted)}
 .note-todo{display:flex;gap:2.7701%;align-items:center;margin:0 0 .65em;padding:0 2.2161%}
-.todo-checkbox{flex:0 0 auto;position:relative;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
-.todo-checkbox::before{content:"";position:absolute;left:50%;top:50%;width:var(--todo-d);height:var(--todo-d);transform:translate(-50%,-50%);box-sizing:border-box;border:1.5px solid var(--text-secondary);border-radius:50%}
+.todo-checkbox{flex:0 0 auto;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
+.todo-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--text-secondary);border-radius:50%}
 .todo-checkbox.is-checked::before{background:var(--color-accent);border-color:var(--color-accent)}
+.todo-check{grid-area:1/1;position:relative}
 .note-todo.is-checked .todo-text{color:var(--text-muted);text-decoration:line-through}
 .note-callout{margin:.75em 0;padding:12px 3.8781%;font-size:var(--font-quote);line-height:var(--line-callout);border:1px solid var(--border-color);border-radius:var(--radius-12)}
 .note-callout .callout-title{font-weight:700;margin-bottom:4px}
@@ -333,6 +357,6 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .export-col{flex:1 1 0;min-width:0}
 .export-col>*:first-child{margin-top:0}
 @page{size:auto;margin:0}
-@media print{html,body{height:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-page{min-height:100%}.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 4.0712% 40px}.moment-export-header{width:100vw;margin:0 0 0 calc(50% - 50vw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
+@media print{html,body{height:100%;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-page{min-height:100%}.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 4.0712% 40px}.moment-export-header{width:100cqw;margin:0 0 0 calc(50% - 50cqw);break-inside:avoid}.note-title{break-after:avoid}.note-media,.note-callout,.note-link-card,.attachment-card,.img-text-card,.img-text-row{break-inside:avoid}}
 """
 }

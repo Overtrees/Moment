@@ -111,10 +111,13 @@ enum ExportHtml {
     /// 上下文（背景层 absolute inset:0 贴本篇——与
     /// 单篇页面包装层同一构造，基础样式单点供给、
     /// 此处不再重声明）、篇间分隔线用既有边框令
-    /// 牌色，间距与正文同尺。
+    /// 牌色，间距与正文同尺。section 另兼 cqw 容
+    /// 器（与单篇 .moment-export-page 同责：cqw
+    /// 参照分段实宽，fix_export_print_scale_
+    /// 20261205）。
     static let sectionCSS =
         ".moment-export-section{position:relative;"
-        + "overflow:hidden}"
+        + "container-type:inline-size;overflow:hidden}"
         + ".moment-export-section"
         + " + .moment-export-section{border-top:1px"
         + " solid var(--border);margin-top:8px}"

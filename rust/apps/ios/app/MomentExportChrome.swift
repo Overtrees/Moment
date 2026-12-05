@@ -68,7 +68,7 @@ enum ExportChrome {
 
     /// 页眉全量（高 = --header-h 变量：坞栈
     /// top 7 + 头像 72 + gap 6 按编辑页宽 393
-    /// 比例化为 vw + 胶囊 --pill-h（默认档 66、
+    /// 比例化为 cqw + 胶囊 --pill-h（默认档 66、
     /// 内含 meta，字体派生保持 px）的 calc 总
     /// 账——fix_export_fidelity_full_20261205
     /// 改判，旧账的 +16 留白系虚构量已退役；

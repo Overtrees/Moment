@@ -48,14 +48,14 @@ struct PdfDrawTheme {
     let radiusPill: CGFloat
     let pillH: CGFloat
     /// 页眉坞栈高（fix_export_fidelity_full_
-    /// 20261205）：--header-h 已改 calc(vw 栈
+    /// 20261205）：--header-h 已改 calc(cqw 栈
     /// + px 胶囊）不可直解——自绘面以同式自
     /// 组：坞栈 85（top 7 + 头像 72 + gap 6）
     /// × k（页宽/编辑页基准宽 393）+ pillH
     /// （字体派生、px 解析不变）。
     let headerH: CGFloat
     /// 待办圆径（fix_export_todo_inset 立、
-    /// 20261205 单位改判）：--todo-d 已改 vw
+    /// 20261205 单位改判）：--todo-d 已改 cqw
     /// 发出（编辑页宽比例量），经 parseVW 按
     /// 纸面宽折 pt（= 编辑页值 × k）；派生单
     /// 点仍在 ExportTheme。
@@ -115,14 +115,20 @@ struct PdfDrawTheme {
         return Double(t).map { CGFloat($0) }
     }
 
-    /// vars vw 字面值折 pt（"5.5980vw" → 值 ×
-    /// 纸面宽/100；fix_export_fidelity_full_
-    /// 20261205：宽比例量经 vars 传自绘面的单
-    /// 点折算，393 基准下 = 编辑页值 × 页宽/
-    /// 393）。
+    /// vars cqw 字面值折 pt（"5.5980cqw" → 值
+    /// × 纸面宽/100；fix_export_fidelity_full_
+    /// 20261205 立 vw 形、fix_export_print_
+    /// scale_20261205 改判 cqw：自绘面无布局
+    /// 视口分家、折算式不变——值 × 页宽/100
+    /// （页宽即自绘面的页面包装层实宽），393
+    /// 基准下 = 编辑页值 × 页宽/393。函数名
+    /// 沿用 parseVW（PR234-26 锁名不动）。
     static func parseVW(_ s: String) -> CGFloat? {
-        guard s.hasSuffix("vw") else { return nil }
-        return Double(String(s.dropLast(2)))
+        let t = s.hasSuffix("cqw")
+            ? String(s.dropLast(3))
+            : (s.hasSuffix("vw")
+                ? String(s.dropLast(2)) : s)
+        return Double(t)
             .map { CGFloat($0) * PdfDrawEngine.pageW / 100 }
     }
 
