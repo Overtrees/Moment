@@ -64,6 +64,15 @@ final class EditorModel: ObservableObject {
     /// 移，弹簧归零（settleId 标记块、settleDy 偏移）。
     @Published var settleId: String?
     @Published var settleDy: CGFloat = 0
+    /// 抓握补偿（Web liftComp，fix_native_123_
+    /// verdicts_20261205 件 3c）：拾起缩放绕帧心、
+    /// 抓握点随缩放漂移——dragPickupCore 按抓握
+    /// 点与帧心距 ×(1−scale) 算平移、两呈现面
+    /// （BlockRow 行偏移 / 游程快照浮层偏移）共
+    /// 同消费；落位时 y 分量折入 settleDy 起点、
+    /// 随拖拽态清零单点（clearDragState /
+    /// commitDrag）归零。
+    @Published var dragLiftComp: CGPoint = .zero
     @Published var imageTarget: ImageTarget?
     /// 图片页路由单点（fix_image_tap_regression）：
     /// 全部可开面（图块/gallery 瓦/附件整幅图与
@@ -100,6 +109,14 @@ final class EditorModel: ObservableObject {
     @Published var focusBlockId: String?
     @Published var focusCaretEnd = false
     @Published var editingBlockId: String?
+    /// 焦点会话起点戳（fix_native_123_verdicts_
+    /// 20261205 件 3a）：「新会话开始」的
+    /// editingBlockId 置位必经 noteFocusSession-
+    /// Began 盖戳——拾起收敛以此区分「按压自身
+    /// 开启的会话」（辞焦抑制键盘）与「按压前已
+    /// 存在的他段会话」（游程豁免保护）；会话内
+    /// 光标迁移的写点不经盖戳点。
+    var focusSessionBeganAt: CFAbsoluteTime = 0
     /// 长按分工的规则单点（fix_editor_tap_
     /// session 机制替换）：「本块是正在编辑的
     /// 文本块」⇔ 长按归文本（选区）；其余块的

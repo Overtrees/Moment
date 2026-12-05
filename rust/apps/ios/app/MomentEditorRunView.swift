@@ -56,14 +56,20 @@ struct RunTextView: UIViewRepresentable {
         tv.adjustsFontForContentSizeCategory = true
         tv.textDragInteraction?.isEnabled = false
         tv.delegate = coord
-        // 游程布局委托（段面饰 + 胶囊绘制）：与块
-        // 面的 HashtagPillLayout.install 同位安装、
-        // 委托为游程专属实例（携 RunDecorContext）。
+        // 游程布局委托（段面饰片段工厂）：委托为
+        // 游程专属实例（携 RunDecorContext）；标签
+        // 涂装为纯属性、无片段面（HT236 改判）。
         if let lm = tv.textLayoutManager {
             lm.delegate = coord.layoutDelegate
             DiagLog.shared.logOnce(
                 "edit-hashtag-layout-ok", .info,
                 "EDIT hashtag layout delegate=1")
+        }
+        // 键盘附件条安装（123 件 1）：正文工具
+        // 栏的系统停靠面（inputAccessoryView）。
+        if let editor {
+            EditorAccessory.install(
+                into: tv, editor: editor)
         }
         tv.onLayoutSubviews = { [weak coord] in
             coord?.handleLayout()
@@ -144,7 +150,7 @@ struct RunTextView: UIViewRepresentable {
                 let sub = old.attributedSubstring(
                     from: seg.range)
                 marksBefore[seg.block.id] =
-                    HashtagPillPaint.markedRanges(
+                    HashtagTagPaint.markedRanges(
                         in: sub).count
             }
         }
@@ -358,16 +364,16 @@ struct RunTextView: UIViewRepresentable {
         coord.lastFocusIntent = editor?.focusBlockId
         // 非编辑态派生刷新（T2 覆盖面）：逐段
         // repaint 对账（收敛即 nil、零写）；记行
-        // 与块面 EDIT hashtag pills 同名成对。
+        // 与块面 EDIT hashtag tags 同名成对。
         if tv.markedTextRange == nil,
            !tv.isFirstResponder {
             for seg in coord.runMap.segments {
                 if let n = InlineDerive.repaint(
                     storage: tv.textStorage,
                     range: seg.range,
-                    block: seg.block).pills {
+                    block: seg.block).tags {
                     DiagLog.shared.log(.info,
-                        "EDIT hashtag pills "
+                        "EDIT hashtag tags "
                         + "\(seg.block.id) n=\(n)")
                 }
             }

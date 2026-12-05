@@ -23,6 +23,12 @@ final class RunRowState: ObservableObject {
     @Published var snapImage: UIImage? = nil
     @Published var snapBox: CGRect = .zero
     @Published var snapFor: String? = nil
+    /// 快照浮层当前缩放（件 3c）：捕获拍置 1、
+    /// 同轮异步置目标值（= DragLift 单因子），
+    /// Image 侧弹簧（与 BlockRow M19 同参）驱动
+    /// 1 → 目标的拾起过渡；旧形态 scaleEffect 直
+    /// 用目标值、无过渡（与 BlockRow 面手感分叉）。
+    @Published var snapScale: CGFloat = 1
 }
 
 struct RunRow: View {
@@ -129,12 +135,28 @@ struct RunRow: View {
                         LiftFrame(faceRadius:
                             faceRadius(for: did))
                     }
-                    .scaleEffect(
-                        x: liftScale(snapBox.width),
-                        y: liftScale(snapBox.height))
-                    .offset(x: floatOffsetX,
+                    // 等比缩放（件 3b，整替旧双轴
+                    // scaleEffect）：快照是位图、双
+                    // 轴异因子（宽 ≈0.977 / 高被
+                    // 0.9 钳）令字形相对压扁 ≈8%
+                    // （装机判读「框里文本变矮」）
+                    // ——单因子（= 高向因子、即双轴
+                    // 之小者）令纵横比恒等、行高与
+                    // 字宽同率缩放、内部度量与源逐
+                    // 值同比例。动画弹簧与 BlockRow
+                    // M19 同参（件 3c）。
+                    .scaleEffect(rowState.snapScale)
+                    .animation(reduceMotion
+                                   ? nil
+                                   : .spring(
+                                       response: 0.22,
+                                       dampingFraction: 0.8),
+                               value: rowState.snapScale)
+                    .offset(x: floatOffsetX
+                                + editor.dragLiftComp.x,
                             y: snapBox.minY
-                                + editor.dragDy)
+                                + editor.dragDy
+                                + editor.dragLiftComp.y)
                     .allowsHitTesting(false)
             }
         }
@@ -167,12 +189,6 @@ struct RunRow: View {
         case "callout": return Radius.block
         default: return 0
         }
-    }
-
-    /// 拾起缩放（Web liftScaleFor 同式，BlockRow
-    /// .liftScale 同值）。
-    private func liftScale(_ dim: CGFloat) -> CGFloat {
-        dim > 0 ? max((dim - 8) / dim, 0.9) : 0.97
     }
 
     /// 跨栏横移（P-08，BlockRow.rowDragOffsetX
@@ -298,6 +314,7 @@ struct RunRow: View {
                 && editor.draggingId == nil {
                 rowState.snapFor = nil
                 rowState.snapImage = nil
+                rowState.snapScale = 1
             }
             return
         }
@@ -318,6 +335,17 @@ struct RunRow: View {
         rowState.snapImage = snap.image
         rowState.snapBox = snap.box
         rowState.snapFor = id
+        // 缩放过渡起拍（件 3c）：本拍以 1 落图、
+        // 同轮异步置目标因子——Image 的 .animation
+        // (value: snapScale) 以 M19 同参弹簧补间
+        // 1 → 目标（减弱动态效果时修饰器已降级、
+        // 赋值即终值、无可见跳变外的时间差）。
+        rowState.snapScale = 1
+        let target = DragLift.scale(
+            for: snap.box.height)
+        DispatchQueue.main.async {
+            rowState.snapScale = target
+        }
         // 捕获账（盒/图双尺寸 + 墨量，fix_run_
         // decor_carrier 改判）：装机判读以两值
         // 相等 + px 达量定捕获面收敛。

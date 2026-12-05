@@ -722,7 +722,7 @@ struct BlockRow: View {
         .background(DragPressAnchor(
             blockId: block.id,
             enabled: dragAllowed,
-            onPickup: { p in dragPickup(at: p) },
+            onPickup: { p, _ in dragPickup(at: p) },
             onDrag: { dx, dy in
                 dragMove(dx: dx, dy: dy)
             },

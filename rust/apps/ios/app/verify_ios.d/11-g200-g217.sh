@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 197)
+     build.count("MomentGestureHint.swift") == 198)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3312,8 +3312,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 197 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 198 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 198 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -4892,7 +4892,7 @@ else
   bad "TH227 卡面胶囊去 # 漂移：$TH227OUT"
 fi
 
-echo "[236] 正文行内标签胶囊（fix_editor_hashtag_pill_20261204，HT236，用户 2026-12-04 钉死形态：正文输入 #标题、回车后即时渲染成胶囊包裹文本——与卡面 .glass-tag 同语义、非仅变色；定因：编辑面 runs 模型无 hashtag 通道 + 字面 acts 的显示层涂装链无此函数，两层皆缺；落法 = 扫描单点（与 Web scan_tags/卡面派生同口径）+ 显示层涂装（自定义键、不入 runs）+ TextKit 2 定制布局片段绘真胶囊（glass 令牌族）；成形时机与 Web Enter 臂同点：编辑中不刷新、回车重建面成形；本组归静态段（纯源码扫描），行为面由宿主 harness（扫描器实跑）+ 装机景 hashtag_pill_roundtrip（真实输入路径）守；2026-12-05 改判增补 HT236-8（fix_pill_no_hash，用户裁定双端同步）：渲染态胶囊去 #、只显文字——抑制 = 首字前景透明 + kern 进宽补偿、清除面逐值还原、done 覆写后建串尾重申）"
+echo "[236] 正文行内标签（fix_editor_hashtag_pill_20261204 立组 HT236；呈现改判 fix_native_123_verdicts_20261205 件 2，用户 2026-12-05 21:35 终裁：正文面改回蓝字形——# + 标签蓝文本、无胶囊背景/描边/内距；卡面 .glass-tag 胶囊保留不动（异路、非本组面）；沿革：HT236 初版胶囊包裹（定制片段绘底/边）→ 2026-12-05 18:28 HT236-8 胶囊去 #（同日 21:35 被本改判推翻其正文部分）→ 本改判整替：涂装 = 标记 + 全段前景蓝（HashtagTagPaint）、片段绘制与 # 抑制整段退役；扫描单点/成形时机/runs 零侵入逐值不变；行为面由装机景 hashtag_pill_roundtrip（id 沿用、期望改判）守"
 HT236OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -4907,6 +4907,8 @@ runview = rd("MomentEditorRunView.swift")
 marks = rd("MomentMarks.swift")
 tokens = rd("MomentTokens.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
+decor = rd("MomentEditorRunDecor.swift")
+scen = rd("MomentBridgeUITestHashtag.swift")
 problems = []
 def need(name, cond):
     if not cond:
@@ -4929,14 +4931,15 @@ need("HT236-1 scan-nonempty", "if j > i + 1" in core)
 # 锁的机制 = 涂装单点 + 消费面有账，判据随
 # 机制新形态改判、注血统于此。
 need("HT236-2 paint-def",
-     core.count("enum HashtagPillPaint") == 1)
+     core.count("enum HashtagTagPaint") == 1
+     and "HashtagPillPaint" not in core)
 need("HT236-2 apply-site",
-     inline.count("HashtagPillPaint.apply(") == 1
-     and text.count("HashtagPillPaint.apply(") == 0)
+     inline.count("HashtagTagPaint.apply(") == 1
+     and text.count("HashtagTagPaint.apply(") == 0)
 need("HT236-2 refresh-site",
-     text.count("HashtagPillPaint.refresh(") == 1
-     and inline.count("HashtagPillPaint.refresh(") == 1
-     and runview.count("HashtagPillPaint.refresh(") == 0
+     text.count("HashtagTagPaint.refresh(") == 1
+     and inline.count("HashtagTagPaint.refresh(") == 1
+     and runview.count("HashtagTagPaint.refresh(") == 0
      and runview.count("InlineDerive.repaint(") >= 1)
 # HT236-3 负面对照（数据零侵入）：runs 回读本体
 # 不得消费胶囊键/字色键——胶囊恒显示层、落盘逐字。
@@ -4962,10 +4965,13 @@ need("HT236-5 token-def",
      "static var glassLabelAccentUI" in tokens
      and "static var glassControlBorderUI"
      in tokens)
+# 改判（fix_native_123_verdicts_20261205 件 2，
+# R51）：胶囊绘制退役——填充/描边令牌在正文涂装
+# 文件的消费归零（入负对照），字色令牌为唯一消费。
 need("HT236-5 token-use",
-     "T.glassControlTintUI" in core
-     and "T.glassControlBorderUI" in core
-     and "T.glassLabelAccentUI" in core
+     "T.glassLabelAccentUI" in core
+     and "T.glassControlTintUI" not in core
+     and "T.glassControlBorderUI" not in core
      and "T.glassBorderUI" not in core)
 # HT236-6 绘制与记行面：布局片段 + 委托安装 +
 # decision 记行（layout/form/pills 三行首实存）。
@@ -4973,42 +4979,50 @@ need("HT236-5 token-use",
 # 片段类去 final——游程片段 RunDecorFragment
 # 继承本类组段面饰 + 胶囊同片段绘制；锁的机
 # 制 = 胶囊绘制单点类在位，判据随形态改判。
-need("HT236-6 fragment",
-     "class HashtagPillLayoutFragment" in core
-     and "enumerateTextSegments" in core)
+# 改判（fix_native_123_verdicts_20261205 件 2，
+# R51）：片段绘制面整段退役——旧片段类/委托/
+# 安装在正文涂装文件零残留（负对照），游程段
+# 面饰片段直继系统片段类；记行面改判：layout
+# 行现由游程面 makeUIView 自记、刷新行 pills
+# 改名 tags（与块面/游程面 Diag 同步改判）。
+need("HT236-6 fragment-retired",
+     "HashtagPillLayoutFragment" not in core
+     and "HashtagPillLayout" not in core
+     and "class RunDecorFragment" in decor
+     and "NSTextLayoutFragment {" in decor)
 need("HT236-6 diag",
-     "EDIT hashtag layout delegate=1" in core
+     "EDIT hashtag layout delegate=1" in runview
      and "EDIT hashtag form" in text
-     and "EDIT hashtag pills" in text)
+     and "EDIT hashtag tags" in text
+     and "EDIT hashtag pills" not in text)
 # HT236-7 装机景注册在位（行为面归该景实跑）。
 need("HT236-7 scenario",
      '"hashtag_pill_roundtrip"' in driver)
-# HT236-8 渲染态去 #（fix_pill_no_hash_
-# 20261205 改判，用户 2026-12-05 18:28 裁定
-# 双端同步：胶囊只显文字、不显 #；推翻 HT236
-# 初版「# 字面保留在胶囊内」口径——原口径与
-# Web/core 旧锁定形同值、裁定双端改判，判据
-# 随裁定改判、旧口径入负对照，注血统于此）。
-# 锁的机制 = 涂装单点内的字形抑制三件（抑
-# 制/还原/重申各一定义）+ 两涂装面（apply/
-# refresh）抑制与还原调用各恰一对 + done 覆
-# 写后的重申调用在建串尾恰一 + runs 回读不
-# 消费 kern（数据零侵入负对照扩面）。
-need("HT236-8 suppress-def",
-     core.count("func suppressHashGlyph") == 1
-     and core.count("func restoreHashGlyph") == 1
-     and core.count("func reassertHashSuppression")
-     == 1)
-need("HT236-8 suppress-sites",
-     core.count("suppressHashGlyph(in:") == 2
-     and core.count("restoreHashGlyph(in:") == 2
-     and core.count("value: UIColor.clear") == 2)
-need("HT236-8 reassert-site",
-     inline.count("reassertHashSuppression(in:") == 1)
+# HT236-8 改判推翻（fix_native_123_verdicts_
+# 20261205 件 2，用户 2026-12-05 21:35 终裁）：
+# 本项初版锁「渲染态去 # 字形抑制」（18:28 裁
+# 定）——同日装机判读证胶囊呈现仍异常、用户改
+# 判正文回到 # + 蓝字无胶囊：抑制三件与 kern
+# 补偿整段退役（负对照：定义与调用零残留、
+# 涂装文件无透明前景），# 在位改由桥景步 3 的
+# 段首前景 == accent 断言与步 4 蓝墨像素断言
+# 守（本组锁其断言在位 + 旧胶囊几何常数退役）。
+need("HT236-8 suppression-retired",
+     core.count("suppressHashGlyph") == 0
+     and core.count("restoreHashGlyph") == 0
+     and core.count("reassertHashSuppression") == 0
+     and inline.count("reassertHashSuppression") == 0
+     and "UIColor.clear" not in core)
+need("HT236-8 scenario-rejudged",
+     "tag_color_formed" in scen
+     and "tag_no_fill_attr" in scen
+     and "tag_blue_ink_present" in scen
+     and "tag_fill_absent" in scen
+     and "pill_fragment_class" not in scen
+     and "fontSize * 0.34" not in scen
+     and "fontSize * 1.62" not in scen)
 need("HT236-8 runs-kern-clean",
      "kern" not in runs_seg)
-need("HT236-8 old-form-retired",
-     "不隐藏字面字符" not in core)
 if problems:
     print("HT236 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -5016,7 +5030,7 @@ print("HT236 OK")
 PYEOF
 )
 if [ "$HT236OUT" = "HT236 OK" ]; then
-  ok "HT236-1..8 正文行内标签胶囊（扫描单点同口径 / 涂装两面单点 / runs 零侵入负对照 / 代码块排除 / glass 令牌单源 / 片段绘制+记行 / 装机景注册 / 渲染态去 # 字形抑制）"
+  ok "HT236-1..8 正文行内标签蓝字（扫描单点同口径 / 涂装两面单点 / runs 零侵入负对照 / 代码块排除 / 字色令牌单源+绘图令牌零消费 / 片段绘制退役+记行改判 / 装机景注册 / 去 # 抑制退役+景期望改判）"
 else
   bad "HT236 正文行内标签胶囊漂移：$HT236OUT"
 fi
@@ -5527,8 +5541,13 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # SlashDetect 两新文件各入册一 primary 遍
 # （逐文件基数 195→197、全仓 41 处文件计数
 # 锁同步改判），合流树实测 199 据实改判。
+# 123 改判 199→200（fix_native_123_verdicts_
+# 20261205 件 1）：附件条新文件 MomentEditor-
+# Accessory 入册增一 primary 遍（逐文件基数
+# 197→198、全仓文件计数锁同批改判），实测
+# 200 据实改判。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 199)
+     sh.count("swift-frontend -frontend -c") == 200)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5944,7 +5963,7 @@ fi
 # 协调器（触发单点、非呈现层补丁）。
 if has 'var wasComposing' MomentEditorTextCoordinator.swift \
    && has 'EDIT hashtag commit-form' MomentEditorTextCoordinator.swift \
-   && has 'HashtagPillPaint.refresh' MomentEditorTextCoordinator.swift; then
+   && has 'HashtagTagPaint.refresh' MomentEditorTextCoordinator.swift; then
   ok "HT245-7 组字提交成形触发单点在位（旗+刷新+记行）"
 else
   bad "HT245-7 组字提交成形触发缺失/漂移"
@@ -5963,14 +5982,14 @@ fi
 # only 场景入 DiagCoverage（红线 9 可审计面）。
 if has '"EDIT hashtag commit-form"' MomentDiagCoverage.swift \
    && has 'scenario:home_card_tagonly' MomentDiagCoverage.swift \
-   && has 'ime commit forms pill' MomentBridgeUITestHashtag.swift \
-   && has 'ime commit plain no pill' MomentBridgeUITestHashtag.swift; then
+   && has 'ime commit forms tag' MomentBridgeUITestHashtag.swift \
+   && has 'ime commit plain no tag' MomentBridgeUITestHashtag.swift; then
   ok "HT245-9 commit-form/tagonly 覆盖登记 + IME 双步在位"
 else
   bad "HT245-9 覆盖登记/IME 场景步缺失"
 fi
 
-echo "[245c] 回车成形触发收敛（fix_hashtag_enter_form_20261205，0.9.117 装机桥验 hashtag_pill_roundtrip 步 3 红复盘：双断点——量法断点 = 场景以 UITextInput insertText 键入回车，而 insertText 直写文本存储绕过 shouldChangeTextIn（0.9.76 真机计数器实证、UndoRedo 驱动件头注在案），回车永不达拆块支、换行原生落字进模型（步 3 actual 正文 = 带换行的整串为决定性证据）；产品断点 = BlockTextView.updateUIView 重载门的 versionChanged 只放宽第一响应者条件、未入触发析取，块末拆块（源块文本不变）时源块整串重建永不触发、成形被推迟到焦点迁走后的 blur 刷新副作用而非同拍。根治 = 重载门触发析取并入 versionChanged（其定义注的既定意图）+ 场景结构键/普通键入改走真委托链 typeViaDelegateChain（步 3 断言逐字不动）；成形触发集收敛为三面同调 HashtagPillPaint 单点：重建面 reloadContent / 非编辑刷新面 / IME 提交拍 commit-form。本组锁触发单点与量法，行为判读归桥景全步 + 118 装机）"
+echo "[245c] 回车成形触发收敛（fix_hashtag_enter_form_20261205，0.9.117 装机桥验 hashtag_pill_roundtrip 步 3 红复盘：双断点——量法断点 = 场景以 UITextInput insertText 键入回车，而 insertText 直写文本存储绕过 shouldChangeTextIn（0.9.76 真机计数器实证、UndoRedo 驱动件头注在案），回车永不达拆块支、换行原生落字进模型（步 3 actual 正文 = 带换行的整串为决定性证据）；产品断点 = BlockTextView.updateUIView 重载门的 versionChanged 只放宽第一响应者条件、未入触发析取，块末拆块（源块文本不变）时源块整串重建永不触发、成形被推迟到焦点迁走后的 blur 刷新副作用而非同拍。根治 = 重载门触发析取并入 versionChanged（其定义注的既定意图）+ 场景结构键/普通键入改走真委托链 typeViaDelegateChain（步 3 断言逐字不动）；成形触发集收敛为三面同调 HashtagTagPaint 单点（原名 HashtagPillPaint、2026-12-05 改判更名）：重建面 reloadContent / 非编辑刷新面 / IME 提交拍 commit-form。本组锁触发单点与量法，行为判读归桥景全步 + 118 装机）"
 # HT245-10 重载门触发单点：versionChanged 在触
 # 发析取内（与放宽第一响应者条件的第二处同在，
 # 缺一即退回「版本变而文本不变则不重载」旧病）。
@@ -5996,7 +6015,7 @@ fi
 # 重建面）；场景步 3 断言键逐字在位（量法更正
 # 不得弱化断言）。
 if grep -qF 'insertRun(b, at: s, run: ["text": "#"])' MomentEditorModelSlash.swift \
-   && has 'pill_formed_on_enter' MomentBridgeUITestHashtag.swift \
+   && has 'tag_formed_on_enter' MomentBridgeUITestHashtag.swift \
    && has 'source_text_intact' MomentBridgeUITestHashtag.swift \
    && has 'diag_form_logged' MomentBridgeUITestHashtag.swift; then
   ok "HT245-12 斜杠臂纯文本插入在位 + 步 3 断言键逐字未弱化"
@@ -6114,7 +6133,7 @@ if [ "$RN248OUT" = "RN248 OK" ]; then
 else
   bad "RN248 游程新面漂移：$RN248OUT"
 fi
-echo "[249] 游程呈现链根治（fix_run_decor_todo_hashtag_20261205：勾选呈现直达刷新 / 重载门签名不预消费 / 缘饰呈现与量测分离 / 派生分账与范围枚举 / 选区行序增量枚举 / 快照捕获换原语 / 呈现链 Diag 决策覆盖。本组归静态段，行为判读归装机 Diag 时序对账（toggle→present、frag factory→decor draw/pilldraw、snap box/img）与桥景 hashtag_pill_roundtrip）。121 改判注记（fix_run_decor_carrier_20261205，R51）：RD249-1/2/8/9 随呈现单点整替改判——勾选呈现由属性 splice 旁路改判 op 直达 presentFromModel 整游程重建、门执行体收口单点、快照由 drawHierarchy 改判片段直绘 + 墨量断言；新机制全量锁见 [250] 组）"
+echo "[249] 游程呈现链根治（fix_run_decor_todo_hashtag_20261205：勾选呈现直达刷新 / 重载门签名不预消费 / 缘饰呈现与量测分离 / 派生分账与范围枚举 / 选区行序增量枚举 / 快照捕获换原语 / 呈现链 Diag 决策覆盖。本组归静态段，行为判读归装机 Diag 时序对账（toggle→present、frag factory→decor draw、snap box/img）与桥景 hashtag_pill_roundtrip）。121 改判注记（fix_run_decor_carrier_20261205，R51）：RD249-1/2/8/9 随呈现单点整替改判——勾选呈现由属性 splice 旁路改判 op 直达 presentFromModel 整游程重建、门执行体收口单点、快照由 drawHierarchy 改判片段直绘 + 墨量断言；新机制全量锁见 [250] 组）"
 RD249OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -6186,11 +6205,11 @@ need("RD249-4 layout-lines",
 # （负对照：回退计数表达式零残留）。
 need("RD249-5 repaint-split",
      "struct RepaintResult" in inline
-     and "res.pills" in inline)
+     and "res.tags" in inline)
 need("RD249-5 repaint-nofallback",
-     "pills ?? HashtagPillPaint" not in inline)
-need("RD249-5 derive-pills-only",
-     runcoord.count(".pills") >= 1
+     "tags ?? HashtagTagPaint" not in inline)
+need("RD249-5 derive-tags-only",
+     runcoord.count(".tags") >= 1
      and "EDIT hashtag derive" in runcoord)
 # RD249-6 标记枚举范围化：范围版定义在位、
 # refresh(range:) 内不再全长枚举（负对照以
@@ -6200,7 +6219,10 @@ need("RD249-6 scoped-def",
      in hashtag
      or "range: NSRange) -> [NSRange]" in hashtag)
 body = hashtag[hashtag.find("storage: NSTextStorage, range: NSRange"):]
-body = body[:body.find("/// 胶囊绘制片段")]
+# 切片尾锚改判（fix_native_123_verdicts 件 2）：
+# 旧锚「胶囊绘制片段」随片段节退役消失——范围
+# 版 refresh 现居文件尾（其后无他函数），切片
+# 直达文尾、判据不变。
 need("RD249-6 refresh-scoped",
      "markedRanges(in: storage, range: scope)"
      in body
@@ -6232,14 +6254,18 @@ need("RD249-8 snap-display",
 # 单 + 发射点实存（双向）。
 for a in ["EDIT todo toggle", "EDIT run present",
           "EDIT run layout", "EDIT run reload-skip",
-          "EDIT run frag", "EDIT hashtag pilldraw",
+          "EDIT run frag", "EDIT hashtag tags",
           "EDIT run decor draw", "EDIT drag snap"]:
     need("RD249-9 dcov:" + a, a in dcov)
+# 改判（fix_native_123_verdicts_20261205 件 2，
+# R51）：单块面片段工厂（factory=single）与
+# pilldraw 发射点随胶囊片段节退役——负对照锁
+# 其零残留；游程工厂/绘制行不变。
 need("RD249-9 emit-factory",
      "EDIT run frag factory=run" in decor
-     and "EDIT run frag factory=single" in hashtag)
+     and "EDIT run frag factory=single" not in hashtag)
 need("RD249-9 emit-draw",
-     "EDIT hashtag pilldraw" in hashtag
+     "EDIT hashtag pilldraw" not in hashtag
      and "EDIT run decor draw" in decor)
 if problems:
     print("RD249 FAIL: " + "; ".join(problems))
@@ -6253,7 +6279,7 @@ else
   bad "RD249 游程呈现链漂移：$RD249OUT"
 fi
 
-echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw/pilldraw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + md_dual_state + editor_selection_crossline）。122 改判注记（fix_run_present_residuals_20261205 代双态线完成处置，R51）：RD250-1 接线清单 reason:smart 一项随双态线 smart prefix 整替退役（基点 370ee693 已零残留、双态报告 §退役账在案）自清单摘除——静态段在 122 基点因此预存一红、非本线引入"
+echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + md_dual_state + editor_selection_crossline）。122 改判注记（fix_run_present_residuals_20261205 代双态线完成处置，R51）：RD250-1 接线清单 reason:smart 一项随双态线 smart prefix 整替退役（基点 370ee693 已零残留、双态报告 §退役账在案）自清单摘除——静态段在 122 基点因此预存一红、非本线引入"
 RD250OUT=$(python3 - <<'PYEOF'
 import sys, glob
 def rd(p):
@@ -6317,15 +6343,20 @@ for src, frag in [
 need("RD250-2 factory-run",
      "in textElement: NSTextElement" in decor
      and ") -> NSTextLayoutFragment {" in decor)
-need("RD250-2 factory-single",
-     "in textElement: NSTextElement" in hashtag)
+# 改判（fix_native_123_verdicts_20261205 件 2，
+# R51）：单块面片段工厂随胶囊片段节退役——正
+# 文涂装文件零委托残留（负对照），单块面回归
+# 系统默认片段。
+need("RD250-2 factory-single-retired",
+     "textLayoutFragmentFor" not in hashtag
+     and "NSTextLayoutManagerDelegate" not in hashtag)
 need("RD250-2 factory-oldform-gone",
      "textLayoutFragmentFor location: "
      "NSTextLocation\n" not in decor
      and "textLayoutFragmentFor location: "
      "NSTextLocation\n" not in hashtag
      and ") -> NSTextLayoutFragment {" in decor
-     and ") -> NSTextLayoutFragment {" in hashtag
+     and ") -> NSTextLayoutFragment {" not in hashtag
      and ") -> NSTextLayoutFragment? {" not in decor
      and ") -> NSTextLayoutFragment? {"
      not in hashtag)
@@ -6425,34 +6456,48 @@ need("RD251-1 rowrow-inline-grouping-gone",
 # 零残留）。
 need("RD251-2 forming-switch",
      "forming: Bool = true" in hashtag
-     and "formPills: Bool = true" in inline
-     and "forming: formPills" in inline)
+     and "formTags: Bool = true" in inline
+     and "forming: formTags" in inline)
 need("RD251-2 didchange-suppresses",
-     "formPills: !tv.isFirstResponder" in runcoord)
+     "formTags: !tv.isFirstResponder" in runcoord)
 need("RD251-2 commit-form-kept",
      "EDIT hashtag commit-form " in runcoord
      and "commit-literal" not in appall)
-# RD251-3 胶囊几何（F-3）：新令牌逐值在位、
-# drawPills 消费新令牌 + 7pt 定值 + 字体行盒
-# 派生；旧串值（0.34/1.62/glassBorderUI）零
-# 残留（负对照）。
+# RD251-3 改判（fix_native_123_verdicts_
+# 20261205 件 2，R51）：本项原锁胶囊几何
+# （F-3：drawPills 令牌/7pt/行盒派生）——胶囊
+# 绘制机制随正文改判整段退役，本项改锁退役
+# 形态：绘制体与几何常数在正文涂装文件零残
+# 留（负对照）；令牌本体保留（卡面等他面消
+# 费、不归本项）。
 need("RD251-3 token",
      "glassControlBorderUI" in tokens
      and "withAlphaComponent(0.24)" in tokens
      and "withAlphaComponent(0.20)" in tokens)
-need("RD251-3 drawpills-values",
-     "T.glassControlBorderUI" in hashtag
-     and "let pad: CGFloat = 7" in hashtag
-     and "segFont?.lineHeight" in hashtag)
+need("RD251-3 drawpills-retired",
+     "drawPills" not in hashtag
+     and "let pad: CGFloat = 7" not in hashtag
+     and "segFont?.lineHeight" not in hashtag
+     and "T.glassControlBorderUI" not in hashtag)
 need("RD251-3 old-values-gone",
      "glassBorderUI" not in hashtag
      and "fontSize * 0.34" not in hashtag
      and "fontSize * 1.62" not in hashtag)
-# RD251-4 待办钮段帧对中（F-4）：钮 y 由段帧
-# 中心派生；旧段盒顶锚式零残留（负对照）。
-need("RD251-4 frame-centered",
-     "segmentFrames[b.id]?" in runlayout
-     and "centerY - 22" in runlayout)
+# RD251-4 待办钮锚改判（fix_native_123_
+# verdicts_20261205 件 4，R51）：F-4 的段帧
+# 并集中点锚装机未达位（多行段落全段中间、
+# 单行含 1.75 行距分配）——锚整替为首行字
+# 形中心：量测在 computeSegmentFrames 同遍
+# （glyphOrigin 基线 + 字体上下伸）、消费在
+# layoutEdgeSubviews；旧段盒顶锚式零残留。
+need("RD251-4 glyph-centered",
+     "var segmentFirstLineCenters" in runcoord
+     and "segmentFirstLineCenters" in runlayout
+     and "line.glyphOrigin.y" in runlayout
+     and "font.ascender" in runlayout
+     and "font.descender" in runlayout
+     and "centerY - 22" in runlayout
+     and "EDIT run todo anchor" in runlayout)
 need("RD251-4 box-anchor-gone",
      "(box.height - 44) / 2" not in runlayout)
 # RD251-5 拾起层序（F-5）：快照浮层的
@@ -6492,7 +6537,7 @@ print("RD251 OK")
 PYEOF
 )
 if [ "$RD251OUT" = "RD251 OK" ]; then
-  ok "RD251-1..6 残件根治（成员解析 / 成形分工 / 胶囊几何 / 待办对中 / 拾起层序 / 落焦消费）"
+  ok "RD251-1..6 残件根治（成员解析 / 成形分工 / 胶囊几何[123改判退役] / 待办对中[123改判字形中心锚] / 拾起层序 / 落焦消费）"
 else
   bad "RD251 残件根治机制漂移：$RD251OUT"
 fi
@@ -6592,4 +6637,114 @@ if [ "$RD252OUT" = "RD252 OK" ]; then
   ok "RD252-1..5 公式源区间（core 区间 / FFI checksum / 落点单点 / 点按面接线 / 景步）"
 else
   bad "RD252 公式源区间机制漂移：$RD252OUT"
+fi
+
+echo "[253] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊/完成迁入）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）"
+KB253OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+acc = rd("MomentEditorAccessory.swift")
+menus = rd("MomentEditorMenus.swift")
+text = rd("MomentEditorText.swift")
+runview = rd("MomentEditorRunView.swift")
+header = rd("MomentEditorHeader.swift")
+drag = rd("MomentDrag.swift")
+model = rd("MomentEditorModel.swift")
+modelnav = rd("MomentEditorModelNav.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+modelslash = rd("MomentEditorModelSlash.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+textcoord = rd("MomentEditorTextCoordinator.swift")
+runlayout = rd("MomentEditorRunLayout.swift")
+rowdrag = rd("MomentEditorBlockRowDrag.swift")
+runrow = rd("MomentEditorRunRow.swift")
+dragexport = rd("MomentEditorModelDragExport.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# KB253-1 附件条承载：新文件三件在位（条内容/
+# 宿主/安装单点）+ 两正文面同位安装各恰一 +
+# 旧浮条整段退役（负对照：定义与 kbPad 停靠
+# 在 Menus 零残留）。
+need("KB253-1 accessory-parts",
+     "struct MdAccessoryBar" in acc
+     and "final class AccessoryHostView" in acc
+     and "enum EditorAccessory" in acc
+     and "UIHostingController" in acc)
+need("KB253-1 install-sites",
+     text.count("EditorAccessory.install(") == 1
+     and runview.count("EditorAccessory.install(") == 1)
+need("KB253-1 bar-retired",
+     "mdBarLayer" not in menus
+     and "kbPad + 6" not in menus)
+# KB253-2 素条形态：条面 = 直角 material（外
+# 层长胶囊零残留为负对照）、控件自身小胶囊
+# 保留（glassControl 至少两处 = 套用项 + 样
+# 式钮）、内容两态 + 完成勾在位。
+need("KB253-2 plain-bar",
+     ".background(.regularMaterial)" in acc
+     and "RoundedRectangle" not in acc
+     and acc.count(".glassControl(") >= 2
+     and "liveSelHasRange" in acc
+     and "openSlashBrowse()" in acc
+     and "applySlashFromSelection(" in acc
+     and "finishEditingSession()" in acc)
+# KB253-3 完成单点：定义恰一（Accessory 段）、
+# 旧 Header 本体退役（负对照）、页眉圆钮回归
+# （moreMenuButton 在位、moreCapsule 零残留）。
+need("KB253-3 done-single-point",
+     acc.count("func finishEditingSession()") == 1
+     and "private func finishEditing()" not in header
+     and "private var moreMenuButton" in header
+     and "moreCapsule" not in header)
+# KB253-4 会话盖戳（件 3a）：盖戳单点定义恰
+# 一 + 五写点同呼（两协调器 begin/MD 双入口/
+# 斜杠锻造）+ converge 分诊三件（pressStart
+# 参/戳比对/kb-suppress 记行）+ 引擎携时刻。
+need("KB253-4 stamp-single-point",
+     modelnav.count("func noteFocusSessionBegan") == 1
+     and "noteFocusSessionBegan(bid)" in runcoord
+     and "noteFocusSessionBegan(" in textcoord
+     and modelmd.count("noteFocusSessionBegan(block.id)") == 2
+     and "noteFocusSessionBegan(b.id)" in modelslash)
+need("KB253-4 converge-triage",
+     "pressStart: CFAbsoluteTime? = nil" in modelnav
+     and "focusSessionBeganAt >= ps" in modelnav
+     and "DRAG converge kb-suppress" in modelnav
+     and "var focusSessionBeganAt" in model
+     and "(CGPoint, CFAbsoluteTime) -> Void" in drag
+     and "pressStart: pressStart" in runlayout)
+# KB253-5 缩放单点 + 等比快照 + 抓握补偿：
+# DragLift 定义恰一、两旧副本转发/退役；快
+# 照浮层单因子 scaleEffect（双轴旧形负对
+# 照）；补偿状态/计算/消费/清零四面在位。
+need("KB253-5 lift-single-point",
+     drag.count("enum DragLift") == 1
+     and "DragLift.scale(for:" in rowdrag
+     and "DragLift.scale(" in runrow)
+need("KB253-5 snapshot-uniform",
+     ".scaleEffect(rowState.snapScale)" in runrow
+     and "x: liftScale(snapBox.width)" not in runrow
+     and "var snapScale" in runrow)
+need("KB253-5 lift-comp",
+     "@Published var dragLiftComp" in model
+     and "private func computeLiftComp" in rowdrag
+     and "editor.dragLiftComp.y" in rowdrag
+     and "editor.dragLiftComp.x" in runrow
+     and dragexport.count("dragLiftComp = .zero") >= 2)
+if problems:
+    print("KB253 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("KB253 OK")
+PYEOF
+)
+if [ "$KB253OUT" = "KB253 OK" ]; then
+  ok "KB253-1..5 附件条承载/素条形态/完成单点/会话盖戳分诊/缩放单点+等比+补偿"
+else
+  bad "KB253 123 判读根治机制漂移：$KB253OUT"
 fi

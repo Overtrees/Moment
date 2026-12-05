@@ -641,7 +641,7 @@ final class UITestDriver {
                     + "hashtag_fullchain_20261204）；"
                     + "物理键投递与真 IME 词库行为不"
                     + "在证据面，归真机终判。"),
-                steps: UITestScenarioHashtagPill
+                steps: UITestScenarioHashtag
                     .steps),
             UITestScenarioDef(
                 name: "editor_body_tap_focus",

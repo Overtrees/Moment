@@ -115,10 +115,15 @@ struct BlockTextView: UIViewRepresentable {
         // UIKit 默认 true——长按分工走手势层仲
         // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
-        // 行内标签胶囊的布局委托安装（HT236）：片
-        // 段绘制面单点，安装真值记 Diag（见
-        // MomentEditorHashtag.swift）。
-        HashtagPillLayout.install(into: tv)
+        // 行内标签为纯属性涂装（HT236 改判）：无
+        // 布局委托安装面——片段用系统默认类，涂
+        // 装单点见 MomentEditorHashtag.swift。
+        // 键盘附件条安装（123 件 1）：正文工具
+        // 栏的系统停靠面（inputAccessoryView）。
+        if let editor {
+            EditorAccessory.install(
+                into: tv, editor: editor)
+        }
         reloadContent(tv)
         // 粘贴分流（Web 口径）：裸 URL/内嵌媒体 URL 成卡。
         let coord = context.coordinator
@@ -192,7 +197,7 @@ struct BlockTextView: UIViewRepresentable {
     /// follow）；颜色口径见 baseColorUI 头注。
     /// 建串本体已收口 InlineDerive 单一派生单点
     /// （文本层原生化重构：attributed + 节奏 + 高
-    /// 亮字面 + 胶囊涂装 + 完成态一遍产出，与游程
+    /// 亮字面 + 标签涂装 + 完成态一遍产出，与游程
     /// 段派生共用本体；构成逐项等价）。
     func reloadContent(_ tv: UITextView) {
         let base = Marks.baseFont(for: block)
@@ -203,10 +208,10 @@ struct BlockTextView: UIViewRepresentable {
             .foregroundColor: baseColor,
         ]
         tv.textColor = baseColor
-        // 行内标签胶囊成形记行（HT236）：成形段数
+        // 行内标签成形记行（HT236）：成形段数
         // 与建串前视图段数比对、变化才记（与刷新
-        // 面的 EDIT hashtag pills 成对）。
-        let before = HashtagPillPaint
+        // 面的 EDIT hashtag tags 成对）。
+        let before = HashtagTagPaint
             .markedRanges(in: tv.attributedText)
             .count
         let (built, n) = InlineDerive.buildBlock(block)
@@ -420,7 +425,7 @@ struct BlockTextView: UIViewRepresentable {
                 ed.pendingSelectionLength = 0
             }
         }
-        // 行内标签胶囊的非编辑态刷新（HT236）：
+        // 行内标签的非编辑态刷新（HT236）：
         // 编辑中（第一响应者）不刷新——键入期恒字
         // 面、成形只在回车重建面（见 reloadCon-
         // tent）；失焦/外部变更后的更新轮在此按当
@@ -429,11 +434,11 @@ struct BlockTextView: UIViewRepresentable {
         if tv.markedTextRange == nil,
            !tv.isFirstResponder,
            block.type != "codeBlock",
-           let n = HashtagPillPaint.refresh(
+           let n = HashtagTagPaint.refresh(
                storage: tv.textStorage,
                baseColor: Self.baseColorUI(for: block)) {
             DiagLog.shared.log(.info,
-                "EDIT hashtag pills \(block.id) n=\(n)")
+                "EDIT hashtag tags \(block.id) n=\(n)")
         }
     }
 

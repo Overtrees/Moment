@@ -1,32 +1,38 @@
-// ── 桥内 UI 自检 · 正文行内标签胶囊景（HT236）──
-// hashtag_pill_roundtrip：真实输入路径实跑——
-// 经注册表取在席块的真 UITextView，becomeFirst-
-// Responder 后以真委托链驱动（UITestScenario-
-// UndoRedo.typeViaDelegateChain：shouldChange
-// → 放行才 replace → didChange 落模型；非
-// feedBlockText 的模型喂入）。量法更正（fix_
-// hashtag_enter_form_20261205）：UITextView.
-// insertText 直写文本存储、绕过 shouldChange
-// （0.9.76 真机计数器实证，见 UndoRedo 驱动件
-// 头注）——旧形态以 insertText 键入回车永不达
-// 拆块支，117 装机步 3 红系量法红；结构键与普
-// 通键入一律走委托链，IME 组字段保留 UIText-
-// Input 本道（setMarkedText + insertText 提交
-// 即组字投递本体、App 的提交拍挂在 didChange
-// 消费面）。断言面：
-// 回车前字面（无标记段）→ 回车拆块同拍成胶囊
-// （标记段逐值 + 片段类在位 + Diag 成形行 +
-// 正文/runs 逐字无污染）→ 窗口渲染像素判读
-// （胶囊填充在位 + 圆角外透背景）→ 选区可入
-// 胶囊内 + 删 # 辞焦后胶囊溶解 → 与 ==高亮==
-// 并存互不串扰。物理键投递/IME 组字不在证据
-// 面（目录 grades 注明）。
+// ── 桥内 UI 自检 · 正文行内标签景（HT236，呈
+// 现改判 2026-12-05 21:35）──
+// hashtag_pill_roundtrip（景 id 沿用、期望改
+// 判）：真实输入路径实跑——经注册表取在席块
+// 的真 UITextView，becomeFirstResponder 后以
+// 真委托链驱动（UITestScenarioUndoRedo.type-
+// ViaDelegateChain：shouldChange → 放行才
+// replace → didChange 落模型；非 feedBlock-
+// Text 的模型喂入）。量法更正（fix_hashtag_
+// enter_form_20261205）：UITextView.insertText
+// 直写文本存储、绕过 shouldChange（0.9.76 真
+// 机计数器实证，见 UndoRedo 驱动件头注）——
+// 旧形态以 insertText 键入回车永不达拆块支，
+// 117 装机步 3 红系量法红；结构键与普通键入
+// 一律走委托链，IME 组字段保留 UITextInput
+// 本道（setMarkedText + insertText 提交即组
+// 字投递本体、App 的提交拍挂在 didChange 消
+// 费面）。断言面（改判后）：
+// 回车前字面（无标记段）→ 回车拆块同拍成形
+// （标记段逐值 + 段首尾前景 == 标签蓝 + 段上
+// 无背景属性 + Diag 成形行 + 正文/runs 逐字
+// 无污染）→ 窗口渲染像素判读（段内有蓝墨、
+// 无整片填充）→ 选区可入标签内 + 删 # 辞焦
+// 后标签溶解 → 与 ==高亮== 并存互不串扰。
+// 旧胶囊断言（片段类在位 / 胶囊填充 + 圆角）
+// 随正文胶囊呈现退役改判（血统：fix_native_
+// 123_verdicts_20261205 件 2；卡面胶囊不在本
+// 景面、由 home_card_tagonly 守）。物理键投
+// 递/IME 组字不在证据面（目录 grades 注明）。
 
 import Foundation
 import SwiftUI
 import UIKit
 
-enum UITestScenarioHashtagPill {
+enum UITestScenarioHashtag {
 
     private static func a(
         _ name: String, _ pass: Bool,
@@ -50,7 +56,7 @@ enum UITestScenarioHashtagPill {
 
     private static func marks(
         _ tv: UITextView) -> [NSRange] {
-        HashtagPillPaint.markedRanges(
+        HashtagTagPaint.markedRanges(
             in: tv.textStorage)
     }
 
@@ -117,7 +123,7 @@ enum UITestScenarioHashtagPill {
                     out.assertions.append(a(
                         "literal_before_enter",
                         marks(tv).isEmpty,
-                        "no pill marks",
+                        "no tag marks",
                         "\(marks(tv))"))
                     out.assertions.append(a(
                         "editor_seat_kept",
@@ -130,12 +136,13 @@ enum UITestScenarioHashtagPill {
                 }
             },
             // 步 3：回车（真输入链 → splitBlock →
-            // 源块整串重建）——胶囊同拍成形：标记
+            // 源块整串重建）——标签同拍成形：标记
             // 段逐值 == #标题 全段、正文与 runs 逐
-            // 字无污染、片段类在位、Diag 成形行。
+            // 字无污染、段首尾前景 == 标签蓝、段上
+            // 无背景属性、Diag 成形行。
             UITestStep(
                 kind: "invoke",
-                label: "enter forms pill") {
+                label: "enter forms tag") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let (_, block, tv) = liveTV(ctx)
@@ -175,7 +182,7 @@ enum UITestScenarioHashtagPill {
                         return
                     }
                     out.assertions.append(a(
-                        "pill_formed_on_enter", formed,
+                        "tag_formed_on_enter", formed,
                         "marks == [(segStart,3)]",
                         "\(marks(tv2))"))
                     out.assertions.append(a(
@@ -189,24 +196,75 @@ enum UITestScenarioHashtagPill {
                         "runs_unpolluted",
                         runsText == "#标题",
                         "#标题", runsText))
-                    var fragOK = false
-                    if let lm = tv2.textLayoutManager {
-                        lm.enumerateTextLayoutFragments(
-                            from: lm.documentRange
-                                .location,
-                            options: [.ensuresLayout]
-                        ) { frag in
-                            if frag is
-                                HashtagPillLayoutFragment {
-                                fragOK = true
+                    // 涂装真值（改判）：段首（`#` 本
+                    // 体位）与段尾前景逐点 == 标签蓝
+                    // ——动态色按视图 traits 解析后比
+                    // 对（`#` 位 == accent 即证字形
+                    // 在位且同蓝、无透明抑制）；段上
+                    // 不得有背景属性（无填充面）。
+                    let traits = tv2.traitCollection
+                    let accent = T.glassLabelAccentUI
+                        .resolvedColor(with: traits)
+                    func rgba(_ c: UIColor)
+                        -> (CGFloat, CGFloat,
+                            CGFloat, CGFloat) {
+                        var r: CGFloat = 0
+                        var g: CGFloat = 0
+                        var b: CGFloat = 0
+                        var al: CGFloat = 0
+                        c.getRed(&r, green: &g,
+                                 blue: &b, alpha: &al)
+                        return (r, g, b, al)
+                    }
+                    let want = rgba(accent)
+                    func isAccent(_ raw: Any?) -> Bool {
+                        guard let c = raw as? UIColor
+                        else { return false }
+                        let v = rgba(c.resolvedColor(
+                            with: traits))
+                        return abs(v.0 - want.0) < 0.02
+                            && abs(v.1 - want.1) < 0.02
+                            && abs(v.2 - want.2) < 0.02
+                            && v.3 > 0.9
+                    }
+                    let markRange = marks(tv2).first
+                    let headOK = markRange.map {
+                        isAccent(tv2.textStorage
+                            .attribute(.foregroundColor,
+                                at: $0.location,
+                                effectiveRange: nil))
+                    } ?? false
+                    let tailOK = markRange.map {
+                        isAccent(tv2.textStorage
+                            .attribute(.foregroundColor,
+                                at: $0.location
+                                    + $0.length - 1,
+                                effectiveRange: nil))
+                    } ?? false
+                    out.assertions.append(a(
+                        "tag_color_formed",
+                        headOK && tailOK,
+                        "fg == accent at # and tail",
+                        "head=\(headOK) "
+                            + "tail=\(tailOK)"))
+                    var fillFound = false
+                    if let markRange {
+                        tv2.textStorage
+                            .enumerateAttribute(
+                                .backgroundColor,
+                                in: markRange,
+                                options: []
+                            ) { v, _, _ in
+                                if v != nil {
+                                    fillFound = true
+                                }
                             }
-                            return true
-                        }
                     }
                     out.assertions.append(a(
-                        "pill_fragment_class", fragOK,
-                        "HashtagPillLayoutFragment",
-                        fragOK ? "in use" : "absent"))
+                        "tag_no_fill_attr", !fillFound,
+                        "no background attr on span",
+                        fillFound ? "present"
+                            : "absent"))
                     let diagHit = ctx.windowEntries()
                         .contains {
                             $0.text.contains(
@@ -222,12 +280,13 @@ enum UITestScenarioHashtagPill {
                 }
             },
             // 步 4：像素判读——窗口整页渲染采样：
-            // 胶囊中心（填充/字色域）与段外背景须
-            // 可分、胶囊圆角外采样点须与背景同色
-            // （圆角形态的像素证据，非方角涂底）。
+            // 段矩形内须有标签蓝墨（字形以 accent
+            // 绘出）、且绝大部分内点与段外背景同
+            // 色（无整片填充的像素证据；旧胶囊填
+            // 充/圆角判读随改判退役）。
             UITestStep(
                 kind: "assert",
-                label: "pill pixel readout") {
+                label: "tag pixel readout") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let srcId = ctx.store[
@@ -255,7 +314,7 @@ enum UITestScenarioHashtagPill {
                         location: segStart, end: segEnd)
                 else {
                     out.ok = false
-                    out.note = "no pill range"
+                    out.note = "no tag range"
                     done(out)
                     return
                 }
@@ -273,22 +332,14 @@ enum UITestScenarioHashtagPill {
                     done(out)
                     return
                 }
-                var pill = segRect.offsetBy(
-                    dx: tv.textContainerInset.left,
-                    dy: tv.textContainerInset.top)
-                let fontSize = (tv.textStorage
-                    .attribute(.font,
-                               at: range.location,
-                               effectiveRange: nil)
-                    as? UIFont)?.pointSize ?? 16
-                let pad = fontSize * 0.34
-                pill.origin.x -= pad
-                pill.size.width += pad * 2
-                let h = min(pill.height,
-                            fontSize * 1.62)
-                pill.origin.y += (pill.height - h) / 2
-                pill.size.height = h
-                let winPill = tv.convert(pill, to: nil)
+                // 段矩形即字形域（改判后无横向外
+                // 扩、无行高钳制：旧 0.34 pad 与
+                // 1.62 高比为胶囊几何、已退役）。
+                let winSeg = tv.convert(
+                    segRect.offsetBy(
+                        dx: tv.textContainerInset.left,
+                        dy: tv.textContainerInset.top),
+                    to: nil)
                 guard let px = Self.windowPixels(
                     window) else {
                     out.ok = false
@@ -317,38 +368,73 @@ enum UITestScenarioHashtagPill {
                         + abs(c1.1 - c2.1)
                         + abs(c1.2 - c2.2)
                 }
-                let center = CGPoint(
-                    x: winPill.midX, y: winPill.midY)
-                let corner = CGPoint(
-                    x: winPill.minX + 1.5,
-                    y: winPill.minY + 1.5)
-                let outside = CGPoint(
-                    x: winPill.minX - pad - 4,
-                    y: winPill.midY)
-                let dCenter = dist(sample(center),
-                                   sample(outside))
-                let dCorner = dist(sample(corner),
-                                   sample(outside))
+                // 背景参照：段首左侧 3pt（本景源块
+                // 文本以标签起头、段首即行首、其左
+                // 为容器留白）；取不到回退段上方。
+                let bgRef = sample(CGPoint(
+                        x: winSeg.minX - 3,
+                        y: winSeg.midY))
+                    ?? sample(CGPoint(
+                        x: winSeg.midX,
+                        y: winSeg.minY - 4))
+                // 内点网格采样：蓝墨 = 蓝通道显著
+                // 高于红/绿（accent 双主题值
+                // #005BBB/#72B7FF 皆满足、页面背
+                // 景 #DAE3F0 的蓝红差仅 22、不达
+                // 门）；异色 = 与背景参照距 > 24
+                // （填充面会令几乎全部内点异色、
+                // 纯字形只占笔画小 share）。
+                var blue = 0
+                var filled = 0
+                var total = 0
+                for fx in stride(from: 0.12,
+                                 through: 0.88,
+                                 by: 0.095) {
+                    for fy in stride(from: 0.2,
+                                     through: 0.8,
+                                     by: 0.2) {
+                        let p = CGPoint(
+                            x: winSeg.minX
+                                + winSeg.width
+                                * CGFloat(fx),
+                            y: winSeg.minY
+                                + winSeg.height
+                                * CGFloat(fy))
+                        guard let c = sample(p)
+                        else { continue }
+                        total += 1
+                        if c.2 - c.0 > 60,
+                           c.2 - c.1 > 30 {
+                            blue += 1
+                        }
+                        if dist(c, bgRef) > 24 {
+                            filled += 1
+                        }
+                    }
+                }
                 out.assertions.append(a(
-                    "pill_fill_present", dCenter > 30,
-                    "center-vs-bg dist > 30",
-                    "dist=\(dCenter)"))
+                    "tag_blue_ink_present",
+                    blue >= 3,
+                    "blue ink samples >= 3",
+                    "blue=\(blue)/\(total)"))
                 out.assertions.append(a(
-                    "pill_corner_rounded", dCorner >= 0
-                        && dCorner <= 24,
-                    "corner-vs-bg dist <= 24",
-                    "dist=\(dCorner)"))
+                    "tag_fill_absent",
+                    total > 0
+                        && filled * 100
+                            / max(total, 1) < 45,
+                    "filled share < 45%",
+                    "filled=\(filled)/\(total)"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
             },
-            // 步 5：选区可入胶囊内任意偏移（胶囊
+            // 步 5：选区可入标签内任意偏移（标签
             // 是显示层、文本仍是普通字面）；删 #
-            // 后辞焦——非编辑态刷新须把胶囊溶解
+            // 后辞焦——非编辑态刷新须把标签溶解
             // （收敛断言）。
             UITestStep(
                 kind: "invoke",
-                label: "edit in pill + dissolve") {
+                label: "edit in tag + dissolve") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 guard let srcId = ctx.store[
@@ -380,7 +466,7 @@ enum UITestScenarioHashtagPill {
                     tv.selectedRange = NSRange(
                         location: off + 1, length: 1)
                     out.assertions.append(a(
-                        "selection_inside_pill",
+                        "selection_inside_tag",
                         tv.selectedRange == NSRange(
                             location: off + 1,
                             length: 1),
@@ -407,9 +493,9 @@ enum UITestScenarioHashtagPill {
                         let now = ed.tvForBlock(srcId)
                             .map { marks($0) } ?? []
                         out.assertions.append(a(
-                            "pill_dissolved_on_blur",
+                            "tag_dissolved_on_blur",
                             dissolved,
-                            "no pill marks",
+                            "no tag marks",
                             "\(now)"))
                         out.ok = out.assertions
                             .allSatisfy { $0.pass }
@@ -418,7 +504,7 @@ enum UITestScenarioHashtagPill {
                 }
             },
             // 步 6：并存——同段 ==高亮== 与 #标签：
-            // 回车成形后胶囊只落标签段、高亮底仍
+            // 回车成形后标签只落标签段、高亮底仍
             // 在、正文逐字不变（既有 acts 不回归）。
             UITestStep(
                 kind: "invoke",
@@ -484,7 +570,7 @@ enum UITestScenarioHashtagPill {
                                 }
                             }
                         out.assertions.append(a(
-                            "coexist_pill_formed", formed,
+                            "coexist_tag_formed", formed,
                             "marks == [(seg+10,3)]",
                             "\(marks(tvNow))"))
                         out.assertions.append(a(
@@ -510,12 +596,12 @@ enum UITestScenarioHashtagPill {
             // 不达拆块支；提交拍 didChange 全量同
             // 步 + 成形触发）：# 直输 → 拼音组字
             // → insertText 提交。断言：提交后块
-            // 仍持焦（未走失焦刷新面）而胶囊已成
+            // 仍持焦（未走失焦刷新面）而标签已成
             // 形 + 提交成形 Diag 行在账。尾段回车
             // 拆块为步 8 留空块。
             UITestStep(
                 kind: "invoke",
-                label: "ime commit forms pill") {
+                label: "ime commit forms tag") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 ctx.poll(timeoutMs: 5000) {
@@ -580,7 +666,7 @@ enum UITestScenarioHashtagPill {
                                 blank.text == "#独行",
                                 "#独行", blank.text))
                             out.assertions.append(a(
-                                "ime_pill_formed_focused",
+                                "ime_tag_formed_focused",
                                 formed,
                                 "marks == [(seg,3)] FR",
                                 "\(marks(tvNow))"))
@@ -615,7 +701,7 @@ enum UITestScenarioHashtagPill {
             // （触发空转的确定性回落）。
             UITestStep(
                 kind: "invoke",
-                label: "ime commit plain no pill") {
+                label: "ime commit plain no tag") {
                 ctx, done in
                 var out = UITestStepOutcome()
                 ctx.poll(timeoutMs: 5000) {
@@ -667,9 +753,9 @@ enum UITestScenarioHashtagPill {
                                 synced,
                                 "随记明天", blank.text))
                             out.assertions.append(a(
-                                "ime_plain_no_pill",
+                                "ime_plain_no_tag",
                                 marks(tv).isEmpty,
-                                "no pill marks",
+                                "no tag marks",
                                 "\(marks(tv))"))
                             let diagHit = ctx
                                 .windowEntries()

@@ -64,13 +64,23 @@ final class RunCoordinator: NSObject,
     /// 子视图定位 / 拾起命中帧 / BlockState 量测
     /// 回写的共同读面。
     var segmentFrames: [String: CGRect] = [:]
+    /// 段首行字形中心 y（文本视图坐标系，布局面
+    /// 与段帧同遍喂入）：待办勾选钮的纵向锚单点
+    /// 读面（fix_native_123_verdicts_20261205
+    /// 件 4——锚对象 = 首行字形中心，非段帧并集
+    /// 中点：并集含全段行距分配、多行段系统性偏
+    /// 移，F-4 段帧中心锚装机未达位）。
+    var segmentFirstLineCenters: [String: CGFloat] = [:]
+    /// 待办锚判读记行闩（首达帧每钮记一行
+    /// glyph/btn/segmid 三值、装机读数定锚真值）。
+    var todoAnchorLogged = false
     /// 段盒（文本视图坐标系）：段帧 + 间距账换
     /// 算出的行盒等价矩形（顶/高）——量测回写与
     /// 拾起命中帧的共同读面（布局面整表重算）。
     var segmentBoxes: [String: (top: CGFloat,
                                 height: CGFloat)] = [:]
-    /// 游程布局委托（段面饰 + 胶囊绘制的片段工
-    /// 厂）：makeUIView 安装、refreshDecorContext
+    /// 游程布局委托（段面饰的片段工厂）：make-
+    /// UIView 安装、refreshDecorContext
     /// 喂上下文。
     let layoutDelegate = RunLayoutDelegate()
     /// 已向 DragPressEngine 注册的成员 id 集
@@ -117,7 +127,7 @@ final class RunCoordinator: NSObject,
         let bid = caret?.block.id ?? members.first?.id ?? ""
         DiagLog.shared.log(.info,
             "EDIT focus begin \(bid)")
-        ed.editingBlockId = bid
+        ed.noteFocusSessionBegan(bid)
         // 聚焦意图退役单点（块面同口径）：意图指
         // 向本游程任一成员即在此退役。
         if let fid = ed.focusBlockId,
@@ -674,25 +684,25 @@ final class RunCoordinator: NSObject,
                 parent.onChange()
                 refreshSlash(tv)
                 // 派生重涂：受影响段按当前文本重
-                // 涂高亮；胶囊在编辑中块恒字面
+                // 涂高亮；标签在编辑中块恒字面
                 // （fix_run_present_residuals_
                 // 20261205 F-2，整替 121「成形
                 // 主路径」口径——didChange 在持
                 // 焦编辑面即时成形与 HT236 文件
                 // 头口径及双态模型相悖、桥景
                 // hashtag_pill_roundtrip step 2
-                // 实证）：formPills 按持焦态传
+                // 实证）：formTags 按持焦态传
                 // ——持焦恒不形（派生集恒空、既
                 // 有标记同路清除）、非持焦的程
                 // 序化写入面照旧成形。记行只认
-                // pills 分账（fix_run_decor_
+                // tags 分账（fix_run_decor_
                 // todo_hashtag）：高亮单变不再
                 // 冒充 derive 行。
                 let rp = InlineDerive.repaint(
                     storage: storage, range: newRange,
                     block: block,
-                    formPills: !tv.isFirstResponder)
-                if let n = rp.pills {
+                    formTags: !tv.isFirstResponder)
+                if let n = rp.tags {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
                         + "\(block.id) n=\(n)")
@@ -723,7 +733,7 @@ final class RunCoordinator: NSObject,
         // pill_roundtrip step 7 锁：IME 提交后
         // 持焦态成形 + 本记行；step 2 只禁直打
         // 逐键成形、两步不相悖）——本拍恒成形
-        // （formPills 默认真），与单块面 Text-
+        // （formTags 默认真），与单块面 Text-
         // Coordinator 的 commit-form 面同规同
         // 名。
         if commitTransition,
@@ -733,7 +743,7 @@ final class RunCoordinator: NSObject,
                forBlockId: caret.block.id) {
             if let n = InlineDerive.repaint(
                 storage: storage, range: seg.range,
-                block: seg.block).pills {
+                block: seg.block).tags {
                 DiagLog.shared.log(.info,
                     "EDIT hashtag commit-form "
                     + "\(seg.block.id) n=\(n)")

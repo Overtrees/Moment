@@ -95,11 +95,11 @@ extension BlockRow {
 
     /// 行纵向偏移三态：拖拽中跟手（dragDy）、刚落位
     /// 回弹中（settleDy）、兄弟让位（dragShift）。
-    /// 拾起缩放单轴（Web liftScaleFor）：dim 方向缩
-    /// 小后恰内收 LIFT_INSET×2，下限 0.9；量测未到
-    /// （dim ≤ 0）回退旧值 0.97。
+    /// 拾起缩放单轴（Web liftScaleFor）：公式单
+    /// 点在 DragLift（MomentDrag.swift），本面只
+    /// 转发（旧本地副本退役、值逐值不变）。
     func liftScale(_ dim: CGFloat) -> CGFloat {
-        dim > 0 ? max((dim - 8) / dim, 0.9) : 0.97
+        DragLift.scale(for: dim)
     }
 
     /// 行级拾起框的面半径（nil = 行级不挂框）。
@@ -182,7 +182,10 @@ extension BlockRow {
 
     var rowDragOffset: CGFloat {
         if editor.draggingId == block.id {
+            // 抓握补偿同拍入偏移（件 3c）：缩放
+            // 绕帧心、补偿把抓握点拉回指下。
             return editor.dragDy
+                + editor.dragLiftComp.y
         }
         if editor.settleId == block.id {
             return editor.settleDy
@@ -190,17 +193,21 @@ extension BlockRow {
         return dragShift
     }
 
-    /// 行横向偏移（P-08）：仅被拖行、仅 inde-
-    /// pendent 且跨栏几何快照在位时跟指横移
+    /// 行横向偏移（P-08）：被拖行恒含抓握补偿
+    /// x（件 3c）；跨栏跟指横移仅 inde-
+    /// pendent 且跨栏几何快照在位时叠加
     /// （Web 被拖单元双轴 translate 同口径）；
-    /// 单栏/flow/回退路恒 0（横向位移不入呈现，
-    /// 与旧口径一致）。
+    /// 单栏/flow/回退路横移不入呈现（与旧口径
+    /// 一致、只余补偿分量）。
     var rowDragOffsetX: CGFloat {
-        if editor.draggingId == block.id,
-           editor.columnsActive,
-           editor.twoPaneIndependent,
-           editor.dragGeomActive {
-            return editor.dragDx
+        if editor.draggingId == block.id {
+            var x = editor.dragLiftComp.x
+            if editor.columnsActive,
+               editor.twoPaneIndependent,
+               editor.dragGeomActive {
+                x += editor.dragDx
+            }
+            return x
         }
         return 0
     }
@@ -328,9 +335,13 @@ extension EditorModel {
     /// 拾起核心（原 BlockRow.dragPickup(at:)
     /// 本体）。
     func dragPickupCore(block: BlockState,
-                        at point: CGPoint?) {
+                        at point: CGPoint?,
+                        pressStart: CFAbsoluteTime? = nil) {
         if draggingId == nil {
             draggingId = block.id
+            // 抓握补偿（件 3c）：与几何快照同拍算
+            // （帧在拾起瞬间为真值、跟手期不重算）。
+            computeLiftComp(block: block, at: point)
             // 跨栏几何快照（P-08）：independent
             // 时拾起瞬间冻结各行窗口帧（让位/落
             // 位期间帧随偏移变，不可现读）；帧
@@ -349,8 +360,11 @@ extension EditorModel {
             // 起瞬间清本块选区/辞焦（Web pickup
             // 的 removeAllRanges 对应），防并行
             // 放开后选区长按的放大镜与拾起同屏。
+            // pressStart 透传（件 3a）：游程面据
+            // 会话起点戳分诊按压自创会话的辞焦。
             if convergeSelectionOnPickup(
-                blockId: block.id) {
+                blockId: block.id,
+                pressStart: pressStart) {
                 DiagLog.shared.log(.info,
                     "DRAG converge id=\(block.id)")
             }
@@ -382,19 +396,68 @@ extension EditorModel {
         }
     }
 
+    /// 抓握补偿计算（Web liftComp，件 3c）：
+    /// comp = (抓握点 − 帧心) × (1 − scale) 双
+    /// 轴——缩放绕帧心时抓握点的视觉位移恰为此
+    /// 量的反数、平移补回即抓握点不漂移。几何
+    /// 源按面分流：游程成员 = 段盒（视图坐标）
+    /// 经宿主视图窗口原点换算、宽 = 视图宽；单
+    /// 块行 = BlockState 量测回写帧（faceH ≤ 0
+    /// 回落 height）。点缺失（桥驱动）/帧未回写
+    /// 恒零补偿（确定性回落、与旧呈现等价）。
+    private func computeLiftComp(
+        block: BlockState, at point: CGPoint?) {
+        dragLiftComp = .zero
+        guard let point else { return }
+        var origin: CGPoint?
+        var size: CGSize?
+        if let tv = tvForBlock(block.id),
+           let rc = tv.delegate as? RunCoordinator,
+           let box = rc.segmentBoxes[block.id] {
+            let o = tv.convert(CGPoint.zero, to: nil)
+            origin = CGPoint(x: o.x,
+                             y: o.y + box.top)
+            size = CGSize(width: tv.bounds.width,
+                          height: box.height)
+        } else if block.rowW > 0 {
+            origin = CGPoint(x: block.winMinX,
+                             y: block.winMinY)
+            size = CGSize(
+                width: block.rowW,
+                height: block.faceH > 0
+                    ? block.faceH : block.height)
+        }
+        guard let origin, let size,
+              size.width > 0, size.height > 0
+        else { return }
+        let cx = origin.x + size.width / 2
+        let cy = origin.y + size.height / 2
+        dragLiftComp = CGPoint(
+            x: (point.x - cx)
+                * (1 - DragLift.scale(for: size.width)),
+            y: (point.y - cy)
+                * (1 - DragLift.scale(for: size.height)))
+    }
+
     /// 落位核心（原 BlockRow.dragDrop 本体）。
     func dragDropCore(block: BlockState,
                       reduceMotion: Bool) {
         if draggingId == block.id {
             let dy = dragDy
+            // 补偿 y 在 commitDrag 清零前留存：
+            // 落位回弹的起点 = 拖尾偏移 + 补偿
+            // （呈现面在拖拽期以此合成值显示、
+            // 起点不同值即跳帧，件 3c）。
+            let compY = dragLiftComp.y
             commitDrag()
             UIImpactFeedbackGenerator(style: .light)
                 .impactOccurred()
             // M20 落位回弹：数据已重排，块在新
             // 位以拖尾偏移为起点弹簧归零。
-            if dy != 0 {
+            let startDy = dy + compY
+            if startDy != 0 {
                 settleId = block.id
-                settleDy = dy
+                settleDy = startDy
                 DispatchQueue.main.async {
                     if reduceMotion {
                         self.settleDy = 0

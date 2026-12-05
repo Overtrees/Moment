@@ -54,6 +54,19 @@ extension EditorModel {
         tvRegistry[id]?.tv
     }
 
+    /// 焦点会话开始单点（件 3a）：新会话的
+    /// editingBlockId 置位必经本点（置位 + 起点
+    /// 盖戳同拍）——写点 = 两协调器 textViewDid-
+    /// BeginEditing、MD 双态回编辑入口、斜杠锻
+    /// 造落点；会话内光标迁移的 editingBlockId
+    /// 写点（RunCoordinator 选区跟踪）不经本点、
+    /// 不动戳（其语义是会话延续、非开启）。
+    func noteFocusSessionBegan(_ blockId: String) {
+        editingBlockId = blockId
+        focusSessionBeganAt
+            = CFAbsoluteTimeGetCurrent()
+    }
+
     /// 拾起收敛选区（0.9.49，Web pickup 的
     /// removeAllRanges 对应动作）：按压引擎与
     /// UITextView 选区长按现并行放开，文本块被拾起
@@ -63,8 +76,13 @@ extension EditorModel {
     /// 是正在编辑的块，辞焦不伤编辑态）。返回是否
     /// 实际收敛（供行侧留痕）。非文本块无注册视图，
     /// 直接返回 false。
-    func convergeSelectionOnPickup(blockId: String)
-        -> Bool {
+    /// pressStart（件 3a）：引擎按压认领时刻——
+    /// 桥/驱动面直调拾起时为 nil（无按压事实、
+    /// 走旧行为）。游程面的辞焦豁免以会话起点戳
+    /// 分诊（见 isFirstResponder 支）。
+    func convergeSelectionOnPickup(
+        blockId: String,
+        pressStart: CFAbsoluteTime? = nil) -> Bool {
         guard let tv = tvForBlock(blockId) else {
             return false
         }
@@ -74,12 +92,33 @@ extension EditorModel {
             acted = true
         }
         if tv.isFirstResponder {
-            // 游程视图分工（文本层原生化重构）：
-            // 第一响应者会话可能属于同游程的他段
-            // （正在编辑）——拾起他段只收敛选区、
-            // 不辞焦（被拾起段自身从未持焦，块面
-            // 辞焦的段域等价在此即不辞）。
-            if !(tv.delegate is RunCoordinator) {
+            if tv.delegate is RunCoordinator {
+                // 游程视图分工（文本层原生化重
+                // 构）：第一响应者会话可能属于同
+                // 游程的他段（正在编辑）——拾起
+                // 他段只收敛选区、不辞焦（被拾起
+                // 段自身从未持焦，块面辞焦的段域
+                // 等价在此即不辞）。
+                // 豁免的例外（件 3a，用户 0.9.122
+                // 判读「长按拾起弹键盘」）：键盘
+                // 收起态长按正文段，按压自身令游
+                // 程视图落焦开会话（textViewDid-
+                // BeginEditing 同拍盖戳）——会话
+                // 起点 ≥ 按压认领时刻且会话块 ==
+                // 被拾起块时，该会话由本次按压开
+                // 启、非先存编辑，拾起即辞焦收键
+                // 盘；落点不恢复（无先存会话可
+                // 恢复、自创会话随拾起消亡）。
+                if let ps = pressStart,
+                   editingBlockId == blockId,
+                   focusSessionBeganAt >= ps {
+                    tv.resignFirstResponder()
+                    acted = true
+                    DiagLog.shared.log(.info,
+                        "DRAG converge kb-suppress "
+                        + "id=\(blockId)")
+                }
+            } else {
                 tv.resignFirstResponder()
                 acted = true
             }
