@@ -59,6 +59,19 @@ import UIKit
 /// 已证的换算：锚点视图 bounds 换算到滚动视图坐标
 /// 系与触点同系比对（旧实现唯一一次真机 pickup 即
 /// 走此换算，见 2026-11-26 Diag 导出）。
+/// 拾起缩放单点（Web liftScaleFor 逐值同规）：
+/// dim 方向缩小后恰内收 LIFT_INSET×2 = 8，scale
+/// = max((dim−8)/dim, 0.9)；量测未到（dim ≤ 0）
+/// 回退 0.97。全部拾起呈现面（BlockRow 活视图 /
+/// 游程快照浮层 / 抓握补偿 / 桥探针期望）共用本
+/// 点、不再各持公式副本（fix_native_123_
+/// verdicts_20261205 件 3c 收敛）。
+enum DragLift {
+    static func scale(for dim: CGFloat) -> CGFloat {
+        dim > 0 ? max((dim - 8) / dim, 0.9) : 0.97
+    }
+}
+
 final class DragPressEngine: NSObject,
     UIGestureRecognizerDelegate {
 
@@ -72,9 +85,11 @@ final class DragPressEngine: NSObject,
         /// 帧区分；既有行恒 nil、行为逐字不变。
         var hitFrameInScroll: (() -> CGRect?)? = nil
         /// 拾起回调携窗口坐标拾起点（跨栏落点判定
-        /// 的指针原点，P-08）；既有行只用纵向位移
-        /// 时忽略此点即可。
-        var onPickup: (CGPoint) -> Void
+        /// 的指针原点，P-08）+ 按压认领时刻（拾起
+        /// 抑制键盘的会话起点比对面，fix_native_
+        /// 123_verdicts_20261205 件 3a）；既有行只
+        /// 用纵向位移时忽略此二值即可。
+        var onPickup: (CGPoint, CFAbsoluteTime) -> Void
         /// 拖动回调携窗口坐标双轴位移（dx, dy）
         /// （P-08 跨栏扩展；dy 口径与旧单参一致）。
         var onDrag: (CGFloat, CGFloat) -> Void
@@ -294,7 +309,7 @@ final class DragPressEngine: NSObject,
             // 拾起即锁滚动：跟指期间内容不再被 pan
             // 带走（落位/取消/失败统一恢复）。
             scrollView?.isScrollEnabled = false
-            row.onPickup(startPoint)
+            row.onPickup(startPoint, pressStart)
         case .changed:
             if picked, let id = targetId,
                let row = rows[id] {
@@ -455,7 +470,7 @@ final class UndoSwipeEngine: NSObject,
 struct DragPressAnchor: UIViewRepresentable {
     var blockId: String
     var enabled: Bool
-    var onPickup: (CGPoint) -> Void
+    var onPickup: (CGPoint, CFAbsoluteTime) -> Void
     var onDrag: (CGFloat, CGFloat) -> Void
     var onDrop: () -> Void
     var onCancel: () -> Void

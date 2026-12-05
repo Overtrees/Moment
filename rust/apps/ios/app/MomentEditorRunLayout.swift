@@ -697,8 +697,10 @@ extension RunCoordinator {
                                 height: box.height),
                             to: scroll)
                     },
-                    onPickup: { [weak self] point in
-                        self?.pickup(id: id, at: point)
+                    onPickup: { [weak self] point,
+                                pressStart in
+                        self?.pickup(id: id, at: point,
+                                     pressStart: pressStart)
                     },
                     onDrag: { [weak self] dx, dy in
                         self?.dragMove(
@@ -716,11 +718,13 @@ extension RunCoordinator {
     /// 拾起四回调（EditorModel 拖拽核心的成员
     /// 路由；落位回弹的 reduceMotion 取行面环境
     /// 值 parent.reduceMotion）。
-    private func pickup(id: String, at point: CGPoint) {
+    private func pickup(id: String, at point: CGPoint,
+                        pressStart: CFAbsoluteTime) {
         guard let ed = editor,
               let seg = runMap.segment(forBlockId: id)
         else { return }
-        ed.dragPickupCore(block: seg.block, at: point)
+        ed.dragPickupCore(block: seg.block, at: point,
+                          pressStart: pressStart)
     }
 
     private func dragMove(id: String, dx: CGFloat,

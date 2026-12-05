@@ -16,6 +16,7 @@ extension EditorModel {
         if draggingId == id {
             draggingId = nil
             dragDy = 0
+            dragLiftComp = .zero
             // 跨栏几何会话同点清零（P-08）：快
             // 照/指针原点/打点已记值不跨会话残
             // 留，防下次拾起误用旧帧。
@@ -125,6 +126,7 @@ extension EditorModel {
             draggingId = nil; dragDy = 0; dragDx = 0
             dragGeomRects = []; dragGeomIds = []
             dragPointer0 = nil; dragTargetLogged = -1
+            dragLiftComp = .zero
             return
         }
         let gap: CGFloat = 6
@@ -227,6 +229,7 @@ extension EditorModel {
         draggingId = nil; dragDy = 0; dragDx = 0
         dragGeomRects = []; dragGeomIds = []
         dragPointer0 = nil; dragTargetLogged = -1
+        dragLiftComp = .zero
     }
 
     // ── 单篇导出（整链重写 impl_export_snapshot_

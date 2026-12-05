@@ -777,7 +777,7 @@ extension EditorModel {
             }
             acc += lineLen + 1
         }
-        editingBlockId = b.id
+        noteFocusSessionBegan(b.id)
         focusBlockId = b.id
         focusCaretEnd = false
         pendingCaretOffset = caret

@@ -382,7 +382,7 @@ extension EditorModel {
         // 在此记行即全覆盖（含行面驱动同体）。
         DiagLog.shared.log(.info,
             "EDIT md enter \(block.id)")
-        editingBlockId = block.id
+        noteFocusSessionBegan(block.id)
         focusBlockId = block.id
         focusCaretEnd = true
     }
@@ -402,7 +402,7 @@ extension EditorModel {
             "EDIT md enter \(block.id) "
             + "math@\(mathStart)+\(openLen) "
             + "tex=\(String(tex.prefix(24)))")
-        editingBlockId = block.id
+        noteFocusSessionBegan(block.id)
         focusBlockId = block.id
         focusCaretEnd = false
         pendingCaretOffset = mathStart + openLen

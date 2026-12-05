@@ -127,7 +127,7 @@ final class RunCoordinator: NSObject,
         let bid = caret?.block.id ?? members.first?.id ?? ""
         DiagLog.shared.log(.info,
             "EDIT focus begin \(bid)")
-        ed.editingBlockId = bid
+        ed.noteFocusSessionBegan(bid)
         // 聚焦意图退役单点（块面同口径）：意图指
         // 向本游程任一成员即在此退役。
         if let fid = ed.focusBlockId,

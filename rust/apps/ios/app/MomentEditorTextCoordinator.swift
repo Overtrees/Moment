@@ -59,7 +59,8 @@ extension BlockTextView {
             DiagLog.shared.log(.info,
                 "EDIT focus begin "
                 + "\(parent.block.id)")
-            parent.editor?.editingBlockId = parent.block.id
+            parent.editor?.noteFocusSessionBegan(
+                parent.block.id)
             // 聚焦意图退役单点（fix_editor_tap_
             // session）：成功路径上 focusBlockId
             // 只在此退役——会话真建立（本回调）
