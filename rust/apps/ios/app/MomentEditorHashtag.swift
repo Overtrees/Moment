@@ -201,7 +201,8 @@ enum HashtagPillPaint {
     /// 记段相交时自动扩到段界，防半段残留。
     static func refresh(
         storage: NSTextStorage, range: NSRange,
-        baseColor: UIColor) -> Int? {
+        baseColor: UIColor,
+        forming: Bool = true) -> Int? {
         guard storage.length > 0 else { return nil }
         var scope = NSIntersectionRange(
             range, NSRange(location: 0,
@@ -222,11 +223,22 @@ enum HashtagPillPaint {
         }
         let sub = (storage.string as NSString)
             .substring(with: scope)
-        let want = HashtagScan.ranges(in: sub)
-            .map { NSRange(
-                location: $0.location + scope.location,
-                length: $0.length) }
-            .filter { eligible(storage, at: $0.location) }
+        // forming = false（编辑中块，fix_run_
+        // present_residuals_20261205 F-2）：派
+        // 生集恒空——既有标记同路清除、新标记
+        // 不成形，编辑块恒字面（与本文件头
+        // HT236 口径及双态模型同规）；成形归
+        // 建串与非编辑态刷新两面。
+        let want = forming
+            ? HashtagScan.ranges(in: sub)
+                .map { NSRange(
+                    location: $0.location
+                        + scope.location,
+                    length: $0.length) }
+                .filter {
+                    eligible(storage, at: $0.location)
+                }
+            : []
         let have = markedRanges(in: storage, range: scope)
         if have == want { return nil }
         storage.beginEditing()
@@ -253,8 +265,8 @@ enum HashtagPillPaint {
 
 /// 胶囊绘制片段（TextKit 2 定制布局片段）：draw
 /// 先于正文绘制标记段的胶囊底（glassControlTint
-/// 填充 + glassBorder 描边、半径 = 高/2 的真胶
-/// 囊形，非 .backgroundColor 的方角涂底），再
+/// 填充 + glassControlBorder 描边、半径 = 高/2
+/// 的真胶囊形，非 .backgroundColor 的方角涂底），再
 /// super.draw 绘字形——字色由涂装面的前景覆写
 /// 承担。段矩形经 enumerateTextSegments 求（与
 /// 选区/高亮同源的段几何面），坐标按片段原点
@@ -289,7 +301,7 @@ class HashtagPillLayoutFragment:
         let traits = UITraitCollection.current
         let fill = T.glassControlTintUI
             .resolvedColor(with: traits)
-        let stroke = T.glassBorderUI
+        let stroke = T.glassControlBorderUI
             .resolvedColor(with: traits)
         guard let full = storage.attributedString
         else { return }
@@ -306,10 +318,9 @@ class HashtagPillLayoutFragment:
             in: full) {
             let hit = NSIntersectionRange(r, fragRange)
             guard hit.length > 0 else { continue }
-            let fontSize = (full.attribute(
+            let segFont = full.attribute(
                 .font, at: hit.location,
-                effectiveRange: nil) as? UIFont)?
-                .pointSize ?? 16
+                effectiveRange: nil) as? UIFont
             guard let segStart = lm.location(
                     docStart, offsetBy: hit.location),
                   let segEnd = lm.location(
@@ -325,15 +336,24 @@ class HashtagPillLayoutFragment:
                         - layoutFragmentFrame.origin.x,
                     dy: point.y
                         - layoutFragmentFrame.origin.y)
-                // 横向内距按字号派生（卡面 chip
-                // 5–7pt@10–11pt 的同比例放大）；
-                // 纵向收边到字形行的胶囊高（卡面
-                // 行高比 ≈1.6 同口径、上限钳制）。
-                let pad = fontSize * 0.34
+                // 几何逐值对 Web .mn-tag
+                // （editor.css:431，fix_run_
+                // present_residuals_20261205
+                // F-3）：横向内距 = padding
+                // 0 7px 的 7pt 定值（旧字号比
+                // 例派生 0.34 为异面串值）；
+                // 高 = span 行内盒——段字体
+                // 自然行盒（lineHeight =
+                // ascender − descender +
+                // leading）派生、段矩形内居
+                // 中（旧 1.62 钳制为卡面 chip
+                // 行高比串入、非编辑面口径）。
+                let pad: CGFloat = 7
                 pill.origin.x -= pad
                 pill.size.width += pad * 2
                 let h = min(pill.height,
-                            fontSize * 1.62)
+                            segFont?.lineHeight
+                                ?? pill.height)
                 pill.origin.y += (pill.height - h) / 2
                 pill.size.height = h
                 let path = UIBezierPath(

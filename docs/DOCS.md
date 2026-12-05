@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（521 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（523 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（234 份）
+### fix_* — 修复线（236 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -149,6 +149,7 @@
 - `fix_editor_crossline_selection_20261204.md` — 编辑页正文选区不能跨行——定因与根治（fix_editor_crossline_selection，2026-12-04）
 - `fix_editor_hashtag_pill_20261204.md` — 正文行内 hashtag 胶囊根治（HT236）
 - `fix_editor_image_face_refactor.md` — 编辑页图片面加载架构重构：派生图磁盘层 + 预取有界并发（fix_editor_image_face_refactor）
+- `fix_editor_md_dual_state_20261205.md` — 原生 MD 双态模型落码账（fix_editor_md_dual_state_20261205）
 - `fix_editor_selection_drag_arbitration_20261204.md` — 编辑页正文跨行选择依旧不行——实现存在性定性与拖动相首次实现（fix_editor_selection_drag_arbitration，2026-12-04）
 - `fix_editor_tap_session_20261204.md` — 正文点按不立编辑会话根治（0.9.115 装机续证 → 机制替换）
 - `fix_expand_count_format_20261203.md` — 时间流分组折叠计数缩写格式化（fix_expand_count_format_20261203）
@@ -242,6 +243,7 @@
 - `fix_roundtrip_adjudicate_0992.md` — roundtrip 场景侧两项裁定+修复（fix/roundtrip-adjudicate-0992，随下一版车）
 - `fix_run_decor_carrier_20261205.md` — 0.9.121 呈现层三残件 + 编辑核心操作普查 + 双态模型设计（fix/run-decor-carrier-20261205）
 - `fix_run_decor_todo_hashtag_20261205.md` — 游程呈现层合并根治线报告（fix_run_decor_todo_hashtag_20261205）
+- `fix_run_present_residuals_20261205.md` — 122 根治线：121 装机四残件 + 桥验三红 代码层故障清单与根治
 - `fix_safearea_census.md` — fix_safearea_census — 原生安全区异常全面普查 + 根治
 - `fix_scenario_adjudicate.md` — 场景量法定罪修正（fix_scenario_adjudicate）
 - `fix_scenario_fixture_hygiene.md` — 场景 fixture 卫生根治（fix_scenario_fixture_hygiene）
@@ -444,7 +446,7 @@
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（68 份）
+### release_* — 发布线（67 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -469,7 +471,6 @@
 - `release_0.9.118.md` — 0.9.118 发布报告（build 145，现行版）
 - `release_0.9.119.md` — 0.9.119 发布报告（2026-12-05，build 146）
 - `release_0.9.120.md` — 0.9.120 发布报告（2026-12-05）
-- `release_0.9.121.md` — 0.9.121 发布报告
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
@@ -559,7 +560,7 @@
 - `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（9 份）
+### refactor_* — 重构线（10 份）
 
 结构重构与去兼容清理的方案与落地。
 
@@ -571,6 +572,7 @@
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）
 - `refactor_remove_compat.md` — 盘点：彻底去除兼容、贴合 Rust 原生（只读盘点）
+- `refactor_sz216_split_20261205.md` — SZ216 体量锁拆分报告（fix_sz216_split_20261205）
 - `refactor_undo_history_core.md` — 撤销/重做第三轮根治：焦点不记账 + 载荷完整性锁（refactor_undo_history_core）
 
 ### diagnose_* — 定因线（9 份）

@@ -405,29 +405,21 @@ if [ "$E43_ORDER" = 1 ]; then
 else
   bad "E43-1 组字守卫缺失或位置漂移"
 fi
-# E43-2 智能前缀（F-02）：匹配函数定义恰 1、尾
-# 扫定义 + 调用点合计恰 11、四类分派齐备。调
-# 用点沿革：原六点（didChange/insertLines/
-# splitBlock/mergeBlockBackward/mergeListItem-
-# Backward 两出口）+ B-05 前向合并四点（merge-
-# BlockForward 尾一、mergeListItemForward 三
-# 出口，见 [58] FD 组）。计数沿革：拆分 B10
-# 后 didChange 调用点随 BlockTextView 迁
-# MomentEditorText.swift，调用点计数改判
-# $SRC+$ETEXT 合计恒 11（同行算术和式；定义
-# 与尾扫取段仍在 $SRC，锁内容不变）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-E43SEG_SMART=$(awk '/func applySmartPrefixIfNeeded/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if [ "$(grep -c 'func smartPrefixMatch' "$EMODELALL")" = 1 ] \
-  && [ "$(( $(grep -c 'applySmartPrefixIfNeeded' "$EMODELALL") + $(grep -c 'applySmartPrefixIfNeeded' "$ETEXTALL") ))" = 11 ] \
-  && [ "$(echo "$E43SEG_SMART" | grep -c 'case .divider')" = 1 ] \
-  && [ "$(echo "$E43SEG_SMART" | grep -c 'case .heading')" = 1 ] \
-  && [ "$(echo "$E43SEG_SMART" | grep -c 'case .quote')" = 1 ] \
-  && [ "$(echo "$E43SEG_SMART" | grep -c 'case .todo')" = 1 ]; then
-  ok "E43-2 智能前缀匹配 + 尾扫调用点普查（11） + 四类分派（F-02）"
+# E43-2 改判（2026-12-05，fix_editor_md_
+# dual_state，设计 §5.8 裁决① + §6.1，R51）：
+# 智能前缀类型转换整面退役（打 # 不再转块
+# 型、文本留段内由 mdKind 分类入双态）——
+# smartPrefixMatch/SmartPrefixHit/apply-
+# SmartPrefixIfNeeded 于模型与文本全集零残
+# 留（负对照，原计数 11 腿随机制退役摘除）。
+if [ "$(grep -c 'smartPrefixMatch' "$EMODELALL")" = 0 ] \
+  && [ "$(grep -c 'SmartPrefixHit' "$EMODELALL")" = 0 ] \
+  && [ "$(( $(grep -c 'applySmartPrefixIfNeeded' "$EMODELALL") + $(grep -c 'applySmartPrefixIfNeeded' "$ETEXTALL") ))" = 0 ]; then
+  ok "E43-2 智能前缀转换零残留（双态改判退役锁）"
 else
-  bad "E43-2 智能前缀构造漂移"
+  bad "E43-2 智能前缀退役残留"
 fi
+
 # E43-3 原子退格（F-08）：选中态声明恰 1、顶层
 # 与列表首项两支各恰 1 处赋值、Diag 行恰 2。
 # 沿革：拆分 B14 后四腿随 EditorModel 迁
@@ -1732,7 +1724,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 195 ] \
+if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 197 ] \
    && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -1760,7 +1752,7 @@ u4bok=1
 for s in 'undo_redo_roundtrip' 'UITestScenarioUndoRedo' \
          'title_capsule_reedit' 'title_capsule_reedit_compact' \
          'title_caret_assert' 'title_commit_escape' \
-         'done_capsule_cycle' 'slash_menu_flow' \
+         'done_capsule_cycle' 'md_dual_state' \
          'block_type_matrix'; do
   echo "$ucode" | grep -q "$s" || u4bok=0
 done

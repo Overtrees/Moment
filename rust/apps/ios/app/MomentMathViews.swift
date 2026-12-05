@@ -13,6 +13,12 @@ import UIKit
 
 struct MdMathView: View {
     var tex: String
+    /// 渲染态点公式图回编辑态（设计 §5.9②）：
+    /// 宿主块与模型在位时挂点按 → beginMdEdit
+    /// (mathTex:) 落 TeX 区间；nil = 纯呈现面
+    /// （段内 display 组等无宿主口径处）。
+    var editor: EditorModel? = nil
+    var block: BlockState? = nil
     @ObservedObject private var store =
         MathImageStore.shared
     // 失败文案字号（旧形态同值：body 相对
@@ -21,6 +27,20 @@ struct MdMathView: View {
     private var f14: CGFloat = 14
 
     var body: some View {
+        Group {
+            if let editor, let block {
+                content.onTapGesture {
+                    editor.beginMdEdit(block,
+                                       mathTex: tex)
+                }
+            } else {
+                content
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch store.entry(tex: tex, fontSize: 16,
                            display: true) {
         case .ready(let img, _):

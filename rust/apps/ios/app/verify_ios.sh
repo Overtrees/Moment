@@ -60,6 +60,9 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # 121 增补（fix_run_decor_carrier_20261205）：
 # Slash 后接 EnterSplit（回车拆段景分册），
 # 件数 26→27。
+# 双态增补（fix_editor_md_dual_state_20261205）：
+# EnterSplit 后接 MdDualState（MD 双态景分
+# 册），件数 27→28。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
@@ -72,6 +75,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestMath.swift \
   MomentBridgeUITestSlash.swift \
   MomentBridgeUITestEnterSplit.swift \
+  MomentBridgeUITestMdDualState.swift \
   MomentBridgeUITestMathSteps.swift \
   MomentBridgeUITestBlocks.swift \
   MomentBridgeUITestUndoTail.swift \
@@ -117,17 +121,21 @@ cat MomentBridgeScenarios.swift \
   MomentBridgeScenariosPerfSeed.swift \
   MomentBridgeScenariosTools.swift > "$BSCENALL"
 # EditorModel 族合读面（拆分图序：斜杠命令表/
-# 核心/Md/历史/块/导航/斜杠/卡片/拖拽导出；斜杠
+# 核心/计时/Md/历史/块/导航/斜杠/检测/卡片/拖拽
+# 导出；计时与检测两册为 [216] 体量锁拆分
+# fix_sz216_split_20261205 增册；斜杠
 # 命令表在旧核心文件内本居核心状态之前，豁免清零
 # 拆分后以独立分册居首、复现旧序；模型面断言取材）。
 EMODELALL=$(mktemp /tmp/moment_emodel_family.XXXXXX)
 cat MomentEditorModelSlashCmds.swift \
   MomentEditorModel.swift \
+  MomentEditorModelTrace.swift \
   MomentEditorModelMd.swift \
   MomentEditorModelHistory.swift \
   MomentEditorModelBlocks.swift \
   MomentEditorModelNav.swift \
   MomentEditorModelSlash.swift \
+  MomentEditorModelSlashDetect.swift \
   MomentEditorModelCards.swift \
   MomentEditorModelDragExport.swift > "$EMODELALL"
 # EditorView 族合读面（拼接序 = 旧单文件声明序：

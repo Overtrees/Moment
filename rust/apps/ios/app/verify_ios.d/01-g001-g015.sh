@@ -998,6 +998,12 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 分册同为自检夹具字面量面，豁免
                # 随立（口径不变：夹具面恒归类）。
                "MomentBridgeUITestEnterSplit.swift",
+               # 双态增补沿革（fix_editor_md_
+               # dual_state_20261205）：MD 双
+               # 态景分册同为自检夹具字面量面，
+               # 豁免随立（口径不变：夹具面恒
+               # 归类）。
+               "MomentBridgeUITestMdDualState.swift",
                "MomentBridgeUITestMathSteps.swift",
                "MomentBridgeUITestSettingsRoutes.swift",
                "MomentBridgeUITestTapMatrix.swift",
@@ -1443,11 +1449,14 @@ for code, want in exp.items():
 # 其后逐文件基数随入册增长至 189；文本层
 # 原生化重构再改判 189 → 197：新文件 8 件
 # 入册各增一 primary 遍、本线实测据实改判；
-# 同线 S4 退役四文件整删再改判 197 → 193。）
+# 同线 S4 退役四文件整删再改判 197 → 193；
+# 其后随入册增长至 195；[216] 体量锁拆分
+# fix_sz216_split_20261205 两新文件入册各
+# 增一遍、实测改判 195 → 197。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 195:
+       if "MomentSettingsAdvanced.swift" in ln) != 197:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1816,13 +1825,22 @@ fi
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
 # 0.9.46 斜杠公式命令（原生增强，原版无此二项）：
 # 定义两项（ty 对渲染面口径）+ mathInline 入行内
-# 分发集 + mathBlock 产出 $$ 围栏三行、光标偏移 3。
+# 分发集 + mathBlock 围栏产出。
+# 改判（2026-12-05，fix_editor_md_dual_state，
+# R51）：mathBlock 产出形态随双态 forge 整替——
+# 旧逐字三行字面与写死光标偏移 3 两腿退役，改
+# 锁 forgeMd 段的围栏构造（codeBlock/mathBlock
+# 同臂、fence 按项选 $$）与计算落点（pending-
+# CaretOffset = caret：围栏项落内容行），命题
+# 不变（公式块经斜杠产出围栏、光标落围栏内）。
+MATHSEG=$(awk '/func forgeMd/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if has 'act: "mathBlock", oid: "mathBlock", ty: "math_block"' "$EMODELALL" \
    && has 'act: "mathInline", oid: "mathInline", ty: "inline_math"' "$EMODELALL" \
    && has '"highlight", "link", "mathInline"' "$EMODELALL" \
-   && grep -qF '"$$\n\n$$"' "$EMODELALL" \
-   && has 'pendingCaretOffset = 3' "$EMODELALL"; then
-  ok "0.9.46 斜杠公式块/行内公式（定义 + 分发 + 围栏三行产出）"
+   && echo "$MATHSEG" | grep -q 'case "codeBlock", "mathBlock":' \
+   && echo "$MATHSEG" | grep -q '"$$"' \
+   && has 'pendingCaretOffset = caret' "$EMODELALL"; then
+  ok "0.9.46 斜杠公式块/行内公式（定义 + 分发 + forge 围栏产出）"
 else
   bad "0.9.46 斜杠公式命令缺件"
 fi

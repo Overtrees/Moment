@@ -9,11 +9,13 @@ import UIKit
 // ── EDT-16/17 块矩阵：block_type_matrix ──
 // 全块型在位（类型序对模板）+ 帧落定（块顶序
 // 单调）+ 待办勾选两轮落盘回读（toggleTodo-
-// Checked 具名入口）+ 未知块再保存保真 + 转换
-// 清字段（E3 语义：转出待办清 checked、转入
-// 待办 checked=false；驱动经斜杠转换路径——
-// 原直入例与标题转出例已随 setBlockType 退
-// 役改判，见步内注）。
+// Checked 具名入口）+ 未知块再保存保真。
+// 删除注记（fix_editor_md_dual_state，设计
+// §6.2）：原「转换清字段」步（E3 语义）整步
+// 删除——类型转换整面退役、无转换即无清字
+// 段命题；checked 落盘真值由本景 toggle 步
+// （typed 待办本体）与 md_dual_state 景（MD
+// 文本派生）各自覆盖。
 
 enum UITestScenarioBlockMatrix {
 
@@ -187,71 +189,6 @@ enum UITestScenarioBlockMatrix {
                     "unknown_text_kept",
                     unk.text == "自检未知块正文",
                     "自检未知块正文", unk.text))
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
-            },
-            // 转换清字段（E3 语义）：已勾待办转
-            // 段落 → node 无 checked 残留；段落
-            // 转待办 → checked=false 在位。驱动
-            // 改走编辑内斜杠转换路径（feedBlock-
-            // Text 开会话 + applySlash 执行，与
-            // 产品同路）：原模型直入 setBlockType
-            // 已整段退役（2026-12-04 用户裁：产
-            // 品消费方归零即去除，本步为其最后
-            // 消费方、随之改判）。原第三例「标
-            // 题转段落清 level」随函数同批退
-            // 役：标题转出已无产品面（斜杠 M-01
-            // 守卫不入标题、智能前缀只扫段落、
-            // 菜单已退役），不留测已删功能的孤
-            // 儿断言；清键语义本体仍在转换单点
-            // clearTypeFields、由待办转出例同证
-            // 其清键臂在位。
-            UITestStep(
-                kind: "invoke",
-                label: "conversion clears fields") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                guard let ed = UITestShared
-                        .seatedEditor(ctx),
-                      let byType = ctx.store[
-                        "blockIdByType"]
-                        as? [String: String],
-                      let tid = byType["todo"],
-                      let todo = ed.blocks.first(
-                        where: { $0.id == tid })
-                else {
-                    out.ok = false
-                    out.note = "matrix fixture "
-                        + "missing"
-                    done(out)
-                    return
-                }
-                if !todo.checked {
-                    ed.toggleTodoChecked(todo)
-                }
-                UITestShared.feedBlockText(
-                    ed, todo, "/")
-                ed.applySlash("paragraph")
-                let todoAttrs = todo.node["attrs"]
-                    as? [String: Any] ?? [:]
-                out.assertions.append(UITestShared.a(
-                    "todo_out_clears_checked",
-                    todoAttrs["checked"] == nil,
-                    "checked absent",
-                    "\(String(describing: todoAttrs["checked"]))"))
-                UITestShared.feedBlockText(
-                    ed, todo, "/")
-                ed.applySlash("todo")
-                let backAttrs = todo.node["attrs"]
-                    as? [String: Any] ?? [:]
-                out.assertions.append(UITestShared.a(
-                    "todo_in_checked_false",
-                    (backAttrs["checked"]
-                        as? Bool) == false
-                        && todo.checked == false,
-                    "checked=false",
-                    "\(String(describing: backAttrs["checked"]))"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)

@@ -171,6 +171,111 @@ enum UITestScenarioEnterSplit {
                     done(out)
                 }
             },
+            // 步 3.5（双态负对照，fix_editor_md_
+            // dual_state §6.2 补入）：尾块喂 MD
+            // 源文本成 MD 段 → 入编辑态 → 委托链
+            // 真发回车——MD 臂接管：commit 生效、
+            // 块数不变、无 split 呈现行（与步 3
+            // 普通段正锚成对，同键不同派生态）。
+            UITestStep(
+                kind: "invoke",
+                label: "md enter commits no split") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let tailId = ctx.store[
+                        "tailBlockId"] as? String,
+                      let tail = ed.blocks.first(
+                        where: { $0.id == tailId })
+                else {
+                    out.ok = false
+                    out.note = "tail unavailable"
+                    done(out)
+                    return
+                }
+                UITestShared.feedBlockText(
+                    ed, tail, "# 标题行")
+                ctx.poll(timeoutMs: 5000) {
+                    ed.mdKind(for: tail) != "none"
+                        && ed.tvForBlock(tailId)
+                            != nil
+                        && !(ed.tvForBlock(tailId)!
+                            .delegate
+                            is RunCoordinator)
+                } done: { single in
+                    guard single,
+                          let entry = UITestRegistry
+                            .shared.entry(
+                                id: "editor.blockRow",
+                                instance: tailId),
+                          let tv = ed.tvForBlock(tailId)
+                    else {
+                        out.ok = false
+                        out.note = "md row not single"
+                        done(out)
+                        return
+                    }
+                    entry.actions["beginMdEdit"]?(nil)
+                    let countBefore = ed.blocks.count
+                    let splitBefore = presentLines(
+                        ctx, "split")
+                    _ = tv.becomeFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        tv.isFirstResponder
+                    } done: { focused in
+                        guard focused else {
+                            out.ok = false
+                            out.note = "focus not landed"
+                            done(out)
+                            return
+                        }
+                        tv.selectedRange = NSRange(
+                            location: tv.textStorage
+                                .length,
+                            length: 0)
+                        UITestScenarioUndoRedo
+                            .typeViaDelegateChain(
+                                tv, "\n")
+                        ctx.waitDiag(
+                            pattern: "EDIT md commit",
+                            timeoutMs: 5000) { lines in
+                            out.assertions.append(a(
+                                "md_commit_logged",
+                                !lines.isEmpty,
+                                "EDIT md commit x1",
+                                lines.first?.text
+                                    ?? "none"))
+                            out.assertions.append(a(
+                                "md_no_new_block",
+                                ed.blocks.count
+                                    == countBefore,
+                                "\(countBefore)",
+                                "\(ed.blocks.count)"))
+                            out.assertions.append(a(
+                                "md_text_unchanged",
+                                tail.text == "# 标题行",
+                                "# 标题行", tail.text))
+                            out.assertions.append(a(
+                                "md_no_split_present",
+                                presentLines(ctx,
+                                    "split")
+                                    == splitBefore,
+                                "\(splitBefore)",
+                                "\(presentLines(ctx, "split"))"))
+                            out.assertions.append(a(
+                                "md_now_preview",
+                                ed.isMdPreview(tail),
+                                "preview",
+                                "editing="
+                                    + "\(ed.editingBlockId ?? "nil")"))
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            },
             // 步 4（负对照）：Shift+回车 = 软换行
             // ——块数不变、换行入同块文本、无新拆
             // 段呈现行。

@@ -428,6 +428,25 @@ enum T {
                     .withAlphaComponent(0.16)
         }
     }
+    /// 玻璃控件边框 UIColor 变体（Web --glass-
+    /// control-border，tokens.css:64/301：浅
+    /// rgba(0,0,0,0.20) / 暗 rgba(255,255,255,
+    /// 0.24)）：正文行内标签胶囊描边专用
+    /// （.mn-tag 的 border 单点）——与 glass-
+    /// BorderUI（--glass-content-border 系
+    /// 0.16/0.16）同族不同令牌、不可代用
+    /// （fix_run_present_residuals_20261205
+    /// F-3：drawPills 旧消费 glassBorderUI
+    /// 为异令牌串用）。
+    static var glassControlBorderUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.24)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.20)
+        }
+    }
     static var contentBgUI: UIColor {
         UIColor { tc in
             UIColor(rgb: tc.userInterfaceStyle == .dark

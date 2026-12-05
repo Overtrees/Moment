@@ -94,14 +94,20 @@ final class UITestDriver {
                 steps: UITestScenarioDoneCapsule
                     .steps),
             UITestScenarioDef(
-                name: "slash_menu_flow",
+                name: "md_dual_state",
                 fixture: .blocks,
                 grades: grades(
-                    "EDT-18/19：斜杠触发/过滤/导航/"
-                    + "执行的状态机（模型层 handler);"
-                    + "逐字输入与 IME 不等价、行内命"
-                    + "令抽样待 U4b 块面 setText。"),
-                steps: UITestScenarioSlash.steps),
+                    "EDT-18/19 触发/过滤/导航段平移"
+                    + "（行为未变）＋ MD 双态状态机"
+                    + "（fix_editor_md_dual_state）："
+                    + "forge 入编辑态/回车 commit 回"
+                    + "渲染态/点渲染态回编辑/below "
+                    + "下方落点/渲染态待办勾选三路与"
+                    + "三入口分流（token/选区/浏览）"
+                    + "的状态机回路；驱动经具名入口"
+                    + "与手势同体、回车经委托链真发，"
+                    + "触摸投递与键盘呈现不在证据面。"),
+                steps: UITestScenarioMdDualState.steps),
             UITestScenarioDef(
                 name: "enter_split",
                 fixture: .blocks,
@@ -153,9 +159,10 @@ final class UITestDriver {
                     "EDT-16/17：全块型在位/帧落定/"
                     + "待办勾选落盘/未知块保真（模型"
                     + "与回读面）；未知块降级呈现的"
-                    + "像素形态不在证据面。转换清字"
-                    + "段断言对齐 E3 落码后语义，E3 "
-                    + "未落前该步预期红。"),
+                    + "像素形态不在证据面。原转换清"
+                    + "字段步已随类型转换整面退役删"
+                    + "除（fix_editor_md_dual_"
+                    + "state §6.2）。"),
                 steps: UITestScenarioBlockMatrix
                     .steps),
             UITestScenarioDef(

@@ -195,6 +195,15 @@ extension BlockTextView {
                         tv, range, replacement: text)
                     return true
                 }
+                if text == "\n",
+                   ed.isMdEditing(parent.block) {
+                    // MD 编辑态回车 = 提交生效（双
+                    // 态 §5.5）：不拆段、不产新块；
+                    // 判据单点 isMdEditing、游程面
+                    // enterDispatch 同位同式。
+                    ed.commitMdEdit(parent.block)
+                    return false
+                }
                 // 回车拆块 / 粘贴多行拆块（E17）：统一走
                 // insertLines（列表项在列表内续项）。
                 let lines = text
@@ -388,11 +397,6 @@ extension BlockTextView {
             parent.block.text = tv.text
             parent.onChange()
             refreshSlash(tv)
-            // 智能前缀尾扫（F-02，Web inputSync 消息
-            // 尾 apply_smart_prefix 同位）：文本落模
-            // 型后扫全 doc 转首个命中段落；组字期已
-            // 在上方守卫早退、不会以拼音中间态命中。
-            parent.editor?.applySmartPrefixIfNeeded()
             // 组字提交成形触发（fix_hashtag_
             // fullchain_20261204，IME 面定因见报
             // 告）：IME 回车被组字提交消费、不达
@@ -439,6 +443,15 @@ extension BlockTextView {
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
+            // 选区条分流源回写（MD 菜单入口②③）：
+            // 选区所在块 + 非零选区位单点回写
+            // （游程面 RunCoordinator 同点同式）。
+            if tv.markedTextRange == nil,
+               let ed = parent.editor {
+                ed.liveSelBlockId = parent.block.id
+                ed.liveSelHasRange =
+                    tv.selectedRange.length > 0
+            }
             // 选区行跨度记行（fix_editor_
             // crossline_selection）：恒记（判读面
             // 本体 noteSelSpan；组字期不记，中间

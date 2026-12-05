@@ -115,7 +115,17 @@ struct RunRow: View {
                     .resizable()
                     .frame(width: snapBox.width,
                            height: snapBox.height)
-                    .overlay {
+                    // 玻璃板恒在内容之下（fix_run_
+                    // present_residuals_20261205
+                    // F-5）：Web .mn-lifted::
+                    // before 为 z-index:-1、Block-
+                    // Row 同构件挂背景层——旧形态
+                    // 把 LiftFrame 挂覆盖层、
+                    // GlassCompositeFace 的面纱+
+                    // 罩层罩在快照字形之上（拾起
+                    // 文字被玻璃板盖住，用户实
+                    // 报）。
+                    .background {
                         LiftFrame(faceRadius:
                             faceRadius(for: did))
                     }
@@ -393,10 +403,13 @@ struct RunRow: View {
         host.faceRadius = 0
     }
 
-    /// 列表切分（嵌套断游程）：携嵌套列表的项
-    /// 收束当前片、其嵌套成独立子行、余项续新
-    /// 片——与 ListBlockView 的逐项递归呈现同
-    /// 序（项 → 其嵌套 → 次项）。
+    /// 列表切分（嵌套断游程）：切片规则经
+    /// RunFormation.listSlices 单点（fix_run_
+    /// present_residuals_20261205 F-1，本面只
+    /// 做呈现拼装）——切片序间插嵌套子行（携
+    /// 嵌套的项恒为其片末项、嵌套行紧随该
+    /// 片），与 ListBlockView 的逐项递归呈现
+    /// 同序（项 → 其嵌套 → 次项）。
     private enum ListPiece {
         case items(BlockState, [BlockState])
         case nested(BlockState, BlockState)
@@ -414,21 +427,22 @@ struct RunRow: View {
     private func listPieces(
         _ host: BlockState) -> [ListPiece] {
         var out: [ListPiece] = []
-        var cur: [BlockState] = []
-        func flush() {
-            if !cur.isEmpty {
-                out.append(.items(host, cur))
-                cur = []
-            }
+        let slices = RunFormation.listSlices(
+            host: host)
+        var si = 0
+        for item in host.itemStates
+        where item.nestedList != nil {
+            // 携嵌套项的片按项序与嵌套项一一对
+            // 应（listSlices 构造：该项恒为片
+            // 末）——先出该片、再出嵌套行。
+            guard si < slices.count else { break }
+            out.append(.items(host, slices[si]))
+            si += 1
+            out.append(.nested(host, item))
         }
-        for item in host.itemStates {
-            cur.append(item)
-            if item.nestedList != nil {
-                flush()
-                out.append(.nested(host, item))
-            }
+        if si < slices.count {
+            out.append(.items(host, slices[si]))
         }
-        flush()
         return out
     }
 

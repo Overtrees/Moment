@@ -342,4 +342,28 @@ enum RunFormation {
         flush()
         return out
     }
+
+    /// 列表游程切片单点（fix_run_present_
+    /// residuals_20261205 F-1）：宿主 itemStates
+    /// 按嵌套断游程——携嵌套列表的项收束当前
+    /// 片（该项为片末项）、其后项续新片。消费
+    /// 面恰二：RunRow.listPieces（呈现切分、嵌
+    /// 套项另行成行交其拼装）与 RunCoordinator
+    /// 的成员解析（presentFromModel 自模型真
+    /// 值取含锚切片）——切片规则只此一处，杜
+    /// 绝呈现面与呈现单点的成员集分叉。
+    static func listSlices(
+        host: BlockState) -> [[BlockState]] {
+        var out: [[BlockState]] = []
+        var cur: [BlockState] = []
+        for item in host.itemStates {
+            cur.append(item)
+            if item.nestedList != nil {
+                out.append(cur)
+                cur = []
+            }
+        }
+        if !cur.isEmpty { out.append(cur) }
+        return out
+    }
 }

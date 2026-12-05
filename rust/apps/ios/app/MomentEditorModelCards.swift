@@ -441,8 +441,6 @@ extension EditorModel {
                 + "case=\(mergeCase)")
             presentRun(anchorId: focusBlockId ?? item.id,
                        reason: "merge-back")
-            // 智能前缀尾扫（F-02，Web merge 消息尾）。
-            applySmartPrefixIfNeeded()
             return
         }
         pushHistory()
@@ -510,8 +508,6 @@ extension EditorModel {
         scheduleSave()
         presentRun(anchorId: focusBlockId ?? item.id,
                    reason: "merge-back")
-        // 智能前缀尾扫（F-02，Web merge 消息尾同位）。
-        applySmartPrefixIfNeeded()
     }
 
     /// 列表项块末前向删除（B-05，mergeListItem-
@@ -556,7 +552,6 @@ extension EditorModel {
             scheduleSave()
             presentRun(anchorId: item.id,
                        reason: "merge-fwd")
-            applySmartPrefixIfNeeded()
             return
         }
         // 末项支：须列表在顶层才有「下一块」可考；
@@ -602,7 +597,6 @@ extension EditorModel {
                 + "\(item.id) case=\(diagCase)")
             presentRun(anchorId: focusBlockId ?? item.id,
                        reason: "merge-fwd")
-            applySmartPrefixIfNeeded()
             return
         }
         guard li < blocks.count - 1 else { return }
@@ -651,7 +645,6 @@ extension EditorModel {
         list.nodeVersion += 1
         scheduleSave()
         presentRun(anchorId: item.id, reason: "merge-fwd")
-        applySmartPrefixIfNeeded()
     }
 
 }

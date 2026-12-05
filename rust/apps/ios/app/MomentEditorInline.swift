@@ -117,18 +117,23 @@ enum InlineDerive {
         }
     }
 
-    /// 活存储派生重涂（成形主路径）：对 range 覆
-    /// 盖的段落范围按当前文本重涂字面派生族
-    /// （hashtag 胶囊 + == 高亮字面底）——文本变
-    /// 更后由协调器对受影响块段调用，成形不依
-    /// 赖回车/重建事件。属性派生族（runs 标记）
+    /// 活存储派生重涂：对 range 覆盖的段落范围
+    /// 按当前文本重涂字面派生族（hashtag 胶囊
+    /// + == 高亮字面底）——文本变更后由协调器
+    /// 对受影响块段调用。胶囊成形面分工（fix_
+    /// run_present_residuals_20261205 F-2）：
+    /// 非编辑态调用成形（formPills 默认真）；
+    /// 编辑中块由协调器传 formPills = false 收
+    /// 敛为字面（成形归建串/非编辑态刷新）。
+    /// 属性派生族（runs 标记）
     /// 在活存储上即存储属性本身（键入属性由协
     /// 调器按段基准维护）、不在此重涂；其派生面
     /// 是 build。
     @discardableResult
     static func repaint(
         storage: NSTextStorage, range: NSRange,
-        block: BlockState) -> RepaintResult {
+        block: BlockState,
+        formPills: Bool = true) -> RepaintResult {
         var res = RepaintResult()
         guard block.type != "codeBlock",
               storage.length > 0 else { return res }
@@ -142,9 +147,13 @@ enum InlineDerive {
                                 range: range) {
             res.highlight = true
         }
+        // formPills = false = 编辑中块的字面收敛
+        // （fix_run_present_residuals_20261205
+        // F-2）：胶囊派生集恒空、高亮重涂不受
+        // 影响（高亮为字面底涂装、无成形语义）。
         res.pills = HashtagPillPaint.refresh(
             storage: storage, range: range,
-            baseColor: baseColor)
+            baseColor: baseColor, forming: formPills)
         return res
     }
 

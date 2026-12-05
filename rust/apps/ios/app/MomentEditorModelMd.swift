@@ -198,6 +198,171 @@ extension EditorModel {
         }
     }
 
+    // ── MD 双态模型（fix_editor_md_dual_state，
+    // 设计 §5.2 状态机：态由 (type, text, 会话)
+    // 派生、不落盘不设新字段） ──
+
+    /// 双态判据单点（§5.5）：段落 ∧ MD 分类非
+    /// none ∧ 在编辑会话中（editing/focus 命中）
+    /// = 编辑态。回车臂（两协调器）、骨架弱化
+    /// 呈现、场景断言只调本点，不另写第二份。
+    func isMdEditing(_ block: BlockState) -> Bool {
+        block.type == "paragraph"
+            && mdKind(for: block) != "none"
+            && (editingBlockId == block.id
+                || focusBlockId == block.id)
+    }
+
+    /// 渲染态判据（与 BlockRow.mdBranch 的
+    /// preview 支同式）：段落 ∧ 分类非 none ∧
+    /// 不在编辑会话。
+    func isMdPreview(_ block: BlockState) -> Bool {
+        block.type == "paragraph"
+            && mdKind(for: block) != "none"
+            && editingBlockId != block.id
+            && focusBlockId != block.id
+    }
+
+    /// 编辑态回车 = 提交生效（§5.5 + 主线裁决
+    /// ②辞焦）：只做派生事——记行、辞焦、尾随
+    /// 空段物化；不回写、不修复用户文本（骨架
+    /// 保护靠派生，§5.4）。辞焦经响应链 resign
+    /// 走既有 didEndEditing 收口链（EDIT md
+    /// leave + 物化同点）；无活承载时（驱动/模
+    /// 型路直调）同点收敛兜底，防会话悬空。
+    func commitMdEdit(_ block: BlockState) {
+        DiagLog.shared.log(.info,
+            "EDIT md commit \(block.id) "
+            + "kind=\(mdKind(for: block))")
+        focusBlockId = nil
+        UIApplication.shared.sendAction(
+            #selector(UIResponder
+                .resignFirstResponder),
+            to: nil, from: nil, for: nil)
+        if editingBlockId == block.id {
+            editingBlockId = nil
+            materializeMdTrails()
+        }
+        scheduleSave()
+    }
+
+    /// 渲染态块下方落点（§5.6）：焦点移到紧随
+    /// 块行首（文本块/列表首项）；紧随为原子块
+    /// 等无文本面时在其前落一新空段承接。MD
+    /// 块本身保持渲染态、不入编辑；落焦经现行
+    /// focus 认领链弹键盘。
+    func focusBelowMd(_ block: BlockState) {
+        guard let i = blocks.firstIndex(
+            where: { $0 === block }) else { return }
+        var created = false
+        let target: BlockState
+        if i + 1 < blocks.count {
+            let next = blocks[i + 1]
+            if next.isList {
+                target = next.itemStates.first ?? next
+            } else if next.isText
+                        || next.type == "paragraph" {
+                target = next
+            } else {
+                target = trailingParagraph(after: block)
+                created = true
+            }
+        } else {
+            target = trailingParagraph(after: block)
+            created = true
+        }
+        DiagLog.shared.log(.info,
+            "EDIT md below \(block.id) -> "
+            + "\(target.id)\(created ? " new" : "")")
+        focusBlockId = target.id
+        focusCaretEnd = false
+        pendingCaretOffset = 0
+        if created { scheduleSave() }
+    }
+
+    /// 渲染态待办勾选（主线裁决③：勾选钮保持
+    /// 可点）：呈现是源文本的派生，翻第 ordinal
+    /// 个任务标记（[ ] ↔ [x]，解析树先序 = 源
+    /// 文本行序）即翻面——不设第二状态。序号由
+    /// 呈现面按解析树先序派生（MdBlockView 的
+    /// taskBase 传递）；翻转只动标记字符一位，
+    /// runs 随同位改写、行内标记零扰动。
+    func toggleMdTaskItem(_ block: BlockState,
+                          ordinal: Int) {
+        guard block.type == "paragraph" else { return }
+        let chars = Array(block.text)
+        var seen = -1
+        var flipAt: Int? = nil
+        var pos = 0
+        for line in block.text.components(
+            separatedBy: "\n") {
+            if let off = Self.taskMarkerOffset(line) {
+                seen += 1
+                if seen == ordinal {
+                    flipAt = pos + off
+                    break
+                }
+            }
+            pos += line.count + 1
+        }
+        guard let at = flipAt, at < chars.count
+        else {
+            DiagLog.shared.log(.warn,
+                "EDIT md task toggle \(block.id) "
+                + "ord=\(ordinal) miss")
+            return
+        }
+        pushHistory()
+        var cs = chars
+        cs[at] = cs[at] == " " ? "x" : " "
+        block.text = String(cs)
+        // runs 同位改写（标记字符必在某 run 内；
+        // 跨 run 边界时该字符自属一 run 的首/尾
+        // 位，按累积偏移定位同一字符）。
+        var acc = 0
+        for ri in block.runs.indices {
+            let t = block.runs[ri]["text"] as? String
+                ?? ""
+            if at < acc + t.count {
+                var rc = Array(t)
+                rc[at - acc] = cs[at]
+                block.runs[ri]["text"] = String(rc)
+                break
+            }
+            acc += t.count
+        }
+        block.nodeVersion += 1
+        scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT md task toggle \(block.id) "
+            + "ord=\(ordinal) "
+            + "done=\(cs[at] == "x" ? 1 : 0)")
+    }
+
+    /// 任务行标记字符的字符偏移（行内）：可选
+    /// 缩进与引用前缀之后，- [ ] / - [x] 形态的
+    /// 括号内字符位；非任务行回 nil。与 core
+    /// 解析的任务项判定同界（列表项 segs 带
+    /// checked 键者）。
+    private static func taskMarkerOffset(
+        _ line: String) -> Int? {
+        let cs = Array(line)
+        var i = 0
+        while i < cs.count, cs[i] == " " { i += 1 }
+        while i + 1 < cs.count, cs[i] == ">",
+              cs[i + 1] == " " {
+            i += 2
+            while i < cs.count, cs[i] == " " { i += 1 }
+        }
+        guard i + 4 < cs.count, cs[i] == "-",
+              cs[i + 1] == " ", cs[i + 2] == "[",
+              cs[i + 4] == "]",
+              cs[i + 3] == " " || cs[i + 3] == "x"
+                || cs[i + 3] == "X"
+        else { return nil }
+        return i + 3
+    }
+
     /// 点按预览回源码（Web 口径）：光标恒落源码末尾。
     func beginMdEdit(_ block: BlockState) {
         // 预览→编辑迁移记行（fix_math_render_
@@ -209,6 +374,144 @@ extension EditorModel {
         editingBlockId = block.id
         focusBlockId = block.id
         focusCaretEnd = true
+    }
+
+    /// 渲染态点公式图回编辑态（§5.9②）：光标
+    /// 落该公式 TeX 区间内（开定界符之后、TeX
+    /// 首字位）。源区间由源文本定界符扫描派生
+    /// （解析树不带源区间，tex 即匹配键；同名
+    /// 公式取首个命中）；未命中回落 beginMdEdit
+    /// 末尾口径。
+    func beginMdEdit(_ block: BlockState,
+                     mathTex tex: String) {
+        if let span = Self.mathSourceSpan(
+            tex: tex, in: block.text) {
+            DiagLog.shared.log(.info,
+                "EDIT md enter \(block.id) "
+                + "math=\(String(tex.prefix(24)))")
+            editingBlockId = block.id
+            focusBlockId = block.id
+            focusCaretEnd = false
+            pendingCaretOffset = span.start
+                + span.openLen
+            return
+        }
+        beginMdEdit(block)
+    }
+
+    /// 公式源区间扫描：$$…$$ 优先、$…$ 次之，
+    /// 返回开定界符的字符起点与长度（字符口
+    /// 径，与 pendingCaretOffset 同口径）。
+    static func mathSourceSpan(
+        tex: String, in text: String)
+        -> (start: Int, openLen: Int)? {
+        guard !tex.isEmpty else { return nil }
+        let chars = Array(text)
+        for delim in ["$$", "$"] {
+            let pat = Array(delim + tex + delim)
+            guard pat.count <= chars.count
+            else { continue }
+            var i = 0
+            while i + pat.count <= chars.count {
+                if Array(chars[i..<(i + pat.count)])
+                    == pat {
+                    return (i, delim.count)
+                }
+                i += 1
+            }
+        }
+        return nil
+    }
+
+    /// 编辑态骨架弱化区间（§5.3 骨架 + 17:07
+    /// 增补「骨架符号弱化呈现」）：按行派生骨
+    /// 架前缀的 UTF16 区间——标题 # 前缀、引
+    /// 用 > 前缀（标注首行含 [!…] 标记整段）、
+    /// 列表标记（- / - [ ] / 数字.）、围栏行与
+    /// $$ 行整行。纯文本派生、无状态：用户删
+    /// 改骨架字符后区间随文本重算（派生保护
+    /// §5.4 同源）；呈现面（reloadContent）只
+    /// 写属性（前景色 + 字号），Marks.runs 回
+    /// 读不消费此二面、数据零侵入。
+    static func mdSkeletonRanges(_ text: String)
+        -> [NSRange] {
+        var out: [NSRange] = []
+        var offset = 0
+        for line in text.components(
+            separatedBy: "\n") {
+            let len = (line as NSString).length
+            if let n = Self.skeletonPrefixLen(line) {
+                if n > 0 {
+                    out.append(NSRange(
+                        location: offset, length: n))
+                }
+            }
+            offset += len + 1
+        }
+        return out
+    }
+
+    /// 单行骨架前缀长（UTF16）：整行骨架（围
+    /// 栏/$$）回整行长；无骨架回 nil。
+    private static func skeletonPrefixLen(
+        _ line: String) -> Int? {
+        let ns = line as NSString
+        if line.hasPrefix("```")
+            || line == "$$" {
+            return ns.length
+        }
+        let cs = Array(line)
+        var i = 0
+        // 标题：#{1,6} + 空格
+        if cs.first == "#" {
+            var h = 0
+            while h < cs.count, cs[h] == "#" { h += 1 }
+            if h <= 6, h < cs.count, cs[h] == " " {
+                return h + 1
+            }
+            return nil
+        }
+        // 引用/标注：> 前缀；标注首行 [!…] 整
+        // 段标记入骨架。
+        if cs.first == ">" {
+            var p = 1
+            if p < cs.count, cs[p] == " " { p += 1 }
+            if p + 1 < cs.count, cs[p] == "[",
+               cs[p + 1] == "!" {
+                var j = p + 2
+                while j < cs.count, cs[j] != "]" {
+                    j += 1
+                }
+                if j < cs.count {
+                    var e = j + 1
+                    if e < cs.count, cs[e] == " " {
+                        e += 1
+                    }
+                    return e
+                }
+            }
+            return p
+        }
+        // 列表标记（可缩进）：- [ ] / - [x] /
+        // - / 数字.
+        var s = 0
+        while s < cs.count, cs[s] == " " { s += 1 }
+        if s + 1 < cs.count, cs[s] == "-",
+           cs[s + 1] == " " {
+            if s + 5 < cs.count, cs[s + 2] == "[",
+               cs[s + 4] == "]",
+               cs[s + 5] == " " {
+                return s + 6
+            }
+            return s + 2
+        }
+        var d = s
+        while d < cs.count, cs[d].isNumber { d += 1 }
+        if d > s, d + 1 < cs.count, cs[d] == ".",
+           cs[d + 1] == " " {
+            return d + 2
+        }
+        return nil
     }
 
     /// 块级预览段判据（Web trail_judges 口径）。

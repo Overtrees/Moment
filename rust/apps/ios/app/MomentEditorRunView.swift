@@ -332,34 +332,30 @@ struct RunTextView: UIViewRepresentable {
                 tv, ed: ed, targetId: fid,
                 coordinator: coord)
         }
-        // 已持焦落点投递（pendingCaretOffset 为目
-        // 标块内字符偏移、经 RunMap 换算）。
+        // 已持焦落点投递（站立消费面，fix_run_
+        // present_residuals_20261205 F-6 整替）：
+        // 执行体收口协调器 deliverFocusCaret 单
+        // 点（与 presentFromModel 的 op 同拍投递
+        // 同语义——其 pending 支与旧内联面逐值
+        // 等价、且为超集）。触发 = 意图边沿
+        // （focusBlockId 较上轮所见值变化）∨
+        // pendingCaretOffset 在位：旧内联面仅认
+        // pending，focusBlockId-only 意图（桥
+        // focusBlock / 插图落焦）在 tv 已持焦时
+        // 无消费方——caret/editingBlockId 永不
+        // 迁移、段级仲裁不翻面（crossline 景
+        // step 8 实证）。投递账同拍更新：同一
+        // 意图只投一次，用户手移光标不被后续
+        // 渲染轮拽回。
         if let ed = editor,
-           let fid = ed.focusBlockId,
-           let off = ed.pendingCaretOffset,
            tv.isFirstResponder,
-           let seg = coord.runMap.segment(
-               forBlockId: fid) {
-            let block = seg.block
-            let caretChar = min(off, block.text.count)
-            let loc = seg.range.location
-                + EditorModel.utf16Offset(
-                    text: block.text,
-                    charOffset: caretChar)
-            let endLoc = seg.range.location
-                + EditorModel.utf16Offset(
-                    text: block.text,
-                    charOffset: min(
-                        caretChar
-                            + ed.pendingSelectionLength,
-                        block.text.count))
-            tv.selectedRange = NSRange(
-                location: loc, length: endLoc - loc)
-            DispatchQueue.main.async {
-                ed.pendingCaretOffset = nil
-                ed.pendingSelectionLength = 0
-            }
+           let fid = ed.focusBlockId,
+           coord.runMap.contains(blockId: fid),
+           coord.lastFocusIntent != fid
+               || ed.pendingCaretOffset != nil {
+            coord.deliverFocusCaret(tv)
         }
+        coord.lastFocusIntent = editor?.focusBlockId
         // 非编辑态派生刷新（T2 覆盖面）：逐段
         // repaint 对账（收敛即 nil、零写）；记行
         // 与块面 EDIT hashtag pills 同名成对。
