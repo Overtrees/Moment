@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（523 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（527 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（236 份）
+### fix_* — 修复线（238 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -161,6 +161,7 @@
 - `fix_factory_seed_i18n_2.md` — 工厂种子文走键第二批（fix/factory-seed-i18n-2）
 - `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
 - `fix_font_weight_two_bold_spots.md` — 字重两档收尾两笔（fix_font_weight_two_bold_spots）
+- `fix_formula_src_range_20261205.md` — 公式源区间精度缺口补齐线报告（fix/formula-src-range-20261205）
 - `fix_forward_delete_merge.md` — AUD-B-05 落码：编辑器块末前向删除与下一块合并
 - `fix_frame_top_inset_81.md` — 设置族内容框顶距改判 126 → 81（用户 2026-11-28 裁定）
 - `fix_gallery_skeleton_spawn.md` — 画廊加图后下方冒出空骨架卡——排查与根治（fix_gallery_skeleton_spawn）
@@ -232,6 +233,7 @@
 - `fix_permissions_page.md` — fix_permissions_page — 权限页两项根治（去圆形包裹 + 本地网络重进恒落「未检测」）
 - `fix_permissions_uiux.md` — 权限页 UIUX 调优（fix_permissions_uiux）
 - `fix_persist_premutation_leak_20261202.md` — persist 前变异残余根治——落盘态账本单点收口
+- `fix_pill_no_hash_20261205.md` — 胶囊去 #（原生面）：渲染态只显标签文字
 - `fix_probe_batch3_route.md` — probe_batch3 C-11/C-12 竞速修复（只动探针）
 - `fix_qq_music_cover_blur.md` — QQ 音乐封面糊根治（fix_qq_music_cover_blur）
 - `fix_readme_index_slim_20261202.md` — README 文档索引节瘦身 — 成段罗列改紧凑指针块
@@ -446,7 +448,7 @@
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（67 份）
+### release_* — 发布线（69 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -471,6 +473,8 @@
 - `release_0.9.118.md` — 0.9.118 发布报告（build 145，现行版）
 - `release_0.9.119.md` — 0.9.119 发布报告（2026-12-05，build 146）
 - `release_0.9.120.md` — 0.9.120 发布报告（2026-12-05）
+- `release_0.9.121.md` — 0.9.121 发布报告
+- `release_0.9.122.md` — 0.9.122 发布报告
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）

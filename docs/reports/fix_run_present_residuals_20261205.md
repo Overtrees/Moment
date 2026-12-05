@@ -1,5 +1,7 @@
 # 122 根治线：121 装机四残件 + 桥验三红 代码层故障清单与根治
 
+> 状态：证据层历史记录（根治账）· 适用端· 最近核对 2026-12-05
+
 线：fix/run-present-residuals-20261205，基点 feat/editor-md-dual-state-20261205 @ 370ee693（122 = 121 + 双态 + 本线）。
 输入证据：用户 2026-12-05 17:58 实报四项 + 17:59 截图（胶囊）；主线桥侧 Diag（17:51–17:52 真手指会话：`EDIT run present split members=1`、`EDIT run present gate members=2`、`EDIT hashtag pilldraw marks=1` 在位）；主线桥验（0.9.121 真机 UITest 真实按键路）：enter_split step 3 FAIL、hashtag_pill_roundtrip step 2 FAIL、editor_selection_crossline step 8 FAIL（1–7 过）；slash_menu_flow 7/7 过（结案）、export_probe 112 红集恰旧账 PDF 阶段二四项（无新红、不在本线）。
 
