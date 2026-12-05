@@ -25,7 +25,7 @@
 | `rust/apps/ios/app/MomentSvgRaster.swift`（393 行） | SVG **图片文件**光栅化器（图片解码漏斗旁路）：内容嗅探分流 + 离屏（-4000）WKWebView 全幅快照 + scale 回填；**本身仍是 WebView 快照**，非原生 SVG 路径渲染器；仓内无任何原生 SVG 渲染件。消费点仅 MomentMediaDecode（图片漏斗）。 |
 | `rust/apps/ios/app/MomentMediaDecode.swift` | 图片解码漏斗：SVG 字节 → SvgRasterizer 改道点（与公式链无耦合，边界证据）。 |
 | `MomentExport.swift`（旧导出生成器，已于 2026-12-03 导出整链重写时退役删除） | 导出（MD/HTML/PDF）：mdRuns/htmlRuns 消费 MdRender.runs 的 text/样式键，**全文零 Math/MathImageStore/renderMathml 引用**（grep 实证）；公式在导出中以 tex 原文（run text）呈现，不嵌图。PdfMaker 的 WKWebView 是 HTML→PDF 通用路、与公式成像无关。 |
-| `rust/apps/ios/app/MomentDelimClose.swift` | 定界符自动闭合：源码文本层，镜像 core `split_math` 切分口径 + `MemoItem.stripLooksLikeMath` 门控移植；只产/改源码 tex，不触成像。 |
+| ~~`rust/apps/ios/app/MomentDelimClose.swift`~~（已退役删除：MD 双态线 2026-12-05 整删——回车统一 commit、不补闭合靠派生重切，见 fix_editor_md_dual_state_20261205.md） | 定界符自动闭合：源码文本层，镜像 core `split_math` 切分口径 + `MemoItem.stripLooksLikeMath` 门控移植；只产/改源码 tex，不触成像。 |
 | `rust/apps/ios/app/MomentOps.swift` / `MomentBridgeOps.swift` / `MomentBridgeScenarios.swift` | OpsStep.mathPreheat（「公式预热」）步名登记与场景禁用步引用——现无预热调用（store 懒加载），仅登记面。 |
 | `rust/apps/ios/app/MomentDiagCoverage.swift` | 普查清单 `md` 模块条目：files=[MomentMdViews, MomentMarks]，anchors=[MATH inline queued/ready/failed/inkdiverge、MATH host、MATH probe、MD textgroup attach]，无 readout 键。 |
 | `rust/apps/ios/app/MomentBridgeUITest.swift` | 场景两景：`math_render_roundtrip`（.math 夹具：$q$、混排 $E=mc^2$、块级 $$\n\frac{a}{b}\n$$、定界符闭合七格 $x+y$/$a+b$/$a$ 等；对照五态 + Done/回车/斜杠三路 + 重进格）与 `math_capture_probe`（生产格 + 因子格判读）。 |
@@ -115,7 +115,7 @@
 | 6 | **块级公式路 MdMathView / MathWebView / MathHeightBox** | 可见 WKWebView 直渲 core MathML + 高度回读 | **随本线同换（建议，待确认）** | 若块级留旧路：同篇内行内（MathJax 字形）与块级（WebKit MathML 字形）两套排版并存、且 WebKit 依赖只退一半。 同换 = display tex 走同一 JSC 链（display 模式）→ 原生栅格图居中呈（长公式横滚由滚动容器承接，现 webview 横滚的等价点在门三方案落实）。留用理由找不出 proven 级的——其「proven 能绘」只证 WebKit 直呈可用，不证与新行内链并存可接受。**此项与 §0.3 同属待确认。** |
 | 7 | MathImageStore 缓存与持久化 | 内存 entries（键 字号×2\|明暗\|tex）、无磁盘持久化 | **需适配（内部）** | 无存量图文件/键迁移问题（proven：entries 仅内存、进程重启自然重建）。新链缓存键须纳入排版器版本维度（防同进程内新旧混杂——整替后同进程只有新链，键形状可保留；门三定）。明暗维度：SVG 路径字形须按明暗喂色（现行靠 webview 配色 + overrideUserInterfaceStyle；新链栅格时以当前正文色描路径——适配点在 store/栅格面，消费方无感）。 |
 | 8 | 导出 MomentExport（MD/HTML/PDF） | runs 的 text/样式键；零公式成像引用 | **不受影响** | 边界证据：MomentExport.swift（已退役）全文 grep `Math` 零命中；公式导出恒为 tex 原文（mdRuns 以 run text 输出），不嵌图不嵌 MathML，成像链替换不及其面。PDF 路 PdfMaker 为通用 HTML 排版、与公式无关。 |
-| 9 | 斜杠插入 / 定界符闭合（MomentDelimClose、slash mathInline） | 源码层产 tex（占位 $x$、补闭合） | **不受影响** | 只操作源码文本与 core 切分/门控的 Swift 移植，不触成像（MomentDelimClose.swift 头注与调用点实证）。其场景格（闭合七格）的**呈现判读**经 roundtrip 场景间接受益于新链，格本身不改判据。 |
+| 9 | 斜杠插入 / 定界符闭合（MomentDelimClose 已于 2026-12-05 双态线退役删除、slash mathInline） | 源码层产 tex（占位 $x$、补闭合） | **不受影响** | 只操作源码文本与 core 切分/门控的 Swift 移植，不触成像。其场景格（闭合七格）已随双态线清零、判读面退役。 |
 | 10 | core split_math / 门控三移植（core、Web list.rs、Home stripLooksLikeMath、DelimClose 移植） | 源码切分与公式认定 | **不受影响** | 本线只换成像段（MathML 发射之后）；`render_mathml` 的 FFI 面在新链下无 iOS 消费方后如何处置（保留供 Web/他端 vs iOS 侧停用）属 core 资产面——iOS 侧停调即可，core 函数本身 Web 仍在用，**不删**。 |
 | 11 | 场景 math_render_roundtrip | 五态对照 + 三路 + 重进格；断言含 MATH inline ready/attach/display/MD build 行 | **需适配** | 判读行名与状态语义大部可续（ready/failed/attach/display 同名同义）；mathSettleMs 的推导依据（绘制等待梯 + 级联快照）随新链改判为 JSC 渲染耗时口径；斜杠身份选中等场景侧已修项不动。 |
 | 12 | 场景 math_capture_probe + MathCaptureProbe | 三承载×三面因子格分判 | **随本线改指/退役** | 因子面（承载×捕获面）随旧链退役整段删；按任务书改指新链：生产格 = 唯一 tex 经新链 ready+ink>0 + display attach:1，另加泄漏零残留格（宿主面无可见残留——新链无宿主，格改为「渲染全程无新增可见视图」断言面或以 Diag 事实行判读，门三定）。 |
