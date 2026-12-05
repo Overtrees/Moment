@@ -2,7 +2,7 @@
 
 线：refactor/web-editor-text-run-20261205，S2 落码笔 a249ad40（实现）+ 72ea0537（探针与静态锁），已推送远端同名分支并 ls-remote 对账一致（72ea0537）。
 
-**验证状态（先行声明）**：本段定向验证原定在 tree 上跑构建 + verify_rustweb + 探针套。tree 侧克隆分支时，克隆命令的返回结果触发了运行时的执行风险检查拦截，按安全处置要求不得继续对该克隆内容执行构建/测试/git 操作（都会运行仓库内代码），已停在该点并升级主线请示。本地已完成的验证：editor.js `node --check` 通过；verify §79 的 python 断言块本地单跑 PASS。其余验证（tree 构建、verify_rustweb 全量、probe_run_host 与回归探针套）**未跑**，本报告所有「成立」结论均为代码层判读，探针实证待放行后补跑、结论以探针为准回填。
+**验证状态**：tree 验证已于 2026-12-05 用户放行后补跑完毕（验证对象 = 本分支现尖 58bcb0fb，S2 尖 72ea0537 + 字数口径 Web 面一笔的超集；tree 克隆 Moment-webrun-s2）。结论：构建成功、verify_rustweb 全量 ALL PASS、cargo test -p moment-core 14 套件 0 失败；probe_run_host 28 项断言全过（原始时序下 2 项 Diag 断言红，经定性为探针读数时序伪影、加长等待变体复跑 PROBE PASS，见 §七）；§四两件 S1 边界行为均获探针实证成立。回归探针：inline_paint/tag_derive/canvas_focus 全绿；bridge_input 红集与批六基线同集同因（存量）；drag_sort/drag_pickup 因探针自身单元模型与游程宿主 DOM 不兼容而中断（探针侧、非产品红，拖拽面余项未验、归 S3/S5 探针适配，见 §七/§八）；smoke-rustweb-highlight 1 红归字数口径改判笔（非 S2）。全账见 §七。
 
 ## 一、通读账
 
@@ -54,10 +54,10 @@ __mnFocus 的 attempt 内 el.focus() 改 hostOf(el).focus()，其后文本游走
 
 ## 四、S1 两件浏览器边界行为的宿主下复核（主线交代 2）
 
-结论先行（代码层判读，探针实证待补跑后回填）：**两件均仍成立、机制不依赖宿主边界**。
+结论先行（**探针实证已补跑，两件均成立**）：机制不依赖宿主边界，宿主内取位复核全过。
 
-1. 元素后首空格 &nbsp; 化：机制在 core 涂装派生（inlines_to_editor_html_painted 在元素后首空格位写 &nbsp; 实体）+ 读回 fold_text 归一 U+00A0，两端均为段落 innerHTML 作用域的纯函数，与段落所处宿主无关；宿主化后 RunLine 的初始 HTML 与 __mnPaint 重涂仍走同一派生单点（S2 未触该路）。探针 §6 在宿主内非首段（rh-p4，前有 rh-p3 同宿主）键入成胶囊并断言全篇模型文本无 U+00A0、胶囊文本恒定（待补跑）。
-2. 块尾元素尾零宽锚：锚由同一涂装派生在块尾元素后尾附、读回剥除，同样是段落作用域机制；宿主内新变量只有「块尾之后还有同宿主兄弟段」——锚是段落内容的一部分、不跨段。探针 §5 特意取宿主内非尾段（rh-p3，其后有 rh-p4 同宿主）复核：段落真末尾落点续打「 补」后断言模型文本、胶囊 span 文本未被吸入、后段不串（待补跑）。
+1. 元素后首空格 &nbsp; 化：机制在 core 涂装派生（inlines_to_editor_html_painted 在元素后首空格位写 &nbsp; 实体）+ 读回 fold_text 归一 U+00A0，两端均为段落 innerHTML 作用域的纯函数，与段落所处宿主无关；宿主化后 RunLine 的初始 HTML 与 __mnPaint 重涂仍走同一派生单点（S2 未触该路）。**实证（probe_run_host §6，宿主内非首段 rh-p4、同宿主前有 rh-p3）**：键入成胶囊后模型文本 =「末段文字#新签 后续」（普通空格）、全篇模型文本无 U+00A0 ✓。
+2. 块尾元素尾零宽锚：锚由同一涂装派生在块尾元素后尾附、读回剥除，同样是段落作用域机制；宿主内新变量只有「块尾之后还有同宿主兄弟段」——锚是段落内容的一部分、不跨段。**实证（probe_run_host §5，宿主内非尾段 rh-p3、其后 rh-p4 同宿主）**：段落真末尾续打「 补」后模型 =「尾段 #结尾 补」、DOM 胶囊 span 文本恒「#结尾」未被吸入、后段 rh-p4 仍「末段文字」不串 ✓。
 
 ## 五、设计稿截断登记（请主线裁补）
 
@@ -72,18 +72,18 @@ __mnFocus 的 attempt 内 el.focus() 改 hostOf(el).focus()，其后文本游走
 
 ## 七、验证账
 
-已验（本地）：
-- editor.js `node --check` 通过。
-- verify §79 python 断言块本地单跑 PASS（锚：text_runs 四段种/宿主形态/RunLine 不自带 CE/flow_runs 零残留/装配三处/hostOf 聚焦 ≥6/跟踪器/跨段转 xsel/组字延后/CSS .run-host ≥4/探针登记）。
-- 分支已推送，ls-remote 与本地 HEAD 一致（72ea0537）。
+本地先行（落码时）：editor.js `node --check` 通过；verify §79 python 断言块本地单跑 PASS。
 
-未验（阻塞，待主线/用户放行后补跑）：
-- tree 构建（cargo/dioxus build）——本段 Rust 改动尚未经编译器验证，属最大未验面。
-- verify_rustweb.sh 全量（tree）。
-- 探针（tree WebKit/Chromium）：probe_run_host（本段定向，八节）、probe_inline_paint（S1 回归）、probe_tag_derive、probe_bridge_input（存量 3 红 B-8/B-12/D-1 不新增为判据）、probe_canvas_focus、probe_drag_sort、probe_drag_pickup（unit 族改动面）、smoke-rustweb-highlight。
-- cargo test -p moment-core（本段未动 core，作回归基线）。
+tree 补跑（2026-12-05，用户 15:57 放行后；对象 = 58bcb0fb = S2 尖 72ea0537 + 字数笔 58bcb0fb；克隆 Moment-webrun-s2 经增量捆更新、tests/node_modules 软链主克隆）：
 
-阻塞原因：tree 克隆本分支时，克隆命令的返回结果触发运行时执行风险检查拦截；按安全处置要求，对该克隆内容执行构建/测试/git 操作须先取得放行，本段已停在克隆完成点（tree 上 Moment-webrun-s2 克隆在位、HEAD = 72ea0537，未做任何后续操作）。
+- **构建**：build.sh（MOMENT_SQLITE=1 生产口径）成功，dist ready（主 wasm 4,222,794 B）。S2 的 Rust 改动经编译器验证通过——原最大未验面消除。
+- **verify_rustweb.sh 全量：ALL PASS**（含 §79 本段静态锁、§80 字数口径）。
+- **cargo test -p moment-core：14 套件全 ok、0 failed**（与 S1 基线同数）。
+- **probe_run_host（本段定向，八节）**：原样跑 26/28，两红均为 Diag 读数断言——「focus block rh-p2」「sync defer composing 记行」。定性（代码对读 + 变体复跑双证）：两行在 Rust 侧均实记（dispatch focusBlock 的 log_once「focus block {bid}」、diagNote 的「js note: sync defer composing bid=…」），功能断言同节全过（延后 map 缺组字段、重放落模型、跟踪器焦点落宿主锚点在位）；红因 = diag 落盘为 1000ms 去抖（diag.rs schedule_persist），探针在 +400ms/+500ms 读 localStorage，早于刷盘。把两处等待加长至 2500ms 的同体变体复跑（tree 临时件、跑后已删）：**PROBE PASS 28/28**。判**探针量测时序伪影、非产品缺陷**；探针等待修正登记 §八（与批六 probe_editor_bg_seam 判词伪影同族）。
+- **回归探针**：probe_inline_paint ALL PASS（S1 无回归）；probe_tag_derive ALL PASS；probe_canvas_focus ALL PASS。
+- **probe_bridge_input：4 断言红、同属存量 3 例 B-8（两断言）/B-12/D-1**——与 S1 收口时批六基线对照判定的同集同因（xsel/跨块方向键旧机制面，S3/S4 退役范围），非 S2 引入。
+- **probe_drag_sort / probe_drag_pickup：探针侧不兼容、中断未完**——两探针的单元模型假设「.editor-body/.editor-column 直子 = 一单元一 bid」（bidsOf 每子只取首个 [data-bid]、unitEl 只认首个后代 bid），游程宿主下同一宿主含多段：drag_sort 初始全序因此漏收宿主内非首成员（tc03/tc04 段落、tc09 待办，均为游程成员型），后续 unitEl 对宿主内非首段返回 null、scrollUnitIntoView 在空句柄上 evaluate 崩溃中断（drag_pickup 同点崩溃、崩前 4 断言过）。产品侧块渲染与模型无恙（probe_run_host 结构/落模型全过、桥侧 unitOf/allUnits 已于 S2 更新）；崩点之后的拖拽交互断言**未验**，探针单元模型适配（按桥 allUnits 口径展开宿主）登记 §八、归 S3/S5。
+- **smoke-rustweb-highlight：1 红**「word count matches original formula (114)」——归**字数口径改判笔 58bcb0fb**（用户裁定新计数集、验证对象尖含此笔），非 S2 引入；该冒烟期望仍按旧公式，属字数线消费方期望更新面（§80 静态锁与 core/ Web 单测已按新口径在字数线内验证）。
 
 ## 八、已知界与后续
 
@@ -91,5 +91,7 @@ __mnFocus 的 attempt 内 el.focus() 改 hostOf(el).focus()，其后文本游走
 - 72ch 宿主居中带来的宿主空白区点击落点微差（见落码账 CSS），归 S3 判读。
 - 三笔探针债（§76 量错对象、probe_shortcuts 行数、probe_editor_bg_seam 判词）按任务书归 S5/收口批，本段未动。
 - 导出快照路正文胶囊缺席归导出线，本段未越界。
+- **新增探针债两笔（tree 补跑实证，归 S5/收口批）**：④ probe_run_host 两处 Diag 断言等待（400/500ms）短于 diag 落盘去抖 1000ms——等待改 ≥1.5s 或读前触发刷盘，同批修正；⑤ probe_drag_sort/probe_drag_pickup 探针单元模型未适配游程宿主（bidsOf/unitEl 只取首 bid）——按桥 allUnits 口径展开 .run-host 成员后复跑拖拽全断言（本段崩点后未验面在此清）。
+- smoke-rustweb-highlight 字数期望（旧公式 114）随字数口径改判更新，归字数线/合流批消费方对账。
 
-**本段停等主线放行 S3**（并待验证阻塞解除后补跑第七节清单、回填结论）。
+**本段验证已收口，停等主线放行 S3。**
