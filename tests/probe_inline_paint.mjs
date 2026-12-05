@@ -152,8 +152,14 @@ const doc = await readDoc(page, '涂装键入篇');
 ok('模型字面恒等（#旅行 与 ==重点== 字面在）',
   !!doc && doc[0].text === '记：#旅行 再 ==重点== 好', JSON.stringify(doc));
 
-// ---------- 重进再派生 ----------
-await openMemo('ip-type');
+// ---------- 重进再派生（经列表 UI 往返，用户真实路径；
+// 硬刷新重载在键入会话后编辑器不挂载的现象经基线对照
+// 为存量行为、非本探针面，见 S1 报告） ----------
+await page.click('.editor-fab.left');
+await page.waitForSelector('.list-item', { timeout: 10000 });
+await page.click('.list-item:has-text("涂装键入篇")');
+await page.waitForSelector('.editor-body [data-bid="ip-type-p1"]', { timeout: 15000 });
+await page.waitForTimeout(700);
 st = await paintState('ip-type-p1');
 ok('重进胶囊再派生', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
 ok('重进高亮再派生', JSON.stringify(st?.marks) === JSON.stringify(['重点']), JSON.stringify(st));

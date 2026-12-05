@@ -45,6 +45,13 @@ fn literal_identity(nodes: Vec<Node>) {
     assert_eq!(back, nodes, "literal identity via html: {html}");
 }
 
+/// 涂装版字面模型：涂装写→读逐节点恒等（涂装不入模型）。
+fn literal_identity_painted(nodes: Vec<Node>) {
+    let html = inlines_to_editor_html_painted(&nodes);
+    let back = editor_html_to_inlines(&html);
+    assert_eq!(back, nodes, "painted literal identity via html: {html}");
+}
+
 /// 任意输入：写→读→写 不动点（第二次的 HTML 与第一次相同）。
 fn fixed_point(nodes: Vec<Node>) {
     let html1 = inlines_to_editor_html(&nodes);
@@ -291,18 +298,44 @@ fn painted_derivation_roundtrip() {
         "<mark class=\"moment-highlight\"><span class=\"mn-tag\">#标签</span></mark>外"
     );
     assert_eq!(editor_html_to_inlines(&html), nested);
-    // 下划线段内的标签同样涂装、往返保下划线节点。
+    // 下划线段内的标签同样涂装、往返保下划线节点；
+    // 块尾即涂装元素（</span></u>）→ 尾附零宽锚。
     let u = vec![text("#线", &["underline"])];
     let html = inlines_to_editor_html_painted(&u);
     assert_eq!(
         html,
-        "<u><span class=\"mn-tag\">#线</span></u>"
+        "<u><span class=\"mn-tag\">#线</span></u>\u{200b}"
     );
     assert_eq!(editor_html_to_inlines(&html), u);
 }
 
 /// 涂装负对照：孤立 # 不成胶囊；用户字面敲入的
 /// span 形文本只作转义文本、不成真元素。
+#[test]
+fn painted_block_end_element_gets_zwsp_anchor() {
+    // 块尾涂装元素锚：胶囊/高亮收尾时尾附零宽空格，
+    // 读回剥除、字面恒等不破。
+    let nodes = vec![plain("#标签")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "<span class=\"mn-tag\">#标签</span>\u{200b}"
+    );
+    literal_identity_painted(nodes);
+    let nodes = vec![plain("前 ==亮==")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "前 <mark class=\"moment-highlight\">亮</mark>\u{200b}"
+    );
+    literal_identity_painted(nodes);
+    // 元素不在块尾则不附锚。
+    let nodes = vec![plain("#标签 后")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "<span class=\"mn-tag\">#标签</span>&nbsp;后"
+    );
+    literal_identity_painted(nodes);
+}
+
 #[test]
 fn painted_negative_controls() {
     let nodes = vec![plain("价格 # 5 元")];

@@ -281,7 +281,20 @@ pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
 /// 面填充与同步后重涂共用本函数（派生单点）；模型侧与
 /// 读回口径不变。
 pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
-    inlines_to_editor_html_impl(nodes, true)
+    let mut html = inlines_to_editor_html_impl(nodes, true);
+    // 块尾涂装元素锚（S1 探针实证）：块以胶囊/高亮（或
+    // 下划线包裹的胶囊）收尾时尾附零宽空格——光标落块
+    // 尾时有元素外的真实文本节点可落，续打不被吸进元
+    // 素内（无锚时 Chrome 把续字并入元素、模型字面被
+    // 改写）；读回经 fold 剥除不入模型，__mnPaint 的模
+    // 型等价文本同口径剥除，比对与偏移均不受影响。
+    if html.ends_with("</span>")
+        || html.ends_with("</mark>")
+        || html.ends_with("</span></u>")
+    {
+        html.push('\u{200b}');
+    }
+    html
 }
 
 fn inlines_to_editor_html_impl(nodes: &[Node], paint: bool) -> String {
