@@ -76,6 +76,60 @@
 
 **未部署（停线）**：run_all 引入红 ≠ 0（新红 9 件、B-8 为模型级产品路实证），按门禁纪律停在部署前。生产分支 feat/web-splash-rust-page **未快进**、线上仍为 **e821261e32**（SCROLLTRACE 戳）不变；归档戳 bc563501de 未归档、dist 留 tree 克隆在位（同 dist 即判读对象，修复线可直接复用复验）。接缝单独部署线待命未动——本批未落地，其承接凭据不成立，接缝上线随修复后重批。修复面建议（候主线派线）：B-8 粘贴臂落块、highlight 斜杠触发（新拆段）、w3 粘贴事件路、run_host §8 记行四件为产品路优先；lift_surface / twocol 两探针按债⑤同型做宿主单元模型适配；drag_pickup ⑥ / longpress B3 / music_capsule ⑥ 代码层定因后再分探针/产品。
 
+---
+
+## 七、修复后复跑与部署（2026-12-05 晚，用户 22:11 放行后续笔）
+
+修复线 fix/web-batch7-reds-20261205 @ 9b55cb0b 收口（九件全处置：产品缺陷 2 件同根一修 + 级联一修——焦点保持整替站立守卫 + 行内写回保态；探针侧 7 件逐件先证产品无恙后改量法/期望，详见 fix_web_batch7_reds_20261205.md），本线合流复跑部署。
+
+### 合流
+
+`git merge --ff-only` 9b55cb0b（基点恰为部署尖 1afe1a48）——**快进零冲突**，deploy/web-merge-batch7-20261205 与生产分支 feat/web-splash-rust-page 双双快进至 9b55cb0b 并推送对账。
+
+### tree 全量复跑（Moment-webrun-s2 @ 9b55cb0b）
+
+- 开工水位：/data 2.7G（清已收口 SCROLLTRACE tree 克隆 +272M → 2.9G）；cargo 段后一度跌至 949M。
+- **构建**：dist ready，主 wasm **4,227,467 B**（§8 预算 4,399,104、余量 171,637 B，未放宽）；新戳 **c4a4675910**（wasm md5 c4a46759107ef4ccdaeebc54ecfe8fa0、sw VERSION 同值构建内对账）。
+- **cargo test --workspace**：15 套件 ok；moment-storage 29/30——炸弹测 bomb_package_imports_via_staging 在盘面 949M 时 StorageFull（与 119/120/121/SCROLLTRACE 同测同判）。处置：清已收口 122 线 Moment-108 的 rust/target（3.3G、构建缓存可再生、逐项列账）→ 盘面 4.2G 后**单跑该测 PASS（15.95s）**，环境因再实证，cargo 硬门实效全绿（合计 325+ 过）。
+- **verify_rustweb 全量**：**ALL PASS（242 ✓ / 0 ✗）**，含修复线 §79 新锁与 §81 改判锚。
+- **run_all 一次**：SOME SUITES FAILED，具名 FAIL 33 件，分账：
+  1. **基线维持 30 件**：与 §三层 2 名单逐件同名同集（smoke-rustweb-export、probe_batch3、probe_list_cards、probe_slash_anchor、probe_root_dim、probe_lightbox_page、probe_menu_attach、probe_page_transitions、probe_weather、probe_backup_fresh、probe_delete_undo、probe_undo_toast_safearea、probe_launch_readability、probe_splash_replica、probe_empty_states、probe_shortcuts、probe_tap_targets、probe_a11y、probe_img_reserve、probe_img_firstframe、probe_sw_update、probe_b_group、probe_click_dead、probe_diag_ui、probe_music_cover、probe_pin_guide、probe_idb_split、probe_icon_unify、probe_itc_fill、probe_svg_blob）。
+  2. **九件新红全数转绿**：probe_run_host / smoke-rustweb-highlight / smoke-rustweb-w3 / probe_drag_pickup / probe_lift_surface / probe_twocol_flow_span / probe_longpress_feel / probe_music_capsule 八件整套 PASS；probe_bridge_input 内 B-8 两组 PASS（套件余红仅 B-12 + D-1，见 3/4）。
+  3. **probe_bridge_input 余红 2**：B-12 按既定性维持红不计引入（§六独立立项）；D-1 本趟 run_all 与单跑两跑皆红，按停线规则核形态关联性——修复线已以 pristine 基线 dist + pristine 探针二分实证同签名复现（既有探针时序脆弱、与本批改动无关），判**非引入**、flake 登记续挂（候空闲时段时序加固项）。
+  4. **翻红 2 件环境漂移实证**：probe_card_menu、probe_undo_granularity（批六基线红成员、S5 趟曾转 PASS、本趟复红）。本线以 **pristine S5 dist（daf4a041、戳 bc563501de、与 S5 构建 md5 逐值同）同机二分复跑：两探针同签名复红**（card_menu 长按拾起 no panel、undo_granularity 爆发文本落空 ""）——同码数小时前 PASS、现确定性 FAIL，与修复线改动无关，定性为当前 tree 探针环境漂移（与 D-1 同族），**不计引入**；两件仍归基线红集（批六基线口径），其在 S5 的 PASS 为漂移中的绿窗。登记：tree 探针环境漂移面（长按/爆发输入类探针）候主线统一处置（与 §三 SCROLLTRACE 报告所记 /data/tmp 残留叠加问题同账）。
+  5. **probe_editor_bg_seam**：本趟整套 **PASS**（非 S5 的判词伪影形态），接缝修法在全量内实证。
+- **引入红 = 0**，判可部署。
+
+### 部署
+
+- 产物 = tree 全量验过的同一 dist：tgz 拉回本机 md5 双侧逐值一致（5c659099ac4c9a3e6c1f7ba5ef3e2916，2,697,400 B）；归档 **c4a4675910** 在案（Moment-scrolltrace/releases/，28 文件、wasm md5 与 sw VERSION 双值同上）。
+- staging 注入线上 `__APP_CONFIG__` 块（**127 B**、与历批逐值同长、同锚点 MN-APP-CONFIG:INJECT；注入后恰一处、块紧贴锚点前），以仓内单源 deploy_api.py（md5 4e941258、blake3 临时 venv）直传 canopies-moment production：deployment **09555784.canopies-moment.pages.dev**（28 文件、7,110,752 B；8 增量上传 / 20 已在位）；staging 用后销毁。
+- 对账：verify_live 主域 canopies-moment.pages.dev **LIVE == ARCHIVE**（sw VERSION 'c4a4675910' 与 wasm md5 c4a46759107ef4… 双逐值）。
+- 生产分支 feat/web-splash-rust-page 与部署同尖（9b55cb0b）。
+
+### 线上复验（终戳 c4a4675910，生产字节镜像）
+
+生产 27 件可取文件全量镜像回 tree（逐文件 md5 与 staging 全同；_headers 为 Pages 配置件不对外服务、部署时已随表单字段提交），以该镜像为 dist 跑四件关键探针全过：
+
+| 项 | 证据 | 结论 |
+|---|---|---|
+| 接缝 §74（probe_editor_bg_seam） | 「根单源底色：html/body 同值 rgb(218, 227, 240) + #editor-root 透明 rgba(0,0,0,0)」✓、PROBE PASS | ✓ 在线生效（§五判读 5 的探针面结案，真机过滚终判仍归用户） |
+| 字数新口径（smoke-rustweb-highlight） | META 实读 118 字、word count matches all-text-blocks formula (118) ✓、斜杠高亮成 mark ✓ | ✓ |
+| 游程核心（probe_run_host） | exit 0 全过（含 §8 改判锚 rh-li2@4） | ✓ |
+| 粘贴路（smoke-rustweb-w3） | exit 0 全过（paste html lands / paste text lines split） | ✓ |
+
+### 清理账
+
+- tree：本线自产 Moment-bisect 误拷克隆（cp 带 target 曾致 /data 一度 100%、发现即删、回 3.2G）、镜像目录与临时 tgz/b64 留 /tmp 与 b7_mirror（可再生）；Moment-108 rust/target 清理见上（122 已收口线、构建缓存）。
+- 本机：staging、dist tgz、镜像 tgz、blake3 venv 均 /tmp 临时件，部署后销毁 staging。
+
+### 数据四维（本续笔）
+
+- 实时性：部署字节即全量验过字节（tgz md5 链逐值一致），verify_live 双值即时收敛；线上复验以生产镜像字节实跑即时实证。
+- 准确性：引入红判读全部以二分实证为据（pristine dist 同签名复红才判环境漂移；炸弹测清盘单跑 PASS 才判环境因），未以「与改动无关」推断充数。
+- 完整性：批七全量入版（S1–S4 + 字数新口径 + 接缝根治 + SCROLLTRACE 埋点 + 九红修复）；归档 28 文件与线上逐值同；红集 33 件全数有归属（基线 30 + B-12 立项 + D-1 flake 登记 + 翻红 2 件环境漂移实证），无无主红。
+- 可靠性：引入红须 0 为纲——两件翻红未凭口径放行、逐件 pristine 二分定界后才部署；生产分支指针与部署同尖。
+
 ## 五、装机判读（用户真机终判面）
 
 1. **跨行跨空行真手指选区**：编辑页长按拖动手柄跨段、跨空行选区——选区应连续原生（手柄为系统手柄），复制粘贴后段间为单换行。
