@@ -66,11 +66,12 @@ use sheets::{
     cancel_menu_close, darken_hex, is_dark_mode, save_sheet_text, BgAfter, MenuAfter, BG_COLORS,
 };
 use model::{
-    apply_memo_layout, backlinks_cached, clear_type_fields, editable_units, empty_text_node,
+    apply_memo_layout, backlinks_cached, char_count, clear_type_fields, editable_units,
+    empty_text_node,
     ensure_ids, find_loc, inlines_len, is_atomic_class, is_list_group_member,
     is_empty_para, is_text_block, layout_json, list_start, materialize_trails, new_block,
     gen_id, next_is_empty_para, node_at, node_at_mut, normalize_inline_forms,
-    orig_char_count, outside_survives,
+    outside_survives,
     placeholder_shows, plain_len, remove_start_field, restore_focus, set_attr, set_list_start,
     shift_list_start, split_inlines_at, text_node, BacklinkCache, Loc,
 };
@@ -527,7 +528,7 @@ pub fn Editor(
     let panel_state = panel.read().clone();
 
     let bg_state = bg.read().clone();
-    let words = orig_char_count(&doc_snapshot);
+    let words = char_count(&doc_snapshot);
     let sub_line = format!(
         "{} · {}",
         time_label(updated_sig.read().to_millis().unwrap_or(0)),

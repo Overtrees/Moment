@@ -210,53 +210,21 @@ pub(super) fn begin_export_open(
     });
 }
 
-/// 原版导出字数与编辑页字数不同源：handleExportFormat 先
-/// parseEditorDOM(实时 DOM) 再按同一公式数（editor.js:1319/1349）。
-/// 链接卡元素没有 data-type（renderAtomicHTMLUnsafe 只给
-/// data-url），parseEditorDOM 于是把它当 paragraph，textContent
-/// （标题+副标题+图标+来源行）整段计入——混排夹具实测原版
-/// 导出 252 = 模型口径 233 + 链接卡渲染文本 19。此函数在模型
-/// 上复刻该口径：paragraph 按 orig_char_count，link-card 按
-/// 原版渲染器的 textContent 逐字拼（字段以 editor.render.js
-/// 的 link-card 分支为准）。
+/// 导出字数：2026-12-05 字数口径改判后与编辑页同规——
+/// 恒经 model::char_count 单点（定义见该处），导出面
+/// （导出文档页眉 meta、多选导出列表副行）与编辑页标题
+/// 胶囊、原生三面同值。本入口保留为导出面命名入口，
+/// 不再自带公式。
+/// 退役账（fix_wordcount_all_text_20261205）：旧实现
+/// 复刻原版导出 DOM 口径——handleExportFormat 先
+/// parseEditorDOM 再数，link-card 无 data-type 被当
+/// paragraph、其渲染 textContent（标题+副标题+来源行）
+/// 整段计入（混排夹具旧实测导出 252 = 编辑页 233 +
+/// 链接卡 19）。该 quirk 与「原子卡块不计」的统一
+/// 口径冲突，随改判整段退役、link_card_count_text
+/// 一并删除（grep 零残留）。
 pub(crate) fn export_char_count(doc: &[Node]) -> usize {
-    let mut total = orig_char_count(doc);
-    for node in doc {
-        if node.block_type() == Some("link-card") {
-            total += link_card_count_text(node)
-                .replace('\n', "")
-                .encode_utf16()
-                .count();
-        }
-    }
-    total
-}
-
-/// 链接卡渲染后的 textContent（计数专用，逐字对当前渲染）：
-/// 无标题 → err 卡（标题=主机名||URL、来源行=完整 URL）；
-/// 有标题 → 标题 + 副标题（哔哩哔哩不显示）+ 来源
-/// （meta.source || 主机名）。来源行图标原为 emoji 字面、计入
-/// textContent；图标集统一批改为 SVG 后不再是文本，计数同步
-/// 去除（与实际渲染 textContent 保持等价）。
-fn link_card_count_text(node: &Node) -> String {
-    let url = node.url.as_deref().unwrap_or("");
-    let meta = node.meta.clone().unwrap_or(Value::Null);
-    let mget = |k: &str| meta.get(k).and_then(|v| v.as_str()).unwrap_or("");
-    let title = mget("title");
-    let host = crate::blocks::host_of(url);
-    if title.is_empty() {
-        let shown = if host.is_empty() { url } else { host.as_str() };
-        return format!("{shown}{url}");
-    }
-    let ty = mget("type");
-    let is_bilibili = mget("source") == "哔哩哔哩"
-        || (ty == "video" && (url.contains("bilibili") || url.contains("b23.tv")));
-    let subtitle = if is_bilibili { "" } else { mget("subtitle") };
-    let source = {
-        let s = mget("source");
-        if s.is_empty() { host.as_str() } else { s }
-    };
-    format!("{title}{subtitle}{source}")
+    super::model::char_count(doc)
 }
 
 /// 转义走 core 单点（moment_core::escape_text /

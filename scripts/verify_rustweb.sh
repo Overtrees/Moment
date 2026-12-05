@@ -5403,6 +5403,52 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 echo "---"
+
+echo "§80 字数口径改判（fix_wordcount_all_text_20261205；用户 2026-12-05 裁定：计入待办等全部文本块、双端同规）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §80 " + msg)
+model = (web / "src/editor/model.rs").read_text(encoding="utf-8")
+editor = (web / "src/editor.rs").read_text(encoding="utf-8")
+export = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+# 计数单点与计数集全集（文本块 + 两列表型）
+if "pub(super) fn char_count(doc: &[Node]) -> usize" not in model:
+    bad("字数单点 char_count 缺失（model.rs）")
+seg = model.split("pub(super) fn char_count(")[1].split("\n}\n")[0] if "pub(super) fn char_count(" in model else ""
+for t in ('"paragraph"', '"heading"', '"quote"', '"todo"', '"callout"',
+          '"codeBlock"', '"bulleted-list"', '"numbered-list"',
+          "plain_text()", "encode_utf16()"):
+    if t not in seg:
+        bad(f"char_count 计数集/算法锚缺失：{t}")
+# 旧口径退役零残留（函数本体与调用形态，注释血统行不算）
+for name, src in (("model.rs", model), ("editor.rs", editor), ("export.rs", export)):
+    if "fn orig_char_count" in src or "orig_char_count(" in src:
+        bad(f"旧 orig_char_count 残留（{name}）")
+    if "fn link_card_count_text" in src or "link_card_count_text(" in src:
+        bad(f"旧 link_card_count_text 残留（{name}）")
+# 消费面同点：编辑页 meta 走 char_count、导出面经 export_char_count 转调同点
+if "let words = char_count(&doc_snapshot);" not in editor:
+    bad("编辑页字数消费未走 char_count 单点")
+if "super::model::char_count(doc)" not in export:
+    bad("export_char_count 未转调 char_count 单点（导出/编辑同规）")
+# 行为锁：单元测试三组在位（全待办真值/全集+算法/卡片负对照）
+for t in ("fn all_todo_doc_counts_todo_text",
+          "fn all_text_blocks_count_with_utf16_and_newline_rules",
+          "fn atomic_cards_and_empty_doc_count_zero"):
+    if t not in model:
+        bad(f"字数单元测试缺失：{t}")
+if not fail:
+    print("✓ §80 字数改判口径：char_count 单点计数集全集（文本块+列表递归）/ UTF-16+去\\n 算法 / 旧 orig 与 link-card 计数退役零残留 / 编辑页与导出面同点 / 单元测试三组在位")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
 else
