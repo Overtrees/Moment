@@ -54,6 +54,30 @@ enum UITestScenarioHashtagPill {
             in: tv.textStorage)
     }
 
+    /// 段偏移（文本层原生化重构 S5 适配）：目标
+    /// 块在游程串中的段首偏移——游程视图经 Run-
+    /// Map 换算、单块视图恒 0。本景的键入落点与
+    /// marks 期望值一律经此换算（旧面块内坐标在
+    /// 游程面须加段偏移，坐标单点在此、不散落）。
+    private static func segOffset(
+        _ tv: UITextView, _ blockId: String) -> Int {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let seg = rc.runMap.segment(
+                forBlockId: blockId)
+        else { return 0 }
+        return seg.range.location
+    }
+
+    /// 键入前光标落位目标段段首（游程面：视图共
+    /// 享、光标不随 becomeFirstResponder 自动落
+    /// 目标段，须显式投递；单块面等价 (0,0)）。
+    private static func seatCaret(
+        _ tv: UITextView, _ blockId: String) {
+        tv.selectedRange = NSRange(
+            location: segOffset(tv, blockId),
+            length: 0)
+    }
+
     static func steps() -> [UITestStep] {
         [
             UITestShared.openStep(),
@@ -83,6 +107,7 @@ enum UITestScenarioHashtagPill {
                         done(out)
                         return
                     }
+                    seatCaret(tv, block.id)
                     UITestScenarioUndoRedo
                         .typeViaDelegateChain(tv, "#标题")
                     out.assertions.append(a(
@@ -122,8 +147,6 @@ enum UITestScenarioHashtagPill {
                 }
                 UITestScenarioUndoRedo
                     .typeViaDelegateChain(tv, "\n")
-                let want = [NSRange(location: 0,
-                                    length: 3)]
                 ctx.poll(timeoutMs: 5000) {
                     guard let ed = UITestShared
                         .seatedEditor(ctx),
@@ -132,6 +155,12 @@ enum UITestScenarioHashtagPill {
                             where: { $0.id == block.id }),
                           let tv2 = ed.tvForBlock(src.id)
                     else { return false }
+                    // 期望段 = 源块段首（游程坐标）
+                    // + 块内 (0,3)。
+                    let want = [NSRange(
+                        location: segOffset(
+                            tv2, src.id),
+                        length: 3)]
                     return marks(tv2) == want
                 } done: { formed in
                     guard let ed = UITestShared
@@ -147,7 +176,7 @@ enum UITestScenarioHashtagPill {
                     }
                     out.assertions.append(a(
                         "pill_formed_on_enter", formed,
-                        "marks == [(0,3)]",
+                        "marks == [(segStart,3)]",
                         "\(marks(tv2))"))
                     out.assertions.append(a(
                         "source_text_intact",
@@ -345,20 +374,24 @@ enum UITestScenarioHashtagPill {
                         done(out)
                         return
                     }
+                    // 选区坐标 = 段首 + 块内偏移
+                    // （游程换算，segOffset 单点）。
+                    let off = segOffset(tv, srcId)
                     tv.selectedRange = NSRange(
-                        location: 1, length: 1)
+                        location: off + 1, length: 1)
                     out.assertions.append(a(
                         "selection_inside_pill",
                         tv.selectedRange == NSRange(
-                            location: 1, length: 1),
-                        "(1,1)",
+                            location: off + 1,
+                            length: 1),
+                        "(seg+1,1)",
                         "\(tv.selectedRange)"))
-                    // 删 # 本体：委托链以选区 (0,1)
-                    // + 空替换投递（与旧 deleteBack-
-                    // ward 在落点 (1,0) 的删除等值，
-                    // 但经 shouldChange 真链）。
+                    // 删 # 本体：委托链以选区 (段首,
+                    // 1) + 空替换投递（与旧 delete-
+                    // Backward 在落点 (1,0) 的删除等
+                    // 值，但经 shouldChange 真链）。
                     tv.selectedRange = NSRange(
-                        location: 0, length: 1)
+                        location: off, length: 1)
                     UITestScenarioUndoRedo
                         .typeViaDelegateChain(tv, "")
                     out.assertions.append(a(
@@ -414,20 +447,24 @@ enum UITestScenarioHashtagPill {
                         done(out)
                         return
                     }
+                    seatCaret(tv, blank.id)
                     let literal = "==高亮== 与 #标签"
                     UITestScenarioUndoRedo
                         .typeViaDelegateChain(tv, literal)
                     UITestScenarioUndoRedo
                         .typeViaDelegateChain(tv, "\n")
-                    // #标签 段：字面下标 10 起、长 3
-                    // （== 高亮 == ␣ 与 ␣ # 标 签）。
-                    let want = [NSRange(location: 10,
-                                        length: 3)]
+                    // #标签 段：块内字面下标 10 起、
+                    // 长 3（== 高亮 == ␣ 与 ␣ # 标
+                    // 签）；游程面期望 = 段首 + 10。
                     ctx.poll(timeoutMs: 5000) {
                         guard let tvNow = ed.tvForBlock(
                             blank.id) else {
                             return false
                         }
+                        let want = [NSRange(
+                            location: segOffset(
+                                tvNow, blank.id) + 10,
+                            length: 3)]
                         return marks(tvNow) == want
                     } done: { formed in
                         let tvNow = ed.tvForBlock(
@@ -448,7 +485,7 @@ enum UITestScenarioHashtagPill {
                             }
                         out.assertions.append(a(
                             "coexist_pill_formed", formed,
-                            "marks == [(10,3)]",
+                            "marks == [(seg+10,3)]",
                             "\(marks(tvNow))"))
                         out.assertions.append(a(
                             "coexist_text_intact",
@@ -515,6 +552,7 @@ enum UITestScenarioHashtagPill {
                             done(out)
                             return
                         }
+                        seatCaret(tv, blank.id)
                         UITestScenarioUndoRedo
                             .typeViaDelegateChain(tv, "#")
                         tv.setMarkedText(
@@ -522,12 +560,16 @@ enum UITestScenarioHashtagPill {
                             selectedRange: NSRange(
                                 location: 0, length: 6))
                         tv.insertText("独行")
-                        let want = [NSRange(location: 0,
-                                            length: 3)]
                         ctx.poll(timeoutMs: 5000) {
                             guard let tvNow = ed
                                 .tvForBlock(blank.id)
                             else { return false }
+                            // 期望段 = 段首 + 块内
+                            // (0,3)（游程换算）。
+                            let want = [NSRange(
+                                location: segOffset(
+                                    tvNow, blank.id),
+                                length: 3)]
                             return tvNow.isFirstResponder
                                 && marks(tvNow) == want
                         } done: { formed in
@@ -540,7 +582,7 @@ enum UITestScenarioHashtagPill {
                             out.assertions.append(a(
                                 "ime_pill_formed_focused",
                                 formed,
-                                "marks == [(0,3)] while FR",
+                                "marks == [(seg,3)] FR",
                                 "\(marks(tvNow))"))
                             let diagHit = ctx
                                 .windowEntries()
@@ -609,6 +651,7 @@ enum UITestScenarioHashtagPill {
                             done(out)
                             return
                         }
+                        seatCaret(tv, blank.id)
                         UITestScenarioUndoRedo
                             .typeViaDelegateChain(tv, "随记")
                         tv.setMarkedText(

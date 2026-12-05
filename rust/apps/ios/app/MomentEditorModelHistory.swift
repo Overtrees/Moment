@@ -145,6 +145,31 @@ extension EditorModel {
     private func currentSel() -> UndoSel? {
         if let bid = editingBlockId,
            let tv = tvForBlock(bid) {
+            // 游程视图（文本层原生化重构）：选区为
+            // 游程坐标——先经 RunMap 归属到块、再
+            // 以块文本做字符换算（UndoSel 恒块内
+            // 字符口径，restoreSelection 的投递面
+            // 不变）。
+            if let rc = tv.delegate as? RunCoordinator,
+               let seg = rc.runMap.segment(
+                   forBlockId: bid) {
+                let r = tv.selectedRange
+                let locU = max(0, r.location
+                    - seg.range.location)
+                let endU = max(locU, min(
+                    r.location + r.length,
+                    seg.range.location
+                        + seg.range.length)
+                    - seg.range.location)
+                let text = seg.block.text
+                let loc = Self.charOffset(
+                    text: text, utf16Offset: locU)
+                let end = Self.charOffset(
+                    text: text, utf16Offset: endU)
+                return UndoSel(blockId: bid,
+                               location: loc,
+                               length: end - loc)
+            }
             let text = tv.text ?? ""
             let r = tv.selectedRange
             let loc = Self.charOffset(

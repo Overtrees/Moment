@@ -106,18 +106,6 @@ enum T {
         dyn(0x005BBB, 0x72B7FF)
     }
     static var accent: Color { dyn(0x007AFF, 0x007AFF) }
-    /// 跨块选区高亮（Web ::highlight(mn-xsel) 同值
-    /// rgba(0,105,217,0.30)，明暗同值）：F-09 一期
-    /// 行面着色专用（MomentXSelBridge 覆盖判定）。
-    static var xselHighlight: Color {
-        dynA(0x0069D9, 0.30, 0x0069D9, 0.30)
-    }
-    /// 跨块选区高亮 UIColor 变体（与 xselHighlight
-    /// 同值，明暗同值故无 trait 闭包）：F-09 二期
-    /// 段内分段着色（BlockTextView 属性层）专用。
-    static var xselHighlightUI: UIColor {
-        UIColor(rgb: 0x0069D9).withAlphaComponent(0.30)
-    }
     static var warning: Color { dyn(0xFF9500, 0xFF9500) }
     static var danger: Color { dyn(0xE0433A, 0xE0433A) }
     /// 成功色（Web --color-success #34C759，tokens.css:81
@@ -193,6 +181,17 @@ enum T {
     }
     static var quoteBg: Color {
         dynA(0x000000, 0.025, 0xFFFFFF, 0.045)
+    }
+    /// quoteBg 的 UIColor 变体（与 quoteBg 同
+    /// 值）：游程段面饰（TextKit 片段绘制）专用。
+    static var quoteBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.045)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.025)
+        }
     }
     /// 代码块底（Web --code-bg 实色 #F4F4F5/#2C2C2E，
     /// 线 1 #24——原中性淡染在备忘底色上分叉）。

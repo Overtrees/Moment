@@ -65,6 +65,12 @@ final class DragPressEngine: NSObject,
     struct Row {
         weak var hostView: UIView?
         var enabled: () -> Bool
+        /// 命中帧覆写（文本层原生化重构）：非空时
+        /// shouldReceive 的命中判定用本帧（滚动视
+        /// 图坐标系）而非宿主视图全帧——游程成员
+        /// 块共用一个文本视图宿主，段级命中靠段盒
+        /// 帧区分；既有行恒 nil、行为逐字不变。
+        var hitFrameInScroll: (() -> CGRect?)? = nil
         /// 拾起回调携窗口坐标拾起点（跨栏落点判定
         /// 的指针原点，P-08）；既有行只用纵向位移
         /// 时忽略此点即可。
@@ -164,8 +170,16 @@ final class DragPressEngine: NSObject,
         var disarmedId: String?
         for (id, row) in rows {
             guard let hv = row.hostView else { continue }
-            let f = hv.convert(hv.bounds, to: sv)
-            guard f.contains(pt) else { continue }
+            // 命中帧覆写在位时以其为准（返回 nil =
+            // 帧未就绪、本行不命中，不回退宿主全
+            // 帧——游程共用宿主下回退即误认领）。
+            let f: CGRect?
+            if let provider = row.hitFrameInScroll {
+                f = provider()
+            } else {
+                f = hv.convert(hv.bounds, to: sv)
+            }
+            guard let f, f.contains(pt) else { continue }
             if row.enabled() {
                 targetId = id
                 pressStart = CFAbsoluteTimeGetCurrent()
@@ -596,7 +610,7 @@ struct DragPressAnchor: UIViewRepresentable {
 /// 撤销/重做只调 EditorModel 漏斗（与滑动触发
 /// 同点同体）；剪切/复制/粘贴只经响应链标准编
 /// 辑动作投给第一响应者（与长按菜单同体、含
-/// EditorTextView 的 xsel 覆写面）；可用态只读
+/// EditorTextView 的粘贴分流面）；可用态只读
 /// 引擎旗（canUndo/canRedo）与第一响应者的
 /// canPerformAction，不持第二状态源。条本体
 /// 恒单实例：在席时再呼出只刷新可用态与计时、

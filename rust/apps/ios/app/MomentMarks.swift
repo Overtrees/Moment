@@ -71,11 +71,12 @@ enum Marks {
         }
     }
 
-    /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
-    /// 引用/提示 1.6、标题 1.28——以段落样式覆到整串。
-    static func withRhythm(_ attr: NSAttributedString,
-                           block: BlockState)
-        -> NSAttributedString {
+    /// 节奏段落样式单点（行高倍数）：单块面
+    /// withRhythm 与游程面 RunStyle 共用本表，不另
+    /// 立第二份数字（文本层原生化重构 S1 提取，行
+    /// 为等价——withRhythm 本体改走本单点）。
+    static func rhythmStyle(for block: BlockState)
+        -> NSMutableParagraphStyle {
         let ps = NSMutableParagraphStyle()
         switch block.type {
         case "heading":
@@ -87,6 +88,15 @@ enum Marks {
         case "codeBlock": ps.lineHeightMultiple = 1.6
         default: ps.lineHeightMultiple = 1.75
         }
+        return ps
+    }
+
+    /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
+    /// 引用/提示 1.6、标题 1.28——以段落样式覆到整串。
+    static func withRhythm(_ attr: NSAttributedString,
+                           block: BlockState)
+        -> NSAttributedString {
+        let ps = rhythmStyle(for: block)
         let out = NSMutableAttributedString(attributedString: attr)
         let full = NSRange(location: 0, length: out.length)
         out.addAttribute(.paragraphStyle, value: ps, range: full)

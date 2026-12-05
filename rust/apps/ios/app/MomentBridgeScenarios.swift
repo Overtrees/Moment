@@ -394,15 +394,17 @@ enum BridgeScenarioRegistry {
                 "gestureArbitration": "unknown",
                 "touchFeel": "unknown",
             ],
-            summary: "长段夹具开编辑器→选区门不"
-                + "变量（可选性与编辑态逐值同值）"
-                + "→落焦开门+记行→程序化跨 3 行选"
-                + "区 0.8s 后逐值不变+EDIT sel 跨"
-                + "度记行→焦点迁移门回关+记行→拾"
-                + "起负对照不回归（fix_editor_"
-                + "crossline_selection；手指仲裁"
-                + "不在本景证据面、靠选区门构造与"
-                + "Diag 对位判读）"),
+            summary: "selGap 夹具开编辑器→段级"
+                + "否决不变量（可选性恒开+触点段"
+                + "裁决与编辑态逐值同值）→落焦放"
+                + "行+EDIT sel run veto 记行→游"
+                + "程内跨 3 行选区 0.8s 后逐值不"
+                + "变+跨度记行→跨空段选区连续抵"
+                + "达后续段+段间单 \\n（D-1）→焦"
+                + "点迁移否决回关+记行→拾起负对"
+                + "照不回归（文本层原生化重构 S5"
+                + "重写；手指仲裁不在本景证据面、"
+                + "靠段级否决构造与 Diag 对位判读）"),
         BridgeScenarioDescriptor(
             id: "create_transition",
             requiredScopes: ["write"],

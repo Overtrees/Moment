@@ -1,0 +1,345 @@
+// ── 游程映射与段落样式账（文本层原生化重构 S1）──
+// RunMap 是游程串（成员块文本以单 \n 拼接）与块
+// 模型之间的唯一换算单点：消费方禁止自算块偏
+// 移（verify [248] 锁）。分隔符不属任何块；空块
+// = 零长段（其段落由分隔符 \n 或串尾空段承载，
+// 与 iOS 备忘录原生文本视图同构——跨行/跨空行
+// 选择与复制由系统在单视图内原生提供，段间单
+// \n 即复制真值，主线裁定 D-1）。
+//
+// RunStyle 是游程内段落样式的单点账：把现行逐
+// 块行盒的几何（VStack spacing 6 + 型别纵向
+// padding + 横向缩进 + 标题顶距）逐值换算为段
+// 落样式（paragraphSpacingBefore/paragraph-
+// Spacing/headIndent/tailIndent），对表见设计稿
+// §三.4 与报告 impl_editor_native_text_run_
+// 20261205.md。
+
+import Foundation
+import UIKit
+
+/// 游程成员段：块 + 其在游程串中的文本区间
+/// （不含分隔符）。
+struct RunSegment {
+    let block: BlockState
+    var range: NSRange
+}
+
+/// 游程映射：成员块序与游程串区间的双向换算。
+struct RunMap {
+    private(set) var segments: [RunSegment] = []
+
+    /// 游程串全长（含分隔符）。
+    var length: Int {
+        guard let last = segments.last else { return 0 }
+        return last.range.location + last.range.length
+    }
+
+    var isEmpty: Bool { segments.isEmpty }
+
+    var firstBlockId: String? { segments.first?.block.id }
+
+    func segment(forBlockId id: String) -> RunSegment? {
+        segments.first { $0.block.id == id }
+    }
+
+    func contains(blockId id: String) -> Bool {
+        segment(forBlockId: id) != nil
+    }
+
+    /// 由成员块序整表重建（结构 op 后 / 重载门
+    /// 触发面）：段长恒取块当前 text 的 UTF-16
+    /// 长，段间恰一分隔符位。
+    static func build(blocks: [BlockState]) -> RunMap {
+        var map = RunMap()
+        var loc = 0
+        for b in blocks {
+            let len = (b.text as NSString).length
+            map.segments.append(RunSegment(
+                block: b,
+                range: NSRange(location: loc, length: len)))
+            loc += len + 1
+        }
+        return map
+    }
+
+    /// 增量平移（didChange 块内编辑收口面）：某
+    /// 块段长变化 delta 后，其后各段起点同拍平
+    /// 移、本段段长更新——与整表重建等价（段长
+    /// 恒由 text 派生），供高频键入面免整表扫。
+    mutating func shift(afterBlockId id: String,
+                        delta: Int) {
+        guard delta != 0,
+              let idx = segments.firstIndex(
+                where: { $0.block.id == id })
+        else { return }
+        segments[idx].range.length += delta
+        for j in (idx + 1)..<segments.count {
+            segments[j].range.location += delta
+        }
+    }
+
+    /// 偏移 → (块, 块内 UTF-16 偏移)：分隔符位
+    /// 归前块末（光标停在段末行的原生落点）；串
+    /// 尾归末块末；越界钳制。
+    func locate(_ offset: Int)
+        -> (block: BlockState, local: Int)? {
+        guard !segments.isEmpty else { return nil }
+        let pos = max(0, min(offset, length))
+        for seg in segments {
+            if pos <= seg.range.location + seg.range.length {
+                return (seg.block,
+                        pos - seg.range.location)
+            }
+        }
+        let last = segments[segments.count - 1]
+        return (last.block, last.range.length)
+    }
+
+    /// (块, 块内偏移) → 游程偏移（钳制到段内）。
+    func offset(blockId id: String, local: Int) -> Int? {
+        guard let seg = segment(forBlockId: id)
+        else { return nil }
+        return seg.range.location
+            + max(0, min(local, seg.range.length))
+    }
+
+    /// 游程区间 → 覆盖的成员段下标区间（与区间
+    /// 相交或被其端点触及的段；纯分隔符区间归
+    /// 相邻两段）。
+    func segmentIndices(intersecting range: NSRange)
+        -> Range<Int> {
+        guard !segments.isEmpty else { return 0..<0 }
+        let start = range.location
+        let end = range.location + range.length
+        var lo: Int? = nil
+        var hi: Int? = nil
+        for (i, seg) in segments.enumerated() {
+            let s = seg.range.location
+            let e = s + seg.range.length
+            // 段与 [start, end] 相交，或零长段落在
+            // 区间内/界上，或区间端点落在段内。
+            let hit = (s <= end && start <= e)
+                && (range.length > 0
+                    || (start >= s && start <= e))
+            if hit {
+                if lo == nil { lo = i }
+                hi = i
+            }
+        }
+        guard let lo, let hi else {
+            // 区间落在两段之间的分隔符上：归后段。
+            for (i, seg) in segments.enumerated() {
+                if seg.range.location > start {
+                    return i..<i + 1
+                }
+            }
+            let last = segments.count - 1
+            return last..<last + 1
+        }
+        return lo..<hi + 1
+    }
+}
+
+/// 游程段落样式账（间距/缩进逐值对表现行行盒）：
+/// 块间净距 = 前段 paragraphSpacing（型别下附
+/// 加） + 6（VStack spacing 等值） + 本段
+/// paragraphSpacingBefore 内的型别上附加；首段
+/// 无 6（行盒自身在 VStack 中与邻行相距 6、段
+/// 内首段只有型别上附加）。
+enum RunStyle {
+
+    /// 型别上附加（现行行盒 padding.top）：标题
+    /// 24/20/18、引用 10、提示 12、余 0。
+    static func topPad(_ b: BlockState) -> CGFloat {
+        switch b.type {
+        case "heading":
+            return b.level <= 1 ? 24
+                : b.level == 2 ? 20 : 18
+        case "quote": return 10
+        case "callout": return 12
+        default: return 0
+        }
+    }
+
+    /// 型别下附加（现行行盒 padding.bottom）：
+    /// 引用 10、提示 12；标题一的底线带（线 1 +
+    /// 上距 7 = 8）记此账。
+    static func bottomPad(_ b: BlockState) -> CGFloat {
+        switch b.type {
+        case "quote": return 10
+        case "callout": return 12
+        case "heading": return b.level <= 1 ? 8 : 0
+        default: return 0
+        }
+    }
+
+    /// 提示块标题行高（标题缘饰子视图的预留
+    /// 带）：图标/标题字号 18/15（ScaledMetric
+    /// 同表 FontFactory 缩放）行高取大 + 行距 5。
+    /// 与 BlockRow 的 callout 标题行构成逐值同
+    /// 账（VStack spacing 5 + HStack 内容高）。
+    static func calloutTitleHeight() -> CGFloat {
+        let icon = FontFactory.scaledSize(
+            18, style: .body)
+        let title = FontFactory.scaledSize(
+            15, style: .subheadline)
+        return ceil(max(icon, title)) + 5
+    }
+
+    /// 段落样式单点：行高倍数走 Marks.rhythm-
+    /// Style 同表；间距/缩进按本账覆写。callout
+    /// 的标题带并入 spacingBefore（标题缘饰子
+    /// 视图绘于此带内）。gap = 段间基距（顶层
+    /// 游程 6 = VStack spacing、列表游程 2 = 列
+    /// 表项间 VStack spacing，逐值对表）。
+    static func paragraphStyle(
+        for b: BlockState, isFirst: Bool,
+        gap: CGFloat = 6
+    ) -> NSParagraphStyle {
+        let ps = Marks.rhythmStyle(for: b)
+        var before = topPad(b) + (isFirst ? 0 : gap)
+        if b.type == "callout" {
+            before += calloutTitleHeight()
+        }
+        ps.paragraphSpacingBefore = before
+        ps.paragraphSpacing = bottomPad(b)
+        applyIndents(ps, for: b)
+        return ps
+    }
+
+    /// 横向缩进单点（两样式变体共用）：数值口径
+    /// 见各 case 注（逐值对表现行行盒几何）。
+    private static func applyIndents(
+        _ ps: NSMutableParagraphStyle, for b: BlockState
+    ) {
+        switch b.type {
+        case "todo":
+            // 行盒口径：行 leading 8 + 勾选钮 44 +
+            // 文侧 leading 10 = 文起点 62；trail 8。
+            ps.headIndent = 62
+            ps.firstLineHeadIndent = 62
+            ps.tailIndent = -8
+        case "quote":
+            ps.headIndent = 17
+            ps.firstLineHeadIndent = 17
+            ps.tailIndent = -14
+        case "callout":
+            ps.headIndent = 14
+            ps.firstLineHeadIndent = 14
+            ps.tailIndent = -14
+        case "list-item":
+            // 标记带 20（.callout 缩放，与 List-
+            // BlockView 的 markerW 同源）+ 间距
+            // 8 = 文起点（标记由段面饰绘制于标记
+            // 带内右对齐）。
+            let start = FontFactory.scaledSize(
+                20, style: .callout) + 8
+            ps.headIndent = start
+            ps.firstLineHeadIndent = start
+        default:
+            break
+        }
+    }
+
+    /// spacingBefore 的首子段限定覆写：块内软
+    /// 换行（\n）产生的后续子段不得重复 spacing-
+    /// Before——基样式覆全段后，对首子段之后的
+    /// 区间以「同式但 spacingBefore=0」覆写。
+    static func styleWithoutBefore(
+        for b: BlockState) -> NSParagraphStyle {
+        let ps = Marks.rhythmStyle(for: b)
+        ps.paragraphSpacingBefore = 0
+        ps.paragraphSpacing = bottomPad(b)
+        applyIndents(ps, for: b)
+        return ps
+    }
+}
+
+/// 游程分型（行单元装配单点，EditorView 内容面
+/// 消费）：顶层块序 → 行单元。入游程型 = para-
+/// graph/heading/todo/quote/callout（R-1 改判：
+/// MD 段落恒断游程、保持逐块 mdBranch）；列表
+/// 块自成列表游程；余（codeBlock/原子/MD 段）
+/// 为单块行。
+enum RunFormation {
+
+    enum Unit {
+        case run([BlockState])
+        case listRun(BlockState)
+        case single(BlockState)
+
+        /// 行身份（ForEach 键）：游程以首成员 id
+        /// 为键——成员集变化（拆/并/插）即换键重
+        /// 建行（与结构 op 后的整游程重建同拍）。
+        var key: String {
+            switch self {
+            case .run(let blocks):
+                return "run-" + (blocks.first?.id ?? "")
+            case .listRun(let host):
+                return "list-" + host.id
+            case .single(let block):
+                return block.id
+            }
+        }
+
+        /// 宽屏钳宽口径（blockColumn 现行判据）：
+        /// 文本类（游程恒全员文本）/单块 isText 或
+        /// quote 才钳 640；列表不钳。
+        var textualClamp: Bool {
+            switch self {
+            case .run:
+                return true
+            case .listRun:
+                return false
+            case .single(let block):
+                return block.isText
+                    || block.type == "quote"
+            }
+        }
+    }
+
+    static func isRunType(_ b: BlockState) -> Bool {
+        switch b.type {
+        case "paragraph", "heading", "todo",
+             "quote", "callout":
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// 分型本体：mdKind 判定经 EditorModel 单点
+    /// （缓存面在模型侧、与 BlockRow.mdBranch
+    /// 同源）。相邻入游程块合并为一游程；MD 段
+    /// 落（paragraph ∧ mdKind≠none）断游程走单
+    /// 块行（R-1）。
+    static func units(
+        for blocks: [BlockState], editor: EditorModel
+    ) -> [Unit] {
+        var out: [Unit] = []
+        var cur: [BlockState] = []
+        func flush() {
+            if !cur.isEmpty {
+                out.append(.run(cur))
+                cur = []
+            }
+        }
+        for b in blocks {
+            if b.isList {
+                flush()
+                out.append(.listRun(b))
+            } else if isRunType(b),
+                      !(b.type == "paragraph"
+                        && editor.mdKind(for: b)
+                            != "none") {
+                cur.append(b)
+            } else {
+                flush()
+                out.append(.single(b))
+            }
+        }
+        flush()
+        return out
+    }
+}

@@ -30,13 +30,14 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/drag_target.o" "$OUT/uitest_drag_cross.o" \
   "$OUT/pendingdeletion.o" \
   "$OUT/recyclebin.o" \
-  "$OUT/xsel.o" "$OUT/xsel_bridge.o" "$OUT/editor_seldrag.o" "$OUT/bridge_scenarios_xdrag.o" \
+  \
   "$OUT/imageload.o" \
   "$OUT/imageface.o" \
   "$OUT/capped_scroll.o" \
   "$OUT/weather.o" \
   "$OUT/textsize.o" \
   "$OUT/export_context.o" "$OUT/export_files.o" "$OUT/export_styles.o" "$OUT/export_chrome.o" "$OUT/export_inlines.o" "$OUT/export_blocks.o" "$OUT/export_html.o" "$OUT/export_markdown.o" "$OUT/export_pdf.o" "$OUT/bridge_export_probe.o" "$OUT/bridge_export_probe_fixture.o" "$OUT/bridge_export_probe_pdf.o" "$OUT/bridge_export_probe_bg.o" "$OUT/export_pdf_draw.o" "$OUT/export_pdf_draw_blocks.o" "$OUT/input_latency.o" "$OUT/gesture_hint.o" \
+  "$OUT/editor_inline.o" "$OUT/editor_runmap.o" "$OUT/editor_runview.o" "$OUT/editor_runcoord.o" "$OUT/editor_runkeys.o" "$OUT/editor_runlayout.o" "$OUT/editor_rundecor.o" "$OUT/editor_runrow.o" \
   "$OUT/video.o" \
   "$OUT/imgpage.o" \
   "$OUT/diag.o" \

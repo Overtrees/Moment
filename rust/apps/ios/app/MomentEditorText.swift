@@ -115,12 +115,6 @@ struct BlockTextView: UIViewRepresentable {
         // UIKit 默认 true——长按分工走手势层仲
         // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
-        // 选区拖动仲裁观测安装（fix_editor_
-        // selection_drag_arbitration）：本视图自
-        // 有识别器族的状态观测 + 拖动期锁滚，入
-        // 窗时由 EditorTextView.didMoveToWindow
-        // 重扫补齐迟装识别器。
-        tv.installSelectionDragObservation()
         // 行内标签胶囊的布局委托安装（HT236）：片
         // 段绘制面单点，安装真值记 Diag（见
         // MomentEditorHashtag.swift）。
@@ -196,6 +190,10 @@ struct BlockTextView: UIViewRepresentable {
     /// attributed string 内的字体是构建时快照，类别
     /// 变更后唯有整串重建才换档（fix_dynamic_type_
     /// follow）；颜色口径见 baseColorUI 头注。
+    /// 建串本体已收口 InlineDerive 单一派生单点
+    /// （文本层原生化重构：attributed + 节奏 + 高
+    /// 亮字面 + 胶囊涂装 + 完成态一遍产出，与游程
+    /// 段派生共用本体；构成逐项等价）。
     func reloadContent(_ tv: UITextView) {
         let base = Marks.baseFont(for: block)
         let baseColor = Self.baseColorUI(for: block)
@@ -205,122 +203,19 @@ struct BlockTextView: UIViewRepresentable {
             .foregroundColor: baseColor,
         ]
         tv.textColor = baseColor
-        let built = NSMutableAttributedString(
-            attributedString: Marks.withRhythm(
-                Marks.attributed(runs: block.runs,
-                                 base: base,
-                                 baseColor: baseColor),
-                block: block))
-        // 行内标签胶囊涂装（HT236）：建串面单点——
-        // 回车拆块/撤销/外部变更的整串重建在此成
-        // 形；代码块是源码面不涂。成形段数变化记
-        // 行（与刷新面的 EDIT hashtag pills 成对，
-        // 判读面见 MomentEditorHashtag.swift）。
-        if block.type != "codeBlock" {
-            let before = HashtagPillPaint
-                .markedRanges(in: tv.attributedText)
-                .count
-            let n = HashtagPillPaint.apply(
-                to: built, baseColor: baseColor)
-            if n != before {
-                DiagLog.shared.log(.info,
-                    "EDIT hashtag form \(block.id) "
-                    + "n=\(n)")
-            }
+        // 行内标签胶囊成形记行（HT236）：成形段数
+        // 与建串前视图段数比对、变化才记（与刷新
+        // 面的 EDIT hashtag pills 成对）。
+        let before = HashtagPillPaint
+            .markedRanges(in: tv.attributedText)
+            .count
+        let (built, n) = InlineDerive.buildBlock(block)
+        if block.type != "codeBlock", n != before {
+            DiagLog.shared.log(.info,
+                "EDIT hashtag form \(block.id) "
+                + "n=\(n)")
         }
         tv.attributedText = built
-        applyDoneStyle(tv)
-    }
-
-    /// 待办完成态（Web 口径）：文字删除线 + 变灰——仅显
-    /// 示层，回写时由 suppressStrikethrough 扣除，不落盘。
-    private func applyDoneStyle(_ tv: UITextView) {
-        guard block.type == "todo", block.checked,
-              tv.attributedText.length > 0 else { return }
-        let m = NSMutableAttributedString(
-            attributedString: tv.attributedText)
-        let full = NSRange(location: 0, length: m.length)
-        m.addAttribute(.strikethroughStyle, value: 1,
-                       range: full)
-        // 完成态文字色单源 T.doneTextUI（Web
-        // --md-text-muted，线 1 #15；fix_dark_mode_
-        // full 归令，此前内联 trait 闭包散写同值）。
-        m.addAttribute(.foregroundColor,
-                       value: T.doneTextUI,
-                       range: full)
-        tv.attributedText = m
-    }
-
-    /// 段内分段着色（F-09 二期，Web paintXsel 段
-    /// 级口径）：本块选段经 textStorage 属性层涂
-    /// T.xselHighlightUI——CSS Highlight 只涂字形
-    /// 段、行面留白不涂，与行级整行着色（一期全
-    /// 选态近似）分工：文本块一律走本面、原子行
-    /// 整行走 BlockRow 行面（xselRowCovered）。
-    /// 涂前快照段内既有背景（Marks 的行内代码/
-    /// 高亮背景同用 .backgroundColor 通道），收
-    /// 段/移段时逐段恢复，不整段剔除、不伤标记
-    /// 底。内容重灌（reloadContent 任一路径）后
-    /// 属性层已是新串、本涂层不在——以「段首实
-    /// 测背景 ≠ 令牌色」自愈判定重涂（不依赖各
-    /// 重灌点逐个通知）。updateUIView 每轮收尾
-    /// 调用（组字中除外：组字开始选区已收拢、段
-    /// 恒空，且不扰 marked 呈现）。
-    private func refreshXSelHighlight(
-        _ tv: UITextView, coordinator: Coordinator) {
-        let seg = editor?.xselSegment(forBlockId: block.id)
-        let want: NSRange? = seg.flatMap { s in
-            s.to > s.from
-                ? NSRange(location: s.from,
-                          length: s.to - s.from)
-                : nil
-        }
-        let storage = tv.textStorage
-        let token = T.xselHighlightUI
-        func painted(_ r: NSRange) -> Bool {
-            guard r.length > 0, r.location < storage.length
-            else { return false }
-            let c = storage.attribute(
-                .backgroundColor, at: r.location,
-                effectiveRange: nil) as? UIColor
-            return c?.isEqual(token) == true
-        }
-        if coordinator.xselSegRange == want,
-           want == nil || painted(want!) {
-            return
-        }
-        // 收旧段：本涂层仍在才恢复快照（已被重灌
-        // 冲掉时新串自带正确标记底，不恢复）。
-        if let old = coordinator.xselSegRange {
-            if painted(old) {
-                storage.beginEditing()
-                storage.removeAttribute(.backgroundColor,
-                                        range: old)
-                for (r, c) in coordinator.xselSegSaved {
-                    if let c {
-                        storage.addAttribute(
-                            .backgroundColor, value: c,
-                            range: r)
-                    }
-                }
-                storage.endEditing()
-            }
-            coordinator.xselSegRange = nil
-            coordinator.xselSegSaved = []
-        }
-        if let want, want.location + want.length
-                <= storage.length {
-            var saved: [(NSRange, UIColor?)] = []
-            storage.enumerateAttribute(
-                .backgroundColor, in: want, options: []
-            ) { v, r, _ in
-                saved.append((r, v as? UIColor))
-            }
-            storage.addAttribute(.backgroundColor,
-                                 value: token, range: want)
-            coordinator.xselSegRange = want
-            coordinator.xselSegSaved = saved
-        }
     }
 
     static func dismantleUIView(_ tv: UITextView,
@@ -494,20 +389,12 @@ struct BlockTextView: UIViewRepresentable {
                 ed.pendingSelectionLength = 0
             }
         }
-        // F-09 二期段内分段着色刷新（状态机见
-        // refreshXSelHighlight）：置于内容重灌判
-        // 定之后——同轮重灌的新串由其自愈判定补
-        // 涂；组字中不入（见该注）。
-        if tv.markedTextRange == nil {
-            refreshXSelHighlight(
-                tv, coordinator: context.coordinator)
-        }
         // 行内标签胶囊的非编辑态刷新（HT236）：
         // 编辑中（第一响应者）不刷新——键入期恒字
         // 面、成形只在回车重建面（见 reloadCon-
         // tent）；失焦/外部变更后的更新轮在此按当
         // 前文本重算段集（删 # 溶解、改字面收
-        // 敛），变化才记行。组字中同 xsel 面不入。
+        // 敛），变化才记行。组字中不入。
         if tv.markedTextRange == nil,
            !tv.isFirstResponder,
            block.type != "codeBlock",
