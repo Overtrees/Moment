@@ -272,6 +272,13 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     right: var(--editor-top-inset-right);
     top: calc(env(safe-area-inset-top) + 7px);
 }
+/* MD 套用菜单钮（双态套用批入口③）：与菜单 fab 同
+   列、居其左（Web 无键盘工具栏宿主，落编辑页顶栏；
+   键盘弹起时顶栏恒可见）。 */
+.editor-fab.md-menu {
+    right: calc(var(--editor-top-inset-right) + 56px);
+    top: calc(env(safe-area-inset-top) + 7px);
+}
 
 
 /* 编辑态块级 Markdown（包括 .md-preview.block 内部）复用阅读态语义层级。 */
@@ -541,12 +548,23 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
        环与 .md-preview 的 focus-visible 同口径；源码编辑
        态 .md-src（data-mdstate="edit"，挂在 mdsrc 编辑元
        素上）以静面底色 + 内嵌环与渲染正文分界——背景与
-       内嵌阴影均不入布局，两态切换零位移；骨架字面本身
-       即源码文本，呈现层不另造标记样式。公式渲染复用既
-       有 .math-* 口径（core MathML），在热区内光标与整
-       块同为指针（点击公式即点整块、同入源码编辑）。 */
+       内嵌阴影均不入布局，两态切换零位移；骨架弱化
+       （双态套用批 §2.8④）：挂载初值由
+       md_source_painted_html 把骨架段包 .md-skel span、
+       以 MD 域次级色弱化，正文逐字不变、为视觉主体
+       （span 对 innerText 透明、与纯文本编辑模型相
+       容；打字新生骨架下次进入编辑态时才弱化）。公式
+       渲染复用既有 .math-* 口径（core MathML），在热
+       区内光标与整块同为指针（点击公式即点整块、同
+       入源码编辑）。 */
     .editor-body .md-hit:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
     .editor-body .md-src { background: var(--fill-subtle); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px var(--border-color); }
+    .editor-body .md-src .md-skel { color: var(--md-text-muted); }
+    /* 选区套用浮条（双态套用批入口②）：玻璃单行图标
+       条，几何由 MdApplyBar 按选区矩形内联给定
+       left/top；按钮 36px 触达面、图标 currentColor。 */
+    .md-apply-bar { position: fixed; z-index: 3002; display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-12); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); box-shadow: var(--shadow-float-soft); }
+    .md-apply-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-8); background: transparent; cursor: pointer; touch-action: manipulation; }
     .editor-body .md-hit .math-inline,
     .editor-body .md-hit .math-block { cursor: pointer; }
     .slash-panel { overscroll-behavior: contain; scrollbar-width: thin; }

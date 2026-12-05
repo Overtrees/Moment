@@ -16,6 +16,9 @@ pub(in crate::editor) struct PanelFx {
     pub(in crate::editor) link_click: Signal<Option<(String, String)>>,
     pub(in crate::editor) link_pos: Signal<(f64, f64, f64)>,
     pub(in crate::editor) media_req: Signal<Option<MediaReq>>,
+    /// 选区套用浮条锚点（双态套用批入口②）：Some =
+    /// (选区中心 x, 顶, 底)，桥 mdBar/mdBarClose 维护。
+    pub(in crate::editor) md_bar: Signal<Option<(f64, f64, f64)>>,
 }
 
 pub(in crate::editor) fn use_typed(
@@ -109,7 +112,10 @@ let link_click = use_signal(|| Option::<(String, String)>::None);
 let link_pos = use_signal(|| (20f64, 160f64, 200f64));
 // 媒体选择请求（斜杠图片/画廊、图文块换图）
 let media_req = use_signal(|| Option::<MediaReq>::None);
-    PanelFx { panel, focus_req, card_caret, slash_click, link_for, link_click, link_pos, media_req }
+// 选区套用浮条（双态套用批入口②）：桥按原生选区在场
+// 与否发 mdBar/mdBarClose，渲染面据此挂/卸浮条。
+let md_bar = use_signal(|| Option::<(f64, f64, f64)>::None);
+    PanelFx { panel, focus_req, card_caret, slash_click, link_for, link_click, link_pos, media_req, md_bar }
 }
 
 pub(in crate::editor) fn use_trail_materialize(

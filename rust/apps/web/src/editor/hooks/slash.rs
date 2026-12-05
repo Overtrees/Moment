@@ -30,7 +30,37 @@ pub(in crate::editor) fn use_slash_click(
             slash_record_recent(&act);
             let persist = persist.clone();
             if INLINE_ACTS.contains(&act.as_str()) {
+                // 源码编辑态宿主（双态套用批 §2.8③）：行
+                // 内命令在源码里是字面标记（** 等），走
+                // __mnInlineSrc 以纯文本口径包裹、回源码
+                // 文本整块落单文本节点——元素包裹路
+                // （__mnInline + editor_html_to_inlines）
+                // 会把标记解析成行内节点、腐蚀源码形态。
+                let in_src = md_edit.read().as_deref() == Some(bid.as_str());
                 spawn(async move {
+                    if in_src {
+                        let js = format!(
+                            "dioxus.send(window.__mnInlineSrc ? window.__mnInlineSrc({}, {}) : '');",
+                            serde_json::to_string(&act).unwrap_or_default(),
+                            serde_json::to_string(&bid).unwrap_or_default()
+                        );
+                        let mut eval = document::eval(&js);
+                        let text = eval.recv::<String>().await.unwrap_or_default();
+                        let mut d = doc.read().clone();
+                        if let Some(loc) = find_loc(&d, &bid) {
+                            node_at_mut(&mut d, loc).children =
+                                Some(vec![text_node(&text)]);
+                            doc.set(d.clone());
+                            persist.call(d, title.read().clone(), data);
+                            diag::log("EDIT", &format!("slash inline src {act} {bid}"));
+                        } else {
+                            diag::log_warn(
+                                "EDIT",
+                                &format!("slash inline src {act} discarded: block {bid} gone"),
+                            );
+                        }
+                        return;
+                    }
                     let js = format!(
                         "dioxus.send(window.__mnInline ? window.__mnInline({}, {}) : '');",
                         serde_json::to_string(&act).unwrap_or_default(),

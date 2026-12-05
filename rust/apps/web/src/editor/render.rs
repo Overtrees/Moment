@@ -42,6 +42,7 @@ pub(super) const SLASH_CMDS: &[SlashCmd] = &[
     SlashCmd { act: "link", icon: "link", title: "slash.link", sub: "slash.link_sub", shortcut: "[](url)", group: 0, oid: "link", ty: "inline_link", kw: "l link 链接 超链接", py: "lj" },
     SlashCmd { act: "code", icon: "code", title: "slash.code", sub: "slash.code_sub", shortcut: "` `", group: 0, oid: "code", ty: "inline_code", kw: "c code 代码 内联", py: "dm" },
     SlashCmd { act: "strikethrough", icon: "strikethrough", title: "slash.strikethrough", sub: "slash.strikethrough_sub", shortcut: "~~ ~~", group: 0, oid: "strikethrough", ty: "inline_strike", kw: "s strike strikethrough 删除线", py: "scx" },
+    SlashCmd { act: "formula", icon: "formula", title: "slash.formula", sub: "slash.formula_sub", shortcut: "$ $", group: 0, oid: "formula", ty: "inline_formula", kw: "formula math tex 公式 数学", py: "gs" },
     SlashCmd { act: "imgTextCard", icon: "imgTextCard", title: "slash.img_text_card", sub: "slash.img_text_card_sub", shortcut: "", group: 1, oid: "imgTextCard", ty: "imgTextCard", kw: "image text card 图文 卡片", py: "twkp" },
     SlashCmd { act: "imageTextRow", icon: "imageTextRow", title: "slash.image_text_row", sub: "slash.image_text_row_sub", shortcut: "", group: 1, oid: "imageTextRow", ty: "imageTextRow", kw: "image text row 图文 混排 左右", py: "twhp" },
     SlashCmd { act: "musicCard", icon: "music", title: "slash.music_card", sub: "slash.music_card_sub", shortcut: "", group: 1, oid: "musicCard", ty: "musicCard", kw: "m music 音乐 卡片", py: "yykp" },
@@ -610,7 +611,7 @@ pub(super) fn EditorBlock(
             // text_runs 同一趟分类），不在此重跑 md_classify。
             if editing || (!active && para_md) {
                 if editing {
-                    let esc = moment_core::escape_text(&plain).replace('\n', "<br>");
+                    let esc = md_source_painted_html(&plain);
                     rsx! {
                         EditableDiv {
                             node,
@@ -941,6 +942,156 @@ pub(super) fn submit_slash_link(
         return;
     }
     link_click.set(Some((bid.to_string(), u)));
+}
+
+/// 骨架段追加（md_source_painted_html 内部）：非空才
+/// 包 span，空段不产空元素。
+fn push_skel_span(out: &mut String, s: &str) {
+    if s.is_empty() {
+        return;
+    }
+    out.push_str("<span class=\"md-skel\">");
+    out.push_str(&moment_core::escape_text(s));
+    out.push_str("</span>");
+}
+
+/// 正文行装饰追加：$…$ 定界符与表格竖线包骨架
+/// span，其余逐字转义。只加包裹、正文逐字不变；$
+/// 无同行闭合对时按普通字符处理。
+fn push_source_body(out: &mut String, s: &str) {
+    let bytes = s.as_bytes();
+    let mut i = 0usize;
+    let mut plain_start = 0usize;
+    while i < bytes.len() {
+        let ch = s[i..].chars().next().unwrap_or(' ');
+        if ch == '$' {
+            if let Some(rel) = s[i + 1..].find('$') {
+                if plain_start < i {
+                    out.push_str(&moment_core::escape_text(&s[plain_start..i]));
+                }
+                push_skel_span(out, "$");
+                if rel > 0 {
+                    out.push_str(&moment_core::escape_text(&s[i + 1..i + 1 + rel]));
+                }
+                push_skel_span(out, "$");
+                i = i + 1 + rel + 1;
+                plain_start = i;
+                continue;
+            }
+        }
+        if ch == '|' {
+            if plain_start < i {
+                out.push_str(&moment_core::escape_text(&s[plain_start..i]));
+            }
+            push_skel_span(out, "|");
+            i += 1;
+            plain_start = i;
+            continue;
+        }
+        i += ch.len_utf8();
+    }
+    if plain_start < s.len() {
+        out.push_str(&moment_core::escape_text(&s[plain_start..]));
+    }
+}
+
+/// Callout 首行头切分："> [!TYPE]" + 可选折叠符 +
+/// 可选一个空格为骨架，返回标题起的余串；非此形返
+/// 回 None（落通用引用前缀）。
+fn callout_head_rest(t: &str) -> Option<&str> {
+    let after = t.strip_prefix("> [!")?;
+    let end = after.find(']')?;
+    let mut rest = &after[end + 1..];
+    if rest.starts_with('+') || rest.starts_with('-') {
+        rest = &rest[1..];
+    }
+    Some(rest.strip_prefix(' ').unwrap_or(rest))
+}
+
+/// 行首骨架前缀切分（标题/待办/无序/有序/引用，与
+/// md_source_for 的产出形态对齐）：返回（骨架,
+/// 余串）；无骨架返回 None。
+fn line_skeleton_prefix(t: &str) -> Option<(&str, &str)> {
+    let hashes = t.chars().take_while(|c| *c == '#').count();
+    if (1..=6).contains(&hashes) && t[hashes..].starts_with(' ') {
+        return Some((&t[..hashes + 1], &t[hashes + 1..]));
+    }
+    for p in ["- [ ] ", "- [x] ", "- [X] ", "- [] "] {
+        if let Some(r) = t.strip_prefix(p) {
+            return Some((p, r));
+        }
+    }
+    if let Some(r) = t.strip_prefix("- ") {
+        return Some(("- ", r));
+    }
+    let digits = t.chars().take_while(|c| c.is_ascii_digit()).count();
+    if digits > 0 && t[digits..].starts_with(". ") {
+        return Some((&t[..digits + 2], &t[digits + 2..]));
+    }
+    if let Some(r) = t.strip_prefix("> ") {
+        return Some(("> ", r));
+    }
+    if t == ">" {
+        return Some((">", ""));
+    }
+    None
+}
+
+/// MD 源码骨架弱化涂装（双态套用批 §2.8④）：编辑态
+/// 初值 HTML 的构造单点——逐行把骨架（标题 #、引用
+/// >、callout [!TYPE] 头、列表/待办标记、代码围栏
+/// 行、分隔线）包 <span class="md-skel">（CSS 以次
+/// 级色弱化、正文为视觉主体），正文经
+/// push_source_body 同路弱化 $ 定界符与表格竖线。
+/// 涂装只加 span 包裹、正文逐字不变：span 对
+/// innerText 透明，mdText 同步、斜杠令牌切分、
+/// editor_html_to_inlines 读回三路均按纯文本口径，
+/// 与 S1 派生涂装 span 同性质。只在挂载初值生效——
+/// 打字中新生的骨架字符在下次进入编辑态时才弱化：
+/// 活 DOM 逐键重涂会与光标/组字打架，此为与纯文
+/// 本编辑模型相容的登记边界。
+pub(super) fn md_source_painted_html(src: &str) -> String {
+    let mut out = String::new();
+    let mut in_fence = false;
+    for (idx, line) in src.split('\n').enumerate() {
+        if idx > 0 {
+            out.push_str("<br>");
+        }
+        let t = line.trim_start();
+        let indent = &line[..line.len() - t.len()];
+        if !indent.is_empty() {
+            out.push_str(&moment_core::escape_text(indent));
+        }
+        if t.starts_with("```") {
+            in_fence = !in_fence;
+            push_skel_span(&mut out, t);
+            continue;
+        }
+        if in_fence {
+            out.push_str(&moment_core::escape_text(t));
+            continue;
+        }
+        let tt = t.trim_end();
+        if tt.len() >= 3
+            && (tt.chars().all(|c| c == '-')
+                || tt.chars().all(|c| c == '*')
+                || tt.chars().all(|c| c == '_'))
+        {
+            push_skel_span(&mut out, tt);
+            continue;
+        }
+        let mut rest = t;
+        if let Some(r) = callout_head_rest(t) {
+            let head = &t[..t.len() - r.len()];
+            push_skel_span(&mut out, head);
+            rest = r;
+        } else if let Some((head, r)) = line_skeleton_prefix(t) {
+            push_skel_span(&mut out, head);
+            rest = r;
+        }
+        push_source_body(&mut out, rest);
+    }
+    out
 }
 
 /// 斜杠面板：21 条命令（基础/媒体两组）+ 链接表单态。定位用
@@ -1278,6 +1429,83 @@ pub(super) fn SlashPanel(
                         kbd { "yykp" }
                         " {crate::i18n::t(\"slash.empty_hint_3\")}"
                     }
+                }
+            }
+        }
+    }
+}
+
+/// 选区套用浮条（双态套用批三入口矩阵入口②）：有
+/// 选区时由桥 mdBar 消息唤起（锚 = 选区矩形），项
+/// 集与斜杠面板同源——SLASH_CMDS 中可套用子集
+/// （段级双态项 + 公式 + 普通文本，谓词读 ops 的
+/// 双态集单点）。按钮 pointerdown 先行
+/// preventDefault：点按不夺焦、不收拢原生选区，
+/// 分发经桥 __mnMdApply 以当时的选区快照走
+/// mdApply op（op 与态机仍单点、本组件只承接呈现
+/// 与触发）。定位：选区上方优先、空间不足落下
+/// 方，横向按条宽钳制在视口内。
+#[component]
+pub(super) fn MdApplyBar(
+    anchor_x: f64,
+    anchor_top: f64,
+    anchor_bottom: f64,
+    mut md_bar: Signal<Option<(f64, f64, f64)>>,
+) -> Element {
+    let (vx, vy, vw) = web_sys::window()
+        .map(|w| {
+            let iw = w.inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(0.0);
+            match w.visual_viewport() {
+                Some(vp) => (vp.offset_left(), vp.offset_top(), vp.width()),
+                None => (0.0, 0.0, iw),
+            }
+        })
+        .unwrap_or((0.0, 0.0, 0.0));
+    let items: Vec<&SlashCmd> = SLASH_CMDS
+        .iter()
+        .filter(|c| {
+            super::ops::MD_BISTATE_ACTS.contains(&c.act)
+                || c.act == "formula"
+                || c.act == "paragraph"
+        })
+        .collect();
+    let bar_w = items.len() as f64 * 38.0 + 8.0;
+    let left = (anchor_x - bar_w / 2.0)
+        .max(vx + 8.0)
+        .min((vx + vw - bar_w - 8.0).max(vx + 8.0));
+    let mut top = anchor_top - 50.0;
+    if top < vy + 70.0 {
+        top = anchor_bottom + 8.0;
+    }
+    let style = format!("left:{left}px;top:{top}px");
+    rsx! {
+        div {
+            class: "md-apply-bar",
+            style: "{style}",
+            role: "toolbar",
+            "aria-label": "{crate::i18n::t(\"editor.md_menu_aria\")}",
+            for c in items {
+                button {
+                    class: "md-apply-btn",
+                    "data-act": "{c.act}",
+                    title: "{crate::i18n::t(c.title)}",
+                    "aria-label": "{crate::i18n::t(c.title)}",
+                    onpointerdown: {
+                        let act = c.act;
+                        move |e: Event<PointerData>| {
+                            e.prevent_default();
+                            md_bar.set(None);
+                            spawn(async move {
+                                let js = format!(
+                                    "window.__mnMdApply && window.__mnMdApply({}); dioxus.send(null);",
+                                    serde_json::to_string(act).unwrap_or_default()
+                                );
+                                let mut eval = document::eval(&js);
+                                let _ = eval.recv::<Value>().await;
+                            });
+                        }
+                    },
+                    crate::icons::Icon { name: c.icon.to_string(), size: 18, stroke_width: "1.9".to_string(), stroke: "currentColor".to_string() }
                 }
             }
         }

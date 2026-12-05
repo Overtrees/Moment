@@ -1,4 +1,7 @@
-// 专用探针：MD 双态呈现面（web-md-bistate-view）。
+// 专用探针：MD 双态呈现面 + 套用面（web-md-bistate-view
+// 与双态套用批合流绑定；丙线 MB 断言集经本文件头
+// CONTRACT 表绑定实跑形态——原骨架版 bound=false/
+// 退出码 2 形态已退役，本文件即绑定后形态）。
 // 病史：MD 源段的渲染态（.md-hit 预览）与源码编辑态
 // （mdsrc）此前无显式状态标记、编辑态与普通段落同形无
 // 分界，状态契约只能靠 data-btype 旁敲；渲染态的键盘激
@@ -10,6 +13,24 @@
 // 续写）、块级预览后下方一行（尾随段）存在且点入落段
 // 首。状态机本体（回车生效/失焦不提交）归双态甲线，不
 // 在本探针断言面。
+// 套用面（MB 集）：三入口分流（打 / 新建为既有面、
+// 本探针锁入口②选区浮条与入口③顶栏钮开同一面
+// 板）、多段选区逐段套用、公式选区包裹、编辑态内
+// 再套用（换骨架/脱骨架）、骨架弱化 span 在位、
+// 「不毁选区」负对照（浮条开/关后原生选区端点逐
+// 字不变）。
+// CONTRACT（丙线骨架表 → 本文件绑定）：
+//   bound     = true（下列访问器即本文件实现）
+//   stateOf   = hitInfo/editState：render ⇔ .md-hit
+//               [data-mdstate="render"]；edit ⇔
+//               [data-btype="mdsrc"][data-mdstate="edit"]
+//   editText  = editState().text（mdsrc 口径）
+//   renderFace= hitInfo().text（.md-hit textContent）
+//   blockSel  = [data-bid="..."] ∪ .md-hit[data-bids]
+//   mathFace  = .md-hit 内 .math-inline/MathML 在位
+//   diagTokens= 入编辑 'md preview -> source edit'、
+//               套用 'md apply span'、提交 'md source
+//               done'（词面以 dispatch/ops 实际记行为准）
 // 用法：node probe_md_bistate.mjs [base]
 import { chromium } from 'playwright-core';
 
@@ -52,7 +73,13 @@ const FIXTURE = [
     para('mb-math', '# 公式 $x^2+y^2$ 览'),
     para('mb-l1', '- 清单甲'),
     para('mb-l2', '- 清单乙'),
+    para('mb-p1', '普通段落甲选中文字'),
+    para('mb-p2', '普通段落乙尾巴'),
+    para('mb-p3', '公式包裹目标文字'),
     para('mb-code', '```\nlet a = 1;\nlet b = 2;\n```'),
+    para('mb-trail', ''),
+    para('mb-p4', '负对照甲段落'),
+    para('mb-p5', '负对照乙段落'),
   ]),
 ];
 const fixtureZip = zipStore([
@@ -88,6 +115,43 @@ const editState = () => page.evaluate(() => {
   if (!el) return null;
   return { bid: el.dataset.bid, state: el.dataset.mdstate, cls: el.className, text: el.textContent, lines: el.innerText.split('\n').length };
 });
+// 套用面访问器（CONTRACT 绑定）：浮条项集与原生选区端点。
+const barInfo = () => page.evaluate(() => {
+  const bar = document.querySelector('.md-apply-bar');
+  if (!bar) return null;
+  return { acts: [...bar.querySelectorAll('[data-act]')].map((b) => b.dataset.act) };
+});
+const selInfo = () => page.evaluate(() => {
+  const s = window.getSelection();
+  if (!s.rangeCount) return null;
+  const bidOf = (n) => {
+    const el = n && n.nodeType === 1 ? n : n && n.parentElement;
+    return el && el.closest ? el.closest('[data-bid]')?.dataset.bid : null;
+  };
+  return { text: s.toString(), aBid: bidOf(s.anchorNode), fBid: bidOf(s.focusNode) };
+});
+// 以文本游走口径在 [data-bid] 元素内建选区（偏移 = JS 字符串长）。
+const selectAcross = (aBid, aOff, fBid, fOff) => page.evaluate(([aBid, aOff, fBid, fOff]) => {
+  const pos = (bid, off) => {
+    const el = document.querySelector(`[data-bid="${bid}"]`);
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n = null; let acc = 0; let last = null;
+    while ((n = w.nextNode())) {
+      last = n;
+      if (acc + n.textContent.length >= off) return [n, off - acc];
+      acc += n.textContent.length;
+    }
+    return [last, last ? last.textContent.length : 0];
+  };
+  const [an, ao] = pos(aBid, aOff);
+  const [fn, fo] = pos(fBid, fOff);
+  const r = document.createRange();
+  r.setStart(an, ao);
+  r.setEnd(fn, fo);
+  const s = window.getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+}, [aBid, aOff, fBid, fOff]);
 
 // ---------- 渲染态：标记恰位 + 成品样式（无骨架字面） ----------
 let hits = await hitInfo();
@@ -149,6 +213,93 @@ ok('键盘回车进代码编辑态', es?.bid === 'mb-code' && es?.state === 'edi
 ok('代码编辑态多行源码完整（围栏 + 两行代码）',
   !!es && es.lines >= 4 && es.text.includes('let a = 1;') && es.text.includes('let b = 2;'),
   JSON.stringify({ lines: es?.lines, text: es?.text }));
+
+// ═══ MB 套用面（双态套用批；CONTRACT 绑定）═══
+
+// ---------- MB-D 骨架弱化：编辑态挂载初值骨架 span 在位 ----------
+await page.click('.md-hit[data-bids="mb-head"]');
+await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-head', null, { timeout: 8000 }).catch(() => {});
+const skel = await page.evaluate(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  if (!el) return null;
+  return { spans: [...el.querySelectorAll('.md-skel')].map((s) => s.textContent), text: el.textContent };
+});
+ok('MB-D 骨架弱化：标题骨架 # 包 .md-skel、正文逐字不变',
+  !!skel && skel.spans.includes('# ') && skel.text === '# 双态标题行', JSON.stringify(skel));
+
+// ---------- MB-C 编辑态内再套用：换骨架（标题→引用）→ 脱骨架 ----------
+await page.keyboard.type('/yy');
+await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
+ok('MB-C 编辑态内打 / 开菜单（mdsrc 侦测放行）', !!(await page.$('#slash-panel')));
+await page.click('#slash-panel [data-act="quote"]');
+await page.waitForFunction(() => {
+  const el = document.querySelector('[data-btype="mdsrc"]');
+  return el && el.dataset.bid === 'mb-head' && el.textContent.includes('> 双态标题行');
+}, null, { timeout: 8000 }).catch(() => {});
+es = await editState();
+ok('MB-C 换项=换骨架：标题源码 → 引用源码（正文逐字、# 不残留）',
+  es?.bid === 'mb-head' && es.text.includes('> 双态标题行') && !es.text.includes('#'), JSON.stringify(es?.text));
+await page.keyboard.type('/wb');
+await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
+await page.click('#slash-panel [data-act="paragraph"]');
+await page.waitForFunction(() => {
+  if (document.querySelector('[data-btype="mdsrc"]')) return false;
+  const el = document.querySelector('[data-bid="mb-head"]');
+  return !!el && el.textContent === '双态标题行' && !document.querySelector('.md-hit[data-bids="mb-head"]');
+}, null, { timeout: 8000 }).catch(() => {});
+es = await editState();
+ok('MB-C 脱骨架：paragraph 剥引用骨架回普通段（退出编辑态、正文逐字）',
+  es === null && !!(await page.$('[data-bid="mb-head"]')));
+
+// ---------- MB-A 入口②：多段选区浮条逐段套用（todo） ----------
+await selectAcross('mb-p1', 2, 'mb-p2', 3);
+await page.waitForSelector('.md-apply-bar', { timeout: 8000 }).catch(() => {});
+const bar = await barInfo();
+ok('MB-A 有选区 → 浮条浮出且项集含双态项+公式+普通文本',
+  !!bar && bar.acts.includes('todo') && bar.acts.includes('formula') && bar.acts.includes('paragraph') && bar.acts.includes('heading1'),
+  JSON.stringify(bar));
+await page.click('.md-apply-bar [data-act="todo"]');
+await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-p1', null, { timeout: 8000 }).catch(() => {});
+es = await editState();
+ok('MB-A 逐段套用：首段入编辑态、整段包待办骨架（选区外文本不丢）',
+  es?.bid === 'mb-p1' && es.text === '- [ ] 普通段落甲选中文字', JSON.stringify(es?.text));
+hits = await hitInfo();
+ok('MB-A 逐段套用：次段独立成源码段（渲染态待办预览、正文在位）',
+  hits.some((h) => h.bids === 'mb-p2' && h.state === 'render' && h.text.includes('普通段落乙尾巴')),
+  JSON.stringify(hits.map((h) => h.bids)));
+
+// ---------- MB-F 公式选区包裹（入口②行内路） ----------
+await selectAcross('mb-p3', 4, 'mb-p3', 6);
+await page.waitForSelector('.md-apply-bar', { timeout: 8000 }).catch(() => {});
+await page.click('.md-apply-bar [data-act="formula"]');
+await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-p3', null, { timeout: 8000 }).catch(() => {});
+es = await editState();
+ok('MB-F 公式包裹：选区文字成 TeX 主体、宿段入编辑态',
+  es?.bid === 'mb-p3' && es.text === '公式包裹$目标$文字', JSON.stringify(es?.text));
+
+// ---------- MB-NC 负对照：浮条开/关不毁选区 ----------
+await selectAcross('mb-p4', 0, 'mb-p5', 3);
+await page.waitForSelector('.md-apply-bar', { timeout: 8000 }).catch(() => {});
+const selBefore = await selInfo();
+await page.keyboard.press('Escape');
+await page.waitForSelector('.md-apply-bar', { state: 'detached', timeout: 8000 }).catch(() => {});
+const selAfter = await selInfo();
+ok('MB-NC 浮条 Esc 关闭后原生选区端点逐字不变（不毁选区）',
+  !!selBefore && !!selAfter && selBefore.text === selAfter.text
+    && selBefore.aBid === selAfter.aBid && selBefore.fBid === selAfter.fBid,
+  JSON.stringify({ selBefore, selAfter }));
+
+// ---------- MB-A3 入口③：顶栏钮开同一面板、段级套当前段 ----------
+await page.click('[data-bid="mb-p5"]');
+await page.waitForTimeout(300);
+await page.click('.editor-fab.md-menu');
+await page.waitForSelector('#slash-panel', { timeout: 8000 }).catch(() => {});
+ok('MB-A3 仅光标点样式钮 → 同一斜杠面板打开', !!(await page.$('#slash-panel')));
+await page.click('#slash-panel [data-act="heading2"]');
+await page.waitForFunction(() => document.querySelector('[data-btype="mdsrc"]')?.dataset.bid === 'mb-p5', null, { timeout: 8000 }).catch(() => {});
+es = await editState();
+ok('MB-A3 段级项套当前段：普通段 → 二级标题源码编辑态',
+  es?.bid === 'mb-p5' && es.text === '## 负对照乙段落', JSON.stringify(es?.text));
 
 await browser.close();
 L(fails === 0 ? 'PROBE PASS' : `PROBE FAILURES: ${fails}`);

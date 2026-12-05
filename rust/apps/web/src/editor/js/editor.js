@@ -346,6 +346,14 @@
     // 面板时记在 dataset（块内任意位置可触发）；缺失时兜底用
     // 「块首到光标」。剥离结果记在 el.__mnStrip 供行内命令按
     // 偏移修正选区（选区是在剥离前捕获的）。
+    // 入口③（顶栏钮开菜单，双态套用批）无令牌：唤起方
+    // 预置 slashNone，此处直接不剥——否则下方回溯兜底
+    // 会把正文里手打的 '/'（如日期 12/05）误作令牌吃掉。
+    if (el.dataset.slashNone) {
+      delete el.dataset.slashNone;
+      el.__mnStrip = { pos: 0, len: 0 };
+      return;
+    }
     let start = parseInt(el.dataset.slashPos || 'NaN', 10);
     let len = parseInt(el.dataset.slashLen || 'NaN', 10);
     if (isNaN(start) || isNaN(len) || start < 0 || len <= 0) {
@@ -858,9 +866,18 @@
             slashFollowBid = el.dataset.bid;
             dioxus.send(JSON.stringify({ op: 'slashLink', id: el.dataset.bid }));
           } else if (INLINE_ACTS.indexOf(act) >= 0) {
-            // applyInline 内部先捕获选区再剥离令牌（顺序反了选区会失效）
-            const html = applyInline(act, el);
-            dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html }));
+            if (el.dataset.btype === 'mdsrc') {
+              // 源码态行内命令（双态套用批 §2.8③）：
+              // 字面标记包裹、经 mdText 落源码模型
+              // （元素包裹 + pasteSync 会把标记解析成
+              // 行内节点、腐蚀源码形态）。
+              applyInlineSource(act, el);
+              dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
+            } else {
+              // applyInline 内部先捕获选区再剥离令牌（顺序反了选区会失效）
+              const html = applyInline(act, el);
+              dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html }));
+            }
             dioxus.send(JSON.stringify({ op: 'slashClose' }));
           } else {
             stripSlash(el);
@@ -878,6 +895,10 @@
       // 下方选区/编辑处理，不再另发 slashClose。
       if (e.key === 'Escape') { return; }
     }
+    // 选区浮条 Esc 关闭（双态套用批入口②）：只关浮
+    // 条、不动选区（负对照口径：关条后原生选区端点
+    // 逐字不变，探针锁此面）。
+    if (e.key === 'Escape' && mdBarShown) { closeMdBar(); return; }
     // 原生跨段选区守卫（S3）：原生选区跨段在场时编辑键直
     // 读原生端点走 replaceRange（nativeEditSpan），置于其
     // 余编辑分支之前判定。
@@ -1138,40 +1159,26 @@
   // 结束重放共用同一入口。先走 B-9 错位粘贴回收（命中即
   // 还原该块并转交胶囊、跳过常规管线，与原版 resolve 后
   // return 同口径），其余分支与原监听同序。
-  function processInput(el) {
-    if (musicPasteRecover(el)) return;
-    if (el.dataset.btype === 'mdsrc') {
-      dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
-      return;
-    }
-    if (el.dataset.btype === 'musicInput') {
-      // 音乐输入胶囊：文本只作待解析 URL 复检，绝不进斜杠
-      // 检测（URL 里的 '/' 会误触面板）也不落模型
-      dioxus.send(JSON.stringify({ op: 'musicInput', id: el.dataset.bid, text: el.innerText || '' }));
-      return;
-    }
-    // 批 4 B-4：自此以下分支（代码块早退 / 常规打字）全
-    // 部纳入打字增量同步调度——标脏 + 80ms 防抖，停顿后
-    // 落模型。mdsrc（逐键 mdText）与 musicInput（不落模
-    // 型）已在上方各自通道返回，不经此点。高亮/胶囊成形
-    // 自 S1 起由落模型后的派生重涂承担（__mnPaint），本
-    // 处不再有事件成形分支。
-    scheduleInputSync(el);
-    if (el.dataset.btype === 'codeBlock') return;
+  // 斜杠令牌侦测单点（普通段与 MD 源码段共用，双态
+  // 套用批 §2.8③ 起 mdsrc 同路）：触发面（斜杠审计
+  // S2，原版 token 模型）——光标之前最后一个 '/' 起、
+  // 到光标为止不含空白，即为斜杠令牌，块内任意位置
+  // 可触发、不限块首；锚点用光标 rect 而非块 rect
+  // （长块里面板要贴着光标，不是贴着块底）。触发抑
+  // 制（批 1 D-1，原版 use-slash 口径）：含当前 '/'
+  // 的非空白 token（剥前导括号引号）以 http(s)://
+  // 或 www. 开头时，该 '/' 是手打 URL 的一部分、不
+  // 是命令触发；查询超过 30 字同样不触发。
+  function slashDetect(el) {
+    // 真实打字上下文恒清入口③的无令牌标记（防残留
+    // 标记压掉真令牌的剥离）。
+    delete el.dataset.slashNone;
     const t = (el.innerText || '').replace(/\n$/, '');
     const panel = document.getElementById('slash-panel');
-    // 触发面（斜杠审计 S2，原版 token 模型）：光标之前最后一个
-    // '/' 起、到光标为止不含空白，即为斜杠令牌——块内任意位置
-    // 可触发，不限块首。锚点用光标 rect 而非块 rect（长块里
-    // 面板要贴着光标，不是贴着块底）。
     const c = caretInfo(el);
     const before = t.slice(0, c.offset);
     const slashAt = before.lastIndexOf('/');
     const query = slashAt >= 0 ? before.slice(slashAt + 1) : null;
-    // 触发抑制（批 1 D-1，原版 use-slash 口径）：含当前 '/'
-    // 的非空白 token（剥前导括号引号）以 http(s):// 或 www.
-    // 开头时，该 '/' 是手打 URL 的一部分、不是命令触发；
-    // 查询超过 30 字同样不触发（长查询不再是命令意图）。
     let urlToken = false;
     if (slashAt >= 0) {
       const tokMatch = before.slice(0, slashAt + 1).match(/\S+$/);
@@ -1189,6 +1196,35 @@
       delete el.dataset.slashPos;
       dioxus.send(JSON.stringify({ op: 'slashClose' }));
     }
+  }
+
+  function processInput(el) {
+    if (musicPasteRecover(el)) return;
+    if (el.dataset.btype === 'mdsrc') {
+      dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
+      // 编辑态内再套用（双态套用批 §2.8③）：源码块
+      // 内打 / 同开斜杠菜单——换项经 op_convert 的
+      // strip-then-wrap 换骨架、paragraph 脱骨架、
+      // 行内命令走字面标记包裹（keydown 面板分支与
+      // __mnInlineSrc 分流）。
+      slashDetect(el);
+      return;
+    }
+    if (el.dataset.btype === 'musicInput') {
+      // 音乐输入胶囊：文本只作待解析 URL 复检，绝不进斜杠
+      // 检测（URL 里的 '/' 会误触面板）也不落模型
+      dioxus.send(JSON.stringify({ op: 'musicInput', id: el.dataset.bid, text: el.innerText || '' }));
+      return;
+    }
+    // 批 4 B-4：自此以下分支（代码块早退 / 常规打字）全
+    // 部纳入打字增量同步调度——标脏 + 80ms 防抖，停顿后
+    // 落模型。mdsrc（逐键 mdText）与 musicInput（不落模
+    // 型）已在上方各自通道返回，不经此点。高亮/胶囊成形
+    // 自 S1 起由落模型后的派生重涂承担（__mnPaint），本
+    // 处不再有事件成形分支。
+    scheduleInputSync(el);
+    if (el.dataset.btype === 'codeBlock') return;
+    slashDetect(el);
     // 智能前缀不在桥侧单独触发（批 4 笔 3 清理）：打字已
     // 由上方 scheduleInputSync 以同一 80ms 防抖落模型，
     // Rust 侧在 inputSync 消息尾以 apply_smart_prefix 扫
@@ -1976,6 +2012,84 @@
     }
   });
 
+  // ── 选区套用浮条（双态套用批三入口矩阵入口②）──
+  // 非折叠选区两端落在普通文本块（非源码/代码/胶囊）
+  // 时唤起浮条：在场判定经 selectionchange 去抖
+  // 120ms（避开拖选中间态），在场期间每拍重报锚点
+  // 让浮条跟随选区（与斜杠面板跟随同口径）；选区收
+  // 拢/离开编辑区/斜杠面板打开即关。项集与套用分
+  // 发全在 Rust 侧（MdApplyBar / mdApply op），本节
+  // 只承接选区在场判定与锚点量测。
+  let mdBarShown = false;
+  let mdBarTimer = 0;
+  function closeMdBar() {
+    if (!mdBarShown) return;
+    mdBarShown = false;
+    dioxus.send(JSON.stringify({ op: 'mdBarClose' }));
+  }
+  function mdBarSync() {
+    if (document.getElementById('slash-panel')) { closeMdBar(); return; }
+    const sel = window.getSelection();
+    let rect = null;
+    if (sel.rangeCount && !sel.isCollapsed) {
+      const r = sel.getRangeAt(0);
+      if (root.contains(r.startContainer) && root.contains(r.endContainer)) {
+        const aEl = nodeBlockEl(sel.anchorNode);
+        const fEl = nodeBlockEl(sel.focusNode);
+        if (aEl && fEl && !isSrcBlock(aEl) && !isSrcBlock(fEl)) {
+          rect = r.getBoundingClientRect();
+        }
+      }
+    }
+    if (rect && (rect.width > 0 || rect.height > 0)) {
+      mdBarShown = true;
+      dioxus.send(JSON.stringify({ op: 'mdBar', x: rect.left + rect.width / 2, y: rect.top, b: rect.bottom }));
+    } else {
+      closeMdBar();
+    }
+  }
+  onGlobal(document, 'selectionchange', () => {
+    clearTimeout(mdBarTimer);
+    mdBarTimer = setTimeout(mdBarSync, 120);
+  });
+  // 选区套用分发（浮条点项的桥出口）：以当时的原生
+  // 选区端点（nativeEnds，与 S3 编辑守卫同读法；焦
+  // 点经 guardSpan 钳制不跨源码块）+ 全量同步图发
+  // mdApply，Rust 侧 op_md_apply_span 逐段套用。端
+  // 点取不到（选区已撤/落在源码块）记行放弃——浮
+  // 条点按已 preventDefault 保选区，正常路径恒可取。
+  window.__mnMdApply = (act) => {
+    const ends = nativeEnds();
+    if (!ends || ends.collapsed) { mnNote('md apply dropped: no span act=' + act); return; }
+    const ord = orderPair(ends.a, ends.f);
+    if (!ord) { mnNote('md apply dropped: unordered act=' + act); return; }
+    const f2 = guardSpan(ord[0], ord[1]);
+    dioxus.send(JSON.stringify({
+      op: 'mdApply', act,
+      aBid: ord[0].bid, aOff: ord[0].off,
+      fBid: f2.bid, fOff: f2.off,
+      sync: collectSync(),
+    }));
+  };
+  // 套用菜单入口③（仅光标）：以当前光标块 + 光标锚
+  // 点开同一斜杠面板（op/锚点量法与打 / 路全同，
+  // 段级项套当前段、行内/公式项走各自分发）。光标
+  // 不在可编辑块内记行放弃。
+  window.__mnOpenMdMenu = () => {
+    const sel = window.getSelection();
+    const el = sel.rangeCount ? nodeBlockEl(sel.anchorNode) : null;
+    const host = el ? hostOf(el) : null;
+    if (!el || !host || !host.isContentEditable) {
+      mnNote('md menu open dropped: no caret block');
+      return;
+    }
+    // 无令牌标记（stripSlash 据此不剥；面板已因打 /
+    // 打开时不置——彼时令牌真实在场、剥离口径不变）。
+    if (!document.getElementById('slash-panel')) el.dataset.slashNone = '1';
+    const a = slashCaretAnchor(el);
+    dioxus.send(JSON.stringify({ op: 'slash', id: el.dataset.bid, filter: '', x: a.x, y: a.y, b: a.b }));
+  };
+
   function restoreSel(el) {
     if (savedRange && el.contains(savedRange.startContainer)) {
       const sel = window.getSelection();
@@ -2130,6 +2244,59 @@
     const el = root.querySelector('[data-bid="' + bid + '"]');
     if (!el) return '';
     return applyInline(act, el);
+  };
+  // 源码态行内包裹（双态套用批 §2.8③）：mdsrc 里行
+  // 内命令的载体是字面标记（**粗** 等）而非元素——
+  // 以与 applyInline 同一偏移口径（剥令牌前捕获选
+  // 区、剥后按令牌差重建）在选区两端插标记文本；
+  // 无选区插标记 + 占位文「文字」并选中占位（与
+  // applyInline 无选区口径同形）。只做 DOM 操作，
+  // 落模型由调用方经 mdText/__mnInlineSrc 回读
+  // innerText 承接。hashtag 的 # 前缀在源码与普通
+  // 段同为纯文本插入、__mnInlineSrc 内仍走
+  // applyInline 原路。
+  const SRC_MARKS = { bold: '**', italic: '*', strikethrough: '~~', code: '`', highlight: '==' };
+  function applyInlineSource(act, el) {
+    const mark = SRC_MARKS[act];
+    if (!mark) return;
+    hostOf(el).focus();
+    const sel = window.getSelection();
+    let range = null;
+    if (sel.rangeCount && el.contains(sel.getRangeAt(0).startContainer)) {
+      range = sel.getRangeAt(0);
+    } else if (savedRange && el.contains(savedRange.startContainer)) {
+      range = savedRange;
+    }
+    let start = -1, len = 0;
+    if (range) {
+      const o = rangeOffsets(el, range);
+      start = o.start;
+      len = o.len;
+    }
+    stripSlash(el);
+    const strip = el.__mnStrip || { pos: 0, len: 0 };
+    if (start < 0) return;
+    if (start >= strip.pos + strip.len) start -= strip.len;
+    else if (start > strip.pos) { len = Math.max(0, len - (strip.pos + strip.len - start)); start = strip.pos; }
+    if (len > 0) {
+      // 先插尾标记再插首标记（首偏移不受尾插影响）
+      if (!selectRange(el, start + len, 0)) return;
+      window.getSelection().getRangeAt(0).insertNode(document.createTextNode(mark));
+      if (!selectRange(el, start, 0)) return;
+      window.getSelection().getRangeAt(0).insertNode(document.createTextNode(mark));
+      selectRange(el, start + mark.length, len);
+    } else {
+      if (!selectRange(el, start, 0)) return;
+      window.getSelection().getRangeAt(0).insertNode(document.createTextNode(mark + '文字' + mark));
+      selectRange(el, start + mark.length, 2);
+    }
+  }
+  window.__mnInlineSrc = (act, bid) => {
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return '';
+    if (act === 'hashtag') applyInline(act, el);
+    else applyInlineSource(act, el);
+    return el.innerText || '';
   };
   window.__mnApplyLink = (url, bid) => {
     // D-10（原版 use-slash.js applyLink 同点位）：URL 里的

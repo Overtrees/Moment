@@ -113,7 +113,7 @@ probe_undo_granularity。
 
 | 专项/审计探针（根目录保留） | 用途 |
 |---|---|
-| probe_md_bistate | MD 双态呈现面（web-md-bistate-view）：两态 data-mdstate 标记恰位、点击/键盘回编辑（公式同规、列表组合并）、代码编辑态多行源码、下方一行落段首；静态面由 verify_rustweb §83 守 |
+| probe_md_bistate | MD 双态呈现面 + 套用面（web-md-bistate-view 与双态套用批合流绑定，丙线 MB 集经文件头 CONTRACT 表绑定）：两态 data-mdstate 标记恰位、点击/键盘回编辑（公式同规、列表组合并）、代码编辑态多行源码、下方一行落段首；MB 套用面——骨架弱化 span、编辑态内再套用（换骨架/脱骨架）、选区浮条多段逐段套用、公式选区包裹、不毁选区负对照、顶栏钮开同一面板套当前段；静态面由 verify_rustweb §83/§84 守 |
 | probe_audit2 / 3 / 4 / 5 | 2026-11-22 审计抽查：生产站口径、多行粘贴存储保行、逐行打字成组形态、原版同口径对照 |
 | probe_pages_settings | 设置/备份/诊断双边只读审计 |
 | .scratch_slash_anchor / .scratch_slash_ancestor | 斜杠锚定量测（面板锚点与祖先链 containing block 判定） |

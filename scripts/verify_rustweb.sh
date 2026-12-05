@@ -4889,8 +4889,11 @@ if not m:
     bad("render.rs SLASH_CMDS 表未找到")
 else:
     body = m.group(1)
-    if body.count("SlashCmd {") != 23:
-        bad("SLASH_CMDS 项数 != 23（实数 %d）" % body.count("SlashCmd {"))
+    # 计数基线 23 → 24（双态套用批 20261205 改判注血统：
+    # formula 行内公式项同批落地——§2.8② 套用面补项，
+    # 非 §68 恢复面扩围；丙线清册 A6 的条件改判在此兑现）
+    if body.count("SlashCmd {") != 24:
+        bad("SLASH_CMDS 项数 != 24（实数 %d）" % body.count("SlashCmd {"))
     entry = 'act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_CMDS hashtag 条目缺失或字段漂移")
@@ -4921,7 +4924,7 @@ list_rs = read("src/list.rs")
 if "hashtag_value_search_mapping_web" not in list_rs:
     bad("list.rs 标签搜索映射单测缺失")
 if not fail:
-    print("✓ §68 斜杠标签恢复：SLASH_CMDS 23 项 + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+    print("✓ §68 斜杠标签恢复：SLASH_CMDS 24 项（23 + formula，双态套用批改判） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5602,8 +5605,45 @@ if i < 0 or j < 0:
     bad("editor.js focusout 监听定位失败")
 elif "op: 'mdDone'" in ejs[i:j]:
     bad("focusout 段仍发 mdDone（失焦提交应已摘除、AL-5）")
+# ── 套用批（§2.8 + 三入口矩阵）──
+# op 面：选区套用单点 + 往返保真件 + op_convert 三分流
+for t in ("pub(super) fn op_md_apply_span(", "fn strip_todo_marker(",
+          "fn apply_source_to_loc(", "md formula insert", "md strip to plain",
+          "md apply span", "md edit cleared by convert"):
+    if t not in ops:
+        bad(f"ops 套用件缺失：{t}")
+# 分发面：mdApply 落点武装同路 + 浮条锚点两臂
+for t in ('"mdApply" =>', '"mdBar" =>', '"mdBarClose" =>'):
+    if t not in disp:
+        bad(f"dispatch 套用臂缺失：{t}")
+if disp.count("sync_arm_md_focus_at(&fbid, off)") != 1:
+    bad("dispatch mdApply 臂未走 sync_arm_md_focus_at 落焦")
+# 桥面：三入口触发件 + mdsrc 侦测共用单点 + 源码行内包裹
+for t in ("window.__mnMdApply", "window.__mnOpenMdMenu", "function slashDetect(",
+          "function applyInlineSource(", "window.__mnInlineSrc",
+          "op: 'mdBar'", "op: 'mdApply'", "closeMdBar()", "el.dataset.slashNone"):
+    if t not in ejs:
+        bad(f"editor.js 套用件缺失：{t}")
+if ejs.count("slashDetect(el);") != 2:
+    bad("slashDetect 应恰两处调用（普通段 + mdsrc 再套用）")
+# 呈现/触发面：浮条组件 + 公式菜单项 + 骨架涂装构造点
+for t in ("pub(super) fn MdApplyBar(", 'act: "formula"',
+          "md_source_painted_html(&plain)", "pub(super) fn md_source_painted_html("):
+    if t not in render:
+        bad(f"render 套用件缺失：{t}")
+if "__mnInlineSrc" not in slash:
+    bad("hooks/slash 行内路未分流源码宿主（__mnInlineSrc）")
+icons = (web / "src/icons.rs").read_text(encoding="utf-8")
+if '"formula" => "M18 5H8l6 7-6 7h10"' not in icons:
+    bad("icons.rs formula 图标缺失")
+import json as _json
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    d = _json.loads((web / "lang" / f"{code}.json").read_text(encoding="utf-8"))
+    for k in ("slash.formula", "slash.formula_sub", "editor.md_menu_aria"):
+        if not d.get(k):
+            bad(f"lang/{code} 缺键 {k}")
 if not fail:
-    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 失焦不提交负对照")
+    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 失焦不提交负对照 / 套用批（mdApply 选区单点 + 往返保真件 + op_convert 三分流 + 三入口触发件 + 公式项/图标/五语键）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5662,6 +5702,17 @@ else:
 for t in (".editor-body .md-hit:focus-visible", ".editor-body .md-hit .math-inline"):
     if t not in css:
         bad(f"editor.css 双态呈现缺失：{t}")
+# 骨架弱化（套用批 §2.8④）：.md-skel 走 MD 域次级色令牌、禁裸色
+ms = re.search(r"\.editor-body \.md-src \.md-skel \{([^}]*)\}", css)
+if not ms:
+    bad("editor.css 缺 .md-skel 骨架弱化规则")
+else:
+    if "var(--md-text-muted)" not in ms.group(1) or "#" in ms.group(1):
+        bad(".md-skel 未走 --md-text-muted 令牌或含裸色")
+# 选区浮条呈现（套用批入口②）：玻璃条 + 按钮两规则在位
+for t in (".md-apply-bar {", ".md-apply-btn {"):
+    if t not in css:
+        bad(f"editor.css 套用浮条规则缺失：{t}")
 # 探针在位 + 登记
 if not (root / "tests/probe_md_bistate.mjs").exists():
     bad("probe_md_bistate 未建")
@@ -5669,7 +5720,7 @@ run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
 if "probe_md_bistate" not in run_all:
     bad("probe_md_bistate 未登记 run_all")
 if not fail:
-    print("✓ §84 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 探针登记")
+    print("✓ §84 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 骨架弱化令牌（.md-skel）/ 套用浮条呈现 / 探针登记")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

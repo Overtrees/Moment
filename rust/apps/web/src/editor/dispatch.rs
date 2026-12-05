@@ -166,6 +166,7 @@ pub(super) fn handle_bridge_msg(
     mut card_menu: Signal<Option<crate::blocks::CardMenuState>>,
     mut card_edit: Signal<Option<String>>,
     mut media_req: Signal<Option<MediaReq>>,
+    mut md_bar: Signal<Option<(f64, f64, f64)>>,
     persist: &PersistHandle,
     layout_sig: Signal<Option<moment_core::MemoLayout>>,
 ) -> (bool, bool) {
@@ -552,6 +553,44 @@ pub(super) fn handle_bridge_msg(
                 persist.call(doc.read().clone(), title.read().clone(), data);
                 diag::log("EDIT", &format!("md source done {bid}"));
             }
+        }
+        "mdBar" => {
+            // 选区套用浮条唤起（双态套用批入口②）：桥按
+            // 原生选区在场判定后发来选区矩形锚点。
+            let x = v.get("x").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            let y = v.get("y").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            let b = v.get("b").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            md_bar.set(Some((x, y, b)));
+        }
+        "mdBarClose" => {
+            if md_bar.read().is_some() {
+                md_bar.set(None);
+            }
+        }
+        "mdApply" => {
+            // 选区级套用（双态套用批 §2.8 + 入口②）：
+            // 先按桥回的同步图落模型（选区端点以同步
+            // 后模型为准、与 pasteSync 同口径），再经
+            // op_md_apply_span 逐段套用；浮条随应用卸
+            // 下，落焦走挂载武装（与 slashApply 同路）。
+            if let Some(map) = v.get("sync") {
+                let map_str = map.to_string();
+                let mut d = doc.read().clone();
+                apply_sync_map(&mut d, &map_str);
+                doc.set(d);
+            }
+            let act = v.get("act").and_then(|x| x.as_str()).unwrap_or("");
+            let a_bid = v.get("aBid").and_then(|x| x.as_str()).unwrap_or("");
+            let a_off = v.get("aOff").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+            let f_bid = v.get("fBid").and_then(|x| x.as_str()).unwrap_or("");
+            let f_off = v.get("fOff").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+            md_bar.set(None);
+            if let Some((fbid, off)) =
+                op_md_apply_span(&mut doc, act, a_bid, a_off, f_bid, f_off, &mut md_edit)
+            {
+                sync_arm_md_focus_at(&fbid, off);
+            }
+            persist.call(doc.read().clone(), title.read().clone(), data);
         }
         "focusBlock" => {
             if active_edit.read().as_deref() != Some(bid) {
