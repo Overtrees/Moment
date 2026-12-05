@@ -5337,6 +5337,71 @@ if not fail:
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
+
+echo "§79 游程宿主化（web-editor-text-run S2；节号沿革：§77 为 S1 行内派生收敛的名义节号、§78 已由 SCROLLTRACE 线占用，本段取 §79）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §79 " + msg)
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+model = (web / "src/editor/model.rs").read_text(encoding="utf-8")
+editor = (web / "src/editor.rs").read_text(encoding="utf-8")
+ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
+# 游程划分单点与四段种
+if "pub(super) fn text_runs(" not in render:
+    bad("游程划分单点 text_runs 缺失（render.rs）")
+for t in ("RunSeg::Text", "RunSeg::List", "RunSeg::ListGroup", "RunSeg::Single"):
+    if t not in render:
+        bad(f"RunSeg 段种缺失：{t}")
+# 宿主形态：run-host 带 contenteditable、段落 RunLine 不自带
+if 'class: "run-host", contenteditable: "true"' not in render:
+    bad("RunHost 宿主形态缺失（.run-host + contenteditable）")
+if 'class: "list-wrap", contenteditable: "true"' not in render:
+    bad("列表宿主形态缺失（.list-wrap + contenteditable）")
+seg = render.split("pub(super) fn RunLine(")[1].split("\n}\n")[0] if "pub(super) fn RunLine(" in render else ""
+if "contenteditable" in seg:
+    bad("RunLine 段落自带 contenteditable（宿主统辖被绕过）")
+if 'dangerous_inner_html: "{initial}"' not in seg or "use_hook" not in seg:
+    bad("RunLine 非受控口径缺失（use_hook 锁初始涂装 HTML）")
+# 旧划分退役零残留（flow_runs/FlowRun 先查无消费方再删）
+if "fn flow_runs(" in model or "enum FlowRun" in model or "flow_runs(" in editor or "FlowRun::" in editor:
+    bad("旧 flow_runs/FlowRun 残留（S2 应整段退役）")
+# 装配点三处共用 RunSegView
+if editor.count("RunSegView {") != 3:
+    bad(f"editor.rs RunSegView 装配点应恰 3 处，实 {editor.count('RunSegView {')}")
+# 桥三陷阱锚：hostOf 单点 / 光标段跟踪器 / 跨段转 xsel / 组字延后
+if "function hostOf(el)" not in ejs:
+    bad("桥 hostOf 宿主映射单点缺失")
+if ejs.count("hostOf(el).focus()") < 6:
+    bad(f"聚焦宿主口径应 ≥6 处（setCaretEdge/setCaretByPoint/placeNativeAt/applyInline/__mnApplyLink/__mnFocus），实 {ejs.count('hostOf(el).focus()')}")
+if "focus caret-track bid=" not in ejs or "op: 'focusBlock'" not in ejs:
+    bad("光标段跟踪器缺失（selectionchange → focusBlock）")
+if "sel native-span->xsel" not in ejs:
+    bad("跨段原生选区转 xsel 守卫缺失")
+if "sync defer composing bid=" not in ejs or "composingBid" not in ejs:
+    bad("组字段落同步延后缺失（陷阱 1 宿主口径）")
+if "p.classList.contains('run-host')" not in ejs and 'p.classList && p.classList.contains(\'run-host\')' not in ejs:
+    bad("unitOf 游程段落单元口径缺失")
+# CSS：宿主中性 + 72ch 三组纳入宿主
+if ".run-host {" not in css or css.count(".run-host") < 4:
+    bad("CSS .run-host 规则不足（中性 + 72ch 三组）")
+# 探针在位并登记
+if not (root / "tests/probe_run_host.mjs").exists():
+    bad("探针 tests/probe_run_host.mjs 缺失")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_run_host" not in run_all:
+    bad("探针未登记 run_all_tests.sh")
+if not fail:
+    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+跨段转 xsel+组字延后）/ CSS 宿主中性与 72ch 三组 / 探针登记 run_all")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
   echo "VERIFY RUSTWEB ALL PASS"
