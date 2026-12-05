@@ -8,7 +8,9 @@
 
 ## 二、验证账
 
-（待回填：合流门 / tree 六文件真编译补跑 / tree 冒烟四阶 / ipa 尺寸与 md5 双侧对账。）
+- 合流门 MERGE GATE PASS @ 2b156fa3（静态段 + 登记册 + 文档门全绿；四红处置见 fix_gate122_dispositions_20261205.md）。
+- tree 冒烟四阶 SMOKE ALL GREEN ✗0 @ e78ff5ee（2026-12-05，用户放行后主线直执）。ipa 15,154,911 B，md5 e9d3b9ee3cd2485d775ae49410eabaaf（tree/本机双侧一致；拉回首趟 1M 分片遭响应截断致短读、改 500K 分片 + 逐片长度校验重拉对齐）。
+- 组版途中两缺陷（均 tree 构建实证拦截、当批修复）：① 公式线 MomentMdViews 点按面 attributedText 可选值未解包（6 error 同源，64ad80c1）——公式线本机仅 parse 的未检面在此补齐，六文件随整构建全量真编译通过；② 构建清单 09-home-status 中 MdDualState 重复登记致 duplicate input（合流两线登记同落一处，e78ff5ee）——全清单逐遍扫描确认仅此一处。门禁缺口登记：静态门未覆盖「每遍输入唯一性」与「登记文件真编译」，候后续立锁。
 
 ## 三、装机判读（发布硬门，逐项消费）
 
