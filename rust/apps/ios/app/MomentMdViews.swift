@@ -424,7 +424,7 @@ struct MdTextGroupView: UIViewRepresentable {
             let idx = tv.layoutManager.characterIndex(
                 for: p, in: tv.textContainer,
                 fractionOfDistanceBetweenInsertionPoints: nil)
-            let s = tv.attributedText
+            guard let s = tv.attributedText else { return }
             guard idx < s.length else { return }
             if s.attribute(.link, at: idx,
                            effectiveRange: nil) != nil {
