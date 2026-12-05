@@ -143,7 +143,8 @@ struct MdBlockView: View {
                     base: Marks.dynFont(
                         size: size, weight: .bold,
                         style: style),
-                    block: block, library: library)
+                    block: block, library: library,
+                    editor: editor)
                 if level <= 1 && baseSize == 16 {
                     // H1 下边线（#47，同编辑标题口径）。
                     Rectangle()
@@ -155,7 +156,8 @@ struct MdBlockView: View {
         case "Para":
             MdSegsView(segs: lv["segs"] as? [Any] ?? [],
                        base: Marks.dynFont(size: baseSize),
-                       block: block, library: library)
+                       block: block, library: library,
+                       editor: editor)
         case "Code":
             Text(lv["code"] as? String ?? "")
                 .font(.system(size: f13, design: .monospaced))
@@ -329,7 +331,8 @@ struct MdBlockView: View {
                                 base: Marks.dynFont(
                                     size: baseSize),
                                 block: block,
-                                library: library)
+                                library: library,
+                                editor: editor)
                             ForEach(Array(
                                 (item["sub"] as? [Any] ?? [])
                                     .enumerated()),

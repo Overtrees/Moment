@@ -376,24 +376,40 @@ extension EditorModel {
         focusCaretEnd = true
     }
 
+    /// 渲染态点公式回编辑态·源区间精确口径
+    /// （§5.9② + 公式源区间线 2026-12-05）：解
+    /// 析树 Math 段自带 start（相对块全文的字符
+    /// 偏移、含开定界符），点按面以区间直入——
+    /// 光标落 start + openLen（定界符之后、TeX
+    /// 首字位）。落点赋值单点：扫描口径（下）与
+    /// 区间口径共用本入口，同 tex 重复出现时区
+    /// 间口径命中被点段本身、无首命中歧义。
+    func beginMdEdit(_ block: BlockState,
+                     mathStart: Int, openLen: Int,
+                     tex: String) {
+        DiagLog.shared.log(.info,
+            "EDIT md enter \(block.id) "
+            + "math@\(mathStart)+\(openLen) "
+            + "tex=\(String(tex.prefix(24)))")
+        editingBlockId = block.id
+        focusBlockId = block.id
+        focusCaretEnd = false
+        pendingCaretOffset = mathStart + openLen
+    }
+
     /// 渲染态点公式图回编辑态（§5.9②）：光标
     /// 落该公式 TeX 区间内（开定界符之后、TeX
     /// 首字位）。源区间由源文本定界符扫描派生
-    /// （解析树不带源区间，tex 即匹配键；同名
-    /// 公式取首个命中）；未命中回落 beginMdEdit
+    /// （块级 MdBlock::Math 无段区间面，tex 即
+    /// 匹配键；同名公式取首个命中）；命中后经
+    /// 区间入口落点，未命中回落 beginMdEdit
     /// 末尾口径。
     func beginMdEdit(_ block: BlockState,
                      mathTex tex: String) {
         if let span = Self.mathSourceSpan(
             tex: tex, in: block.text) {
-            DiagLog.shared.log(.info,
-                "EDIT md enter \(block.id) "
-                + "math=\(String(tex.prefix(24)))")
-            editingBlockId = block.id
-            focusBlockId = block.id
-            focusCaretEnd = false
-            pendingCaretOffset = span.start
-                + span.openLen
+            beginMdEdit(block, mathStart: span.start,
+                        openLen: span.openLen, tex: tex)
             return
         }
         beginMdEdit(block)

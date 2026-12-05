@@ -847,6 +847,141 @@ enum UITestScenarioMdDualState {
                     }
                 }
             },
+            // ── 公式点按精确落点（公式源区间线
+            // 2026-12-05，§5.9② 改判）：解析树
+            // Math 段带 start/end 源区间，经视
+            // 图同款区间入口（MdSegsView 点按
+            // 面所调 beginMdEdit(mathStart:)）
+            // 进编辑态，光标落被点段 TeX 区间
+            // 内（start + 定界符长）。同 tex 两
+            // 段重复出现时命中第二段本身——扫
+            // 描首命中旧口径在此必红（负对照）。
+            UITestStep(
+                kind: "invoke",
+                label: "math tap lands in tex range") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = (ctx.store[
+                        "paragraphIds"]
+                        as? [String])?[safe: 5],
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                UITestShared.feedBlockText(
+                    ed, block, "首 $$z$$ 与 $z$ 尾")
+                ctx.poll(timeoutMs: 5000) {
+                    ed.mdKind(for: block) != "none"
+                        && row(pid) != nil
+                } done: { ready in
+                    guard ready else {
+                        out.ok = false
+                        out.note = "md row not ready"
+                        done(out)
+                        return
+                    }
+                    // 解析树全序收集带区间的
+                    // Math 段（块级 Math 无
+                    // start/end、不入列）。
+                    var spans: [(start: Int, end: Int,
+                                 display: Bool)] = []
+                    func collect(_ nodes: [Any]) {
+                        for n in nodes {
+                            guard let d = n
+                                as? [String: Any]
+                            else { continue }
+                            if let mv = d["Math"]
+                                as? [String: Any],
+                               let s = mv["start"]
+                                as? Int,
+                               let e = mv["end"]
+                                as? Int {
+                                spans.append((
+                                    start: s, end: e,
+                                    display: mv["display"]
+                                        as? Bool ?? false))
+                            }
+                            for v in d.values {
+                                if let arr = v
+                                    as? [Any] {
+                                    collect(arr)
+                                } else if let sub = v
+                                    as? [String: Any] {
+                                    collect([sub])
+                                }
+                            }
+                        }
+                    }
+                    collect(ed.mdBlocks(for: block))
+                    out.assertions.append(a(
+                        "spans_from_tree",
+                        spans.count == 2
+                            && spans.first?.start == 2
+                            && spans.first?.end == 7
+                            && spans.first?.display
+                                == true
+                            && spans.last?.start == 10
+                            && spans.last?.end == 13
+                            && spans.last?.display
+                                == false,
+                        "[(2,7,d),(10,13,i)]",
+                        "\(spans)"))
+                    guard spans.count == 2 else {
+                        out.ok = false
+                        done(out)
+                        return
+                    }
+                    // 行内段（第二段、同 tex）：
+                    // 落点 = 10 + 1 = 11 ∈ (10,13)。
+                    ed.beginMdEdit(
+                        block,
+                        mathStart: spans[1].start,
+                        openLen: 1, tex: "z")
+                    out.assertions.append(a(
+                        "inline_caret_in_range",
+                        ed.pendingCaretOffset == 11
+                            && ed.editingBlockId == pid
+                            && !ed.focusCaretEnd,
+                        "caret 11 editing \(pid)",
+                        "caret "
+                            + "\(ed.pendingCaretOffset ?? -1)"
+                            + " editing "
+                            + "\(ed.editingBlockId ?? "nil")"))
+                    out.assertions.append(a(
+                        "inline_diag",
+                        diagCount(ctx,
+                            "EDIT md enter \(pid) "
+                                + "math@10+1") >= 1,
+                        "math@10+1 x>=1",
+                        "\(diagCount(ctx, "EDIT md enter"))"))
+                    // display 段：落点 = 2 + 2 = 4。
+                    ed.beginMdEdit(
+                        block,
+                        mathStart: spans[0].start,
+                        openLen: 2, tex: "z")
+                    out.assertions.append(a(
+                        "display_caret_in_range",
+                        ed.pendingCaretOffset == 4,
+                        "caret 4",
+                        "\(ed.pendingCaretOffset ?? -1)"))
+                    out.assertions.append(a(
+                        "display_diag",
+                        diagCount(ctx,
+                            "EDIT md enter \(pid) "
+                                + "math@2+2") >= 1,
+                        "math@2+2 x>=1",
+                        "\(diagCount(ctx, "EDIT md enter"))"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
             UITestShared.closeStep(),
         ]
     }

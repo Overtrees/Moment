@@ -6454,3 +6454,100 @@ if [ "$RD251OUT" = "RD251 OK" ]; then
 else
   bad "RD251 残件根治机制漂移：$RD251OUT"
 fi
+
+echo "[252] 公式源区间精度机制锁（fix_formula_src_range_20261205：core Math 段源区间（行基址 threading + remap + 抽取层行映射）/ FFI md_parse_json 注释改判 bindgen 重生 checksum 49460 / 原生 MdSegsView display 组与行内公式按区间挂点按面、落点单点 beginMdEdit(mathStart:) / md_dual_state 景精确落点步。本组归静态段，行为判读归装机桥景 md_dual_state（math tap lands in tex range）与 Diag 时序对账（EDIT md enter math@<start>+<openLen>））"
+RD252OUT=$(python3 - <<'PYEOF'
+import sys, glob
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+coremd = rd("../../../crates/core/src/md.rs")
+ffirs = rd("../../../crates/ffi/src/lib.rs")
+bindings = rd("../bindings/moment_ffi.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+mdviews = rd("MomentMdViews.swift")
+mathviews = rd("MomentMathViews.swift")
+marks = rd("MomentMarks.swift")
+blockviews = rd("MomentMdBlockViews.swift")
+dualstate = rd("MomentBridgeUITestMdDualState.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD252-1 core 源区间：Math 段 start/end 字段、
+# remap 折算点、抽取层行基址账三件在位。
+need("RD252-1 core-fields",
+     "start: usize" in coremd
+     and "end: usize" in coremd
+     and "fn remap_seg_ranges" in coremd)
+need("RD252-1 core-extraction-map",
+     "body_line_bases" in coremd
+     and "fn_line_map" in coremd
+     and "link_line_map" in coremd)
+# RD252-2 FFI/bindgen：契约表与 bindings 期望
+# 值同为实测 49460（注释改判血统，见 ffi 契
+# 约测试头注）；旧值在断言/期望语境零残留
+# （负对照；血统注释中的旧值字面不在此列）。
+need("RD252-2 checksum-synced",
+     "checksum_func_md_parse_json(), 49460" in ffirs
+     and "checksum_func_md_parse_json() != 49460"
+         in bindings)
+need("RD252-2 old-checksum-gone",
+     "checksum_func_md_parse_json(), 31673"
+         not in ffirs
+     and "checksum_func_md_parse_json() != 31673"
+         not in bindings)
+# RD252-3 落点单点：区间入口定义在位且记行
+# 带 math@ 坐标；mathTex 扫描口径改建其上
+# （命中后经区间入口）；旧记行形零残留。
+need("RD252-3 range-entry",
+     "mathStart: Int, openLen: Int" in modelmd
+     and "math@\\(mathStart)+\\(openLen)" in modelmd
+     and "pendingCaretOffset = mathStart + openLen"
+         in modelmd)
+need("RD252-3 scan-delegates",
+     "beginMdEdit(block, mathStart: span.start,"
+         in modelmd)
+need("RD252-3 old-diag-gone",
+     "math=\\(String(tex.prefix(24)))" not in modelmd)
+# RD252-4 点按面：MdMathView 区间直入分支、
+# MdSegsView editor 入参 + 组区间表 + 文本组
+# 回调、Marks 序号打标、MdBlockView 三调用
+# 点透传 editor；旧裸调用零残留（负对照）。
+need("RD252-4 mathview-range",
+     "var srcStart: Int? = nil" in mathviews
+     and "mathStart: srcStart" in mathviews)
+need("RD252-4 segsview-wiring",
+     "var editor: EditorModel? = nil" in mdviews
+     and "static func inlineMathRanges" in mdviews
+     and "onMathTap: editor != nil" in mdviews)
+need("RD252-4 group-start",
+     "mathStart: mv[\"start\"] as? Int ?? 0" in mdviews)
+need("RD252-4 marks-ordinal",
+     "mathTapIndexKey" in marks
+     and "attrs[mathTapIndexKey] = mathOrdinal"
+         in marks)
+need("RD252-4 blockview-passthrough",
+     blockviews.count("editor: editor)") >= 3)
+need("RD252-4 bare-mathview-gone",
+     "MdMathView(tex: tex)" not in mdviews)
+# RD252-5 景步：精确落点步在位（双段同 tex、
+# 第二段命中、Diag 坐标断言）。
+need("RD252-5 scenario-step",
+     "math tap lands in tex range" in dualstate
+     and "spans_from_tree" in dualstate
+     and "math@10+1" in dualstate
+     and "math@2+2" in dualstate)
+if problems:
+    print("RD252 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD252 OK")
+PYEOF
+)
+if [ "$RD252OUT" = "RD252 OK" ]; then
+  ok "RD252-1..5 公式源区间（core 区间 / FFI checksum / 落点单点 / 点按面接线 / 景步）"
+else
+  bad "RD252 公式源区间机制漂移：$RD252OUT"
+fi
