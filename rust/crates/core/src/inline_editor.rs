@@ -211,6 +211,28 @@ fn push_escaped_chars(out: &mut String, chars: &[char]) {
     out.push_str(&crate::escape::escape_text(&s).replace('\n', "<br>"));
 }
 
+/// 涂装文本段输出（带元素边界空格口径）：`after_el` 为
+/// 真（刚闭合一个涂装元素）时，段首的普通空格写成
+/// &nbsp;——Chrome 在行内元素后的空格文本节点边界续打
+/// 会吞掉普通空格并把新字吸进元素内（S1 探针实证：
+/// 胶囊后空格消失、续字入胶囊）；NBSP 是不可折叠的真
+/// 字符、续打稳定，且读回经 fold_text 归一为普通空格
+/// 不入模型、字符计数与偏移不变。其余字符照常转义。
+fn push_painted_text(out: &mut String, chars: &[char], after_el: &mut bool) {
+    if chars.is_empty() {
+        return;
+    }
+    let mut rest = chars;
+    if *after_el && rest[0] == ' ' {
+        out.push_str("&nbsp;");
+        rest = &rest[1..];
+    }
+    if !rest.is_empty() {
+        *after_el = false;
+        push_escaped_chars(out, rest);
+    }
+}
+
 /// 派生涂装（行内派生收敛单点，web-editor-text-run S1）：
 /// 对字面文本同遍派生两族行内呈现——`==…==` 包
 /// `<mark class="moment-highlight">`（split_highlight
@@ -223,22 +245,26 @@ fn push_escaped_chars(out: &mut String, chars: &[char]) {
 /// 事件包元素路与正文面胶囊的成形触发）。
 fn emit_painted(lit: &str) -> String {
     let mut out = String::new();
+    let mut after_el = false;
     for (hi, seg) in split_highlight(lit) {
         if hi {
             out.push_str("<mark class=\"moment-highlight\">");
+            after_el = false;
         }
         let chars: Vec<char> = seg.chars().collect();
         let mut cur = 0usize;
         for (s, e) in tag_spans(&seg) {
-            push_escaped_chars(&mut out, &chars[cur..s]);
+            push_painted_text(&mut out, &chars[cur..s], &mut after_el);
             out.push_str("<span class=\"mn-tag\">");
             push_escaped_chars(&mut out, &chars[s..e]);
             out.push_str("</span>");
+            after_el = true;
             cur = e;
         }
-        push_escaped_chars(&mut out, &chars[cur..]);
+        push_painted_text(&mut out, &chars[cur..], &mut after_el);
         if hi {
             out.push_str("</mark>");
+            after_el = true;
         }
     }
     out

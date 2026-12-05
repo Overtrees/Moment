@@ -222,8 +222,13 @@ fn nested_elements_fold_per_run() {
 
 #[test]
 fn unknown_tags_strip_and_entities_decode() {
+    // 期望改判（web-editor-text-run S1，R51）：&nbsp; 的
+    // 实体解码本身不变（解析层 unescape 仍产 \u{a0}），
+    // 但编辑对读侧自 S1 起把 U+00A0 归一为普通空格
+    // （浏览器元素边界编辑伪影不入模型，见 inline_editor
+    // fold_text）；旧期望「\u{a0} 直达模型」随口径废止。
     let nodes = editor_html_to_inlines("<span style=\"x\">净</span>a&lt;b&nbsp;c");
-    assert_eq!(nodes, vec![plain("净a<b\u{a0}c")]);
+    assert_eq!(nodes, vec![plain("净a<b c")]);
 }
 
 #[test]
@@ -264,9 +269,12 @@ fn multi_node_literal_concatenates_to_single() {
 fn painted_derivation_roundtrip() {
     let nodes = vec![plain("周末 #露营 与 ==重点== 完毕")];
     let html = inlines_to_editor_html_painted(&nodes);
+    // 涂装元素后的首个空格写 &nbsp;（元素边界续打口径，
+    // 见 emit_painted/push_painted_text）；读回归一为
+    // 普通空格、下方恒等断言即其证。
     assert_eq!(
         html,
-        "周末 <span class=\"mn-tag\">#露营</span> 与 <mark class=\"moment-highlight\">重点</mark> 完毕"
+        "周末 <span class=\"mn-tag\">#露营</span>&nbsp;与 <mark class=\"moment-highlight\">重点</mark>&nbsp;完毕"
     );
     // 读回恒等：span 剥壳、mark 还原字面 ==。
     assert_eq!(editor_html_to_inlines(&html), nodes);
