@@ -197,11 +197,26 @@ extension BlockTextView {
                 }
                 if text == "\n",
                    ed.isMdEditing(parent.block) {
-                    // MD 编辑态回车 = 提交生效（双
-                    // 态 §5.5）：不拆段、不产新块；
-                    // 判据单点 isMdEditing、游程面
-                    // enterDispatch 同位同式。
-                    ed.commitMdEdit(parent.block)
+                    // MD 回车分界（F10，audit_
+                    // md_menu_census_20261205）：
+                    // 执行单点 mdEnterPerform 四
+                    // 路（代码续行/空行提交、列表
+                    // 续项/空项删行提交、其余提
+                    // 交）；续行回 true、检查点后
+                    // 放行原生插入（同代码块支）；
+                    // 游程面 enterDispatch 同位
+                    // 同式。
+                    if ed.mdEnterPerform(parent.block,
+                            caretLine: EditorModel
+                                .mdCaretLine(
+                                    before: before.string,
+                                    after: after.string),
+                            caretChar: before.string
+                                .count) {
+                        feedUndoCheckpoint(
+                            tv, range, replacement: text)
+                        return true
+                    }
                     return false
                 }
                 // 回车拆块 / 粘贴多行拆块（E17）：统一走

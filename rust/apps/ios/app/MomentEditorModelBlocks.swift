@@ -283,6 +283,127 @@ extension EditorModel {
         presentRun(anchorId: b.id, reason: "exit-empty")
     }
 
+    /// 字符区间替换单点（MD 回车两 op 共用）：
+    /// text 与 runs 同位替换——runs 按字符偏移
+    /// 走查切分（toggleMdTaskItem 同位改写同
+    /// 式），跨界 run 保其标记分头尾、插入串自
+    /// 成无标记 run。区间按全文钳制。
+    private func mdSpliceText(
+        _ block: BlockState,
+        charRange: Range<Int>, replacement: String) {
+        let chars = Array(block.text)
+        let lo = max(0, min(charRange.lowerBound,
+                            chars.count))
+        let hi = max(lo, min(charRange.upperBound,
+                             chars.count))
+        var out = chars
+        out.replaceSubrange(lo..<hi,
+                            with: Array(replacement))
+        block.text = String(out)
+        var newRuns: [[String: Any]] = []
+        var acc = 0
+        var placed = replacement.isEmpty
+        for run in block.runs {
+            let t = run["text"] as? String ?? ""
+            let start = acc
+            let end = acc + t.count
+            acc = end
+            if end <= lo {
+                newRuns.append(run)
+                continue
+            }
+            if start >= hi {
+                if !placed {
+                    newRuns.append(
+                        ["text": replacement])
+                    placed = true
+                }
+                newRuns.append(run)
+                continue
+            }
+            let rc = Array(t)
+            let head = String(rc[0..<max(0, lo - start)])
+            let tailFrom = min(rc.count, hi - start)
+            let tail = tailFrom < rc.count
+                ? String(rc[tailFrom...]) : ""
+            if !head.isEmpty {
+                var r = run
+                r["text"] = head
+                newRuns.append(r)
+            }
+            if !placed {
+                newRuns.append(["text": replacement])
+                placed = true
+            }
+            if !tail.isEmpty {
+                var r = run
+                r["text"] = tail
+                newRuns.append(r)
+            }
+        }
+        if !placed {
+            newRuns.append(["text": replacement])
+        }
+        if newRuns.isEmpty {
+            newRuns = [["text": block.text]]
+        }
+        block.runs = newRuns
+    }
+
+    /// MD 列表续项（F10）：光标处插入换行 + 下
+    /// 一项骨架，光标后文本顺延为新项正文；块
+    /// 留在编辑态、落点经 pendingCaretOffset
+    /// 投递至骨架末尾（已聚焦块落点支消费）。
+    func mdEnterNextItem(_ block: BlockState,
+                         caretChar: Int, prefix: String) {
+        pushHistory()
+        let insert = "\n" + prefix
+        let c = max(0, min(caretChar, block.text.count))
+        mdSpliceText(block, charRange: c..<c,
+                     replacement: insert)
+        block.nodeVersion += 1
+        focusBlockId = block.id
+        focusCaretEnd = false
+        pendingCaretOffset = c + insert.count
+        pendingSelectionLength = 0
+        scheduleSave()
+        presentRun(anchorId: block.id,
+                   reason: "md-next-item")
+    }
+
+    /// MD 列表空项退出（F10）：删光标所在行整
+    /// 行（含一侧换行符）后提交转渲染态（Web
+    /// drop-commit 同形）；提交收口走 commit-
+    /// MdEdit 单点（辞焦/物化/撤销同点）。
+    func mdEnterDropItemAndCommit(
+        _ block: BlockState, caretChar: Int) {
+        pushHistory()
+        let chars = Array(block.text)
+        let c = max(0, min(caretChar, chars.count))
+        var start = c
+        while start > 0, chars[start - 1] != "\n" {
+            start -= 1
+        }
+        var end = c
+        while end < chars.count, chars[end] != "\n" {
+            end += 1
+        }
+        var lo = start
+        var hi = end
+        if hi < chars.count {
+            hi += 1
+        } else if lo > 0 {
+            lo -= 1
+        }
+        if lo < hi {
+            mdSpliceText(block, charRange: lo..<hi,
+                         replacement: "")
+            block.nodeVersion += 1
+        }
+        commitMdEdit(block)
+        presentRun(anchorId: block.id,
+                   reason: "md-drop-item")
+    }
 
     /// 向前找最近的文本块（跳过原子块，T-11 口径）。
     func nearestTextBlock(before i: Int) -> BlockState? {

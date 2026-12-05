@@ -257,6 +257,155 @@ extension EditorModel {
         scheduleSave()
     }
 
+    /// MD 编辑态回车路由结果（F10 分歧消除，
+    /// audit_md_menu_census_20261205 F10、用户
+    /// 2026-12-05 22:22 批准，双端统一 Web AL
+    /// 裁决）：commit = 提交转渲染态；newline =
+    /// 原生续行（放行插入、留在编辑态）；next-
+    /// Item = 列表续项（插入换行 + 下一项骨
+    /// 架）；dropItem = 列表空项删行后提交。
+    enum MdEnterRoute {
+        case commit
+        case newline
+        case nextItem(prefix: String)
+        case dropItem
+    }
+
+    /// 光标所在行全文（两协调器共用单点）：
+    /// before 末行 + after 首行。
+    static func mdCaretLine(before: String,
+                            after: String) -> String {
+        let head = before.components(
+            separatedBy: "\n").last ?? ""
+        let tail = after.components(
+            separatedBy: "\n").first ?? ""
+        return head + tail
+    }
+
+    /// 列表项行解析（Web mdItemOf 逐式镜像，
+    /// 双端同规）：任务项 → 次项恒未勾选；子
+    /// 弹恒「- 」；有序序号自增、定界恒「.」。
+    /// 标记后至多一个空白归骨架、余为正文。
+    /// 不合项形（续行等）回 nil。
+    static func mdListItem(
+        of line: String)
+        -> (nextPrefix: String, body: String)? {
+        let cs = Array(line)
+        var i = 0
+        while i < cs.count,
+              cs[i] == " " || cs[i] == "\t" { i += 1 }
+        let rest = Array(cs[i...])
+        func body(_ r: [Character]) -> String {
+            var b = r
+            if b.first == " " || b.first == "\t" {
+                b = Array(b.dropFirst())
+            }
+            return String(b)
+        }
+        if rest.count >= 5, rest[0] == "-",
+           rest[1] == " ", rest[2] == "[",
+           rest[4] == "]",
+           rest[3] == " " || rest[3] == "x"
+            || rest[3] == "X" {
+            return ("- [ ] ",
+                    body(Array(rest[5...])))
+        }
+        if rest.first == "-" {
+            return ("- ", body(Array(rest[1...])))
+        }
+        var d = 0
+        while d < rest.count, rest[d].isNumber {
+            d += 1
+        }
+        if d > 0, d < rest.count, rest[d] == ".",
+           let n = Int(String(rest[0..<d])) {
+            return ("\(n + 1). ",
+                    body(Array(rest[(d + 1)...])))
+        }
+        return nil
+    }
+
+    /// 回车分界单点（F10）：执行收口在
+    /// mdEnterPerform、两协调器 MD 臂只调执
+    /// 行单点（块面/游程面同位同式）；Shift
+    /// 软换行在两协调器先行臂、不入本点
+    /// （Web shiftKey 先行同序）。决策记行
+    /// 恒发（四路可读：kind 区分代码空行提
+    /// 交与代码续行）。
+    func mdEnterRoute(for block: BlockState,
+                      caretLine: String)
+        -> MdEnterRoute {
+        let kind = mdKind(for: block)
+        let route: MdEnterRoute
+        let name: String
+        switch kind {
+        case "code":
+            // 代码：空行（去空白后为空）回车 =
+            // 提交；非空行回车 = 原生续行。
+            if caretLine.trimmingCharacters(
+                in: .whitespaces).isEmpty {
+                route = .commit
+                name = "commit"
+            } else {
+                route = .newline
+                name = "newline"
+            }
+        case "list":
+            // 列表：非空项续项、空项删行提交；
+            // 非项行（续行）原生续行。
+            if let item = Self.mdListItem(
+                of: caretLine) {
+                if item.body.trimmingCharacters(
+                    in: .whitespaces).isEmpty {
+                    route = .dropItem
+                    name = "drop-item"
+                } else {
+                    route = .nextItem(
+                        prefix: item.nextPrefix)
+                    name = "next-item"
+                }
+            } else {
+                route = .newline
+                name = "newline"
+            }
+        default:
+            route = .commit
+            name = "commit"
+        }
+        DiagLog.shared.log(.info,
+            "EDIT md route \(block.id) "
+            + "kind=\(kind) -> \(name)")
+        return route
+    }
+
+    /// 回车执行单点（F10）：路由三路（提交/
+    /// 续项/空项删行提交）在模型侧执行；续行
+    /// 路不执行、回 true——原生插入须经协调
+    /// 器本面记账放行（两面记账形不同：游程
+    /// 面待同步账、单块面仅检查点），故执行
+    /// 不下沉到无记账的共用路。回 false = 回
+    /// 车已被消费、协调器须拦下。
+    func mdEnterPerform(_ block: BlockState,
+                        caretLine: String,
+                        caretChar: Int) -> Bool {
+        switch mdEnterRoute(for: block,
+                            caretLine: caretLine) {
+        case .commit:
+            commitMdEdit(block)
+            return false
+        case .newline:
+            return true
+        case .nextItem(let prefix):
+            mdEnterNextItem(block,
+                caretChar: caretChar, prefix: prefix)
+            return false
+        case .dropItem:
+            mdEnterDropItemAndCommit(block,
+                caretChar: caretChar)
+            return false
+        }
+    }
+
     /// 渲染态块下方落点（§5.6）：焦点移到紧随
     /// 块行首（文本块/列表首项）；紧随为原子块
     /// 等无文本面时在其前落一新空段承接。MD
@@ -264,7 +413,16 @@ extension EditorModel {
     /// focus 认领链弹键盘。
     func focusBelowMd(_ block: BlockState) {
         guard let i = blocks.firstIndex(
-            where: { $0 === block }) else { return }
+            where: { $0 === block }) else {
+            // 身份守卫落空亦记行（桥景增补件，
+            // audit_md_menu_census_20261205）：
+            // 决策点不静默——捕获实例与活表不
+            // 同一时 below 路在此留可读断点。
+            DiagLog.shared.log(.info,
+                "EDIT md below \(block.id) "
+                + "-> stale-instance")
+            return
+        }
         var created = false
         let target: BlockState
         if i + 1 < blocks.count {

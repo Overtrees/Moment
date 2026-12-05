@@ -238,6 +238,7 @@ enum DiagCoverage {
                       "EDIT focus revoke",
                       "EDIT md forge",
                       "EDIT md commit",
+                      "EDIT md route",
                       "EDIT md below",
                       "EDIT md apply",
                       "EDIT md task toggle",

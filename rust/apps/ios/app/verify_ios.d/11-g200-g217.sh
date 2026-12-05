@@ -6698,3 +6698,135 @@ if [ "$RD253OUT" = "RD253 OK" ]; then
 else
   bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi
+
+echo "[254] F10 回车分歧消除机制锁（audit_md_menu_census_20261205 F10、用户 2026-12-05 22:22 裁：原生回车分界单点 mdEnterRoute + 执行单点 mdEnterPerform 双端统一 Web AL 裁决——代码非空行续行/空行提交、列表非空项续项/空项删行提交、其余 kind 提交、Shift 先行臂不入路由；两协调器 MD 臂只调执行单点、续行回 true 本面记账放行、旧无条件 commit 臂退役。本组归静态段，行为判读归装机桥景 md_dual_state/md_dual_state_cycles 两拍步与 Diag EDIT md route 时序对账）"
+RD254OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+modelmd = rd("MomentEditorModelMd.swift")
+modelblocks = rd("MomentEditorModelBlocks.swift")
+textcoord = rd("MomentEditorTextCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+diagcov = rd("MomentDiagCoverage.swift")
+mddual = rd("MomentBridgeUITestMdDualState.swift")
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+uieditor = rd("MomentBridgeUITestEditor.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD254-1 路由单点：决策函数在位、两协调器
+# MD 臂同点消费（caretLine 单点同式）；旧无
+# 条件 commit 臂注释零残留（负对照）。
+need("RD254-1 route-def",
+     "func mdEnterRoute" in modelmd
+     and "func mdEnterPerform" in modelmd
+     and "static func mdCaretLine" in modelmd)
+need("RD254-1 route-consumers",
+     "mdEnterPerform(" in textcoord
+     and "mdEnterPerform(" in runcoord
+     and "mdCaretLine(" in textcoord
+     and "mdCaretLine(" in runcoord)
+need("RD254-1 old-arm-gone",
+     "MD 编辑态回车 = 提交生效" not in textcoord
+     and "MD 编辑态回车 = 提交生效" not in runcoord)
+# RD254-2 四路齐备：kind 分界（code/list/
+# 其余）+ 路由名四值（Diag 决策行同源）。
+need("RD254-2 kind-branches",
+     'case "code":' in modelmd
+     and 'case "list":' in modelmd)
+need("RD254-2 route-names",
+     '"newline"' in modelmd
+     and '"next-item"' in modelmd
+     and '"drop-item"' in modelmd)
+# RD254-3 项形解析镜像：任务次项未勾选骨
+# 架 + 有序自增（Web mdItemOf 同规）。
+need("RD254-3 item-grammar",
+     "static func mdListItem" in modelmd
+     and '"- [ ] "' in modelmd
+     and "n + 1" in modelmd)
+# RD254-4 两 op：续项（落点投递 + present
+# 收口）/ 空项删行提交（commit 单点收口）。
+need("RD254-4 ops",
+     "func mdEnterNextItem" in modelblocks
+     and "func mdEnterDropItemAndCommit"
+     in modelblocks
+     and 'reason: "md-next-item"' in modelblocks
+     and 'reason: "md-drop-item"' in modelblocks
+     and "pendingCaretOffset" in modelblocks)
+# RD254-5 决策记行 + 覆盖锚：路由记行在位
+# 且 DiagCoverage 认领。
+need("RD254-5 route-diag",
+     "EDIT md route" in modelmd
+     and '"EDIT md route",' in diagcov)
+# RD254-6 桥景改判步：主景两拍断言（续项逐
+# 字 + 仍在编辑态负对照）与循环景两拍后缀
+# 表在位。
+need("RD254-6 scene-mddual",
+     "continued_text" in mddual
+     and "still_editing_after_continue" in mddual
+     and "enterTwice" in mddual
+     and "func enterTwice" in uieditor)
+need("RD254-6 scene-cycles",
+     "contSuffix" in cycles
+     and "still_editing" in cycles)
+if problems:
+    print("RD254 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD254 OK")
+PYEOF
+)
+if [ "$RD254OUT" = "RD254 OK" ]; then
+  ok "RD254-1..6 F10 回车分界（路由单点 / 四路 / 项形镜像 / 两 op / 决策记行锚 / 桥景两拍改判）"
+else
+  bad "RD254 F10 回车分界机制漂移：$RD254OUT"
+fi
+
+echo "[255] 桥景增补件机制锁（audit_md_menu_census_20261205 桥景增补件、用户 2026-12-05 22:32 口径：md_dual_state step 8 below 路静默落空先分级后处置——定级为桥面/可诊断性面：同面 editor.blockRow 两锚（BlockRow/RunRow 成员锚）动作集分叉、tapBelow 仅 BlockRow 锚有 → 经成员锚命中时可选链静默落空；focusBelowMd 身份守卫为 MD 具名入口中唯一守卫落空不记行者 → 决策点静默。处置 = 两锚动作集对齐 + 守卫落空记行，产品行为（focusBelowMd 落点逻辑与真机点按分工）不动；enter_split step 5 改判自带前提。本组归静态段，行为判读归装机桥景复跑 step 8 与 EDIT md below 时序对账）"
+RD255OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+blockrow = rd("MomentEditorBlockRow.swift")
+runrow = rd("MomentEditorRunRow.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+entersplit = rd("MomentBridgeUITestEnterSplit.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD255-1 两锚动作集对齐：tapBelow 在两注册
+# 点各一（同面同名同体、缺键静默面清零）。
+need("RD255-1 anchor-parity",
+     '"tapBelow": {' in blockrow
+     and '"tapBelow": {' in runrow)
+# RD255-2 守卫落空记行：focusBelowMd 身份守
+# 卫退出带 Diag 行（below 记行共两处：守卫
+# 落空 + 正常落点）。
+need("RD255-2 guard-diag",
+     "stale-instance" in modelmd
+     and modelmd.count("EDIT md below") >= 2)
+# RD255-3 enter_split 步 5 改判在位：自带前
+# 提标记 + 软换行断言名保留（判读面不缩）。
+need("RD255-3 entersplit-premise",
+     "改判为自带前提" in entersplit
+     and "soft_break_in_block" in entersplit
+     and "focus not landed" in entersplit)
+if problems:
+    print("RD255 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD255 OK")
+PYEOF
+)
+if [ "$RD255OUT" = "RD255 OK" ]; then
+  ok "RD255-1..3 桥景增补件（两锚动作集对齐 / below 守卫落空记行 / enter_split 步 5 自带前提改判）"
+else
+  bad "RD255 桥景增补件机制漂移：$RD255OUT"
+fi

@@ -490,6 +490,15 @@ struct RunRow: View {
                 "beginMdEdit": { _ in
                     editor.beginMdEdit(block)
                 },
+                // below 点按驱动同体（桥景增补
+                // 件，audit_md_menu_census_
+                // 20261205）：与 BlockRow 锚同
+                // 名同体——同面两锚动作集须齐
+                // （旧形缺此键、经本锚命中时可
+                // 选链静默落空，RD255-1 锁齐）。
+                "tapBelow": { _ in
+                    editor.focusBelowMd(block)
+                },
             ],
             state: [
                 "type": { block.type },

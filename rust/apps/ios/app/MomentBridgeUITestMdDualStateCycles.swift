@@ -3,7 +3,9 @@
 // 20261205 新立）：md_dual_state 主景只对
 // todo 一项走完 forge/commit/回编辑全环，其
 // 余菜单项无桥覆盖——本景逐项补齐：块级十
-// 项 forge→回车 commit→点回编辑→往返逐字；
+// 项 forge→回车 commit→点回编辑→往返逐字
+// （列表/代码四项随 F10 改判走续项/续行→
+// 空项/空行提交两拍、终态逐字同旧）；
 // 脱骨架与 divider 语义；strip 全树走查的混
 // 合块往返（标题+尾行/围栏+尾随段/嵌套列
 // 表/单行公式）；callout 头/有序起始号/代
@@ -84,6 +86,13 @@ enum UITestScenarioMdDualStateCycles {
     /// （行点按同体）→ 编辑态 + 骨架逐字 → 真
     /// 发回车 commit → 渲染态 + 逐字 → 行动作
     /// 回编辑 → 逐字 → commitMdEdit 复位。
+    /// F10 改判（audit_md_menu_census_
+    /// 20261205 F10、用户 2026-12-05 22:22
+    /// 裁）：列表三项与代码项的回车改两拍——
+    /// 列表非空项第一拍续项（负对照：不提
+    /// 交）、续出的空项第二拍删行提交；代码
+    /// 第一拍在围栏行续行（文本尾随换行）、
+    /// 第二拍在尾随空行提交。其余项一拍提交。
     private static func forgeCycle(
         _ ctx: UITestRunContext,
         _ ed: EditorModel, _ block: BlockState,
@@ -110,6 +119,48 @@ enum UITestScenarioMdDualStateCycles {
             ed.isMdEditing(block), "editing",
             "editing="
                 + "\(ed.editingBlockId ?? "nil")"))
+        // 提交收尾（两路共用）：等渲染态 →
+        // 逐字 → 行动作回编辑 → 复位 → 次项。
+        func finish(_ accIn: [UITestAssertion],
+                    _ finalText: String) {
+            ctx.poll(timeoutMs: 5000) {
+                ed.isMdPreview(block)
+            } done: { back in
+                var acc2 = accIn
+                acc2.append(a(
+                    "commit_\(c.act)_preview",
+                    back, "preview",
+                    "editing="
+                        + "\(ed.editingBlockId ?? "nil")"))
+                acc2.append(a(
+                    "commit_\(c.act)_verbatim",
+                    block.text == finalText,
+                    finalText, block.text))
+                row(block.id)?.actions[
+                    "beginMdEdit"]?(nil)
+                acc2.append(a(
+                    "reenter_\(c.act)_editing",
+                    ed.isMdEditing(block)
+                        && block.text == finalText,
+                    "editing + \(finalText)",
+                    "editing="
+                        + "\(ed.editingBlockId ?? "nil")"
+                        + " text=" + block.text))
+                ed.commitMdEdit(block)
+                forgeCycle(ctx, ed, block, cases,
+                           idx + 1, acc2, done)
+            }
+        }
+        // F10 两拍项的续形后缀（列表 = 换行 +
+        // 次项骨架；代码 = 尾随换行）。
+        let contSuffix: String?
+        switch c.act {
+        case "bulletList": contSuffix = "\n- "
+        case "numberList": contSuffix = "\n2. "
+        case "todo": contSuffix = "\n- [ ] "
+        case "codeBlock": contSuffix = "\n"
+        default: contSuffix = nil
+        }
         sendEnter(ctx, ed, block) { sent in
             guard sent else {
                 var fail = acc
@@ -119,32 +170,49 @@ enum UITestScenarioMdDualStateCycles {
                 done(fail)
                 return
             }
+            guard let suffix = contSuffix else {
+                finish(acc, c.want)
+                return
+            }
+            var acc1 = acc
+            let continued = c.want + suffix
+            acc1.append(a(
+                "continue_\(c.act)_text",
+                block.text == continued,
+                continued, block.text))
+            acc1.append(a(
+                "continue_\(c.act)_still_editing",
+                ed.isMdEditing(block), "editing",
+                "editing="
+                    + "\(ed.editingBlockId ?? "nil")"))
+            // 视图与模型收敛后发第二拍（空项/
+            // 空行提交）。
             ctx.poll(timeoutMs: 5000) {
-                ed.isMdPreview(block)
-            } done: { back in
-                var acc2 = acc
-                acc2.append(a(
-                    "commit_\(c.act)_preview",
-                    back, "preview",
-                    "editing="
-                        + "\(ed.editingBlockId ?? "nil")"))
-                acc2.append(a(
-                    "commit_\(c.act)_verbatim",
-                    block.text == c.want, c.want,
-                    block.text))
-                row(block.id)?.actions[
-                    "beginMdEdit"]?(nil)
-                acc2.append(a(
-                    "reenter_\(c.act)_editing",
-                    ed.isMdEditing(block)
-                        && block.text == c.want,
-                    "editing + \(c.want)",
-                    "editing="
-                        + "\(ed.editingBlockId ?? "nil")"
-                        + " text=" + block.text))
-                ed.commitMdEdit(block)
-                forgeCycle(ctx, ed, block, cases,
-                           idx + 1, acc2, done)
+                ed.tvForBlock(block.id)?.text
+                    == block.text
+            } done: { converged in
+                guard converged else {
+                    var fail = acc1
+                    fail.append(a(
+                        "continue_\(c.act)_converged",
+                        false, "tv==model",
+                        "tv diverged"))
+                    done(fail)
+                    return
+                }
+                sendEnter(ctx, ed, block) { sent2 in
+                    guard sent2 else {
+                        var fail = acc1
+                        fail.append(a(
+                            "enter2_sent_\(c.act)",
+                            false, "sent", "not sent"))
+                        done(fail)
+                        return
+                    }
+                    finish(acc1,
+                           c.act == "codeBlock"
+                            ? continued : c.want)
+                }
             }
         }
     }

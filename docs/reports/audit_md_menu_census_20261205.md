@@ -244,3 +244,151 @@ Web 面只判读登记、不落码。
 - **core 探针**：probe_census.rs 为临时取证文件，tree/本机副本均已删除，
   不入仓。
 - **全量门禁**：按合并跑口径归合流批，本线未跑 verify 全量/run_all。
+
+## 九、F10 处置（续笔，2026-12-05 晚）
+
+基点 f18d7f02；本线分支 audit/f10-enter-route-20261205（开工时新建，
+未在原普查分支续笔，合流序归主线定）。§七.2「F10 待主线裁决」就此
+结案：用户已裁双端统一 Web AL 口径——代码块编辑态回车续行、空行回
+车提交；列表非空项续项、空项删行提交；其余 MD 块回车提交、普通段
+回车换行、失焦不提交，均不变。
+
+### 9.1 代码层故障（proven，落码前定因）
+
+- 原生两协调器 MD 臂为「回车无条件 commitMdEdit」单形，与 Web
+  mdEnterRoute（editor.js 约 786–848 行：shift 先行；code 按光标行
+  空/非空分 commit/newline；list 经 mdItemOf 解析项形分 next-item/
+  drop-commit/newline）分叉，即 F10 本体。
+- Web mdCaretLine 对全文剥一尾随 \n（DOM 产物补偿）；原生按
+  block.text 真值取光标行——真实文本行为等价，属 Web 侧伪影补偿，
+  登记为微分歧、不落码。
+
+### 9.2 落码账
+
+- `MomentEditorModelMd.swift`：新增 `MdEnterRoute` 四路枚举、
+  `mdCaretLine(before:after:)`、`mdListItem(of:)`（逐式镜像 Web 三
+  正则：任务次项恒未勾选 `- [ ] `、子弹恒 `- `、有序 `.` 定界序号
+  自增、标记后至多一空白归骨架）、决策单点 `mdEnterRoute(for:
+  caretLine:)`（恒发 Diag `EDIT md route <id> kind=<kind> ->
+  commit|newline|next-item|drop-item`）、执行单点 `mdEnterPerform`
+  （三路模型侧执行；续行路回 true、由协调器本面记账放行）。
+- `MomentEditorModelBlocks.swift`：新增 `mdSpliceText`（text+runs
+  同位字符区间替换）、`mdEnterNextItem`（续项：pushHistory、插入
+  "\n"+prefix、presentRun reason "md-next-item"、落点投递插入末
+  尾）、`mdEnterDropItemAndCommit`（删光标行整行含一侧换行后经
+  commitMdEdit 单点收口、presentRun reason "md-drop-item"）。
+- 两协调器 MD 臂整替为调 `mdEnterPerform`（旧无条件 commit 臂退
+  役、grep 零残留由 RD254-1 负对照锁）：TextCoordinator 续行 =
+  feedUndoCheckpoint 后放行；RunCoordinator 续行 = 检查点 + 待同
+  步账后放行（同其 Shift 支）。Shift 先行臂不入路由（两协调器原
+  序保留）；硬件回车经 shouldChange 同路（handleKey 不消费普通回
+  车，已核）。
+- `MomentDiagCoverage.swift`：anchors 补 "EDIT md route"。
+
+### 9.3 断言处置账（R51）
+
+- 新增静态锁组 [254] RD254-1..6（verify_ios.d/11-g200-g217.sh）：
+  路由/执行单点与两协调器同点消费、旧臂零残留负对照、四路名、项
+  形镜像、两 op、Diag 锚、桥景两拍步在位。
+- 桥景改判（注血统）：md_dual_state 步「enter commits to
+  preview」label 保留（RD250-5 锁该字符串）、改两拍——第一拍续项
+  断言 continued_text / still_editing_after_continue /
+  no_split_after_continue（负对照），收敛后第二拍空项删行提交、
+  沿原四断言（commit_logged / no_split / text_unchanged /
+  dismissed_to_preview）；步「preview tap re-enters editing」同改
+  两拍，终态 roundtrip_preview / roundtrip_text_verbatim 保留，
+  其中间续项断言与上步 continued_text 同面重复、本批摘除（覆盖
+  不缩：续项行为由上步 + 循环景双锁）。md_dual_state_cycles 的
+  forgeCycle 加 contSuffix 表（bulletList "\n- "、numberList
+  "\n2. "、todo "\n- [] "、codeBlock "\n"）与 continue_<act>_text
+  / continue_<act>_still_editing 断言，codeBlock 终态文本 =
+  want+"\n"、列表终态 = want。
+- 逃逸核对：enter_split 的 MD 步用 heading（route=commit 不受影
+  响）；md_dual_state 公式段步 kind=rich（commit 不变）；cycles
+  divider 步 kind=divider（commit 不变）。
+- SZ216 处遇：本线改动一度令 MomentEditorRunCoordinator.swift
+  （1020）与 MomentBridgeUITestMdDualState.swift（1087）超限；以
+  执行单点收口（mdEnterPerform）+ 场景共用体（sendEnter /
+  enterTwice 自 MdDualState 迁入 UITestShared、两步改共用体）压
+  回 1000 / 999，无豁免、体量锁绿。
+
+### 9.4 验证与未跑面
+
+- 改动 Swift 文件逐个 `swiftc -parse` 全过；verify_ios_static.sh
+  全跑 STATIC ALL PASS（[254][255] 绿、零新红）。
+- **primary 真编译未跑**：本机 MemAvailable 约 429MiB，低于
+  1200MiB 开跑线（与普查线同口径）；组版构建（主线合流后）为终
+  判。桥景 md_dual_state / md_dual_state_cycles / enter_split 的
+  F10 两拍步实跑归组版后主线 E2E；全量门禁按合并跑口径归合流批。
+
+## 十、桥景增补件（续笔：md_dual_state step 8 + enter_split step 5）
+
+现象（主线 2026-12-05 22:24–22:33 桥景实跑）：md_dual_state 步
+1–7 全过，步 8「tap below focuses next head」红——below_logged=
+none、focus_on_next=nil、caret_at_head=-1。用户口径：先分级（探
+针/桥量法 vs 产品 bug）、proven 才许动产品码。证据链如下。
+
+### 10.1 证据链
+
+1. **命中证据**：景中 tapBelow 是 UITest 锚动作，按其注册注释
+   「驱动不构造命中事件」——它不经命中测试、直调具名入口
+   focusBelowMd。故本跑只验「具名入口通道」，与真机手指路径无
+   关。真机路径已全量通读：MdPreviewView 的 SpatialTapGesture
+   （MomentMdBlockViews.swift 点按分工段）按内容底缘分工 below/
+   enter、传视图活实例；MdPreviewView 唯一宿主为 BlockRow
+   （MomentEditorBlockRow.swift 单点消费）；RunFormation.units
+   对 mdKind≠none 段落恒判 .single（MomentEditorRunMap.swift）。
+   真机路径代码层无缺陷检出。
+2. **落点/注册证据（proven）**：同面 id "editor.blockRow" 有两
+   注册点，动作集分叉——BlockRow 锚（MomentEditorBlockRow.swift）
+   含 "tapBelow"，RunRow 成员锚（MomentEditorRunRow.swift
+   anchorEntry）**无 "tapBelow"**（亦无 tapFace 族）。景以可选链
+   `actions["tapBelow"]?(nil)` 调用：命中无此键的条目即静默落
+   空——无 Diag、无状态变，与实跑签名逐项吻合。注册表语义
+   （MomentBridgeUITest.swift）：同 (id, instance) 一条目、后注
+   册属主胜、锚随 updateUIView 刷新。
+3. **路径记行证据（proven）**：focusBelowMd（MomentEditorModelMd
+   .swift）的 Diag 行在其身份守卫 `blocks.firstIndex { $0 ===
+   block }` **之后**，守卫落空是全函数唯一的前置静默出口；同族
+   具名入口 beginMdEdit 为 id 制且先记行、toggleMdTaskItem 为字
+   段制，均无静默出口。若守卫因捕获实例非活表同一实例而落空，
+   实跑签名与本跑不可区分。
+4. **取证限制**：实跑窗口 Diag 未能复读——复核时桥为
+   app_offline（2026-12-05 22:4x），Diag 为 app 内环形缓冲、不
+   落盘；分级所据为父线回报的断言实值 + 上列代码证据。
+
+### 10.2 定级
+
+**桥面/可诊断性缺陷（proven 两条静默通道）；产品行为缺陷未
+证。** 两条 proven 通道：① 同面两锚动作集分叉（桥面）；②
+focusBelowMd 守卫落空不记行（红线第 9 条决策可读缺口）。实跑
+中究竟哪条触发：**inferred**——现有证据不可再分，两条同批关
+闭。focusBelowMd 落点逻辑本体（紧随块/列表首项/尾随新段 + 记
+行 + 焦点赋值）与真机分工均无缺陷检出。
+
+### 10.3 处置（桥面 + 可诊断性；产品行为不动、景步 8 期望不改）
+
+- RunRow 成员锚补 "tapBelow" 动作（与 BlockRow 同体调
+  focusBelowMd），两锚动作集对齐；RD255-1 锁两注册点各一。
+- focusBelowMd 守卫落空补记行 `EDIT md below <id> ->
+  stale-instance` 后再返回（行为零变更、决策点可读）；RD255-2
+  锁。若后续复跑见该行，即为守卫触发的 proven 证据，届时再议
+  id 制/身份制纪律分叉（beginMdEdit 为 id 制）——本线按分级口
+  径不动产品语义。
+- 新增静态锁组 [255] RD255-1..3；静态门全跑 ALL PASS。
+
+### 10.4 enter_split 步 5 终判（景侧改判、产品码不动）
+
+步 5「shift enter soft break」红判读为**景侧步间前提失效**
+（proven by 通读）：步 3.5 已把尾块转为 MD 标题且提交辞焦，步
+5 旧形仍借步 3 的尾块落点/焦点为前提、断言对标题尾块，而键入
+实际落 liveTV 首段——soft_break_in_block 红，另两断言
+（no_new_block / no_split_present）在实跑中为过，产品 Shift+
+Enter 支无缺陷检出。改判：步 5 改为自带前提（对 liveTV 首段自
+落焦、光标置段末后施键、断言对被键入块本身），label 与断言名
+保留；RD255-3 锁。
+
+### 10.5 未跑面
+
+- 组版后桥景复跑：md_dual_state 步 8、enter_split 步 5（及 F10
+  两拍步）归主线发布 E2E；primary 真编译同 §9.4。
