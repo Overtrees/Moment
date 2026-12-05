@@ -5229,6 +5229,64 @@ if not fail:
     print("✓ §73 导出打印面内缩跨端收敛：@page 16mm + 打印 shell 横 16px = 总量 61.35 与原生同值 / 旧 padding:0 清零 / 屏面与窄屏面逐字不动")
 sys.exit(1 if fail else 0)
 PYEOF
+# --- 76) Web 导出待办行对齐锁（fix_web_export_todo_align_20261204；
+# 原生待办几何线留账派生：导出壳对 .note-todo 曾零布局规则（仅
+# accent-color 一条、且作用于 span 无效），导出待办行无规格呈现。
+# 判据：EXPORT_SHELL_CSS（双路必经）收敛编辑页 .todo-row 规格
+# （styles/editor.css 单点：行内距 8/44 槽/圆径 22/gap 10/居中/
+# 已办变灰+删除线），fallback 补 --md-checkbox-* 三变量，探针
+# 量测项 + 段落负对照在位；§72/§73 为批六同批线占用） ---
+echo "§76 Web 导出待办行对齐（fix_web_export_todo_align_20261204）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import pathlib, re, sys
+web, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §76 " + msg)
+def norm(v):
+    return re.sub(r"\s+", "", v).lower()
+exp = (web / "src/editor/export.rs").read_text(encoding="utf-8")
+ed = (web / "styles/editor.css").read_text(encoding="utf-8")
+# 编辑面单点仍在位（规格来源不得漂移）
+if ".todo-row { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 4px 8px;" not in ed:
+    bad("editor.css .todo-row 规格单点形态变化，导出对表须复核")
+shell = exp.split("const EXPORT_SHELL_CSS", 1)[1].split("const EXPORT_SECTION_CSS", 1)[0]
+rules = dict(re.findall(r"(\.moment-export-shell [^{}]*)\{([^}]*)\}", shell))
+def rule(sel_part):
+    for s, b in rules.items():
+        if sel_part in s:
+            return norm(b)
+    return ""
+row = rule(".note-todo")
+for frag in ("display:flex", "align-items:center", "gap:10px", "min-height:44px", "padding:4px8px"):
+    if frag not in row:
+        bad(f"导出 .note-todo 行规则缺 {frag}")
+slot = rule(".note-todo .todo-checkbox")
+for frag in ("width:44px", "height:44px", "flex:0044px"):
+    if frag not in slot:
+        bad(f"导出 .todo-checkbox 槽规则缺 {frag}")
+circ = rule(".todo-checkbox::before")
+for frag in ("width:22px", "height:22px", "border-radius:50%"):
+    if frag not in circ:
+        bad(f"导出勾选圆规则缺 {frag}")
+done = rule(".note-todo.is-checked .todo-text")
+if "line-through" not in done or "var(--md-text-muted" not in done:
+    bad("导出已办文字须变灰（--md-text-muted）+ 删除线")
+fb = exp.split("const EXPORT_FALLBACK_CSS", 1)[1].split("const EXPORT_SHELL_CSS", 1)[0]
+for var in ("--md-checkbox-border:", "--md-checkbox-checked:", "--md-checkbox-check:"):
+    if var not in fb:
+        bad(f"EXPORT_FALLBACK_CSS 缺 {var}（无快照路待办配色无源）")
+probe = (root / "tests/smoke-rustweb-export.mjs").read_text(encoding="utf-8")
+for anchor in ("todoGeo", "打印 待办文字起点 +62", "打印 段落负对照起点不带待办偏移"):
+    if anchor not in probe:
+        bad(f"导出探针待办量测锚缺失: {anchor}")
+if not fail:
+    print("✓ §76 导出待办：壳规则收敛编辑面规格（8/44/22/+62/居中/已办删除线）+ fallback 三变量 + 探针量测与负对照")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
 [ $? -ne 0 ] && FAIL=1
 echo "---"
 if [ $FAIL -eq 0 ]; then
