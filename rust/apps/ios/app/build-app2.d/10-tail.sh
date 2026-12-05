@@ -30,7 +30,7 @@ export PATH=/usr/lib/llvm-18/bin:$PATH
   "$OUT/drag_target.o" "$OUT/uitest_drag_cross.o" \
   "$OUT/pendingdeletion.o" \
   "$OUT/recyclebin.o" \
-  "$OUT/xsel.o" "$OUT/xsel_bridge.o" \
+  "$OUT/xsel.o" "$OUT/xsel_bridge.o" "$OUT/editor_seldrag.o" "$OUT/bridge_scenarios_xdrag.o" \
   "$OUT/imageload.o" \
   "$OUT/imageface.o" \
   "$OUT/capped_scroll.o" \

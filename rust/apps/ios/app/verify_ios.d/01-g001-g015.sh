@@ -979,6 +979,10 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # selection_20261204）：跨行选择景分
                # 册同为自检夹具字面量面，豁免随新文件。
                "MomentBridgeScenariosWriteSelect.swift",
+               # 跨空段步分册增补（fix_selection_
+               # cross_empty_20261205）：同景 xdrag
+               # 步分册同为自检夹具字面量面，豁免随迁。
+               "MomentBridgeScenariosXDrag.swift",
                "MomentBridgeScenariosSnapshot.swift",
                "MomentBridgeScenariosPerf.swift",
                "MomentBridgeScenariosTools.swift",
@@ -1428,7 +1432,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 187:
+       if "MomentSettingsAdvanced.swift" in ln) != 189:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

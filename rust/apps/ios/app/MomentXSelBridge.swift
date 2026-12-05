@@ -382,6 +382,15 @@ extension EditorModel {
     func noteXSelNativeSelection(blockId: String,
                                  location: Int, length: Int,
                                  marked: Bool) {
+        // 触摸跨块会话存续期暂停对账（fix_
+        // selection_cross_empty_20261205）：拖动
+        // 中平台持续以宿主块内选区覆写 selected-
+        // Range，其变化全是交接的预期内形态、非
+        // 失效——照常对账会把刚立起的 xsel 当
+        // 「原生选区离锚」误清。暂停面与会话同
+        // 生命周期（终态/离窗两面清除，见
+        // MomentEditorSelDrag.swift），不悬空。
+        if selDrag != nil { return }
         guard xsel != nil else { return }
         if marked {
             collapseXSel()

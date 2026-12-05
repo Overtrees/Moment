@@ -187,6 +187,7 @@ enum DiagCoverage {
                     "MomentEditorText.swift",
                     "MomentEditorTextView.swift",
                     "MomentEditorTextCoordinator.swift",
+                    "MomentEditorSelDrag.swift",
                     "MomentEditorHashtag.swift",
                     "MomentInputLatency.swift",
                     "MomentBlockViews.swift",
@@ -235,6 +236,7 @@ enum DiagCoverage {
                       "EDIT sel drag",
                       "EDIT sel lock",
                       "EDIT sel recog",
+                      "EDIT sel xdrag",
                       "EDIT bgsheet derive"],
             readout: ["editor.view#focusBlockId",
                       "editor.view#memoId",
@@ -254,6 +256,7 @@ enum DiagCoverage {
                        "EDIT hashtag commit-form",
                        "EDIT focus begin",
                        "EDIT sel veto",
+                       "EDIT sel xdrag",
                        "EDIT bgsheet derive"],
             mcp: "diag:EDIT; tool:editor_get_state;"
                 + " tool:metrics_input_latency;"
@@ -563,6 +566,7 @@ enum DiagCoverage {
                     "MomentBridgeScenariosWriteRecycle.swift",
                     "MomentBridgeScenariosWriteDrag.swift",
                     "MomentBridgeScenariosWriteSelect.swift",
+                    "MomentBridgeScenariosXDrag.swift",
                     "MomentBridgeScenariosSnapshot.swift",
                     "MomentBridgeScenariosRestore.swift",
                     "MomentBridgeScenariosPerf.swift",

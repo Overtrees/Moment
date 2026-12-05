@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 187)
+     build.count("MomentGestureHint.swift") == 189)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 187 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 187 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 189 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 189 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -5315,9 +5315,14 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # LiveOps 属性双目标 +1 + 尾段 +1）据实改判；
 # 0.9.116 合流再改判 187→189：tap 景与底表
 # 景两新文件并存入册（逐文件基数 187），
-# 合流树实测 189 据实改判）
+# 合流树实测 189 据实改判；
+# 0.9.118 跨空段线改判 189→191：fix_
+# selection_cross_empty_20261205 增
+# editor_seldrag/bridge_scenarios_xdrag
+# 两 primary 遍（逐文件基数 187→189），
+# 本线实测 191 据实改判）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 189)
+     sh.count("swift-frontend -frontend -c") == 191)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5350,7 +5355,7 @@ print("MS218 OK")
 PYEOF
 )
 if [ "$MS218OUT" = "MS218 OK" ]; then
-  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 8 键/构建 189 遍/场景注册/纯核心在位）"
+  ok "MS218-1..10 多选静态对账（双入口单点/状态接线/批量删除单点/合并分段/交互令牌/手势仲裁/五语 8 键/构建 191 遍/场景注册/纯核心在位）"
 else
   bad "MS218 多选静态漂移：$MS218OUT"
 fi
@@ -5849,4 +5854,103 @@ if has '"EDIT hashtag commit-form"' MomentDiagCoverage.swift \
   ok "HT245-9 commit-form/tagonly 覆盖登记 + IME 双步在位"
 else
   bad "HT245-9 覆盖登记/IME 场景步缺失"
+fi
+
+echo "[247] 触摸跨块拖动交接（fix_selection_cross_empty_20261205，0.9.117 装机用户真手指实报「跨行选择可拖选可复制、但跨不了空行」：定因 proven——逐块 UITextView 原生选区被平台钳在宿主块内（实报篇首块 243 字、Diag 选区 loc=2 len=241 恰封顶块尾），F-09 虚拟选区只有全选/键盘两条驱动面、纯核心文件头明载触摸跨块拖选缓做从未实现交接，117 拖动相只补观测+锁滚同样不交接；空段只是用户路径上最先撞到的块界形态、非截断守卫。根治 = 在 117 已观测的识别器 .changed 上建边缘交接：拖点越出宿主块行盒即把选区交接给 xsel（锚=原生选区固定端、焦经跨块命中测试、空段恒落零位被 span 连续跨越、复制文本沿既有逐单元 \n\n join），终态跨块保 xsel 并收拢原生选区于锚/回块内交还原生选区；会话存续期对账暂停以会话为界不悬空。本组归静态段，行为判读归桥景 xdrag 六步与装机 Diag 对位）"
+# SD247-1..7 单点 python 对账（纯文本断言、无工具链依赖）。
+SD247OUT=$(python3 - <<'PYEOF'
+import glob
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+drag = rd("MomentEditorSelDrag.swift")
+tview = rd("MomentEditorTextView.swift")
+bridge = rd("MomentXSelBridge.swift")
+model = rd("MomentEditorModel.swift")
+dcov = rd("MomentDiagCoverage.swift")
+xd = rd("MomentBridgeScenariosXDrag.swift")
+sel = rd("MomentBridgeScenariosWriteSelect.swift")
+fix = rd("MomentBridgeUITestFixture.swift")
+build = ""
+for p in glob.glob("build-app2.d/*.sh"):
+    build += rd(p)
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# SD247-1 交接本体四面 + Diag 四行字面量。
+need("SD247-1 drag-fns",
+     "func selDragMoved" in drag
+     and "func selDragEnded" in drag
+     and "func selDragAbort" in drag
+     and "func selDragHitTest" in drag)
+need("SD247-1 drag-diag",
+     "EDIT sel xdrag engage" in drag
+     and "EDIT sel xdrag focus" in drag
+     and "EDIT sel xdrag end state=" in drag
+     and "EDIT sel xdrag nohit" in drag)
+need("SD247-1 session-struct",
+     "struct SelDragSession" in drag)
+# SD247-2 识别器转发接线：.changed 转发窗
+# 口点 + 终态收口 + 离窗兜底，三面同在文
+# 本视图。
+need("SD247-2 changed-forward",
+     "case .changed:" in tview
+     and "selDragMoved(" in tview
+     and "gr.location(in: nil)" in tview)
+need("SD247-2 end-forward",
+     "selDragEnded(tv: self)" in tview)
+need("SD247-2 abort-on-window-exit",
+     "selDragAbort()" in tview)
+# SD247-3 对账暂停守卫：noteXSelNative-
+# Selection 首行守卫（在 marked 收拢支之前）。
+gi = bridge.find("if selDrag != nil { return }")
+mi = bridge.find("if marked {")
+need("SD247-3 reconcile-suspension",
+     gi >= 0 and mi >= 0 and gi < mi
+     and "func noteXSelNativeSelection" in bridge)
+# SD247-4 会话状态位（模型单点、非 @Published）。
+need("SD247-4 model-slot",
+     "var selDrag: SelDragSession?" in model)
+# SD247-5 Diag 登记：锚 + 决策 + 文件清单。
+need("SD247-5 dcov",
+     '"EDIT sel xdrag"' in dcov
+     and '"MomentEditorSelDrag.swift"' in dcov)
+# SD247-6 桥景与夹具：组装单点 + 六步标签
+# + 关键断言名（含负对照两断言）+ .selGap
+# 夹具双登记 + 基础步改名。
+need("SD247-6 composer",
+     "editorSelectionCrosslineSteps" in xd
+     and "editorSelectionCrosslineBase" in sel)
+need("SD247-6 step-labels",
+     "xdrag create selgap fixture" in xd
+     and "xdrag cross single empty into C" in xd
+     and "xdrag focus lands on empty block" in xd
+     and "xdrag return into A restores native" in xd
+     and "xdrag cross two empties C into D" in xd)
+need("SD247-6 assertions",
+     "xdrag_clipboard_exact" in xd
+     and "xdrag_empty_segment_zero" in xd
+     and "xdrag_two_empties_clipboard" in xd
+     and "xdrag_return_native_restored" in xd
+     and "xdrag_end_keeps_xsel" in xd)
+need("SD247-6 fixture",
+     "case selGap" in fix and "case .selGap:" in fix)
+# SD247-7 构建接线：两新文件各恰一 primary
+# 遍（DT46-6 集合对账的本线面）。
+need("SD247-7 primaries",
+     build.count('-primary-file "$HERE/MomentEditorSelDrag.swift"') == 1
+     and build.count('-primary-file "$HERE/MomentBridgeScenariosXDrag.swift"') == 1)
+if problems:
+    print("SD247 FAIL: " + "; ".join(problems))
+    raise SystemExit(1)
+print("SD247 OK")
+PYEOF
+)
+if [ "$SD247OUT" = "SD247 OK" ]; then
+  ok "SD247-1..7 触摸跨块交接（交接本体+Diag 四行 / 识别器三面转发 / 对账暂停守卫序 / 会话状态位 / Diag 登记 / 桥景六步+负对照断言+.selGap 夹具 / 双 primary 接线）"
+else
+  bad "SD247 触摸跨块交接漂移：$SD247OUT"
 fi
