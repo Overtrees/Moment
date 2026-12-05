@@ -8,7 +8,10 @@
 
 ## 二、验证账
 
-（待回填：合流门 / tree 冒烟四阶 / ipa 尺寸与 md5 双侧对账。）
+- 合流门：MERGE GATE PASS（head 7aaff055；首轮仅红 DOCS 索引计数、重生成后过）。
+- tree 冒烟四阶（Moment-108 @ 7aaff055）：**SMOKE ALL GREEN ✗0**。首轮 [1/4] 唯一红 = moment-storage 炸弹测（开跑时 /data 仅余 1.1G、环境因）；清盘后单跑同测 PASS（58.39s）、整趟重跑全绿——磁盘环境因定性（119/120/121 三度同型）。
+- ipa：15,076,775 B，md5 ac4ad5ab3420691163255de89ca6491e，双侧一致；交付 ~/workspace/your_files/Moment-0.9.121.ipa。
+- MD 双态落码已于发布同日收口（feat/editor-md-dual-state-20261205 @ 370ee693），归 0.9.122。
 
 ## 三、装机判读（发布硬门，逐项消费）
 
