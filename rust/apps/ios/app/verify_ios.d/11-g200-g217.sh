@@ -6773,12 +6773,14 @@ def rd(p):
         return open(p, encoding="utf-8").read()
     except OSError:
         return ""
+acc = rd("MomentEditorAccessory.swift")
 slash = rd("MomentEditorModelSlash.swift")
 modelmd = rd("MomentEditorModelMd.swift")
 detect = rd("MomentEditorModelSlashDetect.swift")
 menus = rd("MomentEditorMenus.swift")
 diagcov = rd("MomentDiagCoverage.swift")
 cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+driver = rd("MomentBridgeUITestDriver.swift")
 cmddefs = rd("MomentEditorModelSlashCmds.swift")
 emodel = slash + modelmd + detect + menus
 problems = []
@@ -6822,8 +6824,11 @@ need("RD253-3 span-single-source",
      "Self.mdForgeActs.contains(act)" in slash)
 # RD253-4 选区条项集：基础组过滤在位（卡片
 # 项无套用语义、点之吞选区文本）。
+# 改指（123 合流补全，R51）：选区条整块自 Menus
+# 迁附件条、F6 过滤补入迁位体——过滤字面改指
+# MomentEditorAccessory（锁内容不变）。
 need("RD253-4 bar-group0",
-     "$0.group == 0" in menus)
+     "$0.group == 0" in acc)
 # RD253-5 link 决策记行：成功/否决双记行 +
 # 覆盖锚认领。
 need("RD253-5 link-diag",
