@@ -677,7 +677,7 @@ const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;wid
 .moment-export-shell .editor-body.export-cols .blk-wrap,.moment-export-shell .editor-body.export-cols .atomic,.moment-export-shell .editor-body.export-cols .img-text-card,.moment-export-shell .editor-body.export-cols .img-text-row,.moment-export-shell .editor-body.export-cols .link-card-block,.moment-export-shell .editor-body.export-cols .attachment-file{break-inside:avoid}
 }
 @page{size:auto;margin:16mm}
-@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 16px}.moment-export-header{width:100%;height:185px;margin:0 0 22px;break-inside:avoid}.moment-export-shell .editor-body{min-height:0}.note-title{break-after:avoid}}"#;
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{padding:0}.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 16px}.moment-export-header{width:100%;height:185px;margin:0 0 22px;break-inside:avoid}.moment-export-shell .editor-body{min-height:0}.note-title{break-after:avoid}}
 /* 待办行收敛编辑页 .todo-row 规格（styles/editor.css 单点：行内距 8、44 槽、圆径 22、gap 10 → 文字 +62、居中、已办变灰+删除线）；导出 markup 为 .note-todo span 结构、编辑面 [data-type] 规则匹配不上，此处为导出面唯一规格落点（§76） */
 .moment-export-shell .editor-body .note-todo{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:4px 8px}
 .moment-export-shell .editor-body .note-todo .todo-checkbox{box-sizing:border-box;width:44px;height:44px;flex:0 0 44px;display:grid;place-content:center;border-radius:50%;font-size:0}
