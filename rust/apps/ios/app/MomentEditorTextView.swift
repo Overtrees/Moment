@@ -15,6 +15,22 @@ import UIKit
 final class EditorTextView: UITextView {
     var onPasteText: ((String) -> Bool)?
     var onPasteImage: ((Data) -> Bool)?
+    /// 游程协调器路由（文本层原生化重构）：非空
+    /// = 本视图是游程视图——按键面走 RunCoordi-
+    /// nator.handleRunKey、长按否决走段级裁决、
+    /// 选区拖动观测不装（游程内拖选原生、无跨
+    /// 块交接）。RunTextView.makeUIView 注入、
+    /// dismantle 时清。
+    weak var runCoordinator: RunCoordinator?
+    /// 布局回调钩（游程量测面）：RunTextView 注入
+    /// ——layoutSubviews 后由 RunCoordinator 做
+    /// 段帧量测/量测回写/缘饰定位/拾起锚注册。
+    var onLayoutSubviews: (() -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayoutSubviews?()
+    }
     /// 入窗回调（补丁债偿还批一 A-1）：由
     /// BlockTextView 注入——新建篇初始落焦认领
     /// 的入窗单点。视图真入窗是认领的因果时刻
@@ -26,8 +42,12 @@ final class EditorTextView: UITextView {
         super.didMoveToWindow()
         if window != nil {
             // 选区拖动观测入窗重扫（迟装的文本交
-            // 互识别器在此补齐观测，幂等）。
-            installSelectionDragObservation()
+            // 互识别器在此补齐观测，幂等）。游程视
+            // 图不装：游程内拖选全原生、无跨块交
+            // 接面（文本层原生化重构）。
+            if runCoordinator == nil {
+                installSelectionDragObservation()
+            }
             onDidMoveToWindow?()
         } else {
             // 离窗兜底释放选区锁滚（视图拆除中识
@@ -36,7 +56,10 @@ final class EditorTextView: UITextView {
             // 触摸跨块会话同面兜底（fix_selection_
             // cross_empty_20261205）：会话与对账暂
             // 停面同生命周期，离窗必清、不悬空。
-            navEditor?.selDragAbort()
+            // 游程视图无此会话（恒不建立）。
+            if runCoordinator == nil {
+                navEditor?.selDragAbort()
+            }
         }
     }
 
@@ -60,6 +83,15 @@ final class EditorTextView: UITextView {
     /// 焦、双击原生选词，均为编辑会话的正道。
     override func gestureRecognizerShouldBegin(
         _ gr: UIGestureRecognizer) -> Bool {
+        // 游程视图的段级否决（文本层原生化重
+        // 构）：与拾起共用一视图，裁决按触点段
+        // 走 RunCoordinator.shouldAllowSelection-
+        // Press（块面否决点的段级等价形态）。
+        if gr is UILongPressGestureRecognizer,
+           let rc = runCoordinator {
+            return rc.shouldAllowSelectionPress(
+                tv: self, point: gr.location(in: self))
+        }
         if gr is UILongPressGestureRecognizer,
            let ed = navEditor, let bid = navBlockId {
             // 否决裁决记行（fix_editor_selection_
@@ -211,6 +243,12 @@ final class EditorTextView: UITextView {
     /// （Web Cmd+A 同口径；源码态块内不触发、保
     /// 持块内全选）。无编辑器钩时放行系统行为。
     override func selectAll(_ sender: Any?) {
+        // 游程视图：原生全选限本游程（主线裁定
+        // D-3，选区界的必然推论），不升虚拟选区。
+        if runCoordinator != nil {
+            super.selectAll(sender)
+            return
+        }
         if let ed = navEditor,
            !ed.isXSelSourceBlock(navBlockId ?? "") {
             ed.selectAllXSel()
@@ -237,6 +275,19 @@ final class EditorTextView: UITextView {
                                with event: UIPressesEvent?) {
         if event?.modifierFlags.contains(.shift) == true {
             shiftHeld = true
+        }
+        // 游程视图按键面（文本层原生化重构）：走
+        // RunCoordinator.handleRunKey（游程内归
+        // 原生、仅边缘消费），不入块面 handleKey
+        // （其块内坐标假设对游程不成立）。
+        if let runCoordinator {
+            for p in presses
+            where runCoordinator.handleRunKey(self,
+                                              press: p) {
+                return
+            }
+            super.pressesBegan(presses, with: event)
+            return
         }
         // 方向键分发（斜杠面板/跨块导航）：模型消费
         // 的按键不调 super——UITextView 的默认按键处

@@ -734,6 +734,10 @@ fi
 # （定义四腿沿革：拆分 B7 后 checkBorder/
 # doneTextUI/codeBgUI/onAccent 定义随令牌
 # 族迁 MomentTokens.swift，四腿改指 $TOKENS。）
+# （改判 2026-12-05，文本层原生化重构，R51：
+# doneTextUI 用点随 done 样式单点迁 Moment-
+# EditorInline.swift（InlineDerive），计数改判
+# ETEXTALL + Inline 文件合计恒 1，锁内容不变。）
 # （B10 沿革：doneTextUI 用点与 linkBlueUI 的
 # $CODE 用点随编辑器文本族迁 MomentEditorText
 # .swift——doneTextUI 计数改指 $ETEXT；
@@ -746,7 +750,7 @@ if has 'dyn(0x73737A, 0xB5B5BB)' "$TOKENS" \
    && has 'static var onAccent' "$TOKENS" \
    && [ "$(grep -c 'T\.termText' "$DIAGVIEW")" = 2 ] \
    && [ "$(grep -c 'T\.termBg' "$DIAGVIEW")" = 2 ] \
-   && [ "$(grep -c 'value: T.doneTextUI' "$ETEXTALL")" = 1 ] \
+   && [ "$(( $(grep -c 'value: T.doneTextUI' "$ETEXTALL") + $(grep -c 'value: T.doneTextUI' MomentEditorInline.swift) ))" = 1 ] \
    && [ "$(( $(echo "$CODE" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$MARKS" | grep -c 'T\.linkBlueUI') + $(grep -v '^[[:space:]]*//' "$ETEXTALL" | grep -c 'T\.linkBlueUI') ))" = 2 ]; then
   ok "DM45-5 checkBorder 深值归正 + 新令牌定义/消费计数齐"
 else
@@ -1728,7 +1732,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 197 ] \
    && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else
@@ -2280,8 +2284,8 @@ fi
 # 至各 31（repay_patch_debt_2 沿革）；其后状态栏原生适应批增三文件
 # primary 遍，0.9.67 合并实测至各 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary 遍至各 35（本批沿革）。
-if [ "$(grep -c 'MomentXSel.swift' "$SH")" = 189 ] \
-   && [ "$(grep -c 'MomentXSelBridge.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentXSel.swift' "$SH")" = 197 ] \
+   && [ "$(grep -c 'MomentXSelBridge.swift' "$SH")" = 197 ] \
    && [ "$(grep -c 'xsel.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'xsel_bridge.o' "$SH")" = 2 ]; then
   ok "X50-7 构建接线（双文件各 37 + xsel.o/xsel_bridge.o 各 ×2）"

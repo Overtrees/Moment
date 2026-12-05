@@ -58,52 +58,11 @@ extension BlockRow {
 
     /// 拾起（原 onPickup 闭包体；P-08 起引擎路
     /// 携窗口拾起点，供跨栏落点判定的指针原点）。
+    /// 本体已抽 EditorModel.dragPickupCore（游
+    /// 程成员块的拾起同走此单点，文本层原生化
+    /// 重构 S3；行为逐字等价）。
     func dragPickup(at point: CGPoint?) {
-        if editor.draggingId == nil {
-            editor.draggingId = block.id
-            // 跨栏几何快照（P-08）：independent
-            // 时拾起瞬间冻结各行窗口帧（让位/落
-            // 位期间帧随偏移变，不可现读）；帧
-            // 缺失即回退 dy 累加路 + 栏内钳制
-            // （行为不劣于旧口径，模型侧记行）。
-            editor.captureDragGeom(pointer: point)
-            // M21 触觉：拾起中震（Web hapticTap
-            // 在 iOS Safari 不可靠，原生补齐属
-            // 等价更优）。
-            UIImpactFeedbackGenerator(style: .medium)
-                .impactOccurred()
-            DiagLog.shared.log(.info,
-                "DRAG pickup id=\(block.id) "
-                + "type=\(block.type)")
-            // 拾起收敛选区（0.9.49）：文本块拾
-            // 起瞬间清本块选区/辞焦（Web pickup
-            // 的 removeAllRanges 对应），防并行
-            // 放开后选区长按的放大镜与拾起同屏。
-            if editor.convergeSelectionOnPickup(
-                blockId: block.id) {
-                DiagLog.shared.log(.info,
-                    "DRAG converge id=\(block.id)")
-            }
-            // 菜单骑拾起（形态 U，2026-12-04
-            // 统一）：拾起即贴块弹出、转入拖动
-            // （>10px）自动收起、原地松手留存
-            // 待点选。呈现单层单字段：置位无条
-            // 件、不再按块族分路——卡族出编辑+
-            // 删除（此段与 Web 同构：Web pickup
-            // 对卡片块发 cardMenu），文本/列表
-            // 族只出删除块一项（Web 拾起文本块
-            // 无菜单、纯排序；原生此项因删除块
-            // 在编辑内无等价入口留置，用户
-            // 2026-12-04 裁甲 + 形态 U 改判：
-            // 可见行为逐项不变、实现归属并入
-            // 本层，旧第二套菜单层整段退役）。
-            // 置位不读结构原子分类集——该集只
-            // 喂合并守卫、成员逐字不动（解耦
-            // 硬约束，评估 §三.4）。
-            editor.cardMenuBlockId = block.id
-            DiagLog.shared.log(.info,
-                "DRAG menu show id=\(block.id)")
-        }
+        editor.dragPickupCore(block: block, at: point)
     }
 
     /// 跟手（驱动面入口：只给纵向位移，横向保
@@ -113,59 +72,18 @@ extension BlockRow {
     }
 
     /// 跟手（原 onDrag 闭包体；P-08 起双轴）。
+    /// 本体已抽 EditorModel.dragMoveCore（同
+    /// dragPickupCore 注）。
     func dragMove(dx: CGFloat, dy: CGFloat) {
-        if editor.draggingId == block.id {
-            editor.dragDx = dx
-            editor.dragDy = dy
-            // 转入拖动即收起拾起菜单（Web
-            // dragMove 任一轴 >10px 收菜单同口
-            // 径；形态 U 后菜单单层单字段、一清
-            // 即尽）。
-            if abs(dx) > 10 || abs(dy) > 10 {
-                if editor.cardMenuBlockId
-                    == block.id {
-                    editor.cardMenuBlockId = nil
-                }
-            }
-            // 跨栏落点变化打点（P-08）：目标下
-            // 标/栏变化才记，逐帧不刷屏；无快
-            // 照（回退路）恒不记。
-            editor.logDragTargetIfChanged()
-        }
+        editor.dragMoveCore(block: block, dx: dx, dy: dy)
     }
 
-    /// 落位（原 onDrop 闭包体）。
+    /// 落位（原 onDrop 闭包体）。本体已抽
+    /// EditorModel.dragDropCore（reduceMotion
+    /// 由行面环境值穿入）。
     func dragDrop() {
-        if editor.draggingId == block.id {
-            let dy = editor.dragDy
-            editor.commitDrag()
-            UIImpactFeedbackGenerator(style: .light)
-                .impactOccurred()
-            // M20 落位回弹：数据已重排，块在新
-            // 位以拖尾偏移为起点弹簧归零。
-            if dy != 0 {
-                editor.settleId = block.id
-                editor.settleDy = dy
-                DispatchQueue.main.async {
-                    if reduceMotion {
-                        editor.settleDy = 0
-                    } else {
-                        withAnimation(.spring(
-                            response: 0.26,
-                            dampingFraction: 0.82)) {
-                            editor.settleDy = 0
-                        }
-                    }
-                }
-                DispatchQueue.main
-                    .asyncAfter(deadline: .now()
-                        + 0.35) {
-                    if editor.settleId == block.id {
-                        editor.settleId = nil
-                    }
-                }
-            }
-        }
+        editor.dragDropCore(block: block,
+                            reduceMotion: reduceMotion)
     }
 
     /// 取消（原 onCancel 闭包体）。
@@ -396,4 +314,106 @@ extension BlockRow {
             && !editor.isCardEditing(block.id)
     }
 
+}
+
+// ── 拖拽四入口的模型核心（文本层原生化重构
+// S3 抽取）：BlockRow 四入口与游程成员块的拾
+// 起（RunCoordinator 经 DragPressEngine 注册
+// 回调）共用本单点——本体自 BlockRow 方法逐字
+// 迁出（行为等价），行面只剩环境值（reduce-
+// Motion）穿入与签名保留（verify [68] U68-4
+// 锁四签名在行面）。
+extension EditorModel {
+
+    /// 拾起核心（原 BlockRow.dragPickup(at:)
+    /// 本体）。
+    func dragPickupCore(block: BlockState,
+                        at point: CGPoint?) {
+        if draggingId == nil {
+            draggingId = block.id
+            // 跨栏几何快照（P-08）：independent
+            // 时拾起瞬间冻结各行窗口帧（让位/落
+            // 位期间帧随偏移变，不可现读）；帧
+            // 缺失即回退 dy 累加路 + 栏内钳制
+            // （行为不劣于旧口径，模型侧记行）。
+            captureDragGeom(pointer: point)
+            // M21 触觉：拾起中震（Web hapticTap
+            // 在 iOS Safari 不可靠，原生补齐属
+            // 等价更优）。
+            UIImpactFeedbackGenerator(style: .medium)
+                .impactOccurred()
+            DiagLog.shared.log(.info,
+                "DRAG pickup id=\(block.id) "
+                + "type=\(block.type)")
+            // 拾起收敛选区（0.9.49）：文本块拾
+            // 起瞬间清本块选区/辞焦（Web pickup
+            // 的 removeAllRanges 对应），防并行
+            // 放开后选区长按的放大镜与拾起同屏。
+            if convergeSelectionOnPickup(
+                blockId: block.id) {
+                DiagLog.shared.log(.info,
+                    "DRAG converge id=\(block.id)")
+            }
+            // 菜单骑拾起（形态 U）：置位无条件
+            // （见 BlockRow.dragPickup 旧注，语
+            // 义逐字不变——卡族出编辑+删除、文
+            // 本/列表族只出删除块一项）。
+            cardMenuBlockId = block.id
+            DiagLog.shared.log(.info,
+                "DRAG menu show id=\(block.id)")
+        }
+    }
+
+    /// 跟手核心（原 BlockRow.dragMove(dx:dy:)
+    /// 本体）。
+    func dragMoveCore(block: BlockState,
+                      dx: CGFloat, dy: CGFloat) {
+        if draggingId == block.id {
+            dragDx = dx
+            dragDy = dy
+            // 转入拖动即收起拾起菜单（任一轴
+            // >10px，形态 U 单层单字段）。
+            if abs(dx) > 10 || abs(dy) > 10 {
+                if cardMenuBlockId == block.id {
+                    cardMenuBlockId = nil
+                }
+            }
+            logDragTargetIfChanged()
+        }
+    }
+
+    /// 落位核心（原 BlockRow.dragDrop 本体）。
+    func dragDropCore(block: BlockState,
+                      reduceMotion: Bool) {
+        if draggingId == block.id {
+            let dy = dragDy
+            commitDrag()
+            UIImpactFeedbackGenerator(style: .light)
+                .impactOccurred()
+            // M20 落位回弹：数据已重排，块在新
+            // 位以拖尾偏移为起点弹簧归零。
+            if dy != 0 {
+                settleId = block.id
+                settleDy = dy
+                DispatchQueue.main.async {
+                    if reduceMotion {
+                        self.settleDy = 0
+                    } else {
+                        withAnimation(.spring(
+                            response: 0.26,
+                            dampingFraction: 0.82)) {
+                            self.settleDy = 0
+                        }
+                    }
+                }
+                DispatchQueue.main
+                    .asyncAfter(deadline: .now()
+                        + 0.35) {
+                    if self.settleId == block.id {
+                        self.settleId = nil
+                    }
+                }
+            }
+        }
+    }
 }

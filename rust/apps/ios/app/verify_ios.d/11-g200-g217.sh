@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 189)
+     build.count("MomentGestureHint.swift") == 197)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -3296,8 +3296,8 @@ else
 fi
 # XC218-10 构建接线：两新文件全遍登记 +
 # 两 .o 恰 2（primary 产出 + 主链接行）。
-if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 189 ] \
-   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentDragTarget.swift' "$SH")" = 197 ] \
+   && [ "$(grep -c 'MomentBridgeUITestDragCross.swift' "$SH")" = 197 ] \
    && [ "$(grep -c 'drag_target.o' "$SH")" = 2 ] \
    && [ "$(grep -c 'uitest_drag_cross.o' "$SH")" = 2 ]; then
   ok "XC218-10 新文件构建接线（两文件 ×184 遍 + 两 .o ×2）"
@@ -4843,6 +4843,8 @@ def rd(p):
         return ""
 core = rd("MomentEditorHashtag.swift")
 text = rd("MomentEditorText.swift")
+inline = rd("MomentEditorInline.swift")
+runview = rd("MomentEditorRunView.swift")
 marks = rd("MomentMarks.swift")
 tokens = rd("MomentTokens.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
@@ -4858,14 +4860,25 @@ need("HT236-1 scan-charset",
      "CharacterSet.alphanumerics" in core
      and 'ch == "_" || ch == "-"' in core)
 need("HT236-1 scan-nonempty", "if j > i + 1" in core)
-# HT236-2 涂装单点：定义在核心文件、消费恰两面
-# （建串 reloadContent 的 apply + 非编辑态 refresh）。
+# HT236-2 涂装单点：定义在核心文件、消费面随
+# 文本层原生化重构改判（2026-12-05，R51）——
+# 建串 apply 随单一派生单点 InlineDerive 收敛
+# （BlockTextView 与 RunTextView 两建串面同经
+# 此点、apply 调用恰一）；refresh 消费三面各
+# 恰一：块面非编辑态刷新（text）/ 派生遍范围
+# 重涂（inline）/ 游程面非编辑态刷新（runview）。
+# 锁的机制 = 涂装单点 + 消费面有账，判据随
+# 机制新形态改判、注血统于此。
 need("HT236-2 paint-def",
      core.count("enum HashtagPillPaint") == 1)
 need("HT236-2 apply-site",
-     text.count("HashtagPillPaint.apply(") == 1)
+     inline.count("HashtagPillPaint.apply(") == 1
+     and text.count("HashtagPillPaint.apply(") == 0)
 need("HT236-2 refresh-site",
-     text.count("HashtagPillPaint.refresh(") == 1)
+     text.count("HashtagPillPaint.refresh(") == 1
+     and inline.count("HashtagPillPaint.refresh(") == 1
+     and runview.count("HashtagPillPaint.refresh(") == 0
+     and runview.count("InlineDerive.repaint(") >= 1)
 # HT236-3 负面对照（数据零侵入）：runs 回读本体
 # 不得消费胶囊键/字色键——胶囊恒显示层、落盘逐字。
 runs_seg = marks.split("static func runs(from")[-1]
@@ -4887,8 +4900,12 @@ need("HT236-5 token-use",
      and "T.glassLabelAccentUI" in core)
 # HT236-6 绘制与记行面：布局片段 + 委托安装 +
 # decision 记行（layout/form/pills 三行首实存）。
+# 改判（文本层原生化重构，2026-12-05，R51）：
+# 片段类去 final——游程片段 RunDecorFragment
+# 继承本类组段面饰 + 胶囊同片段绘制；锁的机
+# 制 = 胶囊绘制单点类在位，判据随形态改判。
 need("HT236-6 fragment",
-     "final class HashtagPillLayoutFragment" in core
+     "class HashtagPillLayoutFragment" in core
      and "enumerateTextSegments" in core)
 need("HT236-6 diag",
      "EDIT hashtag layout delegate=1" in core
@@ -5086,9 +5103,13 @@ need("TF239-6 scenario-single-source",
 # 同步投递形态——意图先行 + 直投（目标恒就
 # 绪、无开门调用），二序锁死。
 nav = rd("MomentEditorModelNav.swift")
-navseg = nav.split("private func navFocus")[1] \
+# 改判（文本层原生化重构 S1，2026-12-05，R51）：
+# navFocus 由 private 放宽 internal（游程边缘
+# 键共用落焦单点），取段锚随放宽形态改判（锁
+# 的机制 = 意图先行 + 直投二序，判据不变）。
+navseg = nav.split("func navFocus")[1] \
     .split("struct LineBox")[0] \
-    if "private func navFocus" in nav else ""
+    if "func navFocus" in nav else ""
 need("TF239-7 nav-readiness",
      "focusBlockId = unit.block.id" in navseg
      and "applySelGate" not in navseg
@@ -5369,9 +5390,12 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # selection_cross_empty_20261205 增
 # editor_seldrag/bridge_scenarios_xdrag
 # 两 primary 遍（逐文件基数 187→189），
-# 本线实测 191 据实改判）
+# 本线实测 191 据实改判；
+# 文本层原生化重构改判 191→199：新文件
+# 8 件入册各增一 primary 遍（逐文件基数
+# 189→197），本线实测 199 据实改判）
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 191)
+     sh.count("swift-frontend -frontend -c") == 199)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -5772,11 +5796,18 @@ need("SD246-3 release-single-point",
 # 为既有五面（文本视图自身 / MD 承载 /
 # SVG 网页 / 拾起引擎 / 本线文本视图锁），
 # 新写面回潮即红。
+# 改判（文本层原生化重构 S1，2026-12-05）：
+# MomentEditorRunView.swift 入集——游程视图
+# makeUIView 对自有文本视图禁滚，与 Block-
+# TextView（MomentEditorText.swift 已在集）
+# 同类同义、非选区锁写面；普查锁的是锁滚写
+# 面的回潮、本条按机制实测改判并注血统。
 allowed = {"MomentEditorText.swift",
            "MomentMdViews.swift",
            "MomentSvgRaster.swift",
            "MomentDrag.swift",
-           "MomentEditorTextView.swift"}
+           "MomentEditorTextView.swift",
+           "MomentEditorRunView.swift"}
 stray = []
 lock_re = re.compile(r"isScrollEnabled\s*=\s*false")
 for p in glob.glob("*.swift"):

@@ -196,6 +196,10 @@ struct BlockTextView: UIViewRepresentable {
     /// attributed string 内的字体是构建时快照，类别
     /// 变更后唯有整串重建才换档（fix_dynamic_type_
     /// follow）；颜色口径见 baseColorUI 头注。
+    /// 建串本体已收口 InlineDerive 单一派生单点
+    /// （文本层原生化重构：attributed + 节奏 + 高
+    /// 亮字面 + 胶囊涂装 + 完成态一遍产出，与游程
+    /// 段派生共用本体；构成逐项等价）。
     func reloadContent(_ tv: UITextView) {
         let base = Marks.baseFont(for: block)
         let baseColor = Self.baseColorUI(for: block)
@@ -205,50 +209,19 @@ struct BlockTextView: UIViewRepresentable {
             .foregroundColor: baseColor,
         ]
         tv.textColor = baseColor
-        let built = NSMutableAttributedString(
-            attributedString: Marks.withRhythm(
-                Marks.attributed(runs: block.runs,
-                                 base: base,
-                                 baseColor: baseColor),
-                block: block))
-        // 行内标签胶囊涂装（HT236）：建串面单点——
-        // 回车拆块/撤销/外部变更的整串重建在此成
-        // 形；代码块是源码面不涂。成形段数变化记
-        // 行（与刷新面的 EDIT hashtag pills 成对，
-        // 判读面见 MomentEditorHashtag.swift）。
-        if block.type != "codeBlock" {
-            let before = HashtagPillPaint
-                .markedRanges(in: tv.attributedText)
-                .count
-            let n = HashtagPillPaint.apply(
-                to: built, baseColor: baseColor)
-            if n != before {
-                DiagLog.shared.log(.info,
-                    "EDIT hashtag form \(block.id) "
-                    + "n=\(n)")
-            }
+        // 行内标签胶囊成形记行（HT236）：成形段数
+        // 与建串前视图段数比对、变化才记（与刷新
+        // 面的 EDIT hashtag pills 成对）。
+        let before = HashtagPillPaint
+            .markedRanges(in: tv.attributedText)
+            .count
+        let (built, n) = InlineDerive.buildBlock(block)
+        if block.type != "codeBlock", n != before {
+            DiagLog.shared.log(.info,
+                "EDIT hashtag form \(block.id) "
+                + "n=\(n)")
         }
         tv.attributedText = built
-        applyDoneStyle(tv)
-    }
-
-    /// 待办完成态（Web 口径）：文字删除线 + 变灰——仅显
-    /// 示层，回写时由 suppressStrikethrough 扣除，不落盘。
-    private func applyDoneStyle(_ tv: UITextView) {
-        guard block.type == "todo", block.checked,
-              tv.attributedText.length > 0 else { return }
-        let m = NSMutableAttributedString(
-            attributedString: tv.attributedText)
-        let full = NSRange(location: 0, length: m.length)
-        m.addAttribute(.strikethroughStyle, value: 1,
-                       range: full)
-        // 完成态文字色单源 T.doneTextUI（Web
-        // --md-text-muted，线 1 #15；fix_dark_mode_
-        // full 归令，此前内联 trait 闭包散写同值）。
-        m.addAttribute(.foregroundColor,
-                       value: T.doneTextUI,
-                       range: full)
-        tv.attributedText = m
     }
 
     /// 段内分段着色（F-09 二期，Web paintXsel 段

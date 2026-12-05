@@ -172,6 +172,68 @@ enum HashtagPillPaint {
         storage.endEditing()
         return n
     }
+
+    /// 范围版派生刷新（文本层原生化重构的派生主
+    /// 路径，InlineDerive.repaint 调用）：只对
+    /// range 覆盖的段落范围按当前文本重扫派生——
+    /// 现存标记段与派生段集逐值一致则不写（返回
+    /// nil）；变化才在该范围内清旧涂新并返回新
+    /// 段数。属性层写（文本零触），与全量 refresh
+    /// 同口径收敛到同一派生真值；range 与既有标
+    /// 记段相交时自动扩到段界，防半段残留。
+    static func refresh(
+        storage: NSTextStorage, range: NSRange,
+        baseColor: UIColor) -> Int? {
+        guard storage.length > 0 else { return nil }
+        var scope = NSIntersectionRange(
+            range, NSRange(location: 0,
+                           length: storage.length))
+        guard scope.length > 0 || range.length == 0
+        else { return nil }
+        if scope.length == 0 {
+            scope = NSRange(
+                location: min(range.location,
+                              storage.length), length: 0)
+        }
+        // 扩界：与 scope 相交的既有标记段整段纳入。
+        for r in markedRanges(in: storage) {
+            if NSIntersectionRange(r, scope).length > 0
+                || r.location == scope.location
+                    + scope.length {
+                scope = NSUnionRange(scope, r)
+            }
+        }
+        let sub = (storage.string as NSString)
+            .substring(with: scope)
+        let want = HashtagScan.ranges(in: sub)
+            .map { NSRange(
+                location: $0.location + scope.location,
+                length: $0.length) }
+            .filter { eligible(storage, at: $0.location) }
+        let have = markedRanges(in: storage).filter {
+            NSLocationInRange($0.location, scope)
+        }
+        if have == want { return nil }
+        storage.beginEditing()
+        for r in have {
+            storage.removeAttribute(.momentHashtag,
+                                    range: r)
+            let a = storage.attributes(
+                at: r.location, effectiveRange: nil)
+            if a[.strikethroughStyle] == nil {
+                storage.addAttribute(.foregroundColor,
+                    value: baseColor, range: r)
+            }
+        }
+        for r in want {
+            storage.addAttribute(.momentHashtag,
+                                 value: true, range: r)
+            storage.addAttribute(.foregroundColor,
+                value: T.glassLabelAccentUI, range: r)
+        }
+        storage.endEditing()
+        return want.count
+    }
 }
 
 /// 胶囊绘制片段（TextKit 2 定制布局片段）：draw
@@ -182,7 +244,10 @@ enum HashtagPillPaint {
 /// 承担。段矩形经 enumerateTextSegments 求（与
 /// 选区/高亮同源的段几何面），坐标按片段原点
 /// 换算到绘制上下文。
-final class HashtagPillLayoutFragment:
+// 非 final（文本层原生化重构改判）：游程片段
+// RunDecorFragment 继承本类、先绘段面饰再
+// super.draw——胶囊绘制仍以本类为单点。
+class HashtagPillLayoutFragment:
     NSTextLayoutFragment {
 
     override func draw(at point: CGPoint,

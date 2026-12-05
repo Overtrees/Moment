@@ -1428,11 +1428,14 @@ for code, want in exp.items():
 # bridgeuitesttapfocus primary 遍；
 # 185 → 186，fix_bg_sheet_remove_stale_r2
 # 增 bgsheet 场景 primary 遍；116 合流树
-# 两增并存，基数 185 → 187 据实合并改判。）
+# 两增并存，基数 185 → 187 据实合并改判；
+# 其后逐文件基数随入册增长至 189；文本层
+# 原生化重构再改判 189 → 197：新文件 8 件
+# 入册各增一 primary 遍、本线实测据实改判。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 189:
+       if "MomentSettingsAdvanced.swift" in ln) != 197:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
@@ -1444,7 +1447,7 @@ if not any('primary-file "$HERE/'
 sys.exit(0 if ok else 1)
 PYEOF
 then
-  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 184 遍"
+  ok "SR-5 高级页收纳：根数据组诊断/桥零残留 + 高级行末位（行序 备份<回收<权限<天气<高级）/ 高级页目的地直挂+两页构造+行序+自检面+Diag 产线 / 五语值锁 / 构建接线 197 遍"
 else
   bad "SR-5 高级页收纳结构漂移"
 fi
@@ -2524,9 +2527,16 @@ fi
 # 裁整段去除），该字面并入下式零残留腿作防复
 # 活守、判据与计数不变。
 CMSEG=$(awk '/func deleteTitleKey/,/func cardMenuEditAction/' "$EMENUS")
+# 改判（文本层原生化重构 S3，2026-12-05，R51）：
+# 拾起置位本体自 BlockRow 抽为 EditorModel 拖
+# 拽核心单点（dragPickupCore，BlockRow/RunRow
+# 双行共用），置位字面随迁为模型内自赋值
+# `cardMenuBlockId = block.id`（EVIEWALL 含
+# BlockRowDrag 分册、取面不变；锁的机制 =
+# 拾起同拍置位单点，判据不变）。
 if has '@Published var cardMenuBlockId' "$EMODELALL" \
    && has 'var cardMenuLayer' "$EVIEWALL" \
-   && has 'editor.cardMenuBlockId = block.id' "$EVIEWALL" \
+   && has 'cardMenuBlockId = block.id' "$EVIEWALL" \
    && echo "$CMSEG" | grep -qF 'editor.deleteBlock(block)' && echo "$CMSEG" | grep -qF '"menu.delete_block"' && echo "$CMSEG" | grep -qF '"editor.delete_block"' && echo "$CMSEG" | grep -qF 'deleteTitleKey(for: block)' \
    && ! grep -rqE 'blockMenu|isCardType' --include='*.swift' . \
    && ! awk '/static let cardMenuTypes/,/\]/' "$EMODELALL" | grep -qE '"paragraph"|"heading"|"todo"|"quote"|"callout"|"bulleted-list"|"numbered-list"' \
@@ -2569,9 +2579,13 @@ fi
 # J14-10 卡片武装（0.9.49，用户纠正口径）：BlockRow
 # 的 dragAllowed 不再按卡型 disarm；拾起置位卡菜单
 # （cardMenuBlockId）与选区收敛在行侧在位。
+# 改判（文本层原生化重构 S3，2026-12-05，R51）：
+# 同 J14-6——置位/收敛本体迁 EditorModel 拖拽
+# 核心（BROW 段跨 BlockRowDrag 分册、段内含
+# 核心本体），字面改判模型内自赋值形态。
 if ! echo "$BROW" | grep -v '^[[:space:]]*//' \
      | grep -q 'if isCardType { return false }' \
-   && echo "$BROW" | grep -q 'editor.cardMenuBlockId = block.id' \
+   && echo "$BROW" | grep -q 'cardMenuBlockId = block.id' \
    && echo "$BROW" | grep -q 'convergeSelectionOnPickup'; then
   ok "J14-10 卡片块武装 + 卡菜单骑拾起 + 拾起收敛选区"
 else

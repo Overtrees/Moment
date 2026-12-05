@@ -344,7 +344,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 197 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"
@@ -1273,7 +1273,11 @@ if "min(off, tv.text.count)" in etext:
 cb = seg(emodel, "func crossBlockArrow")
 if "focusCaretEnd = false" not in cb:
     problems.append("AU129-2 crossBlockArrow flag missing")
-nf = seg(emodel, "private func navFocus")
+# 改判（文本层原生化重构 S1，2026-12-05，R51）：
+# navFocus 随游程边缘键共用落焦单点由 private
+# 放宽 internal，取段锚随放宽形态改判（锁的
+# 机制 = 兜底支置旗，判据不变）。
+nf = seg(emodel, "func navFocus")
 if "focusCaretEnd = offset == nil" not in nf:
     problems.append("AU129-2 navFocus flag missing")
 
@@ -2355,7 +2359,7 @@ fi
 rm -rf "$SD141D"
 # SD141-5 构建接线：新文件 69 遍 + homerows
 # .o 两处 + primary 在位。
-if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentHomeRows.swift' "$SH")" = 197 ] \
    && [ "$(grep -c 'homerows.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeRows.swift"' "$SH"; then
   ok "SD141-5 行集派生文件构建接线（69 遍 + homerows.o ×2 + primary 在位）"

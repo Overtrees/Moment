@@ -194,6 +194,17 @@ enum T {
     static var quoteBg: Color {
         dynA(0x000000, 0.025, 0xFFFFFF, 0.045)
     }
+    /// quoteBg 的 UIColor 变体（与 quoteBg 同
+    /// 值）：游程段面饰（TextKit 片段绘制）专用。
+    static var quoteBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.045)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.025)
+        }
+    }
     /// 代码块底（Web --code-bg 实色 #F4F4F5/#2C2C2E，
     /// 线 1 #24——原中性淡染在备忘底色上分叉）。
     static var codeBg: Color { dyn(0xF4F4F5, 0x2C2C2E) }

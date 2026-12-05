@@ -75,8 +75,15 @@ extension EditorModel {
             acted = true
         }
         if tv.isFirstResponder {
-            tv.resignFirstResponder()
-            acted = true
+            // 游程视图分工（文本层原生化重构）：
+            // 第一响应者会话可能属于同游程的他段
+            // （正在编辑）——拾起他段只收敛选区、
+            // 不辞焦（被拾起段自身从未持焦，块面
+            // 辞焦的段域等价在此即不辞）。
+            if !(tv.delegate is RunCoordinator) {
+                tv.resignFirstResponder()
+                acted = true
+            }
         }
         return acted
     }
@@ -462,8 +469,11 @@ extension EditorModel {
 
     /// 跨块落焦兑现：目标视图同步成第一响应者 + 定
     /// 选区（offset nil = 文本末尾），记 Diag（Web
-    /// dispatch caretMove 同式）。
-    private func navFocus(_ unit: NavUnit, offset: Int?,
+    /// dispatch caretMove 同式）。可见性内部级：
+    /// 游程边缘方向键（RunCoordinator.runEdge-
+    /// Arrow）共用本落焦单点（目标偏移按目标视图
+    /// 文本坐标计，游程视图同口径），不另写一份。
+    func navFocus(_ unit: NavUnit, offset: Int?,
                           tv known: EditorTextView? = nil,
                           from: String, dir: String) -> Bool {
         guard let tv2 = known ?? tvForBlock(unit.block.id)

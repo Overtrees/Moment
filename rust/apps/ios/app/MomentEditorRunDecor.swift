@@ -1,0 +1,360 @@
+// ── 游程段面饰（文本层原生化重构 S2）──
+// 逐块行盒的面饰（引用/提示底 + 描边、引用左
+// 条、标题一底线、列表标记）在游程内由布局片
+// 段按段绘制：RunDecorFragment（HashtagPill-
+// LayoutFragment 子类——胶囊绘制继承、段面饰
+// 先行）按 RunDecorContext（RunMap 段表 + 列
+// 表标记账）在每片段内对相交段绘其面饰部分。
+// 几何逐值对表现行行盒：底面圆角 quote=Radius.
+// quote、余=Radius.block，纵向覆蓋 = 段文本上
+// 下各型别 padding（callout 含标题带）；多片
+// 段段（块内软换行）仅首/末片段圆外角、中间片
+// 段方接（描边同理只绘左右边 + 首尾横边）。
+
+import Foundation
+import UIKit
+
+/// 装饰上下文（reloadRun 整表刷新）：段表 +
+/// 列表标记账（序号起点/是否有序）。
+final class RunDecorContext {
+    var segments: [(block: BlockState,
+                    range: NSRange)] = []
+    var isList = false
+    var numbered = false
+    var listStart = 1
+    /// 切片首项在宿主全项序中的下标（标记序号
+    /// = listStart + indexOffset + 片内序）。
+    var indexOffset = 0
+}
+
+/// 游程布局委托（片段工厂）：全部元素回装饰片
+/// 段（无面饰段时与胶囊片段等价）。
+final class RunLayoutDelegate: NSObject,
+    NSTextLayoutManagerDelegate {
+
+    var context: RunDecorContext?
+
+    func textLayoutManager(
+        _ textLayoutManager: NSTextLayoutManager,
+        textLayoutFragmentFor location: NSTextLocation
+    ) -> NSTextLayoutFragment {
+        var element: NSTextElement?
+        textLayoutManager.textContentManager?
+            .enumerateTextElements(from: location) {
+                el in
+                element = el
+                return false
+            }
+        guard let element else {
+            return NSTextLayoutFragment(
+                textElement: NSTextElement(
+                    textContentManager:
+                        textLayoutManager
+                            .textContentManager),
+                range: nil)
+        }
+        return RunDecorFragment(
+            textElement: element, range: nil)
+    }
+}
+
+/// 装饰片段：draw 先绘段面饰、再 super（胶囊
+/// + 字形）——层序 = 底面 < 胶囊 < 字形（与行
+/// 盒 .background < 内容的 SwiftUI 层序同构）。
+final class RunDecorFragment:
+    HashtagPillLayoutFragment {
+
+    override func draw(at point: CGPoint,
+                       in context: CGContext) {
+        drawDecor(at: point, in: context)
+        super.draw(at: point, in: context)
+    }
+
+    private func drawDecor(at point: CGPoint,
+                           in ctx: CGContext) {
+        guard let lm = textLayoutManager,
+              let delegate = lm.delegate
+                  as? RunLayoutDelegate,
+              let decor = delegate.context,
+              !decor.segments.isEmpty
+        else { return }
+        let docStart = lm.documentRange.location
+        let fragStart = lm.offset(
+            from: docStart, to: rangeInElement.location)
+        let fragEnd = lm.offset(
+            from: docStart, to: rangeInElement.endLocation)
+        guard fragEnd > fragStart else { return }
+        let traits = UITraitCollection.current
+        let containerW = lm.textContainer?.size.width
+            ?? layoutFragmentFrame.width
+        // 容器坐标 → 绘制坐标的平移（胶囊绘制同
+        // 式：point 为片段原点的绘制系位置）。
+        let dx = point.x - layoutFragmentFrame.origin.x
+        let dy = point.y - layoutFragmentFrame.origin.y
+        // 本片段的行矩形（容器坐标）。
+        var lines: [(range: NSRange, rect: CGRect)] = []
+        for line in textLineFragments {
+            var r = line.typographicBounds
+            r.origin.x += layoutFragmentFrame.origin.x
+            r.origin.y += layoutFragmentFrame.origin.y
+            lines.append((
+                NSRange(location: fragStart
+                    + line.characterRange.location,
+                        length: line
+                            .characterRange.length),
+                r))
+        }
+        guard !lines.isEmpty else { return }
+        for (idx, seg) in decor.segments.enumerated() {
+            let segRange = seg.range
+            let hit = lines.filter {
+                NSIntersectionRange($0.range, segRange)
+                    .length > 0
+                    || (segRange.length == 0
+                        && $0.range.location
+                            == segRange.location)
+            }
+            guard !hit.isEmpty else { continue }
+            var union = hit[0].rect
+            for l in hit.dropFirst() {
+                union = union.union(l.rect)
+            }
+            let isFirst = fragStart <= segRange.location
+            let isLast = fragEnd
+                >= segRange.location + segRange.length
+            let block = seg.block
+            if decor.isList {
+                if isFirst {
+                    drawMarker(
+                        decor: decor, idx: idx,
+                        firstLine: hit[0].rect, dx: dx,
+                        dy: dy, traits: traits, in: ctx)
+                }
+                continue
+            }
+            switch block.type {
+            case "quote":
+                drawFace(
+                    rect: faceRect(
+                        union: union, isFirst: isFirst,
+                        isLast: isLast,
+                        topPad: RunStyle.topPad(block),
+                        bottomPad: RunStyle
+                            .bottomPad(block),
+                        containerW: containerW),
+                    radius: Radius.quote,
+                    isFirst: isFirst, isLast: isLast,
+                    fill: T.quoteBgUI.resolvedColor(
+                        with: traits),
+                    dx: dx, dy: dy, traits: traits,
+                    in: ctx)
+                // 引用左条：贴面左缘全高（行盒
+                // overlay 同形态：宽 3、满高）。
+                if let face = lastFaceRect {
+                    let bar = CGRect(
+                        x: face.minX, y: face.minY,
+                        width: 3, height: face.height)
+                    T.quoteBarUI.resolvedColor(
+                        with: traits).setFill()
+                    UIBezierPath(
+                        roundedRect: bar,
+                        cornerRadius: 1.5).fill()
+                }
+            case "callout":
+                drawFace(
+                    rect: faceRect(
+                        union: union, isFirst: isFirst,
+                        isLast: isLast,
+                        topPad: RunStyle.topPad(block)
+                            + RunStyle
+                                .calloutTitleHeight(),
+                        bottomPad: RunStyle
+                            .bottomPad(block),
+                        containerW: containerW),
+                    radius: Radius.block,
+                    isFirst: isFirst, isLast: isLast,
+                    fill: T.calloutBgUI(
+                        block.calloutVariant)
+                        .resolvedColor(with: traits),
+                    dx: dx, dy: dy, traits: traits,
+                    in: ctx)
+            case "heading" where block.level <= 1:
+                // 标题一底线（行盒 Rectangle 同
+                // 值：段末 + 7、1px、borderSoft）。
+                if isLast {
+                    let line = CGRect(
+                        x: dx, y: union.maxY + 7 + dy,
+                        width: containerW, height: 1)
+                    T.borderSoftUI.resolvedColor(
+                        with: traits).setFill()
+                    UIBezierPath(rect: line).fill()
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    /// 最近一次 drawFace 的绘制系矩形（左条定位
+    /// 消费；drawDecor 内同段顺序调用）。
+    private var lastFaceRect: CGRect?
+
+    /// 段面矩形（容器坐标系）：横向满容器宽、纵
+    /// 向 = 段行并集 ± 型别 padding（首/末片段
+    /// 才外扩，中间片段贴片段帧边无缝拼接）。
+    private func faceRect(
+        union: CGRect, isFirst: Bool, isLast: Bool,
+        topPad: CGFloat, bottomPad: CGFloat,
+        containerW: CGFloat
+    ) -> CGRect {
+        let top = isFirst
+            ? union.minY - topPad
+            : layoutFragmentFrame.minY
+        let bottom = isLast
+            ? union.maxY + bottomPad
+            : layoutFragmentFrame.maxY
+        return CGRect(x: 0, y: top,
+                      width: containerW,
+                      height: bottom - top)
+    }
+
+    /// 面绘制：填充（外角圆、内接方）+ 描边（左
+    /// 右边恒绘、横边仅首/末片段——多片段段不在
+    /// 接缝处留横线）。
+    private func drawFace(
+        rect: CGRect,
+        radius: CGFloat, isFirst: Bool,
+        isLast: Bool, fill: UIColor,
+        dx: CGFloat, dy: CGFloat,
+        traits: UITraitCollection, in ctx: CGContext
+    ) {
+        let r = rect.offsetBy(dx: dx, dy: dy)
+        lastFaceRect = r
+        let path = Self.facePath(
+            rect: r, radius: radius,
+            roundTop: isFirst, roundBottom: isLast)
+        fill.setFill()
+        path.fill()
+        // 描边：整路描会给中间片段添横边——改为
+        // 边段拼装（外角圆弧由填充同路 path 的描
+        // 边在首/末片段承担、中间片段只描左右）。
+        if isFirst && isLast {
+            T.borderSoftUI.resolvedColor(with: traits)
+                .setStroke()
+            path.lineWidth = 1
+            path.stroke()
+        } else {
+            let stroke = T.borderSoftUI.resolvedColor(
+                with: traits)
+            stroke.setStroke()
+            let edges = UIBezierPath()
+            edges.move(to: CGPoint(x: r.minX + 0.5,
+                                   y: r.minY))
+            edges.addLine(to: CGPoint(x: r.minX + 0.5,
+                                      y: r.maxY))
+            edges.move(to: CGPoint(x: r.maxX - 0.5,
+                                   y: r.minY))
+            edges.addLine(to: CGPoint(x: r.maxX - 0.5,
+                                      y: r.maxY))
+            if isFirst {
+                edges.move(to: CGPoint(
+                    x: r.minX + radius, y: r.minY + 0.5))
+                edges.addLine(to: CGPoint(
+                    x: r.maxX - radius,
+                    y: r.minY + 0.5))
+            }
+            if isLast {
+                edges.move(to: CGPoint(
+                    x: r.minX + radius,
+                    y: r.maxY - 0.5))
+                edges.addLine(to: CGPoint(
+                    x: r.maxX - radius,
+                    y: r.maxY - 0.5))
+            }
+            edges.lineWidth = 1
+            edges.stroke()
+        }
+    }
+
+    /// 外角圆/内接方的圆角矩形路径（逐角半径）。
+    private static func facePath(
+        rect: CGRect, radius: CGFloat,
+        roundTop: Bool, roundBottom: Bool
+    ) -> UIBezierPath {
+        let p = UIBezierPath()
+        let tl = roundTop ? radius : 0
+        let tr = roundTop ? radius : 0
+        let bl = roundBottom ? radius : 0
+        let br = roundBottom ? radius : 0
+        p.move(to: CGPoint(x: rect.minX + tl,
+                           y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX - tr,
+                              y: rect.minY))
+        if tr > 0 {
+            p.addArc(withCenter: CGPoint(
+                x: rect.maxX - tr, y: rect.minY + tr),
+                radius: tr, startAngle: -.pi / 2,
+                endAngle: 0, clockwise: true)
+        }
+        p.addLine(to: CGPoint(x: rect.maxX,
+                              y: rect.maxY - br))
+        if br > 0 {
+            p.addArc(withCenter: CGPoint(
+                x: rect.maxX - br, y: rect.maxY - br),
+                radius: br, startAngle: 0,
+                endAngle: .pi / 2, clockwise: true)
+        }
+        p.addLine(to: CGPoint(x: rect.minX + bl,
+                              y: rect.maxY))
+        if bl > 0 {
+            p.addArc(withCenter: CGPoint(
+                x: rect.minX + bl, y: rect.maxY - bl),
+                radius: bl, startAngle: .pi / 2,
+                endAngle: .pi, clockwise: true)
+        }
+        p.addLine(to: CGPoint(x: rect.minX,
+                              y: rect.minY + tl))
+        if tl > 0 {
+            p.addArc(withCenter: CGPoint(
+                x: rect.minX + tl, y: rect.minY + tl),
+                radius: tl, startAngle: .pi,
+                endAngle: .pi * 1.5, clockwise: true)
+        }
+        p.close()
+        return p
+    }
+
+    /// 列表标记绘制（段面饰）：标记文右对齐于
+    /// 标记带（宽 20、.callout 缩放，与 List-
+    /// BlockView 的 markerW 同源）、纵向 = 首行
+    /// 顶 + 3（ListBlockView marker 几何逐值：
+    /// 字号 16 常规 .callout 缩放、textMain）。
+    /// 只由段首所在片段调用（drawDecor 的
+    /// isFirst 守卫）。
+    private func drawMarker(
+        decor: RunDecorContext, idx: Int,
+        firstLine: CGRect, dx: CGFloat, dy: CGFloat,
+        traits: UITraitCollection, in ctx: CGContext
+    ) {
+        let text = decor.numbered
+            ? "\(decor.listStart + decor.indexOffset + idx)."
+            : "•"
+        let font = FontFactory.uiFont(
+            size: 16, weight: .regular, style: .callout)
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: T.textMainUI
+                .resolvedColor(with: traits),
+        ]
+        let s = NSAttributedString(
+            string: text, attributes: attrs)
+        let w = s.size().width
+        let band = FontFactory.scaledSize(
+            20, style: .callout)
+        let rect = CGRect(
+            x: band - w + dx,
+            y: firstLine.minY + 3 + dy,
+            width: w, height: font.lineHeight)
+        s.draw(in: rect)
+    }
+}
