@@ -23,9 +23,17 @@
 // 数据面零侵入：胶囊是显示层属性（自定义键
 // .momentHashtag + 前景覆写），Marks.runs(from:)
 // 不读此二者（逐键已核），正文 text/runs/落盘
-// 与无胶囊时逐字一致；# 字面保留在胶囊内——
-// 编辑面不隐藏字面字符（==高亮== 保字面同规），
-// 去 # 是卡面纯展示面的口径（TH227）、不串面。
+// 与无胶囊时逐字一致。
+//
+// 渲染态去 #（2026-12-05 改判，推翻原「# 字
+// 面保留在胶囊内」口径——原口径与 Web 旧锁定
+// 形同值、经裁定双端同步改判）：胶囊内不绘制
+// `#` 字形——涂装面以首字前景透明消墨 + kern
+// 补偿其进宽（字形不可见且不留空缺，胶囊视
+// 觉 = 底衬 + 纯文字），与 MD 双态「渲染态不
+// 露源符号」同构；存储文本 `#文字` 逐字不动、
+// 编辑态回显字面全显（清除面逐值还原抑制属
+// 性、含标题全串 kern 的既有值）。
 
 import Foundation
 import UIKit
@@ -141,6 +149,98 @@ enum HashtagPillPaint {
         return true
     }
 
+    /// `#` 在该段字体下的进宽：字形抑制的 kern
+    /// 补偿量——进宽随段字体/字号现取、无定值。
+    private static func hashAdvance(
+        in attr: NSAttributedString, at loc: Int
+    ) -> CGFloat {
+        guard let f = attr.attribute(
+            .font, at: loc, effectiveRange: nil)
+            as? UIFont else { return 0 }
+        return ("#" as NSString).size(
+            withAttributes: [.font: f]).width
+    }
+
+    /// 渲染态去 # 的字形抑制（本文件头改判）：
+    /// 标记段首字 `#` 前景透明（墨迹消除）+ kern
+    /// 以其进宽为补偿量叠加于既有值（标题全串
+    /// kern 等既有字距不覆写、只叠加）——字形不
+    /// 可见且不留空缺，后随文字自 `#` 原位起排，
+    /// 段矩形派生即纯文字宽（绘制面几何不另算）。
+    /// 只落显示层属性：Marks.runs(from:) 不读
+    /// 前景与 kern（逐键已核）、存储逐字不动。
+    private static func suppressHashGlyph(
+        in attr: NSMutableAttributedString,
+        range r: NSRange) {
+        guard r.length > 0 else { return }
+        let first = NSRange(
+            location: r.location, length: 1)
+        let adv = hashAdvance(in: attr,
+                              at: r.location)
+        if adv > 0 {
+            let cur = (attr.attribute(
+                .kern, at: r.location,
+                effectiveRange: nil)
+                as? NSNumber)?.doubleValue ?? 0
+            attr.addAttribute(
+                .kern, value: cur - Double(adv),
+                range: first)
+        }
+        attr.addAttribute(.foregroundColor,
+                          value: UIColor.clear,
+                          range: first)
+    }
+
+    /// 抑制的逐值还原（清除面与 suppressHash-
+    /// Glyph 成对）：kern 按同字体进宽加回——还
+    /// 原值 ≈ 0（原无 kern）摘属性、否则写回原
+    /// 值（标题字距等既有 kern 逐值复归）。前景
+    /// 由清除面既有整段恢复口径管（baseColor /
+    /// 删除线守卫）、不在此重入。
+    private static func restoreHashGlyph(
+        in attr: NSMutableAttributedString,
+        range r: NSRange) {
+        guard r.length > 0 else { return }
+        let first = NSRange(
+            location: r.location, length: 1)
+        let adv = hashAdvance(in: attr,
+                              at: r.location)
+        guard adv > 0,
+              let cur = attr.attribute(
+                .kern, at: r.location,
+                effectiveRange: nil) as? NSNumber
+        else { return }
+        let restored = cur.doubleValue
+            + Double(adv)
+        if abs(restored) < 0.0001 {
+            attr.removeAttribute(.kern,
+                                 range: first)
+        } else {
+            attr.addAttribute(
+                .kern, value: restored,
+                range: first)
+        }
+    }
+
+    /// 完成态覆写后的去 # 重申（InlineDerive.
+    /// build 尾段专用）：applyDoneStyle 以全串
+    /// 前景覆写收尾、会把抑制的透明前景盖回已办
+    /// 色（# 字形将与文字首字同位重叠显形）——
+    /// 建串面按现行标记段重申首字透明。kern 补
+    /// 偿不被 done 面触、不在此重入；无标记段
+    /// 恒空转。
+    static func reassertHashSuppression(
+        in attr: NSMutableAttributedString) {
+        for r in markedRanges(in: attr)
+        where r.length > 0 {
+            attr.addAttribute(
+                .foregroundColor,
+                value: UIColor.clear,
+                range: NSRange(
+                    location: r.location, length: 1))
+        }
+    }
+
     /// 全量涂装（清旧 → 按现行文本重扫）：返回实
     /// 涂段数。建串面与刷新面同体，段集恒由文本
     /// 当前真值派生（准确性：标记范围与字面严格
@@ -152,6 +252,7 @@ enum HashtagPillPaint {
         for r in markedRanges(in: attr) {
             attr.removeAttribute(.momentHashtag,
                                  range: r)
+            restoreHashGlyph(in: attr, range: r)
             let a = attr.attributes(
                 at: r.location, effectiveRange: nil)
             if a[.strikethroughStyle] == nil {
@@ -168,6 +269,7 @@ enum HashtagPillPaint {
             attr.addAttribute(.foregroundColor,
                               value: T.glassLabelAccentUI,
                               range: r)
+            suppressHashGlyph(in: attr, range: r)
             n += 1
         }
         return n
@@ -245,6 +347,9 @@ enum HashtagPillPaint {
         for r in have {
             storage.removeAttribute(.momentHashtag,
                                     range: r)
+            // kern 补偿是度量属性、无条件逐值还
+            // 原（不随删除线前景守卫分叉）。
+            restoreHashGlyph(in: storage, range: r)
             let a = storage.attributes(
                 at: r.location, effectiveRange: nil)
             if a[.strikethroughStyle] == nil {
@@ -257,6 +362,7 @@ enum HashtagPillPaint {
                                  value: true, range: r)
             storage.addAttribute(.foregroundColor,
                 value: T.glassLabelAccentUI, range: r)
+            suppressHashGlyph(in: storage, range: r)
         }
         storage.endEditing()
         return want.count
@@ -348,6 +454,11 @@ class HashtagPillLayoutFragment:
                 // leading）派生、段矩形内居
                 // 中（旧 1.62 钳制为卡面 chip
                 // 行高比串入、非编辑面口径）。
+                // 去 # 后段矩形即纯文字宽（涂装
+                // 面 kern 补偿已把 `#` 进宽归
+                // 零、文字自段首起排）——本面几
+                // 何不另算、底衬恒 = 段矩形 ±
+                // pad（fix_pill_no_hash）。
                 let pad: CGFloat = 7
                 pill.origin.x -= pad
                 pill.size.width += pad * 2
