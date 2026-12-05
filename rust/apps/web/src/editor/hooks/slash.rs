@@ -81,11 +81,12 @@ pub(in crate::editor) fn use_slash_click(
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    let mut dom_set = dom_set;
-                    if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
-                        // md 源转换：DOM 回写为源码（<br> 换行）并聚焦
-                        let esc = moment_core::escape_text(&src).replace('\n', "<br>");
-                        dom_set.set(Some((bid.clone(), esc, off)));
+                    if let Some((_src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
+                        // MD 双态应用（甲线 §2.5）：块已置
+                        // 源码编辑态、将以 mdsrc 形态重挂，
+                        // 落焦走挂载武装（与 dispatch
+                        // slashApply 臂同口径）。
+                        sync_arm_md_focus_at(&bid, off);
                     }
                     persist.call(doc.read().clone(), title.read().clone(), data);
                 });

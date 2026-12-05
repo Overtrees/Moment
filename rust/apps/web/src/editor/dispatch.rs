@@ -522,11 +522,14 @@ pub(super) fn handle_bridge_msg(
                 // 占位块路径（S4）：桥已 strip 掉令牌，但整块将被
                 // 占位块替换，html 不再使用
                 op_insert_media_placeholder(&mut doc, bid, act == "gallery", &mut focus_req);
-            } else if let Some((src, off)) =
+            } else if let Some((_src, off)) =
                 op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit)
             {
-                let esc = moment_core::escape_text(&src).replace('\n', "<br>");
-                dom_set.set(Some((bid.to_string(), esc, off)));
+                // MD 双态应用（甲线 §2.5）：块已置源码编
+                // 辑态、将以 mdsrc 形态重挂——落焦走挂载
+                // 武装（sync_arm_md_focus_at），不再走
+                // dom_set 回写旧节点。
+                sync_arm_md_focus_at(bid, off);
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
@@ -815,11 +818,13 @@ pub(super) fn handle_bridge_msg(
     // md 源输入/拆分/合并/粘贴文本）落定之后、同一消息内
     // 完成——与原版同属一个撤销步（消息循环按本消息前后
     // JSON 压栈）。斜杠面板/链接表单打开时跳过（原版
-    // showSlash 守卫）。转换块若正处 md 源码编辑态则编辑
-    // 态失效；转换改了块文本，非受控 DOM 不会自己重渲染，
-    // 按 slashApply 同口径用 dom_set 把新内容回写活 DOM 并
-    // 落光标（__mnSetHtml）；焦点以转换落点为准（原版转换
-    // 后 focusEditableWithCaret 覆盖此前落点）。
+    // showSlash 守卫）。转换改了块文本，非受控 DOM 不会
+    // 自己重渲染，按 dom_set 把新内容回写活 DOM 并落光
+    // 标（__mnSetHtml）；焦点以转换落点为准（原版转换
+    // 后 focusEditableWithCaret 覆盖此前落点）。MD 双态
+    // 围栏（甲线 §2.5/F2）：源码编辑态中的块经 md_skip
+    // 跳过、不被转换——旧「转换块清编辑态」臂随围栏失
+    // 去命中面，已删。
     if matches!(
         op,
         "pasteSync" | "mdText" | "split" | "merge" | "mergeForward" | "pasteText" | "inputSync"
@@ -827,10 +832,10 @@ pub(super) fn handle_bridge_msg(
         && panel.read().is_none()
         && link_for.read().is_none()
     {
-        if let Some((cid, fid, coff, dom_html)) = apply_smart_prefix(&mut doc) {
-            if md_edit.read().as_deref() == Some(cid.as_str()) {
-                md_edit.set(None);
-            }
+        let md_skip = md_edit.read().clone();
+        if let Some((cid, fid, coff, dom_html)) =
+            apply_smart_prefix(&mut doc, md_skip.as_deref())
+        {
             if let Some(html) = dom_html {
                 dom_set.set(Some((cid, html, coff)));
             }

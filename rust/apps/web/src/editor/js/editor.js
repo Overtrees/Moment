@@ -716,6 +716,122 @@
     if (i >= 0) setSel(panel, i);
   });
 
+  // ═══ MD 双态回车分界（web-md-bistate 甲线 §2.3）═══
+  // 源码编辑态（mdsrc）的回车语义单点：kind 取元素
+  // data-mdkind（Rust 侧按 md_classify 下传、随重渲刷
+  // 新）。路由四值：
+  //   commit     整块提交（mdDone、退出编辑态）
+  //   newline    源码内换行（放行原生续行/软换行）
+  //   next-item  列表续下一项（insertText \n + 同型骨架）
+  //   drop-commit 删空项行后提交（列表空项退出）
+  // 分界（主线裁决 AL-3/AL-4）：code 非空行续行、空行
+  // 提交；list 非空项续项、空项删行提交；余 kind 一律
+  // 提交（与光标位置无关）。Shift+Enter 恒 newline
+  // （源码内软换行、留在编辑态）。失焦不提交（AL-5）：
+  // 提交只经本节两路（keydown / beforeinput 共用
+  // mdEnterKey），mdDone 在 Rust 侧幂等（MdEdit==id
+  // 为门），两路不双发（keydown 已拦截的回车不再产
+  // 生 beforeinput）。
+  // 光标前源码文本（mdCaretLine 专用）：不用 caretInfo
+  // ——其 offset 走 Range.toString()、<br> 不计数，与
+  // innerText 的行口径系统性偏差（多行源码越往后偏
+  // 越多）。本行走按文档序累积文本节点、<br> 与块边
+  // 界折 \n，与 mdText 用的 innerText 同口径。
+  function mdTextUpto(el, node, offset) {
+    let out = '';
+    let done = false;
+    const walk = (n) => {
+      if (done) return;
+      if (n === node) {
+        if (n.nodeType === 3) out += n.data.slice(0, offset);
+        else for (let i = 0; i < offset && i < n.childNodes.length; i++) walk(n.childNodes[i]);
+        done = true;
+        return;
+      }
+      if (n.nodeType === 3) { out += n.data; return; }
+      if (n.nodeName === 'BR') { out += '\n'; return; }
+      const isBlock = n.nodeType === 1 && /^(DIV|P|LI)$/.test(n.nodeName);
+      const before = out.length;
+      for (const ch of n.childNodes) { walk(ch); if (done) break; }
+      if (isBlock && out.length > before && !out.endsWith('\n')) out += '\n';
+    };
+    for (const ch of el.childNodes) { walk(ch); if (done) break; }
+    return out;
+  }
+  function mdCaretLine(el) {
+    const text = (el.innerText || '').replace(/\n$/, '');
+    const lines = text.split('\n');
+    let li = lines.length - 1;
+    let offInLine = (lines[li] || '').length;
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && el.contains(sel.anchorNode)) {
+      const upto = mdTextUpto(el, sel.anchorNode, sel.anchorOffset).replace(/\n$/, '');
+      li = Math.min(upto.split('\n').length - 1, lines.length - 1);
+      offInLine = upto.length - (upto.lastIndexOf('\n') + 1);
+    }
+    return { lines, li, line: lines[li] || '', offInLine };
+  }
+  // 列表项行解析：命中返回 {nextPrefix, body}（任务项
+  // 的 nextPrefix 恒未勾选；有序项序号自增）；不合项
+  // 形（编辑中间态）返回 null。
+  function mdItemOf(line) {
+    let m = line.match(/^\s*- \[[ xX]\]\s?(.*)$/);
+    if (m) return { nextPrefix: '- [ ] ', body: m[1] };
+    m = line.match(/^\s*-\s?(.*)$/);
+    if (m) return { nextPrefix: '- ', body: m[1] };
+    m = line.match(/^\s*(\d+)\.\s?(.*)$/);
+    if (m) return { nextPrefix: (parseInt(m[1], 10) + 1) + '. ', body: m[2] };
+    return null;
+  }
+  function mdEnterRoute(el, shiftKey) {
+    if (shiftKey) return 'newline';
+    const kind = el.dataset.mdkind || 'none';
+    if (kind === 'code') {
+      return mdCaretLine(el).line.trim() === '' ? 'commit' : 'newline';
+    }
+    if (kind === 'list') {
+      const item = mdItemOf(mdCaretLine(el).line);
+      if (!item) return 'newline';
+      return item.body.trim() === '' ? 'drop-commit' : 'next-item';
+    }
+    return 'commit';
+  }
+  function mdCommit(el, via) {
+    // 提交前以当前 DOM 文本终同步一次（mdText 逐事件
+    // 已同步、此为恒等保险），再发 mdDone；退出焦点
+    // 令块按态谓词重渲（失焦本身不提交、见 focusout）。
+    dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: el.innerText || '' }));
+    dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
+    mnNote('md enter commit via ' + via + ' bid=' + el.dataset.bid);
+    if (el.blur) el.blur();
+  }
+  function mdDropItemAndCommit(el, via) {
+    const cl = mdCaretLine(el);
+    const kept = cl.lines.filter((_, i) => i !== cl.li);
+    dioxus.send(JSON.stringify({ op: 'mdText', id: el.dataset.bid, text: kept.join('\n') }));
+    dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
+    mnNote('md enter drop-empty-item commit via ' + via + ' bid=' + el.dataset.bid);
+    if (el.blur) el.blur();
+  }
+  // 回车执行单点：keydown 与 beforeinput 两路共用。
+  // 返回 true = 已处理（已 preventDefault）；newline
+  // 路由返回 false、放行原生续行。
+  function mdEnterKey(el, shiftKey, via, ev) {
+    const route = mdEnterRoute(el, shiftKey);
+    if (route === 'newline') return false;
+    ev.preventDefault();
+    if (route === 'commit') { mdCommit(el, via); return true; }
+    if (route === 'drop-commit') { mdDropItemAndCommit(el, via); return true; }
+    // next-item：insertText 在光标处插入换行 + 下一
+    // 项骨架（其后文本随之成新项正文），input 事件
+    // 随后经 processInput 的 mdText 同步落模型。
+    const item = mdItemOf(mdCaretLine(el).line);
+    if (!item) return false;
+    document.execCommand('insertText', false, '\n' + item.nextPrefix);
+    mnNote('md enter next-item via ' + via + ' bid=' + el.dataset.bid);
+    return true;
+  }
+
   root.addEventListener('keydown', (e) => {
     const el = editableOf(e);
     if (!el) return;
@@ -829,9 +945,16 @@
       return;
     }
     if (el.dataset.btype === 'codeBlock' || el.dataset.btype === 'mdsrc') {
-      // md 源码/代码块（编辑态审计 B11）：回车仍是块内换行放行
-      // 原生，但段首退格要能合并/删块（与普通段一致），不能被
-      // 「直接放行原生」吞掉——原生在块首无前文可删只会无操作。
+      // md 源码/代码块（编辑态审计 B11）：段首退格要能合并/删块
+      //（与普通段一致），不能被「直接放行原生」吞掉——原生在
+      // 块首无前文可删只会无操作。回车分界：codeBlock 真型块
+      // 恒块内换行（存量形态、不入双态）；mdsrc 走双态分界单
+      // 点 mdEnterKey（提交/续项，newline 路由不拦截、由本臂
+      // return 时放行原生续行）。
+      if (el.dataset.btype === 'mdsrc' && e.key === 'Enter') {
+        mdEnterKey(el, e.shiftKey, 'keydown', e);
+        return;
+      }
       if (e.key === 'Backspace') {
         const c = caretInfo(el);
         if (c.collapsed && c.offset === 0) {
@@ -1116,9 +1239,10 @@
     if (el) {
       if (el.dataset.bid === caretBid) caretBid = null;
       dioxus.send(JSON.stringify({ op: 'blurBlock', id: el.dataset.bid }));
-      if (el.dataset.btype === 'mdsrc') {
-        dioxus.send(JSON.stringify({ op: 'mdDone', id: el.dataset.bid }));
-      }
+      // MD 双态失焦不提交（AL-5，甲线 §2.4）：mdsrc 失
+      // 焦不再发 mdDone——编辑态保持、回车为唯一提交
+      // 路；编辑态的保持由 Rust 侧 MdEdit 信号承载
+      //（失焦后块仍以 mdsrc 形态呈现、点回续编）。
       // 失焦回顶（滚动审计 S8，原版 use-editor-dom.js:425-450）：
       // 焦点真正离开编辑区（不在正文、不在标题坞、也不是刚
       // 点了编辑区内的原子块）时 scrollTo(0,0) 回顶，并以
@@ -1621,6 +1745,18 @@
         id: el ? el.dataset.bid : '', off: c.offset, sync: collectSync(),
       }));
       return;
+    }
+    // MD 双态回车（虚拟键盘/系统菜单路，甲线 §2.3）：
+    // mdsrc 内 insertParagraph 与 keydown 同表判定（共
+    // 用 mdEnterKey）；insertLineBreak（软换行）不拦
+    // 截、放行原生留在编辑态。newline 路由不拦截时下
+    // 行守卫对源码块锚点恒返 null、不会误接管。
+    if (!e.isComposing && e.inputType === 'insertParagraph') {
+      const biEl = editableOf(e);
+      if (biEl && biEl.dataset.btype === 'mdsrc' && mdEnterKey(biEl, false, 'beforeinput', e)) {
+        musicPasteTx = null;
+        return;
+      }
     }
     // 原生跨段选区守卫（S3）：虚拟键盘 / 系统编辑菜单直送
     // 的编辑动作在此拦截（keydown 口径见 nativeEditSpan）；

@@ -586,6 +586,7 @@ pub(super) fn EditorBlock(
                             cls: "blk-p ed-line".to_string(),
                             force_btype: "mdsrc".to_string(),
                             initial_html: esc,
+                            mdkind: md_kind_name(&plain).to_string(),
                         }
                     }
                 } else {
@@ -810,6 +811,10 @@ pub(super) fn EditableDiv(
     cls: String,
     force_btype: Option<String>,
     initial_html: Option<String>,
+    /// MD 双态契约（甲线 §三）：源码编辑态块的分类名
+    /// （md_kind_name 取值），桥回车分界判定用；非
+    /// mdsrc 块恒不传（属性缺席）。
+    mdkind: Option<String>,
 ) -> Element {
     let bid = node.id.clone().unwrap_or_default();
     let btype = force_btype
@@ -825,6 +830,7 @@ pub(super) fn EditableDiv(
             class: "{cls}",
             "data-bid": "{bid}",
             "data-btype": "{btype}",
+            "data-mdkind": mdkind,
             contenteditable: "true",
             dangerous_inner_html: "{initial}",
         }
@@ -1236,13 +1242,15 @@ pub(super) fn SlashPanel(
 }
 
 /// 同步武装 md 源码落点守卫（window.__mnFocusAtMount，桥内
-/// MutationObserver 守候目标挂载后经 __mnFocus 落末尾，
+/// MutationObserver 守候目标挂载后经 __mnFocus 落点，
 /// usize::MAX 由其钳到文本长）。必须同步直调而非 spawn
 /// eval：MergedListPreview 在编辑态置位后立即卸载，其
 /// spawn 任务随组件作用域取消、eval 永不执行（第八批时间
 /// 线探针实测 ARM 未达）；EditorBlock 单块入口不卸载故旧
 /// spawn 偶能存活。未安装时跳过（桥随编辑器挂载先行安装）。
-fn sync_arm_md_focus(bid: &str) {
+/// off 变体（sync_arm_md_focus_at）供斜杠 MD 应用路以
+/// 换算落点武装（甲线 §2.5），末尾口径经无参版沿用。
+pub(super) fn sync_arm_md_focus_at(bid: &str, off: usize) {
     let Some(w) = web_sys::window() else { return };
     let wv: &wasm_bindgen::JsValue = w.as_ref();
     if let Ok(f) = js_sys::Reflect::get(wv, &"__mnFocusAtMount".into()) {
@@ -1250,8 +1258,31 @@ fn sync_arm_md_focus(bid: &str) {
             let _ = func.call2(
                 wv,
                 &wasm_bindgen::JsValue::from_str(bid),
-                &wasm_bindgen::JsValue::from_f64(usize::MAX as f64),
+                &wasm_bindgen::JsValue::from_f64(off as f64),
             );
         }
+    }
+}
+
+fn sync_arm_md_focus(bid: &str) {
+    sync_arm_md_focus_at(bid, usize::MAX);
+}
+
+/// md 分类 → 桥侧 kind 名（甲线契约 data-mdkind 的取值
+/// 单点）：编辑态块挂载时按当前源码分类下传，桥的回
+/// 车分界判定（mdEnterRoute）据此选表（code/list 特殊
+/// 规、余者 generic 提交）。编辑中模型文本逐键更新、
+/// 本值随重渲染刷新。
+pub(super) fn md_kind_name(plain: &str) -> &'static str {
+    match crate::blocks::md_classify(plain) {
+        Some(crate::blocks::MdKind::Code(_)) => "code",
+        Some(crate::blocks::MdKind::List { .. }) => "list",
+        Some(crate::blocks::MdKind::Callout { .. }) => "callout",
+        Some(crate::blocks::MdKind::Heading { .. }) => "heading",
+        Some(crate::blocks::MdKind::Quote(_)) => "quote",
+        Some(crate::blocks::MdKind::Divider) => "divider",
+        Some(crate::blocks::MdKind::Table { .. }) => "table",
+        Some(crate::blocks::MdKind::Rich(_)) => "rich",
+        None => "none",
     }
 }
