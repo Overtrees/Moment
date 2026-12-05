@@ -114,11 +114,35 @@ beforeinput 路（虚拟键盘/系统菜单的 insertParagraph）与 keydown 路
 
 - **无独立状态机**：公式是 MD 源段落内的行内段，其编辑/渲染态**完全继承宿段谓词**——Edit 态见 TeX 原码（`$…$` 字面、与源码同编辑面），提交后宿段转 Render、公式经 MdPreview 的 `InlineSeg::Math` → `MathSpan` 呈 MathML；点击渲染态（含点中公式本体）冒泡至 `.md-hit` onclick → 整段回 Edit、TeX 就地可改。回车语义同宿段 kind（恒 generic/rich → 提交）。
 - **渲染零改动**：core `mathml`（split_math/has_math_syntax/render_mathml）与 blocks.rs `MathSpan`/`mathml_cached` 逐字复用；MG167 门控（纯字母词形可渲染）不变。派生分类侧：含公式的段落经 `looks_like_markdown` 的数学门控归 Rich——现行已然，本线无新增分类面。
-- Web 斜杠表无公式项（现行事实）；若后续加「公式」菜单项，其 act 只需向当前段插入 `$…$` 源码并（段未在编辑态时）置 MdEdit，即自动入本状态机——契约预留，见 §三。
+- Web 斜杠表无公式项（现行事实）；若后续加「公式」菜单项，其 act 只需向当前段插入 `$…$` 源码并（段未在编辑态时）置 MdEdit，即自动入本状态机——契约预留，见 §三。公式作为行内语法的套用规则（包裹选区/空骨架光标居中/钳制段内/跨原子块跳过）见 §2.8。
 
 ### 2.7 不动面（行为等价边界）
 
 普通段/真型块的 split/merge/replaceRange/paste 全链、智能前缀（非编辑块）、MdPreview 渲染、core md/mathml、导出面——逐字不动。codeBlock **真型块**（存量文档/导入产物）保持现行直接编辑形态（Enter 换行）；双态只管斜杠选入与源段落，两者以 block_type 区分（codeBlock vs paragraph+源码），无双真值问题。
+
+### 2.8 套用交互模型（2026-12-05 17:07 增补，与原生双态线同口径）
+
+MD 语法项与既有正文的套用分两入口，按唤起时选区形态分流：
+
+- **无选区（空宿块唤起）= 插入新块**：菜单选入后生成骨架新块、直入编辑态。Web 斜杠唤起恒锚定宿块（`/` 所在块）：宿块除令牌外无正文时，`op_md_apply` 的落形（空骨架 + 占位口径，§2.5）即此新块形态——**已落码覆盖**。
+- **有选区 / 光标在段内 = 套用**：既有文本装进骨架、直入编辑态，不经「先转换类型、再编辑」中间态。宿块全文套用即现行 `op_md_apply`（inlines 全文 → `md_source_for` 包裹）——**已落码覆盖**（单宿块面）。
+
+段级语法（heading/quote/todo/bulletList/numberList/codeBlock/callout）：
+
+- **作用于整段**：选区只覆盖段内一部分时，套用仍以整段文本为对象（部分选区整段化）——宿块面已然（op 恒取宿块全文）；**多段选区逐段套用**（选区跨多段时每段各自成一个编辑态源码块、骨架逐段独立）为**新增面**：现行 slashApply 恒单宿块（bid = 令牌所在块），多段路需选区级入口（见 §三套用 op 行），候落码批。
+- 行内语法（本模型内为公式，§2.6）：**包裹选区**入编辑态（选区文本成为 TeX 主体）；**无选区插空骨架、光标居中**（`$…$` 光标落两符之间）。行内套用**钳制于段内**：选区跨原子块时逐段处理、原子块跳过不入（与 S3 原生选区 replaceRange 的跨段口径同界：文本游程内落、原子块为界）。公式菜单项本身尚为预留（§三），套用路随其落码批一并实现——**新增面**。
+
+编辑态内再套用（编辑态中唤起菜单选另一项）：
+
+- **换项 = 换骨架**：剥旧骨架、包新骨架，正文不动、仍留编辑态。op 层机制已备（`md_source_for` 先 `strip_md_prefixes` 剥旧再包新，§2.5）；缺的是**入口**：现行桥侧斜杠侦测排除 mdsrc 块，编辑态内唤不起菜单——**新增面**（入口放行 + 换项后落点重算），候落码批。
+- **「普通文本」= 脱骨架**：Web 斜杠表已有 `paragraph` 项；作用于编辑态块时语义定为脱骨架——剥全部骨架、正文逐字留存、清 MdEdit 退 Plain。现行 `paragraph` 走 `apply_type` 不剥骨架——**新增面**（op_convert 对编辑态宿块的 paragraph 分流：strip + 清态），候落码批。
+- **同项幂等不叠**：对已是同骨架的块重选同项 = 恒等（strip 后包同骨架、文本逐字不变），禁二次叠加前缀。op 层由 strip-then-wrap 构造保证，落码批补往返断言锁定。
+
+保真与呈现：
+
+- **往返文本逐字保真**：套用 → 提交 → 再入编辑态 → 脱骨架，全程正文逐字不变（骨架的加/剥互为逆操作、由 classify/strip 单点保证）。**唯一有损点登记**：heading 套用多行正文时以空格折行（分类限单行，§2.5）——折行处换行不保真；与原生线同口径，若原生线另有裁定本线随改。
+- **骨架弱化呈现**：编辑态内骨架字符（前缀/围栏/标记）须弱化呈现（降对比）、正文为视觉主体。现行 mdsrc 为纯文本编辑面、无骨架着色——**新增面**（呈现层，须与纯文本编辑模型相容的方案，候落码批设计细化）。
+- **渲染同路同形**：套用产物的渲染态与原生 MD 段走同一路（para_md 派生 → MdPreview，§1.2）——已然，无新增渲染面。
 
 ---
 
@@ -138,6 +162,8 @@ beforeinput 路（虚拟键盘/系统菜单的 insertParagraph）与 keydown 路
 | 挂载落焦 | `sync_arm_md_focus_at(bid, off)` | render.rs（`__mnFocusAtMount` 武装、off 为 UTF-16 源码偏移） | 甲（泛化现行） |
 | 公式渲染 | `MathSpan` / `render_mathml` | blocks.rs / core mathml，零改动复用；公式无独立态/类名新增（渲染类 `.math-inline` / `.math-block` / `.math-source` 沿现行归乙线消费） | 复用 |
 | 公式菜单预留 | act 名 | 若加菜单项 act = `formula`：插入 `$…$` 源码 + 必要时置 MdEdit，不得新造态路 | 预留 |
+| 套用入口 | 入口矩阵（§2.8） | 无选区（空宿块）= 插入新块（`op_md_apply` 空骨架落形）；有选区/段内光标 = 套用（宿块全文包裹）；段级整段化、多段逐段；行内（公式）包裹选区/无选区空骨架光标居中、钳制段内、跨原子块逐段跳过；编辑态内换项 = 换骨架、「普通文本」（act `paragraph`）= 脱骨架、同项幂等不叠 | 甲（增补；多段/行内/编辑态内再套用为新增面） |
+| 套用 op | `op_md_apply`（宿块）/ `mdApply`（选区级，提议名） | 宿块套用沿现行 slashApply → op_convert → `op_md_apply`；选区级套用（多段逐段 + 行内包裹）新 op 提议名 `mdApply`（携 act + 选区锚点），待主线确认后落码批实现，不得另造第二状态路 | 甲（宿块已落码 / 选区级提议） |
 | 断言 | verify §83 | 锁本线接线形态（状态机单点/MD 路由/回车判定/失焦不提交/围栏/公式复用面） | 甲 |
 | 运行时断言 | 丙线 | MB 系列场景按 §2.2/§2.3 表逐项对账（失焦负对照 = AL-5） | 丙 |
 
@@ -151,3 +177,4 @@ beforeinput 路（虚拟键盘/系统菜单的 insertParagraph）与 keydown 路
 - render.rs：`sync_arm_md_focus_at(bid, off)` 泛化并 pub(super)（无参版委托之）；新增 `md_kind_name` 取值单点；EditableDiv 增 `mdkind` 可选 prop → `data-mdkind` 属性；EditorBlock 编辑态臂下传。editor.rs 根的 render 具名导入表补 `sync_arm_md_focus_at`（dispatch/slash 经 `use super::*` 取用，仓内既有口径）。
 - editor.js：新增 MD 双态段（`mdTextUpto`/`mdCaretLine`/`mdItemOf`/`mdEnterRoute`/`mdCommit`/`mdDropItemAndCommit`/`mdEnterKey`）；keydown 的 codeBlock|mdsrc 共享臂头加 mdsrc Enter 分界；beforeinput 总线加 mdsrc insertParagraph 臂（置于原生选区守卫之前）；focusout 摘除 mdsrc→mdDone 发送（AL-5）。光标行判定不用 caretInfo（其 offset 走 Range.toString()、`<br>` 不计数，与 innerText 行口径系统性偏差）——`mdTextUpto` 按文档序行走、`<br>`/块边界折 `\n`。
 - verify_rustweb.sh 新增 §83（形态锁：态真值单点/MD 路由单点/真型退役负对照/落焦双路同武装/data-mdkind 契约/智能前缀围栏/回车分界两路共用/失焦不提交负对照）。
+- 17:07 增补（设计同步、无落码）：新增 §2.8 套用交互模型（入口二分/段级整段化与多段逐段/行内包裹与钳制/编辑态内换骨架·脱骨架·同项幂等/往返保真与有损点登记/骨架弱化呈现/渲染同路同形），逐条标注已落码覆盖面与新增面；§三契约表加「套用入口」「套用 op」两行（选区级 op 名 `mdApply` 为提议、待主线确认）；§2.6 补行内套用规则指针。新增面（多段逐段套用、行内套用、编辑态内唤起菜单与 paragraph 脱骨架分流、骨架弱化呈现）候主线派落码批。
