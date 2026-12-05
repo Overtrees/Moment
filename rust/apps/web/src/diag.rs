@@ -1225,7 +1225,7 @@ pub fn log_modal(tag: &str, phase: &str) {
 const SCROLLTRACE_CAP: usize = 60;
 const SCROLLTRACE_THROTTLE_MS: f64 = 100.0;
 
-/// 采样脚本：返回「pg sy= vvh= vvot= ov= ih= det= doc=」
+/// 采样脚本：返回「pg= sy= vvh= vvot= ov= ih= det= doc=」
 /// 一行串（t= 由记行侧补 performance.now）。ov = 过滚标
 /// 志（sy<0 或 sy+ih>doc+1 时 1）；pg = 页面签名（edit/
 /// advanced/recycle/diag/imgpage/settings/home 粗分，够
@@ -1245,7 +1245,7 @@ const SCROLLTRACE_JS: &str = r#"(() => {
   else if (document.querySelector('.diag-page')) pg = 'diag';
   else if (document.querySelector('.img-page')) pg = 'imgpage';
   else if (document.querySelector('.page-content')) pg = 'settings';
-  return pg + ' sy=' + sy
+  return 'pg=' + pg + ' sy=' + sy
     + ' vvh=' + (vv ? Math.round(vv.height) : -1)
     + ' vvot=' + (vv ? Math.round(vv.offsetTop) : -1)
     + ' ov=' + ov + ' ih=' + ih

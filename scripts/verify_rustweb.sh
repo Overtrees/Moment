@@ -5345,8 +5345,11 @@ echo "---"
 # install_scrolltrace + 采样记行 + capped 记账行）；
 # ② 采样字段集齐（t/pg/sy/vvh/vvot/ov/ih/det/doc——过滚
 # 判读须一次读全：过滚标志 ov、视口偏移 vvot 与文档侧
-# det/doc/ih 同行对照）；③ 节流与上限常量在位（100ms 节
-# 流 + 每页面段 60 行封顶，防滚动热路径刷屏与性能反噬）；
+# det/doc/ih 同行对照；pg 须为 'pg=' + pg 拼接形态——
+# 裸词形态曾漏过本锁、被探针 ②b 字段检查在 run_all 抓
+# 红，2026-12-05 补锁拼接形态堵盲区）；③ 节流与上限
+# 常量在位（100ms 节流 + 每页面段 60 行封顶，防滚动
+# 热路径刷屏与性能反噬）；
 # ④ PROBE_JS 增 thm（theme-color 当值）/erb（#editor-
 # root 下缘坐标）两字段（ROOTSET/POST 共用同一脚本）；
 # ⑤ probe_editor_bg_seam 含 SCROLLTRACE 采样断言（滚动
@@ -5369,7 +5372,7 @@ if "SCROLLTRACE t=" not in diag:
     bad("diag.rs SCROLLTRACE 采样记行发射点缺失")
 if "SCROLLTRACE capped" not in diag:
     bad("diag.rs SCROLLTRACE capped 记账行缺失")
-for tok in ("return pg + ' sy='", "' vvh='", "' vvot='", "' ov='",
+for tok in ("return 'pg=' + pg + ' sy='", "' vvh='", "' vvot='", "' ov='",
             "' ih='", "' det='", "' doc='"):
     if tok not in diag:
         bad(f"SCROLLTRACE_JS 字段缺失: {tok}")
