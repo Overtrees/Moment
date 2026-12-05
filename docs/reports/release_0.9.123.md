@@ -44,6 +44,15 @@
 
 - **SZ216 体量锁：MomentEditorRunCoordinator.swift 1010 行 > 上限 1000**。定因 proven：122 基线 987 行，123 线 +10（待办字形中心锚 segmentFirstLineCenters 等）、F10 线 +13（mdEnterPerform 回车路由），合流为干净加性并集（逐侧 diff 核验、无重复段），两侧单独均未超限（997 / 1000）。处置须独立纯搬移拆分线（先例 fix/sz216-split-20261205 体例：按作用拆分 + 新文件入册 + DiagCoverage 登记 + 计数族连带 +1 改判至 200、MS218-8 改判 202），属产品码面、超出本线处置口径，报主线立线。**合流门其余三检全绿、本项为唯一未消红**——组版 bundle 同步前须先行处置本项。
 
+### 2.6 SZ216 拆分线处置（87379c0b / adcd23c3 / 98386a0d / 6e951a19）
+
+- **拆分映射**：跨段替换单点簇自 MomentEditorRunCoordinator.swift 迁出为新文件 **MomentEditorRunSpan.swift**（229 行；extension RunCoordinator）——replaceRunSpan（internal 不变）+ 私有助手 focusJunction / removeSegments / insertBlocks / makeSpanBlock（private 不变、调用全在簇内）；原文件 1010 → **791 行**。搬移段与原文件删除段逐行比对一致（218 行逐字等值，git diff 恰 219 行删除含一空行分隔、零插入）；原文件仅存 replaceRunSpan 三处调用与注释、定义恰一处且在新文件。presentFromModel 定义在 RunLayout extension（internal），跨文件消费如旧。
+- **接线登记**：新文件入 build-app2.d 全 9 分段每遍输入列（紧随 RunCoordinator 后，登记数与源文件同为 200）；07 分段增自有 primary 遍（克隆源遍、primary 行两文件互换位置、产出 editor_runspan.o、邻位）；10-tail 主链接行增 editor_runspan.o；MomentDiagCoverage 编辑模块 files 增 RunSpan（模块 Diag 字面量集不变，replace run-span 记行随迁）；DT46-6 集合随之转绿（锁未动）。全清单逐遍扫描：202 遍、逐遍 token 唯一性零异常。
+- **计数锁族改判（R51、实测据实）**：逐文件基数 199 → 200——锚定/循环/python 计数共 43 处（02/04/05/06/07/08/09/10/11/01 分段，含 GS96-2 循环、SR-5 与 TS95-7 python 计数；TS95-7 为冒号形态单补），沿革注记入 GS93-2 家族锚及 SR-5 / TS95-7 / GH219-1 各自沿革；MS218-8 总遍数 201 → 202（沿革续笔于锁旁）。RD250-1 接线改指：`reason: "span"` 两调用点随 replaceRunSpan 迁出，改指 RunSpan（改指注记、锁内容不变；`reason: "font"` 仍指协调器）。
+- **门内连带修复（[253]/[256] 锁块结构，98386a0d / 6e951a19）**：合流门复跑时静态段死于生成脚本语法错误——在 2354322c 原样复现、proven 为合流交错损坏（非本线引入）：[253] 组头 echo 与 RD253OUT 开口被吞入 [256] KB256 heredoc、KB if 缺 fi、RD253 需求段孤悬于 shell 上下文，[253]/[256] 两组自合流以来从未在静态段完整跑通。解交错为顺序完形（KB 块补 fi；RD 块复原组头 + 开口 + 同式 prelude，含 emodel 拼接定义；prelude 再补 driver / acc 两读）；RD253-4 bar-group0 改指 MomentEditorAccessory（123 合流补全已把选区条过滤字面迁入附件条、实证在彼，改指注记、锁内容不变）。两块修复后单跑各 OK。
+- **门禁终局**：`verify_ios_merge_gate.sh` **MERGE GATE PASS**（head=6e951a19；静态段 STATIC ALL PASS 1093 ✓ / 0 ✗、SZ216 转绿、零新红；文档门全绿）。
+- **未检面**：新文件 primary 真编译本机未跑（MemAvailable 约 155MiB、远低于单遍全集类型检需求）——两文件 swiftc -parse 零诊断已过，组版 tree 冒烟第 3 阶整构建为真编译终判（122 公式线同口径先例）。
+
 ## 三、装机判读（发布硬门，逐项消费）
 
 - 工具栏：正文键盘升起时附件条贴键盘顶停靠（控件小胶囊在、外层长胶囊无）、✓ 在条尾且完成出口达、键盘收起条随收；标题会话无附件条（用户 2026-12-05 22:34 裁不补、照原交互）。
