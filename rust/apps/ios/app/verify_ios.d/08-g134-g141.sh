@@ -344,7 +344,7 @@ fi
 # .o 恰 2（自有遍产出 + 主链接行）+ primary
 # 在位（集合对账本体在 DT46-6，本锁只守计
 # 数面）。
-if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentImageViews.swift' "$SH")" = 198 ] \
    && [ "$(grep -c '"$OUT/imgviews.o"' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentImageViews.swift"' "$SH"; then
   ok "GS123-2 图像视图文件构建接线（69 遍 + imgviews.o ×2 + primary 在位）"

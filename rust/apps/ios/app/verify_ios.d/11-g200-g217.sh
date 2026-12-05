@@ -2660,7 +2660,7 @@ def need(name, cond):
 # text_layer 乙案补录文件入册）
 need("GH219-1 file", len(hint) > 1000)
 need("GH219-1 build-count",
-     build.count("MomentGestureHint.swift") == 197)
+     build.count("MomentGestureHint.swift") == 198)
 need("GH219-1 build-obj",
      build.count("gesture_hint.o") == 2)
 need("GH219-1 build-primary",
@@ -5527,8 +5527,12 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # SlashDetect 两新文件各入册一 primary 遍
 # （逐文件基数 195→197、全仓 41 处文件计数
 # 锁同步改判），合流树实测 199 据实改判。
+# audit_md_menu_census_20261205 改判 199→200：
+# md_dual_state_cycles 景新文件入册净增一
+# primary 遍（逐文件基数 197→198、全仓文件
+# 计数锁同步改判），本线实测 200 据实改判。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 199)
+     sh.count("swift-frontend -frontend -c") == 200)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -6592,4 +6596,105 @@ if [ "$RD252OUT" = "RD252 OK" ]; then
   ok "RD252-1..5 公式源区间（core 区间 / FFI checksum / 落点单点 / 点按面接线 / 景步）"
 else
   bad "RD252 公式源区间机制漂移：$RD252OUT"
+fi
+
+echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
+RD253OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+slash = rd("MomentEditorModelSlash.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+detect = rd("MomentEditorModelSlashDetect.swift")
+menus = rd("MomentEditorMenus.swift")
+diagcov = rd("MomentDiagCoverage.swift")
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+driver = rd("MomentBridgeUITestDriver.swift")
+cmddefs = rd("MomentEditorModelSlashCmds.swift")
+emodel = slash + modelmd + detect + menus
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD253-1 strip 整替：全树走查单点在位、旧逐
+# 行助手与勾选预扫零残留（负对照）；元数据
+# 三键（callout 头/围栏/起始号）随 strip 出。
+need("RD253-1 strip-single",
+     "func stripMdContent" in slash
+     and "struct MdStrip" in slash)
+need("RD253-1 strip-gone",
+     "stripMdLineRuns" not in emodel
+     and "mdTaskChecks" not in emodel)
+need("RD253-1 strip-meta",
+     "var calloutHeader: String?" in slash
+     and "var codeFence: String?" in slash
+     and "var listStart: Int?" in slash)
+# RD253-2 toggle 镜像：围栏态 + $$ 区 + 引用
+# 剥层 + 边界有序口径在位；分隔线整行弱化与
+# 引用逐层剥在 skeletonPrefixLen 在位。
+need("RD253-2 toggle-fence",
+     "var fence: (ch: Character, n: Int)?" in modelmd
+     and "var inMath = false" in modelmd)
+need("RD253-2 toggle-mirror",
+     "func quoteStripped" in modelmd
+     and "orderedAtBoundary: blockBoundary" in modelmd
+     and "func isBlockBoundaryLine" in modelmd)
+need("RD253-2 skeleton-divider",
+     "trimmed.count >= 3" in modelmd
+     and "trimmed.allSatisfy({ $0 == c0 })" in modelmd)
+# RD253-3 span 套用：项集单源 + 多段路在位
+# （迁 Detect 同文件，体量锁拆分）；执行体
+# 读同一单源。
+need("RD253-3 span-path",
+     "static var mdForgeActs" in detect
+     and "func applyMdSpan" in detect
+     and "EDIT md apply span" in detect)
+need("RD253-3 span-single-source",
+     "Self.mdForgeActs.contains(act)" in slash)
+# RD253-4 选区条项集：基础组过滤在位（卡片
+# 项无套用语义、点之吞选区文本）。
+need("RD253-4 bar-group0",
+     "$0.group == 0" in menus)
+# RD253-5 link 决策记行：成功/否决双记行 +
+# 覆盖锚认领。
+need("RD253-5 link-diag",
+     "EDIT md link apply" in slash
+     and "EDIT md link invalid" in slash
+     and '"EDIT md link",' in diagcov)
+# RD253-6 逐项循环景：七步 label + 场景注
+# 册在位。
+for label in ["block act cycles",
+              "detach and divider",
+              "strip mixed roundtrips",
+              "reforge idempotent headers",
+              "toggle scan aligns parse",
+              "inline act cycles",
+              "span apply across paragraphs"]:
+    need("RD253-6 step:" + label, label in cycles)
+need("RD253-6 registered",
+     '"md_dual_state_cycles"' in driver
+     and "UITestScenarioMdDualStateCycles" in driver)
+# RD253-7 菜单项集基线：group 0 锚项在位
+# （菜单缩水负对照基线）。
+for act in ['"heading1"', '"heading2"', '"heading3"',
+            '"paragraph"', '"quote"', '"todo"',
+            '"divider"', '"codeBlock"', '"mathBlock"',
+            '"bulletList"', '"numberList"', '"callout"',
+            '"bold"', '"italic"', '"highlight"',
+            '"hashtag"', '"link"', '"code"',
+            '"mathInline"', '"strikethrough"']:
+    need("RD253-7 act:" + act, act in cmddefs)
+if problems:
+    print("RD253 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD253 OK")
+PYEOF
+)
+if [ "$RD253OUT" = "RD253 OK" ]; then
+  ok "RD253-1..7 普查根治（strip 整替 / toggle 镜像 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线）"
+else
+  bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
 fi

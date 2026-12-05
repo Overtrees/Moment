@@ -690,8 +690,22 @@ extension EditorView {
                                        showsIndicators:
                                         false) {
                                 HStack(spacing: 6) {
+                                    // 项集 = 基础组
+                                    // （MD 语法 + 行内，
+                                    // audit_md_menu_
+                                    // census_20261205）：
+                                    // 媒体卡片项（group 1）
+                                    // 无套用语义——带选
+                                    // 区点之会整块换节点
+                                    // 吞掉选中文本，与套
+                                    // 用条的立约相悖；卡
+                                    // 片创建仍由打 / 面板
+                                    // 与浏览面板全集承接。
                                     ForEach(
-                                        SlashCmds.all,
+                                        SlashCmds.all
+                                            .filter {
+                                                $0.group == 0
+                                            },
                                         id: \.act) {
                                         cmd in
                                         Button {

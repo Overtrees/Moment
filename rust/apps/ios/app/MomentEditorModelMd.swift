@@ -305,15 +305,80 @@ extension EditorModel {
         var seen = -1
         var flipAt: Int? = nil
         var pos = 0
+        // 围栏状态（与 core 解析同界，audit_md_
+        // menu_census_20261205 根治）：``` / ~~~
+        // 围栏与 $$ 数学区内的任务形行不是任务
+        // 项（解析树不产 checked），旧行扫描不设
+        // 防、照单全收——围栏内一行伪任务即令其
+        // 后全部序号错位、勾选翻到围栏内的字符
+        // 上（或真任务 miss）。现逐行维护围栏态
+        // （开/闭判定镜像 core fence_start 与块级
+        // $$ 口径），区内行不入扫描。
+        var fence: (ch: Character, n: Int)? = nil
+        var inMath = false
+        // 块边界态（core interrupts_paragraph 同
+        // 界）：有序项仅「1.」可打断段落续行，
+        // N>1 须在块边界（块首/空行/结构行后）
+        // 才成项——段落续行里的「2. [ ]」是正文
+        // 文本、解析不产勾选，扫描同界不计。
+        var blockBoundary = true
         for line in block.text.components(
             separatedBy: "\n") {
-            if let off = Self.taskMarkerOffset(line) {
+            let inner = Self.quoteStripped(line)
+            let t = inner.text.trimmingCharacters(
+                in: .whitespaces)
+            if let f = fence {
+                let only = !t.isEmpty
+                    && t.allSatisfy { $0 == f.ch }
+                if only && t.count >= f.n {
+                    fence = nil
+                }
+                blockBoundary = true
+                pos += line.count + 1
+                continue
+            }
+            if inMath {
+                if t == "$$" { inMath = false }
+                blockBoundary = true
+                pos += line.count + 1
+                continue
+            }
+            if t.hasPrefix("```") || t.hasPrefix("~~~") {
+                let ch = t.first ?? "`"
+                let n = t.prefix(
+                    while: { $0 == ch }).count
+                // 单行自闭合（```x``` 同行开闭）
+                // 不入围栏态。
+                let rest = t.dropFirst(n)
+                if !rest.contains(
+                    String(repeating: ch, count: n)) {
+                    fence = (ch, n)
+                }
+                blockBoundary = true
+                pos += line.count + 1
+                continue
+            }
+            if t.hasPrefix("$$") {
+                // $$x$$ 单行自闭合不入区；$$ 起行
+                // 入数学区、$$ 独占行出区。
+                if !(t.hasSuffix("$$") && t.count > 2) {
+                    inMath = true
+                }
+                blockBoundary = true
+                pos += line.count + 1
+                continue
+            }
+            if let off = Self.taskMarkerOffset(
+                line,
+                orderedAtBoundary: blockBoundary) {
                 seen += 1
                 if seen == ordinal {
                     flipAt = pos + off
                     break
                 }
             }
+            blockBoundary = Self.isBlockBoundaryLine(
+                line)
             pos += line.count + 1
         }
         guard let at = flipAt, at < chars.count
@@ -350,28 +415,130 @@ extension EditorModel {
             + "done=\(cs[at] == "x" ? 1 : 0)")
     }
 
-    /// 任务行标记字符的字符偏移（行内）：可选
-    /// 缩进与引用前缀之后，- [ ] / - [x] 形态的
-    /// 括号内字符位；非任务行回 nil。与 core
-    /// 解析的任务项判定同界（列表项 segs 带
-    /// checked 键者）。
-    private static func taskMarkerOffset(
-        _ line: String) -> Int? {
+    /// 引用前缀剥离（扫描共用）：逐层剥「空格*
+    /// + > + 可选一空格」，返回余文与已消费字
+    /// 符数。与 core 的 quote 递归解析同构（引
+    /// 用内行以剥后形态再判围栏/列表）。
+    private static func quoteStripped(
+        _ line: String) -> (text: String, used: Int) {
         let cs = Array(line)
         var i = 0
-        while i < cs.count, cs[i] == " " { i += 1 }
-        while i + 1 < cs.count, cs[i] == ">",
-              cs[i + 1] == " " {
-            i += 2
-            while i < cs.count, cs[i] == " " { i += 1 }
+        var stripped = false
+        while true {
+            var j = i
+            while j < cs.count, cs[j] == " " { j += 1 }
+            guard j < cs.count, cs[j] == ">"
+            else { break }
+            j += 1
+            if j < cs.count, cs[j] == " " { j += 1 }
+            i = j
+            stripped = true
         }
-        guard i + 4 < cs.count, cs[i] == "-",
-              cs[i + 1] == " ", cs[i + 2] == "[",
-              cs[i + 4] == "]",
-              cs[i + 3] == " " || cs[i + 3] == "x"
-                || cs[i + 3] == "X"
-        else { return nil }
-        return i + 3
+        if !stripped { return (line, 0) }
+        return (String(cs[i...]), i)
+    }
+
+    /// 任务行标记字符的字符偏移（行内）；非任
+    /// 务行回 nil。判定镜像 core list_marker +
+    /// task_split（audit_md_menu_census_
+    /// 20261205 根治——旧形态只认「- 」子弹、
+    /// 缩进无上限、且不验标记后空格，与解析分
+    /// 叉五路：*/+ 子弹与有序项的呈现勾选点之
+    /// 恒 miss、≥4 缩进的代码行与「- [ ]x」伪
+    /// 任务被误计错位）：引用前缀之后，缩进
+    /// ≤3 空格，子弹（-/*/+) 或有序（数字 +
+    /// ./)）后接空格/制表符，内容以「[ ] /
+    /// [x] / [X] + 空格」起首或整项恰为标记
+    /// 本身；回值为括号内勾选字符的偏移。
+    private static func taskMarkerOffset(
+        _ line: String,
+        orderedAtBoundary: Bool) -> Int? {
+        let inner = quoteStripped(line)
+        let cs = Array(inner.text)
+        var i = 0
+        while i < cs.count, cs[i] == " " { i += 1 }
+        guard i <= 3 else { return nil }
+        var content = -1
+        if i < cs.count,
+           cs[i] == "-" || cs[i] == "*"
+            || cs[i] == "+" {
+            if i + 1 < cs.count,
+               cs[i + 1] == " " || cs[i + 1] == "\t" {
+                content = i + 2
+            }
+        } else {
+            var d = i
+            while d < cs.count, cs[d].isNumber {
+                d += 1
+            }
+            if d > i, d - i <= 9,
+               d + 1 < cs.count,
+               cs[d] == "." || cs[d] == ")",
+               cs[d + 1] == " " || cs[d + 1] == "\t" {
+                // 有序项成项门（core 同界）：数
+                // 值 1 恒可、N>1 须在块边界。
+                let num = Int(String(cs[i..<d])) ?? 0
+                if num == 1 || orderedAtBoundary {
+                    content = d + 2
+                }
+            }
+        }
+        guard content >= 0 else { return nil }
+        let rest = Array(cs[content...])
+        for pat in ["[ ] ", "[x] ", "[X] "] {
+            if rest.starts(with: Array(pat)) {
+                return inner.used + content + 1
+            }
+        }
+        if rest.count == 3,
+           rest == Array("[ ]") || rest == Array("[x]")
+            || rest == Array("[X]") {
+            return inner.used + content + 1
+        }
+        return nil
+    }
+
+    /// 本行之后是否为块边界（有序 N>1 项的成
+    /// 项门喂值）：空行、标题行、分隔线行、任
+    /// 何列表标记行（项与非项同）、引用行之后
+    /// 恒为边界；纯文本续行不是。与 core 的块
+    /// 收集口径近似对齐（扫描侧近似、错向恒
+    /// 落 miss 不落误翻）。
+    private static func isBlockBoundaryLine(
+        _ line: String) -> Bool {
+        let inner = quoteStripped(line)
+        let t = inner.text.trimmingCharacters(
+            in: .whitespaces)
+        if t.isEmpty { return true }
+        if inner.used > 0 { return true }
+        if t.hasPrefix("#") { return true }
+        if t.count >= 3,
+           t.allSatisfy({ $0 == "-" || $0 == "*"
+               || $0 == "_" }),
+           Set(t).count == 1 {
+            return true
+        }
+        // 列表标记行（与 taskMarkerOffset 同形
+        // 的标记判定、不验任务标记）。
+        let cs = Array(inner.text)
+        var i = 0
+        while i < cs.count, cs[i] == " " { i += 1 }
+        if i > 3 { return false }
+        if i < cs.count,
+           cs[i] == "-" || cs[i] == "*"
+            || cs[i] == "+",
+           i + 1 < cs.count,
+           cs[i + 1] == " " || cs[i + 1] == "\t" {
+            return true
+        }
+        var d = i
+        while d < cs.count, cs[d].isNumber { d += 1 }
+        if d > i, d + 1 < cs.count,
+           cs[d] == "." || cs[d] == ")",
+           cs[d + 1] == " " || cs[d + 1] == "\t" {
+            return true
+        }
+        return false
     }
 
     /// 点按预览回源码（Web 口径）：光标恒落源码末尾。
@@ -487,6 +654,19 @@ extension EditorModel {
             || line == "$$" {
             return ns.length
         }
+        // 分隔线整行即骨架（audit_md_menu_
+        // census_20261205 补）：--- / *** /
+        // ___（≥3 同符独占行）此前无弱化、与
+        // 其余骨架形态分叉（Web .md-skel 含分
+        // 隔线同口径）。
+        let trimmed = line.trimmingCharacters(
+            in: .whitespaces)
+        if trimmed.count >= 3,
+           let c0 = trimmed.first,
+           c0 == "-" || c0 == "*" || c0 == "_",
+           trimmed.allSatisfy({ $0 == c0 }) {
+            return ns.length
+        }
         let cs = Array(line)
         var i = 0
         // 标题：#{1,6} + 空格
@@ -498,8 +678,9 @@ extension EditorModel {
             }
             return nil
         }
-        // 引用/标注：> 前缀；标注首行 [!…] 整
-        // 段标记入骨架。
+        // 引用/标注：> 前缀（嵌套逐层同剥）；
+        // 标注首行 [!…] 整段标记入骨架（仅首
+        // 层判，标注恒在最外层）。
         if cs.first == ">" {
             var p = 1
             if p < cs.count, cs[p] == " " { p += 1 }
@@ -515,6 +696,12 @@ extension EditorModel {
                         e += 1
                     }
                     return e
+                }
+            }
+            while p < cs.count, cs[p] == ">" {
+                p += 1
+                if p < cs.count, cs[p] == " " {
+                    p += 1
                 }
             }
             return p

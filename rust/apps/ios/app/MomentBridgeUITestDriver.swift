@@ -109,6 +109,24 @@ final class UITestDriver {
                     + "触摸投递与键盘呈现不在证据面。"),
                 steps: UITestScenarioMdDualState.steps),
             UITestScenarioDef(
+                name: "md_dual_state_cycles",
+                fixture: .blocks,
+                grades: grades(
+                    "EDT-20 MD 双态逐项循环"
+                    + "（audit_md_menu_census_"
+                    + "20261205）：块级十项 forge/"
+                    + "commit/回编辑全环 + 脱骨架/"
+                    + "divider + strip 混合块往返 "
+                    + "+ 同项幂等（callout 头/有序"
+                    + "起始号/围栏语言）+ 勾选序号"
+                    + "与解析对齐 + 行内八项套用 + "
+                    + "多段逐段套用；驱动经具名入口"
+                    + "与手势同体、回车经委托链真"
+                    + "发，触摸投递与键盘呈现不在"
+                    + "证据面。"),
+                steps: UITestScenarioMdDualStateCycles
+                    .steps),
+            UITestScenarioDef(
                 name: "enter_split",
                 fixture: .blocks,
                 grades: grades(

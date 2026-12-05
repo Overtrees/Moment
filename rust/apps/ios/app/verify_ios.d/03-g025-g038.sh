@@ -405,12 +405,22 @@ fi
 # 其唯一消费方（convert 臂）整段退役、零残
 # 留（负对照）。原锁的尾随空段计数腿与列表
 # case 腿随机制退役摘除，血统见设计 §6.1。
-if [ "$(grep -c 'func stripMdLineRuns' "$EMODELALL")" = 1 ] \
+# 再改判（2026-12-05，audit_md_menu_census_
+# 20261205，R51）：stripMdLineRuns 随混合块
+# 缺陷族整替退役（只认五种纯 kind + 只取首
+# 块，围栏尾随/嵌套项/rich 块三路丢内容或
+# 漏骨架）——新单点 stripMdContent（全树走
+# 查）定义恰 1、旧名与 mdTaskChecks 零残留
+# （负对照）；runsSplitByLine 仍为
+# materializeMdTrails 消费、定义恰 1 不动。
+if [ "$(grep -c 'func stripMdContent' "$EMODELALL")" = 1 ] \
+  && [ "$(grep -c 'stripMdLineRuns' "$EMODELALL")" = 0 ] \
+  && [ "$(grep -c 'mdTaskChecks' "$EMODELALL")" = 0 ] \
   && [ "$(grep -c 'func runsSplitByLine' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'listLineRuns' "$EMODELALL")" = 0 ] \
   && [ "$(grep -c 'joinedLineRuns' "$EMODELALL")" = 0 ] \
   && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODELALL")" = 0 ]; then
-  ok "B25-E3-5 forge 行集助手在位 + 转换行集助手零残留（双态改判）"
+  ok "B25-E3-5 strip 全树走查单点在位 + 旧行集助手零残留（普查改判）"
 else
   bad "B25-E3-5 行集助手漂移或退役残留"
 fi
@@ -463,6 +473,9 @@ fi
 # 逐名查注册在位，景体空转（steps 返回 [] 或
 # 断言被摘空）全绿，本条逐景点名普查；构造器
 # enum 定义集与 catalog 引用集双向恒等。
+# audit_md_menu_census_20261205 增 md_dual_
+# state_cycles 景（EDT-20 逐项循环），want
+# 集 41→42 同步改判（R51）。
 B2511OUT=$(python3 - "$UITESTALL" <<'PYEOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
@@ -480,7 +493,8 @@ want = {
     "title_capsule_reedit_compact",
     "title_caret_assert", "title_commit_escape",
     "title_center_geometry", "done_capsule_cycle",
-    "md_dual_state", "enter_split",
+    "md_dual_state", "md_dual_state_cycles",
+    "enter_split",
     "block_type_matrix",
     "undo_redo_roundtrip", "image_block_seated_load",
     "gallery_items_follow", "gallery_add_append",

@@ -1,0 +1,600 @@
+// ── 桥内 UI 自检驱动 · MD 双态逐项循环景 ──
+// md_dual_state_cycles（audit_md_menu_census_
+// 20261205 新立）：md_dual_state 主景只对
+// todo 一项走完 forge/commit/回编辑全环，其
+// 余菜单项无桥覆盖——本景逐项补齐：块级十
+// 项 forge→回车 commit→点回编辑→往返逐字；
+// 脱骨架与 divider 语义；strip 全树走查的混
+// 合块往返（标题+尾行/围栏+尾随段/嵌套列
+// 表/单行公式）；callout 头/有序起始号/代
+// 码围栏语言的同项幂等；勾选序号与解析对
+// 齐（围栏内伪任务不入序、*/有序项可翻）；
+// 行内八项选区套用；多段选区逐段套用。
+// 驱动经具名入口与手势同体（applySlash 行
+// 点按同体 / applySlashFromSelection /
+// toggleMdTaskItem / beginMdEdit 行动作 /
+// 委托链真发回车），触摸投递与键盘呈现不在
+// 证据面（grades 同 Driver 注册文）。
+
+import Foundation
+import SwiftUI
+import UIKit
+
+enum UITestScenarioMdDualStateCycles {
+
+    private static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    private static func row(
+        _ id: String) -> UITestSurfaceEntry? {
+        UITestRegistry.shared.entry(
+            id: "editor.blockRow", instance: id)
+    }
+
+    private static func segOffset(
+        _ tv: UITextView, _ blockId: String) -> Int {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let seg = rc.runMap.segment(
+                forBlockId: blockId)
+        else { return 0 }
+        return seg.range.location
+    }
+
+    private static func diagCount(
+        _ ctx: UITestRunContext,
+        _ pattern: String) -> Int {
+        ctx.windowEntries().filter {
+            $0.text.contains(pattern)
+        }.count
+    }
+
+    /// 活 tv 聚焦 + 委托链真发回车（主景同路）。
+    private static func sendEnter(
+        _ ctx: UITestRunContext,
+        _ ed: EditorModel, _ block: BlockState,
+        done: @escaping (Bool) -> Void) {
+        ctx.poll(timeoutMs: 5000) {
+            ed.tvForBlock(block.id) != nil
+        } done: { ready in
+            guard ready,
+                  let tv = ed.tvForBlock(block.id)
+            else { done(false); return }
+            _ = tv.becomeFirstResponder()
+            ctx.poll(timeoutMs: 5000) {
+                tv.isFirstResponder
+            } done: { focused in
+                guard focused else {
+                    done(false); return
+                }
+                tv.selectedRange = NSRange(
+                    location: tv.textStorage.length,
+                    length: 0)
+                UITestScenarioUndoRedo
+                    .typeViaDelegateChain(tv, "\n")
+                done(true)
+            }
+        }
+    }
+
+    /// 一项块级循环：喂「种子文/」→ applySlash
+    /// （行点按同体）→ 编辑态 + 骨架逐字 → 真
+    /// 发回车 commit → 渲染态 + 逐字 → 行动作
+    /// 回编辑 → 逐字 → commitMdEdit 复位。
+    private static func forgeCycle(
+        _ ctx: UITestRunContext,
+        _ ed: EditorModel, _ block: BlockState,
+        _ cases: [(act: String, want: String)],
+        _ idx: Int,
+        _ acc: [UITestAssertion],
+        _ done: @escaping ([UITestAssertion])
+            -> Void) {
+        if idx >= cases.count {
+            done(acc)
+            return
+        }
+        let c = cases[idx]
+        var acc = acc
+        UITestShared.feedBlockText(
+            ed, block, "种子文/")
+        ed.applySlash(c.act)
+        acc.append(a(
+            "forge_\(c.act)_text",
+            block.text == c.want, c.want,
+            block.text))
+        acc.append(a(
+            "forge_\(c.act)_editing",
+            ed.isMdEditing(block), "editing",
+            "editing="
+                + "\(ed.editingBlockId ?? "nil")"))
+        sendEnter(ctx, ed, block) { sent in
+            guard sent else {
+                var fail = acc
+                fail.append(a(
+                    "enter_sent_\(c.act)", false,
+                    "sent", "not sent"))
+                done(fail)
+                return
+            }
+            ctx.poll(timeoutMs: 5000) {
+                ed.isMdPreview(block)
+            } done: { back in
+                var acc2 = acc
+                acc2.append(a(
+                    "commit_\(c.act)_preview",
+                    back, "preview",
+                    "editing="
+                        + "\(ed.editingBlockId ?? "nil")"))
+                acc2.append(a(
+                    "commit_\(c.act)_verbatim",
+                    block.text == c.want, c.want,
+                    block.text))
+                row(block.id)?.actions[
+                    "beginMdEdit"]?(nil)
+                acc2.append(a(
+                    "reenter_\(c.act)_editing",
+                    ed.isMdEditing(block)
+                        && block.text == c.want,
+                    "editing + \(c.want)",
+                    "editing="
+                        + "\(ed.editingBlockId ?? "nil")"
+                        + " text=" + block.text))
+                ed.commitMdEdit(block)
+                forgeCycle(ctx, ed, block, cases,
+                           idx + 1, acc2, done)
+            }
+        }
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            // ── 块级十项全环（主景只覆盖 todo，
+            // 本步逐项补齐 forge/commit/回编
+            // 辑/往返逐字）。
+            UITestStep(
+                kind: "invoke",
+                label: "block act cycles") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = (ctx.store[
+                        "paragraphIds"]
+                        as? [String])?.first,
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                ctx.store["cycleBlockId"] = pid
+                let cases: [(act: String,
+                              want: String)] = [
+                    ("heading1", "# 种子文"),
+                    ("heading2", "## 种子文"),
+                    ("heading3", "### 种子文"),
+                    ("quote", "> 种子文"),
+                    ("bulletList", "- 种子文"),
+                    ("numberList", "1. 种子文"),
+                    ("todo", "- [ ] 种子文"),
+                    ("callout", "> [!NOTE] 种子文"),
+                    ("codeBlock", "```\n种子文\n```"),
+                    ("mathBlock", "$$\n种子文\n$$"),
+                ]
+                forgeCycle(ctx, ed, block, cases, 0,
+                           []) { assertions in
+                    out.assertions = assertions
+                    out.ok = assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // ── 脱骨架与 divider：标题源套
+            // paragraph 回纯文本（kind=none）；
+            // divider 内容丢弃成「---」且可
+            // commit 回渲染态。
+            UITestStep(
+                kind: "invoke",
+                label: "detach and divider") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = ctx.store[
+                        "cycleBlockId"] as? String,
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                UITestShared.feedBlockText(
+                    ed, block, "# 种子文/")
+                ed.applySlash("paragraph")
+                out.assertions.append(a(
+                    "detach_text",
+                    block.text == "种子文",
+                    "种子文", block.text))
+                out.assertions.append(a(
+                    "detach_kind_none",
+                    ed.mdKind(for: block) == "none",
+                    "none",
+                    ed.mdKind(for: block)))
+                ed.commitMdEdit(block)
+                UITestShared.feedBlockText(
+                    ed, block, "种子文/")
+                ed.applySlash("divider")
+                out.assertions.append(a(
+                    "divider_text",
+                    block.text == "---",
+                    "---", block.text))
+                out.assertions.append(a(
+                    "divider_editing",
+                    ed.isMdEditing(block), "editing",
+                    "kind="
+                        + ed.mdKind(for: block)))
+                sendEnter(ctx, ed, block) { sent in
+                    guard sent else {
+                        out.ok = false
+                        out.note = "enter not sent"
+                        done(out)
+                        return
+                    }
+                    ctx.poll(timeoutMs: 5000) {
+                        ed.isMdPreview(block)
+                    } done: { back in
+                        out.assertions.append(a(
+                            "divider_preview", back,
+                            "preview", "not preview"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // ── strip 全树走查往返（混合块三
+            // 路 + 单行公式）：换项不丢内容、
+            // 不漏骨架。
+            UITestStep(
+                kind: "invoke",
+                label: "strip mixed roundtrips") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = ctx.store[
+                        "cycleBlockId"] as? String,
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                func roundtrip(
+                    _ name: String, _ seed: String,
+                    _ act: String, _ want: String) {
+                    UITestShared.feedBlockText(
+                        ed, block, seed)
+                    ed.applySlash(act)
+                    out.assertions.append(a(
+                        name, block.text == want,
+                        want, block.text))
+                    ed.commitMdEdit(block)
+                }
+                // 标题 + 尾行（kind=rich）：套
+                // 引用——旧骨架不漏成字面。
+                roundtrip("mixed_heading_tail",
+                          "# 甲\n乙/", "quote",
+                          "> 甲\n> 乙")
+                // 围栏 + 尾随段（kind=code）：
+                // 套普通文本——尾巴不丢、围栏
+                // 剥净。
+                roundtrip("mixed_fence_tail",
+                          "```\nx\n```\n尾巴/",
+                          "paragraph", "x\n尾巴")
+                // 嵌套列表：套标题——嵌套项内
+                // 容不丢（摊平进行集）。
+                roundtrip("mixed_nested_list",
+                          "- 甲\n  - 嵌乙/",
+                          "heading1", "# 甲\n嵌乙")
+                // 单行块级公式：重套公式块——
+                // 不产嵌套围栏坏形。
+                roundtrip("mixed_single_math",
+                          "$$x$$/", "mathBlock",
+                          "$$\nx\n$$")
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            // ── 同项幂等三件：callout 头（样
+            // 式 + 自定义标题）、有序起始号、
+            // 代码围栏语言——重选同项逐字不
+            // 变。
+            UITestStep(
+                kind: "invoke",
+                label: "reforge idempotent headers") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = ctx.store[
+                        "cycleBlockId"] as? String,
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                func idem(
+                    _ name: String, _ seed: String,
+                    _ act: String) {
+                    let want = String(
+                        seed.dropLast())
+                    UITestShared.feedBlockText(
+                        ed, block, seed)
+                    ed.applySlash(act)
+                    out.assertions.append(a(
+                        name, block.text == want,
+                        want, block.text))
+                    ed.commitMdEdit(block)
+                }
+                idem("callout_header_kept",
+                     "> [!WARNING] 标题\n> 正文/",
+                     "callout")
+                idem("ordered_start_kept",
+                     "5. 甲\n6. 乙/", "numberList")
+                idem("code_fence_lang_kept",
+                     "```swift\nlet a\n```/",
+                     "codeBlock")
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            // ── 勾选序号与解析对齐：围栏内伪
+            // 任务不入序（翻序 1 = 有序项、围
+            // 栏行逐字不动）；*/有序项可翻
+            // （旧扫描恒 miss/错位）。
+            UITestStep(
+                kind: "invoke",
+                label: "toggle scan aligns parse") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = ctx.store[
+                        "cycleBlockId"] as? String,
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid })
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                let seed = "- [ ] 甲\n\n```\n"
+                    + "- [ ] 代码\n```\n\n"
+                    + "1. [ ] 序\n\n* [ ] 星"
+                UITestShared.feedBlockText(
+                    ed, block, seed)
+                ed.toggleMdTaskItem(block, ordinal: 1)
+                out.assertions.append(a(
+                    "ordered_flips_not_fence",
+                    block.text
+                        == seed.replacingOccurrences(
+                            of: "1. [ ] 序",
+                            with: "1. [x] 序"),
+                    "1. [x] 序 + 围栏不动",
+                    block.text))
+                ed.toggleMdTaskItem(block, ordinal: 0)
+                ed.toggleMdTaskItem(block, ordinal: 2)
+                out.assertions.append(a(
+                    "bullet_and_star_flip",
+                    block.text.contains("- [x] 甲")
+                        && block.text
+                            .contains("* [x] 星")
+                        && block.text
+                            .contains("- [ ] 代码"),
+                    "甲/星已勾 + 代码未动",
+                    block.text))
+                ed.commitMdEdit(block)
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            // ── 行内八项选区套用：标记四项以
+            // runs 标记落选区、字面三项以定
+            // 界符包裹、link 经表单提交挂链；
+            // 文本除包裹外逐字不变。
+            UITestStep(
+                kind: "invoke",
+                label: "inline act cycles") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pid = (ctx.store[
+                        "paragraphIds"]
+                        as? [String])?[safe: 1],
+                      let block = ed.blocks.first(
+                        where: { $0.id == pid }),
+                      let tv = ed.tvForBlock(pid)
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    func select() {
+                        tv.selectedRange = NSRange(
+                            location: segOffset(
+                                tv, pid),
+                            length: 2)
+                    }
+                    func marked(_ key: String)
+                        -> Bool {
+                        block.runs.contains {
+                            ($0["text"] as? String)
+                                == "种子"
+                                && ($0[key] as? Bool)
+                                    == true
+                        }
+                    }
+                    for (act, key) in [
+                        ("bold", "bold"),
+                        ("italic", "italic"),
+                        ("code", "code"),
+                        ("strikethrough",
+                         "strikethrough"),
+                    ] {
+                        UITestShared.feedBlockText(
+                            ed, block, "种子文")
+                        select()
+                        ed.applySlashFromSelection(act)
+                        out.assertions.append(a(
+                            "inline_\(act)_marked",
+                            marked(key)
+                                && block.text == "种子文",
+                            "\(key) on 种子",
+                            "\(block.runs)"))
+                    }
+                    for (act, want) in [
+                        ("highlight", "==种子==文"),
+                        ("hashtag", "#种子文"),
+                        ("mathInline", "$种子$文"),
+                    ] {
+                        UITestShared.feedBlockText(
+                            ed, block, "种子文")
+                        select()
+                        ed.applySlashFromSelection(act)
+                        out.assertions.append(a(
+                            "inline_\(act)_wrapped",
+                            block.text == want, want,
+                            block.text))
+                    }
+                    UITestShared.feedBlockText(
+                        ed, block, "种子文")
+                    select()
+                    ed.applySlashFromSelection("link")
+                    let opened = ed.linkFormBlockId
+                        == pid
+                    let applied = opened
+                        && ed.applyLink(
+                            url: "https://example.com")
+                    out.assertions.append(a(
+                        "inline_link_applied",
+                        applied && block.runs.contains {
+                            ($0["text"] as? String)
+                                == "种子"
+                                && ($0["_link"]
+                                    as? String)
+                                    == "https://example.com"
+                        } && block.text == "种子文",
+                        "_link on 种子",
+                        "\(block.runs)"))
+                    out.assertions.append(a(
+                        "link_diag_logged",
+                        diagCount(ctx,
+                            "EDIT md link apply") >= 1,
+                        "EDIT md link apply x1",
+                        "\(diagCount(ctx, "EDIT md link"))"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // ── 多段选区逐段套用（17:07 裁
+            // 定）：选区跨两段 → 两段同套标
+            // 题、编辑态落首段、span 记行在
+            // 位（旧形态只套首段）。
+            UITestStep(
+                kind: "invoke",
+                label: "span apply across paragraphs") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let pids = ctx.store[
+                        "paragraphIds"] as? [String],
+                      let pid1 = pids[safe: 1],
+                      let pid2 = pids[safe: 2],
+                      let b1 = ed.blocks.first(
+                        where: { $0.id == pid1 }),
+                      let b2 = ed.blocks.first(
+                        where: { $0.id == pid2 }),
+                      let tv = ed.tvForBlock(pid1)
+                else {
+                    out.ok = false
+                    out.note = "fixture block missing"
+                    done(out)
+                    return
+                }
+                UITestShared.feedBlockText(
+                    ed, b1, "甲段")
+                UITestShared.feedBlockText(
+                    ed, b2, "乙段")
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    let lo = segOffset(tv, pid1)
+                    let hi = segOffset(tv, pid2) + 2
+                    tv.selectedRange = NSRange(
+                        location: lo,
+                        length: hi - lo)
+                    ed.applySlashFromSelection(
+                        "heading1")
+                    out.assertions.append(a(
+                        "span_both_forged",
+                        b1.text == "# 甲段"
+                            && b2.text == "# 乙段",
+                        "# 甲段 + # 乙段",
+                        "\(b1.text) | \(b2.text)"))
+                    out.assertions.append(a(
+                        "span_editing_first",
+                        ed.editingBlockId == pid1,
+                        pid1,
+                        ed.editingBlockId ?? "nil"))
+                    out.assertions.append(a(
+                        "span_logged",
+                        diagCount(ctx,
+                            "EDIT md apply span "
+                            + "heading1 units=2") >= 1,
+                        "span units=2 x1",
+                        "\(diagCount(ctx, "EDIT md apply span"))"))
+                    ed.commitMdEdit(b1)
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+        ]
+    }
+}

@@ -1004,6 +1004,12 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 豁免随立（口径不变：夹具面恒
                # 归类）。
                "MomentBridgeUITestMdDualState.swift",
+               # 普查增补沿革（audit_md_menu_
+               # census_20261205）：MD 双态逐
+               # 项循环景分册同为自检夹具字面
+               # 量面，豁免随立（口径不变：夹
+               # 具面恒归类）。
+               "MomentBridgeUITestMdDualStateCycles.swift",
                "MomentBridgeUITestMathSteps.swift",
                "MomentBridgeUITestSettingsRoutes.swift",
                "MomentBridgeUITestTapMatrix.swift",
@@ -1456,7 +1462,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 197:
+       if "MomentSettingsAdvanced.swift" in ln) != 198:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
