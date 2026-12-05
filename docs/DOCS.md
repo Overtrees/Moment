@@ -70,13 +70,13 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（512 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（515 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
 按文件名前缀分组。每组先给用途，组内逐份列文件名与一句话用途（= 各报告标题行原文，不再二次手写）。全量覆盖，不遗漏。
 
-### fix_* — 修复线（230 份）
+### fix_* — 修复线（231 份）
 
 单点缺陷或机制问题的定因、根治落码与防回归断言记录，是 reports 的主体。
 
@@ -155,6 +155,7 @@
 - `fix_export_fidelity_full_20261205.md` — 导出一比一复刻编辑页全量线（fix_export_fidelity_full_20261205）
 - `fix_export_geometry_converge2_20261204.md` — 导出几何收敛扩展（fix_export_geometry_converge2_20261204）
 - `fix_export_html_style_20261203.md` — 修复报告：导出 HTML 样式与 meta 落位（三格式对账）
+- `fix_export_todo_check_20261205.md` — 导出三面根治：待办已办勾被蓝圆盖住 + 打印面图形量尺分家 + 探针量面缺口
 - `fix_export_todo_inset_20261204.md` — 导出待办行左间距根治（fix_export_todo_inset_20261204）
 - `fix_factory_seed_i18n_2.md` — 工厂种子文走键第二批（fix/factory-seed-i18n-2）
 - `fix_focus_request_revoke.md` — 编辑器聚焦竞态根治——失焦/收口点撤销待投递聚焦请求（fix/focus-request-revoke，随下一版车）
@@ -440,7 +441,7 @@
 - `impl_web_block_compat.md` — Web 兼容原生真块型 — 落码报告（W1→W4）
 - `impl_wide_landscape.md` — 宽屏批落码报告（横屏/宽屏审计修复 + 宽屏收窄）
 
-### release_* — 发布线（65 份）
+### release_* — 发布线（66 份）
 
 逐版发布报告：该版内容、构建与冒烟/装机判读，构成原生版本账的证据层。
 
@@ -463,6 +464,7 @@
 - `release_0.9.116.md` — 0.9.116 发布报告（build 143，现行版）
 - `release_0.9.117.md` — 0.9.117 发布报告（build 144，现行版）
 - `release_0.9.118.md` — 0.9.118 发布报告（build 145，现行版）
+- `release_0.9.119.md` — 0.9.119 发布报告（2026-12-05，build 146）
 - `release_0.9.54.md` — 0.9.54 组版报告（M2 桥批 + 标题胶囊根治 + 留白/内角/浮层综合批）
 - `release_0.9.55.md` — 0.9.55 组版报告（横排标题卡死根治 + U0 地基 + 附件宽屏 22）
 - `release_0.9.56.md` — 0.9.56 组版报告（U1 自检驱动 + 完成竖向胶囊 + 首页两线）
@@ -602,9 +604,9 @@ Diag 日志体系、打点与诊断页相关专项。
 - `repay_patch_debt_4.md` — 补丁债偿还批四（自救/桥/自检机制化批）报告
 - `repay_patch_debt_5.md` — 补丁债偿还批五（Web 收口批）偿还报告
 
-### 其他单件 / 小组（36 份）
+### 其他单件 / 小组（37 份）
 
-未入上列命名线的单件与小组（本组前缀实况：eval 5、merge 5、verify 3、chore 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
+未入上列命名线的单件与小组（本组前缀实况：merge 6、eval 5、verify 3、chore 2、align 1、archive 1、ci 1、deepdive 1、design 1、engineering-notes 1、govern 1、measure 1、moment-visual-language 1、note 1、proposals 1、remove 1、rename 1、restore 1、scope 1、slim 1、spec 1、study 1、toolchain 1、triage 1、tune 1），各自主题见文件名与标题。
 
 - `align_card_face_text_image_20261204.md` — 卡面截断口径对齐（align_card_face_text_image，2026-12-04）
 - `archive_docs_batch_20261202.md` — 文档归档批：已执行大计划件与三段式链按链打包入 docs/archive（2026-12-02）
@@ -626,6 +628,7 @@ Diag 日志体系、打点与诊断页相关专项。
 - `merge_09116_20261204.md` — 0.9.116 合流账（2026-12-04）
 - `merge_09117_20261204.md` — 0.9.117 合流账（2026-12-04）
 - `merge_09118_20261205.md` — 0.9.118 合流账（2026-12-05）
+- `merge_09119_20261205.md` — 0.9.119 合流账（2026-12-05）
 - `moment-visual-language.md` — Mynote 视觉规范：响应式布局、导出一致性与玻璃材质
 - `note_w3_fixture_tree.md` — w3 真实备份夹具迁 tree — 完工记录
 - `proposals_optimization.md` — Mynote 优化方案提案（UIUX + 开发者）
