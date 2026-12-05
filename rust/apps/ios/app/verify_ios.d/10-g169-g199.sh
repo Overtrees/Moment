@@ -1072,10 +1072,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 190 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 189 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 190 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -1190,7 +1190,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 189 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 190 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -1766,7 +1766,7 @@ if has 'EDIT delim autoclose' "$EMODELALL" \
    && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'DelimAutoclose' "$ETEXTALL")" = 0 ] \
    ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 189 ] \
+if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 190 ] \
    && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
    && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
    ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
