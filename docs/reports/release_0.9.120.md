@@ -1,0 +1,20 @@
+# 0.9.120 发布报告（2026-12-05）
+
+> 状态：现行发布账；判读清单以 fix 报告为准。
+
+## 一、本版内容
+
+119 装机三报（hashtag 不成胶囊+卡顿、待办勾选图标首入丢失+已办不变灰、拾起浮层空白椭圆）合并根治线 fix/run-decor-todo-hashtag-20261205 @ 3c67402f 单线合入。定因与落码详见 docs/reports/fix_run_decor_todo_hashtag_20261205.md：
+
+- 待办呈现三机制修复（proven）：勾选直达刷新、签名门不预消费、缘饰呈现每轮复位。
+- hashtag：派生分账（旧合并记账的振荡伪影消除）、枚举范围化与行号查询去全量（卡顿放大面）；胶囊绘制落点以新记行（frag factory / pilldraw）装机二分——本版为判读版，不预断。
+- 拾起快照换原语（零原点 + drawHierarchy + resizable），snap 记行对账。
+- 字数 0 经核为既有口径真值（只计顶层 paragraph），未动；是否扩计待办待用户裁。
+
+## 二、验证账
+
+（待回填：合流门 / tree 冒烟四阶 / ipa 尺寸与 md5 双侧对账。）
+
+## 三、装机判读
+
+按 fix 报告判读清单 7 项逐项消费（todo toggle/present 时序、首入 layout first、胶囊二分、derive 收敛、snap 对账、桥景 hashtag 全 8 步 + crossline + UITest 六件、export_probe 112 项）。
