@@ -18,29 +18,36 @@
 import Foundation
 
 enum ExportChrome {
-    /// 返回字形（Web export_back_markup 逐字）。
+    /// 返回字形（Web export_back_markup 同源
+    /// path；尺寸改判 fix_export_fidelity_
+    /// full_20261205：字形 = 钮面 46 的 22 =
+    /// 47.826%，随钮面比例缩放——px 定值在宽
+    /// 渲染面相对缩水，与 chrome 比例制同批）。
     static let backMarkup =
-        "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"15 18 9 12 15 6\"></polyline></svg>"
+        "<svg viewBox=\"0 0 24 24\" width=\"47.826%\" height=\"47.826%\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"15 18 9 12 15 6\"></polyline></svg>"
 
-    /// ••• 字形（Web export_dots_markup 逐字）。
+    /// ••• 字形（Web export_dots_markup 同源，
+    /// 尺寸改判同 backMarkup）。
     static let dotsMarkup =
-        "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"2\"></circle><circle cx=\"12\" cy=\"12\" r=\"2\"></circle><circle cx=\"19\" cy=\"12\" r=\"2\"></circle></svg>"
+        "<svg viewBox=\"0 0 24 24\" width=\"47.826%\" height=\"47.826%\" fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"2\"></circle><circle cx=\"12\" cy=\"12\" r=\"2\"></circle><circle cx=\"19\" cy=\"12\" r=\"2\"></circle></svg>"
 
     /// 恐龙兜底（Web export_avatar_fallback 同
-    /// 形：60 号线稿、下移 10、描边 icon-muted
-    /// 令牌色）。
+    /// 形：线稿 = 头像 72 的 60 = 83.333%、
+    /// 下移 = 线稿高 16.667%（原 10px 同值）、
+    /// 描边 icon-muted 令牌色；比例改判同
+    /// backMarkup）。
     static func dinoFallback() -> String {
         let paths = DinoView.paths.map {
             "<path d=\"\($0)\"></path>"
         }.joined()
         return "<span class=\"moment-export-avatar-fallback\""
             + " aria-hidden=\"true\">"
-            + "<svg viewBox=\"0 0 512 512\" width=\"60\""
-            + " height=\"60\" fill=\"none\""
+            + "<svg viewBox=\"0 0 512 512\""
+            + " width=\"83.333%\" fill=\"none\""
             + " stroke=\"var(--color-icon-muted)\""
             + " stroke-width=\"22\" stroke-linecap=\"round\""
             + " stroke-linejoin=\"round\""
-            + " style=\"transform:translateY(10px)\">"
+            + " style=\"transform:translateY(16.667%)\">"
             + paths + "</svg></span>"
     }
 
@@ -59,12 +66,16 @@ enum ExportChrome {
         return dinoFallback()
     }
 
-    /// 页眉全量（高 = --header-h 变量：top 7 +
-    /// 头像 72 + gap 6 + 胶囊 --pill-h（默认档
-    /// 66、内含 meta）+ 留白 16 的静态总账，随
-    /// 字号档由 ExportTheme 按编辑页 capsule-
-    /// Height 同式量得；旧 185 定值含胶囊外 meta
-    /// 的重复计账，随 meta 入胶囊退役）。
+    /// 页眉全量（高 = --header-h 变量：坞栈
+    /// top 7 + 头像 72 + gap 6 按编辑页宽 393
+    /// 比例化为 vw + 胶囊 --pill-h（默认档 66、
+    /// 内含 meta，字体派生保持 px）的 calc 总
+    /// 账——fix_export_fidelity_full_20261205
+    /// 改判，旧账的 +16 留白系虚构量已退役；
+    /// 随字号档由 ExportTheme 按编辑页
+    /// capsuleHeight 同式量得；更旧 185 定值含
+    /// 胶囊外 meta 的重复计账，随 meta 入胶囊
+    /// 退役）。
     static func header(_ ctx: ExportContext) -> String {
         // 呈现标题：编辑页非编辑态截断口径（超
         // 10 标量 → 前 10 +「…」），全文入 title

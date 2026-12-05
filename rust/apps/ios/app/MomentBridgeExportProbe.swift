@@ -825,12 +825,19 @@ extension BridgeExportProbe {
 
 extension BridgeExportProbe {
     /// HTML 内容几何判读（fix_pdf_content_
-    /// inset）：屏面 JS rect 直读——单栏标记
-    /// 带（pre）左缘/宽比对账屏面规格（内缩
-    /// 16/612 ≈ 0.026、列宽比 ≈ 0.948）、页
-    /// 眉返回钮左缘同带、双栏左缘/间隙 24/
-    /// 等宽、负对照须被量出（左缘 ≥0.20）。
-    /// 读数入 detail 与 Diag（EXPORT html
+    /// inset 立、fix_export_fidelity_full_
+    /// 20261205 判据改判）：屏面 JS rect 直
+    /// 读——单栏标记带（pre）左缘/宽比对账
+    /// 编辑页比例规格（内缩 16/393 ≈ 0.041、
+    /// 列宽比 361/393 ≈ 0.919）、页眉返回钮
+    /// 左缘同带、双栏左缘/净距分数（28/393
+    /// ≈ 0.071）/等宽、负对照须被量出（左
+    /// 缘 ≥0.20）。改判血统（R51）：旧带按
+    /// 612 量测宽的绝对 px 账推导（内缩
+    /// 16/612 ≈ 0.026、列宽 0.948、间隙
+    /// 20–28px）——量测宽即分母、与被测面
+    /// 同谋，编辑页比例制下同批退役。读数
+    /// 入 detail 与 Diag（EXPORT html
     /// geoband）。
     static func htmlGeoChecks(
         htmlSingle: String, htmlColumns: String,
@@ -847,14 +854,14 @@ extension BridgeExportProbe {
             let lFrac = vw > 0 ? preL / vw : -1
             let wFrac = vw > 0 ? preW / vw : 0
             let bFrac = vw > 0 ? backL / vw : -1
-            let okBand = lFrac >= 0.019
-                && lFrac <= 0.034
-                && wFrac >= 0.92 && wFrac <= 0.97
+            let okBand = lFrac >= 0.031
+                && lFrac <= 0.051
+                && wFrac >= 0.899 && wFrac <= 0.939
             ck("html_geo_band", okBand,
                String(format: "l=%.3f w=%.3f",
                       lFrac, wFrac))
-            let okChrome = bFrac >= 0.019
-                && bFrac <= 0.034
+            let okChrome = bFrac >= 0.031
+                && bFrac <= 0.051
             ck("html_geo_chrome", okChrome,
                String(format: "back=%.3f", bFrac))
             DiagLog.shared.log(
@@ -874,9 +881,12 @@ extension BridgeExportProbe {
                 let cFrac = vw2 > 0
                     ? c1L / vw2 : -1
                 let gap = c2L - (c1L + c1W)
-                let okCols = cFrac >= 0.019
-                    && cFrac <= 0.034
-                    && gap >= 20 && gap <= 28
+                let gapFrac = vw2 > 0
+                    ? gap / vw2 : -1
+                let okCols = cFrac >= 0.031
+                    && cFrac <= 0.051
+                    && gapFrac >= 0.061
+                    && gapFrac <= 0.081
                     && abs(c1W - c2W) <= 3
                 ck("html_geo_columns", okCols,
                    String(format:

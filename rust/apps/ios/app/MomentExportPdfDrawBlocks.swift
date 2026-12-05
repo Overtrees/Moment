@@ -145,13 +145,14 @@ extension PdfDrawFlow {
                 runs: b.runs, base: base,
                 baseColor: theme.textMuted)
         let attr = Marks.withRhythm(raw, block: b)
-        let textW = colW - 28
+        let k = scaleK
+        let textW = colW - 28 * k
         let h = measureText(attr, width: textW)
         keepTogether(height: h + 20)
         advance(10)
         let barColor = theme.quoteBar
         let bx = colX
-        flowText(attr, x: colX + 14, width: textW) {
+        flowText(attr, x: colX + 14 * k, width: textW) {
             rect, isFirst, isLast in
             guard let c = self.pageCtx else { return }
             let top = rect.minY - (isFirst ? 10 : 0)
@@ -159,7 +160,7 @@ extension PdfDrawFlow {
                 + (isLast ? 10 : 0)
             let bar = UIBezierPath(
                 roundedRect: CGRect(
-                    x: bx, y: top, width: 3,
+                    x: bx, y: top, width: 3 * k,
                     height: bottom - top),
                 cornerRadius: 1.5).cgPath
             barColor.setFill()
@@ -201,24 +202,29 @@ extension PdfDrawFlow {
             attr = m
         }
         // 行度量收敛编辑页单点（fix_export_
-        // todo_inset_20261204）：行左内距 8 +
-        // 勾选槽 44 + 间隙 10 → 文起点 colX+62、
-        // 文宽 colW−70；圆径 theme.todoD（编
-        // 辑页 min(f22, 30) 派生、经 vars 单
-        // 点）槽内居中；行高 = max(44, 文高)、
-        // 圆与文同轴垂直居中（编辑页 HStack
-        // .center 同形）。旧形（圆 20 贴列左、
-        // 文 +30、顶对齐）系抄快照 CSS 旧值，
-        // 与 CSS 面同批退役。
+        // todo_inset_20261204 立、fix_export_
+        // fidelity_full_20261205 比例化）：行
+        // 左内距 8 + 勾选槽 44 + 间隙 10 → 文
+        // 起点 colX+62、文宽 colW−70（编辑页
+        // 值），三量同乘 scaleK；圆径 theme.
+        // todoD（编辑页 min(f22, 30) 派生、经
+        // vars vw 折 pt 已含 k）槽内居中；行
+        // 高 = max(44k, 文高)、圆与文同轴垂直
+        // 居中（编辑页 HStack .center 同形）。
+        // 旧形（圆 20 贴列左、文 +30、顶对齐）
+        // 系抄快照 CSS 旧值，与 CSS 面同批退
+        // 役；未比例化的 62/70 在纸面相对缩水
+        // 即 117 装机实报的量尺差。
+        let k = scaleK
         let d = theme.todoD
-        let textW = colW - 70
+        let textW = colW - 70 * k
         let h = measureText(attr, width: textW)
-        let rowH = max(44, h)
+        let rowH = max(44 * k, h)
         keepTogether(height: rowH)
         guard let c = pageCtx else { return }
         let savedY = cursor
         let box = CGRect(
-            x: colX + 8 + (44 - d) / 2,
+            x: colX + 8 * k + (44 * k - d) / 2,
             y: savedY + (rowH - d) / 2,
             width: d, height: d)
         let path = UIBezierPath(ovalIn: box).cgPath
@@ -244,7 +250,7 @@ extension PdfDrawFlow {
             c.strokePath()
         }
         advance((rowH - h) / 2)
-        flowText(attr, x: colX + 62, width: textW)
+        flowText(attr, x: colX + 62 * k, width: textW)
         cursorYReset(to: savedY + rowH)
         advance(base.pointSize * 0.65)
     }
@@ -257,7 +263,8 @@ extension PdfDrawFlow {
             ?? ""
         let iconCSS = theme.varsMap[
             "--callout-\(v)-icon"] ?? ""
-        let innerW = colW - 28
+        let k = scaleK
+        let innerW = colW - 28 * k
         let titleAttr = NSAttributedString(
             string: b.calloutTitle,
             attributes: [
@@ -290,11 +297,11 @@ extension PdfDrawFlow {
         c.strokePath()
         advance(12)
         if titleH > 0 {
-            flowText(titleAttr, x: colX + 14,
+            flowText(titleAttr, x: colX + 14 * k,
                      width: innerW)
             advance(4)
         }
-        flowText(bodyAttr, x: colX + 14,
+        flowText(bodyAttr, x: colX + 14 * k,
                  width: innerW)
         advance(12 + 12)
     }
@@ -309,7 +316,8 @@ extension PdfDrawFlow {
                     .font: base,
                     .foregroundColor: theme.textMain]),
             block: b)
-        let innerW = colW - 28
+        let k = scaleK
+        let innerW = colW - 28 * k
         let h = measureText(attr, width: innerW)
         let total = h + 24
         keepTogether(height: total)
@@ -318,7 +326,7 @@ extension PdfDrawFlow {
         if total > PdfDrawEngine.contentBottom
             - PdfDrawEngine.margin {
             let bg = theme.codeBg
-            flowText(attr, x: colX + 14,
+            flowText(attr, x: colX + 14 * k,
                      width: innerW) {
                 rect, isFirst, isLast in
                 guard let cc = self.pageCtx
@@ -353,7 +361,7 @@ extension PdfDrawFlow {
         c.setLineWidth(1)
         c.strokePath()
         advance(12)
-        flowText(attr, x: colX + 14, width: innerW)
+        flowText(attr, x: colX + 14 * k, width: innerW)
         advance(12 + 12)
     }
 
@@ -382,7 +390,7 @@ extension PdfDrawFlow {
             c.fill(CGRect(x: colX, y: midY,
                           width: colW, height: 1))
         } else {
-            let gap: CGFloat = 12
+            let gap: CGFloat = 12 * scaleK
             let textX = colX + (colW - tw) / 2
             c.fill(CGRect(
                 x: colX, y: midY,
@@ -441,8 +449,9 @@ extension PdfDrawFlow {
                 .foregroundColor: caption.isEmpty
                     ? theme.textSecondary
                     : theme.textMain])
+        let k = scaleK
         let innerW = colW - 2
-        let capW = innerW - 28
+        let capW = innerW - 28 * k
         let capH = measureText(capAttr, width: capW)
         let imgH = img.map {
             innerW * $0.size.height
@@ -477,7 +486,7 @@ extension PdfDrawFlow {
         c.setLineWidth(1)
         c.strokePath()
         advance(1 + imgH + 12)
-        flowText(capAttr, x: colX + 1 + 14,
+        flowText(capAttr, x: colX + 1 + 14 * k,
                  width: capW)
         advance(12 + 1 + 8)
     }
@@ -496,8 +505,9 @@ extension PdfDrawFlow {
                 .foregroundColor: caption.isEmpty
                     ? theme.textSecondary
                     : theme.textMain])
+        let k = scaleK
         let imgW = (colW - 2) / 2
-        let textW = colW - 2 - imgW - 28
+        let textW = colW - 2 - imgW - 28 * k
         let capH = measureText(capAttr, width: textW)
         let total = max(181, capH + 24) + 2
         keepTogether(height: total)
@@ -527,7 +537,7 @@ extension PdfDrawFlow {
         advance(1 + 12)
         // 文列绘制后须把光标推过整卡高（flowText
         // 只推进文高）——先记卡底再复位推进。
-        flowText(capAttr, x: colX + 1 + imgW + 14,
+        flowText(capAttr, x: colX + 1 + imgW + 14 * k,
                  width: textW)
         cursorYReset(to: savedY + total)
         advance(8)
@@ -573,7 +583,8 @@ extension PdfDrawFlow {
                                 style: .subheadline),
             color: theme.textSecondary,
             cx: rect.midX, topY: rect.midY - 10,
-            width: colW - 32, lineHeight: 20)
+            width: colW - 32 * scaleK,
+            lineHeight: 20)
         advance(h)
     }
 

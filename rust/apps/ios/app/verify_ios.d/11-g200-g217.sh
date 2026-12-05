@@ -3349,10 +3349,18 @@ fi
 # 单点 calc(16mm + 16px)（见 PR234-19），
 # 纵向 24/40 不变。复核锁的是新机制、旧形
 # 态期望同批退役（R51 血统注记）。
-if has '.moment-export-shell{width:100%;max-width:none;margin:0;padding:24px calc(16mm + 16px) 40px}' MomentExportStyles.swift \
+# 再改判 2026-12-05 fix_export_fidelity_
+# full：61.35 量尺经 0.9.117 装机被用户判
+# 退（编辑页同位对比仍不足），总判据换编
+# 辑页宽比例——打印面与屏面同值 padding
+# 0 4.0712% 40px（16/393）、页眉下距两面
+# 同 0（首块顶 155 全账见 PR234-27）；锁
+# 随机制改判、旧字面同批清零。
+if has '.moment-export-shell{width:100%;max-width:none;margin:0;padding:0 4.0712% 40px}' MomentExportStyles.swift \
    && [ "$(grep -c '24px 44px' MomentExportStyles.swift)" = 0 ] \
-   && has 'width:100vw;margin:0 0 28px calc(50% - 50vw);break-inside:avoid' MomentExportStyles.swift; then
-  ok "PR234-4 打印面几何对齐（页眉同屏面值 + 横向内距收敛单点）"
+   && [ "$(grep -c 'calc(16mm' MomentExportStyles.swift)" = 0 ] \
+   && has 'width:100vw;margin:0 0 0 calc(50% - 50vw);break-inside:avoid' MomentExportStyles.swift; then
+  ok "PR234-4 打印面几何对齐（页眉同屏面值 + 横向内距编辑页比例单点）"
 else
   bad "PR234-4 打印面几何漂移"
 fi
@@ -3556,17 +3564,24 @@ else
   bad "PR234-18 纸面框量测与 @page 边距清零缺件"
 fi
 
-echo "[234d] 内容列几何收敛（fix_pdf_content_inset_20261204，用户 2026-12-04 升格全面统一收敛：@page margin 在 114 前一职二用——既是背景绘画盒的边距输入、又是内容总内缩的提供者之一；side_white 线只按背景环一职归零，0.9.115 装机实报内容列贴左缘（总内缩 61.35→16、列宽仍旧盒宽、右侧空带），且纸面框只守背景、内容几何无守而全绿出厂。收敛：每个几何量只留一个提供者——背景出血 = .moment-export-page 绘画域 + @page margin:0（PR234-18 守）；内容横向总内缩（打印面）= shell padding 单点 calc(16mm + 16px)，总量守恒 61.35；屏面内缩 = 同一 shell padding 的屏面值 16px；纵向 = 高度链 + 两面同值 24/40。双面守 = 纸面框（背景）+ 内容带量测（内容列），HTML/PDF 两出口、单栏/双栏同守）"
+echo "[234d] 内容列几何收敛（fix_pdf_content_inset_20261204，用户 2026-12-04 升格全面统一收敛：@page margin 在 114 前一职二用——既是背景绘画盒的边距输入、又是内容总内缩的提供者之一；side_white 线只按背景环一职归零，0.9.115 装机实报内容列贴左缘（总内缩 61.35→16、列宽仍旧盒宽、右侧空带），且纸面框只守背景、内容几何无守而全绿出厂。收敛：每个几何量只留一个提供者——背景出血 = .moment-export-page 绘画域 + @page margin:0（PR234-18 守）；内容横向总内缩（打印面）= shell padding 单点 calc(16mm + 16px)，总量守恒 61.35；屏面内缩 = 同一 shell padding 的屏面值 16px；纵向 = 高度链 + 两面同值 24/40。双面守 = 纸面框（背景）+ 内容带量测（内容列），HTML/PDF 两出口、单栏/双栏同守）【2026-12-05 fix_export_fidelity_full 再改判：61.35 量尺经 117 装机被用户判退，总判据换编辑页宽比例（内缩 16/393、列宽 361/393）——提供者唯一性不变（shell padding-inline 4.0712% 两面同值、自绘 margin 同式），改判锁见 PR234-4/19/21/26/27】"
 # PR234-19 内缩提供者收敛单点（打印面 calc
 # 在位 + @page margin:0 与之成对 + shell 规
 # 则全仓恰三处（屏面基规/窄屏面/打印面）
 # 且组装层零 shell 规则——平行提供者无共
 # 存即红）
+# 改判 2026-12-05 fix_export_fidelity_
+# full：提供者仍唯一（shell padding-inline
+# 4.0712% 两面同值），窄屏 @media 覆写整
+# 段退役（其 14px 横向偏编辑页 16、比例基
+# 规已全宽同构、无覆写必要）——shell 规则
+# 恰两处（屏面基规/打印面）；calc 旧字面
+# 清零由 PR234-4 兼守。
 if has '@page{size:auto;margin:0}' MomentExportStyles.swift \
-   && has 'padding:24px calc(16mm + 16px) 40px' MomentExportStyles.swift \
-   && [ "$(grep -c 'moment-export-shell{' MomentExportStyles.swift)" = 3 ] \
+   && has 'padding:0 4.0712% 40px' MomentExportStyles.swift \
+   && [ "$(grep -c 'moment-export-shell{' MomentExportStyles.swift)" = 2 ] \
    && [ "$(grep -c 'moment-export-shell{' MomentExportHtml.swift)" = 0 ]; then
-  ok "PR234-19 内容内缩收敛单点（打印 calc + @page 0 成对 + shell 规则恰三处）"
+  ok "PR234-19 内容内缩收敛单点（比例 padding + @page 0 成对 + shell 规则恰两处）"
 else
   bad "PR234-19 内容内缩收敛单点缺件"
 fi
@@ -3600,10 +3615,16 @@ fi
 # 量 pt 值 + 壳内距）；旧字面清零；规格单点
 # （CSS calc）与自绘值成对在位——任一侧改
 # 判而另一侧未随即红，「换核即漂」面退役。
-if has 'static let margin: CGFloat = 45.35 + 16' MomentExportPdfDraw.swift \
+# 改判 2026-12-05 fix_export_fidelity_
+# full：规格换编辑页比例（16/393）——自绘
+# margin = pageW * 16 / 393、CSS 单点 =
+# shell padding-inline 4.0712%，成对在位
+# 与旧字面（45.35/calc）清零同锁。
+if has 'static let margin: CGFloat = pageW \* 16 / 393' MomentExportPdfDraw.swift \
+   && [ "$(grep -c '45.35' MomentExportPdfDraw.swift)" = 0 ] \
    && [ "$(grep -c 'static let margin: CGFloat = 45$' MomentExportPdfDraw.swift)" = 0 ] \
-   && has 'padding:24px calc(16mm + 16px) 40px' MomentExportStyles.swift; then
-  ok "PR234-21 自绘边距规格绑定（45.35+16 同账 + CSS 单点成对 + 旧平行值清零）"
+   && has 'padding:0 4.0712% 40px' MomentExportStyles.swift; then
+  ok "PR234-21 自绘边距规格绑定（编辑页比例同式 + CSS 单点成对 + 旧字面清零）"
 else
   bad "PR234-21 自绘边距规格绑定缺件"
 fi
@@ -3680,19 +3701,47 @@ fi
 # --todo-d 派生/居中/删除线 + 自绘文 +62/
 # 宽 −70/todoD 解析；旧字面（CSS 20 见方、
 # 自绘 +30）双面清零，任一面回退即红）
+# 改判 2026-12-05 fix_export_fidelity_
+# full：三量比例化——CSS 行内距/槽/间隙改
+# 列宽 361 比例（2.2161%/12.1884%/
+# 2.7701%）、自绘 62/70 同乘 scaleK、
+# --todo-d 改 vw 发出 + parseVW 折算；
+# 锁随构造改判、px 旧字面同批清零。
 if has '--todo-d' MomentExportStyles.swift \
-   && has '.note-todo{display:flex;gap:10px;align-items:center' MomentExportStyles.swift \
+   && has '.note-todo{display:flex;gap:2.7701%;align-items:center' MomentExportStyles.swift \
    && has 'todo-checkbox::before' MomentExportStyles.swift \
-   && has 'width:44px;height:44px' MomentExportStyles.swift \
+   && has 'width:12.1884%;aspect-ratio:1/1' MomentExportStyles.swift \
    && has 'text-decoration:line-through' MomentExportStyles.swift \
    && has 'todoD' MomentExportPdfDraw.swift \
-   && has 'colX + 62' MomentExportPdfDrawBlocks.swift \
-   && has 'colW - 70' MomentExportPdfDrawBlocks.swift \
+   && has 'parseVW' MomentExportPdfDraw.swift \
+   && has 'colX + 62 \* k' MomentExportPdfDrawBlocks.swift \
+   && has 'colW - 70 \* k' MomentExportPdfDrawBlocks.swift \
+   && [ "$(grep -c 'width:44px;height:44px' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'width:20px;height:20px' MomentExportStyles.swift)" = 0 ] \
    && [ "$(grep -c 'colX + 30' MomentExportPdfDrawBlocks.swift)" = 0 ]; then
-  ok "PR234-26 待办规格收敛（双面同式 + --todo-d 单点 + 旧字面清零）"
+  ok "PR234-26 待办规格收敛（双面比例同式 + --todo-d vw 单点 + 旧字面清零）"
 else
   bad "PR234-26 待办规格收敛缺件"
+fi
+# PR234-27 编辑页比例制总锁（fix_export_
+# fidelity_full_20261205 新增，R51）：本批
+# 机制 = 导出横向几何单点比例化——判据构
+# 造点成套在位（页眉 calc 栈 + chrome 比
+# 例尺寸 + 自绘 scaleK 单点 + 探针期望编
+# 辑页推导）且旧量尺字面（打印推导账）双
+# 面清零，任一面回退绝对 px 几何即红。
+if has 'calc(21.6285vw' MomentExportStyles.swift \
+   && has 'width:11.7048%;aspect-ratio:1/1' MomentExportStyles.swift \
+   && has 'width:26.7658%;aspect-ratio:1/1' MomentExportStyles.swift \
+   && has 'var scaleK: CGFloat' MomentExportPdfDraw.swift \
+   && has '85 \* (PdfDrawEngine.pageW' MomentExportPdfDraw.swift \
+   && has '78 / 393' MomentBridgeExportProbePdf.swift \
+   && [ "$(grep -c 'let base = draw' MomentBridgeExportProbePdf.swift)" = 0 ] \
+   && [ "$(grep -c 'bandLeft \* (base' MomentBridgeExportProbePdf.swift)" = 0 ] \
+   && [ "$(grep -c 'padding:24px 16px 40px' MomentExportStyles.swift)" = 0 ]; then
+  ok "PR234-27 编辑页比例制总锁（双面比例构造 + 期望编辑页推导 + 旧量尺清零）"
+else
+  bad "PR234-27 编辑页比例制总锁缺件"
 fi
 
 echo "[237] PDF 自绘渲染阶段一（plan_pdf_selfdraw_20261204，用户 2026-12-04 裁 D1=B：CoreText 直绘 CGPDFContext 一并收齐 T1 真分页/T2 背景跨页一致/T3 文本层全量可抽——打印格式化器的特征化缺失集（figcaption 全形态/标题@28/blockquote 非裸形态）在打印面内无根治点、自绘为整链替换非补丁；阶段一 = 平行小样路径（生产 PdfMaker 不动）+ 切片夹具 + T3 普查口径探针，过关停报确认后才进阶段二换核；设计与映射全文见 docs/reports/plan_pdf_selfdraw_20261204.md）"
