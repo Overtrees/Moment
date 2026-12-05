@@ -822,14 +822,19 @@ if has 'image_block_seated_load' "$UITESTALL" \
 else
   bad "IMG55-6 场景与矩阵漂移（景名/场景体/夹具/矩阵登记任一缺失）"
 fi
-# IMG55-7 构建名单：新文件与 XSel 同名单全覆
-# 盖（计数一致）+ imageload.o 恰 2 处（自有遍
-# 产出 + 链接行，仿 SB-5）。
-if [ "$(grep -c 'MomentImageLoad.swift' "$SH")" = "$(grep -c 'MomentXSel.swift' "$SH")" ] \
+# IMG55-7 构建名单：新文件同名单全覆盖（计数
+# 一致）+ imageload.o 恰 2 处（自有遍产出 +
+# 链接行，仿 SB-5）。改判（0.9.119 合流，
+# R51）：原锚 MomentXSel.swift 随文本层原生
+# 化重构整删退役、计数归零，本锁改锚现行新
+# 文件 MomentBridgeExportProbePixel.swift
+# （同为全遍覆盖、DT46-6 集合恒等已证），
+# 锁面（两文件计数一致 + .o ×2）不变。
+if [ "$(grep -c 'MomentImageLoad.swift' "$SH")" = "$(grep -c 'MomentBridgeExportProbePixel.swift' "$SH")" ] \
    && [ "$(grep -c 'imageload.o' "$SH")" = 2 ]; then
-  ok "IMG55-7 构建名单（ImageLoad 与 XSel 计数一致 + imageload.o ×2）"
+  ok "IMG55-7 构建名单（ImageLoad 与 ExportProbePixel 计数一致 + imageload.o ×2）"
 else
-  bad "IMG55-7 构建名单漂移（ImageLoad=$(grep -c 'MomentImageLoad.swift' "$SH") XSel=$(grep -c 'MomentXSel.swift' "$SH") imageload.o=$(grep -c 'imageload.o' "$SH")）"
+  bad "IMG55-7 构建名单漂移（ImageLoad=$(grep -c 'MomentImageLoad.swift' "$SH") ExportProbePixel=$(grep -c 'MomentBridgeExportProbePixel.swift' "$SH") imageload.o=$(grep -c 'imageload.o' "$SH")）"
 fi
 
 echo "[56] 诊断/日志页宽屏收窄（AUD-C-02，用户 2026-11-28 裁定；定案 fix_diag_pages_narrow.md）"
