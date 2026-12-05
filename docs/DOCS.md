@@ -70,7 +70,7 @@
 
 - 原版工程与视觉规范已移入 `docs/reports/` 证据层（`engineering-notes.md`、`moment-visual-language.md`，见「其他单件 / 小组」组），不再平级列为现行参照；现行口径以根规范为准，视觉规范的现行内容已并入 `DESIGN.md`。
 
-## 三、历史归档：docs/reports/（510 份）与 docs/archive/（49 份）
+## 三、历史归档：docs/reports/（512 份）与 docs/archive/（49 份）
 
 > **本节由脚本生成，勿手改。** 生成命令：`python3 scripts/gen_docs_index.py`（生成纪律见 `DEVELOPMENT.md` 第七章 7.7）。新报告只需把文件落入 `docs/reports/` 再跑一次生成即入册；`scripts/verify_docs.sh` 的 D3 对本节与生成结果逐字对账。
 
@@ -536,13 +536,14 @@
 - `feat_web_image_page_zoom.md` — Web 图片页缩放查看 + GIF 播放（feat_web_image_page_zoom）
 - `feat_web_recycle_bin.md` — feat_web_recycle_bin — 回收页同步到 Web
 
-### plan_* — 方案线（10 份）
+### plan_* — 方案线（11 份）
 
 立项方案、路线设计与排期，未落码或分批落码的依据。
 
 - `plan_cross_block_selection.md` — 跨块选区（F-09）独立评估 — plan_cross_block_selection
 - `plan_docs_platform_split_20261202.md` — 立项报告：文档体系 Web / iOS 平台区分治理（plan_docs_platform_split_20261202）
 - `plan_dynamic_radius.md` — 动态圆角适配：可行性核查 + 全量盘点 + 方案（只出方案，未落码）
+- `plan_editor_native_text_run_20261205.md` — 编辑器文本层原生化重构线 — 通读账 + 分型普查 + 设计稿（第一段）
 - `plan_native_i18n.md` — 原生 i18n 立项计划（2026-11-26）
 - `plan_native_rescue.md` — 原生自救机制补齐规格（对 Web 救援层全量对表）
 - `plan_pdf_selfdraw_20261204.md` — 设计报告：PDF 自绘渲染（CoreText 直绘 CGPDFContext）阶段一——设计 + 真机小样（plan_pdf_selfdraw）
@@ -551,13 +552,14 @@
 - `plan_weather_settings.md` — 设置页「天气」分组重构方案（只读调研产出，未落码）
 - `plan_web_native_block_compat.md` — Web 兼容原生真块型 — 设计报告（只设计，未落码）
 
-### refactor_* — 重构线（8 份）
+### refactor_* — 重构线（9 份）
 
 结构重构与去兼容清理的方案与落地。
 
 - `refactor_bold_single_source.md` — 显式粗体形态单源收口（refactor_bold_single_source）
 - `refactor_bridge_calls_one_card.md` — 桥设置页「最近调用」一卡式重构（refactor_bridge_calls_one_card）
 - `refactor_build_scripts_20261203.md` — 构建/校验脚本拆分报告（二三批·线E，2026-12-03）
+- `refactor_editor_native_text_run_20261205.md` — 文本层原生化重构线报告（第二段：S1–S5 落码收口）
 - `refactor_godfile_round2_20261202.md` — 上帝文件第二轮拆分与体量锁
 - `refactor_math_jsc_svg.md` — 公式渲染机制整替：WKWebView 快照链退役 → JavaScriptCore 出 SVG + 原生栅格化
 - `refactor_pdf_single_pass_20261204.md` — 重构报告：PDF 导出整链重构——单次生成、文本原生可抽（refactor_pdf_single_pass）

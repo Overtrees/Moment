@@ -199,3 +199,42 @@ xsel 保留面逐面举证（结论：**零保留**）：
 - S5 桥景重写 + 固定包相关场景复跑 + 报告收口（四维逐维复述 + 装机判读清单）。
 
 边界重申：不动导出面、列表面（首页）、Web 面；阶段二（PDF 自绘）继续候门。
+
+---
+
+## 六、落码期修订与裁定落实（第二段，主线裁定四项 + 落码精化）
+
+> 本节为第二段落码对本设计稿的修订账，冲突处以本节为准；逐项标注出处。
+
+- **R-1 落定取备选案（主线裁定 1，supersede §3.8 的 D-4）**：MD 段恒断游程。mdKind≠none 的段落自成单块行、保持现行逐块 mdBranch 与逐块预览切换粒度（行为等价底线）；§四验收设计中「MD 双呈现」步与 §五 S3 的「MD 双呈现（R-1 按 S1 探针结论定案）」随之作废，S1 不再量两案呈现差。已知界登记：相邻两 MD 块之间不可跨选（MD 块内多行本为单视图、跨行无碍）。
+- **D-1 接受（主线裁定 2）**：跨段复制段间单 `\n` 为原生真值，旧模拟层 `\n\n` 退役；桥景期望串按 D-1 口径（空段零长、两边界各单 `\n`，新面桥景断言名 `junction_single_newlines_d1`）。
+- **D-2/D-3 接受（主线裁定 3）**：Shift 扩选不越游程界、Cmd+A 限本游程，均为已裁定选区界（不跨原子块）的必然推论，登记不另处置。
+- **hashtag 成形改派生口径（主线裁定 4，用户追加指示）**：成形主路径 = 文本变更后对受影响段落范围按文本扫描派生胶囊（InlineDerive.repaint，didChange 同拍执行，记 `EDIT hashtag derive`）；与卡面标签派生（HomeDerive.tags 的字符级扫描）同源思想。118 两不变量降为覆盖面保留验证：重载门 versionChanged 等价支 → 新面 runReloadGate 签名守卫（逐块比对 text/nodeVersion/type/fontEpoch，变更段局部重建）；T3 组字提交拍 → RunCoordinator didChange 的组字提交转场 repaint（记 `EDIT hashtag commit-form`）。建串面成形（InlineDerive.build 一遍产出）与重建面成形记行 `EDIT hashtag form`（段标记数变化才记，与块面 reloadContent 同名同义）在位。
+- **段级长按否决精化（落码期定，设计 §1.4/§3.5 的按面分工细化）**：块面 per-view 否决本体退役已执行（`EDIT sel veto` 记行与 Diag 锚全删）；游程视图与拾起引擎共用一视图，块面否决无法区分触点段，故游程面否决按触点段裁决保留——RunCoordinator.shouldAllowSelectionPress（段帧纵向定位命中段、isEditingTextBlock(命中段) 才放行、余否决归 DragPressEngine 拾起），记新行 `EDIT sel run veto`。已知不对称登记：codeBlock 单块视图非编辑态长按走原生起选（备忘录口径、设计目标行为），其拾起仍经 BlockRow 引擎行。
+- **列表游程按嵌套切分（落码期定）**：携 nestedList 的项收束当前片、嵌套成独立子游程、余项续新片（RunRow.listPieces）；嵌套项不入父游程串，选区不跨嵌套界；装饰序号经 indexOffset 按宿主全项序计。列表宿主 nodeVersion 不入游程签名（项编辑的宿主版本递增会使键入自触发整游程重建；项结构变更经项自身 id/版本集变化入签名同口径覆盖）。
+- **已接受的呈现界（落码期登记）**：① 末块为空时其段落字体/行高由前段分隔符属性承载，尾随空段光标高度有小幅观感差；② quote/callout 含块内软换行（多片段段）时描边在片段接缝处为方接拼装、非整段圆角描边，单片段常态无差；③ run 成员不喂 BlockState.height 的 contentH 通道（全树无读取方，grep 实证）。
+
+## 七、行内渲染普查（第二段追加范围：行内渲染家族收敛）
+
+### 7.1 逐项现行路径（重构前）与消费面
+
+| 行内形态 | 数据面 | 编辑面渲染路径（重构前） | 卡面 | 导出面 |
+|---|---|---|---|---|
+| 粗体/斜体/行内代码/下划线/删除线/上下标 | runs 标记键 | 属性派生：Marks.attributed 建串遍由 runs 派生字体/底色/线型/基线偏移 | 卡面文本走 runs 派生（HomeDerive 取纯文本另行） | ExportInlines.markedText 标记包裹（b/i/u/s/code/sup/sub），包裹序与 core 同序 |
+| highlight（run 旗） | runs highlight 键 | 属性派生：建串遍涂底 + 粗体变体 | — | runs 键为真整段 `<mark>` |
+| `==…==` 高亮字面 | 纯文本字面 | 字面派生：withRhythm 建串遍内同遍扫描涂底（applyHighlightTint） | summary 剥除语法 | 字面切分 `<mark>`（splitHighlight，未闭合不算） |
+| 链接（含 wiki） | runs _link 键 | 属性派生：色 + 下划线（wiki 虚线） | — | `<a href>`（safeHttp 守卫） |
+| hashtag 胶囊 | 纯文本字面 `#词` | **原子成形（form）**：HashtagPillPaint 涂装原走三独立触发面——T1 建串 apply、T2 非编辑态 refresh、T3 组字提交拍 refresh，与建串遍分家、靠事件链补拍 | HomeDerive.tags 字符级扫描派生标签名（呈现为卡面 chips，非胶囊） | 字面直出（无胶囊呈现，现状登记；是否补呈现属导出保真线裁量） |
+| 公式 `$…$` | 纯文本字面 | 编辑面不渲染（字面呈现）；MD 预览面 MdRender 产生 mathTex run → attachment 图/失败红码/pending 等宽占位 | — | ExportMathSplit 字面切分 → ExportMath SVG/HTML；mathTex run 直出公式面 |
+
+回读面对账（MomentMarks.runs(from:)）：runs 标记键逐键对应回收；`.momentHashtag` 标记与前景覆写不入回读；backgroundColor 回读完全不消费——故派生遍重涂的高亮底/胶囊标记均为显示层，数据安全。
+
+斜杠菜单两臂：标记型（bold/italic/code/strikethrough/link）写 runs 标记键 → 经 Marks 派生；字面型（hashtag/highlight/mathInline）只写字面文本 → 各自派生面。两臂写入后渲染路径此前不共点，是胶囊独脆的结构因：其余形态全部由建串派生遍兜底，唯胶囊靠三触发面事件链补拍，任一环失效即不成形（118 回车成形双断点即此链断裂）。
+
+### 7.2 新面单一派生单点（已落码）
+
+`InlineDerive`（MomentEditorInline.swift）为唯一派生遍：一遍内顺序产出 Marks.attributed（runs 属性派生）→ applyHighlightTint（`==` 字面）→ heading kern → 段落样式 → HashtagPillPaint.apply（hashtag 扫描涂装）→ done 样式。消费面三处同调本点：块面 reloadContent（InlineDerive.buildBlock）、游程段建串（InlineDerive.build）、变更后受影响段重涂（InlineDerive.repaint，hashtag 范围 refresh + `==` 字面按范围对账重涂含失效底清除）。斜杠插入与直打两臂只写文本/标记，渲染一律经该单点；断言 HT236-2 改判锁三面同调（apply-site/refresh-site 按新面实测形态）。
+
+### 7.3 胶囊不能纯属性化的举证与原子化托管
+
+胶囊呈现 = 圆角胶囊底 + 描边 + 横向外扩：底由 HashtagPillLayoutFragment（TextKit 2 布局片段）在 draw 中以 glassControlTint 填充 + glassBorder 描边绘制，半径 = 片段高/2、横向 pad = 字号 ×0.34、高钳字号 ×1.62。纯 `.backgroundColor` 属性只能给矩形底，表达不了圆角、描边与横向外扩（桥景 hashtag_pill_roundtrip 步 4 的像素判读即以圆角外透背景为断言面），故胶囊必须保留片段绘制一层。其原子化由派生遍统一托管：标记段的产生（扫描定位 + `.momentHashtag` 标记写入）归 InlineDerive 派生遍单点，绘制归片段层；触发面收敛为派生遍的三个调用点（建串/重建/didChange 重涂），不再有独立事件链。游程面片段为 RunDecorFragment（继承 HashtagPillLayoutFragment，同片段内先绘段面饰再 super 绘胶囊）。
