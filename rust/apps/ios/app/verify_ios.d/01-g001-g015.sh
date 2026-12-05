@@ -315,8 +315,11 @@ fi
 # （锁内容不变；缩放公式腿仍在 $SRC）。
 # 沿革：拆分 B13 后缩放公式腿随 EditorView
 # 迁 MomentEditorView.swift，改指 $EVIEW。
+# 改判（fix_native_123_verdicts_20261205 件 3c，
+# R51）：缩放公式收敛 DragLift 单点（MomentDrag
+# .swift），公式腿改指 $DRAG、判据不变。
 if has 'struct LiftFrame' "$TOKENS" && has 'padding(-Radius.liftInset)' "$TOKENS" \
-   && has '(dim - 8) / dim' "$EVIEWALL"; then
+   && has '(dim - 8) / dim' "$DRAG"; then
   ok "拾起框 + 双轴缩放公式前提组在位"
 else
   bad "拾起框/双轴缩放前提缺失（LiftFrame、padding(-Radius.liftInset)、(dim - 8) / dim 须同在）"
@@ -1456,7 +1459,7 @@ for code, want in exp.items():
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 197:
+       if "MomentSettingsAdvanced.swift" in ln) != 198:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:

@@ -1072,10 +1072,10 @@ else
 fi
 # SP179-6 两新文件构建接线（SD141-5 同式）：
 # 各 69 遍 + 自有 .o ×2 + primary 在位。
-if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentHomePerf.swift' "$SH")" = 198 ] \
    && [ "$(grep -c 'homeperf.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomePerf.swift"' "$SH" \
-   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 197 ] \
+   && [ "$(grep -c 'MomentHomeHeader.swift' "$SH")" = 198 ] \
    && [ "$(grep -c 'homeheader.o' "$SH")" = 2 ] \
    && grep -q 'primary-file "$HERE/MomentHomeHeader.swift"' "$SH"; then
   ok "SP179-6 新文件构建接线（69 遍 + homeperf.o/homeheader.o ×2 + primary）"
@@ -1190,7 +1190,7 @@ echo "[181] 诊断覆盖普查锁（feat_diag_coverage_census：用户 2026-11-2
 DCOV=MomentDiagCoverage.swift
 # DC181-1 构建接线：新文件 69 遍（各遍清单
 # 恰一，与全仓文件同遍数；DC120-4 先例）。
-if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 197 ]; then
+if [ "$(grep -c 'MomentDiagCoverage.swift' "$SH")" = 198 ]; then
   ok "DC181-1 覆盖清单文件构建接线 69 遍"
 else
   bad "DC181-1 覆盖清单构建接线漂移（count=$(grep -c 'MomentDiagCoverage.swift' "$SH"))"
@@ -2269,15 +2269,19 @@ if [ "$(grep -c 'func revokePendingFocusRequest' "$EMODELALL")" = 1 ] \
 else
   bad "FR191-1 撤销单点漂移"
 fi
-# FR191-2 done 收口：finishEditing 内先撤
-# 销后辞焦（revoke 行序在 sendAction 之前、
-# 无条件形 via=done）。
-FR191DONE="$(awk '/^private func finishEditing\(\)/{f=1} f{print} f&&/^\}/{exit}' "$EVIEWALL")"
+# FR191-2 done 收口：完成单点内先撤销后辞焦
+# （revoke 行序在 sendAction 之前、无条件形
+# via=done）。改判（fix_native_123_verdicts_
+# 20261205 件 1，R51）：finishEditing 本体迁
+# EditorModel.finishEditingSession（Moment-
+# EditorAccessory.swift），取段改指新段、判
+# 据（行序）不变。
+FR191DONE="$(awk '/func finishEditingSession/{f=1} f{print} f&&/^    }$/{exit}' "$EVIEWALL")"
 FR191R="$(echo "$FR191DONE" | grep -n 'revokePendingFocusRequest(via: "done")' | cut -d: -f1)"
 FR191S="$(echo "$FR191DONE" | grep -n 'sendAction' | cut -d: -f1)"
 if [ -n "$FR191R" ] && [ -n "$FR191S" ] \
    && [ "$FR191R" -lt "$FR191S" ]; then
-  ok "FR191-2 done 收口（finishEditing 先撤销后辞焦）"
+  ok "FR191-2 done 收口（finishEditingSession 先撤销后辞焦）"
 else
   bad "FR191-2 done 收口漂移（revoke=$FR191R send=$FR191S）"
 fi

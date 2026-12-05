@@ -1009,31 +1009,41 @@ else
   bad "F28-5 竖排路径或宽度口径被波及"
 fi
 
-echo "[29] 编辑页完成胶囊（••• 圆钮键盘态向下延展成竖向胶囊，用户 2026-11-27 规格，定案 impl_editor_done_capsule.md）"
+echo "[29] 编辑页完成面（改判 fix_native_123_verdicts_20261205 件 1：完成 ✓ 自页眉竖向胶囊（2026-11-27 规格）迁键盘附件条、胶囊展开退役、••• 回归纯圆钮；本组改锁完成单点/桥面/Diag 链，展开形态锁退役注血统）"
 HDR29=$(sed -n '/^struct EditorHeaderView/,$p' "$EHEADER")
 # EXP29/FIN29 取段沿革：拆分 B13 后 done-
 # Expanded 与 finishEditing 随 EditorHeader-
 # View 迁 MomentEditorView.swift，两取段改
 # 指 $EVIEW（段内容不变）。
+# 123 改判：finishEditing 本体迁 EditorModel.
+# finishEditingSession（MomentEditorAccessory
+# .swift、EVIEWALL 尾接），FIN29 改指新段；
+# ACC29 = 附件条段（同文件 MdAccessoryBar 起）。
 EXP29=$(awk '/private var doneExpanded/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
-FIN29=$(awk '/private func finishEditing/{f=1} f{print} f&&/^}$/{exit}' "$EVIEWALL")
+FIN29=$(awk '/func finishEditingSession/{f=1} f{print} f&&/^    }$/{exit}' "$EVIEWALL")
+ACC29=$(awk '/struct MdAccessoryBar/{f=1} f{print}' "$EVIEWALL")
 # GLY29 取段沿革：拆分 B7 后 CheckmarkGlyph
 # 随令牌与玻璃族迁 MomentTokens.swift，改指
 # $TOKENS（段内容不变）。
 GLY29=$(awk '/struct CheckmarkGlyph/{f=1} f{print} f&&/^}$/{exit}' "$TOKENS")
-# F29-1 单容器结构：尾随位只挂 moreCapsule 一处
-# （HDR 内出现 2 次 = 调用点 + 定义）、帧宽 46 /
-# 高 46↔92 / 顶锚、玻璃半径 pill 在 HDR 内恰 2
-# 处（返回钮 + 胶囊容器）——旧 ••• 钮自带玻璃
-# 已随容器化删除，第三处即回潮。
-if echo "$HDR29" | grep -qF 'private var moreCapsule' \
-   && [ "$(echo "$HDR29" | grep -cF 'moreCapsule')" = 2 ] \
-   && echo "$HDR29" | grep -qF 'height: expanded ? 92 : 46' \
-   && echo "$HDR29" | grep -qF 'alignment: .top' \
-   && [ "$(echo "$HDR29" | grep -cF 'glassControl(radius: Radius.pill)')" = 2 ]; then
-  ok "F29-1 完成胶囊单容器（宽 46/高 46↔92/顶锚/玻璃单面）"
+# F29-1 改判（123 件 1）：尾随位只挂 moreMenu-
+# Button 一处（HDR 内出现 2 次 = 调用点 + 定
+# 义）、纯圆钮 46×46、玻璃半径 pill 在 HDR 内
+# 恰 2 处（返回钮 + 本钮）；展开胶囊形态零残
+# 留（负对照：moreCapsule/92 高字面消失）；
+# 附件条在位（ACC29 含完成勾 + 两内容态）。
+if echo "$HDR29" | grep -qF 'private var moreMenuButton' \
+   && [ "$(echo "$HDR29" | grep -cF 'moreMenuButton')" = 2 ] \
+   && ! echo "$HDR29" | grep -qF 'moreCapsule' \
+   && ! echo "$HDR29" | grep -qF 'expanded ? 92 : 46' \
+   && echo "$HDR29" | grep -qF 'width: 46, height: 46' \
+   && [ "$(echo "$HDR29" | grep -cF 'glassControl(radius: Radius.pill)')" = 2 ] \
+   && echo "$ACC29" | grep -qF 'finishEditingSession()' \
+   && echo "$ACC29" | grep -qF 'liveSelHasRange' \
+   && echo "$ACC29" | grep -qF 'openSlashBrowse()'; then
+  ok "F29-1 ••• 纯圆钮 + 附件条承载完成（展开胶囊退役）"
 else
-  bad "F29-1 完成胶囊容器结构不符"
+  bad "F29-1 完成面结构不符（圆钮/附件条/残留）"
 fi
 # F29-2 触发源 = 键盘通知事实源（0.9.56 真机回
 # 归根治，定案 fix_donecapsule_retract.md）：声
@@ -1060,16 +1070,20 @@ if [ "$(grep -cF '@Published var kbVisible' "$EVIEWALL")" = 1 ] \
 else
   bad "F29-2 键盘触发源不符（须通知单点、禁几何派生）"
 fi
-# F29-3 旧钮零残留：键盘上方工具栏钮与块文本
-# 视图键盘附件栏两处旧「完成」连同其构造码全
-# 删——四个特征字面在源码内零出现。
-if [ "$(grep -cF 'inputAccessoryView' "$SRC")" = 0 ] \
+# F29-3 改判（123 件 1）：旧形态锁「附件栏零
+# 出现」（胶囊时代的反面口径）——附件条现为
+# 完成正路：锁安装单点（Accessory 文件内赋值
+# 恰一、Header/Menus 无第二安装面）+ 旧三字
+# 面（SwiftUI 键盘工具栏/文字完成钮）仍零。
+if [ "$(grep -cF 'tv.inputAccessoryView = AccessoryHostView' MomentEditorAccessory.swift)" = 1 ] \
+   && [ "$(grep -cF 'inputAccessoryView' MomentEditorHeader.swift)" = 0 ] \
+   && [ "$(grep -cF 'inputAccessoryView' MomentEditorMenus.swift)" = 0 ] \
    && [ "$(grep -cF 'ToolbarItemGroup' "$SRC")" = 0 ] \
    && [ "$(grep -cF 'Button("完成")' "$SRC")" = 0 ] \
    && [ "$(grep -cF 'title: "完成"' "$SRC")" = 0 ]; then
-  ok "F29-3 旧完成钮零残留（工具栏 + 附件栏）"
+  ok "F29-3 附件条安装单点 + 旧完成钮零残留"
 else
-  bad "F29-3 旧完成钮有残留"
+  bad "F29-3 附件安装面或旧钮残留不符"
 fi
 # F29-4 勾形在位：CheckmarkGlyph 为纯 Path 折
 # 线（三点 = move + 两段 addLine）、描边圆头在
@@ -1078,7 +1092,7 @@ fi
 if echo "$GLY29" | grep -qF 'struct CheckmarkGlyph: Shape' \
    && echo "$GLY29" | grep -qF 'var p = Path()' \
    && [ "$(echo "$GLY29" | grep -cF 'addLine')" = 2 ] \
-   && echo "$HDR29" | grep -qF 'lineWidth: 2.8, lineCap: .round' \
+   && echo "$ACC29" | grep -qF 'lineWidth: 2.8, lineCap: .round' \
    && [ "$(grep -cF 'Text("完成")' "$SRC")" = 0 ]; then
   ok "F29-4 打勾矢量形在位（纯 Path、无文字形）"
 else
@@ -1099,23 +1113,20 @@ if echo "$EXP29" | grep -qF '!ui.showMenu' \
 else
   bad "F29-5 抑制格缺失"
 fi
-# F29-6 动效与行为等价锚：高度动画 0.25 与坞同
-# 族、勾淡入延迟 0.1 反序锚在位；Diag 三行中
-# done 与 expand/collapse 两行（字面计数 2）；
-# 完成动作 = 全文件唯一的 sendAction 辞焦（与
-# 旧工具栏钮同路），finishEditing 内不另做提交。
-# 沿革：拆分 B13 后两计数腿随 EditorHeader-
-# View 迁 MomentEditorView.swift 改指
-# $EVIEW（计数口径不变）。
-if echo "$HDR29" | grep -qF '.easeInOut(duration: 0.25)' \
-   && echo "$HDR29" | grep -qF '.delay(expanded ? 0.1 : 0)' \
-   && [ "$(grep -cF 'EDIT donecapsule' "$EVIEWALL")" = 2 ] \
+# F29-6 改判（123 件 1）：胶囊动效锚（高度
+# 0.25/勾淡入 0.1）随展开机制退役摘除；余下
+# 判据不变——Diag 两行（done 在 Accessory 段、
+# expand/collapse 在 Header 段，EVIEWALL 合计
+# 恰 2）；完成动作 = 全视图族唯一的 sendAction
+# 辞焦（finishEditingSession 内），且不另做提交。
+if [ "$(grep -cF 'EDIT donecapsule' "$EVIEWALL")" = 2 ] \
    && echo "$FIN29" | grep -qF 'sendAction(' \
+   && echo "$FIN29" | grep -qF 'exitCardEdit(via: "done")' \
    && [ "$(grep -cF '#selector(UIResponder.resignFirstResponder)' "$EVIEWALL")" = 1 ] \
    && ! echo "$FIN29" | grep -qF 'commitTitle'; then
-  ok "F29-6 动效参数/Diag/辞焦单路在位"
+  ok "F29-6 Diag 两行/辞焦单路/完成单点在位"
 else
-  bad "F29-6 动效或完成动作链不符"
+  bad "F29-6 完成动作链不符"
 fi
 # F29-7 事实链可判读 + 喂入生命周期 + 派生全输
 # 入基数：kbVisible 翻转 Diag 行恰一处（src=

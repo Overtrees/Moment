@@ -945,7 +945,12 @@ for path in [src_path] + sys.argv[4:11]:
             continue
         if "@ObservedObject private var fontHub = FontHub.shared" in ln:
             obs[cur] = obs.get(cur, 0) + 1
+# 123 增补（fix_native_123_verdicts_20261205
+# 件 1）：附件条 MdAccessoryBar 自 EVIEWALL
+# 尾接文件入普查面、其 FontHub 观察随迁位新
+# 设，名集增一（恰一不变）。
 want_obs = {"EditorView": 1, "EditorHeaderView": 1,
+            "MdAccessoryBar": 1,
             "MdBlockView": 1, "ListView": 1,
             "HomeFloatingHeader": 1,
             "ErrBadgeOverlay": 1, "DiagView": 1,
@@ -1121,6 +1126,11 @@ want_sm = {
     "MusicPillView": 1, "MdPreviewView": 1,
     "MdMathView": 1, "AttachmentBlockView": 1,
     "ImagePageView": 1,
+    # 123 增补（fix_native_123_verdicts_
+    # 20261205 件 1）：附件条 MdAccessoryBar
+    # 迁位自带 f13/f15 两喂点（与旧宿主
+    # EditorView 同式），逐名守恒增一员。
+    "MdAccessoryBar": 2,
 }
 # want_tot/want_sm 沿革（audit_full_20261129
 # 批 δ）：ImgTextBlockView +2（D-6 空态图标
@@ -1138,7 +1148,9 @@ want_sm = {
 # 触发 groupFontSize；别名本体仍解析至
 # 同类型内的 scaledSize 派生、无绕行），
 # 派生计数随之 −2；守恒口径不变。
-want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 31, 0, 0, 1, 1]
+# 123 改判：idx15 EVIEWALL 31 → 33（附件条
+# 两喂点随文件尾接计入，逐名守恒不变）。
+want_tot = [0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 6, 25, 0, 0, 0, 33, 0, 0, 1, 1]
 der, obs, sm = {}, {}, {}
 fail = []
 for idx, p in enumerate(sys.argv[1:21]):
@@ -1724,7 +1736,7 @@ fi
 # 遍，0.9.67 合并实测至 34（release_0.9.67 沿革）；其后
 # fix_image_area_tap_matrix 增 imageface primary
 # 遍至 35（本批沿革）。
-if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 197 ] \
+if [ "$(grep -c 'MomentUndo.swift' "$SH")" = 198 ] \
    && [ "$(grep -c 'undo.o' "$SH")" = 2 ]; then
   ok "E47-8 MomentUndo 构建接线 35 + undo.o ×2"
 else

@@ -45,6 +45,20 @@ import UIKit
 /// 出口恒达、面板自上方盖入不冲突）。
 struct MdAccessoryBar: View {
     @ObservedObject var editor: EditorModel
+    // IL197 规矩：body 内消费 Lang.t 必持观察；
+    // 注入点 = AccessoryHostView（宿主显式挂
+    // LangStore.shared，与 App 根同一单例）。
+    @EnvironmentObject private var langStore: LangStore
+    // 字体代次观察（与旧浮条宿主 EditorView 同
+    // 规：hub 档位变更时条身随之重演算）。
+    @ObservedObject private var fontHub = FontHub.shared
+    // 字号喂点与旧浮条宿主 EditorView 同式同值
+    // （迁位前 f13/f15 借宿主声明、独立成文后
+    // 自带——Dynamic Type 跟随不变）。
+    @ScaledMetric(relativeTo: .footnote)
+    private var f13: CGFloat = 13
+    @ScaledMetric(relativeTo: .subheadline)
+    private var f15: CGFloat = 15
 
     var body: some View {
         HStack(spacing: 0) {
@@ -111,13 +125,9 @@ struct MdAccessoryBar: View {
                 editor.finishEditingSession()
             } label: {
                 CheckmarkGlyph()
-                    .stroke(T.textMain,
-                            style: StrokeStyle(
-                                lineWidth: 2.8,
-                                lineCap: .round,
-                                lineJoin: .round))
+                    .stroke(T.textMain, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
                     .frame(width: 22, height: 22)
-                    .frame(width: 46, height: 40)
+                    .frame(width: 46, height: 46)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(
@@ -125,7 +135,9 @@ struct MdAccessoryBar: View {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        // 纵距 3：完成命中方改 46 高后条总高与
+        // 迁位前同值（46 + 3×2 = 52）。
+        .padding(.vertical, 3)
         // 条面（素条）：直角 material 满宽——非
         // 旧长胶囊的圆角容器，控件落面即此面。
         .background(.regularMaterial)
@@ -138,12 +150,17 @@ struct MdAccessoryBar: View {
 /// 的系统停靠只认宿主帧高、由系统贴键盘顶呈
 /// 现/随键盘收起，App 侧零几何账。
 final class AccessoryHostView: UIView {
-    private let hosting: UIHostingController<
-        MdAccessoryBar>
+    private let hosting: UIHostingController<AnyView>
 
     init(editor: EditorModel) {
+        // LangStore 显式注入（IL197）：本宿主不在
+        // App 的 SwiftUI 环境链内、须自带——与根
+        // 注入同一 .shared 单例、观察语义等价。
         hosting = UIHostingController(
-            rootView: MdAccessoryBar(editor: editor))
+            rootView: AnyView(
+                MdAccessoryBar(editor: editor)
+                    .environmentObject(
+                        LangStore.shared)))
         hosting.sizingOptions =
             [.intrinsicContentSize]
         super.init(frame: .zero)
@@ -205,7 +222,7 @@ extension EditorModel {
     /// 另做提交与保存（标题字段 → onEndEditing
     /// → commitTitle、块文本视图 → textViewDid-
     /// EndEditing 的提交/保存，各失焦链自理）。
-    /// 记行名 EDIT donecapsule done 沿用（桥景
+    /// 完成记行名沿用旧行（桥景
     /// doneStep 的三行序断言 done ≤ kb0 ≤
     /// collapse 的首行、名随史）。
     func finishEditingSession() {
@@ -221,8 +238,7 @@ extension EditorModel {
         // 递请求皆与收口相悖。
         revokePendingFocusRequest(via: "done")
         UIApplication.shared.sendAction(
-            #selector(UIResponder
-                .resignFirstResponder),
+            #selector(UIResponder.resignFirstResponder),
             to: nil, from: nil, for: nil)
         // 「完成」语义收全（fix_card_edit_
         // chrome_lifecycle）：卡编辑态与键盘编
