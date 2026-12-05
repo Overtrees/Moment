@@ -98,39 +98,54 @@ enum InlineDerive {
                        value: T.doneTextUI, range: full)
     }
 
+    /// 重涂账目（两派生族分账，fix_run_decor_
+    /// todo_hashtag）：pills = hashtag 标记段变
+    /// 化后的段数（未变 nil）；highlight = ==
+    /// 高亮底是否有写。旧形态合并为单一 Int? —
+    /// 仅高亮变化时也回「现行标记数」冒充 hashtag
+    /// 派生记行（EDIT hashtag derive n= 可在标记
+    /// 零变化时打出、甚至 n=0），使装机 Diag 的
+    /// derive 行无法判读成形/溶解真值——分账后
+    /// derive 行恒等价于标记段真实变更。
+    struct RepaintResult {
+        var pills: Int? = nil
+        var highlight = false
+        /// 任一派生有写（键入属性复位面的触发口
+        /// 径与旧形态同值：变更才复位）。
+        var changed: Bool {
+            pills != nil || highlight
+        }
+    }
+
     /// 活存储派生重涂（成形主路径）：对 range 覆
     /// 盖的段落范围按当前文本重涂字面派生族
     /// （hashtag 胶囊 + == 高亮字面底）——文本变
     /// 更后由协调器对受影响块段调用，成形不依
-    /// 赖回车/重建事件。返回胶囊段数（无变化
-    /// nil）。属性派生族（runs 标记）在活存储上
-    /// 即存储属性本身（键入属性由协调器按段基
-    /// 准维护）、不在此重涂；其派生面是 build。
+    /// 赖回车/重建事件。属性派生族（runs 标记）
+    /// 在活存储上即存储属性本身（键入属性由协
+    /// 调器按段基准维护）、不在此重涂；其派生面
+    /// 是 build。
     @discardableResult
     static func repaint(
         storage: NSTextStorage, range: NSRange,
-        block: BlockState) -> Int? {
+        block: BlockState) -> RepaintResult {
+        var res = RepaintResult()
         guard block.type != "codeBlock",
-              storage.length > 0 else { return nil }
+              storage.length > 0 else { return res }
         let baseColor = BlockTextView.baseColorUI(
             for: block)
-        var changed = false
         // == 高亮字面重涂：先清本范围内已失效的
         // 高亮底（值 == fillHighlight 的背景段且不
         // 在现行 == 对内），再补现行对的底——行内
         // 代码底（codeBg 值不同）不触。
         if repaintHighlightTint(storage: storage,
                                 range: range) {
-            changed = true
+            res.highlight = true
         }
-        let pills = HashtagPillPaint.refresh(
+        res.pills = HashtagPillPaint.refresh(
             storage: storage, range: range,
             baseColor: baseColor)
-        if pills != nil { changed = true }
-        return changed ? (pills ?? HashtagPillPaint
-            .markedRanges(in: storage).filter {
-                NSLocationInRange($0.location, range)
-            }.count) : nil
+        return res
     }
 
     /// == 高亮字面底的按范围重涂（Marks.apply-

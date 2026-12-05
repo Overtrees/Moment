@@ -65,6 +65,33 @@ extension RunCoordinator {
         feedMetrics(tv)
         layoutEdgeSubviews(tv)
         registerDragRows(tv)
+        // 布局面决策记行（fix_run_decor_todo_
+        // hashtag，红线 9）：首帧一行（段帧数 +
+        // 缘饰钮数）定「布局面首达且量到帧」的
+        // 真值；段帧空（成员非空时）记 warn、恢
+        // 复时记 recover——首入缘饰缺失类判读以
+        // 此三行对账断点（未达 / 空帧未恢复 /
+        // 恢复晚于首显）。
+        if !layoutFirstLogged {
+            layoutFirstLogged = true
+            DiagLog.shared.log(.info,
+                "EDIT run layout first frames="
+                + "\(segmentFrames.count) todos="
+                + "\(edgeButtons.count)")
+        }
+        if segmentFrames.isEmpty, !runMap.isEmpty {
+            if !layoutEmptyLogged {
+                layoutEmptyLogged = true
+                DiagLog.shared.log(.warn,
+                    "EDIT run layout empty segs="
+                    + "\(runMap.segments.count)")
+            }
+        } else if layoutEmptyLogged {
+            layoutEmptyLogged = false
+            DiagLog.shared.log(.info,
+                "EDIT run layout recover frames="
+                + "\(segmentFrames.count)")
+        }
     }
 
     /// 段帧量测：行片段的字符区间归属段（RunMap
@@ -233,6 +260,130 @@ extension RunCoordinator {
         where !wantedTitles.contains(id) {
             v.removeFromSuperview()
             edgeTitles[id] = nil
+        }
+    }
+
+    // ── 待办勾选呈现直达刷新 ───────────────────
+
+    /// 勾选呈现的显示层键全集（InlineDerive 派
+    /// 生串可产出的属性键）：拼回前整段清此集、
+    /// 再按派生串逐段写回——派生是全量函数，清
+    /// + 写 = 精确重派生（不留旧键残段）。
+    private static let displayKeys:
+        [NSAttributedString.Key] = [
+            .font, .foregroundColor, .backgroundColor,
+            .underlineStyle, .strikethroughStyle,
+            .link, .kern, .paragraphStyle,
+            .baselineOffset, .attachment,
+            .momentHashtag,
+        ]
+
+    /// 待办勾选呈现直达刷新（fix_run_decor_
+    /// todo_hashtag）：勾选翻转是纯呈现态变更
+    /// （文本/宽度/段长全不变）——旧面唯一刷新
+    /// 路 = SwiftUI 重演算 → updateUIView 签名
+    /// 门 → 整游程重建，任一环吞变更（签名在门
+    /// 前被消费、组字期挡门）即呈现冻结至下次
+    /// 文本变更；且缘饰钮呈现只在布局面（sig =
+    /// 宽 + 文本哈希）复位、勾选变更恒不命中。
+    /// 本点由状态变更单点（EditorModel.toggle-
+    /// TodoChecked）直达调用：段派生串按当前
+    /// checked 经 InlineDerive 单点重派生、属性
+    /// 层拼回活存储（文本零触 ⇒ 不触发 did-
+    /// Change、段长不变、RunMap/光标零扰），缘
+    /// 饰钮呈现同点复位。记行 EDIT todo present
+    /// 逐次落账（spliced/btn/why），装机判读以
+    /// toggle 行 → present 行的时序对账定链。
+    func refreshTodoPresentation(_ block: BlockState) {
+        let checked = block.checked ? 1 : 0
+        guard let tv = tvRef,
+              tv.markedTextRange == nil,
+              let seg = runMap.segment(
+                forBlockId: block.id)
+        else {
+            DiagLog.shared.log(.info,
+                "EDIT todo present \(block.id) "
+                + "checked=\(checked) spliced=0 "
+                + "btn=0 why=noview")
+            return
+        }
+        let idx = runMap.segments.firstIndex {
+            $0.block.id == block.id
+        } ?? 0
+        let style = RunStyle.paragraphStyle(
+            for: block, isFirst: idx == 0, gap: runGap)
+        let (built0, _) = InlineDerive.build(
+            block: block, paragraphStyle: style)
+        // 与 reloadRun 的段构成逐项同式：软换行
+        // 子段的 spacingBefore 覆写同点同值。
+        let built = NSMutableAttributedString(
+            attributedString: built0)
+        let text = block.text as NSString
+        if text.length > 0 {
+            let nl = text.range(of: "\n").location
+            if nl != NSNotFound, nl + 1 < built.length {
+                built.addAttribute(
+                    .paragraphStyle,
+                    value: RunStyle.styleWithoutBefore(
+                        for: block),
+                    range: NSRange(
+                        location: nl + 1,
+                        length: built.length - nl - 1))
+            }
+        }
+        let storage = tv.textStorage
+        var spliced = 0
+        if built.length == seg.range.length,
+           seg.range.location + seg.range.length
+               <= storage.length {
+            storage.beginEditing()
+            for key in Self.displayKeys {
+                storage.removeAttribute(
+                    key, range: seg.range)
+            }
+            built.enumerateAttributes(
+                in: NSRange(location: 0,
+                            length: built.length),
+                options: []
+            ) { attrs, r, _ in
+                storage.setAttributes(
+                    attrs,
+                    range: NSRange(
+                        location: seg.range.location
+                            + r.location,
+                        length: r.length))
+            }
+            storage.endEditing()
+            spliced = 1
+        }
+        var btn = 0
+        if let b = edgeButtons[block.id] {
+            refreshTodoButton(b, block: block)
+            btn = 1
+        }
+        DiagLog.shared.log(.info,
+            "EDIT todo present \(block.id) "
+            + "checked=\(checked) spliced=\(spliced) "
+            + "btn=\(btn)")
+    }
+
+    /// 缘饰呈现刷新（与布局量测分离，fix_run_
+    /// decor_todo_hashtag）：池内既有缘饰子视图
+    /// 的呈现（勾选图标/色、提示标题文/图）按模
+    /// 型当前值复位——帧定位仍归布局面，本面只
+    /// 刷呈现，使纯状态变更不依赖布局 sig 命中
+    /// 即达。updateUIView 每轮调用、池空即空转。
+    func refreshEdgePresentations() {
+        for seg in runMap.segments {
+            let b = seg.block
+            if b.type == "todo",
+               let btn = edgeButtons[b.id] {
+                refreshTodoButton(btn, block: b)
+            }
+            if b.type == "callout",
+               let v = edgeTitles[b.id] {
+                refreshCalloutTitle(v, block: b)
+            }
         }
     }
 
@@ -469,13 +620,30 @@ extension RunCoordinator {
         let rect = CGRect(
             x: 0, y: box.top, width: tv.bounds.width,
             height: box.height)
-        guard rect.height > 0 else { return nil }
+        guard rect.height > 0, rect.width > 0
+        else { return nil }
+        // 捕获原语换机制（fix_run_decor_todo_
+        // hashtag）：旧形态 = UIGraphicsImage-
+        // Renderer(bounds: 非零原点 rect) +
+        // 手工 translate + layer.render——渲染
+        // 器对 bounds 原点的坐标约定与手工平移
+        // 叠加后捕获域不可证（装机实报快照空白/
+        // 尺寸错位），且 layer.render 对 TextKit
+        // 2 文本画布的覆盖无保证。改判规范形：
+        // 零原点渲染器（尺寸 = 段盒）+ 显式
+        // scale + drawHierarchy（系统屏幕快照
+        // 同路、含文本画布与缘饰子视图），坐标
+        // 换算只剩一处平移、无二义。
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = tv.window?.screen.scale
+            ?? UIScreen.main.scale
         let renderer = UIGraphicsImageRenderer(
-            bounds: rect)
+            size: rect.size, format: format)
         let img = renderer.image { ctx in
             ctx.cgContext.translateBy(
                 x: -rect.minX, y: -rect.minY)
-            tv.layer.render(in: ctx.cgContext)
+            tv.drawHierarchy(
+                in: tv.bounds, afterScreenUpdates: true)
         }
         return (img, rect)
     }

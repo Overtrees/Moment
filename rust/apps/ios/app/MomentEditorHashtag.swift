@@ -97,11 +97,29 @@ enum HashtagPillPaint {
 
     static func markedRanges(
         in attr: NSAttributedString) -> [NSRange] {
-        guard attr.length > 0 else { return [] }
+        markedRanges(in: attr, range: NSRange(
+            location: 0, length: attr.length))
+    }
+
+    /// 范围版标记枚举（fix_run_decor_todo_
+    /// hashtag）：热路径（每键 didChange 重涂）
+    /// 只许在目标段范围内枚举——旧形态 refresh
+    /// (range:) 内部仍走全存储枚举（markedRanges
+    /// (in:) 全长），游程越长每键成本越高（块时
+    /// 代同码以单块为域、游程化后域放大为整游
+    /// 程，成本随域放大）。标记恒不跨段（# 扫描
+    /// 以段文本为域、分隔符非标签字），范围枚举
+    /// 与全长枚举在段域上逐值等价。
+    static func markedRanges(
+        in attr: NSAttributedString,
+        range: NSRange) -> [NSRange] {
+        let scope = NSIntersectionRange(
+            range, NSRange(location: 0,
+                           length: attr.length))
+        guard scope.length > 0 else { return [] }
         var out: [NSRange] = []
         attr.enumerateAttribute(
-            .momentHashtag,
-            in: NSRange(location: 0, length: attr.length)
+            .momentHashtag, in: scope
         ) { v, r, _ in
             if v != nil { out.append(r) }
         }
@@ -195,13 +213,12 @@ enum HashtagPillPaint {
                 location: min(range.location,
                               storage.length), length: 0)
         }
-        // 扩界：与 scope 相交的既有标记段整段纳入。
-        for r in markedRanges(in: storage) {
-            if NSIntersectionRange(r, scope).length > 0
-                || r.location == scope.location
-                    + scope.length {
-                scope = NSUnionRange(scope, r)
-            }
+        // 扩界：与 scope 相交的既有标记段整段纳入
+        // （范围枚举：与 scope 相交的标记必在 scope
+        // 内有交段、枚举按交集回段——标记不跨段
+        // 边界，与旧全长枚举逐值等价）。
+        for r in markedRanges(in: storage, range: scope) {
+            scope = NSUnionRange(scope, r)
         }
         let sub = (storage.string as NSString)
             .substring(with: scope)
@@ -210,9 +227,7 @@ enum HashtagPillPaint {
                 location: $0.location + scope.location,
                 length: $0.length) }
             .filter { eligible(storage, at: $0.location) }
-        let have = markedRanges(in: storage).filter {
-            NSLocationInRange($0.location, scope)
-        }
+        let have = markedRanges(in: storage, range: scope)
         if have == want { return nil }
         storage.beginEditing()
         for r in have {
@@ -278,6 +293,15 @@ class HashtagPillLayoutFragment:
             .resolvedColor(with: traits)
         guard let full = storage.attributedString
         else { return }
+        // 绘制决策记行（fix_run_decor_todo_
+        // hashtag，红线 9）：片段 draw 首达时记一
+        // 行（全程一次）——marks>0 而装机无胶囊
+        // 即把断点锁在本函数之后的段几何面；本行
+        // 缺失即片段工厂未达（归工厂记行判读）。
+        DiagLog.shared.logOnce(
+            "edit-pill-draw", .info,
+            "EDIT hashtag pilldraw marks="
+            + "\(HashtagPillPaint.markedRanges(in: full).count)")
         for r in HashtagPillPaint.markedRanges(
             in: full) {
             let hit = NSIntersectionRange(r, fragRange)
@@ -338,6 +362,13 @@ final class HashtagPillLayoutDelegate: NSObject,
         _ textLayoutManager: NSTextLayoutManager,
         textLayoutFragmentFor location: NSTextLocation
     ) -> NSTextLayoutFragment {
+        // 工厂达记行（fix_run_decor_todo_hashtag）：
+        // 委托赋值在位（delegate=1）不等于工厂被
+        // 布局管理器实际调用——首达记一行，装机
+        // 判读以此行在/不在定工厂面真值。
+        DiagLog.shared.logOnce(
+            "edit-frag-factory-single", .info,
+            "EDIT run frag factory=single")
         var element: NSTextElement?
         textLayoutManager.textContentManager?
             .enumerateTextElements(from: location) {

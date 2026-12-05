@@ -74,6 +74,14 @@ final class RunCoordinator: NSObject,
     var edgeButtons: [String: UIButton] = [:]
     var edgeTitles: [String: UIView] = [:]
     weak var tvRef: EditorTextView?
+    /// 重载门 skip 记行去重签名（fix_run_decor_
+    /// todo_hashtag：同因 skip 只记一行、新签名
+    /// 再记）。
+    var reloadSkipSig = ""
+    /// 布局面 Diag 闩（首帧记行 / 空帧记行，
+    /// fix_run_decor_todo_hashtag）。
+    var layoutFirstLogged = false
+    var layoutEmptyLogged = false
 
     /// 原生放行编辑的待同步账（shouldChange 放
     /// 行支记、didChange 消费）：块内编辑恒被分
@@ -124,6 +132,11 @@ final class RunCoordinator: NSObject,
         if pendingFontRefresh {
             pendingFontRefresh = false
             parent.reloadRun(tv)
+            // 重建已落、签名同拍同步（fix_run_
+            // decor_todo_hashtag）：防下轮 update-
+            // UIView 以陈旧签名再判 sigChanged
+            // 整游程重建一次（无谓全量重排）。
+            lastSignature = parent.signature()
         }
     }
 
@@ -645,13 +658,19 @@ final class RunCoordinator: NSObject,
                 refreshSlash(tv)
                 // 派生重涂（成形主路径，主线裁定
                 // 4）：受影响段按当前文本派生胶囊
-                // 与高亮——不依赖回车事件链。
-                if let n = InlineDerive.repaint(
+                // 与高亮——不依赖回车事件链。记行
+                // 只认 pills 分账（fix_run_decor_
+                // todo_hashtag）：高亮单变不再冒
+                // 充 derive 行。
+                let rp = InlineDerive.repaint(
                     storage: storage, range: newRange,
-                    block: block) {
+                    block: block)
+                if let n = rp.pills {
                     DiagLog.shared.log(.info,
                         "EDIT hashtag derive "
                         + "\(block.id) n=\(n)")
+                }
+                if rp.changed {
                     tv.typingAttributes = [
                         .font: Marks.baseFont(for: block),
                         .foregroundColor: BlockTextView
@@ -683,7 +702,7 @@ final class RunCoordinator: NSObject,
                forBlockId: caret.block.id) {
             if let n = InlineDerive.repaint(
                 storage: storage, range: seg.range,
-                block: seg.block) {
+                block: seg.block).pills {
                 DiagLog.shared.log(.info,
                     "EDIT hashtag commit-form "
                     + "\(seg.block.id) n=\(n)")
@@ -759,16 +778,24 @@ final class RunCoordinator: NSObject,
 
     /// 偏移 → 视觉行序（块协调器同量测口径的就
     /// 地实现，TextKit 2 片段顺序枚举）。
+    /// 成本口径（fix_run_decor_todo_hashtag）：
+    /// 旧形态先对整文档 ensureLayout 再枚举——
+    /// 本函数挂在 textViewDidChangeSelection，
+    /// 每键一次，等于每键强制整游程全量布局
+    /// （块时代同口径以单块为域、成本随域放大
+    /// 为整游程，是键入延迟的构成项）。改判：
+    /// 不预 ensure、枚举自 docStart 增量推进
+    /// （枚举过程自身按需布局、命中即停），成
+    /// 本 = 光标前行数而非全文。
     private static func lineIndex(
         _ lm: NSTextLayoutManager, offset: Int
     ) -> Int {
-        lm.ensureLayout(for: lm.documentRange)
         let docStart = lm.documentRange.location
         var idx = 0
         var result = 1
         var found = false
         lm.enumerateTextLayoutFragments(
-            from: docStart, options: [.ensuresLayout]
+            from: docStart, options: []
         ) { frag in
             let fs = lm.offset(
                 from: docStart,

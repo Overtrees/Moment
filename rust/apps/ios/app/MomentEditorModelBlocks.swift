@@ -125,6 +125,13 @@ extension EditorModel {
     /// 待办勾选切换（具名入口，U4a 抽取）：勾选钮
     /// 与自检驱动共用同一体——压历史、翻转、回写
     /// node attrs、版本自增、排保存，五步恒同序。
+    /// 呈现收口（fix_run_decor_todo_hashtag）：
+    /// 翻转记行 EDIT todo toggle 后，游程成员直
+    /// 达其协调器刷呈现（状态变更单点 → 呈现单
+    /// 点，不经 SwiftUI 重演算/签名门中转）；单
+    /// 块面成员由 BlockRow 的 @ObservedObject
+    /// block 自刷、不经此路（present 行缺失即
+    /// 读作单块面，判读口径见 DiagCoverage）。
     func toggleTodoChecked(_ b: BlockState) {
         pushHistory()
         b.checked.toggle()
@@ -135,6 +142,13 @@ extension EditorModel {
         b.node = n
         b.nodeVersion += 1
         scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT todo toggle \(b.id) "
+            + "checked=\(b.checked ? 1 : 0)")
+        if let tv = tvForBlock(b.id),
+           let rc = tv.runCoordinator {
+            rc.refreshTodoPresentation(b)
+        }
     }
 
     /// 智能前缀命中（F-02，Web ops.rs smart_prefix_
