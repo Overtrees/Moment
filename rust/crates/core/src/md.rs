@@ -26,6 +26,43 @@ pub fn url_encode(s: &str) -> String {
     out
 }
 
+/// hashtag 标签字符（标签文法单点）：字母数字（`char::
+/// is_alphanumeric`，含 CJK 表意字）+ `_` + `-`。与 Web
+/// list.rs 旧 scan_tags、原生 HashtagScan 逐字同口径——
+/// 三处原各持一份手写扫描，2026-12-05 行内派生收敛线
+/// （web-editor-text-run S1）收敛到本函数为唯一文法点，
+/// list 侧与编辑面涂装一律经此派生，不再各写扫描。
+fn is_tag_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_' || c == '-' || ('\u{4e00}' <= c && c <= '\u{9fa5}')
+}
+
+/// 纯文本中的 #标签 跨度：返回字符下标对 [start, end)
+/// （含 `#` 本体），按出现序。文法与卡面标签派生完全
+/// 一致：`#` 出现在任意位置，其后连续 ≥1 个标签字符即
+/// 成标签；孤立 `#`、`#` 后为空格/标点不成。编辑面胶囊
+/// 涂装（inline_editor 派生）与卡面标签列（list.rs）共
+/// 用本函数——正文与卡面同源派生、永不分叉。
+pub fn tag_spans(plain: &str) -> Vec<(usize, usize)> {
+    let chars: Vec<char> = plain.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '#' {
+            let mut j = i + 1;
+            while j < chars.len() && is_tag_char(chars[j]) {
+                j += 1;
+            }
+            if j > i + 1 {
+                out.push((i, j));
+                i = j;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
 /// Markdown 源段落（原版模型实证，use-slash.js:518-545）：
 /// 代码块/列表/Callout 在文档里都是 type=paragraph、children[0].text
 /// 存 Markdown 源码，渲染时成 md-preview；点击回源码编辑。
@@ -2828,6 +2865,24 @@ pub fn md_is_block_preview(text: &str) -> bool {
 #[cfg(test)]
 mod md_render_tests {
     use super::*;
+
+    #[test]
+    fn tag_spans_grammar_matches_card_scan() {
+        // 与卡面 scan_tags / 原生 HashtagScan 逐字同口径：
+        // 任意位置 # + 标签字符（CJK/字母数字/_/-）。
+        assert_eq!(tag_spans("周末 #露营 好天气"), vec![(3, 6)]);
+        assert_eq!(tag_spans("#独行"), vec![(0, 3)]);
+        assert_eq!(tag_spans("trip #travel2024 end"), vec![(5, 16)]);
+        assert_eq!(tag_spans("a#b_c-d 两枚 #其二"), vec![(1, 7), (11, 14)]);
+        // 分段拼接形（§75 病史）：拼接后的全文扫描命中完整值。
+        assert_eq!(tag_spans("#爬山 笔记"), vec![(0, 3)]);
+        // 负对照：孤立 #、# 后空格（标题前缀形）、## 首井。
+        assert_eq!(tag_spans("价格 # 5 元"), Vec::<(usize, usize)>::new());
+        assert_eq!(tag_spans("# 标题"), Vec::<(usize, usize)>::new());
+        assert_eq!(tag_spans("##双井"), vec![(1, 4)]);
+        assert_eq!(tag_spans(""), Vec::<(usize, usize)>::new());
+        assert_eq!(tag_spans("无标签纯文本"), Vec::<(usize, usize)>::new());
+    }
 
     fn seg_dump(segs: &[InlineSeg]) -> String {
         segs.iter()

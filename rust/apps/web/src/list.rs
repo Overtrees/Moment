@@ -14,30 +14,17 @@ pub(crate) struct Summary {
     pub tags: Vec<String>,
 }
 
-fn is_tag_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-' || ('\u{4e00}' <= c && c <= '\u{9fa5}')
-}
-
-/// 扫描文本中的 #标签（含 # 前缀），去重保序。
+/// 扫描文本中的 #标签（含 # 前缀），去重保序。文法经
+/// core::tag_spans 单点派生（web-editor-text-run S1 收
+/// 敛：本函数旧手写扫描与原生 HashtagScan、编辑面涂装
+/// 三处同文法，自此只此一份实现）。
 fn scan_tags(text: &str, tags: &mut Vec<String>) {
     let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '#' {
-            let mut j = i + 1;
-            while j < chars.len() && is_tag_char(chars[j]) {
-                j += 1;
-            }
-            if j > i + 1 {
-                let tag: String = chars[i..j].iter().collect();
-                if !tags.contains(&tag) {
-                    tags.push(tag);
-                }
-                i = j;
-                continue;
-            }
+    for (s, e) in moment_core::tag_spans(text) {
+        let tag: String = chars[s..e].iter().collect();
+        if !tags.contains(&tag) {
+            tags.push(tag);
         }
-        i += 1;
     }
 }
 
@@ -56,23 +43,15 @@ fn tag_label(tag: &str) -> &str {
 }
 
 fn strip_tag_tokens(text: &str) -> String {
-    let mut out = String::new();
     let chars: Vec<char> = text.chars().collect();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '#' {
-            let mut j = i + 1;
-            while j < chars.len() && is_tag_char(chars[j]) {
-                j += 1;
-            }
-            if j > i + 1 {
-                i = j;
-                continue;
-            }
-        }
-        out.push(chars[i]);
-        i += 1;
+    let spans = moment_core::tag_spans(text);
+    let mut out = String::new();
+    let mut cur = 0usize;
+    for (s, e) in spans {
+        out.extend(&chars[cur..s]);
+        cur = e;
     }
+    out.extend(&chars[cur..]);
     out.trim().to_string()
 }
 

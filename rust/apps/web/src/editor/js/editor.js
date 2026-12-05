@@ -69,6 +69,7 @@
     window.__mnFocus = null;
     window.__mnFocusAtMount = null;
     window.__mnSetHtml = null;
+    window.__mnPaint = null;
     window.__mnSyncAll = null;
     window.__mnStripSlash = null;
     window.__mnSlashAnchor = null;
@@ -969,48 +970,11 @@
     }
   });
 
-  // 实时高亮：光标刚落在一对 ==…== 的闭合 == 之后时，就地把
-  // 内段包成 <mark> 并把光标移到 mark 之后。只处理光标所在的
-  // 单个文本节点、且该节点不在已有 mark 内；组合输入期间不
-  // 调用（input 监听先查 composing），拼音确认后才触发。
-  function realtimeHighlight(el) {
-    const sel = window.getSelection();
-    if (!sel.rangeCount) return false;
-    const range = sel.getRangeAt(0);
-    if (!range.collapsed) return false;
-    const node = range.startContainer;
-    if (node.nodeType !== 3) return false;
-    if (node.parentElement && node.parentElement.closest('mark')) return false;
-    const off = range.startOffset;
-    const text = node.textContent;
-    if (off < 2 || text.slice(off - 2, off) !== '==') return false;
-    if (text[off] === '=') return false;
-    const closeStart = off - 2;
-    const openIdx = text.lastIndexOf('==', closeStart - 1);
-    if (openIdx < 0) return false;
-    if (openIdx > 0 && text[openIdx - 1] === '=') return false;
-    const inner = text.slice(openIdx + 2, closeStart);
-    if (!inner) return false;
-    const parent = node.parentNode;
-    const mark = document.createElement('mark');
-    mark.className = 'moment-highlight';
-    mark.textContent = inner;
-    const beforeNode = document.createTextNode(text.slice(0, openIdx));
-    // afterNode 前置零宽空格并把光标放到其后：否则光标贴在
-    // mark 边界上，后续键入会被浏览器吸进 mark 里。零宽空格
-    // 在 core 解析时统一剥掉，不进模型。
-    const afterNode = document.createTextNode('\u200b' + text.slice(off));
-    parent.insertBefore(beforeNode, node);
-    parent.insertBefore(mark, node);
-    parent.insertBefore(afterNode, node);
-    parent.removeChild(node);
-    const r = document.createRange();
-    r.setStart(afterNode, 1);
-    r.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(r);
-    return true;
-  }
+  // 实时高亮（realtimeHighlight 事件包元素路）已退役
+  // （web-editor-text-run S1）：==高亮== 与 #标签胶囊改
+  // 由 core 派生涂装单点产出——inputSync 落模型后 Rust
+  // 经 __mnPaint 回推涂装版 HTML，成形不再依赖 input
+  // 事件时机；本桥不再就地包任何行内元素。
 
   // 标题编辑会话已整段迁至 Rust 侧 TitleController
   // （title_controller.rs，web-sys 直注监听）：桥不再持有
@@ -1146,16 +1110,14 @@
       dioxus.send(JSON.stringify({ op: 'musicInput', id: el.dataset.bid, text: el.innerText || '' }));
       return;
     }
-    // 批 4 B-4：自此以下分支（代码块早退 / 实时高亮 / 常规
-    // 打字）全部纳入打字增量同步调度——标脏 + 80ms 防抖，
-    // 停顿后落模型。mdsrc（逐键 mdText）与 musicInput（不
-    // 落模型）已在上方各自通道返回，不经此点。
+    // 批 4 B-4：自此以下分支（代码块早退 / 常规打字）全
+    // 部纳入打字增量同步调度——标脏 + 80ms 防抖，停顿后
+    // 落模型。mdsrc（逐键 mdText）与 musicInput（不落模
+    // 型）已在上方各自通道返回，不经此点。高亮/胶囊成形
+    // 自 S1 起由落模型后的派生重涂承担（__mnPaint），本
+    // 处不再有事件成形分支。
     scheduleInputSync(el);
     if (el.dataset.btype === 'codeBlock') return;
-    if (realtimeHighlight(el)) {
-      dioxus.send(JSON.stringify({ op: 'pasteSync', id: el.dataset.bid, html: el.innerHTML }));
-      return;
-    }
     const t = (el.innerText || '').replace(/\n$/, '');
     const panel = document.getElementById('slash-panel');
     // 触发面（斜杠审计 S2，原版 token 模型）：光标之前最后一个
@@ -2147,6 +2109,42 @@
     if (!el) return;
     el.innerHTML = html;
     window.__mnFocus(bid, offset);
+  };
+  // 行内派生重涂（web-editor-text-run S1）：Rust 在同步
+  // 落模型后把 core 派生涂装版 HTML 回推至此。涂装纯显
+  // 示层（span.mn-tag / mark.moment-highlight），本函数
+  // 只决定「是否值得换 DOM」：组字中不换（marked 文本
+  // 不可重构）、候选文本与现 DOM 文本（剥零宽锚后）不
+  // 恒等不换（同步后又有新键入、本候选已过时，等下一
+  // 拍）、涂装签名（元素种类+文本序）已一致不换（成形
+  // 态未变、免扰光标）、块内有非折叠选区不换。真换时
+  // 按字符偏移保光标（与 __mnSetHtml 同口径）。跳过原
+  // 因与已涂各经 mnNote 回传 Diag（决策记行）。
+  window.__mnPaint = (bid, html) => {
+    const el = root.querySelector('[data-bid="' + bid + '"]');
+    if (!el) return;
+    if (composing) { mnNote('inline paint skip composing bid=' + bid); return; }
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    const norm = (s) => (s || '').replace(/\u200b/g, '');
+    if (norm(tpl.content.textContent) !== norm(el.textContent)) {
+      mnNote('inline paint skip stale bid=' + bid); return;
+    }
+    const sig = (n) => [...n.querySelectorAll('span.mn-tag, mark.moment-highlight')]
+      .map((e) => e.tagName + ':' + e.textContent).join('|');
+    if (sig(tpl.content) === sig(el)) return;
+    const sel = window.getSelection();
+    let caret = -1;
+    if (sel.rangeCount) {
+      const r = sel.getRangeAt(0);
+      if (el.contains(r.startContainer)) {
+        if (!r.collapsed) { mnNote('inline paint skip selection bid=' + bid); return; }
+        caret = caretInfo(el).offset;
+      }
+    }
+    el.innerHTML = html;
+    if (caret >= 0) window.__mnFocus(bid, caret);
+    mnNote('inline paint applied bid=' + bid);
   };
   // md 预览→源码的落点守卫（M9 复核）：目标源码块由 Dioxus
   // 在点击后异步挂载，且合并路径的 persist/物化 effect 会再

@@ -3,7 +3,9 @@
 //! 且再写不动点；编辑态 HTML 读→写→读稳定；浏览器风格元素
 //! （strong/em/del/mark/a/u/未知标签/实体）折字面正确。
 
-use moment_core::{editor_html_to_inlines, inlines_to_editor_html, Node};
+use moment_core::{
+    editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted, Node,
+};
 
 fn text(s: &str, marks: &[&str]) -> Node {
     let mut n = Node {
@@ -254,6 +256,59 @@ fn multi_node_literal_concatenates_to_single() {
     let back = editor_html_to_inlines(&inlines_to_editor_html(&nodes));
     assert_eq!(back, vec![plain("甲乙")]);
     fixed_point(nodes);
+}
+
+/// 涂装派生（S1）：胶囊/高亮由文本派生、读回逐节点
+/// 恒等（涂装不入模型）；未涂装版保持纯字面（对照）。
+#[test]
+fn painted_derivation_roundtrip() {
+    let nodes = vec![plain("周末 #露营 与 ==重点== 完毕")];
+    let html = inlines_to_editor_html_painted(&nodes);
+    assert_eq!(
+        html,
+        "周末 <span class=\"mn-tag\">#露营</span> 与 <mark class=\"moment-highlight\">重点</mark> 完毕"
+    );
+    // 读回恒等：span 剥壳、mark 还原字面 ==。
+    assert_eq!(editor_html_to_inlines(&html), nodes);
+    // 未涂装版无任何元素（行为对照不变）。
+    assert_eq!(
+        inlines_to_editor_html(&nodes),
+        "周末 #露营 与 ==重点== 完毕"
+    );
+    // 高亮内的标签：mark 外层、span 内层。
+    let nested = vec![plain("==#标签==外")];
+    let html = inlines_to_editor_html_painted(&nested);
+    assert_eq!(
+        html,
+        "<mark class=\"moment-highlight\"><span class=\"mn-tag\">#标签</span></mark>外"
+    );
+    assert_eq!(editor_html_to_inlines(&html), nested);
+    // 下划线段内的标签同样涂装、往返保下划线节点。
+    let u = vec![text("#线", &["underline"])];
+    let html = inlines_to_editor_html_painted(&u);
+    assert_eq!(
+        html,
+        "<u><span class=\"mn-tag\">#线</span></u>"
+    );
+    assert_eq!(editor_html_to_inlines(&html), u);
+}
+
+/// 涂装负对照：孤立 # 不成胶囊；用户字面敲入的
+/// span 形文本只作转义文本、不成真元素。
+#[test]
+fn painted_negative_controls() {
+    let nodes = vec![plain("价格 # 5 元")];
+    assert_eq!(
+        inlines_to_editor_html_painted(&nodes),
+        "价格 # 5 元"
+    );
+    let typed = vec![plain("<span class=\"mn-tag\">#假</span>")];
+    let html = inlines_to_editor_html_painted(&typed);
+    assert!(!html.contains("<span class=\"mn-tag\">#假</span>") || html.contains("&lt;span"));
+    assert!(html.contains("&lt;span"));
+    // 字面文本里的 #假 仍按文法派生真胶囊（与上行不冲突：
+    // 派生只认文本 #、不认用户敲的元素形）。
+    assert_eq!(editor_html_to_inlines(&html), typed);
 }
 
 #[test]

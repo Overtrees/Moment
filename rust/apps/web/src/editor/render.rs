@@ -501,9 +501,11 @@ pub(super) fn EditorBlock(
 
 /// 非受控可编辑区：初始 HTML 只在挂载时写一次（use_hook 锁定），
 /// 此后内容归浏览器，模型同步走 JS 桥消息。data-btype 供桥区分
-/// 代码块（回车不分块、斜杠不触发）。填充/回收统一走编辑对
-/// （inlines_to_editor_html / editor_html_to_inlines，全字面口径，
-/// 斜杠审计 S3）；只读渲染与导出仍走渲染对。
+/// 代码块（回车不分块、斜杠不触发）。填充走编辑对涂装版
+/// （inlines_to_editor_html_painted：字面文本 + #标签胶囊/
+/// ==高亮== 的派生呈现，web-editor-text-run S1）、回收走
+/// editor_html_to_inlines（涂装读回无损、全字面口径，斜杠
+/// 审计 S3）；只读渲染与导出仍走渲染对。
 #[component]
 pub(super) fn EditableDiv(
     node: Node,
@@ -518,7 +520,7 @@ pub(super) fn EditableDiv(
     let initial = use_hook(|| {
         initial_html
             .clone()
-            .unwrap_or_else(|| inlines_to_editor_html(node.children.as_deref().unwrap_or(&[])))
+            .unwrap_or_else(|| inlines_to_editor_html_painted(node.children.as_deref().unwrap_or(&[])))
     });
     rsx! {
         div {

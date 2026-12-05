@@ -540,7 +540,7 @@ pub(super) fn op_merge(
                 let prev = node_at_mut(&mut d, prev_loc);
                 let mut kids = prev.children.clone().unwrap_or_default();
                 kids.extend(cur_inlines);
-                let html = inlines_to_editor_html(&kids);
+                let html = inlines_to_editor_html_painted(&kids);
                 prev.children = Some(kids);
                 html
             };
@@ -832,7 +832,7 @@ pub(super) fn merge_forward_core(
                     .clone()
                     .unwrap_or_default(),
             );
-            let merged_html = inlines_to_editor_html(&kids);
+            let merged_html = inlines_to_editor_html_painted(&kids);
             node_at_mut(d, loc).children = Some(kids);
             // 摘除下一单元（op_merge 的 remove_cur
             // 镜像：删首项时存续首项原号不变 →
@@ -1151,7 +1151,7 @@ pub(super) fn op_replace_range(
         };
         dom_set.set(Some((
             s_id.clone(),
-            inlines_to_editor_html(&seg_cols[0]),
+            inlines_to_editor_html_painted(&seg_cols[0]),
             unit0_caret,
         )));
         focus_req.set(Some((caret_id, caret_final)));
@@ -1319,7 +1319,7 @@ pub(super) fn op_replace_range(
     } else {
         inlines_len(&result[0])
     };
-    dom_set.set(Some((s_id.clone(), inlines_to_editor_html(&result[0]), unit0_caret)));
+    dom_set.set(Some((s_id.clone(), inlines_to_editor_html_painted(&result[0]), unit0_caret)));
     focus_req.set(Some((caret_id, caret_off)));
     diag::log(
         "EDIT",
@@ -1474,7 +1474,7 @@ pub(super) fn op_paste_text(
     let after = editor_html_to_inlines(after_html);
     let mut first_kids = before;
     first_kids.push(text_node(&lines[0]));
-    let first_html = inlines_to_editor_html(&first_kids);
+    let first_html = inlines_to_editor_html_painted(&first_kids);
     let first_len = inlines_len(&first_kids);
     node_at_mut(&mut d, loc).children = Some(first_kids);
 
@@ -1622,7 +1622,7 @@ pub(super) fn apply_smart_prefix(
             PrefixHit::Heading(level, text) => {
                 let len = text.chars().count();
                 let kids = vec![text_node(&text)];
-                let html = inlines_to_editor_html(&kids);
+                let html = inlines_to_editor_html_painted(&kids);
                 let n = &mut d[i];
                 n.node_type = Some("heading".to_string());
                 clear_type_fields(n);
@@ -1635,7 +1635,7 @@ pub(super) fn apply_smart_prefix(
             PrefixHit::Quote(text) => {
                 let len = text.chars().count();
                 let kids = vec![text_node(&text)];
-                let html = inlines_to_editor_html(&kids);
+                let html = inlines_to_editor_html_painted(&kids);
                 let n = &mut d[i];
                 n.node_type = Some("quote".to_string());
                 clear_type_fields(n);
@@ -1647,7 +1647,7 @@ pub(super) fn apply_smart_prefix(
             PrefixHit::Todo(text) => {
                 let len = text.chars().count();
                 let kids = vec![text_node(&text)];
-                let html = inlines_to_editor_html(&kids);
+                let html = inlines_to_editor_html_painted(&kids);
                 let n = &mut d[i];
                 n.node_type = Some("todo".to_string());
                 clear_type_fields(n);

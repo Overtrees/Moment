@@ -26,7 +26,8 @@
 
 use dioxus::prelude::*;
 use moment_core::{
-    editor_html_to_inlines, inlines_to_editor_html, inlines_to_html, BackupFile, Node,
+    editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,
+    inlines_to_html, BackupFile, Node,
 };
 use serde_json::{json, Map, Value};
 

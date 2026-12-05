@@ -96,6 +96,51 @@ impl PersistHandle {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// 行内派生重涂队列（web-editor-text-run S1）：模型落定
+/// 后，对指定块按 core 派生涂装版 HTML 与未涂装版比对，
+/// 有差（胶囊/高亮成形或消解）才经 __mnPaint 回推活
+/// DOM——派生是模型纯函数，无差即 DOM 已与派生一致、
+/// 不扰动光标。JS 侧 __mnPaint 另有文本恒等/组字/选区
+/// 三守卫，跳过原因经 diagNote 回传（决策双侧记行）。
+fn queue_inline_paints(doc: &[Node], bids: &[String]) {
+    let mut paints: Vec<(String, String)> = Vec::new();
+    for bid in bids {
+        let Some(loc) = find_loc(doc, bid) else {
+            continue;
+        };
+        let kids = node_at(doc, loc).children.clone().unwrap_or_default();
+        let painted = inlines_to_editor_html_painted(&kids);
+        if painted != inlines_to_editor_html(&kids) {
+            paints.push((bid.clone(), painted));
+        }
+    }
+    if paints.is_empty() {
+        return;
+    }
+    diag::log(
+        "EDIT",
+        &format!(
+            "inline paint queued bids={}",
+            paints
+                .iter()
+                .map(|(b, _)| b.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    );
+    spawn(async move {
+        for (bid, html) in paints {
+            let js = format!(
+                "window.__mnPaint && window.__mnPaint({}, {}); dioxus.send(null);",
+                serde_json::to_string(&bid).unwrap_or_default(),
+                serde_json::to_string(&html).unwrap_or_default()
+            );
+            let mut eval = document::eval(&js);
+            let _ = eval.recv::<Value>().await;
+        }
+    });
+}
+
 pub(super) fn handle_bridge_msg(
     msg: &str,
     memo_id: &str,
@@ -529,8 +574,8 @@ pub(super) fn handle_bridge_msg(
         }
         "pasteSync" => {
             // 富文本粘贴已由 JS 插入 DOM，这里只对齐模型。
-            // 来源含打字路径（实时高亮/软换行/粘贴落位），按
-            // 连续输入走 600ms 合并压栈。
+            // 来源含打字路径（软换行/粘贴落位），按连续输入
+            // 走 600ms 合并压栈。
             coalesce = true;
             let html = v.get("html").and_then(|x| x.as_str()).unwrap_or("");
             let mut d = doc.read().clone();
@@ -544,6 +589,7 @@ pub(super) fn handle_bridge_msg(
             } else {
                 diag::log("EDIT", &format!("pasteSync: block not found {bid}"));
             }
+            queue_inline_paints(&doc.read(), &[bid.to_string()]);
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
         "pasteText" => {
@@ -715,11 +761,18 @@ pub(super) fn handle_bridge_msg(
             coalesce = true;
             if let Some(map) = v.get("map") {
                 let n_blocks = map.as_object().map(|o| o.len()).unwrap_or(0);
+                let synced_bids: Vec<String> = map
+                    .as_object()
+                    .map(|o| o.keys().cloned().collect())
+                    .unwrap_or_default();
                 let map_str = map.to_string();
                 let before_json = serde_json::to_string(&*doc.read()).unwrap_or_default();
                 let mut d = doc.read().clone();
                 apply_sync_map(&mut d, &map_str);
                 if serde_json::to_string(&d).unwrap_or_default() != before_json {
+                    // 派生重涂：落模型后同拍比对涂装差
+                    // （S1；DOM 侧守卫在 __mnPaint）。
+                    queue_inline_paints(&d, &synced_bids);
                     doc.set(d);
                     persist.call(doc.read().clone(), title.read().clone(), data);
                     // Diag 节流行（批 4 笔 2）：真实落模型

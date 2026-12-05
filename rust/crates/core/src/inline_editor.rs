@@ -56,7 +56,8 @@
 //! - 字面文本里用户自敲的标记字符不做反斜杠转义（与原版一
 //!   致：它们在模型里是字面、在 md 预览里如何解释与原版同）。
 
-use crate::inline_html::html_to_inlines;
+use crate::inline_html::{html_to_inlines, split_highlight};
+use crate::md::tag_spans;
 use crate::model::Node;
 
 fn mark_of(node: &Node, key: &str) -> bool {
@@ -187,25 +188,89 @@ fn any_underline(nodes: &[Node]) -> bool {
     })
 }
 
-/// 行内节点序列 → 编辑态 HTML（填充 contenteditable 用）。
-/// 全字面：折字面后整段转义；仅下划线段以 <u> 元素承载。
-pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
-    if !any_underline(nodes) {
-        return crate::escape::escape_text(&fold_literal(nodes, false)).replace('\n', "<br>");
+/// 字面段 → 编辑态 HTML 片段。paint=false 为旧口径逐字
+/// （转义 + \n→<br>）；paint=true 走派生涂装（见
+/// inlines_to_editor_html_painted）。
+fn emit_literal(lit: &str, paint: bool) -> String {
+    if paint {
+        emit_painted(lit)
+    } else {
+        crate::escape::escape_text(lit).replace('\n', "<br>")
     }
+}
+
+fn push_escaped_chars(out: &mut String, chars: &[char]) {
+    if chars.is_empty() {
+        return;
+    }
+    let s: String = chars.iter().collect();
+    out.push_str(&crate::escape::escape_text(&s).replace('\n', "<br>"));
+}
+
+/// 派生涂装（行内派生收敛单点，web-editor-text-run S1）：
+/// 对字面文本同遍派生两族行内呈现——`==…==` 包
+/// `<mark class="moment-highlight">`（split_highlight
+/// 既有文法，与只读渲染同源）、#标签 包
+/// `<span class="mn-tag">`（md::tag_spans 文法单点，与
+/// 卡面标签派生同源）。涂装纯属显示层：读回时 <mark>
+/// 还原字面 ==、<span> 剥壳保字（inline_html 解析器既
+/// 有口径），模型恒为字面文本、零迁移。成形不再依赖
+/// 任何事件链——文本在、派生即在（取代 JS 实时高亮的
+/// 事件包元素路与正文面胶囊的成形触发）。
+fn emit_painted(lit: &str) -> String {
     let mut out = String::new();
-    write_editor_nodes(nodes, &mut out);
+    for (hi, seg) in split_highlight(lit) {
+        if hi {
+            out.push_str("<mark class=\"moment-highlight\">");
+        }
+        let chars: Vec<char> = seg.chars().collect();
+        let mut cur = 0usize;
+        for (s, e) in tag_spans(&seg) {
+            push_escaped_chars(&mut out, &chars[cur..s]);
+            out.push_str("<span class=\"mn-tag\">");
+            push_escaped_chars(&mut out, &chars[s..e]);
+            out.push_str("</span>");
+            cur = e;
+        }
+        push_escaped_chars(&mut out, &chars[cur..]);
+        if hi {
+            out.push_str("</mark>");
+        }
+    }
     out
 }
 
-fn write_editor_nodes(nodes: &[Node], out: &mut String) {
+/// 行内节点序列 → 编辑态 HTML（填充 contenteditable 用）。
+/// 全字面：折字面后整段转义；仅下划线段以 <u> 元素承载。
+pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
+    inlines_to_editor_html_impl(nodes, false)
+}
+
+/// 涂装版编辑态 HTML：与 inlines_to_editor_html 同折字
+/// 面，唯字面段经 emit_painted 派生胶囊/高亮呈现。编辑
+/// 面填充与同步后重涂共用本函数（派生单点）；模型侧与
+/// 读回口径不变。
+pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
+    inlines_to_editor_html_impl(nodes, true)
+}
+
+fn inlines_to_editor_html_impl(nodes: &[Node], paint: bool) -> String {
+    if !any_underline(nodes) {
+        return emit_literal(&fold_literal(nodes, false), paint);
+    }
+    let mut out = String::new();
+    write_editor_nodes(nodes, &mut out, paint);
+    out
+}
+
+fn write_editor_nodes(nodes: &[Node], out: &mut String, paint: bool) {
     // 连续的非下划线段先攒成一段字面再转义，下划线文本段单独
     // 成 <u>；链接/容器递归（其内部下划线按已知口径差并入字面）。
     let mut plain: Vec<&Node> = Vec::new();
     let flush = |plain: &mut Vec<&Node>, out: &mut String| {
         if !plain.is_empty() {
             let lit: Vec<Node> = plain.drain(..).cloned().collect();
-            out.push_str(&crate::escape::escape_text(&fold_literal(&lit, false)).replace('\n', "<br>"));
+            out.push_str(&emit_literal(&fold_literal(&lit, false), paint));
         }
     };
     for n in nodes {
@@ -217,13 +282,13 @@ fn write_editor_nodes(nodes: &[Node], out: &mut String) {
             inner.push_str(n.text.as_deref().unwrap_or(""));
             inner.push_str(&close);
             out.push_str("<u>");
-            out.push_str(&crate::escape::escape_text(&inner).replace('\n', "<br>"));
+            out.push_str(&emit_literal(&inner, paint));
             out.push_str("</u>");
         } else if n.text.is_some() || n.block_type() == Some("link") {
             plain.push(n);
         } else if let Some(kids) = &n.children {
             flush(&mut plain, out);
-            write_editor_nodes(kids, out);
+            write_editor_nodes(kids, out, paint);
         }
     }
     flush(&mut plain, out);

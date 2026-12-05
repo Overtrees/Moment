@@ -31,11 +31,13 @@ pub use migrate::{
     dry_run_value, manifest_parse_lenient, merge_quarantine, normalize_manifest_value,
     normalize_stock_value, normalize_value, MigrationStats, StockNormalization,
 };
-pub use inline_editor::{editor_html_to_inlines, inlines_to_editor_html};
+pub use inline_editor::{
+    editor_html_to_inlines, inlines_to_editor_html, inlines_to_editor_html_painted,
+};
 pub use inline_html::{html_to_inlines, inlines_to_html, safe_http_url, safe_image_url, split_highlight};
 pub use md::{
     looks_like_markdown, md_classify, md_is_block_preview, parse_md_document,
-    parse_md_document_counted, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
+    parse_md_document_counted, tag_spans, url_encode, FnItem, InlineSeg, MdBlock, MdItem, MdKind,
     MdParseOutcome,
 };
 pub use mathml::{
