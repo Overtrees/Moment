@@ -80,7 +80,7 @@ extension BridgeScenarios {
         return best
     }
 
-    static func editorSelectionCrosslineSteps()
+    static func editorSelectionCrosslineBase()
         -> [BridgeScenarioStep] {
         [
             snapshotStep("editor_selection_crossline"),
@@ -485,8 +485,10 @@ extension BridgeScenarios {
                 out.ok = picked && cleared
                 done(out)
             },
-            closeEditorStep(
-                label: "close editor"),
+            // 收尾关编辑器步不在本列：跨空段步
+            // （MomentBridgeScenariosXDrag.swift）
+            // 须在关编辑器前续跑，组装单点在该文
+            // 件的 editorSelectionCrosslineSteps。
         ]
     }
 }

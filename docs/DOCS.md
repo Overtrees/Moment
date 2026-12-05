@@ -252,6 +252,7 @@
 - `fix_seed_replant_gate_20261203.md` — P-01 空库重播种子根治（fix_seed_replant_gate，2026-12-03）
 - `fix_seed_scenario_ja_tw_rounds_20261202.md` — 种子场景补日语/繁中两轮（fix_seed_scenario_ja_tw_rounds_20261202）
 - `fix_seed_set_first_memo_removed_20261202.md` — 种子集改判落地（fix_seed_set_first_memo_removed_20261202）
+- `fix_selection_cross_empty_20261205.md` — 跨行选择跨空段根治（fix_selection_cross_empty_20261205）
 - `fix_setblocktype_retire_20261204.md` — setBlockType 整段去除（fix/setblocktype-retire，2026-12-04）
 - `fix_settings_bridge_return_step4.md` — 桥腿回根 step 4 再红定因与根治（fix_settings_bridge_return_step4）
 - `fix_settings_bridge_root_witness.md` — 桥腿回根读数 route=none 定因与根治（fix_settings_bridge_root_witness）

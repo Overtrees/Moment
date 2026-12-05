@@ -33,6 +33,10 @@ final class EditorTextView: UITextView {
             // 离窗兜底释放选区锁滚（视图拆除中识
             // 别器终态可能不再投递，锁不许悬空）。
             releaseSelScrollLock()
+            // 触摸跨块会话同面兜底（fix_selection_
+            // cross_empty_20261205）：会话与对账暂
+            // 停面同生命周期，离窗必清、不悬空。
+            navEditor?.selDragAbort()
         }
     }
 
@@ -290,12 +294,22 @@ final class EditorTextView: UITextView {
     /// 真机 Diag 的形态（选区更新单次跳变、选区
     /// 已立后继续拖动被页面滚动接管 SCROLL
     /// v≈600 而选区冻结）是无让行时的必然呈现。
-    /// 本面为拖动相首次建立应用侧所有权，两件：
+    /// 本面为拖动相首次建立应用侧所有权，三件
+    /// （③为 fix_selection_cross_empty_20261205
+    /// 续补：117 后跨块交接仍缺，装机实报选区跨
+    /// 不了块界/空段——交接本体在 MomentEditor-
+    /// SelDrag.swift，本面只转发 .changed 的窗
+    /// 口点与终态收口）：
     /// ① 观测：对本视图自有识别器族（长按 + pan，
     ///    排除本视图自身滚动 pan）挂 target 观测
     ///    其状态变迁——只观测、不改其仲裁参数；
     ///    识别器清单首装时记行（平台构成入账，
     ///    iOS 版本漂移时判读有据）。
+    /// ③ 跨块交接：.changed 的窗口点转发模型面
+    ///    （selDragMoved），拖点越出宿主块行盒即
+    ///    把选区交接给 F-09 虚拟选区；终态由
+    ///    selDragEnded 收口（跨块保 xsel 并收拢
+    ///    原生选区于锚、回块内交还原生选区）。
     /// ② 锁滚：任一被观测识别器在「本视图为第一
     ///    响应者」时进入 began，即按 DragPress-
     ///    Engine 拾起已证的同式锁住祖先滚动视图
@@ -357,6 +371,17 @@ final class EditorTextView: UITextView {
                 + "state=began loc=\(selectedRange.location) "
                 + "len=\(selectedRange.length)")
             engageSelScrollLock(bid)
+        case .changed:
+            // 触摸跨块交接转发（fix_selection_
+            // cross_empty_20261205）：窗口点 + 活
+            // 动端推定交模型面裁决——未越出宿主块
+            // 行盒时模型面恒不介入，块内拖选仍走
+            // 平台原生路径；越出后选区交接给虚拟
+            // 选区（MomentEditorSelDrag.swift）。
+            navEditor?.selDragMoved(
+                tv: self, originId: bid,
+                focusAtEndHint: xselFocusAtEnd,
+                point: gr.location(in: nil))
         case .ended, .cancelled, .failed:
             let name = gr.state == .ended ? "ended"
                 : gr.state == .cancelled ? "cancelled"
@@ -365,6 +390,10 @@ final class EditorTextView: UITextView {
                 "EDIT sel drag \(bid) kind=\(kind) "
                 + "state=\(name) loc=\(selectedRange.location) "
                 + "len=\(selectedRange.length)")
+            // 跨块会话终态收口先于锁释放：收口读
+            // 的是手势终局的选区端点，与锁无涉，
+            // 序上先记 end 行再记 lock off 行。
+            navEditor?.selDragEnded(tv: self)
             releaseSelScrollLock()
         default:
             break

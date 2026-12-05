@@ -55,6 +55,12 @@ enum UITestFixtureKind {
     /// 离开后长段选区门须回关）。正文为夹具内
     /// 置模板、永不经中继。
     case longtext
+    /// 跨空段选择夹具（fix_selection_cross_
+    /// empty_20261205）：长段 A — 空段 — 段 C —
+    /// 空段 — 空段 — 段 D 的块序：单空段居中、
+    /// 连续两空段、焦点落空段本身三形态一台覆
+    /// 盖；文本全内置模板、永不经中继。
+    case selGap
     /// 列表面标签派生夹具（fix_hashtag_list_
     /// surface_20261204）：两段段落含标签（含
     /// 跨段重复值验去重保序）+ 一条待办含 #
@@ -431,6 +437,27 @@ enum UITestFixtureTemplate {
                      text: sentence + sentence
                          + sentence + sentence),
                 node("paragraph", text: "自检段落乙"),
+            ]
+        case .selGap:
+            // 块序即判读序：A（多行长段）— E1
+            // （空段）— C — E2（空段）— E3（空
+            // 段）— D。空段以 text:"" 落段——与
+            // .seedBank 同形态、即用户新建空段
+            // 的真实落盘形。
+            let sA = "跨越空段的选择不应当在空白段落"
+                + "处断住，从本段拖出的选区要能连续"
+                + "覆盖空段并抵达后续段落。"
+            nodes = [
+                node("paragraph", text: sA + sA),
+                node("paragraph", text: ""),
+                node("paragraph",
+                     text: "自检段落丙居于空段之后，"
+                         + "用于验证选区跨越空段后在"
+                         + "后续段落内的落点与复制内容。"),
+                node("paragraph", text: ""),
+                node("paragraph", text: ""),
+                node("paragraph",
+                     text: "自检段落丁居于连续空段之后。"),
             ]
         }
         let blocks = nodes.map { BlockState(node: $0) }
