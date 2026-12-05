@@ -418,7 +418,7 @@ if echo "$OPSEG" | grep -q '"backup_restore_snapshot"' \
    && has 'func bridgeRestoreFromSnapshot' "$LIBALL" \
    && has '"backup_restore_snapshot"' "$RELAY" \
    && grep -q 'OPS_SCOPE_TOOLS = new Set(\[.*backup_restore_snapshot' "$RELAY" \
-   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 198 ] \
+   && [ "$(grep -c 'MomentBridgeRestore.swift' "$SH")" = 199 ] \
    && [ "$(grep -c 'bridge_restore.o' "$SH")" = 2 ]; then
   ok "B16-23 快照恢复入册（ops/两段/管线三集 + 恢复前强制快照 + 双码 + 在席守卫 + 内部同路 + 中继同表 + 构建接线）"
 else
@@ -435,7 +435,10 @@ fi
 # 流后）；桥实况调度批增 liveactivity 遍改
 # 判 61→62；内部同路 has 腿
 # 随 bridgeRestoreFromSnapshot 迁
-# MomentLibrary.swift 改指 $LIBRARY。
+# MomentLibrary.swift 改指 $LIBRARY；
+# 0.9.123 合流计数改判 198→199（两线各增
+# 一 primary 遍、合流树实测据实，账见
+# release_0.9.123.md §二）。
 # B16-QR-1..4 配对二维码（impl_pairing_qr）：载荷
 # 只消费 pairingURL() 单一构造点（构造点
 # queryItems 恒 pid+fp 两项、设置页引用恰一处

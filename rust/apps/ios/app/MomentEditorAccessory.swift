@@ -67,7 +67,20 @@ struct MdAccessoryBar: View {
                     ScrollView(.horizontal,
                                showsIndicators: false) {
                         HStack(spacing: 6) {
-                            ForEach(SlashCmds.all,
+                            // 项集 = 基础组（MD 语法 + 行内，
+                            // audit_md_menu_census_20261205
+                            // F6）：媒体卡片项（group 1）无
+                            // 套用语义——带选区点之会整块换
+                            // 节点吞掉选中文本，与套用条的
+                            // 立约相悖；卡片创建仍由打 / 面
+                            // 板与浏览面板全集承接。本过滤
+                            // 原落在 MomentEditorMenus 选区
+                            // 浮条，123 线整替附件条时该块
+                            // 迁居本文件、合流时在此补齐。
+                            ForEach(SlashCmds.all
+                                        .filter {
+                                            $0.group == 0
+                                        },
                                     id: \.act) { cmd in
                                 Button {
                                     editor

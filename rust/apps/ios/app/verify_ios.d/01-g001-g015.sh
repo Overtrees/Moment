@@ -1461,11 +1461,15 @@ for code, want in exp.items():
 # 同线 S4 退役四文件整删再改判 197 → 193；
 # 其后随入册增长至 195；[216] 体量锁拆分
 # fix_sz216_split_20261205 两新文件入册各
-# 增一遍、实测改判 195 → 197。）
+# 增一遍、实测改判 195 → 197。其后随入册
+# 增长至 198；0.9.123 合流两增并存（编辑
+# 附件条 + MD 双态 cycles 景两 primary 遍）
+# 实测改判 198 → 199，账见 release_0.9.
+# 123.md §二。）
 sh_lines = pathlib.Path(sys.argv[2]).read_text(
     encoding="utf-8").splitlines()
 if sum(1 for ln in sh_lines
-       if "MomentSettingsAdvanced.swift" in ln) != 198:
+       if "MomentSettingsAdvanced.swift" in ln) != 199:
     ok = False
 if sum(1 for ln in sh_lines
        if '"$OUT/settings_advanced.o"' in ln) != 2:
