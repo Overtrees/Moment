@@ -2127,10 +2127,32 @@
     const tpl = document.createElement('template');
     tpl.innerHTML = html;
     const norm = (s) => (s || '').replace(/\u200b/g, '').replace(/\u00a0/g, ' ');
-    if (norm(tpl.content.textContent) !== norm(el.textContent)) {
+    // 模型等价文本：涂装 mark 的字面定界符 == 不在元素
+    // 文本内，须回裹再比；两侧同式（DOM 已涂装时同样
+    // 回裹），<br> 记 \n。裸 textContent 对比会让任何
+    // 含高亮的候选恒 stale（S1 探针实证）。
+    const modelText = (node) => {
+      let out = '';
+      const walk = (n) => {
+        n.childNodes.forEach((c) => {
+          if (c.nodeType === 3) out += c.textContent;
+          else if (c.nodeType === 1) {
+            if (c.tagName === 'BR') out += '\n';
+            else if (c.tagName === 'MARK' && c.classList.contains('moment-highlight')) {
+              out += '==' + c.textContent + '==';
+            } else walk(c);
+          }
+        });
+      };
+      walk(node);
+      return out;
+    };
+    const candText = norm(modelText(tpl.content));
+    const domText = norm(modelText(el));
+    if (candText !== domText) {
       mnNote('inline paint skip stale bid=' + bid +
-        ' cand=' + JSON.stringify(norm(tpl.content.textContent).slice(-16)) +
-        ' dom=' + JSON.stringify(norm(el.textContent).slice(-16)));
+        ' cand=' + JSON.stringify(candText.slice(-16)) +
+        ' dom=' + JSON.stringify(domText.slice(-16)));
       return;
     }
     const sig = (n) => [...n.querySelectorAll('span.mn-tag, mark.moment-highlight')]
