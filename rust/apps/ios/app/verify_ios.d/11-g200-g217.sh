@@ -5541,13 +5541,11 @@ for code in ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"]:
 # SlashDetect 两新文件各入册一 primary 遍
 # （逐文件基数 195→197、全仓 41 处文件计数
 # 锁同步改判），合流树实测 199 据实改判。
-# 123 改判 199→200（fix_native_123_verdicts_
-# 20261205 件 1）：附件条新文件 MomentEditor-
-# Accessory 入册增一 primary 遍（逐文件基数
-# 197→198、全仓文件计数锁同批改判），实测
-# 200 据实改判。
+# 123 合流改判 199→201：附件条新文件 MomentEditorAccessory 与
+# md_dual_state_cycles 景新文件各入册一 primary 遍（逐文件基数
+# 197→199、全仓文件计数锁同批改判），合流树实测 201 据实改判。
 need("MS218-8 passes",
-     sh.count("swift-frontend -frontend -c") == 200)
+     sh.count("swift-frontend -frontend -c") == 201)
 need("MS218-8 primary-multi",
      sh.count('-primary-file "$HERE/MomentHomeMultiSelect.swift"') == 1)
 need("MS218-8 primary-core",
@@ -6639,8 +6637,10 @@ else
   bad "RD252 公式源区间机制漂移：$RD252OUT"
 fi
 
-echo "[253] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊/完成迁入）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）"
-KB253OUT=$(python3 - <<'PYEOF'
+echo "[256] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊/完成迁入）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）"
+KB256OUT=$(python3 - <<'PYEOF'
+echo "[253] MD 菜单普查根治机制锁（audit_md_menu_census_20261205：strip 全树走查整替（混合块不丢尾随/嵌套、不漏骨架）+ 元数据保真（callout 头/围栏/起始号）/ toggle 扫描镜像 core（围栏态 + 引用剥层 + list_marker/task_split 同规）/ 多段逐段套用 span 路 / 选区条项集收基础组 / link 决策记行 + 覆盖锚 / 逐项循环景 md_dual_state_cycles。本组归静态段，行为判读归装机桥景 md_dual_state_cycles 与 Diag 时序对账）"
+RD253OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
     try:
@@ -6663,30 +6663,39 @@ runlayout = rd("MomentEditorRunLayout.swift")
 rowdrag = rd("MomentEditorBlockRowDrag.swift")
 runrow = rd("MomentEditorRunRow.swift")
 dragexport = rd("MomentEditorModelDragExport.swift")
+slash = rd("MomentEditorModelSlash.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+detect = rd("MomentEditorModelSlashDetect.swift")
+menus = rd("MomentEditorMenus.swift")
+diagcov = rd("MomentDiagCoverage.swift")
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+driver = rd("MomentBridgeUITestDriver.swift")
+cmddefs = rd("MomentEditorModelSlashCmds.swift")
+emodel = slash + modelmd + detect + menus
 problems = []
 def need(name, cond):
     if not cond:
         problems.append(name)
-# KB253-1 附件条承载：新文件三件在位（条内容/
+# KB256-1 附件条承载：新文件三件在位（条内容/
 # 宿主/安装单点）+ 两正文面同位安装各恰一 +
 # 旧浮条整段退役（负对照：定义与 kbPad 停靠
 # 在 Menus 零残留）。
-need("KB253-1 accessory-parts",
+need("KB256-1 accessory-parts",
      "struct MdAccessoryBar" in acc
      and "final class AccessoryHostView" in acc
      and "enum EditorAccessory" in acc
      and "UIHostingController" in acc)
-need("KB253-1 install-sites",
+need("KB256-1 install-sites",
      text.count("EditorAccessory.install(") == 1
      and runview.count("EditorAccessory.install(") == 1)
-need("KB253-1 bar-retired",
+need("KB256-1 bar-retired",
      "mdBarLayer" not in menus
      and "kbPad + 6" not in menus)
-# KB253-2 素条形态：条面 = 直角 material（外
+# KB256-2 素条形态：条面 = 直角 material（外
 # 层长胶囊零残留为负对照）、控件自身小胶囊
 # 保留（glassControl 至少两处 = 套用项 + 样
 # 式钮）、内容两态 + 完成勾在位。
-need("KB253-2 plain-bar",
+need("KB256-2 plain-bar",
      ".background(.regularMaterial)" in acc
      and "RoundedRectangle" not in acc
      and acc.count(".glassControl(") >= 2
@@ -6694,44 +6703,44 @@ need("KB253-2 plain-bar",
      and "openSlashBrowse()" in acc
      and "applySlashFromSelection(" in acc
      and "finishEditingSession()" in acc)
-# KB253-3 完成单点：定义恰一（Accessory 段）、
+# KB256-3 完成单点：定义恰一（Accessory 段）、
 # 旧 Header 本体退役（负对照）、页眉圆钮回归
 # （moreMenuButton 在位、moreCapsule 零残留）。
-need("KB253-3 done-single-point",
+need("KB256-3 done-single-point",
      acc.count("func finishEditingSession()") == 1
      and "private func finishEditing()" not in header
      and "private var moreMenuButton" in header
      and "moreCapsule" not in header)
-# KB253-4 会话盖戳（件 3a）：盖戳单点定义恰
+# KB256-4 会话盖戳（件 3a）：盖戳单点定义恰
 # 一 + 五写点同呼（两协调器 begin/MD 双入口/
 # 斜杠锻造）+ converge 分诊三件（pressStart
 # 参/戳比对/kb-suppress 记行）+ 引擎携时刻。
-need("KB253-4 stamp-single-point",
+need("KB256-4 stamp-single-point",
      modelnav.count("func noteFocusSessionBegan") == 1
      and "noteFocusSessionBegan(bid)" in runcoord
      and "noteFocusSessionBegan(" in textcoord
      and modelmd.count("noteFocusSessionBegan(block.id)") == 2
      and "noteFocusSessionBegan(b.id)" in modelslash)
-need("KB253-4 converge-triage",
+need("KB256-4 converge-triage",
      "pressStart: CFAbsoluteTime? = nil" in modelnav
      and "focusSessionBeganAt >= ps" in modelnav
      and "DRAG converge kb-suppress" in modelnav
      and "var focusSessionBeganAt" in model
      and "(CGPoint, CFAbsoluteTime) -> Void" in drag
      and "pressStart: pressStart" in runlayout)
-# KB253-5 缩放单点 + 等比快照 + 抓握补偿：
+# KB256-5 缩放单点 + 等比快照 + 抓握补偿：
 # DragLift 定义恰一、两旧副本转发/退役；快
 # 照浮层单因子 scaleEffect（双轴旧形负对
 # 照）；补偿状态/计算/消费/清零四面在位。
-need("KB253-5 lift-single-point",
+need("KB256-5 lift-single-point",
      drag.count("enum DragLift") == 1
      and "DragLift.scale(for:" in rowdrag
      and "DragLift.scale(" in runrow)
-need("KB253-5 snapshot-uniform",
+need("KB256-5 snapshot-uniform",
      ".scaleEffect(rowState.snapScale)" in runrow
      and "x: liftScale(snapBox.width)" not in runrow
      and "var snapScale" in runrow)
-need("KB253-5 lift-comp",
+need("KB256-5 lift-comp",
      "@Published var dragLiftComp" in model
      and "private func computeLiftComp" in rowdrag
      and "editor.dragLiftComp.y" in rowdrag
@@ -6743,8 +6752,218 @@ if problems:
 print("KB253 OK")
 PYEOF
 )
-if [ "$KB253OUT" = "KB253 OK" ]; then
-  ok "KB253-1..5 附件条承载/素条形态/完成单点/会话盖戳分诊/缩放单点+等比+补偿"
+if [ "$KB256OUT" = "KB253 OK" ]; then
+  ok "KB256-1..5 附件条承载/素条形态/完成单点/会话盖戳分诊/缩放单点+等比+补偿"
 else
-  bad "KB253 123 判读根治机制漂移：$KB253OUT"
+  bad "KB253 123 判读根治机制漂移：$KB256OUT"
+# RD253-1 strip 整替：全树走查单点在位、旧逐
+# 行助手与勾选预扫零残留（负对照）；元数据
+# 三键（callout 头/围栏/起始号）随 strip 出。
+need("RD253-1 strip-single",
+     "func stripMdContent" in slash
+     and "struct MdStrip" in slash)
+need("RD253-1 strip-gone",
+     "stripMdLineRuns" not in emodel
+     and "mdTaskChecks" not in emodel)
+need("RD253-1 strip-meta",
+     "var calloutHeader: String?" in slash
+     and "var codeFence: String?" in slash
+     and "var listStart: Int?" in slash)
+# RD253-2 toggle 镜像：围栏态 + $$ 区 + 引用
+# 剥层 + 边界有序口径在位；分隔线整行弱化与
+# 引用逐层剥在 skeletonPrefixLen 在位。
+need("RD253-2 toggle-fence",
+     "var fence: (ch: Character, n: Int)?" in modelmd
+     and "var inMath = false" in modelmd)
+need("RD253-2 toggle-mirror",
+     "func quoteStripped" in modelmd
+     and "orderedAtBoundary: blockBoundary" in modelmd
+     and "func isBlockBoundaryLine" in modelmd)
+need("RD253-2 skeleton-divider",
+     "trimmed.count >= 3" in modelmd
+     and "trimmed.allSatisfy({ $0 == c0 })" in modelmd)
+# RD253-3 span 套用：项集单源 + 多段路在位
+# （迁 Detect 同文件，体量锁拆分）；执行体
+# 读同一单源。
+need("RD253-3 span-path",
+     "static var mdForgeActs" in detect
+     and "func applyMdSpan" in detect
+     and "EDIT md apply span" in detect)
+need("RD253-3 span-single-source",
+     "Self.mdForgeActs.contains(act)" in slash)
+# RD253-4 选区条项集：基础组过滤在位（卡片
+# 项无套用语义、点之吞选区文本）。
+need("RD253-4 bar-group0",
+     "$0.group == 0" in menus)
+# RD253-5 link 决策记行：成功/否决双记行 +
+# 覆盖锚认领。
+need("RD253-5 link-diag",
+     "EDIT md link apply" in slash
+     and "EDIT md link invalid" in slash
+     and '"EDIT md link",' in diagcov)
+# RD253-6 逐项循环景：七步 label + 场景注
+# 册在位。
+for label in ["block act cycles",
+              "detach and divider",
+              "strip mixed roundtrips",
+              "reforge idempotent headers",
+              "toggle scan aligns parse",
+              "inline act cycles",
+              "span apply across paragraphs"]:
+    need("RD253-6 step:" + label, label in cycles)
+need("RD253-6 registered",
+     '"md_dual_state_cycles"' in driver
+     and "UITestScenarioMdDualStateCycles" in driver)
+# RD253-7 菜单项集基线：group 0 锚项在位
+# （菜单缩水负对照基线）。
+for act in ['"heading1"', '"heading2"', '"heading3"',
+            '"paragraph"', '"quote"', '"todo"',
+            '"divider"', '"codeBlock"', '"mathBlock"',
+            '"bulletList"', '"numberList"', '"callout"',
+            '"bold"', '"italic"', '"highlight"',
+            '"hashtag"', '"link"', '"code"',
+            '"mathInline"', '"strikethrough"']:
+    need("RD253-7 act:" + act, act in cmddefs)
+if problems:
+    print("RD253 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD253 OK")
+PYEOF
+)
+if [ "$RD253OUT" = "RD253 OK" ]; then
+  ok "RD253-1..7 普查根治（strip 整替 / toggle 镜像 / span 套用 / 选区条项集 / link 记行 / 循环景 / 菜单基线）"
+else
+  bad "RD253 MD 菜单普查根治机制漂移：$RD253OUT"
+fi
+
+echo "[254] F10 回车分歧消除机制锁（audit_md_menu_census_20261205 F10、用户 2026-12-05 22:22 裁：原生回车分界单点 mdEnterRoute + 执行单点 mdEnterPerform 双端统一 Web AL 裁决——代码非空行续行/空行提交、列表非空项续项/空项删行提交、其余 kind 提交、Shift 先行臂不入路由；两协调器 MD 臂只调执行单点、续行回 true 本面记账放行、旧无条件 commit 臂退役。本组归静态段，行为判读归装机桥景 md_dual_state/md_dual_state_cycles 两拍步与 Diag EDIT md route 时序对账）"
+RD254OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+modelmd = rd("MomentEditorModelMd.swift")
+modelblocks = rd("MomentEditorModelBlocks.swift")
+textcoord = rd("MomentEditorTextCoordinator.swift")
+runcoord = rd("MomentEditorRunCoordinator.swift")
+diagcov = rd("MomentDiagCoverage.swift")
+mddual = rd("MomentBridgeUITestMdDualState.swift")
+cycles = rd("MomentBridgeUITestMdDualStateCycles.swift")
+uieditor = rd("MomentBridgeUITestEditor.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD254-1 路由单点：决策函数在位、两协调器
+# MD 臂同点消费（caretLine 单点同式）；旧无
+# 条件 commit 臂注释零残留（负对照）。
+need("RD254-1 route-def",
+     "func mdEnterRoute" in modelmd
+     and "func mdEnterPerform" in modelmd
+     and "static func mdCaretLine" in modelmd)
+need("RD254-1 route-consumers",
+     "mdEnterPerform(" in textcoord
+     and "mdEnterPerform(" in runcoord
+     and "mdCaretLine(" in textcoord
+     and "mdCaretLine(" in runcoord)
+need("RD254-1 old-arm-gone",
+     "MD 编辑态回车 = 提交生效" not in textcoord
+     and "MD 编辑态回车 = 提交生效" not in runcoord)
+# RD254-2 四路齐备：kind 分界（code/list/
+# 其余）+ 路由名四值（Diag 决策行同源）。
+need("RD254-2 kind-branches",
+     'case "code":' in modelmd
+     and 'case "list":' in modelmd)
+need("RD254-2 route-names",
+     '"newline"' in modelmd
+     and '"next-item"' in modelmd
+     and '"drop-item"' in modelmd)
+# RD254-3 项形解析镜像：任务次项未勾选骨
+# 架 + 有序自增（Web mdItemOf 同规）。
+need("RD254-3 item-grammar",
+     "static func mdListItem" in modelmd
+     and '"- [ ] "' in modelmd
+     and "n + 1" in modelmd)
+# RD254-4 两 op：续项（落点投递 + present
+# 收口）/ 空项删行提交（commit 单点收口）。
+need("RD254-4 ops",
+     "func mdEnterNextItem" in modelblocks
+     and "func mdEnterDropItemAndCommit"
+     in modelblocks
+     and 'reason: "md-next-item"' in modelblocks
+     and 'reason: "md-drop-item"' in modelblocks
+     and "pendingCaretOffset" in modelblocks)
+# RD254-5 决策记行 + 覆盖锚：路由记行在位
+# 且 DiagCoverage 认领。
+need("RD254-5 route-diag",
+     "EDIT md route" in modelmd
+     and '"EDIT md route",' in diagcov)
+# RD254-6 桥景改判步：主景两拍断言（续项逐
+# 字 + 仍在编辑态负对照）与循环景两拍后缀
+# 表在位。
+need("RD254-6 scene-mddual",
+     "continued_text" in mddual
+     and "still_editing_after_continue" in mddual
+     and "enterTwice" in mddual
+     and "func enterTwice" in uieditor)
+need("RD254-6 scene-cycles",
+     "contSuffix" in cycles
+     and "still_editing" in cycles)
+if problems:
+    print("RD254 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD254 OK")
+PYEOF
+)
+if [ "$RD254OUT" = "RD254 OK" ]; then
+  ok "RD254-1..6 F10 回车分界（路由单点 / 四路 / 项形镜像 / 两 op / 决策记行锚 / 桥景两拍改判）"
+else
+  bad "RD254 F10 回车分界机制漂移：$RD254OUT"
+fi
+
+echo "[255] 桥景增补件机制锁（audit_md_menu_census_20261205 桥景增补件、用户 2026-12-05 22:32 口径：md_dual_state step 8 below 路静默落空先分级后处置——定级为桥面/可诊断性面：同面 editor.blockRow 两锚（BlockRow/RunRow 成员锚）动作集分叉、tapBelow 仅 BlockRow 锚有 → 经成员锚命中时可选链静默落空；focusBelowMd 身份守卫为 MD 具名入口中唯一守卫落空不记行者 → 决策点静默。处置 = 两锚动作集对齐 + 守卫落空记行，产品行为（focusBelowMd 落点逻辑与真机点按分工）不动；enter_split step 5 改判自带前提。本组归静态段，行为判读归装机桥景复跑 step 8 与 EDIT md below 时序对账）"
+RD255OUT=$(python3 - <<'PYEOF'
+import sys
+def rd(p):
+    try:
+        return open(p, encoding="utf-8").read()
+    except OSError:
+        return ""
+blockrow = rd("MomentEditorBlockRow.swift")
+runrow = rd("MomentEditorRunRow.swift")
+modelmd = rd("MomentEditorModelMd.swift")
+entersplit = rd("MomentBridgeUITestEnterSplit.swift")
+problems = []
+def need(name, cond):
+    if not cond:
+        problems.append(name)
+# RD255-1 两锚动作集对齐：tapBelow 在两注册
+# 点各一（同面同名同体、缺键静默面清零）。
+need("RD255-1 anchor-parity",
+     '"tapBelow": {' in blockrow
+     and '"tapBelow": {' in runrow)
+# RD255-2 守卫落空记行：focusBelowMd 身份守
+# 卫退出带 Diag 行（below 记行共两处：守卫
+# 落空 + 正常落点）。
+need("RD255-2 guard-diag",
+     "stale-instance" in modelmd
+     and modelmd.count("EDIT md below") >= 2)
+# RD255-3 enter_split 步 5 改判在位：自带前
+# 提标记 + 软换行断言名保留（判读面不缩）。
+need("RD255-3 entersplit-premise",
+     "改判为自带前提" in entersplit
+     and "soft_break_in_block" in entersplit
+     and "focus not landed" in entersplit)
+if problems:
+    print("RD255 FAIL: " + "; ".join(problems))
+    sys.exit(1)
+print("RD255 OK")
+PYEOF
+)
+if [ "$RD255OUT" = "RD255 OK" ]; then
+  ok "RD255-1..3 桥景增补件（两锚动作集对齐 / below 守卫落空记行 / enter_split 步 5 自带前提改判）"
+else
+  bad "RD255 桥景增补件机制漂移：$RD255OUT"
 fi

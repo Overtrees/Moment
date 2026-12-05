@@ -276,50 +276,71 @@ enum UITestScenarioEnterSplit {
                     }
                 }
             },
-            // 步 4（负对照）：Shift+回车 = 软换行
-            // ——块数不变、换行入同块文本、无新拆
-            // 段呈现行。
+            // 步 5（负对照；桥景增补件改判注血
+            // 统，audit_md_menu_census_20261205）：
+            // Shift+回车 = 软换行——块数不变、
+            // 换行入同块文本、无新拆段呈现行。
+            // 旧形借步 3 的尾块落点与焦点为前
+            // 提；步 3.5 插入后尾块已转 MD 标
+            // 题且提交辞焦、前提失效（主线桥跑
+            // 实证 soft_break_in_block 红、另两
+            // 断言过）。改判为自带前提：对
+            // liveTV 首段自落焦、光标置段末后
+            // 施键，断言对被键入块本身；产品面
+            // Shift 支行为不变。
             UITestStep(
                 kind: "invoke",
                 label: "shift enter soft break") {
                 ctx, done in
                 var out = UITestStepOutcome()
-                guard let (ed, _, tv) = liveTV(ctx),
-                      let tailId = ctx.store[
-                        "tailBlockId"] as? String,
-                      let tail = ed.blocks.first(
-                        where: { $0.id == tailId })
+                guard let (ed, block, tv) = liveTV(ctx)
                 else {
                     out.ok = false
-                    out.note = "tail unavailable"
+                    out.note = "live tv unavailable"
                     done(out)
                     return
                 }
                 let countBefore = ed.blocks.count
                 let splitLinesBefore = presentLines(
                     ctx, "split")
-                tv.shiftHeld = true
-                UITestScenarioUndoRedo
-                    .typeViaDelegateChain(tv, "\n")
-                tv.shiftHeld = false
-                out.assertions.append(a(
-                    "no_new_block",
-                    ed.blocks.count == countBefore,
-                    "\(countBefore)",
-                    "\(ed.blocks.count)"))
-                out.assertions.append(a(
-                    "soft_break_in_block",
-                    tail.text.contains("\n"),
-                    "tail ∋ \\n", tail.text))
-                out.assertions.append(a(
-                    "no_split_present",
-                    presentLines(ctx, "split")
-                        == splitLinesBefore,
-                    "\(splitLinesBefore)",
-                    "\(presentLines(ctx, "split"))"))
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    tv.selectedRange = NSRange(
+                        location: segOffset(tv, block.id)
+                            + (block.text as NSString)
+                                .length,
+                        length: 0)
+                    tv.shiftHeld = true
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "\n")
+                    tv.shiftHeld = false
+                    out.assertions.append(a(
+                        "no_new_block",
+                        ed.blocks.count == countBefore,
+                        "\(countBefore)",
+                        "\(ed.blocks.count)"))
+                    out.assertions.append(a(
+                        "soft_break_in_block",
+                        block.text.contains("\n"),
+                        "block ∋ \\n", block.text))
+                    out.assertions.append(a(
+                        "no_split_present",
+                        presentLines(ctx, "split")
+                            == splitLinesBefore,
+                        "\(splitLinesBefore)",
+                        "\(presentLines(ctx, "split"))"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
             },
             UITestShared.closeStep(),
         ]

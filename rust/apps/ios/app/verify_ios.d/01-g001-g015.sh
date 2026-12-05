@@ -1007,6 +1007,12 @@ FILE_EXEMPT = {"MomentBridgeUITest.swift",
                # 豁免随立（口径不变：夹具面恒
                # 归类）。
                "MomentBridgeUITestMdDualState.swift",
+               # 普查增补沿革（audit_md_menu_
+               # census_20261205）：MD 双态逐
+               # 项循环景分册同为自检夹具字面
+               # 量面，豁免随立（口径不变：夹
+               # 具面恒归类）。
+               "MomentBridgeUITestMdDualStateCycles.swift",
                "MomentBridgeUITestMathSteps.swift",
                "MomentBridgeUITestSettingsRoutes.swift",
                "MomentBridgeUITestTapMatrix.swift",

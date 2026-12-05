@@ -379,12 +379,25 @@ final class RunCoordinator: NSObject,
             return true
         }
         if text == "\n", ed.isMdEditing(block) {
-            // MD 编辑态回车 = 提交生效（双态
-            // §5.5）：不拆段、不产新块；判据单
-            // 点 isMdEditing 与块面 shouldChange
-            // 同位同式（MD 段恒走单块行、本臂为
-            // 分发同构的收敛兜底）。
-            ed.commitMdEdit(block)
+            // MD 回车分界（F10，audit_md_
+            // menu_census_20261205）：执行单
+            // 点 mdEnterPerform 四路、块面同
+            // 位同式；续行回 true 本面记账放
+            // 行（检查点 + 待同步账）。
+            if ed.mdEnterPerform(block,
+                    caretLine: EditorModel.mdCaretLine(
+                        before: before.string,
+                        after: after.string),
+                    caretChar: before.string.count) {
+                let local = NSRange(
+                    location: before.length, length: 0)
+                feedUndoCheckpoint(block: block,
+                    localRange: local, replacement: text)
+                pendingEdit = PendingEdit(
+                    blockId: block.id, range: local,
+                    replacement: text)
+                return true
+            }
             return false
         }
         let lines = text

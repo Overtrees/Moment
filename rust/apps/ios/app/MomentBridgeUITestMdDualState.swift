@@ -1,19 +1,17 @@
 // ── 桥内 UI 自检驱动 · MD 双态模型场景 ──
 // md_dual_state（fix_editor_md_dual_state_
-// 20261205 新立）：代 slash_menu_flow（其触
-// 发/过滤/导航段平移入本景前段、执行段按设
-// 计 §6.2 改判为状态机断言——旧「斜杠 = 类
-// 型转换」的 type 断言整面退役，grep 硬门
-// block_became_todo / block_became_h1 /
-// slash applies 于 app 源码零残留）。
-// 覆盖 §6.3 五核心交互 + 三入口分流（token/
-// 选区/浏览）+ 渲染态待办勾选（主线裁决③）
-// + 公式段回车提交（§5.9①，DelimClose 退
-// 役负对照）。驱动经具名入口与手势同体
+// 20261205 新立）：代 slash_menu_flow（触
+// 发/过滤/导航段平移入本景前段、执行段按
+// 设计 §6.2 改判为状态机断言——旧「斜杠
+// = 类型转换」type 断言整面退役，grep 硬
+// 门 block_became_todo / block_became_h1 /
+// slash applies 于 app 源码零残留）。覆盖
+// §6.3 五核心交互 + 三入口分流 + 渲染态
+// 待办勾选（裁决③）+ 公式段回车提交
+// （§5.9①）。驱动经具名入口与手势同体
 // （applySelected / beginMdEdit / tapBelow
-// / toggleMdTaskItem / 委托链真发回车），触
-// 摸投递与键盘呈现不在证据面（grades 同
-// Driver 注册文）。
+// / toggleMdTaskItem / 委托链真发回车），
+// 触摸投递与键盘呈现不在证据面。
 
 import Foundation
 import SwiftUI
@@ -49,28 +47,6 @@ enum UITestScenarioMdDualState {
         ctx.windowEntries().filter {
             $0.text.contains(pattern)
         }.count
-    }
-
-    /// 活 tv 聚焦 + 委托链真发回车（enter_split
-    /// 同路）：MD 编辑态回车应走 commit 臂。
-    private static func sendEnter(
-        _ ctx: UITestRunContext,
-        _ ed: EditorModel, _ block: BlockState,
-        done: @escaping (Bool) -> Void) {
-        guard let tv = ed.tvForBlock(block.id)
-        else { done(false); return }
-        _ = tv.becomeFirstResponder()
-        ctx.poll(timeoutMs: 5000) {
-            tv.isFirstResponder
-        } done: { focused in
-            guard focused else { done(false); return }
-            tv.selectedRange = NSRange(
-                location: tv.textStorage.length,
-                length: 0)
-            UITestScenarioUndoRedo
-                .typeViaDelegateChain(tv, "\n")
-            done(true)
-        }
     }
 
     static func steps() -> [UITestStep] {
@@ -289,10 +265,15 @@ enum UITestScenarioMdDualState {
                     done(out)
                 }
             },
-            // ── 交互②⑤：回车 = 生效渲染（commit
-            // 后 branch=preview；负对照 = 块数不
-            // 变、不拆段，与 enter_split 正锚成
-            // 对）。
+            // ── 交互②⑤（F10 改判注血统，
+            // audit_md_menu_census_20261205
+            // F10、用户 2026-12-05 22:22
+            // 裁）：待办非空项回车 = 续项（仍
+            // 编辑态、续项逐字、块数不变——
+            // 负对照：不提交不拆段）；续出的
+            // 空项再回车 = 删行提交（preview、
+            // 文本复原逐字）。旧形「一回车即
+            // commit」随 F10 消除。
             UITestStep(
                 kind: "invoke",
                 label: "enter commits to preview") {
@@ -311,10 +292,32 @@ enum UITestScenarioMdDualState {
                     return
                 }
                 let countBefore = ed.blocks.count
-                sendEnter(ctx, ed, block) { sent in
-                    guard sent else {
+                // 两拍共用体 enterTwice：第一拍
+                // 续项（mid 断言）、收敛后第二拍
+                // 空项删行提交（终态断言自续）。
+                UITestShared.enterTwice(
+                    ctx, ed, block, mid: {
+                    // 第一拍（F10 续项）：非空项
+                    // 回车不提交（见 mid 三断言）。
+                    [a("continued_text",
+                       block.text
+                           == "- [ ] 买菜\n- [ ] ",
+                       "- [ ] 买菜\\n- [ ] ", block.text),
+                     a("still_editing_after_continue",
+                       ed.isMdEditing(block), "editing",
+                       "editing="
+                           + "\(ed.editingBlockId ?? "nil")"),
+                     a("no_split_after_continue",
+                       ed.blocks.count == countBefore,
+                       "\(countBefore)",
+                       "\(ed.blocks.count)")]
+                }) { ok, acc in
+                    out.assertions += acc
+                    guard ok else {
                         out.ok = false
-                        out.note = "enter not sent"
+                        out.note = acc.isEmpty
+                            ? "enter not sent"
+                            : "enter pair incomplete"
                         done(out)
                         return
                     }
@@ -322,29 +325,23 @@ enum UITestScenarioMdDualState {
                         pattern: "EDIT md commit",
                         timeoutMs: 5000) { lines in
                         out.assertions.append(a(
-                            "commit_logged",
-                            !lines.isEmpty,
+                            "commit_logged", !lines.isEmpty,
                             "EDIT md commit x1",
-                            lines.first?.text
-                                ?? "none"))
+                            lines.first?.text ?? "none"))
                         out.assertions.append(a(
                             "no_split",
-                            ed.blocks.count
-                                == countBefore,
+                            ed.blocks.count == countBefore,
                             "\(countBefore)",
                             "\(ed.blocks.count)"))
                         out.assertions.append(a(
                             "text_unchanged",
-                            block.text
-                                == "- [ ] 买菜",
+                            block.text == "- [ ] 买菜",
                             "- [ ] 买菜", block.text))
                         out.assertions.append(a(
                             "dismissed_to_preview",
                             ed.editingBlockId != pid
-                                && ed.isMdPreview(
-                                    block),
-                            "preview",
-                            "editing="
+                                && ed.isMdPreview(block),
+                            "preview", "editing="
                                 + "\(ed.editingBlockId ?? "nil")"))
                         out.ok = out.assertions
                             .allSatisfy { $0.pass }
@@ -353,8 +350,9 @@ enum UITestScenarioMdDualState {
                 }
             },
             // ── 交互③：点渲染态 = 回编辑态（驱
-            // 动同体 beginMdEdit），再回车提交回
-            // 渲染态（往返逐字不变）。
+            // 动同体 beginMdEdit），再经 F10 两
+            // 拍（续项→空项删行提交）回渲染态、
+            // 往返逐字不变。
             UITestStep(
                 kind: "invoke",
                 label: "preview tap re-enters editing") {
@@ -378,19 +376,23 @@ enum UITestScenarioMdDualState {
                     pattern: "EDIT md enter",
                     timeoutMs: 5000) { lines in
                     out.assertions.append(a(
-                        "enter_logged",
-                        !lines.isEmpty,
+                        "enter_logged", !lines.isEmpty,
                         "EDIT md enter x1",
                         lines.first?.text ?? "none"))
                     out.assertions.append(a(
                         "editing_again",
-                        ed.editingBlockId == pid,
-                        pid,
+                        ed.editingBlockId == pid, pid,
                         ed.editingBlockId ?? "nil"))
-                    sendEnter(ctx, ed, block) { sent in
-                        guard sent else {
+                    // F10 两拍回渲染态：续形断言
+                    // 已由上步 continued_text 同面
+                    // 锁定，本步 mid 不重复。
+                    UITestShared.enterTwice(
+                        ctx, ed, block, mid: { [] }
+                    ) { ok, _ in
+                        guard ok else {
                             out.ok = false
-                            out.note = "enter not sent"
+                            out.note =
+                                "enter pair incomplete"
                             done(out)
                             return
                         }
@@ -807,7 +809,8 @@ enum UITestScenarioMdDualState {
                     let countBefore = ed.blocks.count
                     rowEntry.actions[
                         "beginMdEdit"]?(nil)
-                    sendEnter(ctx, ed, block) { sent in
+                    UITestShared.sendEnter(
+                        ctx, ed, block) { sent in
                         guard sent else {
                             out.ok = false
                             out.note = "enter not sent"

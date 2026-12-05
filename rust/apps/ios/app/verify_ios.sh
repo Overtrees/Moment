@@ -63,6 +63,9 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # 双态增补（fix_editor_md_dual_state_20261205）：
 # EnterSplit 后接 MdDualState（MD 双态景分
 # 册），件数 27→28。
+# 普查增补（audit_md_menu_census_20261205）：
+# MdDualState 后接 MdDualStateCycles（逐项
+# 循环景分册），件数 28→29。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
@@ -76,6 +79,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestSlash.swift \
   MomentBridgeUITestEnterSplit.swift \
   MomentBridgeUITestMdDualState.swift \
+  MomentBridgeUITestMdDualStateCycles.swift \
   MomentBridgeUITestMathSteps.swift \
   MomentBridgeUITestBlocks.swift \
   MomentBridgeUITestUndoTail.swift \

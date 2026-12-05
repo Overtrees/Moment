@@ -148,13 +148,19 @@ extension EditorModel {
 
     /// 活选区现取（套用执行时点）：聚焦文本视
     /// 图的选区 → 字符口径 (块, 父表, 起点, 长
-    /// 度)。游程面经 runMap.locate 换算、终点
-    /// 钳制在起始块内（行内套用不跨段，17:07
-    /// 增补边界；段级项只消费起始块）；单块面
-    /// 选区即块内偏移。无活视图/无定位回 nil。
+    /// 度, 终点块)。游程面经 runMap.locate 换
+    /// 算：行内套用的 (start, len) 终点钳制在起
+    /// 始块内（行内套用不跨段，17:07 增补边
+    /// 界）；终点块另行带出供段级多段套用消费
+    /// （audit_md_menu_census_20261205：17:07
+    /// 裁定的「多段选区逐段套用」此前无消费
+    /// 方、段级套用恒只落首段，现由 apply-
+    /// SlashFromSelection 的 span 路承接，与
+    /// Web op_md_apply_span 同口径）；单块面
+    /// 终点块即本块。无活视图/无定位回 nil。
     func liveTextSelection() -> (block: BlockState,
         parentList: BlockState?, start: Int,
-        len: Int)? {
+        len: Int, endBlock: BlockState?)? {
         guard let bid = liveSelBlockId
                 ?? focusBlockId ?? editingBlockId,
               let tv = tvForBlock(bid)
@@ -177,7 +183,7 @@ extension EditorModel {
             let end = ns.substring(
                 to: min(endLocal, ns.length)).count
             return (s.block, rc.listHost, start,
-                    max(0, end - start))
+                    max(0, end - start), endLoc?.block)
         }
         guard let tc = tv.delegate
                 as? BlockTextView.Coordinator
@@ -190,7 +196,7 @@ extension EditorModel {
             range.location + range.length,
             ns.length)).count
         return (block, tc.parent.listParent, start,
-                max(0, end - start))
+                max(0, end - start), block)
     }
 
     func trailingParagraph(after b: BlockState)
@@ -207,6 +213,117 @@ extension EditorModel {
             blocks.append(p)
         }
         return p
+    }
+    // ── 选区套用区（自 MomentEditorModelSlash.swift
+    // 迁入，audit_md_menu_census_20261205 体量锁
+    // [216] 拆分）：与 liveTextSelection 同文件，
+    // 入口②③ 的数据与执行同处。
+    /// MD 段级项集（forge 路项集单源）：执行
+    /// 体分流与选区多段套用判据共读本集，不另
+    /// 立第二份。
+    static var mdForgeActs: Set<String> {
+        [
+            "heading1", "heading2", "heading3",
+            "paragraph", "quote", "callout", "todo",
+            "codeBlock", "mathBlock", "divider",
+            "bulletList", "numberList",
+        ]
+    }
+
+    /// 斜杠命令执行·选区入口（入口②，17:12 增
+    /// 补）：选区条点项即套用——按活视图选区现
+    /// 取现算，快照以零长 token 预置（token 起
+    /// 点 = 选区起点），执行体读同一组 slash*
+    /// 字段：剥离恒空操作、选区修正恒等、行内
+    /// 包裹与段级 forge 与 token 路逐字同路，
+    /// 不另立第二套套用逻辑。段级项且选区跨多
+    /// 个顶层段落时走多段逐段套用（applyMdSpan，
+    /// 17:07 裁定）；行内项恒钳制起始块内。
+    func applySlashFromSelection(_ act: String) {
+        guard let sel = liveTextSelection() else {
+            DiagLog.shared.log(.warn,
+                "EDIT md apply \(act) via=sel miss")
+            return
+        }
+        if Self.mdForgeActs.contains(act),
+           sel.parentList == nil,
+           let endBlock = sel.endBlock,
+           endBlock !== sel.block,
+           sel.block.type == "paragraph",
+           endBlock.type == "paragraph",
+           applyMdSpan(act, from: sel.block,
+                       to: endBlock,
+                       firstCaret: sel.start) {
+            return
+        }
+        slashTokenStart = sel.start
+        slashTokenLen = 0
+        slashSelStart = sel.start
+        slashSelLen = sel.len
+        executeSlash(act, target: sel.block,
+                     parentList: sel.parentList,
+                     via: "sel")
+        // 行内套用的选区保真（17:07 增补）：包裹
+        // 后选区保持罩住原文——执行体按 token 路
+        // 口径把落点收在原文之后，本入口按原文
+        // 区间重投（前缀位移按项计：高亮 ==、公
+        // 式 $、标签 # 各自的前缀长；标记型零位
+        // 移）。link 开表单不入此面。
+        let wrapPre: [String: Int] = [
+            "highlight": 2, "mathInline": 1,
+            "hashtag": 1, "bold": 0, "italic": 0,
+            "code": 0, "strikethrough": 0,
+        ]
+        if sel.len > 0, let pre = wrapPre[act] {
+            pendingCaretOffset = sel.start + pre
+            pendingSelectionLength = sel.len
+        }
+    }
+
+    /// 多段选区逐段套用（17:07 裁定，audit_md_
+    /// menu_census_20261205 落地；Web op_md_
+    /// apply_span 同口径）：选区跨多个顶层段落
+    /// 时段级项逐段 forge——原子块/非段落块逐
+    /// 段跳过并计数入 Diag；逆序逐段处理使各
+    /// 段互不扰动、且末次 forge 落首段（编辑
+    /// 态/落点归首段，与 Web 单槽口径一致，余
+    /// 段呈渲染态、点入各自进编辑态）。历史只
+    /// 压一次、最近使用只记一次（与单段执行体
+    /// 同账）。可套用段不足两段回 false、调用
+    /// 方回落单段执行体原路。
+    @discardableResult
+    private func applyMdSpan(_ act: String,
+                             from: BlockState,
+                             to: BlockState,
+                             firstCaret: Int) -> Bool {
+        guard let lo = blocks.firstIndex(
+                where: { $0 === from }),
+              let hi = blocks.firstIndex(
+                where: { $0 === to }), hi > lo
+        else { return false }
+        let range = Array(blocks[lo...hi])
+        let targets = range.filter {
+            $0.type == "paragraph"
+        }
+        guard targets.count >= 2 else { return false }
+        slashBlockId = nil
+        slashBrowse = false
+        SlashCmds.recordRecent(act)
+        pushHistory()
+        DiagLog.shared.log(.info,
+            "EDIT md apply \(act) via=span")
+        for b in targets.reversed() {
+            slashTokenStart = b === from
+                ? firstCaret : 0
+            slashTokenLen = 0
+            forgeMd(act, on: b)
+        }
+        DiagLog.shared.log(.info,
+            "EDIT md apply span \(act) "
+            + "units=\(targets.count) "
+            + "skipped=\(range.count - targets.count)")
+        scheduleSave()
+        return true
     }
 }
 
