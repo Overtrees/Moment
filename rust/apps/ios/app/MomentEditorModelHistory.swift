@@ -478,20 +478,24 @@ extension EditorModel {
             + "focus=\(restored)")
     }
 
-    /// 正文字数（Web/原版同源口径：rust editor
-    /// model.rs orig_char_count 逐字对原版
-    /// editor.js:2454——只计顶层 paragraph 块、
-    /// 去 \n、长度按 UTF-16 码元即 JS String
-    /// .length，emoji 等星光平面字符算 2）。
-    /// 旧原生口径以 isText 宽集（heading/todo/
-    /// quote/callout/codeBlock 全入）+ 字素簇
-    /// 计数，同篇在 Web 与原生显示两个数
-    /// （audit_perf_data_20261130 F7 A-2）。
-    /// 与 Web 余差（登记待裁）：原版只计段落
-    /// 首叶子文本，原生文本模型无叶子分段、按
-    /// 整段计——带行内标记的段落两端可差首叶
-    /// 子外长度；复刻该 quirk 需叶子分段模型，
-    /// 不在本批。
+    /// 正文字数（2026-12-05 用户改判口径，
+    /// 双端同规、定义全文见报告
+    /// fix_wordcount_all_text_20261205）：
+    /// 计入全部文本块——paragraph / heading /
+    /// quote / todo / callout / codeBlock 与
+    /// 列表项（嵌套列表递归）；原子/卡片块
+    /// （image/gallery/video/musicCard/
+    /// link-card/imgTextCard/imageTextRow/
+    /// attachment/divider 等）不计；callout
+    /// 型式标题是 i18n 固定文案、非用户文本，
+    /// 不计。取文本 = 块纯文本（列表项取自身
+    /// 行内文本、嵌套列表另行递归），算法沿
+    /// 旧规：去 \n、按 UTF-16 码元计长（JS
+    /// String.length 口径，星光平面字符算 2）。
+    /// 旧口径只计顶层 paragraph（原版
+    /// editor.js:2454 同源、F7 A-2），全待办
+    /// 篇恒 0 字即本次改判缘起；旧注「首叶子」
+    /// 余差随双端统一整段纯文本一并销账。
     var wordCount: Int {
         Self.wordCount(of: blocks)
     }
@@ -501,12 +505,27 @@ extension EditorModel {
     /// impl_list_multiselect）。
     static func wordCount(
         of blocks: [BlockState]) -> Int {
-        blocks.filter { $0.type == "paragraph" }
-            .reduce(0) {
-                $0 + $1.text
-                    .replacingOccurrences(
-                        of: "\n", with: "").utf16.count
+        func len(_ text: String) -> Int {
+            text.replacingOccurrences(
+                of: "\n", with: "").utf16.count
+        }
+        func count(_ block: BlockState) -> Int {
+            if block.isList {
+                return block.itemStates.reduce(0) {
+                    $0 + count($1)
+                }
             }
+            if block.type == "list-item" {
+                var n = len(block.text)
+                if let nested = block.nestedList {
+                    n += count(nested)
+                }
+                return n
+            }
+            guard block.isText else { return 0 }
+            return len(block.text)
+        }
+        return blocks.reduce(0) { $0 + count($1) }
     }
 
     private func preparedItem() -> MemoItem {
