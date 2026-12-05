@@ -61,3 +61,4 @@
 - 待办对齐：读 Diag `EDIT run todo anchor` 锚行三值（glyph/btn/segmid）判读钮中心与首行字形中心差 ≤1pt。
 - 桥景复跑：md_dual_state step 8（below 路记行 + 落点行首）+ md_dual_state_cycles 首跑七步 + enter_split step 5 改判前提复跑 + editor_selection_crossline 10 步回归。
 - export_probe 112 项：红集应仅旧账四项 PDF 阶段二（pdf_text_body/pdf_text_controls/pdf_visual_body/pdf_long_tail）。
+- 【合流续笔 2026-12-05】导出 MD 保真普查线（audit/export-md-fidelity-20261205 @ fe21cae1）已合入本版：F1 导出树派生根治 + 探针扩项 +15（html_md_* 12 + quote/todo 标记 2 + md_md_source_form），**export_probe 总项改判 112→127**，装机首跑期望 = 15 新检全过、红集仍仅旧账四项；新检 html_md_inline/html_md_tag 若红先查 mdClassify 分类门、勿先疑渲染器（普查线报告 §七）。断言组 EX 改号 [257]（与 F10 [254] 避撞）。合流后 MERGE GATE 复跑 PASS（head ad1d21bb）。
