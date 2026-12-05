@@ -111,6 +111,29 @@ const readDiag = (page) => page.evaluate(() => {
   try { return JSON.parse(localStorage.getItem('moment_diag_v1') || '[]'); } catch { return []; }
 });
 
+// 探针债④口径改判（S5）：Diag 落盘走 1000ms 去抖
+// （diag.rs schedule_persist），固定短等待（400/500ms）
+// 后直读 localStorage 必偶发假红——S2 验证两红即此。
+// 改判为条件轮询：等目标行落盘、上限 DIAG_WAIT_MS
+// （≥2500ms 口径），命中即返回；超时以现状读回、由
+// 断言按缺行判红。形态由 verify §79 锁。
+const DIAG_WAIT_MS = 5000;
+const readDiagExpect = async (page, substr) => {
+  try {
+    await page.waitForFunction(
+      (s) => {
+        try {
+          const lines = JSON.parse(localStorage.getItem('moment_diag_v1') || '[]');
+          return lines.some((l) => String(l).includes(s));
+        } catch { return false; }
+      },
+      substr,
+      { timeout: DIAG_WAIT_MS, polling: 200 }
+    );
+  } catch { /* 超时不抛：读回现状交断言判读 */ }
+  return readDiag(page);
+};
+
 const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
 await ctx.addInitScript(() => localStorage.setItem('moment_hint_editor_v1', '1'));
 const page = await ctx.newPage();
@@ -179,8 +202,7 @@ ok('__mnFocus 后焦点落在宿主（非段落自身）', focusState.activeIsHo
 ok('__mnFocus 后选区锚点在目标段落内', focusState.anchorInP2 === true);
 
 // ── 3. 陷阱 3：光标段跟踪发 focusBlock ──
-await page.waitForTimeout(400);
-const diag1 = await readDiag(page);
+const diag1 = await readDiagExpect(page, 'focus block rh-p2');
 ok('Diag 有 focus block rh-p2（跟踪器→focusBlock 落 Rust）', diag1.some((l) => String(l).includes('focus block rh-p2')), '');
 
 // ── 4. 跨段原生选区 → 原生守卫直驱 replaceRange（S3 改判） ──
@@ -215,7 +237,7 @@ const docAfterReplace = await readDoc(page, '游程宿主篇');
 const first = docAfterReplace && docAfterReplace[0];
 ok('replaceRange 落模型：首块 = 第一X + p2 余段', !!first && first.text === '第一X #标签 存量', JSON.stringify(docAfterReplace && docAfterReplace.map((b) => b.text)));
 ok('replaceRange 后块数 11 → 9（标题与 p2 并入首块）', !!docAfterReplace && docAfterReplace.length === 9, String(docAfterReplace && docAfterReplace.length));
-const diagS3 = await readDiag(page);
+const diagS3 = await readDiagExpect(page, 'sel native-span edit type a=rh-p1@2 f=rh-p2@3');
 ok('Diag 有 sel native-span edit type 记行（守卫决策点、端点 p1@2→p2@3）', diagS3.some((l) => String(l).includes('sel native-span edit type a=rh-p1@2 f=rh-p2@3')), '');
 
 // ── 4b. 跨段 Backspace（原生守卫删除臂）：q@2 → todo@2 ──
@@ -309,7 +331,7 @@ const coAfterClamp = docAfterClamp && docAfterClamp.find((b) => b.id === 'rh-cal
 ok('钳制替换后 codeBlock 原样存活（源码块不被跨越）', !!codeAfterClamp && codeAfterClamp.text === 'code line', JSON.stringify(codeAfterClamp));
 ok('钳制替换未及 p3：仍为 尾段 #结尾 补', !!p3AfterClamp && p3AfterClamp.text === '尾段 #结尾 补', JSON.stringify(p3AfterClamp));
 ok('钳制替换落头块：callout = 提示Z', !!coAfterClamp && coAfterClamp.text === '提示Z', JSON.stringify(coAfterClamp));
-const diagClamp = await readDiag(page);
+const diagClamp = await readDiagExpect(page, 'sel native-span edit type a=rh-callout@2 f=rh-list@6');
 ok('Diag 钳制记行：焦端被钳为 rh-list@6（codeBlock 前一段末尾）', diagClamp.some((l) => String(l).includes('sel native-span edit type a=rh-callout@2 f=rh-list@6')), '');
 
 // ── 9. 陷阱 1：组字段落全量同步延后 ──
@@ -333,7 +355,7 @@ await page.waitForTimeout(500);
 const docAfterIme = await readDoc(page, '游程宿主篇');
 const p4c = docAfterIme && docAfterIme.find((b) => b.id === 'rh-p4');
 ok('组字结束重放后中间态落模型（延后≠丢弃）', !!p4c && p4c.text === '组字中间态ZZZ', JSON.stringify(p4c));
-const diag2 = await readDiag(page);
+const diag2 = await readDiagExpect(page, 'sync defer composing');
 ok('Diag 有 sync defer composing 记行（陷阱 1 决策点）', diag2.some((l) => String(l).includes('sync defer composing')), '');
 
 // ── 10. 跨段粘贴（S3 守卫 paste 臂）：p3@3 → p4@2，途中隔空段 rh-pe ──
@@ -358,7 +380,7 @@ const docAfterPaste = await readDoc(page, '游程宿主篇');
 const p3Pasted = docAfterPaste && docAfterPaste.find((b) => b.id === 'rh-p3');
 ok('跨段粘贴落模型：p3 = 尾段 贴中间态ZZZ', !!p3Pasted && p3Pasted.text === '尾段 贴中间态ZZZ', JSON.stringify(docAfterPaste && docAfterPaste.map((b) => b.text)));
 ok('跨段粘贴后块数 7 → 5（空段与 p4 被消费）', !!docAfterPaste && docAfterPaste.length === 5 && !docAfterPaste.some((b) => b.id === 'rh-pe') && !docAfterPaste.some((b) => b.id === 'rh-p4'), String(docAfterPaste && docAfterPaste.length));
-const diagPaste = await readDiag(page);
+const diagPaste = await readDiagExpect(page, 'sel native-span edit paste a=rh-p3@3 f=rh-p4@2');
 ok('Diag 有 sel native-span edit paste 记行', diagPaste.some((l) => String(l).includes('sel native-span edit paste a=rh-p3@3 f=rh-p4@2')), '');
 
 await browser.close();

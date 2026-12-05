@@ -5338,7 +5338,66 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-echo "§79 游程宿主化（web-editor-text-run S2；节号沿革：§77 为 S1 行内派生收敛的名义节号、§78 已由 SCROLLTRACE 线占用，本段取 §79）"
+echo "§77 行内派生收敛（web-editor-text-run S1；批七设计 §四登记项 1——S1 落码时仅名义节号，批七 S5 收口实设本节销账）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §77 " + msg)
+core = root / "rust/crates/core/src"
+core_md = (core / "md.rs").read_text(encoding="utf-8")
+inline_ed = (core / "inline_editor.rs").read_text(encoding="utf-8")
+core_tests = (root / "rust/crates/core/tests/inline_editor.rs").read_text(encoding="utf-8")
+list_rs = (web / "src/list.rs").read_text(encoding="utf-8")
+dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
+ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
+# 文法单点：core tag_spans + 与卡面扫描同口径的金标测
+if "pub fn tag_spans(" not in core_md:
+    bad("core 文法单点 tag_spans 缺失（md.rs）")
+if "fn tag_spans_grammar_matches_card_scan" not in core_md:
+    bad("tag_spans 与卡面扫描同口径测缺失（md.rs）")
+# 卡面派生只经单点（scan_tags / strip_tag_tokens 双消费）
+if list_rs.count("moment_core::tag_spans(") < 2:
+    bad(f"list.rs 经 tag_spans 派生应 ≥2 处（scan_tags/strip_tag_tokens），实 {list_rs.count('moment_core::tag_spans(')}")
+# 编辑面涂装版产出点：#标签胶囊与 ==高亮== 同遍派生
+if "pub fn inlines_to_editor_html_painted(" not in inline_ed:
+    bad("涂装版产出点 inlines_to_editor_html_painted 缺失（inline_editor.rs）")
+if "span class=\\\"mn-tag\\\"" not in inline_ed or "mark class=\\\"moment-highlight\\\"" not in inline_ed:
+    bad("涂装产出形态缺失（mn-tag span / moment-highlight mark）")
+# 往返测在位（涂装读回无损 + 字面恒等）
+for t in ("fn painted_derivation_roundtrip", "fn literal_identity_painted"):
+    if t not in core_tests:
+        bad(f"涂装往返测缺失：{t}")
+# 落模型后同拍回推单点（dispatch queue_inline_paints → __mnPaint）
+if "fn queue_inline_paints(" not in dispatch or "__mnPaint" not in dispatch:
+    bad("dispatch 涂装回推单点缺失（queue_inline_paints/__mnPaint）")
+if "__mnPaint" not in ejs:
+    bad("桥 __mnPaint 消费面缺失（editor.js）")
+# 旧实时高亮事件路退役零残留（函数定义/调用形态；注释沿革提及不算）
+if "realtimeHighlight(" in ejs or "function realtimeHighlight" in ejs:
+    bad("realtimeHighlight 事件路残留（S1 应整段退役）")
+# 胶囊样式与卡面同令牌
+if ".mn-tag {" not in css:
+    bad("CSS .mn-tag 规则缺失（editor.css）")
+# 探针在位并登记
+if not (root / "tests/probe_inline_paint.mjs").exists():
+    bad("探针 tests/probe_inline_paint.mjs 缺失")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_inline_paint" not in run_all:
+    bad("探针未登记 run_all_tests.sh")
+if not fail:
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag 同遍）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / .mn-tag 同令牌 / 探针登记 run_all")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
+
+echo "§79 游程宿主化（web-editor-text-run S2；节号沿革：§77 行内派生收敛已由批七 S5 实设、§78 为 SCROLLTRACE 线，本段 §79；探针债④ Diag 等待口径改判同批入锁）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
@@ -5396,8 +5455,21 @@ if not (root / "tests/probe_run_host.mjs").exists():
 run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
 if "probe_run_host" not in run_all:
     bad("探针未登记 run_all_tests.sh")
+# 探针债④（批七 S5 改判入锁）：Diag 落盘 1000ms 去抖——读面须条件轮询
+# （readDiagExpect + DIAG_WAIT_MS ≥2500），固定短等待后直读形态缺席
+import re
+probe_rh = (root / "tests/probe_run_host.mjs").read_text(encoding="utf-8")
+if "readDiagExpect" not in probe_rh or "DIAG_WAIT_MS" not in probe_rh:
+    bad("probe_run_host Diag 读面未改判（readDiagExpect/DIAG_WAIT_MS 缺失）")
+m = re.search(r"DIAG_WAIT_MS = (\d+)", probe_rh)
+if not m or int(m.group(1)) < 2500:
+    bad("probe_run_host DIAG_WAIT_MS 应 ≥2500（Diag 落盘去抖 1000ms 口径）")
+if "await readDiag(page)" in probe_rh:
+    bad("probe_run_host 仍有固定等待后直读 Diag 的旧形态（await readDiag(page)）")
+if probe_rh.count("readDiagExpect(page") < 5:
+    bad(f"probe_run_host Diag 读点应 5 处全改判，实 {probe_rh.count('readDiagExpect(page')}")
 if not fail:
-    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 run_all")
+    print("✓ §79 游程宿主化：text_runs 单点四段种 / RunHost+list-wrap 宿主形态 / RunLine 非受控不自带 CE / flow_runs 退役零残留 / 装配三处 / 桥三陷阱锚（hostOf 聚焦≥6+跟踪器+组字延后；跨段守卫 S3 改判见 §81）/ CSS 宿主中性与 72ch 三组 / 探针登记 run_all / Diag 读面债④改判锁（条件轮询 ≥2500ms）")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
