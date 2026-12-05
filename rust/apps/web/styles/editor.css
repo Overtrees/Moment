@@ -1213,7 +1213,25 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 
 /* ===== 本应用适配层：把逐块 contenteditable 的 DOM 接到原版度量上 ===== */
 /* 编辑器根与正文容器 */
-.detail { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
+/* 整页高口径收敛（fix_web_editor_scroll_bg_seam，2026-12-04）：
+   此前 min-height:100dvh 系原版两层同值的沿袭——dvh 在 iOS
+   Safari 随动态工具栏伸缩于滚动手势中途变化，本层高度、
+   #editor-root（背景层）高度与文档高度随之同拍变化，合成器
+   须在手势中重绘整页背景层，重绘边界呈横向接缝（用户真机
+   实报：编辑页上滚时背景像被分割开、接缝见于页面下部横幅
+   附近；同一存储横幅在首页/设置页等诸页同式悬浮皆无恙、
+   唯编辑页——全站窗口滚动页中唯本层以动态视口单位定整页
+   高，即差集本体）。改判 100vh 与全站同构：body 与各页包
+   裹（.recycle-page/.advanced-page/.diag-page/子页根 div）
+   恒以 100vh（大视口高、滚动中不变）定尺，文档高度在滚动
+   中恒定、无手势中重绘。100dvh 路线已于 2026-11-20 安全
+   区定案否决，本层为其残存实例、就此清零（浮层 caps 的
+   dvh 用法——菜单面板/底表 max-height——不入文档高度链、
+   不在本病面，维持原值）。落焦背景区口径不变义：.detail
+   本体受理头部以下点按落焦的几何判定只读其盒，静止态本
+   层高度与诸页同式（视口高下限），受理面不缩。§74 静态
+   锁 + probe_editor_bg_seam 守。 */
+.detail { min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); position: relative; }
 .editor-pad { padding: calc(env(safe-area-inset-top) + 155px) 16px calc(env(safe-area-inset-bottom) + 32px); }
 @media (max-width: 430px) { .editor-pad { padding-left: 16px; padding-right: 16px; } }
 /* 标题坞（原版 .editor-title-dock 的行/列两态由 .scrolled 切换）。
