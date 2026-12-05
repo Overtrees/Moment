@@ -1735,57 +1735,27 @@ else
 fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184])"; else echo "FAIL"; exit 1; fi
-# ── [185] DA185 定界符内回车自动闭合
-# （feat_delim_autoclose，用户 2026-11-30
-# 批准立项的增强，原登记 fix_inline_math_
-# enter_vanish §47「基线不改、增强待裁」；
-# Web 无自动闭合面、原生自立规格见报告 §0）：
-# 分析器独立文件纯函数（切分口径镜像 core
-# split_math、门控复用首页同规移植不造副本）、
-# splitBlock 段落门后单点接入（pushHistory
-# 前调整 = 一步撤销）、Diag 触发/skip 记行、
-# 构建 66 遍接线、场景七格。本组锁机制在
-# 位；分析器行为由本地真编译用例表 25 格锁
-# （报告 §四），真机行为由 math_render_
-# roundtrip 场景自动闭合格锁（0.9.91 装机
-# 判读）。组号合流定号 [185]（本线自编
-# [183]：当时 [182] 为场景量法线 SA 预留）。
-echo "[185] DA185 定界符自动闭合（分析器/接入/Diag/构建/场景）"
-DELIM=MomentDelimClose.swift
-if [ -f "$DELIM" ] \
-   && has 'enum DelimAutoclose' "$DELIM" \
-   && has 'static func evaluate' "$DELIM" \
-   && has 'static func apply(' "$DELIM" \
-   && has 'MemoItem.stripLooksLikeMath(' "$DELIM" \
-   && ! grep -q 'import UIKit' "$DELIM" \
-   && ! grep -q 'import SwiftUI' "$DELIM" \
-   ; then ok "DA185-1 分析器独立成文：纯函数 evaluate/apply 在位、门控复用 stripLooksLikeMath 单源、无 UI 框架依赖"; else bad "DA185-1 分析器形态漂移（文件/入口/门控复用/纯度）"; fi
-if has 'EDIT delim autoclose' "$EMODELALL" \
-   && has 'skip reason=' "$EMODELALL" \
-   && [ "$(grep -c 'DelimAutoclose.evaluate' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'DelimAutoclose.apply' "$EMODELALL")" = 1 ] \
-   && [ "$(grep -c 'DelimAutoclose' "$ETEXTALL")" = 0 ] \
-   ; then ok "DA185-2 splitBlock 单点接入：evaluate/apply 各恰一处、shouldChange 面零介入、触发与 skip reason 记行在位"; else bad "DA185-2 接入漂移（接入点复数/消费方打补丁/记行缺失）"; fi
-if [ "$(grep -c 'MomentDelimClose.swift' "$SH")" = 195 ] \
-   && [ "$(grep -c 'delim_close.o' "$SH")" = 2 ] \
-   && has '-primary-file "$HERE/MomentDelimClose.swift"' "$SH" \
-   ; then ok "DA185-3 构建接线：66 遍全列 + 自有 primary 遍 + 链接行 delim_close.o"; else bad "DA185-3 构建接线漂移（遍数/primary/链接）"; fi
-if has '"MomentDelimClose.swift"' "$DCOV" \
-   && has '"EDIT delim autoclose"' "$DCOV" \
-   ; then ok "DA185-4 诊断普查认领：文件入 editor 模块 + 锚入 editor anchors（DC181 双向对账覆盖）"; else bad "DA185-4 普查认领缺失"; fi
-if [ "$(grep -c 'autocloseStep' "$UITESTALL")" = 2 ] \
-   && has 'ac_inline_pair' "$UITESTALL" \
-   && has 'ac_display_pair' "$UITESTALL" \
-   && has 'ac_inline_open' "$UITESTALL" \
-   && has 'ac_display_open' "$UITESTALL" \
-   && has 'nt_outside' "$UITESTALL" \
-   && has 'nt_code' "$UITESTALL" \
-   && has 'nt_gate' "$UITESTALL" \
-   && has 'text: "$$a+b$$"' "$UITESTALL" \
-   && has 'text: "$x+y"' "$UITESTALL" \
-   ; then ok "DA185-5 场景七格在位：steps 接入 autocloseStep（enter 后/reentry 前）+ 四正格三对照格 + 夹具新块"; else bad "DA185-5 场景格漂移"; fi
+# ── [185] 改判（2026-12-05，fix_editor_md_
+# dual_state，设计 §5.9① + §6.1，R51）：定
+# 界符自动闭合整面退役——含公式段回车统一
+# 走 MD commit、提交不补闭合（$ 对保护靠派
+# 生重切）；MomentDelimClose.swift 整删、
+# splitBlock 接入与场景七格、夹具专用块同
+# 批清零。本组改判为退役锁：文件缺席 + 标
+# 识与记行于 app 源码零残留 + 构建链接无
+# delim_close.o。原 DA185-1..5 在位锁随机
+# 制退役整组改判，血统见设计报告 §六。
+echo "[185] DA185 定界符自动闭合退役锁（双态改判）"
+if [ ! -f MomentDelimClose.swift ] \
+   && [ "$(grep -c 'DelimAutoclose' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c 'DelimClose' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c 'EDIT delim autoclose' "$EMODELALL")" = 0 ] \
+   && [ "$(grep -c 'autocloseStep' "$UITESTALL")" = 0 ] \
+   && [ "$(grep -c 'delim_close.o' "$SH")" = 0 ] \
+   ; then ok "DA185-R 自动闭合整面退役：文件缺席 + 源码/场景/构建零残留"; else bad "DA185-R 自动闭合退役残留"; fi
 echo
 if [ "$fail" = 0 ]; then echo "ALL PASS (incl [65][66][67][68][69][70][71][72][73][74][75][76][77][78][79][80][81][82][83][84][85][86][87][88][89][90][91][92][93][94][95][96][97][98][99][100][101][102][103][104][105][106][107][108][109][110][111][112][113][114][115][116][117][118][119][120][121][122][123][124][125][126][127][128][129][130][131][132][133][134][135][136][137][138][139][140][141][142][143][144][145][146][147][148][149][150][151][152][153][154][155][156][157][158][159][160][161][162][163][164][165][166][167][168][169][170][171][172][173][174][175][176][177][178][179][180][181][182][183][184][185])"; else echo "FAIL"; exit 1; fi
+
 echo "[186] 显式粗体形态单源收口锁（refactor_bold_single_source，用户 2026-11-30 21:37 批准：(b) 类约 88 处显式粗体散落形态全量收口——普查实测 A 类 SwiftUI .system(size:weight:.bold) 直造 94（app 内 93 + 扩展 1）+ B 类 .weight(.bold) 5（app 内 1 + 扩展 4）+ D 类 descriptor UIFont.Weight.bold 字面 1；收口 = app 内 A 类逐处改走 FontFactory.font(size:weight:)（参数逐字不变、effectiveWeight 对 .bold 恒等、呈现逐值等价）、B 类桥指纹行经工厂 mono 形参、D 类构造逐字迁入工厂新单点 boldVariant(of:)；白名单两处明示——MomentLiveOpsWidget.swift 扩展独立模块（与 Attributes 两文件单独成模块、链不到 app 进程工厂，其 5 处形态为扩展面自有）、MomentEditorView.capsuleHeight 未缩放基准常量（DT36-1 同族：缩放基准本身不可缩放、且只读 lineHeight）；E 类 Marks traitBold 为属性串变体/回读判定机制（基字体经工厂、非字重字面）不在字面收口面、登记在册；组号合流定号 [186]（本线自编 [182] 按合流序顺延）、锁值/判据一字不动）"
 # BS186-1 旁路粗体形态普查：.system( 跨度含
 # .bold / .weight(.bold) / UIFont.Weight.bold

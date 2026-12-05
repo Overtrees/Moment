@@ -6191,7 +6191,7 @@ else
   bad "RD249 游程呈现链漂移：$RD249OUT"
 fi
 
-echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw/pilldraw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + slash_menu_flow + editor_selection_crossline）"
+echo "[250] 呈现单点与片段工厂契约（fix_run_decor_carrier_20261205：op 驱动呈现单点 presentFromModel + 工厂契约三参签名修通 + done 灰派生单点 + enter_split 景注册。本组归静态段，行为判读归装机 Diag 时序对账（op 记行→EDIT run present <reason>、frag factory→decor draw/pilldraw、snap px）与桥景 enter_split + hashtag_pill_roundtrip + md_dual_state + editor_selection_crossline）"
 RD250OUT=$(python3 - <<'PYEOF'
 import sys, glob
 def rd(p):
@@ -6212,6 +6212,7 @@ modelcards = rd("MomentEditorModelCards.swift")
 tokens = rd("MomentTokens.swift")
 driver = rd("MomentBridgeUITestDriver.swift")
 entersplit = rd("MomentBridgeUITestEnterSplit.swift")
+mddual = rd("MomentBridgeUITestMdDualState.swift")
 appall = ""
 for p in glob.glob("Moment*.swift"):
     appall += rd(p)
@@ -6288,6 +6289,19 @@ need("RD250-4 scenario-body",
      and "EDIT run present " in entersplit
      and "shiftHeld = true" in entersplit
      and "no_new_block" in entersplit)
+# RD250-5 md_dual_state 景（fix_editor_md_
+# dual_state §6.2）：注册 + 双态回路关键步与
+# 三入口步在位（景体判读归桥景实跑）。
+need("RD250-5 scenario-registered",
+     '"md_dual_state"' in driver
+     and "UITestScenarioMdDualState" in driver)
+need("RD250-5 scenario-body",
+     "forge todo enters editing" in mddual
+     and "enter commits to preview" in mddual
+     and "selection applies heading" in mddual
+     and "browse opens and applies" in mddual
+     and "math para enter commits literally"
+     in mddual)
 if problems:
     print("RD250 FAIL: " + "; ".join(problems))
     sys.exit(1)
@@ -6295,7 +6309,7 @@ print("RD250 OK")
 PYEOF
 )
 if [ "$RD250OUT" = "RD250 OK" ]; then
-  ok "RD250-1..4 呈现单点（op 直达清单 / 工厂契约签名 / done 灰派生单点 / enter_split 景）"
+  ok "RD250-1..5 呈现单点（op 直达清单 / 工厂契约签名 / done 灰派生单点 / enter_split 景 / md_dual_state 景）"
 else
   bad "RD250 呈现单点漂移：$RD250OUT"
 fi

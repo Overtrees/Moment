@@ -60,6 +60,9 @@ UITESTMED=MomentBridgeUITestMedia.swift
 # 121 增补（fix_run_decor_carrier_20261205）：
 # Slash 后接 EnterSplit（回车拆段景分册），
 # 件数 26→27。
+# 双态增补（fix_editor_md_dual_state_20261205）：
+# EnterSplit 后接 MdDualState（MD 双态景分
+# 册），件数 27→28。
 UITESTALL=$(mktemp /tmp/moment_uitest_family.XXXXXX)
 cat MomentBridgeUITest.swift \
   MomentBridgeUITestFixture.swift \
@@ -72,6 +75,7 @@ cat MomentBridgeUITest.swift \
   MomentBridgeUITestMath.swift \
   MomentBridgeUITestSlash.swift \
   MomentBridgeUITestEnterSplit.swift \
+  MomentBridgeUITestMdDualState.swift \
   MomentBridgeUITestMathSteps.swift \
   MomentBridgeUITestBlocks.swift \
   MomentBridgeUITestUndoTail.swift \

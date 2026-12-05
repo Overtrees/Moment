@@ -361,6 +361,15 @@ final class RunCoordinator: NSObject,
                 replacement: text)
             return true
         }
+        if text == "\n", ed.isMdEditing(block) {
+            // MD 编辑态回车 = 提交生效（双态
+            // §5.5）：不拆段、不产新块；判据单
+            // 点 isMdEditing 与块面 shouldChange
+            // 同位同式（MD 段恒走单块行、本臂为
+            // 分发同构的收敛兜底）。
+            ed.commitMdEdit(block)
+            return false
+        }
         let lines = text
             .replacingOccurrences(of: "\r\n", with: "\n")
             .components(separatedBy: "\n")
@@ -689,7 +698,6 @@ final class RunCoordinator: NSObject,
                 lastSignature = ""
             }
         }
-        ed.applySmartPrefixIfNeeded()
         // 组字提交拍（T3 覆盖面保留，主线裁定
         // 4）：提交后对光标段再派生一遍——主路径
         // 已在上方 repaint 覆盖未组字直打；组字
@@ -739,6 +747,14 @@ final class RunCoordinator: NSObject,
         }
         if tv.markedTextRange == nil {
             noteSelSpan(tv)
+        }
+        // 选区条分流源回写（MD 菜单入口②③）：
+        // 选区起点块 + 非零选区位单点回写（块
+        // 面 TextCoordinator 同点同式）。
+        if tv.markedTextRange == nil, let caret {
+            ed.liveSelBlockId = caret.block.id
+            ed.liveSelHasRange =
+                tv.selectedRange.length > 0
         }
         if tv.markedTextRange == nil,
            let caret,

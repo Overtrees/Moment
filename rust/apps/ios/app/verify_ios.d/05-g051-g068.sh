@@ -1523,14 +1523,20 @@ fi
 # （围栏夹原 runs）；无条件整体替换式赋值消
 # 失（段内 b.runs = 赋值恰 2 = 两支各一）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-EB63SEG_MB=$(awk '/case "mathBlock":/ {f=1} f {print} f && /case "callout":/ {exit}' "$EMODELALL")
-if echo "$EB63SEG_MB" | grep -q 'if b.text.isEmpty' \
-  && echo "$EB63SEG_MB" | grep -qF '["text": "$$\n"]] + b.runs' \
-  && echo "$EB63SEG_MB" | grep -qF '"$$\n\n$$"' \
-  && [ "$(echo "$EB63SEG_MB" | grep -c 'b.runs = ')" = 2 ]; then
-  ok "EB63-3 公式块转换围栏保正文（空支产出与旧逐字同）"
+# 改判（2026-12-05，fix_editor_md_dual_state，
+# R51）：取段与判据随 forge 整替改判——forgeMd
+# 段内围栏两行夹内容行原样（wrap("") 直通、正
+# 文 runs 不改写）、整块 runs 单点赋值恰 1；空
+# 内容时内容行为空行、产出与旧三行同形。命题
+# 不变（公式块围栏保正文）。
+EB63SEG_MB=$(awk '/func forgeMd/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if echo "$EB63SEG_MB" | grep -q 'case "codeBlock", "mathBlock":' \
+  && echo "$EB63SEG_MB" | grep -qF 'for l in lines { wrap("", l.runs) }' \
+  && echo "$EB63SEG_MB" | grep -q 'forged.append' \
+  && [ "$(echo "$EB63SEG_MB" | grep -c 'b.runs = ')" = 1 ]; then
+  ok "EB63-3 公式块 forge 围栏保正文（双态改判）"
 else
-  bad "EB63-3 公式块转换保内容形态漂移"
+  bad "EB63-3 公式块 forge 保内容形态漂移"
 fi
 # EB63-4 链接表单延迟剥离（F-13）：applyIn-
 # lineSlash 段内 link 记账行号 < 首个 remove-
@@ -1541,7 +1547,7 @@ fi
 EB63SEG_AIS=$(awk '/func applyInlineSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 EB63_LN_LINK=$(echo "$EB63SEG_AIS" | grep -n 'if act == "link"' | head -1 | cut -d: -f1)
 EB63_LN_RM=$(echo "$EB63SEG_AIS" | grep -n 'removeRunRange' | head -1 | cut -d: -f1)
-EB63SEG_AS=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+EB63SEG_AS=$(awk '/func executeSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
 if [ -n "$EB63_LN_LINK" ] && [ -n "$EB63_LN_RM" ] \
   && [ "$EB63_LN_LINK" -lt "$EB63_LN_RM" ] \
   && echo "$EB63SEG_AIS" | grep -q 'linkTokenLen = slashTokenLen' \

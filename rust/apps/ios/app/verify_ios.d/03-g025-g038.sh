@@ -263,7 +263,7 @@ for s in 'static let catalog' 'Self.catalog\[scenario\]' \
          'title_capsule_reedit' \
          'title_capsule_reedit_compact' \
          'title_caret_assert' 'title_commit_escape' \
-         'done_capsule_cycle' 'slash_menu_flow' \
+         'done_capsule_cycle' 'md_dual_state' \
          'block_type_matrix'; do
   echo "$ucode" | grep -q "$s" || u4aok=0
 done
@@ -343,36 +343,27 @@ fi
 
 # ── E3 条目（转换语义单点化，impl_conversion_e3.md；
 # 场景本体 EDT-16/17 归 U4a，本组只锁落码构造）──
-# B25-E3-1 转换单点：convertNodeType 定义恰 1、
-# clearTypeFields 定义恰 1；调用点全集逐个点名
-# 恰 2——① applySlash 的 convert 闭包（斜杠路
-# 径）② convertSmartPrefix（E1 智能前缀路径）。
-# ②系 2026-11-27 跨批对账改锚：F-02 智能前缀
-# 转换与斜杠同构、正当经同一漏斗（逐点列名与
-# 正当性见 impl_editor_loop_e1.md F-02 节）；
-# 两段各恰 1 + 总数恰 2，防无名第三点混入、亦
-# 防任一点名路径脱漏斗。
-# 改判（2026-12-04，fix_setblocktype_retire，
-# R51）：原第三点 setBlockType（模型直入路径）
-# 整段退役——其产品消费方（块菜单）已随样式
-# 菜单退役归零、仅剩桥景消费，用户裁「无消费
-# 方即去除」，桥景转换步改走斜杠路径同义复
-# 测；本锁同步摘除直入段锚与计数（3→2）。
-# PD73 口径：段锚腿（echo 段回读）本不入
-# CNT 分类、总数行系同行改值，本锁 CNT 净
-# 0（本批 CNT 实降 1 在 E3-6 菜单条件腿）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-E3SEG_SLASH=$(awk '/func applySlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-E3SEG_SMART=$(awk '/func convertSmartPrefix/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
-if [ "$(grep -c 'func convertNodeType' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'func clearTypeFields' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'convertNodeType(b' "$EMODELALL")" = 2 ] \
-  && [ "$(echo "$E3SEG_SLASH" | grep -c 'convertNodeType(b')" = 1 ] \
-  && [ "$(echo "$E3SEG_SMART" | grep -c 'convertNodeType(b')" = 1 ]; then
-  ok "B25-E3-1 转换单点在位（定义 1 + 两路径逐点点名：斜杠/智能前缀）"
+# B25-E3-1 改判（2026-12-05，fix_editor_md_
+# dual_state，设计 §6.1，R51）：类型转换整面
+# 退役——convertNodeType/clearTypeFields/
+# convertSmartPrefix 于模型全集零残留（负对
+# 照）；MD 语法项改走 forge 单点：forgeMd 定
+# 义恰 1、executeSlash 段内调用恰 1（斜杠三
+# 入口共用同一执行体）。原锁（转换单点 + 两
+# 路径逐点点名）随机制退役整组改判，血统见
+# docs/reports/fix_editor_md_dual_state_
+# 20261205.md §六。
+E3SEG_EXEC=$(awk '/func executeSlash/ {f=1} f {print} f && /^    }$/ {exit}' "$EMODELALL")
+if [ "$(grep -c 'func forgeMd' "$EMODELALL")" = 1 ] \
+  && [ "$(echo "$E3SEG_EXEC" | grep -c 'forgeMd(act, on:')" = 1 ] \
+  && [ "$(grep -c 'convertNodeType' "$EMODELALL")" = 0 ] \
+  && [ "$(grep -c 'clearTypeFields' "$EMODELALL")" = 0 ] \
+  && [ "$(grep -c 'convertSmartPrefix' "$EMODELALL")" = 0 ]; then
+  ok "B25-E3-1 forge 单点在位 + 转换路零残留（双态改判）"
 else
-  bad "B25-E3-1 转换单点缺失或路径未收敛"
+  bad "B25-E3-1 forge 单点缺失或转换路残留"
 fi
+
 # B25-E3-2 变体保留负查（M-04）：全文件不得再
 # 有 calloutType 赋值写点（旧斜杠恒写 note 已删；
 # 读取面 calloutVariant 不在此列）。
@@ -406,46 +397,35 @@ if [ "$(grep -c 'setListStart(nl, listStart(of: list)' "$EMODELALL")" = 2 ] \
 else
   bad "B25-E3-4 start 传递/递增计数漂移"
 fi
-# B25-E3-5 逐行拆项 + 剥前缀 + 尾随空段
-# （F-06/M-05/M-03）：行集三助手定义在位、列表
-# case 走 listLineRuns、尾随空段助手单点共用
-# （ensureTrailingEmptyPara 定义 1 + 调用 3；
-# 计数原为 3，callout 扩围微批新增斜杠调用 1
-# 后改判为 4，见 fix_callout_trailing_para.md）。
-# 改判（2026-12-04，fix_setblocktype_retire，
-# R51）：setBlockType 整段退役摘除其尾随空段
-# 调用 1，总数 4→3（定义 1 + 斜杠 todo/callout
-# 两臂调用 2），PD73 CNT 存量不变（同行改值）。
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
+# B25-E3-5 改判（2026-12-05，fix_editor_md_
+# dual_state，R51）：逐行拆项助手随转换路退
+# 役收敛——stripMdLineRuns/runsSplitByLine 定
+# 义各 1（forge 行集单点在位）；listLineRuns/
+# joinedLineRuns/ensureTrailingEmptyPara 随
+# 其唯一消费方（convert 臂）整段退役、零残
+# 留（负对照）。原锁的尾随空段计数腿与列表
+# case 腿随机制退役摘除，血统见设计 §6.1。
 if [ "$(grep -c 'func stripMdLineRuns' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'func listLineRuns' "$EMODELALL")" = 1 ] \
   && [ "$(grep -c 'func runsSplitByLine' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'let lineRuns = listLineRuns(b)' "$EMODELALL")" = 1 ] \
-  && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODELALL")" = 3 ]; then
-  ok "B25-E3-5 逐行拆项/剥前缀/尾随空段构造齐全"
+  && [ "$(grep -c 'listLineRuns' "$EMODELALL")" = 0 ] \
+  && [ "$(grep -c 'joinedLineRuns' "$EMODELALL")" = 0 ] \
+  && [ "$(grep -c 'ensureTrailingEmptyPara' "$EMODELALL")" = 0 ]; then
+  ok "B25-E3-5 forge 行集助手在位 + 转换行集助手零残留（双态改判）"
 else
-  bad "B25-E3-5 F-06/M-05/M-03 构造缺失"
+  bad "B25-E3-5 行集助手漂移或退役残留"
 fi
-# B25-E3-6 callout 尾随空段（微批
-# fix_callout_trailing_para.md，Web op_convert
-# 顶层臂 callout 与 todo 同臂）：斜杠 callout
-# convert（全文件恰 1）后紧跟顶层守卫补段——
-# 守卫与调用在其后 8 行内同在（列表项升格路
-# 守卫外不补，Web Item 臂同口径）。
-# 改判（2026-12-04，fix_setblocktype_retire，
-# R51）：原菜单路径腿（setBlockType 内
-# todo||callout 扩条件恰 1）随函数整段退役摘
-# 除——菜单路径已不存在，本锁自此只守斜杠单
-# 路径接入；PD73 CNT 存量随之实降 1（帽不动）。
-calloutpos=$(grep -n 'convert("callout")' "$EMODELALL" | head -1 | cut -d: -f1)
-# 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ -n "$calloutpos" ] \
-  && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODELALL" | grep -q 'if parentList == nil' \
-  && sed -n "${calloutpos},$((calloutpos + 8))p" "$EMODELALL" | grep -q 'ensureTrailingEmptyPara(after: b)'; then
-  ok "B25-E3-6 callout 尾随空段斜杠顶层守卫接入（菜单路径已随 setBlockType 退役）"
+# B25-E3-6 改判（2026-12-05，fix_editor_md_
+# dual_state，R51）：callout 尾随空段命题随
+# 转换路整面退役删除——convert("callout")
+# 写点零残留即本锁全义（forge callout 不补
+# 尾随段，续写走 below 落点，md_dual_state
+# 景覆盖）；原顶层守卫接入锁随机制退役。
+if [ "$(grep -c 'convert("callout")' "$EMODELALL")" = 0 ]; then
+  ok "B25-E3-6 callout 转换写点零残留（双态改判）"
 else
-  bad "B25-E3-6 callout 尾随空段接入缺失"
+  bad "B25-E3-6 callout 转换写点残留"
 fi
+
 # B25-11 UITest 目录普查（偿还批四 C-4，audit_
 # patch_debt §九.4）：catalog 二十九景名集与
 # 登记期望恒等（期望出处：plan_selftest_
@@ -500,7 +480,7 @@ want = {
     "title_capsule_reedit_compact",
     "title_caret_assert", "title_commit_escape",
     "title_center_geometry", "done_capsule_cycle",
-    "slash_menu_flow", "enter_split",
+    "md_dual_state", "enter_split",
     "block_type_matrix",
     "undo_redo_roundtrip", "image_block_seated_load",
     "gallery_items_follow", "gallery_add_append",

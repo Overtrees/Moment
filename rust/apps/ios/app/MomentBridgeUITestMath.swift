@@ -188,7 +188,6 @@ enum UITestScenarioMathRender {
             gated(controlRestStep()),
             gated(doneStep()),
             gated(enterStep()),
-            gated(autocloseStep()),
             gated(reentryStep()),
             UITestShared.closeStep(),
         ]

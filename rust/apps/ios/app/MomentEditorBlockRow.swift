@@ -218,6 +218,14 @@ struct BlockRow: View {
                         "beginMdEdit": { _ in
                             editor.beginMdEdit(block)
                         },
+                        // MD 渲染态 below 点按的驱动
+                        // 同体（fix_editor_md_dual_
+                        // state）：与 MdPreviewView
+                        // 点按分工的 below 支同调
+                        // focusBelowMd 具名入口。
+                        "tapBelow": { _ in
+                            editor.focusBelowMd(block)
+                        },
                     ],
                     state: [
                         "type": { block.type },

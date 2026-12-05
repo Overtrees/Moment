@@ -376,18 +376,6 @@ enum UITestFixtureTemplate {
                 node("paragraph",
                      text: "**自检粗体** 与 ==自检高亮=="),
                 node("paragraph", text: "自检普通段落"),
-                // 自动闭合格（feat_delim_autoclose）：
-                // 已闭合对行内/块级、未闭合行内/块
-                // 级四格 + 不触发对照三格（定界符
-                // 外/代码段内/门控不过），文本互不
-                // 重复、按原文逐字定位。
-                node("paragraph", text: "$x+y$"),
-                node("paragraph", text: "$$a+b$$"),
-                node("paragraph", text: "$x+y"),
-                node("paragraph", text: "$$a+b"),
-                node("paragraph", text: "价 $a$ 后"),
-                node("paragraph", text: "码 `$a$` 尾"),
-                node("paragraph", text: "$a b$"),
             ] + (1...3).map {
                 node("paragraph",
                      text: "自检填充 \($0)")

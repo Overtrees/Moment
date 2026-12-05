@@ -978,6 +978,22 @@ final class EditorModel: ObservableObject {
     var slashTokenLen = 0
     var slashSelStart = 0
     var slashSelLen = 0
+    /// 斜杠面板浏览模式（MD 菜单入口③，17:12
+    /// 增补）：工具栏钮开面板时无 token——快照
+    /// 以零长 token + 当前选区预置，执行仍走
+    /// applySlash 单点；updateSlash 在浏览态对
+    /// 触发块跳过 token 重判（打字不关面板），
+    /// 焦点离块即失效（守卫内自清）。
+    var slashBrowse = false
+    /// 选区条状态（MD 菜单入口②③分流源）：当
+    /// 前聚焦文本视图的选区所在块与「有非零选
+    /// 区」位，由两协调器 didChangeSelection 单
+    /// 点回写；条面据此分流（有选区 = 套用条、
+    /// 无选区 = 开菜单钮）。仅呈现分流消费，不
+    /// 入任何编辑判据（套用执行时按活视图选区
+    /// 现取现算，见 applySlashFromSelection）。
+    @Published var liveSelBlockId: String?
+    @Published var liveSelHasRange = false
     var linkSelStart = 0
     var linkSelLen = 0
     var linkTokenStart = 0
