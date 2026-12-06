@@ -95,6 +95,10 @@
 - Web 开屏：全铺满重构已部署（根背景单点持渐变、普通页面形态）；
   深色开屏维持近黑灰阶口径（与原生规格一致，2026-12-01 已证
   非缺陷，无待办）。
+- Web 编辑页自定义备忘背景与浏览器 theme-color：已由统一根色落地
+  （`apply_root_bg` 同拍 `distribute_theme_color`，见
+  `feat_web_splash_rust_page`；编辑页整屏背景根单源见 `80998559` /
+  `fix_web_bg_root_single_20261205`），不再另线。
 
 ## 待办大项
 
@@ -156,7 +160,8 @@
     （大改，另线推进）。
 - SQLite 双写观察期计数器出口达成后翻旗标、发默认 sqlite
   切换版（见上）。
-- 应用自定义备忘背景不写 theme-color 另线登记。
+- 应用自定义备忘背景与 theme-color：已由统一根色落地（`apply_root_bg`
+  同拍分发；编辑页整屏背景根单源 `80998559`），不再另线登记。
 - 诊断残 gap 已立项（见
   `docs/reports/plan_diag_gap_bridge_web_dd211_20261206.md`）：
   原生 PDF 成功链已有桥工具 `export_probe`；失败决策支

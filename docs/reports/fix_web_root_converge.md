@@ -94,6 +94,10 @@ rgb(35,121,220)/rgb(31,31,33) 红，本线三面同写后绿。
 
 ## 5. 残差登记（本线范围外）
 
+> **收口注（2026-12-06）**：下列残差已由后续 `feat_web_splash_rust_page`
+> （`84b8bd09`）在 `apply_root_bg` 同拍落地 `distribute_theme_color` 消解；
+> 编辑页整屏背景亦经 `80998559` 收敛根单源。本节保留本线当时账，不作未决。
+
 应用从不写 theme-color：自定义备忘背景时（编辑页根 = 该篇
 effective_bg），theme-color 恒停默认根值，状态栏带与页面根色分叉。
 收敛面在 Rust 应用侧（`apply_root_bg` 同点同步 meta），非 index-only
