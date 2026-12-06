@@ -322,7 +322,10 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
             const buf = await b.arrayBuffer();
             const u8 = new Uint8Array(buf);
             let mime = b.type || '';
-            if (!mime || mime === 'application/octet-stream') {
+            // text/plain：无类型 Blob 经 fetch 后部分环境报成
+            // text/plain（非空/非 octet-stream），旧条件漏嗅探会写出
+            // data:text/plain;base64,+PNG 头。
+            if (!mime || mime === 'application/octet-stream' || mime === 'text/plain') {
               if (u8[0] === 0x89 && u8[1] === 0x50) mime = 'image/png';
               else if (u8[0] === 0xFF && u8[1] === 0xD8) mime = 'image/jpeg';
               else if (u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46) mime = 'image/gif';
@@ -349,7 +352,7 @@ const EXPORT_ASSETS_JS: &str = r##"(async () => {
           const buf = await b.arrayBuffer();
           const u8 = new Uint8Array(buf);
           let mime = b.type || '';
-          if (!mime || mime === 'application/octet-stream') {
+          if (!mime || mime === 'application/octet-stream' || mime === 'text/plain') {
             if (u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70) mime = 'video/mp4';
             else if (u8[0] === 0x1A && u8[1] === 0x45 && u8[2] === 0xDF && u8[3] === 0xA3) mime = 'video/webm';
             else if (u8[0] === 0x4F && u8[1] === 0x67 && u8[2] === 0x67 && u8[3] === 0x53) mime = 'video/ogg';
