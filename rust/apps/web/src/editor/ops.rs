@@ -1523,7 +1523,19 @@ pub(super) fn strip_md_prefixes(text: &str) -> String {
         Some(crate::blocks::MdKind::List { items, .. }) => items.join("\n"),
         Some(crate::blocks::MdKind::Rich(src)) => src,
         Some(crate::blocks::MdKind::Heading { text, .. }) => text,
-        Some(crate::blocks::MdKind::Quote(paras)) => paras.join("\n"),
+        // Quote 剥骨架须逐行保行：core paras 为段落语义
+        // （行间空格合并），直接 join 会丢行界、重套不幂等
+        // （2026-12-06 双态合流批实证）。
+        Some(crate::blocks::MdKind::Quote(_)) => text
+            .split('\n')
+            .map(|l| {
+                let t = l.trim_start();
+                t.strip_prefix('>')
+                    .map(|r| r.strip_prefix(' ').unwrap_or(r))
+                    .unwrap_or(l)
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
         Some(crate::blocks::MdKind::Table { .. }) => text.to_string(),
         Some(crate::blocks::MdKind::Divider) => text.to_string(),
         None => text.to_string(),
@@ -1594,10 +1606,18 @@ pub(super) fn smart_prefix_match(raw: &str) -> Option<PrefixHit> {
 /// divider 的旧元素随类型变更卸载，无需回写，为 None。
 pub(super) fn apply_smart_prefix(
     doc: &mut Signal<Vec<Node>>,
+    skip_bid: Option<&str>,
 ) -> Option<(String, String, usize, Option<String>)> {
     let mut d = doc.read().clone();
     for i in 0..d.len() {
         if d[i].block_type() != Some("paragraph") {
+            continue;
+        }
+        // MD 双态围栏（甲线 §2.5/F2）：源码编辑态中的块
+        // 不被智能前缀转换——其源码以 # /> /[ ] 起首是
+        // 常态，转换会把编辑中的块劫持成真型并令编辑
+        // 态失效。skip_bid = 当前 MdEdit 值（调用方传）。
+        if skip_bid.is_some() && d[i].id.as_deref() == skip_bid {
             continue;
         }
         let raw = d[i].plain_text();
@@ -1793,186 +1813,462 @@ pub(super) fn op_insert_media_placeholder(
     diag::log("EDIT", &format!("slash media placeholder gallery={gallery} {bid}"));
 }
 
-/// 行内 runs 按行切分（G1 唯一新算法面，
-/// plan_web_native_block_compat §2）：产出与 str::lines()
-/// 同口径——尾随换行不产末尾空行、空文本零行、空行产
-/// 空 runs。文本节点按 \n 克隆分段（标记随段走）；容器
-/// 型行内节点（link 等带 children 者）逐行克隆包裹、子
-/// 列递归切分；无文本无子节点者归当前行。文本与子节点
-/// 并存的行内节点以文本为准（编辑器回收的 inlines 无
-/// 此形态）。
-fn split_node_lines(node: &Node, lines: &mut Vec<Vec<Node>>) {
-    if let Some(text) = &node.text {
-        for (k, part) in text.split('\n').enumerate() {
-            if k > 0 {
-                lines.push(Vec::new());
-            }
-            if !part.is_empty() {
-                let mut seg = node.clone();
-                seg.text = Some(part.to_string());
-                lines.last_mut().unwrap().push(seg);
-            }
+/// 斜杠 MD 语法项集（MD 双态重构甲线，
+/// plan_web_md_bistate_core_20261205 §2.5）：这些 act 不
+/// 再产真型块，统一经 op_md_apply 落 MD 源码形态 + 置
+/// 源码编辑态。卡片块（imgTextCard/imageTextRow/
+/// musicCard）、媒体（image/gallery）、行内命令与 link
+/// 不在此列（豁免仅卡片块；行内公式无独立 act、随宿段
+/// 源码同态，见报告 §2.6）。
+pub(super) const MD_BISTATE_ACTS: &[&str] = &[
+    "heading1",
+    "heading2",
+    "heading3",
+    "quote",
+    "todo",
+    "bulletList",
+    "numberList",
+    "codeBlock",
+    "callout",
+];
+
+/// UTF-16 偏移在多行文本中的（行号, 行内偏移）定位
+/// （md_source_for 的落点换算用；越界钳末行末尾）。
+fn locate_utf16(text: &str, pos16: usize) -> (usize, usize) {
+    let mut acc = 0usize;
+    let mut last = (0usize, 0usize);
+    for (i, line) in text.split('\n').enumerate() {
+        let len = line.encode_utf16().count();
+        if pos16 <= acc + len {
+            return (i, pos16 - acc);
         }
-        return;
+        last = (i, len);
+        acc += len + 1;
     }
-    if let Some(kids) = &node.children {
-        let mut sub: Vec<Vec<Node>> = vec![Vec::new()];
-        for k in kids {
-            split_node_lines(k, &mut sub);
-        }
-        for (k, line_kids) in sub.into_iter().enumerate() {
-            if k > 0 {
-                lines.push(Vec::new());
-            }
-            if !line_kids.is_empty() {
-                let mut wrap = node.clone();
-                wrap.children = Some(line_kids);
-                lines.last_mut().unwrap().push(wrap);
-            }
-        }
-        return;
-    }
-    lines.last_mut().unwrap().push(node.clone());
+    last
 }
 
-pub(super) fn split_inlines_by_line(inlines: &[Node]) -> Vec<Vec<Node>> {
-    let total: String = inlines.iter().map(|n| n.plain_text()).collect();
-    if total.is_empty() {
-        return Vec::new();
+/// 逐行包骨架前缀并换算落点（md_source_for 的多行形态
+/// 共用）：prefixes 与 lines 等长，落点 = 所在行前缀长
+/// + 行内偏移（行内偏移已由 locate_utf16 钳过）。
+fn wrap_source_lines(lines: &[&str], prefixes: &[String], caret: (usize, usize)) -> (String, usize) {
+    let mut src = String::new();
+    let mut off = 0usize;
+    for (i, line) in lines.iter().enumerate() {
+        if i > 0 {
+            src.push('\n');
+        }
+        if i == caret.0 {
+            off = src.encode_utf16().count()
+                + prefixes[i].encode_utf16().count()
+                + caret.1.min(lines[i].encode_utf16().count());
+        }
+        src.push_str(&prefixes[i]);
+        src.push_str(line);
     }
-    let mut lines: Vec<Vec<Node>> = vec![Vec::new()];
-    for n in inlines {
-        split_node_lines(n, &mut lines);
-    }
-    if total.ends_with('\n') {
-        lines.pop();
-    }
-    lines
+    (src, off)
 }
 
-fn list_item_node(id: String, kids: Vec<Node>) -> Node {
-    Node {
-        node_type: Some("list-item".to_string()),
-        id: Some(id),
-        children: Some(kids),
-        ..Default::default()
+/// 待办勾选标记剥离（双态套用批往返保真）：行首
+/// `[x] `/`[X] `（已勾）/`[ ] `/`[] `（未勾）是待办
+/// 骨架的一部分，返回（勾选态, 余文本）；无标记返
+/// 回（None, 原行）。标记宽恒 4 个 UTF-16 单位。
+fn strip_todo_marker(line: &str) -> (Option<bool>, &str) {
+    for (p, checked) in [
+        ("[x] ", Some(true)),
+        ("[X] ", Some(true)),
+        ("[ ] ", Some(false)),
+        ("[] ", Some(false)),
+    ] {
+        if let Some(rest) = line.strip_prefix(p) {
+            return (checked, rest);
+        }
+    }
+    (None, line)
+}
+
+/// 源文本本身是 Callout 时的首行原文（类型标记 + 折
+/// 叠符 + 自定义标题所在行）；非 Callout 返回 None。
+fn callout_first_line(text: &str) -> Option<&str> {
+    if matches!(
+        crate::blocks::md_classify(text),
+        Some(crate::blocks::MdKind::Callout { .. })
+    ) {
+        text.lines().next()
+    } else {
+        None
     }
 }
 
-/// 斜杠转换的真型产出（G1/G2 共用单点，
-/// plan_web_native_block_compat §2）：形态换真型、语义
-/// 沿现行转换规则——codeBlock 的 runs 保真直入（D-13
-/// 不剥前缀口径不变）；callout 与列表先剥 MD 前缀（源
-/// 形段落的 runs 是纯文本，剥后以单文本节点承载；未命
-/// 中源形时 runs 原样保标记）；列表逐行拆项（不抄原生
-/// 的整段塞单项，审计 F-06）；空正文沿现行占位口径
-/// （种子文走语言包键 editor.list_seed /
-/// editor.callout_seed，见下方两臂注记）；清字段走
-/// clear_type_fields。
-/// next_id 为列表项 id 工厂（生产传 gen_id、测试注入
-/// 序列——主机靶无 wasm 导入）。返回落点覆盖：仅列表
-/// 需落到含令牌的项，其余返回 None（调用方落本块
-/// tok_pos）。
-pub(super) fn apply_true_block_form(
-    n: &mut Node,
+/// UTF-16 偏移 → 字节下标（套用选区端点换算）：越界
+/// 钳尾、落在多单位字符内时钳到该字符起点。
+fn split_at_utf16(text: &str, off16: usize) -> usize {
+    let mut acc = 0usize;
+    for (b, ch) in text.char_indices() {
+        if acc >= off16 {
+            return b;
+        }
+        acc += ch.len_utf16();
+    }
+    text.len()
+}
+
+/// 斜杠 MD 项的源码构造单点（纯函数、主机可测）：先经
+/// strip_md_prefixes 剥旧骨架（防骨架叠加，与现行剥离
+/// 单点同源），再按 act 包新骨架。text 为令牌剥离后
+/// 的块纯文本，tok_pos 为令牌起点（UTF-16、D-11 口
+/// 径）；剥骨架会改变文本，落点按剥后文本换算、越界
+/// 钳制（与现行转换的落点近似口径同类）。返回（源码,
+/// 源码内落点偏移）。形态口径见报告 §2.5：标题折行
+/// 为单行（Heading 分类限单行）；列表/待办逐行成项；
+/// 空正文占位种子文走语言包键（editor.list_seed /
+/// editor.callout_seed，fix_factory_seed_i18n_2 生产口径，
+/// 2026-12-06 主干合并批移植）；代码空
+/// 围栏落点在围栏内空行、空提交按 C-23 guard 不分类
+/// 退 Plain（现行围栏口径的登记边界）。
+/// 往返保真（双态套用批 §2.8）：strip 对 List 返回的
+/// 项文本保留勾选标记——todo 重套逐行保勾选态重包
+/// （同项幂等、已勾不丢），其余 act 先剥标记再包
+/// （标记属待办骨架、换项即脱，防漏进新骨架成双叠
+/// 或伪文本）；callout 同型重套保首行原文（类型标记
+/// 与自定义标题不被 [!NOTE] 占位覆写）。源分类须在
+/// strip 前判定（strip 后无从分辨「[ ] 起首的列表
+/// 项」与「[ ] 起首的普通文本」）。
+pub(super) fn md_source_for(act: &str, text: &str, tok_pos: usize) -> (String, usize) {
+    let from_list = matches!(
+        crate::blocks::md_classify(text),
+        Some(crate::blocks::MdKind::List { .. })
+    );
+    let raw_body = strip_md_prefixes(text);
+    let body = if act != "todo" && from_list {
+        raw_body
+            .split('\n')
+            .map(|l| strip_todo_marker(l).1)
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        raw_body
+    };
+    let body_len = body.encode_utf16().count();
+    let caret = locate_utf16(&body, tok_pos.min(body_len));
+    let lines: Vec<&str> = body.split('\n').collect();
+    match act {
+        "heading1" | "heading2" | "heading3" => {
+            let lv = act[7..].parse::<usize>().unwrap_or(2);
+            let prefix = format!("{} ", "#".repeat(lv));
+            // 折行保长：\n 与空格同为 1 个 UTF-16 单位，
+            // 落点偏移直接沿用。
+            let flat = body.replace('\n', " ");
+            let off = prefix.encode_utf16().count() + tok_pos.min(body_len);
+            (format!("{prefix}{flat}"), off)
+        }
+        "quote" => wrap_source_lines(&lines, &vec!["> ".to_string(); lines.len()], caret),
+        "todo" => {
+            // 逐行保勾选态重包：strip 后项文本以标记
+            // 起首的行沿原态（已勾 - [x]、未勾 - [ ]），
+            // 其余行新置未勾选。落点行内偏移按被剥标
+            // 记宽（4）前移、钳 0。
+            let mut prefixes = Vec::with_capacity(lines.len());
+            let mut bodies = Vec::with_capacity(lines.len());
+            for l in &lines {
+                let (mark, rest) = strip_todo_marker(l);
+                prefixes.push(match mark {
+                    Some(true) => "- [x] ".to_string(),
+                    _ => "- [ ] ".to_string(),
+                });
+                bodies.push(rest);
+            }
+            let (cl, co) = caret;
+            let co = if cl < lines.len() && strip_todo_marker(lines[cl]).0.is_some() {
+                co.saturating_sub(4)
+            } else {
+                co
+            };
+            wrap_source_lines(&bodies, &prefixes, (cl, co))
+        }
+        "bulletList" => {
+            if body.trim().is_empty() {
+                (format!("- {}", crate::i18n::t("editor.list_seed")), "- ".len())
+            } else {
+                wrap_source_lines(&lines, &vec!["- ".to_string(); lines.len()], caret)
+            }
+        }
+        "numberList" => {
+            if body.trim().is_empty() {
+                (format!("1. {}", crate::i18n::t("editor.list_seed")), "1. ".len())
+            } else {
+                let prefixes: Vec<String> =
+                    (1..=lines.len()).map(|k| format!("{k}. ")).collect();
+                wrap_source_lines(&lines, &prefixes, caret)
+            }
+        }
+        "codeBlock" => {
+            let off = 4 + tok_pos.min(body_len);
+            (format!("```\n{body}\n```"), off)
+        }
+        "callout" => {
+            if let Some(first) = callout_first_line(text) {
+                // 同型重套：首行逐字保留、只重包正文行。
+                if body.trim().is_empty() {
+                    (first.to_string(), first.encode_utf16().count())
+                } else {
+                    let mut all: Vec<&str> = vec![first];
+                    all.extend(lines.iter().copied());
+                    let mut prefixes = vec![String::new()];
+                    prefixes.extend(vec!["> ".to_string(); lines.len()]);
+                    wrap_source_lines(&all, &prefixes, (caret.0 + 1, caret.1))
+                }
+            } else if body.trim().is_empty() {
+                (format!("> [!NOTE] {}", crate::i18n::t("editor.callout_seed")), "> [!NOTE] ".len())
+            } else {
+                let mut prefixes = vec!["> ".to_string(); lines.len()];
+                prefixes[0] = "> [!NOTE] ".to_string();
+                wrap_source_lines(&lines, &prefixes, caret)
+            }
+        }
+        _ => (body, tok_pos.min(body_len)),
+    }
+}
+
+/// 斜杠 MD 项应用（双态选入路）：块落 MD 源码形态
+/// （paragraph + 单文本节点承载源码）并置源码编辑态
+/// （md_edit），返回（源码, 落点）供调用方武装挂载
+/// 落焦。Loc::Item 沿现行 lift 结构把该项提出列表
+/// （头/尾列表保留、尾表 start 按现行口径传递）。
+/// 源码落形单点（op_md_apply 与选区套用共用）：把
+/// loc 处块落 MD 源码形态——Top 原地改 paragraph +
+/// 单文本节点承载源码；Item 沿 lift 提出列表（头/尾
+/// 列表保留、尾表 start 按现行口径传递）。只动传入
+/// 的 doc 副本，不落信号。
+fn apply_source_to_loc(d: &mut Vec<Node>, loc: Loc, src: &str) {
+    match loc {
+        Loc::Top(i) => {
+            let n = &mut d[i];
+            n.node_type = Some("paragraph".to_string());
+            clear_type_fields(n);
+            n.children = Some(vec![text_node(src)]);
+        }
+        Loc::Item(li, ii) => {
+            let list = d[li].clone();
+            let items = list.children.clone().unwrap_or_default();
+            let head: Vec<Node> = items[..ii].to_vec();
+            let tail: Vec<Node> = items[ii + 1..].to_vec();
+            let mut para = items[ii].clone();
+            para.node_type = Some("paragraph".to_string());
+            clear_type_fields(&mut para);
+            para.children = Some(vec![text_node(src)]);
+            let mut replacement: Vec<Node> = Vec::new();
+            if !head.is_empty() {
+                let mut hl = list.clone();
+                hl.children = Some(head);
+                replacement.push(hl);
+            }
+            replacement.push(para);
+            if !tail.is_empty() {
+                let mut tl = list.clone();
+                tl.id = Some(gen_id());
+                tl.children = Some(tail);
+                // E-17 ①：尾表 start 按首项号传递（同
+                // 现行 lift 口径）。
+                set_list_start(&mut tl, list_start(&list) + (ii + 1) as u64);
+                replacement.push(tl);
+            }
+            d.remove(li);
+            for (k, b) in replacement.into_iter().enumerate() {
+                d.insert(li + k, b);
+            }
+        }
+    }
+}
+
+pub(super) fn op_md_apply(
+    doc: &mut Signal<Vec<Node>>,
+    loc: Loc,
+    bid: &str,
     act: &str,
     inlines: &[Node],
     tok_pos: usize,
-    next_id: &mut dyn FnMut() -> String,
+    md_edit: &mut Signal<Option<String>>,
 ) -> Option<(String, usize)> {
-    let cur_text: String = inlines.iter().map(|x| x.plain_text()).collect();
-    match act {
-        "codeBlock" => {
-            n.node_type = Some("codeBlock".to_string());
-            clear_type_fields(n);
-            n.children = Some(inlines.to_vec());
-            None
-        }
-        "callout" => {
-            let plain = strip_md_prefixes(&cur_text);
-            let kids = if plain.trim().is_empty() {
-                // 空正文种子文走语言包键（fix_factory_
-                // seed_i18n_2，同图文卡种子口径）：写入时
-                // 按当前语言解析、落盘仍为纯文本，存量
-                // 文档已落盘字面量是用户内容、不迁移。
-                vec![text_node(&crate::i18n::t("editor.callout_seed"))]
-            } else if plain != cur_text {
-                vec![text_node(&plain)]
-            } else {
-                inlines.to_vec()
-            };
-            n.node_type = Some("callout".to_string());
-            clear_type_fields(n);
-            n.callout_type = Some("note".to_string());
-            n.children = Some(kids);
-            None
+    let mut d = doc.read().clone();
+    let raw_text: String = inlines.iter().map(|n| n.plain_text()).collect();
+    let (src, off) = md_source_for(act, &raw_text, tok_pos);
+    apply_source_to_loc(&mut d, loc, &src);
+    doc.set(d);
+    md_edit.set(Some(bid.to_string()));
+    diag::log("EDIT", &format!("md bistate apply {bid} -> {act}"));
+    Some((src, off))
+}
+
+/// 选区级 MD 套用（双态套用批 §2.8 + 三入口矩阵的
+/// op 单点，入口 = mdApply 桥消息）：对选区跨过的每
+/// 个可套用文本单元逐段套用——段级 act 逐段经
+/// op_md_apply 包骨架、formula 逐段把交段包 $…$
+/// （空交段仅单段时插 $$ 空骨架）、paragraph 逐段
+/// 剥骨架。原子块/不可套用块逐段跳过（计数入
+/// Diag）。端点偏移为 UTF-16（桥 nativeEnds 口径）；
+/// 端点为列表项时只取端点项（不吞整表其余项，登记
+/// 边界）。MdEdit 单槽口径不变：落首个被套用段，其
+/// 余段以渲染态呈现、点入各自进编辑态。返回首段
+/// (bid, 落点) 供调用方武装落焦；paragraph 路与全
+/// 跳过时返回 None。
+#[allow(clippy::too_many_arguments)]
+pub(super) fn op_md_apply_span(
+    doc: &mut Signal<Vec<Node>>,
+    act: &str,
+    a_bid: &str,
+    a_off: usize,
+    f_bid: &str,
+    f_off: usize,
+    md_edit: &mut Signal<Option<String>>,
+) -> Option<(String, usize)> {
+    let d0 = doc.read().clone();
+    let la = find_loc(&d0, a_bid)?;
+    let lf = find_loc(&d0, f_bid)?;
+    let bid_of = |d: &Vec<Node>, loc: Loc| node_at(d, loc).id.clone().unwrap_or_default();
+    // 端点按文档序归一（桥 orderPair 已排序，此处只
+    // 兜底防反序）：(loc, bid, off)。
+    let top_of = |l: Loc| match l {
+        Loc::Top(i) => i,
+        Loc::Item(li, _) => li,
+    };
+    let (first, last) = if top_of(la) <= top_of(lf) {
+        ((la, a_bid.to_string(), a_off), (lf, f_bid.to_string(), f_off))
+    } else {
+        ((lf, f_bid.to_string(), f_off), (la, a_bid.to_string(), a_off))
+    };
+    let mut units: Vec<(Loc, String)> = Vec::new();
+    match (first.0, last.0) {
+        (Loc::Item(l1, i1), Loc::Item(l2, i2)) if l1 == l2 => {
+            let (s, e) = if i1 <= i2 { (i1, i2) } else { (i2, i1) };
+            for ii in s..=e {
+                let loc = Loc::Item(l1, ii);
+                units.push((loc, bid_of(&d0, loc)));
+            }
         }
         _ => {
-            // bulletList / numberList
-            let plain = strip_md_prefixes(&cur_text);
-            let eff: Vec<Node> = if plain != cur_text {
-                vec![text_node(&plain)]
-            } else {
-                inlines.to_vec()
-            };
-            let mut items: Vec<Node> = Vec::new();
-            if plain.trim().is_empty() {
-                // 空正文种子文走语言包键（同 callout 臂
-                // 注记，fix_factory_seed_i18n_2）。
-                items.push(list_item_node(
-                    next_id(),
-                    vec![text_node(&crate::i18n::t("editor.list_seed"))],
-                ));
-            } else {
-                for line in split_inlines_by_line(&eff) {
-                    let kids = if line.is_empty() {
-                        vec![empty_text_node()]
-                    } else {
-                        line
-                    };
-                    items.push(list_item_node(next_id(), kids));
-                }
+            units.push((first.0, first.1.clone()));
+            for t in (top_of(first.0) + 1)..top_of(last.0) {
+                let loc = Loc::Top(t);
+                units.push((loc, bid_of(&d0, loc)));
             }
-            n.node_type = Some(
-                if act == "bulletList" {
-                    "bulleted-list"
-                } else {
-                    "numbered-list"
-                }
-                .to_string(),
-            );
-            clear_type_fields(n);
-            if act == "bulletList" {
-                remove_start_field(n);
+            if last.1 != first.1 {
+                units.push((last.0, last.1.clone()));
             }
-            n.children = Some(items);
-            // 落点：令牌所在行 → 对应项（UTF-16 口径，
-            // 与 D-11 的 pos 同单位）；项数以切分结果
-            // 为准、越界钳末项，光标偏移由落焦钳制。
-            let eff_text: String = eff.iter().map(|x| x.plain_text()).collect();
-            let items = n.children.as_deref().unwrap();
-            let mut start = 0usize;
-            let mut focus = None;
-            for (idx, line) in eff_text.split('\n').enumerate() {
-                let len = line.encode_utf16().count();
-                if tok_pos <= start + len {
-                    let idx = idx.min(items.len() - 1);
-                    focus = Some((
-                        items[idx].id.clone().unwrap_or_default(),
-                        tok_pos - start,
-                    ));
-                    break;
-                }
-                start += len + 1;
-            }
-            Some(focus.unwrap_or_else(|| {
-                (
-                    items[items.len() - 1].id.clone().unwrap_or_default(),
-                    0,
-                )
-            }))
         }
     }
+    let (start_off, end_off) = (first.2, last.2);
+    let editing_bid = md_edit.read().clone();
+    let n = units.len();
+    let mut applied = 0usize;
+    let mut skipped = 0usize;
+    let mut first_focus: Option<(String, usize)> = None;
+    let mut stripped_editing = false;
+    // 逆序处理：Item lift 改结构只影响已处理侧，未处
+    // 理单元逐个按 bid 现查 loc、不受下标漂移影响。
+    for (idx, (_, ubid)) in units.iter().enumerate().rev() {
+        let cur = doc.read().clone();
+        let Some(loc) = find_loc(&cur, ubid) else {
+            skipped += 1;
+            continue;
+        };
+        let node = node_at(&cur, loc).clone();
+        let eligible = match loc {
+            Loc::Item(_, _) => true,
+            Loc::Top(i) => matches!(
+                cur[i].block_type(),
+                Some("paragraph" | "heading" | "quote" | "todo" | "callout" | "codeBlock")
+            ),
+        };
+        if !eligible {
+            skipped += 1;
+            continue;
+        }
+        let plain = node.plain_text();
+        if act == "paragraph" {
+            // 剥骨架只对段落源码有意义（列表项文本不
+            // 独立分类、无骨架可剥）。
+            if !matches!(loc, Loc::Top(_)) || node.block_type() != Some("paragraph") {
+                skipped += 1;
+                continue;
+            }
+            let stripped = strip_md_prefixes(&plain);
+            if stripped == plain {
+                skipped += 1;
+                continue;
+            }
+            let mut d = cur;
+            node_at_mut(&mut d, loc).children = Some(vec![text_node(&stripped)]);
+            doc.set(d);
+            applied += 1;
+            if editing_bid.as_deref() == Some(ubid.as_str()) {
+                stripped_editing = true;
+            }
+            continue;
+        }
+        if act == "formula" {
+            let plain_len = plain.encode_utf16().count();
+            let (s, e) = if n == 1 {
+                (start_off, end_off)
+            } else if idx == 0 {
+                (start_off, plain_len)
+            } else if idx == n - 1 {
+                (0, end_off)
+            } else {
+                (0, plain_len)
+            };
+            let (s, e) = (s.min(plain_len), e.min(plain_len));
+            if s > e || (s == e && n > 1) {
+                skipped += 1;
+                continue;
+            }
+            let (bs, be) = (split_at_utf16(&plain, s), split_at_utf16(&plain, e));
+            let src = format!("{}${}${}", &plain[..bs], &plain[bs..be], &plain[be..]);
+            let caret = if s == e { s + 1 } else { e + 2 };
+            let mut d = cur;
+            apply_source_to_loc(&mut d, loc, &src);
+            doc.set(d);
+            applied += 1;
+            first_focus = Some((ubid.clone(), caret));
+            continue;
+        }
+        if !MD_BISTATE_ACTS.contains(&act) {
+            skipped += 1;
+            continue;
+        }
+        let kids = node.children.clone().unwrap_or_default();
+        if let Some((_, off)) = op_md_apply(doc, loc, ubid, act, &kids, 0, md_edit) {
+            applied += 1;
+            first_focus = Some((ubid.clone(), off));
+        } else {
+            skipped += 1;
+        }
+    }
+    if act == "paragraph" {
+        if stripped_editing {
+            md_edit.set(None);
+        }
+        diag::log(
+            "EDIT",
+            &format!("md apply span paragraph units={applied} skipped={skipped}"),
+        );
+        return None;
+    }
+    diag::log(
+        "EDIT",
+        &format!("md apply span {act} units={applied} skipped={skipped}"),
+    );
+    if applied == 0 {
+        return None;
+    }
+    // 块级路的 MdEdit 已由 op_md_apply 逆序逐段置位
+    // （终值 = 首段）；formula 路在此补置首段。
+    if act == "formula" {
+        if let Some((fbid, _)) = &first_focus {
+            md_edit.set(Some(fbid.clone()));
+        }
+    }
+    first_focus
 }
 
 pub(super) fn op_convert(
@@ -1982,7 +2278,7 @@ pub(super) fn op_convert(
     html: &str,
     tok_pos: usize,
     focus_req: &mut Signal<Option<(String, usize)>>,
-    _md_edit: &mut Signal<Option<String>>,
+    md_edit: &mut Signal<Option<String>>,
 ) -> Option<(String, usize)> {
     let mut d = doc.read().clone();
     let Some(loc) = find_loc(&d, bid) else {
@@ -1991,27 +2287,78 @@ pub(super) fn op_convert(
     };
     let inlines = editor_html_to_inlines(html);
 
-    // 列表项：列表类型互换只改父列表；其余转换把该项提出列表
-    if let Loc::Item(li, ii) = loc {
-        if act == "bulletList" || act == "numberList" {
-            d[li].node_type = Some(
-                if act == "bulletList" {
-                    "bulleted-list"
-                } else {
-                    "numbered-list"
-                }
-                .to_string(),
-            );
-            // E-17 ①：类型互换生成的新列表 start 默认 1——
-            // 清掉旧类型残留的 start 字段（转回 numbered 时
-            // 不复活旧起始值）。
-            remove_start_field(&mut d[li]);
-            doc.set(d);
-            // D-11：落点 = 令牌起点（原版 commandCaretOffset）
-            focus_req.set(Some((bid.to_string(), tok_pos)));
-            diag::log("EDIT", &format!("convert list type -> {act}"));
-            return None;
+    // MD 双态分流（甲线 §2.5）：MD 语法项改落源码形态
+    // + 编辑态，不再走下方真型转换。返回值 Some 即本
+    // 次为 MD 应用（调用方据此武装挂载落焦）。
+    if MD_BISTATE_ACTS.contains(&act) {
+        return op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit);
+    }
+
+    // 行内公式套用（双态套用批 §2.8②）：段落宿主在令
+    // 牌位插 $$ 空骨架、块落源码形态 + 编辑态，落点
+    // 在两 $ 之间（无选区套用形态；选区包裹路走
+    // op_md_apply_span）。非段落宿主不承接、记行无操
+    // 作（代码块内 $ 是字面文本、列表项走选区路）。
+    if act == "formula" {
+        if let Loc::Top(i) = loc {
+            if d[i].block_type() == Some("paragraph") {
+                let text: String = inlines.iter().map(|n| n.plain_text()).collect();
+                let pos = tok_pos.min(text.encode_utf16().count());
+                let bpos = split_at_utf16(&text, pos);
+                let src = format!("{}$${}", &text[..bpos], &text[bpos..]);
+                let n = node_at_mut(&mut d, loc);
+                n.node_type = Some("paragraph".to_string());
+                clear_type_fields(n);
+                n.children = Some(vec![text_node(&src)]);
+                doc.set(d);
+                md_edit.set(Some(bid.to_string()));
+                diag::log("EDIT", &format!("md formula insert {bid}"));
+                return Some((src, pos + 1));
+            }
         }
+        diag::log("EDIT", &format!("md formula skipped: host not paragraph {bid}"));
+        return None;
+    }
+
+    // 脱骨架（双态套用批 §2.8③）：act=paragraph 且宿
+    // 主段落带 MD 骨架（strip 后文本变化）或正在源码
+    // 编辑态——剥骨架留正文逐字、退出编辑态，是编辑
+    // 态内再套用的「普通文本」出口。普通段落（无骨
+    // 架、不在编辑态）不接管，走下方既有路（落点
+    // (bid, 0) 口径不变）。
+    if act == "paragraph" {
+        if let Loc::Top(i) = loc {
+            if d[i].block_type() == Some("paragraph") {
+                let text: String = inlines.iter().map(|n| n.plain_text()).collect();
+                let stripped = strip_md_prefixes(&text);
+                let editing_this = md_edit.read().as_deref() == Some(bid);
+                if stripped != text || editing_this {
+                    let off = stripped.encode_utf16().count();
+                    let n = node_at_mut(&mut d, loc);
+                    n.children = Some(vec![text_node(&stripped)]);
+                    doc.set(d);
+                    if editing_this {
+                        md_edit.set(None);
+                    }
+                    diag::log("EDIT", &format!("md strip to plain {bid}"));
+                    return Some((stripped, off));
+                }
+            }
+        }
+    }
+
+    // 编辑态宿主被非双态项转换（分割线/卡片等，含下
+    // 方 Item lift 路）：块离开源码形态，编辑态随之
+    // 作废，防 MdEdit 悬指已转换块。双态/公式/脱骨
+    // 架三路已在上方返回、不经此点。
+    if md_edit.read().as_deref() == Some(bid) {
+        md_edit.set(None);
+        diag::log("EDIT", &format!("md edit cleared by convert {act} {bid}"));
+    }
+
+    // 列表项：非 MD 转换把该项提出列表（MD 项已在上方
+    // 分流、列表类型互换亦归 op_md_apply 的源码形态）
+    if let Loc::Item(li, ii) = loc {
         let list = d[li].clone();
         let items = list.children.clone().unwrap_or_default();
         let mut converted = items[ii].clone();
@@ -2045,15 +2392,8 @@ pub(super) fn op_convert(
                 replacement.push(para);
             }
         } else {
-            if matches!(act, "codeBlock" | "callout") {
-                // G2：列表项转代码/提示走真型产出单点
-                //（旧路经 apply_type 无此二臂、静默落成
-                // 普通段落，转换意图无声丢失）
-                apply_true_block_form(&mut converted, act, &inlines, tok_pos, &mut gen_id);
-            } else {
-                converted.children = Some(inlines);
-                apply_type(&mut converted, act);
-            }
+            converted.children = Some(inlines);
+            apply_type(&mut converted, act);
             // D-11：落点 = 令牌起点，不再恒落项末
             focus = (bid.to_string(), tok_pos);
             replacement.push(converted);
@@ -2078,27 +2418,6 @@ pub(super) fn op_convert(
     }
 
     let Loc::Top(i) = loc else { return None };
-
-    // 代码/列表/Callout：产真块型（裁定 2026-11-27，
-    // plan_web_native_block_compat G1）——不再产 MD 源
-    // 段落、不压平丢 runs、不进源码编辑态；产出经共用
-    // 单点 apply_true_block_form（语义沿现行转换规则：
-    // 剥前缀/逐行拆项/占位/清字段），落点 = 令牌起点
-    //（列表换算到含令牌的项）。
-    if matches!(act, "bulletList" | "numberList" | "codeBlock" | "callout") {
-        let focus = {
-            let n = node_at_mut(&mut d, loc);
-            apply_true_block_form(n, act, &inlines, tok_pos, &mut gen_id)
-        };
-        // Callout 在原版尾随空段清单内（斜杠审计 S7）
-        if act == "callout" && !next_is_empty_para(&d, i) {
-            d.insert(i + 1, new_block("paragraph"));
-        }
-        doc.set(d);
-        focus_req.set(Some(focus.unwrap_or((bid.to_string(), tok_pos))));
-        diag::log("EDIT", &format!("convert {bid} -> {act}"));
-        return None;
-    }
 
     if act == "divider" {
         let mut divider = new_block("divider");
@@ -2507,161 +2826,156 @@ async fn attach_one(
 }
 
 #[cfg(test)]
-mod true_block_form_tests {
+mod md_bistate_tests {
     use super::*;
 
-    // 直构字面量（同 model.rs 测试口径：主机靶无 wasm
-    // 导入，gen_id 不可用——被测函数经 id 工厂注入）。
-    fn t(text: &str) -> Node {
-        Node {
-            text: Some(text.to_string()),
-            ..Default::default()
+    /// 标题：包 # 前缀、多行折行为单行、落点 = 前缀 +
+    /// 令牌位（折行保长）。
+    #[test]
+    fn md_source_heading_wraps_and_maps_caret() {
+        let (src, off) = md_source_for("heading2", "标题文字", 2);
+        assert_eq!(src, "## 标题文字");
+        assert_eq!(off, 3 + 2);
+        let (src2, _) = md_source_for("heading1", "甲\n乙", 0);
+        assert_eq!(src2, "# 甲 乙", "多行正文折行为单行（Heading 分类限单行）");
+    }
+
+    /// 引用/待办：逐行包前缀，落点按行换算（含令牌在
+    /// 第二行时 +该行前缀）。
+    #[test]
+    fn md_source_quote_todo_per_line() {
+        let (src, off) = md_source_for("quote", "甲\n乙", 2);
+        assert_eq!(src, "> 甲\n> 乙");
+        assert_eq!(off, "> 甲\n".encode_utf16().count() + "> ".len());
+        let (src, _) = md_source_for("todo", "买菜", 0);
+        assert_eq!(src, "- [ ] 买菜");
+    }
+
+    /// 列表：逐行成项、序号自增、空正文占位沿现行
+    /// 口径（列表项）。
+    #[test]
+    fn md_source_lists() {
+        let (src, _) = md_source_for("bulletList", "甲\n乙", 0);
+        assert_eq!(src, "- 甲\n- 乙");
+        let (src, _) = md_source_for("numberList", "甲\n乙", 0);
+        assert_eq!(src, "1. 甲\n2. 乙");
+        let (src, off) = md_source_for("bulletList", "", 0);
+        assert_eq!(src, "- 列表项");
+        assert_eq!(off, 2, "空占位落点在骨架后");
+        let (src, _) = md_source_for("numberList", "", 0);
+        assert_eq!(src, "1. 列表项");
+    }
+
+    /// 代码：围栏包裹、落点在围栏内（+4）；空正文落
+    /// 围栏内空行。
+    #[test]
+    fn md_source_code_fence() {
+        let (src, off) = md_source_for("codeBlock", "let a = 1;", 0);
+        assert_eq!(src, "```\nlet a = 1;\n```");
+        assert_eq!(off, 4);
+        let (src, off) = md_source_for("codeBlock", "", 0);
+        assert_eq!(src, "```\n\n```");
+        assert_eq!(off, 4);
+    }
+
+    /// Callout：首行 [!NOTE] + 余行引用前缀；空正文
+    /// 占位沿现行口径。
+    #[test]
+    fn md_source_callout() {
+        let (src, _) = md_source_for("callout", "注意\n第二行", 0);
+        assert_eq!(src, "> [!NOTE] 注意\n> 第二行");
+        let (src, _) = md_source_for("callout", "", 0);
+        assert_eq!(src, "> [!NOTE] 提示内容");
+    }
+
+    /// 防骨架叠加：已有 MD 骨架的正文先剥后包（换型
+    /// 不叠）；产出源码须能被 md_classify 正确分类
+    /// （提交后进渲染态的前提）。
+    #[test]
+    fn md_source_restrips_and_classifies() {
+        let (src, _) = md_source_for("quote", "# 旧标题", 0);
+        assert_eq!(src, "> 旧标题", "标题骨架先剥、只包引用骨架");
+        for (act, text) in [
+            ("heading1", "标题"),
+            ("quote", "引言"),
+            ("todo", "待办事项"),
+            ("bulletList", "甲\n乙"),
+            ("numberList", "甲"),
+            ("codeBlock", "code"),
+            ("callout", "提示"),
+        ] {
+            let (src, _) = md_source_for(act, text, 0);
+            assert!(
+                crate::blocks::md_classify(&src).is_some(),
+                "{act} 源码应可分类: {src:?}"
+            );
         }
     }
 
-    fn bold(text: &str) -> Node {
-        Node {
-            text: Some(text.to_string()),
-            bold: Some(true),
-            ..Default::default()
+    /// MD 项集与斜杠表的 MD 语法面一致（卡片/媒体/
+    /// 行内不在集内）。formula 是行内套用（包裹选区
+    /// 入宿段源码）、不入段级双态集（双态套用批登记）。
+    #[test]
+    fn md_bistate_acts_membership() {
+        for act in ["heading1", "quote", "todo", "bulletList", "codeBlock", "callout"] {
+            assert!(MD_BISTATE_ACTS.contains(&act), "{act} 应在双态集");
+        }
+        for act in ["imgTextCard", "musicCard", "image", "gallery", "bold", "link", "divider", "paragraph", "formula"] {
+            assert!(!MD_BISTATE_ACTS.contains(&act), "{act} 不应在双态集");
         }
     }
 
-    fn block(ty: &str, children: Vec<Node>) -> Node {
-        Node {
-            node_type: Some(ty.to_string()),
-            id: Some("src".to_string()),
-            children: Some(children),
-            ..Default::default()
+    /// 往返保真（双态套用批 §2.8）：同项重套幂等——
+    /// 对每类 act 的规范源码再套同 act，产出逐字不变
+    /// （strip-then-wrap 构造恒等）；待办已勾态在重套
+    /// 中保留（旧实现双叠标记且勾选被覆写为未勾）。
+    #[test]
+    fn md_source_reapply_idempotent() {
+        for (act, src) in [
+            ("heading2", "## 标题"),
+            ("quote", "> 甲\n> 乙"),
+            ("todo", "- [ ] 买菜"),
+            ("todo", "- [x] 买菜"),
+            ("todo", "- [x] 甲\n- [ ] 乙"),
+            ("bulletList", "- 甲\n- 乙"),
+            ("numberList", "1. 甲\n2. 乙"),
+            ("codeBlock", "```\ncode\n```"),
+            ("callout", "> [!NOTE] 注意\n> 第二行"),
+            ("callout", "> [!WARNING] 小心\n> 正文"),
+            ("callout", "> [!TIP]-\n> 折叠内容"),
+        ] {
+            let (out, _) = md_source_for(act, src, 0);
+            assert_eq!(out, src, "{act} 同项重套应逐字不变");
         }
+        // [] 旧形归一为 [ ]（不双叠、不丢项）
+        let (out, _) = md_source_for("todo", "- [] 买菜", 0);
+        assert_eq!(out, "- [ ] 买菜");
     }
 
-    fn id_seq() -> impl FnMut() -> String {
-        let mut k = 0;
-        move || {
-            k += 1;
-            format!("gen{k}")
-        }
-    }
-
-    fn line_texts(lines: &[Vec<Node>]) -> Vec<String> {
-        lines
-            .iter()
-            .map(|l| l.iter().map(|n| n.plain_text()).collect())
-            .collect()
-    }
-
-    /// 按行切分：纯文本与 str::lines() 同口径（尾随换行
-    /// 不产末尾空行、空文本零行、单换行一行空行）。
+    /// 换项脱标记：待办换其他 act 时勾选标记随骨架
+    /// 一并剥离，不漏进新骨架成伪文本。
     #[test]
-    fn split_lines_matches_str_lines() {
-        assert_eq!(line_texts(&split_inlines_by_line(&[t("甲\n乙")])), ["甲", "乙"]);
-        assert_eq!(line_texts(&split_inlines_by_line(&[t("甲\n")])), ["甲"]);
-        assert_eq!(line_texts(&split_inlines_by_line(&[t("")])), Vec::<String>::new());
-        assert_eq!(line_texts(&split_inlines_by_line(&[t("\n")])), [""]);
-        assert_eq!(
-            line_texts(&split_inlines_by_line(&[t("甲\n\n乙")])),
-            ["甲", "", "乙"]
-        );
-        assert_eq!(
-            line_texts(&split_inlines_by_line(&[t("甲\n\n")])),
-            ["甲", ""]
-        );
+    fn md_source_cross_act_drops_todo_marker() {
+        let (out, _) = md_source_for("bulletList", "- [ ] 买菜", 0);
+        assert_eq!(out, "- 买菜");
+        let (out, _) = md_source_for("heading1", "- [x] 买菜", 0);
+        assert_eq!(out, "# 买菜");
+        let (out, _) = md_source_for("quote", "- [x] 甲\n- [ ] 乙", 0);
+        assert_eq!(out, "> 甲\n> 乙");
+        // 普通文本以 [ ] 起首（非列表源）不被误剥
+        let (out, _) = md_source_for("heading1", "[ ] 买菜", 0);
+        assert_eq!(out, "# [ ] 买菜");
     }
 
-    /// 按行切分：跨行标记 run 按行克隆、标记随段走；
-    /// 相邻 run 在行界正确拼接。
+    /// UTF-16 偏移 → 字节下标（套用选区端点换算）：
+    /// ASCII 与 CJK 边界、越界钳尾。
     #[test]
-    fn split_lines_keeps_marks_per_segment() {
-        let lines = split_inlines_by_line(&[t("甲\n乙"), bold("丙\n丁")]);
-        assert_eq!(line_texts(&lines), ["甲", "乙丙", "丁"]);
-        assert_eq!(lines[1][1].bold, Some(true), "丙段带粗");
-        assert_eq!(lines[2][0].bold, Some(true), "丁段带粗");
-        assert_eq!(lines[0][0].bold, None);
-    }
-
-    /// 按行切分：容器型行内节点（link）跨行时逐行克隆
-    /// 包裹，url 随行保留。
-    #[test]
-    fn split_lines_clones_link_wrapper_per_line() {
-        let link = Node {
-            node_type: Some("link".to_string()),
-            url: Some("https://example.com".to_string()),
-            children: Some(vec![t("链\n接")]),
-            ..Default::default()
-        };
-        let lines = split_inlines_by_line(&[link]);
-        assert_eq!(line_texts(&lines), ["链", "接"]);
-        for line in &lines {
-            assert_eq!(line.len(), 1);
-            assert_eq!(line[0].block_type(), Some("link"));
-            assert_eq!(line[0].url.as_deref(), Some("https://example.com"));
-        }
-    }
-
-    /// G1 codeBlock：产真型、runs 原样保留（含标记与
-    /// 换行）、旧类型字段（level）清掉。
-    #[test]
-    fn true_form_code_block_preserves_runs() {
-        let mut n = block("heading", vec![]);
-        set_attr(&mut n, "level", json!(2));
-        let inlines = vec![t("let a = 1;\n"), bold("let b = 2;")];
-        let focus = apply_true_block_form(&mut n, "codeBlock", &inlines, 0, &mut id_seq());
-        assert_eq!(focus, None);
-        assert_eq!(n.block_type(), Some("codeBlock"));
-        assert_eq!(n.attrs.level, None);
-        assert_eq!(n.children.as_deref(), Some(inlines.as_slice()));
-    }
-
-    /// G1 callout：产真型 + 顶层 calloutType=note；普通
-    /// 文本 runs 保真；MD 源形（引用）先剥前缀。
-    #[test]
-    fn true_form_callout_sets_note_and_strips_source() {
-        let mut n = block("paragraph", vec![]);
-        let inlines = vec![t("普通"), bold("粗")];
-        apply_true_block_form(&mut n, "callout", &inlines, 0, &mut id_seq());
-        assert_eq!(n.block_type(), Some("callout"));
-        assert_eq!(n.callout_type.as_deref(), Some("note"));
-        assert_eq!(n.children.as_deref(), Some(inlines.as_slice()));
-
-        let mut n2 = block("paragraph", vec![]);
-        apply_true_block_form(&mut n2, "callout", &[t("> 引用文字")], 0, &mut id_seq());
-        assert_eq!(n2.children.as_deref(), Some([t("引用文字")].as_slice()));
-
-        // 空正文沿现行占位口径
-        let mut n3 = block("paragraph", vec![]);
-        apply_true_block_form(&mut n3, "callout", &[t("")], 0, &mut id_seq());
-        assert_eq!(n3.children.as_deref(), Some([t("提示内容")].as_slice()));
-    }
-
-    /// G1 列表：逐行拆项（不抄原生整段塞单项）、标记随
-    /// 行、numberList 不写 start、空正文占位项；落点按
-    /// 令牌所在行换算到项。
-    #[test]
-    fn true_form_list_splits_per_line() {
-        let mut n = block("paragraph", vec![]);
-        let inlines = vec![t("第一行\n第二"), bold("行")];
-        let focus = apply_true_block_form(&mut n, "bulletList", &inlines, 4, &mut id_seq());
-        assert_eq!(n.block_type(), Some("bulleted-list"));
-        let items = n.children.as_deref().unwrap();
-        assert_eq!(items.len(), 2);
-        assert!(items.iter().all(|i| i.block_type() == Some("list-item")));
-        assert_eq!(items[0].plain_text(), "第一行");
-        assert_eq!(items[1].plain_text(), "第二行");
-        assert_eq!(items[1].children.as_deref().unwrap()[1].bold, Some(true));
-        // tok_pos=4（UTF-16 口径，第二行首）→ 落第二项、偏移 0
-        assert_eq!(focus, Some((items[1].id.clone().unwrap(), 0)));
-
-        let mut n2 = block("paragraph", vec![]);
-        apply_true_block_form(&mut n2, "numberList", &[t("甲")], 0, &mut id_seq());
-        assert_eq!(n2.block_type(), Some("numbered-list"));
-        assert_eq!(n2.attrs.start, None, "numberList 产出不写 start");
-
-        let mut n3 = block("paragraph", vec![]);
-        apply_true_block_form(&mut n3, "bulletList", &[t("")], 0, &mut id_seq());
-        let items3 = n3.children.as_deref().unwrap();
-        assert_eq!(items3.len(), 1);
-        assert_eq!(items3[0].plain_text(), "列表项");
+    fn split_at_utf16_boundaries() {
+        assert_eq!(split_at_utf16("ab", 0), 0);
+        assert_eq!(split_at_utf16("ab", 2), 2);
+        assert_eq!(split_at_utf16("ab", 9), 2);
+        assert_eq!(split_at_utf16("ab公式", 3), "ab公".len());
+        assert_eq!(split_at_utf16("ab公式", 4), "ab公式".len());
     }
 }
 
@@ -3071,5 +3385,22 @@ mod merge_forward_tests {
         assert!(!r.changed);
         assert_eq!(d, before);
         assert!(r.focus.is_none() && r.select.is_none());
+    }
+
+    /// SP203 种子覆盖（双态合流批承接 true_form 两测）：
+    /// 空正文套 callout，种子文 == zh-CN 包值逐字。
+    #[test]
+    fn md_source_callout_seed() {
+        let (src, _) = md_source_for("callout", "", 0);
+        assert_eq!(src, "> [!NOTE] 提示内容");
+    }
+
+    /// SP203 种子覆盖：空正文套列表，种子文 == zh-CN 包值。
+    #[test]
+    fn md_source_list_seed() {
+        let (src, _) = md_source_for("bulletList", "", 0);
+        assert_eq!(src, "- 列表项");
+        let (src, _) = md_source_for("numberList", "", 0);
+        assert_eq!(src, "1. 列表项");
     }
 }

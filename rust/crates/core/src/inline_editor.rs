@@ -215,7 +215,7 @@ fn push_escaped_chars(out: &mut String, chars: &[char]) {
 /// 真（刚闭合一个涂装元素）时，段首的普通空格写成
 /// &nbsp;——Chrome 在行内元素后的空格文本节点边界续打
 /// 会吞掉普通空格并把新字吸进元素内（S1 探针实证：
-/// 胶囊后空格消失、续字入胶囊）；NBSP 是不可折叠的真
+/// 蓝字段后空格消失、续字入蓝字段）；NBSP 是不可折叠的真
 /// 字符、续打稳定，且读回经 fold_text 归一为普通空格
 /// 不入模型、字符计数与偏移不变。其余字符照常转义。
 fn push_painted_text(out: &mut String, chars: &[char], after_el: &mut bool) {
@@ -237,12 +237,14 @@ fn push_painted_text(out: &mut String, chars: &[char], after_el: &mut bool) {
 /// 对字面文本同遍派生两族行内呈现——`==…==` 包
 /// `<mark class="moment-highlight">`（split_highlight
 /// 既有文法，与只读渲染同源）、#标签 包
-/// `<span class="mn-tag">`（md::tag_spans 文法单点，与
-/// 卡面标签派生同源）。涂装纯属显示层：读回时 <mark>
-/// 还原字面 ==、<span> 剥壳保字（inline_html 解析器既
-/// 有口径），模型恒为字面文本、零迁移。成形不再依赖
-/// 任何事件链——文本在、派生即在（取代 JS 实时高亮的
-/// 事件包元素路与正文面胶囊的成形触发）。
+/// `<span class="mn-tag-text">`（md::tag_spans 文法单
+/// 点，与卡面标签派生同源；正文面呈现为 `#` + 蓝色
+/// 文本、无胶囊包裹——2026-12-05 用户裁定，卡面
+/// .glass-tag 胶囊分流保留、不经本单点）。涂装纯属
+/// 显示层：读回时 <mark> 还原字面 ==、<span> 剥壳保
+/// 字（inline_html 解析器既有口径），模型恒为字面文
+/// 本 `#文字`、零迁移。成形不再依赖任何事件链——文
+/// 本在、派生即在（取代 JS 实时高亮的事件包元素路）。
 fn emit_painted(lit: &str) -> String {
     let mut out = String::new();
     let mut after_el = false;
@@ -255,7 +257,7 @@ fn emit_painted(lit: &str) -> String {
         let mut cur = 0usize;
         for (s, e) in tag_spans(&seg) {
             push_painted_text(&mut out, &chars[cur..s], &mut after_el);
-            out.push_str("<span class=\"mn-tag\">");
+            out.push_str("<span class=\"mn-tag-text\">");
             push_escaped_chars(&mut out, &chars[s..e]);
             out.push_str("</span>");
             after_el = true;
@@ -277,13 +279,13 @@ pub fn inlines_to_editor_html(nodes: &[Node]) -> String {
 }
 
 /// 涂装版编辑态 HTML：与 inlines_to_editor_html 同折字
-/// 面，唯字面段经 emit_painted 派生胶囊/高亮呈现。编辑
+/// 面，唯字面段经 emit_painted 派生蓝字标签/高亮呈现。编辑
 /// 面填充与同步后重涂共用本函数（派生单点）；模型侧与
 /// 读回口径不变。
 pub fn inlines_to_editor_html_painted(nodes: &[Node]) -> String {
     let mut html = inlines_to_editor_html_impl(nodes, true);
-    // 块尾涂装元素锚（S1 探针实证）：块以胶囊/高亮（或
-    // 下划线包裹的胶囊）收尾时尾附零宽空格——光标落块
+    // 块尾涂装元素锚（S1 探针实证）：块以蓝字标签/高亮（或
+    // 下划线包裹的蓝字标签）收尾时尾附零宽空格——光标落块
     // 尾时有元素外的真实文本节点可落，续打不被吸进元
     // 素内（无锚时 Chrome 把续字并入元素、模型字面被
     // 改写）；读回经 fold 剥除不入模型，__mnPaint 的模
@@ -355,7 +357,7 @@ pub fn editor_html_to_inlines(html: &str) -> Vec<Node> {
 }
 
 /// 编辑器读回的文本归一：不换行空格 U+00A0 → 普通空格。
-/// 浏览器在行内元素边界（胶囊/高亮/下划线）编辑时把普
+/// 浏览器在行内元素边界（蓝字标签/高亮/下划线）编辑时把普
 /// 通空格序列化为 &nbsp;（与零宽空格同类的编辑伪影，
 /// 非用户输入本意），折回模型前归一，防伪影入模型
 /// （web-editor-text-run S1 派生涂装引入元素边界后的

@@ -168,7 +168,7 @@ const struct = await page.evaluate(() => {
     run2: hosts.length > 1 ? bidsOf(hosts[1]) : [],
     p2OwnCe: p2 ? p2.getAttribute('contenteditable') : 'missing',
     p2IsCe: p2 ? p2.isContentEditable : false,
-    p2Tags: p2 ? [...p2.querySelectorAll('span.mn-tag')].map((e) => e.textContent) : [],
+    p2Tags: p2 ? [...p2.querySelectorAll('span.mn-tag-text')].map((e) => e.textContent) : [],
     codeInHost: code ? !!code.closest('.run-host') : 'missing',
     codeOwnCe: code ? code.getAttribute('contenteditable') : 'missing',
     wrapCe: wrap ? wrap.getAttribute('contenteditable') : 'missing',
@@ -182,7 +182,7 @@ ok('游程一成员序 = p1/h/p2/q/todo/callout', JSON.stringify(struct.run1) ==
 ok('游程二成员序 = p3/pe/p4（代码块后重成游程、空段在内）', JSON.stringify(struct.run2) === JSON.stringify(['rh-p3', 'rh-pe', 'rh-p4']), JSON.stringify(struct.run2));
 ok('段落不自带 contenteditable 属性', struct.p2OwnCe === null, JSON.stringify(struct.p2OwnCe));
 ok('段落 isContentEditable 继承宿主为 true', struct.p2IsCe === true);
-ok('宿主内段落涂装在位（p2 胶囊）', struct.p2Tags.some((t) => t.includes('标签')), JSON.stringify(struct.p2Tags));
+ok('宿主内段落涂装在位（p2 蓝字标签）', struct.p2Tags.some((t) => t.includes('标签')), JSON.stringify(struct.p2Tags));
 ok('codeBlock 不入游程、自带宿主', struct.codeInHost === false && struct.codeOwnCe === 'true', JSON.stringify([struct.codeInHost, struct.codeOwnCe]));
 ok('列表自成宿主（wrap ce=true、不入 run-host、项在内）', struct.wrapCe === 'true' && struct.wrapInHost === false && struct.li2InWrap === true, JSON.stringify([struct.wrapCe, struct.wrapInHost, struct.li2InWrap]));
 
@@ -282,10 +282,10 @@ ok('块尾标签后续打入模型：p3 = 尾段 #结尾 补', !!p3 && p3.text =
 ok('续打不串段：p4 仍为 末段文字', !!p4a && p4a.text === '末段文字', JSON.stringify(p4a));
 const p3Span = await page.evaluate(() => {
   const el = document.querySelector('[data-bid="rh-p3"]');
-  const span = el && el.querySelector('span.mn-tag');
+  const span = el && el.querySelector('span.mn-tag-text');
   return span ? span.textContent : null;
 });
-ok('DOM 侧胶囊文本未被续打吸入（span 恒 #结尾）', p3Span === '#结尾', JSON.stringify(p3Span));
+ok('DOM 侧蓝字标签文本未被续打吸入（span 恒 #结尾）', p3Span === '#结尾', JSON.stringify(p3Span));
 
 // ── 6. S1 边界复核二：元素后首空格模型侧恒普通空格 ──
 await page.evaluate(() => { window.__mnFocus('rh-p4', 4); });
@@ -294,7 +294,7 @@ await page.keyboard.type('#新签 后续');
 await page.waitForTimeout(600);
 const docAfterNbsp = await readDoc(page, '游程宿主篇');
 const p4b = docAfterNbsp && docAfterNbsp.find((b) => b.id === 'rh-p4');
-ok('宿主内键入成胶囊：p4 = 末段文字#新签 后续', !!p4b && p4b.text === '末段文字#新签 后续', JSON.stringify(p4b));
+ok('宿主内键入成蓝字标签：p4 = 末段文字#新签 后续', !!p4b && p4b.text === '末段文字#新签 后续', JSON.stringify(p4b));
 ok('全篇模型文本无 NBSP（U+00A0）', !!docAfterNbsp && docAfterNbsp.every((b) => !b.text.includes('\u00A0')), '');
 
 // ── 7. 列表宿主内打字同步 ──

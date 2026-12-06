@@ -283,6 +283,13 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     right: var(--editor-top-inset-right);
     top: calc(env(safe-area-inset-top) + 7px);
 }
+/* MD 套用菜单钮（双态套用批入口③）：与菜单 fab 同
+   列、居其左（Web 无键盘工具栏宿主，落编辑页顶栏；
+   键盘弹起时顶栏恒可见）。 */
+.editor-fab.md-menu {
+    right: calc(var(--editor-top-inset-right) + 56px);
+    top: calc(env(safe-area-inset-top) + 7px);
+}
 
 
 /* 编辑态块级 Markdown（包括 .md-preview.block 内部）复用阅读态语义层级。 */
@@ -424,11 +431,12 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
 .editor-body span.math-block { display: block; }
 
 .moment-highlight { display: inline; padding: 0 0.28em; border-radius: var(--radius-4); background: var(--fill-highlight); color: var(--text-main); font-weight: var(--font-weight-bold); }
-/* 正文 hashtag 胶囊（web-editor-text-run S1 派生涂装）：
-   与卡面 .glass-tag 同令牌同形态（accent 字色/玻璃底/
-   边框/全圆角），字号随正文不缩（正文内嵌呈现、非卡面
-   11px 列表语境）；含 # 本体（模型字面即呈现）。 */
-.mn-tag { display: inline; padding: 0 7px; border-radius: var(--radius-999); background: var(--glass-control-bg); border: 1px solid var(--glass-control-border); color: var(--glass-label-accent); white-space: nowrap; }
+/* 正文 hashtag 蓝字（2026-12-05 用户裁定改判：编辑页
+   正文区改回 `#` + 蓝色文本、无胶囊包裹；原 S1 胶囊形
+   态整替退役。卡面 .glass-tag 胶囊保留原有形态、与正
+   文面分流）。字色与卡面 chip 同源 accent 令牌，字号
+   随正文；含 # 本体（模型字面即呈现）。 */
+.mn-tag-text { color: var(--glass-label-accent); }
 .moment-strikethrough { background: var(--fill-hover); padding: 0 2px; }
 .wiki-backlinks { box-sizing: border-box; width: min(100%, 720px); margin: 24px auto 0; padding: 14px 0 0; border-top: 1px solid var(--border-color); }
 .wiki-backlinks-title { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--font-12); font-weight: var(--font-weight-bold); }
@@ -547,6 +555,30 @@ body.mn-drag-active { user-select: none; -webkit-user-select: none; }
     .editor-body .md-preview.block > *:hover { cursor: pointer; }
     .editor-body .md-preview.block > *:last-child { margin-bottom: 0; }
     .editor-body .md-preview > *:first-child { margin-top: 0; }
+    /* MD 双态呈现（web-md-bistate-view）：渲染态 .md-hit
+       （data-mdstate="render"）整块为回编辑热区，键盘聚焦
+       环与 .md-preview 的 focus-visible 同口径；源码编辑
+       态 .md-src（data-mdstate="edit"，挂在 mdsrc 编辑元
+       素上）以静面底色 + 内嵌环与渲染正文分界——背景与
+       内嵌阴影均不入布局，两态切换零位移；骨架弱化
+       （双态套用批 §2.8④）：挂载初值由
+       md_source_painted_html 把骨架段包 .md-skel span、
+       以 MD 域次级色弱化，正文逐字不变、为视觉主体
+       （span 对 innerText 透明、与纯文本编辑模型相
+       容；打字新生骨架下次进入编辑态时才弱化）。公式
+       渲染复用既有 .math-* 口径（core MathML），在热
+       区内光标与整块同为指针（点击公式即点整块、同
+       入源码编辑）。 */
+    .editor-body .md-hit:focus-visible { outline: 3px solid var(--md-focus-ring); outline-offset: 2px; }
+    .editor-body .md-src { background: var(--fill-subtle); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px var(--border-color); }
+    .editor-body .md-src .md-skel { color: var(--md-text-muted); }
+    /* 选区套用浮条（双态套用批入口②）：玻璃单行图标
+       条，几何由 MdApplyBar 按选区矩形内联给定
+       left/top；按钮 36px 触达面、图标 currentColor。 */
+    .md-apply-bar { position: fixed; z-index: 3002; display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-12); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); box-shadow: var(--shadow-float-soft); }
+    .md-apply-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-8); background: transparent; cursor: pointer; touch-action: manipulation; }
+    .editor-body .md-hit .math-inline,
+    .editor-body .md-hit .math-block { cursor: pointer; }
     .slash-panel { overscroll-behavior: contain; scrollbar-width: thin; }
     .slash-row {
       box-sizing: border-box;

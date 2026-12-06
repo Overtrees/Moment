@@ -1,13 +1,16 @@
 // 专用探针：行内派生涂装（web-editor-text-run S1）。
-// 病史：Web 正文面 hashtag 恒字面无胶囊（卡面有、正文
-// 无，两路从未同源）；高亮靠 JS input 事件就地包元素
-// 成形（realtimeHighlight），成形依赖事件时机、与渲染
-// 派生双路并存。S1 根治：core tag_spans 文法单点 +
+// 病史：Web 正文面 hashtag 恒字面无涂装（卡面有胶囊、
+// 正文无，两路从未同源）；高亮靠 JS input 事件就地包元
+// 素成形（realtimeHighlight），成形依赖事件时机、与渲
+// 染派生双路并存。S1 根治：core tag_spans 文法单点 +
 // inlines_to_editor_html_painted 涂装派生（段落初始
 // HTML 与 inputSync 后 __mnPaint 重涂共用），事件路
-// 退役。本探针锁：键入成胶囊/成高亮、分段存量初始涂
-// 装、负对照不成形、涂装不入模型（往返字面恒等）、
-// 重进再派生。
+// 退役。呈现改判（2026-12-05 用户裁定）：正文面为
+// `#` + 蓝色文本、无胶囊包裹（span.mn-tag-text），卡
+// 面 .glass-tag 胶囊保留。本探针锁：键入成蓝字/成高
+// 亮、蓝字无胶囊几何（computed 负对照）、分段存量初
+// 始涂装、负对照不成形、涂装不入模型（往返字面恒
+// 等）、重进再派生。
 // 用法：node probe_inline_paint.mjs [base]
 import { chromium } from 'playwright-core';
 
@@ -106,21 +109,30 @@ async function openMemo(id) {
 const paintState = (bid) => page.evaluate((b) => {
   const el = document.querySelector('[data-bid="' + b + '"]');
   if (!el) return null;
+  const tagEl = el.querySelector('span.mn-tag-text');
+  const cs = tagEl ? getComputedStyle(tagEl) : null;
   return {
-    tags: [...el.querySelectorAll('span.mn-tag')].map((e) => e.textContent),
+    tags: [...el.querySelectorAll('span.mn-tag-text')].map((e) => e.textContent),
     marks: [...el.querySelectorAll('mark.moment-highlight')].map((e) => e.textContent),
     text: el.textContent,
+    // 蓝字无胶囊几何（2026-12-05 改判负对照）：无内距/
+    // 无描边/无底色；字色为 accent 蓝（非正文色）。
+    tagStyle: cs ? {
+      paddingLeft: cs.paddingLeft, borderTopWidth: cs.borderTopWidth,
+      backgroundColor: cs.backgroundColor, color: cs.color,
+      bodyColor: getComputedStyle(el).color,
+    } : null,
   };
 }, bid);
 
 // ---------- 分段存量：初始 HTML 即派生涂装 ----------
 await openMemo('ip-seg');
 let st = await paintState('ip-seg-p1');
-ok('分段存量段初始涂装 → 胶囊 [#露营]', JSON.stringify(st?.tags) === JSON.stringify(['#露营']), JSON.stringify(st));
+ok('分段存量段初始涂装 → 蓝字 [#露营]', JSON.stringify(st?.tags) === JSON.stringify(['#露营']), JSON.stringify(st));
 st = await paintState('ip-seg-p2');
-ok('负对照段（价 # 格）无胶囊', Array.isArray(st?.tags) && st.tags.length === 0, JSON.stringify(st));
+ok('负对照段（价 # 格）无蓝字标签', Array.isArray(st?.tags) && st.tags.length === 0, JSON.stringify(st));
 
-// ---------- 键入成形：#标签 + 空格 → 胶囊（派生重涂） ----------
+// ---------- 键入成形：#标签 + 空格 → 蓝字（派生重涂） ----------
 await openMemo('ip-type');
 await page.evaluate(() => {
   const el = document.querySelector('[data-bid="ip-type-p1"]');
@@ -131,10 +143,15 @@ await page.evaluate(() => {
 await page.keyboard.type('#旅行 ', { delay: 40 });
 await page.waitForFunction(() => {
   const el = document.querySelector('[data-bid="ip-type-p1"]');
-  return el && [...el.querySelectorAll('span.mn-tag')].some((e) => e.textContent === '#旅行');
+  return el && [...el.querySelectorAll('span.mn-tag-text')].some((e) => e.textContent === '#旅行');
 }, null, { timeout: 8000 }).catch(() => {});
 st = await paintState('ip-type-p1');
-ok('键入 #旅行+空格 → 胶囊成形', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
+ok('键入 #旅行+空格 → 蓝字成形', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
+ok('蓝字无胶囊几何（无内距/无描边/无底色，字色异于正文）',
+  !!st?.tagStyle && st.tagStyle.paddingLeft === '0px' && st.tagStyle.borderTopWidth === '0px'
+    && (st.tagStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || st.tagStyle.backgroundColor === 'transparent')
+    && st.tagStyle.color !== st.tagStyle.bodyColor,
+  JSON.stringify(st?.tagStyle));
 
 // ---------- 键入成形：==重点== → 高亮（事件路退役后派生） ----------
 await page.keyboard.type('再 ==重点== 好', { delay: 40 });
@@ -144,7 +161,7 @@ await page.waitForFunction(() => {
 }, null, { timeout: 8000 }).catch(() => {});
 st = await paintState('ip-type-p1');
 ok('键入 ==重点== → 高亮成形', JSON.stringify(st?.marks) === JSON.stringify(['重点']), JSON.stringify(st));
-ok('成形后胶囊不丢', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
+ok('成形后蓝字标签不丢', JSON.stringify(st?.tags) === JSON.stringify(['#旅行']), JSON.stringify(st));
 
 // ---------- 往返：模型恒字面、涂装不入模型 ----------
 await page.waitForTimeout(600);

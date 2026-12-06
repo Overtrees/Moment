@@ -95,12 +95,8 @@
 #      步位、occupied 只认 handle 步）、Unavailable 转
 #      轨与会话 IDB 降级标记、默认池探用解析在位，旧文
 #      案子串匹配 install_error_kind 零残留。
-#  16) 真块型转换产出静态锁（2026-11-27 裁定：落盘形态
-#      以原生真块型为正）：斜杠转 codeBlock/callout/列表
-#      只许经共用单点 apply_true_block_form 产真型——
-#      ops.rs 中源段落产出臂的特征（text_node(&src) 压平
-#      产出、-> md source 打点、转换后 md_edit.set 置位
-#      源码编辑态）全数零残留，防回潮退回 MD 源段落。
+#  16) 真块型转换产出静态锁：2026-12-06 双态合流批退役
+#      （MD 双态整替真型产出，判据面归 §83/§84）。
 #  17) 跨块选区外侧原子存活静态锁（fix_web_xsel_edge）：
 #      replaceRange 两条路径（K5/非 K5）重组时端点外侧
 #      块的存活只许经 model.rs 的 outside_survives 契约
@@ -1369,14 +1365,12 @@ else
   echo "⊘ 阶段二 dist 级锁跳过（dist 无 storage-worker，非 sqlite 构建）"
 fi
 
-# --- 16) 真块型转换产出静态锁（2026-11-27 裁定） ---
-OPS="$WEB/src/editor/ops.rs"
-grep -q 'fn apply_true_block_form' "$OPS" || bad "ops.rs 缺真型产出单点 apply_true_block_form"
-grep -q 'fn split_inlines_by_line' "$OPS" || bad "ops.rs 缺 runs 按行切分 split_inlines_by_line"
-if grep -q 'text_node(&src)' "$OPS"; then bad "ops.rs 残留源段落压平产出 text_node(&src)（转换应产真块型）"; fi
-if grep -q 'md source' "$OPS"; then bad "ops.rs 残留源段落转换打点（-> md source）"; fi
-if grep -q 'md_edit.set(Some' "$OPS"; then bad "ops.rs 残留转换后置位源码编辑态 md_edit.set(Some)（真型块不进源码态）"; fi
-[ $FAIL -eq 0 ] && ok "真块型静态锁：转换产出单点在位，源段落产出臂零残留"
+# --- 16) 真块型转换产出静态锁：2026-12-06 双态合流批退役 ---
+# MD 双态模型（2026-12-05 定案）整替真型产出：斜杠 MD 项
+# 产源码段落 + 编辑态/渲染态双态，apply_true_block_form 与
+# split_inlines_by_line 随之退役（§83/§84 双态锁 + 退役负
+# 对照承接本节判据面）。节号保留不重排。
+ok "真块型静态锁已随 MD 双态退役（判据面归 §83/§84）"
 
 # --- 17) 跨块选区外侧原子存活静态锁（fix_web_xsel_edge） ---
 MODEL="$WEB/src/editor/model.rs"
@@ -4889,8 +4883,11 @@ if not m:
     bad("render.rs SLASH_CMDS 表未找到")
 else:
     body = m.group(1)
-    if body.count("SlashCmd {") != 23:
-        bad("SLASH_CMDS 项数 != 23（实数 %d）" % body.count("SlashCmd {"))
+    # 计数基线 23 → 24（双态套用批 20261205 改判注血统：
+    # formula 行内公式项同批落地——§2.8② 套用面补项，
+    # 非 §68 恢复面扩围；丙线清册 A6 的条件改判在此兑现）
+    if body.count("SlashCmd {") != 24:
+        bad("SLASH_CMDS 项数 != 24（实数 %d）" % body.count("SlashCmd {"))
     entry = 'act: "hashtag", icon: "hashtag", title: "slash.hashtag", sub: "slash.hashtag_sub", shortcut: "#", group: 0, oid: "hashtag", ty: "inline_hashtag", kw: "tag hashtag 标签 #", py: "bq"'
     if entry not in body:
         bad("SLASH_CMDS hashtag 条目缺失或字段漂移")
@@ -4921,7 +4918,7 @@ list_rs = read("src/list.rs")
 if "hashtag_value_search_mapping_web" not in list_rs:
     bad("list.rs 标签搜索映射单测缺失")
 if not fail:
-    print("✓ §68 斜杠标签恢复：SLASH_CMDS 23 项 + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
+    print("✓ §68 斜杠标签恢复：SLASH_CMDS 24 项（23 + formula，双态套用批改判） + hashtag 条目/落位 / 图标单源 / INLINE_ACTS 分发 / editor.js 字面前缀分支 / 五语键 / 搜索映射单测")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5357,7 +5354,7 @@ sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
 
-echo "§77 行内派生收敛（web-editor-text-run S1；批七设计 §四登记项 1——S1 落码时仅名义节号，批七 S5 收口实设本节销账）"
+echo "§77 行内派生收敛（web-editor-text-run S1；批七 S5 实设。呈现改判 2026-12-05 用户裁定：正文面 hashtag 改回 # + 蓝色文本无胶囊、卡面胶囊保留，本节锁随改判更新）"
 python3 - "$WEB" "$ROOT" <<'PYEOF'
 import sys
 from pathlib import Path
@@ -5375,6 +5372,8 @@ list_rs = (web / "src/list.rs").read_text(encoding="utf-8")
 dispatch = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
 ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
 css = (web / "styles/editor.css").read_text(encoding="utf-8")
+base_css = (web / "styles/base.css").read_text(encoding="utf-8")
+import re
 # 文法单点：core tag_spans + 与卡面扫描同口径的金标测
 if "pub fn tag_spans(" not in core_md:
     bad("core 文法单点 tag_spans 缺失（md.rs）")
@@ -5383,11 +5382,15 @@ if "fn tag_spans_grammar_matches_card_scan" not in core_md:
 # 卡面派生只经单点（scan_tags / strip_tag_tokens 双消费）
 if list_rs.count("moment_core::tag_spans(") < 2:
     bad(f"list.rs 经 tag_spans 派生应 ≥2 处（scan_tags/strip_tag_tokens），实 {list_rs.count('moment_core::tag_spans(')}")
-# 编辑面涂装版产出点：#标签胶囊与 ==高亮== 同遍派生
+# 编辑面涂装版产出点：#标签蓝字与 ==高亮== 同遍派生
+# （2026-12-05 改判：正文面不产胶囊类 mn-tag，产蓝字
+# 类 mn-tag-text；旧类精确形零残留为负对照）
 if "pub fn inlines_to_editor_html_painted(" not in inline_ed:
     bad("涂装版产出点 inlines_to_editor_html_painted 缺失（inline_editor.rs）")
-if "span class=\\\"mn-tag\\\"" not in inline_ed or "mark class=\\\"moment-highlight\\\"" not in inline_ed:
-    bad("涂装产出形态缺失（mn-tag span / moment-highlight mark）")
+if "span class=\\\"mn-tag-text\\\"" not in inline_ed or "mark class=\\\"moment-highlight\\\"" not in inline_ed:
+    bad("涂装产出形态缺失（mn-tag-text span / moment-highlight mark）")
+if "span class=\\\"mn-tag\\\"" in inline_ed:
+    bad("正文面旧胶囊类 mn-tag 残留（应整替 mn-tag-text 蓝字）")
 # 往返测在位（涂装读回无损 + 字面恒等）
 for t in ("fn painted_derivation_roundtrip", "fn literal_identity_painted"):
     if t not in core_tests:
@@ -5400,9 +5403,27 @@ if "__mnPaint" not in ejs:
 # 旧实时高亮事件路退役零残留（函数定义/调用形态；注释沿革提及不算）
 if "realtimeHighlight(" in ejs or "function realtimeHighlight" in ejs:
     bad("realtimeHighlight 事件路残留（S1 应整段退役）")
-# 胶囊样式与卡面同令牌
-if ".mn-tag {" not in css:
-    bad("CSS .mn-tag 规则缺失（editor.css）")
+# 正文蓝字样式：仅 accent 字色、无胶囊几何（负对照：
+# 旧 .mn-tag 规则零残留，蓝字规则不带内距/底/边/圆角）
+m = re.search(r"\.mn-tag-text\s*\{([^}]*)\}", css)
+if not m:
+    bad("CSS .mn-tag-text 蓝字规则缺失（editor.css）")
+else:
+    rule = m.group(1)
+    if "color: var(--glass-label-accent)" not in rule:
+        bad(".mn-tag-text 字色须为 accent 令牌（与卡面 chip 同源）")
+    for geo in ("padding", "background", "border", "border-radius"):
+        if geo in rule:
+            bad(f".mn-tag-text 残留胶囊几何 {geo}（正文面无胶囊包裹）")
+if re.search(r"\.mn-tag\s*\{", css):
+    bad("CSS 旧胶囊规则 .mn-tag 残留（editor.css 应整替蓝字）")
+# 卡面胶囊保留（双面分流正锁）：list.rs chips 类 +
+# base.css .glass-tag 玻璃底/描边俱在
+if "glass-tag item-tag" not in list_rs:
+    bad("卡面标签 chips 类缺失（list.rs glass-tag item-tag）")
+gm = re.search(r"\.glass-tag\s*\{([^}]*)\}", base_css)
+if not gm or "background:" not in gm.group(1) or "border:" not in gm.group(1):
+    bad("卡面 .glass-tag 胶囊样式缺失或几何被削（base.css）")
 # 探针在位并登记
 if not (root / "tests/probe_inline_paint.mjs").exists():
     bad("探针 tests/probe_inline_paint.mjs 缺失")
@@ -5410,7 +5431,7 @@ run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
 if "probe_inline_paint" not in run_all:
     bad("探针未登记 run_all_tests.sh")
 if not fail:
-    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag 同遍）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / .mn-tag 同令牌 / 探针登记 run_all")
+    print("✓ §77 行内派生收敛：core tag_spans 文法单点（金标测同口径）/ 卡面双消费只经单点 / 涂装版产出（mark+mn-tag-text 蓝字同遍，旧胶囊类零残留）+ 往返测 / dispatch 回推单点 __mnPaint / realtimeHighlight 事件路退役零残留 / 正文蓝字仅 accent 字色无胶囊几何 + 卡面 .glass-tag 胶囊保留 / 探针登记 run_all")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1
@@ -5691,6 +5712,189 @@ else:
         bad("probe_editor_bg_seam 缺 SCROLLTRACE 采样断言")
 if not fail:
     print("✓ §78 过滚采样：SCROLLTRACE 发射/字段/节流封顶 + PROBE thm·erb + 探针采样断言")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
+echo "§83 MD 双态状态机与核心操作（web-md-bistate 甲线；态真值=派生分类+MdEdit 单槽、斜杠 MD 项落源码形态、回车分界 AL-3/AL-4、失焦不提交 AL-5）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §83 " + msg)
+ops = (web / "src/editor/ops.rs").read_text(encoding="utf-8")
+disp = (web / "src/editor/dispatch.rs").read_text(encoding="utf-8")
+slash = (web / "src/editor/hooks/slash.rs").read_text(encoding="utf-8")
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+wire = (web / "src/editor/hooks/bridge_wire.rs").read_text(encoding="utf-8")
+ejs = (web / "src/editor/js/editor.js").read_text(encoding="utf-8")
+# 态真值单点：MdEdit 提供点全仓唯一（禁第二编辑态真值）
+if wire.count("use_context_provider(|| crate::blocks::MdEdit(md_edit))") != 1:
+    bad("MdEdit 上下文提供点应恰为一处（bridge_wire use_contexts）")
+cmodel = (root / "rust/crates/core/src/model.rs").read_text(encoding="utf-8")
+if "md_edit" in cmodel.lower():
+    bad("core 文档模型不得承载编辑态字段（态真值禁入模型）")
+# 斜杠 MD 路由单点：项集 + 源码构造 + 应用 op + op_convert 分流
+for t in ("pub(super) const MD_BISTATE_ACTS", "pub(super) fn md_source_for(",
+          "pub(super) fn op_md_apply(",
+          "op_md_apply(doc, loc, bid, act, &inlines, tok_pos, md_edit)",
+          "md_edit.set(Some(bid.to_string()))", "mod md_bistate_tests"):
+    if t not in ops:
+        bad(f"ops MD 双态件缺失：{t}")
+if "_md_edit" in ops:
+    bad("op_convert 的 md_edit 参数仍为弃置形态（_md_edit 残留）")
+# 真型产出退役（负对照）：apply_true_block_form 全缺席
+if "apply_true_block_form" in ops:
+    bad("apply_true_block_form 应随 MD 分流整段退役（ops.rs 零残留）")
+# 选入落焦：两调用方同走挂载武装、源码构造落点变体在位
+if "sync_arm_md_focus_at(bid, off)" not in disp:
+    bad("dispatch slashApply 臂未走 sync_arm_md_focus_at 落焦")
+if "sync_arm_md_focus_at(&bid, off)" not in slash:
+    bad("hooks/slash 面板路未走 sync_arm_md_focus_at 落焦")
+if "pub(super) fn sync_arm_md_focus_at(" not in render:
+    bad("render sync_arm_md_focus_at 未定义/未 pub(super)")
+# kind 下传契约：mdsrc 元素挂 data-mdkind、取值单点在位
+if '"data-mdkind": mdkind' not in render or "pub(super) fn md_kind_name(" not in render:
+    bad("data-mdkind 下传或 md_kind_name 取值单点缺失")
+if 'mdkind: md_kind_name(&plain).to_string()' not in render:
+    bad("EditorBlock 编辑态臂未按 md_kind_name 下传 kind")
+# 智能前缀围栏：签名带 skip + dispatch 传当前 md_edit
+if "skip_bid: Option<&str>" not in ops or "apply_smart_prefix(&mut doc, md_skip.as_deref())" not in disp:
+    bad("智能前缀围栏缺失（apply_smart_prefix skip 形参/dispatch 传 md_edit）")
+# 桥回车分界单点：四件 + 两路接线 + kind 读取
+for t in ("function mdEnterRoute(", "function mdEnterKey(", "function mdCommit(",
+          "function mdDropItemAndCommit(", "el.dataset.mdkind",
+          "el.dataset.btype === 'mdsrc' && e.key === 'Enter'",
+          "biEl.dataset.btype === 'mdsrc' && mdEnterKey(biEl, false, 'beforeinput', e)"):
+    if t not in ejs:
+        bad(f"editor.js MD 回车件缺失：{t}")
+# 失焦不提交（AL-5 负对照）：focusout 监听段内无 mdDone 发送
+i = ejs.find("addEventListener('focusout'")
+j = ejs.find("addEventListener('", i + 10) if i >= 0 else -1
+if i < 0 or j < 0:
+    bad("editor.js focusout 监听定位失败")
+elif "op: 'mdDone'" in ejs[i:j]:
+    bad("focusout 段仍发 mdDone（失焦提交应已摘除、AL-5）")
+# ── 套用批（§2.8 + 三入口矩阵）──
+# op 面：选区套用单点 + 往返保真件 + op_convert 三分流
+for t in ("pub(super) fn op_md_apply_span(", "fn strip_todo_marker(",
+          "fn apply_source_to_loc(", "md formula insert", "md strip to plain",
+          "md apply span", "md edit cleared by convert"):
+    if t not in ops:
+        bad(f"ops 套用件缺失：{t}")
+# 分发面：mdApply 落点武装同路 + 浮条锚点两臂
+for t in ('"mdApply" =>', '"mdBar" =>', '"mdBarClose" =>'):
+    if t not in disp:
+        bad(f"dispatch 套用臂缺失：{t}")
+if disp.count("sync_arm_md_focus_at(&fbid, off)") != 1:
+    bad("dispatch mdApply 臂未走 sync_arm_md_focus_at 落焦")
+# 桥面：三入口触发件 + mdsrc 侦测共用单点 + 源码行内包裹
+for t in ("window.__mnMdApply", "window.__mnOpenMdMenu", "function slashDetect(",
+          "function applyInlineSource(", "window.__mnInlineSrc",
+          "op: 'mdBar'", "op: 'mdApply'", "closeMdBar()", "el.dataset.slashNone"):
+    if t not in ejs:
+        bad(f"editor.js 套用件缺失：{t}")
+if ejs.count("slashDetect(el);") != 2:
+    bad("slashDetect 应恰两处调用（普通段 + mdsrc 再套用）")
+# 呈现/触发面：浮条组件 + 公式菜单项 + 骨架涂装构造点
+for t in ("pub(super) fn MdApplyBar(", 'act: "formula"',
+          "md_source_painted_html(&plain)", "pub(super) fn md_source_painted_html("):
+    if t not in render:
+        bad(f"render 套用件缺失：{t}")
+if "__mnInlineSrc" not in slash:
+    bad("hooks/slash 行内路未分流源码宿主（__mnInlineSrc）")
+icons = (web / "src/icons.rs").read_text(encoding="utf-8")
+if '"formula" => "M18 5H8l6 7-6 7h10"' not in icons:
+    bad("icons.rs formula 图标缺失")
+import json as _json
+for code in ("zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR"):
+    d = _json.loads((web / "lang" / f"{code}.json").read_text(encoding="utf-8"))
+    for k in ("slash.formula", "slash.formula_sub", "editor.md_menu_aria"):
+        if not d.get(k):
+            bad(f"lang/{code} 缺键 {k}")
+if not fail:
+    print("✓ §83 MD 双态：态真值单点（MdEdit 提供点唯一 + 模型零编辑态字段）/ 斜杠 MD 路由单点（项集+源码构造+op_md_apply 分流+编辑态置位）/ 真型产出退役零残留 / 选入落焦双路同武装 / data-mdkind 契约下传 / 智能前缀围栏 / 桥回车分界单点两路共用 / 失焦不提交负对照 / 套用批（mdApply 选区单点 + 往返保真件 + op_convert 三分流 + 三入口触发件 + 公式项/图标/五语键）")
+sys.exit(1 if fail else 0)
+PYEOF
+[ $? -ne 0 ] && FAIL=1
+echo "---"
+
+echo "§84 MD 双态呈现面（web-md-bistate-view；两态 DOM 标记单点 + 编辑态视觉分界 + 点击/键盘回编辑接线 + 公式热区同规 + 代码编辑态多行口径）"
+python3 - "$WEB" "$ROOT" <<'PYEOF'
+import re, sys
+from pathlib import Path
+web = Path(sys.argv[1]); root = Path(sys.argv[2])
+fail = False
+def bad(msg):
+    global fail
+    fail = True
+    print("✗ §84 " + msg)
+render = (web / "src/editor/render.rs").read_text(encoding="utf-8")
+css = (web / "styles/editor.css").read_text(encoding="utf-8")
+# 渲染态标记：两处 .md-hit（单块 + 列表组）各一、别无分号
+if render.count('"data-mdstate": "render"') != 2:
+    bad("渲染态标记应恰 2 处（单块/列表组 .md-hit）")
+# 编辑态标记：EditableDiv 渲染属性 + mdsrc 调用点恰一处传 edit
+if '"data-mdstate": mdstate' not in render:
+    bad("EditableDiv 未渲染 data-mdstate 属性")
+if render.count('mdstate: "edit".to_string()') != 1:
+    bad("mdsrc 调用点传 edit 应恰 1 处")
+# 状态值域负对照：只许 render/edit 两值
+vals = set(re.findall(r'"data-mdstate":\s*"(\w+)"', render)) | set(re.findall(r'mdstate:\s*"(\w+)"', render))
+if not vals <= {"render", "edit"}:
+    bad(f"data-mdstate 值域外溢：{sorted(vals)}")
+# 回编辑接线单点：进入函数 + 键盘口 + 列表组合并进入，各须定义+双接线
+for t in ("fn enter_md_source(", "fn md_enter_key(", "fn merged_list_enter("):
+    if t not in render:
+        bad(f"回编辑接线缺失：{t}")
+if render.count("enter_md_source(") < 3:
+    bad("enter_md_source 接线不全（定义 + 单块点击 + 单块键盘）")
+if render.count("merged_list_enter(") < 3:
+    bad("merged_list_enter 接线不全（定义 + 组点击 + 组键盘）")
+# 呈现面不发提交（负对照）：提交触发（mdDone）归状态机，
+# render 面只置 MdEdit 进入、不代行提交
+if "mdDone" in render:
+    bad("render.rs 出现 mdDone（呈现面越界发提交）")
+# CSS：编辑态分界三件 + 公式热区光标
+m = re.search(r"\.editor-body \.md-src \{([^}]*)\}", css)
+if not m:
+    bad("editor.css 缺 .md-src 编辑态规则")
+else:
+    body = m.group(1)
+    if "var(--fill-subtle)" not in body or "var(--border-color)" not in body:
+        bad(".md-src 未走既有令牌（fill-subtle/border-color）")
+    if "#" in body:
+        bad(".md-src 含裸色值（须走令牌）")
+    # 代码块编辑态多行口径（丙线裁决对齐）：编辑态不得带
+    # 单行约束，源码须可多行续写
+    if "nowrap" in body or "white-space" in body:
+        bad(".md-src 带单行约束（违代码编辑态多行口径）")
+for t in (".editor-body .md-hit:focus-visible", ".editor-body .md-hit .math-inline"):
+    if t not in css:
+        bad(f"editor.css 双态呈现缺失：{t}")
+# 骨架弱化（套用批 §2.8④）：.md-skel 走 MD 域次级色令牌、禁裸色
+ms = re.search(r"\.editor-body \.md-src \.md-skel \{([^}]*)\}", css)
+if not ms:
+    bad("editor.css 缺 .md-skel 骨架弱化规则")
+else:
+    if "var(--md-text-muted)" not in ms.group(1) or "#" in ms.group(1):
+        bad(".md-skel 未走 --md-text-muted 令牌或含裸色")
+# 选区浮条呈现（套用批入口②）：玻璃条 + 按钮两规则在位
+for t in (".md-apply-bar {", ".md-apply-btn {"):
+    if t not in css:
+        bad(f"editor.css 套用浮条规则缺失：{t}")
+# 探针在位 + 登记
+if not (root / "tests/probe_md_bistate.mjs").exists():
+    bad("probe_md_bistate 未建")
+run_all = (root / "tests/run_all_tests.sh").read_text(encoding="utf-8")
+if "probe_md_bistate" not in run_all:
+    bad("probe_md_bistate 未登记 run_all")
+if not fail:
+    print("✓ §84 MD 双态呈现：两态标记单点（render×2/edit×1、值域负对照）/ 进入单点双接线（点击+键盘）/ 呈现面不发提交 / 编辑态令牌分界（裸色负对照）+ 多行口径（单行约束负对照）/ 公式热区同规 / 骨架弱化令牌（.md-skel）/ 套用浮条呈现 / 探针登记")
 sys.exit(1 if fail else 0)
 PYEOF
 [ $? -ne 0 ] && FAIL=1

@@ -168,6 +168,7 @@ pub(in crate::editor) fn use_bridge_loop(
     card_menu: Signal<Option<crate::blocks::CardMenuState>>,
     card_edit: Signal<Option<String>>,
     media_req: Signal<Option<MediaReq>>,
+    md_bar: Signal<Option<(f64, f64, f64)>>,
     persist: PersistHandle,
     layout_sig: Signal<Option<moment_core::MemoLayout>>,
 ) {
@@ -201,7 +202,7 @@ pub(in crate::editor) fn use_bridge_loop(
             while let Ok(msg) = eval.recv::<String>().await {
                 let before = serde_json::to_string(&*doc.read()).unwrap_or_default();
                 let before_layout = layout_json(&layout_sig.read().clone());
-                let (skip_hist, coalesce) = handle_bridge_msg(&msg, &memo_id, doc, title, data, panel, link_for, link_pos, focus_req, dom_set, md_edit, active_edit, sel_block, manifest, hist, hist_idx, hist_clock, epoch, focus_hint, ed_scroll, card_caret, card_menu, card_edit, media_req, &persist, layout_sig);
+                let (skip_hist, coalesce) = handle_bridge_msg(&msg, &memo_id, doc, title, data, panel, link_for, link_pos, focus_req, dom_set, md_edit, active_edit, sel_block, manifest, hist, hist_idx, hist_clock, epoch, focus_hint, ed_scroll, card_caret, card_menu, card_edit, media_req, md_bar, &persist, layout_sig);
                 let after = serde_json::to_string(&*doc.read()).unwrap_or_default();
                 let after_layout = layout_json(&layout_sig.read().clone());
                 // B-7：layout 单独变化（跨栏移动只改锚的

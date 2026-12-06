@@ -258,9 +258,11 @@ fi
 # SP203-3 callout/list 的 Web 可执行覆盖 =
 # ops.rs cargo 两测（断言写入值逐字 ==
 # zh-CN 解析值，与 FS200-4 包值锁链式闭合）。
-if grep -q 'fn true_form_callout_sets_note_and_strips_source' "$WEBOPS" \
-   && grep -q 'fn true_form_list_splits_per_line' "$WEBOPS"; then
-  ok "SP203-3 callout/list Web 覆盖 = ops.rs cargo 两测在位（true_form_callout/list）"
+# 双态合流批改判（2026-12-06）：true_form 两测随真型产出
+# 退役，种子覆盖由 md_source_callout/list_seed 两测承接。
+if grep -q 'fn md_source_callout_seed' "$WEBOPS" \
+   && grep -q 'fn md_source_list_seed' "$WEBOPS"; then
+  ok "SP203-3 callout/list Web 覆盖 = ops.rs cargo 两测在位（md_source_callout/list_seed）"
 else
   bad "SP203-3 ops.rs cargo 种子两测缺失"
 fi
@@ -295,8 +297,8 @@ def has(kind, key):
     if kind == "probe":
         return key in probe
     if kind == "cargo":
-        fn = {"editor.callout_seed": "true_form_callout_sets_note_and_strips_source",
-              "editor.list_seed": "true_form_list_splits_per_line"}[key]
+        fn = {"editor.callout_seed": "md_source_callout_seed",
+              "editor.list_seed": "md_source_list_seed"}[key]
         return ("fn " + fn) in ops
     return False
 missing = [k + ":" + c for k, cs in cells.items() for c in cs if not has(c, k)]

@@ -270,7 +270,7 @@ fn multi_node_literal_concatenates_to_single() {
     fixed_point(nodes);
 }
 
-/// 涂装派生（S1）：胶囊/高亮由文本派生、读回逐节点
+/// 涂装派生（S1）：蓝字标签/高亮由文本派生、读回逐节点
 /// 恒等（涂装不入模型）；未涂装版保持纯字面（对照）。
 #[test]
 fn painted_derivation_roundtrip() {
@@ -281,7 +281,7 @@ fn painted_derivation_roundtrip() {
     // 普通空格、下方恒等断言即其证。
     assert_eq!(
         html,
-        "周末 <span class=\"mn-tag\">#露营</span>&nbsp;与 <mark class=\"moment-highlight\">重点</mark>&nbsp;完毕"
+        "周末 <span class=\"mn-tag-text\">#露营</span>&nbsp;与 <mark class=\"moment-highlight\">重点</mark>&nbsp;完毕"
     );
     // 读回恒等：span 剥壳、mark 还原字面 ==。
     assert_eq!(editor_html_to_inlines(&html), nodes);
@@ -295,7 +295,7 @@ fn painted_derivation_roundtrip() {
     let html = inlines_to_editor_html_painted(&nested);
     assert_eq!(
         html,
-        "<mark class=\"moment-highlight\"><span class=\"mn-tag\">#标签</span></mark>外"
+        "<mark class=\"moment-highlight\"><span class=\"mn-tag-text\">#标签</span></mark>外"
     );
     assert_eq!(editor_html_to_inlines(&html), nested);
     // 下划线段内的标签同样涂装、往返保下划线节点；
@@ -304,21 +304,21 @@ fn painted_derivation_roundtrip() {
     let html = inlines_to_editor_html_painted(&u);
     assert_eq!(
         html,
-        "<u><span class=\"mn-tag\">#线</span></u>\u{200b}"
+        "<u><span class=\"mn-tag-text\">#线</span></u>\u{200b}"
     );
     assert_eq!(editor_html_to_inlines(&html), u);
 }
 
-/// 涂装负对照：孤立 # 不成胶囊；用户字面敲入的
+/// 涂装负对照：孤立 # 不成蓝字标签；用户字面敲入的
 /// span 形文本只作转义文本、不成真元素。
 #[test]
 fn painted_block_end_element_gets_zwsp_anchor() {
-    // 块尾涂装元素锚：胶囊/高亮收尾时尾附零宽空格，
+    // 块尾涂装元素锚：蓝字标签/高亮收尾时尾附零宽空格，
     // 读回剥除、字面恒等不破。
     let nodes = vec![plain("#标签")];
     assert_eq!(
         inlines_to_editor_html_painted(&nodes),
-        "<span class=\"mn-tag\">#标签</span>\u{200b}"
+        "<span class=\"mn-tag-text\">#标签</span>\u{200b}"
     );
     literal_identity_painted(nodes);
     let nodes = vec![plain("前 ==亮==")];
@@ -331,7 +331,7 @@ fn painted_block_end_element_gets_zwsp_anchor() {
     let nodes = vec![plain("#标签 后")];
     assert_eq!(
         inlines_to_editor_html_painted(&nodes),
-        "<span class=\"mn-tag\">#标签</span>&nbsp;后"
+        "<span class=\"mn-tag-text\">#标签</span>&nbsp;后"
     );
     literal_identity_painted(nodes);
 }
@@ -343,11 +343,11 @@ fn painted_negative_controls() {
         inlines_to_editor_html_painted(&nodes),
         "价格 # 5 元"
     );
-    let typed = vec![plain("<span class=\"mn-tag\">#假</span>")];
+    let typed = vec![plain("<span class=\"mn-tag-text\">#假</span>")];
     let html = inlines_to_editor_html_painted(&typed);
-    assert!(!html.contains("<span class=\"mn-tag\">#假</span>") || html.contains("&lt;span"));
+    assert!(!html.contains("<span class=\"mn-tag-text\">#假</span>") || html.contains("&lt;span"));
     assert!(html.contains("&lt;span"));
-    // 字面文本里的 #假 仍按文法派生真胶囊（与上行不冲突：
+    // 字面文本里的 #假 仍按文法派生真蓝字标签（与上行不冲突：
     // 派生只认文本 #、不认用户敲的元素形）。
     assert_eq!(editor_html_to_inlines(&html), typed);
 }
@@ -356,7 +356,7 @@ fn painted_negative_controls() {
 /// 回为普通空格、不入模型；涂装读回同口径。
 #[test]
 fn nbsp_folded_to_space() {
-    let back = editor_html_to_inlines("记：<span class=\"mn-tag\">#旅行</span>&nbsp;再");
+    let back = editor_html_to_inlines("记：<span class=\"mn-tag-text\">#旅行</span>&nbsp;再");
     assert_eq!(back, vec![plain("记：#旅行 再")]);
     // 含 NBSP 的字面输入经写→读得空格形（登记口径差）。
     let back = editor_html_to_inlines(&inlines_to_editor_html(&[plain("甲\u{a0}乙")]));

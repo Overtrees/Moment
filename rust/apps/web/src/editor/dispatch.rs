@@ -166,6 +166,7 @@ pub(super) fn handle_bridge_msg(
     mut card_menu: Signal<Option<crate::blocks::CardMenuState>>,
     mut card_edit: Signal<Option<String>>,
     mut media_req: Signal<Option<MediaReq>>,
+    mut md_bar: Signal<Option<(f64, f64, f64)>>,
     persist: &PersistHandle,
     layout_sig: Signal<Option<moment_core::MemoLayout>>,
 ) -> (bool, bool) {
@@ -522,11 +523,14 @@ pub(super) fn handle_bridge_msg(
                 // 占位块路径（S4）：桥已 strip 掉令牌，但整块将被
                 // 占位块替换，html 不再使用
                 op_insert_media_placeholder(&mut doc, bid, act == "gallery", &mut focus_req);
-            } else if let Some((src, off)) =
+            } else if let Some((_src, off)) =
                 op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit)
             {
-                let esc = moment_core::escape_text(&src).replace('\n', "<br>");
-                dom_set.set(Some((bid.to_string(), esc, off)));
+                // MD 双态应用（甲线 §2.5）：块已置源码编
+                // 辑态、将以 mdsrc 形态重挂——落焦走挂载
+                // 武装（sync_arm_md_focus_at），不再走
+                // dom_set 回写旧节点。
+                sync_arm_md_focus_at(bid, off);
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
@@ -549,6 +553,44 @@ pub(super) fn handle_bridge_msg(
                 persist.call(doc.read().clone(), title.read().clone(), data);
                 diag::log("EDIT", &format!("md source done {bid}"));
             }
+        }
+        "mdBar" => {
+            // 选区套用浮条唤起（双态套用批入口②）：桥按
+            // 原生选区在场判定后发来选区矩形锚点。
+            let x = v.get("x").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            let y = v.get("y").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            let b = v.get("b").and_then(|x| x.as_f64()).unwrap_or(0.0);
+            md_bar.set(Some((x, y, b)));
+        }
+        "mdBarClose" => {
+            if md_bar.read().is_some() {
+                md_bar.set(None);
+            }
+        }
+        "mdApply" => {
+            // 选区级套用（双态套用批 §2.8 + 入口②）：
+            // 先按桥回的同步图落模型（选区端点以同步
+            // 后模型为准、与 pasteSync 同口径），再经
+            // op_md_apply_span 逐段套用；浮条随应用卸
+            // 下，落焦走挂载武装（与 slashApply 同路）。
+            if let Some(map) = v.get("sync") {
+                let map_str = map.to_string();
+                let mut d = doc.read().clone();
+                apply_sync_map(&mut d, &map_str);
+                doc.set(d);
+            }
+            let act = v.get("act").and_then(|x| x.as_str()).unwrap_or("");
+            let a_bid = v.get("aBid").and_then(|x| x.as_str()).unwrap_or("");
+            let a_off = v.get("aOff").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+            let f_bid = v.get("fBid").and_then(|x| x.as_str()).unwrap_or("");
+            let f_off = v.get("fOff").and_then(|x| x.as_u64()).unwrap_or(0) as usize;
+            md_bar.set(None);
+            if let Some((fbid, off)) =
+                op_md_apply_span(&mut doc, act, a_bid, a_off, f_bid, f_off, &mut md_edit)
+            {
+                sync_arm_md_focus_at(&fbid, off);
+            }
+            persist.call(doc.read().clone(), title.read().clone(), data);
         }
         "focusBlock" => {
             if active_edit.read().as_deref() != Some(bid) {
@@ -815,11 +857,13 @@ pub(super) fn handle_bridge_msg(
     // md 源输入/拆分/合并/粘贴文本）落定之后、同一消息内
     // 完成——与原版同属一个撤销步（消息循环按本消息前后
     // JSON 压栈）。斜杠面板/链接表单打开时跳过（原版
-    // showSlash 守卫）。转换块若正处 md 源码编辑态则编辑
-    // 态失效；转换改了块文本，非受控 DOM 不会自己重渲染，
-    // 按 slashApply 同口径用 dom_set 把新内容回写活 DOM 并
-    // 落光标（__mnSetHtml）；焦点以转换落点为准（原版转换
-    // 后 focusEditableWithCaret 覆盖此前落点）。
+    // showSlash 守卫）。转换改了块文本，非受控 DOM 不会
+    // 自己重渲染，按 dom_set 把新内容回写活 DOM 并落光
+    // 标（__mnSetHtml）；焦点以转换落点为准（原版转换
+    // 后 focusEditableWithCaret 覆盖此前落点）。MD 双态
+    // 围栏（甲线 §2.5/F2）：源码编辑态中的块经 md_skip
+    // 跳过、不被转换——旧「转换块清编辑态」臂随围栏失
+    // 去命中面，已删。
     if matches!(
         op,
         "pasteSync" | "mdText" | "split" | "merge" | "mergeForward" | "pasteText" | "inputSync"
@@ -827,10 +871,10 @@ pub(super) fn handle_bridge_msg(
         && panel.read().is_none()
         && link_for.read().is_none()
     {
-        if let Some((cid, fid, coff, dom_html)) = apply_smart_prefix(&mut doc) {
-            if md_edit.read().as_deref() == Some(cid.as_str()) {
-                md_edit.set(None);
-            }
+        let md_skip = md_edit.read().clone();
+        if let Some((cid, fid, coff, dom_html)) =
+            apply_smart_prefix(&mut doc, md_skip.as_deref())
+        {
             if let Some(html) = dom_html {
                 dom_set.set(Some((cid, html, coff)));
             }

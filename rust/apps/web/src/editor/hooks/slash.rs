@@ -31,7 +31,37 @@ pub(in crate::editor) fn use_slash_click(
             slash_record_recent(&act);
             let persist = persist.clone();
             if INLINE_ACTS.contains(&act.as_str()) {
+                // 源码编辑态宿主（双态套用批 §2.8③）：行
+                // 内命令在源码里是字面标记（** 等），走
+                // __mnInlineSrc 以纯文本口径包裹、回源码
+                // 文本整块落单文本节点——元素包裹路
+                // （__mnInline + editor_html_to_inlines）
+                // 会把标记解析成行内节点、腐蚀源码形态。
+                let in_src = md_edit.read().as_deref() == Some(bid.as_str());
                 spawn(async move {
+                    if in_src {
+                        let js = format!(
+                            "dioxus.send(window.__mnInlineSrc ? window.__mnInlineSrc({}, {}) : '');",
+                            serde_json::to_string(&act).unwrap_or_default(),
+                            serde_json::to_string(&bid).unwrap_or_default()
+                        );
+                        let mut eval = document::eval(&js);
+                        let text = eval.recv::<String>().await.unwrap_or_default();
+                        let mut d = doc.read().clone();
+                        if let Some(loc) = find_loc(&d, &bid) {
+                            node_at_mut(&mut d, loc).children =
+                                Some(vec![text_node(&text)]);
+                            doc.set(d.clone());
+                            persist.call(d, title.read().clone(), data);
+                            diag::log("EDIT", &format!("slash inline src {act} {bid}"));
+                        } else {
+                            diag::log_warn(
+                                "EDIT",
+                                &format!("slash inline src {act} discarded: block {bid} gone"),
+                            );
+                        }
+                        return;
+                    }
                     // 回包带 __mnInline 收尾落点（批七修复
                     // 线）：写回后须先把块标回编辑中再 set
                     // doc——面板点击的 blurBlock 已清
@@ -105,11 +135,12 @@ pub(in crate::editor) fn use_slash_click(
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    let mut dom_set = dom_set;
-                    if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
-                        // md 源转换：DOM 回写为源码（<br> 换行）并聚焦
-                        let esc = moment_core::escape_text(&src).replace('\n', "<br>");
-                        dom_set.set(Some((bid.clone(), esc, off)));
+                    if let Some((_src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
+                        // MD 双态应用（甲线 §2.5）：块已置
+                        // 源码编辑态、将以 mdsrc 形态重挂，
+                        // 落焦走挂载武装（与 dispatch
+                        // slashApply 臂同口径）。
+                        sync_arm_md_focus_at(&bid, off);
                     }
                     persist.call(doc.read().clone(), title.read().clone(), data);
                 });
