@@ -1373,6 +1373,7 @@ fi
 ok "真块型静态锁已随 MD 双态退役（判据面归 §83/§84）"
 
 # --- 17) 跨块选区外侧原子存活静态锁（fix_web_xsel_edge） ---
+OPS="$WEB/src/editor/ops.rs"
 MODEL="$WEB/src/editor/model.rs"
 [ "$(grep -c 'fn outside_survives' "$MODEL")" -eq 1 ] || bad "model.rs outside_survives 定义须恰一处（契约单点）"
 [ "$(grep -c 'outside_survives(block, from_start)' "$OPS")" -eq 2 ] || bad "ops.rs replaceRange 两路径须共用 outside_survives（from_start 侧调用须恰 2 处）"
