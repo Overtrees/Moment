@@ -653,7 +653,13 @@ const EXPORT_SHELL_CSS: &str = r#".moment-export-shell{box-sizing:border-box;wid
 .moment-export-shell .editor-body .note-todo .todo-checkbox.is-checked::before{background:var(--md-checkbox-checked,#0066cc);border-color:var(--md-checkbox-checked,#0066cc)}
 .moment-export-shell .editor-body .note-todo .todo-checkbox.is-checked::after{content:"✓";grid-area:1/1;justify-self:center;align-self:center;font-size:12px;line-height:1;color:var(--md-checkbox-check,#fff)}
 .moment-export-shell .editor-body .note-todo .todo-text{flex:1;min-width:0;overflow-wrap:anywhere}
-.moment-export-shell .editor-body .note-todo.is-checked .todo-text{color:var(--md-text-muted,GrayText);text-decoration:line-through}"#;
+.moment-export-shell .editor-body .note-todo.is-checked .todo-text{color:var(--md-text-muted,GrayText);text-decoration:line-through}
+/* MD 任务列表（快照路 MdPreview 为 li>input[type=checkbox]，编辑面无圆涂装；导出面与 .note-todo 同 44 槽/22 圆，勾叠圆上） */
+.moment-export-shell .editor-body li:has(> input[type="checkbox"]){display:flex;align-items:center;gap:10px}
+.moment-export-shell .editor-body input[type="checkbox"]{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:44px;height:44px;flex:0 0 44px;margin:0;padding:0;border:0;background:transparent;display:grid;place-content:center;border-radius:50%;vertical-align:middle}
+.moment-export-shell .editor-body input[type="checkbox"]::before{content:"";grid-area:1/1;box-sizing:border-box;width:22px;height:22px;border:1.75px solid var(--md-checkbox-border,#73737a);border-radius:50%}
+.moment-export-shell .editor-body input[type="checkbox"]:checked::before{background:var(--md-checkbox-checked,#0066cc);border-color:var(--md-checkbox-checked,#0066cc)}
+.moment-export-shell .editor-body input[type="checkbox"]:checked::after{content:"✓";grid-area:1/1;justify-self:center;align-self:center;font-size:12px;line-height:1;color:var(--md-checkbox-check,#fff)}"#;
 
 /// 无头像时的恐龙兜底（原版 dinosaurAvatarMarkup 逐字路径；
 /// path 数据与应用内头像共用 icons::DINO_PATHS 单一出处）。

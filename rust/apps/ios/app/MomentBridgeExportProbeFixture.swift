@@ -682,7 +682,13 @@ extension BridgeExportProbe {
         ck("html_md_task",
            mdBody.contains("md-checkbox")
                && mdBody.contains("MD已办事项")
-               && !mdBody.contains("- [ ]"))
+               && !mdBody.contains("- [ ]")
+               && ExportTheme.css.contains(
+                   ".md-checkbox::before{")
+               && ExportTheme.css.contains(
+                   "var(--check-border);border-radius:50%")
+               && !ExportTheme.css.contains(
+                   "width:.95em"))
         ck("html_md_quote",
            mdBody.contains("<blockquote>")
                && mdBody.contains("MD引用一行")

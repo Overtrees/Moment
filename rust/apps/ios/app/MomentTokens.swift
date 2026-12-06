@@ -331,8 +331,8 @@ enum T {
     static var checkChecked: Color { dyn(0x0066CC, 0x0A84FF) }
     /// 勾选框边/已选色 UIColor 变体（与 check-
     /// Border/checkChecked 同值）：导出 CSS 变量
-    /// 面专用（MD 任务项方形勾选面，audit_
-    /// export_md_fidelity_20261205）。
+    /// 面专用（MD 任务项圆形勾选面，与编辑页
+    /// MdBlockView / 真型 todo 同口径）。
     static var checkBorderUI: UIColor { UIColor { tc in
         UIColor(rgb: tc.userInterfaceStyle == .dark ? 0xB5B5BB : 0x73737A) } }
     static var checkCheckedUI: UIColor { UIColor { tc in

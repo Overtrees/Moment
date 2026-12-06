@@ -387,10 +387,10 @@ enum ExportBlocks {
 // 码面、块公式、引用递归、标注变体面（自定义标
 // 题经解析树保全——typed 臂的 calloutTitle 只回
 // Lang 默认值、源形态反而更全）、列表（任务项 =
-// 方形勾选面，与 typed todo 的圆形勾选面是编辑
-// 页既有两面、各自同形；任务项文本无完成态删除
-// 线——编辑页 MdBlockView 同无）、表格、脚注、
-// 分隔线。两处登记近似：① 折叠标注（folding）
+// 圆形勾选面，与 typed todo、编辑页 MdBlockView
+// 同口径；任务项文本无完成态删除线——编辑页
+// MdBlockView 同无）、表格、脚注、分隔线。两处
+// 登记近似：① 折叠标注（folding）
 // 导出恒展开——静态文档无开合交互、内容完整性
 // 优先；② 标注图标为 SF 符号、无 Web 字形等价
 // 物，与 Web 快照同缺。
@@ -565,9 +565,9 @@ enum ExportMdTree {
     }
 
     /// 列表（解析树形）：ordered/start 同 typed
-    /// 臂；任务项（checked 在位）出方形勾选面
-    /// （编辑页 MdBlockView 的 SF 方框符号面，
-    /// CSS 以边框方框 + 已选填充近似）；子块
+    /// 臂；任务项（checked 在位）出圆形勾选面
+    /// （与 MdBlockView / typed todo 同口径：
+    /// --todo-d 圆 + 已选填充，勾叠圆上）；子块
     /// （sub）递归入 li。
     private static func listHTML(
         _ lv: [String: Any], ctx: ExportContext)
@@ -590,7 +590,9 @@ enum ExportMdTree {
                     + "<span class=\"md-checkbox"
                     + (checked ? " is-checked" : "")
                     + "\" aria-hidden=\"true\">"
-                    + (checked ? "✓" : "")
+                    + (checked
+                        ? "<span class=\"todo-check\">✓</span>"
+                        : "")
                     + "</span><span class=\"md-task-body\">"
                     + body + "</span></li>"
             } else {

@@ -389,9 +389,10 @@ mark.moment-highlight{background:var(--fill-highlight);font-weight:700;border-ra
 .editor-body blockquote h1,.note-callout h1{border-bottom:0;padding-bottom:0}
 .md-para{margin:0}
 .md-image{display:block;max-width:100%;height:auto;border-radius:var(--radius-10);margin:6px 0}
-.md-task{display:flex;gap:8px;align-items:flex-start}
-.md-checkbox{flex:0 0 auto;width:.95em;height:.95em;margin-top:.18em;box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:3px;display:grid;place-items:center;color:#fff;font-size:var(--font-quote);line-height:1}
-.md-checkbox.is-checked{background:var(--check-checked);border-color:var(--check-checked)}
+.md-task{display:flex;gap:2.7701%;align-items:center}
+.md-checkbox{flex:0 0 auto;width:12.1884%;aspect-ratio:1/1;display:grid;place-items:center;color:#fff;font-size:calc(var(--todo-d)*.55);line-height:1}
+.md-checkbox::before{content:"";grid-area:1/1;width:var(--todo-d);height:var(--todo-d);box-sizing:border-box;border:1.5px solid var(--check-border);border-radius:50%}
+.md-checkbox.is-checked::before{background:var(--check-checked);border-color:var(--check-checked)}
 .md-task-body{flex:1;min-width:0}
 .md-table-wrap{overflow-x:auto;margin:.75em 0}
 .md-table{border-collapse:separate;border-spacing:0;background:var(--glass-content-bg);border:1px solid var(--border-color);border-radius:var(--radius-12);overflow:hidden}
