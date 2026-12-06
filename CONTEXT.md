@@ -108,14 +108,20 @@
   2 处已修（双态热区回车被选区回落劫走、种子 guide 刷新
   旧形变体），其余为探针漂移、开屏竞速就绪门漏网、基线红
   与环境抖动，改判与修复已入 `main`（`b6c93c5d`）。
-- 双态部署前未清项：smoke w2/visual 待办提交后不渲染、
-  `probe_md_bistate` MB-C 编辑态斜杠菜单、`probe_pin_guide` /
-  `probe_idb_split` 复跑未绿；`probe_list_cards` 头部几何
-  为批七基线红（首页几何线）；已知旧红 4 支维持登记
-  （`probe_bridge_input` B-12、`probe_batch3` 占位盒、
-  `probe_slash_anchor` K5、`probe_b_group` B-7）；
-  `probe_img_reserve` 基线对照服务是否接线入全量待裁决
-  （现显式 SKIP 记账）。
+- 双态部署前未清项（2026-12-06 本机续推）：smoke w2 待办
+  提交链已绿（根因三件：`mdTextUpto` 块前缺 `\n` 致空项
+  drop-commit 走不成、`task_split` 不认无空格/NBSP 任务标记、
+  探针仍锁旧路 `.todo-row`——已改双态 `.md-hit` checkbox 口径）；
+  visual 待办段已改双态预览 + 智能前缀量真型勾选圈，但本机缺
+  `real_backup.zip` 与 section-header `fw 700≠600` 基线未清。
+  仍未绿：`probe_md_bistate` MB-C（编辑态内点斜杠项只剥 `/`、
+  骨架不换——`slash_click` 异步 strip 后 convert 未落定，已试
+  `spawn_forever` 仍复现，待续）、`probe_pin_guide` /
+  `probe_idb_split`（需 WebKit）；`probe_list_cards` 头部几何
+  为批七基线红；已知旧红 4 支维持登记（`probe_bridge_input`
+  B-12、`probe_batch3` 占位盒、`probe_slash_anchor` K5、
+  `probe_b_group` B-7）；`probe_img_reserve` 基线对照服务是否
+  接线入全量待裁决（现显式 SKIP 记账）。
 - PDF 自绘阶段二未启动：五项裁定与计划已定案在案（公式栅格 +
   TeX 衬底、URL 图有界预取、链接注释、双栏独立流分页、合并
   逐篇起新页），启动门为现行版装机判读后。

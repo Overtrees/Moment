@@ -84,10 +84,35 @@ ok('slash panel width 360 (原版公式 min(360, vw-24))', near(slashW, 360), sl
 const rowH = await page.$eval('.slash-panel .slash-row', (e) => e.getBoundingClientRect().height);
 ok('slash row height >= 48', rowH >= 47.5, rowH);
 await page.click('.slash-panel .slash-row[data-act="todo"]');
-// MD 双态（2026-12-06 合流批改判）：先入源码编辑态，空项
-// 回车提交转渲染态后才有 .todo-checkbox。
+// MD 双态：斜杠待办先入源码态；空项回车提交 → .md-hit 任务预览
+// （input[type=checkbox]）。真型 .todo-checkbox 几何改走智能
+// 前缀路（仍产 data-type=todo），与双态预览面分工。
 await page.waitForTimeout(400);
 await page.keyboard.press('Enter');
+await page.waitForFunction(() => {
+  const hit = [...document.querySelectorAll('.md-hit')].find((h) =>
+    h.querySelector('input[type="checkbox"]')
+  );
+  return !!hit;
+}, { timeout: 8000 });
+ok('slash todo commits to md preview checkbox', true);
+// 真型勾选圈几何：空段打智能前缀 "- [ ] " → todo 块
+await page.evaluate(() => {
+  const els = [...document.querySelectorAll('.detail [data-bid]')];
+  const empty = els.find((el) => (el.innerText || '').trim() === '');
+  if (empty) {
+    const host = empty.closest('[contenteditable="true"]') || empty;
+    host.focus();
+    const r = document.createRange();
+    r.selectNodeContents(empty);
+    r.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+});
+await page.keyboard.type('- [ ] 几何样例');
+await page.waitForTimeout(500);
 await page.waitForSelector('.todo-checkbox', { timeout: 8000 });
 const cb = await page.$eval('.todo-checkbox', (e) => { const cs = getComputedStyle(e, '::before'); return { w: cs.width, br: cs.borderRadius }; });
 ok('todo checkbox ::before 22px circle', cb.w === '22px' && cb.br === '50%', JSON.stringify(cb));
