@@ -38,7 +38,7 @@
 #     「孤儿报告」警告——生成化后证据层全量自动入册、
 #     孤儿判定对 reports 恒空，故退役并改判本项；
 #     手改 §三一行即红、重跑生成即绿（负对照账见
-#     docs/reports/fix_docs_index_generated_20261202.md）。
+#     docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
 #  D4 release 一致性（硬）：release_X.Y.Z.md 命名须
 #     合 semver 形；现行版本（build-app2.sh 的
 #     CFBundleShortVersionString）的 release 报告须
@@ -48,7 +48,7 @@
 #     工作树内先行供构建/冒烟，bump 的提交必须与该版
 #     release 报告同笔落，否则中间笔 CI 必红（0.9.59/
 #     0.9.61/0.9.62 三版 bump 笔全红实证，根因与处置见
-#     docs/reports/fix_ci_rustweb.md）。
+#     docs/archive/ci-gates/fix_ci_rustweb.md）。
 #  D5 文档结构（硬，2026-12-02 文档结构规范批增，规范
 #     正文见 DEVELOPMENT.md 第七章）：元信息分两形态——
 #     治理/开发者向文档首个 H2 之前须有头置元信息块
@@ -106,7 +106,7 @@ EXEMPT_FILE_TOKEN = {
     # 评估报告正文以 `.md` 指扩展名本身（「只计
     # `.md` 链接」），非文件引用；该报告属证据层、
     # 正文不回改（2026-12-02 B1 改造批登记）。
-    ("docs/reports/eval_docs_index_duplication_20261202.md",
+    ("docs/archive/docs-governance/eval_docs_index_duplication_20261202.md",
      ".md"),
     # 以下五条：该报告即规范文件缺失盘点，所引皆
     # 「不存在」结论本身（报告内已逐条注明）。
@@ -120,6 +120,14 @@ EXEMPT_FILE_TOKEN = {
      "rust/README.md"),
     ("docs/reports/audit_specs_report.md",
      "rust/apps/web/README.md"),
+    # 历史记录：两文件为 xsel 虚拟选区层本体，随
+    # 文本层原生化重构（2026-12-05）整段退役删除；
+    # 该报告为其落码时点记录、正文不回改（退役账
+    # 见 refactor_editor_native_text_run_20261205.md）。
+    ("docs/reports/impl_cross_block_selection_p1.md",
+     "rust/apps/ios/app/MomentXSel.swift"),
+    ("docs/reports/impl_cross_block_selection_p1.md",
+     "rust/apps/ios/app/MomentXSelBridge.swift"),
 }
 
 def exempt(rel, tok):
@@ -261,7 +269,7 @@ else:
 # 生成与待验文件同机同环境，生成器若含环境依赖（文件
 # 系统遍历序 / locale / 哈希序），本机恒绿、CI 异环境
 # 才红——归档段同名 INDEX.md 排序在 CI 连红四轮即此型
-# （定因见 docs/reports/fix_ci_docs_index_order_20261202.md）。
+# （定因见 docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md）。
 # 故进程内比对之外另跑契约环境复生成交叉比：副本树按
 # 逆序落盘（目录遍历环境刻意异于原树）+ 子进程固定
 # LANG=C / LC_ALL=C / PYTHONHASHSEED=0 / PYTHONUTF8=1，
@@ -350,8 +358,12 @@ except Exception as e:  # 生成器自身失败（无 H1 等）也判红并给�
     fail = True
 
 # --- D4) release 一致性（硬） ---
-build = (ROOT / "rust/apps/ios/app/build-app2.sh") \
-    .read_text(encoding="utf-8")
+# 构建脚本拆分后版本串在分段内：按 BUILDALL 合读面口径
+# （编排入口 + build-app2.d/*.sh 按名序拼接）取全文。
+_app_dir = ROOT / "rust/apps/ios/app"
+build = (_app_dir / "build-app2.sh").read_text(encoding="utf-8")
+for _seg in sorted((_app_dir / "build-app2.d").glob("*.sh")):
+    build += _seg.read_text(encoding="utf-8")
 cm = re.search(
     r"CFBundleShortVersionString</key><string>"
     r"(\d+)\.(\d+)\.(\d+)</string>", build)
@@ -393,8 +405,11 @@ CUR_LAYER = [
     "docs/DOCS.md", "docs/WORKFLOW.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
     "docs/user/troubleshooting.md",
+    "docs/user/guide.en.md", "docs/user/data-safety.en.md",
+    "docs/user/troubleshooting.en.md",
     "docs/retrospect-2026-11-21-27.md",
     "docs/retrospect-2026-11-25-12-02.md",
+    "docs/retrospect-2026-12-03-06.md",
     "rust/apps/storage-worker/PHASE2_REPORT.md",
     "rust/apps/storage-worker/PHASE3_DESIGN.md",
     "rust/apps/storage-worker/PHASE3_REPORT.md",
@@ -406,13 +421,15 @@ CUR_LAYER = [
 ]
 TOC_EXEMPT = {"docs/DOCS.md", "CHANGELOG.md"}
 H4_EXEMPT = {"DEVELOPMENT.md"}
-# 用户向五份走形态二（无状态行，规范 7.1 再改判
+# 用户向八份走形态二（无状态行，规范 7.1 再改判
 # 2026-12-02）：全文不得有头置元信息块、不得有状态行
 # （中英式样任一位置命中即红）。
 USER_FACING = {
     "README.md", "README.en.md",
     "docs/user/guide.md", "docs/user/data-safety.md",
     "docs/user/troubleshooting.md",
+    "docs/user/guide.en.md", "docs/user/data-safety.en.md",
+    "docs/user/troubleshooting.en.md",
 }
 FOOT_CN = re.compile(
     r"文档状态\*\*[：:](现行|证据|归档) · "

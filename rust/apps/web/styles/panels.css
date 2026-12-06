@@ -55,6 +55,11 @@
     padding: 0 4px;
     margin-top: 10px;
 }
+/* P-04 常驻风险提示变体：与超期横幅同警示色（--color-warning），
+   只换文字色、不另起卡面形态。 */
+.backup-note.warn {
+    color: var(--color-warning);
+}
 .backup-section-title {
     font-size: 0.8125rem;
     font-weight: var(--font-weight-normal);
@@ -276,6 +281,8 @@
 .recycle-head-capsule { position: fixed; z-index: 3001; left: var(--editor-top-inset-left); top: calc(env(safe-area-inset-top) + 7px); display: flex; align-items: center; height: 46px; padding: 0 16px; border-radius: var(--radius-999); background: var(--glass-control-bg); backdrop-filter: var(--glass-control-filter); -webkit-backdrop-filter: var(--glass-control-filter); border: 0.5px solid var(--glass-control-border); font-size: var(--font-14); font-weight: var(--font-weight-bold); color: var(--text-main); cursor: pointer; font-family: inherit; touch-action: manipulation; }
 .recycle-body.selecting { padding-bottom: 64px; }
 .recycle-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.recycle-autopurge-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 2px; cursor: pointer; }
+.recycle-autopurge-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--color-accent); }
 .recycle-row .item-title-text { max-width: 100%; }
 .recycle-check { display: flex; align-items: center; justify-content: center; flex: none; color: var(--text-secondary); }
 .recycle-check.on { color: var(--color-accent); }

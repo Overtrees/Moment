@@ -41,6 +41,7 @@ enum UITestScenarioDragPickup {
             dragFlowStep(),
             dropOrderStep(),
             cancelResetStep(),
+            menuRoutingStep(),
             UITestShared.closeStep(),
         ]
     }
@@ -48,6 +49,9 @@ enum UITestScenarioDragPickup {
     /// 拾起引用块（行级面）：拾起态 face 与行盒
     /// 同值断言（P2 景内自给段，EDT-27）+ 菜单
     /// 骑拾起（EDT-30）+ cancel 复位（EDT-25）。
+    /// EDT-30 语义改判（2026-12-04）：样式菜单退
+    /// 役后 menuShown 所示为删除块单项菜单（转换
+    /// 项已零），断言本体（菜单随拾起呈现）不变。
     static func quotePickupFaceStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -133,7 +137,9 @@ enum UITestScenarioDragPickup {
     }
 
     /// 拾起段落 → 拖动：跟手量、菜单自动收起
-    /// （>10）、下邻行让位量对读（EDT-26）。
+    /// （>10）、下邻行让位量对读（EDT-26）。菜单
+    /// = 删除块单项菜单（2026-12-04 改判，同
+    /// quotePickupFaceStep 头注）。
     static func dragFlowStep() -> UITestStep {
         UITestStep(
             kind: "invoke",
@@ -352,17 +358,105 @@ enum UITestScenarioDragPickup {
                     "order changed"))
                 out.assertions.append(a(
                     "cancel_menu_cleared",
-                    ed.cardMenuBlockId == nil
-                        && ed.blockMenuBlockId
-                            == nil,
-                    "menus nil",
-                    "card=\(ed.cardMenuBlockId ?? "-")"
-                    + " block="
-                    + (ed.blockMenuBlockId ?? "-")))
+                    ed.cardMenuBlockId == nil,
+                    "menu nil",
+                    "card="
+                    + (ed.cardMenuBlockId ?? "-")))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)
             }
+        }
+    }
+
+    /// 菜单路由统一守（2026-12-04 形态 U 改
+    /// 判）：文本块/列表块/卡片块拾起 → 一律只
+    /// 置 cardMenuBlockId（统一拾起菜单单字
+    /// 段）、取消后全清。文本/列表族菜单可达而
+    /// 其块型不在结构原子分类集内（解耦负对
+    /// 照）由 verify J14-6 静态锁守；面板构成
+    /// （文本族只出删除项、删除标题逐族原值）
+    /// 桥无视图树内省面、亦归 J14-6（与 EDT-30
+    /// 先例同分工）；本步守运行时置位/收口面。
+    static func menuRoutingStep() -> UITestStep {
+        UITestStep(
+            kind: "invoke",
+            label: "pickup menu routing: unified "
+                + "all types") { ctx, done in
+            var out = UITestStepOutcome()
+            let byType = ctx.store["blockIdByType"]
+                as? [String: String]
+            // 卡/列表方向各取首个行面在册的块（夹
+            // 具行注册随渲染到达、两候选互为兜底）。
+            let lid = byType.flatMap { bt in
+                ["bulleted-list", "numbered-list"]
+                    .compactMap { bt[$0] }
+                    .first(where: { row($0) != nil })
+            }
+            let did = byType.flatMap { bt in
+                ["divider", "codeBlock"]
+                    .compactMap { bt[$0] }
+                    .first(where: { row($0) != nil })
+            }
+            guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                  let pid = (ctx.store[
+                    "paragraphIds"]
+                    as? [String])?.first,
+                  let lid, let did else {
+                out.ok = false
+                out.note = "routing fixture missing"
+                done(out)
+                return
+            }
+            let cases: [(id: String,
+                          name: String)] = [
+                (pid, "text"),
+                (lid, "list"),
+                (did, "card"),
+            ]
+            func runCase(_ i: Int) {
+                if i >= cases.count {
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                    return
+                }
+                let c = cases[i]
+                guard let r = row(c.id) else {
+                    out.ok = false
+                    out.note = "row missing \(c.id)"
+                    done(out)
+                    return
+                }
+                r.actions["pickup"]?(nil)
+                ctx.poll(timeoutMs: 5000) {
+                    ed.cardMenuBlockId == c.id
+                } done: { ok in
+                    out.assertions.append(a(
+                        "\(c.name)_pickup_menu_routing",
+                        ok,
+                        "menu=\(c.id)",
+                        "menu="
+                        + (ed.cardMenuBlockId
+                            ?? "nil")))
+                    r.actions["cancel"]?(nil)
+                    ctx.poll(timeoutMs: 5000) {
+                        ed.draggingId == nil
+                            && ed.cardMenuBlockId
+                                == nil
+                    } done: { ok2 in
+                        out.assertions.append(a(
+                            "\(c.name)_menu_cleared",
+                            ok2, "all nil",
+                            "drag="
+                            + (ed.draggingId
+                                ?? "nil")))
+                        runCase(i + 1)
+                    }
+                }
+            }
+            runCase(0)
         }
     }
 }
@@ -828,3 +922,79 @@ enum UITestScenarioHomeSurface {
 }
 
 
+
+// ── home_card_tags（fix_hashtag_list_surface_
+// 20261204）：列表面标签派生的桥侧收口景——
+// 夹具（.tags：两段段落含标签 + 待办含 # 负
+// 对照）的卡面标签集在三面同值：行面状态键
+// （卡 body 同一派生缓存）、派生本体（落盘
+// 态视图 MemoItem.tags）、桥读面 memoSummary
+// .tags。任一面分叉即红；待办标签不入集由
+// 期望集逐值相等守（多一枚即红）。
+
+enum UITestScenarioHomeCardTags {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestHomeSurfaces.a(
+            name, pass, expected, actual)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestStep(
+                kind: "assert",
+                label: "card tags three-face") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                let want = ["标签", "旅行"]
+                ctx.poll(timeoutMs: 5000) {
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) != nil
+                } done: { seated in
+                    guard seated else {
+                        out.ok = false
+                        out.note = "fixture row "
+                            + "missing"
+                        done(out)
+                        return
+                    }
+                    let rowTags = UITestHomeSurfaces
+                        .rowState(ctx.fixtureId,
+                                  "tags") ?? "none"
+                    out.assertions.append(a(
+                        "row_tags_state",
+                        rowTags == want.joined(
+                            separator: ","),
+                        want.joined(separator: ","),
+                        rowTags))
+                    let memo = ctx.library.memos
+                        .first(where: {
+                            $0.id == ctx.fixtureId
+                        })
+                    let view = memo.map {
+                        ctx.library.persistedView($0)
+                    }
+                    let derived = view?.tags ?? []
+                    out.assertions.append(a(
+                        "derive_tags",
+                        derived == want,
+                        "\(want)", "\(derived)"))
+                    let summaryTags = view.flatMap {
+                        BridgeReadTools.memoSummary(
+                            $0)["tags"] as? [String]
+                    } ?? []
+                    out.assertions.append(a(
+                        "readface_tags",
+                        summaryTags == want,
+                        "\(want)", "\(summaryTags)"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+        ]
+    }
+}

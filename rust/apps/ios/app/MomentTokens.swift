@@ -106,18 +106,6 @@ enum T {
         dyn(0x005BBB, 0x72B7FF)
     }
     static var accent: Color { dyn(0x007AFF, 0x007AFF) }
-    /// 跨块选区高亮（Web ::highlight(mn-xsel) 同值
-    /// rgba(0,105,217,0.30)，明暗同值）：F-09 一期
-    /// 行面着色专用（MomentXSelBridge 覆盖判定）。
-    static var xselHighlight: Color {
-        dynA(0x0069D9, 0.30, 0x0069D9, 0.30)
-    }
-    /// 跨块选区高亮 UIColor 变体（与 xselHighlight
-    /// 同值，明暗同值故无 trait 闭包）：F-09 二期
-    /// 段内分段着色（BlockTextView 属性层）专用。
-    static var xselHighlightUI: UIColor {
-        UIColor(rgb: 0x0069D9).withAlphaComponent(0.30)
-    }
     static var warning: Color { dyn(0xFF9500, 0xFF9500) }
     static var danger: Color { dyn(0xE0433A, 0xE0433A) }
     /// 成功色（Web --color-success #34C759，tokens.css:81
@@ -193,6 +181,17 @@ enum T {
     }
     static var quoteBg: Color {
         dynA(0x000000, 0.025, 0xFFFFFF, 0.045)
+    }
+    /// quoteBg 的 UIColor 变体（与 quoteBg 同
+    /// 值）：游程段面饰（TextKit 片段绘制）专用。
+    static var quoteBgUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.045)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.025)
+        }
     }
     /// 代码块底（Web --code-bg 实色 #F4F4F5/#2C2C2E，
     /// 线 1 #24——原中性淡染在备忘底色上分叉）。
@@ -330,7 +329,25 @@ enum T {
         }
     }
     static var checkChecked: Color { dyn(0x0066CC, 0x0A84FF) }
+    /// 勾选框边/已选色 UIColor 变体（与 check-
+    /// Border/checkChecked 同值）：导出 CSS 变量
+    /// 面专用（MD 任务项方形勾选面，audit_
+    /// export_md_fidelity_20261205）。
+    static var checkBorderUI: UIColor { UIColor { tc in
+        UIColor(rgb: tc.userInterfaceStyle == .dark ? 0xB5B5BB : 0x73737A) } }
+    static var checkCheckedUI: UIColor { UIColor { tc in
+        UIColor(rgb: tc.userInterfaceStyle == .dark ? 0x0A84FF : 0x0066CC) } }
     static var linkBlue: Color { dyn(0x005BBB, 0x72B7FF) }
+    /// 玻璃标签强调色 UIColor 变体（与 glassLabelAccent
+    /// 逐值同源，Web --glass-label-accent）：正文行内
+    /// 标签胶囊字色专用（HT236）——与 linkBlueUI 同值
+    /// 不同令牌、不可代用（glassLabelAccent 头注同旨）。
+    static var glassLabelAccentUI: UIColor {
+        UIColor { tc in
+            UIColor(rgb: tc.userInterfaceStyle == .dark
+                ? 0x72B7FF : 0x005BBB)
+        }
+    }
     /// 链接色 UIColor 变体（与 linkBlue 同值）：MD
     /// 属性串 _link 段前景专用（J2-M01，Web
     /// --md-link-color）。
@@ -417,6 +434,25 @@ enum T {
                     .withAlphaComponent(0.16)
                 : UIColor(rgb: 0x000000)
                     .withAlphaComponent(0.16)
+        }
+    }
+    /// 玻璃控件边框 UIColor 变体（Web --glass-
+    /// control-border，tokens.css:64/301：浅
+    /// rgba(0,0,0,0.20) / 暗 rgba(255,255,255,
+    /// 0.24)）：正文行内标签胶囊描边专用
+    /// （.mn-tag 的 border 单点）——与 glass-
+    /// BorderUI（--glass-content-border 系
+    /// 0.16/0.16）同族不同令牌、不可代用
+    /// （fix_run_present_residuals_20261205
+    /// F-3：drawPills 旧消费 glassBorderUI
+    /// 为异令牌串用）。
+    static var glassControlBorderUI: UIColor {
+        UIColor { tc in
+            tc.userInterfaceStyle == .dark
+                ? UIColor(rgb: 0xFFFFFF)
+                    .withAlphaComponent(0.24)
+                : UIColor(rgb: 0x000000)
+                    .withAlphaComponent(0.20)
         }
     }
     static var contentBgUI: UIColor {
@@ -847,6 +883,29 @@ struct EditStroke: View {
     }
 }
 
+/// 选中态高亮面（fix_square_highlight_corners_
+/// 20261204，用户 2026-12-04 真机实报定因）：底色
+/// 以宿主面同半径圆角形填充作 background——不用
+/// 裸 Color 矩形：裸色层挂在卡面之外、不吃卡自身
+/// 的 clipShape，帧虽与卡同框、四角必成直角突出
+/// 于胶囊卡圆角之外（多选选中态实报形态）。形状
+/// 与色值收本单点：半径由调用方按宿主面令牌给出
+/// （列表行卡 Radius.cardL、网格方卡 Radius.grid，
+/// 与各面 glassCard 调用同值），本构件不读状态、
+/// 不写第二个数；未选中不落任何层（负对照口径）。
+struct SelectionTint: ViewModifier {
+    let selected: Bool
+    let radius: CGFloat
+    func body(content: Content) -> some View {
+        content.background {
+            if selected {
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(T.accent.opacity(0.08))
+            }
+        }
+    }
+}
+
 /// 内容卡面（Web .link-card-block 等编辑器内卡片口径）：
 /// 实色 content 底 + 0.5 边 + 圆角裁切（不用浮层玻璃
 /// 的材质半透底——那是菜单/底表的面）。
@@ -904,6 +963,11 @@ extension View {
     }
     func glassControl(radius: CGFloat) -> some View {
         modifier(GlassCard(radius: radius, control: true))
+    }
+    func selectionTint(_ selected: Bool,
+                       radius: CGFloat) -> some View {
+        modifier(SelectionTint(selected: selected,
+                               radius: radius))
     }
 }
 

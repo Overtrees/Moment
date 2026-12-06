@@ -6,16 +6,25 @@
 // PdfMaker 实制 PDF，逐项断言回传。PDF 面除
 // 字节数外另有内容级断言（PDFKit 文本层抽取、
 // 首页渲染像素采样对账背景落值、CGPDF 图片对
-// 象计数），红线第 9 条 PDF 面在此闭合。夹具
-// 正文不出桥（只回检查名/判定/计数），不写
-// 库、不动用户数据。
+// 象计数），红线第 9 条 PDF 面在此闭合。正文
+// 片段另设视觉通道（首页渲染图 Vision OCR）与
+// 文本层分立判读：0.9.106 装机实跑 pdf_text_
+// body 三片段红、而同文档其余片段与图片对象
+// 皆在——文本层缺失与视觉缺失是两个故障域，
+// 单靠 doc.string 一红无法定分（量测完整性），
+// 双通道同跑后由两红的组合定分。夹具正文不
+// 出桥（只回检查名/判定/计数），不写库、不
+// 动用户数据。
 import Foundation
 import PDFKit
 import UIKit
+import Vision
+import WebKit
 
 enum BridgeExportProbe {
     private static var retainedMaker: PdfMaker?
-    private static let pngDataURL =
+    private static var retainedDrawMaker: PdfDrawMaker?
+    static let pngDataURL =
         "data:image/png;base64,"
         + "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
         + "AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5E"
@@ -206,8 +215,21 @@ enum BridgeExportProbe {
         ck("md_link_card",
            md.contains("[示例站](https://example.com)"))
         ck("md_math_kept", md.contains("$x^2$"))
+        // ── MD 双态面扩项（audit_export_md_
+        // fidelity_20261205）：判读本体迁夹具
+        // 文件 mdChecks（本文件体量锁分工）。
+        mdChecks(ck: { n, p in ck(n, p) })
         // ── PDF 面（实制；PdfMaker 须自持到回调
         // ——静态位保留、完成即清） ──
+        // 二分对照矩阵（2026-12-04 组版追加）：
+        // 短夹具正文三片段（一级题/引言/图文说明）
+        // 文本层独缺、八轴普查全轴证伪——同文档
+        // 同趟注入八个对照控件（各变一轴：元素/
+        // 规格/包裹/嵌套），pdf_text_controls 回
+        // 缺失集作二分判读（量测跑首跑不定分、
+        // 判读后锁期望集）。注入只及 PDF 制面、
+        // HTML/MD 断言面仍取原文档。
+        let pdfHtml = injectingControls(html)
         let maker = PdfMaker()
         retainedMaker = maker
         var finished = false
@@ -217,6 +239,15 @@ enum BridgeExportProbe {
             retainedMaker = nil
             completion(payload)
         }
+        // 渲染几何读数（2026-12-04 可观测性升
+        // 级）：格式化器页数/落定拍数经 PdfMaker
+        // 回调收集、页高由检查面自 PDFDocument
+        // 读回——进 payload 顶层（非检查项），分
+        // 页几何判别在探针单趟内自足、不再另查
+        // Diag。
+        var renderInfo: [String: Int] = [:]
+        var renderInfoLong: [String: Int] = [:]
+        var renderInfoBg: [String: Int] = [:]
         func payload(pdfBytes: Int) -> [String: Any] {
             ck("pdf_made", pdfBytes > 1000,
                "bytes=\(pdfBytes)")
@@ -227,7 +258,7 @@ enum BridgeExportProbe {
                 failed.isEmpty ? .info : .error,
                 "EXPORT probe checks=\(checks.count) "
                     + "failed=\(failed.count)")
-            return [
+            var out: [String: Any] = [
                 "checks": checks,
                 "passed": checks.count - failed.count,
                 "failed": failed.count,
@@ -235,6 +266,10 @@ enum BridgeExportProbe {
                 "htmlBytes": html.utf8.count,
                 "pdfBytes": pdfBytes,
             ]
+            out["renderInfo"] = renderInfo
+            out["renderInfoLong"] = renderInfoLong
+            out["renderInfoBg"] = renderInfoBg
+            return out
         }
         // 内容级检查只跑一次（实制完成与超时兜底
         // 两路共用此守卫，先到者落检查、后到者只
@@ -245,427 +280,689 @@ enum BridgeExportProbe {
             pdfChecked = true
             pdfContentChecks(data: data, ctx: ctx, ck: ck)
         }
+        var longChecked = false
+        let runLongPdfChecks: (Data?) -> Void = { data in
+            guard !longChecked else { return }
+            longChecked = true
+            pdfLongContentChecks(data: data,
+                pageBgCSS: ctx.pageBgCSS, ck: ck)
+        }
+        var bgTallChecked = false
+        let ctxBgTall = makeBgTallContext()
+        let runBgTallChecks: (Data?) -> Void = { data in
+            guard !bgTallChecked else { return }
+            bgTallChecked = true
+            pdfBgTallContentChecks(data: data,
+                ctx: ctxBgTall, ck: ck)
+        }
+        // 自绘小样面（plan_pdf_selfdraw 阶段一）：
+        // 第四制走 PdfDrawMaker 自绘链（非打印
+        // 面）——T3 普查口径（夹具全部片段期望
+        // 集、缺失集为空）+ 末页背景采样。
+        var drawChecked = false
+        let ctxDraw = makeDrawSliceContext()
+        let runDrawChecks: (Data?) -> Void = { data in
+            guard !drawChecked else { return }
+            drawChecked = true
+            pdfDrawContentChecks(data: data,
+                ctx: ctxDraw, ck: ck)
+        }
+        // 自绘内容几何面（fix_export_geo_
+        // converge2）：编排归 DrawGeoStage-
+        // Runner（ProbePdf 册、与判读同居）——
+        // 几何夹具 + 无带对照夹具各直绘一册，
+        // 代码带分数判读 + 量测器虚报负对照，
+        // 双面守扩展到自绘出口。
+        let drawGeoRunner = DrawGeoStageRunner()
+        // 短篇背景矩阵面（fix_pdf_bgcanvas）：四
+        // 形态短夹具串行续制——同一 PdfMaker
+        // 链、页底带采样判读（pdf_bgs_*），用户
+        // 实报短篇半白的桥侧检测路（定因 C9）。
+        var bgsChecked = Set<String>()
+        let runBgShort: (String, Data?) -> Void = {
+            variant, data in
+            guard !bgsChecked.contains(variant)
+            else { return }
+            bgsChecked.insert(variant)
+            pdfBgShortChecks(data: data,
+                ctx: makeBgShortContext(variant),
+                variant: variant, ck: ck)
+        }
+        func runShortStage(
+            _ idx: Int,
+            done: @escaping () -> Void) {
+            guard idx < bgShortVariants.count
+            else { done(); return }
+            let variant = bgShortVariants[idx]
+            let m = PdfMaker()
+            retainedMaker = m
+            m.make(html: ExportHtml.document(
+                       ctx: makeBgShortContext(
+                           variant)),
+                   fileName: "export-probe-bgs-"
+                       + "\(variant).pdf") { url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runBgShort(variant, d)
+                runShortStage(idx + 1, done: done)
+            }
+        }
+        // 纸面框负对照面（fix_pdf_side_white 立、
+        // fix_export_geo_converge2 修）：短篇
+        // light 夹具文档注入窄化规则另制一册——
+        // paperFrame 须量出两侧纸面带（pdf_
+        // paper_narrow_control），证纸面框量测
+        // 非盲、白边类故障有检测路。原注入只窄
+        // 包装层一处：body 内联底色与期望色同
+        // 值、其盒满纸宽，两侧带被 body 照画——
+        // 对照自始不成立（0.9.115 装机实测
+        // l=0.003 r=0.997 满幅读数定因）。修
+        // 正注入双管：body 底色以 !important
+        // 压白（压过内联色）+ 包装层宽 80% 居
+        // 中，两侧各约 10% 纸面带无绘画者。
+        var paperNarrowChecked = false
+        let runPaperNarrow: (Data?) -> Void = {
+            data in
+            guard !paperNarrowChecked else { return }
+            paperNarrowChecked = true
+            pdfPaperNarrowControlChecks(data: data,
+                ctx: makeBgShortContext("light"),
+                ck: ck)
+        }
+        func runPaperNarrowStage(
+            done: @escaping () -> Void) {
+            let m = PdfMaker()
+            retainedMaker = m
+            let html = ExportHtml.document(
+                ctx: makeBgShortContext("light"))
+                .replacingOccurrences(
+                    of: "</style>",
+                    with: "body{background-color:"
+                        + "#ffffff !important}"
+                        + ".moment-export-page{"
+                        + "width:80%;margin-left:auto;"
+                        + "margin-right:auto}</style>")
+            m.make(html: html,
+                   fileName:
+                       "export-probe-paper-narrow.pdf") {
+                url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runPaperNarrow(d)
+                done()
+            }
+        }
+        // 合并尾部面（fix_pdf_bgcanvas）：两微篇
+        // 合并制 PDF（与生产同式 pageBreaks），
+        // 页底带对账末篇底色（pdf_merged_*）；
+        // 组装面另以字符串级判读（包装层 + 两
+        // 分段 + 末篇底色在位）。
+        var mergedChecked = false
+        let tinyCtxs = [
+            makeBgTinyContext(pageBg: nil),
+            makeBgTinyContext(pageBg: "#cf6b4f"),
+        ]
+        let mergedHtml = ExportHtml.mergedDocument(
+            ctxs: tinyCtxs, pageBreaks: false)
+        ck("html_merged_sections",
+           mergedHtml.contains("moment-export-merged")
+               && mergedHtml.components(
+                   separatedBy:
+                       "class=\"moment-export-section\"")
+                   .count - 1 == 2
+               && mergedHtml.contains(
+                   tinyCtxs[1].pageBgCSS),
+           "sections=2")
+        let runMergedChecks: (Data?) -> Void = {
+            data in
+            guard !mergedChecked else { return }
+            mergedChecked = true
+            pdfMergedBgChecks(data: data,
+                lastBgCSS: tinyCtxs[1].pageBgCSS,
+                ck: ck)
+        }
+        func runMergedStage(
+            done: @escaping () -> Void) {
+            let m = PdfMaker()
+            retainedMaker = m
+            m.make(html: ExportHtml.mergedDocument(
+                       ctxs: tinyCtxs,
+                       pageBreaks: true),
+                   fileName:
+                       "export-probe-merged.pdf") {
+                url in
+                let d = url.flatMap {
+                    try? Data(contentsOf: $0)
+                }
+                runMergedChecks(d)
+                done()
+            }
+        }
+        // 内容几何面（fix_pdf_content_inset）：
+        // 几何夹具三制串行（单/双栏 PDF + 加
+        // 宽内缩负对照 PDF）+ HTML 屏面量测三
+        // 读——背景由纸面框守、内容列几何由本
+        // 面守（0.9.115 回归全绿出厂的盲区）。
+        var geoPdfChecked = Set<String>()
+        let runGeoPdf: (String, Data?) -> Void = {
+            kind, data in
+            guard !geoPdfChecked.contains(kind)
+            else { return }
+            geoPdfChecked.insert(kind)
+            switch kind {
+            case "single":
+                pdfGeoBandChecks(data: data,
+                    ctx: makeGeoContext(),
+                    columns: false, ck: ck)
+                pdfTodoGeoChecks(data: data,
+                    ctx: makeGeoContext(),
+                    draw: false, ck: ck)
+                pdfTodoPixelChecks(data: data,
+                    ctx: makeGeoContext(), ck: ck)
+                pdfHeaderGeoChecks(data: data,
+                    ctx: makeGeoContext(), ck: ck)
+            case "columns":
+                pdfGeoBandChecks(data: data,
+                    ctx: makeGeoContext(
+                        columns: true),
+                    columns: true, ck: ck)
+            case "notodo":
+                pdfTodoGeoControlChecks(
+                    data: data,
+                    ctx: makeGeoNoTodoContext(),
+                    draw: false, ck: ck)
+            default:
+                pdfGeoNarrowControlChecks(
+                    data: data,
+                    ctx: makeGeoContext(), ck: ck)
+            }
+        }
+        func geoNarrowHtml(_ gctx: ExportContext)
+            -> String {
+            ExportHtml.document(ctx: gctx)
+                .replacingOccurrences(of: "</style>",
+                    with: ".moment-export-shell{"
+                        + "padding-left:150px;"
+                        + "padding-right:150px}</style>")
+        }
+        var htmlGeoChecked = false
+        let failHtmlGeo: () -> Void = {
+            guard !htmlGeoChecked else { return }
+            htmlGeoChecked = true
+            for n in ["html_geo_band",
+                      "html_geo_chrome",
+                      "html_geo_columns",
+                      "html_geo_narrow_control",
+                      "html_todo_geo"] {
+                ck(n, false, "no-measure")
+            }
+        }
+        let runHtmlGeoStage: (
+            @escaping () -> Void) -> Void = { done in
+            guard !htmlGeoChecked else {
+                done()
+                return
+            }
+            htmlGeoChecked = true
+            htmlGeoChecks(
+                htmlSingle: ExportHtml.document(
+                    ctx: makeGeoContext()),
+                htmlColumns: ExportHtml.document(
+                    ctx: makeGeoContext(
+                        columns: true)),
+                htmlNarrow: geoNarrowHtml(
+                    makeGeoContext()),
+                ck: ck) {
+                done()
+            }
+        }
+        func runGeoStage(
+            done: @escaping () -> Void) {
+            let m1 = PdfMaker()
+            retainedMaker = m1
+            m1.make(html: ExportHtml.document(
+                        ctx: makeGeoContext()),
+                    fileName:
+                        "export-probe-geo.pdf") { url in
+                runGeoPdf("single", url.flatMap {
+                    try? Data(contentsOf: $0)
+                })
+                let m2 = PdfMaker()
+                retainedMaker = m2
+                m2.make(html: ExportHtml.document(
+                            ctx: makeGeoContext(
+                                columns: true)),
+                        fileName:
+                            "export-probe-geo-cols.pdf") {
+                    url in
+                    runGeoPdf("columns", url.flatMap {
+                        try? Data(contentsOf: $0)
+                    })
+                    let m3 = PdfMaker()
+                    retainedMaker = m3
+                    m3.make(html: geoNarrowHtml(
+                                makeGeoContext()),
+                            fileName:
+                                "export-probe-geo-narrow.pdf") {
+                        url in
+                        runGeoPdf("narrow",
+                            url.flatMap {
+                                try? Data(
+                                    contentsOf: $0)
+                            })
+                        // 待办负对照续制（fix_
+                        // export_todo_inset）：
+                        // 无待办几何夹具同链一
+                        // 册、待办量测须报无行。
+                        let m4 = PdfMaker()
+                        retainedMaker = m4
+                        m4.make(html:
+                            ExportHtml.document(
+                                ctx:
+                                    makeGeoNoTodoContext()),
+                                fileName:
+                                    "export-probe-geo-notodo.pdf") {
+                            url in
+                            runGeoPdf("notodo",
+                                url.flatMap {
+                                    try? Data(
+                                        contentsOf: $0)
+                                })
+                            runHtmlGeoStage {
+                                done()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // HTML 几何面（fix_pdf_bgcanvas）：导出
+        // HTML 在高视口 WebView 中实测包装层/背
+        // 景层几何——屏面绘画域 = 视口的桥侧证
+        // （字符串级检查够不到的几何面，定因
+        // C9）。
+        var htmlFillChecked = false
+        let runHtmlFillStage: (
+            @escaping () -> Void) -> Void = { done in
+            guard !htmlFillChecked else {
+                done()
+                return
+            }
+            htmlFillChecked = true
+            htmlBgFillChecks(
+                htmlColor: ExportHtml.document(
+                    ctx: makeBgShortContext("light")),
+                htmlImage: ExportHtml.document(
+                    ctx: makeBgShortContext("image")),
+                ck: ck) {
+                done()
+            }
+        }
+        let failHtmlFill: () -> Void = {
+            guard !htmlFillChecked else { return }
+            htmlFillChecked = true
+            ck("html_bgfill_color", false,
+               "no-measure")
+            ck("html_bgfill_image", false,
+               "no-measure")
+        }
+        maker.onRenderInfo = { pages, ticks in
+            renderInfo = ["formatterPages": pages,
+                          "settleTicks": ticks]
+        }
         DispatchQueue.main.async {
-            maker.make(html: html,
+            maker.make(html: pdfHtml,
                        fileName: "export-probe.pdf") { url in
                 let data = url.flatMap {
                     try? Data(contentsOf: $0)
                 }
                 runPdfChecks(data)
-                finish(payload(pdfBytes: data?.count ?? 0))
+                // 长文档面串行续制（2026-12-04 补
+                // 面）：短夹具布局在导航完成前已落
+                // 定、从未覆盖尺寸落定竞态——长篇
+                // 导出装机实报命中 empty content
+                // size。同趟第二制以长夹具走同一
+                // PdfMaker 链，落定等待与长纸面同
+                // 被覆盖，检查落 pdf_long_* 三项。
+                let longMaker = PdfMaker()
+                retainedMaker = longMaker
+                longMaker.onRenderInfo = { pages, ticks in
+                    renderInfoLong = ["formatterPages": pages,
+                                      "settleTicks": ticks]
+                }
+                let longHtml = ExportHtml.document(
+                    ctx: makeLongContext())
+                longMaker.make(html: longHtml,
+                    fileName: "export-probe-long.pdf") {
+                    lurl in
+                    let ldata = lurl.flatMap {
+                        try? Data(contentsOf: $0)
+                    }
+                    runLongPdfChecks(ldata)
+                    // 背景覆盖面串行续制（fix_pdf_
+                    // bg_fullpage）：背景图 + 高内容
+                    // 夹具走同一 PdfMaker 链——旧形
+                    // 态下背景层只盖首段高度、右缘
+                    // 留平色窄边（0.9.113 真机实
+                    // 报），pdf_bgimg_* 以页底与右
+                    // 缘像素采样断言全页覆盖；无背
+                    // 景的长夹具同趟作负对照。
+                    let bgMaker = PdfMaker()
+                    retainedMaker = bgMaker
+                    // 背景制渲染读数（fix_pdf_
+                    // bgimg_probe_caliber）：格
+                    // 式化器页数进 payload——拼
+                    // 接几何（页框高 vs 文档高）
+                    // 的判别读数与采样 edge 比
+                    // 互证，不再只靠 Diag 行。
+                    bgMaker.onRenderInfo = { pages,
+                        ticks in
+                        renderInfoBg = [
+                            "formatterPages": pages,
+                            "settleTicks": ticks]
+                    }
+                    let bgHtml = ExportHtml.document(
+                        ctx: ctxBgTall)
+                    bgMaker.make(html: bgHtml,
+                        fileName: "export-probe-bg.pdf") {
+                        burl in
+                        let bdata = burl.flatMap {
+                            try? Data(contentsOf: $0)
+                        }
+                        runBgTallChecks(bdata)
+                        // 短篇矩阵 → 合并尾部 → 自绘
+                        // → HTML 几何，串行续制（fix_
+                        // pdf_bgcanvas 补检测路）。
+                        runShortStage(0) {
+                            runPaperNarrowStage {
+                            runMergedStage {
+                            runGeoStage {
+                                // 自绘小样串行续制
+                                // （阶段一）：切片夹
+                                // 具经 PdfDrawMaker
+                                // 直绘——与打印面分
+                                // 立判读。
+                                let drawMaker =
+                                    PdfDrawMaker()
+                                retainedDrawMaker =
+                                    drawMaker
+                                drawMaker.make(
+                                    ctx: ctxDraw,
+                                    fileName:
+                                        "export-probe-draw.pdf") {
+                                    durl in
+                                    retainedDrawMaker =
+                                        nil
+                                    let ddata =
+                                        durl.flatMap {
+                                            try? Data(
+                                                contentsOf: $0)
+                                        }
+                                    runDrawChecks(ddata)
+                                    drawGeoRunner.run(
+                                        ck: ck) {
+                                        runHtmlFillStage {
+                                            finish(payload(
+                                                pdfBytes:
+                                                    data?.count
+                                                        ?? 0))
+                                        }
+                                    }
+                                }
+                            }
+                            }
+                            }
+                        }
+                    }
+                }
             }
         }
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + 15) {
+            deadline: .now() + 60) {
             runPdfChecks(nil)
+            runLongPdfChecks(nil)
+            runBgTallChecks(nil)
+            for v in bgShortVariants
+            where !bgsChecked.contains(v) {
+                runBgShort(v, nil)
+            }
+            runPaperNarrow(nil)
+            runMergedChecks(nil)
+            runGeoPdf("single", nil)
+            runGeoPdf("columns", nil)
+            runGeoPdf("narrow", nil)
+            runGeoPdf("notodo", nil)
+            failHtmlGeo()
+            runDrawChecks(nil)
+            drawGeoRunner.failClosed(ck: ck)
+            failHtmlFill()
             finish(payload(pdfBytes: 0))
         }
     }
 
-    // ── 正文标记段（否定断言面收口）──
-    // 导出文档恒内联 ExportTheme.css 于 <head>，
-    // 类名选择器在样式表段恒在位——「某标记不
-    // 出现」类否定断言若对整文档取面永假（0.9.105
-    // 装机实测 html_chrome_avatar_custom /
-    // html_columns 两红定性）。否定面收口至
-    // <body 起的正文标记段：样式表段不入断言面，
-    // 判据意图（兜底头像/双栏容器在标记中缺失）
-    // 不变。
-    private static func bodyMarkup(
-        _ doc: String) -> String {
-        guard let r = doc.range(of: "<body")
-        else { return doc }
-        return String(doc[r.lowerBound...])
-    }
+}
 
-    // ── meta 落位判据 ──
-    // 胶囊开标签与 meta 之间只许标题元素（</h1>
-    // > 在位、无 </div> 闭合胶囊）——胶囊外兄
-    // 弟行形态在 meta 前必有胶囊的 </div>，据此
-    // 判别；meta 另须在更多钮之前（坞内序）。
-    private static func metaInsidePill(
-        _ doc: String) -> Bool {
-        let body = bodyMarkup(doc)
-        guard let pill = body.range(
-                of: "moment-export-title-pill"),
-              let meta = body.range(
-                of: "moment-export-meta"),
-              let more = body.range(
-                of: "moment-export-more")
-        else { return false }
-        let seg = body[pill.upperBound..<meta.lowerBound]
-        return seg.contains("</h1>")
-            && !seg.contains("</div>")
-            && meta.lowerBound < more.lowerBound
-    }
-
-    // ── PDF 内容级断言 ──
-    // 文本层（PDFKit）：页数、标题与正文关键片段
-    // 在位；呈现面：首页渲染像素采样取众数色对
-    // 账 ctx.pageBgCSS 落值；图片面：CGPDF 页资
-    // 源 XObject 中 Subtype=Image 计数（Form 递
-    // 归）。无 PDF 数据时五项全落 no-pdf 红（与
-    // pdf_made 红同向、不掩盖）。
-    private static func pdfContentChecks(
-        data: Data?, ctx: ExportContext,
-        ck: (String, Bool, String) -> Void) {
-        guard let data, !data.isEmpty,
-              let doc = PDFDocument(data: data) else {
-            for name in ["pdf_pages", "pdf_text_title",
-                         "pdf_text_body", "pdf_bg_color",
-                         "pdf_images"] {
-                ck(name, false, "no-pdf")
-            }
-            return
-        }
-        ck("pdf_pages", doc.pageCount >= 1,
-           "pages=\(doc.pageCount)")
-        let text = doc.string ?? ""
-        ck("pdf_text_title",
-           text.contains(ctx.displayTitle),
-           "chars=\(text.count)")
-        let fragments = ["一级题", "三级题", "引言",
-                         "已办", "图文说明", "示例站"]
-        let missing = fragments.filter {
-            !text.contains($0)
-        }
-        ck("pdf_text_body", missing.isEmpty,
-           missing.isEmpty
-               ? "fragments=\(fragments.count)"
-               : "missing="
-                   + missing.joined(separator: ","))
-        pdfBgCheck(doc: doc, ctx: ctx, ck: ck)
-        let images = pdfImageCount(data: data)
-        ck("pdf_images", images >= 1, "images=\(images)")
-    }
-
-    // 首页渲染采样：24×32 网格取样、按 1/16 量
-    // 化分桶取众数色（正文/卡面为少数面、页底应
-    // 占采样多数），桶中心与期望色逐通道比（容
-    // 差 0.09：桶宽 1/16≈0.0625 + 渲染色管偏
-    // 移）。期望色自 ctx.pageBgCSS 解析（生成器
-    // 落值本体，非探针自算）。
-    private static func pdfBgCheck(
-        doc: PDFDocument, ctx: ExportContext,
-        ck: (String, Bool, String) -> Void) {
-        guard let expect = parseCSSColor(ctx.pageBgCSS)
-        else {
-            ck("pdf_bg_color", false, "no-expect")
-            return
-        }
-        guard let page = doc.page(at: 0) else {
-            ck("pdf_bg_color", false, "no-page")
-            return
-        }
-        let bounds = page.bounds(for: .mediaBox)
-        let size = CGSize(width: max(bounds.width, 1),
-                          height: max(bounds.height, 1))
-        let img = page.thumbnail(of: size, for: .mediaBox)
-        guard let (w, h, px) = rgbaPixels(img) else {
-            ck("pdf_bg_color", false, "no-render")
-            return
-        }
-        var hist: [Int: Int] = [:]
-        let gx = 24, gy = 32
-        for iy in 0..<gy {
-            for ix in 0..<gx {
-                let x = (ix * 2 + 1) * w / (gx * 2)
-                let y = (iy * 2 + 1) * h / (gy * 2)
-                let off = (y * w + x) * 4
-                let key = (Int(px[off]) / 16) << 16
-                    | (Int(px[off + 1]) / 16) << 8
-                    | (Int(px[off + 2]) / 16)
-                hist[key, default: 0] += 1
+extension BridgeExportProbe {
+    /// HTML 几何判读（fix_pdf_bgcanvas）：两份
+    /// 短篇文档（平色/背景图）在 612×1000 高视
+    /// 口 WebView 中实测——包装层高须及视口高
+    /// （屏面绘画域 = 视口）、背景层须与包装层
+    /// 同盒（贴顶、全高）。量测自带上限、超时
+    /// 以空读数落红不挂起（定因 C9）。
+    static func htmlBgFillChecks(
+        htmlColor: String, htmlImage: String,
+        ck: @escaping (String, Bool, String) -> Void,
+        done: @escaping () -> Void) {
+        let m1 = ProbeHtmlMeasurer()
+        m1.measure(html: htmlColor) { v in
+            let innerH = v["innerH"] ?? 0
+            let pageH = v["pageH"] ?? 0
+            let okC = innerH > 0
+                && pageH >= innerH - 1
+            ck("html_bgfill_color", okC,
+               "pageH=\(Int(pageH.rounded()))"
+                   + " innerH="
+                   + "\(Int(innerH.rounded()))")
+            let m2 = ProbeHtmlMeasurer()
+            m2.measure(html: htmlImage) { v2 in
+                let innerH2 = v2["innerH"] ?? 0
+                let pageH2 = v2["pageH"] ?? 0
+                let bgH = v2["bgH"] ?? 0
+                let bgTop = v2["bgTop"] ?? -1
+                let pageTop = v2["pageTop"] ?? 0
+                let hasBg = v2["hasBg"] ?? 0
+                let okI = hasBg == 1
+                    && pageH2 >= innerH2 - 1
+                    && bgH >= pageH2 - 1
+                    && bgTop <= pageTop + 1
+                ck("html_bgfill_image", okI,
+                   "bgH=\(Int(bgH.rounded()))"
+                       + " pageH="
+                       + "\(Int(pageH2.rounded()))")
+                DiagLog.shared.log(
+                    okC && okI ? .info : .error,
+                    "EXPORT html bgfill color="
+                        + "\(Int(pageH.rounded()))/"
+                        + "\(Int(innerH.rounded()))"
+                        + " image="
+                        + "\(Int(bgH.rounded()))/"
+                        + "\(Int(pageH2.rounded()))")
+                done()
             }
         }
-        guard let top = hist.max(by: {
-            $0.value < $1.value
-        }) else {
-            ck("pdf_bg_color", false, "no-samples")
-            return
-        }
-        let sample = (
-            (CGFloat((top.key >> 16) & 0xff) + 0.5) / 16,
-            (CGFloat((top.key >> 8) & 0xff) + 0.5) / 16,
-            (CGFloat(top.key & 0xff) + 0.5) / 16)
-        let tol: CGFloat = 0.09
-        let ok = abs(sample.0 - expect.0) <= tol
-            && abs(sample.1 - expect.1) <= tol
-            && abs(sample.2 - expect.2) <= tol
-        ck("pdf_bg_color", ok,
-           "mode=#\(hexString(sample)) expect="
-               + "\(ctx.pageBgCSS) share="
-               + "\(top.value)/\(gx * gy)")
-    }
-
-    private static func rgbaPixels(
-        _ img: UIImage) -> (Int, Int, [UInt8])? {
-        guard let cg = img.cgImage else { return nil }
-        let w = cg.width, h = cg.height
-        guard w > 0, h > 0 else { return nil }
-        var px = [UInt8](repeating: 0,
-                         count: w * h * 4)
-        let drawn = px.withUnsafeMutableBytes {
-            raw -> Bool in
-            guard let base = raw.baseAddress,
-                  let cctx = CGContext(
-                      data: base, width: w, height: h,
-                      bitsPerComponent: 8,
-                      bytesPerRow: w * 4,
-                      space: CGColorSpaceCreateDeviceRGB(),
-                      bitmapInfo:
-                          CGImageAlphaInfo
-                              .premultipliedLast.rawValue)
-            else { return false }
-            cctx.draw(cg, in: CGRect(x: 0, y: 0,
-                                     width: w,
-                                     height: h))
-            return true
-        }
-        return drawn ? (w, h, px) : nil
-    }
-
-    // cssColor 出口形态两支：#rrggbb（不透明）与
-    // rgba(r,g,b,a)（透明）——取前三通道。
-    private static func parseCSSColor(
-        _ css: String)
-        -> (CGFloat, CGFloat, CGFloat)? {
-        let s = css.trimmingCharacters(
-            in: .whitespaces)
-        if s.hasPrefix("#"), s.count == 7 {
-            guard let v = Int(s.dropFirst(), radix: 16)
-            else { return nil }
-            return (CGFloat((v >> 16) & 0xff) / 255,
-                    CGFloat((v >> 8) & 0xff) / 255,
-                    CGFloat(v & 0xff) / 255)
-        }
-        let nums = s.filter {
-            "0123456789,".contains($0)
-        }.split(separator: ",").compactMap {
-            Int($0)
-        }
-        guard nums.count >= 3 else { return nil }
-        return (CGFloat(nums[0]) / 255,
-                CGFloat(nums[1]) / 255,
-                CGFloat(nums[2]) / 255)
-    }
-
-    private static func hexString(
-        _ rgb: (CGFloat, CGFloat, CGFloat)) -> String {
-        func h(_ v: CGFloat) -> String {
-            String(format: "%02x",
-                   Int((min(max(v, 0), 1) * 255)
-                       .rounded()))
-        }
-        return h(rgb.0) + h(rgb.1) + h(rgb.2)
-    }
-
-    // ── CGPDF 图片对象计数 ──
-    private final class ImageCountBox { var n = 0 }
-
-    private static func pdfImageCount(
-        data: Data) -> Int {
-        guard let provider = CGDataProvider(
-                data: data as CFData),
-              let doc = CGPDFDocument(provider),
-              doc.numberOfPages > 0
-        else { return 0 }
-        var total = 0
-        for i in 1...doc.numberOfPages {
-            guard let page = doc.page(at: i),
-                  let pageDict = page.dictionary
-            else { continue }
-            var resources: CGPDFDictionaryRef?
-            if CGPDFDictionaryGetDictionary(
-                pageDict, "Resources", &resources),
-               let resources {
-                total += countImages(
-                    resources: resources, depth: 0)
-            }
-        }
-        return total
-    }
-
-    private static func countImages(
-        resources: CGPDFDictionaryRef,
-        depth: Int) -> Int {
-        var xobjects: CGPDFDictionaryRef?
-        guard CGPDFDictionaryGetDictionary(
-            resources, "XObject", &xobjects),
-              let xobjects else { return 0 }
-        let box = ImageCountBox()
-        CGPDFDictionaryApplyBlock(
-            xobjects,
-            { _, object, infoPtr in
-                if let infoPtr {
-                    let box = Unmanaged<ImageCountBox>
-                        .fromOpaque(infoPtr)
-                        .takeUnretainedValue()
-                    box.n += imageCountInXObject(
-                        object, depth: depth)
-                }
-                return true
-            },
-            Unmanaged.passUnretained(box).toOpaque())
-        return box.n
-    }
-
-    // 单个 XObject 流：Subtype=Image 记 1；Form
-    // 递归其 Resources（深度上限 3）。
-    private static func imageCountInXObject(
-        _ object: CGPDFObjectRef, depth: Int) -> Int {
-        var stream: CGPDFStreamRef?
-        guard CGPDFObjectGetValue(
-            object, .stream, &stream),
-              let stream,
-              let sdict = CGPDFStreamGetDictionary(
-                  stream)
-        else { return 0 }
-        var subtype: UnsafePointer<CChar>?
-        guard CGPDFDictionaryGetName(
-            sdict, "Subtype", &subtype),
-              let subtype else { return 0 }
-        let kind = String(cString: subtype)
-        if kind == "Image" { return 1 }
-        if kind == "Form", depth < 3 {
-            var sub: CGPDFDictionaryRef?
-            if CGPDFDictionaryGetDictionary(
-                sdict, "Resources", &sub),
-               let sub {
-                return countImages(
-                    resources: sub, depth: depth + 1)
-            }
-        }
-        return 0
-    }
-
-    // ── 合成夹具 ──
-
-    private static func entry(_ name: String,
-                              _ mime: String)
-        -> ExportFileEntry {
-        ExportFileEntry(name: name, mime: mime,
-                        size: 68, dataURL: pngDataURL)
-    }
-
-    private static func block(
-        _ node: [String: Any]) -> BlockState {
-        BlockState(node: node)
-    }
-
-    private static func makeContext(
-        avatar: String?) -> ExportContext {
-        let files: [String: ExportFileEntry] = [
-            "probe-img": entry("图.png", "image/png"),
-            "probe-att": entry("报告.pdf", "application/pdf"),
-            "probe-vid": entry("片.mp4", "video/mp4"),
-        ]
-        let blocks: [BlockState] = [
-            block(["type": "heading",
-                   "attrs": ["level": 1],
-                   "children": [["text": "一级题"]]]),
-            block(["type": "heading",
-                   "attrs": ["level": 3],
-                   "children": [["text": "三级题"]]]),
-            block(["type": "paragraph", "children": [
-                ["text": "粗", "bold": true],
-                ["text": "斜", "italic": true],
-                ["text": "删", "strikethrough": true],
-                ["text": "码", "code": true],
-                ["text": "高亮", "highlight": true],
-                ["text": "x"],
-                ["text": "2", "sup": true],
-                ["text": "下", "sub": true],
-                ["text": "公式 $x^2$ 在此"],
-            ]]),
-            block(["type": "paragraph", "children": [
-                ["text": "$$\n\\frac{1}{2}\n$$"],
-            ]]),
-            block(["type": "todo",
-                   "attrs": ["checked": true],
-                   "children": [["text": "已办"]]]),
-            block(["type": "todo",
-                   "children": [["text": "未办"]]]),
-            block(["type": "quote",
-                   "children": [["text": "引言"]]]),
-            block(["type": "callout",
-                   "calloutType": "warning",
-                   "children": [["text": "小心"]]]),
-            block(["type": "codeBlock",
-                   "children": [["text": "含 ``` 围栏"]]]),
-            block(["type": "bulleted-list", "children": [
-                ["type": "list-item", "children": [
-                    ["text": "父项"],
-                    ["type": "bulleted-list", "children": [
-                        ["type": "list-item",
-                         "children": [["text": "子项"]]],
-                    ]],
-                ]],
-            ]]),
-            block(["type": "numbered-list",
-                   "attrs": ["start": 3],
-                   "children": [
-                       ["type": "list-item",
-                        "children": [["text": "甲项"]]],
-                       ["type": "list-item",
-                        "children": [["text": "乙项"]]],
-                   ]]),
-            block(["type": "divider"]),
-            block(["type": "image",
-                   "attrs": ["fileId": "probe-img"]]),
-            block(["type": "image",
-                   "attrs": ["url": "https://example.com/a.png"]]),
-            block(["type": "gallery",
-                   "attrs": ["items": [
-                       ["fileId": "probe-img"],
-                       ["url": "https://example.com/b.png"],
-                   ]]]),
-            block(["type": "imgTextCard",
-                   "attrs": ["fileId": "probe-img"],
-                   "text": "图文说明"]),
-            block(["type": "imageTextRow",
-                   "attrs": ["url": "https://example.com/c.png"],
-                   "text": ""]),
-            block(["type": "musicCard",
-                   "url": "https://music.example.com/s/1",
-                   "meta": ["title": "歌名",
-                            "subtitle": "歌手",
-                            "source": "示例音乐",
-                            "cover": "https://example.com/cov.png"]]),
-            block(["type": "link-card",
-                   "url": "https://example.com",
-                   "meta": ["title": "示例站",
-                            "source": "example.com"]]),
-            block(["type": "attachment",
-                   "attrs": ["fileId": "probe-att",
-                             "name": "报告.pdf"]]),
-            block(["type": "video",
-                   "url": "https://example.com/v.mp4"]),
-            block(["type": "video",
-                   "attrs": ["fileId": "probe-vid"]]),
-            block(["type": "embedCard",
-                   "children": [["text": "嵌入文本"]]]),
-        ]
-        let traits = UITraitCollection(
-            userInterfaceStyle: ExportContextBuilder
-                .currentDark ? .dark : .light)
-        return ExportContext(
-            title: "探针标题",
-            displayTitle: "探针标题",
-            subtitle: "刚刚 · 42 字",
-            avatarDataURL: avatar,
-            dark: ExportContextBuilder.currentDark,
-            pageBgCSS: ExportContextBuilder.cssColor(
-                T.bgUI.resolvedColor(with: traits)),
-            bgImageDataURL: nil,
-            bgVeilCSS: ExportContextBuilder.cssColor(
-                T.bgUI.resolvedColor(with: traits)),
-            bgVeilAlpha: 0,
-            columns: nil,
-            blocks: blocks,
-            files: files,
-            fileNames: ["probe-att": "报告.pdf"],
-            missingFiles: [],
-            langCode: LangStore.shared.code)
     }
 }
+
+extension BridgeExportProbe {
+    /// HTML 内容几何判读（fix_pdf_content_
+    /// inset 立、fix_export_fidelity_full_
+    /// 20261205 判据改判）：屏面 JS rect 直
+    /// 读——单栏标记带（pre）左缘/宽比对账
+    /// 编辑页比例规格（内缩 16/393 ≈ 0.041、
+    /// 列宽比 361/393 ≈ 0.919）、页眉返回钮
+    /// 左缘同带、双栏左缘/净距分数（28/393
+    /// ≈ 0.071）/等宽、负对照须被量出（左
+    /// 缘 ≥0.20）。改判血统（R51）：旧带按
+    /// 612 量测宽的绝对 px 账推导（内缩
+    /// 16/612 ≈ 0.026、列宽 0.948、间隙
+    /// 20–28px）——量测宽即分母、与被测面
+    /// 同谋，编辑页比例制下同批退役。读数
+    /// 入 detail 与 Diag（EXPORT html
+    /// geoband）。
+    static func htmlGeoChecks(
+        htmlSingle: String, htmlColumns: String,
+        htmlNarrow: String,
+        ck: @escaping (String, Bool, String)
+            -> Void,
+        done: @escaping () -> Void) {
+        let m1 = ProbeGeoMeasurer()
+        m1.measure(html: htmlSingle) { v in
+            let vw = v["vw"] ?? 0
+            let preL = (v["preL"] ?? -1)
+            let preW = v["preW"] ?? 0
+            let backL = (v["backL"] ?? -1)
+            let lFrac = vw > 0 ? preL / vw : -1
+            let wFrac = vw > 0 ? preW / vw : 0
+            let bFrac = vw > 0 ? backL / vw : -1
+            let okBand = lFrac >= 0.031
+                && lFrac <= 0.051
+                && wFrac >= 0.899 && wFrac <= 0.939
+            ck("html_geo_band", okBand,
+               String(format: "l=%.3f w=%.3f",
+                      lFrac, wFrac))
+            let okChrome = bFrac >= 0.031
+                && bFrac <= 0.051
+            ck("html_geo_chrome", okChrome,
+               String(format: "back=%.3f", bFrac))
+            DiagLog.shared.log(
+                okBand && okChrome ? .info : .error,
+                "EXPORT html geoband single "
+                    + String(format:
+                        "l=%.3f w=%.3f back=%.3f",
+                        lFrac, wFrac, bFrac))
+            htmlTodoGeoChecks(values: v, ck: ck)
+            let m2 = ProbeGeoMeasurer()
+            m2.measure(html: htmlColumns) { v2 in
+                let vw2 = v2["vw"] ?? 0
+                let c1L = (v2["col1L"] ?? -1)
+                let c1W = v2["col1W"] ?? 0
+                let c2L = (v2["col2L"] ?? -1)
+                let c2W = v2["col2W"] ?? 0
+                let cFrac = vw2 > 0
+                    ? c1L / vw2 : -1
+                let gap = c2L - (c1L + c1W)
+                let gapFrac = vw2 > 0
+                    ? gap / vw2 : -1
+                let okCols = cFrac >= 0.031
+                    && cFrac <= 0.051
+                    && gapFrac >= 0.061
+                    && gapFrac <= 0.081
+                    && abs(c1W - c2W) <= 3
+                ck("html_geo_columns", okCols,
+                   String(format:
+                       "l=%.3f gap=%.1f w1=%.0f"
+                       + " w2=%.0f",
+                       cFrac, gap, c1W, c2W))
+                DiagLog.shared.log(
+                    okCols ? .info : .error,
+                    "EXPORT html geoband cols "
+                        + String(format:
+                            "l=%.3f gap=%.1f",
+                            cFrac, gap))
+                let m3 = ProbeGeoMeasurer()
+                m3.measure(html: htmlNarrow) { v3 in
+                    let vw3 = v3["vw"] ?? 0
+                    let nL = (v3["preL"] ?? -1)
+                    let nFrac = vw3 > 0
+                        ? nL / vw3 : -1
+                    let seen = nFrac >= 0.20
+                    ck("html_geo_narrow_control",
+                       seen,
+                       String(format:
+                           "l=%.3f", nFrac))
+                    DiagLog.shared.log(
+                        seen ? .info : .error,
+                        "EXPORT html geoband narrow "
+                            + String(format:
+                                "l=%.3f", nFrac))
+                    done()
+                }
+            }
+        }
+    }
+}
+
+/// 探针 HTML 量测器（fix_pdf_bgcanvas）：离屏
+/// 高视口 WebView 加载导出文档、导航完成落定
+/// 一拍后经 JS 读包装层/背景层几何矩形。自持
+/// （current）至回调单点收口；10s 超时以空读
+/// 数收口——判读落红、不挂起探针链（红线 8）。
+private final class ProbeHtmlMeasurer:
+    NSObject, WKNavigationDelegate {
+    static var current: ProbeHtmlMeasurer?
+    private let webView: WKWebView
+    private var onDone: (([String: Double]) -> Void)?
+    private var fired = false
+
+    override init() {
+        webView = WKWebView(frame: CGRect(
+            x: 0, y: 0, width: 612, height: 1000))
+        super.init()
+        webView.navigationDelegate = self
+    }
+
+    func measure(
+        html: String,
+        done: @escaping ([String: Double]) -> Void) {
+        onDone = done
+        ProbeHtmlMeasurer.current = self
+        webView.loadHTMLString(html, baseURL: nil)
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 10) { [weak self] in
+            self?.fire([:])
+        }
+    }
+
+    private func fire(_ v: [String: Double]) {
+        guard !fired else { return }
+        fired = true
+        if ProbeHtmlMeasurer.current === self {
+            ProbeHtmlMeasurer.current = nil
+        }
+        onDone?(v)
+        onDone = nil
+    }
+
+    func webView(_ wv: WKWebView,
+                 didFinish navigation: WKNavigation!) {
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.3) { [weak self] in
+            guard let self else { return }
+            self.webView.evaluateJavaScript(
+                "(function(){var p=document.querySelector('.moment-export-page');var b=document.querySelector('.export-bg');var pr=p?p.getBoundingClientRect():null;var br=b?b.getBoundingClientRect():null;return {innerH:window.innerHeight,pageTop:pr?pr.top:-1,pageH:pr?pr.height:0,bgTop:br?br.top:-1,bgH:br?br.height:0,hasBg:b?1:0}})()")
+            { obj, _ in
+                var out: [String: Double] = [:]
+                if let d = obj as? [String: Any] {
+                    for (k, val) in d {
+                        out[k] = (val as? NSNumber)?
+                            .doubleValue ?? -1
+                    }
+                }
+                self.fire(out)
+            }
+        }
+    }
+
+    func webView(_ wv: WKWebView,
+                 didFail navigation: WKNavigation!,
+                 withError error: Error) {
+        fire([:])
+    }
+}
+
+/// 内容几何量测器 ProbeGeoMeasurer 随跨文件
+/// 共用面迁 MomentBridgeExportProbeBg.swift
+/// （本文件体量锁余量收口，fix_pdf_content_
+/// inset）。

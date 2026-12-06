@@ -183,12 +183,18 @@ struct AttachmentBlockView: View {
                             fileId: first.0,
                             name: first.1)
                     }
+                    // P-06：附件图面以文件名为标签。
+                    .imageFaceA11y(first.1)
             } else {
                 ForEach(files, id: \.0) { fid, name in
                     AttachmentRow(
                         icon: Icons.paperclip,
                         name: name, hint: Lang.t("list.open"),
                         wide: editor.columnsActive)
+                        // P-06：文件行收为单一按钮元素。
+                        .accessibilityElement(
+                            children: .combine)
+                        .accessibilityAddTraits(.isButton)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             // 图片类文件进图片页，其余走
@@ -482,6 +488,7 @@ struct ImgTextBlockView: View {
             enabled: block.fileId == nil
                 && block.imageURL == nil
                 && !editor.isCardEditing(block.id))
+        .imageFaceA11y(editor.faceA11yLabel(block))
     }
 
     private var textLabel: some View {
@@ -491,6 +498,9 @@ struct ImgTextBlockView: View {
             .foregroundStyle(block.text.isEmpty
                 ? T.textSecondary : T.textMain)
             .frame(minHeight: 44, alignment: .topLeading)
+            // P-06：说明文字点按编辑补按钮特征 + 提示。
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(Lang.t("a11y.tap_to_edit"))
             .contentShape(Rectangle())
             .onTapGesture {
                 ui.draft = block.text
@@ -612,6 +622,7 @@ struct ImgTextBlockView: View {
         .imageFaceHit(Rectangle()) {
             editor.tapImgTextFace(block)
         }
+        .imageFaceA11y(editor.faceA11yLabel(block))
         // 换面动画（fix_card_edit_image_transi-
         // tions）：图区高由图比派生（钳 468）——
         // 加图/换图落图时 160 占位高与旧图高到

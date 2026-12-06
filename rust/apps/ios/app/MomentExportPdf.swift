@@ -1,64 +1,296 @@
-// ── 导出 PDF 出口（整链重写）：PdfMaker 自旧
-// MomentExport.swift 迁入（行为不变——离屏
-// WKWebView + createPDF、612×792 帧、两条失败
-// 原因 Diag 行保留，AU54-4 取段随迁改指本
-// 文件）。输入 HTML 自新链 ExportHtml（与 HTML
-// 出口同一份文档，PDF = 同文档的打印面）。
+// ── 导出 PDF 出口（2026-12-04 整链重构，
+// refactor_pdf_single_pass）：PdfMaker 单次生
+// 成——离屏 WKWebView 加载与 HTML 出口同一份
+// 文档，经 viewPrintFormatter 打印面由
+// UIPrintPageRenderer 绘入 CGPDFContext 一次
+// 成文：正文以真实文本算子 + CoreGraphics 合
+// 规嵌入子集字体（带 ToUnicode）落盘，文本层
+// 按构造可被 PDFKit 抽取，不再有生成后补录。
+// ── 沿革（证据层，详见 docs/reports/
+// refactor_pdf_single_pass_20261204.md）：旧链
+// = createPDF 产出 + 文本层补录装置（乙案补录
+// → 增量叠加 → 字体改名，四层叠加）：createPDF
+// 对 h1/blockquote/figcaption 类 run 只绘字形
+// 不写可抽文本（0.9.107 装机定叉甲支 proven、
+// 丢失层在 createPDF 写出内、HTML 与抽取两端
+// 无罪），补录装置真机恒回落（0.9.111 装机判
+// 读表第三支命中）——用户 2026-12-04 改判整
+// 链重构、补录装置整套删除。打印面
+// 的分页等价性缺口（fix_pdf_text_layer 评估）
+// 以「单长页纸面 + 打印面几何与屏面对齐」消
+// 解：纸面 = 内容实测尺寸一页成文，版式/底色/
+// 卡面/字重/语言/双栏与 createPDF 屏面形态一
+// 致，export_probe 57 项判据不动。
 import Foundation
 import WebKit
+import UIKit
 
-/// HTML → PDF（离屏 WKWebView + createPDF，原生等价路）。
+/// 单长页打印渲染器：纸面与可打印区同为内容
+/// 实测矩形（全出血——文档自身 CSS 提供内距，
+/// 与屏面布局同一内容盒），分页器只出一页。
+private final class PdfSinglePageRenderer:
+    UIPrintPageRenderer {
+    var pageRectValue: CGRect = .zero
+    override var paperRect: CGRect { pageRectValue }
+    override var printableRect: CGRect { pageRectValue }
+}
+
+/// HTML → PDF（离屏 WKWebView + 打印面单次
+/// 生成，原生等价路）。
 final class PdfMaker: NSObject, WKNavigationDelegate {
     private var web: WKWebView?
     private var fileName = "export.pdf"
     private var done: ((URL?) -> Void)?
+    /// 文档含背景图层（make 入口按标记判定、决
+    /// 策记行读此——背景覆盖面的装机判读以渲染
+    /// 行 bg 标记 + 纸面尺寸与探针采样互证）。
+    private var hasBgLayer = false
+    // 内容尺寸落定等待（2026-12-04 长文档定
+    // 因：didFinish 只保证导航完成、不保证首
+    // 次布局落定——长文档在 didFinish 同步单
+    // 读 scrollView.contentSize 恒为 0、命中
+    // 「empty content size」硬失败（0.9.112 装
+    // 机实报、Diag 原因行定层）；短夹具布局早
+    // 落定故探针未覆盖。改判：挂窗后轮询尺寸
+    // 至连续两读不变（落定）才量测生成，等待
+    // 有界、超时取末次非零值续行、恒零才失败。
+    /// 渲染读数回调（探针可观测性，2026-12-04）：
+    /// 生成成功后回格式化器页数与落定拍数——两
+    /// 值此前只入 Diag 记行、桥侧须另查日志才
+    /// 能判读分页几何；经此回调进探针 payload，
+    /// 单次探针即自带判别（生产消费方不设、nil
+    /// 无副作用）。
+    var onRenderInfo: ((Int, Int) -> Void)?
+    private var settleWork: DispatchWorkItem?
+    private var settleLast = CGSize.zero
+    private var settleStable = 0
+    private var settleTicks = 0
+    /// 落定轮询单拍时长与总上限（拍数）：56
+    /// 拍 × 90ms ≈ 5s——探针 15s 兜底内留足
+    /// 生成余量，用户面导出亦不至久等。
+    private static let settleMaxTicks = 56
 
     func make(html: String, fileName: String,
               completion: @escaping (URL?) -> Void) {
         self.fileName = fileName
         done = completion
+        hasBgLayer = html.contains(
+            "class=\"export-bg\"")
         let wv = WKWebView(frame: CGRect(
             x: 0, y: 0, width: 612, height: 792))
         wv.navigationDelegate = self
         web = wv
-        wv.loadHTMLString(html, baseURL: nil)
+        // 打印面消费分页指令（屏面渲染不消费）：
+        // 合并文档逐篇 section 的内联 page-break
+        // 在生成面单点中和为 auto——合并 PDF 保
+        // 现行出货形态（单长页内逐篇顺序堆叠、各
+        // 篇底色/页眉随 section 自带），不因换渲
+        // 染面激活分页。
+        let singlePageHtml = html.replacingOccurrences(
+            of: "page-break-before:always",
+            with: "page-break-before:auto")
+        wv.loadHTMLString(singlePageHtml, baseURL: nil)
     }
 
     func webView(_ wv: WKWebView,
                  didFinish navigation: WKNavigation!) {
-        wv.createPDF(configuration: WKPDFConfiguration()) {
-            [weak self] result in
-            guard let self else { return }
-            var out: URL?
-            if case .failure(let e) = result {
-                // 失败原因本体记行（AUD-E-05③）：旧
-                // 口径只回 nil，上层（exportPDF 的
-                // completion 行）只知失败不知因。
-                DiagLog.shared.log(.error,
-                    "PDF make create failed: \(e)")
-            }
-            if case .success(let data) = result {
-                let url = FileManager.default
-                    .temporaryDirectory
-                    .appendingPathComponent(self.fileName)
-                if (try? data.write(to: url)) != nil {
-                    out = url
-                }
-            }
-            self.web = nil
-            self.done?(out)
-            self.done = nil
+        beginSettle(wv)
+    }
+
+    /// 尺寸落定等待入口：先挂窗（打印 formatter
+    /// 须 WebView 在窗口层级内才产出页面、布局
+    /// 亦随挂载推进；未挂载可产空白/零页）——渲
+    /// 染期临时挂入 key window 隐形呈现，毕由
+    /// finish 单点摘除。挂窗后启落定轮询（幂等：
+    /// 重入 didFinish 不重开）。
+    private func beginSettle(_ wv: WKWebView) {
+        if wv.window == nil, let win = Self.keyWindow() {
+            win.addSubview(wv)
+            wv.alpha = 0
         }
+        guard settleWork == nil else { return }
+        settleLast = .zero
+        settleStable = 0
+        settleTicks = 0
+        scheduleSettlePoll(wv)
+    }
+
+    private func scheduleSettlePoll(_ wv: WKWebView) {
+        let work = DispatchWorkItem { [weak self] in
+            self?.settlePoll(wv)
+        }
+        settleWork = work
+        DispatchQueue.main.asyncAfter(
+            deadline: .now() + 0.09, execute: work)
+    }
+
+    /// 落定轮询单拍：读 scrollView.contentSize，
+    /// 宽高皆正且与上拍等值（±0.5pt）记一稳定
+    /// 拍、连续两拍即落定收口生成；尺寸仍在变
+    /// （长文档布局推进 / data: 图解码撑高）则
+    /// 续等。达上限：末次非零则以末值生成（宁
+    /// 出件不误报失败，决策记行 settle 读数留
+    /// 痕）、恒零才落「empty content size」。
+    private func settlePoll(_ wv: WKWebView) {
+        guard web === wv, done != nil else { return }
+        settleTicks += 1
+        let size = wv.scrollView.contentSize
+        if size.width > 0, size.height > 0,
+           abs(size.width - settleLast.width) <= 0.5,
+           abs(size.height - settleLast.height) <= 0.5 {
+            settleStable += 1
+        } else {
+            settleStable = 0
+        }
+        if size.width > 0, size.height > 0 {
+            settleLast = size
+        }
+        if settleStable >= 2 {
+            settleWork = nil
+            render(wv, content: settleLast)
+            return
+        }
+        if settleTicks >= Self.settleMaxTicks {
+            settleWork = nil
+            // 恒零走 render 的空尺寸分支收口（失
+            // 败原因行单点、不在此另写第二份）。
+            render(wv, content: settleLast)
+            return
+        }
+        scheduleSettlePoll(wv)
+    }
+
+    /// 打印面单次生成：纸面以已落定实测的内容
+    /// 尺寸起步（高 +2pt 吸收布局量化误差），
+    /// 再按格式化器页数收敛——屏面实测只是打
+    /// 印内容高的估计，报多页即估计偏低；旧形
+    /// 逐页堆叠出的尾段没有任何绘画者（背景
+    /// 绘画域止于内容高、不及堆叠总高，fix_
+    /// pdf_bgcanvas 代码层定因 C3）。改以页数
+    /// ×纸面高为新纸面重排至单页（有界 3
+    /// 轮），纸面 ≥ 打印内容高、绘画域 = 页
+    /// 框由构造恒立；收敛不成才回落堆叠出件
+    /// （不误报失败）。渲染失败（零页 / 落定
+    /// 超时尺寸恒零的空尺寸）记失败原因行并
+    /// 回 nil，不产坏文件。
+    private func render(_ wv: WKWebView,
+                        content: CGSize) {
+        var failReason: String? = nil
+        var pages = 0
+        var rawPages = 0
+        var data: NSMutableData? = nil
+        if content.width <= 0 || content.height <= 0 {
+            failReason = "empty content size"
+        } else {
+            let pageW = content.width
+            var pageH = content.height + 2
+            let baseRect = CGRect(
+                x: 0, y: 0, width: pageW, height: pageH)
+            let renderer = PdfSinglePageRenderer()
+            renderer.pageRectValue = baseRect
+            renderer.addPrintFormatter(
+                wv.viewPrintFormatter(),
+                startingAtPageAt: 0)
+            // 纸面收敛（定因见函数头注）：报多页
+            // 即放大纸面重排，原始页数留 rawPages
+            // 入记行供判读收敛是否生效。无进展守
+            // 卫：放大后页数纹丝不动 = 重排未生效
+            // （页数读数未随纸面刷新/分页与高无
+            // 关）——回落基线几何走旧堆叠出件，
+            // 不让纸面连乘放大产出比基线更坏的
+            // 巨页（收敛失败的行为下限 = 旧形态）。
+            var prevN = 0
+            for _ in 0..<3 {
+                let n = renderer.numberOfPages
+                if n <= 0 { break }
+                if rawPages == 0 { rawPages = n }
+                if n == 1 { break }
+                if n == prevN {
+                    pageH = content.height + 2
+                    renderer.pageRectValue = baseRect
+                    break
+                }
+                prevN = n
+                pageH *= CGFloat(n)
+                renderer.pageRectValue = CGRect(
+                    x: 0, y: 0, width: pageW,
+                    height: pageH)
+            }
+            pages = renderer.numberOfPages
+            if pages <= 0 {
+                failReason = "zero pages"
+            } else {
+                let outRect = CGRect(
+                    x: 0, y: 0, width: pageW,
+                    height: pageH * CGFloat(pages))
+                let buf = NSMutableData()
+                UIGraphicsBeginPDFContextToData(
+                    buf, outRect, nil)
+                renderer.prepare(forDrawingPages:
+                    NSRange(location: 0, length: pages))
+                UIGraphicsBeginPDFPageWithInfo(outRect, nil)
+                for i in 0..<pages {
+                    renderer.drawPage(at: i, in: CGRect(
+                        x: 0, y: pageH * CGFloat(i),
+                        width: pageW, height: pageH))
+                }
+                UIGraphicsEndPDFContext()
+                data = buf
+            }
+        }
+        guard let data else {
+            // 失败原因本体记行（AUD-E-05③）：只回
+            // nil 则上层只知失败不知因。
+            DiagLog.shared.log(.error,
+                "PDF make create failed: "
+                    + (failReason ?? "render"))
+            finish(nil)
+            return
+        }
+        // 生成路径决策记行（红线第 9 条）：路径与
+        // 页数即断点读数——pages>1 即内容高低估的
+        // 信号，装机判读直接分流。
+        DiagLog.shared.log(.info,
+            "EXPORT pdf render path=print pages=\(pages)"
+                + " rawpages=\(rawPages)"
+                + " settle=\(settleTicks)"
+                + " bg=\(hasBgLayer ? 1 : 0)"
+                + " size=\(Int(content.width))x"
+                + "\(Int(content.height))")
+        onRenderInfo?(pages, settleTicks)
+        var url: URL?
+        let target = FileManager.default
+            .temporaryDirectory
+            .appendingPathComponent(fileName)
+        if (try? data.write(to: target,
+                options: .atomic)) != nil {
+            url = target
+        }
+        finish(url)
+    }
+
+    private static func keyWindow() -> UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first { $0.isKeyWindow }
+    }
+
+    private func finish(_ url: URL?) {
+        settleWork?.cancel()
+        settleWork = nil
+        web?.removeFromSuperview()
+        web = nil
+        done?(url)
+        done = nil
     }
 
     func webView(_ wv: WKWebView, didFail navigation: WKNavigation!,
                  withError error: Error) {
-        // 失败原因本体记行（AUD-E-05③），同 create
+        // 失败原因本体记行（AUD-E-05③），同生成
         // 失败面口径。
         DiagLog.shared.log(.error,
             "PDF make nav failed: \(error)")
-        web = nil
-        done?(nil)
-        done = nil
+        finish(nil)
     }
 }

@@ -30,6 +30,8 @@ ja-JP:weather.cond.light_rain
 ja-JP:weather.cond.light_snow
 zh-TW:action.cancel
 zh-TW:action.unpin
+zh-TW:a11y.todo_done
+zh-TW:a11y.todo_pending
 zh-TW:app.title
 zh-TW:backup.history
 zh-TW:bg.color_1
@@ -62,9 +64,10 @@ zh-TW:group.yesterday
 zh-TW:hint.dismiss
 zh-TW:lang.active
 zh-TW:list.collapse
+zh-TW:list.multi_package
+zh-TW:list.multi_zip
 zh-TW:liveops.done
 zh-TW:media.attachment
-zh-TW:menu.paragraph
 zh-TW:menu.redo
 zh-TW:perm.item_location
 zh-TW:perm.item_notifications

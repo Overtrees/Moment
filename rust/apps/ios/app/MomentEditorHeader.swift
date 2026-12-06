@@ -273,38 +273,46 @@ private var headerOverlay: some View {
 /// impl_editor_done_capsule.md）：菜单/导出面板
 /// 在位（showMenu/showExport）、背景底表在位
 /// （showBgSheet）、拖拽拾起中（draggingId）、
-/// 卡片/块菜单在位（cardMenuBlockId/blockMenu-
-/// BlockId）——这些浮层都在页眉之上或接管手势，
-/// 完成段一律抑制、胶囊保持圆钮（点 ••• 开菜单
-/// 时胶囊同拍缩回、面板自上方盖入，无稳态重
+/// 拾起菜单在位（cardMenuBlockId，形态 U 后全块
+/// 型单字段）——这些浮层都在页眉之上或接管手
+/// 势，完成段一律抑制、胶囊保持圆钮（点 ••• 开
+/// 菜单时胶囊同拍缩回、面板自上方盖入，无稳态重
 /// 叠）。斜杠面板与链接表单不抑制：同属编辑会
 /// 话，完成即既有失焦链的确定性出口（与旧键盘
 /// 上方工具栏钮在位时的可达口径一致）。
+/// 沿革：0.9.123 件 1 曾将 ✓ 迁键盘附件条、本
+/// 派生降为桥面状态记账；用户 2026-12-06 装机
+/// 裁定 ✓ 改回原位——胶囊展开呈现恢复，本派生
+/// 复任呈现单源（桥面 expanded 读与记行不变）。
 private var doneExpanded: Bool {
     ui.kbVisible
         && !ui.showMenu && !ui.showExport
         && !ui.showBgSheet
         && editor.draggingId == nil
         && editor.cardMenuBlockId == nil
-        && editor.blockMenuBlockId == nil
 }
 
-/// 尾随竖向胶囊（用户 2026-11-27 规格）：••• 圆
-/// 钮与键盘态「完成」同容器变形——键盘弹起时圆
-/// 钮向下延展成竖向胶囊（上段 •••、下段打勾），
-/// 点勾收键盘、胶囊随键盘落下缩回圆钮。单容器
-/// 单玻璃面：宽恒 46（玻璃钮直径）、帧高 46↔92
-/// 动画、顶锚定（容器帧 .top 对齐 + 页眉 HStack
-/// .top 对齐，••• 段一像素不动、只向下生长），
-/// 展开高 = 两段各 46 同径相接（段间 0、无分隔
-/// 线）；玻璃半径 999 在宽 46 下钳为 23，圆↔胶
-/// 囊随高连续变形，GlassCard 的 clipShape 同步
-/// 裁切下段。勾淡入滞后于高度动画（展开延迟
-/// 0.1s 起淡、0.15s 完），收起反序（勾无延迟先
-/// 淡出、高度随后缩）。浮层不占位：页眉本身是
-/// EditorView ZStack 的悬浮层，胶囊增高不推正
-/// 文；右边距 = 页眉横距 16（与圆钮现行一致），
-/// z 序在正文之上、菜单面板之下（ZStack 序）。
+/// 尾随竖向胶囊（用户 2026-11-27 规格、
+/// 2026-12-06 装机裁定恢复）：••• 圆钮与键盘
+/// 态「完成」同容器变形——键盘弹起时圆钮向下
+/// 延展成竖向胶囊（上段 •••、下段打勾），点勾
+/// 收键盘、胶囊随键盘落下缩回圆钮。单容器单
+/// 玻璃面：宽恒 46（玻璃钮直径）、帧高 46↔92
+/// 动画、顶锚定（容器帧 .top 对齐 + 页眉
+/// HStack .top 对齐，••• 段一像素不动、只向下
+/// 生长），展开高 = 两段各 46 同径相接（段间
+/// 0、无分隔线）；玻璃半径 999 在宽 46 下钳为
+/// 23，圆↔胶囊随高连续变形，GlassCard 的
+/// clipShape 同步裁切下段。勾淡入滞后于高度
+/// 动画（展开延迟 0.1s 起淡、0.15s 完），收起
+/// 反序（勾无延迟先淡出、高度随后缩）。浮层
+/// 不占位：页眉本身是 EditorView ZStack 的悬
+/// 浮层，胶囊增高不推正文；右边距 = 页眉横距
+/// 16（与圆钮现行一致），z 序在正文之上、菜
+/// 单面板之下（ZStack 序）。done 走 finish-
+/// EditingSession 单点（0.9.123 自 Header 迁
+/// EditorModel 的具名入口、与 122 本地
+/// finishEditing 逐项同体）。
 private var moreCapsule: some View {
     let expanded = doneExpanded
     return VStack(spacing: 0) {
@@ -329,7 +337,7 @@ private var moreCapsule: some View {
                 .contentShape(Rectangle())
         }
         Button {
-            finishEditing()
+            editor.finishEditingSession()
         } label: {
             CheckmarkGlyph()
                 .stroke(T.textMain, style: StrokeStyle(
@@ -350,15 +358,18 @@ private var moreCapsule: some View {
     .frame(width: 46, height: expanded ? 92 : 46,
            alignment: .top)
     // 自检驱动注册（U4a）：完成胶囊面——done 走
-    // finishEditing 具名入口（与勾钮同一体），
-    // expanded 读 doneExpanded 派生单源、kbVisible
-    // 读键盘通知单点写位（EDT-09 断言源）。
+    // finishEditingSession 具名入口（与勾钮同
+    // 一体），expanded 读 doneExpanded 派生单
+    // 源、kbVisible 读键盘通知单点写位（EDT-09
+    // 断言源）。
     .background(UITestAnchor(providesFrame: false) {
         UITestSurfaceEntry(
             id: "editor.doneCapsule",
             kind: "capsule", instance: "-",
             actions: [
-                "done": { _ in finishEditing() },
+                "done": { _ in
+                    editor.finishEditingSession()
+                },
             ],
             state: [
                 "expanded": {
@@ -376,34 +387,6 @@ private var moreCapsule: some View {
         DiagLog.shared.log(.info,
             "EDIT donecapsule \(ex ? "expand" : "collapse")")
     }
-}
-
-/// 「完成」（具名入口）：与旧键盘上方工具栏钮逐
-/// 字同路——向响应链发送 resignFirstResponder，
-/// 当前第一响应者走各自既有失焦链（标题字段 →
-/// onEndEditing → commitTitle；块文本视图 →
-/// textViewDidEndEditing 的提交/保存；链接表单
-/// 字段同理），本入口不另做提交与保存。
-private func finishEditing() {
-    DiagLog.shared.log(.info, "EDIT donecapsule done")
-    // 聚焦请求收口（fix_focus_request_revoke）：
-    // 「完成」= 编辑会话收口——先经撤销单点清
-    // 待投递聚焦请求，再发辞焦；否则请求投递/
-    // 清账窗口内的 done 会被残留请求在辞焦后
-    // 拉回编辑（键盘重现、branch 恒 editing，
-    // 0.9.92 判读 §1.3）。无条件形：done 时刻
-    // 任何待投递请求皆与收口相悖（迁移目标的
-    // 请求若已投递成功，其清账/失焦链自洽、
-    // 不经此面）。
-    editor.revokePendingFocusRequest(via: "done")
-    UIApplication.shared.sendAction(
-        #selector(UIResponder.resignFirstResponder),
-        to: nil, from: nil, for: nil)
-    // 「完成」语义收全（fix_card_edit_chrome_
-    // lifecycle）：卡编辑态与键盘编辑同为本页编
-    // 辑态，完成一并退出（经状态机单点，非在席
-    // 时 exitCardEdit 自守卫 no-op、行为不变）。
-    editor.exitCardEdit(via: "done")
 }
 
 /// 标题提交（Web 口径）：仅失焦/回车提交，编辑中不落
@@ -581,6 +564,8 @@ private var avatarButton: some View {
                    library: editor.library)
     }
     .buttonStyle(.plain)
+    // P-06：头像钮补无障碍标签（键此前零消费）。
+    .accessibilityLabel(Lang.t("editor.avatar_aria"))
     // 长按进入面：识别器由锚点装到祖先链顶端
     // 视图、命中走头像帧过滤（MomentAvatarPress
     // .swift）；进入投递与自检驱动面 longPress
@@ -654,6 +639,12 @@ private var avatarButton: some View {
 /// 用本点；进入语义（状态机写 + Diag）在
 /// EditorModel.enterAvatarEdit 单点。
 private func avatarLongPressFired() {
+    // 触发确认触感（tune_longpress_feel）：与多选
+    // 进入同为离散长按触发点，本面无拾起语义、
+    // 只进编辑态，故 .light 一记（多选/拾起为
+    // .medium）；调用与体感的边界同多选点注。
+    UIImpactFeedbackGenerator(style: .light)
+        .impactOccurred()
     editor.enterAvatarEdit()
 }
 
@@ -952,4 +943,41 @@ private var metaLine: String {
              "n": String(editor.wordCount)])
 }
 
+}
+
+extension EditorModel {
+    /// 「完成」单点：页眉胶囊勾、桥面 editor.
+    /// doneCapsule 的 done 动作两路同体——记行
+    /// → 撤销待投递聚焦请求 → 系统辞焦 → 退出
+    /// 卡编辑态。与旧页眉 finishEditing 逐项等
+    /// 价：本入口不另做提交与保存（标题字段 →
+    /// onEndEditing → commitTitle、块文本视图
+    /// → textViewDidEndEditing 的提交/保存，
+    /// 各失焦链自理）。完成记行名沿用旧行（桥
+    /// 景 doneStep 的三行序断言 done ≤ kb0 ≤
+    /// collapse 的首行、名随史）。沿革：0.9.123
+    /// 曾随附件条迁出、0.9.125 附件条退役后
+    /// 迁回本文件。
+    func finishEditingSession() {
+        DiagLog.shared.log(.info,
+            "EDIT donecapsule done")
+        // 聚焦请求收口（fix_focus_request_
+        // revoke）：「完成」= 编辑会话收口——先
+        // 经撤销单点清待投递聚焦请求，再发辞
+        // 焦；否则请求投递/清账窗口内的 done 会
+        // 被残留请求在辞焦后拉回编辑（键盘重
+        // 现、branch 恒 editing，0.9.92 判读
+        // §1.3）。无条件形：done 时刻任何待投
+        // 递请求皆与收口相悖。
+        revokePendingFocusRequest(via: "done")
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil, from: nil, for: nil)
+        // 「完成」语义收全（fix_card_edit_
+        // chrome_lifecycle）：卡编辑态与键盘编
+        // 辑同为本页编辑态，完成一并退出（经状
+        // 态机单点，非在席时 exitCardEdit 自守
+        // 卫 no-op、行为不变）。
+        exitCardEdit(via: "done")
+    }
 }

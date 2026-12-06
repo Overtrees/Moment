@@ -1,6 +1,6 @@
 # Moment 全链路工作流（交接手册）
 
-> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-02
+> **文档元信息**：状态【现行】· 适用端【双端】· 最近核对 2026-12-06
 > 定位：全链路工作流交接手册：接管清单、双机分工、落码到交付的命令链与质量门。
 > 事实源：做事流程以本文为准；更新触发：流程、机位或质量门变更时。
 
@@ -12,8 +12,8 @@
 - [三、日常推进流（以 iOS 一批为例，Web 见 3.8）](#三日常推进流以-ios-一批为例web-见-38)
 - [四、质量门](#四质量门)
 - [五、运维面](#五运维面)
-- [六、红线与口径速查（一句话版，全文按指针查）](#六红线与口径速查一句话版全文按指针查)
-- [七、当前状态与队列指针（截至 2026-12-02）](#七当前状态与队列指针截至-2026-12-02)
+- [六、红线与口径速查（指针）](#六红线与口径速查指针)
+- [七、当前状态与队列指针（截至 2026-12-06）](#七当前状态与队列指针截至-2026-12-06)
 - [八、可复用链路](#八可复用链路)
 
 
@@ -37,7 +37,7 @@
    确认当前批次：已入库到哪一版、工作树里躺着哪一批未提交改动。
 3. 看 `CHANGELOG.md` 的「iOS 原生版里程碑」节确认最新交付版本，
    再看本文第七节的队列指针确认下一步。
-4. 涉及 iOS 出包：先确认 tree 云机在跑（见 2.2），不要在本机
+4. 涉及 iOS 出包：先确认构建机在跑（见 2.2），不要在本机
    硬跑全量构建（本机只落码 + 编译级自检，见 2.1）。
 5. **冷启动复测（交接固定动作，每次交接 / 新 AI 接管时必做，
    不可跳过）**：用一个全新会话 / 子代理，只给仓库路径、限定
@@ -55,7 +55,7 @@
    结论时证据怎么分级；⑩ 功能退役的收尾口径是什么；
    ⑪ 汇报进度与根因时有什么口径红线；⑫ 凭据怎么取用、
    哪些地方绝不能出现凭据值。（本动作立项与首次实测账见
-   docs/reports/fix_docs_redlines_handover_20261202.md 第二节。）
+   docs/archive/docs-governance/fix_docs_redlines_handover_20261202.md 第二节。）
 
 ---
 
@@ -104,15 +104,15 @@
 工作目录必须落在 家目录卷上（冒烟脚本已设 `TMPDIR=$HOME/.tmp`，
 手工跑构建时照此办理），否则链接期会被撑爆。
 
-### 2.2 tree 云机（冒烟 / 出包 / 回归机）
+### 2.2 构建机（冒烟 / 出包 / 回归云机）
 
-InstaBox 机器 **tree**（Debian 13，4 vCPU / 7 GiB，
-`HOME=/data/home`），与放 SupplyKit 的 canopies 机是**两个不同
-的 InstaBox 工作区**，互不可见。（沿革：浏览器全量旧机位
-Simular Box 已退役——用户 2026-12-02 裁定不再充值，统一由
-tree 接替，勿再以其为机位。）
+云机服务商上的一台机器（下称**构建机**；Debian 13，4 vCPU / 7 GiB，
+`HOME=/data/home`），与放 SupplyKit 的业务机是**两个不同
+的工作区**，互不可见。（沿革：浏览器全量旧机位
+旧云桌面已退役（2026-12-02 裁定不再充值），统一由
+构建机接替，勿再以其为机位。命令中的机器标识与
+helper 路径为现行实例参数，换机时只改参数、不改流程。）
 
-- 机器 ID：`m_agq6jbnlh5tdbred5hcdqlkn6a`
 - 访问方式（唯一通道，经连接器 helper）：
 
   ```bash
@@ -121,14 +121,14 @@ tree 接替，勿再以其为机位。）
   ```
 
 - 连接器文档：`~/workspace/custom-connectors/custom.instabox-tree/CONNECTOR.md`
-- tree 上的布局：工具链实体在 `/opt/tc`，`$HOME/ios-native`
+- 构建机上的布局：工具链实体在 `/opt/tc`，`$HOME/ios-native`
   下各条目是软链指过去；Moment 克隆在 `/opt/work/Moment`
   （克隆后已把 remote URL 里的令牌洗掉）；待构建文件先落在
   `/data/home/overlay/`，再拷进克隆对应位置（见第三节）。
-- 分工红线：**canopies 机只留给 SupplyKit / Ollama 本职，
-  Moment 的冒烟与回归一律不上 canopies。**
+- 分工红线：**业务机只留给 SupplyKit / Ollama 本职，
+  Moment 的冒烟与回归一律不上业务机。**
 
-### 2.3 iOS 工具链构成（本机与 tree 同构）
+### 2.3 iOS 工具链构成（本机与构建机同构）
 
 权威说明是技能文档 `~/workspace/custom-skills/ios-dev-linux/SKILL.md`
 （Linux 上 Swift 编译 → 链接 → 打包的全部坑都在里面），此处
@@ -150,7 +150,7 @@ tree 接替，勿再以其为机位。）
 ### 2.4 钥匙串与凭据规矩（只写位置与规矩）
 
 - 钥匙串文件：`~/workspace/user/files/1.txt`——带标签的常驻
-  钥匙串，含 Cloudflare token、canopies 与 tree 两把 InstaBox
+  钥匙串，含 Cloudflare token、业务机与构建机两把云机
   令牌、GitHub PAT（用户 2026-11-26 裁定：分别登记、文件
   留在文件区、shell 用；**不销毁、不用后粉碎**）。
 - 取用规矩（无例外）：**只在 shell / 脚本内按标签或模式提取
@@ -167,7 +167,7 @@ tree 接替，勿再以其为机位。）
 - 文件：`~/ios-native/weather-keys.json`（仓外，永不入 git）；
   内容是和风（主用）+ 彩云（兜底）两把 key。
 - iOS：`build-app2.sh` 构建时若该文件存在则拷入 .app；
-  tree 上的副本在 `/data/home/ios-native/weather-keys.json`，
+  构建机上的副本在 `/data/home/ios-native/weather-keys.json`，
   由 push_small.py 顺带传输（见 3.4）。
 - Web：部署时重新注入 staging（见 `DEVELOPMENT.md` 第四节），
   仓库里永远没有 key。
@@ -190,7 +190,7 @@ tree 接替，勿再以其为机位。）
   新建 Swift 文件后必须同步登记三处，缺一构建就缺文件：
   ① `build-app2.sh`（仿既有文件：加一轮以它为
   `-primary-file` 的 swift-frontend 调用，并把 .o 加入
-  链接行）；② `push_small.py` 的传输名单；③ 3.4 的 tree
+  链接行）；② `push_small.py` 的传输名单；③ 3.4 的构建机
   侧 cp 名单。
 
 ### 3.2 版本号 bump
@@ -203,7 +203,7 @@ tree 接替，勿再以其为机位。）
 - 设置页的版本文本（`MomentApp.swift` 内，与上两处一致）
 
 **提交顺序（CI 不变量）**：bump 先只在工作树内改（供构建
-与 tree 冒烟），**bump 的提交必须与该版 release 报告同笔
+与构建机冒烟），**bump 的提交必须与该版 release 报告同笔
 落**——文档门禁 D4 判同一棵树内现行版本的 release 报告
 须存在，bump 单独成笔先推会让该笔 CI 必红（0.9.59/0.9.61/
 0.9.62 三例实证，见 `fix_ci_rustweb.md`）。
@@ -217,22 +217,22 @@ bash rust/apps/ios/app/verify_ios.sh         # 文本/断言级检查
 ```
 
 本机 verify 出现 [5]（ipa 陈旧）与 [9]（产物语言包）两条红
-是**已知产物红**——产物要到 tree 构建后才更新，不算失败；
+是**已知产物红**——产物要到构建机构建后才更新，不算失败；
 其余组红必须当轮修掉再往下走。
 
-### 3.4 传 tree
+### 3.4 传构建机
 
 ```bash
 python3 ~/workspace/tree-sync/push_small.py
 ```
 
-该脚本：按名单逐个传 app 源码文件与五语包到 tree 的
-`/data/home/overlay/`，顺带传天气 key 文件、确保 tree 上
-克隆存在；base64 分片 **≤30K 字符**一片（InstaBox exec
+该脚本：按名单逐个传 app 源码文件与五语包到构建机的
+`/data/home/overlay/`，顺带传天气 key 文件、确保构建机上
+克隆存在；base64 分片 **≤30K 字符**一片（云机 exec
 通道更长会截断），逐片校验长度、整文件 md5 对账。
 名单是写死的——新增 / 改名文件先改脚本（见 3.1）。
 
-传完后在 tree 上把 overlay 拷入克隆（这条命令每批照抄，
+传完后在构建机上把 overlay 拷入克隆（这条命令每批照抄，
 名单与 push_small.py 保持一致）：
 
 ```bash
@@ -245,13 +245,13 @@ python3 ~/workspace/custom-connectors/custom.instabox-tree/bin/instabox-tree.py 
    && cp /data/home/overlay/lang/*.json /opt/work/Moment/rust/apps/web/lang/"
 ```
 
-### 3.5 tree 冒烟（出包门）
+### 3.5 构建机冒烟（出包门）
 
 单次 exec 调用约 60 秒就会在 API 层超时，**长命令必须
 detach**，靠轮询日志跟进：
 
 ```bash
-# 在 tree 上后台启动（经 helper exec 发出）：
+# 在构建机上后台启动（经 helper exec 发出）：
 cd /opt/work/Moment/rust/apps/ios/app && \
   setsid nohup bash smoke_ios.sh > /data/home/smoke<NN>-tree.log 2>&1 &
 
@@ -267,7 +267,7 @@ grep -E '^==|ALL PASS|FAIL' /data/home/smoke<NN>-tree.log | tail -8; \
 **排障要点（2026-11-27 实证）**：[3/4] 构建失败时，
 冒烟日志可能只剩几百字节——build-app2.sh 的输出经
 `tail` 过滤，编译器完整诊断会被吞掉，只剩尾注。此时
-不要对着空日志猜：直接在 tree 上带跟踪重跑构建本体，
+不要对着空日志猜：直接在构建机上带跟踪重跑构建本体，
 真错立刻现形：
 
 ```bash
@@ -284,7 +284,7 @@ cd /opt/work/Moment/rust/apps/ios/app && \
 python3 ~/workspace/tree-sync/pull_ipa.py
 ```
 
-脚本从 tree 分片下载 `build/Moment-stage2.ipa` 并与远端
+脚本从构建机分片下载 `build/Moment-stage2.ipa` 并与远端
 md5 对账；交付文件一律是带版本号的新文件名，放在
 `~/workspace/your_files/`。
 
@@ -303,11 +303,17 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 
 - PAT 只在 shell 变量里活一程：不写进 remote URL 落盘、
   不进任何输出（回显一律经 sed 脱敏）。
-- **逐批推、不攒批**（`PUSH.md` 立的规矩）。`PUSH.md` 写
-  的是一次性令牌流程，与此处是同一通道；钥匙串的保留
-  口径以 2.4 为准（用户后来的裁定覆盖了「用后粉碎」）。
+- **逐批推、不攒批**（曾积压多笔、远端长期停在更早批次
+  的前科立规）；钥匙串文件留存不销毁，保留口径以 2.4
+  为准。
+- 令牌不得写入仓库任何文件、提交信息、脚本或记忆；不
+  得改作他用（不调其他 API、不做验证之外的操作）。
+- 推送失败先报告失败原因与远端现状，不换通道重试、不
+  自行生成新令牌。
 - GitHub 的 MCP 推送只收 UTF-8 文本（无二进制、无删除），
   常规批一律走上面的 PAT 路线。
+- 沿革：推送流程原单列 `PUSH.md`，2026-12-06 文档精简
+  并入本节，`PUSH.md` 保留为跳转页。
 
 ### 3.8 交付口径
 
@@ -326,7 +332,7 @@ git ls-remote "https://Overtrees:${PAT}@github.com/Overtrees/Moment.git" main
 docs/reports/fix_sqlite_caliber_restore.md）→ 静态门 `bash scripts/verify_rustweb.sh`
 → 部署器出归档并以 `verify_live` 核对 LIVE == ARCHIVE →
 天气双 key 每次部署重新注入 → 浏览器全量回归
-`bash tests/run_all_tests.sh`（在 tree 上跑，不在本机）。
+`bash tests/run_all_tests.sh`（在构建机上跑，不在本机）。
 
 ---
 
@@ -471,11 +477,14 @@ disableSteps），联网刷新在主页加载后后台进行；每次成功
 注入、救援层在基线内。生产戳记在 CONTEXT.md「地址」节
 与 CHANGELOG「Rust 版生产里程碑」节。
 
-### 5.4 App 内 MCP 桥（M1，只读）
+### 5.4 App 内 MCP 桥
 
-状态：**已接通**（2026-11-27 真机活验，App 0.9.52 /
-build 79；中继 moment-bridge.overtrees.workers.dev，
-设备指纹 156E 8166 1ED7 642F，能力位 read + ops）。
+状态：**已接通**（2026-11-27 真机活验起持续在用；
+中继 moment-bridge.overtrees.workers.dev）。
+现行工具面 **46 件**，能力位（scopes）**read + write +
+ops**（配对时在 App 内勾选，read 恒开）。
+**设备指纹、配对密钥等凭据值不入任何文档**，只记
+「在哪、按什么规矩取用」（同本文首与 2.4 的口径）。
 方案与落码见 `docs/archive/bridge/plan_app_mcp_bridge.md`、
 `impl_bridge_m1.md`、`fix_bridge_pairing_state.md`；
 桥 M1–M3 全链（方案 / M1 / M2 / M3 方案 / M3a / M3b / M3c）
@@ -484,10 +493,13 @@ build 79；中继 moment-bridge.overtrees.workers.dev，
 日常操作与排障以连接器 doc 为准
 （`~/workspace/custom-connectors/custom.moment-bridge/CONNECTOR.md`），
 中继部署法与坑见 ios-dev-linux 技能
-`references/mcp-bridge-relay.md`，此处只记验活口径。
+`references/mcp-bridge-relay.md`，此处只记验活与桥景调用口径。
 
-验活（App 须在前台且桥已连接——后台挂起即断连属
-设计行为，后台时段的 app_offline 不作失败结论）：
+在线条件：**桥只在 App 前台时在线**——后台挂起即
+断连属设计行为，后台时段的 app_offline 不作失败
+结论；Diag 读取与场景驱动须趁 App 在前台时跑。
+
+验活：
 
 ```bash
 python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py list-tools
@@ -496,83 +508,90 @@ python3 ~/workspace/custom-connectors/custom.moment-bridge/bin/client.py call-to
 ```
 
 `bridge_status` 每次会话先打，核对清单哈希与端内
-一致；`app_state` / `diag_tail` 已实测可回真机数据。
-M2（语义读写 + 运维动作）已随 0.9.54 出货：工具
-面 22 件、清单哈希已与端内对齐活验；桥内 UI 自
-检驱动 U 批进行中（U0 地基已落码，工具入册在
-U1 批）。
+一致；`app_state` / `diag_tail` 可回真机数据。
+
+桥景调用口径（两类驱动，勿混用结果通道）：
+
+- **UITest 驱动景**（核心编辑场景：`enter_split` /
+  `slash_menu_flow` / `hashtag_pill_roundtrip` /
+  `md_dual_state` / `md_dual_state_cycles` 等）：
+  先 `uitest_run {"scenario": <名>, "dryRun": true}`
+  取 actionToken（60 秒有效），再带 token 实跑，
+  结果走 `uitest_get_result {"runId": …}`。
+- **scenarios 景**（如 `editor_selection_crossline`）：
+  `scenarios_run` 发起，结果走 `scenarios_get_result`。
+- `snapshot_restore_drill` 须显式 `armRestore: true`
+  武装才执行恢复，未武装只做演练判读。
+- `export_probe` 为导出保真探针，现行 **127 项**，
+  每版装机后全项跑（见 8.6 发布 E2E 清单）。
 
 ---
 
-## 六、红线与口径速查（一句话版，全文按指针查）
+## 六、红线与口径速查（指针）
 
-- 【双端】**开发规范六条**（改前通读 / 行为等价且实现更优 /
-  根治不打补丁 / 拒绝上帝文件、按作用独立成文件 /
-  复用优先、尾巴查无消费方再删 / 结论即时沉淀到文档）：
-  全文在仓库 `DEVELOPMENT.md` 第一章（条 1、11–14、16）
-  与第〇章红线总册（R01–R06），不依赖仓外文件。
-- 【双端】**行为等价优先于形态 1:1**：Web 的做法若是平台妥协
-  （如文字大小分级），原生有系统能力就走系统能力
-  （如 Dynamic Type、系统 Toggle），不抄妥协形态。
-- 【双端】**退役即删除**：功能退役时其标记 / 样式 / 信号 / 打点
-  连带清零，以 grep 零残留为据，不留兼容孤儿层。
-- 【双端】**样式走全局**：呈现走全局样式表与既有令牌变量，
-  不写内联样式、不新造裸值。
-- 【双端】**测试分工**：tree 跑冒烟 / 回归全量；本机只落码与
-  编译级自检；特殊情况用 App 内置浏览器兜底；真机终判
-  只认用户设备结果。
-- 【双端】**诊断同步落地**：新模块同批带 Diag，不后补（见 4.5）。
-- 【双端】**安全区动态取值**：一律运行时动态取值（Web 为
-  env / 视口单位，iOS 为系统 safe area 接口），
-  禁止写死某台设备的数值。
-- 【Web】**Safari 站点数据绝不轻清**：Web 版笔记在 IndexedDB /
-  OPFS，清站点数据 = 笔记全没；ZIP 备份是安全网。
-- 【双端】**逐批推送**：每批冒烟绿即提交推送，不攒批（见 3.7）。
+红线与工程口径的**单一事实源是 `DEVELOPMENT.md`**：
+第〇章红线总册（速查表）+ 第一章工程红线全文 +
+第三章测试纪律。本文不再复述条文（双处维护必漂移），
+只留流程侧指针：落码纪律见 3.1，质量门见第四章，
+Diag 证据工作法见 4.5，逐批推送见 3.7；与本文
+表述冲突时以 `DEVELOPMENT.md` 为准。接管冷启动
+复测（第 0 节）的判卷依据即红线总册。
 
 ---
 
-## 七、当前状态与队列指针（截至 2026-12-03）
+## 七、当前状态与队列指针（截至 2026-12-06）
 
-- 已交付：iOS 至 **0.9.107**（build 134，现行版；逐版账在
-  `CHANGELOG.md`「iOS 原生版里程碑」节 + `release_0.9.54.md`
-  … `release_0.9.106.md` 逐版 release 报告；0.9.107 发布报告
-  随 release/0.9.107 分支合入后入册）。本节旧账
-  （截至 0.9.47 的队列）已由 2026-12-02 覆盖排查整段换新，
-  历史队列细节查三期阶段回顾。
-- 阶段回顾三期：`docs/retrospect-2026-11-21-27.md`、
-  `docs/retrospect-2026-11-25-12-02.md`、
-  `docs/retrospect-2026-12-02-03.md`；专项报告全索引：
-  `docs/DOCS.md`（reports 分级列齐）。
-- Web 侧未收口：SQLite 双写观察期（计数器随 2026-12-03
-  一轮合流批上线、观察期自该部署起算；出口 2026-12-03 改判
-  纯计数口径：部署日起 ≥14 天且 ≥30 次冷启对账全等、
-  drift/fail 皆零）达成后发默认 sqlite 切换版；
-  生产现行戳 `e54f17480d`。
-- 在途：Web 索引（index）整体 Rust 化（独立 worktree，
-  未并入未部署）；长按手感全面调优进行中；待出货队列
-  （横幅圆角令牌归一、手势页多选长按条、PDF 文本层补录、
-  回收站自动清理 Web 面）见阶段回顾第三期第四章；深色开屏
-  是否改蓝待定。
-- 长线定案：多人 / 同步 / 真 iCloud 等用户自开 Apple
-  Developer Program 后在原生端接入，当前只留 provider
-  接口缝；签名证书为测试签名（零 iCloud 容器授权），
-  卖家签名路线已关闭，不在此方向投入。
+**状态单点维护**：项目现行状态（版本、生产戳、在途
+批次）以 [`CONTEXT.md`](../CONTEXT.md)「当前状态」节为
+唯一维护点，本节不复述状态账，只记队列门控与推进
+规矩；逐版账在 `CHANGELOG.md` 与逐版 release 报告，
+专项报告全索引在 `docs/DOCS.md`，阶段回顾在
+`docs/retrospect-2026-11-21-27.md` 与
+`docs/retrospect-2026-11-25-12-02.md`。
+
+队列门控（现况快照，细节以 CONTEXT 为准）：
+
+- 原生现行 **0.9.125** 已交付；后续批次的启动门逐项
+  写在 CONTEXT 待办与各专项计划，不在本节另立队列。
+- Web 生产为批七（戳 `c4a4675910`）；Web MD 双态
+  合流批已落码、**未组批部署**，组批后走 8.2 部署链，
+  部署判据仍为 LIVE == ARCHIVE。
+- **PDF 阶段二未启动**：启动门 = 原生现行版装机
+  判读全过后另行通知再启，不提前开工、不与判读
+  批次并行抢构建机串行令牌。
+- 长线定案：多人 / 同步 / 真 iCloud 等自有 Apple
+  Developer Program 就绪后在原生端接入，当前只留
+  provider 接口缝；签名证书为测试签名（零 iCloud
+  容器授权），卖家签名路线已关闭，不在此方向投入。
+
+队列推进规矩：
+
+- **组版门**：一组版本候其重构件全齐再组，不分批
+  上车；合流后全量验证合并跑一次（口径见
+  `DEVELOPMENT.md` 第三章），各线只做落码 + 本线
+  定向断言/探针，不逐线抢跑全量。
+- **串行令牌**：构建机上的全量构建 / 冒烟同时只许
+  一条，取令牌前查无同类进程在跑并核磁盘水位
+  （见 8.10）；Web 全量与 iOS 冒烟同机时互避时段。
+- **逐批推送、不攒批**（3.7）；队列内工作连续
+  推进、不逐项等确认，装机动作与真机终判留用户侧。
 
 ---
 
 ## 八、可复用链路
 
-五条已跑顺的链，遇到同类任务直接套，不重新发明流程。
+已跑顺的链，遇到同类任务直接套，不重新发明流程。
 细节仍以各节正文与 `DEVELOPMENT.md` 为准，本节只列链形。
 
 ### 8.1 出包链（iOS）
 
-tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
-`push_small.py` 传 tree 并拷入克隆（3.4）→ tree 上
+构建机优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
+小批文件 `push_small.py` 传构建机并拷入克隆（3.4）、
+组版合流走 bundle 同步（8.7）→ 构建机上
 `smoke_ios.sh` 全量四阶全绿才出包（3.5 / 4.1）→
 `verify_ios.sh` 分组断言随批补锁（4.2）→ `build-app2.sh`
-打包、`pull_ipa.py` 取包并 md5 对账（3.6）→ 交付覆盖
-安装、真机终判收口（3.8）。
+打包、取包并 md5 对账（3.6 / 8.11）→ 交付覆盖
+安装、发布 E2E 桥验收口（3.8 / 8.6）。
 
 ### 8.2 Web 部署链
 
@@ -588,7 +607,7 @@ tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 
 先取证定因：Diag 日志 / .ips / 真机现象为第一证据面，
 结论按 proven / inferred / unknown 分级（4.5）→ 回到
-根源根治，不在消费方打补丁（第六节红线速查）→ 每处
+根源根治，不在消费方打补丁（`DEVELOPMENT.md` 红线）→ 每处
 修复同批配机制断言与负对照，锁机制不锁文本 → 验收面
 与失败面同级：交互类只有用户真机（或同引擎）结果算
 终判，无头通过只算参考，未过终判不算关闭。
@@ -611,3 +630,92 @@ tree 优先（本机只落码 + 编译级自检，见 2.1 / 2.2）→
 原文不删不改 → 阶段性回顾归并（retrospect 与
 `docs/DOCS.md` 总索引）把 reports 结论提升为现行
 口径，索引覆盖全量、处置逐笔列账。
+
+### 8.6 发布 E2E 清单（每版装机后一趟跑完）
+
+固定包、缺一不算收口（桥景为出包硬门）：
+
+- **交付前**：先在桥上真打开编辑页验证（点开备忘
+  进编辑页不崩、键盘升起关键控件可见可点），
+  **不得让装机者当第一测试人**——构造期崩溃类
+  故障必须在交付前被桥景拦截。
+- **装机后一趟**：`export_probe` 全项（现行 127 项）
+  + 核心桥景 `md_dual_state` / `md_dual_state_cycles` /
+  `hashtag_pill_roundtrip` / `enter_split` /
+  `editor_selection_crossline`；调用法见 5.4，
+  须趁 App 前台在线时跑。
+- 判读附 Diag 时序对账（关键记行按预期序出现），
+  只有静态绿不算收口；红项先分清探针/桥量法问题
+  还是产品 bug，proven 才动产品码（8.4）。
+
+### 8.7 合流硬门链路（组版）
+
+各线落码 + 本线定向断言 → 合流到统一树 → **本机
+先跑合流硬门** `verify_ios_merge_gate.sh`（工作树
+干净 + 静态段 + 文档门全绿，登记册逐项核对走
+`docs/REGISTRY_CHECKLIST.md` 单点清单）→ bundle
+同步构建机（8.11）→ 构建机冒烟四阶全绿（4.1）→
+分片拉回 ipa 并 md5 对账（8.11）→ 交付 → 8.6
+发布 E2E。中间提交不跑全量，全量只在合流树合并
+跑一次（`DEVELOPMENT.md` 第三章）；合流门未绿
+不得同步构建机。
+
+### 8.8 计数锁改判流程（文件增删时）
+
+构建遍计数锁（逐文件基数 = 每文件在全部构建遍
+输入名单中的出现数；总遍数 = swift-frontend 调用
+总数）随文件增删同批改判：
+
+1. 新增文件：登记构建遍（以其为 primary 的一遍 +
+   进全部遍输入名单 + 链接行加 .o），基数与总遍数
+   各 +1；删除文件：**整遍删除其 primary 遍**并摘
+   链接行 .o，只删输入名单会留下悬空 primary、
+   计数与构建双双漂移。
+2. 期望值一律按**合并树实测**改判并在断言处注
+   血统（何批、何因、旧值→新值），不凭记忆改数；
+   锁的是机制（每文件恰一 primary 遍、输入集恒等）
+   不是病灶结构。
+3. 改判后跑合流门，由门枚举剩余红逐项处置，
+   不逐个猜。
+
+### 8.9 探针就绪门（Web 探针起手纪律）
+
+探针首交互**禁固定睡眠**：导航后开屏覆盖窗约
+1.5 秒、退场时刻逐次漂移，固定 700/900ms 定时
+会落入覆盖窗内致假红。统一就绪门：等开屏退场
++ 目标根落定（条件轮询，上限 15 秒）→ 交互 →
+落焦/效果验证 → 未达重点一次。新探针起手即带门；
+存量固定睡眠起手逐支整替，整替时判据不动、
+原版负对照同签名复红才算定因（量法定罪见 8.4，
+测试面登记见 `TESTING.md`）。
+
+### 8.10 构建机磁盘水位与清盘规矩
+
+构建机稀缺面是磁盘与 CPU：重活（全量构建/冒烟）
+开工前先查水位——可用余量 ≥2.5G 才开重活，
+<1G 禁新构建；构建中余量跌破下限先停再清，
+不在低水位硬跑（存储满会把单测红伪装成产品红）。
+
+清盘规矩：只清已收口线的可再生产物（旧 bundle /
+构建产物 / 过期留存 / 旧 ipa）；清前逐目录核无
+在跑进程引用；**禁通配删构建目录**；清理逐项
+列账（清了什么、回收多少）；**工具链面（SDK /
+工具链目录）永不入清理面**，源码克隆、git 历史、
+用户数据、钥匙串不动。
+
+### 8.11 bundle / ipa 分片传输（通用参数）
+
+执行通道不转发 stdin、单命令过长会被截断，文件
+传输一律分片 + 对账：
+
+- **bundle 同步**：`git bundle create <文件> <分支>
+  ^<基点>`（分支名形式，基点提交须已在构建机克隆
+  中存在）；base64 分片传输，单片原始字节 ≤16KB、
+  单命令总长控制在约 30K 字符内；传完 md5 双侧
+  对账再 fetch。构建机上已 checkout 的分支 fetch
+  到 `refs/tmp/*` 再 checkout，不直接覆盖当前分支。
+- **ipa 拉回**：500,000 字节一片逐片拉取、逐片
+  解码长度校验，本地组装后与远端 md5 对账一致
+  才算取包完成（3.6 的取包脚本同此参数）。
+- 分片脚本放临时区、用时现写，不依赖上次会话
+  残留；传输中断从断点片续，不整包重传。

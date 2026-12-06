@@ -380,6 +380,8 @@ extension EditorModel {
                     DiagLog.shared.log(.info,
                         "EDIT merge list-item \(item.id) "
                         + "case=whole-list")
+                    presentRun(anchorId: p.id,
+                               reason: "merge-back")
                     return
                 } else {
                     return
@@ -437,8 +439,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge list-item \(item.id) "
                 + "case=\(mergeCase)")
-            // 智能前缀尾扫（F-02，Web merge 消息尾）。
-            applySmartPrefixIfNeeded()
+            presentRun(anchorId: focusBlockId ?? item.id,
+                       reason: "merge-back")
             return
         }
         pushHistory()
@@ -504,8 +506,8 @@ extension EditorModel {
         }
         list.nodeVersion += 1
         scheduleSave()
-        // 智能前缀尾扫（F-02，Web merge 消息尾同位）。
-        applySmartPrefixIfNeeded()
+        presentRun(anchorId: focusBlockId ?? item.id,
+                   reason: "merge-back")
     }
 
     /// 列表项块末前向删除（B-05，mergeListItem-
@@ -548,7 +550,8 @@ extension EditorModel {
             }
             list.nodeVersion += 1
             scheduleSave()
-            applySmartPrefixIfNeeded()
+            presentRun(anchorId: item.id,
+                       reason: "merge-fwd")
             return
         }
         // 末项支：须列表在顶层才有「下一块」可考；
@@ -592,7 +595,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge list-item fwd "
                 + "\(item.id) case=\(diagCase)")
-            applySmartPrefixIfNeeded()
+            presentRun(anchorId: focusBlockId ?? item.id,
+                       reason: "merge-fwd")
             return
         }
         guard li < blocks.count - 1 else { return }
@@ -640,7 +644,7 @@ extension EditorModel {
         }
         list.nodeVersion += 1
         scheduleSave()
-        applySmartPrefixIfNeeded()
+        presentRun(anchorId: item.id, reason: "merge-fwd")
     }
 
 }

@@ -71,11 +71,12 @@ enum Marks {
         }
     }
 
-    /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
-    /// 引用/提示 1.6、标题 1.28——以段落样式覆到整串。
-    static func withRhythm(_ attr: NSAttributedString,
-                           block: BlockState)
-        -> NSAttributedString {
+    /// 节奏段落样式单点（行高倍数）：单块面
+    /// withRhythm 与游程面 RunStyle 共用本表，不另
+    /// 立第二份数字（文本层原生化重构 S1 提取，行
+    /// 为等价——withRhythm 本体改走本单点）。
+    static func rhythmStyle(for block: BlockState)
+        -> NSMutableParagraphStyle {
         let ps = NSMutableParagraphStyle()
         switch block.type {
         case "heading":
@@ -87,6 +88,15 @@ enum Marks {
         case "codeBlock": ps.lineHeightMultiple = 1.6
         default: ps.lineHeightMultiple = 1.75
         }
+        return ps
+    }
+
+    /// 阅读节奏（Web .editor-body 口径）：正文行高 1.75、
+    /// 引用/提示 1.6、标题 1.28——以段落样式覆到整串。
+    static func withRhythm(_ attr: NSAttributedString,
+                           block: BlockState)
+        -> NSAttributedString {
+        let ps = rhythmStyle(for: block)
         let out = NSMutableAttributedString(attributedString: attr)
         let full = NSRange(location: 0, length: out.length)
         out.addAttribute(.paragraphStyle, value: ps, range: full)
@@ -167,11 +177,22 @@ enum Marks {
     /// 同页 applyDoneStyle 的显式动态色却随外观
     /// 翻转，构成对照实证。链接/公式失败 run 在
     /// 下方分支后赋值覆写本基准，口径不变。
+    /// 行内公式点按序号键（公式源区间线
+    /// 2026-12-05）：mathTex run 在本串内按出现
+    /// 序打序号（值 Int），承载（MdTextGroupView）
+    /// 点按时以序号回查 MdSegsView 的组公式区间
+    /// 表落点。仅预览面 MdRender 产生 mathTex；
+    /// 编辑面 runs 无此键、恒不打标，runs(from:)
+    /// 回读不消费此键、数据零侵入。
+    static let mathTapIndexKey =
+        NSAttributedString.Key("moment.mathTapIndex")
+
     static func attributed(runs: [[String: Any]],
                            base: UIFont,
                            baseColor: UIColor = T.textMainUI)
         -> NSAttributedString {
         let out = NSMutableAttributedString()
+        var mathOrdinal = 0
         for r in runs {
             let t = r["text"] as? String ?? ""
             if t.isEmpty { continue }
@@ -255,6 +276,8 @@ enum Marks {
             // 产生，编辑面 runs 无此键、不受影响。
             var text = t
             if let tex = r["mathTex"] as? String {
+                attrs[mathTapIndexKey] = mathOrdinal
+                mathOrdinal += 1
                 switch MathImageStore.shared.entry(
                     tex: tex, fontSize: base.pointSize) {
                 case .ready(let img, let descent):

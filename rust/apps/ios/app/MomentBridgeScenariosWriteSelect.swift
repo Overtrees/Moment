@@ -1,0 +1,564 @@
+// ── MCP 桥场景库·写景族·跨行选择（文本层原生化重构 S5 重写）──
+// editor_selection_crossline 的 BridgeScenarios 扩展。
+// 旧景（逐块面）判读对象随文本层原生化整替：选区门
+// （SEL238）/块面否决点（EDIT sel veto）/选区拖动观
+// 测（SelDrag）/跨块交接（xsel）全数退役，新景证新
+// 面状态机——
+//   · 段级否决：游程视图的长按裁决按触点段走
+//     RunCoordinator.shouldAllowSelectionPress，与
+//     「该段正在编辑」逐值同值、裁决同点记行
+//     EDIT sel run veto（双态各断言一态）；
+//   · 游程内跨行选区：程序化跨 3 视觉行选区 0.8s
+//     后逐值不变、EDIT sel run 跨度记行 ≥2；
+//   · 跨段（含空段）选区：选区自长段中段连续跨越
+//     空段抵达后续段——段间分隔恒单 \n（主线裁
+//     定 D-1：空段在串中贡献零长、两边界各一个
+//     \n，选区文本恰含相邻两 \n、无三连）；
+//   · 拾起负对照不回归（行面驱动拾起同入口）。
+// 真实手指的识别器仲裁不在本景证据面（grades 已
+// 声明 unknown）——判读靠段级否决构造 + EDIT sel
+// run/DRAG Diag 行在真实尝试中的对位。
+// 时序纪律（0.9.118 实跑教训 memo_busy）：全景只
+// 建一个夹具、只开一次编辑器——旧景第二夹具在第
+// 一编辑面未关时开第二编辑面卡死，本景构造上消
+// 除（跨空段步与基础步共用同一 .selGap 夹具）。
+
+import Foundation
+import UIKit
+
+extension BridgeScenarios {
+
+    /// 在席编辑器与目标块文本视图（主队列读面）：
+    /// 编辑器不在席/块视图未注册回 nil，步据此
+    /// 如实失败、不假成功。游程成员块经 tvFor-
+    /// Block 回其游程视图（注册于全部成员 id）。
+    private static func seatedTV(
+        _ blockId: String) -> (EditorModel, EditorTextView)? {
+        guard let ed = EditorSeatRegistry.shared
+                .currentEditor,
+              let tv = ed.tvForBlock(blockId)
+        else { return nil }
+        return (ed, tv)
+    }
+
+    /// 段级否决裁决回读：以目标段段帧中心点问游
+    /// 程协调器的段级裁决点（shouldAllowSelec-
+    /// tionPress）——裁决只取决于触点段 + 模型
+    /// 编辑态，回读即裁决本体的同步求值、非状态
+    /// 侧写。段帧未喂入/非游程视图回 nil（步据
+    /// 此如实失败）。
+    private static func runSegmentAllowed(
+        _ tv: EditorTextView,
+        blockId: String) -> Bool? {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let frame = rc.segmentFrames[blockId]
+        else { return nil }
+        return rc.shouldAllowSelectionPress(
+            tv: tv,
+            point: CGPoint(x: frame.midX, y: frame.midY))
+    }
+
+    /// Diag 今日环内字面前缀存在性：否决裁决行
+    /// 等「决策已记行」的存在性断言源。
+    private static func diagHas(_ prefix: String)
+        -> Bool {
+        DiagLog.shared.loadIfNeeded()
+        return DiagLog.shared.today.contains {
+            $0.text.hasPrefix(prefix)
+        }
+    }
+
+    /// EDIT sel run 行跨度最大值（Diag 今日环内
+    /// 本块全部 span 行）：无行回 -1。
+    private static func selSpanMax(
+        _ blockId: String) -> Int {
+        DiagLog.shared.loadIfNeeded()
+        var best = -1
+        for e in DiagLog.shared.today {
+            guard e.text.hasPrefix(
+                "EDIT sel run \(blockId) loc=")
+            else { continue }
+            guard let r = e.text.range(of: "lines=")
+            else { continue }
+            let parts = e.text[r.upperBound...]
+                .split(separator: "-")
+            guard parts.count == 2,
+                  let a = Int(parts[0]),
+                  let b = Int(parts[1])
+            else { continue }
+            best = max(best, b - a)
+        }
+        return best
+    }
+
+    /// 跨行选择景步列组装单点（注册面调用名不
+    /// 变）：基础步 + 关编辑器步（跨空段步已并
+    /// 入基础步列、共用同一夹具与编辑面）。
+    static func editorSelectionCrosslineSteps()
+        -> [BridgeScenarioStep] {
+        editorSelectionCrosslineBase()
+            + [closeEditorStep(label: "close editor")]
+    }
+
+    static func editorSelectionCrosslineBase()
+        -> [BridgeScenarioStep] {
+        [
+            snapshotStep("editor_selection_crossline"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create selgap fixture"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let id = createFixture(
+                    ctx, kind: .selGap,
+                    suffix: "跨段选择") else {
+                    out.ok = false
+                    out.note = "fixture create did "
+                        + "not land in the library"
+                    done(out)
+                    return
+                }
+                ctx.scratch["fixtureId"] = id
+                let order = fixtureBlockOrder(ctx, id)
+                let paras = order.filter {
+                    ($0["type"] as? String)
+                        == "paragraph"
+                }
+                // .selGap 块序：A（多行长段）— E1
+                // （空段）— C（空段之后段）— …
+                guard paras.count >= 3,
+                      let longId = paras[0]["id"]
+                        as? String,
+                      let emptyId = paras[1]["id"]
+                        as? String,
+                      let midId = paras[2]["id"]
+                        as? String else {
+                    out.ok = false
+                    out.note = "selgap fixture "
+                        + "shape drifted"
+                    done(out)
+                    return
+                }
+                ctx.scratch["longId"] = longId
+                ctx.scratch["emptyId"] = emptyId
+                ctx.scratch["midId"] = midId
+                out.assertions = [
+                    UITestAssertion(
+                        name: "fixture_paragraphs",
+                        pass: true,
+                        expected: ">=3 paragraphs "
+                            + "(A/empty/C)",
+                        actual: "\(paras.count)"),
+                ]
+                out.ok = ctx.fixtureGuard(id)
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "open fixture in editor"
+            ) { ctx, done in
+                let id = ctx.scratch["fixtureId"]
+                    as? String ?? ""
+                BridgeEditorTools.open(
+                    ["memoId": id],
+                    library: ctx.library) { result in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    switch result {
+                    case .success(let seat):
+                        let seatedId = seat["memoId"]
+                            as? String ?? ""
+                        out.assertions = [
+                            UITestAssertion(
+                                name: "fixture_seated",
+                                pass: seatedId == id,
+                                expected: id,
+                                actual: seatedId),
+                        ]
+                        out.ok = seatedId == id
+                    case .failure(let e):
+                        out.ok = false
+                        out.note = "editor open "
+                            + "failed: \(e.code)"
+                    }
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "run arbitration invariant before focus"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                ctx.poll(timeoutMs: 5_000) {
+                    seatedTV(longId) != nil
+                } done: { presented in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    guard presented,
+                          let (ed, tv) = seatedTV(longId)
+                    else {
+                        out.ok = false
+                        out.note = "long block text "
+                            + "view not registered"
+                        done(out)
+                        return
+                    }
+                    // 段级仲裁不变量（与初始编辑态
+                    // 无关恒成立）：可选性恒开 + 长
+                    // 段段级裁决与「本段正在编辑」
+                    // 逐值同值——规则单点 isEdit-
+                    // ingTextBlock 的游程执行面。
+                    // 初始落焦认领若已使本段编辑
+                    // 中，裁决同为放行。
+                    let editing = ed.isEditingTextBlock(
+                        longId, isText: true)
+                    let allowed = runSegmentAllowed(
+                        tv, blockId: longId)
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "selectable_always_open",
+                            pass: tv.isSelectable,
+                            expected: "selectable=true",
+                            actual: "selectable="
+                                + "\(tv.isSelectable)"),
+                        UITestAssertion(
+                            name: "run_veto_matches_editing",
+                            pass: allowed == editing,
+                            expected: "allowed="
+                                + "\(editing)",
+                            actual: "allowed="
+                                + "\(String(describing: allowed)) "
+                                + "editing="
+                                + (ed.editingBlockId
+                                    ?? "none")),
+                    ]
+                    out.ok = tv.isSelectable
+                        && allowed == editing
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "focus long block, run arbitration follows"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                guard EditorSeatRegistry.shared
+                    .focusBlock(longId,
+                                caretEnd: false) else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "focusBlock refused"
+                    done(out)
+                    return
+                }
+                ctx.poll(timeoutMs: 5_000) {
+                    guard let (ed, tv) = seatedTV(
+                        longId) else { return false }
+                    return ed.editingBlockId
+                        == longId
+                        && tv.isFirstResponder
+                } done: { ok in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let allowed = seatedTV(longId)
+                        .flatMap {
+                            runSegmentAllowed(
+                                $0.1, blockId: longId)
+                        }
+                    // 段级否决裁决记行：上方回读的
+                    // 同步求值即裁决本体、同点记行
+                    // ——本步断言 editing=1 allow=1
+                    // 行已入 Diag 环（决策点覆盖的
+                    // 桥侧证据面）。
+                    let vetoLogged = diagHas(
+                        "EDIT sel run veto \(longId) "
+                        + "editing=1 allow=1")
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "editing_and_responder",
+                            pass: ok,
+                            expected: "editing + "
+                                + "firstResponder",
+                            actual: ok ? "all true"
+                                : "poll timeout"),
+                        UITestAssertion(
+                            name: "run_longpress_allowed_editing",
+                            pass: allowed == true,
+                            expected: "segment long-"
+                                + "press allowed",
+                            actual: String(
+                                describing: allowed)),
+                        UITestAssertion(
+                            name: "run_veto_diag_allows_editing",
+                            pass: vetoLogged,
+                            expected: "run veto line "
+                                + "editing=1 allow=1",
+                            actual: vetoLogged
+                                ? "logged" : "missing"),
+                    ]
+                    out.ok = ok && allowed == true
+                        && vetoLogged
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "cross-line selection holds in run"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                guard let (ed, tv) = seatedTV(longId)
+                else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "text view gone"
+                    done(out)
+                    return
+                }
+                let lines = ed.lineBoxes(tv)
+                guard lines.count >= 3 else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.note = "fixture premise "
+                        + "failed: only "
+                        + "\(lines.count) lines"
+                    done(out)
+                    return
+                }
+                // 选区 = 首行首 → 第三行尾（构造
+                // 跨 3 视觉行，恒在长段内——长段
+                // 为游程首段、行盒自串首起）：投
+                // 递后隔 0.8s 回读——期间更新轮/
+                // 记行全部跑过，选区逐值不变且行
+                // 跨度 ≥2 才算「无代码收敛/钳制」。
+                let target = NSRange(
+                    location: lines[0].range.location,
+                    length: lines[2].range.location
+                        + lines[2].range.length
+                        - lines[0].range.location)
+                tv.selectedRange = target
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let now = tv.selectedRange
+                    let span = selSpanMax(longId)
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "selection_unchanged",
+                            pass: now == target,
+                            expected: "\(target)",
+                            actual: "\(now)"),
+                        UITestAssertion(
+                            name: "sel_run_diag_span_ge2",
+                            pass: span >= 2,
+                            expected: "lines span "
+                                + ">= 2",
+                            actual: "max span "
+                                + "\(span)"),
+                    ]
+                    out.ok = now == target
+                        && span >= 2
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "cross-segment selection over empty segment"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                let midId = ctx.scratch["midId"]
+                    as? String ?? ""
+                guard let (_, tv) = seatedTV(longId),
+                      let rc = tv.delegate
+                        as? RunCoordinator,
+                      let segA = rc.runMap.segment(
+                        forBlockId: longId),
+                      let segC = rc.runMap.segment(
+                        forBlockId: midId)
+                else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "run map not seated"
+                    done(out)
+                    return
+                }
+                // 选区 = 长段中段 → C 段第 5 字
+                // （连续跨越中间空段）：D-1 口径
+                // 下选区文本 = A 尾 + \n +（空段
+                // 零长）+ \n + C 首 5 字——恰两
+                // 个相邻 \n、无三连、无 \n\n 以
+                // 外的段间形态。投递后隔 0.8s 回
+                // 读逐值不变 + 文本形态断言。
+                let storage = tv.textStorage
+                let aText = storage.attributedSubstring(
+                    from: segA.range).string
+                let cText = storage.attributedSubstring(
+                    from: segC.range).string
+                let from = segA.range.location
+                    + segA.range.length / 2
+                let to = segC.range.location
+                    + min(5, segC.range.length)
+                let target = NSRange(
+                    location: from, length: to - from)
+                let expected = String(
+                    aText.dropFirst(
+                        segA.range.length / 2))
+                    + "\n\n" + String(cText.prefix(5))
+                tv.selectedRange = target
+                DispatchQueue.main.asyncAfter(
+                    deadline: .now() + 0.8) {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let now = tv.selectedRange
+                    let picked = (tv.textStorage
+                        .attributedSubstring(
+                            from: now).string)
+                    let newlines = picked.filter {
+                        $0 == "\n"
+                    }.count
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "cross_segment_unchanged",
+                            pass: now == target,
+                            expected: "\(target)",
+                            actual: "\(now)"),
+                        UITestAssertion(
+                            name: "junction_single_newlines_d1",
+                            pass: picked == expected
+                                && newlines == 2,
+                            expected: "A-tail + \\n\\n "
+                                + "+ C-head (D-1)",
+                            actual: "newlines="
+                                + "\(newlines) match="
+                                + "\(picked == expected)"),
+                    ]
+                    out.ok = now == target
+                        && picked == expected
+                        && newlines == 2
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "focus moves away, run arbitration flips back"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                let midId = ctx.scratch["midId"]
+                    as? String ?? ""
+                guard EditorSeatRegistry.shared
+                    .focusBlock(midId,
+                                caretEnd: false) else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "focusBlock refused"
+                    done(out)
+                    return
+                }
+                ctx.poll(timeoutMs: 5_000) {
+                    guard let (ed, _) = seatedTV(
+                        longId) else { return false }
+                    return ed.editingBlockId
+                        == midId
+                } done: { ok in
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    let allowed = seatedTV(longId)
+                        .flatMap {
+                            runSegmentAllowed(
+                                $0.1, blockId: longId)
+                        }
+                    // 段级否决记行负对照：焦点迁出
+                    // 后长段裁决回读同步产 editing=
+                    // 0 allow=0 行——两态记行齐全。
+                    let vetoLogged = diagHas(
+                        "EDIT sel run veto \(longId) "
+                        + "editing=0 allow=0")
+                    out.assertions = [
+                        UITestAssertion(
+                            name: "editing_moved_away",
+                            pass: ok,
+                            expected: "editing moved",
+                            actual: ok ? "moved"
+                                : "poll timeout"),
+                        UITestAssertion(
+                            name: "run_longpress_vetoed_on_blur",
+                            pass: allowed == false,
+                            expected: "segment long-"
+                                + "press vetoed",
+                            actual: String(
+                                describing: allowed)),
+                        UITestAssertion(
+                            name: "run_veto_diag_vetoes_blur",
+                            pass: vetoLogged,
+                            expected: "run veto line "
+                                + "editing=0 allow=0",
+                            actual: vetoLogged
+                                ? "logged" : "missing"),
+                    ]
+                    out.ok = ok && allowed == false
+                        && vetoLogged
+                    done(out)
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "pickup negative control"
+            ) { ctx, done in
+                let longId = ctx.scratch["longId"]
+                    as? String ?? ""
+                // 负对照：焦点迁移后非编辑长段经
+                // 行面驱动拾起（与手指同入口）仍
+                // 成立——选区面改造未伤拾起分工
+                // （游程成员锚与 BlockRow 同面）。
+                guard surfaceInvoke(
+                    "editor.blockRow",
+                    instance: longId,
+                    action: "pickup") else {
+                    var out =
+                        BridgeScenarioStepOutcome()
+                    out.ok = false
+                    out.note = "blockRow surface "
+                        + "missing"
+                    done(out)
+                    return
+                }
+                var out = BridgeScenarioStepOutcome()
+                let picked = EditorSeatRegistry
+                    .shared.currentEditor?
+                    .draggingId == longId
+                _ = surfaceInvoke(
+                    "editor.blockRow",
+                    instance: longId,
+                    action: "cancel")
+                let cleared = EditorSeatRegistry
+                    .shared.currentEditor?
+                    .draggingId == nil
+                out.assertions = [
+                    UITestAssertion(
+                        name: "pickup_still_arms",
+                        pass: picked,
+                        expected: "draggingId=long",
+                        actual: picked ? "picked"
+                            : "not picked"),
+                    UITestAssertion(
+                        name: "pickup_cancel_clears",
+                        pass: cleared,
+                        expected: "draggingId=nil",
+                        actual: cleared ? "cleared"
+                            : "stuck"),
+                ]
+                out.ok = picked && cleared
+                done(out)
+            },
+        ]
+    }
+}

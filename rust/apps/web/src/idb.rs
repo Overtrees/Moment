@@ -774,6 +774,19 @@ pub async fn get_attachment(id: &str) -> Option<Vec<u8>> {
     Some(arr.to_vec())
 }
 
+/// [218] 附件字节数（不载字节本体）：与 get_attachment
+/// 同店同形（值即 Uint8Array），只读 length。
+pub async fn attachment_size(id: &str) -> Option<usize> {
+    let db = open_db().await.ok()?;
+    let s = store(&db, ATT, IdbTransactionMode::Readonly).ok()?;
+    let v = await_req(&s.get(&JsValue::from_str(id)).ok()?).await.ok()?;
+    if v.is_undefined() || v.is_null() {
+        return None;
+    }
+    let arr: js_sys::Uint8Array = v.unchecked_into();
+    Some(arr.length() as usize)
+}
+
 pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
     let Ok(db) = open_db().await else { return out };

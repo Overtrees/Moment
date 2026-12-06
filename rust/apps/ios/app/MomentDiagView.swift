@@ -117,6 +117,10 @@ struct DiagView: View {
                                        // 本地刷新点）。
                                        refreshSnap() }))
                                 .labelsHidden()
+                                // P-06：空标题 Toggle 补
+                                // 无障碍标签（行题自洽）。
+                                .accessibilityLabel(
+                                    Lang.t("diag.autodel"))
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
@@ -741,6 +745,8 @@ struct DiagLogPage: View {
                         .frame(width: 46, height: 46)
                         .glassControl(radius: Radius.pill)
                 }
+                // P-06：图标返回钮补无障碍标签。
+                .accessibilityLabel(Lang.t("common.back_aria"))
                 Spacer()
                 CompactTitle(text: fileName)
                     .padding(.top, 4)

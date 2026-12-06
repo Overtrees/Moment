@@ -92,8 +92,23 @@ fn callout_style_title(raw: &str) -> (&'static str, Option<&'static str>) {
 /// 不作分隔（marked 口径，预言机实测表头 `a \| b` 为一格），
 /// 保留 `\|` 原样留待 parse_inlines 的反斜杠转义解成 '|'。
 fn split_table_row(line: &str) -> Vec<String> {
+    split_table_row_spans(line)
+        .into_iter()
+        .map(|(_, c)| c)
+        .collect()
+}
+
+/// split_table_row 的跨度版：返回 (格首字符在原行中的字
+/// 符偏移, 格文本) 序列，格文本与 split_table_row 同一扫
+/// 描逐字同产（行先 trim、首尾 | 剥离、\| 不成界）。
+fn split_table_row_spans(line: &str) -> Vec<(usize, String)> {
+    let lead = line.chars().count()
+        - line.trim_start().chars().count();
     let t = line.trim();
-    let t = t.strip_prefix('|').unwrap_or(t);
+    let (t, off) = match t.strip_prefix('|') {
+        Some(r) => (r, lead + 1),
+        None => (t, lead),
+    };
     let t = if t.ends_with('|') && !t.ends_with("\\|") {
         &t[..t.len() - 1]
     } else {
@@ -101,20 +116,27 @@ fn split_table_row(line: &str) -> Vec<String> {
     };
     let mut cells = Vec::new();
     let mut cur = String::new();
+    let mut cell_start = off;
+    let mut idx = 0usize;
     let mut it = t.chars();
     while let Some(c) = it.next() {
         if c == '\\' {
             cur.push(c);
+            idx += 1;
             if let Some(nc) = it.next() {
                 cur.push(nc);
+                idx += 1;
             }
         } else if c == '|' {
-            cells.push(std::mem::take(&mut cur));
+            cells.push((cell_start, std::mem::take(&mut cur)));
+            idx += 1;
+            cell_start = off + idx;
         } else {
             cur.push(c);
+            idx += 1;
         }
     }
-    cells.push(cur);
+    cells.push((cell_start, cur));
     cells
 }
 
@@ -818,6 +840,15 @@ pub enum InlineSeg {
     Math {
         tex: String,
         display: bool,
+        /// 源区间（字符偏移、半开 [start, end)，含双侧定
+        /// 界符）：相对 parse_md_document 输入全文——抽取
+        /// 层行映射、引用/标注/列表子块与脚注体的行基址
+        /// 均已折算回全文坐标，全树同口径。源文本在
+        /// [start, end) 处逐字等于定界符 + tex + 定界符，
+        /// 供呈现层点按公式时把光标精确落回 TeX 区间
+        /// （开定界符长 = display ? 2 : 1）。
+        start: usize,
+        end: usize,
     },
     Break,
 }
@@ -829,6 +860,12 @@ struct FootnoteDef {
     original: String,
     id: String,
     number: usize,
+    /// body 各行首字符在原文全文中的字符偏移（与 body
+    /// 按 '\n' 切分的行序对齐）：body 递归解析时作行基
+    /// 址，Math 源区间得以折算回全文坐标（抽取层在组
+    /// 装 body 时按源行后缀差逐行记账，trim 后按行映射
+    /// 校正）。
+    body_line_bases: Vec<usize>,
 }
 
 /// 行内解析上下文：脚注定义表 + 引用计数（编号按定义顺序，
@@ -911,7 +948,48 @@ fn unquote_line(line: &str) -> Option<&str> {
     Some(r.strip_prefix(' ').unwrap_or(r))
 }
 
-fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
+/// 脚注定义体组装：chunks 以 '\n' 拼接后整体 trim，返回
+/// (trim 后文本, 各行行首的全文字符偏移)。chunks[k] 恒
+/// 为其源行的后缀（定界/缩进剥离后），chunk_bases[k] 为
+/// 其首字符在全文中的字符偏移；trim 去掉的前导空白按拼
+/// 接坐标落回对应 chunk 行校正，行基址与 trim 后行序对齐。
+fn assemble_def_body(
+    chunks: &[String],
+    chunk_bases: &[usize],
+) -> (String, Vec<usize>) {
+    let joined = chunks.join("\n");
+    let body = joined.trim().to_string();
+    let mut unit_starts: Vec<usize> = Vec::new();
+    let mut acc = 0usize;
+    for c in chunks {
+        unit_starts.push(acc);
+        acc += c.chars().count() + 1;
+    }
+    let front = joined.chars().count()
+        - joined.trim_start().chars().count();
+    let mut bases = Vec::new();
+    let mut off = front;
+    for line in body.split('\n') {
+        let mut k = 0;
+        for (idx, u) in unit_starts.iter().enumerate() {
+            if *u <= off {
+                k = idx;
+            } else {
+                break;
+            }
+        }
+        bases.push(chunk_bases[k] + (off - unit_starts[k]));
+        off += line.chars().count() + 1;
+    }
+    (body, bases)
+}
+
+/// 抽取脚注定义，返回 (剩余文本, 定义表, 剩余行 → 原文
+/// 行下标映射)：剩余行恒为原文行的逐字切片，行映射供块
+/// 解析把行基址折算回全文坐标（Math 源区间口径）。
+fn extract_footnotes(
+    text: &str,
+) -> (String, Vec<FootnoteDef>, Vec<usize>) {
     fn def_line(line: &str) -> Option<(String, String)> {
         let b = line.as_bytes();
         let mut i = 0;
@@ -939,7 +1017,17 @@ fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
         None
     }
     let lines: Vec<&str> = text.split('\n').collect();
+    // 各行行首在全文中的字符偏移（行基址账）。
+    let mut line_starts: Vec<usize> = Vec::with_capacity(lines.len());
+    {
+        let mut acc = 0usize;
+        for l in &lines {
+            line_starts.push(acc);
+            acc += l.chars().count() + 1;
+        }
+    }
     let mut kept: Vec<&str> = Vec::new();
+    let mut kept_map: Vec<usize> = Vec::new();
     let mut defs: Vec<FootnoteDef> = Vec::new();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut fence: Option<(char, usize)> = None;
@@ -951,6 +1039,7 @@ fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
         // stash 围栏同口径；审计 D-R2）。
         if let Some((fc, flen)) = fence {
             kept.push(lines[i]);
+            kept_map.push(i);
             if fence_close(lines[i], fc, flen) {
                 fence = None;
             }
@@ -960,6 +1049,7 @@ fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
         if let Some((fc, flen, _)) = fence_start(lines[i]) {
             fence = Some((fc, flen));
             kept.push(lines[i]);
+            kept_map.push(i);
             i += 1;
             continue;
         }
@@ -996,6 +1086,13 @@ fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
             }
         }
         if let Some((label, first)) = hit {
+            // body 各 chunk 恒为其源行的后缀：首字符的
+            // 全文偏移 = 行首 +（行长 − chunk 长）。
+            let mut chunk_bases = vec![
+                line_starts[i]
+                    + (lines[i].chars().count()
+                        - first.chars().count()),
+            ];
             let mut body = vec![first];
             let mut original = vec![lines[i].to_string()];
             let mut j = i + 1;
@@ -1008,6 +1105,11 @@ fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
                 };
                 match c {
                     Some(c) => {
+                        chunk_bases.push(
+                            line_starts[j]
+                                + (lines[j].chars().count()
+                                    - c.chars().count()),
+                        );
                         body.push(c);
                         original.push(lines[j].to_string());
                         j += 1;
@@ -1017,21 +1119,25 @@ fn extract_footnotes(text: &str) -> (String, Vec<FootnoteDef>) {
             }
             if seen.insert(label.to_lowercase()) {
                 let number = defs.len() + 1;
+                let (body_text, body_line_bases) =
+                    assemble_def_body(&body, &chunk_bases);
                 defs.push(FootnoteDef {
                     id: footnote_id(&label),
                     label,
-                    body: body.join("\n").trim().to_string(),
+                    body: body_text,
                     original: original.join("\n"),
                     number,
+                    body_line_bases,
                 });
             }
             i = j;
         } else {
             kept.push(lines[i]);
+            kept_map.push(i);
             i += 1;
         }
     }
-    (kept.join("\n"), defs)
+    (kept.join("\n"), defs, kept_map)
 }
 
 /// 引用 label 归一（marked 口径）：内部空白折叠为单空格、
@@ -1041,10 +1147,13 @@ fn normalize_ref_label(label: &str) -> String {
 }
 
 /// C-28：抽出链接引用定义行 `[label]: href "title"`（marked
-/// 词法层吞行、正文不渲染），返回 (剩余文本, 定义表)。href
-/// 可用 <> 包裹，其后标题部分丢弃；同 label 只取首个定义。
-/// 围栏内的定义形行不抽（与脚注抽取同口径，审计 D-R2）。
-fn extract_link_defs(text: &str) -> (String, Vec<(String, String)>) {
+/// 词法层吞行、正文不渲染），返回 (剩余文本, 定义表, 剩余
+/// 行 → 输入行下标映射)（行映射用途同 extract_footnotes）。
+/// href 可用 <> 包裹，其后标题部分丢弃；同 label 只取首个
+/// 定义。围栏内的定义形行不抽（与脚注抽取同口径，D-R2）。
+fn extract_link_defs(
+    text: &str,
+) -> (String, Vec<(String, String)>, Vec<usize>) {
     fn def_line(line: &str) -> Option<(String, String)> {
         let bytes = line.as_bytes();
         let mut i = 0;
@@ -1078,12 +1187,15 @@ fn extract_link_defs(text: &str) -> (String, Vec<(String, String)>) {
     }
     let lines: Vec<&str> = text.split('\n').collect();
     let mut kept: Vec<&str> = Vec::new();
+    let mut kept_map: Vec<usize> = Vec::new();
     let mut defs: Vec<(String, String)> = Vec::new();
     let mut fence: Option<(char, usize)> = None;
     let mut qfence: Option<(char, usize)> = None;
-    for line in lines {
+    for (li, line) in lines.iter().enumerate() {
+        let line = *line;
         if let Some((fc, flen)) = fence {
             kept.push(line);
+            kept_map.push(li);
             if fence_close(line, fc, flen) {
                 fence = None;
             }
@@ -1092,6 +1204,7 @@ fn extract_link_defs(text: &str) -> (String, Vec<(String, String)>) {
         if let Some((fc, flen, _)) = fence_start(line) {
             fence = Some((fc, flen));
             kept.push(line);
+            kept_map.push(li);
             continue;
         }
         // R4：引用变体同脚注路径（qfence 挡引用内围栏）。
@@ -1126,10 +1239,13 @@ fn extract_link_defs(text: &str) -> (String, Vec<(String, String)>) {
                     defs.push((label, href));
                 }
             }
-            None => kept.push(line),
+            None => {
+                kept.push(line);
+                kept_map.push(li);
+            }
         }
     }
-    (kept.join("\n"), defs)
+    (kept.join("\n"), defs, kept_map)
 }
 
 /// C-28 引用式链接/图片解析：chars[start]=='[' 处依次试
@@ -1179,32 +1295,97 @@ fn parse_ref_link_at(
 }
 
 /// 行内解析入口：text 为段落/单元格/列表项的原始行内文本。
+/// 返回段的 Math 源区间为 text 内的字符偏移（单元坐标），
+/// 块解析调用点经 remap_seg_ranges 按单元行映射折算回全文
+/// 坐标（见 InlineSeg::Math 源区间口径）。
 fn parse_inlines(text: &str, ctx: &mut InlineCtx) -> Vec<InlineSeg> {
     let chars: Vec<char> = text.chars().collect();
-    parse_inline_chars(&chars, ctx)
+    parse_inline_chars(&chars, 0, ctx)
+}
+
+/// Math 源区间折算（单元坐标 → 全文坐标）：line_map 为
+/// (单元内行首偏移, 全文行首偏移) 序列（按单元行序）；
+/// 任一偏移按其所属单元行平移（多行公式双端点各自按所
+/// 在行折算，逐行前缀剥离量不同仍精确）。递归子段
+/// （粗/斜/下划线/链接文本）同折。
+fn remap_seg_ranges(
+    segs: &mut [InlineSeg],
+    line_map: &[(usize, usize)],
+) {
+    fn map_off(line_map: &[(usize, usize)], off: usize) -> usize {
+        let mut k = 0;
+        for (idx, (u, _)) in line_map.iter().enumerate() {
+            if *u <= off {
+                k = idx;
+            } else {
+                break;
+            }
+        }
+        line_map[k].1 + (off - line_map[k].0)
+    }
+    for s in segs.iter_mut() {
+        match s {
+            InlineSeg::Math { start, end, .. } => {
+                *start = map_off(line_map, *start);
+                *end = map_off(line_map, *end);
+            }
+            InlineSeg::Strong(v)
+            | InlineSeg::Em(v)
+            | InlineSeg::Underline(v) => {
+                remap_seg_ranges(v, line_map)
+            }
+            InlineSeg::Link { children, .. } => {
+                remap_seg_ranges(children, line_map)
+            }
+            _ => {}
+        }
+    }
 }
 
 /// 行内解析（带公式切分）：先经 core::split_math 切出公式段
 /// （代码段在切分器内整体保护、转义与防误判口径见 core::
 /// mathml），文本段再走字符级解析。递归子段（粗斜体/链接
 /// 文本）也经此入口，公式在任意嵌套层都能命中。
-fn parse_inline_chars(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg> {
+/// base = chars[0] 在所属行内单元文本中的字符偏移：split_
+/// math 的段与源文本逐字无缝拼接（文本段逐字回填、公式段
+/// 源形恒为定界符 + tex + 定界符，已由契约测试锁），故段
+/// 偏移按段长累计即得 Math 段在本单元内的源区间。
+fn parse_inline_chars(
+    chars: &[char],
+    base: usize,
+    ctx: &mut InlineCtx,
+) -> Vec<InlineSeg> {
     let text: String = chars.iter().collect();
     let segs = split_math(&text);
     let single_text = segs.len() == 1
         && matches!(&segs[0], MathSegment::Text(t) if t.as_str() == text.as_str());
     if single_text {
-        return parse_inline_chars_raw(chars, ctx);
+        return parse_inline_chars_raw(chars, base, ctx);
     }
     let mut out: Vec<InlineSeg> = Vec::new();
+    let mut cursor = 0usize;
     for seg in segs {
         match seg {
             MathSegment::Text(t) => {
+                let len = t.chars().count();
                 let cs: Vec<char> = t.chars().collect();
-                out.extend(parse_inline_chars_raw(&cs, ctx));
+                out.extend(parse_inline_chars_raw(
+                    &cs,
+                    base + cursor,
+                    ctx,
+                ));
+                cursor += len;
             }
             MathSegment::Math { tex, display } => {
-                out.push(InlineSeg::Math { tex, display });
+                let dlen = if display { 2 } else { 1 };
+                let span = 2 * dlen + tex.chars().count();
+                out.push(InlineSeg::Math {
+                    tex,
+                    display,
+                    start: base + cursor,
+                    end: base + cursor + span,
+                });
+                cursor += span;
             }
         }
     }
@@ -1409,6 +1590,7 @@ fn segs_plain_text(segs: &[InlineSeg]) -> String {
 fn handle_html_at(
     chars: &[char],
     start: usize,
+    base: usize,
     ctx: &mut InlineCtx,
 ) -> Option<(Vec<InlineSeg>, usize)> {
     let n = chars.len();
@@ -1478,7 +1660,8 @@ fn handle_html_at(
     if name == "a" {
         let saved = ctx.in_link;
         ctx.in_link = true;
-        let children = parse_inline_chars_raw(&inner, ctx);
+        let children =
+            parse_inline_chars_raw(&inner, base + tag.end, ctx);
         ctx.in_link = saved;
         return Some((
             vec![InlineSeg::Link {
@@ -1488,7 +1671,8 @@ fn handle_html_at(
             after,
         ));
     }
-    let children = parse_inline_chars_raw(&inner, ctx);
+    let children =
+        parse_inline_chars_raw(&inner, base + tag.end, ctx);
     let segs = match name {
         "b" | "strong" => vec![InlineSeg::Strong(children)],
         "i" | "em" => vec![InlineSeg::Em(children)],
@@ -1503,7 +1687,11 @@ fn handle_html_at(
     Some((segs, after))
 }
 
-fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg> {
+fn parse_inline_chars_raw(
+    chars: &[char],
+    base: usize,
+    ctx: &mut InlineCtx,
+) -> Vec<InlineSeg> {
     let n = chars.len();
     let mut out: Vec<InlineSeg> = Vec::new();
     let mut buf = String::new();
@@ -1623,7 +1811,8 @@ fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg>
                 flush(&mut buf, &mut out);
                 let saved = ctx.in_link;
                 ctx.in_link = true;
-                let children = parse_inline_chars(&text_chars, ctx);
+                let children =
+                    parse_inline_chars(&text_chars, base + i + 1, ctx);
                 ctx.in_link = saved;
                 out.push(InlineSeg::Link { href, children });
                 i = end;
@@ -1635,7 +1824,8 @@ fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg>
                 ctx.ref_links_used += 1;
                 let saved = ctx.in_link;
                 ctx.in_link = true;
-                let children = parse_inline_chars(&text_chars, ctx);
+                let children =
+                    parse_inline_chars(&text_chars, base + i + 1, ctx);
                 ctx.in_link = saved;
                 out.push(InlineSeg::Link { href, children });
                 i = end;
@@ -1645,7 +1835,7 @@ fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg>
         // 原始 HTML（C-28，先于 autolink）与角标 autolink
         // <https://…>
         if c == '<' {
-            if let Some((segs, end)) = handle_html_at(chars, i, ctx) {
+            if let Some((segs, end)) = handle_html_at(chars, i, base, ctx) {
                 flush(&mut buf, &mut out);
                 out.extend(segs);
                 i = end;
@@ -1781,7 +1971,7 @@ fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg>
                     let inner: Vec<char> = chars[i + 3..k].to_vec();
                     flush(&mut buf, &mut out);
                     out.push(InlineSeg::Em(vec![InlineSeg::Strong(
-                        parse_inline_chars(&inner, ctx),
+                        parse_inline_chars(&inner, base + i + 3, ctx),
                     )]));
                     i = k + 3;
                     continue;
@@ -1799,7 +1989,11 @@ fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg>
             if !word_inner {
                 if let Some((inner, end)) = scan_delim(chars, i + 2, c, true) {
                     flush(&mut buf, &mut out);
-                    out.push(InlineSeg::Strong(parse_inline_chars(&inner, ctx)));
+                    out.push(InlineSeg::Strong(parse_inline_chars(
+                        &inner,
+                        base + i + 2,
+                        ctx,
+                    )));
                     i = end;
                     continue;
                 }
@@ -1823,7 +2017,11 @@ fn parse_inline_chars_raw(chars: &[char], ctx: &mut InlineCtx) -> Vec<InlineSeg>
                         || !chars[end].is_alphanumeric();
                     if after_ok {
                         flush(&mut buf, &mut out);
-                        out.push(InlineSeg::Em(parse_inline_chars(&inner, ctx)));
+                        out.push(InlineSeg::Em(parse_inline_chars(
+                            &inner,
+                            base + i + 1,
+                            ctx,
+                        )));
                         i = end;
                         continue;
                     }
@@ -2141,7 +2339,11 @@ fn fence_close(line: &str, fc: char, open_len: usize) -> bool {
 }
 
 /// ATX 标题行，返回 (级别, 文本)。闭合 # 序列按 marked 剥除。
-fn atx_heading(line: &str) -> Option<(u8, String)> {
+/// ATX 标题：返回 (级别, 文本, 文本首字符在行内的字符
+/// 偏移)。文本恒为行的连续子串（trim 与尾随 # 剥离只动
+/// 两端），偏移 = 前导空格 + # 数 + after 的左 trim 量，
+/// 供 Math 源区间的行映射定位。
+fn atx_heading(line: &str) -> Option<(u8, String, usize)> {
     let sp = leading_spaces(line);
     if sp > 3 {
         return None;
@@ -2153,11 +2355,13 @@ fn atx_heading(line: &str) -> Option<(u8, String)> {
     }
     let after = &rest[hashes..];
     if after.is_empty() {
-        return Some((hashes as u8, String::new()));
+        return Some((hashes as u8, String::new(), sp + hashes));
     }
     if !after.starts_with(' ') && !after.starts_with('\t') {
         return None;
     }
+    let col = sp + hashes + (after.chars().count()
+        - after.trim_start().chars().count());
     let mut text = after.trim().to_string();
     if text.ends_with('#') {
         let stripped = text.trim_end_matches('#');
@@ -2167,7 +2371,7 @@ fn atx_heading(line: &str) -> Option<(u8, String)> {
             text = stripped.trim().to_string();
         }
     }
-    Some((hashes as u8, text))
+    Some((hashes as u8, text, col))
 }
 
 fn setext_level(line: &str) -> Option<u8> {
@@ -2322,7 +2526,13 @@ fn callout_header(line: &str) -> Option<(String, String, Option<char>, String)> 
     Some((raw_type.to_lowercase(), raw_type.to_string(), folding, custom))
 }
 
-fn md_quote_block(inner: Vec<String>, ctx: &mut InlineCtx) -> MdBlock {
+/// 引用块组装：bases[k] = inner[k] 首字符在全文中的字符
+/// 偏移（调用点按每行剥离量折算），递归解析同帧传递。
+fn md_quote_block(
+    inner: Vec<String>,
+    bases: Vec<usize>,
+    ctx: &mut InlineCtx,
+) -> MdBlock {
     if let Some(first) = inner.first() {
         if let Some((raw, raw_orig, folding, custom)) = callout_header(first) {
             let (style, default_title) = callout_style_title(&raw);
@@ -2339,7 +2549,7 @@ fn md_quote_block(inner: Vec<String>, ctx: &mut InlineCtx) -> MdBlock {
                 Vec::new()
             } else {
                 let blines: Vec<&str> = body_text.split('\n').collect();
-                parse_md_blocks(&blines, ctx)
+                parse_md_blocks(&blines, &bases[1..], ctx)
             };
             return MdBlock::Callout {
                 style,
@@ -2352,7 +2562,7 @@ fn md_quote_block(inner: Vec<String>, ctx: &mut InlineCtx) -> MdBlock {
     let text = inner.join("\n");
     let lines: Vec<&str> = text.split('\n').collect();
     MdBlock::Quote {
-        blocks: parse_md_blocks(&lines, ctx),
+        blocks: parse_md_blocks(&lines, &bases, ctx),
     }
 }
 
@@ -2377,6 +2587,7 @@ fn task_split(text: &str) -> (Option<bool>, String) {
 
 fn parse_md_list(
     lines: &[&str],
+    bases: &[usize],
     start: usize,
     first: &Marker,
     ctx: &mut InlineCtx,
@@ -2399,6 +2610,17 @@ fn parse_md_list(
         match list_marker(lines[i]) {
             Some((m, content)) if same_kind(&m) => {
                 let mut text = content;
+                // 项文本行账：(text 内行首偏移, 全文行首
+                // 偏移)——首行 content 恒为源行后缀；续行
+                // 以 trim_start 拼入、按剥离量折算。task_
+                // split 的前缀剥离在组装后统一平移（见下）。
+                let mut item_lines: Vec<(usize, usize)> =
+                    vec![(
+                        0,
+                        bases[i]
+                            + (lines[i].chars().count()
+                                - text.chars().count()),
+                    )];
                 let mut sub: Vec<MdBlock> = Vec::new();
                 let mut j = i + 1;
                 while j < lines.len() {
@@ -2415,6 +2637,7 @@ fn parse_md_list(
                         // 缩进列表行 = 嵌套子列表：连续的缩进
                         // 行整体去缩进后递归解析（marked 口径）。
                         let mut sublines: Vec<&str> = Vec::new();
+                        let mut sub_bases: Vec<usize> = Vec::new();
                         while j < lines.len() {
                             let sl = lines[j];
                             if sl.trim().is_empty()
@@ -2422,10 +2645,18 @@ fn parse_md_list(
                             {
                                 break;
                             }
-                            sublines.push(sl.trim_start());
+                            let s = sl.trim_start();
+                            sub_bases.push(
+                                bases[j]
+                                    + (sl.chars().count()
+                                        - s.chars().count()),
+                            );
+                            sublines.push(s);
                             j += 1;
                         }
-                        sub.extend(parse_md_blocks(&sublines, ctx));
+                        sub.extend(parse_md_blocks(
+                            &sublines, &sub_bases, ctx,
+                        ));
                     } else if fence_start(stripped).is_some()
                         || stripped.starts_with('>')
                     {
@@ -2437,10 +2668,16 @@ fn parse_md_list(
                         let fence = fence_start(stripped);
                         let mut sublines: Vec<&str> =
                             Vec::new();
+                        let mut sub_bases: Vec<usize> =
+                            Vec::new();
                         while j < lines.len() {
                             let sl = lines[j];
                             if sl.trim().is_empty() {
                                 if fence.is_some() {
+                                    // 围栏内空行：源行即空行，
+                                    // 基址取其行首（无内容可
+                                    // 定位，公式不落此行）。
+                                    sub_bases.push(bases[j]);
                                     sublines.push("");
                                     j += 1;
                                     continue;
@@ -2458,6 +2695,11 @@ fn parse_md_list(
                             {
                                 break;
                             }
+                            sub_bases.push(
+                                bases[j]
+                                    + (sl.chars().count()
+                                        - s.chars().count()),
+                            );
                             sublines.push(s);
                             j += 1;
                             if let Some((fc, flen, _)) = fence {
@@ -2466,17 +2708,43 @@ fn parse_md_list(
                                 }
                             }
                         }
-                        sub.extend(parse_md_blocks(&sublines, ctx));
+                        sub.extend(parse_md_blocks(
+                            &sublines, &sub_bases, ctx,
+                        ));
                     } else {
+                        item_lines.push((
+                            text.chars().count() + 1,
+                            bases[j]
+                                + (l.chars().count()
+                                    - stripped.chars().count()),
+                        ));
                         text.push('\n');
                         text.push_str(stripped);
                         j += 1;
                     }
                 }
                 let (checked, item_text) = task_split(&text);
+                // task 前缀剥离使 item_text 相对 text 整体
+                // 左移 prefix_len：首行单元侧恒 0、全文侧
+                // 前移 prefix_len；续行单元侧同量平移。
+                let prefix_len = text.chars().count()
+                    - item_text.chars().count();
+                let item_map: Vec<(usize, usize)> = item_lines
+                    .iter()
+                    .enumerate()
+                    .map(|(k, (u, r))| {
+                        if k == 0 {
+                            (0, r + prefix_len)
+                        } else {
+                            (u - prefix_len, *r)
+                        }
+                    })
+                    .collect();
+                let mut segs = parse_inlines(&item_text, ctx);
+                remap_seg_ranges(&mut segs, &item_map);
                 items.push(MdItem {
                     checked,
-                    segs: parse_inlines(&item_text, ctx),
+                    segs,
                     sub,
                 });
                 i = j;
@@ -2518,7 +2786,15 @@ fn parse_md_list(
     )
 }
 
-fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
+/// 块解析：bases[k] = lines[k] 首字符在 parse_md_document
+/// 输入全文中的字符偏移，与 lines 同长同序（调用方恒保
+/// 证）。各块的行内解析经 remap_seg_ranges 把 Math 源区
+/// 间折回全文坐标。
+fn parse_md_blocks(
+    lines: &[&str],
+    bases: &[usize],
+    ctx: &mut InlineCtx,
+) -> Vec<MdBlock> {
     let n = lines.len();
     let mut blocks: Vec<MdBlock> = Vec::new();
     let mut i = 0;
@@ -2619,9 +2895,16 @@ fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
         // 引用 / Callout（含懒续行）
         if quote_strip(line).is_some() {
             let mut inner: Vec<String> = Vec::new();
+            let mut inner_bases: Vec<usize> = Vec::new();
             let mut j = i;
             while j < n {
                 if let Some(s) = quote_strip(lines[j]) {
+                    // s 恒为源行后缀：基址按剥离量折算。
+                    inner_bases.push(
+                        bases[j]
+                            + (lines[j].chars().count()
+                                - s.chars().count()),
+                    );
                     inner.push(s);
                     j += 1;
                 } else if !lines[j].trim().is_empty()
@@ -2631,41 +2914,59 @@ fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
                         .unwrap_or(true)
                     && !interrupts_paragraph(lines[j])
                 {
+                    // 懒续行：整行入内，基址即行首。
+                    inner_bases.push(bases[j]);
                     inner.push(lines[j].to_string());
                     j += 1;
                 } else {
                     break;
                 }
             }
-            blocks.push(md_quote_block(inner, ctx));
+            blocks.push(md_quote_block(inner, inner_bases, ctx));
             i = j;
             continue;
         }
         // ATX 标题
-        if let Some((level, text)) = atx_heading(line) {
-            blocks.push(MdBlock::Heading {
-                level,
-                segs: parse_inlines(&text, ctx),
-            });
+        if let Some((level, text, col)) = atx_heading(line) {
+            let mut segs = parse_inlines(&text, ctx);
+            remap_seg_ranges(&mut segs, &[(0, bases[i] + col)]);
+            blocks.push(MdBlock::Heading { level, segs });
             i += 1;
             continue;
         }
         // 表格
         if line.contains('|') && i + 1 < n {
             if let Some(align) = table_aligns(line, lines[i + 1]) {
-                let head_cells = split_table_row(line);
+                // 单元格解析后按格首列 + 左 trim 量把
+                // Math 区间折回全文坐标（单行映射）。
+                let mut parse_cell = |row_base: usize,
+                                  col: usize,
+                                  c: &str|
+                 -> Vec<InlineSeg> {
+                    let cell = c.trim();
+                    let mut segs = parse_inlines(cell, ctx);
+                    let root = row_base + col
+                        + (c.chars().count()
+                            - c.trim_start().chars().count());
+                    remap_seg_ranges(&mut segs, &[(0, root)]);
+                    segs
+                };
+                let head_cells = split_table_row_spans(line);
                 let width = head_cells.len();
                 let head: Vec<Vec<InlineSeg>> = head_cells
                     .iter()
-                    .map(|c| parse_inlines(c.trim(), ctx))
+                    .map(|(col, c)| parse_cell(bases[i], *col, c))
                     .collect();
                 let mut rows: Vec<Vec<Vec<InlineSeg>>> = Vec::new();
                 let mut j = i + 2;
                 while j < n && !lines[j].trim().is_empty() {
-                    let mut cells: Vec<Vec<InlineSeg>> = split_table_row(lines[j])
-                        .iter()
-                        .map(|c| parse_inlines(c.trim(), ctx))
-                        .collect();
+                    let mut cells: Vec<Vec<InlineSeg>> =
+                        split_table_row_spans(lines[j])
+                            .iter()
+                            .map(|(col, c)| {
+                                parse_cell(bases[j], *col, c)
+                            })
+                            .collect();
                     cells.truncate(width);
                     while cells.len() < width {
                         cells.push(Vec::new());
@@ -2686,7 +2987,8 @@ fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
         }
         // 列表
         if let Some((marker, _)) = list_marker(line) {
-            let (list, j) = parse_md_list(lines, i, &marker, ctx);
+            let (list, j) =
+                parse_md_list(lines, bases, i, &marker, ctx);
             blocks.push(list);
             i = j;
             continue;
@@ -2716,11 +3018,23 @@ fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
             j += 1;
         }
         let text = para_lines.join("\n");
+        // 段落行账：text 由 para_lines 以 '\n' 拼接，单元
+        // 行首按各行字符数累计，全文侧取各行 bases。
+        let para_map: Vec<(usize, usize)> = {
+            let mut map = Vec::with_capacity(para_lines.len());
+            let mut u = 0usize;
+            for (k, pl) in para_lines.iter().enumerate() {
+                map.push((u, bases[i + k]));
+                u += pl.chars().count() + 1;
+            }
+            map
+        };
         match setext {
-            Some(lv) => blocks.push(MdBlock::Heading {
-                level: lv,
-                segs: parse_inlines(&text, ctx),
-            }),
+            Some(lv) => {
+                let mut segs = parse_inlines(&text, ctx);
+                remap_seg_ranges(&mut segs, &para_map);
+                blocks.push(MdBlock::Heading { level: lv, segs });
+            }
             None => {
                 // 独占段落的块级公式 → Math 块（居中成块）。
                 let trimmed = text.trim();
@@ -2728,9 +3042,11 @@ fn parse_md_blocks(lines: &[&str], ctx: &mut InlineCtx) -> Vec<MdBlock> {
                     [MathSegment::Math { tex, display: true }] => {
                         blocks.push(MdBlock::Math { tex: tex.clone() });
                     }
-                    _ => blocks.push(MdBlock::Para {
-                        segs: parse_inlines(&text, ctx),
-                    }),
+                    _ => {
+                        let mut segs = parse_inlines(&text, ctx);
+                        remap_seg_ranges(&mut segs, &para_map);
+                        blocks.push(MdBlock::Para { segs });
+                    }
                 }
             }
         }
@@ -2757,9 +3073,9 @@ pub fn parse_md_document(text: &str) -> Vec<MdBlock> {
 }
 
 pub fn parse_md_document_counted(text: &str) -> MdParseOutcome {
-    let (kept, defs) = extract_footnotes(text);
+    let (kept, defs, fn_line_map) = extract_footnotes(text);
     // C-28：链接引用定义在脚注定义抽走后抽取（定义行不渲染）
-    let (kept, link_defs) = extract_link_defs(&kept);
+    let (kept, link_defs, link_line_map) = extract_link_defs(&kept);
     let mut ctx = InlineCtx::empty();
     for (idx, d) in defs.iter().enumerate() {
         ctx.def_map.insert(d.label.to_lowercase(), idx);
@@ -2768,8 +3084,23 @@ pub fn parse_md_document_counted(text: &str) -> MdParseOutcome {
     for (label, href) in link_defs {
         ctx.link_defs.insert(label, href);
     }
+    // 顶层行基址：原文各行行首字符偏移，经脚注抽取与链
+    // 接定义抽取两层行映射组合落到剩余行（Math 源区间
+    // 折算回 parse_md_document 输入全文坐标）。
+    let orig_starts: Vec<usize> = {
+        let mut v = Vec::new();
+        let mut acc = 0usize;
+        for l in text.split('\n') {
+            v.push(acc);
+            acc += l.chars().count() + 1;
+        }
+        v
+    };
     let lines: Vec<&str> = kept.split('\n').collect();
-    let mut blocks = parse_md_blocks(&lines, &mut ctx);
+    let bases: Vec<usize> = (0..lines.len())
+        .map(|k| orig_starts[fn_line_map[link_line_map[k]]])
+        .collect();
+    let mut blocks = parse_md_blocks(&lines, &bases, &mut ctx);
     // C-28 新解析面计数（引用式链接数 / 原始 HTML 标签数）
     // 随结果带出，由调用方取走落 Diag——解析层不直调 diag。
     let ref_links_used = ctx.ref_links_used;
@@ -2784,7 +3115,11 @@ pub fn parse_md_document_counted(text: &str) -> MdParseOutcome {
                 let body_blocks = if def.body.trim().is_empty() {
                     Vec::new()
                 } else {
-                    parse_md_blocks(&blines, &mut ectx)
+                    parse_md_blocks(
+                        &blines,
+                        &def.body_line_bases,
+                        &mut ectx,
+                    )
                 };
                 fn_items.push(FnItem {
                     id: def.id.clone(),
@@ -2849,7 +3184,7 @@ mod md_render_tests {
                 InlineSeg::FootRef { id, ref_id, number } => {
                     format!("Fn({id},{ref_id},{number})")
                 }
-                InlineSeg::Math { tex, display } => format!("M({tex},{display})"),
+                InlineSeg::Math { tex, display, .. } => format!("M({tex},{display})"),
                 InlineSeg::Break => "BR".to_string(),
             })
             .collect::<Vec<_>>()
@@ -2943,6 +3278,168 @@ mod md_render_tests {
 
     fn dump(text: &str) -> String {
         block_dump(&parse_md_document(text))
+    }
+
+    /// Math 源区间收集器：递归全树（段落/标题/引用/标注/
+    /// 列表项与子块/表格单元格/脚注体）按遍历序收集
+    /// (start, end, tex, display)。
+    fn math_ranges(
+        blocks: &[MdBlock],
+    ) -> Vec<(usize, usize, String, bool)> {
+        fn walk_segs(
+            segs: &[InlineSeg],
+            out: &mut Vec<(usize, usize, String, bool)>,
+        ) {
+            for s in segs {
+                match s {
+                    InlineSeg::Math {
+                        tex,
+                        display,
+                        start,
+                        end,
+                    } => out.push((*start, *end, tex.clone(), *display)),
+                    InlineSeg::Strong(v)
+                    | InlineSeg::Em(v)
+                    | InlineSeg::Underline(v) => walk_segs(v, out),
+                    InlineSeg::Link { children, .. } => {
+                        walk_segs(children, out)
+                    }
+                    _ => {}
+                }
+            }
+        }
+        fn walk_blocks(
+            blocks: &[MdBlock],
+            out: &mut Vec<(usize, usize, String, bool)>,
+        ) {
+            for b in blocks {
+                match b {
+                    MdBlock::Para { segs }
+                    | MdBlock::Heading { segs, .. } => {
+                        walk_segs(segs, out)
+                    }
+                    MdBlock::Quote { blocks }
+                    | MdBlock::Callout { blocks, .. } => {
+                        walk_blocks(blocks, out)
+                    }
+                    MdBlock::List { items, .. } => {
+                        for it in items {
+                            walk_segs(&it.segs, out);
+                            walk_blocks(&it.sub, out);
+                        }
+                    }
+                    MdBlock::Table { head, rows, .. } => {
+                        for c in head {
+                            walk_segs(c, out);
+                        }
+                        for r in rows {
+                            for c in r {
+                                walk_segs(c, out);
+                            }
+                        }
+                    }
+                    MdBlock::Footnotes { items } => {
+                        for it in items {
+                            walk_blocks(&it.blocks, out);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk_blocks(blocks, &mut out);
+        out
+    }
+
+    /// Math 源区间契约：逐段断言 [start,end) 切片逐字 =
+    /// 定界符 + tex + 定界符；全部区间按 start 排序后两
+    /// 两不重叠；同文两次解析结果恒等（往返恒等）。
+    fn assert_math_contract(text: &str, expect: &[(&str, bool)]) {
+        let chars: Vec<char> = text.chars().collect();
+        let ranges = math_ranges(&parse_md_document(text));
+        assert_eq!(
+            ranges.len(),
+            expect.len(),
+            "Math 段数不符: {text:?} → {ranges:?}"
+        );
+        for ((start, end, tex, display), (etex, edisp)) in
+            ranges.iter().zip(expect.iter())
+        {
+            assert_eq!(tex, etex, "tex 不符: {text:?}");
+            assert_eq!(display, edisp, "display 不符: {text:?}");
+            let d = if *display { "$$" } else { "$" };
+            let want = format!("{d}{etex}{d}");
+            let got: String = chars[*start..*end].iter().collect();
+            assert_eq!(got, want, "切片逐字不符: {text:?}");
+        }
+        let mut sorted = ranges.clone();
+        sorted.sort_by_key(|r| r.0);
+        for w in sorted.windows(2) {
+            assert!(
+                w[0].1 <= w[1].0,
+                "区间重叠: {text:?} → {sorted:?}"
+            );
+        }
+        assert_eq!(
+            ranges,
+            math_ranges(&parse_md_document(text)),
+            "往返不恒等: {text:?}"
+        );
+    }
+
+    #[test]
+    fn math_src_ranges_contract() {
+        // 纯段落行内式
+        assert_math_contract("前 $a+b$ 后", &[("a+b", false)]);
+        // display 与行内同 tex：区间互异、逐字对齐
+        let ranges =
+            math_ranges(&parse_md_document("首 $$x$$ 与 $x$ 同行"));
+        assert_eq!(
+            ranges,
+            vec![
+                (2, 7, "x".to_string(), true),
+                (10, 13, "x".to_string(), false),
+            ]
+        );
+        assert_math_contract(
+            "首 $$x$$ 与 $x$ 同行",
+            &[("x", true), ("x", false)],
+        );
+        // 标题
+        assert_math_contract("# 标 $h$ 题", &[("h", false)]);
+        // 列表：续行式 + 任务前缀剥离平移
+        assert_math_contract(
+            "- 项 $a$\n  续 $b$ 行",
+            &[("a", false), ("b", false)],
+        );
+        assert_math_contract("- [ ] 任务 $t$", &[("t", false)]);
+        // 嵌套列表子项
+        assert_math_contract("- 外\n  - 内 $z$", &[("z", false)]);
+        // 引用（含嵌套引用）
+        assert_math_contract(
+            "> 引 $q$\n> > 嵌 $n$",
+            &[("q", false), ("n", false)],
+        );
+        // Callout 体（bases[1..] 路）
+        assert_math_contract("> [!NOTE]\n> 体 $c$ 文", &[("c", false)]);
+        // 表格头/体单元格
+        assert_math_contract(
+            "| $h$ | b |\n| --- | --- |\n| $c$ | d |",
+            &[("h", false), ("c", false)],
+        );
+        // Strong 嵌套
+        assert_math_contract("**粗 $s$ 毕**", &[("s", false)]);
+        // 脚注定义行在正文之前：抽取位移下定义体与正文
+        // 两处区间都须逐字对齐（遍历序 = 正文先、脚注后）
+        assert_math_contract(
+            "[^1]: 注 $f$ 文\n\n正文[^1] 与 $b$",
+            &[("b", false), ("f", false)],
+        );
+        // 链接定义位移：定义行抽走后段落区间不漂移
+        assert_math_contract("[t]: /x\n\n段 $m$ 文", &[("m", false)]);
+        // 代码段内的 $ 不成段
+        assert_math_contract("码 `$x$` 与 $y$", &[("y", false)]);
     }
 
     fn gate(text: &str) -> &'static str {

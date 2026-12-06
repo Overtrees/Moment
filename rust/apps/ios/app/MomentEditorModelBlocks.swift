@@ -5,72 +5,6 @@ import Foundation
 import SwiftUI
 import UIKit
 extension EditorModel {
-    // ── 块型转换单点（E3，Web apply_type +
-    // clear_type_fields 等价） ──
-    /// 旧类型字段清理（Web clear_type_fields 等
-    /// 价）：摘 attrs 的 level/checked 两键。attrs
-    /// 清空后整键摘除（不留空壳，与 Web 序列化省
-    /// 略空 attrs 同果）。calloutType 不清——Web
-    /// clear 同口径（变体字段转出保留、转回提示
-    /// 时复活，两侧一致，审计定案登记）。
-    private func clearTypeFields(_ n: inout [String: Any]) {
-        guard var attrs = n["attrs"] as? [String: Any]
-        else { return }
-        attrs.removeValue(forKey: "level")
-        attrs.removeValue(forKey: "checked")
-        n["attrs"] = attrs.isEmpty ? nil : attrs
-    }
-
-    /// 块型转换单点（Web apply_type 口径）：块菜
-    /// 单 setBlockType 与斜杠 applySlash 的 convert
-    /// 两路径共用——先清旧类型字段、再按目标设新
-    /// 字段（heading 设 level、todo 恒设 checked
-    /// =false），根除 checked/level 残留落盘与
-    /// 「转回待办勾选复活」（F-03）；待办重转两
-    /// 路径 checked 口径随之收敛一致（m-02）。
-    /// calloutType 不设：重转提示保留既有变体
-    /// （M-04），新转入缺省呈现 note 与旧菜单路
-    /// 径同果。children 不在此动（两路径各有口
-    /// 径：菜单保留原 children、斜杠以当前 runs
-    /// 重组后调用本点）；checked 镜像同步（转入
-    /// todo 恒 false）；nodeVersion 由调用方 bump。
-    func convertNodeType(_ b: BlockState, type: String,
-                         level: Int = 2) {
-        var n = b.node
-        n["type"] = type
-        clearTypeFields(&n)
-        if type == "heading" || type == "todo" {
-            var attrs = n["attrs"] as? [String: Any]
-                ?? [:]
-            if type == "heading" {
-                attrs["level"] = level
-            } else {
-                attrs["checked"] = false
-            }
-            n["attrs"] = attrs
-        }
-        b.node = n
-        if type == "todo" { b.checked = false }
-    }
-
-    /// 尾随空段补插（Web needsTrailingParagraph
-    /// 口径）：转 todo/callout 后下一块不是现成
-    /// 空段就补一段（M-03，菜单/斜杠顶层路径共
-    /// 用；callout 与 todo 同臂系 Web op_convert
-    /// 顶层口径，斜杠审计 S7）；焦点不动。现成
-    /// 空段判定与 Web is_empty_para 同式
-    /// （paragraph 且纯文本 trim 后为空）。
-    func ensureTrailingEmptyPara(
-        after b: BlockState) {
-        if let i = blocks.firstIndex(where: { $0 === b }),
-           i + 1 < blocks.count,
-           blocks[i + 1].type == "paragraph",
-           blocks[i + 1].text.trimmingCharacters(
-               in: .whitespaces).isEmpty {
-            return
-        }
-        _ = trailingParagraph(after: b)
-    }
 
     /// 有序列表起始号读取（Web list_start 口
     /// 径）：非 numbered 恒 1；字段缺失/非法
@@ -109,9 +43,9 @@ extension EditorModel {
 
     /// 列表头部摘除 removed 项后 start 递增
     /// （Web shift_list_start 口径）：存续项显示
-    /// 号不变（F-05）。可见性为内部级：跨块选区
-    /// replaceRange（MomentXSelBridge.swift 的
-    /// EditorModel 扩展）共用此单点，不另写一份。
+    /// 号不变（F-05）。可见性为内部级：跨文件
+    /// 消费方（ModelCards 等）共用此单点，不另
+    /// 写一份。
     func shiftListStart(_ list: BlockState,
                         by removed: Int) {
         guard removed > 0 else { return }
@@ -121,6 +55,15 @@ extension EditorModel {
     /// 待办勾选切换（具名入口，U4a 抽取）：勾选钮
     /// 与自检驱动共用同一体——压历史、翻转、回写
     /// node attrs、版本自增、排保存，五步恒同序。
+    /// 呈现收口（fix_run_decor_carrier 改判）：
+    /// 翻转记行 EDIT todo toggle 后经 present-
+    /// Run 直达游程呈现单点（presentFromModel
+    /// 整游程重建，不经 SwiftUI 重演算/签名门
+    /// 中转）；旧 refreshTodoPresentation 的属
+    /// 性 splice 旁路已整段退役（F-2）。单块面
+    /// 成员由 BlockRow 的 @ObservedObject
+    /// block 自刷、不经此路（present 行缺失即
+    /// 读作单块面，判读口径见 DiagCoverage）。
     func toggleTodoChecked(_ b: BlockState) {
         pushHistory()
         b.checked.toggle()
@@ -131,170 +74,36 @@ extension EditorModel {
         b.node = n
         b.nodeVersion += 1
         scheduleSave()
-    }
-
-    func setBlockType(_ b: BlockState, type: String,
-                      level: Int = 2) {
-        pushHistory()
-        convertNodeType(b, type: type, level: level)
-        if type == "todo" || type == "callout" {
-            ensureTrailingEmptyPara(after: b)
-        }
-        b.nodeVersion += 1
-        scheduleSave()
         DiagLog.shared.log(.info,
-            "EDIT convert \(b.id) -> \(type)"
-            + (type == "heading" ? " level=\(level)" : ""))
+            "EDIT todo toggle \(b.id) "
+            + "checked=\(b.checked ? 1 : 0)")
+        presentRun(anchorId: b.id, reason: "toggle")
     }
 
-    /// 智能前缀命中（F-02，Web ops.rs smart_prefix_
-    /// match 逐条镜像）：只看首行（多行文本首行之外
-    /// 的内容在 Web 转换时一并丢弃、同口径）；捕获
-    /// 正文为 trim 后文本（rest 仅空白时正文为空串
-    /// 仍命中，与 Web 同式）。
-    private enum SmartPrefixHit {
-        case heading(Int, String)
-        case quote(String)
-        case todo(String)
-        case divider
-    }
-
-    private static func smartPrefixMatch(
-        _ raw: String) -> SmartPrefixHit? {
-        if raw.isEmpty { return nil }
-        let firstLine = raw.prefix(while: { $0 != "\n" })
-        // ### / ## / # + 字面空格 + 至少一字符。
-        for (prefix, level) in [("### ", 3), ("## ", 2),
-                                ("# ", 1)] {
-            if firstLine.hasPrefix(prefix) {
-                let rest = firstLine.dropFirst(prefix.count)
-                if !rest.isEmpty {
-                    return .heading(level, String(rest)
-                        .trimmingCharacters(
-                            in: .whitespaces))
-                }
-            }
-        }
-        // > + 至少一字符；> [!TYPE] 是标注源段、不
-        // 转引用（与 md_classify 的 Callout 同界）。
-        if firstLine.hasPrefix(">") {
-            let rest = firstLine.dropFirst()
-            if !rest.isEmpty {
-                let t = rest.drop(while: { c in
-                    c.unicodeScalars.allSatisfy({
-                        CharacterSet.whitespaces
-                            .contains($0)
-                    })
-                })
-                var callout = false
-                if t.hasPrefix("[!") {
-                    let after = t.dropFirst(2)
-                    if let c = after.first,
-                       !c.unicodeScalars.allSatisfy({
-                           CharacterSet.whitespaces
-                               .contains($0)
-                       }) {
-                        callout = true
-                    }
-                }
-                if !callout {
-                    return .quote(String(rest)
-                        .trimmingCharacters(
-                            in: .whitespaces))
-                }
-            }
-        }
-        // [ ] / [] + 字面空格 + 至少一字符 → 待办。
-        for prefix in ["[ ] ", "[] "] {
-            if firstLine.hasPrefix(prefix) {
-                let rest = firstLine.dropFirst(prefix.count)
-                if !rest.isEmpty {
-                    return .todo(String(rest)
-                        .trimmingCharacters(
-                            in: .whitespaces))
-                }
-            }
-        }
-        // 分隔线：全文恰为 ---（不 trim、全串相等）。
-        if raw == "---" { return .divider }
-        return nil
-    }
-
-    /// 智能前缀尾扫（F-02，Web apply_smart_prefix
-    /// 口径）：扫全 doc 顶层段落（文档序），首个命
-    /// 中者转块型、每次只转一处；转换形态与斜杠转
-    /// 换同构（同 id、单文本子节点、类型字段走转
-    /// 换单点 convertNodeType 先清后设、正文为捕
-    /// 获的纯文本——行内格式随 Web 同口径不保
-    /// 留）；焦点落新块文末。divider 只原地替换、
-    /// 不补尾随段，焦点落 divider 本身（caret 0）。
-    /// 斜杠面板/链接表单打开时跳过（Web showSlash
-    /// 守卫）。调用点与 Web 文本类消息尾一一对应：
-    /// didChange（inputSync）、insertLines（paste
-    /// Text）、splitBlock（split）、merge 两路
-    /// （merge）；组字期由 didChange 守卫天然不到
-    /// 此处。
-    func applySmartPrefixIfNeeded() {
-        guard slashBlockId == nil,
-              linkFormBlockId == nil else { return }
-        for b in blocks where b.type == "paragraph" {
-            guard let hit = Self.smartPrefixMatch(b.text)
-            else { continue }
-            pushHistory()
-            switch hit {
-            case .divider:
-                b.node = ["id": b.id, "type": "divider"]
-                b.nodeVersion += 1
-                if editingBlockId == b.id {
-                    editingBlockId = nil
-                }
-                focusBlockId = b.id
-                focusCaretEnd = false
-                pendingCaretOffset = 0
-                DiagLog.shared.log(.info,
-                    "EDIT smart prefix -> divider "
-                    + "\(b.id)")
-            case .heading(let level, let text):
-                convertSmartPrefix(b, type: "heading",
-                                   level: level, text: text)
-                DiagLog.shared.log(.info,
-                    "EDIT smart prefix -> heading"
-                    + "\(level) \(b.id)")
-            case .quote(let text):
-                convertSmartPrefix(b, type: "quote",
-                                   text: text)
-                DiagLog.shared.log(.info,
-                    "EDIT smart prefix -> quote \(b.id)")
-            case .todo(let text):
-                convertSmartPrefix(b, type: "todo",
-                                   text: text)
-                DiagLog.shared.log(.info,
-                    "EDIT smart prefix -> todo \(b.id)")
-            }
-            scheduleSave()
-            return
+    /// 游程呈现直达转接（fix_run_decor_carrier_
+    /// 20261205，普查 P-1）：结构/状态 op 的呈
+    /// 现收口单点——经视图注册表定位锚块的游
+    /// 程视图、调其协调器 presentFromModel 同
+    /// 步重建（执行体在 RunCoordinator 布局
+    /// 面）。锚块不在游程（单块面成员/行形成
+    /// 变化面）时无操作：单块面由 BlockRow 直
+    /// 观察 block 自收敛、行形成变化由行重建
+    /// + makeUIView 承接。锚为游程型却无协调
+    /// 器（视图未注册）记 miss 行留账（红线
+    /// 9：非事件可读）。
+    func presentRun(anchorId: String, reason: String) {
+        if let tv = tvForBlock(anchorId),
+           let rc = tv.runCoordinator {
+            rc.presentFromModel(reason: reason)
+        } else if let b = blocks.first(
+            where: { $0.id == anchorId }),
+            RunFormation.isRunType(b) {
+            DiagLog.shared.log(.warn,
+                "EDIT run present \(reason) "
+                + "miss \(anchorId)")
         }
     }
 
-    /// 智能前缀的文本类转换落点（与 applySlash 的
-    /// convert 同形：children 以新 runs 重组后走转
-    /// 换单点，焦点落转换后文本末尾）。
-    private func convertSmartPrefix(_ b: BlockState,
-                                    type: String,
-                                    level: Int = 2,
-                                    text: String) {
-        b.runs = text.isEmpty ? [] : [["text": text]]
-        var n = b.node
-        n["children"] = BlockState.childrenFrom(
-            runs: b.runs)
-        b.node = n
-        convertNodeType(b, type: type, level: level)
-        b.text = text
-        b.nodeVersion += 1
-        focusBlockId = b.id
-        focusCaretEnd = false
-        pendingCaretOffset = text.count
-    }
 
     func addImageBlock(fileId: String) {
         pushHistory()
@@ -426,40 +235,6 @@ extension EditorModel {
     func splitBlock(_ b: BlockState,
                     before: NSAttributedString,
                     after: NSAttributedString) {
-        var before = before
-        var after = after
-        // 定界符内回车自动闭合（feat_delim_
-        // autoclose，原生增强、Web 无同面）：段
-        // 落块拆分前在单点裁定——光标在公式段内
-        // 侧/未闭合开定界符后时先补闭合/重开再
-        // 拆，两块公式各自成立；裁定与调整皆纯
-        // 函数（MomentDelimClose），本处只落
-        // Diag 与串替换。pushHistory 在调整后
-        // 单点压栈——补定界符与拆块同属一步撤
-        // 销（撤销一步可回）。非段落块（待办/
-        // 引用等 MD 不入判据者）不经此面。
-        if b.type == "paragraph" {
-            let full = before.string + after.string
-            let verdict = DelimAutoclose.evaluate(
-                text: full,
-                caret: before.string.unicodeScalars
-                    .count)
-            if let plan = verdict.plan {
-                let adjusted = DelimAutoclose.apply(
-                    plan, before: before, after: after)
-                before = adjusted.0
-                after = adjusted.1
-                DiagLog.shared.log(.info,
-                    "EDIT delim autoclose \(b.id) "
-                    + "kind=\(plan.kind) "
-                    + "delim=\(plan.delim)")
-            } else if full.contains("$"),
-                      let reason = verdict.reason {
-                DiagLog.shared.log(.info,
-                    "EDIT delim autoclose \(b.id) "
-                    + "skip reason=\(reason)")
-            }
-        }
         pushHistory()
         let base = Marks.baseFont(for: b)
         b.runs = Marks.runs(from: before, base: base)
@@ -487,8 +262,7 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT split \(b.type) \(b.id) -> \(nb.id)")
-        // 智能前缀尾扫（F-02，Web split 消息尾同位）。
-        applySmartPrefixIfNeeded()
+        presentRun(anchorId: b.id, reason: "split")
     }
 
     /// T-4：空待办/空引用回车——自身转段落退出该类
@@ -506,8 +280,130 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT split-exit-styled \(b.id)")
+        presentRun(anchorId: b.id, reason: "exit-empty")
     }
 
+    /// 字符区间替换单点（MD 回车两 op 共用）：
+    /// text 与 runs 同位替换——runs 按字符偏移
+    /// 走查切分（toggleMdTaskItem 同位改写同
+    /// 式），跨界 run 保其标记分头尾、插入串自
+    /// 成无标记 run。区间按全文钳制。
+    private func mdSpliceText(
+        _ block: BlockState,
+        charRange: Range<Int>, replacement: String) {
+        let chars = Array(block.text)
+        let lo = max(0, min(charRange.lowerBound,
+                            chars.count))
+        let hi = max(lo, min(charRange.upperBound,
+                             chars.count))
+        var out = chars
+        out.replaceSubrange(lo..<hi,
+                            with: Array(replacement))
+        block.text = String(out)
+        var newRuns: [[String: Any]] = []
+        var acc = 0
+        var placed = replacement.isEmpty
+        for run in block.runs {
+            let t = run["text"] as? String ?? ""
+            let start = acc
+            let end = acc + t.count
+            acc = end
+            if end <= lo {
+                newRuns.append(run)
+                continue
+            }
+            if start >= hi {
+                if !placed {
+                    newRuns.append(
+                        ["text": replacement])
+                    placed = true
+                }
+                newRuns.append(run)
+                continue
+            }
+            let rc = Array(t)
+            let head = String(rc[0..<max(0, lo - start)])
+            let tailFrom = min(rc.count, hi - start)
+            let tail = tailFrom < rc.count
+                ? String(rc[tailFrom...]) : ""
+            if !head.isEmpty {
+                var r = run
+                r["text"] = head
+                newRuns.append(r)
+            }
+            if !placed {
+                newRuns.append(["text": replacement])
+                placed = true
+            }
+            if !tail.isEmpty {
+                var r = run
+                r["text"] = tail
+                newRuns.append(r)
+            }
+        }
+        if !placed {
+            newRuns.append(["text": replacement])
+        }
+        if newRuns.isEmpty {
+            newRuns = [["text": block.text]]
+        }
+        block.runs = newRuns
+    }
+
+    /// MD 列表续项（F10）：光标处插入换行 + 下
+    /// 一项骨架，光标后文本顺延为新项正文；块
+    /// 留在编辑态、落点经 pendingCaretOffset
+    /// 投递至骨架末尾（已聚焦块落点支消费）。
+    func mdEnterNextItem(_ block: BlockState,
+                         caretChar: Int, prefix: String) {
+        pushHistory()
+        let insert = "\n" + prefix
+        let c = max(0, min(caretChar, block.text.count))
+        mdSpliceText(block, charRange: c..<c,
+                     replacement: insert)
+        block.nodeVersion += 1
+        focusBlockId = block.id
+        focusCaretEnd = false
+        pendingCaretOffset = c + insert.count
+        pendingSelectionLength = 0
+        scheduleSave()
+        presentRun(anchorId: block.id,
+                   reason: "md-next-item")
+    }
+
+    /// MD 列表空项退出（F10）：删光标所在行整
+    /// 行（含一侧换行符）后提交转渲染态（Web
+    /// drop-commit 同形）；提交收口走 commit-
+    /// MdEdit 单点（辞焦/物化/撤销同点）。
+    func mdEnterDropItemAndCommit(
+        _ block: BlockState, caretChar: Int) {
+        pushHistory()
+        let chars = Array(block.text)
+        let c = max(0, min(caretChar, chars.count))
+        var start = c
+        while start > 0, chars[start - 1] != "\n" {
+            start -= 1
+        }
+        var end = c
+        while end < chars.count, chars[end] != "\n" {
+            end += 1
+        }
+        var lo = start
+        var hi = end
+        if hi < chars.count {
+            hi += 1
+        } else if lo > 0 {
+            lo -= 1
+        }
+        if lo < hi {
+            mdSpliceText(block, charRange: lo..<hi,
+                         replacement: "")
+            block.nodeVersion += 1
+        }
+        commitMdEdit(block)
+        presentRun(anchorId: block.id,
+                   reason: "md-drop-item")
+    }
 
     /// 向前找最近的文本块（跳过原子块，T-11 口径）。
     func nearestTextBlock(before i: Int) -> BlockState? {
@@ -547,6 +443,8 @@ extension EditorModel {
             focusCaretEnd = true
             DiagLog.shared.log(.info,
                 "EDIT merge empty \(b.id) -> \(target.id)")
+            presentRun(anchorId: target.id,
+                       reason: "merge-back")
         } else if b.isStructuralAtomic {
             // 结构守卫·自身支（卡片机制，
             // impl_card_guard_unify）：成员（代码块）
@@ -572,6 +470,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge \(b.id) -> \(prev.id) "
                 + "at \(junction)")
+            presentRun(anchorId: prev.id,
+                       reason: "merge-back")
         } else if prev.type == "bulleted-list"
             || prev.type == "numbered-list",
             let last = prev.itemStates.last {
@@ -589,6 +489,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge \(b.id) -> list-item "
                 + "\(last.id)")
+            presentRun(anchorId: last.id,
+                       reason: "merge-back")
         } else {
             // F-08：非空块段首退格撞原子前驱——Web
             // op_merge 原子支口径：不删原子块、不并
@@ -603,8 +505,6 @@ extension EditorModel {
                 + "\(prev.id) selected (kept)")
         }
         scheduleSave()
-        // 智能前缀尾扫（F-02，Web merge 消息尾同位）。
-        applySmartPrefixIfNeeded()
     }
 
     /// 向后找最近的文本块（跳过原子块与列表，
@@ -650,6 +550,8 @@ extension EditorModel {
             DiagLog.shared.log(.info,
                 "EDIT merge fwd empty \(b.id) "
                 + "-> \(target.id)")
+            presentRun(anchorId: target.id,
+                       reason: "merge-fwd")
         } else if i < blocks.count - 1 {
             let next = blocks[i + 1]
             if b.isStructuralAtomic {
@@ -672,6 +574,8 @@ extension EditorModel {
                 DiagLog.shared.log(.info,
                     "EDIT merge fwd \(next.id) "
                     + "-> \(b.id) at \(junction)")
+                presentRun(anchorId: b.id,
+                           reason: "merge-fwd")
             } else if next.isList,
                       let first = next.itemStates.first {
                 // T-13 镜像：下一列表首项并入当前
@@ -696,6 +600,8 @@ extension EditorModel {
                     "EDIT merge fwd list-item "
                     + "\(first.id) -> \(b.id) "
                     + "at \(junction)")
+                presentRun(anchorId: b.id,
+                           reason: "merge-fwd")
             } else {
                 // 原子后继（F-08 镜像）：不删原子
                 // 块、不并文本，只带入选中态，两块
@@ -710,8 +616,6 @@ extension EditorModel {
             return
         }
         scheduleSave()
-        // 智能前缀尾扫（F-02，merge 消息尾同位）。
-        applySmartPrefixIfNeeded()
     }
 
     /// 前向删除并块的按键面入口：按 blockId 定位
@@ -832,9 +736,7 @@ extension EditorModel {
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT insert lines \(lines.count) into \(b.id)")
-        // 智能前缀尾扫（F-02，Web pasteText 消息尾
-        // 同位：「# 标题行\n正文」首块成标题）。
-        applySmartPrefixIfNeeded()
+        presentRun(anchorId: b.id, reason: "insert")
     }
 
     /// 空项回车退出列表（Web 口径）：该项转空段落落到
@@ -890,6 +792,12 @@ extension EditorModel {
         focusBlockId = p.id
         focusCaretEnd = false
         scheduleSave()
+        // 列表侧呈现直达（锚 = 存续首项；新段落
+        // 的行形成走行重建承接）。
+        if let survivor = list.itemStates.first {
+            presentRun(anchorId: survivor.id,
+                       reason: "exit-list")
+        }
     }
 
 }

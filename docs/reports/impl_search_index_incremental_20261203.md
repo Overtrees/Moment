@@ -102,6 +102,16 @@
   `search_incr_equiv_all_classes` 全过；量测键
   `searchFirstAfterEditMs` 落值；Diag 检索「SEARCH index sync」
   见 mode=incr 且无「SEARCH index audit diverge」。结果回填本节。
+- **补跑结果（2026-12-03 晚，0.9.107 装机桥实跑，13 档 run
+  86c1c3d7-3d06，详见 verify_0.9.107_install_20261203.md）**：三项
+  判读全过（proven）——`search_incr_single_rebuild` PASS（actual
+  mode=incr rebuilt=1）、`search_incr_equiv_all_classes` PASS
+  （四类 0 mismatches）、`searchFirstAfterEditMs` = **1.44ms**
+  （改前同面为整库重建口径，1000 档 scanMs 190.1 锚）；Diag
+  「SEARCH index sync」见 mode=incr 多行（rebuilt=1、ms 0.0–0.2）、
+  「SEARCH index audit diverge」检索 0 命中。1000 档未跑：本景
+  SI 步收尾泄漏其自建篇（见装机验证报告卫生账），同景大档重跑
+  会再漏一篇，待 SI 步清理修复后补跑 1000 档复核量级。
 
 ## 六、数据四维
 

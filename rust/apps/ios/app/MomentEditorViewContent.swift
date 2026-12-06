@@ -19,8 +19,15 @@ extension EditorView {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 scrollProbe
-                ForEach(editor.blocks) { block in
-                    BlockRow(editor: editor, block: block)
+                ForEach(rowUnits(for: editor.blocks),
+                        id: \.key) { unit in
+                    rowView(unit)
+                        // 首块可见量测记点（量测口径
+                        // 统一批）：首达行 onAppear 记
+                        // 戳、模型内首达为准。
+                        .onAppear {
+                            editor.noteFirstBlockVisible()
+                        }
                 }
                 focusHotZone(slice: editor.blocks)
                 backlinksSection
@@ -67,6 +74,30 @@ extension EditorView {
         // 现（量测逐值同为照片止于 825.7pt），整
         // 层下沉 UIKit 后退役，见 docs/reports/
         // fix_bg_bottom_band_5.md。
+    }
+
+    // ── 行单元装配（文本层原生化重构）──────────
+    /// 块序 → 行单元（RunFormation 分型单点）：
+    /// 连续入游程块合一 RunRow、列表自成列表游
+    /// 程、余（codeBlock/原子/MD 段）走 BlockRow
+    /// 单块行。分界处必断游程 = 按栏切片各自调
+    /// 本函数（blockColumn 按 range 切片传入）。
+    func rowUnits(for slice: [BlockState])
+        -> [RunFormation.Unit] {
+        RunFormation.units(for: slice, editor: editor)
+    }
+
+    @ViewBuilder
+    func rowView(_ unit: RunFormation.Unit)
+        -> some View {
+        switch unit {
+        case .run(let blocks):
+            RunRow(editor: editor, blocks: blocks)
+        case .listRun(let host):
+            RunRow(editor: editor, listHost: host)
+        case .single(let block):
+            BlockRow(editor: editor, block: block)
+        }
     }
 
     // ── 编辑页共享段（单列/双栏共用） ──────────────
@@ -238,14 +269,22 @@ extension EditorView {
                              showBacklinks: Bool = false)
         -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(editor.blocks[range])) { block in
+            ForEach(rowUnits(
+                for: Array(editor.blocks[range])),
+                    id: \.key) { unit in
                 // 宽屏行宽（Web 口径）：文本类块（段落/
                 // 标题/引用/待办，含 MD 预览的段落底块）
-                // 72ch ≈ 640 居中，媒体/卡满栏。
-                let textual = block.isText
-                    || block.type == "quote"
-                BlockRow(editor: editor, block: block)
-                    .frame(maxWidth: (ui.wide && textual)
+                // 72ch ≈ 640 居中，媒体/卡满栏。钳宽
+                // 判据收口 RunFormation.Unit.textual-
+                // Clamp（游程恒文本、列表不钳）。
+                rowView(unit)
+                    // 首块可见量测记点（与单列路同点，
+                    // 量测口径统一批）。
+                    .onAppear {
+                        editor.noteFirstBlockVisible()
+                    }
+                    .frame(maxWidth: (ui.wide
+                                       && unit.textualClamp)
                            ? 640 : .infinity)
                     .frame(maxWidth: .infinity,
                            alignment: .center)
@@ -328,6 +367,11 @@ extension EditorView {
                 }
                 .coordinateSpace(name: "editorScroll")
                 .scrollDismissesKeyboard(.interactively)
+                // 拖拽期放行裁剪（P-08 跨栏）：被
+                // 拖行横移越栏时不被本栏滚动视口
+                // 裁掉；静止期口径不变。
+                .scrollClipDisabled(
+                    editor.draggingId != nil)
                 .frame(maxHeight: .infinity)
                 Rectangle()
                     .fill(T.borderSoft)
@@ -340,6 +384,8 @@ extension EditorView {
                         .background(bandTriggerProbe)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .scrollClipDisabled(
+                    editor.draggingId != nil)
                 .frame(maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
@@ -419,6 +465,8 @@ extension EditorView {
                 set: { _ in editor.toggleTwoPane() }))
                 .labelsHidden()
                 .tint(T.accent)
+                // P-06：空标题 Toggle 补无障碍标签。
+                .accessibilityLabel(Lang.t("menu.twopane"))
         }
         .padding(.horizontal, 10)
         // 双栏行自有度量（Web editor.css:896-935）：

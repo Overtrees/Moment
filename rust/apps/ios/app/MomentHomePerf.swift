@@ -271,13 +271,36 @@ final class HomeCardDerivations {
             let pair = view.coverPair(
                 names: library.attachmentNames,
                 types: library.attachmentTypes)
-            return Entry(
+            let entry = Entry(
                 coverFid: pair.0,
                 coverURL: pair.1,
                 summaryImage: view.summary(isImage: true),
                 summaryText: view.summary(isImage: false),
                 tags: view.tags,
                 ago: view.ago)
+            // 标签派生非事件记行（fix_hashtag_
+            // list_surface_20261204 立、fix_
+            // hashtag_fullchain_20261204 换基
+            // 面，红线第 9 条决策记行）：段落行
+            // 内纯文本含 # 却派生零标签 = 扫描
+            // 口径外的形态（# 在非段落块 / # 后
+            // 无标签字等）——卡面无胶囊的断点
+            // 须能靠 Diag 直接读出，不许只剩
+            // 「没显示」。记行点 = 派生入缓存的
+            // 唯一计算点（每篇每版本一次，常态
+            // 零行）；判读：diag_search
+            // "HOME tagscan"。基面与派生取材
+            // 同面（paraPlainTexts）：旧基面
+            // （首子）下分段形态会令记行误触/
+            // 漏触，取材修复后两面恒同值。
+            if entry.tags.isEmpty,
+               view.paraPlainTexts.contains(
+                   where: { $0.contains("#") }) {
+                DiagLog.shared.log(.warn,
+                    "HOME tagscan memo=\(memo.id) "
+                    + "hash=1 tags=0")
+            }
+            return entry
         }
         entries[key] = made
         order.append(key)
@@ -305,6 +328,14 @@ final class HomeCardDerivations {
         entry(for: memo, library: library).tags
     }
 
+    /// 标签集逗号连接形（桥面回读口径：home.row
+    /// tags 状态键单点消费，无标签为空串）。
+    func tagsJoined(for memo: MemoItem,
+                    library: Library) -> String {
+        tags(for: memo, library: library)
+            .joined(separator: ",")
+    }
+
     func ago(for memo: MemoItem, library: Library)
         -> String {
         entry(for: memo, library: library).ago
@@ -329,5 +360,46 @@ enum HomePerfMemory {
         }
         guard kr == KERN_SUCCESS else { return -1 }
         return Double(info.phys_footprint) / 1_048_576
+    }
+}
+
+// ── 标题行布局 Diag 记行闸（fix_card_align_
+// native_runtime_20261204，[226]）：布局决定
+// （HomeTitleRowMath 输出）是呈现决策点，按
+// 诊断全覆盖口径须有 Diag 记行可读——同
+// （篇 + 行宽取整 + 标签集）一会话只记一
+// 行，防 List 行重演刷满 Diag 容量（2000
+// 行）；装机桥验经 diag_search "HOME
+// titlerow" 逐卡读数（w / titleW / tagW /
+// 每枚胶囊宽+呈现字数）与截图对账。宿主取
+// 本文件（首页量测/诊断族），消费点在
+// MomentHomeGrid.titleRow。
+@MainActor
+enum TitleRowDiagGate {
+    private static var seen: Set<String> = []
+
+    static func record(memoId: String,
+                       rowWidth w: CGFloat,
+                       layout: HomeTitleRowMath.Layout,
+                       tags: [String]) {
+        guard layout.tagAreaWidth > 0 else { return }
+        let key = memoId + "|"
+            + String(Int(w.rounded())) + "|"
+            + tags.joined(separator: "\u{1}")
+        if seen.contains(key) { return }
+        if seen.count > 512 { seen.removeAll() }
+        seen.insert(key)
+        let chips = layout.chips.map {
+            String(format: "%.1f/%d",
+                   $0.width, $0.text.count)
+        }.joined(separator: ",")
+        DiagLog.shared.log(.info,
+            "HOME titlerow memo=\(memoId)"
+            + " w=" + String(format: "%.1f", w)
+            + " titleW="
+            + String(format: "%.1f", layout.titleWidth)
+            + " tagW="
+            + String(format: "%.1f", layout.tagAreaWidth)
+            + " chips=" + chips)
     }
 }

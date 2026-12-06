@@ -691,6 +691,18 @@ final class BridgeDispatcher {
             case .success(let p): ok(p)
             case .failure(let e): fail(e)
             }
+        case "metrics_open_settle":
+            switch BridgeMetricsTools.openSettle(
+                args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
+        case "metrics_input_latency":
+            switch BridgeMetricsTools.inputLatency(
+                args) {
+            case .success(let p): ok(p)
+            case .failure(let e): fail(e)
+            }
         case "backup_restore_snapshot":
             guard let library else {
                 fail(.libraryUnavailable); return

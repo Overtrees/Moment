@@ -24,7 +24,16 @@ pub struct Store {
     /// 读连接写必失败，而隔离原文就在库行里、源库零
     /// 改动即已保全，跳过不丢数据。可写句柄恒 false。
     read_only: bool,
+    /// 合并导入的待决计划（merge.rs）：preview 落
+    /// 暂存后挂此，apply 消费、cancel/替换导入清除；
+    /// None = 无待决合并。暂存区随本字段同生共死
+    /// （Drop 整目录删除）。
+    pending_merge: Option<merge::PendingMerge>,
 }
+
+mod merge;
+
+pub use merge::MergeStats;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImportStats {
@@ -302,6 +311,7 @@ impl Store {
         Ok(Store {
             conn,
             read_only: false,
+            pending_merge: None,
         })
     }
 
@@ -333,6 +343,7 @@ impl Store {
         Ok(Store {
             conn,
             read_only: true,
+            pending_merge: None,
         })
     }
 
@@ -355,6 +366,8 @@ impl Store {
         &mut self,
         zip_path: &Path,
     ) -> Result<(ImportStats, moment_core::MigrationStats)> {
+        // 替换导入使待决合并计划作废（暂存随之回收）。
+        self.pending_merge = None;
         let staging = StagingArea::beside(zip_path)?;
         let mut sink = StagingSink {
             area: &staging,
@@ -381,6 +394,8 @@ impl Store {
         bytes: &[u8],
         store_attachments: bool,
     ) -> Result<(ImportStats, moment_core::MigrationStats)> {
+        // 同 import_backup：替换语义作废待决合并。
+        self.pending_merge = None;
         if store_attachments {
             let staging = StagingArea::in_temp()?;
             let mut sink = StagingSink {
@@ -749,6 +764,60 @@ impl Store {
                         out.insert(fid, meta.mime);
                     }
                 }
+            }
+        }
+        Ok(out)
+    }
+
+    /// 全部附件的实占字节（fid → length(data)，id 升
+    /// 序）：回收页容量感知的唯一体积源——只读长度不
+    /// 取字节本体，呈现侧按引用集对账求和（impl_
+    /// recycle_autopurge）。
+    pub fn attachment_sizes(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, i64>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, length(data) FROM attachments \
+                 ORDER BY id",
+            )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+        })?;
+        let mut out = std::collections::BTreeMap::new();
+        for row in rows {
+            let (id, size) = row?;
+            out.insert(id, size);
+        }
+        Ok(out)
+    }
+
+    /// 全部备忘的内容载荷字节（id → 载荷字节，
+    /// id 升序）：回收页占用口径的内容面——逐篇
+    /// 解析存储 JSON 后按 core 单点
+    /// Memo::content_payload_bytes 计实际内容
+    /// （文本/卡片载荷，结构包装与附件引用不
+    /// 计；空篇恰为 0）。解析失败行（隔离面坏
+    /// 篇）不入表：其内容不可读、载荷无从计，
+    /// 呈现侧缺条目按 0 计（不虚报）。
+    pub fn memo_content_sizes(
+        &self,
+    ) -> Result<std::collections::BTreeMap<String, i64>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id_text, memo_json FROM memos \
+             ORDER BY id_text",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        let mut out = std::collections::BTreeMap::new();
+        for row in rows {
+            let (id, json) = row?;
+            if let Ok(memo) =
+                serde_json::from_str::<Memo>(&json)
+            {
+                out.insert(id, memo.content_payload_bytes());
             }
         }
         Ok(out)
@@ -2250,6 +2319,68 @@ mod snapshot_zip_domain_tests {
 mod audit_full_tests {
     use super::*;
 
+    #[test]
+    fn attachment_sizes_match_stored_bytes() {
+        // 容量对账锁（impl_recycle_autopurge）：sizes
+        // 必须逐值等于实存字节长度——空库空表、写入
+        // 后逐 fid 对账、覆写后跟随新长度。
+        let store = Store::open_in_memory().unwrap();
+        assert!(store.attachment_sizes().unwrap().is_empty());
+        store.put_attachment("a1", b"12345", None).unwrap();
+        store
+            .put_attachment("a2", b"xy", Some("n.png"))
+            .unwrap();
+        let sizes = store.attachment_sizes().unwrap();
+        assert_eq!(sizes.get("a1"), Some(&5));
+        assert_eq!(sizes.get("a2"), Some(&2));
+        assert_eq!(sizes.len(), 2);
+        store.put_attachment("a1", b"z", None).unwrap();
+        assert_eq!(
+            store.attachment_sizes().unwrap().get("a1"),
+            Some(&1)
+        );
+    }
+
+    #[test]
+    fn memo_content_sizes_match_payload_caliber() {
+        // 内容载荷对账锁（fix_recycle_footprint_
+        // content）：空篇恰为 0（用户口径细化正对
+        // 照）、文本篇逐值等于其文本 UTF-8 字节、
+        // 纯引用篇（只有 fileId）为 0——结构包装
+        // 与引用不许凑出非零。
+        let mut store = Store::open_in_memory().unwrap();
+        assert!(store.memo_content_sizes().unwrap().is_empty());
+        let empty: Memo = serde_json::from_str(
+            r#"{"id":"m-empty","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":""}]}]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&empty).unwrap();
+        let text: Memo = serde_json::from_str(
+            r#"{"id":"m-text","title":"题","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"paragraph",
+                         "children":[{"text":"中文ab"}]}]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&text).unwrap();
+        let refs_only: Memo = serde_json::from_str(
+            r#"{"id":"m-img","createdAt":"2026-01-01T00:00:00.000Z",
+                "updatedAt":"2026-01-01T00:00:00.000Z",
+                "doc":[{"id":"b1","type":"image",
+                         "attrs":{"fileId":"att-1"}}]}"#,
+        )
+        .unwrap();
+        store.upsert_memo(&refs_only).unwrap();
+        let sizes = store.memo_content_sizes().unwrap();
+        assert_eq!(sizes.get("m-empty"), Some(&0));
+        assert_eq!(sizes.get("m-text"), Some(&11));
+        assert_eq!(sizes.get("m-img"), Some(&0));
+        assert_eq!(sizes.len(), 3);
+    }
+
     /// E-8：put_attachment 登记新名时保留既有
     /// mime；附件字节与名册同落。
     #[test]
@@ -2936,5 +3067,73 @@ mod orphan_gc_tests {
             )
             .unwrap();
         assert_eq!(raw, "corrupt{");
+    }
+}
+
+#[cfg(test)]
+mod hashtag_search_tests {
+    use super::*;
+
+    fn memo(id: &str, body: &str, updated: &str) -> Memo {
+        serde_json::from_value(serde_json::json!({
+            "id": id,
+            "title": format!("篇{id}"),
+            "createdAt": "2026-01-02T03:04:05.000Z",
+            "updatedAt": updated,
+            "doc": [
+                { "type": "paragraph", "id": format!("{id}-p1"),
+                  "children": [{ "text": body }] }
+            ]
+        }))
+        .unwrap()
+    }
+
+    /// 标签值搜索映射（2026-12-04 hashtag 恢复线
+    /// 实测坐实并锁）：标签以纯文本 #值 存在于正文，
+    /// FTS 内容即 plain_text（含 # 原文）——带 # 查
+    /// 询经 trigram 逐字三元组只命中真带标签的篇，
+    /// 不带 # 查询按值子串命中全部含值篇。两输入形
+    /// 态都命中目标篇、无关篇与纯提及篇不被 # 查询
+    /// 误命中（负对照），编辑改标签后旧值即时零命
+    /// 中、新值命中（upsert 的 FTS 先删后插收敛）。
+    #[test]
+    fn hashtag_value_search_mapping() {
+        let mut store = Store::open_in_memory().unwrap();
+        store.upsert_memo(&memo("tag-a", "周末去爬山 #标签 好天气", "2026-01-02T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("tag-b", "四天三夜 #旅行日记 完结", "2026-01-03T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("tag-c", "普通正文没有标记", "2026-01-04T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("tag-d", "标签在句中无井号", "2026-01-05T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("lat-a", "trip notes #travel and #travel2024 end", "2026-01-06T03:04:05.000Z")).unwrap();
+        store.upsert_memo(&memo("lat-b", "travel without hash", "2026-01-07T03:04:05.000Z")).unwrap();
+
+        // 带 # ：只命中带标签篇（纯提及篇 tag-d /
+        // lat-b 为负对照）。
+        assert_eq!(store.search("#标签").unwrap(), vec!["tag-a".to_string()]);
+        assert_eq!(store.search("#旅行日记").unwrap(), vec!["tag-b".to_string()]);
+        assert_eq!(store.search("#travel").unwrap(), vec!["lat-a".to_string()]);
+        assert_eq!(store.search("#travel2024").unwrap(), vec!["lat-a".to_string()]);
+        // 不带 # ：按值命中全部含值篇（标签篇的正文
+        // 本含值原文，一并命中是值映射的应有之义）。
+        let mut hits = store.search("标签").unwrap();
+        hits.sort();
+        assert_eq!(hits, vec!["tag-a".to_string(), "tag-d".to_string()]);
+        assert_eq!(store.search("旅行日记").unwrap(), vec!["tag-b".to_string()]);
+        let mut hits = store.search("travel").unwrap();
+        hits.sort();
+        assert_eq!(hits, vec!["lat-a".to_string(), "lat-b".to_string()]);
+        // 不存在的值：两形态皆空。
+        assert!(store.search("#不存在的标签").unwrap().is_empty());
+        assert!(store.search("不存在的值").unwrap().is_empty());
+
+        // 紧贴前文（无空格分隔）同样成标签、同样命中。
+        store.upsert_memo(&memo("mid-a", "爬山#标签紧贴前文", "2026-01-08T03:04:05.000Z")).unwrap();
+        let mut hits = store.search("#标签").unwrap();
+        hits.sort();
+        assert_eq!(hits, vec!["mid-a".to_string(), "tag-a".to_string()]);
+        // 编辑收敛：改标签后旧值零命中、新值命中。
+        store.upsert_memo(&memo("mid-a", "爬山#新标签紧贴前文", "2026-01-09T03:04:05.000Z")).unwrap();
+        assert_eq!(store.search("#标签").unwrap(), vec!["tag-a".to_string()]);
+        assert_eq!(store.search("#新标签").unwrap(), vec!["mid-a".to_string()]);
+        assert_eq!(store.search("新标签").unwrap(), vec!["mid-a".to_string()]);
     }
 }

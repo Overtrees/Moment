@@ -1,0 +1,899 @@
+// ── 桥内 UI 自检 · 正文行内标签景（HT236，呈
+// 现改判 2026-12-05 21:35）──
+// hashtag_pill_roundtrip（景 id 沿用、期望改
+// 判）：真实输入路径实跑——经注册表取在席块
+// 的真 UITextView，becomeFirstResponder 后以
+// 真委托链驱动（UITestScenarioUndoRedo.type-
+// ViaDelegateChain：shouldChange → 放行才
+// replace → didChange 落模型；非 feedBlock-
+// Text 的模型喂入）。量法更正（fix_hashtag_
+// enter_form_20261205）：UITextView.insertText
+// 直写文本存储、绕过 shouldChange（0.9.76 真
+// 机计数器实证，见 UndoRedo 驱动件头注）——
+// 旧形态以 insertText 键入回车永不达拆块支，
+// 117 装机步 3 红系量法红；结构键与普通键入
+// 一律走委托链，IME 组字段保留 UITextInput
+// 本道（setMarkedText + insertText 提交即组
+// 字投递本体、App 的提交拍挂在 didChange 消
+// 费面）。断言面（改判后）：
+// 回车前字面（无标记段）→ 回车拆块同拍成形
+// （标记段逐值 + 段首尾前景 == 标签蓝 + 段上
+// 无背景属性 + Diag 成形行 + 正文/runs 逐字
+// 无污染）→ 窗口渲染像素判读（段内有蓝墨、
+// 无整片填充）→ 选区可入标签内 + 删 # 辞焦
+// 后标签溶解 → 与 ==高亮== 并存互不串扰。
+// 旧胶囊断言（片段类在位 / 胶囊填充 + 圆角）
+// 随正文胶囊呈现退役改判（血统：fix_native_
+// 123_verdicts_20261205 件 2；卡面胶囊不在本
+// 景面、由 home_card_tagonly 守）。物理键投
+// 递/IME 组字不在证据面（目录 grades 注明）。
+
+import Foundation
+import SwiftUI
+import UIKit
+
+enum UITestScenarioHashtag {
+
+    private static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestShared.a(name, pass, expected, actual)
+    }
+
+    /// 在席编辑器 + 首个文本块 + 其真文本视图
+    /// （实例随重建换代，每次现取、不缓存）。
+    private static func liveTV(
+        _ ctx: UITestRunContext
+    ) -> (EditorModel, BlockState, EditorTextView)? {
+        guard let ed = UITestShared.seatedEditor(ctx),
+              let block = ed.blocks.first(
+                where: { $0.isText }),
+              let tv = ed.tvForBlock(block.id)
+        else { return nil }
+        return (ed, block, tv)
+    }
+
+    private static func marks(
+        _ tv: UITextView) -> [NSRange] {
+        HashtagTagPaint.markedRanges(
+            in: tv.textStorage)
+    }
+
+    /// 段偏移（文本层原生化重构 S5 适配）：目标
+    /// 块在游程串中的段首偏移——游程视图经 Run-
+    /// Map 换算、单块视图恒 0。本景的键入落点与
+    /// marks 期望值一律经此换算（旧面块内坐标在
+    /// 游程面须加段偏移，坐标单点在此、不散落）。
+    private static func segOffset(
+        _ tv: UITextView, _ blockId: String) -> Int {
+        guard let rc = tv.delegate as? RunCoordinator,
+              let seg = rc.runMap.segment(
+                forBlockId: blockId)
+        else { return 0 }
+        return seg.range.location
+    }
+
+    /// 键入前光标落位目标段段首（游程面：视图共
+    /// 享、光标不随 becomeFirstResponder 自动落
+    /// 目标段，须显式投递；单块面等价 (0,0)）。
+    private static func seatCaret(
+        _ tv: UITextView, _ blockId: String) {
+        tv.selectedRange = NSRange(
+            location: segOffset(tv, blockId),
+            length: 0)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestShared.openStep(),
+            // 步 2：聚焦首块、真输入 #标题——回车
+            // 前必须恒字面（成形时机 = 回车，非逐
+            // 字变形，用户 2026-12-04 钉死）。
+            UITestStep(
+                kind: "invoke",
+                label: "type hashtag literal") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (ed, block, tv) = liveTV(ctx)
+                else {
+                    out.ok = false
+                    out.note = "live tv unavailable"
+                    done(out)
+                    return
+                }
+                ctx.store["srcBlockId"] = block.id
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    seatCaret(tv, block.id)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "#标题")
+                    out.assertions.append(a(
+                        "model_text_synced",
+                        block.text == "#标题",
+                        "#标题", block.text))
+                    out.assertions.append(a(
+                        "literal_before_enter",
+                        marks(tv).isEmpty,
+                        "no tag marks",
+                        "\(marks(tv))"))
+                    out.assertions.append(a(
+                        "editor_seat_kept",
+                        ed.editingBlockId == block.id,
+                        block.id,
+                        ed.editingBlockId ?? "none"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 3：回车（真输入链 → splitBlock →
+            // 源块整串重建）——标签同拍成形：标记
+            // 段逐值 == #标题 全段、正文与 runs 逐
+            // 字无污染、段首尾前景 == 标签蓝、段上
+            // 无背景属性、Diag 成形行。
+            UITestStep(
+                kind: "invoke",
+                label: "enter forms tag") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let (_, block, tv) = liveTV(ctx)
+                else {
+                    out.ok = false
+                    out.note = "live tv unavailable"
+                    done(out)
+                    return
+                }
+                UITestScenarioUndoRedo
+                    .typeViaDelegateChain(tv, "\n")
+                ctx.poll(timeoutMs: 5000) {
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          ed.blocks.count >= 2,
+                          let src = ed.blocks.first(
+                            where: { $0.id == block.id }),
+                          let tv2 = ed.tvForBlock(src.id)
+                    else { return false }
+                    // 期望段 = 源块段首（游程坐标）
+                    // + 块内 (0,3)。
+                    let want = [NSRange(
+                        location: segOffset(
+                            tv2, src.id),
+                        length: 3)]
+                    return marks(tv2) == want
+                } done: { formed in
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          let src = ed.blocks.first(
+                            where: { $0.id == block.id }),
+                          let tv2 = ed.tvForBlock(src.id)
+                    else {
+                        out.ok = false
+                        out.note = "source block lost"
+                        done(out)
+                        return
+                    }
+                    out.assertions.append(a(
+                        "tag_formed_on_enter", formed,
+                        "marks == [(segStart,3)]",
+                        "\(marks(tv2))"))
+                    out.assertions.append(a(
+                        "source_text_intact",
+                        src.text == "#标题",
+                        "#标题", src.text))
+                    let runsText = src.runs.map {
+                        $0["text"] as? String ?? ""
+                    }.joined()
+                    out.assertions.append(a(
+                        "runs_unpolluted",
+                        runsText == "#标题",
+                        "#标题", runsText))
+                    // 涂装真值（改判）：段首（`#` 本
+                    // 体位）与段尾前景逐点 == 标签蓝
+                    // ——动态色按视图 traits 解析后比
+                    // 对（`#` 位 == accent 即证字形
+                    // 在位且同蓝、无透明抑制）；段上
+                    // 不得有背景属性（无填充面）。
+                    let traits = tv2.traitCollection
+                    let accent = T.glassLabelAccentUI
+                        .resolvedColor(with: traits)
+                    func rgba(_ c: UIColor)
+                        -> (CGFloat, CGFloat,
+                            CGFloat, CGFloat) {
+                        var r: CGFloat = 0
+                        var g: CGFloat = 0
+                        var b: CGFloat = 0
+                        var al: CGFloat = 0
+                        c.getRed(&r, green: &g,
+                                 blue: &b, alpha: &al)
+                        return (r, g, b, al)
+                    }
+                    let want = rgba(accent)
+                    func isAccent(_ raw: Any?) -> Bool {
+                        guard let c = raw as? UIColor
+                        else { return false }
+                        let v = rgba(c.resolvedColor(
+                            with: traits))
+                        return abs(v.0 - want.0) < 0.02
+                            && abs(v.1 - want.1) < 0.02
+                            && abs(v.2 - want.2) < 0.02
+                            && v.3 > 0.9
+                    }
+                    let markRange = marks(tv2).first
+                    let headOK = markRange.map {
+                        isAccent(tv2.textStorage
+                            .attribute(.foregroundColor,
+                                at: $0.location,
+                                effectiveRange: nil))
+                    } ?? false
+                    let tailOK = markRange.map {
+                        isAccent(tv2.textStorage
+                            .attribute(.foregroundColor,
+                                at: $0.location
+                                    + $0.length - 1,
+                                effectiveRange: nil))
+                    } ?? false
+                    out.assertions.append(a(
+                        "tag_color_formed",
+                        headOK && tailOK,
+                        "fg == accent at # and tail",
+                        "head=\(headOK) "
+                            + "tail=\(tailOK)"))
+                    var fillFound = false
+                    if let markRange {
+                        tv2.textStorage
+                            .enumerateAttribute(
+                                .backgroundColor,
+                                in: markRange,
+                                options: []
+                            ) { v, _, _ in
+                                if v != nil {
+                                    fillFound = true
+                                }
+                            }
+                    }
+                    out.assertions.append(a(
+                        "tag_no_fill_attr", !fillFound,
+                        "no background attr on span",
+                        fillFound ? "present"
+                            : "absent"))
+                    let diagHit = ctx.windowEntries()
+                        .contains {
+                            $0.text.contains(
+                                "EDIT hashtag form")
+                        }
+                    out.assertions.append(a(
+                        "diag_form_logged", diagHit,
+                        "EDIT hashtag form line",
+                        diagHit ? "seen" : "missing"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+            // 步 4：像素判读——窗口整页渲染采样：
+            // 段矩形内须有标签蓝墨（字形以 accent
+            // 绘出）、且绝大部分内点与段外背景同
+            // 色（无整片填充的像素证据；旧胶囊填
+            // 充/圆角判读随改判退役）。
+            UITestStep(
+                kind: "assert",
+                label: "tag pixel readout") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let srcId = ctx.store[
+                        "srcBlockId"] as? String,
+                      let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let tv = ed.tvForBlock(srcId),
+                      let lm = tv.textLayoutManager,
+                      let window = tv.window
+                else {
+                    out.ok = false
+                    out.note = "pixel surface unavailable"
+                    done(out)
+                    return
+                }
+                let range = marks(tv).first
+                guard let range,
+                      let segStart = lm.location(
+                        lm.documentRange.location,
+                        offsetBy: range.location),
+                      let segEnd = lm.location(
+                        segStart,
+                        offsetBy: range.length),
+                      let segRange = NSTextRange(
+                        location: segStart, end: segEnd)
+                else {
+                    out.ok = false
+                    out.note = "no tag range"
+                    done(out)
+                    return
+                }
+                var segRect: CGRect?
+                lm.enumerateTextSegments(
+                    in: segRange, type: .standard,
+                    options: []
+                ) { _, rect, _, _ in
+                    segRect = rect
+                    return false
+                }
+                guard let segRect else {
+                    out.ok = false
+                    out.note = "no segment rect"
+                    done(out)
+                    return
+                }
+                // 段矩形即字形域（改判后无横向外
+                // 扩、无行高钳制：旧 0.34 pad 与
+                // 1.62 高比为胶囊几何、已退役）。
+                let winSeg = tv.convert(
+                    segRect.offsetBy(
+                        dx: tv.textContainerInset.left,
+                        dy: tv.textContainerInset.top),
+                    to: nil)
+                guard let px = Self.windowPixels(
+                    window) else {
+                    out.ok = false
+                    out.note = "window render failed"
+                    done(out)
+                    return
+                }
+                func sample(_ p: CGPoint)
+                    -> (Int, Int, Int)? {
+                    let x = Int(p.x), y = Int(p.y)
+                    guard x >= 0, y >= 0,
+                          x < px.w, y < px.h
+                    else { return nil }
+                    let i = (y * px.w + x) * 4
+                    return (Int(px.buf[i]),
+                            Int(px.buf[i + 1]),
+                            Int(px.buf[i + 2]))
+                }
+                func dist(
+                    _ c1: (Int, Int, Int)?,
+                    _ c2: (Int, Int, Int)?) -> Int {
+                    guard let c1, let c2 else {
+                        return -1
+                    }
+                    return abs(c1.0 - c2.0)
+                        + abs(c1.1 - c2.1)
+                        + abs(c1.2 - c2.2)
+                }
+                // 背景参照：段首左侧 3pt（本景源块
+                // 文本以标签起头、段首即行首、其左
+                // 为容器留白）；取不到回退段上方。
+                let bgRef = sample(CGPoint(
+                        x: winSeg.minX - 3,
+                        y: winSeg.midY))
+                    ?? sample(CGPoint(
+                        x: winSeg.midX,
+                        y: winSeg.minY - 4))
+                // 内点网格采样：蓝墨 = 蓝通道显著
+                // 高于红/绿（accent 双主题值
+                // #005BBB/#72B7FF 皆满足、页面背
+                // 景 #DAE3F0 的蓝红差仅 22、不达
+                // 门）；异色 = 与背景参照距 > 24
+                // （填充面会令几乎全部内点异色、
+                // 纯字形只占笔画小 share）。
+                var blue = 0
+                var filled = 0
+                var total = 0
+                for fx in stride(from: 0.12,
+                                 through: 0.88,
+                                 by: 0.095) {
+                    for fy in stride(from: 0.2,
+                                     through: 0.8,
+                                     by: 0.2) {
+                        let p = CGPoint(
+                            x: winSeg.minX
+                                + winSeg.width
+                                * CGFloat(fx),
+                            y: winSeg.minY
+                                + winSeg.height
+                                * CGFloat(fy))
+                        guard let c = sample(p)
+                        else { continue }
+                        total += 1
+                        if c.2 - c.0 > 60,
+                           c.2 - c.1 > 30 {
+                            blue += 1
+                        }
+                        if dist(c, bgRef) > 24 {
+                            filled += 1
+                        }
+                    }
+                }
+                out.assertions.append(a(
+                    "tag_blue_ink_present",
+                    blue >= 3,
+                    "blue ink samples >= 3",
+                    "blue=\(blue)/\(total)"))
+                out.assertions.append(a(
+                    "tag_fill_absent",
+                    total > 0
+                        && filled * 100
+                            / max(total, 1) < 45,
+                    "filled share < 45%",
+                    "filled=\(filled)/\(total)"))
+                out.ok = out.assertions
+                    .allSatisfy { $0.pass }
+                done(out)
+            },
+            // 步 5：选区可入标签内任意偏移（标签
+            // 是显示层、文本仍是普通字面）；删 #
+            // 后辞焦——非编辑态刷新须把标签溶解
+            // （收敛断言）。
+            UITestStep(
+                kind: "invoke",
+                label: "edit in tag + dissolve") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let srcId = ctx.store[
+                        "srcBlockId"] as? String,
+                      let ed = UITestShared
+                        .seatedEditor(ctx),
+                      let src = ed.blocks.first(
+                        where: { $0.id == srcId }),
+                      let tv = ed.tvForBlock(srcId)
+                else {
+                    out.ok = false
+                    out.note = "source tv unavailable"
+                    done(out)
+                    return
+                }
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "refocus not landed"
+                        done(out)
+                        return
+                    }
+                    // 选区坐标 = 段首 + 块内偏移
+                    // （游程换算，segOffset 单点）。
+                    let off = segOffset(tv, srcId)
+                    tv.selectedRange = NSRange(
+                        location: off + 1, length: 1)
+                    out.assertions.append(a(
+                        "selection_inside_tag",
+                        tv.selectedRange == NSRange(
+                            location: off + 1,
+                            length: 1),
+                        "(seg+1,1)",
+                        "\(tv.selectedRange)"))
+                    // 删 # 本体：委托链以选区 (段首,
+                    // 1) + 空替换投递（与旧 delete-
+                    // Backward 在落点 (1,0) 的删除等
+                    // 值，但经 shouldChange 真链）。
+                    tv.selectedRange = NSRange(
+                        location: off, length: 1)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "")
+                    out.assertions.append(a(
+                        "hash_deleted",
+                        src.text == "标题",
+                        "标题", src.text))
+                    _ = tv.resignFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        guard let tvNow = ed.tvForBlock(
+                            srcId) else { return false }
+                        return marks(tvNow).isEmpty
+                    } done: { dissolved in
+                        let now = ed.tvForBlock(srcId)
+                            .map { marks($0) } ?? []
+                        out.assertions.append(a(
+                            "tag_dissolved_on_blur",
+                            dissolved,
+                            "no tag marks",
+                            "\(now)"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 6：并存——同段 ==高亮== 与 #标签：
+            // 回车成形后标签只落标签段、高亮底仍
+            // 在、正文逐字不变（既有 acts 不回归）。
+            UITestStep(
+                kind: "invoke",
+                label: "coexist with highlight") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                guard let ed = UITestShared
+                    .seatedEditor(ctx),
+                      let blank = ed.blocks.first(
+                        where: { $0.isText
+                            && $0.text.isEmpty }),
+                      let tv = ed.tvForBlock(blank.id)
+                else {
+                    out.ok = false
+                    out.note = "blank block unavailable"
+                    done(out)
+                    return
+                }
+                _ = tv.becomeFirstResponder()
+                ctx.poll(timeoutMs: 5000) {
+                    tv.isFirstResponder
+                } done: { focused in
+                    guard focused else {
+                        out.ok = false
+                        out.note = "focus not landed"
+                        done(out)
+                        return
+                    }
+                    seatCaret(tv, blank.id)
+                    let literal = "==高亮== 与 #标签"
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, literal)
+                    UITestScenarioUndoRedo
+                        .typeViaDelegateChain(tv, "\n")
+                    // #标签 段：块内字面下标 10 起、
+                    // 长 3（== 高亮 == ␣ 与 ␣ # 标
+                    // 签）；游程面期望 = 段首 + 10。
+                    ctx.poll(timeoutMs: 5000) {
+                        guard let tvNow = ed.tvForBlock(
+                            blank.id) else {
+                            return false
+                        }
+                        let want = [NSRange(
+                            location: segOffset(
+                                tvNow, blank.id) + 10,
+                            length: 3)]
+                        return marks(tvNow) == want
+                    } done: { formed in
+                        let tvNow = ed.tvForBlock(
+                            blank.id) ?? tv
+                        var tint = false
+                        tvNow.textStorage
+                            .enumerateAttribute(
+                                .backgroundColor,
+                                in: NSRange(
+                                    location: 0,
+                                    length: tvNow
+                                        .textStorage
+                                        .length)
+                            ) { v, _, _ in
+                                if v != nil {
+                                    tint = true
+                                }
+                            }
+                        out.assertions.append(a(
+                            "coexist_tag_formed", formed,
+                            "marks == [(seg+10,3)]",
+                            "\(marks(tvNow))"))
+                        out.assertions.append(a(
+                            "coexist_text_intact",
+                            blank.text == literal,
+                            literal, blank.text))
+                        out.assertions.append(a(
+                            "coexist_highlight_kept",
+                            tint,
+                            "highlight tint present",
+                            tint ? "present" : "absent"))
+                        out.ok = out.assertions
+                            .allSatisfy { $0.pass }
+                        done(out)
+                    }
+                }
+            },
+            // 步 7：IME 组字提交成形（fix_hashtag_
+            // fullchain_20261204）——以 setMarked-
+            // Text/insertText 模拟组字全程（与真
+            // IME 同一 delegate 链：组字期 should-
+            // Change 被 marked 守卫放行、回车提交
+            // 不达拆块支；提交拍 didChange 全量同
+            // 步 + 成形触发）：# 直输 → 拼音组字
+            // → insertText 提交。断言：提交后块
+            // 仍持焦（未走失焦刷新面）而标签已成
+            // 形 + 提交成形 Diag 行在账。尾段回车
+            // 拆块为步 8 留空块。
+            UITestStep(
+                kind: "invoke",
+                label: "ime commit forms tag") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                ctx.poll(timeoutMs: 5000) {
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          ed.tvForBlock(blank.id) != nil
+                    else { return false }
+                    return true
+                } done: { ready in
+                    guard ready,
+                          let ed = UITestShared
+                            .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          let tv = ed.tvForBlock(blank.id)
+                    else {
+                        out.ok = false
+                        out.note = "blank block unavailable"
+                        done(out)
+                        return
+                    }
+                    ctx.store["imeBlockId"] = blank.id
+                    _ = tv.becomeFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        tv.isFirstResponder
+                    } done: { focused in
+                        guard focused else {
+                            out.ok = false
+                            out.note = "focus not landed"
+                            done(out)
+                            return
+                        }
+                        seatCaret(tv, blank.id)
+                        UITestScenarioUndoRedo
+                            .typeViaDelegateChain(tv, "#")
+                        tv.setMarkedText(
+                            "duhang",
+                            selectedRange: NSRange(
+                                location: 0, length: 6))
+                        tv.insertText("独行")
+                        ctx.poll(timeoutMs: 5000) {
+                            guard let tvNow = ed
+                                .tvForBlock(blank.id)
+                            else { return false }
+                            // 期望段 = 段首 + 块内
+                            // (0,3)（游程换算）。
+                            let want = [NSRange(
+                                location: segOffset(
+                                    tvNow, blank.id),
+                                length: 3)]
+                            return tvNow.isFirstResponder
+                                && marks(tvNow) == want
+                        } done: { formed in
+                            let tvNow = ed.tvForBlock(
+                                blank.id) ?? tv
+                            out.assertions.append(a(
+                                "ime_commit_text",
+                                blank.text == "#独行",
+                                "#独行", blank.text))
+                            out.assertions.append(a(
+                                "ime_tag_formed_focused",
+                                formed,
+                                "marks == [(seg,3)] FR",
+                                "\(marks(tvNow))"))
+                            let diagHit = ctx
+                                .windowEntries()
+                                .contains {
+                                    $0.text.contains(
+                                        "EDIT hashtag "
+                                        + "commit-form "
+                                        + blank.id)
+                                }
+                            out.assertions.append(a(
+                                "ime_diag_commit_form",
+                                diagHit,
+                                "commit-form line",
+                                diagHit ? "seen"
+                                    : "missing"))
+                            // 尾段拆块留空块（步 8）：
+                            // 结构键走委托链真拆块。
+                            UITestScenarioUndoRedo
+                                .typeViaDelegateChain(
+                                    tvNow, "\n")
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            },
+            // 步 8：组字提交负对照——无标签的组字
+            // 提交不得成形、不得记 commit-form 行
+            // （触发空转的确定性回落）。
+            UITestStep(
+                kind: "invoke",
+                label: "ime commit plain no tag") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                ctx.poll(timeoutMs: 5000) {
+                    guard let ed = UITestShared
+                        .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          ed.tvForBlock(blank.id) != nil
+                    else { return false }
+                    return true
+                } done: { ready in
+                    guard ready,
+                          let ed = UITestShared
+                            .seatedEditor(ctx),
+                          let blank = ed.blocks.first(
+                            where: { $0.isText
+                                && $0.text.isEmpty }),
+                          let tv = ed.tvForBlock(blank.id)
+                    else {
+                        out.ok = false
+                        out.note = "blank block unavailable"
+                        done(out)
+                        return
+                    }
+                    _ = tv.becomeFirstResponder()
+                    ctx.poll(timeoutMs: 5000) {
+                        tv.isFirstResponder
+                    } done: { focused in
+                        guard focused else {
+                            out.ok = false
+                            out.note = "focus not landed"
+                            done(out)
+                            return
+                        }
+                        seatCaret(tv, blank.id)
+                        UITestScenarioUndoRedo
+                            .typeViaDelegateChain(tv, "随记")
+                        tv.setMarkedText(
+                            "mingtian",
+                            selectedRange: NSRange(
+                                location: 0, length: 8))
+                        tv.insertText("明天")
+                        ctx.poll(timeoutMs: 5000) {
+                            blank.text == "随记明天"
+                        } done: { synced in
+                            out.assertions.append(a(
+                                "ime_plain_text",
+                                synced,
+                                "随记明天", blank.text))
+                            out.assertions.append(a(
+                                "ime_plain_no_tag",
+                                marks(tv).isEmpty,
+                                "no tag marks",
+                                "\(marks(tv))"))
+                            let diagHit = ctx
+                                .windowEntries()
+                                .contains {
+                                    $0.text.contains(
+                                        "EDIT hashtag "
+                                        + "commit-form "
+                                        + blank.id)
+                                }
+                            out.assertions.append(a(
+                                "ime_plain_no_diag",
+                                !diagHit,
+                                "no commit-form line",
+                                diagHit ? "seen"
+                                    : "absent"))
+                            out.ok = out.assertions
+                                .allSatisfy { $0.pass }
+                            done(out)
+                        }
+                    }
+                }
+            },
+            UITestShared.closeStep(),
+        ]
+    }
+
+    /// 窗口整页渲染 → RGBA 像素缓冲（scale 1、
+    /// 点==像素；CG 位图上下翻转在采样侧换算）。
+    private static func windowPixels(
+        _ window: UIWindow
+    ) -> (buf: [UInt8], w: Int, h: Int)? {
+        let size = window.bounds.size
+        guard size.width > 0, size.height > 0
+        else { return nil }
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        fmt.opaque = true
+        let img = UIGraphicsImageRenderer(
+            size: size, format: fmt).image { _ in
+            window.drawHierarchy(
+                in: window.bounds,
+                afterScreenUpdates: true)
+        }
+        guard let cg = img.cgImage else { return nil }
+        let w = cg.width, h = cg.height
+        var buf = [UInt8](repeating: 0,
+                           count: w * h * 4)
+        guard let ctx = CGContext(
+            data: &buf, width: w, height: h,
+            bitsPerComponent: 8, bytesPerRow: w * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo
+                .premultipliedLast.rawValue)
+        else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(cg, in: CGRect(x: 0, y: 0,
+                                width: w, height: h))
+        return (buf, w, h)
+    }
+}
+
+// ── home_card_tagonly（fix_hashtag_fullchain_
+// 20261204）：整段单标签形态的列表面收口景——
+// 夹具（.tagOnly：整段一标签的 run 分段三变
+// 体 + 无标签段 + 待办负对照，首变体居首块）
+// 的卡面标签集三面同值（行面状态键 / 派生本
+// 体 / 桥读面）。旧取材（段落首子）下三变体
+// 恒空集或截断值、本景恒红；取材修复（段落
+// 行内纯文本拼接）后全过——分段形态命中与
+// 标题位不免除呈现由期望集逐值相等守（少一
+// 枚/错一字/多一枚待办标签即红）。本景置本
+// 文件（标签链场景族同置；MomentBridgeUI-
+// TestHome.swift 已达体量锁 1000 行）。
+
+enum UITestScenarioHomeCardTagOnly {
+
+    static func a(
+        _ name: String, _ pass: Bool,
+        _ expected: String, _ actual: String
+    ) -> UITestAssertion {
+        UITestHomeSurfaces.a(
+            name, pass, expected, actual)
+    }
+
+    static func steps() -> [UITestStep] {
+        [
+            UITestStep(
+                kind: "assert",
+                label: "tagonly card tags three-face") {
+                ctx, done in
+                var out = UITestStepOutcome()
+                let want = ["独行", "远方", "空首"]
+                ctx.poll(timeoutMs: 5000) {
+                    UITestHomeSurfaces.rowEntry(
+                        ctx.fixtureId) != nil
+                } done: { seated in
+                    guard seated else {
+                        out.ok = false
+                        out.note = "fixture row "
+                            + "missing"
+                        done(out)
+                        return
+                    }
+                    let rowTags = UITestHomeSurfaces
+                        .rowState(ctx.fixtureId,
+                                  "tags") ?? "none"
+                    out.assertions.append(a(
+                        "row_tags_state",
+                        rowTags == want.joined(
+                            separator: ","),
+                        want.joined(separator: ","),
+                        rowTags))
+                    let memo = ctx.library.memos
+                        .first(where: {
+                            $0.id == ctx.fixtureId
+                        })
+                    let view = memo.map {
+                        ctx.library.persistedView($0)
+                    }
+                    let derived = view?.tags ?? []
+                    out.assertions.append(a(
+                        "derive_tags",
+                        derived == want,
+                        "\(want)", "\(derived)"))
+                    let summaryTags = view.flatMap {
+                        BridgeReadTools.memoSummary(
+                            $0)["tags"] as? [String]
+                    } ?? []
+                    out.assertions.append(a(
+                        "readface_tags",
+                        summaryTags == want,
+                        "\(want)", "\(summaryTags)"))
+                    out.ok = out.assertions
+                        .allSatisfy { $0.pass }
+                    done(out)
+                }
+            },
+        ]
+    }
+}

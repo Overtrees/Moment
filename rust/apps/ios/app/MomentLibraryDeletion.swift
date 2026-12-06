@@ -95,6 +95,9 @@ extension Library {
                 else { return }
                 self.undoToastId = nil
                 self.undoToastWork = nil
+                // 到期退场同散撤销组（与收起单点
+                // 同口径：组只在 toast 在屏期成立）。
+                self.undoToastGroup = []
             }
             self.undoToastWork = dismiss
             DispatchQueue.main.asyncAfter(
@@ -117,6 +120,9 @@ extension Library {
         undoToastWork?.cancel()
         undoToastWork = nil
         undoToastId = nil
+        // 撤销组随 toast 同生命周期：收起即组散
+        // （组撤销只在 toast 在屏期成立）。
+        undoToastGroup = []
     }
 
     /// 按目标收起（fix_cover_fid_follow 收起单
@@ -146,6 +152,8 @@ extension Library {
         guard let staged = stagePendingDeletion(item)
         else { return }
         let now = staged.atMs
+        // 单篇软删恒空撤销组（撤销目标 = 本篇）。
+        undoToastGroup = []
         presentUndoToast(id: item.id)
         // 提交点耐久行（fix_single_delete_
         // crash，0.9.81 合流保留）：模型层变更
@@ -210,6 +218,72 @@ extension Library {
         touchMemos()
         pendingDeletions[item.id] = (it, now)
         return (it, now)
+    }
+
+    /// 批量软删（impl_list_multiselect 多选删除）：
+    /// 与单篇 softRemove 同链——逐篇经登记核心
+    /// stagePendingDeletion（身份键控/打标落盘/
+    /// 摘列表/登记待删集逐项同口径，不新开删除
+    /// 路径），呈现收敛为一次 toast：呈现目标 =
+    /// 末篇（最近一篇语义），撤销组 = 全部实登记
+    /// 篇 id（提交序），toast 撤销整组恢复（见
+    /// restoreUndoToastGroup）。逐篇落盘失败只跳
+    /// 该篇（核心已记 error 行），余篇继续——批
+    /// 量账以实登记集为准，意图行与提交行对账。
+    func softRemoveBatch(_ items: [MemoItem]) {
+        if writeBlocked("delete") { return }
+        DiagLog.shared.log(.info,
+            "APP multi delete tap n=\(items.count) "
+            + "ids=\(items.map(\.id).joined(separator: ","))")
+        var stagedIds: [String] = []
+        for item in items {
+            if stagePendingDeletion(item) != nil {
+                stagedIds.append(item.id)
+            }
+        }
+        guard let last = stagedIds.last else {
+            DiagLog.shared.log(.warn,
+                "批量软删零登记（全数落盘失败或"
+                + "只读）n=\(items.count)")
+            return
+        }
+        undoToastGroup = stagedIds
+        presentUndoToast(id: last)
+        DiagLog.shared.log(.info,
+            "批量软删提交 n=\(stagedIds.count)/"
+            + "\(items.count) "
+            + "ids=\(stagedIds.joined(separator: ","))")
+        DiagLog.shared.flushNow()
+    }
+
+    /// 撤销组整组恢复（多选删除的 toast 撤销面）：
+    /// 逐篇走 restorePendingDeletion 同一核心（逆
+    /// 提交序，与连删后逐篇撤销的终态等价：全组
+    /// 回列表、摘标落盘逐篇为据）。组在首篇恢复
+    /// 命中呈现目标时随 toast 收起清空——本函数
+    /// 先把组取到本地再逐篇恢复，不受中途清空影
+    /// 响。返回实恢复篇数（消费方/场景对账面）。
+    @discardableResult
+    func restoreUndoToastGroup() -> Int {
+        let group = undoToastGroup
+        guard group.count > 1 else {
+            if let only = group.first {
+                return restorePendingDeletion(id: only)
+                    ? 1 : 0
+            }
+            return 0
+        }
+        var restored = 0
+        for id in group.reversed() {
+            if restorePendingDeletion(id: id) {
+                restored += 1
+            }
+        }
+        undoToastGroup = []
+        DiagLog.shared.log(.info,
+            "批量撤销恢复 n=\(restored)/\(group.count)")
+        DiagLog.shared.flushNow()
+        return restored
     }
 
     /// 静默内部删除（fix_cover_fid_follow 语义
@@ -450,6 +524,130 @@ extension Library {
             DiagLog.shared.log(.error,
                 "删除失败（库未打开）id=\(id)")
         }
+    }
+
+    /// 自动清理开关现值（默认开）：键缺失视为
+    /// 开——与回收页 @AppStorage 的默认值同口径
+    /// （键名单点在待删核心 autopurgeDefaultsKey）。
+    var recycleAutopurgeEnabled: Bool {
+        let d = UserDefaults.standard
+        guard d.object(
+            forKey: PendingDeletionCore
+                .autopurgeDefaultsKey) != nil
+        else { return true }
+        return d.bool(
+            forKey: PendingDeletionCore
+                .autopurgeDefaultsKey)
+    }
+
+    /// 启动自动清理（impl_recycle_autopurge，
+    /// P-11）：挂 Library.load 完成收尾、与
+    /// OrphanSweep 同点——全量发布后待删集已按
+    /// 落盘标记再水化完备。到期计划经待删核心
+    /// 单点裁定，逐篇以登记时刻走定删漏斗
+    /// commitPendingDeletion(id:armedAtMs:)
+    /// （全定删唯一漏斗，不新开删除路径；孤儿
+    /// 附件回收在漏斗内同程收口）。快照保留策
+    /// 略（桥快照 10 份/7 天）是备份域、与本清
+    /// 理不同面，互不触碰。决策行每启动一行：
+    /// 开关态/到期数/实清数恒记，未执行（只读
+    /// 拦截）亦记行——非事件可稽（红线 9）。
+    func runRecycleAutopurge() {
+        let enabled = recycleAutopurgeEnabled
+        let marks = pendingDeletions.map {
+            (id: $0.key, atMs: $0.value.atMs)
+        }
+        let plan = PendingDeletionCore.autopurgePlan(
+            enabled: enabled, marks: marks,
+            nowMs: Self.epochMs())
+        if writeBlocked("delete") {
+            DiagLog.shared.log(.info,
+                "RECYCLE autopurge skip readonly"
+                + " enabled=\(enabled ? 1 : 0)"
+                + " due=\(plan.count)")
+            return
+        }
+        var purged = 0
+        for id in plan {
+            guard let at = pendingDeletions[id]?.atMs
+            else { continue }
+            commitPendingDeletion(id: id, armedAtMs: at)
+            if pendingDeletions[id] == nil {
+                purged += 1
+            }
+        }
+        DiagLog.shared.log(.info,
+            "RECYCLE autopurge check"
+            + " enabled=\(enabled ? 1 : 0)"
+            + " due=\(plan.count) purged=\(purged)")
+        if purged > 0 {
+            DiagLog.shared.flushNow()
+        }
+    }
+
+    /// 回收占用（呈现真值，回收页容量行单点）：
+    /// 篇数 = 待删集量；体积 = 待删独占附件的
+    /// 实占字节 + 待删各篇的内容载荷字节（口
+    /// 径在待删核心 footprint：附件减与在库共
+    /// 享者、内容只计实际载荷——结构包装与引
+    /// 用不计、空篇恰为 0），体积源经 FFI
+    /// attachmentSizesJson / memoContentSizesJson
+    /// 只读长度与载荷、不取字节本体。库未开/
+    /// 附件源失败回 (篇数, 0)；内容源失败降级
+    /// 只计附件面（Diag 行 textSrc=err 记账、
+    /// 不清零已得面）。
+    func recycleFootprint()
+        -> (count: Int, bytes: Int64) {
+        let count = pendingDeletions.count
+        guard let lib,
+              let json = try? lib
+                .attachmentSizesJson(),
+              let data = json.data(using: .utf8),
+              let obj = try? JSONSerialization
+                .jsonObject(with: data)
+                as? [String: NSNumber]
+        else { return (count, 0) }
+        var sizes: [String: Int64] = [:]
+        for (k, v) in obj {
+            sizes[k] = v.int64Value
+        }
+        var contentSizes: [String: Int64] = [:]
+        var contentOk = false
+        if let cjson = try? lib
+                .memoContentSizesJson(),
+           let cdata = cjson.data(using: .utf8),
+           let cobj = try? JSONSerialization
+                .jsonObject(with: cdata)
+                as? [String: NSNumber] {
+            for (k, v) in cobj {
+                contentSizes[k] = v.int64Value
+            }
+            contentOk = true
+        }
+        var pendingRefs = Set<String>()
+        for entry in pendingDeletions.values {
+            pendingRefs.formUnion(
+                PendingDeletionCore.refs(
+                    ofRaw: entry.item.raw))
+        }
+        var liveRefs = Set<String>()
+        for m in memos {
+            liveRefs.formUnion(
+                PendingDeletionCore.refs(
+                    ofRaw: m.raw))
+        }
+        let fp = PendingDeletionCore.footprint(
+            pendingRefs: pendingRefs,
+            liveRefs: liveRefs, sizes: sizes,
+            pendingIds: Set(pendingDeletions.keys),
+            contentSizes: contentSizes)
+        DiagLog.shared.log(.info,
+            "RECYCLE footprint n=\(count)"
+            + " attach=\(fp.bytes - fp.textBytes)"
+            + " text=\(fp.textBytes)"
+            + " total=\(fp.bytes)"
+            + " textSrc=\(contentOk ? "ok" : "err")")
+        return (count, fp.bytes)
     }
 
 }

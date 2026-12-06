@@ -13,6 +13,20 @@ import UIKit
 
 struct MdMathView: View {
     var tex: String
+    /// 渲染态点公式图回编辑态（设计 §5.9②）：
+    /// 宿主块与模型在位时挂点按 → beginMdEdit
+    /// 落 TeX 区间；nil = 纯呈现面（无宿主口
+    /// 径处）。
+    var editor: EditorModel? = nil
+    var block: BlockState? = nil
+    /// 源区间直入（公式源区间线 2026-12-05）：
+    /// 段内 display 组由 MdSegsView 以解析树
+    /// Math 段的 start/openLen 传入，点按走区
+    /// 间入口（命中被点段本身）；nil = 块级
+    /// MdBlock::Math 面，走 mathTex 扫描入口
+    /// （既有口径不回退）。
+    var srcStart: Int? = nil
+    var srcOpenLen: Int = 2
     @ObservedObject private var store =
         MathImageStore.shared
     // 失败文案字号（旧形态同值：body 相对
@@ -21,6 +35,26 @@ struct MdMathView: View {
     private var f14: CGFloat = 14
 
     var body: some View {
+        Group {
+            if let editor, let block {
+                content.onTapGesture {
+                    if let srcStart {
+                        editor.beginMdEdit(
+                            block, mathStart: srcStart,
+                            openLen: srcOpenLen, tex: tex)
+                    } else {
+                        editor.beginMdEdit(block,
+                                           mathTex: tex)
+                    }
+                }
+            } else {
+                content
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch store.entry(tex: tex, fontSize: 16,
                            display: true) {
         case .ready(let img, _):

@@ -75,6 +75,8 @@ struct BridgeSettingsView: View {
             Spacer()
             Toggle("", isOn: isOn)
                 .labelsHidden()
+                // P-06：空标题 Toggle 以行名作标签。
+                .accessibilityLabel(name)
                 .disabled(disabled)
         }
     }
@@ -128,6 +130,9 @@ struct BridgeSettingsView: View {
                             get: { bridge.enabled },
                             set: { bridge.setEnabled($0) }))
                             .labelsHidden()
+                            // P-06：空标题 Toggle 补标签。
+                            .accessibilityLabel(
+                                Lang.t("bridge.enable"))
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
@@ -151,6 +156,9 @@ struct BridgeSettingsView: View {
                             get: { MomentLiveOps.notifyEnabled },
                             set: { MomentLiveOps.setNotifyEnabled($0) }))
                             .labelsHidden()
+                            // P-06：空标题 Toggle 补标签。
+                            .accessibilityLabel(
+                                Lang.t("bridge.notify"))
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)

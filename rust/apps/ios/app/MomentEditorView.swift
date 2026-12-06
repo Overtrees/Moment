@@ -138,6 +138,14 @@ struct EditorView: View {
         /// 测——只许由平台通知喂入，不许再从任何
         /// 几何量派生（防回潮，F29-2 锁）。
         @Published var kbVisible = false
+        /// 键盘真高（同一通知单点喂入：keyboard-
+        /// FrameEnd 的 height、隐藏归 0）——悬浮
+        /// MD 条的停靠单源（0.9.125 根治：122 的
+        /// kbPad 安全区派生在真机令浮条落点失
+        /// 准，本量只认平台给的键盘帧、不从任
+        /// 何几何量派生；kbPad 仍供内容底距的
+        /// 量测类消费、与本量分工不混）。
+        @Published var kbHeight: CGFloat = 0
         private var kbTokens: [NSObjectProtocol] = []
 
         init() {
@@ -173,6 +181,10 @@ struct EditorView: View {
         /// 生 → 呈现」断在哪段。
         private func setKbVisible(_ visible: Bool,
                                   height: CGFloat) {
+            // 真高随写（可见期换输入法等帧高变化
+            // 同步更新、停靠随之移位）；可见位翻
+            // 转才记行（记账口径不变）。
+            kbHeight = visible ? height : 0
             guard kbVisible != visible else { return }
             kbVisible = visible
             DiagLog.shared.log(.info,
@@ -254,6 +266,14 @@ struct EditorView: View {
         /// 首帧走构成估高；帧高 = min(实测， 视口 − 28），
         /// 超出内滚——矮高 × 大字号组合下底表不再顶出屏外。
         @Published var bgSheetH: CGFloat = 0
+        /// 背景底表呈报分支量测通道（fix_bg_sheet_
+        /// remove_stale_r2）：BgSheetView 在其更新
+        /// 落定点（onAppear/镜像变更钩子）回写最近
+        /// 所呈分支（image/add），非 @Published、不
+        /// 触发重演算（与 menuPanelFrame 同纪律）；
+        /// 自检驱动 editor.bgSheet 面据此判读派生
+        /// 是否同拍呈现。
+        var bgSheetPresentedBranch: String = ""
         /// 导出面板实测内容高（同 bgSheetH 机制）：
         /// 帧高 = min(实测, 视口 − 67)，超高内滚；
         /// 默认档内容恒低于上限、呈现逐值不变。
@@ -301,12 +321,18 @@ struct EditorView: View {
             if editor.slashBlockId != nil {
                 slashLayer
             }
+            // MD 悬浮条（恢复 122 挂载形态、用户
+            // 2026-12-06 裁定）：键盘在位时挂载，
+            // 条内按选区态分流（套用条/样式钮），
+            // 见 Menus mdBarLayer；停靠认 kbHeight
+            // 键盘真高（0.9.125 根治）。
+            if ui.kbVisible {
+                mdBarLayer
+            }
+            // 拾起浮层菜单（形态 U 全块型单层，拾
+            // 起骑乘呈现，锚块面）。
             if editor.cardMenuBlockId != nil {
                 cardMenuLayer
-                    .transition(.opacity)
-            }
-            if editor.blockMenuBlockId != nil {
-                blockMenuLayer
                     .transition(.opacity)
             }
             // ••• 菜单进出场（M13）：右上锚点 scale 0.92 +
@@ -349,6 +375,8 @@ struct EditorView: View {
                                 ui.beginBgClose(
                                     apply: false, color: nil)
                             }
+                            // P-06：遮罩冗余关闭路隐藏。
+                            .accessibilityHidden(true)
                         bgSheet
                             .frame(maxWidth: 600)
                             .padding(.horizontal, 14)
@@ -406,6 +434,44 @@ struct EditorView: View {
                         ui.menuPanelH
                             > max(200, ui.viewH - 67)
                             ? "true" : "false"
+                    },
+                ])
+        })
+        // 自检驱动注册（fix_bg_sheet_remove_stale_
+        // r2）：背景底表面挂编辑器根（恒在层级）——
+        // open 与菜单背景行同两写（bgClosing 先置、
+        // showBgSheet 后置），removeImage 与底表
+        // 移除钮同调模型单点 setBgImage(nil)，close
+        // 走 beginBgClose 不生效路；状态 presented-
+        // Branch 读 BgSheetView 呈报通道（派生完成
+        // 更新才推进），与 modelFid（模型现值）对
+        // 读即分判「派生未达 / 呈现未随」。
+        .background(UITestAnchor {
+            UITestSurfaceEntry(
+                id: "editor.bgSheet", kind: "panel",
+                instance: "-",
+                actions: [
+                    "open": { _ in
+                        ui.bgClosing = true
+                        ui.showBgSheet = true
+                    },
+                    "close": { _ in
+                        ui.beginBgClose(
+                            apply: false, color: nil)
+                    },
+                    "removeImage": { _ in
+                        editor.setBgImage(nil)
+                    },
+                ],
+                state: [
+                    "open": {
+                        ui.showBgSheet ? "true" : "false"
+                    },
+                    "presentedBranch": {
+                        ui.bgSheetPresentedBranch
+                    },
+                    "modelFid": {
+                        editor.bgImageFileId ?? "-"
                     },
                 ])
         })

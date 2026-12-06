@@ -54,10 +54,13 @@ const RESUME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 // caches / rescue_open_readonly，ops 层 + 两
 // 段提交；open_readonly 仅安全模式可调、入
 // App 安全模式受限集]；导出保真批入册：
-// export_probe [read 级]，合计 44 件）。
+// export_probe [read 级]；量测口径统一批入
+// 册：metrics_open_settle / metrics_input_
+// latency [read 级]，合计 46 件）。
 // 场景门归属：scenarios_list / scenarios_get_
 // result / metrics_create_settle /
-// metrics_drag_trace 为 read 级；
+// metrics_drag_trace / metrics_open_settle /
+// metrics_input_latency 为 read 级；
 // scenarios_run 不入下方任何 scope 集合——逐
 // 景 scope 由 App 场景注册表声明、分发器受理
 // 时验足点名（声明制，中继只转发）。
@@ -576,6 +579,33 @@ const TOOLS = [
       type: "object",
       properties: {
         blockId: { type: "string" },
+        limit: { type: "number" },
+        sinceTs: { type: "number" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "metrics_open_settle",
+    description: "量测（量测口径统一批，read 级）：解析 Diag 中 TRANSITION 行（开篇/关联打开的转场分段 build/anim/firstblock/claim/kb，相对 push 起点），回逐段数值与原始行；firstblock 段为首块可见、与 Web 开篇「首块出现」同口径；入参 memoId/kind/sinceTs（毫秒）/limit，只出数不出结论。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        memoId: { type: "string" },
+        kind: { type: "string" },
+        limit: { type: "number" },
+        sinceTs: { type: "number" },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "metrics_input_latency",
+    description: "量测（量测口径统一批，read 级）：解析 Diag 中 INPUTLAT 行（输入延迟聚合窗：正文变更落模型→首个呈现帧的时间戳对，不依赖正文回传），回逐窗 n/avg/p95/max 与原始行 + 跨窗汇总（总样本/加权均值/最大值）；入参 memoId/sinceTs（毫秒）/limit，只出数不出结论。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        memoId: { type: "string" },
         limit: { type: "number" },
         sinceTs: { type: "number" },
       },

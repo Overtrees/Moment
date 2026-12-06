@@ -231,6 +231,15 @@ enum BridgeReadTools {
             "updatedAt": item.updatedAt,
             "blockCount": item.blocks.count,
             "snippet": item.snippet,
+            // 列表面标签派生读面（fix_hashtag_
+            // list_surface_20261204，红线第 9 条
+            // 检测路补齐）：调用点恒喂落盘态视图
+            // （notesList/notesSearch/notesGet
+            // 三面同口径），tags 即卡面派生单点
+            // MemoItem.tags 的同值——桥侧据此对
+            // 账「正文有 # 而卡面应呈的标签集」，
+            // 与 home.row 面 tags 状态键同源同值。
+            "tags": item.tags,
             "docHash": BridgeDocHash.of(item) ?? "",
         ]
         if let d = item.deletedAtMs {

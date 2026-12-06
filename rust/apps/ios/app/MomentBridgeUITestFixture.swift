@@ -48,6 +48,38 @@ enum UITestFixtureKind {
     /// 建时的真实起点形态，无预置正文可污染
     /// 写入值判读。
     case seedBank
+    /// 跨行选择夹具（fix_editor_crossline_
+    /// selection）：一段长正文（恒折行 ≥6 行）
+    /// + 一段短段落——选区门分工与跨行选区保
+    /// 持的判读台；短段供焦点迁移负对照（焦点
+    /// 离开后长段选区门须回关）。正文为夹具内
+    /// 置模板、永不经中继。
+    case longtext
+    /// 跨空段选择夹具（fix_selection_cross_
+    /// empty_20261205）：长段 A — 空段 — 段 C —
+    /// 空段 — 空段 — 段 D 的块序：单空段居中、
+    /// 连续两空段、焦点落空段本身三形态一台覆
+    /// 盖；文本全内置模板、永不经中继。
+    case selGap
+    /// 列表面标签派生夹具（fix_hashtag_list_
+    /// surface_20261204）：两段段落含标签（含
+    /// 跨段重复值验去重保序）+ 一条待办含 #
+    /// （负对照：派生口径只扫段落、待办标签
+    /// 不入卡面——与 Web summarize 同口径）。
+    /// 预期派生集 = [标签, 旅行]。
+    case tags
+    /// 整段单标签形态夹具（fix_hashtag_
+    /// fullchain_20261204）：一段正文恰为一
+    /// 个 #标签、且以 run 分段形态落盘的三
+    /// 变体（# 独立 run / 标签中途分段 / 首
+    /// run 空串）+ 无标签正文段 + 待办含 #
+    /// 负对照；首变体居首块（标题位负对照：
+    /// 被标题消费不免除标签呈现）。分段形
+    /// 态是斜杠选区加 # 的真实落盘形（ins-
+    /// ertRun 独立成 run、childrenFrom 不合
+    /// 并）。预期派生集 = [独行, 远方, 空首]
+    /// （文档序、恰满上限 3）。
+    case tagOnly
 }
 
 /// 场景定义（目录条目）：名、夹具形态、证据分
@@ -233,6 +265,32 @@ enum UITestFixtureTemplate {
                 node("paragraph",
                      text: "自检填充 \($0)")
             }
+        case .tags:
+            nodes = [
+                node("paragraph",
+                     text: "周末去爬山 #标签 好天气"),
+                node("todo",
+                     text: "待办里的 #待办标签 不入卡面",
+                     attrs: ["checked": false]),
+                node("paragraph",
+                     text: "第二段 #旅行 与 #标签 重复去重"),
+            ]
+        case .tagOnly:
+            nodes = [
+                node("paragraph",
+                     children: [["text": "#"],
+                                ["text": "独行"]]),
+                node("paragraph",
+                     children: [["text": "#远"],
+                                ["text": "方"]]),
+                node("paragraph",
+                     children: [["text": ""],
+                                ["text": "#空首"]]),
+                node("paragraph", text: "正文一段"),
+                node("todo",
+                     text: "待办里的 #不入集 不入卡面",
+                     attrs: ["checked": false]),
+            ]
         case .tall:
             nodes = [node("paragraph",
                           text: "自检段落甲")]
@@ -318,18 +376,6 @@ enum UITestFixtureTemplate {
                 node("paragraph",
                      text: "**自检粗体** 与 ==自检高亮=="),
                 node("paragraph", text: "自检普通段落"),
-                // 自动闭合格（feat_delim_autoclose）：
-                // 已闭合对行内/块级、未闭合行内/块
-                // 级四格 + 不触发对照三格（定界符
-                // 外/代码段内/门控不过），文本互不
-                // 重复、按原文逐字定位。
-                node("paragraph", text: "$x+y$"),
-                node("paragraph", text: "$$a+b$$"),
-                node("paragraph", text: "$x+y"),
-                node("paragraph", text: "$$a+b"),
-                node("paragraph", text: "价 $a$ 后"),
-                node("paragraph", text: "码 `$a$` 尾"),
-                node("paragraph", text: "$a b$"),
             ] + (1...3).map {
                 node("paragraph",
                      text: "自检填充 \($0)")
@@ -366,6 +412,41 @@ enum UITestFixtureTemplate {
             nodes = (1...38).map { _ in
                 node("paragraph", text: "")
             }
+        case .longtext:
+            // 长段恒折行多行（判读台前提，场景步
+            // 以行盒实测复核 ≥3 行、不成立如实
+            // 失败）：同一句意四遍连写、无换行
+            // 字面，折行纯由承载宽度决定。
+            let sentence = "正文区的文本选择应当能够"
+                + "自由跨越视觉行边界，从第一行连续"
+                + "扩展到任意后续行而不被行界截断。"
+            nodes = [
+                node("paragraph",
+                     text: sentence + sentence
+                         + sentence + sentence),
+                node("paragraph", text: "自检段落乙"),
+            ]
+        case .selGap:
+            // 块序即判读序：A（多行长段）— E1
+            // （空段）— C — E2（空段）— E3（空
+            // 段）— D。空段以 text:"" 落段——与
+            // .seedBank 同形态、即用户新建空段
+            // 的真实落盘形。
+            let sA = "跨越空段的选择不应当在空白段落"
+                + "处断住，从本段拖出的选区要能连续"
+                + "覆盖空段并抵达后续段落。"
+            nodes = [
+                node("paragraph", text: sA + sA),
+                node("paragraph", text: ""),
+                node("paragraph",
+                     text: "自检段落丙居于空段之后，"
+                         + "用于验证选区跨越空段后在"
+                         + "后续段落内的落点与复制内容。"),
+                node("paragraph", text: ""),
+                node("paragraph", text: ""),
+                node("paragraph",
+                     text: "自检段落丁居于连续空段之后。"),
+            ]
         }
         let blocks = nodes.map { BlockState(node: $0) }
         var byType: [String: String] = [:]

@@ -26,8 +26,10 @@ import UIKit
 //   down 引擎全程所有、菜单骑拾起）：滚动视图级单识别
 //   器 + 行注册表命中过滤 + 与 pan 显式并行（拾起靠锁
 //   滚动让行，不靠 require）；行级长按消费者清零——
-//   .contextMenu 已删（类型转换菜单改由拾起呈现，见
-//   EditorView.blockMenuLayer），卡片行菜单保留其
+//   .contextMenu 已删（拾起菜单改由拾起呈现，见
+//   EditorView 统一拾起菜单层；原文本族菜单的类型
+//   转换项集已于 2026-12-04 退役、仅删除块单项留
+//   置，同日晚形态 U 并入统一层），卡片行菜单保留其
 //   SwiftUI 长按（引擎对其 disarmed、不与之争）。
 // 全链打点：engine attached / press target / press
 //   disarmed / pickup（行侧）/ menu show（行侧）/
@@ -57,14 +59,40 @@ import UIKit
 /// 已证的换算：锚点视图 bounds 换算到滚动视图坐标
 /// 系与触点同系比对（旧实现唯一一次真机 pickup 即
 /// 走此换算，见 2026-11-26 Diag 导出）。
+/// 拾起缩放单点（Web liftScaleFor 逐值同规）：
+/// dim 方向缩小后恰内收 LIFT_INSET×2 = 8，scale
+/// = max((dim−8)/dim, 0.9)；量测未到（dim ≤ 0）
+/// 回退 0.97。全部拾起呈现面（BlockRow 活视图 /
+/// 游程快照浮层 / 抓握补偿 / 桥探针期望）共用本
+/// 点、不再各持公式副本（fix_native_123_
+/// verdicts_20261205 件 3c 收敛）。
+enum DragLift {
+    static func scale(for dim: CGFloat) -> CGFloat {
+        dim > 0 ? max((dim - 8) / dim, 0.9) : 0.97
+    }
+}
+
 final class DragPressEngine: NSObject,
     UIGestureRecognizerDelegate {
 
     struct Row {
         weak var hostView: UIView?
         var enabled: () -> Bool
-        var onPickup: () -> Void
-        var onDrag: (CGFloat) -> Void
+        /// 命中帧覆写（文本层原生化重构）：非空时
+        /// shouldReceive 的命中判定用本帧（滚动视
+        /// 图坐标系）而非宿主视图全帧——游程成员
+        /// 块共用一个文本视图宿主，段级命中靠段盒
+        /// 帧区分；既有行恒 nil、行为逐字不变。
+        var hitFrameInScroll: (() -> CGRect?)? = nil
+        /// 拾起回调携窗口坐标拾起点（跨栏落点判定
+        /// 的指针原点，P-08）+ 按压认领时刻（拾起
+        /// 抑制键盘的会话起点比对面，fix_native_
+        /// 123_verdicts_20261205 件 3a）；既有行只
+        /// 用纵向位移时忽略此二值即可。
+        var onPickup: (CGPoint, CFAbsoluteTime) -> Void
+        /// 拖动回调携窗口坐标双轴位移（dx, dy）
+        /// （P-08 跨栏扩展；dy 口径与旧单参一致）。
+        var onDrag: (CGFloat, CGFloat) -> Void
         var onDrop: () -> Void
         var onCancel: () -> Void
     }
@@ -76,7 +104,9 @@ final class DragPressEngine: NSObject,
     private var rows: [String: Row] = [:]
     private var targetId: String?
     private var picked = false
-    private var startY: CGFloat = 0
+    /// 拾起点窗口坐标（双轴位移原点，P-08；旧
+    /// startY 单值已并入此点）。
+    private var startPoint: CGPoint = .zero
     // 打点补全（0.9.49）：认领时刻与起点（滚动视图
     // 坐标），供 handle 的状态行算 ms（距认领）与
     // disp（位移）；.changed 防刷屏两旗。
@@ -155,8 +185,16 @@ final class DragPressEngine: NSObject,
         var disarmedId: String?
         for (id, row) in rows {
             guard let hv = row.hostView else { continue }
-            let f = hv.convert(hv.bounds, to: sv)
-            guard f.contains(pt) else { continue }
+            // 命中帧覆写在位时以其为准（返回 nil =
+            // 帧未就绪、本行不命中，不回退宿主全
+            // 帧——游程共用宿主下回退即误认领）。
+            let f: CGRect?
+            if let provider = row.hitFrameInScroll {
+                f = provider()
+            } else {
+                f = hv.convert(hv.bounds, to: sv)
+            }
+            guard let f, f.contains(pt) else { continue }
             if row.enabled() {
                 targetId = id
                 pressStart = CFAbsoluteTimeGetCurrent()
@@ -267,15 +305,17 @@ final class DragPressEngine: NSObject,
                 return
             }
             picked = true
-            startY = r.location(in: nil).y
+            startPoint = r.location(in: nil)
             // 拾起即锁滚动：跟指期间内容不再被 pan
             // 带走（落位/取消/失败统一恢复）。
             scrollView?.isScrollEnabled = false
-            row.onPickup()
+            row.onPickup(startPoint, pressStart)
         case .changed:
             if picked, let id = targetId,
                let row = rows[id] {
-                row.onDrag(r.location(in: nil).y - startY)
+                let p = r.location(in: nil)
+                row.onDrag(p.x - startPoint.x,
+                           p.y - startPoint.y)
             }
         case .ended:
             if picked, let id = targetId,
@@ -430,8 +470,8 @@ final class UndoSwipeEngine: NSObject,
 struct DragPressAnchor: UIViewRepresentable {
     var blockId: String
     var enabled: Bool
-    var onPickup: () -> Void
-    var onDrag: (CGFloat) -> Void
+    var onPickup: (CGPoint, CFAbsoluteTime) -> Void
+    var onDrag: (CGFloat, CGFloat) -> Void
     var onDrop: () -> Void
     var onCancel: () -> Void
     /// 在席编辑器（UndoSwipeEngine 绑定源）：与
@@ -585,7 +625,7 @@ struct DragPressAnchor: UIViewRepresentable {
 /// 撤销/重做只调 EditorModel 漏斗（与滑动触发
 /// 同点同体）；剪切/复制/粘贴只经响应链标准编
 /// 辑动作投给第一响应者（与长按菜单同体、含
-/// EditorTextView 的 xsel 覆写面）；可用态只读
+/// EditorTextView 的粘贴分流面）；可用态只读
 /// 引擎旗（canUndo/canRedo）与第一响应者的
 /// canPerformAction，不持第二状态源。条本体
 /// 恒单实例：在席时再呼出只刷新可用态与计时、

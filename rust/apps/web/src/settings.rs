@@ -426,8 +426,10 @@ pub(crate) fn SettingsView(
 /// （文件选择器）本就可达 iCloud Drive，只以一行静态说明
 /// 把路径讲清，不加按钮/管线。
 /// 手势预览页（批 12 P-U1）：设置页入口进入的只读说明页，
-/// 五个核心手势各一行（图标 + 名称 + 说明），文案走语言
+/// 核心手势各一行（图标 + 名称 + 说明），文案走语言
 /// 包。页头/进出场与设置页同构（内容层滑动、根层不动）。
+/// 2026-12-03 补「长按多选」行（P-02 列表多选手势，
+/// 与原生 GesturesView 同序：左滑之后）。
 #[component]
 pub(crate) fn GesturesView(
     /// 离页态（Nav::go_back 出场窗口），语义同 SettingsView。
@@ -445,8 +447,9 @@ pub(crate) fn GesturesView(
         "page-content page-slide-in"
     };
     // 图标为图标集名（icons::paths），渲染为 SVG（弃 emoji）。
-    let rows: [(&str, &str, &str); 5] = [
+    let rows: [(&str, &str, &str); 6] = [
         ("swipe", "gestures.swipe_name", "gestures.swipe_desc"),
+        ("todo", "gestures.multiselect_name", "gestures.multiselect_desc"),
         ("press", "gestures.longpress_name", "gestures.longpress_desc"),
         ("keyboard", "gestures.slash_name", "gestures.slash_desc"),
         ("columns", "gestures.columns_name", "gestures.columns_desc"),
@@ -605,6 +608,44 @@ pub(crate) fn BackupView(
     // 暂存包的文件名（历史条目 detail 用，原版 restore 条目
     // detail = file.name）
     let mut pending_name = use_signal(|| String::new());
+    // 合并导入暂存（P-05）：校验通过后以收集形态重解析
+    // 的包 + 与现库对账出的合并计划。计划非空时确认弹
+    // 窗呈合并/替换双钮；为空（预览解析失败回落，包本
+    // 身已过流式校验）呈替换单钮——预览不反转校验成败。
+    let mut pending_pkg =
+        use_signal(|| Option::<moment_core::BackupPackage<Vec<u8>>>::None);
+    let mut pending_plan =
+        use_signal(|| Option::<moment_core::MergePlan>::None);
+    // 确认弹窗的合并呈现快照（渲染期读，handler 内以
+    // 信号本体为准）：摘要计数 + 冲突标题清单（呈现截
+    // 6 条、余数折行，与原生底表同口径）。
+    let plan_snap = pending_plan.read().clone();
+    let import_msg_text = match &plan_snap {
+        Some(p) => i18n::tf(
+            "backup.merge_summary",
+            &[
+                ("a", &p.preview.new_memos.len().to_string()),
+                ("s", &p.preview.identical_count.to_string()),
+                ("c", &p.preview.conflicts.len().to_string()),
+            ],
+        ),
+        None => i18n::t("backup.import_msg"),
+    };
+    let conflict_rows: Vec<String> = plan_snap
+        .as_ref()
+        .map(|p| {
+            p.preview
+                .conflicts
+                .iter()
+                .map(|c| {
+                    c.title
+                        .clone()
+                        .unwrap_or_else(|| c.id.clone())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let conflict_extra = conflict_rows.len().saturating_sub(6);
     // 进/出场（原版 BackupView 口径，同 SettingsView）：
     // 动画只挂内容层；备份弹窗与 toast 挂在根层，不参与
     // 滑动。出场由 Nav::go_back 以 closing prop 驱动。
@@ -695,6 +736,52 @@ pub(crate) fn BackupView(
                                         match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut vsink) {
                                             Ok((vpkg, _)) => {
                                                 diag::log("IMPORT", &format!("validate ok entries={} expanded={}", vpkg.stats.entries, vpkg.stats.expanded_bytes));
+                                                // 差异预览（P-05）：收集形态
+                                                // 重解析 + 与现库对账——逐篇
+                                                // 按模型全等分类、附件同 id
+                                                // 比字节全等。失败只记 Diag
+                                                // 并回落替换单钮（包已过校
+                                                // 验，预览不反转成败）。
+                                                let mut csink = CollectingSink;
+                                                match read_backup_zip_migrated_from(std::io::Cursor::new(bytes.as_slice()), &mut csink) {
+                                                    Ok((pkg2, _mig2)) => {
+                                                        let cur = data.read().clone();
+                                                        let current: std::collections::BTreeMap<String, moment_core::Memo> =
+                                                            cur.memos.iter().map(|mm| (mm.id.to_string(), mm.clone())).collect();
+                                                        let cur_atts = persist::get_all_attachments().await;
+                                                        let current_atts: std::collections::BTreeSet<String> =
+                                                            cur_atts.iter().map(|(id, _)| id.clone()).collect();
+                                                        let cur_att_map: std::collections::BTreeMap<String, Vec<u8>> =
+                                                            cur_atts.into_iter().collect();
+                                                        let incoming_atts: std::collections::BTreeSet<String> =
+                                                            pkg2.attachments.keys().cloned().collect();
+                                                        let mut same_atts = std::collections::BTreeSet::new();
+                                                        for id in incoming_atts.intersection(&current_atts) {
+                                                            if cur_att_map.get(id) == pkg2.attachments.get(id) {
+                                                                same_atts.insert(id.clone());
+                                                            }
+                                                        }
+                                                        let plan = moment_core::plan_merge(
+                                                            &current,
+                                                            &pkg2.backup,
+                                                            &current_atts,
+                                                            &incoming_atts,
+                                                            &same_atts,
+                                                            &i18n::t("backup.merge_copy_suffix"),
+                                                        );
+                                                        diag::log("IMPORT", &format!(
+                                                            "merge preview new={} identical={} conflicts={} atts_new={}",
+                                                            plan.preview.new_memos.len(),
+                                                            plan.preview.identical_count,
+                                                            plan.preview.conflicts.len(),
+                                                            plan.preview.new_attachment_ids.len()));
+                                                        pending_pkg.set(Some(pkg2));
+                                                        pending_plan.set(Some(plan));
+                                                    }
+                                                    Err(e) => {
+                                                        diag::log("IMPORT", &format!("merge preview err: {e}"));
+                                                    }
+                                                }
                                                 pending.set(Some(bytes));
                                                 pending_name.set(name);
                                                 modal.set(Some("import".to_string()));
@@ -714,6 +801,11 @@ pub(crate) fn BackupView(
                         }
                     }
                 }
+                // P-04 常驻数据风险提示：站点数据即全部
+                // 笔记，此前该警示只在救援层边界文案里、
+                // 故障时才可见；现常驻于导出/导入区下方，
+                // 与 icloud_note 并列（警示色走 .warn 变体）。
+                div { class: "backup-note warn", "{i18n::t(\"backup.data_risk_note\")}" }
                 div { class: "backup-note", "{i18n::t(\"backup.icloud_note\")}" }
                 if !history.is_empty() {
                     div { class: "backup-section-title", "{i18n::t(\"backup.history\")}" }
@@ -729,6 +821,7 @@ pub(crate) fn BackupView(
                                 let kind_label = match kind {
                                     "export" => i18n::t("backup.kind_export"),
                                     "restore" => i18n::t("backup.kind_restore"),
+                                    "merge" => i18n::t("backup.import_merge"),
                                     _ => i18n::t("backup.kind_export"),
                                 };
                                 let ok = h.get("ok").and_then(|v| v.as_bool()).unwrap_or(true);
@@ -785,7 +878,21 @@ pub(crate) fn BackupView(
                             if m == "export" { "{i18n::t(\"backup.sheet_export_title\")}" } else { "{i18n::t(\"backup.sheet_import_title\")}" }
                         }
                         div { class: "backup-modal-msg",
-                            if m == "export" { "{i18n::t(\"backup.export_msg\")}" } else { "{i18n::t(\"backup.import_msg\")}" }
+                            if m == "export" { "{i18n::t(\"backup.export_msg\")}" } else { "{import_msg_text}" }
+                        }
+                        if m != "export" && !conflict_rows.is_empty() {
+                            // 冲突逐篇清单（P-05 差异预览）：
+                            // 标题呈现（无标题以 id 兜底），
+                            // 超 6 篇折余数行，与原生底表同口径。
+                            div { style: "text-align:left;margin-top:10px;",
+                                div { style: "font-size:var(--font-12);font-weight:var(--font-weight-bold);color:var(--text-primary);", "{i18n::t(\"backup.merge_conflicts_title\")}" }
+                                for (ci, t) in conflict_rows.iter().take(6).enumerate() {
+                                    div { key: "{ci}", style: "font-size:var(--font-12);color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;", "· {t}" }
+                                }
+                                if conflict_extra > 0 {
+                                    div { style: "font-size:var(--font-12);color:var(--text-secondary);", "· +{conflict_extra}" }
+                                }
+                            }
                         }
                         // 按钮序对齐原版确认表（审计 S3）：确认
                         // （primary）在上、取消在下。
@@ -796,6 +903,11 @@ pub(crate) fn BackupView(
                                     diag::log_modal("backup", "close");
                                     let kind = modal.read().clone();
                                     modal.set(None);
+                                    // 合并暂存先克隆出守卫作用域
+                                    // （if-let 临时守卫会活到块尾、
+                                    // 与块内 set 借用冲突）。
+                                    let pend_pkg = pending_pkg.read().clone();
+                                    let pend_plan = pending_plan.read().clone();
                                     if kind.as_deref() == Some("export") {
                                         // 导出排除待删项（两态模型
                                         // 口径）：回收集内的备忘不进
@@ -809,10 +921,25 @@ pub(crate) fn BackupView(
                                         spawn(async move {
                                             handle_export(backup, manifest_json, toast).await;
                                         });
+                                    } else if let (Some(pkg), Some(plan)) =
+                                        (pend_pkg, pend_plan) {
+                                        // 合并导入（P-05 主钮）：
+                                        // 计划在预览时已与现库对
+                                        // 账，落盘组装在
+                                        // apply_merge_import。
+                                        pending.set(None);
+                                        pending_pkg.set(None);
+                                        pending_plan.set(None);
+                                        let fname = pending_name.read().clone();
+                                        spawn(async move {
+                                            apply_merge_import(pkg, plan, fname, data, manifest, toast, gen).await;
+                                        });
                                     } else {
                                         let pend = pending.read().clone();
                                         if let Some(bytes) = pend {
                                             pending.set(None);
+                                            pending_pkg.set(None);
+                                            pending_plan.set(None);
                                             let fname = pending_name.read().clone();
                                             spawn(async move {
                                                 apply_import(bytes, fname, data, manifest, toast, gen).await;
@@ -820,7 +947,30 @@ pub(crate) fn BackupView(
                                         }
                                     }
                                 },
-                                if m == "export" { "{i18n::t(\"backup.confirm_export\")}" } else { "{i18n::t(\"backup.confirm_import\")}" }
+                                if m == "export" { "{i18n::t(\"backup.confirm_export\")}" } else if plan_snap.is_some() { "{i18n::t(\"backup.import_merge\")}" } else { "{i18n::t(\"backup.confirm_import\")}" }
+                            }
+                            if m != "export" && plan_snap.is_some() {
+                                // 替换副钮（P-05 两模式并列）：
+                                // 整库覆盖、走现行替换链，计
+                                // 划与收集包一并清。
+                                button {
+                                    class: "backup-btn secondary",
+                                    onclick: move |_| {
+                                        diag::log_modal("backup", "close");
+                                        modal.set(None);
+                                        let pend = pending.read().clone();
+                                        pending.set(None);
+                                        pending_pkg.set(None);
+                                        pending_plan.set(None);
+                                        if let Some(bytes) = pend {
+                                            let fname = pending_name.read().clone();
+                                            spawn(async move {
+                                                apply_import(bytes, fname, data, manifest, toast, gen).await;
+                                            });
+                                        }
+                                    },
+                                    "{i18n::t(\"backup.import_replace\")}"
+                                }
                             }
                             button {
                                 class: "backup-btn secondary",
@@ -828,6 +978,8 @@ pub(crate) fn BackupView(
                                     diag::log_modal("backup", "close");
                                     modal.set(None);
                                     pending.set(None);
+                                    pending_pkg.set(None);
+                                    pending_plan.set(None);
                                 },
                                 "{i18n::t(\"action.cancel\")}"
                             }
@@ -926,6 +1078,127 @@ async fn apply_import(
             toast.show("error", i18n::t("status.import_invalid"));
         }
     }
+}
+
+/// 确认后执行合并导入（P-05）：现库为底 + 计划插入
+/// 篇/附件并入，清单与头像走 core 合并单点，合并后
+/// 整份快照经 persist::save_all 落盘（与替换导入同
+/// 一落盘面、双写镜像同路）。冲突篇现库版本不动、
+/// 备份版以副本（新 id + 来源标记标题，计划内已变
+/// 换）并入；附件字节冲突保留现库（计划不含其 id、
+/// 并集以现库为底）。种子收口与替换导入同纪律：
+/// 现库旗保留、合并前空库且有篇并入时置真。成败/
+/// 历史/toast 口径与 apply_import 同形，历史
+/// type = merge、标题走 backup.hist_merged。
+async fn apply_merge_import(
+    pkg: moment_core::BackupPackage<Vec<u8>>,
+    plan: moment_core::MergePlan,
+    file_name: String,
+    mut data: Signal<BackupFile>,
+    mut manifest: Signal<String>,
+    toast: Toast,
+    mut gen: Signal<u32>,
+) {
+    let cur = data.read().clone();
+    let mut merged = cur.clone();
+    // 插入篇 id 与现库不重（计划口径）——seen 守卫
+    // 只作呈现组装的防线，命中即跳过不覆盖现库。
+    let mut seen: std::collections::BTreeSet<String> =
+        merged.memos.iter().map(|m| m.id.to_string()).collect();
+    for m in &plan.insert_memos {
+        if seen.insert(m.id.to_string()) {
+            merged.memos.push(m.clone());
+        }
+    }
+    if cur.memos.is_empty() && !plan.insert_memos.is_empty() {
+        merged.seed_demo_backfilled = true;
+    }
+    merged.avatars = moment_core::merged_avatars(
+        cur.avatars.as_ref(),
+        pkg.backup.avatars.as_ref(),
+        &plan.avatar_rekeys,
+    );
+    let cur_manifest =
+        moment_core::manifest_parse_lenient(&manifest.read())
+            .unwrap_or_default();
+    let merged_manifest =
+        moment_core::merged_manifest(&cur_manifest, &pkg.manifest, &plan);
+    // 附件并集：现库全量为底（字节冲突 id 因此保留
+    // 现库字节），计划新 id 逐个补入（entry 不覆写）。
+    let mut att_map: std::collections::BTreeMap<String, Vec<u8>> =
+        persist::get_all_attachments()
+            .await
+            .into_iter()
+            .collect();
+    for id in &plan.insert_attachment_ids {
+        if let Some(b) = pkg.attachments.get(id) {
+            att_map.entry(id.clone()).or_insert_with(|| b.clone());
+        }
+    }
+    let atts: Vec<(String, Vec<u8>)> = att_map.into_iter().collect();
+    let memos_json = match serde_json::to_string(&merged) {
+        Ok(s) => s,
+        Err(e) => {
+            diag::log("IMPORT", &format!("merge serialize err: {e}"));
+            push_history(
+                "merge",
+                false,
+                &i18n::t("backup.hist_import_failed"),
+                "",
+            );
+            toast.show("error", i18n::t("status.import_error"));
+            return;
+        }
+    };
+    let manifest_json = serde_json::to_string(&merged_manifest)
+        .unwrap_or_else(|_| {
+            "{\"version\":1,\"attachments\":{}}".to_string()
+        });
+    if let Err(e) =
+        persist::save_all(&memos_json, &manifest_json, &atts).await
+    {
+        diag::log("IMPORT", &format!("merge save err: {e:?}"));
+        push_history(
+            "merge",
+            false,
+            &i18n::t("backup.hist_import_failed"),
+            "",
+        );
+        toast.show("error", i18n::t("status.import_error"));
+        return;
+    }
+    let (a, c, m) = (
+        plan.preview.new_memos.len(),
+        plan.preview.conflicts.len(),
+        plan.preview.new_attachment_ids.len(),
+    );
+    data.set(merged);
+    manifest.set(manifest_json);
+    gen.set(gen() + 1);
+    diag::log(
+        "IMPORT",
+        &format!(
+            "merge ok added={a} copies={c} identical={} atts_added={m}",
+            plan.preview.identical_count
+        ),
+    );
+    push_history(
+        "merge",
+        true,
+        &i18n::t("backup.hist_merged"),
+        &file_name,
+    );
+    toast.show(
+        "success",
+        i18n::tf(
+            "status.merged",
+            &[
+                ("a", &a.to_string()),
+                ("c", &c.to_string()),
+                ("m", &m.to_string()),
+            ],
+        ),
+    );
 }
 
 async fn handle_export(

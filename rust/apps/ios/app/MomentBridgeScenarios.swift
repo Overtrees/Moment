@@ -266,6 +266,41 @@ enum BridgeScenarioRegistry {
                 + "验 ops；整场两段从严，见报告；"
                 + "feat_recycle_bin 改判窗语义）"),
         BridgeScenarioDescriptor(
+            id: "multiselect_export",
+            requiredScopes: ["write"],
+            containsHighRisk: false,
+            requiresUserDirective: false,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "data": "proven",
+                "uiPresentation": "proven",
+            ],
+            summary: "多选导出（impl_list_multi-"
+                + "select）：两夹具经 home.row 动作"
+                + "进入多选并勾选（视图态回读断言）"
+                + "→ ZIP 导出清单逐项对账（名序=勾"
+                + "选序）→ 合并 HTML 逐篇分段在位/"
+                + "顺序/分段底色对账"),
+        BridgeScenarioDescriptor(
+            id: "multiselect_delete",
+            requiredScopes: ["write"],
+            containsHighRisk: true,
+            requiresUserDirective: true,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "data": "proven",
+                "persistence": "proven",
+            ],
+            summary: "多选删除（impl_list_multi-"
+                + "select）：两夹具多选 → 批量软删"
+                + "（待删登记逐篇对账 + 撤销组在册）"
+                + "→ 整组撤销恢复（docHash 回读一"
+                + "致）→ 再批量软删 → 回收漏斗定删"),
+        BridgeScenarioDescriptor(
             id: "delete_burst_roundtrip",
             requiredScopes: ["write"],
             containsHighRisk: true,
@@ -345,6 +380,31 @@ enum BridgeScenarioRegistry {
             summary: "多块夹具经移块内部路径两次"
                 + "重排→回读块序→导航通道重开再"
                 + "回读（语义序与落盘面）"),
+        BridgeScenarioDescriptor(
+            id: "editor_selection_crossline",
+            requiredScopes: ["write"],
+            containsHighRisk: false,
+            requiresUserDirective: false,
+            phases: "single",
+            fixture: "template",
+            params: [],
+            grades: [
+                "gate": "proven",
+                "selectionState": "proven",
+                "gestureArbitration": "unknown",
+                "touchFeel": "unknown",
+            ],
+            summary: "selGap 夹具开编辑器→段级"
+                + "否决不变量（可选性恒开+触点段"
+                + "裁决与编辑态逐值同值）→落焦放"
+                + "行+EDIT sel run veto 记行→游"
+                + "程内跨 3 行选区 0.8s 后逐值不"
+                + "变+跨度记行→跨空段选区连续抵"
+                + "达后续段+段间单 \\n（D-1）→焦"
+                + "点迁移否决回关+记行→拾起负对"
+                + "照不回归（文本层原生化重构 S5"
+                + "重写；手指仲裁不在本景证据面、"
+                + "靠段级否决构造与 Diag 对位判读）"),
         BridgeScenarioDescriptor(
             id: "create_transition",
             requiredScopes: ["write"],

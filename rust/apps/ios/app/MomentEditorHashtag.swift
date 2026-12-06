@@ -1,0 +1,276 @@
+// ── 正文行内标签蓝字（HT236 呈现改判，用户
+// 2026-12-05 21:35 终裁）──
+// 定因与沿革：编辑面行内渲染的唯一通道是 runs
+// 模型（Marks.attributed 构建、Marks.runs(from:)
+// 回读字体特征），`#标题` 纯文本不产生任何标记；
+// HT236（2026-12-04）补齐解析 + 涂装、形态为
+// 胶囊包裹（定制片段绘制底/边 + 渲染态去 # 抑
+// 制），0.9.122 装机判读证胶囊在正文面呈现仍
+// 异常（胶囊底与文字错位），用户改判：编辑页
+// 正文区回到蓝字形——`#` + 标签蓝文本、无胶
+// 囊背景/描边/内距；卡面（首页卡片等 SwiftUI
+// .glass-tag 路径）保留胶囊原有形态、与正文
+// 面分流（本文件只供正文面）。同日早间「胶囊
+// 去 #」（18:28 裁定）的正文部分随本改判推
+// 翻、卡面部分保留。
+//
+// 呈现机制（整替）：涂装只写显示层属性——
+// .momentHashtag 标记（标签段记账：涂装对账
+// 与桥景回读单点）+ 全段（含 `#` 本体）前景
+// 标签蓝（T.glassLabelAccentUI，与卡面 chip
+// 字色同源）。胶囊时代的片段绘制（Hashtag-
+// PillLayoutFragment/Delegate/install）与
+// `#` 字形抑制（首字透明前景 + kern 进宽补
+// 偿）整段退役、零残留：正文面片段回归系统
+// 默认（单块面）与游程段面饰片段（RunDecor-
+// Fragment 直继系统片段类）。
+//
+// 成形时机（与 Web 编辑器 Enter 臂同点）：涂装
+// 只在建串（reloadContent）与「非编辑态刷新」
+// 两面发生——编辑中（第一响应者）的块不刷新，
+// 键入期恒字面；回车拆块后源块 nodeVersion 变
+// 更触发整串重建、涂装同拍落位。编辑/退格的收
+// 敛同走非编辑态刷新（与 applyHighlightTint 的
+// 边界重形成口径一致）。
+//
+// 数据面零侵入：涂装是显示层属性（自定义键
+// .momentHashtag + 前景覆写），Marks.runs(from:)
+// 不读此二者（逐键已核），正文 text/runs/落盘
+// 与无涂装时逐字一致；存储文本 `#文字` 逐字
+// 不动、编辑态回显字面不变。
+
+import Foundation
+import UIKit
+
+extension NSAttributedString.Key {
+    /// 行内标签段的显示层标记键：只供涂装对账与
+    /// 桥景回读，任何回读/落盘路径不得消费。
+    static let momentHashtag = NSAttributedString.Key(
+        "momentHashtag")
+}
+
+/// 标签扫描单点：与 Web scan_tags / is_tag_char
+/// （list.rs）及原生卡面派生 MomentHomeDerive.tags
+/// 逐字同口径——`#` 起始、其后 1 个以上标签字
+/// （alphanumerics ∪ '_' ∪ '-'，CJK 已含于
+/// alphanumerics）即成段，任意位置、无前置边界
+/// 要求；段含 `#` 本体。返回 UTF-16 偏移段。
+/// 纯 Foundation、无 UIKit 依赖（宿主 harness
+/// 可直跑，见报告实跑账）。
+enum HashtagScan {
+    static func isTagChar(_ ch: Character) -> Bool {
+        if ch == "_" || ch == "-" { return true }
+        return ch.unicodeScalars.allSatisfy {
+            CharacterSet.alphanumerics.contains($0)
+        }
+    }
+
+    static func ranges(in text: String) -> [NSRange] {
+        let chars = Array(text)
+        guard !chars.isEmpty else { return [] }
+        var offsets = [Int](repeating: 0,
+                            count: chars.count + 1)
+        for i in chars.indices {
+            offsets[i + 1] = offsets[i]
+                + chars[i].utf16.count
+        }
+        var out: [NSRange] = []
+        var i = 0
+        while i < chars.count {
+            if chars[i] == "#" {
+                var j = i + 1
+                while j < chars.count,
+                      isTagChar(chars[j]) {
+                    j += 1
+                }
+                if j > i + 1 {
+                    out.append(NSRange(
+                        location: offsets[i],
+                        length: offsets[j] - offsets[i]))
+                    i = j
+                    continue
+                }
+            }
+            i += 1
+        }
+        return out
+    }
+}
+
+/// 涂装 pass（显示层单点）：建串面（reloadContent
+/// 的可变副本）与刷新面（在席 textStorage）共用
+/// 本体。涂前先清旧标记段并恢复其前景为基准色
+/// （带删除线的段不恢复——完成态待办的整串灰字
+/// 由 applyDoneStyle 后置覆写、不归本面管）。
+/// 资格守卫：段首带 attachment（公式图位）/link
+/// （链接段）/等宽字体（行内代码）/删除线（完成
+/// 态）的段不涂——标签只落普通正文段。
+enum HashtagTagPaint {
+
+    static func markedRanges(
+        in attr: NSAttributedString) -> [NSRange] {
+        markedRanges(in: attr, range: NSRange(
+            location: 0, length: attr.length))
+    }
+
+    /// 范围版标记枚举（fix_run_decor_todo_
+    /// hashtag）：热路径（每键 didChange 重涂）
+    /// 只许在目标段范围内枚举——旧形态 refresh
+    /// (range:) 内部仍走全存储枚举（markedRanges
+    /// (in:) 全长），游程越长每键成本越高（块时
+    /// 代同码以单块为域、游程化后域放大为整游
+    /// 程，成本随域放大）。标记恒不跨段（# 扫描
+    /// 以段文本为域、分隔符非标签字），范围枚举
+    /// 与全长枚举在段域上逐值等价。
+    static func markedRanges(
+        in attr: NSAttributedString,
+        range: NSRange) -> [NSRange] {
+        let scope = NSIntersectionRange(
+            range, NSRange(location: 0,
+                           length: attr.length))
+        guard scope.length > 0 else { return [] }
+        var out: [NSRange] = []
+        attr.enumerateAttribute(
+            .momentHashtag, in: scope
+        ) { v, r, _ in
+            if v != nil { out.append(r) }
+        }
+        return out
+    }
+
+    private static func eligible(
+        _ attr: NSAttributedString, at loc: Int) -> Bool {
+        let a = attr.attributes(
+            at: loc, effectiveRange: nil)
+        if a[.attachment] != nil { return false }
+        if a[.link] != nil { return false }
+        if a[.strikethroughStyle] != nil { return false }
+        if let f = a[.font] as? UIFont,
+           f.fontDescriptor.symbolicTraits
+            .contains(.traitMonoSpace) {
+            return false
+        }
+        return true
+    }
+
+    /// 全量涂装（清旧 → 按现行文本重扫）：返回实
+    /// 涂段数。建串面与刷新面同体，段集恒由文本
+    /// 当前真值派生（准确性：标记范围与字面严格
+    /// 对应，不留陈旧段）。
+    @discardableResult
+    static func apply(
+        to attr: NSMutableAttributedString,
+        baseColor: UIColor) -> Int {
+        for r in markedRanges(in: attr) {
+            attr.removeAttribute(.momentHashtag,
+                                 range: r)
+            let a = attr.attributes(
+                at: r.location, effectiveRange: nil)
+            if a[.strikethroughStyle] == nil {
+                attr.addAttribute(.foregroundColor,
+                                  value: baseColor,
+                                  range: r)
+            }
+        }
+        var n = 0
+        for r in HashtagScan.ranges(in: attr.string)
+        where eligible(attr, at: r.location) {
+            attr.addAttribute(.momentHashtag,
+                              value: true, range: r)
+            attr.addAttribute(.foregroundColor,
+                              value: T.glassLabelAccentUI,
+                              range: r)
+            n += 1
+        }
+        return n
+    }
+
+    /// 非编辑态刷新（updateUIView 面）：现存段集
+    /// 与文本派生段集（含资格过滤）逐值一致则不
+    /// 写（返回 nil，防每轮更新白扰布局）；变化
+    /// 才整段重涂并返回新段数（供 Diag 记账）。
+    static func refresh(
+        storage: NSTextStorage,
+        baseColor: UIColor) -> Int? {
+        let want = HashtagScan.ranges(in: storage.string)
+            .filter { eligible(storage, at: $0.location) }
+        if markedRanges(in: storage) == want {
+            return nil
+        }
+        storage.beginEditing()
+        let n = apply(to: storage, baseColor: baseColor)
+        storage.endEditing()
+        return n
+    }
+
+    /// 范围版派生刷新（文本层原生化重构的派生主
+    /// 路径，InlineDerive.repaint 调用）：只对
+    /// range 覆盖的段落范围按当前文本重扫派生——
+    /// 现存标记段与派生段集逐值一致则不写（返回
+    /// nil）；变化才在该范围内清旧涂新并返回新
+    /// 段数。属性层写（文本零触），与全量 refresh
+    /// 同口径收敛到同一派生真值；range 与既有标
+    /// 记段相交时自动扩到段界，防半段残留。
+    static func refresh(
+        storage: NSTextStorage, range: NSRange,
+        baseColor: UIColor,
+        forming: Bool = true) -> Int? {
+        guard storage.length > 0 else { return nil }
+        var scope = NSIntersectionRange(
+            range, NSRange(location: 0,
+                           length: storage.length))
+        guard scope.length > 0 || range.length == 0
+        else { return nil }
+        if scope.length == 0 {
+            scope = NSRange(
+                location: min(range.location,
+                              storage.length), length: 0)
+        }
+        // 扩界：与 scope 相交的既有标记段整段纳入
+        // （范围枚举：与 scope 相交的标记必在 scope
+        // 内有交段、枚举按交集回段——标记不跨段
+        // 边界，与旧全长枚举逐值等价）。
+        for r in markedRanges(in: storage, range: scope) {
+            scope = NSUnionRange(scope, r)
+        }
+        let sub = (storage.string as NSString)
+            .substring(with: scope)
+        // forming = false（编辑中块，fix_run_
+        // present_residuals_20261205 F-2）：派
+        // 生集恒空——既有标记同路清除、新标记
+        // 不成形，编辑块恒字面（与本文件头
+        // HT236 口径及双态模型同规）；成形归
+        // 建串与非编辑态刷新两面。
+        let want = forming
+            ? HashtagScan.ranges(in: sub)
+                .map { NSRange(
+                    location: $0.location
+                        + scope.location,
+                    length: $0.length) }
+                .filter {
+                    eligible(storage, at: $0.location)
+                }
+            : []
+        let have = markedRanges(in: storage, range: scope)
+        if have == want { return nil }
+        storage.beginEditing()
+        for r in have {
+            storage.removeAttribute(.momentHashtag,
+                                    range: r)
+            let a = storage.attributes(
+                at: r.location, effectiveRange: nil)
+            if a[.strikethroughStyle] == nil {
+                storage.addAttribute(.foregroundColor,
+                    value: baseColor, range: r)
+            }
+        }
+        for r in want {
+            storage.addAttribute(.momentHashtag,
+                                 value: true, range: r)
+            storage.addAttribute(.foregroundColor,
+                value: T.glassLabelAccentUI, range: r)
+        }
+        storage.endEditing()
+        return want.count
+    }
+}

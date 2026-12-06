@@ -24,6 +24,10 @@ struct ListView: View {
     // 由 hub 显式 traits 派生、与环境穿透脱钩。
     @ObservedObject private var fontHub = FontHub.shared
     @StateObject var nav = NavState()
+    /// 列表多选会话（impl_list_multiselect）：
+    /// 模式/勾选集/呈现态住 MultiSelectStore，
+    /// 行修饰器与操作栏同读一份。
+    @StateObject var multiSelect = MultiSelectStore()
     @StateObject private var groupsCache = GroupsCache()
     /// 归组增量事实盒（D2）：与 groupsCache 同持有
     /// 形态，跨 ListView 值重构存续增量账。
@@ -52,6 +56,11 @@ struct ListView: View {
     /// 制、注册真值源改回呈现行集本身。
     final class RowRegistryStore: ObservableObject {
         var owners: [String: UUID] = [:]
+        /// 折叠子列面 owner（fix_scenario_row_
+        /// lookup）：home.sublist 注册与行面同一
+        /// 对账点管辖（syncRowRegistry），键 =
+        /// 子列键（组 id + img/txt）。
+        var sublistOwners: [String: UUID] = [:]
     }
     @StateObject var rowRegistryStore =
         RowRegistryStore()
@@ -658,6 +667,34 @@ struct ListView: View {
                 .animation(.spring(response: 0.28,
                                    dampingFraction: 0.86),
                            value: library.undoToastId ?? "")
+                // 多选操作栏呈现面（impl_list_
+                // multiselect）：绑 multiSelect.
+                // active——栏是多选模式的瞬时呈现，
+                // 勾选集是会话状态，两者分开（与撤
+                // 销 toast 同纪律）；动画作用域只挂
+                // 本栏子树（同 toast 的作用域教训，
+                // 不驱动 List diff）。导出面板与分
+                // 享面挂本 Group（恒在树，呈现由
+                // store 态驱动）。
+                Group {
+                    if multiSelect.active {
+                        multiSelectBar
+                            .frame(maxWidth: .infinity,
+                                   maxHeight: .infinity,
+                                   alignment: .bottom)
+                    }
+                }
+                .animation(.spring(response: 0.28,
+                                   dampingFraction: 0.86),
+                           value: multiSelect.active)
+                .sheet(isPresented:
+                        multiExportSheetPresented) {
+                    multiExportSheet
+                }
+                .sheet(item: $multiSelect.shareItem) {
+                    item in
+                    ShareSheet(url: item.url)
+                }
             }
             // 自检驱动注册（U5）：首页根面——状态
             // 读（搜索/命中/紧凑派生/目的地/空态/
@@ -692,6 +729,32 @@ struct ListView: View {
                         },
                         "undoDelete": { _ in
                             library.undoDeletion()
+                        },
+                        // 多选桥面（impl_list_multi-
+                        // select 场景驱动面）：删除/
+                        // 退出经 ListView 同名用户路
+                        // 径；导出经 runMultiExport 同
+                        // 链——桥动作只收数值参数，格
+                        // 式×打包以两个具名动作定格
+                        // （ZIP-MD / 合并-HTML，场景
+                        // 验管线而非格式矩阵，矩阵归
+                        // verify 宿主表），产物清单经
+                        // multiManifest 状态回读对账。
+                        "multiDelete": { _ in
+                            multiDelete()
+                        },
+                        "multiExit": { _ in
+                            exitMultiSelect()
+                        },
+                        "multiExportZip": { _ in
+                            multiSelect.format = "md"
+                            runMultiExport(
+                                package: .zip)
+                        },
+                        "multiExportMerge": { _ in
+                            multiSelect.format = "html"
+                            runMultiExport(
+                                package: .merge)
                         },
                     ],
                     state: [
@@ -747,6 +810,19 @@ struct ListView: View {
                         "pendingDeletionId": {
                             library.pendingDeletion?.id
                                 ?? ""
+                        },
+                        // 多选态回读（impl_list_multi-
+                        // select 场景断言面）：模式在
+                        // 位/实存勾选数/最近导出清单。
+                        "multiActive": {
+                            multiSelect.active
+                                ? "true" : "false"
+                        },
+                        "multiCount": {
+                            "\(multiSelectedMemos.count)"
+                        },
+                        "multiManifest": {
+                            multiSelect.lastManifest
                         },
                         "readOnly": {
                             library.isReadOnly

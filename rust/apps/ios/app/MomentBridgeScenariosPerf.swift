@@ -878,6 +878,25 @@ extension BridgeScenarios {
                                     (e.ts - t0
                                         .timeIntervalSince1970)
                                     * 1000
+                                // 首块可见同口径值（量
+                                // 测口径统一批）：经共
+                                // 用解析器取 TRANSITION
+                                // 行 firstblock 段（相
+                                // 对 push 起点、与 Web
+                                // 「首块出现」同口径）；
+                                // 段为 na/旧行无段时不
+                                // 记（缺位如实，不冒充）。
+                                if let parsed =
+                                    BridgeTransitionParser
+                                        .parseLine(e.text),
+                                   let fb = parsed
+                                        .segments[
+                                            "firstblock"]
+                                        as? Int {
+                                    ctx.measurements[
+                                        "openFirstBlockMs"] =
+                                        fb
+                                }
                             }
                             let seatNow =
                                 EditorSeatRegistry

@@ -97,6 +97,10 @@ struct CardEditSheets: ViewModifier {
 struct BlockRow: View {
     @ObservedObject var editor: EditorModel
     @ObservedObject var block: BlockState
+    // P-06 伴生（IL197 规矩）：本批 body 内新增
+    // Lang.t 消费（待办钮无障碍标签），必持
+    // LangStore 观察防语言切换冻结。
+    @EnvironmentObject private var langStore: LangStore
     // M30：系统「减弱动态效果」时拖拽类动画降级为
     // 瞬时（Web 全局熔断口径的原生对应）。
     @Environment(\.accessibilityReduceMotion)
@@ -114,23 +118,6 @@ struct BlockRow: View {
     private var f11: CGFloat = 11
     @ScaledMetric(relativeTo: .subheadline)
     private var f15: CGFloat = 15
-
-    /// 卡片类块（Web CARD_MENU_TYPES）：0.9.49 起与
-    /// 文本块同走按压引擎拾起（Web pickup 对全部块
-    /// 单元一视同仁、原子块全可拖、卡菜单骑拾起；
-    /// 用户 2026-11-27 纠正口径）——本判定现只决定
-    /// 拾起后骑哪套菜单（卡菜单 cardMenuBlockId vs
-    /// 类型转换菜单 blockMenuBlockId），不再决定武
-    /// 装与否。此前「卡片不参与拖拽、菜单优先」是
-    /// 0.9.19 的范围裁剪、非 Web 口径，已废；其独
-    /// 立 SwiftUI 长按（CardMenuGesture）同轮退役。
-    /// 成员集 2026-11-28 起含原生扩展 codeBlock/
-    /// embedCard（impl_card_guard_unify）：同集另经
-    /// BlockState.isStructuralAtomic 驱动合并守卫与
-    /// 选中描边，成员的删除/结构溶解自此只经本菜单。
-    var isCardType: Bool {
-        EditorModel.cardMenuTypes.contains(block.type)
-    }
 
     /// MD 段落行分支单源（fix_math_render_chain）：
     /// rowMain 的预览分支判据、行面 branch 状态、
@@ -157,8 +144,10 @@ struct BlockRow: View {
     // 淡底+3px 蓝竖条+10 圆角，提示 = 语义淡底+12 圆角；
     // 块操作收进长按菜单（与原版一致，常驻按钮已撤）。
     var body: some View {
-        // 类型转换/删除菜单已改由按压引擎拾起呈现
-        // （blockMenuLayer，0.9.47）：旧 .contextMenu 的
+        // 拾起菜单已改由按压引擎拾起呈现（统一层
+        // cardMenuLayer，形态 U；旧独立长按菜单
+        // 0.9.47 出身、其类型转换项集已于
+        // 2026-12-04 退役）：旧 .contextMenu 的
         // UIContextMenuInteraction 自带行级长按识别、
         // 与拾起同抢一个触点，是第二轮根治清零的行级
         // 竞争消费者之一，不再回潮（verify [14] 锁）。
@@ -181,6 +170,15 @@ struct BlockRow: View {
                         "pickup": { _ in dragPickup() },
                         "drag": { d in
                             dragMove(CGFloat(d ?? 0))
+                        },
+                        // 横向位移驱动同体（跨栏场
+                        // 景，P-08）：与引擎路同调
+                        // dragMove(dx:dy:) 的 dx 侧，
+                        // dy 保持当前值。
+                        "dragX": { d in
+                            dragMove(
+                                dx: CGFloat(d ?? 0),
+                                dy: editor.dragDy)
                         },
                         "drop": { _ in dragDrop() },
                         "cancel": { _ in dragCancel() },
@@ -219,6 +217,14 @@ struct BlockRow: View {
                         // 面）。
                         "beginMdEdit": { _ in
                             editor.beginMdEdit(block)
+                        },
+                        // MD 渲染态 below 点按的驱动
+                        // 同体（fix_editor_md_dual_
+                        // state）：与 MdPreviewView
+                        // 点按分工的 below 支同调
+                        // focusBelowMd 具名入口。
+                        "tapBelow": { _ in
+                            editor.focusBelowMd(block)
                         },
                     ],
                     state: [
@@ -268,10 +274,8 @@ struct BlockRow: View {
                             "\(rowDragOffset)"
                         },
                         "menuShown": {
-                            (editor.cardMenuBlockId
+                            editor.cardMenuBlockId
                                 == block.id
-                             || editor.blockMenuBlockId
-                                == block.id)
                                 ? "true" : "false"
                         },
                         "faceRadius": {
@@ -359,6 +363,10 @@ struct BlockRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // P-06：纯图标复选钮补标签 + 状态值。
+                .accessibilityLabel(Lang.t("a11y.todo"))
+                .accessibilityValue(Lang.t(block.checked
+                    ? "a11y.todo_done" : "a11y.todo_pending"))
                 // 文起点对齐 Web：行左 padding 8 + 点击
                 // 域 44 + gap 10 = 62（线 1 #13；原先
                 // trailing −22 压缩使文起点落在 30）。
@@ -593,23 +601,6 @@ struct BlockRow: View {
         .padding(.vertical, block.type == "callout" ? 12
                     : block.type == "quote" ? 10
                     : block.type == "codeBlock" ? 12 : 0)
-        .background {
-            // 跨块选区行面高亮（F-09，Web ::high-
-            // light(mn-xsel) 同值 T.xselHighlight）：
-            // 仅端点容器之间的原子行整行着色（Web
-            // 原子单元整块着色同面）；文本行走段内
-            // 分段着色（BlockTextView 属性层，二
-            // 期）不在此面。本层先于行底色落 = 绘
-            // 在底色之上、字形之下（CSS Highlight
-            // 层序同构）；覆盖判定单点在桥接层
-            // xselRowCovered。
-            if editor.xselRowCovered(block) {
-                RoundedRectangle(cornerRadius:
-                    block.type == "quote"
-                        ? Radius.quote : Radius.block)
-                    .fill(T.xselHighlight)
-            }
-        }
         .background(rowBackground,
                     in: RoundedRectangle(cornerRadius:
                         block.type == "quote"
@@ -671,6 +662,14 @@ struct BlockRow: View {
                         in: .named("editorScroll")).minY
                     block.frameMinX = geo.frame(
                         in: .named("editorScroll")).minX
+                    // 窗口帧回报（跨栏几何面，
+                    // P-08）：与 editorScroll 帧同
+                    // 点、.global 同一坐标系两栏
+                    // 可比，拾起时由模型快照消费。
+                    block.winMinX = geo.frame(
+                        in: .global).minX
+                    block.winMinY = geo.frame(
+                        in: .global).minY
                     // 卡面通道（U2）：行级面（面 ≡
                     // 行槽）与行帧同点回报；面在子
                     // 视图的块型（liftFaceRadius ==
@@ -711,12 +710,22 @@ struct BlockRow: View {
                         block.faceMinX = x
                     }
                 }
+                .onChange(of: geo.frame(
+                    in: .global).minX) { x in
+                    block.winMinX = x
+                }
+                .onChange(of: geo.frame(
+                    in: .global).minY) { y in
+                    block.winMinY = y
+                }
         })
         .background(DragPressAnchor(
             blockId: block.id,
             enabled: dragAllowed,
-            onPickup: dragPickup,
-            onDrag: dragMove,
+            onPickup: { p, _ in dragPickup(at: p) },
+            onDrag: { dx, dy in
+                dragMove(dx: dx, dy: dy)
+            },
             onDrop: dragDrop,
             onCancel: dragCancel,
             editor: editor))
@@ -747,7 +756,7 @@ struct BlockRow: View {
                        : .spring(response: 0.22,
                                  dampingFraction: 0.8),
                    value: editor.draggingId == block.id)
-        .offset(y: rowDragOffset)
+        .offset(x: rowDragOffsetX, y: rowDragOffset)
         // M20：兄弟让位以 Web 曲线 260ms 跟随（shift 为
         // 离散两值，动画即 .mn-shift 的 transform 过渡）。
         .animation(reduceMotion

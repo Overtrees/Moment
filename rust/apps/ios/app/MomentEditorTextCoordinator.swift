@@ -23,20 +23,58 @@ extension BlockTextView {
         /// 数——请求换块即归零，成功/耗尽同清。
         var focusClaimFor: String?
         var focusClaimAttempts = 0
-        /// F-09 二期分段着色状态：当前已涂段
-        /// （UTF-16）与涂前段内既有背景的快照
-        /// （收段时逐段恢复——Marks 自有背景[行
-        /// 内代码/高亮等]不整段剔除，见
-        /// refreshXSelHighlight）。
-        var xselSegRange: NSRange?
-        var xselSegSaved: [(NSRange, UIColor?)] = []
         /// 已做全量布局的文本签名（内容+宽度）：未变
         /// 则跳过 ensureLayout，防滚动期反复全量布局。
         var laidOutSig = ""
+        /// 选区行跨度记行签名（fix_editor_
+        /// crossline_selection）：非空选区的
+        /// (loc,len,行跨度) 签名——只在签名变
+        /// 化时记一行、收拢记一行终态，常态打
+        /// 字的零长光标移动不入账（判读面见
+        /// noteSelSpan）。
+        var selSpanSig = ""
+        /// 输入延迟量测（量测口径统一批）：变更落
+        /// 模型→首个呈现帧的时间戳对聚合，本
+        /// Coordinator（每块文本视图一件）持有；
+        /// 只记时刻与聚合值、不碰正文（见
+        /// MomentInputLatency.swift 文件头）。
+        let inputMeter = InputLatencyMeter()
+        /// 组字在途旗（fix_hashtag_fullchain_
+        /// 20261204）：didChange 见 marked 即置
+        /// 位、首个 unmarked didChange 消费并清
+        /// 零——组字提交（IME 回车/点选提交）的
+        /// 检出单点，供提交拍成形触发判读（见
+        /// textViewDidChange 尾段）。
+        var wasComposing = false
         init(_ p: BlockTextView) { parent = p }
 
+        deinit { inputMeter.invalidate() }
+
         func textViewDidBeginEditing(_ tv: UITextView) {
-            parent.editor?.editingBlockId = parent.block.id
+            // 编辑会话真启动的见证行（fix_editor_
+            // body_tap_focus 判读面）：claim ok=1
+            // 而无本行 = 落焦被吞（0.9.114 病灶断
+            // 点形态——此前 begin 无记行、失败不可
+            // 直读，红线第 9 条缺口）。
+            DiagLog.shared.log(.info,
+                "EDIT focus begin "
+                + "\(parent.block.id)")
+            parent.editor?.noteFocusSessionBegan(
+                parent.block.id)
+            // 聚焦意图退役单点（fix_editor_tap_
+            // session）：成功路径上 focusBlockId
+            // 只在此退役——会话真建立（本回调）
+            // 是意图使命的终点；begin 之前意图是
+            // 认领重试的唯一凭据（claim 回 true
+            // 不证接合、未接合时后续轮靠它重投），
+            // claim 回 true 处清账（旧 consume-
+            // FocusRequest/已持焦落点支两处）已
+            // 删——0.9.115 真机账正是清账后无从
+            // 重投、会话静默塌陷。目标限定本块：
+            // 意图已移交他块时不误清。
+            if parent.editor?.focusBlockId == parent.block.id {
+                parent.editor?.focusBlockId = nil
+            }
             // 进入文本编辑即散原子块选中态（F-08，
             // Web clearSelect 同口径）。
             parent.editor?.selectedBlockId = nil
@@ -52,6 +90,9 @@ extension BlockTextView {
         }
 
         func textViewDidEndEditing(_ tv: UITextView) {
+            // 输入延迟量测收口（量测口径统一批）：
+            // 失焦即出账当前窗（空窗不出行）。
+            inputMeter.flush()
             // 聚焦请求收口（fix_focus_request_
             // revoke）：本块失焦即撤销指向本块的
             // 待投递聚焦请求——请求投递成功后的
@@ -116,21 +157,6 @@ extension BlockTextView {
                   parent.block.isText
                     || parent.block.type == "list-item"
             else { return true }
-            // F-09 一期：跨块选区在位时一切文本变更
-            // 经选区替换漏斗（Web keydown 接管的软件
-            // 键盘等价面）——回车 = enter 替换，其余
-            // （键入/删除/多行插入）= 整段替换；组字
-            // 中不达此处（上方 marked 守卫 + 组字开
-            // 始收拢双保险），斜杠等块内流程亦不达
-            // （选区在位时击键先归替换，Web 同序）。
-            if ed.xsel != nil {
-                if text == "\n" {
-                    ed.replaceXSel(text: "", enter: true)
-                } else {
-                    ed.replaceXSel(text: text, enter: false)
-                }
-                return false
-            }
             let full = tv.attributedText
                 ?? NSAttributedString()
             let loc = min(range.location, full.length)
@@ -169,6 +195,30 @@ extension BlockTextView {
                     feedUndoCheckpoint(
                         tv, range, replacement: text)
                     return true
+                }
+                if text == "\n",
+                   ed.isMdEditing(parent.block) {
+                    // MD 回车分界（F10，audit_
+                    // md_menu_census_20261205）：
+                    // 执行单点 mdEnterPerform 四
+                    // 路（代码续行/空行提交、列表
+                    // 续项/空项删行提交、其余提
+                    // 交）；续行回 true、检查点后
+                    // 放行原生插入（同代码块支）；
+                    // 游程面 enterDispatch 同位
+                    // 同式。
+                    if ed.mdEnterPerform(parent.block,
+                            caretLine: EditorModel
+                                .mdCaretLine(
+                                    before: before.string,
+                                    after: after.string),
+                            caretChar: before.string
+                                .count) {
+                        feedUndoCheckpoint(
+                            tv, range, replacement: text)
+                        return true
+                    }
+                    return false
                 }
                 // 回车拆块 / 粘贴多行拆块（E17）：统一走
                 // insertLines（列表项在列表内续项）。
@@ -265,15 +315,6 @@ extension BlockTextView {
         /// EditorModel 判成卡（仅顶层文本块）。
         func handlePaste(text: String, tv: UITextView)
             -> Bool {
-            // F-09 一期：跨块选区在位时粘贴 = 整段
-            // 替换（Web paste 同位，先于成卡分流；
-            // 锚点为列表项时亦然，Web 任意可编辑宿
-            // 主同口径）。
-            if let editor = parent.editor,
-               editor.xsel != nil {
-                editor.replaceXSel(text: text, enter: false)
-                return true
-            }
             guard parent.listParent == nil,
                   let editor = parent.editor else {
                 return false
@@ -348,16 +389,22 @@ extension BlockTextView {
             // 全量同步，终态同源无残留（提交瞬间全
             // 量重算 runs 的既有口径不变）。
             if tv.markedTextRange != nil {
-                // F-09 一期组字收拢（Web composition-
-                // start 同位，挂同一组字判定点、不另
-                // 起守卫）：组字开始即收拢跨块选区到
-                // 焦点端——组字文本只落焦点端块的原
-                // 生面，绝不经 replaceRange（收拢本
-                // 体 nil 守卫、逐 marked 更新重复调
-                // 无副作用）。
-                parent.editor?.collapseXSel()
+                // 组字在途置旗（成形触发检出，见尾
+                // 段）：逐 marked 更新重复置位无副
+                // 作用、提交/取消拍由首个 unmarked
+                // didChange 单点消费。
+                wasComposing = true
             }
             guard tv.markedTextRange == nil else { return }
+            let commitTransition = wasComposing
+            wasComposing = false
+            // 输入延迟量测记点（量测口径统一批）：
+            // 此处 = 变更提交点（组字中间态已在上
+            // 方守卫早退、与 Web 非组字输入同语
+            // 境），记起点戳，落定由量测件的呈现
+            // 帧回调收口。
+            inputMeter.noteChange(
+                memoId: parent.editor?.item.id ?? "")
             parent.block.runs = Marks.runs(
                 from: tv.attributedText,
                 base: Marks.baseFont(for: parent.block),
@@ -366,23 +413,68 @@ extension BlockTextView {
             parent.block.text = tv.text
             parent.onChange()
             refreshSlash(tv)
-            // 智能前缀尾扫（F-02，Web inputSync 消息
-            // 尾 apply_smart_prefix 同位）：文本落模
-            // 型后扫全 doc 转首个命中段落；组字期已
-            // 在上方守卫早退、不会以拼音中间态命中。
-            parent.editor?.applySmartPrefixIfNeeded()
+            // 组字提交成形触发（fix_hashtag_
+            // fullchain_20261204，IME 面定因见报
+            // 告）：IME 回车被组字提交消费、不达
+            // shouldChange 的拆块支（其 marked
+            // 守卫恒放行），提交后块仍为第一响应
+            // 者——既有两成形面（reloadContent
+            // 重建 / updateUIView 非编辑态刷新）
+            // 皆不覆盖此拍，标签在中文输入下恒
+            // 不成形（非 IME 回车拆块则同拍成
+            // 形，两路不对称）。本触发补齐该拍：
+            // 全量同步后对活 textStorage 做一次
+            // 涂装刷新——纯属性写（文本/runs 零
+            // 触、Marks.runs 回读不消费此二键、
+            // 数据零侵入不变）、段集未变恒空转
+            // （refresh 返回 nil、无标签提交零
+            // 记行零扰动）；组字取消同路收敛
+            // （终态文本无标签即空转）。成形发
+            // 生记行 EDIT hashtag commit-form，
+            // 与 form/tags 两面成三面判读。
+            if commitTransition,
+               parent.block.type != "codeBlock" {
+                let baseColor = BlockTextView
+                    .baseColorUI(for: parent.block)
+                if let n = HashtagTagPaint.refresh(
+                    storage: tv.textStorage,
+                    baseColor: baseColor) {
+                    DiagLog.shared.log(.info,
+                        "EDIT hashtag commit-form "
+                        + "\(parent.block.id) n=\(n)")
+                    // 输入属性复位基准（与 reload-
+                    // Content 同口径、只在真成形
+                    // 时）：防紧随标签段后键入继承
+                    // 标签前景色（显示层残留、runs
+                    // 回读不消费前景、本复位只归
+                    // 视觉面）；未成形的提交不触输
+                    // 入属性（组字上下文零扰动）。
+                    tv.typingAttributes = [
+                        .font: Marks.baseFont(
+                            for: parent.block),
+                        .foregroundColor: baseColor,
+                    ]
+                }
+            }
         }
 
-        // F-09 一期失效对账（Web selectionchange 对
-        // 账同构，挂既有选区变化回调面）：原生选区
-        // 变化即与跨块选区对账——组字先收拢、非空
-        // 选区或落点离锚点即清选（判定本体在桥接
-        // 层 noteXSelNativeSelection，单点）。二期
-        // 活动端跟踪同挂此回调、先行记（与 xsel 在
-        // 位无关，推定本体在 EditorTextView.
-        // noteXSelSelection）。
         func textViewDidChangeSelection(_ tv: UITextView) {
-            (tv as? EditorTextView)?.noteXSelSelection()
+            // 选区条分流源回写（MD 菜单入口②③）：
+            // 选区所在块 + 非零选区位单点回写
+            // （游程面 RunCoordinator 同点同式）。
+            if tv.markedTextRange == nil,
+               let ed = parent.editor {
+                ed.liveSelBlockId = parent.block.id
+                ed.liveSelHasRange =
+                    tv.selectedRange.length > 0
+            }
+            // 选区行跨度记行（fix_editor_
+            // crossline_selection）：恒记（判读面
+            // 本体 noteSelSpan；组字期不记，中间
+            // 态非选区事实）。
+            if tv.markedTextRange == nil {
+                noteSelSpan(tv)
+            }
             // 纯选区移动同路刷斜杠（A-2）：面板在位块
             // 的 token 区间随光标重判；组字期不刷（与
             // didChange 的组字守卫同口径）。
@@ -391,13 +483,86 @@ extension BlockTextView {
                ed.slashBlockId == parent.block.id {
                 refreshSlash(tv)
             }
-            guard let ed = parent.editor, ed.xsel != nil
+        }
+
+        /// 选区行跨度记行（fix_editor_crossline_
+        /// selection，红线第 9 条判读面）：原生选
+        /// 区此前全程零记行——「选区为何停在行
+        /// 界」在设备侧无证可查（0.9.113 装机实
+        /// 报只能靠代码推断）。本面把每次非空选
+        /// 区的 (loc,len,起止视觉行) 记成 EDIT
+        /// sel 行：跨行成立时 lines 跨度 >1 一行
+        /// 可读；拖动中跨度签名不变不刷屏、收拢
+        /// 记 clear 终态。判读（与 DRAG/SCROLL
+        /// 既有行三方对位）：跨度恒 1 且同期有
+        /// DRAG pickup = 拾起竞态（选区门已根
+        /// 治、复现即门失效）；跨度恒 1、无
+        /// DRAG 行而 SCROLL y 推进 = 滚动面吃
+        /// 拖（另线定因）；跨度恒 1 且两面皆无
+        /// = 文本交互内部（平台面，携行请裁）。
+        private func noteSelSpan(_ tv: UITextView) {
+            let r = tv.selectedRange
+            if r.length == 0 {
+                if !selSpanSig.isEmpty {
+                    selSpanSig = ""
+                    DiagLog.shared.log(.info,
+                        "EDIT sel \(parent.block.id) "
+                        + "clear")
+                }
+                return
+            }
+            guard let lm = tv.textLayoutManager
             else { return }
-            ed.noteXSelNativeSelection(
-                blockId: parent.block.id,
-                location: tv.selectedRange.location,
-                length: tv.selectedRange.length,
-                marked: tv.markedTextRange != nil)
+            let a = Self.lineIndex(
+                lm, offset: r.location)
+            let b = Self.lineIndex(
+                lm, offset: r.location + r.length)
+            let sig = "\(r.location):\(r.length)"
+                + ":\(a)-\(b)"
+            if sig != selSpanSig {
+                selSpanSig = sig
+                DiagLog.shared.log(.info,
+                    "EDIT sel \(parent.block.id) "
+                    + "loc=\(r.location) "
+                    + "len=\(r.length) "
+                    + "lines=\(a)-\(b)")
+            }
+        }
+
+        /// 偏移 → 视觉行序（1 起，TextKit 2 片段
+        /// 顺序枚举、命中即止）：与 EditorModel.
+        /// lineBoxes 同量测口径（片段 + 行片段字
+        /// 符区间），本面只取行序不取几何，故在
+        /// 协调器就地实现、不借模型注册表。
+        private static func lineIndex(
+            _ lm: NSTextLayoutManager, offset: Int
+        ) -> Int {
+            lm.ensureLayout(for: lm.documentRange)
+            let docStart = lm.documentRange.location
+            var idx = 0
+            var result = 1
+            var found = false
+            lm.enumerateTextLayoutFragments(
+                from: docStart, options: [.ensuresLayout]
+            ) { frag in
+                let fs = lm.offset(
+                    from: docStart,
+                    to: frag.rangeInElement.location)
+                for line in frag.textLineFragments {
+                    idx += 1
+                    let s = fs
+                        + line.characterRange.location
+                    let e = s
+                        + line.characterRange.length
+                    if offset >= s && offset <= e {
+                        result = idx
+                        found = true
+                        return false
+                    }
+                }
+                return !found
+            }
+            return result
         }
     }
 }

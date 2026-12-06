@@ -9,10 +9,13 @@ import UIKit
 // ── EDT-16/17 块矩阵：block_type_matrix ──
 // 全块型在位（类型序对模板）+ 帧落定（块顶序
 // 单调）+ 待办勾选两轮落盘回读（toggleTodo-
-// Checked 具名入口）+ 未知块再保存保真 + 转换
-// 清字段（E3 落码后语义：转出待办清 checked、
-// 转出标题清 level；E3 未落前本步预期红，依
-// 赖见 impl_uitest_u4a.md）。
+// Checked 具名入口）+ 未知块再保存保真。
+// 删除注记（fix_editor_md_dual_state，设计
+// §6.2）：原「转换清字段」步（E3 语义）整步
+// 删除——类型转换整面退役、无转换即无清字
+// 段命题；checked 落盘真值由本景 toggle 步
+// （typed 待办本体）与 md_dual_state 景（MD
+// 文本派生）各自覆盖。
 
 enum UITestScenarioBlockMatrix {
 
@@ -186,69 +189,6 @@ enum UITestScenarioBlockMatrix {
                     "unknown_text_kept",
                     unk.text == "自检未知块正文",
                     "自检未知块正文", unk.text))
-                out.ok = out.assertions
-                    .allSatisfy { $0.pass }
-                done(out)
-            },
-            // 转换清字段（E3 语义）：已勾待办转
-            // 段落 → node 无 checked 残留；标题
-            // 转段落 → 无 level 残留；段落转待
-            // 办 → checked=false 在位。
-            UITestStep(
-                kind: "invoke",
-                label: "conversion clears fields") {
-                ctx, done in
-                var out = UITestStepOutcome()
-                guard let ed = UITestShared
-                        .seatedEditor(ctx),
-                      let byType = ctx.store[
-                        "blockIdByType"]
-                        as? [String: String],
-                      let tid = byType["todo"],
-                      let todo = ed.blocks.first(
-                        where: { $0.id == tid }),
-                      let hid = byType["heading"],
-                      let head = ed.blocks.first(
-                        where: { $0.id == hid })
-                else {
-                    out.ok = false
-                    out.note = "matrix fixture "
-                        + "missing"
-                    done(out)
-                    return
-                }
-                if !todo.checked {
-                    ed.toggleTodoChecked(todo)
-                }
-                ed.setBlockType(todo,
-                                type: "paragraph")
-                let todoAttrs = todo.node["attrs"]
-                    as? [String: Any] ?? [:]
-                out.assertions.append(UITestShared.a(
-                    "todo_out_clears_checked",
-                    todoAttrs["checked"] == nil,
-                    "checked absent",
-                    "\(String(describing: todoAttrs["checked"]))"))
-                ed.setBlockType(head,
-                                type: "paragraph")
-                let headAttrs = head.node["attrs"]
-                    as? [String: Any] ?? [:]
-                out.assertions.append(UITestShared.a(
-                    "heading_out_clears_level",
-                    headAttrs["level"] == nil,
-                    "level absent",
-                    "\(String(describing: headAttrs["level"]))"))
-                ed.setBlockType(todo,
-                                type: "todo")
-                let backAttrs = todo.node["attrs"]
-                    as? [String: Any] ?? [:]
-                out.assertions.append(UITestShared.a(
-                    "todo_in_checked_false",
-                    (backAttrs["checked"]
-                        as? Bool) == false
-                        && todo.checked == false,
-                    "checked=false",
-                    "\(String(describing: backAttrs["checked"]))"))
                 out.ok = out.assertions
                     .allSatisfy { $0.pass }
                 done(out)

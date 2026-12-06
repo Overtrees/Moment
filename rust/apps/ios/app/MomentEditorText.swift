@@ -1,8 +1,10 @@
 // 编辑器文本族（上帝文件拆分 B10 自 MomentApp.swift 迁出，
 // 纯搬移零行为变更；拆分总图见 docs/reports/
-// plan_godfile_split.md）。EditorTextView（自适应高度
-// UITextView，系统输入法组字）+ BlockTextView（块文本
-// UIViewRepresentable + Coordinator）整段迁出。
+// plan_godfile_split.md）。BlockTextView（块文本
+// UIViewRepresentable + Coordinator）整段迁出；
+// EditorTextView（UITextView 子类）原同居本文件，
+// fix_editor_body_tap_focus 体量锁 [216] 治理时
+// 独立为 MomentEditorTextView.swift（纯搬移）。
 import Foundation
 import SwiftUI
 import UIKit
@@ -45,224 +47,31 @@ final class EngineUndoManager: UndoManager {
         object anObject: Any?) {}
 }
 
-// ── 自适应高度 UITextView（系统输入法组字） ─────────
-/// 编辑器文本视图：粘贴先过分流（成卡判定），消费则
-/// 不走原生粘贴（Web paste 口径）。
-final class EditorTextView: UITextView {
-    var onPasteText: ((String) -> Bool)?
-    var onPasteImage: ((Data) -> Bool)?
-    /// 入窗回调（补丁债偿还批一 A-1）：由
-    /// BlockTextView 注入——新建篇初始落焦认领
-    /// 的入窗单点。视图真入窗是认领的因果时刻
-    /// （window != nil 保证），替代转场宿主旧
-    /// 0.2s 定时重开门的近似兜底（已删）。
-    var onDidMoveToWindow: (() -> Void)?
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window != nil {
-            onDidMoveToWindow?()
-        }
-    }
-    /// 跨块方向键导航的模型钩（BlockTextView 注入）：
-    /// pressesBegan 先问 EditorModel.handleKey，消费
-    /// 则默认光标移动不发生。
-    weak var navEditor: EditorModel?
-    var navBlockId: String?
-    /// 硬件键盘 Shift 按压态（Shift+Enter 软换行判定；
-    /// UITextViewDelegate 不带修饰键，只能在按键事件
-    /// 层跟踪）。
-    private(set) var shiftHeld = false
-
-    /// 选区活动端推定（F-09 二期 xselExtend 的原生
-    /// 端点源）：UITextView.selectedRange 不记方
-    /// 向（哪端是扩展中的活动端），而 Web native-
-    /// Ends 取 selection 的真实锚/焦——原生等价推
-    /// 定 = 逐次选区变化中「未动的一端为锚、动端
-    /// 为活动端」：从收拢光标长出选区时光标端即
-    /// 锚；其后单端移动者为活动端；双端齐动（替
-    /// 换式跳变）保持旧推定。程序化投递（落点/撤
-    /// 销恢复选区）不经 textViewDidChangeSelection
-    /// 回调、推定不更新——默认活动端在尾（初值
-    /// true），与恢复选区的存储读法（location 起
-    /// 向后延展）同口径。回调挂 Coordinator.text-
-    /// ViewDidChangeSelection，与 xsel 在位无关恒
-    /// 记（选区建立期 xsel 尚不在位）。
-    private(set) var xselFocusAtEnd = true
-    private var xselPrevSel = NSRange(location: NSNotFound,
-                                      length: 0)
-
-    func noteXSelSelection() {
-        let cur = selectedRange
-        if cur.length == 0 {
-            xselFocusAtEnd = true
-        } else if xselPrevSel.location != NSNotFound,
-                  cur != xselPrevSel {
-            if cur.location == xselPrevSel.location {
-                xselFocusAtEnd = true
-            } else if cur.location + cur.length
-                        == xselPrevSel.location
-                            + xselPrevSel.length {
-                xselFocusAtEnd = false
-            }
-        }
-        xselPrevSel = cur
-    }
-
-    // E2/F-12 单轨（fix_undo_redo_apply 改判）：
-    // 系统手势面（三指滑/摇一摇/编辑菜单撤销项）
-    // 只投 undoManager——旧形态钉 nil 等于把手势
-    // 投进虚空；自加的三指 UISwipeGestureRecog-
-    // nizer 与文本交互/滚动手势竞争、真机从未达
-    // 漏斗（0.9.75 复现窗内无撤销步行、只有会话
-    // 边界去重行），整套退役。现返回转发管理器
-    // （EngineUndoManager）：投递直达模型漏斗、
-    // 注册面空转，记账仍只在模型栈——单轨不变、
-    // 无双撤，手势第一次真正接通。
-    override var undoManager: UndoManager? {
-        engineUndo.engine = navEditor
-        return engineUndo
-    }
-    private let engineUndo = EngineUndoManager()
-
-    // 三指编辑手势单主（fix_undo_view_sync_
-    // step7）：系统编辑手势（三指滑/捏合/三指
-    // 点按）在本应用层级从未投递达漏斗——
-    // 0.9.76 真机全天路线行零命中（定因见报
-    // 告）。文本面关系统面：三指滑改由编辑器
-    // 滚动视图级 UndoSwipeEngine 单主投递
-    // （MomentDrag.swift），防同一手势双投；
-    // 捏合复制/粘贴与三指点按菜单随系统面同
-    // 关（复制/粘贴与编辑菜单仍有长按选区菜
-    // 单面；摇一摇与菜单撤销项走 undoManager
-    // 解析、不经本面、不受影响）。
-    override var editingInteractionConfiguration:
-        UIEditingInteractionConfiguration { .none }
-
-    override func paste(_ sender: Any?) {
-        let pb = UIPasteboard.general
-        // F-09 一期：跨块选区在位时粘贴 = 整段替换
-        // （Web paste 同位）——纯文本优先于图片分流
-        // （替换本体在 Coordinator.handlePaste 的
-        // xsel 支）；剪贴板无文本则清选后走下方常
-        // 规分流（Web 无文本清 xsel 同口径）。
-        if let ed = navEditor, ed.xsel != nil {
-            if let s = pb.string, let onPasteText,
-               onPasteText(s) {
-                return
-            }
-            ed.clearXSel()
-        }
-        if let onPasteImage, let img = pb.image,
-           let data = img.pngData()
-               ?? img.jpegData(compressionQuality: 0.9),
-           onPasteImage(data) {
-            return
-        }
-        if let s = pb.string,
-           let onPasteText, onPasteText(s) {
-            return
-        }
-        super.paste(sender)
-    }
-
-    /// 复制/剪切（F-09 一期菜单面）：xsel 在位时走
-    /// 虚拟选区（复制 = 选区文本写剪贴板、剪切 =
-    /// 复制 + 整段删除，与 Cmd+C/X 同体）；不在位
-    /// 放行系统块内行为。
-    override func copy(_ sender: Any?) {
-        if let ed = navEditor, ed.xsel != nil {
-            if let t = ed.xselClipboardText(), !t.isEmpty {
-                UIPasteboard.general.string = t
-            }
-            return
-        }
-        super.copy(sender)
-    }
-
-    override func cut(_ sender: Any?) {
-        if let ed = navEditor, ed.xsel != nil {
-            if let t = ed.cutXSelText(), !t.isEmpty {
-                UIPasteboard.general.string = t
-            }
-            return
-        }
-        super.cut(sender)
-    }
-
-    /// 全选（F-09 一期菜单面）：升为全文虚拟选区
-    /// （Web Cmd+A 同口径；源码态块内不触发、保
-    /// 持块内全选）。无编辑器钩时放行系统行为。
-    override func selectAll(_ sender: Any?) {
-        if let ed = navEditor,
-           !ed.isXSelSourceBlock(navBlockId ?? "") {
-            ed.selectAllXSel()
-            return
-        }
-        super.selectAll(sender)
-    }
-
-    override func canPerformAction(
-        _ action: Selector, withSender sender: Any?) -> Bool {
-        // xsel 在位时原生选区收拢于锚点（长度 0），
-        // 系统默认不给复制/剪切项——选区面在位即放
-        // 行，动作本体走上方覆写。
-        if navEditor?.xsel != nil,
-           action == #selector(copy(_:))
-            || action == #selector(cut(_:)) {
-            return true
-        }
-        return super.canPerformAction(action,
-                                      withSender: sender)
-    }
-
-    override func pressesBegan(_ presses: Set<UIPress>,
-                               with event: UIPressesEvent?) {
-        if event?.modifierFlags.contains(.shift) == true {
-            shiftHeld = true
-        }
-        // 方向键分发（斜杠面板/跨块导航）：模型消费
-        // 的按键不调 super——UITextView 的默认按键处
-        // 理（光标移动/选区扩展）随之不发生。
-        if let navEditor, let navBlockId {
-            for p in presses
-            where navEditor.handleKey(self,
-                                      blockId: navBlockId,
-                                      press: p) {
-                return
-            }
-        }
-        super.pressesBegan(presses, with: event)
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>,
-                               with event: UIEvent?) {
-        // 点按散目标列会话（Web pointerdown 口径）。
-        navEditor?.resetArrowGoal()
-        super.touchesBegan(touches, with: event)
-    }
-
-    override func pressesEnded(_ presses: Set<UIPress>,
-                               with event: UIPressesEvent?) {
-        shiftHeld = event?.modifierFlags
-            .contains(.shift) ?? false
-        super.pressesEnded(presses, with: event)
-    }
-
-    override func pressesCancelled(
-        _ presses: Set<UIPress>,
-        with event: UIPressesEvent?) {
-        shiftHeld = false
-        super.pressesCancelled(presses, with: event)
-    }
-}
-
 struct BlockTextView: UIViewRepresentable {
     @ObservedObject var block: BlockState
     var editor: EditorModel?
     /// 非空时本视图编辑的是该列表块的一个 list-item。
     var listParent: BlockState? = nil
     var onChange: () -> Void
+
+    /// 【机制替换，fix_editor_tap_session】
+    /// SEL238 的选区门（状态谓词逐轮同步
+    /// isSelectable）已整段退役：isSelectable
+    /// 是文本交互总开关而非选区开关——以状态
+    /// 谓词开关它，落焦投递与会话接合被迫跨
+    /// 声明式更新轮与意图生命周期对齐，
+    /// 0.9.114（门关吞投递）与 0.9.115（翻转
+    /// 同轮投递不接合、意图早亡门回关）连坏
+    /// 于同一耦合。现行分工：可选性恒开、点
+    /// 按/选区全原生；长按分工由规则单点
+    /// EditorModel.isEditingTextBlock 裁决，
+    /// 执行点在手势层两处（引擎行武装 drag-
+    /// Allowed + EditorTextView 的识别器否
+    /// 决 gestureRecognizerShouldBegin）。
+    /// 本面只剩聚焦请求的投递执行（consume-
+    /// FocusRequest 等）：目标恒就绪、无就绪
+    /// 谓词。沿革与三问答卷见报告 fix_editor_
+    /// tap_session_20261204.md。
 
     func makeUIView(context: Context) -> UITextView {
         let tv = EditorTextView()
@@ -301,7 +110,14 @@ struct BlockTextView: UIViewRepresentable {
         // 只剩选区长按一方，由引擎并行放开 + 拾起收
         // 敛选区（convergeSelectionOnPickup）覆盖。
         tv.textDragInteraction?.isEnabled = false
+        // 可选性恒开（fix_editor_tap_session 机
+        // 制替换）：isSelectable 不赋值、保持
+        // UIKit 默认 true——长按分工走手势层仲
+        // 裁（见文件头机制注），本面无门。
         tv.delegate = context.coordinator
+        // 行内标签为纯属性涂装（HT236 改判）：无
+        // 布局委托安装面——片段用系统默认类，涂
+        // 装单点见 MomentEditorHashtag.swift。
         reloadContent(tv)
         // 粘贴分流（Web 口径）：裸 URL/内嵌媒体 URL 成卡。
         let coord = context.coordinator
@@ -373,6 +189,10 @@ struct BlockTextView: UIViewRepresentable {
     /// attributed string 内的字体是构建时快照，类别
     /// 变更后唯有整串重建才换档（fix_dynamic_type_
     /// follow）；颜色口径见 baseColorUI 头注。
+    /// 建串本体已收口 InlineDerive 单一派生单点
+    /// （文本层原生化重构：attributed + 节奏 + 高
+    /// 亮字面 + 标签涂装 + 完成态一遍产出，与游程
+    /// 段派生共用本体；构成逐项等价）。
     func reloadContent(_ tv: UITextView) {
         let base = Marks.baseFont(for: block)
         let baseColor = Self.baseColorUI(for: block)
@@ -382,101 +202,49 @@ struct BlockTextView: UIViewRepresentable {
             .foregroundColor: baseColor,
         ]
         tv.textColor = baseColor
-        tv.attributedText = Marks.withRhythm(
-            Marks.attributed(runs: block.runs, base: base,
-                             baseColor: baseColor),
-            block: block)
-        applyDoneStyle(tv)
-    }
-
-    /// 待办完成态（Web 口径）：文字删除线 + 变灰——仅显
-    /// 示层，回写时由 suppressStrikethrough 扣除，不落盘。
-    private func applyDoneStyle(_ tv: UITextView) {
-        guard block.type == "todo", block.checked,
-              tv.attributedText.length > 0 else { return }
-        let m = NSMutableAttributedString(
-            attributedString: tv.attributedText)
-        let full = NSRange(location: 0, length: m.length)
-        m.addAttribute(.strikethroughStyle, value: 1,
-                       range: full)
-        // 完成态文字色单源 T.doneTextUI（Web
-        // --md-text-muted，线 1 #15；fix_dark_mode_
-        // full 归令，此前内联 trait 闭包散写同值）。
-        m.addAttribute(.foregroundColor,
-                       value: T.doneTextUI,
-                       range: full)
-        tv.attributedText = m
-    }
-
-    /// 段内分段着色（F-09 二期，Web paintXsel 段
-    /// 级口径）：本块选段经 textStorage 属性层涂
-    /// T.xselHighlightUI——CSS Highlight 只涂字形
-    /// 段、行面留白不涂，与行级整行着色（一期全
-    /// 选态近似）分工：文本块一律走本面、原子行
-    /// 整行走 BlockRow 行面（xselRowCovered）。
-    /// 涂前快照段内既有背景（Marks 的行内代码/
-    /// 高亮背景同用 .backgroundColor 通道），收
-    /// 段/移段时逐段恢复，不整段剔除、不伤标记
-    /// 底。内容重灌（reloadContent 任一路径）后
-    /// 属性层已是新串、本涂层不在——以「段首实
-    /// 测背景 ≠ 令牌色」自愈判定重涂（不依赖各
-    /// 重灌点逐个通知）。updateUIView 每轮收尾
-    /// 调用（组字中除外：组字开始选区已收拢、段
-    /// 恒空，且不扰 marked 呈现）。
-    private func refreshXSelHighlight(
-        _ tv: UITextView, coordinator: Coordinator) {
-        let seg = editor?.xselSegment(forBlockId: block.id)
-        let want: NSRange? = seg.flatMap { s in
-            s.to > s.from
-                ? NSRange(location: s.from,
-                          length: s.to - s.from)
-                : nil
+        // 行内标签成形记行（HT236）：成形段数
+        // 与建串前视图段数比对、变化才记（与刷新
+        // 面的 EDIT hashtag tags 成对）。
+        let before = HashtagTagPaint
+            .markedRanges(in: tv.attributedText)
+            .count
+        let (built, n) = InlineDerive.buildBlock(block)
+        if block.type != "codeBlock", n != before {
+            DiagLog.shared.log(.info,
+                "EDIT hashtag form \(block.id) "
+                + "n=\(n)")
         }
-        let storage = tv.textStorage
-        let token = T.xselHighlightUI
-        func painted(_ r: NSRange) -> Bool {
-            guard r.length > 0, r.location < storage.length
-            else { return false }
-            let c = storage.attribute(
-                .backgroundColor, at: r.location,
-                effectiveRange: nil) as? UIColor
-            return c?.isEqual(token) == true
-        }
-        if coordinator.xselSegRange == want,
-           want == nil || painted(want!) {
-            return
-        }
-        // 收旧段：本涂层仍在才恢复快照（已被重灌
-        // 冲掉时新串自带正确标记底，不恢复）。
-        if let old = coordinator.xselSegRange {
-            if painted(old) {
-                storage.beginEditing()
-                storage.removeAttribute(.backgroundColor,
-                                        range: old)
-                for (r, c) in coordinator.xselSegSaved {
-                    if let c {
-                        storage.addAttribute(
-                            .backgroundColor, value: c,
-                            range: r)
-                    }
+        tv.attributedText = built
+        // MD 编辑态骨架弱化（fix_editor_md_dual_
+        // state，17:07 增补）：骨架前缀区间只写
+        // 属性——次级色 + 字号 0.85（自该区间现
+        // 字体派生、字重/斜体等 traits 保留）；
+        // Marks.runs 回读只消费 traits 与标记键、
+        // 不读前景与字号，数据零侵入（派生保护
+        // §5.4 同源：区间由现行文本逐行重算）。
+        if let ed = editor, ed.isMdEditing(block) {
+            let storage = tv.textStorage
+            for r in EditorModel.mdSkeletonRanges(
+                block.text) {
+                guard r.location + r.length
+                        <= storage.length else {
+                    continue
                 }
-                storage.endEditing()
+                storage.addAttribute(
+                    .foregroundColor,
+                    value: T.textSecondaryUI,
+                    range: r)
+                if let f = storage.attribute(
+                    .font, at: r.location,
+                    effectiveRange: nil) as? UIFont {
+                    storage.addAttribute(
+                        .font,
+                        value: UIFont(
+                            descriptor: f.fontDescriptor,
+                            size: f.pointSize * 0.85),
+                        range: r)
+                }
             }
-            coordinator.xselSegRange = nil
-            coordinator.xselSegSaved = []
-        }
-        if let want, want.location + want.length
-                <= storage.length {
-            var saved: [(NSRange, UIColor?)] = []
-            storage.enumerateAttribute(
-                .backgroundColor, in: want, options: []
-            ) { v, r, _ in
-                saved.append((r, v as? UIColor))
-            }
-            storage.addAttribute(.backgroundColor,
-                                 value: token, range: want)
-            coordinator.xselSegRange = want
-            coordinator.xselSegSaved = saved
         }
     }
 
@@ -510,6 +278,13 @@ struct BlockTextView: UIViewRepresentable {
             editor?.registerTV(etv, blockId: block.id)
             installWindowClaim(etv)
         }
+        // 长按分工不在本面（fix_editor_tap_
+        // session 机制替换）：SEL238 的选区门逐
+        // 轮同步已整段退役——分工由手势层仲裁
+        // （规则单点 isEditingTextBlock、执行点
+        // dragAllowed + EditorTextView 识别器否
+        // 决），本面回到纯投递/内容同步，无就绪
+        // 同步段。沿革见文件头机制注。
         let key = "\(block.type)-\(block.level)-"
             + "\(block.nodeVersion)"
         let typeChanged = context.coordinator.lastTypeKey != key
@@ -518,6 +293,12 @@ struct BlockTextView: UIViewRepresentable {
         }
         // 拆/并块后 nodeVersion 变化：即便本视图还持焦点
         // 也要按新 runs 重载（否则旧全文残留在已拆块里）。
+        // fix_hashtag_enter_form_20261205 更正：versionChanged
+        // 须进下方重载门的触发析取本身——旧形态只拿它放宽第
+        // 一响应者条件，文本/类型/世代皆未变时（如回车在块末
+        // 拆块、源块 before == 全文）重载永不触发，源块整串重
+        // 建（含 hashtag 成形）被推迟到焦点迁走后的 blur 刷新
+        // 副作用、非同拍落位（117 装机桥验实证，见该报告）。
         let versionChanged =
             context.coordinator.lastVersion != block.nodeVersion
         if versionChanged {
@@ -561,7 +342,7 @@ struct BlockTextView: UIViewRepresentable {
         let epochChanged =
             context.coordinator.fontEpoch != epoch
         if (tv.text != block.text || typeChanged
-                || epochChanged)
+                || epochChanged || versionChanged)
             && tv.markedTextRange == nil
             && (!tv.isFirstResponder || versionChanged) {
             reloadContent(tv)
@@ -597,9 +378,14 @@ struct BlockTextView: UIViewRepresentable {
             // 消失」）；成功校验/重试/记账见
             // consumeFocusRequest（fix_inline_math_
             // enter_vanish，与 claimInitialFocus 的
-            // 0.9.48 硬化同口径）。
+            // 0.9.48 硬化同口径）。目标恒就绪
+            // （fix_editor_tap_session 机制替换：
+            // 可选性恒开、无门可翻），本支回到直
+            // 投形态——投递时序不再与任何状态同
+            // 步耦合。
             consumeFocusRequest(
-                tv, ed: ed, coordinator: context.coordinator)
+                tv, ed: ed,
+                coordinator: context.coordinator)
         }
         // 已聚焦块的光标落点请求（斜杠行内命令/转块后
         // 落 token 起点）：视图已持焦点时直接落选区。
@@ -619,21 +405,34 @@ struct BlockTextView: UIViewRepresentable {
                     text.count))
             tv.selectedRange = NSRange(
                 location: caretNow, length: selEnd - caretNow)
+            // 意图不清账（fix_editor_tap_session）：
+            // isFirstResponder 只证响应者受理、非
+            // 会话已建立——本支与认领支同点清账是
+            // 0.9.115 意图早亡的第二清账点。落点副
+            // 产物（落点/选长）照清；focusBlockId
+            // 的退役归 didBeginEditing 单点，本支
+            // 服务的已编辑块（begin 先于意图发生）
+            // 其残留意图由 didEndEditing 的撤销单
+            // 点收口，有界不悬空。
             DispatchQueue.main.async {
                 ed.pendingCaretOffset = nil
                 ed.pendingSelectionLength = 0
-                if ed.focusBlockId == block.id {
-                    ed.focusBlockId = nil
-                }
             }
         }
-        // F-09 二期段内分段着色刷新（状态机见
-        // refreshXSelHighlight）：置于内容重灌判
-        // 定之后——同轮重灌的新串由其自愈判定补
-        // 涂；组字中不入（见该注）。
-        if tv.markedTextRange == nil {
-            refreshXSelHighlight(
-                tv, coordinator: context.coordinator)
+        // 行内标签的非编辑态刷新（HT236）：
+        // 编辑中（第一响应者）不刷新——键入期恒字
+        // 面、成形只在回车重建面（见 reloadCon-
+        // tent）；失焦/外部变更后的更新轮在此按当
+        // 前文本重算段集（删 # 溶解、改字面收
+        // 敛），变化才记行。组字中不入。
+        if tv.markedTextRange == nil,
+           !tv.isFirstResponder,
+           block.type != "codeBlock",
+           let n = HashtagTagPaint.refresh(
+               storage: tv.textStorage,
+               baseColor: Self.baseColorUI(for: block)) {
+            DiagLog.shared.log(.info,
+                "EDIT hashtag tags \(block.id) n=\(n)")
         }
     }
 
@@ -763,6 +562,13 @@ struct BlockTextView: UIViewRepresentable {
     /// Window 钩（attemptPendingFocusClaim）这
     /// 一因果事件驱动；入窗后的真失败仍走下方
     /// 有界重试，try 计数自此只计真投递。
+    /// 【意图退役时点更正，fix_editor_tap_
+    /// session】上文「成功才投递光标并清请求」
+    /// 的清请求半句自 0.9.116 起改判：成功路径
+    /// 不再清 focusBlockId——退役单点移至 did-
+    /// BeginEditing（会话真建立的见证点）；本
+    /// 函数内清账只余耗尽定账一处。落点投递与
+    /// 重试口径逐字不变。
     private func consumeFocusRequest(
         _ tv: UITextView, ed: EditorModel,
         coordinator: Coordinator) {
@@ -774,9 +580,17 @@ struct BlockTextView: UIViewRepresentable {
         let ok = tv.becomeFirstResponder()
         coordinator.focusClaimAttempts += 1
         let attempt = coordinator.focusClaimAttempts
+        // gate= 投递瞬间的可选性真值（判读面）：
+        // fix_editor_tap_session 机制替换后可选
+        // 性恒开、本字段恒 1——0.9.114/115 时代
+        // 它是「投递落在未就绪目标」的断点读数
+        // （ok=1 而 gate=0 = 会话不启动）；现作
+        // 恒开不变量的在位见证保留，若再现 0 即
+        // 有新赋值面回潮、与 begin 有无对位直读。
         DiagLog.shared.log(.info,
             "EDIT focus claim \(block.id) "
-            + "ok=\(ok ? 1 : 0) try=\(attempt)")
+            + "ok=\(ok ? 1 : 0) try=\(attempt) "
+            + "gate=\(tv.isSelectable ? 1 : 0)")
         guard ok else {
             if attempt >= 3 {
                 // 有界耗尽：清请求防陈旧请求日后劫
@@ -825,11 +639,20 @@ struct BlockTextView: UIViewRepresentable {
                 text.count))
         tv.selectedRange = NSRange(
             location: caret, length: selEnd - caret)
+        // 意图退役不在此处（fix_editor_tap_
+        // session 更正）：旧形态在 claim 回 true
+        // 的下一周期即清 focusBlockId——但回 true
+        // 只证响应者受理、不证会话建立（begin 可
+        // 能永不到达，0.9.115 真机账）；意图是
+        // begin 之前唯一持门状态，清早一拍门即
+        // 回关、滞后的会话接合被拆除。成功路径
+        // 的意图退役单点 = Coordinator.textView-
+        // DidBeginEditing；本处只清选长（投递副
+        // 产物、与会话存亡无关）。失败耗尽与撤
+        // 销面（endEditing/done/删块）的清账不
+        // 在此列、逐字不变。
         DispatchQueue.main.async {
             ed.pendingSelectionLength = 0
-            if ed.focusBlockId == block.id {
-                ed.focusBlockId = nil
-            }
         }
     }
 

@@ -231,6 +231,10 @@ enum BridgeScenarios {
             return languageRoundtripSteps()
         case "delete_restore_roundtrip":
             return deleteRestoreSteps()
+        case "multiselect_export":
+            return multiselectExportSteps()
+        case "multiselect_delete":
+            return multiselectDeleteSteps()
         case "delete_burst_roundtrip":
             return deleteBurstSteps()
         case "attachment_gc_roundtrip":
@@ -239,6 +243,8 @@ enum BridgeScenarios {
             return recycleBinSteps()
         case "drag_semantic_reorder":
             return dragSemanticReorderSteps()
+        case "editor_selection_crossline":
+            return editorSelectionCrosslineSteps()
         case "create_transition":
             return createTransitionSteps()
         case "bg_apply_instant":
@@ -371,6 +377,120 @@ enum BridgeScenarios {
         fixtureItem(ctx, memoId).flatMap {
             BridgeDocHash.of($0)
         } ?? ""
+    }
+
+    /// 场景驱动 UI 面的单点（impl_list_multi-
+    /// select 首用）：经 UITestRegistry 取在册条
+    /// 目调用具名动作——与桥 uitest 工具同一注册
+    /// 面，场景不直调视图本体；条目不在册（目标
+    /// 行未呈现）回 false，步据此如实失败。
+    static func surfaceInvoke(
+        _ id: String, instance: String,
+        action: String) -> Bool {
+        guard let entry = UITestRegistry.shared
+                .entry(id: id, instance: instance),
+              let fn = entry.actions[action]
+        else { return false }
+        fn(nil)
+        return true
+    }
+
+    /// UI 面状态回读（同注册面）：键缺失/条目不
+    /// 在册回空串，断言据此判负。
+    static func surfaceState(
+        _ id: String, instance: String,
+        key: String) -> String {
+        UITestRegistry.shared
+            .entry(id: id, instance: instance)?
+            .state[key]?() ?? ""
+    }
+
+    /// 行面动作（折叠感知，fix_scenario_row_
+    /// lookup）：目标行在册直达；不在册且被子
+    /// 列折叠隐藏时，先经 home.sublist 展开动
+    /// 作走 app 展开单点（与手指点按同一机制、
+    /// Diag 同行），再轮询注册表待行入册后调
+    /// 动作。既不在册又不属任何折叠子列（搜
+    /// 索过滤在位等）如实失败 + 记 error 行，
+    /// 不硬编码跳过、不假成功。调用方须在主
+    /// 队列（各写步既有纪律）；轮询走 ctx.poll
+    /// 同口径（100ms 一轮、3s 上限）。
+    static func surfaceInvokeRow(
+        _ ctx: BridgeScenarioContext,
+        memoId: String, action: String,
+        done: @escaping (Bool) -> Void) {
+        if surfaceInvoke("home.row",
+                         instance: memoId,
+                         action: action) {
+            done(true)
+            return
+        }
+        let folded = UITestRegistry.shared.all()
+            .first { e in
+                guard e.id == "home.sublist",
+                      let hidden = e
+                        .state["hiddenIds"]?()
+                else { return false }
+                return hidden
+                    .split(separator: ",")
+                    .map(String.init)
+                    .contains(memoId)
+            }
+        guard let folded,
+              surfaceInvoke("home.sublist",
+                            instance: folded.instance,
+                            action: "expand") else {
+            DiagLog.shared.log(.error,
+                "SCENARIO rowlookup missing "
+                + "memo=\(memoId)")
+            done(false)
+            return
+        }
+        DiagLog.shared.log(.info,
+            "SCENARIO rowlookup expand "
+            + "memo=\(memoId) "
+            + "key=\(folded.instance)")
+        ctx.poll(timeoutMs: 3_000) {
+            UITestRegistry.shared.entry(
+                id: "home.row",
+                instance: memoId) != nil
+        } done: { presented in
+            guard presented else {
+                DiagLog.shared.log(.error,
+                    "SCENARIO rowlookup timeout "
+                    + "memo=\(memoId)")
+                done(false)
+                return
+            }
+            done(surfaceInvoke("home.row",
+                               instance: memoId,
+                               action: action))
+        }
+    }
+
+    /// 行面动作序（surfaceInvokeRow 的多行
+    /// 串行形）：逐行保呈现后调用，结果逐行
+    /// 回报（序与入参同）。
+    static func surfaceInvokeRows(
+        _ ctx: BridgeScenarioContext,
+        memoIds: [String], action: String,
+        done: @escaping ([Bool]) -> Void) {
+        var results: [Bool] = []
+        func next() {
+            guard results.count < memoIds.count
+            else {
+                done(results)
+                return
+            }
+            surfaceInvokeRow(
+                ctx,
+                memoId: memoIds[results.count],
+                action: action) { ok in
+                results.append(ok)
+                next()
+            }
+        }
+        next()
     }
 
     /// 块序证据（只 id/type 序列，方案 §5.3）：

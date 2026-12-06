@@ -184,6 +184,9 @@ struct VideoBlockView: View {
                                 .foregroundStyle(T.textSecondary)
                         }
                     }
+                    // P-06：失败面收为单一按钮元素。
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         holder.preparedKey = nil

@@ -47,12 +47,24 @@ extension EditorModel {
         }
     }
 
-    /// 可见性为内部级：跨块选区二期扩展的几何量
-    /// 测（MomentXSelBridge.swift 的 EditorModel
-    /// 扩展）共用注册表/行盒/hit-test 三单点，不
-    /// 另写一份（shiftListStart 跨文件共用先例）。
+    /// 可见性为内部级：游程协调器与导航面共用
+    /// 注册表/行盒/hit-test 三单点，不另写一份
+    /// （shiftListStart 跨文件共用先例）。
     func tvForBlock(_ id: String) -> EditorTextView? {
         tvRegistry[id]?.tv
+    }
+
+    /// 焦点会话开始单点（件 3a）：新会话的
+    /// editingBlockId 置位必经本点（置位 + 起点
+    /// 盖戳同拍）——写点 = 两协调器 textViewDid-
+    /// BeginEditing、MD 双态回编辑入口、斜杠锻
+    /// 造落点；会话内光标迁移的 editingBlockId
+    /// 写点（RunCoordinator 选区跟踪）不经本点、
+    /// 不动戳（其语义是会话延续、非开启）。
+    func noteFocusSessionBegan(_ blockId: String) {
+        editingBlockId = blockId
+        focusSessionBeganAt
+            = CFAbsoluteTimeGetCurrent()
     }
 
     /// 拾起收敛选区（0.9.49，Web pickup 的
@@ -64,8 +76,13 @@ extension EditorModel {
     /// 是正在编辑的块，辞焦不伤编辑态）。返回是否
     /// 实际收敛（供行侧留痕）。非文本块无注册视图，
     /// 直接返回 false。
-    func convergeSelectionOnPickup(blockId: String)
-        -> Bool {
+    /// pressStart（件 3a）：引擎按压认领时刻——
+    /// 桥/驱动面直调拾起时为 nil（无按压事实、
+    /// 走旧行为）。游程面的辞焦豁免以会话起点戳
+    /// 分诊（见 isFirstResponder 支）。
+    func convergeSelectionOnPickup(
+        blockId: String,
+        pressStart: CFAbsoluteTime? = nil) -> Bool {
         guard let tv = tvForBlock(blockId) else {
             return false
         }
@@ -75,8 +92,36 @@ extension EditorModel {
             acted = true
         }
         if tv.isFirstResponder {
-            tv.resignFirstResponder()
-            acted = true
+            if tv.delegate is RunCoordinator {
+                // 游程视图分工（文本层原生化重
+                // 构）：第一响应者会话可能属于同
+                // 游程的他段（正在编辑）——拾起
+                // 他段只收敛选区、不辞焦（被拾起
+                // 段自身从未持焦，块面辞焦的段域
+                // 等价在此即不辞）。
+                // 豁免的例外（件 3a，用户 0.9.122
+                // 判读「长按拾起弹键盘」）：键盘
+                // 收起态长按正文段，按压自身令游
+                // 程视图落焦开会话（textViewDid-
+                // BeginEditing 同拍盖戳）——会话
+                // 起点 ≥ 按压认领时刻且会话块 ==
+                // 被拾起块时，该会话由本次按压开
+                // 启、非先存编辑，拾起即辞焦收键
+                // 盘；落点不恢复（无先存会话可
+                // 恢复、自创会话随拾起消亡）。
+                if let ps = pressStart,
+                   editingBlockId == blockId,
+                   focusSessionBeganAt >= ps {
+                    tv.resignFirstResponder()
+                    acted = true
+                    DiagLog.shared.log(.info,
+                        "DRAG converge kb-suppress "
+                        + "id=\(blockId)")
+                }
+            } else {
+                tv.resignFirstResponder()
+                acted = true
+            }
         }
         return acted
     }
@@ -128,40 +173,6 @@ extension EditorModel {
                    press: UIPress) -> Bool {
         guard let key = press.key else { return false }
         let code = key.keyCode
-        // F-09 一期跨块选区命令面（Web keydown 同序、
-        // 置撤销拦截之前）：xsel 在位时 Cmd+A 重选全
-        // 文、Cmd+C/X 走选区文本（剪贴板写在本面、
-        // 模型层不碰）；Cmd+Z/Y 与其余 Cmd 组合先清
-        // 选再放行（Web「Ctrl/Cmd 按下清 xsel」口径，
-        // 撤销由下方 E2 支照常接管）。xsel 不在位时
-        // Cmd+A 建立全文选区（源码态块内不触发，
-        // Web !isSrcBlock 同口径）。
-        if key.modifierFlags.contains(.command) {
-            if xsel != nil {
-                switch code {
-                case .keyboardA:
-                    selectAllXSel()
-                    return true
-                case .keyboardC:
-                    if let t = xselClipboardText(),
-                       !t.isEmpty {
-                        UIPasteboard.general.string = t
-                    }
-                    return true
-                case .keyboardX:
-                    if let t = cutXSelText(), !t.isEmpty {
-                        UIPasteboard.general.string = t
-                    }
-                    return true
-                default:
-                    clearXSel()
-                }
-            } else if code == .keyboardA,
-                      !isXSelSourceBlock(blockId) {
-                selectAllXSel()
-                return true
-            }
-        }
         // E2/F-12 撤销快捷键单轨：Cmd+Z / Cmd+Shift+Z
         // / Cmd+Y 在此拦截消费（pressesBegan 不再上
         // 抛 super），与菜单、三指手势同走 undo()/
@@ -199,127 +210,6 @@ extension EditorModel {
             case .keyboardEnd:
                 slashSelEdge(last: true)
                 return true
-            default:
-                break
-            }
-        }
-        // F-09 一期：xsel 在位时的编辑键接管（Web
-        // keydown xsel 支同序）——删除/回车/覆打/
-        // Esc/无修饰方向收拢；组字中不消费（组字开
-        // 始已收拢、marked 在位本面整体让路）。Shift
-        // +方向 = 二期端点扩展（桥接层 xselExtend，
-        // Web 同支）：接管成立即消费；未命中（焦点
-        // 视图不可测）按 Web 未命中口径收拢到焦点
-        // 端后放行原生块内扩展。其余功能键收拢后
-        // 放行（Web else 支）。
-        if xsel != nil, tv.markedTextRange == nil {
-            let xmods = key.modifierFlags.intersection(
-                [.shift, .alternate, .control, .command])
-            switch code {
-            case .keyboardDeleteOrBackspace,
-                 .keyboardDeleteForward:
-                if xmods.isEmpty {
-                    resetArrowGoal()
-                    replaceXSel(text: "", enter: false)
-                    return true
-                }
-            case .keyboardReturnOrEnter, .keypadEnter:
-                if xmods.isEmpty || xmods == [.shift] {
-                    resetArrowGoal()
-                    replaceXSel(text: "", enter: true)
-                    return true
-                }
-            case .keyboardEscape:
-                collapseXSel()
-                return true
-            case .keyboardLeftArrow, .keyboardUpArrow:
-                if xmods.isEmpty {
-                    collapseXSel(toOrderedStart: true)
-                    return true
-                }
-                if xmods == [.shift] {
-                    resetArrowGoal()
-                    if xselExtend(
-                        dir: code == .keyboardLeftArrow
-                            ? .left : .up) {
-                        return true
-                    }
-                    collapseXSel()
-                    return false
-                }
-            case .keyboardRightArrow, .keyboardDownArrow:
-                if xmods.isEmpty {
-                    collapseXSel(toOrderedStart: false)
-                    return true
-                }
-                if xmods == [.shift] {
-                    resetArrowGoal()
-                    if xselExtend(
-                        dir: code == .keyboardRightArrow
-                            ? .right : .down) {
-                        return true
-                    }
-                    collapseXSel()
-                    return false
-                }
-            default:
-                break
-            }
-            let chars = key.characters
-            if xmods.isEmpty || xmods == [.shift],
-               chars.count == 1,
-               chars.unicodeScalars.allSatisfy({
-                   !CharacterSet.controlCharacters
-                       .contains($0)
-               }) {
-                // 覆打：无命令/控制修饰的单字符键
-                // （Web xk.length === 1 支）；控制字
-                // 符（Tab 等）不入、落下方收拢放行。
-                resetArrowGoal()
-                replaceXSel(text: chars, enter: false)
-                return true
-            }
-            collapseXSel()
-            return false
-        }
-        // F-09 二期：无 xsel 时 Shift+方向的跨块步
-        // 进接管（Web keydown 的 else-if 支同位）——
-        // 端点源 = 本视图原生选区两端（活动端推定
-        // 见 EditorTextView.noteXSelSelection）；
-        // 桥接层判块内步进/非边缘行内移动不接管
-        // （返回 false）→ 落下方 mods 守卫放行原生
-        // 块内扩展。组字中不接管（Web 组字守卫同
-        // 位）；Cmd/Ctrl/Alt 组合不入（上方命令面
-        // 已各行其道）。
-        if tv.markedTextRange == nil,
-           key.modifierFlags.contains(.shift),
-           key.modifierFlags.intersection(
-               [.alternate, .control, .command]).isEmpty {
-            let sr = tv.selectedRange
-            let nat = (blockId: blockId, loc: sr.location,
-                       len: sr.length,
-                       focusAtEnd: tv.xselFocusAtEnd)
-            switch code {
-            case .keyboardLeftArrow:
-                if xselExtend(dir: .left, native: nat) {
-                    resetArrowGoal()
-                    return true
-                }
-            case .keyboardRightArrow:
-                if xselExtend(dir: .right, native: nat) {
-                    resetArrowGoal()
-                    return true
-                }
-            case .keyboardUpArrow:
-                if xselExtend(dir: .up, native: nat) {
-                    resetArrowGoal()
-                    return true
-                }
-            case .keyboardDownArrow:
-                if xselExtend(dir: .down, native: nat) {
-                    resetArrowGoal()
-                    return true
-                }
             default:
                 break
             }
@@ -462,8 +352,11 @@ extension EditorModel {
 
     /// 跨块落焦兑现：目标视图同步成第一响应者 + 定
     /// 选区（offset nil = 文本末尾），记 Diag（Web
-    /// dispatch caretMove 同式）。
-    private func navFocus(_ unit: NavUnit, offset: Int?,
+    /// dispatch caretMove 同式）。可见性内部级：
+    /// 游程边缘方向键（RunCoordinator.runEdge-
+    /// Arrow）共用本落焦单点（目标偏移按目标视图
+    /// 文本坐标计，游程视图同口径），不另写一份。
+    func navFocus(_ unit: NavUnit, offset: Int?,
                           tv known: EditorTextView? = nil,
                           from: String, dir: String) -> Bool {
         guard let tv2 = known ?? tvForBlock(unit.block.id)
@@ -481,8 +374,27 @@ extension EditorModel {
         }
         let len = (tv2.text as NSString).length
         let off = min(max(offset ?? len, 0), len)
-        tv2.becomeFirstResponder()
-        tv2.selectedRange = NSRange(location: off, length: 0)
+        // 落焦投递（fix_editor_tap_session 机制
+        // 替换后形态）：目标恒就绪（可选性恒
+        // 开、无门可开），意图先行 + 直投。意
+        // 图退役口径：投递成功不清 focusBlockId
+        // （回 true 不证会话建立、意图须存活至
+        // begin，退役单点在 Coordinator.did-
+        // BeginEditing；旧「成功即经撤销单点清
+        // 意图」已删）。只清落点副产物（防已持
+        // 焦落点支以陈旧落点覆盖本处选区）；投
+        // 递未成或受理未接合时意图留账、由认领
+        // 单点后续轮兜底（其 isFirstResponder
+        // 守卫防二次投递已持焦视图）。沿革：
+        // SEL238 时代此处曾同步开选区门（apply-
+        // SelGate），门退役后该调用整段删除。
+        focusBlockId = unit.block.id
+        if tv2.becomeFirstResponder() {
+            pendingCaretOffset = nil
+            pendingSelectionLength = 0
+            tv2.selectedRange = NSRange(
+                location: off, length: 0)
+        }
         if dir == "↑" || dir == "↓" { arrowManual = true }
         DiagLog.shared.log(
             .info,

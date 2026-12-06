@@ -548,6 +548,61 @@ enum UITestShared {
                 length: 0),
             caretX: nil)
     }
+
+    /// 委托链真发回车（enter_split 同路，
+    /// md_dual_state 步共用体自场景文件迁
+    /// 入）：座 tv、落焦、光标置串末、经委
+    /// 托链键入 "\n"（与键盘同序 shouldChange
+    /// 链）。送达回 true。
+    static func sendEnter(
+        _ ctx: UITestRunContext,
+        _ ed: EditorModel, _ block: BlockState,
+        done: @escaping (Bool) -> Void) {
+        guard let tv = ed.tvForBlock(block.id)
+        else { done(false); return }
+        _ = tv.becomeFirstResponder()
+        ctx.poll(timeoutMs: 5000) {
+            tv.isFirstResponder
+        } done: { focused in
+            guard focused else { done(false); return }
+            tv.selectedRange = NSRange(
+                location: tv.textStorage.length,
+                length: 0)
+            UITestScenarioUndoRedo
+                .typeViaDelegateChain(tv, "\n")
+            done(true)
+        }
+    }
+
+    /// F10 两拍回车共用体（md_dual_state 两
+    /// 步同形）：第一拍回车 → mid 断言（续形
+    /// 判读）→ 等视图文本与模型收敛 → 第二
+    /// 拍回车 → done(两拍完成旗, mid 断言
+    /// 集）；终态断言由调用步自续。任一拍未
+    /// 送达/不收敛回 false（已集断言仍回传）。
+    static func enterTwice(
+        _ ctx: UITestRunContext,
+        _ ed: EditorModel, _ block: BlockState,
+        mid: @escaping () -> [UITestAssertion],
+        done: @escaping (Bool, [UITestAssertion])
+            -> Void) {
+        sendEnter(ctx, ed, block) { sent in
+            guard sent else { done(false, []); return }
+            let acc = mid()
+            ctx.poll(timeoutMs: 5000) {
+                ed.tvForBlock(block.id)?.text
+                    == block.text
+            } done: { converged in
+                guard converged else {
+                    done(false, acc)
+                    return
+                }
+                sendEnter(ctx, ed, block) { sent2 in
+                    done(sent2, acc)
+                }
+            }
+        }
+    }
 }
 
 // ── EDT-06 紧凑坞变体：title_capsule_reedit_compact ──

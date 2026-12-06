@@ -95,7 +95,7 @@ fn spawn_list_scroll_listener(mut scroll_y: Signal<f64>) {
 /// is_dark_mode 同口径）。仅供根色派生输入摘要记 scheme
 /// 分项——派生本体不读它（配色经 effective_bg 内部同口
 /// 径体现），只作 Diag 呈现。
-fn scheme_is_dark() -> bool {
+pub(crate) fn scheme_is_dark() -> bool {
     web_sys::window()
         .and_then(|w| w.match_media("(prefers-color-scheme: dark)").ok().flatten())
         .map(|m| m.matches())
@@ -892,6 +892,7 @@ fn sample_data_at(now: i64) -> BackupFile {
                 p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
                 heading("dg11", "搜索与备份"),
                 p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
+                todo("dg13", false, "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"),
             ]),
             memo("demo_exhibit", "周末看展记录", false, now, vec![
                 p("de1", "今天去了 UCCA 的「非物质再现」展。光线透过亚克力板投射在墙上的影子会随着人的移动变化，站久了会忘记时间。"),
@@ -973,7 +974,8 @@ mod seed_tests {
                     { "id": "dg9", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "双栏" }] },
                     p("dg10", "宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自混排、独立滚动。"),
                     { "id": "dg11", "type": "heading", "attrs": { "level": 2 }, "children": [{ "text": "搜索与备份" }] },
-                    p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。")
+                    p("dg12", "点列表顶部的搜索胶囊，可以按标题和正文搜索；到设置页可以导出 ZIP 备份，换设备时再导入恢复。"),
+                    { "id": "dg13", "type": "todo", "attrs": { "checked": false }, "children": [{ "text": "试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除" }] }
                   ] },
                 { "id": "demo_exhibit", "title": "周末看展记录", "pinned": false,
                   "createdAt": iso(now), "updatedAt": iso(now),
@@ -1624,6 +1626,25 @@ fn App() -> Element {
     // 副作用；回收集本体由 deletedAt 标记集派生（见
     // recycle 模块），本信号只管 toast 呈现。
     let mut undo_toast = use_signal(|| Option::<(String, i64)>::None);
+    // 批量软删的撤销组（impl_list_multiselect）：多
+    // 选删除一次提交的全部篇 id（提交序）；toast 撤
+    // 销据此整组恢复。单篇软删恒空组。组随 toast 同
+    // 生命周期（下方 effect：toast 退场即组散）。
+    let mut undo_group = use_signal(Vec::<String>::new);
+    use_effect(move || {
+        if undo_toast.read().is_none() && !undo_group.peek().is_empty() {
+            undo_group.set(Vec::new());
+        }
+    });
+    // 列表多选（impl_list_multiselect）：模式/勾选
+    // 集/导出面板阶段（0 无 1 格式 2 打包）/已选格
+    // 式/导出完成 toast——行长按进入、底部操作栏
+    // 承担导出与删除，与原生同定案同口径。
+    let mut multi_active = use_signal(|| false);
+    let mut multi_sel = use_signal(std::collections::HashSet::<String>::new);
+    let mut multi_stage = use_signal(|| 0u8);
+    let mut multi_format = use_signal(|| "md".to_string());
+    let mut multi_toast = use_signal(|| Option::<String>::None);
     // 持久数据加载失败（P-U2）：memos_json 在库但解析失败
     // 时置真——列表改显加载失败空状态（重试 + 诊断引导），
     // 不再把种子样本冒充用户数据呈现。
@@ -2144,6 +2165,10 @@ fn App() -> Element {
                 }
                 None => diag::log("APP", "no persisted state, seed sample"),
             }
+            // [218] 回收自动清理：持久态已应用后检查
+            // （计划/执行/记行收敛在 recycle 单点，
+            // 与原生启动挂点同位）。
+            recycle::autopurge_at_launch(data, manifest, undo_toast);
             // ?open= 深链（原版 tryOpenNote）：id 精确或标题
             // 包含匹配，第一篇命中即打开
             if let Some(open) = web_sys::window()
@@ -2313,6 +2338,17 @@ fn App() -> Element {
     // 场且编辑器槽位空（串行时序下离页窗口内列表尚未挂
     // 载，不属可见，编辑器滚动不驱动列表标题进度）。
     let list_visible = editor_slot.is_none() && page.read().is_empty();
+    // 多选实存勾选数（impl_list_multiselect）：计数
+    // 与动作目标集恒以本派生为准（已删/已恢复篇自
+    // 动不在内），不读 multi_sel 原始集。
+    let multi_live_count = {
+        let sel_now = multi_sel.read().clone();
+        data.read()
+            .memos
+            .iter()
+            .filter(|m| sel_now.contains(&m.id.to_string()) && m.deleted_at.is_none())
+            .count()
+    };
     // 空状态呈现判定（P-U2）：本帧快照，rsx 与打点口径一致。
     let load_failed_now = *load_failed.read();
     let query_now = query.read().trim().to_string();
@@ -2346,10 +2382,45 @@ fn App() -> Element {
     // → Signal::set unwrap_failed）；基线撤销同走
     // let 落值口径。
     let undo_delete = move |_| {
+        // 批量软删（多选删除）时撤销组非空：整组逐
+        // 篇恢复（逆提交序，与原生 restoreUndoToast-
+        // Group 同口径）；单篇路径逐字不变。
+        let group = undo_group.read().clone();
+        if group.len() > 1 {
+            let mut restored = 0usize;
+            for id in group.iter().rev() {
+                if recycle::restore_pending_deletion(data, undo_toast, id) {
+                    restored += 1;
+                }
+            }
+            undo_group.set(Vec::new());
+            diag::log("APP", &format!("multi undo restore n={restored}/{}", group.len()));
+            return;
+        }
         let target = undo_toast.read().clone();
         if let Some((id, _)) = target {
             recycle::restore_pending_deletion(data, undo_toast, &id);
         }
+    };
+
+    // 多选删除（操作栏）：目标集取实存勾选派生（库
+    // 序）→ 退出多选（栏先退场）→ soft_delete_memos
+    // 逐篇走标记单点 + 一次撤销 toast（整组可撤销）。
+    let multi_delete_click = move |_| {
+        let ids: Vec<String> = {
+            let sel_now = multi_sel.read().clone();
+            data.read()
+                .memos
+                .iter()
+                .filter(|m| sel_now.contains(&m.id.to_string()) && m.deleted_at.is_none())
+                .map(|m| m.id.to_string())
+                .collect()
+        };
+        if ids.is_empty() {
+            return;
+        }
+        list::multi_exit(multi_active, multi_sel, multi_stage);
+        recycle::soft_delete_memos(data, undo_toast, undo_group, ids);
     };
 
     // 打开备忘的统一入口（原版 openEditor，memo-list.js:240-246）：
@@ -2762,7 +2833,13 @@ fn App() -> Element {
                                                             expand_text: Some(i18n::tf("list.expand_n", &[("n", &total.to_string())])),
                                                             on_open: {
                                                                 let fold_key = fold_key.clone();
-                                                                move |_| {
+                                                                move |mid: String| {
+                                                                    // 多选态点按 = 切换勾选（不展开、
+                                                                    // 不打开），与原生同定案。
+                                                                    if *multi_active.read() {
+                                                                        list::multi_toggle(multi_sel, &mid);
+                                                                        return;
+                                                                    }
                                                                     let mut s = expanded.read().clone();
                                                                     s.insert(fold_key.clone());
                                                                     expanded.set(s);
@@ -2785,7 +2862,7 @@ fn App() -> Element {
                                                                 persist(backup, Some(mid));
                                                             },
                                                             on_delete: move |mid: String| {
-                                                                recycle::soft_delete_memo(data, undo_toast, mid);
+                                                                recycle::soft_delete_memo(data, undo_toast, undo_group, mid);
                                                             },
                                                             on_expand: {
                                                                 let fold_key = fold_key.clone();
@@ -2795,6 +2872,11 @@ fn App() -> Element {
                                                                     expanded.set(s);
                                                                 }
                                                             },
+                                                            on_longpress: move |mid: String| {
+                                                                list::multi_enter(multi_active, multi_sel, &mid);
+                                                            },
+                                                            multi_active: *multi_active.read(),
+                                                            multi_selected: multi_sel.read().contains(&sub[0].id.to_string()),
                                                             gen,
                                                             manifest,
                                                         }
@@ -2805,7 +2887,14 @@ fn App() -> Element {
                                                             memo: memo.clone(),
                                                             key: "{memo.id}",
                                                             expand_text: if total > 2 && i == total - 1 { Some(i18n::t("list.collapse")) } else { None },
-                                                            on_open: move |mid: String| open_memo(mid),
+                                                            on_open: move |mid: String| {
+                                                                // 多选态点按 = 切换勾选，不打开。
+                                                                if *multi_active.read() {
+                                                                    list::multi_toggle(multi_sel, &mid);
+                                                                } else {
+                                                                    open_memo(mid);
+                                                                }
+                                                            },
                                                             on_pin: move |mid: String| {
                                                                 let mut backup = data.read().clone();
                                                                 if let Some(m) = backup.memos.iter_mut().find(|m| m.id.to_string() == mid) {
@@ -2823,7 +2912,7 @@ fn App() -> Element {
                                                                 persist(backup, Some(mid));
                                                             },
                                                             on_delete: move |mid: String| {
-                                                                recycle::soft_delete_memo(data, undo_toast, mid);
+                                                                recycle::soft_delete_memo(data, undo_toast, undo_group, mid);
                                                             },
                                                             on_expand: {
                                                                 let fold_key = fold_key.clone();
@@ -2833,6 +2922,11 @@ fn App() -> Element {
                                                                     expanded.set(s);
                                                                 }
                                                             },
+                                                            on_longpress: move |mid: String| {
+                                                                list::multi_enter(multi_active, multi_sel, &mid);
+                                                            },
+                                                            multi_active: *multi_active.read(),
+                                                            multi_selected: multi_sel.read().contains(&memo.id.to_string()),
                                                             gen,
                                                             manifest,
                                                         }
@@ -3001,11 +3095,150 @@ fn App() -> Element {
                         key: "undo-{del_id}-{del_at}",
                         class: "backup-toast has-action",
                         span { class: "backup-toast-icon", dangerous_inner_html: "{icons::svg_markup(\"del\", 19, \"2.5\", \"currentColor\")}" }
-                        span { class: "backup-toast-text", "{i18n::t(\"list.deleted_toast\")}" }
+                        span { class: "backup-toast-text", if undo_group.read().len() > 1 { "{i18n::tf(\"list.deleted_toast_n\", &[(\"n\", &undo_group.read().len().to_string())])}" } else { "{i18n::t(\"list.deleted_toast\")}" } }
                         button {
                             class: "undo-toast-btn",
                             onclick: undo_delete,
                             "{i18n::t(\"action.undo\")}"
+                        }
+                    }
+                }
+            }
+        }
+        // 多选导出完成 toast（impl_list_multiselect）：
+        // 与编辑页导出成功 toast 同裁定（下载反馈近乎
+        // 不可见，属增强保留）；形态复用 .backup-toast。
+        if list_visible {
+            if let Some(msg) = multi_toast.read().clone() {
+                div {
+                    class: "backup-toast",
+                    span { class: "backup-toast-text", "{msg}" }
+                }
+            }
+        }
+        // 多选操作栏（impl_list_multiselect）：多选态
+        // 在场时底部固定条——取消/计数/导出/删除；进
+        // 出动画在 base.css .multi-bar（上滑 + 淡入，
+        // 与 toast/底表同族）。删除不二次确认——软删
+        // + 撤销窗即现行确认/撤销反馈链（定案）。
+        if list_visible && *multi_active.read() {
+            div { class: "multi-bar",
+                button {
+                    class: "multi-bar-btn",
+                    onclick: move |_| list::multi_exit(multi_active, multi_sel, multi_stage),
+                    "{i18n::t(\"action.cancel\")}"
+                }
+                span { class: "multi-bar-count",
+                    "{i18n::tf(\"list.multi_selected_n\", &[(\"n\", &multi_live_count.to_string())])}"
+                }
+                div { class: "multi-bar-spacer" }
+                button {
+                    class: "multi-bar-btn accent",
+                    disabled: multi_live_count == 0,
+                    onclick: move |_| multi_stage.set(1),
+                    "{i18n::t(\"action.export\")}"
+                }
+                button {
+                    class: "multi-bar-btn danger",
+                    disabled: multi_live_count == 0,
+                    onclick: multi_delete_click,
+                    "{i18n::t(\"action.delete\")}"
+                }
+            }
+        }
+        // 多选导出面板（两段：格式 → 多篇打包）：底
+        // 表形态，进出过渡在 base.css .multi-sheet 系
+        // （250ms 系，与现行底表同族）；打包段仅多篇
+        // 到达（单篇选格式即直出）。Web 平台分叉：
+        // PDF 经打印窗生成、无文件产物，ZIP 打包对
+        // PDF 不成立——打包段 PDF 时 ZIP 行禁用并以
+        // export.pdf_note 说明（合并打印为 PDF 多篇
+        // 的 Web 口径，报告登记）。
+        if list_visible && *multi_stage.read() > 0 {
+            div {
+                class: "multi-sheet-scrim",
+                onclick: move |_| multi_stage.set(0),
+                div {
+                    class: "multi-sheet",
+                    onclick: move |e| e.stop_propagation(),
+                    if *multi_stage.read() == 1 {
+                        div { class: "multi-sheet-title", "{i18n::t(\"export.title\")}" }
+                        button {
+                            class: "multi-row",
+                            onclick: move |_| {
+                                multi_format.set("md".to_string());
+                                if multi_live_count > 1 {
+                                    multi_stage.set(2);
+                                } else {
+                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "md".to_string(), "single");
+                                }
+                            },
+                            span { class: "multi-badge", "MD" }
+                            span { class: "multi-row-main",
+                                span { class: "multi-row-title", "{i18n::t(\"export.md\")}" }
+                                span { class: "multi-row-detail", "{i18n::t(\"export.md_detail\")}" }
+                            }
+                        }
+                        button {
+                            class: "multi-row",
+                            onclick: move |_| {
+                                multi_format.set("html".to_string());
+                                if multi_live_count > 1 {
+                                    multi_stage.set(2);
+                                } else {
+                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "html".to_string(), "single");
+                                }
+                            },
+                            span { class: "multi-badge", "<>" }
+                            span { class: "multi-row-main",
+                                span { class: "multi-row-title", "{i18n::t(\"export.html\")}" }
+                                span { class: "multi-row-detail", "{i18n::t(\"export.html_detail\")}" }
+                            }
+                        }
+                        button {
+                            class: "multi-row",
+                            onclick: move |_| {
+                                multi_format.set("pdf".to_string());
+                                if multi_live_count > 1 {
+                                    multi_stage.set(2);
+                                } else {
+                                    list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, "pdf".to_string(), "single");
+                                }
+                            },
+                            span { class: "multi-badge", "PDF" }
+                            span { class: "multi-row-main",
+                                span { class: "multi-row-title", "{i18n::t(\"export.pdf\")}" }
+                                span { class: "multi-row-detail", "{i18n::t(\"export.pdf_file_note\")}" }
+                            }
+                        }
+                    } else {
+                        div { class: "multi-sheet-title", "{i18n::t(\"list.multi_package\")}" }
+                        button {
+                            class: "multi-row",
+                            disabled: multi_format.read().as_str() == "pdf",
+                            onclick: move |_| {
+                                let f = multi_format.read().clone();
+                                list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "zip");
+                            },
+                            span { class: "multi-badge", "ZIP" }
+                            span { class: "multi-row-main",
+                                span { class: "multi-row-title", "{i18n::t(\"list.multi_zip\")}" }
+                                span { class: "multi-row-detail",
+                                    if multi_format.read().as_str() == "pdf" { "{i18n::t(\"export.pdf_note\")}" } else { "{i18n::t(\"list.multi_zip_detail\")}" }
+                                }
+                            }
+                        }
+                        button {
+                            class: "multi-row",
+                            onclick: move |_| {
+                                let f = multi_format.read().clone();
+                                list::multi_export_go(data, manifest, multi_active, multi_sel, multi_stage, multi_toast, f, "merge");
+                            },
+                            span { class: "multi-badge", "≡" }
+                            span { class: "multi-row-main",
+                                span { class: "multi-row-title", "{i18n::t(\"list.multi_merge\")}" }
+                                span { class: "multi-row-detail", "{i18n::t(\"list.multi_merge_detail\")}" }
+                            }
                         }
                     }
                 }

@@ -42,10 +42,37 @@ final class EditorModel: ObservableObject {
     @Published var blocks: [BlockState]
     @Published var draggingId: String?
     @Published var dragDy: CGFloat = 0
+    /// 横向跟手量（P-08 跨栏）：仅 independent
+    /// 且几何快照在位时入呈现/落点；余模式恒被
+    /// 消费面忽略（落点仍走 dy 路）。
+    @Published var dragDx: CGFloat = 0
+    /// 跨栏几何快照（P-08，非 Published）：拾起
+    /// 瞬间冻结的各行窗口帧 + 拾起指针原点（窗
+    /// 口坐标），与 dragGeomIds 同步校验（拖拽
+    /// 期间块集变化即失效回退）。落点单点
+    /// dragTargetIndex 在 DragExport 段。
+    var dragGeomRects: [DragTargetRect] = []
+    var dragGeomIds: [String] = []
+    var dragPointer0: CGPoint?
+    /// 落点变化打点的已记值（变化才记，防刷屏）。
+    var dragTargetLogged = -1
+    /// 跨栏几何快照在位判据（呈现面消费）。
+    var dragGeomActive: Bool {
+        !dragGeomRects.isEmpty && dragPointer0 != nil
+    }
     /// 落位回弹（M20）：drop 后被拖块在新位的起始偏
     /// 移，弹簧归零（settleId 标记块、settleDy 偏移）。
     @Published var settleId: String?
     @Published var settleDy: CGFloat = 0
+    /// 抓握补偿（Web liftComp，fix_native_123_
+    /// verdicts_20261205 件 3c）：拾起缩放绕帧心、
+    /// 抓握点随缩放漂移——dragPickupCore 按抓握
+    /// 点与帧心距 ×(1−scale) 算平移、两呈现面
+    /// （BlockRow 行偏移 / 游程快照浮层偏移）共
+    /// 同消费；落位时 y 分量折入 settleDy 起点、
+    /// 随拖拽态清零单点（clearDragState /
+    /// commitDrag）归零。
+    @Published var dragLiftComp: CGPoint = .zero
     @Published var imageTarget: ImageTarget?
     /// 图片页路由单点（fix_image_tap_regression）：
     /// 全部可开面（图块/gallery 瓦/附件整幅图与
@@ -82,11 +109,30 @@ final class EditorModel: ObservableObject {
     @Published var focusBlockId: String?
     @Published var focusCaretEnd = false
     @Published var editingBlockId: String?
-    /// 跨块虚拟选区（F-09 一期，MomentXSel.swift /
-    /// MomentXSelBridge.swift）：模型层选区状态单
-    /// 点，桥接层状态机维护；nil = 无跨块选区（原
-    /// 生选区收拢在锚点块内）。
-    @Published var xsel: XSel?
+    /// 焦点会话起点戳（fix_native_123_verdicts_
+    /// 20261205 件 3a）：「新会话开始」的
+    /// editingBlockId 置位必经 noteFocusSession-
+    /// Began 盖戳——拾起收敛以此区分「按压自身
+    /// 开启的会话」（辞焦抑制键盘）与「按压前已
+    /// 存在的他段会话」（游程豁免保护）；会话内
+    /// 光标迁移的写点不经盖戳点。
+    var focusSessionBeganAt: CFAbsoluteTime = 0
+    /// 长按分工的规则单点（fix_editor_tap_
+    /// session 机制替换）：「本块是正在编辑的
+    /// 文本块」⇔ 长按归文本（选区）；其余块的
+    /// 长按归块拾起。两个执行点同源消费本谓
+    /// 词、各自不再重述规则——拾起侧 Drag-
+    /// PressEngine 经行武装 dragAllowed 读，
+    /// 文本侧 EditorTextView 的识别器否决点
+    /// （gestureRecognizerShouldBegin）读。
+    /// SEL238 的 isSelectable 状态门与本谓词
+    /// 是同一规则的两套执行（状态谓词层 +
+    /// 手势层），双机制并存即 0.9.114/115 连
+    /// 坏的结构根源，已整段退役（报告 Q3）。
+    func isEditingTextBlock(_ blockId: String,
+                            isText: Bool) -> Bool {
+        isText && editingBlockId == blockId
+    }
     /// 原子块选中态（F-08，Web sel_block 同位）：段
     /// 首退格撞原子前驱时置位、行面描边呈现；纯视
     /// 图态不落盘，键盘永不据此删块（Web 选中态下
@@ -115,26 +161,32 @@ final class EditorModel: ObservableObject {
             "EDIT card replace image \(id) fid=\(fileId)")
     }
 
-    // ── 卡片浮层菜单 + 卡编辑态（F1/F2，Web layers.rs
-    // CardMenuLayer 口径）──
-    // 卡片防误触机制的成员单点：拾起菜单路由（BlockRow
-    // .isCardType）与结构守卫分类（BlockState
-    // .isStructuralAtomic）同集消费——成员的编辑/删除
-    // 只经拾起卡菜单、键盘永不删除/溶解成员。基线 =
-    // Web CARD_MENU_TYPES 九型；codeBlock 与
-    // embedCard 为原生扩展（用户 2026-11-28 指令：
+    // ── 拾起浮层菜单 + 卡编辑态（F1/F2，Web layers.rs
+    // CardMenuLayer 口径；2026-12-04 形态 U 起菜单泛
+    // 化全块型、单层单字段 cardMenuBlockId）──
+    // 卡片防误触机制的成员单点：本集现只喂结构守卫
+    // 分类（BlockState.isStructuralAtomic）——成员
+    // 的编辑/删除只经拾起菜单、键盘永不删除/溶解成
+    // 员。基线 = Web CARD_MENU_TYPES 九型；codeBlock
+    // 与 embedCard 为原生扩展（用户 2026-11-28 指令：
     // 代码块接入本机制 + 全块型普查归一，定案
     // impl_card_guard_unify.md）：codeBlock 是源码态
     // 字面块（Web B11 同类），embedCard 是原子兜底
     // 块、二者原先游离于集外（代码块走文本合并流四
-    // 向可溶解、embedCard 拾起误走块菜单）。与 Web
-    // 的此两处差异为有意偏离、报告在案。其中可进编
-    // 辑态/有编辑动作的为 editCardTypes（Web
+    // 向可溶解、embedCard 拾起误走文本族菜单）。与
+    // Web 的此两处差异为有意偏离、报告在案。其中可
+    // 进编辑态/有编辑动作的为 editCardTypes（Web
     // has_edit 名单），musicCard 的「编辑」是即时输
     // URL 动作、不设持续编辑态；新成员不入
     // editCardTypes——菜单只出「删除此块」（与
     // divider/attachment/video/link-card 同形态），
     // 代码块打字编辑仍是点按直入（其主功能路径）。
+    // 形态 U 解耦（2026-12-04，用户裁定）：拾起菜
+    // 单置位无条件、不再经本集路由——本集回归结构
+    // 分类单一职责，成员逐字不动（菜单路由与原子
+    // 分类解耦为评估硬约束：误扩本集会毁文本合并
+    // 模型；verify J14-6 负对照 + CG66-4 恰一处消
+    // 费同守）。
     static let cardMenuTypes: Set<String> = [
         "imgTextCard", "imageTextRow", "image", "gallery",
         "musicCard", "link-card", "attachment", "video",
@@ -154,10 +206,6 @@ final class EditorModel: ObservableObject {
     /// 全共用，不另起第二套状态。块 id 恒 b- 前
     /// 缀、与哨兵不撞。
     static let avatarEditId = "__avatar__"
-    /// 块类型转换菜单（0.9.47）：由按压引擎拾起呈现
-    /// （替代已删的 .contextMenu），状态与呈现见
-    /// EditorView.blockMenuLayer。
-    @Published var blockMenuBlockId: String?
 
     /// 蓝框出现谓词（单点，fix_card_edit_chrome_
     /// lifecycle）：卡编辑态的唯一判定——呈现
@@ -423,141 +471,20 @@ final class EditorModel: ObservableObject {
     var traceClaimOk = false
     var traceClaimInWindow = false
     var traceKb: CFAbsoluteTime = 0
+    /// 首块可见戳（量测口径统一批，audit_dev_
+    /// dimensions §七.3 开篇改判）：首个块行
+    /// onAppear 时刻——与 CREATE 的 appear 戳
+    /// 同机制（SwiftUI 出现回调），供 TRANSITION
+    /// 行 firstblock 段与 Web「点击→首块出现」
+    /// 同口径判读；全 kind 通记（非仅新建篇），
+    /// 未记时段输出 na。
+    var traceFirstBlock: CFAbsoluteTime = 0
     var traceBodyPasses = 0
     var traceClaimLogged = false
     var traceSettleLogged = false
     /// 初始落焦认领已失败次数（有界重试 ≤3，见
     /// BlockTextView.claimInitialFocus）。
     var createClaimAttempts = 0
-
-    /// 分段毫秒（0.9.48 口径）：两端基点都已记且
-    /// 后者晚于前者才出数，否则 "na"——取代旧 ms()
-    /// 的 -1/巨值双缺陷（基点未记时旧实现以 0 为基
-    /// 点返回 Int(now×1000) 量级假数，focus 段曾不
-    /// 可作判据，第二轮排查第六节定案）。
-    private func traceMs(_ a: CFAbsoluteTime,
-                         _ b: CFAbsoluteTime) -> String {
-        (a > 0 && b > a)
-            ? "\(Int((b - a) * 1000))" : "na"
-    }
-
-    /// 置位点（四新建入口在 nav.dest 置位后调用）：
-    /// 把 pre 段切成「建篇+模型」与「置位→出现」。
-    func noteCreateDest() {
-        guard traceCreateStart > 0, traceDest == 0
-        else { return }
-        traceDest = CFAbsoluteTimeGetCurrent()
-        DiagLog.shared.log(.info,
-            "CREATE dest id=\(item.id) "
-            + "model2dest=\(traceMs(traceInitEnd, traceDest))ms")
-    }
-
-    /// 认领收口点（成功或有界重试耗尽时调用）：ok
-    /// 位 + 认领时刻，S4 脆弱点（静默丢失）据此与
-    /// 「一次成功」分辨。
-    func recordCreateClaim(ok: Bool, inWindow: Bool) {
-        guard traceCreateStart > 0, !traceClaimLogged
-        else { return }
-        traceClaimLogged = true
-        traceClaim = CFAbsoluteTimeGetCurrent()
-        traceClaimOk = ok
-        traceClaimInWindow = inWindow
-        DiagLog.shared.log(.info,
-            "CREATE claim id=\(item.id) "
-            + "ok=\(ok ? 1 : 0) "
-            + "inwindow=\(inWindow ? 1 : 0)")
-    }
-
-    /// 键盘落定近似点（EditorView 背景读数 safeArea
-    /// Insets.bottom 首次由 0 变非零时调用）。
-    func noteCreateKb() {
-        guard traceCreateStart > 0, traceKb == 0
-        else { return }
-        traceKb = CFAbsoluteTimeGetCurrent()
-        DiagLog.shared.log(.info,
-            "CREATE kb id=\(item.id) "
-            + "dest2kb=\(traceMs(traceDest, traceKb))ms")
-    }
-
-    /// EditorView body 轮数（S2 量测）：body 入口
-    /// 每轮 +1，settle 行汇总。
-    func noteBodyPass() {
-        guard traceCreateStart > 0 else { return }
-        traceBodyPasses += 1
-    }
-
-    /// 出现点（EditorView.onAppear 调用）：记出现
-    /// 时刻，先出一行 create/pre 两段；并约 0.5s 后
-    /// 出 settle 总账（转场 0.35s + 键盘落定都在窗
-    /// 内，一行定案四嫌疑）。
-    func markCreateAppear() {
-        guard traceCreateStart > 0, traceAppear == 0
-        else { return }
-        traceAppear = CFAbsoluteTimeGetCurrent()
-        let createMs = Int((traceCreateEnd
-            - traceCreateStart) * 1000)
-        let preMs = Int((traceAppear
-            - traceCreateEnd) * 1000)
-        DiagLog.shared.log(.info,
-            "CREATE appear id=\(item.id) "
-            + "create=\(createMs)ms pre=\(preMs)ms")
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + 0.5) { [weak self] in
-            self?.logCreateSettle()
-        }
-    }
-
-    /// 落焦收口（初始落焦认领成功点调用）：全程分
-    /// 段一行出齐——create=建篇（落盘+入列）、model=
-    /// 模型构造、appear=模型→出现、focus=置位→认
-    /// 领（0.9.48 改基点：旧口径以出现点为基，认领
-    /// 早于出现点时基点未记会算出巨值；现基点未记
-    /// 一律 na）。
-    func logCreateFocusTiming() {
-        guard traceCreateStart > 0, !traceFocusLogged
-        else { return }
-        traceFocusLogged = true
-        DiagLog.shared.log(.info,
-            "CREATE timing id=\(item.id) "
-            + "create=\(traceMs(traceCreateStart, traceCreateEnd))ms "
-            + "model=\(traceMs(traceCreateEnd, traceInitEnd))ms "
-            + "appear=\(traceMs(traceInitEnd, traceAppear))ms "
-            + "focus=\(traceMs(traceDest, traceClaim))ms")
-    }
-
-    /// settle 总账（onAppear 后 0.5s，markCreateAppear
-    /// 约定）：create/model/dest/appear 分段 + 列表
-    /// 归组趟数与总耗时 + 头像 FFI 耗时 + 编辑页
-    /// body 轮数 + claim/kb 段，一行定案；收口后清
-    /// Library 的量测开账旗。
-    func logCreateSettle() {
-        guard traceCreateStart > 0, !traceSettleLogged
-        else { return }
-        traceSettleLogged = true
-        let lib = library
-        let avatarSeg = lib.createTraceAvatarMs >= 0
-            ? "\(lib.createTraceAvatarMs)" : "na"
-        // claim 段口径（0.9.50 规范化）：与 CREATE
-        // claim 行同形态 ok/inwindow；认领未达（戳未
-        // 记）输出 na，不再印无判读意义的 ms 值。
-        let claimSeg = traceClaim > 0
-            ? "ok\(traceClaimOk ? 1 : 0)"
-              + "/inwindow\(traceClaimInWindow ? 1 : 0)"
-            : "na"
-        DiagLog.shared.log(.info,
-            "CREATE settle id=\(item.id) "
-            + "create=\(traceMs(traceCreateStart, traceCreateEnd))ms "
-            + "model=\(traceMs(traceCreateEnd, traceInitEnd))ms "
-            + "dest=\(traceMs(traceInitEnd, traceDest))ms "
-            + "appear=\(traceMs(traceDest, traceAppear))ms "
-            + "listpass=\(lib.createTraceListPasses)x"
-            + "\(lib.createTraceListMs)ms "
-            + "avatar=\(avatarSeg)ms "
-            + "bodypass=\(traceBodyPasses) "
-            + "claim=\(claimSeg) "
-            + "kb=\(traceMs(traceDest, traceKb))ms")
-        lib.createTraceActive = false
-    }
 
     init(item: MemoItem, library: Library) {
         // E4 量测点：init 全程计时（普查行出，见 init 末）。
@@ -590,16 +517,8 @@ final class EditorModel: ObservableObject {
         // 双栏决议（Web hooks/columns.rs 口径）：mode 在位
         // 优先；有 layout 无 mode 默认 independent（G-2）；
         // 无 layout 读用户级默认（开关切换时写入）。
-        let rawLayout = item.raw["layout"] as? [String: Any]
-        layout = rawLayout
-        if let mode = rawLayout?["mode"] as? String {
-            twoPaneIndependent = (mode == "independent")
-        } else if rawLayout != nil {
-            twoPaneIndependent = true
-        } else {
-            twoPaneIndependent = UserDefaults.standard.bool(
-                forKey: "editorIndependentScroll")
-        }
+        layout = item.raw["layout"] as? [String: Any]
+        twoPaneIndependent = Self.twoPaneIndependent(for: item)
         // 空文档打开守卫（E4/F-19①）：空 doc 无块即无
         // 落焦入口的死页——打开路径补空段（删块路径同
         // 守卫，见 deleteBlock），与 Web 空 doc 有插段/
@@ -868,17 +787,6 @@ final class EditorModel: ObservableObject {
         return nil
     }
 
-    /// 当前有效分界：independent 走锚优先、flow 恒走
-    /// 规范估高（Web 口径：flow 不读不写 layout 分界）。
-    var columnBoundaryIndex: Int {
-        if twoPaneIndependent, let l = layout,
-           let b = Self.normalizeBoundary(
-               blocks: blocks, layout: l) {
-            return b
-        }
-        return Self.canonicalBoundary(blocks: blocks)
-    }
-
     /// 独立双栏首次宽屏渲染且无有效锚时，按规范分界一
     /// 次性落锚写库（Web 落锚口径）；此后成员由锚决定。
     func captureAnchorIfNeeded() {
@@ -949,6 +857,22 @@ final class EditorModel: ObservableObject {
     var slashTokenLen = 0
     var slashSelStart = 0
     var slashSelLen = 0
+    /// 斜杠面板浏览模式（MD 菜单入口③，17:12
+    /// 增补）：工具栏钮开面板时无 token——快照
+    /// 以零长 token + 当前选区预置，执行仍走
+    /// applySlash 单点；updateSlash 在浏览态对
+    /// 触发块跳过 token 重判（打字不关面板），
+    /// 焦点离块即失效（守卫内自清）。
+    var slashBrowse = false
+    /// 选区条状态（MD 菜单入口②③分流源）：当
+    /// 前聚焦文本视图的选区所在块与「有非零选
+    /// 区」位，由两协调器 didChangeSelection 单
+    /// 点回写；条面据此分流（有选区 = 套用条、
+    /// 无选区 = 开菜单钮）。仅呈现分流消费，不
+    /// 入任何编辑判据（套用执行时按活视图选区
+    /// 现取现算，见 applySlashFromSelection）。
+    @Published var liveSelBlockId: String?
+    @Published var liveSelHasRange = false
     var linkSelStart = 0
     var linkSelLen = 0
     var linkTokenStart = 0

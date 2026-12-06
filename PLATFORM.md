@@ -99,15 +99,15 @@ core 常量），两端实现文档只引用、不另存一份数值。
 | 安全区与视口 | 同规异法 | 运行时 `env(safe-area-inset-*)` 取值，100dvh 路线已否决 | 系统 safe area 接口运行时取值 | `DESIGN.md` 七；`DEVELOPMENT.md` 一 |
 | 状态栏明暗 | 分治 | theme-color 面承载（开屏期缺席、交接拍 claim） | 带下亮度采样 + 根 VC 答 preferredStatusBarStyle | `docs/retrospect-2026-11-25-12-02.md` 二 |
 | 公式渲染 | 分治 | core 纯 Rust TeX→MathML（无 KaTeX/MathJax JS） | MathJax（JSC）出 SVG + 原生栅格，2026-12-01 改判分叉；门控/切分仍在 core 同治 | `docs/reports/refactor_math_jsc_svg.md` |
-| 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/reports/feat_weather_i18n.md` |
-| 存储后端 | 分治 | IDB / SQLite 双写观察期（出口纯计数口径：自 2026-12-03 部署起 ≥14 天且 ≥30 次冷启对账全等，带库纪元新鲜度门） | App 本地 SQLite（core），无观察期面 | `DEVELOPMENT.md` 二；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
+| 天气 | 同规异法 | 和风主用 + 彩云兜底，key 仅部署时注入 staging | 同双源与状况文案五语口径，key 构建注入 + 设置页自填 | `DEVELOPMENT.md` 四；`docs/archive/weather/feat_weather_i18n.md` |
+| 存储后端 | 分治 | IDB / SQLite 双写观察期（出口 2026-12-12，带库纪元新鲜度门） | App 本地 SQLite（core），无观察期面 | `DEVELOPMENT.md` 二；`rust/apps/storage-worker/PHASE3_DESIGN.md` |
 | 多人 / 同步 | 分治 | 不做同步后端（定案），跨设备只靠 ZIP | 归原生阶段处理，现仅留 backup provider 接口缝 | `DEVELOPMENT.md` 五 |
 | 诊断检测路（桥） | 分治 | 无桥：Diag 导出 + 浏览器探针；DD211 等价普查锁未立（登记 gap） | App 内 MCP 桥（读状态/Diag/场景检测） | `docs/WORKFLOW.md` 5.4；`CONTEXT.md` 待办 |
 | 救援与热更新 | 同规异法 | index 内联救援层 + `?rescue=1`，只清缓存不动数据 | ops.json 运维指令通道 + 安全模式，下次启动生效 | `docs/WORKFLOW.md` 五；`docs/user/troubleshooting.md` |
 | 测试与验证 | 分治 | tree 全量探针，Chromium/WebKit 口径分开标注 | smoke_ios 全量冒烟 + 真机终判；收官改动文件真类型检 | `TESTING.md`；`docs/WORKFLOW.md` 四（纪律层「设备匹配」同治，见 `DEVELOPMENT.md` 三） |
 | 部署与发布 | 分治 | Pages API 部署器出归档，verify_live 判 LIVE == ARCHIVE | tree 构建/冒烟/取包，测试签名 ipa 分发 | `docs/WORKFLOW.md` 三、5.3 |
 | 签名与平台能力（推送/实况/iCloud） | 分治 | 无此面 | 测试签名现行；正式能力等个人 Developer 账号一次办齐 | `CONTEXT.md` 当前状态；`docs/WORKFLOW.md` 七 |
-| 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推不攒批 | 同一通道 | `PUSH.md` |
+| 代码推送（GitHub） | 同治 | 经典 PAT 钥匙串通道，逐批推不攒批 | 同一通道 | `docs/WORKFLOW.md` 3.7 |
 
 ## 四、文档标注规范（供现行文档逐份补标）
 
@@ -122,7 +122,7 @@ core 常量），两端实现文档只引用、不另存一份数值。
 用户向文档（`docs/user/`）已按「两端一致/分端写清」逐节标注，
 阶段回顾按 Web / iOS / 跨端分章——两处为既成样板，新文档照此。
 现行必读文档的缺标盘点与逐份补标清单见
-`docs/reports/plan_docs_platform_split_20261202.md`。
+`docs/archive/docs-governance/plan_docs_platform_split_20261202.md`。
 
 ## 五、新议题立项清单
 

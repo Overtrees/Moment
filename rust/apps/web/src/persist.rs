@@ -468,6 +468,12 @@ pub async fn delete_attachments(ids: &[String]) -> Result<(), JsValue> {
     crate::idb::delete_attachments(ids).await
 }
 
+/// [218] 附件字节数（不取字节本体）：回收站容量口径
+/// 专用，走 idb 单点（与 get_attachment 同店同形）。
+pub async fn attachment_size(id: &str) -> Option<usize> {
+    crate::idb::attachment_size(id).await
+}
+
 pub async fn get_all_attachments() -> Vec<(String, Vec<u8>)> {
     crate::idb::get_all_attachments().await
 }

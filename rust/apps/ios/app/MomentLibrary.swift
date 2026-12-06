@@ -147,6 +147,13 @@ final class Library: ObservableObject {
     /// (ifTargeting:) 单点判此二态。
     var undoToastPendingId: String?
 
+    /// 批量软删的撤销组（impl_list_multiselect）：
+    /// 多选删除一次提交的全部篇 id（提交序）；toast
+    /// 撤销据此整组恢复。单篇软删恒空组——撤销走
+    /// undoToastId 本身。组随 toast 生命周期：新软
+    /// 删请求覆盖、收起清空（dismissUndoToast）。
+    var undoToastGroup: [String] = []
+
     /// 撤销条绑定面：最近一篇待删（toast 撤销
     /// 动作与桥旧口径的目标派生）。派生经待删核
     /// 心（fix_consecutive_delete_crash）：同值
@@ -897,9 +904,11 @@ final class Library: ObservableObject {
           {"id":"g13","type":"heading","attrs":{"level":2},
            "children":[{"text":"首页与设置"}]},
           {"id":"g14","type":"todo","attrs":{"checked":false},
-           "children":[{"text":"试一试：长按首页头像，给自己换一张头像"}]},
+           "children":[{"text":"试一试：长按首页头像进入编辑态，再点按头像，给自己换一张头像"}]},
           {"id":"g15","type":"paragraph",
-           "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。"}]}]}
+           "children":[{"text":"首页按日期分组，点顶部的搜索胶囊可以按标题和正文搜索。设置里可以调文字大小（默认跟随系统，也可以在 App 内选档）和语言；到「备份」里导出 ZIP，换设备时导入即可恢复。宽屏下打开编辑页菜单里的双栏开关，左右两栏可以各自独立编辑和滚动。"}]},
+          {"id":"g17","type":"todo","attrs":{"checked":false},
+           "children":[{"text":"试一试：长按列表里任意一篇备忘进入多选，勾选几篇一起导出或删除"}]}]}
         """,
     ]
 }

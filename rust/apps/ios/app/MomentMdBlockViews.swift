@@ -20,6 +20,67 @@ struct MdBlockView: View {
     /// 器 .md-preview.block > * 与 .editor-body >
     /// *），递归子块不带此标记。
     var topLevel = false
+    /// 编辑器模型（渲染态交互面：待办勾选钮、
+    /// 公式图点按回编辑态）；nil = 纯呈现（如
+    /// 导出/无宿主面），交互面不挂。
+    var editor: EditorModel? = nil
+    /// 本块之前同段内的任务项数（解析树先序计
+    /// 数，渲染态勾选序号的派生基）：由父层逐
+    /// 层传递（顶层由 MdPreviewView 按序累加、
+    /// 容器/列表子层按兄弟子树计数推进），与
+    /// 模型侧 toggleMdTaskItem 的源文本行序扫
+    /// 描同序。
+    var taskBase: Int = 0
+
+    /// 解析树子树内的任务项数（先序）：List
+    /// 项自身（带 checked 键）+ 一切嵌套子块
+    /// 递归。呈现面序号派生单源。
+    static func taskCount(in raw: Any) -> Int {
+        if let d = raw as? [String: Any] {
+            if let lv = d["List"] as? [String: Any],
+               let items = lv["items"] as? [Any] {
+                var n = 0
+                for it in items {
+                    let id = it as? [String: Any]
+                        ?? [:]
+                    if id["checked"] != nil { n += 1 }
+                    for sub in id["sub"] as? [Any]
+                        ?? [] {
+                        n += taskCount(in: sub)
+                    }
+                }
+                return n
+            }
+            var n = 0
+            for v in d.values {
+                if let vd = v as? [String: Any],
+                   let blocks = vd["blocks"]
+                    as? [Any] {
+                    for sub in blocks {
+                        n += taskCount(in: sub)
+                    }
+                }
+            }
+            return n
+        }
+        if let a = raw as? [Any] {
+            return a.reduce(0) {
+                $0 + taskCount(in: $1)
+            }
+        }
+        return 0
+    }
+
+    /// 列表项子树的任务项数（项自身 + sub 递
+    /// 归）：List 支逐项推进 taskBase 的单源。
+    static func itemTaskCount(
+        _ item: [String: Any]) -> Int {
+        var n = item["checked"] != nil ? 1 : 0
+        for sub in item["sub"] as? [Any] ?? [] {
+            n += taskCount(in: sub)
+        }
+        return n
+    }
     /// 宽屏顶层判据：宽屏信号与 EditorView.syncWide
     /// 同源（Marks.spreadWidth）。
     private var wideTop: Bool {
@@ -30,6 +91,12 @@ struct MdBlockView: View {
     // 新档重算、base 变化驱动 MdSegsView 重建
     // attributed 串（MdTextGroupView 随之换串）。
     @ObservedObject private var fontHub = FontHub.shared
+    // Lang.t 消费（渲染态勾选钮无障碍标签/状
+    // 态值，0.9.122 合流门 AX218 补入），必持
+    // LangStore 观察防语言切换冻结（IL197 机
+    // 制；与同文件 MdPreviewView 同式，环境对
+    // 象由 App 根注入）。
+    @EnvironmentObject private var langStore: LangStore
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .footnote)
     private var f13: CGFloat = 13
@@ -82,7 +149,8 @@ struct MdBlockView: View {
                     base: Marks.dynFont(
                         size: size, weight: .bold,
                         style: style),
-                    block: block, library: library)
+                    block: block, library: library,
+                    editor: editor)
                 if level <= 1 && baseSize == 16 {
                     // H1 下边线（#47，同编辑标题口径）。
                     Rectangle()
@@ -94,7 +162,8 @@ struct MdBlockView: View {
         case "Para":
             MdSegsView(segs: lv["segs"] as? [Any] ?? [],
                        base: Marks.dynFont(size: baseSize),
-                       block: block, library: library)
+                       block: block, library: library,
+                       editor: editor)
         case "Code":
             Text(lv["code"] as? String ?? "")
                 .font(.system(size: f13, design: .monospaced))
@@ -113,7 +182,8 @@ struct MdBlockView: View {
                                       lineWidth: 1)
                 }
         case "Math":
-            MdMathView(tex: lv["tex"] as? String ?? "")
+            MdMathView(tex: lv["tex"] as? String ?? "",
+                       editor: editor, block: block)
         case "Quote":
             // Web blockquote 口径（#49/#50）：子块字
             // 号 14、文距盒左缘 3+14=17、左 3px 条贴
@@ -125,10 +195,20 @@ struct MdBlockView: View {
                 ForEach(Array(
                     (lv["blocks"] as? [Any] ?? [])
                         .enumerated()), id: \.offset) {
-                    _, sub in
+                    idx, sub in
                     MdBlockView(raw: sub, block: block,
                                 library: library,
-                                baseSize: 14)
+                                baseSize: 14,
+                                editor: editor,
+                                taskBase: taskBase
+                                    + (lv["blocks"]
+                                        as? [Any] ?? [])
+                                        .prefix(idx)
+                                        .reduce(0) {
+                                            $0 + Self
+                                                .taskCount(
+                                                    in: $1)
+                                        })
                 }
             }
             .padding(.vertical, wideTop ? 9 : 10)
@@ -153,7 +233,8 @@ struct MdBlockView: View {
                 title: lv["title"] as? String ?? "",
                 folding: lv["folding"] as? String,
                 blocks: lv["blocks"] as? [Any] ?? [],
-                block: block, library: library)
+                block: block, library: library,
+                editor: editor, taskBase: taskBase)
         case "List":
             let ordered = lv["ordered"] as? Bool ?? false
             let start = lv["start"] as? Int ?? 1
@@ -186,26 +267,70 @@ struct MdBlockView: View {
                     let scaledBase = FontFactory.scaledSize(
                         baseSize, style: .body)
                     let markerW = scaledBase * 1.125
+                    // 本项的任务序号（解析树先序）：
+                    // taskBase + 前项子树计数和；子
+                    // 块基 = 本项序号 + 本项自身（任
+                    // 务项时 +1）。
+                    let items = (lv["items"] as? [Any]
+                        ?? []).map {
+                            $0 as? [String: Any] ?? [:]
+                        }
+                    let itemOrdinal = taskBase + items
+                        .prefix(idx).reduce(0) {
+                            $0 + Self.itemTaskCount($1)
+                        }
                     HStack(alignment: .top,
                            spacing: isTask ? 8
                                : max(0, (ordered ? 1.4 : 1.2)
                                      * scaledBase - markerW)) {
                         if let checked = item["checked"]
                             as? Bool {
-                            Image(systemName: checked
+                            // 未选标记与编辑面同走
+                            // checkBorder 单源（Web
+                            // MD 与编辑面同一 checkbox
+                            // 令牌；此前误用 text-
+                            // Secondary——浅值近似不可
+                            // 见、深值分叉，fix_dark_
+                            // mode_full 归令）。
+                            let box = Image(
+                                systemName: checked
                                 ? Icons.checkmarkSquareFill
                                 : Icons.square)
                                 .font(FontFactory.font(size: f15, weight: .regular))
-                                // 未选标记与编辑面同走
-                                // checkBorder 单源（Web
-                                // MD 与编辑面同一 checkbox
-                                // 令牌；此前误用 text-
-                                // Secondary——浅值近似不可
-                                // 见、深值分叉，fix_dark_
-                                // mode_full 归令）。
                                 .foregroundStyle(checked
                                     ? T.checkChecked
                                     : T.checkBorder)
+                            if let editor {
+                                // 渲染态勾选钮保持可
+                                // 点（主线裁决③）：点
+                                // 钮翻源文本标记、点文
+                                // 字仍走整块回编辑态
+                                // （预览整块点按在
+                                // MdPreviewView 分发、
+                                // Button 子级消费本点
+                                // 不上冒）。
+                                Button {
+                                    editor
+                                        .toggleMdTaskItem(
+                                            block,
+                                            ordinal:
+                                                itemOrdinal)
+                                } label: { box }
+                                // P-06：纯图标复选钮补
+                                // 标签 + 状态值（与编辑
+                                // 面 BlockRow 同口径；
+                                // 0.9.122 合流门 AX218
+                                // 定罪补齐）。
+                                .accessibilityLabel(
+                                    Lang.t("a11y.todo"))
+                                .accessibilityValue(
+                                    Lang.t(checked
+                                        ? "a11y.todo_done"
+                                        : "a11y.todo_pending"))
+                                .buttonStyle(.plain)
+                            } else {
+                                box
+                            }
                         } else {
                             Text(ordered
                                  ? "\(start + idx)."
@@ -223,15 +348,28 @@ struct MdBlockView: View {
                                 base: Marks.dynFont(
                                     size: baseSize),
                                 block: block,
-                                library: library)
+                                library: library,
+                                editor: editor)
                             ForEach(Array(
                                 (item["sub"] as? [Any] ?? [])
                                     .enumerated()),
-                                    id: \.offset) { _, sub in
+                                    id: \.offset) {
+                                sidx, sub in
                                 MdBlockView(
                                     raw: sub, block: block,
                                     library: library,
-                                    baseSize: baseSize)
+                                    baseSize: baseSize,
+                                    editor: editor,
+                                    taskBase: itemOrdinal
+                                        + (isTask ? 1 : 0)
+                                        + (item["sub"]
+                                            as? [Any] ?? [])
+                                            .prefix(sidx)
+                                            .reduce(0) {
+                                                $0 + Self
+                                                    .taskCount(
+                                                        in: $1)
+                                            })
                             }
                         }
                     }
@@ -447,6 +585,10 @@ struct MdCalloutView: View {
     var blocks: [Any]
     var block: BlockState
     var library: Library
+    /// 渲染态交互面与任务序号基（同 MdBlock-
+    /// View 口径，父层传递）。
+    var editor: EditorModel? = nil
+    var taskBase: Int = 0
     @StateObject private var state = CalloutState()
     // 文字大小跟随系统（Dynamic Type 全量实装）。
     @ScaledMetric(relativeTo: .body)
@@ -502,10 +644,18 @@ struct MdCalloutView: View {
             .disabled(folding == nil)
             if isOpen {
                 ForEach(Array(blocks.enumerated()),
-                        id: \.offset) { _, sub in
+                        id: \.offset) { idx, sub in
                     MdBlockView(raw: sub, block: block,
                                 library: library,
-                                baseSize: 14)
+                                baseSize: 14,
+                                editor: editor,
+                                taskBase: taskBase
+                                    + blocks.prefix(idx)
+                                        .reduce(0) {
+                                            $0 + MdBlockView
+                                                .taskCount(
+                                                    in: $1)
+                                        })
                 }
             }
         }
@@ -536,6 +686,10 @@ struct MdCalloutView: View {
 struct MdPreviewView: View {
     @ObservedObject var editor: EditorModel
     var block: BlockState
+    // P-06 伴生（IL197 规矩）：本批 body 内新增
+    // Lang.t 消费（无障碍自定义动作名），必持
+    // LangStore 观察防语言切换冻结。
+    @EnvironmentObject private var langStore: LangStore
     // 语义字体喂点（fix_dynamic_type_follow）。
     @ScaledMetric(relativeTo: .callout)
     private var f16: CGFloat = 16
@@ -555,9 +709,25 @@ struct MdPreviewView: View {
             : level == 3 ? 15 : level == 4 ? 11.25 : 7
     }
 
+    /// 顶层子块帧账（预览坐标系）：点按分工的
+    /// 几何单点——内容底缘 = 各子帧 maxY 最大
+    /// 值，落点在其下（盒内尾部空白带）归
+    /// below 路、在其上归 enter 路（设计
+    /// §5.6）。存量走 ObservableObject（本工
+    /// 具链无 @State 宏插件，CalloutState 同
+    /// 式）。
+    @StateObject private var frameStore =
+        FrameStore()
+
+    private final class FrameStore:
+        ObservableObject {
+        @Published var frames: [Int: CGRect] = [:]
+    }
+
     var body: some View {
+        let raws = editor.mdBlocks(for: block)
         VStack(alignment: .leading, spacing: 10) {
-            if editor.mdBlocks(for: block).isEmpty {
+            if raws.isEmpty {
                 // 解析为空（如全文是未被引用的定义行）：
                 // 原文兜底呈现，避免空白块被误认内容
                 // 丢失（审计 D-R1；Web 有原文兜底）。
@@ -567,17 +737,58 @@ struct MdPreviewView: View {
                     .frame(maxWidth: .infinity,
                            alignment: .leading)
             }
-            ForEach(Array(editor.mdBlocks(for: block)
-                .enumerated()), id: \.offset) { idx, raw in
+            ForEach(Array(raws.enumerated()),
+                    id: \.offset) { idx, raw in
                 MdBlockView(raw: raw, block: block,
                             library: editor.library,
-                            topLevel: true)
+                            topLevel: true,
+                            editor: editor,
+                            taskBase: raws.prefix(idx)
+                                .reduce(0) {
+                                    $0 + MdBlockView
+                                        .taskCount(in: $1)
+                                })
                     .padding(.top,
                              headingExtraTop(raw, idx))
+                    .onGeometryChange(
+                        for: CGRect.self
+                    ) { proxy in
+                        proxy.frame(in: .named(
+                            "mdPreview"))
+                    } action: { frame in
+                        if frameStore.frames[idx]
+                            != frame {
+                            frameStore.frames[idx] =
+                                frame
+                        }
+                    }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .coordinateSpace(name: "mdPreview")
+        // P-06：预览内容保留子元素朗读、补「编辑」
+        // 自定义动作（点按进编辑的无障碍等价路）。
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(
+            named: Text(Lang.t("cardmenu.edit"))) {
+            editor.beginMdEdit(block)
+        }
         .contentShape(Rectangle())
-        .onTapGesture { editor.beginMdEdit(block) }
+        // 点按分工（设计 §5.6）：落点在渲染内
+        // 容上 → 回编辑态；落在内容底缘之下
+        // （盒内尾部空白带）→ focusBelowMd 下
+        // 方行首落点、MD 块保持渲染态。勾选钮
+        // 等子级 Button 自行消费、不达本手势。
+        .gesture(SpatialTapGesture().onEnded {
+            value in
+            let contentBottom = frameStore.frames
+                .values.map(\.maxY).max()
+                ?? .infinity
+            if value.location.y > contentBottom {
+                editor.focusBelowMd(block)
+            } else {
+                editor.beginMdEdit(block)
+            }
+        })
     }
 }

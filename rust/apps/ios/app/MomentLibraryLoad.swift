@@ -272,6 +272,13 @@ extension Library {
                         // OrphanSweep）。
                         OrphanSweep.runAtLaunch(
                             library: self, ffi: lib)
+                        // 回收自动清理（impl_recycle_
+                        // autopurge，P-11）：与孤儿扫
+                        // 同点——待删集已按落盘标记全
+                        // 量再水化，超 30 天者经定删
+                        // 漏斗收口（开关默认开、决策
+                        // 行在执行面）。
+                        self.runRecycleAutopurge()
                         self.timing = "冷启 首帧 "
                             + "\(self.firstFrameMs ?? -1)ms"
                             + " · 数据 \(ready)ms · "

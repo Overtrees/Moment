@@ -5,113 +5,6 @@ import Foundation
 import SwiftUI
 import UIKit
 extension EditorModel {
-    /// 文本变化时跟随（Web 桥 processInput 口径）：光标
-    /// 前最后一个「/」起、无空白至光标为 token（块内任意
-    /// 位置可触发，含列表项）；URL 形 token 抑制；查询
-    /// ≤30 字。token 区间与选区以字符偏移记下，执行时
-    /// 按偏移剥离/包裹（审计 C S-1/S-3）。
-    func updateSlash(for block: BlockState,
-                     selUTF16: NSRange,
-                     caretX: CGFloat? = nil,
-                     caretLineTop: CGFloat? = nil,
-                     caretLineBottom: CGFloat? = nil) {
-        // 触发面守卫集（M-01，Web 口径对齐）：Web
-        // 于 heading/quote 内不弹（原版 use-slash +
-        // blockquote 守卫，audit2 §3.2）；此前仅排
-        // codeBlock/callout，heading/quote 仍可弹。
-        // 对齐后可弹集 = paragraph / todo / list-item。
-        let eligible = (block.isText
-            || block.type == "list-item")
-            && block.type != "codeBlock"
-            && block.type != "callout"
-            && block.type != "heading"
-            && block.type != "quote"
-        guard eligible else {
-            if slashBlockId == block.id { slashBlockId = nil }
-            return
-        }
-        let ns = block.text as NSString
-        let start16 = min(selUTF16.location, ns.length)
-        let end16 = min(selUTF16.location
-            + selUTF16.length, ns.length)
-        let selStart = ns.substring(to: start16).count
-        let caret = ns.substring(to: end16).count
-        let selLen = caret - selStart
-        let chars = Array(block.text)
-        var tokenStart: Int? = nil
-        var i = caret
-        while i > 0 {
-            let c = chars[i - 1]
-            if c == " " || c == "\n" || c == "\t" || c == "　" {
-                break
-            }
-            if c == "/" { tokenStart = i - 1; break }
-            i -= 1
-        }
-        func close() {
-            if slashBlockId == block.id {
-                slashBlockId = nil
-            }
-        }
-        guard let ts = tokenStart else { close(); return }
-        // URL 抑制（B-04/m-03 根治，Web editor.js
-        // processInput 逐字移植）：含本斜杠的非空白
-        // token（自斜杠向前至空白为止、含斜杠本身）
-        // 剥前导括号引号后，大小写不敏感地以
-        // http://、https:// 或 www. 开头者抑制——该
-        // 斜杠是手打 URL 的一部分、非命令触发。旧
-        // 口径（前字为 : 或 / 抑制 + 所在词词首判、
-        // 大小写敏感、无剥除）在 HTTP://、(www. 等
-        // 形态与 Web 分叉，已废。
-        var tokStart = ts
-        while tokStart > 0
-            && !chars[tokStart - 1].isWhitespace {
-            tokStart -= 1
-        }
-        var tok = String(chars[tokStart...ts])
-        let leadChars: Set<Character> = [
-            "(", "[", "{", "<", "\"", "'", "‘",
-        ]
-        while let f = tok.first, leadChars.contains(f) {
-            tok.removeFirst()
-        }
-        let tokLow = tok.lowercased()
-        if tokLow.hasPrefix("http://")
-            || tokLow.hasPrefix("https://")
-            || tokLow.hasPrefix("www.") {
-            close()
-            return
-        }
-        let query = String(chars[(ts + 1)..<caret])
-        guard query.count <= 30 else { close(); return }
-        if let caretX { slashAnchorX = caretX }
-        if let caretLineTop, let caretLineBottom {
-            // 纵向行锚与触发块绑定（B-03）：面板只
-            // 对绑定块用行锚，异块/缺失走块底回退。
-            slashAnchorTopY = caretLineTop
-            slashAnchorBottomY = caretLineBottom
-            slashAnchorBlockId = block.id
-        }
-        if slashBlockId != block.id || slashQuery != query {
-            // 新开面板/查询变更：选中归零（首行）。
-            slashSel = 0
-        }
-        if slashBlockId != block.id {
-            // 面板新开打点（结果侧量测）：锚点 X 在位
-            // 与否据此判读 F18 链路。
-            DiagLog.shared.log(.info,
-                "SLASH open id=\(block.id) "
-                + "anchorX=\(Int(slashAnchorX))")
-        }
-        slashBlockId = block.id
-        slashQuery = query
-        slashTokenStart = ts
-        slashTokenLen = caret - ts
-        slashSelStart = selStart
-        slashSelLen = selLen
-    }
-
-
     /// runs 按字符区间删除（token 剥离），同步 text。
     private func removeRunRange(_ b: BlockState, start: Int,
                                 len: Int) {
@@ -263,22 +156,6 @@ extension EditorModel {
         return (s + lead, l - lead - trail)
     }
 
-    func trailingParagraph(after b: BlockState)
-        -> BlockState {
-        let p = BlockState(node: [
-            "id": "b-" + UUID().uuidString
-                .prefix(8).lowercased(),
-            "type": "paragraph",
-            "children": [["text": ""]],
-        ])
-        if let i = blocks.firstIndex(where: { $0 === b }) {
-            blocks.insert(p, at: i + 1)
-        } else {
-            blocks.append(p)
-        }
-        return p
-    }
-
     /// runs 按行切分（行内标记随行保留）：以 run
     /// 文本内的 \n 为界、标记键随片段复制；行集
     /// 尾随空行按 Rust lines() 口径摘一（全文以
@@ -308,40 +185,67 @@ extension EditorModel {
         return lines
     }
 
-    /// MD 源段落的纯内容行（Web strip_md_prefixes
-    /// 的真块型等价，M-05）：经 md_parse_json 同
-    /// 一解析器（与 Web strip 所用 classify 同源
-    /// core）取载荷——Code 取 code 逐行、List 取
-    /// 各项 segs、Callout/Quote 取各段 segs、
-    /// Heading 取标题 segs；行内标记经 MdRender
-    /// .runs 保真为真 runs（F-07 口径：原生保
-    /// runs 优于 Web 的源段落形态）。Rich/Table/
-    /// Divider 三类 Web strip 为恒等、非 MD 段落
-    /// 同——一律返回 nil 走 runs 原路（恒等价）；
-    /// 解析形态与分类不符、子块无 segs 时亦回
-    /// nil 兜底（保内容优先于剥前缀）。解析直调
-    /// FFI 不走 mdKind/mdBlocks 缓存对：该缓存在
-    /// 文本变更时只清 blocks 不复位 done 标记，
-    /// 转换路径若经它取树可能读到陈旧空树致剥
-    /// 前缀静默失效（隐患定性见 E3 报告，归预览
-    /// 领地另行处置）。
-    private func stripMdLineRuns(_ b: BlockState)
-        -> [[[String: Any]]]? {
-        guard b.type == "paragraph" else { return nil }
-        let kind = mdKind(for: b)
-        guard ["Code", "List", "Callout", "Quote",
-               "Heading"].contains(kind) else {
-            return nil
-        }
+    /// MD 源段内容行走查结果（forge 换项的输入
+    /// 单点）：内容行集（runs + 源任务勾选态，
+    /// 与解析树呈现先序同序）与换项保真元数据
+    /// ——callout 头行原文（源首块为 Callout
+    /// 时，样式/自定义标题/折叠符的唯一载体）、
+    /// 代码围栏开行原文（源首块为 Code 时，语
+    /// 言标记的唯一载体）、首个有序列表起始号
+    /// （源首块为有序 List 时）。forge 消费三者
+    /// 使同项重选逐字幂等。
+    struct MdStrip {
+        var lines: [(runs: [[String: Any]],
+                      checked: Bool?)] = []
+        var calloutHeader: String? = nil
+        var codeFence: String? = nil
+        var listStart: Int? = nil
+    }
+
+    /// MD 源段落的纯内容行（Web strip_md_
+    /// prefixes 的真块型等价，M-05；行内标记经
+    /// MdRender.runs 保真为真 runs，F-07 口径）。
+    /// 全树走查整替旧逐行拆项 + 勾选预扫配对
+    /// （audit_md_menu_census_
+    /// 20261205）：旧形态只认五种纯 kind 且只取
+    /// 解析树首块——混合块三路坏：围栏后尾随段
+    /// （kind=code、树 [Code, Para]）换项丢尾、
+    /// 嵌套列表（kind=list、嵌套项在 item.sub）
+    /// 换项丢嵌套项、复合 rich 块（「# A\nB」树
+    /// [Heading, Para] 等）恒回 nil 走源 runs 原
+    /// 路使旧骨架漏成新骨架内字面文本且「普通
+    /// 文本」脱骨架不成立（三路均经 core 探针实
+    /// 证 classify/parse 形态）。现以同一解析器
+    /// （md_parse_json 直调 FFI、不走 mdBlocks
+    /// 缓存、与缓存世代无关）全树递归走查：
+    /// Heading/Para 取 segs、Code 取 code 逐行、
+    /// Math 取 tex 逐行、List 逐项（segs + sub
+    /// 递归摊平、勾选随项——与呈现 taskCount 先
+    /// 序同源）、Quote/Callout 逐子块递归、
+    /// Divider 取字面行；树含 Table/Footnotes/
+    /// 未知节点回 nil 走 runs 原路（保内容优先
+    /// 于剥前缀）。非 MD 段（kind=none）回 nil。
+    private func stripMdContent(_ b: BlockState)
+        -> MdStrip? {
+        guard b.type == "paragraph",
+              mdKind(for: b) != "none"
+        else { return nil }
         let json = mdParseJson(text: b.text)
         let parsed = (try? JSONSerialization.jsonObject(
             with: Data(json.utf8))) as? [Any] ?? []
-        guard let first = parsed.first,
-              let d = first as? [String: Any],
-              let k = d.keys.first, k == kind,
-              let v = d[k] as? [String: Any]
-        else { return nil }
-        func plainLines(_ s: String) -> [[[String: Any]]] {
+        guard !parsed.isEmpty else { return nil }
+        // 单 Para 树（纯行内语法段）回 nil 走源
+        // runs 原路：其「骨架」只是行内定界符本
+        // 身、活在文本里，转 runs 反丢预览保真
+        // （与旧形态逐字一致，非走查面）。
+        if parsed.count == 1,
+           let d = parsed.first as? [String: Any],
+           d.keys.first == "Para" {
+            return nil
+        }
+        var strip = MdStrip()
+        func plainLines(_ s: String)
+            -> [[[String: Any]]] {
             var ls = s.components(separatedBy: "\n")
                 .map { $0.isEmpty
                     ? [[String: Any]]()
@@ -351,54 +255,102 @@ extension EditorModel {
             }
             return ls
         }
-        switch kind {
-        case "Code":
-            return plainLines(v["code"] as? String ?? "")
-        case "List":
-            return (v["items"] as? [Any] ?? []).map {
-                MdRender.runs(
-                    ($0 as? [String: Any])?["segs"]
-                        as? [Any] ?? [])
+        func walkList(_ v: [String: Any]) -> Bool {
+            for itemAny in v["items"] as? [Any]
+                ?? [] {
+                let item = itemAny as? [String: Any]
+                    ?? [:]
+                strip.lines.append((
+                    MdRender.runs(
+                        item["segs"] as? [Any] ?? []),
+                    item["checked"] as? Bool))
+                for sub in item["sub"] as? [Any]
+                    ?? [] {
+                    if !walk(sub) { return false }
+                }
             }
-        case "Callout", "Quote":
-            var out: [[[String: Any]]] = []
-            for sub in v["blocks"] as? [Any] ?? [] {
-                guard let sd = sub as? [String: Any],
-                      let sk = sd.keys.first,
-                      let sv = sd[sk] as? [String: Any],
-                      let segs = sv["segs"] as? [Any]
-                else { return nil }
-                out.append(MdRender.runs(segs))
+            return true
+        }
+        func walk(_ node: Any) -> Bool {
+            if let s = node as? String {
+                // 单元变体仅 Divider。
+                if s == "Divider" {
+                    strip.lines.append((
+                        [["text": "---"]], nil))
+                    return true
+                }
+                return false
             }
-            return out
-        case "Heading":
-            return [MdRender.runs(
-                v["segs"] as? [Any] ?? [])]
-        default:
-            return nil
+            guard let d = node as? [String: Any],
+                  let k = d.keys.first,
+                  let v = d[k] as? [String: Any]
+            else { return false }
+            switch k {
+            case "Heading", "Para":
+                strip.lines.append((
+                    MdRender.runs(
+                        v["segs"] as? [Any] ?? []),
+                    nil))
+            case "Code":
+                for lr in plainLines(
+                    v["code"] as? String ?? "") {
+                    strip.lines.append((lr, nil))
+                }
+            case "Math":
+                for lr in plainLines(
+                    v["tex"] as? String ?? "") {
+                    strip.lines.append((lr, nil))
+                }
+            case "List":
+                return walkList(v)
+            case "Quote", "Callout":
+                for sub in v["blocks"] as? [Any]
+                    ?? [] {
+                    if !walk(sub) { return false }
+                }
+            default:
+                // Table / Footnotes / 未知：整段
+                // 回 nil 走源 runs 原路。
+                return false
+            }
+            return true
         }
-    }
-
-    /// 转列表的行集（F-06/M-05）：MD 源段落先剥
-    /// 前缀取纯内容行，其余按 runs 内换行逐行切分。
-    private func listLineRuns(_ b: BlockState)
-        -> [[[String: Any]]] {
-        if let stripped = stripMdLineRuns(b) {
-            return stripped
+        for n in parsed {
+            if !walk(n) { return nil }
         }
-        return runsSplitByLine(b.runs)
-    }
-
-    /// 行 runs 以 \n 连接成单块 runs（转提示取纯
-    /// 内容后重组正文用）。
-    private func joinedLineRuns(
-        _ lines: [[[String: Any]]]) -> [[String: Any]] {
-        var out: [[String: Any]] = []
-        for (i, lr) in lines.enumerated() {
-            if i > 0 { out.append(["text": "\n"]) }
-            out += lr
+        // 换项保真元数据（仅源首块决定，与树首
+        // 块同位）：callout 头行与代码围栏开行取
+        // 源文本首行原文（树内 style/title 已归
+        // 一、原文才是逐字真值）；有序起始号取
+        // 树 start。
+        if let first = parsed.first
+            as? [String: Any],
+           let k = first.keys.first,
+           let v = first[k] as? [String: Any] {
+            let firstLine = b.text.components(
+                separatedBy: "\n").first ?? ""
+            let t = firstLine.trimmingCharacters(
+                in: .whitespaces)
+            switch k {
+            case "Callout":
+                if t.hasPrefix("> [!") {
+                    strip.calloutHeader = t
+                }
+            case "Code":
+                if t.hasPrefix("```")
+                    || t.hasPrefix("~~~") {
+                    strip.codeFence = t
+                }
+            case "List":
+                if (v["ordered"] as? Bool) == true {
+                    strip.listStart = v["start"]
+                        as? Int
+                }
+            default:
+                break
+            }
         }
-        return out
+        return strip
     }
 
     /// 列表项升格：把列表项提出为独立段落（原列表按
@@ -481,7 +433,17 @@ extension EditorModel {
                                  tokenLen: slashTokenLen)
         (s, l) = trimmedSel(b, s, l)
         if l > 0 {
-            if act == "highlight" {
+            if act == "hashtag" {
+                // 标签（2026-12-04 用户裁定恢复，原版
+                // inline_hashtag ['#','']）：与行内公式
+                // 同族——'#' 是字面文本（编辑态保留字
+                // 面、落盘纯文本），只在选区首加前缀、
+                // 无后缀；产出由首页标签扫描（Home
+                // tags）派生卡面胶囊，不入 runs 标记
+                // 模型、不造第二格式。
+                insertRun(b, at: s, run: ["text": "#"])
+                pendingCaretOffset = s + l + 1
+            } else if act == "highlight" {
                 insertRun(b, at: s + l, run: ["text": "=="])
                 insertRun(b, at: s, run: ["text": "=="])
                 pendingCaretOffset = s + l + 2
@@ -499,7 +461,16 @@ extension EditorModel {
             }
         } else {
             let at = slashTokenStart
-            if act == "highlight" {
+            if act == "hashtag" {
+                // 无选区占位：'#'+种子文纯文本（同高亮
+                // 占位口径：写入时按当前语言解析、落盘
+                // 纯文本）；不走下方通例——通例会给种
+                // 子文打 act 标记键，hashtag 非标记型、
+                // 打标即造第二格式。
+                let ph = "#\(Lang.t("editor.inline_seed"))"
+                insertRun(b, at: at, run: ["text": ph])
+                pendingCaretOffset = at + ph.count
+            } else if act == "highlight" {
                 // 占位文走语言包键（fix_factory_seed_
                 // i18n_2，同种子文口径）：写入时按当前
                 // 语言解析、落盘仍为纯文本，存量已落盘
@@ -534,9 +505,10 @@ extension EditorModel {
         focusCaretEnd = false
     }
 
-    /// 斜杠命令执行（Web 分流口径）：行内命令就地标记；
-    /// 图片/画廊落占位块 + 尾随空段；其余转块型。触发
-    /// 块可在顶层或列表项内（块型命令先升格）。
+    /// 斜杠命令执行·token 入口（入口①打 /，Web
+    /// 分流口径）：触发块可在顶层或列表项内（块
+    /// 型命令先升格）；执行本体收口 executeSlash
+    /// （三入口单点，17:12 增补）。
     func applySlash(_ act: String) {
         guard let bid = slashBlockId else { return }
         var found: BlockState?
@@ -561,6 +533,20 @@ extension EditorModel {
             slashBlockId = nil
             return
         }
+        executeSlash(act, target: target,
+                     parentList: parentList, via: "token")
+    }
+
+
+    /// 斜杠执行体（三入口单点）：行内命令就地
+    /// 标记；MD 语法项走 forge 双态路；图片/画
+    /// 廊等卡片项落占位块 + 尾随空段。入口差异
+    /// 只在快照预置（token/选区/浏览），本体不
+    /// 分叉。
+    func executeSlash(_ act: String,
+                              target: BlockState,
+                              parentList: BlockState?,
+                              via: String) {
         // link 例外：表单在斜杠面板内原地替换列表，
         // 会话保留到表单收口；最近使用也改到提交成功
         // 时记录（Web 口径）。F-13：开表单不压历史、
@@ -569,11 +555,14 @@ extension EditorModel {
         // 步）。
         if act != "link" {
             slashBlockId = nil
+            slashBrowse = false
             SlashCmds.recordRecent(act)
             pushHistory()
         }
+        DiagLog.shared.log(.info,
+            "EDIT md apply \(act) via=\(via)")
         let inlineActs: Set<String> = [
-            "bold", "italic", "code", "strikethrough",
+            "bold", "italic", "code", "strikethrough", "hashtag",
             "highlight", "link", "mathInline",
         ]
         if inlineActs.contains(act) {
@@ -613,139 +602,21 @@ extension EditorModel {
         if let list = parentList {
             b = promoteListItem(list: list, item: target)
         }
-        func convert(_ type: String,
-                     level: Int? = nil) {
-            // children 以当前 runs 重组（token 已剥
-            // 离），类型字段走转换单点（清旧设新，
-            // E3）；calloutType 不在此写——重转保
-            // 留变体、新转入缺省 note（M-04）。
-            var n = b.node
-            n["children"] = BlockState.childrenFrom(
-                runs: b.runs)
-            b.node = n
-            convertNodeType(b, type: type,
-                            level: level ?? 2)
-            b.text = b.runs.compactMap {
-                $0["text"] as? String
-            }.joined()
-            b.nodeVersion += 1
+        // MD 语法项（双态 forge 路，fix_editor_md_
+        // dual_state）：骨架构造单点 forgeMd——块
+        // 归一 paragraph + 骨架文本、落焦入编辑
+        // 态；旧类型转换路（convert 闭包 + 各转
+        // 换臂）整替退役。paragraph 项 = 脱骨架
+        // 回普通段（同路）。项集单源 mdForgeActs
+        // （选区多段套用的分流判据同读本集）。
+        if Self.mdForgeActs.contains(act) {
+            forgeMd(act, on: b)
+            scheduleSave()
+            DiagLog.shared.log(.info,
+                "EDIT slash \(act) \(b.id)")
+            return
         }
         switch act {
-        case "heading1": convert("heading", level: 1)
-        case "heading2": convert("heading", level: 2)
-        case "heading3": convert("heading", level: 3)
-        case "paragraph": convert("paragraph")
-        case "quote": convert("quote")
-        case "todo":
-            convert("todo")
-            // 尾随空段（M-03）：顶层路径补（Web
-            // op_convert Top 臂口径）；列表项升格
-            // 路 Web Item 臂不补、同口径不补。
-            if parentList == nil {
-                ensureTrailingEmptyPara(after: b)
-            }
-        case "codeBlock": convert("codeBlock")
-        case "mathBlock":
-            // 公式块（原生增强，原版无）：$$ 围栏包
-            // 裹既有正文后走段落转换落盘（MD 公式无
-            // 独立块型，段落即其落盘形态）；失焦预览
-            // 经 core 切分，独占段成块级公式（md.rs
-            // 独占段 Math 分支）。B-01 根治：旧整体
-            // 替换 runs 静默弃正文，与其余 23 项转换
-            // 保内容通例分叉；改以围栏两行夹住原
-            // runs（行内标记随行保留），正文为空时
-            // 产出与旧围栏三行逐字同。光标落中行行
-            // 首（偏移 3），尾段统一落点不覆盖（已
-            // 入下方排除名单）。
-            if b.text.isEmpty {
-                b.runs = [["text": "$$\n\n$$"]]
-            } else {
-                b.runs = [["text": "$$\n"]] + b.runs
-                    + [["text": "\n$$"]]
-            }
-            convert("paragraph")
-            focusBlockId = b.id
-            focusCaretEnd = false
-            pendingCaretOffset = 3
-        case "callout":
-            // M-05：顶层 MD 源段落先剥前缀取纯内
-            // 容再转（Web strip 后入 Callout 臂）；
-            // 列表项升格路 Web Item 臂不剥、同口
-            // 径不剥。转代码块例外不剥——真块型
-            // 口径下正文原样入 codeBlock（F-07 定
-            // 案：保 runs），与 Web 围栏臂保留原文
-            // 同果（D-13）。
-            if parentList == nil,
-               let lines = stripMdLineRuns(b) {
-                b.runs = joinedLineRuns(lines)
-            }
-            convert("callout")
-            // 尾随空段：顶层路径补（Web op_convert
-            // 顶层臂 callout 与 todo 同臂，斜杠审计
-            // S7）；列表项升格路 Web Item 臂不补、
-            // 同口径不补。
-            if parentList == nil {
-                ensureTrailingEmptyPara(after: b)
-            }
-        case "divider":
-            b.node = ["id": b.id, "type": "divider"]
-            b.nodeVersion += 1
-            let p = trailingParagraph(after: b)
-            focusBlockId = p.id
-            focusCaretEnd = false
-        case "bulletList", "numberList":
-            // 逐行拆项（F-06）：多行文本按行成项
-            // （MD 源段落先剥前缀，M-05；行集口径
-            // 见 listLineRuns）。本 case 只达顶层源
-            // （列表项 × 列表命令已在上方整表换型
-            // 早路返回）。
-            let lineRuns = listLineRuns(b)
-            var items: [BlockState] = []
-            for lr in lineRuns {
-                let item = BlockState(node: [
-                    "id": "b-" + UUID().uuidString
-                        .prefix(8).lowercased(),
-                    "type": "list-item",
-                    "children": BlockState.childrenFrom(
-                        runs: lr),
-                ])
-                item.runs = lr
-                item.text = lr.compactMap {
-                    $0["text"] as? String
-                }.joined()
-                items.append(item)
-            }
-            if items.isEmpty {
-                let item = BlockState(node: [
-                    "id": "b-" + UUID().uuidString
-                        .prefix(8).lowercased(),
-                    "type": "list-item",
-                    "children": [[String: Any]](),
-                ])
-                items.append(item)
-            }
-            b.node = [
-                "id": b.id,
-                "type": act == "bulletList"
-                    ? "bulleted-list" : "numbered-list",
-                "children": [],
-            ]
-            b.itemStates = items
-            b.nodeVersion += 1
-            // 落点回 token 所在行/行内偏移（token 已
-            // 剥离，按剥离后文本计行）；单行时与旧口
-            // 径同值。
-            let pre = String(b.text.prefix(
-                min(slashTokenStart, b.text.count)))
-            let caretLine = pre.filter { $0 == "\n" }.count
-            let lineOff = pre.split(
-                separator: "\n",
-                omittingEmptySubsequences: false)
-                .last?.count ?? 0
-            let ci = items[min(caretLine, items.count - 1)]
-            focusBlockId = ci.id
-            focusCaretEnd = false
-            pendingCaretOffset = min(lineOff, ci.text.count)
         case "image", "gallery":
             if act == "image" {
                 b.node = ["id": b.id, "type": "image",
@@ -796,20 +667,167 @@ extension EditorModel {
         default:
             break
         }
-        if act != "divider" && act != "image"
-            && act != "gallery" && act != "musicCard"
-            && act != "bulletList" && act != "numberList"
-            && act != "imgTextCard" && act != "imageTextRow"
-            && act != "mathBlock" {
-            // 转块型后光标落 token 起点（Web pos 口径）。
-            focusBlockId = b.id
-            focusCaretEnd = false
-            pendingCaretOffset = min(slashTokenStart,
-                                     b.text.count)
-        }
         scheduleSave()
         DiagLog.shared.log(.info,
             "EDIT slash \(act) \(b.id)")
+    }
+
+    /// MD 骨架构造单点（设计 §5.3 forge）：源块
+    /// 内容行按项骨架包裹 → 块归一 paragraph →
+    /// 落焦入编辑态。三入口（token/选区/浏览）
+    /// 与编辑态内换项共用本点：源为 MD 段先剥
+    /// 旧骨架（stripMdContent 全树走查，换项不
+    /// 叠前缀、往返逐字不变、勾选随行集同源携
+    /// 带）；typed 块摘语义取纯文本行（todo 首
+    /// 行继承勾选）；列表项已由执行体升格。骨
+    /// 架只在此整串构造（§5.4 构造原子性），
+    /// 落点恒在骨架前缀之后。
+    func forgeMd(_ act: String,
+                         on b: BlockState) {
+        // 内容行集：(runs, 源任务勾选态) + 换项
+        // 保真元数据（callout 头/围栏/起始号）。
+        var lines: [(runs: [[String: Any]],
+                      checked: Bool?)] = []
+        var strip: MdStrip? = nil
+        if b.type == "paragraph",
+           let s = stripMdContent(b) {
+            strip = s
+            lines = s.lines
+        } else if b.type == "todo" {
+            for (i, lr) in runsSplitByLine(b.runs)
+                .enumerated() {
+                lines.append((lr, i == 0
+                    ? b.checked : nil))
+            }
+        } else {
+            for lr in runsSplitByLine(b.runs) {
+                lines.append((lr, nil))
+            }
+        }
+        if lines.isEmpty { lines.append(([], nil)) }
+        // 落点基准：token 起点（剥后坐标）在源
+        // 文本中的行/列（选区入口 = 选区起点、
+        // 浏览入口 = 选区末，同字段同口径）。
+        let srcText = b.text
+        let tokOff = min(slashTokenStart,
+                         srcText.count)
+        let preSrc = String(srcText.prefix(tokOff))
+        let tokLine = preSrc.filter { $0 == "\n" }
+            .count
+        let tokCol = preSrc.split(
+            separator: "\n",
+            omittingEmptySubsequences: false)
+            .last?.count ?? 0
+        // 骨架化行集：(行 runs, 骨架前缀长)。
+        var forged: [(runs: [[String: Any]],
+                      pre: Int)] = []
+        func wrap(_ prefix: String,
+                  _ lr: [[String: Any]]) {
+            forged.append((
+                prefix.isEmpty ? lr
+                    : [["text": prefix]] + lr,
+                prefix.count))
+        }
+        switch act {
+        case "heading1", "heading2", "heading3":
+            let p = act == "heading1" ? "# "
+                : act == "heading2" ? "## " : "### "
+            for (i, l) in lines.enumerated() {
+                wrap(i == 0 ? p : "", l.runs)
+            }
+        case "quote":
+            for l in lines { wrap("> ", l.runs) }
+        case "callout":
+            if let header = strip?.calloutHeader {
+                // 源即 callout：头行原文整行保留
+                // （样式/标题/折叠符逐字幂等），
+                // 正文行自次行起逐行 > 前缀。
+                forged.append(([["text": header]],
+                               header.count))
+                for l in lines { wrap("> ", l.runs) }
+            } else {
+                for (i, l) in lines.enumerated() {
+                    wrap(i == 0 ? "> [!NOTE] " : "> ",
+                         l.runs)
+                }
+            }
+        case "todo":
+            for l in lines {
+                wrap(l.checked == true
+                    ? "- [x] " : "- [ ] ", l.runs)
+            }
+        case "bulletList":
+            for l in lines { wrap("- ", l.runs) }
+        case "numberList":
+            // 源为有序列表时起始号保真（同项重
+            // 选不 renumber），余从 1 起。
+            let start = strip?.listStart ?? 1
+            for (i, l) in lines.enumerated() {
+                wrap("\(start + i). ", l.runs)
+            }
+        case "codeBlock", "mathBlock":
+            // 源为代码块时围栏开行原文保留（语
+            // 言标记不丢），闭行取开行围栏符列
+            // （```lang → ```、~~~ → ~~~）。
+            let open = act == "codeBlock"
+                ? (strip?.codeFence ?? "```") : "$$"
+            let close = act == "codeBlock"
+                ? String(open.prefix(while: {
+                    $0 == "`" || $0 == "~"
+                })) : "$$"
+            forged.append(([["text": open]],
+                           open.count))
+            for l in lines { wrap("", l.runs) }
+            forged.append(([["text": close]],
+                           close.count))
+        case "divider":
+            forged = [([["text": "---"]], 3)]
+        default:
+            // paragraph：脱骨架回普通段（内容行
+            // 原样、无前缀）。
+            for l in lines { wrap("", l.runs) }
+        }
+        // 行 runs 以 \n 连接成块 runs（joined-
+        // LineRuns 同式）。
+        var out: [[String: Any]] = []
+        for (i, f) in forged.enumerated() {
+            if i > 0 { out.append(["text": "\n"]) }
+            out += f.runs
+        }
+        b.node = ["id": b.id, "type": "paragraph",
+                  "children": BlockState
+                    .childrenFrom(runs: out)]
+        b.runs = out
+        b.text = out.compactMap {
+            $0["text"] as? String
+        }.joined()
+        b.checked = false
+        b.nodeVersion += 1
+        // 落点：骨架行（围栏项 +1 行）的内容起
+        // 点 + 行内列（钳到该行内容长）。
+        let caretLine = act == "codeBlock"
+            || act == "mathBlock"
+            ? min(tokLine + 1, forged.count - 1)
+            : min(tokLine, forged.count - 1)
+        var caret = 0
+        var acc = 0
+        for (i, f) in forged.enumerated() {
+            let lineLen = f.runs.compactMap {
+                $0["text"] as? String
+            }.joined().count
+            if i == caretLine {
+                caret = acc + f.pre + min(
+                    tokCol, lineLen - f.pre)
+            }
+            acc += lineLen + 1
+        }
+        noteFocusSessionBegan(b.id)
+        focusBlockId = b.id
+        focusCaretEnd = false
+        pendingCaretOffset = caret
+        DiagLog.shared.log(.info,
+            "EDIT md forge \(act) \(b.id) "
+            + "kind=\(mdKind(for: b))")
     }
 
     /// 链接表单提交（Web applyLink 口径）：有选区按区
@@ -844,7 +862,15 @@ extension EditorModel {
               let scheme = parsed.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
               let host = parsed.host, !host.isEmpty
-        else { return false }
+        else {
+            // 校验否决记行（红线第 9 条决策点覆
+            // 盖，audit_md_menu_census_20261205
+            // 补）：表单错误行是呈现面、Diag 此
+            // 前无行、否决去向不可稽。
+            DiagLog.shared.log(.warn,
+                "EDIT md link invalid \(bid)")
+            return false
+        }
         linkFormBlockId = nil
         slashBlockId = nil
         SlashCmds.recordRecent("link")
@@ -888,6 +914,9 @@ extension EditorModel {
         focusBlockId = b.id
         focusCaretEnd = false
         scheduleSave()
+        DiagLog.shared.log(.info,
+            "EDIT md link apply \(b.id) "
+            + "sel=\(linkSelLen)")
         return true
     }
 
@@ -910,6 +939,8 @@ extension EditorModel {
         focusBlockId = p.id
         focusCaretEnd = false
         scheduleSave()
+        presentRun(anchorId: block.id,
+                   reason: "heading-enter")
     }
 
 }

@@ -208,15 +208,49 @@ extension MemoItem {
         paraFirstTexts.first ?? ""
     }
 
+    /// 段落行内纯文本（标签扫描取材面）：全部段落
+    /// 块各自的行内文本子节点 text 顺序拼接。run
+    /// 分段是标记切分的存储形态、非内容边界——
+    /// 斜杠选区加 #（insertRun 独立成 run）、加标
+    /// 切分、跨端/导入文档都可令一段正文落为多
+    /// run（如「#」与标签文分属两 run、标签中途
+    /// 被 run 边界截断）；只取首子会令整段单标
+    /// 签在分段形态下漏检、甚或把截断值当标签
+    /// 呈出（fix_hashtag_fullchain_20261204 宿
+    /// 主实跑证：分段三形态全红、单 run 形态全
+    /// 过）。内容真值是拼接串，故标签扫描取材
+    /// 于此；与 paraFirstTexts 分工——摘要取材
+    /// 仍首子（Web summarize 口径、预览文本逐
+    /// 字同构，不因本面改动）。link 子节点不下
+    /// 钻（与首子口径的无下钻规则同向，仅在本
+    /// 段自有文本 run 内拼接）。
+    var paraPlainTexts: [String] {
+        var out: [String] = []
+        for b in blocks where b.type == "paragraph" {
+            let kids = b.node["children"] as? [[String: Any]]
+                ?? []
+            let text = kids.compactMap {
+                $0["text"] as? String
+            }.joined()
+            let trimmed = text.trimmingCharacters(
+                in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { out.append(trimmed) }
+        }
+        return out
+    }
+
     /// 字符级标签扫描（Web scan_tags）：任意位置的 #词，
     /// 标签字符 = 字母数字/_/-/CJK 等 alphanumerics。
+    /// 取材 = paraPlainTexts（段落行内纯文本全量，
+    /// 对 run 分段不敏感）；扫描本体/去重保序/上限
+    /// 3 与 Web scan_tags 逐项同构。
     var tags: [String] {
         var out: [String] = []
         var cur = ""
         var inTag = false
         let allowed = CharacterSet.alphanumerics
             .union(CharacterSet(charactersIn: "_-"))
-        for ch in paraFirstTexts.joined(separator: " ") {
+        for ch in paraPlainTexts.joined(separator: " ") {
             if ch == "#" {
                 if inTag, !cur.isEmpty, !out.contains(cur) {
                     out.append(cur)

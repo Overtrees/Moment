@@ -207,3 +207,240 @@ enum HomeRows {
         return out
     }
 }
+
+// ── PURE-CORE-BEGIN ──
+/// 折叠计数缩写纯核心（fix_expand_count_format
+/// _20261203，用户 2026-12-03 定案）：首页时间流
+/// 分组折叠态「展开 N 条」的 N 单点格式化，Web
+/// countfmt.rs 逐项同义、全仓只此一份。规则：
+/// 缩写恒保留 1 位小数（绝不两位）、整数部分最
+/// 多 3 位、再大跳下一单位；四舍五入（半进、整
+/// 数算术无浮点误差）；单位按语言自动——中文
+/// 万/亿、日 万/億、韩 만/억 系（×10⁴ 档、
+/// <10000 原样整数），英文 k/M 系（×10³ 档、
+/// <1000 原样整数）。跳档一径：某档四舍五入后
+/// 整数部分 ≥1000（4 位）即升档重算（999.95k
+/// →1.0M、999.9万+→亿）。纯函数无副作用，边
+/// 界集由 verify [222] CF222 抽段表驱动实跑锁。
+enum ExpandCountCore {
+    /// 语言 →（档位表（除数, 后缀）自小到大,
+    /// 原样整数上限）。未知码回 zh-CN（底包同源）。
+    private static func table(
+        _ lang: String
+    ) -> (steps: [(Int, String)], plainBelow: Int) {
+        switch lang {
+        case "zh-TW":
+            return ([(1, ""), (10_000, "萬"),
+                     (100_000_000, "億"),
+                     (1_000_000_000_000, "兆")], 10_000)
+        case "ja-JP":
+            return ([(1, ""), (10_000, "万"),
+                     (100_000_000, "億"),
+                     (1_000_000_000_000, "兆")], 10_000)
+        case "ko-KR":
+            return ([(1, ""), (10_000, "만"),
+                     (100_000_000, "억"),
+                     (1_000_000_000_000, "조")], 10_000)
+        case "en-US":
+            return ([(1, ""), (1_000, "k"),
+                     (1_000_000, "M"),
+                     (1_000_000_000, "B"),
+                     (1_000_000_000_000, "T")], 1_000)
+        default:
+            return ([(1, ""), (10_000, "万"),
+                     (100_000_000, "亿"),
+                     (1_000_000_000_000, "兆")], 10_000)
+        }
+    }
+
+    static func format(_ n: Int, lang: String) -> String {
+        // 计数无负值，防御性原样返回。
+        if n < 0 { return "\(n)" }
+        let (steps, plainBelow) = table(lang)
+        if n < plainBelow { return "\(n)" }
+        // 起始档 = 除数 ≤ n 的最大档（n ≥ 首缩写
+        // 档除数恒成立，下限锁在首缩写档）。
+        var i = steps.count - 1
+        while i > 1 && steps[i].0 > n { i -= 1 }
+        // tenths = (n*10 + 除数/2) / 除数（整数
+        // 除法 = 四舍五入到 1 位小数）；整数部分
+        // ≥1000 即升档重算，最高档无处可升时原
+        // 样出（计数域不可达）。
+        while true {
+            let d = steps[i].0
+            let tenths = (n * 10 + d / 2) / d
+            if tenths / 10 >= 1000 && i + 1 < steps.count {
+                i += 1
+                continue
+            }
+            return "\(tenths / 10).\(tenths % 10)\(steps[i].1)"
+        }
+    }
+}
+// ── PURE-CORE-END ──
+// 注：门面 ExpandCount 不置本文件——本文件由
+// SD141-4 整文件宿主编译（自含契约），门面须
+// 取当前语言码、随消费方置 MomentHomeGrid.swift.
+
+// ── TITLEROW-CORE-BEGIN ──
+/// 首页行卡标题行布局纯核心（fix_card_align_
+/// native_runtime_20261204）：标题帧宽 / 标签
+/// 区宽 / 每枚胶囊的配宽与呈现串的唯一决定
+/// 点。沿革：AF225（align_card_face_text_
+/// image）已把两卡的上限口径收敛（标题上限
+/// = 标题区全宽、胶囊单枚上限 chipCap），但
+/// 布局本体仍由 titleRow 内的 SwiftUI 协商
+/// 分配（标题与标签区同为 maxWidth 软帧 +
+/// Spacer）——0.9.110 装机实测（用户截图 +
+/// 桥真值 + 逐像素量，判据见本线报告）：标
+/// 题实渲染宽 140.7 / 153.7pt 均未达上限
+/// 164.5、欠量随内容漂移；胶囊被协商压至
+/// 标签区约 1/3（43–47pt），chipCap 80.25
+/// 从不生效、单枚字数随协商结果漂移。本核
+/// 心把分配改为构造性定额：宽度全由本函数
+/// 算定（标题帧定宽、标签区定宽、胶囊等额
+/// 水位配宽 + 呈现串按实测宽预截断），视图
+/// 侧只按数落帧，不再有协商面——同内容输入
+/// 必得同布局（本函数无卡种入参，图/文两卡
+/// 同路同规由签名构造保证）。字形度量经
+/// measure 注入（消费方以 UIFont 实测喂入，
+/// 与渲染字体同源同值）；本核心纯 Foundation
+/// 无 UI 依赖，形态由 verify [226] AF226 抽
+/// 段宿主表驱动实跑锁（含负对照扫掠）。
+enum HomeTitleRowMath {
+    /// 标题组 ↔ 标签区间距（HStack spacing，
+    /// 视图侧同值消费）。
+    static let rowSpacing: CGFloat = 6
+    /// 胶囊间距（标签区 HStack spacing）。
+    static let chipSpacing: CGFloat = 4
+    /// 胶囊单侧横向 padding（胶囊总宽 = 呈
+    /// 现串实测宽 + 2×本值，视图侧同值消费）。
+    static let chipPaddingH: CGFloat = 5
+    /// 置顶圆点区（点 6 + 间距 6）。
+    static let pinZone: CGFloat = 12
+
+    /// 一枚胶囊的呈现决定：呈现串（标签值
+    /// 本体、无 # 前缀——卡面纯展示口径
+    /// impl_card_tag_no_hash_20261204，
+    /// 0.9.111 合流叠加；超配宽时已带 …
+    /// 尾截断）与总宽。
+    struct Chip: Equatable {
+        var text: String
+        var width: CGFloat
+    }
+
+    /// 一行标题行的布局决定：标题文本帧宽
+    /// （不含置顶圆点区）、标签区宽（无标签
+    /// 时 0）、胶囊决定序（与输入标签同序、
+    /// 至多 3 枚）。
+    struct Layout: Equatable {
+        var titleWidth: CGFloat
+        var tagAreaWidth: CGFloat
+        var chips: [Chip]
+    }
+
+    static func layout(rowWidth w: CGFloat,
+                       pinned: Bool,
+                       tags: [String],
+                       measure: (String) -> CGFloat)
+        -> Layout {
+        let pin = pinned ? pinZone : 0
+        let shown = Array(tags.prefix(3))
+        if shown.isEmpty {
+            return Layout(titleWidth: max(0, w - pin),
+                          tagAreaWidth: 0, chips: [])
+        }
+        // 对半定额（AF225 口径）：标题区 = 行
+        // 宽半宽，标题上限 = 区全宽；标签区 =
+        // 余宽（减组间距）。
+        let mainW = w * 0.5
+        let titleWidth = max(0, mainW - pin)
+        let tagArea = max(0, w - mainW - rowSpacing)
+        // 胶囊单枚上限（AF225 口径，与 Web
+        // calc(50% − 2px) 同式 = 标签区半宽 −2，
+        // 以行宽表为 w×0.25 − 2）。
+        let chipCap = w * 0.25 - 2
+        let full = shown
+        let ideals = full.map {
+            measure($0) + chipPaddingH * 2
+        }
+        let bases = ideals.map { min($0, chipCap) }
+        let avail = max(0, tagArea
+            - chipSpacing * CGFloat(shown.count - 1))
+        var widths = bases
+        if bases.reduce(0, +) > avail {
+            widths = waterFill(bases: bases, avail: avail)
+        }
+        var chips: [Chip] = []
+        for i in shown.indices {
+            var text = full[i]
+            if widths[i] < ideals[i] - 0.001 {
+                text = truncated(full[i], width: widths[i],
+                                 measure: measure)
+            }
+            chips.append(Chip(text: text, width: widths[i]))
+        }
+        return Layout(titleWidth: titleWidth,
+                      tagAreaWidth: tagArea, chips: chips)
+    }
+
+    /// 等额水位配宽：Σbase 超 avail 时自最大
+    /// 枚起等额削减——基数 ≤ 当前水位者冻结于
+    /// 自身基数（短胶囊不被拉长也不再削），余
+    /// 者同落水位，Σ 恒 = avail（avail ≥ 0）。
+    /// 结果只取决于（bases, avail），与卡种、
+    /// 内容来源无关。
+    private static func waterFill(bases: [CGFloat],
+                                  avail: CGFloat)
+        -> [CGFloat] {
+        var result = [CGFloat](
+            repeating: 0, count: bases.count)
+        var pool = avail
+        var open = Array(bases.indices)
+        while !open.isEmpty {
+            let level = pool / CGFloat(open.count)
+            let freezing = open.filter {
+                bases[$0] <= level
+            }
+            if freezing.isEmpty {
+                for i in open { result[i] = level }
+                open.removeAll()
+            } else {
+                for i in freezing {
+                    result[i] = bases[i]
+                    pool -= bases[i]
+                }
+                open.removeAll { freezing.contains($0) }
+            }
+        }
+        return result
+    }
+
+    /// 尾截断：取最长前缀 + 「…」使呈现串实测
+    /// 宽 + 双侧 padding ≤ 配宽 − 0.5（0.5 安
+    /// 全隙：防渲染侧同值测量的浮点尾差再触
+    /// 发 SwiftUI 二次截断、使呈现串与本决定
+    /// 逐字一致）。measure 对前缀长度单调不
+    /// 减（加字不缩宽），二分取最长可入前缀；
+    /// 连省略号都不可入的退化宽回「…」本串。
+    private static func truncated(
+        _ full: String, width: CGFloat,
+        measure: (String) -> CGFloat) -> String {
+        let budget = width - chipPaddingH * 2 - 0.5
+        if budget <= 0 { return "…" }
+        let chars = Array(full)
+        var lo = 0
+        var hi = chars.count
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            let cand = String(chars.prefix(mid)) + "…"
+            if measure(cand) <= budget {
+                lo = mid
+            } else {
+                hi = mid - 1
+            }
+        }
+        return String(chars.prefix(lo)) + "…"
+    }
+}
+// ── TITLEROW-CORE-END ──

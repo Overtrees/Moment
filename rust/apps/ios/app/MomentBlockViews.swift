@@ -252,6 +252,11 @@ struct GalleryBlockView: View {
                             editor.tapGalleryEmptyFace(
                                 block)
                         }
+                        // P-06：空瓦仅编辑态可达（加图）。
+                        .imageFaceA11y(
+                            editor.isCardEditing(block.id)
+                            ? Lang.t("media.gallery_add")
+                            : nil)
                 }
             }
             ForEach(tileEntries) { e in
@@ -314,6 +319,8 @@ struct GalleryBlockView: View {
             cornerRadius: Radius.cardS)) {
             editor.tapGalleryAddFace(block)
         }
+        // P-06：操作条（加图）补无障碍标签。
+        .imageFaceA11y(Lang.t("media.gallery_add"))
     }
 
     /// 单瓦：常态点瓦进图片页、编辑态点瓦换图（既
@@ -355,6 +362,8 @@ struct GalleryBlockView: View {
             editor.tapGalleryTileFace(
                 block, index: ix)
         }
+        // P-06：画廊瓦补无障碍标签。
+        .imageFaceA11y(Lang.t("a11y.image"))
         .overlay(alignment: .topTrailing) {
             if editing {
                 Image(systemName: Icons.xmarkCircleFill)
@@ -367,6 +376,11 @@ struct GalleryBlockView: View {
                         editor.applyGalleryRemove(
                             blockId: block.id, index: ix)
                     }
+                    // P-06：移除角标补标签 + 按钮特征。
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(
+                        Lang.t("a11y.remove_image"))
+                    .accessibilityAddTraits(.isButton)
             }
         }
         if editing {

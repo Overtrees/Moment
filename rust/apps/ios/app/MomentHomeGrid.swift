@@ -132,14 +132,12 @@ extension ListView {
                 stacked: folded,
                 total: memos.count,
                 expand: folded
-                    ? { nav.expandedKeys.insert(key)
-                        DiagLog.shared.log(.info,
-                            "APP row expand tap \(key)") } : nil,
+                    ? { expandSublist(key: key) }
+                    : nil,
                 collapse: (!folded && memos.count > 2
                     && memo.id == shown.last?.id)
-                    ? { nav.expandedKeys.remove(key)
-                        DiagLog.shared.log(.info,
-                            "APP row collapse tap \(key)") } : nil)
+                    ? { collapseSublist(key: key) }
+                    : nil)
         }
     }
 
@@ -295,40 +293,27 @@ extension ListView {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if let expand {
-                    expand()
-                } else {
-                    openMemo(memo)
-                }
-            }
-            .contextMenu {
-                Button {
-                    openMemo(memo)
-                } label: {
-                    Label(Lang.t("list.open"),
-                          systemImage: Icons.pencil)
-                }
-                Button {
+            // 卡面手势收口 MultiGridCardTail
+            // （impl_list_multiselect 迁入 + 多选
+            // 增量）：点按（展开/打开）/长按进多选/
+            // contextMenu（打开/置顶/删除，置顶与
+            // 删除先辞焦 AUD-A-07 经闭包注入；菜单
+            // 仅非多选态挂载，仲裁见修饰器头注）。
+            .modifier(MultiGridCardTail(
+                memo: memo, store: multiSelect,
+                expand: expand,
+                onOpen: { openMemo(memo) },
+                onPin: {
                     resignSearch()
                     library.togglePin(memo)
-                } label: {
-                    Label(memo.pinned
-                          ? Lang.t("action.unpin")
-                          : Lang.t("action.pin"),
-                          systemImage: memo.pinned
-                            ? Icons.pinSlash : Icons.pin)
-                }
-                Button(role: .destructive) {
-                    // 网格菜单同辞焦（AUD-A-07）。
+                },
+                onDelete: {
                     resignSearch()
                     library.softRemove(memo)
-                } label: {
-                    Label(Lang.t("action.delete"),
-                          systemImage: Icons.trash)
-                }
-            }
+                }))
+            // P-06：备忘卡收为单一按钮元素。
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
         }
         // 行帧通道（U5）：只报帧；home.row 注
         // 册已收口 syncRowRegistry 对账单点
@@ -511,7 +496,18 @@ extension ListView {
                 // 字生长，不再被 glassControl
                 // 纵向裁字（旧定高在 AX5 行高
                 // ≈42/47 下必裁）。
-                Text("#\(tag)")
+                // 胶囊文本 = 标签值本体、无 # 前缀
+                // （2026-12-04 用户裁定 impl_card_
+                // tag_no_hash：# 是编辑输入语法与
+                // 搜索提示的标记，卡面纯展示面不
+                // 呈现；标签值由扫描派生、本就不
+                // 含 #，呈现层不再补前缀——每枚
+                // 多显一字、截断按无 # 文本计。
+                // 编辑面字面/斜杠菜单产出/搜索值
+                // 映射一律不动；行卡同口径在
+                // titleRow、Web 同规在 TagList，
+                // 锁 verify_ios [227] TH227）。
+                Text(tag)
                     .font(FontFactory.font(size: small ? f10 : f11, weight: .regular))
                     .foregroundStyle(T.glassLabelAccent)
                     .lineLimit(1)
@@ -545,7 +541,7 @@ extension ListView {
     ) -> some View {
         if let expand {
             Button(Lang.tf("list.expand_n",
-                           ["n": "\(total)"])) { expand() }
+                           ["n": ExpandCount.format(total)])) { expand() }
                 .font(FontFactory.font(size: f11, weight: .regular))
                 .foregroundStyle(T.glassLabel)
                 .padding(.horizontal, 10)
@@ -692,8 +688,7 @@ extension ListView {
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipped()
                     VStack(alignment: .leading, spacing: 3) {
-                        titleRow(memo, size: 15,
-                                 isImage: true)
+                        titleRow(memo, size: 15)
                         metaRow(memo, isImage: true,
                                 expandHint: expandHint,
                                 collapseHint: collapseHint)
@@ -707,7 +702,11 @@ extension ListView {
                 .glassCard()
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    titleRow(memo, size: 16)
+                    // 标题字号两卡统一 15（图片卡
+                    // 口径，fix_card_align_native_
+                    // runtime_20261204 改判：16/15
+                    // 分叉直接决定标题显示字数）。
+                    titleRow(memo, size: 15)
                     metaRow(memo, isImage: false,
                             expandHint: expandHint,
                             collapseHint: collapseHint)
@@ -718,62 +717,22 @@ extension ListView {
                 .glassCard()
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            // 折叠态整卡点按 = 展开（H2，Web
-            // render_sub 折叠分支：首卡 on_open 被
-            // 替换为展开动作）；展开态/普通卡才打开
-            // 编辑器。与网格 squareCard 同语义；meta
-            // 行药丸是另一条展开路径，两边并存。
-            if let hint = expandHint {
-                hint.1()
-            } else {
-                openMemo(memo)
-            }
-        }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 3, leading: 16,
-                                  bottom: 3, trailing: 16))
-        .swipeActions(edge: .trailing,
-                      allowsFullSwipe: false) {
-            Button(role: .destructive) {
-                // 列表动作先辞焦（AUD-A-07：搜索
-                // 激活态下左滑删除/置顶后焦点与键
-                // 盘残留，与点按打开的辞焦口径齐）。
-                resignSearch()
-                library.softRemove(memo)
-            } label: {
-                Label(Lang.t("action.delete"),
-                      systemImage: Icons.trash)
-            }
-            .tint(T.danger)
-            Button {
-                resignSearch()
-                library.togglePin(memo)
-            } label: {
-                Label(memo.pinned
-                      ? Lang.t("action.unpin")
-                      : Lang.t("action.pin"),
-                      systemImage: memo.pinned
-                        ? Icons.pinSlash : Icons.pin)
-            }
-            .tint(.orange)
-        }
-        // 行帧通道（U5）：window 坐标帧回报（纯存
-        // 储盒、不触发重演算），供 home.row 面与
-        // P4 探针量测。
-        .background(GeometryReader { geo in
-            Color.clear
-                .onAppear {
-                    rowFrameStore.frames[memo.id] =
-                        geo.frame(in: .global)
-                }
-                .onChange(of: geo.frame(
-                    in: .global)) { f in
-                    rowFrameStore.frames[memo.id] = f
-                }
-        })
+        // 行尾段收口 MultiListRowTail（impl_list_
+        // multiselect 迁入 + 多选增量）：点按（折
+        // 叠态整卡 = 展开，H2——展开提示/打开编辑
+        // 器经 expandHint/onOpen 注入，语义逐项不
+        // 变）/长按进多选/左滑删除置顶（动作先辞
+        // 焦 AUD-A-07，经 onResignSearch 注入）/
+        // 行帧通道（U5）全在修饰器内，单点维护。
+        .modifier(MultiListRowTail(
+            memo: memo, store: multiSelect,
+            library: library, expandHint: expandHint,
+            onOpen: { openMemo(memo) },
+            onResignSearch: { resignSearch() },
+            frameStore: rowFrameStore))
+        // P-06：备忘卡收为单一按钮元素。
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         // home.row 注册已收口 syncRowRegistry
         // 对账单点（fix_home_row_registry）：
         // 条目由对账按呈现行集构造（makeRow-
@@ -783,29 +742,58 @@ extension ListView {
     }
 
     private func titleRow(_ memo: MemoItem,
-                          size: CGFloat,
-                          isImage: Bool = false) -> some View {
-        // 标题上限口径（审计二轮更正 C-A7）：Web
-        // .item-title-text 的 max-width 60% 以其包含
-        // 块 .item-title-main 为基数；title-main 与
-        // .item-tag-list 各 flex:1（basis 0）——有
-        // 标签时两区各占半行，文本卡标题上限 =
-        // 60% × 半行 ≈ 30% 行宽；无标签时 tag-list
-        // 不渲染、main 独占整行、上限 60% 行宽。
-        // 图文卡 .img-card-title-text 无 max-width，
-        // 占满 title-main 全宽。此前恒按 0.6×整行：
-        // 有标签时长标题多显约一倍、图文卡截断偏早。
+                          size: CGFloat) -> some View {
+        // 标题行布局沿革：C-A7 曾按 Web 60% 推
+        // 导（文本卡上限 mainW×0.6、图文卡全
+        // 宽）；2026-12-04 AF225 改判两卡上限
+        // 统一（标题 = 标题区全宽、胶囊单枚
+        // chipCap），见 align_card_face_text_
+        // image_20261204.md。── 同日运行时复核
+        // 改判（fix_card_align_native_runtime_
+        // 20261204，用户装 0.9.110 后实报「为
+        // 什么还是不一样」）：AF225 只改了上限
+        // 常数，分配仍走 maxWidth 软帧 + Spacer
+        // 的 SwiftUI 协商——装机实测量得标题实
+        // 渲染 140.7 / 153.7pt 均未达上限
+        // 164.5、欠量随内容漂移；胶囊被协商压
+        // 至约 1/3 区宽（chipCap 80.25 从不生
+        // 效），单枚字数随协商漂移；且两调用点
+        // 字号 16（文）/ 15（图）分叉直接决定
+        // 标题显示字数差。本行改判：布局决定
+        // 全量收口纯核心 HomeTitleRowMath（定
+        // 额帧 + 胶囊等额水位配宽 + 呈现串按
+        // 实测宽预截断），本函数只按数落帧、零
+        // 协商面；字号两调用点统一为图片卡的
+        // 15（用户令以图片卡为准）。布局决定
+        // 经 onAppear 记 Diag「HOME titlerow」
+        // 行（TitleRowDiagGate 去重），装机桥
+        // 验可逐卡读数对账；判据见本线报告。
         GeometryReader { geo in
             let w = geo.size.width
             // 标签派生走有界缓存（fix_home_
             // scroll_perf），同 squareTags。
             let cardTags = HomeCardDerivations.shared
                 .tags(for: memo, library: library)
-            let hasTags = !cardTags.isEmpty
-            // title-main 宽：有标签半行、无标签整行。
-            let mainW = hasTags ? w * 0.5 : w
-            let titleCap = isImage ? mainW : mainW * 0.6
-            HStack(spacing: 6) {
+            // 胶囊字形度量与渲染同源：渲染字体
+            // = FontFactory.font(size: f10,
+            // .regular)，其本体即 baseFont(f10,
+            // effectiveWeight(.regular)) 的
+            // CTFont 桥——度量直取同一 UIFont
+            // 实测（NSString UIKit 度量），与
+            // 核心注入契约同值同源。
+            let chipUIFont = FontFactory.baseFont(
+                size: f10,
+                weight: FontFactory.effectiveWeight(
+                    .regular, style: .body))
+            let layout = HomeTitleRowMath.layout(
+                rowWidth: w, pinned: memo.pinned,
+                tags: cardTags,
+                measure: { text in
+                    (text as NSString).size(
+                        withAttributes: [.font: chipUIFont]
+                    ).width
+                })
+            HStack(spacing: HomeTitleRowMath.rowSpacing) {
                 if memo.pinned {
                     Circle()
                         .fill(T.warning)
@@ -823,42 +811,42 @@ extension ListView {
                         weight: .bold))
                     .foregroundStyle(T.textMain)
                     .lineLimit(1)
-                    .frame(maxWidth: titleCap,
+                    .frame(width: layout.titleWidth,
                            alignment: .leading)
-                Spacer(minLength: 4)
-                if hasTags {
-                    // 标签区：flex:1 半行封顶、右对
-                    // 齐；chip 间距 4（.item-tag-list
-                    // gap，二轮微差）。
-                    HStack(spacing: 4) {
-                        ForEach(cardTags.prefix(3),
-                                id: \.self) { tag in
-                            // chip 本体（Web .glass-
-                            // tag + 行卡内联度量：accent
-                            // 蓝字、control 底 + 边、
-                            // font 10 / line-height 18 /
-                            // padding 0/5，base.css:354-
-                            // 358、list.rs:1164-1172）。
-                            // 此前灰字、无边、高 ≈16
-                            // （B2 登记项）。高以 min-
-                            // Height 18 承载（DT 韧性
-                            // 类 B，impl_dt_home_resi-
-                            // lience R-1）：18 是 Web
-                            // 行高本体、默认档托底逐值
-                            // 不变，AX 档随字生长不裁；
-                            // 行盒 20×titleFontScale
-                            // 同步缩放、恒容得下。
-                            Text("#\(tag)")
+                if layout.tagAreaWidth > 0 {
+                    // 标签区：定宽、右对齐；chip
+                    // 本体（Web .glass-tag + 行卡
+                    // 内联度量：accent 蓝字、
+                    // control 底 + 边、font 10 /
+                    // line-height 18 / padding
+                    // 0/5，base.css:354-358、
+                    // list.rs:1164-1172）。高以
+                    // minHeight 18 承载（DT 韧性
+                    // 类 B，impl_dt_home_resi-
+                    // lience R-1）：18 是 Web 行
+                    // 高本体、默认档托底逐值不
+                    // 变，AX 档随字生长不裁；行
+                    // 盒 20×titleFontScale 同步
+                    // 缩放、恒容得下。胶囊宽与呈
+                    // 现串由布局核心定额（chip.
+                    // width 含双侧 padding、串
+                    // 已预截断），本处只落帧。
+                    HStack(spacing: HomeTitleRowMath.chipSpacing) {
+                        ForEach(Array(layout.chips.enumerated()),
+                                id: \.offset) { _, chip in
+                            Text(chip.text)
                                 .font(FontFactory.font(size: f10, weight: .regular))
                                 .foregroundStyle(
                                     T.glassLabelAccent)
                                 .lineLimit(1)
-                                .padding(.horizontal, 5)
+                                .padding(.horizontal,
+                                          HomeTitleRowMath.chipPaddingH)
                                 .frame(minHeight: 18)
                                 .glassControl(radius: Radius.pill)
+                                .frame(width: chip.width)
                         }
                     }
-                    .frame(maxWidth: w * 0.5,
+                    .frame(width: layout.tagAreaWidth,
                            alignment: .trailing)
                     .clipped()
                 }
@@ -867,6 +855,11 @@ extension ListView {
             // 号经 titleFontScale 随 Dynamic Type 放
             // 大，行盒同步 20×scale，防大字号档挤压。
             .frame(height: 20 * titleFontScale)
+            .onAppear {
+                TitleRowDiagGate.record(
+                    memoId: memo.id, rowWidth: w,
+                    layout: layout, tags: cardTags)
+            }
         }
         .frame(height: 20 * titleFontScale)
     }
@@ -891,7 +884,7 @@ extension ListView {
             // padding 4/10、radius 14、glass-label 色）。
             if let hint = expandHint {
                 Button(Lang.tf("list.expand_n",
-                               ["n": "\(hint.0)"])) {
+                               ["n": ExpandCount.format(hint.0)])) {
                     hint.1()
                 }
                     .font(FontFactory.font(size: f11, weight: .regular))
@@ -990,5 +983,17 @@ extension ListView {
         // 的账面值被静默放大——fix_home_
         // card_spacing.md，F30-13 计数锁守）。
         .listRowInsets(EdgeInsets())
+    }
+}
+
+/// 折叠计数缩写门面：语言取 LangStore 当前生效
+/// 码，规则本体在 MomentHomeRows.swift 的
+/// ExpandCountCore 纯核心。门面随消费方置本
+/// 文件（HomeRows 整文件宿主编译须自含、不得
+/// 见 LangStore——SD141-4 契约）。
+enum ExpandCount {
+    static func format(_ n: Int) -> String {
+        ExpandCountCore.format(
+            n, lang: LangStore.shared.code)
     }
 }

@@ -1,0 +1,329 @@
+// MomentEditorModelSlashDetect.swift：EditorModel 作用域拆分（斜杠触发检测面）
+// [216] 体量锁拆分（fix_sz216_split_20261205）：斜杠触发
+// 跟随（updateSlash）/浏览入口/活选区现取/尾随空段自
+// MomentEditorModelSlash.swift 迁出，纯搬移、行为等价；
+// 命令执行本体（executeSlash/forgeMd/applyLink）留原文件。
+import Foundation
+import SwiftUI
+import UIKit
+
+extension EditorModel {
+    /// 文本变化时跟随（Web 桥 processInput 口径）：光标
+    /// 前最后一个「/」起、无空白至光标为 token（块内任意
+    /// 位置可触发，含列表项）；URL 形 token 抑制；查询
+    /// ≤30 字。token 区间与选区以字符偏移记下，执行时
+    /// 按偏移剥离/包裹（审计 C S-1/S-3）。
+    func updateSlash(for block: BlockState,
+                     selUTF16: NSRange,
+                     caretX: CGFloat? = nil,
+                     caretLineTop: CGFloat? = nil,
+                     caretLineBottom: CGFloat? = nil) {
+        // 浏览模式（入口③）：面板无 token 开启时
+        // 触发块跳过 token 重判（打字不关面板、
+        // 查询恒空）；焦点已离触发块则浏览自清、
+        // 回落常规判读。
+        if slashBrowse {
+            if slashBlockId == block.id { return }
+            slashBrowse = false
+        }
+        // 触发面守卫集（M-01，Web 口径对齐）：Web
+        // 于 heading/quote 内不弹（原版 use-slash +
+        // blockquote 守卫，audit2 §3.2）；此前仅排
+        // codeBlock/callout，heading/quote 仍可弹。
+        // 对齐后可弹集 = paragraph / todo / list-item。
+        let eligible = (block.isText
+            || block.type == "list-item")
+            && block.type != "codeBlock"
+            && block.type != "callout"
+            && block.type != "heading"
+            && block.type != "quote"
+        guard eligible else {
+            if slashBlockId == block.id { slashBlockId = nil }
+            return
+        }
+        let ns = block.text as NSString
+        let start16 = min(selUTF16.location, ns.length)
+        let end16 = min(selUTF16.location
+            + selUTF16.length, ns.length)
+        let selStart = ns.substring(to: start16).count
+        let caret = ns.substring(to: end16).count
+        let selLen = caret - selStart
+        let chars = Array(block.text)
+        var tokenStart: Int? = nil
+        var i = caret
+        while i > 0 {
+            let c = chars[i - 1]
+            if c == " " || c == "\n" || c == "\t" || c == "　" {
+                break
+            }
+            if c == "/" { tokenStart = i - 1; break }
+            i -= 1
+        }
+        func close() {
+            if slashBlockId == block.id {
+                slashBlockId = nil
+            }
+        }
+        guard let ts = tokenStart else { close(); return }
+        // URL 抑制（B-04/m-03 根治，Web editor.js
+        // processInput 逐字移植）：含本斜杠的非空白
+        // token（自斜杠向前至空白为止、含斜杠本身）
+        // 剥前导括号引号后，大小写不敏感地以
+        // http://、https:// 或 www. 开头者抑制——该
+        // 斜杠是手打 URL 的一部分、非命令触发。旧
+        // 口径（前字为 : 或 / 抑制 + 所在词词首判、
+        // 大小写敏感、无剥除）在 HTTP://、(www. 等
+        // 形态与 Web 分叉，已废。
+        var tokStart = ts
+        while tokStart > 0
+            && !chars[tokStart - 1].isWhitespace {
+            tokStart -= 1
+        }
+        var tok = String(chars[tokStart...ts])
+        let leadChars: Set<Character> = [
+            "(", "[", "{", "<", "\"", "'", "‘",
+        ]
+        while let f = tok.first, leadChars.contains(f) {
+            tok.removeFirst()
+        }
+        let tokLow = tok.lowercased()
+        if tokLow.hasPrefix("http://")
+            || tokLow.hasPrefix("https://")
+            || tokLow.hasPrefix("www.") {
+            close()
+            return
+        }
+        let query = String(chars[(ts + 1)..<caret])
+        guard query.count <= 30 else { close(); return }
+        if let caretX { slashAnchorX = caretX }
+        if let caretLineTop, let caretLineBottom {
+            // 纵向行锚与触发块绑定（B-03）：面板只
+            // 对绑定块用行锚，异块/缺失走块底回退。
+            slashAnchorTopY = caretLineTop
+            slashAnchorBottomY = caretLineBottom
+            slashAnchorBlockId = block.id
+        }
+        if slashBlockId != block.id || slashQuery != query {
+            // 新开面板/查询变更：选中归零（首行）。
+            slashSel = 0
+        }
+        if slashBlockId != block.id {
+            // 面板新开打点（结果侧量测）：锚点 X 在位
+            // 与否据此判读 F18 链路。
+            DiagLog.shared.log(.info,
+                "SLASH open id=\(block.id) "
+                + "anchorX=\(Int(slashAnchorX))")
+        }
+        slashBlockId = block.id
+        slashQuery = query
+        slashTokenStart = ts
+        slashTokenLen = caret - ts
+        slashSelStart = selStart
+        slashSelLen = selLen
+    }
+
+    /// 斜杠面板·浏览入口（入口③，17:12 增补）：
+    /// 仅光标无选区时由工具栏钮开面板——快照以
+    /// 零长 token + 当前选区（或光标位）预置、
+    /// slashBrowse 置位，面板行仍走 applySlash
+    /// token 入口（tokenLen=0 使剥离为空操作）；
+    /// 段级项套当前段、行内项按快照选区包裹。
+    func openSlashBrowse() {
+        guard let sel = liveTextSelection() else {
+            DiagLog.shared.log(.warn,
+                "EDIT slash browse miss")
+            return
+        }
+        slashTokenStart = sel.start + sel.len
+        slashTokenLen = 0
+        slashSelStart = sel.start
+        slashSelLen = sel.len
+        slashQuery = ""
+        slashSel = 0
+        slashBrowse = true
+        slashBlockId = sel.block.id
+        DiagLog.shared.log(.info,
+            "EDIT slash browse \(sel.block.id)")
+    }
+
+    /// 活选区现取（套用执行时点）：聚焦文本视
+    /// 图的选区 → 字符口径 (块, 父表, 起点, 长
+    /// 度, 终点块)。游程面经 runMap.locate 换
+    /// 算：行内套用的 (start, len) 终点钳制在起
+    /// 始块内（行内套用不跨段，17:07 增补边
+    /// 界）；终点块另行带出供段级多段套用消费
+    /// （audit_md_menu_census_20261205：17:07
+    /// 裁定的「多段选区逐段套用」此前无消费
+    /// 方、段级套用恒只落首段，现由 apply-
+    /// SlashFromSelection 的 span 路承接，与
+    /// Web op_md_apply_span 同口径）；单块面
+    /// 终点块即本块。无活视图/无定位回 nil。
+    func liveTextSelection() -> (block: BlockState,
+        parentList: BlockState?, start: Int,
+        len: Int, endBlock: BlockState?)? {
+        guard let bid = liveSelBlockId
+                ?? focusBlockId ?? editingBlockId,
+              let tv = tvForBlock(bid)
+        else { return nil }
+        let range = tv.selectedRange
+        if let rc = tv.delegate as? RunCoordinator {
+            guard let s = rc.runMap.locate(
+                    range.location),
+                  let seg = rc.runMap.segment(
+                    forBlockId: s.block.id)
+            else { return nil }
+            let endLoc = rc.runMap.locate(
+                range.location + range.length)
+            let endLocal = endLoc?.block === s.block
+                ? (endLoc?.local ?? seg.range.length)
+                : seg.range.length
+            let ns = s.block.text as NSString
+            let start = ns.substring(
+                to: min(s.local, ns.length)).count
+            let end = ns.substring(
+                to: min(endLocal, ns.length)).count
+            return (s.block, rc.listHost, start,
+                    max(0, end - start), endLoc?.block)
+        }
+        guard let tc = tv.delegate
+                as? BlockTextView.Coordinator
+        else { return nil }
+        let block = tc.parent.block
+        let ns = block.text as NSString
+        let start = ns.substring(
+            to: min(range.location, ns.length)).count
+        let end = ns.substring(to: min(
+            range.location + range.length,
+            ns.length)).count
+        return (block, tc.parent.listParent, start,
+                max(0, end - start), block)
+    }
+
+    func trailingParagraph(after b: BlockState)
+        -> BlockState {
+        let p = BlockState(node: [
+            "id": "b-" + UUID().uuidString
+                .prefix(8).lowercased(),
+            "type": "paragraph",
+            "children": [["text": ""]],
+        ])
+        if let i = blocks.firstIndex(where: { $0 === b }) {
+            blocks.insert(p, at: i + 1)
+        } else {
+            blocks.append(p)
+        }
+        return p
+    }
+    // ── 选区套用区（自 MomentEditorModelSlash.swift
+    // 迁入，audit_md_menu_census_20261205 体量锁
+    // [216] 拆分）：与 liveTextSelection 同文件，
+    // 入口②③ 的数据与执行同处。
+    /// MD 段级项集（forge 路项集单源）：执行
+    /// 体分流与选区多段套用判据共读本集，不另
+    /// 立第二份。
+    static var mdForgeActs: Set<String> {
+        [
+            "heading1", "heading2", "heading3",
+            "paragraph", "quote", "callout", "todo",
+            "codeBlock", "mathBlock", "divider",
+            "bulletList", "numberList",
+        ]
+    }
+
+    /// 斜杠命令执行·选区入口（入口②，17:12 增
+    /// 补）：选区条点项即套用——按活视图选区现
+    /// 取现算，快照以零长 token 预置（token 起
+    /// 点 = 选区起点），执行体读同一组 slash*
+    /// 字段：剥离恒空操作、选区修正恒等、行内
+    /// 包裹与段级 forge 与 token 路逐字同路，
+    /// 不另立第二套套用逻辑。段级项且选区跨多
+    /// 个顶层段落时走多段逐段套用（applyMdSpan，
+    /// 17:07 裁定）；行内项恒钳制起始块内。
+    func applySlashFromSelection(_ act: String) {
+        guard let sel = liveTextSelection() else {
+            DiagLog.shared.log(.warn,
+                "EDIT md apply \(act) via=sel miss")
+            return
+        }
+        if Self.mdForgeActs.contains(act),
+           sel.parentList == nil,
+           let endBlock = sel.endBlock,
+           endBlock !== sel.block,
+           sel.block.type == "paragraph",
+           endBlock.type == "paragraph",
+           applyMdSpan(act, from: sel.block,
+                       to: endBlock,
+                       firstCaret: sel.start) {
+            return
+        }
+        slashTokenStart = sel.start
+        slashTokenLen = 0
+        slashSelStart = sel.start
+        slashSelLen = sel.len
+        executeSlash(act, target: sel.block,
+                     parentList: sel.parentList,
+                     via: "sel")
+        // 行内套用的选区保真（17:07 增补）：包裹
+        // 后选区保持罩住原文——执行体按 token 路
+        // 口径把落点收在原文之后，本入口按原文
+        // 区间重投（前缀位移按项计：高亮 ==、公
+        // 式 $、标签 # 各自的前缀长；标记型零位
+        // 移）。link 开表单不入此面。
+        let wrapPre: [String: Int] = [
+            "highlight": 2, "mathInline": 1,
+            "hashtag": 1, "bold": 0, "italic": 0,
+            "code": 0, "strikethrough": 0,
+        ]
+        if sel.len > 0, let pre = wrapPre[act] {
+            pendingCaretOffset = sel.start + pre
+            pendingSelectionLength = sel.len
+        }
+    }
+
+    /// 多段选区逐段套用（17:07 裁定，audit_md_
+    /// menu_census_20261205 落地；Web op_md_
+    /// apply_span 同口径）：选区跨多个顶层段落
+    /// 时段级项逐段 forge——原子块/非段落块逐
+    /// 段跳过并计数入 Diag；逆序逐段处理使各
+    /// 段互不扰动、且末次 forge 落首段（编辑
+    /// 态/落点归首段，与 Web 单槽口径一致，余
+    /// 段呈渲染态、点入各自进编辑态）。历史只
+    /// 压一次、最近使用只记一次（与单段执行体
+    /// 同账）。可套用段不足两段回 false、调用
+    /// 方回落单段执行体原路。
+    @discardableResult
+    private func applyMdSpan(_ act: String,
+                             from: BlockState,
+                             to: BlockState,
+                             firstCaret: Int) -> Bool {
+        guard let lo = blocks.firstIndex(
+                where: { $0 === from }),
+              let hi = blocks.firstIndex(
+                where: { $0 === to }), hi > lo
+        else { return false }
+        let range = Array(blocks[lo...hi])
+        let targets = range.filter {
+            $0.type == "paragraph"
+        }
+        guard targets.count >= 2 else { return false }
+        slashBlockId = nil
+        slashBrowse = false
+        SlashCmds.recordRecent(act)
+        pushHistory()
+        DiagLog.shared.log(.info,
+            "EDIT md apply \(act) via=span")
+        for b in targets.reversed() {
+            slashTokenStart = b === from
+                ? firstCaret : 0
+            slashTokenLen = 0
+            forgeMd(act, on: b)
+        }
+        DiagLog.shared.log(.info,
+            "EDIT md apply span \(act) "
+            + "units=\(targets.count) "
+            + "skipped=\(range.count - targets.count)")
+        scheduleSave()
+        return true
+    }
+}
+

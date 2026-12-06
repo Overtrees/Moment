@@ -145,6 +145,14 @@ enum ExportInlines {
                     tex: tex, display: display)
             }
         }
+        // Wiki 段（MdRender.runs 的 wiki 标记）：
+        // 编辑页为虚线下划线 + 链接色（Marks 的
+        // wiki 区分），导出无 wiki 跳转面 → 同色
+        // 虚线 span 呈现（不伪造 http 链）。
+        if r["wiki"] as? Bool == true {
+            return "<span class=\"wiki-link\">"
+                + inner + "</span>"
+        }
         if let link = r["_link"] as? String {
             let safe = ExportURLGuard.safeHttp(link)
             if !safe.isEmpty {
@@ -153,6 +161,46 @@ enum ExportInlines {
             }
         }
         return inner
+    }
+
+    /// 正文标签涂装（导出面，audit_export_md_
+    /// fidelity_20261205）：与编辑页 HashtagTag-
+    /// Paint 同扫描单点（HashtagScan）、同形态
+    /// ——`#` 与文字全段 accent 色、无胶囊（2026-
+    /// 12-05 21:35 改判后的正文终裁形，与编辑面
+    /// 123 线整替同值；卡面胶囊是另一独立面、不
+    /// 经本点）。资格由 markedText 的 taggable
+    /// 守卫承担（链接/删除线/行内码段不涂，与编
+    /// 辑页 eligible 同集）。入参为未转义原文，
+    /// 返回已转义 HTML（\n → <br> 与既有面同式；
+    /// 标签字不含 \n、切分恒落段外）。
+    static func taggedText(_ text: String) -> String {
+        let ranges = HashtagScan.ranges(in: text)
+        guard !ranges.isEmpty else {
+            return ExportEsc.text(text)
+                .replacingOccurrences(of: "\n", with: "<br>")
+        }
+        var out = ""
+        var cursor = text.startIndex
+        for nsr in ranges {
+            guard let r = Range(nsr, in: text)
+            else { continue }
+            if r.lowerBound > cursor {
+                out += ExportEsc.text(
+                    String(text[cursor..<r.lowerBound]))
+                    .replacingOccurrences(
+                        of: "\n", with: "<br>")
+            }
+            out += "<span class=\"mn-tag\">"
+                + ExportEsc.text(String(text[r]))
+                + "</span>"
+            cursor = r.upperBound
+        }
+        if cursor < text.endIndex {
+            out += ExportEsc.text(String(text[cursor...]))
+                .replacingOccurrences(of: "\n", with: "<br>")
+        }
+        return out
     }
 
     /// 普通文本段：高亮切分（字面 == 与 runs 的
@@ -182,22 +230,32 @@ enum ExportInlines {
             open += "<sub>"
             close = "</sub>" + close
         }
+        // 标签涂装资格（编辑页 HashtagTagPaint.
+        // eligible 的导出面等价）：链接段/删除线
+        // 段/行内码段不涂——三者在编辑页同为不
+        // 涂集（公式段在切分面已隔离、不入本点）。
+        let taggable = r["code"] as? Bool != true
+            && r["strikethrough"] as? Bool != true
+            && r["_link"] == nil
+            && r["wiki"] == nil
+        func body(_ s: String) -> String {
+            taggable ? taggedText(s)
+                : ExportEsc.text(s).replacingOccurrences(
+                    of: "\n", with: "<br>")
+        }
         // 高亮：runs 键为真时整段成 mark；否则按
         // 字面 == 切分（core split_highlight 逐字
         // 口径：未闭合不算高亮、原样保留）。
         if r["highlight"] as? Bool == true {
             return "<mark class=\"moment-highlight\">"
-                + open + ExportEsc.text(text)
-                    .replacingOccurrences(
-                        of: "\n", with: "<br>")
+                + open + body(text)
                 + close + "</mark>"
         }
         var out = ""
         for (hi, seg) in splitHighlight(text) {
             if hi { out += "<mark class=\"moment-highlight\">" }
             out += open
-            out += ExportEsc.text(seg)
-                .replacingOccurrences(of: "\n", with: "<br>")
+            out += body(seg)
             out += close
             if hi { out += "</mark>" }
         }

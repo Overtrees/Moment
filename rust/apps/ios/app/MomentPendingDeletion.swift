@@ -14,6 +14,11 @@
 // 删集（即回收集），持久保留、无到期、无自动
 // 真删；定删只经 Library.commitPendingDeletion
 // 漏斗（回收页删除/清空、桥 delete_permanent）；
+// 2026-12-03 P-11 追加（impl_recycle_autopurge）：
+// 持久保留之上叠加用户可关的自动清理（待删超
+// 30 天启动时经同一漏斗定删，默认开）与容量感
+// 知——到期裁定与占用口径在本核心下半部，原
+// 「无自动真删」自此读作「无不可关的自动真删」。
 // 恢复经 Library.restorePendingDeletion 任意一
 // 篇。旧窗模型（每篇各自到期、到期以值键控提
 // 交、再水化按剩余窗分流）的 arm/到期/分流机
@@ -77,5 +82,115 @@ enum PendingDeletionCore {
                 ? $0.atMs < $1.atMs
                 : $0.id < $1.id
         }
+    }
+
+    // ── 自动清理与容量（impl_recycle_autopurge，
+    // P-11，用户 2026-12-03 令）──────────────
+    // 两态模型的持久保留口径之上叠加一条用户可
+    // 关的自动清理：待删超过阈值者于启动时经定
+    // 删漏斗永久删除。本核心只裁定「到期集」与
+    // 「占用口径」，执行（漏斗提交/Diag/开关读
+    // 写）在 Library 执行面与回收页。
+
+    /// 自动清理阈值：待删满 30 天（毫秒）。
+    static let autopurgeThresholdMs: Int64 =
+        30 * 86_400_000
+
+    /// 开关的 UserDefaults 键（默认开：键缺失视
+    /// 为开——执行面与回收页 @AppStorage 同口径
+    /// 单点在此登记，防两处默认值漂移）。
+    static let autopurgeDefaultsKey =
+        "recycleAutopurge"
+
+    /// 自动清理计划（纯裁定）：开关关 → 空计划；
+    /// 开 → 到期者 id 集（now − atMs 严格大于阈
+    /// 值，恰满 30 天整不算超期），按登记序
+    /// （atMs 升序、同值 id 升序）返回——执行面
+    /// 逐个以登记时刻走定删漏斗值键控提交。
+    static func autopurgePlan(
+        enabled: Bool,
+        marks: [(id: String, atMs: Int64)],
+        nowMs: Int64) -> [String] {
+        guard enabled else { return [] }
+        return registrationOrder(marks: marks)
+            .filter {
+                nowMs - $0.atMs > autopurgeThresholdMs
+            }
+            .map { $0.id }
+    }
+
+    /// 任意 JSON 值递归引用普查（core
+    /// attachment_refs_in_memo_json 同语义：
+    /// fileId 键的字符串值 + items 的字符串元
+    /// 素，空串不计）——与场景侧
+    /// ScenarioAttachmentHygiene.collectRefs 逐
+    /// 项同义，容量口径的生产面落点在此。
+    static func collectRefs(
+        _ v: Any, into out: inout Set<String>) {
+        if let dict = v as? [String: Any] {
+            for (k, val) in dict {
+                if k == "fileId",
+                   let s = val as? String,
+                   !s.isEmpty {
+                    out.insert(s)
+                } else if k == "items",
+                          let arr = val as? [Any] {
+                    for el in arr {
+                        if let s = el as? String,
+                           !s.isEmpty {
+                            out.insert(s)
+                        }
+                    }
+                }
+                collectRefs(val, into: &out)
+            }
+        } else if let arr = v as? [Any] {
+            for el in arr {
+                collectRefs(el, into: &out)
+            }
+        }
+    }
+
+    /// 一篇备忘（raw 原文）的附件引用集。
+    static func refs(ofRaw raw: [String: Any])
+        -> Set<String> {
+        var out = Set<String>()
+        collectRefs(raw, into: &out)
+        return out
+    }
+
+    /// 回收占用口径（纯函数）：两面合计——附
+    /// 件面：计入集 = 回收集引用集 − 在库引用
+    /// 集（与在库共享的附件定删也回收不到、不
+    /// 计其体积），按 sizes 求和、缺条目计 0
+    /// （不虚报）；内容面（fix_recycle_
+    /// footprint_content 扩）：待删各篇的内容
+    /// 载荷字节，按 pendingIds 对 contentSizes
+    /// 求和（在库篇不计、缺条目计 0），载荷口
+    /// 径在 core content_payload_bytes——只计
+    /// 实际内容（文本/卡片载荷），结构包装与
+    /// 附件引用不计、空篇恰为 0。bytes = 两面
+    /// 合计，即清空回收页可释放的实占，与定删
+    /// 漏斗回收账同口径。
+    static func footprint(
+        pendingRefs: Set<String>,
+        liveRefs: Set<String>,
+        sizes: [String: Int64],
+        pendingIds: Set<String> = [],
+        contentSizes: [String: Int64] = [:])
+        -> (fids: Set<String>, bytes: Int64,
+            textBytes: Int64) {
+        let counted = pendingRefs
+            .subtracting(liveRefs)
+        var bytes: Int64 = 0
+        for fid in counted {
+            bytes += sizes[fid] ?? 0
+        }
+        var textBytes: Int64 = 0
+        for id in pendingIds {
+            textBytes += contentSizes[id] ?? 0
+        }
+        return (counted, bytes + textBytes,
+                textBytes)
     }
 }

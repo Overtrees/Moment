@@ -20,35 +20,58 @@ enum ExportBlocks {
             return "<div class=\"note-text note-heading\">"
                 + "<h\(lv)>\(ExportInlines.html(runs: b.runs))</h\(lv)></div>"
         case "quote":
-            let t = ExportEsc.text(b.text)
-                .replacingOccurrences(of: "\n", with: "<br>")
+            // 行内标记保真（audit_export_md_
+            // fidelity_20261205）：旧臂走 b.text 纯
+            // 文本、粗/斜/码/高亮全丢，与本文件 MD
+            // 臂（mdRuns 保标记）自相矛盾——改走
+            // runs 行内渲染单点，与编辑页引用面同
+            // 派生。
             return "<div class=\"note-text\">"
-                + "<blockquote>\(t)</blockquote></div>"
+                + "<blockquote>"
+                + ExportInlines.html(runs: b.runs)
+                + "</blockquote></div>"
         case "callout":
             let v = b.calloutVariant
+            // 标题面改判（同上排查）：编辑页标题 =
+            // 15 bold textMain + 变体 accent 图标；
+            // 旧臂以 accent 色充标题字色、字号随正
+            // 文——字色/字号收归 CSS .callout-title
+            // 单点（--font-callout-title + --text-
+            // main），图标为 SF 符号无 Web 字形等
+            // 价物、与 Web 快照同缺（登记近似）。
             return "<div class=\"note-callout\" "
                 + "style=\"background:var(--callout-\(v)-bg)\">"
-                + "<div class=\"callout-title\" "
-                + "style=\"color:var(--callout-\(v)-icon)\">"
+                + "<div class=\"callout-title\">"
                 + ExportEsc.text(b.calloutTitle) + "</div>"
                 + "<div>\(ExportInlines.html(runs: b.runs))</div></div>"
         case "todo":
-            let t = ExportEsc.text(b.text)
-                .replacingOccurrences(of: "\n", with: "<br>")
+            // 行内标记保真（同 quote 臂改判）：待办
+            // 文本走 runs 行内渲染；已办删除线/变灰
+            // 仍由 .note-todo.is-checked CSS 承担。
             let c = b.checked
             return "<div class=\"note-text note-todo"
                 + (c ? " is-checked" : "")
                 + "\"><span class=\"todo-checkbox"
                 + (c ? " is-checked" : "")
                 + "\" aria-hidden=\"true\">"
-                + (c ? "✓" : "")
+                + (c
+                    ? "<span class=\"todo-check\">✓</span>"
+                    : "")
                 + "</span><span class=\"todo-text\">"
-                + t + "</span></div>"
+                + ExportInlines.html(runs: b.runs)
+                + "</span></div>"
         case "codeBlock":
             return "<pre><code>"
                 + ExportEsc.text(b.text) + "</code></pre>"
         case "divider":
-            return "<div class=\"note-text\"><hr></div>"
+            // 渐变线类（audit_export_md_fidelity_
+            // 20261205）：编辑页分隔线 = 横向渐变
+            // （clear→borderSoft→clear）高 1，旧臂
+            // 裸 <hr> 落 UA 默认 inset 边框——改走
+            // .note-divider 专用类（装饰分隔线的
+            // hr 有自有规则、不受此牵连）。
+            return "<div class=\"note-text\">"
+                + "<hr class=\"note-divider\"></div>"
         case "decorative_divider":
             let attrs = b.node["attrs"] as? [String: Any]
             var t = attrs?["text"] as? String ?? ""
@@ -91,8 +114,22 @@ enum ExportBlocks {
             // paragraph 与未知块：未知块编辑页降级
             // 纯文本呈现——导出保正文出行内渲染
             // （内容不丢、形态降级，与编辑页降级
-            // 口径同向）。段落先判独占块级公式
-            // （mathBlock 落盘形态）。
+            // 口径同向）。
+            // MD 源段落分发（audit_export_md_
+            // fidelity_20261205 根治 F1）：双态 MD
+            // 内容的存储形态 = paragraph 块 + MD
+            // 源文本，编辑页经 core 解析树呈现
+            // （MdBlockView）；旧分发只按 type 走
+            // runs、源符号（#/[]/>/围栏）字面入
+            // 导出——改与编辑页同门（mdClassify
+            // != none）分流 ExportMdTree 同树渲染。
+            if ExportMdTree.isMdSource(b) {
+                return ExportMdTree.html(block: b,
+                                         ctx: ctx)
+            }
+            // 段落独占块级公式（mathBlock 落盘形
+            // 态；classify 未判 MD 的纯公式段落
+            // 仍走本路，与旧口径同值）。
             if b.type == "paragraph",
                let tex = ExportMathSplit.displayTex(
                    of: b.text) {
@@ -335,5 +372,308 @@ enum ExportBlocks {
             s += "</li>"
         }
         return s + "</\(tag)>"
+    }
+}
+
+// ── MD 解析树 → HTML（双态 MD 内容的导出面，
+// audit_export_md_fidelity_20261205 根治 F1）──
+// 双态 MD 内容的存储形态 = paragraph 块 + MD 源
+// 文本，编辑页经 core 解析树呈现（MdBlockView）；
+// 本渲染器与编辑页共用同一 FFI 解析点
+// （mdParseJson）与同一行内派生（MdRender.runs →
+// ExportInlines.html），节点形态逐项对
+// MdBlockView：标题梯（h5/h6 的 13/11 由 .md-tree
+// 作用域 CSS 承担、H1 下边线由 h1 规则承担）、代
+// 码面、块公式、引用递归、标注变体面（自定义标
+// 题经解析树保全——typed 臂的 calloutTitle 只回
+// Lang 默认值、源形态反而更全）、列表（任务项 =
+// 方形勾选面，与 typed todo 的圆形勾选面是编辑
+// 页既有两面、各自同形；任务项文本无完成态删除
+// 线——编辑页 MdBlockView 同无）、表格、脚注、
+// 分隔线。两处登记近似：① 折叠标注（folding）
+// 导出恒展开——静态文档无开合交互、内容完整性
+// 优先；② 标注图标为 SF 符号、无 Web 字形等价
+// 物，与 Web 快照同缺。
+enum ExportMdTree {
+    /// MD 源段落判据（与编辑页 EditorModel.
+    /// mdKind 同门：paragraph 且 FFI mdClassify
+    /// != "none"；派生单点、不另立分类口径）。
+    static func isMdSource(_ b: BlockState) -> Bool {
+        b.type == "paragraph"
+            && mdClassify(text: b.text) != "none"
+    }
+
+    static func html(block b: BlockState,
+                     ctx: ExportContext) -> String {
+        let json = mdParseJson(text: b.text)
+        let arr = (try? JSONSerialization.jsonObject(
+            with: Data(json.utf8))) as? [Any] ?? []
+        return arr.map {
+            node($0, ctx: ctx, nested: false)
+        }.joined()
+    }
+
+    /// 解析树节点分发（形态与 MdBlockView.content
+    /// 同集；未知节点编辑页出 EmptyView、本面出
+    /// 空串，同为不呈现）。
+    private static func node(_ raw: Any,
+                             ctx: ExportContext,
+                             nested: Bool) -> String {
+        if let name = raw as? String {
+            // 单元变体（serde 外部标签纯字符串）。
+            return name == "Divider"
+                ? (nested
+                    ? "<hr class=\"note-divider\">"
+                    : "<div class=\"note-text\">"
+                        + "<hr class=\"note-divider\"></div>")
+                : ""
+        }
+        guard let d = raw as? [String: Any],
+              let k = d.keys.first, let v = d[k]
+        else { return "" }
+        let lv = v as? [String: Any] ?? [:]
+        switch k {
+        case "Heading":
+            let level = min(max(
+                lv["level"] as? Int ?? 2, 1), 6)
+            let inner = segsHTML(
+                lv["segs"] as? [Any] ?? [], ctx: ctx)
+            return "<div class=\""
+                + (nested ? "md-tree"
+                     : "note-text note-heading md-tree")
+                + "\"><h\(level)>\(inner)</h\(level)></div>"
+        case "Para":
+            let inner = segsHTML(
+                lv["segs"] as? [Any] ?? [], ctx: ctx)
+            if inner.isEmpty { return "" }
+            return nested
+                ? "<div class=\"md-para\">\(inner)</div>"
+                : "<div class=\"note-text "
+                    + "note-paragraph\">\(inner)</div>"
+        case "Code":
+            return "<pre><code>"
+                + ExportEsc.text(
+                    lv["code"] as? String ?? "")
+                + "</code></pre>"
+        case "Math":
+            let m = ExportMath.html(
+                tex: lv["tex"] as? String ?? "",
+                display: true)
+            return nested ? m
+                : "<div class=\"note-text\">\(m)</div>"
+        case "Quote":
+            let inner = (lv["blocks"] as? [Any] ?? [])
+                .map { node($0, ctx: ctx, nested: true) }
+                .joined()
+            return nested
+                ? "<blockquote>\(inner)</blockquote>"
+                : "<div class=\"note-text\">"
+                    + "<blockquote>\(inner)</blockquote></div>"
+        case "Callout":
+            return calloutHTML(lv, ctx: ctx)
+        case "List":
+            return listHTML(lv, ctx: ctx)
+        case "Table":
+            return tableHTML(lv)
+        case "Footnotes":
+            return footnotesHTML(lv, ctx: ctx)
+        default:
+            return ""
+        }
+    }
+
+    /// 段内分组（与 MdSegsView.groups 同规）：
+    /// Image 段独立成图、display 公式独立成块、
+    /// 余者聚成文本组经 MdRender.runs 派生。
+    private static func segsHTML(_ segs: [Any],
+                                 ctx: ExportContext)
+        -> String {
+        var out = ""
+        var cur: [Any] = []
+        func flush() {
+            if !cur.isEmpty {
+                out += ExportInlines.html(
+                    runs: MdRender.runs(cur))
+                cur = []
+            }
+        }
+        for s in segs {
+            if let d = s as? [String: Any],
+               let img = d["Image"] as? [String: Any],
+               let src = img["src"] as? String {
+                flush()
+                out += imageHTML(src: src, ctx: ctx)
+            } else if let d = s as? [String: Any],
+                      let mv = d["Math"] as? [String: Any],
+                      mv["display"] as? Bool == true {
+                flush()
+                out += ExportMath.html(
+                    tex: mv["tex"] as? String ?? "",
+                    display: true)
+            } else {
+                cur.append(s)
+            }
+        }
+        flush()
+        return out
+    }
+
+    /// 解析树图片（编辑页 MdImageView 同面）：
+    /// attachment:// 与裸 fileId 经上下文文件表
+    /// 出 data: 内嵌、URL 经图片白名单直出、皆
+    /// 无出占位——不留死引用（导出纪律）。
+    private static func imageHTML(src: String,
+                                  ctx: ExportContext)
+        -> String {
+        var fid = src
+        if src.hasPrefix("attachment://") {
+            fid = String(src.dropFirst(
+                "attachment://".count))
+        }
+        if let f = ctx.files[fid] {
+            return ExportBlocks.imgHTML(
+                file: f, url: nil, cls: "md-image")
+        }
+        return ExportBlocks.imgHTML(
+            file: nil, url: src, cls: "md-image")
+    }
+
+    /// 标注（解析树形）：变体集与 typed 臂同
+    /// （五变体、越界回 note）；标题优先解析树
+    /// 自定义值、空才回 Lang 默认（与 BlockState.
+    /// calloutTitle 同键）；子块递归、恒展开。
+    private static func calloutHTML(
+        _ lv: [String: Any], ctx: ExportContext)
+        -> String {
+        let raw = (lv["style"] as? String ?? "note")
+            .lowercased()
+        let v = ["note", "tip", "warning",
+                 "important", "caution"].contains(raw)
+            ? raw : "note"
+        var title = lv["title"] as? String ?? ""
+        if title.isEmpty {
+            title = Lang.t("callout.\(v)")
+        }
+        let inner = (lv["blocks"] as? [Any] ?? [])
+            .map { node($0, ctx: ctx, nested: true) }
+            .joined()
+        return "<div class=\"note-callout\" "
+            + "style=\"background:var(--callout-\(v)-bg)\">"
+            + "<div class=\"callout-title\">"
+            + ExportEsc.text(title) + "</div>"
+            + "<div>\(inner)</div></div>"
+    }
+
+    /// 列表（解析树形）：ordered/start 同 typed
+    /// 臂；任务项（checked 在位）出方形勾选面
+    /// （编辑页 MdBlockView 的 SF 方框符号面，
+    /// CSS 以边框方框 + 已选填充近似）；子块
+    /// （sub）递归入 li。
+    private static func listHTML(
+        _ lv: [String: Any], ctx: ExportContext)
+        -> String {
+        let ordered = lv["ordered"] as? Bool ?? false
+        let start = lv["start"] as? Int ?? 1
+        let tag = ordered ? "ol" : "ul"
+        var s = (ordered && start > 1)
+            ? "<ol start=\"\(start)\">" : "<\(tag)>"
+        for itemAny in lv["items"] as? [Any] ?? [] {
+            let item = itemAny as? [String: Any] ?? [:]
+            let body = segsHTML(
+                item["segs"] as? [Any] ?? [], ctx: ctx)
+                + (item["sub"] as? [Any] ?? [])
+                    .map { node($0, ctx: ctx,
+                                nested: true) }
+                    .joined()
+            if let checked = item["checked"] as? Bool {
+                s += "<li class=\"md-task\">"
+                    + "<span class=\"md-checkbox"
+                    + (checked ? " is-checked" : "")
+                    + "\" aria-hidden=\"true\">"
+                    + (checked ? "✓" : "")
+                    + "</span><span class=\"md-task-body\">"
+                    + body + "</span></li>"
+            } else {
+                s += "<li>" + body + "</li>"
+            }
+        }
+        return s + "</\(tag)>"
+    }
+
+    /// 表格（编辑页 MdBlockView Table 同值）：
+    /// th 12 bold muted 色、td 14、列对齐按
+    /// align（0 左 / 1 中 / 2 右）、单元格纵 9
+    /// 横 12（横向按列宽比例由 CSS 承担）、卡
+    /// 面底 + 半径 12 + 1px 边由 .md-table 承担。
+    private static func tableHTML(
+        _ lv: [String: Any]) -> String {
+        func cells(_ arr: [Any]) -> [[Any]] {
+            arr.map { $0 as? [Any] ?? [] }
+        }
+        let head = cells(lv["head"] as? [Any] ?? [])
+        let rows = (lv["rows"] as? [Any] ?? [])
+            .map { cells($0 as? [Any] ?? []) }
+        let aligns = lv["align"] as? [Int] ?? []
+        func align(_ ci: Int) -> String {
+            switch aligns.indices.contains(ci)
+                ? aligns[ci] : 0 {
+            case 1: return "center"
+            case 2: return "right"
+            default: return "left"
+            }
+        }
+        var s = "<div class=\"md-table-wrap\">"
+            + "<table class=\"md-table\"><thead><tr>"
+        for (ci, cell) in head.enumerated() {
+            s += "<th style=\"text-align:"
+                + align(ci) + "\">"
+                + ExportInlines.html(
+                    runs: MdRender.runs(cell))
+                + "</th>"
+        }
+        s += "</tr></thead><tbody>"
+        for row in rows {
+            s += "<tr>"
+            for (ci, cell) in row.enumerated() {
+                s += "<td style=\"text-align:"
+                    + align(ci) + "\">"
+                    + ExportInlines.html(
+                        runs: MdRender.runs(cell))
+                    + "</td>"
+            }
+            s += "</tr>"
+        }
+        return s + "</tbody></table></div>"
+    }
+
+    /// 脚注（编辑页 MdBlockView Footnotes 同
+    /// 形）：顶边线、序号标签按位序（与正文
+    /// FootRef 的 number 同源）、子块递归、
+    /// ref_ids 逐个出 ↩ 回链字形。
+    private static func footnotesHTML(
+        _ lv: [String: Any], ctx: ExportContext)
+        -> String {
+        var s = "<div class=\"md-footnotes\">"
+        for (idx, itemAny) in
+            (lv["items"] as? [Any] ?? []).enumerated() {
+            let item = itemAny as? [String: Any] ?? [:]
+            s += "<div class=\"md-fn\">"
+                + "<span class=\"md-fn-num\">"
+                + "\(idx + 1).</span>"
+                + "<span class=\"md-fn-body\">"
+                + (item["blocks"] as? [Any] ?? [])
+                    .map { node($0, ctx: ctx,
+                                nested: true) }
+                    .joined()
+                + "</span>"
+            let refs = item["ref_ids"] as? [String] ?? []
+            if !refs.isEmpty {
+                s += " " + refs.map { _ in
+                    "<span class=\"md-fn-back\">↩</span>"
+                }.joined(separator: " ")
+            }
+            s += "</div>"
+        }
+        return s + "</div>"
     }
 }

@@ -719,4 +719,244 @@ extension BridgeScenarios {
             as? Bool) == true
     }
 
+    // ── multiselect_delete（write；
+    // impl_list_multiselect）──
+    // 两夹具经 surface 进多选 → home.view
+    // multiDelete 批量软删：待删登记逐篇在册、
+    // 列表逐篇摘除、撤销组 = 两篇集合 → 整组
+    // 撤销（restoreUndoToastGroup，与 toast
+    // 撤销钮同一核心）：全量回列表 + docHash
+    // 回读一致 → 再多选再批量删 → 回收漏斗
+    // 定删（与 delete_restore 收尾同路）。
+
+    static func multiselectDeleteSteps()
+        -> [BridgeScenarioStep] {
+        [
+            snapshotStep("multiselect_delete"),
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "create two fixtures"
+            ) { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                guard let a = createFixture(
+                        ctx, kind: nil, suffix: "多删甲"),
+                      let b = createFixture(
+                        ctx, kind: nil, suffix: "多删乙")
+                else {
+                    out.ok = false
+                    out.note = "fixture create did "
+                        + "not land in the library"
+                    done(out)
+                    return
+                }
+                ctx.scratch["multiA"] = a
+                ctx.scratch["multiB"] = b
+                ctx.scratch["hashA"] = fixtureDocHash(
+                    ctx, a)
+                ctx.scratch["hashB"] = fixtureDocHash(
+                    ctx, b)
+                out.ok = ctx.fixtureGuard(a)
+                    && ctx.fixtureGuard(b)
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "select both + batch delete "
+                    + "(surface)") { ctx, done in
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                DispatchQueue.main.async {
+                    var out = BridgeScenarioStepOutcome()
+                    // 行查找走折叠感知口径（fix_
+                    // scenario_row_lookup）：夹具
+                    // 落折叠位时先经子列展开补齐
+                    // 呈现、再调行动作。
+                    surfaceInvokeRows(
+                        ctx, memoIds: [a, b],
+                        action: "multiSelect") { _ in
+                        let invoked = surfaceInvoke(
+                            "home.view", instance: "-",
+                            action: "multiDelete")
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now()
+                                + 0.35) {
+                            let lib = ctx.library
+                            let pending = lib
+                                .pendingDeletions[a]
+                                    != nil
+                                && lib
+                                    .pendingDeletions[b]
+                                    != nil
+                            let absent = !lib.memos
+                                .contains {
+                                    $0.id == a
+                                }
+                                && !lib.memos
+                                    .contains {
+                                        $0.id == b
+                                    }
+                            let group = Set(
+                                lib.undoToastGroup)
+                                == Set([a, b])
+                            let exited =
+                                surfaceState(
+                                    "home.view",
+                                    instance: "-",
+                                    key: "multiActive")
+                                    == "false"
+                            out.assertions = [
+                                UITestAssertion(
+                                    name: "delete_invoked",
+                                    pass: invoked,
+                                    expected: "action found",
+                                    actual: invoked
+                                        ? "ok" : "missing"),
+                                UITestAssertion(
+                                    name: "both_pending",
+                                    pass: pending,
+                                    expected: "both in "
+                                        + "pending set",
+                                    actual: pending
+                                        ? "ok" : "missing"),
+                                UITestAssertion(
+                                    name: "both_absent_list",
+                                    pass: absent,
+                                    expected: "both out of "
+                                        + "memos",
+                                    actual: absent
+                                        ? "ok" : "present"),
+                                UITestAssertion(
+                                    name: "undo_group_exact",
+                                    pass: group,
+                                    expected: "{a,b}",
+                                    actual: lib
+                                        .undoToastGroup
+                                        .joined(
+                                            separator: ",")),
+                                UITestAssertion(
+                                    name: "multi_exited",
+                                    pass: exited,
+                                    expected: "false",
+                                    actual: exited
+                                        ? "false" : "true"),
+                            ]
+                            out.ok = invoked && pending
+                                && absent && group
+                                && exited
+                            done(out)
+                        }
+                    }
+                }
+            },
+            BridgeScenarioStep(
+                kind: "callInternal",
+                label: "undo group restore + hash "
+                    + "verify") { ctx, done in
+                var out = BridgeScenarioStepOutcome()
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                let restored = ctx.library
+                    .restoreUndoToastGroup()
+                let backA = ctx.library.memos
+                    .contains { $0.id == a }
+                let backB = ctx.library.memos
+                    .contains { $0.id == b }
+                let hashA = fixtureDocHash(ctx, a)
+                let hashB = fixtureDocHash(ctx, b)
+                let hashOk = hashA == (ctx.scratch[
+                        "hashA"] as? String ?? "")
+                    && hashB == (ctx.scratch[
+                        "hashB"] as? String ?? "")
+                let clean = ctx.library
+                        .pendingDeletions[a] == nil
+                    && ctx.library
+                        .pendingDeletions[b] == nil
+                    && ctx.library.undoToastGroup
+                        .isEmpty
+                out.assertions = [
+                    UITestAssertion(
+                        name: "restored_count_2",
+                        pass: restored == 2,
+                        expected: "2",
+                        actual: "\(restored)"),
+                    UITestAssertion(
+                        name: "both_back_in_list",
+                        pass: backA && backB,
+                        expected: "both in memos",
+                        actual: "a=\(backA) b=\(backB)"),
+                    UITestAssertion(
+                        name: "doc_hash_intact",
+                        pass: hashOk,
+                        expected: "hashes equal",
+                        actual: hashOk
+                            ? "ok" : "drift"),
+                    UITestAssertion(
+                        name: "pending_and_group_clean",
+                        pass: clean,
+                        expected: "no pending, "
+                            + "empty group",
+                        actual: clean
+                            ? "ok" : "residue"),
+                ]
+                out.ok = restored == 2 && backA && backB
+                    && hashOk && clean
+                done(out)
+            },
+            BridgeScenarioStep(
+                kind: "invokeService",
+                label: "re-select + batch delete + "
+                    + "commit") { ctx, done in
+                let a = ctx.scratch["multiA"]
+                    as? String ?? ""
+                let b = ctx.scratch["multiB"]
+                    as? String ?? ""
+                DispatchQueue.main.async {
+                    var out = BridgeScenarioStepOutcome()
+                    // 恢复后夹具仍可能落折叠位：
+                    // 同走折叠感知行查找（fix_
+                    // scenario_row_lookup）。
+                    surfaceInvokeRows(
+                        ctx, memoIds: [a, b],
+                        action: "multiSelect") { _ in
+                        _ = surfaceInvoke(
+                            "home.view", instance: "-",
+                            action: "multiDelete")
+                        DispatchQueue.main.asyncAfter(
+                            deadline: .now()
+                                + 0.35) {
+                            ctx.library
+                                .commitPendingDeletion(
+                                    id: a)
+                            ctx.library
+                                .commitPendingDeletion(
+                                    id: b)
+                            let all = BridgeReadTools
+                                .allMemos(ctx.library)
+                            let gone = !all.contains {
+                                    $0.id == a
+                                } && !all.contains {
+                                    $0.id == b
+                                }
+                            out.assertions = [
+                                UITestAssertion(
+                                    name: "both_committed_gone",
+                                    pass: gone,
+                                    expected: "absent from "
+                                        + "full set",
+                                    actual: gone
+                                        ? "gone" : "present"),
+                            ]
+                            out.ok = gone
+                            done(out)
+                        }
+                    }
+                }
+            },
+        ]
+    }
+
 }

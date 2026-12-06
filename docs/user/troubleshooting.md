@@ -1,5 +1,7 @@
 # 故障自救：打不开、空白、变慢怎么办
 
+English: [Troubleshooting in English](./troubleshooting.en.md)
+
 先记住一条红线：**不要清除浏览器站点数据**（Web 版）——笔记就存在那里，清掉就全没了（详见[数据安全](./data-safety.md)）。下面的步骤都不会动你的笔记数据，放心按顺序试。
 
 ## 第一步：最简单的先试

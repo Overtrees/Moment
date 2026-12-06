@@ -94,14 +94,50 @@ final class UITestDriver {
                 steps: UITestScenarioDoneCapsule
                     .steps),
             UITestScenarioDef(
-                name: "slash_menu_flow",
+                name: "md_dual_state",
                 fixture: .blocks,
                 grades: grades(
-                    "EDT-18/19：斜杠触发/过滤/导航/"
-                    + "执行的状态机（模型层 handler);"
-                    + "逐字输入与 IME 不等价、行内命"
-                    + "令抽样待 U4b 块面 setText。"),
-                steps: UITestScenarioSlash.steps),
+                    "EDT-18/19 触发/过滤/导航段平移"
+                    + "（行为未变）＋ MD 双态状态机"
+                    + "（fix_editor_md_dual_state）："
+                    + "forge 入编辑态/回车 commit 回"
+                    + "渲染态/点渲染态回编辑/below "
+                    + "下方落点/渲染态待办勾选三路与"
+                    + "三入口分流（token/选区/浏览）"
+                    + "的状态机回路；驱动经具名入口"
+                    + "与手势同体、回车经委托链真发，"
+                    + "触摸投递与键盘呈现不在证据面。"),
+                steps: UITestScenarioMdDualState.steps),
+            UITestScenarioDef(
+                name: "md_dual_state_cycles",
+                fixture: .blocks,
+                grades: grades(
+                    "EDT-20 MD 双态逐项循环"
+                    + "（audit_md_menu_census_"
+                    + "20261205）：块级十项 forge/"
+                    + "commit/回编辑全环 + 脱骨架/"
+                    + "divider + strip 混合块往返 "
+                    + "+ 同项幂等（callout 头/有序"
+                    + "起始号/围栏语言）+ 勾选序号"
+                    + "与解析对齐 + 行内八项套用 + "
+                    + "多段逐段套用；驱动经具名入口"
+                    + "与手势同体、回车经委托链真"
+                    + "发，触摸投递与键盘呈现不在"
+                    + "证据面。"),
+                steps: UITestScenarioMdDualStateCycles
+                    .steps),
+            UITestScenarioDef(
+                name: "enter_split",
+                fixture: .blocks,
+                grades: grades(
+                    "回车拆段呈现收敛（fix_run_"
+                    + "decor_carrier）：委托链真发"
+                    + "回车 → 模型拆段 ∧ EDIT run "
+                    + "present split 行 ∧ 游程串接"
+                    + "合 ∧ 落点落尾块段首；负对照"
+                    + " Shift 软换行不拆块。触摸投"
+                    + "递与键盘呈现不在证据面。"),
+                steps: UITestScenarioEnterSplit.steps),
             UITestScenarioDef(
                 name: "math_render_roundtrip",
                 fixture: .math,
@@ -141,9 +177,10 @@ final class UITestDriver {
                     "EDT-16/17：全块型在位/帧落定/"
                     + "待办勾选落盘/未知块保真（模型"
                     + "与回读面）；未知块降级呈现的"
-                    + "像素形态不在证据面。转换清字"
-                    + "段断言对齐 E3 落码后语义，E3 "
-                    + "未落前该步预期红。"),
+                    + "像素形态不在证据面。原转换清"
+                    + "字段步已随类型转换整面退役删"
+                    + "除（fix_editor_md_dual_"
+                    + "state §6.2）。"),
                 steps: UITestScenarioBlockMatrix
                     .steps),
             UITestScenarioDef(
@@ -220,6 +257,30 @@ final class UITestDriver {
                 steps: UITestScenarioDragPickup
                     .steps),
             UITestScenarioDef(
+                name: "drag_cross_column",
+                fixture: .blocks,
+                grades: {
+                    var g = grades(
+                        "P-08 跨栏拖拽：independent "
+                        + "落点/跨栏块序/layout 一刀"
+                        + "切/锚同数维护/落盘序以模"
+                        + "型与注册面 proven；景内强"
+                        + "置双栏模型态 + 合成窗口帧"
+                        + "（与行盒量测同点字段）驱"
+                        + "动行面四入口本体。真实宽"
+                        + "屏呈现与识别器投递不在证"
+                        + "据面，归真机 iPad 终判。")
+                    g["recognizer"] =
+                        "unknown (by construction)"
+                    g["geometry"] =
+                        "synthetic-injected "
+                        + "(same fields as row "
+                        + "measurement)"
+                    return g
+                }(),
+                steps: UITestScenarioDragCrossColumn
+                    .steps),
+            UITestScenarioDef(
                 name: "home_search_cycle",
                 fixture: .title,
                 grades: grades(
@@ -245,6 +306,36 @@ final class UITestDriver {
                     + "景只验无命中空态 + 结构在位"
                     + "（矩阵 §4.13 口径差登记）。"),
                 steps: UITestScenarioHomeSurface
+                    .steps),
+            UITestScenarioDef(
+                name: "home_card_tags",
+                fixture: .tags,
+                grades: grades(
+                    "列表面标签派生（fix_hashtag_"
+                    + "list_surface_20261204）：夹"
+                    + "具段落标签集在行面状态/派生"
+                    + "本体/桥读面三面同值 proven；"
+                    + "待办含 # 不入集为负对照（口"
+                    + "径 = 段落扫描、与 Web 同）；"
+                    + "胶囊像素呈现不在证据面，归"
+                    + "真机目检。"),
+                steps: UITestScenarioHomeCardTags
+                    .steps),
+            UITestScenarioDef(
+                name: "home_card_tagonly",
+                fixture: .tagOnly,
+                grades: grades(
+                    "整段单标签形态派生（fix_"
+                    + "hashtag_fullchain_20261204）"
+                    + "：整段一标签的 run 分段三变"
+                    + "体（# 独立 run/中途分段/首 "
+                    + "run 空串）在行面状态/派生本"
+                    + "体/桥读面三面同值 proven，"
+                    + "首块标题位不免除呈现、待办"
+                    + "含 # 不入集为负对照；胶囊像"
+                    + "素呈现不在证据面，归真机目"
+                    + "检。"),
+                steps: UITestScenarioHomeCardTagOnly
                     .steps),
             UITestScenarioDef(
                 name: "home_list_actions",
@@ -395,6 +486,27 @@ final class UITestDriver {
                     + "格。"),
                 steps: UITestScenarioBgFlash.steps),
             UITestScenarioDef(
+                name: "bg_sheet_remove_refresh",
+                fixture: .blocks,
+                grades: grades(
+                    "fix_bg_sheet_remove_stale_"
+                    + "r2：背景底表内移除背景图"
+                    + "后按钮布局同拍翻支判读——"
+                    + "驱动经 editor.bgSheet 面"
+                    + "以与底表移除钮同一模型单"
+                    + "点（setBg-Image）驱动移"
+                    + "除，断言呈报分支通道（仅"
+                    + "BgSheetView 完成含新派"
+                    + "生的更新才推进）同会话内"
+                    + "≤3s 翻 add、derive 记行"
+                    + " branch=add 落于落值行之"
+                    + "后，正反两轮；物理点按的"
+                    + "命中与投递不在证据面（命"
+                    + "中类口径），归真机装机格"
+                    + "终判。"),
+                steps: UITestScenarioBgSheetRemove
+                    .steps),
+            UITestScenarioDef(
                 name: "bg_first_entry_flash",
                 fixture: .blocks,
                 grades: grades(
@@ -523,6 +635,56 @@ final class UITestDriver {
                     + "输入/IME 与手指点按投递不"
                     + "在证据面，归真机终判。"),
                 steps: UITestScenarioSeedPlaceholder
+                    .steps),
+            UITestScenarioDef(
+                name: "hashtag_pill_roundtrip",
+                fixture: .title,
+                grades: grades(
+                    "HT236：正文行内标签胶囊的真实"
+                    + "输入路径回路——经注册表取真 "
+                    + "UITextView、结构键与普通键入"
+                    + "以真委托链驱动（typeViaDele-"
+                    + "gateChain：shouldChange → 放"
+                    + "行 replace → didChange；量法"
+                    + "更正 fix_hashtag_enter_form_"
+                    + "20261205——insertText 直写存"
+                    + "储绕过 shouldChange、非键盘等"
+                    + "价物，0.9.76 实证），证回车前"
+                    + "字面/回车成形/标记段逐值/像素"
+                    + "圆角判读/删 # 辞焦溶解/与高亮"
+                    + "并存；IME 组字段经 setMarked-"
+                    + "Text + insertText 提交模拟（组"
+                    + "字投递本体，组字提交成形 + 无"
+                    + "标签提交负对照在证据面，fix_"
+                    + "hashtag_fullchain_20261204）；"
+                    + "物理键投递与真 IME 词库行为不"
+                    + "在证据面，归真机终判。"),
+                steps: UITestScenarioHashtag
+                    .steps),
+            UITestScenarioDef(
+                name: "editor_body_tap_focus",
+                fixture: .longtext,
+                grades: grades(
+                    "TF239 续（fix_editor_tap_"
+                    + "session）：正文点按落焦全链"
+                    + "——机制替换后点按路径无应用"
+                    + "代码（可选性恒开、原生落"
+                    + "焦），本景以原生落焦等效动"
+                    + "作序列驱动（closestPosi-"
+                    + "tion 求落点→becomeFirst-"
+                    + "Responder→selectedRange "
+                    + "落点），证会话建立链（focus "
+                    + "begin→在席编辑态→kb "
+                    + "visible=1→落点逐值）+ 长"
+                    + "按仲裁两态回读（非编辑否"
+                    + "决/编辑放行）+ 真输入落模"
+                    + "型 + 辞焦收口；物理触摸投"
+                    + "递一段已由 0.9.115 真机 "
+                    + "Diag 实证（触摸到达本视图 "
+                    + "20 次），新机制下该段之后"
+                    + "再无应用代码，不在本景证据"
+                    + "面，归真机终判互补。"),
+                steps: UITestScenarioBodyTapFocus
                     .steps),
             UITestScenarioDef(
                 name: "media_content_convergence",

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # 生成 docs/DOCS.md 第三节（证据层名录）的唯一工具
 # （2026-12-02 索引 B1 改造立，评估与方案见
-# docs/reports/eval_docs_index_duplication_20261202.md，
-# 落地账见 docs/reports/fix_docs_index_generated_20261202.md）。
+# docs/archive/docs-governance/eval_docs_index_duplication_20261202.md，
+# 落地账见 docs/archive/docs-governance/fix_docs_index_generated_20261202.md）。
 #
 # 口径（生成纪律见 DEVELOPMENT.md 第七章 7.7）：
 #  - §三整段由本脚本从磁盘文件机械生成，禁止手写、手改；
@@ -94,7 +94,7 @@ def collect(root):
     目录字节序定序。曾只按文件名排序，同名项靠稳定排序保留
     rglob 的文件系统遍历序，落码机与 CI 生成序不一致致
     verify D3 在 CI 判红（2026-12-02 定因，见
-    docs/reports/fix_ci_docs_index_order_20261202.md）。
+    docs/archive/docs-governance/fix_ci_docs_index_order_20261202.md）。
     """
     reports_dir = root / "docs" / "reports"
     archive_dir = root / "docs" / "archive"

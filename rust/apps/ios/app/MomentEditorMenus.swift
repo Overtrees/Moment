@@ -31,6 +31,8 @@ extension EditorView {
                     editor.cardMenuBlockId = nil
                     editor.exitCardEdit(via: "scrim")
                 }
+                // P-06：遮罩为冗余关闭路、无障碍隐藏。
+                .accessibilityHidden(true)
             cardMenuPanel(block: blk, hasEdit: hasEdit)
                 .frame(width: 216)
                 .position(x: panelLeftX(block: blk,
@@ -51,11 +53,19 @@ extension EditorView {
                 instance: editor.cardMenuBlockId ?? "-",
                 actions: [
                     "edit": { _ in
+                        // 形态 U：菜单泛化全块型
+                        // 后本面在文本族菜单在席时
+                        // 亦存在；edit 动作只对有
+                        // 编辑项的块型可达（与菜单
+                        // 项同集派生），余者恒不触
+                        // 发（与手指同界）。
                         if let blk = editor.blocks.first(
                             where: {
                                 $0.id
                                     == editor.cardMenuBlockId
-                            }) {
+                            }),
+                           EditorModel.editCardTypes
+                            .contains(blk.type) {
                             cardMenuEditAction(blk)
                         }
                     },
@@ -104,8 +114,30 @@ extension EditorView {
         return min(max(x, 12), max(12, viewW - panelW - 12))
     }
 
-    /// 卡片浮层菜单本体（Web .card-menu-panel：项与
-    /// ••• 菜单同 menuItem 度量，浮层档、radius 22）。
+    /// 删除项标题键分派（形态 U 等价账）：统一层
+    /// 承接两族旧标题——卡族「删除此块」（editor.
+    /// delete_block）、文本族「删除块」（menu.
+    /// delete_block），五语中四语两键字面不同（仅
+    /// en 同值），标题须逐族保原值（甲逐项等价底
+    /// 线）。文本族判据 = 内容可打字/成列（isText/
+    /// isList）且非代码块——代码块 2026-11-28 已
+    /// 归卡机制、标题随卡族。本分派只决定标题字
+    /// 面：不决定菜单呈现（全块型无条件）与项集
+    /// （editCardTypes 派生），亦不读结构原子分类
+    /// 集（解耦硬约束）。
+    private func deleteTitleKey(
+        for block: BlockState) -> String {
+        (block.isText || block.isList)
+            && block.type != "codeBlock"
+            ? "menu.delete_block"
+            : "editor.delete_block"
+    }
+
+    /// 拾起浮层菜单本体（Web .card-menu-panel：项
+    /// 与 ••• 菜单同 menuItem 度量，浮层档、radius
+    /// 22）。形态 U 后全块型共用：有编辑项的块型出
+    /// 编辑+删除，余者只出删除（面板高随项数派生，
+    /// 仅删除恒 64 与旧文本族面板逐值相同）。
     private func cardMenuPanel(block: BlockState?,
                                hasEdit: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -115,7 +147,9 @@ extension EditorView {
                 }
             }
             if let block {
-                menuItem(icon: Icons.trash, title: Lang.t("editor.delete_block"),
+                menuItem(icon: Icons.trash,
+                         title: Lang.t(
+                            deleteTitleKey(for: block)),
                          danger: true) {
                     // 菜单/编辑态的收口已随 delete-
                     // Block 模型单点（fix_card_edit_
@@ -146,112 +180,6 @@ extension EditorView {
         } else {
             editor.enterCardEdit(block)
         }
-    }
-
-    /// 块类型转换菜单呈现层（0.9.47）：锚定/翻转/钳
-    /// 制与 cardMenuLayer 同口径；由按压引擎拾起时
-    /// 置位 blockMenuBlockId（行侧 onPickup），转入
-    /// 拖动自动收起、原地松手留存，点遮罩关闭。项
-    /// 集 = 旧 .contextMenu 全集（文本块七项转换 +
-    /// 删除块；非文本非卡行只有删除块），面板高按
-    /// 项数（menuItem 50/项 + 内距 14）、上限 340
-    /// 超出内滚。
-    var blockMenuLayer: some View {
-        GeometryReader { geo in
-            let menuBid = editor.blockMenuBlockId ?? ""
-            let blk = editor.blocks.first { $0.id == menuBid }
-            let top = (blk?.frameMinY ?? 160)
-                + (editor.twoPaneIndependent ? 155 : 0)
-            let bh = blk?.height ?? 24
-            let itemCount = (blk?.isText == true ? 7 : 0) + 1
-            let panelH = min(CGFloat(itemCount) * 50 + 14,
-                             340)
-            let below = top + bh + 8
-            let panelTop = below + panelH
-                > geo.size.height - 12
-                ? max(12, top - 8 - panelH)
-                : below
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    editor.blockMenuBlockId = nil
-                }
-            blockMenuPanel(block: blk)
-                .frame(width: 216, height: panelH)
-                .position(x: panelLeftX(block: blk,
-                                        panelW: 216,
-                                        viewW: geo.size.width)
-                            + 108,
-                          y: panelTop + panelH / 2)
-        }
-    }
-
-    /// 类型转换菜单本体（项与动作 = 旧 .contextMenu
-    /// 全集同义；浮层档、radius 22 与卡菜单同形态）。
-    private func blockMenuPanel(block: BlockState?)
-        -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let block, block.isText {
-                    menuItem(icon: Icons.textAlignleft,
-                             title: Lang.t("menu.paragraph")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "paragraph")
-                    }
-                    menuItem(icon: Icons.textformatSize,
-                             title: Lang.t("slash.heading1")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "heading",
-                                            level: 1)
-                    }
-                    menuItem(icon: Icons.textformatSize,
-                             title: Lang.t("slash.heading2")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "heading",
-                                            level: 2)
-                    }
-                    menuItem(icon: Icons.textformatSize,
-                             title: Lang.t("slash.heading3")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "heading",
-                                            level: 3)
-                    }
-                    menuItem(icon: Icons.checklist,
-                             title: Lang.t("slash.todo")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "todo")
-                    }
-                    menuItem(icon: Icons.quoteOpening,
-                             title: Lang.t("slash.quote")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "quote")
-                    }
-                    menuItem(icon: Icons.exclamationmarkBubble,
-                             title: Lang.t("callout.tip")) {
-                        editor.blockMenuBlockId = nil
-                        editor.setBlockType(block,
-                                            type: "callout")
-                    }
-                }
-                if let block {
-                    menuItem(icon: Icons.trash, title: Lang.t("menu.delete_block"),
-                             danger: true) {
-                        editor.blockMenuBlockId = nil
-                        editor.deleteBlock(block)
-                        DiagLog.shared.log(.info,
-                            "DRAG menu delete id=\(block.id)")
-                    }
-                }
-            }
-            .padding(7)
-        }
-        .overlayCard()
     }
 
     /// 斜杠/链接面板浮层（从 body 拆出独立计算属性：
@@ -734,6 +662,119 @@ extension EditorView {
             ui.linkError = false
         } else {
             ui.linkError = true
+        }
+    }
+
+    /// MD 悬浮条（恢复 122 mdBarLayer 形态、
+    /// 用户 2026-12-06 裁定）：胶囊控件本身悬
+    /// 浮于系统键盘上方、无条形底衬——有非零
+    /// 选区 = 套用项胶囊横滑条（项集 = 基础组，
+    /// 普查 F6；点项 applySlashFromSelection
+    /// 套用不丢选区）；仅光标 = 样式钮胶囊开
+    /// 浏览面板（openSlashBrowse、入口③）。呈
+    /// 现条件与 122 同：编辑会话在位 ∧ 斜杠面
+    /// 板未开（面板在位时条让位），挂载点在
+    /// EditorView 本体 ZStack、显隐随键盘（宿
+    /// 主层以 kbVisible 把关）。
+    /// 停靠根治（122 真机落点失准的根）：底距
+    /// 不再走 kbPad 安全区派生（settleKbPad 的
+    /// sb 是量测类口径），改认 EditorUI.kbHeight
+    /// ——键盘通知 end 帧真高（与 kbVisible 同
+    /// 一单点喂入），条底 = 键盘顶 + 6；层帧
+    /// 显式满幅（Spacer 顶底定位有据）。
+    var mdBarLayer: some View {
+        Group {
+            if editor.slashBlockId == nil,
+               editor.editingBlockId != nil
+                || editor.focusBlockId != nil {
+                VStack(spacing: 0) {
+                    Spacer()
+                    Group {
+                        if editor.liveSelHasRange {
+                            ScrollView(.horizontal,
+                                       showsIndicators:
+                                        false) {
+                                HStack(spacing: 6) {
+                                    ForEach(
+                                        SlashCmds.all
+                                            .filter {
+                                                $0.group == 0
+                                            },
+                                        id: \.act) {
+                                        cmd in
+                                        Button {
+                                            editor
+                                                .applySlashFromSelection(
+                                                    cmd.act)
+                                        } label: {
+                                            HStack(
+                                                spacing: 4) {
+                                                Image(
+                                                    systemName:
+                                                        cmd.icon)
+                                                Text(cmd
+                                                    .title)
+                                            }
+                                            .font(FontFactory
+                                                .font(
+                                                    size: f13,
+                                                    weight: .regular))
+                                            .foregroundStyle(
+                                                T.textMain)
+                                            .padding(
+                                                .horizontal,
+                                                10)
+                                            .padding(
+                                                .vertical,
+                                                6)
+                                            .glassControl(
+                                                radius:
+                                                    Radius.pill)
+                                        }
+                                        .buttonStyle(
+                                            .plain)
+                                    }
+                                }
+                                .padding(.horizontal,
+                                         10)
+                            }
+                        } else {
+                            HStack(spacing: 0) {
+                                Button {
+                                    editor
+                                        .openSlashBrowse()
+                                } label: {
+                                    Image(systemName:
+                                        Icons
+                                        .textformatSize)
+                                        .font(FontFactory
+                                            .font(
+                                                size: f15,
+                                                weight: .regular))
+                                        .foregroundStyle(
+                                            T.textMain)
+                                        .frame(width: 40,
+                                               height: 32)
+                                        .glassControl(
+                                            radius:
+                                                Radius.pill)
+                                }
+                                // P-06：纯图标钮补标签
+                                // （三入口③样式钮）。
+                                .accessibilityLabel(
+                                    Lang.t(
+                                        "a11y.md_styles"))
+                                .buttonStyle(.plain)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 10)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity,
+                       maxHeight: .infinity)
+                .padding(.bottom, ui.kbHeight + 6)
+            }
         }
     }
 
