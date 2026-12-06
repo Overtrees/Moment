@@ -46,7 +46,8 @@ pub(super) fn blur_title_if_focused() {
     if let Some(active) = doc.active_element() {
         if active == el {
             let html: &web_sys::HtmlElement = el.unchecked_ref();
-            html.blur();
+            // blur 失败不挡关闭流；显式丢弃 Result，避免 must_use 静默
+            let _ = html.blur();
         }
     }
 }
