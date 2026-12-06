@@ -157,8 +157,15 @@
 - SQLite 双写观察期计数器出口达成后翻旗标、发默认 sqlite
   切换版（见上）。
 - 应用自定义备忘背景不写 theme-color 另线登记。
-- 诊断残 gap：PDF 导出/选区端点只有 Diag 无桥检测路、Web 无
-  DD211 等价普查锁，待立项。
+- 诊断残 gap 已立项（见
+  `docs/reports/plan_diag_gap_bridge_web_dd211_20261206.md`）：
+  原生 PDF 成功链已有桥工具 `export_probe`，失败决策支
+  （`PDF make create/nav failed`、`PDF draw failed`）仍无
+  主动桥激发路；原选区端点 `EDIT xsel` 已随游程化退役，
+  现行面由 `editor_selection_crossline` 覆盖（收拢 `clear`
+  行断言为可选）。Web 已有 verify §54 普查锁，但若干决策
+  行仅登记 `diag:`、PDF 失败支尚有未入册记行，与 DD211
+  桥可达性维未完全同构，按该报告分阶补齐。
 - 多人/同步、容量、iCloud：已定案归原生 app 阶段，Web 端不做
   （原生等开发者计划就绪后接入，当前仅留 backup provider 接口缝）。
 - GitHub 历史重写后的缓存清理走工单通道，等平台处理，无仓库侧动作。
