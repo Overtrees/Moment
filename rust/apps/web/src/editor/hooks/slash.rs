@@ -3,6 +3,7 @@
 //! 逐字搬移，只做文件组织，行为不变。
 
 use super::super::*;
+use dioxus_core::spawn_forever;
 
 /// 行内斜杠命令：不改块类型，由 JS 桥对选区就地执行。
 pub(in crate::editor) const INLINE_ACTS: &[&str] = &["bold", "italic", "highlight", "code", "strikethrough", "hashtag"];
@@ -38,7 +39,11 @@ pub(in crate::editor) fn use_slash_click(
                 // （__mnInline + editor_html_to_inlines）
                 // 会把标记解析成行内节点、腐蚀源码形态。
                 let in_src = md_edit.read().as_deref() == Some(bid.as_str());
-                spawn(async move {
+                // spawn_forever：slash_click.set(None) 会再入
+                // 本 effect 并 cancel 普通 spawn，strip 已做
+                // 完 convert 却被掐掉 → 编辑态内再套用表观
+                // 「只剥 /、骨架不换」（MB-C，2026-12-06）。
+                spawn_forever(async move {
                     if in_src {
                         let js = format!(
                             "dioxus.send(window.__mnInlineSrc ? window.__mnInlineSrc({}, {}) : '');",
@@ -115,7 +120,7 @@ pub(in crate::editor) fn use_slash_click(
                 op_insert_media_placeholder(&mut doc2, &bid, act == "gallery", &mut focus_req2);
                 persist.call(doc2.read().clone(), title.read().clone(), data);
             } else {
-                spawn(async move {
+                spawn_forever(async move {
                     let js = format!(
                         "dioxus.send(window.__mnStripSlash ? window.__mnStripSlash({}) : '');",
                         serde_json::to_string(&bid).unwrap_or_default()
