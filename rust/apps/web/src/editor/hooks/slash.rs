@@ -15,7 +15,7 @@ pub(in crate::editor) fn use_slash_click(
     mut slash_click: Signal<Option<(String, String)>>,
     focus_req: Signal<Option<(String, usize)>>,
     md_edit: Signal<Option<String>>,
-    dom_set: Signal<Option<(String, String, usize)>>,
+    mut dom_set: Signal<Option<(String, String, usize)>>,
     persist: PersistHandle,
     mut active_edit: Signal<Option<String>>,
 ) {
@@ -140,12 +140,14 @@ pub(in crate::editor) fn use_slash_click(
                     let mut doc = doc;
                     let mut focus_req = focus_req;
                     let mut md_edit = md_edit;
-                    if let Some((_src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
-                        // MD 双态应用（甲线 §2.5）：块已置
-                        // 源码编辑态、将以 mdsrc 形态重挂，
-                        // 落焦走挂载武装（与 dispatch
-                        // slashApply 臂同口径）。
+                    if let Some((src, off)) = op_convert(&mut doc, &bid, &act, &html, pos, &mut focus_req, &mut md_edit) {
+                        // MD 双态：非受控 mdsrc 换骨架须
+                        // dom_set 回写（与 dispatch slashApply
+                        // 同口径；仅 focus arm 不够，MB-C）。
                         sync_arm_md_focus_at(&bid, off);
+                        if md_edit.read().as_deref() == Some(bid.as_str()) {
+                            push_md_src_dom(&mut dom_set, &bid, &src, off);
+                        }
                     }
                     persist.call(doc.read().clone(), title.read().clone(), data);
                 });

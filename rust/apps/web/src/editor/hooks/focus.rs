@@ -5,6 +5,7 @@
 
 use super::super::*;
 
+use dioxus_core::spawn_forever;
 /// 面板/焦点信号组（use_panel_fx 返回）：斜杠面板、焦点
 /// 请求、卡片落点、链接表单与媒体请求信号。
 pub(in crate::editor) struct PanelFx {
@@ -203,7 +204,9 @@ use_effect(move || {
     let req = dom_set.read().clone();
     if let Some((bid, html, off)) = req {
         dom_set.set(None);
-        spawn(async move {
+        // spawn_forever：dom_set.set(None) 会再入本 effect；
+        // 普通 spawn 会被掐断导致 __mnSetHtml 未达（MB-C）。
+        spawn_forever(async move {
             let js = format!(
                 "if (window.__mnSetHtml) {{ window.__mnSetHtml({}, {}, {}); dioxus.send(1); }} else {{ dioxus.send(0); }}",
                 serde_json::to_string(&bid).unwrap_or_default(),

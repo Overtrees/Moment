@@ -1205,6 +1205,20 @@
       slashFollowBid = el.dataset.bid;
       slashFollowLast = a;
       dioxus.send(JSON.stringify({ op: 'slash', id: el.dataset.bid, filter: query, x: a.x, y: a.y, b: a.b }));
+      // 面板入树触发 Dioxus 重渲时，mdsrc 可能短暂失焦并
+      // 落到邻接 .run-host；后续过滤词打进错块、面板被关
+      // （MB-C「编辑态内打 / 开菜单」失败根因）。双 rAF 等
+      // 重渲落定后夺回令牌末光标。
+      const keepBid = el.dataset.bid;
+      const keepOff = slashAt + 1 + query.length;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const cur = root.querySelector('[data-bid="' + keepBid + '"]');
+          if (!cur || document.activeElement === cur) return;
+          if (typeof window.__mnFocus === 'function') window.__mnFocus(keepBid, keepOff);
+          else cur.focus();
+        });
+      });
     } else if (panel) {
       delete el.dataset.slashPos;
       dioxus.send(JSON.stringify({ op: 'slashClose' }));
@@ -1559,9 +1573,12 @@
     const t = e.target;
     if (!t || !t.closest) return;
     // 点面板外关闭斜杠面板（斜杠审计 S9，原版口径；点别的块
-    // 同样关闭，不再把面板钉在旧块上）
+    // 同样关闭，不再把面板钉在旧块上）。入口③顶栏钮同在
+    // #editor-root 内：pointerdown 已开面板后，同一次手势
+    // 的 click 会冒泡到此把面板立刻关掉（MB-A3）——开面板
+    // 钮本身不算「面板外」。
     const sp = document.getElementById('slash-panel');
-    if (sp && !t.closest('#slash-panel')) {
+    if (sp && !t.closest('#slash-panel') && !t.closest('.editor-fab.md-menu')) {
       dioxus.send(JSON.stringify({ op: 'slashClose' }));
     }
     if (t.closest('button, input, label')) return;
@@ -2083,7 +2100,16 @@
   // 点取不到（选区已撤/落在源码块）记行放弃——浮
   // 条点按已 preventDefault 保选区，正常路径恒可取。
   window.__mnMdApply = (act) => {
-    const ends = nativeEnds();
+    // 浮条点项：pointerdown 后宿主重渲/按钮抢焦可能收拢
+    // 选区，nativeEnds 读空（MB-A 逐段套用失败）。先回退
+    // selectionchange 缓存的 savedRange 再读端点。
+    let ends = nativeEnds();
+    if ((!ends || ends.collapsed) && savedRange && root.contains(savedRange.startContainer)) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange.cloneRange());
+      ends = nativeEnds();
+    }
     if (!ends || ends.collapsed) { mnNote('md apply dropped: no span act=' + act); return; }
     const ord = orderPair(ends.a, ends.f);
     if (!ord) { mnNote('md apply dropped: unordered act=' + act); return; }
@@ -2100,7 +2126,14 @@
   // 段级项套当前段、行内/公式项走各自分发）。光标
   // 不在可编辑块内记行放弃。
   window.__mnOpenMdMenu = () => {
-    const sel = window.getSelection();
+    // 顶栏钮 pointerdown 若未拦住抢焦，选区会先收拢；
+    // 与 mdApply 同口径回退 savedRange（MB-A3）。
+    let sel = window.getSelection();
+    if ((!sel.rangeCount || !nodeBlockEl(sel.anchorNode)) && savedRange && root.contains(savedRange.startContainer)) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange.cloneRange());
+      sel = window.getSelection();
+    }
     const el = sel.rangeCount ? nodeBlockEl(sel.anchorNode) : null;
     const host = el ? hostOf(el) : null;
     if (!el || !host || !host.isContentEditable) {

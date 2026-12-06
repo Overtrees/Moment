@@ -1469,11 +1469,18 @@ pub(super) fn MdApplyBar(
                 || c.act == "paragraph"
         })
         .collect();
-    let bar_w = items.len() as f64 * 38.0 + 8.0;
+    // 窄视口（手机 393）单行 11 项会溢出，CSS flex-wrap
+    // 折行；几何按折后宽高落点，避免末项（公式）落在
+    // viewport 外（MB-F Playwright 点不中）。
+    let raw_w = items.len() as f64 * 38.0 + 8.0;
+    let bar_w = raw_w.min(vw - 16.0);
+    let cols = ((bar_w - 8.0) / 38.0).floor().max(1.0);
+    let rows = ((items.len() as f64) / cols).ceil().max(1.0);
+    let bar_h = rows * 38.0 + 8.0;
     let left = (anchor_x - bar_w / 2.0)
         .max(vx + 8.0)
         .min((vx + vw - bar_w - 8.0).max(vx + 8.0));
-    let mut top = anchor_top - 50.0;
+    let mut top = anchor_top - bar_h - 8.0;
     if top < vy + 70.0 {
         top = anchor_bottom + 8.0;
     }
@@ -1494,7 +1501,9 @@ pub(super) fn MdApplyBar(
                         let act = c.act;
                         move |e: Event<PointerData>| {
                             e.prevent_default();
-                            md_bar.set(None);
+                            // 勿先卸浮条：卸载触重渲会收拢选区，
+                            // 异步 __mnMdApply 读不到跨段端点（MB-A）。
+                            // 卸条由 mdApply / mdBarClose 负责。
                             spawn(async move {
                                 let js = format!(
                                     "window.__mnMdApply && window.__mnMdApply({}); dioxus.send(null);",
@@ -1561,6 +1570,21 @@ pub(super) fn md_enter_key(e: &Event<KeyboardData>) -> bool {
 /// spawn 偶能存活。未安装时跳过（桥随编辑器挂载先行安装）。
 /// off 变体（sync_arm_md_focus_at）供斜杠 MD 应用路以
 /// 换算落点武装（甲线 §2.5），末尾口径经无参版沿用。
+
+/// MD 源码套用后回写非受控 mdsrc DOM（web-md-bistate）：
+/// EditableDiv 用 use_hook 锁初始 HTML，同块换骨架（标题→
+/// 引用等）模型已变但活 DOM 不重挂——只靠 sync_arm_md_focus
+/// 会表现为「只剥 /、骨架不换」（MB-C，2026-12-06）。
+/// 与智能前缀 / 粘贴同路走 dom_set → __mnSetHtml。
+pub(super) fn push_md_src_dom(
+    dom_set: &mut Signal<Option<(String, String, usize)>>,
+    bid: &str,
+    src: &str,
+    off: usize,
+) {
+    dom_set.set(Some((bid.to_string(), md_source_painted_html(src), off)));
+}
+
 pub(super) fn sync_arm_md_focus_at(bid: &str, off: usize) {
     let Some(w) = web_sys::window() else { return };
     let wv: &wasm_bindgen::JsValue = w.as_ref();

@@ -2840,6 +2840,21 @@ mod md_bistate_tests {
         assert_eq!(src2, "# 甲 乙", "多行正文折行为单行（Heading 分类限单行）");
     }
 
+    #[test]
+    fn md_source_quote_rich_highlight() {
+        let text = "想起上周看的书里那句话：==所谓的边界，只是我们还没习惯的过渡带==";
+        let (src, _) = md_source_for("quote", text, text.encode_utf16().count());
+        assert!(src.starts_with("> "), "got {src:?}");
+        assert!(!src.contains('#'), "{src:?}");
+        assert!(src.contains("所谓的边界"), "{src:?}");
+    }
+
+    #[test]
+    fn md_source_quote_from_heading() {
+        let (src, _) = md_source_for("quote", "# 双态标题行", 7);
+        assert_eq!(src, "> 双态标题行");
+    }
+
     /// 引用/待办：逐行包前缀，落点按行换算（含令牌在
     /// 第二行时 +该行前缀）。
     #[test]

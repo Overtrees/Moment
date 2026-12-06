@@ -83,7 +83,7 @@ use ops::{
     op_md_apply_span, op_paste_text, op_replace_range, op_split, step_redo, step_undo, HistSnap,
 };
 pub(crate) use ops::recover_pending_input;
-use render::{slash_record_recent, sync_arm_md_focus_at, text_runs, MdApplyBar, RunSeg, RunSegView, SlashPanel};
+use render::{push_md_src_dom, slash_record_recent, sync_arm_md_focus_at, text_runs, MdApplyBar, RunSeg, RunSegView, SlashPanel};
 use export::{
     animate_export_close, begin_export_open, collect_export_assets, collect_export_files,
     doc_to_html, download_text, export_char_count, export_filename, memo_to_markdown,
@@ -728,6 +728,9 @@ pub fn Editor(
                 // fab 同口径 pointerdown 先行触发（不等
                 // 抬手、防焦点转移先行收拢光标）。
                 onpointerdown: move |e: Event<PointerData>| {
+                    // preventDefault 保编辑区光标：否则按钮抢焦后
+                    // __mnOpenMdMenu 读不到 caret 块（MB-A3）。
+                    e.prevent_default();
                     e.stop_propagation();
                     spawn(async move {
                         let mut eval = document::eval(

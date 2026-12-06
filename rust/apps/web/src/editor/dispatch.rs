@@ -523,14 +523,17 @@ pub(super) fn handle_bridge_msg(
                 // 占位块路径（S4）：桥已 strip 掉令牌，但整块将被
                 // 占位块替换，html 不再使用
                 op_insert_media_placeholder(&mut doc, bid, act == "gallery", &mut focus_req);
-            } else if let Some((_src, off)) =
+            } else if let Some((src, off)) =
                 op_convert(&mut doc, bid, act, html, pos, &mut focus_req, &mut md_edit)
             {
-                // MD 双态应用（甲线 §2.5）：块已置源码编
-                // 辑态、将以 mdsrc 形态重挂——落焦走挂载
-                // 武装（sync_arm_md_focus_at），不再走
-                // dom_set 回写旧节点。
+                // MD 双态应用（甲线 §2.5）：源码编辑态块是
+                // 非受控 EditableDiv（use_hook 锁初始 HTML），
+                // 同块换骨架必须 dom_set → __mnSetHtml 回写；
+                // 仅 sync_arm_md_focus_at 不够（MB-C 根因）。
                 sync_arm_md_focus_at(bid, off);
+                if md_edit.read().as_deref() == Some(bid) {
+                    push_md_src_dom(&mut dom_set, bid, &src, off);
+                }
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
@@ -589,6 +592,14 @@ pub(super) fn handle_bridge_msg(
                 op_md_apply_span(&mut doc, act, a_bid, a_off, f_bid, f_off, &mut md_edit)
             {
                 sync_arm_md_focus_at(&fbid, off);
+                // 同 slashApply：选区套用后首段若仍在源码
+                // 编辑态，回写活 DOM（非受控锁初始 HTML）。
+                if md_edit.read().as_deref() == Some(fbid.as_str()) {
+                    if let Some(loc) = find_loc(&doc.read(), &fbid) {
+                        let src = node_at(&doc.read(), loc).plain_text();
+                        push_md_src_dom(&mut dom_set, &fbid, &src, off);
+                    }
+                }
             }
             persist.call(doc.read().clone(), title.read().clone(), data);
         }
