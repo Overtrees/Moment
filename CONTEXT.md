@@ -125,9 +125,9 @@
   `export` 红且本机 8097 原版对照 SKIP。已登记红 4 支仍红
   （维持登记）：`probe_bridge_input` B-12、`probe_batch3`
   占位盒、`probe_slash_anchor` K5、`probe_b_group` B-7。
-  visual 待办段已改双态预览 + 智能前缀量真型勾选圈，但本机
-  缺 `real_backup.zip` 与 section-header `fw 700≠600`
-  基线未清。
+  visual 待办段已改双态预览 + 智能前缀量真型勾选圈；
+  section-header 字重已按 700 锁定（不再把 `fw 700≠600`
+  当未决冲突）。本机缺 `real_backup.zip` 的视觉夹具仍挂。
 - PDF 自绘阶段二未启动：五项裁定与计划已定案在案（公式栅格 +
   TeX 衬底、URL 图有界预取、链接注释、双栏独立流分页、合并
   逐篇起新页），启动门为现行版装机判读后。

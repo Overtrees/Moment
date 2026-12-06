@@ -22,7 +22,7 @@ ok('avatar 72x72', near(avatarBox.w, 72) && near(avatarBox.h, 72), `${avatarBox.
 const triggerH = await page.$eval('.glass-search-trigger', (e) => e.getBoundingClientRect().height);
 ok('search trigger height 66', near(triggerH, 66), triggerH);
 const sh = await page.$eval('.section-header', (e) => { const cs = getComputedStyle(e); return { fs: cs.fontSize, fw: cs.fontWeight }; });
-ok('section-header 14px/600', sh.fs === '14px' && sh.fw === '600', JSON.stringify(sh));
+ok('section-header 14px/700', sh.fs === '14px' && sh.fw === '700', JSON.stringify(sh));
 const rowRadius = await page.$eval('.list-item', (e) => getComputedStyle(e).borderRadius);
 ok('list row radius 32', rowRadius === '32px', rowRadius);
 const newInFirstGroup = await page.evaluate(() => {
