@@ -18,8 +18,10 @@
 // 编辑器图面同形异步。并入 MEDIA_URL_CACHE 后回列
 // 首帧即带 src 的 img。旧构建负对照：①②④ 必红。
 // 用法：node tests/probe_img_firstframe.mjs [baseUrl]
-import { chromium } from 'playwright';
+import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+
+const exe = process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 
 const BASE = process.argv[2] || 'http://127.0.0.1:8901';
 let pass = 0, fail = 0;
@@ -84,7 +86,7 @@ async function solidPng(page, w, h, rgb) {
   }, [w, h, rgb]);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
 const ctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, locale: 'zh-CN',
 });
