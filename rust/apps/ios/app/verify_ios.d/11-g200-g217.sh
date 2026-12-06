@@ -6667,7 +6667,7 @@ else
   bad "RD252 公式源区间机制漂移：$RD252OUT"
 fi
 
-echo "[256] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊/完成迁入）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）"
+echo "[256] 0.9.122 装机判读四件根治（fix_native_123_verdicts_20261205：工具栏整替键盘附件条（系统停靠/去长胶囊）/ 拾起自创会话辞焦 / 快照等比缩放+抓握补偿+缩放单点；正文蓝字与待办字形锚的锁在 [236]/RD251-4 改判、本组锁其余三件的新机制形态；行为判读归装机（附件条停靠 + DRAG converge kb-suppress 记行 + 拾起手感）与桥景 hashtag_pill_roundtrip 改判期望）。0.9.125 改判（用户 2026-12-06）：完成 ✓ 回页眉竖向胶囊原位、附件条只承 MD 内容；宿主高度显式单点（0.9.124 装机条身被键盘面盖住根治）——KB256-2/3 据此改判并注血统"
 KB256OUT=$(python3 - <<'PYEOF'
 import sys
 def rd(p):
@@ -6676,6 +6676,9 @@ def rd(p):
     except OSError:
         return ""
 acc = rd("MomentEditorAccessory.swift")
+bar = (acc.split("struct MdAccessoryBar", 1)[1]
+       .split("/// 附件条宿主", 1)[0]
+       if "struct MdAccessoryBar" in acc else "")
 menus = rd("MomentEditorMenus.swift")
 text = rd("MomentEditorText.swift")
 runview = rd("MomentEditorRunView.swift")
@@ -6722,23 +6725,35 @@ need("KB256-1 bar-retired",
 # KB256-2 素条形态：条面 = 直角 material（外
 # 层长胶囊零残留为负对照）、控件自身小胶囊
 # 保留（glassControl 至少两处 = 套用项 + 样
-# 式钮）、内容两态 + 完成勾在位。
+# 式钮）、内容两态。完成勾不在条（0.9.125
+# 改判负对照：条内 finish 调用与勾字形零残
+# 留）；宿主高度显式单点（barHeight + 安全
+# 区清零 + 布局高记行，0.9.124 遮盖根治）。
 need("KB256-2 plain-bar",
-     ".background(.regularMaterial)" in acc
+     "GlassCompositeFace" in acc
+     and ".regularMaterial" not in acc
      and "RoundedRectangle" not in acc
      and acc.count(".glassControl(") >= 2
      and "liveSelHasRange" in acc
      and "openSlashBrowse()" in acc
      and "applySlashFromSelection(" in acc
-     and "finishEditingSession()" in acc)
+     and "finishEditingSession()" not in bar
+     and "CheckmarkGlyph" not in bar
+     and "static let barHeight" in acc
+     and "safeAreaRegions = []" in acc
+     and "EDIT accessory host h=" in acc)
 # KB256-3 完成单点：定义恰一（Accessory 段）、
-# 旧 Header 本体退役（负对照）、页眉圆钮回归
-# （moreMenuButton 在位、moreCapsule 零残留）。
+# 旧 Header 本地体退役（负对照）；✓ 呈现回
+# 页眉竖向胶囊（0.9.125 用户裁定恢复 2026-
+# 11-27 规格：moreCapsule 在位 + 勾字形 +
+# 展开高 92；moreMenuButton 纯圆钮形退役）。
 need("KB256-3 done-single-point",
      acc.count("func finishEditingSession()") == 1
      and "private func finishEditing()" not in header
-     and "private var moreMenuButton" in header
-     and "moreCapsule" not in header)
+     and "private var moreCapsule" in header
+     and "moreMenuButton" not in header
+     and "CheckmarkGlyph()" in header
+     and "expanded ? 92 : 46" in header)
 # KB256-4 会话盖戳（件 3a）：盖戳单点定义恰
 # 一 + 五写点同呼（两协调器 begin/MD 双入口/
 # 斜杠锻造）+ converge 分诊三件（pressStart

@@ -18,10 +18,10 @@
 //     面 + 一层直角 material 素面，控件直接落
 //     条面；各控件自身的小胶囊（样式钮/套用项
 //     的 glassControl pill）按终裁保留不动；
-//   · 完成 ✓ 迁入条内尾端（裸勾、46 宽命中
-//     域），页眉胶囊展开机制退役、••• 回归纯
-//     圆钮（桥面 editor.doneCapsule 与 expand/
-//     collapse 记行保留、语义改判见 Header）。
+//   · 完成 ✓ 一度迁入条内尾端——用户
+//     2026-12-06 装机裁定改回原位：页眉竖向
+//     胶囊恢复（MomentEditorHeader.moreCapsule），
+//     本条只承 MD 内容（样式钮/套用项）。
 // 内容普查（迁位不丢功能）：有选区 = Slash-
 // Cmds.all 套用项（applySlashFromSelection）；
 // 仅光标 = 样式钮（openSlashBrowse，入口③）；
@@ -40,9 +40,8 @@ import UIKit
 /// 附件条内容（SwiftUI）：与旧 mdBarLayer 内
 /// 容逐项同体（项集/执行体/字号/各自小胶囊全
 /// 保留），只换承载——无外层容器、无 kbPad 停
-/// 靠；斜杠面板在位时内容让位（只余完成勾，
-/// 与旧条「面板在位时整条让位」的差异 = 完成
-/// 出口恒达、面板自上方盖入不冲突）。
+/// 靠；斜杠面板在位时内容整条让位（与旧条同
+/// 式，完成出口在页眉胶囊、恒达）。
 struct MdAccessoryBar: View {
     @ObservedObject var editor: EditorModel
     // IL197 规矩：body 内消费 Lang.t 必持观察；
@@ -131,38 +130,43 @@ struct MdAccessoryBar: View {
                 }
             }
             Spacer()
-            // 完成（迁入）：裸勾 + 46 宽命中域、
-            // 与页眉旧胶囊勾同字形（Checkmark-
-            // Glyph 同参描边）。
-            Button {
-                editor.finishEditingSession()
-            } label: {
-                CheckmarkGlyph()
-                    .stroke(T.textMain, style: StrokeStyle(lineWidth: 2.8, lineCap: .round, lineJoin: .round))
-                    .frame(width: 22, height: 22)
-                    .frame(width: 46, height: 46)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(
-                Lang.t("editor.done_aria"))
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 10)
-        // 纵距 3：完成命中方改 46 高后条总高与
-        // 迁位前同值（46 + 3×2 = 52）。
+        // 纵距 3 + 内容高 32（样式钮帧）= 条总
+        // 高 38（AccessoryHostView.barHeight 单
+        // 点同值）。完成 ✓ 不在本条：用户
+        // 2026-12-06 裁定改回页眉竖向胶囊原位
+        // （MomentEditorHeader.moreCapsule）。
         .padding(.vertical, 3)
-        // 条面（素条）：直角 material 满宽——非
-        // 旧长胶囊的圆角容器，控件落面即此面。
-        .background(.regularMaterial)
+        // 条面（素条）：直角满宽、走全 App 玻璃
+        // 合成面单点（ultraThinMaterial + 罩层，
+        // 与页眉玻璃钮同族）——0.9.124 用 .regu-
+        // larMaterial 是白带根因（该材质浅色下近
+        // 不透明白、与全 App 玻璃面异族），用户
+        // 2026-12-06 装机点名，整替至单点。
+        .background {
+            GlassCompositeFace(shape: Rectangle(),
+                               control: true)
+        }
     }
 }
 
 /// 附件条宿主（UIKit）：UIHostingController
-/// 承载 SwiftUI 条内容、固有高随内容（intrin-
-/// sicContentSize 通道）——inputAccessoryView
-/// 的系统停靠只认宿主帧高、由系统贴键盘顶呈
-/// 现/随键盘收起，App 侧零几何账。
+/// 承载 SwiftUI 条内容。高度口径（0.9.124 装
+/// 机缺陷根治、用户 2026-12-06 截图实证：条
+/// 下半被键盘面盖住、形同不可见）：原实现把
+/// 帧高全权交给 hosting 的 intrinsicContent-
+/// Size——该值含宿主安全区推导、与系统给附
+/// 件视图的预留高对不齐，键盘窗自条身中段起
+/// 盖。整替为显式高单点：barHeight 常量 +
+/// safeAreaRegions 清空（宿主安全区不入高
+/// 度）+ flexibleHeight 自适应掩码（系统按
+/// intrinsicContentSize 预留的正路），实际
+/// 布局高经 Diag 记行可判读。
 final class AccessoryHostView: UIView {
+    /// 条总高单点：内容 32（样式钮帧/套用项
+    /// 胶囊高）+ 纵距 3×2 = 38。
+    static let barHeight: CGFloat = 38
     private let hosting: UIHostingController<AnyView>
 
     init(editor: EditorModel) {
@@ -176,7 +180,14 @@ final class AccessoryHostView: UIView {
                         LangStore.shared)))
         hosting.sizingOptions =
             [.intrinsicContentSize]
-        super.init(frame: .zero)
+        // 宿主安全区清零：安全区 inset 不得进
+        // 条高（0.9.124 遮盖根因面）。
+        hosting.safeAreaRegions = []
+        super.init(frame: CGRect(
+            x: 0, y: 0, width: 0,
+            height: Self.barHeight))
+        autoresizingMask = [.flexibleWidth,
+                            .flexibleHeight]
         hosting.view.backgroundColor = .clear
         hosting.view.translatesAutoresizingMaskIntoConstraints
             = false
@@ -199,7 +210,18 @@ final class AccessoryHostView: UIView {
     }
 
     override var intrinsicContentSize: CGSize {
-        hosting.view.intrinsicContentSize
+        CGSize(width: UIView.noIntrinsicMetric,
+               height: Self.barHeight)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // 实际布局高判读面：与 barHeight 不符
+        // 即系统预留被改写，装机 Diag 直接读。
+        DiagLog.shared.logOnce(
+            "edit-accessory-host-h-\(Int(bounds.height))",
+            .info,
+            "EDIT accessory host h=\(Int(bounds.height))")
     }
 }
 
@@ -227,7 +249,7 @@ enum EditorAccessory {
 }
 
 extension EditorModel {
-    /// 「完成」单点（件 1 整替）：附件条勾、桥
+    /// 「完成」单点（件 1 整替）：页眉胶囊勾、桥
     /// 面 editor.doneCapsule 的 done 动作两路同
     /// 体——记行 → 撤销待投递聚焦请求 → 系统辞
     /// 焦 → 退出卡编辑态。与旧页眉 finishEditing
