@@ -302,5 +302,5 @@ ok('MB-A3 段级项套当前段：普通段 → 二级标题源码编辑态',
   es?.bid === 'mb-p5' && es.text === '## 负对照乙段落', JSON.stringify(es?.text));
 
 await browser.close();
-L(fails === 0 ? 'PROBE PASS' : `PROBE FAILURES: ${fails}`);
+L(fails === 0 ? 'ALL PASS' : `PROBE FAILURES: ${fails}`);
 process.exit(fails === 0 ? 0 : 1);

@@ -389,5 +389,5 @@ const diagPaste = await readDiagExpect(page, 'sel native-span edit paste a=rh-p3
 ok('Diag 有 sel native-span edit paste 记行', diagPaste.some((l) => String(l).includes('sel native-span edit paste a=rh-p3@3 f=rh-p4@2')), '');
 
 await browser.close();
-L(fails === 0 ? 'PROBE PASS' : 'PROBE FAIL (' + fails + ')');
+L(fails === 0 ? 'ALL PASS' : 'PROBE FAIL (' + fails + ')');
 process.exit(fails === 0 ? 0 : 1);

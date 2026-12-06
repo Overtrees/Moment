@@ -24,4 +24,8 @@ const out = await page.evaluate(async () => {
   return { untyped, typed };
 });
 console.log('SVG blob 实验:', JSON.stringify(out));
+const untypedFail = out?.untyped?.ok === false; // 既定口径：无类型不解码
+const typedOk = out?.typed?.ok === true && out?.typed?.nat === '800x600';
+if (untypedFail && typedOk) console.log('ALL PASS');
 await browser.close();
+process.exit(untypedFail && typedOk ? 0 : 1);

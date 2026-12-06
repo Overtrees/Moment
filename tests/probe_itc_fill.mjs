@@ -222,5 +222,6 @@ function checkAll(tag, m) {
 }
 
 console.log(`\nITC-FILL: pass=${pass} fail=${fail}`);
+if (fail === 0 && pass > 0) console.log('ALL PASS');
 await browser.close();
 process.exit(fail ? 1 : 0);

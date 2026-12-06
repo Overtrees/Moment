@@ -77,11 +77,12 @@
   整树合入 `main`，`main` 自此为双端代码与文档真源；后续
   发布支自 `main` 分出、合回 `main`，不再长期三树分叉。
   处置账见 `docs/DOCS.md`。
-- **Web 生产现行戳 `c4a4675910`**（批七，2026-12-05）：编辑器
-  游程重构（行内派生收敛/游程宿主化/虚拟选区引擎退役）+
-  字数新口径；批一至批六与 SCROLLTRACE 共八次部署账见
-  CHANGELOG。Web MD 双态套用批已合入 `main`（`7c5b1bd8`），
-  正文 hashtag 蓝字形 Web 面同批落地，**尚未部署**（见待办）。
+- **Web 生产现行戳 `0d541c9a88`**（部署树 HEAD
+  `1cd1a69ac4754e03a2fd1a7c878f024724088249`）：Web MD
+  双态套用、正文 hashtag 蓝字形、`pin_guide` / `idb_split`
+  盘上收敛已部署到 https://canopies-moment.pages.dev。
+  批七游程重构（行内派生收敛/游程宿主化/虚拟选区引擎退役）+
+  字数新口径及批一至批六与 SCROLLTRACE 部署账见 CHANGELOG。
 - **SQLite 双写观察期（带旗标口径，2026-11-28 恢复）**：SQLite 主写
   + IDB 差量镜像，冷启对账收敛；恢复首启有库纪元新鲜度门判旧重迁。
   退出判据（2026-12-03 改判为纯计数器口径）：计数器部署日起
@@ -100,25 +101,31 @@
 > 2026-12-06 文档收口：选择架构已拆端改写（iOS 已结 / Web 仍未结）；
 > PLATFORM 观察期出口日历日已对齐计数器口径；出包工具债升格见
 > `docs/WORKFLOW.md` §2.6 与 `rust/apps/ios/tools/doctor_ios_native.sh`。
-> 下列大功能项仍未开工实现，只保留现状与门控。
+> 已部署项改记现行基线；未结项只保留现状与门控，不得删。
 
 
-- Web MD 双态部署待续：双态套用批与正文 hashtag 蓝字形已
-  合入 `main` 未部署；部署门为 CI 转绿（已绿）且构建机全量
-  分诊清零（进行中暂停）。全量 38 FAIL 分诊结论：真缺陷
-  2 处已修（双态热区回车被选区回落劫走、种子 guide 刷新
-  旧形变体），其余为探针漂移、开屏竞速就绪门漏网、基线红
-  与环境抖动，改判与修复已入 `main`（`b6c93c5d`）。
-- 双态部署前未清项（2026-12-06 本机续推）：smoke w2 待办
-  提交链已绿；`probe_md_bistate` 全绿（MB-C/A/F/A3，`3c1f6be9`）；
-  `probe_pin_guide` / `probe_idb_split` 全绿（`288eafb5`：Dual 硬
-  失败改会话 IDB 可写，WebKit OPFS 失败不再只读挡写回）。
-  visual 待办段已改双态预览 + 智能前缀量真型勾选圈，但本机缺
-  `real_backup.zip` 与 section-header `fw 700≠600` 基线未清。
-  仍未绿：`probe_list_cards` 头部几何为批七基线红；已知旧红 4
-  支维持登记（`probe_bridge_input` B-12、`probe_batch3` 占位盒、
-  `probe_slash_anchor` K5、`probe_b_group` B-7）；`probe_img_reserve`
-  基线对照服务是否接线入全量待裁决（现显式 SKIP 记账）。
+- Web MD 双态 / hashtag 蓝字形 / `pin_guide` / `idb_split`
+  已部署到生产 https://canopies-moment.pages.dev（HEAD
+  `1cd1a69ac4754e03a2fd1a7c878f024724088249`，戳
+  `0d541c9a88`）。历史分诊（全量 38 FAIL：真缺陷 2 处已修，
+  其余为探针漂移、开屏竞速就绪门、基线红与环境抖动，改判
+  与修复已入 `main`（`b6c93c5d`））仍作背景，不再作为
+  「未部署」门控。
+- 本机 2026-12-06 5:29–6:04（America/Argentina/La_Rioja）
+  `--live` 第一轮基线：`smoke-rustweb-w2` / `w3` /
+  `probe_pin_guide` / `probe_idb_split` PASS；
+  `probe_list_cards` 本轮也绿，不再记为未修缺陷。
+  `probe_md_bistate` 产品检查已过（MB-C/A/F/A3），本轮因
+  成功句为 `PROBE PASS` 而非 `ALL PASS` 记量法假红（入口
+  契约已补 `ALL PASS`）。`probe_img_reserve` 本轮是超时
+  FAIL，不再按旧 SKIP 记账。四个冒烟（`smoke-rustweb` /
+  `list` / `misc` / `visual`）缺 `real_backup.zip` 仍挂；
+  `export` 红且本机 8097 原版对照 SKIP。已登记红 4 支仍红
+  （维持登记）：`probe_bridge_input` B-12、`probe_batch3`
+  占位盒、`probe_slash_anchor` K5、`probe_b_group` B-7。
+  visual 待办段已改双态预览 + 智能前缀量真型勾选圈，但本机
+  缺 `real_backup.zip` 与 section-header `fw 700≠600`
+  基线未清。
 - PDF 自绘阶段二未启动：五项裁定与计划已定案在案（公式栅格 +
   TeX 衬底、URL 图有界预取、链接注释、双栏独立流分页、合并
   逐篇起新页），启动门为现行版装机判读后。
@@ -127,11 +134,17 @@
     虚拟选区旧路废止，原子块仍独立视图（见 `ARCHITECTURE.md`
     「原生文本层游程化」、`docs/reports/refactor_editor_native_text_run_20261205.md`）。
     装机手指终判归用户侧合流批，不在本文重挂「未做」。
-  - **Web 仍未结**：多 contentEditable 宿主 + 虚拟选区/桥接层
-    仍在；批七游程宿主化已换承载粒度，跨块选区尚未对齐 iOS
-    单原生文本视图方向。专项计划
-    `docs/reports/plan_web_editor_text_run_20261205.md`（大改，
-    另线推进，非文档收口范围）。
+  - **Web 仍未结**：S1–S4 已合入 `main`（S4：虚拟选区引擎
+    退役）；S5 收口未做完，以
+    `docs/reports/impl_web_editor_text_run_s4_20261205.md`
+    登记的运行面为准。本轮 `--live` 运行面：
+    `probe_canvas_focus` / `probe_drag_pickup` /
+    `probe_drag_sort` 绿；`probe_run_host` 产品检查已过，
+    本轮因成功句 `PROBE PASS` 记量法假红（入口契约已补
+    `ALL PASS`）；`probe_bridge_input` 仍红，S4 已说明
+    B-12 与本次退役无涉，不冒充消解。专项计划
+    `docs/reports/plan_web_editor_text_run_20261205.md`
+    （大改，另线推进）。
 - SQLite 双写观察期计数器出口达成后翻旗标、发默认 sqlite
   切换版（见上）。
 - 应用自定义备忘背景不写 theme-color 另线登记。
