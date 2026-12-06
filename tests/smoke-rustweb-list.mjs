@@ -94,10 +94,10 @@ const rowsAfter = await page.$$eval('.list-item', (els) => els.length);
 const bodyText = await page.evaluate(() => document.body.innerText);
 ok('expand shows all + collapse entry', rowsAfter >= 5 && bodyText.includes('收起'));
 
-// 标签 chips：折叠一正文含 #标签甲
-const tags = await page.$$eval('.list-item:has-text("折叠一") .item-tag', (els) => els.map((e) => e.innerText)).catch(() => []);
-console.log('TAGS:', JSON.stringify(tags));
-ok('tag chips with #', tags.includes('#标签甲'));
+// 标签 chips：折叠一正文扫描值含 #标签甲；卡面胶囊剥 #（tag_label / §70，2026-12-04 裁定：蓝色胶囊已承担「这是标签」的信号）
+const tagEls = await page.$$eval('.list-item:has-text("折叠一") .glass-tag.item-tag', (els) => els.map((e) => e.innerText)).catch(() => []);
+console.log('TAGS:', JSON.stringify(tagEls));
+ok('card-face tag capsule without #', tagEls.includes('标签甲') && !tagEls.some((t) => t.startsWith('#')));
 
 // 滑动删除「折叠四」：合成 PointerEvent 横拖到 -168 后点删除
 await page.evaluate(() => {
