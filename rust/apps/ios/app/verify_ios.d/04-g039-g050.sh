@@ -1676,18 +1676,19 @@ else
   bad "E47-5 快捷面单轨接线缺失"
 fi
 # E47-6 检查点接线（F-10 馈入面）：feedUndo-
-# Checkpoint 定义 1 + 调用 3（代码块换行/
-# Shift+Enter 软换行/末尾兜底——普通文本放
-# 行点全集）；模型与核心的 noteTextWillChange
+# Checkpoint 定义 1 + 调用 4（代码块换行/
+# Shift+Enter 软换行/末尾兜底/MD 续行——
+# 普通文本放行点全集）；模型与核心的 noteTextWillChange
 # 各一（馈入单点对接）。沿革：拆分 B10 后
 # feedUndoCheckpoint 定义与三调用随 Block-
 # TextView 迁 MomentEditorText.swift，首腿与
 # bad 回显改指 $ETEXT（锁内容不变）。
 # 改指沿革：拆分 B14 后本锁段面随 EditorModel 迁 MomentEditorModel.swift，相关腿改指 $EMODEL（锁内容不变）。
-if [ "$(grep -c 'feedUndoCheckpoint(' "$ETEXTALL")" = 4 ] \
+# 改判沿革（0.9.123 合流）：F10 回车分工（dbcf84b8）新增 MD 续行放行点——续行回 true 后放行原生插入前同式馈入检查点，放行点全集 3→4 调用、总数 4→5 据实改判（锁判据「放行点全集 + 馈入单点」不变）。
+if [ "$(grep -c 'feedUndoCheckpoint(' "$ETEXTALL")" = 5 ] \
    && [ "$(grep -c 'func noteTextWillChange' "$EMODELALL")" = 1 ] \
    && [ "$(grep -c 'func noteTextWillChange' "$UNDO")" = 1 ]; then
-  ok "E47-6 撤销检查点：放行点全集 3 调用 + 馈入单点（模型/核心各一）"
+  ok "E47-6 撤销检查点：放行点全集 4 调用 + 馈入单点（模型/核心各一）"
 else
   bad "E47-6 检查点接线漂移（feedUndoCheckpoint=$(grep -c 'feedUndoCheckpoint(' "$ETEXTALL")）"
 fi
